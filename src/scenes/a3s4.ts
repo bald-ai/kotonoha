@@ -30,6 +30,8 @@ interface Here { m: Market; opening: Opening; gate: Gate; stalls: Stalls; orders
 const here = new WeakMap<SceneCtx, Here>();
 const flat = (l: readonly (readonly [number, number, number])[]): V2[] => l.map((p) => [p[0], p[2]]);
 
+/** Sounds of the great moments: asked for once without being heard, so that they are made ahead of time. */
+const CAST = ['light', 'chime', 'relay', 'fire', 'rin', 'flood', 'whoosh', 'scorch', 'foxstep', 'snowfall', 'pof', 'sparkle', 'screw', 'heart', 'whistle', 'ornament'] as const;
 export default defineScene({
   id: 'a3s4',
   title: 'Say It in the Dark',
@@ -87,7 +89,7 @@ export default defineScene({
     h.opening.restore(); h.gate.restore(); h.stalls.restore(); h.orders.restore(); h.words.restore(); h.hub.restore(); h.gifts.restore(); h.name.restore();
     if (!m.is('arch')) ctx.cam.cut('arch'); else ctx.cam.cut('walk');
     const again = m.is('tree') && !m.is('bells'); audio.loop('snow', 0.35); if (m.is('arch')) audio.loop('crowd', m.is('tree') ? 0.55 : 0.3);
-    await ctx.opened;
+    await ctx.opened; for (const [i, x] of CAST.entries()) void ctx.wait(1.5 + i * 0.2).then(() => { audio.sfx(x, { gain: 0 }); }); // bells and lights must be there when their moment comes
     if (!m.is('card')) { m.mark('card'); await m.g.card(); if (m.full) void m.g.tell('s34.arrive'); else void m.g.tell('act3.open'); }
     if (again) void h.gifts.bells();
   },
