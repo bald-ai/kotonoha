@@ -372,6 +372,8 @@ export class Night {
   }
   private one(a: InstancedBufferAttribute, i: number): void { a.addUpdateRange(i * 4, 4); a.needsUpdate = true; }
   get count(): number { return this.used; }
+  /** Where leaf number i hangs, in the world, and how big its signs are. */
+  leafAt(i: number, out: { x: number; y: number; z: number }): number { out.x = this.iB.getX(i); out.y = this.iB.getY(i); out.z = this.iB.getZ(i); return this.iB.getW(i); }
   /** Take all leaves down again. */
   clear(): void { for (let i = 0; i < this.used; i++) this.iA.setW(i, 1e9); this.iA.clearUpdateRanges(); this.iA.needsUpdate = true; this.used = 0; }
   /** Only the highest leaf is lit; all others wait in the dark. */

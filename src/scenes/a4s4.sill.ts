@@ -21,25 +21,34 @@ export const ORANGE: V3 = [0.98, 0, -0.62];
 export const BED: V3 = [3.95, 0.16, 0.30];
 export const ENV = { at: [-5.30, 0, -1.42] as V3, w: 3.5, h: 2.5, lean: -0.24, yaw: 0.20 } as const;
 export const EDGE = 2.2;
+/** Reveal channel of the light round the flame. */
+export const FLAME_CH = 36;
 
 /**
  * Its own light, instead of the moon of the mood: a candle on the left, a warm room in front, and what the night lays on everything that looks at the
  * window. Goes into `frag` and ends the shader there. `wrote_` = handwriting on this spot (0 where there is none).
  */
 export const ROOM = /* glsl */ `
-{ vec3 L = vec3(-6.9, 2.35, 2.7) - W; float d = length(L); L /= d; float wr = .5 + .5 * dot(N, L), a = wr * wr / (1. + d * d * .016), b = .56 + .44 * dot(N, normalize(vec3(-.30, .62, .72))), c = max(dot(N, normalize(vec3(.12, .58, -.80))), 0.);
-  float fl = 1. + .040 * sin(uTime * 7.3) * sin(uTime * 2.7 + 1.) + .018 * sin(uTime * 17.), sh2 = 1. - .52 * clamp(shadeOf, 0., 1.); if (kind == 4 || kind == 22) C /= 1. + .5 * uNight.x; if (kind == 5) C /= 1. + .6 * uNight.x;
-  vec3 E = vec3(1.18, .74, .37) * a * fl * sh2 + vec3(.52, .40, .30) * b * mix(1., sh2, .55) + vec3(.07, .15, .34) * c; C = mix(C, vec3(.075, .060, .085), wrote_); vec3 lit = C * E * mix(1.12, 1., wrote_); if (lum > 0.) lit = mix(lit, C * vec3(1.02, .86, .62), lum); lit = lit / (1. + max(max(lit.r, lit.g), lit.b) * .50) * 1.16;
+{ vec3 L = vec3(-6.9, 2.35, 2.7) - W; float d = length(L); L /= d; float wr = .5 + .5 * dot(N, L), a = wr * wr / (1. + d * d * .013), b = .58 + .42 * dot(N, normalize(vec3(-.30, .62, .72))), c = max(dot(N, normalize(vec3(.12, .58, -.80))), 0.);
+  float fl = (1. + .040 * sin(uTime * 7.3) * sin(uTime * 2.7 + 1.) + .018 * sin(uTime * 17.)) * uCandle, sh2 = 1. - .50 * clamp(shadeOf, 0., 1.); if (kind == 4 || kind == 22) C /= 1. + .5 * uNight.x; if (kind == 5) C /= 1. + .6 * uNight.x;
+  vec3 E = vec3(1.02, .74, .45) * a * fl * sh2 + mix(vec3(.20, .23, .34), vec3(.52, .46, .41), uCandle) * b * mix(1., sh2, .55) + mix(vec3(.16, .26, .52), vec3(.08, .15, .32), uCandle) * c; C = mix(C, vec3(.075, .060, .085), wrote_); vec3 lit = C * E * mix(1.12, 1., wrote_); if (lum > 0.) lit = mix(lit, C * vec3(1.02, .86, .62) * mix(.35, 1., uCandle), lum); lit = lit / (1. + max(max(lit.r, lit.g), lit.b) * .50) * 1.18;
   float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oA = vec4(lit, tone * .9); oB = vec4(iz, vAux.x, floodAt(W, vRev, vRevX.x), floor(sat(line * .5) * 31. + .5) + min(sl * 12., .96)); return; }`;
+/** 1 = the candle burns, 0 = somebody has blown it out. One number for everything in the room. */
+export const candle = { value: 1 };
+export const ROOM_HEAD = 'uniform float uCandle; float wrote_ = 0.;';
+/** Puts any surface of the world into the light of this room: the foxes, the sheet. Call it before the material is drawn for the first time. */
+export function underLamp(m: RawShaderMaterial): void {
+  m.uniforms.uCandle = candle; if (!/float wrote_/.test(m.fragmentShader)) m.fragmentShader = m.fragmentShader.replace('void main() {', `${ROOM_HEAD}\nvoid main() {`); m.fragmentShader = m.fragmentShader.replace(/( *)pigment\(C, tone, W, N, dep, fog, vAux\.x/, (x) => `${ROOM}\n${x}`);
+}
 const KNIT = /* glsl */ `if (kind == 5) { vec2 q = vec2(uv.y * 30., uv.x * 230.); float s = fract(q.x) - .5; q.y += abs(s) * 1.1; float r = abs(fract(q.y) - .5) * 2., gap = max(smoothstep(.55, 1., r) * .8, smoothstep(.36, .5, abs(s)) * .55); ao *= 1. - .42 * gap; C *= 1. - .22 * gap; }`;
 
-export interface Sill { readonly room: RawShaderMaterial; readonly steam: { value: number[] }; readonly envelope: Mesh; /** middle of each cup's mouth */ readonly mouths: readonly V3[] }
+export interface Sill { readonly room: RawShaderMaterial; readonly steam: { value: number[] }; readonly envelope: Mesh; readonly flame: Mesh; readonly orange: Mesh; /** middle of each cup's mouth */ readonly mouths: readonly V3[] }
 
 export async function sill(ctx: SceneCtx, name: readonly string[]): Promise<Sill> {
-  const mat = ctx.own(worldMaterial({ head: 'float wrote_ = 0.;', surface: KNIT, frag: ROOM }));
-  room(ctx, mat); await ctx.breathe(); cups(ctx, mat); scarf(ctx, mat); await ctx.breathe(); small(ctx, mat); const envelope = letter(ctx, mat, name); frost(ctx);
-  ctx.light(FLAME, { r: 1.7, color: '#ffb35c' });
-  return { room: mat, steam: steam(ctx), envelope, mouths: CUPS.map((c) => [c.x, c.h - 0.12, c.z] as V3) };
+  const mat = ctx.own(worldMaterial({ uniforms: { uCandle: candle }, head: ROOM_HEAD, surface: KNIT, frag: ROOM }));
+  room(ctx, mat); await ctx.breathe(); cups(ctx, mat); scarf(ctx, mat); await ctx.breathe(); const { flame, orange } = small(ctx, mat), envelope = letter(ctx, mat, name); frost(ctx); candle.value = 1;
+  ctx.light(FLAME, { r: 1.7, color: '#ffb35c', word: FLAME_CH }); ctx.reveal.set(FLAME_CH, 1);
+  return { room: mat, steam: steam(ctx), envelope, flame, orange, mouths: CUPS.map((c) => [c.x, c.h - 0.12, c.z] as V3) };
 }
 
 function room(ctx: SceneCtx, material: RawShaderMaterial): void {
@@ -103,7 +112,7 @@ function scarf(ctx: SceneCtx, material: RawShaderMaterial): void {
   ctx.prop(g, { material });
 }
 
-function small(ctx: SceneCtx, material: RawShaderMaterial): void {
+function small(ctx: SceneCtx, material: RawShaderMaterial): { flame: Mesh; orange: Mesh } {
   const g = ctx.geo(35), [x, , z] = CANDLE, on = { word: CH_ALWAYS } as const;
   // a candle in a saucer
   g.lathe([[0, 0], [0.62, 0], [0.80, 0.10], [0.86, 0.20], [0.80, 0.19], [0.60, 0.07], [0, 0.07]], { sides: 28, color: '#6d86a0', kind: 'stone', crease: 60, ...on }).move(x, 0, z);
@@ -111,13 +120,13 @@ function small(ctx: SceneCtx, material: RawShaderMaterial): void {
   g.tube([[x + 0.40, 1.28, z + 0.08], [x + 0.41, 0.9, z + 0.09], [x + 0.415, 0.62, z + 0.09]], (t) => 0.035 + 0.035 * t, { sides: 6, color: '#fbeed0', kind: 'emissive', line: 'thin', ...on });
   g.tube([[x, 1.28, z], [x + 0.01, 1.50, z], [x + 0.03, 1.60, z]], 0.018, { sides: 5, color: '#2a2024', line: 'thin', ...on });
   // one orange, and the peel of another: that is what the letter smells of
-  const [ox, , oz] = ORANGE;
-  g.sphere(0.47, { seg: 22, color: '#f58a1f', ...on }).warp((p) => { p[1] *= 0.86; const r = Math.hypot(p[0], p[2]); if (p[1] > 0.3) p[1] -= 0.10 * (1 - smoothstep(0, 0.2, r)); }).move(ox, 0.40, oz);
-  g.lathe([[0, 0], [0.055, 0.01], [0.05, 0.05], [0, 0.06]], { sides: 6, color: '#5f7a3c', line: 'thin', ...on }).move(ox, 0.705, oz);
+  const [ox, , oz] = ORANGE, q = ctx.geo(37);
+  q.sphere(0.47, { seg: 22, color: '#f58a1f', ...on }).warp((p) => { p[1] *= 0.86; const r = Math.hypot(p[0], p[2]); if (p[1] > 0.3) p[1] -= 0.10 * (1 - smoothstep(0, 0.2, r)); });
+  q.lathe([[0, 0], [0.055, 0.01], [0.05, 0.05], [0, 0.06]], { sides: 6, color: '#5f7a3c', line: 'thin', ...on }).move(0, 0.305, 0); const orange = ctx.prop(q, { material }); orange.position.set(ox, 0.40, oz);
   g.ribbon(curve([[ox + 0.75, 0.03, oz + 0.35], [ox + 1.02, 0.05, oz + 0.05], [ox + 0.88, 0.16, oz - 0.24], [ox + 0.62, 0.30, oz - 0.12], [ox + 0.74, 0.34, oz + 0.10]], 22), (t) => 0.20 * Math.sin(Math.PI * clamp(t * 0.94 + 0.05, 0, 1)) + 0.03, { color: '#f39a3d', double: true, line: 'thin', ...on });
   ctx.prop(g, { material });
   const f = ctx.geo(36); f.lathe([[0, 0], [0.075, 0.04], [0.115, 0.14], [0.10, 0.26], [0.055, 0.42], [0.018, 0.56], [0, 0.62]], { sides: 12, color: '#fff0b8', kind: 'emissive', line: 'thin', id: 0, ...on }); f.lathe([[0, 0], [0.05, 0.03], [0.06, 0.09], [0.03, 0.17], [0, 0.20]], { sides: 8, color: '#8fb4ff', kind: 'emissive', line: 'thin', id: 0, ...on }).move(0, -0.03, 0.09);
-  const flame = ctx.prop(f, { shadow: false, material: ctx.own(worldMaterial({ frag: 'lum = 0.; C = mix(vec3(2.1, 1.05, .34), vec3(2.2, 1.75, 1.05), smoothstep(.05, .35, position_y));'.replace('position_y', '(W.y - 1.62)'), vert: '{ float k = position.y; wp.x += k * k * (.10 * sin(uTime * 3.1) + .05 * sin(uTime * 7.7 + 1.)); wp.y += k * .06 * sin(uTime * 9.1); }' })) }); flame.position.set(x + 0.03, 1.60, z);
+  const flame = ctx.prop(f, { shadow: false, material: ctx.own(worldMaterial({ frag: 'lum = 0.; C = mix(vec3(2.1, 1.05, .34), vec3(2.2, 1.75, 1.05), smoothstep(.05, .35, position_y));'.replace('position_y', '(W.y - 1.62)'), vert: '{ float k = position.y; wp.x += k * k * (.10 * sin(uTime * 3.1) + .05 * sin(uTime * 7.7 + 1.)); wp.y += k * .06 * sin(uTime * 9.1); }' })) }); flame.position.set(x + 0.03, 1.60, z); return { flame, orange };
 }
 
 /** It was never blank. */

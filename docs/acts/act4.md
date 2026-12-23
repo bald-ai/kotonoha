@@ -636,6 +636,27 @@ Idle cost: 30 frames a second are enough here, snow in the shader, nothing else 
 `phase ∈ word1..word9, bend, prints, ask, open, deliver1..3, read(cursor), fold, read2(cursor), back, still, alive, window, credits, home`. Saved at every phase and every word; coming back at `ask` or later starts with the picture of that phase. All of it works with one mouse button, one finger, or keyboard. All of it works without sound (the two silences are held by the snow standing still). `less movement`: no page trembling, camera cuts instead of glides, `holdStill` tolerance doubled.
 *For testers:* added up from the times above, the fastest possible clicks need about three minutes; I expect a reader to take 9 to 12. Neither is measured.
 
+### 4.10 Lines of the last scenes
+Everything else that is said here is in STORY.md. `from.*` stands small on the card of a word she has read: who gave it to her (STORY §5).
+```strings
+fin.trace | These are your words. Touch one, and it lies under your brush.
+fin.down | Put the brush down
+cred.someone | someone who loves you   # Told by …, when he has not written his name
+from.stone | from the small stone
+from.night | from the night keeper
+from.grove | from the Grove
+from.garden | from the garden
+from.nagi | from Nagi
+from.frogs | from the frogs
+from.kachi | from Kachi
+from.brush | from your own brush
+from.market | from the market
+from.moka | from Moka
+from.elders | from three old friends
+from.fox | from the fox
+from.nobody | from nobody. You found it yourself
+```
+
 **If time runs out, cut in this order:** the shadow hand (line 1) · red dot (line 3) · turning round for the delivery (one click instead of three) · 林 and 森 as a cross-fade · tree palette (free writing only). **Never:** the hand, the paw prints that stop, the pleat, the two silences, the brush stroke that turns leaves into a tree, the plate.
 
 ---

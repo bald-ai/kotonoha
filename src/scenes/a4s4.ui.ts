@@ -6,14 +6,20 @@ import type { SceneCtx } from '../core/scene';
 import { game } from '../game';
 import type { UiPort } from '../game/ports';
 import { settings } from '../ui/settings';
+import { str, type StrId } from '../game/strings';
 import type { Word } from './a4s4.layout';
 
 export interface ReadCard { readonly at: { x: number; y: number }; readonly base: string; readonly ruby?: ReadonlyArray<readonly [string, string]>; readonly kana: string; readonly romaji: string; readonly meaning: string; readonly giver?: string }
 interface Extra { caption?(t: string | readonly [string, string] | null): void; readCard?(c: ReadCard | null): void }
 const port = (): UiPort & Extra => game.ui as UiPort & Extra;
 
+/** An open hand, for the moment in which nothing else helps. */
+const PALM = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><path d="M13 40c-3-4-7-10-9-14-1-3 2-5 5-2l4 4V11c0-4 5-4 5 0V8c0-4 5-4 5 0v2c0-4 5-4 5 0v3c0-4 5-4 5 0v15c0 6-3 9-5 12z" fill="#fff6e4" stroke="#241f26" stroke-width="2.4" stroke-linejoin="round"/><path d="M18 11v10M23 10v11M28 13v9" fill="none" stroke="#241f26" stroke-width="1.8" stroke-linecap="round"/></svg>')}") 20 22, grab`;
 const CSS = `
-.fin-touch{cursor:pointer!important}
+.fin-touch{cursor:var(--cur-pointer,pointer)!important}
+.fin-open{cursor:${PALM}!important}
+.fin-cred{position:absolute;pointer-events:none;color:#fdf1d6;opacity:0;transform:translateY(.5em);transition:opacity .55s,transform 1.1s;z-index:4;text-align:left;line-height:1.24;text-shadow:0 0 .55em rgb(9 14 40/.9),0 0 1.5em rgb(9 14 40/.7)} .fin-cred.on{opacity:1;transform:none}
+.fin-cred-name{display:block;margin:0 0 .28em -.1em;filter:drop-shadow(0 0 .35em rgb(9 14 40/.8))} .fin-cred-name .ink-word{display:flex;gap:.02em} .fin-cred-text{font-size:1em} .fin-cred.big .fin-cred-text{font-size:1.5em;margin-top:1.4em}
 .fin{position:absolute;pointer-events:none;font-family:var(--print,Georgia,serif);color:#f6ecd6;opacity:0;transition:opacity .7s;z-index:4}
 .fin.on{opacity:1}
 .fin-cap{left:0;right:0;bottom:2.1vh;text-align:center;font-size:clamp(15px,2.75vh,46px);line-height:1.25;text-shadow:0 0 .5em rgba(8,12,34,.95),0 0 1.4em rgba(8,12,34,.9),0 .06em .1em rgba(8,12,34,.9);padding:0 6vw}
@@ -60,11 +66,11 @@ export const calm = (): boolean => { try { return settings.calm; } catch { retur
 /** English after each line, or only when she taps for it. */
 export const englishOnTap = (): boolean => (settings.get() as { english?: string }).english === 'tap';
 
-/** Who gave her this word (docs/STORY.md §5). */
-const FROM: Record<string, string> = {
-  yama: 'the small stone', kawa: 'the small stone', ki: 'the small stone', hito: 'the small stone', ookii: 'the small stone', tsuki: 'the night keeper', hayashi: 'the Grove', mori: 'the Grove', naru: 'the garden', fuyu: 'the garden', ima: 'the garden', naka: 'the garden', aru: 'the garden',
-  'p.ga': 'Nagi', anata: 'Nagi', 'p.no': 'Nagi', hitotsu: 'Nagi', 'p.wa': 'Nagi', takai: 'Nagi', kirei: 'Nagi', 'p.ne': 'Nagi', kono: 'the frogs', chiisai: 'the frogs', samui: 'the frogs',
-  'p.o': 'Kachi', 'p.ni': 'Kachi', desu: 'Kachi', demo: 'Kachi', mata: 'Kachi', dakara: 'Kachi', kimashita: 'Kachi', yoru: 'Kachi', kaku: 'your own brush', yomu: 'the market', koohii: 'Moka', nomimashou: 'Moka', merii: 'the market', kurisumasu: 'the market',
-  kotoba: 'the three elders', 'ha.leaf': 'the three elders', tegami: 'the fox', iimasu: 'the three elders', daisuki: 'nobody. You found it yourself',
+/** Who gave her this word (docs/STORY.md §5). The words for it are in docs/acts/act4.md §4.10. */
+const FROM: Record<string, StrId> = {
+  yama: 'from.stone', kawa: 'from.stone', ki: 'from.stone', hito: 'from.stone', ookii: 'from.stone', tsuki: 'from.night', hayashi: 'from.grove', mori: 'from.grove', naru: 'from.garden', fuyu: 'from.garden', ima: 'from.garden', naka: 'from.garden', aru: 'from.garden',
+  'p.ga': 'from.nagi', anata: 'from.nagi', 'p.no': 'from.nagi', hitotsu: 'from.nagi', 'p.wa': 'from.nagi', takai: 'from.nagi', kirei: 'from.nagi', 'p.ne': 'from.nagi', kono: 'from.frogs', chiisai: 'from.frogs', samui: 'from.frogs',
+  'p.o': 'from.kachi', 'p.ni': 'from.kachi', desu: 'from.kachi', demo: 'from.kachi', mata: 'from.kachi', dakara: 'from.kachi', kimashita: 'from.kachi', yoru: 'from.kachi', kaku: 'from.brush', yomu: 'from.market', koohii: 'from.moka', nomimashou: 'from.moka', merii: 'from.market', kurisumasu: 'from.market',
+  kotoba: 'from.elders', 'ha.leaf': 'from.elders', tegami: 'from.fox', iimasu: 'from.elders', daisuki: 'from.nobody',
 };
-export const giverOf = (w: Word): string => (FROM[w.id] ? `from ${FROM[w.id]}` : '');
+export const giverOf = (w: Word): string => (FROM[w.id] ? str(FROM[w.id]) : '');

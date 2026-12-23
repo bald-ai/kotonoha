@@ -7,6 +7,7 @@
  *   a4s4-home    the window. From then on it is the title picture
  */
 import type { SceneCtx } from '../core/scene';
+import { params } from '../core/params';
 import { store } from '../core/store';
 
 export const PHASES = ['word', 'bend', 'ask', 'open', 'doubt', 'deliver1', 'deliver2', 'deliver3', 'envelope', 'read', 'fold', 'inside', 'walk', 'back', 'still', 'alive', 'window', 'home'] as const;
@@ -16,6 +17,8 @@ export const STAGE_OF: Record<Phase, 'a4s4' | 'a4s4-bend' | 'a4s4-letter' | 'a4s
   envelope: 'a4s4-letter', read: 'a4s4-letter', fold: 'a4s4-letter', inside: 'a4s4-letter', walk: 'a4s4-letter', back: 'a4s4-letter',
   still: 'a4s4', alive: 'a4s4', window: 'a4s4-home', home: 'a4s4-home',
 };
+/** Width to height of the letter, and of the sheet on which she writes back: both can become a fox. */
+export const SHEET_RATIO = 2.05;
 interface Save { v: number; phase: Phase; /** words read, 0..69, in reading order */ words: number; /** she has read it to the end so many times */ times: number; /** she wrote back */ answered: boolean; /** she is reading it again, from the window */ again: boolean }
 const init = (): Save => ({ v: 1, phase: 'word', words: 0, times: 0, answered: false, again: false });
 export const last = {
@@ -26,6 +29,9 @@ export const last = {
   set words(n: number) { last.d.words = n; store.touch(); },
   touch(): void { store.touch(); },
 };
+let jumped = false;
+/** For tests and films: #at=open begins at that moment. Call it first thing in build(). Only once, so that the chapter goes on by itself from there. */
+export function jump(mine: string): void { const at = params.get('at') as Phase | null; if (jumped || !at || STAGE_OF[at] !== mine) return; jumped = true; last.phase = at; }
 /** Is this the stage for where she is? If not (an old save, a jump from the outside), go to the right one. Returns false when it has left. */
 export function here(ctx: SceneCtx, mine: string, fresh: Phase): boolean {
   if (STAGE_OF[last.phase] === mine) return true;

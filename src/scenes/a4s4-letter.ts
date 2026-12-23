@@ -22,7 +22,7 @@ import { Night, Snow } from './a4s4.night';
 import { backOfPage } from './a4s4.back';
 import { LetterPage } from './a4s4.page';
 import { Reader } from './a4s4.reader';
-import { here, last } from './a4s4.state';
+import { here, jump, last } from './a4s4.state';
 import { Overlay, calm, englishOnTap } from './a4s4.ui';
 import { herWords } from './a4s4.words';
 
@@ -44,6 +44,7 @@ export default defineScene({
   },
   spawns: { envelope: { at: [0, -40, 0] } },
   async build(ctx) {
+    jump('a4s4-letter');
     ctx.reveal.set(0, 1);
     const g = gift(), layout = layoutLetter(g), words = herWords();
     const night = new Night(ctx); await ctx.breathe();

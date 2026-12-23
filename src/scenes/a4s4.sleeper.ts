@@ -10,9 +10,10 @@ import type { SceneCtx } from '../core/scene';
 import { worldMaterial } from '../core/materials';
 import { CH_ALWAYS, hash3, type Geo, type V3 } from '../kit/geo';
 import type { LetterInk } from './a4s4.page';
+import { candle, ROOM, ROOM_HEAD } from './a4s4.sill';
 
 /** Reads the page on any facet: uv = metres in the plane of the facet, seen from outside, so nothing is ever mirrored. */
-export const PAGE_HEAD = /* glsl */ `uniform sampler2D tPage; uniform vec4 uPg2; float wrote_ = 0.;`;
+export const PAGE_HEAD = /* glsl */ `uniform sampler2D tPage; uniform vec4 uPg2;`;
 export const PAGE_SURFACE = /* glsl */ `
   if (kind == 4 && uPg2.w > 0.) {
     float k = floor((floor(vAux.x + .5)) * .25); vec2 q = uv / uPg2.z; float a = (fract(k * .273 + .11) - .5) * .7; q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q;
@@ -68,17 +69,20 @@ function eyes(g: Geo, open: boolean): void {
 export class Sleeper {
   readonly body: Mesh; private readonly shut: Mesh; private readonly awake: Mesh; private readonly how = new Vector4(0, 0, 0, 0);
   /** Handwriting on it, 0..1. */ private readonly pg: { value: Vector4 };
-  constructor(ctx: SceneCtx, ink: LetterInk, frag: string, sign = 0.235) {
+  constructor(ctx: SceneCtx, ink: LetterInk, sign = 0.235) {
     const L = ink.layout; this.pg = { value: new Vector4(L.w, L.h, sign, 1) }; const vert = '{ float up = smoothstep(.15, 1.5, position.y); wp.y += up * (.030 * sin(uTime * 1.15) + uHow.x); wp.x += up * .006 * sin(uTime * 1.15 + .8); }';
-    const mat = ctx.own(worldMaterial({ uniforms: { ...ink.uniforms, uPg2: this.pg, uHow: { value: this.how } }, head: `${PAGE_HEAD}`, vert, surface: PAGE_SURFACE, frag })); mat.vertexShader = mat.vertexShader.replace('void main() {', 'uniform vec4 uHow;\nvoid main() {');
+    const mat = ctx.own(worldMaterial({ uniforms: { ...ink.uniforms, uPg2: this.pg, uHow: { value: this.how }, uCandle: candle }, head: ROOM_HEAD + PAGE_HEAD, vert, surface: PAGE_SURFACE, frag: ROOM })); mat.vertexShader = mat.vertexShader.replace('void main() {', 'uniform vec4 uHow;\nvoid main() {');
     const g = ctx.geo(131), a = ctx.geo(132), b = ctx.geo(133); model(g); eyes(a, false); eyes(b, true); this.body = ctx.prop(g, { material: mat }); this.shut = ctx.prop(a, { material: mat, shadow: false }); this.awake = ctx.prop(b, { material: mat, shadow: false }); this.awake.visible = false;
   }
-  place(at: V3, yaw = 0, size = 1): this { for (const m of [this.body, this.shut, this.awake]) { m.position.set(...at); m.rotation.y = yaw; m.scale.setScalar(size); } return this; }
+  private size = 1;
+  place(at: V3, yaw = 0, size = 1): this { this.size = size; for (const m of [this.body, this.shut, this.awake]) { m.position.set(...at); m.rotation.y = yaw; m.scale.setScalar(size); } return this; }
   set visible(on: boolean) { this.body.visible = on; this.shut.visible = on && !this.open; this.awake.visible = on && this.open; }
   get visible(): boolean { return this.body.visible; }
   private open = false;
   /** One eye. */
   set eye(on: boolean) { this.open = on; this.visible = this.body.visible; }
+  /** Flat or tall for a moment: it has just let itself fall. */
+  squash(k: number): void { const n = this.size; for (const m of [this.body, this.shut, this.awake]) m.scale.set(n * (1 + (1 - k) * 0.16), n * k, n * (1 + (1 - k) * 0.16)); }
   /** It lifts itself a little: a sigh, a shrug. */
   set lift(k: number) { this.how.x = k; }
   /** How dark the writing is. */
