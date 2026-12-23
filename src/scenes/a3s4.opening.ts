@@ -45,6 +45,7 @@ export class Opening {
     // the letters of the arch hang on a wire; behind them a dark cloth, under them two paper screens. All three roll up together
     const cs = ['ク', 'リ', 'ス', 'マ', 'ス'];
     this.arch = cs.map((c, i) => letters.add(c, { at: onArch((i - 2) * GATE.gap, GATE.signY, 0.16), yaw: ARCH_YAW, size: GATE.lamp, word: C.arch, color: '#e2589f', tag: `arch${i}` }));
+    this.arch[3].ink = 0; this.arch[3].touch();
     this.m.signs.set('クリスマス', this.arch);
     const cloth = new Geo(63); cloth.sheet(14, 3, (u, v) => [(u - 0.5) * GATE.half * 2.1, 5.36 - v * 1.28, -0.02 + Math.sin(u * 22) * 0.035], { color: '#3b2f4f', kind: 'cloth', word: C.arch, double: true, line: 'bold' });
     this.cloth = ctx.prop(cloth); this.cloth.rotation.y = ARCH_YAW; this.cloth.position.set(P_ARCH[0], 0, P_ARCH[2]);
@@ -88,7 +89,6 @@ export class Opening {
     for (const k of Object.keys(LABEL) as (keyof typeof LABEL)[]) {
       const n = [...LABEL[k]].length, s = 0.405;
       this.labels[k] = k === 'door' ? [] : letters.text(LABEL[k], { at: onBox([-0.56 + (n * s * 1.03) / 2, ROWS[k], 0.13]), yaw: BYAW, size: s, gap: 1.03, word: C.box, color: k === 'stop' ? '#ff8a6a' : k === 'start' ? '#9fe0a0' : '#ffd070', tag: k });
-      if (k !== 'door') sg.sign({ id: `box.${k}`, text: LABEL[k], at: onBox([0, ROWS[k], 0.2]), size: 0.01, touch: false, notice: 9 }).opacity(0);
     }
     const knob = (c: string, sq = false): Mesh => { const q = new Geo(66); if (sq) q.box(0.36, 0.36, 0.06, { color: INK.slate, kind: 'stone', bevel: 0.03, word: C.box, line: 'use' }).move(0, -0.18, 0); else q.lathe([[0.145, 0], [0.15, 0.05], [0.12, 0.085], [0, 0.095]], { sides: 20, color: c, kind: 'metal', word: C.box, line: 'use' }).rotX(Math.PI / 2); const b = ctx.prop(q, { shadow: false }); b.rotation.y = BYAW; return b; };
     const put = (b: Mesh, p: V3): Mesh => { b.position.set(...onBox(p)); return b; };
@@ -191,7 +191,7 @@ export class Opening {
     this.busy = true;
     try {
       const label = k === 'open' || k === 'shut' ? 'door' : k;
-      if (label !== 'door') { void m.spell(this.labels[label], { stay: m.is('stop') }); }
+      if (label !== 'door') { m.g.saw(LABEL[label], 'box'); void m.spell(this.labels[label], { stay: m.is('stop') }); }
       if (k === 'door') await this.peel();
       else if (k === 'bell') { void ctx.tween(1.4, (q) => { this.bell.rotation.z = Math.sin(q * 22) * 0.35 * (1 - q); }); void m.say('chika', 'ベル！', { act: 'nod' }); this.confirm('ベル'); await ctx.wait(0.8); if (m.is('stop') && this.bells++ % 3 === 0) { audio.sfx('say', { who: 'lantern', pitch: -9, gain: 0.3, delay: 0.5 }); } }
       else if (k === 'open') await this.swing(true);
@@ -240,7 +240,7 @@ export class Opening {
   async wants(n: 'door' | 'light' | 'start' | 'stop' | null = this.need): Promise<void> {
     const m = this.m; if (!n) return;
     const w = LABEL[n], lamps = n === 'door' ? undefined : this.labels[n], at: V3 = n === 'door' ? [P.ride[0], 1, P.ride[2]] : n === 'light' ? byArch(-2, -30, 12) : n === 'start' ? [P.ride[0], 1.4, P.ride[2]] : [this.foxAt.x, 1, this.foxAt.z];
-    if (lamps) void m.spell(lamps, { stay: false, gain: 0.5 });
+    if (lamps) { m.g.saw(w, 'box'); void m.spell(lamps, { stay: false, gain: 0.5 }); }
     await m.call(at, w, { quick: true });
   }
 
@@ -321,7 +321,7 @@ export class Opening {
     this.confirm('スタート'); audio.sfx('clank'); audio.loop('generator', 0.5); void m.flood(C.ride, [P.ride[0], 1, P.ride[2]], { seconds: 2.6, reach: 7 }); void m.L.fade(G.ride, 1, 1.6, 'climb');
     this.want = 0.55; await ctx.wait(0.9);
     if (!m.is('turn')) {
-      m.mark('turn');
+      m.mark('turn'); for (const d of this.adList) m.g.saw(d.word, 'ride');
       void m.say('chika', 'スタート、ヨシ！', { act: 'yoshi' });
       // with the first round the letters of the arch flicker on, all but one
       for (const i of [0, 1, 2, 4]) { const l = this.arch[i]; void (async () => { await ctx.wait(0.35 * i); for (const k of [0.7, 0.1, 0.9, 0.2, 1]) { l.lit = k; l.touch(); await ctx.wait(0.07); } audio.beat(l.char, 0.7); })(); }

@@ -1,0 +1,68 @@
+/**
+ * III-4, M1: クリス▢ス (docs/acts/act3.md §6.4). Three lamps lie in the snow: ト ラ マ. She screws one in, Chika reads it aloud. Wrong ones pop out
+ * again and roll home. With マ the screens and the cloth roll up, and the market lies behind them.
+ */
+import { audio } from '../audio/index.ts';
+import type { NavPiece } from '../core/nav';
+import { byArch, ARCH_YAW, C, P } from './a3s4.plan';
+import { G, type Lamp } from './a3s4.lamps';
+import type { Market } from './a3s4.market';
+import type { Opening } from './a3s4.opening';
+import { GATE, land, onArch } from './a3s4.town';
+
+const LOOSE = ['ト', 'ラ', 'マ'] as const, SAYS = { ト: ['クリストス？', 'kurisutosu?'], ラ: ['クリスラス？', 'kurisurasu?'] } as const;
+export class Gate {
+  private readonly loose: Lamp[] = [];
+  private busy = false;
+  /** Keeps her out while the screens are down. */
+  bar: NavPiece | null = null;
+  constructor(readonly m: Market, readonly opening: Opening) {}
+  get open(): boolean { return this.m.is('arch'); }
+  private get ready(): boolean { return !this.open && !this.busy && (this.m.full || this.m.is('stop')); }
+  private home(i: number): readonly [number, number, number] { const p = P.lamps[i]; return [p[0], land(p[0], p[2]) + 0.38, p[2]]; }
+
+  build(): void {
+    const { ctx, letters, g } = this.m, m = this.m;
+    LOOSE.forEach((c, i) => {
+      const at = this.home(i), l = letters.add(c, { at: [...at], size: 0.82, yaw: ARCH_YAW + (i - 1) * 0.12, lean: 0.62, word: C.arch, color: '#e2589f', tag: `loose${i}` }); l.roll = (i - 1) * -0.16; l.touch(); this.loose.push(l);
+      ctx.interact({ id: `loose:${c}`, at: { pos: l.pos }, lift: 0, r: 0.46, near: 0.85, sign: c, when: () => this.ready, use: () => this.put(i) });
+    });
+    this.bar = ctx.nav.block([byArch(-2.4, 0.45), byArch(2.4, 0.45), byArch(2.4, -0.45), byArch(-2.4, -0.45)].map((p) => [p[0], p[2]] as const), { on: !this.open });
+    g.hint({ id: 'arch', about: { verb: 'read', needs: 'the first word she drove with has the ト, the signpost has the マ; there is snow, a fir, lights', funny: 'the arch says "kurisurasu" and spits the lamp out' }, open: () => this.ready, look: () => ({ at: this.home(1), thing: 'three lamps in the snow' }),
+      think: () => ({ a: [P.post[0], 1.3, P.post[2]], aName: 'signpost', b: onArch(GATE.gap, 1.6, 0.6), bName: 'dark lamp over the way in' }), show: () => this.put(2) });
+  }
+  private async put(i: number): Promise<void> {
+    if (!this.ready) return; const m = this.m, { ctx } = m, l = this.loose[i], c = LOOSE[i], arch = this.opening.arch, home = this.home(i), yaw0 = l.yaw, lean0 = l.lean; this.busy = true;
+    m.g.saw(c, 'loose');
+    await ctx.cutscene(async () => {
+      void ctx.cam.play('arch', 1.2); void m.her.play('grab'); audio.sfx('dig'); await ctx.wait(0.35);
+      await l.fly({ at: onArch(GATE.gap, GATE.signY, 0.17), yaw: ARCH_YAW, lean: 0, size: GATE.lamp }, 0.95, 0.7); audio.sfx('screw');
+      const row = [arch[0], arch[1], arch[2], l, arch[4]]; m.chika.lookAt(onArch(0, GATE.signY, 0)); await ctx.wait(0.25);
+      if (c !== 'マ') {
+        const [text, romaji] = SAYS[c]; void m.say('chika', text, { act: 'huh', romaji, words: [], hold: 0.8 }); await m.spell(row, { step: 0.24 }); await ctx.wait(0.7);
+        audio.sfx('buzz', { gain: 0.6 }); for (const k of [0.2, 0.9, 0.1, 0]) { m.lit(row, k); await ctx.wait(0.07); } audio.sfx('pon');
+        await l.fly({ at: [home[0], home[1] + 0.1, home[2] + 0.9], yaw: yaw0, lean: 0.2, size: 0.82 }, 0.8, 0.5); audio.sfx('pof', { gain: 0.6 }); void ctx.tween(0.9, (k) => { l.roll = k * Math.PI * 2; l.pos.set(home[0], home[1], home[2] + 0.9 * (1 - k)); l.lean = 0.2 + (lean0 - 0.2) * k; l.touch(); }).then(() => { l.roll = (i - 1) * -0.16; l.touch(); });
+        m.lit([arch[0], arch[1], arch[2], arch[4]], 1); void m.chika.play('shake'); await ctx.wait(1.0); return;
+      }
+      await m.spell(row, { step: 0.26, gain: 1 }); await ctx.wait(0.25); await this.solved(l);
+    });
+    this.busy = false; m.g.progress();
+  }
+  private async solved(l: Lamp): Promise<void> {
+    const m = this.m, { ctx } = m, arch = this.opening.arch, at = onArch(0, GATE.signY, 0.3);
+    m.mark('arch'); l.hide(); arch[3].ink = 1; arch[3].lit = 1.2; arch[3].touch();
+    audio.sfx('light'); m.L.set(G.arch, 0); void m.L.fade(G.arch, 1, 1.4, 'climb'); m.lamp(C.litArch, true, at);
+    void m.chika.play('yoshi'); void m.say('chika', 'クリスマス、ヨシ！', { hold: 0.9, romaji: 'kurisumasu, yoshi!' }); void m.give('クリスマス', at, { seconds: 2.4, reach: 12 }); m.g.confirm('クリスマス', 'arch', { at });
+    await ctx.wait(0.9); void this.opening.rollUp(1.7); await ctx.wait(0.8); if (this.bar) this.bar.on = false; this.aside();
+    void m.g.tell('s34.arrive'); await ctx.cam.play('main', 3.4); void this.chikaIn(); await ctx.wait(1.5);
+    m.g.goal(null); await ctx.cam.play('walk', 2.2);
+  }
+  /** The two lamps nobody needed lean against the posts. */
+  private aside(live = true): void { for (const [i, r] of [[0, -2.42], [1, 2.38]] as const) { const p = byArch(r, 0.72), l = this.loose[i], to: [number, number, number] = [p[0], land(p[0], p[2]) + 0.42, p[2]]; if (live) void l.fly({ at: to, yaw: ARCH_YAW, lean: 0.24, size: 0.7 }, 0.9, 0.3); else { l.pos.set(...to); l.lean = 0.24; l.size = 0.7; l.roll = 0; l.touch(); } } }
+  private async chikaIn(): Promise<void> { const c = this.m.chika; await c.walkTo(P.chika2, { speed: 3.4, face: this.m.her as never }); void c.play('point'); }
+
+  restore(): void {
+    const m = this.m, arch = this.opening.arch; if (this.bar) this.bar.on = !this.open; if (!this.open) { if (m.full) m.lit([arch[0], arch[1], arch[2], arch[4]], 1); return; }
+    this.loose[2].hide(); this.aside(false); arch[3].ink = 1; m.lit(arch, 1); void this.opening.rollUp(0); m.ctx.reveal.set(C.arch, 1); m.lamp(C.litArch, true); m.L.set(G.arch, 1); m.chika.place(P.chika2, 0.6); m.chika.settle('stand');
+  }
+}

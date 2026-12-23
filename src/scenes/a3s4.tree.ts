@@ -1,5 +1,5 @@
 /**
- * III-4, the great fir: eleven skirts of heavy boughs with old snow on them, a spiral of about 380 bulbs that lights from the foot to the top,
+ * III-4, the great fir: eleven skirts of heavy boughs with old snow on them, a spiral of about 380 bulbs that lights from the star down to the snow,
  * the garland メリークリスマス as eight lamps, a gold star.
  */
 import type { SceneCtx } from '../core/scene';
@@ -58,6 +58,9 @@ export class Fir {
     // the bulbs
     const N = 380, hues = ['#ffcf7a', '#ffcf7a', '#ffd98c', '#ffb455', '#ff9e63', '#ffe6b0'];
     for (let i = 0; i < N; i++) { const t = i / (N - 1), p = spiral(t, 0.10 + 0.05 * Math.sin(i * 2.1)); if (p[2] < P.tree[2] - skirt(p[1]) * 0.45) continue; L.bulb(p, G.tree, { t: Math.max(0.0005, t), color: hues[(i * 7) % hues.length], size: lerp(0.062, 0.085, t) * (i % 5 === 0 ? 1.25 : 1), glow: 0.40, word: C.tree }); }
+
+    // one bulb. And one more: these two come on by themselves, long before the others
+    L.bulb(spiral(0.0002, 0.22), G.ember, { t: 0.02, color: '#ffe6b0', size: 0.13, glow: 1.05, word: C.tree }); { const p = spiral(0.012, 0.22); L.bulb([P.tree[0] + 0.34, p[1], P.tree[2] + 0.5], G.ember, { t: 0.6, color: '#ffd07a', size: 0.12, glow: 0.95, word: C.tree }); }
 
     // the garland, two rings across the front, read from the top: メリー, then クリスマス
     const s = ctx.geo(92);

@@ -35,17 +35,19 @@ export class Stalls {
     this.set = new WordSet(this.wares.map((k, i) => ({ id: String(i), is: [k] })), (l) => l, all[key], () => store.touch());
   }
   get n(): number { return this.wares.length; }
+  /** rank[i]: where stall i comes when one walks the row from the left. */
+  get rank(): number[] { const o = this.wares.map((_, i) => i).sort((a, b) => P.stalls[a][0] - P.stalls[b][0]), r = this.wares.map(() => 0); o.forEach((i, k) => { r[i] = k; }); return r; }
   get done(): boolean { return this.m.is('stalls'); }
 
   build(): void {
     const { ctx, letters } = this.m, n = this.n;
     // ── lit paper screens with the cut-outs: one texture for all of them
     const cv = document.createElement('canvas'), T = 256, TW = Math.round((T * STALL.screenW) / STALL.screenH); cv.width = TW * 3; cv.height = T * 2; const c2 = cv.getContext('2d')!;
-    this.ids.forEach((id, i) => drawCut(c2, id, (i % 3) * TW + TW / 2 - 104, Math.floor(i / 3) * T + 24, 208));
+    const rank = this.rank; this.ids.forEach((id, j) => { const i = rank[j]; drawCut(c2, id, (i % 3) * TW + TW / 2 - 104, Math.floor(i / 3) * T + 24, 208); });
     const tex = ctx.own(new CanvasTexture(cv)); tex.flipY = false; tex.needsUpdate = true;
     const g = ctx.geo(24); g.paint({ kind: 'paper', word: C.stalls, color: '#ffd796', line: 'normal' });
-    for (let i = 0; i < n; i++) {
-      const [x, y, z] = STALL.screen, w = STALL.screenW / 2, h = STALL.screenH / 2, u0 = ((i % 3) + 0.004) / 3, u1 = ((i % 3) + 0.996) / 3, v0 = (Math.floor(i / 3) + 0.004) / 2, v1 = (Math.floor(i / 3) + 0.996) / 2, q = (a: number, b: number): V3 => onStall(i, [x + a, y + b, z]);
+    for (let j = 0; j < n; j++) {
+      const i = rank[j], [x, y, z] = STALL.screen, w = STALL.screenW / 2, h = STALL.screenH / 2, u0 = ((i % 3) + 0.004) / 3, u1 = ((i % 3) + 0.996) / 3, v0 = (Math.floor(i / 3) + 0.004) / 2, v1 = (Math.floor(i / 3) + 0.996) / 2, q = (a: number, b: number): V3 => onStall(j, [x + a, y + b, z]);
       const s = g.begin(), a = g.v(...q(-w, -h), u0, v1), b = g.v(...q(w, -h), u1, v1), c = g.v(...q(w, h), u1, v0), d = g.v(...q(-w, h), u0, v0); g.q(a, b, c, d); g.end(s);
     }
     const mat = perStage(worldMaterial({ head: '//SCREEN', uniforms: { ...this.m.L.u, tCut: { value: tex }, uTiles: { value: n } }, vert: 'vT = uv; vI = floor(uv.x * 3.) + floor(uv.y * 2.) * 3.;', frag: SCREEN }), '//SCREEN', 'out vec2 vT; flat out float vI;', 'in vec2 vT; flat in float vI; uniform sampler2D tCut; uniform float uOn[24]; uniform float uRun[24]; uniform float uTiles;');
@@ -59,7 +61,6 @@ export class Stalls {
       const k = [...w.kata].length, size = Math.min(0.40, 1.95 / k), home = spots[j], b: Board = { word: w.kata, size, home, pos: new Vector3(...home), yaw: (j % 2 ? -1 : 1) * 0.05, lean: 0.30, at: 'heap', plank: this.goods.add('plank', home, { size: k * size * 1.12 }), lamps: [...w.kata].map((ch) => letters.add(ch, { at: home, size, word: C.stalls, color: '#ffb24d', tag: w.kata })) };
       this.boards.push(b); this.m.signs.set(w.kata, b.lamps);
       const row = this.set.tagOf(w.kata); if (row !== null) this.hangNow(b, Number(row)); else this.show(b);
-      this.m.g.sign({ id: `board.${w.kata}`, text: w.kata, at: home, size: 0.01, touch: false, notice: 5 }).opacity(0);
       ctx.interact({ id: `board:${w.kata}`, at: { pos: b.pos }, lift: 0, r: Math.max(0.42, k * size * 0.42), near: 1.0, sign: w.kata, priority: 0.2, when: () => b.at === 'heap' && !this.done && !this.busy, use: () => this.lift(b) });
     });
     for (let i = 0; i < n; i++) { const s = onStall(i, [0, 1.75, 0.4]); ctx.interact({ id: `stall:${i}`, at: s, r: 1.0, stand: this.stand(i), sign: undefined, when: () => !this.busy && !this.done, use: () => this.at(i) }); }
@@ -90,7 +91,7 @@ export class Stalls {
     this.m.carry({ kind: 'board', id: b.word, up: 1.62, ahead: 0, follow: (x, y, z) => { if (b.at !== 'hand') return; b.pos.set(x, y, z); b.yaw = 0; b.lean = 0; this.show(b); } });
   }
   /** The letters say themselves; what she knows stands under them (the interface shows it). */
-  private async read(b: Board): Promise<void> { for (const l of b.lamps) { audio.beat(l.char, 0.5); void this.m.glow(l, 0.8, 0.1).then(() => this.m.glow(l, 0, 0.5)); await this.m.ctx.wait(0.15); } }
+  private async read(b: Board): Promise<void> { this.m.g.saw(b.word, 'board'); for (const l of b.lamps) { audio.beat(l.char, 0.5); void this.m.glow(l, 0.8, 0.1).then(() => this.m.glow(l, 0, 0.5)); await this.m.ctx.wait(0.15); } }
   /** Whatever she carries goes back into the snow. */
   put(): void { const c = this.m.hand; if (!c || c.kind !== 'board') return; const b = this.boards.find((x) => x.word === c.id)!; this.m.drop(); b.at = 'heap'; void this.move(b, b.home, (this.boards.indexOf(b) % 2 ? -1 : 1) * 0.05, 0.30, 0.8, 0.9); }
 

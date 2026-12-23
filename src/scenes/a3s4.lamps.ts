@@ -23,7 +23,7 @@ import { verticalForm } from '../lang';
 /** Groups of light. */
 export const G = {
   strStalls: 0, strMoka: 1, strWords: 2, arch: 3, stalls: 4, moka: 5, words: 6, tree: 7, garland: 8, star: 9, hut: 10, fire: 11, town: 12, stairs: 13,
-  tabA: 14, tabB: 15, tabC: 16, tabD: 17, box: 18, ride: 19, ember: 20, always: 21, cage: 22, sky: 23,
+  tabA: 14, tabB: 15, tabC: 16, tabD: 17, box: 18, ride: 19, ember: 20, button: 21, cage: 22, sky: 23,
 } as const;
 const N = 24;
 
@@ -131,6 +131,7 @@ export class Lamp {
   word = 63;
   char = '';
   /** Written from top to bottom: the long mark stands upright. */ upright = false;
+  /** How much of its letter is there: 0 = an empty socket. */ ink = 1;
   /** Free for its owner. */ tag = '';
   constructor(private readonly owner: LampLetters, readonly index: number) {}
   at(x: number, y: number, z: number): this { this.pos.set(x, y, z); return this; }
@@ -157,7 +158,7 @@ export class LampLetters {
   constructor(readonly ctx: SceneCtx, readonly capacity: number) {
     const g = new Geo(83);
     g.paint({ word: 63 });
-    g.tube(circle(0.5, 22).map((p) => [p[0], p[1], 0.03] as V3), 0.052, { closed: true, sides: 6, color: '#c98f3c', kind: 'metal', line: 'bold' });
+    g.tube(circle(0.5, 20).map((p) => [p[0], p[1], 0.03] as V3), 0.052, { closed: true, sides: 5, color: '#c98f3c', kind: 'metal', line: 'bold' });
     g.lathe([[0.47, 0], [0.45, 0.05], [0.3, 0.115], [0, 0.14]], { sides: 22, color: '#ffffff', kind: 'paper', line: 'thin' }).rotX(Math.PI / 2);
     g.lathe([[0, -0.14], [0.3, -0.12], [0.47, 0]], { sides: 14, color: '#8a5c3c', kind: 'metal', line: 'thin' }).rotX(Math.PI / 2);
     g.cyl(0.09, 0.09, 0.09, { sides: 8, color: '#8a5c3c', kind: 'metal' }).move(0, 0.52, 0.0);
@@ -181,6 +182,8 @@ export class LampLetters {
     const cs = [...text].filter((c) => c !== ' ' && c !== '・'), s = o.size ?? 0.4, step = s * (o.gap ?? 1.08), yaw = o.yaw ?? 0, c = Math.cos(yaw), si = Math.sin(yaw);
     return cs.map((ch, i) => { const d = (i - (cs.length - 1) / 2) * step; return this.add(ch, { ...o, upright: !!o.down, at: o.down ? [o.at[0], o.at[1] - d, o.at[2]] : [o.at[0] + c * d, o.at[1], o.at[2] - si * d] }); });
   }
+  /** Draw only the first n lamps (the ones for the close-up come last and are far away most of the time). */
+  limit(n = this.list.length): void { this.mesh.count = Math.min(n, this.list.length); }
   /** Turns a lamp into another letter. */
   setChar(l: Lamp, char: string): void { if (l.char === char) return; l.char = char; this.glyphs.setChar(l.index, char); l.touch(); }
   write(l: Lamp): void {
@@ -193,7 +196,7 @@ export class LampLetters {
     if (l.upright && verticalForm(l.char) === 'bar') q.multiply(qr.setFromAxisAngle(Z, -Math.PI / 2));
     pv.set(0, -0.01 * s, 0.165 * s).applyQuaternion(q);
     this.glyphs.place(i, [l.pos.x + pv.x, l.pos.y + pv.y, l.pos.z + pv.z], [q.x, q.y, q.z, q.w], s * 0.76);
-    this.glyphs.setOpacity(i, l.grow > 0.03 ? 1 : 0);
+    this.glyphs.setOpacity(i, l.grow > 0.03 ? l.ink : 0);
   }
 }
 const LETTER_SURF = /* glsl */ `

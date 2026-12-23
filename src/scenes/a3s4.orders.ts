@@ -65,7 +65,7 @@ export class Orders {
     // banner, and the flag that is written downwards: here the long mark stands upright
     g.sign({ id: 'banner', text: 'サムイ？ コーヒー、ノム？', at: onMoka([0, 3.23, 1.83]), size: 0.25, yaw: P.mokaYaw, style: 'paint', color: '#fff6e0', notice: 8 });
     const flag = ctx.geo(33), F: V3 = [3.18, 0, 1.2]; flag.paint({ word: C.moka }); flag.group(() => { flag.rod([0, 0, 0], [0, 3.1, 0], 0.03, { color: '#5c3b2a', kind: 'wood' }); flag.rod([0, 3.0, 0], [0.56, 3.0, 0], 0.02, { color: '#5c3b2a', kind: 'wood' }); flag.sheet(4, 12, (u, v) => [0.04 + u * 0.48, 2.96 - v * 1.9, Math.sin(v * 5 + u) * 0.02], { color: '#8c3b2a', kind: 'cloth', double: true, line: 'bold' }); }).rotY(P.mokaYaw).at(onMoka(F)); ctx.add(flag);
-g.sign({ id: 'flag', text: 'コーヒー', at: onMoka([F[0] + 0.28, 2.05, F[2] + 0.05]), size: 0.4, yaw: P.mokaYaw, vertical: true, advance: 1.08, style: 'paint', color: '#fff6e0', notice: 8 });
+    g.sign({ id: 'flag', text: 'コーヒー', at: onMoka([F[0] + 0.28, 2.05, F[2] + 0.05]), size: 0.4, yaw: P.mokaYaw, vertical: true, advance: 1.08, style: 'paint', color: '#fff6e0', notice: 8 });
 
     // ── wrong things on the tables, and the tables themselves
     for (const t of ['A', 'B', 'C', 'D'] as Table[]) {
@@ -144,7 +144,7 @@ g.sign({ id: 'flag', text: 'コーヒー', at: onMoka([F[0] + 0.28, 2.05, F[2] +
     const m = this.m, { ctx } = m, who = WHO[t].map((w) => m.cast[w]);
     for (const w of who) w.lookAt(m.her);
     if (!m.carries('tray') || !this.tray.length) { // nothing to give: they show how they feel about what they have
-      if (t === 'A') { for (const w of who) void w.play('sigh'); } else if (t === 'B') { who.forEach((w, i) => { void ctx.wait(i * 0.15).then(() => w.play('peek' as never).catch(() => 0)); void w.play('look'); }); } else if (t === 'C') { audio.sfx('drum', { gain: 0.5, pitch: -6 }); void who[0].play('sigh'); } else void who[0].play('shiver'); await ctx.wait(0.8); return;
+      if (t === 'A') { for (const w of who) void w.play('sigh'); } else if (t === 'B') { who.forEach((w, i) => { void ctx.wait(i * 0.15).then(() => w.play('look')); }); } else if (t === 'C') { audio.sfx('drum', { gain: 0.5, pitch: -6 }); void who[0].play('sigh'); } else void who[0].play('shiver'); await ctx.wait(0.8); return;
     }
     this.busy = true; await ctx.cutscene(async () => {
       const p = P[t]; void ctx.cam.play({ look: [p[0], 1.5, p[2] - 0.4], frame: [8.4, 4.75], yaw: 0, pitch: 13, follow: 0 }, 1.1);
@@ -162,7 +162,7 @@ g.sign({ id: 'flag', text: 'コーヒー', at: onMoka([F[0] + 0.28, 2.05, F[2] +
   private async right(t: Table, items: Item[]): Promise<void> {
     const m = this.m, { ctx } = m, i = ROWS.findIndex((r) => r.table === t), at: V3 = [P[t][0], 1, P[t][2]], who = WHO[t].map((w) => m.cast[w]);
     for (const it of items) { this.moving.delete(it); it.word = TAB[t].word; it.touch(); } for (const o of this.onTable[t]) this.goods.free(o); this.onTable[t] = items; this.tray.length = 0; this.clear();
-    who.forEach((w, k) => { void ctx.wait(k * 0.12).then(() => w.play(t === 'C' ? 'eat' : t === 'D' ? 'cheer' as never : 'drink')); }); await ctx.wait(0.9);
+    who.forEach((w, k) => { void ctx.wait(k * 0.12).then(() => w.play(t === 'C' ? 'eat' : t === 'D' ? 'jump' : 'drink')); }); await ctx.wait(0.9);
     m.mark(`order.${t}`); m.g.confirm([...ROWS[i].words], `table.${t}`, { at });
     m.lamp(TAB[t].lit, true, at); audio.sfx('fire', { gain: 0.6 }); void m.flood(TAB[t].word, at, { seconds: 2.2, reach: 6 }); if (t === 'B') void m.flood(C.kids, at, { seconds: 1.8, reach: 6 }); audio.cue('word');
     for (const w of who) { w.flame = 1.15; } if (t === 'D') { const hat = items[0]; void hat.hop([at[0] + 0.1, 1.42 + land(at[0], at[2]), at[2] - 0.78], 0.7, 0.4); void who[0].play('jump'); }
@@ -188,7 +188,7 @@ g.sign({ id: 'flag', text: 'コーヒー', at: onMoka([F[0] + 0.28, 2.05, F[2] +
     if (same) { // right things, wrong number: they hold up fingers, sideways. One, two, three fingers look exactly like 一 二 三
       const n = t === 'B' ? 3 : t === 'A' ? 2 : 1; who.forEach((w) => { w.digits = n; void w.turnTo(0); void w.play('fingers'); }); for (let i = 0; i < n; i++) { audio.sfx('tick', { delay: 0.35 + i * 0.5 }); } await ctx.wait(2.4); for (const w of who) void w.turnTo(HOME[WHO[t][who.indexOf(w)]].yaw); return;
     }
-    if (t === 'C') { const b = who[0], it = this.tray[0]; if (it) { void b.play('peer' as never); await it.item.hop([b.pos.x - 0.45, b.pos.y + 1.25, b.pos.z + 0.5], 0.5, 0.3); void b.play('huh'); await ctx.wait(1.5); } audio.sfx('drum', { gain: 0.5, pitch: -6 }); void b.play('sigh'); await ctx.wait(0.9); return; }
+    if (t === 'C') { const b = who[0], it = this.tray[0]; if (it) { void b.play('look'); await it.item.hop([b.pos.x - 0.45, b.pos.y + 1.25, b.pos.z + 0.5], 0.5, 0.3); void b.play('huh'); await ctx.wait(1.5); } audio.sfx('drum', { gain: 0.5, pitch: -6 }); void b.play('sigh'); await ctx.wait(0.9); return; }
     for (const w of who) void w.play('look'); await ctx.wait(1.0); for (const w of who) void w.play('sigh'); await ctx.wait(1.3);
   }
   /** Three children on coffee. */

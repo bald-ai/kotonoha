@@ -43,12 +43,11 @@ export class Words {
       item.pos.y += 0.22; item.touch();
       const glyph = this.glyphs.add(half, { position: home, rotation: rot, size: 0.34, style: 'paint', color: gold }); this.stones.push({ half, item, home: [item.pos.x, item.pos.y, item.pos.z], glyph }); this.put(i);
       ctx.interact({ id: `stone:${half}`, at: { pos: item.pos }, lift: -0.22, r: 0.24, stand: this.stand, sign: half, when: () => m.is('arch') && !m.is('read') && !this.busy, use: () => this.lay(i) });
-      if (half === '言') g.sign({ id: 'gen', text: '言', at: home, size: 0.01, touch: false, notice: 5 }).opacity(0);
     });
     ctx.interact({ id: 'frame', at: onWords([fx - h / 2, fy, fz + 0.1]), r: 0.4, stand: this.stand, sign: '売', priority: -0.1, when: () => m.is('arch') && !m.is('read') && !this.busy, use: async () => { audio.sfx('hover'); void m.cast.seller.play('huh'); await ctx.wait(0.6); } });
     ctx.interact({ id: 'seller', at: onWords([WORDSTALL.keeper[0], 1.6, 0.2]), r: 0.55, stand: this.stand, when: () => m.is('arch') && !this.busy, use: () => this.offer() });
     const q = (x: number, z: number): V2 => { const p = onWords([x, 0, z]); return [p[0], p[2]]; };
-    ctx.zone([q(-2.2, 1.25), q(2.0, 1.25), q(2.0, 2.9), q(-2.2, 2.9)], { enter: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('words', 1.5); }, leave: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('walk', 1.5); } });
+    ctx.zone([q(-2.2, 1.25), q(2.0, 1.25), q(2.0, 2.9), q(-2.2, 2.9)], { enter: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('words', 1.5); if (m.is('arch')) { g.saw('言', 'tray'); g.saw('売', 'counter'); } }, leave: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('walk', 1.5); } });
 
     // ── forty blank slips on three strings under the roof, and between the stall and the fire
     const r = rng(31), slip = new Geo(130); slip.sheet(2, 6, (u, v) => [(u - 0.5), -v, Math.sin(v * 3) * 0.02], { color: '#f6eeda', kind: 'paper', double: true, line: 'thin', sway: 0 }).swayUp(0); { const part = slip.all(); const b = part.bounds(); void b; for (let v = 0; v < slip.nv; v++) slip.aux[v * 4 + 1] = Math.round(-slip.pos[v * 3 + 1] * 40); }
@@ -78,7 +77,7 @@ export class Words {
 
   /** A stone hops into the empty half of the frame. */
   private async lay(i: number): Promise<void> {
-    const m = this.m, { ctx } = m, s = this.stones[i], [fx, fy, fz] = WORDSTALL.frame, h = WORDSTALL.half, to = onWords([fx - h / 2 - 0.012, fy + 0.0, fz + 0.10]); this.busy = true;
+    const m = this.m, { ctx } = m, s = this.stones[i]; m.g.saw(s.half, 'halves'); const [fx, fy, fz] = WORDSTALL.frame, h = WORDSTALL.half, to = onWords([fx - h / 2 - 0.012, fy + 0.0, fz + 0.10]); this.busy = true;
     await ctx.cutscene(async () => {
       if (ctx.cam.shot !== undefined) void ctx.cam.play('words', 0.9); void m.her.play('reach'); audio.sfx('hang', { pitch: -4 });
       const off = ctx.onUpdate(() => this.follow(i)); await s.item.hop(to, 0.6, 0.45, { size: 1.12, lean: 0 }); this.follow(i); audio.sfx('thud', { gain: 0.5 }); await ctx.wait(0.35);

@@ -62,6 +62,8 @@ export class Market implements Pack {
     const line = { text, ...(o.romaji !== undefined ? { romaji: o.romaji } : {}), ...(o.words ? { words: o.words } : {}) };
     return this.voice(id).say(line, { now: o.now ?? true, ...(o.hold !== undefined ? { hold: o.hold } : {}) });
   }
+  /** Somebody holds a pose for a while, then goes back to what he was doing. */
+  async pose(id: FolkId, p: LanternAct, seconds: number): Promise<void> { const a = this.cast[id], b = a.base; if (b === p) return; a.settle(p); await this.ctx.wait(seconds); if (a.base === p) a.settle(b); }
   /**
    * Pointing and calling: Chika stops, points at the thing (never at the sign), says what it is; "yoshi!" when it is in order.
    * `lamps` light up letter by letter with her voice.

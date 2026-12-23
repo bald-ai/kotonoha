@@ -38,6 +38,8 @@ export const P = {
   A: [-6.0, 0, 1.7] as V3, B: [-3.2, 0, 5.6] as V3, C: [3.7, 0, 5.4] as V3, D: [8.4, 0, 5.0] as V3,
   stairs: [15.2, 0.75, -9] as V3,
   chika: byArch(2.95, 1.9), box: byArch(4.75, 0.7), post: byArch(-3.45, 0.75), ride: byArch(-6.0, 2.7), lamps: [byArch(-1.3, 2.5), byArch(0.0, 3.1), byArch(1.25, 2.4)],
+  /** Where Chika works once the arch is open. */
+  chika2: [-3.0, 0, -0.8] as V3,
   gifts: [[-1.7, -1.7], [-0.75, -1.2], [0.95, -1.35], [1.9, -1.0], [-2.6, -1.0]] as V2[],
 };
 
@@ -52,6 +54,9 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   left: { look: [-6.6, 2.5, -6.6], yaw: 24, pitch: 13, frame: [13.6, 7.65], fov: 20, follow: 0.25 },
   right: { look: [6.6, 2.5, -6.6], yaw: -24, pitch: 13, frame: [13.6, 7.65], fov: 20, follow: 0.25 },
   tree: { look: [0, 5.2, -4.6], yaw: 0, pitch: 5, frame: [22, 12.4], fov: 20 },
+  treetop: { look: [0, 8.75, -4.6], yaw: 0, pitch: 1.5, frame: [9.4, 5.3], fov: 20, follow: 0 },
+  garland1: { look: [0, 6.5, -3.4], yaw: 0, pitch: 3, frame: [10.2, 5.75], fov: 20, follow: 0 },
+  garland2: { look: [0, 3.75, -3.0], yaw: 0, pitch: 6, frame: [12, 6.75], fov: 20, follow: 0 },
   foot: { look: [0.6, 1.3, -1.2], yaw: 0, pitch: 9, frame: [9.6, 5.4], fov: 20 },
   crane: { look: [0, 7.4, -7], yaw: 0, pitch: 4.5, frame: [46, 26], fov: 26 },
   sky: { look: [0, 9.6, -8], yaw: 0, pitch: 1.5, frame: [42, 23.6], fov: 26 },

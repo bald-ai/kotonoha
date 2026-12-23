@@ -358,8 +358,8 @@ export function far(ctx: SceneCtx): { peaks: Mesh } {
   h.box(3.2, 2.2, 2.6, { color: '#5a4a52', kind: 'wood', line: 'thin' });
   h.group(() => { for (const s of [-1, 1]) h.sheet(4, 3, (u, v) => { const z = (s > 0 ? v - 0.5 : 0.5 - v) * 3.3, e = u > 0.98 ? -0.12 : 0.12; return [s * u * 2.15, 3.65 - u * 1.62 + e, z]; }, { color: SNOW, kind: 'snow', line: 'thin' }); h.plate([[-1.7, 2.1], [1.7, 2.1], [0, 3.5]], 0.1, { color: '#5a4a52', kind: 'wood', line: 'thin' }).move(0, 0, 1.36); }, { oneId: true });
   h.box(0.42, 1.0, 0.42, { color: '#7c6a64', kind: 'stone', line: 'thin' }).move(0.8, 2.9, -0.5);
-  const r = rng(77), list: { at: V3; yaw: number; scale: V3; bright: number }[] = [], pts: V3[] = [];
-  for (let row = 0; row < 7; row++) { const z = -14.5 - row * 5.2, n = 9 + row * 2; for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n - 0.5) * (38 + row * 11) + r.range(-1.2, 1.2), zz = z + r.range(-1.3, 1.3), s = r.range(0.8, 1.2) * (1 - row * 0.03); if (x > 11 && row < 3) continue; pts.push([x, slope(zz), zz]); list.push({ at: [x, slope(zz) - 0.5, zz], yaw: r.range(-0.5, 0.5) + (r.chance(0.3) ? 1.57 : 0), scale: [s, s * r.range(0.8, 1.25), s], bright: r.range(0.85, 1.1) }); } }
+  const r = rng(77), list: { at: V3; yaw: number; scale: V3; bright: number }[] = [], pts: House[] = [];
+  for (let row = 0; row < 7; row++) { const z = -14.5 - row * 5.2, n = 9 + row * 2; for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n - 0.5) * (38 + row * 11) + r.range(-1.2, 1.2), zz = z + r.range(-1.3, 1.3), s = r.range(0.8, 1.2) * (1 - row * 0.03); if (x > 11 && row < 3) continue; const yaw = r.range(-0.5, 0.5), side = r.chance(0.3), sy = s * r.range(0.8, 1.25); pts.push({ at: [x, slope(zz) - 0.5, zz], yaw, side, s, sy, row }); list.push({ at: [x, slope(zz) - 0.5, zz], yaw: yaw + (side ? 1.57 : 0), scale: [s, sy, s], bright: r.range(0.85, 1.1) }); } }
   ctx.instances(h, list, { shadow: false });
   TOWN.length = 0; TOWN.push(...pts);
   // the slope the town stands on
@@ -378,6 +378,7 @@ export function far(ctx: SceneCtx): { peaks: Mesh } {
   return { peaks: mesh };
 }
 const slope = (z: number): number => -3.0 + (z + 14) * 0.095;
-/** Where the houses of the town stand, for their windows. */
-export const TOWN: V3[] = [];
+/** Where the houses of the town stand, for their windows. `side`: it shows us its long side. */
+export interface House { at: V3; yaw: number; side: boolean; s: number; sy: number; row: number }
+export const TOWN: House[] = [];
 void clamp; void inPoly;
