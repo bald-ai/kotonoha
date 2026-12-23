@@ -92,7 +92,7 @@ export const SOUNDS = {
   brushup: S(3, 0.22, -40, (s) => { s.noise(0, 0.12, 'bp', (t) => 1800 + 16000 * t, 0.8, 0.5, [0.03, 0.07]); }),
   inkdrop: S(4, 1, -31, (s, k) => { const f = mtof(NOTE[[3, 4, 5, 2][k]]); bubble(s, 0, f, 0.9, 0.09, 0.55); bubble(s, 0.09, f * 1.5, 0.25, 0.06, 0.4); s.modes(0.01, f, [[1, 0, 0.6], [2.03, -15, 0.3]], 0.12, 0, 1); }, { send: 0.4 }),
   // colour floods out of a word: a wet bloom, water running into fibres, light on top. The signature of the game
-  flood: S(3, 3.4, -21, (s) => {
+  flood: S(2, 3.4, -21, (s) => {
     s.tone(0, 1.1, (t) => 62 + 26 * smooth(t / 0.4), 0.5, (t) => smooth(t / 0.16) * Math.exp(-t / 0.36)); s.noise(0, 2.6, 'bp', (t) => 280 + 3300 * smooth(t / 0.8), 0.55, 0.5, (t) => smooth(t / 0.45) * Math.exp(-Math.max(0, t - 0.45) / 0.55), -0.4).noise(0.05, 2.6, 'bp', (t) => 340 + 3900 * smooth(t / 0.9), 0.55, 0.5, (t) => smooth(t / 0.5) * Math.exp(-Math.max(0, t - 0.5) / 0.6), 0.4);
     for (const p of [-0.6, 0.6]) crackle(s, 0.1, 2.8, 420, (t) => 1500 + 1500 * t, 0.8, 0.55, (t) => smooth(t / 0.4) * Math.exp(-t / 0.9), p);
     s.grains(0.12, 1.8, (t) => 16 * Math.exp(-Math.max(0, t - 0.5) / 0.7), (t) => bubble(s, t, s.rng.r(380, 1500), 0.09 * s.rng.r(0.4, 1), s.rng.r(0.03, 0.07), 0.4, s.rng.r(-0.8, 0.8)));
@@ -108,7 +108,7 @@ export const SOUNDS = {
     const e = (t: number): number => smooth(t / 0.9) * (1 - smooth((t - 1.2) / 1.1)); for (const p of [-0.5, 0.5]) { s.noise(0, 2.4, 'bp', (t) => 320 + 900 * e(t) + 60 * Math.sin(t * 5 + p), 1.6, 0.8, e, p); s.noise(0, 2.4, 'bp', (t) => 900 + 2600 * e(t), 0.7, 0.25, e, -p); }
     crackle(s, 0.3, 1.8, 380, 3600, 0.8, 0.6, (t) => e(t + 0.3) * (0.5 + 0.5 * Math.sin(t * 60) ** 2), 0.2); s.grains(0.7, 1.0, 9, (t) => s.modes(t, s.rng.pick([740, 832, 988, 1110]) * s.rng.r(0.98, 1.02), WOOD, 0.1 * s.rng.r(0.4, 1), s.rng.r(-0.6, 0.6), 0.5));
   }, { stereo: true, send: 0.35, vary: 0 }),
-  right: S(5, 1.8, -27, (s, k) => { const m = NOTE[5 + k]; s.pluck(0, 'koto', m, 0.62, { harm: false }, -0.1, 0.8).bell(0.004, 'rin', m + 12, 0.3, 0.2, 1.6, 0.6); snap(s, 0, 0.1, 3600); }, { stereo: true, send: 0.35, vary: 0 }),
+  right: S(5, 1.8, -27, (s, k) => { const m = NOTE[5 + k]; s.pluck(0, 'koto', m, 0.62, { harm: false }, -0.1, 0.8).bell(0.004, 'rin', m + 12, 0.3, 0.2, 1.6, 0.6); snap(s, 0, 0.1, 3600); }, { send: 0.35, vary: 0 }),
   // soft and a little silly: a bamboo whistle loses heart, a leaf lands on its bottom
   wrong: S(3, 0.95, -29, (s, k) => { const f = [760, 690, 820][k]; s.tone(0, 0.42, (t) => f * Math.exp(-t * 1.9) * (1 + 0.035 * Math.sin(t * 44)), 0.3, [0.03, 0.22, 0.16], 0, [-15, -21]).noise(0, 0.42, 'bp', (t) => f * 2.1 * Math.exp(-t * 1.9), 2.2, 0.35, [0.03, 0.2, 0.18]); const b = 0.5; s.noise(b, 0.09, 'lp', 600, 0.8, 0.6, [0.004, 0.07]); snap(s, b, 0.4, 2100); s.tone(b, 0.2, (t) => 196 * (1 + 0.16 * (1 - Math.exp(-t / 0.05))), 0.3, [0.003, 0.16], 0, [-14]); snap(s, b + 0.15, 0.14, 2700); }),
   // two signs find each other: two notes lean together, wood closes on wood, a bowl agrees

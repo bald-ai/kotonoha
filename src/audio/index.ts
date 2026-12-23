@@ -215,8 +215,15 @@ class Engine {
   // ---- effects ----
   private shelfOf(k: string): Shelf { let s = this.shelf.get(k); if (!s) this.shelf.set(k, (s = { a: [], asked: new Set(), used: 0, bytes: 0, last: -1, at: -1, often: 0, long: 0, pitch: 0 })); return s; }
   private fetch(k: string, soon = false): void { const n = Math.min(this.rate < RATE ? 1 : 99, SOUNDS[k]?.takes ?? 0), s = this.shelfOf(k); for (let i = 0; i < n; i++) if (!s.a[i] && !s.asked.has(i)) { s.asked.add(i); this.post!({ t: 'sound', key: k, take: i }, soon); soon = false; } }
-  /** Too much on the shelf: what was not used for the longest time goes. The stock itself (steps, paper, ink) stays. */
-  private tidy(): void { while (this.bytes > STOCK_MB * 1048576) { let old = '', t = Infinity; for (const [k, s] of this.shelf) if (s.bytes && s.used < t && !STOCK.includes(k)) { t = s.used; old = k; } if (!old) return; this.bytes -= this.shelf.get(old)!.bytes; this.shelf.delete(old); } }
+  /**
+   * Too much on the shelf: first the second and third takes of long sounds go, so that everything a place needs is there at least once; then what was not used for the
+   * longest time. One take of the stock (steps, paper, ink) stays always.
+   */
+  private tidy(): void {
+    const cap = STOCK_MB * 1048576; if (this.bytes <= cap) return; const old = [...this.shelf].filter(([, s]) => s.bytes).sort((a, b) => a[1].used - b[1].used);
+    for (const [, s] of old) { if (s.bytes < 250000) continue; const keep = s.a[s.last] ? s.last : s.a.findIndex(Boolean); for (let i = 0; i < s.a.length; i++) { const b = s.a[i]; if (this.bytes <= cap) return; if (!b || i === keep) continue; const n = b.length * b.numberOfChannels * 4; s.a[i] = undefined; s.asked.delete(i); s.bytes -= n; this.bytes -= n; } }
+    for (const [k, s] of old) { if (this.bytes <= cap) return; if (STOCK.includes(k)) continue; this.bytes -= s.bytes; this.shelf.delete(k); }
+  }
   /**
    * What is heard again and again moves into the background by itself: a sound every two seconds loses 2 dB, two a second lose 10 within some seconds and 20 when it
    * goes on for minutes (a robot that barks, a tub that splashes along). A row of the same sound at other heights is a tune and stays. Steps and voices have their own measure.
