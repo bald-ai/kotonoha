@@ -261,6 +261,10 @@ export class App {
   onClick: ((i: Interactable | null, x: number, y: number) => boolean) | null = null;
   /** She stands still and looks (looking stones): clicks on things work, clicks on the ground don't make her walk. */
   rooted = false;
+  /** Where she stands when the page was reloaded or the cover opens over a place: the game's last checkpoint. null = at the entrance. */
+  where: ((id: string, spawn?: string) => { readonly x: number; readonly y: number; readonly z: number; readonly yaw: number } | null) | null = null;
+  /** Where she was put when this place opened. */
+  readonly door = new Vector3();
   private press(x: number, y: number): void {
     if (this.input.locked || !this.ctx || this.held.size) return;
     const i = this.ctx.items.pick(x, y, this.cam, this.input.touch);
@@ -393,7 +397,7 @@ export class App {
       const old = this.ctx; this.ctx = null;
       this.drops.mesh.removeFromParent(); // ours, not the scene's
       if (old) old.dispose();
-      this.adopt(next, spawn);
+      this.adopt(next, spawn, !from || how.backdrop ? (this.where?.(id, spawn) ?? null) : null);
       await this.warm(next);
       const door = spawn && next.def.spawns[spawn] ? spawn : Object.keys(next.def.spawns)[0];
       this.waiting?.unlock(); this.waiting = null;
@@ -419,8 +423,9 @@ export class App {
     else if (t < this.bestTier && p.screen.x * p.screen.y > TIERS[t] * 1.05 && g.roomFor(Math.min(TIERS[t + 1], p.screen.x * p.screen.y) / TIERS[t])) to = t + 1;
     if (to !== t) { this.resize(to); g.restart(); p.timer.reset(); }
   }
-  private adopt(c: SceneCtx, spawn?: string): void {
-    const f = c.def, name = spawn && f.spawns[spawn] ? spawn : Object.keys(f.spawns)[0], s = f.spawns[name];
+  private adopt(c: SceneCtx, spawn?: string, back: { readonly x: number; readonly y: number; readonly z: number; readonly yaw: number } | null = null): void {
+    const f = c.def, name = spawn && f.spawns[spawn] ? spawn : Object.keys(f.spawns)[0], door = f.spawns[name], p = back && new Vector3(back.x, back.y, back.z);
+    const s = p && c.nav.snap(p) ? { at: [p.x, p.y, p.z] as const, yaw: back!.yaw / DEG } : door;
     this.ctx = c;
     this.mood.set({ ...(f.mood ?? {}) });
     this.cam.shots = f.shots; this.cam.target = this.player;
@@ -428,7 +433,7 @@ export class App {
     if (params.state === 'ink') c.reveal.all(false); else if (params.state === 'colour') c.reveal.all(true);
     this.weather.attach(c.fx); c.paint.add(this.drops.mesh);
     this.player.stop();
-    c.actor(this.player, s.at, (s.yaw ?? 0) * DEG);
+    c.actor(this.player, s.at, (s.yaw ?? 0) * DEG); this.door.copy(this.player.pos);
     const side = (s.yaw ?? 0) * DEG + 1.9;
     this.crew.forEach((a, i) => { const p = new Vector3(s.at[0] + Math.sin(side) * (0.9 + i * 0.5), s.at[1], s.at[2] + Math.cos(side) * (0.9 + i * 0.5)); c.nav.snap(p, this.player.pos); c.actor(a, p, (s.yaw ?? 0) * DEG); });
     this.cam.floorY = f.shots.main.look[1] > s.at[1] ? s.at[1] : 0;

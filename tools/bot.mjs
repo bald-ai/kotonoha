@@ -15,7 +15,7 @@
 //
 // A play file has one step per line, # starts a comment:
 //   take 山                 click the leaf 山 in the world
-//   hang 山 valley/peak     click the tag, pick the leaf in the fan        put 木 guard      the same with a ring (guard/1 = its second hollow)
+//   hang 山 valley/peak     click the tag (or slip), pick the leaf         put 木 guard      the same with a ring (guard/1 = its second hollow)
 //   drag 山 valley/peak     from the bag onto the tag                      give 火 chika     a leaf for somebody
 //   back valley/peak        take a leaf down again                         join 田 力         drop leaves on each other
 //   look A   leave          onto a looking stone, and back                 use bell          click a thing and wait until it is done
@@ -45,7 +45,7 @@ const stepsOf = (id) => fs.readFileSync(playFile(id), 'utf8').split('\n').map((l
 class Stuck extends Error {}
 
 async function session(scene, { hash = '', fresh = false } = {}) {
-  const s = await open({ file: o.file ?? path.join(root, 'dist/index.html'), w: W, h: H, touch, hash: [scene ? `scene=${scene}` : '', 'cut', fresh ? 'fresh' : '', hash].filter(Boolean).join('&') });
+  const s = await open({ file: o.file ?? path.join(root, 'dist/index.html'), w: W, h: H, touch, hash: [scene ? `scene=${scene}` : 'cover', 'cut', fresh ? 'fresh' : '', hash].filter(Boolean).join('&') });
   await boot(s.page);
   const page = s.page, st = () => page.evaluate(() => window.__k.state());
   const step = (sec, draw = false) => page.evaluate(([a, d]) => window.__k.step(a, { dt: 1 / 30, draw: d }), [sec, draw]);
@@ -82,20 +82,28 @@ async function session(scene, { hash = '', fresh = false } = {}) {
     throw new Stuck(`"${id}" never came into the picture`);
   };
   b.click = async (id) => { const p = await b.spot(id); await b.tap(p.x, p.y); };
-  b.dom = async (k, wait = 6) => {
-    for (let t = 0; t < wait; t += 0.2) { const e = page.locator(`[data-k="${k}"]:visible`).first(); if (await e.count()) { const box = await e.boundingBox(); if (box && box.width > 1) { await b.tap(box.x + box.width / 2, box.y + box.height / 2); return; } } await step(0.2); }
+  /** A button of the interface: waits until it lies still (its paper flies in on the real clock) and nothing is in front of it. */
+  b.dom = async (k, wait = 8) => {
+    let last = null;
+    for (let t = 0; t < wait; t += 0.1) {
+      const p = await page.evaluate((name) => { for (const e of document.querySelectorAll('[data-k]')) { if (e.dataset.k !== name) continue; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, top = document.elementFromPoint(x, y); if (r.width > 1 && top && e.contains(top)) return { x, y }; } return null; }, k);
+      if (p && last && Math.hypot(p.x - last.x, p.y - last.y) < 0.6) { await b.tap(p.x, p.y); return; }
+      last = p; await step(0.1); await page.waitForTimeout(40);
+    }
     const have = await page.evaluate(() => [...document.querySelectorAll('[data-k]')].filter((e) => e.offsetParent !== null || e.getClientRects().length).map((e) => e.dataset.k));
     throw new Stuck(`no button "${k}" on the screen. Buttons: ${have.join(' ')}`);
   };
-  b.target = (name) => { const [a, n] = name.split('/'); return { tag: `tag:${name}`, ring: `ring:${n === undefined ? a : `${a}/${n}`}`, give: `give:${name}` }; };
+  b.target = (name) => { const [a, n] = name.split('/'); return { tag: `tag:${name}`, slip: `slip:${name}`, ring: `ring:${n === undefined ? a : `${a}/${n}`}`, give: `give:${name}` }; };
+  /** The thing this name means here: a tag or a slip for `hang`, a ring for `put`, somebody for `give`. */
+  b.find = async (name, kinds) => { const t = b.target(name), s0 = await st(); return kinds.map((k) => t[k]).find((x) => s0.items.some((i) => i.id === x)) ?? t[kinds[0]]; };
   b.do = async (line) => {
     const [verb, ...a] = line.split(/\s+/);
     switch (verb) {
       case 'take': await b.click(`leaf:${a[0]}`); break;
       case 'use': await b.click(a[0]); break;
-      case 'hang': case 'put': case 'give': { const id = b.target(a[1])[verb === 'hang' ? 'tag' : verb === 'put' ? 'ring' : 'give']; await b.click(id); await step(0.2); await b.dom(`leaf:${a[0]}`); break; }
-      case 'back': await b.click(a[0].includes('/') ? `tag:${a[0]}` : `ring:${a[0]}`); await step(0.2); await b.dom('back'); break;
-      case 'drag': { const s0 = await st(), t = b.target(a[1]), id = Object.values(t).find((x) => s0.items.some((i) => i.id === x)); if (!(await page.locator(`[data-k="bag:${a[0]}"], [data-k="leaf:${a[0]}"]`).count())) { await b.dom('bag'); await page.waitForTimeout(700); } const from = await page.locator(`[data-k="bag:${a[0]}"], [data-k="leaf:${a[0]}"]`).first().boundingBox(); if (!from || !id) throw new Stuck(`cannot drag ${line}`); const to = await b.spot(id); await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2); await page.mouse.down(); await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 }); await page.mouse.move(to.x, to.y, { steps: 4 }); await page.mouse.up(); break; }
+      case 'hang': case 'put': case 'give': { await b.click(await b.find(a[1], verb === 'hang' ? ['tag', 'slip'] : verb === 'put' ? ['ring'] : ['give'])); await step(0.2); await b.dom(`leaf:${a[0]}`); break; }
+      case 'back': await b.click(await b.find(a[0], ['tag', 'slip', 'ring'])); await step(0.2); await b.dom('back'); break;
+      case 'drag': { const id = await b.find(a[1], ['tag', 'slip', 'ring', 'give']); if (!(await page.locator(`[data-k="bag:${a[0]}"], [data-k="leaf:${a[0]}"]`).count())) { await b.dom('bag'); await page.waitForTimeout(700); } const from = await page.locator(`[data-k="bag:${a[0]}"], [data-k="leaf:${a[0]}"]`).first().boundingBox(); if (!from) throw new Stuck(`cannot drag ${line}`); const to = await b.spot(id); await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2); await page.mouse.down(); await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 }); await page.mouse.move(to.x, to.y, { steps: 4 }); await page.mouse.up(); break; }
       case 'join': { const r = await page.evaluate((ids) => window.__k.game.join(ids), a); if (!r || r.reason) throw new Stuck(`${a.join(' + ')}: ${r?.reason ?? 'nothing'}`); break; }
       case 'look': await b.click(`look:${a[0]}`); break;
       case 'leave': await page.keyboard.press('Escape'); break;
@@ -120,6 +128,9 @@ async function session(scene, { hash = '', fresh = false } = {}) {
     }
     return b.settle();
   };
+  /** The cover is up: press its first button. */
+  b.enter = async () => { if (await page.evaluate(() => window.__k.app.input.lockNames.includes('title'))) { await step(1); await b.dom('option:begin'); await step(2); } };
+  if (!scene) await b.enter();
   return b;
 }
 const errors = (b) => b.page.problems.filter((x) => !/^warning/.test(x));
@@ -144,8 +155,8 @@ async function reload(b) {
   await b.page.evaluate(() => window.__k.store.save());
   const before = pick(await b.st());
   // Like a player: the address says nothing about the scene, the save does.
-  await b.page.evaluate(() => { history.replaceState(null, '', location.pathname + '#manual&cut'); });
-  await b.page.reload(); await boot(b.page); await b.settle();
+  await b.page.evaluate(() => { history.replaceState(null, '', location.pathname + '#manual&cut&cover'); });
+  await b.page.reload(); await boot(b.page); await b.enter(); await b.settle();
   const after = pick(await b.st());
   for (const k of Object.keys(before)) if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) { if (k === 'flags') { const lost = Object.keys(before.flags).filter((f) => before.flags[f] !== after.flags[f] && !/^(n\.|nud|told)/.test(f)); if (!lost.length) continue; throw new Stuck(`reload lost flags ${lost.join(', ')}`); } throw new Stuck(`reload changed ${k}: ${JSON.stringify(before[k])} -> ${JSON.stringify(after[k])}`); }
 }

@@ -25,8 +25,10 @@ export type Gag = (sign: string, on: { readonly at: readonly [number, number, nu
 /** Something happens wherever she is when she joins two signs that nobody asked for (§0.6). */
 export type Extra = (sign: string, ctx: SceneCtx) => Promise<void> | void;
 
-interface Here { v: number; scene: string; x: number; z: number; yaw: number; been: string[]; done: boolean }
-const here0 = (): Here => ({ v: 1, scene: '', x: 0, z: 0, yaw: 0, been: [], done: false });
+interface Here { v: number; /** Last checkpoint; at = false: at the entrance. */ scene: string; at: boolean; x: number; y: number; z: number; yaw: number; been: string[]; /** She has read the letter. */ done: boolean; /** … in an earlier climb. */ before: boolean }
+const here0 = (): Here => ({ v: 2, scene: '', at: false, x: 0, y: 0, z: 0, yaw: 0, been: [], done: false, before: false });
+/** What stays when she starts again. */
+const KEEP = ['settings', 'gift'];
 
 export class Game implements GamePort {
   ui: UiPort = new NullUi();
@@ -42,10 +44,14 @@ export class Game implements GamePort {
   private hand: string | null = null;
   private goalText: string | null = null;
   private dirty = false;
+  /** She was put back at her last checkpoint. */
+  private back = false;
 
   constructor(readonly app: App) {
     app.addCompanion(this.foxMind.body);
     app.onClick = (i, x, y) => this.stage?.click(i, x, y) ?? false;
+    // After a reload, or behind the cover, she stands where she stood. Another entrance asked for by name wins.
+    app.where = (id, spawn) => { const h = this.here; this.back = h.at && h.scene === id && (!spawn || spawn === store.spawn); return this.back ? h : null; };
     const changed = () => { this.dirty = true; };
     this.lex = new Lexicon(store, changed);
     this.bag = new Bag(store, changed);
@@ -77,14 +83,14 @@ export class Game implements GamePort {
   private get here(): Here { return store.section('here', here0); }
 
   private entered(id: string, from: string | null): void {
-    const p = placeDef(id), h = this.here, ctx = this.app.ctx;
+    const p = placeDef(id), h = this.here, ctx = this.app.ctx, her = this.app.player;
     if (ctx && !this.stage) this.foxMind.hide();
-    if (ctx && !from && h.scene === id && (h.x || h.z)) { // the page was reloaded: stand where she stood
-      const v = this.app.player.pos; v.set(h.x, v.y, h.z);
-      if (ctx.nav.snap(v)) this.app.player.place([v.x, v.y, v.z], h.yaw);
-      this.app.cam.cut('main');
+    // The checkpoint was out of reach while start() had not opened its bridges yet, and the scene has not put her anywhere itself: try again.
+    if (ctx && this.back && her.pos.distanceTo(this.app.door) < 0.01 && Math.hypot(her.pos.x - h.x, her.pos.z - h.z) > 0.5) {
+      const v = her.pos.clone().set(h.x, h.y, h.z);
+      if (ctx.nav.snap(v)) { her.place([v.x, v.y, v.z], h.yaw); this.app.cam.cut('main'); }
     }
-    h.scene = id;
+    this.back = false; h.scene = id;
     this.stage?.open();
     if (!p) return;
     if (!h.been.includes(id)) h.been.push(id);
@@ -96,21 +102,21 @@ export class Game implements GamePort {
   /** Title of an act, or the small name of a place. */
   async card(from: string | null = null): Promise<void> {
     const p = this.place; if (!p) return;
-    if (opensAct(p, from ? (placeDef(from) ?? null) : null) && hasStr(`act${p.act}.name`)) { audio.cue('act'); await this.ui.card({ kind: 'act', act: p.act, title: str(`act${p.act}.name` as StrId), line: str(`act${p.act}.line` as StrId) }); }
+    if (!store.is(`card.act${p.act}`) && opensAct(p, from ? (placeDef(from) ?? null) : null) && hasStr(`act${p.act}.name`)) { store.set(`card.act${p.act}`); audio.cue('act'); await this.ui.card({ kind: 'act', act: p.act, title: str(`act${p.act}.name` as StrId), line: str(`act${p.act}.line` as StrId) }); }
     if (!p.secret) await this.ui.card({ kind: 'scene', act: p.act, sign: p.sign, title: placeTitle(p) });
   }
   private layers(): void { const c = this.app.ctx; if (c && c.def.words?.length) audio.layers(c.namedCount, c.def.words.length); }
   /** Something meaningful changed: remember it, and where she stands. */
   checkpoint(): void {
     const c = this.app.ctx, h = this.here, p = this.app.player;
-    if (c) { h.scene = c.id; h.x = Math.round(p.pos.x * 100) / 100; h.z = Math.round(p.pos.z * 100) / 100; h.yaw = Math.round(p.yaw * 100) / 100; }
+    if (c) { h.scene = c.id; h.at = true; h.x = Math.round(p.pos.x * 100) / 100; h.y = Math.round(p.pos.y * 100) / 100; h.z = Math.round(p.pos.z * 100) / 100; h.yaw = Math.round(p.yaw * 100) / 100; }
     store.touch();
   }
   /** On to the next place that exists. At the end of what is built: a closing card. */
   async next(spawn?: string): Promise<void> {
     const c = this.app.ctx; if (!c) return;
     const n = nextPlace(c.id, this.have);
-    if (n) { this.here.x = this.here.z = 0; await this.app.go(n.id, spawn); return; }
+    if (n) { this.here.at = false; await this.app.go(n.id, spawn); return; }
     if (placeDef(c.id)?.secret) this.here.done = true;
     store.touch(); store.save();
     // A part of the game for testing (tools/release.mjs) brings its own closing card.
@@ -205,7 +211,7 @@ export class Game implements GamePort {
   lookup(text: string): SignView | null { return this.lex.lookup(text); }
   setGuess(key: string, text: string): void { this.lex.guess(key, text); }
   kana() { return this.lex.kana(); }
-  private get visited(): { place: SceneId; title: string; act: number; id: string }[] { const been = this.here.been; return climbOf(this.have).filter((p) => been.includes(p.id) && (!p.secret || this.here.done)).map((p) => ({ id: p.id, place: p.place, title: placeTitle(p), act: p.act })); }
+  private get visited(): { place: SceneId; title: string; act: number; id: string }[] { const h = this.here; return climbOf(this.have).filter((p) => h.before || (h.been.includes(p.id) && (!p.secret || h.done))).map((p) => ({ id: p.id, place: p.place, title: placeTitle(p), act: p.act })); }
   book(): BookPlace[] {
     const l = this.visited.map(({ place, title, act }) => ({ place, title, act })), c = this.app.ctx;
     if (c && !placeDef(c.id)) l.push({ place: this.placeId(c), title: c.def.title ?? c.id, act: 1 });
@@ -227,12 +233,22 @@ export class Game implements GamePort {
   askHelp(): void { this.stage?.askHelp(); }
   climb(): 'new' | 'going' | 'done' { return this.here.done ? 'done' : this.here.been.length ? 'going' : 'new'; }
   places() { return this.visited.map(({ id, title, act }) => ({ id, title, act })); }
+  /** The place where her climb is now: the last checkpoint, or the very first page. */
+  get where(): string { const h = this.here.scene; return h && this.have.includes(h) ? h : (climbOf(this.have)[0]?.id ?? this.have[0]); }
+  /** Start, or go on where she was. fresh = from the first page, with an empty bag; settings and the giver's words stay. */
   async begin(fresh = false): Promise<void> {
-    if (fresh) store.reset();
-    const id = this.here.scene && this.have.includes(this.here.scene) ? this.here.scene : (climbOf(this.have)[0]?.id ?? this.have[0]);
-    if (this.app.ctx?.id === id && !fresh) this.app.begin(); else await this.app.go(id);
+    const a = this.app;
+    if (fresh) {
+      const keep = KEEP.map((n) => [n, store.section(n, () => ({}))] as const), before = this.here.done || this.here.before;
+      store.reset();
+      for (const [n, v] of keep) Object.assign(store.section(n, () => ({})), v);
+      this.here.before = before; bus.emit('book:changed');
+    }
+    // A fresh start goes through the cover picture, because the first scene begins with it.
+    if (fresh || a.ctx?.id !== this.where) await a.go(this.where, undefined, { backdrop: true });
+    a.begin();
   }
-  async visit(id: string): Promise<void> { this.here.x = this.here.z = 0; await this.app.go(id); }
+  async visit(id: string): Promise<void> { this.here.at = false; await this.app.go(id); }
 
   /** The pointer is on something: tell the interface what may be shown about it. Tags and rings never show the name of the thing, that would be the answer. */
   private hovered(id: string | null): void {

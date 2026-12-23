@@ -3,16 +3,16 @@ import scenes from 'scenes:all';
 import { App } from './core/app';
 import { installDebug } from './core/debug';
 import { installPostcard } from './core/postcard';
+import { bus } from './core/events';
 import { params } from './core/params';
 import { store } from './core/store';
 import { installChars } from './chars';
-import { bus } from './core/events';
-import { climbOf } from './game/climb';
 import { DevUi } from './game/devui';
 import { installFx } from './fx';
-import { game as theGame, installGame, type Game } from './game/game';
+import { front } from './game/front';
+import { game as theGame, installGame } from './game/game';
 import { installInk } from './ink/app';
-import { installUI, type Ui } from './ui';
+import { installUI, settings } from './ui';
 import { trouble, wake } from './ui/wait';
 
 let app: App;
@@ -26,28 +26,20 @@ async function main(): Promise<void> {
   installInk(app);
   const game = installGame(app), ui = installUI(app, game);
   installFx(app, game);
-  game.attach(params.has('devui') ? new DevUi(app, game) : ui);
+  game.attach(params.has('devui') ? new DevUi(app, game) : ui); // #devui: plain buttons, to tell a fault in the puzzles from one in the interface
+  const wishes = () => { const s = settings.get(); game.prefs.help = s.help; game.prefs.brush = s.brush; };
+  wishes(); bus.on('settings', wishes);
   installPostcard(app, () => ui.menu.show('postcard'));
   if (params.tier !== null) app.resize(params.tier);
   if (params.scale !== null) { app.governor.locked = true; app.pipe.setScale(params.scale); }
   app.run();
   await Promise.all([app.boot(), ui.ready]);
-  // The front door. Tests and bots go straight into a scene: #scene=…, or #manual without #cover.
-  if (!params.scene && params.t === null && (!params.manual || params.has('cover'))) { void front(app, game, ui); return; }
-
-  const first = params.scene ?? (store.scene && app.sceneIds.includes(store.scene) ? store.scene : app.sceneIds[0]);
+  // The front door. Tests and bots go straight into a scene: #scene=…, or #manual without #cover (then: where she stopped, else the first one).
+  if (!params.scene && params.t === null && (!params.manual || params.has('cover'))) return front(app, game, ui);
+  const first = params.scene ?? game.where;
   await app.go(first, params.spawn ?? (first === store.scene ? store.spawn : undefined));
   if (params.t !== null) { app.stopped = true; await app.step(params.t, { dt: 1 / 30, draw: false }); app.draw(); if (params.run) app.stopped = false; }
-}
-/** The cover over a live scene: hers if there is a saved climb, else the first of the story. Comes back when she asks for it. */
-async function front(a: App, game: Game, ui: Ui): Promise<void> {
-  for (;;) {
-    const saved = game.climb() !== 'new' && a.sceneIds.includes(store.scene) ? store.scene : null, first = climbOf(a.sceneIds)[0]?.id ?? a.sceneIds[0];
-    await a.go(saved ?? first, saved ? store.spawn : undefined, { backdrop: true });
-    const c = await ui.cover();
-    if ('visit' in c) await game.visit(c.visit); else if (c.go === 'read' || c.go === 'answer') bus.emit('cover:letter', { how: c.go }); else await game.begin(c.go === 'fresh');
-    await new Promise<void>((r) => { bus.once('cover:wanted', () => r()); });
-  }
+  void front(app, game, ui, true);
 }
 const ready = main();
 installDebug(app, ready); wake();

@@ -64,14 +64,16 @@ export class Steles {
     for (const id in def.stones) {
       const d = def.stones[id], places = (typeof d.at[0] === 'number' ? [d.at] : d.at) as readonly V3[], size = d.size ?? 0.42;
       places.forEach((at, n) => {
+        // From afar the whole stone is one thing to walk to. Close by each of its words can be pointed at.
+        const here = () => this.near === face, there = () => this.near !== face && (d.when?.() ?? true);
         let y = 0;
         const signs = d.line.map((w, i) => {
           const texts = typeof w === 'string' ? [textOf(w)] : 'plate' in w ? w.plate.map(textOf) : this.candidates(w), len = Math.max(...texts.map((t) => [...t].length)), at2: V3 = [at[0], at[1] - (y + (len - 1) / 2) * size, at[2]];
           y += len + 0.25;
-          return stage.sign({ id: `stone.${id}.${n}.${i}`, text: '一'.repeat(len), at: at2, size: size * 0.94, yaw: d.yaw, vertical: true, style: d.style ?? 'carved', ...(d.color ? { color: d.color } : {}), touch: false });
-        });
-        this.faces.push({ id, def: d, at, signs });
-        c.interact({ id: `stone:${id}${n ? n + 1 : ''}`, at: [at[0], at[1] - size * 2, at[2]], r: 0.9, near: (d.r ?? 2.2) * 0.7, when: d.when, use: () => { /* walking there is all it takes */ } });
+          return stage.sign({ id: `stone.${id}.${n}.${i}`, text: '一'.repeat(len), at: at2, size: size * 0.94, yaw: d.yaw, vertical: true, style: d.style ?? 'carved', ...(d.color ? { color: d.color } : {}), where: `stone.${id}`, notice: 0, when: here });
+        }), face: Face = { id, def: d, at, signs };
+        this.faces.push(face);
+        c.interact({ id: `stone:${id}${n ? n + 1 : ''}`, at: [at[0], at[1] - size * 2, at[2]], r: 0.9, near: (d.r ?? 2.2) * 0.7, when: there, use: () => { /* walking there is all it takes */ } });
       });
       this.carve(id);
     }
@@ -81,7 +83,7 @@ export class Steles {
   /** Every text that may ever stand in a recess: the longest one sets its height. */
   private candidates(w: Word): string[] { const s = (['thing', 'how', 'where', 'little', 'does'] as const).find((x) => typeof w !== 'string' && x in w)!, out = [s === 'how' ? '大きい' : s === 'where' ? '上' : '山'], tiles = [...(this.def.tray ?? []), ...Object.values(this.def.stones).flatMap((d) => d.line.flatMap((x) => (typeof x === 'string' || 'plate' in x ? [] : Object.values(x).filter((t): t is string => !!t))))]; for (const t of tiles) if (shapeOf(t) === s) out.push(textOf(t)); return out; }
   /** The stone itself shows the same words. */
-  private carve(id: string): void { const w = this.board.words(id); for (const f of this.faces) if (f.id === id) f.signs.forEach((s, i) => s?.set(w[i] ? textOf(w[i]!) : '')); }
+  private carve(id: string): void { const w = this.board.words(id); for (const f of this.faces) if (f.id === id) f.signs.forEach((s, i) => { const x = w[i], id2 = x && lexId(x); s?.set(x ? textOf(x) : '', id2 ? [id2] : undefined); }); }
 
   words(id: string): readonly (string | null)[] { return this.board.words(id); }
   gain(tile: string): void { if (this.board.gain(tile)) { audio.cue('found'); this.stage.progress(); this.show(); } }

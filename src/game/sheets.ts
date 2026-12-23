@@ -93,6 +93,7 @@ ${INK_TILE}
 `;
 const F_BODY = /* glsl */ `
 {
+  N = normalize(N * .45 + uSun * 1.2);                                                             // paper lets the light through: no grey wash on the shady side
   vec3 washi = vec3(.985, .960, .895) * (.94 + .11 * nf.r);
   float paper = 1.;
   if (vLeaf.y < -.5) base = vec3(.66, .16, .10) * (1. + uNight.x);                                 // red string

@@ -1,0 +1,44 @@
+/**
+ * The way in: the cover over a living picture, what follows from her choice, and back to it. main.ts calls front() once; it runs as long as the page
+ * is open.
+ *
+ *   first time      the first page of the story lies behind the cover, "Open" begins it
+ *   with a climb    the place where she stopped lies behind it, exactly as she left it, "Go on"
+ *   after the end   the window (docs/acts/act4.md §4)
+ *
+ * Anybody can bring it back: bus.emit('cover:wanted'). When the picture behind it is the scene on stage already, nothing is built again: the last
+ * scene can turn into the title screen without a cut.
+ */
+import type { App } from '../core/app';
+import { bus } from '../core/events';
+import type { Game } from './game';
+
+export type FrontChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string };
+export interface FrontUi { cover(o?: { extras?: boolean }): Promise<FrontChoice> }
+
+/** Pictures of the last chapter that are not places of the climb. */
+export const HOME = 'a4s4-home', LETTER = 'a4s4-letter';
+
+/** Resolves when the first cover is up. later = a scene was opened from the address: the cover waits until somebody asks for it. */
+export function front(app: App, game: Game, ui: FrontUi, later = false): Promise<void> {
+  return new Promise((up, broken) => { if (later) up(); run(app, game, ui, later, up).catch(broken); });
+}
+async function run(app: App, game: Game, ui: FrontUi, later: boolean, up: () => void): Promise<never> {
+  const has = (id: string) => app.sceneIds.includes(id), wanted = () => new Promise<void>((r) => { bus.once('cover:wanted', () => r()); });
+  if (later) await wanted();
+  for (;;) {
+    const again = wanted(), home = game.climb() === 'done' && has(HOME), id = home ? HOME : game.where;
+    let free: (() => void) | null = null;
+    if (app.ctx?.id === id) free = app.input.lock('title'); else await app.go(id, undefined, { backdrop: true });
+    const choice = ui.cover({ extras: home && has(LETTER) }); up();
+    const c = await choice;
+    free?.();
+    if ('visit' in c) await game.visit(c.visit);
+    else if (c.go === 'fresh') await game.begin(true);
+    else {
+      if (c.go === 'read' && has(LETTER)) await app.go(LETTER); else app.begin();
+      if (c.go !== 'begin') bus.emit('cover:letter', { how: c.go }); // the last scenes listen
+    }
+    await again;
+  }
+}

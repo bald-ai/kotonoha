@@ -49,8 +49,8 @@ export interface SignDef {
 }
 export interface WrittenSign {
   readonly def: SignDef;
-  /** Change the text (same number of characters or fewer). */
-  set(text: string): void;
+  /** Change the text (same number of characters or fewer). `words` = the words in it, when the spelling is ambiguous. */
+  set(text: string, words?: readonly string[]): void;
   /** Writes itself. */
   write(seconds?: number): Promise<void>;
   opacity(k: number): void;
@@ -76,7 +76,7 @@ export class Signs {
     const first = g.text(d.text, { position: d.at, rotation: [q.x, q.y, q.z, q.w], size: d.size, vertical: d.vertical, advance: d.advance, style, color: [col[0], col[1], col[2]], progress: d.progress ?? 1, wet: 0.3 }), n = g.count - first;
     const it: Entry = {
       def: d, seen: false, first, n, pos: new Vector3(...d.at),
-      set: (text) => { it.def = { ...it.def, text }; const cs = [...text].filter((x) => x.trim()); for (let i = 0; i < n; i++) { if (cs[i]) g.setChar(first + i, cs[i]); g.setOpacity(first + i, cs[i] ? 1 : 0); } it.seen = false; },
+      set: (text, words) => { it.def = { ...it.def, text, words }; const cs = [...text].filter((x) => x.trim()); for (let i = 0; i < n; i++) { if (cs[i]) g.setChar(first + i, cs[i]); g.setOpacity(first + i, cs[i] ? 1 : 0); } it.seen = false; },
       write: (s = 0.5 * n + 0.6) => c.tween(s, (k) => { for (let i = 0; i < n; i++) g.setProgress(first + i, Math.max(0.0001, Math.min(1, k * (1 + (n - 1) * 0.6) - i * 0.6))); }, ease.linear),
       opacity: (k) => { for (let i = 0; i < n; i++) g.setOpacity(first + i, k); },
     };

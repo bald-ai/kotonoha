@@ -1,0 +1,24 @@
+# voices, slips, plates, sentence stones, people who take things, two brushes
+walk -4.6,1
+use nagi
+expect nagi
+walk 4.6,1
+use beru
+expect beru
+walk -2.6,0.2
+slot 2
+tile ookii
+expect big
+use plate:door
+expect turned
+take 火
+take 花
+hang 花 q
+hang 火 q
+expect asked
+give 花 girl
+give 火 girl
+expect lit
+use desk
+write
+expect known:山
