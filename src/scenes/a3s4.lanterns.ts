@@ -46,10 +46,11 @@ export function lanterns(g: Geo, L: Lights, n: number, rank: readonly number[]):
   // ── the town: small warm windows, near ones first
   w.paint({ kind: 'paper', line: 'thin', word: C.town });
   const far = Math.max(1, ...TOWN.map((h) => h.row));
-  for (const h of TOWN) {
-    const c = Math.cos(h.yaw), s = Math.sin(h.yaw), z = (h.side ? 1.62 : 1.32) * h.s, m = h.side ? 3 : 2, at = (x: number, y: number, d: number): V3 => [h.at[0] + x * c + d * s, h.at[1] + y * h.sy, h.at[2] - x * s + d * c], col = r.pick(['#ffca70', '#ffb455', '#ffdc9a', '#ff9e5c']), t = (h.row + r()) / (far + 1);
-    for (let i = 0; i < m; i++) { if (r.chance(0.16)) continue; const x = (h.side ? -0.8 + i * 0.8 : -0.62 + i * 1.24) * h.s, u = 0.2 * h.s; L.mark(q4(w, at(x - u, 0.95, z + 0.02), at(x + u, 0.95, z + 0.02), at(x + u, 1.62, z + 0.02), at(x - u, 1.62, z + 0.02), col, C.town), G.town, t); }
-    if (r.chance(0.55)) L.glow(at(0, 1.2, z + 0.4), 1.5 * h.s, '#c8762c', G.town, t);
+  for (const h of TOWN) { // from up here one sees roofs: so the light is in the gables, and in small windows between the snow on the roof
+    const c = Math.cos(h.yaw), s = Math.sin(h.yaw), at = (x: number, y: number, d: number): V3 => [h.at[0] + (x * c + d * s) * h.s, h.at[1] + y * h.sy, h.at[2] + (-x * s + d * c) * h.s], col = r.pick(['#ffca70', '#ffb455', '#ffdc9a', '#ff9e5c']), t = (h.row + r()) / (far + 1);
+    if (r.chance(0.12)) continue;
+    if (h.side) { const n = r.chance(0.4) ? 2 : 1; for (let i = 0; i < n; i++) { const x = n === 2 ? -0.62 + i * 1.24 : r.range(-0.4, 0.4), P0 = (q: number, u: number): V3 => at(x + q * 0.27, 3.65 - u * 1.62 + 0.17, u * 2.15); L.mark(q4(w, P0(-1, 0.66), P0(1, 0.66), P0(1, 0.36), P0(-1, 0.36), col, C.town), G.town, t); } L.glow(at(0, 2.9, 1.7), 1.25 * h.s, '#c8762c', G.town, t); } else {
+      for (const x of [-0.24, 0.24]) L.mark(q4(w, at(x - 0.19, 2.22, 1.45), at(x + 0.19, 2.22, 1.45), at(x + 0.19, 2.74, 1.45), at(x - 0.19, 2.74, 1.45), col, C.town), G.town, t); L.glow(at(0, 2.45, 1.7), 1.2 * h.s, '#c8762c', G.town, t); }
   }
   // ── stars
   for (let i = 0; i < 170; i++) { const x = r.range(-78, 78), y = 6 + Math.pow(r(), 0.8) * 56; L.glow([x, y, -138], r.range(0.16, 0.34) * (r.chance(0.08) ? 2.1 : 1), r.pick(['#dfe9ff', '#ffffff', '#ffe9c8', '#c4d4ff']), G.sky, r() * 0.98); }

@@ -14,7 +14,7 @@ export const C = {
   ground: 0, chika: 1, arch: 2, stalls: 3, moka: 4, words: 5, tree: 6, noel: 7, town: 9,
   tabA: 10, tabB: 11, tabC: 12, tabD: 13, box: 14, ride: 15, post: 16, seller: 17, kids: 18, hut: 19, taro: 20, gifts: 21, stairs: 22, close: 23,
   // lamps without a surface of their own: light that can be switched off (ctx.light with this channel)
-  litArch: 40, litStalls: 41, litMoka: 42, litWords: 43, litA: 44, litB: 45, litC: 46, litD: 47, litTree: 48, litChika: 49, litNoel: 50, litHut: 51, litBox: 52, litFire: 53, litStairs: 54,
+  litArch: 40, litStalls: 41, litMoka: 42, litWords: 43, litA: 44, litB: 45, litC: 46, litD: 47, litTree: 48, litChika: 49, litNoel: 50, litHut: 51, litBox: 52, litFire: 53, litStairs: 54, litHer: 55,
 } as const;
 
 /** The arch stands across the line from her first step to the tree. r = to the right along the arch, d = towards the viewer. */
@@ -58,8 +58,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   garland1: { look: [0, 6.5, -3.4], yaw: 0, pitch: 3, frame: [10.2, 5.75], fov: 20, follow: 0 },
   garland2: { look: [0, 3.75, -3.0], yaw: 0, pitch: 6, frame: [12, 6.75], fov: 20, follow: 0 },
   foot: { look: [0.6, 1.3, -1.2], yaw: 0, pitch: 9, frame: [9.6, 5.4], fov: 20 },
-  crane: { look: [0, 7.4, -7], yaw: 0, pitch: 4.5, frame: [46, 26], fov: 26 },
-  sky: { look: [0, 9.6, -8], yaw: 0, pitch: 1.5, frame: [42, 23.6], fov: 26 },
+  crane: { look: [0, 6.4, -6], yaw: 0, pitch: 10.5, frame: [38, 21.4], fov: 24, follow: 0 },
+  sky: { look: [0, 9.5, -6], yaw: 0, pitch: 7, frame: [40.5, 22.8], fov: 24, follow: 0 },
   stairs: { look: [12.6, 2.2, -5.6], yaw: 14, pitch: 9, frame: [14, 7.9], fov: 20 },
   switch: { look: [0, 1.4, 0.3], yaw: 0, pitch: 7, frame: [6.2, 3.5], fov: 20 },
 };

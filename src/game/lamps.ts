@@ -30,7 +30,9 @@ export class Lights {
   readonly on = new Float32Array(N);
   /** How far a group has run along its own length (t of its bulbs), 0..1. */
   readonly run = new Float32Array(N).fill(1);
-  readonly u = { uOn: { value: this.on }, uRun: { value: this.run } };
+  /** How short the flash is when a lamp comes on while the light runs along its group: 26 for a string of 15 lamps, more for hundreds. */
+  readonly pops = new Float32Array(N).fill(26);
+  readonly u = { uOn: { value: this.on }, uRun: { value: this.run }, uPop: { value: this.pops } };
   /** Paper that shines: colour = colour of its light. Always wrap in mark(). */
   readonly paper: Geo;
   private readonly bulbs: number[] = [];
@@ -57,7 +59,7 @@ export class Lights {
       const g = new Geo(82); g.ico(1, 1, { kind: 'paper', line: 'thin' });
       const mesh = ctx.instances(g, Array.from({ length: n }, (_, i) => ({ at: [this.bulbs[i * 10], this.bulbs[i * 10 + 1], this.bulbs[i * 10 + 2]] as V3, scale: this.bulbs[i * 10 + 3], word: this.bulbs[i * 10 + 9] })), {
         shadow: false, material: ctx.own((() => {
-          const m = perStage(worldMaterial({ inst: true, head: '//LAMP', uniforms: this.u, vert: BULB_VERT, frag: BULB_SURF }), '//LAMP', `in vec4 iBulb; out vec4 vB; uniform float uOn[${N}]; uniform float uRun[${N}];`, 'in vec4 vB;'); return m;
+          const m = perStage(worldMaterial({ inst: true, head: '//LAMP', uniforms: this.u, vert: BULB_VERT, frag: BULB_SURF }), '//LAMP', `in vec4 iBulb; out vec4 vB; uniform float uOn[${N}]; uniform float uRun[${N}]; uniform float uPop[${N}];`, 'in vec4 vB;'); return m;
         })()),
       });
       const a = new Float32Array(n * 4), col = new Float32Array(n * 4);
@@ -86,26 +88,27 @@ const PAPER_SURF = /* glsl */ `
 { int gi = int(vG.x + .5); float a = uOn[gi] * smoothstep(-.02, .02, uRun[gi] - vG.y + .021) * (.95 + .05 * sin(uTime * 6.3 + W.x * 3.) * sin(uTime * 2.9 + W.z * 5.));
   float rib = .92 + .08 * smoothstep(.25, .5, abs(fract(W.y * 9.) - .5)), core = .82 + .30 * smoothstep(.2, 1., abs(dot(N, normalize(uEye - W))));
   vec3 dark = mix(vec3(.30, .35, .46), own * .55, .4), bright = mix(own, vec3(1., .95, .80), .30 * core) * core * rib * 1.12;
-  C = uNight.x < .02 ? mix(vec3(.9), own, .35 + .5 * a) : mix(shine(dark, N, W), shine(bright, N, W), a); tone *= 1. - .75 * a; lum = 0.; }`;
+  C = uNight.x < .02 ? mix(vec3(.9), own, .35 + .5 * a) : mix(shine(dark, N, W), shine(bright * mix(vec3(.62, .40, .26), vec3(1.), min(a, 1.)), N, W), smoothstep(0., .3, a)); tone *= 1. - .75 * a; lum = 0.; }`;
 const BULB_VERT = /* glsl */ `
 { int gi = int(iBulb.w); float t = fract(iBulb.w) / .999, past = uRun[gi] - t; float a = uOn[gi] * smoothstep(-.004, .004, past + .0041);
-  float pop = a * exp(-max(past, 0.) * 26.) * step(uRun[gi], .9999); vec3 c0 = instanceMatrix[3].xyz; wp = c0 + (wp - c0) * (1. + .9 * pop);
+  float pop = a * exp(-max(past, 0.) * uPop[gi]) * step(uRun[gi], .9999); vec3 c0 = instanceMatrix[3].xyz; wp = c0 + (wp - c0) * (1. + .9 * pop);
   float tw = .86 + .14 * sin(uTime * (2.1 + fract(t * 57.3) * 2.) + t * 400.); vB = vec4(iBulb.rgb, a * tw + pop); }`;
 const BULB_SURF = /* glsl */ `
-{ vec3 hot = mix(vB.rgb, vec3(1., .97, .86), .45 + .4 * min(vB.a, 1.) * abs(N.z)); C = mix(shine(mix(vec3(.30, .32, .40), vB.rgb * .4, .4), N, W), shine(hot * (.7 + .5 * vB.a), N, W), min(vB.a, 1.)); if (uNight.x < .5) C = mix(vB.rgb * .75 + .2, vB.rgb, .5); tone *= 1. - .8 * min(vB.a, 1.); lum = 0.; }`;
+{ vec3 hot = mix(vB.rgb, vec3(1., .97, .86), .45 + .4 * min(vB.a, 1.) * abs(N.z)); C = mix(shine(mix(vec3(.30, .32, .40), vB.rgb * .4, .4), N, W), shine(hot * mix(vec3(.75, .45, .28), vec3(.7 + .5 * vB.a), min(vB.a, 1.)), N, W), smoothstep(0., .3, vB.a)); if (uNight.x < .5) C = mix(vB.rgb * .75 + .2, vB.rgb, .5); tone *= 1. - .8 * min(vB.a, 1.); lum = 0.; }`;
 const GLOW_VERT = /* glsl */ `
 precision highp float;
-in vec3 position; in vec4 iPos; in vec4 iCol; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform float uOn[${N}]; uniform float uRun[${N}]; uniform float uTime; uniform vec4 uNight;
-out vec2 vP; out vec3 vC; out float vDep;
+in vec3 position; in vec4 iPos; in vec4 iCol; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform float uOn[${N}]; uniform float uRun[${N}]; uniform float uPop[${N}]; uniform float uTime; uniform vec4 uNight;
+out vec2 vP; out vec4 vC; out float vDep;
 void main() {
-  int gi = int(iCol.a); float t = fract(iCol.a) / .999, past = uRun[gi] - t, a = uOn[gi] * smoothstep(-.004, .004, past + .0041), pop = a * exp(-max(past, 0.) * 22.) * step(uRun[gi], .9999);
-  a = (a * (.9 + .1 * sin(uTime * 5. + iPos.x * 7. + t * 90.)) + pop * 1.6) * uNight.x;
-  vP = position.xy; vC = iCol.rgb * a * .62; vec4 p = viewMatrix * vec4(iPos.xyz, 1.); vDep = -p.z - .25;
-  p.xy += position.xy * iPos.w * (1. + pop * .9) * step(.004, a); gl_Position = projectionMatrix * p;
+  int gi = int(iCol.a); float t = fract(iCol.a) / .999, past = uRun[gi] - t, a = uOn[gi] * smoothstep(-.004, .004, past + .0041), pop = a * exp(-max(past, 0.) * uPop[gi] * .8) * step(uRun[gi], .9999);
+  a = (a * (.9 + .1 * sin(uTime * 5. + iPos.x * 7. + t * 90.)) + pop * 1.1) * uNight.x;
+  vP = position.xy; vC = vec4(iCol.rgb * a * .62, min(a, 1.4) * .46); vec4 p = viewMatrix * vec4(iPos.xyz, 1.); vDep = -p.z - .25;
+  p.xy += position.xy * iPos.w * (1. + pop * .7) * step(.004, a); gl_Position = projectionMatrix * p;
 }`;
 const GLOW_FRAG = `precision highp float;` + FX_HIDE + /* glsl */ `
-in vec2 vP; in vec3 vC; in float vDep; layout(location = 0) out vec4 o;
-void main() { float r = length(vP), a = max(0., 1. - r); if (a <= 0. || hiddenAt(vDep)) discard; o = vec4(vC * a * a * (.35 + .65 * a), 0.); }`;
+in vec2 vP; in vec4 vC; in float vDep; layout(location = 0) out vec4 o;
+// Light covers a little of what is behind it: many lamps close together grow into amber, never into white.
+void main() { float r = length(vP), a = max(0., 1. - r); if (a <= 0. || hiddenAt(vDep)) discard; o = vC * (a * a * (.35 + .65 * a)); }`;
 
 // ───────────────────────────────────────────────────────────── lamp letters
 
@@ -143,23 +146,30 @@ export class LampLetters {
   private readonly lamp: InstancedBufferAttribute;
   private readonly iaux: InstancedBufferAttribute;
   private readonly glyphs: InkGlyphs;
-  constructor(readonly ctx: SceneCtx, readonly capacity: number) {
+  private halo: { mesh: Mesh; pos: InstancedBufferAttribute; col: InstancedBufferAttribute; r: number } | null = null;
+  /** `halo`: lamps that are lit have soft light in the air around them (radius in lamp sizes), and their colour even where nothing has a name yet. */
+  constructor(readonly ctx: SceneCtx, readonly capacity: number, o: { halo?: number } = {}) {
     const g = new Geo(83);
     g.paint({ word: 63 });
     g.tube(circle(0.5, 20).map((p) => [p[0], p[1], 0.03] as V3), 0.052, { closed: true, sides: 5, color: '#c98f3c', kind: 'metal', line: 'bold' });
     g.lathe([[0.47, 0], [0.45, 0.05], [0.3, 0.115], [0, 0.14]], { sides: 22, color: '#ffffff', kind: 'paper', line: 'thin' }).rotX(Math.PI / 2);
     g.lathe([[0, -0.14], [0.3, -0.12], [0.47, 0]], { sides: 14, color: '#8a5c3c', kind: 'metal', line: 'thin' }).rotX(Math.PI / 2);
     g.cyl(0.09, 0.09, 0.09, { sides: 8, color: '#8a5c3c', kind: 'metal' }).move(0, 0.52, 0.0);
-    const mat = perStage(worldMaterial({ inst: true, head: '//LAMP', vert: 'vL = iLamp;', frag: LETTER_SURF }), '//LAMP', 'in vec4 iLamp; out vec4 vL;', 'in vec4 vL;');
+    const mat = perStage(worldMaterial({ inst: true, head: '//LAMP', vert: 'vL = iLamp;', frag: letterSurf(!!o.halo) }), '//LAMP', 'in vec4 iLamp; out vec4 vL;', 'in vec4 vL;');
     this.mesh = ctx.instances(g, Array.from({ length: capacity }, () => ({ at: [0, -60, 0] as V3 })), { shadow: false, material: ctx.own(mat) });
     this.mesh.frustumCulled = false; this.mesh.boundingSphere = new Sphere(new Vector3(), 1e4); this.mesh.count = 0;
     this.lamp = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4); this.mesh.geometry.setAttribute('iLamp', this.lamp);
     this.iaux = this.mesh.geometry.getAttribute('iaux') as InstancedBufferAttribute;
     this.glyphs = ink.signs(ctx, capacity);
+    if (o.halo) {
+      const h = new InstancedBufferGeometry(), pos = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4), col = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+      h.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); h.setIndex([0, 1, 2, 0, 2, 3]); h.setAttribute('iPos', pos); h.setAttribute('iCol', col); h.instanceCount = 0;
+      const m = new Mesh(h, ctx.own(fxMaterial(HALO_VERT, GLOW_FRAG, { uTime: U.uTime, uNight: U.uNight, ...ctx.app.pipe.fxUniforms }))); m.frustumCulled = false; ctx.mesh(m, 'fx'); this.halo = { mesh: m, pos, col, r: o.halo };
+    }
   }
   add(char: string, o: { at: V3; size?: number; yaw?: number; lean?: number; word?: number; color?: Col; lit?: number; upright?: boolean; tag?: string }): Lamp {
     if (this.list.length >= this.capacity) throw new Error('LampLetters is full');
-    const l = new Lamp(this, this.list.length); this.list.push(l); this.mesh.count = this.list.length;
+    const l = new Lamp(this, this.list.length); this.list.push(l); this.limit();
     this.glyphs.add(char, { position: o.at, size: 0.3, style: 'ink', color: INKC, wet: 0 });
     l.char = char; l.pos.set(...o.at); l.size = o.size ?? 0.4; l.yaw = o.yaw ?? 0; l.lean = o.lean ?? 0; l.word = o.word ?? 63; l.lit = o.lit ?? 0; l.upright = !!o.upright; l.tag = o.tag ?? '';
     if (o.color) l.color(o.color);
@@ -173,7 +183,7 @@ export class LampLetters {
   /** The whole group sits on something that moves: lamps and letters go along with one matrix, their own places stay as they are. */
   ride(m: Matrix4): void { for (const x of [this.mesh, this.glyphs.mesh]) { x.matrixWorldAutoUpdate = true; x.matrixWorld.copy(m); } }
   /** Draw only the first n lamps (the ones for the close-up come last and are far away most of the time). */
-  limit(n = this.list.length): void { this.mesh.count = Math.min(n, this.list.length); }
+  limit(n = this.list.length): void { this.mesh.count = Math.min(n, this.list.length); if (this.halo) (this.halo.mesh.geometry as InstancedBufferGeometry).instanceCount = this.mesh.count; }
   /** Turns a lamp into another letter. */
   setChar(l: Lamp, char: string): void { if (l.char === char) return; l.char = char; this.glyphs.setChar(l.index, char); l.touch(); }
   write(l: Lamp): void {
@@ -181,7 +191,8 @@ export class LampLetters {
     e.set(-l.lean, l.yaw, l.roll); q.setFromEuler(e);
     m4.compose(l.pos, q, sv.setScalar(s)); m4.toArray(this.mesh.instanceMatrix.array, i * 16); this.mesh.instanceMatrix.needsUpdate = true;
     this.lamp.setXYZW(i, l.lit, l.hue.x, l.hue.y, l.hue.z); this.lamp.needsUpdate = true;
-    if (this.iaux.getX(i) !== l.word) { this.iaux.setX(i, l.word); this.iaux.needsUpdate = true; }
+    const word = this.halo && l.lit > 0.04 ? 63 : l.word; if (this.iaux.getX(i) !== word) { this.iaux.setX(i, word); this.iaux.needsUpdate = true; }
+    if (this.halo) { const h = this.halo, k = Math.max(0, l.lit); h.pos.setXYZW(i, l.pos.x, l.pos.y, l.pos.z, k > 0.02 && l.grow > 0.03 ? s * h.r : 0); h.col.setXYZW(i, l.hue.x * k * 0.55, l.hue.y * k * 0.55, l.hue.z * k * 0.55, Math.min(k, 1.3) * 0.44); h.pos.needsUpdate = h.col.needsUpdate = true; }
     // the letter lies a little in front of the paper; the long mark turns when it is written downwards
     if (l.upright && verticalForm(l.char) === 'bar') q.multiply(qr.setFromAxisAngle(Z, -Math.PI / 2));
     pv.set(0, -0.01 * s, 0.165 * s).applyQuaternion(q);
@@ -189,7 +200,12 @@ export class LampLetters {
     this.glyphs.setOpacity(i, l.grow > 0.03 ? l.ink : 0);
   }
 }
-const LETTER_SURF = /* glsl */ `
+const HALO_VERT = /* glsl */ `
+precision highp float;
+in vec3 position; in vec4 iPos; in vec4 iCol; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform float uTime; uniform vec4 uNight; out vec2 vP; out vec4 vC; out float vDep;
+void main() { vP = position.xy; vC = iCol * (uNight.x * (.94 + .06 * sin(uTime * 4. + iPos.x * 5.))); vec4 p = viewMatrix * vec4(iPos.xyz, 1.); vDep = -p.z - .3; p.xy += position.xy * iPos.w; gl_Position = projectionMatrix * p; }`;
+/** `ember`: a lamp that burns low glows like an ember instead of turning grey. */
+const letterSurf = (ember: boolean): string => /* glsl */ `
 if (kind == 4) { lum = 0.; float a = clamp(vL.x, 0., 1.3), f = .97 + .03 * sin(uTime * 7. + W.x * 9.), edge = smoothstep(1., .55, abs(dot(N, normalize(uEye - W))));
-  tone *= .55 - .4 * min(a, 1.); vec3 dim = vec3(.40, .46, .58), hot = mix(vL.yzw, vec3(1., .95, .80), .30 * (1. - edge)) * (1.0 - .20 * edge) * f;
-  C = uNight.x > .02 ? mix(shine(dim, N, W), shine(hot, N, W), min(a, 1.)) : mix(vec3(.93, .92, .88), vL.yzw, .5 * a); }`;
+  tone *= .55 - .4 * min(a, 1.); vec3 dim = vec3(.40, .46, .58), hot = mix(vL.yzw, vec3(1., .95, .80), .30 * (1. - edge)) * (1.0 - .20 * edge) * f${ember ? ' * mix(vec3(.66, .42, .28), vec3(1.), min(a, 1.))' : ''};
+  C = uNight.x > .02 ? mix(shine(dim, N, W), shine(hot, N, W), ${ember ? 'smoothstep(0., .3, a)' : 'min(a, 1.)'}) : mix(vec3(.93, .92, .88), vL.yzw, .5 * a); }`;

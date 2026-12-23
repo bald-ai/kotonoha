@@ -58,7 +58,7 @@ const point = (x, y) => ({ clientX: x, clientY: y, pointerId: 1, pointerType: 'm
 const snap = async (name) => { app.draw(); const { gl } = at.canvas, e = gl.getError(); if (e) problems.push(`GL error 0x${e.toString(16)} at ${name}`); shots.push({ name, ...gl.picture() }); };
 const b = { size: [W, H], clicks: 0, problems: () => problems.concat(hands.problems), st: async () => JSON.parse(JSON.stringify(app.state())), step, top: async (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, false)?.id ?? null, dom: null }), key: async (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
   move: async (x, y) => at.fire(at.canvas, 'pointermove', point(x, y)), tap: async (x, y) => { const p = point(x, y); for (const t of ['pointermove', 'pointerdown', 'pointerup']) at.fire(at.canvas, t, p); }, dom: async (k, wait = 8) => { for (let t = 0; t < wait; t += 0.1) { if (await hands.press(k)) return; await step(0.1); } throw new Error(`no button "${k}": ${hands.buttons().join(' ')}`); },
-  drag: async (leaf, to) => { const p = await to(); game.drop(leaf, p.x, p.y); }, call: async (n, a) => (n === 'join' ? game.join(a) : n === 'walk' ? void app.player.walkTo(a) : n === 'knows' ? game.lex.knows(a) : null) }; steps(b);
+  drag: async (leaf, to) => { const p = await to(); game.drop(leaf, p.x, p.y); }, call: async (n, a) => (n === 'join' ? game.join(a) : n === 'walk' ? void app.player.walkTo(a) : n === 'knows' ? game.lex.knows(a) : null) }; steps(b); b.from = o.id ?? id;
 
 // ── --count: what the graphics card is asked to do while the play file runs (GATE B8: programs, textures, read-backs 0 in play and in a colour flood)
 if (o.count) {

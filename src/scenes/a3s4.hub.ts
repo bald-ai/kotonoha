@@ -5,6 +5,7 @@
 import type { Mesh } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
+import { MOODS } from '../core/mood';
 import type { WrittenSign } from '../game/signs';
 import { Geo, type V3 } from '../kit/geo';
 import { byArch, C, P } from './a3s4.plan';
@@ -159,11 +160,11 @@ export class Hub {
       await this.dark();
       void cam.play('tree', 2.4, ease.inOut); await ctx.wait(2.3);
       // one. And one more. And one more …
-      audio.cue('scale'); L.on[G.ember] = 1; L.run[G.ember] = 0.2; void cam.play('treetop', 3.4, ease.inOut); this.plate[0].opacity(1); void m.give('スタート', STAR, { seconds: 17, reach: 11.5 });
+      audio.cue('scale'); L.on[G.ember] = 1.5; L.run[G.ember] = 0.2; void cam.play('treetop', 3.4, ease.inOut); this.plate[0].opacity(1); void m.give('スタート', STAR, { seconds: 17, reach: 11.5 });
       await ctx.wait(1.0); L.run[G.ember] = 0.75; this.plate[1].opacity(1); await ctx.wait(0.86);
-      L.on[G.tree] = 1; const run = async (a: number, b: number, s: number, e = ease.linear): Promise<void> => { await ctx.tween(s, (k) => { const r = a + (b - a) * k; L.run[G.tree] = r; m.fir.warm(r, 1); }, e); };
+      L.on[G.tree] = 1.4; const run = async (a: number, b: number, s: number, e = ease.linear): Promise<void> => { await ctx.tween(s, (k) => { const r = a + (b - a) * k; L.run[G.tree] = r; m.fir.warm(r, 1); }, e); };
       await run(0, 0.16, 3.7, (t) => t * t);
-      const lamps = m.fir.garland, first = lamps.slice(0, 3), second = lamps.slice(3), say = async (l: Lamp, i: number): Promise<void> => { audio.beat(l.char, 1, (i - 3.5) * 0.08); void m.glow(l, 1.35, 0.10).then(() => m.glow(l, 1, 0.5)); m.g.saw(l.char, 'garland'); };
+      const lamps = m.fir.garland, first = lamps.slice(0, 3), second = lamps.slice(3), say = async (l: Lamp, i: number): Promise<void> => { audio.beat(l.char, 1, (i - 3.5) * 0.08); void m.glow(l, 1.6, 0.10).then(() => m.glow(l, 1.3, 0.5)); m.g.saw(l.char, 'garland'); };
       void cam.play('garland1', 1.7, ease.inOut); void run(0.16, 0.36, 3.4); await ctx.wait(0.7); for (const [i, l] of first.entries()) { void say(l, i); await ctx.wait(0.62); } await ctx.wait(0.35);
       void cam.play('garland2', 1.7, ease.inOut); void run(0.36, 0.86, 4.6); await ctx.wait(0.75); for (const [i, l] of second.entries()) { void say(l, i + 3); await ctx.wait(0.62); }
       void cam.play('tree', 2.0, ease.inOut); await ctx.wait(0.5); await run(0.86, 1, 1.1, (t) => t * t); L.run[G.tree] = 1;
@@ -172,29 +173,31 @@ export class Hub {
     });
     this.busy = false; m.g.progress(); this.after?.();
   }
+  /** The brazier belongs to the word stall. */
+  fire: ((k: number, seconds: number) => void) | null = null;
   /** What comes with the bells. */
   after: (() => void) | null = null;
   /** Everything goes out. Stars. Snow. */
   private async dark(): Promise<void> {
     const m = this.m, { ctx, L } = m; audio.hush(0, 0.15); audio.loop('neon', 0); audio.loop('crowd', 0); audio.loop('fire', 0); const on = Float32Array.from(L.on), lamps = m.letters.list, lit = lamps.map((l) => l.lit), fl = CROWD.map((id) => m.cast[id].flame); this.before = on;
-    for (const c of LIT) ctx.reveal.set(c, 0);
-    await ctx.tween(0.3, (k) => { for (let i = 0; i < on.length; i++) if (i !== G.star && i !== G.sky) L.on[i] = on[i] * (1 - k); L.on[G.star] = 1; L.on[G.sky] = 1 + 0.7 * k; lamps.forEach((l, i) => { if (lit[i] > 0) { l.lit = lit[i] * (1 - k); l.touch(); } }); CROWD.forEach((id, i) => { m.cast[id].flame = fl[i] + (0.10 - fl[i]) * k; }); });
+    for (const c of LIT) ctx.reveal.set(c, 0); void ctx.mood.to({ paper: '#6b7aa2' }, 0.7); this.fire?.(0.0, 0.35);
+    await ctx.tween(0.3, (k) => { for (let i = 0; i < on.length; i++) if (i !== G.star && i !== G.sky) L.on[i] = on[i] * (1 - k); L.on[G.star] = 1 + 0.55 * k; L.on[G.sky] = 1 + 0.5 * k; lamps.forEach((l, i) => { if (lit[i] > 0) { l.lit = lit[i] * (1 - k); l.touch(); } }); CROWD.forEach((id, i) => { m.cast[id].flame = fl[i] + (0.10 - fl[i]) * k; }); });
     for (const id of CROWD) m.cast[id].lookAt(STAR); m.her.lookAt(STAR as never); m.g.fox.look(STAR as never);
   }
   private before: Float32Array | null = null;
   /** A ring of colour runs from the foot of the tree over the square, the roofs, the valley, up the mountain. */
   private async ring(): Promise<void> {
     const m = this.m, { ctx, L } = m; audio.cue('treelight'); audio.sfx('flood'); audio.hush(1, 0.8); audio.layers(6, 6); audio.loop('crowd', 0.6); audio.loop('fire', 0.4);
-    for (const c of PLACES) void ctx.reveal.flood(c, FOOT, { seconds: 3.0, reach: 30 }); void ctx.reveal.flood(C.town, FOOT, { seconds: 5.0, reach: 125 });
-    for (const c of LIT) void ctx.reveal.flood(c, FOOT, { seconds: 2.6, reach: 30 });
+    for (const c of PLACES) if (!ctx.reveal.isOpen(c)) void ctx.reveal.flood(c, FOOT, { seconds: 3.0, reach: 30 }); void ctx.reveal.flood(C.town, FOOT, { seconds: 5.0, reach: 125 }); void ctx.mood.to({ paper: MOODS.snowNight.paper }, 1.6); void ctx.wait(0.5).then(() => this.fire?.(1.15, 0.7));
+    for (const c of LIT) void ctx.reveal.flood(c, FOOT, { seconds: 2.6, reach: 30 }); void ctx.tween(1.6, (k) => { L.on[G.star] = 1.55 - 0.45 * k; L.on[G.tree] = 1.4 - 0.4 * k; L.on[G.ember] = 1.5 - 0.5 * k; });
     const at: readonly (readonly [number, number])[] = [[G.strStalls, 0.1], [G.strMoka, 0.1], [G.strWords, 0.1], [G.tabA, 0.35], [G.tabC, 0.4], [G.tabB, 0.45], [G.words, 0.5], [G.moka, 0.55], [G.stalls, 0.6], [G.tabD, 0.65], [G.hut, 0.8], [G.box, 1.1], [G.ride, 1.1], [G.arch, 1.0], [G.fire, 0.5]];
     for (const [g, t] of at) void ctx.wait(t).then(() => L.fade(g, 1, 0.35)); void ctx.wait(1.0).then(() => L.fade(G.town, 1, 3.6, 'climb'));
-    void ctx.wait(0.3).then(() => { for (const l of m.letters.list) if (l.visible && l.ink > 0 && l.word !== 63) void m.glow(l, 1, 0.5); }); L.on[G.ember] = 1; L.run[G.ember] = 1;
+    void ctx.wait(0.3).then(() => { for (const l of m.letters.list) if (l.visible && l.ink > 0 && l.word !== 63) void m.glow(l, 1, 0.5); }); L.run[G.ember] = 1;
     CROWD.forEach((id, i) => { const w = m.cast[id]; void ctx.wait(0.25 + (i % 5) * 0.09).then(() => { const a = w.flame; void ctx.tween(0.5, (k) => { w.flame = a + (1.35 - a) * k; }); w.lookAt(null); }); });
     m.her.lookAt(null); void m.her.play('surprise'); await ctx.wait(0.5); void ctx.cam.play('crane', 5.2, ease.inOut);
     await ctx.wait(1.6); for (const [i, id] of (['chika', 'she', 'moka', 'big', 'kidA'] as const).entries()) void ctx.wait(i * 0.35).then(() => m.say(id, 'メリークリスマス！', { hold: 2.2 }));
     for (const id of CROWD) if (id !== 'moka' && id !== 'snowman') void m.pose(id, 'cheer', 6.5); m.g.confirm('メリークリスマス', 'tree', { at: STAR, quiet: true }); void m.g.fox.do('joy');
-    await ctx.wait(7.4); for (const id of CROWD) { const w = m.cast[id]; void ctx.tween(1.2, (k) => { w.flame = 1.35 - 0.35 * k; }); } void ctx.tween(2, (k) => { L.on[G.sky] = 1.7 - 0.7 * k; }); await ctx.cam.play('main', 3.0); await ctx.wait(0.6);
+    await ctx.wait(7.4); for (const id of CROWD) { const w = m.cast[id]; void ctx.tween(1.2, (k) => { w.flame = 1.35 - 0.35 * k; }); } void ctx.tween(2, (k) => { L.on[G.sky] = 1.5 - 0.5 * k; }); await ctx.cam.play('main', 3.0); await ctx.wait(0.6);
   }
   /** Before the name every borrowed lamp flies home, so that all signs are whole. */
   whole(live = true): void { const s = this.stolen; this.stolen = null; this.sockets[3].ink = 1; if (s) { if (live) void this.flyHome(s); else { s.lamp.pos.set(...s.from); s.lamp.yaw = s.yaw; s.lamp.lean = s.lean; s.lamp.size = s.size; s.lamp.touch(); } } this.sockets[3].lit = this.sockets[0].lit; this.sockets[3].touch(); }
@@ -205,7 +208,7 @@ export class Hub {
     if (m.is('star')) L.set(G.star, 1);
     if (m.is('to')) { this.sockets[3].ink = 1; this.sockets[3].touch(); }
     if (!m.is('tree')) { if (this.ready) void this.hum(false); return; }
-    for (const c of [...PLACES, ...LIT, C.town]) ctx.reveal.set(c, 1); for (const g of [G.arch, G.stalls, G.moka, G.words, G.tree, G.star, G.hut, G.fire, G.town, G.tabA, G.tabB, G.tabC, G.tabD, G.box, G.ride, G.ember]) L.set(g, 1); m.fir.warm(1, 1); m.lit(m.fir.garland, 1); m.lit(this.sockets, 1);
+    for (const c of [...PLACES, ...LIT, C.town, C.tree]) ctx.reveal.set(c, 1); for (const g of [G.arch, G.stalls, G.moka, G.words, G.tree, G.star, G.hut, G.fire, G.town, G.tabA, G.tabB, G.tabC, G.tabD, G.box, G.ride, G.ember]) L.set(g, 1); m.fir.warm(1, 1); m.lit(m.fir.garland, 1); m.lit(this.sockets, 1);
   }
 }
 /** Places that get their colour with the great ring, and lamps that only give light. Noel is not among them. */

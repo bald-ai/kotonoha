@@ -39,7 +39,7 @@ export default defineScene({
   next: ['a4s1'],
   async build(ctx) {
     town.ground(ctx); await ctx.breathe();
-    const m = new Market(ctx), L = new Lights(ctx), letters = new LampLetters(ctx, 200), n = m.goods.words.length;
+    const m = new Market(ctx), L = new Lights(ctx), letters = new LampLetters(ctx, 200, { halo: 1.35 }), n = m.goods.words.length;
     town.stalls(ctx, n); await ctx.breathe();
     town.moka(ctx); await ctx.breathe();
     town.wordStall(ctx); await ctx.breathe();
@@ -63,7 +63,7 @@ export default defineScene({
     name.buildHomes(); await ctx.breathe();
     L.build();
     stalls.strung = orders.strung = words.strung = (k) => { void hub.strung(k); };
-    orders.onEmptyHands = () => stalls.put(); words.warm = (w) => name.slip(w); hub.after = () => { void gifts.bells(); }; gifts.after = () => { void name.almost(); };
+    orders.onEmptyHands = () => stalls.put(); words.warm = (w) => name.slip(w); hub.after = () => { void gifts.bells(); }; hub.fire = (k, s) => words.fire(k, s); gifts.after = () => { void name.almost(); };
     here.set(ctx, { m, opening, gate, stalls, orders, words, hub, gifts, name, peaks });
     Object.defineProperty(ctx, 'market', { value: { m, L, letters, fir, cast, close, name, hub, gifts, stalls, orders, words, opening, gate }, configurable: true }); // for tests and pictures
 

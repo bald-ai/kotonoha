@@ -160,6 +160,8 @@ export class Words {
     if (m.is('kids') && !this.done) { const h = m.her.pos; this.given = this.goods.add('envelope', [h.x, h.y + 0.9, h.z], { size: 0.75 }); this.hold(); }
     if (this.done) m.L.set(G.words, 1);
   }
+  /** The brazier burns higher or goes out. */
+  fire(k: number, seconds: number): void { const f = this.fu.uFire.value, a = f[0]; void this.m.ctx.tween(seconds, (q) => { f[0] = a + (k - a) * q; }); }
   /** She may walk about with the slip: it follows her. */
   update(): void { if (this.m.carries('paper', 'slip')) this.m.place(); }
 }

@@ -147,4 +147,4 @@ const SCREEN = /* glsl */ `
 { float cut = texture(tCut, vT).a, i = vI / max(uTiles, 1.), a = uOn[${G.stalls}] * smoothstep(-.02, .05, uRun[${G.stalls}] - i) * (.96 + .04 * sin(uTime * 5. + vI * 2.));
   vec2 q = fract(vec2(vT.x * 3., vT.y * 2.)) - .5; vec3 paper = vec3(.96, .92, .82) * (.95 + .08 * nf.g), glow = mix(vec3(1., .70, .34), vec3(1., .90, .66), exp(-dot(q, q) * 5.));
   vec3 off = mix(vec3(.36, .42, .55), vec3(.07, .08, .13), cut), on2 = mix(glow * 1.06, vec3(.20, .085, .05), cut);
-  C = uNight.x > .02 ? mix(shine(off, N, W), shine(on2, N, W), a) : mix(paper, vec3(.2, .16, .16), cut); tone = max(tone * .4, cut * .86) * (1. - a * .8); lum = 0.; }`;
+  C = uNight.x > .02 ? mix(shine(off, N, W), shine(on2 * mix(vec3(.60, .38, .24), vec3(1.), min(a, 1.)), N, W), smoothstep(0., .3, a)) : mix(paper, vec3(.2, .16, .16), cut); tone = max(tone * .4, cut * .86) * (1. - a * .8); lum = 0.; }`;

@@ -82,8 +82,8 @@ export class CloseUp {
   homesFor(letters: LampLetters, list: readonly { word: string; pick: number; y: number }[]): void {
     const Z = 9.4, k = (4.14 + Z) / 4.14;
     list.forEach((h, i) => {
-      const s = i % 2 ? 1 : -1, n = [...h.word].length, size = Math.min(0.42, 2.3 / n), x = s * (1.75 + (n * size) / 2);
-      this.homes.push(letters.text(h.word, { at: [AT[0] + x, AT[1] + (h.y - AT[1]) * k * 0.94 + 0.1, AT[2] - Z], size, gap: 1.06, word: 63, color: '#ff9a3c', lit: 0 }));
+      const s = i % 2 ? 1 : -1, n = [...h.word].length, Y = AT[1] + (h.y - AT[1]) * k * 0.94 + 0.1, x0 = Y < AT[1] - 0.6 ? 2.15 : 1.55, size = Math.min(0.42, (3.72 - x0) / n), x = s * (x0 + (n * size * 1.06) / 2);
+      this.homes.push(letters.text(h.word, { at: [AT[0] + x, Y, AT[2] - Z], size, gap: 1.06, word: 63, color: '#ff9a3c', lit: 0 }));
     });
   }
   private static readonly v = new Vector3();
