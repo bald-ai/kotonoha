@@ -25,7 +25,7 @@
 
 /* ── the fan ── */
 .fan{position:absolute;left:0;right:0;bottom:0;height:calc(var(--fan)*1.78);opacity:0;transition:opacity .3s} .fan.on{opacity:1} .fan.out{opacity:0}
-.fan-hold{position:absolute;left:50%;bottom:calc(var(--fan)*1.493 + env(safe-area-inset-bottom));width:0;height:0}
+.fan-hold{position:absolute;left:50%;bottom:calc(var(--fan)*1.55 + env(safe-area-inset-bottom));width:0;height:0}
 .fan-leaf{position:absolute!important;left:calc(var(--fan)/-2);top:0;width:var(--fan);height:calc(var(--fan)*1.144);transform-origin:50% 62%;transform:translate(var(--x),calc(var(--y) + 9rem)) rotate(var(--r));opacity:0;transition:transform .5s var(--out),opacity .25s;transition-delay:var(--d)}
 .on .fan-leaf{opacity:1;transform:translate(calc(var(--x) + var(--dx,0px)),calc(var(--y) + var(--dy,0px))) rotate(var(--r))} .on .fan-leaf.old{transform:translate(calc(var(--x) + var(--dx,0px)),calc(var(--y) + var(--dy,0px) + .5rem)) rotate(var(--r)) scale(.86)}
 .fan.out .fan-leaf{transform:translate(var(--x),calc(var(--y) + 9rem)) rotate(var(--r));transition-delay:0s;transition-duration:.35s}

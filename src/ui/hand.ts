@@ -291,7 +291,7 @@ class Fan {
     const n = Math.min(this.room, this.cells.length), mid = this.first + (n - 1) / 2, step = Math.min(this.size * 0.9, (this.desk.stage.width - rem() * 9) / Math.max(1, n));
     this.cells.forEach(({ b }, i) => {
       const k = i - mid, seen = i >= this.first && i < this.first + n;
-      b.style.setProperty('--x', `${(k * step).toFixed(1)}px`); b.style.setProperty('--y', `${(k * k * this.size * 0.021).toFixed(1)}px`); b.style.setProperty('--r', `${(k * 4.1).toFixed(2)}deg`); b.style.setProperty('--d', `${Math.abs(k) * 28}ms`);
+      b.style.setProperty('--x', `${(k * step).toFixed(1)}px`); b.style.setProperty('--y', `${(k * k * this.size * 0.0165).toFixed(1)}px`); b.style.setProperty('--r', `${(k * 4.1).toFixed(2)}deg`); b.style.setProperty('--d', `${Math.abs(k) * 28}ms`);
       b.classList.toggle('off', !seen); b.tabIndex = seen ? 0 : -1; b.disabled = !seen; b.style.zIndex = String(20 - Math.round(Math.abs(k)));
     });
     if (this.less) this.less.disabled = this.first <= 0; if (this.more) this.more.disabled = this.first >= this.cells.length - n;

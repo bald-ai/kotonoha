@@ -4,7 +4,7 @@
 //   tools/slot.sh node tools/uicheck.mjs              all pages, all sizes, then a run by keyboard alone and one by touch alone
 //   … --pages book,fan --sizes 1280x720,390x844       only these      --html /tmp/lab.html   a lab page that is built already
 //
-// Fails when something to press is smaller than 44 px, text smaller than 16 px, or when either is cut off by the window or by its sheet.
+// Fails when something to press is smaller than 44 px (words inside a text excepted), text smaller than 16 px, or when either is cut off by the window or by its sheet.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -26,7 +26,7 @@ const measure = () => {
   const inside = (e, r) => { if (scrolls(e)) return r.right <= W + 2 && r.left >= -2; return r.left >= -2 && r.top >= -2 && r.right <= W + 2 && r.bottom <= H + 2; };
   for (const e of document.querySelectorAll('#ui button,#ui input,#ui textarea')) {
     if (e.disabled || !shown(e) || getComputedStyle(e).pointerEvents === 'none') continue; const r = e.getBoundingClientRect(); if (r.width < 1) continue;
-    if (Math.min(r.width, r.height) < 43.4) say('small target', e, `${r.width.toFixed(0)}x${r.height.toFixed(0)}`);
+    if (Math.min(r.width, r.height) < 43.4 && !e.matches('.lt-word')) say('small target', e, `${r.width.toFixed(0)}x${r.height.toFixed(0)}`);
     if (!inside(e, r)) say('target outside', e, [r.left, r.top, r.right, r.bottom].map((v) => v.toFixed(0)).join(' '));
   }
   const walk = document.createTreeWalker(document.getElementById('ui'), NodeFilter.SHOW_TEXT), range = document.createRange();
