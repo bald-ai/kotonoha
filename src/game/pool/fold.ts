@@ -102,8 +102,8 @@ export class Fold {
       const q = (p0: V3, p1: V3, p2: V3, p3: V3) => { if (near(p0, p1)) this.ff(p0, p2, p3); else if (near(p2, p3)) this.ff(p0, p1, p2); else if (Math.abs(vol(p0, p1, p2, p3)) < 1e-7) this.ff(p0, p1, p2, p3); else if (i % 2) { this.ff(p0, p1, p2); this.ff(p0, p2, p3); } else { this.ff(p0, p1, p3); this.ff(p1, p2, p3); } };
       if (o.col) this.paint(o.col(i, false)); q(T(a), T(b), X(b), X(a)); if (o.col) this.paint(o.col(i, true)); q(X(a), X(b), B(b), B(a));
     }
-    const cap = (s: Station, z: number) => { if (s[2] > 1e-4) this.about([0, s[3], s[0] - z]).f(T(s), X(s), B(s), mx(X(s))); };
-    if (o.cap0 !== false) cap(S[0], -1); if (o.cap1 !== false) cap(S[S.length - 1], 1);
+    const cap = (s: Station, inner: Station) => { if (s[2] > 1e-4) this.about([0, (s[3] + inner[3]) / 2, inner[0]]).f(T(s), X(s), B(s), mx(X(s))); };
+    if (o.cap0 !== false) cap(S[0], S[1]); if (o.cap1 !== false) cap(S[S.length - 1], S[S.length - 2]);
     this.c = own; return this;
   }
   /** Legs, arms, sticks: a strip folded in three, from a to b. */
