@@ -158,11 +158,13 @@ node tools/dry.mjs a1s1 --help-only        # only the fox: must reach the end
 node tools/dry.mjs a1s1 --random 20        # blind guessing: tries per set. GATE B5 wants at least 3 times what a thinking player needs
 node tools/dry.mjs a1s1 --wild 600         # ten minutes of nonsense: no error, nothing stuck
 node tools/dry.mjs a1s1 --garbage          # who makes garbage while she stands still, by function and file (GATE B8: 4096 bytes per frame)
-node tools/dry.mjs --all --ledger          # the whole climb from the cover, then both ledgers
+node tools/dry.mjs --all --ledger          # the whole climb from the cover to the window (a minute on a quiet machine), then both ledgers
+node tools/dry.mjs --all --reload          # the same with F5 after every step
 
 node tools/bot.mjs a1s1 --shots /tmp/x     # the same in a real browser with the real interface; a picture after every step, --film: every second
 ```
 `dry` runs the real engine, paths, clicks on the picture, puzzles, story and saving on a stand-in page. It cannot see pictures, fonts or what a page covers, so finish with one `bot` run.
+Step words worth knowing: `use lane:left &` belongs together with the next step (no F5 in between: what she only holds in her hand goes back when the page is closed) · `? use box:door` only when it is there (a place that begins differently after another one) · `rub words`, `tap 0.5,0.7`, `fox`. A place whose story has no list of steps plays itself: `test/play/a4s4.mjs`.
 The players wait until nothing is going on. A show of your own that they cannot see: `ctx.app.report('pool', () => (ctx.gone ? null : { busy: … }))`; whatever calls itself `busy` is waited for. When a step leads to the next place, end the file with `expect left`.
 It also fails when something gives a meaning away before she knows it. State for your own checks: `__k.state().game`.
 
