@@ -298,7 +298,7 @@ export function square(ctx: SceneCtx): void {
 
 // ───────────────────────────────────────────────────────────── the arch and the yard in front of it
 
-export const GATE = { half: 2.45, signY: 5.05, lamp: 0.96, openH: 3.9 };
+export const GATE = { half: 2.45, signY: 4.74, lamp: 0.92, gap: 1.02, openH: 3.9 };
 /** A point given in the arch's own directions (r, y, d) in the world. */
 export const onArch = (r: number, y: number, d: number): V3 => byArch(r, d, y);
 export function arch(ctx: SceneCtx): void {
@@ -307,45 +307,27 @@ export function arch(ctx: SceneCtx): void {
   g.group(() => {
     for (const s of [-1, 1]) {
       g.box(0.62, 0.42, 0.62, { color: Q.stoneDeep, kind: 'stone', bevel: 0.05 }).move(s * (H + 0.22), 0, 0); snowSlab(g, 0.72, 0.72, 0.12, { seed: s + 3, sag: 0.03 }).move(s * (H + 0.22), 0.4, 0);
-      g.box(0.36, 5.5, 0.36, { color: Q.vermilionDeep, kind: 'wood', bevel: 0.03, line: 'bold' }).move(s * (H + 0.22), 0.4, 0);
-      g.beam([s * (H + 0.05), 3.4, 0], [s * (H - 0.9), 4.28, 0], 0.13, 0.13, { color: Q.vermilionDeep, kind: 'wood' });
-      snowCap(g, 0.3, 0.26).move(s * (H + 0.22), 5.9, 0);
+      g.box(0.36, 5.2, 0.36, { color: Q.vermilionDeep, kind: 'wood', bevel: 0.03, line: 'bold' }).move(s * (H + 0.22), 0.4, 0);
+      g.beam([s * (H + 0.05), 3.4, 0], [s * (H - 0.9), 4.2, 0], 0.13, 0.13, { color: Q.vermilionDeep, kind: 'wood' });
+      snowCap(g, 0.3, 0.26).move(s * (H + 0.22), 5.6, 0);
       // a wreath on each post
       g.tube(circle(0.34, 14).map((p) => [p[0], p[1], 0] as V3), 0.085, { closed: true, sides: 6, color: '#2f6b52', kind: 'foliage' }).jitter(0.03).move(s * (H + 0.22), 2.72, 0.26);
       for (let i = 0; i < 6; i++) { const a = i * 1.05; g.sphere(0.04, { seg: 6, color: Q.vermilion }).move(s * (H + 0.22) + Math.cos(a) * 0.34, 2.72 + Math.sin(a) * 0.34, 0.35); }
       g.plate([[-0.16, 0.12], [0, 0], [0.16, 0.12], [0.2, -0.3], [0.06, -0.12], [-0.06, -0.12], [-0.2, -0.3]], 0.03, { color: '#c0468a', kind: 'cloth' }).move(s * (H + 0.22), 2.36, 0.33);
     }
-    // the sign: a long box with a curved top, thick snow on it
-    const top = (x: number) => 0.62 + 0.36 * Math.cos((x / (H + 0.6)) * 1.5), o: V2[] = [[-H - 0.55, -0.62], [H + 0.55, -0.62]];
-    for (let i = 0; i <= 14; i++) { const x = (H + 0.55) * (1 - (i / 14) * 2); o.push([x, top(x)]); }
-    g.plate(o, 0.3, { color: '#3b2f3f', kind: 'wood', bevel: 0.04, line: 'bold' }).move(0, GATE.signY, 0);
-    g.sheet(24, 5, (u, v) => { const x = (u - 0.5) * 2 * (H + 0.66), a = v * Math.PI, e = Math.min(1, Math.min(u, 1 - u) * 16); return [x, GATE.signY + top(x) - 0.03 + Math.sin(a) * 0.26 * e + noise2(x * 1.4, v * 2, 6) * 0.05, Math.cos(a) * 0.3]; }, { color: SNOW, kind: 'snow', double: true });
-    g.box(H * 2 + 0.4, 0.16, 0.26, { color: Q.vermilionDeep, kind: 'wood', bevel: 0.02 }).move(0, 4.2, 0);
+    // the beam over the way in, thick snow on it; the letters hang on a wire below
+    const top = (x: number) => 5.62 + 0.34 * Math.cos((x / (H + 0.6)) * 1.5);
+    g.sheet(24, 4, (u, v) => { const x = (u - 0.5) * 2 * (H + 0.62), a = v * TAU; return [x, top(x) + Math.sin(a) * 0.13, Math.cos(a) * 0.15]; }, { color: Q.vermilionDeep, kind: 'wood', closedU: false, line: 'bold' }).flip();
+    g.sheet(24, 5, (u, v) => { const x = (u - 0.5) * 2 * (H + 0.7), a = v * Math.PI, e = Math.min(1, Math.min(u, 1 - u) * 16); return [x, top(x) + 0.06 + Math.sin(a) * 0.27 * e + noise2(x * 1.4, v * 2, 6) * 0.05, Math.cos(a) * 0.24]; }, { color: SNOW, kind: 'snow', double: true });
+    g.rod([-H - 0.1, 5.42, 0.12], [H + 0.1, 5.42, 0.12], 0.022, { color: IRON, kind: 'metal' }); for (let i = 0; i < 5; i++) g.rod([(i - 2) * 1.02, 5.42, 0.12], [(i - 2) * 1.02, 5.24, 0.12], 0.014, { color: IRON, kind: 'metal' });
+    g.box(H * 2 + 0.4, 0.13, 0.2, { color: Q.vermilionDeep, kind: 'wood', bevel: 0.02 }).move(0, 4.12, 0);
     // the box the paper screens roll into
-    g.cyl(0.2, 0.2, H * 2 + 0.1, { sides: 10, color: WOOD_L, kind: 'wood' }).rotZ(Math.PI / 2).move(H + 0.05, 4.0, 0.02);
+    g.cyl(0.17, 0.17, H * 2 + 0.1, { sides: 10, color: WOOD_L, kind: 'wood' }).rotZ(Math.PI / 2).move(H + 0.05, 3.94, 0.02);
     // low wall left and right, so that one sees where the market begins
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = s * (H + 1.0 + i * 0.95); g.box(0.1, 1.0, 0.1, { color: WOOD_D, kind: 'wood' }).move(x, 0, -0.1); g.box(0.98, 0.1, 0.07, { color: WOOD, kind: 'wood' }).move(x, 0.72, -0.1); g.box(0.98, 0.1, 0.07, { color: WOOD, kind: 'wood' }).move(x, 0.36, -0.1); snowCap(g, 0.1, 0.1).move(x, 1.0, -0.1); }
   }).rotY(ARCH_YAW).at(ARCH);
   ctx.add(g);
 
-  // the old signpost of the three peoples
-  const s = ctx.geo(62);
-  s.paint({ word: C.post });
-  s.group(() => {
-    for (const q of [-1, 1]) s.box(0.15, 2.7, 0.15, { color: WOOD_D, kind: 'wood', bevel: 0.02 }).move(q * 1.34, 0, 0);
-    s.box(2.72, 1.92, 0.12, { color: '#efe7d6', kind: 'wood', bevel: 0.03, line: 'bold' }).move(0, 0.62, 0.02);
-    s.box(2.72, 0.05, 0.02, { color: Q.vermilionDeep }).move(0, 1.86, 0.085); s.box(2.72, 0.05, 0.02, { color: Q.stream }).move(0, 1.24, 0.085);
-    snowSlab(s, 3.1, 0.5, 0.22, { seed: 14 }).move(0, 2.58, 0);
-  }).rotY(ARCH_YAW + 0.16).at(P.post);
-  // the control box: five labels, two stone buttons under one of them
-  s.paint({ word: C.box });
-  s.group(() => {
-    s.box(0.2, 0.86, 0.2, { color: IRON, kind: 'metal', bevel: 0.02 });
-    s.box(1.62, 1.5, 0.34, { color: '#4d6f86', kind: 'metal', bevel: 0.05, line: 'bold' }).move(0, 0.8, 0);
-    s.box(1.8, 0.1, 0.52, { color: WOOD_D, kind: 'wood', bevel: 0.02 }).move(0, 2.3, 0.02); snowSlab(s, 1.94, 0.66, 0.2, { seed: 15 }).move(0, 2.38, 0.02);
-    s.tube(curve([[0.75, 0.9, 0], [1.0, 0.3, 0.05], [0.7, 0.05, -0.3], [-0.5, 0.05, -0.55]], 10), 0.04, { sides: 5, color: IRON, kind: 'metal' });
-  }).rotY(ARCH_YAW - 0.12).at(P.box);
-  ctx.add(s);
 }
 
 // ───────────────────────────────────────────────────────────── behind: balustrade, town, mountains, stairs

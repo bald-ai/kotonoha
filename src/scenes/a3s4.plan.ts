@@ -37,14 +37,15 @@ export const P = {
   boards: [-1.35, 0, 2.3] as V3,
   A: [-6.0, 0, 1.7] as V3, B: [-3.2, 0, 5.6] as V3, C: [3.7, 0, 5.4] as V3, D: [8.4, 0, 5.0] as V3,
   stairs: [15.2, 0.75, -9] as V3,
-  chika: byArch(2.75, 1.5), box: byArch(3.9, 0.5), post: byArch(-3.6, 0.7), ride: byArch(-6.3, 2.6),
+  chika: byArch(2.95, 1.9), box: byArch(4.75, 0.7), post: byArch(-3.45, 0.75), ride: byArch(-6.0, 2.7), lamps: [byArch(-1.3, 2.5), byArch(0.0, 3.1), byArch(1.25, 2.4)],
   gifts: [[-1.7, -1.7], [-0.75, -1.2], [0.95, -1.35], [1.9, -1.0], [-2.6, -1.0]] as V2[],
 };
 
 export const shots: { main: Shot } & Record<string, Shot> = {
   main: { look: [0, 4.6, -0.5], yaw: 0, pitch: 16.5, fov: 20, frame: [26.7, 15], follow: 0.55, limit: [-2.6, -1.2, 2.6, 1.4], tall: { frame: [17, 24], look: [0, 4.8, -0.5], follow: 0.9, limit: [-7, -2, 7, 3] } },
   walk: { look: [0, 3.55, -0.2], yaw: 0, pitch: 17, fov: 20, frame: [23.2, 13.05], follow: 1, limit: [-4.6, -1.6, 4.6, 2.6], dead: [0.3, 0.28], tall: { frame: [13, 19], limit: [-8, -2, 8, 4] } },
-  arch: { look: byArch(0.3, 0.6, 3.05), yaw: (ARCH_YAW * 180) / Math.PI, pitch: 8, fov: 20, frame: [17.4, 9.8], follow: 0.35, limit: [-19, 3, -12, 10], tall: { frame: [11, 16] } },
+  arch: { look: byArch(-0.55, 0.6, 2.75), yaw: (ARCH_YAW * 180) / Math.PI, pitch: 8, fov: 20, frame: [16.6, 9.35], follow: 0.25, limit: [-19, 3, -12, 10], tall: { frame: [11, 16] } },
+  board: { look: byArch(3.6, 0.9, 1.75), yaw: (ARCH_YAW * 180) / Math.PI, pitch: 5, fov: 20, frame: [7.6, 4.3] },
   night: { look: byArch(1.2, -5, 5.2), yaw: (ARCH_YAW * 180) / Math.PI, pitch: 5, fov: 24, frame: [31, 17.4] },
   stall: { look: [-8.9, 2.05, -0.9], yaw: 26, pitch: 8, frame: [10.6, 6], fov: 20 },
   words: { look: [8.6, 1.75, -1.2], yaw: -26, pitch: 8, frame: [9.4, 5.3], fov: 20 },
@@ -60,4 +61,4 @@ export const shots: { main: Shot } & Record<string, Shot> = {
 
 /** Where feet may go. */
 export const SQUARE: V2[] = [[-12.6, 5.0], [-10.2, 7.6], [-4, 8.6], [4, 8.6], [10, 7.9], [12.9, 5.6], [13.2, 3.2], [13.6, -4.4], [12.4, -6.1], [-12.4, -6.1], [-13, -3], [-12.9, 2.6]];
-export const YARD: V2[] = [byArch(-8.2, 1.4), byArch(-7.6, 8.5), byArch(3.5, 9), byArch(5, 5), byArch(5, 1.4), byArch(1.9, 1.2), byArch(-1.9, 1.2)].map((p) => [p[0], p[2]] as V2);
+export const YARD: V2[] = [byArch(-8.6, 1.4), byArch(-7.8, 7.5), byArch(3.5, 8), byArch(7, 5), byArch(7, 1.6), byArch(1.9, 1.2), byArch(-1.9, 1.2)].map((p) => [p[0], p[2]] as V2);
