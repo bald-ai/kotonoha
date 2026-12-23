@@ -701,6 +701,16 @@ The name board always shows what the gate is at the moment. `asked` = none · �
 | the answer | looks from the pale lines to her bag | three lines → 川 | hangs 川 |
 | the beam | looks at the hands | two hands under a line: 開 | puts 手 in |
 
+Lines of this scene that are not in STORY.md (what she is after, in her notebook):
+```strings
+s15.goal.face | Four words sit in the wrong places. Give them back.
+s15.goal.ring | There is a ring where a mouth would be.
+s15.goal.ask | The gate has a question. It does not hear the answer.
+s15.goal.water | It hears water. There is no water here.
+s15.goal.bar | It wants to turn round. Something holds it.
+s15.goal.open | The way is open.
+```
+
 **New:** a word inside a word. Taught by a hole that is exactly where a mouth would be. **Twist:** it can ask or listen, but not both at once; so the answer has to be found with a third part. **And the last one:** it doesn't open. It turns round.
 **Colour.** Paper → red gate, moss, deep orange dusk → through the doors: indigo, silver, one amber light. The first picture of Act II comes through the last one of Act I.
 **Secrets.** After the turn, step once more on the looking stone in the road: the moon stands exactly in the open gate, 月 in 門, the old way to write 間. All six extra settings of the gate. *Optional:* seven small stones in a row, 月 火 水 木 金 土 日, the week in Japanese: moon day, fire day, water day, tree day, gold day, earth day, sun day. The stone of today's real weekday hops. (24 December 2026 is a Thursday: tree day.)

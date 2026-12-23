@@ -12,7 +12,7 @@ import type { Cat, Child, Courier } from '../chars';
 import type { Actor } from '../core/actor';
 import { damp, ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
-import { game, stage, type Look, type Ring, type Slip, type Stage, type TagSet } from '../game';
+import { game, stage, str, type Look, type Ring, type Slip, type Stage, type TagSet } from '../game';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import type { V3 } from '../kit/geo';
@@ -20,7 +20,7 @@ import { clamp, lerp } from '../kit/geo';
 import type { Mesh } from 'three';
 import type { DoorStone, Hand } from './a1s5-folk';
 import { M, type Gate } from './a1s5-gate';
-import { HOME, LATE, NIGHT } from './a1s5-plan';
+import { END, HOME, LATE, NIGHT, walk } from './a1s5-plan';
 import type { Blade, Dust, Slabs } from './a1s5-things';
 import { EYE, MOON, SLIDE, type Peep, type Valley } from './a1s5-valley';
 
@@ -115,7 +115,7 @@ export class Flow {
     // ---- one ring, many words
     const free = () => this.set.done && !this.hold && !this.reading && !this.turned;
     this.ring = g.ring({
-      id: 'gate', at: it(this.ringAt), fixed: ['門'], keep: true, drawn: false, r: 1.5, stand: [0, -3.6], thing: 'gold ring', when: free,
+      id: 'gate', at: it(this.ringAt), fixed: ['門'], keep: true, drawn: false, r: 1.5, only: ['口', '耳', '手', '日', '月', '人', '木', '山', '水', '一'], label: { pos: this.boardAt, offset: [0, 4.6, 0] }, stand: [0, -3.6], thing: 'gold ring', when: free,
       about: { verb: 'put', needs: 'it can ask or listen, never both; light shows what is behind it', kanji: '門 with something inside: 問 聞 間 開', funny: '山 gets stuck, 水 is a floodgate, 木 is peace and quiet' },
       put: () => { this.run++; this.still(); }, out: () => { this.run++; this.still(); if (this.awake && !this.turned && !this.hold) this.rest(); },
       ready: (c) => c !== '手' || this.told, early: () => this.tugOfWar(),
@@ -124,7 +124,7 @@ export class Flow {
       other: () => this.chew(),
     });
     this.slip = g.slip({
-      id: 'answer', at: it(this.slipAt), size: 1.15, cord: 0.5, stand: [-1.4, -3.4], when: () => this.awake && this.asked > 0 && !this.told && !this.turned && !this.hold,
+      id: 'answer', only: ['人', '木', '山', '川', '火', '水', '日', '月'], at: it(this.slipAt), size: 1.15, cord: 0.5, stand: [-1.4, -3.4], when: () => this.awake && this.asked > 0 && !this.told && !this.turned && !this.hold,
       hung: (s) => this.answered(s),
     });
 
@@ -247,11 +247,11 @@ export class Flow {
     g.goal(this.goal());
   }
   private goal(): string {
-    if (!this.awake) return 'Four words sit in the wrong places. Give them back.';
-    if (this.turned) return 'The way is open.';
-    if (this.told) return 'It wants to turn round. Something holds it.';
-    if (this.asked === 2) return 'It hears water. There is no water here.';
-    return this.asked ? 'The gate has a question. It does not hear the answer.' : 'There is a ring where a mouth would be.';
+    if (!this.awake) return str('s15.goal.face');
+    if (this.turned) return str('s15.goal.open');
+    if (this.told) return str('s15.goal.bar');
+    if (this.asked === 2) return str('s15.goal.water');
+    return str(this.asked ? 's15.goal.ask' : 's15.goal.ring');
   }
   /** After a reload: everything as she left it. */
   private restore(): void {
@@ -556,7 +556,8 @@ export class Flow {
       bar.rotation.y = 0; bar.visible = false; audio.sfx('drum'); c.cam.shake(0.3, 0.35); dust.puff(-6, 0.1, 2.2); dust.puff(2, 0.1, 1.6);
       for (const h of hands) h.set({}); slabs.shutAll(); await c.wait(0.35);
       await this.turnRound();
-    });
+    }, { skip: true });
+    this.hold = false;
     await this.rain();
   }
   /** A hand walks on two fingers. */
@@ -575,22 +576,16 @@ export class Flow {
     for (const a of p.crowd) { a.visible = true; } // the people of the act have come up the road
     void this.audience();
     // each hand takes one side
-    await c.tween(0.7, (k) => { L.pos.set(lerp(L.pos.x, -9.1, k), lerp(L.pos.y, 1.0, k), lerp(L.pos.z, HOME.gate[2] + 1.0, k)); R.pos.set(lerp(R.pos.x, 9.1, k), lerp(R.pos.y, 1.0, k), lerp(R.pos.z, HOME.gate[2] + 1.0, k)); L.yaw = lerp(L.yaw, 1.35, k); R.yaw = lerp(R.yaw, -1.35, k); }, ease.inOut);
+    const from = [L.pos.clone(), R.pos.clone()], turn = [L.yaw, R.yaw];
+    await c.tween(0.8, (k) => { for (let i = 0; i < 2; i++) { const d = i ? 1 : -1, h = hands[i], a = from[i]; h.pos.set(lerp(a.x, d * 9.0, k), lerp(a.y, 1.2, k) + Math.sin(k * Math.PI) * 1.2, lerp(a.z, HOME.gate[2] + 0.6, k)); h.yaw = lerp(turn[i], -d * 1.35, k); } }, ease.inOut);
     for (const h of hands) h.set({ curl: 0.42, thumb: 0.5, spread: 0.1, wave: 0 });
     audio.cue('steps'); audio.folk(8);
     const T0 = c.time; let step = -1;
-    const lead = (): number => c.time - T0;
     for (const s of stones) s.hop(5.2); const sx = [stones[0].pos.x, stones[1].pos.x]; void c.tween(0.5, (k) => { stones[0].pos.x = lerp(sx[0], -13.2, k); stones[1].pos.x = lerp(sx[1], 13.2, k); stones[0].pos.z = lerp(0.5, -2.2, k); stones[1].pos.z = lerp(0.5, -2.2, k); });
     await c.tween(8.4, () => {
-      const t = lead(); let i = 0; while (i < STEPS.length - 1 && t > STEPS[i].t1 + 0.02) i++;
-      const s = STEPS[i], u = clamp((t - s.t0) / (s.t1 - s.t0), 0, 1), k = u * u * (3 - 2 * u), th = lerp(s.a, s.b, k), foot = s.foot, P = s.left ? -M.post : M.post;
-      if (t < STEPS[STEPS.length - 1].t1 + 0.02) {
-        // the standing foot stays where it is: the middle of the gate turns around it
-        gate.yaw = th; gate.pos.set(foot[0] - P * Math.cos(th), 0, foot[1] + P * Math.sin(th));
-        gate.roll = (s.left ? 1 : -1) * Math.sin(Math.min(1, u * 1.02) * Math.PI) * s.lift;
-      } else { gate.roll = 0; gate.yaw = -Math.PI; gate.pos.set(END[0], 0, END[1]); }
-      if (u >= 1 && step < i) { // boom
-        step = i; const other = s.left ? 1 : -1, fx = gate.pos.x + other * M.post * Math.cos(th), fz = gate.pos.z - other * M.post * Math.sin(th), f = 1 - i * 0.12;
+      const w = walk(c.time - T0, gate), i = w.step;
+      if (w.down && step < i) { // boom
+        step = i; const fx = w.x, fz = w.z, f = 1 - i * 0.12;
         gate.squash = f; gate.shock(1.3 * f); c.cam.shake(0.55 * f, 0.45); dust.puff(fx, 0.1, fz); if (i < 3) dust.puff(fx + 1, 0.1, fz + 0.6); audio.sfx('giantstep', { pan: pan(fx), gain: 0.35 });
         for (const q2 of stones) q2.hop(2.8 * f); if (c.player.gait < 0.1) c.player.hop(0.16 * f);
         if (i === 2) gate.toe = 0; if (i === 3) void cat.play('one');
@@ -602,11 +597,15 @@ export class Flow {
     // it sits down, with its back to us
     gate.roll = 0; gate.yaw = -Math.PI; gate.pos.set(END[0], 0, END[1]); gate.toe = 0; gate.squash = 1.2; gate.shock(0.7); dust.puff(-6, 0.1, -2); dust.puff(6, 0.1, -2); audio.sfx('drum'); c.cam.shake(0.35, 0.5);
     this.g.mark('turned'); this.say('');
-    await Promise.all([this.stroll2(L, [-11.6, 0, 1.6], 0.5), this.stroll2(R, [11.6, 0, 1.6], -0.5)]);
-    await c.wait(0.5);
-    // the doors swing open: night comes through
-    this.night(5); gate.feel('wide', { ring: 0, swing: 1, ears: 0.5 }); gate.lookAt(0, 4, -80); audio.sfx('gate'); audio.sfx('creak', { delay: 0.4 }); audio.loop('river', 0.35); void c.cam.play('valley', 4.2);
-    this.open(); await c.wait(3.4);
+    void this.stroll2(L, [-11.6, 0, 1.6], 0.5); void this.stroll2(R, [11.6, 0, 1.6], -0.5);
+    // on its back sticks something white. A letter? She runs
+    const her = c.player as Courier;
+    void c.cam.play('back', 1.3); her.scarf.mood = 'up'; void her.walkTo([1.2, 0, 3.9], { speed: 5.2, face: [2.9, 3, -3] }).then(() => { her.scarf.mood = 'free'; her.lookAt([2.9, 4, -3]); });
+    await c.until(() => c.time >= T0 + 11);
+    // 11.0: silence. The doors swing open, night comes through
+    her.lookAt(null); void her.turnTo(Math.PI);
+    this.night(5); gate.feel('wide', { ring: 0, swing: 1, ears: 0.5 }); gate.lookAt(0, 4, -80); audio.sfx('gate'); audio.sfx('creak', { delay: 0.4 }); audio.loop('river', 0.35); await c.wait(0.9); void c.cam.play('valley', 4.6);
+    this.open(); await c.wait(3.6);
     // it has asked in the wrong direction for a hundred years
     await p.slabs.say(0, '人。'); this.voice(2, 0.5); await c.wait(2.2);
     gate.feel('happy', { ring: 0, swing: 1, ears: 0.6 }); await p.slabs.say(SLAB.child, '好', { quick: true }); await p.slabs.say(1, '好。'); this.voice(0, 0.5); audio.cue('dear');
@@ -615,8 +614,8 @@ export class Flow {
   }
   private async stroll2(h: Hand, to: V3, yaw: number): Promise<void> { const c = this.ctx, y = h.pos.y; await c.tween(0.35, (k) => { h.pos.y = y * (1 - k); }, ease.in); await this.stroll(h, to, yaw); h.set({}); }
   private async audience(): Promise<void> {
-    const c = this.ctx, spots: V3[] = [[-6.2, 0, 11.6], [-8.0, 0, 10.8], [6.4, 0, 11.5]];
-    this.p.crowd.forEach((a, i) => { a.place([spots[i][0] * 1.15, 0, 14.4], Math.PI); void a.walkTo(spots[i], { face: [0, 4, -4] }).then(() => { a.settle('groove' as never); }); }); await c.wait(9); for (const a of this.p.crowd) a.settle('stand' as never);
+    const c = this.ctx, spots = CROWD;
+    this.p.crowd.forEach((a, i) => { (a as { beat?: number }).beat = 0.6; a.place([spots[i][0] * 1.15, 0, 14.4], Math.PI); void a.walkTo(spots[i], { face: [0, 4, -4] }).then(() => { a.settle('groove' as never); }); }); await c.wait(9); for (const a of this.p.crowd) a.settle('stand' as never);
   }
   /** Night falls through the open doors. */
   private night(seconds: number): void { void this.ctx.mood.to(NIGHT, seconds); this.p.blade.goal = 0; }
@@ -640,7 +639,7 @@ export class Flow {
     gate.pos.set(END[0], 0, END[1]); gate.yaw = -Math.PI; gate.toe = 0; gate.feel('happy', { ring: 0, swing: 1 }); gate.lookAt(0, 4, -80); gate.settle(); this.say('', '', true); this.post.opacity(0);
     bar.visible = false; stones[0].pos.set(-13.2, 0, -2.2); stones[1].pos.set(13.2, 0, -2.2); hands[0].pos.set(-11.6, 0, 1.6); hands[1].pos.set(11.6, 0, 1.6); hands[0].yaw = 0.5; hands[1].yaw = -0.5;
     void slabs.say(0, '人。', { quick: true }); void slabs.shut(SLAB.what, 0); void slabs.say(1, '好。', { quick: true }); blade.goal = 0; blade.settle(); c.mood.set({ ...NIGHT, rain: g.is('rain') ? 0.55 : 0 }); audio.loop('river', 0.35); this.open(); this.ring.solved();
-    for (const a of p.crowd) { a.visible = true; } p.crowd[0]?.place([-6.2, 0, 11.6], 2.8); p.crowd[1]?.place([-8.0, 0, 10.8], 2.6); p.crowd[2]?.place([6.4, 0, 11.5], -2.8);
+    for (const a of p.crowd) { a.visible = true; } p.crowd.forEach((a, i) => { a.place(CROWD[i], CROWD[i][0] > 0 ? -2.8 : 2.8); });
     if (!g.is('rain')) void c.opened.then(() => this.rain()); else { audio.loop('rain', 0.4); void c.opened.then(() => { g.fox.bag(); (c.player as Courier).nose = 1; }); }
     this.dear();
   }
@@ -654,20 +653,9 @@ export class Flow {
   }
   private leaving = false;
 }
+/** Where the people of the act stand and watch. */
+const CROWD: readonly V3[] = [[-6.2, 0, 11.6], [-8.0, 0, 10.8], [6.4, 0, 11.5], [8.4, 0, 10.6]];
 const FRONT: V3 = [0, M.board - 0.17, M.boardZ + 0.2], BACK: V3 = [0, M.board - 0.17, -M.boardZ + 0.02], DOORS: V3 = [0, M.mouth + 0.05, 0.12];
 const P3: [number, number, number] = [0, 0, 0], Q4: [number, number, number, number] = [0, 0, 0, 1];
 const xyz = (p: Vector3): V3 => { P3[0] = p.x; P3[1] = p.y; P3[2] = p.z; return P3; };
 const at4 = (r: Quaternion): void => { Q4[0] = r.x; Q4[1] = r.y; Q4[2] = r.z; Q4[3] = r.w; };
-
-/** Where it sits down. */
-export const END: readonly [number, number] = [-0.09, -2.88];
-interface Step { t0: number; t1: number; a: number; b: number; left: boolean; foot: readonly [number, number]; lift: number }
-/** Six steps on alternating feet. The angles were searched so that the standing foot never slides and the gate ends in front of its hole. */
-const STEPS: readonly Step[] = (() => {
-  const angle = [0, 0.4, -0.4, -1, -1.9, -2.6, -Math.PI], at = [[0.12, 0.8], [1.05, 2.0], [2.5, 3.6], [3.85, 4.8], [5.05, 6.0], [6.3, 7.2]], out: Step[] = []; let x: number = HOME.gate[0], z: number = HOME.gate[2];
-  for (let i = 0; i < 6; i++) {
-    const left = i % 2 === 1, a = angle[i], b = angle[i + 1], P = left ? -M.post : M.post, foot: [number, number] = [x + P * Math.cos(a), z - P * Math.sin(a)];
-    out.push({ t0: at[i][0], t1: at[i][1], a, b, left, foot, lift: 0.115 - i * 0.012 }); x = foot[0] - P * Math.cos(b); z = foot[1] + P * Math.sin(b);
-  }
-  return out;
-})();

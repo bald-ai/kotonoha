@@ -17,8 +17,9 @@ export const SLIDE = 0.42;
 /** Moon: place and radius. It hangs behind the roof, peeks in at the top of the crack, and stands in the doorway from the looking stone. */
 export const MOON = { at: [0, 30, -60] as V3, r: 7.2 };
 /** Width of the crack. */
-export const CRACK = 0.2;
-const DOOR = -7.38;
+export const CRACK = 0.15;
+/** The wood she looks along: just in front of the leaves of the gate, which slide apart unseen behind it while her eye is there. */
+const WOOD = -7.42;
 
 /** The box of the sign as seen from the crack: tangents. x: -0.21 .. 0.21, y: from the far end down to the near end. */
 const SIGN = { x: 0.225, top: -0.012, low: -0.262 };
@@ -106,15 +107,20 @@ uniform float uSeen[${SEEN}]; uniform float uShow; uniform float uSlot;`,
       surface: /* glsl */ `
         vec2 d = (W.xy - uEye.xy) / (uEye.z - W.z); float px = max(length(dFdx(d)), length(dFdy(d)));
         float s = clamp((d.x + .30) / .60, 0., 1.) * ${SEEN - 1}., i = floor(s), k = mix(uSeen[int(i)], uSeen[min(int(i) + 1, ${SEEN - 1})], s - i);
-        float gr = texture(uPaperT, vec2(W.y * .55 + 2., W.x * 1.9)).a, kn = texture(uNoise, W.xy * vec2(.9, .22)).r;
-        C = mix(vec3(.17, .105, .085), vec3(.31, .20, .145), smoothstep(.35, .75, gr * .6 + kn * .5)); C *= .82 + .36 * smoothstep(.9, .0, abs(W.x) * .5); extra = 0.;
+        // planks like those of the door: long grain, dark seams, a knot here and there
+        float bx = W.x / 1.033, bi = floor(bx + step(0., bx) * 0.), sd = abs(bx - floor(bx + .5)) * 1.033, g1 = texture(uNoise, vec2(W.x * 1.9 + bi * .37, W.y * .13 + bi * .21)).r, g2 = texture(uNoise, vec2(W.x * 7.3 + bi * .71 + g1 * .25, W.y * .30)).g, g3 = texture(uPaperT, vec2(W.x * 5.1 + bi * .3, W.y * .55)).a;
+        float gr = clamp(g1 * .55 + g2 * .50 + g3 * .25 - .15, 0., 1.);
+        C = mix(vec3(.47, .33, .215), vec3(.86, .71, .51), gr); C *= 1. - .55 * smoothstep(.030, .004, sd); C *= 1. - .30 * smoothstep(.62, .70, g2) * smoothstep(.4, .6, g1); extra = 0.;
+        woodC = C;
         vec2 b = vec2((d.x / ${SIGN.x.toFixed(4)}) * .5 + .5, .12 + .77 * (d.y - (${SIGN.top.toFixed(4)})) / (${(SIGN.low - SIGN.top).toFixed(4)}));
-        if (k > .01 && abs(b.x - .5) < .56 && abs(b.y - .5) < .56) { vec4 t4 = texture(tInk, inkUv(b, uSlot)); Ink q = readInk(t4, px * ${(0.5 / SIGN.x).toFixed(3)}, 1., .5, 0.); float a = q.cover * (1. - exp(-2.7 * q.load)) * k * uShow; C = mix(C, vec3(.80, .74, .62), a * .82); emitInk = a; }
+        if (k > .01 && abs(b.x - .5) < .56 && abs(b.y - .5) < .56) { vec4 t4 = texture(tInk, inkUv(b, uSlot)); Ink q = readInk(t4, px * ${(0.5 / SIGN.x).toFixed(3)}, 1., .5, 0.); emitInk = q.cover * (1. - exp(-2.7 * q.load)) * k * uShow; }
       `,
-      frag: 'tone *= 1. - .8 * emitInk; C *= mix(1., 2.6, uNight.x * (.35 + .65 * emitInk));',
+      frag: /* glsl */ `{ float lid = exp(-max(abs(W.x) - ${(CRACK / 2).toFixed(3)}, 0.) * 7.), far = smoothstep(1.5, .1, length(d - vec2(0., -.05)) * 1.6);
+        vec3 dark = woodC * vec3(.20, .22, .33) * (.45 + .75 * far) + vec3(.30, .44, .62) * lid * lid * .55 * (.6 + .6 * gr);
+        C = mix(C, dark, uNight.x); C = mix(C, mix(vec3(.96, .93, .84), vec3(.98, 1.02, 1.10), .5), emitInk * mix(.75, .92, uNight.x)); tone *= (1. - .85 * uNight.x) * (1. - emitInk); }`,
     }));
-    m.fragmentShader = m.fragmentShader.replace('void main() {', `${NOISE}\n${INK_READ}\n${INK_TILE}\nfloat emitInk = 0.;\nvoid main() {`);
-    this.mesh = ctx.prop(g, { shadow: false, material: m }); this.mesh.position.set(0, 0, DOOR + 0.75); this.mesh.visible = false;
+    m.fragmentShader = m.fragmentShader.replace('void main() {', `${NOISE}\n${INK_READ}\n${INK_TILE}\nfloat emitInk = 0.; vec3 woodC = vec3(0.);\nvoid main() {`);
+    this.mesh = ctx.prop(g, { shadow: false, material: m }); this.mesh.position.set(0, 0, WOOD); this.mesh.visible = false;
   }
   /** Looks through the crack from eye x. Returns how many of the three lines have been seen. */
   look(eyeX: number, dt: number): number {

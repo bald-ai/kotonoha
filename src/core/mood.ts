@@ -25,7 +25,7 @@ export interface MoodSpec {
   split: number;
   /** Colour of everything in full light and in the deepest shade, as a multiplier on the pigment. By day shade is thin azurite: shadows are painted blue. */
   light: Col; shade: Col;
-  /** Sun or moon, left as bare paper in the sky: on 0..1, place in picture heights from the bottom left, radius. */
+  /** Sun or moon, left as bare paper in the sky: on 0..1 (2 = a pale moon although it is not night yet), place in picture heights from the bottom left, radius. */
   disc: number; discX: number; discY: number; discR: number;
   /** Height of the far ridges, 0..1 of the picture. */
   horizon: number;

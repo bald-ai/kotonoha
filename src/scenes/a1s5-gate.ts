@@ -93,7 +93,7 @@ function model(word: number): Geo {
     // middle bar with the blind above it: the eyelid
     const lid = s < 0 ? id.lidL : id.lidR, ex = s * M.eye;
     stroke(g, [ex - 2.3, M.mid - 0.04], [ex + 2.3, M.mid + 0.05], 0.84, 0.62, { head: 0.05, tail: 0.05, waist: 0.9, joint: lid }).move(0, 0, 0.72);
-    g.group(() => { for (let i = 0; i < 9; i++) g.box(4.1, 0.36, 0.1, { bevel: 0.02, color: mix(C.shut, C.redDark, 0.08 * (i % 2)), joint: lid, line: 'thin' }).move(ex, M.mid + 0.3 + i * 0.37, 0.56); });
+    g.group(() => { g.box(4.8, 3.6, 0.06, { color: mix(C.shut, C.redDark, 0.3), joint: lid, line: 'thin' }).move(ex, M.mid + 0.1, 0.45); for (let i = 0; i < 9; i++) g.box(4.75, 0.36, 0.1, { bevel: 0.02, color: mix(C.shut, C.redDark, 0.08 * (i % 2)), joint: lid, line: 'thin' }).move(ex, M.mid + 0.3 + i * 0.37, 0.56); });
     // lower blind: shut while the gate sleeps, pushed up a little when it smiles. Folds from below.
     const ch = s < 0 ? id.cheekL : id.cheekR;
     g.group(() => { for (let i = 0; i < 8; i++) g.box(4.1, 0.37, 0.1, { bevel: 0.02, color: mix(C.shut, C.redDark, 0.08 * ((i + 1) % 2)), joint: ch, line: 'thin' }).move(ex, M.low + 0.42 + i * 0.36, 0.5); });
@@ -102,8 +102,11 @@ function model(word: number): Geo {
     const ir = s < 0 ? id.irisL : id.irisR;
     g.group(() => {
       const disc = (r: number, z: number, color: Col, x = 0, y = 0, n = 26): void => { g.plate(Array.from({ length: n }, (_, i) => [ex + x + Math.cos((i / n) * TAU) * r, 11.0 + y + Math.sin((i / n) * TAU) * r] as V2), 0.03, { color, joint: ir, kind: 'matte', line: 'normal' }).move(0, 0, z); };
-      disc(1.42, 0.31, '#4a2f22'); disc(1.24, 0.34, C.iris); disc(0.34, 0.38, '#fffdf4', -0.42, 0.5, 14); disc(0.15, 0.38, '#fffdf4', 0.46, -0.42, 10);
+      disc(1.5, 0.31, '#8a5a33'); disc(1.36, 0.325, '#4d2f20'); disc(0.94, 0.345, C.iris); disc(0.42, 0.385, '#fff6df', -0.5, 0.52, 16); disc(0.17, 0.385, '#fff6df', 0.46, -0.4, 10);
     }, { oneId: false });
+    // from behind the windows are lit paper, and what moves in front of them throws a shadow on it: it looks, it blinks
+    g.plate(Array.from({ length: 22 }, (_, i) => [ex + Math.cos((i / 22) * TAU) * 1.5, 11.0 + Math.sin((i / 22) * TAU) * 1.5] as V2), 0.02, { color: '#5e3417', joint: ir, kind: 'emissive', line: 'thin' }).move(0, 0, 0.185);
+    g.box(4.4, 3.5, 0.02, { color: '#8a5526', joint: lid, kind: 'emissive', line: 'thin' }).move(ex, M.mid + 0.1, 0.15);
   });
 
   // ---- lintel and frieze: hides the raised eyelids
@@ -127,6 +130,29 @@ function model(word: number): Geo {
     });
   });
 
+  // ---- on its back, where it has never looked. A drawing somebody small has stuck there long ago: the gate, asleep, tongue out
+  g.group(() => {
+    const x = 3.15, y = 4.0, z = -0.66, ink = (pts: V2[], r = 0.05, color: Col = '#2b2730'): void => { g.tube(pts.map(([a, b], i) => [x + a + 0.02 * Math.sin(i * 5), y + b + 0.02 * Math.cos(i * 7), z - 0.035] as V3), r, { sides: 4, color, kind: 'ink', line: 'thin' }); };
+    g.plate([[-1.15, -1.42], [1.12, -1.36], [1.18, 0.1], [1.1, 1.4], [-1.18, 1.44], [-1.1, 0.2]], 0.03, { color: '#fbf5e4', kind: 'paper', line: 'normal' }).move(x, y, z);
+    ink([[-0.95, 0.62], [-0.6, 0.95], [0, 1.08], [0.62, 0.93], [0.96, 0.6]], 0.07); ink([[-0.95, 0.62], [-0.3, 0.68], [0.35, 0.66], [0.96, 0.6]]); // the hat
+    ink([[-0.66, 0.62], [-0.68, -0.1], [-0.62, -0.95]], 0.065); ink([[0.66, 0.6], [0.7, -0.2], [0.63, -0.98]], 0.065); // legs
+    ink([[-0.48, 0.2], [-0.33, 0.07], [-0.14, 0.19]]); ink([[0.14, 0.19], [0.32, 0.06], [0.48, 0.2]]); // two shut eyes
+    ink([[-0.34, -0.3], [0, -0.4], [0.34, -0.29]]);
+    g.plate([[-0.14, 0.12], [0.16, 0.12], [0.15, -0.2], [0.02, -0.33], [-0.12, -0.2]], 0.02, { color: '#c8452f', kind: 'matte', line: 'thin' }).move(x + 0.05, y - 0.5, z - 0.03);
+    for (const [a, b] of [[-1.0, 1.28], [0.95, 1.26]] as const) g.plate([[-0.16, -0.09], [0.16, -0.06], [0.15, 0.09], [-0.15, 0.07]], 0.02, { color: '#d8b46a', kind: 'paper', line: 'thin' }).rotZ(a * 0.6).move(x + a, y + b, z - 0.03);
+  }, { joint: id.doorR }).scale(1.22).move(-3.15 * 0.22, -4.0 * 0.22, 0.66 * 0.22);
+  // and two straw sandals as long as a boat, as gates have them that are proud of their feet
+  mirror((s) => {
+    const x = s * (M.post + 0.02), y = 5.6, z = -1.02;
+    g.group(() => {
+      const sole = (k: number): V2[] => Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * TAU; return [Math.sin(a) * (0.92 + 0.16 * Math.cos(a)) * k, Math.cos(a) * 2.1 * k] as V2; });
+      g.plate(sole(1), 0.3, { bevel: 0.09, color: '#d9b56b', kind: 'straw', line: 'bold' }); g.plate(sole(0.84), 0.06, { color: '#c49a50', kind: 'straw', line: 'thin' }).move(0, 0, -0.17);
+      for (let i = -3; i <= 3; i++) g.rod([-0.66, i * 0.46, -0.21], [0.66, i * 0.46 + 0.05, -0.21], 0.05, { sides: 4, color: '#a87f3e', kind: 'straw', line: 'thin' });
+      for (const q of [-1, 1]) g.tube([[0, 1.25, -0.24], [q * 0.34, 0.7, -0.5], [q * 0.72, -0.1, -0.3], [q * 0.8, -0.7, -0.12]], 0.11, { sides: 6, color: '#b8402c', kind: 'cloth', line: 'normal' });
+      g.tube([[-0.3, 2.0, -0.05], [0, 3.0, 0.1], [0.3, 2.0, -0.05]], 0.07, { sides: 5, color: '#e0cfa2', kind: 'straw', line: 'thin' });
+    }).rotZ(s * 0.05).move(x, y, z);
+  });
+
   // ---- name boards, one on each side. The writing is laid on them by the scene.
   g.group(() => {
     for (const f of [1, -1]) {
@@ -142,7 +168,7 @@ function model(word: number): Geo {
   // ---- the ring: gold, with a hollow shaped like a leaf
   g.group(() => {
     const R = M.ringR, arc = (r: number, n: number): V2[] => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * TAU) * r, Math.sin((i / n) * TAU) * r] as V2), leaf: V2[] = Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * TAU, q = R * 0.8 * (1 + 0.1 * Math.exp(-(((a - Math.PI) / 0.4) ** 2))); return [Math.sin(a) * q * (0.62 + 0.16 * Math.cos(a)), Math.cos(a) * q] as V2; });
-    g.plate(arc(R * 1.16, 30), 0.14, { holes: [arc(R * 0.93, 30)], bevel: 0.03, color: C.gold, kind: 'gold', line: 'use' }).move(0, 0, 0.12);
+    g.plate(arc(R * 1.3, 30), 0.16, { holes: [arc(R * 0.92, 30)], bevel: 0.05, color: '#f2bd42', kind: 'gold', line: 'use' }).move(0, 0, 0.12);
     g.plate(arc(R * 0.98, 30), 0.1, { color: '#6b3a2a', line: 'thin' }).move(0, 0, 0.02);
     g.plate(leaf, 0.04, { color: '#2a1512', line: 'normal' }).move(0, 0, 0.09);
   }, { joint: id.ring }).move(0, M.ring, 0.32);
@@ -186,6 +212,14 @@ function model(word: number): Geo {
       g.sheet(n, 3, (u, v) => { const p = roofAt(f > 0 ? u * 2 - 1 : 1 - u * 2, lerp(1, 0.12, v), f, lerp(0.62, 0.8, v)); return p; }, { color: '#5b2a22', kind: 'wood', shade: 0.45, line: 'thin' }).flip();
       for (let i = 0; i < 25; i++) { const u = ((i + 0.5) / 25) * 2 - 1, p = roofAt(u * 0.96, 0.97, f, 0.86), q = roofAt(u * 0.96, 0.45, f, 1.0); g.beam(q, p, 0.3, 0.3, { color: C.red, kind: 'wood', line: 'thin' }); g.box(0.32, 0.32, 0.06, { color: '#f3dcae', kind: 'paper', line: 'thin' }).move(p[0], p[1] - 0.16, p[2] + f * 0.03); }
     }
+    // a hundred winters: a small pine has taken root up there, and nobody has told the gate. Moss under it
+    g.group(() => {
+      const bark = '#5d4232', X = -5.4, Y = M.ridge + 0.95, k = 0.72, at = (x: number, y: number, z: number): V3 => [X + x * k, Y + y * k, z];
+      g.tube([at(0, -0.9, 0.1), at(-0.25, 0.5, 0.2), at(0.35, 1.5, 0.1), at(-0.2, 2.5, 0), at(-0.75, 3.3, 0.1)], (t) => 0.17 * (1 - 0.6 * t), { sides: 6, color: bark, kind: 'wood', line: 'normal' });
+      g.tube([at(0.3, 1.45, 0.1), at(1.1, 1.75, 0.2), at(1.75, 1.7, 0.2)], (t) => 0.09 * (1 - 0.5 * t), { sides: 5, color: bark, kind: 'wood', line: 'thin' });
+      for (const [x, y, r, h] of [[-0.75, 3.45, 1.05, 0.36], [0.4, 2.75, 0.85, 0.36], [1.8, 1.95, 1.0, 0.38], [-1.2, 1.8, 0.95, 0.36]] as const) g.sphere(r * k, { seg: 12, color: '#2f5a4a', kind: 'foliage', line: 'normal' }).warp((p) => { const a = Math.atan2(p[2], p[0]), q = 1 + 0.16 * Math.sin(a * 5 + x * 7); p[0] *= q; p[2] *= q; if (p[1] < 0) p[1] *= 0.35; }).scale(1.3, h, 0.9).at(at(x, y, 0.15));
+      g.sphere(0.8, { seg: 10, color: '#6f8f58', kind: 'ground', line: 'thin' }).scale(1.7, 0.32, 0.9).move(X + 0.1, Y - 0.4, 0.25);
+    }, { joint: id.roof });
     // ridge with curled ends
     const ridge: V3[] = Array.from({ length: 17 }, (_, i) => { const u = (i / 16) * 2 - 1; return [u * 9.4, M.ridge + 0.25 + 1.5 * Math.pow(Math.abs(u), 3.2), 0]; });
     for (const [w, h, dy, c] of [[0.95, 0.9, 0, C.ridge], [1.15, 0.24, 0.5, C.roof2]] as const) g.sheet(16, 4, (u, v) => { const k = Math.min(15.999, u * 16), i = Math.floor(k), t = k - i, a = ridge[i], b = ridge[i + 1], q = [[1, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]][Math.round(v * 4)]; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t) + dy + (q[1] * h) / 2, (q[0] * w) / 2]; }, { color: c, kind: 'roof', line: 'normal', flat: true });
@@ -208,6 +242,7 @@ export interface Pose {
   /** Eyelid: 0 shut, 0.5 half (the sign 門), 1 wide awake. */ lid: number;
   /** Lower blind: 1 shut, 0 folded away, 0.25 a smile. */ cheek: number;
   /** Eyebrows: -1 cross, 0, 1 astonished. */ brow: number;
+  /** Eyelids hang at the outer corners: 1 gentle, tired; below 0 stern. */ droop: number;
   /** Mouth there at all, and how far it is open. */ mouth: number; open: number;
   /** Fans: 0 folded, 1 out. */ ears: number;
   /** Doors: 0 shut, 1 a hand wide. */ gap: number;
@@ -217,23 +252,23 @@ export interface Pose {
   /** Leans to the viewer's right. */ lean: number;
   /** Ring: 1 there, 0 gone. */ ring: number;
 }
-const REST: Pose = { lid: 0.5, cheek: 0, brow: 0, mouth: 0, open: 0, ears: 0, gap: 0, swing: 0, hat: 0, tip: 0, rise: 0, lean: 0, ring: 1 };
+const REST: Pose = { lid: 0.5, cheek: 0, brow: 0, droop: 0.5, mouth: 0, open: 0, ears: 0, gap: 0, swing: 0, hat: 0, tip: 0, rise: 0, lean: 0, ring: 1 };
 export const FEEL = {
-  asleep: { ...REST, lid: 0.5, cheek: 1 },
-  sleepy: { ...REST, lid: 0.42 },
-  awake: { ...REST, lid: 0.62 },
-  curious: { ...REST, lid: 0.82, brow: 0.45, hat: 0.15 },
-  wide: { ...REST, lid: 1, brow: 1, hat: 0.5 },
-  ask: { ...REST, lid: 0.7, brow: 0.35, mouth: 1, open: 0.25, ring: 0 },
-  listen: { ...REST, lid: 0.56, brow: 0.2, ears: 1, ring: 0 },
-  happy: { ...REST, lid: 0.66, cheek: 0.3, brow: 0.4, hat: 0.2 },
-  cross: { ...REST, lid: 0.45, brow: -0.8 },
-  hush: { ...REST, lid: 0.02, brow: 0.1 },
+  asleep: { ...REST, lid: 0.5, cheek: 1, droop: 0 },
+  sleepy: { ...REST, lid: 0.4, droop: 1, brow: 0.2 },
+  awake: { ...REST, lid: 0.6, brow: 0.2 },
+  curious: { ...REST, lid: 0.82, brow: 0.7, hat: 0.15 },
+  wide: { ...REST, lid: 1, brow: 1, hat: 0.5, droop: 0.2 },
+  ask: { ...REST, lid: 0.66, brow: 0.5, mouth: 1, open: 0.25, ring: 0 },
+  listen: { ...REST, lid: 0.5, brow: 0.35, ears: 1, ring: 0, droop: 0.8 },
+  happy: { ...REST, lid: 0.62, cheek: 0.34, brow: 0.55, hat: 0.2, droop: 0.9 },
+  cross: { ...REST, lid: 0.45, brow: -1, droop: -0.9 },
+  hush: { ...REST, lid: 0.02, brow: 0.2, droop: 0.8 },
 } satisfies Record<string, Pose>;
 export type Feeling = keyof typeof FEEL;
 const KEYS = Object.keys(REST) as (keyof Pose)[];
 /** How quickly each part follows. */
-const SPEED: Record<keyof Pose, number> = { lid: 9, cheek: 7, brow: 8, mouth: 9, open: 16, ears: 6, gap: 3, swing: 1.6, hat: 7, tip: 6, rise: 6, lean: 5, ring: 8 };
+const SPEED: Record<keyof Pose, number> = { lid: 9, cheek: 7, brow: 8, droop: 6, mouth: 9, open: 16, ears: 6, gap: 3, swing: 1.6, hat: 7, tip: 6, rise: 6, lean: 5, ring: 8 };
 
 const v = new Vector3();
 
@@ -305,7 +340,7 @@ export class Gate {
     const lidY = (n.lid - 0.5) * 2 * 2.55 * (1 - bl) - bl * 2.3 + Math.sin(this.t * 0.7) * 0.03 * awake, look = this.iy;
     j.lidL.y = j.lidR.y = lidY + Math.min(0, look) * 0.35 * awake;
     j.irisL.x = j.irisR.x = this.ix * 0.62; j.irisL.y = j.irisR.y = look * 0.75 + (n.lid - 0.5) * 0.9 - 0.15; j.irisL.sx = j.irisR.sx = j.irisL.sy = j.irisR.sy = 1 - 0.06 * n.brow;
-    const br = n.brow; j.browL.y = j.browR.y = Math.max(0, br) * 0.32 + this.jolt * 0.2; j.browL.rz = -br * 0.085; j.browR.rz = br * 0.085;
+    const br = n.brow; j.browL.y = j.browR.y = Math.max(0, br) * 0.32 + this.jolt * 0.2; j.browL.rz = br * 0.075; j.browR.rz = -br * 0.075; j.lidL.rz = n.droop * 0.075; j.lidR.rz = -n.droop * 0.075; // inner ends up = kind, inner ends down = cross
     j.cheekL.sy = j.cheekR.sy = clamp(n.cheek * 1.12, 0.05, 1.12);
     // hat, board, ears
     j.roof.y = n.hat * 0.7 + breath * 0.05 + Math.max(0, this.jolt) * 1.1; j.roof.rz = n.tip * 0.05 + this.jolt * 0.035; j.roof.rx = this.jolt * 0.02;

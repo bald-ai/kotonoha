@@ -335,4 +335,10 @@ export const STRINGS = {
   "gp.again": "If you open it to try it, make a fresh one for her afterwards. Every new copy begins with the closed envelope.",
   "gp.web": "This page sits inside another page and cannot make a file. Open the downloaded game on your computer, and come back to this page there.",
   "sys.more": "The path goes on from here. It is still being drawn.",
+  "s15.goal.face": "Four words sit in the wrong places. Give them back.",
+  "s15.goal.ring": "There is a ring where a mouth would be.",
+  "s15.goal.ask": "The gate has a question. It does not hear the answer.",
+  "s15.goal.water": "It hears water. There is no water here.",
+  "s15.goal.bar": "It wants to turn round. Something holds it.",
+  "s15.goal.open": "The way is open.",
 } as const;

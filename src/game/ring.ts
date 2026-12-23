@@ -61,6 +61,8 @@ export interface RingDef {
   /** What it is called in hint lines: 'empty ring'. */
   thing?: string;
   clue?: { at: Where; name: string };
+  /** Where the label of a new sign appears, when it would hide the show. Default: on the ring. */
+  label?: Where;
   only?: readonly string[];
   when?: () => boolean;
   /** Radius in metres. Default 0.42. */
@@ -172,7 +174,7 @@ export class Ring implements Puzzle {
     else audio.sfx(joined ? 'fuse' : 'right');
     this.hollows.made(m.char);
     // A sign without a tag in this place is confirmed by the first real thing it does.
-    if (!this.stage.asksFor(m.char) && !game.lex.knows(m.char)) game.confirm([m.char], situation, v3(slot.pos));
+    if (!this.stage.asksFor(m.char) && !game.lex.knows(m.char)) game.confirm([m.char], situation, this.def.label ? v3(whereTo(this.def.label, tmp)) : v3(slot.pos));
     if (joined) game.bag.add(m.char, game.placeId(c));
     let used = await this.obey(m.char, true);
     if (!used && this.def.other) used = (await safely(`${this.id} other`, () => this.def.other!(m.char, joined))) === true;

@@ -301,15 +301,15 @@ void main() {
   vec4 nz = texture(uNoise, a * vec2(.45, .9) + .13), n2 = texture(uNoise, a * vec2(.23, 1.3) + vec2(uTime * .002, .4)); float y = p.y;
   float tone = smoothstep(.74, 1.10, y + (nz.r - .5) * .20) * .13;
   float nt = uNight.x; vec3 C = mix(mix(mix(vec3(1.), uLowC, .30), mix(uLowC, uTop, .45), nt), uLowC, smoothstep(.92, .52, y + (nz.g - .5) * .12)); C = mix(C, uTop, smoothstep(.78, 1.03, y + (nz.r - .5) * .20));
-  vec2 q = p - uDisc.xy; float r = length(q) / uDisc.z, dn = (nz.g - .5) * .05, halo = exp(-max(r - 1., 0.) * 1.25) * uDisc.w; tone += halo * .13 * smoothstep(.96, 1.04, r + dn) * (.6 + .8 * nz.r);
+  vec2 q = p - uDisc.xy; float r = length(q) / uDisc.z, dn = (nz.g - .5) * .05, on = min(uDisc.w, 1.), moon = max(nt, clamp(uDisc.w - 1., 0., 1.)), halo = exp(-max(r - 1., 0.) * 1.25) * on; tone += halo * .13 * smoothstep(.96, 1.04, r + dn) * (.6 + .8 * nz.r);
   for (int i = 0; i < 2; i++) {
     float f = float(i), h = uHorizon + .105 - f * .060; vec2 ab = texture(uNoise, vec2(a.x * (.40 + f * .17) + f * .37, .21 + f * .31)).rg; h += (ab.x - .5) * (.26 - .05 * f) + (ab.y - .5) * .05; float d = h - y;
     float e = smoothstep(0., .0022, d), g = e * exp(-max(d, 0.) * (17. + f * 5.)); tone = mix(tone, 0., e * .85); tone += g * (.09 + .045 * f) * (.65 + .7 * nz.g);
     vec3 rc = mix(uTop, mix(uLowC, uFog.rgb, .5), .26 + .16 * f); C = mix(mix(C, mix(mix(vec3(1.), uLowC, .45), mix(uLowC, uTop, .25), nt), e), rc, g * .70);
   }
-  float disc = (1. - smoothstep(1. - .008 / uDisc.z * .5, 1. + .004 / uDisc.z * .5, r + dn)) * uDisc.w; tone *= 1. - disc;
-  if (nt > 0.) { C += vec3(.30, .36, .46) * halo * .55 * (.6 + .8 * nz.g) * nt; C = mix(C, vec3(1., .985, .93) * (.93 + .12 * nz.r), disc * nt); }
-  C = mix(C, mix(vec3(.90, .46, .20), vec3(.97, .76, .36), smoothstep(-.8, .7, q.y / uDisc.z + (nz.r - .5) * .8)), disc * (1. - nt));
+  float disc = (1. - smoothstep(1. - .008 / uDisc.z * .5, 1. + .004 / uDisc.z * .5, r + dn)) * on; tone *= 1. - disc;
+  if (moon > 0.) { C += vec3(.30, .36, .46) * halo * .55 * (.6 + .8 * nz.g) * nt; C = mix(C, vec3(1., .985, .93) * (.93 + .12 * nz.r), disc * moon); }
+  C = mix(C, mix(vec3(.90, .46, .20), vec3(.97, .76, .36), smoothstep(-.8, .7, q.y / uDisc.z + (nz.r - .5) * .8)), disc * (1. - moon));
   vec2 rx = revX(0); float fl = floodAt(uEye + uFwd * (uLook + 26.), uRev[0], rx.x);
   oA = vec4(carry(C, tone, fl, rx.x), tone); oB = vec4(24. / 400., 0., fl, 0.);
 }`;

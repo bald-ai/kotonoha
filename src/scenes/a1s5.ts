@@ -9,6 +9,7 @@ import { Cat, Child, DayKeeper, NightKeeper, SmallStone } from '../chars';
 import { defineScene } from '../core/scene';
 import type { V2 } from '../kit/geo';
 import { place, signpost } from '../kit/arch';
+import { dress } from './a1s5-dress';
 import { buildLand } from './a1s5-land';
 import { Gate } from './a1s5-gate';
 import { DoorStone, Hand } from './a1s5-folk';
@@ -25,11 +26,12 @@ export default defineScene({
   base: 'manual',
   mood: DUSK,
   shots: {
-    main: { look: [0, 8.4, -8], yaw: 0, pitch: 2, fov: 36, frame: [58, 33.4] },
+    main: { look: [0, 8.8, -8], yaw: 0, pitch: 2, fov: 36, frame: [58, 33.4] },
     arrive: { eye: [2.6, 1.15, 18.2], look: [0.2, 8.6, -8], fov: 50, parallax: 0.3 },
     face: { look: [0, 7.6, -8], yaw: 0, pitch: -1, fov: 34, frame: [38, 21.4] },
     left: { look: [-4.6, 7.3, -6], yaw: 4, pitch: 3, fov: 35, frame: [46, 26] },
     right: { look: [4.6, 7.3, -6], yaw: -4, pitch: 3, fov: 35, frame: [46, 26] },
+    back: { look: [0.4, 6.4, -2.9], yaw: 0, pitch: 1, fov: 34, frame: [31, 17.5] },
     valley: { look: [0, 7.4, -30], yaw: 0, pitch: 5, fov: 34, frame: [62, 35] },
     road: { eye: [0, 1.6, 10.4], look: [0, 7.6, -8], fov: 52, parallax: 0 },
     gap: { eye: EYE, look: [0, EYE[1] + 0.06, -7.4], fov: 40, parallax: 0, slide: SLIDE },
@@ -38,11 +40,13 @@ export default defineScene({
   async build(ctx) {
     const W = { gate: ctx.ch('門'), mouth: ctx.ch('口'), ear: ctx.ch('耳'), hand: ctx.ch('手') };
     let sign: [number, number, number] = [0, 0, 0];
-    await buildLand(ctx, (g) => {
+    const ledges = await buildLand(ctx, (g) => {
       hooks(g);
       const a = place(signpost(g, { arms: [{ to: 'up', y: 0.72 }], height: 0.95, size: 0.95, word: W.gate }), HOME.signpost).faces.arm0.at;
       sign = [a[0], a[1], a[2] + 0.02];
     });
+    await dress(ctx, ledges);
+    await ctx.breathe();
     const gate = new Gate({ word: W.gate });
     ctx.scene.add(gate.body.mesh); ctx.castStill.add(gate.body.shadow); ctx.own(gate);
     await ctx.breathe();

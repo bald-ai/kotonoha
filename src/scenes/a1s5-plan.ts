@@ -1,7 +1,7 @@
 /** Where everything stands in scene 1-5, and its three hours of the day. One place for both, so that the puzzle, the walk and the pictures agree. */
 import { MOODS } from '../core/mood';
-import type { V3 } from '../kit/geo';
-import { M } from './a1s5-gate';
+import { clamp, lerp, type V3 } from '../kit/geo';
+import { M, type Gate } from './a1s5-gate';
 
 export const HOME = {
   gate: [0, 0, -8] as V3,
@@ -19,8 +19,31 @@ export const HOME = {
 export const SLABS = [{ at: [-3.3, 0, 1.6] as V3, size: 2.3 }, { at: [3.3, 0, 3.2] as V3, size: 2.3 }, { at: [-3.4, 0, 5.4] as V3, size: 2.3 }, { at: [3.3, 0, -1.2] as V3, size: 2.1 }, { at: [-10.3, 0.02, -4.2] as V3, size: 1.3 }] as const;
 
 /** She arrives in the last sun: long shadows run to the rock. */
-export const DUSK = { ...MOODS.goldenHour, sunYaw: -34, sunPitch: 24, disc: 1 };
+export const DUSK = { ...MOODS.goldenHour, sunYaw: -34, sunPitch: 24, disc: 2 };
 /** The gate is awake: the sun is nearly gone, its windows glow. */
 export const LATE = { ...DUSK, night: 0.38, glow: 1, skyLow: '#e79a72', skyHigh: '#4a4a86', fog: '#c9a3a6', light: '#f0c6a6', shade: '#6d6aa8', sunYaw: -44, sunPitch: 19 };
 /** Behind the gate it is always night. When it opens, the moon shines through it, towards us. */
-export const NIGHT = { ...MOODS.moonNight, disc: 1, sunYaw: 176, sunPitch: 27, light: '#7fa0cf', shade: '#1f2c4a', skyLow: '#37507f', fog: '#3a5078' };
+export const NIGHT = { ...MOODS.moonNight, disc: 2, sunYaw: 176, sunPitch: 27, light: '#7fa0cf', shade: '#1f2c4a', skyLow: '#37507f', fog: '#3a5078' };
+
+/** Where it sits down. */
+export const END: readonly [number, number] = [-0.09, -2.88];
+interface Step { t0: number; t1: number; a: number; b: number; left: boolean; foot: readonly [number, number]; lift: number }
+/** Six steps on alternating feet. The angles were searched so that the standing foot never slides and the gate ends in front of its hole. */
+export const STEPS: readonly Step[] = (() => {
+  const angle = [0, 0.4, -0.4, -1, -1.9, -2.6, -Math.PI], at = [[0.12, 0.8], [1.05, 2.0], [2.5, 3.6], [3.85, 4.8], [5.05, 6.0], [6.3, 7.2]], out: Step[] = []; let x: number = HOME.gate[0], z: number = HOME.gate[2];
+  for (let i = 0; i < 6; i++) {
+    const left = i % 2 === 1, a = angle[i], b = angle[i + 1], P = left ? -M.post : M.post, foot: [number, number] = [x + P * Math.cos(a), z - P * Math.sin(a)];
+    out.push({ t0: at[i][0], t1: at[i][1], a, b, left, foot, lift: 0.115 - i * 0.012 }); x = foot[0] - P * Math.cos(b); z = foot[1] + P * Math.sin(b);
+  }
+  return out;
+})();
+
+const now = { step: 0, down: false, x: 0, z: 0 };
+/** The gate, t seconds into its walk (beats: audio cue 'steps'). It turns around the foot that stands, which never slides. Says which step it is, whether the other foot is down, and where. */
+export function walk(t: number, gate: Pick<Gate, 'pos' | 'yaw' | 'roll'>): typeof now {
+  let i = 0; while (i < STEPS.length - 1 && t > STEPS[i].t1 + 0.02) i++;
+  const s = STEPS[i], u = clamp((t - s.t0) / (s.t1 - s.t0), 0, 1), th = lerp(s.a, s.b, u * u * (3 - 2 * u)), P = s.left ? -M.post : M.post, c = Math.cos(th), n = Math.sin(th);
+  gate.yaw = th; gate.pos.set(s.foot[0] - P * c, 0, s.foot[1] + P * n); gate.roll = u >= 1 ? 0 : (s.left ? 1 : -1) * Math.sin(u * Math.PI) * s.lift;
+  now.step = i; now.down = u >= 1; now.x = gate.pos.x - P * c; now.z = gate.pos.z + P * n;
+  return now;
+}
