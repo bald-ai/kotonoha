@@ -11,7 +11,7 @@ const js = await esbuild.build({ entryPoints: [entry], bundle: true, write: fals
 const html = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#efe6d2"><canvas id="view"></canvas><script>${js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`;
 const file = path.join(outDir, 'lab.html');
 fs.writeFileSync(file, html);
-const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
 try {
   const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
   page.on('console', (m) => console.log('[page]', m.text().slice(0, 1500)));

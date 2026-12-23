@@ -185,17 +185,18 @@ void main() {
   // Ink. It creeps along the fibres while it soaks in, is glossy while wet, and dries matt with a slightly darker rim.
   vec2 iuv = vec2(vBox.x, 1.0 - vBox.y) * uInkMap.x + uInkMap.y;
   vec4 g = texture(tInk, iuv, -0.3);
+  vec2 rim = min(iuv, 1.0 - iuv); float kept = smoothstep(0.0, 0.05, min(rim.x, rim.y));   // a wild line may leave the ink buffer: it runs dry there
   float px = max(length(dFdx(vBox)), length(dFdy(vBox)));
   float since = uInkMap.w - g.g * uInkMap.z, age = since < -0.02 ? 99.0 : max(0.0, since), pooled = g.a, soaked = 1.0 - exp(-age * 2.6);
-  float sd = (g.b * 2.0 - 1.0) * INK_RANGE - 0.0022 + soaked * (0.0022 + 0.0032 * pooled) + ((body.g - 0.22) * 0.0095 * (0.35 + pooled) + (body.r - 0.5) * 0.0042) * (0.3 + 0.7 * soaked);
+  float sd = (g.b * 2.0 - 1.0) * INK_RANGE - 0.0022 + soaked * (0.0022 + 0.0032 * pooled) + ((body.g - 0.22) * 0.0095 * (0.35 + pooled) + (body.r - 0.5) * 0.0042) * (0.3 + 0.7 * soaked) - (1.0 - kept) * 0.06;
   float soft = max(px * 0.62, 0.0008), cover = back ? 0.0 : smoothstep(-soft, soft, sd);           // never mirrored: the underside stays blank
   float load = g.r * (1.0 + 0.12 * pooled) + 0.10 * smoothstep(0.011, 0.0, sd) * smoothstep(0.35, 0.7, g.r) * soaked;
   float feather = smoothstep(-0.013, 0.0, sd) * (1.0 - cover) * (0.25 + 0.75 * body.g) * (0.35 + pooled) * 0.42 * soaked * step(0.02, g.b) * (back ? 0.0 : 1.0);
   float wet = exp(-age * 0.85) * (0.45 + 0.55 * pooled) * cover * uMood.z;
-  vec3 c = paper * exp(-(cover * load + feather * 0.55) * vec3(2.95, 2.80, 2.60) * (1.0 + 0.30 * wet));
+  vec3 c = paper * exp(-(cover * load + feather * 0.55) * vec3(2.72, 2.58, 2.38) * (1.0 + 0.36 * wet));
   if (wet > 0.02 && !back) {
-    vec2 e = vec2(3.0 / float(textureSize(tInk, 0).x), 0.0);
-    vec2 slope = vec2(texture(tInk, iuv + e.xy).b - g.b, texture(tInk, iuv + e.yx).b - g.b) / e.x * uInkMap.x;
+    vec2 e = vec2(4.0 / float(textureSize(tInk, 0).x), 0.0);
+    vec2 slope = vec2(texture(tInk, iuv + e.xy).b - texture(tInk, iuv - e.xy).b, texture(tInk, iuv + e.yx).b - texture(tInk, iuv - e.yx).b) / (2.0 * e.x) * uInkMap.x;
     float dome = smoothstep(0.042, 0.0, sd);                            // the drop bulges towards its edge
     vec3 n = normalize(vec3(-slope.x * dome * 0.115 + (body.r - 0.5) * 0.10, -slope.y * dome * 0.115 + (body.g - 0.3) * 0.05, 1.0));
     vec3 h = normalize(vec3(-0.50, 0.62, 1.0));

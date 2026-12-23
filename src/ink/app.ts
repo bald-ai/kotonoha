@@ -6,6 +6,7 @@ import type { IUniform, Vector2, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import type { App } from '../core/app';
 import { shown } from '../core/blind';
+import { bus } from '../core/events';
 import type { SceneCtx } from '../core/scene';
 import { rgb } from '../kit/geo';
 import type { Col, V3 } from '../kit/geo';
@@ -78,12 +79,18 @@ export class Ink {
     };
     this.pad = new WritePad(this.painter, app.canvas);
     app.over.push(this.pad, { active: false, needsRender: false, update: () => { this.atlas.flush(); this.large?.flush(); for (const f of this.fusions) f.flush(); }, render() { /* nothing to show */ } });
-    app.canvas.addEventListener('webglcontextrestored', () => { gpu.restore(); this.atlas.repaint(); this.large?.repaint(); this.pad.restore(); });
+    bus.on('resize', ({ w, h }) => { if (this.pad.active) this.pad.resize(w, h, gpu.gl.drawingBufferWidth / w); });
+    // Bake the leaf behind the loading screen, so that the first one does not hitch. Tools that turn the crank by hand wait until it is needed.
+    if (!app.params.manual) void app.nextFrame().then(() => this.warm());
+    app.canvas.addEventListener('webglcontextrestored', () => { // after the pipeline has made its own things again
+      gpu.restore(); this.atlas.repaint(); this.large?.repaint(); this.pad.restore();
+      app.draw(); // the world may be held behind the leaf: it needs its picture back too
+    });
   }
   /** 512 px tiles for banners and steles; made when first asked for. */
   get big(): InkAtlas { return (this.large ??= new InkAtlas(this.painter, { tile: 512 })); }
 
-  /** Compiles and bakes everything the writing moment needs. Call behind the loading screen. */
+  /** Compiles and bakes everything the writing moment needs. Happens by itself at start-up. */
   warm(): void { this.pad.warm(); }
 
   /** Characters in a scene, one draw call for all of them. Gone when the scene goes. */

@@ -12,6 +12,7 @@ import { bakeLeaf, LeafSheet } from './leaf.ts';
 import type { LeafTextures } from './leaf.ts';
 import { matchStroke } from './match.ts';
 import type { InkPainter, PaintOptions } from './painter.ts';
+import { Pen } from './pen.ts';
 import { footWidth, SAMPLES, shapeGlyph, STRIDE } from './shape.ts';
 import type { InkShape } from './shape.ts';
 import { glyph } from './strokes.ts';
@@ -48,17 +49,18 @@ export interface PadHooks {
 }
 export interface PadOptions { hooks?: PadHooks; reducedMotion?: boolean; keyboard?: boolean }
 
-const PAD = 0.14;          // room around the character in the ink buffer
+const PAD = 0.22;          // room around the character in the ink buffer
 const CLOCK = 64;          // seconds covered by the time channel
 const LEN = SAMPLES * STRIDE;
-const MAX = 34;            // strokes, plus one for the stroke that is fading
-const RAW = 2048;
+const MAX = 34;            // strokes
 const ARRIVE = 1.25, FINISH = 1.25, LEAVE = 1.25, SETTLE = 0.34;
 const KEEP = 0.24;         // how much of her own line stays
 
 const enum Phase { Off, Arrive, Write, Finish, Hold, Leave }
 const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+/** Moves towards a goal, smoothly at any frame rate. */
+const near = (now: number, to: number, dt: number, tau: number) => now + (to - now) * (1 - Math.exp(-dt / tau));
 const outCubic = (t: number) => 1 - (1 - t) ** 3;
 /** Runs a little past the goal and comes back. */
 const outBack = (t: number) => { const c = 1.25, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
@@ -90,7 +92,13 @@ export class WritePad {
   // the character
   private char = '';
   private ideal: InkShape | null = null;
-  private readonly live: InkShape = { data: new Float32Array((MAX + 1) * LEN), strokes: 0, times: new Float32Array(0), duration: CLOCK, seed: 1 };
+  /** What is on the leaf: finished strokes, settling strokes, and the one the brush is writing by itself. */
+  private readonly live: InkShape = { data: new Float32Array(MAX * LEN), strokes: 0, times: new Float32Array(0), duration: CLOCK, seed: 1 };
+  /** A stroke that went wrong and sinks into the paper. */
+  private readonly lost: InkShape = { data: new Float32Array(LEN), strokes: 1, times: new Float32Array(0), duration: CLOCK, seed: 1 };
+  private readonly lostR = new Float32Array(SAMPLES);
+  /** The line under her brush. */
+  private readonly pen = new Pen();
   private readonly from = new Float32Array(MAX * LEN);
   private readonly to = new Float32Array(MAX * LEN);
   private readonly settleT = new Float32Array(MAX).fill(-1);
@@ -101,22 +109,20 @@ export class WritePad {
   private misses = 0;
   private helped = false; private skipped = false;
 
-  // the line being drawn: x, y | time, speed, weight, pool
-  private readonly raw = new Float32Array(RAW * 2);
-  private readonly rawInfo = new Float32Array(RAW * 4);
-  private n = 0;
+  private weight = 1;
   private drawing = false; private pointer = -1;
   private px = 0; private py = 0; private sx = 0; private sy = 0; private speed = 0; private lastMove = 0;
   private hoverX = 0.9; private hoverY = 0.75; private hovering = false;
 
   // clocks
   private phase = Phase.Off; private t = 0; private clock = 0; private total = 0; private idle = 0; private hint = 0;
-  private auto = 0; private holding = false; private rush = false; private gap = 0;
+  private auto = 0; private front = 0; private holding = false; private rush = false; private gap = 0;
   private options: WriteOptions = {};
   private done: ((r: WriteResult) => void) | null = null;
   private inkDirty = false; private dirty = true;
   private vx = 0; private vy = 0; private press = 0; private lift = 1; private shown = 0;
-  private readonly paintOptions: PaintOptions = { pad: PAD, clock: CLOCK, detail: 300 };
+  private readonly under: PaintOptions = { pad: PAD, clock: CLOCK, detail: 300, count: 0 };
+  private readonly over: PaintOptions = { pad: PAD, clock: CLOCK, detail: 300, count: 0, add: true };
   private readonly smoothX = new Float32Array(SAMPLES);
   private readonly smoothY = new Float32Array(SAMPLES);
 
@@ -145,7 +151,7 @@ export class WritePad {
   /** Canvas size in CSS pixels and device pixels per CSS pixel. Call on resize (write() measures the element by itself). */
   resize(w: number, h: number, dpr: number): void {
     this.w = w; this.h = h; this.dpr = dpr;
-    this.box = Math.round(Math.min(h * 0.545, w * 0.74, 860));
+    this.box = Math.round(Math.min(h * 0.545, w * 0.635, 860)); // the leaf is about one and a half squares wide
     this.cx = w / 2; this.cy = h * 0.505;
     const D = 5, cam = this.camera;
     cam.fov = (2 * Math.atan(h / this.box / 2 / D) * 180) / Math.PI; cam.aspect = w / h; cam.position.z = D; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -162,7 +168,8 @@ export class WritePad {
   }
   /** After a lost graphics context (the targets have been made again): paint what was in them. */
   restore(): void {
-    this.tex?.bake();
+    if (!this.sheet) return;
+    this.tex?.bake(); this.allocate();
     if (this.active && this.ideal && this.guide) { this.painter.paint(this.ideal, this.guide, null, { pad: PAD }); this.inkDirty = this.dirty = true; }
   }
 
@@ -173,7 +180,7 @@ export class WritePad {
     this.options = options; this.char = char;
     const def = glyph(char), ideal = this.ideal = shapeGlyph(def, { seed: (char.codePointAt(0)! % 89) + 3, thirst: 0.5 });
     this.count = Math.min(MAX, ideal.strokes); this.current = 0; this.patience = 1; this.misses = 0; this.helped = this.skipped = false;
-    this.live.data.fill(0); this.live.strokes = 0; this.live.seed = ideal.seed; this.settleT.fill(-1); this.wild = -1; this.n = 0; this.drawing = false;
+    this.live.data.fill(0); this.live.seed = this.lost.seed = ideal.seed; this.settleT.fill(-1); this.wild = -1; this.pen.n = 0; this.drawing = false; this.front = 0;
     this.clock = 0; this.total = 0; this.idle = 0; this.hint = 0; this.auto = 0; this.holding = false; this.rush = false; this.gap = 0; this.shown = 0; this.lift = 1; this.press = 0;
     this.painter.paint(ideal, this.guide!, null, { pad: PAD });
     this.painter.clear(this.ink!); this.gpu.mips(this.ink!);
@@ -204,7 +211,7 @@ export class WritePad {
   update(dt: number): void {
     if (this.phase === Phase.Off) return;
     dt = Math.min(dt, 0.05);
-    this.t += dt; this.total += dt;
+    this.t += this.rush && this.phase === Phase.Arrive ? dt * 3 : dt; this.total += dt;
     if (this.clock < CLOCK - 1) this.clock += dt;
     const u = this.sheet!.u;
     if (this.phase === Phase.Arrive) this.arriving();
@@ -241,7 +248,10 @@ export class WritePad {
   private paintInk(): void {
     if (!this.inkDirty) return;
     this.inkDirty = false;
-    this.painter.paint(this.live, this.ink!, null, this.paintOptions);
+    this.under.count = this.current * SAMPLES + (this.auto > 0 ? this.front + 2 : 0);
+    this.painter.paint(this.live, this.ink!, null, this.under);
+    if (this.drawing) { this.over.count = this.pen.n; this.painter.paint(this.pen, this.ink!, null, this.over); }
+    if (this.wild >= 0) { this.over.count = SAMPLES; this.painter.paint(this.lost, this.ink!, null, this.over); }
   }
 
   // -------------------------------------------------------------------------------------------- the leaf comes and goes
@@ -327,93 +337,48 @@ export class WritePad {
     else if (this.holding || this.rush || this.auto > 0) this.writeForHer(dt);
   }
 
-  /** The line so far, resampled into this stroke's samples. */
   private drawLive(dt: number): void {
-    // Lingering lets the ink spread.
-    const still = this.clock - this.lastMove, info = this.rawInfo, last = (this.n - 1) * 4;
-    if (still > 0.05 && this.n > 0) {
-      info[last + 2] = Math.min(1.42, info[last + 2] + dt * 0.55); info[last + 3] = Math.min(1, info[last + 3] + dt * 2.4);
-      this.speed *= Math.exp(-dt * 14);
-      this.hooks.strokeMove?.(this.speed, this.press, this.sx, this.sy);
-    }
-    this.sampleRaw(this.current, 1, null);
-    this.live.strokes = Math.max(this.live.strokes, this.current + 1);
-    this.touch();
+    if (this.clock - this.lastMove < 0.05) return;
+    this.pen.linger(dt); this.touch();       // standing still lets the ink spread
+    this.speed *= Math.exp(-dt * 14);
+    this.hooks.strokeMove?.(this.speed, this.press, this.sx, this.sy);
   }
-
-  /**
-   * Fills live stroke k from the raw line. With `fractions` (another stroke's samples) the points are spaced like that stroke's,
-   * and what lies beyond `reach` of it piles up at the end of the line: the ink will run on from there by itself.
-   */
-  private sampleRaw(k: number, used: number, fractions: Float32Array | null, reach = 1): void {
-    const { raw, rawInfo: info, live } = this, d = live.data, at = k * LEN, def = glyph(this.char).strokes[k], R = def.width / 2, n = this.n;
-    let total = 0;
-    for (let i = 1; i < n; i++) total += Math.hypot(raw[i * 2] - raw[i * 2 - 2], raw[i * 2 + 1] - raw[i * 2 - 1]);
-    const L = Math.max(1e-5, total * used), id = k + Math.min(0.99, R * 8);
-    let j = 1, done = 0, seg = n > 1 ? Math.hypot(raw[2] - raw[0], raw[3] - raw[1]) : 0;
-    const idealLen = fractions ? fractions[at + LEN - STRIDE + 3] : 1;
-    for (let i = 0; i < SAMPLES; i++) {
-      const f = fractions ? clamp(fractions[at + i * STRIDE + 3] / idealLen / reach) : i / (SAMPLES - 1), s = L * f, p = at + i * STRIDE;
-      while (j < n - 1 && done + seg < s) { done += seg; j++; seg = Math.hypot(raw[j * 2] - raw[j * 2 - 2], raw[j * 2 + 1] - raw[j * 2 - 1]); }
-      const a = Math.max(0, j - 1), b = Math.min(n - 1, j), m = seg > 1e-6 ? clamp((s - done) / seg) : 0, ai = a * 4, bi = b * 4;
-      const speed = info[ai + 1] + (info[bi + 1] - info[ai + 1]) * m, weight = info[ai + 2] + (info[bi + 2] - info[ai + 2]) * m;
-      const head = def.width * 0.55;
-      d[p] = raw[a * 2] + (raw[b * 2] - raw[a * 2]) * m; d[p + 1] = raw[a * 2 + 1] + (raw[b * 2 + 1] - raw[a * 2 + 1]) * m;
-      d[p + 2] = R * weight * (0.45 + 0.55 * smooth(0, head, s + 0.004 + (this.clock - info[0]) * 0.10));
-      d[p + 3] = s;
-      d[p + 4] = clamp(0.08 + 0.34 * smooth(1.2, 5, speed) + 0.24 * smooth(0.15, 1.3, s));
-      d[p + 5] = Math.max(0.75 * Math.exp(-((s / (def.width * 0.8)) ** 2)), info[ai + 3] + (info[bi + 3] - info[ai + 3]) * m);
-      d[p + 6] = info[ai] + (info[bi] - info[ai]) * m;
-      d[p + 7] = id;
-    }
-    for (let i = 0; i < SAMPLES; i++) { // the slanted footprint, as in shape.ts
-      const p = at + i * STRIDE, a = at + Math.max(0, i - 1) * STRIDE, b = at + Math.min(SAMPLES - 1, i + 1) * STRIDE, x = d[b] - d[a], y = d[b + 1] - d[a + 1], l = Math.hypot(x, y);
-      d[p + 2] /= l > 1e-6 ? footWidth(x / l, y / l) : 1;
-      if (fractions && fractions[p + 3] / idealLen > reach) d[p + 2] *= 0.35;
-    }
-  }
-
   private begin(x: number, y: number): void {
-    this.n = 0; this.drawing = true; this.helpedHere = false; this.speed = 0; this.sx = this.px = x; this.sy = this.py = y; this.lastMove = this.clock; this.idle = 0; this.hint = 0;
-    this.push(x, y, 0.92, 0.7);
-    this.hooks.strokeStart?.(this.current, x, y);
+    const k = this.current;
+    this.drawing = true; this.speed = 0; this.weight = 1; this.sx = this.px = x; this.sy = this.py = y; this.lastMove = this.clock; this.idle = 0; this.hint = 0;
+    this.pen.begin(k, glyph(this.char).strokes[k].width, this.live.seed, x, y, this.clock);
+    this.hooks.strokeStart?.(k, x, y);
     this.touch();
-  }
-  private helpedHere = false;
-  private push(x: number, y: number, weight: number, pool: number): void {
-    if (this.n >= RAW) return;
-    const i = this.n++;
-    this.raw[i * 2] = x; this.raw[i * 2 + 1] = y;
-    this.rawInfo[i * 4] = this.clock; this.rawInfo[i * 4 + 1] = this.speed; this.rawInfo[i * 4 + 2] = weight; this.rawInfo[i * 4 + 3] = pool;
   }
   private move(x: number, y: number, dt: number, force: number): void {
     // A light smoothing takes the jitter out of a mouse without a visible lag.
     const a = 1 - Math.exp(-dt / 0.011), nx = this.sx + (x - this.sx) * a, ny = this.sy + (y - this.sy) * a, d = Math.hypot(nx - this.sx, ny - this.sy);
     this.px = x; this.py = y;
     this.speed += (d / Math.max(0.001, dt) - this.speed) * (1 - Math.exp(-dt / 0.045));
+    if (d < 0.0016) return;
     this.vx = nx - this.sx; this.vy = ny - this.sy;
-    if (d < 0.0012) return;
     this.sx = nx; this.sy = ny; this.lastMove = this.clock;
-    const last = this.n ? this.rawInfo[(this.n - 1) * 4 + 2] : 1, want = force > 0 ? 0.45 + 1.0 * force : 1.10 - 0.36 * smooth(0.5, 4.2, this.speed);
-    this.push(nx, ny, last + (want - last) * (1 - Math.exp(-d / 0.035)), 0.5 * smooth(0.45, 0.05, this.speed));
+    const want = force > 0 ? 0.45 + 1.0 * force : 1.10 - 0.36 * smooth(0.5, 4.2, this.speed);
+    this.weight += (want - this.weight) * (1 - Math.exp(-d / 0.035));
+    this.pen.add(nx, ny, this.weight, 0.5 * smooth(0.45, 0.05, this.speed), this.speed, this.clock);
+    this.touch();
     this.hooks.strokeMove?.(this.speed, force > 0 ? force : want - 0.3, nx, ny);
   }
 
   /** The brush is lifted: is this the stroke? */
   private release(): void {
+    const { pen } = this, k = this.current, ideal = this.ideal!;
     this.drawing = false; this.pointer = -1;
-    if (Math.hypot(this.px - this.sx, this.py - this.sy) > 0.002) this.push(this.px, this.py, this.n ? this.rawInfo[(this.n - 1) * 4 + 2] : 1, 0);
-    const k = this.current, ideal = this.ideal!, m = matchStroke(this.raw, this.n, ideal.data, k * LEN, SAMPLES, this.patience);
-    let len = 0;
-    for (let i = 1; i < this.n; i++) len += Math.hypot(this.raw[i * 2] - this.raw[i * 2 - 2], this.raw[i * 2 + 1] - this.raw[i * 2 - 1]);
-    if (!m.ok && this.misses >= 3 && this.patience > 2 && len > 0.08) { m.ok = true; m.reach = m.used = 1; } // she has tried enough: any honest stroke will do
+    if (Math.hypot(this.px - this.sx, this.py - this.sy) > 0.002) pen.add(this.px, this.py, this.weight, 0, this.speed, this.clock);
+    const m = matchStroke(pen.data, pen.n, ideal.data, k * LEN, SAMPLES, this.patience, STRIDE);
+    if (!m.ok && this.misses >= 3 && this.patience > 2 && pen.length > 0.08) { m.ok = true; m.reach = m.used = 1; } // she has tried enough: any honest stroke will do
     this.hooks.strokeEnd?.(k, m.ok);
-    if (!m.ok) { this.sampleRaw(k, 1, null); this.goWild(k); if (len > 0.03) { this.misses++; this.patience += 0.4; } this.hint = 0; return; }
-    this.sampleRaw(k, m.used, ideal.data, m.reach);
+    if (!m.ok) { this.goWild(); if (pen.length > 0.03) { this.misses++; this.patience += 0.4; } this.hint = 0; return; }
+    pen.resample(this.live.data, k * LEN, SAMPLES, ideal.data, m.used, m.reach);
     this.accept(k, m.reach, m.backwards);
   }
   /** Pointer lost, or skipping: the unfinished line fades. */
-  private drop(): void { this.drawing = false; this.pointer = -1; this.sampleRaw(this.current, 1, null); this.goWild(this.current); this.hooks.strokeEnd?.(this.current, false); }
+  private drop(): void { this.drawing = false; this.pointer = -1; this.goWild(); this.hooks.strokeEnd?.(this.current, false); }
 
   /** Slides stroke k from where she put it to where it looks best, keeping a trace of her hand. */
   private accept(k: number, reach: number, backwards: boolean): void {
@@ -450,18 +415,19 @@ export class WritePad {
     if (u >= 1) { this.settleT[k] = -1; this.hooks.settle?.(k, k === this.count - 1); }
   }
 
-  /** A wild stroke sinks into the paper. It keeps its own slot, so she can go on at once. */
-  private goWild(k: number): void {
-    const d = this.live.data, spare = this.count * LEN;
-    d.copyWithin(spare, k * LEN, k * LEN + LEN);
-    for (let i = 0; i < SAMPLES; i++) { d[k * LEN + i * STRIDE + 7] = -1; d[spare + i * STRIDE + 7] = this.count + (d[spare + i * STRIDE + 7] % 1); this.from[i] = d[spare + i * STRIDE + 2]; }
-    this.live.strokes = this.count + 1; this.wild = 0; this.touch();
+  /** A wild stroke sinks into the paper. It has its own place, so she can go on at once. */
+  private goWild(): void {
+    const d = this.lost.data;
+    for (let i = 0; i < SAMPLES; i++) d[i * STRIDE + 3] = i; // spaced evenly
+    this.pen.resample(d, 0, SAMPLES, d, 1, 1);
+    for (let i = 0; i < SAMPLES; i++) { this.lostR[i] = d[i * STRIDE + 2]; d[i * STRIDE + 7] = 60 + (d[i * STRIDE + 7] % 1); }
+    this.wild = 0; this.touch();
   }
   private fading(dt: number): void {
     this.wild += dt;
-    const u = clamp(this.wild / 0.42), spare = this.count * LEN, d = this.live.data;
-    for (let i = 0; i < SAMPLES; i++) { const p = spare + i * STRIDE; d[p + 2] = this.from[i] * (1 - u * u * 0.7); d[p + 4] = Math.min(1, d[p + 4] + dt * 2.6); d[p + 5] *= 1 - dt * 5; }
-    if (u >= 1) { this.wild = -1; for (let i = 0; i < SAMPLES; i++) d[spare + i * STRIDE + 7] = -1; this.live.strokes = this.current + (this.drawing || this.auto > 0 ? 1 : 0); }
+    const u = clamp(this.wild / 0.42), d = this.lost.data;
+    for (let i = 0; i < SAMPLES; i++) { const p = i * STRIDE; d[p + 2] = Math.max(1e-5, this.lostR[i] * (1 - u * u * 0.7)); d[p + 4] = Math.min(1, d[p + 4] + dt * 2.6); d[p + 5] *= 1 - dt * 5; }
+    if (u >= 1) this.wild = -1;
     this.touch();
   }
 
@@ -471,28 +437,31 @@ export class WritePad {
     if (this.auto === 0) {
       this.gap -= dt; if (this.gap > 0) return;
       this.hooks.strokeStart?.(k, id[at], id[at + 1]); this.helped = true;
+      this.front = 0; this.lay(at, 0);
     }
-    const before = t0 + this.auto, now = Math.min(t1, before + dt * (this.rush ? 7 : 1.12));
-    this.auto = now - t0;
-    let front = 0;
-    for (let i = 0; i < SAMPLES; i++) if (id[at + i * STRIDE + 6] <= now) front = i;
-    const a = at + front * STRIDE, b = at + Math.min(SAMPLES - 1, front + 1) * STRIDE, f = clamp((now - id[a + 6]) / Math.max(1e-5, id[b + 6] - id[a + 6]));
-    for (let i = 0; i < SAMPLES; i++) {
-      const p = at + i * STRIDE;
-      if (i <= front) { const fresh = d[p + 7] < 0 || d[p + 6] === 0 || id[p + 6] > before; for (let c = 0; c < 8; c++) if (c !== 6) d[p + c] = id[p + c]; if (fresh) d[p + 6] = this.clock; }
-      else { for (let c = 0; c < 6; c++) d[p + c] = id[a + c] + (id[b + c] - id[a + c]) * f; d[p + 6] = this.clock; d[p + 7] = id[p + 7]; }
-    }
+    const now = Math.min(t1, t0 + this.auto + dt * (this.rush ? 7 : 1.12));
+    this.auto = Math.max(1e-6, now - t0);
+    while (this.front < SAMPLES - 2 && id[at + (this.front + 1) * STRIDE + 6] <= now) this.lay(at, ++this.front);
+    // the sample under the brush lies between the last one it passed and the next
+    const a = at + this.front * STRIDE, b = a + STRIDE, f = clamp((now - id[a + 6]) / Math.max(1e-5, id[b + 6] - id[a + 6]));
+    for (let c = 0; c < 6; c++) d[b + c] = id[a + c] + (id[b + c] - id[a + c]) * f;
+    d[b + 6] = this.clock; d[b + 7] = id[b + 7];
     this.speed = Math.hypot(id[b] - id[a], id[b + 1] - id[a + 1]) / Math.max(1e-4, id[b + 6] - id[a + 6]);
     this.vx = (id[b] - id[a]) * 0.4; this.vy = (id[b + 1] - id[a + 1]) * 0.4;
-    this.sx = id[a] + (id[b] - id[a]) * f; this.sy = id[a + 1] + (id[b + 1] - id[a + 1]) * f;
+    this.sx = d[b]; this.sy = d[b + 1];
     this.hooks.strokeMove?.(this.speed, 0.6, this.sx, this.sy);
-    this.live.strokes = Math.max(this.live.strokes, k + 1);
     this.touch();
     if (now >= t1) {
       this.auto = 0; this.gap = this.rush ? 0 : 0.10; this.current = k + 1; this.hint = 0;
       this.hoverX = this.sx + 0.03; this.hoverY = this.sy + 0.04;
       this.hooks.strokeEnd?.(k, true); this.hooks.settle?.(k, k === this.count - 1);
     }
+  }
+  /** Sample i of the ideal stroke at `at` has been passed by the brush now. */
+  private lay(at: number, i: number): void {
+    const p = at + i * STRIDE, id = this.ideal!.data, d = this.live.data;
+    for (let c = 0; c < 8; c++) d[p + c] = id[p + c];
+    d[p + 6] = this.clock;
   }
 
   private finish(): void {
@@ -519,11 +488,10 @@ export class WritePad {
       const k = 1 - Math.exp(-dt / (this.hovering ? 0.030 : 0.12)), nx = this.sx + (this.hoverX - this.sx) * k, ny = this.sy + (this.hoverY - this.sy) * k;
       this.vx = nx - this.sx; this.vy = ny - this.sy; this.sx = nx; this.sy = ny;
     }
-    const soft = (now: number, to: number, tau: number) => now + (to - now) * (1 - Math.exp(-dt / tau));
     const before = this.shown + this.lift + this.press;
-    this.shown = soft(this.shown, want, 0.07); this.lift = soft(this.lift, down ? 0 : want ? 0.55 : 1.6, down ? 0.025 : 0.09); this.press = soft(this.press, down ? clamp(1.1 - this.speed * 0.12, 0.35, 1) : 0, 0.05);
+    this.shown = near(this.shown, want, dt, 0.07); this.lift = near(this.lift, down ? 0 : want ? 0.55 : 1.6, dt, down ? 0.025 : 0.09); this.press = near(this.press, down ? clamp(1.1 - this.speed * 0.12, 0.35, 1) : 0, dt, 0.05);
     const l = f.lean.value, v = Math.hypot(this.vx, this.vy) || 1, move = clamp(v / Math.max(dt, 0.004) / 2.2), dx = this.vx / v, dy = -this.vy / v;
-    const X = soft(l.x, 0.66 + dx * move * 0.24, 0.08), Y = soft(l.y, 0.98 + dy * move * 0.16, 0.08), Z = soft(l.z, down ? -dx * 0.055 * move : 0, 0.045), W = soft(l.w, down ? -dy * 0.055 * move : 0, 0.045);
+    const X = near(l.x, 0.66 + dx * move * 0.24, dt, 0.08), Y = near(l.y, 0.98 + dy * move * 0.16, dt, 0.08), Z = near(l.z, down ? -dx * 0.055 * move : 0, dt, 0.045), W = near(l.w, down ? -dy * 0.055 * move : 0, dt, 0.045);
     const changed = Math.abs(before - this.shown - this.lift - this.press) + Math.abs(X - l.x) + Math.abs(Y - l.y) + Math.abs(Z - l.z) + Math.abs(W - l.w) + Math.abs(f.tip.value.x - (this.sx - 0.5)) + Math.abs(f.tip.value.y - (0.5 - this.sy));
     if (changed < 2e-4) return;
     l.set(X, Y, Z, W); f.tip.value.set(this.sx - 0.5, 0.5 - this.sy, this.lift, this.press);
@@ -607,7 +575,7 @@ export class WritePad {
       this.sheet = new LeafSheet(this.tex);
       this.root.add(this.sheet.shadow, this.sheet.mesh, this.gold.mesh, this.fude.shadow, this.fude.mesh); // drawn in this order
     }
-    const size = Math.round(clamp(this.box * this.dpr * (1 + 2 * PAD), 480, 1440) / 16) * 16;
+    const size = Math.round(clamp(this.box * this.dpr * (1 + 2 * PAD), 480, 1600) / 16) * 16;
     if (!this.ink || Math.abs(this.ink.w - size) > 64) {
       if (this.ink) gpu.free(this.ink);
       this.ink = gpu.target(size, size, { half: true, mips: true });

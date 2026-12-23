@@ -54,7 +54,7 @@ About 1.2 s to arrive, 0.5 s per stroke, 2.5 s to finish and land.
 - `leave: false` keeps the leaf on screen after the last stroke; `ink.pad.close({ x, y, size })` sends it off later.
 - `hooks`: arrive, ready, strokeStart, strokeMove(speed, pressure, x, y), strokeEnd(ok), settle(i, last), finish, leave, land. Sound is already connected.
 - Reduced motion (system setting or `ink.pad.reducedMotion = true`): no flight, no gold, soft fades.
-- `ink.warm()` behind the loading screen bakes the leaf and compiles the shaders, so that the first leaf does not hitch.
+- The leaf is baked and its shaders compiled at start-up, so the first one does not hitch.
 
 Colours: `tintOf('木')` in `src/ink/app.ts` has a first set per word; pass `color` to override.
 

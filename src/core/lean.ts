@@ -78,6 +78,8 @@ export class Lean {
   forget(): void {
     this.progs.clear(); this.mats = new WeakMap(); this.meshes = new WeakMap(); this.geos = new WeakMap(); this.bufs = new WeakMap(); this.texs = new WeakMap();
     this.alive.geometries = this.alive.textures = this.alive.programs = 0;
+    this.tri = null; this.prog = null; this.vao = null; this.units.fill(null);
+    this.par = this.gl.getExtension('KHR_parallel_shader_compile'); this.gl.getExtension('EXT_color_buffer_float'); // extensions have to be asked for again
     this.white = this.makeWhite();
   }
 
@@ -210,12 +212,18 @@ export class Lean {
   }
   private setBlend(m: RawShaderMaterial): void {
     const gl = this.gl; gl.enable(gl.BLEND);
-    if (m.blending !== CustomBlending) { gl.blendEquation(gl.FUNC_ADD); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); return; }
+    let b = this.blends.get(m);
+    if (!b) this.blends.set(m, (b = this.blending(m)));
+    gl.blendEquationSeparate(b[0], b[1]); gl.blendFuncSeparate(b[2], b[3], b[4], b[5]);
+  }
+  private blends = new WeakMap<RawShaderMaterial, readonly number[]>();
+  private blending(m: RawShaderMaterial): readonly number[] {
+    const gl = this.gl;
+    if (m.blending !== CustomBlending) return [gl.FUNC_ADD, gl.FUNC_ADD, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA];
     const eq = (e: number) => (e === SubtractEquation ? gl.FUNC_SUBTRACT : e === ReverseSubtractEquation ? gl.FUNC_REVERSE_SUBTRACT : e === MinEquation ? gl.MIN : e === MaxEquation ? gl.MAX : gl.FUNC_ADD);
     // three's factor constants run from ZeroFactor = 200 in this order
     const F = [gl.ZERO, gl.ONE, gl.SRC_COLOR, gl.ONE_MINUS_SRC_COLOR, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.DST_ALPHA, gl.ONE_MINUS_DST_ALPHA, gl.DST_COLOR, gl.ONE_MINUS_DST_COLOR, gl.SRC_ALPHA_SATURATE], f = (x: number) => F[x - 200] ?? gl.ONE;
-    gl.blendEquationSeparate(eq(m.blendEquation), eq(m.blendEquationAlpha ?? m.blendEquation));
-    gl.blendFuncSeparate(f(m.blendSrc), f(m.blendDst), f(m.blendSrcAlpha ?? m.blendSrc), f(m.blendDstAlpha ?? m.blendDst));
+    return [eq(m.blendEquation), eq(m.blendEquationAlpha ?? m.blendEquation), f(m.blendSrc), f(m.blendDst), f(m.blendSrcAlpha ?? m.blendSrc), f(m.blendDstAlpha ?? m.blendDst)];
   }
 
   private set(u: Uni): void {

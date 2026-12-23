@@ -51,13 +51,13 @@ function cost(size: number): { far: number; turn: number; start: number } {
 }
 
 /**
- * Compares a drawn line (x,y pairs) with one stroke of a shape (`ideal` holds SAMPLES*STRIDE floats from `at`).
+ * Compares a drawn line (x, y every `stride` floats) with one stroke of a shape (`ideal` holds SAMPLES*STRIDE floats from `at`).
  * `patience` 1 = first try; it grows with every miss, so that nobody gets stuck.
  */
-export function matchStroke(drawn: Float32Array, points: number, ideal: Float32Array, at: number, samples: number, patience = 1): Match {
+export function matchStroke(drawn: Float32Array, points: number, ideal: Float32Array, at: number, samples: number, patience = 1, stride = 2): Match {
   const no: Match = { ok: false, score: 0, reach: 1, used: 1, backwards: false };
   if (points < 1) return no;
-  const li = resample(ideal, at, samples, STRIDE, 1, I), lu = resample(drawn, 0, points, 2, 1, U);
+  const li = resample(ideal, at, samples, STRIDE, 1, I), lu = resample(drawn, 0, points, stride, 1, U);
   const mx = (I[0] + I[N * 2 - 2]) / 2, my = (I[1] + I[N * 2 - 1]) / 2;
   // Dots and very short strokes: being there is enough, even as a tap. Size counts by extent, small lines shake a lot.
   if (li < 0.2) {
@@ -75,14 +75,14 @@ export function matchStroke(drawn: Float32Array, points: number, ideal: Float32A
     const reach = k < 6 ? 1 - k * 0.1 : 1, used = k < 6 ? 1 : 1 - (k - 5) * 0.09;
     const want = li * reach, have = lu * used;
     if (have > want * 2.1 || want > have * 1.75) continue;
-    resample(ideal, at, samples, STRIDE, reach, I); resample(drawn, 0, points, 2, used, U);
+    resample(ideal, at, samples, STRIDE, reach, I); resample(drawn, 0, points, stride, used, U);
     const c = cost(size), fit = 1 - c.far / (0.20 * patience) - Math.max(0, 0.9 - c.turn) * (0.75 / patience) - (1 - reach) * 0.55 - (1 - used) * 0.45 - Math.max(0, c.start - 0.10) * 1.1;
     const ok = c.far < 0.20 * patience && c.turn > 0.52 / patience && c.start < 0.27 * patience;
     if (ok && fit > best.score - (best.ok ? 0 : 9)) best = { ok: true, score: Math.max(0.01, Math.min(1, fit)), reach, used, backwards: false };
   }
   if (best.ok) return best;
   // From the wrong end? Show the way first; after a couple of misses let it pass.
-  resample(ideal, at, samples, STRIDE, 1, I); resample(drawn, 0, points, 2, 1, U);
+  resample(ideal, at, samples, STRIDE, 1, I); resample(drawn, 0, points, stride, 1, U);
   for (let i = 0, j = N - 1; i < j; i++, j--) for (let c = 0; c < 2; c++) { const t = U[i * 2 + c]; U[i * 2 + c] = U[j * 2 + c]; U[j * 2 + c] = t; }
   const c = cost(size), back = c.far < 0.2 * patience && c.turn > 0.5 && c.start < 0.27 * patience;
   return { ...no, ok: back && patience > 1.5, score: back ? 0.2 : 0, backwards: back };

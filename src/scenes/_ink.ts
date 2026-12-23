@@ -20,7 +20,7 @@ export default defineScene({
     g.paint({ kind: 'cloth', color: '#a83a2a', word: 63 }); g.box(0.86, 2.9, 0.04).move(-1.35, 0.5, 0);                          // a banner
     g.paint({ kind: 'paper', color: '#f3ead6', word: 63 }); g.box(0.9, 0.9, 0.04).move(0.5, 1.0, 0); g.box(0.9, 0.9, 0.04).move(1.75, 1.0, 0); // two leaves
     g.paint({ kind: 'wood', color: '#2b2d3d', word: 63 }); g.box(2.4, 0.8, 0.2).move(4.1, 1.9, 0);                                // a shop sign
-    g.paint({ kind: 'wood', color: '#6b4a36', word: ctx.ch('木') }); g.cyl(0.18, 0.14, 3.4).move(2.62, 0, 0.6);                   // a post in front, to test hiding
+    g.paint({ kind: 'wood', color: '#6b4a36', word: ctx.ch('木') }); g.cyl(0.14, 0.11, 3.4).move(4.05, 0, 0.8);                   // a post in front, to test hiding
     ctx.add(g);
     ctx.nav.area([[-7, 1], [7, 1], [7, 6], [-7, 6]], () => 0);
 

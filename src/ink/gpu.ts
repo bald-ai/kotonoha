@@ -43,7 +43,10 @@ export class InkGpu {
     this.lean.clean();
   }
   /** After a lost context: every target gets a new texture (their old ones are gone). Contents must be painted again. */
-  restore(): void { for (const t of this.all) this.make(t); }
+  restore(): void {
+    this.gl.getExtension('EXT_color_buffer_float'); this.gl.getExtension('EXT_color_buffer_half_float');
+    for (const t of this.all) this.make(t);
+  }
   free(t: InkTarget): void { this.gl.deleteTexture(t.tex); this.gl.deleteFramebuffer(t.fbo); this.all.delete(t); }
 
   /** Draws `root` into a rect of a target. `wipe` clears the rect first. */
