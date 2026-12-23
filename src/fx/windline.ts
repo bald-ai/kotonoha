@@ -25,7 +25,7 @@ vec3 path(float s) {
 void main() {
   float d = wB.w, t = (uTime - wA.w - wE.x * .07 * d) / d; gl_Position = vec4(2., 2., 2., 1.); vP = vec2(0.); vA = vDep = 0.; vC = wD.rgb; vG = wE.y + wE.x * .31;
   if (t <= 0. || t >= 1.) return;
-  float len = wE.x < .5 ? .52 : .34, k = 1. - (1. - t) * (1. - t) * (1. - .25 * t), head = k * (1. + len), s = mix(max(0., head - len), min(1., head), position.x);
+  float len = wE.x < .5 ? .52 : .34, k = mix(t, 1. - (1. - t) * (1. - t), .6), head = k * (1. + len), s = mix(max(0., head - len), min(1., head), position.x);
   vec3 p = path(s), q = path(min(1., s + .01)) - path(max(0., s - .01)), v = normalize(p - uEye), n = normalize(cross(q + vec3(1e-5), v));
   float w = wC.w * (wE.x < .5 ? 1. : .42) * pow(sin(3.1416 * clamp(position.x * .94 + .03, 0., 1.)), .8) * (.72 + .28 * sin(position.x * 9. + wE.y * 30.));
   p += n * position.y * w * .5; vec4 e = viewMatrix * vec4(p, 1.); vP = vec2(position.x, position.y); vA = wD.a * smoothstep(0., .08, t) * smoothstep(1., .72, t) * (wE.x < .5 ? 1. : .62); vDep = -e.z - .15;

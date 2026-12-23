@@ -14,11 +14,11 @@ export function stroke(g: Geo, pts: readonly V3[], w: number, o: { color?: Col; 
   g.tube(p, (t) => w * 0.5 * (0.35 + 0.65 * Math.min(1, t / t0)) * Math.min(1, 0.18 + (1 - t) / t1), { sides: 4, color: o.color ?? INK, kind: 'ink' }).scale(1, 1, 0.5).move(0, 0, z0 + (o.z ?? 0));
 }
 /** Flat round thing facing the viewer. */
-export const disc = (g: Geo, rx: number, ry: number, color: Col, z = 0, kind: 'paper' | 'ink' | 'matte' | 'skin' = 'matte', n = 16) => g.sphere(1, { seg: n, color, kind }).scale(rx, ry, Math.min(rx, ry) * 0.22).move(0, 0, z);
+export const disc = (g: Geo, rx: number, ry: number, color: Col, z = 0, kind: 'paper' | 'letter' | 'ink' | 'matte' | 'skin' | 'gold' = 'matte', n = 16) => g.sphere(1, { seg: n, color, kind }).scale(rx, ry, Math.min(rx, ry) * 0.22).move(0, 0, z);
 
 /** Names of the joints. */
 const J = { eyeL: 0, eyeR: 1, pupL: 2, pupR: 3, lidL: 4, lidR: 5, shutL: 6, shutR: 7, tightL: 8, tightR: 9, browL: 10, browR: 11, flat: 12, smile: 13, oh: 14, big: 15, wavy: 16, blushL: 17, blushR: 18, sweat: 19, bubble: 20 } as const;
-const eye: Prop = (g) => { disc(g, 0.125, 0.165, WHITE, 0, 'paper', 18); };
+const eye: Prop = (g) => { disc(g, 0.125, 0.165, WHITE, 0, 'letter', 18); }; // stays white in the shade and at night
 const pupil: Prop = (g) => { disc(g, 0.078, 0.108, INK, 0.012, 'ink', 16); disc(g, 0.022, 0.028, WHITE, 0.04, 'ink', 8).move(0.026, 0.042, 0); };
 /** Pivot at the upper edge of the eye: grows downwards. */
 const lid: Prop = (g) => { const n = 12, pts: V2[] = []; for (let i = 0; i <= n; i++) { const a = Math.PI - (i / n) * Math.PI; pts.push([Math.cos(a) * 0.136, Math.sin(a) * 0.176 - 0.176]); } pts.push([0.136, -0.20], [0, -0.215], [-0.136, -0.20]); g.plate(pts, 0.03, { color: '#cfc6b4', kind: 'paper' }).move(0, 0, 0.055); };
@@ -31,7 +31,7 @@ const oh: Prop = (g) => { disc(g, 0.062, 0.076, '#5b2530', 0, 'ink', 12); };
 /** AAA: pivot at the upper lip. */
 const big: Prop = (g) => {
   const out: V2[] = [], n = 20; for (let i = 0; i < n; i++) { const a = (i / n) * TAU; out.push([Math.cos(a) * 0.24 * (1 + 0.08 * Math.sin(a)), Math.sin(a) * 0.2 - 0.2]); }
-  g.plate(out, 0.03, { color: '#7d2231', kind: 'matte' }); disc(g, 0.15, 0.09, '#e2707a', 0.02).move(0, -0.31, 0); const t: V2[] = [[-0.15, -0.045], [-0.1, -0.012], [0.1, -0.012], [0.15, -0.045], [0.12, -0.075], [-0.12, -0.075]]; g.plate(t, 0.03, { color: WHITE, kind: 'paper' }).move(0, 0, 0.012);
+  g.plate(out, 0.03, { color: '#7d2231', kind: 'matte' }); disc(g, 0.15, 0.09, '#e2707a', 0.02).move(0, -0.31, 0); const t: V2[] = [[-0.15, -0.045], [-0.1, -0.012], [0.1, -0.012], [0.15, -0.045], [0.12, -0.075], [-0.12, -0.075]]; g.plate(t, 0.03, { color: WHITE, kind: 'letter' }).move(0, 0, 0.012);
 };
 const wavy: Prop = (g) => stroke(g, [[-0.14, 0, 0], [-0.085, 0.028, 0.01], [-0.03, -0.022, 0.01], [0.03, 0.026, 0.01], [0.085, -0.02, 0.01], [0.14, 0.012, 0]], 0.036, { n: 14 });
 /** A stain of pigment, not a sticker: it has no line. */

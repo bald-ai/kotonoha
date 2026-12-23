@@ -13,7 +13,7 @@ export type Flake = keyof typeof FLAKE;
 
 const HEAD_V = /* glsl */ `
 in vec4 iA, iB, iC, iD, iE;   // A start, birth · B speed, life · C pull down, drag, size, spin · D floor, start size, end size, seed · E flutter, bounce, shape, blob id
-out vec2 vBit; flat out vec2 vBs;
+out vec2 vBit; flat out vec3 vBs;
 vec3 bitAt(float t) {
   float e = iC.y > .001 ? (1. - exp(-iC.y * t)) / iC.y : t; vec3 c = iA.xyz + iB.xyz * e; c.y -= .5 * iC.x * t * t;
   float s = iD.w * 6.2832; c.xz += iE.x * vec2(sin(t * 3.1 + s), cos(t * 2.3 + s * 1.7)) * min(t, 1.);
@@ -23,13 +23,13 @@ vec3 bitAt(float t) {
 }
 float bitSize(float t, float L) { float k = t / L; return iC.z * mix(iD.y, 1., 1. - exp(-t * 14.)) * mix(1., iD.z, smoothstep(.45, 1., k)) * step(0., t) * step(t, L); }`;
 const ROUND = /* glsl */ `
-  { float t = uTime - iA.w, s = bitSize(t, iB.w); vec3 c = bitAt(max(t, 0.)); wp = c + position * s * (1. + .12 * sin(iD.w * 40. + position.yzx * 5.)); n = normal; if (s <= 0.) wp = iA.xyz; ax.w = iE.w; vBit = position.xy; vBs = vec2(-1., iD.w); }`;
+  { float t = uTime - iA.w, s = bitSize(t, iB.w); vec3 c = bitAt(max(t, 0.)); wp = c + position * s * (1. + .12 * sin(iD.w * 40. + position.yzx * 5.)); n = normal; if (s <= 0.) wp = iA.xyz; ax.w = iE.w; vBit = position.xy; vBs = vec3(-1., iD.w, s); }`;
 const FLAT = /* glsl */ `
   { float t = uTime - iA.w, s = bitSize(t, iB.w), g = iD.w * 6.2832; vec3 c = bitAt(max(t, 0.)); float rest = step(c.y, iD.x + iC.z * .31), a = g + iC.w * t * (1. - rest), b = g * 1.7 + iC.w * .73 * t * (1. - rest);
     mat3 X = mat3(1., 0., 0., 0., cos(a), sin(a), 0., -sin(a), cos(a)), Z = mat3(cos(b), sin(b), 0., -sin(b), cos(b), 0., 0., 0., 1.); vec3 q = position * s; q.z += (position.x * position.x - .3) * s * .35;
-    q = rest > .5 ? vec3(Z * q).xzy : X * (Z * q); wp = c + q; n = rest > .5 ? vec3(0., 1., 0.) : normalize(X * vec3(0., .25, 1.)); if (s <= 0.) wp = iA.xyz; ax.w = iE.w; vBit = position.xy; vBs = vec2(iE.z, iD.w); }`;
+    q = rest > .5 ? vec3(Z * q).xzy : X * (Z * q); wp = c + q; n = rest > .5 ? vec3(0., 1., 0.) : normalize(X * vec3(0., .25, 1.)); if (s <= 0.) wp = iA.xyz; ax.w = iE.w; vBit = position.xy; vBs = vec3(iE.z, iD.w, s); }`;
 const HEAD_F = /* glsl */ `
-in vec2 vBit; flat in vec2 vBs;
+in vec2 vBit; flat in vec3 vBs;
 float flake(vec2 p, int s, float seed) {
   float r = length(p), a = atan(p.x, p.y);
   if (s == 0) return .46 * sqrt(max(1. - p.y * p.y, 0.)) * (1. - .3 * p.y) - abs(p.x);
@@ -41,10 +41,11 @@ float flake(vec2 p, int s, float seed) {
   if (s == 6) return .17 * (1. - p.y * p.y) - abs(p.x + .05 * sin(p.y * 2.));
   return .78 - max(abs(p.x), abs(p.y));
 }`;
+// What is only a few pixels wide is colour, not outline.
 const SURF = /* glsl */ `
-  { int s = int(vBs.x + .5); if (vBs.x > -.5) { if (flake(vBit, s, vBs.y) < 0.) discard; if (s == 4) { C *= .82 + .5 * fract(vBs.y * 7.7 + uTime * 1.3); line *= .55; } else { line *= .8; if (s < 2) extra += smoothstep(.06, .02, abs(vBit.x)) * .25; if (s == 3) line *= .8; } } }`;
+  { int s = int(vBs.x + .5); line *= smoothstep(1., 13., vBs.z * 2. * uPpm * uLook / dep); if (vBs.x > -.5) { if (flake(vBit, s, vBs.y) < 0.) discard; if (s == 4) { C *= .82 + .5 * fract(vBs.y * 7.7 + uTime * 1.3); line *= .55; } else { line *= .8; if (s < 2) extra += smoothstep(.06, .02, abs(vBit.x)) * .25; if (s == 3) line *= .8; } } }`;
 
-/** What a bit is: colour, surface and how it moves. */
+/** What a bit is: colour, surface and how it moves. Puffs are of the same paper as the place: their shade is grey ink until its first word is known. */
 export interface BitStyle {
   color?: Col; kind?: Kind; /** flat ones */ shape?: Flake;
   /** Seconds, metres, metres per second squared, per second. */
@@ -87,7 +88,7 @@ export class Bits {
   add(x: number, y: number, z: number, vx: number, vy: number, vz: number, o: BitStyle, seed: number, delay = 0): void {
     const i = this.next; this.next = (i + 1) % this.n; const t = U.uTime.value + delay, L = o.life ?? 1.4, [A, B, C, D, E] = this.at, c = rgb(o.color ?? '#ffffff');
     A.setXYZW(i, x, y, z, t); B.setXYZW(i, vx, vy, vz, L); C.setXYZW(i, o.pull ?? 0, o.drag ?? 0, o.size ?? 0.1, o.spin ?? 0); D.setXYZW(i, o.floor ?? y - 50, o.from ?? 0.2, o.to ?? 0, seed); E.setXYZW(i, o.flutter ?? 0, o.bounce ?? 0, FLAKE[o.shape ?? 'leaf'], o.id ?? 4 + ((i * 4) % 248));
-    this.col.setXYZW(i, c[0], c[1], c[2], 1); this.aux.setXYZW(i, CH_ALWAYS + 64, 0, KIND[o.kind ?? 'paper'], 4);
+    this.col.setXYZW(i, c[0], c[1], c[2], 1); this.aux.setXYZW(i, (this.round && (o.kind ?? 'paper') === 'paper' ? 0 : CH_ALWAYS) + 64, 0, KIND[o.kind ?? 'paper'], 4);
     for (const a of this.at) a.needsUpdate = true; this.col.needsUpdate = this.aux.needsUpdate = true;
     this.high = Math.max(this.high, i + 1); (this.mesh.geometry as InstancedBufferGeometry).instanceCount = this.high; this.until = Math.max(this.until, t + L); this.mesh.visible = true;
   }

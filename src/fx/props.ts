@@ -10,7 +10,7 @@ import { disc, stroke } from './face';
 const INK = '#1d181e', PAPER = '#fbf7ee', SKIN = '#f3cfa9';
 const arc = (r: number, a0: number, a1: number, n: number, x = 0, y = 0, ry = r): V2[] => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [x + Math.cos(a) * r, y + Math.sin(a) * ry]; });
 /** Upright cut-out, thin, with soft edges. */
-const cut = (g: Geo, pts: readonly V2[], color: Col, d = 0.08, kind: 'matte' | 'paper' | 'wood' | 'cloth' | 'emissive' | 'metal' | 'stone' | 'straw' | 'ink' | 'skin' = 'matte') => g.plate(pts, d, { color, kind, bevel: Math.min(0.02, d * 0.3) });
+const cut = (g: Geo, pts: readonly V2[], color: Col, d = 0.08, kind: 'matte' | 'paper' | 'wood' | 'cloth' | 'emissive' | 'metal' | 'stone' | 'straw' | 'ink' | 'skin' | 'gold' = 'matte') => g.plate(pts, d, { color, kind, bevel: Math.min(0.02, d * 0.3) });
 /** Leaf outline: stalk at the origin, tip up. */
 const leafPts = (w: number, h: number, n = 7): V2[] => { const l: V2[] = [], r: V2[] = []; for (let i = 0; i <= n; i++) { const t = i / n, q = Math.sin(Math.PI * Math.pow(t, 0.75)) * w * 0.5; l.push([-q, t * h]); r.push([q, t * h]); } return [...l, ...r.reverse()].filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 1e-4); };
 
@@ -49,18 +49,18 @@ export const rice: Prop = (g) => { for (const x of [-0.36, -0.12, 0.12, 0.36]) f
 export const blossom = (color: Col = C.plum, petals = 5, heart: Col = C.ginkgo): Prop => (g) => { const id = g.newId(); for (let i = 0; i < petals; i++) { const a = (i / petals) * TAU; g.ico(1, 1, { color, kind: 'skin', id: id + (i & 1) }).scale(0.2, 0.17, 0.05).move(0.24, 0, 0).rotZ(a); } disc(g, 0.115, 0.115, heart, 0.05, 'skin'); };
 
 // ───────────────────────────────────────────── sky
-export const sun: Prop = (g) => { disc(g, 0.30, 0.30, C.vermilion, 0, 'skin', 22); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; g.group(() => cut(g, [[-0.038, 0.37], [0.038, 0.37], [0.012, 0.56], [-0.012, 0.56]], C.amber, 0.04, 'skin')).rotZ(a); } };
+export const sun: Prop = (g) => { disc(g, 0.30, 0.30, C.vermilion, 0, 'gold', 22); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; g.group(() => cut(g, [[-0.038, 0.37], [0.038, 0.37], [0.012, 0.56], [-0.012, 0.56]], C.amber, 0.04, 'gold')).rotZ(a); } };
 export const halfSun: Prop = (g) => { cut(g, [...arc(0.42, 0, Math.PI, 16)], C.vermilion, 0.06, 'skin'); for (let i = 0; i < 7; i++) { const a = ((i + 0.5) / 7) * Math.PI - Math.PI / 2; g.group(() => cut(g, [[-0.045, 0.50], [0.045, 0.50], [0.014, 0.74], [-0.014, 0.74]], C.amber, 0.04, 'skin')).rotZ(a); } };
 /** Crescent on its back, horns up; pivot where it touches the head. */
-export const crescent: Prop = (g) => { const out = arc(0.5, Math.PI * 1.06, Math.PI * 1.94, 16, 0, 0.5), inn = arc(0.46, Math.PI * 1.9, Math.PI * 1.10, 14, 0, 0.66); cut(g, [...out, ...inn], C.ginkgo, 0.13, 'skin'); };
-export const star = (color: Col = C.goldLeaf, r = 0.4, n = 5, inner = 0.44): Prop => (g) => { const p: V2[] = []; for (let i = 0; i < n * 2; i++) { const a = Math.PI / 2 + (i / (n * 2)) * TAU, q = i % 2 ? r * inner : r; p.push([Math.cos(a) * q, Math.sin(a) * q]); } cut(g, p, color, 0.09, 'skin'); };
+export const crescent: Prop = (g) => { const out = arc(0.5, Math.PI * 1.06, Math.PI * 1.94, 16, 0, 0.5), inn = arc(0.46, Math.PI * 1.9, Math.PI * 1.10, 14, 0, 0.66); cut(g, [...out, ...inn], C.ginkgo, 0.13, 'gold'); };
+export const star = (color: Col = C.goldLeaf, r = 0.4, n = 5, inner = 0.44): Prop => (g) => { const p: V2[] = []; for (let i = 0; i < n * 2; i++) { const a = Math.PI / 2 + (i / (n * 2)) * TAU, q = i % 2 ? r * inner : r; p.push([Math.cos(a) * q, Math.sin(a) * q]); } cut(g, p, color, 0.09, n === 5 ? 'gold' : 'skin'); };
 /** The flash of a photographer, as a jagged star. */
 export const burst: Prop = (g) => { const p: V2[] = [], n = 13; for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * TAU, q = i % 2 ? 0.52 : 0.86 + 0.16 * Math.sin(i * 2.7); p.push([Math.cos(a) * q, Math.sin(a) * q]); } cut(g, p, '#fffbe6', 0.02, 'emissive'); };
-export const bolt: Prop = (g) => { cut(g, [[0.10, 0.96], [-0.17, 0.46], [-0.01, 0.48], [-0.14, 0], [0.21, 0.56], [0.045, 0.545], [0.24, 0.96]], C.ginkgo, 0.05, 'skin'); };
+export const bolt: Prop = (g) => { cut(g, [[0.10, 0.96], [-0.17, 0.46], [-0.01, 0.48], [-0.14, 0], [0.21, 0.56], [0.045, 0.545], [0.24, 0.96]], C.ginkgo, 0.05, 'gold'); };
 
 // ───────────────────────────────────────────── fire and smoke
 /** A tuft of flame, pivot at its foot: outer tongue, and a hot heart in front of it. */
-export const flame: Prop = (g) => { cut(g, [[-0.05, 0], [-0.22, 0.12], [-0.26, 0.30], [-0.18, 0.46], [-0.17, 0.62], [-0.06, 0.52], [0.02, 0.86], [0.10, 0.60], [0.20, 0.68], [0.20, 0.48], [0.27, 0.30], [0.21, 0.12], [0.05, 0]], C.vermilion, 0.06, 'skin'); cut(g, [[-0.03, 0.03], [-0.13, 0.13], [-0.14, 0.27], [-0.06, 0.36], [0.0, 0.56], [0.08, 0.36], [0.14, 0.26], [0.12, 0.12], [0.03, 0.03]], C.ginkgo, 0.05, 'skin').move(0, 0, 0.05); };
+export const flame: Prop = (g) => { cut(g, [[-0.05, 0], [-0.22, 0.12], [-0.26, 0.30], [-0.18, 0.46], [-0.17, 0.62], [-0.06, 0.52], [0.02, 0.86], [0.10, 0.60], [0.20, 0.68], [0.20, 0.48], [0.27, 0.30], [0.21, 0.12], [0.05, 0]], C.vermilion, 0.06, 'gold'); cut(g, [[-0.03, 0.03], [-0.13, 0.13], [-0.14, 0.27], [-0.06, 0.36], [0.0, 0.56], [0.08, 0.36], [0.14, 0.26], [0.12, 0.12], [0.03, 0.03]], C.ginkgo, 0.05, 'gold').move(0, 0, 0.05); };
 
 // ───────────────────────────────────────────── stone and wood
 export const pebble = (seed: number): Prop => (g) => { g.ico(0.2, 2, { color: C.stone, kind: 'stone' }).noise(0.045, 5, seed).scale(1.15, 0.68, 1).move(0, 0.128, 0); };

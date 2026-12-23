@@ -107,7 +107,7 @@ gag('あなた', {
   fx: [[0.44, (a, m) => m.rays(a.at(0.26 * a.head, a.eyes - 0.32 * a.head, a.thing.front + 0.7), { size: 0.55 * a.S, n: 11 })]],
   act(a, t) {
     // Who, me? No. You. Yes, you there, on the other side of the paper.
-    const inn = pop(t, 0.10) * (1 - ramp(t, 1.62, 1.78)), jab = hold(t, 0.34, 0.42, 0.52, 0.62) + 0.7 * hold(t, 0.72, 0.78, 0.84, 0.92) + 0.7 * hold(t, 0.96, 1.02, 1.08, 1.16); const turn = ramp(t, 0.30, 0.42), d = a.near; a.on(0, mix(0.62 * d, 0.40, turn), -0.26 + 0.02 * wave(t, 2), inn * (1.35 + 0.35 * jab), 0.05 * wave(t, 1.6), mix(d * PI / 2, -0.50, turn), 0.30 * turn, 0.25 + 0.25 * jab); a.soft.bow = 0.22 * jab; a.soft.squash(-0.05 * jab); const f = a.face; here(a, t); f.brows = 1; f.up = 0.7 * hold(t, 0.34, 0.42, 1.5, 1.6); f.one = 0.6 * hold(t, 0.72, 0.8, 1.2, 1.3); f.wide = 1 + 0.14 * jab; f.dot = 1 + 0.12 * jab; f.mouth = t < 0.34 ? 'flat' : t < 0.64 ? 'oh' : 'smile'; f.mw = t > 1.2 ? 1.2 : 0.8; f.lx = -0.8 * hold(t, 0.12, 0.18, 0.28, 0.34); f.blush = ramp(t, 1.25, 1.4); f.blink(t, 1.34); if (t > 1.42) bliss(a, t, 1.42, 1.93);
+    const inn = pop(t, 0.10) * (1 - ramp(t, 1.62, 1.78)), jab = hold(t, 0.34, 0.42, 0.52, 0.62) + 0.7 * hold(t, 0.72, 0.78, 0.84, 0.92) + 0.7 * hold(t, 0.96, 1.02, 1.08, 1.16); const turn = ramp(t, 0.30, 0.42), d = a.near; a.on(0, mix(0.62 * d, 0.40, turn), -0.26 + 0.02 * wave(t, 2), inn * (1.35 + 0.35 * jab), 0.05 * wave(t, 1.6), mix(d * PI / 2, -0.62, turn), 0.22 * turn, 0.25 + 0.25 * jab); a.soft.bow = 0.22 * jab; a.soft.squash(-0.05 * jab); const f = a.face; here(a, t); f.brows = 1; f.up = 0.7 * hold(t, 0.34, 0.42, 1.5, 1.6); f.one = 0.6 * hold(t, 0.72, 0.8, 1.2, 1.3); f.wide = 1 + 0.14 * jab; f.dot = 1 + 0.12 * jab; f.mouth = t < 0.34 ? 'flat' : t < 0.64 ? 'oh' : 'smile'; f.mw = t > 1.2 ? 1.2 : 0.8; f.lx = -0.8 * hold(t, 0.12, 0.18, 0.28, 0.34); f.blush = ramp(t, 1.25, 1.4); f.blink(t, 1.34); if (t > 1.42) bliss(a, t, 1.42, 1.93);
   },
 });
 
@@ -182,7 +182,7 @@ gag('ない', {
   fx: [[0.20, (a, m) => m.puff(a.belly(0.5), { size: 0.75 * a.S, n: 12, quiet: true })], [1.50, (a, m) => m.puff(a.belly(0.5), { size: 0.6 * a.S, n: 9, quiet: true })]],
   act(a, t) {
     // There is nothing here. Two eyes, at the most.
-    const away = t > 0.21 && t < 1.51, s = a.soft, f = a.face; if (away) { s.sr = s.su = s.sn = 0.02; s.y = a.eyes * 0.98; f.still = true; } else s.squash(0.08 * bump(t, 0.04, 0.2) + hit(t, 1.51, -0.12)); here(a, t); f.mouth = away ? '' : t < 0.2 ? 'flat' : 'smile'; f.lx = -1.1 * hold(t, 0.50, 0.56, 0.74, 0.80) + 1.1 * hold(t, 0.80, 0.86, 1.04, 1.10); f.ly = -1.2 * hold(t, 1.10, 1.16, 1.34, 1.40); f.blink(t, 0.40); f.blink(t, 1.06); f.brows = away ? 0 : 1; if (a.person) f.on = 0; f.up = 0.4; f.blush = ramp(t, 1.55, 1.65);
+    const away = t > 0.21 && t < 1.51, s = a.soft, f = a.face; if (away) { s.sr = s.su = s.sn = 0.0004; s.y = a.eyes; f.still = true; } else s.squash(0.08 * bump(t, 0.04, 0.2) + hit(t, 1.51, -0.12)); here(a, t); f.mouth = away ? '' : t < 0.2 ? 'flat' : 'smile'; f.lx = -1.1 * hold(t, 0.50, 0.56, 0.74, 0.80) + 1.1 * hold(t, 0.80, 0.86, 1.04, 1.10); f.ly = -1.2 * hold(t, 1.10, 1.16, 1.34, 1.40); f.blink(t, 0.40); f.blink(t, 1.06); f.brows = away ? 0 : 1; if (a.person) f.on = 0; f.up = 0.4; f.blush = ramp(t, 1.55, 1.65);
   },
 });
 gag('おわり', {

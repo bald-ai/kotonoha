@@ -22,6 +22,7 @@ import { EXTRAS, GAGS } from './registry';
 import { FloatingSigns } from './signs';
 import { refuse } from './refuse';
 import './gags/index';
+import { U } from '../core/materials';
 
 export type { ActDef } from './act';
 export { GAGS, EXTRAS } from './registry';
@@ -102,6 +103,7 @@ export function installFx(app: App, game?: { gag: unknown; extra: unknown }): Ga
     if (m.ctx !== app.ctx) { if (m.ctx) { g.stop(); m.clear(); } m.ctx = null; attach(); }
     // About two milliseconds of preparation per frame until everything is there.
     if (work && !app.params.manual) { const t = performance.now(); while (performance.now() - t < 2) if (work.next().done) { work = null; break; } } else if (scout && !app.params.manual) { const t = performance.now(); while (performance.now() - t < 1) if (scout.next().done) { scout = null; break; } }
+    U.uTime.value = app.time; // what starts in this frame starts now, also in frames that are not drawn
     m.update(dt); g.update(dt);
   });
   work = g.warm();

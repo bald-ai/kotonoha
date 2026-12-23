@@ -74,7 +74,7 @@ export class Magic {
   async wind(from: V3, to: V3, o: WindOpts = {}): Promise<void> {
     const d = o.seconds ?? 1.1, t0 = o.delay ?? 0, mid: V3 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2], up = this.winds.add(from, to, o, this.rnd(), this.ink(mid)); if (!o.quiet) this.sound('whoosh', mid, { gain: 0.35, pitch: 3, delay: t0 });
     for (let i = 0, n = o.leaves ?? 2; i < n; i++) this.flakes.add(from[0], from[1] + this.r(-0.1, 0.1), from[2], (to[0] - from[0]) / d, (to[1] - from[1]) / d + (2 * up[1]) / d, (to[2] - from[2]) / d, { ...LEAFBIT[i % 3], size: 0.055, pull: (4 * up[1]) / (d * d), drag: 0, flutter: 0.14, spin: 7, life: d * 0.98, from: 0.8, to: 0.2, floor: -99 }, this.rnd(), t0 + 0.05 + i * 0.09 * d);
-    await this.ctx?.wait(t0 + d * 0.72);
+    await this.ctx?.wait(t0 + d * 0.5);
   }
   /** A puff: one cloud of paper that swells and is gone. */
   puff(at: V3, o: FxOpts & { up?: number } = {}): void {
@@ -91,7 +91,7 @@ export class Magic {
   petals(at: V3, o: FxOpts = {}): void { this.strew(at, o, { shape: 'petal', kind: 'matte', size: 0.06, pull: 0.9, drag: 1.6, spin: 3.4, flutter: 0.18, life: 2.4, from: 0.6, to: 0 }, PETALS, 2.4, 2.2); }
   feathers(at: V3, o: FxOpts = {}): void { this.strew(at, { n: 4, ...o }, { shape: 'feather', kind: 'paper', size: 0.12, pull: 0.8, drag: 2.2, spin: 1.6, flutter: 0.26, life: 2.4, from: 0.8, to: 0 }, [PAPER, '#e9e2d2'], 2.2, 2.4); }
   /** Flecks of gold leaf. */
-  gold(at: V3, o: FxOpts = {}): void { this.strew(at, o, { shape: 'gold', kind: 'metal', size: 0.042, pull: 1.6, drag: 2, spin: 8, flutter: 0.12, life: 1.9, from: 1, to: 0 }, GOLD, 3.4, 3.4); if (!o.quiet) this.sound('sparkle', at, { gain: 0.35 }); }
+  gold(at: V3, o: FxOpts = {}): void { this.strew(at, o, { shape: 'gold', kind: 'gold', size: 0.042, pull: 1.6, drag: 2, spin: 8, flutter: 0.12, life: 1.9, from: 1, to: 0 }, GOLD, 3.4, 3.4); if (!o.quiet) this.sound('sparkle', at, { gain: 0.35 }); }
   /** Glints: small four-pointed lights. */
   sparkle(at: V3, o: FxOpts = {}): void { const s = o.size ?? 0.5, n = o.n ?? 6, r = this.app.cam.right; for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + this.r(0, 1), q = s * this.r(0.35, 1); this.mark('glint', at[0] + r.x * Math.cos(a) * q, at[1] + Math.sin(a) * q, at[2] + r.z * Math.cos(a) * q, 0, 0.05, 0, { size: s * this.r(0.14, 0.34), life: this.r(0.35, 0.6), color: o.color ?? '#d79b2c', from: 0.1, alpha: 1 }, (o.delay ?? 0) + i * 0.05); } if (!o.quiet) this.sound('sparkle', at, { gain: 0.45 }); }
   /** A note rises. i = which one of the scale it is, higher ones start higher. */
@@ -145,5 +145,5 @@ export class Magic {
 interface Run { pos: Vector3 | null; x: number; y: number; z: number; left: number; kind: string; gap: number; i: number }
 const P2 = { x: 0, y: 0 }, D3: [number, number, number] = [0, 0, 0];
 const INKDOT: MarkStyle = { size: 0.045, life: 0.7, alpha: 0.7, from: 0.6 };
-const GOLDBIT: BitStyle = { shape: 'gold', kind: 'metal', color: '#e3b653', size: 0.034, pull: 0.7, drag: 1.5, spin: 6, flutter: 0.08, life: 1, from: 1, to: 0 }, PETALBIT: BitStyle = { shape: 'petal', kind: 'matte', color: '#f6cdd3', size: 0.05, pull: 0.5, drag: 1.5, spin: 3, flutter: 0.1, life: 1.2, from: 0.6, to: 0 };
+const GOLDBIT: BitStyle = { shape: 'gold', kind: 'gold', color: '#e3b653', size: 0.034, pull: 0.7, drag: 1.5, spin: 6, flutter: 0.08, life: 1, from: 1, to: 0 }, PETALBIT: BitStyle = { shape: 'petal', kind: 'matte', color: '#f6cdd3', size: 0.05, pull: 0.5, drag: 1.5, spin: 3, flutter: 0.1, life: 1.2, from: 0.6, to: 0 };
 const LEAFBIT: BitStyle[] = ['#cf4c28', '#e67c35', '#9bb062'].map((color) => ({ shape: 'leaf', kind: 'matte', color, size: 0.05, pull: 0.6, drag: 1.4, spin: 4, flutter: 0.1, life: 1.1, from: 0.6, to: 0 }));
