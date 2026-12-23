@@ -24,7 +24,7 @@ export class Hands implements UiPort {
   /** Esc: the question first, then the game's own things. */
   escape(): void { const q = this.open.findLast((o) => o.close); if (q) q.close!(); else this.game.back(); }
 
-  private note(kind: string, text: string): void { this.log.push(`${this.app.script.time.toFixed(1).padStart(6)}  ${kind.padEnd(8)}${text}`); if (this.log.length > 4000) this.log.splice(0, 1000); }
+  private note(kind: string, text: string): void { this.log.push(`${this.app.script.time.toFixed(1).padStart(6)}  ${kind.padEnd(9)}${text}`); if (this.log.length > 4000) this.log.splice(0, 1000); }
   private ask<T>(name: string, keys: (done: (x: T | null) => void) => Buttons): Promise<T | null> {
     this.dismiss();
     return new Promise((r) => { const me = { name, keys: {} as Buttons, close: () => end(null) }, end = (x: T | null) => { const i = this.open.indexOf(me); if (i >= 0) this.open.splice(i, 1); else return; r(x); }; me.keys = keys(end); this.open.push(me); });

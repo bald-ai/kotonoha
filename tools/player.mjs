@@ -72,7 +72,10 @@ export function steps(b, { film = false, touch = false } = {}) {
     switch (verb) {
       case 'take': await b.click(`leaf:${a[0]}`); break;
       case 'use': await b.click(a[0]); break;
-      case 'hang': case 'put': case 'give': await b.click(await b.find(a[1], verb === 'hang' ? ['tag', 'slip'] : verb === 'put' ? ['ring'] : ['give'])); await step(0.2); await b.dom(`leaf:${a[0]}`); break;
+      case 'hang': case 'put': case 'give': {
+        const held = (await st()).game?.hand === a[0]; // a leaf in her hand goes straight to what she clicks, without the fan
+        await b.click(await b.find(a[1], verb === 'hang' ? ['tag', 'slip'] : verb === 'put' ? ['ring'] : ['give'])); await step(0.2); if (!held) await b.dom(`leaf:${a[0]}`); break;
+      }
       case 'back': await b.click(await b.find(a[0], ['tag', 'slip', 'ring'])); await step(0.2); await b.dom('back'); break;
       case 'drag': { const id = await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.drag(a[0], () => b.spot(id)); break; }
       case 'join': { const r = await b.call('join', a); if (!r || r.reason) throw new Stuck(`${a.join(' + ')}: ${r?.reason ?? 'nothing'}`); break; }
@@ -134,9 +137,14 @@ export async function reload(b) {
   for (const k of Object.keys(before)) if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) { if (k === 'flags') { const lost = Object.keys(before.flags).filter((f) => before.flags[f] !== after.flags[f] && !/^(n\.|nud|told)/.test(f)); if (!lost.length) continue; throw new Stuck(`reload lost flags ${lost.join(', ')}`); } throw new Stuck(`reload changed ${k}: ${JSON.stringify(before[k])} -> ${JSON.stringify(after[k])}`); }
 }
 /** Never thinks: picks up leaves and calls the fox until nothing is left to solve. Hints must lead to the end (GATE B11). */
-export async function onlyFox(b, max = 120) {
-  let n = 0;
-  for (; n < max; n++) { const s = await b.st(), leaf = s.items.find((i) => i.active && i.id.startsWith('leaf:')); if (leaf && n % 4 === 0) { try { await b.click(leaf.id); await b.settle(); continue; } catch (e) { if (!(e instanceof Stuck)) throw e; } } if (!s.game.puzzle) break; await b.do('help'); await b.step(6); }
+export async function onlyFox(b, max = 160) {
+  let n = 0, quiet = 0; await b.settle(120);
+  for (; n < max; ) {
+    const s = await b.st(), leaf = s.items.find((i) => i.active && i.onScreen && i.id.startsWith('leaf:'));
+    if (leaf && n % 4 === 0) { try { await b.click(leaf.id); await b.settle(120); n++; continue; } catch (e) { if (!(e instanceof Stuck)) throw e; } }
+    if (!s.game.puzzle) { if (++quiet > 4) break; await b.step(3); await b.settle(120); continue; } // something may still be going on
+    quiet = 0; n++; await b.do('help'); await b.step(6); await b.settle(120);
+  }
   return { calls: n, left: (await b.st()).game.puzzle ?? null };
 }
 /** Understands nothing, remembers everything: how many times must it ask the wind? (GATE B5) `open` makes a fresh game. */
@@ -217,7 +225,7 @@ export async function command(o, { name, session, sets, say = (...a) => console.
         const b = await session(id, { fresh: true }), sec = o.wild === true ? 60 : Number(o.wild), r = await wild(b, sec, Number(o.seed ?? 1));
         say(`${id}: ${sec} s of nonsense, ${r.clicks} clicks, ${r.errors.length} errors, scene ${r.scene}, locks [${r.locks}]`); for (const e of r.errors.slice(0, 5)) say('  ' + e); if (r.errors.length) code = 1; await b.close();
       } else if (o['help-only']) {
-        const b = await session(id, { fresh: true }), r = await onlyFox(b); say(`${id}: only the fox, ${r.calls} calls, left over: ${r.left ?? 'nothing'}`); if (r.left) code = 1; await b.close();
+        const b = await session(id, { fresh: true }), r = await onlyFox(b, o.until ? Number(o.until) : undefined); say(`${id}: only the fox, ${r.calls} calls, left over: ${r.left ?? 'nothing'}`); if (r.left) code = 1; await b.close();
       } else {
         const b = await session(id, {}), n = await play(b, id, { until: o.until, reload: o.reload, say: vsay }), s = await b.st(); say(`${id}: ${n} steps, ${b.clicks} clicks, ${s.sceneTime} s of play${o.reload ? ', reloaded after every step' : ''}. OK`);
         if (o.ledger) result.ledger = await ledger(b, (await sets()).guessTries, say); if (o.keep) say(JSON.stringify(s.game, null, 1)); await b.close();
