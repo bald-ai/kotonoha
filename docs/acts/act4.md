@@ -552,7 +552,7 @@ No title and no scene name until beat 15. No fox hints from here on: it is the t
 | 4 all three say it | – | small stone throws up both arms. 手紙 in the snow, てがみ in rings, テガミ on paper. Three arms to the fox, three arms to her. 3 s | `cue('twist')`: *te ga mi*, wood, flute and music box together for the first time |
 | 5 the wind stops | – | scarf sinks, flames stand straight up, falling snow hangs still. The fox looks up the empty path. At her. 2.5 s. Glide to `hand`, 2 s | **everything to zero in 0.4 s**, fire too: `hush(0, 0.4)`. No music until beat 7 |
 | 6 the hand | **press and keep still** | she pulls off a mitten, the cursor is an open hand. Small red rings run out from her wrist over the snow, one per heartbeat, 72 a minute (the rings of III-3); the fox's ears follow them. See below | her heart, so low that it is felt more than heard |
-| 7 it touches | – | forehead in the palm. Under the hand **手** lights up, on the paper **紙**, they slide together. Warm light on both faces, the only light in the picture | the same three notes as one soft chord, held (`touch`, §9) |
+| 7 it touches | – | forehead in the palm. Under the hand **手** lights up, on the paper **紙**, they slide together. Warm light on both faces, the only light in the picture. Behind them, on the stand, the slats close too and the two drops are back: て · かみ is **てがみ** from here on (two words that join, `joined()` in a4s3-set.ts) | the same three notes as one soft chord, held (`touch`, §9) |
 | 8 the label | – | 手紙 · てがみ · *letter*, same size and place as for *tree*. 4 s | none |
 | 9 the book | – | lies open in the snow, turns back its pages, crosses out "Tegami" four times: 1.6, 1.0, 0.6, 0.4 s | page, pen, page, pen |
 

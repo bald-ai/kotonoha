@@ -10,7 +10,7 @@ import type { Shot } from '../core/camera';
 import { defineScene, type SceneCtx } from '../core/scene';
 import { store } from '../core/store';
 import { SHOTS } from './a4s3';
-import { eldersEnd } from './a4s3-set';
+import { eldersEnd, joined } from './a4s3-set';
 import { BOOK, HER, LastEvening, SPOT } from './a4s4.evening';
 import { here, jump, last } from './a4s4.state';
 
@@ -46,5 +46,5 @@ export default defineScene({
   id: 'a4s4', base: 'manual', words: ['火', '女', '橋', '葉'], shots: CAMS,
   spawns: { word: { at: [-1.95, 0, 2.55], yaw: -140 }, still: { at: HER, yaw: 90 } },
   async build(ctx) { jump('a4s4'); const f = await eldersEnd(ctx), e = new LastEvening(ctx); await e.build(f); live.set(ctx, e); const l = store.get('a4s4.show'); if (typeof l === 'string') e.show(l); },
-  async start(ctx, spawn) { if (spawn === 'still') last.phase = 'still'; here(ctx, 'a4s4', 'word'); await ctx.opened; await live.get(ctx)!.run(); },
+  async start(ctx, spawn) { if (spawn === 'still') last.phase = 'still'; here(ctx, 'a4s4', 'word'); const e = live.get(ctx)!; if (last.phase !== 'word') joined(e.f); await ctx.opened; await e.run(); },
 });

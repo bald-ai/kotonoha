@@ -26,7 +26,7 @@ import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink/atlas';
 import { CH_ALWAYS, lerp, smoothstep, type V3 } from '../kit/geo';
 import { GATE, land } from './a4s3-place';
-import { CHAN, type Fireside } from './a4s3-set';
+import { CHAN, joined, type Fireside } from './a4s3-set';
 import { Cuts } from './a4s3-things';
 import type { Elder } from './a4s3-cast';
 import { OldBook } from './a4s4.book';
@@ -200,7 +200,7 @@ export class LastEvening {
   private async touched(): Promise<void> {
     const { ctx, lit, fox } = this, P: V3 = [HER[0] + REACH * 0.62, 0.43, HER[2]]; this.now = 'touch'; void this.cam('face', 2.4); void ctx.mood.to({ light: '#4f5f9c', shade: '#1d2856' }, 2.0); void this.f.fire.to(0.24, 1.8, 0); await ctx.wait(0.5); audio.sfx('heart', { gain: 0.5 }); void ctx.tween(1.6, (k) => this.glow(0, k * 0.99));
     (['て', 'が', 'み'] as const).forEach((c, i) => audio.beat(c, 0.62, (i - 1) * 0.2, 0.05 + i * 0.16)); const put = (i: number, dx: number): void => lit.place(i, [P[0] + dx, P[1] + 0.40, P[2] + 0.06], undefined, 0.24);
-    put(0, -0.30); put(1, 0.30); void ctx.tween(0.7, (k) => lit.setOpacity(0, k)); await ctx.wait(0.55); void ctx.tween(0.7, (k) => lit.setOpacity(1, k)); await ctx.wait(0.9); await ctx.tween(0.9, (k) => { put(0, lerp(-0.30, -0.122, k)); put(1, lerp(0.30, 0.122, k)); }, ease.inOut); audio.sfx('fuse', { gain: 0.35 }); await ctx.wait(0.6);
+    put(0, -0.30); put(1, 0.30); void ctx.tween(0.7, (k) => lit.setOpacity(0, k)); await ctx.wait(0.55); void ctx.tween(0.7, (k) => lit.setOpacity(1, k)); await ctx.wait(0.9); await ctx.tween(0.9, (k) => { put(0, lerp(-0.30, -0.122, k)); put(1, lerp(0.30, 0.122, k)); joined(this.f, k); }, ease.inOut); audio.sfx('fuse', { gain: 0.35 }); await ctx.wait(0.6);
     this.now = 'label'; game.reveal('tegami', [P[0], P[1] + 0.40, P[2]]); await ctx.wait(4); void ctx.tween(1.0, (k) => { lit.setOpacity(0, 1 - k); lit.setOpacity(1, 1 - k); }); void fox; await ctx.wait(0.8);
   }
 

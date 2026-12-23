@@ -233,4 +233,6 @@ export function tagFull(f: Fireside): void {
   const p = f.pieces; f.fit('te', 'slat', 0, 3); p.write(p.get('ga'), 'か'); f.fit('ga', 'slat', 1, 3); f.fit('mi3', 'slat', 2, 3); apart(f, 1);
   f.fit('te2', 'lamp', 0, 3); f.fit('ga2', 'lamp', 1, 3); f.fit('mi4', 'lamp', 2, 3); f.ctx.reveal.set(CHAN.lit, 1); f.fit('hand', 'stone', 0, 2); f.fit('paper', 'stone', 1, 2);
 }
+/** The word is out (IV-4): when two words join, the second catches its raindrops. て | かみ closes to てがみ, and stays so. k: 0 = as she left it, 1 = the word. */
+export function joined(f: Fireside, k = 1): void { apart(f, 1 - k); f.pieces.write(f.pieces.get('ga'), k > 0.7 ? 'が' : 'か'); }
 export async function eldersEnd(ctx: SceneCtx): Promise<Fireside> { const f = await fireside(ctx); endState(f); return f; }
