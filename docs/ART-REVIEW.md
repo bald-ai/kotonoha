@@ -99,7 +99,7 @@ Every line of every row is 4 or more.
 
 ## I-1, The Smallest Stone
 - **Found.** Nothing to change. White page with one stone, then waterfalls, red bridge, blue peaks, gold clouds: the picture that sells the game (025).
-- **Measured.** 三 11.1, 大 on the big foot 4.4. On the signpost in the first white picture 川 6.1, 山 4.1, 木 3.2 (28 px, thin strokes); from the looking stones, where they are needed, all clear.
+- **Measured.** 三 11.1, 大 on the big foot 4.4. On the signpost in the first white picture 川 7.5, 山 5.0, 木 3.9 (28 px, thin strokes; they were 6.1, 4.1, 3.2 before the black of the white state was made deeper, see the end of this page).
 - **Left.** In the last wide picture she and the fox are on the threshold of the gate and only 40 px high.
 
 ## I-2, Two Who Never Met
@@ -109,7 +109,7 @@ Every line of every row is 4 or more.
 
 ## I-3, Somebody Is Resting
 - **Found.** The white terraces are dappled with leaf shadows: the busiest white picture of the act (013 to 021). She stands in front of the right leaf while she hangs it (016, 017).
-- **Measured.** 休 on the bench 6.0, 林 5.8, 一 on the hearth 2.7 (14 px; the same sign is large on the leaf).
+- **Measured.** 休 on the bench 6.9, 林 7.4, 一 on the hearth 2.7 (14 px; the same sign is large on the leaf).
 - **Why it stays.** The guard and the mountain that sleeps have faces; the eye finds them at once. The end is the greatest movement of the first act: three trees become 森 in the sky, the forest closes, the paper lifts her above it, birds cross (027, 031).
 
 ## II-4, Two Birds in the Garden
@@ -139,12 +139,13 @@ Every line of every row is 4 or more.
 ## III-4, Her Name
 - **Found.** The biggest moment was small: the name lit up behind the stall and the order board stood in front of it. The board in three scripts was at 2.3.
 - **Done.** When the last sign stands, light goes through the whole envelope; a blue night with one roof behind Noel; the order board steps back; then the name is written across the sky over the market. Board 5.4 to 10.0, rows 4.7 to 5.7, トマト 5.1, ドア 4.8.
-- **Left.** The coffee flag was 4.0 in white; its cloth is darker now (not measured again). One picture has 81 to 82 draw calls, the budget is 80.
+- **Then (22:06).** Coffee flag 16.8 in white (was 4.0); the four orders end inside the frame of their board.
+- **Left.** One picture has 81 to 82 draw calls, the budget is 80.
 
 ## IV-1, Four Seasons
 - **Found.** She stood behind the stone or with her back to it when she used the plate.
 - **Done.** New places to stand: she looks at what she does.
-- **Measured.** 今は 12.8 (4.3 before it has a name), the others 4.5 to 13.3.
+- **Measured.** 今は 12.8 (5.2 before it has a name, was 4.4), the others 4.5 to 13.3.
 - **Movement.** Winter runs out from her feet, sky last, and the board writes its sentence.
 - **Left.** The wide white picture is full of small things (000); four seasons in one picture (026) are worth it.
 
@@ -173,6 +174,7 @@ Every line of every row is 4 or more.
 
 ## For every place
 - Writing stops short of the torn edge of the sheet now, like paint and line do (src/ink/atlas.ts).
+- The black of the white state is deeper (src/core/look.ts, 22:14): dark boards, roofs and hair are ink and not grey, signs on slate gain about a fifth of contrast in every place.
 - Small writing (under 38 pixels) gets a wetter brush and fuller strokes, or its hairs turn grey (src/ink/atlas.ts).
 - Paper that has no name yet stays paper: at most one light wash in the shade instead of two (src/core/look.ts, kind 'paper'). Boards that must be read in white: kind 'paper', not 'letter'.
 - photo.mjs: `--take '{"12":["main",{"pitch":16}]}'` takes only these steps, also with trial cameras; `--dir` keeps every picture; every run says which picture is over the budget of 80 draw calls and 300k triangles.

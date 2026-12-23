@@ -239,7 +239,7 @@ void main() {
 //#SURFACE
 #undef base
 #undef wp
-  float dk = luma(C), deepK = smoothstep(.30, .15, dk), ink = .76 * smoothstep(.56, .06, dk) + .17 * deepK;                                 // dark things are painted dark before they have a colour; the rest stays paper
+  float dk = luma(C), deepK = smoothstep(.30, .15, dk), ink = .76 * smoothstep(.56, .06, dk) + .25 * deepK;                                 // dark things are painted dark before they have a colour; the rest stays paper
   vec3 so = (nf.rgb - .5) * vec3(.0022, .0022, 0.);
   float sh = texture(uShadowS, clamp(vS + so, 0., 1.));
   if (abs(vD.x - .5) < .5 && abs(vD.y - .5) < .5 && vD.z < 1.) sh = min(sh, textureLod(uShadowD, vD, 0.));

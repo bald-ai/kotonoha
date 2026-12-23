@@ -58,7 +58,7 @@ export class Orders {
     sizes.forEach((s, c) => g.sign({ id: `size.${s}`, text: s, at: onMoka([MOKA.shelfX[c], MOKA.marksY, MOKA.shelfZ + 0.165]), size: 0.34, yaw: P.mokaYaw, style: 'paint', notice: 7 }));
     // ── the order board: enamel for the lanterns' letters, gold for the stone, a white brush for the river
     ROWS.forEach((row, r) => {
-      const size = 0.222; let x = -BOARD.w / 2 + 0.22; const parts: { opacity: (k: number) => void }[] = [];
+      const size = 0.214; let x = -BOARD.w / 2 + 0.22; const parts: { opacity: (k: number) => void }[] = [];
       let run = '', style = '';
       const flush = (): void => { if (!run) return; const n = [...run].length, col = style === 'k' ? '#a9d8ea' : style === 'h' ? '#f4efe2' : '#f0c35a'; const s = g.sign({ id: `row.${r}.${parts.length}`, where: `row.${r}`, text: run, at: onBoard([x + (n * size) / 2, BOARD.rowY[r], 0.075]), size: size * (style === 'k' ? 1.0 : 1.08), advance: 1 / (style === 'k' ? 1.0 : 1.08), yaw: BOARD.yaw, style: 'paint', color: col, notice: 6 }); parts.push(s); x += n * size; run = ''; };
       for (const c of row.text) { const k = c === ' ' ? '' : /[ァ-ヶー]/.test(c) ? 'k' : /[ぁ-ん]/.test(c) ? 'h' : 's'; if (k !== style || k === '') flush(); if (k === '') { x += size * 0.42; style = ''; continue; } style = k; run += c; } flush();
