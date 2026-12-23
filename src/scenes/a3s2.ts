@@ -42,7 +42,7 @@ export default defineScene({
     for (const f of [...st.hut.block, ...st.post.block, ...st.gate.block]) nav.block(f as never); nav.block([[16.75, -0.95], [19, -0.95], [19, 4.4], [18.6, 4.4], [18.4, 2.2], [16.75, 0.2]]); // behind the hut nobody can see her
     // the whole street at a glance
     t.g.look({ id: 'S', at: P.look, shot: { ...shots.main, frame: [41, 23] } });
-    ctx.app.report('street', () => (ctx.gone ? null : { busy: t.busy, hand: t.hand?.id ?? null, over: s.list.map((x) => [s.text(x), x.where]), boxes: up.boxes.map((b) => [b.word, b.where]) }));
+    ctx.app.report('street', () => (ctx.gone ? null : { busy: t.busy, hand: t.hand?.id ?? null, lost: s.lost, over: s.list.map((x) => [s.text(x), x.where]), boxes: up.boxes.map((b) => [b.word, b.where]) }));
     here.set(ctx, { t, s, low, up, gate, now: '', block1, block2 }); Object.defineProperty(ctx, 'street', { value: { t, s, low, up, gate }, configurable: true }); // for tests and pictures
   },
   async start(ctx) {

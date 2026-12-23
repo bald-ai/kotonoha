@@ -118,25 +118,32 @@ export class Signs {
     const { t } = this, l = s.lamps[i]; if (!l || !this.free(s, i)) return; if (t.hand) t.back(); const { her } = t;
     s.lamps[i] = null; this.rev++; this.away = { lamp: l, from: s, i }; void her.play('grab'); audio.sfx('screw', { pan: t.pan(l.pos.x) }); audio.beat(l.char, 0.7); l.roll = 0; t.busy = true; const j = this.after(s);
     try { await t.ctx.wait(0.22); void t.glow(l, 0.55, 0.3); await l.fly({ at: [her.pos.x, her.pos.y + 0.72, her.pos.z + 0.34], yaw: 0, lean: 0, size: 0.42 }, 0.6, 0.5); } finally { t.busy = false; }
-    t.carry({ kind: 'lamp', id: l.char, up: 0.72, ahead: 0.36, back: () => { void this.home(l); }, follow: (x, y, z) => { l.pos.set(x, y, z); l.yaw = 0; l.size = 0.42; l.touch(); } }); t.g.saw(l.char, 'lamp'); await j; t.g.progress();
+    this.hold(l, s, i); t.g.saw(l.char, 'lamp'); await j; t.g.progress();
   }
   /** The sign a lamp was made for, and its place there. */
   private readonly born = new Map<Lamp, { s: Sign; i: number }>();
   remember(): void { for (const s of this.list) s.lamps.forEach((l, i) => { if (l) this.born.set(l, { s, i }); }); }
-  /** The lamp in her hand goes into this socket. What was there takes its old place: the two lamps change places, like the signs. (Out of the gate
-   *  and the hut it flies home: their own places are no toys.) */
+  /** In her hand from now on. */
+  private hold(l: Lamp, from: Sign, i: number): void { this.away = { lamp: l, from, i }; this.t.carry({ kind: 'lamp', id: l.char, up: 0.72, ahead: 0.36, back: () => { void this.home(l); }, follow: (x, y, z) => { l.pos.set(x, y, z); l.yaw = 0; l.size = 0.42; l.touch(); } }); }
+  /** The lamp in her hand goes into this socket. What was there takes its old place: the two lamps change places, like the signs. If that
+   *  place is no socket of the street (イ came from a nail), it comes into her hand. Out of the gate and the hut it flies home. */
   async put(s: Sign, i: number): Promise<void> {
-    const { t } = this, a = this.away; if (!a || t.hand?.kind !== 'lamp') return; const l = a.lamp, old = s.lamps[i], trade = typeof s.where === 'number' && typeof a.from.where === 'number' && !a.from.lamps[a.i]; t.drop(); this.away = null; this.rev++; if (old) { s.lamps[i] = null; void (trade ? this.into(old, a.from, a.i) : this.home(old)); }
-    t.busy = true; try { void t.her.play('hang'); this.socket(s, i, v); await l.fly({ at: [v.x, v.y, v.z], yaw: s.board.yaw, lean: s.board.lean, size: s.size * 0.95 }, 0.6, 0.4); s.lamps[i] = l; this.rev++; this.show(s); audio.sfx('screw', { pan: t.pan(v.x) }); audio.beat(l.char, 0.7); await t.ctx.wait(0.2); } finally { t.busy = false; }
-    await this.after(s); t.g.progress();
+    const { t } = this, a = this.away; if (!a || t.hand?.kind !== 'lamp') return; const l = a.lamp, old = s.lamps[i], street = typeof s.where === 'number', trade = street && typeof a.from.where === 'number' && !a.from.lamps[a.i], next = old && street && !trade ? old : null; t.drop(); this.away = null; s.lamps[i] = null; this.rev++;
+    if (old && trade) void this.into(old, a.from, a.i); else if (old && !next) void this.home(old);
+    t.busy = true; try { const { her } = t; void her.play('hang'); if (next) void next.fly({ at: [her.pos.x, her.pos.y + 0.72, her.pos.z + 0.34], yaw: 0, lean: 0, size: 0.42 }, 0.5, 0.3); this.socket(s, i, v); await l.fly({ at: [v.x, v.y, v.z], yaw: s.board.yaw, lean: s.board.lean, size: s.size * 0.95 }, 0.6, 0.4); this.settle(l, s, i); audio.beat(l.char, 0.7); await t.ctx.wait(0.2); } finally { t.busy = false; }
+    if (next) this.hold(next, s, i); await this.after(s); t.g.progress();
   }
+  /** It has arrived. Whoever got there first goes home: no lamp is ever lost. */
+  private settle(l: Lamp, s: Sign, i: number, gain = 1): void { const x = s.lamps[i]; s.lamps[i] = l; this.rev++; if (x && x !== l) void this.home(x); this.show(s); audio.sfx('screw', { gain, pan: this.t.pan(s.spots[i].x) }); }
   /** Into an empty socket, by itself. */
-  private async into(l: Lamp, s: Sign, i: number): Promise<void> { const p = s.spots[i]; await l.fly({ at: [p.x, p.y, p.z], yaw: s.board.yaw, lean: s.board.lean, size: s.size * 0.95 }, 0.8, 1.0); if (s.lamps[i]) return this.home(l); s.lamps[i] = l; this.rev++; this.show(s); audio.sfx('screw', { gain: 0.6, pan: this.t.pan(p.x) }); await this.after(s); }
+  private async into(l: Lamp, s: Sign, i: number): Promise<void> { const p = s.spots[i]; await l.fly({ at: [p.x, p.y, p.z], yaw: s.board.yaw, lean: s.board.lean, size: s.size * 0.95 }, 0.8, 1.0); if (s.lamps[i]) return this.home(l); this.settle(l, s, i, 0.6); await this.after(s); }
   /** Back to the sign it was made for. */
   async home(l: Lamp): Promise<void> {
-    const { t } = this, b = this.born.get(l); if (!b) return; if (this.away?.lamp === l) this.away = null; const wild = b.s.lamps[b.i]; this.rev++; if (wild && wild !== l) { b.s.lamps[b.i] = null; void this.home(wild); }
-    this.socket(b.s, b.i, v); await l.fly({ at: [v.x, v.y, v.z], yaw: b.s.board.yaw, lean: b.s.board.lean, size: b.s.size * 0.95 }, 0.8, 1.0); b.s.lamps[b.i] = l; this.rev++; this.show(b.s); audio.sfx('screw', { gain: 0.6, pan: t.pan(v.x) }); await this.after(b.s);
+    const b = this.born.get(l); if (!b) return; if (this.away?.lamp === l) this.away = null; const wild = b.s.lamps[b.i]; this.rev++; if (wild && wild !== l) { b.s.lamps[b.i] = null; void this.home(wild); }
+    this.socket(b.s, b.i, v); await l.fly({ at: [v.x, v.y, v.z], yaw: b.s.board.yaw, lean: b.s.board.lean, size: b.s.size * 0.95 }, 0.8, 1.0); this.settle(l, b.s, b.i, 0.6); await this.after(b.s);
   }
+  /** Lamps that are neither in a socket nor in her hand. Those in the air count, too: a moment later it must be 0. */
+  get lost(): number { let n = this.born.size - (this.away ? 1 : 0); for (const s of this.list) for (const l of s.lamps) if (l) n--; return n; }
   /** A sign says something else now. */
   private async after(s: Sign): Promise<void> { const f = this.watch.get(s); if (f) { await f(); return; } if (typeof s.where === 'number') { const x = this.text(s); if (x.length > 1) this.t.g.saw(x, `over.${s.where}`); this.obey(s.where); } }
 
