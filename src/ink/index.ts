@@ -1,5 +1,5 @@
 // The ink system. Start with docs/INK.md.
-export { allGlyphs, glyph, hasGlyph, setGlyphSwap, STROKE_CREDIT } from './strokes.ts';
+export { addDrawing, allGlyphs, End, glyph, hasGlyph, setGlyphSwap, Start, STROKE_CREDIT } from './strokes.ts';
 export type { Component, GlyphDef, StrokeDef } from './strokes.ts';
 export { shapeGlyph } from './shape.ts';
 export type { InkShape, ShapeOptions } from './shape.ts';

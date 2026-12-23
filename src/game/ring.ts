@@ -137,9 +137,10 @@ export class Ring implements Puzzle {
     }
   }
   private restore(): void {
-    if (!this.def.keep) { this.hollows.clear(); return; }
-    this.hollows.save.in.forEach((g, i) => this.slots[i].show(g));
-    const m = this.hollows.result(); if (m) void this.obey(m.char, false);
+    const m = this.hollows.result();
+    if (m && !this.def.keep) { this.hollows.clear(); return; } // reloaded in the middle of it: she can do it again
+    this.hollows.save.in.forEach((g, i) => this.slots[i].show(g)); // a leaf that waits for its other half waits on
+    if (m) void this.obey(m.char, false);
   }
   private actFor(sign: string): Act | undefined { return this.def.makes?.[sign] ?? this.def.signs?.[sign]; }
   private async obey(sign: string, live: boolean): Promise<boolean> { const f = this.actFor(sign); if (!f) return false; await f({ live, ring: this, sign }); return true; }
@@ -217,6 +218,7 @@ export class Ring implements Puzzle {
   open(): boolean { const w = this.wants(); return !!w && this.usable && !this.stage.is(`${this.def.id}.solved`) && w.some((g, i) => this.hollows.save.in[i] !== g); }
   look() { return { at: this.slots[0].at, thing: this.def.thing ?? 'ring' }; }
   think() { return this.def.clue ? { a: this.def.clue.at, aName: this.def.clue.name, b: this.slots[0].at, bName: this.def.thing ?? 'ring' } : null; }
+  sign(): string | null { const w = this.wants(); return w?.find((g, i) => this.hollows.save.in[i] !== g) ?? null; }
   async show(): Promise<void> { const w = this.wants(); if (!w) return; for (let i = 0; i < w.length; i++) if (this.hollows.save.in[i] !== w[i] && game.bag.has(w[i])) { await this.stage.bring(this.slots[i], w[i]); return; } }
   get about(): About | undefined { return this.def.about; }
   /** The puzzle is over: the fox stops caring about it. */

@@ -240,6 +240,7 @@ export class TagSet implements Puzzle {
   private needy(): Tag | null { const id = this.set.firstOpen(); return id ? this.tag(id) : null; }
   look() { const t = this.needy(); return t ? { at: { pos: t.pos }, thing: t.def.thing } : null; }
   think() { const t = this.needy(); return t?.def.clue ? { a: t.def.clue.at, aName: t.def.clue.name, b: { pos: t.pos } as Where, bName: t.def.thing } : null; }
+  sign(): string | null { return this.needy()?.right[0] ?? null; }
   async show(): Promise<void> {
     const t = this.needy(); if (!t) return;
     const leaf = t.right.find((g) => game.bag.has(g));

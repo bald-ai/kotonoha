@@ -13,6 +13,7 @@
 import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import type { Actor, Spot } from '../core/actor';
+import { ease } from '../core/ease';
 import { bus } from '../core/events';
 import type { Interactable } from '../core/interact';
 import type { SceneCtx } from '../core/scene';
@@ -22,6 +23,7 @@ import { ink } from '../ink/app';
 import type { InkWrite } from '../ink/app';
 import type { Item } from './bag';
 import type { About } from './diary';
+import { pictureOf } from './doodles';
 import type { FoxMind } from './fox';
 import { game } from './game';
 import { TagSet, type SetDef } from './hang';
@@ -34,7 +36,7 @@ import { Signs, type SignDef, type WrittenSign } from './signs';
 import { Plate, Slip, type PlateDef, type SlipDef } from './slips';
 import { Voice, type SpeakerDef } from './speech';
 import { Steles, type StelesDef } from './stele';
-import { fill, hasStr, str, strs, type StrId } from './strings';
+import { fill, str, strs, type StrId } from './strings';
 import { WindLines } from './windlines';
 
 /** A place: a point, or something that moves (an actor, a beetle), with a height above it and a shift. */
@@ -82,6 +84,8 @@ export interface Puzzle {
   look(): { at: Where; thing: string } | null;
   /** Step 2: a clue and the thing it belongs to. The fox walks between them. */
   think?(): { a: Where; aName: string; b: Where; bName: string; line?: string } | null;
+  /** The sign that is needed next. In step 2 the fox draws a small picture that turns into it. */
+  sign?(): string | null;
   /** Step 3: does it. */
   show?(): Promise<void> | void;
   /** Your own act for step 1 (look) or 2 (think) instead of the fox walking there: things on the water, a fox in the bag. Return false for the usual. */
@@ -385,9 +389,11 @@ export class Stage {
     game.diary.hint(`${this.ctx.id}/${p.id}`);
     if (step === 1) { if (!l) return; say(own ? str(own) : line('hint.look', { thing })); if (!p.act || (await p.act(1)) === false) await this.fox.pointAt(whereTo(l.at, t1)); return; }
     if (step === 2) {
-      if (p.act && l) { say(own ? str(own) : th ? (th.line ?? str('hint.sit3', { a: th.aName, b: th.bName })) : str('hint.sit1', { thing })); if ((await p.act(2)) !== false) return; }
-      if (th) { say(th.line ?? (own ? str(own) : hasStr('hint.sit3') ? str('hint.sit3', { a: th.aName, b: th.bName }) : '')); await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2)); return; }
-      if (l) { say(own ? str(own) : str('hint.sit1', { thing })); await this.fox.sit(this.near(whereTo(l.at, t1)), { look: v3(whereTo(l.at, t2)) }); }
+      if (!l) return;
+      say(own ? str(own) : th ? (th.line ?? str('hint.sit3', { a: th.aName, b: th.bName })) : str('hint.sit1', { thing }));
+      if (!p.act || (await p.act(2)) === false) { if (th) await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2)); else await this.fox.sit(this.near(whereTo(l.at, t1)), { look: v3(whereTo(l.at, t2)) }); }
+      const sign = p.sign?.();
+      if (sign && p.open()) { if (this.fox.here) void this.fox.do('scratch'); await this.picture(sign, this.fox.here ? [this.fox.at.x, this.fox.at.y, this.fox.at.z] : v3(whereTo(l.at, t1))); }
       return;
     }
     say(own ? str(own) : line('hint.do'));
@@ -395,6 +401,21 @@ export class Stage {
     await p.show?.();
     this.ladder.progress();
   }
+  /** With the inky tip of its tail: a small picture in the air above `at`, and the picture turns into the sign. */
+  async picture(sign: string, at: V3): Promise<void> {
+    const c = this.ctx, p = pictureOf(sign), cam = c.cam, ppm = cam.pixelsPerMetre(at[0], at[1], at[2]), size = Math.max(0.9, 120 / ppm);
+    if (!p) return;
+    const q = cam.cam.quaternion.setFromRotationMatrix(cam.cam.matrixWorld), rotation = [q.x, q.y, q.z, q.w] as const, position: V3 = [at[0], at[1] + 0.55 + size * 0.62, at[2]];
+    const g = (this.drawing ??= ink.signs(c, 1)); if (!g.count) g.add(p, { position, size, rotation, progress: 0 });
+    g.setChar(0, p); g.place(0, position, rotation, size); g.setProgress(0, 0.001); g.setOpacity(0, 1);
+    audio.sfx('brushdown');
+    await c.tween(1.4, (k) => g.setProgress(0, Math.max(0.001, k)), ease.linear);
+    await c.wait(0.55);
+    g.setOpacity(0, 0);
+    const show = await ink.fuse(c, { parts: [p], result: sign, place: { position, size, rotation }, seats: [{ x: 0.5, y: 0.5, size: 1 }] });
+    await c.wait(2.6); show.remove();
+  }
+  private drawing: ReturnType<typeof ink.signs> | null = null;
   private near(p: Vector3): Spot { const s = p.clone(); this.ctx.nav.snap(s, this.fox.at); return [s.x, s.y, s.z]; }
 
   // ───────────────────────────────────────── every frame
