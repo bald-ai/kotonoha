@@ -55,7 +55,7 @@ listening task · any wrong Japanese that I find · any sentence in the message 
 - I check: my own captures at moments that I choose, at full size and at thumbnail size.
 
 **A6. Fast, and able to tell us how fast.** *("godlike performant")*
-- Pass: the probe numbers in B8 hold for every scene in it. **A performance postcard is built in:** one key shows graphics card, screen size, refresh rate, median, worst-1% and longest frame as one line that he can copy. His computer is the only real graphics card we will ever measure.
+- Pass: draw calls, triangles, passes, shader compiles and read-backs of B8 hold for every scene in it. Memory per frame, JavaScript time, uploads and build time are measured and listed in the request, but do not stop a partial (log entry 4: his computer has to tell us what they cost). GIFT-READY and FINAL need all of B8. **A performance postcard is built in:** one key shows graphics card, screen size, refresh rate, median, worst-1% and longest frame as one line that he can copy. His computer is the only real graphics card we will ever measure.
 - Evidence: probe output for each scene; a picture of the postcard.
 - I check: I run the probe and open the postcard.
 

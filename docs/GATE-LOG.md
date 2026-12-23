@@ -4,7 +4,7 @@ Newest entry at the bottom. Verdicts are APPROVED or REJECTED, always with sha25
 
 | Verdicts so far | |
 |---|---|
-| Partial builds | none requested |
+| PARTIAL 1, candidate 4 (sha256 326b149d…, 6ab1b68) | **REJECTED** 2026-12-23, entry 4 |
 | Final | none requested; impossible before Wed 2026-12-23 18:14 Prague |
 
 ---
@@ -128,3 +128,80 @@ the file is judged, not the report; the user's words decide.
 - **Read:** GOAL, GATE, this log, VISION v2.1, STATE, RELEASE. Not read on purpose before I have played: `docs/playtests/*.log`, act designs, STORY.
 - **Candidate announced:** `/home/claude/releases/kotonoha-partial-1-rc3.html`, 2,684,231 bytes, sha256 a3a50012…80a6 (I computed it, it matches), commit c4b7bc4 (13:22:54). A formal request (GATE §6) is still to come. No verdict yet.
 - **Open from entry 2:** objections 1 to 4. I check them against main and report below.
+
+---
+
+## 2026-12-23 16:09 · Entry 4 · PARTIAL 1, candidate 4: **REJECTED**
+
+File `/home/claude/releases/kotonoha-partial-1-rc4.html`, 2,696,874 bytes, sha256 326b149d851a248074af036cde75fd44b9173d3c45ba8a5d0e21567554af0c77 (computed by me), commit 6ab1b68, request of 15:37. Candidate 3 was withdrawn by the lead.
+
+**In one sentence:** this is a game one wants to play on tonight, and it is not going out with an error in it.
+
+### I played it first (A4)
+
+From the cover to the closing card, before I read any other notes: the first two places and the start of the third on candidate 3, the rest on candidate 4, with my own save carried over.
+13 min 41 s of play. The machine killed my browser three times (memory); each time "Go on" brought me back to the same state. Raw notes: `docs/playtests/keeper.log`, `keeper4.log` in the release tree.
+(Three notes there carry a clock that is one minute too high. The times below are added up from the sessions.)
+
+| Time | What I did and felt |
+|---|---|
+| 0:00 | A blank envelope in two mittens, snow. It feels like a present |
+| 0:24 | "You are not supposed to open it." A page I cannot read. I turn it upside down: "It does not help." I laugh |
+| 0:39 | The lit window, somebody holds up a hand, the light goes out. Told without a word |
+| 1:03 | The lanterns die from the top, the wind slaps the letter into my face, every word flies up the mountain, the colour runs out down to my boots. Best opening I know in a browser |
+| 1:32 | I-1. The fox eats half a leaf, "by accident" |
+| 1:53 | The sign lies on the three mountains and is the mountains. I have understood the whole game |
+| 2:09 | **First colour.** Then I only watch for 25 seconds |
+| 3:17 | Black logs and a dead tree slide together into the sign for tree. I say wow aloud |
+| 3:29 | **Lost:** I am locked in that view. Four clicks, no answer; the arrow key lets me out (candidate 3) |
+| 3:52 | The small stone pops out of the waterfall like a cork: three streams, river. A sign becomes a great red tree and mends the bridge |
+| 5:04 | I-2, "Two Who Never Met". I paint the sun into the sky, stroke by stroke; flying stones write a sign on the sand with their shadows |
+| 7:16 | "They have never met." Now I have a goal that nobody gave me |
+| 7:50 | My set is wrong, the leaves only shiver. I think about where the tags hang, swap two, solved at 8:20. Fair |
+| 9:35 | **The game throws my right answer away:** the moon falls out of the second mirror while a little film runs, without a word |
+| 10:04 | Half the sky is day, half is night, sun + moon = bright. They exchange fire and water. I was moved |
+| 10:34 | I-3. "The guard is not tired. He says so in his sleep." |
+| 10:43 | **Stuck at the first thing to do:** the planting ring glitters and takes no click |
+| 11:26 | Person + tree = rest: he leans on it and sleeps, and the pause button turns into that sign |
+| 12:06 | fire + mountain = volcano, rest + volcano = sleeping volcano. The cleverest puzzle of the three places |
+| 13:04 | Three trees, and the whole forest rises around me in the evening sun. The picture of the game |
+| 13:41 | Closing card: "Behind the trees stands a gate. It has a face." |
+
+### What stops it
+
+1. **An uncaught error (automatic no; A3).** The lead's own climb stopped at 15:41 in run 1 of 3, in I-2: `InkGlyphs is full` (`/tmp/rc4-fullrun.log`). The two other climbs and the soak never ran.
+2. **I-3 does not answer where it glitters.** I clicked seven times on the stones of the planting rings. She walked around them, or a label came. The target hung 0.95 m above the stones.
+3. **I-2 loses a right answer:** the moon in the second mirror while the scene at the door runs. Seen on candidate 3, the code is the same in candidate 4. Same place: the loose corner of the paper on the sand glitters and takes no click.
+4. **The message is wrong about this file (A1).** Both "known problems" are repaired in candidate 4: close views have a mark that leads out, and a stroke in the wrong direction is accepted. It does not say that the third place was played by one tester only (me).
+5. **A10 would not hold after sending:** the last wake-up is due at 16:26 today, the source bundle is from 13:33.
+
+At 16:09 points 1 to 3 are already repaired outside of candidate 4 (bcb46ef, d0e5e47, bceb69b, 0998e6d). That is good work, and I have not checked it yet.
+
+### Smallest set of fixes for candidate 5
+
+Build it from main plus 0998e6d. Then: three climbs and the soak without a single error · the stones of all four rings and the paper on the sand take a click, tried with the pointer on the drawn thing and not on the target's centre ·
+the message brought in line with the file · a fresh bundle and wake-ups for the night. I then check only what changed.
+
+### What I have checked on candidate 4 and need not repeat if it does not change
+
+- **A2:** my own script, file://, network off: title and first click work, no request, no console line. 2.70 MB. No address, no request function, no voice function, no audio file in it. Sandboxed frame and "no sound system" were still running when I wrote this.
+- **A6:** the postcard opens from the closing card and with P: card, screen, refresh rate, median, worst 1 %, longest, on time, place.
+- **A8:** I read the whole list. Signs, readings, words, the page of the letter and the line on the milestone are correct and natural, and what is history, tradition or a rare character says so. 山火 (さんか) is rare but real.
+- **A5:** ink and colour of all four places are finished drawings. Weakest: a thick black trunk covers a quarter of the picture at the end of I-3 and hides the way on; the dark house in the prologue.
+- **A9:** five short questions, the spoiler is marked. **A11:** it says "a part for testing, not the finished gift".
+
+### A threshold changes: A6 for partial builds
+
+Draw calls (31 to 49), triangles (94k to 161k), passes (2.1 at most), compiles and read-backs keep the limits of B8 in every place. Over the limits: memory per frame (19 to 56 KB, limit 4), JavaScript (0.75 to 2.1 ms CPU, limit 1),
+a few uploads in I-1 and I-2, build time (369 to 1379 ms, limit 400). They were measured with 15 people on 2 cores. **For a PARTIAL these four are listed in the request and do not stop it.** Reason: the user asked for parts "for manual testing",
+and his computer is the only one that can tell us what they cost. For GIFT-READY and FINAL every line of B8 counts again.
+
+### Objections of entry 2
+
+All four closed: twelve places on the spine and the test "letter ⊆ taught" (`test/lang-text.test.mjs`); she holds the page for more than 10 seconds and one line of it stands on the milestone in I-3; 水は高い is explained as a joke and LANGUAGE.md wins; times come from `date`.
+
+### The bigger picture
+
+- **The ending is the gift.** VISION §8 says spine first. Since 13:27 people work on II-4, III-2 and III-3 while IV-1 still sleeps. A beautiful middle without a finished ending cannot be given on the 24th.
+- **Memory is the real budget.** The kernel kills browsers all day; testers, bots and I all lost runs. Fewer people at a time will finish sooner.
+- **He has not answered in ten hours:** her name, her device, his line. Ask again with the build, in one line. His scheduled tasks are bound to a MacBook Pro: a file opened there with a double click starts Safari, which we have not tested, on a sharp 120 Hz screen.
