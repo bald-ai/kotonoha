@@ -148,7 +148,8 @@ async function daemon(o) {
   // Before anything of the game runs: the hand that turns the clock, and what was saved last time. (The first page is opened twice, that is cheap.)
   await page.addInitScript(inPage, o.sound);
   const keep = async () => { try { fs.writeFileSync(saveFile, await page.evaluate(() => { globalThis.__k?.store.save(); return JSON.stringify({ ...localStorage }); })); } catch { /* no page */ } };
-  await page.evaluate((x) => { localStorage.clear(); if (x) for (const [k, v] of Object.entries(JSON.parse(x))) localStorage.setItem(k, v); }, o.goOn && fs.existsSync(saveFile) ? fs.readFileSync(saveFile, 'utf8') : null);
+  await page.waitForFunction(() => window.__k, null, { timeout: 120000 }).catch(() => {}); // on a slow machine the game was not there yet, and its empty save won
+  await page.evaluate((x) => { localStorage.clear(); if (x) for (const [k, v] of Object.entries(JSON.parse(x))) localStorage.setItem(k, v); globalThis.__k?.store.open(); }, o.goOn && fs.existsSync(saveFile) ? fs.readFileSync(saveFile, 'utf8') : null); // (this first page saves once more when it is left: it must know the climb, too, or it wipes it out)
   page.problems.length = 0;
   const run = (sec) => page.evaluate((x) => globalThis.__hand.run(x), sec), calm = () => page.evaluate(() => globalThis.__hand.calm());
   const wake = async () => {
