@@ -103,6 +103,9 @@ export class Crowd {
   away(): void { for (const u of this.guests) { u.gone = true; } this.awake = 0.5; }
   comeBack(now = false): void { for (const u of this.guests) { u.gone = false; u.yaw = 0; u.asleep = false; if (now) { u.x = u.x0; u.z = u.z0; } else { const x1 = u.x0, z1 = u.z0, x0 = u.x0 + (u.x0 < 0 ? -7 : 7), z0 = u.z0 + 3; u.x = x0; u.z = z0; u.swim = 1; void this.ctx.tween(2.2 + Math.abs(x1) * 0.12, (k) => { const q = 1 - (1 - k) * (1 - k); u.x = x0 + (x1 - x0) * q; u.z = z0 + (z1 - z0) * q; }).then(() => { u.swim = 0; }); } } this.awake = 5; }
 
+  /** A light in the dark: three of them turn round and come back to warm their hands. */
+  async fewComeBack(): Promise<void> { this.awake = 8; await Promise.all([7, 2, 9].map(async (i, n) => { const u = this.guests[i]; if (!u.gone) return; await this.ctx.wait(n * 0.6); u.gone = false; const x0 = u.x0 + (u.x0 < 0 ? -9 : 9), z0 = u.z0 + 2; u.swim = 1; await this.ctx.tween(2.8, (k) => { u.x = x0 + (u.x0 - x0) * k; u.z = z0 + (u.z0 - z0) * k; }); u.swim = 0; u.g[PAWS] = 0.4; })); }
+
   private act(u: Guest, i: number, t: number, k: number): void {
     const g = u.g, s = Math.sin, w = u.ph; g.fill(0); u.yaw += ((u.swim ? u.yaw : 0) - u.yaw) * 0.05;
     const beat = (hz: number, ph = 0): number => Math.abs(s((t * hz + ph) * Math.PI));

@@ -41,7 +41,7 @@ export default defineScene({
     const t = new Theatre(ctx, {
       word, plateWord: word, plates: PLATES, words: { neko: ctx.ch('ねこ'), sakana: ctx.ch('さかな'), tsuki: ctx.ch('つき'), kaeru: ctx.ch('かえる'), anata: ctx.ch('あなた'), hana: ctx.ch('花') },
       scenery: (part) => (part === 'branch' ? ctx.ch('花') : undefined),
-      out: { sfx: (n, o) => late.story?.out.sfx?.(n, o), crowd: (r, k) => late.story?.out.crowd?.(r, k), bites: (n) => late.story?.out.bites?.(n), shake: (k) => late.story?.out.shake?.(k), night: () => late.story?.out.night?.() ?? true, snow: () => late.story?.out.snow?.() ?? false, tongue: async (c, s) => { await late.story?.out.tongue?.(c, s); } },
+      out: { sfx: (n, o) => late.story?.out.sfx?.(n, o), crowd: (r, k) => late.story?.out.crowd?.(r, k), bites: (n) => late.story?.out.bites?.(n), shake: (k) => late.story?.out.shake?.(k), night: () => late.story?.out.night?.() ?? true, snow: () => late.story?.out.snow?.() ?? false, marked: (c, f) => late.story?.out.marked?.(c, f), tongue: async (c, s) => { await late.story?.out.tongue?.(c, s); } },
     });
     await t.company();
     river.mirrorPuppet(t.box.puppet); river.mirror(t.box.screen.mesh);

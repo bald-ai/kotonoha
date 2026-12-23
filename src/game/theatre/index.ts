@@ -17,6 +17,7 @@ import { ACTS, shrugOf } from './acts';
 import { beams } from './beam';
 import { buildBox, FLOOR, type Box } from './box';
 import { ACTORS, CAST, type ActorId } from './cast';
+import type { Cut } from './cut';
 import { dim, pool, stageLit } from './light';
 import { bitten, sketched } from './moon';
 import { planOf } from './plan';
@@ -107,7 +108,8 @@ export class Theatre {
   ropes = true;
   tug(): void { const w = this.rail.cord; w.v = -7; this.show.sfx('knock', { pan: 0.7, gain: 0.7, pitch: 5 }); this.rail.pulled(); }
   /** Cut out the whole company. Between two of them a frame may pass. */
-  async company(ids: readonly ActorId[] = ACTORS): Promise<void> { for (const id of ids) { this.show.make(id); await this.ctx.breathe(); this.show.make(id, 1); this.show.makeSketch(id); await this.ctx.breathe(); } }
+  async company(ids: readonly ActorId[] = ACTORS): Promise<void> { for (const id of ids) { this.show.make(id); await this.ctx.breathe(); this.show.make(id, 1); this.show.makeSketch(id); await this.ctx.breathe(); }
+    for (let i = 0; i < 5; i++) this.foxes.push(this.show.extra('kitsune')); }
 
   // ───────────────────────── the lamps
   private lamp = 1;
@@ -126,6 +128,13 @@ export class Theatre {
     k.set(k.x + (h.stars - k.x) * f, 1, h.glow[0], k.w + (h.glow[1] - k.w) * f);
   }
   private weather(dt: number): void { const f = 1 - Math.exp(-dt * 3.2), g = this.set.fall, k = this.fall.k; this.paint(f); k.set(k.x + (g.snow - k.x) * f, k.y + (g.rain - k.y) * f, k.z + (g.petals - k.z) * f); }
+
+  /** A very small procession of paper foxes, for when it rains while the sun is out. Cut out while building. */
+  readonly foxes: Cut[] = [];
+  async wedding(): Promise<void> {
+    if (!this.foxes.length || this.foxes[0].visible) return; const s = this.show;
+    await Promise.all(this.foxes.map(async (f, i) => { await this.ctx.wait(i * 0.62); f.reset(); f.size = i === 2 ? 0.46 : 0.36; f.z = -2.35; f.set(-5.4, 0); f.dir = 1; f.snap(); f.show(); s.sfx('rin', { gain: 0.25, pitch: 5 + i * 2 }); await s.walk(f, 5.4, { speed: 0.62 }); f.hide(); }));
+  }
 
   // ───────────────────────── who is on the rail stands on the stage
   /** The puppets take their places, a little to the right of their words. */

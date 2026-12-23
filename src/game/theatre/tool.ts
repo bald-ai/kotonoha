@@ -7,4 +7,5 @@ export * from './plan';
 export * from './acts';
 export * from './extras';
 export * from './scenery';
+export { freeHook, melt, pushed } from './cards';
 export { play, theatreTiles, THEATRE_TILES } from '../../lang/theatre';

@@ -45,6 +45,8 @@ export interface Outside {
   tongue?(c: Cut, show: Show): Promise<void>;
   night?(): boolean;
   snow?(): boolean;
+  /** Somebody has grown a mark (what it has eaten); null = everybody is as they were cut out. */
+  marked?(c: Cut | null, from?: ActorId): void;
 }
 export interface Placed { readonly id: ActorId; readonly x: number; readonly job: Job | null; readonly size?: number; readonly owner?: ActorId; readonly n?: 0 | 1 }
 
@@ -96,6 +98,8 @@ export class Show {
     c = this.keep(new Cut(CAST[id], { ...this.mat(id), ...(this.o.word ? { word: this.o.word(id) } : {}), ...(first ? { like: first } : {}) }));
     this.cuts.set(k, c); return c;
   }
+  /** One more of somebody, for crowds of paper. It never stands on the rail. */
+  extra(id: ActorId): Cut { return this.keep(new Cut(CAST[id], { ...this.mat(id), like: this.make(id) })); }
   id(c: Cut): ActorId { return c.def.id as ActorId; }
 
   // ───────────────────────── who is on stage
@@ -207,6 +211,7 @@ export class Show {
     const p = this.spot(c, 'belly'); this.puff(p.x, p.y + 0.3, c.z + 0.2, 5, 0.9); this.sfx('pof', { at: c }); c.bump(0.9);
     const m = this.wardrobe.wear(c, from); if (m.gait && !(c.def.thing && c.def.gait === 'roll')) c.gait = m.gait; if (m.size) c.size *= m.size;
     if (from === 'tsuki') this.eater = c;
+    this.out.marked?.(c, from);
   }
   private get bx(): number { return this.o.base?.x ?? 0; }
   private get by(): number { return this.o.base?.y ?? 0; }
@@ -233,7 +238,7 @@ export class Show {
   cancel(): void { this.run++; this.script.clear(); this.busy = false; this.hurry = false; }
   /** Everybody as they were cut out. Whoever is on the rail stays; marks go. The moon comes back unless `keepMoon`. */
   reset(o: { keepMoon?: boolean } = {}): void {
-    this.wardrobe.lose(null, true); this.air.clear(); this.table.hide(); this.eyes.on = false; this.eyes.k = 0;
+    this.wardrobe.lose(null, true); this.out.marked?.(null); this.air.clear(); this.table.hide(); this.eyes.on = false; this.eyes.k = 0;
     if (this.drawing.cut) { this.drawing.cut.hide(); this.drawing.cut = null; }
     for (const c of this.cuts.values()) c.reset();
     if (!o.keepMoon) { this.bites = 0; this.biting.n = 0; this.eater = null; this.out.bites?.(0); } else if (this.eater) this.wardrobe.wear(this.eater, 'tsuki');

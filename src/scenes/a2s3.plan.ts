@@ -32,7 +32,7 @@ export const SHOTS = {
   play: { look: [0, 3.7, -0.6], yaw: 0, pitch: 2.4, fov: 22, frame: [12.6, 7.1], parallax: 0.5 },
   sky: { look: [9.5, 11.5, -20], yaw: -5, pitch: -1.5, fov: 30, frame: [31, 17.4], parallax: 0.6 },
   /** K5: the rail with its three empty hooks, and three bellies in front of it */
-  home: { look: [0.35, 1.75, 2.2], yaw: 0, pitch: 7, fov: 24, frame: [12.4, 7], parallax: 0.6 },
+  home: { look: [0.55, 1.30, 2.6], yaw: 0, pitch: 7, fov: 24, frame: [12.8, 7.2], parallax: 0.6 },
   /** the end of the evening: two on the bank */
   bank: { look: [-8.2, 2.6, 2.2], yaw: 6, pitch: 5, fov: 24, frame: [15, 8.4], parallax: 0.6 },
   faces: { look: [0.2, 0.25, 5.8], yaw: 180, pitch: 9, fov: 24, frame: [10.6, 6], parallax: 0.6 },

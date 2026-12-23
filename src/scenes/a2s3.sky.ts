@@ -9,6 +9,8 @@ import type { SceneCtx } from '../core/scene';
 import { CAST } from '../game/theatre/cast';
 import { Cut, type CutDef } from '../game/theatre/cut';
 import { bitten, Bites } from '../game/theatre/moon';
+import { Wardrobe } from '../game/theatre/extras';
+import type { Show } from '../game/theatre/show';
 import { cloudShape, curls } from '../game/theatre/scenery';
 import { rng } from '../kit/geo';
 import type { Glows } from './a2s3.crowd';
@@ -36,6 +38,8 @@ export class Heaven {
   readonly moon: Cut;
   readonly bites = new Bites();
   readonly clouds: Cut;
+  /** Whatever the moon on the stage has eaten shows on this one, too. */
+  readonly wear: Wardrobe;
   /** 0 = overcast .. 1 = open. */
   open = 0;
   /** 0 = behind the hills .. 1 = in its place. */
@@ -54,6 +58,7 @@ export class Heaven {
     const face = { ...bitten(this.bites), surface: 'emit = .62 * uNight.x;' };
     this.moon = new Cut(CAST.tsuki, { word: o.moon, material: face, block: 55 }); ctx.scene.add(this.moon.puppet.mesh); this.moon.eye = 0; this.moon.blinks = true; this.moon.show();
     this.moon.pose = (c) => { c.j.thread.sx = 0; };
+    this.wear = new Wardrobe({ word: o.moon }); for (const p of this.wear.sheets) ctx.scene.add(p.mesh);
     this.clouds = new Cut(DEF, { word: 0, line: 'normal', block: 54 }); ctx.scene.add(this.clouds.puppet.mesh); this.clouds.stiff = 1; this.clouds.show(); this.clouds.snap(); this.clouds.pose = (c) => { const e = this.open * this.open * (3 - 2 * this.open); CLOUDS.forEach((q, i) => { const j = c.j[`c${i}`]; j.x = q[4] * e + 0.7 * Math.sin(this.t * 0.05 + i * 1.7); j.y = q[5] * e; }); };
     const g = new InstancedBufferGeometry(), r = rng(31), n = 110, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set([r.range(-52, 62), 8 + 30 * Math.pow(r(), 0.8), -79, r()], i * 4);
     g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iP', new InstancedBufferAttribute(a, 4)); g.instanceCount = n;
@@ -67,11 +72,18 @@ export class Heaven {
   set stars(k: number) { this.stars_ = k; }
   /** One ray of sun through the clouds, onto the front row. */
   set sunbeam(k: number) { this.ray.x = k; } get sunbeam(): number { return this.ray.x; }
+  private mx = 0; private my = 0; private ms = 1;
+  /** The moon outside does what the one on the stage does: rises when it rises, looks where it looks, blushes, sleeps. null = by itself again. */
+  mirror(s: Show | null, dt: number): void {
+    const a = s?.cuts.get('tsuki'), m = this.moon, f = 1 - Math.exp(-dt * 7), on = !!a?.visible; const tx = on ? Math.max(-6, Math.min(5, a!.x * 0.9)) : 0, ty = on ? Math.max(-3, Math.min(6, (a!.y + a!.lift - (a!.def.hover ?? 0)) * 3)) : 0, ts = on ? Math.max(0.6, Math.min(1.2, a!.sizeNow)) : 1;
+    this.mx += (tx - this.mx) * f; this.my += (ty - this.my) * f; this.ms += (ts - this.ms) * f; if (!on) return;
+    m.eye = a!.eye; m.jaw = a!.jaw; m.joy = a!.joy; m.scared = a!.scared; m.asleep = a!.asleep; m.dir = a!.dir; m.spin = a!.spin * 0.6;
+  }
   private lit = -1; private was = new Vector4();
   update(dt: number): void {
     this.t += dt; this.star.x += (this.stars_ - this.star.x) * (1 - Math.exp(-dt * 1.5)); this.star.w = this.light;
-    const m = this.moon, p = this.at, e = this.up * this.up * (3 - 2 * this.up), x = p ? p.x : AT.moon[0] - 5 * (1 - e), y = p ? p.y : AT.moon[1] - (1 - e) * 21, zz = p ? p.z : AT.moon[2];
-    m.size = MOON_SIZE * this.size; m.x = x; m.y = y - 0.68 * m.size; m.z = zz; m.carried = true; m.update(dt); this.clouds.update(dt); this.bites.of = m; this.bites.update(dt);
+    const m = this.moon, p = this.at, e = this.up * this.up * (3 - 2 * this.up), x = p ? p.x : AT.moon[0] - 5 * (1 - e) + this.mx, y = p ? p.y : AT.moon[1] - (1 - e) * 21 + this.my, zz = p ? p.z : AT.moon[2];
+    m.size = MOON_SIZE * this.size * (p ? 1 : this.ms); m.x = x; m.y = y - 0.68 * m.size; m.z = zz; m.carried = true; m.update(dt); this.clouds.update(dt); this.bites.of = m; this.bites.update(dt); this.wear.update(dt);
     if (this.lit !== this.light || this.was.x !== x || this.was.y !== y || this.was.w !== m.size) { this.lit = this.light; this.was.set(x, y, zz, m.size); const R = m.size * 0.66; this.o.glows.set(this.halo, x, y, zz - 0.5, R * 3.4, 0.42 * this.light, 0.95, 0.88, 0.68); this.o.glows.set(this.halo2, x, y, zz + 0.5, R * 1.7, 0.30 * this.light, 1, 0.93, 0.75); }
   }
 }

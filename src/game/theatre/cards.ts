@@ -82,8 +82,8 @@ export const freeHook = (b: Beam): number => [1, 2, 0].find((i) => !b[i]) ?? -1;
 /** Hours of the day push each other off the beam. */
 const HOURS = ['日', '朝', '夜', '明'];
 export const pushed = (b: Beam, char: string): number[] => (HOURS.includes(char) ? b.flatMap((c, i) => (c && c !== char && HOURS.includes(c) ? [i] : [])) : []);
-/** Two neighbours that make one sign: which, and where it goes. */
+/** Two cards that make one sign, neighbours first: which, and where the new one hangs. The beam is one place, cards slide along it. */
 export function melt(b: Beam): { at: number; char: string; from: [number, number] } | null {
-  for (const [i, j] of [[0, 1], [1, 2]] as const) { const p = b[i], r = b[j]; if (!p || !r) continue; const f = fuse([p, r], 'lr') ?? fuse([p, r]); if (f && [...f.result].length === 1) return { at: 1, char: f.result, from: [i, j] }; }
+  for (const [i, j] of [[0, 1], [1, 2], [0, 2]] as const) { const p = b[i], r = b[j]; if (!p || !r) continue; const f = fuse([p, r], 'lr') ?? fuse([p, r]); if (f && [...f.result].length === 1) return { at: j - i === 1 || !b[1] ? 1 : i, char: f.result, from: [i, j] }; }
   return null;
 }

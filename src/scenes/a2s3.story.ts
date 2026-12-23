@@ -91,7 +91,7 @@ export class Story {
     this.row = g.speaker({ id: 'crowd', name: 'the front row', folk: 'river', at: [0.15, 1.0, 5.75] });
     this.fr = frogs.map((f, i) => g.speaker({ id: `frog${i}`, name: 'one of the frogs', folk: 'river', at: { pos: f.pos, lift: 1.15 }, pitch: (i - 1) * 3 }));
     this.bellies = ink.signs(ctx, 3); frogs.forEach((f) => { this.bellies.add(f.sign, { position: [0, -9, 0], size: f.signSize }); });
-    ctx.onUpdate(() => { frogs.forEach((f, i) => { f.signAt(v, qt); this.bellies.place(i, [v.x, v.y, v.z], [qt.x, qt.y, qt.z, qt.w], f.signSize); }); });
+    ctx.onUpdate((dt) => { if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); frogs.forEach((f, i) => { f.signAt(v, qt); this.bellies.place(i, [v.x, v.y, v.z], [qt.x, qt.y, qt.z, qt.w], f.signSize); }); });
     this.lampGlow = c.glows.add(); this.catGlow = c.glows.add(); this.fireGlow = c.glows.add();
     this.wire();
   }
@@ -104,10 +104,17 @@ export class Story {
     crowd: (r, k) => { this.react(r, k ?? 1); },
     bites: (n) => { this.bitten(n); },
     shake: (k) => { this.ctx.cam.shake(k * 0.12, 0.3); },
+    marked: (cut, from) => { const h = this.c.heaven; if (!cut) h.wear.lose(null, true); else if (cut === this.c.t.show.cuts.get('tsuki') && from) h.wear.wear(h.moon, from); },
     night: () => this.hour !== 'morning' && this.hour !== 'day',
     snow: () => this.beam.includes('雪'),
     tongue: async (cut, s) => { const f = this.c.frogs[1]; void f.play('gulp'); audio.sfx('slap', { pitch: 4 }); await s.tween(0.24, (k) => { cut.x += (0.1 - cut.x) * k; cut.y = cut.y * (1 - k) - 1.6 * k; cut.size = Math.max(0.05, cut.size * (1 - 0.5 * k)); }, ease.in); cut.hide(); audio.sfx('pon', { pitch: -3 }); },
   };
+  /** Real ones watch the paper ones, and cannot help it: the frogs copy the frog, Tegami copies the fox, half a second late. */
+  private copy(p: Play): void {
+    const q = p.plan; if (!q) return; const has = (id: ActorId): boolean => q.agents.some((a) => a.id === id), v0 = q.verb;
+    if (has('kaeru')) { const a = ({ taberu: 'gulp', miru: 'look', neru: 'yawn', odoru: 'joy', noru: 'highfive', suki: 'friends' } as Record<string, Parameters<Frog['play']>[0]>)[v0]; if (a) this.ctx.after(0.9, () => { this.c.frogs.forEach((f, i) => { this.ctx.after(i * 0.12, () => { void f.play(a); }); }); }); }
+    if (has('kitsune')) { const a = ({ taberu: 'eat', miru: 'look', neru: 'yawn', odoru: 'joy', noru: 'leap', yomu: 'tilt', suki: 'listen', oikakeru: 'joy', kakureru: 'shiver' } as Record<string, Parameters<Stage['fox']['do']>[0]>)[v0]; if (a) this.ctx.after(1.5, () => { void this.g.fox.do(a); }); }
+  }
   private react(r: Reaction, k: number): void {
     const { crowd, frogs, kachi } = this.c, all = (a: Parameters<Frog['play']>[0], s = 1): void => { frogs.forEach((f, i) => { this.ctx.after(i * 0.07, () => { void f.play(a, { speed: s }); }); }); };
     if (r !== 'none') crowd.react(r, k);
@@ -195,7 +202,7 @@ export class Story {
     this.ctx.after(0.35, () => { this.call(sign); });
     if (sign === '明') { audio.sfx('chime', { pitch: 7 }); crowd.react('duck'); this.c.frogs.forEach((f) => { void f.play('surprise'); }); await this.ctx.wait(1.2); return; }
     if (sign === '雷') { crowd.react('duck'); this.ctx.cam.shake(0.05, 0.6); audio.sfx('drum', { pitch: -6 }); return; }
-    if (this.step === 5) return;                                                        // no card brings the light back. A paper fire helps a little
+    if (this.step === 5) { if (sign === '火' || sign === '炎') void crowd.fewComeBack(); return; }                                                        // no card brings the light back. A paper fire helps a little
     if (sign === '夜') { await this.nightfall(); return; }
     if (sign === '朝' && this.g.is('night')) { await this.morning(); return; }
     if ((sign === '日' || sign === '明') && this.g.is('night') && who === 'her') { await this.morning(); return; }
@@ -207,7 +214,7 @@ export class Story {
   /** 雪月花: nobody calls out anything. */
   private async snowMoonFlowers(): Promise<void> { const { kachi, frogs, nagi } = this.c; this.g.once('setsugekka', () => { audio.cue('secret'); }); audio.hush(0.6); kachi.settle('longing'); frogs.forEach((f) => f.settle('moon')); nagi.settle('ride'); await this.ctx.wait(5); audio.hush(0); kachi.settle('stand'); frogs.forEach((f) => f.settle('sit')); }
   /** Sun and rain together: somewhere foxes are getting married. */
-  private async foxWedding(): Promise<void> { const s = this.c.t.show; if (this.c.t.playing) return; this.g.once('wedding', () => { audio.cue('secret'); }); for (let i = 0; i < 5; i++) { this.ctx.after(i * 0.5, () => { audio.sfx('rin', { gain: 0.3, pitch: i * 2 }); s.air.add('star', -5 + i * 0.2, 1.72 + 0.5, -2.2, { vx: 1.6, d: 6, s: 0.8 }); }); } await this.ctx.wait(4); }
+private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g.once('wedding', () => { audio.cue('secret'); }); await this.c.t.wedding(); }
 
   // ───────────────────────────────────────────────────────────────── K1: the wood
   private sleep(on: boolean): void {
@@ -315,7 +322,7 @@ export class Story {
   private key(p: Play): string { const q = p.plan; return q ? `${q.agents.map((a) => a.id).sort().join('+')}>${q.verb}>${[...q.objects, ...q.mates].map((a) => a.id).join('+')}` : ''; }
   private before(p: Play): boolean {
     const g = this.g; g.progress(); if (p.tiles.length) g.mark('moved', this.key(p) !== 'neko>taberu>sakana' || g.is('moved'));
-    if (p.plan) { const l = p.result; if (l.ok && this.step >= 3) void this.ka.say({ text: l.text, romaji: l.romaji }, { now: true, hold: 1.4 }); if (p.plan.objects.some((o) => o.id === 'tsuki') || p.plan.agents.some((o) => o.id === 'tsuki') || p.plan.goal?.at?.id === 'tsuki') void this.ctx.cam.play('main', 1.0); else void this.ctx.cam.play(this.step >= 8 ? 'rail' : 'play', 1.1); }
+    this.copy(p); if (p.plan) { const l = p.result; if (l.ok && this.step >= 3) void this.ka.say({ text: l.text, romaji: l.romaji }, { now: true, hold: 1.4 }); if (p.plan.objects.some((o) => o.id === 'tsuki') || p.plan.agents.some((o) => o.id === 'tsuki') || p.plan.goal?.at?.id === 'tsuki') void this.ctx.cam.play('main', 1.0); else void this.ctx.cam.play(this.step >= 8 ? 'rail' : 'play', 1.1); }
     return true;
   }
   private async after(p: Play): Promise<void> {

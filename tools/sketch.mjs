@@ -66,7 +66,7 @@ function* meshes(all = false) {
   const walk = [ctx.scene], list = []; while (walk.length) { const n = walk.pop(); if (!n || n.visible === false && !all) continue; if (n.isMesh) list.push(n); walk.push(...(n.children ?? [])); }
   for (const m of list) {
     const g = m.geometry, a = g?.attributes; if (!a?.position) continue; m.updateMatrix?.(); let p = m.parent, e = m.matrix.clone(); while (p) { p.updateMatrix?.(); e.premultiply(p.matrix); p = p.parent; } if (m.matrixAutoUpdate === false && !m.parent?.isGroup) e = m.matrixWorld;
-    const pup = ctx.actors.flatMap((q) => q.puppets ?? []).find((q) => q.mesh === m); yield { m, a, idx: g.index?.array, e: e.elements, joints: pup?.data, inst: m.isInstancedMesh ? m.instanceMatrix.array : null, n: m.isInstancedMesh ? m.count : 1 };
+    const pup = ctx.actors.flatMap((q) => q.puppets ?? []).find((q) => q.mesh === m); yield { m, a, idx: g.index?.array, e: e.elements, joints: pup?.data ?? (a.bone ? m.material?.uniforms?.uJ?.value : undefined), inst: m.isInstancedMesh ? m.instanceMatrix.array : null, n: m.isInstancedMesh ? m.count : 1 };
   }
 }
 function view(shot) { // where the eye is
