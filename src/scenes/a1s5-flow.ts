@@ -622,7 +622,7 @@ export class Flow {
     }, ease.linear);
     // it sits down, with its back to us
     gate.roll = 0; gate.yaw = -Math.PI; gate.pos.set(END[0], 0, END[1]); gate.toe = 0; gate.squash = 1.2; gate.shock(0.7); dust.puff(-6, 0.1, -2); dust.puff(6, 0.1, -2); audio.sfx('drum'); c.cam.shake(0.35, 0.5);
-    this.g.mark('turned'); this.say('');
+    this.g.mark('turned'); this.g.goal(this.goal()); this.say('');
     void this.stroll2(L, AFTER.handL, 0.35); void this.stroll2(R, AFTER.handR, -0.35);
     // on its back sticks something white. A letter? She runs
     const her = c.player as Courier;
