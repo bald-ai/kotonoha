@@ -95,7 +95,7 @@ void main() {
   }
   // the clouds open in three places
   for (int i = 0; i < 3; i++) {
-    float k = i == 0 ? uTri.x : i == 1 ? uTri.y : uTri.z; if (k < .01 || uHour.y < .5) continue; vec2 c = i == 0 ? vec2(.215, .425) : i == 1 ? vec2(uAspect - .215, .405 + .125 * smoothstep(1.70, 1.45, uAspect)) : vec2(.200, .218), r = i == 1 ? vec2(.200, .125) : vec2(.185, .108); if (abs(p.x - c.x) > r.x * 1.25 || abs(p.y - c.y) > r.y * 1.25) continue;
+    float k = i == 0 ? uTri.x : i == 1 ? uTri.y : uTri.z; if (k < .01 || uHour.y < .5) continue; vec2 c = i == 0 ? vec2(.215, .425) : i == 1 ? vec2(uAspect - .215, .448 + .085 * smoothstep(1.70, 1.45, uAspect)) : vec2(.200, .218), r = i == 1 ? vec2(.200, .125) : vec2(.185, .108); if (abs(p.x - c.x) > r.x * 1.25 || abs(p.y - c.y) > r.y * 1.25) continue;
     vec2 q; float e = hole(p, c, r, k, q); if (e < 1.) { vec3 v = i == 0 ? forest(q) : i == 1 ? vale(q) : town(q); S = vec4(mix(v, vec3(1., .88, .74), smoothstep(.62, 1., e) * .55 + .12 * (1. - k)), .03 + .05 * nz.r); }
     S.rgb = mix(S.rgb, vec3(1., .95, .82), smoothstep(1.16, 1.02, e) * step(1., e) * .75); S.a += smoothstep(.030, .006, abs(e - 1.)) * .42;
   }
