@@ -207,6 +207,7 @@ export class Game implements GamePort {
   over(x: number, y: number): string | null { const t = this.stage?.targetAt(x, y); return t ? (t.name ?? '') : null; }
   drop(id: string, x: number, y: number): boolean {
     const s = this.stage, t = s?.targetAt(x, y);
+    if (s && !t && this.bag.has(id) && s.answers(id, x, y)) return true; // it has answered in its own way, and the leaf is back in the bag
     if (!s || !t || !this.bag.has(id)) return false;
     this.hold(null); void s.bring(t, id);
     return true;

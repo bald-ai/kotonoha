@@ -159,6 +159,8 @@ export class EchoPool {
       return got;
     }
   }
+  /** She comes with a leaf in her hand: it already lies on the water when the board opens. */
+  lay(leaf: string): void { this.again = { text: '', leaf }; }
   private glyph(leaf: string): string { return game.bag.glyph(leaf) || leaf; }
   /** Every change of the word: a stone hops in or out, the water has an opinion. */
   private changed(text: string, leaf: string | null, have: ReadonlySet<string>, from?: { x: number; y: number }): void {

@@ -97,9 +97,10 @@ export class Orders {
 
   // ───────────────────────────────────────── the tray
 
-  private layout(x: number, y: number, z: number, yaw: number): void { // two rows of three, seen from the front
+  private layout(x: number, y: number, z: number, yaw: number): void { // up to four in one row, so that one can count them; more in two rows of three. A slice of toast stands on its edge
+    const four = this.tray.length === 4;
     this.plate.pos.set(x, y, z); this.plate.yaw = 0; this.plate.size = 0.74; this.plate.show(); void yaw;
-    this.tray.forEach((e, i) => { const c = i % 3, r = Math.floor(i / 3), px = x + (c - 1) * 0.235, pz = z + (r - 0.5) * -0.2 + 0.02; this.slots[i].set(px, y + 0.06, pz); if (!this.moving.has(e.item)) { e.item.pos.set(px, y + 0.03, pz); e.item.touch(); } });
+    this.tray.forEach((e, i) => { const c = i % 3, r = Math.floor(i / 3), px = four ? x + (i - 1.5) * 0.178 : x + (c - 1) * 0.235, pz = four ? z + 0.06 : z + (r - 0.5) * -0.2 + 0.02, up = e.t.kind === 'toast'; this.slots[i].set(px, y + 0.06, pz); if (!this.moving.has(e.item)) { e.item.lean = up ? -1.2 : 0; e.item.pos.set(px, y + (up ? 0.13 : 0.03), pz); e.item.touch(); } });
   }
   private readonly moving = new Set<Item>();
   private take(t: Thing, from: V3): void {
@@ -155,7 +156,7 @@ export class Orders {
       const row = ROWS.find((r) => r.table === t)!, have = this.count(), good = Object.keys(row.want).length === Object.keys(have).length && Object.entries(row.want).every(([k, n]) => have[k] === n);
       const items = this.tray.map((e) => e.item), old = this.onTable[t];
       for (const o of old) o.hide();
-      items.forEach((it, i) => { this.moving.add(it); void ctx.wait(i * 0.07).then(() => it.hop(this.spot(t, i, items.length), 0.45, 0.4)); }); audio.sfx('tray'); await ctx.wait(0.6 + items.length * 0.07);
+      items.forEach((it, i) => { this.moving.add(it); void ctx.wait(i * 0.07).then(() => it.hop(this.spot(t, i, items.length), 0.45, 0.4, { lean: 0 })); }); audio.sfx('tray'); await ctx.wait(0.6 + items.length * 0.07);
       if (good) await this.right(t, items); else { await this.wrong(t, have); for (const o of old) o.show(); for (const it of items) this.moving.delete(it); if (m.carries('tray')) m.place(); }
       await ctx.cam.play('walk', 1.3);
     });

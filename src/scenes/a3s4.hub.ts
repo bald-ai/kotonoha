@@ -53,6 +53,7 @@ export class Hub {
     this.button = ctx.prop(k, { shadow: false }); this.button.position.set(...onBox([0, 1.02, 0.245])); L.glow(onBox([0, 1.02, 0.45]), 0.62, '#ff7a4a', G.button);
     const stand: readonly [number, number] = [BOX[0] - 0.95, BOX[2] + 0.75];
     ctx.interact({ id: 'switch', at: onBox([0, 1.05, 0.3]), r: 0.42, stand, when: () => m.is('arch') && !m.is('tree') && !this.busy && !m.carries('lamp'), use: () => this.press() });
+    ctx.interact({ id: 'chika:asks', at: m.chika, lift: 0.9, r: 0.5, quiet: true, priority: -0.05, when: () => m.is('arch') && !m.is('tree') && !this.busy && !m.hand, use: () => this.show() });
     ctx.interact({ id: 'socket', at: onBox([1.5 * SOCK, 1.735, 0.2]), r: 0.34, stand, priority: 0.3, when: () => this.live && m.is('star') && m.carries('lamp'), use: () => this.screwIn() });
     ctx.interact({ id: 'plate', at: onPlate([0, 0.8, 0.1]), r: 0.6, when: () => m.is('arch'), use: async () => { void m.her.play('look'); await ctx.wait(0.5); } });
     if (store.is('a3s2.kame')) { this.kame = ctx.actor(new Turtle(C.gifts), [KAME[0], 0, KAME[1] + 2.2], Math.PI); this.kame.nav = null; this.kame.visible = false; ctx.interact({ id: 'kame', at: { pos: this.kame.pos }, lift: 0.35, r: 0.42, near: 1.0, when: () => m.is('tree') && !this.busy, use: () => this.photo() }); }
@@ -98,9 +99,16 @@ export class Hub {
 
   // ───────────────────────────────────────── the button
 
+  /** Chika works here: she points at the next thing that is still dark, and there it glitters for a moment. */
+  private async show(): Promise<void> {
+    const m = this.m, c = m.chika, to = !m.is('stalls') ? P.boards : !m.is('orders') ? P.moka : !m.is('words') ? (m.is('read') ? P.fire : P.words) : P.switch;
+    await c.turnTo([to[0], to[2]] as never); void c.play('point'); fx.sparkle([to[0], 1.4, to[2] + 0.5], { size: 1.0, n: 9, quiet: true }); await m.ctx.wait(1.1);
+  }
   private async press(): Promise<void> {
     const m = this.m, { ctx } = m; if (this.busy) return; const z = this.button.position.z; void m.her.play('reach'); audio.sfx('switch'); void ctx.tween(0.3, (k) => { this.button.position.z = z - Math.sin(k * Math.PI) * 0.07; });
-    if (!this.ready) { await ctx.wait(0.3); audio.sfx('clank', { gain: 0.4 }); void m.chika.play('shake'); await ctx.wait(0.7); return; }
+    if (!this.ready) { // too early: its lamps try, and whoever works here points at what is still dark
+      await ctx.wait(0.25); audio.sfx('buzz', { gain: 0.3 }); const three = this.sockets.slice(0, 3), was = three.map((s) => s.lit); for (const k of [0.5, 0.05, 0.35, 0]) { three.forEach((s, i) => { s.lit = was[i] + k; s.touch(); }); await ctx.wait(0.09); } three.forEach((s, i) => { s.lit = was[i]; s.touch(); }); audio.sfx('clank', { gain: 0.4 }); await this.show(); return;
+    }
     if (m.is('to')) { await this.lighting(); return; }
     this.busy = true;
     await ctx.cutscene(async () => {

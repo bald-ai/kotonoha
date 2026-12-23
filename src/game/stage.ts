@@ -272,6 +272,8 @@ export class Stage {
     const c = this.ctx, i = c.items.pick(x, y, c.cam, c.app.input.touch), t = i && this.things.get(i.id);
     return t && (t.active() || t.soon?.()) ? t : (this.looking?.tag && this.looking.tag.active() && this.looking.covers(x, y) ? this.looking.tag : null);
   }
+  /** A leaf dropped on something that is no target, but has an answer of its own (InteractDef.given), exactly as when she clicks it with the leaf in her hand. */
+  answers(item: string, x: number, y: number): boolean { const i = this.ctx.items.pick(x, y, this.ctx.cam, this.ctx.app.input.touch); return i?.def.given?.(item) === true; }
   /** Something asks for this sign with a tag here, so only the wind may confirm it. */
   asksFor(sign: string): boolean { return this.sets.some((s) => !s.done && s.def.tags.some((t) => ([] as string[]).concat(t.is as string | string[]).includes(sign))); }
   private joinHooks: ((char: string, parts: readonly string[]) => boolean | void)[] = [];

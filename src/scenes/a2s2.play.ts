@@ -106,9 +106,11 @@ export class Play {
   // ───────────────────────────────────────── the pools
   private pools(): void {
     const c = this.ctx, free = () => !this.show && !this.cup.open && !this.moon.open && !c.app.input.locked;
-    c.interact({ id: 'cup', at: [CUP.x, CUP.y + 0.35, CUP.z], r: 1.35, remote: true, priority: 0.1, when: free, use: () => { void this.visit(this.cup); } });
-    c.interact({ id: 'moon', at: [POOL.x - 3.2, WATER, POOL.z + 2], r: 3.0, remote: true, when: free, use: () => { void this.visit(this.moon); } });
-    c.interact({ id: 'moon2', at: [POOL.x + 3.4, WATER, POOL.z + 2], r: 2.6, remote: true, when: free, use: () => { void this.visit(this.moon); } });
+    // with a leaf in her hand, or with a leaf dropped on the water: the leaf lies on it already, and what is missing is the word
+    const with_ = (p: EchoPool) => (leaf: string): boolean => { if (p.open || this.show) return false; game.hold(null); p.lay(leaf); void this.visit(p); return true; };
+    c.interact({ id: 'cup', at: [CUP.x, CUP.y + 0.35, CUP.z], r: 1.35, remote: true, priority: 0.1, when: free, use: () => { void this.visit(this.cup); }, given: with_(this.cup) });
+    c.interact({ id: 'moon', at: [POOL.x - 3.2, WATER, POOL.z + 2], r: 3.0, remote: true, when: free, use: () => { void this.visit(this.moon); }, given: with_(this.moon) });
+    c.interact({ id: 'moon2', at: [POOL.x + 3.4, WATER, POOL.z + 2], r: 2.6, remote: true, when: free, use: () => { void this.visit(this.moon); }, given: with_(this.moon) });
     for (const p of [this.cup, this.moon]) { p.before = (r, a) => this.answer(p, r, a.leaf); p.arrived = (l, r) => this.comment(p, l, r); p.opened = async () => { if (p === this.moon && !this.is('hand')) await this.callIt(); await this.twoDrops(p); }; }
   }
   private async visit(p: EchoPool): Promise<void> {

@@ -106,12 +106,14 @@ export class Story {
   }
   /** Where the camera rests: on the rail; when the road is open, a little wider, so that she sees it. */
   private rest(seconds: number): void { void this.ctx.cam.play(this.step >= 8 ? 'free' : 'rail', seconds); }
-  private leadT = 0; private lit = 0;
-  /** The play is over and the stage is hers. When she does nothing with it for a while, or walks to the end of the boards, the road of the moon shows its first steps, one light after the other. */
+  private leadT = 0; private guide = -1; private steps_ = 0;
+  /** The play is over and the stage is hers. When she does nothing with it for a while, or walks to the end of the boards, a warm light sets out along the road of the moon, again and again. */
   private lead(dt: number): void {
-    const p = this.ctx.player.pos, t = this.c.t; if (this.step < 8 || !t.rail.open || t.playing || !this.hands) { this.leadT = 0; return; }
-    if ((this.leadT += dt * (p.x > 8.6 && p.z < 2.2 ? 6 : 1)) < 22) return; this.leadT = 21.3;
-    const u = (this.lit++ % 7) / 6; fx.sparkle([AT.road[0] + 0.4 + (AT.away[0] - AT.road[0]) * u * 0.55, 0.35, AT.road[2] + (AT.away[2] - AT.road[2]) * u * 0.55], { size: 0.8 + u * 0.7, n: 7, quiet: this.lit % 7 !== 1 });
+    const p = this.ctx.player.pos, { t, glows, river } = this.c, off = (): void => { if (this.leadT > 22 && this.guide >= 0) glows.set(this.guide, 0, -50, 0, 0.1, 0); this.leadT = 0; };
+    if (this.step < 8 || !t.rail.open || t.playing || !this.hands) { off(); return; } if (this.leadT < 22) { this.leadT += dt * (p.x > 8.6 && p.z < 2.6 ? 8 : 1); this.steps_ = 0; if (this.leadT < 22) return; this.leadT = 22.001; }
+    if (this.guide < 0) this.guide = glows.add(); this.leadT += dt; const u = Math.min(1, (this.leadT - 22) / 3.6), k = Math.sin(u * Math.PI), x = AT.road[0] + 0.4 + (AT.away[0] - AT.road[0]) * u * 0.7, z = AT.road[2] + (AT.away[2] - AT.road[2]) * u * 0.7;
+    glows.set(this.guide, x, 0.45, z, 1.5 + u, 0.95 * k, 1.0, 0.66, 0.28); if (Math.floor(u * 6) > this.steps_) { this.steps_ = Math.floor(u * 6); river.ring(x, z, 0.8); fx.sparkle([x, 0.5, z], { size: 0.8 + u, n: 6, quiet: this.steps_ !== 1 }); }
+    if (this.leadT > 27.5) { this.leadT = 22.001; this.steps_ = 0; }
   }
   private inFront = 0;
   /** She never stands before the words one needs: after a moment she goes back to her place beside the stage. */
