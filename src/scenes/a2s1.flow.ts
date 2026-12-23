@@ -156,7 +156,7 @@ export class Flow {
     const { ctx } = this, can = (a: number, b: number) => () => !this.busy && !this.trip && this.state >= a && this.state <= b;
     ctx.interact({ id: 'crank', at: this.crank, lift: 0, r: 0.8, stand: [-4.75, 9.1], priority: 0.05, when: can(3, 4), use: () => this.turnCrank() });
     ctx.interact({ id: 'nagi', at: this.nagi, lift: 1.0, r: 0.85, remote: true, priority: -0.1, when: can(0, 9), use: () => this.greet() });
-    ctx.interact({ id: 'bag', at: ctx.player, lift: 0.45, r: 0.42, remote: true, priority: 0.12, when: can(1, 9), use: () => this.bag() });
+    ctx.interact({ id: 'bag', at: ctx.player, lift: 0.45, r: 0.42, remote: true, priority: 0.12, when: () => !this.busy && !this.trip && this.state >= 1 && !this.g.is('bag'), use: () => this.bag() });                   // once; from then on a click there calls the fox, as everywhere
     for (const [i, p] of AT.posts.entries()) ctx.interact({ id: `post${i}`, at: [p[0], 2.4, p[2]], r: 1.5, remote: true, priority: -0.2, when: can(3, 9), use: () => this.bridge() });
     ctx.interact({ id: 'logs', at: { pos: new Vector3(-6.2, 0.4, -2.8) }, lift: 0, r: 2.6, remote: true, when: () => this.state === 6 && !this.busy, use: () => this.bow() });
     ctx.interact({ id: 'heron', at: this.heron, lift: 0.9, r: 0.6, remote: true, priority: -0.1, when: can(3, 9), use: async () => { this.heron.pose = 'tuck'; audio.sfx('crow', { gain: 0.3, pitch: -4 }); await ctx.wait(1.6); this.heron.pose = 'stand'; } });
@@ -343,7 +343,7 @@ export class Flow {
     nagi.lookAt(this.her); await nagi.play((['shake', 'sniff', 'oar', 'count'] as const)[this.greeted++ % 4]); await ctx.wait(0.2); nagi.lookAt(null);
   }
   private greeted = 0;
-  private async bag(): Promise<void> { const { her } = this; her.nose = 1; void this.g.tell('s21.bag'); audio.sfx('fox', { gain: 0.5 }); if (Math.hypot(her.pos.x - this.nagi.pos.x, her.pos.z - this.nagi.pos.z) < 3.2 && !this.nagi.act) { this.nagi.lookAt(her); await this.nagi.play('sniff'); this.nagi.lookAt(null); } else await her.play('pat'); her.nose = 0.6; }
+  private async bag(): Promise<void> { const { her } = this; this.g.mark('bag'); her.nose = 1; void this.g.tell('s21.bag'); audio.sfx('fox', { gain: 0.5 }); if (Math.hypot(her.pos.x - this.nagi.pos.x, her.pos.z - this.nagi.pos.z) < 3.2 && !this.nagi.act) { this.nagi.lookAt(her); await this.nagi.play('sniff'); this.nagi.lookAt(null); } else await her.play('pat'); her.nose = 0.6; }
   /** はし？ ない！ */
   private async bridge(): Promise<void> {
     const { nagi } = this, fury = nagi.fury, base = nagi.base; nagi.settle('row'); nagi.fury = 1; nagi.tempo = 3.2; audio.sfx('row'); void this.say.say('n.hashi', { now: true }); for (let i = 0; i < 5; i++) { this.boat.bump(0.05 * (i % 2 ? 1 : -1), 0.05); await this.ctx.wait(0.42); } nagi.tempo = 1; nagi.fury = fury; nagi.settle('innocent'); await this.ctx.wait(1.6); nagi.settle(base === 'innocent' ? 'ride' : base);
