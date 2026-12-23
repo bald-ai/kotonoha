@@ -15,12 +15,16 @@
  *    `g.group(() => { ... })` returns one Part for everything made inside, so whole assemblies move together.
  *  - You never write normals: they are derived from the faces when baking. Faces that share vertices are smooth,
  *    faces that don't are hard. Force it with { flat: true } or part.flat() / part.smooth(creaseDegrees).
- *  - Each primitive gets its own object id, which is what draws an ink line around it.
- *    Use g.group(fn, { oneId: true }) when parts should melt into one outline (e.g. the clumps of one tree crown).
+ *  - Each primitive gets its own object id, which is what draws an ink line around it. Parts made inside g.group() get a fainter
+ *    line between each other and a full one around the group. g.group(fn, { oneId: true }) melts them into one outline
+ *    (the clumps of one tree crown). `line: 'bold'` for heroes, 'thin' for scenery, 'use' for what the player can use.
  *
  * VERTEX FORMAT (the whole game uses it)
  *   position f32x3 · normal f32x3 · color u8x4 normalised (rgb = display-space colour, a = baked ambient shade)
- *   aux u8x4 as plain 0..255 floats: x = word/reveal channel, y = wind sway, z = surface kind, w = object id
+ *   aux u8x4 as plain 0..255 floats: x = word/reveal channel (0..63) + 64 * line rank (0..3), y = wind sway, z = surface kind,
+ *     w = object id: 4 * block + part. Same block = parts of one thing
+ *   uv f32x2: along, across. ribbon/tube: metres along, 0..1 across/around. lathe/cyl/cone: 0..1 around, 0..1 up the profile.
+ *     box/extrude/plate: metres. sheet: u, v. terrain: x, z
  *   bone u8x4 (only when a joint was painted, see core/puppet.ts): x = joint, y = second joint, z = weight of the second
  */
 import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from 'three';
@@ -35,8 +39,11 @@ export type Col = string | number | readonly [number, number, number];
 export const KIND = {
   matte: 0, foliage: 1, water: 2, emissive: 3, paper: 4, cloth: 5, stone: 6, wood: 7,
   snow: 8, ground: 9, metal: 10, ink: 11, skin: 12, glass: 13, sky: 14, cloud: 15,
+  /** cliffs and mountains with brush texture */ rock: 16, straw: 17, roof: 18, waterfall: 19, /** patterned cloth */ pattern: 20, gold: 21, /** the letter and the fox: writing shows through */ letter: 22,
 } as const;
 export type Kind = keyof typeof KIND;
+export const LINE = { thin: 0, normal: 1, bold: 2, use: 3 } as const;
+export type Line = keyof typeof LINE;
 
 /** Reveal channel 0: the unnamed world. Scenes open it bit by bit. */
 export const CH_WORLD = 0;
@@ -55,6 +62,8 @@ export interface Brush {
   kind?: Kind;
   /** Object id 1..255 for ink outlines; 0 = never outlined against neighbours; undefined = a fresh id per primitive. */
   id?: number | undefined;
+  /** Weight of its ink line: 'thin' scenery, 'normal' (default), 'bold' heroes and landmarks, 'use' = doubles while the player can use it. */
+  line?: Line;
   /** Joint this belongs to, for characters (rig.id.head). See core/puppet.ts. */
   joint?: number;
 }
@@ -352,7 +361,8 @@ export class Part {
     for (let i = this.v0 * 4, e = this.v1 * 4; i < e; i += 4) {
       if (c) { col[i] = b255(c[0]); col[i + 1] = b255(c[1]); col[i + 2] = b255(c[2]); }
       if (b.shade !== undefined) col[i + 3] = b255(b.shade);
-      if (b.word !== undefined) aux[i] = b.word;
+      if (b.word !== undefined) aux[i] = (aux[i] & 192) | b.word;
+      if (b.line !== undefined) aux[i] = (aux[i] & 63) | (LINE[b.line] << 6);
       if (b.sway !== undefined) aux[i + 1] = b255(b.sway);
       if (b.kind !== undefined) aux[i + 2] = KIND[b.kind];
       if (b.id !== undefined) aux[i + 3] = b.id;
@@ -407,11 +417,11 @@ export class Part {
   flat(): this {
     this.mustBeLast('flat');
     const g = this.g, n = this.i1 - this.i0, src = g.idx.slice(this.i0, this.i1), base = this.v0, m = this.v1 - this.v0;
-    const p = g.pos.slice(base * 3, this.v1 * 3), c = g.col.slice(base * 4, this.v1 * 4), a = g.aux.slice(base * 4, this.v1 * 4), j = g.bon.slice(base * 4, this.v1 * 4);
+    const p = g.pos.slice(base * 3, this.v1 * 3), c = g.col.slice(base * 4, this.v1 * 4), a = g.aux.slice(base * 4, this.v1 * 4), j = g.bon.slice(base * 4, this.v1 * 4), t = g.uvs.slice(base * 2, this.v1 * 2);
     g.reserve(Math.max(0, n - m), 0);
     for (let i = 0; i < n; i++) {
       const s = src[i] - base, d = base + i;
-      g.pos.set(p.subarray(s * 3, s * 3 + 3), d * 3); g.col.set(c.subarray(s * 4, s * 4 + 4), d * 4); g.aux.set(a.subarray(s * 4, s * 4 + 4), d * 4); g.bon.set(j.subarray(s * 4, s * 4 + 4), d * 4);
+      g.pos.set(p.subarray(s * 3, s * 3 + 3), d * 3); g.col.set(c.subarray(s * 4, s * 4 + 4), d * 4); g.aux.set(a.subarray(s * 4, s * 4 + 4), d * 4); g.bon.set(j.subarray(s * 4, s * 4 + 4), d * 4); g.uvs[d * 2] = t[s * 2]; g.uvs[d * 2 + 1] = t[s * 2 + 1];
       g.grp[d] = d; g.idx[this.i0 + i] = d;
     }
     g.nv = this.v1 = base + n;
@@ -450,12 +460,12 @@ export class Part {
     const g = this.g, base = this.v0, n = this.v1 - base, map = new Map<string, number>(), to = new Int32Array(n), gmap = new Map<number, number>();
     let k = 0;
     for (let i = 0; i < n; i++) {
-      const v = base + i, c = v * 4, key = `${g.grp[v]},${g.col[c]},${g.col[c + 1]},${g.col[c + 2]},${g.col[c + 3]},${g.aux[c]},${g.aux[c + 1]},${g.aux[c + 2]},${g.aux[c + 3]},${g.bon[c]},${g.bon[c + 1]},${g.bon[c + 2]}`;
+      const v = base + i, c = v * 4, key = `${g.grp[v]},${g.col[c]},${g.col[c + 1]},${g.col[c + 2]},${g.col[c + 3]},${g.aux[c]},${g.aux[c + 1]},${g.aux[c + 2]},${g.aux[c + 3]},${g.bon[c]},${g.bon[c + 1]},${g.bon[c + 2]},${Math.round(g.uvs[v * 2] * 512)},${Math.round(g.uvs[v * 2 + 1] * 512)}`;
       let t = map.get(key);
       if (t === undefined) {
         t = k++; map.set(key, t);
         const d = base + t, group = g.grp[v];
-        g.pos.copyWithin(d * 3, v * 3, v * 3 + 3); g.col.copyWithin(d * 4, c, c + 4); g.aux.copyWithin(d * 4, c, c + 4); g.bon.copyWithin(d * 4, c, c + 4);
+        g.pos.copyWithin(d * 3, v * 3, v * 3 + 3); g.col.copyWithin(d * 4, c, c + 4); g.aux.copyWithin(d * 4, c, c + 4); g.bon.copyWithin(d * 4, c, c + 4); g.uvs.copyWithin(d * 2, v * 2, v * 2 + 2);
         let gr = gmap.get(group); if (gr === undefined) { gr = d; gmap.set(group, d); }
         g.grp[d] = gr;
       }
@@ -480,6 +490,7 @@ export class Part {
           const t = (h - g.pos[a * 3 + k]) / (g.pos[b2 * 3 + k] - g.pos[a * 3 + k]);
           g.reserve(1, 0); m = g.nv++;
           for (let j = 0; j < 3; j++) g.pos[m * 3 + j] = lerp(g.pos[a * 3 + j], g.pos[b2 * 3 + j], t);
+          for (let j = 0; j < 2; j++) g.uvs[m * 2 + j] = lerp(g.uvs[a * 2 + j], g.uvs[b2 * 2 + j], t);
           for (let j = 0; j < 4; j++) { g.col[m * 4 + j] = Math.round(lerp(g.col[a * 4 + j], g.col[b2 * 4 + j], t)); g.aux[m * 4 + j] = j === 1 ? Math.round(lerp(g.aux[a * 4 + j], g.aux[b2 * 4 + j], t)) : g.aux[a * 4 + j]; g.bon[m * 4 + j] = j === 2 ? Math.round(lerp(g.bon[a * 4 + j], g.bon[b2 * 4 + j], t)) : g.bon[a * 4 + j]; }
           g.grp[m] = m; made.set(key, m);
         }
@@ -513,7 +524,7 @@ export class Part {
   copy(): Part {
     const g = this.g, n = this.v1 - this.v0, m = this.i1 - this.i0, v = g.nv, i0 = g.ni;
     g.reserve(n, m);
-    g.pos.copyWithin(v * 3, this.v0 * 3, this.v1 * 3); g.col.copyWithin(v * 4, this.v0 * 4, this.v1 * 4); g.aux.copyWithin(v * 4, this.v0 * 4, this.v1 * 4); g.bon.copyWithin(v * 4, this.v0 * 4, this.v1 * 4);
+    g.pos.copyWithin(v * 3, this.v0 * 3, this.v1 * 3); g.col.copyWithin(v * 4, this.v0 * 4, this.v1 * 4); g.aux.copyWithin(v * 4, this.v0 * 4, this.v1 * 4); g.bon.copyWithin(v * 4, this.v0 * 4, this.v1 * 4); g.uvs.copyWithin(v * 2, this.v0 * 2, this.v1 * 2);
     for (let i = 0; i < n; i++) g.grp[v + i] = g.grp[this.v0 + i] - this.v0 + v;
     for (let i = 0; i < m; i++) g.idx[i0 + i] = g.idx[this.i0 + i] - this.v0 + v;
     g.nv += n; g.ni += m;
@@ -552,6 +563,7 @@ export class Geo {
   col = new Uint8Array(4 * 1024);
   aux = new Uint8Array(4 * 1024);
   bon = new Uint8Array(4 * 1024);
+  uvs = new Float32Array(2 * 1024);
   /** A joint was painted somewhere: bake() adds the bone attribute. */
   boned = false;
   /** Smoothing group: vertices with the same group share one normal. */
@@ -560,14 +572,16 @@ export class Geo {
   nv = 0;
   ni = 0;
   readonly rnd: Rng;
-  private brush: Brush = { color: '#c9bfa8', shade: 1, word: CH_WORLD, sway: 0, kind: 'matte', id: undefined };
-  private nextId: number;
+  private brush: Brush = { color: '#c9bfa8', shade: 1, word: CH_WORLD, sway: 0, kind: 'matte', id: undefined, line: 'normal' };
+  private block: number;
+  /** Inside a group: the block its parts share, and how many parts it has so far. */
+  private shared: { block: number; n: number } | null = null;
   private c0 = 0; private c1 = 0; private c2 = 0; private c3 = 255;
   private a0 = 0; private a1 = 0; private a2 = 0; private a3 = 0; private j0 = 0;
 
   constructor(readonly seed = 1) {
     this.rnd = rng(seed);
-    this.nextId = 1 + Math.floor(hash3(seed, 11, 3) * 254);
+    this.block = 1 + Math.floor(hash3(seed, 11, 3) * 62);
   }
 
   /** Number of triangles so far. */
@@ -576,18 +590,20 @@ export class Geo {
   /** Set the brush for everything that follows (merged into the current one). */
   paint(b: Brush): this { this.brush = { ...this.brush, ...b }; return this; }
 
-  /** A new outline id, if you want to share one between several calls. */
-  newId(): number { const i = this.nextId; this.nextId = i >= 255 ? 1 : i + 1; return i; }
+  /** A new outline id, if you want to share one between several calls (4..255; id + 1..3 are other parts of the same thing). */
+  newId(): number { this.block = this.block >= 63 ? 1 : this.block + 1; return this.block * 4; }
+  private autoId(): number { const s = this.shared; return s ? s.block * 4 + (s.n++ & 3) : this.newId(); }
 
   /**
    * Everything drawn inside fn becomes one Part. The brush you pass applies inside only.
-   * oneId: the pieces share one outline id, so no ink lines are drawn where they meet.
+   * Its pieces belong together: a full line around the group, fainter ones between the pieces, or none with oneId: true.
    */
   group(fn: () => void, b?: Brush & { oneId?: boolean }): Part {
-    const keep = this.brush, v = this.nv, i = this.ni;
-    if (b) { const { oneId, ...rest } = b; this.brush = { ...keep, ...rest }; if (oneId) this.brush.id = this.newId(); }
+    const keep = this.brush, was = this.shared, v = this.nv, i = this.ni;
+    this.shared = { block: this.newId() >> 2, n: 0 };
+    if (b) { const { oneId, ...rest } = b; this.brush = { ...keep, ...rest }; if (oneId) this.brush.id = this.shared.block * 4; }
     fn();
-    this.brush = keep;
+    this.brush = keep; this.shared = was;
     return new Part(this, v, this.nv, i, this.ni);
   }
 
@@ -600,6 +616,7 @@ export class Geo {
       const c = new Uint8Array(n * 4); c.set(this.col); this.col = c;
       const a = new Uint8Array(n * 4); a.set(this.aux); this.aux = a;
       const j = new Uint8Array(n * 4); j.set(this.bon); this.bon = j;
+      const t = new Float32Array(n * 2); t.set(this.uvs); this.uvs = t;
       const g = new Uint32Array(n); g.set(this.grp); this.grp = g;
     }
     if (this.ni + i > this.idx.length) { const x = new Uint32Array(Math.max(this.ni + i, this.idx.length * 2)); x.set(this.idx); this.idx = x; }
@@ -608,15 +625,17 @@ export class Geo {
   begin(o?: Brush): { v: number; i: number } {
     const b = o ? { ...this.brush, ...stripUndef(o) } : this.brush, c = rgb(b.color!);
     this.c0 = b255(c[0]); this.c1 = b255(c[1]); this.c2 = b255(c[2]); this.c3 = b255(b.shade!);
-    this.a0 = b.word!; this.a1 = b255(b.sway!); this.a2 = KIND[b.kind!]; this.a3 = b.id === undefined ? this.newId() : b.id;
+    if (b.word! < 0 || b.word! > 63) throw new Error(`Geo: word channel ${b.word} is not 0..63`);
+    this.a0 = b.word! + (LINE[b.line!] << 6); this.a1 = b255(b.sway!); this.a2 = KIND[b.kind!]; this.a3 = b.id === undefined ? this.autoId() : b.id;
     this.j0 = b.joint ?? 0; if (b.joint !== undefined) this.boned = true;
     return { v: this.nv, i: this.ni };
   }
   end(s: { v: number; i: number }): Part { return new Part(this, s.v, this.nv, s.i, this.ni); }
   /** Add a vertex with the current brush; returns its index. Reuse the index to shade smoothly, add it again for a hard edge. */
-  v(x: number, y: number, z: number): number {
+  v(x: number, y: number, z: number, u = 0, w = 0): number {
     if ((this.nv + 1) * 3 > this.pos.length) this.reserve(1, 0);
     const i = this.nv++, p = i * 3, c = i * 4;
+    this.uvs[i * 2] = u; this.uvs[i * 2 + 1] = w;
     this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z;
     this.col[c] = this.c0; this.col[c + 1] = this.c1; this.col[c + 2] = this.c2; this.col[c + 3] = this.c3;
     this.aux[c] = this.a0; this.aux[c + 1] = this.a1; this.aux[c + 2] = this.a2; this.aux[c + 3] = this.a3;
@@ -648,7 +667,7 @@ export class Geo {
     const tris = triangulate(flat);
     for (let side = 0; side < (o?.double ? 2 : 1); side++) {
       const v = this.nv;
-      for (const p of pts) this.v(p[0], p[1], p[2]);
+      pts.forEach((p, i) => this.v(p[0], p[1], p[2], flat[i][0], flat[i][1]));
       for (const [a, b, c] of tris) if (side) this.t(v + a, v + c, v + b); else this.t(v + a, v + b, v + c);
     }
     return this.end(s);
@@ -660,7 +679,7 @@ export class Geo {
   box(w: number, h: number, d: number, o?: BoxOpts): Part {
     const s = this.begin(o), x = w / 2, z = d / 2, b = Math.min(o?.bevel ?? 0, x * 0.98, z * 0.98, h * 0.49);
     if (b <= 0) {
-      const f = (p: V3[]) => { const v = this.nv; for (const q of p) this.v(q[0], q[1], q[2]); this.q(v, v + 1, v + 2, v + 3); };
+      const f = (p: V3[]) => { const v = this.nv, a = dist(p[0], p[1]), b2 = dist(p[1], p[2]); p.forEach((q, i) => this.v(q[0], q[1], q[2], i === 1 || i === 2 ? a : 0, i > 1 ? b2 : 0)); this.q(v, v + 1, v + 2, v + 3); };
       f([[-x, 0, z], [x, 0, z], [x, h, z], [-x, h, z]]); f([[x, 0, -z], [-x, 0, -z], [-x, h, -z], [x, h, -z]]);
       f([[x, 0, z], [x, 0, -z], [x, h, -z], [x, h, z]]); f([[-x, 0, -z], [-x, 0, z], [-x, h, z], [-x, h, -z]]);
       f([[-x, h, z], [x, h, z], [x, h, -z], [-x, h, -z]]); f([[-x, 0, -z], [x, 0, -z], [x, 0, z], [-x, 0, z]]);
@@ -672,13 +691,14 @@ export class Geo {
       // Orient outward: compare the face normal with the direction from the box centre.
       const u = sub(p[1], p[0]), v = sub(p[2], p[0]), n = cross(u, v), m = p.reduce((a, q) => [a[0] + q[0] / p.length, a[1] + q[1] / p.length, a[2] + q[2] / p.length] as V3, [0, -h / 2, 0] as V3);
       if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) p.reverse();
-      const i = p.map((q) => vert(q));
+      const ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
+      const i = p.map((q) => (ay >= ax && ay >= az ? vert(q, q[0], q[2]) : ax >= az ? vert(q, q[2], q[1]) : vert(q, q[0], q[1])));
       if (i.length === 3) this.t(i[0], i[1], i[2]); else this.q(i[0], i[1], i[2], i[3]);
     };
     const shared = new Map<string, number>();
-    const vert = (q: V3) => {
-      if (!o?.smooth) return this.v(q[0], q[1], q[2]);
-      const k = `${q[0].toFixed(5)},${q[1].toFixed(5)},${q[2].toFixed(5)}`; let i = shared.get(k); if (i === undefined) shared.set(k, (i = this.v(q[0], q[1], q[2]))); return i;
+    const vert = (q: V3, u: number, w2: number) => {
+      if (!o?.smooth) return this.v(q[0], q[1], q[2], u, w2);
+      const k = `${q[0].toFixed(5)},${q[1].toFixed(5)},${q[2].toFixed(5)}`; let i = shared.get(k); if (i === undefined) shared.set(k, (i = this.v(q[0], q[1], q[2], u, w2))); return i;
     };
     for (const e of [-1, 1]) {
       face(c(e, -1, -1, 0), c(e, 1, -1, 0), c(e, 1, 1, 0), c(e, -1, 1, 0));
@@ -714,8 +734,11 @@ export class Geo {
   lathe(profile: readonly V2[], o: LatheOpts = {}): Part {
     const s = this.begin(o), n = Math.max(3, o.sides ?? 16), cosC = Math.cos(deg(o.crease ?? 40)), m = profile.length;
     const sn: number[] = [], cs: number[] = [];
-    for (let i = 0; i < n; i++) { const a = (i / n) * TAU; sn.push(Math.sin(a)); cs.push(Math.cos(a)); }
-    const ring = (r: number, y: number) => { const v = this.nv; for (let i = 0; i < n; i++) this.v(sn[i] * r, y, cs[i] * r); return v; };
+    for (let i = 0; i <= n; i++) { const a = ((i % n) / n) * TAU; sn.push(Math.sin(a)); cs.push(Math.cos(a)); }
+    const len = [0]; for (let k = 1; k < m; k++) len.push(len[k - 1] + Math.hypot(profile[k][0] - profile[k - 1][0], profile[k][1] - profile[k - 1][1]));
+    const V = (k: number) => len[k] / (len[m - 1] || 1);
+    // One more vertex than sides, so uv can run 0..1; the last shares its normal with the first and no seam shows.
+    const ring = (r: number, y: number, k: number) => { const v = this.nv; for (let i = 0; i <= n; i++) this.v(sn[i] * r, y, cs[i] * r, i / n, V(k)); this.grp[v + n] = v; return v; };
     let prev = -1, prevPole = false;
     for (let k = 0; k + 1 < m; k++) {
       const [ra, ya] = profile[k], [rb, yb] = profile[k + 1], dr = rb - ra, dy = yb - ya, L = Math.hypot(dr, dy);
@@ -726,16 +749,16 @@ export class Geo {
       if (k > 0) { const [r0, y0] = profile[k - 1], l = Math.hypot(ra - r0, ya - y0) || 1; hard = ((ra - r0) * dr + (ya - y0) * dy) / (l * L) < cosC; }
       if (o.flat) {
         for (let i = 0; i < n; i++) {
-          const j = (i + 1) % n, P = (r: number, y: number, a: number) => this.v(sn[a] * r, y, cs[a] * r);
-          if (pa) this.t(P(0, ya, 0), P(rb, yb, j), P(rb, yb, i)); else if (pb) this.t(P(ra, ya, i), P(ra, ya, j), P(0, yb, 0)); else this.q(P(ra, ya, i), P(ra, ya, j), P(rb, yb, j), P(rb, yb, i));
+          const j = i + 1, P = (r: number, y: number, a: number, e: number) => this.v(sn[a] * r, y, cs[a] * r, a / n, V(e));
+          if (pa) this.t(P(0, ya, i, k), P(rb, yb, j, k + 1), P(rb, yb, i, k + 1)); else if (pb) this.t(P(ra, ya, i, k), P(ra, ya, j, k), P(0, yb, i, k + 1)); else this.q(P(ra, ya, i, k), P(ra, ya, j, k), P(rb, yb, j, k + 1), P(rb, yb, i, k + 1));
         }
         continue;
       }
       let a = prev, aPole = prevPole;
-      if (a < 0 || hard) { aPole = pa && !steep; a = pa && !steep ? this.v(0, ya, 0) : ring(ra, ya); }
-      const bPole = pb && !steep, b = bPole ? this.v(0, yb, 0) : ring(rb, yb);
+      if (a < 0 || hard) { aPole = pa && !steep; a = pa && !steep ? this.v(0, ya, 0, 0.5, V(k)) : ring(ra, ya, k); }
+      const bPole = pb && !steep, b = bPole ? this.v(0, yb, 0, 0.5, V(k + 1)) : ring(rb, yb, k + 1);
       for (let i = 0; i < n; i++) {
-        const j = (i + 1) % n;
+        const j = i + 1;
         if (pa) this.t(aPole ? a : a + i, b + j, b + i); else if (pb) this.t(a + i, a + j, bPole ? b : b + i); else this.q(a + i, a + j, b + j, b + i);
       }
       prev = b; prevPole = bPole;
@@ -764,13 +787,16 @@ export class Geo {
     const orient = (p: readonly V2[], want: number) => (Math.sign(area2(p)) === want ? [...p] : [...p].reverse());
     const outer = orient(dedupe(outline), -1), holes = (o.holes ?? []).map((q) => orient(dedupe(q), 1)), rings = [outer, ...holes];
     const wall = (p: readonly V2[], q: readonly V2[], ya: number, yb: number) => {
-      const n = p.length, L: number[] = [], R: number[] = [], La: number[] = [], Ra: number[] = [];
+      const n = p.length, L: number[] = [], R: number[] = [], La: number[] = [], Ra: number[] = []; let run = 0;
       for (let i = 0; i < n; i++) {
         const a = p[(i + n - 1) % n], c = p[i], d = p[(i + 1) % n], ux = c[0] - a[0], uz = c[1] - a[1], vx = d[0] - c[0], vz = d[1] - c[1];
         const hard = (ux * vx + uz * vz) / ((Math.hypot(ux, uz) || 1) * (Math.hypot(vx, vz) || 1)) < cosC;
-        L[i] = this.v(c[0], ya, c[1]); La[i] = this.v(q[i][0], yb, q[i][1]);
-        if (hard) { R[i] = this.v(c[0], ya, c[1]); Ra[i] = this.v(q[i][0], yb, q[i][1]); } else { R[i] = L[i]; Ra[i] = La[i]; }
+        run += Math.hypot(ux, uz);
+        L[i] = this.v(c[0], ya, c[1], run, ya); La[i] = this.v(q[i][0], yb, q[i][1], run, yb);
+        // the first corner is also where the outline closes: it needs its own start value
+        if (hard || i === 0) { const u0 = i === 0 ? Math.hypot(ux, uz) : run; R[i] = this.v(c[0], ya, c[1], u0, ya); Ra[i] = this.v(q[i][0], yb, q[i][1], u0, yb); if (!hard) { this.grp[R[i]] = L[i]; this.grp[Ra[i]] = La[i]; } } else { R[i] = L[i]; Ra[i] = La[i]; }
       }
+      this.uvs[L[0] * 2] = this.uvs[La[0] * 2] = run + this.uvs[R[0] * 2];
       for (let i = 0; i < n; i++) { const j = (i + 1) % n; this.q(R[i], L[j], La[j], Ra[i]); }
     };
     const inset = rings.map((r) => (b > 0 ? offset(r, b) : r));
@@ -778,7 +804,7 @@ export class Geo {
     const all = inset.flat(), tris = triangulateHoles(inset[0], inset.slice(1));
     for (const top of o.noBase ? [true] : [true, false]) {
       const v = this.nv, y = top ? h : 0;
-      for (const p of all) this.v(p[0], y, p[1]);
+      for (const p of all) this.v(p[0], y, p[1], p[0], p[1]);
       for (const [a, c, d] of tris) if (top) this.t(v + a, v + c, v + d); else this.t(v + a, v + d, v + c);
     }
     return this.end(s);
@@ -791,13 +817,15 @@ export class Geo {
   /** Pipe along points. r may be a number or (t 0..1) => radius. Use curve() for smooth paths. */
   tube(path: readonly V3[], r: number | ((t: number) => number), o: TubeOpts = {}): Part {
     const s = this.begin(o), n = Math.max(3, o.sides ?? 6), m = path.length, closed = !!o.closed, R = typeof r === 'number' ? () => r : r;
-    const F = frames(path, closed), rings: number[] = [];
+    const F = frames(path, closed), rings: number[] = []; let run = 0;
     for (let k = 0; k < m; k++) {
-      const rad = R(m > 1 ? k / (closed ? m : m - 1) : 0), f = F[k], p = path[k];
-      rings.push(this.nv);
-      for (let i = 0; i < n; i++) { const a = (i / n) * TAU, x = Math.cos(a) * rad, y = Math.sin(a) * rad; this.v(p[0] + f.n[0] * x + f.b[0] * y, p[1] + f.n[1] * x + f.b[1] * y, p[2] + f.n[2] * x + f.b[2] * y); }
+      const rad = R(m > 1 ? k / (closed ? m : m - 1) : 0), f = F[k], p = path[k], v0 = this.nv;
+      if (k) run += dist(p, path[k - 1]);
+      rings.push(v0);
+      for (let i = 0; i <= n; i++) { const a = ((i % n) / n) * TAU, x = Math.cos(a) * rad, y = Math.sin(a) * rad; this.v(p[0] + f.n[0] * x + f.b[0] * y, p[1] + f.n[1] * x + f.b[1] * y, p[2] + f.n[2] * x + f.b[2] * y, run, i / n); }
+      this.grp[v0 + n] = v0;
     }
-    for (let k = 0; k + 1 < m + (closed ? 1 : 0); k++) { const a = rings[k], b = rings[(k + 1) % m]; for (let i = 0; i < n; i++) { const j = (i + 1) % n; this.q(a + i, a + j, b + j, b + i); } }
+    for (let k = 0; k + 1 < m + (closed ? 1 : 0); k++) { const a = rings[k], b = rings[(k + 1) % m]; for (let i = 0; i < n; i++) this.q(a + i, a + i + 1, b + i + 1, b + i); }
     if (!closed && o.caps !== false) for (const e of [0, m - 1]) {
       const src = rings[e], v = this.nv;
       for (let i = 0; i < n; i++) this.v(this.pos[(src + i) * 3], this.pos[(src + i) * 3 + 1], this.pos[(src + i) * 3 + 2]);
@@ -810,11 +838,12 @@ export class Geo {
   ribbon(path: readonly V3[], w: number | ((t: number) => number), o: RibbonOpts = {}): Part {
     const s = this.begin(o), m = path.length, up = o.up ?? [0, 1, 0], W = typeof w === 'number' ? () => w : w, closed = !!o.closed;
     for (let side = 0; side < (o.double === false ? 1 : 2); side++) {
-      const v = this.nv;
+      const v = this.nv; let run = 0;
       for (let k = 0; k < m; k++) {
+        if (k) run += dist(path[k], path[k - 1]);
         const a = path[closed ? (k + m - 1) % m : Math.max(0, k - 1)], b = path[closed ? (k + 1) % m : Math.min(m - 1, k + 1)], p = path[k];
         const r = norm(cross(sub(b, a), up)), h = W(m > 1 ? k / (m - 1) : 0) / 2;
-        this.v(p[0] - r[0] * h, p[1] - r[1] * h, p[2] - r[2] * h); this.v(p[0] + r[0] * h, p[1] + r[1] * h, p[2] + r[2] * h);
+        this.v(p[0] - r[0] * h, p[1] - r[1] * h, p[2] - r[2] * h, run, 0); this.v(p[0] + r[0] * h, p[1] + r[1] * h, p[2] + r[2] * h, run, 1);
       }
       for (let k = 0; k + 1 < m + (closed ? 1 : 0); k++) { const a = v + k * 2, b = v + ((k + 1) % m) * 2; if (side) this.q(a, b, b + 1, a + 1); else this.q(a, a + 1, b + 1, b); }
     }
@@ -825,7 +854,7 @@ export class Geo {
     const s = this.begin(o), cu = o.closedU ? nu : nu + 1;
     for (let side = 0; side < (o.double ? 2 : 1); side++) {
       const b = this.nv;
-      for (let j = 0; j <= nv; j++) for (let i = 0; i < cu; i++) { const p = fn(i / nu, j / nv); this.v(p[0], p[1], p[2]); }
+      for (let j = 0; j <= nv; j++) for (let i = 0; i < cu; i++) { const p = fn(i / nu, j / nv); this.v(p[0], p[1], p[2], i / nu, j / nv); }
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
         const a = b + j * cu + i, c = b + j * cu + ((i + 1) % cu), d = c + cu, e = a + cu;
         if (side) this.q(a, e, d, c); else this.q(a, c, d, e);
@@ -840,7 +869,7 @@ export class Geo {
     const keep = (i: number, j: number) => i >= 0 && j >= 0 && i < nx && j < nz && (!o.keep || o.keep((X(i) + X(i + 1)) / 2, (Z(j) + Z(j + 1)) / 2));
     const vert = (i: number, j: number) => {
       let v = id[j * K + i];
-      if (v < 0) { const x = X(i), z = Z(j), y = h(x, z); v = id[j * K + i] = this.v(x, y, z); if (o.tint) { const c = rgb(o.tint(x, z, y)); this.col[v * 4] = b255(c[0]); this.col[v * 4 + 1] = b255(c[1]); this.col[v * 4 + 2] = b255(c[2]); } }
+      if (v < 0) { const x = X(i), z = Z(j), y = h(x, z); v = id[j * K + i] = this.v(x, y, z, x, z); if (o.tint) { const c = rgb(o.tint(x, z, y)); this.col[v * 4] = b255(c[0]); this.col[v * 4 + 1] = b255(c[1]); this.col[v * 4 + 2] = b255(c[2]); } }
       return v;
     };
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -851,7 +880,8 @@ export class Geo {
     if (o.skirt !== undefined) {
       const y0 = o.skirt, wall = (i0: number, j0: number, i1: number, j1: number) => {
         const a = vert(i0, j0) * 3, b = vert(i1, j1) * 3, P = this.pos, v = this.nv, ax = P[a], ay = P[a + 1], az = P[a + 2], bx = P[b], by = P[b + 1], bz = P[b + 2];
-        this.v(ax, y0, az); this.v(bx, y0, bz); this.v(bx, by, bz); this.v(ax, ay, az); this.q(v, v + 1, v + 2, v + 3);
+        const L = Math.hypot(bx - ax, bz - az);
+        this.v(ax, y0, az, 0, y0); this.v(bx, y0, bz, L, y0); this.v(bx, by, bz, L, by); this.v(ax, ay, az, 0, ay); this.q(v, v + 1, v + 2, v + 3);
       };
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         if (!keep(i, j)) continue;
@@ -886,7 +916,7 @@ export class Geo {
   merge(o: Geo): Part {
     const v = this.nv, i0 = this.ni;
     this.reserve(o.nv, o.ni);
-    this.pos.set(o.pos.subarray(0, o.nv * 3), v * 3); this.col.set(o.col.subarray(0, o.nv * 4), v * 4); this.aux.set(o.aux.subarray(0, o.nv * 4), v * 4); this.bon.set(o.bon.subarray(0, o.nv * 4), v * 4); this.boned ||= o.boned;
+    this.pos.set(o.pos.subarray(0, o.nv * 3), v * 3); this.col.set(o.col.subarray(0, o.nv * 4), v * 4); this.aux.set(o.aux.subarray(0, o.nv * 4), v * 4); this.bon.set(o.bon.subarray(0, o.nv * 4), v * 4); this.uvs.set(o.uvs.subarray(0, o.nv * 2), v * 2); this.boned ||= o.boned;
     for (let i = 0; i < o.nv; i++) this.grp[v + i] = o.grp[i] + v;
     for (let i = 0; i < o.ni; i++) this.idx[i0 + i] = o.idx[i] + v;
     this.nv += o.nv; this.ni += o.ni;
@@ -928,6 +958,7 @@ export class Geo {
     g.setAttribute('normal', new BufferAttribute(this.normals(), 3));
     g.setAttribute('color', new BufferAttribute(this.col.slice(0, n * 4), 4, true));
     g.setAttribute('aux', new BufferAttribute(this.aux.slice(0, n * 4), 4, false));
+    g.setAttribute('uv', new BufferAttribute(this.uvs.slice(0, n * 2), 2));
     if (this.boned) g.setAttribute('bone', new BufferAttribute(this.bon.slice(0, n * 4), 4, false));
     g.setIndex(new BufferAttribute(n < 65536 ? new Uint16Array(this.idx.subarray(0, this.ni)) : this.idx.slice(0, this.ni), 1));
     if (!o.noBounds) { g.computeBoundingBox(); g.computeBoundingSphere(); }
@@ -946,6 +977,7 @@ function stripUndef(o: Brush): Brush {
   if (o.kind !== undefined) r.kind = o.kind;
   if (o.id !== undefined) r.id = o.id;
   if (o.joint !== undefined) r.joint = o.joint;
+  if (o.line !== undefined) r.line = o.line;
   return r;
 }
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

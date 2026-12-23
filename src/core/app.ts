@@ -137,7 +137,7 @@ export class App {
       // The world holds its breath: print the last picture again (one pass), and only when something in front of it has changed.
       let fresh = false;
       for (let i = 0; i < this.over.length; i++) { this.over[i].update(dt); if (this.over[i].needsRender) fresh = true; }
-      if (draw && fresh && !this.pipe.lost) { this.pipe.begin(); this.pipe.finish(this.cam.cam); this.overlay(); }
+      if (draw && fresh && !this.pipe.lost) { this.pipe.begin(); this.pipe.finish(this.ctx ? this.ctx.fx : null, this.cam.cam); this.overlay(); }
     }
     this.frames++;
     this.busyMs = performance.now() - t0;
@@ -187,9 +187,9 @@ export class App {
       const sh = p.shadows;
       if (sh.dirty) sh.drawStatic(c.castStill, c.bounds);
       if (c.castLive.children.length) { const at = this.cam.target ? this.cam.target.pos : this.player.pos; sh.drawDynamic(c.castLive, at, this.liveReach); } else sh.noDynamic();
-      p.world(c.scene, c.fx, this.cam.cam);
+      p.world(c.scene, c.paint, c.ink, this.cam.cam);
     }
-    p.finish(this.cam.cam);
+    p.finish(c && this.cover < 1 ? c.fx : null, this.cam.cam);
     this.overlay();
   }
   private overlay(): void { for (let i = 0; i < this.over.length; i++) if (this.over[i].active) this.over[i].render(); }
@@ -197,27 +197,31 @@ export class App {
   liveReach = 9;
 
   private uniforms(): void {
-    const c = this.cam, m = this.mood, r = this.ctx?.reveal;
+    const c = this.cam, m = this.mood, ctx = this.ctx, r = ctx?.reveal, dt = this.time - this.lastT, lx = c.cam.position.x + c.fwd.x * c.dist, ly = c.cam.position.y + c.fwd.y * c.dist, lz = c.cam.position.z + c.fwd.z * c.dist;
+    this.lastT = this.time;
     U.uTime.value = this.time;
-    U.uEye.value.copy(c.cam.position); U.uFwd.value.copy(c.fwd); U.uLook.value = c.dist;
-    if (r) { U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uSkyOpen.value = r.strength(0); }
+    U.uEye.value.copy(c.cam.position); U.uFwd.value.copy(c.fwd); U.uLook.value = c.dist; U.uPpm.value = 900 / c.tall;
+    U.uPan.value.x = c.panX; U.uPan.value.y = c.panY;
+    if (r) { U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uAllNamed.value = r.allNamed ? 1 : 0; }
+    U.uNight.value.w = ctx ? ctx.marks(lx, ly, lz, dt) : 0;
     const wy = m.num('windYaw') * DEG, w = m.num('wind');
-    U.uWind.value.set(Math.sin(wy), w, Math.cos(wy), U.uWind.value.w + this.dtOf() * (0.6 + w * 1.6));
-    this.weather.update(m, U.uEye.value.x + c.fwd.x * c.dist, U.uEye.value.y + c.fwd.y * c.dist + 3, U.uEye.value.z + c.fwd.z * c.dist);
+    U.uWind.value.set(Math.sin(wy), w, Math.cos(wy), U.uWind.value.w + dt * (0.6 + w * 1.6));
+    this.weather.update(m, lx, ly + 3, lz);
     if (this.moodSeen === m.version) return;
     this.moodSeen = m.version;
-    const y = m.num('sunYaw') * DEG, p = m.num('sunPitch') * DEG;
+    const y = m.num('sunYaw') * DEG, p = m.num('sunPitch') * DEG, nt = m.num('night'), n = U.uNight.value;
     sun.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
     U.uSun.value.copy(sun); this.pipe.shadows.aim(sun);
-    m.col('light', U.uLight.value); m.col('shade', U.uShade.value); m.col('paper', U.uPaper.value); m.col('ink', U.uInk.value);
-    m.col('skyLow', this.pipe.P.uSkyLow.value); m.col('skyHigh', this.pipe.P.uSkyHigh.value);
+    n.x = nt; n.y = m.num('snow'); n.z = m.num('glow');
+    m.col('ambient', U.uAmb.value); m.col('key', U.uKey.value); m.col('paper', U.uPaper.value); m.col('ink', U.uInk.value);
+    m.col('skyLow', U.uLowC.value); m.col('skyHigh', U.uTop.value);
     m.col('fog', o); U.uFog.value.set(o.x, o.y, o.z, 1);
     U.uAir.value.set(m.num('fogNear'), m.num('fogFar'), m.num('mist'), m.num('mistTop'));
     m.col('leaf', o); U.uLeaf.value.set(o.x, o.y, o.z, m.num('leafMix'));
-    U.uSky.value.set(m.num('night'), m.num('snow'), m.num('glow'), 0);
+    U.uDisc.value.set(m.num('discX'), m.num('discY'), m.num('discR'), m.num('disc')); U.uHorizon.value = m.num('horizon');
+    this.pipe.P.uMargin.value = m.num('margin');
   }
   private lastT = 0;
-  private dtOf(): number { const x = this.time - this.lastT; this.lastT = this.time; return x; }
 
   // ---------------------------------------------------------------- player control
 
@@ -380,7 +384,7 @@ export class App {
   }
   /** Compile what is new and push the meshes to the GPU while the ink still covers the picture, a few per frame. */
   private async warm(c: SceneCtx): Promise<void> {
-    const lean = this.pipe.lean, roots = [c.scene, c.fx, c.castStill, c.castLive], todo: Mesh[] = [];
+    const lean = this.pipe.lean, roots = [c.scene, c.paint, c.ink, c.fx, c.castStill, c.castLive], todo: Mesh[] = [];
     this.uniforms(); c.matrices();
     lean.compile(...roots);
     while (!lean.compiled()) await this.nextFrame();

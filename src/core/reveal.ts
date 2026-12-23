@@ -49,6 +49,15 @@ export class Reveal {
   }
   /** Named, or being named right now. */
   isOpen(ch: number): boolean { return this.b[ch * 2] > 0 && (this.a[ch * 4 + 3] >= FAR || this.t[ch] >= 0); }
+  /** Has the colour of a channel arrived at this point? 0..1 */
+  reached(ch: number, x: number, y: number, z: number): number {
+    const i = ch * 4, r = this.a[i + 3];
+    if (r <= -FAR) return 0;
+    const k = r >= FAR ? 1 : Math.max(0, Math.min(1, (r - Math.hypot(this.a[i] - x, this.a[i + 1] - y, this.a[i + 2] - z)) / 2));
+    return this.b[ch * 2] < 0 ? 1 - k : k;
+  }
+  /** Every channel fully named: the shader can skip the wet front. */
+  get allNamed(): boolean { for (let c = 0; c < CHANNELS; c++) if (this.a[c * 4 + 3] < FAR || this.b[c * 2] < 0) return false; return true; }
   /** Tint strength of an open channel, 0..1. */
   strength(ch: number): number { return this.a[ch * 4 + 3] >= FAR || this.t[ch] >= 0 ? Math.abs(this.b[ch * 2]) : 0; }
   /** 0 = blank, 1 = everything reached; for things that should follow the flood (a river starting to run). */

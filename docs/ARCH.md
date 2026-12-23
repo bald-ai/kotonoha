@@ -160,21 +160,23 @@ Address switches (`src/core/params.ts`): `#scene=a1s2&state=ink&t=12`, `&spawn=g
 In the console or a bot: `__k.state()`, `await __k.goto('a1s2')`, `await __k.click('bell')`, `await __k.walk([3, 0, 1])`, `await __k.name('木')`, `await __k.step(2)`, `__k.stop()`. `tools/chrome.mjs` opens the game for your own scripts.
 Unit tests: `test/*.test.mjs` with `const { X } = await load('src/...ts')` from `./_load.mjs`.
 
-## 9. The look is changing now (split of the work, 07:20)
+## 9. The look: "Living ink"
 
-`docs/ART-DECISION.md`: "Living ink". Scene code does not change: colours, kinds, words, ids and shade stay the inputs. Until it lands you see a stand-in.
-
-**Art lead owns `look.ts` (all GLSL) and `mood.ts`. Engine lead owns `pipeline.ts`, `lean.ts`, `materials.ts`, `shadow.ts`, `fx.ts`, `app.ts`** and is rebuilding the pass graph
-right now, for the prototype's passes, with its edge / wash / composite shaders copied in as they are. It lands on main around 07:50; then the art lead refines in `look.ts`.
+`docs/ART-DECISION.md` says what it is, the comment at the top of `src/core/look.ts` how it works. **Art lead owns `look.ts` (all GLSL) and `mood.ts`; engine lead owns the other files of `src/core`.**
 
 | Pass | Target | Reads |
 |---|---|---|
-| 1 world | tA RGBA8 (colour, ink tone; mips) + tB RGBA16F (24 / distance, id, flood distance, line weight + slope) + depth | 3 to 5 per surface |
-| 2 ink layer | tE RGBA8, shares the depth buffer: contours full screen, then the meshes in `ctx.ink` (needles, strokes: hardware depth test, no depth write) | 3 |
+| 1 world | tA RGBA8 (pigment, ink tone; mips) + tB RGBA16F (24 / distance, id, flood distance, line weight + slope) + depth; the sky last | 3 to 5 per surface |
+| 2 ink layer | tE RGBA8, shares the depth buffer: contours full screen, then the meshes in `ctx.ink` (needles, strokes: depth test, no depth write) | 3 |
 | 3 wash | tW, quarter size, from mips of tA and tE | 2 |
-| 4 composite | canvas, or an internal target that is then stretched to the screen (4K) | 10 |
+| 4 composite | the screen, or a smaller proof that is stretched to it (more than 2.1 M pixels) | 10 |
+| 5 on top | `ctx.fx`: halos, weather, floating lettering, on the finished print. No depth buffer there: use `FX_HIDE` + `app.pipe.fxUniforms` | 1 per fragment |
 
-Uniforms the look can count on, besides those in `materials.ts` today:
-`uLan[16]` nearest lanterns (xyz, strength; already faded by night and by their word) · varying `vUse` 0..1 from the vertex flag `usable` and from which things can be used right now (double line,
-halo of bare paper, gold) · `uPan` how far the sheet has moved, in picture heights: add it to every paper and noise coordinate and nothing swims when the camera pans · `uRev` / `uRevX` 64 word channels
-(origin in the world, radius in metres; negative strength = draining).
+What scene and kit authors can use:
+- **Line weight** `line: 'thin' | 'normal' | 'bold' | 'use'`. 'use' = something the player can use: its line doubles while an interactable next to it is active, and calms down when it is not. You only mark the geometry.
+- **Parts of one thing**: primitives made inside one `g.group()` get faint lines between each other and a full line around the group.
+- **uv**: rivers (`ribbon`: metres along, 0..1 across), roofs and hats (`lathe`, `cone`: 0..1 around and up), cloth. `kind: 'water'` flows along uv; with `sway: 1` it is a still pond.
+- New kinds: rock (cliffs, mountains), straw, roof, waterfall, pattern (checked cloth), gold, letter.
+- `ctx.light()` really lights the snow around it at night (the 16 nearest), and only once its word has colour.
+- `ctx.mesh(mesh, 'world' | 'paint' | 'ink' | 'fx', depthMaterial?)` for meshes with their own shaders. 'world': solid, ends with `pigment(...)` from `PIGMENT` in look.ts. 'paint': coloured brush strokes laid over the pigment (needles, grass, bark; `paintMaterial()`): grey ink before a thing is named, colour after. 'ink': black strokes on top (`inkMaterial()`). See `src/kit/nature/strokes.ts` for a complete one.
+- `uPan` keeps paper and washes with the world when the camera moves. Anything that samples paper by screen position must add it.

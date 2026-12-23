@@ -18,9 +18,9 @@ import {
 } from 'three';
 
 /** Attributes that sit in the same slot in every program, so one vertex array serves them all. */
-const SLOTS: Record<string, number> = { position: 0, normal: 1, color: 2, aux: 3, instanceMatrix: 4, iaux: 8, bone: 9 };
+const SLOTS: Record<string, number> = { position: 0, normal: 1, color: 2, aux: 3, instanceMatrix: 4, iaux: 8, bone: 9, uv: 10 };
 /** Textures that everyone uses keep their unit, so switching programs doesn't rebind them. */
-const UNITS: Record<string, number> = { uNoise: 0, uShadowS: 1, uShadowD: 2 };
+const UNITS: Record<string, number> = { uNoise: 0, uShadowS: 1, uShadowD: 2, uPaperT: 3, uSheet: 4 };
 
 interface Uni { loc: WebGLUniformLocation; type: number; array: boolean; unit: number; box: IUniform }
 interface Prog {
@@ -175,7 +175,7 @@ export class Lean {
   /** Its uniforms have changed since it was drawn earlier in this frame: read them again next time. */
   fresh(material: RawShaderMaterial): void { const m = this.mats.get(material); if (m) m.prog.mat = null; }
 
-  /** Full-screen triangle with this material. */
+  /** Full-screen triangle with this material (its depth settings count: the sky uses them). */
   full(material: RawShaderMaterial): void {
     const gl = this.gl, mat = this.mats.get(material) ?? this.material(material);
     if (!mat.prog.linked && !this.finish(mat.prog, true)) return;
@@ -276,7 +276,7 @@ export class Lean {
       throw new Error(`Shader "${p.name}" does not compile:\n${log}\n${src.slice(Math.max(0, n - 4), n + 3).map((l, i) => `${Math.max(0, n - 4) + i + 1}: ${l}`).join('\n')}`);
     }
     gl.useProgram(p.p); this.prog = p;
-    let unit = 3;
+    let unit = 5;
     for (let i = 0, n = gl.getProgramParameter(p.p, gl.ACTIVE_UNIFORMS) as number; i < n; i++) {
       const a = gl.getActiveUniform(p.p, i)!, name = a.name.replace(/\[0\]$/, ''), loc = gl.getUniformLocation(p.p, a.name);
       if (!loc) continue;
@@ -373,6 +373,8 @@ export class Lean {
 
   // ---------------------------------------------------------------- textures
 
+  /** Someone used texture unit 15 directly. */
+  unit15(): void { this.unit = 15; this.units[15] = null; }
   private bind(unit: number, t: WebGLTexture): void {
     const gl = this.gl;
     if (this.unit !== unit) { gl.activeTexture(gl.TEXTURE0 + unit); this.unit = unit; }

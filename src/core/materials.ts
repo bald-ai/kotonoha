@@ -5,21 +5,22 @@
  *   const mirror = worldMaterial({
  *     uniforms: { uOpen: { value: 0 } },
  *     head: 'uniform float uOpen;',
- *     surface: 'base = mix(base, vec3(1., .9, .6), uOpen); emit = uOpen;',   // before lighting: base, N, uv, wp, ao, kind, emit
- *     frag: 'if (nA.g < uOpen) discard;',                                    // before output: c, inkAmt, k (0 blank .. 1 named)
+ *     surface: 'C = mix(C, vec3(1., .9, .6), uOpen); emit = uOpen;',         // before lighting: C colour, N, uv, W position, ao, kind, emit, line
+ *     frag: 'if (nz.g < uOpen) discard;',                                    // before output: C, tone (ink), line, flood (> 0 = named), lum
  *     vert: 'wp.y += sin(uTime + wp.x) * .1;',                               // after wind and wave: wp, n, col, ax
  *   });
  * Make them once in build(), never during play, and prefer a `kind` over a new material whenever that will do.
  */
 import {
-  CustomBlending, DoubleSide, FrontSide, GLSL3, Matrix4, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor, type IUniform,
+  CustomBlending, DoubleSide, FrontSide, GLSL3, Matrix4, OneFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, RawShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor, type IUniform,
 } from 'three';
-import { DEPTH_FRAG, GLOBALS, WORLD_FRAG, WORLD_VERT } from './look';
+import { DEPTH_FRAG, WORLD_FRAG, WORLD_VERT } from './look';
 
 /** Joints per puppet. Keeps the vertex uniforms under the 256 that every WebGL 2 device has. */
 export const JOINTS_MAX = 24;
 
-/** Uniforms shared by reference between all world materials. */
+type Tex = WebGLTexture | null;
+/** Uniforms shared by reference between all materials. What they mean: core/look.ts. */
 export const U = {
   uTime: { value: 0 },
   uWind: { value: new Vector4(1, 0.3, 0, 0) },
@@ -28,20 +29,39 @@ export const U = {
   uFwd: { value: new Vector3(0, 0, -1) },
   uRev: { value: new Float32Array(256) },
   uRevX: { value: new Float32Array(128) },
+  uUsable: { value: new Float32Array(64) },
   uShS: { value: new Matrix4() },
   uShD: { value: new Matrix4() },
-  uShadowS: { value: null as WebGLTexture | null },
-  uShadowD: { value: null as WebGLTexture | null },
-  uNoise: { value: null as WebGLTexture | null },
-  uLight: { value: new Vector3(1, 1, 1) },
-  uShade: { value: new Vector3(0.6, 0.6, 0.7) },
-  uPaper: { value: new Vector3(1, 1, 1) },
-  uInk: { value: new Vector3() },
+  uShadowS: { value: null as Tex },
+  uShadowD: { value: null as Tex },
+  uNoise: { value: null as Tex },
+  uPaperT: { value: null as Tex },
+  uSheet: { value: null as Tex },
+  uNight: { value: new Vector4() },
+  uAmb: { value: new Vector3(1, 1, 1) },
+  uKey: { value: new Vector3() },
+  uLan: { value: new Float32Array(64) },
   uFog: { value: new Vector4() },
   uAir: { value: new Vector4() },
   uLook: { value: 30 },
+  uPpm: { value: 60 },
   uLeaf: { value: new Vector4() },
-  uSky: { value: new Vector4() },
+  uPaper: { value: new Vector3(0.985, 0.968, 0.928) },
+  uInk: { value: new Vector3(0.105, 0.098, 0.115) },
+  uPan: { value: new Vector4() },
+  uAspect: { value: 16 / 9 },
+  uPx: { value: 1 },
+  uUse: { value: new Vector2(1, 1) },
+  uRes: { value: new Vector4(1, 1, 1, 1) },
+  uOut: { value: new Vector2(1, 1) },
+  uDisc: { value: new Vector4(0.46, 0.835, 0.062, 1) },
+  uTop: { value: new Vector3(0.24, 0.44, 0.69) },
+  uLowC: { value: new Vector3(1, 0.84, 0.58) },
+  uHorizon: { value: 0.545 },
+  tA: { value: null as Tex },
+  tB: { value: null as Tex },
+  tE: { value: null as Tex },
+  tW: { value: null as Tex },
 } satisfies Record<string, IUniform>;
 
 export interface WorldMaterialOptions {
@@ -51,23 +71,23 @@ export interface WorldMaterialOptions {
   head?: string;
   /** GLSL at the end of the vertex shader: change wp, n, col, ax. */
   vert?: string;
-  /** GLSL before lighting: change base, N, emit, ao. */
+  /** GLSL before lighting: change C, N, emit, ao, line. */
   surface?: string;
-  /** GLSL before output: change c, inkAmt, or discard. */
+  /** GLSL before output: change C, tone, line, lum, or discard. */
   frag?: string;
   uniforms?: Record<string, IUniform>;
   double?: boolean;
   defines?: Record<string, string | number>;
 }
 
-const VERT_KEYS = ['uTime', 'uWind', 'uSun', 'uEye', 'uFwd', 'uRev', 'uRevX', 'uShS', 'uShD'] as const;
-const vert = (o: WorldMaterialOptions) => GLOBALS + WORLD_VERT.replace('//#HEAD', () => o.head ?? '').replace('//#VERT', () => o.vert ?? '');
+const VERT_KEYS = ['uTime', 'uWind', 'uSun', 'uEye', 'uFwd', 'uRev', 'uRevX', 'uUsable', 'uShS', 'uShD'] as const;
+const vert = (o: WorldMaterialOptions) => WORLD_VERT.replace('//#HEAD', () => o.head ?? '').replace('//#VERT', () => o.vert ?? '');
 const defs = (o: WorldMaterialOptions) => ({ ...o.defines, ...(o.inst ? { INST: 1 } : {}) });
 
 export function worldMaterial(o: WorldMaterialOptions = {}): RawShaderMaterial {
   return new RawShaderMaterial({
     glslVersion: GLSL3, defines: defs(o), uniforms: { ...U, ...o.uniforms }, vertexShader: vert(o),
-    fragmentShader: GLOBALS + WORLD_FRAG.replace('//#HEAD', () => o.head ?? '').replace('//#SURFACE', () => o.surface ?? '').replace('//#FRAG', () => o.frag ?? ''),
+    fragmentShader: WORLD_FRAG.replace('//#HEAD', () => o.head ?? '').replace('//#SURFACE', () => o.surface ?? '').replace('//#FRAG', () => o.frag ?? ''),
     side: o.double ? DoubleSide : FrontSide,
   });
 }
@@ -88,6 +108,15 @@ export function fxMaterial(vertexShader: string, fragmentShader: string, uniform
     glslVersion: GLSL3, uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: DoubleSide,
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
   });
+}
+
+/** Coloured strokes for ctx.paint: output vec4(pigment * a, a) with a = how much ink. Depth tested, never writes depth. */
+export function paintMaterial(vertexShader: string, fragmentShader: string, uniforms: Record<string, IUniform>): RawShaderMaterial {
+  return new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor });
+}
+/** Black strokes for ctx.ink: output vec4(0, a, a if green, 0). */
+export function inkMaterial(vertexShader: string, fragmentShader: string, uniforms: Record<string, IUniform>): RawShaderMaterial {
+  return new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
 }
 
 /** A puppet's own pair of materials: same program as every other puppet, own joints. */

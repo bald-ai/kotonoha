@@ -3,14 +3,21 @@ import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mes
 import { rgb, rng, type Col, type V3 } from '../kit/geo';
 import { DRIFT_FRAG, DRIFT_VERT, HALO_FRAG, HALO_VERT } from './look';
 import { fxMaterial, U } from './materials';
+import type { Reveal } from './reveal';
 import type { Mood } from './mood';
 
 const quad = () => { const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 const still = (m: Mesh) => { m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; return m; };
 
-const haloMat = fxMaterial(HALO_VERT, HALO_FRAG, { uRev: U.uRev, uRevX: U.uRevX, uTime: U.uTime, uSky: U.uSky });
+const FX = { tB: U.tB, uUse: U.uUse, uOut: U.uOut };
+const haloMat = fxMaterial(HALO_VERT, HALO_FRAG, { uRev: U.uRev, uRevX: U.uRevX, uTime: U.uTime, uNight: U.uNight, ...FX });
+/** Lanterns that light their surroundings at the same time. */
+export const LANTERNS_MAX = 16;
 
-/** Painted light around lanterns: ctx.light([x, y, z], { r: 1.6, color: '#ffb45a', word: ch }). */
+/**
+ * Lanterns: ctx.light([x, y, z], { r: 1.6, color: '#ffb45a', word: ch }). Each is a painted halo plus real light on what stands around it
+ * at night. The 16 nearest to the middle of the picture light the world; all of them have a halo.
+ */
 export class Halos {
   private pos: number[] = [];
   private col: number[] = [];
@@ -24,6 +31,23 @@ export class Halos {
     this.mesh = still(new Mesh(g, haloMat)); to.add(this.mesh);
   }
   dispose(): void { this.mesh?.geometry.dispose(); }
+  private best = new Int16Array(LANTERNS_MAX);
+  private dist = new Float32Array(LANTERNS_MAX);
+  /** Hands the nearest lanterns to the shaders. Returns how many. */
+  light(x: number, y: number, z: number, reveal: Reveal): number {
+    const { pos, col, best, dist } = this, out = U.uLan.value; let n = 0;
+    for (let i = 0; i * 4 < pos.length; i++) {
+      const o = i * 4, k = reveal.reached(Math.round(col[o + 3] * 255), pos[o], pos[o + 1], pos[o + 2]);
+      if (k <= 0) continue;
+      const d = (pos[o] - x) ** 2 + (pos[o + 1] - y) ** 2 + (pos[o + 2] - z) ** 2;
+      let j = Math.min(n, LANTERNS_MAX - 1);
+      if (n === LANTERNS_MAX && d >= dist[j]) continue;
+      while (j > 0 && dist[j - 1] > d) { dist[j] = dist[j - 1]; best[j] = best[j - 1]; j--; }
+      dist[j] = d; best[j] = i; if (n < LANTERNS_MAX) n++;
+    }
+    for (let j = 0; j < n; j++) { const o = best[j] * 4; out[j * 4] = pos[o]; out[j * 4 + 1] = pos[o + 1]; out[j * 4 + 2] = pos[o + 2]; out[j * 4 + 3] = pos[o + 3] * 0.5 * reveal.reached(Math.round(col[o + 3] * 255), pos[o], pos[o + 1], pos[o + 2]); }
+    return n;
+  }
 }
 
 interface DriftDef { n: number; box: [number, number, number]; fall: [number, number, number, number]; shape: [number, number, number]; a: Col; b: Col; gust: number; round: number; add: number; amount: (m: Mood) => number }
@@ -47,7 +71,7 @@ export class Weather {
       g.setAttribute('seed', new InstancedBufferAttribute(seed, 4)); g.instanceCount = d.n;
       const m = fxMaterial(DRIFT_VERT, DRIFT_FRAG, {
         uTime: U.uTime, uWind: U.uWind, uCentre: { value: this.centre }, uBox: { value: new Vector3(...d.box) }, uFall: { value: new Vector4(...d.fall) }, uShape: { value: shape },
-        uTintA: { value: new Vector3(...a) }, uTintB: { value: new Vector3(...b) }, uGust: { value: 0 }, uRound: { value: d.round }, uAdd: { value: d.add },
+        uTintA: { value: new Vector3(...a) }, uTintB: { value: new Vector3(...b) }, uGust: { value: 0 }, uRound: { value: d.round }, uAdd: { value: d.add }, uNight: U.uNight, ...FX,
       });
       const mesh = still(new Mesh(g, m)); mesh.visible = false;
       this.items.push({ mesh, def: d, shape });

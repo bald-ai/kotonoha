@@ -40,6 +40,8 @@ export interface InteractDef {
 
 export class Interactable {
   enabled = true;
+  /** 0..1, how strongly it is marked as usable right now (fades in and out). */
+  seen = 0;
   readonly pos = new Vector3();
   constructor(readonly def: InteractDef) { this.track(); }
   get id(): string { return this.def.id; }

@@ -31,7 +31,11 @@ const hook = () => {
   const S = (globalThis.__pf = { calls: 0, tris: 0, full: 0, fbo: 0, tex: 0, buf: 0, links: 0, sync: 0, rows: [], on: false });
   const P = WebGL2RenderingContext.prototype, w = (n, f) => { const g = P[n]; P[n] = function (...x) { f(x); return g.apply(this, x); }; };
   const tri = (m, c, i = 1) => { S.calls++; if (m === 4) S.tris += (c / 3) * i; };
-  w('drawArrays', (x) => { tri(x[0], x[2]); if (x[2] === 3) S.full++; }); w('drawElements', (x) => tri(x[0], x[1]));
+  // Full-screen passes by area: a quarter-size pass counts 1/16; the sky is depth tested and only fills what nothing covers, so it doesn't count.
+  let area = 1, most = 1, depth = false;
+  w('viewport', (x) => { area = x[2] * x[3]; if (area > most && area !== 2048 * 2048 && area !== 1024 * 1024) most = area; });
+  w('enable', (x) => { if (x[0] === 2929) depth = true; }); w('disable', (x) => { if (x[0] === 2929) depth = false; });
+  w('drawArrays', (x) => { tri(x[0], x[2]); if (x[2] === 3 && !depth) S.full += area / most; }); w('drawElements', (x) => tri(x[0], x[1]));
   w('drawArraysInstanced', (x) => tri(x[0], x[2], x[3])); w('drawElementsInstanced', (x) => tri(x[0], x[1], x[4]));
   w('bindFramebuffer', () => S.fbo++); w('linkProgram', () => S.links++);
   for (const n of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'texImage3D', 'texSubImage3D']) w(n, () => S.tex++);

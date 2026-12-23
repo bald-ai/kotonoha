@@ -11,7 +11,7 @@
  */
 import { BufferAttribute, BufferGeometry, Mesh, type RawShaderMaterial } from 'three';
 import { clamp, rgb, type Col, type V3 } from '../geo';
-import { fxMaterial, U } from '../../core/materials';
+import { paintMaterial, U } from '../../core/materials';
 import type { SceneCtx } from '../../core/scene';
 import { AIR_GLSL, REVEAL_GLSL, view } from './shared';
 
@@ -91,7 +91,7 @@ export class Strokes {
     view(ctx);
     const m = new Mesh(this.bake(), material);
     m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false;
-    ctx.fx.add(m); ctx.own(m.geometry);
+    ctx.paint.add(m);
     return m;
   }
 }
@@ -111,11 +111,10 @@ void main() {
   vec3 t = mat3(viewMatrix) * aTan.xyz; vec2 q = normalize(t.xy + vec2(1e-5, 0.)), n = vec2(-q.y, q.x);
   float k = uViewH * .5 * projectionMatrix[1][1] / -v.z, hw = abs(position.w) * k, fade = min(1., hw / .5), s = sign(position.w);
   hw = max(hw, .5); v.xy += n * s * (hw + 1.) / k;
-  float named = reveal(int(aCol.a * 255. + .5), w);
-  vec3 ink = mix(uInk, aCol.rgb * mix(1., .72, aStr.z), aMix * named);
+  vec3 ink = mix(uInk, aCol.rgb * mix(1., .72, aStr.z), aMix);   // the composite shows it grey until the thing below it is named
   float lum = dot(aCol.rgb, vec3(.3, .59, .11));
   vC = ink; vS = vec3(aStr.x, s * (hw + 1.), hw);
-  vP = vec4(aStr.y, aStr.z * fade * (1. - air(w, d)) * mix(1. - .55 * smoothstep(.45, .8, lum), 1., named), aStr.w, 0.);
+  vP = vec4(aStr.y, aStr.z * fade * (1. - air(w, d)) * mix(1. - .55 * smoothstep(.45, .8, lum), 1., .5), aStr.w, 0.);
   gl_Position = projectionMatrix * vec4(v.xyz * .9965, 1.);
 }`;
 const FRAG = /* glsl */ `
@@ -132,6 +131,6 @@ void main() {
 }`;
 let mat: RawShaderMaterial | null = null;
 /** The one material all strokes share. */
-export const strokeMaterial = (): RawShaderMaterial => (mat ??= fxMaterial(VERT, FRAG, {
+export const strokeMaterial = (): RawShaderMaterial => (mat ??= paintMaterial(VERT, FRAG, {
   uTime: U.uTime, uLook: U.uLook, uViewH: view.height, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uPaper: U.uPaper, uNoise: U.uNoise, uRev: U.uRev, uRevX: U.uRevX,
 }));

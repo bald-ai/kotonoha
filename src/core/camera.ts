@@ -62,6 +62,10 @@ export class CameraRig {
   readonly right = new Vector3(1, 0, 0);
   readonly up = new Vector3(0, 1, 0);
   readonly fwd = new Vector3(0, 0, -1);
+  /** How far the picture has slid over the world since the last cut, in picture heights (x right, y up). Paper and washes follow it. */
+  panX = 0;
+  panY = 0;
+  private lastLook = new Vector3();
   /** Pointer position -1..1, set by the engine. */
   px = 0;
   py = 0;
@@ -105,6 +109,7 @@ export class CameraRig {
     this.shot = this.resolve(shot); this.d = 0; this.write(this.s, this.shot); this.finish();
     this.follow(1, true);
     this.apply();
+    this.lastLook.copy(this.look); this.panX = this.panY = 0;
   }
   /** Glide to a shot; resolves on arrival. A new move or cut also resolves it. */
   play(shot: string | Partial<Shot>, seconds = 2, e: Ease = ease.soft): Promise<void> {
@@ -156,7 +161,12 @@ export class CameraRig {
     this.zoomNow = damp(this.zoomNow, this.zoom, 8, dt);
     if (this.quakeT > 0) { this.quakeT -= dt; if (this.quakeT <= 0) this.quake = 0; } 
     this.apply();
+    const h = Math.max(1e-3, 2 * Math.tan((s[5] * D) / 2) * this.dist), l = this.lastLook, k = this.look, dx = k.x - l.x, dy = k.y - l.y, dz = k.z - l.z;
+    this.panX += (dx * this.right.x + dy * this.right.y + dz * this.right.z) / h; this.panY += (dx * this.up.x + dy * this.up.y + dz * this.up.z) / h;
+    l.copy(k);
   }
+  /** Metres of world that fit into the height of the picture. */
+  get tall(): number { return 2 * Math.tan((this.s[5] * D) / 2) * this.dist; }
   private apply(): void {
     const s = this.s, cam = this.cam, free = 1 - s[13], par = Math.min(1, s[10] + free); // a fixed eye is exact on arrival: nothing left over from following, zooming or the pointer
     const yaw = s[3] + this.lx * 0.022 * par, pitch = s[4] - this.ly * 0.014 * par;

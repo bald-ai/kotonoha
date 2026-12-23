@@ -7,11 +7,11 @@ import { Geo, inPoly, type Col, type V2, type V3 } from '../kit/geo';
 import type { App } from './app';
 import type { Actor, Spot } from './actor';
 import type { CameraRig, Shot } from './camera';
-import type { Ease } from './ease';
+import { damp, type Ease } from './ease';
 import { bus, type Bus } from './events';
 import { Halos } from './fx';
 import { Interactable, Interactables, type InteractDef } from './interact';
-import { MAT } from './materials';
+import { MAT, U } from './materials';
 import type { Mood, MoodSpec } from './mood';
 import { Nav } from './nav';
 import { CH_ALWAYS } from '../kit/geo';
@@ -83,7 +83,12 @@ const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(0, 0, 0, 'YXZ'), s
 export class SceneCtx {
   /** What is drawn. You normally never touch it: use add, prop, instances, actor. */
   readonly scene = new Scene();
+  /** See-through things drawn on the finished print: halos, weather, floating lettering. Materials: fxMaterial() + FX_HIDE in look.ts. */
   readonly fx = new Scene();
+  /** Coloured brush strokes laid over the pigment layer (grass, needles, bark): grey ink before a thing is named, colour after. paintMaterial(). */
+  readonly paint = new Scene();
+  /** Black ink on top of everything painted: r = contour weight / 2, g = stroke, b = greenish. inkMaterial(). */
+  readonly ink = new Scene();
   readonly castStill = new Scene();
   readonly castLive = new Scene();
   readonly nav = new Nav();
@@ -115,7 +120,7 @@ export class SceneCtx {
     this.opened = new Promise((r) => { this.openedNow = r; });
     (def.words ?? []).forEach((w, i) => this.chans.set(w, i + 1));
     if ((def.words?.length ?? 0) > CH_ALWAYS - 1) throw new Error(`Scene ${def.id}: more than ${CH_ALWAYS - 1} words`);
-    for (const s of [this.scene, this.fx, this.castStill, this.castLive]) s.matrixWorldAutoUpdate = false;
+    for (const s of [this.scene, this.fx, this.paint, this.ink, this.castStill, this.castLive]) s.matrixWorldAutoUpdate = false;
     this.scene.add(this.moving);
     this.moving.matrixAutoUpdate = false;
   }
@@ -194,6 +199,20 @@ export class SceneCtx {
       const c = new InstancedMesh(geometry, o.depth ?? MAT.instDepth, n);
       c.instanceMatrix = m.instanceMatrix; c.boundingSphere = m.boundingSphere; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false;
       this.castStill.add(c); this.app.shadows.dirty = true;
+    }
+    return m;
+  }
+  /**
+   * Any other mesh with its own material (leaf cards, special water). `layer`: 'world' writes the pigment layer (same outputs as WORLD_FRAG),
+   * 'paint' lays strokes over it, 'ink' the ink layer, 'fx' goes on top of the finished print. It must not move; give it a bounding sphere or set frustumCulled = false.
+   */
+  mesh<M extends Mesh>(m: M, layer: 'world' | 'paint' | 'ink' | 'fx' = 'world', depth?: RawShaderMaterial): M {
+    m.matrixAutoUpdate = false; m.updateMatrix(); m.matrixWorld.copy(m.matrix); m.matrixWorldAutoUpdate = false;
+    (layer === 'world' ? this.scene : layer === 'paint' ? this.paint : layer === 'ink' ? this.ink : this.fx).add(m);
+    if (depth) {
+      const inst = (m as unknown as InstancedMesh).isInstancedMesh, c = inst ? new InstancedMesh(m.geometry, depth, (m as unknown as InstancedMesh).count) : new Mesh(m.geometry, depth);
+      if (inst) { (c as unknown as InstancedMesh).instanceMatrix = (m as unknown as InstancedMesh).instanceMatrix; (c as unknown as InstancedMesh).boundingSphere = (m as unknown as InstancedMesh).boundingSphere; }
+      c.frustumCulled = m.frustumCulled; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.matrixWorld = m.matrixWorld; this.castStill.add(c); this.app.shadows.dirty = true;
     }
     return m;
   }
@@ -278,6 +297,17 @@ export class SceneCtx {
     const p = this.player.pos;
     for (const z of this.zones) { const now = inPoly(z.poly, p.x, p.z); if (now !== z.in) { z.in = now; if (now) z.enter?.(); else z.leave?.(); } }
   }
+  /** For the shaders: lanterns near the look point, and what can be used right now (its lines are drawn double). Returns the number of lanterns. */
+  marks(x: number, y: number, z: number, dt: number): number {
+    const u = U.uUsable.value, l = this.items.list; let n = 0;
+    for (let i = 0; i < l.length && n < 16; i++) {
+      const it = l[i]; it.seen = damp(it.seen, it.active ? 1 : 0, 5, dt);
+      if (it.seen < 0.02) continue;
+      const o = n++ * 4; u[o] = it.pos.x; u[o + 1] = it.pos.y; u[o + 2] = it.pos.z; u[o + 3] = Math.floor(Math.max(1.2, (it.def.r ?? 0.7) * 1.8) * 100) + Math.min(0.98, it.seen);
+    }
+    for (let o = n * 4 + 3; o < 64; o += 4) u[o] = 0;
+    return this.halos.light(x, y, z, this.reveal);
+  }
   private navSeen = 0;
   /** World matrices of everything that moves; asks for a new still shadow map when a still prop moved. */
   matrices(): void {
@@ -295,7 +325,7 @@ export class SceneCtx {
     this.script.clear();
     for (const f of this.offs) f();
     for (const a of this.actors.slice()) { if (this.app.keeps(a)) this.dismiss(a); else a.dispose(); }
-    this.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.geometry.dispose(); if ((m as InstancedMesh).isInstancedMesh) (m as InstancedMesh).dispose(); } });
+    for (const s of [this.scene, this.paint, this.ink]) s.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.geometry.dispose(); if ((m as InstancedMesh).isInstancedMesh) (m as InstancedMesh).dispose(); } });
     this.halos.dispose();
     for (const o of this.owned) o.dispose();
     this.owned.length = this.updates.length = this.zones.length = this.actors.length = 0;

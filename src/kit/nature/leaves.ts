@@ -11,8 +11,8 @@
  */
 import { Box3, BufferAttribute, DoubleSide, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RawShaderMaterial, Sphere, Vector3 } from 'three';
 import { clamp, rgb, TAU, type Col, type V3 } from '../geo';
-import { GLOBALS, WORLD_FRAG, WORLD_VERT } from '../../core/look';
-import { fxMaterial, U } from '../../core/materials';
+import { WORLD_FRAG, WORLD_VERT } from '../../core/look';
+import { paintMaterial, U } from '../../core/materials';
 import type { SceneCtx } from '../../core/scene';
 import { KIND } from '../geo';
 import { AIR_GLSL, REVEAL_GLSL, view } from './shared';
@@ -52,7 +52,7 @@ export class Leaves {
     const q = i * 4, k = i * N, c = rgb(o.color ?? '#8a9a5a'), n = o.normal ?? [0, 0.6, 0.8], nl = Math.hypot(n[0], n[1], n[2]) || 1, a = this.a;
     this.pos[q] = p[0]; this.pos[q + 1] = p[1]; this.pos[q + 2] = p[2]; this.pos[q + 3] = size;
     a[k] = c[0] * 255; a[k + 1] = c[1] * 255; a[k + 2] = c[2] * 255; a[k + 3] = clamp(o.shade ?? 1, 0, 1) * 255;
-    a[k + 4] = o.word ?? 0; a[k + 5] = clamp(o.sway ?? 0.3, 0, 1) * 255; a[k + 6] = KIND.foliage; a[k + 7] = o.id ?? 0;
+    a[k + 4] = o.word ?? 0; // line rank 0: thin a[k + 5] = clamp(o.sway ?? 0.3, 0, 1) * 255; a[k + 6] = KIND.foliage; a[k + 7] = o.id ?? 0;
     a[k + 8] = (n[0] / nl) * 127 + 128; a[k + 9] = (n[1] / nl) * 127 + 128; a[k + 10] = (n[2] / nl) * 127 + 128; a[k + 11] = SHAPE[o.shape ?? 'dab'];
     a[k + 12] = ((((o.rot ?? 0) / TAU) % 1) + 1) % 1 * 255; a[k + 13] = clamp(1 - (o.thin ?? 0), 0.12, 1) * 255; a[k + 14] = (i * 97) & 255; a[k + 15] = 0;
     return this;
@@ -86,7 +86,7 @@ export class Leaves {
     if (this.layer === 'solid') return ctx.add(g, { material: leafMaterial(), shadow: false });
     const m = new Mesh(g, needleMaterial());
     m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false;
-    ctx.fx.add(m); ctx.own(g);
+    ctx.paint.add(m);
     return m;
   }
 }
@@ -128,15 +128,15 @@ let solid: RawShaderMaterial | null = null, ink: RawShaderMaterial | null = null
 export function leafMaterial(): RawShaderMaterial {
   return (solid ??= new RawShaderMaterial({
     glslVersion: GLSL3, uniforms: { ...U }, side: DoubleSide,
-    vertexShader: GLOBALS + WORLD_VERT.replace('//#HEAD', () => VERT_HEAD).replace('//#VERT', () => VERT_BODY),
-    fragmentShader: GLOBALS + WORLD_FRAG.replace('//#HEAD', () => FRAG_HEAD).replace('//#SURFACE', () => FRAG_BODY).replace('//#FRAG', ''),
+    vertexShader: WORLD_VERT.replace('//#HEAD', () => VERT_HEAD).replace('//#VERT', () => VERT_BODY),
+    fragmentShader: WORLD_FRAG.replace('//#HEAD', () => FRAG_HEAD).replace('//#SURFACE', () => FRAG_BODY).replace('//#FRAG', ''),
   }));
 }
 
 const INK_VERT = /* glsl */ `
 precision highp float; precision highp int;
 in vec3 position; in vec4 iPos, color, aux, iNor, iRot;
-uniform mat4 viewMatrix, projectionMatrix; uniform float uTime, uLook; uniform vec4 uWind, uAir, uFog, uSky; uniform vec3 uEye, uFwd, uInk;
+uniform mat4 viewMatrix, projectionMatrix; uniform float uTime, uLook; uniform vec4 uWind, uAir, uFog, uNight; uniform vec3 uEye, uFwd, uInk;
 ${REVEAL_GLSL}
 ${AIR_GLSL}
 out vec2 vP; out vec4 vC; flat out vec2 vS;
@@ -144,8 +144,8 @@ void main() {
   float sw = aux.y / 255.; vec3 c = iPos.xyz + sway(iPos.xyz, sw); float d = dot(c - uEye, uFwd);
   float ra = iRot.x * 6.2832 + sw * .4 * sin(uTime * 2.1 + iPos.x * 3. + iPos.y * 2.), cs = cos(ra), sn = sin(ra);
   vec4 v = viewMatrix * vec4(c, 1.); vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w; v.xy += vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
-  float named = reveal(int(aux.x + .5), c), white = uSky.y * smoothstep(.3, .9, (iNor.y - 128.) / 127.) * .8;
-  vP = position.xy; vS = vec2(iRot.z, iNor.w); vC = vec4(mix(mix(uInk, color.rgb, .72 * named), vec3(.93, .95, .98), white), color.a * (1. - air(c, d)));
+  float white = uNight.y * smoothstep(.3, .9, (iNor.y - 128.) / 127.) * .8;
+  vP = position.xy; vS = vec2(iRot.z, iNor.w); vC = vec4(mix(mix(uInk, color.rgb, .72), vec3(.93, .95, .98), white), color.a * (1. - air(c, d)));
   gl_Position = projectionMatrix * vec4(v.xyz * .994, 1.);
 }`;
 const INK_FRAG = /* glsl */ `
@@ -159,4 +159,4 @@ void main() {
   al *= vC.a * (.70 + .5 * h); if (al < .02) discard;
   o = vec4(vC.rgb * al, al);
 }`;
-export const needleMaterial = (): RawShaderMaterial => (ink ??= fxMaterial(INK_VERT, INK_FRAG, { uTime: U.uTime, uLook: U.uLook, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uSky: U.uSky, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uRev: U.uRev, uRevX: U.uRevX }));
+export const needleMaterial = (): RawShaderMaterial => (ink ??= paintMaterial(INK_VERT, INK_FRAG, { uTime: U.uTime, uLook: U.uLook, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uNight: U.uNight, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uRev: U.uRev, uRevX: U.uRevX }));

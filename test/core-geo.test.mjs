@@ -76,7 +76,7 @@ test('normals: smooth sphere points outward, box is hard, 24 vertices', () => {
 });
 test('smooth(crease) keeps 90 degree edges hard and joins soft ones', () => {
   const g = new Geo(1); g.box(1, 1, 1).smooth(40); assert.equal(g.nv, 24);
-  const h = new Geo(1); h.cyl(1, 1, 1, { sides: 24, flat: true }).smooth(40); assert.equal(h.nv, 24 * 4 + 2);
+  const h = new Geo(1); h.cyl(1, 1, 1, { sides: 24, flat: true }).smooth(40); const nn = h.normals(); for (let i = 0; i < h.nv; i++) { const y = Math.abs(nn[i * 3 + 1]); assert.ok(y < 1e-3 || y > 0.999); } assert.ok(h.nv < 24 * 7);
 });
 test('cone faces up: poly, terrain, ribbon and sheet show their upper side', () => {
   const up = (f) => { const g = new Geo(1); f(g); const n = g.normals(); return n[1]; };
@@ -88,9 +88,11 @@ test('cone faces up: poly, terrain, ribbon and sheet show their upper side', () 
 test('brush, ids, groups, copies and bake', () => {
   const g = new Geo(9); g.paint({ color: '#ff8000', word: 5, kind: 'wood', sway: 0.5, shade: 0.5 });
   const a = g.box(1, 1, 1), b = g.box(1, 1, 1, { color: 0x0000ff, id: 77 }), c = g.group(() => { g.box(1, 1, 1); g.box(1, 1, 1); }, { oneId: true, word: 6 });
-  assert.deepEqual([...g.col.slice(0, 4)], [255, 128, 0, 128]); assert.deepEqual([...g.aux.slice(0, 3)], [5, 128, 7]);
-  assert.equal(g.aux[b.v0 * 4 + 3], 77); assert.notEqual(g.aux[a.v0 * 4 + 3], g.aux[c.v0 * 4 + 3]); assert.equal(g.aux[c.v0 * 4 + 3], g.aux[(c.v1 - 1) * 4 + 3]); assert.equal(g.aux[c.v0 * 4], 6);
-  g.box(1, 1, 1); assert.equal(g.aux[(g.nv - 1) * 4], 5);
+  assert.deepEqual([...g.col.slice(0, 4)], [255, 128, 0, 128]); assert.deepEqual([...g.aux.slice(0, 3)], [5 + 64, 128, 7]);
+  assert.equal(g.aux[b.v0 * 4 + 3], 77); assert.notEqual(g.aux[a.v0 * 4 + 3], g.aux[c.v0 * 4 + 3]); assert.equal(g.aux[c.v0 * 4 + 3], g.aux[(c.v1 - 1) * 4 + 3]); assert.equal(g.aux[c.v0 * 4] & 63, 6); assert.equal(g.aux[c.v0 * 4] >> 6, 1);
+  g.box(1, 1, 1); assert.equal(g.aux[(g.nv - 1) * 4] & 63, 5);
+  const e = g.group(() => { g.box(1, 1, 1); g.box(1, 1, 1); }, { line: 'bold' }); assert.equal(g.aux[e.v0 * 4 + 3] >> 2, g.aux[(e.v1 - 1) * 4 + 3] >> 2); assert.notEqual(g.aux[e.v0 * 4 + 3], g.aux[(e.v1 - 1) * 4 + 3]); assert.equal(g.aux[e.v0 * 4] >> 6, 2);
+  e.paint({ word: 9 }); assert.equal(g.aux[e.v0 * 4], 9 + 128);
   const d = a.copy().move(5, 0, 0); assert.equal(d.bounds().min[0], 4.5); assert.equal(a.bounds().min[0], -0.5);
   const h = new Geo(2); h.merge(g).move(0, 3, 0); const geo = h.bake();
   assert.equal(geo.getAttribute('position').count, g.nv); assert.equal(geo.index.count, g.ni); assert.equal(geo.getAttribute('color').normalized, true); assert.equal(geo.getAttribute('aux').normalized, false);
@@ -100,6 +102,11 @@ test('same seed, same mesh; different seed, different mesh', () => {
   const make = (s) => { const g = new Geo(s); g.ico(1, 3).noise(0.3, 1.2).jitter(0.05); g.box(g.rnd.range(1, 2), 1, 1); return [...g.pos.slice(0, g.nv * 3)].join(); };
   assert.equal(make(4), make(4)); assert.notEqual(make(4), make(5));
   const r = rng(1), q = rng(1); assert.equal(r(), q()); assert.equal(r.fork(2)(), q.fork(2)());
+});
+test('uv: along and across', () => {
+  const g = new Geo(1); const p = g.ribbon([[0, 0, 0], [2, 0, 0], [5, 0, 0]], 1, { double: false }); assert.deepEqual([...g.uvs.slice(0, 12)], [0, 0, 0, 1, 2, 0, 2, 1, 5, 0, 5, 1]); assert.equal(p.v1, 6);
+  const c = new Geo(1); c.cone(1, 2, { sides: 8, caps: false }); let lo = 9, hi = -9; for (let i = 0; i < c.nv; i++) { lo = Math.min(lo, c.uvs[i * 2]); hi = Math.max(hi, c.uvs[i * 2]); } assert.equal(lo, 0); assert.equal(hi, 1);
+  const e = new Geo(1); e.extrude(rect(2, 3), 1); let far = 0; for (let i = 0; i < e.ni; i += 3) { const u = [0, 1, 2].map((k) => e.uvs[e.idx[i + k] * 2]); far = Math.max(far, Math.max(...u) - Math.min(...u)); } assert.ok(far <= 3.0001, `one wall spans ${far} m of uv`);
 });
 test('scatter keeps its distance and stays inside', () => {
   const poly = circle(5, 24), pts = scatter(poly, 150, 0.6, rng(3)); assert.ok(pts.length > 100);

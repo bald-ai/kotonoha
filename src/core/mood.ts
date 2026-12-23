@@ -19,8 +19,14 @@ export interface MoodSpec {
   mist: number; mistTop: number;
   /** Where the light comes from, degrees. yaw 0 = from the viewer's side (+Z), 90 = from the right (+X). */
   sunYaw: number; sunPitch: number;
-  /** Colour multiplier on lit and on shaded faces. */
-  light: Col; shade: Col;
+  /** Night light on the pigment: from the whole sky, and from the moon. Only counts when night > 0. */
+  ambient: Col; key: Col;
+  /** Sun or moon, left as bare paper in the sky: on 0..1, place in picture heights from the bottom left, radius. */
+  disc: number; discX: number; discY: number; discR: number;
+  /** Height of the far ridges, 0..1 of the picture. */
+  horizon: number;
+  /** Bare edge of the sheet around the picture, in pixels of a 900 high picture. 0 = none. */
+  margin: number;
   /** 0 = day, 1 = night: lanterns and windows start to glow. */
   night: number;
   /** Strength of the soft halo around lights. */
@@ -41,20 +47,22 @@ type NumKey = { [K in keyof MoodSpec]: MoodSpec[K] extends number ? K : never }[
 type ColKey = Exclude<keyof MoodSpec, NumKey>;
 
 const BASE: MoodSpec = {
-  skyLow: '#f3dfc0', skyHigh: '#9cc3cf', fog: '#e6dcc6', fogNear: 18, fogFar: 90, mist: 0, mistTop: 0,
-  sunYaw: -38, sunPitch: 46, light: '#fff6e6', shade: '#8f8bab', night: 0, glow: 0.5, wind: 0.35, windYaw: 80,
-  leaf: '#c8452c', leafMix: 0, snow: 0, snowfall: 0, rain: 0, petals: 0, leaves: 0, sparks: 0, paper: '#efe6d2', ink: '#241f26',
+  skyLow: '#ffd694', skyHigh: '#3d70b0', fog: '#dbe6e2', fogNear: 14, fogFar: 80, mist: 0, mistTop: 0,
+  sunYaw: -42, sunPitch: 41, ambient: '#21324e', key: '#3d4f69', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, margin: 9,
+  night: 0, glow: 0.8, wind: 0.35, windYaw: 80,
+  leaf: '#c8452c', leafMix: 0, snow: 0, snowfall: 0, rain: 0, petals: 0, leaves: 0, sparks: 0, paper: '#fbf7ed', ink: '#1b191d',
 };
+const NIGHT: MoodSpec = { ...BASE, night: 1, glow: 1, ink: '#090d18', sunYaw: -134, sunPitch: 52, fog: '#8fa6cf' };
 
 /** Starting points. Spread one and change what you need. */
 export const MOODS = {
   day: BASE,
-  autumnDay: { ...BASE, skyLow: '#f6dcae', skyHigh: '#7fb3bf', light: '#fff1d6', shade: '#8a7f9e', leaves: 0.35 },
-  goldenHour: { ...BASE, skyLow: '#f7c98b', skyHigh: '#c98f8a', fog: '#efc9a0', sunPitch: 22, sunYaw: -62, light: '#ffe2b4', shade: '#7d6f96', glow: 0.7 },
-  moonNight: { ...BASE, skyLow: '#3f6c8c', skyHigh: '#14233f', fog: '#2c4d6b', light: '#9dbbd6', shade: '#3d4a73', night: 1, glow: 1, sunYaw: 35, sunPitch: 55, paper: '#d9dde2' },
-  snowNight: { ...BASE, skyLow: '#3a4f7a', skyHigh: '#131c38', fog: '#33466d', light: '#b4c3e2', shade: '#4a5488', night: 1, glow: 1.1, sunYaw: 28, sunPitch: 58, snow: 0.9, snowfall: 0.6, paper: '#dfe3ea' },
-  dawn: { ...BASE, skyLow: '#fbd3b4', skyHigh: '#8fa6cf', fog: '#efd0c0', light: '#ffeadb', shade: '#8c8db8', sunPitch: 18, sunYaw: 65, snow: 0.6, glow: 0.7 },
-  blank: { ...BASE, skyLow: '#efe6d2', skyHigh: '#e4dac4', fog: '#efe6d2' },
+  autumnDay: { ...BASE, leaves: 0.35 },
+  goldenHour: { ...BASE, skyLow: '#ffc073', skyHigh: '#8a86b8', fog: '#f1d9b8', sunPitch: 22, sunYaw: -62, discY: 0.68, discR: 0.075 },
+  moonNight: { ...NIGHT },
+  snowNight: { ...NIGHT, snow: 0.9, snowfall: 0.6 },
+  dawn: { ...BASE, skyLow: '#ffc9ad', skyHigh: '#7f97cf', fog: '#f0dcd6', sunPitch: 18, sunYaw: 65, snow: 0.6, discX: 1.3, discY: 0.62 },
+  blank: { ...BASE },
 } satisfies Record<string, MoodSpec>;
 
 const KEYS = Object.keys(BASE) as (keyof MoodSpec)[];
