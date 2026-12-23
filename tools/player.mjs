@@ -13,7 +13,7 @@
 //   wait 2                  seconds                                        until named       until the flag <scene>.named is set (or a full flag)
 //   help                    call the fox                                   press Enter       a key
 //   fox                     only the fox, until nothing is left to solve   rub words         move the flame over the paper until <scene>.words is set
-//   tap 0.5,0.7             click there, in parts of the picture
+//   tap 0.5,0.7             click there, in parts of the picture           ? use box:door    only when it is there (a place that begins differently after another one)
 //   expect set:valley | ring:rest=休 | flag | known:山 | left (she is in the next place, whichever is built) | scene:a1s2
 //
 // A driver `b` brings: st() state · step(seconds) · tap(x, y) · top(x, y) → { id, dom } what the pointer is on there · dom(k) press a button of the
@@ -76,6 +76,11 @@ export function steps(b, { film = false, touch = false } = {}) {
   b.find = async (name, kinds) => { if (name.includes(':')) return name; const t = names(name), s0 = await st(); return kinds.map((k) => t[k]).find((x) => s0.items.some((i) => i.id === x)) ?? t[kinds[0]]; };
   b.do = async (line) => {
     const [verb, ...a] = line.split(/\s+/);
+    if (verb === '?') { // is what it needs there?
+      const [v, ...x] = a, id = v === 'use' ? x[0] : v === 'take' ? `leaf:${x[0]}` : v === 'look' ? `look:${x[0]}` : /^(hang|put|give)$/.test(v) ? await b.find(x[1], v === 'hang' ? ['tag', 'slip'] : v === 'put' ? ['ring'] : ['give']) : null;
+      if (id && !(await st()).items.some((i) => i.id === id && i.active)) return st();
+      return b.do(a.join(' '));
+    }
     switch (verb) {
       case 'take': await b.click(`leaf:${a[0]}`); break;
       case 'use': await b.click(a[0]); break;

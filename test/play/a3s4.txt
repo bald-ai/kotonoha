@@ -1,11 +1,12 @@
 # III-4 Say It in the Dark, with the name that stands on the envelope when nobody has given one (アナタ)
-put 火 chika
-use box:door              # the car: open, shut, light, start
-use box:shut
-use box:light
-use box:start
+# the car stands here only when III-1 is not in the build
+? put 火 chika
+? use box:door              # the car: open, shut, light, start
+? use box:shut
+? use box:light
+? use box:start
 wait 3
-use box:stop
+? use box:stop
 use loose:ト
 use loose:マ
 until arch
