@@ -8,6 +8,7 @@ import { Puppet, Rig } from '../core/puppet';
 import type { SceneCtx } from '../core/scene';
 import { CH_ALWAYS, clamp, curve, Geo, lerp, rgb, rng, smoothstep, TAU, type V3 } from '../kit/geo';
 import { CROWN } from '../core/look-palette';
+import { EYE_C } from './a1s1.plan';
 
 // ------------------------------------------------------------------ blank paper
 
@@ -35,18 +36,19 @@ export function blank(ctx: SceneCtx, id: number): Blank {
     set(on) { m.visible = !on; open.value.x = on ? 9 : -1; },
   };
 }
-/** From look C the world behind the dead wood goes quiet: a white sheet washes in behind the trunk. */
+/** From look C the world behind the dead wood goes quiet: a white sheet washes in behind the trunk. Only near that spot, so that nobody ever sees where the sheet ends. */
 export interface Hush { to(k: number, seconds?: number): Promise<void> }
 export function hush(ctx: SceneCtx): Hush {
-  const a = { value: 0 }, g = new Geo(4);
-  g.quad([12.35, -1, 12], [12.35, -1, -19], [12.35, 17, -19], [12.35, 17, 12], { kind: 'paper', color: '#ffffff', word: 0, id: 8 });
+  const a = { value: 0 }, g = new Geo(4), E = EYE_C;
+  g.quad([12.35, -1, 30], [12.35, -1, -48], [12.35, 26, -48], [12.35, 26, 30], { kind: 'paper', color: '#ffffff', word: 0, id: 8 });
   const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({
     uniforms: { uHush: a }, head: 'uniform float uHush;', double: true,
     surface: 'if (texture(uNoise, W.zy * .05).r * .62 + texture(uPaperT, W.zy * vec2(.03, .11)).a * .38 > uHush * 1.15) discard;', frag: PAPER,
   })) });
   m.visible = false;
-  let n = 0;
-  return { async to(k, seconds = 0.9) { const me = ++n, from = a.value; if (k > 0) m.visible = true; await ctx.tween(seconds, (t) => { if (me === n) a.value = lerp(from, k, t); }); if (me === n && k === 0) m.visible = false; } };
+  let n = 0, level = 0;
+  ctx.onUpdate(() => { if (level === 0 && !m.visible) return; const c = ctx.cam.cam.position; a.value = level * smoothstep(11, 3.5, Math.hypot(c.x - E[0], c.y - E[1], c.z - E[2])); m.visible = a.value > 0.01; });
+  return { async to(k, seconds = 0.9) { const me = ++n, from = level; await ctx.tween(seconds, (t) => { if (me === n) level = lerp(from, k, t); }); } };
 }
 
 // ------------------------------------------------------------------ the beetle

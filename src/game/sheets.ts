@@ -9,7 +9,8 @@
  *   await s.fly([3, 2, 0], 0.8);                                 // flutters over there
  *
  * SIZE. Wide pictures show 45 pixels per metre: a leaf of honest size would be 16 pixels. So sheets never get smaller on the screen than `minPx`;
- * up close they have their true size.
+ * up close they have their true size. Where the ground is in the way they grow upwards instead of sinking into it (`room`, measured with ctx.nav).
+ * A sheet that follows something is moved by a uniform (uWalk), not by an upload.
  */
 import { Color, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, Vector4, BufferAttribute, BufferGeometry, Sphere, type RawShaderMaterial } from 'three';
 import type { SceneCtx } from '../core/scene';
@@ -45,17 +46,21 @@ function sheetGeometry(): BufferGeometry {
   return g;
 }
 
+/** So many sheets can follow something at the same time without an upload. */
+const WALKERS = 6;
 const V_HEAD = /* glsl */ `
 in vec4 slip;    // position as a slip (xy), -1..1 across, 0..1 up
 in vec4 iInk;    // tile (-1 = blank), progress, shape (0 slip, 1 leaf), length of the string
 in vec4 iAct;    // shiver, swing, tint, light of its own (+ 2 = turns towards the eye) 
 in vec4 iTint;   // colour, height of the sheet
 uniform vec4 uPaper2;  // pixels per metre at distance 1, smallest height in pixels, gust, spare
+uniform vec4 uWalk[${WALKERS}]; // where the sheets are that follow something: a moving paper costs no upload
 out vec2 vBox; flat out vec4 vInk; flat out vec4 vTint; out vec2 vLeaf; flat out float vOwn;
 `;
 const V_BODY = /* glsl */ `
 {
-  vec3 hang = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz;
+  vec3 hang = instanceMatrix[3].xyz; if (hang.x > 8e5) hang = uWalk[int(hang.x - 9e5 + .5)].xyz;
+  hang = (modelMatrix * vec4(hang, 1.)).xyz;
   float px = uPaper2.x / max(1., dot(hang - uEye, uFwd));
   float size = iTint.a * max(1., uPaper2.y / max(1., iTint.a * px)), cord = iInk.w * size / iTint.a;
   bool line = position.z > .5;
@@ -76,6 +81,8 @@ const V_BODY = /* glsl */ `
   mat3 R = mat3(normalize(instanceMatrix[0].xyz), normalize(instanceMatrix[1].xyz), normalize(instanceMatrix[2].xyz));
   float grow = length(instanceMatrix[0].xyz), face = step(1.5, iAct.w);
   if (face > .5) { vec2 e = normalize(uEye.xz - hang.xz + 1e-4); R = mat3(e.y, 0., -e.x, 0., 1., 0., e.x, 0., e.y) * R; }
+  // Paper that grows because it would be too small on this screen grows upwards when the ground is in its way.
+  float room = instanceMatrix[0].w, low = R[1].y * (size + cord) * grow; if (room > .001) hang.y += max(0., low - room);
   wp = hang + R * (q * grow);
   n = normalize(R * vec3(-slip.z * .35, 0., 1.));
   // Where the sign sits: a square in the middle of the leaf, a little higher on a slip.
@@ -143,8 +150,14 @@ export class Sheet {
   readonly color = new Color(1, 1, 1);
   private slot = -1;
   private text = '';
+  /** Metres from the knot down to the floor, 0 = no floor near; measured by the owner whenever the floors change. */
+  room = 0; measured = -1;
+  private leader: { readonly pos: Vector3 } | null = null;
+  /** Its place in uWalk while it follows something; -1 = none. */
+  walk = -1;
   /** Follows something that moves: a beetle, her bag. */
-  follow: { readonly pos: Vector3 } | null = null;
+  get follow(): { readonly pos: Vector3 } | null { return this.leader; }
+  set follow(f: { readonly pos: Vector3 } | null) { if (f === this.leader) return; this.leader = f; this.owner.lead(this); }
   readonly offset = new Vector3();
   constructor(private readonly owner: Sheets, readonly index: number) {}
   get glyph(): string { return this.text; }
@@ -152,7 +165,7 @@ export class Sheet {
   get visible(): boolean { return this.grow > 0; }
   set visible(v: boolean) { this.grow = v ? Math.max(this.grow, 1) : 0; this.touch(); }
   set(o: Partial<SheetOptions>): this {
-    if (o.at) this.pos.set(o.at[0], o.at[1], o.at[2]);
+    if (o.at) { this.pos.set(o.at[0], o.at[1], o.at[2]); this.measured = -1; }
     if (o.shape !== undefined) this.shape = o.shape;
     if (o.size !== undefined) this.size = o.size;
     if (o.cord !== undefined) this.cord = o.cord;
@@ -180,6 +193,7 @@ export class Sheet {
       this.size = s0 + (s1 - s0) * k; this.cord = c0 + (c1 - c0) * k;
       this.touch();
     }, ease.inOut);
+    this.measured = -1;
   }
   /** A wrong answer: a quick shudder, nothing else. */
   async shudder(seconds = 0.6): Promise<void> { await this.owner.ctx.tween(seconds, (k) => { this.shiver = Math.sin(Math.min(1, k * 1.6) * Math.PI) * (1 - k * 0.5); this.touch(); }, ease.linear); this.shiver = 0; this.touch(); }
@@ -198,6 +212,8 @@ export class Sheets {
   private readonly act: InstancedBufferAttribute;
   private readonly tintA: InstancedBufferAttribute;
   private readonly view = new Vector4(1000, 46, 0, 0);
+  private readonly walks = new Float32Array(WALKERS * 4);
+  private readonly walkers: (Sheet | null)[] = Array.from({ length: WALKERS }, () => null);
   /** Smallest height on the screen in CSS pixels. */
   minPx = 50;
   /** Extra wind for a moment, 0..1. */
@@ -207,7 +223,7 @@ export class Sheets {
     const g = sheetGeometry(), at = () => new InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     this.ink = at(); this.act = at(); this.tintA = at();
     g.setAttribute('iInk', this.ink); g.setAttribute('iAct', this.act); g.setAttribute('iTint', this.tintA);
-    this.mesh = ctx.instances(g, Array.from({ length: capacity }, () => ({ at: [0, 0, 0] as V3 })), { material: ctx.own(paperMaterial(atlas, this.view)), shadow: false });
+    this.mesh = ctx.instances(g, Array.from({ length: capacity }, () => ({ at: [0, 0, 0] as V3 })), { material: ctx.own(paperMaterial(atlas, this.view, this.walks)), shadow: false });
     this.mesh.frustumCulled = false; this.mesh.boundingSphere = new Sphere(new Vector3(), 1e4); this.mesh.count = 0;
     ctx.onUpdate(() => this.update());
   }
@@ -224,11 +240,19 @@ export class Sheets {
   /** Paint the signs ahead of time, so that nothing is painted during play. */
   async warm(chars: Iterable<string>): Promise<void> { for (const _ of this.atlas.warm(chars)) await this.ctx.breathe(); }
 
+  /** A sheet begins or stops to follow something. More of them than there are places: the rest is written like any other. */
+  lead(s: Sheet): void {
+    if (s.follow && s.walk < 0) { s.walk = this.walkers.indexOf(null); if (s.walk >= 0) this.walkers[s.walk] = s; } else if (!s.follow && s.walk >= 0) { this.walkers[s.walk] = null; s.walk = -1; }
+    s.touch();
+  }
+  private step(s: Sheet): void { const k = s.walk * 4, w = this.walks, p = s.pos; w[k] = p.x; w[k + 1] = p.y; w[k + 2] = p.z; }
   write(s: Sheet, slot: number): void {
     const i = s.index;
     qa.setFromAxisAngle(Y, s.yaw); qb.setFromAxisAngle(X, -s.lean); qc.setFromAxisAngle(Z, s.roll);
     m4.compose(s.pos, qa.multiply(qb).multiply(qc), sv.setScalar(Math.max(1e-4, s.grow)));
     m4.toArray(this.mesh.instanceMatrix.array, i * 16); this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.instanceMatrix.array[i * 16 + 3] = s.room;
+    if (s.walk >= 0) { this.mesh.instanceMatrix.array[i * 16 + 12] = 9e5 + s.walk; this.step(s); }
     this.ink.setXYZW(i, slot, s.progress, s.shape, s.cord); this.act.setXYZW(i, s.shiver, s.swing, s.tint, s.light + (s.face ? 2 : 0)); this.tintA.setXYZW(i, s.color.r, s.color.g, s.color.b, s.size);
     this.ink.needsUpdate = this.act.needsUpdate = this.tintA.needsUpdate = true;
   }
@@ -236,22 +260,29 @@ export class Sheets {
     const c = this.ctx.app, cam = c.cam;
     this.view.x = c.height / (2 * Math.tan((cam.cam.fov * Math.PI) / 360)); this.view.y = this.minPx; this.view.z = this.gust;
     for (let i = 0; i < this.list.length; i++) {
-      const s = this.list[i]; if (!s.follow) continue;
+      const s = this.list[i]; if (s.grow > 0 && s.measured !== this.ctx.nav.version) this.measure(s);
+      if (!s.follow) continue;
       p0.copy(s.follow.pos).add(s.offset);
-      if (p0.distanceToSquared(s.pos) > 1e-8) { s.pos.copy(p0); s.touch(); }
+      if (p0.distanceToSquared(s.pos) > 1e-8) { s.pos.copy(p0); if (s.walk >= 0) this.step(s); else s.touch(); }
     }
+  }
+  private measure(s: Sheet): void {
+    const nav = this.ctx.nav, p = s.pos; s.measured = nav.version; let room = 0;
+    if (!nav.empty) { p1.copy(p); if (nav.snap(p1) && Math.hypot(p1.x - p.x, p1.z - p.z) < 2.5) room = Math.max(0, p.y - p1.y); }
+    if (Math.abs(room - s.room) > 0.02) { s.room = room; s.touch(); }
   }
   /** Middle of the paper, for clicks and labels. */
   middle(s: Sheet, out: Vector3): Vector3 {
     const cam = this.ctx.app.cam, px = cam.pixelsPerMetre(s.pos.x, s.pos.y, s.pos.z), k = Math.max(1, this.minPx / Math.max(1, s.size * px));
     p1.set(0, -(s.cord + s.size * 0.5) * k, 0); qa.setFromAxisAngle(Y, s.yaw + (s.face ? Math.atan2(cam.cam.position.x - s.pos.x, cam.cam.position.z - s.pos.z) : 0)); qb.setFromAxisAngle(X, -s.lean); qc.setFromAxisAngle(Z, s.roll);
-    return out.copy(p1.applyQuaternion(qa.multiply(qb).multiply(qc))).add(s.pos);
+    const lift = s.room > 0.001 ? Math.max(0, Math.cos(s.lean) * Math.cos(s.roll) * (s.cord + s.size) * k * s.grow - s.room) : 0;
+    out.copy(p1.applyQuaternion(qa.multiply(qb).multiply(qc))).add(s.pos); out.y += lift; return out;
   }
 }
 
-function paperMaterial(atlas: InkAtlas, view: Vector4): RawShaderMaterial {
+function paperMaterial(atlas: InkAtlas, view: Vector4, walks: Float32Array): RawShaderMaterial {
   // The hooks are the same text in both stages, so the declarations are filled in per stage afterwards.
-  const m = worldMaterial({ inst: true, double: true, head: 'PAPER_HEAD', vert: V_BODY, surface: F_BODY, uniforms: { ...atlas.uniforms, uPaper2: { value: view } } });
+  const m = worldMaterial({ inst: true, double: true, head: 'PAPER_HEAD', vert: V_BODY, surface: F_BODY, uniforms: { ...atlas.uniforms, uPaper2: { value: view }, uWalk: { value: walks } } });
   m.vertexShader = m.vertexShader.replace('PAPER_HEAD', V_HEAD); m.fragmentShader = m.fragmentShader.replace('PAPER_HEAD', F_HEAD);
   m.name = 'paper';
   return m;
