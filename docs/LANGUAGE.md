@@ -1,7 +1,7 @@
 # LANGUAGE.md: what the game teaches, and what is true
 
 Owner: language lead. On anything Japanese this file and `src/lang` win over every other document.
-**v3, 07:21 on 23 Dec** (v1 06:35, v2 06:43). In step with VISION v2.1 and STORY v1.4. New since v2: the Letter is final (§8), words moved to the homes the story gives them (§4), 来 needs a scene (§4, II-3), the data is complete (§10), vertical writing (§9), blindfold mode (§11). Contains the ending.
+**v3.2, 07:43 on 23 Dec** (v1 06:35, v2 06:43, v3 07:21). In step with VISION v2.1 and STORY v1.4. New since v3: the four act designs are reviewed (§12), 来 has its scene (the card that calls the puppets, II-3), a dozen kanji stories were corrected after looking them up (§10 says which are looked up and which are not). Contains the ending.
 
 Data: `src/lang` (map in §10). Every string on record with reading and meaning: `docs/LEDGER.md`.
 **Need a word, sign or sentence that is not there?** Write it in your act doc under "Japanese needed". `node tools/lang-list.mjs --check` finds every Japanese string in the project that nobody has checked.
@@ -212,18 +212,26 @@ Horizontal: shop signs, the control panel, the theatre, the pool.
 | File | What |
 |---|---|
 | `kana.ts` | both tables: romaji, row, column, marks, strokes, origin, twin; `withRaindrops` `withBubble` `plainOf` `toHira` `toKata` `verticalForm`; twin shapes, look-alikes, kana that look like kanji |
-| `kanji.ts` | 100 kanji: meanings, readings, parts, layout, truth, story, note; `fuse` `partStrokes` `fusionsUsing` |
+| `kanji.ts` | 108 kanji: meanings, readings, parts, layout, truth, story, note; `fuse` `partStrokes` `fusionsUsing` |
 | `romaji.ts` | `toRomaji` `toBeatRomaji` `beats` `particleRomaji` |
 | `words.ts` | core vocabulary with the homes of picture and sound; `joinKanji`; `SPINE` |
-| `echo.ts` | 172 pool words, 204 results; `echo(kana, stone, times)` |
-| `loanwords.ts` | 175 foreign words with origin and surprises; `drawn` = the pool the artists draw |
-| `names.ts` | 961 names in eight languages, rules for the rest, override; `toKatakana` `nameReadings` `coverWords` |
+| `echo.ts` | 185 pool words; `echo(kana, stone, times)`, `echoAlmost` (words one sign away), `echoSpellable` (what a set of tiles can spell) |
+| `loanwords.ts` | 181 foreign words with origin and surprises; `drawn` = the pool the artists draw |
+| `names.ts` | 1,116 names in eight languages and a few others, rules for the rest, override; `toKatakana` `nameReadings` `coverWords` |
 | `market.ts` | `marketSet(name, build)`, words hidden in signs (`hiddenIn`, `SIGN_WORDS`), `LAMP_IN_KANJI`, order slips |
 | `sentence.ts` `theatre.ts` `steles.ts` | the sentence engine and its two sets of tiles |
+| `ribbon.ts` | the garden ribbon: `cutRibbon` `ribbonSolved`, chickens, plums, the gate sign |
 | `letter.ts` | the Letter, envelope, signature, the last stele |
 | `lines.ts` `phrases.ts` | who says what; ready phrases; sound words; the cast |
 | `curriculum.ts` | places in order, `newIn(place)`, `letterProof(places)` |
 | `blind.ts` | blindfold shuffle |
+
+Tools: `node tools/lang-list.mjs` writes `docs/LEDGER.md`; `node tools/lang-list.mjs --check [files]` lists Japanese that is not on record. After adding a sign run `node tools/strokes.mjs`, or the brush has no strokes for it and a test fails.
+
+**How sure are the `history` labels?** Not all to the same degree.
+- *Looked up* one by one in Dong Chinese or Wiktionary: 四書明晶休本力男女子好間開閉閃閑土雲朝来庭光中小足見兄名前春夏秋冬氷高天葉思. That these were made in Japan was looked up too: 畑閊椛峠凩凪凧.
+- *Not looked up*, written from general knowledge (plain pictures and obvious joins): 山川木人一二三大岩日月火水炎杲杳林森田門口耳手閂上下紙雨雫羽鳥鳴目心夕低旦嵐箸. If one of them is ever quoted as a fact outside the game, look it up first.
+- `tradition` = the classic explanation, where a reference says otherwise or calls a part only its sound, or where it is not settled: 石東仙島橋椿榎楸柊風.
 
 ---
 

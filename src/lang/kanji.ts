@@ -78,7 +78,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '四', act: 1, scene: 'a1.trailhead', tier: 'extra', meanings: ['four'], readings: [kun('よ', 'つ'), on('よん')], strokes: 5,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'It was four lines once. Then it got a shape of its own, easier to count.' },
+    layout: 'single', parts: [], story: { truth: 'history', text: 'It was four lines once. Later it borrowed another sign.' },
   },
   {
     char: '大', act: 1, scene: 'a1.trailhead', tier: 'core', meanings: ['big'], readings: [kun('おお', 'きい'), on('だい')], strokes: 3,
@@ -91,7 +91,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '石', act: 1, scene: 'a1.trailhead', tier: 'extra', meanings: ['stone'], readings: [kun('いし')], strokes: 5,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A stone lying at the foot of a cliff.' },
+    layout: 'single', parts: [], story: { truth: 'tradition', text: 'The old books say: a stone lying at the foot of a cliff.' },
   },
   {
     char: '岩', act: 1, scene: 'a1.trailhead', tier: 'extra', meanings: ['rock', 'boulder'], readings: [kun('いわ')], strokes: 8,
@@ -165,7 +165,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '仙', act: 1, scene: 'a1.grove', tier: 'extra', meanings: ['mountain sage'], readings: [on('せん')], strokes: 5,
-    layout: 'lr', parts: [p('人', '亻'), p('山')], story: { truth: 'history', text: 'A person of the mountain: a sage who never grows old.' },
+    layout: 'lr', parts: [p('人', '亻'), p('山')], story: { truth: 'tradition', text: 'The old books say: a person who went into the mountains, and never grew old.' },
   },
 
   // ───────────────────────── Act I · Rice terraces
@@ -180,15 +180,15 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '男', act: 1, scene: 'a1.terraces', tier: 'core', meanings: ['man'], readings: [kun('おとこ'), on('だん')], strokes: 7,
-    layout: 'tb', parts: [p('田'), p('力')], story: { truth: 'history', text: 'A rice field and a plough: man.' },
+    layout: 'tb', parts: [p('田'), p('力')], story: { truth: 'history', text: 'A rice field, and the strength to work it: man.' },
   },
   {
     char: '女', act: 1, scene: 'a1.terraces', tier: 'core', meanings: ['woman'], readings: [kun('おんな'), kun('め'), on('じょ')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A woman kneeling, her hands folded.' },
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A woman, sitting on her heels.' },
   },
   {
     char: '子', act: 1, scene: 'a1.terraces', tier: 'core', meanings: ['child'], readings: [kun('こ'), on('し')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A baby: big head, arms out, legs wrapped up.' },
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A small child: big head, arms waving.' },
   },
   {
     char: '好', act: 1, scene: 'a1.terraces', tier: 'core', meanings: ['like', 'be fond of'], readings: [kun('す', 'き')], strokes: 6,
@@ -283,7 +283,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '島', act: 2, scene: 'a2.ferry', tier: 'extra', meanings: ['island'], readings: [kun('しま')], strokes: 10,
-    layout: 'tb', parts: [p('鳥', 'bird-top'), p('山')], story: { truth: 'history', text: 'A bird resting on a mountain, out in the water: an island.' },
+    layout: 'tb', parts: [p('鳥', 'bird-top'), p('山')], story: { truth: 'tradition', text: 'An old story: a bird, resting on a mountain far out in the water. An island.' },
     note: 'The bird has its feet tucked in.',
   },
 
@@ -379,7 +379,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '小', act: 3, scene: 'a3.street', tier: 'core', meanings: ['small'], readings: [kun('ちい', 'さい'), on('しょう')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'Three tiny grains: small.' },
+    layout: 'single', parts: [], story: { truth: 'history', text: 'Three tiny specks: small.' },
   },
 
   // ───────────────────────── Act III · The Robot (its sockets)
@@ -389,7 +389,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '足', act: 3, scene: 'a3.robot', tier: 'extra', meanings: ['foot, leg'], readings: [kun('あし')], strokes: 7,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A knee on top, and a foot below.' },
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A leg on top, and a foot below.' },
   },
   {
     char: '心', act: 3, scene: 'a3.robot', tier: 'core', meanings: ['heart'], readings: [kun('こころ')], strokes: 4,
@@ -431,7 +431,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '前', act: 3, scene: 'a3.market', tier: 'extra', meanings: ['front, before'], readings: [kun('まえ')], strokes: 9,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'It began as a foot in a boat: you move forward without taking a step.' },
+    layout: 'single', parts: [], story: { truth: 'history', text: 'The old top half was a foot in a boat: you move forward without taking a step.' },
     note: 'In 名前, "name".',
   },
   {
@@ -452,7 +452,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '秋', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['autumn'], readings: [kun('あき')], strokes: 9,
-    layout: 'lr', parts: [p('禾'), p('火')], story: { truth: 'history', text: 'Grain and fire: the harvest is in and the stubble burns.' },
+    layout: 'lr', parts: [p('禾'), p('火')], story: { truth: 'history', text: 'The oldest drawings show a cricket or a locust. Now it is grain and fire: autumn.' },
     note: 'The oldest form also had an insect in it, chirping.',
   },
   {
@@ -497,7 +497,7 @@ export const KANJI: readonly Kanji[] = [
   // ───────────────────────── Act IV · The Steles
   {
     char: '高', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['high, tall', 'expensive'], readings: [kun('たか', 'い')], strokes: 10,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A tower over a gate: high. In a shop it means expensive.' },
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A tall building, roof and all: high. In a shop it means expensive.' },
   },
   {
     char: '低', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['low'], readings: [kun('ひく', 'い')], strokes: 7,
@@ -505,7 +505,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '天', act: 4, scene: 'a4.steles', tier: 'extra', meanings: ['heaven', 'sky'], readings: [on('てん')], strokes: 4,
-    layout: 'tb', parts: [p('一'), p('大')], story: { truth: 'history', text: 'What is above a person, arms wide: heaven.' },
+    layout: 'tb', parts: [p('一'), p('大')], story: { truth: 'history', text: 'A person, arms wide, with a line at the top of the head. What is above that: heaven.' },
   },
   {
     char: '峠', act: 4, scene: 'a4.steles', tier: 'extra', meanings: ['mountain pass'], readings: [kun('とうげ')], strokes: 9, madeInJapan: true,
