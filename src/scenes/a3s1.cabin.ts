@@ -343,7 +343,7 @@ export class Cabin {
   update(dt: number): void {
     const { m } = this, { car, chika, ctx, night } = m, r = this.ride, out = m.is('out');
     r.update(dt); m.carry(); this.board.update();
-    car.to(LAMP, spot); this.litCar.move(spot.x, spot.y, spot.z); this.litChika.move(chika.pos.x, chika.pos.y + 0.9, chika.pos.z + 0.1); this.litChika.power = chika.flame > 0.5 ? 1 : 0.3;
+    car.to(LAMP, spot); this.litCar.move(spot.x, spot.y, spot.z); this.litChika.move(chika.pos.x, chika.pos.y + chika.air + 0.9, chika.pos.z + 0.1); this.litChika.power = chika.flame > 0.5 ? 1 : 0.3;
     if (this.letter.visible) { car.to(SEAT, spot); this.letter.position.set(spot.x, spot.y + 0.01, spot.z); this.letter.rotation.z = car.swing; if (m.travelling && !m.g.fox.body.walking) { const f = m.g.fox.body.pos; if (Math.hypot(f.x - spot.x, f.z - spot.z) < 0.3) f.y = spot.y + 0.07; } }
     if (m.is('night') && !out && !m.busy) { head.set(chika.pos.x + 0.35, chika.pos.y + 0.86, chika.pos.z); night.shine(head, DIR, this.lamp ? 1 : 0); }
     if (this.dark > 0 && !this.lamp) this.dark += dt;

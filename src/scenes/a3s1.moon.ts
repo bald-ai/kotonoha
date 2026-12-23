@@ -235,11 +235,11 @@ export class Moon {
     await ctx.cutscene(async () => {
       if (again) { her.place(c.to3([0.5, FLOORY, 0.3]), 1.2); chika.place(c.to3([1.3, FLOORY, 0.1]), 1.5); } f.body.nav = null; f.show(c.to3([0.95, FLOORY, 0.45]), 1.5); f.settle('sit'); m.board(c, [her, chika, f.body]); void her.walkTo(c.to3([0.95, FLOORY, -0.12])).then(() => her.turnTo(Math.PI / 2)); void chika.walkTo(c.to3([1.55, FLOORY, 0.12])).then(() => chika.turnTo(Math.PI / 2));
       this.ride.start(); audio.sfx('clank'); audio.loop('cablecar', 0.5); audio.loop('wind', 0.4); this.floor2.on = false; m.beru.play('salute' as never).catch(() => { /* he stays */ }); void ctx.cam.play('up', 3.4); await ctx.wait(9.5);
-      ctx.cam.floorY = 0; const p = c.pos, far: V3 = [p.x + 30, p.y + 9, p.z - 26]; // three faces at a lit window, seen from out here in the dark. They stand on something
-      m.lean = 0.3; for (const [a, z, up] of [[her, 0.31, 0.44], [chika, -0.13, 0.46], [f.body, 0.10, 0.62]] as const) { a.stop(); a.pos.copy(c.to([a === f.body ? 1.86 : 1.93, FLOORY, z], v4)); a.yaw = Math.PI / 2; a.air = up; } f.settle('stand'); this.box.visible = true; ctx.cam.cut(this.ride.shot(ctx.cam.shots.faces, 0, 2.1));
+      ctx.cam.floorY = 0; const p = c.pos, far: V3 = [p.x + 30, p.y + 8, p.z - 4]; // three faces at a lit window, seen from out here in the dark. They stand on something
+      m.lean = 0.3; for (const [a, x, z, up] of [[her, 1.93, 0.33, 0.44], [chika, 1.76, -0.17, 0.42], [f.body, 1.93, 0.10, 0.66]] as const) { a.stop(); a.pos.copy(c.to([x, FLOORY, z], v4)); a.yaw = Math.PI / 2; a.air = up; } f.settle('stand'); this.box.visible = true; ctx.cam.cut(this.ride.shot(ctx.cam.shots.faces, 0, 2.1));
       void chika.play('eat'); her.lookAt(far); await ctx.wait(2.7); chika.settle('stand'); chika.lookAt(far); chika.gape = 0.5; audio.hush(1.8, 0.5); await ctx.wait(3.6); 
     }, { skip: true });
-    audio.loop('cablecar', 0); m.land(); m.lean = 0; for (const a of [her, chika, f.body]) a.air = 0; her.lookAt(null); await m.g.next();
+    audio.loop('cablecar', 0); await m.g.next(); // (they stay at the window until the ink has closed)
   }
   private help(): void { const { m } = this; if (!this.hot) { void this.turn(true); return; } if (this.hand !== 'soup+') { void this.vend('soup'); return; } void m.her.walkTo([BY[0] - 0.9, BY[1], BY[2] + 0.7] as never, { near: 0.2 }).then(() => this.give('beru')); }
 
