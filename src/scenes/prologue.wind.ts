@@ -111,16 +111,17 @@ export class Words {
   readonly fly = { value: -1 };
   /** When the last one has gone, seconds. */
   readonly over: number;
+  update(dt: number): void { const f = this.fly; if (f.value >= 0 && f.value < this.over + 1) f.value += dt; }
   constructor(ctx: SceneCtx, signs: readonly Sign[], goal: V3, crowd = 230) {
     const n = signs.length + crowd, g = quad(), r = rng(1905), pos = new Float32Array(n * 4), at = new Float32Array(n * 4), fly = new Float32Array(n * 4), col = new Float32Array(n * 4), all = country(), step = Math.round(all.length * 0.382) | 1;
     let last = 0;
     for (let i = 0; i < n; i++) {
       const o = i * 4, s = signs[i];
-      if (s) { pos.set([...s.at, s.size], o); at.set([s.yaw, s.sway, r(), ink.atlas.slot(s.char)], o); fly.set([0.02 + i * 0.03 + r() * 0.05, 2.7, 0.5, 0], o); col.set([...s.color, 1], o); }
+      if (s) { pos.set([...s.at, s.size], o); at.set([s.yaw, s.sway, r(), ink.atlas.slot(s.char)], o); fly.set([0.02 + i * 0.03 + r() * 0.05, 2.6, 0.5, 0], o); col.set([...s.color, 1], o); }
       else {
         const j = i - signs.length, side = r.bell() * 1.35;
         pos.set([side * 10, 1.0 + r() * 7.5, 26 + r() * 5, 0.30 + 0.34 * r()], o); at.set([0, 0, r(), ink.atlas.slot(all[((j % 96) * step) % all.length])], o);
-        fly.set([0.95 * (j / crowd) + r() * 0.25, r.range(1.9, 2.6), r.range(0.5, 1.6), 1], o); col.set([0.03, 0.034, 0.06, 1], o);
+        fly.set([0.95 * (j / crowd) + r() * 0.12, r.range(1.8, 2.25), r.range(0.5, 1.6), 1], o); col.set([0.03, 0.034, 0.06, 1], o);
       }
       last = Math.max(last, fly[o] + fly[o + 1]);
     }

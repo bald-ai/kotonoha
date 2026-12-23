@@ -68,6 +68,8 @@ export class Actor {
   nav: Nav | null = null;
   /** What the feet are on, for step sounds. */
   surface = 'ground';
+  /** false: the scene draws the footprints of this one itself. */
+  prints = true;
   /** Length of one step in metres. */
   stride = 0.55;
   private path = new Path();

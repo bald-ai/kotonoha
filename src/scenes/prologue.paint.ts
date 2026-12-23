@@ -25,8 +25,11 @@ export const skyMaterial = () => worldMaterial({
     vec2 q = p * 58., c = floor(q); float h = fract(sin(dot(c, vec2(41.3, 289.1))) * 4375.5), h2 = fract(h * 57.3), sz = .035 + .085 * h2 * h2; vec2 f = abs(fract(q) - .5 - (vec2(h2, fract(h * 91.7)) - .5) * .6);
     S = mix(S, vec3(.93, .80, .52), .85 * step(max(f.x, f.y), sz) * step(.952, h) * smoothstep(10., 30., y) * (1. - cl) * (.72 + .28 * sin(uTime * (.6 + h2) + h * 40.)));
     float wash = smoothstep(18., 52., wipe) * .15 + .05 * smoothstep(.45, .75, a.g);
-    oA = vec4(mix(vec3(1.), S, abs(vRevX.x)), wash * .8); vec3 far = uEye + (W - uEye) * ((-100. - uEye.z) / min(W.z - uEye.z, -1.)); oB = vec4(24. / dep, 0., floodAt(far, vRev, vRevX.x), 0.); return; }`,
+    oA = vec4(mix(vec3(1.), S, abs(vRevX.x)), wash * .8); vec3 far = uEye + (W - uEye) * ((-100. - uEye.z) / min(W.z - uEye.z, -1.)); oB = vec4(24. / dep, 0., floodAt(far, vRev, vRevX.x) * 28. / 124., 0.); return; }`,   // the edge of the wave as wide out there as it is here
 });
+
+/** The engine measures the edge of a wave in pixels of the place where she stands; far away the same pixels are more metres. */
+const FAR_EDGE = 'flood *= clamp(28. / dep, .15, 1.);';
 
 /** uv.x = metres to the lantern path, uv.y = 0 foot .. 1 summit. Bare rock is nearly black; snow lies on the cap, in the gullies and on the path. */
 export const mountainMaterial = () => worldMaterial({
@@ -37,6 +40,7 @@ export const mountainMaterial = () => worldMaterial({
     float path = smoothstep(2.0, 1.1, uv.x + (nf.r - .5) * 1.4), bank = smoothstep(4.6, 1.8, uv.x + (s3 - .5) * 3.) * .35;
     float sn = max(max(cap, gully * .80), max(path, bank));
     C = mix(C, vec3(.965, .975, 1.), sn); extra = smoothstep(.52, .66, s2) * smoothstep(.40, .56, s1) * .34 * (1. - sn) + .10 * (1. - sn); ao = mix(ao, 1., sn * .8); line *= 1. - .7 * sn; }`,
+  frag: FAR_EDGE,
 });
 
 /** Snow: its shade is thin blue, never grey, and it keeps a little light of its own. Tiny glints near lamps. */
@@ -54,6 +58,7 @@ export const NO_SHADOW = 'shadeOf = clamp(.62 - .5 * dot(N, normalize(vec3(.35, 
 export const snowyMaterial = (inst = false) => worldMaterial({
   inst,
   surface: '{ float s = smoothstep(.30, .52, N.y + (nf.g - .5) * .75 + (nz.r - .5) * .35); C = mix(C, vec3(.94, .96, 1.), s * .92); }',
+  frag: FAR_EDGE,
 });
 
 /**
@@ -81,7 +86,7 @@ export const glassMaterial = (u: GlassUniforms) => worldMaterial({
     dark_ = smoothstep(blur, -blur, d) * smoothstep(0., .35, near) * mix(.62, .90, near);
   }
   ao *= uGlow; C = mix(C, C * vec3(.50, .56, .72), gone_);`,
-  frag: 'C = mix(C, vec3(.16, .070, .040), dark_ * uGlow); lum *= 1. - dark_; tone += dark_ * .25 * uGlow; { vec2 e = min(uv, vec2(1.9, 1.14) - uv); lum *= mix(.80, 1., smoothstep(0., .45, min(e.x, e.y))); }',
+  frag: 'C = mix(C, vec3(.040, .018, .020), dark_ * uGlow); lum *= 1. - dark_; tone = mix(tone, .72, dark_ * uGlow); { vec2 e = min(uv, vec2(1.9, 1.14) - uv); lum *= mix(.80, 1., smoothstep(0., .45, min(e.x, e.y))); }',
 });
 
 /**
@@ -108,7 +113,7 @@ export const envelopeMaterial = () => worldMaterial({
   double: true,
   frag: /* glsl */ `
   { vec4 f = texture(uPaperT, W.xy * 3.1 + W.z), g = texture(uNoise, W.xy * 2.3 + .2); bool white = C.b > .6; float up = .80 + .22 * max(dot(N, normalize(vec3(.25, .75, .60))), 0.);
-    vec3 L = vec3(.76, .82, .95) * up + vec3(.24, .135, .035) * smoothstep(-.10, .24, W.x);
+    vec3 L = vec3(.93, .97, 1.08) * up + vec3(.22, .10, -.04) * smoothstep(-.12, .24, W.x);
     vec3 P = white ? vec3(.985, .955, .895) * (1. + (f.r - .5) * .07 + (g.r - .5) * .06) : C * .66 * (1. + (f.r - .5) * .16);
     pigment(P, .04 + (1. - ao) * .25, W, N, dep, 0., vAux.x, line, flood, vRevX.x, 0.); oA.rgb = P * L * (.86 + .14 * ao); return; }`,
 });
