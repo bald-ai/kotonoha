@@ -6,6 +6,48 @@ What the player really met, where and how often, is recorded while playing: `led
 
 1100 entries.
 
+## Signs she has to work out: met, confirmed, used again
+Gathered from the act designs. GATE B5: at least two situations before a sign is confirmed, and one place later where it comes back.
+
+| Act | Sign | Met in | Confirmed | Comes back |
+|---|---|---|---|---|
+| 1 | 山 | 1-1 signpost · 1-1 | small stone's pose, look A | 火山 (1-3), 閊 (1-5) |
+| 1 | 川 | 1-1 signpost · 1-1 | bridge post, look B | Milky Way (1-2), **the answer in 1-5** |
+| 1 | 木 | 1-1 signpost · 1-1 | small stone's pose, look C | 1-3 (three times), 閑 |
+| 1 | 人 | 1-1 looking stones · 1-1 | small stone points at her, on her back | 人？ (1-2), 休 (1-3), the answer in 1-5, every looking stone |
+| 1 | 一 二 三 | 1-1 milestones · 1-1 | pebbles on top | rings in 1-3, 閂 |
+| 1 | 日 月 | 1-2 door handles · 1-2 | mirror, keepers | 明, 間 |
+| 1 | 火 水 | 1-2 sand · 1-2 | fire and cup on the step, mirror | 火山; 水？ in 1-5 |
+| 1 | 明 | 1-2 · 1-2 | made, everything bright | gag; settings icon |
+| 1 | 休 | 1-3 bench · 1-3 | the guard's longing, made | 休火山, pause button |
+| 1 | 林 森 | 1-3 edge stones · 1-3 | made | the old milestone, the letter |
+| 1 | 力 田 男 女 子 | 1-4 · 1-4 | see §5 | 1-4 water and tub; 思 and め in Act IV |
+| 1 | 好 | 1-4 / 1-5 the child · 1-4 / 1-5 | three different things | the gate's last word; 好き |
+| 1 | 門 口 耳 手 | 1-5 · 1-5 | see §6 | 問 聞 間 開; the robot (III-3); the twist |
+| 1 | 問 聞 間 開 | 1-5 · 1-5 | the gate acts it out | notebook buttons, lift doors (III-1) |
+| 2 | つ に さ | §2, two or three boards each | II-1 F4, as one set, in silence | に: II-4 · さ: かさ, II-2 E9 · つ: つき, II-3 |
+| 2 | め | two boards | II-1 F7 | あめ, II-2 |
+| 2 | が (か + two drops) | ring *ga* against stone か, II-2 E3 · every が she has heard since Nagi's first word | II-2 E10 | every sentence from II-3 on |
+| 2 | は heard "wa" | gate sign, two readings · ribbon, ring over cloth 4 | II-4 | Act IV |
+| 2 | び | "ha-na-bi" against は な ひ | II-F | IV-3 |
+| 3 | ドア ライト スタート ストップ ベル | console, 5 labels · pressing | Chika points at the thing and says it | car 2; スタート is the key of III-4; ベル is Beru |
+| 3 | スープ トースト アイス | machine · the thing comes out | Beru's ス…, the heap; letters from the panel | order board III-4 |
+| 3 | カメラ ピアノ コーヒー ホテル | parcels on the sled · set | loose signs, windows | カメ; コーヒー on the board; lamps of the name |
+| 3 | `marketSet` (4 to 6) | cabin advertisements · set | signs in the street (spine: on the square) | stalls, ト from トマト, lamps of the name |
+| 3 | スライド トイレ | their dark signs · the thing works | rails / the hopping man | トイレ in III-4 |
+| 3 | ロボット カレル | Chika's whisper / his badge · R5 | stencil / he spells it himself | presents |
+| 3 | ハート (ノート コート) | drawers · opening | the hollow on the board | 心 in Act IV |
+| 3 | クリスマス | torn poster in the cabin · arch | arch, Chika's クリス… | garland, last line of the letter |
+| 3 | ノエル | present's tag · delivery | the lamp's own tag | warms the envelope |
+| 3 | 光 | worn mark over the cabin window · joining | the dark lantern person | 見 兄 |
+| 3 | 閉 | under the sticker · the door | next to 開 from I-5 | notebook button |
+| 3 | 目 | the plan · キラキラ | the board | 見 |
+| 3 | 心 | the board · the heart fits | the torn plan, two hearts in the notebook | the seed of IV-4 |
+| 3 | 大 中 小 | the giant cup, Moka's window (III-2) · serving | shelf and order board | the steles, 大きい 小さい and 中 in the letter |
+| 3 | 売 | every stall · 読 | the frame, "for sale" gags |  |
+| 3 | 言 | the seller's breath · 読 | the stone | 言葉, 言います |
+| 3 | 名 | badges of Chika, Beru, Moka, Taro, Karel, Noel · joining | the broken mark on her own | her name |
+
 ## What is new in each place
 | Place | Pictures | Signs with a sound | Words |
 |---|---|---|---|
@@ -15,9 +57,9 @@ What the player really met, where and how often, is recorded while playing: `led
 | The Grove | 林 森 休 本 仙 | – | – |
 | Rice terraces | 田 力 男 女 子 好 畑 犬 | – | – |
 | The Great Gate | 門 口 耳 手 問 聞 間 開 閂 閉 閃 閑 閊 土 金 | – | – |
-| The Ferry | 上 下 島 | や ま か わ き ひ と つ ふ た み っ ず に さ め よ あ な い る し ょ う ゆ が は の へ | やま · かわ · き · ひとつ · ふたつ · みっつ · つき · みず · みみ · にわ · かに · わに · かさ · かめ · きつつき · よっつ · あなた · いる · いきましょう · ない · ゆき · たかい · が · は · の · へ |
-| Echo Pools | 橋 紙 花 雨 雲 雫 雷 | も り ち ら お こ ん く て だ む で す | ひと · いし · ひ · ひ · はやし · もり · た · ちから · おとこ · おんな · こ · もん · くち · て · はな · あめ · かみ · おりがみ · はし · この · しま · ください · さむい · め · おおきい · ちいさい · です |
-| The Paper Theatre | 朝 夜 雪 来 | ね べ え そ じ を | やすむ · すき · ねこ · さかな · たべる · かえる · そら · きつね · よむ · かく · ある · また · でも · だから · きました · いっしょに · はじめましょう · おわり · いいえ · みる · うえ · した · なか · よる · あさ · を · に · と · も |
+| The Ferry | 上 下 島 | や ま か わ き ひ と つ ふ た み っ に さ め よ あ な い る し ょ う が は の へ | やま · かわ · き · ひとつ · ふたつ · みっつ · つき · にわ · かに · わに · かさ · かめ · きつつき · よっつ · あなた · いる · いきましょう · ない · たかい · が · は · の · へ |
+| Echo Pools | 橋 紙 花 雨 雲 雫 雷 | ず ち ら お こ ん も く て り だ む ゆ で す | いし · みず · た · ちから · おとこ · おんな · こ · もん · くち · みみ · て · はな · あめ · かみ · おりがみ · はし · この · しま · ください · さむい · め · ゆき · おおきい · ちいさい · です |
+| The Paper Theatre | 朝 夜 雪 来 | ね べ え そ じ を | ひと · ひ · ひ · はやし · もり · やすむ · すき · ねこ · さかな · たべる · かえる · そら · きつね · よむ · かく · ある · また · でも · だから · きました · いっしょに · はじめましょう · おわり · いいえ · みる · うえ · した · なか · よる · あさ · を · に · と · も |
 | Two Chickens in the Garden | 庭 羽 鳥 鳴 | – | はにわ · きもの · はきもの · いちわ · とり · にわ · にわとり |
 | Fireworks over the river | – | ば び れ | ひばな · はなび · きれい · ね · よみました |
 | Cable car | 光 灯 | – | – |
@@ -57,8 +99,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | また | (kana) | a2.theatre | a2.theatre |
 | 木 | 木 a1.trailhead | a2.ferry | a2.ferry |
 | が | (kana) | a2.ferry | a2.ferry |
-| 林 | 林 a1.grove | a2.pools | a2.pools |
-| 森 | 森 a1.grove | a2.pools | a2.pools |
+| 林 | 林 a1.grove | a2.theatre | a2.theatre |
+| 森 | 森 a1.grove | a2.theatre | a2.theatre |
 | なる | (kana) | a4.seasons | a4.seasons |
 | 今 | 今 a4.seasons | a4.seasons | a4.seasons |
 | 中 | 中 a3.market | a2.theatre | a2.theatre |
@@ -68,7 +110,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | です | (kana) | a2.pools | a2.pools |
 | ね | (kana) | a2.theatre | a2.finale |
 | 読む | 読 a3.market | a2.theatre | a2.theatre |
-| 人 | 人 a1.trailhead | a2.pools | a2.pools |
+| 人 | 人 a1.trailhead | a2.theatre | a2.theatre |
 | だから | (kana) | a2.theatre | a2.theatre |
 | 言います | 言 a3.market | a4.elders | a4.elders |
 | 大好き | 大 a1.trailhead, 好 a1.gate | a4.tree | a4.tree |
@@ -377,7 +419,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 中 | なか, ちゅう | middle; inside | a3.street |
 | 小 | ちい(さい), しょう | small | a3.street |
 | 目 | め | eye | a3.robot |
-| 足 | あし | foot, leg | a3.robot |
+| 足 | あし | foot, leg | a3.robot (extra) |
 | 心 | こころ | heart | a3.robot |
 | 見 | み(る) | see, look | a3.robot |
 | 兄 | あに | big brother | a3.robot (extra) |
@@ -423,8 +465,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | かわ | kawa | river | picture a1.trailhead, sound a2.ferry |
 | 木 | き · ki | tree | picture a1.trailhead, sound a2.ferry |
 | き | ki | tree | picture a1.trailhead, sound a2.ferry |
-| 人 | ひと · hito | person | picture a1.trailhead, sound a2.pools |
-| ひと | hito | person | picture a1.trailhead, sound a2.pools |
+| 人 | ひと · hito | person | picture a1.trailhead, sound a2.theatre |
+| ひと | hito | person | picture a1.trailhead, sound a2.theatre |
 | 石 | いし · ishi | stone | picture a1.trailhead, sound a2.pools |
 | いし | ishi | stone | picture a1.trailhead, sound a2.pools |
 | 一つ | ひとつ · hitotsu | one, one thing | picture a1.trailhead, sound a2.ferry |
@@ -433,20 +475,20 @@ On the twelve-place spine; the last column is its home in the full game.
 | ふたつ | futatsu | two, two things | picture a1.trailhead, sound a2.ferry |
 | 三つ | みっつ · mittsu | three, three things | picture a1.trailhead, sound a2.ferry |
 | みっつ | mittsu | three, three things | picture a1.trailhead, sound a2.ferry |
-| 日 | ひ · hi | sun, day | picture a1.shrine, sound a2.pools |
-| ひ | hi | sun, day | picture a1.shrine, sound a2.pools |
+| 日 | ひ · hi | sun, day | picture a1.shrine, sound a2.theatre |
+| ひ | hi | sun, day | picture a1.shrine, sound a2.theatre |
 | 月 | つき · tsuki | moon | picture a1.shrine, sound a2.ferry |
 | つき | tsuki | moon | picture a1.shrine, sound a2.ferry |
-| 火 | ひ · hi | fire | picture a1.shrine, sound a2.pools |
-| ひ | hi | fire | picture a1.shrine, sound a2.pools |
-| 水 | みず · mizu | water | picture a1.shrine, sound a2.ferry |
-| みず | mizu | water | picture a1.shrine, sound a2.ferry |
+| 火 | ひ · hi | fire | picture a1.shrine, sound a2.theatre |
+| ひ | hi | fire | picture a1.shrine, sound a2.theatre |
+| 水 | みず · mizu | water | picture a1.shrine, sound a2.pools |
+| みず | mizu | water | picture a1.shrine, sound a2.pools |
 | 明るい | あかるい · akarui | bright | picture a1.shrine, sound a4.steles |
 | あかるい | akarui | bright | picture a1.shrine, sound a4.steles |
-| 林 | はやし · hayashi | grove | picture a1.grove, sound a2.pools |
-| はやし | hayashi | grove | picture a1.grove, sound a2.pools |
-| 森 | もり · mori | forest | picture a1.grove, sound a2.pools |
-| もり | mori | forest | picture a1.grove, sound a2.pools |
+| 林 | はやし · hayashi | grove | picture a1.grove, sound a2.theatre |
+| はやし | hayashi | grove | picture a1.grove, sound a2.theatre |
+| 森 | もり · mori | forest | picture a1.grove, sound a2.theatre |
+| もり | mori | forest | picture a1.grove, sound a2.theatre |
 | 休む | やすむ · yasumu | rest | picture a1.grove, sound a2.theatre |
 | やすむ | yasumu | rest | picture a1.grove, sound a2.theatre |
 | 田 | た · ta | rice field | picture a1.terraces, sound a2.pools |
@@ -465,8 +507,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | もん | mon | gate | picture a1.gate, sound a2.pools |
 | 口 | くち · kuchi | mouth | picture a1.gate, sound a2.pools |
 | くち | kuchi | mouth | picture a1.gate, sound a2.pools |
-| 耳 | みみ · mimi | ear | picture a1.gate, sound a2.ferry |
-| みみ | mimi | ear | picture a1.gate, sound a2.ferry |
+| 耳 | みみ · mimi | ear | picture a1.gate, sound a2.pools |
+| みみ | mimi | ear | picture a1.gate, sound a2.pools |
 | 手 | て · te | hand | picture a1.gate, sound a2.pools |
 | て | te | hand | picture a1.gate, sound a2.pools |
 | 火山 | かざん · kazan | volcano | picture a1.grove |
@@ -598,8 +640,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | あき | aki | autumn | picture a4.seasons, sound a4.seasons |
 | 冬 | ふゆ · fuyu | winter | picture a4.seasons, sound a4.seasons |
 | ふゆ | fuyu | winter | picture a4.seasons, sound a4.seasons |
-| 雪 | ゆき · yuki | snow | picture a2.theatre, sound a2.ferry |
-| ゆき | yuki | snow | picture a2.theatre, sound a2.ferry |
+| 雪 | ゆき · yuki | snow | picture a2.theatre, sound a2.pools |
+| ゆき | yuki | snow | picture a2.theatre, sound a2.pools |
 | 今 | いま · ima | now | picture a4.seasons, sound a4.seasons |
 | いま | ima | now | picture a4.seasons, sound a4.seasons |
 | 大きい | おおきい · ookii | big | picture a1.trailhead, sound a2.pools |

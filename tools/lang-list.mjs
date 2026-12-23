@@ -43,6 +43,32 @@ for (const t of L.TENDER) add('theatre', t.japanese, L.play(t.tiles).romaji, t.e
 for (const n of [...L.PUPPETS, ...L.PROPS, ...L.SPOTS, ...L.ACTIONS, ...L.THEATRE_ADJS]) add('tile', n.kana, L.toRomaji(n.kana), Array.isArray(n.en) ? n.en[1] : n.en, 'Paper Theatre');
 for (const n of [...L.STELE_NOUNS, ...L.STELE_ADJS, ...L.STELE_VERBS]) add('tile', n.kanji ?? n.kana, `${n.kana} · ${L.toRomaji(n.kana)}`, Array.isArray(n.en) ? n.en[1] : n.en, 'Steles');
 
+// ───────────────────────── the designers' own sign tables (docs/acts/act*.md), gathered in one place for GATE B5
+
+export function plannedSigns() {
+  const out = [];
+  let names = [];
+  try { names = readdirSync(path.join(root, 'docs/acts')).filter((f) => /^act\d\.md$/.test(f)).sort(); } catch { return out; }
+  for (const f of names) {
+    const lines = readFileSync(path.join(root, 'docs/acts', f), 'utf8').split('\n');
+    const cells = (l) => l.split('|').slice(1, -1).map((c) => c.trim());
+    for (let i = 0; i < lines.length; i++) {
+      if (!/^\| ?Signs? /.test(lines[i])) continue;
+      const head = cells(lines[i]);
+      const col = (re) => head.findIndex((h) => re.test(h));
+      const ok = col(/confirmed( by)?$|^judged/i);
+      if (ok < 0) continue;
+      const back = col(/comes back/i);
+      const seen = head.map((h, k) => k).filter((k) => k > 0 && k !== ok && k !== back);
+      for (let j = i + 2; j < lines.length && lines[j].startsWith('|'); j++) {
+        const c = cells(lines[j]);
+        out.push({ act: f.slice(3, 4), sign: c[0], seen: seen.map((k) => c[k]).filter(Boolean).join(' · '), confirmed: c[ok], back: back < 0 ? '' : c[back] });
+      }
+    }
+  }
+  return out;
+}
+
 // ───────────────────────── check
 
 const squeeze = (s) => s.replace(/[\s\u2009\u3000、。！？…・「」『』（）()→·|]/g, '');
@@ -100,6 +126,13 @@ Strings that are not here do not belong on the screen: \`node tools/lang-list.mj
 What the player really met, where and how often, is recorded while playing: \`ledger()\` in src/game/lexicon.ts.
 
 ${records.length} entries.
+
+## Signs she has to work out: met, confirmed, used again
+Gathered from the act designs. GATE B5: at least two situations before a sign is confirmed, and one place later where it comes back.
+
+| Act | Sign | Met in | Confirmed | Comes back |
+|---|---|---|---|---|
+${plannedSigns().map((r) => `| ${r.act} | ${r.sign} | ${r.seen} | ${r.confirmed} | ${r.back} |`).join('\n')}
 
 ## What is new in each place
 | Place | Pictures | Signs with a sound | Words |

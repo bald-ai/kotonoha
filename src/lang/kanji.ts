@@ -388,7 +388,7 @@ export const KANJI: readonly Kanji[] = [
     layout: 'single', parts: [], story: { truth: 'history', text: 'An eye, standing on its end.' },
   },
   {
-    char: '足', act: 3, scene: 'a3.robot', tier: 'core', meanings: ['foot, leg'], readings: [kun('あし')], strokes: 7,
+    char: '足', act: 3, scene: 'a3.robot', tier: 'extra', meanings: ['foot, leg'], readings: [kun('あし')], strokes: 7,
     layout: 'single', parts: [], story: { truth: 'history', text: 'A knee on top, and a foot below.' },
   },
   {

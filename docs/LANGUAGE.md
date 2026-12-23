@@ -100,26 +100,24 @@ Never offer 女女女 or 男女男: real characters with ugly meanings. `fuse()`
 ### Act II, River: the sounds arrive, kanji become her private key
 | Place | Sounds and words | Kanji lock | Joining |
 |---|---|---|---|
-| II-1 Ferry | かわ にわ かに わに · たこ いか たい かい こい · やま みず き つき ゆき · あなた の が は へ ひとつ L · いきましょう · *echo:* 山は高い。川は大きい。 | mooring stones 山/やま 川/かわ … · **上 下** (川上 upstream, 川下 downstream) | 鳥 + 山 = 島 |
-| II-2 Echo Pools | free spelling, ゛ and ゜ · この おおきい ちいさい さむい です L · おりがみ | **橋 紙 花 雨** beside the pool | 木 + 喬 = 橋, 雨 + 云 = 雲, 雨 + 下 = 雫 |
-| II-3 Paper Theatre | を に と も, verbs, すき · だから でも また よむ かく よる なか ある いる L | cards **朝 夜 雪** set the scene; **来** calls the next puppet on (see below) L | |
-| II-4 Two Chickens | にわ とり にわとり が いる · ふたつ みっつ | **庭 鳥** and 二 + **羽** cut the ribbon into words | 口 + 鳥 = 鳴 |
-| II-F Fireworks | はなび · きれい ね よみましたか L (spine: end of II-3) | 花火 | side by side |
-
-> **来 needs a home.** Line 3 of the Letter is でも、あなたは来ました。 Proposal for II-3: a card stand beside the stage, as in real Japanese theatres. She sets the card 来 and the next puppet walks on; Kachi: ねこが きました。 … さかなが きました。 Two entrances, two situations, and it is a kanji lock.
+| II-1 Ferry | き かわ つき にわ かに かさ わに かめ め · あなた の が は へ ひとつ L · いきましょう · *echo:* 山は高い。川は大きい。 | old stones 木/き 川/かわ 月/つき give the first sounds · **上 下** on the crank, 川上 upstream, 川下 downstream | 鳥 + 山 = 島 |
+| II-2 Echo Pools | free spelling, ゛ and ゜ · この おおきい ちいさい さむい です L · おりがみ | **雨 紙 橋 花**; 手 finds its sound て | 木 + 喬 = 橋, 雨 + 云 = 雲, 雨 + 下 = 雫 |
+| II-3 Paper Theatre | を に と, verbs, すき · だから でも また よむ かく よる なか ある いる L · もり はやし ひと ひ L | **来** calls the next puppet on L · **朝 夜 雪** on the beam set the scene · 好 in the frame | |
+| II-4 Two Chickens | は is "ha" inside a word and "wa" alone · はきもの / きもの · にわ とり にわとり が いる · ふたつ みっつ | **庭** 二 **羽 鳥** on the ribbon | 二 + 羽, 庭 + 鳥, 口 + 鳥 = 鳴 |
+| II-F Fireworks | はなび · the whole table of signs · きれい ね よみましたか L (spine: end of II-3) | 花火, the other way round 火花 sparks | side by side |
 
 ### Act III, Lantern: the same sounds with corners
 | Place | Words | Kanji lock | Joining |
 |---|---|---|---|
 | III-1 Cable car | スタート ストップ ドア ライト ベル | 火 on 人 = **光**; under the stickers 開 / 閉 | 火 + 人 |
 | III-2 Shop street | カメラ ピアノ コーヒー ホテル L | イ is the 亻 of 休: take the lamp out and 木 is left (`LAMP_IN_KANJI`, history) | |
-| III-3 Robot | ロボット, sound words | sockets **目 足 心** 耳 口 手 | 目 + 人 = 見, 口 + 人 = 兄 |
+| III-3 Robot | ロボット, sound words | sockets 口 手 **目 心** | 目 + 人 = 見, 口 + 人 = 兄 |
 | III-4 Market | メリークリスマス L *echo* · her name (`marketSet`) · コーヒー のむ (spine) | sizes **大 中 小** L · 一つ 二つ 三つ · **売 言 読** L **夕 名** | 言 + 売 = 読, 夕 + 口 = 名, 日 + 生 = 星 |
 
 ### Act IV, Summit: almost nothing new, everything together
 | Place | New | Joining |
 |---|---|---|
-| IV-1 Four Seasons | 春 夏 秋 **冬 今** L 氷 · なる L · *echo:* 言葉は小さい葉。一つ、また一つ。 | 水 + one mark = 氷, 禾 + 火 = 秋, 木 + 花 = 椛 |
+| IV-1 Four Seasons | 春 夏 秋 **冬 今** L 氷 · なる L · *echo:* 言葉は小さい葉。一つ、また一つ。 | 木 + 春 夏 秋 冬 = 椿 榎 楸 柊, 水 + one mark = 氷, 禾 + 火 = 秋, 木 + 花 = 椛 |
 | IV-2 Steles | 高 L 低 (spine: first stele in IV-1) | 山 + 上 + 下 = 峠, 風 + 木 / 止 / 巾, 山 + 風 = 嵐, 日 over a line = 旦 |
 | IV-3 Elders | 葉 言葉 手紙 言います L | 言 + 葉, 手 + 紙 |
 | IV-4 Tree | 大好き: nobody teaches it. 大 + 好き | |
