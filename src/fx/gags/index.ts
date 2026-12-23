@@ -2,3 +2,8 @@ import './stone1';
 import './stone2';
 import './stone3';
 import './stone4';
+import './stone5';
+import './stone6';
+import './words';
+import './events1';
+import './events2';

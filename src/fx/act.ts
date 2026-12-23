@@ -128,6 +128,10 @@ export class Act {
   belly(y = 0.5, x = 0): V3 { return this.at(x * this.S, this.H * y, this.thing.front); }
   /** Point on the ground beside it. */
   ground(x = 0, z = 0): V3 { return this.at(x * this.S, 0.02, z * this.S); }
+  /** The courier does something meanwhile, if she knows how. */
+  hers(act: string): void { const p = this.ctx.player as unknown as { acts?: readonly string[]; play?: (n: string) => unknown }; if (p?.acts?.includes(act)) void p.play?.(act); }
+  /** The fox does something meanwhile, if it is here. */
+  foxes(act: string): void { for (const x of this.ctx.actors) if (x.name === 'fox' && x.visible) { const f = x as unknown as { acts?: readonly string[]; play?: (n: string) => unknown }; if (f.acts?.includes(act)) void f.play?.(act); } }
   /** A sign drifts off from above its head. */
   sign(char: string, x: number, y: number, o: FloatStyle = {}): void { const p = this.at(x * this.S, this.H + y * this.S, 0.1), k = this.S; this.m.signs.add(char, p[0], p[1], p[2], { ...o, color: o.color ?? this.m.ink(p), size: (o.size ?? 0.34) * k, up: (o.up ?? 0.5) * k, right: (o.right ?? 0) * k, sway: (o.sway ?? 0.05) * k }); }
 }

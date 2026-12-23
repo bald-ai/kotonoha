@@ -79,7 +79,7 @@ const sky: ActDef = {
   cues: [[0.10, 'whoosh', { gain: 0.6 }], [0.55, 'whoosh', { gain: 0.6, pitch: 3 }], [1.0, 'whoosh', { gain: 0.6, pitch: 6 }], [1.38, 'say', { who: 'child', pitch: 9 }]],
   act(a, t) {
     // A whole day and a whole night go by. It is tomorrow now.
-    const u = line(t, 0.08, 1.36), day = (i: number, at: number): void => { const v = (u - at) / 0.36; if (v < 0 || v > 1) return; const q = Math.PI * (1 - v); a.top(i, Math.cos(q) * 1.15, -0.55 + Math.sin(q) * 1.35, -0.4, i ? 0.62 : 0.85, i ? 0.3 : t * 3); }; if (u < 0.36) day(0, 0); else if (u < 0.68) day(1, 0.32); else day(0, 0.64);
+    const u = line(t, 0.08, 1.36), day = (i: number, at: number): void => { const v = (u - at) / 0.36; if (v < 0 || v >= 1) return; const q = Math.PI * (1 - v); a.top(i, Math.cos(q) * 1.15, -0.55 + Math.sin(q) * 1.35, -0.4, i ? 0.62 : 0.85, i ? 0.3 : t * 3); }; if (u < 0.36) day(0, 0); else if (u < 0.68) day(1, 0.32); else day(0, 0.64);
     const b = ramp(t, 0.3, 1.3) * gone(t, 1.84, 0.1); a.size(0.8, b).on(2, 0, -0.30, b && 0.7); a.soft.lean = 0.10 * Math.sin(u * 18); const f = a.face; here(a, t); const q = u * 9.4; f.lx = t < 1.36 ? -Math.cos(q) : 0; f.ly = t < 1.36 ? Math.abs(Math.sin(q)) : 0; f.brows = 1; f.up = 0.4; f.mouth = t < 1.4 ? 'oh' : 'flat'; f.wide = 1 + 0.12 * hold(t, 0.1, 0.2, 1.3, 1.4); f.blink(t, 1.44); f.blink(t, 1.62); if (t > 0.62 && t < 0.86) f.eyes(0); f.ly -= 0.9 * hold(t, 1.42, 1.5, 1.7, 1.8);
   },
 };
@@ -212,7 +212,7 @@ function lava(a: Act, m: Parameters<NonNullable<ActDef['fx']>[number][1]>[1], n:
 gag('休火山', {
   props: [Q.crater], her: 'shy',
   cues: [[0.10, 'grow', { gain: 0.5, pitch: -9 }], [0.42, 'snore'], [1.70, 'pof', { gain: 0.4 }]],
-  fx: [[0.60, (a, m) => ringUp(a, m, 0)], [0.95, (a, m) => ringUp(a, m, 1)], [1.30, (a, m) => ringUp(a, m, 2)], [0.75, (a) => a.sign('休', 0.30, 0.55, { size: 0.28, up: 0.4, right: 0.16, life: 1.2 })]],
+  fx: [[0.60, (a, m) => ringUp(a, m, 0)], [0.75, (a) => a.sign('休', 0.30, 0.55, { size: 0.28, up: 0.4, right: 0.16, life: 1.2 })], [0.95, (a, m) => ringUp(a, m, 1)], [1.30, (a, m) => ringUp(a, m, 2)]],
   act(a, t) { const k = pop(t, 0.10, 0.8) * (1 - ramp(t, 1.70, 1.90)), w = (a.W / a.S) * 0.80, b = 0.5 - 0.5 * Math.cos(line(t, 0.4, 1.7) * 12.6); a.size(w, k * (0.78 + 0.08 * b), w).top(0, 0, -0.18, 0, k && 1); a.soft.squash(0.12 * k + 0.05 * b); a.soft.lean = 0.12 * k; const f = a.face; here(a, t); f.heavy = 0.8 * ramp(t, 0.1, 0.36); f.eyes(t > 0.36 && t < 1.74 ? 0 : 1); f.mouth = 'smile'; f.mw = 0.6; f.roll = 0.1 * k; f.blush = 0.5 * k; },
 });
 function ringUp(a: Act, m: Parameters<NonNullable<ActDef['fx']>[number][1]>[1], i: number): void { const p = a.above(0.36 + i * 0.02); m.mark('ring', p[0], p[1], p[2], 0.05 * i, 0.55 * a.S, 0, { size: (0.20 - 0.035 * i) * a.S, stretch: 0.42, life: 1.1, alpha: 0.75, color: m.ink(p), from: 0.4 }); }
