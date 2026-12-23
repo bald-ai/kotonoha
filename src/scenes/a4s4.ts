@@ -1,0 +1,43 @@
+/**
+ * IV-4 · A Letter. docs/acts/act4.md §4, docs/STORY.md §1.5, §1.6. Four stages (a4s4.state.ts says which one belongs to which moment):
+ *   a4s4 (here)   the fire of IV-3: the word, the asking, the unfolding, the delivery, and at the very end the last word     a4s4.evening.ts
+ *   a4s4-bend     the missing scene, and four small prints
+ *   a4s4-letter   the reading
+ *   a4s4-home     the window, credits, and from then on the title picture
+ * There is no title until the word is found.
+ */
+import type { Shot } from '../core/camera';
+import { defineScene, type SceneCtx } from '../core/scene';
+import { store } from '../core/store';
+import { SHOTS } from './a4s3';
+import { eldersEnd } from './a4s3-set';
+import { HER, LastEvening, SPOT } from './a4s4.evening';
+import { here, last } from './a4s4.state';
+
+const X = (HER[0] + SPOT[0]) / 2, Z = HER[2];
+export const CAMS = {
+  /** The last picture of IV-3 is the first one of this. */
+  main: SHOTS.rack,
+  /** Three people, a fox, and her. */
+  all: { look: [-0.75, 0.95, 1.6], yaw: 2, pitch: 11, fov: 26, frame: [7.6, 4.28], parallax: 0.4 },
+  /** Out in the snow, the fire between them. */
+  hand: { look: [-0.60, 0.62, Z], yaw: 0, pitch: 7, fov: 24, frame: [3.9, 2.19], parallax: 0.25 },
+  face: { look: [-1.10, 0.52, Z], yaw: 4, pitch: 7, fov: 22, frame: [2.30, 1.29], parallax: 0.2 },
+  book: { look: [HER[0] + 0.95, 0.02, Z + 0.72], yaw: 3, pitch: 56, fov: 22, frame: [1.10, 0.62], parallax: 0.1 },
+  into: { look: [HER[0] + 1.10, 0.03, Z + 0.655], yaw: 3, pitch: 72, fov: 22, frame: [0.235, 0.132], parallax: 0 },
+  ask: { look: [X + 0.02, 0.50, Z], yaw: 10, pitch: 9, fov: 22, frame: [2.55, 1.43], parallax: 0.2 },
+  open: { look: [SPOT[0] - 0.06, 0.24, Z], yaw: 0, pitch: 20, fov: 22, frame: [2.35, 1.32], parallax: 0.2 },
+  doubt: { look: [SPOT[0] + 0.72, 0.0, Z - 0.05], yaw: -8, pitch: 33, fov: 22, frame: [2.9, 1.63], parallax: 0.1 },
+  doubt2: { look: [SPOT[0] + 0.52, 0.0, Z - 0.03], yaw: -8, pitch: 33, fov: 22, frame: [2.55, 1.43], parallax: 0.1 },
+  give: { look: [HER[0] + 0.45, 0.66, Z - 0.1], yaw: 0, pitch: 7, fov: 24, frame: [4.0, 2.25], parallax: 0.3 },
+  still: { look: [SPOT[0] - 0.10, 0.34, Z - 0.2], yaw: 0, pitch: 12, fov: 24, frame: [2.9, 1.63], parallax: 0.2 },
+  all2: { look: [-0.70, 0.85, 3.4], yaw: 0, pitch: 9, fov: 26, frame: [5.8, 3.26], parallax: 0.4 },
+} satisfies Record<string, Shot>;
+
+const live = new WeakMap<SceneCtx, LastEvening>();
+export default defineScene({
+  id: 'a4s4', base: 'manual', words: ['火', '女', '橋', '葉'], shots: CAMS,
+  spawns: { word: { at: [-1.95, 0, 2.55], yaw: -140 }, still: { at: HER, yaw: 90 } },
+  async build(ctx) { const f = await eldersEnd(ctx), e = new LastEvening(ctx); await e.build(f); live.set(ctx, e); const l = store.get('a4s4.show'); if (typeof l === 'string') e.show(l); },
+  async start(ctx, spawn) { if (spawn === 'still') last.phase = 'still'; here(ctx, 'a4s4', 'word'); await ctx.opened; await live.get(ctx)!.run(); },
+});

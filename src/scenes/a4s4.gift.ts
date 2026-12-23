@@ -26,7 +26,7 @@ let given: Gift | null = null;
 export function gift(): Gift {
   if (given) return given;
   const g = giver(), some = (s: string): string | undefined => s.normalize('NFC').trim() || undefined;
-  return (given = { name: some(g.name), kana: some(g.kana)?.slice(0, 8), from: some(g.from), fromKana: some(g.fromKana)?.slice(0, 8), hair: g.hair, coat: g.coat, note: some(g.note), drawing: g.drawing.length ? g.drawing : undefined, drink: DRINK[g.drink] });
+  return (given = { name: some(g.name), kana: some(g.kana), from: some(g.from), fromKana: some(g.fromKana), hair: g.hair, coat: g.coat, note: some(g.note), drawing: g.drawing.length ? g.drawing : undefined, drink: DRINK[g.drink] });
 }
 /** The line on the envelope: テレザへ, or アナタへ. */
 export const toHer = (g: Gift = gift()): Envelope => envelope(g.name ?? (g.kana ? g.kana : undefined), { override: g.kana });

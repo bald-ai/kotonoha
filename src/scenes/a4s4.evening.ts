@@ -1,0 +1,294 @@
+/**
+ * The last evening at the fire, beat by beat. docs/STORY.md §1.5 (from beat 4) and §1.6; docs/acts/act4.md §4.2 to §4.5 and §4.7.
+ *
+ *   word     all three say it · the wind stops · she takes off a mitten and holds still · the forehead in her hand · the label · the book turns back
+ *   ask      a chewed leaf, a blank tag, and a look over the shoulder: it is asking
+ *   open     ink rises through the white · it bows · it unfolds, once
+ *   doubt    a small hollow, paw prints that lead into it, and none that lead out
+ *   deliver  she delivers it to herself, in three clicks
+ *   still    the letter lies in the snow. One word on a pin: ある
+ *   alive    いる
+ * Every phase builds its own first picture, so that a reload begins it again where it began.
+ */
+import { Vector3, Vector4, type Mesh } from 'three';
+import { audio } from '../audio/index.ts';
+import { CH, Fox, FoxSheet, type Courier } from '../chars';
+import type { Clip } from '../chars/perform';
+import type { Actor } from '../core/actor';
+import { ease } from '../core/ease';
+import type { SceneCtx } from '../core/scene';
+import { game, stage, type Stage } from '../game';
+import { str } from '../game/strings';
+import { ink } from '../ink/app';
+import type { InkGlyphs } from '../ink/atlas';
+import { CH_ALWAYS, lerp, smoothstep, type V3 } from '../kit/geo';
+import { GATE, land } from './a4s3-place';
+import { CHAN, type Fireside } from './a4s3-set';
+import { Cuts } from './a4s3-things';
+import type { Elder } from './a4s3-cast';
+import { OldBook } from './a4s4.book';
+import { gift, toHer } from './a4s4.gift';
+import { layoutLetter } from './a4s4.layout';
+import { Heart, Hollow, Paws } from './a4s4.marks';
+import { Snow } from './a4s4.night';
+import { LetterInk } from './a4s4.page';
+import { last, type Phase } from './a4s4.state';
+import { Touch, xyz } from './a4s4.touch';
+import { calm, Overlay } from './a4s4.ui';
+
+const D = Math.PI / 180, EAST = 90 * D, WEST = -90 * D;
+/** Out in the open snow, the fire far enough behind them. */
+export const HER: V3 = [-1.62, 0, 5.5], SPOT: V3 = [-0.55, 0, 5.56];
+/** From her middle to the fox's when its forehead lies in her palm. */
+const REACH = 0.60;
+/** How far away it stands after so many seconds of holding still (docs/acts/act4.md, holdStill). */
+const NEARER: readonly (readonly [number, number])[] = [[0, 1.6], [0.9, 1.3], [1.6, 1.0], [2.6, 0.6], [3.2, 0.3], [3.8, 0]];
+const RATE = 72 / 60;
+/** Channels of lights that are only there for a moment. */
+const GLOW = 30;
+
+/** The fox of this evening: a scene can lay its ears back (flat) or prick them up (perk), 0..1. */
+class Listener extends Fox {
+  flat = 0; perk = 0;
+  protected override face(dt: number): void { super.face(dt); const a = this.g.earL, b = this.g.earR, q = this.flat, k = this.perk * 0.30 - 0.85 * q; a.rx += k; b.rx += k; a.rz -= 0.38 * q; b.rz += 0.38 * q; }
+}
+
+export class LastEvening {
+  f!: Fireside; g!: Stage; fox!: Listener; inside!: FoxSheet; outside!: FoxSheet; paws!: Paws; hollow!: Hollow; heart!: Heart; snow!: Snow; book!: OldBook; touch!: Touch; over!: Overlay;
+  private cuts!: Cuts; private lit!: InkGlyphs; private leaf!: Mesh; private env!: Mesh; private readonly say = {} as { nagi: ReturnType<Stage['speaker']>; beru: ReturnType<Stage['speaker']> };
+  private readonly v = new Vector3(); private readonly w = new Vector3(); private readonly aim = new Vector3(); private drop!: Mesh; private heartSign = 0;
+  /** What is going on, for the bot. */ now = '';
+  constructor(readonly ctx: SceneCtx) {}
+  get her(): Courier { return this.ctx.player as unknown as Courier; }
+  private get calm(): boolean { return calm(); }
+
+  async build(f: Fireside): Promise<void> {
+    const { ctx } = this; this.f = f; const g = (this.g = stage(ctx, { warm: '手紙心てがみテガミいるある', fox: 'none', card: 'later', sheets: 2, signs: 4 }));
+    this.cuts = new Cuts(ctx, f.writing, [[-1.62, 0, 3.62], [-0.92, 0, 3.92], [-0.22, 0, 3.78]], CHAN.koishi);
+    this.say.nagi = g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: f.three.nagi.pos, lift: 1.62 } }); this.say.beru = g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: f.three.beru.pos, lift: 1.80 } });
+    await ctx.breathe();
+    const page = new LetterInk(layoutLetter(gift())); await page.paint(() => ctx.breathe()); ctx.own(page);
+    const L = page.layout, comma = L.signs.find((s) => s.line === 2 && s.c === '、')!, eye: [number, number] = [1 - comma.x / L.w, comma.y / L.h], t = page.uniforms.tPage.value;
+    this.fox = ctx.actor(new Listener(), SPOT, WEST); this.fox.letter(t); this.fox.nav = null; this.her.nav = null; await ctx.breathe();
+    this.inside = new FoxSheet({ inside: true, last: 'R' }).addTo(ctx).letter(t, { eye }); await ctx.breathe(); this.outside = new FoxSheet({ inside: false }).addTo(ctx).letter(t, { eye }); this.inside.visible = this.outside.visible = false; for (const s of [this.inside, this.outside]) { s.width = 0.66; s.yaw = 0; } await ctx.breathe();
+    this.paws = new Paws(ctx); this.hollow = new Hollow(ctx, this.paws.tone); this.heart = new Heart(ctx); this.snow = new Snow(ctx, { from: [-6.5, -0.1, -2.5], to: [5.5, 4.6, 8.6], n: 420, size: 0.022, amount: 0 });
+    this.lit = ink.signs(ctx, 6, { glow: true }); for (const c of '手紙心') this.lit.add(c, { position: [0, -9, 0], size: 0.3, color: [1, 0.82, 0.55], opacity: 0 }); this.heartSign = 2;
+    this.leaf = this.chewed(); this.env = this.envelope(); this.drop = this.ink();
+    this.book = new OldBook(ctx); await this.book.paint(() => ctx.breathe());
+    for (const c of [GLOW, GLOW + 1]) ctx.reveal.set(c, 0); ctx.light([(HER[0] + REACH + HER[0]) / 2 + 0.16, 0.42, HER[2]], { r: 0.62, color: '#ffb469', word: GLOW }); ctx.light([SPOT[0], 0.35, SPOT[2]], { r: 0.8, color: '#ffc27a', word: GLOW + 1 });
+    f.three.all((e) => { (e as unknown as { clips: Record<string, Clip<Elder>> }).clips.there ??= this.there(); });
+    ctx.onUpdate((dt) => this.update(dt));
+    ctx.app.report('evening', () => ({ phase: last.phase, now: this.now, at: this.touch?.where ?? null, calm: +this.quiet.toFixed(2), fox: +(this.fox.pos.x - HER[0] - REACH).toFixed(2) }));
+  }
+
+  // ───────────────────────────────────────── small things of this evening
+  /** The leaf it ate on the first day: crumpled, with tooth marks. */
+  private chewed(): Mesh {
+    const { ctx } = this, g = ctx.geo(101), W = 0.115, H = 0.175, o: [number, number][] = [[-0.55, -1], [0.05, -1.04], [0.62, -0.94], [0.92, -0.62], [0.98, -0.30], [0.76, -0.20], [0.80, -0.04], [0.60, 0.03], [0.70, 0.17], [0.94, 0.24], [0.96, 0.62], [0.60, 0.95], [0.20, 1.03], [0.06, 0.88], [-0.12, 0.90], [-0.30, 1.02], [-0.78, 0.90], [-0.99, 0.48], [-1.0, -0.42]];
+    g.plate(o.map(([x, y]) => [x * W, y * H] as [number, number]), 0.006, { color: '#ecd9a4', kind: 'paper', word: CH_ALWAYS, line: 'normal', bevel: 0.001 }).cuts(5, 'y').cuts(3, 'x').warp((p) => { p[2] += 0.010 * Math.sin(p[1] * 52 + p[0] * 31) + 0.007 * Math.sin(p[0] * 74 - p[1] * 20); }).flat();
+    const m = ctx.prop(g); m.visible = false; const s = this.f.writing; s.add(m, '手', [-0.012, 0.070, 0.016], 0.135, { color: [0.10, 0.09, 0.11] }); s.add(m, '紙', [-0.016, -0.072, 0.016], 0.135, { color: [0.10, 0.09, 0.11], hand: 1 }); return m;
+  }
+  /** The envelope: white, with the flap at the back. Her name is on it, now that there is a name for it. */
+  private envelope(): Mesh {
+    const { ctx } = this, g = ctx.geo(102), W = 0.30, H = 0.205; g.box(W, H, 0.010, { bevel: 0.003, color: '#fdf8ec', kind: 'letter', word: CH_ALWAYS }).move(0, -H / 2, 0); g.poly([[-W / 2, H / 2, -0.006], [0, 0.0, -0.007], [W / 2, H / 2, -0.006]], { color: '#efe5cd', kind: 'letter', word: CH_ALWAYS, double: true });
+    const m = ctx.prop(g, { shadow: 'live' }); m.visible = false; const name = toHer(gift()).glyphs, n = name.length, s = Math.min(0.060, 0.175 / n); name.forEach((q, i) => this.f.writing.add(m, q.char, [0.004, ((n - 1) / 2 - i) * s * 1.02, 0.010], s, { color: [0.12, 0.10, 0.12], hand: i % 3 })); return m;
+  }
+  private ink(): Mesh { const g = this.ctx.geo(103); g.sphere(0.019, { seg: 9, color: '#17151b', kind: 'metal', word: CH_ALWAYS }).scale(1, 1.4, 1); const m = this.ctx.prop(g); m.visible = false; return m; }
+
+  /** An arm stretched out to a place in the world, for people on a bench. */
+  private there(): Clip<Elder> {
+    const aim = this.aim; return { d: 0, k: 1.7, eyes: false, f: (p, t) => {
+      const c = (p as unknown as { clips: Record<string, Clip<Elder>> }).clips; c.sit.f(p, t, 1); const h = p.m.h, s = p.m.arm[0], dx = aim.x - p.pos.x, dz = aim.z - p.pos.z, co = Math.cos(p.yaw), si = Math.sin(p.yaw), x = dx * co - dz * si, z = dx * si + dz * co, l = Math.hypot(x, z) || 1, side = x > 0.1 ? 1 : -1, y = (aim.y - p.pos.y - s[1]) / l;
+      p.reach(side as 1 | -1, side * s[0] * 0.6 + (x / l) * h * 0.95, s[1] + y * h * 0.7 + h * 0.03, s[2] + (z / l) * h * 0.95); p.g.chest.ry = Math.atan2(x, z) * 0.35; p.g.head.ry = Math.atan2(x, z) * 0.45; p.g.chest.rx = 0.07; p.wide(0.12); p.lips(1.2);
+    } };
+  }
+  /** A light of the moment, 0..1. */
+  private glow(i: number, k: number): void { const { ctx } = this, c = GLOW + i, a = ctx.reveal.a, o = c * 4; if (k <= 0.01) { ctx.reveal.set(c, 0); return; } ctx.reveal.set(c, 1); if (k > 0.99) return; const p = i ? [SPOT[0], 0.35, SPOT[2]] : [(HER[0] + REACH + HER[0]) / 2 + 0.16, 0.42, HER[2]]; a[o] = p[0]; a[o + 1] = p[1]; a[o + 2] = p[2]; a[o + 3] = 2 * k; }
+
+  // ───────────────────────────────────────── what holds on to what
+  private leafAt: 'none' | 'hand' | 'tag' | 'air' = 'none'; private envAt: 'none' | 'hands' | 'air' = 'none'; private flutter = 0; private clock = 0;
+  private update(dt: number): void {
+    this.clock += dt; const { leaf, env, her, fox } = this, t = this.clock;
+    if (this.leafAt === 'hand') { her.hand.getWorldPosition(this.v); leaf.position.set(this.v.x + 0.03, this.v.y + 0.10, this.v.z + 0.02); leaf.rotation.set(-0.42, 0.10 + 0.03 * Math.sin(t * 1.3), 0.06); }
+    else if (this.leafAt === 'tag') { const p = this.tag(); const b = this.flutter; leaf.position.set(p.x, p.y - 0.155 - 0.02 * b, p.z + 0.05); leaf.rotation.set(-0.10 + b * 0.45 * Math.sin(t * 13), 0.14 + b * 0.55 * Math.sin(t * 9.1 + 1), b * 0.42 * Math.sin(t * 11.3) + 0.04 * Math.sin(t * 1.7)); }
+    leaf.visible = this.leafAt !== 'none';
+    if (this.envAt === 'hands') { her.hold.getWorldPosition(this.v); env.position.copy(this.v); env.position.y += 0.03; env.rotation.set(-0.16, her.yaw, 0); } env.visible = this.envAt !== 'none';
+    void fox;
+  }
+  /** The knot of its tag. */
+  private tag(): Vector3 { return this.fox.body.point('tag', [0, 0.02, 0], this.w); }
+
+  /** A picture of one moment, without anything happening: for composing (node tools/sketch.mjs a4s4 --flags a4s4.show=hand). */
+  show(what: string): void {
+    const { her, fox, inside, outside, hollow, paws, f } = this, look = (e: Elder): void => { e.settle('sit' as never); e.yaw = Math.atan2(-0.8 - e.pos.x, 5.4 - e.pos.z); e.cutNow = true; };
+    if (what !== 'say') { this.set({ cam: 'hand' }); f.three.all(look); } her.cutNow = true;
+    if (what === 'hand') { fox.place([HER[0] + REACH + 1.0, 0, HER[2] + 0.02], WEST); fox.settle('wary'); }
+    if (what === 'touch') { fox.place([HER[0] + REACH, 0, HER[2] + 0.02], WEST); fox.settle('palm'); this.glow(0, 1); }
+    if (what === 'book') { this.book.put([HER[0] + 0.95, 0.01, HER[2] + 0.72]); fox.place([HER[0] + REACH, 0, HER[2] + 0.02], WEST); fox.settle('palm'); }
+    if (what === 'ask') { fox.place(SPOT, EAST); fox.settle('sulk'); this.leafAt = 'hand'; }
+    if (what === 'open2' || what === 'open5') { inside.at(fox); inside.open = what === 'open2' ? 2.6 : 5; inside.pose(); inside.visible = true; fox.visible = false; }
+    if (what === 'doubt') { fox.visible = false; hollow.put(SPOT[0], land(SPOT[0], SPOT[2]), SPOT[2], 0.23, 0.17); hollow.show = 1; paws.walk([3.0, 4.86], [SPOT[0] + 0.26, SPOT[2] - 0.05], land); }
+    if (what === 'give') { fox.visible = false; her.bare = false; her.settle('holdOut'); this.envAt = 'hands'; }
+    if (what === 'still') { fox.visible = false; outside.at(fox); outside.yaw = 0.12; outside.open = 5; outside.pose(); outside.visible = true; }
+  }
+
+  // ───────────────────────────────────────── the run
+  async run(): Promise<void> {
+    const { ctx } = this; this.over = new Overlay(ctx); this.touch = new Touch(ctx); ctx.app.input.lock('cutscene'); this.fox.wag = 0; this.fox.ink = 0;
+    const steps: Partial<Record<Phase, () => Promise<Phase | null>>> = { word: () => this.word(), ask: () => this.ask(), open: () => this.open(), doubt: () => this.doubt(), deliver1: () => this.deliver(1), deliver2: () => this.deliver(2), deliver3: () => this.deliver(3), still: () => this.still(), alive: () => this.alive() };
+    for (;;) { const s = steps[last.phase]; if (!s) return; const next = await s(); if (ctx.gone || !next) return; last.phase = next; }
+  }
+  private cam(shot: string, s = 1.8): Promise<void> { if (this.calm || s <= 0) { this.ctx.cam.cut(shot); return Promise.resolve(); } return this.ctx.cam.play(shot, s); }
+  private look(who: Actor, at: Vector3 | V3 | Actor | null): void { who.lookAt(at as never); }
+  /** All three turn to a place, each in his own time. */
+  private face(at: V3): void { this.f.three.all((e, _w, i) => { this.ctx.after(i * 0.12, () => { void e.turnTo(at); e.lookAt(at); }); }); }
+  private point(at: V3): void { this.aim.set(at[0], at[1], at[2]); this.f.three.all((e, _w, i) => { this.ctx.after(i * 0.07, () => { e.settle('there' as never); }); }); }
+
+  // ───────────────────────────────────────── beats 4 to 9
+  private async word(): Promise<Phase | null> {
+    const { ctx, f, her, fox } = this, t = f.three;
+    // the last picture of IV-3
+    ctx.cam.cut('main'); her.place([-1.95, 0, 2.55], -140 * D); her.settle('stand'); her.bare = false; fox.place([-1.15, 0, 3.15], 30 * D); fox.settle('lie'); this.now = 'say'; audio.scene('elders', { mood: 'together' } as never);
+    void ctx.tween(2.5, (k) => { this.snow.amount = k; });
+    await ctx.wait(0.7); void t.koishi.turnTo([-1.2, 0, 3.0]); void t.koishi.play('joy' as never); audio.sfx('say', { who: 'stone' }); void this.cam('all', 1.5); await ctx.wait(0.35);
+    audio.cue('twist'); void this.cuts.say('手'); void this.say.nagi.say({ text: 'てがみ！', romaji: 'Tegami!' }, { now: true, hold: 2.2 }); ctx.after(0.12, () => { void this.say.beru.say({ text: 'テガミ！', romaji: 'Tegami!' }, { now: true, hold: 2.2 }); }); ctx.after(0.3, () => { void this.cuts.say('紙'); });
+    this.face([-1.4, 0, 3.0]); await ctx.wait(0.75); this.point([fox.pos.x, 0.3, fox.pos.z]); fox.settle('sit'); this.look(fox, t.koishi); await ctx.wait(1.15); this.point([her.pos.x, 0.7, her.pos.z]); this.look(fox, her); void her.turnTo(fox.pos); await ctx.wait(1.2);
+    // 5: the wind stops
+    this.now = 'hush'; audio.hush(0, 0.4); this.snow.freeze(); void f.fire.to(1, 0.4, 0); f.steam.on.fill(0); ctx.mood.set({ wind: 0 }); t.all((e) => { e.settle('sit' as never); e.lookAt(fox); }); game.ui.dismiss();
+    fox.settle('stand'); this.look(fox, [GATE[0], 0.6, GATE[2]]); await ctx.wait(1.1);
+    void her.walkTo(HER, { speed: 1.5, face: EAST }); void fox.walkTo([HER[0] + REACH + 1.6, 0, HER[2] + 0.02], { speed: 1.7, face: WEST }); void this.cam('hand', 3.0); await ctx.wait(1.6); this.look(her, fox); await ctx.wait(1.3); this.look(fox, [GATE[0], 0.6, GATE[2]]); await ctx.wait(1.0); this.look(fox, her); await ctx.wait(0.7);
+    await this.holdStill();
+    await this.touched(); await this.pages();
+    last.phase = 'bend'; await ctx.app.go('a4s4-bend', undefined, { cut: true }); return null;
+  }
+
+  /** Seconds of holding still so far. */ private quiet = 0;
+  /** 6: a hand, and nothing else. If she moves, it steps back. If she waits, it comes. */
+  private async holdStill(): Promise<void> {
+    const { ctx, fox, her, touch, heart } = this, z = HER[2] + 0.02, X = (d: number): number => HER[0] + REACH + d; this.now = 'hand'; this.quiet = 0;
+    audio.sfx('flutter', { gain: 0.25 }); void her.play('mitten').then(() => { her.bare = true; her.settle('palm'); }); fox.settle('wary'); touch.cursor = 'open'; heart.put(HER[0] + 0.28, land(HER[0], HER[2]), HER[2] + 0.05);
+    let step = 0, beat = 0, wait = 0, back = 0, sorry = 0, was = false, rest = 0; const T0 = 1.6; let t = 0;
+    await new Promise<void>((done) => {
+      const off = ctx.onUpdate((dt) => {
+        t += dt; beat += dt * RATE; if (beat >= 1 && t > 1) { beat -= 1; heart.beat(0.5 + 0.5 * Math.min(1, this.quiet / 3.8)); audio.sfx('heart', { gain: 0.34 + 0.2 * Math.min(1, this.quiet / 3.8) }); }
+        if (t < T0) return; rest = Math.max(0, rest - dt);
+        const ease_ = back >= 3 || this.calm ? 2 : 1, held = touch.held, fast = touch.key ? false : touch.speed > 120 * ease_, still = held && (touch.key || touch.speed < 40 * ease_);
+        if (rest <= 0 && this.quiet > 0.25 && ((was && !held && this.quiet > 0.6) || (held && fast))) { // let go, or a hasty hand: one step back, never further than where it began
+          this.quiet = Math.max(0, this.quiet - 0.9); back++; rest = 0.9; sorry = 0.7; wait = 0; let s = 0; while (s + 1 < NEARER.length && NEARER[s + 1][0] <= this.quiet) s++; step = s; fox.stop(); const from = fox.pos.x, to = X(NEARER[s][1]); audio.sfx('foxhop', { gain: 0.4 }); void ctx.tween(0.34, (k) => { fox.pos.x = lerp(from, to, k); }, ease.out); fox.hop(0.05);
+        } else if (still && rest <= 0) { this.quiet += dt; wait = 0; } else if (!held) { wait += dt; if (wait > 5) this.quiet += dt * 0.6; }
+        was = held; sorry = Math.max(0, sorry - dt); fox.flat = Math.min(1, sorry * 3);
+        if (rest <= 0 && step + 1 < NEARER.length && this.quiet >= NEARER[step + 1][0]) { step++; const d = NEARER[step][1]; void fox.walkTo([X(d), 0, z], { speed: 0.62, near: 0.015, face: WEST }).then(() => { if (step < 5) fox.settle('wary'); }); audio.sfx('foxstep', { gain: 0.5 }); if (step === 2) ctx.after(0.55, () => this.look(fox, her)); if (step === NEARER.length - 1) { off(); done(); } }
+      });
+    });
+    touch.cursor = ''; heart.stop(); await ctx.wait(0.55); fox.pos.x = X(0); fox.settle('palm');
+  }
+
+  /** 7, 8: a hand on paper. That is the word. */
+  private async touched(): Promise<void> {
+    const { ctx, lit, fox } = this, P: V3 = [HER[0] + REACH * 0.62, 0.43, HER[2]]; this.now = 'touch'; void this.cam('face', 2.4); await ctx.wait(0.5); audio.sfx('heart', { gain: 0.5 }); void ctx.tween(1.6, (k) => this.glow(0, k * 0.99));
+    audio.hush(1, 0.05); audio.cue('twist'); const put = (i: number, dx: number): void => lit.place(i, [P[0] + dx, P[1] + 0.40, P[2] + 0.06], undefined, 0.24);
+    put(0, -0.30); put(1, 0.30); void ctx.tween(0.7, (k) => lit.setOpacity(0, k)); await ctx.wait(0.55); void ctx.tween(0.7, (k) => lit.setOpacity(1, k)); await ctx.wait(0.9); await ctx.tween(0.9, (k) => { put(0, lerp(-0.30, -0.122, k)); put(1, lerp(0.30, 0.122, k)); }, ease.inOut); audio.sfx('fuse', { gain: 0.5 }); await ctx.wait(0.6);
+    this.now = 'label'; game.reveal('tegami', [P[0], P[1] + 0.40, P[2]]); await ctx.wait(4); void ctx.tween(1.0, (k) => { lit.setOpacity(0, 1 - k); lit.setOpacity(1, 1 - k); }); void fox; await ctx.wait(0.8);
+  }
+
+  /** 9: the book turns back, and corrects itself. */
+  private async pages(): Promise<void> { const { ctx, book } = this; this.now = 'book'; book.put([HER[0] + 0.95, land(HER[0] + 0.95, HER[2] + 0.72) + 0.01, HER[2] + 0.72]); void this.cam('book', 1.5); await ctx.wait(1.15); await book.back(); await this.cam('into', 0.9); }
+
+  // ───────────────────────────────────────── 12, 13: it is asking
+  /** Her at her place, kneeling, one hand bare; the fox in front of her. */
+  private set(o: { fox?: V3; yaw?: number; pose?: 'sit' | 'palm' | 'sulk' | 'stand'; her?: 'palm' | 'stand' | 'holdOut'; cam: string }): void {
+    const { her, fox, ctx, f } = this; her.stop(); her.place(HER, EAST); her.bare = true; her.settle(o.her ?? 'palm'); fox.visible = true; fox.stop(); fox.place(o.fox ?? SPOT, o.yaw ?? WEST); fox.settle(o.pose ?? 'sit'); fox.cutNow = true; this.look(fox, her); this.look(her, fox); ctx.cam.cut(o.cam); this.snow.amount = 1; f.three.all((e) => { e.settle('sit' as never); void e.turnTo([-0.8, 0, 5.4]); e.lookAt(fox); });
+    this.inside.visible = this.outside.visible = false; this.hollow.show = 0; this.paws.clear(); this.leafAt = 'none'; this.envAt = 'none'; this.glow(0, 0); this.glow(1, 0); ctx.reveal.set(CH.fox, 0); fox.ink = 0;
+  }
+  private async ask(): Promise<Phase | null> {
+    const { ctx, fox, her, touch, leaf, f } = this; this.set({ cam: 'ask' }); this.now = 'cough'; this.snow.freeze(); audio.hush(1, 0.1); audio.scene(null, { fade: 0.1 } as never); audio.loop('fire', 0.10, 2); audio.loop('snow', 0.15, 2);
+    await ctx.wait(1.1); void fox.play('cough'); audio.sfx('cough'); await ctx.wait(0.55);
+    fox.noseAt(this.v); const a = this.v.clone(); her.hand.getWorldPosition(this.v); const b = this.v.clone().add(new Vector3(0.03, 0.10, 0.02)); this.leafAt = 'air'; await ctx.tween(0.55, (k) => { leaf.position.lerpVectors(a, b, k); leaf.position.y += Math.sin(k * Math.PI) * 0.16; leaf.rotation.set(-0.42 + (1 - k) * 2.2, 0.1 + (1 - k) * 3, (1 - k) * 1.6); leaf.scale.setScalar(lerp(0.35, 1, k)); }, ease.out); this.leafAt = 'hand'; leaf.scale.setScalar(1); audio.sfx('leaf');
+    this.look(her, xyz(b)); await ctx.wait(0.9); void f.three.koishi.play('clap' as never); audio.sfx('clap', { gain: 0.35 }); await ctx.wait(0.9);
+    // it turns round and shows her the blank tag
+    this.look(fox, null); await fox.turnTo(EAST); fox.settle('sulk'); await ctx.wait(0.35); this.look(fox, her); this.now = 'ask'; f.three.all((e, _w, i) => { e.lookAt([e.pos.x + (i - 1) * 3, 6, -9]); });
+    let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; if (n === 0 && t > 8) { n = 1; this.look(fox, null); ctx.after(0.8, () => this.look(fox, her)); } if (n === 1 && t > 20) { n = 2; const x = fox.pos.x; void ctx.tween(1.1, (k) => { fox.pos.x = lerp(x, HER[0] + 0.52, k); }, ease.inOut); } if (n === 2 && t > 45) { n = 3; void f.three.koishi.play('nod' as never); } });
+    await touch.on(() => { const p = this.tag(); this.v.set(p.x, p.y - 0.09, p.z); return this.v; }, 0.20, { near: (on) => { fox.flat = 0; void ctx.tween(0.18, (k) => { fox.perk = on ? k : 1 - k; }); audio.sfx('ear', { gain: 0.35 }); } }); off();
+    // it hangs. The wind comes back, tries it, and it holds
+    this.now = 'hung'; const from = leaf.position.clone(), r = [leaf.rotation.x, leaf.rotation.y, leaf.rotation.z]; this.leafAt = 'air'; audio.sfx('hang');
+    await ctx.tween(0.7, (k) => { const p = this.tag(); leaf.position.lerpVectors(from, p, k); leaf.position.y += Math.sin(k * Math.PI) * 0.14 - 0.155 * k; leaf.position.z += 0.05 * k; leaf.rotation.set(lerp(r[0], -0.1, k), lerp(r[1], 0.14, k), r[2] * (1 - k)); }, ease.inOut); this.leafAt = 'tag';
+    await ctx.wait(0.8); this.snow.speed = 1; ctx.mood.to({ wind: 0.35 }, 0.6); audio.sfx('windtest', { gain: 0.7 }); this.look(fox, null); void ctx.tween(1.9, (k) => { this.flutter = Math.sin(Math.min(1, k * 1.15) * Math.PI); }, ease.linear); await ctx.wait(2.2); this.flutter = 0; ctx.mood.to({ wind: 0.12 }, 1.5); await ctx.wait(0.7);
+    return 'open';
+  }
+
+  // ───────────────────────────────────────── 14, 15: ink, and it opens
+  private async open(): Promise<Phase | null> {
+    const { ctx, fox, her, inside, f, lit, drop } = this; if (this.now !== 'hung') { this.set({ cam: 'ask', yaw: EAST, pose: 'sulk' }); this.leafAt = 'tag'; await ctx.wait(0.8); }
+    this.now = 'ink'; f.three.all((e) => e.lookAt(fox)); await fox.turnTo(WEST + 0.35); fox.settle('sit'); this.look(fox, null); void ctx.reveal.flood(CH.fox, [fox.pos.x, 0.1, fox.pos.z], { seconds: 2.2, reach: 1.2 }); audio.sfx('melt', { gain: 0.4 }); void ctx.tween(2.6, (k) => { fox.ink = 0.24 * k; }); void this.cam('open', 3.0);
+    await ctx.wait(1.1); audio.beat('み', 0.7); void fox.play('paws'); await ctx.wait(2.3); audio.beat('が', 0.7); await ctx.wait(2.2); audio.beat('て', 0.7); this.look(fox, her); await ctx.wait(1.3);
+    void fox.play('bow'); await ctx.wait(0.8); f.three.all((e, _w, i) => { this.ctx.after(i * 0.28, () => { void e.play('bow' as never); }); }); await ctx.wait(2.3);
+    // it opens. Once, and never again
+    this.now = 'unfold'; audio.scene(null, { fade: 0.4 } as never); audio.loop('fire', 0.05, 1); this.leafAt = 'none'; fox.settle('sit'); await ctx.wait(0.4); const s = inside; s.at(fox); s.open = 0; s.tip = 1; s.eye = 1; s.faint = 0.24; s.pose(); s.visible = true; fox.visible = false;
+    audio.cue('unfold'); void ctx.tween(3.9, (k) => this.glow(1, 0.75 * smoothstep(0.1, 0.9, k)), ease.linear);
+    ctx.after(0.55, () => { fox.tipAt(this.v); const x = this.v.x, z = this.v.z, y0 = Math.max(0.10, this.v.y), g = land(x, z); void ctx.tween(0.5, (k) => { s.tip = 1 - k; }); drop.visible = true; void ctx.tween(0.42, (k) => { drop.position.set(x, lerp(y0, g + 0.01, k * k), z); }, ease.linear).then(() => { drop.visible = false; audio.sfx('inkdrop'); lit.place(this.heartSign, [x + 0.05, g + 0.02, z + 0.10], [-0.7071, 0, 0, 0.7071], 0.30); lit.setColor(this.heartSign, 0.10, 0.09, 0.12); void ctx.tween(0.7, (k) => { lit.setProgress(this.heartSign, Math.max(0.001, k)); lit.setOpacity(this.heartSign, 0.92); }).then(() => ctx.wait(1.6)).then(() => ctx.tween(1.4, (k) => lit.setOpacity(this.heartSign, 0.92 * (1 - k)))); }); });
+    for (let i = 0; i < 4; i++) ctx.after([0, 0.8, 1.6, 2.4][i], () => audio.sfx('unfoldstep', { take: i }));
+    await s.unfold(); s.open = 5; await ctx.wait(1.7);
+    // couriers do not read letters: she looks away at once, and the page slips into its envelope by itself
+    this.now = 'slip'; this.look(her, null); her.settle('stand'); void her.turnTo(-165 * D); audio.sfx('page'); await this.slip(s); void ctx.tween(0.8, (k) => this.glow(1, 0.75 * (1 - k)));
+    await ctx.wait(0.4); last.phase = 'doubt'; void this.g.card(); await ctx.wait(3.4); return 'doubt';
+  }
+  /** The page rises, folds in the middle, and goes into the envelope that has come out of her bag. */
+  private async slip(s: FoxSheet): Promise<void> {
+    const { ctx, env } = this, x = s.pos.x, z = s.pos.z, y = 0.34; this.envAt = 'air'; env.scale.setScalar(1); const bag: V3 = [HER[0] + 0.1, 0.45, HER[2] + 0.16];
+    await ctx.tween(0.6, (k) => { env.position.set(lerp(bag[0], x, k), lerp(bag[1], y - 0.02, k) + Math.sin(k * Math.PI) * 0.18, lerp(bag[2], z + 0.10, k)); env.rotation.set(-0.35, (1 - k) * 2.4, 0); }, ease.out);
+    audio.sfx('page', { pitch: 2 }); const w0 = s.width; await ctx.tween(0.75, (k) => { s.pos.y = lerp(0, y, smoothstep(0, 0.5, k)); s.width = lerp(w0, 0.26, smoothstep(0.1, 0.7, k)); s.pos.z = lerp(z, z + 0.07, k); s.pose(); }, ease.inOut); s.visible = false; s.pos.y = 0; s.pos.z = z; s.width = w0; audio.sfx('fold'); env.scale.set(1.06, 1.06, 1.06); void ctx.tween(0.25, (k) => env.scale.setScalar(1.06 - 0.06 * k));
+    await ctx.wait(0.55);
+  }
+
+  /** The one sad picture of the game. */
+  private async doubt(): Promise<Phase | null> {
+    const { ctx, paws, hollow, fox } = this; this.now = 'doubt'; this.her.place(HER, -165 * D); this.her.settle('stand'); fox.visible = this.inside.visible = false; this.leafAt = this.envAt = 'none'; this.snow.amount = 1; this.snow.speed = 0.6;
+    const y = land(SPOT[0], SPOT[2]); hollow.put(SPOT[0], y, SPOT[2], 0.23, 0.17); hollow.show = 1; paws.clear(); paws.walk([3.0, 4.86], [SPOT[0] + 0.26, SPOT[2] - 0.05], land); audio.scene(null, { fade: 0.2 } as never); audio.loop('fire', 0, 0.3); audio.loop('snow', 0.25, 0.5);
+    ctx.cam.cut('doubt'); if (!this.calm) void ctx.cam.play('doubt2', 4.2); await ctx.wait(3.3); return 'deliver1';
+  }
+
+  // ───────────────────────────────────────── she delivers it to herself
+  private async deliver(n: 1 | 2 | 3): Promise<Phase | null> {
+    const { ctx, her, touch, env, f } = this, L: V3 = [HER[0] - 0.25, 0, HER[2] - 0.10], R: V3 = [HER[0] + 0.95, 0, HER[2] - 0.10], M: V3 = [(L[0] + R[0]) / 2, 0.02, HER[2] - 0.06];
+    if (this.now !== `deliver${n}`) { this.fox.visible = false; her.stop(); her.place(n === 3 ? R : L, n === 3 ? WEST : EAST); her.bare = false; her.settle(n === 1 ? 'holdOut' : 'stand'); this.envAt = n === 1 ? 'hands' : 'air'; this.snow.amount = 1; this.snow.speed = 0.8; if (n > 1) { env.position.set(M[0], M[1] + 0.10, M[2]); env.rotation.set(-0.12, 0, 0); } ctx.cam.cut('give'); f.three.all((e) => { e.settle('sit' as never); void e.turnTo([-0.8, 0, 5.4]); e.lookAt(her); }); audio.loop('fire', 0.12, 1.5); audio.loop('snow', 0.2, 1); audio.hush(1, 0.2); }
+    this.now = `deliver${n}`;
+    if (n === 1) { // click her: the badge, the name, the badge, the name. Then both hands, and a bow, to nobody
+      await touch.on(() => { this.v.set(her.pos.x, 0.62, her.pos.z); return this.v; }, 0.50); await her.play('check'); her.settle('holdOut'); await ctx.wait(0.45); void her.play('bow'); await ctx.wait(0.95);
+      env.getWorldPosition(this.v); const a = this.v.clone(), rx = env.rotation.x, ry = env.rotation.y; this.envAt = 'air'; await ctx.tween(0.55, (k) => { env.position.set(lerp(a.x, M[0], k), lerp(a.y, M[1] + 0.10, k * k), lerp(a.z, M[2], k)); env.rotation.set(lerp(rx, -0.12, k), lerp(ry, 0, k), 0); }, ease.linear); audio.sfx('snowfall', { gain: 0.4 }); her.settle('stand'); await ctx.wait(0.4); this.now = 'deliver2'; return 'deliver2';
+    }
+    if (n === 2) { // click the empty place: she walks round to the other side and bows back
+      await touch.on(() => { this.v.set(R[0], 0.55, R[2]); return this.v; }, 0.55); await her.walkTo([M[0], 0, HER[2] + 0.62], { speed: 1.35 }); await her.walkTo(R, { speed: 1.35, face: WEST }); await ctx.wait(0.25); await her.play('bow'); this.now = 'deliver3'; return 'deliver3';
+    }
+    await touch.on(() => { this.v.copy(env.position); return this.v; }, 0.34); void her.play('take'); await ctx.wait(1.0); this.envAt = 'hands'; audio.cue('delivered'); audio.sfx('page', { gain: 0.5 }); await ctx.wait(0.9); her.settle('holdOut'); void this.over.narrate(str('del.1'), 2.4); f.three.all((e, _w, i) => { ctx.after(0.35 + i * 0.37, () => { void e.play('clap' as never); }); }); await ctx.wait(3.2);
+    last.phase = 'envelope'; await ctx.app.go('a4s4-letter', 'envelope'); return null;
+  }
+
+  // ───────────────────────────────────────── the last word
+  private strip(turn: number | null): void {
+    game.ui.strip(turn === null ? null : { id: 'last', parts: [{ text: '手紙', kind: 'cut' }, { text: 'が', kind: 'cut' }, { text: 'ある', kind: 'plate', shape: 'does', back: 'いる', turn }], tray: [], slot: (n) => { if (n === 2) this.turned?.(); }, tile: () => { /* nothing to lay */ } });
+  }
+  private turned: (() => void) | null = null;
+  private async still(): Promise<Phase | null> {
+    const { ctx, her, outside, hollow, f, fox, touch } = this; this.now = 'still'; fox.visible = false; this.inside.visible = false; her.stop(); her.place([HER[0] - 0.1, 0, HER[2]], EAST); her.bare = true; her.settle('palm'); this.look(her, SPOT); this.leafAt = this.envAt = 'none'; this.snow.amount = 1; this.snow.speed = 0.7;
+    fox.place(SPOT, WEST); outside.at(fox); outside.width = 0.66; outside.yaw = 0.12; outside.open = 5; outside.pose(); outside.visible = true; hollow.put(SPOT[0], land(SPOT[0], SPOT[2]), SPOT[2], 0.40, 0.24); hollow.show = 0.8; this.paws.clear(); f.three.all((e) => { e.settle('sit' as never); void e.turnTo([-0.8, 0, 5.4]); e.lookAt(her); });
+    ctx.cam.cut('still'); audio.scene(null, { fade: 0.2 } as never); audio.hush(1, 0.2); audio.loop('snow', 0.22, 1); audio.loop('fire', 0.07, 1); await ctx.wait(2.0); this.strip(0); this.now = 'plate';
+    // nothing hurries her
+    let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; if (n === 0 && t > 25) { n = 1; audio.sfx('windtest', { gain: 0.3 }); this.strip(0.42); ctx.after(0.8, () => { if (this.turned) this.strip(0); }); } if (n === 1 && t > 45) { n = 2; void f.three.koishi.play('peek' as never); this.point([SPOT[0], 0.1, SPOT[2]]); } if (n === 2 && t > 75) { n = 3; this.strip(0.5); } });
+    await new Promise<void>((done) => { this.turned = done; const key = async (): Promise<void> => { await ctx.wait(1.2); await touch.on(() => SPOT, 0.001); done(); }; void key(); }); this.turned = null; touch.off(); off();
+    audio.sfx('tok'); this.strip(1); return 'alive';
+  }
+  /** いる. She brought it back by knowing the word. */
+  private async alive(): Promise<Phase | null> {
+    const { ctx, her, outside, fox, f } = this, t = f.three; if (this.now !== 'plate') { last.phase = 'still'; return 'still'; }
+    this.now = 'nothing'; await ctx.wait(0.35 + 1.2); this.strip(null);
+    await ctx.tween(0.5, (k) => { outside.open = 5 - 0.16 * Math.sin(k * Math.PI); }); audio.sfx('ear', { gain: 0.5 }); await ctx.wait(0.7); await ctx.tween(0.45, (k) => { outside.open = 5 - 0.30 * Math.sin(k * Math.PI); }); audio.sfx('ear'); await ctx.wait(0.35);
+    this.now = 'refold'; audio.cue('refold'); await outside.fold(true); outside.visible = false; fox.place(SPOT, outside.turn); fox.visible = true; fox.ink = 1; ctx.reveal.set(CH.fox, 1); fox.settle('sit'); fox.cutNow = true; this.hollow.show = 0; await ctx.wait(0.35); void fox.play('sneeze'); audio.sfx('sneeze'); await ctx.wait(1.3);
+    // the writing is on the outside. Front, back
+    void this.cam('ask', 2.2); await fox.play('paws'); await fox.play('scratch'); this.look(fox, her); await ctx.wait(0.4);
+    // then it does what it never did
+    audio.scene('letter'); fox.settle('stand'); void her.settle('palm'); await fox.walkTo([HER[0] - 0.1 + REACH, 0, HER[2] + 0.02], { speed: 1.0, near: 0.015, face: WEST }); fox.settle('palm'); fox.wag = 1; this.now = 'iru';
+    void this.cam('all2', 2.6); this.face([-1.2, 0, 5.4]); t.all((e, _w, i) => { ctx.after(0.3 + i * 0.1, () => { void e.play('joy' as never); }); }); void this.cuts.say('人'); void this.say.nagi.say({ text: 'てがみが いる！', romaji: 'Tegami ga iru!' }, { now: true, hold: 3.4 }); ctx.after(0.25, () => { void this.say.beru.say({ text: 'テガミが いる！', romaji: 'Tegami ga iru!' }, { now: true, hold: 3.4 }); }); this.snow.speed = 1; audio.loop('fire', 0.3, 1); await ctx.wait(4.6);
+    last.phase = 'window'; await ctx.go('a4s4-home'); return null;
+  }
+}
+export type { Vector4 };

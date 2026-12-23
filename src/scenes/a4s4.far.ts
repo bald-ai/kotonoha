@@ -10,7 +10,7 @@ import { mountainMaterial, skyMaterial, snowMaterial, snowyMaterial, PAINT } fro
 import { ground, house, lampGeo, lampSpots, SUMMIT, type Ends } from './prologue.set';
 
 /** Prologue metres to the metres of the window. */
-export const AWAY: V3 = [-0.6, -17.0, -68];
+export const AWAY: V3 = [-1.6, -18.6, -68];
 export const there = (x: number, y: number, z: number): V3 => [x + AWAY[0], y + AWAY[1], z + AWAY[2]];
 export const TOP: V3 = there(...SUMMIT);
 
@@ -41,7 +41,7 @@ export async function farVillage(ctx: SceneCtx, light: (i: number) => number): P
     const v0 = a.g.nv, s0 = a.sn.nv, y = ground(x, z) - 0.25; house(a, { x, z, yaw, w, d, wall, pitch }, { seed: 21 + i, plain: true, snow: 0.7 });
     const c = Math.cos((yaw * Math.PI) / 180), s = Math.sin((yaw * Math.PI) / 180), at = (lx: number, ly: number, lz: number): V3 => [x + lx * c + lz * s, ly, z - lx * s + lz * c];
     const pane = (lx: number, ly: number, pw: number, ph: number): void => { a.g.box(pw + 0.24, ph + 0.2, 0.08, { color: '#2a2230', kind: 'wood', line: 'thin' }).move(lx, ly - 0.1, d / 2 - 0.02).rotY((yaw * Math.PI) / 180).move(x, 0, z); a.g.box(pw, ph, 0.08, { color: '#ffd98c', kind: 'emissive', line: 'thin' }).move(lx, ly, d / 2 + 0.03).rotY((yaw * Math.PI) / 180).move(x, 0, z); a.g.box(0.06, ph, 0.06, { color: '#2a2230', kind: 'wood', line: 'thin' }).move(lx, ly, d / 2 + 0.09).rotY((yaw * Math.PI) / 180).move(x, 0, z); const p = at(lx, ly + ph / 2, d / 2 + 0.5); windows.push(there(p[0], p[1] + y, p[2])); };
-    if (i % 3 !== 1) pane(w * (i % 2 ? 0.16 : -0.18), 0.75, 1.5, 0.95); else pane(0, wall + 0.75, 0.9, 0.7);
+    if (i % 3 !== 1) { pane(w * (i % 2 ? 0.20 : -0.22), 0.75, 1.5, 0.95); if (i % 2 === 0) pane(w * 0.24, 0.75, 1.1, 0.95); } pane(0, wall + 0.75, 0.95, 0.75);
     for (let v = v0; v < a.g.nv; v++) { a.g.pos[v * 3] += AWAY[0]; a.g.pos[v * 3 + 1] += y + AWAY[1]; a.g.pos[v * 3 + 2] += AWAY[2]; } for (let v = s0; v < a.sn.nv; v++) { a.sn.pos[v * 3] += AWAY[0]; a.sn.pos[v * 3 + 1] += y + AWAY[1]; a.sn.pos[v * 3 + 2] += AWAY[2]; }
   });
   ctx.add(a.g, { shadow: false }); ctx.add(a.sn, { material: snowMat, shadow: false }); await ctx.breathe();

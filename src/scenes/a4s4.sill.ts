@@ -22,18 +22,21 @@ export const BED: V3 = [3.95, 0.16, 0.30];
 export const ENV = { at: [-5.30, 0, -1.42] as V3, w: 3.5, h: 2.5, lean: -0.24, yaw: 0.20 } as const;
 export const EDGE = 2.2;
 
-/** Candle light from the left, a warm room in front, and what the night lays on everything that looks at the window. Goes into `frag`. */
+/**
+ * Its own light, instead of the moon of the mood: a candle on the left, a warm room in front, and what the night lays on everything that looks at the
+ * window. Goes into `frag` and ends the shader there. `wrote_` = handwriting on this spot (0 where there is none).
+ */
 export const ROOM = /* glsl */ `
-{ vec3 L = vec3(-6.9, 2.3, 2.6) - W; float d = length(L); L /= d; vec3 R = normalize(vec3(-.35, .55, .76));
-  float a = max(dot(N, L), 0.) * 1.9 / (1. + d * d * .030), b = max(dot(N, R), 0.) * .62, c = max(dot(N, normalize(vec3(.15, .60, -.78))), 0.);
-  float fl = 1. + .045 * sin(uTime * 7.3) * sin(uTime * 2.7 + 1.) + .02 * sin(uTime * 17.);
-  C *= vec3(3.05, 1.78, .84) * a * fl + vec3(2.05, 1.36, .86) * b + vec3(.60, .82, 1.35) * (c * .85 + .10); }`;
+{ vec3 L = vec3(-6.9, 2.35, 2.7) - W; float d = length(L); L /= d; float wr = .5 + .5 * dot(N, L), a = wr * wr / (1. + d * d * .016), b = .56 + .44 * dot(N, normalize(vec3(-.30, .62, .72))), c = max(dot(N, normalize(vec3(.12, .58, -.80))), 0.);
+  float fl = 1. + .040 * sin(uTime * 7.3) * sin(uTime * 2.7 + 1.) + .018 * sin(uTime * 17.), sh2 = 1. - .52 * clamp(shadeOf, 0., 1.); if (kind == 4 || kind == 22) C /= 1. + .5 * uNight.x; if (kind == 5) C /= 1. + .6 * uNight.x;
+  vec3 E = vec3(1.18, .74, .37) * a * fl * sh2 + vec3(.52, .40, .30) * b * mix(1., sh2, .55) + vec3(.07, .15, .34) * c; C = mix(C, vec3(.075, .060, .085), wrote_); vec3 lit = C * E * mix(1.12, 1., wrote_); if (lum > 0.) lit = mix(lit, C * vec3(1.02, .86, .62), lum); lit = lit / (1. + max(max(lit.r, lit.g), lit.b) * .50) * 1.16;
+  float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oA = vec4(lit, tone * .9); oB = vec4(iz, vAux.x, floodAt(W, vRev, vRevX.x), floor(sat(line * .5) * 31. + .5) + min(sl * 12., .96)); return; }`;
 const KNIT = /* glsl */ `if (kind == 5) { vec2 q = vec2(uv.y * 30., uv.x * 230.); float s = fract(q.x) - .5; q.y += abs(s) * 1.1; float r = abs(fract(q.y) - .5) * 2., gap = max(smoothstep(.55, 1., r) * .8, smoothstep(.36, .5, abs(s)) * .55); ao *= 1. - .42 * gap; C *= 1. - .22 * gap; }`;
 
 export interface Sill { readonly room: RawShaderMaterial; readonly steam: { value: number[] }; readonly envelope: Mesh; /** middle of each cup's mouth */ readonly mouths: readonly V3[] }
 
 export async function sill(ctx: SceneCtx, name: readonly string[]): Promise<Sill> {
-  const mat = ctx.own(worldMaterial({ surface: KNIT, frag: ROOM }));
+  const mat = ctx.own(worldMaterial({ head: 'float wrote_ = 0.;', surface: KNIT, frag: ROOM }));
   room(ctx, mat); await ctx.breathe(); cups(ctx, mat); scarf(ctx, mat); await ctx.breathe(); small(ctx, mat); const envelope = letter(ctx, mat, name); frost(ctx);
   ctx.light(FLAME, { r: 1.7, color: '#ffb35c' });
   return { room: mat, steam: steam(ctx), envelope, mouths: CUPS.map((c) => [c.x, c.h - 0.12, c.z] as V3) };
@@ -84,7 +87,7 @@ function scarf(ctx: SceneCtx, material: RawShaderMaterial): void {
   };
   for (let i = 0; i <= 44; i++) { const k = i / 44, s = lerp(-0.42, 1.05, k); belt(s, lerp(0.46, 0.80, smoothstep(0.35, 0.95, k)), 0.17 + 0.15 * smoothstep(0.62, 0.95, k), 0.70, 0.30); }
   add(-1.62, 0.70, 1.52, 0.34, 0.92, 0.1, 0.66, 0.30); add(-0.95, 0.46, 1.66, 0.62, 0.74, 0.2, 0.72, 0.26); add(-0.30, 0.20, 1.62, 0.55, 0.36, 0.75, 0.86, 0.20);
-  add(0.50, 0.15, 1.42, 0.30, 0.04, 1, 1.02, 0.16); add(1.45, 0.24, 1.10, 0.22, 0.10, 1, 1.12, 0.16); add(2.45, 0.13, 0.78, 0.12, 0, 1, 1.20, 0.15); add(3.7, 0.12, 0.62, 0.0, 0, 1, 1.26, 0.14); add(4.9, 0.13, 0.72, -0.16, 0, 1, 1.26, 0.14); add(5.9, 0.17, 1.05, -0.48, 0.03, 0.9, 1.22, 0.14); add(6.52, 0.14, 1.62, -0.90, 0, 0.45, 1.2, 0.14);
+  add(0.50, 0.21, 1.42, 0.30, 0.04, 1, 1.02, 0.16); add(1.45, 0.29, 1.10, 0.22, 0.10, 1, 1.12, 0.16); add(2.45, 0.19, 0.78, 0.12, 0, 1, 1.20, 0.15); add(3.7, 0.16, 0.66, 0.0, 0, 1, 1.26, 0.14); add(4.9, 0.17, 0.80, -0.16, 0, 1, 1.26, 0.14); add(5.9, 0.22, 1.12, -0.48, 0.03, 0.9, 1.22, 0.14); add(6.52, 0.19, 1.64, -0.90, 0, 0.45, 1.2, 0.14);
   add(6.72, 0.05, 2.12, -1, 0, 0.12, 1.2, 0.13); add(6.76, -0.34, 2.40, -1, 0.02, 0.04, 1.2, 0.13); add(6.74, -0.98, 2.44, -1, 0, 0, 1.22, 0.13); add(6.84, -1.70, 2.42, -1, 0.03, 0, 1.26, 0.13);
   const n = 250, m = P.length - 1, at = (u: number): number[] => { const f = clamp(u, 0, 1) * m, i = Math.min(m - 1, Math.floor(f)), t = f - i, p = P[Math.max(0, i - 1)], q = P[i], r = P[i + 1], s = P[Math.min(m, i + 2)]; return q.map((_, k) => 0.5 * (2 * q[k] + (r[k] - p[k]) * t + (2 * p[k] - 5 * q[k] + 4 * r[k] - s[k]) * t * t + (3 * q[k] - p[k] - 3 * r[k] + s[k]) * t * t * t)); };
   // even steps along the cloth, so that the stitches are all the same size
@@ -109,7 +112,7 @@ function small(ctx: SceneCtx, material: RawShaderMaterial): void {
   g.tube([[x, 1.28, z], [x + 0.01, 1.50, z], [x + 0.03, 1.60, z]], 0.018, { sides: 5, color: '#2a2024', line: 'thin', ...on });
   // one orange, and the peel of another: that is what the letter smells of
   const [ox, , oz] = ORANGE;
-  g.sphere(0.47, { seg: 22, color: '#f0892b', ...on }).warp((p) => { p[1] *= 0.86; const r = Math.hypot(p[0], p[2]); if (p[1] > 0.3) p[1] -= 0.10 * (1 - smoothstep(0, 0.2, r)); }).move(ox, 0.40, oz);
+  g.sphere(0.47, { seg: 22, color: '#f58a1f', ...on }).warp((p) => { p[1] *= 0.86; const r = Math.hypot(p[0], p[2]); if (p[1] > 0.3) p[1] -= 0.10 * (1 - smoothstep(0, 0.2, r)); }).move(ox, 0.40, oz);
   g.lathe([[0, 0], [0.055, 0.01], [0.05, 0.05], [0, 0.06]], { sides: 6, color: '#5f7a3c', line: 'thin', ...on }).move(ox, 0.705, oz);
   g.ribbon(curve([[ox + 0.75, 0.03, oz + 0.35], [ox + 1.02, 0.05, oz + 0.05], [ox + 0.88, 0.16, oz - 0.24], [ox + 0.62, 0.30, oz - 0.12], [ox + 0.74, 0.34, oz + 0.10]], 22), (t) => 0.20 * Math.sin(Math.PI * clamp(t * 0.94 + 0.05, 0, 1)) + 0.03, { color: '#f39a3d', double: true, line: 'thin', ...on });
   ctx.prop(g, { material });
@@ -134,13 +137,13 @@ float metres(float z) { return projectionMatrix[3][2] / (z * 2.0 - 1.0 + project
 float fern(vec2 p) { vec2 w = texture(uNoise, p * .11).rg - .5; p += w * 1.3; float a = texture(uNoise, p * vec2(.42, .17)).g, b = texture(uNoise, p * vec2(.95, .40) + .3).g, c = texture(uNoise, p * vec2(2.3, .9) + .7).r; float r = 1. - abs(a * 2. - 1.) * 2.2, s = 1. - abs(b * 2. - 1.) * 2.6; return max(r, 0.) * .55 + max(s, 0.) * .40 + c * .25; }
 void main() {
   if (metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).r) < metres(gl_FragCoord.z) - .05) discard;
-  vec2 p = vUv, q = abs(p) - vec2(0.); float side = 8.05 - abs(p.x), low = p.y - .35, top = 6.9 - p.y, bar = min(abs(p.x + 5.75), abs(p.x - 5.60));
+  vec2 p = vUv, q = abs(p) - vec2(0.); float side = max(8.05 - abs(p.x), 0.), low = max(p.y - .35, 0.), top = max(7.3 - p.y, 0.), bar = min(abs(p.x + 5.75), abs(p.x - 5.60));
   float n = texture(uNoise, p * .06 + .2).g, edge = min(min(side * .85, low * .95), min(top * 1.1, bar * 2.2 + low * .16)), corner = 1.35 + 1.0 * n - .10 * max(p.y, 0.);
   float k = smoothstep(corner, corner * .10, edge + (n - .5) * .7), f = fern(p * 1.25), a = k * smoothstep(.34 - .22 * k, .95 - .30 * k, f) * .62 + pow(k, 3.) * .20;
   a *= uFade; if (a < .004) discard; vec3 c = mix(vec3(.60, .72, 1.), vec3(1., .88, .72), smoothstep(-2., -8., p.x) * .6); o = vec4(c * a * .72, a * .55);
 }`;
 function frost(ctx: SceneCtx): void {
-  const g = new BufferGeometryOf([[-8.05, 0.3], [8.05, 0.3], [8.05, 6.95], [-8.05, 6.95]], -2.30); stage(ctx, new Mesh(g, lightMaterial(FROST_VERT, FROST_FRAG, { ...hideUniforms(ctx), uTime: U.uTime, uNoise: U.uNoise, uPaperT: U.uPaperT })));
+  const g = new BufferGeometryOf([[-9.2, 0.1], [9.2, 0.1], [9.2, 8.2], [-9.2, 8.2]], -2.30); stage(ctx, new Mesh(g, lightMaterial(FROST_VERT, FROST_FRAG, { ...hideUniforms(ctx), uTime: U.uTime, uNoise: U.uNoise, uPaperT: U.uPaperT })));
 }
 import { BufferGeometry } from 'three';
 class BufferGeometryOf extends BufferGeometry { constructor(p: readonly (readonly [number, number])[], z: number) { super(); this.setAttribute('position', new BufferAttribute(new Float32Array(p.flatMap(([x, y]) => [x, y, z])), 3)); this.setAttribute('uv', new BufferAttribute(new Float32Array(p.flat()), 2)); this.setIndex([0, 1, 2, 0, 2, 3]); } }
