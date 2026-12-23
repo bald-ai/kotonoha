@@ -11,16 +11,16 @@ Lettering is measured, not guessed: WCAG contrast in the 1280x720 picture, darke
 
 | Place | 1 | 2 | 3 | 4 | 5 | 6 | 7 | seen |
 |---|---|---|---|---|---|---|---|---|
-| Cover | 4 → 5 | 4 → 5 | 5 | 5 | 5 | 5 | 5 | 20:56 |
+| Cover | 4 → 5 | 4 → 5 | 5 | 5 | 5 | 5 | 5 | 22:27 |
 | Prologue | 5 | 5 | 5 | 5 | 4 | 5 | 5 | 21:46 |
 | I-1 the smallest stone | 5 | 5 | 5 | 5 | 5 | 4 | 5 | 21:58 |
 | I-2 sun and moon | 5 | 5 | 5 | 5 | 4 | 4 | 5 | 21:58 |
-| I-3 the wood | 4 | 5 | 4 | 4 | 5 | 4 | 5 | 21:49 |
+| I-3 the wood | 4 | 5 | 4 | 4 | 5 | 4 | 5 | 22:12 |
 | I-4 rice terraces | 3 → 4 | 3 → 4 | 3 → 4 | 4 | 4 → 5 | 2 → 5 | 5 | 21:32 |
 | I-5 the Great Gate | 4 → 5 | 4 | 3 → 4 | 4 → 5 | 5 | 2 → 4 | 5 | 18:42 |
 | II-1 the ferry | 3 → 4 | 4 → 5 | 4 | 4 | 4 | 2 → 4 | 5 | 21:33 |
 | II-2 Echo Pools | 4 | 4 | 4 | 3 → 4 | 4 | 2 → 4 | 5 | 22:02 |
-| II-3 Paper Theatre | 5 | 5 | 5 | 4 | 5 | 2 → 4 | 5 | 18:56 |
+| II-3 Paper Theatre | 5 | 5 | 5 | 4 | 5 | 2 → 4 | 5 | 22:18 |
 | II-4 two birds | 4 → 5 | 4 → 5 | 5 | 5 | 5 | 2 → 4 | 5 | 21:50 |
 | II-F fireworks | 5 | 5 | 5 | 4 | 5 | 4 → 5 | 5 | 20:00 |
 | III-1 cable car | 4 | 5 | 3 → 4 | 4 | 4 → 5 | 3 → 5 | 5 | 18:58 |
@@ -28,7 +28,7 @@ Lettering is measured, not guessed: WCAG contrast in the 1280x720 picture, darke
 | III-3 the robot | 4 → 5 | 5 | 5 | 4 | 5 | 2 → 4 | 5 | 21:52 |
 | III-4 her name | 3 → 5 | 5 | 5 | 5 | 5 | 2 → 4 | 5 | 21:24 |
 | IV-1 the four seasons | 4 | 5 | 5 | 4 | 3 → 4 | 4 | 5 | 21:52 |
-| IV-2 the steles | 5 | 5 | 5 | 4 | 4 | 5 | 5 | 21:53 |
+| IV-2 the steles | 5 | 5 | 5 | 4 | 4 | 5 | 5 | 22:29 |
 | IV-3 the last word | 5 | 5 | 5 | 5 | 4 → 5 | 3 → 4 | 5 | 21:54 |
 | IV-4 the letter's evening | 5 | 5 | 5 | 5 | 5 | 3 → 4 | 5 | 21:12 |
 | The Letter | 5 | 5 | 5 | 5 | 5 | 3 → 4 | 5 | 22:01 |
@@ -88,7 +88,7 @@ Every line of every row is 4 or more.
 
 ## Cover
 - **Found.** Everything warm was in the middle, behind the title; the scarf was brownish; the lamp in the corner had no light.
-- **Done.** Two mittens, a blank envelope, a lit house and a mountain with lanterns: the warm light now comes from the lantern in the corner and falls on paper and mittens, the scarf is a clear red. Ground behind "Kotonoha" 9.0 on average.
+- **Done.** Two mittens, a blank envelope, a lit house and a mountain with lanterns: the warm light now comes from the lantern in the corner and falls on paper and mittens, the scarf is a clear red. The dark veil of the interface lay over exactly that corner: now it lies only behind the writing (Kotonoha 9.6, Open 14.4, the line about sound 12.7, seen with the real title at 22:27).
 - **Left.** Nothing.
 
 ## Prologue
