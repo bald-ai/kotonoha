@@ -5,6 +5,9 @@ use cup
 spell あめ              # candy, as often as she likes
 spell あめ+雨           # the little cloud
 until rain1
+press Escape           # Kachi comes to the pool and says it: み falls in
+wait 16
+use cup
 spell かみ              # hair
 spell かみ              # a small god
 press Escape
