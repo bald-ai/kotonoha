@@ -8,6 +8,7 @@
  *   keys   left / right, Enter, Backspace takes the hanging leaf back, Esc closes or puts the leaf away
  */
 import { bus } from '../core/events';
+import { store } from '../core/store';
 import type { Anchor, ChooseAsk, FanAnswer, FanAsk, GamePort, JoinAnswer, LeafView, SignView, SpellAnswer, SpellAsk } from '../game/ports';
 import { str } from '../game/strings';
 import { FuseMotion, planFuse } from '../ink/fuse';
@@ -16,9 +17,10 @@ import { beats, CHART_ROWS, kana as kanaOf, KANA, toRomaji } from '../lang';
 import { drawSamples, inkGlyph } from './brush';
 import { thingArt } from './things';
 import { onKeys, typing, type Desk } from './desk';
-import { asked, button, el, ja, leave, rem, svg, words } from './dom';
+import { asked, button, el, ja, leave, rem, svg, verse, words } from './dom';
 import { leafArt } from './leaf';
 import { settings } from './settings';
+import { picture } from './tell';
 import { leafTint } from './tint';
 import type { Pin } from './pins';
 
@@ -41,12 +43,15 @@ export function leafFace(leaf: LeafView, know: SignView | null, size: number): H
   return e;
 }
 
+/** What her hands have learned. Saved with the climb. */
+const craft = (): { joined: number } => store.section('hand', () => ({ joined: 0 }));
+
 interface Question { close(): void }
 
 export class Hand {
   private question: Question | null = null;
   /** The open bag, if it is open. */
-  private bag: { fan: Fan; close(): void; table: HTMLElement; busy: boolean } | null = null;
+  private bag: { fan: Fan; close(): void; table: HTMLElement; busy: boolean; tip: HTMLElement | null } | null = null;
   private readonly inHand = el('div', 'in-hand');
   private follow = false; private px = 0; private py = 0; private lx = -1; private ly = -1;
   constructor(private readonly desk: Desk, private readonly game: GamePort) {
@@ -93,7 +98,9 @@ export class Hand {
   openBag(): void {
     const d = this.desk, g = this.game, fan = new Fan(d, g, g.leaves()), table = el('div', 'fuse');
     fan.root.prepend(table); fan.root.classList.add('bag');
-    const bag = { fan, table, busy: false, close: () => { if (this.bag !== bag) return; this.bag = null; offKeys(); this.answered(q); fan.close(); } }, q: Question = { close: bag.close };
+    // The lesson stands where her fingers are, until two signs have become one for the first time.
+    const tip = g.canJoin() && !craft().joined ? el('div', 'fan-tip paper s', el('i', 'shade'), picture('drag'), verse(str('nud.fuse'))) : null; if (tip) fan.root.append(tip);
+    const bag = { fan, table, tip, busy: false, close: () => { if (this.bag !== bag) return; this.bag = null; offKeys(); this.answered(q); fan.close(); } }, q: Question = { close: bag.close };
     this.ask(q); this.bag = bag;
     fan.onPick = (id) => {
       const held = g.held();
@@ -125,7 +132,8 @@ export class Hand {
     const d = this.desk, g = this.game, bag = this.bag; if (!bag || bag.busy) return;
     bag.busy = true;
     const all = g.leaves(), parts = ids.map((id) => all.find((l) => l.id === id)).filter((l): l is LeafView => !!l), ans: JoinAnswer = g.join(ids), t = bag.table, spots = el('div', 'fuse-spots'), say = el('div', 'fuse-say'), px = rem() * 6;
-    g.hold(null);
+    g.hold(null); bag.tip?.remove(); bag.tip = null;
+    if (ans && 'char' in ans) { craft().joined++; store.touch(); }
     t.replaceChildren(spots); say.setAttribute('role', 'status');
     parts.forEach((l, i) => { const s = el('span', `fuse-spot ${i ? 'b' : 'a'}`, leafFace(l, g.lookup(l.glyph), px)); spots.append(s); });
     await d.wait(0.03); t.classList.add('on'); await d.wait(0.42);

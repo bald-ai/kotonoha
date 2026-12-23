@@ -24,7 +24,7 @@ const DRAW: Record<NonNullable<Nudge['draw']>, string> = {
   hint: '<path d="M14 40l4-18-4-15 12 9h10l12-9-4 15 4 9-17 13z" class="p"/><path d="M14 40l4-18-4-15 12 9h10l12-9-4 15 4 9-17 13zM18 22l13 21 13-21M26 16l5 27 5-27" class="k thin"/><path d="M25.500 25.500h2.200M35 25.500h2.200" class="k"/><path d="M31 41l-2.400-3.200h4.800z" class="k fill"/>',
 };
 const BOX: Partial<Record<NonNullable<Nudge['draw']>, string>> = { walk: '5 11 54 32', hint: '10 4 42 42', click: '12 5 46 40' };
-const picture = (k: NonNullable<Nudge['draw']>): SVGSVGElement => svg(BOX[k] ?? '4 2 56 44', DRAW[k], 'tell-draw');
+export const picture = (k: NonNullable<Nudge['draw']>): SVGSVGElement => svg(BOX[k] ?? '4 2 56 44', DRAW[k], 'tell-draw');
 
 /** What she knows about one sign, small: the sign, and under it its sound and meaning, or her own note, or an empty line. */
 export function signGloss(s: SignView, px: number, seed = 1): HTMLElement {
