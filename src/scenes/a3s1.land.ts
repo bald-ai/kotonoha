@@ -20,7 +20,7 @@ export interface Land { /** the rope across, 0..1 of it */ rope: (k: number) => 
 export const rope1 = (x: number): number => { const a = DOCK.low, b = DOCK.high, t = (x - a[0]) / (b[0] - a[0]); return lerp(a[1], b[1], t) + CAR.hang - (t > 0 && t < 1 ? 0.0 : 0); };
 
 /** A mass of rock with ribs and ledges: outline at the top, drop in metres, `waist` how much narrower it gets half way down. Snow lies on its ledges, and a dry brush has gone over the edges that face us. */
-function crag(g: Geo, ink: Strokes, top: readonly V2[], y: number, drop: number, waist: number, seed: number, cols = 46, snows = 26): void {
+async function crag(ctx: SceneCtx, g: Geo, ink: Strokes, top: readonly V2[], y: number, drop: number, waist: number, seed: number, cols = 46, snows = 26): Promise<void> {
   const pts = curve(top.map((p) => [p[0], 0, p[1]] as V3), cols, true), n = pts.length, cx = top.reduce((s, p) => s + p[0], 0) / top.length, cz = top.reduce((s, p) => s + p[1], 0) / top.length, r = rng(seed * 7 + 3);
   const at = (u: number, v: number, out = 0): V3 => {
     const i = (((1 - u) % 1) + 1) % 1 * cols, a = pts[Math.floor(i) % n], b = pts[(Math.floor(i) + 1) % n], f = i % 1, x = lerp(a[0], b[0], f), z = lerp(a[2], b[2], f), t = Math.pow(1 - v, 1.1), yy = y - drop * t;
@@ -29,14 +29,15 @@ function crag(g: Geo, ink: Strokes, top: readonly V2[], y: number, drop: number,
     return [cx + (x - cx) * k, yy, cz + (z - cz) * k];
   };
   g.sheet(cols, 15, (u, v) => (u >= 1 ? at(0, v) : at(u, v)), { closedU: true, kind: 'rock', color: ROCK, line: 'normal' }).smooth(34).shade(0.35, 1);
-  const front = (): number => { for (;;) { const u = r(), p = at(u, 0.9); if (p[2] > cz + 0.8) return u; } };
-  const ledge = (u: number, j: number): number => { const p = at(u, 0.95), t = (j - 1.2 * noise2(Math.atan2(p[2] - cz, p[0] - cx) * 1.3 + seed, 3)) / 6.5; return 1 - Math.pow(Math.max(0.02, Math.min(0.98, t)), 1 / 1.1); }; // where the rock steps back: snow stays there
+  await ctx.breathe();
+  const edge = (u: number): V3 => pts[Math.round((((1 - u) % 1) + 1) % 1 * cols) % n], front = (): number => { for (;;) { const u = r(); if (edge(u)[2] > cz + 0.9) return u; } };
+  const ledge = (u: number, j: number): number => { const i = (((1 - u) % 1) + 1) % 1 * cols, a = pts[Math.floor(i) % n], b = pts[(Math.floor(i) + 1) % n], f = i % 1, t = (j - 1.2 * noise2(Math.atan2(lerp(a[2], b[2], f) - cz, lerp(a[0], b[0], f) - cx) * 1.3 + seed, 3)) / 6.5; return 1 - Math.pow(Math.max(0.02, Math.min(0.98, t)), 1 / 1.1); }; // where the rock steps back: snow stays there
   for (let i = 0; i < snows; i++) {
     const u0 = front(), j = 1 + (i % 3) + (i % 7 === 0 ? 1 : 0), du = r.range(0.014, 0.070), h = r.range(0.35, 0.8) / drop, s = i * 3.7 + seed;
     g.sheet(12, 2, (a, b) => { const q = Math.pow(Math.sin(Math.min(0.999, Math.max(0.001, a)) * Math.PI), 0.45), u = u0 + (a - 0.5) * du; return at(u, ledge(u, j) + h * (0.55 - (1 - b) * q * (0.9 + 0.9 * noise2(a * 7 + s, 2))), 0.10 + 0.22 * (1 - Math.abs(b - 0.5) * 2) * q + 0.12 * b); }, { kind: 'snow', color: SNOW, line: 'thin', double: true }).smooth(70);
   }
   for (let i = 0; i < snows * 3; i++) { // the moon stands on the left: pale strokes there, dark cracks everywhere
-    const u0 = front(), v0 = 0.97 - 0.62 * Math.pow(r(), 1.3), l = r.range(0.04, 0.15), bend = r.range(-0.012, 0.012), moon = at(u0, 0.9)[0] < cx - 1 ? i % 3 > 0 : i % 5 === 0;
+    const u0 = front(), v0 = 0.97 - 0.62 * Math.pow(r(), 1.3), l = r.range(0.04, 0.15), bend = r.range(-0.012, 0.012), moon = edge(u0)[0] < cx - 1 ? i % 3 > 0 : i % 5 === 0;
     ink.line([0, 0.3, 0.65, 1].map((e) => at(u0 + bend * e * e, v0 - l * e, 0.09)), moon ? r.range(0.10, 0.26) : r.range(0.05, 0.13), { dark: moon ? 0.25 : 0.7, dry: 0.75, taper0: 0.25, taper1: 0.7, word: C.ground, color: moon ? '#8398d2' : '#0d1636', tint: moon ? 1 : 0.6 });
   }
 }
@@ -74,7 +75,7 @@ function wheel(R: number): Geo {
 export async function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): Promise<Strokes> {
   const g = ctx.geo(3), D = P.deck, r = rng(7); g.paint({ word: C.ground });
   const o: V2[] = [[-20.9, 5.0], [-21.0, 0.5], [-21.3, -3.4], [-24.5, -5.8], [-32, -7.4], [-41, -7.6], [-46, -2], [-45, 4.5], [-39, 7.0], [-31, 6.6], [-25, 5.9]];
-  const own = new Strokes(); crag(g, own, o, -0.55, 24, 0.13, 4, 60, 18); await ctx.breathe(); lid(g, o, -0.16, 0.62, 0.22, 2); await ctx.breathe();
+  const own = new Strokes(); await crag(ctx, g, own, o, -0.55, 24, 0.13, 4, 60, 18); await ctx.breathe(); lid(g, o, -0.16, 0.62, 0.22, 2); await ctx.breathe();
   // the deck, trodden where people used to wait
   const n = 19, W = (D.x1 - D.x0) / n; for (let i = 0; i < n; i++) g.box(W * 0.95, 0.09, D.z1 - D.z0 - r() * 0.12, { color: mix(TIMBER, Q.wood, r() * 0.45), kind: 'wood', bevel: 0.012, line: 'thin' }).move(D.x0 + (i + 0.5) * W, -0.09, (D.z0 + D.z1) / 2);
   for (const z of [D.z0 + 0.3, D.z1 - 0.18]) g.box(D.x1 - D.x0 + 0.1, 0.18, 0.2, { color: TIMBER2, kind: 'wood', bevel: 0.02 }).move((D.x0 + D.x1) / 2, -0.26, z);
@@ -110,7 +111,7 @@ export async function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): Pr
 export async function upper(ctx: SceneCtx, night: Night, out: Partial<Land>, own: Strokes): Promise<void> {
   const g = ctx.geo(5), Y = P.top, r = rng(17); g.paint({ word: C.ground });
   const o: V2[] = [[2.75, 2.55], [2.7, -1.2], [2.9, -4.2], [4.8, -5.5], [8.6, -6.1], [12.6, -5.9], [15.0, -4.6], [15.5, -1.4], [15.3, 1.5], [13.8, 2.9], [9.4, 3.25], [5.2, 3.0]];
-  const c = new Strokes(); crag(g, c, o, Y - 0.5, 25, 0.26, 11, 58, 30); await ctx.breathe(); lid(g, o, Y - 0.0, 0.60, 0.20, 7); await ctx.breathe();
+  const c = new Strokes(); await crag(ctx, g, c, o, Y - 0.5, 25, 0.26, 11, 58, 30); await ctx.breathe(); lid(g, o, Y - 0.0, 0.60, 0.20, 7); await ctx.breathe();
   // boards where the car comes in, buffers on both sides of the way
   for (let i = 0; i < 8; i++) g.box(0.27, 0.07, 2.5, { color: mix(TIMBER, Q.wood, r() * 0.5), kind: 'wood', bevel: 0.01, line: 'thin' }).move(3.0 + i * 0.285, Y - 0.02, 1.2);
   for (const z of [-0.45, 2.85]) { // a stout post, a brace behind it, a round pad on a spring: boing
