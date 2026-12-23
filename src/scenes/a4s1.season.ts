@@ -277,8 +277,9 @@ export class SGeo extends Geo {
   /** Say what the seasons do to a part you have finished shaping. */
   sea(p: Part, o: SeaOpts): Part { this.marks.push({ v0: p.v0, v1: p.v1, o }); return p; }
   override bake(): BufferGeometry {
-    const g = super.bake(), n = this.nv, piv = new Float32Array(n * 4), s = [0, 1, 2, 3].map(() => new Uint8Array(n * 4)), col = this.col, pos = this.pos;
-    for (let v = 0; v < n; v++) { piv[v * 4] = pos[v * 3]; piv[v * 4 + 1] = pos[v * 3 + 1]; piv[v * 4 + 2] = pos[v * 3 + 2]; piv[v * 4 + 3] = 31 + 32; for (const a of s) { a[v * 4] = col[v * 4]; a[v * 4 + 1] = col[v * 4 + 1]; a[v * 4 + 2] = col[v * 4 + 2]; a[v * 4 + 3] = 255; } }
+    const g = super.bake(), n = this.nv, piv = new Float32Array(n * 4), pos = this.pos, own = this.col.slice(0, n * 4);
+    for (let q = 0, p = 0, e = n * 4; q < e; q += 4, p += 3) { piv[q] = pos[p]; piv[q + 1] = pos[p + 1]; piv[q + 2] = pos[p + 2]; piv[q + 3] = 31 + 32; own[q + 3] = 255; }
+    const s = [own, own.slice(), own.slice(), own.slice()]; // all year its own colour, until somebody says otherwise
     for (const { v0, v1, o } of this.marks) {
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let v = v0; v < v1; v++) { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -330,7 +331,7 @@ export class Cards {
   add(p: V3, size: number, o: CardOpts): this {
     const i = this.n++, B = 36;
     if (this.n * 4 > this.pos.length) { const b = new Float32Array(this.pos.length * 2); b.set(this.pos); this.pos = b; const c = new Uint8Array(this.a.length * 2); c.set(this.a); this.a = c; }
-    const q = i * 4, k = i * B, a = this.a, n = o.normal ?? [0, 0.6, 0.8], nl = Math.hypot(n[0], n[1], n[2]) || 1, bare = rgb(o.bare ?? o.c.find((x) => x !== null) ?? '#888888');
+    const q = i * 4, k = i * B, a = this.a, n = o.normal ?? [0, 0.6, 0.8], nl = Math.hypot(n[0], n[1], n[2]) || 1, bare = rgb(o.bare ?? o.c[0] ?? o.c[1] ?? o.c[2] ?? o.c[3] ?? '#888888');
     this.pos[q] = p[0]; this.pos[q + 1] = p[1]; this.pos[q + 2] = p[2]; this.pos[q + 3] = size;
     a[k] = bare[0] * 255; a[k + 1] = bare[1] * 255; a[k + 2] = bare[2] * 255; a[k + 3] = clamp(o.shade ?? 1, 0, 1) * 255;
     a[k + 4] = LINE[o.line ?? 'thin'] << 6; a[k + 5] = clamp(o.sway ?? 0.3, 0, 1) * 255; a[k + 6] = KIND[o.kind ?? 'foliage']; a[k + 7] = o.id ?? 0;
