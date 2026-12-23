@@ -106,3 +106,11 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - Finished: a3s2, a3s3, a4s4. Awake: systems, perf, art, finish1, a2s4, a4s1, a4s3, a4s2 (new, adafbde98b898912d), sound (aa29a6824683141cb), a3s4 (one more round: names, gate signs), Japanese reviewer 2 (abe1381de26aa1227, docs/REVIEW-JA-2.md), English editor (a3b5e0fb99a718aa9, docs/REVIEW-EN.md), playtesters act2 and act3 (blindfold, file /home/claude/releases/test/whole-1850.html, main ba6747f).
 - Sound lead 18:45: everything was 10 dB too soft, first bar with the whole orchestra, white world repeated after 13-77 s; cured in 7fed043.
 - NEXT: (1) whole climb in a real browser with sound and pictures; (2) collect reports; (3) playtester act IV + gift settings end to end; (4) release.mjs gift -> keeper.
+
+## 20:55 (session restarted 19:03 to 20:42; agents worked on until 20:41)
+- FINISHED: a1s4 a1s5 a2s1 a2s2 a2s3 a2s4 a2f a3s1 a3s2 a3s3 a3s4 a4s3 a4s4, systems, Japanese review 2 (docs/REVIEW-JA-2.md), English editor (docs/REVIEW-EN.md).
+- AWAKE: perf aa28a31e48d02f849, art aa120eaee28021575, a4s1 a79f0e316669d3504, finisher (now Acts II+III too) a63f6a409eac69c86, a4s2 adafbde98b898912d, sound aa29a6824683141cb, tester act2 a48e12fb8964c0bdf, tester act3 a078a492ccebd28b4, keeper a7b665d7ee439f707 (writes docs/GATE-GIFT.md).
+- NEW: tools/other.mjs = Firefox 162 + WebKitGTK 2.52 for all tools (KOTONOHA_BROWSER=firefox|webkit), installed in /home/claude/browsers and by apt. First four places start in both, no console line; sound runs in WebKit, Firefox has no sound device here.
+- Landed e3684b1: she is told once that she may ask the fox; no speed postcard in her copy; letter line 1 in the present.
+- KNOWN FAULT in the file the user has: in I-3 a leaf taken out of the bag first and then clicked or dragged onto the stones of a planting ring does not go in (ring first, then leaf works). Fixed 41e4c32.
+- PLAN: whole-game candidate 23:30 (`tools/release.mjs gift`), long runs + testers for Act IV and the gift path over night, second candidate 06:00, GIFT-READY request 07:30, delivery in the morning of the 24th. Tell the user then: open the file, type the word giver (or #giver behind the address of the web page), follow the page.
