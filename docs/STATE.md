@@ -13,7 +13,7 @@ wave 1, launched ~06:28
 - ink/brush: afa8a530b7d8561ba (src/ink)
 - audio: ae00132b607595f35 (src/audio, WAVs in /home/claude/audio-preview)
 
-wave 2, launched 07:07
+wave 2, launched 07:06
 - puzzle systems lead: a5508337dca02eb79 (src/game, tools/bot.mjs, SYSTEMS.md)
 - interface lead: af65b537f4509051d (src/ui, fonts, UI.md, giver's page)
 
@@ -30,3 +30,6 @@ wave 2, launched 07:07
 - v2 (06:46): twist hidden (no fold in prologue), blank envelope + aburidashi in Act III, whole-set judging, kanji lock in every scene, pixel budget, brushing required at most 15 times.
 - v2.1: spine = 12 places (adds II-3, IV-1); one letter line echoed in each act's world; LANGUAGE.md wins on Japanese.
 - Always copy times from `date`.
+- Art bake-off decided: base C "Living ink" + borrowings, see ART-DECISION.md. Courier stays white paper + red scarf until III-4 (story writer's idea, approved).
+- Artist roles now: art-c a6c0760cb14203515 = ART LEAD (src/core/look, ART.md) | art-b a4a4aa14b06c6160c = stage + architecture kit (src/kit/arch, stage) | art-a a5f55431f20fc60d7 = nature kit (src/kit/nature) | art-d ae2311c8f6034b14a = characters (src/chars)
+- STORY.md is superb: "read it twice"; the voice/narrator is him (never says I before the letter); three elders fell out over はし.
