@@ -46,7 +46,7 @@ export class Cabin {
 
   build(): void {
     const { m } = this, { ctx } = m, car = m.car, prop = (fn: (g: Geo) => void, word: number = C.chika): Mesh => { const g = new Geo(120); g.paint({ word }); fn(g); return ctx.prop(g, { shadow: false }); };
-    this.ride.build(); this.ride.bumped = (n) => { if (m.is('out')) return; m.chika.hop(0.07); m.her.hop(0.05); if (n === 1) void m.chika.play('surprise'); };
+    this.ride.build(); this.ride.bumped = (n) => { if (m.is('out')) return; if (n === 1) m.mark('u', 1); m.chika.hop(0.07); m.her.hop(0.05); if (n === 1) void m.chika.play('surprise'); };
     this.cap = prop((g) => { snowCap(g, 0.27, 0.17).paint({ word: C.chika }); }); this.pine = prop((g) => { for (let i = 0; i < 4; i++) g.cone(0.34 - i * 0.07, 0.36, { sides: 10, color: Q.pine, kind: 'foliage' }).move(0, 0.12 + i * 0.2, 0); g.cyl(0.04, 0.05, 0.16, { sides: 6, color: Q.bark, kind: 'wood' }); }, C.ground); this.pine.visible = false;
     this.beard = prop((g) => { g.sheet(8, 5, (u, v) => { const w = 0.115 * (1 - v * 0.8); return [(u - 0.5) * 2 * w + Math.sin(v * 5) * 0.012, 0.80 - v * 0.46, 0.215 - v * 0.03 - Math.abs(u - 0.5) * 0.12]; }, { color: '#fbfbf6', kind: 'paper', double: true }); }, 63); this.beard.visible = false;
     this.lump = prop((g) => { g.ico(0.42, 2, { color: SNOW, kind: 'snow' }).noise(0.14, 2).scale(1.15, 0.62, 0.95); }, C.ground); this.lump.visible = false;

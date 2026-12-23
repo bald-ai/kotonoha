@@ -26,7 +26,7 @@ export class Ride {
    */
   shot(shot: Shot, seconds: number, lead = 0): Shot {
     const t = Math.min(1, this.u + (this.want ? (Math.max(this.speed, 0.6 * (this.len / this.seconds)) * seconds) / this.len : 0)), a = this.from, b = this.to, x = (b[0] - a[0]) * t, y = (b[1] - a[1]) * t, z = (b[2] - a[2]) * t; this.lead = lead; this.base = a[1] + y;
-    const f = this.m.ctx.cam.floorY; this.anchor.pos.set(this.car.pos.x + lead, f + (this.car.pos.y - this.base) / 0.8, this.car.pos.z); this.m.ctx.cam.target = this.anchor; return { ...shot, look: [shot.look[0] + x + lead, shot.look[1] + y, shot.look[2] + z], follow: 1, dead: [0, 0] };
+    const f = this.m.ctx.cam.floorY; this.anchor.pos.set(this.car.pos.x + lead, f + (this.car.pos.y - this.base) / 0.8, this.car.pos.z); this.m.ctx.cam.target = this.anchor; return { ...shot, look: [shot.look[0] + x + lead, shot.look[1] + y, shot.look[2] + z], follow: 1, dead: [0, 0], limit: undefined }; // (the rig mixes a shot with the one before it: no fence of the first picture may come along)
   }
   private clouds: Mesh[] = []; private pass = -1;
   constructor(readonly m: Crew, readonly car: Car, readonly from: V3, readonly to: V3, readonly seconds: number, private readonly land: Partial<Land>, private readonly buffer: boolean) {

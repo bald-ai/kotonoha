@@ -103,6 +103,7 @@ export class Moon {
     if (m.is('go2')) { void this.leave(true); return; }
     const w = ctx.app.where?.(ctx.id), c = m.car2, there = w ? w.x - c.pos.x : 9; if (m.is('in2') || (m.is('round2') && Math.abs(there) < 2.1)) { m.her.place(c.to3([Math.max(-1.6, Math.min(0.6, there)), FLOORY, 0.3]), 0.4); m.chika.place(c.to3([1.3, FLOORY, 0.12]), -0.6); ctx.cam.cut('cabin2'); this.now = 'cabin2'; } else ctx.cam.cut('moon');
     const held = store.get('a3s1.hand'); if (typeof held === 'string' && held in this.items && !m.is('in2')) this.take(held as Item);
+    if (!m.is('zero') && !this.solved) void ctx.opened.then(() => this.arrive()); // the game was closed on her first steps out here
     if (this.solved && !m.is('round2')) void ctx.opened.then(() => this.after());
   }
 
