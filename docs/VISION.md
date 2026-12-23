@@ -7,14 +7,15 @@ language has: a writing system that is a picture book, a construction kit and a 
 It is a Christmas gift from a man to his girlfriend. It must look AMAZING, be fun first, run at a locked refresh rate on a
 modest laptop, and leave her able to read a real letter in Japanese.
 
-## 1. The story in one page
+## 1. The story in one page  (v2, 06:50 — supersedes v1)
 
-You are a mountain courier with a red scarf, carrying one letter. Nobody can read it, so nobody can tell you who it is for.
-On a winter night at the foot of Kotonoha Mountain the wind takes it. It has gone unread for so long that it has come alive
-(tsukumogami: old things that gain a spirit). It folds itself into a small **origami fox** and runs up the mountain.
-The same wind blows the words off the world: everything turns to blank paper and ink outlines. The only colour left is your scarf.
+You are a mountain courier with a red scarf, carrying one letter. The envelope is blank: no name, no address. Nobody on the mountain can read
+the letter inside, so nobody can tell you who it is for. On a winter night at the foot of Kotonoha Mountain the wind takes it, up into the dark.
+The same wind blows the words off the world: the colour drains out of the night in one great wave until everything is blank paper and ink outlines.
+The only colour left is your scarf. The empty envelope is still in your hand. *Get the letter back.*
 
-Everyone you meet calls the fox **"Tegami"**. You take it for a name.
+At the first bend of the path sits a small **origami fox**. In a world made of paper it does not look strange. It seems to know the way.
+Everyone you meet calls it **"Tegami"**. You take that for its name.
 
 The mountain has three peoples. They speak the same language aloud but each kept only ONE way of writing, and they no longer
 understand each other's signs:
@@ -22,16 +23,22 @@ understand each other's signs:
 | People | Script | What their writing is | Nature of their puzzles |
 |---|---|---|---|
 | **Stone Folk** 石の民 (jizo-like little statues, red bibs, moss hair) | Kanji | pictures that mean things | look, recognise, **combine** |
-| **River Folk** 川の民 (otters in straw raincoats, frogs) | Hiragana | flowing sounds | listen (heard speech is shown in romaji), **decipher, spell, join** |
-| **Lantern Folk** 灯の民 (paper-lantern heads, tinkerers, one robot) | Katakana | angular foreign sounds | say it out loud in your head until you **recognise the foreign word** (コーヒー = koohii = coffee!) |
+| **River Folk** 川の民 (otters in straw raincoats, frogs) | Hiragana | flowing sounds, stones worn smooth by the river | listen (heard speech is shown in romaji), **decipher, spell, join** |
+| **Lantern Folk** 灯の民 (paper-lantern heads, tinkerers, one robot) | Katakana | angular foreign sounds, chips struck off the stone | say it in your head until you **recognise the foreign word** (コーヒー = koohii = coffee!) |
 
-Your letter uses all three scripts at once, as real Japanese does. That is why no one could read it.
+The letter uses all three scripts at once, as real Japanese does. That is why no one could read it.
 Bringing the three peoples back together IS learning to read Japanese.
 
-**The twist (protect it; never spell it out early).** The player learns 手 (hand) and 紙 (paper) as kanji, and て・が・み as kana,
-in different acts. At the summit they put them together: 手紙 = てがみ = *letter*. The fox was never named Tegami. The fox IS the letter.
-It unfolds. Now the player can read every word. The addressee is written in katakana on the envelope: by default アナタへ, "to you";
-when the giver has set a name, it is HER name. The letter was for the player all along.
+**The twist (protect it).** Nothing before the Three Elders may show or say that the fox is the letter, or that *tegami* is a word.
+Fair clues only: it is folded paper; faint ink shows through it against a lantern; it hates rain and wind and fire; it sleeps in your empty envelope and fits
+exactly; it shies away whenever you touch its folds; everyone says てがみが いる. It NEVER unfolds before the end. The player learns 手 (hand) and 紙 (paper) as kanji and
+て・が・み as kana, in different acts (see LANGUAGE.md §3 for the ladder of clues). At the summit they come together: 手紙 = てがみ = *letter*.
+The fox IS the letter. It could not be read, so it took the courier up the mountain and taught her. Then it unfolds, once, and we glimpse the missing scene from the
+prologue: the page landing in the snow, folding itself, sneezing.
+
+**The name.** The envelope is blank because it was written in juice. In Act III, held over a lantern's warmth, brown letters rise out of the paper one by one
+(*aburidashi*, a real old winter trick): the addressee, in katakana she has just learned. Default アナタへ, "to you". When the giver has set a name, it is HER name.
+The letter was for the player all along: it is for the one who can read it.
 
 **The world gives colour back when it is named.** Work out what a word means and everything in the world it names floods with
 colour from that point outward, wet ink spreading through paper: 木 and the forest bursts red and green, 水 and the river
@@ -54,17 +61,17 @@ No voice audio and no listening exercises: speech is *shown* (romaji in the Rive
 ## 3. Core verbs
 
 - **Walk & look** — click/tap to walk, WASD/arrows too. Fixed cinematic long-lens camera over hand-composed dioramas.
-- **Hang a word** — things in the world carry blank paper tags. You find leaves with glyphs on them. Hang a leaf on the thing you think it names. When every tag in the area has a leaf, the wind tests them one by one: right ones flood with colour on a rising phrase of music, the first wrong one drops its leaf. (Sennaar's "validate the whole page", but in the world.)
-- **Write** — the first time a word is confirmed you brush it once, guided stroke by stroke, on the fox, who unfolds into a sheet of paper for you to write on and folds back up. Lenient, quick, gorgeous ink. Always skippable.
-- **Combine** (Stone) — bring characters together and they fuse: 木+木=林, 日+月=明, 人+木=休. The world obeys the new character.
+- **Hang a word** — things in the world carry blank paper tags. You find leaves with glyphs on them. Hang a leaf on the thing you think it names. When every tag in the area has a leaf, the wind tests the set **as a whole**: all right, and one after another they flood with colour on a rising phrase of music; not all right, and the leaves only shiver, nothing is given away. From the third miss on, as help, the first wrong leaf drops. (Sennaar's "validate the whole page", but in the world.) Every word is met in at least two different situations before its set is judged. Thinking must beat guessing.
+- **Write** — brush a character, guided stroke by stroke, on a leaf-shaped sheet of washi (never on the fox). Lenient, quick, gorgeous ink, always skippable. It is *asked for* only where writing is the act that changes the world (at most 15 times in the whole game); elsewhere it is offered.
+- **Combine** (taught by Stone, used in ALL four acts) — bring characters together and they fuse: 木+木=林, 日+月=明, 人+木=休. The world obeys the new character. Only real combinations exist. Kanji are the player's own tool in the other peoples' lands: every River and Lantern scene has at least one lock that only a kanji opens.
 - **Spell** (River) — put kana together at an Echo Pool and the thing rises out of the water. Any word from the dictionary works, needed or not.
 - **Say it** (Lantern) — read the angular signs aloud in your head until the foreign word clicks.
 - **Compose** (Summit) — change words in a sentence carved on a stele and reality changes to match: 水は高い → 水は低い.
-- **Leafbook** — the journal. Every word you hold, your own guesses (as in Sennaar), the kana charts filling up, and **the Letter**, which slowly becomes readable as you learn. The Letter is the progress bar.
+- **Leafbook** — the journal. Every word you hold, your own guesses (as in Sennaar), the kana charts filling up, the blank envelope, and a bare inked tree that gains a leaf for every word. The tree is the progress bar. The Letter's text is NOT in the book: it was seen for a few seconds in the prologue and is read only at the end. Any sign already confirmed shows its meaning or sound on hover/tap: memory is never tested.
 
 ## 4. Acts and scenes (starting point for the designers: improve it, keep the bones)
 
-**Prologue — The Wind.** Night, first snow, lanterns, the letter in your hands: a whole page of Japanese you cannot read. Wind. Fold. White.
+**Prologue — The Wind.** Night, first snow, lanterns, in full colour: the best picture in the game. The letter in your hands: a whole page of Japanese you cannot read. Wind. The letter is gone, and the colour of the world goes with it. White.
 
 **Act I — Stone (Kanji).** Autumn mountain once the colour returns: vermilion, moss, gold.
 1. *Trailhead* 山 川 木 — silhouettes in the landscape ARE the glyphs. First flood of colour within two minutes of play.
@@ -83,7 +90,7 @@ No voice audio and no listening exercises: speech is *shown* (romaji in the Rive
 1. *Cable car* — a control panel entirely in katakana. Press things. スタート ストップ ドア ライト
 2. *Shop street* — ピアノ カメラ パン ケーキ コーヒー ホテル: known thing + foreign word → crack the script the other way round.
 3. *The Robot* ロボット — onomatopoeia and spare parts (the word robot itself comes from a Czech play, 1920; a small true aside).
-4. *Christmas market* クリスマス — fill the orders, light the tree. Then read the envelope: the addressee.
+4. *Christmas market* クリスマス — fill the orders, light the tree. Then warm the envelope over a lantern and read who the letter is for.
 
 **Act IV — Summit (all three).** Snow, dawn.
 1. *Garden of Four Seasons* 春夏秋冬 — turn the season and the whole diorama changes: ice to walk on, petals, leaves.
@@ -102,6 +109,7 @@ All geometry, textures, music and sound are generated by our code. Third-party a
 ## 6. Performance contract (hard)
 
 - One self-contained HTML file, no network. Target ≤ 4 MB, hard cap 8 MB. Works from file:// and inside a sandboxed iframe (localStorage may throw).
+- **Pixel budget** (this is what really costs on a laptop): at most 3 full-screen passes and 16 texture reads per pixel in all of them together; internal resolution starts at about 2.1 M pixels (1080p) and rises only when measured frame time leaves room; lettering always at the screen's own sharpness. No shader compiles, uploads or read-backs in steady state or during a colour flood. Longest main-thread block after start 50 ms.
 - Budget per frame at 1080p on an integrated GPU: ≤ 80 draw calls, ≤ 300k triangles, ≤ 2 ms of JavaScript, **zero allocations per frame in steady state** (no GC hitches).
 - Static world merged into a few batches; repeats instanced; wind/snow/leaves animated in the vertex shader; no CPU particle loops.
 - Dynamic resolution holds the display's refresh rate (60/120/144). Capped DPR. Idle/hidden tab costs nothing.
@@ -112,3 +120,10 @@ All geometry, textures, music and sound are generated by our code. Third-party a
 
 Everything Japanese on screen is correct, natural and age-appropriate, standard modern readings, correct stroke order. Romaji: Hepburn, long vowels written so the kana are recoverable (koohii, not kōhī).
 Only teach what the letter and the puzzles need. Roughly 60–70 kanji/kanji words, most hiragana, most katakana, a handful of patterns (XはYです, がいる, を, に, の, と, adjectives).
+
+## 8. Build order
+
+**The spine first**, ending included, each place finished (art, puzzle, language, sound, saving) before the next: Prologue, I-1, I-2, I-3, I-5, II-1, II-2, III-4, IV-3, IV-4.
+Then the other eight between them: I-4, II-3, II-4, III-1, III-2, III-3, IV-1, IV-2. From the moment the spine stands there is always a complete game that only grows.
+This is an order, not a cut: all 18 places ship.
+Where a document written before v2 disagrees with this file, this file wins.
