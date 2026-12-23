@@ -289,7 +289,7 @@ export class Play {
     this.look(6); void this.home(1.8); void g.tell('s13.rest');
     // A hint, not a notice board: gone when she has joined two signs, when she climbs the stairs (up there the hill needs the room), or when it has been read.
     let read = false; g.onJoin(() => { read = true; return false; }); ctx.after(16.5, () => { read = true; });
-    g.nudge('nud.fuse', { draw: 'drag', until: () => read || is.mori || ctx.player.pos.y > 1, after: 7 });
+    g.nudge('nud.fuse', { draw: 'drag', until: () => read || is.mori || ctx.player.pos.y > 1 || !!document.querySelector?.('.fan-tip'), after: 7 }); // the open bag says it itself (src/ui/hand.ts)
   }
 
   // ───────────────────────────────────────────────────────────── the hill
