@@ -1,0 +1,62 @@
+/**
+ * III-4, the Christmas market: where everything stands. All other files of the scene (a3s4.*.ts) read their places from here.
+ *
+ * One picture: a horseshoe of small lit stalls around one huge dark fir. Low square in front (tables, guests), a terrace with six little
+ * stalls behind it, then the balustrade, the roofs of the town, the mountain. She comes in from the left, through an arch that looks
+ * straight at the tree.
+ */
+import type { Shot } from '../core/camera';
+import type { V2, V3 } from '../kit/geo';
+
+/** Reveal channels. 1..8 are the words of the scene (ctx.ch), the rest are groups that light together. */
+export const WORDS = ['光', 'クリスマス', 'トマト', '三', '読', 'スタート', 'ノエル', '名'] as const;
+export const C = {
+  ground: 0, chika: 1, arch: 2, stalls: 3, moka: 4, words: 5, tree: 6, noel: 7, town: 9,
+  tabA: 10, tabB: 11, tabC: 12, tabD: 13, box: 14, ride: 15, post: 16, seller: 17, kids: 18, hut: 19, taro: 20, gifts: 21, stairs: 22, close: 23,
+  // lamps without a surface of their own: light that can be switched off (ctx.light with this channel)
+  litArch: 40, litStalls: 41, litMoka: 42, litWords: 43, litA: 44, litB: 45, litC: 46, litD: 47, litTree: 48, litChika: 49, litNoel: 50, litHut: 51, litBox: 52, litFire: 53, litStairs: 54,
+} as const;
+
+/** The arch stands across the line from her first step to the tree. r = to the right along the arch, d = towards the viewer. */
+export const ARCH: V3 = [-15.4, 0, 6.9];
+const AX = 15.4, AZ = 11.6, L = Math.hypot(AX, AZ), RX = AZ / L, RZ = AX / L, DX = -AX / L, DZ = AZ / L;
+export const ARCH_YAW = Math.atan2(DX, DZ);
+export const byArch = (r: number, d: number, y = 0): V3 => [ARCH[0] + r * RX + d * DX, y, ARCH[2] + r * RZ + d * DZ];
+
+export const P = {
+  tree: [0, 0, -4.7] as V3, treeH: 9.6, treeR: 3.15, ring: 2.15,
+  switch: [0, 0, 0.35] as V3,
+  plate: [-2.15, 0, -2.75] as V3,
+  moka: [-10.5, 0, -1.5] as V3, mokaYaw: 0.5,
+  words: [9.4, 0, -1.9] as V3, wordsYaw: -0.52,
+  fire: [6.1, 0, -0.1] as V3,
+  noel: [1.75, 0, -2.35] as V3,
+  hut: [11.7, 0, 2.7] as V3, hutYaw: -0.36,
+  terrace: 0.75, terraceZ: -6.7,
+  stalls: [[-5.7, -8.5], [5.7, -8.5], [-8.45, -8.35], [8.45, -8.35], [-11.2, -8.1], [11.2, -8.1]] as V2[],
+  boards: [3.3, 0, 1.9] as V3,
+  A: [-5.4, 0, 1.6] as V3, B: [-2.3, 0, 5.2] as V3, C: [3.6, 0, 5.0] as V3, D: [8.6, 0, 5.4] as V3,
+  stairs: [15.2, 0.75, -9] as V3,
+  chika: byArch(2.75, 1.5), box: byArch(3.9, 0.5), post: byArch(-3.6, 0.7), ride: byArch(-6.3, 2.6),
+  gifts: [[-1.7, -1.7], [-0.75, -1.2], [0.95, -1.35], [1.9, -1.0], [-2.6, -1.0]] as V2[],
+};
+
+export const shots: { main: Shot } & Record<string, Shot> = {
+  main: { look: [0, 4.6, -0.5], yaw: 0, pitch: 16.5, fov: 20, frame: [26.7, 15], follow: 0.55, limit: [-2.6, -1.2, 2.6, 1.4], tall: { frame: [17, 24], look: [0, 4.8, -0.5], follow: 0.9, limit: [-7, -2, 7, 3] } },
+  arch: { look: byArch(0.3, 0.6, 3.05), yaw: (ARCH_YAW * 180) / Math.PI, pitch: 8, fov: 20, frame: [17.4, 9.8], follow: 0.35, limit: [-19, 3, -12, 10], tall: { frame: [11, 16] } },
+  night: { look: byArch(1.2, -5, 5.2), yaw: (ARCH_YAW * 180) / Math.PI, pitch: 5, fov: 24, frame: [31, 17.4] },
+  stall: { look: [-8.9, 2.05, -0.9], yaw: 26, pitch: 8, frame: [10.6, 6], fov: 20 },
+  words: { look: [8.6, 1.75, -1.2], yaw: -26, pitch: 8, frame: [9.4, 5.3], fov: 20 },
+  left: { look: [-7.2, 2.7, -7.4], yaw: 6, pitch: 9, frame: [14, 7.9], fov: 20, follow: 0.3 },
+  right: { look: [7.2, 2.7, -7.4], yaw: -6, pitch: 9, frame: [14, 7.9], fov: 20, follow: 0.3 },
+  tree: { look: [0, 5.2, -4.6], yaw: 0, pitch: 5, frame: [22, 12.4], fov: 20 },
+  foot: { look: [0.6, 1.3, -1.2], yaw: 0, pitch: 9, frame: [9.6, 5.4], fov: 20 },
+  crane: { look: [0, 7.4, -7], yaw: 0, pitch: 4.5, frame: [46, 26], fov: 26 },
+  sky: { look: [0, 9.6, -8], yaw: 0, pitch: 1.5, frame: [42, 23.6], fov: 26 },
+  stairs: { look: [12.6, 2.2, -5.6], yaw: 14, pitch: 9, frame: [14, 7.9], fov: 20 },
+  switch: { look: [0, 1.4, 0.3], yaw: 0, pitch: 7, frame: [6.2, 3.5], fov: 20 },
+};
+
+/** Where feet may go. */
+export const SQUARE: V2[] = [[-12.6, 5.0], [-10.2, 7.6], [-4, 8.6], [4, 8.6], [10, 7.9], [12.9, 5.6], [13.2, 3.2], [13.6, -4.4], [12.4, -6.1], [-12.4, -6.1], [-13, -3], [-12.9, 2.6]];
+export const YARD: V2[] = [byArch(-8.2, 1.4), byArch(-7.6, 8.5), byArch(3.5, 9), byArch(5, 5), byArch(5, 1.4), byArch(1.9, 1.2), byArch(-1.9, 1.2)].map((p) => [p[0], p[2]] as V2);
