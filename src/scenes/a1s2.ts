@@ -23,7 +23,7 @@ export default defineScene({
   mood: CALM,
   shots: {
     main: { look: [0, 3.85, -4], yaw: 0, pitch: 10, fov: 28, frame: [37, 20.8], parallax: 0.6 },
-    porch: { look: [0, 4.75, BACK + 1], yaw: 0, pitch: 8, fov: 26, frame: [25.6, 14.4], parallax: 0.5 },
+    porch: { look: [0, 4.5, BACK + 1], yaw: 0, pitch: 8, fov: 26, frame: [27, 15.2], parallax: 0.5 },
     crane: { look: [0, 0, 3.4], yaw: 0, pitch: 46, fov: 28, frame: [29.4, 16.5], parallax: 0.5 },
     mirror: { look: [0, 8.4, BACK], yaw: 0, pitch: 2, fov: 24, frame: [17, 9.6] },
     // both look past the stones in the air: one from the left at him, one from the right at her
@@ -71,7 +71,7 @@ export default defineScene({
     s.arrange();
     if (first) {
       // she comes in from the left, along the stones
-      const her = ctx.player; if (Math.hypot(her.pos.x - AT.spawn[0], her.pos.z - AT.spawn[2]) < 0.5) void her.walkTo([-10.4, 0, 7.9]);
+      const her = ctx.player; if (Math.hypot(her.pos.x - AT.spawn[0], her.pos.z - AT.spawn[2]) < 0.5) void her.walkTo([-8.9, 0, 7.8]);      // on the stones, not on the sand
       g.fox.show([-11.6, 0, 5.6], 1.5);
       await ctx.opened;
       // it trots straight across the perfectly raked sand, and then it sees what it has done

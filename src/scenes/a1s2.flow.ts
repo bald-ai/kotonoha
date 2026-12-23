@@ -134,8 +134,8 @@ export class Shrine {
       tags: [
         { id: 'fire', is: '火', ...tag, at: [sf[0], sf[2], sf[1]], thing: 'bowl on the step', joke: [AT.fire[0], TERRACE + 0.7, AT.fire[2] + 0.8], from: [AT.fire[0], TERRACE + 1, AT.fire[2]], stand: [4.55, BACK + 5.75], clue: { at: SHADOW.fire as V3, name: 'sand' } },
         { id: 'cup', is: '水', ...tag, at: [sc[0], sc[2], sc[1]], thing: 'cup on the step', joke: [AT.cup[0], TERRACE + 0.6, AT.cup[2] + 0.3], from: [AT.cup[0], TERRACE + 0.8, AT.cup[2]], stand: [-4.55, BACK + 5.75], clue: { at: SHADOW.water as V3, name: 'sand' } },
-        { id: 'round', is: '日', ...tag, at: [sd[0], sd[2], sd[1]], thing: 'round stone', joke: { pos: this.keeper.day.pos, lift: 1 }, from: [AT.day[0], TERRACE + 1, AT.day[2]], stand: [-8.5, BACK + 5.5], clue: { at: AT.mirror as V3, name: 'mirror' } },
-        { id: 'thin', is: '月', ...tag, at: [sn[0], sn[2], sn[1]], thing: 'thin stone', joke: { pos: this.keeper.night.pos, lift: 1 }, from: [AT.night[0], TERRACE + 1, AT.night[2]], stand: [8.5, BACK + 5.5], clue: { at: AT.mirror as V3, name: 'mirror' } },
+        { id: 'round', is: '日', ...tag, at: [sd[0], sd[2], sd[1]], thing: 'round stone', joke: { pos: this.keeper.day.pos, lift: 1 }, from: [AT.day[0], TERRACE + 1, AT.day[2]], stand: [-7.1, BACK + 5.4], clue: { at: AT.mirror as V3, name: 'mirror' } },
+        { id: 'thin', is: '月', ...tag, at: [sn[0], sn[2], sn[1]], thing: 'thin stone', joke: { pos: this.keeper.night.pos, lift: 1 }, from: [AT.night[0], TERRACE + 1, AT.night[2]], stand: [7.1, BACK + 5.4], clue: { at: AT.mirror as V3, name: 'mirror' } },
       ],
       wrong: (miss) => { if (miss & 1) void this.cat.play('yawn'); else void this.turnStone(); },
       right: (s) => ctx.cutscene(async () => {
