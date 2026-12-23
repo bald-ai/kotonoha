@@ -6,6 +6,7 @@
 //   node tools/fullrun.mjs --release partial-1 --runs 3 --soak 10
 //   node tools/fullrun.mjs --file x.html --release partial-1 --runs 3 --soak 10       a finished file
 //   --scenes a,b    other places    --shots dir   a picture after every step    --verbose    --touch    --size 1366x768
+//   --no-reload     don't close the page on the way
 //   --mail          writes what broke to the owner of the place (/home/claude/mail/<scene>.md), at most once for the same thing
 //   --json file     the result
 //
@@ -56,9 +57,9 @@ for (let run = 1; run <= runs; run++) {
         if (o.shots) await b.shot(`${id}-${n + 1}-${line}`);
         if (o.verbose) say(`   ${id} ${n + 1}/${steps.length} ${line}`);
         // The first moment from the middle on where a person could close the page: not while walking away to the next place.
-        if (!again && n + 1 >= half && (await b.st()).scene === id) { again = true; try { await reload(b); } catch (e) { throw new Stuck(`closing and opening the page after step ${n + 1} "${line}": ${e.message.split('\n')[0]}`); } }
+        if (!o['no-reload'] && !again && n + 1 >= half && (await b.st()).scene === id) { again = true; try { await reload(b); } catch (e) { throw new Stuck(`closing and opening the page after step ${n + 1} "${line}": ${e.message.split('\n')[0]}`); } }
       }
-      const s = await b.st(); r.places.push({ id, steps: steps.length, clicks: b.clicks - c0, reloaded: again, seconds: Math.round(s.time - from) }); say(`run ${run}  ${id}  ${steps.length} steps, ${b.clicks - c0} clicks, closed and opened once. fine`);
+      const s = await b.st(); r.places.push({ id, steps: steps.length, clicks: b.clicks - c0, reloaded: again, seconds: Math.round(s.time - from) }); say(`run ${run}  ${id}  ${steps.length} steps, ${b.clicks - c0} clicks, ${again ? 'closed and opened once' : 'never closed'}. fine`);
     }
     at = scenes[scenes.length - 1];
     // The end of what is built: the closing card, and from there back to the cover.
