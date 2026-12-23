@@ -210,16 +210,18 @@ export const LIGHT_CH = 20;
 
 /** Points of a sheet, a few rows at a time: the ink over the screen must not stumble while the ground is being measured. */
 async function points(ctx: SceneCtx, nu: number, nv: number, at: (u: number, v: number) => V3): Promise<(u: number, v: number) => V3> {
-  const t: V3[] = [], w = nu + 1; for (let j = 0; j <= nv; j++) { for (let i = 0; i <= nu; i++) t.push(at(i / nu, j / nv)); if (j % 5 === 4) await ctx.breathe(); }
+  const t: V3[] = [], w = nu + 1; for (let j = 0; j <= nv; j++) { for (let i = 0; i <= nu; i++) t.push(at(i / nu, j / nv)); if (j % 3 === 2) await ctx.breathe(); }
   return (u, v) => t[Math.round(v * nv) * w + Math.round(u * nu)];
 }
 
 export async function buildStreet(ctx: SceneCtx): Promise<Street> {
   const snowMat = ctx.own(snowMaterial()), spots = lampSpots(), signs: Sign[] = [], sky = ctx.geo(1);
+  await ctx.breathe();
   // 0. The sky, a screen far behind everything.
   sky.sheet(16, 1, (u, v) => { const a = (u - 0.5) * 2.4; return [Math.sin(a) * 190, -40 + v * 190, 20 - Math.cos(a) * 190]; }, { kind: 'sky', id: 0 });
   ctx.add(sky, { material: ctx.own(skyMaterial()), shadow: false }).frustumCulled = false;
 
+  await ctx.breathe();
   // 1. Snow under everything, near and far.
   const g = ctx.geo(3), id = 40;
   const flat = await points(ctx, 76, 58, (u, v) => { const z = lerp(24, -10.4, Math.pow(v, 0.9)), x = (u - 0.5) * lerp(30, 62, v); return [x, ground(x, z), z]; });

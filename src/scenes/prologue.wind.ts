@@ -70,7 +70,7 @@ const country = (): string[] => allGlyphs().filter((c) => /[\u3041-\u3094\u30a1-
 /** 96 different ones, spread over the whole country. */
 const flock = (): string[] => { const all = country(), step = Math.round(all.length * 0.382) | 1; return Array.from({ length: 96 }, (_, j) => all[(j * step) % all.length]); };
 /** Writes the ink of every sign that will fly, a few at a time. Call it before `new Words`. */
-export async function inkWords(ctx: SceneCtx, signs: readonly Sign[]): Promise<void> { for (const _ of ink.atlas.warm([...signs.map((s) => s.char), ...flock()], 5)) await ctx.breathe(); }
+export async function inkWords(ctx: SceneCtx, signs: readonly Sign[]): Promise<void> { for (const _ of ink.atlas.warm([...signs.map((s) => s.char), ...flock()], 3)) await ctx.breathe(); }
 
 const WORD_VERT = /* glsl */ `
 precision highp float;
