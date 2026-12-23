@@ -1,6 +1,7 @@
 // Plays the real engine in headless Chrome and measures it: does music come out, without gaps or clicks, and what does it cost the page?
 //   tools/slot.sh node tools/audio-chrome.mjs [--sec 12] [--scene shops] [--noworker] [--out /tmp/rec.wav]
 //   … --cpu    also records a trace: the longest tasks of the page in processor time, which says more than wall time on a busy machine
+//   … --log /tmp/hear/a1s1.log.json --to 120   plays the first two minutes of a place out of the diary of tools/audio-hear.mjs, in real time, and measures loudness and peak
 //   … --tour   calls every scene, mood, cue, effect, loop and word function once in the real engine and says what went wrong
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
@@ -20,6 +21,16 @@ window.rec = []; const real = AudioNode.prototype.connect; AudioNode.prototype.c
 window.long = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.long.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ entryTypes: ['longtask'] });
 </script><script>${js.replace(/<\/script/gi, '<\\/script')}</script>`);
 const { page, close, browser } = await open({ file, manual: false, args: ['--autoplay-policy=user-gesture-required'] });
+if (a.log) { // the same calls at the same moments as in the play, and the same numbers as from the offline tool, or one of the two is wrong
+  const { id, log } = JSON.parse(fs.readFileSync(a.log, 'utf8')), to = +(a.to ?? 120), L = [[], []];
+  try {
+    await page.evaluate((s) => { window.audio.settings({ music: 0.8, sfx: 0.9, muted: false }); window.audio.soon(s); }, log.find((x) => x[2] === 'scene' && x[3])?.[3]); await page.waitForTimeout(9000); await page.mouse.click(50, 50);
+    await page.evaluate(({ log, to }) => { const t0 = performance.now(); let k = 0; const tick = () => { const t = (performance.now() - t0) / 1000; while (k < log.length && log[k][0] <= t) { const [, , f, ...x] = log[k++]; if (f === 'deaf') window.audio.deaf = x[0]; else if (f !== 'place' && f !== 'step') window.audio[f]?.(...x); } if (t < to) setTimeout(tick, 12); else window.done = true; }; tick(); }, { log: log.filter((x) => x[0] < to), to });
+    for (;;) { await page.waitForTimeout(4000); const [l, r, done] = await page.evaluate(() => { const done = !!window.done, b64 = (k) => { const c = window.rec.map((x) => x[k]), f = new Float32Array(c.length * 4096); c.forEach((x, i) => f.set(x, i * 4096)); const u = new Uint8Array(f.buffer); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }, o = [b64(0), b64(1)]; window.rec = []; return [...o, done]; }); [l, r].forEach((x, k) => L[k].push(Buffer.from(x, 'base64'))); if (done) break; }
+    const ch = L.map((x) => { const b = Buffer.concat(x); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }), m = loudness(ch), s = stats(ch), st = await page.evaluate(() => ({ ...window.audio.stats, rate: window.audio.ctx.sampleRate }));
+    console.log(`${id} in Chrome, first ${to} s at ${st.rate} Hz: ${m.lufs.toFixed(1)} LUFS, loudest 3 s ${m.max3s.toFixed(1)}, peak ${s.peak.toFixed(1)} dB · pieces of music ${st.chunks}, gaps ${st.gaps}, problems ${JSON.stringify(page.problems.filter((x) => !/ScriptProcessor/.test(x)))}`); if (a.out) wav(a.out, ch, st.rate);
+  } finally { await close(); fs.rmSync(dir, { recursive: true, force: true }); } process.exit(0);
+}
 try {
   const scene = a.scene ?? 'shops';
   await page.evaluate((s) => window.audio.scene(s, { layers: 0 }), scene); await page.waitForTimeout(1500);

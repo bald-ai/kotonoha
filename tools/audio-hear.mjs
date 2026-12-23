@@ -7,6 +7,7 @@
 //     --climb act1  the places one after another in one engine, as she plays them: what is still in memory, what has to be made again
 //     --fps 2 --speed 4  on a page that draws only twice a second, with a worker four times as slow: does the music rest or stutter?
 //     --die 30      the system takes the worker away after 30 seconds: does the music come back?
+//     --seed 3      another evening: other gusts of wind, another order of tunes
 //   node tools/audio-hear.mjs --table                       one line per place out of everything measured so far
 // How: src/audio/index.ts runs unchanged on a small Web Audio machine (tools/audio-web.mjs) with a worker that costs what it really costs, so what comes
 // too late here comes too late for her. tools/audio-look.py puts the rooms behind it, measures and draws <place>.png.
@@ -62,7 +63,7 @@ const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1
 
 async function hear({ id, log, bad }) {
   const { Context, Q, page } = await import('./audio-web.mjs'), { kweight } = await import('./audio-lib.mjs'); let clock = 0, seed = 7; const HEAD = 12; globalThis.__rand = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000);
-  const P = page(() => clock), recipe = recipes(), store = path.join(dir, `buffers-${sr}`), work = { ms: 0, by: {} }; fs.mkdirSync(store, { recursive: true });
+  const P = page(() => clock); { const f = globalThis.__now; globalThis.__now = () => f() + Number(o.seed ?? 0) * 977; } const recipe = recipes(), store = path.join(dir, `buffers-${sr}`), work = { ms: 0, by: {} }; fs.mkdirSync(store, { recursive: true });
   let m, burned = 0; const box = [];
   globalThis.Worker = class { // one processor core of its own, with its own clock
     constructor() { const me = this; this.t = this.born = clock; class Mine extends m.Core { *make(q) {
