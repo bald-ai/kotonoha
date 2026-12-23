@@ -1,6 +1,6 @@
 # SYSTEMS: how to build puzzles
 
-Owner: puzzle systems lead. Code: `src/game`. Working example with every block: `src/scenes/_systems.ts` (`#scene=systems`).
+Owner: puzzle systems lead. Code: `src/game`. Working examples: `src/scenes/_systems.ts` (`#scene=systems`: leaves, signs, tags, looking stone, ring) and `src/scenes/_voices.ts` (`#scene=voices`: speech, sentence stone, plate, slip, somebody who takes a leaf, brush).
 Rules of play come from `docs/acts/act1.md` §0; what she may be told from GATE B5, B11, B19. Missing something? Write to `/home/claude/mail/systems.md`.
 
 ## 1. Five minutes
@@ -32,6 +32,7 @@ Then write `test/play/a1s1.txt` (one step per line) and run `node tools/bot.mjs 
 
 **Everything here saves itself**: found leaves, what hangs where, misses, rings, given words, where she stands. For your own facts use `g.mark('river')` / `g.is('river')`.
 `start()` runs again after a reload, so begin it with `if (g.is('river')) { …put things as they are now… }`.
+After a reload she already stands at her last checkpoint when `start()` runs. If that spot is on ground that `start()` still has to open, she is put there right afterwards. Place her yourself in `start()` and yours wins.
 
 ## 2. The blocks
 
@@ -121,7 +122,7 @@ Extras of a speaker: `beat: (n, sign, line) => …` as each sound is heard (ring
 ### 2.5 The fox helps
 
 Looks, tags, leaves (with `thing`) and rings (with `wants`) register themselves in the order you make them; the fox always helps with the **first open one**. So build them in the order of play.
-45 s without progress → it looks · 80 s → it walks from the `clue` to the thing · 120 s, or a third call → it does it, "by accident". H, or a click on the fox, takes the next step at once.
+45 s without progress → it looks · 80 s → it walks from the `clue` to the thing, then draws a small picture with its tail that turns into the sign that is needed (`src/game/doodles.ts`; own puzzles: `sign: () => '木'`) · 120 s, or a third call → it does it, "by accident". H, or a click on the fox, takes the next step at once.
 `stage(ctx, { fox: 'bag' })`: it rides in her bag. Where the fox can't walk, give your `g.hint()` an `act(step)` that shows the thing in its own way.
 Give tags and rings a `clue: { at, name }` for the second step. `thing` and `name` fill "The fox is looking at the {thing}": say what it *looks like*, never what it *is* ("dead twig", not "tree").
 
@@ -152,7 +153,9 @@ node tools/bot.mjs --all                   # the whole climb in one save, then t
 The step words are listed at the top of `tools/bot.mjs`. State for your own checks: `__k.state().game`.
 
 ## 5. For the interface lead
-`src/game/ports.ts` is the border; its header has the rules. `installGame(app)` runs in main.ts, then `game.attach(installUI(app, game))` replaces the plain stand-in (`devui.ts`).
+`src/game/ports.ts` is the border; its header has the rules. main.ts does `game.attach(installUI(app, game))`. `#devui` in the address swaps in plain buttons (`devui.ts`), to tell a fault in the puzzles from one in the interface.
+`src/game/front.ts` runs the cover: it opens over the place where she stopped, exactly as she left it. `bus.emit('cover:wanted')` brings it back at any time; if that place is on stage already, nothing is built again. "Walk up again" keeps the settings and the giver's words (store sections `settings`, `gift`).
+main.ts passes two settings on: `help` (how patient the fox is) and `brush` (`skip`: the brush writes by itself).
 A question (`chooseLeaf`, `spell`, `choose`) may be withdrawn at any time with `dismiss()`: resolve with null.
 
 ## 6. For the character artist
