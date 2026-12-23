@@ -59,7 +59,7 @@ export class Menu {
       if (typing(e)) return e.code === 'Escape' ? ((e.target as HTMLElement).blur(), true) : false;
       if (e.code === 'Escape') { if (root.dataset.page) open(null); else shut(); return true; }
       if ((e.target instanceof HTMLInputElement)) return false;
-      if (e.code.startsWith('Arrow')) return step(e, [...root.querySelectorAll<HTMLElement>('button,input,textarea')].filter((x) => x.offsetParent !== null));
+      if (e.code.startsWith('Arrow')) return step(e, [...root.querySelectorAll<HTMLElement>('button,input,textarea')].filter((x) => x.offsetParent !== null && getComputedStyle(x).visibility !== 'hidden'));
       return e.code === 'KeyB' || e.code === 'KeyJ' || e.code === 'KeyH' || e.code === 'KeyE';
     });
     if (first) open(first);

@@ -85,13 +85,15 @@
 .sc-sign{--field:linear-gradient(#c1301f 35%,#a3251a 72%,#d9715c);width:5.6rem;padding:1.05rem 0 2.1rem;display:grid;justify-items:center;opacity:0;transform:translateY(-1rem);transition:opacity .5s,transform .9s var(--out)}
 .sc-name{padding:.42rem 1.25rem .5rem;font-size:var(--t3);line-height:1.15;margin:-1.25rem .9rem 0 0;opacity:0;transform:translateX(1.2rem);transition:opacity .6s .4s,transform 1s .4s var(--out)}
 .on .sc-sign,.on .sc-name{opacity:1;transform:none} .sc-card.out .sc-sign,.sc-card.out .sc-name{opacity:0;transform:translateY(-.8rem);transition:opacity .8s,transform 1s var(--in)}
-.act-card,.end-card{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;background:rgb(24 18 26/.0);transition:background .8s}
+.act-card,.end-card{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;isolation:isolate}
 .act-sheet{position:relative;display:flex;align-items:center;gap:2.6rem;padding:2.6rem 4rem 2.7rem 3rem;max-width:92vw;opacity:0;transform:translateY(1.4rem) rotate(-1.2deg);transition:opacity .6s,transform 1.1s var(--out)}
 .on .act-sheet{opacity:1;transform:rotate(-.5deg)} .out .act-sheet{opacity:0;transform:translate(3rem,-1rem) rotate(1.5deg);transition:opacity .7s,transform .9s var(--in)}
 .act-sign{--field:linear-gradient(#c1301f 40%,#9c2316 78%,#cf6a55);padding:1.3rem 1.15rem 2.4rem;display:grid;justify-items:center;flex:none}
 .act-line,.act-title,.end-title,.end-line,.nudge-text,.narr-strip,.menu-title,.menu-goal,.cover-small,.gv-door p,.nb-empty p,.nb-caption,.fan-none,.choose-text{text-wrap:balance}
 .act-text{display:grid;gap:.7rem;max-width:26rem} .act-title{font-size:calc(3.3rem*var(--ts));line-height:1.02} .act-line{font-size:var(--t3);color:var(--sumi-2);line-height:1.3}
-.end-card.on{background:rgb(24 18 26/.42)}
+/* what lies behind a page: the picture, darker. A sheet of its own, so that only its opacity ever changes */
+.end-card::before,.menu::before,.nb::before,.gv::before,.places::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgb(24 19 28/var(--dark,.5));opacity:0;transition:opacity .4s} .end-card.on::before,.menu.on::before,.nb.on::before,.gv.on::before,.places.on::before{opacity:1}
+.end-card{--dark:.42}
 .end-sheet{width:min(44rem,92vw);padding:2.4rem 3.2rem 2.3rem;text-align:center;opacity:0;transform:translateY(1.6rem) rotate(.6deg);transition:opacity .7s,transform 1.1s var(--out)}
 .on .end-sheet{opacity:1;transform:rotate(.3deg)} .out .end-sheet{opacity:0}
 .end-draw{width:100%;height:auto;max-height:12rem;margin-bottom:1.1rem;overflow:visible} .end-draw path{fill:none;stroke-linecap:round;stroke-linejoin:round} .e1{stroke:var(--sumi);stroke-width:4} .e2{stroke:#7d7670;stroke-width:1.6;stroke-dasharray:7 6} .e3{stroke:#a69c8f;stroke-width:1.3;stroke-dasharray:3 6}

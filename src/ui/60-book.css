@@ -1,5 +1,5 @@
 /* ── the notebook. Everything inside is measured in em, so the whole object scales with the window ── */
-.nb{position:absolute;inset:0;pointer-events:auto;display:grid;place-items:center;background:rgb(24 19 28/0);transition:background .4s;overflow:hidden;perspective:130rem} .nb.on{background:rgb(24 19 28/.58)}
+.nb{--dark:.58;position:absolute;inset:0;pointer-events:auto;display:grid;place-items:center;isolation:isolate;overflow:hidden;perspective:130rem}
 .nb-book{position:relative;width:62em;height:38.6em;font-size:min(1rem,95vw/64,92vh/43.5);margin-top:1.9em;opacity:0;transform:translate(-15.5em,3em) rotate(-2deg) scale(.96);transition:transform .85s var(--out),opacity .2s;transform-style:preserve-3d} .nb.on .nb-book{opacity:1;transform:none} .nb.out .nb-book{opacity:0;transform:translateY(2em) rotate(1.2deg);transition:transform .5s var(--in),opacity .35s .1s}
 .nb{--t1:calc(1.08em*var(--ts)); --t2:calc(1.25em*var(--ts)); --t3:calc(1.6em*var(--ts))}
 .nb-under{position:absolute;inset:-.62em -.75em -.7em 50%;background:var(--kachi);clip-path:var(--cut-l-o)} .nb-under::before{content:"";position:absolute;inset:.12em;background:var(--wood-grain) 0 0/21em 21em,var(--ai);clip-path:var(--cut-l-i)}
