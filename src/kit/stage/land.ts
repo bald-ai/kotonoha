@@ -175,7 +175,7 @@ export function wallFace(g: Geo, r: Run, o: { /** a full ink line round every st
       for (let e = 1; e + 1 < m; e++) g.t(face[0], face[e], face[e + 1]);
       g.end(s).smooth(30);
     };
-    const tone = (a: number, b: number, down: number): Col => mix(mix(mix(base, r.P.stone2, h(a, b, 13)), r.P.moss, h(a, b, 17) > 0.8 ? 0.45 : 0), r.P.rock2, (0.35 * down) / D);
+    const tone = (a: number, b: number, down: number): Col => mix(mix(mix(base, r.P.stone2, h(a, b, 13) * (r.calm ? 0.55 : 1)), r.P.moss, r.calm ? (h(a, b, 17) > 0.88 ? 0.24 : 0) : h(a, b, 17) > 0.8 ? 0.45 : 0), r.P.rock2, (0.35 * down) / D);   // calm: one mass of stone, not a quilt
     // Cap stones: long and flat.
     for (let u = -h(0, 1, 3) * 0.5, k = 0; u < L - 0.02; k++) { const w = 0.7 + h(0, k, 5) * 0.6, a = Math.max(0, u), b = Math.min(L, u + w); u += w; if (b - a > 0.1) stone([[a, capH], [b, capH], [b, 0], [a, 0]], 0.13 + 0.04 * h(0, k, 7), mix(tone(0, k, 0), r.P.moss, 0.2), 1, true); }
     const cell = 0.72, cols = Math.max(1, Math.round(L / cell)), U = (i: number, j: number) => (i <= 0 ? 0 : i >= cols ? L : ((i + (j % 2) * 0.5 - 0.25 + (h(i, j, 21) - 0.5) * 0.5) / cols) * L);
