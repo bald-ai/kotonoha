@@ -436,7 +436,9 @@ export class Stage {
     if (step === 2) {
       if (!l) return;
       const feet = this.fox.here; // while it rides in her bag it can only look and point: the line says what the picture shows
-      if (own || !th) say(own ? str(own) : str(feet ? 'hint.sit1' : 'hint.nose', { thing }), l.at); else say(th.line ?? str(feet ? 'hint.sit3' : 'hint.eyes', { a: th.aName, b: th.bName }), th.a, th.b);
+      const turn = (key: string, ids: readonly StrId[], vars: Record<string, string>): string => str(ids[(store.add(`n.${key}`) - 1) % ids.length], vars);
+      if (own || !th) say(own ? str(own) : turn('one', feet ? ['hint.sit1', 'hint.sit6'] : ['hint.nose', 'hint.nose2'], { thing }), l.at);
+      else say(th.line ?? turn('two', feet ? ['hint.sit3', 'hint.sit4', 'hint.sit5'] : ['hint.eyes', 'hint.eyes2', 'hint.sit5'], { a: th.aName, b: th.bName }), th.a, th.b);
       let drawn = false;
       const draw = async (): Promise<void> => {
         const sign = p.sign?.(); if (drawn || !sign) return; drawn = true;

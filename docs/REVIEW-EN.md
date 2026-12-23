@@ -1,9 +1,9 @@
 # REVIEW-EN.md: the English, read by somebody who did not write it
 
-English editor, 23 Dec, 17:30 to 21:00. **Contains the ending.** Read: TEAM, VISION, STORY, UI, the four act designs, the playtests; then every English string that is really in the game: `src/game/strings.data.ts` (380 lines), `src/scenes`, `src/ui`, `src/game`, `src/lang`.
+English editor, 23 Dec, from 18:45. **Contains the ending.** Read: TEAM, VISION, STORY, UI, the four act designs, the playtests; then every English string that is really in the game: `src/game/strings.data.ts` (380 lines), `src/scenes`, `src/ui`, `src/game`, `src/lang`.
 Every change below is done, unless it says *Open*. Lines of the narrator were changed in the documents (` ```strings ` blocks), names of things in the scene files, the dictionary in `src/lang`. No Japanese was touched, no id was renamed, nothing was deleted.
 
-**Verdict.** The voice holds. Dry, short, warm; the best lines were left alone. What was weak lay beside the voice: names of things in the hints (written by twelve hands, for people who know what a *notch*, a *slat*, a *vine* and *reeds* are), hints that said something the picture did not show, a few buttons that did not say what they do, and five places where the secret looked out.
+**Verdict.** The voice holds. Dry, short, warm; the best lines were left alone. What was weak lay beside the voice: names of things in the hints (written by many hands, for people who know what a *notch*, a *slat*, a *vine* and *reeds* are), hints that said something the picture did not show, a few buttons that did not say what they do, and five places where the secret looked out.
 
 ---
 
@@ -30,6 +30,7 @@ The hint lines are built from a sentence and a name: "The fox is looking at the 
 | hint.do1 | The fox pushes a leaf towards you and looks the other way. | The fox does it for you and looks the other way. | in most puzzles no leaf is pushed, the thing is simply done |
 | hint.look2 | …The other one denies it. | …The other ear knows nothing. | *deny* is no word for a tired evening |
 | hint.nose, hint.eyes *(new)* | | A paper nose points at the {thing}. It is only the wind. · The fox looks from the {a} to the {b} and back. For exercise. | in II-1, II-2, II-4 and II-F the fox rides in her bag: "The fox sits down next to…" and "The fox walks from…" described something that did not happen |
+| hint.sit4, .sit5, .sit6, .eyes2, .nose2 *(new)* | the second step had one sentence for all 80 puzzles: "…and back. For exercise." | …It thinks they should meet. · First the {a}, then the {b}. The fox is not saying anything. · …It likes the view. · …It has to point somewhere. They take turns with the old ones | the same joke five times in one evening is none; and "they should meet" says a little more to somebody who is really stuck |
 | hint.orange, .snore, .wake, .warm, .noel | step 1 and step 2 were the same line, step 3 a general one | The envelope still smells of oranges. · Something in your bag is snoring. · You look into the bag. Somebody has to get out first. · Paper talks when it is warm. Not hot. Warm. · The smallest lamp holds its flame a little higher. | III-4, the envelope: the most beautiful moment of the act had the weakest help |
 | s34.box, s34.label *(new)* | "The fox is looking at the somebody." | The fox sits very straight. It knows who this one is for. · The fox has read the label twice. It has no questions. | the present for the fox: it cannot look at itself |
 | s42.you *(new)* | …to the courier and back | The fox looks from the stone to you and back. For exercise. | she is "you", never "the courier" |
@@ -114,7 +115,7 @@ Hard words replaced, the jokes kept: *hilarious* → very funny · *a nugget of 
 
 ## 7. Rhythm
 
-Counted in the code: most places have two to four lines and long pauses, I-1 has the most (eight lines, four small instructions, spread over about ten minutes). Nothing had to be cut. The titles and the first lines are pairs ("The Cat Loves the Fish" / "The cat loves the fish. It always ends the same way."): the title sets it up, the line pays it off. Left alone.
+Counted in the code: most places have two to four lines and long pauses, I-1 has the most (eight lines and four small instructions). Nothing had to be cut. The titles and the first lines are pairs ("The Cat Loves the Fish" / "The cat loves the fish. It always ends the same way."): the title sets it up, the line pays it off. Left alone.
 
 ## 8. For the lead to decide
 
@@ -123,3 +124,8 @@ Counted in the code: most places have two to four lines and long pauses, I-1 has
 3. **The first line of the Letter** in English stands in the present; the Japanese says that it *was written* (see REVIEW-JA). Both are fine; it is his voice, so it is your choice.
 4. "It's cold, isn't it." and "The moon is beautiful, isn't it." have a full stop instead of a question mark. I kept it: he is not asking.
 5. **Lines that no code uses**: `act4.open`, `fox.brush`, `fox.hand1–3`, `fox.tag`, `nud.back`, `nud.wind`, `nud.say`, `nud.book`, `nud.hint`, `hint.sit2`, `rest.1`, `rest.2`, `sys.back`, `sys.idle`, `sys.more`. Two of them are too good to lose: "You are back. The fox pretends it did not wait." (`sys.back`, when the window comes back after a while) and "A good place to stop. The snow keeps your footprints." (`rest.1`, end of an act).
+6. **The way in to the giver's page** (type *giver* on the first picture, or keep a finger on the red seal for four seconds) stands nowhere in the game, on purpose. He has to be told together with the file. One sentence is enough: *Open the file, type the word giver, and follow the page.*
+
+## 9. How it was checked
+
+All changed places were played to the end without a browser when they landed (`tools/land.sh`), with type check, build and the tests for texts, fonts and rules. Seventeen of them were also played by the fox alone (`tools/dry.mjs <place> --help-only --read`): its help leads to the end everywhere, and I read every hint in the order in which she would see it. Photographed in a real browser: settings, settings of the letter, the giver's page behind its door, the empty sound pages; nothing is cut off and nothing runs over. Not looked at in a browser: the longer hint lines over the picture of each place.

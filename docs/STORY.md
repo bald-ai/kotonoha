@@ -475,6 +475,11 @@ hint.do2 | The fox has done it for you. It was an accident.
 hint.do3 | The fox sighs. Then it shows you. By accident.
 hint.nose | A paper nose points at the {thing}. It is only the wind.   # step 2 while the fox rides in her bag: it cannot sit down anywhere
 hint.eyes | The fox looks from the {a} to the {b} and back. For exercise.   # the same, with two things
+hint.sit4 | The fox walks from the {a} to the {b}. It thinks they should meet.   # sit3, sit4, sit5 take turns, so do sit1 and sit6, eyes, eyes2 and sit5, nose and nose2: the same joke five times in one evening is none
+hint.sit5 | First the {a}, then the {b}. The fox is not saying anything.
+hint.sit6 | The fox sits down next to the {thing}. It likes the view.
+hint.eyes2 | The fox looks from the {a} to the {b}. It thinks they should meet.
+hint.nose2 | A paper nose points at the {thing}. It has to point somewhere.
 hint.orange | The envelope still smells of oranges.   # III-4, first hint
 hint.snore | Something in your bag is snoring.   # III-4, second hint while the envelope is still in the bag
 hint.wake | You look into the bag. Somebody has to get out first.   # third

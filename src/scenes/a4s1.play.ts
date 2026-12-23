@@ -571,7 +571,7 @@ export class Play {
     this.show('all', 9.5, 4); await c.wait(1.2); audio.cue('solved');
     this.p.sea.run([AT.screen[0], TOP + 2, AT.screen[2] - 3], { sky: GOLD }); audio.sfx('flood'); this.weather(3);
     void this.ears.year?.(); g.confirm(['今'], 'writer', { quiet: true });
-    c.after(5.4, () => { if (solved(this.s) && !this.ended) g.keep('year', 'What time of year is it? Yes.'); });
+    c.after(5.4, () => { if (solved(this.s) && !this.ended) g.keep('year', 'What time of year is it? All of them.'); });
   }
   /** On, through the open screen. */
   async leave(): Promise<void> {
