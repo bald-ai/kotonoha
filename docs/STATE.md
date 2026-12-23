@@ -73,3 +73,12 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - NOT started: a2s4 (+a2f), a3s2, a3s3 builders.
 - release lead's old agent (abda07...) cannot be resumed (settings lost). I built PARTIAL 1 rc3 myself at 13:24 (/home/claude/releases/kotonoha-partial-1-rc3.html, sha a3a50012…, commit c4b7bc4). Running since 13:25: fullrun x3 + soak + evidence (/tmp/rc3-fullrun.log, /tmp/rc3-evidence.log). Playtesters blind1 a67a20556fe2e0ce9, blind2 a3684faf4f41193ff, open1 a1ce1955860ac0af3.
 - 13:27 woken: a1s5 a2s1 a2s2 a2s3 a3s4 (all resumable). Started: a2s4(+a2f), a3s2, a3s3. Still to wake after the partial is out: a4s1 a4s3 a4s4 a4s2.
+
+## 15:40
+- Lost agents (cannot be resumed after the crash): keeper 1, release lead, engine lead, look, stage, nature, ink, audio, lang, chars?, ui?, builders of prologue/a1s1/a1s2/a1s3/a1s4/a4s2?, designers, story. Resumable: those that reported back after 09:24 by hand (a1s5 a2s1 a2s2 a2s3 a3s4 a4s1 a4s3 a4s4) and everybody started later.
+- NEW KEEPER: a7b665d7ee439f707 (took over GATE.md/GATE-LOG.md). FINISHER Act I: a63f6a409eac69c86 (worktree finish1, docs/playtests/FIXES-partial-1.md).
+- PARTIAL 1 candidate 4: /home/claude/releases/kotonoha-partial-1-rc4.html sha 326b149d… commit 6ab1b68, request sent to keeper 15:39. Message text docs/releases/partial-1.message.md. After APPROVED: SendUserFile (html + git bundle /tmp/kotonoha-source.bundle, make a fresh one) and publish as artifact (publish_files, title Kotonoha, icon leaf), then go on.
+- Playtests on rc3: 3 of 3 "would go on tonight". Testers resumable: blind1 a67a20556fe2e0ce9, blind2 a3684faf4f41193ff, open1 a1ce1955860ac0af3.
+- MEMORY is the limit (8 GB): tsc one at a time (wrapper in node_modules/.bin/tsc), photo.mjs and dry.mjs two at a time, at most 2 playtest browsers at once, about 12 agents.
+- Awake: a1s5 a2s1 a2s2 a2s3 a2s4(+a2f, afc471aeef6647e63) a3s2 (aeef8e67e684f6a23) a3s3 (a2f976fe553fccd62) a3s4 a4s3 a4s4 finish1 systems. Finished: a1s4, a3s1. Still to wake: a4s1 (a79f0e316669d3504), a4s2 (a0373c7f4846078ef or a new builder).
+- NEXT MILESTONE: PARTIAL 2 / gift-ready candidate = all 18 places from cover to ending, tonight; then full playtests, perf pass (new engine person), art review of every scene (new art lead), ending checked with gift settings; gift-ready build by noon on the 24th.
