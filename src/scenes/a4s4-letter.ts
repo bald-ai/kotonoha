@@ -46,21 +46,21 @@ export default defineScene({
     jump('a4s4-letter');
     ctx.reveal.set(0, 1);
     const g = gift(), layout = layoutLetter(g), words = herWords();
-    const night = new Night(ctx); await ctx.breathe();
+    const name = toHer(g).glyphs.map((q) => q.char), night = new Night(ctx).called(name.slice(0, -1)); await ctx.breathe();
     const snow = new Snow(ctx, { from: [-17, -9, -36], to: [17, 13, -2], n: 460 });
     const page = new LetterPage(ctx, { layout, scale: SCALE });
     await page.paint();
     page.at.position.set(...REST); page.at.rotation.x = LEAN; page.lamp([-6, -3, 5], 9, [0.26, 0.19, 0.07]); page.exact = true; page.sky(0.80, 0.80, 0.82);
     const hands = new Hands(ctx, page, { coat: g.coat ?? DEFAULT_LOOK.coat });
     await ctx.breathe();
-    const cover = new Cover(ctx, toHer(g).glyphs.map((q) => q.char), HOLD); await ctx.breathe();
+    const cover = new Cover(ctx, name, HOLD); await ctx.breathe();
     await night.warm([...layout.words.map((w) => w.text), ...words.map((w) => w.text)], () => ctx.breathe());
     page.note(await backOfPage(ctx, layout, g));
     sets.set(ctx, { page, hands, night, snow, cover, words: words.map((w) => w.text) });
     ctx.expose('__letter', sets.get(ctx));
   },
   async start(ctx) {
-    ctx.player.visible = false;
+    ctx.player.visible = false; if (last.d.times > 0 && (last.phase === 'home' || last.phase === 'window')) { last.d.again = true; last.words = 0; last.phase = 'envelope'; }
     here(ctx, 'a4s4-letter', 'envelope');
     await new Reading(ctx, sets.get(ctx)!).run();
   },
@@ -109,7 +109,7 @@ class Reading {
   /** Two hands, an envelope, and this time there is a name on it. */
   private async envelope(): Promise<void> {
     const { ctx } = this, { page, hands, cover } = this.s, r = this.r, half = ENVELOPE_W / 2, y0 = -0.012 * K; r.cards = false;
-    await ctx.wait(1.5); void this.over.narrate(str('let.may')); await this.anyTouch();
+    await ctx.wait(1.5); void this.over.narrate(str(last.d.again ? 're.envelope' : 'let.may')); await this.anyTouch();
     // it turns over: now it is the very first picture
     audio.sfx('page', { gain: 0.5 }); void ctx.tween(0.95, (k) => { const o = Math.sin(k * Math.PI); hands.away = 0.75 * o; hands.thumb(0, o); hands.thumb(1, o); }, ease.linear); await ctx.tween(0.95, (k) => { cover.turn = k; }, ease.inOut); cover.turn = 1; await ctx.wait(0.45);
     audio.sfx('open'); await ctx.tween(0.7, (k) => { cover.lift = k; }, ease.back); cover.lift = 1;
@@ -188,13 +188,13 @@ class Reading {
         audio.sfx('leaves', { gain: 0.7 }); before = 2.6; after = 1.6; break; }
       case 'l5': before = 1.4; after = 1.4; break;
       case 'l6': { night.set({ pour: 0 }); night.go({ pour: 1 }, 3.6, { ease: ease.linear }); audio.sfx('melt', { gain: 0.35 }); await wait(1.7); void ctx.tween(1.8, (k) => { hands.glow = k * 0.85; }); await wait(1.4); void ctx.tween(4, (k) => { hands.glow = 0.85 - 0.6 * k; }); before = 0.3; break; }
-      case 'l7': before = 2.0; break;                                                       // two seconds of just looking
+      case 'l7': before = 2.0; if (last.d.again) ctx.after(4.6, () => { void this.over.narrate(str('re.moon')); }); break;                                                       // two seconds of just looking
       case 'l12': { audio.sfx('chime', { gain: 0.5 }); night.go({ feast: 1 }, 2.8, { ease: ease.linear }); night.go({ name: 1 }, 1.4, { delay: 2.3 }); before = 1.8; after = 1.5; break; }
       case 'l8': before = 1.0; break;
       case 'l9': snow.freeze(); audio.hush(0, 0.4); audio.loop('snow', 0, 0.4); before = 2.0; after = 0.4; break;           // two seconds of nothing at all
       case 'l10': { // four seconds of nothing at all. Then the English, small. Then every word at once
         await wait(4); this.over.caption(l.english); await wait(1.5);
-        this.cam('bloom', 5); night.lonely = 0; night.go({ light: 1 }, 1.6); night.go({ bloom: 1, wood_: 1 }, 4.2, { delay: 0.3, ease: ease.soft }); snow.speed = 1; audio.hush(1, 2.5); audio.scene('letter'); audio.loop('snow', 0.6); await wait(5); return; }
+        this.cam('bloom', 5); night.lonely = 0; night.go({ light: 1 }, 1.6); night.go({ bloom: 1, wood_: 1 }, 4.2, { delay: 0.3, ease: ease.soft }); snow.speed = 1; audio.hush(1, 1.5); audio.cue('dear'); audio.sfx('leaves', { gain: 0.5, delay: 0.4 }); audio.loop('snow', 0.6); await wait(5); if (last.d.again) { await this.over.narrate(str('re.love')); await wait(0.6); await this.over.narrate(str('re.you')); } return; }
       default: break;
     }
     await wait(before); if (!englishOnTap()) this.over.caption(l.english); await wait(after);
@@ -250,7 +250,7 @@ class Reading {
     audio.sfx('page'); page.backShown = 1; void ctx.tween(0.35, (k) => { hands.away = k * 0.7; hands.thumb(0, k); hands.thumb(1, k); });
     await ctx.tween(1.1, (k) => { page.at.rotation.y = Math.PI * k; page.at.position.z = Math.sin(k * Math.PI) * 1.2; page.belly = 0.9 * (1 - 2 * k); }, ease.inOut);
     await ctx.tween(0.35, (k) => { hands.away = 0.7 * (1 - k); hands.thumb(0, 1 - k); hands.thumb(1, 1 - k); }); await ctx.wait(1.2);
-    game.finished?.(); last.d.times++; last.touch();
+    last.d.times++; last.touch();
     await this.anyTouch();
     if (last.d.again) { last.d.again = false; last.phase = 'home'; await ctx.go('a4s4-home'); } else { last.phase = 'still'; await ctx.go('a4s4', 'still'); }
   }

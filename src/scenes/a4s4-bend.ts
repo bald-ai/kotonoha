@@ -142,7 +142,7 @@ class Bend {
       () => { const f = foxes[2]; f.scale = 0.95; f.settle('sit'); f.lookAt([X(2) + 1, 1.2, 3]); audio.sfx('page', { gain: 0.5 }); ctx.after(0.34, () => { f.hop(0.34); audio.sfx('foxhop', { gain: 0.5 }); const y0 = f.pos.y, z0 = f.pos.z; void ctx.tween(0.38, (k) => { f.pos.y = lerp(y0, 0.67, k); f.pos.z = lerp(z0, 0.06, k); f.scale = lerp(0.95, 1.2, k); }, ease.linear).then(() => { void f.play('innocent' as never); }); }); },
       () => { const f = foxes[3]; f.settle('stand'); f.hop(0.16); void ctx.tween(0.26, (k) => { f.pos.x = lerp(X(3) - 0.55, X(3) + 0.42, k); f.pos.y = lerp(0.31, 0.37, k); }, ease.linear).then(() => { f.settle('sit'); void f.play('innocent' as never); audio.sfx('tok', { gain: 0.6 }); }); },
     ];
-    for (let i = 0; i < 4; i++) { this.now = `print${i + 1}`; ctx.mood.set({ ...M[i], margin: 84 }); ctx.cam.cut(`p${i + 1}`); foxes[i].visible = true; foxes[i].cutNow = true; audio.sfx('stamp', { gain: 0.5, pitch: i }); shows[i](); await Promise.race([ctx.wait(T[i]), touch.anywhere()]); touch.off(); foxes[i].visible = false; }
+    for (let i = 0; i < 4; i++) { this.now = `print${i + 1}`; ctx.mood.set({ ...M[i], margin: 84 }); ctx.cam.cut(`p${i + 1}`); foxes[i].visible = true; foxes[i].cutNow = true; audio.sfx('stamp', { gain: 0.5, pitch: i }); audio.loop('rain', i === 1 ? 0.35 : 0, 0.06); shows[i](); await Promise.race([ctx.wait(T[i]), touch.anywhere()]); touch.off(); foxes[i].visible = false; }
   }
 }
 

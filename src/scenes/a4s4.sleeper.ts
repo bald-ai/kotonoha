@@ -25,7 +25,7 @@ const PAPER = '#f6efdf', DIM = '#ddd3c2', INK = '#17151b', EAR = '#cdb9ad';
 type Ring = readonly V3[];
 
 function model(g: Geo): void {
-  const on = { word: CH_ALWAYS, line: 'normal', kind: 'paper' } as const, f = (color: string, ...p: V3[]): void => { g.poly(p, { ...on, color, id: g.newId(), shade: 0.97 + 0.03 * hash3(p[0][0], p[0][1], p[0][2], 4) }); };
+  const on = { word: CH_ALWAYS, line: 'thin', kind: 'paper' } as const, f = (color: string, ...p: V3[]): void => { g.poly(p, { ...on, color, id: g.newId(), shade: 0.97 + 0.03 * hash3(p[0][0], p[0][1], p[0][2], 4) }); };
   /** Facets between two rings of points, wound so that they look outwards. */
   const wall = (a: Ring, b: Ring, color = PAPER, closed = true): void => { const n = a.length; for (let i = 0; i < (closed ? n : n - 1); i++) { const j = (i + 1) % n; if ((i + a.length) % 2) { f(color, a[i], a[j], b[j]); f(color, a[i], b[j], b[i]); } else f(color, a[i], a[j], b[j], b[i]); } };
 

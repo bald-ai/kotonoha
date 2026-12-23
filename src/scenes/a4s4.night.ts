@@ -12,9 +12,10 @@ import { GLOBALS, PIGMENT } from '../core/look';
 import { U } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { ink } from '../ink/app';
-import { InkAtlas } from '../ink/atlas.ts';
+import { InkAtlas, type InkGlyphs } from '../ink/atlas.ts';
 import { INK_READ, INK_TILE, NOISE } from '../ink/glsl.ts';
 import { fbm2, rng, type V3 } from '../kit/geo';
+import { verticalForm } from '../lang/kana';
 import { handOf } from './a4s4.layout';
 import { plantTree, treeGeometry, type Plan } from './a4s4.tree';
 
@@ -243,8 +244,10 @@ export function hideUniforms(ctx: SceneCtx): Record<string, IUniform> {
   const pipe = ctx.app.pipe, app = ctx.app;
   return { tDepth: { get value() { return pipe.depth; }, set value(_) { /* not ours */ } }, uUse: { value: pipe.use }, uScreen: { value: pipe.screen }, uFade: { get value() { return 1 - Math.min(1, app.cover * 1.6); }, set value(_) { /* not ours */ } } };
 }
+/** Light is painted on the sheet, too: it ends where the torn edge of the paper begins. */
+const inside = (frag: string): string => { const i = frag.lastIndexOf('}'); return /uScreen/.test(frag) && /out vec4 o;/.test(frag) ? `${frag.slice(0, i)} vec2 ed_ = min(gl_FragCoord.xy, uScreen - gl_FragCoord.xy); o *= smoothstep(.009, .016, min(ed_.x, ed_.y) / uScreen.y);\n}` : frag; };
 export const lightMaterial = (vertexShader: string, fragmentShader: string, uniforms: Record<string, IUniform>): RawShaderMaterial => new RawShaderMaterial({
-  glslVersion: GLSL3, vertexShader, fragmentShader, uniforms, transparent: true, depthTest: false, depthWrite: false, side: DoubleSide,
+  glslVersion: GLSL3, vertexShader, fragmentShader: inside(fragmentShader), uniforms, transparent: true, depthTest: false, depthWrite: false, side: DoubleSide,
   blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
 });
 
@@ -268,6 +271,24 @@ export function stage(ctx: SceneCtx, m: Mesh): Mesh {
   void ctx.opened.then(() => { if (!ctx.gone) ctx.app.pipe.letters.add(m); });
   ctx.own({ dispose() { m.removeFromParent(); m.geometry.dispose(); (m.material as RawShaderMaterial).dispose(); } });
   return m;
+}
+
+const NAME_VERT = /* glsl */ `precision highp float; uniform mat4 viewMatrix, projectionMatrix; in vec2 position; uniform vec4 uAtN; uniform vec4 uSizeN; out vec2 vP; void main() { vP = position * (uSizeN.xy + 1.5 * uSizeN.z); vec4 v = viewMatrix * vec4(uAtN.xyz, 1.); v.xy += vP; gl_Position = uAtN.w < .003 ? vec4(2., 2., 2., 1.) : projectionMatrix * v; }`;
+const NAME_FRAG = /* glsl */ `precision highp float; in vec2 vP; out vec4 o; uniform vec4 uAtN; uniform vec4 uSizeN; uniform float uTime, uFade; uniform sampler2D uPaperT; uniform highp sampler2D tDepth; uniform vec2 uUse, uScreen; uniform mat4 projectionMatrix;
+float metres(float z) { return projectionMatrix[3][2] / (z * 2.0 - 1.0 + projectionMatrix[2][2]); }
+void main() { if (metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).r) < metres(gl_FragCoord.z) - .05) discard;
+  float S = uSizeN.z, L = uSizeN.y, u = clamp(.5 - vP.y / (2. * L), 0., 1.), hw = uSizeN.x * pow(max(sin(3.14159 * pow(u, .92)), 0.), .42), d = max(abs(vP.x) - hw, abs(vP.y) - L) * .9, px = fwidth(vP.x) * 1.2, in_ = smoothstep(px, -px, d), q = max(d, 0.) / S, beat = 1. + .05 * sin(uTime * 1.7);
+  float glow = exp(-q * 3.6) * .55 + exp(-q * 1.25) * .30; vec3 C = mix(vec3(1., .965, .86), vec3(1., .80, .46), smoothstep(.25, 1., abs(vP.x) / max(hw, .01)) * .75) * (.93 + .12 * texture(uPaperT, vP * .22).g); float a = in_ * .96;
+  o = vec4(C * a + vec3(1., .74, .38) * glow * (1. - in_) * beat, a) * uAtN.w * uFade; }`;
+/** The leaf on the very top: her name, larger than all the others. */
+class NameLeaf {
+  private readonly at = new Vector4(0, 0, 0, 0); private readonly signs: InkGlyphs; private readonly n: number; private readonly size: number; private shown = -1; private readonly mesh: Mesh;
+  constructor(ctx: SceneCtx, chars: readonly string[], top: V3, size = 0.92) {
+    const n = (this.n = chars.length), s = (this.size = Math.min(size, 5.2 / n)), g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const h = n * s * 0.5 + s * 0.62, y = top[1] + 0.25 - 0.35 * h;
+    this.at.set(top[0], y, top[2] + 0.5, 0); this.mesh = stage(ctx, new Mesh(g, lightMaterial(NAME_VERT, NAME_FRAG, { ...hideUniforms(ctx), uTime: U.uTime, uPaperT: U.uPaperT, uAtN: { value: this.at }, uSizeN: { value: new Vector4(s * 0.80, h, s, 0) } })));
+    this.signs = ink.signs(ctx, 14, { big: false }); chars.forEach((c, i) => { const bar = verticalForm(c) === 'bar'; this.signs.add(c, { position: [top[0], y + ((n - 1) / 2 - i) * s * 1.0, top[2] + 0.56], size: s * 0.98, color: [0.30, 0.13, 0.07], opacity: 0, ...(bar ? { rotation: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] as [number, number, number, number] } : {}) }); });
+  }
+  show(k: number): void { if (Math.abs(k - this.shown) < 0.002) return; this.shown = k; this.at.w = k; this.mesh.visible = k > 0.003; for (let i = 0; i < this.n; i++) this.signs.setOpacity(i, Math.min(1, k * 1.2)); }
 }
 
 export interface Risen { text: string; from: V3 }
@@ -358,6 +379,10 @@ export class Night {
     return [...a, ...b];
   }
 
+  private label: NameLeaf | null = null;
+  /** Her name, for the leaf on the very top (state `name`). Call it while the scene is being built. */
+  called(chars: readonly string[]): this { this.label = new NameLeaf(this.ctx, chars, this.top); return this; }
+
   // ---- words
   /** Paint the signs of these words ahead of time. */
   async warm(texts: Iterable<string>, breathe: () => Promise<void>): Promise<void> { for (const _ of this.atlas.warm([...texts].join(''), 6)) await breathe(); this.atlas.flush(); }
@@ -378,7 +403,7 @@ export class Night {
   /** Take all leaves down again. */
   clear(): void { for (let i = 0; i < this.used; i++) this.iA.setW(i, 1e9); this.iA.clearUpdateRanges(); this.iA.needsUpdate = true; this.used = 0; }
   /** Only the highest leaf is lit; all others wait in the dark. */
-  set lonely(k: number) { this.alone.x = k; this.air.w = k; }
+  set lonely(k: number) { this.alone.x = k; this.air.w = k; this.push(); }
   set wind(k: number) { this.air.x = k; }
   set gust(k: number) { this.air.y = k; }
   /** Where her name hangs, in the world. */
@@ -406,7 +431,7 @@ export class Night {
   private push(): void {
     const s = this.state; this.n0.set(s.stars, s.hill, s.river, s.pour); this.n1.set(s.tree, s.grove, Math.max(s.wood, s.grove * 0.02), s.feast); this.n2.set(s.bloom, s.light, s.wood_, 1 - 0.55 * s.tree);
     this.lamps.forEach((w, i) => { const k = w.kind === 0 ? 0.55 * s.tree + 0.16 * Math.min(1, this.used / 60) : w.kind === 1 ? 0.5 * s.grove : 0.42 * Math.max(0, Math.min(1, (s.wood - w.when) / 0.3)); this.pools.set([w.x, w.z + 1.5, 9 * w.s, k * w.bright * (1 + 0.5 * s.feast + 1.3 * s.bloom) * s.light], i * 4); });
-    this.moonV.set(s.moon, 0, 0, 0); this.mist.set(s.breath, s.steam, 0, 0); this.dotU.value = s.dot; this.tick();
+    this.moonV.set(s.moon, 0, 0, 0); this.mist.set(s.breath, s.steam, 0, 0); this.dotU.value = s.dot; this.label?.show(s.name * Math.max(s.light, this.alone.x)); this.tick();
   }
 }
 interface Tree { x: number; y: number; z: number; s: number; mirror: number; when: number; bright: number; kind: number; start: number }
