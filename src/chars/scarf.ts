@@ -50,15 +50,15 @@ export class Scarf extends Puppet<string> {
   readonly root: [number, number, number] = [-0, -0, -0]; // (-0: from the start a list of fractions, see Joint)
   readonly out: [number, number, number] = [-0, -0, -1];
   /** Centre of her body on the ground, and height of the floor: the cloth keeps out of both. */
-  bx = 0; bz = 0; floor = 0; bodyR = 0.2; brim = 0.2;
+  bx = -0; bz = -0; floor = -0; bodyR = 0.2; brim = 0.2;
   mood: ScarfMood = 'free';
   /** For 'flag': where it is pulled to. */
   readonly pull: [number, number, number] = [-0, 1, -0];
   /** Extra shortening: 0 none .. 1 wrapped all the way round. */
-  wrapped = 0;
-  dt = 0;
-  private p = new Float32Array(N * 3); private q = new Float32Array(N * 3); private clock = 0; private fresh = true;
-  private readonly size: ScarfSize; private wrapNow = 0;
+  wrapped = -0;
+  dt = -0;
+  private p = new Float32Array(N * 3); private q = new Float32Array(N * 3); private clock = -0; private fresh = true;
+  private readonly size: ScarfSize; private wrapNow = -0;
 
   constructor(size: ScarfSize = { long: 1.75, short: 0.72, width: 0.17 }) {
     super(new Rig(names.map((n, i) => [n, null, [i < LONG ? 0 : 1, 0, i < LONG ? (i / (LONG - 1)) * size.long : ((i - LONG) / (SHORT - 1)) * size.short]] as const)), cloth(size).bake());
