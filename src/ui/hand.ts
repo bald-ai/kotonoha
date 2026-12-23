@@ -213,6 +213,7 @@ export class Hand {
         return false;
       });
       set(a.start?.text ?? '', a.start?.leaf ?? null);
+      a.control?.({ set: (t, l) => { if (!over) { typed = ''; set(t, l); } }, go: () => { if (!over && text) go.click(); } });
     });
   }
 

@@ -105,7 +105,7 @@ export class Menu {
         el('p', 'page-text', words(str('cred.kanjivg'))), el('p', 'page-text fine', STROKE_CREDIT, el('br'), 'creativecommons.org/licenses/by-sa/3.0', el('br'), 'three.js © 2010–2026 three.js authors, MIT', el('br'), 'openfontlicense.org'), el('div', 'set-links', link('pause.settings', 'settings')),
       ]];
       case 'postcard': {
-        const t = el('textarea', 'save-text'); t.readOnly = true; t.rows = 8; t.value = this.hooks.postcard(); t.setAttribute('aria-label', str('post.title')); const said = el('span', 'save-said it');
+        const t = el('textarea', 'save-text'); t.readOnly = true; t.rows = 11; t.value = this.hooks.postcard(); t.setAttribute('aria-label', str('post.title')); const said = el('span', 'save-said it');
         return [[words(str('post.title'), 'page-title'), el('p', 'page-text', words(str('post.about'))), svg('0 0 200 120', '<path d="M6 8h188v104H6z" class="pc-c"/><path d="M150 18h34v40h-34z" class="pc-s"/><path d="M156 50l9-16 6 8 4-6 5 14z" class="pc-m"/><path d="M104 20v82M116 74h64M116 86h64M116 98h44" class="pc-l"/><path d="M14 92l22-40 12 16 14-30 34 54z" class="pc-m"/><circle cx="132" cy="40" r="15" class="pc-r"/><path d="M122 34h20M122 40h20M122 46h20" class="pc-r"/>', 'pc')], [
           t, el('div', 'set-links', button('btn small', str('post.copy'), () => copy(t, () => { said.textContent = str('post.copied'); }), words(str('post.copy'))), said, link('pause.settings', 'settings')),
         ]];

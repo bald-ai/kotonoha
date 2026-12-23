@@ -126,6 +126,8 @@ export interface SpellAsk {
   readonly bare?: boolean;
   /** Call it on every change, so that the water can answer. `from` = middle of the key she pressed, in CSS pixels. */
   changed(text: string, leaf: string | null, from?: { readonly x: number; readonly y: number }): void;
+  /** Called once when the board is up, for scenes where she can also touch the word itself: a click on a stone changes it, a click on the water lets it go. */
+  control?(c: { set(text: string, leaf: string | null): void; go(): void }): void;
 }
 export interface ChooseAsk {
   readonly at?: Anchor;

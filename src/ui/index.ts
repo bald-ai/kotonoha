@@ -11,6 +11,7 @@ import { card } from './cards';
 import { Cover, type CoverChoice } from './cover';
 import { Desk } from './desk';
 import { loadFonts } from './fonts';
+import { gift } from './gift';
 import { Giver } from './giver';
 import { Hand } from './hand';
 import { Marks } from './marks';
@@ -42,7 +43,7 @@ export class Ui implements UiPort {
   private playing = false;
 
   constructor(readonly app: App, readonly game: GamePort) {
-    settings.apply();
+    settings.apply(); if (gift().set) (app.player as { dress?(c: { hair: string; coat: string }): void }).dress?.({ hair: gift().hair, coat: gift().coat });
     this.ready = Promise.all([loadFonts(), makePaper(() => app.nextFrame())]).then(() => undefined);
     this.desk = new Desk(app, game);
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
@@ -87,7 +88,7 @@ export class Ui implements UiPort {
 
   // ───────────────────────────────────────── for main.ts
   /** Shows the cover over whatever scene is on stage and resolves with what she chose. */
-  async cover(o?: { extras?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); const c = this.front.show(o); if (this.app.params.has('giver') && !this.asked) { this.asked = true; void this.giver.show(); } return c; }
+  async cover(o?: { extras?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); const c = this.front.show(o); if (this.app.params.has('giver') && !this.asked) { this.asked = true; void this.giver.show(); } const r = await c; if ('go' in r && r.go === 'begin') { this.playing = true; this.refresh(); } return r; }
   private asked = false;
   private async toCover(): Promise<void> { bus.emit('cover:wanted'); }
   /** Opens the notebook: where she left it, where something new has been written, or at a tab or word. */
