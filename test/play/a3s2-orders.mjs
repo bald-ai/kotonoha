@@ -14,6 +14,10 @@ const ORDERS = {
   silly: `use label:0 | use label:1 | use label:3 | ${LOWER} | walk -14,1.8 & | use shop:camera & | use shop:piano | use shop:coffee & | use shop:hotel | use shop:piano & | use shop:camera | use lamp:コーヒー:2 | wait 9 | walk 5.5,2.6 & | @right | use switch2 | until upper | @swap | wait 3 | @swap | use plate | use lamp:ブーツ:0 | wait 2 | use plate & | use socket:gate | ? use lamp:イ & | ? use plate & | use socket:hut | until relief
     | walk -17,1.6 | use lamp:ホテル:1 | walk -13,1.6 | use lamp:カメラ:2 | wait 14 | use kame | use lamp:カメラ:0 | @la | use socket:gate | until out | walk 0,1 | @swap | use post | walk -7,3 & | look S | leave | walk 5.5,2.6 & | walk 15.7,-3.4 | wait 2 | expect left`,
 };
+// what nobody has to find: スキ over the ski shop, タ from the guitar in the hotel (ホタル), a target instead of tomatoes; every lamp goes back into its own gap
+ORDERS.secrets = `${LOWER} | @right | use switch2 | until upper | use lamp:スキー:2 | until suki | use socket:スキー:2 | use lamp:トマト:0 | wait 3 | use socket:トマト:0 | use lamp:ギター:1 & | walk -8,1.6 & | use lamp:ホテル:1 & | until hotaru | wait 4 | use lamp:ホテル:0 | use socket:ホテル:0
+    | walk -17,1.6 & | use lamp:カメラ:2 & | walk 14.6,0.6 & | use socket:gate | use plate & | use socket:hut | until out | walk 15.7,-3.4 | wait 2 | expect left`;
+const WHO = { secrets: 'エマ' }; // her set has a guitar in it
 const NAMES = ['テレザ', 'エリシュカ', 'カテジナ', 'ヴェロニカ', 'エマ', 'シュテパーン', 'キャサリン', 'グウェンドリン', 'ジェニファー', 'アレクサンドラ', 'オリヴィア', 'ギゼラ', 'イザベラ', 'クリスティーナ'];
 const argv = process.argv.slice(2), only = argv.find((x) => !x.startsWith('--')), again = argv.includes('--reload'), who = argv.find((x) => x.startsWith('--name='))?.slice(7), make = await player({}); let bad = 0;
 
@@ -37,5 +41,5 @@ async function run(label, text, name) {
   } catch (e) { bad++; const s = await b.st().catch(() => ({})); console.error(`STUCK a3s2 ${label} ${name ?? ''}, step ${n} "${now}": ${e.message.split('\n')[0]}\n   ${JSON.stringify({ at: s.player && [s.player.x, s.player.z], street: s.street, locked: s.locked, using: s.using })}`); }
   await b.close();
 }
-if (argv.includes('--names')) for (const name of NAMES) await run('short', ORDERS.short, name); else for (const [k, text] of Object.entries(ORDERS)) if (!only || only === k) await run(k, text, who);
+if (argv.includes('--names')) for (const name of NAMES) await run('short', ORDERS.short, name); else for (const [k, text] of Object.entries(ORDERS)) if (!only || only === k) await run(k, text, who ?? WHO[k]);
 process.exit(bad ? 1 : 0);

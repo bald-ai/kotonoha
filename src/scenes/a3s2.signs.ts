@@ -18,7 +18,7 @@ import type { Verb } from './a3s2.windows';
 export interface Place { at: V3; yaw?: number; lean?: number; roll?: number }
 export interface Sign {
   /** The word it was made for. */ readonly word: string; readonly size: number; readonly lead: number;
-  readonly lamps: (Lamp | null)[]; readonly board: Thing & { width: number };
+  readonly lamps: (Lamp | null)[]; /** where its sockets are now */ readonly spots: readonly Vector3[]; readonly board: Thing & { width: number };
   /** Over which shop, or where else. */ where: number | 'home' | 'hand' | 'air' | 'fixed';
   home: Place; /** its lamps burn */ on: boolean;
 }
@@ -44,7 +44,7 @@ const SCALE = ['コ', 'ア', 'イ', 'オ', 'エ', 'ア', 'ウ', 'イ'] as const;
 
 export class Signs {
   readonly list: Sign[] = []; readonly shops: Shop[];
-  /** The lamp in her hand, and the socket it belongs to. */ away: { lamp: Lamp; from: Sign; i: number } | null = null;
+  /** The lamp in her hand, and the socket she took it from. */ away: { lamp: Lamp; from: Sign; i: number } | null = null;
   /** The turtle has gone for a walk: カメ finds an empty window. */ strolled = false;
   /** Somebody waits for a change of this sign (gate, hut, plate). */ readonly watch = new Map<Sign, () => void | Promise<void>>();
   /** A shop has changed what it does. */ changed: (i: number, text: string) => void = () => { /* set by the scene */ };
@@ -60,12 +60,12 @@ export class Signs {
   /** `gaps` = sockets that are empty from the start. */
   make(word: string, size: number, word63: number, home: Place, k: { mark?: string; gaps?: readonly number[]; fixed?: boolean; hue?: string } = {}): Sign {
     const { t } = this, cs = [...word], board = t.goods.board(cs.length, size, word63, k.mark), n = this.list.length;
-    const s: Sign = { word, size, lead: k.mark ? size * 0.92 : 0, board, where: k.fixed ? 'fixed' : 'home', home, on: false, lamps: cs.map((c, i) => (k.gaps?.includes(i) ? null : t.letters.add(c, { at: home.at, size: size * 0.95, word: word63, color: k.hue ?? HUES[n % HUES.length], lit: 0, tag: word }))) };
+    const s: Sign = { word, size, lead: k.mark ? size * 0.92 : 0, board, where: k.fixed ? 'fixed' : 'home', home, on: false, spots: cs.map(() => new Vector3()), lamps: cs.map((c, i) => (k.gaps?.includes(i) ? null : t.letters.add(c, { at: home.at, size: size * 0.95, word: word63, color: k.hue ?? HUES[n % HUES.length], lit: 0, tag: word }))) };
     this.list.push(s); this.rev++; this.lay(s, home); return s;
   }
   /** Middle of a socket in the world. */
   socket(s: Sign, i: number, out: Vector3): Vector3 { return s.board.on(s.lead / 2 + (i - (s.lamps.length - 1) / 2) * s.size * 1.04, 0, 0.075, out); }
-  show(s: Sign): void { const b = s.board; b.show(); s.lamps.forEach((l, i) => { if (!l) return; this.socket(s, i, l.pos); l.yaw = b.yaw; l.lean = b.lean; l.size = s.size * 0.95 * b.grow; l.touch(); }); }
+  show(s: Sign): void { const b = s.board; b.show(); s.lamps.forEach((l, i) => { const q = this.socket(s, i, s.spots[i]); if (!l) return; l.pos.copy(q); l.yaw = b.yaw; l.lean = b.lean; l.size = s.size * 0.95 * b.grow; l.touch(); }); }
   lay(s: Sign, p: Place): void { const b = s.board; b.pos.set(...p.at); b.yaw = p.yaw ?? 0; b.lean = p.lean ?? 0; b.roll = p.roll ?? 0; this.show(s); }
   hook(i: number): Place { const p = SHOPS[i]; return { at: onShop(i, 0, p.sign.y, p.sign.z) }; }
   /** Flies in an arc; ends exactly there. */
@@ -116,21 +116,22 @@ export class Signs {
   stand(s: Sign): V2 { const p = s.board.pos; return p.y > UP + 0.6 && s.where !== 'fixed' ? [p.x, p.z + 1.25] : [p.x, p.z + 1.5]; }
   async take(s: Sign, i: number): Promise<void> {
     const { t } = this, l = s.lamps[i]; if (!l || !this.free(s, i)) return; if (t.hand) t.back(); const { her } = t;
-    s.lamps[i] = null; this.rev++; if (!this.away) this.away = { lamp: l, from: this.homeOf(l) ?? s, i: this.homeOf(l) ? this.slotOf(l) : i }; void her.play('grab'); audio.sfx('screw', { pan: t.pan(l.pos.x) }); audio.beat(l.char, 0.7); l.roll = 0; t.busy = true; const j = this.after(s);
+    s.lamps[i] = null; this.rev++; this.away = { lamp: l, from: s, i }; void her.play('grab'); audio.sfx('screw', { pan: t.pan(l.pos.x) }); audio.beat(l.char, 0.7); l.roll = 0; t.busy = true; const j = this.after(s);
     try { await t.ctx.wait(0.22); void t.glow(l, 0.55, 0.3); await l.fly({ at: [her.pos.x, her.pos.y + 0.72, her.pos.z + 0.34], yaw: 0, lean: 0, size: 0.42 }, 0.6, 0.5); } finally { t.busy = false; }
     t.carry({ kind: 'lamp', id: l.char, up: 0.72, ahead: 0.36, back: () => { void this.home(l); }, follow: (x, y, z) => { l.pos.set(x, y, z); l.yaw = 0; l.size = 0.42; l.touch(); } }); t.g.saw(l.char, 'lamp'); await j; t.g.progress();
   }
   /** The sign a lamp was made for, and its place there. */
   private readonly born = new Map<Lamp, { s: Sign; i: number }>();
   remember(): void { for (const s of this.list) s.lamps.forEach((l, i) => { if (l) this.born.set(l, { s, i }); }); }
-  private homeOf(l: Lamp): Sign | null { return this.born.get(l)?.s ?? null; }
-  private slotOf(l: Lamp): number { return this.born.get(l)?.i ?? 0; }
-  /** The lamp in her hand goes into this socket. What was there flies home. */
+  /** The lamp in her hand goes into this socket. What was there takes its old place: the two lamps change places, like the signs. (Out of the gate
+   *  and the hut it flies home: their own places are no toys.) */
   async put(s: Sign, i: number): Promise<void> {
-    const { t } = this, a = this.away; if (!a || t.hand?.kind !== 'lamp') return; const l = a.lamp, old = s.lamps[i]; t.drop(); this.away = null; this.rev++; if (old) { s.lamps[i] = null; void this.home(old); }
+    const { t } = this, a = this.away; if (!a || t.hand?.kind !== 'lamp') return; const l = a.lamp, old = s.lamps[i], trade = typeof s.where === 'number' && typeof a.from.where === 'number' && !a.from.lamps[a.i]; t.drop(); this.away = null; this.rev++; if (old) { s.lamps[i] = null; void (trade ? this.into(old, a.from, a.i) : this.home(old)); }
     t.busy = true; try { void t.her.play('hang'); this.socket(s, i, v); await l.fly({ at: [v.x, v.y, v.z], yaw: s.board.yaw, lean: s.board.lean, size: s.size * 0.95 }, 0.6, 0.4); s.lamps[i] = l; this.rev++; this.show(s); audio.sfx('screw', { pan: t.pan(v.x) }); audio.beat(l.char, 0.7); await t.ctx.wait(0.2); } finally { t.busy = false; }
     await this.after(s); t.g.progress();
   }
+  /** Into an empty socket, by itself. */
+  private async into(l: Lamp, s: Sign, i: number): Promise<void> { const p = s.spots[i]; await l.fly({ at: [p.x, p.y, p.z], yaw: s.board.yaw, lean: s.board.lean, size: s.size * 0.95 }, 0.8, 1.0); if (s.lamps[i]) return this.home(l); s.lamps[i] = l; this.rev++; this.show(s); audio.sfx('screw', { gain: 0.6, pan: this.t.pan(p.x) }); await this.after(s); }
   /** Back to the sign it was made for. */
   async home(l: Lamp): Promise<void> {
     const { t } = this, b = this.born.get(l); if (!b) return; if (this.away?.lamp === l) this.away = null; const wild = b.s.lamps[b.i]; this.rev++; if (wild && wild !== l) { b.s.lamps[b.i] = null; void this.home(wild); }
