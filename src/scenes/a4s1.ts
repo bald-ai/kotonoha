@@ -34,7 +34,10 @@ const CALM: MoodSpec = { ...MOODS.day, disc: 0, fogNear: 60, fogFar: 240, mist: 
 export const HOURS: readonly Partial<MoodSpec>[] = [
   { sunYaw: -42, sunPitch: 42, wind: 0.32 }, { sunYaw: -20, sunPitch: 60, wind: 0.22 }, { sunYaw: -66, sunPitch: 27, wind: 0.5 }, { sunYaw: -52, sunPitch: 35, wind: 0.2 }, { sunYaw: -48, sunPitch: 38, wind: 0.25 }, { sunYaw: -46, sunPitch: 38, wind: 0.3 },
 ];
-const near = (look: readonly [number, number, number], w: number, pitch = 17): Shot => ({ look, yaw: 0, pitch, fov: 22, frame: [w, (w * 9) / 16] });
+/** `up` = the same place in an upright window, like a hanging scroll: width of the picture, middle of it (x, y). */
+const near = (look: readonly [number, number, number], w: number, pitch = 17, up?: readonly [w: number, x: number, y: number]): Shot => ({ look, yaw: 0, pitch, fov: 22, frame: [w, (w * 9) / 16], ...(up ? { tall: { look: [up[1], up[2], look[2]] as const, frame: [up[0], up[0] * 1.34] as const } } : {}) });
+/** Upright, the wide picture shows two thirds of the garden and goes along with her. */
+const MAIN: Shot = { ...near([-0.2, 3.3, -0.4], 28.4), frame: [28.4, 16], tall: { look: [1.9, 5.2, -0.4], frame: [18.2, 24.4], follow: 0.95, dead: [0.16, 0.5], limit: [-6.2, -0.4, 5.6, -0.4] } };
 interface Cast { play: Play; bear: BearLife; stone: GardenerLife; fox: FoxLife; man: Snowman }
 /** One cast per visit: when she comes here straight from here, the old visit ends after the new one has been built. */
 const casts = new WeakMap<SceneCtx, Cast>();
@@ -45,14 +48,17 @@ export default defineScene({
   base: 'manual',
   mood: { ...CALM, ...HOURS[4] },
   shots: {
-    main: { ...near([-0.2, 3.3, -0.4], 28.4), frame: [28.4, 16] },
-    all: { ...near([-0.2, 3.9, -0.8], 31), frame: [31, 17.4] },
-    plate: near([-2.9, 1.0, 8.0], 10.5), pond: near([-2.6, 1.2, 2.2], 16), bed: near([7.8, 2.3, 0.2], 14), bear: near([-7.3, 1.8, -0.6], 13), top: near([0.9, 6.2, -9.6], 11.5, 11), two: near([0.9, 5.95, -9.6], 8.2, 9), old: near([-1.45, 0.75, 9.4], 4.4, 12), box: near([7.6, 0.7, 3.2], 6),
-    roll: { ...near([4, 1.6, 0.4], 17), follow: 1, dead: [0.12, 0.2], limit: [-6.6, -0.6, 4.4, 1.4] },
+    main: MAIN,
+    all: { ...near([-0.2, 3.9, -0.8], 31, 17, [26, -0.2, 7.4]), frame: [31, 17.4] },
+    plate: near([-2.9, 1.0, 8.0], 10.5, 17, [9.2, -2.9, 2.3]), pond: near([-2.6, 1.2, 2.2], 16, 17, [12.5, -2.6, 2.6]), bed: near([7.8, 2.3, 0.2], 14, 17, [10.8, 7.6, 3.0]), bear: near([-7.3, 1.8, -0.6], 13, 17, [9.6, -8.2, 2.6]),
+    top: near([0.9, 6.2, -9.6], 11.5, 11, [9.4, 0.9, 7.0]), two: near([0.9, 5.95, -9.6], 8.2, 9, [7.6, 0.9, 6.7]), old: near([-1.45, 0.75, 9.4], 4.4, 12, [3.6, -1.35, 1.2]), box: near([7.6, 0.7, 3.2], 6, 17, [4.8, 7.4, 1.3]),
+    roll: { ...near([4, 1.6, 0.4], 17), follow: 1, dead: [0.12, 0.2], limit: [-6.6, -0.6, 4.4, 1.4], tall: { look: [4, 3.4, 0.4], frame: [12, 16] } },
   },
   spawns: { south: { at: AT.spawn, yaw: 180 }, screen: { at: [AT.screen[0], 4.9, AT.screen[2] + 0.7], yaw: 0 } },
 
   async build(ctx) {
+    const phone = (): void => { const a = ctx.app, x = a.height < 480 && a.width > 1.8 * a.height ? -3.0 : -0.2; if (MAIN.look[0] !== x) { MAIN.look = [x, 3.3, -0.4]; if (ctx.cam.shot === MAIN) void ctx.cam.play('main', 0.4); } };
+    phone(); ctx.onUpdate(phone);
     stage(ctx, { signs: 60 }); // signs that will appear later are painted now, a few at a time
     for (const _ of ink.atlas.warm('春夏秋冬椿榎楸柊林休椛木人花水氷今雪葉中石高はですもあるがになたねい。', 3)) { void _; await ctx.breathe(); }
     const sea = new Seasons(ctx), mats = new SeaMats(sea, ctx), beds = new Beds(ctx, mats);

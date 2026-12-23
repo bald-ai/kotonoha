@@ -44,6 +44,7 @@ export async function buildLand(ctx: SceneCtx, beds: Beds, mats: SeaMats, g: SGe
   const lo = new SGeo(11), t = lo.terrain(40, 21, 96, 52, (x, z) => land(x, z + 5), { kind: 'ground', line: 'thin', tint: (x, z) => [wear(x, z + 5), 0.8, 0.75] as Col }).move(0, 0, 5);
   for (let v = t.v0; v < t.v1; v++) { const x = lo.pos[v * 3], z = lo.pos[v * 3 + 2]; lo.col[v * 4 + 3] = 255 * clamp(0.45 + 0.55 * smoothstep(0.1, 1.5, toWall(x, z)) * smoothstep(0.1, 1.2, toRocks(x, z)), 0, 1); }
   lo.sea(t, { zone: 'place' });
+  const on = lo.terrain(48, 26, 110, 5, (x, z) => land(x, Math.min(15.5, z + 28.2)) - 0.02 * Math.max(0, z), { kind: 'ground', line: 'thin', id: lo.aux[t.v0 * 4 + 3], tint: (x) => [wear(x, 15.4), 0.8, 0.75] as Col }).move(0, 0, 28.2); lo.sea(on, { zone: 'place' });
   beds.solid(lo, { shadow: false });
   await ctx.breathe();
 

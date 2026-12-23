@@ -155,7 +155,7 @@ export class Play {
     ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.at_ === 'T' && solved(this.s), use: () => this.leave() });
     ctx.onUpdate((dt) => this.update(dt));
     ctx.on('scene:enter', () => this.storey());
-    ctx.own({ dispose: () => { for (const l of HUM) audio.loop(l, 0); this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
+    ctx.own({ dispose: () => { this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
   }
   private readonly board: Mesh;
   private readonly panel: number[];
@@ -285,7 +285,7 @@ export class Play {
     await b.write('たねが\n木に なる。', 1.8, () => audio.sfx('brushdown', { gain: 0.4 })); this.wrote('たねが 木に なる。', 'board'); await c.wait(2.4); if (c.gone) return;
     this.g.confirm('なる', 'board', { quiet: true });
     await b.write('木は\n高い。', 1.3, () => audio.sfx('brushdown', { gain: 0.4 })); this.wrote('木は 高い。', 'board2'); await c.wait(0.6); if (c.gone) return;
-    this.g.confirm('高', 'board', { at: [AT.board[0], 1.68, AT.board[2]] }); this.g.mark('board'); // told to the end: only now is it over
+    this.g.confirm('高', 'board', { at: [-2.4, 1.5, AT.board[2]] }); this.g.mark('board'); // told to the end: only now is it over
   }
 
   /** Sky, light and music belong to the quarter she stands in. */
@@ -602,8 +602,6 @@ export class Play {
   /** For the hints: where she would go next. */
   get treesHere(): string { return TREES[this.place()]; }
 }
-/** What hums in this garden. Nobody else turns it off when she goes. */
-const HUM = ['cicadas', 'crickets', 'birds', 'waterfall', 'snow'] as const;
 /** Slope, over the edge, round the islet, up the other bank to somebody's nose. */
 const ROLL: readonly V3[] = [[FRUIT[0], 0, FRUIT[2]], [5.7, 0, 0.55], [4.9, 0, 0.8], [3.6, 0, 1.35], [0.6, 0, 2.35], [-2.4, 0, 2.75], [-5.4, 0, 1.7], [-7.4, 0, -0.3], [-8.45, 0, -1.65]];
 /** The pond with a metre of shore all round, so that the ice joins the banks. */
