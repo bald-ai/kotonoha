@@ -22,9 +22,10 @@ const SURFACE = /* glsl */ `
   }`;
 
 export interface Written { /** 0..1 */ through: number; /** 0..1 */ outside: number; material: RawShaderMaterial }
-export function writeOn(ctx: SceneCtx, fox: Fox, ink: LetterInk, sign = 0.030): Written {
+/** frag = more light on it (the window has its own). */
+export function writeOn(ctx: SceneCtx, fox: Fox, ink: LetterInk, sign = 0.030, frag = ''): Written {
   const mesh = fox.body.mesh as Mesh, uJ = (mesh.material as RawShaderMaterial).uniforms.uJ, on = { value: [0, 0, 0, 1.6] }, L = ink.layout;
-  const material = worldMaterial({ defines: { PUPPET: 1, JOINTS: JOINTS_MAX }, uniforms: { uJ, ...ink.uniforms, uPg2: { value: [L.w, L.h, sign, 0] }, uOn: on }, head: HEAD, surface: SURFACE });
+  const material = worldMaterial({ defines: { PUPPET: 1, JOINTS: JOINTS_MAX }, uniforms: { uJ, ...ink.uniforms, uPg2: { value: [L.w, L.h, sign, 0] }, uOn: on }, head: HEAD, surface: SURFACE, frag });
   const old = mesh.material; mesh.material = material; ctx.own({ dispose() { mesh.material = old; material.dispose(); } });
   return { get through() { return on.value[0]; }, set through(v) { on.value[0] = v; on.value[2] = fox.pos.y; on.value[3] = 1.6 / fox.scale; }, get outside() { return on.value[1]; }, set outside(v) { on.value[1] = v; if (v > 0) on.value[0] = 1; on.value[2] = fox.pos.y - 9; }, material };
 }

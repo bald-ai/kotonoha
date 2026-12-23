@@ -121,10 +121,10 @@ function roofSnow(g: Geo, w: number, d: number, eave: number, top: number, T: nu
     return [sg * ((a * w) / 2 + nx * r * t + over * 0.55), lerp(top, eave, a) + lerp(1, ny, r) * t - over * 0.75 - Math.abs(out) * 0.4, (vv - 0.5) * d + out];
   }, { kind: 'snow', color: SNOW });
 }
-interface Ends { g: Geo; sn: Geo }
+export interface Ends { g: Geo; sn: Geo }
 interface HouseOpts { seed?: number; snow?: number; plain?: boolean; plaster?: boolean; front?: (F: number) => void; frontSnow?: (F: number) => void }
-/** A steep house of the snow country. Front = the gable towards +Z. */
-function house({ g, sn }: Ends, h: HouseSpec, o: HouseOpts = {}): void {
+/** A steep house of the snow country. Front = the gable towards +Z. (The window at the end of the game looks out on the same village.) */
+export function house({ g, sn }: Ends, h: HouseSpec, o: HouseOpts = {}): void {
   const { w, d, wall } = h, tan = Math.tan(h.pitch * D), ov = 0.62, of = 0.62, th = 0.24, rise = (w / 2) * tan, ridge = wall + rise, yE = wall - ov * tan, k = th / Math.cos(h.pitch * D), X = w / 2 + ov, F = d / 2, r = rng((o.seed ?? 1) * 17);
   const place = (p: Part) => p.rotY(h.yaw * D).move(h.x, 0, h.z);
   place(g.group(() => {
