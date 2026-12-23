@@ -13,7 +13,7 @@ Every change below is done, unless it says *Open*. Lines of the narrator were ch
 |---|---|---|---|
 | 1 | Settings, page "The letter" (`set.furi.touch`, `set.english.tap`) | "When **I** touch a word", "When **I** ask". The first "I" of the game must be the last line of the Letter. This page can be opened in IV-4 before she has read it | "When you touch a word", "When you ask" |
 | 2 | Bag, 手 pushed onto 紙 before IV-3 | the answer came from the pot for all failures: "These two have nothing to say to each other." Untrue, and she remembers it. The right line (`fox.between`) had been written, and no code used it | "The fox sits down between the two. It is comfortable there." (`game.ts`, `join()`) |
-| 3 | IV-3, the last word | the hints said that the fox helps: "The fox does it for you". It must not help with its own name (STORY §2) | lines of their own: the woman from the boat points, the fox hides behind her legs (`s43.drops1`, `.drops2`, `.half1`, `.half2`, `.help3`) |
+| 3 | IV-3, the last word | the hints said that the fox helps: "The fox does it for you". It must not help with its own name (STORY §2) | lines of their own: the woman from the boat points, the fox hides behind her legs (`s43.drops1`, `.drops2`, `.half1`, `.half2`, `.paper1`, `.paper2`, `.help3`). For the last half: *The woman from the boat needs some paper. The fox makes itself small.* |
 | 4 | Settings, after a climb was pasted in (`save.ok`) | "**There you are.**" is the key line of III-4 (`name.3`). Whoever moves to another computer hears it from a settings page | "Welcome back. The snow kept your place." |
 | 5 | Settings (`set.furi`), note of へ | "kanji", "kana": two of the forbidden words of the classroom | "The small signs beside the big ones"; "The River Folk and the Lantern Folk write it the same way." |
 
@@ -51,6 +51,7 @@ The hint lines are built from a sentence and a name: "The fox is looking at the 
 | II-2 | round stone, rain stone · whirl on the small bowl · rock on the far bank · middle plank · mended sign | old round stone · spiral on the small bowl · rock on the other side · middle of the bridge · sign on the rock |
 | II-3 | little round tags, round tags · new plate on the ledge | small round signs · new word on the shelf |
 | II-4 | Find out why everybody is in towels. | Find out why they are all wearing towels. |
+| II-1, III-4, I-4 *(shorter)* | ferry that does not move · small dark lamp under the lowest branch · ring at the end of your scarf | boat that does not move · small dark lamp under the tree · end of your scarf |
 | III-1 | conductor, dark conductor, dark head · stone lever · chattering teeth · button that begins like them | girl with the cap · stone switch on the machine · teeth that say “su su su” · button that begins with “su” |
 | III-2 | old plate | old sign |
 | III-3 | square peg · first, third socket, socket in the middle · hollow in the chest · its forehead, its chest | square thing · first, third, middle hole in the robot’s chest · hole where a heart would be · the robot’s forehead, the robot’s chest |
@@ -99,6 +100,8 @@ One name for one thing, everywhere: **tag** (never slip), **sign** (never plate)
 
 Quotes are set as a printer sets them (“ ” ’) in all lines, and `words()` in `src/ui/dom.ts` now does it for the dictionary too (*It’s cold, isn’t it.*).
 
+Long hints lay on a sheet twice as wide as their text, with the fox on top of the first line. The sheet is now as wide as its lines and the fox stands beside them (`snug()` in `src/ui/tell.ts`); a hint may be a little wider than a line of the narrator, so most of them fit into two lines.
+
 ## 5. The ending and the giver's page
 
 - **The Letter**: the translation is right and was left alone. The drink of the giver was built by hand ("some beer"): now "Let’s have a beer." as in the last picture.
@@ -128,4 +131,4 @@ Counted in the code: most places have two to four lines and long pauses, I-1 has
 
 ## 9. How it was checked
 
-All changed places were played to the end without a browser when they landed (`tools/land.sh`), with type check, build and the tests for texts, fonts and rules. Seventeen of them were also played by the fox alone (`tools/dry.mjs <place> --help-only --read`): its help leads to the end everywhere, and I read every hint in the order in which she would see it. Photographed in a real browser: settings, settings of the letter, the giver's page behind its door, the empty sound pages; nothing is cut off and nothing runs over. Not looked at in a browser: the longer hint lines over the picture of each place.
+All changed places were played to the end without a browser when they landed (`tools/land.sh`), with type check, build and the tests for texts, fonts and rules. Seventeen of them were also played by the fox alone (`tools/dry.mjs <place> --help-only --read`): its help leads to the end everywhere, and I read every hint in the order in which she would see it. Photographed in a real browser: settings, settings of the letter, the giver's page behind its door, the empty sound pages; nothing is cut off and nothing runs over. The way of the giver was walked in a real browser with the landed build (`tools/giftcheck.mjs`): form, file, her copy, all in order. `tools/uicheck.mjs` at four window sizes: nothing cut off, nothing too small on a computer. The longest hints were looked at on their sheets and in III-3; not in every place.

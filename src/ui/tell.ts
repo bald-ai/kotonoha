@@ -39,6 +39,12 @@ export function signGloss(s: SignView, px: number, seed = 1): HTMLElement {
   return e;
 }
 
+/** A sentence that has to break is balanced, and leaves its sheet half empty: the sheet gets as wide as its lines. */
+function snug(sheet: HTMLElement, text: HTMLElement): void {
+  let a = Infinity, b = -Infinity; for (const w of text.querySelectorAll('.w')) { const r = w.getBoundingClientRect(); if (r.left < a) a = r.left; if (r.right > b) b = r.right; }
+  const spare = text.getBoundingClientRect().width - (b - a); if (spare > rem()) sheet.style.maxWidth = `${Math.ceil(sheet.offsetWidth - spare + 3)}px`;
+}
+
 export class Teller {
   private readonly line = el('div', 'narr');
   private readonly high = el('div', 'narr high');
@@ -65,7 +71,7 @@ export class Teller {
         for (const p of parts) { if (typeof p === 'string') { if (!p) continue; if (/^\s+$/.test(p)) { one.append(' '); continue; } const s = el('span', 'w', p); s.style.setProperty('--i', String(i++)); one.append(s); } else { const c = p.cloneNode(true) as HTMLElement; c.classList.add('w'); c.style.setProperty('--i', String(i++)); one.append(c); } }
       }
     }
-    strip.append(t); (o.high ? this.high : this.line).append(strip); d.show(strip); const side = o.high ? 'high' : 'line'; d.reserve(side, sheetTall(text));
+    strip.append(t); (o.high ? this.high : this.line).append(strip); snug(strip, t); d.show(strip); const side = o.high ? 'high' : 'line'; d.reserve(side, Math.max(3.4, strip.offsetHeight / rem()));
     return new Promise((done) => {
       let over = false;
       const end = () => { if (over) return; over = true; cancel(); if (this.stop === end) { this.stop = null; if (side === 'high' || !this.held) d.reserve(side, 0); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };

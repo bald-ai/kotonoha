@@ -361,7 +361,7 @@ export const STRINGS = {
   "gp.undo": "One stroke back",
   "gp.clear": "A clean sheet",
   "gp.how": "How to give it",
-  "gp.again": "If you play it yourself, make a fresh one for her after that. Every new copy begins with the closed envelope.",
+  "gp.again": "If you try it first, make a fresh one for her after that. Every new copy begins with the closed envelope.",
   "gp.web": "This page lies inside another page and cannot save a file. Download the game and open it on your computer. On the first picture, type the word giver, and you are here again.",
   "sys.more": "The path goes on from here. It is still being drawn.",
   "s15.goal.face": "Four words sit in the wrong places. Put them back.",

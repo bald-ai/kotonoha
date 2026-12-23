@@ -216,7 +216,7 @@ export class Play {
     g.leaf({ sign: '力', at: v.fallen, size: 0.40, lean: 0.75, thing: 'leaf beside the wall', when: () => is.lifted && this.leafUp, stand: up(120, 0.62) });
     // 力 is something one can wear. The ring is the end of her scarf
     g.ring({
-      id: 'scarf', at: { pos: this.ringAt }, r: 0.30, thing: 'ring at the end of your scarf', clue: { at: v.v.things.carved.at, name: 'warm stone in the wall' }, wants: ['力'],
+      id: 'scarf', at: { pos: this.ringAt }, r: 0.30, thing: 'end of your scarf', clue: { at: v.v.things.carved.at, name: 'warm stone in the wall' }, wants: ['力'],
       when: () => !this.show && !g.looking && (is.strong ? !!game.held() : is.heavy),
       about: { verb: 'wear', needs: '力', kanji: '力 is strength: it can be borrowed', funny: '大 makes her tall, and tall is not strong' },
       signs: { 力: async (a) => { if (is.strong) { this.her.hop(0.3); v.hopAll(0.1); audio.sfx('giantstep', { delay: 0.35 }); await this.ctx.wait(0.7); return; } await this.wear(); a.ring.solved(); } },
