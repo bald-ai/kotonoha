@@ -176,6 +176,8 @@ void main() {
   a *= vInk.z;
 #ifdef DEPTH
   a *= uFade;
+  { vec2 ed = min(gl_FragCoord.xy, uScreen - gl_FragCoord.xy) * (900.0 / uScreen.y); float e = min(ed.x, ed.y);      // the sheet ends here: writing stops short of the torn edge like everything else
+    if (e < 26.0) a *= smoothstep(-1.5, 2.5, e - 10.0 + (vnoise(gl_FragCoord.xy * 0.045) - 0.5) * 13.0); }
 #endif
   if (a < 0.004) discard;
   o = vec4(c * a, a);
