@@ -30,7 +30,7 @@ const REST: V3 = [0, -0.95, 0], HOLD: V3 = [0, -0.55, 0], LEAN = -0.10, SCALE = 
 
 const CUP = { koohii: 'mug', kokoa: 'mug', ocha: 'bowl', wain: 'wine', biiru: 'beer' } as const;
 /** What lights the page: the night (red, green, blue), the lantern below on the left, the leaves above. */
-const LIGHT = { night: [0.93, 0.945, 0.985, 0.30, 0.20, 0.07, 0], alone: [0.72, 0.75, 0.86, 0.46, 0.31, 0.11, 0], tree: [0.90, 0.885, 0.89, 0.30, 0.20, 0.07, 0.28] } as const;
+const LIGHT = { night: [0.93, 0.945, 0.985, 0.30, 0.20, 0.07, 0], alone: [0.72, 0.75, 0.86, 0.46, 0.31, 0.11, 0], tree: [0.90, 0.90, 0.92, 0.20, 0.14, 0.06, 0.24] } as const;
 
 /** What a word has left in the night once it has been read. */
 const WORD_IS: Partial<Record<string, Partial<NightState>>> = { 'l1:yoru': { stars: 1 }, 'l2:yama': { hill: 1 }, 'l2:kawa': { river: 1 }, 'l5:ki': { tree: 1 }, 'l5:hayashi': { grove: 1 }, 'l5:mori': { wood: 1 }, 'l7:tsuki': { moon: 1 }, 'l11:koohii': { steam: 1 }, 'l8:anata': { name: 1 } };
@@ -88,7 +88,7 @@ class Reading {
   private readonly l = new Float32Array(7); private readonly l0 = new Float32Array(7);
   /** The light on the page glides from one mood to the next. */
   private lights(to: keyof typeof LIGHT, s = 0): void {
-    const { page } = this.s, b = LIGHT[to], put = (k: number): void => { for (let i = 0; i < 7; i++) this.l[i] = this.l0[i] + (b[i] - this.l0[i]) * k; const l = this.l; page.sky(l[0], l[1], l[2]); page.lamp([-6, -3, 5], 9, [l[3], l[4], l[5]]); page.above(1, 0.86, 0.74, l[6]); };
+    const { page } = this.s, b = LIGHT[to], put = (k: number): void => { for (let i = 0; i < 7; i++) this.l[i] = this.l0[i] + (b[i] - this.l0[i]) * k; const l = this.l; page.sky(l[0], l[1], l[2]); page.lamp([-6, -3, 5], 9, [l[3], l[4], l[5]]); page.above(1, 0.95, 0.95, l[6]); };
     this.l0.set(this.l); if (s <= 0) put(1); else void this.ctx.tween(s, put, ease.soft);
   }
 
@@ -113,7 +113,7 @@ class Reading {
     if (n > 0) { const w = this.order[Math.min(n, this.order.length) - 1]; for (const l of page.layout.lines) if (l.first + l.count - 1 < w.i || (this.order.indexOf(page.layout.words[l.first + l.count - 1]) < n)) this.settle(l.i); if (n >= this.word('l4')) for (const t of words) night.rise(t, [0, 0, 0], LONG_AGO, 0.86); }
     const inside = p === 'inside' || p === 'walk' || p === 'back';
     if (inside) { page.open = 1; hands.glow = 0; night.set({ light: p === 'inside' ? 0.10 : 1, moon: p === 'inside' ? 0 : 1, steam: 0, ...(p === 'inside' && last.words < this.word('l8') ? { name: 0 } : {}) }); }
-    if (p === 'walk' || p === 'back') { night.set({ bloom: 1, light: 1, feast: 0.3 }); }
+    if (p === 'walk' || p === 'back') { night.set({ bloom: 1, light: 1, feast: 1 }); this.s.snow.petals = 0.6; } else this.s.snow.petals = 0;
     this.ctx.cam.cut(inside ? (p === 'inside' ? 'close' : 'bloom') : n >= this.word('l3') + 1 ? 'far' : 'main');
     audio.scene(null); audio.loop('snow', 0.6);
   }
@@ -210,7 +210,7 @@ class Reading {
       case 'l9': snow.freeze(); audio.hush(0, 0.4); audio.loop('snow', 0, 0.4); before = 2.0; after = 0.4; break;           // two seconds of nothing at all
       case 'l10': { // four seconds of nothing at all. Then the English, small. Then every word at once
         await wait(4); this.over.caption(l.english); await wait(1.5);
-        this.cam('bloom', 5); this.lights('tree', 3); night.lonely = 0; night.go({ light: 1, moon: 1 }, 1.6); night.go({ bloom: 1, wood_: 1 }, 4.2, { delay: 0.3, ease: ease.soft }); snow.speed = 1; audio.hush(1, 1.5); audio.cue('dear'); audio.sfx('leaves', { gain: 0.5, delay: 0.4 }); audio.loop('snow', 0.6); await wait(5); if (last.d.again) { await this.over.narrate(str('re.love')); await wait(0.6); await this.over.narrate(str('re.you')); } return; }
+        this.cam('bloom', 5); this.lights('tree', 3); night.lonely = 0; night.go({ light: 1, moon: 1 }, 1.6); night.go({ bloom: 1, wood_: 1 }, 4.2, { delay: 0.3, ease: ease.soft }); snow.speed = 1; void ctx.tween(6, (k) => { snow.petals = 0.6 * k; }, ease.linear); audio.hush(1, 1.5); audio.cue('dear'); audio.sfx('leaves', { gain: 0.5, delay: 0.4 }); audio.loop('snow', 0.6); await wait(5); if (last.d.again) { await this.over.narrate(str('re.love')); await wait(0.6); await this.over.narrate(str('re.you')); } return; }
       default: break;
     }
     await wait(before); if (!englishOnTap()) this.over.caption(l.english); await wait(after);

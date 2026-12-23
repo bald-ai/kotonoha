@@ -73,7 +73,7 @@ void main() {
 }`;
 const LEAF_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + NOISE + INK_READ + INK_TILE + /* glsl */ `
 in vec2 vQ; flat in vec4 vC; flat in vec4 vL; flat in vec4 vM; flat in vec3 vT; out vec4 o;
-uniform sampler2D uPaperT;
+uniform sampler2D uPaperT; uniform vec4 uN2_;
 void main() {
   if (behind()) discard;
   vec2 p = vQ; float L = vL.x, W = vL.y, S = vL.w, px = length(vec2(dFdx(p.x), dFdy(p.y))) * 1.1, on = vM.x;
@@ -89,7 +89,7 @@ void main() {
   T = mix(T, vec3(1., .74, .32), vM.w * .55 * (1. - fl)); float vein = smoothstep(px * 1.4, 0., abs(p.x + .02 * sin(p.y * 9.))) * .22, f = texture(uPaperT, p * .35 + vM.z).g;
   C = 1.06 * mix(vec3(1., .955, .85), T, .13 + .37 * smoothstep(.10, .52, abs(p.x) / W + .10 * abs(p.y) / L)) * (.90 + .16 * smoothstep(W * .5, 0., abs(p.x)) + f * .12 - vein * .7 * (1. - fl));
   C *= mix(vec3(1.), vec3(1.02, .90, .64), vM.w * .85 * (1. - fl));
-  if (fl > 0.) { float r = length(p) / (.6 * S); vec3 F = mix(vec3(1., .80, .84), vec3(1., .985, .96), smoothstep(.12, .62, r)); F = mix(F, vec3(1., .82, .46), smoothstep(.20, .12, r)); C = mix(C, F * 1.06, smoothstep(.1, .8, fl)); T = mix(T, vec3(1., .86, .80), fl); }
+  if (fl > 0.) { float r = length(p) / (.6 * S); vec3 F = mix(vec3(.98, .56, .66), vec3(1., .90, .91), smoothstep(.10, .66, r)); F *= mix(vec3(1.), vec3(.86, .72, .84), smoothstep(.35, 1., vM.z) * .85); F = mix(F, vec3(1., .80, .42), smoothstep(.20, .12, r)); C = mix(C, F, smoothstep(.1, .8, fl)); T = mix(T, vec3(.80, .46, .54), fl); glow *= 1. - .45 * fl; }
   // the word it carries
   float n = vL.z; if (n > .5 && fl < .95) {
     float gs = (n < 1.5 ? .58 : n < 2.5 ? .46 : .385) * S, st = gs * .98, i = floor((n * st * .5 - p.y) / st);
@@ -97,7 +97,7 @@ void main() {
       vec2 b = vec2(p.x / gs + .5, fract((n * st * .5 - p.y) / st) * (st / gs) + (1. - st / gs) * .5); b = form < .5 ? b : form < 1.5 ? vec2(b.y, 1. - b.x) : b + vec2(-.13, .10);      // written downwards: the long mark stands up, small signs move to the upper right
       vec4 g = texture(tInk, inkUv(b, slot), -.7); float bx = px / gs; Ink k = readInk(g, bx, 1., .5, .0); C = mix(C, mix(vec3(.16, .10, .13), vT * vec3(.34, .22, .20), .55), k.cover * smoothstep(.02, .5, k.load) * .92 * (1. - fl)); }
   }
-  a = in_ * .94; vec3 col = C * a * min(on, 1.25) + T * glow * (1. - in_) * on * .85 + T * in_ * max(on - 1., 0.) * .25;
+  on = mix(on, uN2_.y * .98, fl * .9); a = in_ * .94; vec3 col = C * a * min(on, 1.25) + T * glow * (1. - in_) * on * .85 + T * in_ * max(on - 1., 0.) * .25;
   o = vec4(col, a * min(1., on * 1.4)) * uFade; if (o.a < .002 && dot(o.rgb, vec3(1.)) < .004) discard;
 }`;
 
@@ -136,7 +136,7 @@ void main() {
   gl_Position = vec4(2., 2., 2., 1.); float r = iB.z, k = 0., s = iA.w; vec3 p = iA.xyz, c = vec3(1.); float tw = .5 + .5 * sin(uTime * (.8 + 2.2 * r) + r * 90.);
   if (iB.x < .5) { k = smoothstep(iB.y * .7, iB.y * .7 + .3, uN0.x) * (.35 + .65 * tw * tw); c = mix(vec3(.80, .88, 1.), vec3(1., .90, .68), iB.w); }
   else if (iB.x < 1.5) { k = smoothstep(iB.y, iB.y + .08, uN1.z) * (.55 + .45 * tw); s *= 1. + .8 * exp(-pow((uN1.z - iB.y - .06) * 22., 2.)); c = iB.w < .34 ? vec3(1., .56, .40) : iB.w < .67 ? vec3(.56, .80, 1.) : vec3(1., .80, .40); c = mix(c, vec3(1., .90, .80), uN2.x * .8); k *= 1. + .5 * uN2.x; }
-  else if (iB.x < 2.5) { float b = iB.y * .55 + r * .14; k = smoothstep(b, b + .22, uN2.x) * (.88 + .12 * tw); s *= smoothstep(b, b + .30, uN2.x) * (1. + .25 * sin(clamp((uN2.x - b) / .3, 0., 1.) * 3.14)); c = mix(vec3(1., .985, .97), vec3(1., .84, .86), iB.w * .7); p.x += sin(uTime * .6 + r * 40.) * .05; }
+  else if (iB.x < 2.5) { float b = iB.y * .55 + r * .14; k = smoothstep(b, b + .22, uN2.x) * (.88 + .12 * tw); s *= smoothstep(b, b + .30, uN2.x) * (1. + .25 * sin(clamp((uN2.x - b) / .3, 0., 1.) * 3.14)); c = mix(vec3(1., .92, .93), vec3(.93, .64, .74), iB.w * iB.w * .95) * (.80 + .20 * fract(r * 7.)); p.x += sin(uTime * .6 + r * 40.) * .05; }
   else { float t = uN0.w * 1.5 - r * .5; if (t <= 0. || t >= 1.) return; float e = t * t * (3. - 2. * t); vec3 q = mix(uHands.xyz, uHands.xyz * vec3(-1., 1., 1.), step(.5, fract(r * 57.))); p = mix(p, q, vec3(e, t * t * .6 + e * .4, e)); p.x += sin(t * 9. + r * 30.) * .4 * (1. - t); k = smoothstep(0., .1, t) * smoothstep(1., .86, t) * 1.3; c = vec3(1., .86, .56); }
   if (k <= .004) return;
   vP = position; vK = vec4(iB.x, k * uN2.y * (iB.x > .5 && iB.x < 2.5 ? mix(1., 1. - uAir_.w, 1.) : 1.), r, iB.w); vC = c; vec4 v = viewMatrix * vec4(p, 1.); v.xy += position * s; gl_Position = projectionMatrix * v;
@@ -147,7 +147,7 @@ void main() {
   float r = length(vP); if (r > 1. || behind()) discard; float k = vK.y; vec3 c = vC;
   if (vK.x > 1.5 && vK.x < 2.5) {
     float th = atan(vP.x, vP.y) + vK.z * 7., pt = .60 + .32 * pow(abs(cos(th * 2.5)), .6), d = r - pt, a = smoothstep(.07, -.05, d); vec3 q = mix(c * vec3(1., .86, .88), c, smoothstep(.1, .55, r)); q = mix(q, vec3(1., .80, .42), smoothstep(.20, .10, r));
-    float g = exp(-max(d, 0.) * 7.) * .30 * (1. - r); o = vec4(q * a * .97 + c * g * (1. - a), a * .92) * k * uFade; return;
+    float g = exp(-max(d, 0.) * 7.) * .10 * (1. - r); o = vec4(q * a * .97 + c * g * (1. - a), a * .95) * k * uFade; return;
   }
   float g = pow(1. - r, 2.6) * .55 + smoothstep(.34, .10, r); if (vK.x < .5) { vec2 q = abs(vP); g = smoothstep(.30, .05, r) + .5 * smoothstep(.10, .0, min(q.x, q.y)) * (1. - r) * (1. - r) * step(.55, vK.z); }
   o = vec4(c * g * k, g * k * .25) * uFade;
@@ -223,15 +223,18 @@ void main() {
 
 // ───────────────────────────────────────── snow with a clock of its own: it can stand still
 const SNOW_VERT = HEAD + /* glsl */ `
-in vec2 position; in vec4 iS; uniform vec4 uSnow; uniform vec3 uBoxA; uniform vec3 uBoxB; out vec2 vP; out float vA;    // uSnow: clock, wind, amount, size
+in vec2 position; in vec4 iS; uniform vec4 uSnow; uniform vec3 uBoxA; uniform vec3 uBoxB; uniform vec4 uTintS; out vec2 vP; out float vA; flat out vec3 vR;    // uSnow: clock, wind, amount, size · uTintS.w: how many of them are petals
 void main() {
   vec3 z = uBoxB - uBoxA; float t = uSnow.x, big = iS.w; vec3 p = iS.xyz * z + vec3(t * uSnow.y, -t * (.55 + .5 * fract(iS.w * 9.)), 0.); p.xz += .5 * vec2(sin(t * (.5 + iS.y) + iS.z * 40.), cos(t * (.4 + iS.z) + iS.x * 40.));
   p = mod(p, z); vec3 q = p / z; float edge = smoothstep(0., .06, q.x) * smoothstep(1., .94, q.x) * smoothstep(0., .08, q.y) * smoothstep(1., .94, q.y); p += uBoxA;
-  vec4 v = viewMatrix * vec4(p, 1.); v.xy += position * uSnow.w * (.45 + 1.2 * big * big * big) * edge; vP = position; vA = step(fract(iS.w * 31.), uSnow.z) * edge * (.45 + .5 * big); gl_Position = projectionMatrix * v;
+  float pet = step(fract(iS.w * 17.3), uTintS.w), an = t * (.8 + 1.6 * iS.x) + iS.y * 40.; vR = vec3(cos(an), sin(an), pet * (.62 + .38 * sin(t * (1.3 + iS.z) + iS.x * 30.)));
+  vec4 v = viewMatrix * vec4(p, 1.); v.xy += position * uSnow.w * mix(.45 + 1.2 * big * big * big, 1.5 + .9 * big, pet) * edge; vP = position; vA = step(fract(iS.w * 31.), uSnow.z) * edge * (.45 + .5 * big); gl_Position = projectionMatrix * v;
 }`;
 const SNOW_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + /* glsl */ `
-in vec2 vP; in float vA; out vec4 o; uniform vec4 uTintS;
-void main() { float r = length(vP); if (r > 1. || vA < .01 || behind()) discard; float a = smoothstep(1., .35, r) * vA; o = vec4(uTintS.rgb * a, a) * uFade; }`;
+in vec2 vP; in float vA; flat in vec3 vR; out vec4 o; uniform vec4 uTintS;
+void main() { float r = length(vP), pet = step(.01, vR.z); if (r > 1. || vA < .01 || behind()) discard; float a = smoothstep(1., .35, r) * vA; vec3 c = uTintS.rgb;
+  if (pet > .5) { vec2 q = vec2(vP.x * vR.x + vP.y * vR.y, vP.y * vR.x - vP.x * vR.y); q.x /= .35 + .55 * vR.z; float e = length(q * vec2(1.25 + .5 * q.y, 1.05)) + .30 * smoothstep(.16, .0, abs(q.x)) * smoothstep(.5, 1., q.y); a = smoothstep(1., .84, e) * min(1., vA * 1.8); c = mix(vec3(1., .74, .81), vec3(1., .93, .94), smoothstep(-.7, .8, q.y)); }
+  o = vec4(c * a, a) * uFade; }`;
 
 // ───────────────────────────────────────── the snow it all stands on: painted, not lit; the trees lay their light on it
 const GROUND_VERT = GLOBALS + /* glsl */ `
@@ -284,15 +287,17 @@ export const lightMaterial = (vertexShader: string, fragmentShader: string, unif
 
 /** Falling snow that listens: speed 1 falls, 0 hangs in the air. */
 export class Snow {
-  readonly mesh: Mesh; private readonly u = new Vector4(40, 0.35, 1, 0.075); speed = 1; private now = 1;
+  readonly mesh: Mesh; private readonly u = new Vector4(40, 0.35, 1, 0.075); speed = 1; private now = 1; private readonly tint = new Vector4(0.93, 0.96, 1, 0);
   constructor(ctx: SceneCtx, o: { from: V3; to: V3; n?: number; size?: number; amount?: number; layer?: 'letters' | 'fx' }) {
     const g = quad(), n = o.n ?? 420, d = new Float32Array(n * 4), r = rng(91); for (let i = 0; i < d.length; i++) d[i] = r();
     g.setAttribute('iS', new InstancedBufferAttribute(d, 4)); g.instanceCount = n; this.u.w = o.size ?? 0.075; this.u.z = o.amount ?? 1;
-    this.mesh = new Mesh(g, lightMaterial(SNOW_VERT, SNOW_FRAG, { uSnow: { value: this.u }, uBoxA: { value: new Vector3(...o.from) }, uBoxB: { value: new Vector3(...o.to) }, uTintS: { value: new Vector4(0.93, 0.96, 1, 0) }, uTime: U.uTime, ...hideUniforms(ctx) }));
+    this.mesh = new Mesh(g, lightMaterial(SNOW_VERT, SNOW_FRAG, { uSnow: { value: this.u }, uBoxA: { value: new Vector3(...o.from) }, uBoxB: { value: new Vector3(...o.to) }, uTintS: { value: this.tint }, uTime: U.uTime, ...hideUniforms(ctx) }));
     stage(ctx, this.mesh);
     ctx.onUpdate((dt) => { this.now += (this.speed - this.now) * (1 - Math.exp(-dt * 7)); if (this.now < 0.004 && this.speed === 0) this.now = 0; this.u.x += dt * this.now; });
   }
   set amount(v: number) { this.u.z = v; }
+  /** 0..1 of the flakes are petals. */
+  set petals(v: number) { this.tint.w = v; }
   /** Stops within the next frame. */
   freeze(): void { this.speed = 0; }
 }
@@ -380,7 +385,7 @@ export class Night {
     const g = quad(), attr = (n: number) => { const a = new InstancedBufferAttribute(new Float32Array(capacity * n), n); a.setUsage(DynamicDrawUsage); return a; };
     this.iA = attr(4); this.iB = attr(4); this.iC = attr(4); this.iD = attr(4); for (let i = 0; i < capacity; i++) this.iA.setW(i, 1e9);
     g.setAttribute('iA', this.iA); g.setAttribute('iB', this.iB); g.setAttribute('iC', this.iC); g.setAttribute('iD', this.iD); g.instanceCount = capacity;
-    this.leaves = new Mesh(g, lightMaterial(LEAF_VERT, LEAF_FRAG, { ...common, ...this.atlas.uniforms }));
+    this.leaves = new Mesh(g, lightMaterial(LEAF_VERT, LEAF_FRAG, { ...common, uN2_: { value: this.n2 }, ...this.atlas.uniforms }));
     stage(ctx, this.leaves);
     const flowers = stage(ctx, part(farEnd, bloomEnd)), pour = put(part(bloomEnd, A.length / 4));
     const mist = put(new Mesh(plane(26, 14, [0, 1.2, 3.2], 1), lightMaterial(SHEET_VERT, MIST_FRAG, { ...common, uMist: { value: this.mist } })));
