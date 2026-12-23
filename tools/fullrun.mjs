@@ -22,7 +22,9 @@ import { errors, ledger, playFile, reload, stepsOf, Stuck } from './player.mjs';
 
 const o = args(), me = fileURLToPath(import.meta.url), MAIL = '/home/claude/mail', KNOWN = '/tmp/kotonoha.fullrun.known.json';
 const def = JSON.parse(fs.readFileSync(path.join(root, 'tools/releases.json'), 'utf8'))[String(o.release ?? 'partial-1')];
-const scenes = o.scenes ? String(o.scenes).split(',') : def.scenes, runs = Number(o.runs ?? 1);
+const wanted = o.scenes ? String(o.scenes).split(',') : def.scenes, runs = Number(o.runs ?? 1);
+// With --go-on places that are not in this tree yet are left out (and the verdict is NOT YET).
+const missing = o.file ? [] : wanted.filter((id) => !fs.existsSync(path.join(root, 'src/scenes', `${id}.ts`))), scenes = o['go-on'] ? wanted.filter((id) => !missing.includes(id)) : wanted;
 const file = o.file ? path.resolve(String(o.file)) : path.join(root, 'dist/fullrun.html');
 if (!o.dry && !process.env.KOTONOHA_SLOT) {
   if (!o.file && !o['no-build']) await build({ quiet: true, out: file, scenes, release: { name: String(o.release ?? 'partial-1'), title: def.title, line: def.line, small: '' } });
@@ -33,7 +35,8 @@ const session = o.dry ? await (await import('./dry.mjs')).player({ size: String(
 let build0 = o.dry ? 'this tree, dry' : path.basename(file); // in a browser: as the postcard calls it, as soon as a page is open
 const time = () => new Date().toLocaleTimeString('sv-SE', { timeZone: 'Europe/Prague' }).slice(0, 5);
 const say = (t) => console.log(`${time()}  ${t}`);
-const result = { file: o.dry ? 'dry' : file, scenes, runs: [], soak: null, ok: true };
+const result = { file: o.dry ? 'dry' : file, scenes, missing, runs: [], soak: null, ok: !missing.length };
+if (missing.length) say(`not in this tree yet: ${missing.join(', ')}`);
 
 /** Tell the owner, but only once for the same thing. */
 function mail(scene, text) {

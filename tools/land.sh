@@ -1,11 +1,21 @@
 #!/usr/bin/env bash
 # Run inside your worktree with everything committed. Rebase -> check -> build -> the tests that matter -> fast-forward main (under a lock).
 # `tools/land.sh --all` runs every test (the lead does that regularly).
+# Before it waits for the lock it plays every place you changed that has a play file (tools/dry.mjs, no browser, about 20 s), so that main stays playable.
+# `tools/land.sh --wip` lands a place that cannot be played to its end yet; the release lead gets a line about it.
 set -euo pipefail
 root=/home/claude/kotonoha
 branch=$(git rev-parse --abbrev-ref HEAD)
 [ "$branch" != "main" ] || { echo "run this from your own worktree"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "commit your changes first:"; git status --short | head; exit 1; }
+for id in $(git diff --name-only "$(git merge-base main HEAD)" HEAD -- src/scenes test/play | sed -E 's#^(src/scenes|test/play)/##; s#[.-].*$##' | sort -u); do
+  [ -f "test/play/$id.txt" ] && [ -f "src/scenes/$id.ts" ] && [ -f tools/dry.mjs ] || continue
+  if ! nice -n 6 timeout 600 node tools/dry.mjs "$id" >"/tmp/play.$branch.log" 2>&1; then
+    why=$(grep -m1 STUCK "/tmp/play.$branch.log" || tail -1 "/tmp/play.$branch.log")
+    [ "${1:-}" = "--wip" ] || { echo "PLAY FAILED, not landed: $why"; echo "(node tools/dry.mjs $id --verbose shows every step. Not finished yet and you want it on main anyway? tools/land.sh --wip)"; exit 1; }
+    echo "$(date +%H:%M) land.sh: $branch landed $id with --wip: ${why:0:300}" >>/home/claude/mail/release.md
+  fi
+done
 exec 9>/tmp/kotonoha.land.lock
 echo "waiting for the landing lock…"; flock 9
 git rebase main >/tmp/rebase.$branch.log 2>&1 || { echo "REBASE CONFLICT: resolve, git rebase --continue, run land again"; tail -20 /tmp/rebase.$branch.log; exit 1; }
