@@ -14,8 +14,9 @@ while true; do
     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then first=$t; break; fi
     rm -f "$t" # its owner is gone
   done
-  if [ "$first" = "$ticket" ] || [ ! -e "$ticket" ]; then
-    for i in $(seq 1 $N); do
+  from=9; [ "$first" = "$ticket" ] || [ ! -e "$ticket" ] && from=1; [ $from = 9 ] && [ $N = 3 ] && from=3 # the fast lane never waits for the others
+  if [ $from -le $N ]; then
+    for i in $(seq $from $N); do
       exec 8>"$L.$i"
       if flock -n 8; then rm -f "$ticket"; nice -n $easy "$@"; rc=$?; flock -u 8; exit $rc; fi
       exec 8>&-
