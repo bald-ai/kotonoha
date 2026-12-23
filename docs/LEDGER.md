@@ -4,7 +4,7 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-996 entries.
+1004 entries.
 
 ## What is new in each place
 | Place | Pictures | Signs with a sound | Words |
@@ -14,7 +14,7 @@ What the player really met, where and how often, is recorded while playing: `led
 | Shrine of Sun and Moon | 日 月 火 水 明 炎 晶 杲 杳 東 | – | – |
 | The Grove | 林 森 休 本 仙 | – | – |
 | Rice terraces | 田 力 男 女 子 好 畑 犬 | – | – |
-| The Great Gate | 門 口 耳 手 問 聞 間 開 閂 閉 閃 閑 閊 | – | – |
+| The Great Gate | 門 口 耳 手 問 聞 間 開 閂 閉 閃 閑 閊 土 金 | – | – |
 | The Ferry | 上 下 島 | や ま か わ き ひ と つ ふ た み っ ず に あ な い る し ょ う ゆ が は の へ | やま · かわ · き · ひとつ · ふたつ · みっつ · つき · みず · みみ · にわ · かに · わに · あなた · いる · いきましょう · ない · ゆき · たかい · が · は · の · へ |
 | Echo Pools | 橋 紙 花 雨 雲 雫 雷 | も り ち ら お こ ん く て め だ さ む で す | ひと · いし · ひ · ひ · はやし · もり · た · ちから · おとこ · おんな · こ · もん · くち · て · はな · あめ · かみ · おりがみ · はし · この · しま · ください · さむい · め · おおきい · ちいさい · です |
 | The Paper Theatre | 朝 夜 雪 来 | ね よ じ え を | やすむ · すき · きつね · よむ · かく · ある · また · でも · だから · きました · いっしょに · はじめましょう · おわり · いいえ · みる · うえ · した · なか · よる · あさ · を · に · と · も |
@@ -300,6 +300,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | 閃 | ひらめ(く) | flash | a1.gate (extra) |
 | 閑 | かん | quiet; leisure | a1.gate (extra) |
 | 閊 | つか(える) | stuck | a1.gate (extra) |
+| 土 | つち, ど | earth, soil | a1.gate (extra) |
+| 金 | きん, かね | gold, metal; money | a1.gate (extra) |
 | 上 | うえ, かみ | up, above; on top | a2.ferry |
 | 下 | した, しも | down, below; under | a2.ferry |
 | 島 | しま | island | a2.ferry (extra) |
@@ -412,10 +414,16 @@ On the twelve-place spine; the last column is its home in the full game.
 | て | te | hand | picture a1.gate, sound a2.pools |
 | 火山 | かざん · kazan | volcano | picture a1.grove |
 | かざん | kazan | volcano | picture a1.grove |
+| 山火 | さんか · sanka | wildfire | picture a1.grove |
+| さんか | sanka | wildfire | picture a1.grove |
+| 山水 | さんすい · sansui | landscape | picture a1.shrine |
+| さんすい | sansui | landscape | picture a1.shrine |
 | 休火山 | きゅうかざん · kyuukazan | sleeping volcano | picture a1.grove |
 | きゅうかざん | kyuukazan | sleeping volcano | picture a1.grove |
 | 明日 | あした · ashita | tomorrow | picture a1.shrine |
 | あした | ashita | tomorrow | picture a1.shrine |
+| 天の川 | あまのがわ · amanogawa | the Milky Way | picture a1.shrine |
+| あまのがわ | amanogawa | the Milky Way | picture a1.shrine |
 | 休日 | きゅうじつ · kyuujitsu | day off | picture a1.grove |
 | きゅうじつ | kyuujitsu | day off | picture a1.grove |
 | 森林 | しんりん · shinrin | woodland | picture a1.grove |

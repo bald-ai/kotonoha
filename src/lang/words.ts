@@ -64,8 +64,11 @@ const ROWS: readonly Row[] = [
 
   // ── Real words made of Act I kanji. Side by side, not fused.
   ['kazan', '火山', 'かざん', 'kazan', 'volcano', 'noun', 'extra', 'a1.grove', '', 1, 'fire mountain'],
+  ['sanka', '山火', 'さんか', 'sanka', 'wildfire', 'noun', 'extra', 'a1.grove', '', 1, 'mountain fire', 'The last sign says what a thing is: 火山 is a mountain, 山火 is a fire. The everyday word is 山火事.'],
+  ['sansui', '山水', 'さんすい', 'sansui', 'landscape', 'noun', 'extra', 'a1.shrine', '', 1, 'mountain water', 'The old word for ink paintings of mountains and rivers. You are standing in one.'],
   ['kyuukazan', '休火山', 'きゅうかざん', 'kyuukazan', 'sleeping volcano', 'noun', 'extra', 'a1.grove', '', 1, 'resting fire mountain', 'An older word, still loved. Volcanologists prefer not to promise that a volcano is asleep.'],
   ['ashita', '明日', 'あした', 'ashita', 'tomorrow', 'noun', 'extra', 'a1.shrine', '', 0, 'bright day'],
+  ['amanogawa', '天の川', 'あまのがわ', 'amanogawa', 'the Milky Way', 'noun', 'extra', 'a1.shrine', '', 1, 'river of heaven'],
   ['kyuujitsu', '休日', 'きゅうじつ', 'kyuujitsu', 'day off', 'noun', 'extra', 'a1.grove', '', 0, 'rest day'],
   ['shinrin', '森林', 'しんりん', 'shinrin', 'woodland', 'noun', 'extra', 'a1.grove', '', 1, 'forest grove'],
   ['suiden', '水田', 'すいでん', 'suiden', 'flooded rice field', 'noun', 'extra', 'a1.terraces', '', 1, 'water field'],
@@ -206,6 +209,20 @@ export const WORDS: readonly Word[] = ROWS.map((r) => {
 });
 
 const BY_ID: ReadonlyMap<string, Word> = new Map(WORDS.map((w) => [w.id, w]));
+
+/**
+ * The week. Each day belongs to something in the sky or on the ground; calendars print only the one sign.
+ * It is the same old idea as in Sunday, Monday, Saturday: sun, moon and the planets.
+ */
+export const WEEK: ReadonlyArray<{ kanji: string; word: string; kana: string; romaji: string; english: string; day: 0 | 1 | 2 | 3 | 4 | 5 | 6; is: string }> = [
+  { kanji: '日', word: '日曜日', kana: 'にちようび', romaji: 'nichiyoubi', english: 'Sunday', day: 0, is: 'sun day' },
+  { kanji: '月', word: '月曜日', kana: 'げつようび', romaji: 'getsuyoubi', english: 'Monday', day: 1, is: 'moon day' },
+  { kanji: '火', word: '火曜日', kana: 'かようび', romaji: 'kayoubi', english: 'Tuesday', day: 2, is: 'fire day' },
+  { kanji: '水', word: '水曜日', kana: 'すいようび', romaji: 'suiyoubi', english: 'Wednesday', day: 3, is: 'water day' },
+  { kanji: '木', word: '木曜日', kana: 'もくようび', romaji: 'mokuyoubi', english: 'Thursday', day: 4, is: 'tree day' },
+  { kanji: '金', word: '金曜日', kana: 'きんようび', romaji: "kin'youbi", english: 'Friday', day: 5, is: 'gold day' },
+  { kanji: '土', word: '土曜日', kana: 'どようび', romaji: 'doyoubi', english: 'Saturday', day: 6, is: 'earth day' },
+];
 
 /** Throws on an unknown id, so that a typo never reaches the screen. */
 export function word(id: string): Word {

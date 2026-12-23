@@ -63,6 +63,16 @@ test('words: ids are unique, romaji agrees with the kana', () => {
   }
 });
 
+test('the week: seven days, in order, readings agree', () => {
+  assert.deepEqual(L.WEEK.map((d) => d.day), [0, 1, 2, 3, 4, 5, 6]);
+  for (const d of L.WEEK) {
+    assert.equal(L.toRomaji(d.kana), d.romaji);
+    assert.equal(d.word, `${d.kanji}曜日`);
+    assert.ok(L.kanji(d.kanji), d.kanji);
+  }
+  assert.equal(L.WEEK[new Date(2026, 11, 24).getDay()].is, 'tree day', 'Christmas Eve 2026 is a Thursday');
+});
+
 test('words: every kanji they use has an entry', () => {
   for (const w of L.WORDS) for (const c of w.kanji ?? '') if (L.isKanji(c)) assert.ok(L.kanji(c), `${w.id}: ${c}`);
 });
@@ -152,7 +162,8 @@ test('fusions: every result exists, sun and tree depend on the arrangement, ugly
   assert.equal(is(['川', '川']), undefined);
   assert.equal(L.joinKanji(['火', '山'])?.id, 'kazan');
   assert.equal(L.joinKanji(['休', '火', '山'])?.id, 'kyuukazan');
-  assert.equal(L.joinKanji(['山', '火']), undefined);
+  assert.equal(L.joinKanji(['山', '火'])?.id, 'sanka', 'the last sign says what it is');
+  assert.equal(L.joinKanji(['川', '火']), undefined);
 });
 
 test('echo pool: 80+ words, spellings and romaji agree, homophones are real groups', () => {

@@ -258,6 +258,16 @@ export const KANJI: readonly Kanji[] = [
     layout: 'in', parts: [p('門'), p('山')], story: { truth: 'history', text: 'A mountain in a gateway: stuck.' },
   },
 
+  {
+    char: '土', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['earth, soil'], readings: [kun('つち'), on('ど')], strokes: 3,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A lump of earth, sitting on the ground.' },
+  },
+  {
+    char: '金', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['gold, metal', 'money'], readings: [on('きん'), kun('かね')], strokes: 8,
+    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a roof, and two nuggets hidden in the earth below it.' },
+    note: 'The two dots may really have been bits of metal.',
+  },
+
   // ───────────────────────── Act II · The Ferry
   {
     char: '上', act: 2, scene: 'a2.ferry', tier: 'core', meanings: ['up, above', 'on top'], readings: [kun('うえ'), kun('かみ')], strokes: 3,
