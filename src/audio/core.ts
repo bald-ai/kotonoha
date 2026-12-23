@@ -6,7 +6,7 @@ import { Behind, echo, type Echo } from './behind.ts';
 import { piece } from './cues.ts';
 import { smooth } from './dsp.ts';
 import type { SceneMusic } from './names.ts';
-import { BLOCK, Orchestra, Rack } from './orchestra.ts';
+import { BLOCK, Orchestra, players, Rack } from './orchestra.ts';
 import { LOOP_SOUNDS, SOUNDS, brushLoop } from './sfx.ts';
 import { impulse, type SpaceId } from './space.ts';
 import { THEMES } from './themes/index.ts';
@@ -24,12 +24,17 @@ export type Ask =
   | { t: 'set'; id: number; layers?: number; mood?: string; near?: string; folk?: number; heat?: number }
   | { t: 'drop'; id: number }
   | { t: 'pull'; id: number; buf?: ArrayBuffer }
+  /** Are you still there? */
+  | { t: 'ping' }
   | { t: 'room'; space: SpaceId }
-  | { t: 'sound'; key: string; take: number }
+  /** Instruments and room of a music are made before anybody asks for the first note. */
+  | { t: 'warm'; scene: SceneMusic }
+  | { t: 'sound'; key: string; take: number; /** another take of something that is there already: when there is nothing better to do */ more?: boolean }
   | { t: 'loop'; name: string }
   /** See piece() in cues.ts for the keys. */
   | { t: 'piece'; key: string };
 export type Answer =
+  | { t: 'pong' }
   | { t: 'chunk'; id: number; buf: ArrayBuffer }
   | { t: 'room'; space: SpaceId; ch: Float32Array<ArrayBuffer>[] }
   | { t: 'sound'; key: string; take: number; ch: Float32Array<ArrayBuffer>[] }
@@ -37,7 +42,7 @@ export type Answer =
   | { t: 'piece'; key: string; ch: Float32Array<ArrayBuffer>[] };
 
 /** Lower goes first: music that is about to be needed, then what somebody just asked for, then stock for later. */
-const URGENT: Record<Ask['t'], number> = { deck: 0, set: 0, drop: 0, pull: 0, room: 1, sound: 2, loop: 3, piece: 4 };
+const URGENT: Record<Ask['t'], number> = { deck: 0, set: 0, drop: 0, pull: 0, ping: 0, room: 1, warm: 1, sound: 2, loop: 3, piece: 4 };
 interface Job { p: number; g: Generator<void, void, void> }
 
 type Start = Extract<Ask, { t: 'deck' }>;
@@ -54,8 +59,8 @@ export class Core {
 
   /** soon: somebody is waiting for it right now. */
   ask(q: Ask, soon = false): void {
-    if (q.t === 'drop') { this.decks.delete(q.id); return; }
-    const j = { p: URGENT[q.t] - (soon ? 1.5 : 0), g: this.make(q) }; let i = this.jobs.length; while (i > 0 && this.jobs[i - 1].p > j.p) i--; this.jobs.splice(i, 0, j);
+    if (q.t === 'drop') { this.decks.delete(q.id); return; } if (q.t === 'ping') { this.send({ t: 'pong' }, []); return; }
+    const j = { p: q.t === 'sound' && q.more ? 5 : URGENT[q.t] - (soon ? 1.5 : 0), g: this.make(q) }; let i = this.jobs.length; while (i > 0 && this.jobs[i - 1].p > j.p) i--; this.jobs.splice(i, 0, j);
   }
   /** Work for about ms milliseconds. Returns false when there is nothing left to do. */
   run(ms: number): boolean { const end = performance.now() + ms; do { const j = this.jobs[0]; if (!j) return false; if (j.g.next().done) this.jobs.splice(this.jobs.indexOf(j), 1); } while (performance.now() < end); return this.jobs.length > 0; }
@@ -69,9 +74,12 @@ export class Core {
       for (let i = 0; i < CHUNK; i += BLOCK) { o.render(b[0], b[1], b[2], b[3]); for (let k = 0; k < 4; k++) to[k].set(b[k], i); if (i % (BLOCK * 8) === 0) yield; }
       d.room.run(to[2], to[3], out[0], out[1]); let sum = 0; for (let i = 0; i < CHUNK; i += 64) sum += out[0][i] + out[1][i]; if (!Number.isFinite(sum)) { out[0].fill(0); out[1].fill(0); this.decks.set(q.id, this.deck(d.q)); } // (it never happened; if it does, the music begins again)
       if (this.decks.has(q.id)) this.send({ t: 'chunk', id: q.id, buf }, [buf]);
+    } else if (q.t === 'warm') {
+      const th = THEMES[q.scene]; for (const k of players(th)) { const d = th.parts[k]; if (d.in.startsWith('drum:')) { this.rack.get(d.in.slice(5)); yield; } }
+      const { o } = this.deck({ t: 'deck', id: 0, scene: q.scene, layers: 99, mood: '', near: '', folk: 8, seed: 1, heat: 0.5 }), { b } = this; for (let i = 0; i < CHUNK; i += BLOCK) { o.render(b[0], b[1], b[2], b[3]); if (i % (BLOCK * 8) === 0) yield; }
     } else if (q.t === 'deck') this.decks.set(q.id, this.deck(q));
     else if (q.t === 'set') { const o = this.decks.get(q.id)?.o; if (o) { if (q.layers !== undefined) o.layers(q.layers); if (q.mood !== undefined) o.mood(q.mood, q.near); if (q.folk !== undefined) o.folk(q.folk); if (q.heat !== undefined) o.intensity(q.heat); } }
-    else if (q.t !== 'drop') {
+    else if (q.t !== 'drop' && q.t !== 'ping') {
       const ch: Float32Array<ArrayBuffer>[] = q.t === 'room' ? this.room(q.space) : q.t === 'sound' ? sound(q.key, q.take, this.rate) : q.t === 'loop' ? (q.name === 'brush' ? brushLoop(this.rate) : LOOP_SOUNDS[q.name as 'wind'](this.rate)) : yield* piece(q.key, this.rate, this.rack);
       for (const c of ch) for (let i = 0; i < c.length; i++) if (c[i] !== c[i]) c[i] = 0; // whatever happens in a recipe: nothing that is not a number may reach a reverb, it would never leave it again
       this.send({ ...q, ch } as Answer, ch.map((c) => c.buffer));

@@ -6,6 +6,7 @@
 //     --wav         also writes the sound itself · --from 60 --to 120  only this part · --dir /tmp/hear
 //     --climb act1  the places one after another in one engine, as she plays them: what is still in memory, what has to be made again
 //     --fps 2 --speed 4  on a page that draws only twice a second, with a worker four times as slow: does the music rest or stutter?
+//     --die 30      the system takes the worker away after 30 seconds: does the music come back?
 //   node tools/audio-hear.mjs --table                       one line per place out of everything measured so far
 // How: src/audio/index.ts runs unchanged on a small Web Audio machine (tools/audio-web.mjs) with a worker that costs what it really costs, so what comes
 // too late here comes too late for her. tools/audio-look.py puts the rooms behind it, measures and draws <place>.png.
@@ -64,7 +65,7 @@ async function hear({ id, log, bad }) {
   const P = page(() => clock), recipe = recipes(), store = path.join(dir, `buffers-${sr}`), work = { ms: 0, by: {} }; fs.mkdirSync(store, { recursive: true });
   let m, burned = 0; const box = [];
   globalThis.Worker = class { // one processor core of its own, with its own clock
-    constructor() { const me = this; this.t = clock; class Mine extends m.Core { *make(q) {
+    constructor() { const me = this; this.t = this.born = clock; class Mine extends m.Core { *make(q) {
       if (!['room', 'sound', 'loop', 'piece'].includes(q.t)) { yield* super.make(q); return; }
       const f = path.join(store, sha(recipe(q)) + '.bin'), tag = `${q.t}:${q.key ?? q.name ?? q.space}${q.t === 'sound' ? `#${q.take}` : ''}`; let ch, cost;
       if (fs.existsSync(f)) { const b = fs.readFileSync(f), n = b.readUInt32LE(0), h = JSON.parse(b.toString('utf8', 4, 4 + n)); cost = h.cost; let p = 4 + n; ch = h.len.map((k) => { const x = new Float32Array(b.buffer.slice(b.byteOffset + p, b.byteOffset + p + k * 4)); p += k * 4; return x; }); }
@@ -73,7 +74,7 @@ async function hear({ id, log, bad }) {
       (work.by[q.t] ??= [0, 0])[0]++; work.by[q.t][1] += cost; this.send({ ...q, ch });
     } } this.core = new Mine((a) => { box.push([me.t, a]); }); }
     postMessage([q, soon]) { this.core.ask(q, soon); }
-    turn() { while (this.t < clock) { burned = 0; const c0 = cpu(); if (!this.core.jobs.length) { this.t = clock; break; } const k = this.core.jobs[0]; this.core.run(0); const c = (burned || cpu() - c0) * SPEED; if (!burned) { (work.by.music ??= [0, 0])[1] += c; } void k; work.ms += c; this.t += c / 1000; for (const x of box) x[0] = Math.max(x[0], x.done ? 0 : this.t), (x.done = true); } while (box.length && box[0][0] <= clock) this.onmessage({ data: box.shift()[1] }); }
+    turn() { if (o.die && clock - HEAD > +o.die && this.born - HEAD < +o.die) return; while (this.t < clock) { burned = 0; const c0 = cpu(); if (!this.core.jobs.length) { this.t = clock; break; } const k = this.core.jobs[0]; this.core.run(0); const c = (burned || cpu() - c0) * SPEED; if (!burned) { (work.by.music ??= [0, 0])[1] += c; } void k; work.ms += c; this.t += c / 1000; for (const x of box) x[0] = Math.max(x[0], x.done ? 0 : this.t), (x.done = true); } while (box.length && box[0][0] <= clock) this.onmessage({ data: box.shift()[1] }); }
     terminate() {}
   };
   m = await engine(); const { audio, SOUNDS } = m; let W; const real = globalThis.Worker; globalThis.Worker = class extends real { constructor(...a) { super(...a); W = this; } };

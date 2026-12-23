@@ -5,7 +5,7 @@
  * Anata do not stand still. The consonant is the touch: k wood, t a tap, s a brush, n and m a soft bell, h breath, r twice, w and y a slide, none: pure.
  * With that, te-ga-mi comes out as D A B, always: the first three notes of the letter.
  */
-import { mtof } from './dsp.ts';
+import { mtof, smooth } from './dsp.ts';
 import type { Act } from './cues.ts';
 import { Studio } from './studio.ts';
 
@@ -32,7 +32,7 @@ export const noteOf = (step: number, act: Act, base = 62): number => { const s =
 
 /** One sound of a word: the note in the instrument of the act, with the touch of its consonant. */
 export function beatSound(sr: number, b: Beat, act: Act): Studio {
-  const s = new Studio(sr, 1.9, 31 + b.row * 7 + (b.step ?? 0)); if (b.step === null) return s.noise(0, 0.05, 'bp', 1800, 1, 0.3, [0.002, 0.03]).level(-44);
+  const s = new Studio(sr, 1.25, 31 + b.row * 7 + (b.step ?? 0)); if (b.step === null) return s.noise(0, 0.05, 'bp', 1800, 1, 0.3, [0.002, 0.03]).level(-44);
   const m = noteOf(b.step + (b.bubble ? 5 : 0), act, act === 'river' || act === 'stone' ? 74 : 74), g = 0.55, lift = b.row === 7 || b.row === 9;
   const ring = (at: number, v: number): void => { if (act === 'river') { s.bell(at, 'jar', m - (lift ? 2 : 0), v); s.tone(at, 0.07, (t) => mtof(m) * (1 + 0.3 * (1 - Math.exp(-t / 0.02))), 0.1 * v, [0.0015, 0.05]); } else if (act === 'stone') s.pluck(at, 'koto', m - 12, v, { soft: 0.4 }); else s.bell(at, 'box', m, v); };
   if (lift && act !== 'river') s.tone(0, 0.5, (t) => mtof(m) * (1 - 0.11 * Math.exp(-t / 0.04)), 0.06, [0.01, 0.4], 0, [-16]);
@@ -46,7 +46,7 @@ export function beatSound(sr: number, b: Beat, act: Act): Studio {
     case 8: ring(0.075, g * 0.75); break;                                                                          // r: twice
   }
   if (b.hold) { for (let i = 1; i <= Math.min(2, b.hold); i++) ring(0.28 * i, g * 0.34); }
-  return s.level(-29);
+  s.shape((t) => 1 - smooth((t - 0.75) / 0.5)); return s.level(-29);
 }
 /** A whole word as a score line, `beat` seconds long per sound. */
 export function tuneLine(text: string, act: Act, octave = 0): { line: string; beats: number; notes: number[] } {

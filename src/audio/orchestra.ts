@@ -155,7 +155,7 @@ export class Orchestra {
     this.theme = theme; this.sr = sr; this.rng = new Rng((o.seed ?? 1) * 7919 + 17); this.nLay = o.layers ?? 99; this.mood(o.mood ?? ''); this.nFolk = o.folk ?? 8;
     this.scale = theme.scale.split(' ').map((x) => pitch(x + '4')[0] % 12);
     for (const [k, v] of Object.entries(theme.chords)) this.chords[k] = chord(v);
-    for (const [k, d] of Object.entries(theme.parts)) this.strips[k] = new Strip(d, sr, this.rng, rack);
+    const who = players(theme); for (const [k, d] of Object.entries(theme.parts)) if (who.has(k)) this.strips[k] = new Strip(d, sr, this.rng, rack);
     this.wind = new Wind(sr, 11, theme.wind); this.secStart = Math.round((o.start ?? 0.05) * sr); this.begin();
   }
 
@@ -269,4 +269,6 @@ export class Orchestra {
   private lg = 1; private lw = 1; private late = [0, 1, 2, 3].map(() => new Float32Array(BLOCK));
   get time(): number { return this.pos / this.sr; }
 }
+/** Everybody who has something to play in this music. (Acts share a list of players; whoever is not needed does not have to unpack his drums.) */
+export function players(t: Theme): Set<string> { const out = new Set<string>(); for (const n of [t.form, t.void ?? '', ...Object.values(t.moods ?? {}), ...(t.stages ?? []).map((x) => x[1])].join(' ').split(/\s+/)) for (const p of Object.keys(t.sec[n]?.p ?? {})) out.add(p); return out; }
 export { smooth };
