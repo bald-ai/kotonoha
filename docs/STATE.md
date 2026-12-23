@@ -49,3 +49,7 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - STORY.md is superb: "read it twice"; the voice/narrator is him (never says I before the letter); three elders fell out over はし.
 - 08:47 machine full (load 28): toolkit people (ink, audio, nature, stage, engine) told to close round 1 and report; fast lane = /home/claude/first.txt; /home/claude/governor.sh renices by worktree (start again if it died). Agents with isolation "remote" are not permitted here.
 - Round 2 plan: stage (a4a4aa14b06c6160c) + look (a6c0760cb14203515) review compositions of every scene; engine whole-game perf pass; audio/ink/nature lists from their mail files.
+- 09:24 the session's process restarted (probably overload); all agents resumed by themselves. WAVES from now on, at most about 12 active agents. Paused until PARTIAL 1 is out (asked to land and report): a1s5 a2s1 a2s2 a2s3 a3s4 a4s1 a4s2 a4s3 a4s4. Wake with SendMessage: wave A = a1s5 a2s1 a2s2 a2s3 a3s4, wave B = a4s1 a4s3 a4s4, wave C = a4s2 + new builders a1s4 a2s4 a3s1 a3s2 a3s3.
+- Active now: prologue a1s1 a1s2 a1s3 release ui systems look chars fx.
+- Finished round 1: audio, nature, stage, ink, engine, language, jareview (docs/REVIEW-JA.md), designers, story.
+- Keep every foreground wait under 9 minutes.
