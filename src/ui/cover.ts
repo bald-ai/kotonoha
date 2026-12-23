@@ -28,7 +28,7 @@ export class Cover {
     const seal = el('div', 'cover-seal seal', svg('0 0 100 100', `<path d="${sealPath(8, 10, 1.6)}" fill="var(--shu)"/>`)); for (const c of 'ことのは') seal.append(inkGlyph(c, rem() * 1.12, { color: '#fff4e0', weight: 1.5, hairs: false }));
     name.append(el('span', 'sr', str('cover.title')), brush, seal);
     const title = str('cover.title'), latin = el('div', 'cover-latin it', title[0] + title.slice(1).toLowerCase()); latin.setAttribute('aria-hidden', 'true');
-    const menu = el('nav', 'cover-menu');
+    const menu = state === 'new' ? el('nav', 'cover-menu') : el('nav', 'cover-menu paper m', el('i', 'shade')); // the first time one word over a calm picture; later a slip of paper, the picture may be anything
     root.append(el('div', 'cover-title', name, latin), menu);
     d.full.append(root); d.show(root);
     void this.write(brush.getContext('2d')!, px * k, seal, day ? '#241f26' : '#fdf4e2');
