@@ -10,7 +10,7 @@ import data from '../../docs/acts/act1/layout.json';
 const O = data.scenes.a1s1.objects;
 const v = (a: number[]): V3 => [a[0], a[1], a[2]];
 export const AT = {
-  spawn: v(O.spawn), mile1: v(O['mile.1']), mile2: v(O['mile.2']), mile3: v(O['mile.3']), signpost: v(O.signpost),
+  spawn: v(O.spawn), mile1: [-16.5, 0, 8.7] as V3, mile2: v(O['mile.2']), mile3: v(O['mile.3']), signpost: [-14.7, 0, 6.5] as V3,
   lookA: v(O['look.A']), lookB: v(O['look.B']), lookC: v(O['look.C']), secret: v(O.secret),
   smallA: v(O['small.A']), smallB: v(O['small.B']), smallC: v(O['small.C']),
   tagA: v(O['tag.A']), tagB: v(O['tag.B']), tagC: v(O['tag.C']),

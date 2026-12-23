@@ -37,7 +37,7 @@ export default defineScene({
 
   async build(ctx) {
     const W = { yama: ctx.ch('山'), kawa: ctx.ch('川'), ki: ctx.ch('木') }, g = stage(ctx, { warm: '山川木人大一二三', card: 'later', fox: 'later' });
-    terrain(ctx); await ctx.breathe();
+    const turf = terrain(ctx); await ctx.breathe();
     river(ctx, W.kawa); const water = falls(ctx, FALL); water[1].visible = false; await ctx.breathe();
     const n = new Nature(ctx, { seed: 5, ground: floor });
     cliff(n, W.yama); await ctx.breathe();
@@ -65,7 +65,7 @@ export default defineScene({
     const beetle = ctx.actor(new Beetle(-12.4, 0.9, 1.7)), heron = ctx.actor(new Heron(), [AT.heron[0], ground(AT.heron[0], AT.heron[2]) - 0.1, AT.heron[2]], -0.7);
     beetle.nav = null; heron.nav = null;
     const pb = ctx.geo(60); pb.ico(0.07, 2, { color: '#efe8d8', kind: 'stone', word: W.yama, line: 'normal' }).scale(1.15, 0.75, 1); const pebble = ctx.prop(pb, { shadow: 'live' }); pebble.visible = false;
-    here.set(ctx, new Trailhead(ctx, { beetle, heron, blank: blank(ctx), hush: hush(ctx), ring: ring(ctx), drops: drops(ctx), tree: wood, root: bridgeRoot, falls: water, leaf: eatenLeaf(ctx), west, east, pebble }));
+    here.set(ctx, new Trailhead(ctx, { beetle, heron, blank: blank(ctx, turf), hush: hush(ctx), ring: ring(ctx), drops: drops(ctx), tree: wood, root: bridgeRoot, falls: water, leaf: eatenLeaf(ctx), west, east, pebble }));
     const t = here.get(ctx)!;
 
     // ── what happens where she walks

@@ -19,16 +19,17 @@ const FRAY = /* glsl */ `
   { vec4 q = texture(uNoise, vec2(W.x * .043 + W.z * .031, W.y * .061)); float st = texture(uPaperT, vec2((W.x + W.z) * .021, W.y * .19)).a;
     float r = distance(W, vec3(-5., 7., -14.)) + (q.r - .5) * 9. + (st - .5) * 7.;
     if (r < uOpen.x) discard;
-    float e = W.z > 13.5 ? (W.x + 4.9) : (W.z + 15.5);                                  // how far inside the frayed left (or far) end
-    float up = uOpen.y - W.y;
-    if (min(e * 1.1, up * 1.3) + (q.g - .5) * 2.6 + (st - .5) * 2.4 < .9) discard; }`;
+    float e = W.z > 13.5 ? (W.x + 5.2) : (W.z + 15.5);                                  // how far inside the frayed left (or far) end
+    float up = uOpen.y + 2.2 * smoothstep(2.6, 5.4, W.x) - W.y;
+    if (min(e * 1.1, up * 1.3 + (q.b - .5) * 1.6) + (q.g - .5) * 2.4 + (st - .5) * 1.4 < .9) discard; }`;
 const PAPER = `tone = .02 * nz.r; line = 0.; C = vec3(1.); flood = -900.;`;
-export function blank(ctx: SceneCtx): Blank {
-  const open = { value: new Vector4(0, 9.4, 0, 0) }, g = new Geo(3);
-  g.paint({ kind: 'paper', color: '#ffffff', word: 0, id: 4 });
-  const X = -4.9, Z = 13.6;
-  g.quad([X, -5, Z], [46, -5, Z], [46, 12, Z], [X, 12, Z]);
-  g.quad([X, -5, -17], [X, -5, Z], [X, 12, Z], [X, 12, -17], { double: true });
+/** `id`: outline id of the ground, so that no line is drawn where the sheet meets it. */
+export function blank(ctx: SceneCtx, id: number): Blank {
+  const open = { value: new Vector4(0, 11, 0, 0) }, g = new Geo(3);
+  g.paint({ kind: 'paper', color: '#ffffff', word: 0, id });
+  const X = -5.2, Z = 13.6;
+  g.quad([X, -5, Z], [46, -5, Z], [46, 15, Z], [X, 15, Z]);
+  g.quad([X, -5, -17], [X, -5, Z], [X, 15, Z], [X, 15, -17], { double: true });
   const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({ uniforms: { uOpen: open }, head: 'uniform vec4 uOpen;', surface: FRAY, frag: PAPER, double: true })) });
   return {
     async open(seconds = 2.8) { await ctx.tween(seconds, (k) => { open.value.x = 72 * k * k * (0.55 + 0.45 * k); }, (t) => t); m.visible = false; },

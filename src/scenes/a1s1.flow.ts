@@ -127,7 +127,7 @@ export class Trailhead {
     ctx.cam.cut('west');
     await ctx.cutscene(async () => {
       her.place([AT.spawn[0], 0, AT.spawn[2]], 1.65);
-      const walk = her.walkTo([-14.3, 8.9], { speed: 1.9 });
+      const walk = her.walkTo([-13.6, 8.6], { speed: 1.9 });
       void ctx.opened.then(() => g.tell('act1.open'));
       await walk;
       her.lookAt(f.body);
@@ -169,7 +169,7 @@ export class Trailhead {
     const x0 = -12.35, z0 = 7.55;
     const fall = ctx.tween(2.5, (k) => { const w = Math.sin(k * 8.5) * 0.55 * (1 - k * 0.5); m.position.set(x0 + w, lerp(4.6, 0.86, k), z0 + Math.cos(k * 7) * 0.2); m.rotation.set(Math.sin(k * 11) * 0.5, k * 26, Math.cos(k * 9) * 0.7); y.v = m.position.y; }, (t) => t);
     await ctx.wait(1.5);
-    void her.walkTo([-13.0, 7.95], { speed: 1.5 });
+    void her.walkTo([-12.8, 7.9], { speed: 1.5 });
     await ctx.wait(0.55);
     void her.play('reach');
     await fall;
