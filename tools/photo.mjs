@@ -14,6 +14,7 @@
 //   node tools/photo.mjs a3s1 --play                          the whole play file, a picture after every step (one sheet)
 //   … --take '{"0":["as-is"],"12":["main",{"pitch":16,"frame":[30,17]}]}'   plays the play file and takes only these pictures: after step 12 from the shot
 //                                                             "main" and with the camera as it stands but lower and closer (a file name works, too)
+//   node tools/photo.mjs a4s4 --play --every 2               a place that plays itself (test/play/a4s4.mjs): a picture at every moment, or one every 2 s; --until a,b --max s
 //   … --dir /tmp/x                                          every picture as a file of its own as well (000-start.png …)
 //   _kit_sheet --id sheet     a test scene whose file has another name than the scene
 //   --eval "js"  runs before the picture: app, ctx, game, step   --film 9 --each "js"  runs before every picture of a film (also b = the hand, i)      --thumb  adds the 240 px stamp      --root dir  another worktree
@@ -43,9 +44,11 @@ const [W, H] = String(o.size ?? '960x540').split('x').map(Number), json = (v) =>
 // ── the game, from this worktree's sources
 const { world } = await import(pathToFileURL(path.join(root, 'test/_stage.mjs')).href), { mesa } = await import('./mesa.mjs'), { steps, stepsOf } = await import(pathToFileURL(path.join(root, 'tools/player.mjs')).href);
 const { allScenes, glslMin } = await import(pathToFileURL(path.join(root, 'tools/build.mjs')).href), { workerPlugin } = await import(pathToFileURL(path.join(root, 'tools/worker-plugin.mjs')).href), esbuild = await import('esbuild');
+// (a place in several parts that plays itself: test/play/<id>.mjs, like the last one)
+const own = o.play && !fs.existsSync(path.join(root, 'test/play', `${id}.txt`)) ? path.join(root, 'test/play', `${id}.mjs`) : null, parts = own ? fs.readdirSync(path.join(root, 'src/scenes')).filter((f) => f.startsWith(`${id}-`)).map((f) => f.replace(/\.ts$/, '')) : [];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kotonoha-photo-')), file = path.join(dir, 'game.mjs'); process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 const steady = { name: 'steady', setup: (b) => b.onLoad({ filter: /core\/app\.ts$/ }, (x) => ({ loader: 'ts', contents: fs.readFileSync(x.path, 'utf8').replace(/  private async warm\([\s\S]*?\n  }\n/, (w) => w.replaceAll('this.nextFrame()', 'macro()').replaceAll('this.turn()', 'macro()')) })) };
-await esbuild.build({ entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes([id]), ...(glslMin ? [glslMin] : []), ...(o.steady ? [steady] : [])], alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"photo"', __RELEASE__: 'null' } });
+await esbuild.build({ entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes([id, ...parts]), ...(glslMin ? [glslMin] : []), ...(o.steady ? [steady] : [])], alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"photo"', __RELEASE__: 'null' } });
 await esbuild.stop();
 const hash = [`scene=${o.id ?? id}`, 'manual', 'cut', 'fresh', o.spawn ? `spawn=${o.spawn}` : '', o.flags ? `flags=${encodeURIComponent(o.flags)}` : '', o.hash ?? ''].filter(Boolean).join('&'), at = world({ hash, w: W, h: H }), problems = [];
 { // canvases that can really be drawn on
@@ -81,9 +84,13 @@ if (o.count) {
 // ── to the moment that is wanted
 const ctx = () => app.ctx, run = new Function('app', 'ctx', 'game', 'store', 'step', `return (async () => { ${o.eval ?? ''} })()`);
 const each = new Function('app', 'ctx', 'game', 'store', 'step', 'b', 'i', `return (async () => { ${o.each ?? ''} })()`);
-const take = o.take ? (typeof json(o.take) === 'object' ? json(o.take) : JSON.parse(fs.readFileSync(o.take, 'utf8'))) : null, many = !!(o.play || take);
+if (own) { // a picture at every moment, or with --every 2 one every two seconds, all the way through
+  const { play } = await import(pathToFileURL(own).href), every = Number(o.every ?? 0), walk = b.step; let t = 0, last = 0, now = 'start'; if (every) b.step = async (s) => { await walk(s); t += s; if (t - last >= every) { last = t; await snap(`${t.toFixed(0)} s ${now}`); } }; else b.shot = (n) => snap(n);
+  try { await play(b, { until: String(o.until ?? `${id}-home`).split(','), max: Number(o.max ?? 500), say: (x) => { now = String(x).split(' ')[1] ?? now; } }); } catch (e) { problems.push(`stopped: ${String(e.message).slice(0, 300)}`); } await b.step(3); if (!every) await snap('end');
+}
+const take = own ? null : o.take ? (typeof json(o.take) === 'object' ? json(o.take) : JSON.parse(fs.readFileSync(o.take, 'utf8'))) : null, many = !!(o.play || take);
 const shoot = async (i, s) => { if (!take) { if (o.play) await snap(s); return; } for (const [k, c] of (take[i] ?? []).entries()) { if (c === 'as-is') { await snap(`${i} ${s}`); continue; } const was = app.cam.shot; app.cam.cut(c); await step(0.05); app.cam.cut(c); await snap(`${i} ${s} · ${typeof c === 'string' ? c : k}`); app.cam.cut(was); } };
-if (many || o.until) { const l = stepsOf(id), n = o.until ? Number(o.until) : take ? Math.max(...Object.keys(take).map(Number)) : l.length; if (many) { await b.settle(); await shoot(0, 'start'); } for (const [i, s] of l.slice(0, n).entries()) { try { await b.do(s); } catch (e) { problems.push(`stopped at "${s}": ${String(e.message).slice(0, 200)}`); if (many) await snap(`STOPPED ${s}`); break; } await shoot(i + 1, s); } }
+if (!own && (many || o.until)) { const l = stepsOf(id), n = o.until ? Number(o.until) : take ? Math.max(...Object.keys(take).map(Number)) : l.length; if (many) { await b.settle(); await shoot(0, 'start'); } for (const [i, s] of l.slice(0, n).entries()) { try { await b.do(s); } catch (e) { problems.push(`stopped at "${s}": ${String(e.message).slice(0, 200)}`); if (many) await snap(`STOPPED ${s}`); break; } await shoot(i + 1, s); } }
 if (o.do) for (const s of String(o.do).split(';').map((x) => x.trim()).filter(Boolean)) await b.do(s);
 if (o.named !== undefined) { ctx().reveal.all(false); for (const w of String(o.named).split(',').filter(Boolean)) ctx().reveal.set(ctx().ch(w), 1); }
 if (o.at) { const p = String(o.at).split(',').map(Number); app.player.place(p, o.yaw !== undefined ? (Number(o.yaw) * Math.PI) / 180 : undefined); }
