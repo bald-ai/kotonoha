@@ -280,7 +280,7 @@ export class App {
     m.col('fog', o); U.uFog.value.set(o.x, o.y, o.z, 1);
     U.uAir.value.set(m.num('fogNear'), m.num('fogFar'), m.num('mist'), m.num('mistTop'));
     m.col('leaf', o); U.uLeaf.value.set(o.x, o.y, o.z, m.num('leafMix'));
-    U.uDisc.value.set(m.num('discX'), m.num('discY'), m.num('discR'), m.num('disc')); U.uHorizon.value = m.num('horizon'); U.uMelt.value = m.num('melt');
+    U.uDisc.value.set(m.num('discX'), m.num('discY'), m.num('discR'), m.num('disc')); U.uHorizon.value = m.num('horizon'); U.uAirSky.value = m.num('melt');
     this.pipe.P.uMargin.value = m.num('margin');
   }
   private lastT = 0;

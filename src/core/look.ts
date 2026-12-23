@@ -143,7 +143,7 @@ float halfOf(vec3 W) { return W.x + uDay2.z * sin((W.z - uDay2.w) * .52) * step(
 float farAt(float dep) { return uFog.a * .62 * (1. - exp(-max(dep - uLook - uAir.x, 0.) / max(uAir.y - uAir.x, 1.) * 2.2)); }
 // mist lies in the valleys: it starts behind the place where people walk and climbs with distance, so the feet of far things dissolve
 float mistAt(vec3 W, float dep, float n) { float d = dep - uLook, top = uAir.w + max(d - uAir.x, 0.) * .05, low = uAir.z * smoothstep(top + 1.3, top - 2.2, W.y + (n - .5) * 3.4) * smoothstep(uAir.x * .30, uAir.x * 1.35, d); return 1. - (1. - farAt(dep)) * (1. - low); }
-uniform vec3 uTop; uniform vec3 uLowC; uniform float uHorizon; uniform vec4 uRes; uniform float uMelt;   // the sky behind it all; uRes.w = height of the picture in pixels; mood.melt
+uniform vec3 uTop; uniform vec3 uLowC; uniform float uHorizon; uniform vec4 uRes; uniform float uAirSky;   // the sky behind it all; uRes.w = height of the picture in pixels; mood.melt
 // The sky at this height of the picture, without its brush marks. Far mist takes this colour, so the feet of mountains melt away instead of ending in a cut.
 vec3 airOver(float y) {
   float nt = uNight.x; vec3 c = mix(mix(mix(mix(vec3(1.), uLowC, .30), mix(uLowC, uTop, .45), nt), uLowC, smoothstep(.92, .52, y)), uTop, smoothstep(.78, 1.03, y));
@@ -177,7 +177,7 @@ void pigment(vec3 C, float tone, vec3 W, vec3 N, float dep, float fog, float id,
     lit = mix(lit, lit / (1. + max(max(lit.r, lit.g), lit.b) * .88) * 1.56, nt * (1. - min(lum, 1.)));      // however many lamps: amber, never white
   }
   C = lit;
-  vec3 air = mix(mix(vec3(1.), uFog.rgb, mix(.80, 1., nt)), airOver(gl_FragCoord.y / uRes.w), smoothstep(uAir.x * 1.2, uAir.x * 1.2 + 26., dep - uLook) * uMelt);
+  vec3 air = mix(mix(vec3(1.), uFog.rgb, mix(.80, 1., nt)), airOver(gl_FragCoord.y / uRes.w), smoothstep(uAir.x * 1.2, uAir.x * 1.2 + 26., dep - uLook) * uAirSky);
   float fc = 1. - (1. - fog) / (1. - .62 * farAt(dep));
   tone *= 1. - fog; oA = vec4(carry(mix(C, air, sat(fc)), tone, flood, strength), tone);
   float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz;
