@@ -2,3 +2,8 @@
 export * from './cast';
 export * from './cut';
 export * from './svg';
+export * from './show';
+export * from './plan';
+export * from './acts';
+export * from './extras';
+export { play, theatreTiles, THEATRE_TILES } from '../../lang/theatre';

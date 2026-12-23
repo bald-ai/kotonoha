@@ -118,8 +118,10 @@ export class Cut {
   blinks = true;
   /** Extra things an act writes into the joints, after everything else. */
   pose: ((c: Cut, dt: number) => void) | null = null;
-  /** 0 = lifts its feet, 1 = is carried or rides: no steps. */
+  /** Is carried or rides: no steps. */
   carried = false;
+  /** Sits on somebody: that one's spot takes it along (Show.update). sink = how far it has sunk in. */
+  on: Cut | null = null; onSpot = 'seat'; sink = 0;
   private readonly g = new Float32Array(N);
   private readonly n = new Float32Array(N);
   private readonly v = new Float32Array(N);
@@ -177,11 +179,13 @@ export class Cut {
   /** Back to how it was cut out. */
   reset(): void {
     this.g.fill(0); this.g[TURN] = 1; this.g[SIZE] = 1; this.g[EYE] = this.def.thing ? 0 : 1;
-    this.stiff = 0; this.asleep = false; this.scared = 0; this.lift = 0; this.spin = 0; this.carried = false; this.pose = null; this.gait = this.def.gait; this.blinks = true; this.ph = 0; this.go = 0; this.vx = this.vy = 0;
+    this.stiff = 0; this.asleep = false; this.scared = 0; this.lift = 0; this.spin = 0; this.carried = false; this.on = null; this.sink = 0; this.pose = null; this.gait = this.def.gait; this.blinks = true; this.ph = 0; this.go = 0; this.vx = this.vy = 0;
     this.snap();
   }
   /** Jump to the goals. */
   snap(): void { this.n.set(this.g); this.v.fill(0); for (const l of this.loose) { l.a = 0; l.v = 0; } this.lastX = this.x; this.lastY = this.y + this.lift; this.ax = this.ay = 0; }
+  /** The size at once, without the spring. */
+  snapSize(): void { this.n[SIZE] = this.g[SIZE]; this.v[SIZE] = 0; }
   set(x: number, y = 0, z = this.z): this { this.x = x; this.y = y; this.z = z; this.lastX = x; this.lastY = y + this.lift; this.vx = this.vy = 0; return this; }
   show(on = true): this { this.shown = on; this.puppet.visible = on; return this; }
   hide(): this { return this.show(false); }
