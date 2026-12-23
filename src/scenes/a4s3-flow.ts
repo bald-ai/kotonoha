@@ -199,7 +199,7 @@ export class Evening {
     if (n === 3) this.plankHome();
     if (n >= 4) { this.laid(); this.bridgeOpen(true); }
     if (n === 4) { this.stand('say', 'stone', 0, 1); if (this.is('tea')) { this.cupsOut(); this.leafInCup(); } if (this.is('words')) { this.stand('say', 'stone', 0, 2); this.stand('leaf', 'stone', 1, 2); this.wordSlats(); f.icicle.visible = true; } }
-    if (n >= 5) { this.cupsOut(); f.board.visible = true; for (const [i, id] of (['te', 'ga', 'mi3'] as const).entries()) f.fit(id, 'slat', i, 3); for (const [i, id] of (['te2', 'ga2', 'mi4'] as const).entries()) f.fit(id, 'lamp', i, 3); if (this.is('drops')) { P.write(P.get('ga'), 'か'); this.apart(1); } }
+    if (n >= 5) { this.cupsOut(); f.board.visible = true; for (const [i, id] of (['te', 'ga', 'mi3'] as const).entries()) f.fit(id, 'slat', i, 3); for (const [i, id] of (['te2', 'ga2', 'mi4'] as const).entries()) f.fit(id, 'lamp', i, 3); r.set(CHAN.lit, 1); if (this.is('drops')) { P.write(P.get('ga'), 'か'); this.apart(1); } }
     if (n === 6) tagFull(f);
     // what she was carrying, and what already stood somewhere
     for (const s of String(store.get('a4s3.at') ?? '').split(' ')) {
@@ -549,7 +549,7 @@ export class Evening {
     const { ctx, f, g } = this, t = f.three, P = f.pieces, fox = g.fox; void fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' }); await ctx.wait(1.2); void this.cam('tag', 1.8); await ctx.wait(1.4); void g.tell('s43.tag'); await ctx.wait(2.2); void this.cam('ring', 1.8);
     const bring = async (ids: readonly string[], kind: Kind, from: V3): Promise<void> => { for (const [i, id] of ids.entries()) { const p = P.get(id); p.set({ at: from, size: 0.5 }); p.show = 1; p.where = 'busy'; void P.fly(p, fitting(kind, i, 3), 0.7, 0.8).then(() => { p.where = `rack:${kind}${i}`; p.size = 1; p.dirty = true; audio.sfx(kind === 'slat' ? 'clap' : 'ornament', { pitch: -4, gain: 0.5 }); }); await ctx.wait(0.26); } await ctx.wait(0.7); };
     void t.nagi.play('yours'); audio.cue('tegami'); void this.say.nagi.say({ text: 'てがみ。', romaji: 'Tegami.' }, { hold: 1.8 }); await bring(['te', 'ga', 'mi3'], 'slat', [t.nagi.pos.x + 0.1, 1.2, t.nagi.pos.z + 0.3]);
-    void t.beru.play('yours'); audio.cue('tegami'); void this.say.beru.say({ text: 'テガミ。', romaji: 'Tegami.' }, { hold: 1.8 }); await bring(['te2', 'ga2', 'mi4'], 'lamp', [t.beru.pos.x, 1.4, t.beru.pos.z + 0.3]);
+    void t.beru.play('yours'); audio.cue('tegami'); void this.say.beru.say({ text: 'テガミ。', romaji: 'Tegami.' }, { hold: 1.8 }); ctx.after(1.1, () => { void ctx.reveal.flood(CHAN.lit, [RACK.at[0], 1.3, RACK.at[2]], { seconds: 0.6, reach: 3 }); }); await bring(['te2', 'ga2', 'mi4'], 'lamp', [t.beru.pos.x, 1.4, t.beru.pos.z + 0.3]);
     // both look at him. He lifts his arm, stops, looks at his feet
     t.nagi.lookAt(t.koishi); t.beru.lookAt(t.koishi); void this.cam('koishi', 1.2); await ctx.wait(0.9); await t.koishi.play('almost'); await ctx.wait(0.5); t.nagi.lookAt(null); t.beru.lookAt(null);
     void this.cam('ring', 1.5); for (const id of ['dog', 'paper', 'flower', 'water2', 'hand', 'heart', 'fire2']) { const p = P.get(id); p.set({ at: [t.koishi.pos.x, 0.6, t.koishi.pos.z + 0.2], size: 0.3 }); p.show = 1; p.where = 'busy'; void P.fly(p, p.home, 0.6, 0.7).then(() => { p.where = 'home'; audio.sfx('stamp', { gain: 0.4, pitch: -2 }); }); await ctx.wait(0.16); } await ctx.wait(0.7);

@@ -1,7 +1,7 @@
 /**
  * The three elders and one old lady. They are not new people: the smallest stone, the ferrywoman and the stationmaster.
  *
- *   const three = new Elders(ctx, { koishi: ch1, nagi: ch2, beru: ch3 });     // on the bench, backs to the fire
+ *   const three = await Elders.make(ctx, { koishi: ch1, nagi: ch2, beru: ch3 });     // on the bench, backs to the fire
  *   three.turn = 40;  await three.scrape(90);                                 // everybody turns a little and pretends it was nothing
  *   three.koishi.play('cold');   three.all((e) => e.play('over'));
  */
@@ -55,18 +55,17 @@ function seat(p: Elder, t: number): void { clipsOf(p).sit.f(p, t, 1); }
 export interface CastWords { koishi: number; nagi: number; beru: number }
 
 export class Elders {
-  readonly koishi: Elder; readonly nagi: Elder; readonly beru: Elder & { flame: number };
   readonly list: readonly (readonly [Who, Elder])[];
   /** 0 = backs to the fire, 180 = face to face. */
   private angle = { koishi: 0, nagi: 0, beru: 0 };
 
-  constructor(readonly ctx: SceneCtx, readonly ch: CastWords) {
-    this.koishi = new SmallStone({ word: ch.koishi }) as unknown as Elder; this.nagi = new NagiStandIn({ word: ch.nagi, scale: 0.94 }); this.beru = new Beru({ word: ch.beru, scale: 0.94 }) as unknown as Elder & { flame: number };
-    this.list = [['koishi', this.koishi], ['nagi', this.nagi], ['beru', this.beru]];
-    for (const [who, e] of this.list) {
-      teach(e); ctx.actor(e); e.nav = null; e.side = SEATS[who].dir as 1 | -1; e.settle('cold'); this.put(who); e.cutNow = true;
-      ctx.nav.block({ x: e.pos.x, z: e.pos.z, r: 0.5 });
-    }
+  private constructor(readonly ctx: SceneCtx, readonly koishi: Elder, readonly nagi: Elder, readonly beru: Elder & { flame: number }) {
+    this.list = [['koishi', koishi], ['nagi', nagi], ['beru', beru]];
+    for (const [who, e] of this.list) { teach(e); ctx.actor(e); e.nav = null; e.side = SEATS[who].dir as 1 | -1; e.settle('cold'); this.put(who); e.cutNow = true; }
+  }
+  static async make(ctx: SceneCtx, ch: CastWords): Promise<Elders> {
+    const k = new SmallStone({ word: ch.koishi }) as unknown as Elder; await ctx.breathe(); const n = new NagiStandIn({ word: ch.nagi, scale: 0.94 }); await ctx.breathe();
+    const b = new Beru({ word: ch.beru, scale: 0.94 }) as unknown as Elder & { flame: number }; await ctx.breathe(); return new Elders(ctx, k, n, b);
   }
   /** Turn one of them to an angle at once (0..180). */
   put(who: Who, deg = this.angle[who]): void {

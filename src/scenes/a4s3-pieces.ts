@@ -2,7 +2,7 @@
  * The pieces: what the three peoples write on. Meaning is STONE, sound is a WOODEN SLAT, a sound from far away is a GLASS LAMP.
  * A word stands when the slat stands on its stone and the lamp hangs over it, the way small signs sit above kanji in Japanese books.
  *
- *   const set = new Pieces(ctx, [{ id: 'hi.stone', glyph: '火', stuff: 'stone', at: [-1.3, 0, 2.8] }, …], channels);
+ *   const set = await Pieces.make(ctx, [{ id: 'hi.stone', glyph: '火', stuff: 'stone', at: [-1.3, 0, 2.8] }, …], channels);
  *   await set.lift(piece);          // she takes it over her head
  *   await set.put(piece, where);    // tok
  *
@@ -82,17 +82,18 @@ export class Pieces {
   private readonly signs: InkGlyphs;
   private readonly by = new Map<string, Piece>();
 
-  constructor(readonly ctx: SceneCtx, defs: readonly PieceDef[], words: Record<Stuff, number>) {
-    this.signs = ink.signs(ctx, defs.length + 4);
+  private constructor(readonly ctx: SceneCtx, count: number) { this.signs = ink.signs(ctx, count + 4); }
+  /** Building goes in small bites, so that the ink on the screen keeps moving. */
+  static async make(ctx: SceneCtx, defs: readonly PieceDef[], words: Record<Stuff, number>): Promise<Pieces> {
+    const t = new Pieces(ctx, defs.length);
     for (let k = 0; k < defs.length; k += 24) {
-      const g = ctx.geo(200 + k); defs.slice(k, k + 24).forEach((d, i) => shape(g, d.stuff, i, words[d.stuff], k + i));
-      const p = new Puppet<string>(RIG, g.bake()); this.pups.push(p); ctx.scene.add(p.mesh); ctx.castLive.add(p.shadow); ctx.own({ dispose: () => p.dispose() });
+      const g = ctx.geo(200 + k), some = defs.slice(k, k + 24); for (let i = 0; i < some.length; i++) { shape(g, some[i].stuff, i, words[some[i].stuff], k + i); if (i % 6 === 5) await ctx.breathe(); }
+      const p = new Puppet<string>(RIG, g.bake()); t.pups.push(p); ctx.scene.add(p.mesh); ctx.castLive.add(p.shadow); ctx.own({ dispose: () => p.dispose() }); await ctx.breathe();
     }
-    defs.forEach((d, i) => { const f = FACE[d.stuff], pc = new Piece(d, i, this.signs.add(d.glyph, { position: [0, 0, 0], size: f.s, style: f.style, color: f.col as [number, number, number], wet: 0.3, hand: i % 3 })); this.list.push(pc); this.by.set(d.id, pc); });
-    // pieces nobody uses in this puppet stay folded up at the origin
-    for (const p of this.pups) for (const j of p.list) j.sx = j.sy = j.sz = 0.0001;
-    ctx.onUpdate((dt) => this.update(dt));
-    this.update(0);
+    defs.forEach((d, i) => { const f = FACE[d.stuff], pc = new Piece(d, i, t.signs.add(d.glyph, { position: [0, 0, 0], size: f.s, style: f.style, color: f.col as [number, number, number], wet: 0.3, hand: i % 3 })); t.list.push(pc); t.by.set(d.id, pc); });
+    // joints nobody uses stay folded up at the origin
+    for (const p of t.pups) for (const j of p.list) j.sx = j.sy = j.sz = 0.0001;
+    ctx.onUpdate((dt) => t.update(dt)); t.update(0); return t;
   }
   get(id: string): Piece { const p = this.by.get(id); if (!p) throw new Error(`no piece "${id}"`); return p; }
   write(p: Piece, glyph: string): void { if (p.glyph === glyph) return; p.glyph = glyph; this.signs.setChar(p.ink, glyph, p.n % 3); p.dirty = true; }
