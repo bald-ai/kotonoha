@@ -24,15 +24,16 @@ import { fx } from '../fx';                       // there from the first scene 
 
 All take `{ size, n, color, floor, delay, quiet }`; `floor` is the height where things land, `quiet` leaves the sound out. **Footprints and dust under everybody who walks come by themselves** (event `step`); a scene that draws its own sets `actor.prints = false`.
 
-Cost: everything is made once, in the first seconds of the game, and never again. Particles, brush marks, wind and floating signs are one draw call each while they are in the air and none otherwise. No allocation, no new shader at the first use.
+Cost: everything is made once, in the first seconds of the game, and never again. Particles, brush marks, wind and floating signs are one draw call each while they are in the air and none otherwise. No shader, buffer or texture is made while something plays (counted, also in the browser).
 
 ## 2. Word gags
 
 The game calls `game.gag(sign, { at, size, ctx })` by itself: known word on a wrong tag, a sign a ring has no use for, a leaf dropped on anything that can be used. `gags.play(sign, on)` is the same by hand; it resolves after 2 s (it is safe not to wait).
 
-- Every kanji of the game has its own joke (`src/fx/gags/`), so have most compounds. Lookup: the word itself, then its last sign, then its first (大きい → 大), then a shrug.
+- Every kanji of the game has its own joke (`src/fx/gags/`), so have most compounds and the words written in kana (`kana.ts`: かに snaps and walks sideways, ロボット runs down). Borrowed words share a joke by their subject (food is eaten, drinks wake it up). Lookup: the word itself, the word it sounds like (やま → 山), its last sign, its first (大きい → 大), then a shrug.
+- Everybody within 8 m turns an eye on it and looks back afterwards.
 - **What is there** is found out by `probe.ts`: the person at that point, or the object with the nearest surface, its height and width; of something huge (a cliff, a gate) only that spot takes part. The face goes to the widest free patch that the camera can see, above a paper that hangs there. Things thinner than 25 cm and flat things get no face, only the props.
-- **People keep their own face.** Hats, moustaches and mouths go to their real eyes (joints `eyeL`/`eyeR`, `eyes` or `eye`; the head is everything under `head`). Name your joints like that and all jokes fit.
+- **People keep their own face.** Hats, moustaches and mouths go to their real eyes (joints `eyeL`/`eyeR`, `eyes` or `eye`; the head is everything under `head`). Name your joints like that and all jokes fit; ears, horns and combs follow the outline of the head (`a.hx(u)`, `a.hy(u)`, u = -1 left edge … 1 right edge).
 - **The fox** refuses every sign, politely (`refuse.ts`): water horrifies it, fire even more, for 山 it tries to look tall.
 - Your thing does not move, or something moves with it? The soft body takes one outline block. Group what belongs together with `oneId`/one `newId()`.
 
@@ -56,12 +57,15 @@ gag('月', {
 });
 ```
 
+Things that shine (moon, stars, fire) are of kind `gold`, so they glow at night; eyes are `letter` and stay white. `face.still = true` keeps the eyes where they are when the body goes away.
+
 Timing (`curves.ts`): anticipation (a breath before), **pop**, **hold** (the joke lives here), collapse. One idea per sign, true to its meaning, readable without sound and without colour. Everything is gone at 2.0 s: `test/fx.test.mjs` plays all jokes on a stone, a post, a tree and a person and says what is left standing about.
 
 ```sh
-node src/fx/demo/flip.mjs 月,火 [--on stone,post,tree,her]        # film strips in seconds, no browser, no slot
-node src/fx/demo/flip.mjs 岩,雲 --extra
-node src/fx/demo/flipscene.mjs a1s5 口,女 --on horn.ear,child      # the same in YOUR scene, on your real things; --list says what there is
-node src/fx/demo/strips.mjs 月,火 --on stone                       # the real look; needs a browser slot
+node src/fx/demo/film.mjs 月,火                                    # film strips with the REAL look, no browser, no slot: 5 s and a quarter of a second a picture
+node src/fx/demo/film.mjs "花 ; 口@her ; 岩@extra ; fx.gold([-6,1.5,.6])" --state ink --mood moonNight --times 0.2,0.6,1.2
+node src/fx/demo/flip.mjs 月,火 [--on stone,post,tree,her]        # pencil sketches of the same, faster still
+node src/fx/demo/flipscene.mjs a1s5 口,女 --on horn.ear,child      # pencil sketches in YOUR scene, on your real things; --list says what there is
+node src/fx/demo/strips.mjs 月,火 --on stone                       # in Chrome; needs a browser slot
 node --test test/fx.test.mjs
 ```
