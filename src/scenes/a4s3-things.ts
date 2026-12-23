@@ -6,6 +6,7 @@ import { Mesh, Vector3, Vector4, type Object3D } from 'three';
 import { INK, PIGMENT as P } from '../core/look-palette';
 import { FX_HIDE } from '../core/look';
 import { depthMaterial, fxMaterial, U, worldMaterial } from '../core/materials';
+import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import { ink } from '../ink/app';
@@ -13,7 +14,7 @@ import type { InkGlyphs } from '../ink';
 import { curve, Geo, lerp, mix, rng, TAU, CH_ALWAYS, type Part, type V3 } from '../kit/geo';
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry } from 'three';
 import { Skin, SUMI } from '../chars/clay';
-import { HEARTH, RACK } from './a4s3-place';
+import { HEARTH, POST, RACK } from './a4s3-place';
 import type { Pose } from './a4s3-pieces';
 
 const rot = (p: V3, yaw: number): V3 => { const c = Math.cos(yaw), s = Math.sin(yaw); return [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s]; };
@@ -29,7 +30,7 @@ export function fitting(kind: keyof typeof FIT, i = 0, of = 1): Pose {
   return { at: add(RACK.at, rot([x, FIT[kind], kind === 'lamp' ? 0.02 : kind === 'slat' ? 0.05 : 0.09], RACK.yaw)), yaw: RACK.yaw, lean: kind === 'lamp' ? 0 : -0.05 };
 }
 /** Where she stands to use it. */
-export const RACK_STAND: V3 = add(RACK.at, rot([0.1, 0, 1.02], RACK.yaw));
+export const RACK_STAND: V3 = add(RACK.at, rot([1.02, 0, 0.98], RACK.yaw));
 
 export function rack(g: Geo, word: number): Part {
   return g.group(() => {
@@ -47,6 +48,21 @@ export function rack(g: Geo, word: number): Part {
   }).rotY(RACK.yaw).at(RACK.at);
 }
 
+/** Beru's lamps wait on a small railway signal: a post, an arm, two hooks, a ball on top. It is fixed for eternity at "please wait". */
+export function signal(g: Geo, word: number): Part {
+  const y = POST.arm;
+  return g.group(() => {
+    g.cyl(0.13, 0.15, 0.16, { sides: 10, bevel: 0.02, color: P.stoneDeep, kind: 'stone' }); g.cyl(0.034, 0.042, 2.02, { sides: 8, color: '#3f4552', kind: 'metal' }).move(0, 0.10, 0);
+    for (let i = 0; i < 3; i++) g.cyl(0.043, 0.043, 0.17, { sides: 8, color: i % 2 ? P.gofun : P.vermilion, kind: 'metal' }).move(0, 0.62 + i * 0.17, 0);
+    g.sphere(0.066, { seg: 10, color: P.goldLeaf, kind: 'metal' }).move(0, 2.16, 0);
+    g.rod([-0.46, y + 0.14, 0], [0.46, y + 0.14, 0], 0.019, { sides: 6, color: '#3f4552', kind: 'metal' });
+    for (const s of [-1, 1]) { g.rod([0, y + 0.50, 0], [s * 0.40, y + 0.15, 0], 0.011, { sides: 5, color: '#3f4552', kind: 'metal' }); g.tube([[s * 0.28, y + 0.125, 0], [s * 0.28, y + 0.05, 0.02], [s * 0.28, y - 0.005, 0.030], [s * 0.28, y - 0.018, 0.012], [s * 0.28, y - 0.002, -0.004]], 0.0085, { sides: 5, color: '#3b3a42', kind: 'metal' }); }
+    g.plate([[0.06, 1.80], [0.50, 1.86], [0.44, 1.93], [0.50, 2.00], [0.06, 1.95]], 0.018, { bevel: 0.004, color: P.vermilion, kind: 'metal' });
+  }, { word });
+}
+/** A lamp on it: 0 = left, 1 = right. */
+export const onSignal = (i: 0 | 1): Pose => ({ at: [POST.at[0] + (i ? 0.28 : -0.28), POST.arm - 0.018 - 0.364, POST.at[2] + 0.014], yaw: 0 });
+
 // ───────────────────────────────────────────────────────────── the fire
 
 export class Fire {
@@ -62,7 +78,7 @@ export class Fire {
     for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.4, q = r.range(0.16, 0.34); tongue(Math.sin(a) * q, Math.cos(a) * q, r.range(0.52, 0.82), r.range(0.12, 0.16), '#f6a03c', '#e2542a', i); }
     tongue(0, 0, 1.18, 0.23, '#ffb24a', '#e8632c', 7); tongue(0.02, 0.09, 0.80, 0.145, '#ffe08c', '#ffb347', 8); tongue(-0.10, 0.12, 0.52, 0.10, '#fff0b8', '#ffc55c', 9); tongue(0.13, 0.13, 0.44, 0.09, '#fff0b8', '#ffc55c', 10);
     const o = { uniforms: { uFire: { value: this.u }, uFireAt: { value: new Vector3(...at) } }, head: 'uniform vec4 uFire; uniform vec3 uFireAt;', vert: `{ float h = uv.y, id = uv.x, a = sin(uTime * (5.1 + id * .83) + id * 7.1) * .6 + sin(uTime * (9.7 + id * .37) + id * 3.3) * .4, b = sin(uTime * (6.3 + id * .5) + id * 5.7);
-      vec3 l = wp - uFireAt; l.y *= uFire.x * (1. + a * .26 * uFire.y); l.xz *= smoothstep(0., .35, uFire.x) * (1. - .18 * h); l.x += (a * .17 * h * h + b * .07 * h + uFire.z * h * h) * uFire.y * uFire.x; l.z += b * .06 * h * uFire.x; wp = uFireAt + l; }`, surface: 'emit = .95; ao = 1.; C *= 1.06; line *= .55;' };
+      vec3 l = wp - uFireAt; l.y *= uFire.x * (1. + a * .26 * uFire.y); l.xz *= smoothstep(0., .35, uFire.x) * (1. - .18 * h); l.x += (a * .17 * h * h + b * .07 * h + uFire.z * h * h) * uFire.y * uFire.x; l.z += b * .06 * h * uFire.x; wp = uFireAt + l; }`, surface: 'emit = mix(.95, .62, uNight.x); ao = 1.; C *= 1.06; line *= .55;' };
     this.mesh = ctx.add(g.all().at(at).g, { shadow: false, material: ctx.own(worldMaterial(o)) });
     this.mesh.visible = false;
     ctx.onUpdate(() => { this.mesh.visible = this.u.x > 0.02; });
@@ -178,6 +194,26 @@ export function bill(g: Geo, word: number): Part {
 export const PLANK_LONG = 2.7;
 export function plank(g: Geo, word: number): Part {
   return g.box(PLANK_LONG, 0.085, 0.46, { bevel: 0.016, color: '#e6c78f', kind: 'wood', word, line: 'use' }).cuts(6, 'x').jitter(0.004, 4).move(0, -0.0425, 0);
+}
+
+// ───────────────────────────────────────────────────────────── what the small stone says
+
+/** He says one sign at a time: he cuts it into the slope of a little heap in front of him, where the path can read it. The oldest one is used again. */
+export class Cuts {
+  private readonly slabs: Mesh[] = []; private readonly signs: number[] = []; private n = 0;
+  constructor(readonly ctx: SceneCtx, readonly rider: Rider, readonly spots: readonly V3[], word: number) {
+    for (let i = 0; i < spots.length; i++) {
+      const g = ctx.geo(90 + i), sq = (a: number): [number, number][] => [[-a, -a], [a, -a], [a, a], [-a, a]];
+      g.plate(sq(0.31), 0.07, { bevel: 0.022, color: '#b3aca0', kind: 'stone', word }).jitter(0.006, i + 1); g.plate(sq(0.255), 0.076, { bevel: 0.006, color: '#d9d3c5', kind: 'letter', word });
+      const m = ctx.prop(g); m.visible = false; m.rotation.set(-0.98, (i - 1) * -0.10, 0); this.slabs.push(m); this.signs.push(rider.add(m, '火', [0, 0, 0.043], 0.44, { color: [0.16, 0.14, 0.15], hand: i }));
+    }
+  }
+  async say(text: string): Promise<void> {
+    const i = this.n++ % this.spots.length, m = this.slabs[i], at = this.spots[i], s = this.rider.signs; s.setChar(this.signs[i], text, i); s.setProgress(this.signs[i], 0.0001);
+    m.visible = true; await this.ctx.tween(0.15, (k) => { m.position.set(at[0], at[1] + 0.20 + (1 - k * k) * 0.55, at[2]); }, ease.linear); audio.sfx('stamp', { gain: 0.8 });
+    await this.ctx.tween(0.45, (k) => s.setProgress(this.signs[i], Math.max(0.0001, k)), ease.out);
+  }
+  clear(): void { for (const m of this.slabs) m.visible = false; }
 }
 
 // ───────────────────────────────────────────────────────────── writing that belongs to moving things

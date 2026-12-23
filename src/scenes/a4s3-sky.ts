@@ -120,17 +120,13 @@ const HOURS: readonly Look[] = [
 const M = (x: Partial<MoodSpec>): Partial<MoodSpec> => x;
 /** Light and air that go with the hours. Yaw 180 = from behind the three, 90 = from the right, 0 = from the viewer. */
 export const MOOD_AT: readonly Partial<MoodSpec>[] = [
-  M({ sunYaw: 160, sunPitch: 14, night: 0.55, snow: 0.85, fogNear: 40, fogFar: 200, windYaw: 60, wind: 0.3, ambient: '#5a679c', key: '#4c5a92', fog: '#a9b3d6', ink: '#171a2a', glow: 0.9 }),
-  M({ sunYaw: 160, sunPitch: 14, night: 0, snow: 0.85, fogNear: 40, fogFar: 200, windYaw: 60, wind: 0.35, ambient: '#5a679c', key: '#4c5a92', fog: '#ffdcb8', ink: '#1f1a22', glow: 0.8 }),
-  M({ sunYaw: 118, sunPitch: 26, night: 0, snow: 0.85, fogNear: 40, fogFar: 200, windYaw: 60, wind: 0.3, ambient: '#5a679c', key: '#4c5a92', fog: '#e4edf4', ink: '#1b191d', glow: 0.8 }),
-  M({ sunYaw: 46, sunPitch: 23, night: 0, snow: 0.85, fogNear: 40, fogFar: 200, windYaw: 60, wind: 0.2, ambient: '#5a679c', key: '#4c5a92', fog: '#ffe9c0', ink: '#211a1c', glow: 0.8 }),
-  M({ sunYaw: -14, sunPitch: 11, night: 0.15, snow: 0.85, fogNear: 40, fogFar: 200, windYaw: 60, wind: 0.15, ambient: '#6b6394', key: '#7a5c74', fog: '#d9b0c0', ink: '#1e1a28', glow: 0.9 }),
-  M({ sunYaw: 160, sunPitch: 24, night: 0.86, snow: 0.85, fogNear: 40, fogFar: 200, windYaw: 60, wind: 0.12, ambient: '#33447a', key: '#5a6ea6', fog: '#7a88bb', ink: '#0f1326', glow: 1 }),
+  M({ sunYaw: 160, sunPitch: 14, night: 0.55, snow: 0.85, fogNear: 40, fogFar: 200, mist: 0, cast: 0.9, windYaw: 60, wind: 0.3, light: '#8f9fd0', shade: '#43507f', fog: '#a9b3d6', ink: '#171a2a', glow: 0.9 }),
+  M({ sunYaw: 160, sunPitch: 14, night: 0, snow: 0.85, fogNear: 40, fogFar: 200, mist: 0, cast: 1, windYaw: 60, wind: 0.35, light: '#fff1de', shade: '#a99fd2', fog: '#ffdcb8', ink: '#1f1a22', glow: 0.8 }),
+  M({ sunYaw: 118, sunPitch: 26, night: 0, snow: 0.85, fogNear: 40, fogFar: 200, mist: 0, cast: 1, windYaw: 60, wind: 0.3, light: '#fffcf5', shade: '#a2b8e2', fog: '#e4edf4', ink: '#1b191d', glow: 0.8 }),
+  M({ sunYaw: 46, sunPitch: 23, night: 0, snow: 0.85, fogNear: 40, fogFar: 200, mist: 0, cast: 1, windYaw: 60, wind: 0.2, light: '#ffedcb', shade: '#a59cce', fog: '#ffe9c0', ink: '#211a1c', glow: 0.8 }),
+  M({ sunYaw: -14, sunPitch: 11, night: 0.15, snow: 0.85, fogNear: 40, fogFar: 200, mist: 0, cast: 0.9, windYaw: 60, wind: 0.15, light: '#f7cdc6', shade: '#827bb6', fog: '#d9b0c0', ink: '#1e1a28', glow: 0.9 }),
+  M({ sunYaw: 160, sunPitch: 24, night: 0.86, snow: 0.85, fogNear: 40, fogFar: 200, mist: 0, cast: 0.85, windYaw: 60, wind: 0.12, light: '#7488c2', shade: '#2f3e6e', fog: '#7a88bb', ink: '#0f1326', glow: 1 }),
 ];
-
-/** Colour of a shadow on snow, hour by hour. The ground reads it. */
-const SHADE: readonly string[] = ['#8f9cc8', '#b7a6cf', '#a5bfe4', '#b9aecb', '#a294c6', '#7f90c4'];
-export const uShade = { value: new Vector3(0.6, 0.7, 0.9) };
 
 const mixN = (a: number, b: number, k: number) => a + (b - a) * k;
 
@@ -174,7 +170,6 @@ export class Sky {
     (u.uOrb.value as Vector4).set(mixN(a.sun[0], b.sun[0], k), mixN(a.sun[1], b.sun[1], k), mixN(a.sun[2], b.sun[2], k), i === 0 ? Math.min(1, k * 4) : mixN(a.sun[3], b.sun[3], k));
     (u.uMoon.value as Vector4).set(b.moon[0], i === 3 ? -0.3 : mixN(a.moon[1], b.moon[1], k), b.moon[2], i === 4 ? Math.min(1, k * 3) : a.moon[3]);
     (u.uHour.value as Vector4).set(mixN(a.stars, b.stars, k), mixN(a.lamps, b.lamps, k), mixN(a.rim, b.rim, k), mixN(a.ink, b.ink, k));
-    { const p = rgb(SHADE[i]), q = rgb(SHADE[i + 1]); uShade.value.set(mixN(p[0], q[0], k), mixN(p[1], q[1], k), mixN(p[2], q[2], k)); }
     if (light) this.light(i, k);
   }
   private readonly mix: Record<string, number | [number, number, number]> = {};

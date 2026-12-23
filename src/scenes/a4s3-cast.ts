@@ -41,6 +41,10 @@ const ACTS: Record<string, Clip<Elder>> = {
   begin: { d: 4.4, f: (p, t) => { seat(p, t); const k = ramp(t, 0.4, 1.3) * (1 - ramp(t, 2.9, 3.6)), o = hold(t, 0.6, 1.0, 2.7, 3.0), d = ramp(t, 3.0, 3.7); p.g.chest.sy = 1 + 0.085 * k; p.g.chest.sx = p.g.chest.sz = 1 + 0.05 * k; p.g.head.rx = -0.14 * k + 0.20 * d; p.g.hips.y += p.m.h * 0.012 * k; p.wide(0.16 * k); p.lids(1 + 0.1 * k - 0.45 * d); p.lips(1 - o - 0.4 * d, o * 0.75); }, eyes: false },
   // it starts at the bottom of the haystack
   laughing: { d: 4.6, f: (p, t) => { seat(p, t); const a = ramp(t, 0, 1.5), b = hold(t, 1.4, 1.6, 3.9, 4.5), h = p.m.h, s = Math.abs(wave(t, 2.5 + a * 1.2)), [x, y, z] = p.m.lap; p.g.hips.rz = wave(t, 5.3) * 0.022 * a; p.g.hips.sy = 1 - s * 0.045 * a; p.g.hips.sx = p.g.hips.sz = 1 + s * 0.03 * a; p.g.chest.rx = -0.16 * b + s * 0.09 * b; p.g.head.rx = -0.28 * b + s * 0.10 * b; p.g.hat.rx = -0.12 * s * b; p.g.hat.y = h * 0.03 * s * b; p.both(x, y + s * h * 0.03, z - h * 0.02, h * 0.16, b * 0.9); p.lids(1 - 0.91 * b); p.lips(1 - b, b * (1 + 0.5 * s)); }, k: 1.8, eyes: false },
+  // the moss stands up on end, he has to hold it
+  bristle: { d: 3.0, f: (p, t) => { seat(p, t); const k = hold(t, 0.0, 0.08, 1.9, 2.8), q = wave(t, 9) * bump(t, 0, 0.9), h = p.m.h; p.g.hat.sy = 1 + 0.75 * k + 0.12 * q; p.g.hat.sx = p.g.hat.sz = 1 - 0.10 * k; p.g.hat.y = h * 0.05 * k; p.g.x1.rz = 0.25 * q; const u = hold(t, 0.7, 0.95, 1.8, 2.3); p.reach(1, h * 0.26, h * 1.02, h * 0.06, u); p.reach(-1, -h * 0.26, h * 1.02, h * 0.06, u); p.wide(0.35 * k); p.lips(1.3 - 0.9 * bump(t, 0, 0.6), 0.9 * bump(t, 0, 0.6)); p.g.hips.y += h * 0.05 * bump(t, 0, 0.25); }, k: 2, eyes: false },
+  // ... ha?
+  tilting: { d: 1.9, f: (p, t) => { seat(p, t); const k = hold(t, 0.05, 0.4, 1.4, 1.8); p.g.head.rz = 0.42 * k; p.g.chest.rz = 0.08 * k; p.wide(0.12 * k); p.lips(1 - k, 0.5 * k); }, k: 1.4, eyes: false },
   // arm to the fox (side), arm to her
   yours: { d: 3.4, f: (p, t) => { seat(p, t); const h = p.m.h, s = p.m.arm[0], a = hold(t, 0.1, 0.35, 1.3, 1.6), b = hold(t, 1.7, 1.95, 3.0, 3.3); p.reach(-1, -h * 0.35, s[1] - h * 0.18, s[2] + h * 0.8, a); p.reach(-1, h * 0.12, s[1] + h * 0.02, s[2] + h, b); p.g.head.ry = -0.35 * a + 0.12 * b; p.g.chest.rx = 0.07 * (a + b); p.lips(1.2); }, k: 1.5, eyes: false },
 };
@@ -51,13 +55,13 @@ function seat(p: Elder, t: number): void { clipsOf(p).sit.f(p, t, 1); }
 export interface CastWords { koishi: number; nagi: number; beru: number }
 
 export class Elders {
-  readonly koishi: SmallStone; readonly nagi: Elder; readonly beru: Beru;
+  readonly koishi: Elder; readonly nagi: Elder; readonly beru: Elder & { flame: number };
   readonly list: readonly (readonly [Who, Elder])[];
   /** 0 = backs to the fire, 180 = face to face. */
   private angle = { koishi: 0, nagi: 0, beru: 0 };
 
   constructor(readonly ctx: SceneCtx, readonly ch: CastWords) {
-    this.koishi = new SmallStone({ word: ch.koishi }); this.nagi = new NagiStandIn({ word: ch.nagi, scale: 0.94 }); this.beru = new Beru({ word: ch.beru, scale: 0.94 });
+    this.koishi = new SmallStone({ word: ch.koishi }) as unknown as Elder; this.nagi = new NagiStandIn({ word: ch.nagi, scale: 0.94 }); this.beru = new Beru({ word: ch.beru, scale: 0.94 }) as unknown as Elder & { flame: number };
     this.list = [['koishi', this.koishi], ['nagi', this.nagi], ['beru', this.beru]];
     for (const [who, e] of this.list) {
       teach(e); ctx.actor(e); e.nav = null; e.side = SEATS[who].dir as 1 | -1; e.settle('cold'); this.put(who); e.cutNow = true;
@@ -73,7 +77,9 @@ export class Elders {
   set turn(deg: number) { for (const [who] of this.list) this.put(who, deg); }
   all(fn: (e: Elder, who: Who, i: number) => void): void { this.list.forEach(([who, e], i) => fn(e, who, i)); }
   /** One jerk round, on the seat of his trousers. */
+  /** Which way he looks now, 0..180. */
+  of(who: Who): number { return this.angle[who]; }
   async jerk(who: Who, to: number, seconds = 0.16): Promise<void> { const from = this.angle[who]; await this.ctx.tween(seconds, (k) => this.put(who, from + (to - from) * k)); }
 }
-/** Give somebody the acts of this scene. */
+/** Give somebody the acts of this scene. The common ones (nod, wave, laugh) play on top of sitting. */
 export function teach(e: Elder): void { const c = clipsOf(e); for (const k in ACTS) c[k] ??= ACTS[k]; }

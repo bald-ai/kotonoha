@@ -1,0 +1,53 @@
+# IV-3 · Three People Not Speaking, from three waves to the last tag
+until met
+# one wrong word first: the sun is also "hi"
+use piece:sun
+use rack
+use piece:hi
+use rack
+use piece:hi2
+use rack
+expect a4s3.met
+use piece:fire
+use rack
+until fire
+# his mother: a bath, and a hammer
+use mother
+use spring
+until me
+use elder:beru
+until me2
+use mother
+use piece:me
+use tin:nagi
+until ame
+use piece:me2
+use tin:beru
+until kin
+# one end is not enough
+use piece:bridge
+use hollow:a
+use plank
+use piece:chop
+use hollow:b
+use plank
+until bridge
+use kettle
+until tea
+use piece:leaf
+use rack:left
+use piece:leaf
+use rack:right
+until words
+use icicle
+until kotoba
+# the last tag
+use piece:dog
+use rack:left
+use drops
+until drops
+use piece:hand
+use rack:left
+use piece:paper
+use rack:right
+until done

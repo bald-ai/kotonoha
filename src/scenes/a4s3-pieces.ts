@@ -20,15 +20,16 @@ import { ink } from '../ink/app';
 import type { InkGlyphs, InkStyle } from '../ink';
 import { Geo, circle, mix, type V3 } from '../kit/geo';
 
-export type Stuff = 'stone' | 'slat' | 'lamp';
+export type Stuff = 'stone' | 'slat' | 'lamp' | 'leaf';
 export interface PieceDef { id: string; glyph: string; stuff: Stuff; at: V3; yaw?: number; lean?: number; size?: number; hidden?: boolean }
 export interface Pose { at: V3; yaw?: number; lean?: number; roll?: number; size?: number }
 
 /** Height of the middle of the sign, its size, and how far it stands in front of the middle of the piece. */
 const FACE: Record<Stuff, { y: number; s: number; z: number; style: InkStyle; col: readonly [number, number, number] }> = {
   stone: { y: 0.205, s: 0.325, z: 0.082, style: 'paint', col: [0.985, 0.945, 0.83] }, slat: { y: 0.170, s: 0.265, z: 0.024, style: 'ink', col: [0.09, 0.075, 0.08] }, lamp: { y: 0.150, s: 0.225, z: 0.121, style: 'ink', col: [0.20, 0.075, 0.03] },
+  leaf: { y: 0.225, s: 0.300, z: 0.030, style: 'paint', col: [0.985, 0.955, 0.80] },
 };
-export const TALL: Record<Stuff, number> = { stone: 0.41, slat: 0.335, lamp: 0.33 };
+export const TALL: Record<Stuff, number> = { stone: 0.41, slat: 0.335, lamp: 0.33, leaf: 0.45 };
 
 export class Piece {
   readonly pos = new Vector3(); yaw = 0; lean = 0; roll = 0; size = 1; glyph: string;
@@ -56,6 +57,14 @@ function shape(g: Geo, s: Stuff, joint: number, word: number, seed: number): voi
     g.group(() => { const w = 0.205, h = 0.41, r = 0.085, pts = [[-w + r, 0], [w - r, 0], [w, r * 0.8], [w + 0.006, h * 0.55], [w - 0.018, h - r * 0.9], [w - r * 1.2, h], [-w + r * 1.1, h - 0.006], [-w + 0.012, h - r], [-w - 0.004, h * 0.5], [-w, r * 0.9]] as const; g.plate(pts as never, 0.145, { bevel: 0.030, crease: 58 }).jitter(0.006, seed).tint((x, y, z) => (z < 0.03 ? mix('#5a606c', '#747b88', y * 2) : undefined)).shade(0.7, 1); }, { color: '#565b66', kind: 'stone', word, joint, line: 'use' });
   } else if (s === 'slat') {
     g.group(() => { const w = 0.148, h = 0.335; g.plate([[-w, 0], [w, 0], [w, h - 0.055], [w - 0.055, h], [-w + 0.055, h], [-w, h - 0.055]], 0.040, { bevel: 0.008, holes: [circle(0.013, 7).map(([x, y]) => [x, y + h - 0.030] as const)] }); }, { color: mix('#e9cf9f', '#dcb985', (seed * 0.37) % 1), kind: 'wood', word, joint, line: 'use' });
+  } else if (s === 'leaf') {
+    // one leaf of tea, as big as a plate: veins, a stalk, a fold down the middle
+    g.group(() => {
+      const L = 0.47, w = (t: number) => 0.185 * Math.pow(Math.sin(Math.min(1, t * 0.97 + 0.03) * Math.PI), 0.72) * (1.12 - 0.35 * t);
+      g.sheet(8, 12, (u, v) => { const x = (u - 0.5) * 2, r = w(v) * (1 + 0.035 * Math.sin(v * 40)); return [x * r + 0.015 * Math.sin(v * 3), v * L, Math.abs(x) * 0.030 + 0.030 * Math.sin(v * 3.1) - 0.012]; }, { double: true, color: '#5f9a55', kind: 'matte' }).tint((x, y) => mix('#4c8a4c', '#8fbf63', Math.min(1, Math.abs(x) * 3.2 + (y / L) * 0.25)));
+      g.tube([[0, -0.055, -0.004], [0.004, 0.0, 0.0], [0.016, L * 0.5, 0.022], [0.010, L * 0.94, 0.004]], (t) => 0.0085 * (1 - t * 0.75), { sides: 4, color: '#c7d98a', kind: 'matte', line: 'thin' });
+      for (let i = 1; i < 5; i++) for (const k of [-1, 1]) { const y = i * 0.082, r = w((y + 0.05) / L) * 0.86; g.tube([[0.008, y, 0.018], [k * r * 0.6, y + 0.040, 0.014 + 0.018], [k * r, y + 0.062, 0.026]], 0.0030, { sides: 3, color: '#b5cf84', kind: 'matte', line: 'thin' }); }
+    }, { word, joint, line: 'use' });
   } else {
     g.group(() => {
       g.box(0.225, 0.215, 0.225, { bevel: 0.022, color: '#ffd795', kind: 'emissive' }).move(0, 0.042, 0);
@@ -112,7 +121,7 @@ export class Pieces {
     let d = (y1 - y0) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     await this.ctx.tween(seconds, (k) => { p.pos.set(a.x + (to.at[0] - a.x) * k, a.y + (to.at[1] - a.y) * k + Math.sin(k * Math.PI) * up, a.z + (to.at[2] - a.z) * k); p.yaw = y0 + d * k; p.lean = l0 + (l1 - l0) * k; p.roll = r0 + (r1 - r0) * k; p.size = s0 + (s1 - s0) * k; p.dirty = true; }, ease.soft);
   }
-  private sound(p: Piece, k = 1): void { const at = { pan: Math.max(-1, Math.min(1, p.pos.x / 8)), gain: k }; if (p.stuff === 'stone') audio.sfx('stamp', { ...at, pitch: -3 }); else if (p.stuff === 'slat') audio.sfx('clap', { ...at, pitch: -4, gain: 0.55 * k }); else audio.sfx('ornament', at); }
+  private sound(p: Piece, k = 1): void { const at = { pan: Math.max(-1, Math.min(1, p.pos.x / 8)), gain: k }; if (p.stuff === 'stone') audio.sfx('stamp', { ...at, pitch: -3 }); else if (p.stuff === 'slat') audio.sfx('clap', { ...at, pitch: -4, gain: 0.55 * k }); else if (p.stuff === 'leaf') audio.sfx('leaf', at); else audio.sfx('ornament', at); }
 
   /** Up over her head. */
   async lift(p: Piece): Promise<void> {
