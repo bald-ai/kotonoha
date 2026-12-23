@@ -288,7 +288,7 @@ export class Play {
       }, { skip: true });
       g.mark('hung');
     }
-    R.hidden = false; this.blueTo = 1; g.goal('Show him where to breathe.'); this.busy = false; this.idle = 6;
+    R.hidden = false; this.blueTo = 1; this.busy = false; this.idle = 6;
     if (this.g.num('tries') === 0) g.nudge('nud.cut', { draw: 'click', at: { pos: this.gaps[2] }, until: () => g.num('tries') > 0 || this.state !== 1, after: 5 }); else void this.speak();
   }
   /** The first garden: colour, night, and the moon behind torn clouds. */
@@ -315,7 +315,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ 3: one, and then another
   private async eggs(): Promise<void> {
-    const { ctx, g, gama, small, hens } = this; this.busy = true; g.goal(null);
+    const { ctx, g, gama, small, hens } = this; this.busy = true;
     if (!g.is('laid')) await ctx.cutscene(async () => {
       for (const h of hens) h.lookAt(null); void hens[0].play('lay'); await ctx.wait(0.6); void hens[1].play('lay'); await ctx.wait(0.9); this.egg(0); audio.sfx('pop', { pitch: 5 }); await ctx.wait(0.55); this.egg(3); audio.sfx('pop', { pitch: 7 }); await ctx.wait(0.5); this.egg(1); audio.sfx('pop', { pitch: 8 }); await ctx.wait(0.3); this.egg(4); audio.sfx('pop', { pitch: 9 });
       gama.nav = null; void gama.walkTo([3.15, G, -1.75], { free: true, speed: 1.9, face: 1.05 }); void ctx.cam.play('nests', 2.8); await ctx.wait(3.2); this.mouthAt.set(gama.pos.x + 0.2, gama.pos.y + 1.7, gama.pos.z); await gama.play('nod'); void this.says.gama.say('ga.eggs', { now: true }); this.fly(0); await ctx.wait(1.1); this.fly(3); await ctx.wait(1.4);
@@ -347,7 +347,7 @@ export class Play {
   private async water4(live = true): Promise<void> {
     const { ctx, g, ribbon: R, gama, garden } = this; this.busy = true;
     if (live) await ctx.cutscene(async () => { void gama.walkTo([-2.4, G, 1.2], { free: true, speed: 1.5, face: 1.2 }); audio.sfx('whoosh', { gain: 0.6 }); void ctx.mood.to({ wind: 0.85 }, 1.2); void ctx.tween(2, (k) => { R.gust = 0.5 * k; }); await ctx.wait(0.9); void ctx.cam.play('out', 4.2); await ctx.tween(3.4, (k) => { R.lie(k, AFLOAT); R.gust = 0.5 * (1 - k); }, ease.soft); void ctx.mood.to({ wind: NIGHT.wind }, 3); for (let i = 0; i < 6; i++) this.water.ring(9.5 + i * 2, 1.4 - i * 0.8, 0.8); audio.sfx('pool', { gain: 0.6 }); void ctx.tween(1.5, (k) => { garden.gravel.steps(1 - k); garden.gravel.fresh = k; }, ease.linear); for (const [i, s, n] of [[0, '庭', 2], [4, '二', 1], [5, '羽', 1], [6, '庭', 2], [8, '鳥', 2]] as const) { if (!R.stoneAt(i)) { R.stone(i, s, n); audio.sfx('stamp', { gain: 0.6 }); await ctx.wait(0.22); } } }, { skip: true });
-    garden.gravel.steps(0); garden.gravel.fresh = 1; R.gust = 0; R.lie(1, AFLOAT); for (const [i, s, n] of [[0, '庭', 2], [4, '二', 1], [5, '羽', 1], [6, '庭', 2], [8, '鳥', 2]] as const) if (R.stoneAt(i)?.sign !== s) R.stone(i, s, n); g.mark('afloat'); this.busy = false; g.goal('Cross the water.');
+    garden.gravel.steps(0); garden.gravel.fresh = 1; R.gust = 0; R.lie(1, AFLOAT); for (const [i, s, n] of [[0, '庭', 2], [4, '二', 1], [5, '羽', 1], [6, '庭', 2], [8, '鳥', 2]] as const) if (R.stoneAt(i)?.sign !== s) R.stone(i, s, n); g.mark('afloat'); this.busy = false;
   }
   private async leave(): Promise<void> {
     const { ctx, her, ribbon: R } = this; if (this.busy) return; this.busy = true; ctx.app.rooted = true; void ctx.cam.play('out', 2.4); her.nav = null;
@@ -397,7 +397,7 @@ export class Play {
     const n = this.state, { ctx, g } = this; this.busy = true; this.place(n); audio.loop('river', 0.16); audio.loop('insects', ctx.named('にわ') ? 0.30 : 0.05); ctx.own({ dispose: () => { audio.loop('river', 0); audio.loop('insects', 0); audio.hush(1, 0.1); } }); /* a garden at night, water all round it; before it has its name there is hardly a sound */ this.her.nose = 0.6; await ctx.opened;
     if (n === 0 && g.num('signknot') === GATE_SIGN.right) { await this.dressed(); return; } // the page was closed while they were getting dressed
     if (n === 0) {
-      this.busy = false; g.goal('Find out why they are all wearing towels.'); for (const a of [this.ka, this.e, this.ru, this.kachi]) void (a as Kachi).play('shiver');
+      this.busy = false; for (const a of [this.ka, this.e, this.ru, this.kachi]) void (a as Kachi).play('shiver');
       if (!g.is('called')) { await ctx.wait(1.2); if (this.state !== 0) return; void this.shout(); await ctx.wait(4.2); if (this.state !== 0) return; if (!this.busy) { void this.says.kachi.say('ga.kimono'); void this.kachi.play('nod'); } g.mark('called'); }
       g.nudge('nud.knot', { draw: 'click', at: { pos: this.signGaps[4] }, until: () => this.state !== 0 || g.num('signknot') > 0, after: 3 }); return;
     }

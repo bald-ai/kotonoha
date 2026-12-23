@@ -88,9 +88,6 @@ export class Play {
   private sky(now = false): void { const k = this.is('rain') ? 1 : this.is('hand') ? 0.24 : this.is('rain1') ? 0.08 : 0; if (now) this.ctx.reveal.set(0, k); else this.ctx.reveal.tint(0, k); }
   private get boardAt(): V3 { const x = SPAN.x0 - 0.72, z = SPAN.z + 2.3; return [x, land(x, z), z]; }
   /** It pours, and she has nothing over her head. */
-  private told = false; private aim_ = '';
-  /** What it is about just now. */
-  private aim(): void { if (!this.told) return; const a = this.is('passed') ? 'The theatre is over there.' : this.wetNow ? 'It rains, and your bag is full of paper.' : this.is('sign') ? 'There is a bridge now. And somebody who says no.' : 'Find a way across the water.'; if (a !== this.aim_) { this.aim_ = a; this.g.goal(a); } }
   get wetNow(): boolean { return this.is('rain') && !this.is('kasa'); }
   private nearDry(): V2 { return this.her.pos.x > POOL.x ? DRY_FAR : DRY_NEAR; }
   private shot(): string { const p = this.her.pos; return this.guarding && p.x > SPAN.x0 - 3.2 && p.x < SPAN.x1 + 0.8 && Math.abs(p.z - SPAN.z) < 3.4 ? this.lanes : 'main'; }
@@ -357,13 +354,13 @@ export class Play {
     if (F('sign')) { this.board.visible = true; for (const s of this.boardText) void s.write(0.01); if (!F('passed')) this.stand(0); } else if (F('bridge')) void c.opened.then(() => this.nagiComes());
     if (F('passed')) void this.file(false); if (this.wetNow) { const d = this.nearDry(); this.her.place([d[0], land(...d), d[1]]); this.her.settle('hug'); }
     c.zone([[18.2, -4], [21, -4], [21, 5], [18.2, 5]], { enter: () => { if (this.is('passed')) void g.next(); } }); // she need not wait for the others, who are still crossing
-    void c.opened.then(async () => { await g.tell('s22.arrive'); this.told = true; });
+    void c.opened.then(async () => { await g.tell('s22.arrive'); });
   }
   private noteT = 0; private kaT = 6; private dryT = 3;
   /** Seen from so high up the moon would only be a slice between two cliffs: there it lies in the water and nowhere else. */
   private moonUp = 1;
   private update(dt: number): void {
-    if (dt > 0) { this.aim(); if (this.behind()) void this.pass(); }
+    if (dt > 0 && this.behind()) void this.pass();
     this.cast.dry[3].visible = !(this.her.pos.x > 9.5 && (this.ctx.cam.shot.frame?.[0] ?? 0) < 30);                  // he sits far left: out of every picture of the far bank, and people are never skipped by themselves
     { const s = this.ctx.cam.shot, up = (s.pitch ?? 0) > 15.5 && (s.frame?.[0] ?? 0) < 25.5 ? 0 : 1; if (this.moonUp !== up || Math.abs(this.ctx.mood.num('disc') - up) > 0.01) { this.moonUp = Math.abs(up - this.moonUp) < 0.02 ? up : this.moonUp + (up - this.moonUp) * Math.min(1, dt * 5); this.ctx.mood.pin({ disc: this.moonUp }); } }
     const c = this.ctx, k = this.cast, her = this.her.pos; if (this.far !== this.moonFar && !this.show) { this.moonFar = this.far; void c.mood.to(this.air(), 1.8); }

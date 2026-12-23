@@ -163,7 +163,7 @@ export class Play {
       for (let i = 0; i < 3; i++) { const f = this.frogs[i]; audio.beat('ひ', 0.9, -0.2); audio.sfx('ribbit', { pitch: 4 + i * 3, gain: 0.7 }); void f.play('argue', { speed: 1.3 }); if (i === 0) void this.says.frogs.say({ text: 'ひ！ ひ！ ひ！', romaji: 'hi! hi! hi!' }, { now: true }); if (i === 1) { this.flame = 1; audio.sfx('light', { gain: 0.8 }); } await ctx.wait(0.75); for (const x of this.frogs) if (x.base !== 'hangOn') x.settle('hangOn'); }
       g.sound('火', 'match'); g.saw('ひ', 'match', { heard: true }); await ctx.wait(0.7); audio.sfx('snuff', { gain: 0.6 }); this.flame = 0; await ctx.wait(0.3);
     }, { skip: true });
-    g.mark('met'); g.goal('Find out what the big tube is for.'); this.hands = true; this.busy = false; if (this.pics.every(Boolean)) void this.reads0(); const again = ctx.every(7.5, () => { if (this.state !== 0 || !this.hands) return; const f = this.frogs[Math.floor(this.t) % 3]; void f.play('argue'); audio.sfx('ribbit', { gain: 0.35, pitch: 5 }); }); await ctx.until(() => this.state !== 0); again();
+    g.mark('met'); this.hands = true; this.busy = false; if (this.pics.every(Boolean)) void this.reads0(); const again = ctx.every(7.5, () => { if (this.state !== 0 || !this.hands) return; const f = this.frogs[Math.floor(this.t) % 3]; void f.play('argue'); audio.sfx('ribbit', { gain: 0.35, pitch: 5 }); }); await ctx.until(() => this.state !== 0); again();
   }
   /** 火花: small, pretty, and right in front of somebody's nose. */
   private async sparks(): Promise<void> {
@@ -176,7 +176,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ 1: three sounds, two drops
   private async sounding(): Promise<void> {
-    const { ctx, g } = this; this.tug = this.tug || 1; for (const f of this.frogs) f.settle('hangOn'); this.gama.settle('sit'); void ctx.cam.play('tube', 1.6); this.hands = true; this.busy = false; g.goal('Tell the tube how to say it.'); if (g.is('wilted')) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.tube.out = this.tube.droop = 1; this.wetNow(); }
+    const { ctx, g } = this; this.tug = this.tug || 1; for (const f of this.frogs) f.settle('hangOn'); this.gama.settle('sit'); void ctx.cam.play('tube', 1.6); this.hands = true; this.busy = false; if (g.is('wilted')) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.tube.out = this.tube.droop = 1; this.wetNow(); }
     else g.nudge('nud.hear', { draw: 'click', at: { pos: this.sounds.at[4] }, until: () => this.word().some(Boolean) || this.state !== 1, after: 6 }); if (this.word().every(Boolean)) await this.reads();
   }
   /** From the water into the first free hole, or out of its hole again. */
@@ -215,7 +215,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ 2: together, and then it is loud
   private async lineUp(): Promise<void> {
-    const { ctx, g, tube, her, nagi, gama } = this, [ka, e, ru] = this.frogs; this.busy = true; this.hands = false; g.goal(null); const line: readonly V3[] = [[-5.15, DECK, -3.75], [-4.45, DECK, -3.75], [-3.75, DECK, -3.75]];
+    const { ctx, g, tube, her, nagi, gama } = this, [ka, e, ru] = this.frogs; this.busy = true; this.hands = false; const line: readonly V3[] = [[-5.15, DECK, -3.75], [-4.45, DECK, -3.75], [-3.75, DECK, -3.75]];
     await ctx.cutscene(async () => {
       for (const a of this.far) a.on = true; this.tug = 0; for (const f of this.frogs) f.settle('stand'); void (async () => { for (const [p, v2] of [[[-5.4, DECK, -2.9], 2.8], [[-5.6, BANK, 7.2], 3.6], [[-6.6, BANK, 11.6], 3.6], [[AT.nagi[0], BANK, 11.6], 3.6]] as const) if (!(await nagi.walkTo(p as unknown as V3, { free: true, speed: v2 }))) return; void nagi.walkTo([AT.nagi[0], BANK, AT.nagi[2]], { free: true, speed: 2.8, face: Math.PI - 0.8 }); })(); void (async () => { for (const p of [[-5.5, DECK, 6.8], [-6.2, BANK, 11.4], [AT.seat[0], BANK, 11.4]] as V3[]) if (!(await her.walkTo(p, { speed: 3.6 }))) return; void her.walkTo([AT.seat[0], BANK, AT.seat[2]], { speed: 3.2, face: Math.PI }); })(); // behind the viewer's back, not across the picture
       void ctx.cam.play('tube', 1.2); ka.lookAt(e); e.lookAt(ru); ru.lookAt(ka); await ctx.wait(0.9); for (const [i, f] of this.frogs.entries()) { f.lookAt(null); void f.walkTo(line[i], { free: true, speed: 2.4, face: 0.25 }); } await ctx.wait(1.3);

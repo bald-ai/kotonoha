@@ -21,7 +21,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a1s1 | `look:A`, `set:mountain` | goal.1-1.a | Give the mountain its name back. | from the first moment until 山 hangs on the mountain |
-| a1s1 | `look:B`, `look:C`, `set:valley` | goal.1-1.b | Get across. Three things here have lost their names. | as soon as the three leaves 川 木 人 can be found, until all three tags are right |
+| a1s1 | `look:B`, `look:C`, `set:valley` | goal.1-1.b | Get to the other side. Three things here have lost their names. | as soon as the three leaves 川 木 人 can be found, until all three tags are right |
 | a1s1 | - | goal.1-1.c | The path goes on, behind the red gate. | from the great flood (`whole`) until she leaves |
 
 ## I-2 · Two Who Never Met
@@ -92,7 +92,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s2 | `umbrella` | goal.2-2.g | It rains, and the fox is made of paper. Keep it dry. | while she is wet, until the hand has given her an umbrella (`kasa`) |
 | a2s2 | `ring:bridge` | goal.2-2.h | One sign is broken in two. Half of it is over there. Put it together. | until 木 and 喬 are 橋 |
 | a2s2 | `ha-shi with a sign` | goal.2-2.i | The others cannot walk on chopsticks. Get them a real bridge. | she has 橋, until the bridge stands (`bridge`) |
-| a2s2 | `this ha-shi` | goal.2-2.j | She stands on the bridge and lets nobody past. Get across. | until she has walked down the middle (`passed`) |
+| a2s2 | `this ha-shi` | goal.2-2.j | The woman from the boat stands on the bridge. Get past her. | until she has walked down the middle (`passed`) |
 | a2s2 | - | goal.2-2.k | Go to the theatre. It is over there, where the light is. | from then until she leaves |
 
 ## II-3 · The Cat Loves the Fish
@@ -114,7 +114,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a2s4 | `gate` | goal.2-4.a | Get them out of the towels. They did what the sign said. | from the first moment until the knot in the sign is in the right gap (`gate`) |
+| a2s4 | `gate` | goal.2-4.a | Get them back into their clothes. They did what the sign said. | from the first moment until the knot in the sign is in the right gap (`gate`) |
 | a2s4 | `ribbon` | goal.2-4.b | Show the gardener where to breathe. | until the whole ribbon is cut and he has sung (`sung`) |
 | a2s4 | - | goal.2-4.c | There is nothing to do now. Listen to him. | from then until the stones float |
 | a2s4 | `way` | goal.2-4.d | The water is back. Cross it on the stones. | `afloat`, until she leaves |
@@ -214,7 +214,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a4s3 | `fire` | goal.4-3.a | They are all cold. Get the fire going. | from the first moment until 火 ひ ヒ stand at the bowl (`fire`) |
-| a4s3 | `labels` | goal.4-3.b | Two presents, and each label has lost a sign. Find them. | until both tins are open (`kin`) |
+| a4s3 | `labels` | goal.4-3.b | Two presents, and each label has lost a sign. Find both signs. | until both tins are open (`kin`) |
 | a4s3 | `plank` | goal.4-3.c | Lay the long board across the water. It has to stay there. | until the board lies on both stones (`bridge`) |
 | a4s3 | `tea` | goal.4-3.d | Nobody wants to speak first. Make some tea. | until the tea is poured (`tea`) |
 | a4s3 | `words` | goal.4-3.e | They all want to say something. Find the word for it. | until 言葉 stands there (`words`) |
