@@ -67,3 +67,8 @@ test('puppet: joints turn around their own point and carry their children', () =
   p.j.b.rz = -Math.PI / 2; p.place({ x: 5, y: 0, z: 0 }, 0, 1); p.point('c', [0, 3, 0], v); assert.ok(Math.hypot(v.x - 7, v.y - 1, v.z) < 1e-5, `${v.x},${v.y},${v.z}`); p.j.b.rz = 0; p.place({ x: 0, y: 0, z: 0 }, Math.PI / 2, 2); p.point('a', [0, 0, 1], v); assert.ok(Math.hypot(v.x - 2, v.y, v.z) < 1e-5);
   assert.throws(() => new Rig([['x', 'y', [0, 0, 0]], ['y', null, [0, 0, 0]]]));
 });
+test('keys: a ring on a cliff can be used from the stone below, and only from there', async () => {
+  const { Interactables } = await load('src/core/interact.ts'), l = new Interactables(), at = { x: 0, y: 0, z: 0 };
+  l.add({ id: 'sign', at: [1.4, 1, -1.6], remote: true, use() {} }); l.add({ id: 'ring', at: [0, 6, -9], stand: [0, 0.2], use() {} }); l.add({ id: 'bell', at: [0.4, 1, -0.9], use() {} }); l.update();
+  const bell = l.get('bell'); assert.equal(l.nearest(at, Math.PI).id, 'ring'); assert.equal(l.nearest({ x: 3, y: 0, z: 0 }, Math.PI).id, 'sign'); l.remove(l.get('ring')); assert.equal(l.nearest(at, Math.PI), bell);
+});

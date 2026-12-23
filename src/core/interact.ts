@@ -90,8 +90,10 @@ export class Interactables {
     for (const i of this.list) {
       if (!i.on) continue;
       const dx = i.pos.x - at.x, dz = i.pos.z - at.z, d = len2(dx, dz), limit = i.def.remote ? reach * 2 : reach + (i.def.r ?? 0.7) * 0.5;
-      if (d > limit) continue;
-      const front = d < 0.3 ? 1 : (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d, s = d - front * 0.8 - (i.def.priority ?? 0);
+      // A ring on a cliff that is used from the stone below: whoever stands where one stands for it means it, however far away it is.
+      const f = i.def.stand, here = f ? len2(f[0] - at.x, (f.length === 3 ? f[2] : f[1]) - at.z) : Infinity;
+      if (d > limit && here > 0.9) continue;
+      const front = d < 0.3 ? 1 : (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d, s = Math.min(d, here + 0.6) - front * 0.8 - (i.def.priority ?? 0);
       if (s < bs) { bs = s; best = i; }
     }
     return best;

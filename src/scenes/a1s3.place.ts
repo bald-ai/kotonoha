@@ -6,7 +6,7 @@ import type { InstancedMesh, IUniform } from 'three';
 import type { Placement, SceneCtx } from '../core/scene';
 import { depthMaterial, worldMaterial } from '../core/materials';
 import type { NavPiece } from '../core/nav';
-import { CH_ALWAYS, Geo, curve, mix, noise3, rng, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
+import { CH_ALWAYS, clamp, Geo, curve, mix, noise3, rng, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
 import { PALETTE, PIGMENT } from '../core/look-palette';
 import { Stage, type Land } from '../kit/stage';
 import { bench, lookingStone, milestone, plantingRing, shimenawa, signStone, type Built } from '../kit/arch';
@@ -117,10 +117,11 @@ export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promi
 function giants(n: Nature, r: ReturnType<typeof rng>): void {
   const trunk = (x: number, y: number, z: number, R: number, lean = 0, ink = 0.85) => {
     const id = n.g.newId();
-    limb(n, [[x, y - 0.4, z], [x + lean * 0.3, y + 4, z], [x + lean * 0.7, y + 10, z - 0.2], [x + lean, y + 19, z - 0.3]], R, R * 0.72, { sides: 13, seg: 12, flare: 0.55, id, color: '#6a4338', ink });
+    const core = limb(n, [[x, y - 0.4, z], [x + lean * 0.3, y + 4, z], [x + lean * 0.7, y + 10, z - 0.2], [x + lean, y + 19, z - 0.3]], R, R * 0.72, { sides: 13, seg: 12, flare: 0.55, id, color: '#6a4338', ink });
     for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + r() * 0.6, l = R * r.range(1.9, 2.9); limb(n, [[x + Math.cos(a) * R * 0.5, y + R * 1.3, z + Math.sin(a) * R * 0.5], [x + Math.cos(a) * R * 1.3, y + R * 0.35, z + Math.sin(a) * R * 1.3], [x + Math.cos(a) * l, y - 0.12, z + Math.sin(a) * l]], R * 0.42, R * 0.12, { sides: 6, id, color: '#6a4338', ink: 0, seg: 5 }); }
-    // bark: long strips
-    for (let i = 0; i < 26; i++) { const a = r.range(-1.3, 1.4), y0 = y + r.range(0.2, 13), q = R * (1.04 - 0.012 * (y0 - y)), k = r.range(0.7, 2.2); n.ink.line([[x + Math.sin(a) * q + lean * (y0 - y) / 19, y0, z + Math.cos(a) * q], [x + Math.sin(a + 0.05) * q + lean * (y0 + k * 0.5 - y) / 19, y0 + k * 0.5, z + Math.cos(a) * q], [x + Math.sin(a - 0.03) * q * 0.99 + lean * (y0 + k - y) / 19, y0 + k, z + Math.cos(a) * q * 0.99]], R * 0.10, { dark: r.range(0.35, 0.75), dry: 0.6, taper0: 0.2, taper1: 0.6, word: n.word }); }
+    // bark: long strips that lie ON the trunk, and not on its very edge: seen from the treetops they would float beside it
+    const on = (a: number, h: number): V3 => { let i = 0; while (i < core.length - 2 && core[i + 1][1] < h) i++; const p = core[i], q = core[i + 1], k = clamp((h - p[1]) / (q[1] - p[1]), 0, 1), t = (i + k) / (core.length - 1), o = R * (1 - 0.28 * Math.pow(t, 0.85)) * (1 + 0.55 * Math.pow(1 - Math.min(1, t * 5), 2)) * (1 + 0.07 * Math.sin(t * 21 + R * 90)); return [p[0] + (q[0] - p[0]) * k + Math.sin(a) * o, h, p[2] + (q[2] - p[2]) * k + Math.cos(a) * o]; };
+    for (let i = 0; i < 26; i++) { const a = r.range(-1.3, 1.4) * 0.78, y0 = y + r.range(0.2, 13), k = r.range(0.7, 2.2); n.ink.line([on(a, y0), on(a + 0.05, y0 + k * 0.5), on(a - 0.03, y0 + k)], R * 0.10, { dark: r.range(0.35, 0.75), dry: 0.6, taper0: 0.2, taper1: 0.6, word: n.word }); }
   };
   trunk(-12.6, Y.shoulder, -1.6, 1.02, -0.4); trunk(-9.9, Y.shoulder, -5.6, 0.70, 0.3); trunk(-15.4, Y.shoulder, 2.6, 0.80, 0.2);
   trunk(AT.cedar[0], AT.cedar[1], AT.cedar[2], 1.05, 0.5); trunk(14.8, Y.terrace, -8.4, 0.75, -0.2);

@@ -25,7 +25,7 @@ const TREE = /* glsl */ `
 /** The lower edge of a cushion is leaves, not a line: whole leaves of the painted pattern are left out there. */
 const EDGE = /* glsl */ `
   if (kind == 1 && vAux.y > .04) { float near = smoothstep(9., 26., 900. / dep), e = smoothstep(.40, .84, uv.y) * near; vec4 lf = textureLod(uNoise, vec2(dot(W.xz, vec2(-uFwd.z, uFwd.x)), W.y) * 1.05 + nf.rg * .05, 0.);
-    if (lf.a < e * .96) discard; ao -= .18 * smoothstep(.45, .8, uv.y); }`;
+    if (lf.a < e * .96) discard; ao -= .18 * smoothstep(.45, .8, uv.y); line *= 1. - .82 * smoothstep(.30, .52, uv.y) * near; }`; // and hardly any outline there: black rings round every hole look like burnt lace
 const CARD = /* glsl */ `{ float g = (uWood.z - distance(iPos.xz, uWood.xy)) / uWood.w - .42 - iRot.z * .35, s = g <= 0. ? 0. : over(g / .42); c += normalize(iNor.xyz - 128.) * (s - 1.) * .7; gr *= s; }`;
 
 type Tone = 0 | 1 | 2 | 3;
