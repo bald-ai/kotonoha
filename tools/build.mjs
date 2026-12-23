@@ -22,7 +22,7 @@ const target = ['chrome109', 'firefox115', 'safari16.4', 'edge109'];
 const loader = { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' };
 const HARD_CAP = 8 * 1024 * 1024, TARGET = 4 * 1024 * 1024;
 
-/** Strips comments and indentation from template literals tagged with a glsl comment. Only runs in production builds. */
+/** Strips comments and indentation from template literals tagged with a glsl comment (but keeps the //#HOOK markers). Only runs in production builds. */
 const glslMin = {
   name: 'glsl-min',
   setup(b) {
@@ -30,7 +30,7 @@ const glslMin = {
       let s = await fs.promises.readFile(a.path, 'utf8');
       if (!s.includes('/* glsl */')) return null;
       s = s.replace(/\/\* glsl \*\/\s*`((?:\\[\s\S]|[^`\\])*)`/g, (m, body) => {
-        const out = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n');
+        const out = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/(?!#)[^\n]*/g, '$1').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n');
         return '`' + out + '`';
       });
       return { contents: s, loader: 'ts' };

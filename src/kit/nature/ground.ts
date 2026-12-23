@@ -1,0 +1,49 @@
+/** What lies on the ground: rocks, moss, grass, reeds, pampas, terraces. */
+import { clamp, curve, lerp, noise3, TAU, type Rng, type V2, type V3 } from '../geo';
+import type { NatureBase } from './nature';
+import { PAL } from './pal';
+
+type N = NatureBase;
+const P = (x: number, y: number, z: number): V3 => [x, y, z];
+
+export interface RockOpts { /** radius in metres */ r?: number; /** 'boulder' (default), 'slab' flat to step on, 'stand' upright, 'crag' split and steep */ form?: 'boulder' | 'slab' | 'stand' | 'crag'; /** 0..1 */ moss?: number; color?: string }
+/** 石. A lump cut by a few flat planes, moss on its back, dry brush down its shaded side. */
+export function rock(n: N, r: Rng, o: RockOpts = {}): void {
+  const R = o.r ?? 0.6, form = o.form ?? 'boulder', S: V3 = form === 'slab' ? [1.35, 0.34, 1.0] : form === 'stand' ? [0.62, 1.45, 0.5] : form === 'crag' ? [0.95, 1.2, 0.75] : [1.12, 0.78, 0.92], moss = o.moss ?? 0.5, col = o.color ?? r.pick(PAL.rock), s = r() * 50;
+  const cuts: [V3, number][] = []; for (let i = 0; i < (form === 'crag' ? 9 : 7); i++) { const a = (i / 7) * TAU + r() * 0.7, y = r.range(-0.15, 0.75), k = Math.sqrt(1 - y * y); cuts.push([P(Math.cos(a) * k, y, Math.sin(a) * k), r.range(0.66, 0.90)]); }
+  if (form === 'slab') cuts.push([P(0.04, 1, 0.03), 0.62]);
+  const shape = (p: [number, number, number]) => {
+    const k = 1 + 0.16 * noise3(p[0] * 1.7 + s, p[1] * 1.7, p[2] * 1.7, 3); p[0] *= k; p[1] *= k; p[2] *= k;
+    for (const [c, d] of cuts) { const e = p[0] * c[0] + p[1] * c[1] + p[2] * c[2] - d; if (e > 0) { p[0] -= c[0] * e * 0.92; p[1] -= c[1] * e * 0.92; p[2] -= c[2] * e * 0.92; } }
+  };
+  const part = n.g.ico(1, R > 0.35 ? 3 : 2, { color: col, kind: 'stone' }).warp(shape).smooth(24).scale(R * S[0], R * S[1], R * S[2]).move(0, R * S[1] * 0.62, 0);
+  const top = R * S[1] * 1.45, m = PAL.moss;
+  if (moss > 0 && n.season !== 'winter') part.tint((x, y, z) => { const k = y / top + noise3(x * 2.2 / R, y * 2, z * 2.2 / R, 9) * 0.28; return k > 1.05 - moss * 0.55 ? m[k > 1.2 - moss * 0.5 ? 2 : 0] : undefined; });
+  part.shade(0.45, 1);
+  // hemp-fibre strokes: from near the top down the faces that turn away from the light
+  const k = Math.round((form === 'slab' ? 5 : 11) * clamp(R * 1.6, 0.5, 1.6));
+  for (let i = 0; i < k; i++) { const a = r.range(-0.55, 1.35), y0 = r.range(0.55, 1.18), l = r.range(0.25, 0.6), at = (t: number): V3 => { const y = y0 - l * t, w = Math.sqrt(Math.max(0.05, 1 - Math.pow(clamp(y * 0.9 - 0.25, -0.9, 0.95), 2))), q: [number, number, number] = [Math.sin(a + t * 0.16) * w, (y - 0.62) , Math.cos(a + t * 0.16) * w]; shape(q); return P(q[0] * R * S[0] * 1.015, q[1] * R * S[1] + R * S[1] * 0.62, q[2] * R * S[2] * 1.02 + 0.012); }; n.ink.line([0, 0.25, 0.5, 0.75, 1].map(at), R * r.range(0.035, 0.085), { dark: r.range(0.35, 0.7), dry: 0.6, taper0: 0.15, taper1: 0.7, word: n.word }); }
+}
+
+export interface TuftOpts { h?: number; blades?: number; spread?: number; lean?: number; dark?: number; colors?: readonly string[] }
+/** A handful of blades. */
+export function tuft(n: N, r: Rng, at: V3, o: TuftOpts = {}): void {
+  const h = o.h ?? 0.4, m = o.blades ?? 6, C = o.colors ?? PAL.grass[n.season], sp = o.spread ?? h * 0.5;
+  for (let i = 0; i < m; i++) { const a = r.range(-0.8, 0.8) + (o.lean ?? 0.25), l = h * r.range(0.5, 1.2), x = at[0] + r.bell() * sp * 0.5, z = at[2] + r.bell() * sp * 0.35; n.ink.line([P(x, at[1] - 0.03, z), P(x + a * l * 0.12, at[1] + l * 0.45, z), P(x + a * l * 0.38, at[1] + l * 0.82, z + 0.02), P(x + a * l * 0.80, at[1] + l * 0.96, z + 0.03)], h * 0.085, { dark: (o.dark ?? 0.62) * r.range(0.65, 1.1), taper0: 0.1, taper1: 0.9, sway: 0.35 * Math.min(1, h * 1.4), color: r.pick(C), tint: 0.75, word: n.word }); }
+}
+export interface PampasOpts { h?: number; stems?: number }
+/** 薄. Pampas grass: the wind made visible. */
+export function pampas(n: N, r: Rng, o: PampasOpts = {}): void {
+  const h = o.h ?? 1.7, m = o.stems ?? 8, dry = n.season === 'autumn' || n.season === 'winter', green = n.season === 'spring' ? '#a9b06a' : dry ? '#a08c4a' : '#7f9a52';
+  for (let i = 0; i < m; i++) {
+    const a = r.range(0.15, 0.95), l = h * r.range(0.72, 1.12), x = r.bell() * h * 0.22, z = r.bell() * h * 0.14, tip = P(x + a * l * 0.40, l, z), sw = 0.5;
+    n.ink.line(curve([P(x, -0.04, z), P(x + a * l * 0.09, l * 0.55, z), tip], 8), 0.030 * h, { dark: 0.7, taper0: 0.05, taper1: 0.35, sway: sw, color: green, tint: 0.8, word: n.word });
+    if (n.season !== 'spring') for (let k = 0; k < 13; k++) { const t = k / 12, b = P(tip[0] - a * l * 0.05 * (1 - t), tip[1] - l * 0.10 * (1 - t), z + 0.01), q = l * (0.20 - 0.09 * Math.abs(t - 0.45)) * r.range(0.85, 1.15), e = P(b[0] + a * q * 0.95 + q * 0.12, b[1] + q * (0.16 - 0.75 * a * (1 - t * 0.5)) , z + 0.02); n.ink.line([b, P(lerp(b[0], e[0], 0.5), lerp(b[1], e[1], 0.5) + q * 0.17, z + 0.02), e], 0.030 * h, { dark: 0.6, dry: 0.35, taper0: 0.3, taper1: 0.7, sway: sw + 0.15, color: PAL.plume, tint: 1, word: n.word }); }
+  }
+  for (let i = 0; i < m * 1.5; i++) { const s = r.sign(), l = h * r.range(0.35, 0.75), x = r.bell() * h * 0.25, z = r.bell() * h * 0.16; n.ink.line([P(x, -0.04, z), P(x + s * l * 0.22, l * 0.72, z), P(x + s * l * 0.55, l * 0.92, z + 0.02), P(x + s * l * 0.98, l * 0.62, z + 0.03)], 0.034 * h, { dark: 0.55, taper0: 0.1, taper1: 0.9, sway: 0.35, color: green, tint: 0.8, word: n.word }); }
+}
+/** Scatter tufts over an area; denser where `where` returns more (0..1). */
+export function meadow(n: N, r: Rng, poly: readonly V2[], count: number, o: TuftOpts & { where?: (x: number, z: number) => number } = {}): void {
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  for (let i = 0, t = 0; i < count && t < count * 20; t++) { const x = r.range(x0, x1), z = r.range(z0, z1); let c = false; for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) { const p = poly[a], q = poly[b]; if (p[1] > z !== q[1] > z && x < ((q[0] - p[0]) * (z - p[1])) / (q[1] - p[1]) + p[0]) c = !c; } if (!c || (o.where && r() > o.where(x, z))) continue; i++; tuft(n, r, P(x, n.ground(x, z), z), { ...o, h: (o.h ?? 0.32) * r.range(0.6, 1.3) }); }
+}
