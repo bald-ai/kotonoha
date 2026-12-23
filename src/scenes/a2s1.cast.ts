@@ -1,7 +1,7 @@
 /**
  * II-1: everybody who lives on the river and is not on the passenger list, and the small things that move.
  *
- *   Umbrellas   twelve, and one huge red one: u.open[i] 0..1
+ *   Umbrellas   twelve, one huge red one, and one for a wet otter: u.open[i] 0..1
  *   Crabs       the family on its rock: crabs.cheer 0..1            Crab: the lost one: crab.claws, crab.grip
  *   Crocs       four logs: crocs.awake 0..1, crocs.to[i] = where they want to be, crocs.bow
  *   Heron       stands about on one leg; heron.settle('row') has taken over the ferry

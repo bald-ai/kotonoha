@@ -206,7 +206,7 @@ export class Flow {
     this.crank.set(n >= 4 ? 1 : 0); this.crank.rope.visible = n <= 3; this.crank.rope.slack = 0.8;
     for (const r of this.riders.values()) { r.in = r.want = r.busy = false; r.here = false; for (const q of r.who) { q.a.nav = null; q.a.lookAt(null); this.boat.unseat(q.seat); q.a.place([-21, DECK, 8.6], P2); } }
     this.boat.unseat('her'); this.boat.unseat('bow'); this.boat.unseat('heron'); this.boat.unseat('floor');
-    this.umb.open.fill(0); this.crabs.cheer = 0; this.crocs.awake = this.crocs.up = this.crocs.bow = 0; LOGS.drift.forEach(([x, z, yaw], i) => Object.assign(this.crocs.to[i], { x, z, yaw })); this.door.open = 0; this.weed.k = 0;
+    this.umb.open.fill(0); this.brolly = this.g.num('splash') >= 5; if (this.brolly) this.umb.open[13] = 1; this.crabs.cheer = 0; this.crocs.awake = this.crocs.up = this.crocs.bow = 0; LOGS.drift.forEach(([x, z, yaw], i) => Object.assign(this.crocs.to[i], { x, z, yaw })); this.door.open = 0; this.weed.k = 0;
     this.heron.place(AT.heron, 0.6); this.heron.pose = 'stand'; this.kachi.side = 1; this.kachi.settle('longing'); for (const f of Object.values(this.frogs)) f.settle('stand');
     turtle.place(ISLE.at, ISLE.yaw); turtle.set({ lid: 0, rise: 0, neck: 0, swim: 0, stone: 0, birds: 0 }); this.tiny.visible = true;
     if (n >= 4) { const c = this.riders.get('crab')!; c.here = n > 4 || ctx.flags.is(`${ctx.id}.queue`); if (!c.here) { this.crab.place([0, -9, 0]); } }
@@ -306,9 +306,12 @@ export class Flow {
     if (this.crank.k > 0.5) { this.wet -= dt; if (this.wet < 0) { this.wet = 0.35 + (t % 0.4); this.drops.fall(crank.hook.x, crank.hook.y - 0.5, crank.hook.z, 0.03); } }
     if (this.turtle.up > 0.002 || this.turtle.swim > 0) this.boards(); if (this.star.visible) { this.turtle.body.point('head', STAR, this.star.position); this.star.rotation.y = this.turtle.yaw; }
     this.shima();
+    if (this.brolly) { const q = this.umb.body.list[13], p = this.nagi.pos, a = this.nagi.yaw, r = this.umb.list[13].at; q.x = p.x - Math.sin(a) * 0.26 - r[0]; q.y = p.y + 1.80 - r[1]; q.z = p.z - Math.cos(a) * 0.26 - r[2]; }
     // the crab holds on to whatever goes up
     if (this.holding) this.crab.pos.copy(crank.hook);
   }
+  /** Five times wet: she has put up an umbrella, and she keeps it. */
+  private brolly = false;
   private holding = false; private readonly choir: Frog[] = []; private wetOne!: Rider; private readonly plateOn = new Float32Array(7).fill(-1);
   /** 島 on the old stone: it goes where the stone goes. */
   private stoneSign(): void {
@@ -396,7 +399,7 @@ export class Flow {
         }
       } else {
         audio.sfx('creak', { pitch: -3 }); await ctx.tween(0.35, (k) => crank.set(1 - k), ease.in ?? ease.soft); audio.sfx('splash'); this.drops.splash(AT.davit[0], 0.1, AT.davit[2], 40, 1.25); boat.bump(0.12, 0.14); nagi.lookAt(null); void nagi.play('splash');
-        g.confirm('下', 'crank', { at: [crank.hub[0], crank.hub[1] - 0.4, crank.hub[2]] }); const n = g.num('splash') + 1; g.mark('splash', n); await ctx.wait(1.2); void her.play('shake'); if (n === 5) { audio.cue('secret'); void nagi.play('laugh'); }
+        g.confirm('下', 'crank', { at: [crank.hub[0], crank.hub[1] - 0.4, crank.hub[2]] }); const n = g.num('splash') + 1; g.mark('splash', n); await ctx.wait(1.2); void her.play('shake'); if (n === 5) { audio.cue('secret'); await nagi.play('shake'); audio.sfx('pof', { pitch: -2 }); this.brolly = true; this.umb.open[13] = 1; void nagi.play('laugh'); } else if (n > 5) audio.sfx('drum', { gain: 0.25, pitch: 7 });       // from now on it only drums on paper
       }
     } finally { this.turning = false; }
   }
@@ -530,9 +533,10 @@ import { Matrix4 } from 'three';
 const SCR = { x: 0, y: 0 }, M = new Matrix4(), X = new Vector3(), Z3 = new Vector3(), STAR: V3 = [0.1, 1.78, 6.3], ME_AT: [number, number, number] = [AT.head[0] + 0.15, 2.55, AT.head[2] + 0.6];
 void SHELL;
 
-/** Twelve on the raft, in three rows, and one for a cupboard. */
+/** Twelve on the raft, in three rows, one for a cupboard, and one that nobody sees unless Nagi gets wet five times. */
 function umbrellas(): UmbrellaAt[] {
   const [x, z] = LAND.raft.at, C = ['#df6138', '#dba14a', '#3f8f8a', '#8b5a86', '#33538a', '#e67c35', '#c05a4a', '#e3b653', '#4f7fa0', '#e9a6b4', '#4f9d7e', '#b5452a'], R = ['#fbf7ee', '#7a3a2a', '#fbf7ee', '#f3c65a', '#fbf7ee', '#fbf7ee', '#f3c65a', '#b5452a', '#fbf7ee', '#c65a78', '#fbf7ee', '#e3b653'];
   const at: readonly (readonly [number, number, number, number, number, number])[] = [[-0.30, 2.62, -1.05, 0.72, -0.15, 0.06], [0.95, 2.72, -1.1, 0.74, -0.15, -0.08], [2.15, 2.60, -1.05, 0.70, -0.2, -0.10], [-2.0, 2.55, -1.15, 0.62, -0.18, 0.12], [-0.45, 1.62, -0.55, 0.62, 0.75, 0.18], [0.65, 1.78, -0.6, 0.60, 0.65, -0.1], [1.70, 1.55, -0.5, 0.62, 0.8, -0.22], [-0.05, 0.92, 0.35, 0.60, 1.05, 0.22], [1.10, 0.98, 0.25, 0.62, 0.98, -0.12], [0.45, 0.62, 1.15, 0.52, 1.25, 0.1], [2.15, 0.85, 0.3, 0.55, 1.0, -0.35], [1.55, 0.58, 1.1, 0.50, 1.25, -0.2]];
-  return [...at.map(([dx, y, dz, r, tx, tz], i): UmbrellaAt => ({ at: [x + dx, y, z + dz], r, tilt: [tx, tz], yaw: i * 1.3, color: C[i], ring: R[i] })), { at: [x - 1.42, 2.50, z + 0.60], r: 1.20, tilt: [0.10, 0.06], yaw: 0.4, color: '#b84a2a', ring: '#fbf7ee' }];
+  return [...at.map(([dx, y, dz, r, tx, tz], i): UmbrellaAt => ({ at: [x + dx, y, z + dz], r, tilt: [tx, tz], yaw: i * 1.3, color: C[i], ring: R[i] })), { at: [x - 1.42, 2.50, z + 0.60], r: 1.20, tilt: [0.10, 0.06], yaw: 0.4, color: '#b84a2a', ring: '#fbf7ee' },
+    { at: [x, -40, z], r: 0.82, tilt: [0.05, 0.10], yaw: 0.2, color: '#3f7f8a', ring: '#fbf7ee' }];                                                  // Nagi's own, for somebody who cannot stop playing with the crank
 }
