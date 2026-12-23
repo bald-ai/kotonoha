@@ -105,12 +105,13 @@ else if (o.check) {
   const name = o._[0], all = JSON.parse(fs.readFileSync(path.join(root, 'tools/releases.json'), 'utf8')), def = all[name];
   if (!def) { console.error(`which release? ${Object.keys(all).join(', ')}`); process.exit(2); }
   const scenes = o.scenes ? String(o.scenes).split(',') : def.scenes, draft = !!o.draft;
-  if (!draft) {
+  if (!draft && !process.env.KOTONOHA_SLOT) {
     if (git('status', '--porcelain')) { console.error('commit first: a release is made from a clean tree'); process.exit(1); }
-    if (git('rev-parse', 'HEAD') !== git('rev-parse', 'main')) { console.error('this tree is not at main: git rebase main, or land first'); process.exit(1); }
+    if (spawnSync('git', ['-C', root, 'merge-base', '--is-ancestor', 'HEAD', 'main']).status) { console.error('this tree has commits that are not on main: land first'); process.exit(1); }
+    const behind = git('rev-list', '--count', 'HEAD..main'); if (behind !== '0') console.log(`note: main is ${behind} commits ahead of this tree (git rebase main)`);
   }
   const release = { name, title: def.title, line: def.line, small: def.small.replace('{date}', day()) };
-  const file = path.join(root, 'dist', `${name}.html`), made = await build({ out: file, scenes, release, quiet: !!process.env.KOTONOHA_SLOT });
+  const file = path.join(root, 'dist', `${name}.html`), made = process.env.KOTONOHA_SLOT ? { out: file } : await build({ out: file, scenes, release }); // built once, before the wait
   if (slot()) {
     const dir = path.join(OUT, name); fs.mkdirSync(dir, { recursive: true });
     const rows = await check(made.out, scenes, dir), ok = rows.every((r) => r[1]);
