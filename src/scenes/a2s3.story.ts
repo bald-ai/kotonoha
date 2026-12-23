@@ -77,7 +77,7 @@ export class Story {
   readonly hung: (number | null)[] = [null, null, null];
   private readonly where: (number | null)[] = [null, null, null];
   private gifts: Sheet[] = [];
-  private lampGlow: number; private catGlow: number;
+  private lampGlow: number; private catGlow: number; private fireGlow: number;
   private asleep = false;
   private page: { d: Drawer; n: number } = { d: 'who', n: 0 };
   /** Which hour is outside. */
@@ -92,7 +92,7 @@ export class Story {
     this.fr = frogs.map((f, i) => g.speaker({ id: `frog${i}`, name: 'one of the frogs', folk: 'river', at: { pos: f.pos, lift: 1.15 }, pitch: (i - 1) * 3 }));
     this.bellies = ink.signs(ctx, 3); frogs.forEach((f) => { this.bellies.add(f.sign, { position: [0, -9, 0], size: f.signSize }); });
     ctx.onUpdate(() => { frogs.forEach((f, i) => { f.signAt(v, qt); this.bellies.place(i, [v.x, v.y, v.z], [qt.x, qt.y, qt.z, qt.w], f.signSize); }); });
-    this.lampGlow = c.glows.add(); this.catGlow = c.glows.add();
+    this.lampGlow = c.glows.add(); this.catGlow = c.glows.add(); this.fireGlow = c.glows.add();
     this.wire();
   }
   get step(): number { return this.g.num('step'); }
@@ -168,7 +168,7 @@ export class Story {
   // ───────────────────────────────────────────────────────────────── the beam: when and where
   private list(): string[] { return this.beam.filter((x): x is string => !!x); }
   private saveBeam(): void { this.g.mark('beam', this.beam.map((x) => x ?? '_').join('')); }
-  private picture(now = false): void { const l = this.list(), t = this.c.t; t.picture(l, now); this.weather(); }
+  private picture(now = false): void { const l = this.list(), t = this.c.t; t.picture(l, now); this.c.glows.set(this.fireGlow, 3.1, 1.72 + 0.7, -1.3, 2.2, l.includes('火') || l.includes('炎') ? 0.55 : 0, 1, 0.55, 0.2); this.weather(); }
   private weather(): void { if (this.step < 4 && !this.g.is('night')) return; const l = this.list(); const a = this.air, b = { snowfall: l.includes('雪') ? 0.6 : 0, rain: l.includes('雨') ? 0.6 : 0, petals: l.includes('花') ? 0.6 : 0 }; if (a.snowfall === b.snowfall && a.rain === b.rain && a.petals === b.petals) return; Object.assign(a, b); void this.mood(null, 1.2); }
   /** A picture goes up. `who`: her hand, or Kachi's. */
   async hang(i: number, sign: string, who: 'her' | 'kachi' = 'her'): Promise<void> {
@@ -195,6 +195,7 @@ export class Story {
     this.ctx.after(0.35, () => { this.call(sign); });
     if (sign === '明') { audio.sfx('chime', { pitch: 7 }); crowd.react('duck'); this.c.frogs.forEach((f) => { void f.play('surprise'); }); await this.ctx.wait(1.2); return; }
     if (sign === '雷') { crowd.react('duck'); this.ctx.cam.shake(0.05, 0.6); audio.sfx('drum', { pitch: -6 }); return; }
+    if (this.step === 5) return;                                                        // no card brings the light back. A paper fire helps a little
     if (sign === '夜') { await this.nightfall(); return; }
     if (sign === '朝' && this.g.is('night')) { await this.morning(); return; }
     if ((sign === '日' || sign === '明') && this.g.is('night') && who === 'her') { await this.morning(); return; }
