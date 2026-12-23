@@ -22,12 +22,12 @@ import type { Voice } from '../game/speech';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import type { V3 } from '../kit/geo';
-import { fireflies } from '../kit/nature';
+import { afloat, fireflies } from '../kit/nature';
 import { CHICKENS, cutRibbon, GATE_SIGN, ribbonSolved, STONE_KANA, type RibbonPiece } from '../lang/ribbon';
 import { loadFonts } from '../ui/fonts';
 import { Crocs } from './a2s1.cast';
 import { Lagoon } from './a2s1.water';
-import { buildGarden, land, type Garden } from './a2s4.garden';
+import { buildGarden, land, PILLOW, type Garden } from './a2s4.garden';
 import { Lamps } from './a2s4.lamps';
 import { AFLOAT, AT, G, SHOTS, SKY, WALK } from './a2s4.plan';
 import { Plums } from './a2s4.plums';
@@ -45,7 +45,7 @@ const CH_LIGHT = 41, CH_CROC = 42, CH_CLAY = 43, CH_BIRD = 44, CH_HEN = 45, /** 
 const GATE_SOUNDS = ['ko', 'ko', 'de', 'wa', 'ki', 'mo', 'no', 'o', 'nu', 'i', 'de', 'ku', 'da', 'sa', 'i'], SOUNDS = ['ni', 'wa', 'ni', 'wa', 'ni', 'wa', 'ni', 'wa', 'to', 'ri', 'ga', 'i', 'ru'];
 /** The words that are said while they hang together: は in はにわ is "ha". */
 const soundOf = (p: RibbonPiece, i: number): string => (p.kana === 'はにわ' && i === 0 ? 'ha' : SOUNDS[p.at + i]);
-const v = new Vector3(), w3 = new Vector3();
+const v = new Vector3(), w3 = new Vector3(), P: [number, number, number] = [0, 0, 0], Q: [number, number, number, number] = [0, 0, 0, 1];
 
 interface Now { first: boolean; tray: boolean; tray2: boolean; croc: boolean; croc2: boolean; clay: boolean; hen: boolean; bird: boolean; two: boolean; light: boolean; door: boolean; shell: boolean; there: boolean }
 const NOTHING: Now = { first: false, tray: false, tray2: false, croc: false, croc2: false, clay: false, hen: false, bird: false, two: false, light: false, door: false, shell: false, there: false };
@@ -53,6 +53,8 @@ const NOTHING: Now = { first: false, tray: false, tray2: false, croc: false, cro
 export class Play {
   g!: Stage; sky!: Sky; water!: Lagoon; garden!: Garden; lamps!: Lamps; signs!: InkGlyphs; sign!: Ribbon; ribbon!: Ribbon; small!: Small; wear!: Wardrobe;
   gama!: Gama; ka!: Frog; e!: Frog; ru!: Frog; kachi!: Kachi; god!: Thing; hens!: readonly [Hen, Hen]; bird!: Sparrow; crocs!: Crocs; clay!: Haniwa;
+  /** 庭 on the two lanterns outside: they turn with the wall. */
+  private readonly gateNames: number[] = []; private gateOn = false;
   private plums!: Plums;
   private says!: Record<'gama' | 'kachi' | 'frogs' | 'clay' | 'cock', Voice>; private readonly blue = { value: 0 }; private blueTo = 0;
   busy = true; now: Now = { ...NOTHING }; private run = 0; private talking = false; private idle = 0; private t = 0; private dt = 0; private inside = false; private held: string | null = null; private readonly gaps: Vector3[] = []; private readonly cloths: Vector3[] = []; private readonly signGaps: Vector3[] = [];
@@ -81,6 +83,7 @@ export class Play {
     for (const a of [this.crocs, this.clay, this.bird, this.hens[0], this.hens[1]]) a.nav = null; for (const h of this.hens) h.visible = false;
     this.small = new Small(ctx, { niwa: ch('にわ'), hen: ch('にわとり') }, { door: [AT.door[0], G + 0.02, AT.door[1]], shell: [AT.shell[0], G + 0.05, AT.shell[1]], nest1: AT.nest1, nest2: AT.nest2, ground: G }); await ctx.breathe(); this.wear = await new Wardrobe(ctx, ch('はきもの'), this.guests, AT.rack).sew();
     this.e.root.add(this.small.tash); ctx.own(this.small.tash.geometry); this.small.tash.position.set(0, 0.435, 0.285); this.small.tash.visible = true;
+    afloat(ctx, { path: [[33, 0.15, -15], [26, 0.15, -9.5], [19, 0.15, -8.2], [13.4, 0.15, -5.6], [14.6, 0.15, 0.6], [23, 0.15, 3.6]], word: ch('いる'), count: 17, seconds: 230, width: 2.6, size: 0.22 }); afloat(ctx, { path: [[-26, 0.15, -19], [-6, 0.15, -14.5], [8, 0.15, -15.5], [28, 0.15, -21]], word: ch('いる'), count: 20, seconds: 320, width: 3.2, size: 0.20, seed: 5 });
     fireflies(ctx, { at: [0, 1.6, -2], size: [20, 2.2, 9], count: 34, word: ch('いる') });
 
     // floors
@@ -103,6 +106,9 @@ export class Play {
     const g = this.g, face = (p: V3, h: number, z = 0.22): V3 => [p[0], p[1] + h * 0.56, p[2] + h * z]; const st = { style: 'paint', color: '#efe6cf' } as const, on = () => this.inside;
     g.sign({ id: 'stone.niwa', text: '庭', at: face(AT.stoneNiwa, 1.72), size: 0.82, ...st, where: 'garden stone 庭', when: on }); g.sign({ id: 'stone.wa', text: '羽', at: face(AT.stoneWa, 1.50), size: 0.74, ...st, where: 'garden stone 羽', when: on }); g.sign({ id: 'stone.tori', text: '鳥', at: face(AT.stoneTori, 1.58), size: 0.78, ...st, where: 'garden stone 鳥', when: on });
     g.sign({ id: 'nest.1', text: '一', at: [AT.nest1[0] - 0.96, G + 0.36, AT.nest1[2] + 0.56], size: 0.42, ...st, when: on }); g.sign({ id: 'nest.2', text: '二', at: [AT.nest2[0] - 0.98, G + 0.36, AT.nest2[2] + 0.56], size: 0.42, ...st, when: on });
+    // the same three signs a second time, each on something that shows what it means
+    for (const [i, q] of this.garden.gateFaces.entries()) { const at: V3 = [q[0], q[1] + G, q[2] + 9]; this.gateNames.push(this.signs.add('庭', { position: at, size: 0.40, style: 'ink', wet: 0.3, hand: i })); g.sign({ id: `gate.niwa${i}`, text: '庭', at, size: 0.40, drawn: false, where: 'lanterns at the gate', when: () => !this.inside }); }
+    { const c = Math.cos(PILLOW.lean), k = Math.sin(PILLOW.lean), [x, y, z] = AT.pillow, f = PILLOW.face; g.sign({ id: 'pillow', text: '羽', at: [x + 0.18 * c * f, y + 0.50 + k * f - c * 0.13, z + c * f + k * 0.13], size: 0.56, style: 'ink', yaw: 0.18, lean: PILLOW.lean, where: 'pillow behind Gama', when: on }); g.sign({ id: 'sack', text: '鳥', at: [AT.sack[0], G + 0.33, AT.sack[2] + 0.325], size: 0.42, style: 'ink', where: 'sack beside the henhouse', when: on }); }
     const b = this.garden.board; g.sign({ id: 'house', text: 'にわとりの いえ', at: [b[0], b[1], b[2] + 0.03], size: 0.36, style: 'ink', where: 'board on the henhouse', when: on });
   }
 
@@ -180,6 +186,8 @@ export class Play {
     const { ctx } = this, r = ctx.reveal, set = (ch: number, p: V3) => { if (on) void r.flood(ch, p, { seconds: 1.1, reach: 5 }); else r.drain(ch, p); }; for (const h of this.hens) { h.timeScale = on ? 1 : 0.0001; } this.bird.timeScale = on ? 1 : 0.0001; this.clay.awake = on ? 1 : 0;
     set(CH_HEN, [AT.nest1[0], 1, AT.nest1[2]]); set(CH_CLAY, [this.clay.pos.x, 1, this.clay.pos.z]); set(CH_CROC, [this.crocAt.x, 0.6, this.crocAt.z]); set(CH_BIRD, [this.cloths[8].x, 5, -3]); if (on) { for (const h of this.hens) if (h.visible) void h.play('shake'); if (!ctx.named('いる')) void ctx.name('いる', [2, 1, -2], { seconds: 2, reach: 16 }); this.learn('いる', [this.cloths[11].x, 6.0, -3], true); audio.sfx('sparkle', { gain: 0.4 }); }
   }
+  /** His head has found the pillow. */
+  private poof(): void { this.ctx.after(0.62, () => { const [x, y, z] = AT.pillow; fx?.feathers([x + 0.15, y + 1.0, z + 0.2], { n: 9 }); audio.sfx('pof', { gain: 0.35, pitch: -3, pan: -0.45 }); }); }
   /** Two fingers, and he flaps his elbows. Two. Wings. */
   private fingers(): void { void this.gama.play('wave').then(() => { void this.gama.play('clap'); }); audio.sfx('wings', { gain: 0.35 }); }
 
@@ -217,7 +225,7 @@ export class Play {
       if (n < p.length - 1) { gama.wind = 1; await ctx.wait(0.16); if (stop()) return; }
     }
     gama.wind = 0; if (solved) { this.talking = false; await this.solve(); return; }
-    if (!R.knotList().length) { void gama.play('faint'); audio.sfx('thud', { gain: 0.6, delay: 0.5, pan: -0.4 }); await ctx.wait(1.6); if (stop()) return; } else { gama.settle('blue'); await ctx.wait(0.4); if (stop()) return; } this.talking = false;
+    if (!R.knotList().length) { void gama.play('faint'); this.poof(); audio.sfx('thud', { gain: 0.6, delay: 0.5, pan: -0.4 }); await ctx.wait(1.6); if (stop()) return; } else { gama.settle('blue'); await ctx.wait(0.4); if (stop()) return; } this.talking = false;
   }
 
   // ═══════════════════════════════════════════════════════════════ 0: the sign at the gate
@@ -271,7 +279,7 @@ export class Play {
       await ctx.cutscene(async () => {
         gama.lookAt(this.her); void this.her.turnTo(gama); await ctx.wait(0.5); void gama.play('bow'); await ctx.wait(1.5); void ctx.cam.play('gama', 1.8); void gama.play('breath'); audio.sfx('breathe'); gama.wind = 1; await ctx.wait(1.5);
         void ctx.cam.play('main', 3.6); void gama.play('ribbon', { speed: 0.42 }); v.set(gama.pos.x + 0.45, gama.pos.y + 0.75, gama.pos.z + 0.4); R.hidden = false; const out = R.emerge(v, 3.0); for (let i = 0; i < R.n; i++) ctx.after(0.15 + i * 0.2, () => { audio.beat(R.text[i], 0.8, this.g.pan([-6 + i, 3, -3])); audio.sfx('leaf', { gain: 0.3, pitch: i * 0.7 }); const l = R.lamps[i]; l.lit = 1.4; l.litTo = 0.3; }); void ctx.tween(3.2, (k) => { this.blue.value = k; this.blueTo = 1; }, ease.linear); await out;
-        audio.sfx('thud', { delay: 0.55, pan: -0.4 }); gama.wind = 0; void gama.play('faint'); await ctx.wait(1.4); void g.tell('s24.arrive'); this.funny();
+        audio.sfx('thud', { delay: 0.55, pan: -0.4 }); gama.wind = 0; void gama.play('faint'); this.poof(); await ctx.wait(1.4); void g.tell('s24.arrive'); this.funny();
       }, { skip: true });
       g.mark('hung');
     }
@@ -362,8 +370,7 @@ export class Play {
     const what = () => { const n = this.next(); if (!n || n.do === 'knot' && n.at === 2) return { look: at(AT.stoneNiwa), thing: 'stone at the gate', b: gap(2), bName: 'second cloth of the ribbon' }; if (n.do === 'knot' && (n.at === 6 || n.at === 10)) return { look: this.garden.board, thing: 'board over the henhouse', b: gap(n.at), bName: 'end of the ribbon' }; if (n.do === 'knot') return { look: at([this.clay.up ? this.clay.pos.x : AT.nest2[0], G, AT.nest2[2]]), thing: this.now.clay ? 'clay man' : 'big lantern', b: gap(4), bName: 'fourth cloth' }; if (n.do === 'stone') return { look: at(AT.nest2), thing: 'second nest', b: { pos: this.cloths[n.at] }, bName: 'middle of the ribbon' }; return { look: [this.gaps[Math.max(1, n.at)].x, this.gaps[Math.max(1, n.at)].y, this.gaps[Math.max(1, n.at)].z] as V3, thing: 'ribbon', b: gap(Math.max(1, n.at)), bName: 'place where he gets stuck' }; };
     g.hint({ id: 'ribbon', open: () => this.state === 1 && !this.busy, look: () => { const w = what(); return { at: w.look, thing: w.thing }; }, think: () => { const w = what(); return { a: w.look, aName: w.thing, b: w.b, bName: w.bName }; }, sign: () => this.next()?.sign ?? null,
       show: async () => { const n = this.next(); if (!n) return; if (n.do === 'knot' || n.do === 'open') { if (this.ribbon.isKnot(n.at) !== (n.do === 'knot')) await this.cut(n.at); } else if (n.do === 'off') this.takeOff(n.at); else { if (!g.has(n.sign!)) g.take(n.sign!, at(n.sign === '羽' ? AT.stoneWa : AT.nest2)); await this.lay(n.at, n.sign!); } }, about: { verb: 'cut, and lay stones', needs: ['庭', '二', '羽', 'は = wa'], kanji: '二 羽: the sound cannot say which niwa it is, the picture can', funny: 'a crocodile, a clay man, a second garden on a tray' } as never });
-    g.hint({ id: 'eggs', open: () => false, look: () => null });
-    g.hint({ id: 'way', open: () => this.state === 4 && !this.busy, look: () => ({ at: [AFLOAT[0][0] + 1, 0.4, AFLOAT[0][2]], thing: 'first stone in the water' }), show: () => this.leave() });
+    g.hint({ id: 'way', open: () => this.state === 4 && !this.busy, look: () => ({ at: [AFLOAT[0][0] + 1, 0.4, AFLOAT[0][2]], thing: 'first stone in the water' }), show: () => this.leave(), about: { verb: 'walk', needs: 'nothing: it is the way out' } });
   }
 
   // ═══════════════════════════════════════════════════════════════ where we are
@@ -398,6 +405,7 @@ export class Play {
     if (!this.inside) for (let i = 1; i < S.n; i++) S.gap(i, this.signGaps[i]); for (let i = 1; i < R.n; i++) R.gap(i, this.gaps[i]); for (let i = 0; i < R.n; i++) R.mid(i, 1, this.cloths[i]);
     const h = ctx.app.hover?.id ?? ''; S.hover = h.startsWith('sign:') ? Number(h.slice(5)) : 0; R.hover = h.startsWith('gap:') ? Number(h.slice(4)) : 0; R.wind = S.wind = 0.2;
     // the page of the picture book
+    if (!this.inside || this.gateOn) { const on = !this.inside, w = garden.front; for (let i = 0; i < 2; i++) { const q = garden.gateFaces[i]; v.set(q[0], q[1], q[2]).applyQuaternion(w.quaternion).add(w.position); if (on && this.fold > 0) { P[0] = v.x; P[1] = v.y; P[2] = v.z; Q[0] = w.quaternion.x; Q[1] = w.quaternion.y; Q[2] = w.quaternion.z; Q[3] = w.quaternion.w; this.signs.place(this.gateNames[i], P, Q, 0.40); } else if (on) { P[0] = v.x; P[1] = v.y; P[2] = v.z; if (!this.gateOn) this.signs.place(this.gateNames[i], P, undefined, 0.40); } if (on !== this.gateOn) this.signs.setOpacity(this.gateNames[i], on ? 1 : 0); } this.gateOn = on; }
     const f = garden.front, k = this.fold; f.rotation.x = k * 1.62; f.position.y = G - k * k * 0.6; if (!this.inside && k > 0) { for (const l of garden.leaves) { l.visible = k < 0.25; } S.hidden = k > 0.2; }
     // a bird on the ribbon
     { const b = this.bird; this.birdK += ((this.birdOn ? 1 : 0) - this.birdK) * (1 - Math.exp(-dt * 3)); const q = this.birdK, c = this.cloths[8]; b.visible = q > 0.02; if (b.visible) { b.pos.set(c.x + 0.2 + (1 - q) * 5, c.y + 0.54 + (1 - q) * 3.4, c.z + 0.02); b.yaw = 0.5; } }

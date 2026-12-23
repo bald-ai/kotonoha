@@ -96,7 +96,7 @@ ${finale ? /* glsl */ `
   if (veil > .001) {
     vec2 q = p * vec2(1.05, 1.35) + vec2(uTime * .0050, -uTime * .0062), k = texture(uNoise, q * .62 + 3.1).rg - .5; float a = texture(uNoise, q * .80 + k * .20).r, b = texture(uNoise, q * 2.2 + k * .34 + .3).g, c = texture(uNoise, q * 5.0 + k * .5).r;
     float body = a * .60 + b * .28 + c * .12, rise = smoothstep(-.12, .10, Y) * smoothstep(1.55, .25, Y), dens = smoothstep(.62 - .34 * veil, .86 - .26 * veil, body + .10 * rise) * rise * veil, edge = smoothstep(.0, .5, dens) * (1. - smoothstep(.5, 1., dens));
-    vec3 sm = mix(vec3(.085, .110, .205), vec3(.27, .33, .46), smoothstep(.40, .75, body)) * (.85 + .3 * c); sm += (fl * 1.15 + wide * .20) * (.30 + .9 * smoothstep(.42, .72, body)) + vec3(.55, .60, .66) * edge * uAct.z * exp(-max(d - 1., 0.) * .38) * .6;
+    vec3 sm = mix(vec3(.085, .110, .205), vec3(.27, .33, .46), smoothstep(.40, .75, body)) * (.85 + .3 * c); sm += (fl * .82 + wide * .20) * (.30 + .9 * smoothstep(.42, .72, body)) + vec3(.55, .60, .66) * edge * uAct.z * exp(-max(d - 1., 0.) * .38) * .6;
     C = mix(C, sm, dens * .90); tone = max(tone, dens * .12);
   }` : /* glsl */ `
   // ---- the rain has gone: torn clouds, dark in the middle, silver where the moon is behind them

@@ -9,7 +9,7 @@
  */
 import { Quaternion, Vector3, Vector4 } from 'three';
 import { audio } from '../audio/index.ts';
-import { Frog, Gama, Kachi, Nagi, type Courier } from '../chars';
+import { Frog, Gama, Hen, Kachi, Nagi, type Courier } from '../chars';
 import { damp, ease } from '../core/ease';
 import type { Light } from '../core/fx';
 import { MOODS } from '../core/mood';
@@ -33,7 +33,7 @@ import { Sky } from './a2s4.sky';
 import { easy } from './a2s4.things';
 import { evening, HUES, Show, STEP, type Hue } from './a2f.fire';
 import { AT, BANK, BOATS, DECK, SHOTS, SKY, TABLE, WALK } from './a2f.plan';
-import { bankY, buildBank, Everybody, KX, PICNIC, Sounds, Tube } from './a2f.things';
+import { bankY, buildBank, CRATE, crateFace, Everybody, KX, lanternFace, PICNIC, Sounds, Tube } from './a2f.things';
 
 export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#7f97cb', shade: '#2d4170', fog: '#3f5b88', fogNear: 34, fogFar: 150, mist: 0.3, mistTop: 0.16, wind: 0.22, windYaw: 95, sunYaw: 158, sunPitch: 34, horizon: 0 };
 export const WORDS = ['花火'] as const;
@@ -51,11 +51,11 @@ export class Play {
   private far: readonly { on: boolean }[] = []; private burstK = 0; private next = 0; private readonly bursts = new Float32Array(6 * 5); private fast = 0;
   constructor(readonly ctx: SceneCtx) {}
   get her(): Courier { return this.ctx.player as Courier; }
-  frogs!: readonly [Frog, Frog, Frog];
+  frogs!: readonly [Frog, Frog, Frog]; hens!: readonly [Hen, Hen];
 
   // ═══════════════════════════════════════════════════════════════ building
   async build(): Promise<void> {
-    const { ctx } = this, on = 63, hanabi = ctx.ch('花火'), g = (this.g = stage(ctx, { fox: 'bag', warm: '花火びかえる', sheets: 10, signs: 12, ground: (x, z) => (z > 6.6 ? 'grass' : 'wood') }));
+    const { ctx } = this, on = 63, hanabi = ctx.ch('花火'), g = (this.g = stage(ctx, { fox: 'bag', warm: '花火びかえる', sheets: 10, signs: 18, ground: (x, z) => (z > 6.6 ? 'grass' : 'wood') }));
     this.sky = new Sky(ctx, { main: SHOTS.main, horizon: SKY.horizon, moon: SKY.moon, peak: SKY.peak, finale: true }); this.sky.night = 1; this.water = new Lagoon(ctx, on, [{ x: AT.raft[0], z: AT.raft[2], rx: 3.4, rz: 2.2 }, { x: 0, z: 14, rx: 60, rz: 8 }, ...BOATS.map(([x, z, yaw]) => ({ x, z, rx: 0.7 + 1.7 * Math.abs(Math.sin(yaw)), rz: 0.7 + 1.7 * Math.abs(Math.cos(yaw)) }))], SHOTS.main, this.sky.moonDir); this.water.mist = 0.35; this.water.speed = 1; await ctx.breathe();
     const banks = await buildBank(ctx, on); this.tube = new Tube(ctx, hanabi); await ctx.breathe(); this.all = new Everybody(ctx, on, [[-7.7, 9.3, 1.12, 1], [-6.35, 8.7, 0.82, 2]]); await ctx.breathe(); this.water.mirror(this.all.mesh); for (const m of [...this.tube.solids, ...banks.slice(0, 1)]) this.water.mirror(m);
     this.signs = ink.signs(ctx, 16); this.glows = new Glows(ctx, 45); for (let i = 0; i < 5; i++) this.glows.add(); this.sounds = new Sounds(ctx, LIGHTS, this.signs, [[-4.32, 0.30, -1.5], [-2.90, 0.30, -1.15], [-1.48, 0.30, -1.5], [-0.06, 0.30, -1.1], [1.34, 0.30, -1.5]], KX.map((x): V3 => [AT.tube[0] + x, DECK + 1.12, AT.tube[2] + 0.72]), (i, x, y, z, k) => { this.water.shine(i, x, y, z, k * 0.8, 0.30); this.glows.set(i, x, y, z + 0.12, 0.62, k > 0 ? 0.42 : 0); });
@@ -63,6 +63,8 @@ export class Play {
     // people
     const frog = (s: 'か' | 'え' | 'る', p: V3, yaw: number) => ctx.actor(new Frog(s, { word: on, scale: 1.45 }), p, yaw); this.ka = frog('か', AT.ka, 1.2); await ctx.breathe(); this.e = frog('え', AT.e, 0.9); await ctx.breathe(); this.ru = frog('る', AT.ru, 1.5); this.frogs = [this.ka, this.e, this.ru]; await ctx.breathe();
     this.nagi = ctx.actor(new Nagi({ word: on, scale: 1.42 }), [-0.35, DECK, -4.75], -1.3); this.nagi.staff = 'none'; this.nagi.body.reskin({ uniforms: { uSoot: { value: this.soot } }, head: 'uniform vec4 uSoot;', surface: '{ float q = smoothstep(.66, .24, distance(W, uSoot.xyz) + .10 * (nz.r - .5)) * uSoot.w; if (luma(C) < .86) C = mix(C, vec3(.050, .046, .056), q * .95); }' }); await ctx.breathe(); this.gama = ctx.actor(new Gama({ word: on, scale: 1.45 }), AT.gama, Math.PI + 1.5); this.gama.can = false; await ctx.breathe(); this.kachi = ctx.actor(new Kachi({ word: on, scale: 1.25 }), [-8.9, bankY(-8.9, 8.2), 8.2], Math.PI - 0.2); this.kachi.sticks = false; await ctx.breathe();
+    // the two from the garden have come, too: the crate says 鳥 二羽, and Gama's lantern says where he is from
+    { const y = bankY(CRATE[0], CRATE[1]) + 0.13; this.hens = [ctx.actor(new Hen({ word: on, look: 'white', scale: 2.0 }), [CRATE[0] - 0.33, y, CRATE[1] - 0.05], Math.PI + 0.35), ctx.actor(new Hen({ word: on, look: 'brown', scale: 2.0 }), [CRATE[0] + 0.33, y, CRATE[1] - 0.05], Math.PI - 0.30)]; for (const h of this.hens) h.nav = null; { const f = crateFace(); g.sign({ id: 'crate', text: '鳥 二羽', at: [f[0] + 0.05, f[1], f[2]], size: 0.35, yaw: 0.10, style: 'paint', color: '#f3ead2', where: 'crate with the two hens' }); } g.sign({ id: 'lantern', text: '庭', at: lanternFace(), size: 0.27, style: 'ink', where: "Gama's lantern" }); } await ctx.breathe();
     this.turtle = ctx.actor(new Turtle(on), AT.turtle, -1.25); this.turtle.scale = 0.72; this.turtle.set({ lid: 1, rise: 0.42, neck: 0.9, swim: 0.15, stone: 1, birds: 1 }); await ctx.breathe(); for (const a of [...this.frogs, this.nagi, this.gama, this.kachi, this.turtle]) a.nav = null; this.water.mirrorPuppet(this.turtle.body);
     // light: lanterns, and small ones that move
     for (const [i, l] of this.all.lights.entries()) { const k = this.glows.add(); this.glows.set(k, l.x, l.y, l.z, 0.85, 0.55); if (l.z < 6) this.water.shine(5 + i, l.x, l.y, l.z, 0.85, 0.27); } this.flameG = this.glows.add(); this.sparkG = this.glows.add(); this.plates0 = this.glows.add(); for (let i = 1; i < 11; i++) this.glows.add();
@@ -74,7 +76,7 @@ export class Play {
     // floors
     ctx.nav.area([...WALK.raft], () => DECK); ctx.nav.area([...WALK.pier], () => DECK); this.far = [ctx.nav.area([...WALK.pier2], (x, z) => (z > 6.3 ? BANK + 0.02 : DECK), { on: false }), ctx.nav.area([...WALK.bank], bankY, { on: false })]; // the bank is out of the picture until they go back to it ctx.nav.block({ x: AT.tube[0], z: AT.tube[2], r: 0.95 });
     this.puzzles(); const sp = (id: string, name: string, pos: Vector3, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos, lift }, pitch }); this.says = { nagi: sp('nagi', 'Nagi', this.nagi.pos, 2.05, 0), gama: sp('gama', 'Gama', this.gama.pos, 1.9, -7), frogs: sp('frogs', 'the three frogs', this.e.pos, 1.55, 5), boats: g.speaker({ id: 'boats', name: 'people on the boats', folk: 'river', at: [2.2, 2.2, -9], pitch: 2 }) };
-    easy(ctx, [this.nagi, this.gama, this.ka, this.e, this.ru, this.kachi, this.turtle]);
+    easy(ctx, [this.nagi, this.gama, this.ka, this.e, this.ru, this.kachi, this.turtle, this.hens[0], this.hens[1]]);
     ctx.onUpdate((dt) => this.update(dt)); ctx.app.report('finale', () => (ctx.gone ? null : { busy: this.busy, state: this.state, holes: this.word(), wet: this.wet, clock: Math.round(this.show.clock * 10) / 10 }));
   }
   get state(): number { const g = this.g; return g.is('closed') ? 5 : g.is('quiet') ? 4 : g.is('shown') ? 3 : g.is('sounds') ? 2 : g.is('pictures') ? 1 : 0; }
@@ -138,7 +140,7 @@ export class Play {
   /** Something bursts. */
   private burst(at: V3, r: number, hue: Hue): void {
     const soft = settings.calm ? 0.35 : 1, c = HUES[hue], k = Math.min(1, r / 11), i = this.next++ % 6, B = this.bursts, o = i * 5; this.sky.flash(at[0], at[1], at[2], (0.55 + 1.5 * k) * soft, 0.24 + 0.50 * k, c[0], c[1], c[2]); this.burstK = Math.max(this.burstK, (0.45 + 0.6 * k) * soft); B[o] = at[0]; B[o + 1] = 7; B[o + 2] = Math.max(-26, at[2]); B[o + 3] = (hue === 3 ? -1 : 1) * 0; B[o + 3] = 0.55 + 0.45 * k; B[o + 4] = 0.9 + 2.6 * k;
-    if (r > 7) { this.ctx.cam.shake(0.10); this.all.joy = 1; this.ctx.after(1.6, () => { this.all.joy = 0; }); } this.sky.veil = Math.min(0.92, this.sky.veil + 0.035 + 0.03 * k);
+    if (r > 7) { void this.hens[this.next & 1].play('startle'); void this.hens[1 - (this.next & 1)].play('flap'); audio.sfx('wings', { gain: 0.3, delay: 0.15, pan: 0.5 }); this.ctx.cam.shake(0.10); this.all.joy = 1; this.ctx.after(1.6, () => { this.all.joy = 0; }); } this.sky.veil = Math.min(0.92, this.sky.veil + 0.035 + 0.03 * k);
   }
   /** The frogs sing it, each on its own note. */
   private sing(c: string, row: number, i: number, at: V3): void { audio.beat(c, 1, at[0] / 26); audio.beat(c, 0.5, at[0] / 26, 0.03); const f = this.frogs[(row + i) % 3]; f.voice = 1; void f.play('sing', { speed: 1.4 }); audio.sfx('pop', { gain: 0.35, pitch: i * 2, pan: at[0] / 26 }); this.sky.flash(at[0], at[1], at[2], 0.22, 0.20, 1, 0.85, 0.55); this.burstK = Math.max(this.burstK, settings.calm ? 0.1 : 0.30); this.sky.veil = Math.min(0.92, this.sky.veil + 0.004); }

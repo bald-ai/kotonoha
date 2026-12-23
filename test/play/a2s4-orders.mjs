@@ -4,7 +4,7 @@ import { player } from '../../tools/dry.mjs';
 import { errors, reload } from '../../tools/player.mjs';
 const ORDERS = {
   // every wrong knot at the gate, the greengrocer, then the ribbon with stones only: no gap is touched
-  pictures: ['a2s4', `wait 4 | use sign:6 | use sign:9 | use sign:1 | walk 0.75,12.0 | wait 2 | use plum:5 | use plum:5 | use plum:3 | use plum:4 | use plum:6 | use plum:7 | use plum:9 | until fruit | wait 6 | walk -3,13 | wait 2 | use sign:4 | use sign:3 | until hung
+  pictures: ['a2s4', `wait 4 | use sign:6 | use sign:9 | use sign:1 | walk 0.75,12.0 | wait 2 | use plum:5 | use plum:5 | use plum:3 | use plum:4 | use plum:6 | use plum:7 | use plum:9 | until fruit | wait 6 | walk -3,13 & | wait 2 & | use sign:4 | use sign:3 | until hung
     | use stone:niwa & | hang 庭 ribbon/0 | wait 3 | use stone:two & | hang 二 ribbon/4 | use stone:wa & | hang 羽 ribbon/5 | wait 2 | use stone:niwa & | hang 庭 ribbon/6 | wait 2 | use stone:tori & | hang 鳥 ribbon/8 | until sung | wait 2 | ? use egg:1 | ? use egg:4 | until chased | until afloat | use raft | expect left`],
   // everything that comes out of the ground, stones where they do not belong, stones taken off again, 口 + 鳥, and the way out at last
   silly: ['a2s4', `wait 2 | use sign:3 | until hung | use gama | use gap:1 | use gap:3 | wait 4 | ? use croc | use gap:5 | use gap:7 | wait 4 | use gap:8 | use gap:9 | use gap:12 | wait 4 | use stone:two & | hang 二 ribbon/1 | wait 1 | use stone:tori & | hang 鳥 ribbon/8 | wait 3 | join 口 鳥 | wait 4

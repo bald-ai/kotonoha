@@ -43,6 +43,7 @@ export const AT = {
   ribbonA: [-7.35, 5.15, -3.4] as V3, ribbonB: [8.55, 4.95, -3.5] as V3,
   lantern: [-9.75, 2.75, -2.3] as V3,
   gama: [-5.1, G + 0.16, 1.6] as V3,
+  /** He always falls the same way. Somebody has put a pillow there. */ pillow: [-6.72, G, 0.62] as V3, /** what the hens eat */ sack: [3.70, G, -3.0] as V3,
   house: [7.75, G, -5.7] as V3, nest1: [5.35, G, -2.55] as V3, nest2: [7.75, G, -2.2] as V3,
   stoneNiwa: [-8.55, G, 3.35] as V3, stoneWa: [2.75, G, -5.25] as V3, stoneTori: [10.05, G, -3.3] as V3,
   rocks: [[-1.9, -2.6, 0.95], [-0.75, -3.35, 0.62], [2.9, 0.75, 0.80], [3.75, 1.25, 0.45], [-2.2, 3.35, 0.42]] as readonly (readonly [number, number, number])[],
