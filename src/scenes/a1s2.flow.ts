@@ -79,7 +79,7 @@ export class Shrine {
   constructor(readonly ctx: SceneCtx, readonly sky: Sky, readonly place: Place, who: Cast) {
     const g = (this.g = stage(ctx));
     this.pair = new Pair(ctx, g, place, who);
-    this.cat = ctx.actor(who.cat, CAT.seat, 0.6);
+    this.cat = ctx.actor(who.cat, CAT.seat, 0.6); this.cat.nav = null;      // it lies on roofs and stones: whenever a floor opens or closes, everybody with a floor is put back on one
     this.over = ink.signs(ctx, 2, { big: true }); this.vast = ink.signs(ctx, 1, { big: true, layer: 'fx' });
     for (const e of [-1, 1]) this.sitting.push(ctx.nav.block({ x: e * 1.8, z: BACK + 2.45, r: 0.6 }, { on: false }), ctx.nav.block({ x: e * GIFT.cup[0], z: GIFT.cup[2], r: 0.4 }, { on: false }));
     this.recall();
@@ -546,7 +546,7 @@ export class Shrine {
     this.spot = 'rock'; cat.settle('lie');
   }
   private catAt(s: 'seat' | 'rock' | 'wall'): void {
-    const c = this.cat, p = CAT[s]; this.spot = s; c.stop(); c.relax(); c.nav = null; c.place(p, s === 'seat' ? 0.6 : s === 'rock' ? 0.9 : 0.15); c.nav = this.ctx.nav;
+    const c = this.cat, p = CAT[s]; this.spot = s; c.stop(); c.relax(); c.place(p, s === 'seat' ? 0.6 : s === 'rock' ? 0.9 : 0.15);
     c.settle(s === 'rock' ? 'lie' : 'loaf'); c.shine = s === 'wall' ? 1 : 0;
   }
   /** Because it is paper. Whenever the fox sits still, the cat has an idea. */
@@ -580,7 +580,8 @@ export class Shrine {
     const stroke = async () => {
       const seat = this.spot === 'seat'; n++; void ctx.cam.play(seat ? 'hut' : 'rock', 1.1); await ctx.wait(0.75);
       void act('reach'); await ctx.wait(0.45); audio.sfx('purr');
-      if (n % 3 === 1) await cat.play('yawn'); else if (n % 3 === 2) { void cat.play('one'); await ctx.wait(2.1); } else if (seat) { cat.settle('knead'); await ctx.wait(2.6); if (this.spot === 'seat') cat.settle('loaf'); } else await cat.play('stretch');
+      // under its roof it stays down (a yawn would hide its face behind the tiles) and works on the leaf below it; in the sun it has room
+      if (!seat) await cat.play(n % 2 ? 'yawn' : 'stretch'); else if (n % 2) { cat.settle('knead'); for (let i = 0; i < 4; i++) { audio.sfx('leaf', { gain: 0.35, pitch: i % 2 ? 2 : -1 }); await ctx.wait(0.6); } if (this.spot === 'seat') cat.settle('loaf'); } else { void cat.play('one'); await ctx.wait(2.1); }
       await ctx.wait(0.5); await this.home(1.3);
     };
     ctx.interact({ id: 'cat', at: cat, lift: 0.45, r: 0.95, stand: [AT.cat[0] + 1.45, AT.cat[2] + 1.5], priority: 0.15, when: () => this.spot === 'seat', use: stroke });

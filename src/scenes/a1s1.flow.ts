@@ -116,6 +116,11 @@ export class Trailhead {
     // ── the leaf held out to him instead of the mountain: he would like that. He does what he can, and then he has to admit it
     ctx.interact({ id: 'notme', at: this.small, lift: 0.24, r: 0.44, remote: true, quiet: true, priority: 0.25, when: () => g.looking === this.look.A && !this.mountain.done && !this.mountain.busy && g.is('sat'), given: () => { void this.notMe(); return true; }, use: () => { void this.small.play('山'); } });
     // ── who asks him to move, up there, gets an answer: he holds on, his cheeks fill, a drop gets past him. He likes it here
+    // The slabs are what he has said, not a riddle: whoever touches one hears it again. Tok, and his arms go up, wherever he is.
+    for (const [i, q] of STAMP.yama.entries()) ctx.interact({ id: `said${i}`, at: [q[0], ground(q[0], q[2]) + 0.06, q[2]], r: 0.42, near: 1.3, priority: -0.2, when: () => g.is('relief') && g.looking === null && !this.shy, use: async () => {
+      const s = this.small, there = !this.valley.done; if (there) s.lookAt(her); magic.dust([q[0], ground(q[0], q[2]) + 0.02, q[2]], 'ground', { n: 5 }); await g.signs.stamp('山', q, { size: i ? 0.6 : 0.72, where: 'small', yaw: [0, -0.2, 0.24][i] });
+      audio.sfx('say', { who: 'stone', pitch: i * 2 }); if (there) { await s.play('山'); s.lookAt(null); } else await ctx.wait(0.5);
+    } });
     ctx.interact({ id: 'cork', at: [SEAT.notch[0], SEAT.notch[1] + 0.2, SEAT.notch[2]], r: 0.75, remote: true, quiet: true, priority: 0.2, when: () => g.looking === this.look.B && !this.valley.done && !this.valley.busy && !game.held(), use: async () => {
       const s = this.small; s.lookAt(null); audio.sfx('bubble', { gain: 0.6 }); s.settle('plug'); await ctx.tween(1.1, (k) => { s.strain = 0.8 * Math.sin(k * Math.PI); }, ease.linear); s.settle('stand');
       p.drops.at([SEAT.notch[0] + 0.12, SEAT.notch[1] - 0.12, SEAT.notch[2] + 0.45], { strength: 0.35, spread: 0.35, size: 0.7 }); audio.sfx('plip'); void s.play('shake'); await ctx.wait(1.1);
