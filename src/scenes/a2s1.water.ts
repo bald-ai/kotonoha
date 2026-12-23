@@ -22,7 +22,7 @@ import { fbm2 } from '../kit/geo';
 
 /** Half axes and middle of something that stands in the water: ripples lie around it. */
 export interface Islet { x: number; z: number; rx: number; rz: number }
-const ISL = 14, MARKS = 64, RINGS = 14;
+const ISL = 14, MARKS = 80, RINGS = 18;
 
 const HEAD = /* glsl */ `
 uniform vec4 uMain;            // eye of the main camera; lines are spaced as it sees them and stay where they are
@@ -75,7 +75,7 @@ const WATER = /* glsl */ `
   // before it has a name: paper, still lines, and a little grey where things stand on it
   float ink = strand * .34 + ripple * .30 + foot * .42 + .07 * smoothstep(1.6, 0., shore) + .035 * smoothstep(4., 18., P.y + (n1.r - .5) * 10.);
   vec3 mist_ = vec3(.55, .67, .80); float fo = clamp(smoothstep(-15., -34., P.y + (n1.r - .5) * 12.) * .85 * uPath.w + 0., 0., 1.);
-  w = mix(w, mist_, fo); ink *= 1. - fo;
+  w = mix(w, mist_, fo); ink *= 1. - max(fo, sat(fog * 1.05));
   float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz;
   oA = vec4(w, ink); oB = vec4(iz, 4., fl, min(sl * 12., .96));
   return;
@@ -142,6 +142,9 @@ export class Lagoon {
   private readonly wrev = new Vector4(); private readonly wrevx = new Vector2();
   private readonly a: InstancedBufferAttribute; private readonly b: InstancedBufferAttribute;
   private next = 0;
+  private readonly isl: Float32Array;
+  /** Something that stood in the water has moved (k = 0: has gone). */
+  islet(i: number, x: number, z: number, rx: number, rz: number): void { this.isl[i * 4] = x; this.isl[i * 4 + 1] = z; this.isl[i * 4 + 2] = 1 / Math.max(0.01, rx); this.isl[i * 4 + 3] = 1 / Math.max(0.01, rz); }
   private dirty = true;
   /** How fast the current runs: 0 before the river has its name. */
   speed = 0;
@@ -151,7 +154,7 @@ export class Lagoon {
     const eye = new Vector4(main.look[0] + Math.sin(yaw) * Math.cos(pitch) * dist, main.look[1] + Math.sin(pitch) * dist, main.look[2] + Math.cos(yaw) * Math.cos(pitch) * dist, 0);
     this.path.set(moon.x, moon.y, 0, 1);
     const I = Array.from({ length: ISL }, (_, i) => (isl[i] ? new Vector4(isl[i].x, isl[i].z, 1 / isl[i].rx, 1 / isl[i].rz) : new Vector4()));
-    const flat = new Float32Array(ISL * 4); I.forEach((v, i) => v.toArray(flat, i * 4));
+    const flat = (this.isl = new Float32Array(ISL * 4)); I.forEach((v, i) => v.toArray(flat, i * 4));
     this.uni = { uMain: { value: eye }, uPath: { value: this.path }, uIsl: { value: flat }, uBoat: { value: this.boat }, uRun: { value: this.run }, uWRev: { value: this.wrev }, uWRevX: { value: this.wrevx }, uWCh: { value: word } };
 
     // The surface: finer near the viewer. A plane needs no more; the shader does the drawing.

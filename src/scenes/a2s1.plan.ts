@@ -6,7 +6,7 @@
  *        moon rock つき            red post   red post                garden にわ
  *   bank わに   four logs     (the turtle's head)  ISLAND かめ               crab rock かに
  *   willow き    stone 川 かわ                        umbrella raft かさ
- *   ======== pier ========= ferry                                       fish stall
+ *   ===== pier ===== crank  ferry
  */
 import type { Shot } from '../core/camera';
 import type { V2, V3 } from '../kit/geo';
@@ -15,48 +15,76 @@ import type { V2, V3 } from '../kit/geo';
 export const DECK = 0.7;
 
 export const SHOTS = {
-  main: { look: [0, 1.6, -1.5], yaw: 0, pitch: 13, fov: 26, frame: [34.4, 19.35], parallax: 0.5 },
-  pier: { look: [-8.4, 2.5, 5], yaw: -5, pitch: 9.5, fov: 25, frame: [18.6, 10.46], parallax: 0.7 },
-  eye: { look: [-1.3, 1.1, -1.2], yaw: -12, pitch: 9, fov: 24, frame: [7.2, 4.05], parallax: 0.4 },
+  main: { look: [0, 1.6, -1.5], yaw: 0, pitch: 13, fov: 26, frame: [34.4, 19.35], parallax: 0.5, tall: { look: [0, 3.2, -1.5], frame: [33, 40] } },
+  pier: { look: [-6.8, 2.6, 5.4], yaw: -4, pitch: 9.5, fov: 25, frame: [20.6, 11.6], parallax: 0.7 },
+  crank: { look: [-1.9, 1.75, 8.0], yaw: -3, pitch: 9, fov: 25, frame: [12.6, 7.1], parallax: 0.6 },
+  // closer pictures of the tour stand between the things in front, so that no board hides what is meant
+  raft: { look: [4.6, 1.8, 7.2], yaw: 4, pitch: 12, fov: 27, frame: [15, 8.44], parallax: 0.6 },
+  crab: { look: [12.6, 1.6, 1.0], yaw: 22, pitch: 13, fov: 38, frame: [14.4, 8.1], parallax: 0.5 },
+  garden: { look: [12.6, 2.1, -10.6], yaw: 16, pitch: 11, fov: 38, frame: [15.5, 8.7], parallax: 0.5 },
+  moon: { look: [-5.0, 3.5, -12], yaw: 13, pitch: 8.5, fov: 38, frame: [22, 12.4], parallax: 0.4 },
+  wani: { look: [-6.5, 1.0, -3.4], yaw: -10, pitch: 12, fov: 38, frame: [13.6, 7.65], parallax: 0.5 },
+  kame: { look: [3.2, 2.1, -1.5], yaw: -11, pitch: 14, fov: 40, frame: [18.4, 10.35], parallax: 0.5 },
+  eye: { look: [-0.72, 1.12, -0.7], yaw: -12, pitch: 7, fov: 40, frame: [7.6, 4.28], parallax: 0.4 },
+  rise: { look: [3.0, 3.4, -4.4], yaw: 6, pitch: 10, fov: 40, frame: [24, 13.5], parallax: 0.4 },
+  leave: { look: [3.0, 4.6, -10], yaw: 0, pitch: 9, fov: 30, frame: [31, 17.4], parallax: 0.4 },
 } satisfies Record<string, Shot> & { main: Shot };
 
-/** Landings: centre of the islet, half axes, height; the board (middle of the signs, edge of one sign); where the ferry stops. */
-export interface Landing { word: string; at: V2; rx: number; rz: number; h: number; board: V3; sign: number; yaw?: number; stop: V3 }
+/** Landings: centre of the islet, half axes, height; the board (middle of the signs, edge of one sign). */
+export interface Landing { word: string; at: V2; rx: number; rz: number; h: number; board: V3; sign: number; yaw?: number }
 export const LAND = {
-  moon: { word: 'つき', at: [-8.8, -13], rx: 3.3, rz: 2.1, h: 1.7, board: [-7.4, 2.15, -10.6], sign: 1.5, stop: [-4.2, 0, -10.6] },
-  garden: { word: 'にわ', at: [14, -13], rx: 3.9, rz: 2.3, h: 1.3, board: [14.9, 2.05, -10.3], sign: 1.5, stop: [9.8, 0, -10.2] },
-  crab: { word: 'かに', at: [14.2, 0.2], rx: 2.3, rz: 1.6, h: 1.2, board: [13.9, 1.75, 2.2], sign: 1.1, stop: [10.6, 0, 2.6] },
-  raft: { word: 'かさ', at: [6.4, 6.2], rx: 2.6, rz: 1.5, h: 0.3, board: [8.3, 1.55, 8.0], sign: 1, stop: [3.4, 0, 8.2] },
-  wani: { word: 'わに', at: [-13.6, -4.2], rx: 2.9, rz: 1.5, h: 0.9, board: [-11.5, 1.8, -3], sign: 1.25, stop: [-8.4, 0, -1.4] },
-  kame: { word: 'かめ', at: [4.8, -4.8], rx: 5.2, rz: 4.1, h: 2.9, board: [8.9, 2.5, -1.7], sign: 1.25, stop: [-1.6, 0, 0.9] },
+  moon: { word: 'つき', at: [-8.2, -13], rx: 4.1, rz: 2.3, h: 1.6, board: [-9.5, 2.6, -10.55], sign: 1.5 },
+  garden: { word: 'にわ', at: [14, -13], rx: 3.9, rz: 2.3, h: 1.3, board: [14.9, 2.6, -10.3], sign: 1.5 },
+  crab: { word: 'かに', at: [14.2, 0.2], rx: 2.3, rz: 1.6, h: 1.2, board: [13.9, 2.05, 2.2], sign: 1.1 },
+  raft: { word: 'かさ', at: [5.7, 6.2], rx: 2.6, rz: 1.5, h: 0.3, board: [8.65, 1.95, 7.7], sign: 1 },
+  wani: { word: 'わに', at: [-13.6, -4.2], rx: 2.9, rz: 1.5, h: 0.9, board: [-11.5, 2.2, -3], sign: 1.25 },
 } satisfies Record<string, Landing>;
-export type LandingId = keyof typeof LAND;
+export type LandingId = keyof typeof LAND | 'kame';
 
 /** The two old stones at the pier, each with a sign she can read and a board she can't. */
 export const STONES = {
-  ki: { stone: [-13.5, DECK, 5.5] as V3, sign: '木', board: [-12.1, 1.62, 5.7] as V3, kana: 'き', size: 0.85 },
-  kawa: { stone: [-4.9, 0, 4.5] as V3, sign: '川', board: [-3.4, 1.5, 4.9] as V3, kana: 'かわ', size: 0.9 },
+  ki: { stone: [-14.35, DECK - 0.1, 5.0] as V3, sign: '木', board: [-12.95, 2.3, 5.5] as V3, kana: 'き', size: 0.85 },
+  kawa: { stone: [-4.9, 0, 4.5] as V3, sign: '川', board: [-3.65, 3.0, 4.9] as V3, kana: 'かわ', size: 0.95 },
 } as const;
+
+/** The island that listens: middle, which way its head lies. */
+export const ISLE = { at: [4.8, 0, -4.8] as V3, yaw: -1.10 } as const;
 
 /** Things and people. */
 export const AT = {
-  willow: [-16.2, DECK, 3.4] as V3,
-  crank: [-6.1, DECK, 8.5] as V3,
-  stand: [-10.4, DECK, 7.75] as V3,
-  boat: [-1.7, 0, 9.0] as V3,
-  head: [-1.0, 0, -1.9] as V3,
-  me: [-3.3, 0.75, 0.1] as V3,
-  up: [-1.4, 0, -17] as V3,
-  down: [16.6, 0, 5.8] as V3,
-  stall: [12.7, 0, 10.4] as V3,
+  willow: [-15.6, DECK - 0.1, 3.0] as V3,
+  crank: [-3.85, DECK, 8.35] as V3, davit: [-2.62, 2.35, 7.9] as V3,
+  stand: [-8.85, DECK, 7.75] as V3, standBoard: [-8.85, 2.12, 7.66] as V3,
+  boat: [0.6, 0, 9.2] as V3,
+  head: [-1.17, 0, -1.76] as V3,
+  me: [-2.15, 1.25, 0.4] as V3,
+  up: [-4.0, 0, -16.5] as V3,
+  down: [-9.55, 0, 11.15] as V3,
+  tsuki: [-6.75, 0, -13.2] as V3,
   posts: [[-0.4, 0, -27], [7.6, 0, -27]] as V3[],
+  heron: [-6.9, 0, 3.6] as V3,
 } as const;
 
-/** Where the passengers wait on the pier, and the courier. */
-export const QUEUE = { frogs: [-12.9, DECK, 8.7], kachi: [-10.6, DECK, 8.75], gama: [-8.4, DECK, 8.5], crab: [-6.1, DECK + 0.9, 8.5] } as const satisfies Record<string, V3>;
+/** Where the passengers wait on the pier. */
+export const QUEUE = { kachi: [-10.4, DECK, 8.85], frogs: [-7.25, DECK, 8.85], gama: [-5.55, DECK, 8.85], her: [-12.0, DECK, 9.15] } as const satisfies Record<string, V3>;
 
 /** The pier and the bank under the willow: where feet may go. */
 export const WALK = {
-  pier: [[-15, 7.75], [-5.7, 7.75], [-5.7, 9.75], [-15, 9.75]] as V2[],
-  bank: [[-19, 4.4], [-12.4, 4.4], [-12.4, 6.6], [-13.4, 8], [-19, 9.4]] as V2[],
+  pier: [[-15, 7.95], [-3.4, 7.95], [-3.4, 9.75], [-15, 9.75]] as V2[],
+  bank: [[-19, 4.6], [-12.2, 6.4], [-12.4, 7.2], [-13.4, 8.4], [-19, 9.4]] as V2[],
 } as const;
+
+/** The logs: where they drift, and where they lie when they are awake: across the way home. Then aside, like a gate. */
+export const LOGS = {
+  drift: [[-9.5, -1.2, 1.15], [-8.0, 0.2, 1.85], [-11.4, 0.2, 1.4], [-7.0, -1.7, 1.0]],
+  bar: [[-10.2, -2.3, 1.45], [-7.6, -1.9, 1.68], [-3.0, -2.2, -1.50], [-5.4, -1.8, -1.72]],
+  aside: [[-10.6, 0.4, 0.5], [-9.2, 1.2, 0.15], [-3.2, -4.9, 0.5], [-8.9, -5.6, 0.2]],
+} as const;
+
+/** Ways of the ferry, [x, z]. */
+export const WAY = {
+  raft: [[1.3, 9.05]], crab: [[5.0, 10.0], [9.2, 10.0], [11.9, 8.2], [12.0, 4.8], [11.0, 2.3]], garden: [[10.9, -1.5], [12.6, -5.2], [13.5, -7.9], [12.0, -9.45]],
+  moon: [[8.2, -10.7], [3.6, -11.3], [-1.0, -11.6]], wani: [[-3.8, -10.8], [-5.7, -9.2], [-6.2, -7.4]], kame: [[-6.2, -3.2], [-5.9, -0.2], [-4.4, 2.0], [-1.8, 3.7], [0.9, 3.2], [2.3, 2.3]],
+  /** Once round the island, first and second half; between them nobody sees anything. */
+  out: [[4.4, 9.8], [9.2, 9.9], [11.9, 8.0], [11.6, 3.0], [12.2, -4.4], [11.2, -8.4]], back: [[-4.7, -5.2], [-4.3, -0.8], [-2.9, 2.4], [0.6, 4.7], [2.3, 6.7], [1.8, 8.8], [0.6, 9.2]],
+} as const satisfies Record<string, readonly V2[]>;

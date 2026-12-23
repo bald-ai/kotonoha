@@ -23,7 +23,7 @@ export const SHELL = { rx: 4.35, rz: 5.35, h: 3.05 } as const;
 /** Height of the shell over the water at a point of its own floor plan. */
 export const dome = (x: number, z: number): number => { const e = Math.min(1, (x / SHELL.rx) ** 2 + (z / SHELL.rz) ** 2); return SHELL.h * Math.pow(1 - e, 0.62) - 0.25; };
 
-const EYE: V3 = [0.86, 0.98, 6.72], ER = 0.47;
+const EYE: V3 = [0.80, 0.98, 6.70], ER = 0.60;
 const RIG = new Rig([
   ['body', null, [0, 0, 0]], ['neckA', 'body', [0, -0.35, 4.5]], ['neckB', 'neckA', [0, 0.0, 5.55]], ['head', 'neckB', [0, 0.30, 6.25]], ['jaw', 'head', [0, 0.28, 6.6]],
   ['lidT', 'head', EYE], ['lidB', 'head', EYE], ['lidT2', 'head', [-EYE[0], EYE[1], EYE[2]]], ['lidB2', 'head', [-EYE[0], EYE[1], EYE[2]]], ['pupil', 'head', EYE],
@@ -48,10 +48,10 @@ function build(word: number): Geo {
   const D = 1.92; let n = 0;
   for (let i = -3; i <= 3; i++) for (let j = -4; j <= 4; j++) {
     const cx = D * 0.866 * i, cz = D * (j + (i & 1 ? 0.5 : 0)); if ((cx / SHELL.rx) ** 2 + (cz / SHELL.rz) ** 2 > 0.80) continue;
-    const R = D * 0.577 * 0.935, top = (x: number, z: number, k: number): V3 => { const e = Math.hypot(x / SHELL.rx, z / SHELL.rz), q = e > 0.985 ? 0.985 / e : 1; return [x * q, dome(x * q, z * q) + k, z * q]; };
+    const R = D * 0.577 * 0.905, top = (x: number, z: number, k: number): V3 => { const e = Math.hypot(x / SHELL.rx, z / SHELL.rz), q = e > 0.985 ? 0.985 / e : 1; return [x * q, dome(x * q, z * q) + k, z * q]; };
     const ring = (k: number, s: number) => Array.from({ length: 6 }, (_, c) => { const a = (c / 6) * TAU; return top(cx + Math.cos(a) * R * s, cz + Math.sin(a) * R * s, k); });
     const outer = ring(-0.02, 1.0), mid = ring(0.13, 0.95), inn = ring(0.20, 0.55), c0 = top(cx, cz, 0.22), hue = r();
-    const col = mix(mix('#6f8f58', '#87a368', hue), '#8f8a5e', 0.35 * r()), s = g.begin({ color: col, kind: 'stone', line: 'thin' });
+    const col = mix(mix('#84a868', '#a6c47e', hue), '#b0a76c', 0.35 * r()), s = g.begin({ color: col, kind: 'stone', line: 'thin' });
     const O = outer.map((p) => g.v(...p)), M1 = mid.map((p) => g.v(...p)), M2 = mid.map((p) => g.v(...p)), I = inn.map((p) => g.v(...p)), C = g.v(...c0);
     for (let c = 0; c < 6; c++) { const d = (c + 1) % 6; g.q(O[d], O[c], M1[c], M1[d]); g.q(M2[d], M2[c], I[c], I[d]); g.t(I[d], I[c], C); }
     g.end(s).tint((x, y, z) => (Math.hypot(x - cx, z - cz) < R * 0.6 ? mix(col, P.moss, 0.55) : undefined)).shade(0.62, 1);
@@ -60,7 +60,7 @@ function build(word: number): Geo {
   // ---- the rim: broad plates that go down under the water
   const m = 24; for (let i = 0; i < m; i++) {
     const a0 = (i / m) * TAU + 0.018, a1 = ((i + 1) / m) * TAU - 0.018, q = (a: number, e: number, y: number): V3 => [Math.cos(a) * SHELL.rx * e, y, -Math.sin(a) * SHELL.rz * e];
-    const s = g.begin({ color: mix('#5c7a5a', '#7d8f5e', r()), kind: 'stone', line: 'thin' }), A = [q(a0, 0.90, dome(SHELL.rx * 0.9, 0) + 0.12), q(a1, 0.90, dome(SHELL.rx * 0.9, 0) + 0.12), q(a1, 1.10, 0.10), q(a0, 1.10, 0.10), q(a1, 1.20, -0.75), q(a0, 1.20, -0.75)].map((p) => g.v(...p));
+    const s = g.begin({ color: mix('#6f9468', '#93a86c', r()), kind: 'stone', line: 'thin' }), A = [q(a0, 0.90, dome(SHELL.rx * 0.9, 0) + 0.12), q(a1, 0.90, dome(SHELL.rx * 0.9, 0) + 0.12), q(a1, 1.10, 0.10), q(a0, 1.10, 0.10), q(a1, 1.20, -0.75), q(a0, 1.20, -0.75)].map((p) => g.v(...p));
     g.q(A[0], A[3], A[2], A[1]); g.q(A[3], A[5], A[4], A[2]); g.end(s).shade(0.5, 1);
   }
   g.sheet(24, 2, (u, v) => { const a = u * TAU, e = 1.20 - v * 0.55; return [Math.cos(a) * SHELL.rx * e, -0.75 - v * 0.55, Math.sin(a) * SHELL.rz * e]; }, { closedU: true, color: '#c9b98a', kind: 'skin', line: 'thin' });
@@ -69,7 +69,7 @@ function build(word: number): Geo {
   // ---- what grows on its back. The rocks sit where plates meet, so it looks like any other island
   const rock = (x: number, z: number, q: number, sd: number, col: string) => g.ico(1, 2, { color: col, kind: 'stone', line: 'normal' }).noise(0.32, 1.4, sd).smooth(26).scale(q * 1.15, q * 0.8, q).tint((_x, y) => (y > q * 0.42 ? P.moss : undefined)).shade(0.5, 1).move(x, dome(x, z) + q * 0.12, z);
   for (const [x, z, q, sd] of [[-2.6, 0.7, 0.72, 1], [-1.9, 2.5, 0.52, 2], [2.4, -1.4, 0.60, 3], [0.4, -3.7, 0.78, 4], [3.3, 1.5, 0.42, 5], [-3.2, -1.9, 0.62, 6], [2.0, 3.55, 0.40, 7]] as const) rock(x, z, q, sd, '#8d938a');
-  const bush = (x: number, z: number, q: number, sd: number) => g.group(() => { for (let i = 0; i < 4; i++) g.ico(q * r.range(0.6, 0.95), 2, { color: r.pick(['#5f8f55', '#74a262', '#8cb56e']) }).noise(0.2 * q, 2.4, sd + i).scale(1, 0.78, 1).move(r.range(-0.5, 0.5) * q, r.range(0.05, 0.35) * q, r.range(-0.4, 0.4) * q); }, { kind: 'foliage', oneId: true, line: 'thin' }).shade(0.4, 1).move(x, dome(x, z) + 0.1, z);
+  const bush = (x: number, z: number, q: number, sd: number) => g.group(() => { for (let i = 0; i < 4; i++) g.ico(q * r.range(0.6, 0.95), 1, { color: r.pick(['#5f8f55', '#74a262', '#8cb56e']) }).smooth(80).noise(0.2 * q, 2.4, sd + i).scale(1, 0.78, 1).move(r.range(-0.5, 0.5) * q, r.range(0.05, 0.35) * q, r.range(-0.4, 0.4) * q); }, { kind: 'foliage', oneId: true, line: 'thin' }).shade(0.4, 1).move(x, dome(x, z) + 0.1, z);
   bush(0.9, -0.6, 0.62, 11); bush(-2.1, -0.7, 0.75, 12); bush(1.9, 0.5, 0.45, 13); bush(-0.4, 3.3, 0.5, 14);
   // grass: a few stiff blades, enough for a silhouette
   for (let i = 0; i < 46; i++) { const a = r() * TAU, e = Math.sqrt(r()) * 0.82, x = Math.cos(a) * SHELL.rx * e, z = Math.sin(a) * SHELL.rz * e, h = r.range(0.22, 0.5), y = dome(x, z) + 0.12, l = r.range(-0.2, 0.25); g.tri([x - 0.03, y, z], [x + 0.03, y, z], [x + l, y + h, z + 0.05], { double: true, color: r.pick(['#86a65c', '#a3b56a', '#6f9550']), kind: 'foliage', sway: 0.35, line: 'thin' }); }
@@ -94,12 +94,12 @@ function build(word: number): Geo {
   g.group(() => board(g, [0, 0, 0], 2, BOARD.size, { word, foot: -1.6 }), { joint: J.body }).rotY(BOARD.yaw).at(BOARD.at);
 
   // ---- neck and head
-  const skin = '#8d9a6c', belly = '#d8cb9c';
+  const skin = '#a3b27c', belly = '#e2d6a8';
   skinBy(g.sheet(14, 12, (u, v) => { const a = u * TAU, z = lerp(3.9, 6.35, v), q = lerp(1.25, 0.88, smoothstep(0, 1, v)) * (1 + 0.05 * Math.sin(v * 22)); return [Math.cos(a) * q * 1.05, lerp(-0.55, 0.28, v) + Math.sin(a) * q * 0.82, z]; }, { closedU: true, color: skin, kind: 'stone', line: 'normal' }).flip().tint((_x, y, z) => (y < -0.45 + (z - 3.9) * 0.2 ? belly : undefined)), (z) => { const t = clamp((z - 4.1) / 2.2, 0, 1); return t < 0.5 ? [J.body, J.neckA, smoothstep(0, 0.34, t)] : [J.neckA, J.neckB, smoothstep(0.42, 0.86, t)]; });
   g.group(() => {
     // a boulder: cut by a few flat planes, moss on top, a crack where the eye is
     const cuts: [V3, number][] = [[[0, 1, 0.1], 0.80], [[0.9, 0.35, 0.25], 0.93], [[-0.9, 0.35, 0.25], 0.93], [[0.35, 0.2, 0.92], 0.95], [[-0.35, 0.2, 0.92], 0.95], [[0, -1, 0], 0.62]];
-    g.ico(1, 4, { color: skin, kind: 'stone', line: 'bold' }).warp((p) => { const k = 1 + 0.07 * noise3(p[0] * 1.8, p[1] * 1.8, p[2] * 1.8, 5); p[0] *= k; p[1] *= k; p[2] *= k; for (const [c, d] of cuts) { const l = Math.hypot(c[0], c[1], c[2]), e = (p[0] * c[0] + p[1] * c[1] + p[2] * c[2]) / l - d; if (e > 0) { p[0] -= (c[0] / l) * e * 0.8; p[1] -= (c[1] / l) * e * 0.8; p[2] -= (c[2] / l) * e * 0.8; } } const f = Math.max(0, p[2]); p[0] *= 1 - 0.26 * f * f; p[1] *= 1 - 0.12 * f; }).smooth(34).scale(1.24, 1.12, 1.52).move(0, 0.78, 6.62).tint((x, y, z) => (y > 1.52 + 0.16 * noise2(x * 2, z * 2) ? P.moss : y < 0.36 ? belly : undefined)).shade(0.55, 1);
+    g.ico(1, 3, { color: skin, kind: 'stone', line: 'bold' }).warp((p) => { const k = 1 + 0.07 * noise3(p[0] * 1.8, p[1] * 1.8, p[2] * 1.8, 5); p[0] *= k; p[1] *= k; p[2] *= k; for (const [c, d] of cuts) { const l = Math.hypot(c[0], c[1], c[2]), e = (p[0] * c[0] + p[1] * c[1] + p[2] * c[2]) / l - d; if (e > 0) { p[0] -= (c[0] / l) * e * 0.8; p[1] -= (c[1] / l) * e * 0.8; p[2] -= (c[2] / l) * e * 0.8; } } const f = Math.max(0, p[2]); p[0] *= 1 - 0.26 * f * f; p[1] *= 1 - 0.12 * f; }).smooth(34).scale(1.24, 1.12, 1.52).move(0, 0.78, 6.62).tint((x, y, z) => (y > 1.52 + 0.16 * noise2(x * 2, z * 2) ? P.moss : y < 0.36 ? belly : undefined)).shade(0.55, 1);
     // moss hair
     for (let i = 0; i < 26; i++) { const a = r.range(-1, 1), b = r.range(-0.7, 0.75), x = a * 0.7, z = 6.45 + b * 0.8, y = 1.60 - a * a * 0.12 - b * b * 0.10, h = r.range(0.16, 0.36); g.tri([x - 0.035, y, z], [x + 0.035, y, z], [x + r.range(-0.12, 0.16), y + h, z + 0.05], { double: true, color: r.pick(['#7fa860', '#94b56c']), kind: 'foliage', sway: 0.25, line: 'thin' }); }
     // nostrils, and a mouth that was a crack
@@ -109,10 +109,10 @@ function build(word: number): Geo {
   // ---- the eye
   for (const s of [1, -1]) {
     const E: V3 = [s * EYE[0], EYE[1], EYE[2]], j = J.head;
-    g.sphere(ER, { seg: 22, color: '#f4e6c0', kind: 'matte', joint: j, line: 'normal' }).at(E);
+    g.sphere(ER, { seg: s > 0 ? 20 : 10, color: '#f4e6c0', kind: 'matte', joint: j, line: 'normal' }).at(E);
     // iris: rings painted into a disc that lies on the ball
-    g.group(() => { const k = 26; for (const [r0, r1, c, z] of [[0, 0.17, '#17130f', 0.012], [0.17, 0.27, '#c8761d', 0.010], [0.27, 0.355, '#efa52e', 0.008], [0.355, 0.385, '#6b3a12', 0.006]] as const) { const st = g.begin({ color: c, kind: 'emissive', line: 'thin' }), ring = (q: number) => Array.from({ length: k }, (_, i) => { const a = (i / k) * TAU, y = Math.sin(a) * q, w = Math.cos(a) * q * (q < 0.2 ? 0.62 : 1), d = Math.sqrt(Math.max(0, ER * ER - y * y - w * w)) + z; return g.v(s * d, y, w); }); const A = ring(r1); if (r0 === 0) { const c0 = g.v(s * (ER + z), 0, 0); for (let i = 0; i < k; i++) { const n2 = (i + 1) % k; if (s > 0) g.t(c0, A[n2], A[i]); else g.t(c0, A[i], A[n2]); } } else { const B = ring(r0); for (let i = 0; i < k; i++) { const n2 = (i + 1) % k; if (s > 0) g.q(B[i], B[n2], A[n2], A[i]); else g.q(A[i], A[n2], B[n2], B[i]); } } g.end(st); }
-      for (const [y, w, q] of [[0.17, 0.15, 0.075], [-0.13, -0.17, 0.035]] as const) g.sphere(q, { seg: 8, color: '#ffffff', kind: 'emissive' }).scale(0.4, 1, 1).move(s * (Math.sqrt(ER * ER - y * y - w * w) + 0.015), y, w); }, { joint: s > 0 ? J.pupil : j }).at(E);
+    g.group(() => { const k = 26; for (const [r0, r1, c, z] of [[0, 0.20, '#17130f', 0.012], [0.20, 0.27, '#b4601a', 0.010], [0.27, 0.37, '#e8962a', 0.009], [0.37, 0.455, '#f7c04a', 0.008], [0.455, 0.49, '#5a3010', 0.006]] as const) { const st = g.begin({ color: c, kind: r0 === 0 || r0 > 0.45 ? 'skin' : 'emissive', line: 'thin' }), ring = (q: number) => Array.from({ length: k }, (_, i) => { const a = (i / k) * TAU, y = Math.sin(a) * q, w = Math.cos(a) * q * (q < 0.21 ? 0.55 : 1), d = Math.sqrt(Math.max(0, ER * ER - y * y - w * w)) + z; return g.v(s * d, y, w); }); const A = ring(r1); if (r0 === 0) { const c0 = g.v(s * (ER + z), 0, 0); for (let i = 0; i < k; i++) { const n2 = (i + 1) % k; if (s > 0) g.t(c0, A[n2], A[i]); else g.t(c0, A[i], A[n2]); } } else { const B = ring(r0); for (let i = 0; i < k; i++) { const n2 = (i + 1) % k; if (s > 0) g.q(B[i], B[n2], A[n2], A[i]); else g.q(A[i], A[n2], B[n2], B[i]); } } g.end(st); }
+      for (const [y, w, q] of [[0.20, 0.17, 0.095], [-0.17, -0.20, 0.045]] as const) g.sphere(q, { seg: 8, color: '#ffffff', kind: 'emissive' }).scale(0.4, 1, 1).move(s * (Math.sqrt(ER * ER - y * y - w * w) + 0.015), y, w); }, { joint: s > 0 ? J.pupil : j }).at(E);
     // lids: two shells of stone that meet in a crack
     for (const t of [1, -1]) g.sheet(16, 6, (u, v) => { const a = (u - 0.5) * Math.PI * 1.10, b = t * v * Math.PI * 0.5, q = ER + 0.045 + 0.02 * v; return [E[0] + s * Math.cos(a) * Math.cos(b) * q, E[1] + Math.sin(b) * q, E[2] + Math.sin(a) * Math.cos(b) * q]; }, { double: true, color: mix(skin, '#6f7c52', 0.35), kind: 'stone', joint: s > 0 ? (t > 0 ? J.lidT : J.lidB) : t > 0 ? J.lidT2 : J.lidB2, line: 'normal' });
   }
@@ -172,7 +172,7 @@ export class Turtle extends Actor {
   /** Turn of the shell in the world, for writing on it. */
   shellQuat(out: Quaternion): Quaternion { const b = this.body.j.body; e.set(b.rx, this.yaw, b.rz); return out.setFromEuler(e); }
   /** Where the ferry sits. */
-  saddle(out: Vector3): Vector3 { return this.spot([1.35, 2.0, 1.2], out); }
+  saddle(out: Vector3): Vector3 { return this.spot([1.75, 2.42, 0.9], out); }
 }
 const e = new Euler(0, 0, 0, 'YXZ');
 void v; void qa; void Y;

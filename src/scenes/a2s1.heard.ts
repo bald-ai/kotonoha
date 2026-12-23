@@ -78,6 +78,8 @@ class Light {
   x = 0; y = -60; z = 0; vx = 0; vy = 0; vz = 0; tx = 0; ty = 0; tz = 0;
   size = 0; sizeTo = 0; lit = 0; litTo = 0.75; hue = 0; hueTo = 0; tile = -1; cord = 0; swing = 0; knock = 0; delay = 0; stiff = 1;
   next: Light | null = null; link = 0;
+  /** The hook it hangs from; boards may move, so the way there is worked out every frame. */
+  hook: Slot | null = null; hs = 0; hx = 0;
   constructor(readonly i: number, readonly phase: number) {}
   to(x: number, y: number, z: number): void { this.tx = x; this.ty = y; this.tz = z; }
   jump(): void { this.x = this.tx; this.y = this.ty; this.z = this.tz; this.vx = this.vy = this.vz = 0; this.size = this.sizeTo; this.lit = this.litTo; this.hue = this.hueTo; }
@@ -178,8 +180,8 @@ export class Heard {
     // geometry: a round paper lantern with black rims, and two threads
     const k = ctx.geo(71); k.paint({ word: CH_ALWAYS, line: 'normal' });
     k.group(() => {
-      k.lathe([[0.17, -0.455], [0.35, -0.385], [0.465, -0.20], [0.495, 0], [0.465, 0.20], [0.35, 0.385], [0.17, 0.455]], { sides: 14, crease: 180, color: '#ffffff', kind: 'paper' });
-      k.cyl(0.19, 0.19, 0.07, { sides: 10, color: '#1b191d', kind: 'wood' }).move(0, -0.52, 0); k.cyl(0.19, 0.19, 0.07, { sides: 10, color: '#1b191d', kind: 'wood' }).move(0, 0.45, 0);
+      k.lathe([[0.17, -0.455], [0.375, -0.365], [0.49, -0.13], [0.49, 0.13], [0.375, 0.365], [0.17, 0.455]], { sides: 12, crease: 180, color: '#ffffff', kind: 'paper' });
+      k.cyl(0.19, 0.19, 0.07, { sides: 8, color: '#1b191d', kind: 'wood' }).move(0, -0.52, 0); k.cyl(0.19, 0.19, 0.07, { sides: 8, color: '#1b191d', kind: 'wood' }).move(0, 0.45, 0);
     });
     for (const z of [10, 11]) { const s = k.begin({ kind: 'matte', color: '#fff', line: 'thin' }); let p = -1; for (let i = 0; i <= 8; i++) { const a = k.v(-1, i / 8, z), b = k.v(1, i / 8, z); if (p >= 0) k.q(p, p + 1, b, a); p = a; } k.end(s); if (z === 10) void 0; }
     const geo = k.bake(), zero = () => new InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
@@ -208,7 +210,7 @@ export class Heard {
     try { await fonts; } catch { /* the fallback font will do */ }
     const p = this.pen; p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.font = this.font;
     for (const [s, i] of this.syl) { const x = (i % TILES) * 128, y = Math.floor(i / TILES) * 128; p.fillStyle = '#000'; p.fillRect(x, y, 128, 128); p.fillStyle = '#fff'; p.strokeStyle = '#fff'; p.lineWidth = 1.6; const w = p.measureText(s).width, k = Math.min(1, 112 / w); p.save(); p.translate(x + 64, y + 82); p.scale(k, 1); p.fillText(s, 0, 0); p.strokeText(s, 0, 0); p.restore(); }
-    this.upload(); this.refresh(true);
+    this.upload(); this.refresh(true); this.mesh.count = this.used;
   }
   private upload(): void {
     const gl = this.ctx.app.pipe.gl, T = gl.TEXTURE_2D, t = (this.tex.value = gl.createTexture()!);
@@ -239,7 +241,7 @@ export class Heard {
     b.mid.set(at[0], at[1] - s * 0.35, at[2]);
   }
   /** How much of a board's writing is there, 0..1. */
-  show(b: Board, k: number): void { b.shown = k; for (let i = 0; i < b.slots.length; i++) this.signs.setOpacity(b.first + i, k); }
+  show(b: Board, k: number): void { const on = b.shown > 0.5; b.shown = k; if (on !== k > 0.5) this.refresh(); for (let i = 0; i < b.slots.length; i++) this.signs.setOpacity(b.first + i, k); }
   word(d: WordDef): Word {
     const w = new Word(d); this.words.set(d.id, w);
     for (const s of w.sounds) { const l = this.light(); l.tile = this.tile(s); l.sizeTo = 0; w.lights.push(l); }
@@ -371,11 +373,11 @@ export class Heard {
         if (l.tile !== this.tile(x.s) || l.size < 0.05) { l.tile = this.tile(x.s); l.hue = l.hueTo = x.hue; l.lit = 0; } else l.hueTo = x.hue;
         l.litTo = x.hue > 0 ? 0.95 : 0.75; const side = clash ? (mine !== null ? -0.27 : n ? 0.27 : -0.27) : 0; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize * x.k, side * b.lightSize); if (l.size < 0.05) { l.x = l.tx; l.y = l.ty; l.z = l.tz; }
       }
-      if (b.word) { const l = b.word.lights[i]; if (l) { l.sizeTo = b.lightSize; l.hueTo = known === mine ? 1 : -1; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize, (clash ? 0.27 : 0) * b.lightSize); l.link = 0; } }
+      if (b.word) { const l = b.word.lights[i]; if (l) { l.sizeTo = b.shown > 0.5 ? b.lightSize : 0; l.hueTo = known === mine ? 1 : -1; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize, (clash ? 0.27 : 0) * b.lightSize); l.link = 0; } }
     });
     if (now) for (const l of this.lights) l.jump();
   }
-  private under(l: Light, o: Slot, size: number, dx: number): void { l.cord = size * 0.10; l.to(o.hx + dx, o.hy - size * 0.54 - l.cord, o.hz + 0.02); }
+  private under(l: Light, o: Slot, size: number, dx: number): void { l.cord = size * 0.10; l.hook = o; l.hs = size; l.hx = dx; l.to(o.hx + dx, o.hy - size * 0.54 - l.cord, o.hz + 0.02); }
   known(sign: string): boolean { return game.lex.knows(sign); }
   private pan(x: number, y: number, z: number): number { const p = { x: 0, y: 0 }; this.ctx.cam.project(x, y, z, p); return Math.max(-1, Math.min(1, (p.x / this.ctx.app.width) * 2 - 1)); }
 
@@ -410,7 +412,7 @@ export class Heard {
       for (let i = 0; i < n; i++) {
         const l = w.lights[i]; l.sizeTo = on ? size * (held ? 1.12 : 1) : 0; l.hueTo = held ? -1 : -0.55; if (!held) l.litTo = 0.62 + 0.38 * w.pulse; l.knock = 0;
         if (target) { const o = target.slots[Math.min(i, target.slots.length - 1)]; this.under(l, o, target.lightSize, (i - Math.min(i, target.slots.length - 1)) * target.lightSize * 0.5); l.sizeTo = target.lightSize * 0.94; l.link = 0; continue; }
-        l.cord = 0; l.link = i + 1 < n ? 1 : 0;
+        l.cord = 0; l.hook = null; l.link = i + 1 < n ? 1 : 0;
         l.to(x + (i - (n - 1) / 2) * gap, y + Math.sin(t * 1.25 + i * 1.1 + w.def.id.length) * 0.05, z);
         if (l.size < 0.03) { l.x = l.tx; l.y = l.ty - 0.35; l.z = l.tz; l.vx = l.vy = l.vz = 0; l.hue = l.hueTo; }
       }
@@ -421,7 +423,7 @@ export class Heard {
     const M = this.mesh.instanceMatrix.array as Float32Array, A = this.lit.array as Float32Array, C = this.cord.array as Float32Array, P = this.at.array as Float32Array, { t, gust } = this;
     const steps = Math.max(1, Math.ceil(dt / 0.017)), h = dt / steps;
     for (let i = 0; i < this.used; i++) {
-      const l = this.lights[i], o = i * 16, q = i * 4;
+      const l = this.lights[i], o = i * 16, q = i * 4, k0 = l.hook; if (k0) l.to(k0.hx + l.hx, k0.hy - l.hs * 0.54 - l.cord, k0.hz + 0.02);
       if (l.delay > 0) l.delay -= dt; else {
         const w = 7.4 * l.stiff, w2 = w * w, z = 2 * 0.72 * w;
         for (let s = 0; s < steps; s++) { l.vx += ((l.tx - l.x) * w2 - l.vx * z) * h; l.vy += ((l.ty - l.y) * w2 - l.vy * z) * h; l.vz += ((l.tz - l.z) * w2 - l.vz * z) * h; l.x += l.vx * h; l.y += l.vy * h; l.z += l.vz * h; }

@@ -1,29 +1,31 @@
 /** II-1: everything that stands still: banks, islets, pier, boards, old stones, the far shore. Positions: a2s1.plan.ts. */
-import type { InstancedMesh, Mesh } from 'three';
+import type { Mesh } from 'three';
 import { PIGMENT, INK } from '../core/look-palette';
-import type { Placement, SceneCtx } from '../core/scene';
-import { circle, curve, fbm2, Geo, mix, noise2, rng, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
+import type { SceneCtx } from '../core/scene';
+import { curve, fbm2, mix, noise2, rng, smoothstep, TAU, type Geo, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
-import { AT, DECK, LAND, STONES, type Landing } from './a2s1.plan';
+import { place, poleLantern, stoneLantern, umbrellaStand } from '../kit/arch';
+import { AT, DECK, ISLE, LAND, STONES, type Landing } from './a2s1.plan';
 import type { Islet } from './a2s1.water';
 
 const P = PIGMENT;
-const WOOD = '#a9805a', WOOD_D = '#7a5a42', PALE = '#f1e7cf', BLUE = '#3f6a9a';
+const WOOD = '#a9805a', WOOD_D = '#7a5a42', PALE = '#d6cdbb', BLUE = '#3f6a9a';
 
 /** Ellipses the ripples lie around. */
 export const ISLETS: readonly Islet[] = [
+  { x: ISLE.at[0], z: ISLE.at[2], rx: 5.3, rz: 4.5 }, { x: AT.head[0], z: AT.head[2], rx: 1.35, rz: 1.1 },
   ...Object.values(LAND).filter((l) => l.word !== 'かさ').map((l) => ({ x: l.at[0], z: l.at[1], rx: l.rx, rz: l.rz })),
-  { x: LAND.raft.at[0], z: LAND.raft.at[1], rx: 2.5, rz: 1.35 }, { x: AT.head[0], z: AT.head[2], rx: 1.35, rz: 1.1 },
+  { x: LAND.raft.at[0], z: LAND.raft.at[1], rx: 2.5, rz: 1.35 },
   { x: AT.up[0], z: AT.up[2], rx: 0.9, rz: 0.7 }, { x: AT.down[0], z: AT.down[2], rx: 0.9, rz: 0.7 }, { x: STONES.kawa.stone[0], z: STONES.kawa.stone[2], rx: 0.95, rz: 0.75 },
-  { x: AT.stall[0], z: AT.stall[2], rx: 1.9, rz: 1.1 }, { x: -17.4, z: 6.2, rx: 5.4, rz: 3.7 },
+  { x: -17.0, z: 5.6, rx: 5.2, rz: 4.3 },
 ];
 
 /** A notice board on two legs, with a little roof, as they stood at every crossing in old Japan. Two hooks under it for every sound. */
 export function board(g: Geo, at: V3, signs: number, size: number, o: { word?: number; yaw?: number; foot?: number; roof?: boolean; blue?: boolean } = {}): void {
-  const w = signs * size * 1.02 + size * 0.42, h = size * 1.24, x = w / 2, foot = o.foot ?? -0.8, y = -h / 2;
+  const w = signs * size * 1.02 + size * 0.30, h = size * 1.16, x = w / 2, foot = o.foot ?? -0.8, y = -h / 2;
   g.group(() => {
     for (const s of [-1, 1]) g.beam([s * (x + size * 0.03), foot - at[1], -size * 0.05], [s * (x + size * 0.03), h * 0.62, -size * 0.05], size * 0.10, size * 0.10, { color: WOOD_D, kind: 'wood', bevel: 0.01 });
-    g.box(w, h, size * 0.07, { color: PALE, kind: 'paper', bevel: size * 0.02, line: 'use' }).move(0, y, 0);
+    g.box(w, h, size * 0.07, { color: PALE, kind: 'skin', bevel: size * 0.02, line: 'normal' }).move(0, y, 0);
     for (const [yy, t] of [[y + size * 0.03, 0.055], [h / 2 - size * 0.03, 0.055]] as const) g.box(w * 1.005, size * t, size * 0.10, { color: o.blue === false ? WOOD_D : BLUE, kind: 'wood', line: 'thin' }).move(0, yy - (size * t) / 2, 0);
     if (o.roof !== false) { // two sloping boards and a ridge
       const e = size * 0.30, L = w + size * 0.52, r0 = h * 0.60;
@@ -40,7 +42,7 @@ export const hook = (at: V3, signs: number, size: number, i: number, yaw = 0): V
 export function oldStone(n: Nature, at: V3, h: number, seed: number, word: number, lean = 0.05): void {
   const g = n.g, w = h * 0.62, d = h * 0.30;
   g.group(() => {
-    g.plate([[-w * 0.46, -0.5], [w * 0.48, -0.5], [w * 0.50, h * 0.55], [w * 0.38, h * 0.90], [w * 0.05, h * 1.02], [-w * 0.32, h * 0.93], [-w * 0.49, h * 0.60]], d, { color: P.stoneDeep, kind: 'stone', bevel: h * 0.05, line: 'normal' }).cuts(5).noise(h * 0.035, 1.6 / h, seed).tint((_x, y, z) => (y > h * 0.80 + 0.12 * h * noise2(_x * 3 / h + seed, z * 4) ? P.moss : undefined)).shade(0.45, 1);
+    g.plate([[-w * 0.46, -0.5], [w * 0.48, -0.5], [w * 0.50, h * 0.55], [w * 0.38, h * 0.90], [w * 0.05, h * 1.02], [-w * 0.32, h * 0.93], [-w * 0.49, h * 0.60]], d, { color: '#363b43', kind: 'stone', bevel: h * 0.05, line: 'normal' }).cuts(5).noise(h * 0.035, 1.6 / h, seed).tint((_x, y, z) => (y > h * 0.86 + 0.10 * h * noise2(_x * 3 / h + seed, z * 4) ? P.moss : undefined)).shade(0.6, 1);
   }, { word }).rotZ(lean).at(at);
 }
 
@@ -56,7 +58,7 @@ function islet(n: Nature, L: Landing, word: number, o: { top: string; top2: stri
   return land;
 }
 
-export interface Land { solids: Mesh[]; umbrellas: InstancedMesh; umbrellaAt: { at: V3; yaw: number; s: number; tilt: V2 }[] }
+export interface Land { solids: Mesh[]; /** Height of the ground on three islets, for whoever stands there. */ moon: (x: number, z: number) => number; garden: (x: number, z: number) => number; crab: (x: number, z: number) => number }
 
 export async function buildLand(ctx: SceneCtx): Promise<Land> {
   const W = { ki: ctx.ch('き'), kawa: ctx.ch('かわ'), tsuki: ctx.ch('つき'), niwa: ctx.ch('にわ'), kani: ctx.ch('かに'), kasa: ctx.ch('かさ'), wani: ctx.ch('わに') };
@@ -64,74 +66,79 @@ export async function buildLand(ctx: SceneCtx): Promise<Land> {
   const near = new Nature(ctx, { seed: 11, word: W.kawa, season: 'summer' }), g = near.g;
 
   // ---- the bank under the willow
-  const bank: Landing = { word: 'き', at: [-17.4, 6.2], rx: 5.3, rz: 3.5, h: DECK, board: [0, 0, 0], sign: 1, stop: [0, 0, 0] };
-  islet(near, bank, W.ki, { top: P.malachitePale, top2: P.moss, rocks: 15, seed: 3, r: 0.62 });
+  const bank: Landing = { word: 'き', at: [-17.0, 5.6], rx: 5.2, rz: 4.3, h: DECK, board: [0, 0, 0], sign: 1 };
+  islet(near, bank, W.ki, { top: P.malachitePale, top2: P.moss, rocks: 16, seed: 3, r: 0.62 });
+  near.willow(AT.willow, { h: 7.6, lean: 0.30, seed: 5, word: W.ki, strands: 130 });
   await ctx.breathe();
 
   // ---- the pier: old planks, some a little higher than their neighbours, on pairs of posts
-  const r = rng(5), x0 = -15.4, x1 = -5.3, zM = 8.75, half = 1.12;
+  const r = rng(5), x0 = -15.4, x1 = -2.95, zM = 8.85, half = 1.12;
   g.group(() => {
-    const m = 27; for (let i = 0; i < m; i++) { const x = x0 + ((i + 0.5) / m) * (x1 - x0), w = ((x1 - x0) / m) * 0.90; g.box(w, 0.085, half * 2 + r.range(-0.10, 0.12), { color: mix(WOOD, '#c9a987', r() * 0.6), kind: 'wood', bevel: 0.014, line: 'thin' }).rotY(r.range(-0.02, 0.02)).rotZ(r.range(-0.012, 0.012)).move(x, DECK - 0.085 + r.range(-0.012, 0.014), zM + r.range(-0.04, 0.04)); }
+    const m = 33; for (let i = 0; i < m; i++) { const x = x0 + ((i + 0.5) / m) * (x1 - x0), w = ((x1 - x0) / m) * 0.90; g.box(w, 0.085, half * 2 + r.range(-0.10, 0.12), { color: mix(WOOD, '#c9a987', r() * 0.6), kind: 'wood', bevel: 0.014, line: 'thin' }).rotY(r.range(-0.02, 0.02)).rotZ(r.range(-0.012, 0.012)).move(x, DECK - 0.085 + r.range(-0.012, 0.014), zM + r.range(-0.04, 0.04)); }
     for (const z of [zM - half * 0.78, zM + half * 0.78]) g.beam([x0, DECK - 0.17, z], [x1, DECK - 0.17, z], 0.16, 0.15, { color: WOOD_D, kind: 'wood', line: 'thin' });
-    for (const x of [-13.6, -10.9, -8.2, -5.65]) for (const z of [zM - half * 0.98, zM + half * 0.98]) g.cyl(0.115, 0.10, DECK + (x > -6 ? 1.35 : 0.95), { sides: 7, color: WOOD_D, kind: 'wood', rings: 3 }).jitter(0.012).rotZ(r.range(-0.03, 0.03)).move(x, -0.65, z);
+    for (const x of [-13.6, -11.2, -8.6, -5.9, -3.2]) for (const z of [zM - half * 0.98, zM + half * 0.98]) g.cyl(0.115, 0.10, DECK + (x > -4 ? 1.25 : 0.90), { sides: 7, color: WOOD_D, kind: 'wood', rings: 3 }).jitter(0.012).rotZ(r.range(-0.03, 0.03)).move(x, -0.65, z);
   }, { word: W.kawa });
+  for (const [x, h] of [[-10.9, 2.6], [-6.75, 2.5]] as const) { const l = place(poleLantern(g, { word: W.kawa, height: h, style: 'hook' }), [x, DECK, 7.86], Math.PI); for (const q of l.lights) ctx.light(q.at, { r: 2.0, word: W.kawa }); }
+  place(umbrellaStand(g, { n: 0, word: W.kasa }), AT.stand, 0, 1.15); board(g, AT.standBoard, 2, 0.62, { word: W.kasa, foot: DECK });
   await ctx.breathe();
 
   // ---- old stones with their boards
-  oldStone(near, [STONES.ki.stone[0], STONES.ki.stone[1] - 0.05, STONES.ki.stone[2]], 1.9, 4, W.ki, 0.04);
-  board(g, STONES.ki.board, 1, STONES.ki.size, { word: W.ki, foot: 0.2 });
-  oldStone(near, STONES.kawa.stone, 1.75, 7, W.kawa, -0.05); near.rock([STONES.kawa.stone[0] - 0.7, -0.25, 4.3], { r: 0.55, seed: 41, word: W.kawa }); near.rock([STONES.kawa.stone[0] + 0.65, -0.3, 4.9], { r: 0.42, seed: 42, word: W.kawa });
+  oldStone(near, STONES.ki.stone, 2.0, 4, W.ki, 0.04); board(g, STONES.ki.board, 1, STONES.ki.size, { word: W.ki, foot: 0.4 });
+  oldStone(near, STONES.kawa.stone, 1.9, 7, W.kawa, -0.05); near.rock([STONES.kawa.stone[0] - 0.7, -0.25, 4.3], { r: 0.55, seed: 41, word: W.kawa }); near.rock([STONES.kawa.stone[0] + 0.65, -0.3, 4.9], { r: 0.42, seed: 42, word: W.kawa });
   board(g, STONES.kawa.board, 2, STONES.kawa.size, { word: W.kawa });
+  near.rock([AT.heron[0], -0.25, AT.heron[2]], { r: 0.6, seed: 47, word: W.kawa }); near.rock([AT.heron[0] - 0.8, -0.35, AT.heron[2] + 0.4], { r: 0.45, seed: 48, word: W.kawa });
 
   // ---- landings
-  islet(near, LAND.crab, W.kani, { top: P.slate, top2: '#8a9299', rocks: 11, seed: 21, r: 0.85, color: '#7d868d' });
+  const crab = islet(near, LAND.crab, W.kani, { top: P.slate, top2: '#8a9299', rocks: 11, seed: 21, r: 0.85, color: '#7d868d' });
   board(g, LAND.crab.board, 2, LAND.crab.sign, { word: W.kani });
   islet(near, LAND.wani, W.wani, { top: P.sand, top2: P.malachite, rocks: 8, seed: 31, r: 0.6 });
   board(g, LAND.wani.board, 2, LAND.wani.sign, { word: W.wani });
+  for (const [x, z, h] of [[-15.2, -4.9, 1.5], [-13.0, -5.2, 1.7], [-14.0, -3.4, 1.2]] as const) near.reeds([x, 0.3, z], { h, count: 14, w: 1.2, word: W.wani });
   await ctx.breathe();
   const back = new Nature(ctx, { seed: 12, word: W.tsuki, season: 'summer' });
   const moon = islet(back, LAND.moon, W.tsuki, { top: P.moss, top2: '#9fb7a4', rocks: 12, seed: 41, r: 0.95 });
   board(back.g, LAND.moon.board, 2, LAND.moon.sign, { word: W.tsuki });
-  oldStone(back, [-10.3, moon(-10.3, -12.3) - 0.1, -12.3], 2.3, 9, W.tsuki, 0.07);
-  for (const [x, z, h] of [[-8.0, -13.4, 2.1], [-7.2, -12.7, 1.7], [-6.6, -13.6, 1.9], [-9.3, -14.0, 1.8], [-11.3, -13.3, 1.6]] as const) back.pampas([x, moon(x, z) - 0.05, z], { h, stems: 7, seed: Math.round(x * -7) });
+  oldStone(back, [AT.tsuki[0], moon(AT.tsuki[0], AT.tsuki[2]) - 0.1, AT.tsuki[2]], 2.5, 9, W.tsuki, 0.05);
+  for (const [x, z, h] of [[-8.6, -13.7, 2.1], [-9.6, -13.2, 1.8], [-10.8, -13.6, 2.0], [-11.6, -12.9, 1.6], [-5.6, -13.7, 1.9], [-4.9, -13.2, 1.5]] as const) back.pampas([x, moon(x, z) - 0.05, z], { h, stems: 7, seed: Math.round(x * -7) });
   const garden = islet(back, LAND.garden, W.niwa, { top: P.gofun, top2: P.moss, rocks: 13, seed: 51, r: 0.8 });
   board(back.g, LAND.garden.board, 2, LAND.garden.sign, { word: W.niwa });
   back.pine([12.2, garden(12.2, -13.4) - 0.05, -13.4], { h: 3.6, seed: 3, word: W.niwa, lean: 0.2, boughs: 5 });
+  { const l = place(stoneLantern(back.g, { word: W.niwa, style: 'yukimi', height: 1.05 } as Parameters<typeof stoneLantern>[1]), [11.1, garden(11.1, -11.9) - 0.05, -11.9], 0.2); for (const q of l.lights) ctx.light(q.at, { r: 1.5, word: W.niwa }); }
   await ctx.breathe();
   // a small red gate, and nothing behind it but a garden
   back.g.group(() => { for (const s of [-1, 1]) back.g.beam([s * 0.85, -0.2, 0], [s * 0.80, 2.1, 0], 0.17, 0.17, { kind: 'wood', color: P.vermilionDeep }); back.g.beam([-1.15, 1.72, 0], [1.15, 1.72, 0], 0.13, 0.15, { kind: 'wood', color: P.vermilionDeep }); for (const s of [-1, 1]) back.g.quad([-1.45, 2.05, s * 0.55], [1.45, 2.05, s * 0.55], [1.30, 2.50, 0], [-1.30, 2.50, 0], { kind: 'roof', color: P.roof, double: true }); }, { word: W.niwa }).rotY(-0.12).move(14.7, garden(14.7, -12.6), -12.6);
 
   // ---- far upstream: two red posts, and between them nothing at all
   for (const p of AT.posts) back.g.group(() => { back.g.cyl(0.30, 0.26, 5.0, { sides: 9, color: P.vermilion, kind: 'wood', line: 'thin' }); back.g.cyl(0.34, 0.32, 0.9, { sides: 9, color: INK.sumi, kind: 'wood' }).move(0, -0.4, 0); back.g.cyl(0.36, 0.30, 0.22, { sides: 9, color: INK.sumi, kind: 'wood' }).move(0, 5.0, 0); back.g.lathe([[0, 0], [0.16, 0.05], [0.20, 0.2], [0.05, 0.42], [0, 0.44]], { sides: 8, color: P.goldLeaf, kind: 'gold' }).move(0, 5.2, 0); }, { word: W.kawa }).at([p[0], -0.4, p[2]]);
-  oldStone(back, AT.up, 2.3, 12, W.kawa, 0.08); back.rock([AT.up[0] + 0.9, -0.3, AT.up[2] + 0.2], { r: 0.6, seed: 44, word: W.kawa });
-  oldStone(near, AT.down, 2.0, 14, W.kawa, -0.07); near.rock([AT.down[0] - 0.8, -0.3, AT.down[2] + 0.3], { r: 0.55, seed: 45, word: W.kawa });
+  oldStone(back, AT.up, 3.6, 12, W.kawa, 0.04); back.rock([AT.up[0] + 1.1, -0.3, AT.up[2] + 0.2], { r: 0.6, seed: 44, word: W.kawa });
+  oldStone(near, AT.down, 1.62, 14, W.kawa, -0.04); near.rock([AT.down[0] - 0.95, -0.3, AT.down[2] + 0.1], { r: 0.5, seed: 45, word: W.kawa }); near.rock([AT.down[0] + 0.85, -0.32, AT.down[2] + 0.25], { r: 0.4, seed: 46, word: W.kawa });
   await ctx.breathe();
 
-  // ---- the raft of the umbrella maker: six logs tied together, a rack, a tall lantern pole
+  // ---- the raft of the umbrella maker: logs tied together, a rack, a pole with a lamp
   const [rx, rz] = LAND.raft.at;
   g.group(() => {
-    for (let i = 0; i < 6; i++) g.cyl(0.21, 0.19, 4.9 + r.range(-0.4, 0.4), { sides: 8, color: mix(WOOD, WOOD_D, r()), kind: 'wood', rings: 2 }).jitter(0.02).rotZ(Math.PI / 2).move(2.45, 0.06, -1.05 + i * 0.42);
-    for (const x of [-1.7, 0, 1.7]) g.beam([x, 0.27, -1.3], [x, 0.27, 1.3], 0.12, 0.07, { color: WOOD_D, kind: 'wood', line: 'thin' });
-    for (const x of [-1.9, 1.9]) g.beam([x, 0.1, -0.95], [x, 1.9, -0.95], 0.09, 0.09, { color: WOOD_D, kind: 'wood', line: 'thin' });
-    g.beam([-2.1, 1.75, -0.95], [2.1, 1.75, -0.95], 0.08, 0.08, { color: WOOD_D, kind: 'wood', line: 'thin' });
+    for (let i = 0; i < 7; i++) g.cyl(0.21, 0.19, 5.0 + r.range(-0.4, 0.4), { sides: 8, color: mix(WOOD, WOOD_D, r()), kind: 'wood', rings: 2 }).jitter(0.02).rotZ(Math.PI / 2).move(2.5, 0.06, -1.25 + i * 0.42);
+    for (const x of [-1.7, 0, 1.7]) g.beam([x, 0.27, -1.5], [x, 0.27, 1.5], 0.12, 0.07, { color: WOOD_D, kind: 'wood', line: 'thin' });
+    for (const x of [-2.2, 2.2]) g.beam([x, 0.1, -1.15], [x, 2.5, -1.15], 0.09, 0.09, { color: WOOD_D, kind: 'wood', line: 'thin' });
+    for (const y of [1.25, 2.38]) g.beam([-2.4, y, -1.15], [2.4, y, -1.15], 0.075, 0.075, { color: WOOD_D, kind: 'wood', line: 'thin' });
+    g.lathe([[0, 0], [0.20, 0], [0.23, 0.32], [0.20, 0.32], [0.18, 0.05]], { sides: 10, color: '#8a6a4c', kind: 'wood' }).move(1.75, 0.30, 0.35); // paint pots, for the rings
+    for (const [x, z, c] of [[1.35, 0.75, P.vermilion], [1.62, 0.95, P.azurite]] as const) g.lathe([[0, 0], [0.09, 0], [0.12, 0.10], [0.10, 0.11], [0, 0.08]], { sides: 9, color: c, kind: 'stone' }).move(x, 0.30, z);
   }, { word: W.kasa }).move(rx, 0, rz);
   board(g, LAND.raft.board, 2, LAND.raft.sign, { word: W.kasa });
-  const ug = new Geo(60); // an umbrella, open: paper on ribs. Closed = the same cone, squeezed
-  ug.group(() => { ug.cone(1, 0.42, { sides: 14, color: '#ffffff', kind: 'pattern', caps: false }).flat(); ug.cyl(0.035, 0.03, 0.10, { sides: 6, color: INK.sumi, kind: 'wood' }).move(0, 0.40, 0); }, { word: W.kasa });
-  ug.cyl(0.02, 0.02, 0.95, { sides: 5, color: WOOD_D, kind: 'wood', word: W.kasa, line: 'thin' }).move(0, -0.60, 0);
-  const cols = [P.vermilion, P.ochre, '#3f8f8a', '#8b5a86', P.azurite, P.persimmon, '#c05a4a', P.goldLeaf, '#4f7fa0', P.plum, P.malachite, P.vermilionDeep];
-  const umbrellaAt = Array.from({ length: 12 }, (_, i) => { const row = i % 3, u = Math.floor(i / 3); return { at: [rx - 1.75 + u * 1.12 + row * 0.18 + r.range(-0.1, 0.1), 0.95 + row * 0.42 + r.range(-0.06, 0.06), rz + 0.95 - row * 0.80] as V3, yaw: r() * 6, s: r.range(0.60, 0.78), tilt: [r.range(-0.25, 0.35), r.range(-0.3, 0.3)] as V2 }; });
-  const umbrellas = ctx.instances(ug, umbrellaAt.map((q): Placement => ({ at: q.at, yaw: q.yaw, scale: [q.s * 0.15, q.s * 2.6, q.s * 0.15], tilt: q.tilt })), { shadow: false });
-  void cols;
+
+  // ---- in front: lily pads and reeds, half out of the picture
+  g.group(() => { for (const [x, z, q] of [[8.6, 11.6, 0.55], [9.7, 11.0, 0.42], [7.5, 12.2, 0.46], [10.3, 12.0, 0.6], [6.3, 12.6, 0.38], [9.0, 12.7, 0.5], [3.9, 12.9, 0.40]] as const) g.poly(Array.from({ length: 13 }, (_, i): V3 => { const a = 0.25 + (i / 12) * (TAU - 0.5) + x, k = q * (1 + 0.05 * Math.sin(i * 2.7 + x)); return i === 12 ? [x, 0.045, z] : [x + Math.cos(a) * k, 0.055 + 0.02 * Math.sin(i * 1.9), z + Math.sin(a) * k * 0.92]; }), { double: true, color: x > 9 ? '#6f9a62' : '#7fae6a', kind: 'foliage', line: 'thin', id: 0 }); }, { word: W.kawa });
+  for (const [x, z] of [[8.9, 11.35], [7.4, 12.05]] as const) g.group(() => { for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + k * 0.39, L = 0.26 - k * 0.07, u = 0.35 + k * 0.45, c = Math.cos(a), q = Math.sin(a); g.quad([c * 0.03, 0.03, q * 0.03], [c * L * 0.62 - q * 0.07, 0.03 + L * u * 0.55, q * L * 0.62 + c * 0.07], [c * L, 0.03 + L * u, q * L], [c * L * 0.62 + q * 0.07, 0.03 + L * u * 0.55, q * L * 0.62 - c * 0.07], { double: true, color: k ? '#f6d9e0' : '#e9b3c2', kind: 'skin' }); } g.sphere(0.05, { seg: 8, color: P.goldLeaf, kind: 'gold' }).move(0, 0.08, 0); }, { word: W.kawa, line: 'thin', oneId: true }).move(x, 0.05, z);
+  near.reeds([12.0, 0, 11.2], { h: 2.2, count: 22, w: 2.4, word: W.kawa, seed: 4 }); near.reeds([-11.6, 0, 11.9], { h: 1.5, count: 12, w: 1.6, word: W.kawa, seed: 9 }); near.reeds([10.4, 0, 12.6], { h: 1.4, count: 10, w: 1.4, word: W.kawa, seed: 6 });
 
   const a = near.done(); if (a.solid) solids.push(a.solid);
   const b = back.done(); if (b.solid) solids.push(b.solid);
   await ctx.breathe();
 
-  // ---- the mountain she is going to, between the two posts, and low hills around the water
+  // ---- the mountain she is going to, between the two posts
   const far = new Nature(ctx, { seed: 13, word: W.kawa, season: 'summer' });
-  far.yama([4.6, -19, -118], { w: 46, h: 36, seed: 4, snow: 0.55 });
+  far.yama([4.6, -13, -118], { w: 42, h: 18.2, seed: 4, snow: 0.55 });
   far.done({ shadow: false });
-  return { solids, umbrellas, umbrellaAt };
+  return { solids, moon, garden, crab };
 }
-void circle; void smoothstep;
+void smoothstep;

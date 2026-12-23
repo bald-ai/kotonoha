@@ -26,8 +26,8 @@ const zAt = (s: number): number => lerp(L0, L1, s);
 
 /** Seats in the boat's own metres: where the feet are, and which way somebody looks (0 = to the bow). */
 export const SEATS = {
-  stern: { at: [0, 0.40, -2.72], yaw: 0 }, her: { at: [-0.12, 0.10, -1.42], yaw: 0 }, frogs: { at: [0, 0.10, 0.28], yaw: 0 }, kachi: { at: [0.02, 0.10, 1.52], yaw: 0 },
-  gama: { at: [0, 0.16, 2.66], yaw: Math.PI }, crab: { at: [-0.92, 0.60, -0.55], yaw: -Math.PI / 2 },
+  stern: { at: [0, 0.40, -2.72], yaw: 0 }, her: { at: [-0.10, 0.30, -1.25], yaw: 0 }, ka: { at: [-0.50, 0.42, 0.16], yaw: -0.15 }, eh: { at: [0.18, 0.42, 0.10], yaw: 0 }, ru: { at: [0.62, 0.42, 0.16], yaw: 0.12 }, kachi: { at: [0.02, 0.34, 1.40], yaw: 0 },
+  gama: { at: [0, 0.12, 2.50], yaw: Math.PI }, crab: { at: [-0.98, 0.62, -0.55], yaw: -Math.PI / 2 }, heron: { at: [0, 0.40, -2.95], yaw: 0 }, floor: { at: [0.30, 0.10, -1.95], yaw: 0.5 }, bow: { at: [0, 0.86, 3.22], yaw: 0 },
 } as const satisfies Record<string, { at: V3; yaw: number }>;
 export type SeatId = keyof typeof SEATS;
 
@@ -51,10 +51,15 @@ function hull(g: Geo, word: number): void {
     g.box(0.10, 0.34, 0.14, { color: DARK, kind: 'wood', bevel: 0.02 }).move(0.62, 0.62, -3.05);
     g.lathe([[0, 0], [0.15, 0], [0.18, 0.26], [0.16, 0.26], [0.13, 0.04]], { sides: 10, color: '#8a6a4c', kind: 'wood' }).move(0.52, 0.42, -2.35);
     for (let i = 0; i < 3; i++) g.tube(curve(Array.from({ length: 9 }, (_, k) => { const a = (k / 9) * 6.283; return [Math.cos(a) * (0.20 - i * 0.02), 0.43 + i * 0.05, Math.sin(a) * (0.20 - i * 0.02)] as V3; }), 14, true), 0.03, { sides: 4, closed: true, color: PIGMENT.straw, kind: 'straw', line: 'thin' }).move(-0.42, 0, -2.45);
-    // mast with a yard along the boat, so that the sail shows its side
-    g.cyl(0.075, 0.05, 5.0, { sides: 8, color: CEDAR, kind: 'wood', rings: 3 }).move(0, 0.05, 0.86);
-    g.rod([0.07, 4.62, -1.05], [0.07, 4.80, 2.75], 0.045, { color: DARK, kind: 'wood' });
-    for (const z of [-3.3, 3.5]) g.rod([0, 5.0, 0.86], [0, edge((z - L0) / (L1 - L0)) + 0.02, z], 0.011, { sides: 3, color: DARK, kind: 'straw', line: 'thin' });
+  }, { word });
+}
+
+/** Mast and yard: below deck until somebody needs them. Foot at the origin. */
+function mast(g: Geo, word: number): void {
+  g.group(() => {
+    g.cyl(0.075, 0.05, 5.0, { sides: 8, color: CEDAR, kind: 'wood', rings: 3 });
+    g.rod([0.07, 4.57, -1.91], [0.07, 4.75, 1.89], 0.045, { color: DARK, kind: 'wood' });
+    for (const z of [-3.3, 3.5]) g.rod([0, 4.95, 0], [0, edge((z - L0) / (L1 - L0)) - 0.03, z - 0.86], 0.011, { sides: 3, color: DARK, kind: 'straw', line: 'thin' });
   }, { word });
 }
 
@@ -66,7 +71,7 @@ export class Boat {
   speed = 0; haste = 1;
   /** Height of the water under it: the turtle lifts this. */
   lift = 0; pitch = 0; roll = 0;
-  readonly hull: Mesh; readonly cloth: Mesh;
+  readonly hull: Mesh; readonly cloth: Mesh; readonly mast: Mesh; private up = 0;
   private readonly riders = new Map<SeatId, Actor>();
   private readonly letters: InkGlyphs; private readonly n0: number; private k = 0;
   private t = 0; private rock = 0; private rockV = 0; private dip = 0; private dipV = 0;
@@ -76,6 +81,7 @@ export class Boat {
 
   constructor(readonly ctx: SceneCtx, word: number, group: Object3D | null = null) {
     const g = ctx.geo(31); hull(g, word); this.hull = ctx.prop(g, { shadow: false }); this.hull.name = 'ferry';
+    const m = ctx.geo(33); mast(m, word); this.mast = ctx.prop(m, { shadow: false }); this.mast.name = 'mast';
     // The sail hangs from y = 0 downwards; rolled up it is a thick sausage on the yard.
     const s = ctx.geo(32), W = 3.3, H = 3.55;
     s.group(() => {
@@ -98,7 +104,8 @@ export class Boat {
   point(x: number, y: number, z: number, out: Vector3): Vector3 { return out.set(x, y, z).applyQuaternion(this.quat).add(this.hull.position); }
   /** A bump: somebody jumps in, the turtle wakes. */
   bump(roll = 0.12, down = 0.1): void { this.rockV += roll * 5; this.dipV -= down * 5; }
-  sail(k: number): void { this.k = k; }
+  /** The first third of k puts up the mast, the rest lets down the sail. */
+  sail(k: number): void { this.up = Math.min(1, k * 3); this.k = Math.max(0, (k - 0.33) / 0.67); }
   get sailing(): number { return this.k; }
 
   // ---------------------------------------------------------------- on its way
@@ -129,7 +136,8 @@ export class Boat {
     const calm = this.carrier ? 0.25 : 1, h = this.hull;
     h.position.set(this.pos.x, this.pos.y + this.lift + this.dip * calm + Math.sin(t * 1.15) * 0.022 * calm, this.pos.z); h.rotation.set(Math.sin(t * 0.93 + 1) * 0.008 * calm - this.speed * 0.006 + this.pitch, this.yaw, this.roll + this.rock * calm + Math.sin(t * 0.81) * 0.014 * calm);
     this.quat.setFromEuler(h.rotation);
-    const s = this.cloth, roll = 1 - this.k; this.point(0.07, 4.70, 0, s.position); s.rotation.copy(h.rotation); s.scale.set(1 + roll * 0.25, Math.max(0.055, this.k), 1);
+    const on = this.up > 0.01; this.mast.visible = this.cloth.visible = on; if (on) { const m = this.mast; this.point(0, 0.05, 0.86, m.position); m.rotation.copy(h.rotation); m.scale.y = Math.max(0.02, this.up); }
+    const s = this.cloth, roll = 1 - this.k; this.point(0.07, 0.05 + 4.65 * this.up, 0, s.position); s.rotation.copy(h.rotation); s.scale.set(1 + roll * 0.25, Math.max(0.055, this.k), 1);
     this.write();
     for (const [id, a] of this.riders) { const q = SEATS[id]; this.point(q.at[0], q.at[1], q.at[2], v); a.pos.copy(v); a.yaw = this.yaw + q.yaw; }
   }
