@@ -1,0 +1,196 @@
+[
+{
+"scene": "kitstage",
+"state": "colour",
+"size": "1600x900",
+"out": "shots/m-col.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "torii",
+"size": "640x360",
+"out": "shots/k/torii.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "toriiStone",
+"size": "640x360",
+"out": "shots/k/toriiStone.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "lanterns",
+"size": "640x360",
+"out": "shots/k/lanterns.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "bridge",
+"size": "640x360",
+"out": "shots/k/bridge.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "plank",
+"size": "640x360",
+"out": "shots/k/plank.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "signs",
+"size": "640x360",
+"out": "shots/k/signs.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "marks",
+"size": "640x360",
+"out": "shots/k/marks.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "stele",
+"size": "640x360",
+"out": "shots/k/stele.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "shrine",
+"size": "640x360",
+"out": "shots/k/shrine.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "mirror",
+"size": "640x360",
+"out": "shots/k/mirror.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "water",
+"size": "640x360",
+"out": "shots/k/water.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "inkstone",
+"size": "640x360",
+"out": "shots/k/inkstone.png"
+},
+{
+"scene": "kitstage",
+"state": "colour",
+"cam": "paper",
+"size": "640x360",
+"out": "shots/k/paper.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"size": "1600x900",
+"out": "shots/m-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "torii",
+"size": "640x360",
+"out": "shots/k/torii-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "toriiStone",
+"size": "640x360",
+"out": "shots/k/toriiStone-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "lanterns",
+"size": "640x360",
+"out": "shots/k/lanterns-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "bridge",
+"size": "640x360",
+"out": "shots/k/bridge-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "plank",
+"size": "640x360",
+"out": "shots/k/plank-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "signs",
+"size": "640x360",
+"out": "shots/k/signs-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "marks",
+"size": "640x360",
+"out": "shots/k/marks-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "stele",
+"size": "640x360",
+"out": "shots/k/stele-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "shrine",
+"size": "640x360",
+"out": "shots/k/shrine-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "mirror",
+"size": "640x360",
+"out": "shots/k/mirror-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "water",
+"size": "640x360",
+"out": "shots/k/water-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "inkstone",
+"size": "640x360",
+"out": "shots/k/inkstone-ink.png"
+},
+{
+"scene": "kitstage",
+"state": "ink",
+"cam": "paper",
+"size": "640x360",
+"out": "shots/k/paper-ink.png"
+}
+]

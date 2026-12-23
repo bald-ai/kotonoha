@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from './_load.mjs';
+const K = await load('src/kit/stage/_test.ts');
+const { Geo, Nav, Path, Stage, Lens, arch } = K;
+
+const sane = (g, name) => { for (let i = 0; i < g.nv * 3; i++) if (!Number.isFinite(g.pos[i])) throw new Error(`${name}: broken vertex ${(i / 3) | 0}`); };
+const unit = (v) => Math.abs(Math.hypot(...v) - 1) < 1e-3;
+
+// name -> [make, most triangles]
+const PROPS = {
+  torii: [(g) => arch.torii(g), 3200], toriiStone: [(g) => arch.torii(g, { style: 'stone', rope: false }), 1600],
+  kasuga: [(g) => arch.stoneLantern(g), 1600], yukimi: [(g) => arch.stoneLantern(g, { kind: 'yukimi' }), 1600], paperLantern: [(g) => arch.paperLantern(g), 500],
+  archBridge: [(g) => arch.archBridge(g), 3400], plankBridge: [(g) => arch.plankBridge(g), 1800], slabBridge: [(g) => arch.slabBridge(g), 200],
+  signStone: [(g) => arch.signStone(g), 900], milestone: [(g) => arch.milestone(g, { old: true }), 900], seat: [(g) => arch.seat(g, { mark: 'moon' }), 500], stele: [(g) => arch.stele(g), 400],
+  shrine: [(g) => arch.shrine(g), 3600], skyMirror: [(g) => arch.skyMirror(g), 2200], basin: [(g) => arch.basin(g), 900], fire: [(g) => arch.fire(g), 1800], inkstone: [(g) => arch.inkstone(g, { slots: 3 }), 600],
+  tag: [(g) => arch.tag(g), 120], tagLine: [(g) => arch.tagLine(g, [0, 2, 0], [3, 2, 0]), 900],
+};
+for (const [name, [make, budget]] of Object.entries(PROPS)) test(`prop ${name}`, () => {
+  const g = new Geo(1), b = make(g); sane(g, name);
+  assert.ok(g.tris > 0 && g.tris <= budget, `${g.tris} triangles, budget ${budget}`);
+  for (const [k, f] of Object.entries(b.faces)) { assert.ok(unit(f.normal) && unit(f.up), `face ${k} is not square`); assert.ok(Math.abs(f.normal[0] * f.up[0] + f.normal[1] * f.up[1] + f.normal[2] * f.up[2]) < 0.02, `face ${k}: up leans out`); assert.ok(f.w > 0 && f.h > 0); }
+  // Placing moves everything together: turned by 90 degrees, what was in front is now at +X.
+  const c = make(new Geo(1)), p = arch.place(c, [10, 1, -5], Math.PI / 2);
+  for (const k in b.at) { const a = b.at[k], q = p.at[k]; assert.ok(Math.hypot(q[0] - (10 + a[2]), q[1] - (1 + a[1]), q[2] - (-5 - a[0])) < 1e-6, `at.${k}`); }
+});
+
+const fake = () => ({ nav: new Nav(), light() {}, add() {} });
+const walk = (ctx, a, b) => { const p = new Path(); const v = (q) => ({ x: q[0], y: q[1], z: q[2] }); const ok = ctx.nav.find(v(a), v(b), p); const e = [p.pts[p.n * 3 - 3], p.pts[p.n * 3 - 2], p.pts[p.n * 3 - 1]]; return ok ? Math.hypot(e[0] - b[0], e[1] - b[1], e[2] - b[2]) : Infinity; };
+
+test('feet get up every kind of stairs and over every bridge', () => {
+  for (const kind of ['slabs', 'blocks', 'logs']) for (const side of ['rock', 'wall', 'bank']) {
+    const ctx = fake(), st = new Stage(ctx), low = st.land([[-8, 9], [8, 9], [8, 0], [-8, 0]], { y: 0 }), high = st.land([[-8, 0], [8, 0], [8, -8], [-8, -8]], { y: 1.6, side });
+    st.steps([[0, 5.6], [0.4, -0.3]], low, high, { kind }); st.done();
+    assert.ok(walk(ctx, [0, 0, 7], [0, 1.6, -5]) < 0.4, `${kind} stairs on ${side}`);
+    assert.ok(walk(ctx, [0, 0, 7], [-6, 0, 3]) < 0.6, 'lower ground stays walkable');
+  }
+  for (const make of ['archBridge', 'plankBridge', 'slabBridge']) {
+    const ctx = fake(), st = new Stage(ctx), gap = make === 'slabBridge' ? 2.6 : 4.4; st.land([[-9, 4], [-gap / 2 - 1, 4], [-gap / 2 - 1, -4], [-9, -4]], { y: 0 }); st.land([[gap / 2 + 1, 4], [9, 4], [9, -4], [gap / 2 + 1, -4]], { y: 0.25 });
+    st.bridge(arch[make], {}, [-6, 0], [6, 0.4]); st.done();
+    assert.ok(walk(ctx, [-6, 0, 0], [6, 0.25, 0]) < 0.4, make);
+  }
+});
+test('nobody walks under a higher ground, or through a gate post', () => {
+  const ctx = fake(), st = new Stage(ctx); st.land([[-8, 8], [8, 8], [8, -8], [-8, -8]], { y: 0 }); st.land([[-3, 3], [3, 3], [3, -3], [-3, -3]], { y: 1.5 }); const gate = st.put(arch.torii, {}, [0, 6]); st.done();
+  assert.ok(walk(ctx, [-6, 0, 0], [0, 0, 0]) > 1);
+  assert.ok(walk(ctx, [0, 0, 7.4], gate.at.back) < 0.3, 'through the gate'); assert.ok(walk(ctx, [0, 0, 7.4], gate.at.left) > 0.2, 'not into the post');
+});
+test('outlines: smooth, evenly spaced, counter-clockwise from above, walkable part inside', () => {
+  const o = K.outline([[-6, 4], [2, 5], [7, 1, '!'], [0, -3]], 0.5); assert.ok(K.area(o) < 0);
+  assert.ok(o.some(([x, z]) => Math.hypot(x - 7, z - 1) < 1e-6), 'the sharp corner survived');
+  for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length], d = Math.hypot(a[0] - b[0], a[1] - b[1]); assert.ok(d > 0.1 && d < 0.95, `gap ${d}`); }
+  for (const [x, z] of K.inset(o, 0.4)) assert.ok(K.distTo(o, x, z) > 0.38);
+});
+test('lens: picture to world and back', () => {
+  const L = new Lens({ look: [1, 2, 3], yaw: 20, pitch: 12, fov: 22, frame: [20, 11.25] });
+  for (const [sx, sy, d] of [[0.2, 0.3, 40], [0.9, 0.8, -6], [0.5, 0.5, 0]]) { const p = L.project(L.at(sx, sy, d)); assert.ok(Math.abs(p[0] - sx) + Math.abs(p[1] - sy) < 1e-6 && Math.abs(p[2] - d) < 1e-6); }
+  const q = L.ground(0.7, 0.8, 1.5), p = L.project(q); assert.ok(Math.abs(q[1] - 1.5) < 1e-9 && Math.abs(p[0] - 0.7) + Math.abs(p[1] - 0.8) < 1e-6);
+});
+test('ground stays cheap, even as a full ring of 60 m', () => {
+  const g = new Geo(1); for (const side of ['rock', 'wall', 'bank', 'shore', 'cut']) { const n = g.tris; K.land(g, [[-9, 6], [9, 6], [9, -6], [-9, -6]], { side, y: 1.5, drop: 2.5 }); sane(g, side); assert.ok(g.tris - n < (side === 'wall' ? 13500 : 3000), `${side}: ${g.tris - n}`); }
+});
