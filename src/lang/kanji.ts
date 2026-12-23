@@ -77,6 +77,10 @@ export const KANJI: readonly Kanji[] = [
     note: 'It stops there, sadly. Four is 四.',
   },
   {
+    char: '四', act: 1, scene: 'a1.trailhead', tier: 'extra', meanings: ['four'], readings: [kun('よ', 'つ'), on('よん')], strokes: 5,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'It was four lines once. Then it got a shape of its own, easier to count.' },
+  },
+  {
     char: '大', act: 1, scene: 'a1.trailhead', tier: 'core', meanings: ['big'], readings: [kun('おお', 'きい'), on('だい')], strokes: 3,
     layout: 'single', parts: [], story: { truth: 'history', text: 'A person with arms and legs spread wide: this big.' },
   },

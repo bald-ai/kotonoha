@@ -4,13 +4,13 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-1014 entries.
+1031 entries.
 
 ## What is new in each place
 | Place | Pictures | Signs with a sound | Words |
 |---|---|---|---|
 | The Wind | – | – | – |
-| Trailhead | 山 川 木 人 一 二 三 大 書 石 岩 | – | – |
+| Trailhead | 山 川 木 人 一 二 三 四 大 書 石 岩 | – | – |
 | Shrine of Sun and Moon | 日 月 火 水 明 炎 晶 杲 杳 東 | – | – |
 | The Grove | 林 森 休 本 仙 | – | – |
 | Rice terraces | 田 力 男 女 子 好 畑 犬 | – | – |
@@ -151,15 +151,27 @@ On the twelve-place spine; the last column is its home in the full game.
 | そうですね。 | sou desu ne. | Yes, it is. | a2.finale, Gama |
 | てがみは よみましたか。 | tegami wa yomimashita ka. | Has Tegami read it? // later: Have you read the letter? | a2.finale, Nagi |
 | ゼロ。 | zero. | zero | a3.cablecar, Beru |
+| アレ？ | are? | Huh? | a3.cablecar, Chika |
+| ダメ！ | dame! | No! | a3.cablecar, Chika |
+| テガミ？ | tegami? | Tegami? // later: A letter? | a3.cablecar, Chika |
+| アナタハ？ | anata wa? | And you? | a3.cablecar, Chika |
 | ワン！ | wan! | one! | a3.cablecar, Beru |
 | ドア、ヨシ！ ライト、ヨシ！ ベル、ヨシ！ | doa, yoshi! raito, yoshi! beru, yoshi! | Door, good! Lamp, good! Bell, good! | a3.cablecar, Chika |
 | アナタ… ヨシ！ | anata… yoshi! | You… good! | a3.cablecar, Chika |
 | テガミ、ヨシ！ | tegami, yoshi! | Tegami, good! // later: Letter, good! | a3.cablecar, Chika |
+| ハイ！ | hai! | Yes! | a3.cablecar, Beru |
 | ハシ | hashi | chopsticks, or a bridge | a3.cablecar, framed bill |
 | コーーー… ヒー。 | kooo… hii. | cooof… fee. | a3.street, Moka |
 | サムイ？ コーヒー、ノム？ | samui? koohii, nomu? | Cold? Want some coffee? | a3.street, Moka |
 | ガタガタ | gatagata | rattle, rattle | a3.robot, Karel |
 | ピカピカ | pikapika | shining, good as new | a3.robot, Karel |
+| ワタシハ ロボット。 | watashi wa robotto. | I am a robot. | a3.robot, Karel |
+| カレル！ | kareru! | Karel! | a3.robot, Karel |
+| アナタハ？ | anata wa? | And you? | a3.robot, Karel |
+| ナマエ！ | namae! | The name! | a3.market, Chika |
+| ドウゾ！ | douzo! | Here you are! | a3.market, lantern people |
+| トイレ！ | toire! | The toilet! | a3.market, lantern people |
+| ワッ！ | wa! | Aah! | a3.market, lantern people |
 | ダメ… | dame… | no good… | a3.market, Noel |
 | ノエル！ | noeru! | Noel! | a3.market, Noel |
 | スキ | suki | I like you | a3.market, lamp child |
@@ -246,6 +258,10 @@ On the twelve-place spine; the last column is its home in the full game.
 | テーブル フォー ツー？ | teeburu foo tsuu? | Table for two? | lantern |
 | この はし わたるべからず | kono hashi wataru bekarazu | Do not cross this bridge. Or: do not cross on the EDGE. | sign |
 | この はし わたるな | kono hashi wataru na | Do not cross this bridge. (Or edge.) | sign |
+| ようこそ | youkoso | Welcome. | sign |
+| 川 かわ カワ | kawa | River Station | sign |
+| 月 つき ツキ | tsuki | Moon Station | sign |
+| 山 やま ヤマ | yama | Mountain Station | sign |
 | ふるいけや かわず とびこむ みずの おと | furuike ya kawazu tobikomu mizu no oto | An old pond. A frog jumps in. The sound of water. | sign |
 | いろはにほへと ちりぬるを わかよたれそ つねならむ うゐのおくやま けふこえて あさきゆめみし ゑひもせす | iro wa nioedo chirinuru o waga yo tare zo tsune naramu ui no okuyama kyou koete asaki yume miji ei mo sezu | A thousand-year-old poem that uses every sign exactly once. | sign |
 
@@ -260,6 +276,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 一 | ひと(つ), いち | one | a1.trailhead |
 | 二 | ふた(つ), に | two | a1.trailhead |
 | 三 | みっ(つ), さん | three | a1.trailhead |
+| 四 | よ(つ), よん | four | a1.trailhead (extra) |
 | 大 | おお(きい), だい | big | a1.trailhead |
 | 書 | か(く) | write | a1.trailhead |
 | 石 | いし | stone | a1.trailhead (extra) |

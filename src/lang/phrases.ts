@@ -77,8 +77,12 @@ const LANTERN: readonly Row[] = [
 ];
 
 const SIGNS: readonly Row[] = [
-  ['konohashi', 'この はし わたるべからず', 'kono hashi wataru bekarazu', 'Do not cross this bridge. Or: do not cross on the EDGE.', 'Word for word the sign in the old tale of the boy monk Ikkyū, who walked across the middle. Old, stiff Japanese, right for an old sign.'],
+  ['konohashi', 'この はし わたるべからず', 'kono hashi wataru bekarazu', 'Do not cross this bridge. Or: do not cross on the EDGE.', 'The sign from the best-known tale of the boy monk Ikkyū, as everyone in Japan quotes it. He walked across the middle. Old, stiff Japanese, right for an old sign.'],
   ['hashiwataruna', 'この はし わたるな', 'kono hashi wataru na', 'Do not cross this bridge. (Or edge.)', 'The same in everyday Japanese. Use this one if the frog wrote it himself.'],
+  ['youkoso', 'ようこそ', 'youkoso', 'Welcome.', 'On an inn, a station, a town gate. A family house would not say it.'],
+  ['st.kawa', '川 かわ カワ', 'kawa', 'River Station', 'Station signs from the time before the quarrel: one name, three hands.'],
+  ['st.tsuki', '月 つき ツキ', 'tsuki', 'Moon Station'],
+  ['st.yama', '山 やま ヤマ', 'yama', 'Mountain Station'],
   ['furuike', 'ふるいけや かわず とびこむ みずの おと', 'furuike ya kawazu tobikomu mizu no oto', 'An old pond. A frog jumps in. The sound of water.', 'Matsuo Bashō, 1686. The most famous poem in Japan. A stone beside the pools may carry it.'],
   ['iroha', 'いろはにほへと ちりぬるを わかよたれそ つねならむ うゐのおくやま けふこえて あさきゆめみし ゑひもせす', 'iro wa nioedo chirinuru o waga yo tare zo tsune naramu ui no okuyama kyou koete asaki yume miji ei mo sezu', 'A thousand-year-old poem that uses every sign exactly once.', 'If a band of kana is needed as ornament, use this, never random signs. Old spelling: は and へ are heard differently, and ゐ ゑ are no longer used.'],
 ];

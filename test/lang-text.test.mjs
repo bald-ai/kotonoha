@@ -230,13 +230,13 @@ test('steles: every ready-made pair changes one word and stays natural', () => {
 
 const strip = (s) => s.replace(/[！。？…、\s!.?,]/g, '');
 /** は and へ as particles, and the greetings that end in one, are heard differently */
-const heard = (kana) => L.toRomaji(strip(kana.replace(/こんばんは/g, 'こんばんわ').replace(/これは /g, 'これわ ').replace(/ねこは /g, 'ねこわ ').replace(/てがみは /g, 'てがみわ ').replace(/にわには/g, 'にわにわ').replace(/やまへ /g, 'やまえ ')));
+const heard = (kana) => L.toRomaji(strip(kana.replace(/こんばんは/g, 'こんばんわ').replace(/これは /g, 'これわ ').replace(/ねこは /g, 'ねこわ ').replace(/てがみは /g, 'てがみわ ').replace(/にわには/g, 'にわにわ').replace(/やまへ /g, 'やまえ ').replace(/ワタシハ /g, 'ワタシワ ').replace(/アナタハ/g, 'アナタワ')));
 
 test('phrases and lines: romaji agrees with the kana, each people keeps to its script', () => {
   assert.equal(new Set(L.PHRASES.map((p) => p.id)).size, L.PHRASES.length);
   assert.equal(new Set(L.LINES.map((p) => p.id)).size, L.LINES.length);
   for (const p of L.PHRASES) {
-    if (p.id === 'iroha') continue; // old spelling
+    if (p.id === 'iroha' || p.id.startsWith('st.')) continue; // old spelling; station signs say the same name three times
     assert.equal(heard(p.text), strip(p.romaji), p.id);
     for (const c of strip(p.text)) {
       if (p.who === 'river') assert.ok(L.isHira(c) || c === 'ー', `${p.text}: ${c}`);
