@@ -15,7 +15,7 @@ import type { V2, V3 } from '../kit/geo';
 export const SHOTS = {
   main: { look: [0, 6.2, 0], yaw: 0, pitch: -4, fov: 28, frame: [30, 16.9], parallax: 0.5, tall: { look: [0, 9.2, 0], frame: [25, 34] } },
   /** The tube, two square holes, and three frogs who all hold the same match. */
-  tube: { look: [-3.0, 2.15, -4.4], yaw: 5, pitch: 5, fov: 26, frame: [10.8, 6.1], parallax: 0.5 },
+  tube: { look: [-2.75, 1.72, -4.4], yaw: 4, pitch: 5, fov: 26, frame: [11.4, 6.42], parallax: 0.5 },
   /** Two old neighbours. */
   bank: { look: [2.9, 2.35, 8.2], yaw: -3, pitch: 1.5, fov: 26, frame: [10.6, 5.96], parallax: 0.4 },
   /** Above the trees somebody switches on the night. */
@@ -29,8 +29,8 @@ export const AT = {
   raft: [-3.0, 0, -4.6] as V3, tube: [-2.1, DECK, -5.3] as V3, muzzle: [-2.1, DECK + 3.45, -5.3] as V3,
   /** the two square holes, and the three round boards under them */
   holeA: [-2.55, DECK + 2.02, -4.66] as V3, holeB: [-1.65, DECK + 2.02, -4.66] as V3, kana: [-2.1, DECK + 1.12, -4.62] as V3,
-  her: [-5.2, DECK, -3.4] as V3, ka: [-4.35, DECK, -4.6] as V3, e: [-3.55, DECK, -4.35] as V3, ru: [-3.85, DECK, -5.35] as V3,
-  match: [-3.45, DECK + 0.62, -4.05] as V3,
+  her: [-5.2, DECK, -3.4] as V3, ka: [-4.25, DECK, -4.75] as V3, e: [-3.45, DECK, -4.45] as V3, ru: [-3.75, DECK, -5.4] as V3,
+  match: [-3.45, DECK + 0.62, -4.2] as V3,
   nagi: [1.35, BANK, 8.0] as V3, gama: [4.35, BANK, 8.05] as V3, seat: [6.55, BANK, 8.9] as V3,
   turtle: [19.5, 0, -25] as V3,
 } as const;

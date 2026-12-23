@@ -65,7 +65,7 @@ void main() {
   float tone = smoothstep(.55, 1.25, Y + n * .5) * .12;
   // ---- the mountain she is going to, behind the hills
   { float a = abs(p.x - uPeak.x) / uPeak.z, rough = (texture(uNoise, vec2(p.x * 1.7, .31)).r - .5) * .050 + (texture(uNoise, vec2(p.x * 5.1, .77)).r - .5) * .018, e = H + uPeak.y * (1. - pow(a, .80)) + rough * (.35 + a) - p.y;
-    float in_ = smoothstep(0., .0022, e) * step(a, 1.6), cap_ = smoothstep(.050 + .030 * nz.g, .012, e - .070 * (.5 + a)), fade = exp(-max(e, 0.) * 6.5);
+    float in_ = smoothstep(0., .0022, e) * step(a, 1.6), hh = (p.y - H) / uPeak.y + (texture(uNoise, vec2(p.x * 3.4, p.y * .9)).g - .5) * .55 + (texture(uNoise, vec2(p.x * 11., p.y * 2.3)).r - .5) * .16, cap_ = smoothstep(.60, .68, hh), fade = exp(-max(e, 0.) * 6.5);
     vec3 rock = mix(C, vec3(.12, .20, .40), .72 * fade); rock = mix(rock, vec3(.62, .72, .86), cap_ * .75 * smoothstep(1.1, .3, a)); C = mix(C, rock, in_ * ${finale ? '.80' : '.86'}); tone = mix(tone, .16 * fade * (1. - cap_), in_);
     // lamps along the rope of a cable car nobody has met yet: they come on one after another, from the foot to the top
     for (int i = 0; i < 9; i++) { float f = float(i) / 8.; vec2 l = vec2(uPeak.x - uPeak.z * .46 * (1. - f) + .012 * sin(f * 9.), H + uPeak.y * (.12 + .60 * f)); float on = smoothstep(f * .8, f * .8 + .12, uAct.w), q = length(p - l); C += on * (vec3(1., .74, .34) * smoothstep(.0052, .0016, q) * 1.3 + vec3(1., .50, .16) * exp(-q * 95.) * .55); } }
@@ -80,16 +80,17 @@ void main() {
   // ---- the moon
   float full = uMoon.w, lvl = -1.25 + 2.5 * full + .05 * sin(s.x / uMoon.z * 5. + uTime * 1.6) * (1. - full) * step(.001, full) + m * .12, gold = smoothstep(.03, -.03, s.y / uMoon.z - lvl) * step(.001, full);
   float disc = smoothstep(1.012, .985, d + w), ring = smoothstep(.052, .022, abs(d - .99 + w)) * (.60 + .75 * smoothstep(.25, .75, nz.r + .25 * sin(atan(s.y, s.x) * 1.5 + .7)));
-  float glow = exp(-max(d - 1., 0.) * .62) * uAct.z, kasa = exp(-abs(d - 3.1 + m * .3) * 5.) * uAct.z;
-  C += (vec3(.32, .37, .42) * glow * (.55 + .7 * nz.g) + vec3(.15, .16, .15) * kasa * .45) * (1. - disc) * ${finale ? '(1. - .8 * veil)' : '1.'};
-  C = mix(C, C * 1.10 + vec3(.02, .03, .05), disc * (1. - gold));
+  float seen0 = step(.001, full), glow = exp(-max(d - 1., 0.) * .62) * uAct.z, kasa = exp(-abs(d - 3.1 + m * .3) * 5.) * uAct.z;
+  C += (vec3(.32, .37, .42) * glow * (.55 + .7 * nz.g) + vec3(.15, .16, .15) * kasa * .45) * (1. - disc * seen0) * ${finale ? '(1. - .8 * veil)' : '1.'};
+  C = mix(C, C * 1.10 + vec3(.02, .03, .05), disc * (1. - gold)${finale ? ' * step(.001, full)' : ''});
   float rb = smoothstep(.05, -.03, rabbit(s / uMoon.z) + (ng.r - .5) * .10);
   vec3 G = mix(vec3(1., .945, .74), vec3(1., .985, .90), smoothstep(-.9, .8, s.y / uMoon.z + n)); G = mix(G, vec3(.93, .80, .52), rb * .42 + smoothstep(.62, 1., d) * .16);
-  float seen = ${finale ? '1. - smoothstep(.15, .85, veil)' : '1.'};
-  C = mix(C, G, disc * gold * seen); C = mix(C, vec3(.86, .91, .97), ring * (1. - gold) * .92 * seen); tone *= 1. - disc; tone = max(tone, ring * .62 * seen);
+  float seen = ${finale ? '(1. - smoothstep(.15, .85, veil)) * step(.001, full)' : '1.'};
+  C = mix(C, G, disc * gold * seen); C = mix(C, vec3(.86, .91, .97), ring * (1. - gold) * .92 * seen); tone *= 1. - disc * seen; tone = max(tone, ring * .62 * seen);
 ${finale ? /* glsl */ `
   // ---- light from below: every burst tints the air around it, and the smoke more than the air
   vec3 fl = vec3(0.), wide = vec3(0.); for (int i = 0; i < ${FLASHES}; i++) { vec4 f = uFlash[i]; if (f.z <= .001) continue; float q = length((p - f.xy) * vec2(1., 1.12)) / f.w; fl += uTint[i].rgb * f.z * exp(-q * q * 1.1); wide += uTint[i].rgb * f.z * exp(-q * .9); }
+  fl /= 1. + .62 * max(fl.r, max(fl.g, fl.b)); wide /= 1. + .5 * max(wide.r, max(wide.g, wide.b));
   C += fl * (.10 + .16 * nz.g) + wide * .040;
   // ---- smoke: big soft rolls that climb and drift, ink in water
   if (veil > .001) {

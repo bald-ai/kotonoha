@@ -1,0 +1,25 @@
+wait 4
+until met
+hang 火 tube/left
+hang 花 tube/right
+wait 6
+hang 花 tube/left
+hang 火 tube/right
+until pictures
+wait 2
+use sound:0
+wait 1
+use sound:0
+wait 1
+use sound:4
+wait 1
+use sound:2
+wait 1
+use sound:0
+until wilted
+wait 1
+use drop:hi
+until sounds
+until shown
+until quiet
+expect left
