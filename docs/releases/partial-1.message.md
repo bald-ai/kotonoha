@@ -1,19 +1,17 @@
-# Draft of the message for PARTIAL 1 (the lead sends it; every sentence has to be true for the file that goes out)
+**The first part of the game is ready for you to try.** It's a part for testing, not the finished gift, and I keep building while you play.
 
-**Part one is ready to try. It is a part for testing, not the finished gift. I keep building while you play.**
+Open it in Chrome or Edge on a computer: either the web page or the file `kotonoha-partial-1.html`, which also works without internet. The first start can take a few seconds. Plan 15 to 20 minutes.
 
-File: `kotonoha-partial-1.html`. Download it, then open it with Chrome or Edge on a computer. It needs no internet. Take about 20 minutes.
-
-**In it:** the title, the prologue and the first three of 18 places, with music and sounds made in code. It ends with a closing card.
-**Missing:** the other 14 places, the ending, and her name in the story. (Your own page for names, hair and coat colour is already hidden in the file. It is not finished and changes almost nothing yet, so please wait with it.)
-**Known to be wrong:** (fill in from docs/RELEASE.md, nothing hidden)
-**Not tested:** a real graphics card (this machine has none), Safari, Firefox, phones and tablets. Nobody has listened to the sound yet. Everybody who has played it can read Japanese; they played with the signs swapped, so that they could not cheat.
+**In it:** the title, the prologue and the first three places, with music and sounds made in code. It ends with a closing card.
+**Missing:** the other 14 of the 18 places, the ending, and her name in the story. All of them are being built.
+**Known problems:** in the two close-up views at the river and at the tree it isn't obvious how to get out (press Esc or click the edge of the picture), and a brush stroke that goes the wrong way gets no reaction.
+**Not tested:** a real graphics card (this machine has none), Safari, Firefox, phones and tablets. Nobody has listened to the music yet: you'll be the first.
 
 Five questions, short answers are fine:
-1. On the last card, choose "A postcard from this computer", copy the line and send it to me. The key P does the same at any time. It tells me how smoothly it runs for you.
+1. Press P in the game, copy the line it shows and send it to me. It tells me how smoothly it runs on your computer.
 2. Where did you not know what to do for longer than a minute?
-3. Is there a sound or a tune that you would not want to hear again? Anything too loud, or crackling?
+3. Was any sound too loud or crackling, or is there a tune you wouldn't want to hear again?
 4. Where did you smile, and where were you bored?
 5. Did anything look unfinished, or was anything hard to read?
 
-*Spoiler for you:* the page she holds in the first minutes is the real letter. You will see it with a translation before she does. If you would like to be surprised, don't translate it now.
+*Spoiler for you:* the page she holds in the first minutes is the real letter from the ending. If you'd like to be surprised, don't translate it now. You'll see it with a translation before she does.
