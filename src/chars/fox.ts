@@ -264,7 +264,9 @@ export class Fox extends Performer<J, FoxAct> {
     this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 2.4 + dice(++this.count, 5) * 4; if (this.blinkAt < 0.10 && g.eyes.sy > 0.3) g.eyes.sy = 0.07;
     if (this.hopAt >= 0) { this.hopAt -= dt; if (this.hopAt < 0) this.hop(this.hopH); }
     if (this.hop2 >= 0) { this.hop2 -= dt; if (this.hop2 < 0) this.hop(0.10); }
-    this.grounded(g.foreL, g.pawL, true); this.grounded(g.foreR, g.pawR, true); this.grounded(g.thighL, g.footL, false); this.grounded(g.thighR, g.footR, false);
+    // One leg per frame is looked at (all four after a cut): the springs make it smooth.
+    const L = this.lifts; for (let i = this.cutNow ? 4 : 1; i > 0; i--) { const q = (this.leg = (this.leg + 1) & 3); this.grounded(q < 2 ? (q ? g.foreR : g.foreL) : q > 2 ? g.thighR : g.thighL, q < 2 ? (q ? g.pawR : g.pawL) : q > 2 ? g.footR : g.footL, q < 2, q * 2); }
+    g.pawL.y += L[0]; g.pawL.z += L[1]; g.pawR.y += L[2]; g.pawR.z += L[3]; g.footL.y += L[4]; g.footL.z += L[5]; g.footR.y += L[6]; g.footR.z += L[7];
     // The tag hangs on the side it does not show you.
     const e = U.uEye.value, side = Math.sin(Math.atan2(e.x - this.pos.x, e.z - this.pos.z) - this.yaw); if (Math.abs(side) > 0.25) this.tagSide = side > 0 ? -1 : 1;
     // It hangs straight down. Where there is no room for that (it sits), it leans back until its lower edge rests on the ground.
@@ -275,12 +277,13 @@ export class Fox extends Performer<J, FoxAct> {
    * No paw goes below the ground, whatever the body does: what would be too deep slides up into the leg above it, like a folded strip into its pocket.
    * Works in the plane of the body (height and length); turns to the side are small enough to leave out. Heights in the size it is modelled in.
    */
-  private grounded(upper: Joint, lower: Joint, front: boolean): void {
+  private readonly lifts = new Float32Array(8); private leg = 0;
+  private grounded(upper: Joint, lower: Joint, front: boolean, to: number): void {
     const { hips, chest } = this.g; let f = hips.rx, c = Math.cos(f), s = Math.sin(f), y = 0.200 + hips.y;
     if (front) { const dy = 0.015 + chest.y, dz = 0.115 + chest.z; y += dy * c - dz * s; f += chest.rx; c = Math.cos(f); s = Math.sin(f); const ey = -0.020 + upper.y, ez = 0.050 + upper.z; y += ey * c - ez * s; } else { const ey = -0.010 + upper.y, ez = -0.003 + upper.z; y += ey * c - ez * s; }
     f += upper.rx; c = Math.cos(f); s = Math.sin(f); y += ((front ? -0.110 : -0.108) + lower.y) * c - ((front ? -0.004 : -0.052) + lower.z) * s;
     const g = f + lower.rx, C = Math.cos(g), S = Math.sin(g), long = front ? -0.085 : -0.082, toe = front ? 0.056 : 0.068, heel = front ? -0.008 : 0, deep = -(y + long * C - Math.max(toe * S, heel * S));
-    if (deep > 0) { const up = Math.min(deep, Math.max(0, 0.225 - 2 * deep)); lower.y += up * c; lower.z -= up * s; } // lying flat there is no room above: the feet stay under the body
+    const up = deep > 0 ? Math.min(deep, Math.max(0, 0.225 - 2 * deep)) : 0; this.lifts[to] = up * c; this.lifts[to + 1] = -up * s; // lying flat there is no room above: the feet stay under the body
   }
   /**
    * It is a letter. After this the real writing can be seen on it: `ink` 0 not at all · 0.1 shining through from inside · 1 written on the outside.
