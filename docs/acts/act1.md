@@ -1,17 +1,17 @@
 # ACT I · STONE: the Prologue and scenes 1-1 to 1-5
 
-Owner: Act I designer. Wed 23 Dec 2026, 07:18. In step with VISION v2.1, STORY v1.4, LANGUAGE v2, ART-DECISION, GATE B4 B5 B6 B11 B19.
+Owner: Act I designer. Wed 23 Dec 2026, 07:22. In step with VISION v2.1, STORY v1.4, LANGUAGE v2, ART-DECISION, GATE B4 B5 B6 B11 B19.
 Coordinates, cameras, walkable areas, timbers and pebbles are also in [`act1/layout.json`](act1/layout.json). Import them, don't retype.
 Every perspective trick was projected from its real camera before it went in here. Grey-box pictures: [1-1](act1/s1.png) · [1-2](act1/s2.png) · [1-3](act1/s3.png) · [1-4](act1/s4.png) · [1-5](act1/s5.png). `s11.arrive` and the like are line ids in STORY §3.
 
 | Here | engine | lang | audio | Spine |
 |---|---|---|---|---|
 | P One Letter Left | `prologue` | `prologue` | `prologue` | yes |
-| 1-1 The Smallest Stone (trailhead) | `a1s1` | `a1.trailhead` | `trailhead` | yes |
-| 1-2 Two Who Never Met (shrine) | `a1s2` | `a1.shrine` | `shrine` | yes |
-| 1-3 The Guard Is Not Tired (grove) | `a1s3` | `a1.grove` | `grove` | yes |
-| 1-4 Somebody Has to Hold the Wall (terraces) | `a1s4` | `a1.terraces` | `terraces` | later |
-| 1-5 The Gate Has a Question (gate) | `a1s5` | `a1.gate` | `gate` | yes; needs nothing from 1-4 |
+| 1-1 The Smallest Stone (trailhead), sign on the card 山 | `a1s1` | `a1.trailhead` | `trailhead` | yes |
+| 1-2 Two Who Never Met (shrine), 明 | `a1s2` | `a1.shrine` | `shrine` | yes |
+| 1-3 The Guard Is Not Tired (grove), 森 | `a1s3` | `a1.grove` | `grove` | yes |
+| 1-4 Somebody Has to Hold the Wall (terraces), 田 | `a1s4` | `a1.terraces` | `terraces` | later |
+| 1-5 The Gate Has a Question (gate), 門 | `a1s5` | `a1.gate` | `gate` | yes; needs nothing from 1-4 |
 
 **The act in one thought.** Stone people don't talk, they look. *From the right place, everything spells its own name.* First she finds that place (1-1). Then a name is a switch (1-2), a building block (1-3), somebody in a family (1-4), and at last the part that makes a machine run (1-5).
 One autumn day goes by: morning, noon and midnight, afternoon, gold, dusk. Behind the gate it is night and rain, and Act II.
@@ -24,7 +24,7 @@ One autumn day goes by: morning, noon and midnight, afternoon, gold, dusk. Behin
 Metres. +x right, +z toward the viewer, y up, yaw 0 faces the viewer. `main` shots are in the engine's Shot format. Art may move anything as long as the **Must hold** lines of a scene stay true.
 
 ### 0.2 Leaves, tags, rings
-| | **Tag** | **Ring** |
+| | **Tag** (`sets.ts`) | **Ring** (`hollows.ts`) |
 |---|---|---|
 | Looks like | a blank slip of paper on a string | a gold ring with a leaf-shaped hollow |
 | Asks | *What is this?* | *What should this be?* |
@@ -238,15 +238,15 @@ look A: eye (-10.5, 1.45, 6) → (-11, 14.9, -194), fov 13 · look B: eye (2.2, 
 ### Flow
 | State | Trigger | What happens |
 |---|---|---|
-| 1 arrive | scene opens | She walks in to (-14.6, 9). Paper, ink lines, one red scarf. Milestone 一. At the first bend, on a flat stone, sits a paper fox and looks at her as if she were late (`fox.meet`). East of x -5 no path is drawn yet: her staff pokes into blank white and she stops. |
+| 1 arrive | scene opens | She walks in to (-14.6, 9). Paper, ink lines, one red scarf (`act1.open`). Milestone 一. At the first bend, on a flat stone, sits a paper fox and looks at her as if she were late (`fox.meet`). East of x -5 no path is drawn yet: her staff pokes into blank white and she stops. |
 | 2 two leaves | she is within 6 m of the fox | A leaf comes down between them. It has **two** signs; it turns, we never see which. She reaches for it. The fox snaps it out of the air and eats it (`fox.leaf`). Pause. With its nose it pushes another leaf across to her boots and looks away (`acc.1`): **山**. |
-| 3 look A | click leaf or stone | She steps onto the looking stone, picks it up. The mountain fills the view. On a boulder in front of it something mossy lifts its two arms: three points. It stamps, *tok*: an empty square. A blank tag flutters on a stake. |
+| 3 look A | click leaf or stone | She steps onto the looking stone, picks it up. The mountain fills the view. On a boulder in front of it sits something small and mossy (`s11.arrive`). She bows; it opens one eye (`s11.bow`), looks up at the mountain, lifts its two arms: three points. It stamps, *tok*: an empty square. It looks at the square. A blank tag flutters on a stake (`nud.tag`, `nud.hang`). |
 | 4 hang | 山 dropped anywhere | One tag, one leaf: the wind comes, content. |
 | 5 brush 山 | at once | Three strokes on the washi leaf, right over the peaks. The last one lets go of the colour: `name 山` from the middle summit. The ground is drawn, an ochre path runs to the bridge, a thin one to look C. |
-| 6 he has it back | flood done | *Tok*: 山. He is beside himself. She bows (`s11.bow`), he opens the second eye. One arm to the fox, one to her. Then he wants to cut what the fox *is*: lifts his arm, stops, looks under every leaf, has nothing. She shows him the envelope: he turns it over twice and gives it back upside down. Act card (idea: number the acts 一 二 三 四; she can already read three). |
+| 6 he has it back | flood done | The empty square fills: 山. He opens the second eye. *Tok*: 山. *Tok*: 山. He is beside himself. One arm to the fox, one to her. Then he wants to cut what the fox *is*: lifts his arm, stops, looks under every leaf, has nothing. She shows him the envelope: he turns it over twice and gives it back upside down. Act card (idea: number the acts 一 二 三 四; she can already read three). |
 | 7 free | | Leaves: **川** in the reeds; **木** walks about on a beetle (click: it stops, lets go, looks at her, walks on with an empty back); **人** has been stuck to her own bag since state 1 (click herself: she turns round after it like a dog after its tail). Tags at look B and look C. When one of them has a leaf, the breeze runs to **her**: the end of her scarf is a blank tag, too. The small stone is wherever she looks: in the notch at look B, on a white rock at look C. |
-| 8 judged | three tags full | Not right: the heron tucks its head under its wing · the beetle falls on its back, gets up · then help. |
-| 9 river | right | Shot `falls`. The left fall runs. The right fall runs. In the middle the water rises behind the small stone. His cheeks fill, he holds. One long chord waits with him. Click (or 5 s): she throws a pebble, *tok*, and he flies out like a cork, 1.6 s through the air, lands standing in the pool, a jet of water from the top of the moss. The middle fall comes down. `name 川` from there. |
+| 8 judged | three tags full | `nud.wind`. Not right: the heron tucks its head under its wing · the beetle falls on its back, gets up · then help. |
+| 9 river | right | Shot `falls`. The left fall runs. The right fall runs. In the middle the water rises behind the small stone. His cheeks fill, he holds. One long chord waits with him. Click (or 5 s): she throws a pebble, *tok*, and he flies out like a cork, 1.6 s through the air, lands in the pool, a jet of water from the top of the moss, and stays there on his side with three fingers in the stream. *Tok*: 川. The middle fall comes down. `name 川` from there. |
 | 10 tree | after 9 | Camera to look C. **Brush 木** over the timbers. Then the wow. `name 木` from the crown. A root grows out of the bank and closes the gap in the bridge (x 2.6 → 8.2, z 3). |
 | 11 her | after 10 | The wind turns round and brings a few hundred red leaves across the water. They circle her twice. Where they touch, her face and hands grow warm. The rest stays paper. She looks at her hands. `name 人`, `name.1`. |
 | 12 on | free | The heron: something white, folded, by the water. She runs. It unfolds its neck, looks at her, flies. On milestone 三 stands the small stone, both arms wide, looking down the river: **大** (`s11.big`). A copy of it goes into her bag. Steps, torii → 1-2 |
@@ -276,7 +276,7 @@ look A: eye (-10.5, 1.45, 6) → (-11, 14.9, -194), fov 13 · look B: eye (2.2, 
 **Fantasy.** You hold day and night in your hands like two coins.
 **The image.** The sky parted down the middle: day on the left, night on the right, sun and moon looking at each other. The whole sky is the character 明.
 **Time.** 8–10 min.
-**Who.** The day keeper, round and squat, wakes with the sun. The night keeper, tall and thin, wakes with the moon. They share a doorstep and have never met. Each night she leaves a small fire on it for whoever sits over there by day. Each day he leaves a cup of water. Neither knows who the other is.
+**Who.** The day keeper, round and squat, wakes with the sun. The night keeper, tall and thin, wakes with the moon. They share a doorstep and have never met. In the last moment of every night she lights a small fire on it, for whoever sits over there by day. In the last moment of every day he fills a cup with water. Neither knows who the other is. **So all day long a fire stands on the step, and all night long a cup of water.** That is the clue; keep it clean.
 
 ```
 z\x  -20     -15     -10     -5      0       5       10      15      20
@@ -319,7 +319,7 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 | SE | `secret` | -9, 0, -1 | mossy looking stone, looks north-west: the sun behind the pine = 東 (only by day) |
 | PI | `pine` | -16.4, 0, -8.4 | the pine |
 
-**Shots.** `main` `{ look: [0, 4.4, -5], yaw: 0.0, pitch: 11.3, fov: 31, frame: [43.2, 24.3] }` · `crane` `{ look: [0, 0, 4], yaw: 0, pitch: 46, fov: 30, frame: [31.6, 17.8] }` · `mirror` `{ look: [0, 8.6, -12.6], yaw: 0, pitch: 2, frame: [16, 9] }` · `step` `{ look: [0, 3, -11], yaw: 24, pitch: 9, frame: [21, 11.8] }` (from the side, past the pebbles)
+**Shots.** `main` `{ look: [0, 4.4, -5], yaw: 0.0, pitch: 11.3, fov: 31, frame: [43.2, 24.3] }` · `crane` `{ look: [0, 0, 4], yaw: 0, pitch: 46, fov: 30, frame: [31.6, 17.8] }` · `mirror` `{ look: [0, 8.6, -12.6], yaw: 0, pitch: 2, frame: [16, 9] }` · `step` `{ look: [0, 3, -11], yaw: 34, pitch: 9, frame: [22, 12.4] }` (from the side, past the pebbles)
 **Must hold:** at least a quarter of `main` is sky; both keepers, cup, fire, door, mirror and cat are visible in it; the sun rises top left, the moon top right, the order in 明.
 
 **The floating pebbles.** 59 flat pebbles (radius 0.36, thickness 0.14, one instanced mesh, still) hang in the air over the raked sand. They look like nothing. Under the sun their shadows lie on the sand as **火**. Under the moon the same pebbles write **水**. This is real geometry with one shadow-casting light, not a decal. It was calculated, and checked from `main` and `crane`. Positions are in `layout.json`.
@@ -330,8 +330,8 @@ Light: `sunPitch` 38 for both; `sunYaw` -134 for the sun, +134 for the moon. At 
 |---|---|---|---|
 | 日 | in the mirror: the sun comes up | carved on the left door handle, where the day keeper pushes | set |
 | 月 | in the mirror: the moon comes up | carved on the right handle, where the night keeper pushes | set |
-| 火 | the sand writes it only by day, and by day a *fire* stands on the step | in the mirror: the sky burns | set |
-| 水 | the sand writes it only by night, and by night a *cup of water* stands there | in the mirror: the sky is the sea | set |
+| 火 | the sand writes it only by day, and all day a *fire* burns on the step, the cup is dry | in the mirror: the sky burns | set |
+| 水 | the sand writes it only by night, and all night a full *cup of water* stands there, the bowl is cold | in the mirror: the sky is the sea | set |
 | 人 (known) | each of them, to the other's empty seat: 人？ | | |
 | 明 | made of 日 and 月 | bright, no shadow anywhere | by its effect |
 
@@ -339,12 +339,12 @@ Light: `sunPitch` 38 for both; `sunYaw` -134 for the sun, +134 for the moon. At 
 `sky` = none · day · night · both (and short visits: fire, sea, stars). `cat` = seat · sunspot · wall.
 | State | Trigger | What happens |
 |---|---|---|
-| 1 arrive | | No sun, no shadows, everything flat. Both keepers asleep, cup and fire bowl on the step (`s12.arrive`). The fox trots straight across the perfectly raked sand, sits down in the middle next to a leaf and notices its own paw prints. |
+| 1 arrive | | No sun, no shadows, everything flat. Both keepers asleep, a dry cup and a fire bowl on the step. The fox trots straight across the perfectly raked sand, sits down in the middle next to a leaf and notices its own paw prints. |
 | 2 日 | click leaf | She has to cross the sand as well. *Krsh, krsh.* Leaf 日. The ring in the mirror glints. |
 | 3 mirror | a leaf dropped on the mirror | She climbs the steps and lifts it up on her staff. 日 and 月 the first time: **brush** on the disc, each stroke paints the sky. After that a change of sky takes 2 s and can be repeated as often as she likes. |
-| 4 day | 日 | The wow, first half. Then shot `step`: the day keeper wakes, pats the warm stone. A small fire is burning on the step. He looks at the other seat: somebody there is fast asleep. He cuts **人？** He warms his hands, fills the cup, puts it out. Stamps two empty squares. The cat gets up, walks across the sand, right through the sign, and lies down on the warm rock. On its old seat lies leaf 月 with a dent in it. |
+| 4 day | 日 | The wow, first half. Then shot `step`: the day keeper wakes, pats the warm stone. A small fire is burning on the step. He warms his hands, looks at the other seat: somebody there, fast asleep. He cuts **人？** (`s12.arrive`). Stamps two empty squares: his word, and whatever that warm thing is called. The cat gets up, walks across the sand, right through the sign, and lies down on the warm rock. On its old seat lies leaf 月 with a dent in it. |
 | 5 peel | click the sign on the sand | She takes one corner and pulls it off like a sticker: leaf 火. |
-| 6 night | 月 | Shadows swing across: 水. The day keeper falls asleep in mid-movement. The night keeper wakes, finds the cup, looks at his seat. **人？** She drinks, lights a new fire, puts it out for him. (`s12.miss`) Peel: leaf 水. The cat is a pair of eyes on the wall. |
+| 6 night | 月 | Shadows swing across: 水. In the last light the day keeper quickly fills the cup, and is asleep before he has straightened up. The fire sinks and goes out. The night keeper wakes, finds the cup, takes one sip, looks at his seat. **人？** (`s12.miss`) Two empty squares. Peel: leaf 水. The cat is a pair of eyes on the wall. Whenever it turns day again, she lights the fire first and drops off over it, and the cup is dry. |
 | 7 play | other leaves in the mirror, 6 s each, then the last real sky returns | **火** flames for clouds, the cat fans itself. **水** the sky is the sea seen from below, koi glide over the roof. **川** the Milky Way: in Japan it is called the river of heaven (secret). Anything else: a word gag on the disc. |
 | 8 judged | four tags: both keepers, cup, fire | Not right: the cat yawns · one pebble turns over in the air · then help. |
 | 9 given back | right | 火: the bowl flares, then twelve lanterns along the wall light one by one. 水: the cup runs over, down the steps, a blue ring round the sand. 日, 月: gold and silver on the two. All empty squares fill. |
@@ -357,7 +357,7 @@ Light: `sunPitch` 38 for both; `sunYaw` -134 for the sun, +134 for the moon. At 
 **Wow, second half (state 12).** 0.0 day and night run into the sky from the middle outward, one to each side. 1.2 sun left, moon right. The pebbles have no shadow at all. 1.8 both keepers open their eyes, and each sees that the other seat is awake. One second of nothing. He looks at the fire. She looks at the cup. He picks up the cup and holds it out. She picks up the fire and holds it out. **人.** No question mark. (`s12.meet`) They bow, both at once, both too deep: heads together, *tok*. 7.0 they go to their handles. 8.0 light. **Sound:** the day tune (flute) and the night tune (koto) were two halves of one tune all along; here they play together for the first time.
 **Laugh:** the cat; the forehead on the door; *tok*. **Tender:** cup and fire.
 
-**What she thinks.** "Pebbles. In the air. Sure. — There's a leaf under that cat. She won't move. — A big dull mirror, one leaf … THE SUN. — Look at the shadows! — She's gone to lie in the sun. Of course she has. — So I can make it night? — He leaves her water. She leaves him a fire. They don't *know*? — The door needs two, and there's only ever one. *Both.* Can I have both?"
+**What she thinks.** "Pebbles. In the air. Sure. — There's a leaf under that cat. She won't move. — A big dull mirror, one leaf … THE SUN. — Look at the shadows! — She's gone to lie in the sun. Of course she has. — So I can make it night? — There's a fire when the sun comes up, and water when the moon does. He leaves it for her. She leaves it for him. They don't *know*? — The door needs two, and there's only ever one. *Both.* Can I have both?"
 **Wrong turns.** *Clicks the cat* again and again: it blinks slowly, purrs, kneads the leaf. *Hangs 日 on a keeper first:* fine, it waits; the mirror still wants something. *Swaps 火 and 水:* silence. In the mirror each one shows what it is. *Two suns in the two rings:* very hot for two seconds, everybody fans, one leaf drops.
 
 **Help**
@@ -450,9 +450,9 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 | 3 the guard | she comes within 5 m | He wakes with a jolt and points at her as if *she* had been asleep: **人**, *tok*. Crosses his arms: ✕. If she tries to slip past, he hops along with her, left, right, as long as she likes. |
 | 4 not tired | loops, 7 s | A huge yawn. The lids sink. He leans to the right, where an empty planting ring is, nearly falls, snaps upright. He looks at the ring, feels along the groove in his back: **木**. Looks at the bench. Shakes his head: on duty. |
 | 5 his ring | a word in the ring | **木** → 6. **水** a wave in the face: wide awake, salutes. The opposite. **火** warms his hands, hums, wide awake. **月** his eyes close, he tips, nothing to lean on, catches himself. So close. **人** a small clay guard grows, salutes; both yawn; it crumbles. **山** lifts him a metre; he stands on guard up there. **日 明** he shades his eyes. |
-| 6 休 | 木 | A tree, five metres in a second and a half. He looks left. He looks right. He leans. It fits the groove. He sleeps. From here the two of them *are* the character. 人 and 木 drift together over his head: `休`, confirmed, and the leaf is hers. The staff falls to the foot of the tree. Small 休 休 休 rise as he snores (`s13.rest`). The pause button of the game now says 休. Joining in the hand is open (§0.6). |
+| 6 休 | 木 | A tree, five metres in a second and a half. He looks left. He looks right. He leans. It fits the groove. He sleeps. From here the two of them *are* the character. 人 and 木 drift together over his head: `休`, confirmed, and the leaf is hers. The staff falls to the foot of the tree. Small 休 休 休 rise as he snores (`s13.rest`). `nud.fuse`. The pause button of the game now says 休. Joining in the hand is open (§0.6). |
 | 7 the hill | up the stairs | Three planting rings, 一 二 三, and among them a hill no taller than two people, smoking. It is paper like everything, but its embers are orange: fire already has its name. Plant 木: the tree grows, the hill swells, two cracks open and look at it, *pff*, one spark: tree, burnt match, ash. The hill whistles and studies the sky. |
-| 8 its name | tag with **two** slips | 火, 山: right. It turns red-brown and very proud, one great *HRRUMPF*, soot all over her face, the guard waves the smoke away in his sleep. **山 火** is a real word, too: a wildfire. The grass on its slopes burns, it hops about putting itself out, the slips turn over again. (In Japanese the last word says what the thing *is*.) Then a ring swings out in front of the two slips. |
+| 8 its name | tag with **two** slips | 火, 山: right. It turns red-brown and very proud, one great *HRRUMPF*, soot all over her face, the guard waves the smoke away in his sleep. **山 火** would be a wildfire. The grass on its slopes burns, it hops about putting itself out, the slips turn over again. (In Japanese the last word says what the thing *is*.) Then a ring swings out in front of the two slips. |
 | 9 休火山 | **休** in that ring | It yawns, and the crater is the mouth. It settles like a hen. The cracks close. Smoke rings, each smaller than the last. 休火山, resting fire mountain: an old word for a sleeping volcano, and a real one. Others: **水** hiss, steam, it lights itself again, angrier · **月** it looks up, sighs, goes on smoking, almost · **木** wears a tree, burns it. |
 | 10 three trees | 木 in the rings, any order | One: it stays! A puddle of red round it. Two: they lean toward each other, 木 + 木, `林`, moss and mushrooms run between them. Three: the wow. (A leaf 林 planted in one ring counts as two trees.) |
 | 11 over the top | | She walks over the treetops, twelve metres of red leaves under her feet, to the cliff. Shot `top`. |
@@ -484,17 +484,17 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 **Fantasy.** A family is stuck in three places at once. You bring them together.
 **The image.** From a kite, a whole valley is one character. And then: a stone mother in a washtub gliding over the sky into her child's arms.
 **Time.** 10–12 min. Built after the spine.
-**Who.** The mother holds up a terrace wall with her back, and behind it stands a pond. The father is stuck to the chest in the exact middle of his field. The child is on the end of a kite string and hugs whatever comes along.
+**Who.** The mother holds up the dam of a round pond with her back. The father is stuck to the chest in the exact middle of his field. The child is on the end of a kite string and hugs whatever comes along.
 **The idea under it.** When the wind came, each of them could save one more word, and nobody saved their own. The father holds the mother's, the mother holds the child's, and the child has painted the father's on its kite.
 
 ```
 z\x  -20     -15     -10     -5      0       5       10      15      20
- -16 |
- -14 |                                         EX:::::::::::::::::::::
- -13 |                                          :::::::::::WA:::::::::
- -12 |                                          :::::TU:::MO::::::::::
- -10 |                                               --------LM-------
-  -8 |                         ~~~~~~~~~~~~~~~~~~~~~ -----------------
+ -16 |                                            EX  :oooooooooWAooooo
+ -14 |                                                ::ooooooooooooooo
+ -13 |                                                ::ooooooooooooooo
+ -12 |                                               MO ::oooooooooooo:
+ -10 |                                               ---  LM::::::::::
+  -8 |                         ~~~~~~~~~~~~~~~~~~~~~ ---TU-----------
   -7 |                         ~~~FI~~~~~~~~~~~~~~~~ -----------------
   -6 |         SC              ~~~~~~~~~~FA~~~~~~~~~              SS
   -4 |                         ~~~~~~~~~~~~LF~~~~~~~
@@ -522,19 +522,19 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 | FA | `father` | 1.6, 0, -5.2 | father, stuck to the chest in the exact middle of his field; tag on a cord |
 | LF | `look.father` | 3.1, 0.45, -4.2 | looking stone, flat in the mud |
 | RO | `rope` | 0.8, 0.4, 6 | straw rope 0.8 m thick, lies in the shape of 力 |
-| WA | `wall` | 13, 5.2, -13 | curved terrace wall x 7..19, 2.2 high, a pond behind it, leaning on her back |
-| MO | `mother` | 12.5, 5.2, -11.4 | mother, wide, 1.6 m, both arms spread along the wall; tag on a cord |
-| LM | `look.mother` | 14.4, 5.2, -10.7 | looking stone |
-| TU | `tub` | 9.2, 5.2, -11.9 | wooden washtub |
-| SS | `stairs` | 17.6, 2.6, -5.5 | steps to the upper terraces, z -1 (y 0.4) to z -10 (y 5.2) |
+| WA | `wall` | 16, 5.2, -15.5 | centre of a round pond. Its dam is an arc of radius 5.4, 2.2 high; a ledge 0.8 wide runs round the outside |
+| MO | `mother` | 11.1, 5.2, -12.2 | mother, wide, 1.6 m, back against the dam, both arms spread along it; tag on a cord |
+| LM | `look.mother` | 12.5, 5.2, -10.6 | looking stone on the ledge |
+| TU | `tub` | 11, 3.2, -8.2 | wooden washtub, one terrace below her |
+| SS | `stairs` | 17.6, 2.6, -5 | steps, z -1 (y 0.4) to z -9 (y 5.2) |
 | SC | `scarecrow` | -14.2, 0.4, -6 | scarecrow, and a crow |
 | SE | `secret` | -14.2, 0.4, 0.5 | mossy looking stone: scarecrow + crow = 犬 |
 | BH | `bath` | 15.5, 0.2, 5 | little stone bath house, two doors: 男 | 女 |
-| EX | `exit` | 5.4, 5.2, -15 | path round the end of the wall |
+| EX | `exit` | 7.4, 5.2, -16.4 | path round the far side of the pond |
 
-**Shots.** `main` `{ look: [0.5, 3, -3], yaw: -4.9, pitch: 21.2, fov: 31, frame: [43.5, 24.5] }` · `wall` `{ look: [11, 5.8, -12], yaw: -10, pitch: 12, frame: [16, 9] }` · `glide` `{ look: [0, 0.8, -4.5], yaw: -20, pitch: 9, frame: [18, 10] }`
-look.mother: eye (12.5, 6.5, -11.4) → the child, fov 4.6 · look.father: eye (2.0, 1.6, -4.6) → the mother, fov 11 · look.child: first up at the kite, then eye (0.8, 42, 1.2) straight down, fov 30, screen-up = -z
-**Must hold:** from the kite, field and rope are the strokes of **男** (`glyph('男')`, 0.228 m per KanjiVG unit, left edge x -6.9, top z -9.2). The field is 田 without strokes 3 and 4, and the father sits where they will cross. The straw rope is 力. From `main` it is only a muddy field and a rope. The two long views are free of obstacles. The wall is curved; where the mother stands it faces the father, so that from his place her spread arms are the crossbar of 女.
+**Shots.** `main` `{ look: [0.5, 3, -3], yaw: -4.9, pitch: 21.2, fov: 31, frame: [43.5, 24.5] }` · `wall` `{ look: [12, 5.8, -12], yaw: -30, pitch: 12, frame: [16, 9] }` · `glide` `{ look: [0, 0.8, -4.5], yaw: -20, pitch: 9, frame: [18, 10] }`
+look.mother: eye (10.6, 6.5, -11.8) → the child (-12, 1, 5), fov 4.6 · look.father: eye (2.0, 1.6, -4.6) → the mother (11.1, 5.95, -12.2), fov 12 · look.child: first up at the kite, then eye (0.8, 42, 1.2) straight down, fov 30, screen-up = -z
+**Must hold:** from the kite, field and rope are the strokes of **男** (`glyph('男')`, 0.228 m per KanjiVG unit, left edge x -6.9, top z -9.2). The field is 田 without strokes 3 and 4, and the father sits where they will cross. The straw rope is 力. From `main` it is only a muddy field and a rope. The two long views are free of obstacles. The mother stands where the round dam faces the father, on a ledge only 0.8 m wide, so that he sees her from head to foot and her spread arms are the crossbar of 女. The lower terrace stays right of x 9.2, or it covers a corner of the field in the kite's view.
 
 ### Words
 | Word | Situation 1 | Situation 2 | Confirmed |
@@ -550,7 +550,7 @@ look.mother: eye (12.5, 6.5, -11.4) → the child, fov 4.6 · look.father: eye (
 | State | Trigger | What happens |
 |---|---|---|
 | 1 arrive | | Terraces like a blank staircase (`s14.arrive`). Two spots of colour: the wall in the mother's back, **力**, and a child hugging a bucket, **好**. Both held on tight when the wind came. |
-| 2 three looks | father, mother, child, any order | **Father:** opens his fist: leaf 女, crumpled. From the flat stone beside him: far up, a broad woman with her arms spread along a wall. The tag in the view is hers. **Mother** (up the stairs): between her teeth leaf 子; she has no hand free. From the stone beside her: far down a child with its arms wide open. The tag in the view is the child's. **Child:** the camera looks up to a kite with a painted 男, stays a moment, runs up the string, turns over, and looks down through it: the valley. The kite's sign lies on it like a pale shadow. Below, the rope fits. Above, two lines are missing from the field. Where they would cross, a small dot waves. |
+| 2 three looks | father, mother, child, any order | **Father:** opens his fist: leaf 女, crumpled. From the flat stone beside him: far up, a broad woman with her arms spread along the dam. The tag in the view is hers. **Mother** (up the stairs): between her teeth leaf 子; she has no hand free. From the stone beside her: far down a child with its arms wide open. The tag in the view is the child's. **Child:** the camera looks up to a kite with a painted 男, stays a moment, runs up the string, turns over, and looks down through it: the valley. The kite's sign lies on it like a pale shadow. Below, the rope fits. Above, two lines are missing from the field. Where they would cross, a small dot waves. |
 | 3 too heavy | click the plough | She pushes. Her boots run on the spot. The end of her scarf curls into a **ring**. |
 | 4 力 | click the mother | She looks at the plough, at her, and lifts the wall a hand higher: 力. A leaf falls out of the square. On the scarf: it ties itself round the courier's head, she stamps once, all stones in the valley hop. (From now on she can hang any word on herself: gags.) |
 | 5 plough | click the plough again | View from the kite. **Brush** the two missing strokes: far below she runs with the plough ahead of the pointer, earth flying. Where the second line crosses the first the mud lets go: *plop*, the father is out, one boot is not. `田`, colour from the crossing outward: brown earth, gold stubble. Leaf 田. (`s14.plough`) |
@@ -559,9 +559,9 @@ look.mother: eye (12.5, 6.5, -11.4) → the child, fov 4.6 · look.father: eye (
 | 8 given back | right | They look at each other for the first time in a long while. The child jumps up and down on the spot. The father wades up to the wall: ten minutes. She hands it over the way one hands over a baby. |
 | 9 water | 2 s later | One stone pops out next to his ear. The wow. |
 | 10 好 | the tub stops 2 m short | In her hand 女 and 子 lean toward each other, trembling. Drop one on the other, then **brush** the last stroke: the child's two arms. The tub comes the last two metres by itself. It is the sign the child has been saying all along: **好**. |
-| 11 all | | The father holds the wall with his back, his hands, one bare foot. The child hugs the mother, the tub, the courier's boot, and then the fox (`s14.hug`). Behind the end of the wall lies the path. → 1-5 |
+| 11 all | | The father holds the dam with his back, his hands, one bare foot. The child hugs the mother, the tub, the courier's boot, and then the fox (`s14.hug`). Round the far side of the pond lies the path. → 1-5 |
 
-**Wow (state 9).** 0.0 the stone flies. 1.0 water leaps down two terraces. 2.5–4.5 the four squares of the field fill, one after another, and each one is a piece of evening sky. 5.0 the mother looks at the tub. At the child. At the tub. 6.0 she is in it, a pole for an oar: over one edge, *boing*, over the next, *boing*. 8.5 out on the field. All noise stops. The tub turns slowly over pink clouds. It gets slower. Two metres from the edge it stands still. The child stretches out its arms. She does, too. It isn't enough. **Sound:** four rising notes for the four squares, drums for the ride, and then only one flute and small water. The tune stops one note before its end. The last note is 好.
+**Wow (state 9).** 0.0 the stone flies. 1.0 water leaps over the ledge and down two terraces, right past the washtub. 2.5–4.5 the four squares of the field fill, one after another, and each one is a piece of evening sky. 5.0 the mother looks down at the tub. At the child. At the tub. 6.0 she jumps, *boing*, it bobs, it tips over the edge of the terrace, *boing*, 8.5 and it is out on the field. All noise stops. The tub turns slowly over pink clouds. It gets slower. Two metres from the edge it stands still. The child stretches out its arms. She does, too. It isn't enough. **Sound:** four rising notes for the four squares, drums for the ride, and then only one flute and small water. The tune stops one note before its end. The last note is 好.
 
 **What she thinks.** "He's stuck. She can't let go. And the little one … hugs a bucket. — He's holding a leaf and staring up at her. She has one as well, and she's looking at … So nobody has their own. Oh. — Three marks at the bottom, one in the middle, one on top. Child, mother, father. — From above it's … the whole *valley* is the word. And that dot is him! — Too heavy. *She* is strong enough. — 好. That's what it says when it hugs things."
 **Wrong turns.** *Hangs 子 on the mother* (it was hers, after all): it waits, the set shivers. The post says who is small. *Pulls at the father's arms:* he gets longer, then short again. *Wants the kite:* it dodges. *Clicks a door of the bath house:* a wooden bucket flies out; it doesn't matter which door.
@@ -659,7 +659,7 @@ The name board always shows what the gate is at the moment. `asked` = none · �
 |---|---|---|
 | nothing | 門 | eyes half shut. Click the beam: 閂, *bolted* (extra) |
 | **口** | **問** | A mouth. It asks and does not stop: **人？ 人？ 人？**, each one cut into the road, as big as a cart. A blank tag swings out under the ring: its question. Whatever she hangs there is blown off by its breath. After the first answer it asks **水？** instead. |
-| **耳** | **聞** | Two ears unfold. It listens, and reads the tag. Rules below. |
+| **耳** | **聞** | Two ears unfold. It listens, and reads the tag. Rules below. (Before it has ever asked: it hears the wind, shrugs, waits. There is no tag yet.) |
 | **日** or **月** | **間** | The doors part by a hand. A blade of cool light falls on the road. look.gap opens. |
 | **手** | **開** | The hands grip the beam. Before `told`: the gate presses its lips together and holds on; the hands shrug. After: state 9. |
 | 人 | 閃 | a flash; for a blink she sees her own outline in the doorway (extra) |
@@ -671,8 +671,8 @@ The name board always shows what the gate is at the moment. `asked` = none · �
 | State | Trigger | What happens |
 |---|---|---|
 | 6 it asks | 口 in | 人？ 人？ 人？ `asked` = 人. It never waits for an answer. |
-| 7 it hears | 耳 in, **人** on the tag | The eyes get round. It looks at her, all the way down. **人.** No question mark. It keeps listening (`s15.hear`): **木** … nods at the trees. **人** … nods at her. **水** … It looks left. It looks right. There is no water here. It tries to look over its own shoulder; every beam creaks. **水？** The tag is blank again. `asked` = 水. |
-| 8 she looks | 日 or 月 in, step on look.gap | Her eye is at the crack. Everything is dark wood, one strip is night. **Move the pointer and her head moves: the strip slides over a still picture behind.** One silver line … a second … a third. What she has seen stays on the wood as pale ink, until the three lines stand side by side: 川. |
+| 7 it hears | 耳 in, **人** on the tag | The eyes get round. It looks at her, all the way down. **人.** No question mark. It keeps listening (`s15.hear`): **木** … nods at the trees. **人** … nods at her. **水** … It looks left. It looks right. There is no water here. It tries to look over its own shoulder; every beam creaks. **水？** The tag is blank again. `asked` = 水. From now on a hair of cool light lies on the road in front of the crack, and on her boot when she steps there: something shines behind it. |
+| 8 she looks | 日 or 月 in, step on look.gap | Her eye is at the crack. Everything is dark wood, one strip is night. **Move the pointer (or drag) and her head moves: the strip slides over a still picture behind.** One silver line … a second … a third. What she has seen stays on the wood as pale ink, until the three lines stand side by side: 川. |
 | 8b it knows | 耳 in, **川** on the tag | **川.** Very quietly. `told`. (A lucky guess counts. 水: "yes, water, but *what*?", it leans closer: warm. Any other word: it imagines that behind itself. 火: jumps a hand high. 山: feels pushed. 月: sighs, shakes its head.) Then it pulls. The beam holds it between the rocks. It looks at the two hands. They wiggle their fingers. |
 | 9 open | 手 in | **開.** Two hands lift the beam off the hooks and carry it away. |
 | 10 it turns | at once | The wow. |
@@ -690,7 +690,7 @@ The name board always shows what the gate is at the moment. `asked` = none · �
 |---|---|---|---|
 | the four tags | sits in the open mouth / on the ear / on a thumb | the thing turns into the sign | hangs one |
 | it asks, she can't answer | puts its paws over its own ears | mouth, then ear | puts 耳 in |
-| 水？ | sniffs at the crack between the doors | the gate from the side, an arrow behind it, a blank tag | puts 日 in |
+| 水？ | sits down on the hair of light, follows it to the crack | the gate, a crack, a sun in it: 間 | puts 日 in |
 | the answer | looks from the pale lines to her bag | three lines → 川 | hangs 川 |
 | the beam | looks at the hands | two hands under a line: 開 | puts 手 in |
 
@@ -801,8 +801,8 @@ It climbs by *ideas*, not by number of signs. 1-3 is a breather full of jokes be
 
 ## 10. Requests
 
-- **Engine:** `eye` in Shot (§0.3) · sky split left/right with two suns' worth of palette and a sun and a moon disc · instanced pebbles in the shadow map at low sun angles · world tint left/right for 明.
-- **Language, Japanese needed:** 山火 (wildfire, for the reversed tag) · 天の川 as an extra for 川 in the sky-mirror · 土 金 and the seven weekdays, only if the week stones are built · 水門 exists, 閒 only as the note on 間 (no separate glyph needed).
+- **Engine:** `eye` in Shot (§0.3) · sky split left/right, two palettes at once, a sun and a moon disc · instanced pebbles in the shadow map at low sun angles · world tint left/right for 明.
+- **Language, Japanese needed:** 山火 as the reading of the reversed tag: please confirm the word, or we show the gag without it · 天の川 as an extra for 川 in the sky-mirror · 土 金 and the seven weekdays, only if the week stones are built · 水門 exists, 閒 only as the note on 間 (no separate glyph needed).
 - **Story, lines you may want** (at most one each): the hill ("A very small mountain with a very short temper."), the gate's 水？ ("It hears water. There is no water here."), the turn ("It has never looked the other way."). `s14.plough` assumes that she pulls the plough; here the courier pulls it with *her* 力. `act1.close*` fit as they are. The cat that sits on paper is a new seed.
 - **Audio:** day and night tune of `shrine` as one counterpoint · one struck note per stone person, tune complete at the gate · sounds that `names.ts` does not have yet: snore, giant step, purr, pebble swarm, cork.
 - **Characters:** the child is needed on the spine (1-5) before its parents.
