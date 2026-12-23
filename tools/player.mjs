@@ -142,18 +142,20 @@ export async function play(b, id, o = {}) {
     o.say?.(`  ${String(n).padStart(2)} ${line}  (${Date.now() - t0} ms)`);
     if (errors(b).length) throw new Stuck(`${id}, step ${n} "${line}": ${errors(b)[0]}`);
     await b.shot(`${id}-${line}`);
-    if (o.reload && !/^(wait|expect|until|look|leave)/.test(line)) { try { await reload(b); } catch (e) { throw e instanceof Stuck ? new Stuck(`${id}, after step ${n} "${line}": ${e.message}`) : e; } }
+    if (o.reload && !/^(wait|expect|until|look|leave)/.test(line) && !(await b.st()).heard?.held) { // (what she only holds in her hand goes back where it was: the next step would miss it)
+      try { await reload(b); } catch (e) { throw e instanceof Stuck ? new Stuck(`${id}, after step ${n} "${line}": ${e.message}`) : e; } }
   }
   return n;
 }
-/** Press F5 in the middle of everything and compare what matters. */
+/** Press F5 in the middle of everything: nothing may be lost. (The story may have gone on by itself meanwhile.) */
 export async function reload(b) {
-  const pick = (s) => ({ scene: s.scene, bag: s.game?.bag, sets: s.game?.sets?.map((x) => [x.id, x.done, x.on, x.misses]), known: s.game?.known, words: s.words, flags: s.flags });
   await b.call('save');
-  const before = pick(await b.st());
-  await b.reopen(); await b.enter(); await b.settle();
-  const after = pick(await b.st());
-  for (const k of Object.keys(before)) if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) { if (k === 'flags') { const lost = Object.keys(before.flags).filter((f) => before.flags[f] !== after.flags[f] && !/^(n\.|nud|told)/.test(f)); if (!lost.length) continue; throw new Stuck(`reload lost flags ${lost.join(', ')}`); } throw new Stuck(`reload changed ${k}: ${JSON.stringify(before[k])} -> ${JSON.stringify(after[k])}`); }
+  const a = await b.st(); await b.reopen(); await b.enter(); await b.settle(); const z = await b.st(), bad = (what) => { throw new Stuck(`reload lost ${what}`); };
+  if (a.scene !== z.scene) bad(`the place: ${a.scene} -> ${z.scene}`);
+  const gone = (l, m) => (l ?? []).filter((x) => !(m ?? []).includes(x)), leaves = gone(a.game?.bag, z.game?.bag), known = gone([...(a.game?.known ?? '')], [...(z.game?.known ?? '')]), words = Object.keys(a.words).filter((w) => a.words[w] && !z.words[w]);
+  if (leaves.length) bad(`leaves ${leaves.join(' ')}`); if (known.length) bad(`signs ${known.join('')}`); if (words.length) bad(`the colour of ${words.join(' ')}`);
+  for (const x of a.game?.sets ?? []) { const y = z.game?.sets?.find((q) => q.id === x.id); if (!y || (x.done && !y.done) || (!x.done && !y.done && JSON.stringify([x.on, x.misses]) !== JSON.stringify([y.on, y.misses]))) bad(`the set ${x.id}: ${JSON.stringify([x.done, x.on, x.misses])} -> ${JSON.stringify(y && [y.done, y.on, y.misses])}`); }
+  const flags = Object.keys(a.flags).filter((f) => a.flags[f] !== z.flags[f] && !/^(n\.|nud|told)/.test(f)); if (flags.length) bad(`flags ${flags.join(', ')}`);
 }
 /** Never thinks: picks up leaves and calls the fox until nothing is left to solve. Hints must lead to the end (GATE B11). */
 export async function onlyFox(b, max = 160) {
