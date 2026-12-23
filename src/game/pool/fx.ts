@@ -7,6 +7,7 @@ import { fxMaterial, U, worldMaterial, MAT } from '../../core/materials';
 import { FX_HIDE } from '../../core/look';
 import type { SceneCtx } from '../../core/scene';
 import { CH_ALWAYS, rgb, rng, type Col, type V3 } from '../../kit/geo';
+import { OWN_HEAD, ownEnd } from './night';
 
 const MAX = 220, r = rng(77);
 
@@ -90,14 +91,14 @@ export class Sheets40 {
   private readonly mesh: Mesh;
   constructor(ctx: SceneCtx, o: { color?: Col } = {}) {
     const g = ctx.geo(5); g.box(0.21, 0.004, 0.297, { color: o.color ?? '#fbf7ee', kind: 'paper', word: CH_ALWAYS, line: 'normal' }).cuts(3, 'x'); const rr = rng(9);
-    const vert = /* glsl */ `{ float h1 = fract(iaux.y * .6180), h2 = fract(iaux.y * .3819 + .21), h3 = fract(iaux.y * .7548 + .5), t = (uTime - uGo.w) - h1 * .7;
-      vec3 c = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz, q = wp - (modelMatrix * vec4(c, 1.)).xyz; float up = clamp(t / .85, 0., 1.), dn = clamp((t - .75) / (2.2 + h2 * 1.4), 0., 1.), S = uTo.w;
-      vec3 land = vec3(uTo.x, uTo.y, uTo.z) + vec3(cos(h1 * 6.28) * (.25 + h2) * 1.35, .012 + h3 * .02, sin(h1 * 6.28) * (.25 + h2) * .8) * S; vec3 topP = uGo.xyz + vec3((h2 - .5) * 1.0, 1.9 + h3 * .8, (h1 - .5) * .7) * S;
-      float e = 1. - (1. - up) * (1. - up); vec3 at = mix(uGo.xyz, topP, e); float fl = dn * dn * (3. - 2. * dn); at = mix(at, land, dn * .85 + fl * .15); at.x += sin(t * 2.6 + h1 * 9.) * .22 * S * dn * (1. - dn) * 4. * .6; 
+    const vert = /* glsl */ `{ float h1 = fract(iaux.y * .6180), h2 = fract(iaux.y * .7548 + .21), h3 = fract(iaux.y * .5698 + .5), t = (uTime - uGo.w) - h1 * .75;
+      vec3 c = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz, q = wp - (modelMatrix * vec4(c, 1.)).xyz; float S = uTo.w, T = 2.3 + h2 * 1.5, s = clamp(t / T, 0., 1.), up = clamp(t / .55, 0., 1.), dn = pow(clamp((t - .42) / (T - .42), 0., 1.), 1.25);
+      vec3 land = uTo.xyz + vec3(cos(h1 * 6.28) * (.25 + h2) * 1.35, .012 + h3 * .02, sin(h1 * 6.28) * (.25 + h2) * .8) * S; vec3 at = mix(uGo.xyz, land, s * .45 + s * s * (3. - 2. * s) * .55);
+      at.x += (sin(t * 2.7 + h3 * 9.) * .24 + (h3 - .5) * 1.7) * S * s * (1. - s) * 3.; at.z += cos(t * 2.1 + h1 * 9.) * .16 * S * s * (1. - s) * 3.; at.y = mix(uGo.y + (.45 + .55 * h3) * S * (1. - pow(1. - up, 3.)), land.y, dn);
       float still = step(.999, dn), a1 = (1. - still) * (t * (3. + 4. * h2) + h1 * 6.), a2 = (1. - still) * sin(t * 3.1 + h2 * 6.) * .8, yaw2 = h3 * 6.28; q *= S * step(0., t) * (.25 + .75 * smoothstep(0., .25, t));
       q.y += sin(q.x * 9. / S + t * 6.) * .02 * S * (1. - still) + abs(q.x) * .12;
       q = vec3(q.x, q.y * cos(a1) - q.z * sin(a1), q.y * sin(a1) + q.z * cos(a1)); q = vec3(q.x * cos(a2) - q.y * sin(a2), q.x * sin(a2) + q.y * cos(a2), q.z); q = vec3(q.x * cos(yaw2) + q.z * sin(yaw2), q.y, q.z * cos(yaw2) - q.x * sin(yaw2)); wp = at + q; }`;
-    const m: RawShaderMaterial = ctx.own(worldMaterial({ inst: true, head: 'uniform vec4 uGo; uniform vec4 uTo;', vert, uniforms: { uGo: this.uGo, uTo: this.uTo }, double: true })); void MAT;
+    const m: RawShaderMaterial = ctx.own(worldMaterial({ inst: true, head: OWN_HEAD + 'uniform vec4 uGo; uniform vec4 uTo;', vert, uniforms: { uGo: this.uGo, uTo: this.uTo }, double: true, surface: 'ownC = C * (.86 + .14 * clamp(N.y, 0., 1.));', frag: ownEnd('.72') })); void MAT;
     this.mesh = ctx.instances(g, Array.from({ length: SHEETS }, () => ({ at: [0, 0, 0] as V3, yaw: rr() * 0.01 })), { shadow: false, material: m }); this.mesh.frustumCulled = false; this.mesh.visible = false;
   }
   get visible(): boolean { return this.mesh.visible; }

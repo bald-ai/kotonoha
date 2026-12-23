@@ -21,7 +21,7 @@ const m4 = new Matrix4(), q = new Quaternion(), sv = new Vector3(), Z = new Vect
 const V_HEAD = 'in vec4 iSign; out vec2 vBox; flat out vec4 vSign;';
 const V_BODY = /* glsl */ `{ vec3 c = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz; float ph = iaux.y * .9, S = length(instanceMatrix[0].xyz); vec3 d = wp - c;
   float f = iSign.w; wp.y += (sin(uTime * 1.5 + ph) * .10 + sin(uTime * 2.3 + ph * 2.) * .05) * S * .32 * f; wp.y += d.x * sin(uTime * 1.2 + ph) * .10 * f;
-  vBox = vec2(d.x / S, (d.y * .93 - d.z * .37) / S) ; vBox = vec2(vBox.x / .235 * .5 + .5, .5 - (vBox.y + .004) / .235 * .5); vSign = iSign; }`;
+  vBox = vec2(d.x / S, (d.y * .93 - d.z * .37) / S) ; vBox = vec2(vBox.x / .125 * .5 + .5, .5 - (vBox.y - .006) / .125 * .5); vSign = iSign; }`;
 const F_HEAD = OWN_HEAD + /* glsl */ `in vec2 vBox; flat in vec4 vSign;
 ${NOISE}
 ${INK_READ}
@@ -39,9 +39,9 @@ export class PoolStones {
   private readonly mesh: InstancedMesh; private readonly sign: InstancedBufferAttribute;
   private readonly ringMesh: InstancedMesh; private ringsShown = 0;
   readonly size: number;
-  constructor(readonly ctx: SceneCtx, readonly o: { at: V3; r: number; /** more than this many in a row and it breaks into two */ line?: number }) {
-    this.size = o.r * 0.92;
-    const g = ctx.geo(21); g.ico(1, 3, { kind: 'stone', color: '#e4dcc8', word: CH_ALWAYS, line: 'bold' }).noise(0.10, 1.3).scale(0.172, 0.112, 0.135);
+  constructor(readonly ctx: SceneCtx, readonly o: { at: V3; r: number; /** more than this many in a row and it breaks into two */ line?: number; /** how high they float, in radii: seen from low down they have to lie further out of the water */ lift?: number }) {
+    this.size = o.r * 1.02;
+    const g = ctx.geo(21); g.ico(1, 3, { kind: 'stone', color: '#e4dcc8', word: CH_ALWAYS, line: 'bold' }).noise(0.10, 1.3).scale(0.172, 0.135, 0.150);
     const mat = ctx.own(worldMaterial({ inst: true, uniforms: { ...ink.atlas.uniforms }, head: '//POOLHEAD', vert: V_BODY, surface: F_BODY, frag: F_FRAG }));
     // vertex and fragment stage need different declarations
     mat.vertexShader = mat.vertexShader.replace('//POOLHEAD', V_HEAD); mat.fragmentShader = mat.fragmentShader.replace('//POOLHEAD', () => F_HEAD);
@@ -54,7 +54,7 @@ export class PoolStones {
   /** Place n of a word of `len`: a gentle bow in the front half of the bowl, two rows when it is long. */
   spot(n: number, len: number, out = sv): Vector3 {
     const per = this.o.line ?? 5, rows = len > per ? 2 : 1, row = n < per ? 0 : 1, inRow = rows === 1 ? len : row === 0 ? per : len - per, k = n - row * per, R = this.o.r, step = Math.min(0.40, 1.86 / Math.max(inRow, 1)) * R, x = (k - (inRow - 1) / 2) * step;
-    return out.set(this.o.at[0] + x, this.o.at[1] + 0.03 * R, this.o.at[2] + R * (rows === 1 ? 0.42 : row === 0 ? 0.20 : 0.60) - (x / R) * (x / R) * 0.16 * R);
+    return out.set(this.o.at[0] + x, this.o.at[1] + (this.o.lift ?? 0.03) * R, this.o.at[2] + R * (rows === 1 ? 0.42 : row === 0 ? 0.20 : 0.60) - (x / R) * (x / R) * 0.16 * R);
   }
   get text(): string { return this.row.map((s) => s.sign).join(''); }
   /** The row reads `text` from now on. What was there and fits stays where it is. */

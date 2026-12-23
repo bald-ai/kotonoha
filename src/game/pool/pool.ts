@@ -85,7 +85,7 @@ export class EchoPool {
   private again: Asked | null = null; private goNow = false; private asking = false; private bub = 0; private leaving = false;
   constructor(readonly ctx: SceneCtx, readonly tools: PoolTools, readonly o: PoolOptions) {
     this.g = stage(ctx); const w = o.water, k = o.size;
-    this.stones = new PoolStones(ctx, { at: w.at, r: w.r });
+    this.stones = new PoolStones(ctx, { at: w.at, r: w.r, lift: w.r > 3 ? 0.072 : 0.036 });
     this.stones.onPlip = (x, z, n) => { w.ring(x, z, 0.8); audio.sfx('plip', { pitch: n * 2 - (k > 2 ? 9 : 0) }); tools.drops.splash(x, w.at[1], z, 0.10 * w.r, 7); };
     this.hand = ctx.actor(new Hand(o.hand), [w.at[0] + o.handAt[0], w.at[1], w.at[2] + o.handAt[1]]); this.hand.nav = null; this.hand.level = w.at[1]; this.hand.scale = o.handSize; this.hand.fx.uHandFx.value.z = 1; this.hand.pos.y = w.at[1] - 3 * o.handSize;
     this.bank = new Bank(ctx, { ...o.bank, water: w, drops: tools.drops, size: k, tapped: (l) => { void this.tapped(l); } });

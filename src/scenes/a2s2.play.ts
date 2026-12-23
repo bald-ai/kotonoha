@@ -10,9 +10,11 @@ import { audio } from '../audio/index.ts';
 import type { Courier } from '../chars';
 import { ease } from '../core/ease';
 import { MOODS, type MoodSpec } from '../core/mood';
+import { worldMaterial } from '../core/materials';
 import type { NavPiece } from '../core/nav';
 import type { SceneCtx } from '../core/scene';
 import { game } from '../game';
+import { OWN_HEAD, ownEnd } from '../game/pool/night';
 import { EchoPool, poolTools, type PoolTools } from '../game/pool/pool';
 import type { Live } from '../game/pool/life';
 import type { Thing } from '../game/pool/thing';
@@ -59,8 +61,9 @@ export class Play {
     // ── things with one part to play
     const u = c.geo(51); const umb = u.group(() => { const n = 14, R = 1.35; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, b = ((i + 1) / n) * 6.283, P = (q: number, r: number, y: number): V3 => [Math.sin(q) * r, y, Math.cos(q) * r]; const col = i % 2 ? '#cf3a26' : '#b82f20'; u.paint({ color: col, kind: 'paper', word: W.kasa }).tri([0, 2.32, 0], P(a, R, 1.80), P(b, R, 1.80), { double: true }); } u.cyl(0.03, 0.026, 2.42, { sides: 6, color: '#8a5a34', kind: 'wood', word: W.kasa }); u.sphere(0.05, { seg: 7, color: '#2a2328', word: W.kasa }).move(0, 2.42, 0); }); umb.rotZ(-0.10).move(AT.brella[0] + 0.1, land(...AT.brella), AT.brella[1] - 0.35);
     this.brella = c.prop(u); this.brella.visible = false;
-    const k = c.geo(52); for (const [x, y, z, r] of [[0, 0, 0, 1], [0.95, -0.12, 0.05, 0.72], [-0.95, -0.10, 0, 0.78], [0.45, 0.42, -0.1, 0.70], [-0.42, 0.45, -0.05, 0.66], [1.65, -0.25, 0, 0.42], [-1.65, -0.22, 0.05, 0.46]] as const) k.ico(r, 2, { kind: 'letter', color: '#e9eff3', word: 63, line: 'normal' }).scale(1, 0.72, 0.8).move(x, y, z);
-    this.cloud = c.prop(k, { shadow: false }); this.cloud.visible = false;
+    // a cloud as one paints it: one line around, flat underneath, wet blue below and white on top
+    const k = c.geo(52), one = k.newId(); k.group(() => { for (const [x, y, z, r] of [[0, 0.16, 0, 1], [0.98, 0, 0.05, 0.74], [-0.98, 0.02, 0, 0.80], [0.48, 0.56, -0.1, 0.72], [-0.44, 0.60, -0.05, 0.68], [1.72, -0.16, 0, 0.44], [-1.76, -0.14, 0.05, 0.47]] as const) k.ico(r, 3, { kind: 'letter', color: '#ffffff', word: 63, line: 'bold', id: one }).scale(1, 0.80, 0.8).move(x, y, z); }).warp((q) => { if (q[1] < -0.34) q[1] = -0.34 + (q[1] + 0.34) * 0.18; }).gradient('#8fa9c9', '#ffffff', 'y', 0.02, 0.55);
+    this.cloud = c.prop(k, { shadow: false, material: c.own(worldMaterial({ head: OWN_HEAD, surface: 'ownC = C;', frag: ownEnd('.75') })) }); this.cloud.visible = false;
     const b = c.geo(53); b.group(() => { b.box(1.44, 1.50, 0.07, { color: '#f0dfb8', kind: 'letter', bevel: 0.015 }).move(0, 0.62, 0); for (const y of [0.74, 1.90]) b.box(1.50, 0.075, 0.05, { color: '#7a5636', kind: 'wood' }).move(0, y, -0.06); b.box(0.12, 2.3, 0.08, { color: '#6a4c32', kind: 'wood' }).move(0, -0.12, -0.08); }, { word: W.bridge });
     this.board = c.prop(b); this.board.visible = false; const at = this.boardAt; this.board.position.set(at[0], at[1], at[2]); this.board.rotation.y = 0.16;
     (['この', 'はし', 'わたる', 'べからず'] as const).forEach((t, i) => { const x = (1.5 - i) * 0.33, a = 0.16, s = 0.31, y = at[1] + 2.12 - 0.27 - (t.length - 1) * s * 0.5; this.boardText.push(g.sign({ id: `board${i}`, text: t, at: [at[0] + Math.cos(a) * x + Math.sin(a) * 0.05, y, at[2] - Math.sin(a) * x + Math.cos(a) * 0.05], yaw: a, size: s, vertical: true, style: 'ink', where: 'board', progress: 0, when: () => this.is('sign') })); });
@@ -162,8 +165,8 @@ export class Play {
     const c = this.ctx, w = p.o.water, m = this.cloud, f = this.cast.ka, first = !this.is('rain1'); p.caption('A small cloud climbs out of the pool and starts to rain.'); await p.up('cup'); p.hand.settle('offer'); m.visible = true; const to = v.set(f.pos.x + 0.02, f.pos.y + 1.72, f.pos.z + 0.05).clone();
     await p.tween(0.9, (k) => { p.hand.hold('palm', v2); m.position.set(v2.x, v2.y + 0.15 + 0.25 * k, v2.z); m.scale.setScalar(0.05 + 0.27 * k); }, ease.back); audio.sfx('breathe'); await p.pause(0.2); const a = m.position.clone(); void p.hand.play('wave');
     await p.tween(1.2, (k) => { m.position.set(a.x + (to.x - a.x) * k, a.y + (to.y - a.y) * k + 0.25 * Math.sin(k * 3.14), a.z + (to.z - a.z) * k); }); void p.down(); audio.loop('rain', 0.35); f.settle('moon'); f.voice = 0;
-    const drops = c.every(0.05, () => { this.tools.drops.drop([m.position.x + dice.bell() * 0.48, m.position.y - 0.15, m.position.z + dice.bell() * 0.2], [0, -0.6, 0], 0.016, f.pos.y); });
-    await p.pause(0.8); void f.play('sing'); audio.sfx('ribbit'); if (first) { this.g.mark('rain1'); this.sky(); void c.name('あめ', [CUP.x, 0.3, CUP.z]); this.g.confirm(['雨'], 'cup', { at: [f.pos.x, f.pos.y + 1.2, f.pos.z] }); this.g.sound('雨', 'cup'); await c.wait(1.6); await this.cast.says.ka.say({ text: 'あめ！', romaji: 'ame!' }); } else await p.pause(1.4);
+    let n = 0; const y0 = to.y, drops = c.every(0.04, () => { n++; m.position.y = y0 + 0.05 * Math.sin(n * 0.21); for (let q = 0; q < 3; q++) this.tools.drops.drop([m.position.x + (dice() - 0.5) * 1.05, m.position.y - 0.10, m.position.z + 0.05 + dice.bell() * 0.22], [0, -3.4, 0], 0.021 + 0.008 * dice(), f.pos.y + 0.02, (n + q) % 3 ? '#5fa3e0' : '#cfe9f8', dice() * 0.04); if (n % 5 === 0) this.tools.drops.splash(f.pos.x + dice.bell() * 0.25, f.pos.y + 0.52, f.pos.z + 0.12, 0.09, 3); if (n % 24 === 6) { void f.play('sing'); audio.sfx('ribbit', { pitch: (n / 24 | 0) % 3 * 2 }); } });
+    await p.pause(0.8); if (first) { this.g.mark('rain1'); this.sky(); void c.name('あめ', [CUP.x, 0.3, CUP.z]); this.g.confirm(['雨'], 'cup', { at: [f.pos.x, f.pos.y + 1.2, f.pos.z] }); this.g.sound('雨', 'cup'); await c.wait(1.6); await this.cast.says.ka.say({ text: 'あめ！', romaji: 'ame!' }); } else await p.pause(1.4);
     drops(); audio.loop('rain', this.is('rain') ? 0.8 : 0); void c.tween(0.7, (k) => { m.scale.setScalar(0.32 * (1 - k) + 0.001); }).then(() => { m.visible = false; }); void w;
   }
   // ───────────────────────────────────────── E3: forty sheets
@@ -240,9 +243,9 @@ export class Play {
   // ───────────────────────────────────────── E10: two drops
   private async twoDrops(p: EchoPool): Promise<void> {
     if (!this.is('rain') || this.is('drops')) { p.marks = this.is('drops'); return; }
-    const c = this.ctx, w = p.o.water, big = p === this.moon; p.stones.show('か'); await c.wait(0.8); void this.g.tell('acc.2'); void this.g.fox.do('shake'); audio.sfx('leaves'); await c.wait(0.7); const at = p.stones.spot(0, 1).clone();
-    for (const k of [0, 1]) { this.tools.drops.drop([at.x + (k ? 0.05 : -0.04) * w.r, at.y + (big ? 5 : 1.5), at.z], [0, 0, 0], big ? 0.16 : 0.045, at.y, '#a8d8f2', k * 0.28); } await c.wait(big ? 1.0 : 0.58); audio.sfx('inkdrop'); audio.sfx('inkdrop', { delay: 0.28, pitch: -3 }); await c.wait(0.28); p.stones.show('が'); audio.beat('が'); this.g.confirm(['が'], 'pool'); w.ring(at.x, at.z, 0.9);
-    this.g.mark('drops'); this.cup.marks = this.moon.marks = true; await c.wait(1.3); p.stones.clear(); this.g.nudge('nud.rain', { draw: 'click', until: () => this.is('heavier'), after: 0.4 });
+    const c = this.ctx, w = p.o.water, big = p === this.moon; p.stones.show('か'); await c.wait(0.8); { const q = p.stones.spot(0, 1); void c.cam.play({ look: [q.x, q.y + w.r * 0.05, q.z], yaw: 7, pitch: 27, fov: 20, frame: [w.r * 1.35, w.r * 0.76] }, 1.1); } void this.g.tell('acc.2'); void this.g.fox.do('shake'); audio.sfx('leaves'); await c.wait(0.7); const at = p.stones.spot(0, 1).clone();
+    for (const k of [0, 1]) { this.tools.drops.drop([at.x + (k ? 0.05 : -0.04) * w.r, at.y + (big ? 5 : 1.5), at.z], [0, 0, 0], big ? 0.16 : 0.045, at.y, '#a8d8f2', k * 0.28); } await c.wait(big ? 1.0 : 0.58); audio.sfx('inkdrop'); audio.sfx('inkdrop', { delay: 0.28, pitch: -3 }); await c.wait(0.28); p.stones.show('が'); audio.beat('が'); this.g.confirm(['が'], 'pool'); w.ring(at.x, at.z, 0.9); this.tools.drops.splash(at.x + 0.05 * w.r, at.y + 0.06 * w.r, at.z, big ? 0.9 : 0.16, 9);
+    this.g.mark('drops'); this.cup.marks = this.moon.marks = true; await c.wait(1.7); void c.cam.play(p.o.shot, 1.0); p.stones.clear(); this.g.nudge('nud.rain', { draw: 'click', until: () => this.is('heavier'), after: 0.4 });
   }
   /** A sheet folds itself, corner over corner. Kachi's actors. The fox has seen this trick before and looks elsewhere. */
   private async origami(p: EchoPool, r: Answer): Promise<void> {
