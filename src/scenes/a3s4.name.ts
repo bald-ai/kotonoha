@@ -126,7 +126,7 @@ export class Name {
   private async whole(): Promise<void> {
     const m = this.m, { ctx } = m, p = this.badge.position; m.mark('mark'); this.glyphs.setOpacity(this.g0 + 0, 0);
     const show = await ink.fuse(ctx, { parts: ['夕', '口'], result: '名', place: { position: [p.x, p.y + 0.165, p.z + 0.06], size: 0.44, color: [0.13, 0.08, 0.04] }, seats: [{ x: 0.5, y: 0.22, size: 0.5 }, { x: 0.5, y: 0.74, size: 0.5 }] }); this.glyphs.setOpacity(this.g0 + 1, 1); this.gap.visible = false; show.remove(); audio.cue('word'); await ctx.wait(0.7);
-    void ctx.cam.play({ look: [0.2, 1.7, -0.6], frame: [13, 7.3], yaw: 0, pitch: 11, follow: 0 }, 2.6); await this.names(1, 1.8); void m.g.goal(null); await ctx.wait(1.2); await ctx.cam.play('walk', 2.0);
+    void ctx.cam.play({ look: [0.2, 1.7, -0.6], frame: [13, 7.3], yaw: 0, pitch: 11, follow: 0 }, 2.6); await this.names(1, 1.8); await ctx.wait(1.2); await ctx.cam.play('walk', 2.0);
   }
   /** Whoever has a name, has it in gold now. */
   private async names(k: number, s: number): Promise<void> { this.nameK = 0; this.gold.mesh.visible = true; const set = (q: number): void => { this.nameK = k > 0 ? q : 1 - q; this.seats.forEach((x, i) => { const o = Math.max(0, Math.min(1, this.nameK * 2.2 - i * 0.3)); for (let j = 0; j < x.n; j++) this.gold.setOpacity(x.first + j, o); }); }; this.seat(); if (s > 0) { if (k > 0) audio.sfx('sparkle', { gain: 0.6 }); await this.m.ctx.tween(s, set, ease.linear); } else set(1); if (k === 0) { this.nameK = 0; this.gold.mesh.visible = false; } }
@@ -305,7 +305,7 @@ export class Name {
       this.badge.visible = false; this.glyphs.setOpacity(this.g0 + 1, 0); for (const l of this.sock) l.hide(); this.near = 0; void f.sit(step); f.body.stop(); f.body.place(step, -0.75); f.settle('sit'); f.look(m.her);
       await ctx.cam.play('stairs', 3.2, ease.inOut); audio.sfx('snowfall'); audio.sfx('whoosh', { gain: 0.6, pitch: -5 }); await ctx.tween(1.5, open, (t) => t * t); audio.sfx('pof'); await ctx.wait(0.7); m.mark('stairs'); void m.lamp(C.litStairs, true, step); void L.fade(G.stairs, 1, 3.4, 'climb'); for (let i = 0; i < 6; i++) audio.sfx('light', { gain: 0.35, pitch: i * 2, delay: i * 0.55 }); await ctx.wait(2.6);
       c.nav = ctx.nav; c.stop(); c.place([11.6, land(11.6, -4.6), -4.6], 0.4); c.settle('salute'); c.lookAt(m.her); void m.say('chika', 'イッテラッシャイ！', { hold: 1.4, romaji: 'itterasshai!' }); audio.sfx('whistle', { gain: 0.4 }); await ctx.wait(2.4); void m.g.tell('act3.close'); await ctx.wait(2.0); await ctx.cam.play('walk', 2.6, ease.inOut);
-    }); this.busy = false; m.g.goal(null); m.g.progress();
+    }); this.busy = false; m.g.progress();
   }
   private async leave(): Promise<void> { const m = this.m; m.g.fox.follow(); audio.sfx('foxhop'); await m.ctx.wait(0.4); await m.g.next(); }
 

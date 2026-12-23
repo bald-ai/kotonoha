@@ -110,7 +110,7 @@ export default defineScene({
     k.bear.restore(); k.stone.restore(); k.man.restore();
     void (async () => {
       await ctx.opened; if (ctx.gone || want) return;
-      const g = k.play.g; g.goal('Four white panels, four bare trees.');
+      const g = k.play.g;
       if (!k.play.s.got && !k.play.s.awake) { await ctx.wait(0.6); void g.tell('s41.arrive', { high: true }); void k.fox.opening(); }
     })();
     void store;

@@ -568,7 +568,7 @@ export class Play {
 
   /** The fourth season. */
   private async year(): Promise<void> {
-    const c = this.ctx, g = this.g; g.goal(null);
+    const c = this.ctx, g = this.g;
     this.show('all', 9.5, 4); await c.wait(1.2); audio.cue('solved');
     this.p.sea.run([AT.screen[0], TOP + 2, AT.screen[2] - 3], { sky: GOLD }); audio.sfx('flood'); this.weather(3);
     void this.ears.year?.(); g.confirm(['今'], 'writer', { quiet: true });
@@ -581,7 +581,7 @@ export class Play {
   }
   private folded = false;
   async unfold(): Promise<void> {
-    if (this.folded) return; this.folded = true; const c = this.ctx; this.beyond.on = true; this.g.goal('The screen is open.'); audio.sfx('creak'); audio.sfx('open');
+    if (this.folded) return; this.folded = true; const c = this.ctx; this.beyond.on = true; audio.sfx('creak'); audio.sfx('open');
     // two and two: each pair folds and moves to its side, and the year stands open like a gate
     await c.tween(2.2, (k) => { this.p.panels.forEach((m, i) => { const a = panelAt(i), side = i < 2 ? 1 : -1, inner = i === 1 || i === 2, t = ease.inOut(k), turn = (i % 2 ? 1 : -1) * lerp(PANEL.turn, PANEL.open, t), edge = AT.screen[0] + side * (PANEL.w * 2 * Math.cos(PANEL.turn) + 0.15), w = (PANEL.w / 2) * Math.cos(turn); m.rotation.y = turn; m.position.set(lerp(a.at[0], edge - side * w * (inner ? 3 : 1), t), a.at[1], a.at[2]); this.panelSign(i); }); }, ease.linear);
   }

@@ -55,7 +55,7 @@ export class Gate {
     void m.chika.play('yoshi'); void m.say('chika', 'クリスマス、ヨシ！', { hold: 0.9, romaji: 'kurisumasu, yoshi!' }); void m.give('クリスマス', at, { seconds: 2.4, reach: 12 }); m.g.confirm('クリスマス', 'arch', { at });
     await ctx.wait(0.9); void this.opening.rollUp(1.7); await ctx.wait(0.8); if (this.bar) this.bar.on = false; this.aside();
     void m.g.tell('s34.arrive'); await ctx.cam.play('main', 3.4); void this.chikaIn(); await ctx.wait(1.5);
-    m.g.goal(null); await ctx.cam.play('walk', 2.2);
+    await ctx.cam.play('walk', 2.2);
   }
   /** The two lamps nobody needed lean against the posts. */
   private aside(live = true): void { for (const [i, r] of [[0, -2.42], [1, 2.38]] as const) { const p = byArch(r, 0.72), l = this.loose[i], to: [number, number, number] = [p[0], land(p[0], p[2]) + 0.42, p[2]]; if (live) void l.fly({ at: to, yaw: ARCH_YAW, lean: 0.24, size: 0.7 }, 0.9, 0.3); else { l.pos.set(...to); l.lean = 0.24; l.size = 0.7; l.roll = 0; l.touch(); } } }

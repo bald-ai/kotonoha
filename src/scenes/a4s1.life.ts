@@ -10,7 +10,7 @@ import { Gardener } from '../chars/stone';
 import { ease } from '../core/ease';
 import { MAT } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
-import { game } from '../game';
+import { game, type StrId } from '../game';
 import type { Voice } from '../game/speech';
 import type { Puzzle } from '../game/stage';
 import { Geo, lerp, TAU, type V3 } from '../kit/geo';
@@ -240,6 +240,8 @@ export class FoxLife {
 
 // ───────────────────────────────────────────────────────────── help
 
+/** What she wants while this is missing, for the pause page (docs/GOALS.md). */
+const AIM: Readonly<Record<Exclude<Need, 'winter'>, StrId>> = { plate: 'goal.4-1.a', hang: 'goal.4-1.b', mark: 'goal.4-1.c', spring: 'goal.4-1.d', sow: 'goal.4-1.e', thaw: 'goal.4-1.e', summer: 'goal.4-1.f', warm: 'goal.4-1.f', autumn: 'goal.4-1.f', ripen: 'goal.4-1.f', roll: 'goal.4-1.g', wake: 'goal.4-1.g', vines: 'goal.4-1.h', more: 'goal.4-1.i', go: 'goal.4-1.j' };
 /** What the fox helps with: the first thing the model says is missing. */
 export function help(play: Play): void {
   const { g, ctx } = play, use = (id: string) => { const i = ctx.items.get(id); if (i?.active) void ctx.app.use(i); };
@@ -259,7 +261,7 @@ export function help(play: Play): void {
   ];
   for (const l of LIST) {
     const now = (): Need | null => { if (play.over) return null; const n = need(play.s); return l.on.includes(n) ? n : null; };
-    g.hint({ id: l.id, open: () => now() !== null, look: () => { const n = now(); return n ? { at: l.at(n), thing: l.thing(n) } : null; }, ...(l.walk ? { think: () => { const n = now(); if (!n || n === 'go' || (n === 'more')) return null; const [a, aName, b, bName] = l.walk!(n); return { a, aName, b, bName }; } } : {}), sign: () => { const n = now(); return n ? (l.sign?.(n) ?? null) : null; }, show: async () => { const n = now(); if (n) await l.show(n); }, about: l.about });
+    g.hint({ id: l.id, open: () => now() !== null, look: () => { const n = now(); return n ? { at: l.at(n), thing: l.thing(n) } : null; }, ...(l.walk ? { think: () => { const n = now(); if (!n || n === 'go' || (n === 'more')) return null; const [a, aName, b, bName] = l.walk!(n); return { a, aName, b, bName }; } } : {}), sign: () => { const n = now(); return n ? (l.sign?.(n) ?? null) : null; }, show: async () => { const n = now(); if (n) await l.show(n); }, goal: () => { const n = need(play.s); return AIM[n !== 'winter' ? n : play.s.got.includes('秋') ? 'roll' : 'mark']; }, about: l.about });
   }
   void YEAR;
 }
