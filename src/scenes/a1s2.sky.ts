@@ -16,7 +16,6 @@ import { GLOBALS, PIGMENT } from '../core/look';
 import { U } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { ease } from '../core/ease';
-import { Lens } from '../kit/stage/lens';
 
 export type SkyKind = 'none' | 'day' | 'night' | 'both' | 'fire' | 'sea' | 'stars';
 const N: Record<SkyKind, number> = { none: 0, day: 1, night: 2, both: 3, fire: 4, sea: 5, stars: 6 };
@@ -181,11 +180,13 @@ export class Sky {
   private turning = 0;
 
   constructor(private readonly ctx: SceneCtx, main: Shot) {
-    const L = new Lens(main), t = Math.tan(((main.fov ?? 20) * Math.PI) / 360), v = (a: readonly number[]) => new Vector3(a[0], a[1], a[2]);
+    // The lens of the main picture (16:9): the sheet is painted as this camera sees it.
+    const D = Math.PI / 180, yaw = (main.yaw ?? 25) * D, pitch = (main.pitch ?? 24) * D, t = Math.tan(((main.fov ?? 20) * D) / 2), [fw, fh] = main.frame ?? [16, 9], dist = Math.max(fh / 2 / t, fw / 2 / (t * (16 / 9)));
+    const fwd = new Vector3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)), right = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), up = new Vector3().crossVectors(right, fwd), eye = new Vector3(...main.look).addScaledVector(fwd, -dist);
     const g = ctx.geo(90), R = 150;
     g.sheet(24, 1, (a, b) => { const q = (a - 0.5) * 2.5; return [Math.sin(q) * R, -75 + b * 160, 24 - Math.cos(q) * R]; }, { kind: 'sky', id: 0 });
     const uniforms: Record<string, IUniform> = { ...U, uKind: { value: this.k }, uOrb: { value: this.orb }, uStroke: { value: this.strokes }, uSoak: { value: this.soak_ }, uRidge: { value: new Vector4(1) },
-      uLe: { value: v(L.eye) }, uLf: { value: v(L.fwd) }, uLr: { value: v(L.right) }, uLu: { value: v(L.up) }, uLt: { value: new Vector2(t * (16 / 9), t) } };
+      uLe: { value: eye }, uLf: { value: fwd }, uLr: { value: right }, uLu: { value: up }, uLt: { value: new Vector2(t * (16 / 9), t) } };
     const m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, blending: NoBlending, side: 2 });
     this.mesh = ctx.add(g, { shadow: false, material: m }); this.mesh.renderOrder = 99;
     this.sync();
