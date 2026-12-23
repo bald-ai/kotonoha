@@ -153,11 +153,11 @@ From the cover to the closing card, before I read any other notes: the first two
 | 1:53 | The sign lies on the three mountains and is the mountains. I have understood the whole game |
 | 2:09 | **First colour.** Then I only watch for 25 seconds |
 | 3:17 | Black logs and a dead tree slide together into the sign for tree. I say wow aloud |
-| 3:29 | **Lost:** I am locked in that view. Four clicks, no answer; the arrow key lets me out (candidate 3) |
+| 3:29 | **Lost:** I am locked in that view. Three clicks, no answer; the arrow key lets me out (candidate 3) |
 | 3:52 | The small stone pops out of the waterfall like a cork: three streams, river. A sign becomes a great red tree and mends the bridge |
 | 5:04 | I-2, "Two Who Never Met". I paint the sun into the sky, stroke by stroke; flying stones write a sign on the sand with their shadows |
-| 7:16 | "They have never met." Now I have a goal that nobody gave me |
-| 7:50 | My set is wrong, the leaves only shiver. I think about where the tags hang, swap two, solved at 8:20. Fair |
+| 7:21 | "They have never met." Now I have a goal that nobody gave me |
+| 7:54 | My set is wrong, the leaves only shiver. I think about where the tags hang, swap two, solved at 8:20. Fair |
 | 9:35 | **The game throws my right answer away:** the moon falls out of the second mirror while a little film runs, without a word |
 | 10:04 | Half the sky is day, half is night, sun + moon = bright. They exchange fire and water. I was moved |
 | 10:34 | I-3. "The guard is not tired. He says so in his sleep." |
@@ -184,7 +184,7 @@ the message brought in line with the file · a fresh bundle and wake-ups for the
 
 ### What I have checked on candidate 4 and need not repeat if it does not change
 
-- **A2:** my own script, file://, network off: title and first click work, no request, no console line. 2.70 MB. No address, no request function, no voice function, no audio file in it. Sandboxed frame and "no sound system" were still running when I wrote this.
+- **A2, A7:** my own script (`/tmp/keeper/a2.mjs`), three times from the title into the prologue with a real click: file:// with the network off; sandboxed frame, where localStorage throws; no sound system at all. Each time no request and no console line. 2.70 MB. No address, no request function, no voice function, no audio file in it.
 - **A6:** the postcard opens from the closing card and with P: card, screen, refresh rate, median, worst 1 %, longest, on time, place.
 - **A8:** I read the whole list. Signs, readings, words, the page of the letter and the line on the milestone are correct and natural, and what is history, tradition or a rare character says so. 山火 (さんか) is rare but real.
 - **A5:** ink and colour of all four places are finished drawings. Weakest: a thick black trunk covers a quarter of the picture at the end of I-3 and hides the way on; the dark house in the prologue.
