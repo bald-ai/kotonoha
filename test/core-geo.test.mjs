@@ -120,3 +120,7 @@ test('150k triangles in one mesh', () => {
   const g = new Geo(1); for (let i = 0; i < 118; i++) g.ico(1, 3).noise(0.2, 1).move(i, 0, 0); const m = g.bake();
   assert.ok(g.tris > 150000); assert.equal(m.index.count, g.ni); assert.ok(m.index.array instanceof Uint32Array); // how long it takes is measured by tools/perf.mjs, not here: this machine is shared
 });
+test('bounds: the same numbers as three computes', () => {
+  const g = new Geo(4); g.ico(1.3, 2).noise(0.3, 1.1).move(3, -2, 0.5); g.box(0.2, 4, 0.3).rotZ(0.4).move(-1, 0.5, 2); const m = g.bake(), c = m.clone(); c.boundingBox = c.boundingSphere = null; c.computeBoundingBox(); c.computeBoundingSphere();
+  assert.deepEqual([...m.boundingBox.min, ...m.boundingBox.max, ...m.boundingSphere.center, m.boundingSphere.radius], [...c.boundingBox.min, ...c.boundingBox.max, ...c.boundingSphere.center, c.boundingSphere.radius]);
+});

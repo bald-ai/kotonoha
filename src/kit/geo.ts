@@ -27,7 +27,7 @@
  *     box/extrude/plate: metres. sheet: u, v. terrain: x, z
  *   bone u8x4 (only when a joint was painted, see core/puppet.ts): x = joint, y = second joint, z = weight of the second
  */
-import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, ShapeUtils, Sphere, Vector2, Vector3 } from 'three';
 import type { Matrix4 } from 'three';
 
 export type V3 = readonly [number, number, number];
@@ -976,7 +976,13 @@ export class Geo {
     g.setAttribute('uv', new BufferAttribute(this.uvs.slice(0, n * 2), 2));
     if (this.boned) g.setAttribute('bone', new BufferAttribute(this.bon.slice(0, n * 4), 4, false));
     g.setIndex(new BufferAttribute(n < 65536 ? new Uint16Array(this.idx.subarray(0, this.ni)) : this.idx.slice(0, this.ni), 1));
-    if (!o.noBounds) { g.computeBoundingBox(); g.computeBoundingSphere(); }
+    if (!o.noBounds) { // the same as three's own two functions, without an object per vertex: a tenth of the time
+      const p = this.pos, e = n * 3; let x0 = Infinity, y0 = x0, z0 = x0, x1 = -x0, y1 = x1, z1 = x1, r = 0;
+      for (let i = 0; i < e; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      const X = (x0 + x1) * 0.5, Y = (y0 + y1) * 0.5, Z = (z0 + z1) * 0.5;
+      for (let i = 0; i < e; i += 3) { const x = p[i] - X, y = p[i + 1] - Y, z = p[i + 2] - Z; r = Math.max(r, x * x + y * y + z * z); }
+      if (n && Number.isFinite(r)) { g.boundingBox = new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1)); g.boundingSphere = new Sphere(new Vector3(X, Y, Z), Math.sqrt(r)); } else { g.computeBoundingBox(); g.computeBoundingSphere(); } // three knows what to say about NaN
+    }
     return g;
   }
 }

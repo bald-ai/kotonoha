@@ -236,7 +236,7 @@ export class Stage {
   /** Register anything that takes leaves. Sets and rings do it themselves. */
   addTarget(t: Target): Target {
     this.targets.push(t); this.things.set(t.id, t);
-    this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, priority: 0.2, when: () => t.active(), use: () => { this.touch(t); } });
+    this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
     return t;
   }
 
