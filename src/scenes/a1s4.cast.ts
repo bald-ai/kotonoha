@@ -125,7 +125,7 @@ export class Cast {
     // she pulls at his arms. He gets longer. He gets short again
     try {
       if (is.ploughed) { await f.play('boot'); return; }
-      audio.sfx('creak', { gain: 0.5, pitch: 6 }); void this.her.play('reach'); await ctx.tween(0.8, (k) => { f.deep = 0.98 - 0.28 * k; }); if (!mine()) return; audio.sfx('boing', { gain: 0.6, pitch: -4 }); await ctx.tween(0.5, (k) => { f.deep = 0.70 + 0.28 * ease.back(k); }, ease.linear); void this.her.play('stumble'); if (mine() && g.has('女')) { void this.voice('father').say('力'); await f.play('heave', { times: 1 }); }
+      audio.sfx('creak', { gain: 0.5, pitch: 6 }); void this.her.play('reach'); await ctx.tween(0.8, (k) => { f.deep = 0.98 - 0.28 * k; }); if (!mine()) return; audio.sfx('boing', { gain: 0.6, pitch: -4 }); await ctx.tween(0.5, (k) => { f.deep = 0.70 + 0.28 * ease.back(k); }, ease.linear); void this.her.play('stumble'); if (mine() && g.has('女')) { void this.voice('father').say('力'); f.settle('heave'); await ctx.wait(2.2); }
     } finally { f.deep = 0.98; if (!is.ploughed) f.settle('stuck'); this.done('father', mine); }
   }
   /** The new word is in her hand: he looks up at the kite, too. */
@@ -176,7 +176,7 @@ export class Cast {
 
   // ─────────────────────────────────────────── all of them
   /** One stamp of hers, and everybody is in the air for a moment. */
-  startled(): void { const { v } = this; void v.mother.play('力', { speed: 1.5 }); if (!is.ploughed) void v.father.play('surprise'); audio.sfx('pebbles', { gain: 0.4 }); this.crow.hop(0.4); void this.crow.play('flap'); }
+  startled(): void { const { v } = this; void v.mother.play('力', { speed: 1.5 }); if (!is.ploughed) void v.father.play('surprise'); audio.sfx('pebbles', { gain: 0.4 }); this.crow.hop(0.4); void this.crow.play('startle'); }
   /** Not right: the wall gives by a finger. */
   sag(): void { const m = this.v.mother; void this.ctx.tween(1.6, (k) => { m.strain = 0.4 + 0.6 * Math.sin(k * Math.PI); }); }
   /** Somebody small thinks this is funny. */
@@ -210,6 +210,6 @@ export class Cast {
       audio.sfx('bark'); fx.rays([S[0], 1.95, S[2] + 0.3], { size: 0.7, n: 8 }); ctx.cam.shake(0.25, 0.2); void crow.play('startle'); await ctx.wait(0.5); g.saw('犬', 'scarecrow'); g.confirm('犬', 'scarecrow', { at: [S[0], 2.75, S[2]] }); g.take('犬', [S[0], 1.9, S[2]]); if (first) { g.mark('dog'); audio.cue('secret'); }
       await ctx.wait(1.4); // embarrassed. Everybody looks the other way
       audio.sfx('crow', { gain: 0.3 }); void crow.play('call'); void this.v.child.play('surprise'); await ctx.wait(2);
-    } finally { const a = crow.pos.clone(), h = this.crowHome(); if (a.y > 0.3) { audio.sfx('wings', { gain: 0.3 }); void crow.play('flap'); await ctx.tween(0.9, (k) => { crow.pos.set(lerp(a.x, h[0], k), lerp(a.y, h[1], k) + 0.4 * Math.sin(k * Math.PI), lerp(a.z, h[2], k)); }, ease.soft); } this.crowBusy = false; }
+    } finally { const a = crow.pos.clone(), h = this.crowHome(); if (a.y > 0.3) { audio.sfx('wings', { gain: 0.3 }); void crow.play('flap'); await ctx.tween(0.9, (k) => { crow.pos.set(lerp(a.x, h[0], k), lerp(a.y, h[1], k) + 0.4 * Math.sin(k * Math.PI), lerp(a.z, h[2], k)); }, ease.soft); void crow.play('shake'); } this.crowBusy = false; }
   }
 }

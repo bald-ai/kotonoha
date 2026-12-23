@@ -50,7 +50,7 @@ void main() { vec2 p = vec2(dot(vP, vD), dot(vP, vec2(-vD.y, vD.x))); p.y *= vD.
   scare(i: number): void {
     if (this.away[i] > 0) return; const b = this.birds[i], a = b.pos.clone(), q: V3 = [a.x - 2.6 + i * 4.2, 3.6 + i * 0.5, a.z - 5.0 - i]; this.away[i] = 9 + i * 1.7; void b.play('flap'); b.yaw = i ? 2.5 : 3.6;
     void this.ctx.tween(1.0, (k) => { b.pos.set(lerp(a.x, q[0], k), lerp(a.y, q[1], k) + 0.7 * Math.sin(k * Math.PI), lerp(a.z, q[2], k)); }, ease.linear).then(() => { b.visible = false; });
-    this.ctx.after(this.away[i] - 1.2, () => { b.visible = true; b.yaw = i ? -0.5 : 0.6; void b.play('flap'); const s = AT.scarecrow, e = ARM[i]; void this.ctx.tween(1.1, (k) => { b.pos.set(lerp(q[0], s[0] + e[0], k), lerp(q[1], e[1], k) + 0.4 * Math.sin(k * Math.PI), lerp(q[2], s[2] + e[2], k)); }, ease.out); });
+    this.ctx.after(this.away[i] - 1.2, () => { b.visible = true; b.yaw = i ? -0.5 : 0.6; void b.play('flap'); const s = AT.scarecrow, e = ARM[i]; void this.ctx.tween(1.1, (k) => { b.pos.set(lerp(q[0], s[0] + e[0], k), lerp(q[1], e[1], k) + 0.4 * Math.sin(k * Math.PI), lerp(q[2], s[2] + e[2], k)); }, ease.out).then(() => { void b.play('shake'); }); });
   }
   private drop(): void {
     const { ctx, fruit: f } = this, x = TREE[0] - 0.9 - (this.n++ % 3) * 0.35, z = TREE[2] + 0.35; this.falling = true; f.visible = true; f.scale.setScalar(1); audio.sfx('leaves', { gain: 0.3 });
