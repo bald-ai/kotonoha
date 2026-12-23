@@ -138,13 +138,20 @@ export class Moon {
     this.putDown(); const [x, y, z] = this.tray; o.visible = true; o.rotation.set(0, 0, 0); if (k === 'toast') { audio.sfx(this.hot ? 'ding' : 'clank', { gain: 0.7 }); await ctx.tween(0.55, (q) => o.position.set(x, y + Math.sin(q * Math.PI) * 0.75 - 0.02, z), ease.linear); if (!this.hot) audio.sfx('thud', { gain: 0.6 }); }
     else { audio.sfx('tray'); await ctx.tween(0.35, (q) => o.position.set(x, y + 0.35 * (1 - q * q), z), ease.linear); }
     if (it === 'soup-') { audio.sfx('freeze', { gain: 0.6 }); void m.her.play('surprise'); }
-    await ctx.wait(0.25); this.take(it); if (k === 'toast') this.bake();
+    await ctx.wait(0.25); this.take(it); void m.her.turnTo(0.35); if (k === 'toast') this.bake(); // (she turns round with it: what comes out of there is the clue)
   }
   private async spell(l: readonly Lamp[]): Promise<void> { for (const x of l) { audio.beat(x.char, 0.8, this.m.pan(x.pos.x)); void this.m.glow(x, 1.5, 0.07).then(() => this.m.glow(x, 0.6, 0.5)); await this.m.ctx.wait(0.17); } }
-  private take(it: Item): void { this.hand = it; this.m.mark('hand', it); this.m.her.settle('carry'); this.hold(); }
+  private shy: Item | null = null;
+  /** Steam on the nose, or a cold drip: somebody would rather stand over there. */
+  private async shyAway(it: Item): Promise<void> {
+    const { m } = this, { ctx } = m, f = m.g.fox, h = m.her.pos, a = f.at.x - h.x, b = f.at.z - h.z, l = Math.sqrt(a * a + b * b) || 1, r = Math.max(1.7, l + 0.75), p = new Vector3(h.x + (a / l) * r, BY[1], h.z + (b / l) * r); this.shy = it; ctx.nav.snap(p);
+    if (it.endsWith('-') || it === 'ice+') { void f.do('sneeze'); await ctx.wait(0.8); } else audio.sfx('foxhop'); if (f.mode !== 'follow') return;
+    await f.sit([p.x, p.y, p.z], { speed: 3.8, pose: 'wary', look: m.her }); await ctx.wait(1.9); if ((f.mode as string) === 'stay' && !m.busy) f.follow();
+  }
+  private take(it: Item): void { this.hand = it; this.shy = null; this.m.mark('hand', it); this.m.her.settle('carry'); this.hold(); }
   /** Whatever she holds goes back where it came from. */
   private putDown(): void { if (this.hand) { this.items[this.hand].visible = false; this.hand = null; } this.m.mark('hand', false); this.m.her.settle('stand'); }
-  private hold(): void { const { hand, m } = this; if (!hand) return; const o = this.items[hand], h = m.her; o.visible = true; o.position.set(h.pos.x + Math.sin(h.yaw) * 0.27, h.pos.y + h.air + 0.50, h.pos.z + Math.cos(h.yaw) * 0.27); o.rotation.y = h.yaw; o.scale.setScalar(0.82); }
+  private hold(): void { const { hand, m } = this; if (!hand) return; const o = this.items[hand], h = m.her; o.visible = true; o.position.set(h.pos.x + Math.sin(h.yaw) * 0.27, h.pos.y + h.air + 0.50, h.pos.z + Math.cos(h.yaw) * 0.27); o.rotation.set(hand === 'ice+' ? 0.75 : hand === 'soup+' ? 0.28 : 0, h.yaw, 0); o.scale.setScalar(0.82); } // (flat things are held so that one can see into them)
   /** Five toasts are a tower. Somebody moves in. */
   private bake(): void { const { m } = this; if (this.toasts >= 5) return; this.toasts++; m.mark('toasts', this.toasts); this.stack(); audio.sfx('tok', { pitch: this.toasts * 2 }); if (this.toasts === 5) { const b = this.bird, [x, y, z] = this.drops; b.visible = true; audio.sfx('wings'); void m.ctx.tween(1.1, (k) => { b.position.set(x + 2.4 * (1 - k), y + 1.45 + 1.7 * (1 - k) * (1 - k) + Math.sin(k * 9) * 0.1 * (1 - k), z + 0.4 * (1 - k)); b.rotation.y = 0.4; }).then(() => { audio.sfx('sparkle', { gain: 0.4 }); m.mark('tower'); }); } }
   private stack(): void { const n = this.toasts, [x, y, z] = this.drops; for (let i = 0; i < 5; i++) { q4.setFromEuler(e4.set(-Math.PI / 2, 0, i * 0.7)); m4.compose(v4.set(x, i < n ? y + 0.05 + i * 0.085 : -80, z + 0.14), q4, s4.setScalar(1.5)); m4.toArray(this.tower.instanceMatrix.array, i * 16); } this.tower.instanceMatrix.needsUpdate = true; this.bird.visible = n >= 5; this.bird.position.set(x, y + 0.48, z); this.bird.rotation.y = 0.4; }
@@ -278,6 +285,7 @@ export class Moon {
     if (this.burst >= 0) { this.burst += dt; const t = this.burst; for (let i = 0; i < this.lumpsAt.length; i++) { const p = this.lumpsAt[i], a = Math.atan2(p.at[0], p.at[2]), v = 2.2 + (i % 4) * 0.5, y = Math.max(-p.at[1] + 0.06, (2.6 + (i % 3) * 0.6) * t - 5.4 * t * t); this.lump(i, Math.max(0.0001, 0.62 * (1 - Math.max(0, t - 0.9) / 0.7)), Math.sin(a) * v * Math.min(t, 0.9), y, Math.cos(a) * v * Math.min(t, 0.9), t * (5 + i)); } this.ice.instanceMatrix.needsUpdate = true; if (t > 1.6) { this.burst = -1; this.ice.visible = false; } }
     if (!m.is('out') || m.busy) return;
     this.look();
+    if (this.hand && this.shy !== this.hand && m.g.fox.mode === 'follow') { const f = m.g.fox.at, a = f.x - m.her.pos.x, b = f.z - m.her.pos.z; if (a * a + b * b < 2.4) void this.shyAway(this.hand); }
     if (!this.solved) {
       this.teeth -= dt; if (this.teeth < 0 && m.is('zero') && !ctx.app.input.locked) { this.teeth = 9.5; void beru.play('shiver'); [0, 0.35, 0.7].forEach((d) => audio.sfx('tick', { delay: d, gain: 0.35, pitch: 6 })); void m.say('beru', 'ス… ス… スー…', { romaji: 'su… su… suu…', hold: 0.8 }); }
       this.rub -= dt; if (this.rub < 0 && !chika.walking) { this.rub = 2.6; void chika.play('reach'); }
