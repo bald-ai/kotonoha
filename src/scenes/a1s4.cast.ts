@@ -14,6 +14,7 @@ import { CH_ALWAYS, circle, len2, lerp, type V3 } from '../kit/geo';
 import type { Mesh } from 'three';
 import { AT, CROSS, HER, HOME, POND, Y, rim } from './a1s4.plan';
 import { is } from './a1s4.facts';
+import { onThrees } from './a1s4.life';
 import type { Play } from './a1s4.play';
 
 type Who = 'mother' | 'father' | 'child';
@@ -35,7 +36,7 @@ export class Cast {
     const { ctx } = this, c = ctx.geo(81); // what comes flying out of the bath house
     c.group(() => { c.lathe([[0, 0], [0.13, 0], [0.16, 0.2], [0.14, 0.2], [0.115, 0.03], [0, 0.03]], { sides: 11, crease: 30, color: '#d9b06a', kind: 'wood', word: this.v.w.field }); c.tube(circle(0.152, 12).map(([x, z]): V3 => [x, 0.13, z]), 0.012, { closed: true, sides: 4, color: '#7c5236', kind: 'wood', word: this.v.w.field, line: 'thin' }); });
     this.bucket2 = ctx.prop(c, { shadow: false }); this.bucket2.visible = false;
-    this.crow = ctx.actor(new Crow({ word: CH_ALWAYS }), [AT.scarecrow[0] - 1.7, 0, AT.scarecrow[2] + 1.2], 0.9); this.crow.nav = null; this.crow.scale = 1.15;
+    this.crow = ctx.actor(new Crow({ word: CH_ALWAYS }), [AT.scarecrow[0] - 1.7, 0, AT.scarecrow[2] + 1.2], 0.9); this.crow.nav = null; this.crow.scale = 1.15; onThrees(ctx, this.crow, () => this.crowBusy);
   }
   start(): void { void this.motherDay(); void this.fatherDay(); void this.childDay(); void this.crowDay(); this.offered(); }
   /** While something great happens nobody does what they usually do. */

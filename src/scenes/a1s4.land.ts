@@ -28,8 +28,14 @@ const far = (ls: readonly (readonly V2[])[], x: number, z: number): number => { 
 export const FIELD: readonly V2[] = [...stroke(1, 10), ...stroke(5, 10), ...stroke(2, 24).reverse()].filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.25);
 
 const plain = (x: number, z: number): number => fbm2(x * 0.17, z * 0.17, 2, 7) * 0.16 * smoothstep(7.5, 12, Math.max(Math.abs(x), z - 1));
-/** Height of what one walks on down here: grass, mud, over the banks and over the rope. */
+/** Height of what one walks on down here: grass, mud, over the banks and over the rope. Asked for in every frame, so it is worked out once per hand's breadth. */
+const GX = -17, GZ = -12, GS = 0.25, GW = 140, GH = 100, seen = new Float32Array(GW * GH).fill(NaN);
+function cell(i: number, j: number): number { const k = j * GW + i, h = seen[k]; return h === h ? h : (seen[k] = floorOf(GX + i * GS, GZ + j * GS)); }
 export function floorAt(x: number, z: number): number {
+  const u = (x - GX) / GS, v = (z - GZ) / GS; if (!(u >= 0 && v >= 0 && u < GW - 1 && v < GH - 1)) return floorOf(x, z); const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
+  return (cell(i, j) * (1 - a) + cell(i + 1, j) * a) * (1 - b) + (cell(i, j + 1) * (1 - a) + cell(i + 1, j + 1) * a) * b;
+}
+function floorOf(x: number, z: number): number {
   const b = far(T.banks, x, z), up = Y.bank * smoothstep(BANK_W + 0.1, BANK_W * 0.42, b);
   if (inPoly(FIELD, x, z)) return Math.max(Y.mud, up);
   const r = far(T.rope, x, z); return Math.max(plain(x, z), up, r < 0.75 ? ROPE_R * 1.55 * smoothstep(0.72, 0.12, r) : 0);

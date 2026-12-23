@@ -5,6 +5,7 @@
 import { BufferAttribute, BufferGeometry, Mesh, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { Sparrow } from '../chars';
+import type { Actor } from '../core/actor';
 import { ease } from '../core/ease';
 import { fxMaterial, worldMaterial } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
@@ -19,9 +20,15 @@ const FLIES = 4;
 const PERCH: readonly V3[] = [[-3.2, 1.5, -2.2], [2.9, 1.35, 1.0], [4.6, 1.7, -3.4], [-8.4, 1.6, -1.6], [-11.9, 2.75, 8.2], [0.2, 1.9, 1.6], [6.6, 1.5, 2.6], [-6.2, 1.9, 1.4], [-1.4, 1.6, -6.2], [8.8, 2.4, -1.4]];
 const TREE: V3 = [14.0, 3.0, 1.6], ARM: readonly V3[] = [[-0.92, 1.70, 0.06], [0.72, 1.70, 0.06]];
 
+/**
+ * A bird that lives at a third of the frame rate, like a drawing that is shot on threes. While it flies it moves in every frame. It is not one of the
+ * scene's actors any more: nobody turns to look at it, and it costs next to nothing.
+ */
+export function onThrees(ctx: SceneCtx, b: Actor, flying: () => boolean): void { const i = ctx.actors.indexOf(b); if (i >= 0) ctx.actors.splice(i, 1); ctx.on('scene:leave', () => { ctx.actors.push(b); } /* so that it is given back with the others */); let t = 0; ctx.onUpdate((dt) => { t += dt; if (t >= 0.05 || flying()) { b.preUpdate(t); b.update(t); t = 0; } }); }
+
 export class Life {
   private readonly f = { value: new Float32Array(FLIES * 4) }; private readonly beat = { value: 0 }; private readonly size = { value: 1 }; private readonly at: Vector3[] = []; private readonly to: Vector3[] = []; private readonly rest: number[] = []; private readonly turn: number[] = [];
-  private readonly birds: Sparrow[] = []; private readonly away = [0, 0]; private readonly fruit: Mesh; private falling = false; private puffAt = 1; private ringAt = 2; private n = 0;
+  private readonly birds: Sparrow[] = []; private readonly away = [0, 0]; private readonly fly = [false, false]; private readonly fruit: Mesh; private falling = false; private puffAt = 1; private ringAt = 2; private n = 0;
   constructor(private readonly ctx: SceneCtx, private readonly v: Terraces, /** Something important is on: dragonflies out of the picture. */ private readonly hidden: () => boolean) {
     // ── dragonflies: a body like a brush stroke, four wings one can see through. Painted on the finished picture, each on a card of its own
     const pos = new Float32Array(FLIES * 12), idx: number[] = []; for (let i = 0; i < FLIES; i++) { for (let k = 0; k < 4; k++) pos.set([k % 2 ? 1 : -1, k > 1 ? 1 : -1, i], (i * 4 + k) * 3); idx.push(i * 4, i * 4 + 1, i * 4 + 3, i * 4, i * 4 + 3, i * 4 + 2); }
@@ -37,7 +44,7 @@ void main() { vec2 p = vec2(dot(vP, vD), dot(vP, vec2(-vD.y, vD.x))); p.y *= vD.
   c = mix(c, vec4(mix(vec3(.80, .40, .12), vec3(.95, .60, .20), smoothstep(-.05, .05, p.y)), 1.), body); c = mix(c, vec4(.24, .18, .17, 1.), head); o = c; }`, { uF: this.f, uT: this.beat, uS: this.size }))), 'fx'); m.frustumCulled = false;
     for (let i = 0; i < FLIES; i++) { this.at.push(new Vector3(...PERCH[i])); this.to.push(new Vector3(...PERCH[i])); this.rest.push(1.5 + i * 1.7); this.turn.push(i * 1.9); }
     // ── two sparrows. They come here because of the scarecrow, not in spite of it
-    for (const i of [0, 1]) { const b = ctx.actor(new Sparrow({ word: v.w.field }), [0, 0, 0], i ? -0.5 : 0.6); b.nav = null; b.scale = 1.5; this.seat(i, b); this.birds.push(b); }
+    for (const i of [0, 1]) { const b = ctx.actor(new Sparrow({ word: v.w.field }), [0, 0, 0], i ? -0.5 : 0.6); b.nav = null; b.scale = 1.5; this.seat(i, b); this.birds.push(b); onThrees(ctx, b, () => this.fly[i]); }
     // ── a persimmon
     const f = ctx.geo(92); f.sphere(0.125, { seg: 12, color: '#ee7f30', kind: 'matte', word: CH_ALWAYS }).scale(1.08, 0.86, 1.08).move(0, 0.1, 0); f.ico(0.06, 1, { color: '#5e7a45', kind: 'matte', word: CH_ALWAYS, line: 'thin' }).scale(1.2, 0.28, 1.2).move(0, 0.205, 0);
     this.fruit = ctx.prop(f, { material: ctx.own(worldMaterial({})) }); this.fruit.visible = false;
@@ -48,9 +55,9 @@ void main() { vec2 p = vec2(dot(vP, vD), dot(vP, vec2(-vD.y, vD.x))); p.y *= vD.
   private seat(i: number, b: Sparrow): void { const s = AT.scarecrow, a = ARM[i]; b.pos.set(s[0] + a[0], a[1], s[2] + a[2]); }
   /** Off they go, up to the terraces, and after a while they are back as if nothing had happened. */
   scare(i: number): void {
-    if (this.away[i] > 0) return; const b = this.birds[i], a = b.pos.clone(), q: V3 = [a.x - 2.6 + i * 4.2, 3.6 + i * 0.5, a.z - 5.0 - i]; this.away[i] = 9 + i * 1.7; void b.play('flap'); b.yaw = i ? 2.5 : 3.6;
-    void this.ctx.tween(1.0, (k) => { b.pos.set(lerp(a.x, q[0], k), lerp(a.y, q[1], k) + 0.7 * Math.sin(k * Math.PI), lerp(a.z, q[2], k)); }, ease.linear).then(() => { b.visible = false; });
-    this.ctx.after(this.away[i] - 1.2, () => { b.visible = true; b.yaw = i ? -0.5 : 0.6; void b.play('flap'); const s = AT.scarecrow, e = ARM[i]; void this.ctx.tween(1.1, (k) => { b.pos.set(lerp(q[0], s[0] + e[0], k), lerp(q[1], e[1], k) + 0.4 * Math.sin(k * Math.PI), lerp(q[2], s[2] + e[2], k)); }, ease.out).then(() => { void b.play('shake'); }); });
+    if (this.away[i] > 0) return; const b = this.birds[i], a = b.pos.clone(), q: V3 = [a.x - 2.6 + i * 4.2, 3.6 + i * 0.5, a.z - 5.0 - i]; this.away[i] = 9 + i * 1.7; this.fly[i] = true; void b.play('flap'); b.yaw = i ? 2.5 : 3.6;
+    void this.ctx.tween(1.0, (k) => { b.pos.set(lerp(a.x, q[0], k), lerp(a.y, q[1], k) + 0.7 * Math.sin(k * Math.PI), lerp(a.z, q[2], k)); }, ease.linear).then(() => { b.visible = false; this.fly[i] = false; });
+    this.ctx.after(this.away[i] - 1.2, () => { b.visible = true; this.fly[i] = true; b.yaw = i ? -0.5 : 0.6; void b.play('flap'); const s = AT.scarecrow, e = ARM[i]; void this.ctx.tween(1.1, (k) => { b.pos.set(lerp(q[0], s[0] + e[0], k), lerp(q[1], e[1], k) + 0.4 * Math.sin(k * Math.PI), lerp(q[2], s[2] + e[2], k)); }, ease.out).then(() => { this.fly[i] = false; void b.play('shake'); }); });
   }
   private drop(): void {
     const { ctx, fruit: f } = this, x = TREE[0] - 0.9 - (this.n++ % 3) * 0.35, z = TREE[2] + 0.35; this.falling = true; f.visible = true; f.scale.setScalar(1); audio.sfx('leaves', { gain: 0.3 });
