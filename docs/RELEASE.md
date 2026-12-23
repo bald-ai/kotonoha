@@ -5,26 +5,32 @@ the cover to the closing card, three times, page closed and opened in the middle
 [guide](playtests/README.md)), `tools/perf.mjs` ([numbers](PERF.md)). Finished files: `/home/claude/releases/`.
 
 ## PARTIAL 1: title, prologue, I-1, I-2, I-3, closing card with the postcard
-Target: a candidate at the latest 13:00 on the 23rd. Looked at 10:10. All four places are on main since 09:57, and the bot climbs from the cover to the
-closing card and back to the cover.
 
-| Place | Playable to the end | Finished art, ink / colour | Bot: dry · browser | Page closed and opened | Nonsense, 5 min | Only the fox | Numbers | Owner |
+**Candidate 2 stands since 10:47: `/home/claude/releases/kotonoha-partial-1-rc2.html`, 2.51 MB, commit 54a20a7,
+sha256 94bfa9347f2dd2286ca7a032b3714d6709448229da6505888c244f2728a4e96b.** It passes: one file, no address, no request, offline, sandboxed frame without
+localStorage, no sound system, closing card and postcard; three full climbs in a row with real clicks (83 each, page closed and opened in the middle of every
+place, 10:47 to 11:01). Playtesters can start on it: [guide](playtests/README.md). It is not the file that goes out: the places are still being polished, so the last
+candidate is made after the playtests.
+
+| Place | Playable to the end | Finished art, ink / colour (my view, the keeper judges) | Real clicks on candidate 2 | Page closed and opened | Nonsense, 5 min, dry (09:50, merged tree) | Only the fox, dry (09:50) | Over budget (candidate 1, busy machine, limits in PERF.md) | Owner |
 |---|---|---|---|---|---|---|---|---|
-| Title and cover | yes | yes | yes · yes | yes | yes | – | – | ui |
-| Prologue | yes | yes / yes | yes · yes | yes | yes | nothing to solve | open | prologue |
-| I-1 Trailhead | yes | yes / nearly (see below) | yes · yes | yes | yes | reaches the end | open | a1s1 |
-| I-2 Shrine | yes | yes / last pass going on | yes · yes | yes | yes | reaches the end | open | a1s2 |
-| I-3 Grove | yes | yes / last pass going on | yes · up to step 21, then the bot could not turn the fan; repaired, not repeated yet | yes | yes | reaches the end | open | a1s3 |
-| Closing card, postcard | yes | yes | yes · yes | – | – | – | – | release |
+| Title and cover | yes | yes | 3 of 3 | yes | – | – | title after 15 to 30 s under load 20; quiet: not measured | ui, engine |
+| Prologue | yes | yes / yes | 3 of 3 | yes | no error | nothing to solve | build 549 ms, one block 111 ms | prologue |
+| I-1 Trailhead | yes | yes / yes, small notes below | 3 of 3 | yes | no error | reaches the end | 4 uploads in play | a1s1 |
+| I-2 Shrine | yes | yes / yes | 3 of 3 | yes | no error | reaches the end | 13 uploads in play, 402 KB kept per visit | a1s2 |
+| I-3 Grove | yes | yes / yes | 3 of 3 | yes | no error | reaches the end | build 649 ms, blocks 95 and 85 ms | a1s3 |
+| Closing card, postcard | yes | yes | 3 of 3 | – | – | – | – | release |
 
-Main is played without a browser after every landing (watcher, about 90 s); `tools/land.sh` plays every place that was changed before it lands.
+All places: draw calls 30 to 54, triangles 94k to 162k, 1.6 full-screen passes, no compile, no read-back. Bytes per frame are over the limit in perf.mjs (17 to 55 KB,
+limit 4) but 3.4 to 4.7 KB in `dry.mjs --garbage`; the keeper's probe decides, it is running.
+Main is played without a browser after every landing (about 90 s); `tools/land.sh` plays every place that was changed before it lands.
 
-**Seen, not repaired yet**
-- I-1, looking stone C: the sky ends in a hard vertical edge where the unnamed part begins. (a1s1)
-- Nudges sit in a paper whose right third is empty; the act card breaks a sentence in the middle. (ui, told 10:00)
+**Known, not repaired yet**
+- Small windows (640x360): on the cover the line about sound lies over "Open" and takes the click. (ui, told 10:22)
+- I-1 from looking stone C: the unnamed part of the sky begins with a hard vertical edge. (a1s1)
 - A player who never hesitates sees the first colour after about 2 min 15 s; GATE A4 wants 3 minutes for a real one. The playtests will tell.
-- Title on this machine: 6 to 32 s under full load, not measured in a quiet moment yet. (engine)
 
-**Still open besides the places:** two blindfold playtests (A4) · pictures 1920x1080 and the first flood (A5) and numbers (A6): `node tools/release.mjs --evidence FILE`
-· soak, 10 minutes (A3) · the message ([draft](releases/partial-1.message.md)) · bundle and build outside of this container (A10, the lead).
+**Still open:** two blindfold playtests (A4) and one with open eyes · ten minutes of nonsense in the browser on the candidate (A3), running · pictures 1920x1080, film
+strip of the first flood (A5) and the keeper's probe (A6), running, all into `/home/claude/releases/kotonoha-partial-1-rc2/` · the message
+([draft](releases/partial-1.message.md)) · bundle and build outside of this container (A10, the lead).
 Japanese (A8): [list](releases/partial-1.japanese.md), reviewed by the Japanese editor (REVIEW-JA.md).
