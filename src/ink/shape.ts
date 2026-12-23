@@ -134,8 +134,8 @@ function pressure(def: StrokeDef, out: Float32Array, base: number, L: number, W:
   const hookAt = last && L * (1 - last.u) < Math.max(3.2 * W, 0.3) ? last.u * L : L - Math.min(L * 0.4, 1.5 * W);
   const thirst = o.thirst * (0.75 + 0.5 * hash(seed, 1));
   // Landing: the tip touches down up and to the left, the belly follows. `head` is how long that takes.
-  const press = def.start === Start.Press, dot = def.end === End.Dot;
-  const head = (press || dot) && def.end !== End.Ring ? Math.min(L * 0.45, (dot ? 0.9 : 0.56) * W) : 0;
+  const dot = def.end === End.Dot, soft = def.start === Start.Soft; // soft = the rounder hand of hiragana
+  const head = def.start === Start.Press && !dot && def.end !== End.Ring ? Math.min(L * 0.45, 0.56 * W) : 0;
   let hx = 0, hy = 0, hookX = 0, hookY = 0, belly = 0;
   for (let i = 0; i < SAMPLES; i++) {
     const p = base + i * STRIDE, a = base + Math.max(0, i - 1) * STRIDE, b = base + Math.min(SAMPLES - 1, i + 1) * STRIDE;
@@ -144,7 +144,8 @@ function pressure(def: StrokeDef, out: Float32Array, base: number, L: number, W:
     const x = out[b] - out[a], y = out[b + 1] - out[a + 1], d = Math.hypot(x, y) || 1;
     dirX[i] = x / d; dirY[i] = y / d;
   }
-  const reach = dot ? 1.5 : 1.36, tip = 0.1; // how far the tip points out of the belly, and how blunt it is
+  const reach = 1.36, tip = 0.1; // how far the tip points out of the belly, and how blunt it is
+  const swing = def.end === End.Hook ? hookSwing(out, base, hookAt, hookX, hookY, soft ? 0.95 : 0.6) : 0;
   for (let i = 0; i < SAMPLES; i++) {
     const p = base + i * STRIDE, tx = dirX[i], ty = dirY[i], s = out[p + 3], left = L - s, flat = Math.abs(tx) * (1 - smooth(0.25, 0.75, Math.abs(ty))); // 1 = horizontal
     // The arm: heavy going down, light going across, lightest going up.
@@ -155,17 +156,18 @@ function pressure(def: StrokeDef, out: Float32Array, base: number, L: number, W:
     if (head > 0) {
       w += (0.03 + 0.3 * flat) * bell((s - head) / (0.95 * W));
       pool = Math.max(pool, 0.8 * bell(s / (0.8 * W)));
-    } else if (def.start === Start.Soft) {
+    } else if (soft && !dot) {
       w *= 0.62 + 0.38 * smooth(-0.1 * W, 0.8 * W, s);
       pool = Math.max(pool, 0.45 * bell(s / (0.7 * W)));
     }
 
     // --- turning: lift a little before, press on the corner
     for (const c of def.corners) {
-      const x = (s - c.u * L) / W, k = Math.min(1, c.turn / 1.5);
+      const x = (s - c.u * L) / W, k = Math.min(1, c.turn / 1.5) * (soft ? 0.25 : 1);
       w += k * (0.1 * bell((x - 0.1) / 0.6) - 0.07 * bell((x + 1.4) / 0.7));
       pool = Math.max(pool, 0.75 * k * bell(x / 0.7));
     }
+    if (soft && def.corners.length > 1) w *= 1 - 0.2 * smooth(last!.u * L, last!.u * L - 0.8 * W, s); // わ れ ね: the lead-in is light
 
     // --- leaving
     const u = s / L;
@@ -193,13 +195,14 @@ function pressure(def: StrokeDef, out: Float32Array, base: number, L: number, W:
       }
       case End.Hook: {
         const t = Math.max(0, (s - hookAt) / (L - hookAt));
-        w = t > 0 ? 1.12 * Math.pow(1 - t, 0.9) + 0.015 : w * (1 + 0.1 * bell((s - hookAt) / (0.6 * W)));
+        if (t > 0) {
+          w = (soft ? 0.92 * Math.pow(1 - t, 1.25) : 1.12 * Math.pow(1 - t, 0.9)) + 0.015;
+          // A bold line would swallow a short hook: let it reach further out, and away from the stroke it came from.
+          const k = 1 + Math.max(0, (1.5 * W) / (L - hookAt) - 1) * t, a = swing * t, x = (out[p] - hookX) * k, y = (out[p + 1] - hookY) * k;
+          out[p] = hookX + x * Math.cos(a) - y * Math.sin(a); out[p + 1] = hookY + x * Math.sin(a) + y * Math.cos(a);
+        } else w *= soft ? 1 - 0.2 * smooth(hookAt - 1.4 * W, hookAt, s) : 1 + 0.1 * bell((s - hookAt) / (0.6 * W));
         pool = Math.max(pool, 0.6 * bell((s - hookAt) / (0.6 * W)));
         dry += 0.3 * t * t;
-        if (t > 0) { // a bold line would swallow a short hook: let it reach further out
-          const hook = L - hookAt, k = 1 + Math.max(0, 1.5 * W / hook - 1) * t;
-          out[p] = hookX + (out[p] - hookX) * k; out[p + 1] = hookY + (out[p + 1] - hookY) * k;
-        }
         break;
       }
       case End.Flick: {
@@ -208,10 +211,13 @@ function pressure(def: StrokeDef, out: Float32Array, base: number, L: number, W:
         dry += 0.55 * t * t;
         break;
       }
-      case End.Dot:
-        w = 1.12 - 0.22 * smooth(0.7, 1, u);
+      case End.Dot: { // a drop: the tip lands, the belly follows
+        const lean = 0.42 * W * Math.max(0, 1 - u / 0.6) ** 2;
+        out[p] -= lean * 0.8; out[p + 1] -= lean * 0.6;
+        w = (soft ? 0.16 : 0.06) + 1.08 * smooth(-0.08, soft ? 0.66 : 0.76, u) - 0.12 * smooth(0.8, 1, u);
         pool = 0.35 + 0.5 * u;
         break;
+      }
       case End.Ring: w = 0.96 + 0.1 * Math.sin(u * 6.283); break;
       case End.Lift: w *= 1 - 0.55 * smooth(L - 2.4 * W, L, s); dry += 0.2 * smooth(L - 2.4 * W, L, s); break;
     }
@@ -239,6 +245,15 @@ function pressure(def: StrokeDef, out: Float32Array, base: number, L: number, W:
     out[p + 5] = Math.min(1, pool);
     out[p + 7] = id + Math.min(0.99, R * 8);
   }
+}
+
+/** How far to turn a hook so that it leaves the stroke at an angle of at least `least` radians. */
+function hookSwing(out: Float32Array, base: number, hookAt: number, hx: number, hy: number, least: number): number {
+  let bx = 0, by = 0;
+  for (let i = 0; i < SAMPLES; i++) { const p = base + i * STRIDE; if (out[p + 3] < hookAt - 0.06 || i === 0) { bx = out[p]; by = out[p + 1]; } }
+  const e = base + (SAMPLES - 1) * STRIDE, ax = bx - hx, ay = by - hy, cx = out[e] - hx, cy = out[e + 1] - hy;
+  const angle = Math.atan2(ax * cy - ay * cx, ax * cx + ay * cy); // from the way back to the hook
+  return Math.abs(angle) >= least ? 0 : Math.sign(angle || 1) * (least - Math.abs(angle));
 }
 
 /** The whole character, ready for the painter. Allocates once; cache the result. */

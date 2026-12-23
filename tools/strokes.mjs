@@ -37,7 +37,7 @@ const hex = (c) => c.codePointAt(0).toString(16).padStart(5, '0');
 const KANA_ENDS = {
   あ: 'ttl', い: 'ht', う: 'dl', え: 'dt', お: 'tld', か: 'hfd', き: 'ttht', く: 't', け: 'htl', こ: 'ht',
   さ: 'tht', し: 'l', す: 'tl', せ: 'tht', そ: 't', た: 'tftt', ち: 'tl', つ: 'l', て: 't', と: 'dt',
-  な: 'tfdt', に: 'htt', ぬ: 'tt', ね: 'tt', の: 'l', は: 'htt', ひ: 't', ふ: 'dhfd', へ: 't', ほ: 'httt',
+  な: 'tfdt', に: 'htt', ぬ: 'tt', ね: 'tt', の: 'l', は: 'htt', ひ: 't', ふ: 'dhhd', へ: 't', ほ: 'httt',
   ま: 'ttt', み: 'fl', む: 'tfd', め: 'tl', も: 'ltt', や: 'hdt', ゆ: 'll', よ: 'tt', ら: 'dl', り: 'hl',
   る: 't', れ: 'tu', ろ: 'l', わ: 'tl', ゐ: 't', ゑ: 't', を: 'ttt', ん: 'u',
   ア: 'll', イ: 'lt', ウ: 'ttl', エ: 'ttt', オ: 'thl', カ: 'hl', キ: 'ttt', ク: 'll', ケ: 'ltl', コ: 'tt',
@@ -177,6 +177,30 @@ function findCorners({ pts, len }) {
   return out;
 }
 
+/** The first `u` (0..1, by length) of a Bézier chain. */
+function cutAt(p, u) {
+  const segs = [];
+  let total = 0;
+  for (let k = 2; k < p.length; k += 6) {
+    const c = p.slice(k - 2, k + 6), f = flatten(c, 0.1);
+    let len = 0; const acc = [0];
+    for (let i = 1; i < f.length; i++) acc.push((len += Math.hypot(f[i][0] - f[i - 1][0], f[i][1] - f[i - 1][1])));
+    segs.push({ c, len, acc }); total += len;
+  }
+  let left = total * u; const out = [p[0], p[1]];
+  for (const { c, len, acc } of segs) {
+    if (left >= len) { out.push(...c.slice(2)); left -= len; continue; }
+    if (left < 0.05) break;
+    const t = acc.findIndex((a) => a >= left) / (acc.length - 1), mix = (a, b) => a + (b - a) * t;
+    for (const [i, q] of [0, 1].map((o) => [o, [c[o], c[o + 2], c[o + 4], c[o + 6]]])) {
+      const a = mix(q[0], q[1]), b = mix(q[1], q[2]), d = mix(q[2], q[3]), e = mix(a, b), f = mix(b, d), g = mix(e, f);
+      if (i === 0) out.push(a, 0, e, 0, g, 0); else { const n = out.length; out[n - 5] = a; out[n - 3] = e; out[n - 1] = g; }
+    }
+    break;
+  }
+  return out;
+}
+
 /** Distance from a point to the nearest stroke already on the paper. */
 function touches(all, si, p) {
   let best = 99;
@@ -217,8 +241,13 @@ function compileGlyph(c, svg) {
   const ends = HAND[c]?.ends ?? (kanji ? strokes.map((s) => TYPE_ENDS[s.type[0]] ?? '?').join('') : kanaEnds(c, strokes.length));
   if (ends.length !== strokes.length || ends.includes('?')) throw new Error(`${c}: ${strokes.length} strokes, endings "${ends}" (${strokes.map((s) => s.type)})`);
 
-  const even = strokes.map((s) => evenly(s.path));
   const n = strokes.length;
+  // KanjiVG lets some kana dots curl back towards the next stroke. Under a real brush that turns into a blob: cut the curl.
+  strokes.forEach((s, i) => {
+    const e = evenly(s.path), curl = findCorners(e).at(-1), left = curl && (1 - curl.u) * e.len;
+    if (curl && ((ends[i] === 'd' && left < 9 && curl.turn > 0.95) || (/[ただ]/.test(c) && i === 2))) s.path = cutAt(s.path, curl.u);
+  });
+  const even = strokes.map((s) => evenly(s.path));
   // Overall weight: the more strokes, the finer the brush; then nobody may crowd a neighbour.
   let base = kanji ? Math.max(4.6, 11.0 - 0.36 * n) : isHira(c) ? 8.6 : isKata(c) ? 9.4 : 7.4;
   if (isSmall(c)) base *= 0.8;
@@ -229,7 +258,7 @@ function compileGlyph(c, svg) {
     if (!kanji && (e === 'd' || e === 'o') && i >= n - 2 && c.normalize('NFD').length > 1) w *= e === 'o' ? 0.5 : 0.74; // ゛ ゜
     else if (e === 'o') w *= 0.62;
     const pts = even[i].pts, head = touches(even, i, pts[0]), tail = touches(even, i, pts.at(-1));
-    return { path: s.path, end: e, w, corners: findCorners(even[i]).slice(0, 7), startsOn: head < 0.36 * w, startsNear: head < 0.9 * w, endsOn: tail < 0.45 * w };
+    return { path: s.path, end: e, w, corners: findCorners(even[i]).slice(0, 7), len: even[i].len, startsOn: head < 0.36 * w, startsNear: head < 0.9 * w, endsOn: tail < 0.45 * w };
   });
   // One group per named element; split elements (kvg:part) are joined again.
   const merged = [];
@@ -251,7 +280,7 @@ const END = { t: 0, l: 1, r: 2, h: 3, u: 4, d: 5, o: 6, f: 7 };
 /** Strokes that begin on another stroke grow out of it; ㇏ starts with the bare tip; kana are laid in gently. */
 function startOf(c, s) {
   if (s.end === 'r') return START.thin;
-  if (s.end === 'd') return START.press;
+  if (s.end === 'd') return isHira(c) ? START.soft : START.press;
   if (s.startsOn) return START.join;
   if (isHira(c) || s.end === 'o' || s.startsNear) return START.soft;
   return START.press;
