@@ -232,9 +232,9 @@ export class App {
     this.uniforms();
     if (c && open) {
       c.matrices();
-      const sh = p.shadows, live = c.castLive.children.length > 0;
+      const sh = p.shadows, sun = U.uDay2.value.x > 0, live = sun && c.castLive.children.length > 0;      // mood.cast 0: nobody would see a shadow
       if (live) sh.follow(this.cam.target ? this.cam.target.pos : this.player.pos, this.liveReach); else sh.noDynamic();
-      if (sh.dirty && !p.lean.dry) sh.drawStatic(c.castStill, c.bounds);
+      if (sun && sh.dirty && !p.lean.dry) sh.drawStatic(c.castStill, c.bounds);
       if (live) sh.drawDynamic(c.castLive);
       p.world(c.scene, c.paint, c.ink, this.eye);
     }
