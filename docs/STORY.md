@@ -642,7 +642,7 @@ Speech is shown, never a voice. Stone: one sign at a time. River and Lantern: wh
 | Chika | points at her, does not know, pins on the badge with empty sockets | アナタ… ヨシ！ | anata… yoshi! | あなた with corners; as many sockets as her name has signs. The mark 名 on it has lost its lower half |
 | Chika | points at the fox | テガミ、ヨシ！ | tegami, yoshi! | seed 12 |
 | framed bill | on Beru's wall | ハシ | hashi | two sounds she already owns, with corners |
-| Moka | tries to say what he sells | コーーー… ヒー。 | kooo… hii | ー is a sound that goes on |
+| Moka | tries to say what he sells | コーーー… ヒー。 | koooo… hii | ー is a sound that goes on |
 | Moka | sees her shiver | サムイ？ コーヒー、ノム？ | samui? koohii, nomu? | *cold*, *drink*: a line of the Letter |
 | Karel | half mended, then well | ガタガタ → ピカピカ | gatagata → pikapika | sound words as a health meter |
 | presents under the tree | name tags | チカへ · タロへ · テガミへ · ノエルへ | …e | へ *to*, with names: the envelope is prepared |

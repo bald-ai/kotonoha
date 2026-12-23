@@ -6,30 +6,17 @@
  * Every word can be pointed at: what she knows about it comes up by itself (sign card).
  */
 import type { Anchor, Said, SayLine } from '../game/ports';
-import { beats, toRomaji } from '../lang';
+import { heardBeats, toRomaji } from '../lang';
 import { inkGlyph } from './brush';
 import { onKeys, readingTime, type Desk } from './desk';
 import { button, el, leave, svg } from './dom';
 import { settings } from './settings';
 
 interface Beat { text: string; sound: string; end: boolean }
-const MARKS = /[。、！？!?…「」・\s\u2009]/;
 
-/** Signs of a line, grouped by sound. Romaji is dealt out over the beats so that both lines light up together. */
+/** Signs of a line, grouped by sound, with what is really heard on each: に·わ·に·は is ni·wa·ni·wa in the garden. src/lang knows how. */
 function split(line: SayLine): Beat[][] {
-  const out: Beat[][] = [];
-  // A comma or a full stop ends a word just like a space does: ドア、ヨシ！
-  for (const word of line.text.replace(/([、。！？…])(?=[^、。！？…」\s])/g, '$1 ').split(/[\s\u2009\u3000]+/)) {
-    if (!word) continue;
-    const row: Beat[] = []; let sofar = '', plain = '';
-    for (const b of beats(word)) {
-      if (MARKS.test(b)) { if (row.length) row[row.length - 1].text += b; else row.push({ text: b, sound: '', end: false }); continue; }
-      plain += b; const now = toRomaji(plain), s = now.startsWith(sofar) ? now.slice(sofar.length) : now.slice(-2); sofar = now;
-      row.push({ text: b, sound: s, end: false });
-    }
-    if (row.length) { row[row.length - 1].end = true; out.push(row); }
-  }
-  return out;
+  return heardBeats(line.text, line.romaji || undefined).map((w) => w.map((b, i) => ({ text: b.text, sound: b.sound, end: i === w.length - 1 })));
 }
 
 const RIBBON = 'M2 26C14 12 26 9 50 13S88 20 98 8L95 50 98 74C86 88 70 84 50 80S14 78 2 92L6 58Z';
@@ -62,7 +49,6 @@ export class Speech {
     // Only sound, no writing: 'tegami ga iru!' for somebody who has not learned to see it yet.
     const heard = line.romaji ?? '';
     if (!rows.length && heard) { for (const part of heard.split(' ')) { const w = el('span', 'say-word'); const c = el('span', 'say-beat only', el('span', 'say-sound', part)); w.append(c); lamps.push(c); body.append(w); } }
-    else if (heard && kind !== 'stone') { const own = rows.map((r) => r.map((b) => b.sound).join('')).join(' '); if (own !== heard.replace(/[!?.,…]/g, '').trim()) this.retune(body, heard); }
     const long = lamps.length > 13, ribbon = long ? RIBBON_LONG : RIBBON;
     if (long) box.classList.add('long');
     if (kind === 'river') box.append(svg('0 0 100 100', `<path class="rb-shade" d="${ribbon}"/><path class="rb-back" d="${ribbon}"/><path class="rb-line" d="${long ? 'M3 20C20 11 34 9 52 12S84 16 97 10' : 'M4 34C20 22 34 19 52 23S84 29 96 20'}"/>`, 'say-ribbon stretch'));
@@ -107,24 +93,6 @@ export class Speech {
     if (line.hold === 'click') return;
     await d.wait(typeof line.hold === 'number' ? line.hold : Math.max(1.6, readingTime(line.romaji ?? toRomaji(line.text)) * 0.8));
     said.close();
-  }
-  /** Particles are written one way and heard another: put what is really heard under each word. */
-  private retune(body: HTMLElement, heard: string): void {
-    const parts = heard.split(/\s+/), words = [...body.children] as HTMLElement[];
-    if (parts.length < words.length) return;
-    // A particle stands alone in romaji ("neko wa") but sticks to its word in writing (ねこは): give its last beat the sound that is heard.
-    let k = 0;
-    for (const w of words) {
-      const sounds = [...w.querySelectorAll<HTMLElement>('.say-sound')], own = sounds.map((s) => s.textContent ?? '').join(''); let got = parts[k++]?.replace(/[!?.,…]/g, '') ?? '';
-      if (got === own) continue;
-      // Eat further romaji words while they still spell what is written (suki + desu = すきです); the first one that differs is a particle.
-      while (own !== got && parts[k] !== undefined) {
-        const tail = parts[k].replace(/[!?.,…]/g, '');
-        if (own.startsWith(got + tail)) { got += tail; k++; continue; }
-        if (sounds.length > 1 && own.startsWith(got)) { sounds[sounds.length - 1].textContent = tail; k++; }
-        break;
-      }
-    }
   }
   closeAll(): void { for (const s of this.open.slice()) s.close(); }
 }

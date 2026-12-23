@@ -12,10 +12,13 @@ export const KNOWN_BEFORE_MARKET = {
   full: ['スタート', 'ストップ', 'ドア', 'ライト', 'ベル', 'カワ', 'ツキ', 'ヤマ', 'チカ', 'カメラ', 'ピアノ', 'コーヒー', 'ホテル'],
 } as const;
 
-/** Everything with letters on it that is in the picture during the last scene of the act, whatever her name is. */
+/**
+ * Everything with letters on it that is in the picture during the last scene of the act, whatever her name is.
+ * The hut's トイレ hangs there too, but it is left out on purpose: nobody's name is spelled by the toilet.
+ */
 export const MARKET_FIXED = {
-  spine: ['クリスマス', 'メリークリスマス', 'スタート', 'トイレ', 'コーヒー', 'ココア', 'ケーキ', 'スープ', 'トースト', 'アイス', 'モカ', 'チカ', 'タロ', 'ノエル', 'テガミ'],
-  full: ['クリスマス', 'メリークリスマス', 'スタート', 'トイレ', 'コーヒー', 'ココア', 'ケーキ', 'スープ', 'トースト', 'アイス', 'モカ', 'チカ', 'タロ', 'ノエル', 'テガミ', 'カメラ', 'ピアノ', 'ホテル', 'スライド', 'ロボット', 'カレル'],
+  spine: ['クリスマス', 'メリークリスマス', 'スタート', 'コーヒー', 'ココア', 'ケーキ', 'スープ', 'トースト', 'アイス', 'モカ', 'チカ', 'タロ', 'ノエル', 'テガミ'],
+  full: ['クリスマス', 'メリークリスマス', 'スタート', 'コーヒー', 'ココア', 'ケーキ', 'スープ', 'トースト', 'アイス', 'モカ', 'チカ', 'タロ', 'ノエル', 'テガミ', 'カメラ', 'ピアノ', 'ホテル', 'スライド', 'ロボット', 'カレル'],
 } as const;
 
 /** Goods that fill up the stalls, in this order. */
@@ -144,7 +147,7 @@ const MORE: ReadonlyArray<readonly [string, string, string]> = [
   ['ハンガー', 'hangaa', 'hanger'], ['バー', 'baa', 'bar'], ['サイ', 'sai', 'rhinoceros'], ['イチ', 'ichi', 'one'], ['ドッグ', 'doggu', 'dog'], ['ホット', 'hotto', 'hot'],
   ['ティー', 'tii', 'tea'], ['トイ', 'toi', 'toy'], ['クリーム', 'kuriimu', 'cream'], ['ナナ', 'nana', 'seven'], ['ミル', 'miru', 'look'], ['オン', 'on', 'on'], ['タイ', 'tai', 'sea bream'],
   ['ヘリ', 'heri', 'helicopter'], ['アナ', 'ana', 'hole'], ['カン', 'kan', 'tin can'], ['ツリ', 'tsuri', 'fishing'], ['ドラ', 'dora', 'gong'], ['クシ', 'kushi', 'comb'], ['ロバ', 'roba', 'donkey'],
-  ['レタス', 'retasu', 'lettuce'], ['マスク', 'masuku', 'mask'], ['コマ', 'koma', 'spinning top'], ['タキ', 'taki', 'waterfall'], ['ソリ', 'sori', 'sledge'], ['タオル', 'taoru', 'towel'],
+  ['レタス', 'retasu', 'lettuce'], ['マスク', 'masuku', 'mask'], ['コマ', 'koma', 'spinning top'], ['タキ', 'taki', 'waterfall'], ['ソリ', 'sori', 'sledge'], ['タオル', 'taoru', 'towel'], ['カラ', 'kara', 'empty'], ['アノ', 'ano', 'um…'],
 ];
 
 /**
@@ -186,6 +189,10 @@ export const SIGN_WORDS: ReadonlyArray<{ from: string; to: string; romaji: strin
   { from: 'カメラ', to: 'カメ', romaji: 'kame', meaning: 'turtle', how: 'out' },
   { from: 'トマト', to: 'マト', romaji: 'mato', meaning: 'target', how: 'out' },
   { from: 'トイレ', to: 'トイ', romaji: 'toi', meaning: 'toy', how: 'out' },
+  { from: 'トイレ', to: 'トマレ', romaji: 'tomare', meaning: 'stop', how: 'swap' }, // it is painted on every stop line in Japan: 止まれ
+  { from: 'トラレ', to: 'トラ', romaji: 'tora', meaning: 'tiger', how: 'out' },
+  { from: 'カメラ', to: 'カラ', romaji: 'kara', meaning: 'empty', how: 'out' },
+  { from: 'ピアノ', to: 'アノ', romaji: 'ano', meaning: 'um…', how: 'out' }, // あの…, what you say before you dare to ask something
   { from: 'スタート', to: 'スター', romaji: 'sutaa', meaning: 'star', how: 'out' },
   { from: 'スキー', to: 'スキ', romaji: 'suki', meaning: 'I like you', how: 'out' },
   { from: 'スキ', to: 'キス', romaji: 'kisu', meaning: 'kiss', how: 'move' },

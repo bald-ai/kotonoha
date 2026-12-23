@@ -4,7 +4,7 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-1111 entries.
+1117 entries.
 
 ## Signs she has to work out: met, confirmed, used again
 Gathered from the act designs. GATE B5: at least two situations before a sign is confirmed, and one place later where it comes back.
@@ -233,12 +233,14 @@ On the twelve-place spine; the last column is its home in the full game.
 | テガミ？ | tegami? | Tegami? // later: A letter? | a3.cablecar, Chika |
 | アナタハ？ | anata wa? | And you? | a3.cablecar, Chika |
 | ワン！ | wan! | one! | a3.cablecar, Beru |
+| チカ、ヨシ！ | chika, yoshi! | Chika, good! | a3.cablecar, Chika, pointing at herself |
 | ドア、ヨシ！ ライト、ヨシ！ ベル、ヨシ！ | doa, yoshi! raito, yoshi! beru, yoshi! | Door, good! Lamp, good! Bell, good! | a3.cablecar, Chika |
 | アナタ… ヨシ！ | anata… yoshi! | You… good! | a3.cablecar, Chika |
 | テガミ、ヨシ！ | tegami, yoshi! | Tegami, good! // later: Letter, good! | a3.cablecar, Chika |
+| カワ… ツキ… ヤマ… | kawa… tsuki… yama… | River… Moon… Mountain… | a3.cablecar, Chika, calling out the stops |
 | ハイ！ | hai! | Yes! | a3.cablecar, Beru |
 | ハシ | hashi | chopsticks, or a bridge | a3.cablecar, framed bill |
-| コーーー… ヒー。 | kooo… hii. | cooof… fee. | a3.street, Moka |
+| コーーー… ヒー。 | koooo… hii. | cooof… fee. | a3.street, Moka |
 | サムイ？ コーヒー、ノム？ | samui? koohii, nomu? | Cold? Want some coffee? | a3.street, Moka |
 | ガタガタ | gatagata | rattle, rattle | a3.robot, Karel |
 | ピカピカ | pikapika | shining, good as new | a3.robot, Karel |
@@ -1226,6 +1228,10 @@ On the twelve-place spine; the last column is its home in the full game.
 | カメラ → カメ | kame | turtle | lamp out |
 | トマト → マト | mato | target | lamp out |
 | トイレ → トイ | toi | toy | lamp out |
+| トイレ → トマレ | tomare | stop | lamp swap |
+| トラレ → トラ | tora | tiger | lamp out |
+| カメラ → カラ | kara | empty | lamp out |
+| ピアノ → アノ | ano | um… | lamp out |
 | スタート → スター | sutaa | star | lamp out |
 | スキー → スキ | suki | I like you | lamp out |
 | スキ → キス | kisu | kiss | lamp move |

@@ -326,6 +326,26 @@ test('order slips', () => {
   });
 });
 
+test('heard beats: under every sign stands what is really heard, for every line anybody says', () => {
+  const letters = (x) => x.toLowerCase().replace(/[^a-z]/g, '');
+  const many = new Set(['st.kawa', 'st.tsuki', 'st.yama']); // three scripts, one sound
+  for (const l of [...L.LINES, ...L.PHRASES]) {
+    if (!l.romaji || l.id === 'iroha') continue;
+    const rows = L.heardBeats(l.text, l.romaji);
+    assert.equal(rows.flat().map((b) => b.text).join(''), l.text.replace(/[\s\u2009\u3000]/g, ''), `${l.id}: every sign is there once`);
+    if (!many.has(l.id)) assert.equal(letters(rows.flat().map((b) => b.sound).join('')), letters(l.romaji), l.id);
+    for (const b of rows.flat()) assert.match(b.sound, /^[a-z']+$|^$/, `${l.id}: ${b.text} has no sound in letters`);
+  }
+  const show = (t, r) => L.heardBeats(t, r).map((w) => w.map((b) => b.sound).join('-')).join(' ');
+  assert.equal(show('にわにはにわにわとりがいる', 'niwaniwaniwaniwatorigairu'), 'ni-wa-ni-wa-ni-wa-ni-wa-to-ri-ga-i-ru');
+  assert.equal(show('コーーー… ヒー。', 'koooo… hii.'), 'ko-o-o-o hi-i');
+  assert.equal(show('言葉は 小さい 葉。'), 'kotoba-wa chii-sa-i ha');
+  assert.equal(show('きって'), 'ki-t-te');
+  assert.equal(show('はなは はと'), 'ha-na-wa ha-to');
+  assert.equal(show('かわへ'), 'ka-wa-e');
+  assert.deepEqual(L.heardBeats('…'), [[{ text: '…', sound: '' }]]);
+});
+
 test('voice: on-screen English keeps to the style guide of STORY.md §3', () => {
   const teacher = /\b(learn|lesson|study|practise|practice|correct|wrong|well done|good job|try again|vocabulary|kanji|hiragana|katakana|particle|destiny|ancient|whisper)\b/i;
   const check = (where, text) => {
