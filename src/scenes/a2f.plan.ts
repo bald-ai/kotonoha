@@ -13,7 +13,7 @@ import type { Shot } from '../core/camera';
 import type { V2, V3 } from '../kit/geo';
 
 export const SHOTS = {
-  main: { look: [0, 6.2, 0], yaw: 0, pitch: -4, fov: 28, frame: [30, 16.9], parallax: 0.5, tall: { look: [0, 9.2, 0], frame: [25, 34] } },
+  main: { look: [0, 6.2, 0], yaw: 0, pitch: -4, fov: 28, frame: [30, 16.9], parallax: 0.5, tall: { look: [0, 15.2, 0], frame: [25, 34] } },
   /** The tube, two square holes, and three frogs who all hold the same match. */
   tube: { look: [-2.75, 1.72, -4.4], yaw: 4, pitch: 5, fov: 26, frame: [11.4, 6.42], parallax: 0.5 },
   /** Two old neighbours. */

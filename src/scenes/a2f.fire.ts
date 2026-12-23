@@ -31,11 +31,12 @@ const VERT = COMMON + /* glsl */ `
 in vec3 position; in vec4 iP; in vec4 iD; in vec4 iE; in vec4 iC;    // centre, birth · way it goes, kind · life, width, seed, angle · hue, brightness, hold, length
 uniform mat4 viewMatrix, projectionMatrix; uniform vec3 uEye; uniform float uTime; uniform vec2 uOut;
 out vec2 vP; out vec4 vC; out vec4 vK; out float vDep; out vec3 vW;
+float fit;                                                    // on an upright screen the evening moves together, so that all five of a row are in the picture
 vec3 ride(float t) {
-  float k = iD.w; vec3 p = iP.xyz;
+  float k = iD.w; vec3 p = vec3(iP.x * fit, iP.yz);
   if (k < .5) { p += iD.xyz * (1. - exp(-t * 2.1)); p.y -= (.30 + .55 * iC.z) * t * t; p.x += .10 * sin(t * 2. + iE.z * 40.) * t; }                        // a ray: thrown, held by the air, then only heavy
-  else if (k < 1.5) { float u = min(t / .46, 1.), e = 1. - (1. - u) * (1. - u) * (1. - u), h = max(t - iC.z - iE.z * .5, 0.); p += iD.xyz * e; p.y += .10 * min(t, iC.z) - (.30 + .55 * iE.z) * h * h * 1.6; p.x += h * (iE.z - .5) * .5; }   // a piece of a sign
-  else if (k < 2.5) { float u = clamp(1. + t / iC.z, 0., 1.), e = 1. - (1. - u) * (1. - u); p = mix(uMuz, iP.xyz, vec3(e)); p.x += .22 * sin(u * 9. + iE.z * 6.) * u * (1. - u) * 2.; }        // on its way up
+  else if (k < 1.5) { float u = min(t / .46, 1.), e = 1. - (1. - u) * (1. - u) * (1. - u), h = max(t - iC.z - iE.z * .5, 0.); p += iD.xyz * e * fit; p.y += .10 * min(t, iC.z) - (.30 + .55 * iE.z) * h * h * 1.6; p.x += h * (iE.z - .5) * .5; }   // a piece of a sign
+  else if (k < 2.5) { float u = clamp(1. + t / iC.z, 0., 1.), e = 1. - (1. - u) * (1. - u); p = mix(uMuz, p, vec3(e)); p.x += .22 * sin(u * 9. + iE.z * 6.) * u * (1. - u) * 2.; }        // on its way up
   else if (k < 3.5) { p += iD.xyz * (1. - exp(-t * 1.6)); p.y -= .42 * t * t * .5; p.x += .3 * sin(t * 1.3 + iE.z * 30.); }                                    // glitter
   return p;
 }
@@ -44,11 +45,11 @@ vec3 lay(vec3 m) {                                                              
   m.y = min(m.y, -.05); return uEye + (m - uEye) * (uEye.y / (uEye.y - m.y)) + vec3(0., .06, 0.);
 }
 void main() {
-  float t = uShow.x - iP.w, k = iD.w, life = iE.x, from = k > 1.5 && k < 2.5 ? -iC.z : 0.; vP = position.xy; vK = vec4(k, iE.z, t, iC.x); vC = vec4(0.); vW = vec3(0.); vDep = 1.;
+  fit = clamp((uEye.z - iP.z) / projectionMatrix[0][0] / 24.2, .45, 1.); float t = uShow.x - iP.w, k = iD.w, life = iE.x, from = k > 1.5 && k < 2.5 ? -iC.z : 0.; vP = position.xy; vK = vec4(k, iE.z, t, iC.x); vC = vec4(0.); vW = vec3(0.); vDep = 1.;
   if (t < from || t > life || uShow.z < .002) { gl_Position = vec4(2., 2., 2., 1.); return; }
   bool mir = uShow.y > .5; vec3 A, B; float w = iE.y, a = iC.y;
-  if (k > 3.5) { A = B = iP.xyz; a *= exp(-t * 2.4) * smoothstep(0., .05, t); w *= 1. + t * .8; }
-  else if (k > .5 && k < 1.5) { vec3 q = ride(t), d = vec3(cos(iE.w), sin(iE.w), 0.) * iC.w; float u = min(t / .46, 1.); d = mix(iD.xyz * .10, d, u * u); float h = max(t - iC.z, 0.); d = mix(d, vec3(0., .16, 0.), min(h * 1.2, 1.)); A = q - d; B = q + d; a *= smoothstep(0., .08, t) * (1. - smoothstep(iC.z, life, t)) * (.80 + .20 * sin(uTime * 11. + iE.z * 90.)); }
+  if (k > 3.5) { A = B = vec3(iP.x * fit, iP.yz); a *= exp(-t * 2.4) * smoothstep(0., .05, t); w *= 1. + t * .8; }
+  else if (k > .5 && k < 1.5) { vec3 q = ride(t), d = vec3(cos(iE.w), sin(iE.w), 0.) * iC.w * fit; float u = min(t / .46, 1.); d = mix(iD.xyz * .10, d, u * u); float h = max(t - iC.z, 0.); d = mix(d, vec3(0., .16, 0.), min(h * 1.2, 1.)); A = q - d; B = q + d; a *= smoothstep(0., .08, t) * (1. - smoothstep(iC.z, life, t)) * (.80 + .20 * sin(uTime * 11. + iE.z * 90.)); }
   else { float tail = k < .5 ? min(t, iC.w * (1. + t * .25)) : k < 2.5 ? .22 : .05; A = ride(max(t - tail, from)); B = ride(t); float u = t / life; a *= k < .5 ? smoothstep(1., .35, u) : k < 2.5 ? 1. - smoothstep(-.12, .0, t) : (1. - u) * step(.35, fract(iE.z * 7. + uTime * (3. + 4. * iE.z))); if (k < .5) w *= mix(1.15, .55, u); }
   if (mir) { A = lay(A); B = lay(B); a *= k > 3.5 ? .30 : .62; w *= k > 3.5 ? 1. : 1.5; }
   vec4 va = viewMatrix * vec4(A, 1.), vb = viewMatrix * vec4(B, 1.); vec2 d = vb.xy / -vb.z - va.xy / -va.z; float L = length(d); d = L > 1e-6 ? d / L : vec2(0., 1.); vec2 n = vec2(-d.y, d.x);
