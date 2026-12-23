@@ -9,6 +9,7 @@
 //   node tools/dry.mjs a1s1 --random 30     blind guessing: how many tries does each set of tags take?
 //   node tools/dry.mjs a1s1 --wild 600      ten minutes of nonsense
 //   node tools/dry.mjs --all [--reload]     the whole climb from the cover, then both ledgers
+//   node tools/dry.mjs a1s1 --garbage       who makes garbage while she stands still: bytes per frame by function (GATE B8: 4096)
 //   node tools/dry.mjs a1s1 --read          also prints everything that was said, shown and stamped, with the time
 //   --verbose  --ledger  --keep  --until n  --size 1280x720  --touch  --json file  --profile (where the time goes)
 import fs from 'node:fs';
@@ -23,8 +24,8 @@ if (isMainThread) { if (process.argv[1] && path.resolve(process.argv[1]) === me)
 // ───────────────────────────────────────────────────────────────── one game, in a thread of its own: closing the page gives everything back
 
 async function page() {
-  const { file, hash, size: [w, h], saved, touch } = workerData, { FakeGL, world } = await import('../test/_stage.mjs');
-  FakeGL.prototype.linkProgram = function () { /* nobody looks at the picture: no need to read the shaders */ };
+  const { file, hash, size: [w, h], saved, touch, draw } = workerData, { FakeGL, world } = await import('../test/_stage.mjs');
+  if (!draw) FakeGL.prototype.linkProgram = function () { /* nobody looks at the picture: no need to read the shaders */ };
   const at = world({ hash, w, h, saved: new Map(saved) }), said = [];
   const say = (x) => (x instanceof Error ? x.stack.split('\n').slice(0, 4).join(' ') : typeof x === 'string' ? x : JSON.stringify(x));
   for (const k of ['error', 'warn']) console[k] = (...a) => { said.push((k === 'warn' ? 'warning: ' : '') + a.map(say).join(' ')); };
@@ -47,6 +48,16 @@ async function page() {
       switch (name) { case 'join': return game.join(a); case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
     },
     close: () => { at.fire(at.window, 'pagehide'); return [...at.saved]; },
+    /** Bytes per frame by function, after the compiler has had its few thousand calls. */
+    garbage: async (warm, frames) => {
+      const { Session } = await import('node:inspector/promises'), run = async (n) => { for (let i = 0; i < n; i++) { app.frame(1 / 60, true); if (i % 30 === 0) await at.settle(0); } };
+      await run(warm); await new Promise((r) => { setTimeout(r, 400); }); await run(300);
+      const v = new Session(); v.connect(); await v.post('HeapProfiler.enable'); await v.post('HeapProfiler.startSampling', { samplingInterval: 512, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+      for (let i = 0; i < frames; i++) app.frame(1 / 60, true);
+      const { profile } = await v.post('HeapProfiler.stopSampling'), by = {}; v.disconnect();
+      const walk = (n, up) => { const c = n.callFrame, k = `${c.functionName || '(nameless)'}|${c.lineNumber + 1}|${up}`; if (n.selfSize && (c.url.includes('game.mjs') || !c.url)) by[k] = (by[k] ?? 0) + n.selfSize; for (const m of n.children) walk(m, c.functionName || '?'); }; walk(profile.head, '');
+      return Object.entries(by).map(([k, x]) => [...k.split('|'), x / frames]).sort((a, b) => b[3] - a[3]);
+    },
   };
   parentPort.on('message', async ([n, name, a]) => { try { parentPort.postMessage([n, await can[name](...a)]); } catch (e) { parentPort.postMessage([n, null, say(e)]); } });
   parentPort.postMessage([0]);
@@ -66,10 +77,10 @@ async function bundle(scenes = null) {
   return file;
 }
 /** Opens games from a bundle: session(scene, { fresh }) like the one in tools/bot.mjs. scenes = only these places are in it, as in a release. */
-export async function player({ size = [1280, 720], touch = false, verbose = null, scenes = null } = {}) {
+export async function player({ size = [1280, 720], touch = false, verbose = null, scenes = null, draw = false } = {}) {
   const { steps, Stuck } = await import('./player.mjs'), file = await bundle(scenes);
   const start = (hash, saved) => new Promise((ok, no) => {
-    const w = new Worker(me, { workerData: { file, hash, size, touch, saved }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
+    const w = new Worker(me, { workerData: { file, hash, size, touch, saved, draw }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
     w.on('message', ([k, x, err]) => { if (k === 0) { ok(ask); return; } const q = open.get(k); open.delete(k); if (err) q[1](new Error(err)); else q[0](x); });
     w.on('error', (e) => { no(e); for (const q of open.values()) q[1](e); });
     const ask = (name, ...a) => new Promise((yes, bad) => { open.set(++n, [yes, bad]); w.postMessage([n, name, a]); }); ask.stop = () => w.terminate();
@@ -87,7 +98,7 @@ export async function player({ size = [1280, 720], touch = false, verbose = null
       call: (name, a) => ask('call', name, a),
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); },
       close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
-      buttons: () => ask('buttons'),
+      buttons: () => ask('buttons'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
     };
     steps(b); void verbose;
     if (!scene) await b.enter();
@@ -96,8 +107,14 @@ export async function player({ size = [1280, 720], touch = false, verbose = null
 }
 async function main() {
   const { args } = await import('./chrome.mjs'), { command } = await import('./player.mjs'), o = args(), t0 = Date.now();
-  const make = await player({ size: String(o.size ?? '1280x720').split('x').map(Number), touch: !!o.touch }), all = [];
+  const make = await player({ size: String(o.size ?? '1280x720').split('x').map(Number), touch: !!o.touch, draw: !!o.garbage }), all = [];
   const session = async (...a) => { const b = await make(...a); all.push(b); return b; };
+  if (o.garbage) { // standing in the finished picture: who makes garbage? docs/GATE.md B8 allows 4096 bytes per frame
+    const b = await make(o._[0], { fresh: true }); await b.settle(); const rows = await b.garbage(Number(o.warm ?? 6000), 600), sum = rows.reduce((n, r) => n + r[3], 0);
+    const lines = fs.readFileSync(b.file, 'utf8').split('\n'), home = (l) => { for (let i = Number(l) - 1; i >= 0; i--) { const m = /^\/\/ (src\/\S+|node_modules\/\S+)/.exec(lines[i]); if (m) return m[1]; } return ''; };
+    console.log(`${o._[0]}: ${Math.round(sum)} bytes per frame`); for (const [f, l, up, x] of rows.slice(0, 24)) if (x >= 8) console.log(`${String(Math.round(x)).padStart(7)}  ${f}  < ${up}   ${home(l)}`);
+    await b.close(); console.log(`(${((Date.now() - t0) / 1000).toFixed(1)} s)`); return sum > 4096 ? 1 : 0;
+  }
   const code = await command(o, { name: 'dry', session, sets: async () => (await import('../test/_load.mjs')).load('src/game/sets.ts') });
   for (const b of all) await b.close().catch(() => {});
   if (o.read) for (const b of all) for (const l of b.read) console.log(l);

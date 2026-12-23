@@ -57,9 +57,14 @@ export class Store {
   /** A module's own saved object. Missing fields are filled in from init(), so old saves keep working. Ask again after a load. */
   section<T extends object>(name: string, init: () => T): T {
     const have = this.data.sec[name];
-    if (have && typeof have === 'object') { const d = init() as Record<string, unknown>, h = have as Record<string, unknown>; for (const k in d) if (!(k in h)) h[k] = d[k]; return have as T; }
-    const v = init(); this.data.sec[name] = v; return v;
+    if (have && typeof have === 'object') {
+      if (this.whole.get(have) !== init) { const d = init() as Record<string, unknown>, h = have as Record<string, unknown>; for (const k in d) if (!(k in h)) h[k] = d[k]; this.whole.set(have, init); }
+      return have as T;
+    }
+    const v = init(); this.data.sec[name] = v; this.whole.set(v, init); return v;
   }
+  /** Sections that have been filled in, and by whom: asking again costs nothing. */
+  private readonly whole = new WeakMap<object, () => object>();
 
   get scene(): string { return this.data.scene; }
   get spawn(): string { return this.data.spawn; }
