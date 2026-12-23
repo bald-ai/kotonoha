@@ -10,3 +10,4 @@
 8. Final report to the lead: at most 200 words, plain facts: what works, what doesn't, where it is, what you'd do next. Details belong in files under `docs/`. Never claim something you did not verify.
 9. Time is real: check `date`. Don't pad, don't fake.
 10. **Mail.** Agents cannot message each other directly. To tell a colleague something, append one or two lines to `/home/claude/mail/<name>.md` (names: engine look stage nature chars ink audio lang story systems ui design1..4, and scene builders by scene id). Read your own file every time you land and before you finish. Copy times from `date`.
+11. **The machine is full (more than 25 people on 2 cores).** Iterate on pictures at 1000x562 or smaller, go to 1600x900 only for judging a finished step. Batch several cameras or states into one browser run instead of starting Chrome again. Run your own tests, not everybody's, while working; land.sh runs them all. Kill leftovers.
