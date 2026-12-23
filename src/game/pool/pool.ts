@@ -122,7 +122,7 @@ export class EchoPool {
   /** She leans over the water. Resolves when she has straightened up again. */
   async visit(): Promise<void> {
     if (this.open) return; this.open = true; this.leaving = false; const c = this.ctx, w = this.o.water;
-    game.ui.dismiss(); const p = c.player, s = this.o.stand(); void p.walkTo(s, { face: w.at }); this.hand.lookAt(null);
+    game.ui.dismiss(); this.over = game.closeUp(() => this.leave()); const p = c.player, s = this.o.stand(); void p.walkTo(s, { face: w.at }); this.hand.lookAt(null);
     void c.cam.play(this.o.shot, this.o.size > 2 ? 1.6 : 1.2); audio.sfx('pool'); w.stir = 0.35;
     await c.wait(this.o.size > 2 ? 1.1 : 0.75); await this.opened?.();
     const x0 = { x: 0, z: 0 }; let next: Asked | null = null;
@@ -136,7 +136,8 @@ export class EchoPool {
   }
   /** Ends the visit from outside, after the present answer. */
   leave(): void { this.leaving = true; if (this.asking) game.ui.dismiss(); }
-  private close(): void { const w = this.o.water; this.open = false; this.text = ''; this.stones.clear(); this.dropLeaf(); w.stir = 0; w.glow = 0; this.bub = 0; if (this.hand.up > 0.01 && !this.busy) void this.hand.sink(); const h = this.o.home; void this.ctx.cam.play(typeof h === 'function' ? h() : (h ?? 'main'), 1.4); audio.sfx('close', { gain: 0.5 }); this.closed?.(); this.g.progress(); }
+  private over: (() => void) | null = null;
+  private close(): void { const w = this.o.water; this.open = false; this.over?.(); this.over = null; this.text = ''; this.stones.clear(); this.dropLeaf(); w.stir = 0; w.glow = 0; this.bub = 0; if (this.hand.up > 0.01 && !this.busy) void this.hand.sink(); const h = this.o.home; void this.ctx.cam.play(typeof h === 'function' ? h() : (h ?? 'main'), 1.4); audio.sfx('close', { gain: 0.5 }); this.closed?.(); this.g.progress(); }
 
   private signs(): SignView[] { const out: SignView[] = []; for (const s of this.o.stones?.() ?? game.lex.kana().hira) out.push(game.lookup(s) ?? { glyph: s, script: 'hira', state: 'seen' }); return out; }
   private async ask(): Promise<Asked | null> {

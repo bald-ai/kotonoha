@@ -168,6 +168,9 @@ export class Stage {
     this.place = game.placeId(ctx);
     this.sheets = new Sheets(ctx, ink.atlas, o.sheets ?? 40);
     ctx.onUpdate((dt) => this.update(dt));
+    // The fox answers when one clicks on it (or on her bag, while it rides there), like the key H. When there is nothing to help with, it only keeps its distance.
+    const fox = game.foxMind, spot = new Vector3();
+    ctx.interact({ id: 'fox', at: { pos: spot }, lift: 0, r: 0.4, remote: true, pointer: true, quiet: true, get priority() { return fox.here ? 0 : -0.35; }, label: str('hud.fox'), when: () => game.stage === this && fox.ctx === ctx && fox.spot(spot), use: () => { ctx.after(0.02, () => { if (this.current()) this.askHelp(); else void fox.shy(); }); } });
     ctx.on('word:named', () => this.progress());
     if (o.warm) for (const c of o.warm) if (c.trim()) ink.atlas.slot(c);
   }
@@ -269,7 +272,8 @@ export class Stage {
   /** App.onClick: first say in every click on the picture. */
   click(i: Interactable | null, x: number, y: number): boolean {
     const held = game.held(), t = i ? this.things.get(i.id) : undefined;
-    if (this.asking && !t) game.ui.dismiss();
+    const asked = this.asking > 0;
+    if (asked && !t) game.ui.dismiss();
     const view = this.looking?.tag;                       // the use key on a looking stone means the one tag in that view, whatever stands next to her
     if (x < 0 && view?.active()) { if (held) { game.hold(null); void this.bring(view, held); } else if (!this.asking) void this.choose(view); return true; }
     if (held) {
@@ -280,7 +284,13 @@ export class Stage {
       game.hold(null);
       return !!this.looking;
     }
-    if (this.looking && !i) { const w = this.ctx.app.width; if (x < 0 || x < w * 0.07 || x > w * 0.93) void this.looking.leave(); return true; }
+    // A close view, and a click on nothing in particular. There is one thing to do here: which leaf? When it is done, or there never was one, she steps back.
+    // The edges always lead out, like the mark. (Where her head follows the pointer, a click in the middle belongs to looking.)
+    if (this.looking && !i) {
+      const w = this.ctx.app.width, l = this.looking;
+      if (x < w * 0.07 || x > w * 0.93) void l.leave(); else if (asked) return true; else if (view?.active()) void this.choose(view); else if (!l.def.update) void l.leave();
+      return true;
+    }
     return false;
   }
   /** She called something what it isn't. A known word makes it try for two seconds, an unknown one says nothing. */

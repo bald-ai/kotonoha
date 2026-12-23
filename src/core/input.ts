@@ -20,6 +20,8 @@ export class Input {
   ny = 0;
   /** A finger or button is down on the picture. */
   down = false;
+  /** How often the picture has been pressed. A quick tap can be over before the next frame: whoever waits for any click compares this. */
+  presses = 0;
   /** Seconds it has been down. */
   held = 0;
   /** Last pointer was a finger: targets get bigger, there is no hover. */
@@ -45,7 +47,7 @@ export class Input {
     on(el, 'pointerdown', (e) => {
       this.gesture();
       if (this.id >= 0 && this.id !== e.pointerId) return; // second finger
-      this.id = e.pointerId; this.move(e); this.touch = e.pointerType === 'touch'; this.down = true; this.held = 0;
+      this.id = e.pointerId; this.move(e); this.touch = e.pointerType === 'touch'; this.down = true; this.held = 0; this.presses++;
       if (e.button === 0 && !this.locked) this.onPress?.(this.x, this.y);
       try { el.setPointerCapture(e.pointerId); } catch { /* synthetic event */ }
     });

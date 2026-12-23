@@ -9,7 +9,7 @@ export async function play(b, { until = ['a4s4-home'], max = 500, idle = false, 
   for (; t < max; ) {
     const s = await b.st(), e = now(s), key = `${s.scene}:${e.now}`;
     if (key !== seen) {
-      n++; say?.(`${t.toFixed(1)} ${key} ${e.at ? JSON.stringify(e.at) : ''}`); seen = key; since = 0;
+      n++; say?.(`${t.toFixed(1)} ${key} ${e.at ? JSON.stringify(e.at) : ''}`); seen = key; since = 0; await b.step(0.8); await b.shot?.(`a4s4-${key}`);
       if (reload && n > 1 && !held && !pressed.has(key)) { // once at every moment: she may have to see the last one again
         pressed.add(key); await b.reopen(); await b.enter(); await b.step(0.5); const q = await b.st(); seen = `${q.scene}:${now(q).now}`; say?.(`   again: ${seen}`); }
     }

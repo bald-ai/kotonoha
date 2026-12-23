@@ -80,15 +80,18 @@ void main() { if (abs(vI - uK.x) > .5) discard; float L = vI > .5 ? ${L[1].toFix
     const key = (e: KeyboardEvent): void => { const w = e.key === ' ' || e.key === 'Enter', x = e.key === 'Escape'; if (!w && !x) return; e.preventDefault(); e.stopImmediatePropagation(); if (x) { if (e.type === 'keydown') rush = true; } else auto = e.type === 'keydown' || game.prefs.brush === 'skip'; };
     const o = { capture: true, passive: false }, on = (f: 'addEventListener' | 'removeEventListener'): void => { c[f]('pointerdown', press as EventListener, o); c[f]('pointermove', move as EventListener, o); c[f]('pointerup', up as EventListener, o); c[f]('pointercancel', up as EventListener, o); window[f]('keydown', key as EventListener, o); window[f]('keyup', key as EventListener, o); /* o, not true: Node forgets to take a listener off again otherwise (tools/dry.mjs) */ };
     on('addEventListener'); let over = false; const end = (): void => { if (over) return; over = true; on('removeEventListener'); unlock(); this.guide.visible = false; audio.brush(0); c.style.cursor = old; shown = 0; ctx.after(0.6, paint); }; ctx.own({ dispose: end });
+    let nth = 0, far1 = 0; // what is left of the stroke, as points on the screen: tools/player.mjs plays without keys, too
+    app.report('brush', () => { if (over || ctx.gone) return null; const l = this.line[nth], s = { x: 0, y: 0 }, out: number[] = []; for (let i = Math.floor(far1 * (l.length - 1)); i < l.length; i += i + 3 < l.length || i === l.length - 1 ? 3 : l.length - 1 - i) { ctx.cam.project(l[i][0], Y.bank, l[i][1], s); out.push(s.x, s.y); } return out; });
     try {
       for (let n = 0; n < 2; n++) {
+        nth = n; far1 = 0;
         let k = 0, v = 0, idle = 0, sound = 0; const L = this.len[n], u = this.k[n], m = this.meshes[n]; u.value = 0; m.visible = true; F[0] = n; F[1] = 0; this.guide.visible = true; h.begun?.(n); h.move(n, 0, 0);
         const off = ctx.onUpdate((dt) => {
           if (dt <= 0 || k >= 1) return;
           let goal = k; if (auto || rush) goal = 1; else if (down) { const t = this.under(n, px, py); if (t > k - 0.12) goal = Math.max(k, t); }
           idle = goal > k ? 0 : idle + dt; const far = (goal - k) * L, want = rush ? 40 : Math.min(auto ? 6.5 : 11, far * 9); v += (want - v) * Math.min(1, dt * (want > v ? 7 : 12));
           k = Math.min(1, k + (v * dt) / L); if (k > 0.94 && (down || auto || rush || idle > 0.3)) k = Math.min(1, k + dt * 0.5);
-          if (auto || rush) this.at(n, k, tip);
+          if (auto || rush) this.at(n, k, tip); far1 = k;
           u.value = k * 1.0001; F[1] = k; F[2] += ((idle > 0.25 || k < 0.01 ? 1 : 0.55) - F[2]) * Math.min(1, dt * 6); h.move(n, k, v);
           audio.brush(Math.min(1, v / 9), (px / Math.max(1, app.width) - 0.5) * 0.6); sound -= v * dt; if (sound < 0 && v > 0.6) { sound = 1.1; audio.sfx('dig', { gain: 0.32, pitch: -3 + (k * 10) % 5 }); }
         });

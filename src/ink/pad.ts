@@ -204,6 +204,13 @@ export class WritePad {
     return new Promise((r) => { this.done = r; });
   }
 
+  /** The stroke she is asked for now, as points on the screen (x, y, x, y …): players without keys trace it like a hand (tools/player.mjs). null = not now. */
+  asks(): number[] | null {
+    if (this.phase !== Phase.Write || this.current >= this.count || this.drawing || this.auto > 0 || this.rush || !this.ideal) return null;
+    const out: number[] = [], d = this.ideal.data;
+    for (let i = 0; i < SAMPLES; i = i === SAMPLES - 1 ? SAMPLES : Math.min(SAMPLES - 1, i + 3)) { const p = this.current * LEN + i * STRIDE; out.push(this.left + this.cx + (d[p] - 0.5) * this.box, this.top + this.cy + (d[p + 1] - 0.5) * this.box); }
+    return out;
+  }
   /** "Write it for me": while true, the brush writes by itself. A stroke that has begun is always finished. */
   hold(on: boolean): void { this.holding = on; if (on && this.active && !this.drawing) this.idle = 0; }
   /** Finishes the character in a flash and moves on. */

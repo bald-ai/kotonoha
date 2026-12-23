@@ -272,6 +272,8 @@ export const STRINGS = {
   "gp.done": "Done. This is the file for her. Keep this page to yourself.",
   "book.title": "Notebook",
   "hud.bag": "Your bag",
+  "hud.out": "Step back",
+  "hud.fox": "Ask the fox",
   "hud.menu": "A short rest",
   "fan.back": "Take it down",
   "fan.none": "The bag is empty. The wind was thorough.",

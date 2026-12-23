@@ -44,7 +44,9 @@ export function steps(b, { film = false, touch = false } = {}) {
       const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.some((x) => x !== 'ui') || s0.busy || Object.values(s0).some((x) => x?.busy === true) || g.flying > 0 || [...(g.sets ?? []), ...(g.stones ?? [])].some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
       calm = busy ? 0 : calm + 1; if (calm >= 3) return s0;
       if (t > 20 && b.from && s0.scene !== b.from) return s0; // the story has gone on: what keeps the next place busy (IV-4 is one long locked scene) is not ours
-      const w = s0.locked.includes('write'); if (brush && (!w || t % 3 === 0)) { await b.key('Space', 'up'); brush = false; } if (w && !brush) { await b.key('Space', 'down'); brush = true; }
+      const w = s0.locked.includes('write');
+      if (b.finger) { if (w && s0.pen) { await b.trace(s0.pen); t -= 0.25; } else if (w && s0.brush) await b.trace(s0.brush, 0.12); continue; } // no keys: the hand follows the guide, stroke by stroke
+      if (brush && (!w || t % 3 === 0)) { await b.key('Space', 'up'); brush = false; } if (w && !brush) { await b.key('Space', 'down'); brush = true; }
     }
     throw new Stuck(`still busy after ${limit} s: ${JSON.stringify({ walking: s0.player.walking, using: s0.using, locked: s0.locked, busy: s0.busy, sets: s0.game?.sets?.map((x) => [x.id, x.busy]) })}`);
   };
@@ -95,8 +97,8 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'drag': { const id = await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.drag(a[0], () => b.spot(id)); break; }
       case 'join': { const r = await b.call('join', a); if (!r || r.reason) throw new Stuck(`${a.join(' + ')}: ${r?.reason ?? 'nothing'}`); break; }
       case 'look': await b.click(`look:${a[0]}`); break;
-      case 'leave': if ((await st()).game?.looking) await b.key('Escape'); break; // after a reload she stands beside the stone already
-      case 'walk': await b.call('walk', a[0].split(',').map(Number)); break;
+      case 'leave': if ((await st()).game?.looking) { if (b.finger) await b.dom('leave'); else await b.key('Escape'); } break; // after a reload she stands beside the stone already
+      case 'walk': if (b.finger) await b.go(a[0].split(',').map(Number)); else await b.call('walk', a[0].split(',').map(Number)); break;
       case 'write': await step(1); break; // settle() writes
       case 'say': await b.dom('say'); break;
       case 'option': await b.dom(`option:${a[0]}`); break;
@@ -107,8 +109,10 @@ export function steps(b, { film = false, touch = false } = {}) {
       }
       case 'slot': await b.dom(`slot:${a[0]}`); break;
       case 'tile': await b.dom(`tile:${a[0]}`); break;
-      case 'press': await b.key(a[0]); break;
-      case 'help': await b.key('h'); await step(3); break;
+      case 'press': if (b.finger) await b.instead(a[0]); else await b.key(a[0]); break;
+      case 'help': // without keys: a click on the fox. When something stands in front of it, she waits: it comes by itself
+        if (!b.finger) await b.key('h'); else try { await b.click('fox'); } catch (e) { if (!(e instanceof Stuck)) throw e; await step(20); }
+        await step(3); break;
       case 'fox': await onlyFox(b); return st();
       case 'tap': { const [x, y] = a[0].split(',').map(Number); await b.tap(x * W, y * H); break; }
       case 'rub': { const done = async () => { const f = (await st()).flags; return f[a[0]] || f[`${b.from}.${a[0]}`]; }; let t = 0; for (; !(await done()); t += 0.25) { if (t > 120) throw new Stuck(`"${a[0]}" never came out`); await b.move(W * (0.5 + 0.08 * Math.sin(t * 3)), H * (0.25 + 0.5 * ((t % 9) / 9))); await step(0.25); } break; }
@@ -124,6 +128,24 @@ export function steps(b, { film = false, touch = false } = {}) {
     }
     return b.settle();
   };
+  /** A click on the picture that hits nothing: no thing, no paper. */
+  b.nothing = async () => { for (const [x, y] of [[0.5, 0.42], [0.62, 0.36], [0.4, 0.3], [0.7, 0.5], [0.3, 0.5], [0.5, 0.2], [0.8, 0.3], [0.2, 0.35]]) { const h = await b.top(x * W, y * H); if (!h.dom && !h.id) { await b.tap(x * W, y * H); return true; } } return false; };
+  /** Without keys: what a hand does where the play file presses one. Esc = the mark that leads out, if there is one, else a click beside everything. */
+  b.instead = async (k) => { if (k === 'Escape') { try { await b.dom('leave', 1.5); return; } catch (e) { if (!(e instanceof Stuck)) throw e; } } if (!(await b.nothing())) throw new Stuck(`no free place in the picture to click instead of ${k}`); };
+  /** Without keys: she walks where one clicks on the ground. */
+  b.go = async ([x, z]) => {
+    let last = Infinity;
+    for (let n = 0; n < 24; n++) { // (the picture may be showing something else for a while: she watches and tries again)
+      const p = await b.call('ground', [x, z]), s0 = await st(); if (s0.scene !== b.from && b.from) return; const d = Math.hypot(s0.player.at[0] - x, s0.player.at[2] - z); if (d < 1.3) return;
+      if (Math.abs(last - d) < 0.05) await step(1.5); last = d;
+      const x0 = Math.max(30, Math.min(W - 30, p.x)), y0 = Math.max(60, Math.min(H - 30, p.y));
+      const near = Array.from({ length: 33 }, (_, i) => { const r = i ? 16 + 14 * Math.floor((i - 1) / 8) : 0, q = i * 0.785; return [x0 + Math.cos(q) * r, y0 + Math.sin(q) * r * 0.6]; }), way = Array.from({ length: 9 }, (_, i) => [x0 + (W / 2 - x0) * (i + 1) * 0.1, y0 + (H * 0.68 - y0) * (i + 1) * 0.1]);
+      for (const [u, v] of [...near.slice(n % 3), ...way]) { if (u < 4 || v < 4 || u > W - 4 || v > H - 4) continue; const h = await b.top(u, v); if (!h.dom && !h.id) { await b.tap(u, v); break; } }
+      await step(0.6); for (let t = 0; t < 14 && (await st()).player.walking; t += 0.4) await step(0.4);
+    }
+    if (b.onward) return; // only a point on the way: the next one counts
+    throw new Stuck(`clicks on the ground do not lead to ${x},${z}: she stands at ${JSON.stringify((await st()).player.at)}`);
+  };
   /** The cover is up: press its first button. */
   b.enter = async () => { if ((await st()).locked.includes('title')) { await step(1); await b.dom('option:begin'); await step(2); } };
   void touch;
@@ -138,8 +160,9 @@ export async function play(b, id, o = {}) {
   let n = 0; b.from = id;
   if (!fs.existsSync(playFile(id)) && fs.existsSync(ownPlay(id))) return (await import(ownPlay(id))).play(b, { say: o.say, reload: o.reload });
   const mine = o.do ? String(o.do).split(';').map((x) => x.trim()).filter(Boolean) : null, file = !mine || o.until ? stepsOf(id).slice(0, o.until ? Number(o.until) : undefined) : [];
-  for (const l of [...file, ...(mine ?? [])]) {
-    const line = l.replace(/\s*&$/, '');
+  const lines = [...file, ...(mine ?? [])];
+  for (const [i, l] of lines.entries()) {
+    const line = l.replace(/\s*&$/, ''); b.onward = /^walk/.test(line) && /^walk/.test(lines[i + 1] ?? '');
     n++;
     const t0 = Date.now();
     try { await b.do(line); } catch (e) { await b.shot(`${id}-STUCK-${line}`); if (!(e instanceof Stuck) && !/unknown step/.test(e.message)) throw e; throw new Stuck(`${id}, step ${n} "${line}": ${e.message.split('\n')[0]}`); }
@@ -172,7 +195,7 @@ export async function onlyFox(b, max = 160) {
     if (!s.game.puzzle) { if (++quiet > 4) break; await b.step(3); await b.settle(120); continue; } // something may still be going on
     quiet = 0; n++; await b.do('help'); await b.step(6); await b.settle(120);
   }
-  return { calls: n, left: (await b.st()).game.puzzle ?? null };
+  const z = await b.st(); return { calls: n, left: z.scene === from ? z.game.puzzle ?? null : null }; // gone on to the next place: nothing was left here
 }
 /** Understands nothing, remembers everything: how many times must it ask the wind? (GATE B5) `open` makes a fresh game. */
 export async function guess(open, runs, each) {

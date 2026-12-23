@@ -4,7 +4,8 @@
 //
 //   node tools/bot.mjs a1s1                 plays test/play/a1s1.txt, says what happened, exit code 1 when it gets stuck
 //   node tools/bot.mjs a1s1 --reload        the same, but the page is reloaded after every step: nothing may be lost
-//   node tools/bot.mjs a1s1 --touch         with a finger instead of a mouse
+//   node tools/bot.mjs a1s1 --touch         with a finger instead of a mouse (and without any key: she traces the strokes, walks by taps)
+//   node tools/bot.mjs a1s1 --no-keys       the same with a mouse: nothing but the left button
 //   node tools/bot.mjs a1s1 --size 1280x720 window size (default 1280x720)
 //   node tools/bot.mjs a1s1 --shots dir     a picture after every step   --film: also one every second in between
 //   node tools/bot.mjs a1s1 --random 20     hangs leaves blindly, 20 times from the start: how many tries does each set of tags take?
@@ -43,7 +44,16 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
     step: (sec, draw = false) => page.evaluate(([a, d]) => window.__k.step(a, { dt: 1 / 30, draw: d }), [sec, draw]),
     shot: async (name) => { if (!o.shots) return; fs.mkdirSync(o.shots, { recursive: true }); await page.evaluate(() => { window.__k.app.frame(0, true); }); await page.screenshot({ path: path.join(o.shots, `${String(b.shots++).padStart(3, '0')}-${name.replace(/[^\p{L}\p{N}]+/gu, '_')}.png`) }); },
     tap: async (x, y) => { b.clicks++; if (touch) await page.touchscreen.tap(x, y); else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); } },
-    move: (x, y) => page.mouse.move(x, y),
+    /** Nothing but the pointer: clicks, a dragging hand, no keys at all (docs/GATE.md B7). A finger never has keys. */
+    finger: touch || !!o['no-keys'],
+    move: (x, y) => (touch ? undefined : page.mouse.move(x, y)),
+    /** Down, along the points, up. pause = seconds of play at every point, for things that have to come along. */
+    trace: async (l, pause = 0) => {
+      const wait = async () => { if (pause) await b.step(pause); };
+      if (!touch) { await page.mouse.move(l[0], l[1]); await page.mouse.down(); for (let i = 2; i < l.length; i += 2) { await page.mouse.move(l[i], l[i + 1]); await wait(); } for (let i = 0; i < 6; i++) await wait(); await page.mouse.up(); return; }
+      const c = (b.cdp ??= await page.context().newCDPSession(page)), at = (i) => [{ x: l[i], y: l[i + 1] }];
+      await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) }); for (let i = 2; i < l.length; i += 2) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) }); await wait(); } for (let i = 0; i < 6; i++) await wait(); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    },
     key: async (k, how) => { const n = k.length === 1 ? k : { Space: 'Space', Escape: 'Escape' }[k] ?? k; if (how) await page.keyboard[how](n); else await page.keyboard.press(n); },
     top: (x, y) => page.evaluate(([x2, y2, t]) => { const a = window.__k.app, e = document.elementFromPoint(x2, y2); return { id: a.ctx.items.pick(x2, y2, a.cam, t)?.id ?? null, dom: e === a.canvas ? null : ((e?.dataset?.k ?? e?.className) || e?.tagName || 'nothing') }; }, [x, y, touch]),
     /** Waits until the button lies still (its paper flies in on the real clock) and nothing is in front of it. */
@@ -69,11 +79,12 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
     drag: async (leaf, to) => {
       const from = () => page.locator(`[data-k="bag:${leaf}"], [data-k="leaf:${leaf}"]`); if (!(await from().count())) { await b.dom('bag'); await page.waitForTimeout(700); }
       const f = await from().first().boundingBox(); if (!f) throw new Stuck(`no leaf ${leaf} to drag`);
-      const p = await to(), x = f.x + f.width / 2, y = f.y + f.height / 2; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move((x + p.x) / 2, (y + p.y) / 2, { steps: 4 }); await page.mouse.move(p.x, p.y, { steps: 4 }); await page.mouse.up();
+      const p = await to(), x = f.x + f.width / 2, y = f.y + f.height / 2; if (touch) { await b.trace([x, y, x + 6, y - 9, (x + p.x) / 2, (y + p.y) / 2, p.x, p.y]); return; }
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move((x + p.x) / 2, (y + p.y) / 2, { steps: 4 }); await page.mouse.move(p.x, p.y, { steps: 4 }); await page.mouse.up();
     },
     call: (name, a) => page.evaluate(([n, x]) => {
       const k = window.__k, g = k.game;
-      switch (n) { case 'join': return g.join(x); case 'walk': void k.app.player.walkTo(x); return null; case 'knows': return g.lex.knows(x); case 'save': k.store.save(); return null; case 'signs': return g.lex.ledger(); case 'rows': return g.diary.rows(); default: throw new Error(n); }
+      switch (n) { case 'join': return g.join(x); case 'walk': void k.app.player.walkTo(x); return null; case 'knows': return g.lex.knows(x); case 'save': k.store.save(); return null; case 'ground': { const a = k.app, y = a.ctx.nav.level(x[0], x[1], a.player.pos.y), s = { x: 0, y: 0 }; a.cam.project(x[0], Number.isNaN(y) ? a.player.pos.y : y, x[1], s); return s; } case 'signs': return g.lex.ledger(); case 'rows': return g.diary.rows(); default: throw new Error(n); }
     }, [name, a]),
     // Like a player: the address says nothing about the scene, the save does.
     reopen: async () => { await page.evaluate(() => { history.replaceState(null, '', location.pathname + '#manual&cut&cover'); }); await page.reload(); await boot(page); },

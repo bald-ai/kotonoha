@@ -65,7 +65,7 @@ let desk!: Desk, speech!: Speech, tell!: Teller, hand!: Hand, marks!: Marks, str
 /** A fresh interface on an empty page. */
 function mount(): void {
 desk = new Desk(stage, game); speech = new Speech(desk); tell = new Teller(desk);
-hand = new Hand(desk, game); marks = new Marks(desk, game, { book: () => {}, bag: () => hand.toggleBag(), menu: () => {} }); strip = new StripView(desk); menu = new Menu(desk, game, { book: () => {}, cover: () => {}, quality: () => {}, postcard: () => 'KOTONOHA 1a2b3c4 | Intel(R) Iris(R) Xe Graphics | screen 1536x864 @1.25 | painted 1920x1080 | 60 Hz | median 16.7 ms | worst 1% 17.1 ms | longest 21.0 ms | on time 99.8% of 7200 | scene a1s2 built in 212 ms' });
+hand = new Hand(desk, game); marks = new Marks(desk, game, { book: () => {}, bag: () => hand.toggleBag(), menu: () => {}, out: () => {} }); strip = new StripView(desk); menu = new Menu(desk, game, { book: () => {}, cover: () => {}, quality: () => {}, postcard: () => 'KOTONOHA 1a2b3c4 | Intel(R) Iris(R) Xe Graphics | screen 1536x864 @1.25 | painted 1920x1080 | 60 Hz | median 16.7 ms | worst 1% 17.1 ms | longest 21.0 ms | on time 99.8% of 7200 | scene a1s2 built in 212 ms' });
 Object.assign(window, { hand, marks, strip, desk, speech, tell, game, settings, card, P });
 }
 const P = (x: number, y: number): Anchor => [x, y, 0];

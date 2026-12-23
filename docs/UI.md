@@ -55,7 +55,7 @@ bus.emit('picture', { id: 'nagi' })                           // keeps a small p
 ## 3. Keys and touch
 
 Everything works by click alone, touch alone and keyboard alone. Arrows walk through whatever is open, Enter takes it, Esc closes it, Backspace takes a leaf back.
-B or J opens the notebook, H calls the fox, Esc the rest page. In the spelling board romaji picks the sounds (`ku-da-sa-i`), 1 to 9 the leaves.
+B or J opens the notebook, H calls the fox (so does a click on it, or on her bag while it rides there), Esc the rest page. In the spelling board romaji picks the sounds (`ku-da-sa-i`), 1 to 9 the leaves.
 `onKeys()` in `desk.ts` is a stack: the thing opened last hears a key first.
 
 ## 4. The giver's page
@@ -98,6 +98,8 @@ Compiled into `src/game/strings.data.ts` by `node tools/strings.mjs`, like every
 ```strings
 book.title | Notebook
 hud.bag | Your bag
+hud.out | Step back
+hud.fox | Ask the fox
 hud.menu | A short rest
 fan.back | Take it down
 fan.none | The bag is empty. The wind was thorough.

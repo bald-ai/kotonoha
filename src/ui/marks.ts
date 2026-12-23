@@ -17,7 +17,8 @@ const BAG = '<path class="bg-strap" d="M20 34C24 8 60 2 78 30"/><path class="bg-
 export class Marks {
   readonly root = el('div', 'marks');
   readonly book: HTMLButtonElement; readonly bag: HTMLButtonElement; readonly menu: HTMLButtonElement;
-  constructor(private readonly desk: Desk, private readonly game: GamePort, on: { book(): void; bag(): void; menu(): void }) {
+  /** Out of a close view: a stroke of the brush that turns back. */ readonly out: HTMLButtonElement;
+  constructor(private readonly desk: Desk, private readonly game: GamePort, on: { book(): void; bag(): void; menu(): void; out(): void }) {
     const leaf = leafShape(2);
     /** Something new in it: a small golden leaf has landed on it. */
     const fresh = (x: number, y: number, turn: number): string => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(.215)"><g class="mk-new"><path d="${leaf.rim}" class="nw-line"/><path d="${leaf.blade}" class="nw-leaf"/><path d="${leaf.rib}" class="nw-rib"/></g></g>`;
@@ -25,8 +26,9 @@ export class Marks {
     this.bag = button('mark mark-bag', str('hud.bag'), on.bag, svg('0 0 102 92', BAG + fresh(84, 18, 52)));
     this.menu = button('mark mark-menu', str('hud.menu'), on.menu, svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/>'));
     this.menu.append(el('span', 'mn-sign'));
-    this.book.dataset.k = 'book'; this.bag.dataset.k = 'bag'; this.menu.dataset.k = 'menu';
-    this.root.append(el('div', 'marks-low', this.book, this.bag), this.menu); desk.play.append(this.root);
+    this.out = button('mark mark-out none', str('hud.out'), on.out, svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/><path class="ou-ink" d="M27 47C35 41 41 34 45 26M27 47C34 52 40 58 44 66M29 47.500C45 44 64 43 71 53C76 61 71 72 58 74"/>'));
+    this.book.dataset.k = 'book'; this.bag.dataset.k = 'bag'; this.menu.dataset.k = 'menu'; this.out.dataset.k = 'leave';
+    this.root.append(this.out, el('div', 'marks-low', this.book, this.bag), this.menu); desk.play.append(this.root);
     bus.on('book:changed', () => this.refresh()); this.refresh();
   }
   private had = false;
@@ -38,6 +40,7 @@ export class Marks {
     // The first evening she carries nothing yet: a mark comes when there is something in it.
     this.bag.classList.toggle('none', !leaves.length && !this.had); this.book.classList.toggle('none', !this.game.book().some((p) => p.words.length)); this.had ||= leaves.length > 0; this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
   }
+  wayOut(on: boolean): void { this.out.classList.toggle('none', !on); this.out.disabled = !on; }
   show(on: boolean): void { this.root.classList.toggle('on', on); this.desk.pins.marks = on; }
   private bump(b: HTMLElement): void { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
   /** A leaf comes out of the world and goes into the bag. */

@@ -164,7 +164,10 @@ export class Story {
     old('kaku', 'かく', 2.94, 8, async () => { audio.sfx('tray', { pan: 0.7 }); void this.say('ka.kaku'); const a = await game.ui.chooseLeaf({ leaves: game.leaves(), at: [6.6, 3.2, 1.2], purpose: 'set' }); if (!a || !('leaf' in a)) return; const sign = game.bag.glyph(a.leaf); if (!sign) return; const i = Math.max(0, freeHook(this.beam)); await g.brush(sign, { at: [0, 6.5, 0.6], size: 0.8 }); await this.hang(i, sign); });
     const stops: Interactable[] = [t.pulls]; for (const id of ['tag:stage/stand', 'tag:stage/beam0', 'tag:stage/beam1', 'tag:stage/beam2', 'frog:ka', 'frog:e', 'frog:ru', ...DRAWERS.map((d) => `drawer:${d}`), 'drawer:kaku', 'drawer:yomu']) { const it = ctx.items.get(id); if (it) stops.push(it); } t.rail.extra = stops;
     ctx.interact({ id: 'exit', at: { position: new Vector3(AT.road[0] + 0.5, 0.2, AT.road[2]) }, r: 1.1, priority: 0.2, when: () => this.step >= 8 && t.rail.open, use: () => this.leave() });
-    ctx.zone([[AT.road[0] - 0.7, AT.road[2] - 1.5], [AT.road[0] + 2, AT.road[2] - 1.5], [AT.road[0] + 2, AT.road[2] + 1.5], [AT.road[0] - 0.7, AT.road[2] + 1.5]], { enter: () => { if (this.step >= 8 && t.rail.open) void this.leave(); } }); // the road lies beyond the edge of the picture: walking there is enough
+    ctx.zone([[AT.road[0] - 0.7, AT.road[2] - 1.5], [AT.road[0] + 2, AT.road[2] - 1.5], [AT.road[0] + 2, AT.road[2] + 1.5], [AT.road[0] - 0.7, AT.road[2] + 1.5]], { enter: () => { if (this.step >= 8 && t.rail.open) void this.leave(); } }); // walking there is enough
+    // To the right of the stage the picture opens up: there lies the road, and the fox sits beside it. (From close by it was beyond the edge, and nobody without keys got away from here.)
+    const wide = (on: boolean) => (): void => { if (this.step >= 8 && t.rail.open && !t.playing) void ctx.cam.play(on ? 'main' : 'rail', 1.6); };
+    ctx.zone([[7.2, -8], [15, -8], [15, 5], [7.2, 5]], { enter: wide(true), leave: wide(false) });
   }
   /** One place that takes picture leaves. */
   private target(id: string, at: () => Vector3, size: number, now: () => string | null, take: (sign: string) => void | Promise<void>, back: () => void, touch?: () => boolean): void {

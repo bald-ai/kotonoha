@@ -234,6 +234,8 @@ export interface UiPort {
   readCard(c: ReadCard | null): void;
   /** A line at the lower edge that STAYS until it is replaced or taken away (null). Two texts: the second takes the place of the first after a moment. */
   caption(text: string | readonly [string, string] | null): void;
+  /** She is in a close view (a looking stone, a pool): show the mark that leads out of it, or take it away. Pressing it asks game.back(). */
+  wayOut(on: boolean): void;
 }
 // Not here: the writing sheet. It belongs to the ink team (ink.write) and draws itself over the picture.
 
@@ -339,4 +341,5 @@ export class NullUi implements UiPort {
   card(c: Card): Promise<string | void> { return Promise.resolve(c.options?.[0]?.id); }
   readCard(_c: ReadCard | null): void { /* nothing */ }
   caption(_t: string | readonly [string, string] | null): void { /* nothing */ }
+  wayOut(_on: boolean): void { /* nothing */ }
 }

@@ -245,7 +245,7 @@ export class Name {
   private start(c: string, i: number): V3 { for (const [w, l] of this.m.signs) if (w !== 'トイレ') { const x = l.find((q) => q.char === c && q.visible); if (x) return [x.pos.x, x.pos.y, x.pos.z]; } const l = this.m.fir.garland.find((q) => q.char === c); if (l) return [l.pos.x, l.pos.y, l.pos.z]; const p = this.m.cast[CROWD[(i * 5) % CROWD.length]].pos; return [p.x, p.y + 1.6, p.z]; }
   /** It stays until she clicks. */
   private async lookUp(): Promise<void> {
-    const m = this.m, { ctx } = m, input = ctx.app.input; let go = false; const off = bus.on('action', () => { go = true; }); await ctx.wait(1.5); await ctx.until(() => go || input.down || input.axis.x !== 0 || input.axis.y !== 0); off(); for (const id of CROWD) m.cast[id].lookAt(null); m.her.lookAt(null); audio.hush(1, 2.0); await this.way();
+    const m = this.m, { ctx } = m, input = ctx.app.input; let go = false; const off = bus.on('action', () => { go = true; }); await ctx.wait(1.5); const n = input.presses; await ctx.until(() => go || input.down || input.presses !== n || input.axis.x !== 0 || input.axis.y !== 0); off(); for (const id of CROWD) m.cast[id].lookAt(null); m.her.lookAt(null); audio.hush(1, 2.0); await this.way();
   }
 
   // ───────────────────────────────────────── M9: go, and come back

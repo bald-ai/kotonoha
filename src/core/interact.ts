@@ -27,6 +27,8 @@ export interface InteractDef {
   near?: number;
   /** Works from anywhere, without walking there. */
   remote?: boolean;
+  /** Only for a mouse or a finger: the use key never means it, and standing next to it shows no card. */
+  pointer?: boolean;
   /** Close-ups, and writing that can only be read: no ring of ink where it is used, no gold line (the picture has room for 16 of those). */
   quiet?: boolean;
   /** Shown by the UI on hover. */
@@ -88,7 +90,7 @@ export class Interactables {
   nearest(at: Vector3, yaw: number, reach = 2.4): Interactable | null {
     let best: Interactable | null = null, bs = Infinity;
     for (const i of this.list) {
-      if (!i.on) continue;
+      if (!i.on || i.def.pointer) continue;
       const dx = i.pos.x - at.x, dz = i.pos.z - at.z, d = len2(dx, dz), limit = i.def.remote ? reach * 2 : reach + (i.def.r ?? 0.7) * 0.5;
       // A ring on a cliff that is used from the stone below: whoever stands where one stands for it means it, however far away it is.
       const f = i.def.stand, here = f ? len2(f[0] - at.x, (f.length === 3 ? f[2] : f[1]) - at.z) : Infinity;

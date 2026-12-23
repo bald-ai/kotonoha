@@ -53,7 +53,7 @@ export class Ui implements UiPort {
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
     this.book = new Book(this.desk, game); installSnaps(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
-    this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); } });
+    this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, out: () => { this.hand.dismiss(); game.back(); } });
     this.giver = new Giver(this.desk, game);
     this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }), () => { void this.giver.show(); });
     if (settings.get().picture !== 'auto') applyQuality(app, settings.get().picture);
@@ -93,6 +93,7 @@ export class Ui implements UiPort {
   card(c: Card): Promise<string | void> { return card(this.desk, c, (p) => this.menu.show(p)); }
   readCard(c: ReadCard | null): void { this.teller.readCard(c); }
   caption(text: string | readonly [string, string] | null): void { this.teller.caption(text); }
+  wayOut(on: boolean): void { this.marks.wayOut(on); }
 
   // ───────────────────────────────────────── for main.ts
   /** Shows the cover over whatever scene is on stage and resolves with what she chose. */

@@ -81,7 +81,7 @@ export class Ink {
       uUse: { value: p.use }, uScreen: { value: p.screen },
       uFade: { get value() { return 1 - Math.min(1, app.cover * 1.6); }, set value(_) { /* not ours */ } },
     };
-    this.pad = new WritePad(this.painter, app.canvas);
+    this.pad = new WritePad(this.painter, app.canvas); app.report('pen', () => (this.pad.active ? this.pad.asks() : null));
     app.over.push(this.pad, { active: false, needsRender: false, update: () => this.tick(), render() { /* nothing to show */ } });
     bus.on('resize', ({ w, h }) => { if (this.pad.active) this.pad.resize(w, h, gpu.gl.drawingBufferWidth / w); });
     // Bake the leaf behind the loading screen, so that the first one does not hitch. Tools that turn the crank by hand wait until it is needed.

@@ -42,6 +42,8 @@ export class FoxMind {
   /** What it does when nothing is asked of it: stand, sit, lie, sleep, proud, sulk (sits with its back to you), flat (plays dead), innocent. */
   settle(p: FoxAct): void { if (p !== this.pose || this.body.base !== p) { this.pose = p; this.body.settle(p); } }
   get at(): Vector3 { return this.body.pos; }
+  /** Where one points when one means it: its chest, or her bag while it rides there. false = it is not in this place. */
+  spot(out: Vector3): boolean { if (this.mode === 'gone' || !this.ctx) return false; const bag = this.mode === 'bag', p = bag ? this.her.pos : this.body.pos; out.set(p.x, p.y + (bag ? 0.5 : 0.28), p.z); return true; }
   get here(): boolean { return this.mode !== 'gone' && this.mode !== 'bag'; }
 
   // ───────────────────────────────────────── what a scene can say

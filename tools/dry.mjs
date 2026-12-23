@@ -44,9 +44,13 @@ async function page() {
     key: (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
     press: (k) => hands.press(k), buttons: () => hands.buttons(),
     drop: (leaf, x, y) => game.drop(leaf, x, y),
+    trace: async (l, pause = 0) => {
+      const wait = async () => { if (pause) await app.step(pause, { dt: 1 / 30, draw: false }); };
+      at.fire(at.canvas, 'pointerdown', point(l[0], l[1])); for (let i = 2; i < l.length; i += 2) { at.fire(at.canvas, 'pointermove', point(l[i], l[i + 1])); await wait(); } for (let i = 0; i < 6; i++) await wait(); at.fire(at.canvas, 'pointerup', point(l[l.length - 2], l[l.length - 1]));
+    },
     problems: () => [...said, ...hands.problems, ...(at.canvas.gl?.ghosts ?? [])], log: () => hands.log, saved: () => [...at.saved],
     call: (name, a) => {
-      switch (name) { case 'join': return game.join(a); case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
+      switch (name) { case 'join': return game.join(a); case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
     },
     close: () => { at.fire(at.window, 'pagehide'); return [...at.saved]; },
     /** Bytes per frame by function, after the compiler has had its few thousand calls. */
@@ -78,7 +82,7 @@ async function bundle(scenes = null) {
   return file;
 }
 /** Opens games from a bundle: session(scene, { fresh }) like the one in tools/bot.mjs. scenes = only these places are in it, as in a release. */
-export async function player({ size = [1280, 720], touch = false, verbose = null, scenes = null, draw = false } = {}) {
+export async function player({ size = [1280, 720], touch = false, keyless = false, verbose = null, scenes = null, draw = false } = {}) {
   const { steps, Stuck } = await import('./player.mjs'), file = await bundle(scenes);
   const start = (hash, saved) => new Promise((ok, no) => {
     const w = new Worker(me, { workerData: { file, hash, size, touch, saved, draw }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
@@ -90,7 +94,7 @@ export async function player({ size = [1280, 720], touch = false, verbose = null
     let ask = await start([scene ? `scene=${scene}` : 'cover', 'manual', 'cut', fresh ? 'fresh' : ''].filter(Boolean).join('&'), []), bad = [];
     const look = async () => { bad = await ask('problems'); };
     const b = {
-      size, clicks: 0, read: [], problems: () => bad,
+      size, clicks: 0, read: [], problems: () => bad, finger: touch || keyless, trace: async (l, pause) => { await ask('trace', l, pause); await look(); },
       st: () => ask('st'), step: async (s) => { await ask('step', s); await look(); }, top: (x, y) => ask('top', x, y), move: (x, y) => ask('move', x, y), key: (k, how) => ask('key', k, how),
       tap: async (x, y) => { b.clicks++; await ask('tap', x, y); },
       dom: async (k, wait = 8) => { for (let t = 0; t < wait; t += 0.1) { if (await ask('press', k)) { b.clicks++; return; } await ask('step', 0.1); } throw new Stuck(`no button "${k}". There are: ${(await ask('buttons')).join(' ')}`); },
@@ -108,7 +112,7 @@ export async function player({ size = [1280, 720], touch = false, verbose = null
 }
 async function main() {
   const { args } = await import('./chrome.mjs'), { command } = await import('./player.mjs'), o = args(), t0 = Date.now();
-  const make = await player({ size: String(o.size ?? '1280x720').split('x').map(Number), touch: !!o.touch, draw: !!o.garbage }), all = [];
+  const make = await player({ size: String(o.size ?? '1280x720').split('x').map(Number), touch: !!o.touch, keyless: !!o['no-keys'], draw: !!o.garbage }), all = [];
   const session = async (...a) => { const b = await make(...a); all.push(b); return b; };
   if (o.garbage) { // standing in the finished picture: who makes garbage? docs/GATE.md B8 allows 4096 bytes per frame
     const b = await make(o._[0], { fresh: true }); await b.settle(); const rows = await b.garbage(Number(o.warm ?? 6000), 600), sum = rows.reduce((n, r) => n + r[3], 0);

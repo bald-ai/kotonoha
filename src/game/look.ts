@@ -64,6 +64,7 @@ export class Look implements Puzzle {
   private ox = 0;
   private oy = 0;
   private before: Partial<Shot> | string = 'main';
+  private over: (() => void) | null = null;
   constructor(readonly stage: Stage, readonly def: LookDef) {
     const c = stage.ctx, [x, y, z] = def.at;
     this.pos = new Vector3(x, y, z);
@@ -91,7 +92,7 @@ export class Look implements Puzzle {
     if (st.looking === this) return;
     if (st.looking) await st.looking.leave(true);
     st.looking = this; a.rooted = true;
-    game.ui.dismiss();
+    game.ui.dismiss(); this.over = game.closeUp(() => { void this.leave(); });
     audio.sfx('step', { on: 'stone' });
     const name = Object.keys(c.cam.shots).find((k) => c.cam.shots[k] === c.cam.shot);
     this.before = name ?? { eye: undefined, slide: undefined, parallax: undefined, follow: undefined, ...c.cam.shot };
@@ -106,7 +107,7 @@ export class Look implements Puzzle {
   async leave(quick = false): Promise<void> {
     const st = this.stage, c = st.ctx;
     if (st.looking !== this) return;
-    st.looking = null; c.app.rooted = false; this.want = 0; this.fade();
+    st.looking = null; c.app.rooted = false; this.want = 0; this.fade(); this.over?.(); this.over = null;
     game.ui.dismiss();
     this.def.leave?.();
     if (!quick) await c.cam.play(this.before, 0.8);
