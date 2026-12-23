@@ -235,7 +235,7 @@ export class Play {
       const q: V2 = [her.pos.x - side * 1.3, her.pos.z + 0.55], qy = land(...q) + 0.44; void c.cam.play({ look: [her.pos.x - side * 3.5, 1.75, her.pos.z - 0.4], yaw: 7, pitch: 15, fov: 20, frame: [13.2, 7.43], follow: 0 }, 1.6); void her.play('look');
       const lean0 = h.leanZ; await c.tween(1.5, (k) => { h.leanZ = lean0 - side * 0.62 * k; h.leanX = 0.25 * k; }); h.hold('pinch', v); const a = v.clone(); let k2 = 0; t.follow = (x) => { const w2 = 1 - k2; x.pos.set(a.x + (q[0] - a.x) * k2 + 0.22 * Math.sin(k2 * 8) * w2, a.y - t.h * 1.05 + (qy - a.y + t.h * 1.05) * k2, a.z + (q[1] - a.z) * k2); }; audio.sfx('unhang'); await c.tween(1.5, (k) => { k2 = k; }, ease.inOut);
       for (const b of this.banks) b.on = true; c.nav.touch(); await her.walkTo(q, { speed: her.speed * 1.35 });
-      this.dryAgain(t, l.n); await c.wait(1.2); void c.tween(0.8, (k) => { h.leanZ = -side * 0.62 * (1 - k); h.leanX = 0.25 * (1 - k); }); await c.wait(0.45); await h.play('thumb'); await p.down(); h.pos.x = x0; h.pos.z = z0; h.leanX = h.leanZ = 0;
+      this.dryAgain(t, l.n); await c.wait(1.2); void c.tween(0.8, (k) => { h.leanZ = -side * 0.62 * (1 - k); h.leanX = 0.25 * (1 - k); }); await c.wait(0.45); void h.play('thumb'); await c.wait(1.5); await p.down(); h.pos.x = x0; h.pos.z = z0; h.leanX = h.leanZ = 0;
     } else { p.carry(l, 'palm'); await p.up('cup'); h.settle('offer'); await p.unfold(l); await p.pause(0.4); await this.cup.bank.hop(l, [her.pos.x + 0.1, her.pos.y + 0.5, her.pos.z + 0.1], { high: 1.0, seconds: 0.8 }); void h.play('wave'); this.dryAgain(t, l.n); await c.wait(1.0); await p.down(); }
     this.show = false; p.leave();
   }
