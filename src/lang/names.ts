@@ -163,6 +163,8 @@ Ana=アナ Maja=マヤ Tina=ティナ Nika=ニカ Lara=ララ Luka=ルカ Mateja
 Ánh=アイン Ân=アン Bảo=バオ Bích=ビック Bình=ビン Cẩm=カム Châu=チャウ Chi=チー Cường=クオン Đan=ダン Đăng=ダン Đạt=ダット Diễm=ジエム Diệu=ジウ Dung=ズン Đức=ドゥック Dương=ズオン Duyên=ズエン Giang=ザン Hải=ハイ Hân=ハン Hạnh=ハイン Hào=ハオ Hậu=ハウ Hiếu=ヒエウ Hòa=ホア Hoài=ホアイ Hoàng=ホアン Hồng=ホン Hưng=フン Huy=フイ
 Khánh=カイン Khoa=コア Kiên=キエン Kiều=キエウ Lâm=ラム Lệ=レ Liên=リエン Lợi=ロイ Ly=リー My=ミー Mỹ=ミー Ngân=ンガン Nghĩa=ギア Nguyễn=グエン Nguyên=グエン Nguyệt=グエット Nhã=ニャー Nhật=ニャット Nhi=ニー Như=ニュー Nhung=ニュン Oanh=オアイン Phong=フォン Phúc=フック Phượng=フオン Quân=クアン Quang=クアン Quế=クエ Quyên=クエン
 Sen=セン Sương=スオン Tài=タイ Tâm=タム Tân=タン Thái=タイ Thắng=タン Thành=タイン Thi=ティ Thị=ティ Thiên=ティエン Thịnh=ティン Thoa=トア Thơ=トー Thư=トゥー Thuận=トゥアン Thương=トゥオン Thủy=トゥイ Thúy=トゥイ Tiên=ティエン Tiến=ティエン Tín=ティン Toàn=トアン Trà=チャー Trâm=チャム Trân=チャン Trí=チー Trinh=チン Trúc=チュック Trung=チュン Tú=トゥー Tường=トゥオン
+Ái=アイ Cúc=クック Đại=ダイ Đào=ダオ Điệp=ディエップ Diệp=ジエップ Đình=ディン Đoan=ドアン Đông=ドン Giao=ザオ Hội=ホイ Huệ=フエ Huỳnh=フイン Khang=カン Khôi=コイ Khuê=クエ Lộc=ロック Luân=ルアン Lương=ルオン Mạnh=マイン Mơ=モー Mộng=モン Nhàn=ニャン Nhân=ニャン Nương=ヌオン
+Phát=ファット Phú=フー Phước=フオック Quốc=クオック Quý=クイ Quyền=クエン Sáng=サン Sang=サン Thắm=タム Thiện=ティエン Thơm=トム Thông=トン Thục=トゥック Triệu=チエウ Trọng=チョン Trường=チュオン Tùng=トゥン Tuyền=トゥエン Văn=ヴァン Vĩnh=ヴィン Vương=ヴオン Xuyến=スエン
 Uyên=ウエン Vi=ヴィー Việt=ヴィエット Vinh=ヴィン Vũ=ヴー Xuân=スアン Ý=イー Freya=フレイヤ Søren=セーレン Bjørn=ビョルン Jørgen=ヨルゲン`,
 };
 

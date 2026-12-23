@@ -235,7 +235,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | アナタハ？ | anata wa? | And you? | a3.cablecar, Chika |
 | ワン！ | wan! | one! | a3.cablecar, Beru |
 | チカ、ヨシ！ | chika, yoshi! | Chika, good! | a3.cablecar, Chika, pointing at herself |
-| ドア、ヨシ！ ライト、ヨシ！ ベル、ヨシ！ | doa, yoshi! raito, yoshi! beru, yoshi! | Door, good! Lamp, good! Bell, good! | a3.cablecar, Chika |
+| ドア、ヨシ！ ライト、ヨシ！ ベル、ヨシ！ | doa, yoshi! raito, yoshi! beru, yoshi! | Door, good! Light, good! Bell, good! | a3.cablecar, Chika |
 | アナタ… ヨシ！ | anata… yoshi! | You… good! | a3.cablecar, Chika |
 | テガミ、ヨシ！ | tegami, yoshi! | Tegami, good! // later: Letter, good! | a3.cablecar, Chika |
 | カワ… ツキ… ヤマ… | kawa… tsuki… yama… | River… Moon… Mountain… | a3.cablecar, Chika, calling out the stops |
@@ -245,7 +245,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | サムイ？ コーヒー、ノム？ | samui? koohii, nomu? | Cold? Want some coffee? | a3.street, Moka |
 | ガタガタ | gatagata | rattle, rattle | a3.robot, Karel |
 | ピカピカ | pikapika | shining, good as new | a3.robot, Karel |
-| ワタシハ ロボット。 | watashi wa robotto. | I am a robot. | a3.robot, Karel |
+| ロボット デス。 | robotto desu. | A robot. | a3.robot, Karel |
 | カレル！ | kareru! | Karel! | a3.robot, Karel |
 | アナタハ？ | anata wa? | And you? | a3.robot, Karel |
 | ナマエ！ | namae! | The name! | a3.market, Chika |
