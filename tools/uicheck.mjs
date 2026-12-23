@@ -14,7 +14,7 @@ import { args } from './chrome.mjs';
 
 const a = args(), html = path.resolve(a.html ?? `/tmp/uicheck.${process.pid}.html`);
 if (!a.html) await build({ dev: true, quiet: true, entry: path.join(root, 'src/ui/demo/lab.ts'), out: html });
-const SIZES = (a.sizes ?? '1280x720,1366x768,1920x1080,2560x1440,3840x2160,820x1180,1180x820,390x844,844x390').split(',').map((s) => s.split('x').map(Number));
+const SIZES = (a.sizes ?? '1280x720,1366x768,1920x1080,2560x1440,3840x2160,820x1180,1180x820,390x844,844x390,640x360').split(',').map((s) => s.split('x').map(Number));
 const ALL = ['marks', 'talk', 'talk2', 'nudges', 'act', 'end', 'fan', 'bag', 'many', 'kinds', 'slips', 'spell2', 'read', 'plate', 'strip', 'choose', 'menu', 'settings', 'letterset', 'save', 'credits', 'postcard', 'cover climb=new', 'cover climb=going', 'cover climb=done', 'book tab=tree', 'book tab=words', 'book tab=sounds', 'book tab=pictures', 'book tab=envelope', 'giver', 'letter', 'letter fold=open&furi=1'];
 const PAGES = a.pages ? ALL.filter((p) => a.pages.split(',').some((q) => p.split(' ')[0] === q)) : ALL;
 
@@ -28,6 +28,9 @@ const measure = () => {
     if (e.disabled || !shown(e) || getComputedStyle(e).pointerEvents === 'none') continue; const r = e.getBoundingClientRect(); if (r.width < 1) continue;
     if (Math.min(r.width, r.height) < 43.4 && !e.matches('.lt-word')) say('small target', e, `${r.width.toFixed(0)}x${r.height.toFixed(0)}`);
     if (!inside(e, r)) say('target outside', e, [r.left, r.top, r.right, r.bottom].map((v) => v.toFixed(0)).join(' '));
+    // Whatever lies in the middle of a button must be the button. Only for the page on top; what is under a page is covered on purpose.
+    const page = document.querySelector('.full')?.lastElementChild, x = r.left + r.width / 2, y = r.top + r.height / 2; if (page && !page.contains(e)) continue;
+    const top = x > 0 && y > 0 && x < W && y < H ? document.elementFromPoint(x, y) : null; if (top && !e.contains(top) && !scrolls(e)) say('covered', e, `by .${(top.className?.baseVal ?? top.className ?? '').toString().split(' ')[0]}`);
   }
   const walk = document.createTreeWalker(document.getElementById('ui'), NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {

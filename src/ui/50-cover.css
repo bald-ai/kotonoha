@@ -23,11 +23,13 @@
 .places-hill{position:absolute;left:1.4rem;top:50%;translate:0 -50%;width:15.500rem;height:21.700rem;max-height:calc(100% - 3rem);overflow:visible} .pl-m{fill:none;stroke:var(--sumi);stroke-width:4;stroke-linecap:round;stroke-linejoin:round} .pl-i{fill:none;stroke:var(--sumi-3);stroke-width:2;stroke-linecap:round} .pl-s{fill:none;stroke:var(--sumi-2);stroke-width:1.6;stroke-linecap:round} .pl-w{fill:none;stroke:var(--shu);stroke-width:3;stroke-dasharray:1 8;stroke-linecap:round}
 .places-way{list-style:none;margin:0;padding:0;max-height:calc(92vh - 8.5rem);overflow-y:auto;pointer-events:auto;scrollbar-width:thin;scrollbar-color:var(--sumi-3) transparent} .places-act{color:var(--sumi-2);font-size:var(--t2);margin:.5rem 0 0} .places-act:first-child{margin-top:0} .places-one{margin-left:-.8rem;line-height:1}
 .places-sheet>.btn{margin:.7rem 0 0 -.8rem!important}
-@media (max-width:760px),(orientation:portrait){.cover-title{right:auto;left:50%;translate:-50% 0;top:calc(3.4rem + env(safe-area-inset-top))}.places-sheet{padding:2rem 1.6rem 1.4rem 2rem}.places-hill{display:none}}
+@media (orientation:portrait){.cover-title{right:auto;left:50%;translate:-50% 0;top:calc(3.4rem + env(safe-area-inset-top))}}
+@media (max-width:760px),(orientation:portrait){.places-sheet{padding:2rem 1.6rem 1.4rem 2rem}.places-hill{display:none}}
 /* an upright phone: it works, but the mountain is wide */
 .cover-small{display:none;position:absolute;left:50%;translate:-50% 0;bottom:calc(12.8rem + env(safe-area-inset-bottom));align-items:center;gap:.7rem;width:max-content;max-width:88vw;padding:.55rem 1.3rem .6rem .9rem;color:var(--sumi);text-shadow:none;font-size:var(--t2);line-height:1.2} .cover-small .tell-draw{flex:none;width:3.4rem;height:2.6rem}
 @media (max-width:560px) and (orientation:portrait){.cover-small{display:flex;bottom:calc(14.4rem + env(safe-area-inset-bottom))} .cover-menu.paper{bottom:calc(4.4rem + env(safe-area-inset-bottom))}}
 /* a window too small for anything */
 .tiny{display:none;position:absolute;inset:0;z-index:99;background:#1a2036;color:#efe6d2;font-size:16px;font-style:italic;text-align:center;place-items:center;padding:1rem;pointer-events:auto}
 @media (max-width:279px),(max-height:219px){.tiny{display:grid}}
-@media (max-height:480px){.cover-title{top:calc(1.7rem + env(safe-area-inset-top));right:calc(5.4rem + env(safe-area-inset-right));gap:.2rem}.cover-latin{font-size:1.7rem}.cover-seal{scale:.72;left:-2rem;bottom:-.2rem}.cover-menu{bottom:calc(1.4rem + env(safe-area-inset-bottom))}.cover-menu.paper{bottom:calc(.8rem + env(safe-area-inset-bottom));padding:.4rem 2rem .5rem}}
+.cover-hint{pointer-events:none}
+@media (max-height:480px){.cover-hint{display:none}.cover-title{top:calc(1.7rem + env(safe-area-inset-top));right:calc(5.4rem + env(safe-area-inset-right));gap:.2rem}.cover-latin{font-size:1.7rem}.cover-seal{scale:.72;left:-2rem;bottom:-.2rem}.cover-menu{bottom:calc(1.4rem + env(safe-area-inset-bottom))}.cover-menu.paper{bottom:calc(.8rem + env(safe-area-inset-bottom));padding:.4rem 2rem .5rem}}
