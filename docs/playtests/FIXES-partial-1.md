@@ -1,6 +1,6 @@
 # PARTIAL 1: what the playtesters stumbled over, and what became of it
 
-Prologue, I-1, I-2, I-3. Sources: `blind1.log`, `blind2.log`, `open1.log`, `keeper.log` (all on rc3, c4b7bc4), `keeper4.log` (rc4), `keeper5.log` (rc5) and the art reviews in the mail.
+Prologue, I-1, I-2, I-3. Sources: `blind1.log`, `blind2.log`, `open1.log`, `keeper.log` (all on rc3, c4b7bc4), `keeper4.log` (rc4), `keeper5.log` to `keeper8.log` (rc5), GATE-LOG entry 5 and the art reviews in the mail.
 The blind players and open1 were stopped in I-2. The end of I-2 and all of I-3 have been seen by the goal keeper only, who is not blind.
 Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and what was not.
 
@@ -13,11 +13,13 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | Blue hood turns into a straw hat, black hole for a face (all) | The hat hangs on her back all evening; in the hood there is a face |
 | A click high on the path walked the wrong way (open1) | A click above the horizon means the spot that is nearest in the picture |
 | A click while she is busy was lost (open1) | It is remembered and done afterwards |
-| **She walked out of the picture, or under the two buttons** (open1, blind1, keeper in I-2) | Measured for every floor of I-1, I-2 and I-3 with the real camera: floors end where the picture ends, two pictures slide along with her |
+| **She walked out of the picture, or under the two buttons** (open1, blind1, keeper in I-2) | Measured for every floor of I-1, I-2 and I-3 with the real camera, a spot every 70 cm, in four window sizes: none is outside or under the buttons. Floors end where the picture ends, two pictures slide along with her, the lower edge of the first glade opens with the first word |
 | Seal and bag stand on the smallest stone (blind1, blind2) | In a close view they stand in one row with the way out, upper left |
 | No way out of a close view with the mouse (blind1, blind2, open1) | The mark that leads out was not in rc3, it is on main. A click beside everything now also leads out as soon as a leaf hangs there (it opened "Take it down") |
 | A leaf in the hand sat in the corner of the page (blind1, pictures 043, 046) | It starts at the pointer |
 | "Nobody checks", but a scribble was refused (blind1, blind2) | With the guide on, any real stroke counts and slides into place. Free writing stays strict |
+| Who only clicks never gets past the writing leaf (keeper's random player, entry 5) | From the third tap on every tap lets the brush write one stroke. Who touches nothing at all gets it after a while (systems) |
+| Two signs on one place read as a third one (keeper6, entry 5) | A stamp takes over its place (systems); a slab that is cut anew starts empty, with tests |
 | Act card on top of the smallest stone, 8 s long (all) | Below the picture, smaller, 4 to 5 s |
 | Two lines of text on top of each other (open1, blind2) | The old one goes first |
 | Two leaves laid together do nothing before I-3 (keeper) | They lean towards each other, and part |
@@ -31,6 +33,8 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | "Upside down" still there when the letter is upright again (blind1) | The line goes with the turn |
 | The way up stops at the first lantern, without a word, before one has been at the window (blind1) | She shakes her head, the window flickers, somebody moves behind it, and once it is said: "One window is still lit." |
 | Envelope wide in her hands, tall in the notebook (all) | Wide in both |
+| Behind the snowman nobody sees her (blind1, blind2) | She stops beside him |
+| His hat sinks into the dark wall (open1) | A bucket of light wood |
 | Black doorway, scratch in the snow, thumbs like cut-off tubes, the shadow behind the window | Sliding doors, clean snow, thumbs that grow out of the hand, a neck and shoulders |
 
 ## I-1
@@ -41,6 +45,10 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | Three right leaves and silence (blind1) | A real mistake: a leaf that moves to another tag stayed visible on the old one. The old tag is blank now and stirs |
 | Right at once, but nothing answered (open1, blind1) | An incomplete set answers: the blank tags stir, and the first time it is said why ("The wind only reads when every tag has one") |
 | The first leaf flew to the right place wherever one clicked (blind2, open1) | It hangs only where its sign lies. A wrong thing jokes first, the leaf stays in the hand |
+| "the best joke happens outside the picture" (blind2, 039) | In a close view the small stone plays the wrong word, inside the picture, and wears the paper mountain himself |
+| A tip covers the tag it talks about (blind1, 046) | It stands beside it |
+| "a thin empty circle flashes up when a leaf is hung" (blind1, 136) | That was the curl of the wind on its way to a tag outside the view. Now it blows across the picture |
+| (seen by me) In the view of the tree the tag of the falls hung right behind the tree's own | In a close view only its own tag hangs |
 | Falls: tag outside the picture, sign beside the falls, the cork does not answer | Tag on a fishing rod in the picture, the sign lies on the falls, the cork speaks |
 | "I cannot see myself" behind a tag and a leaf (blind1, 108) | In wide pictures they hang beside her, never over her |
 | Her close-up: "an old gentleman" (blind1) | The hat stays on, the scarf leaves the face free |
@@ -51,6 +59,7 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | "That was my discovery and the game took it" (blind2) | Milestones: only *tok, tok* for who walks past, the word for who stops or touches them |
 | What are the three slabs for? (blind1) | Touched, one says itself again and his arms go up |
 | "Things have blank tags now" stayed 25 s (blind2) | 9 s |
+| "Follow the light" lies across the sign she is writing (keeper8) | It stands at the foot of the page |
 
 ## I-2
 
@@ -81,9 +90,11 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 
 Art review: the wall behind the guard is pale, the clearing is bare paper, the crowns under her feet are maples with ragged edges. Seen in pictures.
 
-## A mistake of mine on the way
+## Two mistakes of mine on the way
 
-From e3f0ec3 (15:12) to 78e9ed8 (16:14) the dry end of the drawing in I-1 ran over the third peak in look A, the first puzzle. I had changed the drawing for the wide view and had not looked at look A again. Repaired, and since then I have looked at A, B and C, at the covers of I-1, I-2 and I-3, at the sunrise and at the meeting in I-2, and at the cliff in I-3.
+From e3f0ec3 (15:12) to 78e9ed8 (16:14) the dry end of the drawing in I-1 ran over the third peak in look A, the first puzzle. I had changed the drawing for the wide view and had not looked at look A again. Repaired.
+
+From e3f0ec3 to 431cf94 (16:43) the notes on the step of I-2 lay on top of each other after she had come back through the title: I let the place be arranged twice, and 人 on 日 looked like 囚. The keeper found it. Every note has its own place now.
 
 ## Left as it is, and why
 
@@ -91,5 +102,25 @@ From e3f0ec3 (15:12) to 78e9ed8 (16:14) the dry end of the drawing in I-1 ran ov
 * **Walking through a gate leads on** (blind1 "swept into the next place"). Every place works like that, the page turning was praised, nothing is lost: the leaf 大 is for I-3, and "Places you know" leads back.
 * **A set says nothing about which leaf is wrong** (keeper: "Good, I must think"). That is the puzzle. From the third miss on the wind points.
 * **Two signs in the letter look thinner**, and the big figure at the tree is not swapped (blind1, blind2): only in the blindfold build.
+* **While the page of the prologue swings round**, the word under the thumb is free for a moment, upside down and half covered. At rest it is covered both ways up.
+* **A line of the narrator can lie over her** for a few seconds when she walks behind it (open1). The line would have to move while one reads it.
+* **The fox's legs look folded and broken from very near** (open1). He is made of paper; the four testers love him as he is.
 * **The rake in I-2** is scenery.
 * **The first puzzle is easy.** It teaches the hand, not the head.
+
+## Proven
+
+| Check | State | Result |
+|---|---|---|
+| `dry.mjs --reload`, a fresh game after every step | d97a87a | prologue, I-1, I-2, I-3 pass; I-3 again on 0fb793d |
+| `dry.mjs --touch` | d97a87a | I-1, I-2 pass. I-3 was stuck at the last step: the test player taps no ground on which a thing lies, and my new way on lay there. The play file takes the way on now, passes on 0fb793d |
+| `dry.mjs --help-only` | d97a87a, I-3 on 0fb793d | I-1, I-2, I-3: the fox alone leads to the end |
+| `dry.mjs --wild 300` | 0fb793d | I-1, I-2, I-3: no error, nothing locked |
+| Real browser, `bot.mjs --shots`, every picture looked at | 7b35b25 | prologue, I-1, I-2, I-3 to their end, no errors. Again after the last changes: I-1 on 0fb793d and I-3 on 600130b, to their end, six and nine of the pictures looked at |
+| Real browser, by hand | 7b35b25 | the writing hint from the wide picture, taps in front of the leaf |
+| `gate/overlap.mjs` | 7b35b25 | I-2, I-3: no two signs on one place |
+| Every floor against the real camera | 198e7ec | 0 spots outside or under the buttons |
+| Garbage while nothing happens | 0fb793d | I-1 3203, I-3 3977 bytes a frame (limit 4096) |
+| Endless sounds from place to place | 600130b | none is left over (found by a2s4: river, waterfall, birds, fire, snow and wind ran on in the next places; rc6 still has it) |
+
+**Not checked.** Nobody has listened to a single sound. No finger in a real browser, only in Node. `perf.mjs` has not run on these places since the changes. The joke in the close views and the wind across them I have seen as films from Node, not in a browser. And no blind player has played any repaired version: what the three testers say is about rc3, and the keeper, who played rc4 to rc6, is not blind. The build of the whole game is 4.89 MB, over the target of 4.
