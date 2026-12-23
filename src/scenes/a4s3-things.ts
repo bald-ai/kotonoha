@@ -194,11 +194,12 @@ export function cup(g: Geo, word: number, color: string, scale = 1): Part {
 
 // ───────────────────────────────────────────────────────────── what the small stone brought
 
-/** One of his big chopsticks: thick end at the origin, along +X. Lacquer, a ring of gold, and the end that goes into the food is dark. */
+/** One of his chopsticks: thick end at the origin, along +X. The bands are those of the great pair over the ravine in II-2 (a2s2.bridge.ts): these are its little sisters. */
 export const HASHI = { long: 0.66, thick: 0.019, card: { w: 0.25, h: 0.235, lean: 0.24 }, caddy: { r: 0.118, h: 0.225 } } as const;
+const LACQUER: readonly (readonly [number, string])[] = [[0.115, '#c4301f'], [0.143, '#eab84c'], [0.300, '#1e1a20'], [0.322, '#eab84c'], [0.900, '#b9271d'], [0.922, '#eab84c'], [1, '#1e1a20']];
 export function chopstick(g: Geo, word: number): Part {
-  const L = HASHI.long, r = (x: number): number => lerp(HASHI.thick, 0.0075, x / L), bit = (a: number, b: number, more: number, color: string, kind: 'letter' | 'metal') => g.rod([a, 0, 0], [b, 0, 0], r(a) + more, { r1: r(b) + more, sides: 7, color, kind });
-  return g.group(() => { bit(0, 0.205, 0, P.vermilion, 'letter'); bit(0.200, 0.222, 0.003, P.goldLeaf, 'metal'); bit(0.220, L, 0, '#3a2422', 'letter'); /* 'letter': no snow lies on lacquer */ }, { word, line: 'use' });
+  const L = HASHI.long, r = (t: number): number => lerp(HASHI.thick * 1.2, 0.0085, t); let from = 0;
+  return g.group(() => { for (const [to, color] of LACQUER) { g.rod([from * L, 0, 0], [to * L, 0, 0], r(from), { r1: r(to), sides: 4, color, kind: 'letter' }); from = to; } }, { word, line: 'use', oneId: true });   // 'letter': no snow lies on lacquer
 }
 /**
  * His corner of the bench: a pebble for the chopsticks to rest on, a card behind them as in a museum (箸), a tin of tea with a leaf on its lid (葉).

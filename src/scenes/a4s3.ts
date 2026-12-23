@@ -20,6 +20,8 @@ export const SHOTS = {
   /** The three, close enough for a look over the shoulder. */
   gag: { look: [-0.40, 1.02, 0.35], yaw: 0, pitch: 13, fov: 26, frame: [8.3, 4.67], parallax: 0.5 },
   three: { look: [0.42, 1.06, 0.1], yaw: 0, pitch: 11, fov: 26, frame: [6.5, 3.66], parallax: 0.5 },
+  /** His corner of the bench. */
+  table: { look: [-0.15, 0.62, 1.9], yaw: 0, pitch: 16, fov: 26, frame: [2.6, 1.46], parallax: 0.3 },
   beru: { look: [-1.30, 1.52, -1.3], yaw: -6, pitch: 5, fov: 26, frame: [3.5, 1.97], parallax: 0.4 },
   /** The stand, the fire behind it. IV-4 opens on this one. */
   rack: { look: [-2.35, 0.98, 1.2], yaw: -14, pitch: 9, fov: 26, frame: [5.4, 3.04], parallax: 0.4 },

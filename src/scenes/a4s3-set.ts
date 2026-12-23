@@ -114,7 +114,7 @@ export class Fireside {
     // ── what the small stone brought: his best thing, with a card as in a museum, and tea. Beru's supper has a paper sleeve that he cannot read
     { const tg2 = c.geo(102), k = HASHI.card, dark: V3 = [0.10, 0.09, 0.10]; table(tg2, CHAN.koishi); const T2 = c.prop(tg2); T2.position.set(...TABLE_AT); this.corner.push(T2);
       const card: V3 = [-0.14, k.h * 0.5 * Math.cos(k.lean) + 0.004, -0.13 + Math.sin(k.lean) * k.h * 0.5 + 0.016], tea: V3 = [0.42, 0.032 + 0.084, -0.02 + HASHI.caddy.r + 0.022];
-      this.writing.add(T2, '箸', card, 0.185, { lean: k.lean, color: dark }); this.writing.add(T2, '葉', tea, 0.142, { color: dark, hand: 1 });
+      this.hashi = this.writing.add(T2, '箸', card, 0.185, { lean: k.lean, color: dark }); this.writing.add(T2, '葉', tea, 0.142, { color: dark, hand: 1 });
       for (let i = 0; i < 2; i++) { const sg = c.geo(103 + i); chopstick(sg, CHAN.koishi); this.corner.push(c.prop(sg)); } this.beak(0, 0);
       const y = EKIBEN_AT.yaw, cy = Math.cos(y), sy = Math.sin(y), l = EKIBEN.lean, up = 0.235, lx = EKIBEN.sleeve[0], ly = up * Math.cos(l) + 0.020 * Math.sin(l), lz = EKIBEN.sleeve[2] - up * Math.sin(l) + 0.022 * Math.cos(l), q3 = new Quaternion().setFromEuler(new Euler(-l, y, 0, 'YXZ')), at: V3 = [EKIBEN_AT.at[0] + lx * cy + lz * sy, ey + ly, EKIBEN_AT.at[2] - lx * sy + lz * cy];
       signs.add('箸', { position: at, rotation: [q3.x, q3.y, q3.z, q3.w], size: 0.150, color: [0.12, 0.10, 0.11], wet: 0.3, hand: 1 });
@@ -159,6 +159,8 @@ export class Fireside {
   }
   /** The corner of the bench: [card, pebble and tea, one chopstick, the other]. */
   private readonly corner: Mesh[] = [];
+  /** The ink number of the sign on his card. */
+  hashi = -1;
   /** Middle of the signs on it, for the puzzle side: they are clues. */
   clues!: Record<'hashi' | 'caddy' | 'ekiben', V3>;
   /** The chopsticks: 0 = lying on their pebble; open (radians) and up (metres) make them snap like a beak. */

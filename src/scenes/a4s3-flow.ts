@@ -193,9 +193,9 @@ export class Evening {
   private async clack(): Promise<void> {
     const { ctx, f, g, her } = this, t = f.three.koishi; if (!this.free || this.part < 2 || this.held || this.carrying) return;
     await this.show(async () => {
-      await her.walkTo([1.05, 2.28], { face: [0, 0, 1.95] }); void her.play('reach'); await ctx.wait(0.25); t.lookAt(her); audio.sfx('pop', { gain: 0.3 }); await ctx.tween(0.35, (k) => f.beak(0, k * 0.36), ease.back);
-      for (let i = 0; i < 2; i++) { await ctx.tween(0.17, (k) => f.beak(k * 0.40, 0.36), ease.out); await ctx.tween(0.07, (k) => f.beak((1 - k) * 0.40, 0.36), ease.linear); audio.sfx('clap', { pitch: 9, gain: 0.6 }); if (!i) void g.fox.do('tilt'); }
-      void t.play('proud'); void this.cuts.say('箸'); await ctx.wait(0.7); await ctx.tween(0.4, (k) => f.beak(0, (1 - k) * 0.36), ease.inOut); f.beak(0, 0); audio.sfx('tok', { gain: 0.3 }); await ctx.wait(1.0); this.cuts.clear(); t.lookAt(null);
+      void g.fox.sit([1.95, 2.60], { speed: 4, look: f.clues.hashi }); void this.cam('table', 1.1); await her.walkTo([1.12, 2.24], { face: [0, 0, 1.95] }); void her.play('reach'); await ctx.wait(0.25); t.lookAt(her); audio.sfx('pop', { gain: 0.3 }); await ctx.tween(0.35, (k) => f.beak(0, k * 0.36), ease.back);
+      for (let i = 0; i < 2; i++) { await ctx.tween(0.17, (k) => f.beak(k * 0.40, 0.36), ease.out); await ctx.tween(0.07, (k) => f.beak((1 - k) * 0.40, 0.36), ease.linear); audio.sfx('clap', { pitch: 9, gain: 0.6 }); }
+      t.lookAt(null); void t.play('proud'); audio.sfx('say', { who: 'stone', pitch: 3 }); this.pulse(f.hashi, true); await ctx.wait(0.7); await ctx.tween(0.4, (k) => f.beak(0, (1 - k) * 0.36), ease.inOut); f.beak(0, 0); audio.sfx('tok', { gain: 0.3 }); await ctx.wait(1.1);
     });
   }
 
@@ -390,7 +390,7 @@ export class Evening {
     });
     if (this.is('ame') && this.is('merry')) await this.kin();
   }
-  private pulse(i: number): void { const s = this.f.writing.signs; void this.ctx.tween(1.1, (k) => s.setOpacity(i, 0.55 + 0.4 * Math.sin(k * Math.PI)), ease.linear); }
+  private pulse(i: number, whole = false): void { const s = this.f.writing.signs; void this.ctx.tween(1.1, (k) => s.setOpacity(i, whole ? 1 - 0.55 * Math.sin(k * Math.PI) : 0.55 + 0.4 * Math.sin(k * Math.PI)), ease.linear); }   // a stain glows and is a stain again; whole: written ink fades and comes back
 
   /** 女 in warm water: the lines let go of the stone, and what swims away is め. */
   private async bathe(): Promise<void> {
@@ -403,7 +403,7 @@ export class Evening {
         audio.hush(0.25, 0.6); audio.sfx('melt'); f.writing.signs.setOpacity(f.mum.sign, 0); const s = f.mum.face(), show = await ink.fuse(ctx, { parts: ['女'], result: 'め', speed: 0.62, seats: [{ x: 0.5, y: 0.5, size: 1 }], place: { position: s.at, rotation: s.rot, size: 0.24, style: 'ink', color: [0.10, 0.085, 0.10] } });
         await ctx.wait(0.35); show.remove(); audio.hush(1, 0.8); g.mark('me'); slat.set({ at: [s.at[0], s.at[1] - 0.17, s.at[2] + 0.02], yaw: -0.1, lean: 0, size: 0.9 }); slat.show = 1; slat.where = 'busy'; slat.dirty = true; audio.sfx('pof'); g.confirm(['女'], 'spring', { quiet: true });
         void ctx.tween(0.9, (k) => f.writing.signs.setOpacity(f.mum.sign, k)); await this.swim(slat);
-      } else { this.pulse(f.mum.sign); await ctx.wait(1.4); }
+      } else { this.pulse(f.mum.sign, true); await ctx.wait(1.4); }
       if (this.is('me2') || this.is('merry')) { this.mumAt(); return; }   // nobody needs her for the moment, and the water is warm
       f.mum.towel.visible = false; f.steam.on[1] = 0.25; void her.play('reach'); audio.sfx('splash', { gain: 0.6 }); await this.climb();
     });
