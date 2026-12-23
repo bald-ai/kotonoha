@@ -15,7 +15,7 @@ if [ "${1:-}" != "--all" ] && ! grep -qvE '^(docs/|.*\.md$)' <<<"$files"; then
   git -C "$root" merge --ff-only "$branch" >/dev/null || { echo "main moved, run land again"; exit 1; }
   echo "LANDED $(git rev-parse --short HEAD) on main (documents only)"; exit 0
 fi
-npx tsc --noEmit -p tsconfig.json || { echo "TYPECHECK FAILED"; exit 1; }
+nice -n 6 node_modules/.bin/tsc --noEmit -p tsconfig.json || { echo "TYPECHECK FAILED"; exit 1; }
 node tools/build.mjs --quiet || { echo "BUILD FAILED"; exit 1; }
 pick=""
 add(){ for t in test/$1; do [ -f "$t" ] && [[ " $pick " != *" $t "* ]] && pick="$pick $t"; done; return 0; }
@@ -34,6 +34,6 @@ while read -r f; do case "$f" in
   src/scenes/*) n=$(basename "$f" .ts); add "${n%%.*}*.test.mjs"; add 'lang-text.test.mjs';;
   test/*.test.mjs) add "$(basename "$f")";;
 esac; done <<<"$files"
-if [ -n "$pick" ]; then node --test $pick >/tmp/test.$branch.log 2>&1 || { echo "TESTS FAILED ($pick)"; grep -E "^not ok|not ok|Error|expected" /tmp/test.$branch.log | head -40; exit 1; }; fi
+if [ -n "$pick" ]; then nice -n 6 node --test $pick >/tmp/test.$branch.log 2>&1 || { echo "TESTS FAILED ($pick)"; grep -E "^not ok|not ok|Error|expected" /tmp/test.$branch.log | head -40; exit 1; }; fi
 git -C "$root" merge --ff-only "$branch" >/dev/null || { echo "main moved, run land again"; exit 1; }
 echo "LANDED $(git rev-parse --short HEAD) on main (tests:${pick:- none needed})"

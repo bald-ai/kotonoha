@@ -15,11 +15,12 @@ function playwright() {
  * opens dist/index.html (or `file`) with the given address switches.
  * manual: no loop, only __k.step() moves time. Collects console errors in page.problems.
  */
-export async function open({ file = 'dist/index.html', hash = '', w = 1280, h = 720, dpr = 1, manual = true, args = [], offline = true, touch = false, init } = {}) {
+export async function open({ file = 'dist/index.html', hash = '', w = 1280, h = 720, dpr = 1, manual = true, args = [], offline = true, touch = false, init, browser: shared } = {}) {
   const f = path.resolve(file);
   if (!fs.existsSync(f)) throw new Error(`${f} does not exist: run node tools/build.mjs first`);
   const { chromium } = playwright();
-  const browser = await chromium.launch({ headless: true, args: ['--disable-extensions', '--disable-background-networking', '--no-first-run', ...args] });
+  // `browser`: a session that is still open; a new page in it saves the start of Chrome and most of the shader compiling
+  const browser = shared ?? await chromium.launch({ headless: true, args: ['--disable-extensions', '--disable-background-networking', '--no-first-run', ...args] });
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, offline, hasTouch: touch });
   const page = await ctx.newPage();
   page.problems = [];
@@ -28,7 +29,7 @@ export async function open({ file = 'dist/index.html', hash = '', w = 1280, h = 
   if (init) await page.addInitScript(init);
   const all = [manual ? 'manual' : '', hash].filter(Boolean).join('&');
   await page.goto(pathToFileURL(f).href + '#' + all);
-  return { browser, ctx, page, close: () => browser.close() };
+  return { browser, ctx, page, leave: () => ctx.close(), close: () => browser.close() };
 }
 
 /** Boots in manual mode: turns the crank until the first scene is on stage. */

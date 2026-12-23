@@ -3,9 +3,9 @@
 # First come, first served. Whoever is named in /home/claude/first.txt (one worktree name per line: the people the next release waits for)
 # is treated as if they had come 8 minutes earlier and may use a third slot. The release lead keeps that list short.
 set -uo pipefail
-N=2; easy=8; Q=${KOTONOHA_QUEUE:-/tmp/kotonoha.queue}; L=${KOTONOHA_SLOTS:-/tmp/kotonoha.slot}; mkdir -p "$Q"
+N=2; easy=0; Q=${KOTONOHA_QUEUE:-/tmp/kotonoha.queue}; L=${KOTONOHA_SLOTS:-/tmp/kotonoha.slot}; mkdir -p "$Q"
 me=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd); me=${me##*/}; me=${KOTONOHA_ME:-${me:-somebody}}
-at=$(date +%s%3N); grep -qxF "$me" "${KOTONOHA_FIRST:-/home/claude/first.txt}" 2>/dev/null && { at=$((at - 480000)); N=3; easy=3; }
+at=$(date +%s%3N); grep -qxF "$me" "${KOTONOHA_FIRST:-/home/claude/first.txt}" 2>/dev/null && { at=$((at - 480000)); N=3; easy=-5; }
 ticket="$Q/$at.$$.$me"; : >"$ticket"; trap 'rm -f "$ticket"' EXIT
 while true; do
   first=""

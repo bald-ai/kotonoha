@@ -44,8 +44,8 @@ for (const j of jobs) {
     const hash = [`scene=${encodeURIComponent(j.scene)}`, 'cut', 'fresh', state !== 'as-is' ? `state=${state}` : '', j.spawn ? `spawn=${j.spawn}` : '', j.flags ? `flags=${encodeURIComponent(j.flags)}` : '', j.hash ?? ''].filter(Boolean).join('&');
     const k = [w, h, dpr, hash].join('|');
     if (key !== k) {
-      if (session) await session.close();
-      session = await open({ file: j.file ? path.resolve(j.file) : path.join(root, 'dist/index.html'), hash, w, h, dpr }); key = k;
+      if (session) await session.leave();
+      session = await open({ browser: session?.browser, file: j.file ? path.resolve(j.file) : path.join(root, 'dist/index.html'), hash, w, h, dpr }); key = k;
       await boot(session.page);
     }
     const { page } = session;
