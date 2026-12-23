@@ -19,6 +19,7 @@ import { ease } from '../core/ease';
 import type { MoodSpec } from '../core/mood';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
+import { fx } from '../fx';
 import { game, stage, type Stage } from '../game';
 import { str } from '../game/strings';
 import { ink } from '../ink/app';
@@ -268,19 +269,25 @@ export class LastEvening {
     ctx.cam.cut('doubt'); if (!this.calm) void ctx.cam.play('doubt2', 4.2); await ctx.wait(3.3); return 'deliver1';
   }
 
+  /** Waits for her touch. If she does not find the place, it glints after a while; later the three at the fire point at it. Never a word. */
+  private async wants(at: () => Vector3, r: number, after = 6): Promise<void> {
+    const { ctx, f } = this; let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; if (t < after + n * 5) return; n++; const p = xyz(at()); fx.sparkle(p, { size: 0.45, quiet: n > 1 }); if (n % 3 === 0) { this.point(p); ctx.after(3, () => f.three.all((e) => { e.settle('sit' as never); })); } });
+    await this.touch.on(at, r); off();
+  }
+
   // ───────────────────────────────────────── she delivers it to herself
   private async deliver(n: 1 | 2 | 3): Promise<Phase | null> {
-    const { ctx, her, touch, env, f } = this, L: V3 = [HER[0] - 0.25, 0, HER[2] - 0.10], R: V3 = [HER[0] + 0.95, 0, HER[2] - 0.10], M: V3 = [(L[0] + R[0]) / 2, 0.02, HER[2] - 0.06];
-    if (this.now !== `deliver${n}`) { this.fox.visible = false; her.stop(); her.place(n === 3 ? R : L, n === 3 ? WEST : EAST); her.bare = false; her.settle(n === 1 ? 'holdOut' : 'stand'); this.envAt = n === 1 ? 'hands' : 'air'; this.snow.amount = 1; this.snow.speed = 0.8; if (n > 1) { env.position.set(M[0], M[1] + 0.10, M[2]); env.rotation.set(-0.12, 0, 0); } ctx.cam.cut('give'); f.three.all((e) => { e.settle('sit' as never); void e.turnTo([-0.8, 0, 5.4]); e.lookAt(her); }); audio.loop('fire', 0.12, 1.5); audio.loop('snow', 0.2, 1); audio.hush(1, 0.2); }
+    const { ctx, her, env, f } = this, L: V3 = [HER[0] - 0.25, 0, HER[2] - 0.10], R: V3 = [HER[0] + 0.95, 0, HER[2] - 0.10], M: V3 = [(L[0] + R[0]) / 2, 0.02, HER[2] + 0.10];
+    if (this.now !== `deliver${n}`) { ctx.mood.set(MOON); this.fox.visible = this.inside.visible = this.letter.visible = false; this.hollow.show = 0; this.paws.clear(); her.stop(); her.place(n === 3 ? R : L, n === 3 ? WEST : EAST); her.bare = false; her.settle(n === 1 ? 'holdOut' : 'stand'); this.envAt = n === 1 ? 'hands' : 'air'; this.snow.amount = 1; this.snow.speed = 0.8; if (n > 1) { env.position.set(M[0], M[1] + 0.10, M[2]); env.rotation.set(-0.12, 0, 0); } ctx.cam.cut('give'); f.three.all((e) => { e.settle('sit' as never); void e.turnTo([-0.8, 0, 5.4]); e.lookAt(her); }); audio.loop('fire', 0.12, 1.5); audio.loop('snow', 0.2, 1); audio.hush(1, 0.2); }
     this.now = `deliver${n}`;
     if (n === 1) { // click her: the badge, the name, the badge, the name. Then both hands, and a bow, to nobody
-      await touch.on(() => { this.v.set(her.pos.x, 0.62, her.pos.z); return this.v; }, 0.50); await her.play('check'); her.settle('holdOut'); await ctx.wait(0.45); void her.play('bow'); await ctx.wait(0.95);
+      await this.wants(() => this.v.set(her.pos.x, 0.62, her.pos.z), 0.50); await her.play('check'); her.settle('holdOut'); await ctx.wait(0.45); void her.play('bow'); await ctx.wait(0.95);
       env.getWorldPosition(this.v); const a = this.v.clone(), rx = env.rotation.x, ry = env.rotation.y; this.envAt = 'air'; await ctx.tween(0.55, (k) => { env.position.set(lerp(a.x, M[0], k), lerp(a.y, M[1] + 0.10, k * k), lerp(a.z, M[2], k)); env.rotation.set(lerp(rx, -0.12, k), lerp(ry, 0, k), 0); }, ease.linear); audio.sfx('snowfall', { gain: 0.4 }); her.settle('stand'); await ctx.wait(0.4); this.now = 'deliver2'; return 'deliver2';
     }
     if (n === 2) { // click the empty place: she walks round to the other side and bows back
-      await touch.on(() => { this.v.set(R[0], 0.55, R[2]); return this.v; }, 0.55); await her.walkTo([M[0], 0, HER[2] + 0.62], { speed: 1.35 }); await her.walkTo(R, { speed: 1.35, face: WEST }); await ctx.wait(0.25); await her.play('bow'); this.now = 'deliver3'; return 'deliver3';
+      await this.wants(() => this.v.set(R[0], 0.55, R[2]), 0.55); await her.walkTo([M[0], 0, HER[2] + 0.72], { speed: 1.35 }); await her.walkTo(R, { speed: 1.35, face: WEST }); await ctx.wait(0.25); await her.play('bow'); this.now = 'deliver3'; return 'deliver3';
     }
-    await touch.on(() => { this.v.copy(env.position); return this.v; }, 0.34); void her.play('take'); await ctx.wait(1.0); this.envAt = 'hands'; audio.cue('delivered'); audio.sfx('page', { gain: 0.5 }); await ctx.wait(0.9); her.settle('holdOut'); void this.over.narrate(str('del.1'), 2.4); f.three.all((e, _w, i) => { ctx.after(0.35 + i * 0.37, () => { void e.play('clap' as never); }); }); await ctx.wait(3.2);
+    await this.wants(() => this.v.copy(env.position), 0.34); void her.play('take'); await ctx.wait(1.0); this.envAt = 'hands'; audio.cue('delivered'); audio.sfx('page', { gain: 0.5 }); await ctx.wait(0.9); her.settle('holdOut'); void this.over.narrate(str('del.1'), 2.4); f.three.all((e, _w, i) => { ctx.after(0.35 + i * 0.37, () => { void e.play('clap' as never); }); }); await ctx.wait(3.2);
     last.phase = 'envelope'; await ctx.app.go('a4s4-letter', 'envelope'); return null;
   }
 
@@ -297,7 +304,7 @@ export class LastEvening {
     hollow.put(SPOT[0], land(SPOT[0], SPOT[2]), SPOT[2] + 0.16, 0.60, 0.20); hollow.show = 0.75; this.paws.clear(); f.three.all((e) => { e.settle('sit' as never); void e.turnTo([-0.8, 0, 5.4]); e.lookAt(her); }); fox.place(SPOT, WEST);
     ctx.cam.cut('still'); audio.scene(null, { fade: 0.2 } as never); audio.hush(1, 0.2); audio.loop('snow', 0.22, 1); audio.loop('fire', 0.07, 1); await ctx.wait(2.4); this.strip(0); this.now = 'plate';
     // nothing hurries her. Never a word
-    let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; letter.curl = 0.35 + 0.10 * Math.max(0, Math.sin(t * 0.7)) ** 6; if (n === 0 && t > 25) { n = 1; audio.sfx('windtest', { gain: 0.3 }); this.strip(0.42); ctx.after(0.8, () => { if (this.turned) this.strip(0); }); } if (n === 1 && t > 45) { n = 2; void f.three.koishi.play('peek' as never); this.point([SPOT[0], 0.1, SPOT[2]]); ctx.after(3, () => f.three.all((e) => e.settle('sit' as never))); } if (n === 2 && t > 75) { n = 3; this.strip(0.5); } });
+    let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; letter.curl = 0.35 + 0.10 * Math.max(0, Math.sin(t * 0.7)) ** 6; if (n === 0 && t > 14) { n = 1; audio.sfx('windtest', { gain: 0.3 }); this.strip(0.42); ctx.after(0.8, () => { if (this.turned) this.strip(0); }); } if (n === 1 && t > 28) { n = 2; void f.three.koishi.play('peek' as never); this.point([SPOT[0], 0.1, SPOT[2]]); ctx.after(3, () => f.three.all((e) => e.settle('sit' as never))); } if (n === 2 && t > 45) { n = 3; this.strip(0.5); } });
     await new Promise<void>((done) => { this.turned = done; const key = async (): Promise<void> => { await ctx.wait(1.2); await touch.on(() => SPOT, 0.001); done(); }; void key(); }); this.turned = null; touch.off(); off();
     audio.sfx('tok'); this.strip(1); return 'alive';
   }
