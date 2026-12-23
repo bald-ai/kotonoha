@@ -69,7 +69,7 @@ const MIR_FRAG = /* glsl */ `
 { float lv = uMain.w, dn = lv - vMir.y; if (dn < .01) discard;
   vec2 P = W.xz; float n = texture(uNoise, P * vec2(.017, .050) + vec2(-uRun.x * .0040, uRun.x * .0012)).r, q = lineAt(P, n), k = strips(P, q * 1.5, uRun.x), far = smoothstep(9., .3, dn);
   if (k * (.40 + .60 * far) < .42) discard;
-  vec3 up = vec3(vMir.x, 2. * lv - vMir.y, vMir.z);
+  vec3 up = vec3(vMir.x, 2. * lv - vMir.y, vMir.z); if (kind == 3) { lum *= uLit * .62; C *= mix(vec3(.16, .20, .34), vec3(1., .80, .52), uLit); }
   float own = smoothstep(-10., 60., floodAt(up, vRev, vRevX.x)), wf = floodAt(W, uWRev, uWRevX.x); if (wf < 24.) discard;
   vec3 pap = vec3(.74, .80, .86) * (1. - tone * .75), col = C * mix(uAmb * 1.5 + uKey * .9 + lanterns(up, vec3(0., 0., 1.)) * .8 + lum * vec3(1.5, 1.2, .8), uStage * 1.15, float(SELF)); col = col / (1. + max(max(col.r, col.g), col.b) * .3) * 1.1;
   col = mix(pap, col, own); col = mix(col * mix(vec3(.86, .92, .98), vec3(.72, .80, .94), uNight.x), mix(vec3(.38, .60, .74), vec3(.06, .13, .28), uNight.x), .22 + .36 * (1. - far));
@@ -117,6 +117,8 @@ export class River {
   private readonly wrev = new Vector4(); private readonly wrevx = new Vector2();
   private readonly a: InstancedBufferAttribute; private readonly b: InstancedBufferAttribute;
   private next = 0; private dirty = true;
+  /** Lit paper of the house, 0..1: what is mirrored goes dark with it. */
+  set house(u: { value: number }) { this.uni.uLit = u; }
   /** Speed of the current. */
   flow = 1;
   constructor(private readonly ctx: SceneCtx, readonly o: RiverOptions) {
@@ -125,7 +127,7 @@ export class River {
     eye.set(ex, 0, ez, o.level); this.path.set(m.x, m.y, 0, 1);
     const flat = new Float32Array(ISL * 4); (o.islets ?? []).slice(0, ISL).forEach(([x, z, rx, rz], i) => { flat.set([x, z, 1 / rx, 1 / rz], i * 4); });
     const [x0, z0, x1, z1] = o.deck;
-    this.uni = { uMain: { value: eye }, uPath: { value: this.path }, uIsl: { value: flat }, uDeck: { value: new Vector4((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2) }, uRun: { value: this.run }, uWRev: { value: this.wrev }, uWRevX: { value: this.wrevx }, uWCh: { value: o.word } };
+    this.uni = { uMain: { value: eye }, uPath: { value: this.path }, uIsl: { value: flat }, uDeck: { value: new Vector4((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2) }, uRun: { value: this.run }, uWRev: { value: this.wrev }, uWRevX: { value: this.wrevx }, uWCh: { value: o.word }, uLit: { value: 1 } };
     const g = ctx.geo(91); g.sheet(8, 8, (u, v) => [(u - 0.5) * 210, o.level, 26 - (1 - v) * 104], { kind: 'matte', color: '#ffffff', word: o.word, line: 'thin' });
     this.mesh = ctx.add(g, { shadow: false, material: ctx.own(worldMaterial({ head: HEAD + STRIPS, surface: WATER, uniforms: this.uni, double: true })) }); this.mesh.renderOrder = 50;
     const q = new InstancedBufferGeometry(); q.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
@@ -145,7 +147,7 @@ export class River {
   /** Light i hangs at x, y, z: a column of it trembles below. */
   shine(i: number, x: number, y: number, z: number, k: number, size = 0.4): void { if (i >= SHINE) return; this.a.setXYZW(i, x, y, z, k); this.b.setXYZW(i, size, 0, 0, 0); this.dirty = true; }
   private make(o: Parameters<typeof worldMaterial>[0], self = 0): RawShaderMaterial {
-    const m = worldMaterial({ ...o, head: `#define SELF ${self}\n` + (o?.head ?? '') + ' uniform vec3 uStage; ' + HEAD + 'MIRROR_HEAD', vert: (o?.vert ?? '') + MIR_VERT, surface: o?.surface ? `{ vec3 W = vec3(vMir.x, 2. * uMain.w - vMir.y, vMir.z);\n${o.surface}\n}` : '', frag: MIR_FRAG, uniforms: { ...o?.uniforms, ...this.uni, uStage: STAGE.uStage } });
+    const m = worldMaterial({ ...o, head: `#define SELF ${self}\n` + (o?.head ?? '') + ' uniform vec3 uStage; uniform float uLit; ' + HEAD + 'MIRROR_HEAD', vert: (o?.vert ?? '') + MIR_VERT, surface: o?.surface ? `{ vec3 W = vec3(vMir.x, 2. * uMain.w - vMir.y, vMir.z);\n${o.surface}\n}` : '', frag: MIR_FRAG, uniforms: { ...o?.uniforms, ...this.uni, uStage: STAGE.uStage } });
     m.vertexShader = m.vertexShader.replace('MIRROR_HEAD', 'out vec3 vMir;'); m.fragmentShader = m.fragmentShader.replace('MIRROR_HEAD', 'in vec3 vMir; uniform vec4 uWRev; uniform vec2 uWRevX;' + STRIPS); m.side = BackSide;
     return this.ctx.own(m);
   }

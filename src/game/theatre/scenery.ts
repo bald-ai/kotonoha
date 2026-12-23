@@ -126,7 +126,7 @@ export class Scenery {
   stood: (id: string) => void = () => { /* silence */ };
   private t = 0;
   constructor(material: WorldMaterialOptions | undefined, onCut: (c: Cut) => void, base = { x: 0, y: 0, z: 0 }, word?: (part: string) => number) {
-    const mk = (d: CutDef): Cut => { const words = word ? Object.fromEntries(d.pieces.map((p) => [p.id, word(p.id)])) : undefined; const c = new Cut(d, { ...(material ? { material } : {}), ...(words ? { words } : {}) }); c.base = base; c.blinks = false; onCut(c); return c; };
+    const mk = (d: CutDef): Cut => { const words = word ? Object.fromEntries(d.pieces.map((p) => [p.id, word(p.id)])) : undefined; const c = new Cut(d, { kind: d === HITO ? 'paper' : 'matte', line: 'normal', ...(material ? { material } : {}), ...(words ? { words } : {}) }); c.base = base; c.blinks = false; onCut(c); return c; };
     this.land = mk(LAND); this.sky = mk(SKY); this.man = mk(HITO);
     for (const c of [this.land, this.sky]) {
       c.stiff = 1; c.show(); c.set(0, 0, 0); c.snap();

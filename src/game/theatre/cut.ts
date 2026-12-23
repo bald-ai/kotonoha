@@ -62,13 +62,13 @@ export interface CutDef {
 
 const T = 0.02, LAYER = 0.014;
 /** One geometry for a drawing. */
-export function cutGeometry(d: CutDef, rig: Rig, o: { word?: number; words?: Readonly<Record<string, number>>; line?: 'thin' | 'normal' | 'bold' | 'use'; block?: number } = {}): ReturnType<Geo['bake']> {
+export function cutGeometry(d: CutDef, rig: Rig, o: { word?: number; words?: Readonly<Record<string, number>>; line?: 'thin' | 'normal' | 'bold' | 'use'; block?: number; /** surface of everything that names none */ kind?: Kind } = {}): ReturnType<Geo['bake']> {
   const g = new Geo(7), block = 1 + ((o.block ?? hash(d.id)) % 62);
-  g.paint({ word: o.word ?? 63, line: o.line ?? 'bold', kind: 'paper' });
+  const plain = o.kind ?? 'paper'; g.paint({ word: o.word ?? 63, line: o.line ?? 'bold', kind: plain });
   for (const q of d.pieces) {
     const z = (q.z ?? 0) * LAYER, id = block * 4 + (q.part ?? 0), joint = rig.id[q.id], word = o.words?.[q.id] ?? o.word ?? 63;
-    if (q.p) g.plate(ccw(q.p), T, { color: q.c ?? '#fbf7ee', kind: q.kind ?? 'paper', id, joint, word }).move(0, 0, z);
-    q.deco?.forEach((e, i) => { g.poly(ccw(e.p).map((v) => [v[0], v[1], z + T / 2 + 0.0022 * (i + 1)] as V3), { color: e.c, kind: e.kind ?? 'paper', id, joint, word }); });
+    if (q.p) g.plate(ccw(q.p), T, { color: q.c ?? '#fbf7ee', kind: q.kind ?? plain, id, joint, word }).move(0, 0, z);
+    q.deco?.forEach((e, i) => { g.poly(ccw(e.p).map((v) => [v[0], v[1], z + T / 2 + 0.0022 * (i + 1)] as V3), { color: e.c, kind: e.kind ?? plain, id, joint, word }); });
   }
   return g.bake();
 }
@@ -133,7 +133,7 @@ export class Cut {
   /** Where 0, 0 of the stage is in the world. */
   base: { readonly x: number; readonly y: number; readonly z: number } = ZERO;
 
-  constructor(readonly def: CutDef, o: { word?: number; words?: Readonly<Record<string, number>>; line?: 'thin' | 'normal' | 'bold' | 'use'; block?: number; material?: WorldMaterialOptions; /** the same drawing once more: shares the mesh */ like?: Cut } = {}) {
+  constructor(readonly def: CutDef, o: { word?: number; words?: Readonly<Record<string, number>>; line?: 'thin' | 'normal' | 'bold' | 'use'; block?: number; kind?: Kind; material?: WorldMaterialOptions; /** the same drawing once more: shares the mesh */ like?: Cut } = {}) {
     const rig = o.like?.puppet.rig ?? cutRig(def);
     this.puppet = new Puppet(rig, o.like?.puppet.mesh.geometry ?? cutGeometry(def, rig, o), { ...o.material, double: true });
     this.j = this.puppet.j as Record<string, Joint>;

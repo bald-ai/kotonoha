@@ -26,17 +26,19 @@ export async function buildPlace(ctx: SceneCtx, o: { lamp: number }): Promise<Pl
   for (const [x, z, h] of [[-10.3, 4.9, 1.5], [-11.3, 7.4, 1.7], [-12.3, 9.4, 1.6], [-10.6, -4.4, 1.5], [16.1, -9.6, 1.6], [19.2, -13.6, 1.9]] as const) n.reeds([x, WATER, z], { h });
   for (let i = 0; i < 16; i++) { const z = r.range(-9, 10), x = shore(z) - r.range(1.2, 7); n.tuft([x, z], { h: r.range(0.35, 0.7), seed: i }); }
   // three rows of hills, each paler. Low where the moon hangs, so that it nearly sits on them
-  n.ridge([-34, WATER - 1, -64], { w: 70, h: 13, color: '#5f86ae', trees: 14, seed: 4 }); n.ridge([24, WATER - 1.5, -66], { w: 74, h: 6.5, color: '#5f86ae', trees: 10, seed: 8 });
+  n.ridge([-34, WATER - 1, -64], { w: 70, h: 13, color: '#5f86ae', seed: 4 }); n.ridge([24, WATER - 1.5, -66], { w: 74, h: 6.5, color: '#5f86ae', seed: 8 });
   n.ridge([6, WATER - 1, -80], { w: 120, h: 12, color: '#8fb0d2', seed: 11 });
   const p = n.done(); if (p.solid) solids.push(p.solid);
   await ctx.breathe();
 
   // the bench of the front row, and Kachi's own lantern on its pole
   const b = ctx.geo(5); b.paint({ word: night, kind: 'wood', color: '#a9805a' });
-  b.box(5.4, 0.13, 0.62, { bevel: 0.03 }).move(AT.bench[0], -0.40, AT.bench[2]); for (const s of [-1, 1]) b.lathe([[0.26, -0.55], [0.34, -0.3], [0.36, -0.05], [0.32, 0.12], [0, 0.12]], { sides: 12, color: '#7a5a42' }).move(AT.bench[0] + s * 2.2, -0.5, AT.bench[2]);
+  b.box(5.4, 0.12, 0.62, { bevel: 0.03 }).move(AT.bench[0], WATER - 0.02, AT.bench[2]); for (const s of [-1, 1]) b.lathe([[0.26, -0.55], [0.34, -0.3], [0.36, -0.05], [0.32, 0.12], [0, 0.12]], { sides: 12, color: '#7a5a42' }).move(AT.bench[0] + s * 2.2, WATER - 0.13, AT.bench[2]);
   const [lx, ly, lz] = AT.lamp;
-  b.tube([[lx - 0.35, -0.1, lz], [lx - 0.32, 1.5, lz], [lx - 0.25, ly + 0.55, lz], [lx - 0.08, ly + 0.72, lz], [lx, ly + 0.62, lz]], 0.045, { sides: 6, color: '#5f3d2c' });
-  b.group(() => { paperLantern(b, { r: 0.30, word: o.lamp, lit: true, cord: 0.16 }); }).at([lx, ly + 0.62, lz]);
-  solids.push(ctx.add(b));
-  return { solids, lantern: [lx, ly + 0.2, lz] };
+  b.tube([[lx - 0.30, 0, lz], [lx - 0.30, 0.9, lz], [lx - 0.27, ly + 0.50, lz], [lx - 0.10, ly + 0.62, lz], [lx, ly + 0.52, lz]], 0.04, { sides: 6, color: '#5f3d2c' }); b.box(0.42, 0.08, 0.34, { color: '#5f3d2c', bevel: 0.02 }).move(lx - 0.30, 0, lz);
+  b.group(() => { paperLantern(b, { r: 0.31, word: o.lamp, lit: true, cord: 0.12 }); }).at([lx, ly + 0.52, lz]);
+  // the bucket the little Hand lives in tonight
+  const [hx, , hz] = AT.hand; b.lathe([[0.30, 0], [0.36, 0.44], [0.33, 0.44], [0.28, 0.06], [0, 0.06]], { sides: 14, color: '#b08a5c', kind: 'wood', line: 'normal' }).move(hx, 0, hz); for (const y of [0.09, 0.33]) b.lathe([[0.318 + y * 0.13, y], [0.332 + y * 0.13, y + 0.03], [0.32 + y * 0.13, y + 0.06]], { sides: 14, color: '#5f3d2c', line: 'thin' }).move(hx, 0, hz); b.lathe([[0.31, 0.36], [0, 0.365]], { sides: 14, color: '#4f8fb8', kind: 'matte', line: 'thin' }).move(hx, 0, hz);
+  solids.push(ctx.add(b)); ctx.light([lx, ly + 0.12, lz], { r: 2.3, word: o.lamp });
+  return { solids, lantern: [lx, ly + 0.12, lz] };
 }

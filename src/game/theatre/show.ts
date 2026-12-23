@@ -85,7 +85,7 @@ export class Show {
   constructor(readonly o: { /** surface of the puppets; 'sketch' = a drawing in plain ink, 'tsuki' = something that can be bitten */ material?: (id: string) => WorldMaterialOptions; base?: { x: number; y: number; z: number }; word?: (id: ActorId) => number; out?: Outside; onCut?: (c: Cut) => void } = {}) {
     this.out = o.out ?? {}; this.made = o.onCut ?? (() => { /* nobody listens */ });
     const m = this.mat('');
-    this.wardrobe = new Wardrobe(m); this.air = new Air(m);
+    this.wardrobe = new Wardrobe(this.mat('marks')); this.air = new Air(m);
     this.table = this.keep(new Cut(TABLE, m)); this.tools = this.keep(new Cut(TOOLS, { ...m, line: 'normal' })); this.tools.blinks = false;
     this.tags = new Jobs(this.tools, () => { this.dashes(); });
   }

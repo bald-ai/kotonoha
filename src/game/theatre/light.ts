@@ -12,16 +12,22 @@ export const STAGE = {
   uFoot: { value: new Vector4(1.72, 4.2, 0.35, 0) },
   /** The lamp over the one who does it: x, half width, _ , _ */
   uLamp: { value: new Vector4(0, 1.1, 0, 0) },
+  /** Paper windows and paper moons on the stage, 0..1. */
+  uDim: { value: 1 },
 };
-const HEAD = /* glsl */ `uniform vec3 uStage; uniform vec4 uFoot; uniform vec4 uLamp;`;
+const HEAD = /* glsl */ `uniform vec3 uStage; uniform vec4 uFoot; uniform vec4 uLamp; uniform float uDim;`;
 const FRAG = /* glsl */ `
+#ifndef OWN_LIGHT
+  if (kind == 3) { lum *= uDim; C *= mix(vec3(.18, .22, .38), vec3(1.), mix(1., uDim, uNight.x)); }
+#endif
   { float nt = uNight.x, h = sat((W.y - uFoot.x) / uFoot.y), pool = exp(-pow((W.x - uLamp.x) / uLamp.y, 2.)) * uFoot.w;
     vec3 want = uStage * (1. + uFoot.z * (.55 - h) + pool * .55);
+    want += vec3(.78, .54, .24) * pool * (1. - uDim);                                                     // the one who has eaten the moon lights the stage alone
     vec3 got = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.) + lanterns(W, N);
     float own = kind == 4 || kind == 22 ? 1. + .5 * nt : kind == 5 ? 1. + .6 * nt : 1.;                    // what the look adds to paper and cloth at night
     C *= mix(vec3(1. + pool * .12), want / max(got, vec3(.02)), nt) / own; tone *= 1. - .62 * nt; }`;
 /** All lamps of the house, 0..1; what stays is a little blue. */
-export function dim(k: number): void { STAGE.uStage.value.set(0.86 * k + 0.115 * (1 - k), 0.80 * k + 0.150 * (1 - k), 0.70 * k + 0.270 * (1 - k)); }
+export function dim(k: number): void { STAGE.uDim.value = k; STAGE.uStage.value.set(0.86 * k + 0.115 * (1 - k), 0.80 * k + 0.150 * (1 - k), 0.70 * k + 0.270 * (1 - k)); }
 /** One warm pool on the floor: where, how wide, how strong. */
 export function pool(x: number, wide: number, k: number): void { STAGE.uLamp.value.x = x; STAGE.uLamp.value.y = wide; STAGE.uFoot.value.w = k; }
 /** For paper that stands on the stage. `frag` runs before the light, `surface` before the washes. */

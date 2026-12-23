@@ -9,6 +9,7 @@ import { Quaternion, Vector3 } from 'three';
 import { audio } from '../audio/index';
 import type { Sfx, SfxOpts } from '../audio/names';
 import { Frog, gain, Kachi, Nagi } from '../chars';
+import type { Hand } from '../game/pool/hand';
 import { ease } from '../core/ease';
 import type { Interactable } from '../core/interact';
 import { MOODS, type MoodSpec } from '../core/mood';
@@ -19,7 +20,7 @@ import { game } from '../game/game';
 import type { Target } from '../game/stage';
 import type { Sheet } from '../game/sheets';
 import type { Voice } from '../game/speech';
-import { drawerAt, DRAWERS, FRAME, freeHook, kanaOf, melt, onWing, pushed, STAND, type Drawer, type Play, type Theatre } from '../game/theatre';
+import { drawerAt, DRAWERS, FRAME, freeHook, kanaOf, GLOW, melt, onWing, pool, pushed, STAND, type Drawer, type Play, type Theatre } from '../game/theatre';
 import type { ActorId } from '../game/theatre/cast';
 import type { River } from '../game/theatre/river';
 import type { Outside, Reaction } from '../game/theatre/show';
@@ -30,7 +31,7 @@ import type { Crowd, Glows } from './a2s3.crowd';
 import { AT, WATER } from './a2s3.plan';
 import { MOON_SIZE, type Heaven } from './a2s3.sky';
 
-export interface Cast { t: Theatre; crowd: Crowd; heaven: Heaven; river: River; glows: Glows; lantern: V3; kachi: Kachi; frogs: readonly [Frog, Frog, Frog]; nagi: Nagi }
+export interface Cast { t: Theatre; crowd: Crowd; heaven: Heaven; river: River; glows: Glows; lantern: V3; kachi: Kachi; frogs: readonly [Frog, Frog, Frog]; nagi: Nagi; hand: Hand }
 
 // ───────────────────────────────────────────────────────────────── light
 export const DAY: MoodSpec = { ...MOODS.day, disc: 0, cast: 0.55, wind: 0.22, fogNear: 30, fogFar: 120 };
@@ -57,7 +58,9 @@ const PAGES: Readonly<Record<Drawer, readonly (readonly string[])[]>> = {
   tag: [['ga', 'o', 'ni', 'to', 'no', 'wa', 'mo', 'ga2']],
 };
 const OLD = ['neko', 'ga', 'sakana', 'o', 'taberu'] as const;
-const HOOK_X = [0.95, 2.35, 3.70] as const, SEAT_Y = -0.33;
+const HOOK_X = [0.95, 2.35, 3.70] as const, SEAT_Y = -0.60, MAN_X = 1.78;
+/** Signs on the bellies: large enough to read across the water. */
+const BELLY = [0.42, 0.56, 0.44] as const;
 const v = new Vector3(), qt = new Quaternion();
 
 export class Story {
@@ -77,7 +80,7 @@ export class Story {
   readonly hung: (number | null)[] = [null, null, null];
   private readonly where: (number | null)[] = [null, null, null];
   private gifts: Sheet[] = [];
-  private lampGlow: number; private catGlow: number; private fireGlow: number;
+  private lampGlow: number; private catGlow: number; private fireGlow: number; private readonly hookGlow: number[];
   private asleep = false;
   private page: { d: Drawer; n: number } = { d: 'who', n: 0 };
   /** Which hour is outside. */
@@ -90,11 +93,13 @@ export class Story {
     this.na = g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: nagi.pos, lift: 1.9 } });
     this.row = g.speaker({ id: 'crowd', name: 'the front row', folk: 'river', at: [0.15, 1.0, 5.75] });
     this.fr = frogs.map((f, i) => g.speaker({ id: `frog${i}`, name: 'one of the frogs', folk: 'river', at: { pos: f.pos, lift: 1.15 }, pitch: (i - 1) * 3 }));
-    this.bellies = ink.signs(ctx, 3); frogs.forEach((f) => { this.bellies.add(f.sign, { position: [0, -9, 0], size: f.signSize }); });
-    ctx.onUpdate((dt) => { if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); frogs.forEach((f, i) => { f.signAt(v, qt); this.bellies.place(i, [v.x, v.y, v.z], [qt.x, qt.y, qt.z, qt.w], f.signSize); }); });
-    this.lampGlow = c.glows.add(); this.catGlow = c.glows.add(); this.fireGlow = c.glows.add();
+    this.bellies = ink.signs(ctx, 3); frogs.forEach((f) => { this.bellies.add(f.sign, { position: [0, -9, 0], size: f.signSize, wet: 1 } as never); });
+    ctx.onUpdate((dt) => { if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); frogs.forEach((f, i) => { f.signAt(v, qt); this.bellies.place(i, [v.x, v.y, v.z], [qt.x, qt.y, qt.z, qt.w], BELLY[i]); }); });
+    this.lampGlow = c.glows.add(); this.catGlow = c.glows.add(); this.fireGlow = c.glows.add(); this.hookGlow = HOOK_X.map(() => c.glows.add());
     this.wire();
   }
+  /** Where the camera rests: on the rail; when the road is open, a little wider, so that she sees it. */
+  private rest(seconds: number): void { void this.ctx.cam.play(this.step >= 8 ? 'free' : 'rail', seconds); }
   get step(): number { return this.g.num('step'); }
   set step(n: number) { if (n > this.step) this.g.mark('step', n); }
 
@@ -121,6 +126,7 @@ export class Story {
   private react(r: Reaction, k: number): void {
     const { crowd, frogs, kachi } = this.c, all = (a: Parameters<Frog['play']>[0], s = 1): void => { frogs.forEach((f, i) => { this.ctx.after(i * 0.07, () => { void f.play(a, { speed: s }); }); }); };
     if (r !== 'none') crowd.react(r, k);
+    { const h = this.c.hand, a = ({ laugh: 'shrug', cry: 'wag', clap: 'five', aww: 'twitch', gasp: 'crack', what: 'shrug', dance: 'wave' } as Record<string, Parameters<Hand['play']>[0]>)[r]; if (a && h.visible) this.ctx.after(0.35, () => { void h.play(a); }); }
     switch (r) {
       case 'laugh': all('laugh'); audio.sfx('laugh', { gain: 0.5 * k }); break;
       case 'gasp': all('gasp'); audio.sfx('breathe', { gain: 0.5, pitch: 5 }); break;
@@ -154,6 +160,8 @@ export class Story {
     this.target('tag:stage/stand', () => t.cards.mid(STAND, v), t.cards.size(STAND), () => t.cards.char(STAND) || null, (s) => this.onStand(s), () => { t.cards.down(STAND); t.cards.ready(STAND, false); g.mark('stand', ''); }, () => { if (t.cards.char(STAND) !== '来') return false; void this.next(); return true; });
     t.moved = (row) => { g.mark('row', row.map((x) => x ?? '').join(',')); };
     t.before = (p) => this.before(p); t.done = (p) => this.after(p);
+    // the little Hand is the stagehand
+    t.pulling = (open) => { const h = this.c.hand; if (!h.visible) return; h.settle('open'); void h.play(open ? 'wave' : 'squeeze'); };
     // the front row, when it has something to say
     frogs.forEach((f, i) => { ctx.interact({ id: `frog:${['ka', 'e', 'ru'][i]}`, at: { pos: f.pos }, lift: 0.45, r: 0.62, remote: true, priority: 0.5, sign: f.sign, when: () => this.home && this.hands, use: () => { void this.tapFrog(i); } }); });
     // the chest of drawers
@@ -172,7 +180,7 @@ export class Story {
   /** One place that takes picture leaves. */
   private target(id: string, at: () => Vector3, size: number, now: () => string | null, take: (sign: string) => void | Promise<void>, back: () => void, touch?: () => boolean): void {
     const g = this.g, pos = new Vector3().copy(at());
-    const t: Target = { id, pos, size, cord: 0, r: 0.72, purpose: 'set', only: undefined as never, knot: () => { at(); return [v.x, v.y + size / 2, v.z + 0.06]; }, active: () => this.hands && this.step >= (id.endsWith('stand') ? 2 : 1), text: () => now() ?? '', current: () => { const s = now(); return s && game.bag.has(s) ? s : null; }, take: (item, sheet) => { sheet.free(); void take(game.bag.glyph(item) || item); }, back,
+    const t: Target = { id, pos, size, cord: 0, r: 0.72, purpose: 'set', only: undefined as never, knot: () => { at(); return [v.x, v.y + size / 2, v.z + 0.06]; }, active: () => this.hands && (id.endsWith('stand') ? this.step >= 2 && this.step !== 5 : this.step >= 1), text: () => now() ?? '', current: () => { const s = now(); return s && game.bag.has(s) ? s : null; }, take: (item, sheet) => { sheet.free(); void take(game.bag.glyph(item) || item); }, back,
       touch: () => { if (touch?.()) return; void g.choose(t); } };
     delete (t as { only?: unknown }).only; g.addTarget(t);
   }
@@ -229,10 +237,10 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   // ───────────────────────────────────────────────────────────────── K1: the wood
   private sleep(on: boolean): void {
     const { crowd, frogs, kachi } = this.c; this.asleep = on; crowd.sleep(on);
-    if (on) { audio.hush(0.15, 1.2); void this.row.say('fr.yasumi', { now: true, hold: 2 }); this.g.sound('休', 'crowd'); frogs.forEach((f, i) => { this.ctx.after(0.2 + i * 0.35, () => { if (this.asleep) f.settle('snooze'); }); }); this.ctx.after(0.8, () => { if (this.asleep) kachi.settle('sleep'); }); void this.g.fox.sleep([3.4, 0, 2.9]); this.snore(); } else { audio.hush(1, 0.3); frogs.forEach((f) => { f.settle('sit'); void f.play('wake'); }); kachi.settle('stand'); void kachi.play('surprise'); this.g.fox.follow(); }
+    if (on) { void this.ctx.cam.play('main', 4.5); this.c.hand.settle('rest'); audio.hush(0.15, 1.2); void this.row.say('fr.yasumi', { now: true, hold: 2 }); this.g.sound('休', 'crowd'); frogs.forEach((f, i) => { this.ctx.after(0.2 + i * 0.35, () => { if (this.asleep) f.settle('snooze'); }); }); this.ctx.after(0.8, () => { if (this.asleep) kachi.settle('sleep'); }); void this.g.fox.sleep([3.4, 0, 2.9]); this.snore(); } else { this.c.hand.settle('open'); void this.c.hand.play('crack'); audio.hush(1, 0.3); frogs.forEach((f) => { f.settle('sit'); void f.play('wake'); }); kachi.settle('stand'); void kachi.play('surprise'); this.g.fox.follow(); }
   }
   private snore(): void { if (!this.asleep) return; audio.sfx('snore', { gain: 0.32, pan: Math.random() * 1.6 - 0.8, pitch: Math.floor(Math.random() * 7) - 3 }); this.ctx.after(1.9 + Math.random(), () => { this.snore(); }); }
-  private async manComes(): Promise<void> { const m = this.c.t.set.man, s = this.c.t.show; m.reset(); m.set(-6.4, 0, -1.2); m.dir = 1; m.snap(); m.show(); this.ctx.after(0.3, () => { this.call('人'); }); await s.walk(m, 1.62, { speed: 1.5 }); m.lean = 0.16; m.look(0, -1); s.sfx('hang', { at: m }); m.asleep = true; await this.ctx.wait(0.25); }
+  private async manComes(): Promise<void> { const m = this.c.t.set.man, s = this.c.t.show; m.reset(); m.set(-6.4, 0, -1.2); m.dir = 1; m.snap(); m.show(); this.ctx.after(0.3, () => { this.call('人'); }); await s.walk(m, MAN_X, { speed: 1.5 }); m.lean = 0.16; m.look(0, -1); s.sfx('hang', { at: m }); m.asleep = true; await this.ctx.wait(0.25); }
   private manGoes(): void { const m = this.c.t.set.man, s = this.c.t.show; if (!m.visible) return; m.asleep = false; m.lean = 0; void s.hop(m, m.x, 0, 0.3, 0.3).then(() => s.walk(m, 6.6, { speed: 1.4 })).then(() => { m.hide(); }); }
   /** The sleeper takes his hat and leaves; a tree stays where he leaned. */
   private async wake(): Promise<void> {
@@ -246,8 +254,8 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
 
   private async wood(): Promise<void> {
     const { kachi, t } = this.c, { ctx, g } = this;
-    if (!this.beam.some((x) => x)) { await this.hang(1, '木', 'kachi'); await ctx.wait(1.2); void kachi.play('begin'); await ctx.wait(1.4); audio.sfx('tray'); await kachi.play('drawer', { speed: 1.5 }); await this.hang(0, '人', 'kachi'); }
-    else if (this.beam.includes('休')) { this.asleep = false; const m = t.set.man; m.set(1.62, 0, -1.2); m.lean = 0.16; m.asleep = true; m.show(); m.snap(); this.sleep(true); }
+    if (!this.beam.some((x) => x)) { this.rest(2.6); await ctx.wait(0.8); await this.hang(1, '木', 'kachi'); await ctx.wait(1.2); void kachi.play('begin'); await ctx.wait(1.4); audio.sfx('tray'); await kachi.play('drawer', { speed: 1.5 }); await this.hang(0, '人', 'kachi'); }
+    else if (this.beam.includes('休')) { this.asleep = false; const m = t.set.man; m.set(MAN_X, 0, -1.2); m.lean = 0.16; m.asleep = true; m.show(); m.snap(); this.sleep(true); }
     this.hands = true; g.mark('open1'); await ctx.until(() => this.beam.includes('森') && !this.lock); this.hands = false; this.step = 2; this.react('clap', 1); void kachi.play('joy'); g.fox.cheer(); await ctx.wait(1.6);
   }
 
@@ -265,7 +273,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
       await Promise.all(this.gifts.map(async (s, i) => { await ctx.wait(i * 0.16); await s.fly([ctx.player.pos.x, ctx.player.pos.y + 0.8, ctx.player.pos.z], 0.7, { size: 0.2 }); s.free(); g.take(['来', '朝', '夜'][i]); })); this.gifts = [];
       kachi.settle('stand'); g.mark('gift');
     }
-    void ctx.cam.play('rail', 1.8); this.hands = true; g.mark('open2'); void ctx.tween(3, (k) => { heaven.sunbeam = Math.max(0, heaven.sunbeam * (1 - k * 0.6)); });
+    this.rest(1.8); this.hands = true; g.mark('open2'); void ctx.tween(3, (k) => { heaven.sunbeam = Math.max(0, heaven.sunbeam * (1 - k * 0.6)); });
     await ctx.until(() => g.is('cat') && g.is('fish')); this.hands = false; this.step = 3; void t;
   }
   /** Something is on the stand: only 来 means anything there. */
@@ -296,7 +304,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   private async oldEnding(): Promise<void> {
     const { t, kachi } = this.c, { ctx, g } = this; const row = [...OLD];
     if (!g.is('old')) {
-      void ctx.cam.play('rail', 1.4); void kachi.play('proclaim'); await this.say('ka.love');
+      this.rest(1.4); void kachi.play('proclaim'); await this.say('ka.love');
       for (let i = 0; i < 5; i++) { t.rail.set(row.map((x, k) => (k <= i ? x : null))); audio.sfx('tok', { pitch: i * 2, pan: -0.6 + i * 0.3 }); if (i > 0) t.preview(); await ctx.wait(0.34); }
       await ctx.wait(0.5); await t.curtain(1, 0.4); t.rail.open = true; t.hold = true; await t.pull(); g.mark('old');
       await ctx.wait(0.4); kachi.settle('sad'); await this.say('ka.demo'); await this.say('ka.mata'); kachi.settle('stand'); await t.fresh(); t.hold = false; g.mark('row', row.join(','));
@@ -317,7 +325,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     if (!first) { void this.mood(g.is('back') ? MOONLIT : NIGHT, 1.4); heaven.stars = 1; heaven.open = 1; void ctx.tween(1.2, (k) => { heaven.up = Math.max(heaven.up, k); if (g.is('moon')) { heaven.light = Math.max(heaven.light, k); river.moon = heaven.light; } }); t.lamps = 1; crowd.lamps = 1; river.warm = 1; return; }
     g.mark('night'); heaven.up = 1; void ctx.cam.play('main', 2.2); this.react('gasp', 0.8); audio.sfx('flood'); audio.cue('colour'); audio.loop('insects', 0.35); audio.loop('river', 0.3);
     void this.mood(NIGHT, 2.6); void ctx.reveal.flood(0, [0, 3, 0], { seconds: 4.2, reach: 150 }); void ctx.name('夜', [0, 3, 0], { seconds: 4.2, reach: 150 }); g.confirm('夜', 'beam', { at: [2.6, 7.6, 1] });
-    ctx.after(0.5, () => { t.lamps = 1; }); void ctx.tween(1.2, (k) => { crowd.lamps = k; river.warm = k; }); river.flow = 1; heaven.stars = 1; await ctx.tween(4.0, (k) => { heaven.open = k; }, ease.soft); this.react('moon', 1); await ctx.wait(1.0); if (t.cards.char(STAND) === '来') t.cards.ready(STAND, true); g.progress(); this.ctx.after(1.6, () => { void ctx.cam.play('rail', 2.2); });
+    ctx.after(0.5, () => { t.lamps = 1; }); void ctx.tween(1.2, (k) => { crowd.lamps = k; river.warm = k; }); river.flow = 1; heaven.stars = 1; await ctx.tween(4.0, (k) => { heaven.open = k; }, ease.soft); this.react('moon', 1); await ctx.wait(1.0); if (t.cards.char(STAND) === '来') t.cards.ready(STAND, true); g.progress(); this.ctx.after(1.6, () => { this.rest(2.2); });
   }
   private async morning(): Promise<void> { const { heaven, crowd, river } = this.c; this.hour = 'morning'; void this.mood(MORNING, 1.8); heaven.stars = 0; crowd.lamps = 0; river.warm = 0; await this.ctx.tween(1.8, (k) => { heaven.light *= 1 - k; river.moon = heaven.light; heaven.up = 1 - k; }); }
   /** つきが きました。 Down on a thread. */
@@ -325,29 +333,29 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     const { ctx, g } = this, { t, heaven, river } = this.c, s = t.show, m = s.make('tsuki'), h = m.def.hover ?? 1.35; void ctx.cam.play('main', 1.6);
     m.size = 1; m.z = -1.0; m.set(0.2, 4.6); m.snap(); m.show(); m.eye = 0; audio.sfx('rise', { gain: 0.6 }); void this.say('ka.moon'); await s.tween(1.5, (k) => { m.y = 4.6 + (h - 4.6) * k; }, ease.back);
     g.mark('moon'); this.word('つき', [m.x, 3.6, 0]); void ctx.reveal.flood(ctx.ch('つき'), [AT.moon[0], AT.moon[1] - 8, AT.moon[2]], { seconds: 2.4, reach: 120 }); void this.mood(NIGHT, 1); void ctx.tween(2.2, (k) => { heaven.light = 0.9 * k; river.moon = 0.9 * k; });
-    await ctx.wait(1.0); this.react('aww', 1); const l = t.rail.ledge; if (!l.includes('tsuki') && !t.rail.row.includes('tsuki')) { t.rail.set(t.rail.row, [...l, 'tsuki']); audio.sfx('tok', { pitch: 7 }); } await ctx.wait(0.7); void s.leave(m); void ctx.cam.play('rail', 1.8); t.rail.open = true; g.progress();
+    await ctx.wait(1.0); this.react('aww', 1); const l = t.rail.ledge; if (!l.includes('tsuki') && !t.rail.row.includes('tsuki')) { t.rail.set(t.rail.row, [...l, 'tsuki']); audio.sfx('tok', { pitch: 7 }); } await ctx.wait(0.7); void s.leave(m); this.rest(1.8); t.rail.open = true; g.progress();
   }
 
   // ───────────────────────────────────────────────────────────────── the plays
   private key(p: Play): string { const q = p.plan; return q ? `${q.agents.map((a) => a.id).sort().join('+')}>${q.verb}>${[...q.objects, ...q.mates].map((a) => a.id).join('+')}` : ''; }
   private before(p: Play): boolean {
     const g = this.g; g.progress(); if (p.tiles.length) g.mark('moved', this.key(p) !== 'neko>taberu>sakana' || g.is('moved'));
-    this.copy(p); if (p.plan) { const l = p.result; if (l.ok && this.step >= 3) void this.ka.say({ text: l.text, romaji: l.romaji }, { now: true, hold: 1.4 }); if (p.plan.objects.some((o) => o.id === 'tsuki') || p.plan.agents.some((o) => o.id === 'tsuki') || p.plan.goal?.at?.id === 'tsuki') void this.ctx.cam.play('main', 1.0); else void this.ctx.cam.play(this.step >= 8 ? 'rail' : 'play', 1.1); }
+    this.copy(p); if (p.plan) { const l = p.result; if (l.ok && this.step >= 3) void this.ka.say({ text: l.text, romaji: l.romaji }, { now: true, hold: 1.4 }); if (p.plan.objects.some((o) => o.id === 'tsuki') || p.plan.agents.some((o) => o.id === 'tsuki') || p.plan.goal?.at?.id === 'tsuki') void this.ctx.cam.play('main', 1.0); else void this.ctx.cam.play(this.step >= 8 ? 'free' : 'play', 1.1); }
     return true;
   }
   private async after(p: Play): Promise<void> {
     const { ctx, g } = this, { t, kachi } = this.c, k = this.key(p), s = this.step; g.progress();
-    if (!p.result.ok) { if (p.again >= 3) game.ui.hint(p.result.hint, 1); void ctx.cam.play('rail', 1.2); await ctx.wait(0.4); if (s < 8) await t.fresh(); return; }
+    if (!p.result.ok) { if (p.again >= 3) game.ui.hint(p.result.hint, 1); this.rest(1.2); await ctx.wait(0.4); if (s < 8) await t.fresh(); return; }
     const ate = p.plan!.verb === 'taberu', moon = ate && p.plan!.objects.some((o) => o.id === 'tsuki');
     if (s >= 3 && s <= 4 && moon) { g.mark('eater', p.plan!.agents[0]?.id ?? 'neko'); t.hold = true; t.keepMoon = true; g.mark('eaten'); return; }
-    if (s >= 8) { this.watched(k, p.result.ok ? p.result.english : ''); void ctx.cam.play('rail', 1.4); if (moon) { await ctx.wait(1.6); const e = t.show.eater; if (e) { audio.sfx('hiccup'); e.bump(0.9); e.jaw = 0.8; ctx.after(0.2, () => { e.jaw = 0; }); } t.show.bite(t.show.make('tsuki'), 0); } return; }
+    if (s >= 8) { this.watched(k, p.result.ok ? p.result.english : ''); this.rest(1.4); if (moon) { await ctx.wait(1.6); const e = t.show.eater; if (e) { audio.sfx('hiccup'); e.bump(0.9); e.jaw = 0.8; ctx.after(0.2, () => { e.jaw = 0; }); } t.show.bite(t.show.make('tsuki'), 0); } return; }
     if (k === 'neko>taberu>sakana') { if (!t.show.loves) { this.react('cry', 1); await ctx.wait(1.5); if (g.is('old')) { kachi.settle('sad'); await this.say('ka.mata'); kachi.settle('stand'); } else return; } else { await ctx.wait(0.8); await this.say('ka.demo'); } }
     else if (k === 'sakana>taberu>neko') { await ctx.wait(0.5); if (!g.is('other')) { g.mark('other'); audio.sfx('laugh', { gain: 0.6 }); } this.react('laugh', 1); await ctx.wait(1.6); await this.say('ka.demo'); if (s < 6) await this.say('ka.mata'); }
     else if (k === 'neko+sakana>taberu>' && t.show.loves) { g.mark('together'); t.hold = true; return; }
     else if (k === 'neko+sakana>taberu>') { await ctx.wait(0.8); await this.say('ka.demo'); }
     else if (moon) { await ctx.wait(1.4); const e = t.show.eater; if (e) { audio.sfx('hiccup'); e.bump(0.9); } t.show.bite(t.show.make('tsuki'), 0); await ctx.wait(1.0); }
     else await ctx.wait(1.0);
-    void ctx.cam.play('rail', 1.2); await t.fresh();
+    this.rest(1.2); await t.fresh();
   }
   /** In the free show the narrator reads out what the row meant, once for every new one. */
   private watched(k: string, english: string): void { const seen = store.section('a2s3.plays', () => ({}) as Record<string, 1>); if (seen[k]) return; seen[k] = 1; store.touch(); if (english) void game.ui.narrate(english); if (Object.keys(seen).length % 10 === 0) { audio.cue('secret'); this.react('clap', 1); } }
@@ -357,25 +365,27 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   private home = false;
   private async dark(): Promise<void> {
     const { ctx, g } = this, { t, crowd, frogs, kachi, lantern, glows, heaven, river } = this.c, who = (store.get(`${ctx.id}.eater`) as string) || 'neko'; this.hands = false; t.rail.open = false; t.hold = true; t.keepMoon = true;
-    glows.set(this.lampGlow, lantern[0], lantern[1], lantern[2] + 0.1, 2.6, 0.75); this.glowing(true); g.goal(null);
+    glows.set(this.lampGlow, lantern[0], lantern[1], lantern[2] + 0.1, 2.6, 0.75); this.glowing(true); void this.c.hand.sink(); g.goal(null);
     const eater = t.show.make(who as ActorId);
     if (!g.is('gone')) {
       void ctx.cam.play('main', 2.4); await ctx.wait(1.6); void g.fox.sit([3.6, 0, 3.4], { pose: 'innocent' });
       const say = (n: number, at: V3): void => { if (n % 2 === 0 || n > 9) void g.speaker({ id: `home${n}`, name: 'somebody going home', folk: 'river', at }).say({ text: 'かえる…', romaji: 'kaeru…' }, { now: true, hold: 1.6 }); audio.sfx('say', { who: 'river', gain: 0.4, pan: Math.max(-1, Math.min(1, at[0] / 12)), pitch: -2 + (n % 3) * 2 }); audio.sfx('row', { gain: 0.25, pan: Math.max(-1, Math.min(1, at[0] / 12)) }); };
       const going = crowd.goHome(8.5, say); g.saw('かえる', 'crowd', { heard: true }); await ctx.wait(3.2);
-      void kachi.walkTo([-3.0, 0, 1.9], { speed: 0.9 }); await ctx.wait(1.2); const kana = kanaOf(who); eater.look(0, 0.4); void this.say(who === 'neko' ? 'ka.inside' : { text: `${kana}の なかに つきが ある。` }, 2.4); await ctx.wait(3.6); await going; g.mark('gone');
-    } else { crowd.away(); kachi.place([-3.0, 0, 1.9], 0); }
+      void kachi.walkTo([-6.15, 0, 2.75], { speed: 0.9 }); void ctx.player.walkTo([5.5, 0, 3.2], { face: [2.4, 0, 1] }); await ctx.wait(1.2); const kana = kanaOf(who); eater.look(0, 0.4); void this.say(who === 'neko' ? 'ka.inside' : { text: `${kana}の なかに つきが ある。` }, 2.4); await ctx.wait(3.6); await going; g.mark('gone');
+    } else { crowd.away(); kachi.place([-6.15, 0, 2.75], 0.5); void ctx.player.walkTo([5.5, 0, 3.2], { face: [2.4, 0, 1] }); }
     // つきが そらに … and three empty hooks
-    t.show.jobs.clear(); t.show.tags.hidden = true; t.rail.set(['tsuki', 'ga', 'sora', 'ni'], [], {}); for (let i = 0; i < 4; i++) ctx.after(0.2 + i * 0.25, () => { audio.sfx('tok', { pitch: i * 2 }); }); t.board.hooks(true); void ctx.cam.play('home', 2.6); await ctx.wait(1.4);
-    kachi.settle('sad'); frogs.forEach((f, i) => { ctx.after(i * 0.3, () => { void f.turnTo(0); audio.sfx('ribbit', { gain: 0.4, pitch: (i - 1) * 4 }); }); }); await ctx.wait(1.5); frogs.forEach((f) => { void f.play('belly'); }); this.home = true; this.hands = true; g.mark('open5'); g.progress(); void heaven; void river;
+    t.show.jobs.clear(); t.show.tags.hidden = true; t.rail.set(['tsuki', 'ga', 'sora', 'ni'], [], {}); for (let i = 0; i < 4; i++) ctx.after(0.2 + i * 0.25, () => { audio.sfx('tok', { pitch: i * 2 }); }); t.board.hooks(true); void ctx.tween(1.4, (k) => { this.hookLight(k); }); void ctx.cam.play('home', 2.6); await ctx.wait(1.4);
+    kachi.settle('sad'); await Promise.all(frogs.map(async (f, i) => { await ctx.wait(i * 0.32); river.ring(f.pos.x, f.pos.z, 1); audio.sfx('ribbit', { gain: 0.4, pitch: (i - 1) * 4 }); await this.leap(f, AT.edge[i]); audio.sfx('step', { on: 'wood', gain: 0.6 }); void f.turnTo(0); })); await ctx.wait(0.7); frogs.forEach((f) => { void f.play('belly'); }); this.home = true; this.hands = true; g.mark('open5'); g.progress(); void heaven; void river;
     await ctx.until(() => g.is('back') && !this.inMoment); this.step = 6;
   }
+  /** Three hooks nobody has hung anything on yet. */
+  private hookLight(k: number): void { this.hookGlow.forEach((g, i) => { this.c.glows.set(g, HOOK_X[i], 1.30, 0.9, 0.62, 0.34 * k); }); }
   /** The one who has eaten it glows from inside. */
-  private glowing(on: boolean): void { const { t, glows } = this.c; if (!on) { glows.set(this.catGlow, 0, -9, 0, 1, 0); return; } const f = (): void => { const e = t.show.eater; if (e && this.hour === 'dark') { const p = t.show.spot(e, 'belly'), k = 0.55 + 0.08 * Math.sin(this.ctx.time * 2.1); glows.set(this.catGlow, p.x, p.y + 1.72 + 0.1, 0.1, 2.3, k); } }; const off = this.ctx.onUpdate(() => { if (!t.show.eater || this.hour !== 'dark') { off(); this.glowing(false); return; } f(); }); }
+  private glowing(on: boolean): void { const { t, glows } = this.c; if (!on) { glows.set(this.catGlow, 0, -9, 0, 1, 0); pool(0, 1, 0); this.ctx.reveal.set(GLOW, 0); return; } this.ctx.reveal.set(GLOW, 1); const f = (): void => { const e = t.show.eater; if (e && this.hour === 'dark') { const p = t.show.spot(e, 'belly'), k = 0.55 + 0.08 * Math.sin(this.ctx.time * 2.1); glows.set(this.catGlow, p.x, p.y + 1.72 + 0.1, 0.1, 2.3, k); pool(p.x, 1.7, 0.9 + 0.25 * (k - 0.55)); } }; const off = this.ctx.onUpdate(() => { if (!t.show.eater || this.hour !== 'dark') { off(); this.glowing(false); return; } f(); }); }
   private frogBusy = false;
   private async tapFrog(i: number): Promise<void> {
     if (this.frogBusy) return; const { frogs } = this.c, f = frogs[i], at = this.where[i]; this.g.progress();
-    if (at !== null) { this.hung[at] = null; this.where[i] = null; f.settle('sit'); await this.leap(f, [AT.frogs[i][0], SEAT_Y, AT.frogs[i][2]]); return; }
+    if (at !== null) { this.hung[at] = null; this.where[i] = null; f.settle('sit'); await this.leap(f, AT.edge[i]); return; }
     const free = this.hung.indexOf(null); if (free < 0) return; this.hung[free] = i; this.where[i] = free;
     void this.fr[i].say({ text: f.sign, romaji: ['ka', 'e', 'ru'][i] }, { now: true, hold: 0.7 }); audio.sfx('ribbit', { pitch: (i - 1) * 4, gain: 0.5 }); audio.beat(f.sign, 0.8, 0.2); await this.leap(f, [HOOK_X[free], this.hangY(f), 1.0]); f.settle('hangOn'); audio.sfx('hang', { pan: 0.3 });
     if (this.hung.includes(null)) return;
@@ -388,7 +398,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   private async wrongWay(word: string): Promise<void> {
     const { ctx } = this, { t, frogs, glows } = this.c, e = t.show.eater ?? t.show.make('neko'); const kana = { か: 'ka', え: 'e', る: 'ru' } as Record<string, string>;
     void this.row.say({ text: word, romaji: [...word].map((c) => kana[c]).join('-') }, { now: true, hold: 1 }); await ctx.wait(0.7); audio.sfx('hiccup'); e.bump(1); e.jaw = 0.9; await ctx.tween(0.5, (k) => { glows.set(this.catGlow, e.x, 1.72 + 0.8, 0.2, 2.3 + 5 * Math.sin(k * Math.PI), 0.55 + 0.9 * Math.sin(k * Math.PI)); }); e.jaw = 0;
-    await Promise.all(this.hung.map(async (n, k) => { const f = frogs[n!]; await ctx.wait(k * 0.12); f.settle('sit'); await this.leap(f, [AT.frogs[n!][0], SEAT_Y, AT.frogs[n!][2]]); })); this.hung.fill(null); this.where.fill(null); void frogs[0].play('argue'); void frogs[2].play('argue'); await ctx.wait(1.0); this.g.progress();
+    await Promise.all(this.hung.map(async (n, k) => { const f = frogs[n!]; await ctx.wait(k * 0.12); f.settle('sit'); await this.leap(f, AT.edge[n!]); })); this.hung.fill(null); this.where.fill(null); void frogs[0].play('argue'); void frogs[2].play('argue'); await ctx.wait(1.0); this.g.progress();
   }
 
   // ───────────────────────────────────────────────────────────────── the moment
@@ -398,7 +408,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     const { ctx, g } = this, { t, frogs, heaven, river, crowd, kachi, glows } = this.c, s = t.show; this.hands = false; this.home = false; this.inMoment = true; g.mark('back');
     await ctx.cutscene(async () => {
       for (let i = 0; i < 3; i++) { const f = frogs[this.hung[i]!]; void f.play('sing'); void this.fr[this.hung[i]!].say({ text: f.sign, romaji: ['ka', 'e', 'ru'][i] }, { now: true, hold: 0.9 }); audio.sfx('ribbit', { pitch: [0, 5, 9][i], gain: 0.5 }); audio.beat(f.sign, 1, 0.2 + i * 0.1); this.word_(i); await ctx.wait(0.62); }
-      g.confirm('かえる', 'frogs', { at: [2.4, 2.4, 1.2] }); void ctx.name('かえる', [2.4, 1, 1], { seconds: 1.4, reach: 12 }); void this.say('ka.home', 2.2); await ctx.wait(0.9);
+      g.confirm('かえる', 'frogs', { at: [2.4, 2.4, 1.2] }); void this.say('ka.home', 2.2); await ctx.wait(0.9);
       const e = s.eater ?? s.make('neko'), m0 = s.spot(e, 'mouth'); audio.sfx('hiccup'); e.look(0, 0.6); e.jaw = 1.7; e.sq = 0.1; await ctx.wait(0.45);
       // out it rolls, no bigger than a melon
       const mo = heaven.moon; heaven.bites.n = 0; mo.eye = 1; mo.scared = 0; mo.show(); ctx.reveal.set(ctx.ch('つき'), 1); const p0: V3 = [m0.x + e.dir * 0.2, 1.72 + m0.y, 0.5]; heaven.at = { x: p0[0], y: p0[1], z: p0[2] }; heaven.size = 0.36 / MOON_SIZE; heaven.light = 0.35; mo.snap(); s.wardrobe.lose(e); s.eater = null; this.glowing(false); audio.sfx('pon', { pitch: 4 }); audio.sfx('rise');
@@ -410,16 +420,16 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
       heaven.at = null; heaven.size = 1; heaven.light = 1; river.moon = 1; this.hour = 'night'; audio.cue('colour'); ctx.after(1.6, () => { this.music(); });
       // the light comes down the hills, over the water, over one face after another
       void this.mood(MOONLIT, 2.6); void ctx.tween(2.4, (k) => { t.lamps = k; river.warm = k; crowd.lamps = k; }); glows.set(this.lampGlow, this.c.lantern[0], this.c.lantern[1], this.c.lantern[2] + 0.1, 1.5, 0.6);
-      await ctx.wait(0.9); void ctx.cam.play('main', 3.4); await ctx.tween(3.6, (k) => { river.road = k; }, ease.soft); g.mark('road');
+      await ctx.wait(0.9); void ctx.cam.play('main', 3.4); ctx.after(1.5, () => { void ctx.name('かえる', [6, 1, -2], { seconds: 2.2, reach: 14 }); crowd.comeBack(); void ctx.player.turnTo([AT.moon[0], AT.moon[2]]); }); await ctx.tween(3.8, (k) => { river.road = k; }, ease.soft); g.mark('road'); g.keep('moon'); await ctx.wait(2.6);
     });
     // going home, three steps. Then they smell dumplings
-    this.hung.fill(null); this.where.fill(null); await Promise.all(frogs.map(async (f, i) => { await ctx.wait(i * 0.15); f.settle('sit'); await this.leap(f, [AT.frogs[i][0], SEAT_Y, AT.frogs[i][2]]); void f.turnTo(Math.PI); })); crowd.comeBack(); void kachi.walkTo([AT.kachi[0], 0, AT.kachi[2]]); kachi.settle('stand'); t.board.hooks(false); t.keepMoon = false; t.hold = false; g.fox.follow(); this.inMoment = false;
+    this.hung.fill(null); this.where.fill(null); await Promise.all(frogs.map(async (f, i) => { await ctx.wait(i * 0.15); f.settle('sit'); await this.leap(f, [AT.frogs[i][0], SEAT_Y, AT.frogs[i][2]]); river.ring(f.pos.x, f.pos.z, 1); audio.sfx('plip'); void f.turnTo(Math.PI); })); void kachi.walkTo([AT.kachi[0], 0, AT.kachi[2]]); void ctx.player.walkTo([AT.her[0], AT.her[1], AT.her[2]], { face: [0, 0, 0] }); kachi.settle('stand'); this.hookLight(0); void this.c.hand.rise().then(() => { void this.c.hand.play('five'); }); t.board.hooks(false); t.keepMoon = false; t.hold = false; g.fox.follow(); this.inMoment = false;
   }
   private word_(i: number): void { this.c.river.ring(HOOK_X[i], 5, 0.8); }
 
   // ───────────────────────────────────────────────────────────────── K6: the last card
   private async lastCard(): Promise<void> {
-    const { ctx, g } = this, { t, kachi } = this.c; void ctx.cam.play('rail', 2);
+    const { ctx, g } = this, { t, kachi } = this.c; this.rest(2);
     if (!g.is('love')) t.show.loves = false;
     await t.curtain(0, 0.4); t.show.cancel(); t.show.reset(); t.show.tags.hidden = false; const row = this.savedRow() ?? [...OLD]; t.rail.set(g.is('last') ? row : [...OLD], g.is('last') ? ['to', 'tsuki', ...OLD].filter((x) => !row.includes(x)) : ['to', 'tsuki']); g.mark('last'); g.mark('row', t.rail.row.map((x) => x ?? '').join(',')); t.preview(true); await t.curtain(1, 0.5);
     this.frame(true); void kachi.play('clack'); void this.say('ka.owari'); if (!game.bag.has('好')) g.take('好', [AT.kachi[0], 1.4, AT.kachi[2]]); this.hands = true; t.rail.open = true; g.mark('open6'); g.progress();
@@ -460,7 +470,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
 
   // ───────────────────────────────────────────────────────────────── the rail is hers
   private async free(): Promise<void> {
-    const { ctx, g } = this, { t, frogs } = this.c; t.hold = false; t.keepMoon = false; t.show.loves = false; this.hands = true; const r = this.savedRow(); t.rail.set(r && r.length === 7 ? r : ['neko', 'to', 'sakana', 'ga', null, null, 'odoru'], []); this.open('who', 0); t.show.cancel(); t.show.reset(); t.show.tags.hidden = false; t.preview(true); await t.curtain(1, 0.5); t.rail.open = true; void ctx.cam.play('rail', 1.6); frogs.forEach((f) => f.settle('sit')); g.goal(null); g.mark('open8'); g.progress(); this.road(true); void g.fox.sit([9.6, 0, -1.6], { look: [AT.away[0], 1, AT.away[2]] });
+    const { ctx, g } = this, { t, frogs } = this.c; t.hold = false; t.keepMoon = false; t.show.loves = false; this.hands = true; const r = this.savedRow(); t.rail.set(r && r.length === 7 ? r : ['neko', 'to', 'sakana', 'ga', null, null, 'odoru'], []); this.open('who', 0); t.show.cancel(); t.show.reset(); t.show.tags.hidden = false; t.preview(true); await t.curtain(1, 0.5); t.rail.open = true; this.rest(1.6); frogs.forEach((f) => f.settle('sit')); g.goal(null); g.mark('open8'); g.progress(); this.road(true); void g.fox.sit([9.6, 0, -1.6], { look: [AT.away[0], 1, AT.away[2]] });
   }
   /** A drawer: its plates come up on the ledge. The same drawer again: the next page. */
   open(d: Drawer, page?: number): void { const t = this.c.t, P = PAGES[d], n = page ?? (this.page.d === d ? (this.page.n + 1) % P.length : 0); this.page = { d, n }; audio.sfx('tray', { pan: 0.7 }); const row = t.rail.row, l = P[n].filter((x) => !row.includes(x)); t.rail.set(row, l); if (l.length === 0 && P.length > 1 && page === undefined) this.open(d, (n + 1) % P.length); }
@@ -481,17 +491,23 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
 
   // ───────────────────────────────────────────────────────────────── begin, or go on
   private savedRow(): (string | null)[] | null { const s = store.get(`${this.ctx.id}.row`); return typeof s === 'string' && s ? s.split(',').map((x) => x || null) : null; }
+  /** The light this moment of the evening has: sky, river, lamps, moon. The engine puts the scene's first mood back when it goes on stage, so this runs once more on the first frame. */
+  daylight(): void {
+    const { ctx, g } = this, { t, heaven, river, crowd } = this.c, s = this.step, night = g.is('night'), moon = g.is('moon'), dark = this.hour === 'dark', l = this.list();
+    this.light = dark ? DARK : !night ? DAY : this.hour === 'morning' ? MORNING : s >= 6 ? MOONLIT : NIGHT; if (night) Object.assign(this.air, { snowfall: l.includes('雪') ? 0.6 : 0, rain: l.includes('雨') ? 0.6 : 0, petals: l.includes('花') ? 0.6 : 0 }); ctx.mood.set({ ...this.light, ...this.air }); ctx.reveal.set(0, night ? 1 : 0);
+    heaven.open = night ? 1 : 0; heaven.up = night && this.hour !== 'morning' ? 1 : 0; heaven.stars = this.hour === 'night' ? 1 : dark ? 0.15 : 0; heaven.light = moon && this.hour === 'night' ? (s >= 6 ? 1 : 0.9) : 0; river.moon = heaven.light; river.road = g.is('road') ? 1 : 0; river.flow = night ? 1 : 0.25; river.warm = this.hour === 'night' ? 1 : 0;
+    t.lamps = dark ? 0 : 1; if (!night) ctx.reveal.set(50, 1); crowd.lamps = this.hour === 'night' ? 1 : dark ? 0.35 : 0; if (moon) { heaven.moon.snap(); }
+  }
   /** Everything as it was when she closed the page. */
   restore(): void {
-    const { ctx, g } = this, { t, heaven, river, crowd, frogs, kachi } = this.c, s = this.step, beam = store.get(`${ctx.id}.beam`), night = g.is('night'), moon = g.is('moon'), dark = s === 5;
+    const { ctx, g } = this, { t, heaven, frogs, kachi } = this.c, s = this.step, beam = store.get(`${ctx.id}.beam`), night = g.is('night'), moon = g.is('moon'), dark = s === 5;
     if (typeof beam === 'string') [...beam].forEach((c, i) => { if (c !== '_' && i < 3) { this.beam[i] = c; t.cards.hang(i, c, true); } });
     t.picture(this.list(), true); if (store.get(`${ctx.id}.stand`) === '来') t.cards.hang(STAND, '来', true);
     if (s === 2 && t.cards.char(STAND) === '来' && !g.is('cat')) void ctx.opened.then(() => ctx.until(() => this.hands)).then(() => { if (!g.is('cat')) void this.next(); }); // the page was closed while the cat was on its way
     frogs.forEach((f, i) => { f.place([AT.frogs[i][0], SEAT_Y, AT.frogs[i][2]], Math.PI); f.settle('sit'); }); kachi.settle('stand');
     const l = this.list(), day = l.includes('朝') || l.includes('日') || l.includes('明'); this.hour = dark ? 'dark' : night ? (day ? 'morning' : 'night') : 'day';
-    this.light = dark ? DARK : !night ? DAY : this.hour === 'morning' ? MORNING : s >= 6 ? MOONLIT : NIGHT; if (night) Object.assign(this.air, { snowfall: l.includes('雪') ? 0.6 : 0, rain: l.includes('雨') ? 0.6 : 0, petals: l.includes('花') ? 0.6 : 0 }); ctx.mood.set({ ...this.light, ...this.air }); ctx.reveal.set(0, night ? 1 : 0);
-    heaven.open = night ? 1 : 0; heaven.up = night && this.hour !== 'morning' ? 1 : 0; heaven.stars = this.hour === 'night' ? 1 : dark ? 0.15 : 0; heaven.light = moon && this.hour === 'night' ? (s >= 6 ? 1 : 0.9) : 0; river.moon = heaven.light; river.road = g.is('road') ? 1 : 0; river.flow = night ? 1 : 0.25; river.warm = this.hour === 'night' ? 1 : 0;
-    t.lamps = dark ? 0 : 1; if (!night) ctx.reveal.set(50, 1); crowd.lamps = this.hour === 'night' ? 1 : dark ? 0.35 : 0; if (moon) { heaven.moon.snap(); }
+    this.daylight();
+    { const h = this.c.hand; h.level = 0.36; h.settle(s === 1 ? 'rest' : 'open'); if (s >= 1 && !dark) void h.rise(0.01); }
     t.unfold(s >= 1 ? 1 : Number(store.get(`${ctx.id}.unfold`) ?? 0)); t.box.curtain.open.value = s >= 1 ? 1 : 0; t.show.loves = g.is('love') && s < 8;
     if (night) this.c.glows.set(this.lampGlow, this.c.lantern[0], this.c.lantern[1], this.c.lantern[2] + 0.1, dark ? 2.6 : 1.5, dark ? 0.75 : 0.6);
     // who stands on the stage
@@ -508,7 +524,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     for (const w of ['ねこ', 'さかな', 'と']) { g.saw(w, 'title'); g.saw(w, 'script'); } g.saw('すき', 'script');
     if (this.step === 0) {
       void g.tell('s23.arrive'); await ctx.wait(1.4); await kachi.play('clack'); audio.sfx('knock', { pitch: 6 }); void this.say('ka.begin'); void kachi.play('begin');
-      for (let i = 0; i < 7; i++) ctx.after(0.15 + i * 0.52, () => { audio.sfx(i === 3 ? 'gate' : i > 4 ? 'tok' : 'thud', { gain: 0.6, pitch: 2 - i }); }); await ctx.tween(4.0, (k) => { t.unfold(k); }, ease.linear);
+      for (let i = 0; i < 7; i++) ctx.after(0.15 + i * 0.52, () => { audio.sfx(i === 3 ? 'gate' : i > 4 ? 'tok' : 'thud', { gain: 0.6, pitch: 2 - i }); }); { const h = this.c.hand; void h.rise(); (['c1', 'c2', 'c3', 'c4', 'c5'] as const).forEach((c, i) => { ctx.after(0.3 + i * 0.75, () => { h.settle(c); }); }); ctx.after(4.6, () => { h.settle('thumb'); }); } await ctx.tween(4.0, (k) => { t.unfold(k); }, ease.linear);
       await t.curtain(1, 0.7); void g.fox.sit([3.2, 0, 2.6], { look: [0, 2.4, 0] }); await this.fr[0].say('fr.fox'); await this.fr[2].say('fr.no'); audio.cue('tegami'); this.step = 1;
     }
     if (this.step === 1) await this.wood();

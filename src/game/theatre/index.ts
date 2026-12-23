@@ -31,6 +31,8 @@ import type { Job } from './tools';
 
 /** Channel of the stage lights: not a word, only a switch. */
 export const LAMPS = 50;
+/** Channel of the light that comes out of whoever has eaten the moon. */
+export const GLOW = 51;
 
 /** One pull on the cord. */
 export interface Play { readonly tiles: readonly string[]; readonly result: SentenceResult; readonly plan?: Plan; /** Same mistake how many times in a row. */ readonly again: number }
@@ -74,7 +76,7 @@ export class Theatre {
     const clip = () => late.show!.drawing.clip, bites = () => late.show!.biting;
     this.show = late.show = new Show({
       base: { x: 0, y: FLOOR, z: 0 }, word: (id) => o.words[id] ?? o.word, ...(o.out ? { out: o.out } : {}),
-      material: (id) => (id === 'sketch' ? stageLit(sketched(clip())) : id === 'tsuki' ? stageLit(bitten(bites())) : stageLit()),
+      material: (id) => (id === 'marks' ? stageLit({ defines: { OWN_LIGHT: 1 } }) : id === 'sketch' ? stageLit(sketched(clip())) : id === 'tsuki' ? stageLit(bitten(bites())) : stageLit()),
       onCut: (c) => { ctx.scene.add(c.puppet.mesh); },
     });
     for (const p of [...this.show.wardrobe.sheets, this.show.air.puppet]) ctx.scene.add(p.mesh);
@@ -92,7 +94,8 @@ export class Theatre {
     dim(1); pool(0, 1.1, 0); ctx.own({ dispose: () => { dim(1); pool(0, 1.1, 0); } });
     // the lights of the house: one channel for the stage, so that they can go out together
     for (const x of [-3.2, 0, 3.2]) ctx.light([x, FLOOR + 0.25, 0.1], { r: 1.7, word: LAMPS });
-    ctx.light([0, 5.1, -1.3], { r: 3.2, word: LAMPS }); ctx.light([-6.7, 3.6, 1.4], { r: 1.5, word: LAMPS }); ctx.light([0, 7.5, 2.3], { r: 1.3, word: LAMPS });
+    ctx.light([-0.4, FLOOR + 0.6, -0.2], { r: 1.9, word: GLOW });
+    ctx.light([0, 5.1, -1.3], { r: 3.2, word: LAMPS }); ctx.light([-6.7, 3.55, 1.15], { r: 1.35, word: LAMPS }); ctx.light([0, 8.35, 1.5], { r: 1.5, word: LAMPS });
   }
   /** The cord at the right post, for everybody who wants to know when she can pull it. */
   readonly pulls: Interactable;
@@ -167,10 +170,12 @@ export class Theatre {
 
   // ───────────────────────── the curtain
   private drawn = 0;
+  /** Somebody has to pull it. */
+  pulling: (open: boolean) => void = () => { /* nobody there */ };
   /** 0 = closed, 1 = open. */
   async curtain(to: 0 | 1, seconds = 0.5): Promise<void> {
     const u = this.box.curtain.open, from = u.value, my = ++this.drawn; if (Math.abs(from - to) < 0.01) return;
-    this.show.sfx('sweep', { gain: 0.5, pitch: to ? 2 : 0 });
+    this.show.sfx('sweep', { gain: 0.5, pitch: to ? 2 : 0 }); this.pulling(to === 1);
     await this.ctx.tween(seconds, (k) => { if (my === this.drawn) u.value = from + (to - from) * k; }, ease.inOut);
   }
   /** Everybody back to the start, out of sight. */

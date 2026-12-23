@@ -139,7 +139,7 @@ export function buildDeck(ctx: SceneCtx, o: { x0: number; x1: number; z0: number
   g.group(() => { for (let i = 0; i < n; i++) { const e = 0.10 * Math.sin(i * 2.4) + 0.06 * Math.sin(i * 5.1); g.box(w - 0.02, 0.13, d + e, { bevel: 0.02, uv: 1 } as never).move(o.x0 + (i + 0.5) * w, -0.13, cz + e / 2).vary(0.16); } });
   g.paint({ line: 'normal' });
   g.box(o.x1 - o.x0 - 0.2, 0.2, 0.2, { color: DARK }).move((o.x0 + o.x1) / 2, -0.33, o.z1 - 0.35);
-  for (let i = 0; i < 6; i++) { const x = o.x0 + 0.5 + (i * (o.x1 - o.x0 - 1)) / 5; g.cyl(0.15, 0.13, 1.5, { sides: 7, color: DARK }).move(x, -1.6, o.z1 - 0.32); g.cyl(0.17, 0.15, 0.62 + (i % 2) * 0.2, { sides: 7, color: DARK, bevel: 0.02 }).move(x, 0, o.z1 - 0.12); }
+  for (let i = 0; i < 6; i++) { const x = o.x0 + 0.5 + (i * (o.x1 - o.x0 - 1)) / 5; g.cyl(0.15, 0.13, 1.5, { sides: 7, color: DARK }).move(x, -1.6, o.z1 - 0.32); const end = i === 0 || i === 5; g.cyl(0.17, 0.15, end ? 0.74 : 0.10, { sides: 7, color: DARK, bevel: 0.02 }).move(x, 0, o.z1 - 0.12); }
   void o.water; ctx.add(g);
 }
 
@@ -157,6 +157,7 @@ export class Screen {
     const o: WorldMaterialOptions = stageLit(this.paint = {
       head: 'uniform vec3 uTopC; uniform vec3 uLowS; uniform vec4 uScreen;', uniforms: { uTopC: this.top, uLowS: this.low, uScreen: this.look },
       surface: /* glsl */ `
+        nf = textureLod(uNoise, W.xy * .060 + .27, 0.); nz = textureLod(uNoise, W.xy * .034 + .61, 0.);
         float h = sat((W.y - 1.72) / 4.2), wob = (nf.r - .5) * .10 + (nz.g - .5) * .16;
         C = mix(uLowS, uTopC, smoothstep(.05, .95, h + wob));
         C *= .95 + .10 * nf.g;

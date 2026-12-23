@@ -8,6 +8,7 @@ import { defineScene } from '../core/scene';
 import { stage } from '../game';
 import { buildDeck, FRAME, Theatre } from '../game/theatre';
 import { River } from '../game/theatre/river';
+import { Hand } from '../game/pool/hand';
 import { Crowd, Glows } from './a2s3.crowd';
 import { AT, SHOTS, WATER } from './a2s3.plan';
 import { buildPlace, ISLETS, land } from './a2s3.place';
@@ -35,7 +36,7 @@ export default defineScene({
     const river = new River(ctx, { word: night, level: WATER, shot: SHOTS.main, moon: [AT.moon[0], AT.moon[2]], deck: DECK, islets: ISLETS });
     buildDeck(ctx, { x0: DECK[0], z0: DECK[1], x1: DECK[2], z1: DECK[3], water: WATER, word: night });
     await ctx.breathe();
-    const glows = new Glows(ctx, 22), crowd = new Crowd(ctx, { word: night, river, level: WATER, glows }), heaven = new Heaven(ctx, { night, moon: ctx.ch('つき'), glows });
+    const glows = new Glows(ctx, 26), crowd = new Crowd(ctx, { word: night, river, level: WATER, glows }), heaven = new Heaven(ctx, { night, moon: ctx.ch('つき'), glows });
     await ctx.breathe();
     const late: { story?: Story } = {};
     const t = new Theatre(ctx, {
@@ -44,20 +45,21 @@ export default defineScene({
       out: { sfx: (n, o) => late.story?.out.sfx?.(n, o), crowd: (r, k) => late.story?.out.crowd?.(r, k), bites: (n) => late.story?.out.bites?.(n), shake: (k) => late.story?.out.shake?.(k), night: () => late.story?.out.night?.() ?? true, snow: () => late.story?.out.snow?.() ?? false, marked: (c, f) => late.story?.out.marked?.(c, f), tongue: async (c, s) => { await late.story?.out.tongue?.(c, s); } },
     });
     await t.company();
-    river.mirrorPuppet(t.box.puppet); river.mirror(t.box.screen.mesh, t.box.screen.paint, 1);
+    river.house = t.box.house; river.mirrorPuppet(t.box.puppet); river.mirror(t.box.screen.mesh, t.box.screen.paint, 1);
     // people
     const kachi = ctx.actor(new Kachi({ word: night, scale: 1.3 }), [...AT.kachi], 0.5), frog = (s: 'か' | 'え' | 'る', i: number): Frog => { const f = ctx.actor(new Frog(s, { word: ctx.ch('かえる'), scale: 1.6 }), [...AT.frogs[i]] as [number, number, number], Math.PI); f.nav = null; return f; };
     kachi.cupboard = false;
     const frogs = [frog('か', 0), frog('え', 1), frog('る', 2)] as const, nagi = ctx.actor(new Nagi({ word: night, scale: 1.25 }), [-15.5, 0.1, 4.6], 1.2); nagi.staff = 'none'; nagi.nav = null; nagi.settle('ride');
+    const hand = ctx.actor(new Hand(word), [AT.hand[0], 0.36, AT.hand[2]], 0.35); hand.nav = null; hand.scale = 0.5; hand.level = 0.36;
     await ctx.breathe();
     // where feet may go
     ctx.nav.area([[-10.2, 1.7], [10.2, 1.7], [10.2, 3.7], [-10.2, 3.7]], 0); ctx.nav.area([[8.5, 1.8], [10.2, 1.8], [10.2, -2.4], [8.5, -2.4]], 0); ctx.nav.area([[-20, -1], [-10, -1], [-10, 6], [-12.6, 9], [-20, 9]], (x, z) => Math.max(0, land(x, z)));
     const road = ctx.nav.area([[9.4, -2.0], [10.4, -2.0], [12.7, -5.0], [18.2, -28], [16.2, -28], [10.8, -5.0]], (_, z) => (z > -3 ? 0 : Math.max(WATER + 0.06, (z + 3) * 0.55)), { on: false });
     // the story
-    const story = (late.story = new Story(ctx, { t, crowd, heaven, river, glows, lantern: place.lantern, kachi, frogs, nagi })); stories.set(ctx, story);
+    const story = (late.story = new Story(ctx, { t, crowd, heaven, river, glows, lantern: place.lantern, kachi, frogs, nagi, hand })); stories.set(ctx, story);
     story.road = (on) => { road.on = on; };
     story.ring = g.ring({ id: 'love', at: [FRAME.at[0], FRAME.at[1] - 0.02, FRAME.at[2] + 0.05], r: 0.60, drawn: false, keep: true, only: ['好'], thing: 'empty frame', yaw: FRAME.yaw, when: () => story.step === 6 && story.hands, signs: { 好: async (a) => { await story.love(a.live); } } });
-    story.hints(); story.restore();
+    story.hints(); story.restore(); { let first = true; ctx.onUpdate(() => { if (first) { first = false; story.daylight(); } }); }
     (ctx as unknown as { theatre: Theatre; story: Story }).theatre = t; (ctx as unknown as { story: Story }).story = story;
   },
   async start(ctx) { await stories.get(ctx)?.run(); },

@@ -23,6 +23,8 @@ const DEF: CutDef = {
   id: 'clouds', w: 90, h: 30, mass: 0, gait: 'float', speed: 1, stride: 1, spots: {},
   pieces: CLOUDS.map(([x, y, s, d], i) => ({ id: `c${i}`, at: [x, y] as const, z: z(d), p: cloudShape(x, y, s), c: ['#b4c2d6', '#a3b4cc', '#c0ccdd'][i % 3], part: (i % 4) as 0 | 1 | 2 | 3, deco: curls(x, y, s, '#7f93b2') })),
 };
+/** Big things far away: one broad wash over all of it instead of the grain of a sheet at arm's length. */
+const FAR_WASH = 'nf = textureLod(uNoise, W.xy * .026 + .31, 0.); nz = textureLod(uNoise, W.xy * .011 + .7, 0.);';
 const STAR_V = /* glsl */ `
 precision highp float; in vec3 position; in vec4 iP; uniform mat4 viewMatrix, projectionMatrix; uniform float uTime; uniform vec4 uStar; out vec2 vP; out float vA, vDep;
 void main() { vec4 v = viewMatrix * vec4(iP.xyz, 1.); vDep = -v.z - .5; float s = fract(iP.w * 7.13), tw = .62 + .38 * sin(uTime * (.9 + 2. * s) + iP.w * 50.), d = distance(iP.xy, uStar.yz); vA = uStar.x * tw * smoothstep(9., 15., d + 9. * (1. - uStar.w)); v.xy += position.xy * (.16 + .34 * s * s); vP = position.xy; gl_Position = projectionMatrix * v * step(.01, vA); }`;
@@ -55,11 +57,11 @@ export class Heaven {
   private readonly halo: number; private readonly halo2: number;
   private stars_ = 0; private t = 0;
   constructor(ctx: SceneCtx, readonly o: { night: number; moon: number; glows: Glows }) {
-    const face = { ...bitten(this.bites), surface: 'emit = .62 * uNight.x;' };
+    const face = { ...bitten(this.bites), surface: `${FAR_WASH} emit = .62 * uNight.x;` };
     this.moon = new Cut(CAST.tsuki, { word: o.moon, material: face, block: 55 }); ctx.scene.add(this.moon.puppet.mesh); this.moon.eye = 0; this.moon.blinks = true; this.moon.show();
-    this.moon.pose = (c) => { c.j.thread.sx = 0; };
+    this.moon.pose = (c) => { const t = c.j.thread; t.sx = t.sy = t.sz = 0; };
     this.wear = new Wardrobe({ word: o.moon }); for (const p of this.wear.sheets) ctx.scene.add(p.mesh);
-    this.clouds = new Cut(DEF, { word: 0, line: 'normal', block: 54 }); ctx.scene.add(this.clouds.puppet.mesh); this.clouds.stiff = 1; this.clouds.show(); this.clouds.snap(); this.clouds.pose = (c) => { const e = this.open * this.open * (3 - 2 * this.open); CLOUDS.forEach((q, i) => { const j = c.j[`c${i}`]; j.x = q[4] * e + 0.7 * Math.sin(this.t * 0.05 + i * 1.7); j.y = q[5] * e; }); };
+    this.clouds = new Cut(DEF, { word: 0, line: 'normal', block: 54, material: { surface: FAR_WASH } }); ctx.scene.add(this.clouds.puppet.mesh); this.clouds.stiff = 1; this.clouds.show(); this.clouds.snap(); this.clouds.pose = (c) => { const e = this.open * this.open * (3 - 2 * this.open); CLOUDS.forEach((q, i) => { const j = c.j[`c${i}`]; j.x = q[4] * e + 0.7 * Math.sin(this.t * 0.05 + i * 1.7); j.y = q[5] * e; }); };
     const g = new InstancedBufferGeometry(), r = rng(31), n = 110, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set([r.range(-52, 62), 8 + 30 * Math.pow(r(), 0.8), -79, r()], i * 4);
     g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iP', new InstancedBufferAttribute(a, 4)); g.instanceCount = n;
     const stars = new Mesh(g, ctx.own(fxMaterial(STAR_V, STAR_F, { uTime: U.uTime, uStar: { value: this.star }, uNight: U.uNight, tB: U.tB, uUse: U.uUse, uOut: U.uOut }))); stars.frustumCulled = false; ctx.mesh(stars, 'fx');
