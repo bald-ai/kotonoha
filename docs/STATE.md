@@ -88,3 +88,9 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - Builders done and landed: a1s4 a1s5 a2s1 a2s2 a2s3 a3s1. Working: a2s4(+a2f) a3s2 a3s3 a3s4 a4s1 a4s3 a4s4 finish1 systems. a4s2: playable draft, needs art pass (old agent a0373c7f4846078ef or a new builder).
 - All builders report the same leftovers: over budget in garbage per frame and build time (need ONE engine/performance person for the whole game), sounds unheard.
 - Wake-ups scheduled: 17:31 18:46 20:16 22:16, then 00:05 02:10 04:15 06:20 09:05.
+
+## 17:57
+- KEEPER FOUND: the game was SILENT in every build (audio.init() never called). Fixed 7cf4f11 on main (f198924 on top of rc6). tools/release.mjs has a "sound" check now; tools/chrome.mjs has ear/heard.
+- PARTIAL 1 candidate 7 = rc6 + that one commit: /home/claude/releases/kotonoha-partial-1-rc7.html sha c07f5c64… 2,709,794 bytes. All 7 checks ok. Request sent 17:56. Climb with pictures: /tmp/rc7-fullrun.log.
+- To do because of it: a SOUND LEAD must check the sound of the whole game in play (levels, cues, silence in III-3, density of steps), offline render of a play-through; cost of the worker at start-up.
+- Performance lead aa28a31e48d02f849 and art director aa120eaee28021575 started ~17:05. perf is in first.txt.
