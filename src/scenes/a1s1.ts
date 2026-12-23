@@ -90,9 +90,10 @@ export default defineScene({
     const t = here.get(ctx)!, st = ctx.app.params.state;
     if (!ctx.named('山') && !st) ctx.cam.cut('west');
     await ctx.wait(0);                                     // the game puts her back where she stood first
+    if (!st && t.valley.done && !t.g.is('whole')) { await t.again(); return; }
     if (st === 'colour' || t.valley.done) { t.settle('end'); t.g.fox.follow(); if (st === 'colour') ctx.reveal.all(true); return; }
     if (st === 'ink') { t.settle('free'); ctx.reveal.all(false); return; }
-    if (ctx.named('山')) { ctx.reveal.set(0, 0.6); t.settle('free'); t.g.fox.follow(); return; }
+    if (ctx.named('山')) { ctx.reveal.set(0, 0.6); t.settle('free'); t.g.fox.show([AT.lookA[0] + 1.2, 0, AT.lookA[2] + 0.5], -1); if (t.g.is('relief')) t.g.fox.follow(); else await t.relief(); return; }
     if (t.g.is('met')) { t.settle('leaf'); ctx.cam.cut('west'); t.g.fox.show([AT.lookA[0] + 1.2, 0, AT.lookA[2] + 0.5], -1); return; }
     await t.arrive();
   },

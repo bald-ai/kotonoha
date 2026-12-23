@@ -1,7 +1,7 @@
 # 1-1 The Smallest Stone
 until met
 take 山                       # she steps on the looking stone: look A. The leaf is in her hand
-use tag:mountain/peak         # one click hangs it
+hang 山 mountain/peak
 write
 until relief
 take 川
