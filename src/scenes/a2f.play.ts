@@ -247,9 +247,11 @@ export class Play {
     const { ctx, g, sky, water, nagi, gama, her } = this; this.busy = true; this.hands = false; audio.scene('finale'); audio.mood('quiet'); audio.intensity(0.1); audio.loop('river', 0.3); audio.loop('insects', 0.12);
     await ctx.cutscene(async () => {
       void ctx.cam.play('main', 1.5); await ctx.wait(1.6); void ctx.tween(8.5, (k) => { sky.veil = 0.92 * (1 - k); }, ease.linear); void ctx.wait(3.4).then(() => ctx.tween(5.5, (k) => { water.moon = k; }, ease.linear)); await ctx.wait(3.8); void ctx.cam.play('bank', 5.5); await ctx.wait(4.6); audio.cue('moon'); await ctx.wait(0.8);
-      await this.says.nagi.say('n.moon'); await ctx.wait(4.6); void gama.play('relief'); await ctx.wait(1.4); await this.says.gama.say('ga.yes'); g.keep('moon'); await ctx.wait(0.8); await g.tell('s2f.ne'); await ctx.wait(1.6);
+      await this.says.nagi.say('n.moon'); await ctx.wait(4.6); void gama.play('relief'); await ctx.wait(1.4); await this.says.gama.say('ga.yes'); g.keep('moon'); await ctx.wait(0.8);
+      // back again, slowly: everybody is looking at the same moon. The line stands high in the empty sky, below it would lie on the two it is about
+      void ctx.cam.play('main', 5.5); await ctx.wait(2.6); await g.tell('s2f.ne', { high: true }); await ctx.wait(1.4);
       // and then, with her chin, at the fox
-      nagi.lookAt(her); void nagi.play('toFox'); her.nose = 1; await ctx.wait(1.2); await this.says.nagi.say('n.read'); void ctx.cam.play('fox', 2.6); await ctx.wait(1.0); this.foxOut(); audio.sfx('foxhop', { gain: 0.5 }); await g.tell('s2f.ask'); await ctx.wait(1.6); nagi.lookAt(null);
+      void ctx.cam.play('bank', 3.4); await ctx.wait(2.2); nagi.lookAt(her); void nagi.play('toFox'); her.nose = 1; await ctx.wait(1.3); await this.says.nagi.say('n.read'); void ctx.cam.play('fox', 2.6); await ctx.wait(1.0); this.foxOut(); audio.sfx('foxhop', { gain: 0.5 }); await g.tell('s2f.ask'); await ctx.wait(1.6); nagi.lookAt(null);
     }, { skip: true });
     sky.veil = 0; water.moon = 1; g.mark('quiet'); this.busy = false; await this.seen(); await this.snow();
   }
@@ -265,7 +267,7 @@ export class Play {
       // one spark does not go out. On its way down it loses its colour, and lands on a nose
       await ctx.tween(6.4, (k) => { const s = Math.sin(k * 8) * 0.42 * (1 - k), w = Math.min(1, Math.max(0, (k - 0.5) / 0.35)); glows.set(G, to[0] + 0.9 * (1 - k) + s, to[1] + 3.6 * (1 - k), to[2] - 0.8 * (1 - k), 0.17 - 0.05 * w, 1, 1, 0.76 + 0.22 * w, 0.36 + 0.64 * w); }, ease.linear); glows.set(G, 0, -9, 0, 0.1, 0); f0.lookAt(null); await ctx.wait(0.5); audio.sfx('sneeze', { gain: 0.6 }); void g.fox.do('sneeze'); await ctx.wait(1.0); audio.sfx('snowfall', { gain: 0.8 }); void her.play('look'); her.lookAt([5, 12, -10]); void ctx.mood.to({ snowfall: 0.85 }, 3.5); void ctx.cam.play('bank', 4.2); this.nagi.lookAt([1, 9, -6]); this.gama.lookAt([5, 9, -6]); await ctx.wait(3.4);
       // か え る go home, in the right order
-      void ctx.cam.play('home', 2.6); const f = this.frogs; for (const [i, x] of f.entries()) ctx.after(i * 0.5, () => { x.place([-5.4, DECK, 3.4], 0); void x.walkTo([-3.85 + i * 1.25, bankY(-3.8 + i * 1.25, 8.5), 8.5], { free: true, speed: 2.9, face: 0.05 }); }); this.inWater = 0; await ctx.wait(3.1);
+      void ctx.cam.play('home', 2.6); const f = this.frogs; for (const [i, x] of f.entries()) ctx.after(i * 0.5, () => { x.place([-5.4, DECK, 3.4], 0); void x.walkTo([-4.85 + i * 1.2, bankY(-4.85 + i * 1.2, 8.5), 8.5], { free: true, speed: 2.9, face: 0.05 }); }); this.inWater = 0; await ctx.wait(3.1);
       for (const x of f) { void x.play('belly'); audio.beat(x.sign, 1, -0.3); await ctx.wait(0.36); } void this.says.frogs.say({ text: 'かえる', romaji: 'kaeru' }, { now: true, hold: 1.2 }); await ctx.wait(1.9); for (const x of f) void x.play('bow'); await ctx.wait(1.3); for (const [i, x] of f.entries()) ctx.after(i * 0.32, () => { void x.walkTo([-14, BANK, 9.0], { free: true, speed: 2.5 }); }); await ctx.wait(2.2); audio.scene(null);
       void ctx.cam.play('up', 4.6); await ctx.wait(2.6); audio.sfx('switch', { gain: 0.5 }); void ctx.tween(4.6, (k) => { sky.lamps = k; }, ease.linear); await g.tell('act2.close'); await ctx.wait(2.8);
     }, { skip: true });
