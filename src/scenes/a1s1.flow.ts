@@ -78,20 +78,20 @@ export class Trailhead {
     this.mountain = g.set({
       id: 'mountain', voice: false, when: () => g.is('sat'),
       about: { verb: 'look, hang, write', needs: 'the leaf held against the view, and what the small stone does with his arms', kanji: 'the far mountain is the sign: three peaks, three strokes', funny: 'the fox eats the first leaf' },
-      tags: [{ id: 'peak', is: '山', at: [AT.tagA[0], AT.tagA[1], AT.tagA[2]], cord: 0.07, size: 0.2, thing: 'stake', from: SUMMIT, clue: { at: SEAT.rock, name: 'small stone' } }],
+      tags: [{ id: 'peak', is: '山', at: [AT.tagA[0], AT.tagA[1], AT.tagA[2]], cord: 0.07, size: 0.2, thing: 'wooden stick', from: SUMMIT, clue: { at: SEAT.rock, name: 'small stone' } }],
       right: (s) => this.nameMountain(s),
     });
     this.look = {} as Record<'A' | 'B' | 'C', Look>;
     this.look.A = g.look({ id: 'A', at: [AT.lookA[0], ground(AT.lookA[0], AT.lookA[2]) + 0.12, AT.lookA[2]], drawn: false, shot: LOOK.A, spells: '山', about: { verb: 'look', needs: 'three peaks and three strokes', kanji: 'the mountain is the sign' }, fit: { at: fitA(3), size: 50 * 3 / 200 }, tag: this.mountain.tag('peak'), when: () => g.is('met'), thing: 'flat stone', enter: () => this.sitDown(), leave: () => { this.small.lookAt(null); } });
 
-    g.leaf({ sign: '川', at: [AT.leafKawa[0] - 0.1, ground(AT.leafKawa[0], AT.leafKawa[2]) + 0.42, AT.leafKawa[2] + 0.35], lean: 0.2, when: free, thing: 'reeds', stand: [-3.1, 9.3] });
+    g.leaf({ sign: '川', at: [AT.leafKawa[0] - 0.1, ground(AT.leafKawa[0], AT.leafKawa[2]) + 0.42, AT.leafKawa[2] + 0.35], lean: 0.2, when: free, thing: 'tall grass', stand: [-3.1, 9.3] });
     g.leaf({ sign: '木', at: { pos: p.beetle.back.pos }, lean: 1.15, size: 0.40, when: free, thing: 'beetle', taken: () => { p.beetle.halt(2.2); } });
     g.leaf({ sign: '人', at: this.back, lean: 0.12, size: 0.34, when: free, thing: 'back of your coat', taken: async () => { await this.dogAfterTail(); } });
 
     // ── two more views. The fox leads her there before it talks about tags
     const bs = LOOK.B, cs = LOOK.C;
     this.look.B = g.look({ id: 'B', at: [AT.lookB[0], AT.lookB[1] + 0.12, AT.lookB[2]], drawn: false, shot: bs, spells: '川', about: { verb: 'look', needs: 'two falls and somebody who sits where the third should be', kanji: 'three falls stand like three strokes' }, fit: { at: [2.2 + 0.97 * 0.115 - 0.021, 2.85 - 0.31 * 0.115, 3 - 14.8 * 0.115], size: 0.966 }, when: free, thing: 'end of the bridge', enter: () => { audio.loop('waterfall', 0.12); } });
-    this.look.C = g.look({ id: 'C', at: [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]) + 0.12, AT.lookC[2]], drawn: false, shot: cs, spells: '木', about: { verb: 'look', needs: 'four pieces of junk wood and one place to stand', kanji: 'they line up as the four strokes of 木' }, fit: { at: pull([11.5, 4.8, -3.42], 1.6), size: 10.396 * 1.6 / 19 }, when: free, thing: 'flat stone at the end of the stepping stones', enter: () => this.seeTree(), leave: () => { if (!this.valley.done) void p.hush.to(0, 0.7); } });
+    this.look.C = g.look({ id: 'C', at: [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]) + 0.12, AT.lookC[2]], drawn: false, shot: cs, spells: '木', about: { verb: 'look', needs: 'four pieces of junk wood and one place to stand', kanji: 'they line up as the four strokes of 木' }, fit: { at: pull([11.5, 4.8, -3.42], 1.6), size: 10.396 * 1.6 / 19 }, when: free, thing: 'flat stone at the end of the stone path', enter: () => this.seeTree(), leave: () => { if (!this.valley.done) void p.hush.to(0, 0.7); } });
     // ── then three at once, one of them is herself
     // In a close view the tag hangs right before the lens: a joke there would be larger than the picture (blind2: "badly framed"). The small stone sits in both views, and he likes to play what others are called.
     const act = () => (g.looking ? { pos: this.small.pos, lift: 0.24 } : undefined);
@@ -100,7 +100,7 @@ export class Trailhead {
       about: { verb: 'look, hang, write', needs: 'three views that each spell a sign from one spot only; the fourth tag is on her own scarf', kanji: 'three falls are 川, four dead timbers are 木, and the sign under her own boots is 人', funny: 'the heron has seen nothing; the beetle falls on its back' },
       tags: [
         { id: 'falls', is: '川', at: [AT.tagB[0], AT.tagB[1] + 0.12, AT.tagB[2]], cord: 0.12, size: 0.27, thing: 'broken bridge', joke: act, from: [3.2, 1.5, -11.2], clue: { at: AT.signpost, name: 'signpost' } },
-        { id: 'tree', is: '木', at: [AT.tagC[0], AT.tagC[1] + 0.16, AT.tagC[2]], cord: 0.12, size: 0.27, thing: 'dead twig', joke: act, from: p.tree.heart, clue: { at: AT.signpost, name: 'signpost' } },
+        { id: 'tree', is: '木', at: [AT.tagC[0], AT.tagC[1] + 0.16, AT.tagC[2]], cord: 0.12, size: 0.27, thing: 'dry branch', joke: act, from: p.tree.heart, clue: { at: AT.signpost, name: 'signpost' } },
         { id: 'me', is: '人', at: this.scarf, cord: 0.05, size: 0.30, thing: 'end of your scarf', word: null, leaves: true, clue: { at: AT.lookA, name: 'flat stone' } },
       ],
       wrong: () => { p.heron.tuck(); p.beetle.flip(); },

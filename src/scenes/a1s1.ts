@@ -90,7 +90,7 @@ export default defineScene({
     ctx.zone([[14.6, -5.2], [19.4, -5.2], [19.4, -8.4], [14.6, -8.4]], { enter: () => { if (t.valley.done) void ctx.until(() => !ctx.app.input.holds('cutscene')).then(() => g.next()); } });
     ctx.zone([[-5.9, 13], [-5.0, 13], [-5.0, -11], [-5.9, -11]], { enter: () => { if (!ctx.named('山')) { ctx.player.stop(); void (ctx.player as Courier).play('peek'); } } });
     // the gate says where it leads before anybody walks through it
-    ctx.interact({ id: 'exit', at: [AT.exit[0], 4.3, AT.exit[2]], r: 2.0, stand: [16.8, -6.4], label: 'On, up the mountain', priority: -0.3, when: () => t.valley.done && g.looking === null, use: () => undefined });
+    ctx.interact({ id: 'exit', at: [AT.exit[0], 4.3, AT.exit[2]], r: 2.0, stand: [16.8, -6.4], label: 'Up the mountain', priority: -0.3, when: () => t.valley.done && g.looking === null, use: () => undefined });
     miles(ctx, g, made.pebbles);
     // Behind the cover ("Go on"): the place as she left it. Before the first word only the glade is drawn, and the lens stays on that side of the blank paper.
     ctx.on('scene:backdrop', () => { t.settle(t.valley.done && t.g.is('whole') ? 'end' : ctx.named('山') ? 'free' : 'leaf', true); if (ctx.named('山')) ctx.reveal.set(0, t.valley.done && t.g.is('whole') ? 1 : 0.6); else ctx.cam.cut('west'); });

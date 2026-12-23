@@ -287,7 +287,7 @@ export const STRINGS = {
   "gp.from": "Your name",
   "gp.note": "A few words for the back of the letter. Any language.",
   "gp.draw": "Or write them by hand, here",
-  "gp.read": "Read the letter first. It gives the ending away.",
+  "gp.read": "Read the letter first. It tells you how the story ends.",
   "gp.make": "Make the gift",
   "gp.done": "Done. Kotonoha.html is her present. Look in your downloads. Keep this page to yourself.",
   "book.title": "Notebook",

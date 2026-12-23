@@ -44,18 +44,18 @@ The hint lines are built from a sentence and a name: "The fox is looking at the 
 |---|---|---|
 | I-1 | stake · reeds · dead twig · flat stone at the end of the stepping stones | wooden stick · tall grass · dry branch · flat stone at the end of the stone path |
 | I-3 | "from the smoke to the smoke" · empty planting ring | left tag on the rope, right tag on the rope (clues: smoke, shape of the hill) · empty ring of stones |
-| I-4 | the one pair of arms, the the other · post with the notches · blank slip | woman, child · post with the marks · blank tag |
-| I-5 | stone with its eyes shut, stone with a hand to its head · blank slip · A long trunk | stone with the big ears · blank tag · A long wooden bar |
-| II-1 | stone with a lever | stone with a handle |
-| II-2 | round stone, rain stone · whirl on the small bowl · pool | old round stone · spiral on the small bowl · big pool |
+| I-4 | the one pair of arms, the the other · post with the notches · blank slip · crumpled leaf · on the ledge | woman, child · post with the marks · blank tag · leaf in his hand · at the wall |
+| I-5 | stone with its eyes shut, stone with a hand to its head · blank slip · gatepost · A long trunk | stone with the big ears · blank tag · post of the gate · A long wooden bar |
+| II-1 | stone with a lever · boulder · board on the bank · toad | stone with a handle · big rock · board beside the water · fat frog |
+| II-2 | round stone, rain stone · whirl on the small bowl · rock on the far bank · middle plank · mended sign | old round stone · spiral on the small bowl · rock on the other side · middle of the bridge · sign on the rock |
 | II-3 | little round tags, round tags · new plate on the ledge | small round signs · new word on the shelf |
 | II-4 | Find out why everybody is in towels. | Find out why they are all wearing towels. |
 | III-1 | conductor, dark conductor, dark head · stone lever · chattering teeth · button that begins like them | girl with the cap · stone switch on the machine · teeth that say “su su su” · button that begins with “su” |
 | III-2 | old plate | old sign |
-| III-3 | square peg · hollow in the chest · its forehead, its chest | square thing · hole where a heart would be · the robot’s forehead, the robot’s chest |
+| III-3 | square peg · first, third socket, socket in the middle · hollow in the chest · its forehead, its chest | square thing · first, third, middle hole in the robot’s chest · hole where a heart would be · the robot’s forehead, the robot’s chest |
 | III-4 | way in · mouth of the old man · last socket · empty half of the mark on your badge | entrance · old man’s mouth · empty place for a lamp · empty half of your badge |
 | IV-1 | dry vine | dry plant on the rock |
-| IV-2 | other bank · word on the needle · glow | other side of the water · word on the high rock · light |
+| IV-2 | stone at the left · other bank · word on the needle · glow | stone on the left · other side of the water · word on the high rock · light |
 | IV-3 | the what they are muttering · wet slat · pale stain · empty hollow · long plank | three open mouths · wet piece of wood · pale mark · empty hole beside the water · long board |
 
 One name for one thing, everywhere: **tag** (never slip), **sign** (never plate), **leaf**, **bag**, **notebook**, **stamp**, **label** (only on jars and presents).
@@ -105,7 +105,7 @@ Quotes are set as a printer sets them (“ ” ’) in all lines, and `words()` 
 - **The drinks** were offered in Japanese only (コーヒー ココア おちゃ ワイン ビール). He cannot read that. Now: coffee, cocoa, tea, wine, beer.
 - `give.7` told him to tell her to **sit down**. That does not exist. Now: *If she is stuck, tell her to click on the fox. It helps.*
 - `give.10` "stop not speaking, put the kettle on" → *When three old friends start to talk again, go to the kitchen. You have fifteen minutes.*
-- `gp.done` names the file and where it is; `gp.web` tells him how to come back; `gp.kata` says what to do with the guesses ("Take the one that sounds right.").
+- `gp.done` names the file and where it is; `gp.web` tells him how to come back; `gp.kata` says what to do with the guesses ("Take the one that sounds right."); `gp.read`: "It gives the ending away" → *It tells you how the story ends.*
 
 ## 6. The dictionary (`src/lang`)
 

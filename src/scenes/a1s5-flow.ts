@@ -104,7 +104,7 @@ export class Flow {
     // ---- leaves: everybody has somebody else's word
     const it = (pos: Vector3) => ({ pos });
     g.leaf({ sign: '耳', at: it(this.mouthLeaf), size: 1.15, stand: [-9.2, 3.0], thing: 'shouting stone', taken: () => this.unplugged() });
-    g.leaf({ sign: '口', at: it(this.earLeaf), size: 1.05, stand: [9.3, 3.0], thing: 'stone with its eyes shut', taken: () => { p.stones[1].bump(1.4); audio.sfx('say', { who: 'stone', pitch: 3, pan: 0.5 }); } });
+    g.leaf({ sign: '口', at: it(this.earLeaf), size: 1.05, stand: [9.3, 3.0], thing: 'stone with the big ears', taken: () => { p.stones[1].bump(1.4); audio.sfx('say', { who: 'stone', pitch: 3, pan: 0.5 }); } });
     g.leaf({ sign: '手', at: it(this.thumbLeaf), size: 1.15, stand: [-11.6, 6.6], thing: 'tall stones with five ends', taken: () => { p.hands[0].set({ thumb: 0, spread: 1.1, wave: 1.6 }); audio.sfx('knock', { pan: -0.6, pitch: -4 }); ctx.after(1.4, () => p.hands[0].set({})); } });
     g.leaf({ sign: '門', at: it(this.crackAt), size: 1.3, stand: [0, -5.2], thing: 'crack in the wood', taken: () => { gate.shock(0.5); audio.sfx('creak', { gain: 0.6 }); } });
 
@@ -114,8 +114,8 @@ export class Flow {
       tags: [
         { id: 'board', is: '門', at: it(this.boardAt), size: 2.0, cord: 0.45, stand: [0, 0.5], thing: 'blank board', from: [0, 12, -6.5], clue: { at: S, name: 'signpost' } },
         { id: 'mouth', is: '口', at: it(this.stoneTags[0]), size: 1.1, cord: 0.4, stand: [-8.4, 3.2], thing: 'shouting stone', from: [-10.4, 1.4, 1.4], ...(CUT.horns ? {} : { clue: { at: [-5, 1, 7.6] as V3, name: 'horn' } }) },
-        { id: 'ear', is: '耳', at: it(this.stoneTags[1]), size: 1.1, cord: 0.4, stand: [8.4, 3.2], thing: 'stone with its eyes shut', from: [10.4, 1.8, 1.4], ...(CUT.horns ? {} : { clue: { at: [5, 1, 7.6] as V3, name: 'horn' } }) },
-        { id: 'hand', is: '手', at: it(this.handTag), size: 1.15, cord: 0.4, stand: [11.4, 7.2], thing: 'tall stones with five ends', from: [13.6, 2.5, 5.4], clue: { at: [M.post, 1.2, HOME.gate[2] + 1.6], name: 'gatepost' } },
+        { id: 'ear', is: '耳', at: it(this.stoneTags[1]), size: 1.1, cord: 0.4, stand: [8.4, 3.2], thing: 'stone with the big ears', from: [10.4, 1.8, 1.4], ...(CUT.horns ? {} : { clue: { at: [5, 1, 7.6] as V3, name: 'horn' } }) },
+        { id: 'hand', is: '手', at: it(this.handTag), size: 1.15, cord: 0.4, stand: [11.4, 7.2], thing: 'tall stones with five ends', from: [13.6, 2.5, 5.4], clue: { at: [M.post, 1.2, HOME.gate[2] + 1.6], name: 'post of the gate' } },
       ],
       about: { verb: 'hang', needs: 'four parts of a face, each in the wrong place', kanji: 'mouth, ear, hand and gate are what they look like', funny: 'a tile slides off the roof, the child changes legs' },
       wrong: (n) => { if (n % 2) { gate.shock(0.8); audio.sfx('creak'); audio.sfx('chip', { delay: 0.5, gain: 0.8 }); p.dust.puff(6, 0.2, -4.6); } else { p.child.hop(0.25); audio.sfx('say', { who: 'child', pan: -0.4 }); } },
@@ -150,7 +150,7 @@ export class Flow {
       about: { verb: 'look', needs: 'three things seen one after another', kanji: 'three lines side by side are 川' },
     });
     this.helps();
-    ctx.interact({ id: 'bar', at: [-7.4, M.bar, HOME.gate[2] + 1.8], r: 1.1, remote: true, label: 'A long trunk', when: () => this.awake && !this.hold && !this.turned && !this.sign, use: () => this.tapBar() });
+    ctx.interact({ id: 'bar', at: [-7.4, M.bar, HOME.gate[2] + 1.8], r: 1.1, remote: true, label: 'A long wooden bar', when: () => this.awake && !this.hold && !this.turned && !this.sign, use: () => this.tapBar() });
     ctx.interact({ id: 'child', at: { get pos() { return p.child.pos; } }, r: 0.7, stand: [-8.2, -3.6], label: 'A small stone person', when: () => !this.hold && !this.turned, use: async () => { audio.sfx('say', { who: 'child', pan: -0.4 }); void p.child.play('好'); await p.slabs.say(SLAB.child, '好'); game.lex.see('好', `${g.place}:child`); } });
     ctx.interact({ id: 'cat', at: { get pos() { return p.cat.pos; } }, lift: 0.3, r: 0.6, stand: [4.6, 0.2], label: 'A cat', use: async () => { audio.sfx('purr', { pan: 0.25 }); await p.cat.play('one'); } });
   }
@@ -161,12 +161,12 @@ export class Flow {
     const { g } = this, open = () => this.awake && !this.hold && !this.reading && !this.turned, ringPos = { pos: this.ringAt }, slipPos = { pos: this.slipAt };
     const put = (c: string) => async () => { if (g.has(c)) await g.bring(this.ring.slots[0], c); };
     g.hint({ id: 'ask', open: () => open() && this.asked === 0, look: () => ({ at: ringPos, thing: 'gold ring' }), think: () => ({ a: HOME.mouthStone, aName: 'shouting stone', b: ringPos, bName: 'gold ring' }), show: put('口'), about: { verb: 'put', needs: 'a hole where a mouth would be', kanji: '口 in 門 is 問, to ask' } });
-    g.hint({ id: 'hear', open: () => open() && this.asked === 1 && this.sign !== '耳', look: () => ({ at: ringPos, thing: 'big mouth' }), think: () => ({ a: HOME.earStone, aName: 'stone with a hand to its head', b: ringPos, bName: 'gate' }), show: put('耳'), about: { verb: 'put', needs: 'it asks and cannot hear', kanji: '耳 in 門 is 聞, to hear', funny: 'answers are blown into the grass' } });
-    g.hint({ id: 'who', open: () => open() && this.asked === 1 && this.sign === '耳', look: () => ({ at: slipPos, thing: 'blank slip under the gate' }), show: async () => { if (g.has('人')) await g.bring(this.slip, '人'); }, about: { verb: 'hang', needs: 'it asked 人？ and somebody is here', kanji: '人 answers 人？' } });
+    g.hint({ id: 'hear', open: () => open() && this.asked === 1 && this.sign !== '耳', look: () => ({ at: ringPos, thing: 'big mouth' }), think: () => ({ a: HOME.earStone, aName: 'stone with the big ears', b: ringPos, bName: 'gate' }), show: put('耳'), about: { verb: 'put', needs: 'it asks and cannot hear', kanji: '耳 in 門 is 聞, to hear', funny: 'answers are blown into the grass' } });
+    g.hint({ id: 'who', open: () => open() && this.asked === 1 && this.sign === '耳', look: () => ({ at: slipPos, thing: 'blank tag under the gate' }), show: async () => { if (g.has('人')) await g.bring(this.slip, '人'); }, about: { verb: 'hang', needs: 'it asked 人？ and somebody is here', kanji: '人 answers 人？' } });
     g.hint({ id: 'light', open: () => open() && this.asked === 2 && !g.is('seen') && this.sign !== '日' && this.sign !== '月', look: () => ({ at: [0, 0.2, -4.2], thing: 'thin line of light' }), think: () => ({ a: [0, 0.2, -3], aName: 'line of light', b: ringPos, bName: 'gate' }), show: put('日'), about: { verb: 'put', needs: 'where is the water? Something shines behind it', kanji: '日 or 月 in 門 is 間, the light between' } });
     g.hint({ id: 'peep', open: () => open() && this.asked === 2 && !g.is('seen'), look: () => ({ at: EYE, thing: 'crack in the gate' }), show: () => { const i = this.ctx.items.get('look:gap'); this.led = true; if (i) void this.ctx.app.use(i); }, about: { verb: 'look', needs: 'three lines, one at a time', kanji: 'three lines are 川' } });
-    g.hint({ id: 'hear2', open: () => open() && this.asked === 2 && g.is('seen') && !this.told && this.sign !== '耳', look: () => ({ at: ringPos, thing: 'gate' }), think: () => ({ a: HOME.earStone, aName: 'stone with a hand to its head', b: ringPos, bName: 'gate' }), show: put('耳') });
-    g.hint({ id: 'what', open: () => open() && this.asked === 2 && g.is('seen') && !this.told, look: () => ({ at: slipPos, thing: 'blank slip under the gate' }), think: () => ({ a: EYE, aName: 'crack in the gate', b: slipPos, bName: 'blank slip' }), show: async () => { if (g.has('川')) await g.bring(this.slip, '川'); }, about: { verb: 'hang', needs: 'what is the water behind it?', kanji: '川, seen as three lines, is the answer', funny: 'it imagines every other word behind its back' } });
+    g.hint({ id: 'hear2', open: () => open() && this.asked === 2 && g.is('seen') && !this.told && this.sign !== '耳', look: () => ({ at: ringPos, thing: 'gate' }), think: () => ({ a: HOME.earStone, aName: 'stone with the big ears', b: ringPos, bName: 'gate' }), show: put('耳') });
+    g.hint({ id: 'what', open: () => open() && this.asked === 2 && g.is('seen') && !this.told, look: () => ({ at: slipPos, thing: 'blank tag under the gate' }), think: () => ({ a: EYE, aName: 'crack in the gate', b: slipPos, bName: 'blank tag' }), show: async () => { if (g.has('川')) await g.bring(this.slip, '川'); }, about: { verb: 'hang', needs: 'what is the water behind it?', kanji: '川, seen as three lines, is the answer', funny: 'it imagines every other word behind its back' } });
     g.hint({ id: 'open', open: () => open() && this.told, look: () => ({ at: [HOME.handR[0], 3, HOME.handR[2]], thing: 'two big hands' }), think: () => ({ a: [-13, 1, 6], aName: 'big hand', b: ringPos, bName: 'gate' }), show: put('手'), about: { verb: 'put', needs: 'something has to lift the bar', kanji: 'two hands under a bar in 門 is 開' } });
     g.hint({ id: 'through', open: () => this.turned && g.is('rain') && !this.leaving, look: () => ({ at: [0, 0.5, -9], thing: 'way that is open now' }), show: () => { void this.ctx.player.walkTo([0, 0, -11]); } });
   }

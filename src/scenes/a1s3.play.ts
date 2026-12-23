@@ -87,7 +87,7 @@ export class Play {
     ctx.onUpdate((dt) => this.every(dt));
     ctx.on('scene:leave', () => { for (const n of ['birds', 'fire', 'waterfall'] as const) audio.loop(n, 0, 1); });       // endless sounds would follow her
     ctx.zone([[3.4, -23], [9, -23], [9, -19.4], [3.4, -19.4]], { enter: () => { if (is.mori && this.up) void g.next(); } });
-    ctx.interact({ id: 'exit', at: [AT.exit[0], Y.top + 0.7, AT.exit[2]], r: 1.4, stand: [AT.exit[0], AT.exit[2] - 0.2], label: 'On, up the mountain', priority: -0.3, when: () => is.mori && this.up && (!this.show || this.reading), use: () => undefined });
+    ctx.interact({ id: 'exit', at: [AT.exit[0], Y.top + 0.7, AT.exit[2]], r: 1.4, stand: [AT.exit[0], AT.exit[2] - 0.2], label: 'Up the mountain', priority: -0.3, when: () => is.mori && this.up && (!this.show || this.reading), use: () => undefined });
   }
 
   /** Which ground is open, from the facts. Also after a reload, before she is put down. */
@@ -237,7 +237,7 @@ export class Play {
     });
     const shine = (what: 'sun' | 'moon') => v.sprouts.flower(what, [C[0], 0.1, C[2] + 0.05], what === 'sun' ? 2.2 : 3.2, () => { audio.sfx(what === 'sun' ? 'chime' : 'bell', { gain: 0.5 }); });
     g.ring({
-      id: 'guard', at: [AT.ringG[0], 0.95, AT.ringG[2] + 0.1], foot: { at: [AT.ringG[0], 0.12, AT.ringG[2] + 0.2], r: 0.95 }, drawn: false, r: 0.46, stand: [5.35, 4.35], thing: 'empty planting ring', clue: { at: [...p3(v.place.bench.faces.back)], name: 'bench' },
+      id: 'guard', at: [AT.ringG[0], 0.95, AT.ringG[2] + 0.1], foot: { at: [AT.ringG[0], 0.12, AT.ringG[2] + 0.2], r: 0.95 }, drawn: false, r: 0.46, stand: [5.35, 4.35], thing: 'empty ring of stones', clue: { at: [...p3(v.place.bench.faces.back)], name: 'bench' },
       when: () => !is.rest && !this.show, wants: ['木'],
       about: { verb: 'plant', needs: '木', kanji: '人 beside 木 is 休', funny: 'every wrong word wakes him up a little more, except the moon' },
       signs: {
@@ -308,8 +308,8 @@ export class Play {
       id: 'hill', when: () => is.rest, knownMayWait: true, confirms: ['火山'],
       about: { verb: 'name', needs: '火 山', kanji: '火山 is a mountain, 山火 is a fire: the last sign says what it is', funny: 'the grass on it burns, or it poses as a painting' },
       tags: [
-        { id: 'left', is: '火', word: null, at: { pos: v.rope[0] }, cord: 0.14, size: 0.60, thing: 'smoke', clue: { at: { pos: v.breath.at }, name: 'smoke' }, stand: [-1.45, -3.0] },
-        { id: 'right', is: '山', word: null, at: { pos: v.rope[1] }, cord: 0.14, size: 0.60, thing: 'shape of the hill', clue: { at: [1.5, 4.2, -5.6], name: 'slope' }, stand: [1.45, -3.0] },
+        { id: 'left', is: '火', word: null, at: { pos: v.rope[0] }, cord: 0.14, size: 0.60, thing: 'left tag on the rope', clue: { at: { pos: v.breath.at }, name: 'smoke' }, stand: [-1.45, -3.0] },
+        { id: 'right', is: '山', word: null, at: { pos: v.rope[1] }, cord: 0.14, size: 0.60, thing: 'right tag on the rope', clue: { at: [1.5, 4.2, -5.6], name: 'shape of the hill' }, stand: [1.45, -3.0] },
       ],
       reads: async (texts, s) => {
         const t = texts.join(''); await this.free();
@@ -411,7 +411,7 @@ export class Play {
     const { g, ctx, v } = this, P = PLACE[i];
     const many = (n: number) => async () => { await this.plant(i, n); };
     g.ring({
-      id: TREES[i], at: [P[0], P[1] + 0.95, P[2] + 0.1], foot: { at: [P[0], P[1] + 0.12, P[2] + 0.2], r: 0.95 }, drawn: false, r: 0.46, stand: [AT.lift[0], AT.lift[2] + 0.05], thing: 'empty planting ring', clue: { at: v.place.hayashi.faces.front.at, name: 'stone with the small trees' },
+      id: TREES[i], at: [P[0], P[1] + 0.95, P[2] + 0.1], foot: { at: [P[0], P[1] + 0.12, P[2] + 0.2], r: 0.95 }, drawn: false, r: 0.46, stand: [AT.lift[0], AT.lift[2] + 0.05], thing: 'empty ring of stones', clue: { at: v.place.hayashi.faces.front.at, name: 'stone with the small trees' },
       when: () => is.rest && !is[DONE[i]] && !is.mori && !this.show, wants: () => (ctx.named('休火山') ? ['木'] : null),
       about: { verb: 'plant', needs: '木', kanji: '木 + 木 is 林, and a third one makes 森', funny: 'tree, burnt match, ash' },
       signs: { 木: many(1), 林: many(2), 森: many(3) },
