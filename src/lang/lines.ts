@@ -1,0 +1,120 @@
+/**
+ * What the characters say (docs/STORY.md §4), checked. Romaji is what is heard.
+ * Every line of the first four "double" entries is correct Japanese in BOTH readings: the one she has now and the one she has at the end.
+ * `double` is for the last pages of the notebook only. Never show it before the Elders.
+ */
+import type { SceneId } from './types';
+
+export interface SpokenLine {
+  id: string;
+  who: string;
+  scene: SceneId;
+  text: string;
+  romaji: string;
+  meaning: string;
+  double?: string;
+}
+
+type Row = readonly [id: string, who: string, scene: SceneId, text: string, romaji: string, meaning: string, double?: string];
+
+/* prettier-ignore */
+const ROWS: readonly Row[] = [
+  // ── Act I. One sign at a time, no sound
+  ['s.yama', 'small stone', 'a1.trailhead', '山', '', 'mountain'],
+  ['s.kawa', 'small stone', 'a1.trailhead', '川', '', 'river'],
+  ['s.ki', 'small stone', 'a1.trailhead', '木', '', 'tree'],
+  ['s.hito', 'small stone', 'a1.trailhead', '人', '', 'person: you'],
+  ['s.dai', 'small stone', 'a1.trailhead', '大', '', 'big'],
+  ['k.hi', 'day keeper', 'a1.shrine', '日', '', 'sun, day'],
+  ['k.mizu', 'day keeper', 'a1.shrine', '水', '', 'water'],
+  ['k.tsuki', 'night keeper', 'a1.shrine', '月', '', 'moon'],
+  ['k.ka', 'night keeper', 'a1.shrine', '火', '', 'fire'],
+  ['k.hito', 'both keepers', 'a1.shrine', '人？', '', 'a person? Is somebody there?'],
+  ['k.mei', 'both keepers', 'a1.shrine', '明', '', 'bright'],
+  ['g.hito', 'guard', 'a1.grove', '人！', '', 'a person!'],
+  ['g.ki', 'guard', 'a1.grove', '木', '', 'tree'],
+  ['g.kyuu', 'guard', 'a1.grove', '休', '', 'rest'],
+  ['f.ta', 'father', 'a1.terraces', '田', '', 'rice field'],
+  ['f.chikara', 'father, mother', 'a1.terraces', '力', '', 'strength'],
+  ['f.ko', 'mother', 'a1.terraces', '子？', '', 'the child?'],
+  ['f.suki', 'child', 'a1.terraces', '好', '', 'like'],
+  ['gate.ask', 'the gate', 'a1.gate', '人？', '', 'who is it?'],
+  ['gate.know', 'the gate', 'a1.gate', '人。', '', 'a person.'],
+
+  // ── Act II
+  ['n.first', 'Nagi', 'a2.ferry', 'てがみが いる！ あなたの てがみ？', 'tegami ga iru! anata no tegami?', 'Tegami is here! Your Tegami?', 'A letter! Your letter?'],
+  ['n.kawa', 'Nagi', 'a2.ferry', 'かわ', 'kawa', 'river'],
+  ['n.kani', 'Nagi', 'a2.ferry', 'かに', 'kani', 'crab'],
+  ['n.niwa', 'Nagi', 'a2.ferry', 'にわ', 'niwa', 'garden'],
+  ['n.count', 'Nagi', 'a2.ferry', 'ひとつ、ふたつ、みっつ', 'hitotsu, futatsu, mittsu', 'one, two, three'],
+  ['n.go', 'Nagi', 'a2.ferry', 'やまへ いきましょう。', 'yama e ikimashou.', "Let's go to the mountain."],
+  ['n.hashi', 'Nagi', 'a2.ferry', 'はし？ ない！', 'hashi? nai!', 'A bridge? There is none!'],
+  ['fr.ame', 'frogs', 'a2.pools', 'あめ？', 'ame?', 'rain? candy?'],
+  ['fr.samui', 'frogs', 'a2.pools', 'さむい…', 'samui…', 'so cold…'],
+  ['note', 'old note on a post', 'a2.pools', 'はしを ください', 'hashi o kudasai', 'A hashi, please.', 'A bridge, please. Or: chopsticks, please.'],
+  ['fr.ookii', 'frogs', 'a2.pools', 'おおきい！', 'ookii!', 'big!'],
+  ['fr.chiisai', 'frogs', 'a2.pools', 'ちいさい！', 'chiisai!', 'small!'],
+  ['kami', 'the thing in the pool', 'a2.pools', 'かみです。', 'kami desu.', 'I am a kami: a god, hair, paper.'],
+  ['ka.begin', 'Kachi', 'a2.theatre', 'はじめましょう！', 'hajimemashou!', "Let's begin!"],
+  ['ka.cat', 'Kachi', 'a2.theatre', 'ねこが きました。', 'neko ga kimashita.', 'The cat came.'],
+  ['ka.love', 'Kachi', 'a2.theatre', 'ねこは さかなが すきです。だから、たべます。', 'neko wa sakana ga suki desu. dakara, tabemasu.', 'The cat loves the fish. So it eats it.'],
+  ['ka.demo', 'Kachi', 'a2.theatre', 'でも…', 'demo…', 'but…'],
+  ['ka.mata', 'Kachi', 'a2.theatre', 'また…', 'mata…', 'again…'],
+  ['ka.together', 'Kachi', 'a2.theatre', 'ねこと さかなが いっしょに たべます。', 'neko to sakana ga issho ni tabemasu.', 'The cat and the fish eat together.'],
+  ['ka.you', 'Kachi', 'a2.theatre', 'あなた', 'anata', 'you'],
+  ['ka.owari', 'Kachi', 'a2.theatre', 'おわり？', 'owari?', 'the end?'],
+  ['fr.fox', 'a frog in the front row', 'a2.theatre', 'きつね？', 'kitsune?', 'a fox?'],
+  ['fr.no', 'the other frog', 'a2.theatre', 'いいえ。てがみです。', 'iie. tegami desu.', "No. That's Tegami.", "No. It's a letter."],
+  ['ga.ribbon', 'Gama', 'a2.garden', 'にわにはにわにわとりがいる', 'niwaniwaniwaniwatorigairu', 'In the garden there are two chickens.'],
+  ['ga.breath', 'Gama', 'a2.garden', 'にわには にわ にわとりが いる', 'niwa ni wa niwa niwatori ga iru', 'In the garden there are two chickens.'],
+  ['ga.thanks', 'Gama', 'a2.garden', 'ありがとう。', 'arigatou.', 'Thank you.'],
+  ['n.moon', 'Nagi', 'a2.finale', 'つきが きれいですね。', 'tsuki ga kirei desu ne.', "The moon is beautiful, isn't it.", 'In Japan this is also a shy way to say: I love you.'],
+  ['ga.yes', 'Gama', 'a2.finale', 'そうですね。', 'sou desu ne.', 'Yes, it is.'],
+  ['n.read', 'Nagi', 'a2.finale', 'てがみは よみましたか。', 'tegami wa yomimashita ka.', 'Has Tegami read it?', 'Have you read the letter?'],
+
+  // ── Act III
+  ['be.zero', 'Beru', 'a3.cablecar', 'ゼロ。', 'zero.', 'zero'],
+  ['be.one', 'Beru', 'a3.cablecar', 'ワン！', 'wan!', 'one!'],
+  ['ch.round', 'Chika', 'a3.cablecar', 'ドア、ヨシ！ ライト、ヨシ！ ベル、ヨシ！', 'doa, yoshi! raito, yoshi! beru, yoshi!', 'Door, good! Lamp, good! Bell, good!'],
+  ['ch.you', 'Chika', 'a3.cablecar', 'アナタ… ヨシ！', 'anata… yoshi!', 'You… good!'],
+  ['ch.tegami', 'Chika', 'a3.cablecar', 'テガミ、ヨシ！', 'tegami, yoshi!', 'Tegami, good!', 'Letter, good!'],
+  ['bill', 'framed bill', 'a3.cablecar', 'ハシ', 'hashi', 'chopsticks, or a bridge'],
+  ['mo.coffee', 'Moka', 'a3.street', 'コーーー… ヒー。', 'kooo… hii.', 'cooof… fee.'],
+  ['mo.cold', 'Moka', 'a3.street', 'サムイ？ コーヒー、ノム？', 'samui? koohii, nomu?', 'Cold? Want some coffee?'],
+  ['kr.bad', 'Karel', 'a3.robot', 'ガタガタ', 'gatagata', 'rattle, rattle'],
+  ['kr.good', 'Karel', 'a3.robot', 'ピカピカ', 'pikapika', 'shining, good as new'],
+  ['no.dame', 'Noel', 'a3.market', 'ダメ…', 'dame…', 'no good…'],
+  ['no.name', 'Noel', 'a3.market', 'ノエル！', 'noeru!', 'Noel!'],
+  ['lc.suki', 'lamp child', 'a3.market', 'スキ', 'suki', 'I like you'],
+  ['lc.kisu', 'the other lamp child, from behind the paper', 'a3.market', 'キス', 'kisu', 'kiss'],
+  ['all.merry', 'everybody', 'a3.market', 'メリークリスマス！', 'merii kurisumasu!', 'Merry Christmas!'],
+  ['ch.bye', 'Chika', 'a3.market', 'イッテラッシャイ！', 'itterasshai!', 'Go, and come back safe!'],
+
+  // ── Act IV
+  ['s.big', 'small stone', 'a4.steles', '大', '', 'big'],
+  ['s.small', 'small stone, as tall as the trees', 'a4.steles', '小', '', 'small'],
+  ['stone.hito', 'the stone that woke up', 'a4.seasons', '人。', '', 'a person.'],
+  ['n.bridge', 'Nagi', 'a4.elders', 'おおきい はしですね。', 'ookii hashi desu ne.', 'What a big bridge.', 'What big chopsticks.'],
+  ['be.paid', 'Beru', 'a4.elders', 'ゼロ。', 'zero.', 'zero: paid'],
+];
+
+export const LINES: readonly SpokenLine[] = ROWS.map(([id, who, scene, text, romaji, meaning, double]) =>
+  double === undefined ? { id, who, scene, text, romaji, meaning } : { id, who, scene, text, romaji, meaning, double },
+);
+
+const BY_ID: ReadonlyMap<string, SpokenLine> = new Map(LINES.map((l) => [l.id, l]));
+
+export function spoken(id: string): SpokenLine {
+  const l = BY_ID.get(id);
+  if (!l) throw new Error(`lang: no line "${id}"`);
+  return l;
+}
+
+/** テレザへ, チカへ: a tag on a present. */
+export function giftTag(kana: string): string {
+  return `${kana}へ`;
+}
+/** Chika, at the end of the act: テレザ、ヨシ！ */
+export function yoshi(kana: string): string {
+  return `${kana}、ヨシ！`;
+}

@@ -293,3 +293,16 @@ export function isKanji(c: string): boolean {
   const n = c.codePointAt(0) ?? 0;
   return (n >= 0x4e00 && n <= 0x9fff) || (n >= 0x3400 && n <= 0x4dbf) || c === '々';
 }
+
+/**
+ * Writing from top to bottom (milestones, the envelope, the Letter).
+ * bar   = turn by 90°: ー becomes an upright stroke. Same for 〜 … and brackets
+ * small = small signs sit in the upper right of their cell, not the lower left: ッ ャ ュ ョ ァ …
+ * corner = 、 and 。 sit in the upper right corner
+ */
+export type VerticalForm = 'plain' | 'bar' | 'small' | 'corner';
+export function verticalForm(c: string): VerticalForm {
+  if ('ー〜…「」（）'.includes(c)) return 'bar';
+  if ('、。'.includes(c)) return 'corner';
+  return BY_CHAR.get(c)?.mark === 'small' ? 'small' : 'plain';
+}

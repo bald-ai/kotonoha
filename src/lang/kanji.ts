@@ -77,6 +77,15 @@ export const KANJI: readonly Kanji[] = [
     note: 'It stops there, sadly. Four is 四.',
   },
   {
+    char: '大', act: 1, scene: 'a1.trailhead', tier: 'core', meanings: ['big'], readings: [kun('おお', 'きい'), on('だい')], strokes: 3,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A person with arms and legs spread wide: this big!' },
+  },
+  {
+    char: '書', act: 1, scene: 'a1.trailhead', tier: 'core', meanings: ['write'], readings: [kun('か', 'く')], strokes: 10,
+    layout: 'tb', parts: [p('聿'), p('曰')], story: { truth: 'history', text: 'The top is a hand holding a brush: write.' },
+    note: 'It is on the handle of your own brush.',
+  },
+  {
     char: '石', act: 1, scene: 'a1.trailhead', tier: 'extra', meanings: ['stone'], readings: [kun('いし')], strokes: 5,
     layout: 'single', parts: [], story: { truth: 'history', text: 'A stone lying at the foot of a cliff.' },
   },
@@ -313,6 +322,11 @@ export const KANJI: readonly Kanji[] = [
     note: 'The lower part may well be what is left of a broom. But it was there for its sound.',
   },
 
+  {
+    char: '来', act: 2, scene: 'a2.theatre', tier: 'core', meanings: ['come'], readings: [kun('き', 'ました'), kun('く', 'る')], strokes: 7,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'It began as a drawing of wheat. The word "come" sounded the same, so it borrowed the sign.' },
+  },
+
   // ───────────────────────── Act II · Two Chickens in the Garden
   {
     char: '庭', act: 2, scene: 'a2.garden', tier: 'core', meanings: ['garden'], readings: [kun('にわ')], strokes: 10,
@@ -344,10 +358,6 @@ export const KANJI: readonly Kanji[] = [
   },
 
   // ───────────────────────── Act III · Shop street (cup sizes)
-  {
-    char: '大', act: 3, scene: 'a3.street', tier: 'core', meanings: ['big'], readings: [kun('おお', 'きい'), on('だい')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A person with arms and legs spread wide: this big!' },
-  },
   {
     char: '中', act: 3, scene: 'a3.street', tier: 'core', meanings: ['middle', 'inside'], readings: [kun('なか'), on('ちゅう')], strokes: 4,
     layout: 'single', parts: [], story: { truth: 'history', text: 'A pole straight through the middle.' },
@@ -497,13 +507,9 @@ export const KANJI: readonly Kanji[] = [
     layout: 'tb', parts: [p('艹'), p('世'), p('木')], story: { truth: 'history', text: 'Leaves on top of a tree. The sprig above them says: a plant.' },
   },
   {
-    char: '思', act: 4, scene: 'a4.tree', tier: 'core', meanings: ['think of', 'feel'], readings: [kun('おも', 'う')], strokes: 9,
+    char: '思', act: 4, scene: 'a4.tree', tier: 'extra', meanings: ['think of', 'feel'], readings: [kun('おも', 'う')], strokes: 9,
     layout: 'tb', parts: [p('田'), p('心')], story: { truth: 'history', text: 'A head and a heart: to think of someone.' },
     note: 'The top looks like a rice field. It began as a drawing of the top of a head.',
-  },
-  {
-    char: '書', act: 4, scene: 'a4.tree', tier: 'core', meanings: ['write'], readings: [kun('か', 'く')], strokes: 10,
-    layout: 'tb', parts: [p('聿'), p('曰')], story: { truth: 'history', text: 'The top is a hand holding a brush: write.' },
   },
 ];
 

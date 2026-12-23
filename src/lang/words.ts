@@ -19,6 +19,9 @@ export interface Word {
   tier: Tier;
   kanjiAt?: SceneId;
   kanaAt?: SceneId;
+  /** where it is met while only the spine is built, when its home is not on the spine. Same order: kanji, kana */
+  spineKanjiAt?: SceneId;
+  spineKanaAt?: SceneId;
   /** can it be drawn as one thing? */
   pic: boolean;
   note?: string;
@@ -35,9 +38,9 @@ const ROWS: readonly Row[] = [
   ['ki', '木', 'き', 'ki', 'tree', 'noun', 'core', 'a1.trailhead', 'a2.ferry', 1],
   ['hito', '人', 'ひと', 'hito', 'person', 'noun', 'core', 'a1.trailhead', 'a2.pools', 1],
   ['ishi', '石', 'いし', 'ishi', 'stone', 'noun', 'extra', 'a1.trailhead', 'a2.pools', 1],
-  ['hitotsu', '一つ', 'ひとつ', 'hitotsu', 'one, one thing', 'num', 'core', 'a1.trailhead', 'a2.garden', 0],
-  ['futatsu', '二つ', 'ふたつ', 'futatsu', 'two, two things', 'num', 'core', 'a1.trailhead', 'a2.garden', 0],
-  ['mittsu', '三つ', 'みっつ', 'mittsu', 'three, three things', 'num', 'core', 'a1.trailhead', 'a2.garden', 0],
+  ['hitotsu', '一つ', 'ひとつ', 'hitotsu', 'one, one thing', 'num', 'core', 'a1.trailhead', 'a2.ferry', 0],
+  ['futatsu', '二つ', 'ふたつ', 'futatsu', 'two, two things', 'num', 'core', 'a1.trailhead', 'a2.ferry', 0],
+  ['mittsu', '三つ', 'みっつ', 'mittsu', 'three, three things', 'num', 'core', 'a1.trailhead', 'a2.ferry', 0],
   ['hi.sun', '日', 'ひ', 'hi', 'sun, day', 'noun', 'core', 'a1.shrine', 'a2.pools', 1],
   ['tsuki', '月', 'つき', 'tsuki', 'moon', 'noun', 'core', 'a1.shrine', 'a2.ferry', 1],
   ['hi.fire', '火', 'ひ', 'hi', 'fire', 'noun', 'core', 'a1.shrine', 'a2.pools', 1],
@@ -87,19 +90,33 @@ const ROWS: readonly Row[] = [
   ['kono', '', 'この', 'kono', 'this', 'det', 'core', '', 'a2.pools', 0],
   ['tori', '鳥', 'とり', 'tori', 'bird', 'noun', 'core', 'a2.garden', 'a2.garden', 1],
   ['niwa.two', '二羽', 'にわ', 'niwa', 'two (birds)', 'num', 'core', 'a2.garden', 'a2.garden', 0, 'two wings'],
-  ['kawakami', '川上', 'かわかみ', 'kawakami', 'upstream', 'noun', 'extra', 'a2.ferry', 'a2.ferry', 0, 'river up'],
-  ['kawashimo', '川下', 'かわしも', 'kawashimo', 'downstream', 'noun', 'extra', 'a2.ferry', 'a2.ferry', 0, 'river down'],
+  ['kawakami', '川上', 'かわかみ', 'kawakami', 'upstream', 'noun', 'extra', 'a2.ferry', '', 0, 'river up'],
+  ['kawashimo', '川下', 'かわしも', 'kawashimo', 'downstream', 'noun', 'extra', 'a2.ferry', '', 0, 'river down'],
   ['shima', '島', 'しま', 'shima', 'island', 'noun', 'extra', 'a2.ferry', 'a2.pools', 1],
   ['niwatori', '', 'にわとり', 'niwatori', 'chicken', 'noun', 'core', '', 'a2.garden', 1, 'garden bird'],
   ['hanabi', '花火', 'はなび', 'hanabi', 'fireworks', 'noun', 'core', 'a2.finale', 'a2.finale', 1, 'flower fire'],
-  ['anata', '', 'あなた', 'anata', 'you', 'pron', 'core', '', 'a2.theatre', 0],
+  ['anata', '', 'あなた', 'anata', 'you', 'pron', 'core', '', 'a2.ferry', 0],
   ['yomu', '読む', 'よむ', 'yomu', 'read', 'verb', 'core', 'a3.market', 'a2.theatre', 0],
-  ['kaku', '書く', 'かく', 'kaku', 'write, draw', 'verb', 'core', 'a4.tree', 'a2.theatre', 0],
-  ['omou', '思う', 'おもう', 'omou', 'think of', 'verb', 'core', 'a4.tree', 'a4.tree', 0],
-  ['iru', '', 'いる', 'iru', 'be there (living things)', 'verb', 'core', '', 'a2.garden', 0],
-  ['aru', '', 'ある', 'aru', 'be there (things)', 'verb', 'core', '', 'a4.steles', 0],
-  ['naru', '', 'なる', 'naru', 'become', 'verb', 'core', '', 'a4.steles', 0],
-  ['mata', '', 'また', 'mata', 'again, and another', 'adv', 'core', '', 'a2.garden', 0],
+  ['kaku', '書く', 'かく', 'kaku', 'write, draw', 'verb', 'core', 'a1.trailhead', 'a2.theatre', 0],
+  ['omou', '思う', 'おもう', 'omou', 'think of', 'verb', 'extra', 'a4.tree', 'a4.tree', 0],
+  ['iru', '', 'いる', 'iru', 'be there (living things)', 'verb', 'core', '', 'a2.ferry', 0],
+  ['aru', '', 'ある', 'aru', 'be there (things)', 'verb', 'core', '', 'a2.theatre', 0],
+  ['naru', '', 'なる', 'naru', 'become', 'verb', 'core', '', 'a4.seasons', 0],
+  ['mata', '', 'また', 'mata', 'again', 'adv', 'core', '', 'a2.theatre', 0, '', 'またね is how friends say goodbye: "again!"'],
+  ['demo', '', 'でも', 'demo', 'but', 'adv', 'core', '', 'a2.theatre', 0],
+  ['dakara', '', 'だから', 'dakara', 'so, that is why', 'adv', 'core', '', 'a2.theatre', 0],
+  ['kimashita', '来ました', 'きました', 'kimashita', 'came', 'verb', 'core', 'a2.theatre', 'a2.theatre', 0],
+  ['issho', '', 'いっしょに', 'issho ni', 'together', 'adv', 'core', '', 'a2.theatre', 0],
+  ['ikimashou', '', 'いきましょう', 'ikimashou', "let's go", 'verb', 'core', '', 'a2.ferry', 0],
+  ['hajimemashou', '', 'はじめましょう', 'hajimemashou', "let's begin", 'verb', 'core', '', 'a2.theatre', 0],
+  ['owari', '', 'おわり', 'owari', 'the end', 'noun', 'core', '', 'a2.theatre', 0],
+  ['nai', '', 'ない', 'nai', 'there is none', 'adj', 'core', '', 'a2.ferry', 0],
+  ['kudasai', '', 'ください', 'kudasai', 'please give me', 'verb', 'core', '', 'a2.pools', 0],
+  ['iie', '', 'いいえ', 'iie', 'no', 'interj', 'core', '', 'a2.theatre', 0],
+  ['samui', '', 'さむい', 'samui', 'cold', 'adj', 'core', '', 'a2.pools', 0],
+  ['kirei', '', 'きれい', 'kirei', 'beautiful', 'na', 'core', '', 'a2.finale', 0],
+  ['p.ne', '', 'ね', 'ne', 'you see it too', 'particle', 'core', '', 'a2.finale', 0, '', 'The smallest word in the language for "we".'],
+  ['yomimashita', '', 'よみました', 'yomimashita', 'have read', 'verb', 'core', '', 'a2.finale', 0],
 
   // ── Act III
   ['hikari', '光', 'ひかり', 'hikari', 'light', 'noun', 'core', 'a3.cablecar', '', 1],
@@ -107,6 +124,8 @@ const ROWS: readonly Row[] = [
   ['ashi', '足', 'あし', 'ashi', 'foot, leg', 'noun', 'core', 'a3.robot', '', 1],
   ['miru', '見る', 'みる', 'miru', 'see, look at', 'verb', 'core', 'a3.robot', 'a2.theatre', 0],
   ['namae', '名前', 'なまえ', 'namae', 'name', 'noun', 'core', 'a3.market', 'a3.market', 0],
+  ['koohii', '', 'コーヒー', 'koohii', 'coffee', 'noun', 'core', '', 'a3.street', 1],
+  ['nomimashou', '', 'のみましょう', 'nomimashou', "let's drink", 'verb', 'core', '', 'a3.street', 0, '', 'ノム, drink, comes from Moka. ましょう, let\'s, from the ferry and the theatre.'],
   ['merii', '', 'メリー', 'merii', 'merry', 'interj', 'core', '', 'a3.market', 0],
   ['kurisumasu', '', 'クリスマス', 'kurisumasu', 'Christmas', 'noun', 'core', '', 'a3.market', 1],
 
@@ -117,33 +136,57 @@ const ROWS: readonly Row[] = [
   ['fuyu', '冬', 'ふゆ', 'fuyu', 'winter', 'noun', 'core', 'a4.seasons', 'a4.seasons', 1],
   ['yuki', '雪', 'ゆき', 'yuki', 'snow', 'noun', 'core', 'a2.theatre', 'a2.ferry', 1],
   ['ima', '今', 'いま', 'ima', 'now', 'noun', 'core', 'a4.seasons', 'a4.seasons', 0],
-  ['ookii', '大きい', 'おおきい', 'ookii', 'big', 'adj', 'core', 'a3.street', 'a4.steles', 0],
-  ['chiisai', '小さい', 'ちいさい', 'chiisai', 'small', 'adj', 'core', 'a3.street', 'a4.steles', 0],
-  ['takai', '高い', 'たかい', 'takai', 'high, tall; expensive', 'adj', 'core', 'a4.steles', 'a4.steles', 0],
+  ['ookii', '大きい', 'おおきい', 'ookii', 'big', 'adj', 'core', 'a1.trailhead', 'a2.pools', 0],
+  ['chiisai', '小さい', 'ちいさい', 'chiisai', 'small', 'adj', 'core', 'a3.street', 'a2.pools', 0],
+  ['takai', '高い', 'たかい', 'takai', 'high, tall; expensive', 'adj', 'core', 'a4.steles', 'a2.ferry', 0],
   ['hikui', '低い', 'ひくい', 'hikui', 'low', 'adj', 'core', 'a4.steles', 'a4.steles', 0],
-  ['ue', '上', 'うえ', 'ue', 'on, above', 'noun', 'core', 'a2.ferry', 'a2.ferry', 0],
-  ['shita', '下', 'した', 'shita', 'under, below', 'noun', 'core', 'a2.ferry', 'a2.ferry', 0],
-  ['naka', '中', 'なか', 'naka', 'in, inside', 'noun', 'core', 'a3.street', 'a4.steles', 0],
+  ['ue', '上', 'うえ', 'ue', 'on, above', 'noun', 'core', 'a2.ferry', 'a2.theatre', 0],
+  ['shita', '下', 'した', 'shita', 'under, below', 'noun', 'core', 'a2.ferry', 'a2.theatre', 0],
+  ['naka', '中', 'なか', 'naka', 'in, inside', 'noun', 'core', 'a3.street', 'a2.theatre', 0],
   ['yoru', '夜', 'よる', 'yoru', 'night', 'noun', 'core', 'a2.theatre', 'a2.theatre', 1],
   ['asa', '朝', 'あさ', 'asa', 'morning', 'noun', 'core', 'a2.theatre', 'a2.theatre', 1],
+  ['iimasu', '言います', 'いいます', 'iimasu', 'will say', 'verb', 'core', 'a4.elders', 'a4.elders', 0],
   ['kotoba', '言葉', 'ことば', 'kotoba', 'word, words', 'noun', 'core', 'a4.elders', 'a4.elders', 0, 'say leaf'],
   ['ha.leaf', '葉', 'は', 'ha', 'leaf', 'noun', 'core', 'a4.elders', 'a4.elders', 1],
   ['tegami', '手紙', 'てがみ', 'tegami', 'letter', 'noun', 'core', 'a4.elders', 'a4.elders', 1, 'hand paper', 'SPOILER. Until the Elders this is only ever a name: Tegami.'],
+  ['daisuki', '大好き', 'だいすき', 'daisuki', 'to love', 'na', 'core', 'a4.tree', 'a4.tree', 0, 'big like', 'SPOILER. Never taught and never listed: she puts it together from 大 and 好き on the last page.'],
   ['kokoro', '心', 'こころ', 'kokoro', 'heart', 'noun', 'core', 'a3.robot', 'a4.tree', 1],
   ['koori', '氷', 'こおり', 'koori', 'ice', 'noun', 'core', 'a4.seasons', 'a4.seasons', 1],
   ['touge', '峠', 'とうげ', 'touge', 'mountain pass', 'noun', 'extra', 'a4.steles', 'a4.steles', 1],
 
   // ── Particles and the little verb
-  ['p.ga', '', 'が', 'ga', 'marks who does it', 'particle', 'core', '', 'a2.theatre', 0],
+  ['p.ga', '', 'が', 'ga', 'marks who does it', 'particle', 'core', '', 'a2.ferry', 0],
   ['p.o', '', 'を', 'o', 'marks what it is done to', 'particle', 'core', '', 'a2.theatre', 0],
   ['p.ni', '', 'に', 'ni', 'to, in, at', 'particle', 'core', '', 'a2.theatre', 0],
-  ['p.wa', '', 'は', 'wa', 'as for', 'particle', 'core', '', 'a2.theatre', 0, '', 'Written は, heard "wa".'],
-  ['p.no', '', 'の', 'no', "of, 's", 'particle', 'core', '', 'a2.theatre', 0],
+  ['p.wa', '', 'は', 'wa', 'as for', 'particle', 'core', '', 'a2.ferry', 0, '', 'Written は, heard "wa".'],
+  ['p.no', '', 'の', 'no', "of, 's", 'particle', 'core', '', 'a2.ferry', 0],
   ['p.to', '', 'と', 'to', 'and, with', 'particle', 'core', '', 'a2.theatre', 0],
-  ['p.mo', '', 'も', 'mo', 'too, also', 'particle', 'core', '', 'a4.seasons', 0],
-  ['p.e', '', 'へ', 'e', 'to, toward', 'particle', 'core', '', 'a3.market', 0, '', 'Written へ, heard "e". The one sign that is the same in both kana.'],
-  ['desu', '', 'です', 'desu', 'is', 'copula', 'core', '', 'a4.steles', 0],
+  ['p.mo', '', 'も', 'mo', 'too, also', 'particle', 'core', '', 'a2.theatre', 0],
+  ['p.e', '', 'へ', 'e', 'to, toward', 'particle', 'core', '', 'a2.ferry', 0, '', 'Written へ, heard "e". The one sign that is the same in both kana.'],
+  ['p.yori', '', 'より', 'yori', 'from', 'particle', 'core', '', 'a3.market', 0, '', 'On gift tags and at the end of letters: サンタより, from Santa.'],
+  ['desu', '', 'です', 'desu', 'is', 'copula', 'core', '', 'a2.pools', 0],
 ];
+
+/** The twelve places that are finished first. Every word of the Letter must be met inside them. */
+export const SPINE: readonly SceneId[] = [
+  'prologue', 'a1.trailhead', 'a1.shrine', 'a1.grove', 'a1.gate', 'a2.ferry', 'a2.pools', 'a2.theatre', 'a3.market', 'a4.seasons', 'a4.elders', 'a4.tree',
+];
+
+/** Letter words whose home is off the spine, and the place that takes them in until the home is built. */
+const SPINE_HOMES: Readonly<Record<string, { kanji?: SceneId; kana?: SceneId }>> = {
+  suki: { kanji: 'a1.gate' }, // the stone child sits at the Gate and hugs it
+  onna: { kanji: 'a1.gate' },
+  ko: { kanji: 'a1.gate' },
+  chiisai: { kanji: 'a3.market' }, // cup sizes 大 中 小 at Moka's stall
+  naka: { kanji: 'a3.market' },
+  takai: { kanji: 'a4.seasons' }, // the first stele stands in the garden
+  kirei: { kana: 'a2.theatre' }, // the moon scene closes the theatre until the fireworks are built
+  'p.ne': { kana: 'a2.theatre' },
+  yomimashita: { kana: 'a2.theatre' },
+  koohii: { kana: 'a3.market' }, // Moka's stall stands on the market
+  nomimashou: { kana: 'a3.market' },
+  kokoro: { kanji: 'a4.tree' },
+};
 
 export const WORDS: readonly Word[] = ROWS.map((r) => {
   const [id, kanji, kana, romaji, meaning, pos, tier, kanjiAt, kanaAt, pic, literal, note] = r;
@@ -153,6 +196,9 @@ export const WORDS: readonly Word[] = ROWS.map((r) => {
   if (kanaAt !== '') w.kanaAt = kanaAt;
   if (literal !== undefined && literal !== '') w.literal = literal;
   if (note !== undefined) w.note = note;
+  const sp = SPINE_HOMES[id];
+  if (sp?.kanji) w.spineKanjiAt = sp.kanji;
+  if (sp?.kana) w.spineKanaAt = sp.kana;
   return w;
 });
 

@@ -1,17 +1,7 @@
-// Consistency tests for src/lang. The TypeScript is bundled in memory with esbuild, nothing is written to disk.
+// Consistency tests for the tables in src/lang: kana, romaji, kanji, words, echo pool, loanwords, names.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
-import { build } from 'esbuild';
-
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const out = await build({ entryPoints: [path.join(root, 'src/lang/index.ts')], bundle: true, format: 'esm', write: false, logLevel: 'silent' });
-const L = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
-
-/** From KanjiVG (CC BY-SA 3.0): stroke counts and the elements inside each character. */
-const KVG = JSON.parse(readFileSync(path.join(root, 'test/lang.kanjivg.json'), 'utf8'));
+import { L, KVG } from './lang-load.mjs';
 
 test('kana: 46 plain signs per script, twins point at each other, strokes match KanjiVG', () => {
   assert.equal(L.HIRAGANA.filter((k) => k.mark === 'plain').length, 46);
@@ -68,7 +58,7 @@ test('words: ids are unique, romaji agrees with the kana', () => {
   assert.equal(new Set(L.WORDS.map((w) => w.id)).size, L.WORDS.length);
   for (const w of L.WORDS) {
     const heard = w.pos === 'particle' ? L.particleRomaji(w.kana) : L.toRomaji(w.kana);
-    assert.equal(w.romaji, heard, w.id);
+    assert.equal(w.romaji.replace(/ /g, ''), heard, w.id);
     assert.ok(L.isKanaOnly(w.kana), w.id);
   }
 });
