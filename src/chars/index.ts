@@ -16,9 +16,10 @@ export { LanternOne, LOOKS, type FolkId, type LanternAct, type LanternLook } fro
 export { Father, Mother, type FatherAct, type MotherAct } from './family';
 export { Child, DayKeeper, Gardener, NightKeeper, SmallStone, type ChildAct, type KeeperAct, type SmallStoneAct } from './stone';
 
+import type { Object3D } from 'three';
 import type { App } from '../core/app';
 import { bus } from '../core/events';
-import { CH, dress as dressUp } from './channels';
+import { CH, dress as dressUp, has } from './channels';
 import { Courier as C } from './courier';
 
 /** Nobody ever sees her double: the engine lets it rehearse (stand, walk, stand) while nothing else is going on, so that the browser has made her code fast before she needs it. */
@@ -32,7 +33,12 @@ export function installChars(app: App): C {
   const her = new C();
   app.setPlayer(her);
   app.understudies.push(double(her));
+  let left: Object3D[] = []; // what the last scene hung on her
+  bus.on('scene:leave', () => { her.chosen = false; left = [...her.hold.children, ...her.hand.children]; });
   bus.on('scene:enter', () => {
+    for (const o of left) if (o.parent === her.hold || o.parent === her.hand) o.removeFromParent(); left = [];
+    if (!her.chosen) { her.wearing(has('dress') ? 'back' : 'hat'); her.chosen = false; }
+    if (has('dress')) her.badge = true;
     const r = app.ctx?.reveal; if (!r) return;
     const st = app.params.state;
     if (!st) dressUp(r); else for (const p of ['skin', 'cheeks', 'dress', 'fox'] as const) r.set(CH[p], st === 'colour' && p !== 'fox' ? 1 : 0);

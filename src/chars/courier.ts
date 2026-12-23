@@ -168,7 +168,9 @@ export class Courier extends Performer<J, CourierAct> {
     this.root.add(this.hand, this.hold);
     this.spring(13, 0.6, 'hem', 'bag'); this.spring(20, 0.7, 'hat', 'hair'); this.spring(24, 1, 'eyes', 'smile', 'oh'); this.spring(21, 0.85, 'handL', 'handR', 'bootL', 'bootR');
   }
-  wearing(h: Headwear): this { this.head = h; return this; }
+  wearing(h: Headwear): this { this.head = h; this.chosen = true; return this; }
+  /** This scene has said what she wears. If it does not, the story decides: hat, and from her name on the hat on her back. */
+  chosen = false;
   /** New colours for hair, coat, boots, skin: from the giver's page. */
   dress(look: Partial<CourierLook>): this { this.look = { ...this.look, ...look }; this.repaint(true); return this; }
   /** Night colours: a dark shape in the snow. */
