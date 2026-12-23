@@ -93,7 +93,7 @@ export class FoxMind {
     v.copy(at); c.nav.snap(v, this.body.pos);
     if (!(await this.go([v.x, v.y, v.z], job, this.body.speed * 1.3))) return;
     await this.body.turnTo([x, z]); if (job !== this.job) return;
-    fx.sparkle([x, y, z], { size: Math.max(0.5, 40 / c.cam.pixelsPerMetre(x, y, z)), quiet: true }); audio.sfx('sparkle', { gain: 0.3, pan: fx.pan([x, y, z]) });
+    if (fx) { fx.sparkle([x, y, z], { size: Math.max(0.5, 40 / c.cam.pixelsPerMetre(x, y, z)), quiet: true }); audio.sfx('sparkle', { gain: 0.3, pan: fx.pan([x, y, z]) }); }
     this.body.lookAt([x, y, z]); this.settle('point'); await c.wait(1.5); if (job !== this.job) return;
     this.settle('sit'); this.body.lookAt(this.her); await c.wait(1.2); if (job !== this.job) return;
     this.body.lookAt([x, y, z]); this.linger = 6;

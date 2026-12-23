@@ -145,7 +145,7 @@ export class Stage {
   readonly wind = {
     send: (from: V3, to: V3, o: { seconds?: number; bend?: V3; /** in pixels */ width?: number; delay?: number } = {}): Promise<void> => {
       const c = this.ctx, px = Math.max(0.5, c.cam.pixelsPerMetre((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2));
-      return fx.wind(from, to, { ...o, width: Math.max(0.03, (o.width ?? 4) * 1.6 / px), quiet: true, leaves: c.reveal.strength(0) > 0.5 ? 2 : 0 });
+      return !fx ? c.wait(((o.seconds ?? 1.1) + (o.delay ?? 0)) * 0.72) : fx.wind(from, to, { ...o, width: Math.max(0.03, (o.width ?? 4) * 1.6 / px), quiet: true, leaves: c.reveal.strength(0) > 0.5 ? 2 : 0 });
     },
   };
   readonly place: string;
@@ -325,7 +325,7 @@ export class Stage {
     game.quiet(t.id); game.bag.look(item);
     const s = this.sheets.add({ at: this.hand(), glyph: game.bag.glyph(item), size: 0.16 }), k = this.front(t.knot()), d = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z);
     audio.sfx('flutter');
-    fx.trail(s, { kind: this.ctx.reveal.strength(0) > 0.5 ? 'leaf' : 'ink', every: Math.max(0.2, d / 14) });
+    fx?.trail(s, { kind: this.ctx.reveal.strength(0) > 0.5 ? 'leaf' : 'ink', every: Math.max(0.2, d / 14) });
     await s.fly(k, Math.min(1.1, 0.45 + d * 0.05), { size: t.size, cord: t.cord });
     if (!t.active()) { await this.home(s); return; }
     await t.take(item, s);
@@ -453,7 +453,7 @@ export class Stage {
   /** White gofun behind something that is written in the air: it can be read on any ground. Full for `seconds`, then it fades. Give the writing to what it returns: it fades with the patch. */
   patch(at: V3, size: number, seconds: number, paper = true): (show: { remove(): void; opacity(v: number): void }) => void {
     const c = this.ctx, life = seconds / 0.55, t0 = c.time, a = c.cam.fwd;
-    if (paper) for (const turn of [0, 2.1]) fx.mark('dot', at[0] + a.x * 0.04, at[1] + a.y * 0.04, at[2] + a.z * 0.04, 0, 0, 0, { size: size * 0.86, life, turn, color: '#fbf7ee', alpha: 0.95, from: 0.3 }); // two coats
+    if (paper && fx) for (const turn of [0, 2.1]) fx.mark('dot', at[0] + a.x * 0.04, at[1] + a.y * 0.04, at[2] + a.z * 0.04, 0, 0, 0, { size: size * 0.86, life, turn, color: '#fbf7ee', alpha: 0.95, from: 0.3 }); // two coats
     return (show) => { const from = Math.max(0, t0 + seconds - c.time); c.after(from, () => { void c.tween(life - seconds, (k) => show.opacity(1 - k * k * (3 - 2 * k)), ease.linear).then(() => show.remove()); }); };
   }
   private drawing: ReturnType<typeof ink.signs> | null = null;
