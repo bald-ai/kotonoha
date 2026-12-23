@@ -37,7 +37,7 @@ const loud = (v: number): number => Math.max(0, Math.min(1, v)) ** 1.6;
 
 /** How far the theme steps back for a cue, and for how long. */
 const DUCK: Record<Cue, [level: number, sec: number]> = {
-  found: [0.8, 1], word: [0.72, 1.4], solved: [0.3, 4], tegami: [0.4, 2], fox: [0.7, 1], act: [0, 11], secret: [0.6, 1.4], colour: [0.45, 4], gather: [0, 11], wind: [0, 14], wave: [0, 9], refold: [0, 3], fold: [0.25, 3.4], onetree: [0, 7], forest: [0, 8], ride: [0.15, 3], almost: [0, 10], dear: [0, 5], steps: [0, 11],
+  found: [0.6, 1], word: [0.72, 1.4], solved: [0.3, 4], tegami: [0.4, 2], fox: [0.55, 1], act: [0, 11], secret: [0.6, 1.4], colour: [0.45, 4], gather: [0, 11], wind: [0, 14], wave: [0, 9], refold: [0, 3], fold: [0.25, 3.4], onetree: [0, 7], forest: [0, 8], ride: [0.15, 3], almost: [0, 10], dear: [0, 5], steps: [0, 11],
   deep: [0, 6], moon: [0.15, 7], scale: [0, 7], treelight: [0, 12.5], name: [0, 14], shrink: [0, 4], climb: [0, 7], sunrise: [0, 14], twist: [0, 6], unfold: [0, 7], delivered: [0, 7], whole: [0, 8],
 };
 /** Cues made ahead of time, because a place will need them. */
