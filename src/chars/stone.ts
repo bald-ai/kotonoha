@@ -78,9 +78,9 @@ function dayKeeper(rig: Rig<FJ>, w?: number): Geo {
   const g = new Geo(31).paint({ line: 'bold' }), j = rig.id, id = g.newId(), skin = '#e3cfa4';
   const body = spine(g.lathe([[0, 0], [0.30, 0], [0.44, 0.04], [0.545, 0.20], [0.580, 0.42], [0.555, 0.66], [0.470, 0.88], [0.330, 1.05], [0.16, 1.14], [0, 1.16]], { sides: 22, color: skin, kind: 'stone', word: w, id }).scale(1.02, 1, 0.95), j, 0.06, 0.38, 0.72).shade(0.7, 1);
   const s = new Skin(g, body); face(g, s, DAY, j, { rx: 0.040, ry: 0.054, m: 0.066, word: w, id, cheeks: [0.285, 0.690, 0.066, 0.046], cheek: '#ee9a66' });
-  // a flat hat: a river stone he found once and never took off again
-  g.lathe([[0, 0], [0.36, 0], [0.505, 0.030], [0.535, 0.070], [0.49, 0.115], [0.33, 0.158], [0.12, 0.185], [0, 0.19]], { sides: 22, color: '#c98f4a', kind: 'stone', word: w, joint: j.hat, crease: 50 }).noise(0.012, 3).rotX(-0.05).rotZ(-0.07).move(0, 1.005, -0.02);
-  g.group(() => { for (const [x, y, z, r] of [[0.23, 1.165, 0.15, 0.13], [0.34, 1.135, 0.03, 0.10], [0.13, 1.185, 0.02, 0.09]] as const) g.sphere(r, { seg: 9 }).scale(1, 0.42, 1).noise(0.018, 9).move(x, y, z); }, { color: P.moss, kind: 'cloth', word: w, joint: j.hat, oneId: true });
+  // a flat river stone that somebody once put on his head. He never took it off again
+  g.lathe([[0, 0], [0.36, 0], [0.505, 0.030], [0.535, 0.070], [0.50, 0.120], [0.38, 0.150], [0.16, 0.158], [0, 0.158]], { sides: 13, color: P.stoneDeep, kind: 'stone', word: w, joint: j.hat, crease: 50 }).noise(0.022, 2.4).rotX(-0.05).rotZ(-0.07).move(0, 1.005, -0.02);
+  g.group(() => { for (const [x, y, z, r] of [[0.20, 1.150, 0.12, 0.15], [0.33, 1.140, 0.00, 0.11], [0.05, 1.155, 0.02, 0.12], [-0.05, 1.150, 0.18, 0.09]] as const) g.sphere(r, { seg: 9 }).scale(1, 0.42, 1).noise(0.018, 9).move(x, y, z); }, { color: P.moss, kind: 'cloth', word: w, joint: j.hat, oneId: true });
   sprout(g, [0.30, 1.19, 0.12], 0.20, j.x1, { word: w, color: P.willow });
   for (const k of [1, -1] as const) pebbleArm(g, DAY, j, k, 0.092, { color: skin, kind: 'stone', word: w, fist: 1.16 });
   feet(g, DAY, j, [0.155, 0.10, 0.20], { color: '#cdb183', kind: 'stone', word: w });
@@ -95,11 +95,12 @@ function nightKeeper(rig: Rig<FJ>, w?: number): Geo {
   const body = spine(g.tube(path, (t) => { const u = t * 6, i = Math.min(5, Math.floor(u)); return R[i] + (R[i + 1] - R[i]) * (u - i); }, { sides: 16, color: skin, kind: 'stone', word: w, id }), j, 0.08, 0.64, 1.12).shade(0.7, 1);
   const s = new Skin(g, body); face(g, s, NIGHT, j, { rx: 0.030, ry: 0.044, m: 0.046, word: w, id });
   for (const k of [1, -1]) s.drop(0.204 + k * 0.158, 1.188, 0.036, 0.026, { color: '#b7a9d3', kind: 'skin', word: w, joint: j.head, id, up: 0.001, thick: 0.004 });
-  // a nightcap of moss with a round end
-  const v0 = g.nv, cap = curve([[0.148, 1.475, -0.110], [0.065, 1.64, -0.045], [-0.085, 1.82, 0.05], [-0.24, 1.84, 0.11], [-0.38, 1.70, 0.12], [-0.415, 1.47, 0.11]], 16);
-  g.tube(cap, (t) => 0.232 * (1 - t) ** 0.8 * (t < 0.03 ? 1.06 : 1) + 0.028, { sides: 12, color: P.azurite, kind: 'cloth', word: w, joint: j.hat }).tint((x, y) => (y < 1.55 && x > -0.20 ? P.azuritePale : undefined));
-  for (let v = v0; v < g.nv; v++) { const k = Math.min(1, Math.max(0, (-0.10 - g.pos[v * 3]) / 0.18)), o = v * 4; g.bon[o + 1] = j.x1; g.bon[o + 2] = Math.round(255 * k * k * (3 - 2 * k)); }
-  g.ico(0.080, 1, { color: P.azuritePale, kind: 'cloth', word: w, joint: j.x1 }).noise(0.02, 14).move(-0.418, 1.42, 0.11);
+  // long moss that has slipped to one side: it looks as if he had just got up
+  const v0 = g.nv, id2 = g.newId(), lock = (p: V3[], r: number, thin: number) => g.tube(curve(p, 14), (t) => r * (1 - t) ** thin * (t < 0.03 ? 0.96 : 1) + 0.006, { sides: 9, color: P.malachite, kind: 'cloth', word: w, joint: j.hat, id: id2 });
+  lock([[0.150, 1.485, -0.110], [0.065, 1.65, -0.045], [-0.085, 1.82, 0.05], [-0.23, 1.83, 0.11], [-0.36, 1.68, 0.12], [-0.400, 1.42, 0.11]], 0.236, 0.85);
+  lock([[0.10, 1.60, 0.03], [-0.06, 1.76, 0.12], [-0.20, 1.74, 0.17], [-0.29, 1.58, 0.17], [-0.31, 1.36, 0.15]], 0.130, 0.75); lock([[0.06, 1.62, -0.13], [-0.10, 1.80, -0.05], [-0.26, 1.76, 0.02], [-0.35, 1.58, 0.04], [-0.375, 1.32, 0.03]], 0.130, 0.75);
+  { const n = 11, c: V3 = [0.150, 1.478, -0.112]; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, x = Math.sin(a), z = Math.cos(a), q = 0.224, h = 0.055 + 0.045 * ((i * 7) % 5) / 4 - (z > 0.4 ? 0.035 : 0), e = 0.30; g.tri([c[0] + Math.sin(a - e) * q, c[1] + 0.035, c[2] + Math.cos(a - e) * q], [c[0] + x * q * 1.03, c[1] - h, c[2] + z * q * 1.03], [c[0] + Math.sin(a + e) * q, c[1] + 0.035, c[2] + Math.cos(a + e) * q], { color: P.malachite, kind: 'cloth', word: w, joint: j.hat, id: id2, double: true }); } }
+  for (let v = v0; v < g.nv; v++) { const k = Math.min(1, Math.max(0, (-0.10 - g.pos[v * 3]) / 0.18)), o = v * 4, y = g.pos[v * 3 + 1]; g.bon[o + 1] = j.x1; g.bon[o + 2] = Math.round(255 * k * k * (3 - 2 * k)); const c = y > 1.72 ? 1 : (y - 1.3) / 0.42, A = [79, 157, 126], B = [157, 199, 156]; for (let q = 0; q < 3; q++) g.col[o + q] = Math.round(B[q] + (A[q] - B[q]) * Math.max(0, Math.min(1, c))); }
   for (const k of [1, -1] as const) pebbleArm(g, NIGHT, j, k, 0.064, { color: skin, kind: 'stone', word: w, fist: 1.2 });
   feet(g, NIGHT, j, [0.095, 0.07, 0.17], { color: '#b9c4cc', kind: 'stone', word: w });
   return g;
