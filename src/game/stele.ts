@@ -65,13 +65,15 @@ export class Steles {
       const d = def.stones[id], places = (typeof d.at[0] === 'number' ? [d.at] : d.at) as readonly V3[], size = d.size ?? 0.42;
       places.forEach((at, n) => {
         // From afar the whole stone is one thing to walk to. Close by each of its words can be pointed at.
-        const here = () => this.near === face, there = () => this.near !== face && (d.when?.() ?? true);
+        let face: Face | null = null;
+        const here = () => face !== null && this.near === face, there = () => this.near !== face && (d.when?.() ?? true);
         let y = 0;
         const signs = d.line.map((w, i) => {
           const texts = typeof w === 'string' ? [textOf(w)] : 'plate' in w ? w.plate.map(textOf) : this.candidates(w), len = Math.max(...texts.map((t) => [...t].length)), at2: V3 = [at[0], at[1] - (y + (len - 1) / 2) * size, at[2]];
           y += len + 0.25;
           return stage.sign({ id: `stone.${id}.${n}.${i}`, text: '一'.repeat(len), at: at2, size: size * 0.94, yaw: d.yaw, vertical: true, style: d.style ?? 'carved', ...(d.color ? { color: d.color } : {}), where: `stone.${id}`, notice: 0, when: here });
-        }), face: Face = { id, def: d, at, signs };
+        });
+        face = { id, def: d, at, signs };
         this.faces.push(face);
         c.interact({ id: `stone:${id}${n ? n + 1 : ''}`, at: [at[0], at[1] - size * 2, at[2]], r: 0.9, near: (d.r ?? 2.2) * 0.7, when: there, use: () => { /* walking there is all it takes */ } });
       });

@@ -63,7 +63,7 @@ export class Interactables {
   readonly list: Interactable[] = [];
   add(def: InteractDef): Interactable {
     if (this.list.some((i) => i.id === def.id)) throw new Error(`Interactable "${def.id}" exists already in this scene`);
-    const i = new Interactable(def); i.on = i.active; this.list.push(i); return i;
+    const i = new Interactable(def); this.list.push(i); return i; // `when` is asked for the first time in the next update(): the scene may still be building what it looks at
   }
   remove(i: Interactable): void { const k = this.list.indexOf(i); if (k >= 0) this.list.splice(k, 1); }
   get(id: string): Interactable | undefined { for (const i of this.list) if (i.id === id) return i; return undefined; }

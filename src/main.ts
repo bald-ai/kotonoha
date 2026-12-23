@@ -13,6 +13,7 @@ import { front } from './game/front';
 import { game as theGame, installGame } from './game/game';
 import { installInk } from './ink/app';
 import { installUI, settings } from './ui';
+import { gift } from './ui/gift';
 import { trouble, wake } from './ui/wait';
 
 let app: App;
@@ -22,7 +23,8 @@ async function main(): Promise<void> {
   if (!params.fresh) store.open();
   for (const [k, v] of params.flags) store.set(k, v);
   app.register(scenes);
-  installChars(app);
+  const her = installChars(app), g = gift();
+  if (g.set) her.dress({ hair: g.hair, coat: g.coat }); // as the giver described her
   installInk(app);
   const game = installGame(app), ui = installUI(app, game);
   installFx(app, game);
