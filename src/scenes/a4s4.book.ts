@@ -39,7 +39,7 @@ const HEAD = 'uniform vec2 uTurn;\n' + /* glsl */ `uniform sampler2D tBook; unif
 const SURFACE = /* glsl */ `if (kind == 4) { vec2 p = uv; float n = gl_FrontFacing ? uTile.x : uTile.y; if (!gl_FrontFacing) p.x = 1. - p.x; vec3 c = n < -.5 ? leafAt(4., 1., p) : leafAt(n, 0., p); if (n > -.5) { float k = p.y > .235 ? step(p.x, uPen.x * 1.1) : step(p.x, uPen.y * 1.1); c = mix(c, leafAt(n, 1., p), k); } C = c * c; ink *= .0; }`.replace('ink *= .0;', '');
 
 /** The book lies in the light of the fire, warm and easy to read, whatever the night does (the print adds amber to what is bright: core/look.ts). */
-const FIRELIT = /* glsl */ `{ vec3 lit = C * vec3(.98, .92, .82) * (.80 + .20 * max(dot(N, normalize(vec3(-.35, .80, -.45))), 0.)) * (.90 + .10 * ao), gl = vec3(.90, .54, .234) * uNight.x; lit = mix(lit, (lit + .5 * gl) / (1. + gl), step(.5, lit)); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oA = vec4(lit, tone * .7); oB = vec4(iz, vAux.x, floodAt(W, vRev, vRevX.x), floor(sat(line * .5) * 31. + .5) + min(sl * 12., .96)); return; }`;
+const FIRELIT = /* glsl */ `{ vec3 lit = C * vec3(.98, .92, .82) * (.80 + .20 * max(dot(N, normalize(vec3(-.35, .80, -.45))), 0.)) * (.90 + .10 * ao); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oA = vec4(lit, tone * .7); oB = vec4(iz, vAux.x, floodAt(W, vRev, vRevX.x), floor(sat(line * .5) * 31. + .5) + min(sl * 12., .96)); return; }`;
 
 export class OldBook {
   private readonly tex: CanvasTexture; private readonly canvas: HTMLCanvasElement; private readonly tile = new Vector4(0, -1, 0, 0); private readonly pen = new Vector4(0, 0, 0, 0); private readonly tile2 = new Vector4(1, -1, 0, 0); private readonly none = new Vector4(0, 0, 0, 0);

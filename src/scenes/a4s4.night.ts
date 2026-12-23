@@ -68,7 +68,7 @@ void main() {
   vec4 v = viewMatrix * vec4(p, 1.); v.xy += o * grow; gl_Position = projectionMatrix * v;
   // branch by branch: the feast runs along the brush
   float lit = smoothstep(iD.z * .8 + r * .06, iD.z * .8 + r * .06 + .10, uN1.w), tw = .94 + .06 * sin(uTime * (1.1 + r * 1.6) + r * 50.);
-  vC = iC; vL = vec4(L, Wd, n, iB.w); vM = vec4((.80 + .28 * lit + .45 * exp(-pow((age - 2.2) * 1.3, 2.)) + .45 * (1. - hung)) * tw * uN2.y * (1. - uAlone.x), bloom, r, lit);
+  vC = iC; vL = vec4(L, Wd, n, iB.w); vM = vec4((.95 + .20 * lit + .45 * exp(-pow((age - 2.2) * 1.3, 2.)) + .45 * (1. - hung)) * tw * uN2.y * (1. - uAlone.x), bloom, r, lit);
   vT = iD.x < 1.5 ? vec3(1., .50, .36) : iD.x < 2.5 ? vec3(.46, .74, 1.) : vec3(1., .73, .28);
 }`;
 const LEAF_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + NOISE + INK_READ + INK_TILE + /* glsl */ `
@@ -85,7 +85,7 @@ void main() {
     d = mix(d, (q - pt) * R * .8, smoothstep(0., .8, fl));
   }
   float in_ = smoothstep(px, -px, d);
-  glow = exp(-max(d, 0.) / (.09 * S)) * .24 + exp(-max(d, 0.) / (.30 * S)) * (.105 + .055 * vM.w); glow *= smoothstep(.62 * S, .30 * S, max(d, 0.));
+  glow = exp(-max(d, 0.) / (.09 * S)) * .24 + exp(-max(d, 0.) / (.30 * S)) * (.13 + .05 * vM.w); glow *= smoothstep(.62 * S, .30 * S, max(d, 0.));
   float vein = smoothstep(px * 1.4, 0., abs(p.x + .02 * sin(p.y * 9.))) * .22, f = texture(uPaperT, p * .35 + vM.z).g;
   C = mix(vec3(1., .945, .82), T, .16 + .34 * smoothstep(.10, .52, abs(p.x) / W + .10 * abs(p.y) / L)) * (.90 + .16 * smoothstep(W * .5, 0., abs(p.x)) + f * .12 - vein * .7 * (1. - fl));
   if (fl > 0.) { float r = length(p) / (.6 * S); vec3 F = mix(vec3(1., .80, .84), vec3(1., .985, .96), smoothstep(.12, .62, r)); F = mix(F, vec3(1., .82, .46), smoothstep(.20, .12, r)); C = mix(C, F * 1.06, smoothstep(.1, .8, fl)); T = mix(T, vec3(1., .86, .80), fl); }
@@ -247,7 +247,7 @@ void main() {
   vec3 warm = mix(vec3(1., .66, .30), vec3(1., .90, .84), uN2.x); C += warm * L * (.30 + .16 * (m.r - .5) + .14 * (fold - .5)) * (.75 + .5 * m.g);
   C += vec3(.42, .50, .66) * uMoon.x * exp(-pow((vW.x - 13. - vW.z * -.09) / (5. + far * 9.), 2.)) * (.10 + .30 * smoothstep(.45, .75, m.r));
   if (uN0.z > 0.) {                                                                  // it winds towards her and passes on the right of the page
-    float t = clamp((-vW.z - 9.) / 61., 0., 1.), w = .55 + .95 * (1. - t), cx = 8.7 + 14.4 * pow(t, 1.25) + 2.3 * sin(t * 10.5 + .4) * (.25 + t * (1.2 - t)), q = (vW.x - cx + (m.r - .5) * .9) / w, here = smoothstep(1. - uN0.z * 1.12, 1.06 - uN0.z * 1.12, t);
+    float t = clamp((-vW.z - 9.) / 61., 0., 1.), w = .60 + 1.05 * (1. - t), cx = 11.6 + 17.6 * t + 2.1 * sin(t * 10.5 + .4) * (.40 + t * .7), q = (vW.x - cx + (m.r - .5) * .9) / w, here = smoothstep(1. - uN0.z * 1.12, 1.06 - uN0.z * 1.12, t);
     float f = texture(uNoise, vec2(q * .10 + .3, vW.z * .030 - uTime * .050)).g, fine = texture(uNoise, vec2(q * .35, vW.z * .11 - uTime * .13)).r, body = smoothstep(1.02, .72, abs(q) + (f - .5) * .45);
     C = mix(C, vec3(.105, .190, .420), body * here * .92); C += (vec3(.52, .76, 1.) * (.16 + .95 * smoothstep(.47, .72, f) * smoothstep(.30, .66, fine)) + vec3(1., .92, .72) * uMoon.x * .55 * smoothstep(.60, .74, fine) + vec3(.75, .85, 1.) * exp(-pow((1. - t - uN0.z * 1.06) * 13., 2.))) * body * here;
     C += vec3(.42, .56, .86) * smoothstep(.20, 0., abs(abs(q) - 1.02)) * here * .42; }

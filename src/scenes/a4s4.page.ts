@@ -101,7 +101,7 @@ void main() {
   vec2 g = (p - uGlow.xy) / (uGlow.zw + 1.15); float gl = exp(-pow(dot(g, g), 1.4) * 1.1) * uGlowK.x; light += vec3(.17, .11, .03) * gl;
   float wk = exp(-pow((p.x - uGlowK.z) / 1.6, 2.)) * uGlowK.w; light += vec3(.17, .12, .04) * wk;
   C *= light; if (uExact > .5) C *= mix(vec3(1.), vec3(1.02, .965, .80), min(1., gl * .95 + wk * .9)); C *= 1. - line;                       // on paper that is white already, lantern light is seen by its colour
-  if (uExact > .5) { C /= max(1., max(max(C.r, C.g), C.b) * 1.02); vec3 am = vec3(.90, .54, .234) * uNight.x; C = mix(C, (C + .5 * am) / (1. + am), step(.5, C)); }   // the print adds amber to what is bright at night (core/look.ts): here the colour is meant as it is written
+  if (uExact > .5) C /= max(1., max(max(C.r, C.g), C.b) * 1.02);                 // bright, but never burnt out
   float dep = vWp.w; oA = vec4(C, .06 + line * .3); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz;
   oB = vec4(iz, 200., 900., floor(sat(.42) * 31. + .5) + min(sl * 12., .96));
 }`;
