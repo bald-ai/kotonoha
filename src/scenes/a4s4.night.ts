@@ -275,7 +275,7 @@ export class Night {
   readonly plan: Plan;
   readonly atlas: InkAtlas;
   /** Trees and leaves are planned around this place. */
-  readonly at: V3 = [0, -1.7, -14];
+  at: V3 = [0, -1.7, -14]; readonly capacity: number;
   readonly state: NightState = { ...ZERO_STATE };
   private readonly from: NightState = { ...ZERO_STATE }; private readonly to: NightState = { ...ZERO_STATE };
   private readonly t = new Float32Array(KEYS.length).fill(-1); private readonly d = new Float32Array(KEYS.length); private readonly delay = new Float32Array(KEYS.length); private readonly e: Ease[] = KEYS.map(() => ease.soft);
@@ -288,28 +288,32 @@ export class Night {
   readonly moonMesh: Mesh; private readonly pools = new Float32Array(40); private lamps: Tree[] = [];
   private readonly tick: () => void;
 
-  constructor(readonly ctx: SceneCtx, readonly capacity = 184) {
+  /** `only`: just the tree with its leaves, small, somewhere far away (the window). */
+  readonly size: number;
+  constructor(readonly ctx: SceneCtx, o: { capacity?: number; at?: V3; size?: number; only?: boolean } = {}) {
+    const capacity = this.capacity = o.capacity ?? 184, zoom = this.size = o.size ?? 1; if (o.at) this.at = o.at;
     const plan = this.plan = plantTree(180), at = this.at, common = { ...hideUniforms(ctx), uTime: U.uTime, uNoise: U.uNoise, uPaperT: U.uPaperT, uN0: { value: this.n0 }, uN1: { value: this.n1 }, uN2: { value: this.n2 }, uAir_: { value: this.air }, uMoon: { value: this.moonV }, uHands: { value: this.hands }, uAlone: { value: this.alone } };
     this.atlas = new InkAtlas(ink.painter, { size: 2048, tile: 128, thirst: 0.08, weight: 1.12 }); ctx.own(this.atlas);
     const again = () => { this.atlas.repaint(); this.atlas.flush(); }; ink.app.canvas.addEventListener('webglcontextrestored', again); ctx.own({ dispose() { ink.app.canvas.removeEventListener('webglcontextrestored', again); } });
     const r = rng(23);
-    const ground = new Mesh(groundGeometry(), new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, uniforms: { ...U, ...common, uPool: { value: this.pools } }, side: DoubleSide, blending: NoBlending }));
-    ground.frustumCulled = false; ground.matrixAutoUpdate = ground.matrixWorldAutoUpdate = false; ctx.scene.add(ground); ctx.own(ground.material as RawShaderMaterial);
+    if (!o.only) { const ground = new Mesh(groundGeometry(), new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, uniforms: { ...U, ...common, uPool: { value: this.pools } }, side: DoubleSide, blending: NoBlending }));
+    ground.frustumCulled = false; ground.matrixAutoUpdate = ground.matrixWorldAutoUpdate = false; ctx.scene.add(ground); ctx.own(ground.material as RawShaderMaterial); }
 
     // far to near: stars, moon, mountain, wood, grove, tree, leaves, mist
     const dust = quad(), A: number[] = [], B: number[] = [], sm = (k: number, a: V3, s: number, when: number, tint: number) => { A.push(a[0], a[1], a[2], s); B.push(k, when, r(), tint); };
     for (let i = 0; i < 230; i++) { const x = (r() - 0.5) * 124, y = 4 + Math.pow(r(), 0.8) * 46; sm(0, [x, y, -86], 0.30 + 0.75 * r() ** 5, r(), r() < 0.4 ? 1 : 0); }
-    const wood = this.wood(r); this.lamps = wood.slice(0, 10); for (const w of wood.slice(1)) { const far = w.kind === 2; const list = plan.slots; for (let i = w.start; i < list.length; i += far ? 3 : 2) { const s = list[i]; sm(1, [w.x + s.x * w.mirror * w.s, w.y + s.y * w.s, w.z + s.z * w.s], (far ? 0.42 : 0.50) * Math.sqrt(w.s) * (0.8 + 0.5 * r()), Math.min(0.9, w.when + s.t * (1 - w.when) * 0.9), r()); } }
+    const wood = this.wood(r); wood[0].s = zoom; this.lamps = wood.slice(0, 10); for (const w of wood.slice(1)) { const far = w.kind === 2; const list = plan.slots; for (let i = w.start; i < list.length; i += far ? 3 : 2) { const s = list[i]; sm(1, [w.x + s.x * w.mirror * w.s, w.y + s.y * w.s, w.z + s.z * w.s], (far ? 0.42 : 0.50) * Math.sqrt(w.s) * (0.8 + 0.5 * r()), Math.min(0.9, w.when + s.t * (1 - w.when) * 0.9), r()); } }
     const starsEnd = 230, farEnd = A.length / 4;
-    for (const s of plan.slots) for (let k = 0; k < 3; k++) { const a = r() * 6.28, q = 0.35 + 0.65 * r(); sm(2, [at[0] + s.x + Math.cos(a) * q, at[1] + s.y + 0.35 + Math.sin(a) * q * 0.8, at[2] + s.z + 0.1], 0.20 + 0.26 * r(), s.t, r()); }
+    for (const s of plan.slots) for (let k = 0; k < 3; k++) { const a = r() * 6.28, q = 0.35 + 0.65 * r(); sm(2, [at[0] + (s.x + Math.cos(a) * q) * zoom, at[1] + (s.y + 0.35 + Math.sin(a) * q * 0.8) * zoom, at[2] + (s.z + 0.1) * zoom], (0.20 + 0.26 * r()) * zoom, s.t, r()); }
     const bloomEnd = A.length / 4;
     for (let i = 0; i < 150; i++) { const s = plan.slots[Math.floor(r() * plan.slots.length)]; sm(3, [at[0] + s.x, at[1] + s.y, at[2] + s.z], 0.16 + 0.12 * r(), 0, r()); }
     dust.setAttribute('iA', new InstancedBufferAttribute(new Float32Array(A), 4)); dust.setAttribute('iB', new InstancedBufferAttribute(new Float32Array(B), 4)); dust.instanceCount = A.length / 4;
     const part = (a: number, b: number): Mesh => { const g = quad(); g.setAttribute('iA', new InstancedBufferAttribute(new Float32Array(A.slice(a * 4, b * 4)), 4)); g.setAttribute('iB', new InstancedBufferAttribute(new Float32Array(B.slice(a * 4, b * 4)), 4)); g.instanceCount = b - a; return new Mesh(g, dustM); };
     const dustM = lightMaterial(DUST_VERT, DUST_FRAG, common);
-    const stars = stage(ctx, part(0, starsEnd));
-    this.moonMesh = stage(ctx, new Mesh(plane(52, 52, [20.5, 15.5, -84], 1), lightMaterial(SHEET_VERT, MOON_FRAG, common)));
-    const hill = stage(ctx, new Mesh(plane(48, 19.5, [0, 4.6, -70], 1), lightMaterial(SHEET_VERT, HILL_FRAG, { ...common, uDot: this.dotU, uHill: { value: [48, 19.5] } })));
+    const all = !o.only, put = (m: Mesh, keep = all): Mesh => { if (keep) return stage(ctx, m); m.visible = false; m.geometry.dispose(); return m; };
+    const stars = put(part(0, starsEnd));
+    this.moonMesh = put(new Mesh(plane(52, 52, [20.5, 15.5, -84], 1), lightMaterial(SHEET_VERT, MOON_FRAG, common)));
+    const hill = put(new Mesh(plane(48, 19.5, [0, 4.6, -70], 1), lightMaterial(SHEET_VERT, HILL_FRAG, { ...common, uDot: this.dotU, uHill: { value: [48, 19.5] } })));
     const mk = (list: Tree[], geo: BufferGeometry): Mesh => {
       const g = geo as InstancedBufferGeometry, p = new Float32Array(list.length * 4), q = new Float32Array(list.length * 4);
       list.forEach((w, i) => { p.set([w.x, w.y, w.z, w.s], i * 4); q.set([w.mirror, w.when, w.bright, w.kind], i * 4); });
@@ -317,20 +321,20 @@ export class Night {
       return new Mesh(g, brush);
     };
     const brush = lightMaterial(BRUSH_VERT, BRUSH_FRAG, { ...common, uWide: { value: 1.7 } });
-    const woods = stage(ctx, mk(wood.filter((w) => w.kind === 2).sort((a, b) => a.z - b.z), treeGeometry(plan, 0.09))), far = stage(ctx, part(starsEnd, farEnd));
-    const second = stage(ctx, mk(wood.filter((w) => w.kind === 1), treeGeometry(plan))), first = stage(ctx, mk(wood.filter((w) => w.kind === 0), treeGeometry(plan)));
+    const woods = put(mk(wood.filter((w) => w.kind === 2).sort((a, b) => a.z - b.z), treeGeometry(plan, 0.09))), far = put(part(starsEnd, farEnd));
+    const second = put(mk(wood.filter((w) => w.kind === 1), treeGeometry(plan))), first = stage(ctx, mk(wood.filter((w) => w.kind === 0), treeGeometry(plan)));
     // the leaves
     const g = quad(), attr = (n: number) => { const a = new InstancedBufferAttribute(new Float32Array(capacity * n), n); a.setUsage(DynamicDrawUsage); return a; };
     this.iA = attr(4); this.iB = attr(4); this.iC = attr(4); this.iD = attr(4); for (let i = 0; i < capacity; i++) this.iA.setW(i, 1e9);
     g.setAttribute('iA', this.iA); g.setAttribute('iB', this.iB); g.setAttribute('iC', this.iC); g.setAttribute('iD', this.iD); g.instanceCount = capacity;
     this.leaves = new Mesh(g, lightMaterial(LEAF_VERT, LEAF_FRAG, { ...common, ...this.atlas.uniforms }));
     stage(ctx, this.leaves);
-    const flowers = stage(ctx, part(farEnd, bloomEnd)), pour = stage(ctx, part(bloomEnd, A.length / 4));
-    const mist = stage(ctx, new Mesh(plane(26, 14, [0, 1.2, 3.2], 1), lightMaterial(SHEET_VERT, MIST_FRAG, { ...common, uMist: { value: this.mist } })));
+    const flowers = stage(ctx, part(farEnd, bloomEnd)), pour = put(part(bloomEnd, A.length / 4));
+    const mist = put(new Mesh(plane(26, 14, [0, 1.2, 3.2], 1), lightMaterial(SHEET_VERT, MIST_FRAG, { ...common, uMist: { value: this.mist } })));
     dust.dispose();
     this.order = this.seats();
     // What is dark costs nothing.
-    this.tick = () => { const s = this.state; stars.visible = s.stars > 0; this.moonMesh.visible = s.moon > 0; hill.visible = s.hill > 0; woods.visible = far.visible = s.wood > 0 || s.grove > 0; second.visible = s.grove > 0; first.visible = s.tree > 0; flowers.visible = s.bloom > 0; pour.visible = s.pour > 0 && s.pour < 1; mist.visible = (s.breath > 0 && s.breath < 1) || s.steam > 0; };
+    this.tick = () => { const s = this.state; if (o.only) { first.visible = s.tree > 0; flowers.visible = s.bloom > 0; return; } stars.visible = s.stars > 0; this.moonMesh.visible = s.moon > 0; hill.visible = s.hill > 0; woods.visible = far.visible = s.wood > 0 || s.grove > 0; second.visible = s.grove > 0; first.visible = s.tree > 0; flowers.visible = s.bloom > 0; pour.visible = s.pour > 0 && s.pour < 1; mist.visible = (s.breath > 0 && s.breath < 1) || s.steam > 0; };
     ctx.onUpdate((dt) => this.update(dt));
     this.push();
   }
@@ -360,7 +364,7 @@ export class Night {
   rise(text: string, from: V3, t: number, size = 1): number {
     if (this.used >= Math.min(this.capacity, this.order.length)) return -1;
     const i = this.used++, k = this.order[i], s = this.plan.slots[k], chars = [...text].filter((c) => !'、。 '.includes(c)).slice(0, 4), at = this.at;
-    this.iA.setXYZW(i, from[0], from[1], from[2], t); this.iB.setXYZW(i, at[0] + s.x, at[1] + s.y, at[2] + s.z, size * (0.92 + 0.16 * s.r));
+    this.iA.setXYZW(i, from[0], from[1], from[2], t); this.iB.setXYZW(i, at[0] + s.x * this.size, at[1] + s.y * this.size, at[2] + s.z * this.size, size * this.size * (0.92 + 0.16 * s.r));
     this.iC.setXYZW(i, chars[0] ? this.atlas.slot(chars[0]) : 0, chars[1] ? this.atlas.slot(chars[1]) : 0, chars[2] ? this.atlas.slot(chars[2]) : 0, chars[3] ? this.atlas.slot(chars[3]) : 0);
     this.iD.setXYZW(i, chars[0] ? handOf(chars[0]) : 3, s.r, s.t, chars.length);
     this.atlas.flush(); this.one(this.iA, i); this.one(this.iB, i); this.one(this.iC, i); this.one(this.iD, i);
