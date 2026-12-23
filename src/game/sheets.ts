@@ -36,8 +36,9 @@ function sheetGeometry(): BufferGeometry {
   const s = pos.length / 3;
   for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { pos.push(x, y, 1); alt.push(0, 0, 0, 0); }
   idx.push(s, s + 1, s + 2, s, s + 2, s + 3);
+  // aux: always in colour, line weight 3 (heavy while it can be used), plain surface, object id
   const g = new BufferGeometry(), n = pos.length / 3, col = new Uint8Array(n * 4).fill(255), aux = new Uint8Array(n * 4), nor = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { aux[i * 4] = CH_ALWAYS; aux[i * 4 + 2] = 4; aux[i * 4 + 3] = 40; nor[i * 3 + 2] = 1; }
+  for (let i = 0; i < n; i++) { aux[i * 4] = CH_ALWAYS + 192; aux[i * 4 + 2] = 0; aux[i * 4 + 3] = 40; nor[i * 3 + 2] = 1; }
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new BufferAttribute(nor, 3));
   g.setAttribute('color', new BufferAttribute(col, 4, true)); g.setAttribute('aux', new BufferAttribute(aux, 4)); g.setAttribute('slip', new BufferAttribute(new Float32Array(alt), 4));
   g.setIndex(idx);
@@ -92,20 +93,22 @@ ${INK_TILE}
 `;
 const F_BODY = /* glsl */ `
 {
-  vec3 washi = vec3(.965, .935, .865) * (.93 + .13 * nA.r);
-  if (vLeaf.y < -.5) { base = vec3(.62, .20, .14); emit = .5; }                                   // red string
+  vec3 washi = vec3(.985, .960, .895) * (.94 + .11 * nf.r);
+  float paper = 1.;
+  if (vLeaf.y < -.5) base = vec3(.66, .16, .10) * (1. + uNight.x);                                 // red string
   else {
     float rib = abs(vLeaf.x), vein = smoothstep(.05, .0, rib) + .6 * smoothstep(.10, .0, abs(fract(vLeaf.y * 5. - rib * 1.1) - .5) - .42) * step(.06, rib);
-    base = mix(washi, vTint.rgb * (.90 + .16 * nA.r), vTint.a);
+    base = mix(washi, vTint.rgb * (.90 + .16 * nf.r), vTint.a);
     base *= 1. - vein * .10 * vInk.z * smoothstep(1., .5, rib);
     base = mix(base, base * vec3(.86, .74, .56), smoothstep(.80, 1., rib) * .55 * vInk.z);             // a warm edge, so that it stands out on paper
     if (vInk.x >= 0. && max(abs(vBox.x - .5), abs(vBox.y - .5)) < .57) {
       vec4 g = texture(tInk, inkUv(vBox, vInk.x), -.7);
       float px = max(length(dFdx(vBox)), length(dFdy(vBox)));
       Ink k = readInk(g, px, vInk.y, .5, 0.);
-      base = mix(base, vec3(.055, .06, .075), k.cover * (1. - exp(-3.2 * k.load)));
+      paper = 1. - k.cover * (1. - exp(-3.2 * k.load));
     }
-    emit = vOwn;
+    // By night the paper glows a little, the ink never does: the sign stays readable.
+    base = mix(vec3(.055, .06, .075), base * (1. + 2.7 * uNight.x), paper); emit = .34 * vOwn * paper * uNight.x;
   }
 }
 `;
