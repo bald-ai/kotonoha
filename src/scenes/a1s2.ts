@@ -58,7 +58,7 @@ export default defineScene({
     await ctx.breathe();
     const koi = new Koi(ctx); s.fish = (on) => koi.show(on);
     for (const id of ['ring:sky', 'ring:both/0', 'ring:both/1']) (ctx.items.get(id)!.def as { r?: number }).r = 1.55;       // the whole disc is the button
-    (globalThis as Record<string, unknown>).__shrine = s;
+    if (ctx.app.params.manual) (globalThis as Record<string, unknown>).__shrine = s;       // for film scripts
   },
 
   async start(ctx) {

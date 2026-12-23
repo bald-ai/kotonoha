@@ -93,7 +93,7 @@ export class Prints {
     l.x = x; l.z = z; l.side = -l.side; if (d > 1.5 || rim(x, z) > 0.985) return;
     const her = who === 'courier' || who === 'player', w = her ? 0.075 : 0.052, h = her ? 0.13 : 0.06, off = (her ? 0.1 : 0.075) * l.side, c = dz / d, s = dx / d, a = this.m.instanceMatrix.array as Float32Array, o = this.n * 16;
     a[o] = c * w; a[o + 1] = 0; a[o + 2] = -s * w; a[o + 4] = 0; a[o + 5] = 1; a[o + 6] = 0; a[o + 8] = s * h; a[o + 9] = 0; a[o + 10] = c * h; a[o + 12] = x + c * off; a[o + 13] = 0.071; a[o + 14] = z - s * off;
-    this.n = (this.n + 1) % this.max; this.m.instanceMatrix.needsUpdate = true;
+    this.n = (this.n + 1) % this.max; this.m.instanceMatrix.addUpdateRange(o, 16); this.m.instanceMatrix.needsUpdate = true;      // only this one print goes to the graphics card
   }
 }
 

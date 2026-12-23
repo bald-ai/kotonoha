@@ -83,6 +83,8 @@ export class Shrine {
   private idle = 6;
   private still = 0;
   private spot: 'seat' | 'rock' | 'wall' | 'away' | 'fox' = 'seat';
+  /** What has happened, as plain fields: conditions ask every frame. The truth is in the save (g.mark / g.is). */
+  private readonly did = { sun: false, moon: false, named: false, apart: false, met: false };
   private readonly at: Record<Who, 'seat' | 'door'> = { day: 'seat', night: 'seat' };
   private readonly m: Partial<MoodSpec> = { sunYaw: 0, sunPitch: 58, cast: 0, night: 0, split: 0 };
   private readonly tint = { light: [0, 0, 0] as RGB, shade: [0, 0, 0] as RGB, fog: [0, 0, 0] as RGB, ink: [0, 0, 0] as RGB };
@@ -96,15 +98,18 @@ export class Shrine {
     this.cat = ctx.actor(who.cat, CAT.seat, 0.6);
     for (const w of ['day', 'night'] as const) { const k = this.keeper[w]; k.surface = 'stone'; g.speaker({ id: w, name: w === 'day' ? 'the round stone' : 'the thin stone', folk: 'stone', at: { pos: k.pos, lift: 1.5 }, stamps: SAY[w], stampSize: 0.84, stampLean: Math.PI / 2 }); }
     this.marks = ink.signs(ctx, 4); this.over = ink.signs(ctx, 2, { big: true }); this.vast = ink.signs(ctx, 1, { big: true, layer: 'fx' });
+    this.recall();
     this.puzzles();
     this.toys();
     ctx.onUpdate((dt) => this.life(dt));
   }
   /** The picture for where she is: near the step the camera comes closer, the sand needs room. */
   home(seconds = 1.7): Promise<void> { return this.ctx.cam.play(this.ctx.player.pos.z < PORCH ? 'porch' : 'main', seconds); }
+  private mark(name: string, value: string | boolean = true): void { this.g.mark(name, value); this.recall(); }
+  private recall(): void { const d = this.did, { g } = this; d.sun = g.is('sun'); d.moon = g.is('moon'); d.named = g.is('named'); d.apart = g.is('apart'); d.met = g.is('met'); }
   private voice(w: Who) { return this.g.voices[w === 'day' ? 0 : 1]; }
   /** The stones hang in the air while the sand still has something to tell. */
-  private get aloft(): boolean { return (this.g.is('sun') || this.g.is('moon')) && !this.g.is('named'); }
+  private get aloft(): boolean { return (this.did.sun || this.did.moon) && !this.did.named; }
 
   // ───────────────────────────────────────────────────────────── what she can do
 
@@ -117,14 +122,14 @@ export class Shrine {
     // [1, 2] a leaf in the ring of stones
     g.leaf({ sign: '日', at: [AT.leaf[0], 1.15, AT.leaf[2]], size: 0.95, lean: 0.35, thing: 'leaf in the sand' });
     // [4] the cat keeps the second one warm until there is a better place to lie
-    g.leaf({ sign: '月', at: [AT.cat[0], 1.45, AT.cat[2] + 0.25], size: 0.9, lean: 0.75, thing: 'warm place under the little roof', when: () => g.is('sun') && this.spot !== 'seat' });
+    g.leaf({ sign: '月', at: [AT.cat[0], 1.45, AT.cat[2] + 0.25], size: 0.9, lean: 0.75, thing: 'warm place under the little roof', when: () => this.did.sun && this.spot !== 'seat' });
     // [5, 6] what the shadows write can be pulled off the ground
     this.peel('火', 'day', SHADOW.fire as V3); this.peel('水', 'night', SHADOW.water as V3);
 
     // [3 to 7] the mirror. One hollow that takes any leaf, as often as she likes
     g.ring({
-      id: 'sky', at: [up[0], up[1], up[2] + 0.55], r: 0.86, drawn: false, stand: STAND, thing: 'big round mirror', when: () => !g.is('apart') && !this.busy,
-      wants: () => (!g.is('sun') ? (g.has('日') ? ['日'] : null) : !g.is('moon') ? (g.has('月') ? ['月'] : null) : !g.has('水') && this.real !== 'night' ? ['月'] : !g.has('火') && this.real !== 'day' ? ['日'] : null),
+      id: 'sky', at: [up[0], up[1], up[2] + 0.55], r: 0.86, drawn: false, stand: STAND, thing: 'big round mirror', when: () => !this.did.apart && !this.busy,
+      wants: () => (!this.did.sun ? (g.has('日') ? ['日'] : null) : !this.did.moon ? (g.has('月') ? ['月'] : null) : !g.has('水') && this.real !== 'night' ? ['月'] : !g.has('火') && this.real !== 'day' ? ['日'] : null),
       signs: { 日: () => this.write('day'), 月: () => this.write('night'), 火: () => this.show('fire'), 水: () => this.show('sea'), 川: () => this.show('stars') },
       // anything else she knows: the disc does its best to be that for two seconds
       other: async (sign, made) => { if (made || !g.knows(sign) || !game.gag) return false; await game.gag(sign, { at: [up[0], up[1], up[2] + 0.5], size: 1.8, ctx }); return true; },
@@ -152,17 +157,17 @@ export class Shrine {
         audio.folk(3);
       }),
       // [10] the stones have said everything: they come down and are a path to the door
-      done: () => { g.mark('named'); audio.sfx('pebbles', { gain: 0.7 }); void this.swarm(false, 3); void this.tryDoor(); },
+      done: () => { this.mark('named'); audio.sfx('pebbles', { gain: 0.7 }); void this.swarm(false, 3); void this.tryDoor(); },
     });
     g.hint({
-      id: 'door', open: () => g.is('named') && !g.is('apart') && !this.busy, about: { verb: 'let the other one try, too', needs: '日 / 月 in the mirror', kanji: 'each pushes under his own sign', funny: 'asleep with the forehead on the door' },
+      id: 'door', open: () => this.did.named && !this.did.apart && !this.busy, about: { verb: 'let the other one try, too', needs: '日 / 月 in the mirror', kanji: 'each pushes under his own sign', funny: 'asleep with the forehead on the door' },
       look: () => ({ at: [0, SILL, BACK + 1], thing: 'door' }), think: () => ({ a: HOME.day, aName: 'round stone', b: HOME.night, bName: 'thin stone' }),
       show: () => { const r = g.rings[0]; if (!this.busy) void g.bring(r.slots[0], this.real === 'day' ? '月' : '日'); },
     });
 
     // [11, 12] two hollows side by side
     g.ring({
-      id: 'both', slots: [[-APART, up[1], up[2] + 0.55], [APART, up[1], up[2] + 0.55]], r: 0.86, drawn: false, stand: STAND, thing: 'pair of mirrors', when: () => g.is('apart') && !g.is('met') && !this.busy,
+      id: 'both', slots: [[-APART, up[1], up[2] + 0.55], [APART, up[1], up[2] + 0.55]], r: 0.86, drawn: false, stand: STAND, thing: 'pair of mirrors', when: () => this.did.apart && !this.did.met && !this.busy,
       wants: ['日', '月'], clue: { at: [0, SILL, BACK + 1], name: 'door' },
       makes: { 明: async (a) => { await this.bright(); a.ring.solved(); } },
       put: (sign, ring) => { const [a, b] = ring.hollows.save.in; if (a && b) return; if (sign === '日' && this.real !== 'day') void this.turn('day'); else if (sign === '月' && this.real !== 'night') void this.turn('night'); },
@@ -181,7 +186,7 @@ export class Shrine {
     });
 
     // [13] on
-    ctx.interact({ id: 'exit', at: [0, SILL + 1.5, BACK - 0.2], r: 1.7, stand: [0, BACK - 2.4], when: () => g.is('met') && !this.busy, use: () => { audio.sfx('gate'); return g.next(); } });
+    ctx.interact({ id: 'exit', at: [0, SILL + 1.5, BACK - 0.2], r: 1.7, stand: [0, BACK - 2.4], when: () => this.did.met && !this.busy, use: () => { audio.sfx('gate'); return g.next(); } });
   }
 
   /** Something the shadows have written: a corner of paper sticks out of the sand. She takes it and pulls the whole sign off the ground. */
@@ -219,7 +224,7 @@ export class Shrine {
   /** Day to night and back. */
   async turn(to: Who, seconds = 2.8): Promise<void> {
     const from = this.real; this.busy = true; this.visit = null; this.visits++; this.fish?.(false);
-    this.real = to; this.g.mark('real', to); void this.ctx.cam.play('main', 1.3);
+    this.real = to; this.mark('real', to); void this.ctx.cam.play('main', 1.3);
     audio.mood(to); audio.sfx('whoosh', { gain: 0.5 }); if (this.aloft) audio.sfx('pebbles', { gain: 0.8 });
     void this.gleam(to === 'day' ? 1 : 2); void this.sky.turn(to, seconds); void this.catTo(to);
     const last = from === 'day' || from === 'night' ? this.goodnight(from, to) : null;
@@ -269,7 +274,7 @@ export class Shrine {
     const mine = ++this.visits, back = this.real, id = ++this.light_;
     this.busy = true; this.visit = kind; void ctx.cam.play('main', 1.3);
     void ctx.tween(0.4, (k) => { l.x = r.x = Math.max(l.x, k); });
-    audio.sfx(kind === 'fire' ? 'fire' : kind === 'sea' ? 'pool' : 'sparkle'); if (kind === 'stars') { audio.cue('secret'); this.g.mark('river'); }
+    audio.sfx(kind === 'fire' ? 'fire' : kind === 'sea' ? 'pool' : 'sparkle'); if (kind === 'stars') { audio.cue('secret'); this.mark('river'); }
     const M: Partial<MoodSpec> = kind === 'fire' ? { ...AIR.fire, night: 0.7, cast: 0, split: 0, sparks: 0.7 } : kind === 'sea' ? { ...AIR.sea, night: 0.6, cast: 0, split: 0 } : { ...AIR.night, night: 1, cast: 0, split: 0 };
     void ctx.mood.to(M, 1.3);
     if (kind === 'sea') void ctx.tween(1.3, (k) => { sandU.uSand.value.z = k; });
@@ -299,7 +304,7 @@ export class Shrine {
         hooks: { leave: () => { up = this.sunrise(to); } },
       });
       await (up ?? this.sunrise(to));
-      g.mark(to === 'day' ? 'sun' : 'moon'); this.busy = false;
+      this.mark(to === 'day' ? 'sun' : 'moon'); this.busy = false;
       // hold on the sign, then go and see who has woken up
       await ctx.wait(1.5);
       void ctx.cam.play(to === 'day' ? 'dawn' : 'step', 1.9); await ctx.wait(0.8);
@@ -315,7 +320,7 @@ export class Shrine {
   /** The wow: the disc turns gold, the light comes over the wall, the stones rise, and sixty shadows race across the sand until they are a sign. */
   private async sunrise(to: Who): Promise<void> {
     const { ctx, sky, g, place } = this, from = this.real, r = ctx.reveal;
-    g.mark('real', to); this.real = to; this.light_++;
+    this.mark('real', to); this.real = to; this.light_++;
     void this.gleam(to === 'day' ? 1 : 2);
     void ctx.tween(1.5, (k) => sky.soak(k), ease.soft).then(() => sky.jump(to));
     if (from === 'none') { r.set(0, 0); void r.flood(0, [AT.mirror[0], AT.mirror[1] - 4, AT.mirror[2]], { seconds: 3, reach: 64 }); audio.cue('colour'); }
@@ -362,10 +367,10 @@ export class Shrine {
   }
   /** Somebody wakes up on an ordinary day or night. */
   private async morning(w: Who): Promise<void> {
-    const { ctx } = this, k = this.keeper[w], ok = () => this.real === w && !ctx.gone && !this.g.is('met');
+    const { ctx } = this, k = this.keeper[w], ok = () => this.real === w && !ctx.gone && !this.did.met;
     this.idle = 7;
     k.settle(this.at[w] === 'door' ? 'stand' : 'sit'); await k.play('wake', { speed: 1.5 }); if (!ok()) return;
-    if (this.g.is('named')) { void this.tryDoor(); return; }
+    if (this.did.named) { void this.tryDoor(); return; }
     if (w === 'night') await this.sip(); else { k.settle('warm'); await ctx.wait(2.5); if (ok()) k.settle('sit'); }
     if (ok()) void k.play('miss');
   }
@@ -389,8 +394,8 @@ export class Shrine {
 
   /** Whoever is awake tries the door. A finger's width. It needs two. */
   private async tryDoor(): Promise<void> {
-    const { ctx, g, place } = this, w = this.real; if ((w !== 'day' && w !== 'night') || g.is('met')) return;
-    const job = ++this.doorJob, k = this.keeper[w], e = sideOf(w), leaf = place.doors[w === 'day' ? 0 : 1], ok = () => job === this.doorJob && this.real === w && !g.is('met') && !ctx.gone;
+    const { ctx, g, place } = this, w = this.real; if ((w !== 'day' && w !== 'night') || this.did.met) return;
+    const job = ++this.doorJob, k = this.keeper[w], e = sideOf(w), leaf = place.doors[w === 'day' ? 0 : 1], ok = () => job === this.doorJob && this.real === w && !this.did.met && !ctx.gone;
     await ctx.wait(0.9); if (!ok()) return;
     if (this.at[w] !== 'door') {
       k.settle('stand'); k.lookAt([0, SILL + 2, BACK]); await ctx.wait(0.5); if (!ok()) return;
@@ -411,15 +416,15 @@ export class Shrine {
     if (!g.is(`push.${w}`)) {
       if (!ok()) return; this.busy = true;
       await ctx.cutscene(async () => { void ctx.cam.play('door', 1.6); await push(); await look(); });
-      g.mark(`push.${w}`); this.busy = false;
+      this.mark(`push.${w}`); this.busy = false;
       if (g.is(`push.${other(w)}`)) { await this.open(); return; }
       await this.home();
     }
-    for (let i = 0; ok() && !g.is('apart'); i++) { await ctx.wait(9); if (!ok() || g.is('apart')) return; if (i > 0) { await this.open(); return; } await push(); }
+    for (let i = 0; ok() && !this.did.apart; i++) { await ctx.wait(9); if (!ok() || this.did.apart) return; if (i > 0) { await this.open(); return; } await push(); }
   }
   /** A line of light runs down the mirror. It was two all the time. */
   private async open(): Promise<void> {
-    const { ctx, g } = this; if (g.is('apart') || this.busy) return;
+    const { ctx, g } = this; if (this.did.apart || this.busy) return;
     this.busy = true;
     await ctx.cutscene(async () => {
       void ctx.cam.play('mirror', 1.7); await ctx.wait(1.3);
@@ -427,7 +432,7 @@ export class Shrine {
       await ctx.tween(0.9, (k) => { l.z = r.z = k; l.x = r.x = Math.max(l.x, k * 0.8); }); await ctx.wait(0.35);
       audio.sfx('gate', { gain: 0.7 });
       await ctx.tween(1.4, (k) => { this.apart(k); l.z = r.z = 1 - k; }, ease.inOut);
-      audio.sfx('chime'); g.mark('apart'); await ctx.wait(0.8);
+      audio.sfx('chime'); this.mark('apart'); await ctx.wait(0.8);
       await this.home();
     });
     this.busy = false;
@@ -451,7 +456,7 @@ export class Shrine {
   private bright(): Promise<void> {
     const { ctx, g, sky, place, keeper: { day, night } } = this, from = this.real;
     return ctx.cutscene(async () => {
-      this.busy = true; this.doorJob++; this.visits++; this.real = 'both'; g.mark('real', 'both'); void ctx.cam.play('main', 1.1);
+      this.busy = true; this.doorJob++; this.visits++; this.real = 'both'; this.mark('real', 'both'); void ctx.cam.play('main', 1.1);
       const her = ctx.player; void her.walkTo([2.6, 0, 1.6]).then(() => { her.lookAt(day); void her.turnTo(-2.9); }); void g.fox.sit([3.7, 0, 1.4], { look: [0, 2, BACK + 3] });
       discU[0].value.y = 1; discU[1].value.y = 2; void ctx.tween(0.8, (k) => { discU[0].value.x = discU[1].value.x = Math.max(0.5, k); });
       audio.mood('both'); audio.cue('colour'); audio.sfx('whoosh');
@@ -487,7 +492,7 @@ export class Shrine {
       // two handles, two people
       await Promise.all((['day', 'night'] as const).map(async (w) => { const k = this.keeper[w]; k.lookAt(null); await k.walkTo([DOOR[w][0], TERRACE, DOOR[w][2] + 0.9], { free: true, speed: 1.9 }); await k.walkTo(DOOR[w], { free: true, speed: 1.6, face: Math.PI }); k.settle('push'); }));
       await ctx.wait(0.5); audio.sfx('gate'); audio.sfx('creak');
-      g.mark('met'); audio.folk(3);
+      this.mark('met'); audio.folk(3);
       void ctx.cam.play('main', 3.6);
       await this.doors(true);
       for (const w of ['day', 'night'] as const) { const k = this.keeper[w], e = sideOf(w); void (async () => { await k.walkTo([e * 1.75, TERRACE, BACK + 2.4], { free: true, speed: 1.6, face: -e * 0.8 }); await ctx.wait(0.5); k.settle('sit'); k.lookAt(this.keeper[other(w)]); })(); }
@@ -552,7 +557,7 @@ export class Shrine {
     const w = this.real === 'day' || this.real === 'night' ? this.real : null;
     if ((this.idle -= dt) < 0) {
       this.idle = 6 + ((ctx.time * 7.3) % 7); const r = (ctx.time * 3.71) % 1;
-      if (w && this.at[w] === 'seat' && !this.busy && !g.is('met')) {
+      if (w && this.at[w] === 'seat' && !this.busy && !this.did.met) {
         const k = this.keeper[w];
         if (w === 'day') void (r < 0.4 ? this.warm() : k.play(r < 0.6 ? 'miss' : r < 0.8 ? 'look' : 'nod')); else void (r < 0.35 ? this.sip() : k.play(r < 0.6 ? 'miss' : r < 0.8 ? 'look' : 'yawn'));
       } else if (this.spot === 'rock' && r > 0.5) void this.cat.play(r < 0.75 ? 'wash' : 'stretch');
@@ -577,7 +582,7 @@ export class Shrine {
         k.lookAt(ctx.player); await ctx.wait(0.5); await k.play(n % 3 === 0 ? 'wave' : n % 3 === 1 ? 'bow' : 'nod'); k.lookAt(null);
       } });
     }
-    ctx.interact({ id: 'door', at: [0, SILL + 1.2, BACK + 0.1], r: 0.95, stand: [0, BACK + 1.5], priority: -0.2, when: () => !g.is('met') && !this.busy, use: async () => {
+    ctx.interact({ id: 'door', at: [0, SILL + 1.2, BACK + 0.1], r: 0.95, stand: [0, BACK + 1.5], priority: -0.2, when: () => !this.did.met && !this.busy, use: async () => {
       await act('knock'); audio.sfx('knock'); await ctx.wait(0.5);
       const w = this.real; if (w === 'day' || w === 'night') { const k = this.keeper[w]; k.lookAt(ctx.player); await k.play('shake'); k.lookAt(null); }
     } });
@@ -587,11 +592,12 @@ export class Shrine {
 
   /** Put everything the way it was left. Runs on every visit, before she sees it. */
   arrange(): void {
-    const { g, ctx, sky, place, keeper } = this, met = g.is('met'), named = g.is('named'), r = (met ? 'both' : String(ctx.flags.get(`${ctx.id}.real`) ?? 'none')) as Real;
+    this.recall();
+    const { g, ctx, sky, place, keeper } = this, met = this.did.met, named = this.did.named, r = (met ? 'both' : String(ctx.flags.get(`${ctx.id}.real`) ?? 'none')) as Real;
     this.real = r === 'both' && !met ? 'day' : r; sky.jump(this.real); this.light(this.real); audio.mood(this.real === 'none' ? 'day' : this.real); audio.folk(named ? 3 : 1);
     ctx.reveal.set(0, this.real === 'none' ? 0 : 1);
     discU[0].value.set(this.rest, this.real === 'night' ? 2 : 1, 0, 0); discU[1].value.set(this.rest, this.real === 'night' || this.real === 'both' ? 2 : 1, 0, 0);
-    this.apart(g.is('apart') || met ? 1 : 0); place.stones.lift(this.aloft ? 1 : 0);
+    this.apart(this.did.apart || met ? 1 : 0); place.stones.lift(this.aloft ? 1 : 0);
     for (const w of ['day', 'night'] as const) { const k = keeper[w]; k.relax(); k.settle(this.real === w || this.real === 'both' ? 'sit' : 'sleep'); }
     const lit = this.real === 'day' || this.real === 'both';
     place.flames.visible = lit || named; place.flames.scale.setScalar(lit ? 1 : 0.6); place.water.visible = this.real === 'night' || this.real === 'both' || named;

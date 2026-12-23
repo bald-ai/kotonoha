@@ -43,7 +43,7 @@ export const STAKES: readonly (readonly [number, number, number])[] = [[-8.35, B
 /** The raked sand: an ellipse. */
 export const SAND = { x: 0, z: 4.9, rx: 11.4, rz: 6 } as const;
 /** 0 in the middle of the sand, 1 on its rim, more outside. */
-export const rim = (x: number, z: number): number => Math.hypot((x - SAND.x) / SAND.rx, (z - SAND.z) / SAND.rz);
+export const rim = (x: number, z: number): number => Math.sqrt(((x - SAND.x) / SAND.rx) ** 2 + ((z - SAND.z) / SAND.rz) ** 2);
 
 export const WALK: Record<'yard' | 'terrace' | 'passage', readonly V2[]> = {
   yard: [[-19, 12.6], [19, 12.6], [19, BACK + 6], [-19, BACK + 6]],

@@ -61,7 +61,7 @@ export class Stones {
 }
 
 /** Ground height: flat where people walk and where the sand is, a little swell towards the edges. */
-export const ground = (x: number, z: number): number => smoothstep(1.12, 1.7, rim(x, z)) * (0.10 * fbm2(x * 0.17, z * 0.17, 3, 8) + 0.16 * smoothstep(15, 21, Math.abs(x)));
+export const ground = (x: number, z: number): number => { const k = smoothstep(1.12, 1.7, rim(x, z)); return k > 0 ? k * (0.10 * fbm2(x * 0.17, z * 0.17, 2, 8) + 0.16 * smoothstep(15, 21, Math.abs(x))) : 0; };
 
 export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   const W = { sun: ctx.ch('日'), moon: ctx.ch('月'), fire: ctx.ch('火'), water: ctx.ch('水'), bright: ctx.ch('明') };
@@ -69,7 +69,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
 
   // ---------------------------------------------------------------- ground: moss around a stage of sand
   const g = ctx.geo(1);
-  g.terrain(72, 40, 72, 40, ground, {
+  g.terrain(72, 40, 60, 34, ground, {
     kind: 'ground', color: C.ground, line: 'thin', skirt: -1,
     tint: (x, z) => {
       const r = rim(x, z), n = fbm2(x * 0.2, z * 0.2, 3, 3), way = Math.abs(z - 8.2 - Math.sin(x * 0.35) * 0.7), onWay = x < -9 ? smoothstep(1.5, 0.8, way) : 0, step = smoothstep(3.6, 2.6, Math.abs(x)) * smoothstep(0.5, -0.6, z);
