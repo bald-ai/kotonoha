@@ -7,7 +7,7 @@ import { FX_HIDE } from '../core/look';
 import { fxMaterial, U } from '../core/materials';
 import { rgb, type Col, type V3 } from '../kit/geo';
 
-const SEG = 56, WINDS = 8, HAIRS = 3;
+const SEG = 96, WINDS = 8, HAIRS = 3;
 const VERT = /* glsl */ `
 precision highp float;
 in vec2 position;                       // along 0..1, side -1..1
@@ -17,9 +17,10 @@ out vec2 vP; out float vA, vDep; flat out vec3 vC; flat out float vG;
 vec3 path(float s) {
   vec3 m = (wA.xyz + wB.xyz) * .5 + wC.xyz, p = mix(mix(wA.xyz, m, s), mix(m, wB.xyz, s), s); float e = smoothstep(0., .22, s) * smoothstep(1., .78, s), h = wE.x;
   vec3 side = normalize(cross(uFwd, vec3(0., 1., 0.)) + vec3(1e-5)); float dir = dot(wB.xyz - wA.xyz, side) < 0. ? -1. : 1.;
-  float c = clamp((s - wE.w) / .24, 0., 1.), r = wE.z * (h == 0. ? 1. : .72 + .16 * h); c = c * c * (3. - 2. * c);
+  float L = max(distance(wA.xyz, wB.xyz), .1), many = clamp(floor(L / 7. + .5), 1., 3.), at = s * many, i = min(floor(at), many - 1.), f = at - i;      // a long way has two or three curls
+  float r = wE.z * (h == 0. ? 1. : .72 + .16 * h) * (many < 1.5 ? 1. : .8 + .6 * fract(wE.y * 7. + i * .37)), win = clamp(2.6 * r / L, .05, .24) * many, c = clamp((f - wE.w - .12 * (fract(wE.y * 5. + i * .61) - .5)) / win, 0., 1.); c = c * c * (3. - 2. * c);
   p += (side * dir * sin(c * 6.2832) * .92 + vec3(0., 1. - cos(c * 6.2832), 0.)) * r * step(h, 1.5) * e;
-  p += vec3(0., sin(s * 7. + wE.y * 40.) * .07 * e + (h - 1.) * step(.5, h) * .11 * e + sin(s * 13. + h * 2. + wE.y * 9.) * .025 * h * e, 0.);
+  float sway = min(.07 + max(L - 4., 0.) * .012, .24), q = 7. + max(L - 4., 0.) * .5; p += vec3(0., sin(s * q + wE.y * 40.) * sway * e + (h - 1.) * step(.5, h) * .11 * e + sin(s * 13. + h * 2. + wE.y * 9.) * .025 * h * e, 0.);
   return p;
 }
 void main() {
