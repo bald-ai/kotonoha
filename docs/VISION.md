@@ -7,7 +7,7 @@ language has: a writing system that is a picture book, a construction kit and a 
 It is a Christmas gift from a man to his girlfriend. It must look AMAZING, be fun first, run at a locked refresh rate on a
 modest laptop, and leave her able to read a real letter in Japanese.
 
-## 1. The story in one page  (v2, 06:50 — supersedes v1)
+## 1. The story in one page  (v2, committed 06:46; supersedes v1)
 
 You are a mountain courier with a red scarf, carrying one letter. The envelope is blank: no name, no address. Nobody on the mountain can read
 the letter inside, so nobody can tell you who it is for. On a winter night at the foot of Kotonoha Mountain the wind takes it, up into the dark.
@@ -66,7 +66,7 @@ No voice audio and no listening exercises: speech is *shown* (romaji in the Rive
 - **Combine** (taught by Stone, used in ALL four acts) — bring characters together and they fuse: 木+木=林, 日+月=明, 人+木=休. The world obeys the new character. Only real combinations exist. Kanji are the player's own tool in the other peoples' lands: every River and Lantern scene has at least one lock that only a kanji opens.
 - **Spell** (River) — put kana together at an Echo Pool and the thing rises out of the water. Any word from the dictionary works, needed or not.
 - **Say it** (Lantern) — read the angular signs aloud in your head until the foreign word clicks.
-- **Compose** (Summit) — change words in a sentence carved on a stele and reality changes to match: 水は高い → 水は低い.
+- **Compose** (Summit) — change words in a sentence carved on a stele and reality changes to match: 川は 大きい → 川は 小さい, and the river shrinks to a brook. (水は高い means "water is expensive": a joke, not a puzzle.)
 - **Leafbook** — the journal. Every word you hold, your own guesses (as in Sennaar), the kana charts filling up, the blank envelope, and a bare inked tree that gains a leaf for every word. The tree is the progress bar. The Letter's text is NOT in the book: it was seen for a few seconds in the prologue and is read only at the end. Any sign already confirmed shows its meaning or sound on hover/tap: memory is never tested.
 
 ## 4. Acts and scenes (starting point for the designers: improve it, keep the bones)
@@ -94,7 +94,7 @@ No voice audio and no listening exercises: speech is *shown* (romaji in the Rive
 
 **Act IV — Summit (all three).** Snow, dawn.
 1. *Garden of Four Seasons* 春夏秋冬 — turn the season and the whole diorama changes: ice to walk on, petals, leaves.
-2. *The Steles* — sentences that rewrite reality (〜は〜, 高い/低い, 大きい/小さい, 上/下/中). The best puzzles in the game live here.
+2. *The Steles* — sentences that rewrite reality (see LANGUAGE.md §7: 〜は 大きい/小さい, 山は 高い/低い, Yの 上/下/中に Xが ある/いる, 〜に なる). The best puzzles in the game live here.
 3. *The Three Elders* — link the same word across three scripts; the peoples speak again. 手紙 / てがみ.
 4. *The Tree of Words* 言の葉 — the fox unfolds. Read the letter. Every word learned is a leaf of light on the tree. Snow. Credits. For you.
 
@@ -123,7 +123,11 @@ Only teach what the letter and the puzzles need. Roughly 60–70 kanji/kanji wor
 
 ## 8. Build order
 
-**The spine first**, ending included, each place finished (art, puzzle, language, sound, saving) before the next: Prologue, I-1, I-2, I-3, I-5, II-1, II-2, III-4, IV-3, IV-4.
-Then the other eight between them: I-4, II-3, II-4, III-1, III-2, III-3, IV-1, IV-2. From the moment the spine stands there is always a complete game that only grows.
+**The spine first**, ending included, each place finished (art, puzzle, language, sound, saving) before it counts. Twelve places, because every word of the letter must be taught on the spine:
+Prologue, I-1, I-2, I-3, I-5, II-1, II-2, II-3, III-4, IV-1, IV-3, IV-4. The letter words whose home scene is not on the spine get a temporary home there (list in GATE-LOG entry 2).
+Then the other six between them: I-4, II-4, III-1, III-2, III-3, IV-2. From the moment the spine stands there is always a complete game that only grows.
 This is an order, not a cut: all 18 places ship.
-Where a document written before v2 disagrees with this file, this file wins.
+
+**Echoes of the letter.** In the prologue she holds the unreadable page for about ten seconds. After that it is gone. Each act's world carries ONE line of the letter somewhere (carved on an old milestone, painted on a sail, on a banner), open to read, its source never named. At the end she meets sentences she has already read without knowing whose they were.
+
+Where a document written before v2 disagrees with this file, this file wins. **On anything Japanese, docs/LANGUAGE.md and src/lang win over every other document, this one included.**

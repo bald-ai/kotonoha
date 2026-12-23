@@ -18,3 +18,11 @@ wave 1, launched ~06:28
 2. Wave 2: characters, environment kit, UI/Leafbook/HUD, puzzle-systems (tags, leaves, fuse, dialogue), scene builders act 1
 3. Vertical slice (Prologue + 1-1 + 1-2) -> keeper gate A -> send to user for testing -> keep building
 4. Ask user (non-blocking) for her name, his name, a note. Default works without.
+
+## Questions sent to the user (times from the clock)
+- 06:25 her first name / how he signs / a line or two for the back of the letter. No answer yet.
+- 06:46 what device she plays on / when she opens it / how much Japanese she knows. No answer yet.
+## Decisions
+- v2 (06:46): twist hidden (no fold in prologue), blank envelope + aburidashi in Act III, whole-set judging, kanji lock in every scene, pixel budget, brushing required at most 15 times.
+- v2.1: spine = 12 places (adds II-3, IV-1); one letter line echoed in each act's world; LANGUAGE.md wins on Japanese.
+- Always copy times from `date`.
