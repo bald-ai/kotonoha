@@ -90,7 +90,7 @@ export default defineScene({
     ctx.onUpdate((dt) => {
       play.update(dt); corner.visible = world.s > 2.2; mountain.visible = world.hk.v > 0.001; crystals.mesh.visible = world.s > 1.6 && world.day.v < 0.5;
       SKY.uHour.value.w = horizonOf(ctx.cam);
-      const lit = SKY.uLit.value; lit.z = world.hk.v * Math.max(world.inner.v, world.red.v); lit.w = world.red.v; if (lit.z > 0.01) onSheet(ctx.cam, HILL[0] + 1, Math.max(14, ctx.cam.cam.position.y - 9), HILL[1], lit);
+      const lit = SKY.uLit.value; lit.z = world.hk.v * Math.max(world.inner.v, world.red.v); lit.w = world.red.v; if (lit.z > 0.01) onSheet(ctx.cam, HILL[0] + 1, Math.max(14, ctx.cam.cam.position.y - 5.6), HILL[1], lit);
       // everybody who walks here is lit from where the lamp is
       if (ctx.time < play.moodFree) return; const p = ctx.player.pos, m = L.uMoon.value, dx = m.x - p.x, dy = m.y - p.y - 0.5, dz = m.z - p.z;
       let yaw = (Math.atan2(dx, dz) * 180) / Math.PI; if (yaw < 0) yaw += 360; const pitch = Math.max(14, Math.min(60, (Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI));

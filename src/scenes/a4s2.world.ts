@@ -85,23 +85,25 @@ export class World {
       if (s.L === '上') { y = top + R * 0.93; if (up) { x = STONES.T.at[0]; z = STONES.T.at[1]; } reach = up ? 7 : 8.5; }
       else if (s.L === '中') { y = up ? 16 : Math.max(0.2, MOUNT[s.M].h * 0.30); r = up ? 1.75 : Math.min(R, MOUNT[s.M].h * 0.42); inner = 1; warm = 1; glow = up ? 1.1 : 0.85; reach = up ? 30 : 5.5; }
       else { y = R * 0.92; reach = 7.5; }
-    } else { x = FIR[0]; z = FIR[2]; if (s.L === '上') { y = FIR[1] + R * 0.90; reach = 11; } else if (s.L === '中') { y = FIR[1] * 0.46; z += 0.25; r = R * 0.94; bars = 1; reach = 10; } else { y = R * 0.93; x += 0.5; z += 1.75; reach = 8; } }
-    const d = T(1.7);
+    } else { x = FIR[0]; z = FIR[2]; if (s.L === '上') { y = FIR[1] + R * 0.90; reach = 11; } else if (s.L === '中') { y = FIR[1] * 0.47; z -= 0.8; r = R * 0.92; bars = 1; reach = 10; } else { y = R * 0.93; x -= 0.7; z += 1.75; reach = 8; } }
+    this.lies.to(s.N === '山' && s.L === '上' ? 1 : 0, T(1.5)); const d = T(1.7);
     this.mx.to(x, d); this.my.to(y, d, ease.inOut); this.mz.to(z, d); this.mr.to(r, d); this.veil.to(veil, T(1.2)); this.glow.to(glow, T(1.3)); this.reach.to(reach, T(1.3)); this.warm.to(warm, T(1.3)); this.bars.to(bars, T(1.0)); this.inner.to(inner, T(1.6));
   }
   /** Height of the ground of the hill at a place, now. */
   groundOnHill(x: number, z: number): number { return hillY(x, z, this.hill) + this.lift.v; }
 
   update(dt: number): void {
-    for (let i = 0; i < this.all.length; i++) this.all[i].step(dt);
+    for (let i = 0; i < this.all.length; i++) this.all[i].step(dt); this.lies.step(dt);
     const p = this.lamp, S = this.s, drift = this.drift, H = this.hill;
-    H.rx = this.hx.v; H.h = this.hy.v; H.rz = this.hz.v; H.k = smoothstep(0, 1, this.hk.v);
+    H.rx = this.hx.v; H.h = this.hy.v; H.rz = this.hz.v; H.k = clamp(this.hk.v, 0, 1);
     p.s = S; p.ox = PIVOT[0] * (1 - S) + (this.anchorWest ? drift * S : 0); p.oz = PIVOT[1] * (1 - S);
-    p.setShift(GROUP.west, -drift, 0); p.setShift(GROUP.M, (M_TOP[0] - STONES.M.at[0]) * H.k, lerp(this.groundOnHill(STONES.M.at[0], STONES.M.at[1] + 0.2), LEDGE.y, H.k) - 0.04, (M_TOP[1] - STONES.M.at[1]) * H.k); p.setShift(GROUP.cap, 0, (H.k - 1) * (LEDGE.y + 9)); p.setShift(GROUP.T, 0, LEDGE.y + T_UP + (H.k - 1) * (LEDGE.y + 9)); L.uHillE.value.set(p.ox + S * HILL[0], p.oz + S * HILL[1], 1 / Math.max(0.01, H.rx * S), 1 / Math.max(0.01, H.rz * S));
+    p.setShift(GROUP.west, -drift, 0); // the summit comes up through the hill, takes the stone and her along, and pushes the moon up in front of it
+    const onM = this.groundOnHill(STONES.M.at[0], STONES.M.at[1] + 0.2), cap = lerp(-9, onM, smoothstep(0, 0.075, H.k)); p.setShift(GROUP.M, (M_TOP[0] - STONES.M.at[0]) * H.k, onM - 0.04, (M_TOP[1] - STONES.M.at[1]) * H.k);
+    const rest = lerp(H.h + this.lift.v, cap + T_UP + STONES.T.h - 0.05, smoothstep(0, 0.09, H.k)) + MOON_R * 0.93; this.peakY = lerp(this.my.v, rest, this.lies.v); p.setShift(GROUP.cap, 0, cap - LEDGE.y); p.setShift(GROUP.T, 0, cap + T_UP); L.uHillE.value.set(p.ox + S * HILL[0], p.oz + S * HILL[1], 1 / Math.max(0.01, H.rx * S), 1 / Math.max(0.01, H.rz * S));
     const q = M.uHill.value; q.set(H.rx, H.h, H.rz, H.k); M.uInner.value.x = this.lift.v; M.uInner.value.y = this.inner.v;
     const w = W.uRiver.value; w.x = this.width.v; w.y = drift; w.z = this.bed.v; w.w += dt * 0.9;
     // the lamp
-    const D = clamp(this.day.v, 0, 1); p.point(this.mx.v, this.my.v, this.mz.v, GROUP.east, this.moonPos); this.moon.position.copy(this.moonPos); this.moon.scale.setScalar(Math.max(0.001, this.mr.v * S)); this.moon.visible = this.inner.v < 0.98 || this.hk.v < 0.02 ? this.inner.v < 0.96 : false;
+    const D = clamp(this.day.v, 0, 1); p.point(this.mx.v, this.peakY, this.mz.v, GROUP.east, this.moonPos); this.moon.position.copy(this.moonPos); this.moon.scale.setScalar(Math.max(0.001, this.mr.v * S)); this.moon.visible = this.inner.v < 0.98 || this.hk.v < 0.02 ? this.inner.v < 0.96 : false;
     const u = L.uMoon.value; if (D >= 1) { v.set(0.72, 0.30, -0.62).normalize().multiplyScalar(900); u.set(v.x, v.y, v.z, this.mr.v * S); } else u.set(this.moonPos.x, this.moonPos.y + (this.inner.v > 0.5 ? 0.4 * S : 0), this.moonPos.z, this.mr.v * S);
     // high up, with the moon somewhere below her: what light there is comes from the stars, over her left shoulder
     const under = D >= 1 ? 0 : smoothstep(0.35, 0.95, this.hk.v) * smoothstep(LEDGE.y + 2, LEDGE.y - 4, this.my.v); if (under > 0) { u.x += (HILL[0] - 46 - u.x) * under; u.y += (LEDGE.y + 62 - u.y) * under; u.z += (64 - u.z) * under; }
@@ -117,6 +119,8 @@ export class World {
     const t = W.uTarn.value; t.set(this.tSurf.v, this.tSize.v, this.tDome.v, this.tSize.v > 0.06 ? 1 : 0);
     this.casts.M.h = STONES.M.h; p.update();
   }
+  /** 1 = the moon lies on the mountain and goes where the mountain goes */
+  private readonly lies = new Glide(1); private peakY = 0;
   /** the snow has no colour yet: far away there is only paper */
   blank = true;
   /** 1 = somebody has just bumped into the fir */
@@ -150,7 +154,7 @@ export class World {
     const d = t.drop, dv = this.tDrop.v; d.visible = dv > 0.02 && !far; if (d.visible) { this.at(cx, lerp(-1.0, 1.5, clamp(dv, 0, 1)) + 0.10 * Math.sin(this.flap * 1.1), cz, GROUP.east, d.position); const q = 0.98 * S * Math.min(1.1, dv), wob = 0.05 * Math.sin(this.flap * 4.1); d.scale.set(q * (1 + wob), q * (1 - wob), q * (1 + wob)); }
     const b = t.bell; b.visible = S < 4; if (b.visible) { this.at(BELL[0] + 0.52, 1.80 + 0.06, BELL[1], GROUP.east, b.position); b.scale.setScalar(S * 1.45); this.ring = Math.max(0, this.ring - dt * 0.35); b.rotation.set(0, 0.2, (0.05 + 0.4 * this.ring) * Math.sin(this.flap * (1.7 + 3 * this.ring))); }
     const q = t.sparrows, on = s.N === '木' && s.L === '下' && !far; this.birds = clamp(this.birds + (on ? dt / 0.7 : -dt / 0.4), 0, 1); q.visible = this.birds > 0.01 && this.birds <= 1 && !far;
-    if (q.visible) { const k = this.birds, fly = 1 - smoothstep(0, 1, k); this.at(FIR[0] + 0.5 + 5 * fly, 4.2 * fly + 0.10 * Math.abs(Math.sin(this.flap * 5.2)) * (Math.sin(this.flap * 0.9) > 0.55 ? 1 : 0) * k, FIR[2] + 3.62 + 1.5 * fly, GROUP.east, q.position); q.scale.setScalar(2.1 * S); }
+    if (q.visible) { const k = this.birds, fly = 1 - smoothstep(0, 1, k); this.at(FIR[0] - 0.7 + 5 * fly, 4.2 * fly + 0.10 * Math.abs(Math.sin(this.flap * 5.2)) * (Math.sin(this.flap * 0.9) > 0.55 ? 1 : 0) * k, FIR[2] + 3.62 + 1.5 * fly, GROUP.east, q.position); q.scale.setScalar(2.1 * S); }
   }
   private birds = 0;
   /** 1 = the bell has just been struck */

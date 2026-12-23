@@ -68,7 +68,9 @@ export const SHOTS = {
   minute: { look: [-5.4, 3.4, -1.6], yaw: 0, pitch: 11, fov: FOV, frame: [31.6, 17.8], follow: 0, tall: { frame: [16, 22] } },
   // a moon on a molehill, between two stones that say so
   hill: { look: [3.6, 1.55, -1.5], yaw: 0, pitch: 14, fov: FOV, frame: [21, 11.8], follow: 0.5, dead: [0.3, 0.5], limit: [0.6, -2.4, 6.4, 0], tall: { frame: [12, 17], follow: 0.95, limit: [-3, -2.4, 9, 0] } },
-  tarn: { look: [15.9, 0.75, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { frame: [10, 14] } },
+  // the same, when the hill is fat and happy and the moon lies higher
+  hillbig: { look: [3.6, 2.35, -1.5], yaw: 0, pitch: 14, fov: FOV, frame: [23.6, 13.3], follow: 0.4, dead: [0.3, 0.5], limit: [1.4, -2.4, 5.6, 0], tall: { frame: [13, 18.4], follow: 0.95, limit: [-3, -2.4, 9, 0] } },
+  tarn: { look: [17.3, 0.75, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { frame: [10, 14] } },
   tiny: { look: [-21.2, 2.35, 2], yaw: 0, pitch: 9, fov: FOV, frame: [26.4, 14.85], follow: 0.9, dead: [0.2, 0.4], limit: [-21.8, 1, 8.8, 3], tall: { frame: [14, 19.6] } },
   giant: { look: [-7.8, 0.75, 2.4], yaw: 0, pitch: 24, fov: FOV, frame: [13.5, 7.6], follow: 0 },
   top: { look: [5.6, PEAK + 0.15, -2.4], yaw: 0, pitch: 7, fov: FOV, frame: [16, 9], follow: 0, tall: { frame: [10.5, 15] } },

@@ -19,6 +19,7 @@ import type { Courier } from '../chars';
 import { game } from '../game/game';
 import type { LeafView, Strip, StripPart } from '../game/ports';
 import type { Stage } from '../game';
+import { fx } from '../fx';
 import { hasEntry } from '../game/dict';
 import { GROUP, type Lamp } from './a4s2.light';
 import { advice, apply, FULL, goal, idOf, keyOf, line, moonOnTop, moonSet, reach, sentence, sizeOf, small, start, sunStone, sunUp, trayOf, wordOf, type Slot, type State, type Stone } from './a4s2.model';
@@ -216,8 +217,8 @@ export class Play {
     const s = this.s, ctx = this.ctx, w = this.world, up = s.M === '高', down = was.M === '高' && !up, alive = () => job === this.wj, l = this.local(), carried = up || down || Math.hypot((l[0] - HILL[0]) / 6.4, (l[1] - HILL[1]) / 4.8) < 1.05, tag = this.t.tag;
     this.name('山', [HILL[0], 1, HILL[1]], { reach: 70 }); if (carried) this.lock(true);
     if (up && this.see('tagM')) { // for one second the mountain is only expensive
-      tag.visible = true; this.tagOn = 'M'; audio.sfx('boing', { pitch: 3 }); audio.sfx('ding', { delay: 0.1 }); const x = HILL[0] + 0.9, z = HILL[1] + 0.9, y = w.groundOnHill(x, z); this.her.lookAt([x, y + 0.9, z]); this.g.fox.look([x, y + 0.9, z]);
-      await ctx.tween(0.35, (k) => { tag.position.set(this.lamp.ox + x, y + 1.5 * k, z); tag.scale.setScalar(Math.max(0.01, 1.3 * k)); tag.rotation.set(0, 0, 0.25 * (1 - k)); }, ease.back);
+      tag.visible = true; this.tagOn = 'M'; audio.sfx('boing', { pitch: 3 }); audio.sfx('ding', { delay: 0.1 }); const x = HILL[0] + 2.3, z = HILL[1] + 1.6, y = w.groundOnHill(x, z); this.her.lookAt([x, y + 0.9, z]); this.g.fox.look([x, y + 0.9, z]);
+      await ctx.tween(0.35, (k) => { tag.position.set(this.lamp.ox + x, y + 2.2 * k, z); tag.scale.setScalar(Math.max(0.01, 2.0 * k)); tag.rotation.set(0, 0, 0.25 * (1 - k)); }, ease.back);
       await ctx.wait(0.85); this.her.lookAt(null); this.g.fox.look(ctx.player); if (!alive()) { this.tagging(); return; }
       audio.cue('climb'); ctx.cam.shake(0.25, 1.2); void ctx.tween(0.9, () => { tag.position.x += 0.12; tag.position.y += 0.13; tag.rotation.z -= 0.14; }, ease.linear).then(() => { this.tagging(); }); await ctx.wait(0.4); if (!alive()) return;
     } else if (up) audio.cue('climb'); else if (down) { audio.sfx('whoosh', { pitch: -5 }); audio.sfx('thud', { delay: 2.2, pitch: -8 }); } else audio.sfx(s.M === '小' ? 'pof' : 'grow', { pitch: s.M === '大' ? -5 : 0 });
@@ -242,7 +243,11 @@ export class Play {
     if (to !== 'dawn') {
       w.fire(to === 'fire', to === 'disc', d); w.day.to(0, live ? 2.2 : 0, ease.soft); w.sleep(); this.stones.hours(false, live); this.light(live ? 2 : 0); scarf.mood = 'free'; if (live) audio.hush(1, 1);
       if (live && to === 'fire') { audio.sfx('fire'); audio.sfx('pof', { pitch: -7, delay: 0.5 }); void this.hotFeet(j); } if (live && to === 'disc') { audio.sfx('gong', { pitch: -4 }); void this.her.play('surprise').catch(quiet); } if (live && was === 'dawn') audio.sfx('snuff');
-      if (live && this.s.at === 'top') void this.frame(2.4); return;
+      if (live && this.s.at === 'top') { // once she sees from far away what she has written
+        if (to === 'night' || !this.see(to)) { void this.frame(2.4); return; }
+        this.film = true; void ctx.cam.play('far', 2.6, ease.inOut); if (to === 'fire') this.ctx.after(2.4, () => { for (let i = 0; i < 3; i++) fx.smoke([HILL[0] + 0.8 + i * 0.7, LEDGE.y + 5 + i * 3.2, HILL[1] - 1], { size: 5 - i, delay: i * 0.5 }); }); await ctx.wait(to === 'disc' ? 5.6 : 4.6); this.film = false; if (on()) void this.frame(2.4);
+      }
+      return;
     }
     if (!live) { w.fire(false, false, 0); w.day.jump(3); w.wake(false); this.stones.hours(true, false); this.light(0); return; }
     // all sound stops. One stroke on the big bell. Then the sky is wiped in three pulls
@@ -269,7 +274,7 @@ export class Play {
 
   shot(): string {
     const s = this.s; if (s.at === 'top') return moonOnTop(s) ? 'topmoon' : 'top'; if (s.B === '小') return 'tiny'; if (s.B === '大') return 'giant';
-    return this.ctx.time < this.wide ? 'plateau' : s.A === '大' && this.zone === 'corner' ? 'minute' : this.zone;
+    return this.ctx.time < this.wide ? 'plateau' : s.A === '大' && this.zone === 'corner' ? 'minute' : s.M === '大' && this.zone === 'hill' ? 'hillbig' : this.zone;
   }
   /** Which part of the plateau she is in: each has its own picture. Until `wide` it is all of it, for a look round. */
   private zone: 'corner' | 'hill' | 'tarn' = 'corner'; private wide = 0;
@@ -277,7 +282,7 @@ export class Play {
   private framed = ''; private film = false;
   private frame(sec: number, e: Ease = ease.soft): Promise<void> { this.framed = this.shot(); return this.ctx.cam.play(this.framed, sec, e); }
   private where(): void { const l = this.local(), x = l[0], z = l[1], q = this.zone; this.zone = q === 'corner' ? (x > -5.0 ? 'hill' : q) : q === 'hill' ? (x < -6.4 ? 'corner' : x > 10.9 && z > 1.6 ? 'tarn' : q) : x < 9.4 || z < 0.2 ? (x < -6.4 ? 'corner' : 'hill') : q; }
-  private follow(): void { if (this.film || this.hold) return; this.where(); if (this.shot() !== this.framed) void this.frame(this.zone === 'corner' && this.s.A === '大' ? 2.6 : 2.0); }
+  private follow(): void { if (this.film || this.hold || this.s !== this.shown) return; this.where(); if (this.shot() !== this.framed) void this.frame(this.zone === 'corner' && this.s.A === '大' ? 2.6 : 2.0); }
   /** The air of the state she is in. While it changes nobody else touches it. */
   moodFree = 0;
   private light(sec: number): void { this.moodFree = this.ctx.time + sec + 0.1; const sky = this.sky(), base = sky === 'dawn' ? DAY : this.s.B === '小' ? (this.seen('night') ? TINY : HAZE) : NIGHT, m = sky === 'disc' ? { ...base, light: '#a8503c', shade: '#3a1420' } : sky === 'fire' ? { ...base, light: '#7a5a78' } : base; if (sec > 0) void this.ctx.mood.to(m, sec); else this.ctx.mood.set(m); }
@@ -366,8 +371,8 @@ export class Play {
     if (first && this.coming.has('高')) {
       k.lookAt([NEEDLE[0], NEEDLE[2]]); k.face(NEEDLE[0], NEEDLE[2]); await ctx.wait(0.8); if (!ok()) return; if (!(await k.hop(-12.6, -5.8, 1.5, 0.62, job))) return; if (!(await k.hop(-9.6, -7.4, 1.5, 0.6, job))) return;
       k.face(NEEDLE[0] + 0.3, NEEDLE[2] + 0.4); k.body.pose('pick'); await ctx.wait(1.35); if (!ok()) return; audio.sfx('pop'); k.body.pose('down'); k.face(-8.6, 3.5); const h = this.her; h.lookAt({ pos: k.body.pos, eyeLevel: 6 } as unknown as Actor);
-      let q = 0; const off = ctx.onUpdate((dt) => { q = Math.min(1, q + dt * 1.6); if (!ok() || !this.coming.has('高')) return; k.hand(v); v2.copy(t.position).lerp(v, q); t.visible = true; t.put(v2.x, v2.y + 0.3 * q, v2.z, 0.62, 0.3 * q); });
-      await ctx.wait(1.9); off(); if (!ok()) return; await this.hand('高', () => t.position, 0.62); h.lookAt(null); if (!ok()) return; k.body.pose('stand'); await ctx.wait(0.5); if (!ok()) return;
+      let q = 0; const off = ctx.onUpdate((dt) => { q = Math.min(1, q + dt * 1.6); if (!ok() || !this.coming.has('高')) return; k.hand(v); v2.copy(t.position).lerp(v, q); t.visible = true; t.put(v2.x + 0.2 * q, v2.y + 1.5 * q, v2.z + 2.6 * q, 0.62 + 0.30 * q, 0.1 * q, 0.05 * Math.sin(ctx.time * 2)); });
+      await ctx.wait(1.9); off(); if (!ok()) return; await this.hand('高', () => t.position, 0.92); h.lookAt(null); if (!ok()) return; k.body.pose('stand'); await ctx.wait(0.5); if (!ok()) return;
       // he steps back into the fir, and apologises to it. Twice.
       if (!(await k.hop(-7.5, -4.2, 1.1, 0.5, job))) return; void this.rustle(); k.face(FIR[0], FIR[2]); k.lookAt([FIR[0], FIR[2]]); await ctx.wait(0.9); if (!ok()) return; for (let i = 0; i < 2; i++) { k.body.once('bow'); await ctx.wait(2.2); if (!ok()) return; }
       k.lookAt(null); if (!(await k.hop(-11.6, -5.4, 1.2, 0.6, job))) return; if (!(await k.hop(SEAT[0], SEAT[1], 1.2, 0.6, job))) return;
