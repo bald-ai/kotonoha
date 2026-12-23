@@ -174,7 +174,7 @@ export class Play {
   // ═══════════════════════════════════════════════════════════════ 1: three sounds, two drops
   private async sounding(): Promise<void> {
     const { ctx, g } = this; this.tug = this.tug || 1; for (const f of this.frogs) f.settle('hangOn'); this.gama.settle('sit'); void ctx.cam.play('tube', 1.6); this.hands = true; this.busy = false; g.goal('Tell the tube how it is said.'); if (g.is('wilted')) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.tube.out = this.tube.droop = 1; this.wetNow(); }
-    else g.nudge('nud.tag', { draw: 'click', at: { pos: this.sounds.at[4] }, until: () => this.word().some(Boolean) || this.state !== 1, after: 6 }); if (this.word().every(Boolean)) await this.reads();
+    else g.nudge('nud.hear', { draw: 'click', at: { pos: this.sounds.at[4] }, until: () => this.word().some(Boolean) || this.state !== 1, after: 6 }); if (this.word().every(Boolean)) await this.reads();
   }
   /** From the water into the first free hole, or out of its hole again. */
   private async hang(i: number): Promise<void> {
@@ -199,7 +199,7 @@ export class Play {
     tube.out = tube.droop = 1; g.mark('wilted'); this.wetNow(); this.hands = true; this.busy = false;
   }
   /** Now it only wants two drops. After a while the river sees to it. */
-  private wetNow(): void { const { ctx } = this; this.wet = true; let n = 0; const stop = ctx.every(4.5, () => { if (!this.wet) { stop(); return; } n++; this.tube.bump(0.03 + n * 0.012); audio.sfx('creak', { gain: 0.4 }); this.water.ring(AT.raft[0] + 2.6, AT.raft[2] + 2.0, 0.9); audio.sfx('plip', { delay: 0.2, gain: 0.5 }); void this.frogs[n % 3].play('shake'); if (n === 2 || n === 4) void this.says.frogs.say({ text: 'び！', romaji: 'bi!' }, { now: true, hold: 0.8 }); if (n >= 5) void this.twoDrops(); }); }
+  private wetNow(): void { const { ctx } = this; this.wet = true; this.g.nudge('nud.rain', { draw: 'click', at: { pos: this.sounds.at[0] }, until: () => !this.wet, after: 5 }); let n = 0; const stop = ctx.every(4.5, () => { if (!this.wet) { stop(); return; } n++; this.tube.bump(0.03 + n * 0.012); audio.sfx('creak', { gain: 0.4 }); this.water.ring(AT.raft[0] + 2.6, AT.raft[2] + 2.0, 0.9); audio.sfx('plip', { delay: 0.2, gain: 0.5 }); void this.frogs[n % 3].play('shake'); if (n === 2 || n === 4) void this.says.frogs.say({ text: 'び！', romaji: 'bi!' }, { now: true, hold: 0.8 }); if (n >= 5) void this.twoDrops(); }); }
   private async twoDrops(): Promise<void> {
     const { ctx, g, sounds: S, tube } = this; if (!this.wet) return; this.wet = false; this.hands = false; this.busy = true; const x = AT.tube[0] + KX[2] + 0.13, y = DECK + 1.12 + 0.16, z = AT.tube[2] + 0.9;
     await ctx.cutscene(async () => {
@@ -226,10 +226,10 @@ export class Play {
   private dive(now = false): void { const at: readonly V3[] = [[1.35, 0, -0.7], [2.45, 0, -0.2], [3.55, 0, -0.8]]; for (const [i, f] of this.frogs.entries()) { f.settle('stand'); f.stop(); f.lookAt(null); if (now) { f.place([at[i][0], 0, at[i][2]], 2.6 + i * 0.15); f.air = 0; this.inWater = 1; continue; } const a = f.pos.clone(); audio.sfx('splash', { delay: 0.45 + i * 0.12, gain: 0.7 }); void this.ctx.tween(0.55 + i * 0.1, (k) => { f.pos.set(a.x + (at[i][0] - a.x) * k, a.y * (1 - k) + Math.sin(k * Math.PI) * 1.2 - 0.62 * k, a.z + (at[i][2] - a.z) * k); f.yaw = 0.25 + 2.35 * k; }, ease.linear).then(() => { fx?.splash([at[i][0], 0.1, at[i][2]], { size: 0.8 } as never); this.water.ring(at[i][0], at[i][2], 1); if (i === 2) this.inWater = 1; }); } }
   private async loud(): Promise<void> {
     const { ctx, g, show, her, nagi, gama, tube } = this; for (const a of this.far) a.on = true; this.busy = true; ctx.app.rooted = true; nagi.stop(); nagi.place([AT.nagi[0], BANK, AT.nagi[2]], Math.PI - 0.8); nagi.settle('sit'); gama.place(AT.gama, Math.PI + 1.5); gama.settle('sit'); her.stop(); her.place([AT.seat[0], BANK, AT.seat[2]], Math.PI); her.settle('sit'); her.nose = 0.45; tube.hum = 0; void ctx.cam.play('main', 0.01); void ctx.mood.to({ stars: 1 } as never, 1); audio.scene('finale'); audio.mood('loud'); audio.layers(1, 1); audio.intensity(1); this.sky.veil = 0.12; this.all.awe = 1;
-    const faster = (): void => { this.fast = 1.6; }; ctx.app.canvas.addEventListener('pointerdown', faster); window.addEventListener('keydown', faster);
+    const faster = (): void => { this.fast = 1.6; }, off = (): void => { ctx.app.canvas.removeEventListener('pointerdown', faster); window.removeEventListener('keydown', faster); }; ctx.app.canvas.addEventListener('pointerdown', faster); window.addEventListener('keydown', faster); ctx.own({ dispose: off });
     try { await ctx.cutscene(async () => {
       show.start(0); tube.shake(0.05); fx?.smoke([AT.muzzle[0], AT.muzzle[1] + 0.2, AT.muzzle[2]], { size: 1.6 } as never); ctx.cam.shake(0.08); await ctx.until(() => show.clock > 3.5); void this.says.boats.say('boats', { now: true }); await ctx.until(() => show.clock > show.end - 0.05);
-    }, { skip: true }); } finally { ctx.app.canvas.removeEventListener('pointerdown', faster); window.removeEventListener('keydown', faster); }
+    }, { skip: true }); } finally { off(); }
     g.confirm([...ALL], 'fireworks', { quiet: true }); g.mark('shown'); show.stop(); this.after(); this.busy = false; await ctx.wait(1.3); await this.quiet();
   }
   /** Everything as it is when the noise is over. */

@@ -10,6 +10,6 @@ export default defineScene({
   words: [...WORDS], base: 'manual', mood: { ...NIGHT }, shots: SHOTS,
   spawns: { pier: { at: [-5.5, DECK, -0.6], yaw: 200 } },
   next: ['a3s1'],
-  async build(ctx) { const p = new Play(ctx); plays.set(ctx, p); await p.build(); (globalThis as Record<string, unknown>).__a2f = p; },
+  async build(ctx) { const p = new Play(ctx); plays.set(ctx, p); await p.build(); ctx.expose('__a2f', p); },
   async start(ctx) { await plays.get(ctx)!.start(); },
 });

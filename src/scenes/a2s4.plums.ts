@@ -7,6 +7,7 @@ import { audio } from '../audio/index.ts';
 import type { SceneCtx } from '../core/scene';
 import { fx } from '../fx';
 import type { Stage } from '../game';
+import { game } from '../game/game';
 import type { Voice } from '../game/speech';
 import type { InkGlyphs } from '../ink';
 import type { V3 } from '../kit/geo';
@@ -37,12 +38,15 @@ export class Plums {
     const R = this.ribbon; for (let i = 0; i <= R.n; i++) this.gaps.push(new Vector3()); const st = (): boolean => this.there && this.free() && !this.busy;
     ctx.interact({ id: 'stall', at: [X, G + 1.5, Z], r: 1.15, stand: [X - 1.3, Z + 1.5], priority: -0.1, when: () => st() && !this.near, use: async () => { audio.sfx('say', { who: 'river', gain: 0.5, pitch: 2 }); if (this.won) await this.says.say('fr.plums'); } });
     for (let i = 1; i < R.n; i++) ctx.interact({ id: `plum:${i}`, at: { pos: this.gaps[i] }, lift: 0, r: 0.15, remote: true, priority: 0.4, quiet: true, when: () => st() && this.near && !this.won, use: () => { R.knot(i, !R.isKnot(i)); audio.sfx(R.isKnot(i) ? 'hang' : 'unhang', { gain: 0.6 }); g.mark('plums', R.knotList().join(',')); void this.read(); } });
-    ctx.zone([[X - 1.7, Z + 0.8], [X + 1.9, Z + 0.8], [X + 1.9, Z + 2.5], [X - 1.7, Z + 2.5]], { enter: () => { if (this.there && this.free()) { this.near = true; void ctx.cam.play('stall', 1.5); void this.read(); } }, leave: () => { if (this.near) { this.near = false; if (this.there && this.free()) void ctx.cam.play('gate', 1.5); } } }); ctx.nav.block({ x: X - 0.6, z: Z, r: 0.85 }); ctx.nav.block({ x: X + 0.7, z: Z, r: 0.85 });
+    ctx.zone([[X - 1.7, Z + 0.8], [X + 1.9, Z + 0.8], [X + 1.9, Z + 2.5], [X - 1.7, Z + 2.5]], { enter: () => { if (this.there && this.free()) { this.near = true; this.out = game.closeUp(() => { void ctx.player.walkTo([X - 3.4, G, Z + 2.2]); }); void ctx.cam.play('stall', 1.5); void this.read(); } }, leave: () => { if (this.near) { this.away(); if (this.there && this.free()) void ctx.cam.play('gate', 1.5); } } }); ctx.nav.block({ x: X - 0.6, z: Z, r: 0.85 }); ctx.nav.block({ x: X + 0.7, z: Z, r: 0.85 });
     ctx.onUpdate((dt) => this.update(dt));
   }
   /** As it was when she closed the page. */
   restore(): void { const R = this.ribbon, s = String(this.ctx.flags.get(`${this.ctx.id}.plums`) ?? ''); for (const i of R.knotList()) R.knot(i, false); for (const q of s.split(',').filter(Boolean)) R.knot(Number(q), true); this.won = this.g.is('fruit'); this.on.fill(0); if (this.won) { for (const k of [0, 1, 7, 8]) this.on[k] = 1; this.ctx.reveal.set(CH, 1); } this.show(true); R.settle(); }
-  show(on: boolean): void { this.there = on; this.stall.visible = on; this.ribbon.hidden = !on; for (const m of this.fruit) m.visible = on; if (!on) this.near = false; }
+  show(on: boolean): void { this.there = on; this.stall.visible = on; this.ribbon.hidden = !on; for (const m of this.fruit) m.visible = on; if (!on) this.away(); }
+  /** What leads out of the close view, while there is one. */
+  private out: (() => void) | null = null;
+  private away(): void { this.near = false; this.out?.(); this.out = null; }
 
   /** She says it the way it is cut. Whatever is a fruit, hops. */
   private async read(): Promise<void> {
