@@ -258,19 +258,19 @@ export class Nav {
   /** Height of the floor under (x, z) near height y; NaN if there is none. */
   height(x: number, z: number, y = 0, reach = STEP + 0.1): number {
     let best = NaN;
-    for (const a of this.areas) if (a.on && a.has(x, z)) { const h = a.h(x, z); if (Math.abs(h - y) <= reach && !(h < best)) best = h; }
+    for (let i = 0; i < this.areas.length; i++) { const a = this.areas[i]; if (a.on && a.has(x, z)) { const h = a.h(x, z); if (Math.abs(h - y) <= reach && !(h < best)) best = h; } }
     return best;
   }
   /** The floor at (x, z), whichever storey is nearest to height y; NaN if there is none. */
   level(x: number, z: number, y: number): number {
     let best = NaN;
-    for (const a of this.areas) if (a.on && a.has(x, z)) { const h = a.h(x, z); if (!(Math.abs(h - y) >= Math.abs(best - y))) best = h; }
+    for (let i = 0; i < this.areas.length; i++) { const a = this.areas[i]; if (a.on && a.has(x, z)) { const h = a.h(x, z); if (!(Math.abs(h - y) >= Math.abs(best - y))) best = h; } }
     return best;
   }
   /** Can feet be exactly here? */
   free(x: number, z: number, y: number): boolean {
     if (Number.isNaN(this.height(x, z, y))) return false;
-    for (const b of this.blocks) if (b.on && y >= b.y0 && y <= b.y1 && blockDist(b, x, z) < BODY - 0.02) return false;
+    for (let i = 0; i < this.blocks.length; i++) { const b = this.blocks[i]; if (b.on && y >= b.y0 && y <= b.y1 && blockDist(b, x, z) < BODY - 0.02) return false; }
     return true;
   }
   /** Moves p to the closest usable spot, reachable from `from` if given. False when there is no floor at all. */

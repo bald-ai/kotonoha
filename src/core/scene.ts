@@ -314,9 +314,11 @@ export class SceneCtx {
     for (let i = 0; i < this.actors.length; i++) { const a = this.actors[i]; a.preUpdate(dt); a.update(dt); }
     this.items.update();
     if (this.navSeen !== this.nav.version) { this.navSeen = this.nav.version; for (const a of this.actors) a.rescue(); }
-    const p = this.player.pos;
+    const p = this.player.pos, s = this.stood; if (s[0] === p.x && s[1] === p.z && s[2] === this.zones.length) return; // she stands where she stood
+    s[0] = p.x; s[1] = p.z; s[2] = this.zones.length;
     for (let i = 0; i < this.zones.length; i++) { const z = this.zones[i], now = inPoly(z.poly, p.x, p.z); if (now !== z.in) { z.in = now; if (now) z.enter?.(); else z.leave?.(); } }
   }
+  private readonly stood = new Float64Array([NaN, NaN, -1]);
   /** For the shaders: lanterns near the look point, and what can be used right now (its lines are drawn double). Returns the number of lanterns. */
   marks(at: Vector3, dt: number): number {
     const u = U.uUsable.value, l = this.items.list; let n = 0;

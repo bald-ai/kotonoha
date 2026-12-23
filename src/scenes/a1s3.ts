@@ -19,6 +19,6 @@ export default defineScene({
   shots: SHOTS,
   spawns: { tunnel: { at: [...AT.spawn], yaw: 60 }, cliff: { at: [AT.exit[0], AT.exit[1], AT.exit[2] + 1.4], yaw: 0 } },
   next: ['a1s4', 'a1s5'],
-  async build(ctx) { const v = await new Grove(ctx).build(); await ctx.breathe(); play = new Play(ctx, v); await ctx.breathe(); await play.build(); const p = play; ctx.on('scene:backdrop', () => { p.dress(); ctx.cam.cut('main'); }); ctx.expose('__s', { v, play }); /* for the bot's pictures */ ctx.own({ dispose() { play = null; } }); },
+  async build(ctx) { const v = await new Grove(ctx).build(); await ctx.breathe(); play = new Play(ctx, v); await ctx.breathe(); await play.build(); const p = play; ctx.on('scene:backdrop', () => { p.dress(); ctx.cam.cut('main'); }); ctx.expose('__s', { v, play }); /* for the bot's pictures */ ctx.own({ dispose() { if (play === p) play = null; } }); },
   start() { play?.start(); },
 });

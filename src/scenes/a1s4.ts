@@ -17,6 +17,6 @@ export default defineScene({
   shots: SHOTS,
   spawns: { path: { at: [...AT.spawn], yaw: 120 } },
   next: ['a1s5'],
-  async build(ctx) { const v = await new Terraces(ctx).build(); await ctx.breathe(); play = new Play(ctx, v); await play.build(); ctx.expose('__s', { v, play }); /* for the bot's pictures */ ctx.own({ dispose() { play = null; } }); },
+  async build(ctx) { const v = await new Terraces(ctx).build(); await ctx.breathe(); const p = (play = new Play(ctx, v)); await p.build(); ctx.expose('__s', { v, play }); /* for the bot's pictures */ ctx.own({ dispose() { if (play === p) play = null; } }); },
   start() { play?.start(); },
 });

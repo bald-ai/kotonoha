@@ -95,7 +95,7 @@ export default defineScene({
     for (const [x0, x1, shot] of [[-20, -6.6, 'left'], [6.6, 20, 'right']] as const) ctx.zone(box(x0, -7, x1, 9), { enter: () => { if (f.closeUp) void ctx.cam.play(shot, 1.6); }, leave: () => { if (f.closeUp) void ctx.cam.play('main', 1.6); } });
     // the shadow map covers the place in front of the gate, not the whole valley
     ctx.bounds.min.set(-34, -1.5, -17); ctx.bounds.max.set(34, 24, 16);
-    ctx.expose('S5', { ...parts, flow: f }); ctx.own({ dispose() { flow = null; } });
+    ctx.expose('S5', { ...parts, flow: f }); ctx.own({ dispose() { if (flow === f) flow = null; } });
   },
   start: () => flow?.start(),
 });
