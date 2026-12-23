@@ -51,7 +51,7 @@ export class Moon {
 
   build(): void {
     const { m, land } = this, { ctx } = m, mach = land.machine!, [mx, my, mz] = P.machine, r = rng(12), night = m.night, thing = (fn: (g: Geo) => void, o: { word?: number; shadow?: 'still' | false } = {}): Mesh => { const g = new Geo(160); g.paint({ word: o.word ?? C.machine }); fn(g); return ctx.prop(g, { shadow: o.shadow ?? false, material: night.mat }); };
-    for (const k of KINDS) for (const s of ['+', '-'] as const) this.items[`${k}${s}`] = prop(ctx, `${k}${s}`);
+    for (const k of KINDS) for (const s of ['+', '-'] as const) this.items[`${k}${s}`] = prop(ctx, `${k}${s}`, night.mat);
     // the machine's words, as large as its windows allow; its buttons; what stands in the windows once somebody has asked for it
     const L = new LampLetters(ctx, 12), hue = { toast: '#ffd070', soup: '#ffb066', ice: '#9fd8e8' } as const; this.tray = [mx, my + 0.42 * S, mz + 0.62 * S];
     KINDS.forEach((k, i) => {

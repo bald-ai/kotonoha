@@ -1,5 +1,5 @@
 /** III-1: what comes out of a machine that nobody can set right: three things, each hot and each frozen. Every model stands on y = 0, natural size. */
-import type { Mesh } from 'three';
+import type { Mesh, RawShaderMaterial } from 'three';
 import type { SceneCtx } from '../core/scene';
 import { PIGMENT as Q } from '../core/look-palette';
 import { circle, Geo, TAU, type V2, type V3 } from '../kit/geo';
@@ -25,7 +25,7 @@ export function model(g: Geo, k: Item): void {
     g.plate([[-0.085, 0.1], [0.085, 0.1], [0.09, 0.3], [0.065, 0.36], [0, 0.385], [-0.065, 0.36], [-0.09, 0.3]], 0.085, { color: '#ef93a2', kind: 'matte', bevel: 0.02 }); g.plate([[-0.086, 0.1], [0.086, 0.1], [0.088, 0.19], [-0.088, 0.19]], 0.09, { color: '#fff4e2', kind: 'matte', bevel: 0.014, line: 'thin' }); g.box(0.035, 0.13, 0.016, { color: Q.straw, kind: 'wood', bevel: 0.004 }).move(0, -0.01, 0); for (const [x, y] of [[-0.03, 0.3], [0.04, 0.26], [0.0, 0.33]] as const) g.sphere(0.012, { seg: 5, color: '#fff', line: 'thin' }).move(x, y, 0.046);
   }
 }
-export const prop = (ctx: SceneCtx, k: Item): Mesh => { const g = new Geo(140); model(g, k); const m = ctx.prop(g, { shadow: false }); m.visible = false; return m; };
+export const prop = (ctx: SceneCtx, k: Item, material: RawShaderMaterial): Mesh => { const g = new Geo(140); model(g, k); const m = ctx.prop(g, { shadow: false, material }); m.visible = false; return m; };
 
 /** Ice around somebody up to the chest: crystals that belong together until they fly apart. */
 export function lumps(): { geo: Geo; at: { at: V3; scale: V3; yaw: number; tilt: V2 }[] } {
