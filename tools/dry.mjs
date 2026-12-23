@@ -6,6 +6,7 @@
 //   node tools/dry.mjs a1s1                 plays test/play/a1s1.txt
 //   node tools/dry.mjs a1s1 --reload        a fresh game from the save after every step: nothing may be lost
 //   node tools/dry.mjs a1s1 --help-only     only the fox: hints must lead to the end
+//   node tools/dry.mjs a1s1 --first hand    takes every leaf out of the bag first and then clicks the thing; --first drag: drags it there. (Play files click the thing first)
 //   node tools/dry.mjs a1s1 --random 30     blind guessing: how many tries does each set of tags take?
 //   node tools/dry.mjs a1s1 --wild 600      ten minutes of nonsense
 //   node tools/dry.mjs --all [--reload]     the whole climb from the cover, then both ledgers
@@ -69,7 +70,7 @@ async function page() {
     sounds: (note) => (note === undefined ? sounds?.take() ?? null : sounds?.note(note) ?? null),
     problems: () => [...said, ...hands.problems, ...(at.canvas.gl?.ghosts ?? [])], log: () => hands.log, saved: () => [...at.saved],
     call: (name, a) => {
-      switch (name) { case 'join': return game.join(a); case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
+      switch (name) { case 'join': return game.join(a); case 'hold': game.hold(a); return null; case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
     },
     close: () => { at.fire(at.window, 'pagehide'); return [...at.saved]; },
     doubles: async () => (await import('./doubles.mjs')).doubles({ app, stage: game.stage, ink: g.ink() }),

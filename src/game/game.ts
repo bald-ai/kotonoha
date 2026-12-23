@@ -263,12 +263,13 @@ export class Game implements GamePort {
   askHelp(): void { this.stage?.askHelp(); }
   /** Close views, the last one on top. */
   private readonly outs: (() => void)[] = [];
-  /** A close view begins (a looking stone, a pool). Esc and the mark at the upper edge lead out of it: they call `leave`. Returns what to call when it is over. */
+  /** A close view begins (a looking stone, a pool). Esc (back) and the mark at the upper edge (out) lead out of it: they call `leave`. Returns what to call when it is over. */
   closeUp(leave: () => void): () => void {
     this.outs.push(leave); this.ui.wayOut(true);
     return () => { const i = this.outs.indexOf(leave); if (i >= 0) { this.outs.splice(i, 1); this.ui.wayOut(this.outs.length > 0); } };
   }
   back(): boolean { if (this.hand) { this.hold(null); return true; } const f = this.outs[this.outs.length - 1]; if (!f) return false; f(); return true; }
+  out(): void { this.outs[this.outs.length - 1]?.(); }
   climb(): 'new' | 'going' | 'done' { return this.here.done ? 'done' : this.here.been.length ? 'going' : 'new'; }
   places() { return this.visited.map(({ id, title, act }) => ({ id, title, act })); }
   /** The place where her climb is now: the last checkpoint, or the very first page. */

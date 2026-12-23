@@ -55,7 +55,7 @@ export class Ui implements UiPort {
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
     this.book = new Book(this.desk, game); installSnaps(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
-    this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, out: () => { this.hand.dismiss(); game.back(); } });
+    this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, out: () => { this.hand.dismiss(); game.out(); } });
     this.giver = new Giver(this.desk, game);
     this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }), () => { void this.giver.show(); });
     if (settings.get().picture !== 'auto') applyQuality(app, settings.get().picture);

@@ -21,6 +21,8 @@ import type { Place } from './a1s2.place';
 import type { Sky, SkyKind } from './a1s2.sky';
 import { discU, discX, rayU, rayWho, runU, sandU } from './a1s2.stuff';
 
+/** The whole bronze disc of a mirror (1.72 m to its rim) takes the click and the leaf, not only the hollow in its middle: whoever hits its rim means it, and not the door behind it. */
+const disc = (x: number): { at: V3; r: number } => ({ at: [x, AT.mirror[1], AT.mirror[2] + 0.55], r: 1.8 });
 type Real = 'none' | 'day' | 'night' | 'both';
 type RGB = [number, number, number];
 
@@ -121,7 +123,7 @@ export class Shrine {
     const { g, ctx } = this, up = AT.mirror;
     // [3 to 7] the mirror. One hollow that takes any leaf, as often as she likes
     g.ring({
-      id: 'sky', at: [up[0], up[1], up[2] + 0.55], r: 0.86, drawn: false, stand: STAND, thing: 'big round mirror', when: () => !this.did.apart && !this.busy, soon: () => !this.did.apart && this.busy,
+      id: 'sky', at: [up[0], up[1], up[2] + 0.55], r: 0.86, foot: disc(0), drawn: false, stand: STAND, thing: 'big round mirror', when: () => !this.did.apart && !this.busy, soon: () => !this.did.apart && this.busy,
       wants: () => (!this.did.sun ? (g.has('日') ? ['日'] : null) : !this.did.moon ? (g.has('月') ? ['月'] : null) : !g.has('水') && this.real !== 'night' ? ['月'] : !g.has('火') && this.real !== 'day' ? ['日'] : null),
       signs: { 日: () => this.write('day'), 月: () => this.write('night'), 火: () => this.show('fire'), 水: () => this.show('sea'), 川: () => this.show('stars') },
       // anything else she knows: the disc does its best to be that for two seconds
@@ -163,7 +165,7 @@ export class Shrine {
     const { g, ctx } = this, up = AT.mirror;
     // [11, 12] two hollows side by side
     g.ring({
-      id: 'both', slots: [[-APART, up[1], up[2] + 0.55], [APART, up[1], up[2] + 0.55]], r: 0.86, drawn: false, stand: STAND, thing: 'pair of mirrors', when: () => this.did.apart && !this.did.met && !this.busy, soon: () => this.did.apart && !this.did.met && this.busy,
+      id: 'both', slots: [[-APART, up[1], up[2] + 0.55], [APART, up[1], up[2] + 0.55]], r: 0.86, foot: [disc(-APART), disc(APART)], drawn: false, stand: STAND, thing: 'pair of mirrors', when: () => this.did.apart && !this.did.met && !this.busy, soon: () => this.did.apart && !this.did.met && this.busy,
       wants: ['日', '月'], melt: 'ink', clue: { at: [0, SILL, BACK + 1], name: 'door' },
       makes: { 明: async (a) => { await this.bright(); a.ring.solved(); } },
       put: (sign, ring) => { const [a, b] = ring.hollows.save.in; if (a && b) return; if (sign === '日' && this.real !== 'day') void this.turn('day'); else if (sign === '月' && this.real !== 'night') void this.turn('night'); },
@@ -172,7 +174,10 @@ export class Shrine {
     });
 
     // While the sky is changing no leaf goes in. A click on a mirror is not lost, and it does not send her to the door behind it: her turn comes when the light is there.
-    const later = (id: string, dx: number, when: () => boolean) => ctx.interact({ id: `later:${id}`, at: [dx, up[1], up[2] + 0.5], r: 1.55, remote: true, quiet: true, priority: -0.4, when: () => this.busy && !this.did.met && when(), use: async () => { await ctx.until(() => !this.busy); const i = ctx.items.get(id); if (i?.active && !ctx.gone) void ctx.app.use(i); } });
+    const later = (id: string, dx: number, when: () => boolean): void => {
+      ctx.interact({ id: `later:${id}`, ...disc(dx), remote: true, quiet: true, priority: -0.4, when: () => this.busy && !this.did.met && when(), use: async () => { await ctx.until(() => !this.busy); const i = ctx.items.get(id); if (i?.active && !ctx.gone) void ctx.app.use(i); } });
+      const t = g.targets.find((x) => x.id === id); if (t) g.alias(`later:${id}`, t);
+    };
     later('ring:sky', 0, () => !this.did.apart); later('ring:both/0', -APART, () => this.did.apart); later('ring:both/1', APART, () => this.did.apart);
 
     // a secret: from the mossy stone the sun stands in the middle of the pine

@@ -6,6 +6,7 @@
 //   node tools/bot.mjs a1s1 --reload        the same, but the page is reloaded after every step: nothing may be lost
 //   node tools/bot.mjs a1s1 --touch         with a finger instead of a mouse (and without any key: she traces the strokes, walks by taps)
 //   node tools/bot.mjs a1s1 --no-keys       the same with a mouse: nothing but the left button
+//   node tools/bot.mjs a1s1 --first hand    every leaf comes out of the bag before the thing is clicked; --first drag: she drags it there
 //   node tools/bot.mjs a1s1 --size 1280x720 window size (default 1280x720)
 //   node tools/bot.mjs a1s1 --shots dir     a picture after every step   --film: also one every second in between
 //   node tools/bot.mjs a1s1 --random 20     hangs leaves blindly, 20 times from the start: how many tries does each set of tags take?
@@ -91,7 +92,7 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
     doubles: () => page.evaluate(`(${doubles})({ app: __k.app, stage: __k.game?.stage, ink: __k.ink })`),
     call: (name, a) => page.evaluate(([n, x]) => {
       const k = window.__k, g = k.game;
-      switch (n) { case 'join': return g.join(x); case 'walk': void k.app.player.walkTo(x); return null; case 'knows': return g.lex.knows(x); case 'save': k.store.save(); return null; case 'ground': { const a = k.app, y = a.ctx.nav.level(x[0], x[1], a.player.pos.y), s = { x: 0, y: 0 }; a.cam.project(x[0], Number.isNaN(y) ? a.player.pos.y : y, x[1], s); return s; } case 'signs': return g.lex.ledger(); case 'rows': return g.diary.rows(); default: throw new Error(n); }
+      switch (n) { case 'join': return g.join(x); case 'hold': g.hold(x); return null; case 'walk': void k.app.player.walkTo(x); return null; case 'knows': return g.lex.knows(x); case 'save': k.store.save(); return null; case 'ground': { const a = k.app, y = a.ctx.nav.level(x[0], x[1], a.player.pos.y), s = { x: 0, y: 0 }; a.cam.project(x[0], Number.isNaN(y) ? a.player.pos.y : y, x[1], s); return s; } case 'signs': return g.lex.ledger(); case 'rows': return g.diary.rows(); default: throw new Error(n); }
     }, [name, a]),
     saved: () => page.evaluate(() => Object.entries(localStorage)),
     /** Another climb: the page opens again with this save, as if she had stopped there. */

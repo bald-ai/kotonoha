@@ -17,3 +17,19 @@ test('the workshop can be played, and a reload in the middle loses nothing', { t
   assert.deepEqual(errors(b), []); await b.close();
   assert.ok(b.read.some((l) => /label\s+木\s+tree/.test(l)), 'the label of 木 was shown'); assert.ok(b.read.some((l) => /narrator/.test(l)), 'somebody said something about the wrong answer');
 });
+test('the mark that leads out of a close view leads out at once, and the leaf goes with her; Esc goes one step at a time', { timeout: 240000 }, async () => {
+  const at = async (b) => { const g = (await b.st()).game; return [!!g.looking, g.hand]; };
+  const b = await open('a1s1');
+  await play(b, 'a1s1', { until: 2 }); // the first leaf: she stands on the looking stone and holds it
+  assert.deepEqual(await at(b), [true, '山']);
+  await b.dom('leave'); await b.step(1.2);
+  assert.deepEqual(await at(b), [false, '山']);
+  await b.do('hang 山 mountain/peak'); // and it hangs without a question
+  assert.deepEqual((await b.st()).game.sets.find((s) => s.id === 'mountain').on, { peak: '山' });
+  assert.deepEqual(errors(b), []); await b.close();
+  const c = await open('a1s1');
+  await play(c, 'a1s1', { until: 2 });
+  await c.key('Escape'); await c.step(0.5); assert.deepEqual(await at(c), [true, null]);
+  await c.key('Escape'); await c.step(1.2); assert.deepEqual(await at(c), [false, null]);
+  assert.deepEqual(errors(c), []); await c.close();
+});

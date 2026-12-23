@@ -236,7 +236,7 @@ export interface UiPort {
   readCard(c: ReadCard | null): void;
   /** A line at the lower edge that STAYS until it is replaced or taken away (null). Two texts: the second takes the place of the first after a moment. */
   caption(text: string | readonly [string, string] | null): void;
-  /** She is in a close view (a looking stone, a pool): show the mark that leads out of it, or take it away. Pressing it asks game.back(). */
+  /** She is in a close view (a looking stone, a pool): show the mark that leads out of it, or take it away. Pressing it asks game.out(). */
   wayOut(on: boolean): void;
 }
 // Not here: the writing sheet. It belongs to the ink team (ink.write) and draws itself over the picture.
@@ -304,6 +304,8 @@ export interface GamePort {
   askHelp(): void;
   /** Esc was pressed and no question is open. True when the game had something of its own to leave first (a leaf in the hand, a looking stone): then no rest page. */
   back(): boolean;
+  /** The mark that leads out of a close view: out means out, and the leaf in her hand goes with her. (Esc goes one step at a time.) */
+  out(): void;
 
   // ── the climb
   /** new = first visit · going = there is a saved climb · done = she has read the letter */

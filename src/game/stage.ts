@@ -62,7 +62,7 @@ export interface Target {
   readonly name?: string;
   readonly stand?: V2;
   readonly only?: readonly string[];
-  /** A second place that takes the same click: the stones on the ground under a leaf in the air. */
+  /** A second place that takes the same click and the same leaf: the stones on the ground under a leaf in the air, a disc that is larger than its hollow. */
   readonly foot?: { readonly pos: Vector3; readonly r: number };
   readonly purpose: 'hang' | 'set' | 'give' | 'change';
   /** The puzzle it belongs to is solved. */
@@ -247,9 +247,11 @@ export class Stage {
   /** Something Japanese was in front of her without a sign object: a shadow on the sand, a puppet play. */
   saw(text: string, where: string, o: { heard?: boolean; words?: readonly string[] } = {}): void { game.lex.see(text, `${this.place}:${where}`, o); }
 
+  /** Another thing one can click that means this target: the leaf in her hand and the one she drags go there, too. (Without it they would be a joke, or fly home.) */
+  alias(id: string, t: Target): void { this.things.set(id, t); }
   /** Register anything that takes leaves. Sets and rings do it themselves. */
   addTarget(t: Target): Target {
-    this.targets.push(t); this.things.set(t.id, t);
+    this.targets.push(t); this.things.set(t.id, t); if (t.foot) this.alias(`${t.id}:foot`, t);
     this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
     if (t.foot) this.ctx.interact({ id: `${t.id}:foot`, at: { pos: t.foot.pos }, lift: 0, r: t.foot.r, remote: true, pointer: true, quiet: true, priority: 0.1, when: () => t.active(), use: () => { this.touch(t); } });
     return t;
@@ -264,7 +266,7 @@ export class Stage {
   spotOf(item: string): string | null { for (const t of this.targets) if (t.current() === item) return t.id; return null; }
   targetAt(x: number, y: number): Target | null {
     const c = this.ctx, i = c.items.pick(x, y, c.cam, c.app.input.touch), t = i && this.things.get(i.id);
-    return t && t.active() ? t : (this.looking?.tag && this.looking.tag.active() && this.looking.covers(x, y) ? this.looking.tag : null);
+    return t && (t.active() || t.soon?.()) ? t : (this.looking?.tag && this.looking.tag.active() && this.looking.covers(x, y) ? this.looking.tag : null);
   }
   /** Something asks for this sign with a tag here, so only the wind may confirm it. */
   asksFor(sign: string): boolean { return this.sets.some((s) => !s.done && s.def.tags.some((t) => ([] as string[]).concat(t.is as string | string[]).includes(sign))); }
@@ -282,7 +284,7 @@ export class Stage {
     const view = this.looking?.tag;                       // the use key on a looking stone means the one tag in that view, whatever stands next to her
     if (x < 0 && view?.active()) { if (held) { game.hold(null); void this.bring(view, held); } else if (!this.asking) void this.choose(view); return true; }
     if (held) {
-      if (t?.active()) { game.hold(null); void this.bring(t, held); return true; }
+      if (t && (t.active() || t.soon?.())) { game.hold(null); void this.bring(t, held); return true; } // (soon: it waits in front of it)
       if (i?.def.given?.(held)) return true;              // it has answered: "no, not me". The leaf is still in her hand
       const only = this.looking?.tag;
       // In a view with one tag the thing she looks at means the tag, too: where the sign lies. Anywhere else nobody guesses for her: the leaf stays in her hand, the tag stirs.

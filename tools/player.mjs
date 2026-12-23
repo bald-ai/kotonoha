@@ -90,8 +90,13 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'take': await b.click(`leaf:${a[0]}`); break;
       case 'use': await b.click(a[0]); break;
       case 'hang': case 'put': case 'give': {
+        let id = await b.find(a[1], verb === 'hang' ? ['tag', 'slip'] : verb === 'put' ? ['ring'] : ['give']);
+        // The other two ways (--first hand, --first drag): the leaf comes out of the bag before anything is clicked, or she drags it. And if the thing has stones on the ground that mean it too, then onto those.
+        if (b.first) { for (let k = 0; k < 40 && !(await st()).items.some((i) => i.id === id && i.active); k++) await step(0.5); const l = (await st()).items, i = l.find((x) => x.id === id), low = l.find((x) => x.id === `${id}:foot` && x.active); if (i && low && Math.hypot(low.x - i.x, low.y - i.y) > 12) id = low.id; }
+        if (b.first === 'drag') { await b.drag(a[0], () => b.spot(id)); await step(0.2); break; }
+        if (b.first === 'hand') { const p = await b.spot(id); await b.call('hold', a[0]); await b.tap(p.x, p.y); await step(0.2); break; } // (in this order: a click on the ground on the way there would put it away)
         const held = (await st()).game?.hand === a[0]; // a leaf in her hand goes straight to what she clicks, without the fan
-        await b.click(await b.find(a[1], verb === 'hang' ? ['tag', 'slip'] : verb === 'put' ? ['ring'] : ['give'])); await step(0.2); if (!held) await b.dom(`leaf:${a[0]}`); break;
+        await b.click(id); await step(0.2); if (!held) await b.dom(`leaf:${a[0]}`); break;
       }
       case 'back': await b.click(await b.find(a[0], ['tag', 'slip', 'ring'])); await step(0.2); await b.dom('back'); break;
       case 'drag': { const id = await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.drag(a[0], () => b.spot(id)); break; }
@@ -267,8 +272,8 @@ export async function climb(b, o, say) {
   return total;
 }
 /** The command line that both players share. session(scene, { fresh }) opens a game; needs(…) loads src/game/sets.ts. Returns the exit code. */
-export async function command(o, { name, session, sets, say = (...a) => console.log(...a) }) {
-  const vsay = o.verbose ? say : undefined, result = {}; let code = 0;
+export async function command(o, { name, session: open, sets, say = (...a) => console.log(...a) }) {
+  const vsay = o.verbose ? say : undefined, result = {}, session = async (...a) => Object.assign(await open(...a), { first: o.first }); let code = 0;
   try {
     if (o.all) {
       const b = await session(null, { fresh: false }); if (o.load) await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load), 'utf8'))));

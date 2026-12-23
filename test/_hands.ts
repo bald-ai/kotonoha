@@ -80,7 +80,7 @@ export class Hands implements UiPort {
     await this.app.script.wait(c.kind === 'act' ? 2.5 + reading(`${c.title} ${c.line ?? ''}`) : 4.6 + c.title.length * 0.03);
   }
   readCard(c: ReadCard | null): void { if (c) this.note('reads', `${c.base} ${c.kana ?? ''} ${c.meaning}`); }
-  wayOut(on: boolean): void { const i = this.open.findIndex((o) => o.name === 'close view'); if (i >= 0) this.open.splice(i, 1); if (on) this.open.unshift({ name: 'close view', keys: { leave: () => { this.dismiss(); this.game.back(); } } }); }
+  wayOut(on: boolean): void { const i = this.open.findIndex((o) => o.name === 'close view'); if (i >= 0) this.open.splice(i, 1); if (on) this.open.unshift({ name: 'close view', keys: { leave: () => { this.dismiss(); this.game.out(); } } }); }
   caption(t: string | readonly [string, string] | null): void { if (t) this.note('caption', typeof t === 'string' ? t : t.join('  →  ')); }
 
   // the cover, for src/game/front.ts

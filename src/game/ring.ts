@@ -28,6 +28,7 @@ import { v3, whereTo, type Puzzle, type Stage, type Target, type Where } from '.
 
 export interface RingAct { /** false right after a reload: jump to the end, no show. */ readonly live: boolean; readonly ring: Ring; readonly sign: string }
 type Act = (a: RingAct) => void | Promise<void>;
+interface Foot { readonly at: Where; readonly r?: number }
 export interface RingDef {
   id: string;
   /** Middle of the ring, for one hollow. */
@@ -70,8 +71,8 @@ export interface RingDef {
   soon?: () => boolean;
   /** Radius in metres. Default 0.42. */
   r?: number;
-  /** The leaf hangs above, but the thing one wants to click is on the ground: a second place that takes the same click. */
-  foot?: { readonly at: Where; readonly r?: number };
+  /** The leaf hangs above, but the thing one wants to click is on the ground, or it is larger than the hollow: a second place that takes the same click and the same leaf. For several hollows one each. */
+  foot?: Foot | readonly Foot[];
   /** false: you draw the ring yourself. */
   drawn?: boolean;
   stand?: V2;
@@ -99,7 +100,7 @@ class Slot implements Target {
     this.id = ring.def.slots ? `ring:${ring.def.id}/${n}` : `ring:${ring.def.id}`; this.size = (ring.def.r ?? 0.42) * 1.35; this.r = Math.max(0.55, (ring.def.r ?? 0.42) * 1.1);
     if (ring.def.stand) this.stand = ring.def.stand;
     if (ring.def.only) this.only = ring.def.only;
-    if (ring.def.foot && n === 0) { const v = new Vector3(); whereTo(ring.def.foot.at, v); this.foot = { pos: v, r: ring.def.foot.r ?? 0.9 }; }
+    const l = ring.def.foot, f = !l ? undefined : 'length' in l ? l[n] : n === 0 ? l : undefined; if (f) { const v = new Vector3(); whereTo(f.at, v); this.foot = { pos: v, r: f.r ?? 0.9 }; }
     whereTo(at, this.pos);
   }
   /** The stem: half a leaf above the middle. */
