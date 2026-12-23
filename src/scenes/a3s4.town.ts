@@ -84,7 +84,7 @@ export const STALL_LOOKS: readonly StallLook[] = [
   { cloth: '#dba14a', cloth2: '#8c3b2a', roof: 1, wood: WOOD }, { cloth: '#6d5a96', cloth2: '#f1e6cf', roof: 2, wood: WOOD_L },
 ];
 /** Local places on a small stall, facing +Z. */
-export const STALL = { w: 2.3, sign: [0, 2.98, 0.98] as V3, screen: [0, 1.52, -0.28] as V3, screenW: 1.72, screenH: 1.2, sale: [0.86, 1.02, 0.74] as V3 };
+export const STALL = { w: 1.98, sign: [0, 2.98, 0.98] as V3, screen: [0, 1.52, -0.28] as V3, screenW: 1.5, screenH: 1.16, sale: [0.7, 1.02, 0.74] as V3 };
 
 export function smallStall(g: Geo, look: StallLook, seed: number): void {
   const W = STALL.w, r = rng(seed * 7 + 1);
@@ -111,10 +111,10 @@ export function smallStall(g: Geo, look: StallLook, seed: number): void {
   }
   valance(g, W + 0.34, 0.34, look.cloth, look.cloth2, 8).move(0, yf + 0.02, zf + 0.03);
   // the rail for the sign
-  for (const s of [-1, 1]) { g.rod([s * 0.86, 2.4, 0.95], [s * 0.86, 3.24, 0.95], 0.028, { color: IRON, kind: 'metal' }); }
+  for (const s of [-1, 1]) { g.rod([s * 0.8, 2.4, 0.95], [s * 0.8, 3.24, 0.95], 0.028, { color: IRON, kind: 'metal' }); }
   g.rod([-1.06, 3.24, 0.95], [1.06, 3.24, 0.95], 0.034, { color: IRON, kind: 'metal' });
   // goods on the counter: boxes, jars, a folded cloth
-  for (let i = 0; i < 4; i++) { const x = -0.86 + i * 0.44 + r.range(-0.05, 0.05), k = r.int(0, 2); if (i === 3) break; if (k === 0) g.box(r.range(0.2, 0.3), r.range(0.1, 0.2), 0.2, { bevel: 0.015, color: r.pick([look.cloth2, WOOD_L, look.cloth]), kind: 'wood', line: 'thin' }).rotY(r.range(-0.3, 0.3)).move(x, 1.025, 0.6); else if (k === 1) { g.cyl(0.07, 0.075, 0.17, { sides: 9, color: r.pick(['#dfe6ea', look.cloth, '#e2b765']), line: 'thin' }).move(x, 1.025, 0.58); g.cyl(0.05, 0.05, 0.035, { sides: 8, color: WOOD_D, line: 'thin' }).move(x, 1.195, 0.58); } else g.sphere(0.1, { seg: 9, color: r.pick(['#cf4c28', '#e67c35', '#4f9d7e']), line: 'thin' }).move(x, 1.115, 0.58); }
+  for (let i = 0; i < 4; i++) { const x = -0.76 + i * 0.4 + r.range(-0.05, 0.05), k = r.int(0, 2); if (i === 3) break; if (k === 0) g.box(r.range(0.2, 0.3), r.range(0.1, 0.2), 0.2, { bevel: 0.015, color: r.pick([look.cloth2, WOOD_L, look.cloth]), kind: 'wood', line: 'thin' }).rotY(r.range(-0.3, 0.3)).move(x, 1.025, 0.6); else if (k === 1) { g.cyl(0.07, 0.075, 0.17, { sides: 9, color: r.pick(['#dfe6ea', look.cloth, '#e2b765']), line: 'thin' }).move(x, 1.025, 0.58); g.cyl(0.05, 0.05, 0.035, { sides: 8, color: WOOD_D, line: 'thin' }).move(x, 1.195, 0.58); } else g.sphere(0.1, { seg: 9, color: r.pick(['#cf4c28', '#e67c35', '#4f9d7e']), line: 'thin' }).move(x, 1.115, 0.58); }
 }
 
 // ───────────────────────────────────────────────────────────── the six stalls on the terrace
@@ -122,13 +122,14 @@ export function smallStall(g: Geo, look: StallLook, seed: number): void {
 /** World place of a point on stall i. */
 export function onStall(i: number, p: V3): V3 {
   const [x, z] = P.stalls[i], a = stallYaw(i), c = Math.cos(a), s = Math.sin(a);
-  return [x + p[0] * c + p[2] * s, P.terrace + p[1], z - p[0] * s + p[2] * c];
+  return [x + p[0] * c + p[2] * s, stallY(i) + p[1], z - p[0] * s + p[2] * c];
 }
-export const stallYaw = (i: number): number => -P.stalls[i][0] * 0.032;
+export const stallYaw = (i: number): number => -P.stalls[i][0] * 0.03;
+export const stallY = (_i: number): number => P.terrace;
 export function stalls(ctx: SceneCtx, n: number): void {
   const g = ctx.geo(21);
   g.paint({ word: C.stalls });
-  for (let i = 0; i < n; i++) g.group(() => smallStall(g, STALL_LOOKS[i], i + 1)).rotY(stallYaw(i)).move(P.stalls[i][0], P.terrace, P.stalls[i][1]);
+  for (let i = 0; i < n; i++) g.group(() => smallStall(g, STALL_LOOKS[i], i + 1)).rotY(stallYaw(i)).move(P.stalls[i][0], stallY(i), P.stalls[i][1]);
   ctx.add(g);
 }
 
@@ -180,15 +181,15 @@ export function moka(ctx: SceneCtx): void {
 }
 
 /** The order board: four rows. Frame of old wood, dark slate inside. Rows are written by a3s4.orders.ts. */
-export const BOARD = { w: 3.5, h: 2.36, rowY: [2.52, 2.0, 1.48, 0.96], at: [-6.15, 0, -2.75] as V3, yaw: 0.16 };
+export const BOARD = { w: 3.4, h: 1.74, rowY: [1.93, 1.51, 1.09, 0.67], at: [-6.15, 0, -2.75] as V3, yaw: 0.16 };
 export const onBoard = (p: V3): V3 => toWorld(BOARD.at, BOARD.yaw, p);
 export function board(g: Geo): void {
   g.group(() => {
-    for (const s of [-1, 1]) { g.box(0.14, 3.0, 0.14, { color: WOOD_D, kind: 'wood', bevel: 0.02 }).move(s * (BOARD.w / 2 + 0.1), 0, 0); }
-    g.box(BOARD.w + 0.12, BOARD.h, 0.1, { color: INK.slate, kind: 'stone', bevel: 0.02, line: 'bold' }).move(0, 0.62, 0);
-    for (const y of [0.56, 2.94]) g.box(BOARD.w + 0.36, 0.13, 0.18, { color: WOOD, kind: 'wood', bevel: 0.025 }).move(0, y, 0.01);
-    for (const y of [2.27, 1.75, 1.23]) g.box(BOARD.w - 0.1, 0.02, 0.02, { color: '#8d9298', line: 'thin' }).move(0, y - 0.01, 0.055);
-    snowSlab(g, BOARD.w + 0.6, 0.42, 0.2, { seed: 9 }).move(0, 3.06, 0);
+    for (const s of [-1, 1]) { g.box(0.14, 2.2, 0.14, { color: WOOD_D, kind: 'wood', bevel: 0.02 }).move(s * (BOARD.w / 2 + 0.1), 0, 0); }
+    g.box(BOARD.w + 0.12, BOARD.h, 0.1, { color: INK.slate, kind: 'stone', bevel: 0.02, line: 'bold' }).move(0, 0.42, 0);
+    for (const y of [0.36, 2.12]) g.box(BOARD.w + 0.36, 0.11, 0.18, { color: WOOD, kind: 'wood', bevel: 0.025 }).move(0, y, 0.01);
+    for (const y of [1.72, 1.3, 0.88]) g.box(BOARD.w - 0.1, 0.02, 0.02, { color: '#8d9298', line: 'thin' }).move(0, y - 0.01, 0.055);
+    snowSlab(g, BOARD.w + 0.6, 0.42, 0.16, { seed: 9 }).move(0, 2.22, 0);
   }).rotY(BOARD.yaw).at(BOARD.at);
 }
 

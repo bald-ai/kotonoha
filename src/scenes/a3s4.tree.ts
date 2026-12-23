@@ -7,15 +7,15 @@ import { worldMaterial } from '../core/materials';
 import { clamp, curve, lerp, noise2, rng, smoothstep, TAU, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
 import { C, P } from './a3s4.plan';
-import { G, SHINE, type Lamp, type LampLetters, type Lights } from './a3s4.lamps';
+import { G, perStage, type Lamp, type LampLetters, type Lights } from './a3s4.lamps';
 
 const H = P.treeH, R = P.treeR, Y0 = 0.95;
 /** Radius of the outline at height y (above the ground). */
 export const skirt = (y: number): number => { const t = clamp((y - Y0) / (H - Y0), 0, 1); return R * Math.pow(1 - t, 0.92) * (1 + 0.05 * Math.sin(t * 34)) + 0.06; };
 const TURNS = 11.5;
-/** Point on the spiral of lamps, t = 0 at the foot .. 1 under the star. */
+/** Point on the spiral of lamps, t = 0 under the star .. 1 at the foot: the light pours down. */
 export function spiral(t: number, out = 0.1): V3 {
-  const u = 1 - Math.pow(1 - t, 0.62), y = lerp(Y0 + 0.12, H - 0.75, u), a = u * TAU * TURNS * (0.62 + 0.38 * u) + 1.2, r = skirt(y) + out;
+  const u = 1 - Math.pow(t, 0.62), y = lerp(Y0 + 0.12, H - 0.75, u), a = u * TAU * TURNS * (0.62 + 0.38 * u) + 1.2, r = skirt(y) + out;
   return [P.tree[0] + Math.sin(a) * r, y - 0.05 * Math.sin(a * 3), P.tree[2] + Math.cos(a) * r];
 }
 
@@ -24,8 +24,8 @@ export class Fir {
   /** How warm the boughs are, and up to which height the lamps burn. */
   readonly u = { uFir: { value: new Float32Array([0, 0]) } };
   constructor(readonly ctx: SceneCtx) {}
-  /** The light has climbed this far (0..1); `k` = strength. */
-  warm(run: number, k = 1): void { this.u.uFir.value[0] = k; this.u.uFir.value[1] = spiral(Math.max(0, Math.min(1, run)))[1] + 0.25; }
+  /** The light has run down this far (0 = only the star, 1 = to the snow); `k` = strength. */
+  warm(run: number, k = 1): void { this.u.uFir.value[0] = k; this.u.uFir.value[1] = spiral(Math.max(0, Math.min(1, run)))[1] - 0.25; }
 
   async build(L: Lights, letters: LampLetters): Promise<void> {
     const { ctx } = this, n = new Nature(ctx, { word: C.tree, season: 'winter' }), g = n.g, r = rng(41);
@@ -51,24 +51,22 @@ export class Fir {
       }
       g.cone(0.13, 0.9, { sides: 7, color: '#2a6a56', kind: 'foliage' }).move(0, H - 0.95, 0);
     });
-    const mat = worldMaterial({ uniforms: this.u, head: 'uniform float uFir[2];', surface: 'vec3 own = C;', frag: FIR });
-    mat.fragmentShader = mat.fragmentShader.replace('float luma(vec3 c)', () => `${SHINE}\nfloat luma(vec3 c)`);
+    const mat = perStage(worldMaterial({ uniforms: this.u, head: '//FIR', surface: 'vec3 own = C;', frag: FIR }), '//FIR', '', 'uniform float uFir[2];');
     ctx.add(g, { material: ctx.own(mat) }); n.needle.mesh(ctx); n.ink.mesh(ctx);
     await ctx.breathe();
 
     // the bulbs
     const N = 380, hues = ['#ffcf7a', '#ffcf7a', '#ffd98c', '#ffb455', '#ff9e63', '#ffe6b0'];
-    for (let i = 0; i < N; i++) { const t = i / (N - 1), p = spiral(t, 0.10 + 0.05 * Math.sin(i * 2.1)); if (p[2] < P.tree[2] - skirt(p[1]) * 0.45) continue; L.bulb(p, G.tree, { t: Math.max(0.0005, t), color: hues[(i * 7) % hues.length], size: lerp(0.085, 0.062, t) * (i % 5 === 0 ? 1.25 : 1), glow: 0.40, word: C.tree }); }
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), p = spiral(t, 0.10 + 0.05 * Math.sin(i * 2.1)); if (p[2] < P.tree[2] - skirt(p[1]) * 0.45) continue; L.bulb(p, G.tree, { t: Math.max(0.0005, t), color: hues[(i * 7) % hues.length], size: lerp(0.062, 0.085, t) * (i % 5 === 0 ? 1.25 : 1), glow: 0.40, word: C.tree }); }
 
-    // the garland: one lamp per sign, climbing across the front
-    const word = [...'メリークリスマス'];
-    word.forEach((c, i) => {
-      const k = i / (word.length - 1), y = lerp(2.55, 7.0, k), a = lerp(-1.02, 0.95, k), rr = skirt(y) + 0.34;
-      this.garland.push(letters.add(c, { at: [P.tree[0] + Math.sin(a) * rr, y, P.tree[2] + Math.cos(a) * rr], yaw: a * 0.72, size: lerp(0.86, 0.72, k), word: C.tree, color: i % 2 ? '#ffb24d' : '#ff8f5a' }));
-    });
-    const rope: V3[] = []; for (let i = 0; i <= 40; i++) { const k = i / 40, y = lerp(2.55, 7.0, k) + 0.44 - 0.12 * Math.abs(Math.sin(k * 7 * Math.PI)), a = lerp(-1.02, 0.95, k), rr = skirt(y) + 0.28; rope.push([Math.sin(a) * rr, y, P.tree[2] + Math.cos(a) * rr]); }
+    // the garland, two rings across the front, read from the top: メリー, then クリスマス
     const s = ctx.geo(92);
-    s.tube(rope, 0.026, { sides: 4, color: '#3d3f4a', word: C.tree, line: 'thin' });
+    for (const [text, y0, y1, a0, a1, size] of [['メリー', 6.35, 6.0, -0.72, 0.62, 0.86], ['クリスマス', 3.55, 3.0, -0.88, 0.84, 0.94]] as const) {
+      const cs = [...text], at = (k: number, out: number, up: number): V3 => { const a = lerp(a0, a1, k), y = lerp(y0, y1, k) - Math.sin(k * Math.PI) * 0.34 + up, rr = skirt(y) + out; return [P.tree[0] + Math.sin(a) * rr, y, P.tree[2] + Math.cos(a) * rr]; };
+      cs.forEach((c, i) => { const k = i / (cs.length - 1); this.garland.push(letters.add(c, { at: at(k, 0.36, 0), yaw: lerp(a0, a1, k) * 0.55, size, word: C.tree, color: i % 2 ? '#ffb24d' : '#ff8f5a' })); });
+      const rope: V3[] = []; for (let i = -4; i <= 34; i++) { const k = i / 30; rope.push(at(k, 0.27, 0.5 - 0.16 * Math.sin(((k * (cs.length - 1)) % 1 + 1) % 1 * Math.PI))); }
+      s.tube(rope, 0.028, { sides: 4, color: '#3d3f4a', word: C.tree, line: 'thin' });
+    }
     ctx.add(s, { shadow: false });
 
     // the star: five points, a little fat, gold leaf
@@ -92,6 +90,6 @@ if (kind == 1) {
   float sn = smoothstep(.42, .86, vUv.y + (nf.g - .5) * .9 + (nz.r - .5) * .5) * smoothstep(.35, .72, N.y) * uNight.y;
   C = mix(own, vec3(.97, .98, 1.), sn);
   tone = max(tone * .8, .72 * pow(1. - luma(own), 1.5) * (1. - sn) * (.8 + .4 * nz.r));
-  float gl = uFir[0] * smoothstep(uFir[1] + .55, uFir[1] - .35, W.y) * uNight.x;
+  float gl = uFir[0] * smoothstep(uFir[1] - .55, uFir[1] + .35, W.y) * uNight.x;
   if (gl > 0.) { float sp = .55 + .9 * smoothstep(.35, .05, nf.b); C = mix(C, shine(mix(own * vec3(2.1, 2.3, 1.7), vec3(1., .80, .50), sn * .85) * sp, N, W), gl * .80); tone *= 1. - .35 * gl; }
 }`;

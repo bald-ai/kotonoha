@@ -34,7 +34,8 @@ vec3 shine(vec3 w, vec3 N, vec3 W) {
   float m = max(w.r, max(w.g, w.b)); vec3 l = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.) + lanterns(W, N);
   return mix(w, w / (1.30 - .45 * min(m, 1.9)) / max(l, vec3(.03)), uNight.x);
 }`;
-const perStage = (m: RawShaderMaterial, tag: string, v: string, f: string): RawShaderMaterial => { m.vertexShader = m.vertexShader.replace(tag, () => v); m.fragmentShader = m.fragmentShader.replace(tag, () => f); return m; };
+/** The hooks of worldMaterial() go into both stages; this fills in what each of them needs, and shine(). Never search the engine's own GLSL: the build minifies it. */
+export const perStage = (m: RawShaderMaterial, tag: string, v: string, f: string): RawShaderMaterial => { m.vertexShader = m.vertexShader.replace(tag, () => v); m.fragmentShader = m.fragmentShader.replace(tag, () => f + SHINE); return m; };
 
 export class Lights {
   /** Brightness of every group. */
@@ -61,7 +62,6 @@ export class Lights {
     const { ctx } = this;
     if (this.paper.nv) {
       const m = perStage(worldMaterial({ head: '//LAMP', uniforms: this.u, vert: 'vG = uv;', surface: 'vec3 own = C;', frag: PAPER_SURF }), '//LAMP', 'out vec2 vG;', `in vec2 vG; uniform float uOn[${N}]; uniform float uRun[${N}];`);
-      m.fragmentShader = m.fragmentShader.replace('float luma(vec3 c)', () => `${SHINE}\nfloat luma(vec3 c)`);
       ctx.add(this.paper, { material: ctx.own(m), shadow: false });
     }
     const n = this.bulbs.length / 10;
@@ -69,8 +69,7 @@ export class Lights {
       const g = new Geo(82); g.ico(1, 1, { kind: 'paper', line: 'thin' });
       const mesh = ctx.instances(g, Array.from({ length: n }, (_, i) => ({ at: [this.bulbs[i * 10], this.bulbs[i * 10 + 1], this.bulbs[i * 10 + 2]] as V3, scale: this.bulbs[i * 10 + 3], word: this.bulbs[i * 10 + 9] })), {
         shadow: false, material: ctx.own((() => {
-          const m = perStage(worldMaterial({ inst: true, head: '//LAMP', uniforms: this.u, vert: BULB_VERT, frag: BULB_SURF }), '//LAMP', `in vec4 iBulb; out vec4 vB; uniform float uOn[${N}]; uniform float uRun[${N}];`, 'in vec4 vB;');
-          m.fragmentShader = m.fragmentShader.replace('float luma(vec3 c)', () => `${SHINE}\nfloat luma(vec3 c)`); return m;
+          const m = perStage(worldMaterial({ inst: true, head: '//LAMP', uniforms: this.u, vert: BULB_VERT, frag: BULB_SURF }), '//LAMP', `in vec4 iBulb; out vec4 vB; uniform float uOn[${N}]; uniform float uRun[${N}];`, 'in vec4 vB;'); return m;
         })()),
       });
       const a = new Float32Array(n * 4), col = new Float32Array(n * 4);
@@ -163,7 +162,6 @@ export class LampLetters {
     g.lathe([[0, -0.14], [0.3, -0.12], [0.47, 0]], { sides: 14, color: '#8a5c3c', kind: 'metal', line: 'thin' }).rotX(Math.PI / 2);
     g.cyl(0.09, 0.09, 0.09, { sides: 8, color: '#8a5c3c', kind: 'metal' }).move(0, 0.52, 0.0);
     const mat = perStage(worldMaterial({ inst: true, head: '//LAMP', vert: 'vL = iLamp;', frag: LETTER_SURF }), '//LAMP', 'in vec4 iLamp; out vec4 vL;', 'in vec4 vL;');
-    mat.fragmentShader = mat.fragmentShader.replace('float luma(vec3 c)', () => `${SHINE}\nfloat luma(vec3 c)`);
     this.mesh = ctx.instances(g, Array.from({ length: capacity }, () => ({ at: [0, -60, 0] as V3 })), { shadow: false, material: ctx.own(mat) });
     this.mesh.frustumCulled = false; this.mesh.boundingSphere = new Sphere(new Vector3(), 1e4); this.mesh.count = 0;
     this.lamp = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4); this.mesh.geometry.setAttribute('iLamp', this.lamp);
