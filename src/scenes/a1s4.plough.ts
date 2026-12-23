@@ -1,0 +1,123 @@
+/**
+ * I-4, the great brush. She has looked down through the kite: two strokes are missing in the field. Now her pointer is the brush, and far below somebody very
+ * small runs along under it with a plough and throws up the earth. Strokes 3 and 4 of 田.
+ *
+ *   await new Furrows(ctx, …).draw(hooks)      resolves when both paths lie there
+ *
+ * The rules are those of the writing sheet (docs/INK.md): press and draw, lenient, nothing can go wrong. The plough stands at the beginning of the stroke and
+ * runs after the brush as fast as boots go. Space or Enter: it runs by itself. Esc: it is done at once. While nobody draws, a light shows the way.
+ */
+import { Mesh, PlaneGeometry, Vector3, type IUniform } from 'three';
+import { audio } from '../audio/index.ts';
+import type { Courier } from '../chars';
+import type { SceneCtx } from '../core/scene';
+import { fxMaterial, worldMaterial } from '../core/materials';
+import { fx } from '../fx';
+import { game } from '../game';
+import { ink } from '../ink/app';
+import { Geo, clamp, lerp, type V2 } from '../kit/geo';
+import { NEW, bank, type Words } from './a1s4.land';
+import { MIDDLE, SIDE, Y } from './a1s4.plan';
+
+const EARTH = '#8a5d3a', GRASS = '#a88352', o3 = new Vector3(), d3 = new Vector3();
+
+export class Furrows {
+  /** The two new banks. 0 = not there, 1 = whole. */
+  private readonly k: readonly [IUniform<number>, IUniform<number>] = [{ value: 0 }, { value: 0 }];
+  readonly meshes: readonly Mesh[];
+  private readonly guide: Mesh; private readonly g: { uK: IUniform<Float32Array> };
+  private readonly line: readonly (readonly V2[])[] = NEW; private readonly len: readonly number[];
+  constructor(readonly ctx: SceneCtx, w: Words) {
+    this.len = NEW.map((l) => l.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0));
+    this.meshes = NEW.map((l, i) => {
+      const g = ctx.geo(61 + i); bank(g, l, 0.44, Y.ridge, -0.04, { color: EARTH, grass: GRASS, word: w.field, seed: 11 + i, round: 0.3 });
+      const m = ctx.prop(g, { material: ctx.own(worldMaterial({ head: 'uniform float uK;', uniforms: { uK: this.k[i] }, vert: 'wp.y -= .42 * smoothstep(uK - .07, uK + .01, uv.x);', surface: 'if (vUv.x > uK) discard;' })), shadow: false });
+      m.visible = false; return m;
+    });
+    // ── the way to go: a pale red stroke, and a light that runs along it
+    const g = new Geo(63); for (const [i, l] of NEW.entries()) g.ribbon(l.map((p) => [p[0], Y.bank + 0.15, p[1]] as const), 0.62, { double: false, color: '#c4512d' }).paint({ shade: i ? 1 : 0 });
+    const uK = { value: new Float32Array([0, 0, 0, 0]) }; this.g = { uK }; const L = this.len;
+    this.guide = ctx.mesh(new Mesh(g.bake(), ctx.own(fxMaterial(/* glsl */ `precision highp float; in vec3 position; in vec4 color; in vec2 uv; uniform mat4 viewMatrix, projectionMatrix; out vec2 vP; flat out float vI; void main() { vP = uv; vI = color.a; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+      /* glsl */ `precision highp float; in vec2 vP; flat in float vI; uniform vec4 uK; uniform float uTime; layout(location = 0) out vec4 o; // which stroke, how far, how clear
+void main() { if (abs(vI - uK.x) > .5) discard; float L = vI > .5 ? ${L[1].toFixed(2)} : ${L[0].toFixed(2)}, s = vP.x / L, e = abs(vP.y - .5) * 2., edge = smoothstep(1., .72, e + .10 * sin(vP.x * 3.1) + .06 * sin(vP.x * 8.3)) * smoothstep(-.02, .02, s) * smoothstep(1.02, .97, s), run = fract(uTime * .42) * 1.5 - .15, lit = exp(-pow((s - run) * 7., 2.));
+  float a = edge * uK.z * step(uK.y, s) * (.40 + .55 * lit); vec3 c = mix(vec3(.80, .27, .14), vec3(1., .82, .50), lit * .7); o = vec4(c * a, a); }`, { uK, uTime: game.app ? (UT ??= timeOf(ctx)) : timeOf(ctx) }))), 'fx');
+    this.guide.visible = false; this.guide.frustumCulled = false;
+  }
+  /** After a reload: both are there. */
+  set(k: number): void { this.k[0].value = this.k[1].value = k; for (const m of this.meshes) m.visible = k > 0; }
+  /** Where stroke n is after a share k of its length, and which way it goes there. */
+  at(n: number, k: number, out: { x: number; z: number; yaw: number }): typeof out { const l = this.line[n], f = clamp(k, 0, 0.99999) * (l.length - 1), i = Math.floor(f), a = l[i], b = l[i + 1]; out.x = lerp(a[0], b[0], f - i); out.z = lerp(a[1], b[1], f - i); out.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); return out; }
+
+  /**
+   * The writing moment. `step` puts her and the plough where they are now, `begun(n)` when stroke n waits for its first touch, `done(n)` when it is ready.
+   * With "leave it to the fox" in the settings it draws by itself.
+   */
+  async draw(h: { move: (n: number, k: number, speed: number) => void; begun?: (n: number) => void; done?: (n: number) => void | Promise<void> }): Promise<void> {
+    const { ctx } = this, app = ctx.app, unlock = app.input.lock('write'), c = app.canvas, F = this.g.uK.value;
+    let down = false, auto = game.prefs.brush === 'skip', rush = false, px = -1, py = -1;
+    const at = (e: PointerEvent): void => { const r = c.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; };
+    const press = (e: PointerEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (e.button > 0) return; at(e); down = true; }, move = (e: PointerEvent): void => { e.stopImmediatePropagation(); if (down) at(e); }, up = (e: PointerEvent): void => { e.stopImmediatePropagation(); down = false; };
+    const key = (e: KeyboardEvent): void => { const w = e.key === ' ' || e.key === 'Enter', x = e.key === 'Escape'; if (!w && !x) return; e.preventDefault(); e.stopImmediatePropagation(); if (x) { if (e.type === 'keydown') rush = true; } else auto = e.type === 'keydown' || game.prefs.brush === 'skip'; };
+    const o = { capture: true, passive: false }, on = (f: 'addEventListener' | 'removeEventListener'): void => { c[f]('pointerdown', press as EventListener, o); c[f]('pointermove', move as EventListener, o); c[f]('pointerup', up as EventListener, o); c[f]('pointercancel', up as EventListener, o); window[f]('keydown', key as EventListener, true); window[f]('keyup', key as EventListener, true); };
+    on('addEventListener'); let over = false; const end = (): void => { if (over) return; over = true; on('removeEventListener'); unlock(); this.guide.visible = false; audio.brush(0); }; ctx.own({ dispose: end });
+    try {
+      for (let n = 0; n < 2; n++) {
+        let k = 0, v = 0, idle = 0, sound = 0; const L = this.len[n], u = this.k[n], m = this.meshes[n]; u.value = 0; m.visible = true; F[0] = n; F[1] = 0; this.guide.visible = true; h.begun?.(n); h.move(n, 0, 0);
+        const off = ctx.onUpdate((dt) => {
+          if (dt <= 0 || k >= 1) return;
+          let goal = k; if (auto || rush) goal = 1; else if (down) { const t = this.under(n, px, py); if (t > k - 0.12) goal = Math.max(k, t); }
+          idle = goal > k ? 0 : idle + dt; const far = (goal - k) * L, want = rush ? 40 : Math.min(auto ? 6.5 : 11, far * 9); v += (want - v) * Math.min(1, dt * (want > v ? 7 : 12));
+          k = Math.min(1, k + (v * dt) / L); if (k > 0.94 && (down || auto || rush || idle > 0.3)) k = Math.min(1, k + dt * 0.5);
+          u.value = k * 1.0001; F[1] = k; F[2] += ((idle > 0.25 || k < 0.01 ? 1 : 0.55) - F[2]) * Math.min(1, dt * 6); h.move(n, k, v);
+          audio.brush(Math.min(1, v / 9), (px / Math.max(1, app.width) - 0.5) * 0.6); sound -= v * dt; if (sound < 0 && v > 0.6) { sound = 1.1; audio.sfx('dig', { gain: 0.32, pitch: -3 + (k * 10) % 5 }); }
+        });
+        await ctx.until(() => k >= 1); off(); audio.brush(0); audio.sfx('inkdrop', { pitch: n * 3 }); this.guide.visible = false; await h.done?.(n); if (ctx.gone) return;
+      }
+    } finally { end(); }
+  }
+  /** The place on stroke n nearest to the pointer, or -1 when it is nowhere near. */
+  private under(n: number, x: number, y: number): number {
+    if (x < 0) return -1; this.ctx.cam.ray(x, y, o3, d3); if (d3.y > -0.05) return -1; const t = (Y.bank - o3.y) / d3.y, gx = o3.x + d3.x * t, gz = o3.z + d3.z * t, l = this.line[n]; let best = 1e9, at = -1;
+    for (let i = 0; i + 1 < l.length; i++) { const a = l[i], b = l[i + 1], ux = b[0] - a[0], uz = b[1] - a[1], q = clamp(((gx - a[0]) * ux + (gz - a[1]) * uz) / (ux * ux + uz * uz), 0, 1), e = (gx - a[0] - ux * q) ** 2 + (gz - a[1] - uz * q) ** 2; if (e < best) { best = e; at = (i + q) / (l.length - 1); } }
+    return best < 3.2 * 3.2 ? at : -1;
+  }
+}
+let UT: IUniform<number> | null = null;
+/** Time for a shader that is not one of the shared ones. */
+function timeOf(ctx: SceneCtx): IUniform<number> { const u = { value: 0 }; ctx.onUpdate((dt) => { u.value += dt; }); return u; }
+
+/**
+ * What one sees through the paper of the kite: its two bamboo sides at the edges of the picture, thin bones across, washi over everything between, and 男
+ * itself, pale, exactly on the valley.
+ */
+export class Through {
+  private readonly pane: Mesh; private readonly u: IUniform<Float32Array>; private readonly sign: ReturnType<typeof ink.signs>; private want = 0; private now = 0;
+  /** How clearly the painted sign stands over the valley, 0..1. */
+  pale = 0.30;
+  constructor(readonly ctx: SceneCtx) {
+    this.u = { value: new Float32Array([0, 0, 16 / 9, 0]) };
+    this.pane = ctx.mesh(new Mesh(new PlaneGeometry(2, 2), ctx.own(fxMaterial('precision highp float; in vec3 position; out vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0., 1.); }', /* glsl */ `precision highp float; in vec2 vP; uniform vec4 uP; layout(location = 0) out vec4 o; // on, sway, aspect, half width of the paper in half heights
+float rod(float d, float w) { return smoothstep(w, w * .55, abs(d)); }
+void main() { vec2 p = vec2(vP.x * uP.z, vP.y); p.x += uP.y * .02 * (1. + p.y); float w = uP.w, in_ = smoothstep(w + .004, w - .004, abs(p.x));
+  float f = .5 + .5 * sin(p.x * 140. + sin(p.y * 9.) * 3.), h = .5 + .5 * sin(p.y * 90. + sin(p.x * 7.) * 4.), wash = in_ * (.13 + .035 * f * h);
+  vec4 c = vec4(vec3(.985, .945, .84) * wash, wash); float bone = max(rod(p.x - w, .030), rod(p.x + w, .030)), thin = max(rod(p.x * .985 + p.y * w * .82, .010), rod(p.x * .985 - p.y * w * .82, .010)) * in_ * .16;
+  vec3 b = mix(vec3(.66, .50, .25), vec3(.90, .76, .46), smoothstep(-.03, .02, min(abs(p.x - w), abs(p.x + w)) - .012)); float knot = smoothstep(.012, .004, abs(abs(p.y - .1) - .52)); b *= 1. - .45 * knot;
+  c = mix(c, vec4(vec3(.45, .36, .22), 1.), thin); c = mix(c, vec4(b, 1.), bone); float shade = in_ * smoothstep(.16, .0, w - abs(p.x)) * .16; c.rgb *= 1. - shade; c.a = max(c.a, shade); o = c * uP.x; }`, { uP: this.u }))), 'fx');
+    this.pane.frustumCulled = false; this.pane.visible = false;
+    this.sign = ink.signs(ctx, 1, { big: true }); this.sign.add('男', { position: [MIDDLE[0], 2.2, MIDDLE[1]], size: SIDE, rotation: [-Math.SQRT1_2, 0, 0, Math.SQRT1_2], opacity: 0, color: [0.13, 0.11, 0.14], style: 'ink' });
+  }
+  show(on: boolean): void { this.want = on ? 1 : 0; }
+  private pale0 = -1;
+  update(dt: number): void {
+    this.now += (this.want - this.now) * Math.min(1, dt * (this.want ? 3.2 : 9)); if (Math.abs(this.want - this.now) < 0.004) this.now = this.want;
+    const a = this.u.value, c = this.ctx.app; a[0] = this.now; a[1] = Math.sin(this.ctx.time * 0.8); a[2] = c.width / c.height; a[3] = 1.52; const v = this.now > 0.01; if (this.pane.visible !== v) this.pane.visible = v;
+    const s = this.now * this.pale; if (Math.abs(s - this.pale0) > 0.002) { this.pale0 = s; this.sign.setOpacity(0, s); }
+  }
+}
+
+/** Earth flies where the plough goes. */
+export function soil(x: number, z: number, yaw: number, speed: number): void {
+  const s = Math.min(1, speed / 7), R = fx.rnd; for (let i = 0; i < 2; i++) { const side = i ? 1 : -1, a = yaw + Math.PI / 2 * side + (R() - 0.5) * 0.9, v = 1.1 + 1.6 * R() * s; fx.blobs.add(x, Y.ridge, z, Math.sin(a) * v, 1.6 + 1.8 * R(), Math.cos(a) * v, { color: R() < 0.5 ? '#7a5233' : '#a07048', kind: 'matte', size: 0.07 + 0.08 * R(), pull: 9, life: 0.55 + 0.25 * R(), from: 1, to: 0.6, floor: Y.mud + 0.05 }, R(), 0); }
+}
+/** She pulls: the end of her scarf is tied to the plough. */
+export function harness(her: Courier, on: boolean, back: { x: number; z: number }): void { if (on) { her.scarf.mood = 'flag'; her.scarf.pull[0] = back.x; her.scarf.pull[1] = -0.35; her.scarf.pull[2] = back.z; } else her.scarf.mood = 'free'; }
