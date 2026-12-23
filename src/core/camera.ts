@@ -1,0 +1,187 @@
+/**
+ * CameraRig — a long lens looking at hand-composed pictures.
+ *
+ * A Shot says what must be in the picture (`frame`: metres around `look`), not where the camera stands. The rig backs off until
+ * that fits, so a composition survives any window shape.
+ *
+ *   shots: { main: { look: [0, 1.5, 0], yaw: 25, pitch: 24, frame: [18, 10], follow: 0.6 } }
+ *   await ctx.cam.play('gate', 2.5);            // glide to another shot
+ *   ctx.cam.cut('main');                        // jump
+ *   ctx.cam.play({ frame: [7, 4] }, 1.5);       // same shot, closer
+ */
+import { PerspectiveCamera, Vector3 } from 'three';
+import { clamp, type V3 } from '../kit/geo';
+import { damp, ease, type Ease } from './ease';
+
+export interface Shot {
+  /** The point in the middle of the picture. */
+  look: V3;
+  /** Metres that must be visible at that point: [width, height]. */
+  frame: readonly [number, number];
+  /** Where the camera stands, degrees around the point: 0 = in front (+Z), 90 = on the right (+X). Default 25. */
+  yaw?: number;
+  /** Degrees above the horizon. Default 24. */
+  pitch?: number;
+  /** Vertical lens angle in degrees. Small = flat, print-like. Default 20. */
+  fov?: number;
+  /** 0 = fixed picture (default), 1 = keeps the player inside the dead zone. */
+  follow?: number;
+  /** Half size of the zone the player can roam before the camera moves, as a share of the frame. Default [0.35, 0.3]. */
+  dead?: readonly [number, number];
+  /** The look point never leaves this box when following: [x0, z0, x1, z1]. */
+  limit?: readonly [number, number, number, number];
+  /** Lean of the horizon in degrees. */
+  roll?: number;
+  /** How much the picture answers to the pointer, 0..1. Default 1. */
+  parallax?: number;
+  /** What is changed on tall screens (phones held upright). */
+  tall?: Partial<Omit<Shot, 'tall'>>;
+}
+
+// state vector: look xyz, yaw, pitch, fov, frame w, frame h, follow, roll, parallax, dead x, dead y
+const N = 13;
+const D = Math.PI / 180;
+
+export class CameraRig {
+  readonly cam = new PerspectiveCamera(20, 16 / 9, 1, 300);
+  /** Who the camera keeps in the picture. */
+  target: { readonly pos: Vector3 } | null = null;
+  /** The shot we are in or heading for. */
+  shot: Shot = { look: [0, 1, 0], frame: [16, 9] };
+  shots: Record<string, Shot> = {};
+  /** Distance from the camera to the look point. */
+  dist = 30;
+  readonly right = new Vector3(1, 0, 0);
+  readonly up = new Vector3(0, 1, 0);
+  readonly fwd = new Vector3(0, 0, -1);
+  /** Pointer position -1..1, set by the engine. */
+  px = 0;
+  py = 0;
+  /** Extra closeness, 1 = as authored. The player's pinch/wheel. */
+  zoom = 1;
+  private zoomNow = 1;
+  private s = new Float64Array(N);
+  private a = new Float64Array(N);
+  private b = new Float64Array(N);
+  private t = 0;
+  private d = 0;
+  private e: Ease = ease.soft;
+  private done: (() => void) | null = null;
+  private ox = 0; private oy = 0; private oz = 0;
+  private lx = 0; private ly = 0;
+  private quake = 0; private quakeT = 0;
+  private aspect = 16 / 9;
+  private w = 1; private h = 1;
+  private readonly look = new Vector3();
+  private clock = 0;
+
+  constructor() { this.cam.matrixAutoUpdate = false; this.write(this.s, this.shot); }
+
+  private resolve(x: string | Partial<Shot>): Shot {
+    if (typeof x === 'string') { const s = this.shots[x]; if (!s) throw new Error(`No shot called "${x}" (have: ${Object.keys(this.shots).join(', ')})`); return s; }
+    return { ...this.shot, ...x };
+  }
+  private write(o: Float64Array, shot: Shot): void {
+    const s = this.aspect < 0.85 && shot.tall ? { ...shot, ...shot.tall } : shot;
+    o[0] = s.look[0]; o[1] = s.look[1]; o[2] = s.look[2]; o[3] = (s.yaw ?? 25) * D; o[4] = (s.pitch ?? 24) * D; o[5] = s.fov ?? 20; o[6] = s.frame[0]; o[7] = s.frame[1]; o[8] = s.follow ?? 0; o[9] = (s.roll ?? 0) * D; o[10] = s.parallax ?? 1;
+    o[11] = s.dead?.[0] ?? 0.35; o[12] = s.dead?.[1] ?? 0.3;
+  }
+  /** Jump to a shot. */
+  cut(shot: string | Partial<Shot>): void {
+    this.shot = this.resolve(shot); this.d = 0; this.write(this.s, this.shot); this.finish();
+    this.follow(1, true);
+    this.apply();
+  }
+  /** Glide to a shot; resolves on arrival. A new move or cut also resolves it. */
+  play(shot: string | Partial<Shot>, seconds = 2, e: Ease = ease.soft): Promise<void> {
+    this.shot = this.resolve(shot); this.finish();
+    this.a.set(this.s); this.write(this.b, this.shot);
+    // Turn the short way round.
+    while (this.b[3] - this.a[3] > Math.PI) this.b[3] -= Math.PI * 2;
+    while (this.b[3] - this.a[3] < -Math.PI) this.b[3] += Math.PI * 2;
+    this.t = 0; this.d = Math.max(seconds, 1e-3); this.e = e;
+    return new Promise((r) => { this.done = r; });
+  }
+  /** Is a move in progress? */
+  get moving(): boolean { return this.d > 0; }
+  private finish(): void { const f = this.done; this.done = null; if (f) f(); }
+  /** A bump: 0.2 = a door slams, 1 = an earthquake. */
+  shake(amount: number, seconds = 0.5): void { this.quake = Math.max(this.quake, amount); this.quakeT = seconds; }
+
+  resize(w: number, h: number): void { this.w = w; this.h = h; const tall = this.aspect < 0.85; this.aspect = w / h; if (tall !== this.aspect < 0.85 && !this.moving) this.write(this.s, this.shot); }
+
+  private follow(dt: number, snap: boolean): void {
+    const s = this.s, f = s[8], p = this.target?.pos;
+    let x = 0, y = 0, z = 0;
+    if (f > 0 && p) {
+      const cy = Math.cos(s[3]), sy = Math.sin(s[3]); // camera sits at (sin yaw, cos yaw)
+      const dx = p.x - s[0] - this.ox, dz = p.z - s[2] - this.oz, r = dx * cy - dz * sy, b = dx * sy + dz * cy; // right, towards the viewer
+      const lim = Math.max(1, (this.aspect * s[7]) / s[6]), hw = (s[6] / 2) * lim * s[11], hd = ((s[7] / 2) / Math.max(0.25, Math.sin(s[4]))) * s[12];
+      const er = r > hw ? r - hw : r < -hw ? r + hw : 0, eb = b > hd ? b - hd : b < -hd ? b + hd : 0;
+      x = this.ox + (er * cy + eb * sy) * f; z = this.oz + (-er * sy + eb * cy) * f;
+      const L = this.shot.limit;
+      if (L) { x = clamp(s[0] + x, L[0], L[2]) - s[0]; z = clamp(s[2] + z, L[1], L[3]) - s[2]; }
+      y = (p.y - this.floorY) * 0.8 * f;
+    } else { x = y = z = 0; }
+    const l = snap ? 1e3 : 3.2;
+    this.ox = damp(this.ox, x, l, dt); this.oy = damp(this.oy, y, l * 0.7, dt); this.oz = damp(this.oz, z, l, dt);
+  }
+  /** Height the shot was composed for; the picture rises and sinks with the player relative to it. */
+  floorY = 0;
+
+  update(dt: number): void {
+    const s = this.s; this.clock += dt;
+    if (this.d > 0) {
+      this.t += dt;
+      const k = this.e(Math.min(1, this.t / this.d));
+      for (let i = 0; i < N; i++) s[i] = this.a[i] + (this.b[i] - this.a[i]) * k;
+      if (this.t >= this.d) { this.d = 0; this.finish(); }
+    }
+    this.follow(dt, false);
+    this.lx = damp(this.lx, this.px * s[10], 2.4, dt); this.ly = damp(this.ly, this.py * s[10], 2.4, dt);
+    this.zoomNow = damp(this.zoomNow, this.zoom, 8, dt);
+    if (this.quakeT > 0) { this.quakeT -= dt; if (this.quakeT <= 0) this.quake = 0; } 
+    this.apply();
+  }
+  private apply(): void {
+    const s = this.s, cam = this.cam;
+    const yaw = s[3] + this.lx * 0.022, pitch = s[4] - this.ly * 0.014;
+    const half = Math.tan((s[5] * D) / 2), z = this.zoomNow;
+    this.dist = Math.max(s[7] / 2 / half, s[6] / 2 / (half * this.aspect)) / z;
+    this.look.set(s[0] + this.ox, s[1] + this.oy, s[2] + this.oz);
+    if (this.quake > 0) { const q = this.quake * Math.min(1, this.quakeT * 3) * this.dist * 0.004, t = this.clock * 34; this.look.x += Math.sin(t) * q; this.look.y += Math.sin(t * 1.31 + 1) * q; }
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    this.fwd.set(-Math.sin(yaw) * cp, -sp, -Math.cos(yaw) * cp);
+    cam.position.copy(this.look).addScaledVector(this.fwd, -this.dist);
+    this.right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    this.up.crossVectors(this.right, this.fwd);
+    if (s[9]) { const c = Math.cos(s[9]), q = Math.sin(s[9]), rx = this.right.x, ry = this.right.y, rz = this.right.z; this.right.multiplyScalar(c).addScaledVector(this.up, q); this.up.multiplyScalar(c); this.up.x -= rx * q; this.up.y -= ry * q; this.up.z -= rz * q; }
+    const e = cam.matrix.elements, r = this.right, u = this.up, f = this.fwd, p = cam.position;
+    e[0] = r.x; e[1] = r.y; e[2] = r.z; e[4] = u.x; e[5] = u.y; e[6] = u.z; e[8] = -f.x; e[9] = -f.y; e[10] = -f.z; e[12] = p.x; e[13] = p.y; e[14] = p.z;
+    cam.matrixWorld.copy(cam.matrix); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+    const near = Math.max(0.5, this.dist - 45), far = this.dist + 160;
+    if (cam.fov !== s[5] || cam.aspect !== this.aspect || Math.abs(cam.near - near) > 0.01 || Math.abs(cam.far - far) > 0.01) { cam.fov = s[5]; cam.aspect = this.aspect; cam.near = near; cam.far = far; cam.updateProjectionMatrix(); }
+  }
+
+  /** World point to CSS pixels. Returns false when it is behind the camera. */
+  project(x: number, y: number, z: number, out: { x: number; y: number }): boolean {
+    const p = this.cam.position, dx = x - p.x, dy = y - p.y, dz = z - p.z, f = this.fwd, r = this.right, u = this.up;
+    const depth = dx * f.x + dy * f.y + dz * f.z;
+    if (depth < 0.1) return false;
+    const half = Math.tan((this.cam.fov * D) / 2) * depth;
+    out.x = ((dx * r.x + dy * r.y + dz * r.z) / (half * this.aspect) * 0.5 + 0.5) * this.w;
+    out.y = (0.5 - ((dx * u.x + dy * u.y + dz * u.z) / half) * 0.5) * this.h;
+    return true;
+  }
+  /** How many CSS pixels one metre covers at a point. */
+  pixelsPerMetre(x: number, y: number, z: number): number {
+    const p = this.cam.position, f = this.fwd, depth = (x - p.x) * f.x + (y - p.y) * f.y + (z - p.z) * f.z;
+    return this.h / (2 * Math.tan((this.cam.fov * D) / 2) * Math.max(0.1, depth));
+  }
+  /** Line of sight through a CSS pixel. */
+  ray(x: number, y: number, origin: Vector3, dir: Vector3): void {
+    const half = Math.tan((this.cam.fov * D) / 2), nx = (x / this.w) * 2 - 1, ny = 1 - (y / this.h) * 2;
+    origin.copy(this.cam.position);
+    dir.copy(this.fwd).addScaledVector(this.right, nx * half * this.aspect).addScaledVector(this.up, ny * half).normalize();
+  }
+}

@@ -1,0 +1,88 @@
+/**
+ * Input — mouse, touch, pen and keyboard as one thing. Other modules rarely need it: the player, the interactables and the UI
+ * already listen. Lock it while a dialogue or a page is open:
+ *
+ *   const unlock = input.lock('dialogue');  ...  unlock();
+ */
+import { bus } from './events';
+
+export type Action = 'menu' | 'book' | 'hint' | 'use' | 'skip';
+const ACTIONS: Record<string, Action> = { Escape: 'menu', KeyB: 'book', KeyJ: 'book', KeyH: 'hint', Enter: 'use', Space: 'use', KeyE: 'use', NumpadEnter: 'use' };
+const MOVES: Record<string, readonly [number, number]> = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+
+export class Input {
+  /** Pointer in CSS pixels inside the canvas. */
+  x = 0;
+  y = 0;
+  /** Pointer -1..1, for parallax. */
+  nx = 0;
+  ny = 0;
+  /** A finger or button is down on the picture. */
+  down = false;
+  /** Seconds it has been down. */
+  held = 0;
+  /** Last pointer was a finger: targets get bigger, there is no hover. */
+  touch = false;
+  /** The pointer is over the canvas (and not over a button). */
+  over = false;
+  /** Walking keys: x right, y up the screen. */
+  readonly axis = { x: 0, y: 0 };
+  /** Called at once when the picture is pressed / released / dragged. Set by the engine. */
+  onPress: ((x: number, y: number) => void) | null = null;
+  onRelease: ((x: number, y: number) => void) | null = null;
+  private keys = new Set<string>();
+  private locks = new Set<string>();
+  private w = 1;
+  private h = 1;
+  private first = true;
+  private id = -1;
+
+  constructor(private el: HTMLElement) {
+    const on = <K extends keyof HTMLElementEventMap>(t: EventTarget, k: K, f: (e: HTMLElementEventMap[K]) => void, passive = true) => t.addEventListener(k, f as EventListener, { passive });
+    on(el, 'pointerdown', (e) => {
+      this.gesture();
+      if (this.id >= 0 && this.id !== e.pointerId) return; // second finger
+      this.id = e.pointerId; this.move(e); this.touch = e.pointerType === 'touch'; this.down = true; this.held = 0;
+      if (e.button === 0 && !this.locked) this.onPress?.(this.x, this.y);
+      try { el.setPointerCapture(e.pointerId); } catch { /* synthetic event */ }
+    });
+    const end = (e: PointerEvent) => { if (e.pointerId !== this.id) return; this.id = -1; this.down = false; if (!this.locked) this.onRelease?.(this.x, this.y); if (e.pointerType === 'touch') this.over = false; };
+    on(el, 'pointerup', end); on(el, 'pointercancel', end);
+    on(el, 'pointermove', (e) => { if (this.id >= 0 && e.pointerId !== this.id) return; this.touch = e.pointerType === 'touch'; this.move(e); this.over = true; });
+    on(el, 'pointerleave', () => { this.over = false; });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('keydown', (e) => {
+      this.gesture();
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (MOVES[e.code]) { this.keys.add(e.code); this.sum(); if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
+      const a = ACTIONS[e.code];
+      if (!a || e.repeat) return;
+      if (a === 'use' && t && t.tagName === 'BUTTON') return; // let the focused button have it
+      if (e.code === 'Space') e.preventDefault();
+      bus.emit('action', { name: a });
+    });
+    window.addEventListener('keyup', (e) => { if (this.keys.delete(e.code)) this.sum(); });
+    window.addEventListener('blur', () => { this.keys.clear(); this.sum(); this.down = false; this.id = -1; });
+  }
+  private gesture(): void { if (this.first) { this.first = false; bus.emit('gesture'); } }
+  private move(e: PointerEvent): void {
+    // The canvas always fills the frame from (0,0), so client coordinates are canvas coordinates: no layout read needed.
+    this.x = e.clientX; this.y = e.clientY; this.nx = (e.clientX / this.w) * 2 - 1; this.ny = (e.clientY / this.h) * 2 - 1;
+  }
+  private sum(): void {
+    let x = 0, y = 0;
+    for (const k of this.keys) { x += MOVES[k][0]; y += MOVES[k][1]; }
+    x = Math.sign(x); y = Math.sign(y); const l = Math.hypot(x, y) || 1;
+    this.axis.x = x / l; this.axis.y = y / l;
+  }
+  resize(w: number, h: number): void { this.w = w; this.h = h; }
+  update(dt: number): void { if (this.down) this.held += dt; }
+  /** Stop the player from walking and clicking the world. Returns the unlock function. Locks with different names stack. */
+  lock(name: string): () => void { this.locks.add(name); return () => { this.locks.delete(name); }; }
+  get locked(): boolean { return this.locks.size > 0; }
+  get lockNames(): string[] { return [...this.locks]; }
+  cursor(kind: string): void { if (this.cur !== kind) { this.cur = kind; this.el.style.cursor = kind; } }
+  private cur = '';
+}
