@@ -454,7 +454,7 @@ goal.2-2.b | The man with the box has an empty drawer. Fill it.
 goal.2-2.c | The big pool is asleep. Wake it up.
 goal.2-2.d | Find a way across. The big pool is awake now.
 goal.2-2.e | Get to the other side. Chopsticks are better than nothing.
-goal.2-2.f | The frogs on the rocks are dry. They want real rain.
+goal.2-2.f | The frogs on the rocks are dry. Give them real rain.
 goal.2-2.g | It rains, and the fox is made of paper. Keep it dry.   # she does not set foot on the bridge without an umbrella
 goal.2-2.h | One sign is broken in two. Half of it is over there. Put it together.
 goal.2-2.i | The others cannot walk on chopsticks. Get them a real bridge.
@@ -474,8 +474,9 @@ goal.2-3.j | The play is over. Follow the road of the moon.
 # II-4
 goal.2-4.a | Get them back into their clothes. They did what the sign said.
 goal.2-4.b | Show the gardener where to breathe.
-goal.2-4.c | There is nothing to do now. Listen to him.
-goal.2-4.d | The water is back. Cross it on the stones.
+goal.2-4.c | He can breathe now. But one word means two things. Show him which.
+goal.2-4.d | There is nothing to do now. Listen to him.
+goal.2-4.e | The water is back. Cross it on the stones.
 # II-F
 goal.2-f.a | Find out what the big tube is for.
 goal.2-f.b | The tube has its picture. Now it wants to hear the word.
@@ -490,13 +491,15 @@ goal.3-1.f | Get the second car going, too. The girl has her mouth full.
 goal.3-1.g | There is nothing to do now. Look out of the window.
 # III-2
 goal.3-2.a | Four shops have lost their signs. Give them back.
-goal.3-2.b | The other parcels belong to the shops up the stairs. Take them there.
-goal.3-2.c | Get the big gate open. Its sign has a hole.
-goal.3-2.d | The man at the gate needs the toilet. Help him.
-goal.3-2.e | The gate is open. Go through.
+goal.3-2.b | Every shop has a sign now. Get the light on.   # all four hang: only the big switch is left
+goal.3-2.c | The other parcels belong to the shops up the stairs. Take them there.
+goal.3-2.d | Every parcel has found a shop. Get the light on up here, too.
+goal.3-2.e | Get the big gate open. Its sign has a hole.
+goal.3-2.f | The man at the gate needs the toilet. Help him.
+goal.3-2.g | The gate is open. Go through.
 # III-3
 goal.3-3.a | The robot is asleep. Wake it up.
-goal.3-3.b | The robot’s heart is in the shed. The snow is in the way.
+goal.3-3.b | Get the robot’s heart out of the shed. The snow is in the way.
 goal.3-3.c | The dog has dug something up. Go and get it.
 goal.3-3.d | Find out where the handle belongs.
 goal.3-3.e | Get some light into the shed. It is dark in there.
@@ -513,10 +516,11 @@ goal.3-4.b | The stalls have lost their signs. Give them back.
 goal.3-4.c | Nobody got what they ordered. Bring them the right things.
 goal.3-4.d | The old man’s papers are blank. Find out what he is selling.
 goal.3-4.e | Light the big tree. One lamp is missing.
-goal.3-4.f | Bring everybody their present. The labels say who gets what.
-goal.3-4.g | Everybody here has a name. Something is missing on your badge.
-goal.3-4.h | Find out who your envelope is for.
-goal.3-4.i | Go up the stairs. The lamps show the way.
+goal.3-4.f | All the lamps are there. Light the big tree.
+goal.3-4.g | Bring everybody their present. The labels say who gets what.
+goal.3-4.h | Everybody here has a name. Fill the empty half of your badge.
+goal.3-4.i | Find out who your envelope is for.
+goal.3-4.j | Go up the stairs. The lamps show the way.
 # IV-1
 goal.4-1.a | There is a broom, and nobody to hold it. Wake somebody up.
 goal.4-1.b | The garden has no season. Give it one.

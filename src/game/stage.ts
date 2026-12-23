@@ -407,19 +407,20 @@ export class Stage {
   }
   /** What she wants now, for the pause page: g.goal('goal.2-3.a'). Only for places that are not in goals.ts. A place that she has left has nothing to say any more. */
   goal(line: StrId | (string & Record<never, never>) | null): void { if (!this.left) game.setGoal(line && hasStr(line) ? str(line) : line); }
-  private left = false; private aimed = -1; private readonly aims: readonly Goal[] | undefined;
+  private left = false; private aimed = -1; private own: StrId | null | undefined; private readonly aims: readonly Goal[] | undefined;
   /** The line of the open puzzle; while nothing is open the last one whose time has come, and never an earlier one (goals.ts). */
   private aim(): void {
-    const l = this.aims, now = (r: Goal): boolean => r[2] === undefined || (r[2].includes('.') ? store.is(r[2]) : this.is(r[2])); let at = -1;
+    const l = this.aims, now = (r: Goal): boolean => r[2] === undefined || (r[2].includes('.') ? store.is(r[2]) : this.is(r[2])); let at = -1, own: StrId | null | undefined;
     for (const p of this.puzzles) {
       if (!p.open()) continue;
-      const own = p.goal?.(); if (own !== undefined) { this.goal(own); return; }
-      if (l) for (let i = l.length - 1; i >= 0; i--) if (l[i][1]?.includes(p.id)) { at = i; if (now(l[i])) break; }
-      if (at >= 0) break;
+      own = p.goal?.(); if (l) for (let i = l.length - 1; i >= 0; i--) if (l[i][1]?.includes(p.id)) { at = i; if (now(l[i])) break; }
+      if (at >= 0 || own !== undefined) break;
     }
-    if (!l) return;
-    if (at < 0) { at = Math.max(0, this.aimed); for (let i = l.length - 1; i > at; i--) if (l[i][2] !== undefined && now(l[i])) { at = i; break; } }
-    this.aimed = at; this.goal(l[at][0]);
+    if (at < 0 && own === undefined) { // nothing is open: what was said last stands, until something later has happened
+      if (!l) return;
+      at = Math.max(0, this.aimed); own = this.own; for (let i = l.length - 1; i > at; i--) if (l[i][2] !== undefined && now(l[i])) { at = i; own = undefined; break; }
+    }
+    this.aimed = at; this.own = own; this.goal(own !== undefined ? own : l![at][0]);
   }
   /** A small print of what is on the screen now, for the notebook. g.keep('nagi') has the caption pic.nagi.a of the story, which corrects itself later. */
   keep(name: string, caption = name): void { game.keep(`${this.ctx.id}.${name}`, caption); }

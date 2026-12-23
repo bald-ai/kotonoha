@@ -3,7 +3,7 @@
 Whoever is lost opens the pause page, because it says what she is trying to do (blindfold test of Act II, 19:21: in the theatre it still said “Find a way across.” from the place before). So every open puzzle has one line.
 
 - **The words** are in `docs/STORY.md`, “What she wants”. Rule: what she wants, never how; one thing in the picture that she can find; no secret (nothing about who the fox is, before IV-4).
-- **When** is decided in one place, `src/game/goals.ts`: a row is a line, the puzzles during which it stands, and sometimes a fact from which on it is next. The stage looks 2.5 times a second which puzzle is open, the same one the fox helps with. So nothing has to be set, changed or cleared by hand, and a saved game finds its line by itself. I-2 to I-5 and IV-2 work it out in their own code (`goal()` in the scene), IV-1 by what is missing in the garden (`AIM` in `a4s1.life.ts`).
+- **When** is decided in one place, `src/game/goals.ts`: a row is a line, the puzzles during which it stands, and sometimes a fact from which on it is next. The stage looks 2.5 times a second which puzzle is open, the same one the fox helps with. So nothing has to be set, changed or cleared by hand, and a saved game finds its line by itself. I-2 to I-5 and IV-2 work it out in their own code (`goal()` in the scene), and a few puzzles have more than one line (`Puzzle.goal`: II-4 the ribbon, III-2 hooks and parcels, IV-1 what is missing in the garden).
 - **Between two puzzles** (something is being shown) the line stays, or the next one is there already. The first line of a place is there from its first moment. A place that has been left cannot say anything any more.
 - **Check:** `node tools/dry.mjs a2s3 --goals` (also with `--reload`, `--all`, and `tools/bot.mjs`) prints the line and the open puzzle after every step. It reads the tables below: an open puzzle without a line, or with one that is not in its row, for more than a second and a half is a fault, and so is another line after F5. `test/game-strings.test.mjs` compares the words here with STORY.md.
 
@@ -88,7 +88,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s2 | `wake it` | goal.2-2.c | The big pool is asleep. Wake it up. | until the big hand has come up (`hand`) |
 | a2s2 | `ha-shi` | goal.2-2.d | Find a way across. The big pool is awake now. | until the chopsticks lie across (`sticks`) |
 | a2s2 | `big rain` | goal.2-2.e | Get to the other side. Chopsticks are better than nothing. | until she has been on the other side (`crossed`) |
-| a2s2 | `big rain` | goal.2-2.f | The frogs on the rocks are dry. They want real rain. | from then until the great rain (`rain`) |
+| a2s2 | `big rain` | goal.2-2.f | The frogs on the rocks are dry. Give them real rain. | from then until the great rain (`rain`) |
 | a2s2 | `umbrella` | goal.2-2.g | It rains, and the fox is made of paper. Keep it dry. | while she is wet, until the hand has given her an umbrella (`kasa`) |
 | a2s2 | `ring:bridge` | goal.2-2.h | One sign is broken in two. Half of it is over there. Put it together. | until 木 and 喬 are 橋 |
 | a2s2 | `ha-shi with a sign` | goal.2-2.i | The others cannot walk on chopsticks. Get them a real bridge. | she has 橋, until the bridge stands (`bridge`) |
@@ -115,9 +115,10 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a2s4 | `gate` | goal.2-4.a | Get them back into their clothes. They did what the sign said. | from the first moment until the knot in the sign is in the right gap (`gate`) |
-| a2s4 | `ribbon` | goal.2-4.b | Show the gardener where to breathe. | until the whole ribbon is cut and he has sung (`sung`) |
-| a2s4 | - | goal.2-4.c | There is nothing to do now. Listen to him. | from then until the stones float |
-| a2s4 | `way` | goal.2-4.d | The water is back. Cross it on the stones. | `afloat`, until she leaves |
+| a2s4 | `ribbon` | goal.2-4.b | Show the gardener where to breathe. | until the ribbon is cut in all the right places; again when a cut is undone |
+| a2s4 | `ribbon` | goal.2-4.c | He can breathe now. But one word means two things. Show him which. | the cuts are right, until 二 and 羽 lie on it |
+| a2s4 | - | goal.2-4.d | There is nothing to do now. Listen to him. | he has sung (`sung`), until the stones float |
+| a2s4 | `way` | goal.2-4.e | The water is back. Cross it on the stones. | `afloat`, until she leaves |
 
 ## II-F · Loud, Then Quiet
 
@@ -143,18 +144,20 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a3s2 | `lower` | goal.3-2.a | Four shops have lost their signs. Give them back. | from the first moment until the first street has light (`lower`) |
-| a3s2 | `upper` | goal.3-2.b | The other parcels belong to the shops up the stairs. Take them there. | from there, through the coffee, until the upper street has light |
-| a3s2 | `gate` | goal.3-2.c | Get the big gate open. Its sign has a hole. | `upper`, until ラ is in the sign of the gate |
-| a3s2 | `hut` | goal.3-2.d | The man at the gate needs the toilet. Help him. | until イ is in トイレ (`relief`). If she does this first, the line of the gate stays |
-| a3s2 | `out` | goal.3-2.e | The gate is open. Go through. | `out`, until she leaves |
+| a3s2 | `lower` | goal.3-2.a | Four shops have lost their signs. Give them back. | from the first moment until all four hooks have a sign |
+| a3s2 | `lower` | goal.3-2.b | Every shop has a sign now. Get the light on. | all four are taken, right or not, until the big switch has turned the light on (`lower`) |
+| a3s2 | `upper` | goal.3-2.c | The other parcels belong to the shops up the stairs. Take them there. | from there, through the coffee, until every shop has a parcel |
+| a3s2 | `upper` | goal.3-2.d | Every parcel has found a shop. Get the light on up here, too. | every shop has one, until the light is on (`upper`) |
+| a3s2 | `gate` | goal.3-2.e | Get the big gate open. Its sign has a hole. | `upper`, until ラ is in the sign of the gate |
+| a3s2 | `hut` | goal.3-2.f | The man at the gate needs the toilet. Help him. | until イ is in トイレ (`relief`). If she does this first, the line of the gate stays |
+| a3s2 | `out` | goal.3-2.g | The gate is open. Go through. | `out`, until she leaves |
 
 ## III-3 · It Used to Know Everybody
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a3s3 | `bark` | goal.3-3.a | The robot is asleep. Wake it up. | from the first moment until it barks (`bark`) |
-| a3s3 | `heap` | goal.3-3.b | The robot’s heart is in the shed. The snow is in the way. | until the snow is rolled away (`heap`) |
+| a3s3 | `heap` | goal.3-3.b | Get the robot’s heart out of the shed. The snow is in the way. | until the snow is rolled away (`heap`) |
 | a3s3 | `handle` | goal.3-3.c | The dog has dug something up. Go and get it. | until she has the handle |
 | a3s3 | `peg` | goal.3-3.d | Find out where the handle belongs. | until it is on the wall of the shed |
 | a3s3 | `light` | goal.3-3.e | Get some light into the shed. It is dark in there. | until キラキラ is in the eye |
@@ -174,11 +177,12 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a3s4 | `stalls` | goal.3-4.b | The stalls have lost their signs. Give them back. | until every stall has its sign (`stalls`) |
 | a3s4 | `orders` | goal.3-4.c | Nobody got what they ordered. Bring them the right things. | until all tables are served (`orders`) |
 | a3s4 | `words` | goal.3-4.d | The old man’s papers are blank. Find out what he is selling. | until the writing has come up over the fire (`words`) |
-| a3s4 | `star` | goal.3-4.e | Light the big tree. One lamp is missing. | three strings are lit, until the tree is lit (`tree`) |
-| a3s4 | `gifts` | goal.3-4.f | Bring everybody their present. The labels say who gets what. | until everybody has a present |
-| a3s4 | `ring:badge` | goal.3-4.g | Everybody here has a name. Something is missing on your badge. | `ask`, until 夕 and 口 are 名 (`mark`) |
-| a3s4 | `envelope` | goal.3-4.h | Find out who your envelope is for. | until the name is on the envelope (`name`) |
-| a3s4 | - | goal.3-4.i | Go up the stairs. The lamps show the way. | from then until she takes the stairs |
+| a3s4 | `star` | goal.3-4.e | Light the big tree. One lamp is missing. | three strings are lit, until ト is in スター (`to`) |
+| a3s4 | `star` | goal.3-4.f | All the lamps are there. Light the big tree. | from then until the tree is lit (`tree`) |
+| a3s4 | `gifts` | goal.3-4.g | Bring everybody their present. The labels say who gets what. | until everybody has a present |
+| a3s4 | `ring:badge` | goal.3-4.h | Everybody here has a name. Fill the empty half of your badge. | `ask`, until 夕 and 口 are 名 (`mark`) |
+| a3s4 | `envelope` | goal.3-4.i | Find out who your envelope is for. | until the name is on the envelope (`name`) |
+| a3s4 | - | goal.3-4.j | Go up the stairs. The lamps show the way. | from then until she takes the stairs |
 
 ## IV-1 · Four Kinds of Weather
 

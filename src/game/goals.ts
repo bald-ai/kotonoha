@@ -10,7 +10,7 @@
  * The stage looks five times in two seconds, so nobody has to remember to set, change or clear anything, and a saved game finds its line by itself.
  *
  * Not in this list: places that work it out themselves and call g.goal('goal.…') whenever something changes (I-2 to I-5, IV-2),
- * and puzzles with a mind of their own (Puzzle.goal, IV-1). IV-4 has none.
+ * and puzzles whose line depends on how far she is (Puzzle.goal: the ribbon of II-4, the hooks and parcels of III-2, the garden of IV-1). IV-4 has none.
  */
 import type { StrId } from './strings';
 
@@ -62,8 +62,8 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
   a2s4: [
     ['goal.2-4.a', ['gate']],
     ['goal.2-4.b', ['ribbon'], 'gate'],
-    ['goal.2-4.c', null, 'sung'],
-    ['goal.2-4.d', ['way'], 'afloat'],
+    ['goal.2-4.d', null, 'sung'],
+    ['goal.2-4.e', ['way'], 'afloat'],
   ],
   a2f: [
     ['goal.2-f.a', ['tube']],
@@ -81,10 +81,10 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
   ],
   a3s2: [
     ['goal.3-2.a', ['lower']],
-    ['goal.3-2.b', ['upper'], 'lower'],
-    ['goal.3-2.c', ['gate'], 'upper'],
-    ['goal.3-2.d', ['hut']],
-    ['goal.3-2.e', ['out'], 'out'],
+    ['goal.3-2.c', ['upper'], 'lower'],
+    ['goal.3-2.e', ['gate'], 'upper'],
+    ['goal.3-2.f', ['hut']],
+    ['goal.3-2.g', ['out'], 'out'],
   ],
   a3s3: [
     ['goal.3-3.a', ['bark']],
@@ -106,10 +106,11 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.3-4.c', ['orders']],
     ['goal.3-4.d', ['words']],
     ['goal.3-4.e', ['star']],
-    ['goal.3-4.f', ['gifts'], 'tree'],
-    ['goal.3-4.g', ['ring:badge'], 'ask'],
-    ['goal.3-4.h', ['envelope'], 'mark'],
-    ['goal.3-4.i', null, 'name'],
+    ['goal.3-4.f', ['star'], 'to'],
+    ['goal.3-4.g', ['gifts'], 'tree'],
+    ['goal.3-4.h', ['ring:badge'], 'ask'],
+    ['goal.3-4.i', ['envelope'], 'mark'],
+    ['goal.3-4.j', null, 'name'],
   ],
   a4s3: [
     ['goal.4-3.a', ['fire']],
