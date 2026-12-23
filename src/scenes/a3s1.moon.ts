@@ -22,6 +22,8 @@ import { C, DOCK2, floorAt, FLOOR, LABEL, P, type Knob } from './a3s1.plan';
 import { Ride } from './a3s1.ride';
 
 const WORDS: Record<Kind, string> = { toast: 'トースト', soup: 'スープ', ice: 'アイス' }, KINDS: readonly Kind[] = ['toast', 'soup', 'ice'], S = 1.2, BY = P.beru, GOLD: V3 = [0.95, 0.78, 0.40];
+/** Where Chika rubs the ice. The other side is free for whoever brings soup. */
+const RUB: V3 = [BY[0] + 0.80, BY[1], BY[2] + 0.30];
 const m4 = new Matrix4(), q4 = new Quaternion(), e4 = new Euler(), v4 = new Vector3(), s4 = new Vector3();
 type Need = 'door' | 'light' | 'start';
 
@@ -29,7 +31,7 @@ export class Moon {
   readonly board: Board; readonly ride: Ride;
   hand: Item | null = null; hot = false;
   private items = {} as Record<Item, Mesh>; private shown = {} as Record<Kind, Mesh>; private lamps = {} as Record<Kind, Lamp[]>;
-  private lever!: Mesh; private frost!: Mesh; private icicle!: Mesh; private counter!: Mesh; private page!: Mesh; private bird!: Mesh;
+  private lever!: Mesh; private frost!: Mesh; private icicle!: Mesh; private counter!: Mesh; private page!: Mesh; private bird!: Mesh; private box!: Mesh;
   private glyphs!: InkGlyphs; private digit = 0; private seal: number[] = [];
   private ice!: InstancedMesh; private lumpsAt: ReturnType<typeof lumps>['at'] = []; private burst = -1;
   private heap!: InstancedMesh; private heaped = 0; private tower!: InstancedMesh; private toasts = 0; private drops: V3 = [0, 0, 0];
@@ -39,8 +41,8 @@ export class Moon {
   constructor(readonly m: Crew, readonly land: Partial<Land>) {
     const { ctx } = m; this.ride = new Ride(m, m.car2, DOCK2.at, DOCK2.end, 24, land, false);
     this.board = new Board(m, m.car2, 'car2', false, (k) => this.press(k), () => !m.busy && this.inCar);
-    this.litBeru = ctx.light([BY[0], BY[1] + 1.35, BY[2] + 0.1], { r: 2.4, color: '#ffb455', word: C.litFire }); this.litCar2 = ctx.light(m.car2.to3([1.5, 2.5, 0.1]), { r: 2.6, color: '#ffc676', word: C.litCar2 });
-    ctx.light([P.machine[0], P.machine[1] + 1.75, P.machine[2] + 0.9], { r: 3.1, color: '#ffb04e', word: C.litMachine }); ctx.light([HUT.window[0], HUT.window[1], HUT.window[2] + 0.35], { r: 1.5, color: '#ffc676', word: C.litHut });
+    this.litBeru = ctx.light([BY[0], BY[1] + 1.35, BY[2] + 0.1], { r: 1.5, color: '#ffb455', word: C.litFire }); this.litCar2 = ctx.light(m.car2.to3([1.5, 2.5, 0.1]), { r: 2.6, color: '#ffc676', word: C.litCar2 });
+    ctx.light([P.machine[0], P.machine[1] + 1.75, P.machine[2] + 0.9], { r: 2.3, color: '#ffb04e', word: C.litMachine }); ctx.light([HUT.window[0], HUT.window[1], HUT.window[2] + 0.35], { r: 1.0, color: '#ffc676', word: C.litHut });
   }
   private get solved(): boolean { return this.m.is('soup'); }
   get inCar(): boolean { return this.m.is('round2') && Math.abs(this.m.her.pos.x - this.m.car2.pos.x) < 2.1; }
@@ -58,6 +60,7 @@ export class Moon {
       const g = new Geo(162); model(g, k === 'ice' ? 'ice-' : `${k}+`); const w = (this.shown[k] = ctx.prop(g, { shadow: false })); w.position.set(f.at[0], f.at[1] - 0.22, f.at[2] + 0.03); w.scale.set(1.25, 1.25, 0.5); w.visible = false;
       ctx.interact({ id: `vend:${k}`, at: [b[0], b[1] + 0.12, b[2] + 0.1], r: 0.36, stand: [b[0], mz + 1.35], sign: WORDS[k], when: () => m.is('out') && !m.busy && !m.is('in2'), use: () => { void m.her.play('reach'); void ctx.tween(0.32, (t) => { btn.position.z = b[2] - 0.05 * Math.sin(t * Math.PI); }); return this.vend(k); } });
     });
+    (land.late ??= []).push((on) => { for (const l of KINDS.flatMap((k) => this.lamps[k])) if (on) l.show(); else l.hide(); for (const i of [0, 1, 2, 3]) this.glyphs.setOpacity(i, on ? 1 : 0); for (const o of [this.lever, this.frost, this.counter]) o.visible = on && (o === this.lever || (o === this.frost ? !this.hot : !this.solved)); this.heap.visible = this.ice.visible = on; });
     // the lever: a stone older than the machine. 火 above, 水 below. It stands on 水
     const [lx, ly, lz] = P.lever; const stone = ctx.geo(163); stone.paint({ word: C.machine }); stone.plate([[-0.30, 0], [0.30, 0], [0.31, 1.15], [0.22, 1.50], [0, 1.60], [-0.22, 1.50], [-0.31, 1.15]], 0.2, { color: '#6b7078', kind: 'stone', bevel: 0.035, line: 'bold' }).jitter(0.008).move(lx, ly, lz); stone.box(0.09, 0.58, 0.03, { color: '#20222c', kind: 'ink', line: 'thin' }).move(lx, ly + 0.50, lz + 0.10); stone.ico(0.4, 2, { color: '#f7f8f4', kind: 'snow', line: 'thin' }).scale(1.1, 0.35, 0.8).move(lx - 0.05, ly - 0.02, lz + 0.05); ctx.add(stone, { material: night.mat });
     this.lever = thing((g) => { g.rod([0, 0, 0], [0, 0, 0.40], 0.028, { color: Q.goldLeaf, kind: 'metal' }); g.sphere(0.075, { seg: 12, color: Q.vermilion, kind: 'wood', line: 'use' }).move(0, 0, 0.43); }); this.lever.position.set(lx, ly + 0.79, lz + 0.08);
@@ -71,12 +74,13 @@ export class Moon {
     // the tower nobody asked for
     const slab = new Geo(165); model(slab, 'toast+'); this.tower = ctx.instances(slab, Array.from({ length: 5 }, () => ({ at: [0, -80, 0] as V3 })), { shadow: false }); this.tower.frustumCulled = false; this.bird = prop2(ctx, snowbird); this.drops = [mx - 1.55, my, mz + 1.0];
     // Beru, a hundred years on time, in ice up to the chest
-    const l = lumps(); this.lumpsAt = l.at; this.ice = ctx.instances(l.geo, l.at.map((p) => ({ at: [BY[0] + p.at[0], BY[1] + p.at[1], BY[2] + p.at[2]] as V3, scale: p.scale, yaw: p.yaw, word: C.ice })), { material: night.inst, shadow: false }); this.ice.frustumCulled = false;
+    const l = lumps(); this.lumpsAt = l.at; this.ice = ctx.instances(l.geo, l.at.map((p) => ({ at: [BY[0] + p.at[0], BY[1] + p.at[1], BY[2] + p.at[2]] as V3, scale: p.scale, yaw: p.yaw, tilt: p.tilt, word: C.ice })), { material: night.inst, shadow: false }); this.ice.frustumCulled = false;
     this.icicle = prop2(ctx, (g) => { g.paint({ word: 63 }); for (const [x, h] of [[0, 0.13], [0.03, 0.07], [-0.03, 0.08]] as const) g.cone(0.014, h, { sides: 5, color: '#dff1f6', kind: 'glass', line: 'thin' }).rotX(Math.PI).move(x, 0, 0); }); this.counter = thing((g) => { g.box(0.13, 0.10, 0.09, { color: Q.goldLeaf, kind: 'metal', bevel: 0.018 }); g.box(0.09, 0.055, 0.012, { color: Q.gofun, kind: 'paper', line: 'thin' }).move(0, 0.03, 0.047); g.cyl(0.018, 0.018, 0.03, { sides: 8, color: Q.vermilion }).move(0.03, 0.10, 0); }, { word: C.soup });
     this.digit = G.add('ゼ', { position: [0, -50, 0], size: 0.05, style: 'ink', wet: 0 }); // (what the counter shows is said aloud; this one only keeps its place)
     // the page of her notebook that gets the stamp
-    this.page = prop2(ctx, (g) => { g.paint({ word: 63 }); g.sheet(8, 4, (u, v) => [(u - 0.5) * 1.16, 0.015 + 0.035 * Math.abs(Math.sin((u - 0.5) * 6)), (0.5 - v) * 0.78], { color: '#f6edd8', kind: 'paper', double: true, line: 'bold' }); g.box(0.02, 0.05, 0.8, { color: Q.vermilionDeep, kind: 'cloth' }).move(0, 0, 0); }); this.seal = ['ツ', 'キ'].map((c) => G.add(c, { position: [0, -50, 0], size: 0.13, style: 'paint', color: [0.80, 0.20, 0.10], wet: 0 }));
-    for (const [id, who, lift] of [['beru', m.beru, 1.0], ['chika', m.chika, 0.7]] as const) ctx.interact({ id, at: who as never, lift, r: 0.5, near: 1.0, when: () => m.is('out') && !m.busy && this.hand !== null && !(id === 'beru' && this.solved), priority: 0.1, use: () => this.give(id) });
+    this.page = prop2(ctx, (g) => { g.paint({ word: 63 }); g.box(1.24, 0.02, 0.86, { color: '#6d3a2c', kind: 'cloth', bevel: 0.006, line: 'bold' }).move(0, -0.012, 0); g.sheet(8, 4, (u, v) => [(u - 0.5) * 1.16, 0.015 + 0.035 * Math.abs(Math.sin((u - 0.5) * 6)), (0.5 - v) * 0.78], { color: '#f6edd8', kind: 'paper', double: true, line: 'bold' }); g.box(0.02, 0.05, 0.8, { color: Q.vermilionDeep, kind: 'cloth' }).move(0, 0, 0); }); this.seal = ['ツ', 'キ'].map((c) => G.add(c, { position: [0, -50, 0], size: 0.13, style: 'paint', color: [0.80, 0.20, 0.10], wet: 0 }));
+    for (const [id, who, lift, stand] of [['beru', m.beru, 1.0, [BY[0] - 1.02, BY[2] + 0.62]], ['chika', m.chika, 0.7, [RUB[0] - 0.55, RUB[2] + 0.85]]] as const) ctx.interact({ id, at: who as never, lift, r: 0.5, stand: stand as V2, when: () => m.is('out') && !m.busy && this.hand !== null && !(id === 'beru' && this.solved), priority: 0.1, use: () => this.give(id) });
+    this.box = prop2(ctx, (g) => { g.paint({ word: C.car2 }); g.box(0.5, 0.42, 1.0, { color: '#7a4a35', kind: 'wood', bevel: 0.02 }); });
     // floors
     const nav = ctx.nav, d = DOCK2.at; this.floor2 = nav.area(floorAt(d), d[1] + FLOORY, { on: false }); this.way2 = nav.area([[d[0] - 2.9, d[2] - 0.35], [d[0] - 1.6, d[2] - 0.35], [d[0] - 1.6, d[2] + 0.52], [d[0] - 2.9, d[2] + 0.52]], d[1] + FLOORY, { on: false });
     this.iceBlock = nav.block({ x: BY[0], z: BY[2], r: 0.62 }); nav.block({ x: P.heap[0], z: P.heap[2], r: 0.78 });
@@ -87,15 +91,15 @@ export class Moon {
 
   restore(): void {
     const { m } = this, { ctx, beru } = m; this.counter.visible = false; this.icicle.visible = false; this.page.visible = false;
-    this.hot = m.is('hot'); this.setLever(this.hot ? 1 : 0); this.frost.visible = !this.hot; for (const k of KINDS) if (m.is(k + '.seen')) this.shown[k].visible = true;
+    this.hot = m.is('hot'); this.setLever(this.hot ? 1 : 0); this.frost.visible = !this.hot && m.is('night'); for (const k of KINDS) if (m.is(k + '.seen')) this.shown[k].visible = true;
     this.toasts = Math.min(5, m.g.num('toasts')); this.stack();
-    beru.place(BY, -0.5);
+    beru.place(BY, -0.42);
     if (this.solved) { this.ice.visible = false; this.iceBlock.on = false; beru.flame = 0.75; beru.settle('stand'); m.lamp(C.litFire, true); ctx.reveal.set(C.beruHut, 1); m.lamp(C.litHut, true); } else { beru.flame = 0.10; beru.settle('iced'); this.counter.visible = m.is('night'); }
     if (m.is('round2')) { this.opened(); }
     if (m.is('in2')) { this.open2 = false; m.car2.door('L', 0); }
     if (m.is('light2')) { this.lamp2 = true; m.car2.lamp = 1; m.car2.press('light', 1); m.lamp(C.litCar2, true); }
     if (!m.is('out')) return;
-    ctx.cam.floorY = P.top; ctx.cam.target = m.her; m.chika.place([BY[0] - 0.85, BY[1], BY[2] + 0.45], 1.2); m.chika.flame = 1;
+    ctx.cam.floorY = P.top; ctx.cam.target = m.her; m.chika.place(RUB, -1.7); m.chika.flame = 1;
     if (m.is('go2')) { void this.leave(true); return; }
     const w = ctx.app.where?.(ctx.id), c = m.car2, there = w ? w.x - c.pos.x : 9; if (m.is('in2') || (m.is('round2') && Math.abs(there) < 2.1)) { m.her.place(c.to3([Math.max(-1.6, Math.min(0.6, there)), FLOORY, 0.3]), 0.4); m.chika.place(c.to3([1.3, FLOORY, 0.12]), -0.6); ctx.cam.cut('cabin2'); } else ctx.cam.cut('moon');
     const held = store.get('a3s1.hand'); if (typeof held === 'string' && held in this.items && !m.is('in2')) this.take(held as Item);
@@ -104,8 +108,8 @@ export class Moon {
 
   /** She steps out. */
   async arrive(): Promise<void> {
-    const { m } = this, { ctx, chika } = m; void ctx.cam.play('moon', 2.8); m.g.fox.follow();
-    void chika.walkTo([BY[0] - 0.85, BY[1], BY[2] + 0.45], { speed: 2.9 }).then(async () => { await chika.turnTo(m.beru); }); await ctx.wait(1.4); void m.g.tell('s31.arrive'); await ctx.wait(1.2); await this.zero(); m.mark('zero'); this.teeth = 1.2;
+    const { m } = this, { ctx, chika } = m; ctx.cam.floorY = P.top; ctx.cam.target = m.her; void ctx.cam.play('moon', 2.8); m.g.fox.follow();
+    void chika.walkTo(RUB, { speed: 2.9 }).then(async () => { await chika.turnTo(m.beru); }); await ctx.wait(1.4); void m.g.tell('s31.arrive'); await ctx.wait(1.2); await this.zero(); m.mark('zero'); this.teeth = 1.2;
   }
   /** His counter clicks. Another departure without anybody. */
   private async zero(): Promise<void> { const { m } = this; audio.sfx('tick', { gain: 1 }); audio.sfx('clank', { gain: 0.25, pitch: 9 }); await m.say('beru', 'be.zero', { hold: 0.9 }); }
@@ -140,7 +144,7 @@ export class Moon {
 
   private async give(to: 'beru' | 'chika'): Promise<void> {
     const { m } = this, { ctx, beru, chika } = m, it = this.hand; if (!it) return; const o = this.items[it], who = to === 'beru' ? beru : chika, y = to === 'beru' ? 1.08 : 0.62;
-    void m.her.play('give'); audio.sfx('tray', { gain: 0.3 }); this.hand = null; m.mark('hand', false); m.her.settle('stand'); const a = o.position.clone(), f = (): V3 => [who.pos.x + Math.sin(who.yaw) * 0.42, who.pos.y + y, who.pos.z + Math.cos(who.yaw) * 0.42]; await who.turnTo(m.her); await ctx.tween(0.45, (k) => { const b = f(); o.position.set(lerp(a.x, b[0], k), lerp(a.y, b[1], k) + 0.14 * Math.sin(k * Math.PI), lerp(a.z, b[2], k)); });
+    void m.her.play('give'); audio.sfx('tray', { gain: 0.3 }); this.hand = null; m.mark('hand', false); m.her.settle('stand'); const a = o.position.clone(), f = (): V3 => [who.pos.x + Math.sin(who.yaw) * 0.42, who.pos.y + y, who.pos.z + Math.cos(who.yaw) * 0.42]; if (to === 'chika' || this.solved) await who.turnTo(m.her); else who.lookAt(m.her); await ctx.tween(0.45, (k) => { const b = f(); o.position.set(lerp(a.x, b[0], k), lerp(a.y, b[1], k) + 0.14 * Math.sin(k * Math.PI), lerp(a.z, b[2], k)); });
     const done = (): void => { o.visible = false; };
     if (to === 'chika') switch (it) {
       case 'soup+': void m.say('chika', 'スープ！', { act: 'surprise' }); audio.sfx('breathe'); await ctx.wait(1.3); await chika.turnTo(beru); await ctx.tween(0.6, (k) => { const b: V3 = [beru.pos.x - 0.42, beru.pos.y + 1.08, beru.pos.z + 0.25]; o.position.lerp(v4.set(b[0], b[1], b[2]), k); }); done(); return this.thaw();
@@ -161,11 +165,11 @@ export class Moon {
   /** Another bowl on the hill, with a small bow. He has done this for a hundred years. */
   private async onHeap(o: Mesh): Promise<void> {
     const { m } = this, { ctx } = m, i = this.heaped < this.heap.count ? this.heaped++ : this.heap.count - 1, a = o.position.clone(), b = new Vector3().setFromMatrixPosition(m4.fromArray(this.heap.instanceMatrix.array, i * 16));
-    await m.beru.turnTo([b.x, b.z] as never); await ctx.tween(0.7, (k) => { o.position.lerpVectors(a, b, k); o.position.y += Math.sin(k * Math.PI) * 0.5; }); audio.sfx('glass', { pitch: -4 }); o.visible = false; m4.compose(b, q4.setFromEuler(e4.set(0, i, 0)), s4.setScalar(0.95)); m4.toArray(this.heap.instanceMatrix.array, i * 16); this.heap.instanceMatrix.needsUpdate = true;
-    void m.beru.play('bow'); await ctx.wait(1.3); void m.beru.turnTo(-0.5); this.teeth = 1.0;
+    if (this.solved) await m.beru.turnTo([b.x, b.z] as never); await ctx.tween(0.7, (k) => { o.position.lerpVectors(a, b, k); o.position.y += Math.sin(k * Math.PI) * 0.5; }); audio.sfx('glass', { pitch: -4 }); o.visible = false; m4.compose(b, q4.setFromEuler(e4.set(0, i, 0)), s4.setScalar(0.95)); m4.toArray(this.heap.instanceMatrix.array, i * 16); this.heap.instanceMatrix.needsUpdate = true;
+    void m.beru.play('bow'); await ctx.wait(1.3); void m.beru.turnTo(-0.42); this.teeth = 1.0;
   }
   private melt(n: number): void { for (let i = 0; i < n; i++) { const j = (i * 5 + 2) % this.lumpsAt.length; this.lump(j, 0.7); } this.ice.instanceMatrix.needsUpdate = true; audio.sfx('melt', { gain: 0.5 }); }
-  private lump(i: number, k: number, x = 0, y = 0, z = 0, turn = 0): void { const p = this.lumpsAt[i]; q4.setFromEuler(e4.set(turn, p.yaw + turn, turn * 0.7)); m4.compose(v4.set(BY[0] + p.at[0] + x, BY[1] + p.at[1] + y, BY[2] + p.at[2] + z), q4, s4.set(p.scale[0] * k, p.scale[1] * k, p.scale[2] * k)); m4.toArray(this.ice.instanceMatrix.array, i * 16); }
+  private lump(i: number, k: number, x = 0, y = 0, z = 0, turn = 0): void { const p = this.lumpsAt[i]; q4.setFromEuler(e4.set(p.tilt[0] + turn, p.yaw + turn, p.tilt[1] + turn * 0.7, 'YXZ')); m4.compose(v4.set(BY[0] + p.at[0] + x, BY[1] + p.at[1] + y, BY[2] + p.at[2] + z), q4, s4.set(p.scale[0] * k, p.scale[1] * k, p.scale[2] * k)); m4.toArray(this.ice.instanceMatrix.array, i * 16); }
 
   /** Hot soup. The ice sings, cracks, bursts. */
   private async thaw(): Promise<void> {
@@ -187,8 +191,8 @@ export class Moon {
   private async stampIt(): Promise<void> {
     const { m } = this, { ctx, beru, her } = m, f = m.g.fox; await beru.turnTo(her); beru.lookAt(her); await ctx.wait(0.7); beru.lookAt([beru.pos.x, beru.pos.y + 0.6, beru.pos.z + 0.4]); await ctx.wait(0.8); beru.lookAt(her); await ctx.wait(0.6);
     audio.sfx('tick', { gain: 1 }); audio.sfx('ding', { delay: 0.12 }); void beru.play('joy'); await m.say('beru', 'be.one', { hold: 0.9 }); m.confirm('ワン', 'beru');
-    const at: V3 = [BY[0] - 0.75, BY[1] + 0.02, BY[2] + 0.95], pg = this.page; pg.visible = true; pg.position.set(...at); pg.rotation.y = 0.12; audio.sfx('page'); void ctx.tween(0.35, (k) => pg.scale.setScalar(Math.max(0.01, k)), ease.back);
-    f.body.nav = null; void f.sit([at[0] + 0.30, at[1] + 0.04, at[2]], { speed: 2.8 }); await beru.walkTo([at[0] - 0.1, at[1], at[2] - 0.72]); await beru.turnTo([at[0], at[2]] as never); void beru.play('stamp'); await ctx.wait(0.44);
+    const at: V3 = [BY[0] - 0.55, BY[1] + 0.02, BY[2] + 1.05], pg = this.page; void m.chika.walkTo([BY[0] + 1.05, BY[1], BY[2] + 0.75]).then(() => m.chika.turnTo(at[0] < 0 ? 0 : -1.2)); if (Math.hypot(her.pos.x - at[0], her.pos.z - at[2]) < 1.25) void her.walkTo([at[0] - 1.05, at[1], at[2] - 0.25] as never, { face: beru }); pg.visible = true; pg.position.set(...at); pg.rotation.y = 0.12; audio.sfx('page'); void ctx.tween(0.35, (k) => pg.scale.setScalar(Math.max(0.01, k)), ease.back);
+    f.body.nav = null; void f.sit([at[0] + 0.30, at[1] + 0.04, at[2]], { speed: 2.8 }); await beru.walkTo([at[0] + 0.02, at[1], at[2] - 0.70]); await beru.turnTo([at[0], at[2]] as never); void beru.play('stamp'); await ctx.wait(0.44);
     fx.stamp([at[0] - 0.30, at[1] + 0.05, at[2] - 0.02], '月', { size: 0.40, lie: 'ground', seconds: 6 }); ctx.cam.shake(0.05, 0.2); this.seal.forEach((i, k) => this.glyphs.place(i, [at[0] - 0.36 + k * 0.13, at[1] + 0.065, at[2] + 0.27], [-0.7071, 0, 0, 0.7071], 0.12)); await ctx.wait(1.0); void beru.play('stamp'); await ctx.wait(0.44);
     fx.stamp([f.at.x, f.at.y + 0.28, f.at.z + 0.1], '月', { size: 0.24, seconds: 4 }); audio.sfx('sneeze'); void f.do('shiver'); m.mark('stamped'); m.print('a3s1.stamp', 'One passenger'); await ctx.wait(1.4);
   }
@@ -226,11 +230,12 @@ export class Moon {
     await ctx.cutscene(async () => {
       if (again) { her.place(c.to3([0.5, FLOORY, 0.3]), 1.2); chika.place(c.to3([1.3, FLOORY, 0.1]), 1.5); } f.body.nav = null; f.show(c.to3([0.95, FLOORY, 0.45]), 1.5); f.settle('sit'); m.board(c, [her, chika, f.body]); void her.walkTo(c.to3([0.95, FLOORY, -0.12])).then(() => her.turnTo(Math.PI / 2)); void chika.walkTo(c.to3([1.55, FLOORY, 0.12])).then(() => chika.turnTo(Math.PI / 2));
       this.ride.start(); audio.sfx('clank'); audio.loop('cablecar', 0.5); audio.loop('wind', 0.4); this.floor2.on = false; m.beru.play('salute' as never).catch(() => { /* he stays */ }); void ctx.cam.play('up', 3.4); await ctx.wait(9.5);
-      ctx.cam.target = this.ride.anchor; ctx.cam.floorY = 0; const p = c.pos; ctx.cam.cut({ look: [p.x + 1.55, p.y + 0.95, p.z + 0.1], frame: [2.7, 1.52], yaw: 34, pitch: 2, fov: 20, follow: 0, parallax: 0.4 }); this.close = true; void chika.play('eat'); await ctx.wait(2.6); chika.settle('peer'); her.lookAt([p.x + 20, p.y + 6, p.z - 30]); chika.lookAt([p.x + 20, p.y + 6, p.z - 30]); audio.hush(1.8, 0.5); await ctx.wait(3.6); this.close = false;
+      ctx.cam.floorY = 0; const p = c.pos, far: V3 = [p.x + 30, p.y + 9, p.z - 26]; // three faces at a lit window, seen from out here in the dark. They stand on something
+      for (const [a, z, up] of [[her, 0.33, 0.44], [chika, -0.13, 0.44], [f.body, 0.10, 0.60]] as const) { a.stop(); a.pos.copy(c.to([a === f.body ? 1.70 : 1.60, FLOORY, z], v4)); a.yaw = Math.PI / 2; a.air = up; } f.settle('stand'); this.box.visible = true; ctx.cam.cut(this.ride.shot(ctx.cam.shots.faces, 0, 2.05));
+      void chika.play('eat'); her.lookAt(far); await ctx.wait(2.7); chika.settle('stand'); chika.lookAt(far); chika.gape = 0.5; audio.hush(1.8, 0.5); await ctx.wait(3.6); 
     }, { skip: true });
-    audio.loop('cablecar', 0); m.land(); await m.g.next();
+    audio.loop('cablecar', 0); m.land(); for (const a of [her, chika, f.body]) a.air = 0; her.lookAt(null); await m.g.next();
   }
-  private close = false;
   private help(): void { const { m } = this; if (!this.hot) { void this.turn(true); return; } if (this.hand !== 'soup+') { void this.vend('soup'); return; } void m.her.walkTo([BY[0] - 0.9, BY[1], BY[2] + 0.7] as never, { near: 0.2 }).then(() => this.give('beru')); }
 
   // ───────────────────────────────────────── every frame
@@ -238,8 +243,8 @@ export class Moon {
   update(dt: number): void {
     const { m } = this, { ctx, beru, chika } = m, c = m.car2; this.ride.update(dt); if (m.is('go2')) m.carry(); this.board.update(); this.hold();
     const l = c.to3([1.5, 2.5, 0.1]); this.litCar2.move(l[0], l[1], l[2]); this.litBeru.move(beru.pos.x, beru.pos.y + 1.45, beru.pos.z + 0.1); this.litBeru.power = Math.min(1, beru.flame + 0.1);
-    if (this.close) { const s = ctx.cam.shot as { look: V3 }; void s; }
     if (this.counter.visible) { beru.body.point('handL', [0.205, 0.42, 0.10], v4); this.counter.position.copy(v4); this.counter.position.y -= 0.03; this.counter.rotation.y = beru.yaw; }
+    if (this.box.visible) { c.to([1.62, FLOORY, 0.10], v4); this.box.position.copy(v4); this.box.rotation.z = c.swing; }
     if (this.icicle.visible) { beru.body.point('head', [0, 1.165, 0.205], v4); this.icicle.position.copy(v4); }
     if (this.hand === 'soup+' || this.hand === 'toast+') { this.steam -= dt; if (this.steam < 0) { this.steam = 1.3; const o = this.items[this.hand]; fx.smoke([o.position.x, o.position.y + 0.3, o.position.z], { size: 0.5, quiet: true }); } }
     if (this.burst >= 0) { this.burst += dt; const t = this.burst; for (let i = 0; i < this.lumpsAt.length; i++) { const p = this.lumpsAt[i], a = Math.atan2(p.at[0], p.at[2]), v = 2.2 + (i % 4) * 0.5, y = Math.max(-p.at[1] + 0.06, (2.6 + (i % 3) * 0.6) * t - 5.4 * t * t); this.lump(i, Math.max(0.0001, 0.62 * (1 - Math.max(0, t - 0.9) / 0.7)), Math.sin(a) * v * Math.min(t, 0.9), y, Math.cos(a) * v * Math.min(t, 0.9), t * (5 + i)); } this.ice.instanceMatrix.needsUpdate = true; if (t > 1.6) { this.burst = -1; this.ice.visible = false; } }

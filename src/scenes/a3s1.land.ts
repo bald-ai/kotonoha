@@ -14,7 +14,7 @@ import type { Night } from './a3s1.sky';
 import { IRON, SNOW, snowCap, snowSlab } from './a3s4.town';
 
 const PAL = PALETTE.cableCar, TIMBER = '#6b4a37', TIMBER2 = '#513629', ROCK = '#56607a', BRASS = { color: Q.goldLeaf, kind: 'metal' as const };
-export interface Land { /** the big wheels: turn them with the ride */ wheel1: Mesh; wheel2: Mesh; /** ink strokes far away: shown once there is a night */ far: (Mesh | null)[]; sign1: Built; sign2: Built; machine: Built }
+export interface Land { /** the big wheels: turn them with the ride */ wheel1: Mesh; wheel2: Mesh; /** what only exists once there is a night: ink strokes, writing. `far` first, `late` when the beam has closed over the station */ far: (Mesh | null)[]; late: ((on: boolean) => void)[]; sign1: Built; sign2: Built; machine: Built }
 
 /** The rope of the first car, sagging a little: height over x. */
 export const rope1 = (x: number): number => { const a = DOCK.low, b = DOCK.high, t = (x - a[0]) / (b[0] - a[0]); return lerp(a[1], b[1], t) + CAR.hang - (t > 0 && t < 1 ? 0.0 : 0); };
@@ -72,6 +72,8 @@ export function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   const [wx, , wz] = P.wheel1, top = DOCK.low[1] + CAR.hang, R = 1.25; gantry(g, wx, 0, wz, top, R, 1.5);
   g.rod([wx - R, top - R, wz], [wx - R, 2.05, wz], 0.022, { color: INK.sumi, kind: 'metal', line: 'thin' });
   g.group(() => { g.box(0.62, 0.72, 0.62, { color: Q.stoneDeep, kind: 'stone', bevel: 0.05 }).jitter(0.02).move(0, 0, 0); for (const y of [0.16, 0.5]) g.box(0.66, 0.06, 0.66, { color: IRON, kind: 'metal', bevel: 0.008 }).move(0, y, 0); g.tube(circle(0.1, 10).map((p) => [p[0], 0.8 + p[1], 0] as V3), 0.024, { closed: true, sides: 5, color: IRON, kind: 'metal' }); snowSlab(g, 0.64, 0.64, 0.13, { seed: 3, sag: 0.05 }).move(0, 0.70, 0); }).move(wx - R, 1.17, wz);
+  // an iron rail under the first metres of the rope: the car waits on it, and leaves it uphill
+  { const y = top - 0.075, i = { color: IRON, kind: 'metal' as const }, k = (DOCK.high[1] - DOCK.low[1]) / (DOCK.high[0] - DOCK.low[0]), x0 = DOCK.low[0]; g.beam([wx, y, wz], [x0 + 0.05, y, wz], 0.08, 0.07, i); g.beam([x0, y, wz], [x0 + 2.7, y + 2.7 * k, wz], 0.08, 0.07, i); g.beam([wx + 0.3, y + 0.55, wz], [x0 + 1.2, y + 1.2 * k + 0.04, wz], 0.035, 0.035, i); }
   // a lamp post with the station's clock. Its hands stand at ten to four
   const [cx, , cz] = P.clock; g.group(() => {
     g.lathe([[0.16, 0], [0.17, 0.1], [0.09, 0.2], [0.065, 0.5], [0.06, 2.7], [0.09, 2.78]], { sides: 12, color: IRON, kind: 'metal' }); snowCap(g, 0.16, 0.08).move(0, 0.09, 0);
@@ -98,6 +100,8 @@ export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   for (const z of [-0.55, 2.95]) place(buffer(g, { word: C.ground }), [3.75, Y, z], Math.PI, 0.72);
   // the wheel at the upper end of the rope
   const top = DOCK.high[1] + CAR.hang, R = 1.25; gantry(g, P.wheel2[0], Y, DOCK.high[2], top, R, 1.5);
+  // rails for the last metres of the first rope and the first of the second
+  { const i = { color: IRON, kind: 'metal' as const }, k = (DOCK.high[1] - DOCK.low[1]) / (DOCK.high[0] - DOCK.low[0]), y = top - 0.075, z = DOCK.high[2], x = DOCK.high[0]; g.beam([P.wheel2[0], y, z], [x - 0.05, y, z], 0.08, 0.07, i); g.beam([x, y, z], [x - 2.4, y - 2.4 * k, z], 0.08, 0.07, i); const a = DOCK2.at, b = DOCK2.end, u = 0.05, q: V3 = [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + CAR.hang - 0.075, lerp(a[2], b[2], u)]; g.beam([13.9, a[1] + CAR.hang - 0.09, a[2]], [a[0] + 0.05, a[1] + CAR.hang - 0.075, a[2]], 0.09, 0.08, i); g.beam([a[0], a[1] + CAR.hang - 0.075, a[2]], q, 0.09, 0.08, i); }
   // a mast for the second rope
   { const [x, y, z] = DOCK2.at, mx = 13.9; g.lathe([[0.2, 0], [0.21, 0.12], [0.12, 0.26], [0.09, 0.8], [0.075, 5.2]], { sides: 10, color: IRON, kind: 'metal' }).move(mx, Y, -5.1); g.beam([mx, y + CAR.hang + 0.1, -5.15], [mx, y + CAR.hang + 0.1, z + 0.1], 0.11, 0.11, { color: IRON, kind: 'metal' }); g.beam([mx, y + CAR.hang - 1.3, -5.1], [mx, y + CAR.hang + 0.05, -3.0], 0.07, 0.07, { color: IRON, kind: 'metal' }); snowCap(g, 0.14, 0.12).move(mx, y + CAR.hang + 0.16, -5.12); void x; }
   // drifts, and steps trodden from the car to the machine
@@ -106,7 +110,7 @@ export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   // the machine; its stone lever stands beside it, older than all the brass
   out.machine = place(vending(g, { word: C.machine, glow: C.machine, lit: false, line: 'normal' }), P.machine, 0); snowSlab(g, 2.0, 1.02, 0.2, { seed: 12, sag: 0.12, round: 0.3 }).move(P.machine[0], Y + 2.45, P.machine[2]);
   hut(g); const t = new Nature(ctx, { season: 'winter', seed: 9, word: C.ground }); P.firs.forEach((p, i) => t.fir([p[0], p[1] - 0.05, p[2]], { h: [3.6, 2.7, 2.3][i], seed: 11 + i, snow: 0.95 })); t.fir([15.0, Y - 0.05, -4.3], { h: 3.2, seed: 21, snow: 0.9 });
-  g.merge(t.g); ctx.add(g, { material: night.mat }); (out.far ??= []).push(t.ink.mesh(ctx));
+  g.merge(t.g); ctx.add(g, { material: night.mat }); out.far = []; const inkUp = t.ink.mesh(ctx); out.late = [(on) => { if (inkUp) inkUp.visible = on; }];
   out.wheel2 = ctx.prop(wheel(R), { material: night.mat, shadow: false }); out.wheel2.position.set(P.wheel2[0], top - R, DOCK.high[2]);
   // the ropes, drawn with a brush: a mesh this thin would break into dashes
   const c = new Strokes(), k = { dark: 0.95, dry: 0, word: C.ground, tint: 0.2, taper0: 0, taper1: 0 }, y0 = DOCK.low[1] + CAR.hang, sag = (a: V3, b: V3, s: number, n = 24): V3[] => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - s * 4 * u * (1 - u), lerp(a[2], b[2], u)] as V3; });
@@ -123,7 +127,7 @@ function hut(g: Geo): void {
   const [x, y, z] = P.hut, W = 2.5, D = 1.7, H = 2.15, zf = D / 2; g.paint({ word: C.beruHut });
   g.group(() => {
     g.box(W + 0.1, 0.14, D + 0.1, { color: TIMBER2, kind: 'wood', bevel: 0.02 });
-    for (let i = 0; i < 9; i++) g.box(W / 9 - 0.014, H, 0.09, { color: mix(TIMBER, Q.wood, 0.25 + 0.3 * noise2(i * 3.1, 1)), kind: 'wood', line: 'thin' }).move(-W / 2 + (i + 0.5) * (W / 9), 0.12, zf - 0.05);
+    for (let i = 0; i < 9; i++) g.box(W / 9 - 0.014, H, 0.09, { color: mix('#7d7168', '#968a7c', noise2(i * 3.1, 1)), kind: 'wood', line: 'thin' }).move(-W / 2 + (i + 0.5) * (W / 9), 0.12, zf - 0.05);
     for (const s of [-1, 1]) { g.box(0.09, H, D, { color: TIMBER2, kind: 'wood' }).move(s * (W / 2 - 0.045), 0.12, 0); g.box(0.12, H + 0.05, 0.12, { color: TIMBER2, kind: 'wood', bevel: 0.015 }).move(s * (W / 2 - 0.02), 0.1, zf - 0.02); }
     const wx = 0.1; g.box(0.96, 0.84, 0.05, { color: TIMBER2, kind: 'wood', bevel: 0.012 }).move(wx, 0.92, zf); g.box(0.8, 0.68, 0.03, { color: Q.lantern, kind: 'emissive', word: C.beruHut }).move(wx, 1.0, zf + 0.03); g.box(0.035, 0.7, 0.04, { color: TIMBER2, kind: 'wood', line: 'thin' }).move(wx, 0.99, zf + 0.045); g.box(0.82, 0.035, 0.04, { color: TIMBER2, kind: 'wood', line: 'thin' }).move(wx, 1.32, zf + 0.045); snowSlab(g, 1.02, 0.17, 0.07, { seed: 5, sag: 0.03, round: 0.05 }).move(wx, 0.92, zf + 0.08);
     // the frame for the bill
@@ -142,7 +146,7 @@ export function bank(g: Geo, x: number, y: number, z: number, w: number, h: numb
   const row: [number, number, number][] = [];
   for (let i = 0; i <= n; i++) {
     const b = Math.min(bumps - 1, Math.floor(i / 6)), f = (i - b * 6) / 6, u = lerp(cut[b], cut[b + 1], 0.5 - 0.5 * Math.cos(f * Math.PI)) / sum, dome = Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)), wd = (cut[b + 1] - cut[b]) / sum, arc = Math.sin(f * Math.PI);
-    row.push([x + (u - 0.5) * w, y + h * (0.62 * dome + (0.20 + wd * 0.9) * arc) - h * 0.1, y - h * (0.30 * dome + 0.10 * Math.abs(Math.sin(u * 9 + seed))) - h * 0.1]);
+    row.push([x + (u - 0.5) * w, y + h * 0.62 * dome + Math.min(h * (0.20 + wd * 0.9), w * wd * 0.40) * arc - h * 0.1, y - h * (0.30 * dome + 0.10 * Math.abs(Math.sin(u * 9 + seed))) - h * 0.1]);
   }
   const v = row.map(([px, a, b], i) => [g.v(px, b, z, i / n, 0), g.v(px, lerp(b, a, 0.62), z + 0.02, i / n, 0.62), g.v(px, a, z, i / n, 1)]);
   for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) g.q(v[i][k], v[i + 1][k], v[i + 1][k + 1], v[i][k + 1]);
@@ -162,7 +166,7 @@ export function away(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   // the sea of clouds, row behind row: broad backs, and long level bars of mist between them
   [-9, -14, -19.5, -26, -33.5, -42, -51.5, -62, -73.5, -86, -96].forEach((z, k) => {
     const half = 5.2 + -z * 0.075, x0 = -56 + z * 0.35, x1 = 38 - z * 0.72; let i = 0;
-    for (let x = x0 + (k % 2) * half * 0.8; x < x1; x += half * r.range(1.35, 1.95)) { const y = P.sea + (k % 2 ? 0.4 : -0.3) + r.range(-0.4, 0.5) - (k === 0 ? 1.4 : 0); bank(g, x, y, z + r.range(-0.9, 0.9), half * r.range(1.9, 3.0), half * r.range(0.30, 0.46), r.int(3, 5), x > -8, 100 * k + i++); if (r.chance(0.35)) bar(g, x + half * r.range(-0.8, 0.8), y + half * r.range(0.30, 0.42), z + 1.6, half * r.range(1.5, 2.6), half * 0.085, x > -8); }
+    for (let x = x0 + (k % 2) * half * 0.8; x < x1; x += half * r.range(1.35, 1.95)) { const y = P.sea + (k % 2 ? 0.4 : -0.3) + r.range(-0.4, 0.5) - (k === 0 ? 1.4 : 0); if (z < -56 && x + half > 22 && x - half < 92) { i++; continue; } bank(g, x, y, z + r.range(-0.6, 0.6), half * r.range(1.9, 3.0), half * r.range(0.30, 0.46), r.int(3, 5), x > -8, 100 * k + i++); if (r.chance(0.35)) bar(g, x + half * r.range(-0.8, 0.8), y + half * r.range(0.30, 0.42), z + 1.5 + (i % 9) * 0.13, half * r.range(1.5, 2.6), half * 0.085, x > -8); }
   });
   // a few in front of everything, low: they pass under the car
   for (const [x, y, z, w, h] of [[-26, -5.6, 7.5, 11, 2.5], [-14.5, -6.4, 9.5, 12, 2.7], [-3.5, -5.3, 7, 10, 2.3], [7, -5.0, 9, 13, 2.8], [20, -4.4, 6, 12, 2.6], [31, -3.6, 3, 11, 2.4], [-37, -5.2, 9, 11, 2.6]] as const) bank(g, x, y, z, w, h, 5, x > -8, Math.round(x * 7 + 900));
@@ -203,14 +207,14 @@ export const VALLEY = { x: -8, y: -39, z0: -46, z1: -150 } as const;
 function valley(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   const g = ctx.geo(80), r = rng(23), V = VALLEY; g.paint({ word: C.ground });
   const mid = (z: number): number => V.x + 1.6 * Math.sin((z + 60) * 0.045) - (z - V.z0) * 0.02, h = (x: number, z: number): number => { const d = Math.abs(x - mid(z)); return V.y + 13 * smoothstep(11, 34, d) + 9 * smoothstep(-118, -150, z) + 2.2 * fbm2(x * 0.09, z * 0.09, 3, 4) * smoothstep(7, 14, d); };
-  g.terrain(104, 116, 40, 44, (x, z) => h(x - 8, z - 98), { kind: 'snow', color: '#e6ecf8', line: 'thin', tint: (x, z, y) => mix('#7f8cc0', '#eef2fb', clamp((y - V.y) / 9 + 0.25 + 0.4 * noise2(x * 0.2, z * 0.2, 3), 0, 1)) }).move(-8, 0, -98);
-  // 川: the left strand swings out, the middle one is short, the right one is long and straight
-  const water = (from: number, to: number, x: (t: number) => number, w: number): void => { const n = 18, L = Math.abs(to - from); g.ribbon(Array.from({ length: n + 1 }, (_, i) => { const t = i / n, z = lerp(from, to, t); return [mid(z) + x(t), V.y + 0.35, z] as V3; }), (t) => w * (0.45 + 0.55 * Math.sin(Math.min(1, t * 1.5 + 0.12) * Math.PI * 0.5)) * (t > 0.94 ? 0.7 : 1), { kind: 'gold', color: '#c8d8f4', line: 'normal', double: false }); void L; };
-  water(-126, -56, (t) => -4.4 - 4.6 * t * t, 2.3); water(-108, -68, () => 0, 2.2); water(-128, -50, () => 4.6, 2.6);
+  g.terrain(104, 116, 40, 44, (x, z) => h(x - 8, z - 98), { kind: 'matte', color: '#55619c', line: 'thin', tint: (x, z, y) => mix(mix('#39447a', '#5f6dab', clamp((y - V.y) / 10, 0, 1)), '#b9c6e8', 0.75 * smoothstep(0.50, 0.68, noise2(x * 0.13 + 4, z * 0.17, 3) + 0.10 * noise2(x * 0.6, z * 0.6, 5))) }).move(-8, 0, -98);
+  // 川: the left strand swings out, the middle one is short, the right one is long and straight. Written with a full brush
+  const water = (from: number, to: number, x: (t: number) => number, w: number, tail: number): void => { const n = 26; g.ribbon(Array.from({ length: n + 1 }, (_, i) => { const t = i / n, z = lerp(from, to, t); return [mid(z) + x(t) + 0.35 * Math.sin(z * 0.21 + w), V.y + 0.35, z] as V3; }), (t) => w * (0.35 + 0.65 * smoothstep(0, 0.12, t)) * (1 + 0.16 * Math.sin(t * 9 + w * 3)) * (0.12 + 0.88 * smoothstep(1, 1 - tail, t)), { kind: 'water', color: '#e9f1ff', line: 'normal', double: false }); };
+  water(-127, -55, (t) => -4.3 - 6.2 * t * t * t, 2.5, 0.42); water(-109, -69, () => 0, 2.3, 0.22); water(-129, -50, () => 4.7, 2.8, 0.12);
   // woods on the slopes
-  for (let i = 0; i < 150; i++) { const z = r.range(-140, -56), s = r.sign(), x = mid(z) + s * r.range(11.5, 34), q = r.range(1.1, 2.3); if (noise2(x * 0.14, z * 0.14, 8) < 0.48) continue; g.cone(q * 0.42, q * 1.5, { sides: 5, color: mix('#2b4a5c', '#33538a', r()), kind: 'foliage', line: 'thin' }).move(x, h(x, z) - 0.2, z); }
+  for (let i = 0; i < 150; i++) { const z = r.range(-140, -56), s = r.sign(), x = mid(z) + s * r.range(11.5, 34), q = r.range(1.1, 2.3); if (noise2(x * 0.14, z * 0.14, 8) < 0.48) continue; g.cone(q * 0.42, q * 1.5, { sides: 5, color: mix('#22365a', '#2f4d6e', r()), kind: 'foliage', line: 'thin' }).move(x, h(x, z) - 0.2, z); }
   // two handfuls of houses, and windows
-  for (const [cx, cz, n] of [[8.4, -84, 7], [-13.6, -73, 5], [9.5, -106, 4]] as const) for (let i = 0; i < n; i++) {
+  for (const [cx, cz, n] of [[10.6, -84, 7], [-15.4, -76, 5], [11.5, -107, 4]] as const) for (let i = 0; i < n; i++) {
     const x = mid(cz) - V.x + cx + r.range(-3.6, 3.6), z = cz + r.range(-6, 6), w = r.range(1.5, 2.2), y = h(x, z); g.box(w, 1.25, 1.5, { color: '#4b3a42', kind: 'wood', line: 'thin' }).move(x, y - 0.2, z); g.plate([[-w * 0.66, 0], [w * 0.66, 0], [0, 0.95]], 1.9, { color: SNOW, kind: 'snow', line: 'thin' }).move(x, y + 1.0, z); g.box(w * 0.42, 0.62, 0.05, { color: r.pick([Q.lantern, Q.ember, Q.lantern]), kind: 'emissive', line: 'thin' }).move(x + r.range(-0.2, 0.2), y + 0.2, z + 0.78);
     if (i % 2 === 0) ctx.light([x, y + 0.6, z + 1.4], { r: 3.4, color: '#ffa24a', word: C.ground });
   }

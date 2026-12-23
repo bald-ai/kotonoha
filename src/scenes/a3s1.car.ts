@@ -22,7 +22,7 @@ const KZ = B.z + 0.075;
 const RIG = new Rig([
   ['root', null, [0, HANG, 0]], ['doorL', 'root', [-X, Y0, HINGE]], ['doorR', 'root', [X, Y0, HINGE]],
   ['cDoor', 'root', [X1.door, B.knobs, KZ]], ['paper', 'cDoor', [X1.door, B.y1 - 0.02, KZ + 0.075]], ['open', 'cDoor', [X1.door - 0.105, B.knobs, KZ]], ['shut', 'cDoor', [X1.door + 0.105, B.knobs, KZ]],
-  ['cLight', 'root', [X1.light, B.knobs, KZ]], ['knife', 'cLight', [X1.light, B.knobs - 0.10, KZ + 0.05]],
+  ['cLight', 'root', [X1.light, B.knobs, KZ]], ['knife', 'cLight', [X1.light, B.knobs - 0.14, KZ + 0.05]],
   ['cBell', 'root', [X1.bell, B.ledge, KZ]], ['dome', 'cBell', [X1.bell, B.ledge + 0.03, KZ + 0.13]],
   ['cStart', 'root', [X1.start, B.knobs, KZ]], ['crank', 'cStart', [X1.start - 0.16, B.knobs, KZ + 0.05]], ['needle', 'cStart', [X1.start + 0.24, B.knobs - 0.05, KZ + 0.05]],
   ['cStop', 'root', [X1.stop, B.knobs, KZ]], ['mush', 'cStop', [X1.stop, B.knobs, KZ]],
@@ -31,7 +31,7 @@ const RIG = new Rig([
 ]);
 type J = (typeof RIG.names)[number];
 const j = RIG.id;
-const RED = Q.vermilionDeep, RED2 = mix(Q.vermilionDeep, INK.sumi, 0.22), WOOD = '#a4683f', WOOD2 = '#7d4d31', WOOD3 = '#5b3728', BRASS = Q.goldLeaf, IRON = '#33343f', PAPER = INK.paper;
+const RED = Q.vermilionDeep, RED2 = mix(Q.vermilionDeep, INK.sumi, 0.22), WOOD = '#a4683f', WOOD2 = '#7d4d31', WOOD3 = '#5b3728', PINE = mix(Q.pine, INK.sumi, 0.30), FLOORW = '#8d7a68', BRASS = Q.goldLeaf, IRON = '#33343f', PAPER = INK.paper;
 /** Height of the roof over z, from its cut edge in the middle to the eaves behind. */
 const roofY = (t: number): number => 3.14 + 0.32 * Math.cos(t * Math.PI * 0.5) ** 0.9;
 
@@ -43,7 +43,7 @@ function model(ads: number): BufferGeometry {
   // ── floor, the edge where the near wall was sawn off, the red belly
   g.group(() => {
     g.box(L, 0.1, D, { color: WOOD3, kind: 'wood' }).move(0, 0.01, 0);
-    for (let i = 0; i < 7; i++) g.box(L - 0.08, 0.02, D / 7 - 0.018, { ...wood, line: 'thin' }).vary(0.12).move(0, Y0 - 0.012, ZB + (i + 0.5) * (D / 7));
+    for (let i = 0; i < 7; i++) g.box(L - 0.08, 0.02, D / 7 - 0.018, { color: FLOORW, kind: 'wood', line: 'thin' }).vary(0.12).move(0, Y0 - 0.012, ZB + (i + 0.5) * (D / 7));
     g.box(L + 0.02, 0.13, 0.05, cut).move(0, 0, ZF);
     const belly: V2[] = [[-X - 0.03, 0], [-X - 0.05, -0.12], [-X + 0.1, -0.33], [-X + 0.42, -0.40], [X - 0.42, -0.40], [X - 0.1, -0.33], [X + 0.05, -0.12], [X + 0.03, 0]];
     g.plate(belly, D - 0.02, { ...lac, bevel: 0.03, line: 'bold' });
@@ -53,7 +53,7 @@ function model(ads: number): BufferGeometry {
   // ── back wall: boards below, the panel, windows without glass (one sees the sky go by), the rail with the plates
   g.group(() => {
     g.box(L - 0.02, B.ledge - Y0, 0.03, { color: WOOD3, kind: 'wood', line: 'thin' }).move(0, Y0, ZB + 0.005);
-    const n = 11; for (let i = 0; i < n; i++) g.box(L / n - 0.016, B.ledge - Y0 - 0.02, 0.06, { ...wood, line: 'thin' }).vary(0.14).move(-X + (i + 0.5) * (L / n), Y0, ZB + 0.03);
+    const n = 11; for (let i = 0; i < n; i++) g.box(L / n - 0.016, B.ledge - Y0 - 0.02, 0.06, { color: PINE, kind: 'wood', line: 'thin' }).vary(0.14).move(-X + (i + 0.5) * (L / n), Y0, ZB + 0.03);
     g.box(L, 0.1, 0.09, { color: WOOD3, kind: 'wood', bevel: 0.015 }).move(0, Y0, ZB + 0.05);
     g.box(L - 0.02, CAR.window.y0 - B.ledge, 0.06, { color: WOOD2, kind: 'wood' }).move(0, B.ledge, ZB + 0.03);
     for (const x of [-X + 0.06, -0.735, 0.735, X - 0.06]) g.box(0.12, CAR.window.y1 - CAR.window.y0 + 0.06, 0.1, { ...wood, bevel: 0.015 }).move(x, CAR.window.y0 - 0.03, ZB + 0.05);
@@ -131,8 +131,8 @@ function controls(g: Geo): void {
   for (const [s, joint] of [[-1, j.open], [1, j.shut]] as const) g.box(0.19, 0.27, 0.07, { color: INK.slate, kind: 'stone', bevel: 0.022, joint, line: 'use', word: C.desk }).move(X1.door + s * 0.105, y - 0.135, z - 0.02);
   g.sheet(7, 6, (u, v) => [X1.door + (u - 0.5) * 0.47, B.y1 - 0.02 - v * 0.63, z + 0.072 + 0.012 * Math.sin(u * 6.2) * Math.sin(v * 3.1) + 0.006 * Math.sin(v * 9 + u * 3)], { color: '#f3ead6', kind: 'paper', joint: j.paper, word: C.door, double: true, line: 'use' });
   // knife switch
-  g.group(() => { g.box(0.3, 0.36, 0.035, { color: '#3b2e38', kind: 'wood', bevel: 0.012 }).move(X1.light, y - 0.17, z - 0.015); for (const s of [-1, 1]) { for (const dy of [-0.10, 0.10]) g.box(0.035, 0.05, 0.05, { ...brass, bevel: 0.006, line: 'thin' }).move(X1.light + s * 0.07, y + dy - 0.025, z + 0.035); } }, { joint: j.cLight, word: C.desk });
-  g.group(() => { for (const s of [-1, 1]) g.box(0.018, 0.25, 0.034, { color: '#c98452', kind: 'metal' }).move(X1.light + s * 0.07, y - 0.12, z + 0.05); g.box(0.18, 0.035, 0.036, { color: INK.sumi, bevel: 0.008 }).move(X1.light, y + 0.12, z + 0.05); g.cyl(0.026, 0.034, 0.13, { sides: 10, color: Q.vermilion, kind: 'wood', bevel: 0.008 }).move(X1.light, y + 0.15, z + 0.05); }, { joint: j.knife, word: C.desk, line: 'use' });
+  g.group(() => { g.box(0.3, 0.31, 0.035, { color: '#3b2e38', kind: 'wood', bevel: 0.012 }).move(X1.light, y - 0.20, z - 0.015); for (const s of [-1, 1]) { for (const dy of [-0.14, 0.03]) g.box(0.035, 0.05, 0.05, { ...brass, bevel: 0.006, line: 'thin' }).move(X1.light + s * 0.07, y + dy - 0.025, z + 0.035); } }, { joint: j.cLight, word: C.desk });
+  g.group(() => { for (const s of [-1, 1]) g.box(0.018, 0.19, 0.034, { color: '#c98452', kind: 'metal' }).move(X1.light + s * 0.07, y - 0.15, z + 0.05); g.box(0.18, 0.035, 0.036, { color: INK.sumi, bevel: 0.008 }).move(X1.light, y + 0.035, z + 0.05); g.cyl(0.028, 0.036, 0.095, { sides: 10, color: Q.vermilion, kind: 'wood', bevel: 0.008 }).move(X1.light, y + 0.06, z + 0.05); }, { joint: j.knife, word: C.desk, line: 'use' });
   // a bell one hits with the flat hand, or with a paw
   g.lathe([[0, 0], [0.15, 0], [0.155, 0.018], [0.13, 0.03], [0, 0.03]], { sides: 20, color: WOOD3, kind: 'wood', joint: j.cBell, word: C.bell }).move(X1.bell, B.ledge, z + 0.13);
   g.group(() => { const o: V3 = [X1.bell, B.ledge + 0.035, z + 0.13]; g.lathe([[0.125, 0], [0.13, 0.012], [0.118, 0.06], [0.08, 0.1], [0.03, 0.118], [0, 0.12]], { sides: 20, ...brass }).at(o); g.cyl(0.024, 0.024, 0.03, { sides: 9, ...brass }).move(o[0], o[1] + 0.115, o[2]); }, { joint: j.dome, word: C.bell, line: 'use' });

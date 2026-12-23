@@ -39,7 +39,7 @@ export class Cabin {
   constructor(readonly m: Crew, readonly land: Partial<Land>) {
     const { ctx } = m; this.ride = new Ride(m, m.car, DOCK.low, DOCK.high, RIDE.seconds, land, true);
     this.board = new Board(m, m.car, 'car', true, (k) => this.press(k), () => !m.busy && this.inside);
-    this.litCar = ctx.light(m.car.to3([1.5, 2.5, 0.1]), { r: 2.6, color: '#ffc676', word: C.litCar }); this.litChika = ctx.light(m.car.to3([CHIKA[0], 0.95, 0.15]), { r: 1.7, color: '#ffb455', word: C.litChika });
+    this.litCar = ctx.light(m.car.to3([1.5, 2.5, 0.1]), { r: 2.6, color: '#ffc676', word: C.litCar }); this.litChika = ctx.light(m.car.to3([CHIKA[0], 0.95, 0.15]), { r: 1.35, color: '#ffb455', word: C.litChika });
   }
 
   // ───────────────────────────────────────── what is there
@@ -53,7 +53,7 @@ export class Cabin {
     // the envelope without a name, as large as a fox. It lies on the bench while she travels
     this.letter = prop((g) => { g.box(0.66, 0.05, 0.42, { color: '#f7efdc', kind: 'paper', bevel: 0.012, line: 'normal' }); g.plate([[-0.31, 0], [0.31, 0], [0, 0.20]], 0.008, { color: '#efe3c8', kind: 'paper', line: 'thin' }).rotX(-Math.PI / 2).move(0, 0.056, 0.19); g.cyl(0.032, 0.036, 0.012, { sides: 12, color: Q.vermilionDeep, kind: 'metal' }).move(0, 0.058, 0.0); }, 63); this.letter.visible = false;
     // for a second the wall behind the conductor is white paper
-    const q = new Geo(1); q.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]); this.veil = ctx.mesh(new Mesh(q.bake(), ctx.own(fxMaterial(/* glsl */ `precision highp float; in vec3 position; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform vec4 uAt; out vec2 vP; out float vDep; void main() { vP = position.xy; vec4 e = viewMatrix * vec4(uAt.xyz + vec3(position.x * 2.6, position.y * 1.7, 0.), 1.); vDep = -e.z; gl_Position = projectionMatrix * e; }`,
+    const q = new Geo(1); q.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]); this.veil = ctx.mesh(new Mesh(q.bake(), ctx.own(fxMaterial(/* glsl */ `precision highp float; in vec3 position; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform vec4 uAt; out vec2 vP; out float vDep; void main() { vP = position.xy; vec4 e = viewMatrix * vec4(uAt.xyz + vec3(position.x * 2.7, position.y * 1.9, 0.), 1.); vDep = -e.z; gl_Position = projectionMatrix * e; }`,
       `precision highp float;${FX_HIDE}` + /* glsl */ `in vec2 vP; in float vDep; uniform float uK; uniform vec3 uPaper; layout(location = 0) out vec4 o; void main() { if (uK < .01 || hiddenAt(vDep)) discard; float a = smoothstep(1., .35, length(vP * vec2(1., .95))) * uK; vec3 C = mix(vec3(1., .80, .46), uPaper, smoothstep(.75, .15, length(vP - vec2(0., -.05)))); o = vec4(C * a, a); }`,
       { ...this.veilU, uAt: { value: this.veilAt }, uPaper: U.uPaper, ...ctx.app.pipe.fxUniforms }))), 'fx'); this.veil.frustumCulled = false; this.veil.visible = false;
     const nav = ctx.nav, strip = (d: V3, a: number, b: number): readonly (readonly [number, number])[] => [[d[0] + a, d[2] - 0.35], [d[0] + b, d[2] - 0.35], [d[0] + b, d[2] + 0.52], [d[0] + a, d[2] + 0.52]];
@@ -68,7 +68,7 @@ export class Cabin {
   restore(): void {
     const { m } = this, { ctx } = m, { car, chika } = m, out = m.is('out'), go = m.is('go');
     if (!m.is('lit')) { chika.light(0); chika.settle('droop'); } else { chika.light(1); chika.settle('stand'); this.cap.visible = false; this.board.gild(1); m.lamp(C.litChika, true); ctx.reveal.set(C.desk, 1); for (const l of Object.values(this.board.lamps).flat()) { l.lit = 0.7; l.touch(); } }
-    if (m.is('peel')) this.board.peel(1);
+    if (m.is('peel')) { this.board.peel(1); void this.board.bare(0); }
     if (m.is('bell')) ctx.reveal.set(C.bell, 1);
     this.open.L = !m.is('door') || go ? !m.is('door') : false; car.door('L', this.open.L ? 1 : 0);
     if (m.is('night')) { this.lamp = true; car.lamp = 1; m.lamp(C.litCar, true); car.press('light', 1); }
@@ -80,7 +80,7 @@ export class Cabin {
     const at = (p: V3): V3 => car.to3(p); chika.pos.set(...at(CHIKA)); chika.yaw = m.is('lit') ? -0.6 : 0.5; this.cap.position.set(chika.pos.x, chika.pos.y + chika.top - 0.02, chika.pos.z);
     const fox = m.g.fox;
     if (go && !out) { // on the way: everybody is on board
-      m.her.place(at([-0.7, FLOORY, 0.3]), 0.4); this.aboard(); this.letter.visible = true; fox.show(at(SEAT), 0.9); fox.body.nav = null; fox.settle('sleep'); ctx.cam.cut('cabin');
+      m.her.place(at([-0.7, FLOORY, 0.3]), 0.4); this.aboard(); this.letter.visible = true; fox.show(at(SEAT), 0.9); fox.body.nav = null; fox.settle('sleep'); ctx.cam.cut(this.ride.shot(ctx.cam.shots.cabinGo, 0));
     } else if (!go) { if (this.within(m.her.pos.x)) ctx.cam.cut('cabin'); if (!m.is('lit')) { const [x, , z] = P.sign1; fox.show([x + 0.5, 3.18, z + 0.12], 0.4); fox.body.nav = null; fox.settle('sit'); this.waits = true; } else fox.follow(); }
   }
   private waits = false;
@@ -94,7 +94,7 @@ export class Cabin {
     const f = this.floors, up = this.m.is('stop') || this.ride.u >= 1, moving = this.m.is('go') && !this.m.is('stop');
     f.low.on = !up && !moving; f.inL.on = !up && !moving && this.open.L; f.high.on = up && !moving; f.inR.on = up && !moving && this.open.R;
   }
-  private aboard(): void { const { m } = this; m.board(m.car, [m.her, m.chika, m.g.fox.body]); m.ctx.cam.floorY = 0; m.ctx.cam.target = this.ride.anchor; }
+  private aboard(): void { const { m } = this; m.board(m.car, [m.her, m.chika, m.g.fox.body]); m.ctx.cam.floorY = 0; }
   private ashore(): void { const { m } = this; m.land(); }
 
   // ───────────────────────────────────────── the rule
@@ -141,7 +141,7 @@ export class Cabin {
 
   private async peel(): Promise<void> {
     const { m } = this, { ctx } = m; if (m.is('peel')) return; m.mark('peel'); audio.sfx('peel');
-    await ctx.tween(1.15, (k) => { this.board.peel(k); }, ease.out); void m.say('chika', 'アレ？', { act: 'huh' }); m.g.saw('開', 'car'); m.g.saw('閉', 'car'); await ctx.wait(0.8);
+    void this.board.bare(1.1); await ctx.tween(1.15, (k) => { this.board.peel(k); }, ease.out); void m.say('chika', 'アレ？', { act: 'huh' }); m.g.saw('開', 'car'); m.g.saw('閉', 'car'); await ctx.wait(0.8);
   }
 
   private async swing(open: boolean): Promise<void> {
@@ -209,13 +209,13 @@ export class Cabin {
     try {
       await ctx.cutscene(async () => {
         const at = (): V3 => [chika.pos.x, chika.pos.y + 0.95, chika.pos.z], x = chika.pos.x, y = chika.pos.y, z = chika.pos.z;
-        void ctx.cam.play('chika', 1.3); audio.hush(1.2, 0.8); audio.sfx('fire', { gain: 0.6 }); await ctx.wait(0.35);
+        void ctx.cam.play('chika', 1.3); void this.foxTo(car.to3([-1.15, FLOORY, 0.5])).then(() => m.g.fox.look([x, y + 1, z])); void m.her.walkTo(car.to3([0.02, FLOORY, 0.36]), { speed: 1.2, face: chika }); audio.hush(1.2, 0.8); audio.sfx('fire', { gain: 0.6 }); await ctx.wait(0.35);
         chika.flame = 0.5; await ctx.wait(0.3); chika.flame = 0.08; await ctx.wait(0.45); chika.flame = 0.7; await ctx.wait(0.18); chika.flame = 0.25; await ctx.wait(0.3);
         // now she is the sign: her fire on top, her legs apart below, and behind her on the white the strokes settle
         audio.sfx('light'); audio.cue('word'); chika.flame = 1.9; chika.settle('stand'); void chika.turnTo(0); void chika.play('hikari');
         Object.assign(this.veilAt, { x: x + 0.02, y: y + 0.86, z: z - 0.52 }); this.veil.visible = true; void ctx.tween(0.35, (k) => { this.veilU.uK.value = k; });
         void ctx.tween(0.8, (k) => { this.cap.rotation.z = k * 1.2; this.cap.position.set(x + 0.32 * k, y + chika.top - 0.02 - 0.9 * k * k, z + 0.1); }).then(() => { this.cap.visible = false; fx.puff([x + 0.32, y + 0.1, z + 0.1], { quiet: true }); audio.sfx('pof', { gain: 0.5 }); });
-        const seen = ink.fuse(ctx, { parts: ['火', '人'], result: '光', speed: 1.15, place: { position: [x, y + 0.92, z - 0.50], size: 1.72, style: 'paint', color: [0.86, 0.46, 0.10] }, seats: [{ x: 0.5, y: 0.70, size: 0.62 }, { x: 0.5, y: 0.26, size: 0.66 }], contact: () => { fx.sparkle(at()); void m.give('光', at(), { seconds: 1.8, reach: 5 }); m.lamp(C.litChika, true, at()); } });
+        const seen = ink.fuse(ctx, { parts: ['火', '人'], result: '光', speed: 1.15, place: { position: [x, y + 0.88, z - 0.50], size: 2.36, style: 'paint', color: [0.86, 0.46, 0.10] }, seats: [{ x: 0.5, y: 0.70, size: 0.62 }, { x: 0.5, y: 0.26, size: 0.66 }], contact: () => { fx.sparkle(at()); void m.give('光', at(), { seconds: 1.8, reach: 5 }); m.lamp(C.litChika, true, at()); } });
         m.g.confirm('光', 'chika', { at: [x + 1.0, y + 1.5, z] }); const sign = await Promise.race([seen, ctx.wait(3.2).then(() => null)]); await ctx.wait(1.0);
         void m.flood(C.desk, car.to3([0.4, 1.7, -1]), 2.0, 6); audio.sfx('relay'); for (const l of Object.values(this.board.lamps).flat()) void m.glow(l, 0.5, 0.8);
         void ctx.tween(0.7, (k) => { this.veilU.uK.value = 1 - k; }).then(() => { this.veil.visible = false; }); if (sign) sign.remove(); else void seen.then((s) => s.remove()); void ctx.tween(1.2, (k) => this.board.gild(k)); chika.flame = 1;
@@ -242,7 +242,7 @@ export class Cabin {
     const { m } = this, { chika: c, car, her } = m, f = m.g.fox; c.stop(); c.settle('stand'); c.flame = 1; this.cap.visible = false; this.veil.visible = false; this.veilU.uK.value = 0; this.board.gild(1); her.badge = true; her.scarf.mood = 'free'; m.mark('badge'); m.ctx.reveal.set(C.desk, 1); m.lamp(C.litChika, true);
     for (const l of Object.values(this.board.lamps).flat()) if (l.lit < 0.5) { l.lit = 0.7; l.touch(); }
     if (!m.is('bell')) { m.mark('bell'); m.confirm('ベル'); void m.give('ベル', car.to3([car.x.bell, 1.5, -0.9]), { seconds: 1.4, reach: 4 }); }
-    f.body.nav = m.ctx.nav; f.show(car.to3([-0.25, FLOORY, 0.62])); f.follow(); void c.walkTo(car.to3([CHIKA[0], FLOORY, 0.12])).then(() => c.turnTo(-0.7)).then(() => { this.calling = CALL - 1.2; }); if (m.ctx.cam.shot !== m.ctx.cam.shots.cabin) void m.ctx.cam.play('cabin', 1.2);
+    f.body.nav = m.ctx.nav; f.show(car.to3([-0.25, FLOORY, 0.62])); f.follow(); void c.walkTo(car.to3([CHIKA[0], FLOORY, 0.12])).then(() => c.turnTo(-0.7)).then(() => { this.calling = CALL - 1.2; }); if (m.ctx.cam.shot !== m.ctx.cam.shots.cabin && !m.is('go')) void m.ctx.cam.play('cabin', 1.2);
   }
   private async foxTo(p: V3): Promise<void> { const f = this.m.g.fox; f.body.nav = null; await f.sit(p, { speed: 2.6 }); }
   /** Over the bench, onto the ledge, along it, and onto the bell. By accident. */
@@ -264,10 +264,11 @@ export class Cabin {
         audio.sfx('light', { pitch: -5 }); audio.sfx('whirr', { gain: 0.4 }); c.flame = 2.6; void ctx.mood.to(NIGHT_AIR, 3.2); night.aim(head(), dir); ctx.cam.shake(0.12, 0.3);
         void ctx.tween(0.5, (k) => { car.lamp = k; }); m.lamp(C.litCar, true, car.to3([1.5, 2, 0])); void m.give('ライト', car.to3([1.2, 1, 0]), { seconds: 2.0, reach: 9 });
         void ctx.wait(0.5).then(() => { audio.sfx('flood'); audio.cue('colour'); });
-        const show = (): void => { for (const o of this.land.far ?? []) if (o) o.visible = true; m.car2.visible = true; m.beru.visible = true; };
-        void ctx.wait(1.5).then(show); void ctx.wait(1.9).then(() => { m.lamp(C.litMachine, true, [P.machine[0], P.machine[1] + 1.5, P.machine[2]]); void m.flood(C.machine, [P.machine[0], P.machine[1] + 1, P.machine[2]], 1.4, 6); });
+        void ctx.wait(1.5).then(() => this.appear(true, false)); void ctx.wait(3.35).then(() => this.appear(true, true));
+        // last of all, in the dark: one small lit box on a rock, under the moon
+        void ctx.wait(4.1).then(() => { audio.sfx('ding', { pitch: 5, gain: 0.3 }); m.lamp(C.litMachine, true); void m.flood(C.machine, [P.machine[0], P.machine[1] + 1, P.machine[2]], 0.9, 6); });
         await ctx.tween(4.3, (k) => { const t = k * 4.3; night.spread(2700 * Math.min(1, t / 2.6) ** 1.35 + 900 * Math.max(0, t - 2.6), smoothstep(2.35, 3.7, t)); if (t > 3.2) night.shine(head(), dir, Math.min(1, (t - 3.2) / 0.9)); }, ease.linear);
-        night.set(true); show(); ctx.reveal.set(C.ground, 1); audio.loop('snow', 0.22); audio.loop('wind', 0.30); c.flame = 1; await ctx.wait(1.7);
+        night.set(true); this.appear(true, true); ctx.reveal.set(C.ground, 1); audio.loop('snow', 0.22); audio.loop('wind', 0.30); c.flame = 1; await ctx.wait(2.1);
         c.settle('stand'); await ctx.cam.play('cabin', 2.2); await m.call(car.to3([9, 1.5, -0.2]), 'ライト', { yoshi: true });
       }, { skip: true });
     } finally { this.nightfall(); m.busy = false; }
@@ -276,10 +277,11 @@ export class Cabin {
   /** How the world is once there is a night. */
   nightfall(): void {
     const { m } = this, { ctx, night, car, chika } = m; night.set(true); night.stars(0.3, 0); ctx.mood.set(NIGHT_AIR); ctx.reveal.set(C.ground, 1); ctx.reveal.set(C.machine, 1); m.lamp(C.litMachine, true); m.lamp(C.litCar, true); car.lamp = 1; this.lamp = true; chika.flame = 1; chika.settle('stand'); audio.loop('snow', 0.22); audio.loop('wind', 0.30);
-    for (const o of this.land.far ?? []) if (o) o.visible = true; m.car2.visible = true; m.beru.visible = true;
+    this.appear(true, true);
   }
+  private appear(on: boolean, late: boolean): void { const { m, land } = this; for (const o of land.far ?? []) if (o) o.visible = on; if (late) { m.car2.visible = m.beru.visible = on; for (const f of land.late ?? []) f(on); } }
   /** Nothing but paper. */
-  dayless(): void { const { m } = this; m.night.set(false); m.ctx.mood.set(WHITE_AIR); m.ctx.reveal.set(C.ground, 0); for (const o of this.land.far ?? []) if (o) o.visible = false; m.car2.visible = false; m.beru.visible = false; audio.loop('snow', 0.4); }
+  dayless(): void { const { m } = this; m.night.set(false); m.ctx.mood.set(WHITE_AIR); m.ctx.reveal.set(C.ground, 0); this.appear(false, true); audio.loop('snow', 0.4); }
 
   // ───────────────────────────────────────── and it goes
 
@@ -301,10 +303,11 @@ export class Cabin {
   /** The stops, called out as on every Japanese train. She points at the things themselves: that is all the proof there is. */
   private async trip(): Promise<void> {
     const { m } = this, { ctx, car, night } = m, r = this.ride, by = (u: number): Promise<void> => ctx.until(() => r.u >= u), free = (): boolean => !m.busy && !m.is('stop');
-    void ctx.cam.play('ride', 3.2);
+    const along = (name: 'ride' | 'cabinGo', sec: number, lead = 0): Promise<void> => ctx.cam.play(r.shot(ctx.cam.shots[name], sec, lead), sec);
+    void along('ride', 3.2, 1.7);
     if (!m.is('kawa')) {
       await by(0.10); void ctx.tween(3.0, (k) => night.gap(k)); audio.sfx('whoosh', { gain: 0.35 }); await by(0.15); if (free()) void ctx.cam.play('river', 2.4); await ctx.wait(1.3);
-      m.mark('u', 0.2); await m.call([-8, -30, -70], 'カワ…', { quick: true, hold: 1.4 }); m.confirm('カワ', 'ride'); void m.flood(C.sign1, P.sign1, 1, 4); m.mark('kawa'); await ctx.wait(1.5); if (free()) await ctx.cam.play('ride', 2.4);
+      m.mark('u', 0.2); await m.call([-8, -30, -70], 'カワ…', { quick: true, hold: 1.4 }); m.confirm('カワ', 'ride'); void m.flood(C.sign1, P.sign1, 1, 4); m.mark('kawa'); await ctx.wait(1.5); if (free()) await along('ride', 2.6, 1.7);
     }
     if (!m.is('tsuki')) {
       await by(0.40); m.mark('u', 0.42); r.cloud(); audio.sfx('whoosh', { gain: 0.5 }); await by(0.52); void ctx.tween(3, (k) => night.gap(1 - k));
@@ -313,7 +316,7 @@ export class Cabin {
     if (!m.is('yama')) {
       await by(0.62); m.mark('u', 0.64); if (free()) void ctx.cam.play('yama', 2.6); await ctx.wait(1.6); await m.call([P.mount[0], 14, P.mount[2]], 'ヤマ…', { quick: true, hold: 1.4 }); m.confirm('ヤマ', 'ride'); void m.flood(C.sign2, P.sign2, 1, 4); m.mark('yama'); await ctx.wait(1.8);
     }
-    m.mark('u', Math.max(0.7, r.u)); if (free()) await ctx.cam.play('cabin', 2.4); if (this.lamp) void m.g.tell('fox.light');
+    m.mark('u', Math.max(0.7, r.u)); if (free()) await along('cabinGo', 2.6); if (this.lamp) void m.g.tell('fox.light');
   }
 
   private async halt(): Promise<void> {
@@ -325,7 +328,7 @@ export class Cabin {
   /** The door at the other end. Cold air, and a very small sound of teeth. */
   private async outside(): Promise<void> {
     const { m } = this, { ctx } = m; if (m.is('out')) return; m.mark('out'); this.ashore(); this.floor(); m.busy = true; audio.loop('cablecar', 0); const f = m.g.fox; f.body.nav = ctx.nav; this.letter.visible = false;
-    void m.good('ドア'); ctx.cam.floorY = P.top; ctx.cam.target = m.her; await ctx.wait(0.8); m.busy = false; this.arrived();
+    void m.good('ドア'); await ctx.wait(0.8); m.busy = false; this.arrived();
   }
 
   // ───────────────────────────────────────── every frame

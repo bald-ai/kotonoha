@@ -94,6 +94,9 @@ if (kind == 15) {
   C += vec3(.40, .355, .27) * road * (.10 + .90 * high) * (.8 + .4 * leaf); float ech = abs(fract(up * 7.) - .5) * 2.; C *= 1. - .16 * smoothstep(.80, .97, ech) * smoothstep(.40, .62, up) * smoothstep(.97, .85, up);
   C = shine(C, N, W); shadeOf = 0.; tone = (.03 + .12 * smoothstep(.55, .0, up)) * seen; fog = farAt(dep) * .8; line *= .7;
 }
+if (W.y < -21. && kind != 3 && kind != 15 && kind != 14) { // the valley: its own colours, whatever the snow and the moon say
+  C = kind == 2 ? mix(vec3(.62, .70, .90), vec3(.96, .98, 1.02), smoothstep(.42, .62, texture(uNoise, vec2(vUv.x * .055 - uTime * .012, vUv.y * .5)).g)) : vCol.rgb * (.82 + .36 * nz.r) * (.78 + .22 * N.y); C = shine(C, N, W); shadeOf = 0.; tone = (.04 + .16 * nz.g) * seen; line *= .6;
+}
 if (kind == 14) {
   vec2 g = (W.xz - uGap.xy) * vec2(1., .55); float hole = uGap.z * 13.5 + (nz.r - .5) * 6. + (nf.g - .5) * 1.5, d = length(g) - hole; if (d < 0. && uGap.z > .02) discard;
   C = shine(mix(vec3(.17, .195, .36), vec3(.13, .15, .30), nz.r) * (1. + .5 * smoothstep(1.6, .0, d) * step(.02, uGap.z)), N, W); shadeOf = 0.; tone = .05 * seen; line = 0.;

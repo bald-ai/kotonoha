@@ -27,10 +27,11 @@ export function model(g: Geo, k: Item): void {
 }
 export const prop = (ctx: SceneCtx, k: Item): Mesh => { const g = new Geo(140); model(g, k); const m = ctx.prop(g, { shadow: false }); m.visible = false; return m; };
 
-/** A block of ice around somebody up to the chest: lumps that belong together until they fly apart. */
-export function lumps(): { geo: Geo; at: { at: V3; scale: V3; yaw: number }[] } {
-  const g = new Geo(150); g.ico(0.3, 1, { color: '#bfe2ea', kind: 'glass', word: 0, line: 'normal' }).noise(0.16, 1.6).flat().shade(0.8, 1);
-  const at: { at: V3; scale: V3; yaw: number }[] = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + r * 0.5, q = 0.36 - r * 0.045; at.push({ at: [Math.sin(a) * q, 0.10 + r * 0.29, Math.cos(a) * q], scale: [1.05 - r * 0.1, 0.92 + (i % 2) * 0.2, 1.0 - r * 0.1], yaw: a * 3 }); }
+/** Ice around somebody up to the chest: crystals that belong together until they fly apart. */
+export function lumps(): { geo: Geo; at: { at: V3; scale: V3; yaw: number; tilt: V2 }[] } {
+  const g = new Geo(150); g.group(() => { g.cyl(0.17, 0.15, 0.62, { sides: 6, flat: true, caps: true }); g.cyl(0.17, 0.02, 0.20, { sides: 6, flat: true }).move(0, 0.62, 0); }, { color: '#cdeaf0', kind: 'glass', word: 0, line: 'normal', oneId: false }).jitter(0.012).shade(0.75, 1);
+  const at: { at: V3; scale: V3; yaw: number; tilt: V2 }[] = [];
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU * 2.0 + (i > 7 ? 0.4 : 0), out = i < 8 ? 0.33 : 0.50, h = i < 8 ? 0.92 + (i % 3) * 0.10 : 0.48 + (i % 4) * 0.12, k = i < 8 ? 1.05 : 0.82; at.push({ at: [Math.sin(a) * out, -0.03, Math.cos(a) * out], scale: [k, h, k], yaw: i * 1.7, tilt: [Math.cos(a) * (i < 8 ? 0.10 : 0.30), -Math.sin(a) * (i < 8 ? 0.10 : 0.30)] }); }
   return { geo: g, at };
 }
 /** A round bird, white as the snow it sits in. Shima-enaga: all head, a tail like a brush. */

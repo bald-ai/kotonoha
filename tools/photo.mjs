@@ -62,7 +62,7 @@ if (!o.play) {
   const played = o.do || o.until, states = o.state ? [o.state] : played || o.named !== undefined || o.film || o.eval ? ['as-is'] : ['ink', 'colour'], cams = o.cam === 'all' ? Object.keys(app.cam.shots) : typeof json(o.cam) === 'object' ? [json(o.cam)] : o.cam ? String(o.cam).split(',') : [played || o.film ? 'as-is' : 'main'];
   for (const c of cams) for (const s of states) {
     if (s !== 'as-is') ctx().reveal.all(s === 'colour'); if (c !== 'as-is') app.cam.cut(c); await run(app, ctx(), game, store, step); await step(Number(o.t ?? (o.film ? 0 : 0.5)));
-    if (o.film) { const n = Number(o.film), every = Number(o.every ?? 0.4); if (o.then) void b.do(String(o.then)).catch((e) => problems.push(said(e))); for (let i = 0; i < n; i++) { if (i) await step(every); await snap(`${(i * every).toFixed(1)} s`); } } else await snap(`${typeof c === 'string' ? c : 'own'} ${s}`);
+    if (o.film) { const n = Number(o.film), every = Number(o.every ?? 0.4); if (o.then) { const calm = b.settle; b.settle = async () => b.st(); await b.do(String(o.then)); b.settle = calm; } for (let i = 0; i < n; i++) { if (i) await step(every); await snap(`${(i * every).toFixed(1)} s`); } } else await snap(`${typeof c === 'string' ? c : 'own'} ${s}`);
   }
 }
 // ── one sheet

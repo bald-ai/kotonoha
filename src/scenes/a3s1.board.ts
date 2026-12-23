@@ -30,6 +30,7 @@ export class Board {
     for (const [c, s] of [['開', -1], ['閉', 1]] as const) this.stones.push(M.add(c, { position: stone(s), size: 0.155, style: 'paint', color: GOLD, wet: 0 }));
     this.worn = M.add('光', { position: [CAR.boss, CAR.ads, CAR.back + 0.145], size: 0.27, style: 'paint', color: [0.42, 0.29, 0.10], opacity: 0.55, wet: 0 });
     if (sticker) for (const [c, s] of [['ド', -1], ['ア', 1]] as const) { const p: V3 = [car.x.door + s * 0.108, 1.70, B.z + 0.153]; this.paper.push({ i: M.add(c, { position: p, size: 0.225, style: 'ink', wet: 0 }), p }); }
+    if (sticker) { for (const l of this.lamps.door) l.hide(); for (const i of this.stones) M.setOpacity(i, 0); }
     // what is left of a poster: a tree with lights, and the beginning of a word
     ['ク', 'リ', 'ス'].forEach((c, i) => M.add(c, { position: [1.755 + i * 0.082, 1.405, CAR.back + 0.098], size: 0.085, style: 'paint', color: [0.96, 0.92, 0.80], wet: 0 }));
     // advertisements over the windows
@@ -43,7 +44,7 @@ export class Board {
     const c = (k: Knob): number => car.x[k], peeled = (): boolean => !sticker || m.is('peel');
     if (sticker) key('paper', [c('door'), 1.66, B.z + 0.2], 0.30, 'ドア', () => !peeled());
     key('open', stone(-1), 0.115, '開', peeled, c('door') - 0.1); key('shut', stone(1), 0.115, '閉', peeled, c('door') + 0.1);
-    key('light', [c('light'), Y + 0.02, B.z + 0.14], 0.24, 'ライト', () => true); key('bell', [c('bell'), B.ledge + 0.12, B.z + 0.16], 0.22, 'ベル', () => true);
+    key('light', [c('light'), Y - 0.03, B.z + 0.14], 0.24, 'ライト', () => true); key('bell', [c('bell'), B.ledge + 0.12, B.z + 0.16], 0.22, 'ベル', () => true);
     key('start', [c('start') - 0.06, Y, B.z + 0.14], 0.28, 'スタート', () => true); key('stop', [c('stop'), Y, B.z + 0.14], 0.24, 'ストップ', () => true);
     void g;
   }
@@ -69,6 +70,8 @@ export class Board {
   knife(on: boolean, s = 0.2): void { audio.sfx('switch', { pitch: on ? 0 : -3 }); void this.m.ctx.tween(s, (q) => this.car.press('light', on ? q : 1 - q)); }
   /** The gold in the old mark over the front: 0 worn .. 1 as new. */
   gild(k: number): void { this.marks.setOpacity(this.worn, 0.55 + 0.45 * k); }
+  /** What was under the paper comes to light. */
+  async bare(s: number): Promise<void> { if (s) await this.m.ctx.wait(s * 0.35); for (const l of this.lamps.door) { l.show(); l.lit = 0.7; l.touch(); } if (s) await this.m.ctx.tween(s * 0.5, (k) => { for (const i of this.stones) this.marks.setOpacity(i, k); }); else for (const i of this.stones) this.marks.setOpacity(i, 1); }
   /** Has the paper come off? k runs 0..1 while it does. */
   peel(k: number): void { this.car.peeled = k; }
 
