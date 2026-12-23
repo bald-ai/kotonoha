@@ -6,6 +6,8 @@ Newest entry at the bottom. Verdicts are APPROVED or REJECTED, always with sha25
 |---|---|
 | PARTIAL 1, candidate 4 (sha256 326b149d…, 6ab1b68) | **REJECTED** 2026-12-23, entry 4 |
 | PARTIAL 1, candidate 5 (sha256 bd194aa6…, 0998e6d) | **REJECTED** 2026-12-23, entry 5 |
+| PARTIAL 1, candidate 6 (sha256 da693431…, 6134fbf) | **REJECTED** 2026-12-23, entry 6 |
+| PARTIAL 1, candidate 7 (sha256 c07f5c64…, f198924) | **APPROVED** 2026-12-23, entry 6 |
 | Final | none requested; impossible before Wed 2026-12-23 18:14 Prague |
 
 ---
@@ -240,3 +242,67 @@ File `/home/claude/releases/kotonoha-partial-1-rc5.html`, 2,707,009 bytes, sha25
 - **A10:** wake-ups at 17:31, 18:46, 20:16 and 22:16 exist, none for the night yet. The bundle is complete and contains 0998e6d.
 
 Small, not in the way of candidate 6: when she hangs the first leaf from the wide picture instead of from the looking stone, the hint "Follow the light" lies across the sign that she is writing.
+
+---
+
+## 2026-12-23 18:08 · Entry 6 · PARTIAL 1: candidate 6 **REJECTED**, candidate 7 **APPROVED**
+
+### Candidate 6 (17:04, sha256 da6934311a9e3d53cf99302bb33a1cddb7e250c489446e0a3d1ce11e26fcad17): rejected, the game was silent
+
+Both wrong pictures of entry 5 were repaired, and four climbs went through. Then I checked the sentence "with music and sounds made in code": 40 seconds after the first click no sound system had even been opened. `audio.init()` stood in a comment and in a test, and nobody called it.
+So **every candidate so far was silent**, and no run had ever proven the opposite.
+
+**My own part in it:** in entry 4 I counted "works without a sound system" as proof for A7. In a silent game that test cannot fail. The rule in GATE.md A7 now asks for something that is really heard, and `/home/claude/gate/sound.mjs` listens at the loudspeaker.
+
+### Candidate 7: approved
+
+File `/home/claude/releases/kotonoha-partial-1-rc7.html`, 2,709,794 bytes, sha256 **c07f5c6433669063b80c63f9807c924ec16451817a39fda39bd7a3920faa1706** (computed by me), commit f198924 = 6134fbf plus the one commit that starts the sound. I compared the two files line by line: 14 of 1,979 lines differ; the twelve I looked at differ only in renamed variables.
+
+| Item | What I checked |
+|---|---|
+| A1, A11 | Every sentence of the message below, against this file |
+| A2 | file://, sandboxed frame, no sound system: release check on this file, my own on candidate 4. **Web page:** my own run of this file in a sandboxed frame under a page policy like the one in the artifact guide: starts, takes the click, is heard, no console line |
+| A3 | This file: one climb, 83 real clicks. Same program with sound (my test copy of candidate 6): one climb. Candidate 6: four climbs; a fifth died when the kernel killed the browser for memory at 17:14. My random player: 7 minutes on this file, 4 on the test copy, 16 on candidate 6, no exception |
+| A4 | Played by me from the cover to the closing card over candidates 3 and 4 (entry 4), then the changed parts of 5 and 6 by hand. Three testers would go on tonight; the two blindfold players got as far as I-2 |
+| A5 | All 99 pictures of candidate 6 looked at, those of candidate 7 compared with them: only camera timing differs. The three mountains are whole, notes on the step are right after "Go on", a path between two lanterns shows the way on in I-3 |
+| A6 | One drawn frame, counted by me: I-1 44 to 50 draw calls and up to 172,000 triangles, I-2 49 and 105,000, I-3 32 and 96,000; no compile, read-back or upload. Prologue from candidate 4: 31 and 160,000. The postcard opens |
+| A7 | Nothing before the first click, then music (loudest second rms 0.05, peak 0.29). "No sound at all" silences it on the title and on the settings page, and gives it back. A hidden tab suspends it (test copy) |
+| A8 | List read (entry 4). の on the snail's shell in I-3 is missing in the list; it is right |
+| A9 | Five questions, the spoiler is marked |
+| A10 | STATE.md names the next milestone and the people; wake-ups until 09:05 tomorrow |
+
+**Listed, not in the way of a partial:** memory per frame, build time and start of the file as in the request. New with sound: on this crowded machine 9 of 63 pieces of music came late in one run, and one answer of the sound worker held the main thread for 96 ms (limit 50). It counts again for GIFT-READY.
+
+### The approved message
+
+It differs from the request in three places: the two small faults that are still in this file (seen by me at 17:58 and 18:00) are named, "testers" are "test agents", and the two gift questions are in it. Exact text, also in `/home/claude/gate/partial-1.message.approved.md`:
+
+> **The first part of the game is ready for you to try.** It's a part for testing, not the finished gift, and I keep building while you play.
+>
+> Open it in Chrome or Edge on a computer: either the web page or the file `kotonoha-partial-1.html`, which also works without internet. (On a Mac, a double click may open Safari, which I couldn't test. Use Chrome there.) The first start can take a few seconds. Plan 15 to 20 minutes.
+>
+> **In it:** the title, the prologue and the first three places, with music and sounds made in code. It ends with a closing card.
+> **Missing:** the other 14 of the 18 places, the ending, and her name in the story. All of them are being built.
+> **Known, both small:** in the first clearing you can walk partly below the picture, and a hint can lie across the first sign you write.
+> **Not tested:** a real graphics card (this machine has none), Safari, Firefox, phones and tablets. Nobody has listened to the music yet: you'll be the first. Three test agents and the goal keeper played earlier versions of it here, but only the keeper has played the third place by hand.
+>
+> Five questions, short answers are fine:
+> 1. Press P in the game, copy the line it shows and send it to me. It tells me how smoothly it runs on your computer.
+> 2. Where did you not know what to do for longer than a minute?
+> 3. Was any sound too loud or crackling, or is there a tune you wouldn't want to hear again?
+> 4. Where did you smile, and where were you bored?
+> 5. Did anything look unfinished, or was anything hard to read?
+>
+> And two things for the gift itself: what's her first name, and what will she play on?
+>
+> *Spoiler for you:* the page she holds in the first minutes is the real letter from the ending. If you'd like to be surprised, don't translate it now. You'll see it with a translation before she does.
+
+If the web page is not published, "either the web page or the file" becomes "the file": nothing in the message may promise what he does not get.
+
+**To send with it:** the bundle `/home/claude/gate/bundle/kotonoha-source.bundle` (17:56, contains f198924). The one in `releases/` is from 16:15 and does not contain this file's source.
+
+### For the next build
+
+- Everything before 17:39 was measured in silence. Repeat numbers and full climbs with sound for the whole game.
+- In the wide ink picture of I-2 her scarf is almost black: the contour eats the thin red band. The story says it is the only colour left.
+- **The spine first:** IV-1, IV-3 and IV-4 finished and played through before the side places get another round of polish.

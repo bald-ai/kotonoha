@@ -60,8 +60,8 @@ listening task · any wrong Japanese that I find · any sentence in the message 
 - I check: I run the probe and open the postcard.
 
 **A7. Sound is a bonus, never a need.** *("No audio learning… music and soundeffects as long as you can make them yourself")*
-- Pass: as B9 and B10, for what is in it. There is a mute button. No sound before the first click.
-- I check: a full run with audio removed from the browser; a search of the file for voice functions and audio files.
+- Pass: as B9 and B10, for what is in it. There is a mute button. No sound before the first click, **and after it something is really heard** (added with log entry 6: six candidates were silent and passed).
+- I check: a full run with audio removed from the browser; a search of the file for voice functions and audio files; `gate/sound.mjs` listens at the loudspeaker, `gate/mute.mjs` presses both mute buttons.
 
 **A8. The Japanese in it is right.**
 - Pass: as B14, for what is in it.
@@ -237,6 +237,10 @@ S=/home/claude/kotonoha/tools/slot.sh; P=/home/claude/gate/probe.mjs     # the p
 $S node $P FILE.html --offline --w 320 --h 180 --warm 8000 --frames 600   # JavaScript time, allocations, graphics work per frame
 $S node $P FILE.html --offline --frames 40 --shot out.png --hash 'scene=1-2'   # 1080p: draw calls, triangles, passes, picture
 ```
+More of my own tools in `/home/claude/gate/`, each with its usage in the first lines, all through `tools/slot.sh`: `sound.mjs` and `mute.mjs` (is anything heard, does it stop), `wild.mjs` (random player: mouse, keys, drags, resizes, hidden tab, reloads; any
+exception counts), `overlap.mjs` (two signs on one spot), `count.mjs` (draw calls, triangles, compiles, read-backs, uploads of one drawn frame), `a2.mjs` (file:// offline, sandboxed frame, no sound system), `csp.mjs` (sandboxed frame under a web page's
+policy). `saves/` holds climbs to start from.
+
 Reference on this machine, trivial page with 64,000 triangles and one full-screen pass: 121 ms per 1080p frame (software drawing), JavaScript 0.2 ms, 2.9 KB per frame. The same page with a deliberate leak reads 12.8 KB, so the probe sees leaks.
 
 **Blind spots of this machine.** No graphics card: real frame rate and movement at full speed cannot be seen. No ears: nobody can judge the music. No person who cannot read Japanese. No Safari, no Firefox. The user is the only one who can fill these, so partial builds must ask him.
