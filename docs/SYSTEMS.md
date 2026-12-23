@@ -105,6 +105,8 @@ g.ring({ id: 'gate', at: [0, 2.9, -7.4], fixed: ['門'], keep: true, makes: { �
 - `ring.pop()` sends the leaf home, `ring.clear()` just empties it, `ring.value` is the character it shows, `only: ['好']` limits the fan.
 - Rings lying on the ground: `drawn: false`, the leaf stands upright at `at`. `stand` is where she stands while the leaf sails over (8 m is fine).
 - `drawn: false` if you model the ring yourself. `layout: 'tb'` for hollows on top of each other.
+- `soon: () => boolean` = "only busy for a moment": a leaf that is on its way waits in front of the ring instead of flying home. `foot: { at, r }`: the stones of a ring on the ground take the click, too, not only the air above them.
+- Any thing can answer a leaf that is held out to it: `given: (item) => …` in `ctx.interact()`. Return true when it has answered ("no, not me"), then the leaf stays in her hand.
 
 ### 2.3 Speech
 
