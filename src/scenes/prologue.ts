@@ -5,7 +5,7 @@ import { HER, SHOT, buildStreet, ground } from './prologue.set';
 
 export default defineScene({
   id: 'prologue', title: 'One Letter Left', base: 'manual',
-  mood: { ...MOODS.snowNight, fogNear: 60, fogFar: 260, wind: 0.22 },
+  mood: { ...MOODS.snowNight, snow: 0, disc: 0, fogNear: 60, fogFar: 300, wind: 0.22 },
   shots: { main: SHOT },
   spawns: { street: { at: HER, yaw: 180 } },
   next: ['a1s1'],

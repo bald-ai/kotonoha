@@ -7,11 +7,13 @@
  * One sentence: a very small person under a mountain that fills the sky. Everything is placed by eye in the picture `SHOT` (see View).
  */
 import type { Mesh, RawShaderMaterial } from 'three';
-import { Geo, clamp, curve, fbm2, hash3, lerp, noise2, rng, scatter, smoothstep, type Col, type V2, type V3 } from '../kit/geo';
+import { Geo, curve, fbm2, lerp, noise2, rng, smoothstep, type Part, type V2, type V3 } from '../kit/geo';
 import type { Shot } from '../core/camera';
 import { worldMaterial } from '../core/materials';
 import { PIGMENT as P } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
+import { Nature } from '../kit/nature';
+import { mountainMaterial, skyMaterial, snowMaterial } from './prologue.paint';
 
 const D = Math.PI / 180;
 
@@ -40,26 +42,31 @@ export class View {
 
 // ---------------------------------------------------------------- where things stand
 
+interface HouseSpec { x: number; z: number; yaw: number; w: number; d: number; wall: number; pitch: number }
 /** She waits here, seen from behind. */
 export const HER: V3 = [0, 0, 7];
-export const LAST: HouseSpec = { x: -7.7, z: -2.4, yaw: 22, w: 5.1, d: 6.6, wall: 1.8, pitch: 48 };
+export const LAST: HouseSpec = { x: -7.7, z: -2.4, yaw: 22, w: 5.1, d: 6.6, wall: 1.85, pitch: 48 };
 export const SHOP: HouseSpec = { x: 9.0, z: -0.8, yaw: -10, w: 5.6, d: 5.0, wall: 2.15, pitch: 26 };
-const BACK: HouseSpec[] = [
-  { x: -14.6, z: -10, yaw: 30, w: 4.4, d: 5.6, wall: 1.5, pitch: 48 }, { x: 8.6, z: -12.5, yaw: -24, w: 4.0, d: 5.2, wall: 1.4, pitch: 48 }, { x: 16.6, z: -10, yaw: -28, w: 4.6, d: 6, wall: 1.5, pitch: 48 },
-];
 export const NEAR: HouseSpec = { x: -13.2, z: 6.2, yaw: 62, w: 6.0, d: 8, wall: 2.3, pitch: 50 };
+const BACK: HouseSpec[] = [{ x: -14.6, z: -10, yaw: 30, w: 4.4, d: 5.6, wall: 1.5, pitch: 48 }, { x: 8.6, z: -12.5, yaw: -24, w: 4.0, d: 5.2, wall: 1.4, pitch: 48 }, { x: 16.6, z: -10, yaw: -28, w: 4.6, d: 6, wall: 1.5, pitch: 48 }];
 export const BARREL: V3 = [-2.75, 0, 0.9];
 export const MILESTONE: V3 = [3.35, 0, 1.2];
-
-interface HouseSpec { x: number; z: number; yaw: number; w: number; d: number; wall: number; pitch: number }
+export const SNOWMAN: V3 = [5.7, 0, 3.3];
+/** Middle of the last window, in the axes of its house. */
+export const PANE = { x: 1.08, y: 0.94, w: 1.9, h: 1.14 };
+const DOOR = -1.42;
 
 /** From a house's own axes (x across the gable, z towards its front) into the world. */
 export function inHouse(h: HouseSpec, x: number, y: number, z: number): V3 { const c = Math.cos(h.yaw * D), s = Math.sin(h.yaw * D); return [h.x + x * c + z * s, y, h.z - x * s + z * c]; }
 
+/** Something written, on something. It hangs there until the wind comes. */
+export interface Sign { char: string; at: V3; /** turned by, radians */ yaw: number; size: number; /** how much the cloth moves there */ sway: number; color: V3 }
+
 // ---------------------------------------------------------------- the lie of the land
 
 /** Peaks: x, z, height, half width, how far the slope runs towards us, seed. Together they stand like the sign for mountain. */
-const PEAKS = [[9.2, -100, 28.2, 78, 92, 0.6], [-37, -84, 15.0, 30, 56, 2.7], [52, -88, 17.0, 33, 60, 4.1]] as const;
+const PEAKS = [[9.2, -100, 28.2, 74, 92, 0.6], [-37, -84, 15.0, 30, 56, 2.7], [52, -88, 17.0, 33, 60, 4.1]] as const;
+export const SUMMIT: V3 = [9.2, 28, -100];
 export function mountain(x: number, z: number): number {
   let m = -8;
   for (const [px, pz, h, rx, rz, s] of PEAKS) {
@@ -68,20 +75,20 @@ export function mountain(x: number, z: number): number {
     // Ridges run down from the top and get deeper on the way.
     const w = a * 5.2 + s * 9 + 1.1 * noise2(a * 2.3 + s, d * 2.4, 5), rib = Math.abs(w - Math.round(w)) * 2;
     const t = d * (1 + 0.16 * (rib - 0.4) * smoothstep(0.04, 0.45, d) + 0.10 * noise2(x * 0.09 + s, z * 0.05, 8)), q = Math.max(0, 1 - t);
-    m = Math.max(m, t < 1 ? h * (0.52 * q + 0.48 * q * q * q) : -7 * (t - 1));
+    m = Math.max(m, t < 1 ? h * (0.50 * q + 0.50 * q * q * q) : -7 * (t - 1));
   }
   return m + 0.35 * fbm2(x * 0.22, z * 0.14, 3, 9);
 }
 const near2 = (x: number, z: number, h: HouseSpec) => { const c = Math.cos(h.yaw * D), s = Math.sin(h.yaw * D), dx = x - h.x, dz = z - h.z, u = Math.abs(dx * c - dz * s) - h.w / 2, v = Math.abs(dx * s + dz * c) - h.d / 2; return Math.hypot(Math.max(0, u), Math.max(0, v)) + Math.min(0, Math.max(u, v)); };
 /** The trodden way: from under the lower edge of the picture past her to the mouth of the path. */
 const WAY: V2[] = curve([[-0.9, 0, 23], [-0.4, 0, 15], [0.1, 0, 7], [0.5, 0, 1.5], [1.3, 0, -4.6]], 24).map((p) => [p[0], p[2]]);
-const wayDist = (x: number, z: number) => { let d = 1e9; for (const p of WAY) d = Math.min(d, Math.hypot(p[0] - x, p[1] - z)); return d; };
+const segDist = (l: readonly V2[], x: number, z: number) => { let d = 1e9; for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], bx = l[i][0] - ax, bz = l[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1))); d = Math.min(d, Math.hypot(ax + bx * t - x, az + bz * t - z)); } return d; };
 /** Ground under the feet. The same function is used for the snow, the walls and the boots. */
 export function ground(x: number, z: number): number {
   let y = 0.10 * fbm2(x * 0.16 + 3, z * 0.16, 3, 4) + 0.05 * noise2(x * 0.7, z * 0.55, 3);
   // Snow is piled up along the walls, trodden down where people walk.
   let w = 9; for (const h of [LAST, SHOP, NEAR]) w = Math.min(w, near2(x, z, h));
-  y += 0.42 * Math.exp(-Math.max(0, w) * 1.5) - 0.10 * Math.exp(-((wayDist(x, z) / 1.05) ** 2));
+  y += 0.42 * Math.exp(-Math.max(0, w) * 1.5) - 0.10 * Math.exp(-((segDist(WAY, x, z) / 1.05) ** 2));
   y += 0.35 * smoothstep(9, 15, Math.abs(x)) + 0.5 * smoothstep(12, 20, z) * smoothstep(1.6, 6, Math.abs(x + 0.6));
   const k = smoothstep(-6.5, -17, z);
   return k > 0 ? lerp(y, Math.max(y * 0.5 + 0.045 * (-6 - z), mountain(x, z)), k) : y;
@@ -94,55 +101,69 @@ export function lampSpots(): V3[] { const v = new View(); return [...TRAIL.map((
 
 // ---------------------------------------------------------------- building
 
-const WOOD = P.woodDeep, DARK = P.barkDeep, SNOW = '#f6f7fb';
+const WOOD = P.woodDeep, DARK = P.barkDeep, SNOW = P.gofun, PLASTER = '#e9dcc4', HOLE = '#1a1824';
 const lip = (d: number, r: number) => (d >= r ? 1 : d <= 0 ? 0 : Math.sqrt(1 - (1 - d / r) ** 2));
+/** Cloth and icicles hang from their upper edge: the lower end moves most. */
+const hang = (p: Part, amount: number) => { const b = p.bounds(), L = b.max[1] - b.min[1] || 1; for (let v = p.v0; v < p.v1; v++) p.g.aux[v * 4 + 1] = Math.round(255 * amount * Math.pow((b.max[1] - p.g.pos[v * 3 + 1]) / L, 1.3)); return p; };
 
 /** A pillow of snow on a gabled roof: thick, round at the edges, hanging a little over the eaves. Axes of the house, before turning. */
-function roofSnow(g: Geo, w: number, d: number, eave: number, top: number, T: number, seed: number, nu = 26, nv = 16) {
+function roofSnow(g: Geo, w: number, d: number, eave: number, top: number, T: number, seed: number, nu = 28, nv = 18) {
   const L = Math.hypot(w / 2, top - eave), nx = (top - eave) / L, ny = w / 2 / L;
   return g.sheet(nu, nv, (u, v) => {
-    const s = u * 2 - 1, a = Math.pow(Math.abs(s), 0.86), sg = Math.sign(s) || 1, z = (v - 0.5) * d, e = (1 - a) * L, f = Math.min(v, 1 - v) * d;
-    const k = lip(e, 0.5) * lip(f, 0.34), t = T * k * (1 + 0.30 * noise2(z * 0.7 + seed, s * 2.2, 3) + 0.22 * (1 - a)), r = smoothstep(0.0, 0.12, a);
-    const over = 0.16 * Math.sin(Math.min(1, e / 0.5) * Math.PI) * (1 + 0.6 * noise2(z * 1.3 + seed, 7, 5));
-    return [sg * (a * w / 2 + nx * r * t + over * 0.55), lerp(top, eave, a) + lerp(1, ny, r) * t - over * 0.75, z];
+    const s = u * 2 - 1, a = Math.pow(Math.abs(s), 0.86), sg = Math.sign(s) || 1, vv = 0.5 - 0.5 * Math.cos(Math.PI * v) * (0.55 + 0.45 * Math.abs(Math.cos(Math.PI * v))), e = (1 - a) * L, f = Math.min(vv, 1 - vv) * d;
+    const k = lip(e, 0.5) * lip(f, 0.26), t = T * k * (1 + 0.26 * noise2(vv * d * 0.7 + seed, s * 2.2, 3) + 0.22 * (1 - a)), r = smoothstep(0.0, 0.12, a);
+    const over = 0.18 * Math.sin(Math.min(1, e / 0.5) * Math.PI) * (1 + 0.6 * noise2(vv * d * 1.3 + seed, 7, 5)), out = 0.12 * Math.sin(Math.min(1, f / 0.26) * Math.PI) * Math.sign(vv - 0.5);
+    return [sg * ((a * w) / 2 + nx * r * t + over * 0.55), lerp(top, eave, a) + lerp(1, ny, r) * t - over * 0.75 - Math.abs(out) * 0.4, (vv - 0.5) * d + out];
   }, { kind: 'snow', color: SNOW });
 }
-/** A steep house of the snow country. Front = the gable towards +Z. `front` adds what is on the front wall, in the axes of the house. */
-function house(g: Geo, h: HouseSpec, o: { seed?: number; snow?: number; plain?: boolean; front?: () => void } = {}) {
-  const { w, d, wall } = h, tan = Math.tan(h.pitch * D), ov = 0.62, of = 0.62, th = 0.30, rise = (w / 2) * tan, ridge = wall + rise, yE = wall - ov * tan, k = th / Math.cos(h.pitch * D), X = w / 2 + ov;
-  return g.group(() => {
-    g.box(w - 0.12, wall + 0.05, d - 0.12, { color: DARK, kind: 'wood', shade: 0.55 });
-    g.plate([[-w / 2 + 0.05, wall], [w / 2 - 0.05, wall], [0, ridge - 0.05]], d - 0.2, { color: DARK, kind: 'wood', shade: 0.6 });
+interface Ends { g: Geo; sn: Geo }
+interface HouseOpts { seed?: number; snow?: number; plain?: boolean; plaster?: boolean; front?: (F: number) => void; frontSnow?: (F: number) => void }
+/** A steep house of the snow country. Front = the gable towards +Z. */
+function house({ g, sn }: Ends, h: HouseSpec, o: HouseOpts = {}): void {
+  const { w, d, wall } = h, tan = Math.tan(h.pitch * D), ov = 0.62, of = 0.62, th = 0.24, rise = (w / 2) * tan, ridge = wall + rise, yE = wall - ov * tan, k = th / Math.cos(h.pitch * D), X = w / 2 + ov, F = d / 2, r = rng((o.seed ?? 1) * 17);
+  const place = (p: Part) => p.rotY(h.yaw * D).move(h.x, 0, h.z);
+  place(g.group(() => {
+    const face = o.plaster ? PLASTER : WOOD;
+    g.box(w - 0.12, wall + 0.05, d - 0.12, { color: o.plaster ? PLASTER : DARK, kind: 'wood', shade: 0.75, line: 'thin' });
+    g.plate([[-w / 2 + 0.05, wall], [w / 2 - 0.05, wall], [0, ridge - 0.05]], d - 0.2, { color: o.plaster ? PLASTER : DARK, kind: 'wood', shade: 0.7, line: 'thin' });
     if (!o.plain) {
-      // boards of the gable, posts and beams of the front
-      const F = d / 2 - 0.03;
-      const B = Math.round(w / 0.42); for (let i = 0; i < B; i++) { const x0 = -w / 2 + (i / B) * w, x1 = x0 + w / B - 0.025, top = (x: number) => wall + 0.16 + Math.max(0, rise - Math.abs(x) * tan - 0.35); const a = Math.min(Math.abs(x0), Math.abs(x1)); if (rise - a * tan < 0.45) continue; g.plate([[x0, wall + 0.14], [x1, wall + 0.14], [x1, top(x1)], [(x0 + x1) / 2, Math.max(top(x0), top(x1), top((x0 + x1) / 2))], [x0, top(x0)]], 0.06, { color: WOOD, kind: 'wood', shade: 0.72 }).vary(0.14).move(0, 0, F); }
-      for (const x of [-w / 2 + 0.09, w / 2 - 0.09]) g.box(0.17, wall + 0.12, 0.17, { color: WOOD, kind: 'wood', shade: 0.8, bevel: 0.015 }).move(x, 0, F + 0.02);
-      g.box(w + 0.18, 0.17, 0.19, { color: WOOD, kind: 'wood', shade: 0.8, bevel: 0.015 }).move(0, wall - 0.02, F + 0.03);
-      if (rise > 2) { g.box(w * 0.46, 0.12, 0.16, { color: WOOD, kind: 'wood', shade: 0.75 }).move(0, wall + rise * 0.47, F + 0.03); g.box(0.62, 0.5, 0.08, { color: '#1c1a26', shade: 0.4 }).move(0, wall + rise * 0.16, F + 0.05); for (const x of [-0.2, 0, 0.2]) g.box(0.045, 0.5, 0.05, { color: WOOD, kind: 'wood' }).move(x, wall + rise * 0.16, F + 0.11); }
-      o.front?.();
+      if (!o.plaster) { const B = Math.round(w / 0.42); for (let i = 0; i < B; i++) { const x0 = -w / 2 + (i / B) * w, x1 = x0 + w / B - 0.025, top = (x: number) => wall + 0.16 + Math.max(0, rise - Math.abs(x) * tan - 0.35), a = Math.min(Math.abs(x0), Math.abs(x1)); if (rise - a * tan < 0.45) continue; g.plate([[x0, wall + 0.14], [x1, wall + 0.14], [x1, top(x1)], [(x0 + x1) / 2, Math.max(top(x0), top(x1), top((x0 + x1) / 2))], [x0, top(x0)]], 0.06, { color: face, kind: 'wood', shade: 0.72, line: 'thin' }).vary(0.14).move(0, 0, F - 0.03); } }
+      const post = (x: number, y0: number, y1: number, b = 0.15) => g.box(b, y1 - y0, 0.15, { color: WOOD, kind: 'wood', shade: 0.85, bevel: 0.012 }).move(x, y0, F);
+      for (const x of [-w / 2 + 0.09, w / 2 - 0.09]) post(x, 0, wall + 0.12, 0.18);
+      g.box(w + 0.2, 0.18, 0.2, { color: WOOD, kind: 'wood', shade: 0.85, bevel: 0.015 }).move(0, wall - 0.03, F + 0.01);
+      if (rise > 2) {
+        const y1 = wall + rise * 0.50, half = (ridge - y1) / tan - 0.12;
+        g.box(half * 2, 0.13, 0.17, { color: WOOD, kind: 'wood', shade: 0.85, bevel: 0.012 }).move(0, y1, F); post(0, y1 + 0.1, ridge - 0.12, 0.13);
+        for (const x of [-half * 0.86, half * 0.86]) post(x, wall + 0.12, y1 + 0.02, 0.12);
+        g.box(0.78, 0.56, 0.07, { color: HOLE, shade: 0.4 }).move(0, wall + rise * 0.17, F + 0.01); for (const x of [-0.26, -0.09, 0.09, 0.26]) g.box(0.05, 0.56, 0.05, { color: WOOD, kind: 'wood', line: 'thin' }).move(x, wall + rise * 0.17, F + 0.06);
+        g.box(0.92, 0.07, 0.1, { color: WOOD, kind: 'wood', line: 'thin' }).move(0, wall + rise * 0.17 + 0.56, F + 0.04); g.box(0.92, 0.07, 0.1, { color: WOOD, kind: 'wood', line: 'thin' }).move(0, wall + rise * 0.17 - 0.06, F + 0.04);
+      }
+      o.front?.(F);
     }
-    // thatch and snow
-    g.plate([[-X, yE], [0, ridge], [X, yE], [X, yE + k], [0, ridge + k], [-X, yE + k]], d + of * 2, { color: '#5d4a3c', kind: 'wood', shade: 0.62 });
-    roofSnow(g, X * 2 + 0.06, d + of * 2 + 0.12, yE + k * 0.86, ridge + k * 0.9, (o.snow ?? 0.62), o.seed ?? 1, o.plain ? 14 : 26, o.plain ? 8 : 16);
-  }).rotY(h.yaw * D).move(h.x, 0, h.z);
+    g.plate([[-X, yE], [0, ridge], [X, yE], [X, yE + k], [0, ridge + k], [-X, yE + k]], d + of * 2, { color: '#7d6548', kind: 'straw', shade: 0.6 });
+    if (!o.plain) for (const s of [-1, 1]) g.beam([s * X * 0.985, yE + 0.02, F + of + 0.02], [0, ridge + 0.03, F + of + 0.02], 0.1, 0.13, { color: DARK, kind: 'wood', shade: 0.8, line: 'thin' });
+  }));
+  place(sn.group(() => {
+    roofSnow(sn, X * 2 + 0.06, d + of * 2 + 0.06, yE + k * 0.86, ridge + k * 0.9, o.snow ?? 0.62, o.seed ?? 1, o.plain ? 16 : 28, o.plain ? 10 : 18);
+    if (!o.plain) for (const s of [-1, 1]) for (let i = 0; i < 15; i++) { const l = r.range(0.10, 0.42) * (r.chance(0.25) ? 1.4 : 1); sn.cone(0.032, l, { sides: 5, line: 'thin' }).rotX(Math.PI).move(s * (X + 0.04), yE + 0.1, (i / 14 - 0.5) * (d + of * 1.6) + r.bell() * 0.12); }
+    o.frontSnow?.(F);
+  }, { kind: 'snow', color: SNOW }));
 }
 /** A cushion of snow on something flat: posts, sills, lids. */
-const cap = (g: Geo, w: number, h: number, d: number) => g.sphere(0.5, { seg: 10, kind: 'snow', color: SNOW }).warp((p) => { if (p[1] < 0) p[1] = 0; }).scale(w, h * 2, d);
-const roundCap = (g: Geo, r: number, h: number) => cap(g, r * 2, h, r * 2);
+const cap = (g: Geo, w: number, h: number, d: number, seg = 12) => g.sphere(0.5, { seg, kind: 'snow', color: SNOW }).warp((p) => { if (p[1] < 0) p[1] = 0; }).scale(w, h * 2, d);
 
 /** A wooden street lantern on a post: paper box, little roof, a hat of snow. */
 export function lampGeo(): Geo {
   const g = new Geo(31);
   g.group(() => {
     g.box(0.34, 0.12, 0.34, { color: DARK, kind: 'stone', bevel: 0.02 });
-    g.box(0.13, 1.0, 0.13, { color: WOOD, kind: 'wood', bevel: 0.012 }).move(0, 0.1, 0);
+    g.box(0.12, 1.0, 0.12, { color: WOOD, kind: 'wood', bevel: 0.012 }).move(0, 0.1, 0);
     g.box(0.46, 0.06, 0.46, { color: WOOD, kind: 'wood', bevel: 0.012 }).move(0, 1.08, 0);
-    g.box(0.34, 0.42, 0.34, { color: '#ffd98c', kind: 'emissive' }).move(0, 1.14, 0);
-    for (const x of [-0.18, 0.18]) for (const z of [-0.18, 0.18]) g.box(0.045, 0.44, 0.045, { color: DARK, kind: 'wood' }).move(x, 1.13, z);
-    for (const s of [0, 1, 2, 3]) g.box(0.34, 0.03, 0.03, { color: DARK, kind: 'wood' }).move(0, 1.34, 0.176).rotY(s * Math.PI / 2);
-    g.prism(4, 0.42, 0.17, { top: 0.12, color: DARK, kind: 'wood' }).move(0, 1.56, 0);
-    g.prism(4, 0.40, 0.13, { top: 0.16, color: SNOW, kind: 'snow', bevel: 0.06 }).move(0, 1.62, 0); cap(g, 0.36, 0.12, 0.36).move(0, 1.72, 0);
+    g.box(0.33, 0.42, 0.33, { color: '#ffd98c', kind: 'emissive', line: 'thin' }).move(0, 1.14, 0);
+    for (const x of [-0.175, 0.175]) for (const z of [-0.175, 0.175]) g.box(0.045, 0.44, 0.045, { color: DARK, kind: 'wood', line: 'thin' }).move(x, 1.13, z);
+    for (const s of [0, 1, 2, 3]) g.box(0.34, 0.03, 0.03, { color: DARK, kind: 'wood', line: 'thin' }).move(0, 1.34, 0.172).rotY((s * Math.PI) / 2);
+    g.prism(4, 0.42, 0.16, { top: 0.12, color: DARK, kind: 'wood' }).move(0, 1.56, 0);
+    cap(g, 0.66, 0.17, 0.66, 10).move(0, 1.63, 0);
   });
   return g;
 }
@@ -157,89 +178,124 @@ export interface Street {
   readonly windowAt: V3;
   readonly glass: RawShaderMaterial;
   readonly pane: Mesh;
+  readonly signs: readonly Sign[];
 }
 
 /** Reveal channels of the lights, so that their halos can be switched one by one. */
 export const LIGHT_CH = 20;
 
 export async function buildStreet(ctx: SceneCtx): Promise<Street> {
+  const snowMat = ctx.own(snowMaterial()), spots = lampSpots(), signs: Sign[] = [], sky = ctx.geo(1);
+  // 0. The sky, a screen far behind everything.
+  sky.sheet(16, 1, (u, v) => { const a = (u - 0.5) * 2.4; return [Math.sin(a) * 190, -40 + v * 190, 20 - Math.cos(a) * 190]; }, { kind: 'sky', id: 0 });
+  ctx.add(sky, { material: ctx.own(skyMaterial()), shadow: false }).frustumCulled = false;
+
   // 1. Snow under everything, near and far.
-  const g = ctx.geo(3), G = P.gofun;
-  g.sheet(84, 64, (u, v) => { const z = lerp(24, -10, Math.pow(v, 0.9)), x = (u - 0.5) * lerp(30, 62, v); return [x, ground(x, z), z]; }, { kind: 'snow', color: G });
-  ctx.add(g);
+  const g = ctx.geo(3), id = 40;
+  g.sheet(92, 72, (u, v) => { const z = lerp(24, -10.4, Math.pow(v, 0.9)), x = (u - 0.5) * lerp(30, 62, v); return [x, ground(x, z), z]; }, { kind: 'snow', color: SNOW, id, line: 'thin' });
+  ctx.add(g, { material: snowMat });
   await ctx.breathe();
-  const m = ctx.geo(4);
-  m.sheet(120, 84, (u, v) => { const z = lerp(-9.5, -122, Math.pow(v, 0.92)), x = lerp(-30, -84, v) * (1 - u) + lerp(34, 96, v) * u; return [x, ground(x, z), z]; }, { kind: 'stone', color: P.azuriteDeep })
-    .tint((x, y, z) => { const [px, pz, h] = PEAKS[0], a = Math.atan2(z - pz, x - px), low = h * (0.70 + 0.10 * noise2(a * 9, 2) + 0.05 * noise2(a * 23, 5)), n = noise2(x * 0.16, z * 0.12, 6); if (y > low - n * 1.5) return SNOW; if (z > -24) return SNOW; return y < 5 + n * 2 ? '#3a5f86' : '#2c4a80'; });
-  ctx.add(m, { shadow: false });
-  await ctx.breathe();
-
-  // 2. Houses.
-  const front = { x0: -0.95, x1: 0.92, y0: 0.86, y1: 1.98, z: LAST.d / 2 + 0.06 };
-  const a = ctx.geo(5);
-  house(a, LAST, { seed: 2, front: () => {
-    const F = LAST.d / 2;
-    // the window: frame, sill with snow, a small roof over it
-    const cx = 1.05, w = 1.85, y = 0.92, h = 1.12;
-    a.box(w + 0.22, h + 0.22, 0.1, { color: DARK, kind: 'wood' }).move(cx, y - 0.11, F);
-    for (const i of [1, 2, 3]) a.box(0.05, h, 0.05, { color: DARK, kind: 'wood' }).move(cx - w / 2 + (i * w) / 4, y, F + 0.09);
-    for (const i of [1, 2]) a.box(w, 0.04, 0.05, { color: DARK, kind: 'wood' }).move(cx, y + (i * h) / 3, F + 0.09);
-    a.box(w + 0.5, 0.09, 0.34, { color: WOOD, kind: 'wood', bevel: 0.012 }).move(cx, y - 0.2, F + 0.14);
-    a.box(w + 0.7, 0.07, 0.52, { color: WOOD, kind: 'wood' }).rotX(0.22).move(cx, y + h + 0.22, F + 0.24); cap(a, w + 0.74, 0.17, 0.56).rotX(0.2).move(cx, y + h + 0.29, F + 0.25);
-    // the door, dark
-    a.box(1.34, 1.78, 0.08, { color: '#191724', shade: 0.35 }).move(-1.45, 0, F); for (const x of [-0.72, 0.72]) a.box(0.11, 1.86, 0.16, { color: WOOD, kind: 'wood' }).move(-1.45 + x, 0, F + 0.03);
-    a.box(1.62, 0.12, 0.18, { color: WOOD, kind: 'wood' }).move(-1.45, 1.80, F + 0.03);
-  } });
-  house(a, SHOP, { seed: 5, snow: 0.46, front: () => {
-    const F = SHOP.d / 2;
-    for (let i = 0; i < 9; i++) a.box(0.40, 1.62, 0.06, { color: WOOD, kind: 'wood', shade: 0.75 }).vary(0.14).move(-1.72 + i * 0.43, 0.18, F + 0.02); // shutters
-    a.box(4.1, 0.13, 0.2, { color: DARK, kind: 'wood' }).move(0, 1.80, F + 0.05); a.box(4.1, 0.16, 0.3, { color: DARK, kind: 'wood' }).move(0, 0.04, F + 0.1);
-  } });
-  ctx.add(a);
-  await ctx.breathe();
-  const b = ctx.geo(6);
-  house(b, NEAR, { seed: 9, snow: 0.6 });
-  for (const [i, h] of BACK.entries()) { const y = ground(h.x, h.z) - 0.3; const p = house(b, { ...h, x: 0, z: 0 }, { seed: 11 + i, plain: true, snow: 0.6 }); p.move(h.x, y, h.z); }
-  ctx.add(b);
+  // The mountain. More columns where the path is; uv carries the distance to it and the height.
+  const m = ctx.geo(4), path: V2[] = [...spots.slice(0, 13).map((p) => [p[0], p[2]] as const), [1.3, -4]], NU = 150, NV = 104;
+  m.sheet(NU, NV, (u, v) => { const z = lerp(-9.6, -122, Math.pow(v, 0.94)), s = u * 2 - 1, e = 0.36 * s + 0.64 * s * s * s, c = lerp(3, 8, v), x = c + e * lerp(33, 88, v); return [x, ground(x, z), z]; }, { kind: 'matte', color: '#31508a', id, line: 'thin' });
+  for (let v = 0; v < m.nv; v++) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.uvs[v * 2] = z < -4 ? Math.min(12, segDist(path, x, z)) : 0; m.uvs[v * 2 + 1] = Math.max(smoothstep(0.5, 28, y), 0); if (z > -17) m.uvs[v * 2] = Math.min(m.uvs[v * 2], Math.max(0, (-10.4 - z) * 0.5)); }
+  ctx.add(m, { material: ctx.own(mountainMaterial()), shadow: false });
   await ctx.breathe();
 
-  // 3. Small things: barrel, milestone, fence.
-  const c = ctx.geo(7), r = rng(12);
+  // 2. Houses. Wood and plaster in one mesh, snow in another.
+  const a: Ends = { g: ctx.geo(5), sn: ctx.geo(15) }, box = (w: number, h: number, d: number, color: string, o = {}) => a.g.box(w, h, d, { color, kind: 'wood', ...o });
+  house(a, LAST, { seed: 2, plaster: true, front: (F) => {
+    const { x, y, w, h } = PANE;
+    box(w + 0.24, h + 0.24, 0.1, DARK).move(x, y - 0.12, F); // frame, bars, sill, a little roof
+    for (const i of [1, 2, 3]) box(0.045, h, 0.05, DARK, { line: 'thin' }).move(x - w / 2 + (i * w) / 4, y, F + 0.09);
+    for (const i of [1, 2]) box(w, 0.04, 0.05, DARK, { line: 'thin' }).move(x, y + (i * h) / 3, F + 0.09);
+    box(w + 0.5, 0.09, 0.36, WOOD, { bevel: 0.012 }).move(x, y - 0.21, F + 0.15);
+    box(w + 0.7, 0.07, 0.55, WOOD).rotX(0.2).move(x, y + h + 0.24, F + 0.26); for (const s of [-1, 1]) a.g.beam([x + s * (w / 2 + 0.2), y + h * 0.72, F + 0.05], [x + s * (w / 2 + 0.2), y + h + 0.2, F + 0.42], 0.06, 0.06, { color: WOOD, kind: 'wood', line: 'thin' });
+    // the door, dark, with a curtain
+    box(1.52, 1.76, 0.08, HOLE, { shade: 0.35 }).move(DOOR, 0, F + 0.02); for (const s of [-0.81, 0.81]) box(0.12, 1.86, 0.17, WOOD).move(DOOR + s, 0, F + 0.03);
+    box(1.9, 0.13, 0.19, WOOD, { bevel: 0.012 }).move(DOOR, 1.76, F + 0.03); a.g.rod([DOOR - 0.86, 1.70, F + 0.17], [DOOR + 0.86, 1.70, F + 0.17], 0.022, { color: DARK, kind: 'wood', line: 'thin' });
+    ['よ', 'う', 'こ', 'そ'].forEach((char, i) => {
+      const cx = DOOR + (i - 1.5) * 0.385;
+      hang(a.g.sheet(3, 7, (u, v) => [cx + (u - 0.5) * 0.372, 1.70 - 0.68 * (1 - v), F + 0.18 + 0.012 * Math.sin(u * 5 + i)], { color: '#2c4a86', kind: 'cloth', double: true, line: 'normal' }), 0.42);
+      signs.push({ char, at: inHouse(LAST, cx, 1.36, F + 0.215), yaw: LAST.yaw * D, size: 0.33, sway: 0.42 * Math.pow(0.5, 1.3), color: [0.90, 0.91, 0.93] });
+    });
+    // on the sill: a bowl of mandarins and a curl of peel. This is where the oranges come from.
+    a.g.lathe([[0.05, 0], [0.09, 0.02], [0.15, 0.09], [0.135, 0.09], [0.05, 0.03]], { sides: 12, color: P.azurite, line: 'thin' }).move(x - 0.52, y - 0.12, F + 0.2);
+    for (const [dx, dy, dz] of [[-0.055, 0.12, 0], [0.055, 0.12, 0.01], [0, 0.13, 0.06], [0.0, 0.19, 0.01]] as const) a.g.sphere(0.052, { seg: 8, color: P.persimmon, line: 'thin' }).scale(1, 0.86, 1).move(x - 0.52 + dx, y - 0.12 + dy, F + 0.2 + dz);
+    a.g.ribbon(curve([[0.12, 0.012, 0.05], [0.16, 0.05, 0], [0.24, 0.02, 0.03], [0.30, 0.045, -0.01]], 8), 0.05, { color: P.persimmon, line: 'thin' }).move(x - 0.52, y - 0.115, F + 0.2);
+  }, frontSnow: (F) => {
+    const { x, y, w, h } = PANE, sn = a.sn;
+    cap(sn, w + 0.74, 0.19, 0.6).rotX(0.18).move(x, y + h + 0.29, F + 0.27); cap(sn, 0.9, 0.08, 0.3).move(x + 0.55, y - 0.13, F + 0.17); cap(sn, 1.96, 0.12, 0.26).move(DOOR, 1.89, F + 0.06);
+    const r = rng(5); for (let i = 0; i < 9; i++) sn.cone(0.024, r.range(0.08, 0.24), { sides: 5, line: 'thin' }).rotX(Math.PI).move(x - w / 2 - 0.2 + (i / 8) * (w + 0.4), y + h + 0.20, F + 0.52);
+  } });
+  house(a, SHOP, { seed: 5, snow: 0.5, front: (F) => {
+    for (let i = 0; i < 9; i++) box(0.40, 1.5, 0.06, WOOD, { shade: 0.8, line: 'thin' }).vary(0.14).move(-1.72 + i * 0.43, 0.18, F + 0.02); // shutters
+    box(4.1, 0.13, 0.2, DARK).move(0, 1.68, F + 0.05); box(4.1, 0.16, 0.3, DARK).move(0, 0.04, F + 0.1);
+    box(2.9, 0.80, 0.10, '#3a2c2a', { bevel: 0.02, line: 'normal' }).move(0, 1.93, F + 0.22); box(3.06, 0.09, 0.2, WOOD).move(0, 2.72, F + 0.2);
+    ['コ', 'ー', 'ヒ', 'ー'].forEach((char, i) => signs.push({ char, at: inHouse(SHOP, (i - 1.5) * 0.66, 2.33, F + 0.30), yaw: SHOP.yaw * D, size: 0.62, sway: 0, color: [0.93, 0.90, 0.82] }));
+  }, frontSnow: (F) => { cap(a.sn, 3.2, 0.17, 0.34).move(0, 2.80, F + 0.2); } });
+  ctx.add(a.g); ctx.add(a.sn, { material: snowMat });
+  await ctx.breathe();
+  const b: Ends = { g: ctx.geo(6), sn: ctx.geo(16) };
+  house(b, NEAR, { seed: 9, snow: 0.66 });
+  for (const [i, h] of BACK.entries()) { const y = ground(h.x, h.z) - 0.3, v0 = b.g.nv, s0 = b.sn.nv; house(b, h, { seed: 11 + i, plain: true, snow: 0.6 }); for (let v = v0; v < b.g.nv; v++) b.g.pos[v * 3 + 1] += y; for (let v = s0; v < b.sn.nv; v++) b.sn.pos[v * 3 + 1] += y; }
+  ctx.add(b.g); ctx.add(b.sn, { material: snowMat });
+  await ctx.breathe();
+
+  // 3. Small things: barrel, milestone, fence, somebody's snowman.
+  const c = ctx.geo(7), cs = ctx.geo(17), r = rng(12), gy = (p: V3) => ground(p[0], p[2]);
   c.group(() => {
-    c.lathe([[0.36, 0], [0.42, 0.28], [0.43, 0.5], [0.38, 0.86], [0, 0.86]], { sides: 16, color: WOOD, kind: 'wood' });
-    for (const y of [0.16, 0.68]) c.lathe([[0.425, y], [0.455, y + 0.02], [0.455, y + 0.07], [0.42, y + 0.09]], { sides: 16, color: '#cbb27a' });
-    roundCap(c, 0.42, 0.24).move(0, 0.85, 0);
-  }).move(BARREL[0], ground(BARREL[0], BARREL[2]) - 0.05, BARREL[2]);
-  c.group(() => { c.plate([[-0.30, 0], [0.30, 0], [0.29, 0.86], [0.22, 1.06], [0, 1.14], [-0.21, 1.05], [-0.29, 0.86]], 0.26, { color: P.slate, kind: 'stone', bevel: 0.05 }).jitter(0.012); cap(c, 0.62, 0.17, 0.36).move(0, 1.05, 0); }).rotY(-0.18).move(MILESTONE[0], ground(MILESTONE[0], MILESTONE[2]) - 0.08, MILESTONE[2]);
-  for (let i = 0; i < 9; i++) { const x = 5.2 + i * 0.86, z = 5.0 - i * 0.05 + r.bell() * 0.06, y = ground(x, z); c.box(0.11, 0.86, 0.11, { color: DARK, kind: 'wood', bevel: 0.01 }).rotZ(r.bell() * 0.06).move(x, y - 0.1, z); roundCap(c, 0.12, 0.13).move(x, y + 0.75, z); if (i < 8) c.beam([x, y + 0.42, z], [x + 0.86, ground(x + 0.86, z) + 0.42 + r.bell() * 0.03, z - 0.05], 0.05, 0.09, { color: DARK, kind: 'wood' }); }
-  ctx.add(c);
+    c.lathe([[0.36, 0], [0.42, 0.28], [0.43, 0.5], [0.38, 0.86], [0, 0.86]], { sides: 16, color: DARK, kind: 'wood' });
+    for (const y of [0.12, 0.72]) c.lathe([[0.415, y], [0.452, y + 0.02], [0.452, y + 0.07], [0.41, y + 0.09]], { sides: 16, color: P.straw, line: 'thin' });
+  }).move(BARREL[0], gy(BARREL) - 0.05, BARREL[2]);
+  cap(cs, 0.86, 0.24, 0.86).move(BARREL[0], gy(BARREL) + 0.80, BARREL[2]);
+  signs.push({ char: '水', at: [BARREL[0] + 0.02, gy(BARREL) + 0.40, BARREL[2] + 0.455], yaw: 0, size: 0.44, sway: 0, color: [0.90, 0.92, 0.95] });
+  c.plate([[-0.34, 0], [0.34, 0], [0.33, 0.96], [0.25, 1.17], [0, 1.26], [-0.24, 1.16], [-0.33, 0.96]], 0.28, { color: '#4a4d52', kind: 'stone', bevel: 0.05, line: 'normal' }).jitter(0.012).rotY(-0.18).move(MILESTONE[0], gy(MILESTONE) - 0.08, MILESTONE[2]);
+  cap(cs, 0.70, 0.19, 0.40).rotY(-0.18).move(MILESTONE[0], gy(MILESTONE) + 1.09, MILESTONE[2]);
+  signs.push({ char: '山', at: [MILESTONE[0] - 0.03, gy(MILESTONE) + 0.62, MILESTONE[2] + 0.165], yaw: -0.18, size: 0.50, sway: 0, color: [0.93, 0.80, 0.50] });
+  for (let i = 0; i < 9; i++) { const x = 6.6 + i * 0.86, z = 5.0 - i * 0.05 + r.bell() * 0.06, y = ground(x, z); c.box(0.10, 0.84, 0.10, { color: DARK, kind: 'wood', bevel: 0.01, line: 'thin' }).rotZ(r.bell() * 0.06).move(x, y - 0.1, z); cap(cs, 0.22, 0.13, 0.22, 8).move(x, y + 0.73, z); if (i < 8) c.beam([x, y + 0.42, z], [x + 0.86, ground(x + 0.86, z) + 0.42 + r.bell() * 0.03, z - 0.05], 0.04, 0.08, { color: DARK, kind: 'wood', line: 'thin' }); }
+  { const [x, , z] = SNOWMAN, y = gy(SNOWMAN) - 0.06, on = (X: number, Y: number, Z: number): V3 => [x + X, y + Y, z + Z];
+    cs.group(() => { cs.ico(0.36, 3).noise(0.03, 3).scale(1, 0.88, 1).at(on(0, 0.32, 0)); cs.ico(0.25, 3).noise(0.02, 4).at(on(0.02, 0.78, 0.01)); }, { kind: 'snow', color: SNOW });
+    c.group(() => { for (const s of [-0.09, 0.09]) c.sphere(0.024, { seg: 6, color: '#1c1a1e' }).at(on(0.0 + s - 0.05, 0.83, 0.235)); c.sphere(0.035, { seg: 8, color: P.persimmon }).at(on(-0.055, 0.77, 0.265)); for (let i = 0; i < 4; i++) c.sphere(0.014, { seg: 5, color: '#1c1a1e' }).at(on(-0.115 + i * 0.042, 0.705 - Math.sin((i / 3) * Math.PI) * 0.018, 0.232)); }, { line: 'thin' });
+    c.group(() => { c.lathe([[0.15, 0], [0.18, 0.20], [0.165, 0.20], [0.15, 0.03], [0, 0.03]], { sides: 12, color: WOOD, kind: 'wood' }).rotZ(Math.PI + 0.28).at(on(0.09, 1.19, 0)); });
+    for (const s of [-1, 1]) c.tube(curve([on(s * 0.3, 0.46, 0.05), on(s * 0.48, 0.58, 0.1), on(s * 0.62, 0.72 - (s > 0 ? 0.1 : 0), 0.08)], 5), 0.013, { sides: 4, color: DARK, kind: 'wood', line: 'thin' }); }
+  ctx.add(c); ctx.add(cs, { material: snowMat });
+  await ctx.breathe();
 
-  // 4. A dark wood between the roofs and the mountain.
-  const t = ctx.geo(8);
-  for (let i = 0; i < 4; i++) t.cone(0.95 - i * 0.2, 1.25, { sides: 7, rings: 2, color: P.pine, kind: 'foliage' }).noise(0.10, 2, i).move(0, 0.4 + i * 0.72, 0);
-  for (let i = 0; i < 4; i++) t.cone(0.62 - i * 0.14, 0.5, { sides: 7, color: SNOW, kind: 'snow' }).move(0.03, 1.22 + i * 0.72, 0.03);
-  const spots = lampSpots(), wood = scatter([[-60, -11], [64, -11], [72, -58], [-70, -58]], 420, 1.6, r, (x, z) => { for (const p of spots) if (Math.abs(p[2] - z) < 14 && Math.abs(p[0] - x) < 2.6 + (p[2] - z > 0 ? 1.4 : 0)) return true; return Math.abs(x - 1.5) < 3.4 && z > -26 || BACK.some((h) => near2(x, z, h) < 1.2) || hash3(Math.round(x), Math.round(z), 3) < smoothstep(-20, -62, z) * 0.7; });
-  ctx.instances(t, wood.map(([x, z]) => ({ at: [x, ground(x, z) - 0.25, z] as const, yaw: r.range(0, 6), scale: r.range(0.55, 1.0) * lerp(1, 1.25, smoothstep(-15, -55, z)), bright: r.range(0.8, 1.05) })), { shadow: false });
+  // 4. Trees: an old pine that frames the picture, cedars like a dark wall behind the roofs, a wood on the slopes.
+  const n = new Nature(ctx, { season: 'winter', ground, seed: 3 });
+  n.pine([11.6, 1.2], { h: 7.4, seed: 4, arm: -0.62, age: 1, lean: -0.10 });
+  for (const [x, z, h, far] of [[-3.9, -12.5, 7.6, 0], [-5.6, -14.5, 9.0, 1], [-8.0, -16, 8.4, 1], [-10.6, -15, 9.4, 1], [-18, -14, 9, 1], [6.2, -17, 7.4, 1], [11.6, -18, 9.2, 1], [13.6, -17, 8.2, 1], [18.6, -16.5, 9.8, 1]] as const) n.cedar([x, z], { h, far: !!far, seed: Math.round(x * 7 + 99) });
+  n.done();
+  await ctx.breathe();
+  const t = new Nature(ctx, { season: 'winter', seed: 8 }); t.cedar([0, 0, 0], { h: 5, far: true, seed: 3 });
+  const wood: { at: V3; yaw: number; scale: number; bright: number }[] = [];
+  for (let i = 0; i < 2600 && wood.length < 250; i++) {
+    const z = r.range(-19, -76), x = r.range(-1, 1) * lerp(34, 74, (-z - 19) / 57) + 4, d = segDist(path, x, z), y = ground(x, z);
+    if (d < 6.5 + (-z) * 0.05 || y > 15 || fbm2(x * 0.055 + 9, z * 0.045, 3, 2) < 0.02 + 0.26 * smoothstep(6, 15, y)) continue;
+    wood.push({ at: [x, y - 0.3, z], yaw: r.range(0, 6), scale: r.range(0.62, 1.12), bright: r.range(0.8, 1.05) });
+  }
+  ctx.instances(t.g, wood, { shadow: false });
+  await ctx.breathe();
 
   // 5. The lanterns. One instanced mesh; each burns by its own number.
   const lit = { value: new Float32Array(16).fill(1) };
-  const lampMat = worldMaterial({ inst: true, uniforms: { uLit: lit }, head: 'uniform float uLit[16];', vert: 'if (abs(ax.z - 3.) < .5) col.a = uLit[gl_InstanceID];' });
-  const scaleOf = (i: number) => (i >= 12 ? 1 : lerp(1.15, 1.0, i / 11));
+  const lampMat = ctx.own(worldMaterial({ inst: true, uniforms: { uLit: lit }, head: 'uniform float uLit[16];', vert: 'if (abs(ax.z - 3.) < .5) col.a = uLit[gl_InstanceID];' }));
+  const scaleOf = (i: number) => (i >= 12 ? 1 : lerp(1.05, 0.95, i / 11));
   ctx.instances(lampGeo(), spots.map((p, i) => ({ at: [p[0], p[1] - 0.05, p[2]] as const, yaw: i === 13 ? -0.3 : 0.2 * Math.sin(i * 2.3), scale: scaleOf(i) })), { material: lampMat });
   const lights: V3[] = spots.map((p, i) => [p[0], p[1] + 1.32 * scaleOf(i), p[2]]);
-  lights.forEach((p, i) => ctx.light(p, { r: i === 13 ? 3.0 : i === 12 ? 2.6 : lerp(5.2, 3.0, i / 11), color: '#ffb455', word: LIGHT_CH + i }));
+  lights.forEach((p, i) => ctx.light(p, { r: i === 13 ? 2.0 : i === 12 ? 2.4 : lerp(4.6, 2.6, i / 11), color: '#ffb455', word: LIGHT_CH + i }));
 
   // 6. The last lit window. A pane of its own, because a shadow will move behind it.
-  const glow = { value: 1 }, paneMat = worldMaterial({ uniforms: { uGlow: glow }, head: 'uniform float uGlow;', surface: 'ao *= uGlow;' });
-  const pg = ctx.geo(9); pg.box(1.85, 1.12, 0.02, { color: '#ffd98c', kind: 'emissive' }).rotY(LAST.yaw * D);
-  const pane = ctx.prop(pg, { material: paneMat, shadow: false }); pane.position.set(...inHouse(LAST, 1.05, 0.92, LAST.d / 2 + 0.075));
-  const windowAt = inHouse(LAST, 1.05, 1.48, LAST.d / 2 + 0.1), spill = inHouse(LAST, 1.05, 0.7, LAST.d / 2 + 1.7);
-  ctx.light(windowAt, { r: 2.8, color: '#ffb050', word: LIGHT_CH + 14 }); ctx.light(spill, { r: 2.6, color: '#ff9e45', word: LIGHT_CH + 14 });
-  void front; void clamp; void ({} as Col);
+  const glow = { value: 1 }, paneMat = ctx.own(worldMaterial({ uniforms: { uGlow: glow }, head: 'uniform float uGlow;', surface: 'ao *= uGlow;' }));
+  const pg = ctx.geo(9); pg.box(PANE.w, PANE.h, 0.02, { color: '#ffd98c', kind: 'emissive', line: 'thin' }).rotY(LAST.yaw * D);
+  const pane = ctx.prop(pg, { material: paneMat, shadow: false }); pane.position.set(...inHouse(LAST, PANE.x, PANE.y, LAST.d / 2 + 0.07));
+  const windowAt = inHouse(LAST, PANE.x, PANE.y + 0.55, LAST.d / 2 + 0.1), spill = inHouse(LAST, PANE.x, 0.6, LAST.d / 2 + 1.7);
+  ctx.light(windowAt, { r: 2.6, color: '#ffb050', word: LIGHT_CH + 14 }); ctx.light(spill, { r: 2.4, color: '#ff9e45', word: LIGHT_CH + 14 });
   for (let i = 0; i < 15; i++) ctx.reveal.set(LIGHT_CH + i, 1);
 
   return {
-    lights, windowAt, glass: paneMat, pane,
+    lights, windowAt, glass: paneMat, pane, signs,
     lamp(i, p) { lit.value[i] = p; ctx.reveal.set(LIGHT_CH + i, p > 0.02 ? Math.min(1, p) : 0); },
     window(p) { glow.value = p; ctx.reveal.set(LIGHT_CH + 14, p > 0.02 ? Math.min(1, p) : 0); },
   };
