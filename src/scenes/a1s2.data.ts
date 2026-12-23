@@ -29,6 +29,8 @@ export const AT = {
 export const SHADOW = { fire: [4.4, 0, 5.2], water: [-4.4, 0, 5.2], w: 6.6, d: 8.6 } as const;
 /** How far each disc of the mirror slides out when it opens. */
 export const APART = 1.95;
+/** Where the strings of the four tags are tied: day keeper, night keeper, cup, bowl [x, z, y]. */
+export const STAKES: readonly (readonly [number, number, number])[] = [[-8.1, BACK + 2.6, 3.75], [8.1, BACK + 2.6, 4.15], [-4.7, BACK + 3.2, 2.95], [4.75, BACK + 3.2, 3.1]];
 /** The raked sand: an ellipse. */
 export const SAND = { x: 0, z: 4.9, rx: 11.4, rz: 6 } as const;
 /** 0 in the middle of the sand, 1 on its rim, more outside. */
