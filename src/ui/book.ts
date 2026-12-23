@@ -9,7 +9,7 @@ import type { BookPlace, BookWord, GamePort, SignView } from '../game/ports';
 import { climbOf, CLIMB, placeTitle } from '../game/climb';
 import { str } from '../game/strings';
 import { hasGlyph } from '../ink';
-import { CHART_ROWS, KANA, kana as kanaOf } from '../lang';
+import { CHART_ROWS, FUSIONS, KANA, kana as kanaOf } from '../lang';
 import { InkWriter, inkGlyph } from './brush';
 import { sealPath } from './cut';
 import { onKeys, typing, type Desk } from './desk';
@@ -194,12 +194,23 @@ export class Book {
     if (w.story) box.append(el('p', 'nb-story', words(w.story))); if (w.note) box.append(el('p', 'nb-note', words(w.note)));
     const places = w.scenes.map((s) => CLIMB.find((q) => q.place === s)).filter((q) => q && !q.secret).map((q) => placeTitle(q!));
     if (places.length) box.append(el('p', 'nb-met', words(`${str('book.met')} ${places.join(', ')}`)));
+    if (w.state === 'known') { const all = n === 1 ? this.sums(w.glyph) : []; if (all.length) box.append(el('div', 'nb-sums', ...all)); }
     // Her own words, in pencil. They stay, whatever the wind says later.
+    const pencil = svg('0 0 40 40', '<path d="M6 34l5-13L29 4l7 7-18 17zM11 21l7 7M26 7l7 7" /><path d="M6 34l3-8 5 5z" class="tip"/>', 'nb-pencil');
+    if (w.state === 'known') { if (w.guess) box.append(el('div', 'nb-line was', pencil, el('span', 'pencil', `${w.guess}?`))); return box; }
     const line = el('label', 'nb-line'), i = el('input', 'pencil'); i.type = 'text'; i.maxLength = 40; i.value = w.guess; i.placeholder = str('emp.guess'); i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', str('emp.guess')); i.dataset.k = 'guess';
     let last = w.guess; const save = () => { if (i.value === last) return; last = i.value; const key = [...w.glyph].length === 1 && w.kanji ? w.glyph : w.id; this.game.setGuess(key, i.value); const cell = this.stage.querySelector(`[data-k="${CSS.escape(`word:${w.id}`)}"]`); if (cell && w.state !== 'known') { cell.querySelector('.nb-guess,.nb-none')?.replaceWith(i.value ? el('span', 'nb-guess pencil', `${i.value}?`) : el('span', 'nb-none')); } };
     i.addEventListener('input', save); i.addEventListener('change', () => { save(); this.desk.sfx('brushup', { gain: 0.3 }); });
-    line.append(svg('0 0 40 40', '<path d="M6 34l5-13L29 4l7 7-18 17zM11 21l7 7M26 7l7 7" /><path d="M6 34l3-8 5 5z" class="tip"/>', 'nb-pencil'), i); box.append(line);
+    line.append(pencil, i); box.append(line);
     return box;
+  }
+  /** 人 + 木 = 休: what this sign is made of and what it has made with others, as far as she knows all of them. A touch turns to the other one. */
+  private sums(g: string): HTMLElement[] {
+    const px = this.em * 2, sign = (c: string, i: number) => inkLater(c, px, { seed: i + 4, weight: 1.1 }), book = this.game.book();
+    return FUSIONS.filter((f) => !f.alt && (f.result === g || f.parts.includes(g)) && knows(this.game, f.result, ...f.parts)).sort((a, b) => Number(b.result === g) - Number(a.result === g)).slice(0, 4).map((f) => {
+      const to = f.result === g ? f.parts[0] : f.result, id = book.flatMap((p) => p.words).find((w) => w.glyph === to)?.id, b = button('nb-sum', `${f.parts.join(' + ')} = ${f.result}`, () => { const i = id ? this.findWord(id) : -1; if (i < 0) return; if (i === this.at) this.fill(); else this.go(i); });
+      f.parts.forEach((c, i) => { if (i) b.append(el('i', 'nb-op', '+')); b.append(sign(c, i)); }); b.append(el('i', 'nb-op', '='), sign(f.result, 7)); b.dataset.k = `option:${f.result}`; return b;
+    });
   }
   /** Writes the word on the square: at once, or stroke by stroke when she touches it. */
   private async write(c: HTMLCanvasElement, text: string, size: number, k: number, slow: boolean): Promise<void> {
