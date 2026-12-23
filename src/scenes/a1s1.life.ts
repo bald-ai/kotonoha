@@ -12,30 +12,26 @@ import { CROWN } from '../core/look-palette';
 // ------------------------------------------------------------------ blank paper
 
 /**
- * What has not been drawn yet. A sheet stands in front of the far half of the valley (front piece for the big picture, side piece for the first one),
- * pure paper with a frayed edge, as if the painter had stopped there. It costs less than what it hides. open() lets the drawing run on to the right.
+ * What has not been drawn yet. A sheet stands along x = -5.2, between the first glade and the rest of the valley: pure paper with a frayed end, as if the
+ * painter had stopped there. It costs less than what it hides. open() lets the drawing run on to the right; the camera walks through that plane afterwards.
  */
 export interface Blank { open(seconds?: number): Promise<void>; set(open: boolean): void }
+const EDGE = -5.2;
 const FRAY = /* glsl */ `
-  { vec4 q = texture(uNoise, vec2(W.x * .043 + W.z * .031, W.y * .061)); float st = texture(uPaperT, vec2((W.x + W.z) * .021, W.y * .19)).a;
+  { vec4 q = texture(uNoise, vec2(W.z * .031, W.y * .061)); float st = texture(uPaperT, vec2(W.z * .021, W.y * .19)).a;
     vec3 vd = W - uEye, vr = normalize(vec3(-uFwd.z, 0., uFwd.x));                      // the brush goes over the sheet of paper, not over the valley
     vec2 sp = vec2(dot(vd, vr) / uOpen.z, dot(vd, cross(vr, uFwd)) / uOpen.w) / max(dot(vd, uFwd), .1) * .5 + .5;
     float dry = texture(uPaperT, vec2(sp.x * .10 + .2, sp.y * 1.15)).a, wide = texture(uNoise, vec2(sp.x * .22, sp.y * .55 + .3)).r;
     if (sp.x + (dry - .5) * .55 + (wide - .5) * .42 < uOpen.x) discard;
-    float e = W.z > 13.5 ? (W.x + 5.2) : (W.z + 15.5);                                  // how far inside the frayed left (or far) end
-    float up = uOpen.y + 2.2 * smoothstep(2.6, 5.4, W.x) - W.y;
-    if (min(e * 1.1, up * 1.3 + (q.b - .5) * 1.6) + (q.g - .5) * 2.4 + (st - .5) * 1.4 < .9) discard; }`;
+    if ((W.z + 15.5) * 1.1 + (q.g - .5) * 2.4 + (st - .5) * 1.4 < .9) discard; }`;
 const PAPER = `tone = .02 * nz.r; line = 0.; C = vec3(1.); flood = -900.;`;
 /** `id`: outline id of the ground, so that no line is drawn where the sheet meets it. */
 export function blank(ctx: SceneCtx, id: number): Blank {
-  const open = { value: new Vector4(-1, 11, 1, 1) }, g = new Geo(3);
-  g.paint({ kind: 'paper', color: '#ffffff', word: 0, id });
-  const X = -5.2, Z = 13.6;
-  g.quad([X, -5, Z], [46, -5, Z], [46, 15, Z], [X, 15, Z]);
-  g.quad([X, -5, -17], [X, -5, Z], [X, 15, Z], [X, 15, -17], { double: true });
+  const open = { value: new Vector4(-1, 0, 1, 1) }, g = new Geo(3);
+  g.sheet(1, 1, (u, v) => [EDGE, lerp(-6, 26, v), lerp(40, -17, u)], { kind: 'paper', color: '#ffffff', word: 0, id, double: true });
   const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({ uniforms: { uOpen: open }, head: 'uniform vec4 uOpen;', surface: FRAY, frag: PAPER, double: true })) });
   return {
-    async open(seconds = 2.8) { await ctx.tween(seconds, (k) => { const c = ctx.cam.cam, t = Math.tan((c.fov * Math.PI) / 360); open.value.x = -0.5 + 2.1 * k; open.value.z = t * c.aspect; open.value.w = t; }, ease.soft); m.visible = false; },
+    async open(seconds = 1.35) { await ctx.tween(seconds, (k) => { const c = ctx.cam.cam, t = Math.tan((c.fov * Math.PI) / 360); open.value.x = 0.1 + 1.5 * k; open.value.z = t * c.aspect; open.value.w = t; }, ease.linear); m.visible = false; },
     set(on) { m.visible = !on; open.value.x = on ? 9 : -1; },
   };
 }

@@ -3,7 +3,7 @@ import type { Mesh } from 'three';
 import { circle, clamp, curve, hash3, lerp, mix, rng, TAU, type Geo, type V3 } from '../kit/geo';
 import type { SceneCtx } from '../core/scene';
 import { bar, milestone, place, stoneLantern, torii, type Footprint } from '../kit/arch';
-import { PAL as P, steps, type Way } from '../kit/stage';
+import { PAL as P, steppingStones, steps, type Way } from '../kit/stage';
 import { stage, type Stage } from '../game';
 import { ground, HIGH } from './a1s1.land';
 import { AT, SECRET, secretAt } from './a1s1.plan';
@@ -34,14 +34,17 @@ export function props(ctx: SceneCtx, W: { yama: number; kawa: number; ki: number
   lookingStone(S, g, 'C', [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]), AT.lookC[2]], W.yama);
   lookingStone(S, g, 'B', [AT.lookB[0], deck(AT.lookB[0]) + 0.02, AT.lookB[2]], W.yama, 0.44);
   bridge(S, g, W.ki);
+  // stones to walk on: to the second view, and a few forgotten ones to a third that nobody mentions
+  steppingStones(g, [[-8.7, 5.4], [-9.0, 3.6], [-8.7, 1.4], [-8.0, -0.9], [-7.6, -2.5]], ground, { size: 0.52, gap: 0.78, word: W.yama, seed: 4, proud: 0.04 });
+  steppingStones(g, [[-16.6, 3.4], [-17.1, 0.4], [-16.9, -2.8], [-17.0, -6.2]], ground, { size: 0.42, gap: 1.75, word: W.yama, seed: 9, proud: 0.02 });
   lookingStone(S, g, 'S', [SECRET.at[0], ground(SECRET.at[0], SECRET.at[2]), SECRET.at[2]], W.yama, 0.56, true);
   dolmen(g, W.yama);
   // ── a stake and a dead twig, each with a string for a tag
   const a = AT.tagA, ya = ground(a[0], a[2]); g.rod([a[0] + 0.20, ya - 0.1, a[2] - 0.02], [a[0] + 0.17, a[1] + 0.10, a[2]], 0.022, { sides: 6, r1: 0.016, color: B.wood2, kind: 'wood', word: W.ki }); g.tube([[a[0] + 0.17, a[1] + 0.06, a[2]], [a[0] + 0.08, a[1] + 0.045, a[2] + 0.005], [a[0], a[1], a[2]]], 0.0035, { sides: 4, color: B.rope, kind: 'cloth', word: W.ki, line: 'thin' });
   const c = AT.tagC, yc = ground(c[0], c[2]); g.tube(curve([[c[0] + 0.12, yc - 0.1, c[2] + 0.32], [c[0] + 0.16, yc + 0.7, c[2] + 0.30], [c[0] + 0.05, yc + 1.4, c[2] + 0.25], [c[0], c[1] + 0.16, c[2]]], 10), (t) => lerp(0.032, 0.012, t), { sides: 6, color: B.wood2, kind: 'wood', word: W.ki }); g.tube([[c[0] + 0.10, yc + 1.1, c[2] + 0.28], [c[0] + 0.22, yc + 1.32, c[2] + 0.5], [c[0] + 0.20, yc + 1.55, c[2] + 0.62]], (t) => lerp(0.017, 0.006, t), { sides: 5, color: B.wood2, kind: 'wood', word: W.ki });
   // ── the way on: steps, gate, lantern
-  const st = steps(g, [[14.7, -0.3], [15.1, -1.9], [15.7, -3.5]], ground(14.7, -0.3), HIGH, { width: 2.0, word: W.yama, rise: 0.145 });
-  const t = place(torii(g, { height: 4.3, word: W.ki, rope: true }), [15.9, 1.98, -4.9], -0.1); block.push(...t.block);
+  const st = steps(g, [[14.8, -0.2], [15.6, -1.9], [16.5, -3.6]], ground(14.8, -0.2), HIGH, { width: 2.0, word: W.yama, rise: 0.145 });
+  const t = place(torii(g, { height: 4.3, word: W.ki, rope: true }), [17.2, 1.98, -5.7], -0.16); block.push(...t.block);
   const l = place(stoneLantern(g, { height: 1.7, word: W.yama, lit: false }), [13.2, ground(13.2, -0.2), -0.4], 0.2); block.push(...l.block);
   ctx.add(g);
   return { pebbles, block, steps: st };
@@ -113,19 +116,19 @@ function bridge(S: Stage, g: Geo, word: number): void {
   // the far end: two posts and nothing between them
   for (const s of [-1, 1]) { g.box(0.17, 0.9, 0.17, { ...w, color: red, bevel: 0.012 }).rotZ(s * 0.05).move(8.55, 0.35, z0 + s * half); g.box(0.2, 0.05, 0.2, { ...w, color: B.black }).move(8.55 - s * 0.04, 1.22, z0 + s * half); }
   // the last railing post leans out over the water and holds the tag
-  const q = AT.tagB; g.rod([q[0] - 0.08, deck(2.55) - 0.1, z0 - half], [q[0], q[1] + 0.42, q[2] + 0.05], 0.05, { ...w, sides: 6, r1: 0.032, color: red });
+  const q = AT.tagB; g.rod([Math.min(q[0] - 0.08, 2.75), deck(2.55) - 0.1, z0 - half], [q[0], q[1] + 0.42, q[2] + 0.05], 0.05, { ...w, sides: 6, r1: 0.032, color: red });
 }
 
 /** The secret: a slab, a slanting leg and a square boulder with a hole. */
 function dolmen(g: Geo, word: number): void {
-  const y = ground(...([0, 2].map((i) => secretAt(0.46, 0.9, 0)[i]) as [number, number])), yaw = SECRET.yaw, S = SECRET.size, c = { kind: 'stone' as const, word, color: '#3b3f45' }, P3 = (u: number, v: number, d = 0): V3 => secretAt(u, v, y, d);
+  const y = ground(...([0, 2].map((i) => secretAt(0.46, 0.9, 0)[i]) as [number, number])), yaw = SECRET.yaw, S = SECRET.size, c = { kind: 'stone' as const, word, color: '#61666a' }, P3 = (u: number, v: number, d = 0): V3 => secretAt(u, v, y, d);
   const slab = (a: V3, b: V3, thick: number, deep: number, seed: number) => {      // a long stone from a to b, cut by a few planes
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz), roll = Math.atan2(dy, Math.hypot(dx, dz)), r = rng(seed), q = Array.from({ length: 6 }, () => [r.range(-1, 1), r.range(-1, 1), r.range(0.72, 1)] as const);
     g.ico(1, 3, c).warp((p) => { for (let i = 0; i < 3; i++) p[i] = Math.sign(p[i]) * Math.pow(Math.abs(p[i]), 0.42); for (const [i, k] of [[0, 0.98], [1, 0.9], [2, 0.92]] as const) p[i] = clamp(p[i], -k, k); for (const [m, n, d] of q) { const e = p[1] * m + p[2] * n - d * 1.15; if (e > 0) { p[1] -= m * e * 0.6; p[2] -= n * e * 0.6; } } p[1] += 0.10 * Math.sin(p[0] * 4 + seed); })
       .smooth(30).scale(l / 2, thick / 2, deep / 2).rotZ(roll).rotY(yaw).move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2).shade(0.55, 1).tint((_x, yy, z) => (yy > Math.max(a[1], b[1]) + thick * 0.30 && Math.sin(z * 9 + yy * 5) > -0.5 ? G.moss : undefined));
   };
   slab(P3(0.06, 0.185), P3(0.90, 0.16), S * 0.115, 1.25, 3);
-  slab(P3(0.47, 0.20, -0.1), P3(0.05, 0.86, -0.5), S * 0.115, 0.55, 7);
+  slab(P3(0.05, 0.86, -0.5), P3(0.47, 0.20, -0.1), S * 0.115, 0.55, 7);
   for (const [a, b, n] of [[[0.36, 0.50], [0.36, 0.93], 11], [[0.82, 0.50], [0.80, 0.93], 13], [[0.33, 0.52], [0.85, 0.51], 15], [[0.34, 0.87], [0.82, 0.87], 17]] as const) slab(P3(a[0], a[1], 0.35), P3(b[0], b[1], 0.35), S * 0.098, 0.8, n);
   for (const [u, d, R] of [[-0.12, 0.4, 0.3], [1.12, 0.2, 0.36], [1.02, -0.9, 0.2], [0.16, 1.0, 0.24]] as const) { const p = P3(u, 0.9, d); g.ico(R, 2, { ...c, color: G.stone }).noise(0.25, 1.4, u * 9).scale(1.2, 0.7, 1).move(p[0], ground(p[0], p[2]) + R * 0.3, p[2]); }
 }

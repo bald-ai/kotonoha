@@ -26,13 +26,15 @@ export const SEAT = {
   rock: AT.smallA, notch: [3.1, 4.92, -12.32] as V3, tree: [-3.05, 1.36, -4.78] as V3, pool: [3.55, -0.32, -7.3] as V3, mile: [AT.mile3[0], ground(AT.mile3[0], AT.mile3[2]) + 1.12, AT.mile3[2]] as V3,
 };
 /** What he cuts into the ground, and where. */
-const STAMP = { yama: [[-11.75, 0, -0.95], [-10.95, 0, -0.75], [-12.6, 0, -0.8]] as V3[], kawa: [2.55, -0.28, -6.7] as V3, dai: [14.4, 0, 5.3] as V3 };
+const STAMP = { yama: [[-11.75, 0, -1.28], [-10.95, 0, -1.05], [-12.62, 0, -1.10]] as V3[], kawa: [2.55, -0.28, -6.7] as V3, dai: [14.4, 0, 5.3] as V3 };
 
 export interface Parts {
   beetle: Beetle; heron: Heron; blank: Blank; hush: Hush; ring: Ring; drops: Drops; tree: Tree; root: Root; falls: Mesh[]; foam: Mesh[]; leaf: { mesh: Mesh; bite(k: number): void };
   /** Floors that open: rest of the left bank and the bridge; the root and the far bank. */
   west: NavPiece[]; east: NavPiece[];
   pebble: Mesh;
+  /** What lies on the third milestone, until somebody stands there. */
+  three: Mesh[];
 }
 
 export class Trailhead {
@@ -90,7 +92,7 @@ export class Trailhead {
     });
     const bs = LOOK.B, cs = LOOK.C;
     this.look.B = g.look({ id: 'B', at: [AT.lookB[0], AT.lookB[1] + 0.12, AT.lookB[2]], drawn: false, shot: bs, spells: '川', about: { verb: 'look', needs: 'two falls and somebody who sits where the third should be', kanji: 'three falls stand like three strokes' }, fit: { at: [2.2 + 0.97 * 0.115, 2.85 - 0.31 * 0.115, 3 - 14.8 * 0.115], size: 0.966 }, tag: this.valley.tag('falls'), when: free, thing: 'end of the bridge', enter: () => { audio.loop('waterfall', 0.12); } });
-    this.look.C = g.look({ id: 'C', at: [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]) + 0.12, AT.lookC[2]], drawn: false, shot: cs, spells: '木', about: { verb: 'look', needs: 'four pieces of junk wood and one place to stand', kanji: 'they line up as the four strokes of 木' }, fit: { at: pull([11.5, 4.8, -3.42], 1.6), size: 10.396 * 1.6 / 19 }, tag: this.valley.tag('tree'), when: free, thing: 'flat stone by the water', enter: () => this.seeTree(), leave: () => { if (!g.is('whole')) void p.hush.to(0, 0.7); } });
+    this.look.C = g.look({ id: 'C', at: [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]) + 0.12, AT.lookC[2]], drawn: false, shot: cs, spells: '木', about: { verb: 'look', needs: 'four pieces of junk wood and one place to stand', kanji: 'they line up as the four strokes of 木' }, fit: { at: pull([11.5, 4.8, -3.42], 1.6), size: 10.396 * 1.6 / 19 }, tag: this.valley.tag('tree'), when: free, thing: 'flat stone by the water', enter: () => this.seeTree(), leave: () => { if (!this.valley.done) void p.hush.to(0, 0.7); } });
     // ── the secret: nobody points at it
     const hill = ground(secretAt(0.46, 0.9, 0)[0], secretAt(0.46, 0.9, 0)[2]), mid = secretAt(0.46, 0.5, hill), e0 = ground(SECRET.at[0], SECRET.at[2]);
     g.look({ id: 'S', at: [SECRET.at[0], e0 + 0.12, SECRET.at[2]], drawn: false, mossy: true, shot: { eye: [SECRET.at[0], e0 + 1.45, SECRET.at[2]], look: mid, fov: 30, parallax: 0 }, when: free, seconds: 1.4, enter: () => this.secret(mid) });
@@ -112,7 +114,8 @@ export class Trailhead {
     for (const f of p.east) f.on = state === 'end';
     p.falls[1].visible = p.foam[1].visible = state === 'end';
     if (state === 'end') {
-      p.tree.whole(true); p.tree.awake(1); p.tree.crown(true); p.root.grow(1);
+      this.g.mark('whole');
+      p.tree.whole(true); p.tree.awake(1); p.tree.grown(1); p.tree.crown(true); p.root.grow(1);
       for (const c of FALL) ctx.reveal.set(c, 1);
       ctx.reveal.set(0, 1);
       this.put('mile', -0.55); small.settle('stand');
@@ -122,7 +125,10 @@ export class Trailhead {
     if (state === 'free') audio.folk(1);
     if (state !== 'leaf') { ctx.cam.cut('play'); }
   }
-  private put(seat: keyof typeof SEAT, yaw: number): void { this.small.relax(); this.small.lookAt(null); this.small.place(SEAT[seat], yaw); this.small.settle('stand'); }
+  private put(seat: keyof typeof SEAT, yaw: number): void {
+    this.small.relax(); this.small.lookAt(null); this.small.place(SEAT[seat], yaw); this.small.settle('stand');
+    if (seat === 'mile') for (const [i, m] of this.p.three.entries()) { const x = AT.mile3[0] - 0.34 + i * 0.17, z = AT.mile3[2] + 0.46 + (i % 2) * 0.08; m.position.set(x, ground(x, z) + 0.035, z); }      // he has tidied up
+  }
 
   // ───────────────────────────────────────── 1, 2: she arrives, the fox eats a leaf
 
@@ -235,7 +241,7 @@ export class Trailhead {
     void s.give('peak', { from: SUMMIT, seconds: 4.4, reach: 262 });
     await ctx.wait(0.55);
     void ctx.cam.play('main', 3.0, ease.soft);
-    void p.blank.open(3.4);                                           // the drawing runs on to the right
+    void p.blank.open(1.35);                                          // the drawing runs on to the right
     await ctx.wait(1.3);
     void r.flood(0, [-14, 6, -70], { seconds: 3.6, reach: 112, strength: 0.6 });   // sky and ground follow, paler
     for (const f of p.west) f.on = true;
@@ -252,13 +258,14 @@ export class Trailhead {
     await ctx.cutscene(async () => {
       audio.folk(1);
       small.place(SEAT.rock, 0.2); small.settle('stand');
-      void her.walkTo([-9.95, -1.2], { speed: 3.4, face: small }); void f.sit([-13.75, 0, -1.0], { look: small });
+      void her.walkTo([-9.85, -1.75], { speed: 3.4, face: small }); void f.sit([-13.75, 0, -1.7], { look: small });
       await ctx.cam.play('small', 1.9);
       void small.play('joy'); audio.sfx('say', { who: 'stone', pitch: 3 });
       await ctx.wait(1.3);
       for (const n of [1, 2]) { void small.play('stamp', { speed: 1.7 }); await ctx.wait(0.26); await g.signs.stamp('山', STAMP.yama[n], { size: 0.6, where: 'small', yaw: n === 1 ? -0.2 : 0.24 }); }
       void her.play('bow');
-      small.side = 1; small.lookAt(f.body); await ctx.wait(0.25); void small.play('point'); await ctx.wait(0.8);     // that one. For you
+      void ctx.cam.play('close', 1.1);
+      small.side = 1; small.lookAt(f.body); await ctx.wait(0.35); void small.play('point'); await ctx.wait(0.8);     // that one. For you
       small.lookAt(her); await ctx.wait(0.8);
       small.relax(); small.lookAt(f.body); void f.do('look');
       await small.play('almost', { speed: 1.2 }); f.settle('innocent');
@@ -314,7 +321,7 @@ export class Trailhead {
     g.take('石', [at[0], at[1], at[2]]);
     await ctx.wait(0.8); void small.play('joy');
   }
-  private seeTree(): void { const { small, g } = this; if (!g.is('whole')) void small.play('木', { times: 3 }); }
+  private seeTree(): void { if (!this.valley.done) void this.small.play('木', { times: 3 }); }
 
   // ───────────────────────────────────────── 9, 10, 11: river, tree, her
 
@@ -375,6 +382,7 @@ export class Trailhead {
     await ctx.wait(0.5);
     void p.hush.to(0, 1.4);
     void ctx.cam.play('main', 4.2, ease.soft);
+    void ctx.tween(2.4, (k) => p.tree.grown(k), ease.inOut);
     await ctx.wait(1.5);
     void s.give('tree', { from: p.tree.heart, seconds: 4.6, reach: 62 });
     p.tree.crown(true);

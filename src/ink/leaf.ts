@@ -13,12 +13,12 @@ export const LEAF_SPAN = 2.02;
 export const LEAF_SHAPE = /* glsl */ `
 // p: box units, origin in the middle of the writing square, y towards the tip. Returns the distance to the edge, + inside.
 // A linden leaf: nearly round so that a character fits, a drawn-out tip, a heart-shaped base.
-float leafRadius(float a) {                      // a: angle from the tip, 0..pi
-  return 0.735 + 0.170 * exp(-a / 0.20) + 0.040 * exp(-a * a / 0.5) + 0.050 * exp(-pow((a - 2.62) / 0.36, 2.0)) - 0.155 * exp(-pow((3.14159 - a) / 0.15, 2.0));
+float leafRadius(float a) {                      // a: angle from the tip, 0..pi. No pow(): of a negative number it is undefined, and then the leaf is not there
+  float b = (a - 2.62) / 0.36, c = (3.14159 - a) / 0.15; return 0.735 + 0.170 * exp(-a / 0.20) + 0.040 * exp(-a * a / 0.5) + 0.050 * exp(-b * b) - 0.155 * exp(-c * c);
 }
 float leafEdge(vec2 p) {
   p.x -= 0.05 * smoothstep(0.55, 0.95, p.y);                                 // the tip leans over a little
-  float r = length(p), a = abs(atan(p.x, p.y)), R = leafRadius(a), dR = (leafRadius(a + 0.02) - leafRadius(max(0.0, a - 0.02))) / 0.04;
+  float r = length(p), a = r < 1e-5 ? 0.0 : abs(atan(p.x, p.y)), R = leafRadius(a), dR = (leafRadius(a + 0.02) - leafRadius(max(0.0, a - 0.02))) / 0.04;
   return (R - r) / sqrt(1.0 + dR * dR / (R * R));
 }
 `;

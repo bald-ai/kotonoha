@@ -13,6 +13,7 @@ import type { V2, V3 } from '../kit/geo';
 import { FALL, Trailhead } from './a1s1.flow';
 import { cliff, distance, falls, floor, foam, ground, holders, plants, river, terrain } from './a1s1.land';
 import { Beetle, blank, drops, eatenLeaf, Heron, hush, ring } from './a1s1.life';
+import type { Courier } from '../chars';
 import { AT, LOOK, WATER } from './a1s1.plan';
 import { deck, props } from './a1s1.props';
 import { root, rootDeck, tree } from './a1s1.tree';
@@ -30,12 +31,13 @@ export default defineScene({
     play: { look: [-4, 3.5, -1], yaw: 0, pitch: 8, fov: 31, frame: [29, 16.3], follow: 0.85, dead: [0.22, 0.2], limit: [-9.5, -4, 8.5, 2.5], parallax: 0.7 },
     west: { look: [-12.2, 3.0, 8], yaw: 0, pitch: 6.1, fov: 31, frame: [13.8, 7.76], parallax: 0.6 },
     meet: { look: [-12.4, 1.15, 7.4], yaw: 0, pitch: 7, fov: 30, frame: [8.2, 4.6], parallax: 0.5 },
-    small: { look: [-11.55, 1.22, -2.2], yaw: 3, pitch: 7.5, fov: 26, frame: [6.0, 3.38], parallax: 0.5 },
+    small: { look: [-11.6, 1.08, -2.4], yaw: 2, pitch: 9, fov: 26, frame: [6.9, 3.88], parallax: 0.5 },
+    close: { look: [-11.75, 1.42, -2.9], yaw: 4, pitch: 6, fov: 24, frame: [3.5, 1.97], parallax: 0.4 },
     falls: { look: [3, 2.6, -12], yaw: 0, pitch: 4, fov: 24, frame: [15, 8.4], parallax: 0.5 },
     plug: { look: [3.15, 4.75, -11.6], yaw: 0, pitch: 2, fov: 24, frame: [6.2, 3.5], parallax: 0.4 },
     lookA: LOOK.A, lookB: LOOK.B, lookC: LOOK.C,
   },
-  spawns: { south: { at: [-18.5, 0, 10], yaw: 95 }, gate: { at: [15.4, 2, -3.9], yaw: 200 } },
+  spawns: { south: { at: [-18.5, 0, 10], yaw: 95 }, gate: { at: [16.7, 2, -4.3], yaw: 200 } },
   next: ['a1s2'],
 
   async build(ctx) {
@@ -59,30 +61,33 @@ export default defineScene({
     ], east = [
       ctx.nav.path([2.2, 3.4, 4.6, 5.8, 7, 8, 9].map((x) => [x, x > 2.6 ? rootDeck(x) : deck(x), x > 8 ? 2.9 : 3] as const), 0.95),
       ctx.nav.area([[8.9, 11.5], [19, 11.5], [19, -0.8], [17.6, -2.4], [13.2, -2.8], [12.2, -5], [10.2, -6], [9.5, -2], [8.75, 2]], ground),
-      ctx.nav.path(made.steps.nav, made.steps.width), ctx.nav.area([[13.2, -3.9], [18.6, -3.2], [18.6, -8.5], [13, -9]], 2),
+      ctx.nav.path(made.steps.nav, made.steps.width), ctx.nav.area([[13.4, -4.1], [19.8, -3.2], [19.8, -8.8], [13.2, -9]], 2),
     ];
     ctx.nav.area([[-20.5, 12.6], [-5.1, 12.6], [-5.1, -10.4], [-20.5, -10.4]], ground);
     for (const b of made.block) ctx.nav.block(b);
     for (const [x, z, r] of [[-20.2, 0.6, 0.9], [AT.smallA[0], AT.smallA[2], 1.25], [-13.2, 3.8, 0.5], [-5.2, 9.9, 0.75], [AT.tree[0], AT.tree[2], 0.6], [AT.mile3[0], AT.mile3[2], 0.3], [10.4, 6.6, 0.8], [-4.0, -2.3, 0.75], [-1.75, -1.2, 1.35], [-3.4, -5.0, 0.9]] as const) ctx.nav.block({ x, z, r });
 
     // ── who lives here
-    const beetle = ctx.actor(new Beetle(-12.4, 0.9, 1.7)), heron = ctx.actor(new Heron(), [AT.heron[0], ground(AT.heron[0], AT.heron[2]) - 0.1, AT.heron[2]], -0.7);
+    const beetle = ctx.actor(new Beetle(-12.2, 1.9, 1.45)), heron = ctx.actor(new Heron(), [AT.heron[0], ground(AT.heron[0], AT.heron[2]) - 0.1, AT.heron[2]], -0.7);
     beetle.nav = null; heron.nav = null;
     const pb = ctx.geo(60); pb.ico(0.07, 2, { color: '#efe8d8', kind: 'stone', word: W.yama, line: 'normal' }).scale(1.15, 0.75, 1); const pebble = ctx.prop(pb, { shadow: 'live' }); pebble.visible = false;
-    here.set(ctx, new Trailhead(ctx, { beetle, heron, blank: blank(ctx, turf), hush: hush(ctx), ring: ring(ctx), drops: drops(ctx), tree: wood, root: bridgeRoot, falls: water, foam: white, leaf: eatenLeaf(ctx), west, east, pebble }));
+    here.set(ctx, new Trailhead(ctx, { beetle, heron, blank: blank(ctx, turf), hush: hush(ctx), ring: ring(ctx), drops: drops(ctx), tree: wood, root: bridgeRoot, falls: water, foam: white, leaf: eatenLeaf(ctx), west, east, pebble, three: made.pebbles[2] }));
     const t = here.get(ctx)!;
+
+    pineCone(ctx, g);
 
     // ── what happens where she walks
     ctx.zone([[7.2, 11], [12.5, 11], [12.5, -1.5], [7.2, -1.5]], { enter: () => { void t.letter(); } });
     ctx.zone([[11.6, 9], [16, 9], [16, 1.4], [11.6, 1.4]], { enter: () => { void t.big(); } });
-    ctx.zone([[13.6, -4.6], [18.2, -4.6], [18.2, -8], [13.6, -8]], { enter: () => { if (t.valley.done) void g.next(); } });
-    ctx.zone([[-5.9, 13], [-5.0, 13], [-5.0, -11], [-5.9, -11]], { enter: () => { if (!ctx.named('山')) { ctx.player.stop(); void (ctx.player as import('../chars').Courier).play('peek'); } } });
+    ctx.zone([[14.6, -5.2], [19.4, -5.2], [19.4, -8.4], [14.6, -8.4]], { enter: () => { if (t.valley.done) void g.next(); } });
+    ctx.zone([[-5.9, 13], [-5.0, 13], [-5.0, -11], [-5.9, -11]], { enter: () => { if (!ctx.named('山')) { ctx.player.stop(); void (ctx.player as Courier).play('peek'); } } });
     miles(ctx, g, made.pebbles);
     let ft = 0; ctx.onUpdate((dt) => { ft += dt; for (let i = 0; i < 3; i++) if (white[i].visible && ctx.reveal.isOpen(FALL[i])) white[i].position.y = WATER + 0.035 * Math.sin(ft * 5.3 + i * 2); });
   },
 
   async start(ctx) {
     const t = here.get(ctx)!, st = ctx.app.params.state;
+    if (!ctx.named('山') && !st) ctx.cam.cut('west');
     await ctx.wait(0);                                     // the game puts her back where she stood first
     if (st === 'colour' || t.valley.done) { t.settle('end'); if (st === 'colour') ctx.reveal.all(true); return; }
     if (st === 'ink') { t.settle('free'); ctx.reveal.all(false); return; }
@@ -105,4 +110,20 @@ function miles(ctx: SceneCtx, g: Stage, stones: Mesh[][]): void {
   const near = (x: number, z: number, r: number): V2[] => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
   ctx.zone(near(AT.mile2[0], AT.mile2[2], 1.7), { enter: () => { if (ctx.named('山')) void know([0, 1]); } });
   ctx.zone(near(AT.mile3[0], AT.mile3[2], 1.9), { enter: () => { void know([2]); } });
+}
+
+/** The old pine answers when somebody knocks. */
+function pineCone(ctx: SceneCtx, g: Stage): void {
+  const q = ctx.geo(96), her = ctx.player as Courier; q.paint({ kind: 'wood', color: '#7a5236', word: ctx.ch('木'), line: 'normal' });
+  q.group(() => { q.ico(0.06, 1).scale(0.85, 1.25, 0.85); for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { const a = (i + r * 0.5) / 6 * Math.PI * 2, R = [0.052, 0.062, 0.055, 0.035][r]; q.ico(0.022, 1).scale(1, 0.6, 0.8).move(Math.cos(a) * R, -0.045 + r * 0.032, Math.sin(a) * R); } }, { oneId: true });
+  const m = ctx.prop(q, { shadow: 'live' }); m.visible = false;
+  ctx.interact({ id: 'pine', at: [-19.75, 1.2, 1.3], r: 1.0, stand: [-18.85, 1.9], label: 'An old pine', priority: -0.4, when: () => g.is('met') && g.looking === null, use: async () => {
+    await her.turnTo([-20.2, 0.6]); void her.play('knock'); await ctx.wait(0.55); audio.sfx('knock'); await ctx.wait(0.5);
+    const x = her.pos.x, z = her.pos.z, hat = her.pos.y + 1.22; m.visible = true;
+    await ctx.tween(0.62, (k) => { m.position.set(x, 5.4 + (hat - 5.4) * k * k, z); m.rotation.set(k * 5, k * 3, 0); }, (t) => t);
+    audio.sfx('tok'); void her.play('surprise');
+    const X = x + 0.75, Z = z + 0.35, Y = ground(X, Z) + 0.06;
+    await ctx.tween(0.5, (k) => { m.position.set(x + (X - x) * k, hat + (Y - hat) * k + Math.sin(k * Math.PI) * 0.35, z + (Z - z) * k); m.rotation.set(5 + k * 7, 3, k * 4); }, (t) => t);
+    audio.sfx('pebbles', { pitch: -5 }); await ctx.tween(0.35, (k) => { m.position.x = X + 0.22 * k; m.position.y = Y + Math.abs(Math.sin(k * Math.PI)) * 0.08; }, (t) => t);
+  } });
 }

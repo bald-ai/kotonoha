@@ -22,5 +22,5 @@ wait 2
 walk 12.6,3.6                 # 大
 wait 5
 take 大
-walk 15.6,-5.4
+walk 17,-6.4
 expect scene:a1s2

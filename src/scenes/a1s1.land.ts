@@ -34,7 +34,7 @@ export function onPath(x: number, z: number): number { // 0 beside, 1 in the mid
 }
 
 /** The terrace with the gate. */
-export const TERRACE: readonly Pt[] = [[12.9, -3.5, '!'], [15, -3.35], [17.6, -3.0], [21, -1.4], [30, -1.6], [30, -17], [12.4, -16], [12.0, -9]];
+export const TERRACE: readonly Pt[] = [[12.9, -3.5, '!'], [15, -3.35], [17.6, -3.0], [21, -1.4], [29, -1.6], [29, -17], [12.4, -16], [12.0, -9]];
 const TERR: V2[] = TERRACE.map((p) => [p[0], p[1]]);
 export const HIGH = 2.0;
 /** Height of whatever is on top at a place. */
@@ -44,10 +44,10 @@ export const floor = (x: number, z: number): number => (inPoly(TERR, x, z) ? HIG
 export function terrain(ctx: SceneCtx): number {
   const g = ctx.geo(3), left: Pt[] = [], right: Pt[] = [];
   for (let z = 25; z > -13; z -= 2.3) left.push([shoreL(z) + 0.12 * noise2(z * 0.9, 1, 8), z]);
-  for (let x = -5.6; x > -46; x -= 5) left.push([x, backEdge(x)]);
-  left.push([-46, 25]);
+  for (let x = -5.6; x > -36; x -= 5) left.push([x, backEdge(x)]);
+  left.push([-36, 25]);
   for (let z = -13.4; z < 25; z += 2.3) right.push([shoreR(z) + 0.12 * noise2(z * 0.8, 4, 8), z]);
-  right.push([42, 25], [42, -20], [11, -20]);
+  right.push([31, 25], [31, -20], [11, -20]);
   const river = (x: number, z: number): 'rock' | 'none' => (z > -13.2 && z < 24.6 && x > -12 && x < 14 ? 'rock' : 'none');
   const a = land(g, left, { y: 0, relief: 0, bump: ground, drop: 1.5, side: river, seed: 4, cell: 1.0 });
   const b = land(g, right, { y: 0, relief: 0, bump: ground, drop: 1.9, side: river, seed: 9, cell: 1.0 });
@@ -90,7 +90,7 @@ export function falls(ctx: SceneCtx, ch: readonly number[]): Mesh[] {
     for (let i = 0; i < p.count; i++) { // bend the plain fall into the stroke
       const t = -p.getY(i), u = f.getY(i);
       if (t < BROOK - 0.001) {
-        const q = 1 - t / BROOK, v = 0.18 + 0.52 * q, m = mesa(top[0] + (n - 1) * 0.5 * q * q, v), hw = fallW(n, top[1]) * (1 - 0.3 * q) * (1 + 0.10 * Math.sin(q * 7 + n * 2 + u));
+        const q = 1 - t / BROOK, v = 0.04 + 0.62 * q, m = mesa(top[0], v), hw = fallW(n, top[1]) * (1 - 0.25 * q) * (1 + 0.08 * Math.sin(q * 7 + n * 2 + u));
         p.setXYZ(i, m[0] + u * hw - top[0], lip[1] + 0.05 + (m[1] - lip[1]) - top[1], m[2] - top[2]); N.setXYZ(i, 0, 1, 0);
         f.setX(i, -4 * q); f.setW(i, hw);
       } else {
@@ -121,12 +121,13 @@ export function foam(ctx: SceneCtx, word: number): Mesh[] {
 // ------------------------------------------------------------------ cliff
 
 /** Top of the rock wall: it dips where the water comes over, and ends left of the river, so that nothing stands in front of the mountain from look A. */
-const BROW: readonly V2[] = [[-5.1, 0], [-4.4, 1.7], [-3.7, 4.2], [-2.7, 5.7], [-1.2, 6.35], [0.1, 5.75], [1.0, 4.82], [1.7, 5.45], [2.35, 5.8], [3.1, 5.0], [3.8, 5.75], [4.6, 6.3], [5.6, 5.6], [6.5, 6.5], [7.9, 7.35], [9.3, 6.8], [10.5, 5.1], [12.2, 3.9], [14.5, 3.5], [18, 4.3], [22, 3.4], [27, 2.8]];
+const BROW: readonly V2[] = [[-5.1, 0], [-4.4, 1.7], [-3.7, 4.2], [-2.7, 5.6], [-1.2, 6.2], [0.1, 5.8], [1.0, 5.5], [2.05, 5.85], [3.1, 5.7], [4.4, 6.35], [5.6, 6.1], [6.6, 6.7], [7.9, 7.35], [9.3, 6.8], [10.5, 5.1], [12.2, 3.9], [14.5, 3.5], [18, 4.3], [22, 3.4], [27, 2.8]];
 export const brow = (x: number): number => {
   if (x <= BROW[0][0]) return 0;
   let i = 1; while (i < BROW.length - 1 && x > BROW[i][0]) i++;
-  const a = BROW[i - 1], b = BROW[i], k = clamp((x - a[0]) / (b[0] - a[0]), 0, 1), e = k * k * (3 - 2 * k), calm = Math.min(1, Math.min(...LINES.map((l) => Math.abs(x - l[0][0]))) * 1.2);
-  return Math.max(0, lerp(a[1], b[1], e) + (0.10 * noise2(x * 1.3, 7, 5) + 0.22 * noise2(x * 0.5, 3, 5)) * calm * smoothstep(-5.1, -3.8, x));
+  const a = BROW[i - 1], b = BROW[i], k = clamp((x - a[0]) / (b[0] - a[0]), 0, 1); let y = lerp(a[1], b[1], k * k * (3 - 2 * k)) + (0.10 * noise2(x * 1.3, 7, 5) + 0.22 * noise2(x * 0.5, 3, 5)) * smoothstep(-5.1, -3.8, x);
+  for (let n = 0; n < 3; n++) { const [fx, fy] = LINES[n][0], hw = fallW(n as 0, fy), d = Math.abs(x - fx); if (d < hw + 0.6) y = lerp(y, fy - 0.02, smoothstep(hw + 0.6, hw + 0.12, d)); }      // a channel with a flat bed, as wide as the brook
+  return Math.max(0, y);
 };
 /** The plateau behind the brow. v = 0 at the edge, 1 far back. */
 function mesa(x: number, v: number): V3 {
@@ -165,7 +166,7 @@ export function distance(n: Nature, word: number): void {
   // Ranges in the haze. From look A they stay below the foot of the mountain.
   n.ridge([-34, -1.5, -120], { seed: 5, w: 110, h: 5.2, word, color: PAL.ridge[2], foot: '#dfe3d6' });
   n.ridge([46, -1.5, -112], { seed: 8, w: 100, h: 7.5, word, color: PAL.ridge[2], foot: '#dfe3d6' });
-  n.ridge([-40, -4.6, -66], { seed: 11, w: 84, h: 6.4, word, color: PAL.ridge[0], foot: '#cfd8cc', trees: 26 });
+  n.ridge([-30, -4.6, -66], { seed: 11, w: 112, h: 6.4, word, color: PAL.ridge[0], foot: '#cfd8cc', trees: 26 });
   n.ridge([54, -3.0, -60], { seed: 14, w: 84, h: 9.0, word, color: PAL.ridge[0], foot: '#cfd8cc', trees: 22 });
   n.cloud([-31, 6.6, -186], { seed: 4, w: 26, word, bars: 2, h: 1.7 });
   n.cloud([17, 8.0, -184], { seed: 6, w: 30, word, bars: 3, h: 1.8 });
@@ -187,8 +188,8 @@ export function outcrop(n: Nature, rows: readonly Ring5[], o: { seed: number; wo
     const t = clamp((p[1] + 1) / 2, 0, 1); p[0] = at(t, 1) + p[0] * at(t, 3); p[2] = at(t, 2) + p[2] * at(t, 4); p[1] = lerp(y0, y1, t);
   };
   const m = o.moss ?? 0.5;
-  n.g.ico(1, 4, { kind: 'stone', color: o.color ?? PAL.rock[1], word: o.word, line: 'normal' }).warp(shape).smooth(26).tint((x, y, z) => { const k = (y - y0) / (y1 - y0) + noise3(x * 1.7, y * 1.6, z * 1.7, 9) * 0.22; return k > 1.12 - m * 0.42 ? PAL.moss[k > 1.2 - m * 0.4 ? 2 : 0] : y < WATER + 0.22 ? PAL.moss[1] : undefined; }).shade(0.5, 1);
-  for (let i = 0; i < 16; i++) { const a = r.range(-0.7, 2.0), v = r.range(0.35, 0.92), l = r.range(0.10, 0.26); n.ink.line([0, 0.4, 0.7, 1].map((k) => { const y = (v - l * k) * 2 - 1, w = Math.sqrt(Math.max(0.04, 1 - y * y)), q: [number, number, number] = [Math.sin(a + k * 0.1) * w, y, Math.cos(a + k * 0.1) * w]; shape(q); return [q[0] + Math.sin(a) * 0.03, q[1], q[2] + 0.04] as V3; }), r.range(0.03, 0.07), { dark: r.range(0.35, 0.7), dry: 0.6, taper0: 0.12, taper1: 0.75, word: o.word }); }
+  n.g.ico(1, 3, { kind: 'stone', color: o.color ?? PAL.rock[1], word: o.word, line: 'normal' }).warp(shape).smooth(26).tint((x, y, z) => { const k = (y - y0) / (y1 - y0) + noise3(x * 1.7, y * 1.6, z * 1.7, 9) * 0.22; return k > 1.12 - m * 0.42 ? PAL.moss[k > 1.2 - m * 0.4 ? 2 : 0] : y < WATER + 0.22 ? PAL.moss[1] : undefined; }).shade(0.5, 1);
+  for (let i = 0; i < 26; i++) { const a = r.range(-2.7, 2.0), v = r.range(0.35, 0.94), l = r.range(0.10, 0.26); n.ink.line([0, 0.4, 0.7, 1].map((k) => { const y = (v - l * k) * 2 - 1, w = Math.sqrt(Math.max(0.04, 1 - y * y)), q: [number, number, number] = [Math.sin(a + k * 0.1) * w, y, Math.cos(a + k * 0.1) * w]; shape(q); return [q[0] + Math.sin(a) * 0.03, q[1], q[2] + 0.04] as V3; }), r.range(0.03, 0.07), { dark: r.range(0.35, 0.7), dry: 0.6, taper0: 0.12, taper1: 0.75, word: o.word }); }
 }
 
 /** White rocks that carry the dead wood, and the ledge he stands on. None of them may stand in front of a piece as seen from look C. */
@@ -211,13 +212,13 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   const G = ground;
   // the frame on the left: old pines, dark, leaning in
   n.pine([-20.2, G(-20.2, 0.6), 0.6], { seed: 7, h: 12.5, lean: 0.1, yaw: 3.0, word: W.ki });
-  n.pine([-23, G(-23, -7), -7], { seed: 3, h: 9, word: W.ki, lean: 0.1 });
+  n.pine([-24.6, G(-24.6, -3.6), -3.6], { seed: 3, h: 9, word: W.ki, lean: 0.1 });
   n.pine([-18.6, G(-18.6, -11.0), -11.0], { seed: 9, h: 3.7, word: W.ki, lean: -0.1 });
   await ctx.breathe();
   // on the brow of the cliff
-  for (const [x, z, h] of [[-3.0, -13.2, 3.0], [-1.7, -14.4, 4.4], [7.2, -13.6, 3.2], [8.5, -14.6, 4.7], [9.7, -13.7, 3.4], [14.5, -15, 5.0], [16.2, -14, 4.0], [18.6, -15.4, 5.4]] as const) n.cedar([x, brow(x) - 0.1, z], { h, word: W.ki, far: true, seed: Math.round(x * 7 + 60) });
+  for (const [x, z, h] of [[-3.1, -13.0, 2.2], [7.2, -13.6, 3.2], [8.5, -14.6, 4.7], [9.7, -13.7, 3.4], [14.5, -15, 5.0], [16.2, -14, 4.0], [18.6, -15.4, 5.4]] as const) n.cedar([x, brow(x) - 0.1, z], { h, word: W.ki, far: true, seed: Math.round(x * 7 + 60) });
   // maples among them: they burn when the word comes back
-  n.maple([4.45, brow(4.45) - 0.05, -13.2], { h: 2.5, seed: 5, word: W.ki, lean: 0.15, carpet: 0 }); n.maple([-0.75, brow(-0.75) - 0.05, -13.3], { h: 2.1, seed: 8, word: W.ki, lean: -0.2, carpet: 0 });
+  n.maple([4.45, brow(4.45) - 0.05, -13.2], { h: 2.5, seed: 5, word: W.ki, lean: 0.15, carpet: 0 }); n.maple([-1.3, brow(-1.3) - 0.05, -13.1], { h: 2.3, seed: 8, word: W.ki, lean: -0.25, carpet: 0 });
   await ctx.breathe();
   bush(n, [-10.7, G(-10.7, 4.85), 4.85], 0.66, W.ki, 3); bush(n, [-9.35, G(-9.35, 5.35), 5.35], 0.5, W.ki, 5); bush(n, [-14.0, G(-14.0, 3.6), 3.6], 0.7, W.ki, 7);
   n.rock([AT.smallA[0], G(AT.smallA[0], AT.smallA[2]) - 0.25, AT.smallA[2]], { r: 1.28, seed: 31, word: W.yama, moss: 0.45 });
