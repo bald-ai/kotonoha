@@ -76,10 +76,11 @@ export class Gags {
 
   /** Everything that will ever be drawn is made here, a little per frame. */
   *warm(): Generator<void> {
-    const lean = this.app.pipe.lean, m = this.m;
+    const lean = this.app.pipe.lean, m = this.m, signs = (m.signs ??= new FloatingSigns(this.app)); lean.compileMaterial(signs.glyphs.mesh.material as never);
     for (const x of [m.blobs.mesh, m.flakes.mesh, m.marks.mesh, m.winds.mesh, this.act.face.mesh, this.event.face.mesh]) { lean.compileMaterial(x.material as never); yield; }
     while (!lean.compiled()) yield;
-    for (const x of [m.blobs.mesh, m.flakes.mesh, m.marks.mesh, m.winds.mesh, this.act.face.mesh, this.event.face.mesh]) lean.upload1(x); yield;
+    for (const x of [m.blobs.mesh, m.flakes.mesh, m.marks.mesh, m.winds.mesh, this.act.face.mesh, this.event.face.mesh]) lean.upload1(x); lean.upload1(signs.glyphs.mesh as never); yield;
+    for (const c of '休？言') { signs.glyphs.atlas.slot(c); yield; }
     for (const [set, a] of [[GAGS, this.act], [EXTRAS, this.event]] as const) for (const d of set.values()) { if (this.made.has(d)) continue; const r = this.ready(d, a); if (r.mesh) { lean.upload1(r.mesh); const s = r.mesh.userData.shadow; if (s) lean.upload1(s as never); } yield; }
     for (let k = 0; k < 4; k++) for (const w of ['森', '川', '人', '雪', 'かに', '花', '口', '金']) { const d = GAGS.get(w); if (d) this.act.rehearse(d, 24); yield; }
   }
