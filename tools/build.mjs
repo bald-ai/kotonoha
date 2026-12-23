@@ -55,7 +55,9 @@ const allScenes = {
 export async function build({ dev = false, quiet = false, out = path.join(root, 'dist/index.html'), entry = path.join(root, 'src/main.ts'), why = false } = {}) {
   let hash = 'dev';
   try { hash = execFileSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
-  const common = { bundle: true, write: false, minify: !dev, target, loader, logLevel: 'warning', absWorkingDir: root, legalComments: 'none' };
+  // The game draws with src/core/lean.ts: only three's maths, containers and geometry are needed, not its renderer (160 KB of shader text).
+  const alias = { three: path.join(root, 'node_modules/three/build/three.core.js') };
+  const common = { bundle: true, write: false, minify: !dev, target, loader, alias, logLevel: 'warning', absWorkingDir: root, legalComments: 'none' };
   const js = await esbuild.build({
     ...common, entryPoints: [entry], format: 'iife', charset: 'utf8', metafile: why, plugins: dev ? [allScenes] : [allScenes, glslMin],
     define: { __DEV__: String(dev), __BUILD__: JSON.stringify(hash) },

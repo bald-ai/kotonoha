@@ -130,7 +130,7 @@ Someone who travels along: `app.addCompanion(fox)`. The courier: `app.setPlayer(
 - Title screen: `await app.go(id, spawn, { backdrop: true })` runs a live scene without input, music events, start() or save. `app.begin()` turns it into the game (start() and `scene:enter` happen then).
 - Save: `store.section('book', () => ({...defaults}))` returns your own saved object; call `store.touch()` after changing it. `store.export()` / `import()` make a text the player can keep.
 - Picture quality: `app.resize(tier)` with 0..2 (2.1 / 3.8 / 8.3 million pixels), behind the ink or from a menu. `governor.locked = true; pipe.setScale(0.5..1)` pins the dynamic resolution.
-- Textures painted while loading (ink atlas): `new InkPainter(app.pipe.three)`. Meshes that use them go into `ctx.fx` (see-through layer) or use `worldMaterial`.
+- Writing in the world, the writing sheet, fusions: `import { ink } from '../ink/app'` (docs/INK.md). Textures you paint yourself: `InkGpu.target()` in `src/ink/gpu.ts`; meshes that use them go into `ctx.fx` (see-through layer), `pipe.letters`, or use `worldMaterial`.
 - `app.report('puzzles', () => [...])` makes your state visible to bots and to the keeper through `__k.state()`.
 - Whoever draws Japanese draws `shown(ch)` / `shownText(s)` from `core/blind.ts` (blindfold build), or goes through src/ink, which does it.
 - P shows the performance postcard; `installPostcard(app, line => ...)` presents it your own way.
