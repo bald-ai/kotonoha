@@ -133,7 +133,7 @@ export class Play {
     const { ctx, g } = this, p = ctx.player.pos, r = ctx.cam.right; this.ringAt.set(p.x + r.x * 0.46, p.y + 1.22, p.z + r.z * 0.46 + 0.1);
     if (this.wide > 0) { this.wide -= dt; if (len2(p.x - this.wx, p.z - this.wz) > 2.4) this.wide = 0; }
     // she stands and thinks: after a while the picture takes a step back, and there is the whole valley with its kite
-    if (this.show || g.looking || this.near || her2(p, this.sx, this.sz)) { this.sx = p.x; this.sz = p.z; this.calm = 0; } else if ((this.calm += dt) > 8 && this.wide <= 0) this.look(600);
+    if (this.show || g.looking || this.near || game.held() || ctx.app.input.locked || (g as unknown as { asking: number }).asking > 0 || her2(p, this.sx, this.sz)) { this.sx = p.x; this.sz = p.z; this.calm = 0; } else if ((this.calm += dt) > 8 && this.wide <= 0) this.look(600);
     if (this.near && ((this.near.t -= dt) < 0 || len2(p.x - this.near.x, p.z - this.near.z) > 2.6)) this.near = null;
     if (!this.show && !g.looking && this.open) { const w = this.where(); if (w !== this.wantShot) { this.wantShot = w; void ctx.cam.play(w, this.near ? 1.1 : 1.8); } }
   }
