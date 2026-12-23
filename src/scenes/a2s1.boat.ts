@@ -14,6 +14,7 @@ import { PIGMENT } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
 import type { InkGlyphs } from '../ink';
 import { ink } from '../ink/app';
+import type { Light } from '../core/fx';
 import { curve, lerp, mix, rng, smoothstep, type Col, type Geo, type V2, type V3 } from '../kit/geo';
 
 const CEDAR = '#a87c56', DARK = '#6d4d3a', LIGHT = '#c9a27a';
@@ -30,6 +31,9 @@ export const SEATS = {
   gama: { at: [0, 0.12, 2.50], yaw: Math.PI }, crab: { at: [-0.98, 0.62, -0.55], yaw: -Math.PI / 2 }, heron: { at: [0, 0.40, -2.95], yaw: 0 }, floor: { at: [0.30, 0.10, -1.95], yaw: 0.5 }, bow: { at: [0, 0.86, 3.22], yaw: 0 },
 } as const satisfies Record<string, { at: V3; yaw: number }>;
 export type SeatId = keyof typeof SEATS;
+
+/** Where the lamp hangs: over Nagi's shoulder. It is the one warm light on the water, and it goes wherever the story goes. */
+export const LAMP: V3 = [0.42, 2.98, -2.20];
 
 function hull(g: Geo, word: number): void {
   const r = rng(9), T = 0.055;
@@ -50,6 +54,12 @@ function hull(g: Geo, word: number): void {
     // rowlock at the stern, a bucket, a coil of rope
     g.box(0.10, 0.34, 0.14, { color: DARK, kind: 'wood', bevel: 0.02 }).move(0.62, 0.62, -3.05);
     g.lathe([[0, 0], [0.15, 0], [0.18, 0.26], [0.16, 0.26], [0.13, 0.04]], { sides: 10, color: '#8a6a4c', kind: 'wood' }).move(0.52, 0.42, -2.35);
+    // the lamp, on a bent bamboo
+    g.tube(curve([[0.60, 0.42, -3.16], [0.67, 1.5, -3.22], [0.67, 2.65, -3.12], [0.58, 3.32, -2.76], [LAMP[0], 3.48, LAMP[2]]], 14), (t) => 0.040 - 0.018 * t, { sides: 6, color: '#8f8a55', kind: 'wood' });
+    g.group(() => {
+      g.lathe([[0.11, -0.33], [0.25, -0.265], [0.315, -0.10], [0.315, 0.10], [0.25, 0.265], [0.11, 0.33]], { sides: 14, crease: 180, color: PIGMENT.lantern, kind: 'emissive' });
+      for (const y of [-0.375, 0.325]) g.cyl(0.125, 0.125, 0.05, { sides: 10, color: '#1b191d', kind: 'wood' }).move(0, y, 0); g.rod([0, 0.37, 0], [0, 0.52, 0], 0.012, { sides: 4, color: '#1b191d', kind: 'wood', line: 'thin' });
+    }).at(LAMP);
     for (let i = 0; i < 3; i++) g.tube(curve(Array.from({ length: 9 }, (_, k) => { const a = (k / 9) * 6.283; return [Math.cos(a) * (0.20 - i * 0.02), 0.43 + i * 0.05, Math.sin(a) * (0.20 - i * 0.02)] as V3; }), 14, true), 0.03, { sides: 4, closed: true, color: PIGMENT.straw, kind: 'straw', line: 'thin' }).move(-0.42, 0, -2.45);
   }, { word });
 }
@@ -75,11 +85,12 @@ export class Boat {
   private readonly riders = new Map<SeatId, Actor>();
   private readonly letters: InkGlyphs; private readonly n0: number; private k = 0;
   private t = 0; private rock = 0; private rockV = 0; private dip = 0; private dipV = 0;
-  readonly quat = new Quaternion();
+  readonly quat = new Quaternion(); private readonly light: Light; readonly lamp = new Vector3();
   /** Set while it follows something else (the turtle). */
   carrier: ((p: Vector3) => void) | null = null;
 
   constructor(readonly ctx: SceneCtx, word: number, group: Object3D | null = null) {
+    this.light = ctx.light([0, 3, 0], { r: 3.6, color: '#ffb04e', word });
     const g = ctx.geo(31); hull(g, word); this.hull = ctx.prop(g, { shadow: false }); this.hull.name = 'ferry';
     const m = ctx.geo(33); mast(m, word); this.mast = ctx.prop(m, { shadow: false }); this.mast.name = 'mast';
     // The sail hangs from y = 0 downwards; rolled up it is a thick sausage on the yard.
@@ -110,12 +121,12 @@ export class Boat {
 
   // ---------------------------------------------------------------- on its way
 
-  private path: { p: V3[]; len: Float32Array; at: number; v: number; done: (ok: boolean) => void } | null = null;
+  private path: { p: V3[]; len: Float32Array; at: number; v: number; brake: number; done: (ok: boolean) => void } | null = null;
   /** Follows a smooth line through points [x, z]. Resolves on arrival (false when something else took over). */
-  go(points: readonly V2[], o: { speed?: number } = {}): Promise<boolean> {
+  go(points: readonly V2[], o: { speed?: number; /** how late it slows down: .55 glides in, 1.2 arrives */ brake?: number } = {}): Promise<boolean> {
     this.stop();
     const c = curve([[this.pos.x, 0, this.pos.z], ...points.map((p) => [p[0], 0, p[1]] as V3)], Math.max(24, points.length * 16)), len = new Float32Array(c.length); for (let i = 1; i < c.length; i++) len[i] = len[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][2] - c[i - 1][2]);
-    return new Promise((done) => { this.path = { p: c, len, at: 0, v: o.speed ?? 2.2, done }; });
+    return new Promise((done) => { this.path = { p: c, len, at: 0, v: o.speed ?? 2.2, brake: o.brake ?? 0.55, done }; });
   }
   stop(): void { const p = this.path; this.path = null; p?.done(false); }
   get moving(): boolean { return this.path !== null; }
@@ -124,10 +135,10 @@ export class Boat {
   private update(dt: number): void {
     this.t += dt; const { t } = this, p = this.path;
     if (p) {
-      const L = p.len[p.len.length - 1], left = L - p.at, want = p.v * this.haste * Math.min(1, 0.22 + left * 0.55);
+      const L = p.len[p.len.length - 1], left = L - p.at, want = p.v * this.haste * Math.min(1, 0.22 + left * p.brake);
       this.speed = damp(this.speed, want, 2.6, dt); p.at = Math.min(L, p.at + this.speed * dt);
       this.along(p, p.at, v); this.pos.x = v.x; this.pos.z = v.z; const x = v.x, z = v.z; this.along(p, Math.min(L, p.at + 0.9), v);
-      if (left > 0.25) { const to = Math.atan2(v.x - x, v.z - z), d = angleDiff(this.yaw, to); this.yaw += d * (1 - Math.exp(-3.2 * dt * Math.max(1, this.haste * 0.7))); this.roll = damp(this.roll, Math.max(-0.10, Math.min(0.10, d * 0.16)), 3, dt); }
+      if (left > 0.25) { const to = Math.atan2(v.x - x, v.z - z), d = angleDiff(this.yaw, to); this.yaw += d * (1 - Math.exp(-(2.4 + this.speed * 0.55) * dt)); this.roll = damp(this.roll, Math.max(-0.10, Math.min(0.10, d * 0.16)), 3, dt); }
       if (left < 0.02) { this.path = null; p.done(true); }
     } else { this.speed = damp(this.speed, 0, 3, dt); this.roll = damp(this.roll, 0, 2, dt); }
     this.carrier?.(this.pos);
@@ -135,7 +146,7 @@ export class Boat {
     this.rockV += (-this.rock * 22 - this.rockV * 1.7) * dt; this.rock += this.rockV * dt; this.dipV += (-this.dip * 26 - this.dipV * 2.4) * dt; this.dip += this.dipV * dt;
     const calm = this.carrier ? 0.25 : 1, h = this.hull;
     h.position.set(this.pos.x, this.pos.y + this.lift + this.dip * calm + Math.sin(t * 1.15) * 0.022 * calm, this.pos.z); h.rotation.set(Math.sin(t * 0.93 + 1) * 0.008 * calm - this.speed * 0.006 + this.pitch, this.yaw, this.roll + this.rock * calm + Math.sin(t * 0.81) * 0.014 * calm);
-    this.quat.setFromEuler(h.rotation);
+    this.quat.setFromEuler(h.rotation); this.point(LAMP[0], LAMP[1], LAMP[2], this.lamp); this.light.move(this.lamp.x, this.lamp.y, this.lamp.z); this.light.power = 1 + 0.03 * Math.sin(t * 5.3) * Math.sin(t * 2.1);
     const on = this.up > 0.01; this.mast.visible = this.cloth.visible = on; if (on) { const m = this.mast; this.point(0, 0.05, 0.86, m.position); m.rotation.copy(h.rotation); m.scale.y = Math.max(0.02, this.up); }
     const s = this.cloth, roll = 1 - this.k; this.point(0.07, 0.05 + 4.65 * this.up, 0, s.position); s.rotation.copy(h.rotation); s.scale.set(1 + roll * 0.25, Math.max(0.055, this.k), 1);
     this.write();

@@ -106,10 +106,10 @@ export class Crocs extends Pieces {
   constructor(at: readonly CrocAt[], word: number) {
     super('crocs', at.flatMap((_, i): JointDef[] => [[`${i}b`, null, [0, 0, 0]], [`${i}h`, `${i}b`, [0, 0.0, 0.70]], [`${i}e`, `${i}h`, [0, 0.235, 0.92]], [`${i}t`, `${i}b`, [0, 0, -0.75]]]), (g, id) => at.forEach((_, i) => {
       const skin = ['#4f8f86', '#5c9a80', '#47837f', '#67a184'][i % 4], dark = '#2f5f5c', cream = '#efe2b6', b = { kind: 'stone' as const, word, line: 'normal' as const }, B = id[`${i}b`], H = id[`${i}h`], E = id[`${i}e`], T = id[`${i}t`];
-      const flank = (y: number) => (y < -0.02 ? cream : undefined);
+      const flank = (y: number) => (y < -0.02 ? cream : undefined), scales = g.newId();
       g.sphere(1, { ...b, seg: 16, color: skin, joint: B }).scale(0.37, 0.27, 0.98).move(0, -0.02, 0).tint((_x, y) => flank(y));
-      for (let k = 0; k < 7; k++) for (const s of [-1, 1]) g.cone(0.060, 0.12, { ...b, sides: 4, color: dark, joint: B, line: 'thin' }).move(s * 0.12, 0.225 - Math.abs(k - 3) * 0.020, -0.66 + k * 0.21);
-      g.tube(curve([[0, 0.02, -0.72], [0.02, 0.03, -1.15], [0.10, 0.02, -1.60], [0.26, 0.0, -2.0]], 10), (t) => 0.225 * (1 - t) ** 0.8 + 0.02, { ...b, sides: 9, color: skin, joint: T }).tint((_x, y) => flank(y)); for (let k = 0; k < 5; k++) g.cone(0.045, 0.13, { ...b, sides: 4, color: dark, joint: T, line: 'thin' }).move(0.02 + 0.03 * k, 0.20 - k * 0.035, -0.92 - k * 0.20);
+      for (let k = 0; k < 7; k++) for (const s of [-1, 1]) g.cone(0.060, 0.11, { ...b, sides: 4, color: skin, joint: B, line: 'thin', id: scales }).move(s * 0.12, 0.225 - Math.abs(k - 3) * 0.020, -0.66 + k * 0.21);
+      g.tube(curve([[0, 0.02, -0.72], [0.02, 0.03, -1.15], [0.10, 0.02, -1.60], [0.26, 0.0, -2.0]], 10), (t) => 0.225 * (1 - t) ** 0.8 + 0.02, { ...b, sides: 9, color: skin, joint: T }).tint((_x, y) => flank(y)); for (let k = 0; k < 5; k++) g.cone(0.045, 0.12, { ...b, sides: 4, color: skin, joint: T, line: 'thin', id: scales }).move(0.02 + 0.03 * k, 0.20 - k * 0.035, -0.92 - k * 0.20);
       // head: a long flat plank with two hills on it, a moustache of teeth
       g.sphere(1, { ...b, seg: 14, color: skin, joint: H }).scale(0.27, 0.155, 0.36).move(0, 0.03, 0.88).tint((_x, y) => flank(y)); g.sphere(1, { ...b, seg: 14, color: skin, joint: H }).scale(0.185, 0.105, 0.50).move(0, 0.0, 1.38).tint((_x, y) => flank(y)); g.sphere(1, { ...b, seg: 10, color: skin, joint: H }).scale(0.105, 0.075, 0.095).move(0, 0.06, 1.80); for (const s of [-1, 1]) g.sphere(0.018, { kind: 'ink', color: INK.sumi, word: CH_ALWAYS, seg: 6, joint: H, id: 0 }).move(s * 0.045, 0.125, 1.83);
       for (const s of [-1, 1]) { for (let k = 0; k < 5; k++) g.cone(0.022, 0.060, { kind: 'skin', word, sides: 4, color: '#fffaf0', joint: H, line: 'thin' }).rotX(Math.PI).move(s * (0.175 - 0.012 * k), -0.005, 1.10 + k * 0.145); g.sphere(1, { ...b, seg: 10, color: skin, joint: H }).scale(0.105, 0.115, 0.125).move(s * 0.125, 0.170, 0.84); }
@@ -127,8 +127,8 @@ export class Crocs extends Pieces {
       const a = this.logs[i], q = this.to[i], dx = q.x - a.x, dz = q.z - a.z, d = Math.hypot(dx, dz), go = Math.min(1, d * 1.6); a.x += (dx / (d || 1)) * Math.min(d, this.pace * go * dt); a.z += (dz / (d || 1)) * Math.min(d, this.pace * go * dt);
       let y = (d > 0.5 ? Math.atan2(dx, dz) : q.yaw) - a.yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); a.yaw += y * (1 - Math.exp(-2.4 * dt)); if (d > 0.5 && this.ringT < 0) moving = i;
       const [B, H, E, T] = this.names[i], b = this.j(B), h = this.j(H), e = this.j(E), l = this.j(T), f = i * 1.7, awake = this.e, s = Math.sin(t * 3.4 + f);
-      b.x = a.x; b.z = a.z; b.ry = a.yaw + s * 0.05 * go; b.sx = b.sy = b.sz = 1.22; b.y = -0.085 + 0.14 * this.u + Math.sin(t * 0.9 + f) * 0.022; b.rx = Math.sin(t * 0.7 + f) * 0.012 + 0.10 * this.b; b.rz = Math.sin(t * 0.8 + f * 2) * 0.03 * (1 - awake * 0.5);
-      h.rx = -0.16 * this.u + 0.55 * this.b; h.y = 0.035 * awake; e.sy = Math.max(0.001, awake * (Math.sin(t * 0.83 + f * 3) > 0.985 ? 0.08 : 1)); e.sx = e.sz = awake > 0.05 ? 1 : 0.001; l.ry = Math.sin(t * (1.1 + 2.3 * go) + f) * (0.08 + 0.30 * go);
+      b.x = a.x; b.z = a.z; b.ry = a.yaw + s * 0.05 * go; b.sx = b.sy = b.sz = 1.22; b.y = -0.085 + 0.19 * this.u + Math.sin(t * 0.9 + f) * 0.022; b.rx = Math.sin(t * 0.7 + f) * 0.012 + 0.10 * this.b; b.rz = Math.sin(t * 0.8 + f * 2) * 0.03 * (1 - awake * 0.5);
+      h.rx = -0.20 * this.u + 0.62 * this.b; h.y = 0.035 * awake; e.sy = Math.max(0.001, awake * (Math.sin(t * 0.83 + f * 3) > 0.985 ? 0.08 : 1)); e.sx = e.sz = awake > 0.05 ? 1 : 0.001; l.ry = Math.sin(t * (1.1 + 2.3 * go) + f) * (0.08 + 0.30 * go);
     }
     if (moving >= 0) { this.ringT = 0.22; this.water?.ring(this.logs[moving].x, this.logs[moving].z, 0.4); }
   }

@@ -70,7 +70,7 @@ function build(word: number): Geo {
   const rock = (x: number, z: number, q: number, sd: number, col: string) => g.ico(1, 2, { color: col, kind: 'stone', line: 'normal' }).noise(0.32, 1.4, sd).smooth(26).scale(q * 1.15, q * 0.8, q).tint((_x, y) => (y > q * 0.42 ? P.moss : undefined)).shade(0.5, 1).move(x, dome(x, z) + q * 0.12, z);
   for (const [x, z, q, sd] of [[-2.6, 0.7, 0.72, 1], [-1.9, 2.5, 0.52, 2], [2.4, -1.4, 0.60, 3], [0.4, -3.7, 0.78, 4], [3.3, 1.5, 0.42, 5], [-3.2, -1.9, 0.62, 6], [2.0, 3.55, 0.40, 7]] as const) rock(x, z, q, sd, '#8d938a');
   const bush = (x: number, z: number, q: number, sd: number) => g.group(() => { for (let i = 0; i < 4; i++) g.ico(q * r.range(0.6, 0.95), 1, { color: r.pick(['#5f8f55', '#74a262', '#8cb56e']) }).smooth(80).noise(0.2 * q, 2.4, sd + i).scale(1, 0.78, 1).move(r.range(-0.5, 0.5) * q, r.range(0.05, 0.35) * q, r.range(-0.4, 0.4) * q); }, { kind: 'foliage', oneId: true, line: 'thin' }).shade(0.4, 1).move(x, dome(x, z) + 0.1, z);
-  bush(0.9, -0.6, 0.62, 11); bush(-2.1, -0.7, 0.75, 12); bush(1.9, 0.5, 0.45, 13); bush(-0.4, 3.3, 0.5, 14);
+  bush(2.3, -2.6, 0.50, 11); bush(-2.1, -0.7, 0.75, 12); bush(-2.9, -3.0, 0.45, 13); bush(-1.9, 3.5, 0.5, 14); // none where the ferry will sit
   // grass: a few stiff blades, enough for a silhouette
   for (let i = 0; i < 46; i++) { const a = r() * TAU, e = Math.sqrt(r()) * 0.82, x = Math.cos(a) * SHELL.rx * e, z = Math.sin(a) * SHELL.rz * e, h = r.range(0.22, 0.5), y = dome(x, z) + 0.12, l = r.range(-0.2, 0.25); g.tri([x - 0.03, y, z], [x + 0.03, y, z], [x + l, y + h, z + 0.05], { double: true, color: r.pick(['#86a65c', '#a3b56a', '#6f9550']), kind: 'foliage', sway: 0.35, line: 'thin' }); }
 
@@ -112,7 +112,7 @@ function build(word: number): Geo {
     g.sphere(ER, { seg: s > 0 ? 20 : 10, color: '#f4e6c0', kind: 'matte', joint: j, line: 'normal' }).at(E);
     // iris: rings painted into a disc that lies on the ball
     g.group(() => { const k = 26; for (const [r0, r1, c, z] of [[0, 0.20, '#17130f', 0.012], [0.20, 0.27, '#b4601a', 0.010], [0.27, 0.37, '#e8962a', 0.009], [0.37, 0.455, '#f7c04a', 0.008], [0.455, 0.49, '#5a3010', 0.006]] as const) { const st = g.begin({ color: c, kind: r0 === 0 || r0 > 0.45 ? 'skin' : 'emissive', line: 'thin' }), ring = (q: number) => Array.from({ length: k }, (_, i) => { const a = (i / k) * TAU, y = Math.sin(a) * q, w = Math.cos(a) * q * (q < 0.21 ? 0.55 : 1), d = Math.sqrt(Math.max(0, ER * ER - y * y - w * w)) + z; return g.v(s * d, y, w); }); const A = ring(r1); if (r0 === 0) { const c0 = g.v(s * (ER + z), 0, 0); for (let i = 0; i < k; i++) { const n2 = (i + 1) % k; if (s > 0) g.t(c0, A[n2], A[i]); else g.t(c0, A[i], A[n2]); } } else { const B = ring(r0); for (let i = 0; i < k; i++) { const n2 = (i + 1) % k; if (s > 0) g.q(B[i], B[n2], A[n2], A[i]); else g.q(A[i], A[n2], B[n2], B[i]); } } g.end(st); }
-      for (const [y, w, q] of [[0.20, 0.17, 0.095], [-0.17, -0.20, 0.045]] as const) g.sphere(q, { seg: 8, color: '#ffffff', kind: 'emissive' }).scale(0.4, 1, 1).move(s * (Math.sqrt(ER * ER - y * y - w * w) + 0.015), y, w); }, { joint: s > 0 ? J.pupil : j }).at(E);
+      for (const [y, w, q] of [[0.20, 0.17, 0.095], [-0.17, -0.20, 0.045]] as const) g.sphere(q, { seg: 8, color: '#ffffff', kind: 'emissive' }).scale(0.4, 1, 1).move(s * (Math.sqrt(ER * ER - y * y - w * w) + 0.015), y, w); }, { joint: s > 0 ? J.pupil : j, oneId: true }).at(E);
     // lids: two shells of stone that meet in a crack
     for (const t of [1, -1]) g.sheet(16, 6, (u, v) => { const a = (u - 0.5) * Math.PI * 1.10, b = t * v * Math.PI * 0.5, q = ER + 0.045 + 0.02 * v; return [E[0] + s * Math.cos(a) * Math.cos(b) * q, E[1] + Math.sin(b) * q, E[2] + Math.sin(a) * Math.cos(b) * q]; }, { double: true, color: mix(skin, '#6f7c52', 0.35), kind: 'stone', joint: s > 0 ? (t > 0 ? J.lidT : J.lidB) : t > 0 ? J.lidT2 : J.lidB2, line: 'normal' });
   }
@@ -126,7 +126,7 @@ function build(word: number): Geo {
 }
 
 /** Its board, in its own coordinates. */
-export const BOARD = { at: [2.55, 3.35, -3.35] as V3, yaw: 1.10, size: 1.25 } as const;
+export const BOARD = { at: [2.55, 3.30, -3.35] as V3, yaw: 1.10, size: 1.0 } as const;
 
 const v = new Vector3(), qa = new Quaternion(), Y = new Vector3(0, 1, 0);
 
@@ -168,11 +168,13 @@ export class Turtle extends Actor {
   private blinkT = 3;
   /** A point of its own coordinates (standing on the body) in the world. */
   spot(p: V3, out: Vector3): Vector3 { return this.body.point('body', p, out); }
+  /** A point on the face of the old stone 島: x to the right, y up from its middle. */
+  isle(x: number, y: number, out: Vector3): Vector3 { const c = Math.cos(1.05), s = Math.sin(1.05), z = 0.205, X = x * c + z * s, Z = -x * s + z * c, Y = 0.62 + y, a = Math.cos(0.16), b = Math.sin(0.16); return this.body.point('stone', [X * a - Y * b + 1.5, X * b + Y * a + 2.15, Z + 2.0], out); }
   eye(out: Vector3): Vector3 { return this.body.point('head', [EYE[0] + ER, EYE[1], EYE[2]], out); }
   /** Turn of the shell in the world, for writing on it. */
   shellQuat(out: Quaternion): Quaternion { const b = this.body.j.body; e.set(b.rx, this.yaw, b.rz); return out.setFromEuler(e); }
   /** Where the ferry sits. */
-  saddle(out: Vector3): Vector3 { return this.spot([1.75, 2.42, 0.9], out); }
+  saddle(out: Vector3): Vector3 { return this.spot([0.42, 2.86, 0.75], out); }
 }
 const e = new Euler(0, 0, 0, 'YXZ');
 void v; void qa; void Y;

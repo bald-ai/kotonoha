@@ -65,10 +65,11 @@ const F_BODY = /* glsl */ `
   }
   oA = vec4(col, .05 + .10 * (1. - face)); oB = vec4(iz, vAux.x, 900., 15.); return; }`;
 
+/** The glow. A word that waits for its board (blue) reaches twice as far: it also lights whoever says it. */
 const G_VERT = /* glsl */ `
 precision highp float; in vec3 position; in vec4 iAt; in vec4 iLit; uniform mat4 viewMatrix, projectionMatrix; uniform float uTime; out vec2 vP; out vec3 vC; out float vDep;
-void main() { float k = iLit.y * abs(iLit.z), f = .95 + .05 * sin(uTime * 6. + iAt.x * 5.) * sin(uTime * 2.7 + iAt.z); vP = position.xy; vC = (iLit.z > 0. ? vec3(1., .58, .20) : vec3(.26, .50, .95)) * k * f;
-  vec4 p = viewMatrix * vec4(iAt.xyz, 1.); vDep = -p.z - iAt.w * .7; p.xy += position.xy * iAt.w * 2.5 * step(.01, k); gl_Position = projectionMatrix * p; }`;
+void main() { float k = iLit.y * abs(iLit.z), f = .95 + .05 * sin(uTime * 6. + iAt.x * 5.) * sin(uTime * 2.7 + iAt.z); vP = position.xy; vC = (iLit.z > 0. ? vec3(1., .58, .20) : vec3(.15, .30, .58)) * min(k, .9) * f;
+  vec4 p = viewMatrix * vec4(iAt.xyz, 1.); vDep = -p.z - iAt.w * .7; p.xy += position.xy * iAt.w * (iLit.z < 0. ? 4.4 : 2.5) * step(.01, k); gl_Position = projectionMatrix * p; }`;
 const G_FRAG = 'precision highp float;' + FX_HIDE + /* glsl */ `
 in vec2 vP; in vec3 vC; in float vDep; uniform vec4 uNight; layout(location = 0) out vec4 o;
 void main() { float r = length(vP), a = max(0., 1. - r); if (a <= 0. || hiddenAt(vDep)) discard; a = a * a * (.20 + .75 * a * a); o = vec4(vC * a * uNight.x, 0.); }`;
@@ -93,6 +94,8 @@ export interface BoardDef {
   hang?: boolean;
   /** Size of a light under it, share of the sign. */
   light?: number;
+  /** Its lights have said what they had to say. */
+  quiet?: () => boolean;
   /** Not there yet. */
   when?: () => boolean;
   /** What the board is called in the fox's hint lines. */
@@ -165,6 +168,8 @@ export class Heard {
   held: Word | null = null;
   /** She tapped a board first. */
   wants: Board | null = null;
+  /** Seconds that known lights still burn high (after the great flood). */
+  bright = 0;
   /** Extra wind on the lights, 0..1. */
   gust = 0;
   private readonly lights: Light[] = []; private readonly mesh: InstancedMesh; private readonly glow: Mesh;
@@ -228,6 +233,7 @@ export class Heard {
     b.first = this.signs.count;
     for (let i = 0; i < n; i++) { this.signs.add(cs[i], { position: d.at, size: d.size, style: 'ink', hand: cs.indexOf(cs[i]) < i ? 1 : 0, wet: 0.2 }); b.slots.push({ sign: cs[i], a: this.light(), b: this.light(), hx: 0, hy: 0, hz: 0 }); }
     this.place(b, d.at, d.yaw ?? 0);
+    this.g.sign({ id: `board.${d.id}`, text: d.text, at: d.at, size: d.size, drawn: false, touch: false, notice: 90, when: () => b.shown > 0.5 });     // what stands on it counts as seen as soon as it is in the picture
     this.ctx.interact({ id: `board:${d.id}`, at: { pos: b.mid }, lift: 0, r: d.r ?? d.size * (0.62 + 0.45 * n), remote: true, priority: 0.1, sign: d.text, when: () => this.live(b), use: () => this.tapBoard(b) });
     return b;
   }
@@ -272,11 +278,11 @@ export class Heard {
   private take(w: Word): void {
     this.release(); this.held = w; this.focus = -1; w.pulse = 1; audio.sfx('leaf');
     for (const l of w.lights) { l.litTo = 1; l.stiff = 1.5; }
-    this.listen(true); this.drag = this.ctx.app.input.down; this.dragX = this.ctx.app.input.x; this.dragY = this.ctx.app.input.y;
+    this.refresh(); this.listen(true); this.drag = this.ctx.app.input.down; this.dragX = this.ctx.app.input.x; this.dragY = this.ctx.app.input.y;
   }
   private drag = false; private dragX = 0; private dragY = 0;
   /** Puts the string back where it came from. */
-  release(): void { const w = this.held; if (!w) return; this.held = null; this.listen(false); for (const l of w.lights) { l.litTo = 0.75; l.stiff = 1; } audio.sfx('unhang', { gain: 0.6 }); }
+  release(): void { const w = this.held; if (!w) return; this.held = null; this.listen(false); for (const l of w.lights) { l.litTo = 0.75; l.stiff = 1; } audio.sfx('unhang', { gain: 0.6 }); this.refresh(); }
   private tapBoard(b: Board): void | Promise<void> {
     const s = this.openSet(b); this.g.progress();
     if (!s) return b.def.tap?.();
@@ -315,12 +321,12 @@ export class Heard {
       void c.tween(1.7, (k) => { this.gust = Math.sin(k * Math.PI); }, ease.linear);
       await c.wait(1.25);
     }
-    const v = s.rules.judge(); if (v.right) s.rules.told(); store.save();
+    const v = s.rules.judge();
+    if (v.right) { s.rules.told(); confirm(this.g, [...new Set(s.def.words.flatMap((w) => this.words.get(w)!.signs))], `boards-${s.def.id}`); } // first of all: whoever leaves now has learned them
+    store.save();
     if (v.right) {
       const order = s.def.words.map((w) => this.words.get(w)!).sort((a, b) => a.board!.pos.x - b.board!.pos.x);
       for (const w of order) { audio.cue('word'); w.lights.forEach((l) => { l.hueTo = 1; l.litTo = 1; l.vy += 0.9; }); if (this.water) this.water.ring(w.board!.pos.x, w.board!.pos.z + 0.3, 0.7); await c.wait(s.def.judge === 'now' ? 0.35 : 0.42); }
-      const signs = [...new Set(order.flatMap((w) => w.signs))];
-      confirm(this.g, signs, `boards-${s.def.id}`);
       this.refresh();
       if (s.def.judge !== 'now') { audio.sfx('right'); audio.cue('solved'); }
       this.g.progress();
@@ -367,15 +373,15 @@ export class Heard {
     const guess = (sign: string, not: Board): string[] => { const out: string[] = []; for (const w of this.words.values()) if (w.board && w.board !== not) w.signs.forEach((_, i) => { if (w.board!.slots[i]?.sign === sign && !out.includes(w.sounds[i])) out.push(w.sounds[i]); }); return out; };
     for (const b of this.boards.values()) b.slots.forEach((o, i) => {
       const known = this.known(o.sign) ? this.sound(o.sign) : null, mine = b.word ? b.word.sounds[i] : null, list: { s: string; hue: number; k: number }[] = [];
-      if (known !== null && known !== mine) list.push({ s: known, hue: 1, k: 1 });
+      if (known !== null && known !== mine && !b.def.quiet?.()) list.push({ s: known, hue: 1, k: b.word ? 1 : 0.86 });
       if (known === null) for (const s of guess(o.sign, b)) if (s !== mine && list.length < 2) list.push({ s, hue: -1, k: 0.68 });
       const clash = list.length + (mine !== null ? 1 : 0) > 1;
       for (const [n, l] of [o.a, o.b].entries()) {
         const x = list[n], on = !!x && b.shown > 0.5; l.sizeTo = on ? b.lightSize * x.k : 0; if (!on) continue;
         if (l.tile !== this.tile(x.s) || l.size < 0.05) { l.tile = this.tile(x.s); l.hue = l.hueTo = x.hue; l.lit = 0; } else l.hueTo = x.hue;
-        l.litTo = x.hue > 0 ? 0.95 : 0.75; const side = clash ? (mine !== null ? -0.27 : n ? 0.27 : -0.27) : 0; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize * x.k, side * b.lightSize); if (l.size < 0.05) { l.x = l.tx; l.y = l.ty; l.z = l.tz; }
+        l.litTo = x.hue > 0 ? (this.held || this.bright > 0 || b.word ? 0.95 : 0.40) : 0.75; const side = clash ? (mine !== null ? -0.27 : n ? 0.27 : -0.27) : 0; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize * x.k, side * b.lightSize); if (l.size < 0.05) { l.x = l.tx; l.y = l.ty; l.z = l.tz; }
       }
-      if (b.word) { const l = b.word.lights[i]; if (l) { l.sizeTo = b.shown > 0.5 ? b.lightSize : 0; l.hueTo = known === mine ? 1 : -1; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize, (clash ? 0.27 : 0) * b.lightSize); l.link = 0; } }
+      if (b.word) { const l = b.word.lights[i]; if (l) { l.sizeTo = b.shown > 0.5 && !b.def.quiet?.() ? b.lightSize : 0; l.hueTo = known === mine ? 1 : -1; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize, (clash ? 0.27 : 0) * b.lightSize); l.link = 0; } }
     });
     if (now) for (const l of this.lights) l.jump();
   }
@@ -386,7 +392,7 @@ export class Heard {
   /** The light of a sign jumps to every board that has it, one after the other. */
   async spread(signs: readonly string[], from: V3, gap = 0.12): Promise<void> {
     const list: { l: Light; s: string }[] = [];
-    this.refresh();
+    this.bright = 7; this.refresh();
     for (const b of this.boards.values()) if (b.shown > 0.5) for (const o of b.slots) if (signs.includes(o.sign) && !b.word) list.push({ l: o.a, s: o.sign });
     list.sort((a, b) => Math.hypot(a.l.tx - from[0], a.l.tz - from[2]) - Math.hypot(b.l.tx - from[0], b.l.tz - from[2]));
     for (const { l } of list) { l.x = from[0]; l.y = from[1]; l.z = from[2]; l.size = 0; l.lit = 1.2; l.delay = 9; }
@@ -398,6 +404,7 @@ export class Heard {
 
   private update(dt: number): void {
     this.t += dt; const { t } = this, inp = this.ctx.app.input, cam = this.ctx.cam;
+    if (this.bright > 0) { this.bright -= dt; if (this.bright <= 0) this.refresh(); }
     // she came back while the wind was still on its way: it reads now
     for (const s of this.sets) { if (this.flying || !s.open || !s.rules.unread) { s.idle = 0; continue; } s.idle += dt; if (s.idle > 1.4) { s.idle = 0; void this.judge(s, s.now); } }
     for (const w of this.words.values()) {
@@ -441,7 +448,7 @@ export class Heard {
       A[q] = l.tile; A[q + 1] = l.lit; A[q + 2] = l.hue; A[q + 3] = l.size; P[q] = px; P[q + 1] = py; P[q + 2] = pz; P[q + 3] = l.size;
       const nx = l.next; C[q] = l.cord; if (nx && l.link && near) { C[q + 1] = nx.x - l.x; C[q + 2] = (nx.y + nx.size * 0.54) - (l.y + l.size * 0.54); C[q + 3] = nx.z - l.z; } else C[q + 1] = C[q + 2] = C[q + 3] = 0;
       if (this.water) this.water.shine(i, px, near ? py : 0, pz, near && py > 0 ? l.lit * (l.hue > 0 ? l.hue : l.hue * 0.8) : 0, l.size * 0.42);
-      if (l.knock && near && Math.sin(t * 1.35) > 0.2 && (l.i & 1) === 0) { const k = Math.floor((t * 8.6) / Math.PI); if (k !== this.knocked) { this.knocked = k; audio.sfx('knock', { pitch: 5, gain: 0.35, pan: this.pan(px, py, pz) }); } }
+      if (l.knock && near && Math.sin(t * 1.35) > 0.2 && (l.i & 1) === 0) { const k = Math.floor((t * 8.6) / Math.PI); if (k !== this.knocked) { this.knocked = k; audio.sfx('tok', { gain: 0.4, pan: this.pan(px, py, pz) }); } }
     }
     this.mesh.instanceMatrix.needsUpdate = this.lit.needsUpdate = this.cord.needsUpdate = this.at.needsUpdate = true;
   }

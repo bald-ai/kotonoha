@@ -81,7 +81,7 @@ void main() {
   tone *= 1. - disc; tone = max(tone, ring * .62);
   // ---- bands of cloud in front of it: left as paper, silver at night
   vec2 q = p; q.x -= uTime * .0011; q.y += n * .010;
-  float b = min(bar(q, .30, .60, .803, .0095), bar(q, .44, .74, .784, .0095)); b = min(b, min(bar(q, 1.28, 1.62, .795, .010), bar(q, 1.42, 1.86, .817, .010))); b = min(b, bar(q, 1.18, 1.36, .775, .0075)); b = min(b, bar(q, -.10, .16, .742, .008));
+  float b = min(bar(q, .27, .565, .835, .0095), bar(q, .40, .70, .815, .0095)); b = min(b, min(bar(q, 1.28, 1.62, .795, .010), bar(q, 1.42, 1.86, .817, .010))); b = min(b, bar(q, 1.18, 1.36, .775, .0075)); b = min(b, bar(q, -.10, .16, .742, .008));
   float inb = smoothstep(.0014, -.0014, b); vec3 cl = mix(vec3(.46, .58, .76), vec3(.70, .79, .90), smoothstep(-.012, .0, b)) * (1. + .22 * uAct.z * exp(-abs(p.x - uMoon.x) * 2.));
   C = mix(C, cl, inb * .86); C = mix(C, vec3(.84, .90, .97), smoothstep(.0026, .0006, abs(b)) * .55); tone = mix(tone, .0, inb) + smoothstep(.0026, .0008, abs(b)) * .40;
   // ---- mist on the water
