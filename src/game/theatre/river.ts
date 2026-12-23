@@ -8,7 +8,7 @@
  */
 import { BackSide, BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector2, Vector4, type IUniform, type RawShaderMaterial } from 'three';
 import type { Shot } from '../../core/camera';
-import { JOINTS_MAX, paintMaterial, U, worldMaterial } from '../../core/materials';
+import { JOINTS_MAX, live, paintMaterial, U, worldMaterial } from '../../core/materials';
 import type { Puppet } from '../../core/puppet';
 import type { SceneCtx } from '../../core/scene';
 import { STAGE } from './light';
@@ -116,7 +116,7 @@ export class River {
   private readonly uni: Record<string, IUniform>;
   private readonly wrev = new Vector4(); private readonly wrevx = new Vector2();
   private readonly a: InstancedBufferAttribute; private readonly b: InstancedBufferAttribute;
-  private next = 0; private dirty = true;
+  private next = 0;
   /** Lit paper of the house, 0..1: what is mirrored goes dark with it. */
   set house(u: { value: number }) { this.uni.uLit = u; }
   /** Speed of the current. */
@@ -134,8 +134,8 @@ export class River {
     this.a = new InstancedBufferAttribute(new Float32Array((SHINE + RINGS) * 4), 4); this.b = new InstancedBufferAttribute(new Float32Array((SHINE + RINGS) * 4), 4);
     for (let i = SHINE; i < SHINE + RINGS; i++) this.b.setXYZW(i, 0, -99, 0, 1);
     q.setAttribute('iA', this.a); q.setAttribute('iB', this.b); q.instanceCount = SHINE + RINGS;
-    const marks = new Mesh(q, ctx.own(paintMaterial(MARK_VERT, MARK_FRAG, { ...U, ...this.uni }))); marks.frustumCulled = false; ctx.mesh(marks, 'paint');
-    ctx.onUpdate((dt) => { this.run.x += dt * this.flow; const r = ctx.reveal, i = o.word * 4; this.wrev.set(r.a[i], r.a[i + 1], r.a[i + 2], r.a[i + 3]); this.wrevx.set(r.b[o.word * 2], 0); if (this.dirty) { this.dirty = false; this.a.needsUpdate = this.b.needsUpdate = true; } });
+    const marks = new Mesh(q, ctx.own(live(paintMaterial(MARK_VERT, MARK_FRAG, { ...U, ...this.uni }), ['iA', 'iB'], 200))); marks.frustumCulled = false; ctx.mesh(marks, 'paint');
+    ctx.onUpdate((dt) => { this.run.x += dt * this.flow; const r = ctx.reveal, i = o.word * 4; this.wrev.set(r.a[i], r.a[i + 1], r.a[i + 2], r.a[i + 3]); this.wrevx.set(r.b[o.word * 2], 0); });
   }
   /** How far the road of the moon has rolled towards her, 0..1. */
   get road(): number { return this.path.z; } set road(k: number) { this.path.z = k; }
@@ -143,9 +143,9 @@ export class River {
   get moon(): number { return this.path.w; } set moon(k: number) { this.path.w = k; }
   /** Light of the house on the water. */
   set warm(k: number) { this.run.y = k; }
-  ring(x: number, z: number, strength = 1): void { const i = SHINE + this.next; this.next = (this.next + 1) % RINGS; this.a.setXYZW(i, x, 0, z, strength); this.b.setXYZW(i, 0, U.uTime.value, 0, 1); this.dirty = true; }
+  ring(x: number, z: number, strength = 1): void { const i = SHINE + this.next; this.next = (this.next + 1) % RINGS; this.a.setXYZW(i, x, 0, z, strength); this.b.setXYZW(i, 0, U.uTime.value, 0, 1); }
   /** Light i hangs at x, y, z: a column of it trembles below. */
-  shine(i: number, x: number, y: number, z: number, k: number, size = 0.4): void { if (i >= SHINE) return; this.a.setXYZW(i, x, y, z, k); this.b.setXYZW(i, size, 0, 0, 0); this.dirty = true; }
+  shine(i: number, x: number, y: number, z: number, k: number, size = 0.4): void { if (i >= SHINE) return; this.a.setXYZW(i, x, y, z, k); this.b.setXYZW(i, size, 0, 0, 0); }
   private make(o: Parameters<typeof worldMaterial>[0], self = 0): RawShaderMaterial {
     const m = worldMaterial({ ...o, head: `#define SELF ${self}\n` + (o?.head ?? '') + ' uniform vec3 uStage; uniform float uLit; ' + HEAD + 'MIRROR_HEAD', vert: (o?.vert ?? '') + MIR_VERT, surface: o?.surface ? `{ vec3 W = vec3(vMir.x, 2. * uMain.w - vMir.y, vMir.z);\n${o.surface}\n}` : '', frag: MIR_FRAG, uniforms: { ...o?.uniforms, ...this.uni, uStage: STAGE.uStage } });
     m.vertexShader = m.vertexShader.replace('MIRROR_HEAD', 'out vec3 vMir;'); m.fragmentShader = m.fragmentShader.replace('MIRROR_HEAD', 'in vec3 vMir; uniform vec4 uWRev; uniform vec2 uWRevX;' + STRIPS); m.side = BackSide;
