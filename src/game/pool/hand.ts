@@ -162,6 +162,8 @@ export class Hand extends Performer<J, HandAct> {
   poke(n: number): void { this.pokeF = n % 2 ? 'm' : 'i'; this.pokeK = 1; }
   /** Is this something it does once, and not a pose? */
   once(a: HandAct): boolean { return this.clips[a].d > 0; }
+  /** A pose has no end: whoever waited for one would wait for ever. */
+  override play(a: HandAct, o: { speed?: number; times?: number } = {}): Promise<boolean> { if (this.once(a)) return super.play(a, o); this.relax(); this.settle(a); return Promise.resolve(true); }
   /** Out of the water, with a little too much swing. The caller makes the splash. */
   rise(seconds = 0.55): Promise<void> { this.visible = true; return this.swim(1, seconds, ease.back); }
   async sink(seconds = 0.5): Promise<void> { await this.swim(0, seconds, ease.in); if (!this.goal && this.up < 0.01) this.visible = false; }
