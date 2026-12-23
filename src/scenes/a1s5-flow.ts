@@ -172,18 +172,17 @@ export class Flow {
   /** Points on things that move. */
   private track(): void {
     const { gate, hands, stones } = this.p, b = gate.body;
-    b.point('board', [0, M.board + 1.62, M.boardZ + 0.34], this.boardAt);
-    b.point('body', [0, M.ring, M.front + 0.35], this.ringAt); b.point('body', [2.55, 3.0, 1.3], this.slipAt); b.point('body', [0.12, 2.35, 0.36], this.crackAt);
-    stones[0].body.point('body', [0.05, 1.72, 0.98], this.mouthLeaf); stones[1].body.point('body', [1.72, 2.92, 0.42], this.earLeaf);
-    stones[0].body.point('body', [1.62, 2.75, 0.6], this.stoneTags[0]); stones[1].body.point('body', [-1.72, 2.75, 0.6], this.stoneTags[1]);
-    hands[0].body.point('th1', [1.18, 1.72, 0.62], this.thumbLeaf); hands[1].body.point('palm', [-0.72, 2.5, 0.62], this.handTag);
+    b.point('board', ON.board, this.boardAt); b.point('body', ON.ring, this.ringAt); b.point('body', ON.slip, this.slipAt); b.point('body', ON.crack, this.crackAt);
+    stones[0].body.point('body', ON.mouth, this.mouthLeaf); stones[1].body.point('body', ON.ear, this.earLeaf);
+    stones[0].body.point('body', ON.tagL, this.stoneTags[0]); stones[1].body.point('body', ON.tagR, this.stoneTags[1]);
+    hands[0].body.point('th1', ON.thumb, this.thumbLeaf); hands[1].body.point('palm', ON.palm, this.handTag);
   }
   update(dt: number): void {
     const { gate, slabs, child, blade } = this.p, { ctx } = this;
     this.track();
     this.write(dt);
     // the child rides on the leg of the gate
-    if (!this.childFree) { gate.body.point('legL', [-M.post - 1.12, 0, 0.35], v); child.pos.copy(v); child.pos.y = Math.max(0, v.y); child.yaw = gate.yaw + 1.25; }
+    if (!this.childFree) { gate.body.point('legL', ON.leg, v); child.pos.copy(v); child.pos.y = Math.max(0, v.y); child.yaw = gate.yaw + 1.25; }
     slabs.light(ctx.mood.num('night'));
     blade.on = this.g.looking !== this.gap;
     this.moon();
@@ -595,7 +594,7 @@ export class Flow {
     const { ctx: c, p } = this, { gate, hands, stones, dust, blade, cat } = p, [L, R] = hands;
     blade.goal = 0; this.post.opacity(0);
     gate.feel('wide', { ring: 0, ears: 0.35 }); this.say('開');
-    for (const a of p.crowd) { a.visible = true; } // the people of the act have come up the road
+    for (const a of p.crowd) show(a); // the people of the act have come up the road
     void this.audience();
     // each hand takes one side
     const from = [L.pos.clone(), R.pos.clone()], turn = [L.yaw, R.yaw];
@@ -665,7 +664,7 @@ export class Flow {
     gate.pos.set(END[0], 0, END[1]); gate.yaw = -Math.PI; gate.toe = 0; gate.feel('happy', { ring: 0, swing: 1 }); gate.lookAt(0, 9, -60); gate.settle(); this.say('', '', true); this.post.opacity(0);
     this.night = true; bar.visible = false; stones[0].pos.set(...AFTER.mouthStone); stones[1].pos.set(...AFTER.earStone); hands[0].pos.set(...AFTER.handL); hands[1].pos.set(...AFTER.handR); hands[0].yaw = 0.35; hands[1].yaw = -0.35;
     void slabs.say(0, '人。', { quick: true }); void slabs.shut(SLAB.what, 0); void slabs.say(1, '好。', { quick: true }); blade.goal = 0; blade.settle(); c.mood.set({ ...NIGHT, rain: g.is('rain') ? 0.55 : 0 }); audio.loop('river', 0.35); this.open(); this.ring.solved();
-    for (const a of p.crowd) { a.visible = true; } p.crowd.forEach((a, i) => { a.place(CROWD[i], CROWD[i][0] > 0 ? -2.8 : 2.8); });
+    for (const a of p.crowd) show(a); p.crowd.forEach((a, i) => { a.place(CROWD[i], CROWD[i][0] > 0 ? -2.8 : 2.8); });
     if (!g.is('rain')) void c.opened.then(() => this.rain()); else { audio.loop('rain', 0.4); void c.opened.then(() => { g.fox.bag(); (c.player as Courier).nose = 1; }); }
     this.dear();
   }
@@ -681,6 +680,13 @@ export class Flow {
 }
 /** Where the people of the act stand and watch. */
 const CROWD: readonly V3[] = [[-6.2, 0, 11.6], [-8.0, 0, 10.8], [10.2, 0, 11.0], [4.4, 0, 13.0]];
+/** The three from the act: until they come they are not only invisible, they do not even breathe (see a1s5.ts). */
+const show = (a: Actor): void => { a.visible = true; delete (a as { update?: unknown }).update; };
+/** Where things sit on the gate, the stones and the hands, in the rest pose of each. */
+const ON = {
+  board: [0, M.board + 1.62, M.boardZ + 0.34] as V3, ring: [0, M.ring, M.front + 0.35] as V3, slip: [2.55, 3.0, 1.3] as V3, crack: [0.12, 2.35, 0.36] as V3, leg: [-M.post - 1.12, 0, 0.35] as V3,
+  mouth: [0.05, 1.72, 0.98] as V3, ear: [1.72, 2.92, 0.42] as V3, tagL: [1.62, 2.75, 0.6] as V3, tagR: [-1.72, 2.75, 0.6] as V3, thumb: [1.18, 1.72, 0.62] as V3, palm: [-0.72, 2.5, 0.62] as V3,
+};
 const FRONT: V3 = [0, M.board - 0.17, M.boardZ + 0.2], BACK: V3 = [0, M.board - 0.17, -M.boardZ + 0.02], DOORS: V3 = [0, 4.35, 0.12];
 const P3: [number, number, number] = [0, 0, 0], Q4: [number, number, number, number] = [0, 0, 0, 1];
 const xyz = (p: Vector3): V3 => { P3[0] = p.x; P3[1] = p.y; P3[2] = p.z; return P3; };

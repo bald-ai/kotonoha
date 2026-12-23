@@ -283,6 +283,8 @@ export const FEEL = {
 } satisfies Record<string, Pose>;
 export type Feeling = keyof typeof FEEL;
 const KEYS = Object.keys(REST) as (keyof Pose)[];
+/** Is any part still on its way? Written out by name: reading numbers with n[key] makes a small object each time, sixty times a second. */
+const stirred = (n: Pose, g: Pose): boolean => n.lid !== g.lid || n.cheek !== g.cheek || n.brow !== g.brow || n.droop !== g.droop || n.mouth !== g.mouth || n.open !== g.open || n.ears !== g.ears || n.gap !== g.gap || n.swing !== g.swing || n.hat !== g.hat || n.tip !== g.tip || n.rise !== g.rise || n.lean !== g.lean || n.ring !== g.ring;
 /** How quickly each part follows. */
 const SPEED: Record<keyof Pose, number> = { lid: 9, cheek: 7, brow: 8, droop: 6, mouth: 9, open: 16, ears: 6, gap: 3, swing: 1.6, hat: 7, tip: 6, rise: 6, lean: 5, ring: 8 };
 
@@ -316,7 +318,8 @@ export class Gate {
   moved = true;
   /** Ears turn towards sounds: -1 .. 1. */
   earTurn = 0;
-  private seen = new Float32Array(26);
+  private readonly seen = new Float32Array(9);
+  private readonly look = new Float32Array(9);
 
   constructor(o: GateWords, made: Geo = whole(o)) { this.body = new Puppet(RIG, made.bake()); this.settle(); }
   /** The same, with pauses for the picture. */
@@ -336,7 +339,7 @@ export class Gate {
   update(dt: number): void {
     const n = this.now, g = this.goal, j = this.body.j;
     this.t += dt;
-    if (dt > 0) for (let i = 0; i < KEYS.length; i++) { const k = KEYS[i]; if (n[k] !== g[k]) { n[k] = damp(n[k], g[k], SPEED[k], dt); if (Math.abs(n[k] - g[k]) < 0.0005) n[k] = g[k]; } }
+    if (dt > 0 && stirred(n, g)) for (let i = 0; i < KEYS.length; i++) { const k = KEYS[i]; if (n[k] !== g[k]) { n[k] = damp(n[k], g[k], SPEED[k], dt); if (Math.abs(n[k] - g[k]) < 0.0005) n[k] = g[k]; } }
     // the knock: a damped spring
     if (dt > 0) { this.joltV += (-this.jolt * 160 - this.joltV * 11) * dt; this.jolt += this.joltV * dt; if (Math.abs(this.jolt) < 1e-4 && Math.abs(this.joltV) < 1e-3) this.jolt = this.joltV = 0; }
     this.squash = damp(this.squash, 0, 9, dt);
@@ -378,11 +381,11 @@ export class Gate {
   }
   /** The still shadow map is only redrawn when the outline of the gate has really changed. */
   private watch(): void {
-    const s = this.seen, n = this.now; let k = 0, d = 0;
-    const put = (x: number): void => { d = Math.max(d, Math.abs(s[k] - x)); k++; };
-    put(this.pos.x); put(this.pos.y); put(this.pos.z); put(this.yaw * 8); put(this.roll * 8); put(n.ears); put(n.gap * 0.3); put(n.swing * 4); put(n.hat * 0.4);
+    const s = this.seen, q = this.look, n = this.now; let d = 0;
+    q[0] = this.pos.x; q[1] = this.pos.y; q[2] = this.pos.z; q[3] = this.yaw * 8; q[4] = this.roll * 8; q[5] = n.ears; q[6] = n.gap * 0.3; q[7] = n.swing * 4; q[8] = n.hat * 0.4;
+    for (let i = 0; i < 9; i++) d = Math.max(d, Math.abs(s[i] - q[i]));
     if (d < 0.02) return;
-    k = 0; s[0] = this.pos.x; s[1] = this.pos.y; s[2] = this.pos.z; s[3] = this.yaw * 8; s[4] = this.roll * 8; s[5] = n.ears; s[6] = n.gap * 0.3; s[7] = n.swing * 4; s[8] = n.hat * 0.4;
+    s.set(q);
     this.moved = true;
   }
   /** Where the leaf goes, where the writing lies. */

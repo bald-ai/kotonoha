@@ -88,7 +88,7 @@ export class Hand {
   settle(): void { Object.assign(this.now, this.goal); }
   update(dt: number): void {
     const n = this.now, g = this.goal, j = this.body.j, s = -this.side; this.t += dt;
-    for (let i = 0; i < HK.length; i++) { const k = HK[i]; n[k] = dt > 0 ? damp(n[k], g[k], 9, dt) : g[k]; }
+    if (n.curl !== g.curl || n.spread !== g.spread || n.thumb !== g.thumb || n.nod !== g.nod || n.tilt !== g.tilt || n.twist !== g.twist || n.wave !== g.wave) for (let i = 0; i < HK.length; i++) { const k = HK[i], x = dt > 0 ? damp(n[k], g[k], 9, dt) : g[k]; n[k] = Math.abs(x - g[k]) < 0.0004 ? g[k] : x; }
     for (let i = 0; i < 4; i++) {
       const w = Math.sin(this.t * 1.9 - i * 0.75) * 0.09 * n.wave, c = clamp(n.curl + this.own[i], -0.25, 1.15), f = this.fingers[i];
       f[0].rx = c * 1.45 + w; f[1].rx = c * 1.7 + w * 1.3; f[2].rx = c * 1.25 + w; f[0].rz = s * (0.32 - i * 0.215) * -n.spread * (1 - clamp(c, 0, 1) * 0.8);

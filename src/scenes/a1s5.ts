@@ -60,7 +60,7 @@ export default defineScene({
     for (const s of stones) { ctx.scene.add(s.body.mesh); ctx.castStill.add(s.body.shadow); ctx.own(s); }
     await ctx.breathe();
     const child = ctx.actor(new Child(), [-8.35, 0, -6.9]); await ctx.breathe(); const cat = ctx.actor(new Cat(), HOME.cat, 0.4); await ctx.breathe();
-    const crowd: (SmallStone | DayKeeper | NightKeeper)[] = []; for (const [i, make] of [() => new SmallStone(), () => new DayKeeper(), () => new NightKeeper()].entries()) { const a = ctx.actor(make(), [-7 + i * 7, 0, 14.4], Math.PI); a.visible = false; crowd.push(a); await ctx.breathe(); }
+    const crowd: (SmallStone | DayKeeper | NightKeeper)[] = []; for (const [i, make] of [() => new SmallStone(), () => new DayKeeper(), () => new NightKeeper()].entries()) { const a = ctx.actor(make(), [-7 + i * 7, 0, 14.4], Math.PI); a.visible = false; a.update = () => undefined; crowd.push(a); await ctx.breathe(); }
     ctx.add(hornModel(W.mouth, 'mouth', HOME.hornMouth)); ctx.add(hornModel(W.ear, 'ear', HOME.hornEar));
     const slabs = new Slabs(ctx, SLABS, 0);
     await ctx.breathe();

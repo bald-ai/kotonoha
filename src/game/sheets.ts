@@ -47,7 +47,7 @@ function sheetGeometry(): BufferGeometry {
 }
 
 /** So many sheets can follow something at the same time without an upload. */
-const WALKERS = 6;
+const WALKERS = 12;
 const V_HEAD = /* glsl */ `
 in vec4 slip;    // position as a slip (xy), -1..1 across, 0..1 up
 in vec4 iInk;    // tile (-1 = blank), progress, shape (0 slip, 1 leaf), length of the string
