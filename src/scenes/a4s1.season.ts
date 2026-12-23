@@ -283,11 +283,13 @@ export class SGeo extends Geo {
       }
       for (let k = 0; k < 4; k++) {
         const c = o.c?.[k], a = s[k], size = (c === null ? 0 : (o.size?.[k] ?? 1)) * 255, grad = c !== undefined && c !== null && gradient(c) ? [rgb(c[0]), rgb(c[1])] : null, flat = c !== undefined && c !== null && !grad && typeof c !== 'function' ? rgb(c as Col) : null;
+        if (c === undefined || c === null) { for (let q = v0 * 4 + 3; q < v1 * 4; q += 4) a[q] = size; continue; }
+        if (flat) { const r0 = flat[0] * 255, g0 = flat[1] * 255, b0 = flat[2] * 255; for (let q = v0 * 4; q < v1 * 4; q += 4) { a[q] = r0; a[q + 1] = g0; a[q + 2] = b0; a[q + 3] = size; } continue; }
+        const A = grad?.[0], B = grad?.[1], h = 1 / (y1 - y0 || 1);
         for (let v = v0; v < v1; v++) {
           const q = v * 4; a[q + 3] = size;
-          if (c === undefined || c === null) continue;
-          const t = (pos[v * 3 + 1] - y0) / (y1 - y0 || 1), e = grad ? grad[0].map((x, i) => x + (grad[1][i] - x) * t) : flat ?? rgb((c as (x: number, y: number, z: number) => Col)(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]));
-          a[q] = e[0] * 255; a[q + 1] = e[1] * 255; a[q + 2] = e[2] * 255;
+          if (A && B) { const t = (pos[v * 3 + 1] - y0) * h; a[q] = (A[0] + (B[0] - A[0]) * t) * 255; a[q + 1] = (A[1] + (B[1] - A[1]) * t) * 255; a[q + 2] = (A[2] + (B[2] - A[2]) * t) * 255; }
+          else { const e = rgb((c as (x: number, y: number, z: number) => Col)(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2])); a[q] = e[0] * 255; a[q + 1] = e[1] * 255; a[q + 2] = e[2] * 255; }
         }
       }
     }

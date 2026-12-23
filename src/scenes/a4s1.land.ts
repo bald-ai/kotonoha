@@ -5,7 +5,7 @@ import { INK_READ, INK_TILE } from '../ink';
 import type { SceneCtx } from '../core/scene';
 import { clamp, fbm2, inPoly, lerp, noise2, rng, smoothstep, type Col, type Part, type V2, type V3 } from '../kit/geo';
 import type { Nature } from '../kit/nature';
-import { AT, LEDGE, MESA, POND, ROCKS, TOP, WALL, WATER, WAYS, land, near, shore, wear } from './a4s1.data';
+import { AT, LEDGE, MESA, POND, ROCKS, TOP, WALL, WATER, WAYS, field, land, near, shore, wear } from './a4s1.data';
 import { Beds, SGeo, type SeaMats, type SStrokes, type Zone } from './a4s1.season';
 
 const P = (x: number, y: number, z: number): V3 => [x, y, z];
@@ -39,8 +39,10 @@ export interface Land { water: Mesh; ice: IceText }
 
 export async function buildLand(ctx: SceneCtx, beds: Beds, mats: SeaMats, g: SGeo, s: SStrokes, n: Nature): Promise<Land> {
   // ---- the lower garden
+  const toWall = field((x, z) => near(WALL, x, z), 0.5), toRocks = field((x, z) => near(ROCKS, x, z), 0.5);
+  for (let z = -6; z < 16; z += 0.35) { for (let x = -20; x < 20; x += 0.35) wear(x, z); await ctx.breathe(); } // the slow part, a row at a time
   const lo = new SGeo(11), t = lo.terrain(40, 21, 96, 52, (x, z) => land(x, z + 5), { kind: 'ground', line: 'thin', tint: (x, z) => [wear(x, z + 5), 0.8, 0.75] as Col }).move(0, 0, 5);
-  for (let v = t.v0; v < t.v1; v++) { const x = lo.pos[v * 3], z = lo.pos[v * 3 + 2]; lo.col[v * 4 + 3] = 255 * clamp(0.45 + 0.55 * smoothstep(0.1, 1.5, near(WALL, x, z)) * smoothstep(0.1, 1.2, near(ROCKS, x, z)), 0, 1); }
+  for (let v = t.v0; v < t.v1; v++) { const x = lo.pos[v * 3], z = lo.pos[v * 3 + 2]; lo.col[v * 4 + 3] = 255 * clamp(0.45 + 0.55 * smoothstep(0.1, 1.5, toWall(x, z)) * smoothstep(0.1, 1.2, toRocks(x, z)), 0, 1); }
   lo.sea(t, { zone: 'place' });
   beds.solid(lo, { shadow: false });
   await ctx.breathe();
@@ -81,12 +83,12 @@ export async function buildLand(ctx: SceneCtx, beds: Beds, mats: SeaMats, g: SGe
   for (const [x, z, R] of [[-4.0, -10.0, 0.4], [6.6, -10.2, 0.5], [6.0, -9.5, 0.28]] as const) stone(x, z, R, 'boulder', TOP - 0.05);
   await ctx.breathe();
   // stepping stones on the way, flat and pale; two across the little stream on the ledge
-  let k = 0; for (const l of WAYS) for (let i = 2; i < l.length; i += l.length > 30 ? 2 : 3) { const [x, z] = l[i]; if (z > 10.6 || shore(x, z) < 0.5) continue; k++; const p = g.group(() => { g.ico(1, 2, { kind: 'stone', color: '#cfc7b4', line: 'thin' }).warp((q) => { const e = 1 + 0.18 * noise2(q[0] * 1.6 + k * 3, q[2] * 1.6); q[0] *= e; q[2] *= e; if (q[1] > 0.4) q[1] = 0.4; }).smooth(30).scale(0.34 + r() * 0.10, 0.13, 0.25 + r() * 0.06).rotY(r() * 3); }).move(x + r.bell() * 0.12, land(x, z) + 0.0, z + r.bell() * 0.1); g.sea(p, {}); }
+  let k = 0; for (const l of WAYS) for (let i = 2; i < l.length; i += l.length > 30 ? 2 : 3) { const [x, z] = l[i]; if (z > 10.6 || shore(x, z) < 0.5) continue; k++; const p = g.group(() => { g.sphere(1, { seg: 9, kind: 'stone', color: '#cfc7b4', line: 'thin' }).warp((q) => { const e = 1 + 0.18 * noise2(q[0] * 1.6 + k * 3, q[2] * 1.6); q[0] *= e; q[2] *= e; if (q[1] > 0.4) q[1] = 0.4; }).smooth(30).scale(0.34 + r() * 0.10, 0.13, 0.25 + r() * 0.06).rotY(r() * 3); }).move(x + r.bell() * 0.12, land(x, z) + 0.0, z + r.bell() * 0.1); g.sea(p, {}); }
   for (const [x, z] of [[-4.75, -6.5], [-4.2, -6.75]] as const) { const p = g.ico(1, 2, { kind: 'stone', color: '#cfc7b4' }).warp((q) => { if (q[1] > 0.4) q[1] = 0.4; }).smooth(30).scale(0.26, 0.2, 0.22).move(x, LEDGE - 0.1, z); g.sea(p, {}); }
   // a ring of stones round the bed, soil inside
   const [bx, , bz] = AT.bed, by = land(bx, bz);
   g.sea(g.lathe([[0, 0.05], [1.0, 0.04], [1.34, -0.03]], { sides: 22, kind: 'matte', color: '#e5dcc8', line: 'thin' }).scale(1.12, 1, 1).move(bx, by + 0.02, bz), { c: ['#7d5a43', '#c3996a', '#9c7350', '#e9f0f8'] });
-  for (let i = 0; i < 17; i++) { const a = (i / 17) * Math.PI * 2 + 0.1, p = g.ico(r.range(0.17, 0.24), 2, { kind: 'stone', color: r.pick(['#b8b0a0', '#a7a091', '#c6bfae']) }).noise(0.05, 3, i).scale(1.15, 0.8, 1).rotY(a).move(bx + Math.cos(a) * 1.58, land(bx + Math.cos(a) * 1.58, bz + Math.sin(a) * 1.4) + 0.05, bz + Math.sin(a) * 1.4); g.sea(p, {}); }
+  for (let i = 0; i < 17; i++) { const a = (i / 17) * Math.PI * 2 + 0.1, p = g.ico(r.range(0.17, 0.24), 1, { kind: 'stone', color: r.pick(['#b8b0a0', '#a7a091', '#c6bfae']) }).noise(0.05, 3, i).smooth(40).scale(1.15, 0.8, 1).rotY(a).move(bx + Math.cos(a) * 1.58, land(bx + Math.cos(a) * 1.58, bz + Math.sin(a) * 1.4) + 0.05, bz + Math.sin(a) * 1.4); g.sea(p, {}); }
   await ctx.breathe();
 
   // ---- the pond

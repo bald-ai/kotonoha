@@ -45,13 +45,19 @@ export const ROCKS: readonly V2[] = plan([[-8.6, -9.2], [-8.0, -7.6], [-8.15, -5
 
 /** Metres to a line of points. */
 export function near(line: readonly V2[], x: number, z: number, closed = false): number {
-  let d = 1e9;
-  for (let i = closed ? 0 : 1, j = closed ? line.length - 1 : 0; i < line.length; j = i++) { const a = line[j], b = line[i], ux = b[0] - a[0], uz = b[1] - a[1], t = clamp(((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz || 1), 0, 1); d = Math.min(d, Math.hypot(a[0] + ux * t - x, a[1] + uz * t - z)); }
-  return d;
+  let d = 1e18, a = closed ? line[line.length - 1] : line[0];
+  for (let i = closed ? 0 : 1; i < line.length; i++) { const b = line[i], ux = b[0] - a[0], uz = b[1] - a[1], wx = x - a[0], wz = z - a[1]; let t = (wx * ux + wz * uz) / (ux * ux + uz * uz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t; const px = ux * t - wx, pz = uz * t - wz, q = px * px + pz * pz; if (q < d) d = q; a = b; }
+  return Math.sqrt(d);
 }
-export const inPond = (x: number, z: number): boolean => inPoly(POND, x, z);
+/** A slow function of the plan, looked up instead of worked out again: nodes are filled when somebody asks. */
+export function field(f: (x: number, z: number) => number, cell = 0.25): (x: number, z: number) => number {
+  const X0 = -28, Z0 = -18, W = Math.ceil(58 / cell) + 1, H = Math.ceil(42 / cell) + 1, a = new Float32Array(W * H).fill(NaN);
+  const at = (i: number, j: number): number => { const k = j * W + i, v = a[k]; return v === v ? v : (a[k] = f(X0 + i * cell, Z0 + j * cell)); };
+  return (x, z) => { const u = clamp((x - X0) / cell, 0, W - 1.001), v = clamp((z - Z0) / cell, 0, H - 1.001), i = u | 0, j = v | 0, s = u - i, t = v - j, p = at(i, j), q = at(i, j + 1); return p + (at(i + 1, j) - p) * s + (q + (at(i + 1, j + 1) - q) * s - p - (at(i + 1, j) - p) * s) * t; };
+}
 /** Metres to the shore line, > 0 on land. */
-export const shore = (x: number, z: number): number => (inPond(x, z) ? -1 : 1) * near(POND, x, z, true);
+export const shore = field((x, z) => (inPoly(POND, x, z) ? -1 : 1) * near(POND, x, z, true), 0.35);
+export const inPond = (x: number, z: number): boolean => shore(x, z) < 0;
 export const isle = (x: number, z: number): number => Math.hypot((x - AT.islet[0]) / 1.55, (z - AT.islet[2]) / 1.15);
 
 /** Trodden ways. */
@@ -59,9 +65,10 @@ export const WAYS: readonly (readonly V2[])[] = [
   plan([[0.1, 13], [0.2, 10], [1.1, 8.5], [3.4, 7.7], [6.2, 6.6], [8.2, 5.2], [8.6, 3.4], [7.4, 1.6], [6.4, 0.6], [7.0, -0.2]], 40), plan([[8.6, 3.2], [10.4, 2.6], [11.9, 1.4], [12.0, -0.3]], 14), plan([[0.0, 9.6], [-2.2, 7.9], [-4.4, 7.7]], 10),
   plan([[-9.75, 5.4], [-10.1, 3.4], [-10.4, 0.8], [-9.95, -2.6]], 12),
 ];
+const way = field((x, z) => { let d = 9; for (const l of WAYS) d = Math.min(d, near(l, x, z)); return d; }, 0.3);
 /** 0 grass .. 1 bare earth. */
 export function wear(x: number, z: number): number {
-  let w = 0; for (const l of WAYS) w = Math.max(w, smoothstep(0.95, 0.35, near(l, x, z)));
+  let w = smoothstep(0.95, 0.35, way(x, z));
   return Math.max(w, smoothstep(0.55, 0.15, Math.abs(shore(x, z))), smoothstep(1.5, 1.25, Math.hypot((x - AT.bed[0]) / 1.12, z - AT.bed[2])));
 }
 /** Height of the lower garden. */

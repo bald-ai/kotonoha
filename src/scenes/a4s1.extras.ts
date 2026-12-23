@@ -1,0 +1,118 @@
+/**
+ * Small things that nobody needs: other signs on the tree (林 休 椛), wet feet, a snowman who remembers, and the last quiet minute in front of
+ * the open screen. None of them touches the puzzle.
+ */
+import { Vector3, type Mesh } from 'three';
+import { audio } from '../audio/index.ts';
+import type { Courier } from '../chars';
+import { ease } from '../core/ease';
+import type { SceneCtx } from '../core/scene';
+import { store } from '../core/store';
+import type { Sheet } from '../game/sheets';
+import { Geo, lerp, rng, TAU, type V3 } from '../kit/geo';
+import { AT, TOP, WATER, inPond, isle, land, shore, type Quarter } from './a4s1.data';
+import type { GardenerLife } from './a4s1.life';
+import { foot, type Play } from './a4s1.play';
+
+const P = (x: number, y: number, z: number): V3 => [x, y, z];
+
+// ───────────────────────────────────────────────────────────── three signs that are no season
+
+export function otherLeaves(ctx: SceneCtx, play: Play, stone: GardenerLife): void {
+  const g = play.g, r = rng(8);
+  // 林: a second tree, small, bare and very sudden
+  const t = new Geo(4); t.group(() => { t.tube([P(0, -0.1, 0), P(0.05, 0.6, 0), P(-0.03, 1.3, 0), P(0.02, 1.85, 0)], (k) => 0.12 - 0.06 * k, { sides: 7, kind: 'wood', color: '#6e5145', word: 63 }); for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU, y = 1.05 + 0.12 * i, l = 0.95 - i * 0.07; t.tube([P(0, y, 0), P(Math.cos(a) * l * 0.5, y + 0.28, Math.sin(a) * l * 0.3), P(Math.cos(a) * l, y + 0.75, Math.sin(a) * l * 0.5)], (k) => 0.045 - 0.035 * k, { sides: 5, kind: 'wood', color: '#6e5145', word: 63 }); } }, { oneId: true });
+  const twin = ctx.prop(t, { shadow: false }); twin.visible = false;
+  let busy = false;
+  play.other = async (q: Quarter, w: string, sheet: Sheet) => {
+    const f = foot(q), slot = play.s.t[q], back = async () => { audio.sfx('slap'); await sheet.shudder(0.5); await g.home(sheet); };
+    if (busy || slot || !'木人花'.includes(w) || !(await play.near(q))) { await back(); return; }
+    busy = true; sheet.free(); audio.sfx('hang'); const made = w === '木' ? '林' : w === '人' ? '休' : '椛', shown = play.plates.show(q, w, made, 3.6); g.saw(made, 'tree'); audio.cue('secret');
+    if (w === '木') { twin.position.set(f[0] + (q === 'E' ? -1.7 : 1.7), f[1], f[2] + 0.15); twin.visible = true; twin.scale.setScalar(0.01); audio.sfx('boing'); await ctx.tween(0.5, (k) => twin.scale.setScalar(Math.max(0.01, k)), ease.back); await ctx.wait(2.6); await ctx.tween(0.35, (k) => twin.scale.setScalar(1 - k * 0.99), ease.in); twin.visible = false; audio.sfx('pof'); }
+    else if (w === '人') { await stone.nap(P(f[0] + 0.55, f[1], f[2] + 0.55), q); }
+    else for (let i = 0; i < 9; i++) { const s = g.sheets.add({ at: [f[0] + r.range(-1, 1), f[1] + r.range(2.2, 3.2), f[2] + 0.3], glyph: '', shape: 1, size: 0.26, color: r.pick(['#c93f24', '#dd5f2b', '#e98734']), tint: 0.95 }); void s.fly([s.pos.x + r.range(-0.8, 0.8), f[1] + 0.1, f[2] + r.range(0.4, 1.4)], r.range(1.6, 3.2), { lean: 1.4, up: 0.2 }).then(() => ctx.wait(0.8)).then(() => s.growTo(0, 0.4)).then(() => s.free()); }
+    await shown; busy = false;
+  };
+}
+
+// ───────────────────────────────────────────────────────────── wet feet
+
+/** Only ice carries her. Everything else on this pond has to be tried once. */
+export class Wade {
+  private readonly pad: Mesh;
+  private busy = false;
+  constructor(readonly ctx: SceneCtx, readonly play: Play) {
+    const g = new Geo(6); g.sheet(18, 3, (u, w) => { const a = 0.2 + u * (TAU - 0.4), R = 0.52 * w; return P(Math.cos(a) * R, 0.05 * w * w, Math.sin(a) * R); }, { double: true, kind: 'matte', color: '#3f9668', word: 63, line: 'normal' }); this.pad = ctx.prop(g, { shadow: false }); this.pad.visible = false;
+    const o = new Vector3(), d = new Vector3();
+    ctx.on('walk:click', (e) => {
+      const a = ctx.app, n = a.input; if (play.iceNav.on || this.busy || e.y > 1.5) return; ctx.cam.ray(n.x, n.y, o, d); const t = (WATER - o.y) / d.y, x = o.x + d.x * t, z = o.z + d.z * t; if (t < 0 || !inPond(x, z) || isle(x, z) < 1.25) return;
+      void this.go(e.x, e.z);
+    });
+  }
+  private async go(x: number, z: number): Promise<void> {
+    const c = this.ctx, p = c.player as Courier, id = c.time; this.want = id; await c.wait(0.1); await c.until(() => !p.walking || this.want !== id);
+    if (this.want !== id || c.gone || Math.hypot(p.pos.x - x, p.pos.z - z) > 0.6 || shore(p.pos.x, p.pos.z) > 1.4 || c.app.input.locked || this.play.iceNav.on) return;
+    // the shortest way to the water
+    const e = 0.2, gx = shore(p.pos.x + e, p.pos.z) - shore(p.pos.x - e, p.pos.z), gz = shore(p.pos.x, p.pos.z + e) - shore(p.pos.x, p.pos.z - e), l = Math.hypot(gx, gz) || 1, dx = -gx / l, dz = -gz / l, s = this.play.p.sea.at('S', p.pos.x, 0, p.pos.z), n = store.add(`${c.id}.wet.${s}`);
+    if (s > 3) return;
+    this.busy = true;
+    await c.cutscene(async () => {
+      await p.turnTo([p.pos.x + dx, p.pos.z + dz]);
+      if (s === 3) { audio.sfx('glass', { gain: 0.6 }); void p.play('peek'); await c.wait(0.7); audio.sfx('crack', { gain: 0.35 }); await c.wait(0.8); return; } // black, and almost ice
+      if (s === 0 || n > 2) { audio.sfx('plip'); void p.play('reach'); await c.wait(0.9); return; }
+      const a: V3 = [p.pos.x, p.pos.y, p.pos.z], b: V3 = [p.pos.x + dx * 1.25, WATER + 0.06, p.pos.z + dz * 1.25], pad = this.pad;
+      if (s === 1) { pad.visible = true; pad.position.set(b[0], WATER + 0.02, b[2]); pad.rotation.set(0, 0.7, 0); pad.scale.setScalar(1); }
+      audio.sfx('foxhop'); await c.tween(0.42, (k) => { p.pos.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)); p.air = Math.sin(k * Math.PI) * 0.45; }, ease.linear); p.air = 0;
+      if (s === 1) { audio.sfx('slap'); void p.play('stumble'); await c.tween(1.0, (k) => { const w = Math.sin(k * 15) * 0.09 * k; pad.rotation.z = w; p.pos.y = WATER + 0.06 - 0.05 * k + Math.abs(w) * 0.2; }, ease.linear); } // it holds. One second
+      audio.sfx('splash'); audio.sfx('leaves', { gain: s === 2 ? 0.7 : 0 }); await c.tween(0.35, (k) => { p.pos.y = lerp(WATER, WATER - 0.62, k); if (s === 1) pad.position.y = p.pos.y + lerp(0, 1.24, k); }, ease.out);
+      this.play.g.fox.look(p); await c.wait(0.35); audio.sfx('bubble'); await c.wait(1.0);
+      const y = p.pos.y; await c.tween(0.55, (k) => { p.pos.set(lerp(b[0], a[0], k), lerp(y, a[1], k) + Math.sin(k * Math.PI) * 0.35, lerp(b[2], a[2], k)); if (s === 1) { pad.position.set(p.pos.x, p.pos.y + 1.24, p.pos.z); } }, ease.inOut);
+      audio.sfx('wring'); void p.play('shiver'); await c.wait(0.9);
+      if (s === 1) void c.tween(0.5, (k) => { pad.position.set(p.pos.x, p.pos.y + 1.24 * (1 - k), p.pos.z + 0.5 * k); pad.scale.setScalar(1 - 0.9 * k); }).then(() => { pad.visible = false; });
+    });
+    c.nav.snap(p.pos); this.busy = false;
+  }
+  private want = 0;
+}
+
+// ───────────────────────────────────────────────────────────── the snowman
+
+/** Click the heap three times in winter. In every other season he is a puddle with a hat, and when winter comes back, so does he. */
+export class Snowman {
+  private readonly parts: Mesh[]; private readonly puddle: Mesh; private readonly hat: Mesh; private last = -1; private k = 0;
+  constructor(readonly ctx: SceneCtx, readonly play: Play) {
+    const at: V3 = [AT.snowman[0], land(AT.snowman[0], AT.snowman[2]), AT.snowman[2]], snow = { kind: 'snow' as const, color: '#f7fafe', word: 63 };
+    const heap = new Geo(1); heap.ico(1, 2, snow).noise(0.14, 1.4).smooth(60).scale(0.62, 0.36, 0.5);
+    const body = new Geo(2); body.ico(0.44, 2, snow).noise(0.03, 2).smooth(60).move(0, 0.36, 0);
+    const head = new Geo(3); head.ico(0.30, 2, snow).noise(0.02, 2).smooth(60).move(0, 0.95, 0); head.group(() => { for (const x of [-0.10, 0.10]) head.sphere(0.034, { seg: 7 }).move(x, 1.0, 0.27); head.tube([P(-0.08, 0.86, 0.27), P(0, 0.835, 0.285), P(0.08, 0.86, 0.27)], 0.014, { sides: 4 }); }, { kind: 'ink', color: '#241f26', word: 63 });
+    const hat = new Geo(4); hat.sheet(6, 6, (u, w) => { const a = (u - 0.5) * 2, q = Math.sin(Math.PI * Math.pow(w, 0.8)) * 0.17; return P(a * q, 0.10 - 0.10 * Math.abs(a) - 0.18 * (w - 0.5) ** 2, (w - 0.5) * 0.62); }, { double: true, kind: 'matte', color: '#d9813a', word: 63 }); hat.rod(P(0, 0.05, -0.30), P(0.04, 0.16, -0.42), 0.014, { sides: 4, kind: 'wood', color: '#7c5236', word: 63 });
+    const wet = new Geo(5); wet.poly(Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * TAU, R = 0.55 + 0.10 * Math.sin(a * 3 + 1); return P(Math.cos(a) * R, 0.03, -Math.sin(a) * R * 0.62); }), { kind: 'matte', color: '#a9cbe0', word: 63, line: 'thin' });
+    const put = (g: Geo): Mesh => { const m = ctx.prop(g, { shadow: false }); m.position.set(...at); m.visible = false; return m; };
+    this.parts = [put(heap), put(body), put(head)]; this.hat = put(hat); this.puddle = put(wet);
+    ctx.interact({ id: 'snowman', at: [at[0], at[1] + 0.5, at[2]], r: 0.6, near: 1.1, priority: -0.3, when: () => play.p.sea.at('S', ...at) === 3 && this.k < 3, use: async () => { this.k = Math.min(3, this.k + 1); play.g.mark('snowman', this.k); audio.sfx(this.k === 3 ? 'pon' : 'land', { on: 'snow' }); void (ctx.player as Courier).play('pat'); this.show(true); await ctx.wait(0.5); if (this.k === 3) { audio.cue('secret'); play.g.fox.look(at); } } });
+    ctx.onUpdate(() => { const s = play.p.sea.at('S', ...at); if (s !== this.last) { this.last = s; this.show(false); } });
+  }
+  restore(): void { this.k = this.play.g.num('snowman'); this.last = -1; }
+  private show(pop: boolean): void {
+    const w = this.last === 3, k = this.k, y = this.parts[0].position.y, on = [w && k === 0, w && k > 0, w && k > 1]; this.parts.forEach((m, i) => { m.visible = on[i]; });
+    this.puddle.visible = !w && this.last < 4 && k > 0; this.hat.visible = this.last < 4 && k > 2; this.hat.position.y = y + (w ? 1.19 : 0.02); this.hat.position.x = this.parts[0].position.x + (w ? 0.02 : 0.12);
+    // every winter he comes back with a slightly different face
+    this.parts[2].rotation.y = 0.25 * Math.sin(this.play.ever.length * 2.3 + this.ctx.time); this.parts[2].rotation.z = 0.10 * Math.sin(this.ctx.time * 3.1);
+    if (pop) { const m = this.parts[Math.max(0, k - 1)] ?? this.parts[0], t = k === 3 ? this.hat : m; void this.ctx.tween(0.35, (q) => t.scale.setScalar(0.4 + 0.6 * q), ease.back); }
+  }
+}
+
+// ───────────────────────────────────────────────────────────── the last quiet minute
+
+/** She is up. The screen folds open, she sits down, and somebody comes close. Not that close. She can go whenever she likes. */
+export async function evening(ctx: SceneCtx, play: Play): Promise<void> {
+  const p = ctx.player as Courier, f = play.g.fox, S = AT.screen, seat: V3 = [S[0] - 0.55, TOP, S[2] + 0.85]; let here = true;
+  const still = () => here && !ctx.gone && !play.over && !p.walking && Math.hypot(p.pos.x - seat[0], p.pos.z - seat[2]) < 0.8;
+  void ctx.cam.play('top', 3.2); await play.unfold(); if (play.over || ctx.gone) return;
+  if (!(await p.walkTo(seat, { face: 0.25 }))) return; await ctx.wait(0.3); if (!still()) return;
+  p.settle('sit'); void f.sit([seat[0] + 1.15, TOP, seat[2] + 0.05], { look: p }); await ctx.wait(2.6); if (!still()) return;
+  void f.body.play('sniff'); void play.g.tell('fox.hand4'); await ctx.wait(1.4); if (!still()) return;
+  p.lookAt(f.body); void p.play('hands'); await ctx.wait(1.1); if (!still()) return; await f.shy(); await ctx.wait(1.6); if (!still()) return;
+  void play.g.tell('s41.touch1'); await ctx.wait(3.6); if (!still()) return; void play.g.tell('s41.touch2'); f.look(p); await ctx.wait(3); p.lookAt(null); here = false;
+  void f.sit([S[0] + 0.35, TOP, S[2] - 0.55], { look: p }); // it knows the way. It would never say so
+}

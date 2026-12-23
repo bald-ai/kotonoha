@@ -14,11 +14,13 @@ import { defineScene } from '../core/scene';
 import { MOODS, type MoodSpec } from '../core/mood';
 import { params } from '../core/params';
 import { stage } from '../game';
+import { ink } from '../ink/app';
 import { store } from '../core/store';
 import { rng } from '../kit/geo';
 import { Nature } from '../kit/nature';
 import { AT, LEDGE, QUARTERS, land } from './a4s1.data';
 import { buildLand } from './a4s1.land';
+import { evening, otherLeaves, Snowman, Wade } from './a4s1.extras';
 import { BearLife, FoxLife, GardenerLife, help } from './a4s1.life';
 import { start, YEAR, type Sign } from './a4s1.model';
 import { floating, meadow, pines, plum, scenery, seasonTree, type Kit } from './a4s1.plants';
@@ -33,7 +35,7 @@ export const HOURS: readonly Partial<MoodSpec>[] = [
   { sunYaw: -42, sunPitch: 42, wind: 0.32 }, { sunYaw: -20, sunPitch: 60, wind: 0.22 }, { sunYaw: -66, sunPitch: 27, wind: 0.5 }, { sunYaw: -52, sunPitch: 35, wind: 0.2 }, { sunYaw: -48, sunPitch: 38, wind: 0.25 }, { sunYaw: -46, sunPitch: 38, wind: 0.3 },
 ];
 const near = (look: readonly [number, number, number], w: number, pitch = 17): Shot => ({ look, yaw: 0, pitch, fov: 22, frame: [w, (w * 9) / 16] });
-interface Cast { play: Play; bear: BearLife; stone: GardenerLife; fox: FoxLife }
+interface Cast { play: Play; bear: BearLife; stone: GardenerLife; fox: FoxLife; man: Snowman }
 let cast: Cast | null = null;
 
 export default defineScene({
@@ -44,13 +46,14 @@ export default defineScene({
   shots: {
     main: { ...near([-0.2, 3.3, -0.4], 28.4), frame: [28.4, 16] },
     all: { ...near([-0.2, 3.9, -0.8], 31), frame: [31, 17.4] },
-    plate: near([-2.9, 1.0, 8.0], 10.5), pond: near([-2.6, 1.2, 2.2], 16), bed: near([7.8, 2.3, 0.2], 14), bear: near([-8.4, 1.8, -0.6], 13), ledge: near([-0.6, 4.6, -7.2], 16.5, 13), box: near([7.6, 0.7, 3.2], 6),
+    plate: near([-2.9, 1.0, 8.0], 10.5), pond: near([-2.6, 1.2, 2.2], 16), bed: near([7.8, 2.3, 0.2], 14), bear: near([-8.4, 1.8, -0.6], 13), top: near([0.9, 6.2, -9.6], 11.5, 11), box: near([7.6, 0.7, 3.2], 6),
     roll: { ...near([4, 1.6, 0.4], 17), follow: 1, dead: [0.12, 0.2], limit: [-6.6, -0.6, 4.4, 1.4] },
   },
   spawns: { south: { at: AT.spawn, yaw: 180 }, screen: { at: [AT.screen[0], 4.9, AT.screen[2] + 0.7], yaw: 0 } },
 
   async build(ctx) {
-    stage(ctx, { warm: '春夏秋冬椿榎楸柊林休椛木人花水氷今雪葉中石高', signs: 60 });
+    stage(ctx, { signs: 60 }); // signs that will appear later are painted now, a few at a time
+    for (const _ of ink.atlas.warm('春夏秋冬椿榎楸柊林休椛木人花水氷今雪葉中石高はですもあるがになたねい。', 3)) { void _; await ctx.breathe(); }
     const sea = new Seasons(ctx), mats = new SeaMats(sea, ctx), beds = new Beds(ctx, mats);
     const kit = (seed: number): Kit => { const g = new SGeo(seed), s = new SStrokes(), n = new Nature(ctx, { seed, ground: land }); n.g = g; (n as unknown as { ink: SStrokes }).ink = s; return { g, s, n, c: new Cards() }; };
     const put = async (k: Kit, shadow = true) => { if (k.g.nv) beds.solid(k.g, { shadow }); await ctx.breathe(); beds.cards(k.c); await ctx.breathe(); beds.strokes(k.s); if (k.n.needle.n) k.n.needle.mesh(ctx); await ctx.breathe(); };
@@ -77,11 +80,12 @@ export default defineScene({
     play.ears = {
       plate: (on, live) => { if (on && live) void fox.down(); void stone.wake(on, live); },
       changed: (_was, live) => { if (live) bear.refuse(); },
-      fruit: (at) => { if (at === 'eaten') void bear.breakfast(); if (at === 'snip') void stone.snip(); },
-      year: () => stone.year(),
+      fruit: (at) => { if (at === 'eaten') { play.show('bear', 17, 2); void bear.breakfast().then(() => { play.hold = 0; }); } if (at === 'snip') void stone.snip(); },
+      year: () => stone.year(), top: () => evening(ctx, play),
     };
+    otherLeaves(ctx, play, stone); new Wade(ctx, play); const man = new Snowman(ctx, play);
     help(play);
-    cast = { play, bear, stone, fox };
+    cast = { play, bear, stone, fox, man };
     ctx.own({ dispose() { cast = null; } });
     Object.assign(globalThis as Record<string, unknown>, { __sea: sea, __garden: cast });
     ctx.app.report('garden', () => cast?.play.report() ?? null);
@@ -95,7 +99,7 @@ export default defineScene({
       k.play.s = { ...start(), t: { S: t[0] ?? '', E: t[1] ?? '', W: t[2] ?? '', N: t[3] ?? '' }, got: '春夏秋冬', awake: true, planted: has('bed'), mark: has('ice'), fruit: has('eaten') ? 'eaten' : has('nose') ? 'atBear' : 'tree' };
       k.play.ever = [...(params.get('ever') ?? ''), ...t].join(''); k.play.restore();
     }
-    k.bear.restore(); k.stone.restore();
+    k.bear.restore(); k.stone.restore(); k.man.restore();
     void (async () => {
       await ctx.opened; if (ctx.gone || want) return;
       const g = k.play.g; g.goal('Four white panels, four bare trees.');

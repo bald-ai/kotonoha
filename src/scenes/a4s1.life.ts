@@ -5,11 +5,10 @@
 import { Mesh, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import type { Courier } from '../chars';
-import { SmallStone } from '../chars/stone';
+import { Gardener } from '../chars/stone';
 import { ease } from '../core/ease';
 import { MAT } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
-import type { Actor } from '../core/actor';
 import { game } from '../game';
 import type { Voice } from '../game/speech';
 import type { Puzzle } from '../game/stage';
@@ -106,41 +105,38 @@ function calyx(g: Geo): void {
 // ───────────────────────────────────────────────────────────── the stone with the broom
 
 export class GardenerLife {
-  readonly who: SmallStone;
+  readonly who: Gardener;
   private season = 4;
   private awake = false;
   private job = 0;
   private readonly voice: Voice;
   private readonly home: V3 = [AT.gardener[0], land(AT.gardener[0], AT.gardener[2]), AT.gardener[2]];
   constructor(readonly ctx: SceneCtx, readonly play: Play) {
-    const ch = ctx.ch('石'), w = (this.who = new SmallStone({ word: ch, scale: 2.15 })); w.speed = 1.5; w.stride = 0.26;
-    const g = new Geo(3); g.rod(P(0, -0.10, 0.02), P(0, 0.30, 0.06), 0.011, { sides: 5, kind: 'wood', color: '#8a5a3c', word: ch }); g.group(() => { for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 0.9; g.rod(P(0, -0.09, 0.02), P(Math.sin(a) * 0.09, -0.21, 0.03 + 0.03 * Math.cos(i * 2)), 0.012, { sides: 4, kind: 'straw', color: '#d9b562', word: ch }); } }, { oneId: true });
-    this.broom = new Mesh(g.bake(), MAT.world); w.hand.add(this.broom); this.broom.visible = false;
-    ctx.actor(w, this.home, 0.35); w.place(this.home, 0.35); w.settle('sleep');
+    const ch = ctx.ch('石'), w = (this.who = new Gardener({ word: ch })); w.speed = 1.5;
+    ctx.actor(w, this.home, 0.35); w.place(this.home, 0.35); w.settle('asleep'); w.broom = false;
     play.g.signs.stampRoom(3, '#b4ab98', '石');
     this.voice = play.g.speaker({ id: 'gardener', name: 'the stone with the broom', folk: 'stone', at: w, stamps: [P(-6.0, land(-6.0, 9.2) + 0.02, 9.2), P(-5.1, land(-5.1, 9.5) + 0.02, 9.5), P(-4.2, land(-4.2, 9.75) + 0.02, 9.75)], stampSize: 0.72 });
     ctx.interact({ id: 'gardener', at: w, lift: 0.45, r: 0.6, near: 1.2, priority: -0.2, when: () => play.reach('A'), use: () => this.meet() });
     ctx.onUpdate(() => { const s = play.p.sea.at('S', w.pos.x, 0.3, w.pos.z); if (s !== this.season) { const was = this.season; this.season = s; if (this.awake && was !== s) this.think(); } });
   }
-  private readonly broom: Mesh;
-  restore(): void { this.awake = this.play.s.awake; this.ctx.reveal.set(this.ctx.ch('石'), this.awake || this.play.s.t.S !== '' ? 1 : 0); this.who.place(this.home, 0.35); this.broom.visible = this.awake && this.play.s.got !== ''; if (this.play.owed) { this.play.owed = false; void this.ctx.wait(2.6).then(() => this.give()); } if (this.awake) this.think(); else this.who.settle('sleep'); }
+  restore(): void { this.awake = this.play.s.awake; this.ctx.reveal.set(this.ctx.ch('石'), this.awake || this.play.s.t.S !== '' ? 1 : 0); this.who.place(this.home, 0.35); this.who.broom = this.awake && this.play.s.got !== ''; if (this.play.owed) { this.play.owed = false; void this.ctx.wait(2.6).then(() => this.give()); } if (this.awake) this.think(); else this.who.settle('asleep'); }
   private async meet(): Promise<void> { const w = this.who, p = this.ctx.player as Courier; if (!this.awake) { audio.sfx('knock'); void p.play('knock'); await this.ctx.wait(0.7); return; } w.lookAt(p); audio.sfx('say', { who: 'stone' }); void p.play('bow'); await w.play('nod'); }
   /** ある → いる, and back. */
   async wake(on: boolean, live: boolean): Promise<void> {
     const w = this.who, c = this.ctx, first = on && live && !this.met; this.awake = on; const job = ++this.job;
     if (!live) { this.restore(); return; }
-    if (!on) { w.stop(); w.relax(); w.settle('sleep'); audio.sfx('say', { who: 'stone', pitch: -5 }); return; }
+    if (!on) { w.stop(); w.relax(); w.settle('asleep'); audio.sfx('say', { who: 'stone', pitch: -5 }); return; }
     void c.reveal.flood(c.ch('石'), [w.pos.x, w.pos.y, w.pos.z], { seconds: 0.8, reach: 3 });
     audio.sfx('pebbles'); w.settle('stand'); w.lookAt(c.player); await w.play('surprise'); if (job !== this.job) { if (first) this.give(); return; }
     if (!first) { this.think(); return; }
-    this.met = true; void this.play.g.tell('s42.iru'); await this.voice.say('stone.hito'); this.broom.visible = true; await w.play('search'); w.lookAt([AT.S[0], 1.6, AT.S[2]]); await c.wait(0.9);
-    await w.play('almost'); this.give(); if (job === this.job) { w.lookAt(c.player); await c.wait(0.8); this.think(); }
+    this.met = true; void this.play.g.tell('s42.iru'); await this.voice.say('stone.hito'); w.broom = true; await w.play('seek'); w.lookAt([AT.S[0], 1.6, AT.S[2]]); await c.wait(0.9);
+    w.lookAt(c.player); c.after(2.0, () => this.give()); await w.play('dig'); this.give(); if (job === this.job) { await w.play('shrug'); if (job === this.job) this.think(); }
   }
   private met = false;
   private given = false;
   /** Out of his moss: the first of four leaves. */
   private give(): void {
-    if (this.given || game.bag.has('冬')) return; this.given = true; const c = this.ctx, g = this.play.g, w = this.who, at: V3 = [w.pos.x + 0.1, w.pos.y + 1.15, w.pos.z + 0.25];
+    if (this.given || game.bag.has('冬')) return; this.given = true; const c = this.ctx, g = this.play.g, w = this.who, at: V3 = [w.pos.x + 0.35, w.pos.y + 0.95, w.pos.z + 0.45];
     const s = g.sheets.add({ at, glyph: '冬', size: 0.5 }); s.grow = 0.01; audio.sfx('leaf');
     void (async () => { await s.growTo(1, 0.4); await c.wait(0.7); game.gain({ id: '冬', glyph: '冬', once: true }, { at }); const p = c.player; await s.fly([p.pos.x, p.pos.y + 0.75, p.pos.z], 0.7, { size: 0.2, up: 0.5 }); s.free(); g.progress(); })();
   }
@@ -148,29 +144,32 @@ export class GardenerLife {
   private think(): void { const job = ++this.job; void this.day(job).catch(() => undefined); }
   private async day(job: number): Promise<void> {
     const c = this.ctx, w = this.who, ok = () => job === this.job && this.awake && !c.gone, s = this.season;
-    this.broom.visible = s !== 1; w.lookAt(null); w.settle('stand'); await c.wait(0.8 + 0.5); if (!ok()) return;
-    if (this.play.s.planted && seasonOf(this.play.s.t, 'E') === '秋' && this.play.s.fruit === 'tree') { await w.walkTo([5.35, 2.0], { speed: 2.2, face: [6.6, 0.3] }); w.lookAt([6.6, 1.0, 0.3]); await w.play('山'); return; }
-    if (s === 1) { await w.walkTo([3.15, 6.55], { speed: 1.6, face: 0.2 }); if (!ok()) return; w.settle('sit'); await c.wait(0.6); if (ok()) await this.voice.say('ge.kyuu'); return; }
+    w.broom = s !== 1; w.lookAt(null); w.settle('stand'); await c.wait(1.3); if (!ok()) return;
+    if (this.play.s.planted && seasonOf(this.play.s.t, 'E') === '秋' && this.play.s.fruit === 'tree') { await w.walkTo([5.35, 2.0], { speed: 2.2, face: [6.6, 0.3] }); w.lookAt([6.6, 1.0, 0.3]); await w.play('joy'); return; }
+    if (s === 1) { await w.walkTo([3.15, 6.55], { speed: 1.6, face: 0.2 }); if (!ok()) return; w.settle('rest'); await c.wait(0.6); if (ok()) await this.voice.say('ge.kyuu'); return; }
     let n = 0; const spots: readonly (readonly [number, number])[] = [[-5.0, 7.6], [-5.5, 8.6], [-4.4, 10.2], [-2.6, 10.8], [-5.2, 10.6]];
     while (ok()) {
       const [x, z] = spots[n % spots.length]; await w.walkTo([x, z], { speed: 1.1 }); if (!ok()) return; await w.turnTo(0.3); if (!ok()) return;
-      if (s > 3) { await w.play(n % 2 ? 'look' : 'search'); await c.wait(3); n++; continue; }
-      for (let i = 0; i < 3 && ok(); i++) { audio.sfx('sweep', { gain: 0.5 }); await this.stroke(i); }
+      if (s > 3) { await w.play(n % 2 ? 'shrug' : 'seek'); await c.wait(3); n++; continue; }
+      w.settle('sweep'); for (let i = 0; i < 3 && ok(); i++) { audio.sfx('sweep', { gain: 0.4 }); await c.wait(1.7); }
       if (n === 0 && ok()) await this.voice.say(s === 0 ? 'ge.hana' : s === 2 ? 'ge.ha' : 'ge.yuki');
       if (n === 1 && s === 2 && ok()) { await this.voice.say('ge.ha'); await c.wait(0.8); if (ok()) await this.voice.say('ge.ha'); }
-      await c.wait(2.2); n++;
+      await c.wait(1.7); w.settle('stand'); await c.wait(0.5); n++;
     }
   }
-  /** One sweep of the broom. */
-  private async stroke(i: number): Promise<void> { const w = this.who, y = w.yaw, d = i % 2 ? -1 : 1; await this.ctx.tween(0.7, (k) => { w.yaw = y + d * 0.42 * Math.sin(k * Math.PI); }, ease.inOut); w.yaw = y; }
   /** The whole year is here. He looks at all four corners, puts the broom down, and rests. */
   async year(): Promise<void> {
     const job = ++this.job, c = this.ctx, w = this.who; if (!this.awake) return; await c.wait(1.4);
-    for (const q of ['E', 'N', 'W', 'S'] as const) { const f = foot(q); w.lookAt([f[0], f[1] + 2, f[2]]); await c.wait(0.9); if (job !== this.job) return; }
-    this.broom.visible = false; audio.sfx('knock', { gain: 0.5 }); w.lookAt(c.player); w.settle('sit'); await this.voice.say('ge.kyuu');
+    w.settle('stand'); await w.play('corners'); if (job !== this.job) return;
+    w.broom = false; audio.sfx('knock', { gain: 0.5 }); w.lookAt(c.player); w.settle('rest'); await this.voice.say('ge.kyuu');
+  }
+  /** 休: somebody leans on the tree and takes a nap. */
+  async nap(at: V3, q: Quarter): Promise<void> {
+    if (!this.awake || q === 'W' || q === 'N') { await this.ctx.wait(2); return; }
+    const job = ++this.job, w = this.who; if (await w.walkTo(at, { speed: 3.2, face: 0.2 }) && job === this.job) { w.broom = false; w.settle('rest'); audio.sfx('snore', { pitch: 5, gain: 0.6 }); await this.ctx.wait(3.2); } if (job === this.job) this.think();
   }
   /** チョキン. */
-  async snip(): Promise<void> { if (!this.awake) return; const w = this.who; if (Math.hypot(w.pos.x - 5.35, w.pos.z - 2.0) < 2.2) { w.hop(0.45); await w.play('大'); } }
+  async snip(): Promise<void> { if (!this.awake) return; const w = this.who; if (Math.hypot(w.pos.x - 5.35, w.pos.z - 2.0) < 2.2) { await w.play('snip'); } }
 }
 
 // ───────────────────────────────────────────────────────────── the fox

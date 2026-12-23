@@ -126,6 +126,8 @@ export function fittings(k: Kit): Faces {
   const [qx, , qz] = AT.plate, ps = place(signStone(g, { height: 0.98, width: 2.9, depth: 0.40, lean: 0, shape: 'round' }), P(qx, land(qx, qz) - 0.05, qz), 0.06); g.sea(ps.part, {});
   // the pond's tag on a stake
   const [tx, , tz] = AT.tag, ty = land(tx, tz); g.sea(g.group(() => { g.rod(P(tx, ty - 0.2, tz), P(tx + 0.03, ty + 1.42, tz), 0.040, { sides: 6, kind: 'wood', color: '#7c5236' }); g.box(0.76, 0.82, 0.04, { kind: 'paper', color: '#fbf8ef', bevel: 0.008, line: 'bold' }).move(tx + 0.03, ty + 0.58, tz + 0.06); }), { zone: 'S' });
+  // behind the screen: broad steps that go up into the light
+  for (let i = 0; i < 6; i++) { const p = g.box(2.5 - i * 0.12, 0.30, 0.62, { kind: 'stone', color: i % 2 ? '#cfc7b4' : '#c2b9a6', bevel: 0.03 }).move(AT.screen[0] + 0.05 * Math.sin(i * 2), TOP - 0.24 + i * 0.24, AT.screen[2] - 2.2 - i * 0.56); g.sea(p, { zone: 'N' }); }
   void s; void circle;
   return { writer: wr.faces.front, plate: ps.faces.front, box: face(bo, BOX.yaw, 0, 0.06 + (BOX.h - 0.12) / 2, BOX.d / 2 + 0.045, BOX.w - 0.34, BOX.h - 0.16), lid: face(bo, BOX.yaw, 0, BOX.h, 0, BOX.w, BOX.d), board: face(bd, BOARD.yaw, 0, 0.62 + BOARD.h / 2, 0.13, BOARD.w - 0.16, BOARD.h - 0.14), old: old.faces.front, tag: face(P(tx + 0.03, ty, tz), 0, 0, 0.99, 0.10, 0.70, 0.76) };
 }

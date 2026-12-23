@@ -48,7 +48,7 @@ export function zones(s: Garden, ever: string, here: Quarter): States {
 
 export interface Parts { sea: Seasons; mats: SeaMats; land: Land; faces: Faces; blossom: V3; panels: readonly Mesh[] }
 /** What the people of the garden are told. a4s1.life.ts listens. */
-export interface Ears { changed?(was: Garden, live: boolean, from: V3 | null): void; plate?(awake: boolean, live: boolean): void; sown?(ok: boolean, season: number): void; fruit?(at: 'grows' | 'snip' | 'plop' | 'bear' | 'eaten'): void; year?(): Promise<void> | void }
+export interface Ears { changed?(was: Garden, live: boolean, from: V3 | null): void; plate?(awake: boolean, live: boolean): void; sown?(ok: boolean, season: number): void; fruit?(at: 'grows' | 'snip' | 'plop' | 'bear' | 'eaten'): void; year?(): Promise<void> | void; /** she stands in front of the screen with the whole year behind her */ top?(): Promise<void> | void }
 
 type FruitAt = 'none' | 'tree' | 'moving' | 'bear' | 'gone';
 
@@ -71,9 +71,11 @@ export class Play {
   private readonly seed: Mesh;
   private carrying = false;
   private bedBusy = false;
-  private readonly iceNav: NavPiece;
+  readonly iceNav: NavPiece;
   private readonly tunnel: NavLink;
   private readonly vines: NavLink;
+  /** The way on, behind the screen. */
+  private readonly beyond: NavPiece;
   private run = 0;
   private readonly speed0: number;
   private readonly found = new Map<Sign, Sheet>();
@@ -84,7 +86,7 @@ export class Play {
   private ended = false;
 
   constructor(readonly ctx: SceneCtx, readonly p: Parts) {
-    const { faces } = p, g = (this.g = stage(ctx, { warm: '春夏秋冬椿榎楸柊林休椛木人花水氷今雪葉中石', signs: 60 }));
+    const { faces } = p, g = (this.g = stage(ctx));
     this.speed0 = ctx.player.speed;
     // ---- writing
     const w = new Writing(ctx, 78);
@@ -134,6 +136,7 @@ export class Play {
     this.iceNav = ctx.nav.area(pondFloor(), (x, z) => (shore(x, z) > 0.12 ? land(x, z) : isle(x, z) < 1.05 ? Math.max(WATER, land(x, z)) : WATER), { on: false });
     this.tunnel = ctx.nav.link([AT.cave[0], land(AT.cave[0], -2.9), -2.95], [-7.35, LEDGE, -6.4], { kind: 'ride', seconds: 2, on: false });
     this.tunnel.run = (who, back) => this.through(who as { pos: Vector3; yaw: number; gait: number; walked: number }, back);
+    this.beyond = ctx.nav.area([[AT.screen[0] - 1.3, -9.7], [AT.screen[0] + 1.3, -9.7], [AT.screen[0] + 1.1, -12.4], [AT.screen[0] - 1.1, -12.4]], TOP, { on: false });
     this.vines = ctx.nav.link([AT.vines[0], LEDGE, AT.vines[2] + 0.75], [AT.vines[0], TOP, AT.vines[2] - 0.95], { kind: 'climb', seconds: 2.4, on: false });
     ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.place() === 'T' && solved(this.s), use: () => this.leave() });
     ctx.onUpdate((dt) => this.update(dt));
@@ -269,6 +272,8 @@ export class Play {
     const c = this.ctx, p = c.player, t0 = c.time, near = () => Math.hypot(p.pos.x - x, p.pos.z - z) < r && Math.abs(p.pos.y - y) < 1.2;
     await c.until(() => near() || (!p.walking && c.time - t0 > 0.7)); return near() && !c.gone;
   }
+  /** She stands at this tree, or is on her way there. */
+  near(q: Quarter): Promise<boolean> { return this.arrive(...STAND[q]); }
   private async hang(q: Quarter, item: string, sheet: Sheet): Promise<void> {
     const w = game.bag.glyph(item), g = this.g, at = plateAt(q);
     if (!YEAR.includes(w as Sign)) { await this.other(q, w, sheet); return; }
@@ -323,7 +328,7 @@ export class Play {
     await c.tween(0.42, (k) => { m.position.set(lerp(a.x, b[0], k), lerp(a.y, b[1], k) + Math.sin(k * Math.PI) * 0.12, lerp(a.z, b[2], k)); m.rotation.z = 0.3 + k * 2.1; m.scale.setScalar(1 - 0.78 * k); }, ease.in);
     this.text.tag.set('氷'); audio.sfx('fuse'); m.visible = false; this.crystalAt = 'none';
     await c.wait(0.12); this.move({ do: 'mark' }, [AT.tag[0], WATER, AT.tag[2] - 0.6]);
-    void c.cam.play('main', 1.2); await c.wait(1.2);
+    this.show('main', 3); await c.wait(1.2);
   }
 
   // ───────────────────────────────────────── leaves
@@ -421,7 +426,7 @@ export class Play {
     const frozen = ice(this.s), way = curve(frozen ? ROLL : ROLL.slice(0, 4), frozen ? 90 : 40), len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]));
     const L = len[len.length - 1], at = new Vector3(), last = new Vector3(m.position.x, 0, m.position.z), sec = frozen ? 5.4 : 1.5, spin = new Object3D(); spin.quaternion.copy(m.quaternion);
     const axis = new Vector3(), turn = spin.quaternion.clone();
-    audio.sfx('roll'); if (frozen) { c.cam.target = this.fruitPos; void c.cam.play('roll', 1.0); }
+    audio.sfx('roll'); if (frozen) { c.cam.target = this.fruitPos; void c.cam.play('roll', 1.0); } else this.show('main', 6, 0.8);
     await c.tween(sec, (k) => {
       const d = L * (frozen ? 1 - Math.pow(1 - k, 1.7) : k * k * (0.55 + 0.45 * k)); let i = 1; while (i < len.length - 1 && len[i] < d) i++; const t = clamp((d - len[i - 1]) / (len[i] - len[i - 1] || 1), 0, 1);
       at.set(lerp(way[i - 1][0], way[i][0], t), 0, lerp(way[i - 1][2], way[i][2], t)); at.y = (shore(at.x, at.z) > 0 ? Math.max(land(at.x, at.z), WATER) : lerp(Math.max(land(at.x, at.z), WATER), WATER, smoothstep(0, -0.5, shore(at.x, at.z)))) + 0.66;
@@ -430,7 +435,7 @@ export class Play {
     }, ease.linear);
     if (frozen) {
       m.position.set(...this.bearSide()); this.fruitPos.pos.copy(m.position); audio.sfx('knock', { pitch: -4 });
-      this.fruitAt = 'bear'; this.move({ do: 'fruit' }, null); this.ears.fruit?.('bear'); await c.wait(1.6); c.cam.target = c.player; void c.cam.play('main', 1.8);
+      this.fruitAt = 'bear'; this.move({ do: 'fruit' }, null); this.ears.fruit?.('bear'); await c.wait(1.6); c.cam.target = c.player; this.show('main', 2, 1.8);
     } else {
       // plop. It bobs up once, looks at her, and sinks
       audio.sfx('splash'); c.after(0.5, () => audio.sfx('bubble')); this.ears.fruit?.('plop'); const x = m.position.x, z = m.position.z;
@@ -445,9 +450,9 @@ export class Play {
 
   private floors(): void {
     const n = this.ctx.nav;
-    n.area([[-6.0, 11.6], [-5.9, 8.3], [-5.55, 6.6], [-4.6, 5.65], [-3.3, 5.45], [-1.6, 5.7], [0.8, 5.8], [3.1, 5.2], [4.8, 3.4], [5.45, 1.1], [5.55, -1.4], [5.1, -3.3], [7.5, -3.7], [10, -3.2], [12, -2.7], [13.4, -2.0], [13.8, 6], [13.6, 11.6]], land);
+    n.area([[-6.7, 11.6], [-6.45, 9.0], [-6.2, 8.0], [-5.75, 6.7], [-4.7, 5.6], [-3.3, 5.45], [-1.6, 5.7], [0.8, 5.8], [3.1, 5.2], [4.8, 3.4], [5.45, 1.1], [5.55, -1.4], [5.1, -3.3], [7.5, -3.7], [10, -3.2], [12, -2.7], [13.4, -2.0], [13.8, 6], [13.6, 11.6]], land);
     n.area(Array.from({ length: 14 }, (_, i): V2 => { const a = (i / 14) * Math.PI * 2; return [AT.islet[0] + Math.cos(a) * 1.55, AT.islet[2] + Math.sin(a) * 1.12]; }), land);
-    n.area([[-9.0, -2.4], [-8.95, 1.4], [-9.2, 3.9], [-9.95, 6.0], [-10.9, 8.6], [-14.0, 9.4], [-14.0, -1.4], [-12.8, -2.5], [-11.0, -2.85], [-10.7, -3.1], [-9.2, -3.1]], land);
+    n.area([[-9.0, -2.4], [-8.95, 1.4], [-9.2, 3.9], [-9.95, 6.0], [-10.75, 9.6], [-14.0, 10.2], [-14.0, -1.4], [-12.8, -2.5], [-11.0, -2.85], [-10.7, -3.1], [-9.2, -3.1]], land);
     n.area([[-7.75, -7.2], [-7.7, -5.55], [-4, -5.7], [0, -5.8], [4, -5.45], [8, -4.95], [11, -4.4], [13.4, -3.8], [13.4, -7.4], [8.2, -8.9], [6.6, -7.7], [4.2, -7.5], [2.6, -7.9], [0.8, -7.65], [-1.2, -8.1], [-3.2, -8.0], [-4.8, -9.0], [-6.5, -8.6]], LEDGE);
     n.area([[-3.4, -9.95], [-3.2, -9.35], [0.8, -8.95], [4.6, -8.9], [6.2, -9.3], [6.2, -9.95]], TOP);
     const f = this.p.faces;
@@ -463,6 +468,20 @@ export class Play {
   }
   private skyWait = 0;
   private floor = 0;
+  private view = 'main';
+  private up = false;
+  private lookT = 0;
+  /** Something is being shown: the camera stays where it is until this moment. */
+  hold = 0;
+  /** A closer look where there is something small to see. */
+  private camera(dt: number, x: number, y: number, z: number): void {
+    const c = this.ctx, s = this.s, T = y > TOP - 1; if (c.cam.target !== c.player || c.time < this.hold) return;
+    const want = T ? (solved(s) ? this.view : 'main') : !s.got && Math.hypot(x - AT.plate[0], z - AT.plate[2]) < 3.4 ? 'plate' : x > 4.4 && x < 10.6 && z < 3.9 && z > -4 && y < 2 && s.got.includes('春') && s.fruit === 'tree' ? 'bed' : 'main';
+    if (want === this.view) { this.lookT = 0; return; }
+    this.lookT += dt; if (this.lookT > 0.35 && !c.cam.moving) { this.lookT = 0; this.view = want; void c.cam.play(want, 1.7); }
+  }
+  /** Shows something for a while, then goes back by itself. */
+  show(shot: string, seconds: number, glide = 1.4): void { this.hold = this.ctx.time + seconds; this.view = shot; void this.ctx.cam.play(shot, glide); }
   private update(dt: number): void {
     if (!this.opened) return;
     const c = this.ctx, p = c.player, x = p.pos.x, y = p.pos.y, z = p.pos.z;
@@ -471,6 +490,9 @@ export class Play {
     if (this.carrying) { const s = this.seed; s.position.set(p.pos.x + Math.sin(p.yaw) * 0.36, p.pos.y + 0.60 + Math.sin(c.time * 6) * 0.01 * p.gait, p.pos.z + Math.cos(p.yaw) * 0.36); s.rotation.set(0, p.yaw, 0); }
     if (this.crystalAt === 'rest') { const m = this.crystal, k = 1 + 0.10 * Math.sin(c.time * 2.4); m.scale.setScalar(k); m.rotation.z = 0.3 + c.time * 0.35; }
     const f = y > TOP - 1 ? TOP : y > 1.7 && z < -4 ? LEDGE : 0; if (f !== this.floor && Math.abs(y - f) < 0.2) { this.floor = f; this.g.mark('floor', f); }
+    this.camera(dt, x, y, z);
+    if (this.folded && z < AT.screen[2] - 0.9 && y > TOP - 1 && !this.ended) void this.leave();
+    if (y > TOP - 0.3 && !this.up && !p.walking && solved(this.s) && !this.ended) { this.up = true; this.view = 'top'; void this.ears.top?.(); }
     // the sky belongs to the quarter she stands in
     const q = quarterOf(x, y, z);
     if (q !== this.under) { this.skyWait += dt; if (this.skyWait > 0.5) { this.skyWait = 0; const a = seasonsOf(this.s.t); const other = a[q] !== a[this.under]; this.under = q; if (other && !solved(this.s)) { this.p.sea.run([x, y + 3, -12], { sky: num(a[q]) }); this.weather(2.4); } else if (other) this.weather(2.4); } } else this.skyWait = 0;
@@ -482,16 +504,18 @@ export class Play {
   /** The fourth season. */
   private async year(): Promise<void> {
     const c = this.ctx, g = this.g; g.goal(null);
-    void c.cam.play('all', 4); await c.wait(1.2); audio.cue('solved');
+    this.show('all', 9.5, 4); await c.wait(1.2); audio.cue('solved');
     this.p.sea.run([AT.screen[0], TOP + 2, AT.screen[2] - 3], { sky: GOLD }); audio.sfx('flood'); this.weather(3);
-    void this.ears.year?.(); await c.wait(6.5);
-    if (this.place() !== 'T') void c.cam.play('main', 3);
+    void this.ears.year?.();
   }
-  /** She has climbed up. The screen folds open. */
-  async leave(): Promise<void> { if (this.ended) return; this.ended = true; await this.unfold(); await this.g.next(); }
+  /** On, through the open screen. */
+  async leave(): Promise<void> {
+    if (this.ended) return; this.ended = true; const c = this.ctx, p = c.player; await this.unfold(); (p as Courier).settle('stand');
+    await Promise.race([p.walkTo([AT.screen[0], TOP, AT.screen[2] - 1.9]), c.wait(2.2)]); await this.g.next();
+  }
   private folded = false;
   async unfold(): Promise<void> {
-    if (this.folded) return; this.folded = true; const c = this.ctx; audio.sfx('creak'); audio.sfx('open');
+    if (this.folded) return; this.folded = true; const c = this.ctx; this.beyond.on = true; this.g.goal('The screen is open.'); audio.sfx('creak'); audio.sfx('open');
     // two and two: each pair closes like a book and moves to its side
     await c.tween(2.2, (k) => { this.p.panels.forEach((m, i) => { const a = panelAt(i), side = i < 2 ? 1 : -1, inner = i === 1 || i === 2, t = ease.inOut(k), turn = (i % 2 ? 1 : -1) * lerp(PANEL.turn, 1.36, t), edge = AT.screen[0] + side * (PANEL.w * 2 * Math.cos(PANEL.turn) + 0.15), w = (PANEL.w / 2) * Math.cos(turn); m.rotation.y = turn; m.position.set(lerp(a.at[0], edge - side * w * (inner ? 3 : 1), t), a.at[1], a.at[2]); }); }, ease.linear);
   }

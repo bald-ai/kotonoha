@@ -165,7 +165,7 @@ export async function meadow(k: Kit, breathe: () => Promise<void>): Promise<void
   for (const [x, z, q] of [[-7.0, -5.7, 0.44], [7.7, -5.5, 0.5], [8.5, -5.6, 0.36], [1.0, -7.4, 0.44], [6.0, -7.6, 0.40], [13.2, -4.6, 0.6]] as const) bush(k, r, P(x, LEDGE, z), q);
   await breathe();
   // snow that has slid together
-  for (const [x, y, z, a, b] of [[-3.0, -9, 9.9, 1.4, 0.34], [4.4, -9, 9.7, 1.7, 0.36], [9.8, -9, 8.4, 1.5, 0.34], [7.0, -9, -3.6, 1.2, 0.3], [11.8, -9, -3.3, 1.4, 0.4], [-9.4, -9, -2.9, 0.8, 0.3], [-13.0, -9, 2.6, 1.0, 0.3], [-6.4, LEDGE, -7.4, 1.0, 0.26], [0.4, LEDGE, -7.6, 1.3, 0.26], [8.4, LEDGE, -7.0, 1.4, 0.3], [-2.4, TOP, -9.4, 0.9, 0.22], [5.2, TOP, -9.2, 0.9, 0.22]] as const) { const Y = y < -1 ? land(x, z) : y, p = g.ico(1, 3, { kind: 'snow', color: '#f7fafe', line: 'thin' }).noise(0.18, 1.3, x * 7).scale(a, b, a * 0.55).move(x, Y, z); g.sea(p, { c: [null, null, null, '#f7fafe'], root: P(x, Y - b * 0.6, z), wait: 0.1 + r() * 0.2 }); }
+  for (const [x, y, z, a, b] of [[-3.0, -9, 9.9, 1.4, 0.34], [4.4, -9, 9.7, 1.7, 0.36], [9.8, -9, 8.4, 1.5, 0.34], [7.0, -9, -3.6, 1.2, 0.3], [11.8, -9, -3.3, 1.4, 0.4], [-9.4, -9, -2.9, 0.8, 0.3], [-13.0, -9, 2.6, 1.0, 0.3], [-6.4, LEDGE, -7.4, 1.0, 0.26], [0.4, LEDGE, -7.6, 1.3, 0.26], [8.4, LEDGE, -7.0, 1.4, 0.3], [-2.4, TOP, -9.4, 0.9, 0.22], [5.2, TOP, -9.2, 0.9, 0.22]] as const) { const Y = y < -1 ? land(x, z) : y, p = g.ico(1, 2, { kind: 'snow', color: '#f7fafe', line: 'thin' }).noise(0.18, 1.3, x * 7).smooth(60).scale(a, b, a * 0.55).move(x, Y, z); g.sea(p, { c: [null, null, null, '#f7fafe'], root: P(x, Y - b * 0.6, z), wait: 0.1 + r() * 0.2 }); }
 }
 function bush(k: Kit, r: Rng, at: V3, q: number): void {
   const id = k.g.newId(), z = undefined; void z;
