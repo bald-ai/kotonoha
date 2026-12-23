@@ -113,5 +113,5 @@ export function snowOnMachine(F: Frost, at: At): void {
   // along the arm: this is what hides the word on it
   for (let i = 0; i < 7; i++) { const t = i / 6, p = at('armB', [1.42, 2.25 - t * 2.35, 0.05]); blob([p[0] - 0.06, p[1] + 0.13, p[2] + 0.13], 0.72, 0.48 + 0.12 * Math.sin(i * 2.2), 0.62, G.arm); }
   { const p = at('hand', [1.42, -1.05, 0.05]); blob([p[0] + 0.05, p[1] + 0.20, p[2]], 0.85, 0.42, 0.8, G.arm); }
-  { const p = at('chest', [-0.72, 4.64, 1.12]); blob([p[0] - 0.02, p[1] + 0.05, p[2] + 0.02], 0.66, 0.60, 0.34, G.badge); blob([p[0] + 0.06, p[1] - 0.22, p[2] + 0.06], 0.44, 0.30, 0.26, G.badge); }
+  { const p = at('chest', [-0.72, 4.64, 1.12]); for (const [x, y, z, w, h, d, t] of [[-0.05, 0.13, 0.03, 0.70, 0.36, 0.30, 0.10], [-0.14, -0.07, 0.04, 0.42, 0.34, 0.26, -0.25], [0.17, 0.05, 0.06, 0.30, 0.24, 0.22, 0.3], [-0.24, -0.24, 0.05, 0.17, 0.26, 0.16, 0.1]] as const) blob([p[0] + x * S, p[1] + y * S, p[2] + z * S], w, h, d, G.badge, t); } // stuck to the plate, not a ball: one corner of the plate looks out
 }

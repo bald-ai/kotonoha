@@ -105,7 +105,7 @@ export class Orders {
   private take(t: Thing, from: V3): void {
     const m = this.m; if (this.tray.length >= 6) { audio.sfx('wrong', { gain: 0.5 }); void m.chika.play('shake'); return; }
     if (m.hand && !m.carries('tray')) this.onEmptyHands?.();
-    if (!m.carries('tray')) m.carry({ kind: 'tray', id: 'tray', up: 0.50, ahead: 0.44, follow: (x, y, z, a) => this.layout(x, y, z, a) });
+    if (!m.carries('tray')) m.carry({ kind: 'tray', id: 'tray', up: 1.25, ahead: 0.06, wide: 0.36, /* over her head: whoever has to count must see the cups, from behind, too */ follow: (x, y, z, a) => this.layout(x, y, z, a) });
     const item = this.goods.add(t.kind, from, { size: t.size ? SCALE[t.size] : 1 }); this.tray.push({ t, item }); this.moving.add(item); m.place();
     const s = this.slots[this.tray.length - 1]; audio.sfx('tray', { pitch: this.tray.length }); void item.hop([s.x, s.y - 0.03, s.z], 0.45, 0.35).then(() => { this.moving.delete(item); });
     // Moka half wakes and names it. A second one of the same only gets a nod

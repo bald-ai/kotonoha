@@ -52,7 +52,7 @@ function signs(ctx: SceneCtx, m: Crew, l: land.Land): void {
   const T = [['川', 'かわ', 'カワ'], ['月', 'つき', 'ツキ'], ['山', 'やま', 'ヤマ']] as const, g = m.g;
   ([['sign1', l.sign1, 0.06], ['sign2', l.sign2, 0.1]] as const).forEach(([id, b, yaw], n) => {
     T.forEach((col, c) => col.forEach((t, r) => { const f = b.faces[`r${r}c${c}`], w = g.sign({ id: `${id}.${c}${r}`, where: `${id}.${c}`, text: t, at: [f.at[0], f.at[1], f.at[2] + 0.02], size: r === 0 ? 0.50 : 0.34, yaw, style: 'paint', color: r === 0 ? '#f3e9d2' : r === 1 ? '#9fc4e8' : '#ffc46a' }); if (n) l.late.push((on) => w.opacity(on ? 1 : 0)); }));
-    T.forEach((col, c) => { const f = b.faces[`r1c${c}`], w = col[2]; ctx.interact({ id: `${id}:${c}`, at: [f.at[0], f.at[1], f.at[2] + 0.05], r: 0.52, stand: [f.at[0], f.at[2] + 1.5], quiet: true, sign: w, priority: 0.1, when: () => (n === 0 ? !m.is('go') : m.is('out')) && !m.busy, use: async () => {
+    T.forEach((col, c) => { const f = b.faces[`r1c${c}`], w = col[2]; ctx.interact({ id: `${id}:${c}`, at: [f.at[0], f.at[1], f.at[2] + 0.05], r: 0.52, stand: [f.at[0], f.at[2] + 1.5], quiet: true, under: true, sign: w, priority: 0.1, when: () => (n === 0 ? !m.is('go') : m.is('out')) && !m.busy, use: async () => {
       m.her.lookAt([f.at[0], f.at[1], f.at[2]]); for (const ch of w) { audio.beat(ch, 0.8); await ctx.wait(0.2); } g.confirm(w, id, { at: [f.at[0], f.at[1] + 1.1, f.at[2] + 0.1] }); if (m.is('night')) void ctx.reveal.flood(n === 0 ? C.sign1 : C.sign2, [f.at[0], f.at[1], f.at[2]], { seconds: 1.6, reach: 5 }); await ctx.wait(0.8); m.her.lookAt(null); } }); });
   });
 }

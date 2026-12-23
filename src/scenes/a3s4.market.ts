@@ -23,7 +23,7 @@ import type { Giant } from './a3s4.karel';
 import { land } from './a3s4.town';
 import { gift } from './a3s4.gift';
 
-export type Carried = { kind: 'board' | 'lamp' | 'gift' | 'tray' | 'paper'; id: string; /** Follows her every frame: middle of what she holds. */ follow: (x: number, y: number, z: number, yaw: number) => void; /** Metres above her feet. */ up: number; ahead?: number };
+export type Carried = { kind: 'board' | 'lamp' | 'gift' | 'tray' | 'paper'; id: string; /** Follows her every frame: middle of what she holds. */ follow: (x: number, y: number, z: number, yaw: number) => void; /** Metres above her feet. */ up: number; ahead?: number; /** Held up over her head with both arms: half its width. */ wide?: number };
 export interface Pack { L: Lights; letters: LampLetters; fir: Fir; cast: Cast; close: CloseUp }
 
 export class Market implements Pack {
@@ -122,8 +122,8 @@ export class Market implements Pack {
 
   // ───────────────────────────────────────── carrying one thing
 
-  carry(c: Carried): void { this.hand = c; this.her.settle('carry'); this.place(); }
-  drop(): Carried | null { const c = this.hand; this.hand = null; this.her.settle('stand'); return c; }
+  carry(c: Carried): void { this.hand = c; if (c.wide) this.her.span = c.wide; this.her.settle(c.wide ? 'aloft' : 'carry'); this.place(); }
+  drop(): Carried | null { const c = this.hand; this.hand = null; if (c?.wide) this.her.span = 0.085; this.her.settle('stand'); return c; }
   carries(kind: Carried['kind'], id?: string): boolean { return this.hand?.kind === kind && (id === undefined || this.hand.id === id); }
   place(): void { const c = this.hand; if (!c) return; const p = this.her.pos, a = this.her.yaw, d = c.ahead ?? 0.26; c.follow(p.x + Math.sin(a) * d, p.y + this.her.air + c.up, p.z + Math.cos(a) * d, a); }
 

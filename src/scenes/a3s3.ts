@@ -41,7 +41,7 @@ export default defineScene({
   async start(ctx) {
     const { p, play, mend } = here.get(ctx)!, { g, chika, k } = p; ctx.reveal.set(C.ground, 1); ctx.reveal.set(C.town, 1); play.restore(); mend.restore(); void k;
     if (!play.is('beats')) { audio.hush(0, 0.6); ctx.cam.cut(play.is('hollow') ? 'hush' : play.is('card') ? 'walk' : 'main'); } else audio.hush(1, 0.5);
-    if (play.is('card')) chika.place([P.robot[0] - 3.6, 0, P.robot[2] + 5.6], 0.4);
+    if (play.is('card')) chika.place([P.robot[0] - 3.4, 0, P.robot[2] + 2.9], 0.4);
     await ctx.opened;
     if (!play.is('card')) await arrive(ctx, p, play); else if (!play.is('beats')) chika.settle('stand');
     void g;
@@ -51,6 +51,6 @@ export default defineScene({
 
 /** R0: no wind, no step, no sound. Chika goes on tiptoe, says what it is, very quietly, and waits. */
 async function arrive(ctx: SceneCtx, p: Parts, play: Play): Promise<void> {
-  const { g, chika, taro } = p; play.mark('card'); void g.card().then(() => g.tell('s33.arrive', { high: true })); chika.speed = 1.4; void chika.walkTo([P.robot[0] - 3.4, 0, P.robot[2] + 5.4]).then(async () => { await chika.turnTo([P.robot[0], P.robot[2]] as never); void chika.play('peer' as never); chika.settle('stand'); void play.chika.say({ text: 'ロボット…' }, { hold: 1.4 }); void chika.play('point', { speed: 0.7 }); await ctx.wait(1.8); chika.lookAt(play.her); }); await ctx.wait(3.4);
+  const { g, chika, taro } = p; play.mark('card'); void g.card().then(() => g.tell('s33.arrive', { high: true })); chika.speed = 1.4; void chika.walkTo([P.robot[0] - 3.4, 0, P.robot[2] + 2.9]) /* behind the barks, not on them */.then(async () => { await chika.turnTo([P.robot[0], P.robot[2]] as never); void chika.play('peer' as never); chika.settle('stand'); void play.chika.say({ text: 'ロボット…' }, { hold: 1.4 }); void chika.play('point', { speed: 0.7 }); await ctx.wait(1.8); chika.lookAt(play.her); }); await ctx.wait(3.4);
   if (!play.busy && ctx.cam.shot === shots.main) void ctx.cam.play('walk', 3.4); void taro;
 }

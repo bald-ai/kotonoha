@@ -123,6 +123,9 @@ export class Cabin {
   async press(k: Key): Promise<void> {
     const { m } = this, { ctx, chika } = m; if (m.busy) return; this.calling = 0;
     if (!m.is('lit')) { // nobody at home: a dull knock; the snow on her cap slides
+      if (k === 'light') { // the blade falls back, and the lamp over her tries, twice. Something else has to burn first
+        const { car } = m; this.board.knife(true, 0.12); await ctx.wait(0.16); for (const q of [0.42, 0.2]) { audio.sfx('relay', { gain: 0.6, pitch: q > 0.3 ? 0 : -4 }); await ctx.tween(0.2, (u) => { car.lamp = q * Math.sin(u * Math.PI); }); await ctx.wait(0.09); } car.lamp = 0; this.board.knife(false, 0.3);
+      }
       audio.sfx('knock', { pitch: -4 }); void chika.play('nod'); await ctx.tween(0.55, (q) => { this.cap.rotation.z = Math.sin(q * Math.PI * 2) * 0.14 * (1 - q); this.cap.position.y = chika.pos.y + chika.top - 0.02 - 0.02 * Math.sin(q * Math.PI); }); return;
     }
     const knob: Knob = k === 'paper' || k === 'open' || k === 'shut' ? 'door' : k; if (knob !== 'door') { m.g.saw(LABEL[knob], 'car'); void m.spell(this.board.lamps[knob]); }
