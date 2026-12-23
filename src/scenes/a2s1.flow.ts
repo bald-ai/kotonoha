@@ -160,6 +160,8 @@ export class Flow {
     for (const [i, p] of AT.posts.entries()) ctx.interact({ id: `post${i}`, at: [p[0], 2.4, p[2]], r: 1.5, remote: true, priority: -0.2, when: can(3, 9), use: () => this.bridge() });
     ctx.interact({ id: 'logs', at: { pos: new Vector3(-6.2, 0.4, -2.8) }, lift: 0, r: 2.6, remote: true, when: () => this.state === 6 && !this.busy, use: () => this.bow() });
     ctx.interact({ id: 'heron', at: this.heron, lift: 0.9, r: 0.6, remote: true, priority: -0.1, when: can(3, 9), use: async () => { this.heron.pose = 'tuck'; audio.sfx('crow', { gain: 0.3, pitch: -4 }); await ctx.wait(1.6); this.heron.pose = 'stand'; } });
+    // the island with the open eye: it blinks, very slowly, and something in there hums
+    ctx.interact({ id: 'kame.up', at: [ISLE.at[0], 4.4, ISLE.at[2]], r: 3.4, remote: true, quiet: true, priority: -0.3, when: can(9, 9), use: async () => { const t = this.turtle; audio.sfx('purr', { pitch: -14 }); t.tilt = 0.14; t.lid = 0.1; await ctx.wait(0.8); t.lid = 1; await ctx.wait(0.5); t.tilt = 0; } });
     ctx.interact({ id: 'way.up', at: [AT.up[0], 2.0, AT.up[2]], r: 1.7, remote: true, priority: 0.3, sign: '川上', when: can(9, 9), use: () => this.upstream() });
     ctx.interact({ id: 'way.down', at: [AT.down[0], 0.85, AT.down[2]], r: 1.0, remote: true, priority: 0.3, sign: '川下', when: can(9, 9), use: () => this.downstream() });
   }

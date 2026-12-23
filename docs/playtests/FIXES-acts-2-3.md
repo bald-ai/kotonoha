@@ -25,7 +25,7 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 |---|---|---|
 | "The red gate" is white (GATE-GIFT row 5) | game | "the small gate" |
 | The strip lies on the sign it talks about | game | above the board |
-| A click on the tortoise that has risen does nothing | game | left: the way on is marked, she is part of the sky by then |
+| A click on the tortoise that has risen does nothing | game | It blinks, very slowly, and hums |
 
 ## II-2
 
