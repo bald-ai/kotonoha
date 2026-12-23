@@ -16,7 +16,7 @@ export function rock(n: N, r: Rng, o: RockOpts = {}): void {
     const k = 1 + 0.16 * noise3(p[0] * 1.7 + s, p[1] * 1.7, p[2] * 1.7, 3); p[0] *= k; p[1] *= k; p[2] *= k;
     for (const [c, d] of cuts) { const e = p[0] * c[0] + p[1] * c[1] + p[2] * c[2] - d; if (e > 0) { p[0] -= c[0] * e * 0.92; p[1] -= c[1] * e * 0.92; p[2] -= c[2] * e * 0.92; } }
   };
-  const part = n.g.ico(1, R > 0.35 ? 3 : 2, { color: col, kind: 'stone' }).warp(shape).smooth(24).scale(R * S[0], R * S[1], R * S[2]).move(0, R * S[1] * 0.62, 0);
+  const part = n.g.ico(1, R > 0.95 ? 3 : 2, { color: col, kind: 'stone' }).warp(shape).smooth(24).scale(R * S[0], R * S[1], R * S[2]).move(0, R * S[1] * 0.62, 0);
   const top = R * S[1] * 1.45, m = PAL.moss;
   if (moss > 0 && n.season !== 'winter') part.tint((x, y, z) => { const k = y / top + noise3(x * 2.2 / R, y * 2, z * 2.2 / R, 9) * 0.28; return k > 1.05 - moss * 0.55 ? m[k > 1.2 - moss * 0.5 ? 2 : 0] : undefined; });
   part.shade(0.45, 1);

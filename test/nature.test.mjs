@@ -11,7 +11,7 @@ const PLANTS = [
   ['bamboo', (n) => n.bamboo([0, 0], { seed: 2 }), 4500], ['willow', (n) => n.willow([0, 0], { seed: 2 }), 7500], ['cherry', (n) => n.cherry([0, 0], { seed: 2 }), 8500], ['plum', (n) => n.plum([0, 0], { seed: 2 }), 2600], ['persimmon', (n) => n.persimmon([0, 0], { seed: 2 }), 7000],
   ['fir', (n) => n.fir([0, 0], { seed: 2 }), 1700], ['far fir', (n) => n.fir([0, 0], { seed: 2, far: true }), 330],
   ['森', (n) => n.kiGroup([0, 0], 3, { seed: 2 }), 13000], ['timber', (n) => n.timber([0, 0, 0], [4, 1, 0], 0.3, { seed: 2 }), 700], ['stump', (n) => n.stump([0, 0], { seed: 2 }), 500],
-  ['山', (n) => n.yama([0, 0], { seed: 2 }), 6500], ['ridge', (n) => n.ridge([0, 0], { seed: 2, trees: 30 }), 1200], ['cliff', (n) => n.cliff([0, 0], { seed: 2 }), 1500], ['cloud', (n) => n.cloud([0, 0], { seed: 2 }), 80],
+  ['山', (n) => n.yama([0, 0], { seed: 2 }), 6500], ['ridge', (n) => n.ridge([0, 0], { seed: 2, trees: 30 }), 1300], ['cliff', (n) => n.cliff([0, 0], { seed: 2 }), 1500], ['cloud', (n) => n.cloud([0, 0], { seed: 2 }), 80],
 ];
 const farOf = (n) => n.farG;
 const sum = (n) => { const h = (a, k) => { let s = 0; for (let i = 0; i < k; i++) s = (s * 31 + Math.round(a[i] * 1000)) | 0; return s; }; return [h(farOf(n).pos, farOf(n).nv * 3), h(n.g.pos, n.g.nv * 3), h(n.ink.pos, n.ink.nv * 4), h(n.leaf.pos, n.leaf.n * 4), h(n.needle.pos, n.needle.n * 4)].join(); };

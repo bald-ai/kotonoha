@@ -6,10 +6,12 @@ import { circle } from '../kit/geo';
 import { defineScene } from '../core/scene';
 import { MOODS } from '../core/mood';
 import { params } from '../core/params';
-import { Nature, Water, type Season } from '../kit/nature';
+import { afloat, birds, fireflies, Nature, Water, type Season } from '../kit/nature';
 import type { SceneCtx } from '../core/scene';
 
-const item = params.get('item') ?? 'pine', seed = Number(params.get('seed') ?? 1), season = (params.get('season') ?? 'autumn') as Season;
+/** What to show; the sheet tool changes window.NATURE_ITEM and reopens the scene, so one browser does a whole sheet. */
+const want = () => (window as unknown as { NATURE_ITEM?: { item: string; seed: number; season: Season } }).NATURE_ITEM ?? { item: params.get('item') ?? 'pine', seed: Number(params.get('seed') ?? 1), season: (params.get('season') ?? 'autumn') as Season };
+let seed = 1;
 type Item = { frame: [number, number]; look: number; pitch?: number; build: (n: Nature, ctx: SceneCtx, w: Water) => void; bare?: boolean };
 const ITEMS: Record<string, Item> = {
   pine: { frame: [8, 7], look: 2.9, build: (n) => { n.pine([0, 0], { h: 5.4, seed }); } },
@@ -31,21 +33,24 @@ const ITEMS: Record<string, Item> = {
   persimmon: { frame: [7, 6.2], look: 2.4, build: (n) => { n.persimmon([0, 0], { h: 4.6, seed }); } },
   wood: { frame: [9, 6], look: 1.4, build: (n) => { n.stump([-2.6, 0.6], { seed }); n.stump([-1.5, 1.5], { r: 0.24, seed: 2 }); n.timber([-3.4, 0.35, -1], [0.4, 0.8, -1.4], 0.25, { seed: 3 }); n.ki([2, 0], { h: 4.2, seed, roots: true }); n.reeds([-0.2, 1.6], { seed }); n.reeds([0.9, 1.9], { seed: 4, h: 1.0 }); } },
   fir: { frame: [8, 5.4], look: 1.9, build: (n) => { n.fir([-1.9, 0], { h: 3.6, seed }); n.fir([0.6, -0.8], { h: 3.0, seed: seed + 1, snow: 0 }); for (let i = 0; i < 5; i++) n.fir([1.6 + i * 0.9, -2.4 - (i % 2)], { h: 2.2 + (i % 3) * 0.4, seed: seed + i, far: true }); } },
+  air: { frame: [14, 9], look: 2.6, pitch: 12, build: (n, ctx, w) => { const p = [[-8, 0.05, -2.4], [-2, 0.05, -0.4], [3, 0.05, -0.8], [8, 0.05, 1.8]] as const; w.river(p, 2.6); afloat(ctx, { path: p, count: 9, seconds: 60, width: 0.7 }); afloat(ctx, { path: [[-3, 1, -6], [4, 1.5, -8]], count: 6, rise: 5, seconds: 60, size: 0.2 }); birds(ctx, { from: [-9, 6.2, -5], to: [9, 6.8, -6], seconds: 7, size: 0.45, spread: 0.9 }); fireflies(ctx, { at: [-1, 0.9, 1.6], size: [9, 1.4, 2.5], count: 30 }); n.reeds([-3, 0.9], { seed }); n.reeds([2.2, 1.6], { seed: 3 }); n.willow([4.6, -2.8], { h: 4.6, seed: 2, season: 'summer' }); } },
   rocks: { frame: [7, 4.4], look: 0.8, build: (n) => { n.rock([-1.7, 0], { r: 0.95, seed }); n.rock([0.2, 0.7], { r: 0.45, seed: seed + 1 }); n.rock([0.9, -0.5], { r: 0.8, form: 'stand', seed: seed + 2 }); n.rock([2.5, 0.2], { r: 0.75, form: 'crag', seed: seed + 3 }); n.rock([-0.2, 1.6], { r: 0.7, form: 'slab', seed: seed + 4 }); } },
   grass: { frame: [7, 4.4], look: 0.8, build: (n) => { n.pampas([-1.8, 0], { seed }); n.pampas([-0.9, -0.5], { seed: seed + 1, h: 1.4 }); n.meadow([[-3, -1], [3, -1], [3, 2], [-3, 2]], 40, { seed, h: 0.34 }); n.tuft([1.6, 0], { h: 0.8, blades: 14, seed }); } },
 };
 
 export default defineScene({
   id: 'kit_nature', title: 'Nature kit', words: ['木'],
-  mood: { ...MOODS.autumnDay, leaves: 0, fogNear: 60, fogFar: 200, ...(season === 'winter' ? { snow: 0.85 } : {}) },
-  shots: { main: { look: [0, ITEMS[item]!.look, 0], yaw: 0, pitch: ITEMS[item]!.pitch ?? 13, frame: ITEMS[item]!.frame, parallax: 0 } },
+  mood: { ...MOODS.autumnDay, leaves: 0, fogNear: 60, fogFar: 200 },
+  shots: { main: { look: [0, 3, 0], yaw: 0, pitch: 13, frame: [8, 7], parallax: 0 } },
   spawns: { start: { at: [30, 0, 30] } },
   build(ctx) {
-    const it = ITEMS[item]!; if (!it.bare) { const g = ctx.geo(1); g.extrude(circle(9, 48), 0.4, { color: '#e6d8b4', kind: 'ground', word: ctx.ch('木') }).move(0, -0.4, 0); ctx.add(g); }
-    const w = new Water(ctx, { word: ctx.ch('木') });
-    const n = new Nature(ctx, { word: ctx.ch('木'), season, seed: 5 });
+    const q = want(), it = ITEMS[q.item]; seed = q.seed;
+    if (!it) throw new Error(`no such item: ${q.item}. Have: ${Object.keys(ITEMS).join(' ')}`);
+    if (!it.bare) { const g = ctx.geo(1); g.extrude(circle(9, 48), 0.4, { color: '#e6d8b4', kind: 'ground', word: ctx.ch('木') }).move(0, -0.4, 0); ctx.add(g); }
+    const w = new Water(ctx, { word: ctx.ch('木') }), n = new Nature(ctx, { word: ctx.ch('木'), season: q.season, seed: 5 });
     it.build(n, ctx, w); w.done();
-    const p = n.done(); (window as unknown as { NATURE: unknown }).NATURE = { tris: p.tris, solid: n.g.tris, leaf: n.leaf.tris, ink: n.ink.tris, needle: n.needle.tris };
+    const p = n.done(), o = window as unknown as Record<string, unknown>;
+    o.NATURE = { tris: p.tris, solid: n.g.tris, leaf: n.leaf.tris, ink: n.ink.tris, needle: n.needle.tris }; o.NATURE_SHOT = { look: [0, it.look, 0], frame: it.frame, pitch: it.pitch ?? 13 };
     ctx.nav.area([[28, 28], [32, 28], [32, 32], [28, 32]], () => 0);
   },
 });

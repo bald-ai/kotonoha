@@ -12,7 +12,7 @@
  * For something that must move, hide or grow by itself, give it its own Nature and keep what done() returns.
  */
 import { Mesh } from 'three';
-import { MAT } from '../../core/materials';
+import { farMaterial } from './far';
 import { clamp, Geo, lerp, rng, smoothstep, type Part, type Rng, type V2, type V3 } from '../geo';
 import type { SceneCtx } from '../../core/scene';
 import { Leaves } from './leaves';
@@ -57,7 +57,7 @@ export class NatureBase {
   done(o: { shadow?: boolean; /** the foot of a plant that will grow: see Planted.grow */ grow?: V3 } = {}): Planted {
     const tris = this.tris; let far: Mesh | null = null;
     if (this.farG.nv) { // not through ctx.add: it would stretch the shadow map over the whole horizon and blur every shadow near the player
-      far = new Mesh(this.farG.bake(), MAT.world); far.matrixAutoUpdate = far.matrixWorldAutoUpdate = false; this.ctx.scene.add(far);
+      far = new Mesh(this.farG.bake(), farMaterial()); far.matrixAutoUpdate = far.matrixWorldAutoUpdate = false; this.ctx.scene.add(far);
     }
     const p: Planted = { solid: this.g.nv ? this.ctx.add(this.g, o.shadow === undefined ? {} : { shadow: o.shadow }) : null, far, leaves: this.leaf.mesh(this.ctx), strokes: this.ink.mesh(this.ctx), needles: this.needle.mesh(this.ctx), tris, grow: () => { /* not asked for */ } };
     if (o.grow) p.grow = grower(this.ctx, p, o.grow);

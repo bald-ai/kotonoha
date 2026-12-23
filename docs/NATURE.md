@@ -1,6 +1,6 @@
 # NATURE.md: everything that grows, flows or lies about
 
-Code: `src/kit/nature/`. Look at the plants: `node src/kit/nature/demo/sheet.mjs --items pine,cherry@spring,plum@winter --looks ink,day,night --out /tmp/x.png` (every name in `ITEMS` of `src/scenes/_kit_nature.ts`).
+Code: `src/kit/nature/`. Look at the plants: `node src/kit/nature/demo/sheet.mjs --items pine,cherry@spring,plum@winter --looks ink,day,night --out /tmp/x.png` (one browser for the whole sheet) (every name in `ITEMS` of `src/scenes/_kit_nature.ts`).
 
 ```ts
 import { Nature, Water } from '../kit/nature';
@@ -15,7 +15,7 @@ One `Nature` for a whole scene is right. Every plant takes `seed, yaw, scale, wo
 
 | Call | What | Options | Triangles |
 |---|---|---|---|
-| `pine` 松 | crooked trunk, clouds of needles | `h lean arm boughs age` (arm: one long low bough, sign = side) | 8,000 |
+| `pine` 松 | crooked trunk, clouds of needles, cushions of snow in winter | `h lean arm boughs age` (arm: one long low bough, sign = side) | 6,000, winter 9,500 |
 | `ki` 木 | stands exactly like the sign | `h tint: red gold pine, width, dot, leafy, roots` | 3,600 |
 | `kiGroup(at, 2 or 3)` | 林, 森 | as `ki` | 7,000 / 11,000 |
 | `maple` | floating layers, fallen leaves | `h lean tint wide carpet dens` | 6,400 |
@@ -23,7 +23,7 @@ One `Nature` for a whole scene is right. Every plant takes `seed, yaw, scale, wo
 | `fir` 樅 | small broad winter tree, snow cushions; `far: true` costs 200 | `h far snow` | 1,100 |
 | `bamboo` 竹 `willow` 柳 | | `h stems spread` / `h lean strands` | 3,500 / 6,200 |
 | `cherry` 桜 `plum` 梅 `persimmon` 柿 | blossom in spring (plum also in winter), fruit in autumn and winter | `h lean white dens` / `h fruit` | 7,300 / 1,800 / 5,500 |
-| `rock` | | `r form: boulder slab stand crag, moss, color` | 1,300, 350 under r 0.35 |
+| `rock` | | `r form: boulder slab stand crag, moss, color` | 350, 1,300 over r 0.95 |
 | `timber(a, b, radius)` `stump` | dead wood | `stubs taper color` | 600 / 350 |
 | `tuft` `meadow(outline, count)` `reeds` `pampas` | brush strokes, sway | `h blades where` | 30 / 200 / 1,000 |
 | `yama` 山 | far mountain, faces +Z, always lit from the left | `w h snow` or `peaks: [[x, h], [x, h], [x, h]]` | 5,000 |
@@ -35,4 +35,6 @@ One `Nature` for a whole scene is right. Every plant takes `seed, yaw, scale, wo
 **Opening with the word.** `LeafOpts.grow`: the leaf is not there until its word is named, then opens as the flood passes.
 **Growing.** `const p = n.done({ grow: [x, y, z] }); p.grow(0..1)`: shoots up, fills out, opens its leaves; the shadow follows. One `Nature` per growing tree. For something richer, `Leaves.bake()`, `Strokes.bake()` and the materials are public.
 **Your own strokes.** `n.ink.line(points, width, { dark, dry, sway, color, tint, word })` costs nothing extra: it joins the same draw call.
+**Moving air.** `birds(ctx, { from, to, count, seconds })`, `fireflies(ctx, { at, size, count })` (night only), `afloat(ctx, { path, count, seconds })` paper lanterns on a river, with `rise` in the sky. One draw call each, nothing to update.
+**Mist.** The feet of `yama` and `ridge` dissolve into the mist, so let them hang below the horizon and never show their lower edge. Set `mood.fog` close to `skyLow`, or the mist shows as a pale patch against the sky.
 **Far things** (`yama ridge cloud geese`) skip the shadow map on purpose. If you add your own horizon with `ctx.add`, it stretches the shadow map and every shadow near the player goes soft.

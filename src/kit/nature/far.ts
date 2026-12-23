@@ -1,10 +1,15 @@
 /** The far landscape: the mountain that is already 山, ridges in the haze, bands of cloud. */
 import { clamp, curve, fbm2, lerp, mix, noise2, smoothstep, TAU, type Rng, type V2, type V3 } from '../geo';
+import type { RawShaderMaterial } from 'three';
+import { worldMaterial } from '../../core/materials';
 import type { NatureBase } from './nature';
 import { PAL } from './pal';
 import type { Water } from './water';
 
 type N = NatureBase;
+let haze: RawShaderMaterial | null = null;
+/** World surface whose foot dissolves into bare paper: mountains and ridges (kind rock) stand in mist, never on an edge. uv.y = 0 at the foot. */
+export const farMaterial = (): RawShaderMaterial => (haze ??= worldMaterial({ frag: 'if (kind == 16) { fog = max(fog, 1. - smoothstep(.02, .52, vUv.y + (nz.r - .5) * .30 + (nz.g - .5) * .10)); line *= smoothstep(.10, .42, vUv.y); }' }));
 const P = (x: number, y: number, z: number): V3 => [x, y, z];
 
 export interface YamaOpts { /** overall width and height in metres */ w?: number; h?: number; /** or say where the three summits are: [x, height] from left to right, in metres from the origin */ peaks?: readonly [V2, V2, V2]; /** 0 = no snow, 1 = half way down */ snow?: number; /** how far it bulges towards the viewer, share of the width */ depth?: number }
@@ -30,7 +35,7 @@ export function yama(n: N, r: Rng, o: YamaOpts = {}): void {
     };
     // two flanks: the right one is always the shaded one, whatever the hour. A printmaker decides that once.
     const deep = mix(PAL.mount[0], PAL.mount[1], r());
-    for (const sd of [0, 1]) n.g.sheet(cols / 2, rows, (u, v) => at(sd ? u : u - 1, Math.max(0.001, Math.pow(1 - v, 1.15))), { kind: 'stone', id }).gradient(sd ? mix(PAL.mountFoot, PAL.mount[1], 0.35) : PAL.mountFoot, sd ? mix(deep, '#16294f', 0.45) : mix(PAL.mount[0], '#7fa3c4', 0.18), 'y', 0.02, 0.62).shade(sd ? 0.62 : 1, sd ? 0.40 : 0.85);
+    for (const sd of [0, 1]) n.g.sheet(cols / 2, rows, (u, v) => at(sd ? u : u - 1, Math.max(0.001, Math.pow(1 - v, 1.15))), { kind: 'rock', id }).gradient(sd ? mix(PAL.mountFoot, PAL.mount[1], 0.35) : PAL.mountFoot, sd ? mix(deep, '#16294f', 0.45) : mix(PAL.mount[0], '#7fa3c4', 0.18), 'y', 0.02, 0.62).shade(sd ? 0.62 : 1, sd ? 0.40 : 0.85);
     // snow: tongues that run down the ribs, a torn lower edge
     if (sn > 0) {
       const low = (u: number) => clamp(sn * (0.34 + 0.36 * Math.pow(Math.abs(((u * 2.6 + s) % 1 + 1) % 1 * 2 - 1), 1.4) + 0.20 * noise2(u * 5 + s, 4) + 0.10 * noise2(u * 13 + s, 9)) * (ph < 0.8 ? 0.95 : 1), 0.05, 0.75), sid = n.g.newId();
@@ -42,12 +47,12 @@ export function yama(n: N, r: Rng, o: YamaOpts = {}): void {
   }
 }
 
-export interface RidgeOpts { w?: number; h?: number; color?: string; foot?: string; /** cedars standing on the skyline */ trees?: number; rough?: number }
+export interface RidgeOpts { w?: number; h?: number; /** how far the mist hangs down below the foot, metres (default 1.2 h) */ skirt?: number; color?: string; foot?: string; /** cedars standing on the skyline */ trees?: number; rough?: number }
 /** A hill range as a relief facing +Z: skyline, a soft fall to the foot, a fringe of trees. Stack two or three, each paler. */
 export function ridge(n: N, r: Rng, o: RidgeOpts = {}): void {
   const W = o.w ?? 50, H = o.h ?? 7, s = r() * 90, col = o.color ?? PAL.ridge[0], foot = o.foot ?? mix(col, '#efe6d2', 0.55), id = n.g.newId(), ro = o.rough ?? 1;
   const sky = (x: number) => { const e = smoothstep(0, 0.16, x / W + 0.5) * smoothstep(1, 0.84, x / W + 0.5); return H * (0.30 + 0.70 * e) * (0.62 + 0.55 * fbm2(x * 0.075 + s, s, 3, 5) + 0.10 * ro * fbm2(x * 0.42 + s, 2, 3, 8)); };
-  n.g.sheet(64, 6, (u, v) => { const x = (u - 0.5) * W, y = sky(x), t = 1 - v; return P(x, y * (1 - Math.pow(t, 1.25)) - H * 0.12 * t, H * 0.9 * t + H * 0.10 * noise2(x * 0.3 + s, t * 3) * t); }, { kind: 'stone', id, color: col }).gradient(foot, col, 'y', 0.05, 0.75).shade(1, 0.8);
+  const sk = o.skirt ?? H * 1.2; n.g.sheet(64, 8, (u, v) => { const x = (u - 0.5) * W, y = sky(x), t = 1 - v; return P(x, y - (y + sk) * Math.pow(t, 1.35), H * 0.9 * t + H * 0.10 * noise2(x * 0.3 + s, t * 3) * t); }, { kind: 'rock', id, color: col }).gradient(foot, col, 'y', 0.25, 0.85).shade(1, 0.8);
   const m = o.trees ?? 0; if (m) n.g.group(() => { for (let i = 0; i < m; i++) { const x = r.range(-0.47, 0.47) * W, y = sky(x), h = H * r.range(0.07, 0.17), w = h * 0.24; n.g.poly([P(x - w, y - h * 0.15, 0.05), P(x + w, y - h * 0.15, 0.05), P(x + w * 0.35, y + h * 0.42, 0.05), P(x, y + h, 0.05), P(x - w * 0.35, y + h * 0.42, 0.05)], { color: mix(col, '#1f4a48', 0.35), kind: 'foliage', id }); } });
   for (let i = 0; i < 22; i++) { const x = r.range(-0.44, 0.44) * W, y = sky(x), l = H * r.range(0.12, 0.34), d = r.range(-0.5, 0.5); n.ink.line([P(x, y - H * 0.03, 0.2), P(x + d * l * 0.5, y - l * 0.5, H * 0.22), P(x + d * l * 1.2, y - l, H * 0.42)], H * r.range(0.012, 0.028), { dark: r.range(0.25, 0.5), dry: 0.6, taper1: 0.8, word: n.word }); }
 }
@@ -58,7 +63,7 @@ export function cliff(n: N, r: Rng, o: CliffOpts = {}): (x: number) => number {
   const W = o.w ?? 14, H = o.h ?? 8, s = r() * 60, G = o.grooves ?? [], id = n.g.newId(), col = o.color ?? '#6f8787', moss = o.moss ?? 0.6, cols = Math.round(clamp(W * 2.2, 18, 52));
   const top = (x: number) => H * (0.90 + 0.13 * noise2(x * 0.35 + s, 1) + 0.06 * noise2(x * 1.1 + s, 2)) * (1 - 0.35 * Math.pow(Math.abs(x / W) * 2, 3)), groove = (x: number) => { let g = 0; for (const q of G) g = Math.max(g, smoothstep(W * 0.075, W * 0.02, Math.abs(x - q))); return g; };
   const at = (x: number, v: number): V3 => { const rib = Math.abs((((x * 0.62 + 0.5 * noise2(v * 2 + s, x * 0.3)) % 1) + 1) % 1 - 0.5) * 2, g = groove(x), y = top(x) * v; return P(x + 0.18 * noise2(v * 5 + s, x), y, (1 - g) * (0.95 * rib + 0.5 * noise2(x * 0.8 + s, v * 3)) + (1 - v) * H * 0.16 - Math.pow(v, 6) * H * 0.10 - g * 0.35 - 0.12 * W * Math.pow(Math.abs(x / W) * 2, 2)); };
-  n.g.sheet(cols, 11, (u, v) => at((u - 0.5) * W, v), { kind: 'stone', id, color: col }).smooth(34).shade(0.55, 1).tint((x, y) => { const t = y / top(x); return t > 1.03 - moss * 0.16 + 0.08 * noise2(x * 1.9 + s, 6) ? PAL.moss[1] : t < 0.13 * moss + 0.06 * noise2(x * 2.3, s) ? PAL.moss[0] : undefined; });
+  n.g.sheet(cols, 11, (u, v) => at((u - 0.5) * W, v), { kind: 'rock', id, color: col }).smooth(34).shade(0.55, 1).tint((x, y) => { const t = y / top(x); return t > 1.03 - moss * 0.16 + 0.08 * noise2(x * 1.9 + s, 6) ? PAL.moss[1] : t < 0.13 * moss + 0.06 * noise2(x * 2.3, s) ? PAL.moss[0] : undefined; });
   for (let i = 0; i < Math.round(W * 2.6); i++) { const x = r.range(-0.47, 0.47) * W; if (groove(x) > 0.2) continue; const v0 = r.range(0.35, 0.96), l = r.range(0.10, 0.34); n.ink.line([0, 0.33, 0.66, 1].map((k) => { const p = at(x + 0.12 * Math.sin(k * 4 + i), Math.max(0.02, v0 - l * k)); return P(p[0], p[1], p[2] + 0.05); }), H * r.range(0.008, 0.020), { dark: r.range(0.35, 0.7), dry: 0.6, taper0: 0.12, taper1: 0.75, word: n.word }); }
   return top;
 }

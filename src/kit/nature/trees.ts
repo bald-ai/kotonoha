@@ -26,13 +26,13 @@ function roots(n: N, r: Rng, R: number, count: number, color: string, id: number
   for (let i = 0; i < count; i++) { const a = (i / count) * TAU + r() * 0.8, l = R * r.range(2.2, 3.8); limb(n, [P(Math.cos(a) * R * 0.4, R * 1.5, Math.sin(a) * R * 0.4), P(Math.cos(a) * R * 1.2, R * 0.45, Math.sin(a) * R * 1.2), P(Math.cos(a + 0.25) * l, -R * 0.35, Math.sin(a + 0.25) * l)], R * 0.5, R * 0.16, { sides: 5, color, id, ink: 0, seg: 5 }); }
 }
 /** A cushion of foliage: domed top, scalloped rim, nearly flat underneath. */
-export function pad(n: N, c: V3, rx: number, ry: number, rz: number, o: { color: string; id: number; lobes?: number; seed?: number; sway?: number; low?: number; amp?: number; nu?: number }): void {
+export function pad(n: N, c: V3, rx: number, ry: number, rz: number, o: { color: string; id: number; lobes?: number; seed?: number; sway?: number; low?: number; amp?: number; nu?: number; snow?: boolean }): void {
   const L = o.lobes ?? 5, s = (o.seed ?? 1) * 1.7, amp = o.amp ?? 0.16;
   n.g.sheet(o.nu ?? 18, 5, (u, v) => {
     const a = u * TAU, dome = v < 0.8, t = dome ? v / 0.8 : 1, q = dome ? Math.sin(t * Math.PI / 2) : lerp(1, 0.35, (v - 0.8) / 0.2);
     const e = 1 + amp * Math.sin(a * L + s) * q + amp * 0.5 * Math.sin(a * (L * 2 - 1) + s * 2.3) * q;
     return P(c[0] + Math.cos(a) * rx * q * e, c[1] + (dome ? Math.cos(t * Math.PI / 2) * ry * (1 + 0.12 * Math.sin(a * 3 + s)) : -ry * 0.16) + ry * 0.12 * Math.sin(a * L + s) * q, c[2] + Math.sin(a) * rz * q * e);
-  }, { closedU: true, color: o.color, kind: 'foliage', id: o.id, sway: o.sway ?? 0.12 }).shade(o.low ?? 0.35, 1);
+  }, { closedU: true, color: o.color, kind: o.snow ? 'snow' : 'foliage', id: o.id, sway: o.sway ?? 0.12 }).shade(o.low ?? 0.35, 1);
 }
 
 // ------------------------------------------------------------------ pine
@@ -40,7 +40,7 @@ export function pad(n: N, c: V3, rx: number, ry: number, rz: number, o: { color:
 export interface PineOpts { /** height in metres */ h?: number; /** leans this share of its height, + = right */ lean?: number; /** length of one long low arm, share of the height; sign = side */ arm?: number; boughs?: number; /** 0 = young and upright, 1 = old and crooked */ age?: number }
 /** 松. A crooked trunk, level clouds of needles. No two seeds alike. */
 export function pine(n: N, r: Rng, o: PineOpts = {}): void {
-  const h = o.h ?? 5, age = o.age ?? 0.7, lean = o.lean ?? r.range(-0.18, 0.18), id = n.g.newId(), crown = n.g.newId(), R = h * 0.042, side = r.sign(), B = o.boughs ?? 6;
+  const h = o.h ?? 5, age = o.age ?? 0.7, lean = o.lean ?? r.range(-0.18, 0.18), id = n.g.newId(), crown = n.g.newId(), R = h * 0.042, side = r.sign(), B = o.boughs ?? 6, white = n.season === 'winter' ? n.g.newId() : 0;
   const T: V3[] = [P(0, -0.1, 0)];
   for (let i = 1; i <= 6; i++) { const t = i / 6; T.push(P(h * (lean * t * t + age * 0.075 * side * Math.sin(t * 7.2) * (1 - t * 0.35)), h * t * 0.94, h * age * 0.05 * Math.cos(t * 5.3 + 1) - h * age * 0.03)); }
   const trunk = limb(n, T, R, R * 0.2, { sides: 8, seg: 18, flare: 0.55, id, ink: 0.85 });
@@ -48,10 +48,10 @@ export function pine(n: N, r: Rng, o: PineOpts = {}): void {
   // bark: short curved cuts, thick on the shaded side
   for (let i = 0; i < 34; i++) { const t = r() * 0.62, p = on(trunk, t), q = R * (1.1 - t), a = r.range(-1.2, 1.3), x = p[0] + Math.sin(a) * q, z = p[2] + Math.cos(a) * q, w = q * r.range(0.35, 0.7); n.ink.line([P(x - w * 0.5, p[1] + w * 0.35, z), P(x, p[1] - w * 0.15, z + 0.01), P(x + w * 0.5, p[1] + w * 0.4, z)], R * 0.16, { dark: 0.7, taper0: 0.2, taper1: 0.4, word: n.word }); }
   const cloud = (c: V3, w: number, k: number) => { // several cushions that read as one cloud
-    const m = k > 0 ? 3 : 4; for (let i = 0; i < m; i++) { const t = (i / (m - 1)) * 2 - 1, q = w * (0.60 - 0.18 * Math.abs(t)) * r.range(0.9, 1.15), p = P(c[0] + t * w * 0.72, c[1] + (1 - t * t) * w * 0.12 + r.bell() * w * 0.03, c[2] + r.bell() * w * 0.22); pad(n, p, q, q * 0.36, q * 0.72, { color: r.pick(PAL.pine), id: crown, lobes: r.int(4, 6), seed: r() * 9, low: 0.3 }); burst(p, q); }
+    const m = k > 0 ? 3 : 4; for (let i = 0; i < m; i++) { const t = (i / (m - 1)) * 2 - 1, q = w * (0.60 - 0.18 * Math.abs(t)) * r.range(0.9, 1.15), p = P(c[0] + t * w * 0.72, c[1] + (1 - t * t) * w * 0.12 + r.bell() * w * 0.03, c[2] + r.bell() * w * 0.22); pad(n, p, q, q * 0.36, q * 0.72, { color: r.pick(PAL.pine), id: crown, lobes: r.int(4, 6), seed: r() * 9, low: 0.3, nu: 14 }); if (white) pad(n, P(p[0], p[1] + q * 0.12, p[2] + q * 0.03), q * 0.86, q * 0.33, q * 0.62, { color: PAL.snow, id: white, lobes: r.int(3, 5), seed: r() * 9, low: 0.7, amp: 0.13, snow: true, nu: 10 }); burst(p, q); }
   };
   const burst = (c: V3, q: number) => {
-    const m = 15; for (let i = 0; i < m; i++) { const a = r() * TAU, e = Math.sqrt(r()), x = Math.cos(a) * e, z = Math.sin(a) * e; if (z < -0.45) continue; const up = Math.sqrt(Math.max(0, 1 - e * e)); n.needle.add(P(c[0] + x * q * 0.96, c[1] + up * q * 0.33 - q * 0.02, c[2] + z * q * 0.7 + 0.03), q * r.range(0.26, 0.42), { shape: 'needles', rot: -x * 0.95 + r.bell() * 0.35, color: r.chance(0.3) ? '#1f5a4a' : '#2a4a3c', shade: r.range(0.35, 0.85), normal: P(x, up + 0.3, z), sway: 0.12, word: n.word }); }
+    const m = white ? 7 : 15; for (let i = 0; i < m; i++) { const a = r() * TAU, e = white ? r.range(0.9, 1.05) : Math.sqrt(r()), x = Math.cos(a) * e, z = Math.sin(a) * e; if (z < -0.45) continue; const up = Math.sqrt(Math.max(0, 1 - e * e)); n.needle.add(P(c[0] + x * q * 0.96, c[1] + up * q * 0.33 - q * 0.02, c[2] + z * q * 0.7 + 0.03), q * r.range(0.26, 0.42), { shape: 'needles', rot: -x * 0.95 + r.bell() * 0.35, color: r.chance(0.3) ? '#1f5a4a' : '#2a4a3c', shade: r.range(0.35, 0.85), normal: P(x, up + 0.3, z), sway: 0.12, word: n.word }); }
     for (let i = 0; i < 6; i++) { const t = (i + r()) / 6 * 2 - 1; n.needle.add(P(c[0] + t * q * 1.02, c[1] - q * 0.10, c[2] + q * 0.62 * Math.sqrt(1 - t * t * 0.9) + 0.04), q * r.range(0.22, 0.32), { shape: 'needles', rot: -t * 1.35 + r.bell() * 0.3, color: '#244438', shade: r.range(0.45, 0.8), normal: P(t, 0.1, 1), sway: 0.12, word: n.word }); }
   };
   const bough = (t: number, s: number, len: number, w: number, drop = 0) => {
