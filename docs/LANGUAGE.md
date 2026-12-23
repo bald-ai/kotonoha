@@ -245,13 +245,15 @@ Filled as they land. **Rule:** if this list and an act doc disagree, this list w
 - 天の川 is written with its の: show it only in the notebook, not as a Stone Folk sign.
 - ようこそ on the dark house works if it is an inn. A family house would not say it.
 
-**Act IV (draft, read 07:23): the Japanese is right, and the sentences do what they say.** Notes:
-- 椿 榎 楸 柊 are real and in the data (`tradition`: in Japan these signs were given to the camellia, the hackberry, the catalpa and the holly). Red berries on 柊 make it the Christmas holly; the Japanese holly has white flowers in December and dark berries. For Christmas, red is right.
-- **The spring-and-hammer toy: leave out 川 → つ / ツ.** Scholars disagree about it (川 or 州). Use only `ONE_STONE` (女 加 己 天 毛 利 世: spring and hammer both work) and `ONE_CHIP` (三 八 千 二: only the hammer works, the spring gives back a clean stone). For the secret with a second stone in the sack take **天** (て on something of Nagi's, テ on something of Beru's, for example ホテル or テーブル).
-- `グーグー` for a snore and for an empty stomach: true.
-- 中に たねが ある (without の) is natural; the engine accepts it now. `GARDEN_SENTENCES` has all sentences of IV-1.
-- 水は 大きい, 人は 低い and similar are grammatical but odd (`twist: 'odd'`). As a toy that answers with a visual joke they are fine; never use one as a solution or a ready-made inscription.
-- こと + は = ことば is a second true rehearsal of the raindrop rule. 
+**Act IV (`act4.md`, read 07:34): the Japanese is right, and the sentences do what they say.** Answers to its questions:
+- 椿 榎 楸 柊 are in the data (`tradition`: in Japan these signs were given to the camellia, the hackberry, the catalpa and the holly). Red berries make 柊 the Christmas holly; the Japanese holly has white flowers in December and dark berries. For Christmas, red is right.
+- **The spring-and-hammer toy: not 川 → つ / ツ.** Scholars disagree (川 or 州). `ONE_STONE` (女 加 己 天 毛 利 世: both tools work) and `ONE_CHIP` (三 八 千 二: only the hammer, the spring gives back a clean stone). Second stone in the sack: **天**, for テント and てぶくろ. Corrected in act4.md.
+- 女 is also read め (乙女, 女神): true, so the "me" joke holds for the stone as well.
+- 山の 上に 日が ある reads naturally as "the sun is above the mountain". お日さま would be a children's book. Keep 日.
+- 葉言 is not a word and nothing rude hides in it. グーグー is normal for a snore and for an empty stomach. 中に たねが ある without の is natural.
+- 春も 冬も ある: も … も is "both … and". The engine reads any number of them now (`GARDEN_SENTENCES`).
+- 水は 大きい, 人は 低い and similar are grammatical but odd (`twist: 'odd'`). As toys with a visual joke they are fine; never as a solution or a ready-made inscription.
+- こと + は = ことば is a second true rehearsal of the raindrop rule.
 
 **Act II (`act2.md`, read 07:31): the Japanese is right, and three of its puzzles are ones every Japanese reader will smile at** (このはしわたるべからず, ここではきものをぬいでください, にわにはにわにわとりがいる). Answers to its questions:
 - ねこの なかに つきが ある: natural for a moon inside a cat. つきが そらに かえる。: natural in a picture book.

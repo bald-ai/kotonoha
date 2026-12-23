@@ -450,7 +450,7 @@ Object `stone女`: she can carry it (slowly, both arms) or drag it. Places: tin 
 | both done | the stone rolls itself onto the rim. め to its left, メ to its right. Nagi points at the stone, then at herself: *me.* Beru points at the stone, then at himself: *me!* The small stone looks from one to the other. **`s43.stones`** | |
 Then three hands come round three backs, without anyone turning, and take: a sweet, a biscuit. One pats the stone.
 *Aha:* the river's sign is this stone worn smooth, the lantern's is a chip of it. **They were never three alphabets.** (True: `history`, `from` in `src/lang/kana.ts`. And "me" reads in English exactly as it should.)
-*A toy from now on:* any other kanji she owns may go into the spring or under the hammer. If a kana grew out of it, it comes: 川 → つ / ツ, 二 → ニ, 三 → ミ, 天 → て / テ, 女 → め / メ. If not: spring, a very clean stone; hammer, *clang*, Beru shakes his hand. Data-driven, no list to write.
+*A toy from now on:* any other kanji she owns may go into the spring or under the hammer. If a kana grew out of it, it comes: `ONE_STONE` in `src/lang/kana.ts` (女 加 己 天 毛 利 世) works in the spring and under the hammer, `ONE_CHIP` (三 八 千 二) only under the hammer. *(Language lead: not 川 → つ / ツ, scholars disagree about that one.)* If not: spring, a very clean stone; hammer, *clang*, Beru shakes his hand. Data-driven, no list to write.
 
 **E3 · はし** (2.5 min)
 They now sit side on, `turn = 90`. The ditch is between them and the way home. Nagi looks at it and cannot hold it back: はし！ ない！ The small stone pulls out the best thing he ever made a sign for and pushes it forward: **箸**. Beru holds up the framed bill: ハシ. Everybody looks somewhere else.
@@ -508,7 +508,7 @@ Here IV-3 ends and IV-4 begins without a cut (§4, beat 4).
 **Wow 1:** 女 melting into め: the lines let go of the stone like hair in water. Sound: a stone bell under water, sliding up into Nagi's flute. The chip: Beru's *ting*, one lamp-bell note. The three notes together are a chord nobody has heard before.
 **Wow 2:** the plank lies still. All sound stops for a second and a half, then one paper step after another. Nagi's laugh is not a voice: seven quick wooden clicks, faster and faster (`say` river, pitched down).
 **From E1 on** the music has three layers that ignore each other: wood blocks, flute, music box, each in its own time. Each link brings them closer; at `turn = 180` they fall into step for the first time.
-*Time:* 0.5 + 1.5 + 3 + 2.5 + 2 + 2 = **11.5 min**, then the reveal. *Secrets:* the spring-and-hammer toy; a second stone 川 in the sack mends the ツ on Beru's lamp (ツリー) and the つ on Nagi's (つき).
+*Time:* 0.5 + 1.5 + 3 + 2.5 + 2 + 2 = **11.5 min**, then the reveal. *Secrets:* the spring-and-hammer toy; a second stone 天 in the sack mends the テ on Beru's tent (テント) and the て on Nagi's mittens (てぶくろ).
 *Cut in this order:* the toy beyond 女 · E1's sun joke · E4's time lapse as a fade. Never cut: the presents, both stones under はし, the drops.
 
 ---

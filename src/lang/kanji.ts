@@ -183,7 +183,7 @@ export const KANJI: readonly Kanji[] = [
     layout: 'tb', parts: [p('田'), p('力')], story: { truth: 'history', text: 'A rice field and a plough: man.' },
   },
   {
-    char: '女', act: 1, scene: 'a1.terraces', tier: 'core', meanings: ['woman'], readings: [kun('おんな'), on('じょ')], strokes: 3,
+    char: '女', act: 1, scene: 'a1.terraces', tier: 'core', meanings: ['woman'], readings: [kun('おんな'), kun('め'), on('じょ')], strokes: 3,
     layout: 'single', parts: [], story: { truth: 'history', text: 'A woman kneeling, her hands folded.' },
   },
   {

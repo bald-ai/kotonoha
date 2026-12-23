@@ -4,7 +4,7 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-1100 entries.
+1111 entries.
 
 ## Signs she has to work out: met, confirmed, used again
 Gathered from the act designs. GATE B5: at least two situations before a sign is confirmed, and one place later where it comes back.
@@ -259,6 +259,16 @@ On the twelve-place spine; the last column is its home in the full game.
 | 小 | (no sound) | small | a4.steles, small stone, as tall as the trees |
 | 人。 | (no sound) | a person. | a4.seasons, the stone that woke up |
 | おおきい はしですね。 | ookii hashi desu ne. | What a big bridge. // later: What big chopsticks. | a4.elders, Nagi |
+| はし！ ない！ | hashi! nai! | A bridge! There is none! | a4.elders, Nagi |
+| 言います… | iimasu… | I will say it… | a4.elders, Nagi |
+| イイマス… | iimasu… | I will say it… | a4.elders, Beru |
+| 言… | (no sound) | say… | a4.elders, small stone |
+| 言葉は 小さい 葉。 | kotoba wa chiisai ha. | Words are small leaves. | a4.elders, Nagi, writing it down |
+| 花。 | (no sound) | blossom. | a4.seasons, gardener |
+| 休。 | (no sound) | rest. | a4.seasons, gardener |
+| 葉。 | (no sound) | leaf. | a4.seasons, gardener |
+| 雪。 | (no sound) | snow. | a4.seasons, gardener |
+| グーグー | guuguu | a snore, or an empty stomach | a4.seasons, the bear |
 | ゼロ。 | zero. | zero: paid | a4.elders, Beru |
 
 ## Names
@@ -376,7 +386,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 田 | た, でん | rice field | a1.terraces |
 | 力 | ちから | strength; power | a1.terraces |
 | 男 | おとこ, だん | man | a1.terraces |
-| 女 | おんな, じょ | woman | a1.terraces |
+| 女 | おんな, め, じょ | woman | a1.terraces |
 | 子 | こ, し | child | a1.terraces |
 | 好 | す(き) | like; be fond of | a1.terraces |
 | 畑 | はたけ | vegetable field | a1.terraces (extra) |
@@ -1172,6 +1182,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | ヴェネツィア | venetsia | Venice (Venezia) | place |
 | ゲート | geeto | gate | place travel |
 | リゾート | rizooto | resort | place |
+| テント | tento | tent | place travel |
 | フェンス | fensu | fence | place |
 | ボール | booru | ball | play |
 | テニス | tenisu | tennis | play |

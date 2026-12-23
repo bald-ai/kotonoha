@@ -180,6 +180,7 @@ const ROWS: readonly Row[] = [
   ['venice', 'ヴェネツィア', 'venetsia', 'Venice (Venezia)', 'a gondola', 2, 'place', 'Italian'],
   ['gate', 'ゲート', 'geeto', 'gate', 'a turnstile', 1, 'place travel'],
   ['resort', 'リゾート', 'rizooto', 'resort', 'a ski resort sign', 1, 'place'],
+  ['tent', 'テント', 'tento', 'tent', 'a tent', 1, 'place travel'],
   ['fence', 'フェンス', 'fensu', 'fence', 'a fence', 1, 'place'],
 
   // ── play

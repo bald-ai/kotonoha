@@ -13,6 +13,8 @@ export interface SpokenLine {
   romaji: string;
   meaning: string;
   double?: string;
+  /** the reading, for lines with kanji in them */
+  kana?: string;
 }
 
 type Row = readonly [id: string, who: string, scene: SceneId, text: string, romaji: string, meaning: string, double?: string];
@@ -142,12 +144,29 @@ const ROWS: readonly Row[] = [
   ['s.small', 'small stone, as tall as the trees', 'a4.steles', '小', '', 'small'],
   ['stone.hito', 'the stone that woke up', 'a4.seasons', '人。', '', 'a person.'],
   ['n.bridge', 'Nagi', 'a4.elders', 'おおきい はしですね。', 'ookii hashi desu ne.', 'What a big bridge.', 'What big chopsticks.'],
+  ['n.nothere', 'Nagi', 'a4.elders', 'はし！ ない！', 'hashi! nai!', 'A bridge! There is none!'],
+  ['n.say', 'Nagi', 'a4.elders', '言います…', 'iimasu…', 'I will say it…'],
+  ['be.say', 'Beru', 'a4.elders', 'イイマス…', 'iimasu…', 'I will say it…'],
+  ['s.say', 'small stone', 'a4.elders', '言…', '', 'say…'],
+  ['n.leaf', 'Nagi, writing it down', 'a4.elders', '言葉は 小さい 葉。', 'kotoba wa chiisai ha.', 'Words are small leaves.'],
+  ['ge.hana', 'gardener', 'a4.seasons', '花。', '', 'blossom.'],
+  ['ge.kyuu', 'gardener', 'a4.seasons', '休。', '', 'rest.'],
+  ['ge.ha', 'gardener', 'a4.seasons', '葉。', '', 'leaf.'],
+  ['ge.yuki', 'gardener', 'a4.seasons', '雪。', '', 'snow.'],
+  ['bear', 'the bear', 'a4.seasons', 'グーグー', 'guuguu', 'a snore, or an empty stomach'],
   ['be.paid', 'Beru', 'a4.elders', 'ゼロ。', 'zero.', 'zero: paid'],
 ];
 
-export const LINES: readonly SpokenLine[] = ROWS.map(([id, who, scene, text, romaji, meaning, double]) =>
-  double === undefined ? { id, who, scene, text, romaji, meaning } : { id, who, scene, text, romaji, meaning, double },
-);
+/** On the Summit the peoples write together. How their mixed lines are read. */
+const READ: Readonly<Record<string, string>> = { 'n.say': 'いいます…', 'n.leaf': 'ことばは ちいさい は。' };
+
+export const LINES: readonly SpokenLine[] = ROWS.map(([id, who, scene, text, romaji, meaning, double]) => {
+  const l: SpokenLine = { id, who, scene, text, romaji, meaning };
+  if (double !== undefined) l.double = double;
+  const kana = READ[id];
+  if (kana !== undefined) l.kana = kana;
+  return l;
+});
 
 const BY_ID: ReadonlyMap<string, SpokenLine> = new Map(LINES.map((l) => [l.id, l]));
 

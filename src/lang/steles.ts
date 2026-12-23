@@ -89,6 +89,8 @@ export function steleText(ids: readonly string[]): string {
  */
 /** Sentences the garden (IV-1) writes or carries by itself. All natural. */
 export const GARDEN_SENTENCES: ReadonlyArray<readonly string[]> = [
+  ['haru', 'mo', 'fuyu', 'mo', 'aru'],
+  ['haru', 'mo', 'natsu', 'mo', 'aki', 'mo', 'fuyu', 'mo', 'aru'],
   ['naka', 'ni', 'tane', 'ga', 'aru'],
   ['mizu', 'ga', 'koori', 'ni', 'naru'],
   ['koori', 'ga', 'mizu', 'ni', 'naru'],

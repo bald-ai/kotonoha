@@ -139,6 +139,7 @@ test('theatre: particles give the jobs, order does not matter', () => {
   assert.equal(p('neko no kasa o miru'), "Somebody looks at the cat's umbrella.");
   assert.equal(p('anata ga kitsune o miru'), 'You look at the fox.');
   assert.equal(p('neko mo sakana o taberu'), 'The cat eats the fish, too.');
+  assert.equal(p('neko mo inu mo odoru'), 'Both the cat and the dog dance.');
   assert.equal(p('kitsune wa anata ga suki'), 'The fox likes you.');
   assert.equal(p('neko wa chiisai'), 'The cat is small.');
 });
@@ -219,6 +220,7 @@ test('steles: every ready-made pair changes one word and stays natural', () => {
   assert.equal(L.steleText(['kawa', 'wa', 'ookii']), '川は 大きい');
   assert.equal(L.carve(['tsuki', 'wa', 'yama', 'no', 'ue', 'ni', 'aru']).english, 'The moon is above the mountain.');
   assert.deepEqual(L.GARDEN_SENTENCES.map((g) => [L.steleText(g), L.carve(g).english]), [
+    ['春も 冬も ある', 'There is spring, and winter too.'], ['春も 夏も 秋も 冬も ある', 'There is spring, and summer, and autumn, and winter.'],
     ['中に たねが ある', 'There is a seed inside.'], ['水が 氷に なる', 'The water becomes ice.'], ['氷が 水に なる', 'The ice becomes water.'], ['たねが 木に なる', 'The seed becomes a tree.'], ['木は 高い', 'The tree is tall.'],
   ]);
   // the last stele of the game
@@ -230,7 +232,7 @@ test('steles: every ready-made pair changes one word and stays natural', () => {
 
 const strip = (s) => s.replace(/[！。？…、\s!.?,]/g, '');
 /** は and へ as particles, and the greetings that end in one, are heard differently */
-const heard = (kana) => L.toRomaji(strip(kana.replace(/こんばんは/g, 'こんばんわ').replace(/これは /g, 'これわ ').replace(/ねこは /g, 'ねこわ ').replace(/てがみは /g, 'てがみわ ').replace(/にわには/g, 'にわにわ').replace(/やまへ /g, 'やまえ ').replace(/ワタシハ /g, 'ワタシワ ').replace(/アナタハ/g, 'アナタワ').replace(/ここでは /g, 'ここでわ ')));
+const heard = (kana) => L.toRomaji(strip(kana.replace(/こんばんは/g, 'こんばんわ').replace(/これは /g, 'これわ ').replace(/ねこは /g, 'ねこわ ').replace(/てがみは /g, 'てがみわ ').replace(/ことばは /g, 'ことばわ ').replace(/にわには/g, 'にわにわ').replace(/やまへ /g, 'やまえ ').replace(/ワタシハ /g, 'ワタシワ ').replace(/アナタハ/g, 'アナタワ').replace(/ここでは /g, 'ここでわ ')));
 
 test('phrases and lines: romaji agrees with the kana, each people keeps to its script', () => {
   assert.equal(new Set(L.PHRASES.map((p) => p.id)).size, L.PHRASES.length);
@@ -246,7 +248,7 @@ test('phrases and lines: romaji agrees with the kana, each people keeps to its s
   for (const l of L.LINES) {
     const act = L.sceneAct(l.scene);
     const signs = [...strip(l.text)];
-    if (l.romaji !== '') assert.equal(heard(l.text).replace(/oo+/g, 'oo'), strip(l.romaji).replace(/oo+/g, 'oo'), l.id);
+    if (l.romaji !== '') assert.equal(heard(l.kana ?? l.text).replace(/oo+/g, 'oo'), strip(l.romaji).replace(/oo+/g, 'oo'), l.id);
     if (act === 1) {
       assert.equal(signs.length, 1, `${l.id}: Stone Folk say one sign`);
       assert.equal(l.romaji, '', `${l.id}: Stone Folk have no sounds`);
@@ -387,5 +389,34 @@ test('ribbon: plums and peaches, and the sign at the gate', () => {
   for (const r of L.GATE_SIGN.readings) {
     const cloths = [...L.GATE_SIGN.text];
     assert.ok(r.text.replace(/ /g, '').endsWith(cloths.slice(r.knot).join('')), r.english);
+  }
+});
+
+test('every sign the player can see has data behind it', () => {
+  // 曜 only ever stands inside a weekday, 事 only in the note on 山火, 枯 and others never appear
+  const allowed = new Set(['曜']);
+  const texts = [
+    ...L.WORDS.flatMap((w) => [w.kanji ?? '', w.kana]),
+    ...L.LINES.map((l) => l.text),
+    ...L.PHRASES.map((p) => p.text),
+    ...L.LETTER.map((l) => L.lineText(l)),
+    L.envelope().text,
+    L.signature().text,
+    ...L.STELE_PAIRS.flatMap((p) => [L.steleText(p.from), L.steleText(p.to)]),
+    ...L.GARDEN_SENTENCES.map((g) => L.steleText(g)),
+    ...L.WEEK.map((d) => d.word),
+    ...L.CAST.map((c) => c.name),
+    ...L.SOUNDS.map((x) => x.kata),
+    ...L.LOANWORDS.map((w) => w.kata),
+    ...L.SIGN_WORDS.flatMap((w) => [w.from, w.to]),
+    ...L.ECHO.map((e) => e.kana),
+    ...L.FUSIONS.map((f) => f.result),
+    ...Object.keys(L.CHICKENS.pieces),
+    L.TITLE.text,
+  ];
+  for (const t of texts) for (const c of t) {
+    if (/[\s、。！？…]/.test(c) || c === 'ゐ' || c === 'ゑ') continue;
+    if (L.isKanji(c)) assert.ok(allowed.has(c) || L.kanji(c), `${t}: no data for ${c}`);
+    else assert.ok(L.kana(c), `${t}: no data for ${c}`);
   }
 });

@@ -7,7 +7,7 @@
  * What it knows is a small, honest piece of real grammar:
  * - the action comes last, everything before it may stand in any order: the particle gives a word its job, not its place
  * - が does it, を gets it done to it, に is where it is aimed, と is together with, は sets the topic and stands in for が or を,
- *   も does the same and adds "too", の joins two nouns
+ *   も does the same and adds "too", の joins two nouns. も twice or more is "both … and …": 春も 冬も ある
  * - anything may be left out. たべる。 alone is a whole sentence: somebody eats
  * - silly is not wrong: りんごが ねこを たべる is perfect Japanese
  * - things ある, living beings いる. The other way round is grammatical and means something: see `twist`
@@ -216,6 +216,12 @@ const plural = (p: Phrase): boolean => p.and !== undefined || p.noun.id === 'ana
 
 /** "the small cat", "the cat's umbrella", "you", "the cat and the dog". `first` = introduce it: "a cat" */
 function np(p: Phrase, first = false): string {
+  // a chain of three or more reads "a, b and c"
+  const chain = links(p);
+  if (chain.length > 1) {
+    const each = chain.map((q) => np(q, first));
+    return `${each.slice(0, -1).join(', ')} and ${each[each.length - 1]}`;
+  }
   const adjs = p.adjs.map((a) => a.en.split(',')[0]).join(', ');
   let s: string;
   if (p.noun.spot !== undefined && p.of) s = `${{ in: 'inside', on: 'top', under: 'bottom' }[p.noun.spot]} of ${np(p.of)}`;
@@ -225,7 +231,16 @@ function np(p: Phrase, first = false): string {
     const body = `${adjs ? `${adjs} ` : ''}${p.noun.en}`;
     s = art === '' ? body : `${art === 'a' && /^[aeiou]/.test(body) ? 'an' : art} ${body}`;
   }
-  return p.and ? `${s} and ${np(p.and, first)}` : s;
+  return s;
+}
+/** The members of "the cat and the dog and …", each on its own. */
+function links(p: Phrase): Phrase[] {
+  const out: Phrase[] = [];
+  for (let q: Phrase | undefined = p; q; q = q.and) {
+    const { and: _rest, ...alone } = q;
+    out.push(alone);
+  }
+  return out;
 }
 const possessive = (s: string): string => (s.endsWith('s') ? `${s}'` : `${s}'s`);
 
@@ -294,6 +309,13 @@ function understand(tiles: readonly Tile[]): SentenceResult {
     }
     if (after?.kind !== 'particle' || after.id === 'no') {
       throw new Stuck('jobless', `Nobody has told ${np(r.p)} what to do. It needs a small word after it.`, r.next - 1);
+    }
+    if (after.id === 'mo' && jobs.has('mo')) {
+      // 春も 夏も 秋も: hang the next one on the end of the chain
+      const all = [...links(jobs.get('mo') as Phrase), ...links(r.p)];
+      jobs.set('mo', all.reduceRight<Phrase | undefined>((rest, q) => (rest ? { ...q, and: rest } : q), undefined) as Phrase);
+      i = r.next + 1;
+      continue;
     }
     if (jobs.has(after.id)) throw new Stuck('twice', TWICE[after.id] ?? 'Twice the same small word. One of them has to go.', r.next);
     jobs.set(after.id, r.p);
@@ -424,6 +446,7 @@ function assemble(tiles: readonly Tile[], last: Tile, jobs: ReadonlyMap<Particle
     return done(`${np(object)}? ${cap(who)} ${verb} ${it}${at}${mate}`, scene, same);
   }
   const obj = object ? ` ${np(object)}` : v.objectless ? ` ${v.objectless}` : '';
+  if (too === 'agent' && agent?.and) return done(`${agent.and.and ? 'all of them, ' : 'both '}${who}${agent.and.and ? ',' : ''} ${verb}${obj}${at}${mate}`, scene, same);
   const tail = too === 'object' || too === 'agent' ? ', too' : '';
   return done(`${who} ${verb}${obj}${at}${mate}${tail}`, scene, same);
 }
@@ -453,6 +476,14 @@ function exists(v: VerbTile, scene: Scene, done: (e: string, s: Scene, t?: Sente
   const place = scene.goal ? ` ${where(scene.goal, 'in', x.noun.sky)}` : '';
   const moral = wrong === 'comes-alive' ? ', and it is alive' : wrong === 'goes-stiff' ? ', a stuffed one' : '';
   // は: we already talk about it, "the cat is in the box". が: it is news, "there is a cat in the box"
+  // 春も 冬も ある: there is spring, and winter too
+  const several = scene.too === 'agent' ? links(x) : [];
+  if (several.length > 1) {
+    const names = several.map((q) => asPredicate(q));
+    const is = several.every((q) => q.noun.time || q.noun.article === 'some') ? 'is' : 'are';
+    const list = names.length === 2 ? `${names[0]}, and ${names[1]} too` : names.map((n, k) => (k === 0 ? n : `and ${n}`)).join(', ');
+    return done(`there ${is} ${list}${place}`, scene, wrong === 'goes-stiff' ? wrong : undefined);
+  }
   const known = scene.topic === 'agent' || scene.too === 'agent' || isYou(x) || (x.noun.article === 'the' && !x.and);
   if (known) return done(`${np(x)} ${be(x)}${place || ' here'}${mate}${also}${moral}`, scene, wrong);
   return done(`there ${be(x)} ${x.and ? np(x, true) : asPredicate(x)}${place}${mate}${moral}`, scene, wrong);
