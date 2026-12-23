@@ -124,7 +124,7 @@ export class App {
     }
     const dt = this.stopped ? 0 : clamp(steadyDt(iv, this.governor.period) / 1000, 0, 0.05);
     this.frame(dt, true, Math.min(iv / 1000, 0.25));
-    if (this.practice > 0 && this.shown) this.rehearse(now);
+    if ((this.practice > 0 || this.jobs.length) && this.shown) this.rehearse(now);
   };
   private pause(): void { if (!this.running) return; cancelAnimationFrame(this.raf); this.running = false; this.wasRunning = true; if (this.ctx) this.remember(); store.save(); bus.emit('pause'); }
   private wasRunning = false;
@@ -607,12 +607,22 @@ export class App {
   }
   private asked = false;
   private rehearse(now: number): void {
-    if (now > this.practiceEnd) { this.practice = 0; return; }
-    if (typeof requestIdleCallback === 'undefined') { this.drill(1.6); return; } // Safari
+    if (now > this.practiceEnd) this.practice = 0;
+    if (typeof requestIdleCallback === 'undefined') { if (this.practice > 0) this.drill(1.6); else this.work(1); return; } // Safari
     if (!this.asked) { this.asked = true; requestIdleCallback(this.whileIdle); }
   }
   /** The browser has nothing to do until the next frame. */
-  private whileIdle = (d: IdleDeadline): void => { this.asked = false; if (this.running) this.drill(Math.min(8, d.timeRemaining() - 2)); };
+  private whileIdle = (d: IdleDeadline): void => { this.asked = false; if (!this.running) return; const ms = Math.min(8, d.timeRemaining() - 2); if (this.practice > 0) this.drill(ms); else if (ms > 1) this.work(ms - 1); };
+  private readonly jobs: Iterator<unknown>[] = [];
+  /** Work that nobody waits for, in small steps (jokes for signs she has not tried yet). It is done after the rehearsals, in the pauses between frames, never as part of one. A step that yields 'wait' has to wait for something itself: go on in the next pause. */
+  chore(job: Iterator<unknown>): void { if (!params.manual) this.jobs.push(job); }
+  private work(ms: number): void {
+    const end = performance.now() + ms;
+    while (this.jobs.length && performance.now() < end) {
+      let r: IteratorResult<unknown> | null = null; try { r = this.jobs[0].next(); } catch (err) { console.error('chore', err); }
+      if (!r || r.done) this.jobs.shift(); else if (r.value === 'wait') return;
+    }
+  }
 
   /** What every scene may need sooner or later: compiled once, as soon as nothing more urgent is waiting. */
   private readonly common = new Scene();

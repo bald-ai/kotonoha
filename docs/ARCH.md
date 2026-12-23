@@ -148,11 +148,15 @@ Someone who travels along: `app.addCompanion(fox)`. The courier: `app.setPlayer(
 3. Nothing new for the GPU during play: no geometry, texture, material or canvas made after build(). Make it in build(), hide it with `visible = false`.
 4. All motion of many things belongs in the vertex shader (`sway`, `instances`, weather). CPU only for characters and a few props.
 5. `await ctx.breathe()` between pieces of build(): no block over 50 ms, whole build under 400 ms. `perf.mjs` lists the blocks in order, so you see which piece is too long.
-   `Math.hypot` is slow and makes garbage. In anything that runs per frame: `Math.sqrt(x * x + z * z)`. The same for array literals as arguments: keep them as constants.
+   Array literals as arguments make garbage in anything that runs per frame: keep them as constants. (`Math.hypot` is our own since 23 December: a plain square root.)
 6. No full-screen effect of your own. Three passes and 16 texture reads per pixel are all we have, and the look uses them.
 7. In a shader, a texture read inside `if (...)` must be `textureLod(...)`. A plain `texture()` needs its neighbours' coordinates, so Windows (Direct3D) moves it out of the branch and does it for every pixel on the screen. `lodN(scale, depth)` in look.ts gives the right level for the noise, `lodP` for the paper.
 8. A prop that never stops moving gets `shadow: 'live'` or `false`. Otherwise it has the whole still shadow map drawn again in every frame (`perf.mjs` says so).
 9. DOM: only `transform` and `opacity` may change per frame. No blur filters, no big box-shadows on moving things.
+10. Things that move all the time are told to the shader as uniforms, never as buffers. Instances: `ctx.instances(g, list, { live: true })` (27 at most), then write into `mesh.instanceMatrix.array` and mark nothing. With a material or attributes of your own: `live(material, ['instanceMatrix', 'iLit'])` in `core/materials`. Signs (`InkGlyphs.place / put / setProgress …`) and `ctx.light()` do it by themselves (`core/live.ts`).
+11. A number that will ever have a fraction is born with one: `t = -0`, `blinkAt = 2.0000000000000004`. When a whole number gets its first fraction, or a field that was only set once is set again, V8 throws the fast code of everything around it away, in the middle of play. (`loosen()` in `core/actor.ts` does it for the plain fields of every actor.) A class with four or more subclasses keeps its numbers in one object of its own class (`Motion`, `Traits`, `Playing`): read through `this` of many kinds, every number costs 12 bytes.
+12. What can wait, waits: `ctx.later(job)` in build() runs behind the first cover once it is up (everywhere else at once), `await app.settled` = the first picture and all that belongs to it is there, `app.chore(generator)` = small steps in the pauses between frames, after the rehearsals. The rehearsals (`App.drill`) run the frame code with a stopped clock until the browser has made it fast; whatever only happens now and then (a flood, a move of the camera, a glance) has a `practise()` of its own.
+13. A picture in which something close hides everything (hands before a painted wall): `ctx.only = { world, fx, letters }` draws these alone.
 
 ## 8. Pictures and tests
 
@@ -168,6 +172,9 @@ It builds first, waits for a browser slot, never runs the loop. Look at the pict
 ```bash
 node tools/perf.mjs a1s1            # budgets, both colour states. Exit code 1 when one is broken
 node tools/perf.mjs a1s1 --who      # names the functions that allocate
+node tools/lab.mjs a1s1             # the same in Node, without a slot, in processor time: build, frame, garbage, uploads. --who (garbage by function)  --up (which buffers are sent)  --build --who (long blocks)  --all
+node tools/start.mjs --runs 3       # what opening the file costs, process by process, until the cover can be clicked
+node tools/photo.mjs a1s1 --film 2 --every 0.7 --from 2 --steady --root ../other   # the same sources give the same picture to the last pixel: compare two versions of the engine
 node tools/soak.mjs --scene a1s1 --minutes 2 --seed 3     # a cat on the keyboard: clicks, keys, resizing, a lost graphics card. Fails on errors and on dead ends
 ```
 

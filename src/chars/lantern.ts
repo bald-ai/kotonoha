@@ -163,7 +163,7 @@ export class LanternOne extends Performer<J, LanternAct> {
   /** The fingers it holds up (the act 'fingers'). */
   digits = 1;
   private readonly fl: Float32Array;
-  private lit = 0.5; private blinkAt = 2.0001; private bk = -0;
+  private lit = 0.5; private blinkAt = 2.0000000000000004; private bk = -0;
   readonly top: number;
   constructor(readonly look: LanternLook, name = 'lantern') {
     super(name, RIG, model(look).bake(), 'stand', { head: '//FOLK', frag: FRAG } as { head: string }); this.flame = this.lit = 1; // (born as fractions: see Motion in core/actor.ts)

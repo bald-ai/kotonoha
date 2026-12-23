@@ -89,7 +89,7 @@ export class Karel extends Performer<J, KarelAct> {
   /** How far it leans over to its long arm to reach something, 0..1. */ lean = 0;
   /** In the long hand. */ readonly grip = new Object3D();
   private readonly on: Record<Socket, { s: Sound | null; t: number; once: ((ok: boolean) => void) | null }> = { '口': { s: null, t: 0, once: null }, '手': { s: null, t: 0, once: null }, '目': { s: null, t: 0, once: null } };
-  private beatT = 9.5; private blinkAt = 3.0001; private hopAt = -1.5; private hopH = -0;
+  private beatT = 9.5; private blinkAt = 3.0000000000000004; private hopAt = -1.5; private hopH = -0;
   constructor(o: { word?: number; scale?: number } = {}) {
     super('karel', RIG, model(o.word).bake(), 'off'); this.scale = o.scale ?? 1; this.eyeLevel = 6.9; this.speed = 2.6; this.stride = 2.3; this.root.add(this.grip);
     this.spring(7, 0.8, 'hips', 'chest', 'armA', 'armB'); this.spring(9, 0.7, 'head', 'hand', 'legL', 'legR', 'shinL', 'shinR'); this.spring(26, 0.35, 'jaw', 'cap'); this.spring(20, 0.9, 'eye', 'lid'); this.spring(16, 0.6, 'f1', 'f2', 'f3', 'armS', 'handS'); this.spring(30, 0.5, 'heart');

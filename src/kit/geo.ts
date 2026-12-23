@@ -190,6 +190,7 @@ export function rect(w: number, d: number, round = 0, steps = 4): V2[] {
   for (const [cx, cz, a0] of cs) for (let i = 0; i <= steps; i++) { const a = a0 + (i / steps) * (Math.PI / 2); o.push([cx + Math.cos(a) * round, cz + Math.sin(a) * round]); }
   return o;
 }
+const spline = (a: number, b: number, c: number, d: number, t: number): number => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 /** Smooth curve through points (Catmull-Rom). Returns n+1 points (n points when closed). */
 export function curve(pts: readonly V3[], n = 16, closed = false): V3[] {
   const m = pts.length, out: V3[] = [];
@@ -198,8 +199,7 @@ export function curve(pts: readonly V3[], n = 16, closed = false): V3[] {
   for (let k = 0; k < count; k++) {
     const u = (k / n) * spans, i = Math.min(Math.floor(u), spans - 1), t = u - i;
     const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
-    const f = (j: 0 | 1 | 2) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t);
-    out.push([f(0), f(1), f(2)]);
+    out.push([spline(a[0], b[0], c[0], d[0], t), spline(a[1], b[1], c[1], d[1], t), spline(a[2], b[2], c[2], d[2], t)]);
   }
   return out;
 }
@@ -564,6 +564,21 @@ export class Part {
 const words = (b: Uint8Array): Uint32Array => new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2);
 /** Scramble two whole numbers into one, for tables. */
 const scram = (a: number, b: number): number => { let h = Math.imul(a, 0x9e3779b1) ^ Math.imul(b, 0x85ebca77); h ^= h >>> 15; h = Math.imul(h, 0xc2b2ae3d); return h ^ (h >>> 13); };
+const ENDS = [-1, 1] as const;
+/** Scratch of box(): four corners (xyz), then half width, height, half depth, bevel. */
+const BOX = new Float64Array(16), CORNERS = new Int32Array(4);
+/** Corner i of the face: which of the 8 corners of the box, and on which of its 3 faces (0 = x, 1 = y, 2 = z). */
+function corner(i: number, sx: number, sy: number, sz: number, f: number): void {
+  const p = BOX, x = p[12], h = p[13], z = p[14], b = p[15], o = i * 3;
+  p[o] = sx * (f === 0 ? x : x - b); p[o + 1] = h / 2 + sy * (f === 1 ? h / 2 : h / 2 - b); p[o + 2] = sz * (f === 2 ? z : z - b);
+}
+const rounds = new Map<number, Float64Array>();
+/** Sine and cosine at the corners of a regular polygon, the first one again at the end. Every round thing asks for them. */
+function round(n: number): Float64Array {
+  let t = rounds.get(n); if (!t) { t = new Float64Array(Math.floor(n + 1) * 2 + 2); for (let i = 0; i <= n; i++) { const a = ((i % n) / n) * TAU; t[i * 2] = Math.sin(a); t[i * 2 + 1] = Math.cos(a); } rounds.set(n, t); }
+  return t;
+}
+
 /** Index of the first vertex at (nearly) the same position, for each of n vertices starting at v0. */
 function weld(p: Float32Array, v0: number, n: number, eps = 1e-4): Int32Array {
   const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 2))), mask = size - 1, table = new Int32Array(size).fill(-1), rep = new Int32Array(n), q = 1 / eps, grid = new Int32Array(n * 3);
@@ -711,33 +726,32 @@ export class Geo {
       f([[-x, h, z], [x, h, z], [x, h, -z], [-x, h, -z]]); f([[-x, 0, -z], [x, 0, -z], [x, 0, z], [-x, 0, z]]);
       return this.end(s);
     }
-    // 24 corners: for each of 8 box corners one vertex on each of its 3 faces.
-    const c = (sx: number, sy: number, sz: number, f: number): V3 => [sx * (f === 0 ? x : x - b), h / 2 + sy * (f === 1 ? h / 2 : h / 2 - b), sz * (f === 2 ? z : z - b)];
-    const face = (...p: V3[]) => {
-      // Orient outward: compare the face normal with the direction from the box centre.
-      const u = sub(p[1], p[0]), v = sub(p[2], p[0]), n = cross(u, v), m = p.reduce((a, q) => [a[0] + q[0] / p.length, a[1] + q[1] / p.length, a[2] + q[2] / p.length] as V3, [0, -h / 2, 0] as V3);
-      if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) p.reverse();
-      const ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
-      const i = p.map((q) => (ay >= ax && ay >= az ? vert(q, q[0], q[2]) : ax >= az ? vert(q, q[2], q[1]) : vert(q, q[0], q[1])));
-      if (i.length === 3) this.t(i[0], i[1], i[2]); else this.q(i[0], i[1], i[2], i[3]);
-    };
-    const shared = new Map<string, number>();
-    const vert = (q: V3, u: number, w2: number) => {
-      if (!o?.smooth) return this.v(q[0], q[1], q[2], u, w2);
-      const k = `${q[0].toFixed(5)},${q[1].toFixed(5)},${q[2].toFixed(5)}`; let i = shared.get(k); if (i === undefined) shared.set(k, (i = this.v(q[0], q[1], q[2], u, w2))); return i;
-    };
-    for (const e of [-1, 1]) {
-      face(c(e, -1, -1, 0), c(e, 1, -1, 0), c(e, 1, 1, 0), c(e, -1, 1, 0));
-      face(c(-1, e, -1, 1), c(1, e, -1, 1), c(1, e, 1, 1), c(-1, e, 1, 1));
-      face(c(-1, -1, e, 2), c(1, -1, e, 2), c(1, 1, e, 2), c(-1, 1, e, 2));
-      for (const f of [-1, 1]) {
-        face(c(e, f, -1, 0), c(e, f, 1, 0), c(e, f, 1, 1), c(e, f, -1, 1));
-        face(c(e, -1, f, 0), c(e, 1, f, 0), c(e, 1, f, 2), c(e, -1, f, 2));
-        face(c(-1, e, f, 1), c(1, e, f, 1), c(1, e, f, 2), c(-1, e, f, 2));
-        for (const k of [-1, 1]) face(c(e, f, k, 0), c(e, f, k, 1), c(e, f, k, 2));
+    // 24 corners: for each of 8 box corners one vertex on each of its 3 faces. (Four corners at a time in one list of numbers: a box is made a thousand times.)
+    const B = BOX; B[12] = x; B[13] = h; B[14] = z; B[15] = b; const shared = o?.smooth ? new Map<string, number>() : null;
+    for (const e of ENDS) {
+      corner(0, e, -1, -1, 0); corner(1, e, 1, -1, 0); corner(2, e, 1, 1, 0); corner(3, e, -1, 1, 0); this.side(4, shared);
+      corner(0, -1, e, -1, 1); corner(1, 1, e, -1, 1); corner(2, 1, e, 1, 1); corner(3, -1, e, 1, 1); this.side(4, shared);
+      corner(0, -1, -1, e, 2); corner(1, 1, -1, e, 2); corner(2, 1, 1, e, 2); corner(3, -1, 1, e, 2); this.side(4, shared);
+      for (const f of ENDS) {
+        corner(0, e, f, -1, 0); corner(1, e, f, 1, 0); corner(2, e, f, 1, 1); corner(3, e, f, -1, 1); this.side(4, shared);
+        corner(0, e, -1, f, 0); corner(1, e, 1, f, 0); corner(2, e, 1, f, 2); corner(3, e, -1, f, 2); this.side(4, shared);
+        corner(0, -1, e, f, 1); corner(1, 1, e, f, 1); corner(2, 1, e, f, 2); corner(3, -1, e, f, 2); this.side(4, shared);
+        for (const k of ENDS) { corner(0, e, f, k, 0); corner(1, e, f, k, 1); corner(2, e, f, k, 2); this.side(3, shared); }
       }
     }
     return this.end(s);
+  }
+  /** One face of a box, n corners in BOX. Oriented outward: compare the face normal with the direction from the box centre. */
+  private side(n: number, shared: Map<string, number> | null): void {
+    const p = BOX, ux = p[3] - p[0], uy = p[4] - p[1], uz = p[5] - p[2], vx = p[6] - p[0], vy = p[7] - p[1], vz = p[8] - p[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    let mx = 0, my = -p[13] / 2, mz = 0; for (let i = 0; i < n; i++) { mx += p[i * 3] / n; my += p[i * 3 + 1] / n; mz += p[i * 3 + 2] / n; }
+    const back = nx * mx + ny * my + nz * mz < 0, ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), kind = ay >= ax && ay >= az ? 0 : ax >= az ? 1 : 2, v = CORNERS;
+    for (let i = 0; i < n; i++) {
+      const k = (back ? n - 1 - i : i) * 3, qx = p[k], qy = p[k + 1], qz = p[k + 2], u = kind === 1 ? qz : qx, w = kind === 0 ? qz : qy;
+      if (!shared) { v[i] = this.v(qx, qy, qz, u, w); continue; }
+      const key = `${qx.toFixed(5)},${qy.toFixed(5)},${qz.toFixed(5)}`; let q = shared.get(key); if (q === undefined) shared.set(key, (q = this.v(qx, qy, qz, u, w))); v[i] = q;
+    }
+    if (n === 3) this.t(v[0], v[1], v[2]); else this.q(v[0], v[1], v[2], v[3]);
   }
   /** Round post: radius r0 at the bottom, r1 at the top, height h. */
   cyl(r0: number, r1: number, h: number, o: CylOpts = {}): Part {
@@ -759,12 +773,10 @@ export class Geo {
   /** Spin a profile [radius, height][] (bottom to top) around the vertical axis: bowls, bells, vases, lanterns, roofs. */
   lathe(profile: readonly V2[], o: LatheOpts = {}): Part {
     const s = this.begin(o), n = Math.max(3, o.sides ?? 16), cosC = Math.cos(deg(o.crease ?? 40)), m = profile.length;
-    const sn: number[] = [], cs: number[] = [];
-    for (let i = 0; i <= n; i++) { const a = ((i % n) / n) * TAU; sn.push(Math.sin(a)); cs.push(Math.cos(a)); }
-    const len = [0]; for (let k = 1; k < m; k++) len.push(len[k - 1] + len2(profile[k][0] - profile[k - 1][0], profile[k][1] - profile[k - 1][1]));
+    const T = round(n), len = [0]; for (let k = 1; k < m; k++) len.push(len[k - 1] + len2(profile[k][0] - profile[k - 1][0], profile[k][1] - profile[k - 1][1]));
     const V = (k: number) => len[k] / (len[m - 1] || 1);
     // One more vertex than sides, so uv can run 0..1; the last shares its normal with the first and no seam shows.
-    const ring = (r: number, y: number, k: number) => { const v = this.nv; for (let i = 0; i <= n; i++) this.v(sn[i] * r, y, cs[i] * r, i / n, V(k)); this.grp[v + n] = v; return v; };
+    const ring = (r: number, y: number, k: number) => { const v = this.nv; const w = V(k); for (let i = 0; i <= n; i++) this.v(T[i * 2] * r, y, T[i * 2 + 1] * r, i / n, w); this.grp[v + n] = v; return v; };
     let prev = -1, prevPole = false;
     for (let k = 0; k + 1 < m; k++) {
       const [ra, ya] = profile[k], [rb, yb] = profile[k + 1], dr = rb - ra, dy = yb - ya, L = len2(dr, dy);
@@ -775,7 +787,7 @@ export class Geo {
       if (k > 0) { const [r0, y0] = profile[k - 1], l = len2(ra - r0, ya - y0) || 1; hard = ((ra - r0) * dr + (ya - y0) * dy) / (l * L) < cosC; }
       if (o.flat) {
         for (let i = 0; i < n; i++) {
-          const j = i + 1, P = (r: number, y: number, a: number, e: number) => this.v(sn[a] * r, y, cs[a] * r, a / n, V(e));
+          const j = i + 1, P = (r: number, y: number, a: number, e: number) => this.v(T[a * 2] * r, y, T[a * 2 + 1] * r, a / n, V(e));
           if (pa) this.t(P(0, ya, i, k), P(rb, yb, j, k + 1), P(rb, yb, i, k + 1)); else if (pb) this.t(P(ra, ya, i, k), P(ra, ya, j, k), P(0, yb, i, k + 1)); else this.q(P(ra, ya, i, k), P(ra, ya, j, k), P(rb, yb, j, k + 1), P(rb, yb, i, k + 1));
         }
         continue;
@@ -843,12 +855,12 @@ export class Geo {
   /** Pipe along points. r may be a number or (t 0..1) => radius. Use curve() for smooth paths. */
   tube(path: readonly V3[], r: number | ((t: number) => number), o: TubeOpts = {}): Part {
     const s = this.begin(o), n = Math.max(3, o.sides ?? 6), m = path.length, closed = !!o.closed, R = typeof r === 'number' ? () => r : r;
-    const F = frames(path, closed), rings: number[] = []; let run = 0;
+    const F = frames(path, closed), T = round(n), rings: number[] = []; let run = 0;
     for (let k = 0; k < m; k++) {
       const rad = R(m > 1 ? k / (closed ? m : m - 1) : 0), f = F[k], p = path[k], v0 = this.nv;
       if (k) run += dist(p, path[k - 1]);
       rings.push(v0);
-      for (let i = 0; i <= n; i++) { const a = ((i % n) / n) * TAU, x = Math.cos(a) * rad, y = Math.sin(a) * rad; this.v(p[0] + f.n[0] * x + f.b[0] * y, p[1] + f.n[1] * x + f.b[1] * y, p[2] + f.n[2] * x + f.b[2] * y, run, i / n); }
+      for (let i = 0; i <= n; i++) { const x = T[i * 2 + 1] * rad, y = T[i * 2] * rad; this.v(p[0] + f.n[0] * x + f.b[0] * y, p[1] + f.n[1] * x + f.b[1] * y, p[2] + f.n[2] * x + f.b[2] * y, run, i / n); }
       this.grp[v0 + n] = v0;
     }
     for (let k = 0; k + 1 < m + (closed ? 1 : 0); k++) { const a = rings[k], b = rings[(k + 1) % m]; for (let i = 0; i < n; i++) this.q(a + i, a + i + 1, b + i + 1, b + i); }

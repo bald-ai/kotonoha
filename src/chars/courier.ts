@@ -154,7 +154,7 @@ export class Courier extends Performer<J, CourierAct> {
   bare = false;
   private look: CourierLook; private night: boolean;
   private head: Headwear;
-  private glance = -0; private glanceAt = 2.0001; private gy = -0; private gp = -0; private blinkAt = 1.6;
+  private glance = -0; private glanceAt = 2.0000000000000004; private gy = -0; private gp = -0; private blinkAt = 1.6;
   /** 0 the bag is flat .. 1 a paper nose looks out of it. */
   nose = -0;
   running = false;

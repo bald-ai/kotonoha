@@ -58,7 +58,7 @@ function model(b: Plan, r: Rig<J>, w?: number): Geo {
   return g;
 }
 class Bird extends Performer<J, BirdAct> {
-  private blinkAt = 1.0001; private glanceAt = 1.0001; private gy = -0; private hopAt = -1.5; private hopH = -0;
+  private blinkAt = 1.0000000000000002; private glanceAt = 1.0000000000000002; private gy = -0; private hopAt = -1.5; private hopH = -0;
   constructor(name: string, readonly plan: Plan, o: { word?: number; scale?: number }, r = rig(plan)) {
     super(name, r, model(plan, r, o.word).bake(), 'stand'); this.scale = o.scale ?? 1; this.eyeLevel = plan.neck[2][1]; this.speed = plan.h * 3.2; this.stride = plan.h * 0.42;
     this.spring(16, 0.9, 'hips'); this.spring(24, 0.9, 'neck', 'neck2', 'head'); this.spring(26, 0.35, 'comb'); this.spring(18, 0.5, 'wingL', 'wingR', 'tipL', 'tipR', 'tail'); this.spring(30, 1, 'jaw', 'eyes');

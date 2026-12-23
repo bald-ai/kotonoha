@@ -62,7 +62,7 @@ function crab(w?: number): Geo {
   return g;
 }
 export class Crab extends Performer<CJ, CrabAct> {
-  private side = 0; private snipAt = 2.0001;
+  private side = 0; private snipAt = 2.0000000000000004;
   constructor(o: { word?: number; scale?: number } = {}) { super('crab', CRAB, crab(o.word).bake(), 'stand'); this.scale = o.scale ?? 1; this.speed = 0.7; this.stride = 0.07; this.eyeLevel = 0.15; this.spring(26, 0.6, 'tipL', 'tipR'); this.spring(18, 0.7, 'eyes', 'clawL', 'clawR'); }
   private open(l: number, r = l): void { this.g.tipL.rx = -0.75 * l; this.g.tipR.rx = -0.75 * r; }
   protected readonly clips: Clips<Crab, CrabAct> = {

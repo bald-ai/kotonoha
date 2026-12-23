@@ -131,7 +131,7 @@ const v = new Vector3();
 const TIED: V3 = [0, 0.196, -0.160];
 
 export class Fox extends Performer<J, FoxAct> {
-  private blinkAt = 1.3; private earAt = 2.0001; private earSide = 1; private earT = 9.5; private tagSide = 1; private hopAt = -1.5; private hopH = -0;
+  private blinkAt = 1.3; private earAt = 2.0000000000000004; private earSide = 1; private earT = 9.5; private tagSide = 1; private hopAt = -1.5; private hopH = -0;
   /** How much the tail swishes: 0 still .. 1 pleased. */
   wag = 0.25;
 

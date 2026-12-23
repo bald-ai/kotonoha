@@ -75,10 +75,10 @@ export class Gags {
   update(dt: number): void { this.act.update(dt); this.event.update(dt); }
 
   /** Everything that will ever be drawn is made here, a little per frame. */
-  *warm(): Generator<void> {
+  *warm(): Generator<'wait' | undefined> {
     const lean = this.app.pipe.lean, m = this.m, signs = (m.signs ??= new FloatingSigns(this.app)); lean.compileMaterial(signs.glyphs.mesh.material as never);
     for (const x of [m.blobs.mesh, m.flakes.mesh, m.marks.mesh, m.winds.mesh, this.act.face.mesh, this.event.face.mesh]) { lean.compileMaterial(x.material as never); yield; }
-    while (!lean.compiled()) yield;
+    while (!lean.compiled()) yield 'wait';
     for (const x of [m.blobs.mesh, m.flakes.mesh, m.marks.mesh, m.winds.mesh, this.act.face.mesh, this.event.face.mesh]) lean.upload1(x); lean.upload1(signs.glyphs.mesh as never); yield;
     for (const c of '休？言') { signs.glyphs.atlas.slot(c); yield; }
     for (const [set, a] of [[GAGS, this.act], [EXTRAS, this.event]] as const) for (const d of set.values()) { if (this.made.has(d)) continue; const r = this.ready(d, a); if (r.mesh) { lean.upload1(r.mesh); const s = r.mesh.userData.shadow; if (s) lean.upload1(s as never); } yield; }
@@ -93,22 +93,21 @@ export let gags!: Gags;
 export function installFx(app: App, game?: { gag: unknown; extra: unknown }): Gags {
   fx = new Magic(app); gags = new Gags(app, fx);
   if (game) { game.gag = (sign: string, on: On) => gags.play(sign, on); game.extra = (sign: string, ctx: SceneCtx) => gags.extra(sign, ctx); }
-  const g = gags, m = fx; let begun = false, work: Generator<void> | null = null, scout: Generator<void> | null = null;
+  const g = gags, m = fx; let warm = false;
   bus.on('scene:enter', () => attach()); bus.on('scene:backdrop', () => attach());
   const attach = (): void => {
     const c = app.ctx; if (!c) return; m.ctx = c; if (!m.signs) m.signs = new FloatingSigns(app);
-    for (const x of [m.blobs.mesh, m.flakes.mesh]) c.scene.add(x); c.fx.add(m.marks.mesh, m.winds.mesh); scout = prepare(c);
+    for (const x of [m.blobs.mesh, m.flakes.mesh]) c.scene.add(x); c.fx.add(m.marks.mesh, m.winds.mesh); app.chore(prepare(c));
   };
   bus.on('scene:leave', () => { g.stop(); });
   bus.on('step', (e) => m.step(e.who, e.surface, e.x, e.z));
   app.late.push((dt) => {
     if (m.ctx !== app.ctx) { if (m.ctx) { g.stop(); m.clear(); } m.ctx = null; attach(); }
-    // About two milliseconds of preparation per frame until everything is there.
-    if (work && !app.params.manual) { const t = performance.now(); while (performance.now() - t < 2) if (work.next().done) { work = null; break; } } else if (scout && !app.params.manual) { const t = performance.now(); while (performance.now() - t < 1) if (scout.next().done) { scout = null; break; } }
     U.uTime.value = app.time; // what starts in this frame starts now, also in frames that are not drawn
     m.update(dt); g.update(dt);
   });
-  void app.settled.then(() => { work = g.warm(); begun = true; }); // the first picture is more urgent
-  app.report('fx', () => ({ gag: g.act.playing ? Math.round(g.act.t * 100) / 100 : null, extra: g.event.playing ? Math.round(g.event.t * 100) / 100 : null, warm: work === null && begun }));
+  // Every joke is made ahead of time, in the pauses between frames. (One that is wanted before that is made when it is played.) The first picture is more urgent.
+  void app.settled.then(() => app.chore((function* () { yield* g.warm(); warm = true; })()));
+  app.report('fx', () => ({ gag: g.act.playing ? Math.round(g.act.t * 100) / 100 : null, extra: g.event.playing ? Math.round(g.event.t * 100) / 100 : null, warm }));
   return g;
 }
