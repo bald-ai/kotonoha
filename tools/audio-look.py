@@ -40,7 +40,7 @@ hop = int(round(J['tick'] * sr)); hs = hop / sr; E = np.zeros(N // hop + 1); BL 
 tp = 0; tpt = 0; clicks = []; wav = None; spec = []; F = 2048
 if '--wav' in sys.argv:
     import wave; wav = wave.open(f'{d}/{ID}.wav', 'wb'); wav.setnchannels(2); wav.setsampwidth(2); wav.setframerate(sr)
-ceil = lambda x: np.where(np.abs(x) <= 0.7, x, np.sign(x) * (0.7 + 0.3 * np.tanh((np.abs(x) - 0.7) / 0.3)))
+BEND, ROOM = J.get('ceil', [0.7, 0.3]); ceil = lambda x: np.where(np.abs(x) <= BEND, x, np.sign(x) * (BEND + ROOM * np.tanh((np.abs(x) - BEND) / ROOM)))
 bent = 0; fr = np.fft.rfftfreq(F, 1 / sr); psd = np.zeros(len(fr)); last = np.zeros((2, 2))
 for p in range(0, N, BL):
     n = min(BL, N - p); y = np.array(dry[p:p + n], dtype=np.float64)
@@ -50,7 +50,7 @@ for p in range(0, N, BL):
             z = np.zeros(n + len(h)); z[:len(tail[c])] += tail[c][:len(z)]
             if b > a and np.any(x[a:b, c]): w = signal.oaconvolve(np.asarray(x[a:b, c], dtype=np.float64), h[:, c]); z[o:o + len(w)] += w[:len(z) - o]
             y[:, c] += z[:n]; tail[c] = z[n:]
-    bent += int(np.sum(np.abs(y) > 0.7)); y = ceil(y)
+    bent += int(np.sum(np.abs(y) > BEND)); y = ceil(y)
     for c in range(2):
         q, za[c] = signal.lfilter(*A, y[:, c], zi=za[c]); q, zb[c] = signal.lfilter(*B, q, zi=zb[c]); q = q * q; m = n // hop
         E[p // hop:p // hop + m] += q[:m * hop].reshape(m, hop).mean(axis=1)

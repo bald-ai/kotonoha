@@ -7,7 +7,7 @@ import { READ, readSound, type Giver } from './read.ts';
 import { Studio } from './studio.ts';
 
 export type Act = 'home' | 'stone' | 'river' | 'lantern' | 'summit';
-export const actOf = (s: SceneMusic): Act => (['trailhead', 'shrine', 'grove', 'terraces', 'gate'].includes(s) ? 'stone' : ['ferry', 'pools', 'theatre', 'garden', 'finale'].includes(s) ? 'river' : ['cablecar', 'shops', 'robot', 'market'].includes(s) ? 'lantern' : ['seasons', 'steles', 'elders', 'tree'].includes(s) ? 'summit' : 'home');
+export const actOf = (s: SceneMusic): Act => (['trailhead', 'shrine', 'grove', 'terraces', 'gate'].includes(s) ? 'stone' : ['ferry', 'pools', 'theatre', 'garden', 'finale'].includes(s) ? 'river' : ['cablecar', 'shops', 'robot', 'market'].includes(s) ? 'lantern' : ['seasons', 'steles', 'elders'].includes(s) ? 'summit' : 'home'); // (the last place sounds like home already)
 
 const P: Record<string, PartDef> = {
   koto: { in: 'koto', lay: 0, vol: -1 }, low: { in: 'bass', lay: 0, vol: 0 }, soft: { in: 'finger', lay: 0, vol: -2, pan: -0.2 }, box: { in: 'box', lay: 0, vol: -2, pan: 0.1 }, cel: { in: 'celesta', lay: 0, vol: -4, pan: 0.25 }, rin: { in: 'rin', lay: 0, vol: -6, pan: -0.15 }, jar: { in: 'jar', lay: 0, vol: -4, pan: 0.2 }, ishi: { in: 'ishi', lay: 0, vol: -3, pan: 0.15 },

@@ -15,7 +15,7 @@ import { Wind, type WindTone } from './wind.ts';
 
 export const BLOCK = 128;
 /** Louder than this no sample of the music gets (before the page's faders). */
-const PEAK = 0.44;
+const PEAK = 0.37;
 export type PartIn = keyof typeof TONES | keyof typeof FLUTES | BellName | PadKind | `drum:${string}`;
 export interface PartDef {
   in: PartIn;
@@ -182,7 +182,7 @@ export class Orchestra {
       const drum = this.strips[p].kind === 'drum' && p !== 'heart', extra = p === 'hi' || p === 'bue' || p === 'cel' || p === 'chime' || p === 'low' || p === 'tree3' || p === 'tin';
       if (drum || (k === 2 && solo && p === 'mel') || (k === 3 && (p === 'koto' || p === 'shami' || extra)) || (k === 4 && (p === 'koto' || p === 'shami' || p === 'bass' || extra || (solo && p === 'mel')))) rest.add(p);
     }
-    if (solo && (k === 2 || k === 4)) this.sings = 'solo';
+    if (solo && (k === 2 || k === 4)) { const bare = (t: string): string => t.replace(/(^|\s)[pmf]+ /g, '$1'); this.sings = 'solo'; for (const p of Object.keys(sec.p)) if (p !== 'solo' && this.theme.parts[p].in === this.theme.parts.solo.in && bare(sec.p[p]) === bare(sec.p.solo)) rest.add(p); } // (two music boxes with one tune would ring twice as loud, or not at all)
   }
   private most: number; private rest = new Set<string>(); private sings = ''; private look = 0; private fresh = true;
 

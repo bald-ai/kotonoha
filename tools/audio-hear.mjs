@@ -4,6 +4,7 @@
 //     --again       don't play again, use the log of last time (/tmp/hear/a1s1.log.json): for tuning gains and recipes
 //     --rate 24000  samples per second. 24000 is half the work and enough for loudness; 48000 for the final word
 //     --wav         also writes the sound itself · --from 60 --to 120  only this part · --dir /tmp/hear
+//     --climb act1  the places one after another in one engine, as she plays them: what is still in memory, what has to be made again
 //   node tools/audio-hear.mjs --table                       one line per place out of everything measured so far
 // How: src/audio/index.ts runs unchanged on a small Web Audio machine (tools/audio-web.mjs) with a worker that costs what it really costs, so what comes
 // too late here comes too late for her. tools/audio-look.py puts the rooms behind it, measures and draws <place>.png.
@@ -39,6 +40,7 @@ async function engine() {
     plugins: [{ name: 'hear', setup(b) {
       b.onResolve({ filter: /\?worker$/ }, () => ({ path: 'none', namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default ""' }));
       b.onLoad({ filter: /audio\/core\.ts$/ }, (a) => ({ loader: 'ts', contents: fs.readFileSync(a.path, 'utf8').replace(/RATE = 48000/, `RATE = ${sr}`).replace(/CHUNK = 16384/, `CHUNK = ${sr < 40000 ? 8192 : 16384}`) }));
+      if (sr < 40000) b.onLoad({ filter: /audio\/index\.ts$/ }, (a) => ({ loader: 'ts', contents: fs.readFileSync(a.path, 'utf8').replace(/STOCK_MB = (\d+), PIECES_MB = (\d+)/, (_, x, y) => `STOCK_MB = ${(x * sr) / 48000}, PIECES_MB = ${(y * sr) / 48000}`) })); // half the samples, half the memory: the same things are thrown away
     } }],
   }); await esbuild.stop(); const m = await import(pathToFileURL(out).href); fs.rmSync(tmp, { recursive: true, force: true }); return m;
 }
@@ -71,7 +73,7 @@ async function hear({ id, log, bad }) {
   };
   m = await engine(); const { audio, SOUNDS } = m; let W; const real = globalThis.Worker; globalThis.Worker = class extends real { constructor(...a) { super(...a); W = this; } };
   // the last curve of the page: what stands at 1 when WIDE goes in
-  const WIDE = Number(/const WIDE = (\d+)/.exec(read('index.ts'))[1]);
+  const WIDE = Number(/const WIDE = (\d+)/.exec(read('index.ts'))[1]); const ceil = /const BEND = ([\d.]+), ROOM = ([\d.]+)/.exec(read('index.ts')).slice(1).map(Number);
   const plays = [], asked = [], wait = [], live = new Set(), kin = new Map(); let what = null, c;
   const cum = (b) => { let x = kin.get(b); if (!x) { const h = sr / 100, n = Math.ceil(b.length / h) + 1, e = new Float64Array(n + 1); for (let k = 0; k < Math.min(2, b.numberOfChannels); k++) { const y = kweight(b.getChannelData(k), sr); for (let i = 0; i < y.length; i++) e[Math.floor(i / h) + 1] += y[i] * y[i]; } for (let i = 0; i < n; i++) e[i + 1] += e[i]; kin.set(b, (x = e)); } return x; };
   const upto = (e, p) => { const x = p / (sr / 100), i = Math.min(e.length - 1, Math.floor(x)); return e[i] + ((e[i + 1] ?? e[i]) - e[i]) * (x - i); };
@@ -104,8 +106,14 @@ async function hear({ id, log, bad }) {
     clock += dt; if (blocks % 2000 === 0) await null; for (let i = wait.length - 1; i >= 0; i--) if (t - wait[i].t > 4) wait.splice(i, 1);
   }
   flush(fd, D); const R = []; let n = 0; for (const r of rooms.values()) { flush(r.f, r.d); const len = Math.max(...r.ir.map(([d, b]) => Math.round(d * sr) + b.length)), x = [0, 1].map(() => new Float32Array(len)); for (const [d, b] of r.ir) for (let q = 0; q < 2; q++) { const p = Math.round(d * sr), y = b.getChannelData(q); for (let i = 0; i < y.length; i++) x[q][p + i] += y[i]; } const f = `${id}.ir${n++}.f32`; fs.writeFileSync(path.join(dir, f), Buffer.concat(x.map((y) => Buffer.from(y.buffer)))); R.push({ file: r.file, at: r.at, ir: f, len }); }
-  const start = Math.max(from, -11), res = { id, bad, sr, start, tick: (tick * Q) / sr, frames, rooms: R, log: log.filter((x) => ['place', 'step', 'scene', 'layers', 'mood', 'mix', 'folk', 'intensity', 'hush', 'deaf', 'loop', 'cue', 'tune'].includes(x[2])), asked: asked.map((a) => ({ ...a, late: a.late === null ? null : +a.late.toFixed(3) })), plays: plays.map((p) => ({ t: +p.t.toFixed(3), tag: p.tag, dur: +p.dur.toFixed(2), max: p.max ?? 0, sum: p.sum ?? 0, first: +p.first.toFixed(4) })), who: T, sums, work: { ms: Math.round(work.ms), by: work.by }, gaps: audio.stats.gaps, memory: { effects: audio.bytes, pieces: audio.heap }, seconds: +(to - start).toFixed(1), cost: [Date.now() - t0, Math.round(cpu() - c0)] };
+  const start = Math.max(from, -11), res = { id, bad, sr, ceil, start, tick: (tick * Q) / sr, frames, rooms: R, log: log.filter((x) => ['place', 'step', 'scene', 'layers', 'mood', 'mix', 'folk', 'intensity', 'hush', 'deaf', 'loop', 'cue', 'tune'].includes(x[2])), asked: asked.map((a) => ({ ...a, late: a.late === null ? null : +a.late.toFixed(3) })), plays: plays.map((p) => ({ t: +p.t.toFixed(3), tag: p.tag, dur: +p.dur.toFixed(2), max: p.max ?? 0, sum: p.sum ?? 0, first: +p.first.toFixed(4) })), who: T, sums, work: { ms: Math.round(work.ms), by: work.by }, gaps: audio.stats.gaps, memory: { effects: audio.bytes, pieces: audio.heap }, seconds: +(to - start).toFixed(1), cost: [Date.now() - t0, Math.round(cpu() - c0)] };
   fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(res)); return res;
 }
+/** Several places behind one another as one evening: each log up to the moment when the next place begins. */
+async function climb(ids) {
+  const all = []; let t0 = 0; for (const [i, id] of ids.entries()) { const { log } = await record(id), from = i ? log.find((x) => x[2] === 'place')?.[0] ?? log[0][0] : 0, next = ids[i + 1], cut = log.find((x) => x[2] === 'place' && x[3] === next)?.[0] ?? log.at(-1)[0] + 1; for (const x of log) if (x[0] >= from && x[0] < cut) all.push([t0 + x[0] - from, ...x.slice(1)]); t0 += cut - from; }
+  return { id: String(o.climb === true ? 'climb' : o.climb), log: all, bad: '' };
+}
+if (o.climb) { const r = await hear(await climb(list)); console.log(`${r.id}: ${r.seconds} s heard in ${(r.cost[0] / 1000).toFixed(0)} s (${(r.cost[1] / 1000).toFixed(0)} s of processor), worker ${(r.work.ms / 1000).toFixed(1)} s, gaps ${r.gaps}`); process.exit(py(path.join(dir, `${r.id}.json`)).status ?? 0); }
 if (list.length > 1) { for (const id of list) { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), id, ...process.argv.slice(2).filter((x) => !list.includes(x) && x !== '--all')], { stdio: 'inherit' }); if (r.status) console.log(`${id}: failed`); } py('--table', dir, ...ORDER); }
 else { const r = await hear(await record(list[0])); console.log(`${r.id}: ${r.seconds} s heard in ${(r.cost[0] / 1000).toFixed(0)} s (${(r.cost[1] / 1000).toFixed(0)} s of processor), worker ${(r.work.ms / 1000).toFixed(1)} s, gaps ${r.gaps}`); process.exit(py(path.join(dir, `${r.id}.json`), ...(o.wav ? ['--wav'] : [])).status ?? 0); }
