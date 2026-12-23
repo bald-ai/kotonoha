@@ -80,6 +80,7 @@ const ROWS: readonly Row[] = [
   ['ka.miru', 'Kachi', 'a2.theatre', 'みます。', 'mimasu.', 'looks at'],
   ['ka.noru', 'Kachi', 'a2.theatre', 'のります。', 'norimasu.', 'rides on'],
   ['ka.neru', 'Kachi', 'a2.theatre', 'ねます。', 'nemasu.', 'sleeps'],
+  ['fr.yasumi', 'the front row, half asleep, while 休 hangs on the beam', 'a2.theatre', 'やすみ…', 'yasumi…', 'closed today…'],
   ['fr.what', 'the audience', 'a2.theatre', 'なにを？', 'nani o?', 'What?'],
   ['fr.where', 'the audience', 'a2.theatre', 'どこに？', 'doko ni?', 'Where to?'],
   ['fr.flowers', 'the audience', 'a2.theatre', 'はな！', 'hana!', 'Flowers!'],

@@ -128,6 +128,7 @@ const ROWS: readonly Row[] = [
   ['issho', '', 'いっしょに', 'issho ni', 'together', 'adv', 'core', '', 'a2.theatre', 0],
   ['ikimashou', '', 'いきましょう', 'ikimashou', "let's go", 'verb', 'core', '', 'a2.ferry', 0],
   ['hajimemashou', '', 'はじめましょう', 'hajimemashou', "let's begin", 'verb', 'core', '', 'a2.theatre', 0],
+  ['yasumi', '休み', 'やすみ', 'yasumi', 'a break, a day off', 'noun', 'extra', 'a2.theatre', 'a2.theatre', 0, '', '休 on a shop door means: closed today.'],
   ['owari', '', 'おわり', 'owari', 'the end', 'noun', 'core', '', 'a2.theatre', 0],
   ['nai', '', 'ない', 'nai', 'there is none', 'adj', 'core', '', 'a2.ferry', 0],
   ['kudasai', '', 'ください', 'kudasai', 'please', 'verb', 'core', '', 'a2.pools', 0],
