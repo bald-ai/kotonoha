@@ -217,7 +217,7 @@ export class Flow {
     }
     if (n >= 8) turtle.set({ lid: 1 });
     if (n >= 9) { turtle.set({ lid: 1, rise: 1, neck: 1, swim: 0, stone: 1, birds: 1 }); this.ride(); this.plateK = 1; this.tiny.visible = false; this.h.show(this.h.boards.get('me')!, 0); water.islet(1, 0, 90, 0.1, 0.1); } else { this.plateK = 0; water.islet(1, ISLETS[1].x, ISLETS[1].z, ISLETS[1].rx, ISLETS[1].rz); }
-    this.veil.k = 1; this.veil.snap(); this.umb.snap(); this.crocs.snap(); this.door.snap(); this.boards();
+    this.veil.k = 1; this.veil.snap(); this.umb.snap(); this.crocs.snap(); this.door.snap(); turtle.update(0); this.boards();
     if (n < 6) { ctx.app.rooted = false; this.aboard = false; her.settle('stand'); }
     ctx.cam.cut(n <= 2 ? 'pier' : n === 6 ? 'wani' : n === 7 ? 'kame' : n === 8 ? 'eye' : 'main');
     this.h.refresh(true);

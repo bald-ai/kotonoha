@@ -83,6 +83,8 @@ class Light {
   hook: Slot | null = null; hs = -0; hx = -0;
   constructor(readonly i: number, readonly phase: number) {}
   to(x: number, y: number, z: number): void { this.tx = x; this.ty = y; this.tz = z; }
+  /** Its hook moves: it goes along, and swings only a little. */
+  ride(o: Slot, dx: number, dy: number, dz: number): void { if (this.hook !== o) return; this.x += dx; this.y += dy; this.z += dz; }
   jump(): void { this.x = this.tx; this.y = this.ty; this.z = this.tz; this.vx = this.vy = this.vz = 0; this.size = this.sizeTo; this.lit = this.litTo; this.hue = this.hueTo; }
 }
 
@@ -216,7 +218,7 @@ export class Heard {
   async ready(fonts?: Promise<unknown>): Promise<void> {
     try { await fonts; } catch { /* the fallback font will do */ }
     const p = this.pen; p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.font = this.font;
-    for (const [s, i] of this.syl) { const x = (i % TILES) * 128, y = Math.floor(i / TILES) * 128; p.fillStyle = '#000'; p.fillRect(x, y, 128, 128); p.fillStyle = '#fff'; p.strokeStyle = '#fff'; p.lineWidth = 1.6; const w = p.measureText(s).width, k = Math.min(1, 112 / w); p.save(); p.translate(x + 64, y + 82); p.scale(k, 1); p.fillText(s, 0, 0); p.strokeText(s, 0, 0); p.restore(); }
+    for (const [s, i] of this.syl) { const x = (i % TILES) * 128, y = Math.floor(i / TILES) * 128; p.fillStyle = '#000'; p.fillRect(x, y, 128, 128); p.fillStyle = '#fff'; p.strokeStyle = '#fff'; p.lineWidth = 1.6; const w = p.measureText(s).width, k = Math.min(1, 82 / w); p.save(); p.translate(x + 64, y + 82); p.scale(k, 1); p.fillText(s, 0, 0); p.strokeText(s, 0, 0); p.restore(); }
     this.upload(); this.refresh(true); this.mesh.count = this.used;
   }
   private upload(): void {
@@ -244,7 +246,8 @@ export class Heard {
     for (let i = 0; i < n; i++) {
       const o = b.slots[i], hx = (i - (n - 1) / 2) * s * 1.02;
       tmp.set(hx, 0, s * 0.05).applyQuaternion(q); P0[0] = at[0] + tmp.x; P0[1] = at[1] + tmp.y; P0[2] = at[2] + tmp.z; this.signs.place(b.first + i, P0, Q0, s * 0.94);
-      tmp.set(hx + s * 0.06, -s * 0.76, s * 0.10).applyQuaternion(q); o.hx = at[0] + tmp.x; o.hy = at[1] + tmp.y; o.hz = at[2] + tmp.z;
+      tmp.set(hx + s * 0.06, -s * 0.76, s * 0.10).applyQuaternion(q); const x = at[0] + tmp.x, y = at[1] + tmp.y, z = at[2] + tmp.z, dx = (x - o.hx) * 0.93, dy = (y - o.hy) * 0.93, dz = (z - o.hz) * 0.93; o.hx = x; o.hy = y; o.hz = z;
+      o.a.ride(o, dx, dy, dz); o.b.ride(o, dx, dy, dz); if (b.word && i < b.word.lights.length) b.word.lights[i].ride(o, dx, dy, dz);
     }
     b.mid.set(at[0], at[1] - s * 0.35, at[2]);
   }

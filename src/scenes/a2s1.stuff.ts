@@ -22,13 +22,13 @@ export class Crank {
     const g = ctx.geo(81), [x, y, z] = AT.crank, [dx, dy, dz] = AT.davit;
     g.group(() => {
       g.plate([[-0.42, 0], [0.42, 0], [0.45, 1.05], [0.34, 1.50], [0.06, 1.62], [-0.30, 1.52], [-0.44, 1.10]], 0.26, { color: '#363b43', kind: 'stone', bevel: 0.06 }).cuts(3).noise(0.03, 1.4, 3).tint((_x, q) => (q > 1.46 ? P.moss : undefined)).shade(0.55, 1).move(0, -0.02, 0);
-      g.cyl(0.17, 0.17, 0.10, { sides: 16, color: '#7b6a58', kind: 'wood', bevel: 0.02 }).rotX(Math.PI / 2).move(0, 0.80, 0.14); g.cyl(0.055, 0.055, 0.20, { sides: 10, color: INK.slate, kind: 'metal' }).rotX(Math.PI / 2).move(0, 0.80, 0.14);
+      g.cyl(0.215, 0.215, 0.06, { sides: 20, color: '#8a6a44', kind: 'wood', bevel: 0.015 }).rotX(Math.PI / 2).move(0, 0.80, 0.14); g.cyl(0.175, 0.175, 0.07, { sides: 20, color: '#1f242c', kind: 'wood' }).rotX(Math.PI / 2).move(0, 0.80, 0.14);
       g.cyl(0.21, 0.21, 0.42, { sides: 14, color: '#c9a25c', kind: 'straw', bevel: 0.04 }).rotX(Math.PI / 2).move(0.04, 0.95, -0.42); // the drum
     }, { word }).move(x, y, z);
     // the arm over the water
     g.group(() => { g.beam([x + 0.62, y - 0.1, z - 0.55], [x + 0.62, dy + 0.02, z - 0.55], 0.13, 0.13, { kind: 'wood', color: '#6d4d3a' }); g.beam([x + 0.42, dy, z - 0.55], [dx + 0.18, dy + 0.04, dz], 0.12, 0.12, { kind: 'wood', color: '#6d4d3a' }); g.beam([x + 0.62, dy - 0.75, z - 0.55], [dx - 0.35, dy - 0.02, dz], 0.08, 0.08, { kind: 'wood', color: '#6d4d3a' }); g.cyl(0.13, 0.13, 0.07, { sides: 12, color: INK.slate, kind: 'metal' }).rotX(Math.PI / 2).move(dx, dy - 0.13, dz + 0.03); g.rod([x + 0.04, y + 1.12, z - 0.42], [dx - 0.05, dy - 0.02, dz], 0.022, { sides: 5, color: '#c9a25c', kind: 'straw', line: 'thin' }); }, { word });
     ctx.add(g);
-    const l = ctx.geo(82); l.group(() => { l.beam([0, -0.11, 0], [0, 0.17, 0], 0.085, 0.055, { color: '#c99a5e', kind: 'wood', bevel: 0.012 }); l.cone(0.105, 0.17, { sides: 4, color: P.goldLeaf, kind: 'wood' }).rotY(Math.PI / 4).move(0, 0.15, 0); l.cyl(0.028, 0.028, 0.24, { sides: 7, color: '#5a3a2c', kind: 'wood' }).rotX(Math.PI / 2).move(0, 0.10, 0.03); }, { word, line: 'use' });
+    const l = ctx.geo(82); l.group(() => { l.plate([[-0.040, -0.20], [0.040, -0.20], [0.040, 0.08], [0.125, 0.08], [0, 0.305], [-0.125, 0.08], [-0.040, 0.08]], 0.05, { color: '#efe6cf', kind: 'paper', bevel: 0.008 }); l.cyl(0.05, 0.05, 0.10, { sides: 10, color: P.goldLeaf, kind: 'metal' }).rotX(Math.PI / 2).move(0, 0, 0.03); }, { word, line: 'use' });
     this.lever = ctx.prop(l, { shadow: false }); this.lever.position.set(this.hub[0], this.hub[1], this.hub[2] + 0.05); this.lever.name = 'lever';
     const a = ctx.geo(83); anchor(a, word); this.iron = ctx.prop(a, { shadow: false }); this.iron.name = 'anchor';
     const t = ctx.geo(84); t.cyl(0.022, 0.022, 1, { sides: 5, color: '#c9a25c', kind: 'straw', word, line: 'thin' }).move(0, -1, 0); this.line = ctx.prop(t, { shadow: false }); this.line.position.set(dx, dy - 0.2, dz);

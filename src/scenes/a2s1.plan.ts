@@ -47,7 +47,7 @@ export type LandingId = keyof typeof LAND | 'kame';
 /** The two old stones at the pier, each with a sign she can read and a board she can't. */
 export const STONES = {
   ki: { stone: [-16.1, DECK - 0.1, 5.2] as V3, sign: '木', board: [-14.7, 2.25, 5.6] as V3, kana: 'き', size: 0.85 },
-  kawa: { stone: [-4.9, 0, 4.5] as V3, sign: '川', board: [-3.65, 2.95, 4.9] as V3, kana: 'かわ', size: 0.9 },
+  kawa: { stone: [-5.5, 0, 4.5] as V3, sign: '川', board: [-3.65, 2.95, 4.9] as V3, kana: 'かわ', size: 0.9 },
 } as const;
 
 /** The island that listens: middle, which way its head lies. */
@@ -58,7 +58,7 @@ export const AT = {
   willow: [-16.4, DECK - 0.1, 2.9] as V3,
   crank: [-3.85, DECK, 8.35] as V3, davit: [-2.62, 2.35, 7.9] as V3,
   stand: [-10.95, DECK, 7.75] as V3, standBoard: [-10.95, 2.05, 7.66] as V3,
-  boat: [0.6, 0, 9.2] as V3,
+  boat: [1.15, 0, 9.2] as V3,
   head: [-1.17, 0, -1.76] as V3,
   me: [-2.15, 1.25, 0.4] as V3,
   up: [-4.0, 0, -16.5] as V3,
@@ -89,8 +89,8 @@ export const LOGS = {
 
 /** Ways of the ferry, [x, z]. */
 export const WAY = {
-  raft: [[1.3, 9.05]], crab: [[5.0, 10.0], [9.2, 10.0], [11.9, 8.2], [12.0, 4.8], [11.0, 2.3]], garden: [[10.9, -1.5], [12.6, -5.2], [13.5, -7.9], [12.0, -9.45]],
+  raft: [[1.95, 9.25]], crab: [[5.0, 10.0], [9.2, 10.0], [11.9, 8.2], [12.0, 4.8], [11.0, 2.3]], garden: [[10.9, -1.5], [12.6, -5.2], [13.5, -7.9], [12.0, -9.45]],
   moon: [[8.2, -10.7], [3.6, -11.3], [-1.0, -11.6]], wani: [[-3.8, -10.8], [-5.7, -9.2], [-6.2, -7.4]], kame: [[-6.2, -3.2], [-5.9, -0.2], [-4.4, 2.0], [-1.8, 3.7], [0.9, 3.2], [2.3, 2.3]],
   /** Once round the island, first and second half; between them nobody sees anything. */
-  out: [[4.4, 9.8], [9.2, 9.9], [11.9, 8.0], [11.6, 3.0], [12.2, -4.4], [11.2, -8.4]], back: [[-4.7, -5.2], [-4.3, -0.8], [-2.9, 2.4], [0.6, 4.7], [2.3, 6.7], [1.8, 8.8], [0.6, 9.2]],
+  out: [[4.4, 9.8], [9.2, 9.9], [11.9, 8.0], [11.6, 3.0], [12.2, -4.4], [11.2, -8.4]], back: [[-4.7, -5.2], [-4.3, -0.8], [-2.9, 2.4], [0.6, 4.7], [2.3, 6.7], [1.95, 8.8], [1.15, 9.2]],
 } as const satisfies Record<string, readonly V2[]>;
