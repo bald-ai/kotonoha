@@ -25,7 +25,7 @@ export const AT = {
   /** where she steps onto the road of the moon, and where it leads */
   road: [11.6, WATER, -4.8], away: [17.2, WATER, -27],
   /** the one lantern that stays */
-  lamp: [-8.9, 1.02, 3.0], bench: [0.15, WATER, 5.75],
+  lamp: [-8.7, 1.02, 1.0], bench: [0.15, WATER, 5.75],
 } as const satisfies Record<string, V3 | readonly V3[]>;
 
 export const SHOTS = {
@@ -40,7 +40,7 @@ export const SHOTS = {
   /** K5: the rail with its three empty hooks, and three bellies in front of it */
   home: { look: [-0.55, 1.42, 2.6], yaw: 0, pitch: 7, fov: 24, frame: [15.4, 8.66], parallax: 0.6 },
   /** her, when the puppet has bowed */
-  her: { look: [8.7, 1.15, 2.2], yaw: 6, pitch: 6, fov: 22, frame: [7.2, 4.05], parallax: 0.5 },
+  her: { look: [8.75, 0.92, 2.3], yaw: 6, pitch: 5, fov: 22, frame: [4.9, 2.76], parallax: 0.5 },
   /** the end of the evening: two on the bank */
   bank: { look: [-8.2, 2.6, 2.2], yaw: 6, pitch: 5, fov: 24, frame: [15, 8.4], parallax: 0.6 },
   faces: { look: [0.2, 0.25, 5.8], yaw: 180, pitch: 9, fov: 24, frame: [10.6, 6], parallax: 0.6 },

@@ -514,22 +514,22 @@ export const HALO_VERT = /* glsl */ `
 precision highp float;
 in vec3 position; in vec4 iPos; in vec4 iCol;   // iPos: xyz, radius; iCol: rgb, word channel / 255
 uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform vec4 uRev[64]; uniform vec4 uRevX[32]; uniform float uTime; uniform vec4 uNight;
-out vec2 vP; out vec3 vC; out float vDep;
+out vec2 vP; out vec4 vC; out float vDep;
 void main() {
   int ch = int(iCol.a * 255. + .5);
   vec4 rv = uRev[ch], rx = uRevX[ch >> 1]; float st = (ch & 1) == 0 ? rx.x : rx.z;
   float k = smoothstep(0., 2., rv.w - distance(iPos.xyz, rv.xyz)); if (st < 0.) k = 1. - k;
   k *= uNight.x * uNight.z * (.93 + .07 * sin(uTime * 7. + iPos.x * 5.) * sin(uTime * 3.1 + iPos.z * 3.));
-  vP = position.xy; vC = iCol.rgb * k;
+  vP = position.xy; vC = vec4(iCol.rgb * k, min(k, 1.));   // a lamp that is only half lit covers only half: otherwise it leaves a grey patch at dusk
   vec4 p = viewMatrix * vec4(iPos.xyz, 1.); vDep = -p.z - min(iPos.w * .5, 1.2);
   p.xy += position.xy * iPos.w * step(.004, k);
   gl_Position = projectionMatrix * p;
 }`;
 export const HALO_FRAG = `precision highp float;` + FX_HIDE + /* glsl */ `
-in vec2 vP; in vec3 vC; in float vDep; layout(location = 0) out vec4 o;
+in vec2 vP; in vec4 vC; in float vDep; layout(location = 0) out vec4 o;
 void main() { // what stands a little in front of the lamp comes out of the glow softly: a hard cut would draw a patch on every round body
   float r = length(vP), a = max(0., 1. - r); if (a <= 0.) discard; a *= smoothstep(-.8, 0., 24. / max(textureLod(tB, gl_FragCoord.xy / uOut * uUse, 0.).x, 1e-4) - vDep); if (a < .004) discard;
-  a = a * a * (.30 + .9 * a * a * a); o = vec4(vC * a, a * .55); }`;
+  a = a * a * (.30 + .9 * a * a * a); o = vec4(vC.rgb * a, a * .55 * vC.a); }`;
 
 /** Weather: a box of falling things that travels with the camera. All motion happens here. */
 export const DRIFT_VERT = /* glsl */ `
