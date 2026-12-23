@@ -1,5 +1,6 @@
 /** Entry point: builds the App, plugs the modules in, opens the first scene. Keep it short: every module has an install function. */
 import scenes from 'scenes:all';
+import { audio } from './audio/index.ts';
 import { App } from './core/app';
 import { installDebug } from './core/debug';
 import { installPostcard } from './core/postcard';
@@ -35,6 +36,8 @@ async function main(): Promise<void> {
   if (params.scale !== null) { app.governor.locked = true; app.pipe.setScale(params.scale); }
   app.run();
   await Promise.all([app.boot(), ui.ready]);
+  // Sound: the workshop starts now, behind the picture; music begins with her first click, tap or key. A still picture (#t=…) needs none.
+  if (params.t === null) audio.init();
   // The front door. Tests and bots go straight into a scene: #scene=…, or #manual without #cover (then: where she stopped, else the first one).
   if (!params.scene && params.t === null && (!params.manual || params.has('cover'))) return front(app, game, ui);
   const first = params.scene ?? game.where;
