@@ -24,8 +24,8 @@ import { discU, discX, rayU, rayWho, runU, sandU } from './a1s2.stuff';
 type Real = 'none' | 'day' | 'night' | 'both';
 type RGB = [number, number, number];
 
-/** Where she stands when she writes on the sky: between the sand and the steps (further in front the leaves in her hand would cover her), a little to the side. */
-const STAND: [number, number] = [-1, -0.7];
+/** Where she stands when she writes on the sky: beyond the sand, beside the steps. In front of the sand the leaves in her hand would cover her, in the middle the stones that rise. */
+const STAND: [number, number] = [-3.2, -2];
 /** Where the two stand in front of the door plates. */
 const DOORSTEP = 1.45;
 /** Behind this line (z) she is at the step, not on the sand. */
@@ -284,7 +284,7 @@ export class Shrine {
     if (id === this.light_) this.light(to);
   }
   /** The light of a sky, at once. */
-  private light(k: Real): void { STAND[0] = k === 'day' ? 1.2 : -1; this.ctx.mood.set(this.goal(k)); sandU.uSand.value.y = k === 'both' ? 1 : 0; sandU.uSand.value.z = 0; }
+  private light(k: Real): void { STAND[0] = k === 'day' ? 3.2 : -3.2; this.ctx.mood.set(this.goal(k)); sandU.uSand.value.y = k === 'both' ? 1 : 0; sandU.uSand.value.z = 0; }
   private goal(k: Real): Partial<MoodSpec> { const sun = k === 'day' || k === 'night'; return { ...airOf(k), sunYaw: k === 'day' ? LIGHT.sun : k === 'night' ? LIGHT.moon : 0, sunPitch: sun ? LIGHT.pitch : 58, cast: sun ? 1 : 0, night: k === 'night' ? 1 : 0, split: k === 'both' ? 1 : 0, sparks: 0 }; }
   private wink_ = 1.5;
   /** Nothing says that the mirror takes a leaf. So it winks at the one she carries for it: now and then, and oftener when she holds one in her hand. */

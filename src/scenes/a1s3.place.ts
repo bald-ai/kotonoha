@@ -9,7 +9,7 @@ import type { NavPiece } from '../core/nav';
 import { CH_ALWAYS, clamp, Geo, curve, mix, noise3, rng, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
 import { PALETTE, PIGMENT } from '../core/look-palette';
 import { Stage, type Land } from '../kit/stage';
-import { bench, lookingStone, milestone, plantingRing, shimenawa, signStone, type Built } from '../kit/arch';
+import { bench, lookingStone, milestone, plantingRing, shimenawa, signStone, stoneLantern, type Built } from '../kit/arch';
 import { Nature } from '../kit/nature';
 import { limb } from '../kit/nature/trees';
 import { AT, FEET, LAND, SHOTS, STAIRS, Y } from './a1s3.plan';
@@ -84,6 +84,10 @@ export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promi
   const hayashi = st.put(signStone, { shape: 'slab', height: 1.15, width: 0.88, seed: 4 }, [AT.hayashi[0], AT.hayashi[2]], 0.05);
   const mori = st.put(signStone, { shape: 'slab', height: 1.3, width: 1.0, seed: 7, lean: -0.08 }, [AT.mori[0], AT.mori[2]], 0);
   const echo = st.put(milestone, { old: true, height: 2.05, width: 0.86 }, [AT.echo[0], AT.echo[2]], -0.08);
+  await ctx.breathe();
+  // the way on: a trodden line past the old milestone, and two lanterns where it goes in under the trees. They burn as soon as the wood has its name back
+  st.trail([[4.9, -13.6], [5.3, -15.6], [5.7, -17.8], [5.25, -19.8], [4.9, -22.4]], { width: 1.2 });
+  for (const [x, z, k] of [[4.0, -19.2, 3], [6.6, -19.5, 5]] as const) st.put(stoneLantern, { height: 1.6, word: w.wood, seed: k }, [x, z], 0.12 * (k - 4), { lightWord: w.wood });
   await ctx.breathe();
   const secret = st.put(lookingStone, { mossy: true, r: 0.5, line: 'use' }, [AT.secret[0], AT.secret[2]], 0, { into: 'use' });
   const seat = st.put(bench, { word: w.rest, line: 'use' }, [AT.bench[0], AT.bench[2]], 0.32, { into: 'use' });

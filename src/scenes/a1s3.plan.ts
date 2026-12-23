@@ -36,7 +36,7 @@ export const SHOTS = {
   /** After the wood has come: down among the trunks again. */
   deep: { fov: 40, yaw: 0, look: [0, 3.9, -2.2], pitch: 9, frame: [21, 11.8], parallax: 0.7 },
   /** On the cliff. (She is 8.4 m up; the camera adds 0.8 x follow of that by itself.) */
-  top: { fov: 24, yaw: 4, look: [5.0, 6.4, -15.4], pitch: 11, frame: [18, 10.1], follow: 0.55, limit: [1.5, -18, 7.5, -8] },
+  top: { fov: 24, yaw: 4, look: [5.0, 6.4, -15.4], pitch: 11, frame: [18, 10.1], follow: 0.55, limit: [1.5, -18, 4.9, -8] },      // further to the right the trunk of the great cedar would stand before the lens
 } as const satisfies Record<string, Shot>;
 
 /** Outlines of the ground masses. */

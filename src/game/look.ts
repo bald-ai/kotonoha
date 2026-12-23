@@ -99,7 +99,7 @@ export class Look implements Puzzle {
     const h = game.held(), hung = this.def.tag && !this.def.tag.over ? this.def.tag.text() : ''; if (h) this.lay(game.bag.glyph(h));
     await c.cam.play({ follow: 0, parallax: 0, ...this.def.shot }, this.def.seconds ?? 1.2);
     if (st.looking !== this) return;
-    if (!h && hung && [...hung].length === 1 && !game.held()) { this.lay(hung); void c.wait(3.2).then(() => { if (st.looking === this && !game.held()) this.lay(''); }); }      // what she has hung here lies over the view for a moment: does it fit?
+    if (!h && hung && !game.held()) this.dwell(hung);
     if (this.def.spells) game.lex.see(this.def.spells, `${st.place}:look.${this.def.id}`);
     if (!this.seen) st.mark(`look.${this.def.id}`);
     await this.def.enter?.();
@@ -112,6 +112,12 @@ export class Look implements Puzzle {
     game.ui.dismiss();
     this.def.leave?.();
     if (!quick) await c.cam.play(this.before, 0.8);
+  }
+  private rests = 0;
+  /** What hangs here, or has just been hung here, lies over the view for a moment: does it fit, and what is missing? '' = that is enough. */
+  dwell(sign: string): void {
+    const me = ++this.rests, one = [...sign].length === 1; this.lay(one ? sign : ''); if (!one) return;
+    void this.stage.ctx.wait(3.4).then(() => { if (me === this.rests && this.stage.looking === this && !game.held()) this.lay(''); });
   }
   /** Lay a sign over the world, '' = take it away. */
   lay(sign: string): void { if (!this.glyph) return; this.want = sign ? 0.5 : 0; if (sign && sign !== this.shownSign) { this.shownSign = sign; this.glyph.setChar(this.n, [...sign][0]); } }

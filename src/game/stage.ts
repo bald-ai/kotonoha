@@ -340,6 +340,7 @@ export class Stage {
     if (!t.active() && !t.soon?.()) return;
     this.approach(t); this.ladder.busy();
     game.quiet(t.id); game.bag.look(item);
+    if (this.looking?.tag === t) this.looking.dwell(game.bag.glyph(item));
     const s = this.sheets.add({ at: this.hand(), glyph: game.bag.glyph(item), size: 0.16 }), k = this.front(t.knot()), d = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z);
     audio.sfx('flutter');
     fx?.trail(s, { kind: this.ctx.reveal.strength(0) > 0.5 ? 'leaf' : 'ink', every: Math.max(0.2, d / 14) });
@@ -359,7 +360,7 @@ export class Stage {
   /** The writing moment. `stroke(i, last)` runs as each stroke comes to rest: let it wake its own piece of the world. */
   async brush(char: string, o: InkWrite & { stroke?: (i: number, last: boolean) => void } = {}): Promise<void> {
     const { stroke, ...rest } = o;
-    game.ui.dismiss(); game.hold(null);
+    game.ui.dismiss(); game.hold(null); this.looking?.dwell('');
     store.add('brushed');
     const alone = game.prefs.brush === 'skip'; // "Leave it to the fox": the brush writes by itself
     ink.pad.free = game.prefs.brush === 'free';

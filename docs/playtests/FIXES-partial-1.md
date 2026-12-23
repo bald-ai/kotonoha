@@ -1,7 +1,7 @@
 # PARTIAL 1: what the playtesters stumbled over, and what became of it
 
-Prologue, I-1, I-2, I-3. Sources: `blind1.log`, `blind2.log`, `open1.log`, `keeper.log` (all on rc3, c4b7bc4) and the art reviews in the mail.
-All four were stopped in I-2, so nobody has played the end of I-2 (except the goal keeper) or I-3: what is written about I-3 I found by reading and measuring.
+Prologue, I-1, I-2, I-3. Sources: `blind1.log`, `blind2.log`, `open1.log`, `keeper.log` (all on rc3, c4b7bc4), `keeper4.log` (rc4), `keeper5.log` (rc5) and the art reviews in the mail.
+The blind players and open1 were stopped in I-2. The end of I-2 and all of I-3 have been seen by the goal keeper only, who is not blind.
 Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and what was not.
 
 ## Everywhere
@@ -45,6 +45,7 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | "I cannot see myself" behind a tag and a leaf (blind1, 108) | In wide pictures they hang beside her, never over her |
 | Her close-up: "an old gentleman" (blind1) | The hat stays on, the scarf leaves the face free |
 | A heap of blurry yellow flakes (blind1, 179) | The plume grass stands out of the flight of the camera |
+| "A leaf of the river hangs there, but does it fit?" (open1, blind1) | What is hung in a view lies over it for three seconds: the middle stroke falls on the dry groove |
 | The scene of the little stone at the gate was wiped away (open1) | The way out waits until he has finished |
 | Her face behind his milestone (blind2, 095) | She walks to a place beside him |
 | "That was my discovery and the game took it" (blind2) | Milestones: only *tok, tok* for who walks past, the word for who stops or touches them |
@@ -66,10 +67,23 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | The shadows that write went too quickly (open1) | 3 s to look instead of 1.3 |
 | The leaves in her hand cover her | She writes on the sky from the foot of the steps: above the fan, and half as far to walk |
 
-## I-3 (nobody has been there yet)
+## I-3
 
-* The same measurement: she was cut off at the lower edge beside the guard, under the buttons and outside at both ends of the terrace. Floors and pictures changed.
-* Art review: the wall behind the guard is pale, the clearing is bare paper (seen in pictures). See below for the crowns.
+| Stumble | Now |
+|---|---|
+| "Where is the way on? A thick black trunk stands right in front of me" (keeper4) | The picture stops before the trunk of the cedar. A trodden path leads past the milestone between two lanterns that burn, and the pointer says "On, up the mountain" |
+| She stands outside the close picture of the milestone (keeper4, 041) | It ends when she walks on, also when she does so at once |
+| "The line lay over the very tags it speaks about" (keeper4) | While the leaves are open the narrator speaks at the upper edge |
+| Bench with "a faint sign" (keeper4) | Painted, not carved: it is the first clue |
+| A click on the stones of a ring did nothing (keeper4) | Repaired by somebody else in rc5, seen there by the keeper |
+| (measured) Cut off at the lower edge beside the guard, outside or under the buttons at both ends of the terrace | Floors and pictures changed |
+| (read) Tunnel and old cedar did not answer | The tunnel knocks back, she bows to the cedar and it drops leaves |
+
+Art review: the wall behind the guard is pale, the clearing is bare paper, the crowns under her feet are maples with ragged edges. Seen in pictures.
+
+## A mistake of mine on the way
+
+From e3f0ec3 (15:12) to 78e9ed8 (16:14) the dry end of the drawing in I-1 ran over the third peak in look A, the first puzzle. I had changed the drawing for the wide view and had not looked at look A again. Repaired, and since then I have looked at A, B and C, at the covers of I-1, I-2 and I-3, at the sunrise and at the meeting in I-2, and at the cliff in I-3.
 
 ## Left as it is, and why
 

@@ -58,7 +58,7 @@ export class Play {
     // ── writing in the world
     const onFace = (id: string, text: string, f: Face, size: number, style: 'paint' | 'carved', more: { notice?: number; when?: () => boolean } = {}) => g.sign({ id, text, at: [f.at[0] + f.normal[0] * 0.025, f.at[1] + f.normal[1] * 0.025, f.at[2] + f.normal[2] * 0.025], size, yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(f.normal[1]), style, ...more });
     const when = () => !this.up; // from the treetops nobody can point at what lies under the leaves
-    onFace('bench', '休', p.bench.faces.back, 0.52, 'carved', { when });
+    onFace('bench', '休', p.bench.faces.back, 0.52, 'paint', { when });      // (carved into the dark plate nobody could read it, and it is the first clue)
     onFace('edge', '林', p.hayashi.faces.front, 0.66, 'paint', { when }); onFace('cliff', '森', p.mori.faces.front, 0.80, 'paint', { notice: 30 });
     (['一', '二', '三'] as const).forEach((n, i) => onFace(`kerb${i + 1}`, n, p.pits[i + 1].faces.kerb, 0.25, 'paint', { when }));
     this.milestone(p.echo.faces.front);
@@ -586,9 +586,11 @@ export class Play {
       g.sign({ ...look, id: `echo${i}.`, text: c.end, at: at(x + size * 0.60, top - (c.t.length + 0.5 - 0.60) * size), touch: false, notice: 0 });
     });
     const read = async () => {
-      const p = ctx.player; this.show++; void ctx.cam.play('echo', 1.5); void p.walkTo([AT.echo[0] + 1.12, AT.echo[2] + 0.75], { face: [AT.echo[0], Y.top + 1.3, AT.echo[2]] }); void g.fox.sit([AT.echo[0] - 0.95, Y.top, AT.echo[2] + 0.75], { pose: 'proud', look: [AT.echo[0], Y.top + 1.4, AT.echo[2]] });
-      if (!is.echo) { this.fact('echo'); await ctx.wait(1.9); void g.tell('s13.echo'); }
-      await ctx.wait(0.6); const x = p.pos.x, z = p.pos.z; await ctx.wait(1); await ctx.until(() => len2(p.pos.x - x, p.pos.z - z) > 0.9); this.show--; g.fox.follow(); void this.home(1.2);
+      const p = ctx.player, seat: V2 = [AT.echo[0] + 1.12, AT.echo[2] + 0.75]; this.show++; void ctx.cam.play('echo', 1.5); let came = false; void p.walkTo([seat[0], seat[1]], { face: [AT.echo[0], Y.top + 1.3, AT.echo[2]] }).then(() => { came = true; }); void g.fox.sit([AT.echo[0] - 0.95, Y.top, AT.echo[2] + 0.75], { pose: 'proud', look: [AT.echo[0], Y.top + 1.4, AT.echo[2]] });
+      // The close picture lasts as long as she stands here. Whoever goes on at once takes it along: nobody walks out of the picture.
+      const off = () => came && len2(p.pos.x - seat[0], p.pos.z - seat[1]) > 0.9;
+      if (!is.echo) { this.fact('echo'); for (let t = 0; t < 1.9 && !off(); t += 0.1) await ctx.wait(0.1); if (!off()) void g.tell('s13.echo'); }
+      await ctx.wait(0.3); await ctx.until(off); this.show--; g.fox.follow(); void this.home(1.2);
     };
     let open = false; const once = () => { if (open || !this.up || !is.mori) return; open = true; void read().then(() => { ctx.after(2, () => { open = false; }); }); };
     ctx.interact({ id: 'echo', at: [AT.echo[0], Y.top + 0.6, AT.echo[2]], r: 0.8, stand: [AT.echo[0] + 1.12, AT.echo[2] + 0.75], when: () => this.up && !open, use: once });
