@@ -86,7 +86,7 @@ export class Play {
     this.way = nav.area(SHED, 0.05, { on: false }); nav.block([[14.6, P.shed.z1 - 0.3], [17.4, P.shed.z1 - 0.3], [17.4, P.shed.z1 + 0.15], [14.6, P.shed.z1 + 0.15]], { y: [-1, 2] }); nav.block({ x: 16.5, z: -6.9, r: 0.5 }, { y: [-1, 2] }); nav.block([[9.2, -7.4], [12.7, -7.4], [12.7, -6.5], [9.2, -6.5]], { y: [-1, 2] });
     const [lx, , lz] = P.lift, box = (w: number, d: number): V2[] => [[lx - w, lz - d], [lx + w, lz - d], [lx + w, lz + d], [lx - w, lz + d]]; this.floorLow = nav.area(box(0.78, 0.5), 0.18, { on: true }); this.floorTop = nav.area(box(0.78, 0.75), P.liftTop + 0.18, { on: false }); this.gallery = nav.area([[GALLERY.x0 + 0.3, GALLERY.z0 + 0.35], [GALLERY.x1 - 0.3, GALLERY.z0 + 0.35], [GALLERY.x1 - 0.3, GALLERY.z1 - 0.12], [GALLERY.x0 + 0.3, GALLERY.z1 - 0.12]], P.liftTop + 0.05, { on: false }); void this.floorLow;
     // pictures for the places she walks to
-    const zone = (poly: readonly V2[], name: string, seconds = 1.7, when = (): boolean => true): void => { ctx.zone(poly, { enter: () => { if (!when()) return; this.view = name; if (this.free && !ctx.app.input.locked) void ctx.cam.play(name, seconds); }, leave: () => { if (this.view === name) { this.view = ''; if (this.free && !ctx.app.input.locked) void ctx.cam.play('walk', seconds); } } }); };
+    const zone = (poly: readonly V2[], name: string, seconds = 1.7, when = (): boolean => true): void => { ctx.zone(poly, { enter: () => { if (!when()) return; this.view = name; if (this.free && !ctx.app.input.locked) void ctx.cam.play(name === 'robot' && this.is('hollow') ? 'own' : name, seconds); }, leave: () => { if (this.view === name) { this.view = ''; if (this.free && !ctx.app.input.locked) void ctx.cam.play('walk', seconds); } } }); };
     zone([[-1.4, -2.3], [4.9, -2.3], [4.9, 0.4], [-1.4, 0.4]], 'robot'); zone([[8.9, -2.75], [17.3, -2.75], [17.3, -7.8], [8.9, -7.8]], 'shed');
     // the notebook says two things: what the machine did, and that a heart is not alone
     pr.told = () => { void g.tell('s33.forgot'); }; pr.hearts = () => this.twoHearts();
@@ -242,15 +242,16 @@ export class Play {
     if (this.heart) { this.arms(v); pr.heart.position.lerp(v, 1 - Math.exp(-dt * 18)); pr.heart.rotation.y = h.yaw; }
     for (let i = 0; i < 2; i++) { const w = this.bits[i]; if (w && w.state === 'snow') { w.shake = 0.35 + 0.65 * Math.max(0, Math.sin(ctx.time * 1.7)); w.pos.x += (i ? -1 : 1) * Math.sin(ctx.time * 40) * 0.0006; } }
     // in the silence: her own heart, every four seconds
-    if (this.still >= 0 && !this.is('beats') && !this.busy) { this.still += dt; if (this.still > 2.6) { this.beatT -= dt; if (this.beatT <= 0 && so.held?.s !== 'ドキ') { this.beatT = 3.8; this.own = true; void this.whisper(); } } }
+    if (this.still >= 0 && !this.is('beats') && !this.busy) { this.still += dt; if (this.still > 1.8 && !this.close) { this.close = true; if (ctx.cam.shot === shots.hush) void ctx.cam.play('own', 6); } if (this.still > 2.6) { this.beatT -= dt; if (this.beatT <= 0 && so.held?.s !== 'ドキ') { this.beatT = 3.8; this.own = true; void this.whisper(); } } }
     m.breath += ((so.held && so.held.s !== 'ドキ' && this.free ? 1 : 0) - m.breath) * (1 - Math.exp(-dt * 5));
     // nobody moves for a long time: then one can hear the snow. シンシン
     if (this.busy || Math.abs(h.pos.x - this.was.x) + Math.abs(h.pos.z - this.was.z) > 0.01) { this.rest = 0; this.was.copy(h.pos); } else this.rest += dt;
-    if (this.rest > 20 && !this.up) { this.flakeT -= dt; if (this.flakeT <= 0) { this.flakeT = 0.36; const i = this.flake++, a = i * 2.399; so.letter(i % 2 ? 'ン' : 'シ', 'シン', 'rise', [h.pos.x + ((i * 0.618) % 1 - 0.5) * 15, 6.6, h.pos.z - 2.5 + 3.5 * Math.sin(a)], { vy: -0.72, size: 0.20, life: 8.5, r: 0.5, a }); if (i === 6) this.p.g.once('shin', () => { audio.cue('secret'); this.p.g.confirm('シンシン', 'snow', { quiet: true }); }); } }
+    if (this.rest > 20 && !this.up) { this.flakeT -= dt; if (this.flakeT <= 0) { this.flakeT = 0.42; const i = this.flake++, a = i * 2.399; so.letter(i % 2 ? 'ン' : 'シ', 'シン', 'rise', [h.pos.x + ((i * 0.618) % 1 - 0.5) * 16, 6.9, h.pos.z - 1.5 + 2.5 * Math.sin(a)], { vy: -0.62, size: 0.27, life: 9.5, r: 0.5, a }); if (i === 6) this.p.g.once('shin', () => { audio.cue('secret'); this.p.g.confirm('シンシン', 'snow', { quiet: true }); }); } }
     void chika; void land; void this.noteWatch;
   }
+  /** The camera has come close to the two hearts. */ private close = false;
   private sinkK = 0; private ember = 0; private shown = true;
-  private async whisper(): Promise<void> { const { ctx, so } = this.p, w = so.make('ドキ', false, this.meAt, 0.05); audio.sfx('heart', { pitch: 6, gain: 0.5 }); await ctx.tween(0.35, (t) => { w.pos.copy(this.meAt); w.pos.y += 0.62 * t; w.pos.z += 0.2; w.size = 0.05 + 0.23 * t; }, ease.back); await ctx.tween(1.3, (t) => { w.pos.copy(this.meAt); w.pos.y += 0.62 + 0.42 * t; w.pos.z += 0.2; w.size = 0.28 * (1 - 0.25 * t); w.roll = Math.sin(t * 5) * 0.1; }, ease.linear); await ctx.tween(0.4, (t) => { w.size = 0.21 * (1 - t); }); if (w.state === 'air') so.free(w); }
+  private async whisper(): Promise<void> { const { ctx, so } = this.p, w = so.make('ドキ', false, this.meAt, 0.05); audio.sfx('heart', { pitch: 6, gain: 0.5 }); await ctx.tween(0.4, (t) => { w.pos.copy(this.meAt); w.pos.y += 0.86 * t; w.pos.z += 0.25; w.size = 0.05 + 0.37 * t; }, ease.back); await ctx.tween(1.5, (t) => { w.pos.copy(this.meAt); w.pos.y += 0.86 + 0.40 * t; w.pos.z += 0.25; w.size = 0.42 * (1 - 0.12 * t); w.roll = Math.sin(t * 5) * 0.1; }, ease.linear); await ctx.tween(0.45, (t) => { w.size = 0.37 * (1 - t); w.pos.y += 0.004; }); if (w.state === 'air') so.free(w); }
 
   // ───────────────────────────────────────── help
 

@@ -59,7 +59,9 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   /** Its eye and the black shed in one picture. */
   both: { look: [8.3, 4.1, -4.2], yaw: 2, pitch: 6, fov: 20, frame: [22, 12.4], tall: { frame: [14.5, 21.8] } },
   /** The silence has come down and lies on its shoulders. */
-  hush: { look: [rx, 4.35, -3.8], yaw: 4, pitch: 6, fov: 20, frame: [18.8, 10.6], tall: { frame: [11.4, 17] } },
+  hush: { look: [rx, 3.85, -3.8], yaw: 4, pitch: 6, fov: 20, frame: [20, 11.3], tall: { frame: [11.4, 17] } },
+  /** Two hearts in one picture: his, and a small person in front of it. */
+  own: { look: [rx + 0.15, 2.5, rz + 2.4], yaw: 4, pitch: 6, fov: 20, frame: [13.6, 7.68], tall: { frame: [7.6, 11.4], look: [rx + 0.15, 3.1, rz + 2.4] } },
   shed: { look: [12.9, 3.15, -5.0], yaw: -4, pitch: 8, fov: 20, frame: [14.6, 8.2], tall: { frame: [9.4, 14] } },
   high: { look: [13.45, 4.35, -6.8], yaw: -3, pitch: 5, fov: 20, frame: [9.4, 5.3], tall: { frame: [6.4, 9.6] } },
   /** The open notebook. */

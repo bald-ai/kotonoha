@@ -50,7 +50,7 @@ const FRAG = /* glsl */ `
   C = uNight.x < .02 ? wood : shine(wood, N, W); tone = max(tone * .18, (1. - face) * .22); lum = 0.; }`;
 /** Three vectors a letter: place and width; how it is turned; colour and height. */
 const VERT = /* glsl */ `
-{ int li = gl_InstanceID * 3; vec4 a = uL[li], b = uL[li + 1], c = uL[li + 2]; vec3 o = wp * vec3(a.w, c.w, a.w); vF = normal.z; vT = c.rgb;
+{ int li = gl_InstanceID * 3; vec4 a = uL[li], b = uL[li + 1], c = uL[li + 2]; vec3 o = wp * vec3(a.w, c.w, a.w); vF = normal.z; vT = c.rgb; weight *= smoothstep(.27, .40, a.w); // a letter as small as a flake has no outline
   wp = a.xyz + o + 2. * cross(b.xyz, cross(b.xyz, o) + b.w * o); n += 2. * cross(b.xyz, cross(b.xyz, n) + b.w * n); }`;
 
 interface Pile { mesh: InstancedMesh; data: Float32Array; n: number; was: number }

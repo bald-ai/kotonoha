@@ -36,7 +36,7 @@ export default defineScene({
     const F = new Frost(ctx), v = new Vector3(); silence(F); await ctx.breathe(); heap(F, land); await ctx.breathe(); snowOnMachine(F, (j, at) => { m.point(j as 'chest', at, v); return [v.x, v.y, v.z] as V3; }); F.build(); await ctx.breathe(); pr.build(); await ctx.breathe();
     F.how(FG.si, 1.5, 0.9, 3.2, 3.4); F.how(FG.bar, 1.3, 0.9, 3.2, 3.4); F.how(FG.n, 1.2, 0.9, 3.4, 3.2); for (const i of [FG.snowSi, FG.snowBar, FG.snowN]) F.how(i, 0.6, 0.6, 5.5, 2.2); F.how(FG.badge, 0.25, 0.5, 6, 1.2);
     const p: Parts = { ctx, g, L, F, shed, m, so, src, k, chika, taro, pr }, play = new Play(p), mend = new Mend(p, play, yd); ctx.nav.area(YARD, land); play.build(); await ctx.breathe(); mend.build(); play.onBeat = () => mend.beats();
-    here.set(ctx, { p, play, mend }); Object.defineProperty(ctx, 'yard', { value: { ...p, play, mend }, configurable: true }); // for tests and pictures
+    here.set(ctx, { p, play, mend }); Object.defineProperty(ctx, 'yard', { value: { ...p, play, mend, audio }, configurable: true }); // for tests and pictures
   },
   async start(ctx) {
     const { p, play, mend } = here.get(ctx)!, { g, chika, k } = p; ctx.reveal.set(C.ground, 1); ctx.reveal.set(C.town, 1); play.restore(); mend.restore(); void k;
