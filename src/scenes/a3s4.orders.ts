@@ -63,8 +63,8 @@ export class Orders {
       this.rowOn.push({ opacity: (k) => { for (const s of parts) s.opacity(k); } });
     });
     // banner, and the flag that is written downwards: here the long mark stands upright
-    g.sign({ id: 'banner', text: 'サムイ？ コーヒー、ノム？', at: onMoka([0, 3.23, 1.83]), size: 0.25, yaw: P.mokaYaw, style: 'paint', color: '#fff6e0', notice: 8 });
-    const flag = ctx.geo(33), F: V3 = [3.18, 0, 1.2]; flag.paint({ word: C.moka }); flag.group(() => { flag.rod([0, 0, 0], [0, 3.1, 0], 0.03, { color: '#5c3b2a', kind: 'wood' }); flag.rod([0, 3.0, 0], [0.56, 3.0, 0], 0.02, { color: '#5c3b2a', kind: 'wood' }); flag.sheet(4, 12, (u, v) => [0.04 + u * 0.48, 2.96 - v * 1.9, Math.sin(v * 5 + u) * 0.02], { color: '#8c3b2a', kind: 'cloth', double: true, line: 'bold' }); }).rotY(P.mokaYaw).at(onMoka(F)); ctx.add(flag);
+    g.sign({ id: 'banner', text: 'サムイ？ コーヒー、ノム？', at: onMoka([MOKA.banner[0], MOKA.banner[1], MOKA.banner[2]]), size: 0.29, yaw: P.mokaYaw, style: 'paint', color: '#fff6e0', notice: 8 });
+    const flag = m.small, F: V3 = [-3.72, 0, 1.25]; flag.paint({ word: C.moka }); flag.group(() => { flag.rod([0, 0, 0], [0, 3.1, 0], 0.03, { color: '#5c3b2a', kind: 'wood' }); flag.rod([0, 3.0, 0], [0.56, 3.0, 0], 0.02, { color: '#5c3b2a', kind: 'wood' }); flag.sheet(4, 12, (u, v) => [0.04 + u * 0.48, 2.96 - v * 1.9, Math.sin(v * 5 + u) * 0.02], { color: '#8c3b2a', kind: 'cloth', double: true, line: 'bold' }); }).rotY(P.mokaYaw).at(onMoka(F));
     g.sign({ id: 'flag', text: 'コーヒー', at: onMoka([F[0] + 0.28, 2.05, F[2] + 0.05]), size: 0.4, yaw: P.mokaYaw, vertical: true, advance: 1.08, style: 'paint', color: '#fff6e0', notice: 8 });
 
     // ── wrong things on the tables, and the tables themselves
@@ -82,7 +82,7 @@ export class Orders {
     ctx.interact({ id: 'moka', at: onMoka([MOKA.keeper[0], 1.75, 0.2]), r: 0.6, stand: this.stand, label: undefined, when: () => m.is('arch') && !this.busy, use: () => this.ask() });
     ctx.interact({ id: 'stand', at: onMoka([-0.6, 1.0, 1.0]), r: 1.6, stand: this.stand, priority: -0.3, when: () => m.is('arch') && !this.close && !(this.done && this.ok('D')), use: () => { /* she walks up to the counter, that is all */ } });
     const q = (x: number, z: number): V2 => { const p = onMoka([x, 0, z]); return [p[0], p[2]]; };
-    ctx.zone([q(-2.9, 1.2), q(3.2, 1.2), q(3.2, 2.9), q(-2.9, 2.9)], { enter: () => { if (!m.is('arch')) return; this.close = true; if (!ctx.app.input.locked) void ctx.cam.play('stall', 1.5); void this.arrive(); }, leave: () => { if (!this.close) return; this.close = false; if (!ctx.app.input.locked) void ctx.cam.play('walk', 1.5); } });
+    ctx.zone([q(-2.6, 1.2), q(2.6, 1.2), q(2.6, 2.3), q(-2.6, 2.3)], { enter: () => { if (!m.is('arch')) return; this.close = true; if (!ctx.app.input.locked) void ctx.cam.play('stall', 1.5); void this.arrive(); }, leave: () => { if (!this.close) return; this.close = false; if (!ctx.app.input.locked) void ctx.cam.play('walk', 1.5); } });
     ctx.onUpdate(() => { if (m.carries('tray')) m.place(); this.lean(); });
     g.hint({ id: 'orders', about: { verb: 'read an order', needs: '大 中 小 above the shelf; 一 二 三 from the milestones; how many people sit there, and how big they are', kanji: 'sizes and numbers are stone signs, Moka cannot read them', funny: 'children on coffee' }, open: () => m.is('arch') && !this.done, look: () => ({ at: onBoard([0, 1.4, 0]), thing: 'long board with four rows' }),
       think: () => { const t = this.next(); return t ? { a: onBoard([0, BOARD.rowY[ROWS.findIndex((r) => r.table === t)], 0]), aName: 'board', b: [P[t][0], 1, P[t][2]], bName: t === 'B' ? 'three children' : t === 'C' ? 'enormous man' : 'two at the small table' } : null; }, show: () => this.helpOut() });

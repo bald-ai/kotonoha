@@ -10,7 +10,6 @@ import { fxMaterial, U } from '../core/materials';
 import { INK, PIGMENT as Q } from '../core/look-palette';
 import { game } from '../game';
 import { str } from '../game/strings';
-import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import { circle, curve, Geo, rect, TAU, type V2, type V3 } from '../kit/geo';
 import { ARCH_YAW, byArch, C, P } from './a3s4.plan';
@@ -28,9 +27,8 @@ const gold: V3 = [0.95, 0.78, 0.40];
 
 export class Opening {
   private readonly labels = {} as Record<keyof typeof LABEL, Lamp[]>;
-  private buttons = {} as Record<'light' | 'start' | 'stop' | 'open' | 'shut', Mesh>;
   private sticker!: Mesh; private bell!: Mesh; private ride!: Mesh; private door!: Mesh; private snowOn!: Mesh; private cap!: Mesh; private screens!: [Mesh, Mesh]; private cloth!: Mesh; private beam!: Mesh;
-  private stones!: InkGlyphs; private ads!: InkGlyphs;
+  private stones!: InkGlyphs; private stone0 = 0; private ads!: InkGlyphs;
   private angle = 0; private speed = 0; private want = 0; private pause = 0;
   private adList: { word: string; first: number; n: number; size: number; a: number }[] = [];
   /** クリス▢ス: the letters over the way in. */
@@ -91,10 +89,11 @@ export class Opening {
       const n = [...LABEL[k]].length, s = 0.405;
       this.labels[k] = k === 'door' ? [] : letters.text(LABEL[k], { at: onBox([-0.56 + (n * s * 1.03) / 2, ROWS[k], 0.13]), yaw: BYAW, size: s, gap: 1.03, word: C.box, color: k === 'stop' ? '#ff8a6a' : k === 'start' ? '#9fe0a0' : '#ffd070', tag: k });
     }
-    const knob = (c: string, sq = false): Mesh => { const q = new Geo(66); if (sq) q.box(0.36, 0.36, 0.06, { color: INK.slate, kind: 'stone', bevel: 0.03, word: C.box, line: 'use' }).move(0, -0.18, 0); else q.lathe([[0.145, 0], [0.15, 0.05], [0.12, 0.085], [0, 0.095]], { sides: 20, color: c, kind: 'metal', word: C.box, line: 'use' }).rotX(Math.PI / 2); const b = ctx.prop(q, { shadow: false }); b.rotation.y = BYAW; return b; };
-    const put = (b: Mesh, p: V3): Mesh => { b.position.set(...onBox(p)); return b; };
-    this.buttons = { light: put(knob('#f0c35a'), [-0.86, ROWS.light, 0.12]), start: put(knob('#4f9d7e'), [-0.86, ROWS.start, 0.12]), stop: put(knob('#cf5a38'), [-0.86, ROWS.stop, 0.12]), open: put(knob('', true), [-0.86, ROWS.door, 0.15]), shut: put(knob('', true), [-0.40, ROWS.door, 0.15]) };
-    this.stones = ink.signs(ctx, 4);
+    g.group(() => {
+      for (const [y, c] of [[ROWS.light, '#f0c35a'], [ROWS.start, '#4f9d7e'], [ROWS.stop, '#cf5a38']] as const) g.lathe([[0.145, 0], [0.15, 0.05], [0.12, 0.085], [0, 0.095]], { sides: 20, color: c, kind: 'metal', word: C.box, line: 'use' }).rotX(Math.PI / 2).move(-0.86, y, 0.12);
+      for (const x of [-0.86, -0.40]) g.box(0.36, 0.36, 0.06, { color: INK.slate, kind: 'stone', bevel: 0.03, word: C.box, line: 'use' }).move(x, ROWS.door - 0.18, 0.15);
+    }).rotY(BYAW).at([P.box[0], land(P.box[0], P.box[2]), P.box[2]]);
+    this.stones = this.m.ink; this.stone0 = this.stones.count;
     const rot = quatY(BYAW);
     this.stones.add('開', { position: onBox([-0.86, ROWS.door, 0.225]), rotation: rot, size: 0.3, style: 'paint', color: gold }); this.stones.add('閉', { position: onBox([-0.40, ROWS.door, 0.225]), rotation: rot, size: 0.3, style: 'paint', color: gold });
     // the paper that somebody once stuck over them
@@ -150,7 +149,7 @@ export class Opening {
     for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; L.bulb([at[0] + Math.sin(a) * (R + 0.16), at[1] + 2.36, at[2] + Math.cos(a) * (R + 0.16)], G.ride, { t: i / 15, size: 0.06, color: i % 2 ? '#ffd98c' : '#ff9e63', word: C.ride, glow: 0.34 }); }
     ctx.light([at[0], at[1] + 2.0, at[2]], { r: 1.8, color: '#ffbf70', word: C.litBox });
     // advertisements: the goods of the market go round once before she meets them on the stalls
-    const words = this.m.goods.words.map((w) => w.kata); this.ads = ink.signs(ctx, 40);
+    const words = this.m.goods.words.map((w) => w.kata); this.ads = this.m.ink;
     words.forEach((w, i) => { const k = [...w].length, size = Math.min(0.33, 1.42 / k), first = this.ads.count; for (const c of w) this.ads.add(c, { position: [0, 0, 0], size, style: 'paint', color: [0.98, 0.95, 0.86] }); this.adList.push({ word: w, first, n: k, size, a: (i / words.length) * TAU }); });
     this.turnTo(this.rest);
     ctx.interact({ id: 'ride', at: [at[0], at[1] + 2.0, at[2]], r: 1.3, remote: true, priority: -0.3, label: 'The merry-go-round', when: () => this.m.is('night') && !this.busy, use: () => { if (this.want > 0.05) { this.pause = 2.6; audio.sfx('tick'); } else void ctx.tween(1.1, (k) => { this.turnTo(this.angle0 - (k * TAU) / words.length); }, ease.inOut).then(() => { this.angle0 -= TAU / words.length; }); if (this.want <= 0.05) this.angle0 = this.angle; } });
@@ -177,7 +176,6 @@ export class Opening {
     key('light', [0.0, ROWS.light, 0.25], 0.3, () => true); key('bell', [-0.5, ROWS.bell, 0.25], 0.3, () => true); key('start', [0.0, ROWS.start, 0.25], 0.3, () => true); key('stop', [0.0, ROWS.stop, 0.25], 0.3, () => true);
     this.m.g.hint({ id: 'box', about: { verb: 'press and watch', needs: 'Chika points and calls; the letters light as she says them', kanji: '開 and 閉 under the paper', funny: 'the flash in her face; snow on the fox' }, open: () => this.need !== null, look: () => ({ at: { pos: this.m.chika.pos, lift: 0.6 }, thing: 'girl with the cap' }), think: () => null, show: () => { const n = this.need; if (n) void this.press(n === 'door' ? (this.m.is('peel') ? 'shut' : 'door') : n); } });
   }
-  private async dent(b: Mesh | undefined): Promise<void> { if (!b) return; const f = [Math.sin(BYAW), Math.cos(BYAW)], x = b.position.x, z = b.position.z; await this.m.ctx.tween(0.22, (k) => { const q = Math.sin(k * Math.PI) * -0.05; b.position.x = x + f[0] * q; b.position.z = z + f[1] * q; }); b.position.x = x; b.position.z = z; }
 
   /** Any press, in any order, at any time: something always happens. */
   async press(k: Key): Promise<void> {
@@ -185,7 +183,6 @@ export class Opening {
     if (this.busy) return;
     this.calling = 0;
     void m.her.play('reach'); audio.sfx(k === 'bell' ? 'bell' : 'switch', { gain: 0.8 });
-    if (k !== 'bell' && k !== 'door') void this.dent(this.buttons[k]);
     if (!m.is('lit')) { // nobody at home: a dull knock, the snow on her cap slides
       audio.sfx('knock'); void chika.play('nod'); await ctx.tween(0.5, (q) => { this.cap.rotation.z = Math.sin(q * Math.PI) * 0.12; }); return;
     }
@@ -215,7 +212,7 @@ export class Opening {
     const m = this.m, { ctx } = m; if (m.is('peel')) return;
     audio.sfx('page');
     const [x, y, z] = [this.sticker.position.x, this.sticker.position.y, this.sticker.position.z], f = [Math.sin(BYAW), Math.cos(BYAW)];
-    void ctx.tween(0.5, (k) => { for (const i of [2, 3]) this.stones.setOpacity(i, 1 - k); });
+    void ctx.tween(0.5, (k) => { for (const i of [2, 3]) this.stones.setOpacity(this.stone0 + i, 1 - k); });
     await ctx.tween(1.1, (k) => { this.sticker.rotation.x = -k * 1.9; this.sticker.position.set(x + f[0] * k * 0.5, y - k * k * 2.4, z + f[1] * k * 0.5); this.sticker.rotation.z = k * 0.5; }, ease.linear);
     this.sticker.visible = false; m.mark('peel');
     void m.say('chika', 'アレ？', { act: 'huh' }); await ctx.wait(1.1);
@@ -348,7 +345,7 @@ export class Opening {
   async rollUp(seconds = 1.5): Promise<void> {
     if (seconds > 0) audio.sfx('whoosh');
     const set = (k: number): void => { for (const s of this.screens) { s.scale.y = Math.max(0.02, 1 - k); s.position.y = land(P_ARCH[0], P_ARCH[2]) + k * 3.86; } this.cloth.scale.y = Math.max(0.03, 1 - k); this.cloth.position.y = k * 5.32; };
-    if (seconds > 0) await this.m.ctx.tween(seconds, set, ease.inOut); else set(1);
+    if (seconds > 0) await this.m.ctx.tween(seconds, set, ease.inOut); else set(1); for (const q of [...this.screens, this.cloth]) q.visible = false;
   }
 
   // ───────────────────────────────────────── as the save says
@@ -356,7 +353,7 @@ export class Opening {
   restore(): void {
     const m = this.m; if (m.full) { this.buttonsOff(); return; }
     const c = m.chika; if (m.is('badge')) m.print('a3s4.chika', str('pic.chika.a'), false);
-    if (m.is('peel')) { this.sticker.visible = false; for (const i of [2, 3]) this.stones.setOpacity(i, 0); }
+    if (m.is('peel')) { this.sticker.visible = false; for (const i of [2, 3]) this.stones.setOpacity(this.stone0 + i, 0); }
     this.door.rotation.y = m.is('door') ? TAU / 6 : OPEN; this.snowOn.visible = !m.is('door'); this.cap.visible = !m.is('lit');
     if (m.is('lit')) { m.ctx.reveal.set(C.box, 1); m.lamp(C.litChika, true); }
     if (m.is('night')) { m.ctx.reveal.set(C.post, 1); m.lamp(C.litBox, true); }

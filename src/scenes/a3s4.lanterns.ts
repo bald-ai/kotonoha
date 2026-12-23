@@ -2,7 +2,6 @@
  * III-4, the lamps that belong to places: paper lanterns at the stalls and the arch, candles on the tables, windows of the town, stars, and the
  * three strings of bulbs that run to the tree. All of them hang in the groups of a3s4.lamps.ts, so a whole place comes on with one number.
  */
-import type { SceneCtx } from '../core/scene';
 import { curve, Geo, lerp, rng, TAU, type Col, type Part, type V3 } from '../kit/geo';
 import { byArch, C, P } from './a3s4.plan';
 import { G, type Lights } from './a3s4.lamps';
@@ -21,8 +20,8 @@ function lantern(g: Geo, L: Lights, at: V3, r: number, h: number, color: Col, gr
 const q4 = (w: Geo, a: V3, b: V3, c: V3, d: V3, color: Col, word: number): Part => w.quad(a, b, c, d, { color, kind: 'paper', word, line: 'thin' });
 
 /** `rank[i]` = the place of stall i when one walks the row from the left. */
-export function lanterns(ctx: SceneCtx, L: Lights, n: number, rank: readonly number[]): void {
-  const g = ctx.geo(84), w = L.paper, r = rng(12);
+export function lanterns(g: Geo, L: Lights, n: number, rank: readonly number[]): void {
+  const w = L.paper, r = rng(12);
   // ── the arch: two big ones, and a row of small ones along the low wall
   for (const s of [-1, 1]) { lantern(g, L, onArch(s * 2.67, 1.72, 0.52), 0.27, 0.62, '#ff8fb8', G.arch, 0, C.arch); g.rod(onArch(s * 2.67, 2.2, 0.16), onArch(s * 2.67, 2.2, 0.55), 0.02, { color: '#3d3f4a', kind: 'metal', word: C.arch }); }
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) L.bulb(onArch(s * (3.45 + i * 0.95), 1.2 - 0.1 * (i % 2), 0.02), G.arch, { t: 0.1 + i * 0.2, size: 0.085, color: i % 2 ? '#ffd98c' : '#ff9ec2', word: C.arch, glow: 0.4 });
@@ -30,9 +29,10 @@ export function lanterns(ctx: SceneCtx, L: Lights, n: number, rank: readonly num
   const hues = ['#ffb45c', '#ffd28a', '#ff9a6a', '#ffc46a', '#ffd9a0', '#ff9f8a'];
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) lantern(g, L, onStall(i, [s * 1.12, 1.98, 1.22]), 0.125, 0.30, hues[(i + (s > 0 ? 3 : 0)) % 6], G.stalls, rank[i] / Math.max(1, n), C.stalls);
   // ── Moka: four under the eaves, one in the kitchen
-  for (const [i, x] of [-2.95, 1.05, 2.0, 2.95].entries()) lantern(g, L, onMoka([x, 2.52, 1.70]), 0.15, 0.36, i % 2 ? '#ffd28a' : '#ff9e5c', G.moka, i / 4, C.moka);
+  for (const [i, x] of [-2.98, 2.98].entries()) lantern(g, L, onMoka([x, 2.52, 1.70]), 0.15, 0.36, i % 2 ? '#ffd28a' : '#ff9e5c', G.moka, i / 2, C.moka);
+  for (const [i, x] of [1.75, 2.4].entries()) lantern(g, L, onMoka([x, 2.36, 0.2]), 0.14, 0.34, i ? '#ff9e5c' : '#ffd28a', G.moka, 0.5 + i / 4, C.moka);
   // ── the word stall: long narrow ones, like scrolls
-  for (const [i, x] of [-1.98, 1.98].entries()) lantern(g, L, onWords([x, 2.24, 1.46]), 0.105, 0.62, i ? '#ffd9a0' : '#ffb870', G.words, i / 2, C.words, { box: true });
+  for (const [i, x] of [-1.98, 1.98].entries()) lantern(g, L, onWords([x, 2.62, 1.46]), 0.105, 0.62, i ? '#ffd9a0' : '#ffb870', G.words, i / 2, C.words, { box: true });
   // ── a candle in a glass on every table
   for (const [t, group, word] of [['A', G.tabA, C.tabA], ['B', G.tabB, C.tabB], ['C', G.tabC, C.tabC], ['D', G.tabD, C.tabD]] as const) {
     const p = P[t], y = land(p[0], p[2]) + TABLE_Y[t], at: V3 = [p[0] + (t === 'C' ? -0.42 : 0.02), y, p[2] + (t === 'C' ? 0.12 : -0.02)];
@@ -53,12 +53,11 @@ export function lanterns(ctx: SceneCtx, L: Lights, n: number, rank: readonly num
   }
   // ── stars
   for (let i = 0; i < 170; i++) { const x = r.range(-78, 78), y = 6 + Math.pow(r(), 0.8) * 56; L.glow([x, y, -138], r.range(0.16, 0.34) * (r.chance(0.08) ? 2.1 : 1), r.pick(['#dfe9ff', '#ffffff', '#ffe9c8', '#c4d4ff']), G.sky, r() * 0.98); }
-  ctx.add(g, { shadow: false });
 }
 
 /** Three strings of paper bulbs, every one of them ends in the tree. */
-export function strings(ctx: SceneCtx, L: Lights): void {
-  const g = ctx.geo(85), foot = (a: number, y: number): V3 => { const q = skirt(y) - 0.05; return [P.tree[0] + Math.sin(a) * q, y, P.tree[2] + Math.cos(a) * q]; }, hues = ['#ffcf7a', '#ff9e63', '#ffe0a0', '#ffb455'];
+export function strings(g: Geo, L: Lights): void {
+  const foot = (a: number, y: number): V3 => { const q = skirt(y) - 0.05; return [P.tree[0] + Math.sin(a) * q, y, P.tree[2] + Math.cos(a) * q]; }, hues = ['#ffcf7a', '#ff9e63', '#ffe0a0', '#ffb455'];
   const hang = (pts: readonly V3[], sag: number, n: number, group: number, word: number, t0 = 0): void => {
     const line: V3[] = []; for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], last = i + 2 === pts.length, len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = Math.max(4, Math.round(len * 2.2)), sg = last ? sag * Math.min(1, len / 5) : 0.12; for (let k = i ? 1 : 0; k <= m; k++) { const u = k / m; line.push([lerp(a[0], b[0], u), lerp(a[1], b[1], u) - Math.sin(u * Math.PI) * sg, lerp(a[2], b[2], u)]); } }
     g.tube(line, 0.017, { sides: 4, color: '#3d3f4a', word, line: 'thin' });
@@ -66,8 +65,7 @@ export function strings(ctx: SceneCtx, L: Lights): void {
     for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n) * total; let j = 1; while (at[j] < d) j++; const u = (d - at[j - 1]) / (at[j] - at[j - 1]), p: V3 = [lerp(line[j - 1][0], line[j][0], u), lerp(line[j - 1][1], line[j][1], u) - 0.115, lerp(line[j - 1][2], line[j][2], u)]; L.bulb(p, group, { t: t0 + ((i + 0.5) / n) * (1 - t0), size: 0.105, color: hues[i % 4], word, glow: 0.62 }); }
   };
   for (const s of [-1, 1]) hang([[s * 10.3, P.terrace + 3.45, -7.2], [s * 7.25, P.terrace + 3.62, -7.35], [s * 4.9, P.terrace + 3.62, -7.4], foot(s * 1.35, 4.75)], 0.55, 14, G.strStalls, C.stalls);
-  hang([onMoka([-3.0, 3.52, 1.72]), onMoka([3.0, 3.52, 1.72]), foot(-0.78, 3.15)], 0.62, 18, G.strMoka, C.moka);
-  hang([onWords([2.05, 3.22, 1.5]), onWords([-2.0, 3.22, 1.5]), foot(0.78, 3.15)], 0.55, 14, G.strWords, C.words);
-  ctx.add(g, { shadow: false });
+  hang([onMoka([-3.0, 4.02, 1.74]), onMoka([3.0, 4.02, 1.74]), foot(-0.78, 3.15)], 0.62, 18, G.strMoka, C.moka);
+  hang([onWords([2.05, 3.66, 1.5]), onWords([-2.0, 3.66, 1.5]), foot(0.78, 3.15)], 0.55, 14, G.strWords, C.words);
 }
 void curve; void TAU; void byArch; void stallYaw;

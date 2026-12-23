@@ -35,7 +35,7 @@ export class Words {
 
   build(): void {
     const { ctx, g } = this.m, m = this.m, [fx, fy, fz] = WORDSTALL.frame, h = WORDSTALL.half, rot = quat(this.yaw);
-    this.glyphs = ink.signs(ctx, 10);
+    this.glyphs = m.ink;
     // 売 has been there all evening. Its left half is a hole
     g.sign({ id: 'frame', where: 'frame', text: '売', at: onWords([fx + h / 2 + 0.012, fy, fz + 0.105]), size: 0.56, yaw: this.yaw, style: 'paint', notice: 7 });
     STONES.forEach((half, i) => {
@@ -47,17 +47,17 @@ export class Words {
     ctx.interact({ id: 'frame', at: onWords([fx - h / 2, fy, fz + 0.1]), r: 0.4, stand: this.stand, sign: '売', priority: -0.1, when: () => m.is('arch') && !m.is('read') && !this.busy, use: async () => { audio.sfx('hover'); void m.cast.seller.play('huh'); await ctx.wait(0.6); } });
     ctx.interact({ id: 'seller', at: onWords([WORDSTALL.keeper[0], 1.6, 0.2]), r: 0.55, stand: this.stand, when: () => m.is('arch') && !this.busy, use: () => this.offer() });
     const q = (x: number, z: number): V2 => { const p = onWords([x, 0, z]); return [p[0], p[2]]; };
-    ctx.zone([q(-2.2, 1.25), q(2.0, 1.25), q(2.0, 2.9), q(-2.2, 2.9)], { enter: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('words', 1.5); if (m.is('arch')) { g.saw('言', 'tray'); g.saw('売', 'counter'); } }, leave: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('walk', 1.5); } });
+    ctx.zone([q(-1.9, 1.25), q(1.9, 1.25), q(1.9, 2.3), q(-1.9, 2.3)], { enter: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('words', 1.5); if (m.is('arch')) { g.saw('言', 'tray'); g.saw('売', 'counter'); } }, leave: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('walk', 1.5); } });
 
     // ── forty blank slips on three strings under the roof, and between the stall and the fire
     const r = rng(31), slip = new Geo(130); slip.sheet(2, 6, (u, v) => [(u - 0.5), -v, Math.sin(v * 3) * 0.02], { color: '#f6eeda', kind: 'paper', double: true, line: 'thin', sway: 0 }).swayUp(0); { const part = slip.all(); const b = part.bounds(); void b; for (let v = 0; v < slip.nv; v++) slip.aux[v * 4 + 1] = Math.round(-slip.pos[v * 3 + 1] * 40); }
     const L: { at: V3; yaw: number; scale: V3; word: number }[] = [], lines: V3[][] = [];
     const string = (a: V3, b: V3, n: number, sag: number): void => { const l: V3[] = []; for (let i = 0; i <= 12; i++) { const k = i / 12; l.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * sag, a[2] + (b[2] - a[2]) * k]); } lines.push(l); for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, w = WRITTEN[this.slipAt.length % WRITTEN.length], c = [...w].length, p: V3 = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * sag - 0.02, a[2] + (b[2] - a[2]) * k]; const len = 0.13 + c * 0.125; this.slipAt.push({ p, first: 0, n: c, word: w }); L.push({ at: p, yaw: this.yaw + r.range(-0.12, 0.12), scale: [0.17, len, 1], word: C.words }); } };
-    string(onWords([-1.8, 2.72, 1.05]), onWords([1.8, 2.72, 1.05]), 13, 0.10); string(onWords([-1.75, 2.55, -0.3]), onWords([1.75, 2.55, -0.3]), 11, 0.08);
-    const post = on(P.fire[0] - 1.35, P.fire[2] - 1.15); string(onWords([-1.95, 2.75, 0.95]), [post[0], 2.55, post[2]], 16, 0.32);
-    this.slips = ctx.instances(slip, L, { shadow: false }); this.written = ink.signs(ctx, 130);
+    string(onWords([0.62, 3.0, 1.05]), onWords([1.82, 3.0, 1.05]), 5, 0.05); string(onWords([-1.75, 2.75, -0.45]), onWords([1.75, 2.75, -0.45]), 11, 0.08); string(onWords([1.95, 3.15, 0.95]), onWords([3.95, 2.72, 1.3]), 8, 0.22);
+    const post = on(P.fire[0] - 1.35, P.fire[2] - 1.15); string(onWords([-1.95, 3.15, 0.95]), [post[0], 2.62, post[2]], 16, 0.34);
+    this.slips = ctx.instances(slip, L, { shadow: false }); this.written = ink.signs(ctx, 130); this.written.mesh.visible = false;
     this.slipAt.forEach((s, i) => { s.first = this.written.count; const cs = [...s.word], a = L[i].yaw, len = L[i].scale[1]; cs.forEach((c, k) => { const up = c === 'ー'; this.written.add(c, { position: [s.p[0] + Math.sin(a) * 0.014, s.p[1] - len * ((k + 0.62) / (cs.length + 0.25)), s.p[2] + Math.cos(a) * 0.014], rotation: up ? quatUp(a) : quat(a), size: 0.118, style: 'ink', color: BROWN, opacity: 0, wet: 0 }); }); });
-    const s = ctx.geo(131); s.paint({ word: C.words }); for (const l of lines) s.tube(l, 0.009, { sides: 3, color: '#3d3f4a', line: 'thin' }); s.rod([post[0], land(post[0], post[2]), post[2]], [post[0], 2.7, post[2]], 0.045, { color: '#7a4a3c', kind: 'wood' }); ctx.add(s);
+    const s = m.small; s.paint({ word: C.words }); for (const l of lines) s.tube(l, 0.009, { sides: 3, color: '#3d3f4a', line: 'thin' }); s.rod([post[0], land(post[0], post[2]), post[2]], [post[0], 2.78, post[2]], 0.045, { color: '#7a4a3c', kind: 'wood' }); { const q = onWords([3.95, 0, 1.3]); s.rod([q[0], land(q[0], q[2]), q[2]], [q[0], 2.86, q[2]], 0.045, { color: '#7a4a3c', kind: 'wood' }); }
 
     // ── fire in the iron basket, and his breath in the cold
     const fq = new Geo(1); fq.quad([-0.5, 0, 0], [0.5, 0, 0], [0.5, 1, 0], [-0.5, 1, 0]);
@@ -112,7 +112,7 @@ export class Words {
   private shown: { remove(): void } | null = null;
   /** The fire flares up, and brown signs come out of blank paper, from the lower edge upwards. */
   private async bloom(live = true): Promise<void> {
-    const m = this.m, { ctx } = m, f = this.fu.uFire.value; if (!live) { f[0] = 1; for (const s of this.slipAt) for (let k = 0; k < s.n; k++) this.written.setOpacity(s.first + k, 1); return; }
+    const m = this.m, { ctx } = m, f = this.fu.uFire.value; this.written.mesh.visible = true; if (!live) { f[0] = 1; for (const s of this.slipAt) for (let k = 0; k < s.n; k++) this.written.setOpacity(s.first + k, 1); return; }
     void ctx.cam.play({ look: [7.6, 1.95, -0.9], yaw: -14, pitch: 6, frame: [9.6, 5.4], follow: 0 }, 1.6); audio.sfx('fire'); audio.loop('fire', 0.6); m.lamp(C.litFire, true, [P.fire[0], 1, P.fire[2]]); void ctx.tween(1.2, (k) => { f[0] = 0.35 + 1.1 * k; }).then(() => ctx.tween(2.5, (k) => { f[0] = 1.45 - 0.45 * k; }));
     void m.flood(C.words, [P.fire[0], 0.8, P.fire[2]], { seconds: 3.4, reach: 9 }); void m.flood(C.seller, [P.fire[0], 0.8, P.fire[2]], { seconds: 3.4, reach: 9 }); audio.sfx('scorch');
     await ctx.wait(0.5); m.lamp(C.litWords, true, onWords([0, 2, 0.8]));

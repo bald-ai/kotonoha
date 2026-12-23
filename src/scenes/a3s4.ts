@@ -46,7 +46,7 @@ export default defineScene({
     town.square(ctx); await ctx.breathe();
     town.arch(ctx); await ctx.breathe();
     const peaks = town.far(ctx).peaks; await ctx.breathe();
-    const fir = new Fir(ctx); await fir.build(L, letters); await ctx.breathe();
+    const fir = new Fir(ctx); await fir.build(L, letters, m.small); await ctx.breathe();
     const close = new CloseUp(ctx, L), goods = new Goods(ctx); await ctx.breathe();
     const cast = makeCast(ctx); await ctx.breathe();
     m.take({ L, letters, fir, close, cast }); const me = gift(); m.her.dress({ hair: me.hair, coat: me.coat }); m.her.badge = true;
@@ -59,7 +59,7 @@ export default defineScene({
     const hub = new Hub(m); hub.build(); hub.thieves(); await ctx.breathe();
     const gifts = new Gifts(m, goods); gifts.build();
     const name = new Name(m, goods, hub, gifts); name.build(); await ctx.breathe();
-    lanterns(ctx, L, n, stalls.rank); strings(ctx, L); await ctx.breathe();
+    lanterns(m.small, L, n, stalls.rank); strings(m.small, L); ctx.add(m.small, { shadow: false }); await ctx.breathe();
     name.buildHomes(); await ctx.breathe();
     L.build();
     stalls.strung = orders.strung = words.strung = (k) => { void hub.strung(k); };

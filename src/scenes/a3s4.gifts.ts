@@ -6,7 +6,6 @@ import { Mesh, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
 import { MAT } from '../core/materials';
-import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import { Geo, type V2, type V3 } from '../kit/geo';
 import { C, P } from './a3s4.plan';
@@ -32,7 +31,7 @@ export class Gifts {
   private to(who: Who): V3 { const m = this.m, p = who === 'tegami' ? m.g.fox.at : m.cast[who].pos; return [p.x, p.y, p.z]; }
 
   build(): void {
-    const { ctx, g } = this.m, m = this.m; this.tags = ink.signs(ctx, 26);
+    const { ctx, g } = this.m, m = this.m; this.tags = m.ink;
     // a paper label for every box: a hole, a string, white paper
     const label = (w: number): Mesh => { const q = new Geo(160); q.plate([[-w / 2, -0.095], [w / 2, -0.095], [w / 2, 0.095], [-w / 2, 0.095], [-w / 2 - 0.055, 0.05], [-w / 2 - 0.055, -0.05]], 0.012, { color: '#fdf8ea', kind: 'paper', word: 63, line: 'normal' }); return ctx.prop(q, { shadow: false }); };
     LIST.forEach((d, i) => {

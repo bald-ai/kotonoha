@@ -9,7 +9,9 @@ import { game, stage, type Stage, type Voice } from '../game';
 import { store } from '../core/store';
 import type { Courier } from '../chars';
 import { envelope, marketSet, toRomaji, type Envelope, type MarketSet } from '../lang';
-import type { V2, V3 } from '../kit/geo';
+import { ink } from '../ink/app';
+import type { InkGlyphs } from '../ink';
+import type { Geo, V2, V3 } from '../kit/geo';
 import type { Cast } from './a3s4.cast';
 import type { CloseUp } from './a3s4.close';
 import type { FolkId, LanternAct } from './a3s4.folk';
@@ -32,11 +34,16 @@ export class Market implements Pack {
   private readonly voices = new Map<string, Voice>();
   /** Lamps that belong to a sign in the world, by the word on it: where a letter can be stolen, where a name glows. */
   readonly signs = new Map<string, Lamp[]>();
+  /** Wires, posts, flags, plates: everything small that never moves, in one mesh (added at the end of build()). */
+  readonly small: Geo;
+  /** Lettering on small things: stones, tags, badges, advertisements. One draw call for all of them. */
+  readonly ink: InkGlyphs;
   constructor(readonly ctx: SceneCtx) {
     const me = gift();
     this.env = envelope(me.name, { override: me.kana });
     this.goods = marketSet(this.env.name, 'spine');
     this.g = stage(ctx, { card: 'later', sheets: 24, signs: 150, warm: '火水木山口名夕光売言読' });
+    this.small = ctx.geo(200); this.ink = ink.signs(ctx, 96);
   }
   take(p: Pack): void { Object.assign(this, p); }
   get her(): Courier { return this.ctx.player as Courier; }

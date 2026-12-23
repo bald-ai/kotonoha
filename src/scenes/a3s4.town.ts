@@ -137,26 +137,26 @@ export function stalls(ctx: SceneCtx, n: number): void {
 
 /** Local places on Moka's stall, facing +Z. Shelf: three rows (coffee, cocoa, soup), three columns (large, medium, small). */
 export const MOKA = {
-  w: 5.6, shelfX: [-1.5, -0.72, 0.0], shelfY: [2.3, 1.76, 1.22], shelfZ: -0.62, marksY: 2.86, counterY: 1.02, counterZ: 0.62,
-  cake: [1.02, 1.02, 0.55] as V3, toast: [1.62, 1.02, 0.55] as V3, ice: [2.28, 1.02, 0.5] as V3, stand: [-0.4, 0, 1.75] as V3, board: [4.35, 0, 0.35] as V3, boardYaw: -0.12, tray: [-0.55, 1.045, 0.72] as V3, keeper: [0.62, 0, -0.1] as V3,
+  w: 5.6, shelfX: [-1.5, -0.72, 0.0], shelfY: [1.80, 1.39, 0.98], shelfZ: -0.62, marksY: 2.34, up: 0.5, banner: [0, 3.0, 1.86] as V3, counterY: 1.02, counterZ: 0.62,
+  cake: [1.02, 1.02, 0.55] as V3, toast: [1.62, 1.02, 0.55] as V3, ice: [2.28, 1.02, 0.5] as V3, stand: [-0.4, 0, 1.75] as V3, board: [4.35, 0, 0.35] as V3, boardYaw: -0.12, tray: [-0.55, 1.045, 0.72] as V3, keeper: [1.05, 0, -0.1] as V3,
 };
 export function toWorld(at: V3, yaw: number, p: V3): V3 { const c = Math.cos(yaw), s = Math.sin(yaw); return [at[0] + p[0] * c + p[2] * s, at[1] + p[1], at[2] - p[0] * s + p[2] * c]; }
 export const onMoka = (p: V3): V3 => toWorld(P.moka, P.mokaYaw, p);
 
 export function moka(ctx: SceneCtx): void {
-  const g = ctx.geo(31), W = MOKA.w;
+  const g = ctx.geo(31), W = MOKA.w, up = MOKA.up;
   g.paint({ word: C.moka });
   g.group(() => {
     g.box(W + 0.3, 0.1, 2.5, { color: WOOD_D, kind: 'wood', bevel: 0.03 });
     planks(g, W, 0.86, 13, 0.1, WOOD).move(0, 0.1, 0.84);
     g.box(W + 0.24, 0.09, 0.74, { color: WOOD_L, kind: 'wood', bevel: 0.025 }).move(0, 0.95, 0.72);
-    planks(g, W, 2.9, 12, 0.08, WOOD_D).shade(0.45, 0.8).move(0, 0.1, -0.92);
-    for (const s of [-1, 1]) { for (const z of [0.95, -0.9]) g.box(0.17, 3.05, 0.17, { color: WOOD, kind: 'wood', bevel: 0.02, line: 'bold' }).move(s * (W / 2 - 0.02), 0.08, z); g.beam([s * (W / 2), 2.95, -1.15], [s * (W / 2), 2.95, 1.35], 0.12, 0.16, { color: WOOD, kind: 'wood' }); }
-    g.beam([-W / 2 - 0.35, 3.05, 1.02], [W / 2 + 0.35, 3.05, 1.02], 0.14, 0.18, { color: WOOD, kind: 'wood' });
+    planks(g, W, 2.9 + up, 12, 0.08, WOOD_D).shade(0.45, 0.8).move(0, 0.1, -0.92);
+    for (const s of [-1, 1]) { for (const z of [0.95, -0.9]) g.box(0.17, 3.05 + up, 0.17, { color: WOOD, kind: 'wood', bevel: 0.02, line: 'bold' }).move(s * (W / 2 - 0.02), 0.08, z); g.beam([s * (W / 2), 2.95 + up, -1.15], [s * (W / 2), 2.95 + up, 1.35], 0.12, 0.16, { color: WOOD, kind: 'wood' }); }
+    g.beam([-W / 2 - 0.35, 3.05 + up, 1.02], [W / 2 + 0.35, 3.05 + up, 1.02], 0.14, 0.18, { color: WOOD, kind: 'wood' });
     // shelf: three boards, two uprights
     const [x0, , x2] = MOKA.shelfX;
     for (const y of MOKA.shelfY) g.box(x2 - x0 + 0.84, 0.05, 0.36, { color: WOOD_L, kind: 'wood', bevel: 0.012 }).move((x0 + x2) / 2, y - 0.05, MOKA.shelfZ);
-    for (const x of [x0 - 0.42, (x0 + MOKA.shelfX[1]) / 2, (MOKA.shelfX[1] + x2) / 2, x2 + 0.42]) g.box(0.05, 1.86, 0.34, { color: WOOD, kind: 'wood', bevel: 0.01 }).move(x, 1.12, MOKA.shelfZ);
+    for (const x of [x0 - 0.42, (x0 + MOKA.shelfX[1]) / 2, (MOKA.shelfX[1] + x2) / 2, x2 + 0.42]) g.box(0.05, 1.24, 0.34, { color: WOOD, kind: 'wood', bevel: 0.01 }).move(x, 0.92, MOKA.shelfZ);
     // the size plates above the columns: dark stone, gold leaf goes on it
     for (const x of MOKA.shelfX) g.box(0.44, 0.42, 0.06, { color: INK.slate, kind: 'stone', bevel: 0.02, line: 'bold' }).move(x, MOKA.marksY - 0.21, MOKA.shelfZ + 0.12);
     // coffee machine: a brass onion on a box
@@ -168,6 +168,7 @@ export function moka(ctx: SceneCtx): void {
     g.box(0.52, 0.09, 0.36, { color: WOOD_L, kind: 'straw', bevel: 0.03 }).move(1.62, 1.04, 0.55);
     g.box(0.6, 0.44, 0.46, { color: '#c9dbe6', bevel: 0.05, line: 'normal' }).move(2.3, 1.04, 0.5); g.box(0.64, 0.07, 0.5, { color: '#f4f6f4', bevel: 0.03 }).move(2.3, 1.48, 0.5);
     // roof: broad, sagging, a metre of snow
+    g.group(() => {
     for (const s of [-1, 1]) g.sheet(10, 3, (u, v) => { const z = lerp(0, s * 1.75, v); return [(s > 0 ? u - 0.5 : 0.5 - u) * (W + 0.9), lerp(3.86, 3.02, v ** 1.15) - Math.sin(u * Math.PI) * 0.08, z]; }, { color: '#4d6f86', kind: 'roof', double: true });
     for (const s of [-1, 1]) g.plate([[-1.6, 3.02], [1.6, 3.02], [0, 3.84]], 0.06, { color: WOOD, kind: 'wood' }).rotY(Math.PI / 2).move(s * (W / 2 + 0.18), 0, 0);
     g.sheet(26, 14, (u, v) => {
@@ -175,7 +176,9 @@ export function moka(ctx: SceneCtx): void {
       return [x, lerp(3.88, 3.02, q ** 1.15) - Math.sin(u * Math.PI) * 0.08 + th + noise2(x * 1.1, t * 2.4, 4) * 0.06 - (q > 0.95 ? 0.22 + 0.10 * noise2(x * 2.2, 3, 8) : 0), t * 1.95];
     }, { color: SNOW, kind: 'snow' }).flip();
     g.box(0.36, 0.7, 0.36, { color: '#9c5a44', kind: 'stone', bevel: 0.03 }).move(1.9, 3.7, -0.5); snowCap(g, 0.24, 0.16).move(1.9, 4.4, -0.5);
-    valance(g, W + 0.7, 0.36, '#8c3b2a', '#f1e6cf', 17).move(0, 3.0, 1.72);
+    }).move(0, up, 0);
+    // the banner: gold and cream on dark stone, and a short row of scallops above it
+    { const [bx, by, bz] = MOKA.banner; g.box(W + 0.3, 0.44, 0.06, { color: INK.slate, kind: 'stone', bevel: 0.02, line: 'bold' }).move(bx, by - 0.22, bz - 0.05); for (const s of [-1, 1]) g.rod([s * (W / 2 - 0.3), by + 0.2, bz - 0.05], [s * (W / 2 - 0.3), 3.05 + up, bz - 0.35], 0.018, { color: IRON, kind: 'metal' }); }
   }).rotY(P.mokaYaw).at(P.moka);
   ctx.add(g);
 }
@@ -195,7 +198,7 @@ export function board(g: Geo): void {
 
 // ───────────────────────────────────────────────────────────── the word-seller
 
-export const WORDSTALL = { w: 3.7, frame: [-0.35, 2.32, 0.86] as V3, half: 0.62, tray: [-0.35, 1.05, 0.74] as V3, trayX: [-0.96, -0.55, -0.14, 0.27], slips: [0, 2.0, -0.5] as V3, keeper: [0.95, 0, -0.05] as V3, crate: [2.25, 0, 0.85] as V3 };
+export const WORDSTALL = { w: 3.7, up: 0.45, frame: [-0.35, 2.32, 0.86] as V3, half: 0.62, tray: [-0.35, 1.05, 0.74] as V3, trayX: [-0.96, -0.55, -0.14, 0.27], slips: [0, 2.0, -0.5] as V3, keeper: [0.95, 0, -0.05] as V3, crate: [2.25, 0, 0.85] as V3 };
 export const onWords = (p: V3): V3 => toWorld(P.words, P.wordsYaw, p);
 export function wordStall(ctx: SceneCtx): void {
   const g = ctx.geo(41), W = WORDSTALL.w;
@@ -204,9 +207,9 @@ export function wordStall(ctx: SceneCtx): void {
     g.box(W + 0.24, 0.1, 2.2, { color: WOOD_D, kind: 'wood', bevel: 0.03 });
     planks(g, W, 0.84, 9, 0.1, '#7a4a3c').move(0, 0.1, 0.8);
     g.box(W + 0.2, 0.08, 0.7, { color: WOOD_L, kind: 'wood', bevel: 0.02 }).move(0, 0.94, 0.68);
-    planks(g, W, 2.5, 8, 0.08, '#6a3f36').shade(0.4, 0.75).move(0, 0.1, -0.88);
-    for (const s of [-1, 1]) for (const z of [0.86, -0.86]) g.box(0.14, 2.86, 0.14, { color: '#7a4a3c', kind: 'wood', bevel: 0.02 }).move(s * (W / 2), 0.1, z);
-    g.beam([-W / 2 - 0.3, 2.86, 0.9], [W / 2 + 0.3, 2.86, 0.9], 0.13, 0.15, { color: '#7a4a3c', kind: 'wood' });
+    planks(g, W, 2.5 + WORDSTALL.up, 8, 0.08, '#6a3f36').shade(0.4, 0.75).move(0, 0.1, -0.88);
+    for (const s of [-1, 1]) for (const z of [0.86, -0.86]) g.box(0.14, 2.86 + WORDSTALL.up, 0.14, { color: '#7a4a3c', kind: 'wood', bevel: 0.02 }).move(s * (W / 2), 0.1, z);
+    g.beam([-W / 2 - 0.3, 2.86 + WORDSTALL.up, 0.9], [W / 2 + 0.3, 2.86 + WORDSTALL.up, 0.9], 0.13, 0.15, { color: '#7a4a3c', kind: 'wood' });
     // the stone frame over the counter: two halves
     const [fx, fy, fz] = WORDSTALL.frame, h = WORDSTALL.half;
     g.box(h * 2 + 0.34, h * 1.16 + 0.32, 0.14, { color: Q.stoneDeep, kind: 'stone', bevel: 0.04, line: 'bold' }).move(fx, fy - (h * 1.16 + 0.32) / 2, fz);
@@ -216,9 +219,11 @@ export function wordStall(ctx: SceneCtx): void {
     // brush pot, half a mandarin
     g.cyl(0.07, 0.08, 0.16, { sides: 9, color: '#8fb0d2' }).move(1.45, 1.02, 0.72); g.rod([1.45, 1.1, 0.72], [1.52, 1.42, 0.7], 0.012, { color: WOOD_D }); g.sphere(0.085, { seg: 10, color: '#f08a2c' }).scale(1, 0.6, 1).move(1.18, 1.05, 0.8);
     // roof: one long lean of old paper-lacquer cloth and snow
-    g.sheet(8, 4, (u, v) => [(u - 0.5) * (W + 0.66), lerp(3.42, 2.96, v) - Math.sin(u * Math.PI) * 0.05, lerp(-1.2, 1.42, v)], { color: '#6d4a7a', kind: 'cloth', double: true });
-    snowSlab(g, W + 0.72, 2.7, 0.32, { seed: 12, sag: 0.24 }).rotX(0.175).move(0, 3.24, 0.08);
-    valance(g, W + 0.54, 0.34, '#6d4a7a', '#f1e6cf', 12).move(0, 2.94, 1.42);
+    g.group(() => {
+      g.sheet(8, 4, (u, v) => [(u - 0.5) * (W + 0.66), lerp(3.42, 2.96, v) - Math.sin(u * Math.PI) * 0.05, lerp(-1.2, 1.42, v)], { color: '#6d4a7a', kind: 'cloth', double: true });
+      snowSlab(g, W + 0.72, 2.7, 0.32, { seed: 12, sag: 0.24 }).rotX(0.175).move(0, 3.24, 0.08);
+      valance(g, W + 0.54, 0.26, '#6d4a7a', '#f1e6cf', 14).move(0, 2.94, 1.42);
+    }).move(0, WORDSTALL.up, 0);
   }).rotY(P.wordsYaw).at(P.words);
   // crate of mandarins in front
   g.group(() => {

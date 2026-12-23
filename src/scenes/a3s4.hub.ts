@@ -34,9 +34,8 @@ export class Hub {
   build(): void {
     const { ctx, letters, g, L } = this.m, m = this.m;
     // ── the old plate at the tree: 一つ、また 一つ
-    const b = ctx.geo(151); b.paint({ word: C.tree, kind: 'wood' });
+    const b = m.small; b.paint({ word: C.tree, kind: 'wood' });
     b.group(() => { for (const s of [-1, 1]) b.box(0.08, 0.95, 0.08, { color: '#5c3b2a' }).move(s * 0.62, 0, 0); b.box(1.62, 0.44, 0.07, { color: '#8a5c3c', bevel: 0.02, line: 'bold' }).move(0, 0.58, 0.05); b.box(1.7, 0.07, 0.16, { color: '#f7f8f4', kind: 'snow', bevel: 0.03 }).move(0, 1.02, 0.05); }).rotY(0.22).at([P.plate[0], land(P.plate[0], P.plate[2]), P.plate[2]]);
-    ctx.add(b);
     for (const [i, t, x] of [[0, '一つ、', -0.47], [1, 'また 一つ', 0.31]] as const) {
       g.sign({ id: `plate.${i}`, where: 'plate', text: t, at: onPlate([x, 0.80, 0.10]), size: 0.215, yaw: 0.22, style: 'ink', color: '#3a2620', notice: 5 });
       const lit = g.sign({ id: `plate.${i}l`, text: t, at: onPlate([x, 0.80, 0.115]), size: 0.215, yaw: 0.22, style: 'glow', color: '#ffcf70', touch: false }); lit.opacity(0); this.plate.push(lit);
@@ -51,7 +50,7 @@ export class Hub {
     ctx.interact({ id: 'plate', at: onPlate([0, 0.8, 0.1]), r: 0.6, when: () => m.is('arch'), use: async () => { void m.her.play('look'); await ctx.wait(0.5); } });
     // ── トイレ. Somebody is in there
     this.hut = letters.text('トイレ', { at: onHut([0, 2.86, 0.84]), size: 0.46, yaw: P.hutYaw, word: C.hut, color: '#9fd8ff', lit: 1, tag: 'hut' }); m.signs.set('トイレ', this.hut); this.hut[0].roll = -0.13; this.hut[0].touch();
-    const rail = ctx.geo(153); rail.paint({ word: C.hut, kind: 'metal', color: '#3d3f4a' }); for (const s of [-1, 1]) rail.rod(onHut([s * 0.62, 2.45, 0.80]), onHut([s * 0.62, 2.86, 0.80]), 0.022); rail.rod(onHut([-0.78, 2.86, 0.79]), onHut([0.78, 2.86, 0.79]), 0.022); ctx.add(rail, { shadow: false });
+    const rail = m.small; rail.paint({ word: C.hut, kind: 'metal', color: '#3d3f4a' }); for (const s of [-1, 1]) rail.rod(onHut([s * 0.62, 2.45, 0.80]), onHut([s * 0.62, 2.86, 0.80]), 0.022); rail.rod(onHut([-0.78, 2.86, 0.79]), onHut([0.78, 2.86, 0.79]), 0.022);
     ctx.light(onHut([0, 2.6, 1.0]), { r: 0.9, color: '#9fd0ff', word: C.litHut }); L.set(G.hut, 1); L.set(G.sky, 1);
     ctx.interact({ id: 'hut', at: onHut([0, 1.2, 0.7]), r: 0.75, when: () => m.is('arch') && !this.busy, use: () => this.knock() });
     this.voice = g.speaker({ id: 'hut', name: 'somebody', folk: 'lantern', at: onHut([0, 1.9, 0.75]), pitch: -4 });
