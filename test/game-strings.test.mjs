@@ -31,3 +31,9 @@ test('the goal lines: docs/GOALS.md says the same as STORY.md, each line has its
     if (!id.startsWith('goal.p.')) assert.doesNotMatch(line, /\bletters?\b/i, `Error: ${id}: "letter" belongs to the prologue and to IV-4`);
   }
 });
+test('no scene asks for a goal line that does not exist, and every line is used by somebody', () => {
+  const { strings } = collect(), dir = path.join(root, 'src/scenes'), files = [...fs.readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => path.join(dir, f)), path.join(root, 'src/game/goals.ts')], used = new Map();
+  for (const f of files) for (const [, id] of fs.readFileSync(f, 'utf8').matchAll(/'(goal\.[\w.-]+)'/g)) if (!used.has(id)) used.set(id, path.basename(f));
+  for (const [id, f] of used) assert.ok(strings.has(id), `Error: ${f} asks for ${id}. It is not in docs/STORY.md, "What she wants"`);
+  for (const id of strings.keys()) if (id.startsWith('goal.') && !id.startsWith('goal.4-2.')) assert.ok(used.has(id), `Error: nobody ever says ${id}`);
+});
