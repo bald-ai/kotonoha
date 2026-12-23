@@ -20,17 +20,20 @@ her.scarf.mood = 'dance';            // free · up (surprise) · shy · sad (dra
 her.hand.add(mesh);                  // follows her right mitten
 her.nose = 1;                        // the fox looks out of her bag
 her.wearing('hat' | 'back' | 'hood' | 'none');     // 'back' from III-4 on: hat on her back, hair free
-new Courier({ dark: true })          // the prologue: dark shape, hood up, meant to be seen from behind
-new Courier({ look: { hair: '#5a3a22', coat: '#4a7a9a', boots: '#333' } })   // from the giver's page
+her.wearing('hood'); her.dark = true;              // the prologue: a dark shape. Drain CH.dress and she is white paper; then her.dark = false
+her.dress({ hair: '#5a3a22', coat: '#4a7a9a', boots: '#333' });   // from the giver's page, at any time
+her.hold.add(page); her.span = 0.15; her.twist = 0;               // between both mittens: half its width, turned like a steering wheel
+her.badge = true;  her.bare = true;                // the badge on her coat · her right hand without the mitten
 await gain(ctx.reveal, 'skin', [x, y, z]);         // 人 on herself. Then 'cheeks' (Act II), 'dress' (III-4), 'fox' (IV-3)
 ```
 
 Acts without an end (poses) can be settled into; the others play once.
 
-- **Fox, poses:** stand · sit · lie · sleep (curled) · sulk (back to you, one ear listening: turn it round yourself) · innocent (studies the sky) · flat (plays dead) · proud (may walk) · point (nose at lookAt() target).
-  **Once:** sniff · tilt · sneeze · cough · eat · shiver · shake (wet) · joy (spins) · leap · push (a leaf, looks the other way) · paw · offended · listen · yawn · bow · scratch · back · nod · look
-- **Courier, poses:** stand · sit · sleep · holdOut (both hands) · carry · write (kneels) · hug · shy · sad · think.
-  **Once:** look · shiver · tug · pat (the bag) · bow · reach · hang · surprise · delight · give (both hands, small bow) · wave · knock · mitten (takes one off, bare at 1.0 s) · nod · shake · peek · stumble
+- **Fox, poses:** stand · sit · lie · sleep (curled) · sulk (back to you, one ear listening: turn it round yourself) · innocent (studies the sky) · flat (plays dead) · proud (may walk) · point (nose at lookAt() target) · wary (comes nearer, not sure: walk it with speed 0.35) · palm (its forehead in a hand) · small (folded to an envelope).
+  **Once:** sniff · tilt · sneeze · cough · eat · shiver · shake (wet) · joy (spins) · leap · push (a leaf, looks the other way) · paw · paws (looks at one, then the other) · offended · listen · yawn · bow · scratch · back · nod · look · peep · draw (with the wet tip of its tail; `fox.tipAt(v)` is on the ground from 0.5 to 2.9 s).
+  `await fox.into(x, y, z)` hops into the envelope and is gone, `await fox.outOf(x, y, z)` peeps, jumps out, is offended.
+- **Courier, poses:** stand · sit · sleep · holdOut (both hands) · carry · write (kneels) · hug · shy · sad · think · read (a page, head down) · show (up against the light) · lookup (how high is that?) · slapped (a page in the face, arms out) · warm (an envelope before her face) · point · plough (pulls; boots run on the spot when nothing moves) · palm (kneels, one open hand).
+  **Once:** look · shiver · tug · pat (the bag) · bow · reach · hang · surprise · delight · give (both hands, small bow) · wave · knock · mitten (takes the right one off: bare from 1.0 s) · nod · shake · peek · stumble · upside (turns the page round, `her.twist` ends at PI) · grab (jumps after something, misses) · empty (the mitten closes on nothing) · hands (whose are these? turns them over) · check (envelope, badge, twice) · take (from the ground, has it at 1.0 s) · around (after her own back, like a dog after its tail) · boot (shakes a wet one) · breath (into her mittens)
 
 Left alone for a while she looks about, shivers, tugs the scarf, pats the bag. The fox turns one ear, never both.
 
@@ -74,6 +77,30 @@ gama.wind = 1; gama.can = false;                                   // the balloo
 - **Kachi:** poses scrap despair happyTears drip longing; once clack (contacts at 0.30 and 0.62 s) proclaim drawer foldBall begin
 - **Gama:** pose blue; once breath ribbon water relief
 
+- **Gardener:** poses asleep (just a stone) rest sweep kneel; once seek dig (a leaf out of his moss, yours from 2.0 s) shrug snip corners; `broom` = false puts it away
+- **Nagi, Frog('か' | 'え' | 'る'), Kachi, Gama:** river.ts, by a2s1. Lantern people: src/scenes/a3s4.folk.ts. Beru: src/scenes/a4s3-beru.ts. Guard and hill: a1s3.
+
+## Close up: her hands and the envelope
+
+`new Hands({ coat, dark })` (hands.ts) at her real size: mittens, cuffs, sleeves, the envelope with its flap. Place it where the middle of the envelope should be, then tween numbers: `tilt` (leans back towards the eye) · `gap` (half the width of what she holds) · `flap` 0..1 · `thumbs` 0..1 (let go) · `cold`, `laugh` · `envelope = false` and `hold.add(page)`. `h.L`, `h.R` = extra shift and turn of each hand. Acts: hold, let (poses), press, startle.
+
+## The fox is a letter
+
+sheet.ts, net.ts; test place `#scene=sheet` (click it). The sheet is made of the same facets as the sitting fox. Every facet turns round the edge it shares with its neighbour until all lie in one plane; the page between them grows out of the petals that have landed. uv = the real place on the page, so the ink on every facet is the ink that is there.
+
+```ts
+// in build(): makes shaders and about 0.2 s of numbers
+const inside = new FoxSheet({ inside: true }).addTo(ctx).letter(ink.uniforms.tPage.value, { eye: [x, y] });   // writing inside. eye: the comma it turns into, 0..1 from left and top
+const outside = new FoxSheet({ inside: false }).addTo(ctx).letter(...);                                      // writing outside: when it comes back
+fox.letter(tPage);                                       // the living fox can wear the writing, too: fox.ink = 0.1 shines through .. 1 outside
+// play: fox settled in 'sit', then swap (same picture)
+inside.at(fox); fox.visible = false; inside.visible = true;
+await inside.unfold();                                   // or tween inside.open 0..5 yourself: tail, nose, ear, ear, flat
+inside.tip = 0;                                          // the ink at the tail has left the paper as one drop
+await outside.fold(true); outside.visible = false; fox.visible = true; fox.ink = 1; fox.play('sneeze');
+```
+`width` (metres) and `yaw` (0 = its top edge points away from the viewer) say how the flat page lies. The tag on its thread is not part of the sheet.
+
 ## Colour
 
 Channels 57 to 60 belong to people (`CH` in channels.ts), scenes use 1 to 56. Scarf, eyes, nose and the ink on the tail are always there. The story state is saved as flags `her.skin`, `her.cheeks`, `her.dress`, `her.fox`.
@@ -84,6 +111,14 @@ Channels 57 to 60 belong to people (`CH` in channels.ts), scenes use 1 to 56. Sc
 
 ## Look at them
 
+Without a browser, in a second (shape, pose, outlines, both states):
+```
+node tools/pose.mjs "fox:sit,sneeze@1.3;koishi:山,川" --state ink          # one tile per act
+node tools/pose.mjs "cat:wash" --strip 10 --every 0.2                       # film strip
+node tools/pose.mjs "courier+fox+koishi:bow+sit+stand" --gap 0.8 --small 1  # a group, at 60 pixels
+node tools/sheetview.mjs in 0,1,2,3,4,4.4,5                                 # the unfolding
+```
+In the real look, through the browser queue:
 ```
 node tools/chars.mjs sheet fox sit,sniff@0.8,sulk        # one tile per act (@ = seconds into it)
 node tools/chars.mjs strip fox sneeze 12 0.15            # film strip

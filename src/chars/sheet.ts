@@ -14,7 +14,7 @@
  */
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, Vector2, Vector3, Vector4, type RawShaderMaterial, type Texture } from 'three';
 import { INK as INKS } from '../core/look-palette';
-import { depthMaterial, worldMaterial } from '../core/materials';
+import { U, depthMaterial, worldMaterial } from '../core/materials';
 import { KIND, LINE, rgb } from '../kit/geo';
 import { INK_READ, NOISE } from '../ink/glsl.ts';
 import { ease } from '../core/ease';
@@ -111,7 +111,7 @@ const SURFACE = /* glsl */ `
   mark_ *= 1. - glint_;
 `;
 const FRAG = /* glsl */ `
-  { float k_ = max(written_, mark_); C = mix(C, vec3(.105, .098, .114), k_); tone = mix(tone, .955, k_); line *= 1. - .6 * uLast; }
+  { float k_ = max(written_, mark_); C = mix(C, vec3(.105, .098, .114), k_); tone = mix(tone, .955, k_); line *= mix(1., .5, clamp(uLast.y * .7, 0., 1.)); }
 `;
 
 export class FoxSheet {
@@ -124,7 +124,7 @@ export class FoxSheet {
   yaw: number | null = null;
   readonly pos = new Vector3(); turn = 0; scale = 1;
   private readonly inside: boolean; private readonly now: Float32Array; private readonly order: Uint16Array; private readonly geo: BufferGeometry;
-  private readonly sheet = new Vector4(0.12, 1, 1, 1); private readonly eyes = [new Vector4(), new Vector4(), new Vector4()]; private readonly axes = [new Vector4(), new Vector4(), new Vector4()]; private readonly home: number[][] = []; private readonly last = { value: 0 }; private readonly page = { value: null as Texture | null };
+  private readonly sheet = new Vector4(0.12, 1, 1, 1); private readonly eyes = new Float32Array(12); private readonly axes = new Float32Array(12); private readonly home: number[][] = []; private readonly last = { value: new Vector2(0, 0) }; private readonly page = { value: null as Texture | null };
   private comma: readonly [number, number] = [0.824, 0.25]; private readonly shown = new Vector2(-1, -1); private ctx: SceneCtx | null = null;
   /** Ink that shines through from inside, 0..1. */ get faint(): number { return this.sheet.x; } set faint(v: number) { this.sheet.x = v; }
   /** Ink on the written side. */ get dark(): number { return this.sheet.y; } set dark(v: number) { this.sheet.y = v; }
@@ -145,10 +145,10 @@ export class FoxSheet {
     g.setAttribute('position', dyn(new BufferAttribute(this.now, 3))); g.setAttribute('normal', dyn(new BufferAttribute(new Float32Array(nv * 3), 3))); g.setAttribute('color', new BufferAttribute(col, 4, true)); g.setAttribute('aux', new BufferAttribute(aux, 4, false)); g.setAttribute('uv', new BufferAttribute(net.uv, 2)); g.setAttribute('more', new BufferAttribute(more, 4));
     this.order = new Uint16Array(F * 3 + net.idx.length); for (let i = 0; i < F * 3; i++) this.order[i] = i; g.setIndex(dyn(new BufferAttribute(this.order, 1)));
     // where the eyes and the nose are on the page
-    marksOn(net).forEach((m, i) => { this.home.push([m.x, m.y, m.turn]); this.eyes[i].set(m.x, m.y, m.turn, 1); this.axes[i].set(m.rx, m.ry, m.what === 'nose' ? 0 : 1, 1); });
+    marksOn(net).forEach((m, i) => { this.home.push([m.x, m.y, m.turn]); this.eyes.set([m.x, m.y, m.turn, 1], i * 4); this.axes.set([m.rx, m.ry, m.what === 'nose' ? 0 : 1, 1], i * 4); });
     const u = { uSheet: { value: this.sheet }, uEyes: { value: this.eyes }, uEyeR: { value: this.axes }, tPage: this.page, uLast: this.last };
-    const mat = worldMaterial({ double: true, uniforms: u, surface: SURFACE, frag: FRAG });
-    mat.vertexShader = mat.vertexShader.replace('void main() {', 'in vec4 more; out vec4 vMore;\nvoid main() { vMore = more;'); mat.fragmentShader = mat.fragmentShader.replace('void main() {', `${HEAD_FRAG}uniform float uLast;\nvoid main() {`);
+    const mat = worldMaterial({ double: true, uniforms: u, surface: SURFACE, frag: FRAG, vert: 'if (uLast.x > .9) ax.w = 200.;' });
+    mat.vertexShader = mat.vertexShader.replace('void main() {', 'in vec4 more; out vec4 vMore; uniform vec2 uLast;\nvoid main() { vMore = more;'); mat.fragmentShader = mat.fragmentShader.replace('void main() {', `${HEAD_FRAG}uniform vec2 uLast;\nvoid main() {`);
     this.mesh = new Mesh(g, mat); this.mesh.frustumCulled = false; this.depth = depthMaterial();
     this.pose();
   }
@@ -165,15 +165,17 @@ export class FoxSheet {
   pose(): void {
     const m = this.live ?? this.mesh, k = this.open <= 4 ? 0 : Math.min(1, this.open - 4), e = k * k * (3 - 2 * k), flat = this.yaw ?? this.turn - Math.PI / 2, w = this.width / this.net.width;
     let d = flat + Math.PI / 2 - this.turn; d = Math.atan2(Math.sin(d), Math.cos(d));
-    m.position.copy(this.pos); m.rotation.y = this.turn + Math.PI * 0 + d * e - (Math.PI / 2) * e; m.scale.setScalar(this.scale + (w - this.scale) * e);
-    for (let i = 0; i < 3; i++) { const h = this.home[i], last = i === this.watch, q = this.eyes[i]; q.set(h[0], h[1], h[2], i === 2 ? 1 - Math.min(1, Math.max(0, (this.open - 1.05) / 0.6)) : last ? this.eye : (1 - Math.min(1, Math.max(0, this.open - 2.3) / 0.6)) * this.eye); if (last && e > 0) { q.x += (this.comma[0] - q.x) * e; q.y += (this.comma[1] - q.y) * e; q.w *= 1 - 0.72 * e; } this.axes[i].z = i === 2 ? 0 : 1 - Math.min(1, k * 3); }
-    this.last.value = k; if (this.open === this.shown.x) return; this.shown.x = this.open;
+    m.position.copy(this.pos); this.spin = m.rotation.y = this.turn + d * e - (Math.PI / 2) * e; m.scale.setScalar(this.scale + (w - this.scale) * e);
+    for (let i = 0; i < 3; i++) { const h = this.home[i], last = i === this.watch, o = i * 4, q = this.eyes; q[o] = h[0]; q[o + 1] = h[1]; q[o + 2] = h[2]; q[o + 3] = i === 2 ? 1 - Math.min(1, Math.max(0, (this.open - 1.05) / 0.6)) : last ? this.eye : (1 - Math.min(1, Math.max(0, this.open - 2.3) / 0.6)) * this.eye; if (last && e > 0) { q[o] += (this.comma[0] - q[o]) * e; q[o + 1] += (this.comma[1] - q[o + 1]) * e; q[o + 3] *= 1 - 0.72 * e; } this.axes[o + 2] = i === 2 ? 0 : 1 - Math.min(1, k * 3); }
+    this.last.value.set(k, this.open); if (this.open === this.shown.x) return; this.shown.x = this.open;
     this.net.pose(this.open, this.now); const F = this.net.n * 3, extra = this.net.between(this.open, this.now, this.order, F); this.geo.setDrawRange(0, F + extra);
     if (extra) this.geo.index!.needsUpdate = true; this.geo.getAttribute('position').needsUpdate = true; this.normals(F, extra);
   }
+  private spin = 0;
+  /** Normals point to the side the light falls on, so that no side of the paper lies in its own shadow. */
   private normals(F: number, extra: number): void {
-    const p = this.now, a = this.geo.getAttribute('normal') as BufferAttribute, n = a.array as Float32Array, idx = this.order;
-    n.fill(0, F * 3); for (let i = 0; i < F + extra; i += 3) { const x = idx[i] * 3, y = idx[i + 1] * 3, z = idx[i + 2] * 3, ax = p[y] - p[x], ay = p[y + 1] - p[x + 1], az = p[y + 2] - p[x + 2], bx = p[z] - p[x], by = p[z + 1] - p[x + 1], bz = p[z + 2] - p[x + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = i < F ? 1 / (Math.hypot(nx, ny, nz) || 1) : 1; for (const v of [x, y, z]) if (i < F) { n[v] = nx * l; n[v + 1] = ny * l; n[v + 2] = nz * l; } else { n[v] += nx; n[v + 1] += ny; n[v + 2] += nz; } }
+    const p = this.now, a = this.geo.getAttribute('normal') as BufferAttribute, n = a.array as Float32Array, idx = this.order, L = U.uSun.value, c = Math.cos(-this.spin), s = Math.sin(-this.spin), sx = L.x * c + L.z * s, sy = L.y, sz = -L.x * s + L.z * c;
+    n.fill(0, F * 3); for (let i = 0; i < F + extra; i += 3) { const x = idx[i] * 3, y = idx[i + 1] * 3, z = idx[i + 2] * 3, ax = p[y] - p[x], ay = p[y + 1] - p[x + 1], az = p[y + 2] - p[x + 2], bx = p[z] - p[x], by = p[z + 1] - p[x + 1], bz = p[z + 2] - p[x + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = i < F ? (nx * sx + ny * sy + nz * sz < 0 ? -1 : 1) / (Math.hypot(nx, ny, nz) || 1) : 1; for (const v of [x, y, z]) if (i < F) { n[v] = nx * l; n[v + 1] = ny * l; n[v + 2] = nz * l; } else { n[v] += nx; n[v + 1] += ny; n[v + 2] += nz; } }
     for (let v = F * 3; v < n.length; v += 3) { const l = 1 / (Math.hypot(n[v], n[v + 1], n[v + 2]) || 1); n[v] *= l; n[v + 1] *= l; n[v + 2] *= l; } a.needsUpdate = true;
   }
   /** Opens in the beats of cue('unfold'): tail 0.0, nose 0.8, ear 1.6, the last ear 2.4 and slowly, flat at 3.9. `speed` 1 = as written. */

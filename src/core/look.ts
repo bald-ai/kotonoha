@@ -244,7 +244,9 @@ void main() {
   else if (kind == 4 || kind == 22) { C *= 1. + .5 * uNight.x; ink *= .4; t = min(t, .80); }                                                                               // paper
   else if (kind == 7) { float s = texture(uPaperT, vec2(uv.y * .35 + W.y * .1, uv.x * .8 + W.x * .2)).a; extra = smoothstep(.52, .72, s) * .20; }          // wood grain
 
+#ifndef PUPPET                                                                       // people shake the snow off
   if (uNight.y > 0. && kind != 2 && kind != 3 && kind != 15) { float s = smoothstep(.52, .70, N.y + (nf.g - .5) * .5) * uNight.y * (kind == 22 ? 0. : kind == 5 ? .2 : 1.); C = mix(C, vec3(.98, .99, 1.), s); ink *= 1. - s; extra *= 1. - .8 * s; }
+#endif
   if (emit > 0.) lum = max(lum, emit);
   float wash = washes(t) * (kind == 1 ? .82 : kind == 4 || kind == 22 ? .85 : 1.); shadeOf = sat(wash * 1.9);
   float tone = 1. - (1. - ink * (.62 + .76 * nz.r)) * (1. - wash) * (1. - extra);

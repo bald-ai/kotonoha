@@ -165,7 +165,7 @@ export class Lean {
     }
     if (this.vao !== rec.vao) { gl.bindVertexArray(rec.vao); this.vao = rec.vao; }
     for (let i = 0; i < rec.attrs.length; i++) if (rec.bufs[i].v !== rec.attrs[i].version) this.fill(rec.attrs[i], rec.bufs[i], gl.ARRAY_BUFFER);
-    if (rec.ib.v !== rec.index.version) this.fill(rec.index, rec.ib, gl.ELEMENT_ARRAY_BUFFER);
+    if (rec.ib.v !== rec.index.version) { this.fill(rec.index, rec.ib, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(rec.vao); this.vao = rec.vao; }
     this.calls++; this.tris += (n / 3) * inst;
     if (this.dry) return;
     if (rec.inst) gl.drawElementsInstanced(gl.TRIANGLES, n, rec.itype, geo.drawRange.start * rec.isize, inst); else gl.drawElements(gl.TRIANGLES, n, rec.itype, geo.drawRange.start * rec.isize);
