@@ -104,8 +104,6 @@ export function fittings(k: Kit): Faces {
   const brook = curve([P(-5.3, LEDGE - 0.10, -8.9), P(-4.9, LEDGE - 0.10, -7.6), P(-4.5, LEDGE - 0.10, -6.3), P(-4.3, LEDGE - 0.08, -4.95)], 14);
   g.sea(g.ribbon(brook, 0.92, { kind: 'water', color: '#6fb0c8', double: false, line: 'thin' }), { c: ['#8cc4cf', '#4f9fb8', '#6f93ad', null], bare: true, zone: 'N' });
   g.sea(g.ribbon(brook, 0.96, { kind: 'matte', color: '#d4e6f1', double: false, line: 'thin' }), { c: [null, null, null, '#cfe2ee'], size: [0, 0, 0, 1], zone: 'N' });
-  // icicles under the brow
-  for (let i = 0; i < 34; i++) { const x = r.range(-7.8, 12), z = lerp(-4.9, -4.35, clamp((x - 2) / 7, 0, 1)) + 0.12 + (x > 10 ? (x - 10) * 0.25 : 0), l = r.range(0.18, 0.55); g.sea(g.cone(r.range(0.03, 0.055), l, { sides: 5, kind: 'matte', color: '#d4e6f1' }).rotX(Math.PI).move(x, LEDGE - 0.02, z), { c: [null, null, null, '#dcebf5'], root: P(x, LEDGE, z), zone: 'N', wait: r() * 0.3 }); }
 
   // trellis on the mesa, dry stems of bindweed on it
   const [vx, vy, vz] = AT.vines, tr = g.group(() => { for (let i = 0; i < 4; i++) g.rod(P(vx - 0.72 + i * 0.48, vy - 0.1, vz + 0.42), P(vx - 0.68 + i * 0.45, vy + 2.95, vz + 0.18), 0.038, { sides: 6, kind: 'wood', color: BAM }); for (let i = 0; i < 6; i++) g.rod(P(vx - 0.92, vy + 0.35 + i * 0.48, vz + 0.42 - i * 0.04), P(vx + 0.92, vy + 0.38 + i * 0.48, vz + 0.42 - i * 0.04), 0.030, { sides: 6, kind: 'wood', color: '#a39a58' }); }); g.sea(tr, { zone: 'N' });
@@ -124,12 +122,18 @@ export function fittings(k: Kit): Faces {
   // the board that knows what becomes of a seed
   const bd = wood(AT.board[0], AT.board[2], () => { for (const x of [-0.72, 0.72]) g.box(0.11, 1.72, 0.11, { kind: 'wood', color: '#7c5236', bevel: 0.015 }).move(x, -0.05, 0); g.box(BOARD.w, BOARD.h, 0.07, { kind: 'wood', color: '#3f3a3c', bevel: 0.015 }).move(0, 0.62, 0.07); g.plate([[-1.22, 0], [1.22, 0], [0.98, 0.20], [-0.98, 0.20]], 0.34, { kind: 'wood', color: '#8a5a3c' }).move(0, 1.56, 0.02); }, BOARD.yaw);
   const [ox, , oz] = AT.old, old = place(milestone(g, { old: true, height: 1.45, width: 0.46 }), P(ox, land(ox, oz), oz), 0.08); g.sea(old.part, {});
-  const [wx, , wz] = AT.writer, wr = place(stele(g, { width: 5.3, height: 1.12 }), P(wx, land(wx, wz) - 0.18, wz), -0.07); g.sea(wr.part, {});
+  const [wx, , wz] = AT.writer, wr = place(stele(g, { width: 4.9, height: 1.12 }), P(wx, land(wx, wz) - 0.18, wz), -0.07); g.sea(wr.part, {});
   const [qx, , qz] = AT.plate, ps = place(signStone(g, { height: 0.98, width: 2.9, depth: 0.40, lean: 0, shape: 'round' }), P(qx, land(qx, qz) - 0.05, qz), 0.06); g.sea(ps.part, {});
   // the pond's tag on a stake
   const [tx, , tz] = AT.tag, ty = land(tx, tz); g.sea(g.group(() => { g.rod(P(tx, ty - 0.2, tz), P(tx + 0.03, ty + 1.42, tz), 0.040, { sides: 6, kind: 'wood', color: '#7c5236' }); g.box(0.76, 0.82, 0.04, { kind: 'paper', color: '#fbf8ef', bevel: 0.008, line: 'bold' }).move(tx + 0.03, ty + 0.58, tz + 0.06); }), { zone: 'S' });
   void s; void circle;
   return { writer: wr.faces.front, plate: ps.faces.front, box: face(bo, BOX.yaw, 0, 0.06 + (BOX.h - 0.12) / 2, BOX.d / 2 + 0.045, BOX.w - 0.34, BOX.h - 0.16), lid: face(bo, BOX.yaw, 0, BOX.h, 0, BOX.w, BOX.d), board: face(bd, BOARD.yaw, 0, 0.62 + BOARD.h / 2, 0.13, BOARD.w - 0.16, BOARD.h - 0.14), old: old.faces.front, tag: face(P(tx + 0.03, ty, tz), 0, 0, 0.99, 0.10, 0.70, 0.76) };
+}
+
+/** Under the brow of the ledge, in winter. */
+export function icicles(g: SGeo): void {
+  const r = rng(29);
+  for (let i = 0; i < 34; i++) { const x = r.range(-7.8, 12), z = lerp(-4.9, -4.35, clamp((x - 2) / 7, 0, 1)) + 0.12 + (x > 10 ? (x - 10) * 0.25 : 0), l = r.range(0.18, 0.55); g.sea(g.cone(r.range(0.03, 0.055), l, { sides: 5, kind: 'matte', color: '#d4e6f1' }).rotX(Math.PI).move(x, LEDGE - 0.02, z), { c: [null, null, null, '#dcebf5'], root: P(x, LEDGE, z), zone: 'N', wait: r() * 0.3 }); }
 }
 
 // ---------------------------------------------------------------- what grows in the bed

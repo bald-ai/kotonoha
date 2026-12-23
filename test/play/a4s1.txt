@@ -1,0 +1,32 @@
+# IV-1, the garden of four seasons: the shortest way (docs/acts/act4.md §1.4)
+wait 8                     # the fox sits down on one of the words
+use plate:gardener         # ある → いる: the stone wakes and digs out 冬
+wait 14
+put 冬 S                   # first flood: winter everywhere
+wait 5
+use crystal                # 水 + one mark = 氷, the pond freezes
+expect known:氷
+wait 3
+take 春                    # over the ice, from the one blossom
+put 春 E                   # two seasons at once
+wait 3
+use read:box               # 中に たねが ある。
+use bed
+wait 3
+take 夏                    # the third leaf of the sprout
+put 夏 E
+wait 7
+expect known:高
+take 秋                    # one red leaf at the top
+put 秋 E
+wait 6
+use persimmon              # rolls from autumn into winter
+wait 2
+put 春 W                   # breakfast
+wait 24
+put 夏 N                   # the whole year
+wait 9
+walk 0.9,-9.45
+wait 6
+use screen
+expect scene:a4s3

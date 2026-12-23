@@ -15,17 +15,17 @@ export type Quarter = 'S' | 'E' | 'W' | 'N';
 export const QUARTERS: readonly Quarter[] = ['S', 'E', 'W', 'N'];
 
 export const AT = {
-  spawn: [0.2, 0, 9.3] as V3,
+  spawn: [-0.5, 0, 10.1] as V3,
   /** the four season trees */
-  S: [1.8, 0, 7.2] as V3, E: [10.7, 0, 4.5] as V3, W: [-10.0, 0, 4.7] as V3, N: [4.6, LEDGE, -6.2] as V3,
-  /** old gate stone with one line of the letter */ old: [-1.9, 0, 9.0] as V3,
+  S: [1.8, 0, 7.2] as V3, E: [10.7, 0, 4.5] as V3, W: [-10.35, 0, 6.5] as V3, N: [4.6, LEDGE, -6.2] as V3,
+  /** old gate stone with one line of the letter */ old: [-1.55, 0, 9.0] as V3,
   /** the stone that will sweep, and his plate */ gardener: [-5.1, 0, 7.25] as V3, plate: [-3.8, 0, 8.3] as V3,
-  /** the stone that writes down what time of year it is */ writer: [9.0, 0, 9.5] as V3,
-  /** the pond's own tag */ tag: [0.55, 0, 5.85] as V3,
+  /** the stone that writes down what time of year it is */ writer: [8.1, 0, 9.6] as V3,
+  /** the pond's own tag */ tag: [0.2, 0, 5.8] as V3,
   islet: [-2.2, 0, 0.5] as V3, plum: [-2.6, 0.4, 0.2] as V3,
   bed: [8.6, 1.35, -1.3] as V3, box: [7.6, 0, 3.1] as V3, board: [6.3, 0, -2.6] as V3, poles: [12.2, 0, -1.6] as V3,
   /** where the persimmon goes over the edge */ slide: [5.1, 0, 0.7] as V3,
-  cave: [-12.2, 0, -3.4] as V3, hole: [-8.2, LEDGE, -6.5] as V3, bear: [-12.1, 0, -2.45] as V3, bearSun: [-12.6, 0, 1.2] as V3,
+  cave: [-9.95, 0, -3.65] as V3, hole: [-7.9, LEDGE, -6.4] as V3, bear: [-9.95, 0, -2.85] as V3, bearSun: [-9.75, 0, 2.7] as V3,
   vines: [-1.5, LEDGE, -8.35] as V3, screen: [0.9, TOP, -10.2] as V3, falls: [-4.3, LEDGE, -5.0] as V3,
   snowman: [-5.5, 0, 9.9] as V3,
 } as const;
@@ -57,7 +57,7 @@ export const isle = (x: number, z: number): number => Math.hypot((x - AT.islet[0
 /** Trodden ways. */
 export const WAYS: readonly (readonly V2[])[] = [
   plan([[0.1, 13], [0.2, 10], [1.1, 8.5], [3.4, 7.7], [6.2, 6.6], [8.2, 5.2], [8.6, 3.4], [7.4, 1.6], [6.4, 0.6], [7.0, -0.2]], 40), plan([[8.6, 3.2], [10.4, 2.6], [11.9, 1.4], [12.0, -0.3]], 14), plan([[0.0, 9.6], [-2.2, 7.9], [-4.4, 7.7]], 10),
-  plan([[-9.6, 4.6], [-9.7, 2.4], [-10.6, 0.2], [-12.0, -2.2]], 12),
+  plan([[-9.75, 5.4], [-10.1, 3.4], [-10.4, 0.8], [-9.95, -2.6]], 12),
 ];
 /** 0 grass .. 1 bare earth. */
 export function wear(x: number, z: number): number {

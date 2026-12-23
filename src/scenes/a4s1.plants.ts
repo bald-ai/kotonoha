@@ -3,7 +3,8 @@ import { clamp, curve, lerp, noise2, rng, scatter, smoothstep, TAU, type Rng, ty
 import type { Nature } from '../kit/nature';
 import { limb, pad } from '../kit/nature/trees';
 import { AT, LEDGE, TOP, WATER, inPond, isle, land, shore, wear } from './a4s1.data';
-import type { Cards, S4, SeaShape as Shape, SGeo, SStrokes, Zone } from './a4s1.season';
+import { HALF_L, HALF_R, type Cards, type S4, type SeaShape as Shape, type SGeo, type SStrokes, type Zone } from './a4s1.season';
+import { HALF } from './a4s1.signs';
 
 export interface Kit { g: SGeo; s: SStrokes; c: Cards; n: Nature }
 type Cols = readonly string[] | null;
@@ -69,7 +70,7 @@ export function tree(k: Kit, at: V3, o: TreeOpts): void {
 // ---------------------------------------------------------------- the four season trees
 
 /** Where the plate hangs, seen from the foot of the tree. */
-export const PLATE: V3 = [0, 1.28, 0.62];
+export const PLATE: V3 = [0, 1.32, 0.62];
 /** Always there: a small bare tree with a straw rope, and a plate cut in two halves (drawn by the puzzle). */
 export function seasonTree(k: Kit, at: V3, zone: 'S' | 'E' | 'W' | 'N', seed: number): void {
   const { g, s, c, n } = k, r = rng(seed * 77 + 3), h = 2.75, crownZone = ('crown' + zone) as Zone, id = g.newId(), R = 0.115;
@@ -84,6 +85,15 @@ export function seasonTree(k: Kit, at: V3, zone: 'S' | 'E' | 'W' | 'N', seed: nu
   // straw rope and paper: this tree is somebody
   const rope = g.group(() => { for (const [y, t] of [[0.60, 0.050], [0.67, 0.042]] as const) g.tube(Array.from({ length: 12 }, (_, i): V3 => { const q = (i / 12) * TAU; return P(Math.cos(q) * 0.155 + 0.03, y + 0.02 * Math.sin(q), Math.sin(q) * 0.155); }), t, { closed: true, sides: 6, kind: 'straw', color: '#e6c06c' }); for (const x of [-0.10, 0.04, 0.15]) g.poly([P(x - 0.035, 0.60, 0.20), P(x + 0.035, 0.60, 0.20), P(x + 0.055, 0.50, 0.215), P(x + 0.01, 0.50, 0.21), P(x + 0.045, 0.38, 0.225), P(x - 0.03, 0.38, 0.22), P(x - 0.045, 0.48, 0.215), P(x - 0.005, 0.50, 0.21)].reverse(), { kind: 'paper', color: '#fbf7ee', double: true }); });
   rope.at(at); g.sea(rope, {});
+  // two halves of a plate: 木 on the left one, nothing on the right one yet
+  for (const sd of [-1, 1]) {
+    const cx = (sd * HALF.w) / 2, y0 = PLATE[1] - HALF.h / 2, half = g.group(() => {
+      g.box(HALF.w, HALF.h, 0.045, { kind: 'matte', color: '#5b3b2c' }).move(cx, y0, PLATE[2]); g.box(HALF.w - 0.045, HALF.h - 0.10, 0.02, { kind: 'matte', color: '#fbf3de' }).move(cx - sd * 0.0225, y0 + 0.05, PLATE[2] + 0.022);
+      g.rod(P(cx + sd * 0.08, y0 + HALF.h, PLATE[2]), P(cx + sd * 0.22, 2.28, 0.16), 0.014, { sides: 4, kind: 'matte', color: '#8a5a3c' });
+    }, { line: 'normal' });
+    half.at(at); for (let v = half.v0; v < half.v1; v++) g.aux[v * 4 + 2] = sd < 0 ? HALF_L : HALF_R;
+    g.sea(half, { zone: crownZone, bare: true });
+  }
   // four crowns, one for each season; only the one that has been hung is there
   const on = (p: V3): V3 => P(p[0] + at[0], p[1] + at[1], p[2] + at[2]), only = (i: number, v: Cols): S4<Cols> => [0, 1, 2, 3].map((q) => (q === i ? v : null)) as unknown as S4<Cols>, id4 = [0, 1, 2, 3].map(() => g.newId());
   { // 椿 round and glossy, red flowers
@@ -106,12 +116,15 @@ export function seasonTree(k: Kit, at: V3, zone: 'S' | 'E' | 'W' | 'N', seed: nu
 
 // ---------------------------------------------------------------- the rest
 
-export function scenery(k: Kit): void {
+export async function scenery(k: Kit, breathe: () => Promise<void>): Promise<void> {
   const B: S4<Shape> = ['blossom', 'dab', 'maple', 'dab'], M: S4<Shape> = ['dab', 'maple', 'maple', 'dab'];
   tree(k, P(14.3, land(14.3, 2.2), 2.2), { h: 5.8, cols: LEAF.cherry, shape: B, seed: 4, lean: -0.16, wide: 1.1, layers: 17, count: 58, zone: 'E', fallen: 70 });
+  await breathe();
   tree(k, P(10.4, LEDGE, -6.3), { h: 4.3, cols: LEAF.cherry, shape: B, seed: 9, lean: 0.05, wide: 1.15, layers: 14, count: 52, zone: 'N', fallen: 30 });
+  await breathe();
   tree(k, P(-6.0, LEDGE, -8.2), { h: 3.9, cols: LEAF.maple, shape: M, seed: 12, lean: 0.10, wide: 1.2, layers: 13, count: 54, zone: 'N', fallen: 40 });
-  tree(k, P(-14.6, land(-14.6, 7.4), 7.4), { h: 4.9, cols: LEAF.gold, shape: ['dab', 'dab', 'ginkgo', 'dab'], seed: 15, lean: 0.10, wide: 0.95, layers: 13, count: 50, zone: 'W', fallen: 60, leaf: 0.030 });
+  await breathe();
+  tree(k, P(-13.5, land(-13.5, -1.2), -1.2), { h: 4.3, cols: LEAF.gold, shape: ['dab', 'dab', 'ginkgo', 'dab'], seed: 15, lean: -0.08, wide: 0.85, layers: 12, count: 50, zone: 'W', fallen: 60, leaf: 0.030 });
 }
 
 /** The old plum on the islet: white in spring, and in winter one single blossom (that one is a leaf she can take, drawn by the puzzle). */
@@ -134,20 +147,23 @@ export function pines(k: Kit): void {
 }
 
 const outline = (x0: number, z0: number, x1: number, z1: number): V2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-export function meadow(k: Kit): void {
+export async function meadow(k: Kit, breathe: () => Promise<void>): Promise<void> {
   const { s, c, g } = k, r = rng(91);
   // tufts: young green, deep green, straw, and a few stiff blades in the snow
   const tuft = (x: number, y: number, z: number, h: number, m: number) => { for (let i = 0; i < m; i++) { const a = r.range(-0.8, 0.8) + 0.2, l = h * r.range(0.5, 1.2), X = x + r.bell() * h * 0.28, Z = z + r.bell() * h * 0.18, w = r() * 0.2; s.line([P(X, y - 0.03, Z), P(X + a * l * 0.12, y + l * 0.45, Z), P(X + a * l * 0.38, y + l * 0.82, Z + 0.02), P(X + a * l * 0.80, y + l * 0.96, Z + 0.03)], h * 0.085, { dark: 0.62 * r.range(0.65, 1.1), taper0: 0.1, taper1: 0.9, sway: 0.3, tint: 0.78, color: '#8d8a74', sea: { c: [r.pick(['#7fb052', '#97c063']), r.pick(['#2f7a4c', '#4c9258']), r.pick(['#b5822f', '#caa044']), '#8d99ab'], size: [0.8, 1.15, 1, 0.42], root: P(X, y, Z), wait: w } }); } };
   const free = (x: number, z: number) => shore(x, z) < 0.3 || wear(x, z) > 0.35 || Math.hypot(x - AT.writer[0], (z - AT.writer[2]) * 2) < 1.2;
   for (const [x, z] of [...scatter(outline(-7, 5.2, 6.4, 11), 74, 0.42, r, free), ...scatter(outline(5.4, -3.6, 15, 10.5), 120, 0.45, r, free), ...scatter(outline(-15, -3, -8.4, 8), 60, 0.42, r, free)]) tuft(x, land(x, z), z, r.range(0.22, 0.42), r.int(3, 6));
   for (const [x, z] of scatter(outline(-7.5, -7.6, 14, -5.2), 64, 0.4, r, (x, z) => (z > -5.4 && x < 3) || Math.abs(x + 4.4) < 0.7)) tuft(x, LEDGE, z, r.range(0.2, 0.36), r.int(3, 5));
+  await breathe();
   // the brow of the ledge: grass hanging over
   for (let i = 0; i < 70; i++) { const x = r.range(-8, 16), z = lerp(-5.05, -4.5, smoothstep(2, 9, x)) + 0.18 + (x > 10 ? (x - 10) * 0.28 : 0); if (Math.abs(x + 4.3) < 0.8) continue; const l = r.range(0.18, 0.4), a = r.range(-0.4, 0.4); s.line([P(x, LEDGE + 0.05, z), P(x + a * l * 0.4, LEDGE + 0.05, z + 0.14), P(x + a * l, LEDGE - l, z + 0.2)], 0.035, { dark: 0.6, taper1: 0.9, sway: 0.2, tint: 0.75, color: '#8d8a74', sea: { c: ['#86b45c', '#2f7a4c', '#b5822f', '#dfe8f4'], root: P(x, LEDGE + 0.05, z) } }); }
   // spring flowers in the grass; in autumn small blue bells
   for (const [x, z] of [...scatter(outline(-7, 5.4, 6.4, 10.6), 90, 0.24, r, free), ...scatter(outline(5.6, -3.4, 14, 10), 110, 0.24, r, free), ...scatter(outline(-14.5, -2, -8.6, 7), 50, 0.24, r, free)]) { const y = land(x, z), q = r(); c.add(P(x, y + r.range(0.08, 0.2), z), r.range(0.045, 0.075), { c: [q < 0.45 ? '#f6cf4d' : q < 0.7 ? '#fffaf0' : q < 0.9 ? '#8f7fc6' : '#ee8fa6', q < 0.3 ? '#fffaf0' : null, q > 0.75 ? '#4f6fc4' : null, null], shape: ['blossom', 'blossom', 'plum', 'dab'], normal: P(0, 0.8, 0.6), rot: r() * TAU, thin: r() * 0.3, sway: 0.3, wait: 0.15 + r() * 0.5 }); }
+  await breathe();
   // low round bushes: pink azaleas, dark green, rust, cushions of snow
-  for (const [x, z, q] of [[7.6, -3.7, 0.55], [9.0, -3.8, 0.62], [10.6, -3.4, 0.5], [13.3, 0.9, 0.6], [12.6, 6.4, 0.66], [13.6, 6.0, 0.5], [6.9, 6.0, 0.44], [-9.9, -1.5, 0.46], [-13.4, 4.0, 0.52], [-12.7, 8.6, 0.6], [-6.6, 9.3, 0.4], [3.6, 6.3, 0.42], [13.4, -2.9, 0.5], [12.6, 10.8, 0.7], [-3.9, 11.6, 0.6], [4.0, 11.2, 0.55]] as const) bush(k, r, P(x, land(x, z), z), q);
+  for (const [x, z, q] of [[7.6, -3.7, 0.55], [9.0, -3.8, 0.62], [10.6, -3.4, 0.5], [13.3, 0.9, 0.6], [12.6, 6.4, 0.66], [13.6, 6.0, 0.5], [6.9, 6.0, 0.44], [-13.0, 1.6, 0.46], [-13.6, 4.6, 0.52], [-12.9, 9.2, 0.6], [-6.6, 9.3, 0.4], [3.6, 6.3, 0.42], [13.4, -2.9, 0.5], [12.6, 10.8, 0.7], [-3.9, 11.6, 0.6], [4.0, 11.2, 0.55]] as const) bush(k, r, P(x, land(x, z), z), q);
   for (const [x, z, q] of [[-7.0, -5.7, 0.44], [7.7, -5.5, 0.5], [8.5, -5.6, 0.36], [1.0, -7.4, 0.44], [6.0, -7.6, 0.40], [13.2, -4.6, 0.6]] as const) bush(k, r, P(x, LEDGE, z), q);
+  await breathe();
   // snow that has slid together
   for (const [x, y, z, a, b] of [[-3.0, -9, 9.9, 1.4, 0.34], [4.4, -9, 9.7, 1.7, 0.36], [9.8, -9, 8.4, 1.5, 0.34], [7.0, -9, -3.6, 1.2, 0.3], [11.8, -9, -3.3, 1.4, 0.4], [-9.4, -9, -2.9, 0.8, 0.3], [-13.0, -9, 2.6, 1.0, 0.3], [-6.4, LEDGE, -7.4, 1.0, 0.26], [0.4, LEDGE, -7.6, 1.3, 0.26], [8.4, LEDGE, -7.0, 1.4, 0.3], [-2.4, TOP, -9.4, 0.9, 0.22], [5.2, TOP, -9.2, 0.9, 0.22]] as const) { const Y = y < -1 ? land(x, z) : y, p = g.ico(1, 3, { kind: 'snow', color: '#f7fafe', line: 'thin' }).noise(0.18, 1.3, x * 7).scale(a, b, a * 0.55).move(x, Y, z); g.sea(p, { c: [null, null, null, '#f7fafe'], root: P(x, Y - b * 0.6, z), wait: 0.1 + r() * 0.2 }); }
 }

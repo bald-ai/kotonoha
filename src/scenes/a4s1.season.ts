@@ -45,15 +45,18 @@ const LAG = 2.2, GROW = 0.62;
 
 // ---------------------------------------------------------------- state
 
-interface Layer { on: boolean; at: Float32Array; set: Float32Array }
+/** Zones whose things grow and go: only they can change a shadow. */
+const CASTS = (z: number): boolean => z < 8 || z === ZONE.bed;
 
 export class Seasons {
-  readonly uniforms = { uSeaB: { value: new Float32Array(WORDS * 4).fill(NONE) }, uSeaL: { value: new Float32Array(LAYERS * 4).fill(-1) }, uSeaS: { value: new Float32Array(LAYERS * WORDS * 4).fill(-1) }, uPet: { value: new Float32Array(4) } };
+  readonly uniforms = { uSeaB: { value: new Float32Array(WORDS * 4).fill(NONE) }, uSeaL: { value: new Float32Array(LAYERS * 4).fill(-1) }, uSeaS: { value: new Float32Array(LAYERS * WORDS * 4).fill(-1) }, /** How far the halves of the four plates stand apart, 0..1. */ uGap: { value: new Float32Array(4).fill(1) } };
   /** What every zone is, or is turning into. */
   readonly goal = new Float32Array(ZONES).fill(NONE);
   private n = 0;
   /** Seconds since the last front stopped changing anything. */
   calm = 99;
+  /** For each running front: does it change shadows? */
+  private readonly casts = new Uint8Array(LAYERS);
 
   constructor(private readonly ctx: SceneCtx) {
     ctx.onUpdate((dt) => this.update(dt));
@@ -74,24 +77,26 @@ export class Seasons {
     uSeaL.value[i * 4] = from[0]; uSeaL.value[i * 4 + 1] = from[1]; uSeaL.value[i * 4 + 2] = from[2]; uSeaL.value[i * 4 + 3] = 0;
     for (let z = 0; z < ZONES; z++) uSeaS.value[o + z] = -1;
     for (const k in set) { const z = ZONE[k as Zone], v = set[k as Zone]!; if (this.goal[z] !== v) { uSeaS.value[o + z] = v; this.goal[z] = v; } }
+    this.casts[i] = 0; for (let z = 0; z < ZONES; z++) if (CASTS(z) && uSeaS.value[o + z] >= 0) this.casts[i] = 1;
     this.calm = 0;
   }
   /** The oldest front has reached everything: it becomes the ground the others run over. */
   private fold(): void {
     const { uSeaB, uSeaL, uSeaS } = this.uniforms, L = uSeaL.value, S = uSeaS.value;
     for (let z = 0; z < ZONES; z++) if (S[z] >= 0) uSeaB.value[z] = S[z];
-    L.copyWithin(0, 4); S.copyWithin(0, ZONES); this.n--;
+    if (this.casts[0]) this.ctx.app.shadows.dirty = true;
+    L.copyWithin(0, 4); S.copyWithin(0, ZONES); this.casts.copyWithin(0, 1); this.n--;
     L[this.n * 4 + 3] = -1; for (let z = 0; z < ZONES; z++) S[this.n * ZONES + z] = -1;
   }
   get running(): boolean { return this.n > 0; }
   private update(dt: number): void {
     this.calm += dt;
     if (!this.n) return;
-    const L = this.uniforms.uSeaL.value;
-    for (let i = 0; i < this.n; i++) L[i * 4 + 3] += dt * SPEED;
+    const L = this.uniforms.uSeaL.value; let cast = 0;
+    for (let i = 0; i < this.n; i++) { L[i * 4 + 3] += dt * SPEED; if (L[i * 4 + 3] < 30 + SPEED * (LAG + GROW)) cast |= this.casts[i]; }
     while (this.n && L[3] > 42 + SPEED * (LAG + GROW + 0.2)) this.fold();
     this.calm = 0;
-    this.ctx.app.shadows.dirty = true; // things grow and go: the still shadows follow
+    if (cast) this.ctx.app.shadows.dirty = true; // things grow and go: the still shadows follow
   }
   /** The state a place of this zone shows at this moment. */
   at(zone: Zone, x: number, y: number, z: number): number {
@@ -145,7 +150,11 @@ vec2 seaSides(vec3 p, int z) {
   return vec2(a, b);
 }
 `;
-const GEO_VERT_HEAD = SEA_VERT + 'in vec4 aPiv, aS0, aS1, aS2, aS3;\n';
+const GEO_VERT_HEAD = SEA_VERT + 'in vec4 aPiv, aS0, aS1, aS2, aS3; uniform vec4 uGap;\n';
+/** Kinds of this garden: the two halves of a plate, left and right. They slide by themselves (uGap). */
+export const HALF_L = 60, HALF_R = 61;
+/** Metres a half moves when the plate opens. */
+export const GAP = 0.10;
 const GEO_VERT = /* glsl */ `
   { float zw = floor(aPiv.w), zf = mod(zw, 32.), wait = aPiv.w - zw, br = 1.; vec3 root = aPiv.xyz;
 #ifdef INST
@@ -154,6 +163,7 @@ const GEO_VERT = /* glsl */ `
     bool byPlace = zf > 30.5; int z = byPlace ? quarterAt(root) : int(zf + .5);
     float g = grown(root, z, step(31.5, zw), wait, aS0, aS1, aS2, aS3);
     wp = mix(root, wp, g);
+    if (ax.z > 59.5) { wp.x += (ax.z > 60.5 ? ${GAP.toFixed(2)} : -${GAP.toFixed(2)}) * uGap[z & 3]; ax.z = 0.; }
     vec2 s = seaSides(wp, z); vec3 bare = col.rgb / br;
     vColB = seaCol(s.y, aS0, aS1, aS2, aS3, bare) * br; col.rgb = seaCol(s.x, aS0, aS1, aS2, aS3, bare) * br;
     vSea = vec3(s.y, zf, 0.); vShA = 0.; }`;
@@ -221,12 +231,13 @@ const build = (sea: Seasons, o: { vh?: string; v?: string; fh?: string; s?: stri
 };
 /** The materials of this garden; one set per visit. */
 export class SeaMats {
-  readonly solid: SeaMat; readonly many: SeaMat; readonly cards: SeaMat; readonly strokes: RawShaderMaterial;
+  readonly solid: SeaMat; readonly many: SeaMat; readonly cards: SeaMat; readonly drift: SeaMat; readonly strokes: RawShaderMaterial;
   constructor(readonly sea: Seasons, ctx: SceneCtx) {
     this.solid = build(sea, {}); this.many = build(sea, { inst: true });
     this.cards = build(sea, { vh: CARD_VERT_HEAD, v: CARD_VERT, fh: CARD_FRAG_HEAD, s: CARD_CUT + SEA_SURFACE + CARD_SURFACE, double: true });
+    this.drift = build(sea, { vh: CARD_VERT_HEAD, v: DRIFT_VERT, fh: CARD_FRAG_HEAD, s: 'int shp = int(vSea.z + .5); gZone = 0; int sea = int(vSea.x + .5); if (leafShape(vLf, shp, vLs) < 0.) discard; gBand = 60.; C = vColB; ao = 1.;', f: 'line = 0.;', double: true });
     this.strokes = paintMaterial(STROKE_VERT, STROKE_FRAG, { uTime: U.uTime, uLook: U.uLook, uViewH: view.height, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uNoise: U.uNoise, ...sea.uniforms });
-    for (const m of [this.solid, this.many, this.cards]) { ctx.own(m.material); ctx.own(m.depth); }
+    for (const m of [this.solid, this.many, this.cards, this.drift]) { ctx.own(m.material); ctx.own(m.depth); }
     ctx.own(this.strokes);
   }
   /** A surface of its own that still belongs to the seasons (water, sky). `s` must set `sea` itself or start with SEA_SURFACE. */
@@ -352,6 +363,23 @@ const CARD_VERT = /* glsl */ `
     wp = c + R * q.x + T * q.y; n = normalize(iNor.xyz - 128.); vLf = position.xy; vLs = iRot.z;
     vec2 s = seaSides(root, z); vColB = seaCol(s.y, aS0, aS1, aS2, aS3, col.rgb); col.rgb = seaCol(s.x, aS0, aS1, aS2, aS3, col.rgb);
     vSea = vec3(s.y, mod(iNor.w, 32.), shapeIn(s.y)); vShA = shapeIn(s.x); }`;
+/**
+ * What is in the air: petals, now and then a mote of light, leaves, snow. The same few hundred bits of paper all year; each looks up what season it is
+ * where it is and is that. iPos = where it starts, size · iRot = turn, -, its own number, -
+ */
+const DRIFT_VERT = /* glsl */ `
+  { const vec3 BOX = vec3(31., 9.2, 21.); float me = iRot.z, me2 = fract(me * 7.31), t = uTime;
+    vec3 p = iPos.xyz; p.y -= t * mix(.42, .78, me2); p.xz += uWind.xz * (uWind.w * .42 + t * .10) + vec2(sin(t * (.6 + me2) + me * 40.), cos(t * (.5 + me) + me2 * 40.)) * .35;
+    p = mod(p, BOX) + vec3(-15.5, -.4, -9.5);
+    int z = quarterAt(p); float now = seaBase(z), g = 1.;
+    for (int i = 0; i < ${LAYERS}; i++) { float k = seaTo(i, z); if (uSeaL[i].w >= 0. && k > -.5) { float d = uSeaL[i].w - distance(p, uSeaL[i].xyz); if (d > 0.) now = k; g *= smoothstep(0., 1.2, abs(d)); } }
+    g *= now < .5 ? step(me, .50) : now < 1.5 ? step(me, .13) * (.6 + .4 * sin(t * 3. + me * 90.)) : now < 2.5 ? step(me, .30) : now < 3.5 ? 1. : 0.;
+    g *= smoothstep(-.4, .1, p.y) * smoothstep(8.8, 7.6, p.y) * (now < .5 ? aS0.a : now < 1.5 ? aS1.a : now < 2.5 ? aS2.a : aS3.a);
+    float turn = now > 2.5 ? 0. : t * (1. + me2 * 2.) + me * 60., ra = turn * .7, cs = cos(ra), sn = sin(ra), flat_ = now > 2.5 ? 1. : .35 + .65 * abs(sin(turn));
+    vec2 q = position.xy * iPos.w * g * vec2(flat_, 1.); q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+    vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), T = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+    wp = p + R * q.x + T * q.y; n = normalize(vec3(-.3, .8, .5)); vLf = position.xy; vLs = me;
+    vColB = seaCol(now, aS0, aS1, aS2, aS3, vec3(1.)); vSea = vec3(now, 0., shapeIn(now)); vShA = vSea.z; }`;
 const CARD_FRAG_HEAD = /* glsl */ `
 in vec2 vLf; flat in float vLs;
 float leafShape(vec2 p, int s, float seed) {
@@ -453,6 +481,11 @@ export class Beds {
   constructor(readonly ctx: SceneCtx, readonly mats: SeaMats) { view(ctx); }
   solid(g: SGeo, o: { shadow?: boolean } = {}): Mesh { return this.ctx.add(g.bake(), { material: this.mats.solid.material, depth: this.mats.solid.depth, shadow: o.shadow ?? true }); }
   cards(c: Cards): Mesh | null { return c.n ? this.ctx.add(c.bake(), { material: this.mats.cards.material, shadow: false }) : null; }
+  /** What is in the air over the whole garden. */
+  drift(n: number, pick: (i: number) => CardOpts & { size0: number; at: V3 }): Mesh {
+    const c = new Cards(); for (let i = 0; i < n; i++) { const o = pick(i); c.add(o.at, o.size0, { ...o, zone: 'S', id: 0 }); }
+    const g = c.bake(), m = this.ctx.add(g, { material: this.mats.drift.material, shadow: false }); m.frustumCulled = false; return m;
+  }
   strokes(s: SStrokes): Mesh | null {
     if (!s.nv) return null;
     const m = new Mesh(s.bake(), this.mats.strokes); m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; this.ctx.paint.add(m); return m;

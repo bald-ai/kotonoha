@@ -76,7 +76,7 @@ export async function buildLand(ctx: SceneCtx, beds: Beds, mats: SeaMats, g: SGe
     const p = g.ico(1, 2, { kind: 'rock', color: form === 'crag' ? '#9a9386' : r.pick(['#a8a192', '#96918a', '#b3ab9a']) }).warp((q) => { const l = 1 + 0.16 * noise2(q[0] * 1.3 + e, q[2] * 1.3 + q[1]); q[0] *= l; q[1] *= l; q[2] *= l; cuts.forEach((c, i) => { const d = q[0] * c[0] + q[1] * c[1] + q[2] * c[2] - deep[i]; if (d > 0) { q[0] -= c[0] * d; q[1] -= c[1] * d; q[2] -= c[2] * d; } }); }).smooth(34).scale(R * r.range(1.05, 1.25), R * tall, R).rotY(r.range(-0.6, 0.6)).move(x, y + R * tall * 0.42, z).shade(0.55, 1);
     g.sea(p, {}); return p;
   };
-  for (const [x, z, R, f] of [[-7.9, -3.2, 0.62, 'crag'], [-8.6, -1.9, 0.42, 'boulder'], [-8.75, 0.6, 0.5, 'boulder'], [-9.0, 3.1, 0.42, 'boulder'], [-9.9, 7.0, 0.45, 'boulder'], [-10.9, 9.2, 0.75, 'crag'], [-11.7, 10.0, 0.4, 'boulder'], [-6.2, 6.0, 0.42, 'boulder'], [-7.0, 8.4, 0.66, 'crag'], [-4.9, 5.35, 0.28, 'boulder'], [-2.9, 5.55, 0.32, 'boulder'], [2.3, 5.35, 0.36, 'boulder'], [3.2, 4.75, 0.3, 'boulder'], [4.9, 2.6, 0.36, 'boulder'], [5.35, -0.9, 0.42, 'boulder'], [5.0, -3.0, 0.7, 'crag'], [5.6, -3.7, 0.5, 'boulder'], [-0.4, -5.0, 0.55, 'crag'], [-3.35, -0.35, 0.34, 'boulder'], [-0.95, 0.75, 0.36, 'boulder'], [-1.6, 1.45, 0.26, 'boulder'], [13.9, 8.3, 0.7, 'crag'], [13.2, 9.1, 0.35, 'boulder'], [11.5, -3.6, 0.5, 'crag'], [-13.9, 2.6, 0.55, 'boulder'], [-13.3, 6.0, 0.36, 'boulder'], [-10.7, -2.6, 0.5, 'boulder'], [-13.8, -1.9, 0.62, 'crag']] as const) stone(x, z, R, f);
+  for (const [x, z, R, f] of [[-7.8, -3.6, 0.62, 'crag'], [-8.75, 1.3, 0.34, 'boulder'], [-8.9, 4.0, 0.42, 'boulder'], [-9.9, 7.0, 0.45, 'boulder'], [-10.9, 9.2, 0.75, 'crag'], [-11.7, 10.0, 0.4, 'boulder'], [-6.2, 6.0, 0.42, 'boulder'], [-7.0, 8.4, 0.66, 'crag'], [-4.9, 5.35, 0.28, 'boulder'], [-2.9, 5.55, 0.32, 'boulder'], [2.3, 5.35, 0.36, 'boulder'], [3.2, 4.75, 0.3, 'boulder'], [4.9, 2.6, 0.36, 'boulder'], [5.35, -0.9, 0.42, 'boulder'], [5.0, -3.0, 0.7, 'crag'], [5.6, -3.7, 0.5, 'boulder'], [-0.4, -5.0, 0.55, 'crag'], [-3.35, -0.35, 0.34, 'boulder'], [-0.95, 0.75, 0.36, 'boulder'], [-1.6, 1.45, 0.26, 'boulder'], [13.9, 8.3, 0.7, 'crag'], [13.2, 9.1, 0.35, 'boulder'], [11.5, -3.6, 0.5, 'crag'], [-13.6, 2.9, 0.5, 'boulder'], [-13.7, 6.6, 0.36, 'boulder'], [-11.6, -2.9, 0.62, 'crag'], [-12.3, -2.5, 0.34, 'boulder']] as const) stone(x, z, R, f);
   for (const [x, z, R] of [[-2.0, -5.7, 0.35], [6.9, -5.6, 0.5], [7.7, -6.1, 0.3], [-6.8, -7.3, 0.55], [11.2, -5.2, 0.6]] as const) stone(x, z, R, 'boulder', LEDGE - 0.05);
   for (const [x, z, R] of [[-4.0, -10.0, 0.4], [6.6, -10.2, 0.5], [6.0, -9.5, 0.28]] as const) stone(x, z, R, 'boulder', TOP - 0.05);
   await ctx.breathe();
@@ -102,7 +102,7 @@ export async function buildLand(ctx: SceneCtx, beds: Beds, mats: SeaMats, g: SGe
 export class IceText {
   readonly slots = { value: new Float32Array(9).fill(-1) };
   /** x, z of the first cell, how much has been written (0..9), how much of it is still there. */
-  readonly line = { value: new Vector4(-6.9, 3.42, 0, 0) };
+  readonly line = { value: new Vector4(-8.3, 3.42, 0, 0) };
   private run = 0;
   constructor(private readonly ctx: SceneCtx) {}
   /** 水が 氷に なる。 A new line replaces the old one. `hold` seconds later it fades. */
@@ -120,7 +120,7 @@ export class IceText {
 
 const ICE_HEAD = INK_TILE + INK_READ + /* glsl */ `
 uniform float uIceS[9]; uniform vec4 uIceT;
-const float ICE_W = 1.17, ICE_D = 2.75;                 // one cell, in metres: drawn out in depth, because she looks along the ice, not down on it
+const float ICE_W = .92, ICE_D = 2.35;                 // one cell, in metres: drawn out in depth, because she looks along the ice, not down on it
 float iceInk(vec3 W, vec2 wob) {
   vec2 p = vec2((W.x - uIceT.x + wob.x * .10) / ICE_W, (W.z - uIceT.y + wob.y * .22) / ICE_D + .5); int i = int(floor(p.x));
   if (uIceT.w < .01 || i < 0 || i > 8 || p.y < 0. || p.y > 1.) return 0.;
