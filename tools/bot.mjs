@@ -42,6 +42,7 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
     step: (sec, draw = false) => page.evaluate(([a, d]) => window.__k.step(a, { dt: 1 / 30, draw: d }), [sec, draw]),
     shot: async (name) => { if (!o.shots) return; fs.mkdirSync(o.shots, { recursive: true }); await page.evaluate(() => { window.__k.app.frame(0, true); }); await page.screenshot({ path: path.join(o.shots, `${String(b.shots++).padStart(3, '0')}-${name.replace(/[^\p{L}\p{N}]+/gu, '_')}.png`) }); },
     tap: async (x, y) => { b.clicks++; if (touch) await page.touchscreen.tap(x, y); else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); } },
+    move: (x, y) => page.mouse.move(x, y),
     key: async (k, how) => { const n = k.length === 1 ? k : { Space: 'Space', Escape: 'Escape' }[k] ?? k; if (how) await page.keyboard[how](n); else await page.keyboard.press(n); },
     top: (x, y) => page.evaluate(([x2, y2, t]) => { const a = window.__k.app, e = document.elementFromPoint(x2, y2); return { id: a.ctx.items.pick(x2, y2, a.cam, t)?.id ?? null, dom: e === a.canvas ? null : ((e?.dataset?.k ?? e?.className) || e?.tagName || 'nothing') }; }, [x, y, touch]),
     /** Waits until the button lies still (its paper flies in on the real clock) and nothing is in front of it. */

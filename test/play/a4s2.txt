@@ -1,0 +1,6 @@
+# IV-2 Careful What You Write. The mountain has many ways up; test/a4s2.test.mjs proves that none is a dead end.
+# The fox knows one of them: every hint until nothing is left, then on.
+fox
+use on
+wait 6
+expect left

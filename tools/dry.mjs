@@ -39,7 +39,7 @@ async function page() {
     st: () => JSON.parse(JSON.stringify(app.state())),
     step: (sec) => app.step(sec, { dt: 1 / 30, draw: false }),
     tap: (x, y) => { const p = point(x, y); at.fire(at.canvas, 'pointermove', p); at.fire(at.canvas, 'pointerdown', p); at.fire(at.canvas, 'pointerup', p); },
-    top: (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, touch)?.id ?? null, dom: null }),
+    move: (x, y) => { at.fire(at.canvas, 'pointermove', point(x, y)); }, top: (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, touch)?.id ?? null, dom: null }),
     key: (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
     press: (k) => hands.press(k), buttons: () => hands.buttons(),
     drop: (leaf, x, y) => game.drop(leaf, x, y),
@@ -90,7 +90,7 @@ export async function player({ size = [1280, 720], touch = false, verbose = null
     const look = async () => { bad = await ask('problems'); };
     const b = {
       size, clicks: 0, read: [], problems: () => bad,
-      st: () => ask('st'), step: async (s) => { await ask('step', s); await look(); }, top: (x, y) => ask('top', x, y), key: (k, how) => ask('key', k, how),
+      st: () => ask('st'), step: async (s) => { await ask('step', s); await look(); }, top: (x, y) => ask('top', x, y), move: (x, y) => ask('move', x, y), key: (k, how) => ask('key', k, how),
       tap: async (x, y) => { b.clicks++; await ask('tap', x, y); },
       dom: async (k, wait = 8) => { for (let t = 0; t < wait; t += 0.1) { if (await ask('press', k)) { b.clicks++; return; } await ask('step', 0.1); } throw new Stuck(`no button "${k}". There are: ${(await ask('buttons')).join(' ')}`); },
       anyDom: async (r) => { const l = await ask('buttons'); if (l.length) await ask('press', l[Math.floor(r * l.length)]); },

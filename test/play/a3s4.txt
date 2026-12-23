@@ -1,0 +1,72 @@
+# III-4 Say It in the Dark, with the name that stands on the envelope when nobody has given one (アナタ)
+put 火 chika
+use box:door              # the car: open, shut, light, start
+use box:shut
+use box:light
+use box:start
+wait 3
+use box:stop
+use loose:ト
+use loose:マ
+until arch
+# four signs lie in the snow
+use board:スキー
+use stall:0
+use board:ブーツ
+use stall:1
+use board:バナナ
+use stall:2
+use board:トマト
+use stall:3
+until stalls
+# three tables
+use stand
+use take:cocoaS
+use take:cocoaS
+use take:cocoaS
+use table:B
+use stand
+use take:soupL
+use take:toast
+use take:toast
+use take:toast
+use table:C
+use stand
+use take:coffeeM
+use take:coffeeM
+use take:cake
+use table:A
+until orders
+# the brazier
+use stone:火
+use stone:言
+until read
+use brazier
+rub words
+# the big tree
+use switch
+use lamp:トイレ:0
+use socket
+until to
+use switch
+until tree
+# four presents
+use gift:taro
+use to:taro
+use gift:chika
+use to:chika
+use gift:noel
+use to:noel
+use gift:tegami
+use to:tegami
+until ask
+put 口 badge
+use bag
+use hot:fire
+use warm:noel
+rub name
+wait 3
+tap 0.5,0.7
+until stairs
+wait 6
+expect left

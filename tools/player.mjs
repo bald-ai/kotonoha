@@ -12,11 +12,13 @@
 //   slot 2  tile ある        the sentence strip                             hang 人 slip:answer  any target by its full id
 //   wait 2                  seconds                                        until named       until the flag <scene>.named is set (or a full flag)
 //   help                    call the fox                                   press Enter       a key
+//   fox                     only the fox, until nothing is left to solve   rub words         move the flame over the paper until <scene>.words is set
+//   tap 0.5,0.7             click there, in parts of the picture
 //   expect set:valley | ring:rest=休 | flag | known:山 | left (she is in the next place, whichever is built) | scene:a1s2
 //
 // A driver `b` brings: st() state · step(seconds) · tap(x, y) · top(x, y) → { id, dom } what the pointer is on there · dom(k) press a button of the
 // interface by its data-k · hasDom(k) · key(name, 'down' | 'up' | undefined) · drag(leaf, to) · call(name, ...args) with join, walk, knows, save, rows,
-// signs · reopen() like F5 · problems() · shot(name) · size [w, h]. steps(b) adds everything else.
+// signs · move(x, y) · reopen() like F5 · problems() · shot(name) · size [w, h]. steps(b) adds everything else.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -99,6 +101,9 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'tile': await b.dom(`tile:${a[0]}`); break;
       case 'press': await b.key(a[0]); break;
       case 'help': await b.key('h'); await step(3); break;
+      case 'fox': await onlyFox(b); return st();
+      case 'tap': { const [x, y] = a[0].split(',').map(Number); await b.tap(x * W, y * H); break; }
+      case 'rub': { const done = async () => { const f = (await st()).flags; return f[a[0]] || f[`${b.from}.${a[0]}`]; }; let t = 0; for (; !(await done()); t += 0.25) { if (t > 120) throw new Stuck(`"${a[0]}" never came out`); await b.move(W * (0.5 + 0.08 * Math.sin(t * 3)), H * (0.25 + 0.5 * ((t % 9) / 9))); await step(0.25); } break; }
       case 'wait': await step(Number(a[0])); return st();
       case 'until': { for (let t = 0; t < 60; t += 0.5) { const s0 = await st(); if (s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`] || s0.flags[`${b.from}.${a[0]}`]) return s0; await step(0.5); } throw new Stuck(`"${a[0]}" never happened`); }
       case 'expect': {
@@ -143,9 +148,9 @@ export async function reload(b) {
 }
 /** Never thinks: picks up leaves and calls the fox until nothing is left to solve. Hints must lead to the end (GATE B11). */
 export async function onlyFox(b, max = 160) {
-  let n = 0, quiet = 0; await b.settle(120);
+  let n = 0, quiet = 0; const from = (await b.settle(120)).scene;
   for (; n < max; ) {
-    const s = await b.st(), leaf = s.items.find((i) => i.active && i.onScreen && i.id.startsWith('leaf:'));
+    const s = await b.st(); if (s.scene !== from) break; const leaf = s.items.find((i) => i.active && i.onScreen && i.id.startsWith('leaf:'));
     if (leaf && n % 4 === 0) { try { await b.click(leaf.id); await b.settle(120); n++; continue; } catch (e) { if (!(e instanceof Stuck)) throw e; } }
     if (!s.game.puzzle) { if (++quiet > 4) break; await b.step(3); await b.settle(120); continue; } // something may still be going on
     quiet = 0; n++; await b.do('help'); await b.step(6); await b.settle(120);
