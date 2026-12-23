@@ -29,7 +29,7 @@ import { Geo } from '../kit/geo';
 import { type Box, type Layout, type Sign, type Word } from './a4s4.layout';
 
 /** Pixels per sign in the ink picture. */
-const K = 84, CELL = 4;                                  // the word table: cells per sign
+const K = 84, CELL = 10;                                 // the word table: cells per sign
 
 /** Shape of the sheet. s = from the right edge to the left, y = from the top down, both in signs. */
 export const PAGE_SHAPE = /* glsl */ `
@@ -107,7 +107,7 @@ void main() {
 }`;
 
 /** The two washes of colour a sign can take, by hand: Stone red, River blue, Lantern amber. Dark enough to be read on lit paper. */
-export const HAND_RGB = [[0.07, 0.065, 0.085], [0.66, 0.155, 0.095], [0.115, 0.30, 0.50], [0.655, 0.335, 0.035]] as const;
+export const HAND_RGB = [[0.07, 0.065, 0.085], [0.63, 0.13, 0.08], [0.10, 0.27, 0.47], [0.53, 0.245, 0.015]] as const;
 
 const INK_VERT = GLOBALS + PAGE_SHAPE + /* glsl */ `
 in vec3 position; in vec2 uv; uniform mat4 modelMatrix; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; out vec2 vS; out vec3 vN; out vec3 vWp;
@@ -135,12 +135,12 @@ void main() {
     if (abs(ca.r - uPart.x) < .5 && abs(ca.b - uPart.y) < .5) S = vS - a; else if (abs(cb.r - uPart.x) < .5 && cb.b > uPart.y + .5) S = vS - b; else if (abs(c0.r - uPart.x) < .5) discard;
   }
   vec2 u = vec2(1. - S.x / uPg.x, 1. - S.y / uPg.y);
-  vec4 g = texture(tPage, u, -.55); if (g.b < .30) discard;
+  vec4 g = texture(tPage, u, -.55); float small = clamp((px - .026) * 28., 0., 1.); g.b += small * .10; if (g.b < .30) discard;
   vec4 c = texelFetch(tCell, ivec2(S * ${CELL}.), 0) * 255.; int word = int(c.r + .5) - 1, hand = int(c.g + .5); float n = c.b, line = c.a;
   float prog = 1.; if (uPen.x > -.5 && abs(line - uPen.x) < .5) prog = clamp(uPen.y - n, 0., 1.);
   if (word < 0 && uPen.z < 1.) prog = min(prog, clamp(uPen.z * uPen.w - n, 0., 1.));
   float near = clamp(1.6 - px * 26., 0., 1.), grain = near > 0. ? mix(.5, vnoise(vS * 90.) * .6 + vnoise(vS * 210.) * .4, near) : .5;
-  Ink k = readInk(g, px, prog, grain, .0035);
+  Ink k = readInk(g, px, prog, grain, .0035); k.load = mix(k.load, 1., small * .6);
   vec3 ink = uTint[0].rgb; float age = -1.;
   if (word >= 0) { float t0 = uWhen[word >> 2][word & 3]; age = uTime - t0; }
   if (age >= 0. && word >= 0) {
@@ -165,10 +165,16 @@ export class LetterInk {
     const L = layout, w = Math.min(4096, Math.ceil(L.w * K)), h = Math.ceil(L.h * K);
     this.target = ink.painter.gpu.target(w, h, { mips: true });
     this.cw = Math.ceil(L.w * CELL); this.ch = Math.ceil(L.h * CELL);
-    const d = new Uint8Array(this.cw * this.ch * 4);
+    // Squares of neighbours overlap a little: a place belongs to the sign whose middle is nearest, or the colour of one runs into the foot of the other.
+    // 、 and 。 sit in the lower left corner of their square, so that corner is their middle.
+    const d = new Uint8Array(this.cw * this.ch * 4), near = new Float32Array(this.cw * this.ch).fill(9);
     for (const s of L.signs) {
-      const r = s.size * 0.58, x0 = Math.max(0, Math.floor((s.x - r) * CELL)), x1 = Math.min(this.cw - 1, Math.floor((s.x + r) * CELL)), y0 = Math.max(0, Math.floor((s.y - r) * CELL)), y1 = Math.min(this.ch - 1, Math.floor((s.y + r) * CELL));
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = (y * this.cw + x) * 4; d[o] = s.word + 1; d[o + 1] = s.hand; d[o + 2] = s.n; d[o + 3] = s.line; }
+      const dot = '、。'.includes(s.c), h = s.size * (dot ? 0.24 : 0.5), r = h * 1.24, mx = s.x + (dot ? 0.30 * s.size : 0), my = s.y + (dot ? 0.285 * s.size : 0);
+      const x0 = Math.max(0, Math.floor((mx - r) * CELL)), x1 = Math.min(this.cw - 1, Math.floor((mx + r) * CELL)), y0 = Math.max(0, Math.floor((my - r) * CELL)), y1 = Math.min(this.ch - 1, Math.floor((my + r) * CELL));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const at = y * this.cw + x, far = Math.max(Math.abs((x + 0.5) / CELL - mx), Math.abs((y + 0.5) / CELL - my)) / h; if (far >= near[at]) continue;
+        near[at] = far; const o = at * 4; d[o] = s.word + 1; d[o + 1] = s.hand; d[o + 2] = s.n; d[o + 3] = s.line;
+      }
     }
     this.cells = new DataTexture(d, this.cw, this.ch); this.cells.minFilter = this.cells.magFilter = NearestFilter; this.cells.needsUpdate = true;
     const t = this.target;

@@ -8,6 +8,7 @@ import { curve, fbm2, Geo, lerp, noise2, noise3, smoothstep, TAU, type V2, type 
 import { PALETTE, PIGMENT } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
 import { Nature, Water } from '../kit/nature';
+import { steppingStones } from '../kit/stage/steps';
 
 export const WATER = -1.7;
 export const POOL = { x: 1.5, z: -1, r: 6.4 } as const;
@@ -71,7 +72,10 @@ export function lip(g: Geo, R: number, o: { word: number; color: string; wide?: 
 export async function buildPlace(ctx: SceneCtx, W: Channels): Promise<void> {
   // ── the two banks
   const l = ctx.geo(1); bank(l, RIM_L, -1, W); ctx.add(l); await ctx.breathe();
-  const r = ctx.geo(2); bank(r, RIM_R, 1, W); ctx.add(r); await ctx.breathe();
+  const r = ctx.geo(2); bank(r, RIM_R, 1, W);
+  // flat stones from the bridge to the pines: they say where to go long before there is a light
+  steppingStones(r, [[11.0, -2.7], [12.6, -1.5], [14.4, -1.5], [16.3, -0.6], [18.2, -0.5], [20.2, 0.3]], land, { size: 0.92, gap: 1.06, word: W.rain, color: PIGMENT.stone, seed: 12, proud: 0.07 });
+  ctx.add(r); await ctx.breathe();
 
   // ── the bowls
   const b = ctx.geo(3);
@@ -98,6 +102,6 @@ export async function buildPlace(ctx: SceneCtx, W: Channels): Promise<void> {
   for (const [x, z, q, s] of [[-6.9, 2.2, 0.55, 1], [-4.4, 6.6, 0.7, 2], [-5.6, 11.6, 0.9, 3], [7.3, 5.9, 0.9, 4], [8.4, 11.4, 1.1, 5], [10.4, 0.8, 0.6, 6], [-15.8, 0.4, 0.9, 7], [-8.7, 7.6, 0.45, 8], [20.8, -4.8, 0.9, 9]] as const) { n.rock([x, z], { r: q, seed: s, form: s % 3 ? 'boulder' : 'crag' }); await ctx.breathe(); }
   await ctx.breathe();
   n.meadow([[-20, -6], [-7, -6], [-6.5, 2], [-4.5, 7], [-8, 14], [-20, 14]], 60, { seed: 3, h: 0.36, where: (x, z) => (Math.hypot(x - CUP.x, z - CUP.z) < 2.4 ? 0 : 0.8) });
-  await ctx.breathe(); n.meadow([[10, -7], [21, -7], [21, 8], [9, 8]], 40, { seed: 6, h: 0.36 });
+  await ctx.breathe(); n.meadow([[10, -7], [21, -7], [21, 8], [9, 8]], 40, { seed: 6, h: 0.36 }); n.meadow([[12.4, 7.6], [18.6, 7.2], [19, 10.6], [12, 10.8]], 34, { seed: 11, h: 0.66 });
   await ctx.breathe(); n.done(); await ctx.breathe();
 }
