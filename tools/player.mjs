@@ -12,7 +12,7 @@
 //   slot 2  tile ある        the sentence strip                             hang 人 slip:answer  any target by its full id
 //   wait 2                  seconds                                        until named       until the flag <scene>.named is set (or a full flag)
 //   help                    call the fox                                   press Enter       a key
-//   expect set:valley | ring:rest=休 | flag | scene:a1s2 | known:山
+//   expect set:valley | ring:rest=休 | flag | known:山 | left (she is in the next place, whichever is built) | scene:a1s2
 //
 // A driver `b` brings: st() state · step(seconds) · tap(x, y) · top(x, y) → { id, dom } what the pointer is on there · dom(k) press a button of the
 // interface by its data-k · hasDom(k) · key(name, 'down' | 'up' | undefined) · drag(leaf, to) · call(name, ...args) with join, walk, knows, save, rows,
@@ -99,7 +99,7 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'until': { for (let t = 0; t < 60; t += 0.5) { const s0 = await st(); if (s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`]) return s0; await step(0.5); } throw new Stuck(`"${a[0]}" never happened`); }
       case 'expect': {
         const s0 = await st(), [k, v] = a[0].split(/:(.*)/), g = s0.game ?? {};
-        const ok = k === 'set' ? g.sets?.find((x) => x.id === v)?.done : k === 'ring' ? (() => { const [id, val] = v.split('='), r = g.rings?.find((x) => x.id === id); return val ? r?.value === val || r?.made.includes(val) : r?.made.length > 0; })() : k === 'scene' ? s0.scene === v : k === 'known' ? await b.call('knows', v) : s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`];
+        const ok = k === 'set' ? g.sets?.find((x) => x.id === v)?.done : k === 'ring' ? (() => { const [id, val] = v.split('='), r = g.rings?.find((x) => x.id === id); return val ? r?.value === val || r?.made.includes(val) : r?.made.length > 0; })() : k === 'left' ? s0.scene !== b.from : k === 'scene' ? s0.scene === v : k === 'known' ? await b.call('knows', v) : s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`];
         if (!ok) throw new Stuck(`expected ${a[0]}. ${JSON.stringify({ sets: g.sets, rings: g.rings })}`);
         return s0;
       }
@@ -115,7 +115,7 @@ export function steps(b, { film = false, touch = false } = {}) {
 
 /** Plays a whole file. o: until (stop after step n), reload (F5 after every step), say (a line per step). */
 export async function play(b, id, o = {}) {
-  let n = 0;
+  let n = 0; b.from = id;
   for (const line of stepsOf(id)) {
     if (o.until && n >= Number(o.until)) break;
     n++;

@@ -25,4 +25,4 @@ wait 6
 expect known:人
 walk 17,-6.4
 wait 6
-expect scene:a1s2
+expect left
