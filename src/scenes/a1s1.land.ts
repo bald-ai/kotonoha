@@ -42,7 +42,7 @@ export const HIGH = 2.0;
 export const floor = (x: number, z: number): number => (inPoly(TERR, x, z) ? HIGH : ground(x, z));
 
 /** Returns the outline id of the left bank. */
-export function terrain(ctx: SceneCtx): number {
+export async function terrain(ctx: SceneCtx): Promise<number> {
   const g = ctx.geo(3), left: Pt[] = [], right: Pt[] = [];
   for (let z = 25; z > -13; z -= 2.3) left.push([shoreL(z) + 0.12 * noise2(z * 0.9, 1, 8), z]);
   for (let x = -5.6; x > -36; x -= 5) left.push([x, backEdge(x)]);
@@ -50,13 +50,14 @@ export function terrain(ctx: SceneCtx): number {
   for (let z = -13.4; z < 25; z += 2.3) right.push([shoreR(z) + 0.12 * noise2(z * 0.8, 4, 8), z]);
   right.push([31, 25], [31, -20], [11, -20]);
   const river = (x: number, z: number): 'rock' | 'none' => (z > -13.2 && z < 24.6 && x > -12 && x < 14 ? 'rock' : 'none');
-  const a = land(g, left, { y: 0, relief: 0, bump: ground, drop: 1.5, side: river, seed: 4, cell: 1.0 });
-  const b = land(g, right, { y: 0, relief: 0, bump: ground, drop: 1.9, side: river, seed: 9, cell: 1.0 });
-  land(g, TERRACE, { y: HIGH, relief: 0.04, drop: 1.6, side: 'wall', view: [0, 1], seed: 6 });
+  const a = land(g, left, { y: 0, relief: 0, bump: ground, drop: 1.5, side: river, seed: 4, cell: 1.35 }); await ctx.breathe();
   trail(g, PATHS[0].pts, ground, { width: 1.5, id: a.id, seed: 3 });
-  trail(g, PATHS[1].pts, ground, { width: 0.7, id: a.id, seed: 5 });
-  trail(g, PATHS[2].pts, ground, { width: 1.5, id: b.id, seed: 7 });
-  ctx.add(g);
+  trail(g, PATHS[1].pts, ground, { width: 0.7, id: a.id, seed: 5 }); await ctx.breathe();
+  ctx.add(g); await ctx.breathe();
+  const h = ctx.geo(4), b = land(h, right, { y: 0, relief: 0, bump: ground, drop: 1.9, side: river, seed: 9, cell: 1.35 }); await ctx.breathe();      // the other bank by itself: often out of the picture
+  land(h, TERRACE, { y: HIGH, relief: 0.04, drop: 1.6, side: 'wall', view: [0, 1], seed: 6 }); await ctx.breathe();
+  trail(h, PATHS[2].pts, ground, { width: 1.5, id: b.id, seed: 7 });
+  ctx.add(h);
   return a.id;
 }
 
@@ -196,13 +197,13 @@ export function outcrop(n: Nature, rows: readonly Ring5[], o: { seed: number; wo
 }
 
 /** White rocks that carry the dead wood, and the ledge he stands on. None of them may stand in front of a piece as seen from look C. */
-export function holders(n: Nature, word: number): void {
+export async function holders(ctx: SceneCtx, n: Nature, word: number): Promise<void> {
   const end = (n: number): V3 => { const t = timber(n); return t[t.length - 1]; }, l = timber(0)[0], r = end(0), e = end(3), f = end(2), base = { word, moss: 0.4 };
-  outcrop(n, [[-1.5, l[0] + 0.3, l[2] - 1.9, 1.35, 1.75], [0.2, l[0] + 0.15, l[2] - 1.55, 1.05, 1.35], [1.6, l[0], l[2] - 1.25, 0.74, 0.92], [2.35, l[0], l[2] - 0.62, 0.52, 0.56], [l[1] - 0.13, l[0], l[2] - 0.22, 0.42, 0.42]], { ...base, seed: 3 });
-  outcrop(n, [[-1.5, r[0] + 0.2, r[2] + 1.75, 1.25, 1.65], [0.4, r[0] + 0.1, r[2] + 1.35, 1.0, 1.25], [1.8, r[0], r[2] + 0.78, 0.72, 0.84], [r[1] - 0.13, r[0], r[2] + 0.18, 0.42, 0.42]], { ...base, seed: 7 });
-  outcrop(n, [[-0.4, e[0] + 0.1, e[2] + 0.62, 0.78, 0.86], [0.7, e[0] + 0.05, e[2] + 0.46, 0.62, 0.64], [e[1] - 0.09, e[0], e[2] + 0.10, 0.36, 0.30]], { ...base, seed: 11 });              // the twig lies across a boulder on the bank
-  outcrop(n, [[-1.5, f[0], f[2] - 0.7, 1.55, 1.25], [0.3, f[0], f[2] - 0.55, 1.12, 0.86], [1.4, f[0], f[2] - 0.40, 0.72, 0.52], [f[1] - 0.04, f[0], f[2] - 0.20, 0.42, 0.32]], { ...base, seed: 15 });   // the mast is jammed in a rock on a gravel bar
-  outcrop(n, [[-0.9, -3.15, -5.15, 0.85, 0.80], [0.6, -3.1, -5.0, 0.62, 0.58], [1.33, -3.05, -4.80, 0.40, 0.34]], { ...base, seed: 19 });                                                                // his ledge
+  outcrop(n, [[-1.5, l[0] + 0.3, l[2] - 1.9, 1.35, 1.75], [0.2, l[0] + 0.15, l[2] - 1.55, 1.05, 1.35], [1.6, l[0], l[2] - 1.25, 0.74, 0.92], [2.35, l[0], l[2] - 0.62, 0.52, 0.56], [l[1] - 0.13, l[0], l[2] - 0.22, 0.42, 0.42]], { ...base, seed: 3 }); await ctx.breathe();
+  outcrop(n, [[-1.5, r[0] + 0.2, r[2] + 1.75, 1.25, 1.65], [0.4, r[0] + 0.1, r[2] + 1.35, 1.0, 1.25], [1.8, r[0], r[2] + 0.78, 0.72, 0.84], [r[1] - 0.13, r[0], r[2] + 0.18, 0.42, 0.42]], { ...base, seed: 7 }); await ctx.breathe();
+  outcrop(n, [[-0.4, e[0] + 0.1, e[2] + 0.62, 0.78, 0.86], [0.7, e[0] + 0.05, e[2] + 0.46, 0.62, 0.64], [e[1] - 0.09, e[0], e[2] + 0.10, 0.36, 0.30]], { ...base, seed: 11 }); await ctx.breathe();              // the twig lies across a boulder on the bank
+  outcrop(n, [[-1.5, f[0], f[2] - 0.7, 1.55, 1.25], [0.3, f[0], f[2] - 0.55, 1.12, 0.86], [1.4, f[0], f[2] - 0.40, 0.72, 0.52], [f[1] - 0.04, f[0], f[2] - 0.20, 0.42, 0.32]], { ...base, seed: 15 }); await ctx.breathe();   // the mast is jammed in a rock on a gravel bar
+  outcrop(n, [[-0.9, -3.15, -5.15, 0.85, 0.80], [0.6, -3.1, -5.0, 0.62, 0.58], [1.33, -3.05, -4.80, 0.40, 0.34]], { ...base, seed: 19 }); await ctx.breathe();                                                                // his ledge
 }
 
 /** A low clipped azalea: a dark cushion. Something white looks good in front of it. */
@@ -227,7 +228,7 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   const G = ground;
   // the frame on the left: old pines, dark, leaning in
   const v0 = n.g.nv;
-  n.pine([-20.2, G(-20.2, 0.6), 0.6], { seed: 7, h: 12.5, lean: 0.1, yaw: 3.0, word: W.ki });
+  n.pine([-20.2, G(-20.2, 0.6), 0.6], { seed: 7, h: 12.5, lean: 0.1, yaw: 3.0, word: W.ki }); await ctx.breathe();
   n.pine([-24.6, G(-24.6, -3.6), -3.6], { seed: 3, h: 9, word: W.ki, lean: 0.1 });
   for (let v = v0 * 4; v < n.g.nv * 4; v += 4) { const c = n.g.col, k = c[v + 1] > c[v] ? 0.66 : 0.82; c[v] *= k; c[v + 1] *= k; c[v + 2] *= k; }      // the frame is dark, in ink and in colour
   n.pine([-18.6, G(-18.6, -11.0), -11.0], { seed: 9, h: 3.7, word: W.ki, lean: -0.1 });
@@ -235,6 +236,7 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   // on the brow of the cliff
   for (const [x, z, h] of [[-3.1, -13.0, 2.2], [7.2, -13.6, 3.2], [8.5, -14.6, 4.7], [9.7, -13.7, 3.4], [14.5, -15, 5.0], [16.2, -14, 4.0], [18.6, -15.4, 5.4]] as const) n.cedar([x, brow(x) - 0.1, z], { h, word: W.ki, far: true, seed: Math.round(x * 7 + 60) });
   // maples among them: they burn when the word comes back
+  await ctx.breathe();
   n.maple([4.45, brow(4.45) - 0.05, -13.2], { h: 2.5, seed: 5, word: W.ki, lean: 0.15, carpet: 0 }); n.maple([-1.3, brow(-1.3) - 0.05, -13.1], { h: 2.3, seed: 8, word: W.ki, lean: -0.25, carpet: 0 });
   await ctx.breathe();
   bush(n, [-10.7, G(-10.7, 4.85), 4.85], 0.66, W.ki, 3); bush(n, [-9.35, G(-9.35, 5.35), 5.35], 0.5, W.ki, 5); bush(n, [-14.0, G(-14.0, 3.6), 3.6], 0.7, W.ki, 7);
@@ -244,7 +246,9 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   for (const [x, z, R, s, form] of rocks) n.rock([x, x > shoreL(z) && x < shoreR(z) ? WATER - R * 0.35 : G(x, z) - R * 0.18, z], { r: R, seed: s, word: W.yama, moss: 0.35, form });
   await ctx.breathe();
   n.meadow([[-20, 12.5], [-1.8, 12.5], [-2.4, 2], [-3.6, -4], [-5, -12.6], [-20, -12]], 150, { seed: 21, h: 0.34, word: W.ki, where: (x, z) => (onPath(x, z) > 0.05 ? 0 : 0.35 + 0.65 * smoothstep(-0.1, 0.4, noise2(x * 0.3, z * 0.3, 7))) });
+  await ctx.breathe();
   n.meadow([[8.8, 11], [20, 11], [20, -9], [10.5, -9]], 90, { seed: 22, h: 0.36, word: W.ki, where: (x, z) => (onPath(x, z) > 0.05 ? 0 : 0.8) });
+  await ctx.breathe();
   gentians(n, [-8.55, G(-8.55, 6.75), 6.75], 13, W.ki, 5); gentians(n, [12.35, G(12.35, 5.75), 5.75], 11, W.ki, 9); gentians(n, [-16.2, G(-16.2, -4.9), -4.9], 9, W.ki, 14);
   for (const [x, z, h] of [[-5.7, 11.7, 1.35], [-6.7, 12.2, 1.55], [-1.95, 9.8, 1.5], [-2.7, 10.7, 1.7], [9.6, 9.4, 1.6], [10.6, 10.4, 1.9], [9.0, 7.4, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
 }

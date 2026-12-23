@@ -16,7 +16,7 @@ export const GOLD = '#edbd57';
 export const deck = (x: number): number => { const t = clamp((x + 1.75) / 10.1, 0, 1); return 1.42 * Math.pow(Math.sin(Math.PI * t), 0.86); };
 
 export interface Made { pebbles: Mesh[][]; block: Footprint[]; steps: Way }
-export function props(ctx: SceneCtx, W: { yama: number; kawa: number; ki: number }): Made {
+export async function props(ctx: SceneCtx, W: { yama: number; kawa: number; ki: number }): Promise<Made> {
   const g = ctx.geo(51), S = stage(ctx), pebbles: Mesh[][] = [], block: Footprint[] = [];
   // ── milestones 一 二 三, each with as many pebbles on its head
   for (const [i, p] of [AT.mile1, AT.mile2, AT.mile3].entries()) {
@@ -30,23 +30,27 @@ export function props(ctx: SceneCtx, W: { yama: number; kawa: number; ki: number
     }
     pebbles.push(list);
   }
+  await ctx.breathe();
   signpost(S, g, W.yama); block.push({ x: AT.signpost[0], z: AT.signpost[2], r: 0.35 });
   lookingStone(S, g, 'A', [AT.lookA[0], ground(AT.lookA[0], AT.lookA[2]), AT.lookA[2]], W.yama);
   lookingStone(S, g, 'C', [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]), AT.lookC[2]], W.yama);
   lookingStone(S, g, 'B', [AT.lookB[0], deck(AT.lookB[0]) + 0.02, AT.lookB[2]], W.yama, 0.44);
-  bridge(S, g, W.ki);
+  await ctx.breathe();
+  bridge(S, g, W.ki); await ctx.breathe();
   // stones to walk on: to the second view, and a few forgotten ones to a third that nobody mentions
   steppingStones(g, [[-8.7, 5.4], [-9.0, 3.6], [-8.7, 1.4], [-8.0, -0.9], [-7.6, -2.5]], ground, { size: 0.52, gap: 0.78, word: W.yama, seed: 4, proud: 0.04 });
   steppingStones(g, [[-16.6, 3.4], [-17.1, 0.4], [-16.9, -2.8], [-17.0, -6.2]], ground, { size: 0.42, gap: 1.75, word: W.yama, seed: 9, proud: 0.02 });
   lookingStone(S, g, 'S', [SECRET.at[0], ground(SECRET.at[0], SECRET.at[2]), SECRET.at[2]], W.yama, 0.56, true);
-  dolmen(g, W.yama);
+  dolmen(g, W.yama); await ctx.breathe();
   // ── a stake and a dead twig, each with a string for a tag
   const a = AT.tagA, ya = ground(a[0], a[2]); g.rod([a[0] + 0.20, ya - 0.1, a[2] - 0.02], [a[0] + 0.17, a[1] + 0.10, a[2]], 0.022, { sides: 6, r1: 0.016, color: B.wood2, kind: 'wood', word: W.ki }); g.tube([[a[0] + 0.17, a[1] + 0.06, a[2]], [a[0] + 0.08, a[1] + 0.045, a[2] + 0.005], [a[0], a[1], a[2]]], 0.0035, { sides: 4, color: B.rope, kind: 'cloth', word: W.ki, line: 'thin' });
   const c = AT.tagC, yc = ground(c[0], c[2]); g.tube(curve([[c[0] + 0.12, yc - 0.1, c[2] + 0.32], [c[0] + 0.16, yc + 0.7, c[2] + 0.30], [c[0] + 0.05, yc + 1.4, c[2] + 0.25], [c[0], c[1] + 0.16, c[2]]], 10), (t) => lerp(0.032, 0.012, t), { sides: 6, color: B.wood2, kind: 'wood', word: W.ki }); g.tube([[c[0] + 0.10, yc + 1.1, c[2] + 0.28], [c[0] + 0.22, yc + 1.32, c[2] + 0.5], [c[0] + 0.20, yc + 1.55, c[2] + 0.62]], (t) => lerp(0.017, 0.006, t), { sides: 5, color: B.wood2, kind: 'wood', word: W.ki });
   // ── the way on: steps, gate, lantern
+  await ctx.breathe();
   const st = steps(g, [[14.8, -0.2], [15.6, -1.9], [16.5, -3.6]], ground(14.8, -0.2), HIGH, { width: 2.0, word: W.yama, rise: 0.145 });
   const t = place(torii(g, { height: 4.3, word: W.ki, rope: true }), [17.2, 1.98, -5.7], -0.16); block.push(...t.block);
   const l = place(stoneLantern(g, { height: 1.7, word: W.yama, lit: false }), [13.2, ground(13.2, -0.2), -0.4], 0.2); block.push(...l.block);
+  await ctx.breathe();
   ctx.add(g);
   return { pebbles, block, steps: st };
 }

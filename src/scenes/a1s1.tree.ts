@@ -73,7 +73,7 @@ export interface Tree {
   crown(on: boolean): void;
 }
 
-export function tree(ctx: SceneCtx, word: number): Tree {
+export async function tree(ctx: SceneCtx, word: number): Promise<Tree> {
   // Dead wood is plain black ink in every state. As she brushes, life runs into it stroke by stroke: bark, and a thread of light along its edge.
   const alive = { value: new Float32Array(4) }, grow = { value: 0 }, twig = { value: 0 };
   const BARK = `C = mix(C, mix(vec3(.40, .26, .21), vec3(.66, .47, .35), smoothstep(.42, .70, texture(uPaperT, vec2(uv.x * 1.2 + W.y * .05, fract(uv.y) * 1.3)).a)), al);`;
@@ -108,6 +108,7 @@ export function tree(ctx: SceneCtx, word: number): Tree {
   }
   const top = pull(treeStroke(1)[0], sway(0)), on = (n: number, k: number): V3 => { const p = S[n][Math.round(k * (S[n].length - 1))], q = n === 0 ? Math.abs(k * 2 - 1) : k; return [p[0], p[1] + STRETCH[n] * q * q, p[2]]; };
 
+  await ctx.breathe();
   // twigs: they run out of the boughs like lines out of a brush
   const w = ctx.geo(44); w.paint({ kind: 'matte', color: BLACK, word: CH_ALWAYS, line: 'thin' });
   w.group(() => {
@@ -120,6 +121,7 @@ export function tree(ctx: SceneCtx, word: number): Tree {
   }, { id });
   const twigs = ctx.prop(w, { material: ctx.own(worldMaterial({ uniforms: { uTwig: twig }, head: 'uniform float uTwig;', surface: `if (uv.x > uTwig) discard; float al = 1.; ${BARK}` })) }); twigs.visible = false;
 
+  await ctx.breathe();
   // leaves that wait for the word
   const leaves = new Leaves(), r = rng(77), C = PAL.maple.autumn, crownId = 240;
   for (const [px, py, pz, W, h, count] of PADS) {
@@ -135,6 +137,7 @@ export function tree(ctx: SceneCtx, word: number): Tree {
   }
   // and those that have come down already: on the grass, on the root, on the water
   for (let i = 0; i < 300; i++) { const a = r() * TAU, e = Math.sqrt(r()), x = AT.tree[0] - 1.6 + Math.cos(a) * e * 6.6, z = AT.tree[2] + 2.0 + Math.sin(a) * e * 5.2, wet = x > shoreL(z) + 0.4 && x < shoreR(z) - 0.2; leaves.add([x, wet ? WATER + 0.03 : floor(x, z) + 0.03, z], (wet ? 0.12 : 0.105) * r.range(0.8, 1.3), { shape: 'maple', color: r.pick(C), thin: 0.55, rot: r() * TAU, normal: [0, 1, 0.1], sway: 0, word, grow: true }); }
+  await ctx.breathe();
   leaves.mesh(ctx);
 
   // shade under a crown of cards: a few lumps that only the light can see

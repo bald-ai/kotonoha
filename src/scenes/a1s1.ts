@@ -43,16 +43,16 @@ export default defineScene({
 
   async build(ctx) {
     const W = { yama: ctx.ch('山'), kawa: ctx.ch('川'), ki: ctx.ch('木') }, g = stage(ctx, { warm: '山川木人大一二三', card: 'later', fox: 'later' });
-    const turf = terrain(ctx); await ctx.breathe();
-    river(ctx, W.kawa); const water = falls(ctx, FALL); const white = foam(ctx, W.kawa); water[1].visible = white[1].visible = false; await ctx.breathe();
+    const turf = await terrain(ctx); await ctx.breathe();
+    river(ctx, W.kawa); await ctx.breathe(); const water = falls(ctx, FALL); await ctx.breathe(); const white = foam(ctx, W.kawa); water[1].visible = white[1].visible = false; await ctx.breathe();
     const n = new Nature(ctx, { seed: 5, ground: floor });
     cliff(n, W.yama); await ctx.breathe();
     distance(n, W.yama); await ctx.breathe();
-    holders(n, W.yama); await ctx.breathe();
+    await holders(ctx, n, W.yama); await ctx.breathe();
     await plants(ctx, n, W);
     n.done(); await ctx.breathe();
-    const wood = tree(ctx, W.ki), bridgeRoot = root(ctx, W.ki); await ctx.breathe();
-    const made = props(ctx, W); await ctx.breathe();
+    const wood = await tree(ctx, W.ki); await ctx.breathe(); const bridgeRoot = root(ctx, W.ki); await ctx.breathe();
+    const made = await props(ctx, W); await ctx.breathe();
     g.signs.stampRoom(8, '#a9a497', '山');
 
     // ── floors: what is not drawn yet cannot be walked on
