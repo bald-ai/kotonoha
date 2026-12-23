@@ -61,9 +61,10 @@ export class CloseUp {
     this.bowl = ctx.prop(b, { shadow: false });
     // behind it all: the market with its lights turned low, as one dark picture
     const d = new Geo(94), D: V3 = [AT[0], AT[1], AT[2] - 17.5];
-    d.sheet(16, 10, (u, v) => [D[0] + (u - 0.5) * 34, D[1] + 8.5 - v * 17, D[2] - 3 + ((u - 0.5) * 3) ** 2 * 0.6], { color: '#10182f', kind: 'metal', word: 63, id: 0 }).flip().tint((_x, y) => { const t = Math.max(0, Math.min(1, (y - D[1] + 5) / 11)); return [0.13 - 0.075 * t, 0.175 - 0.095 * t, 0.33 - 0.15 * t]; });
+    d.sheet(16, 10, (u, v) => [D[0] + (u - 0.5) * 34, D[1] + 8.5 - v * 17, D[2] - 3 + ((u - 0.5) * 3) ** 2 * 0.6], { color: '#10182f', kind: 'metal', word: 63, id: 0 }).flip().tint((_x, y) => { const t = Math.max(0, Math.min(1, (y - D[1] + 5) / 11)); return [0.25 - 0.15 * t, 0.36 - 0.21 * t, 0.74 - 0.36 * t]; });
     const sil = (x: number, y: number, w: number, hh: number, roof: number, c: string): void => { d.group(() => { d.plate([[-w / 2, -6], [w / 2, -6], [w / 2, hh], [w / 2 + 0.3, hh], [w * 0.18, hh + roof], [-w * 0.18, hh + roof], [-w / 2 - 0.3, hh], [-w / 2, hh]], 0.05, { color: c, kind: 'metal', word: 63, id: 0 }); d.sheet(8, 2, (u, v) => { const q = (u - 0.5) * 2, top = Math.abs(q) < 0.31 ? hh + roof : hh + roof * (1 - (Math.abs(q) - 0.31) / 0.69); return [q * (w / 2 + 0.36), top + 0.02 + v * 0.26 * (1 - q * q * 0.55), 0.06]; }, { color: '#3b4a70', kind: 'metal', word: 63, id: 0, double: true }); }).move(D[0] + x, D[1] + y, D[2]); };
-    sil(-6.3, -2.3, 4.2, 1.0, 0.9, '#0d1326'); sil(-2.9, -2.9, 2.4, 0.9, 0.6, '#0b1022'); sil(6.0, -2.4, 4.0, 1.0, 0.8, '#0d1326'); sil(2.7, -3.0, 2.2, 0.9, 0.6, '#0b1022'); sil(-9.6, -2.6, 2.6, 0.9, 0.7, '#0a0f20'); sil(9.4, -2.7, 2.6, 0.9, 0.7, '#0a0f20');
+    sil(-0.15, -3.15, 4.9, 0.7, 0.55, '#1a2750');       // the house between them, or the sky stands there like a window
+    sil(-6.3, -2.3, 4.2, 1.0, 0.9, '#1c2a55'); sil(-2.9, -2.9, 2.4, 0.9, 0.6, '#182449'); sil(6.0, -2.4, 4.0, 1.0, 0.8, '#1c2a55'); sil(2.7, -3.0, 2.2, 0.9, 0.6, '#182449'); sil(-9.6, -2.6, 2.6, 0.9, 0.7, '#152042'); sil(9.4, -2.7, 2.6, 0.9, 0.7, '#152042');
     ctx.add(d, { shadow: false }).frustumCulled = true;
     // soft lights far away in the dark, out of focus
     let k = 7; const r = (): number => { k = (k * 16807) % 2147483647; return k / 2147483647; };
@@ -71,7 +72,7 @@ for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 11, y = -2.6 + r() * 2.4 
     // strings of bulbs, soft: they hang from roof to roof and run together towards a tree one only guesses
     for (const [x0, y0, x1, y1, sag, n] of [[-9.6, -0.2, -5.6, 0.5, 0.7, 12], [-5.6, 0.5, -1.2, -0.7, 0.8, 13], [9.4, -0.1, 5.4, 0.6, 0.7, 12], [5.4, 0.6, 1.2, -0.8, 0.8, 13], [-8.2, -1.5, -3.4, -1.9, 0.35, 9], [8.4, -1.5, 3.6, -1.9, 0.35, 9]] as const) for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * sag; L.glow([AT[0] + x + (r() - 0.5) * 0.1, AT[1] + y, AT[2] - 15.5], 0.17 + r() * 0.10, i % 3 === 0 ? '#ff9a4e' : '#ffc873', G.cage, 0); }
     for (let i = 0; i < 40; i++) { const u = i / 40, w = 1.5 * u; L.glow([AT[0] + Math.sin(i * 2.4) * w, AT[1] + 1.55 - u * 3.6, AT[2] - 17], 0.13 + r() * 0.12, i % 4 === 0 ? '#ff9a4e' : '#ffd38a', G.cage, 0); }
-    ctx.light([AT[0], AT[1] - 0.45, AT[2] + 0.42], { r: 0.55, color: '#ffb455', word: C.close });
+    ctx.light([AT[0], AT[1] - 0.45, AT[2] + 0.42], { r: 0.92, color: '#ffb455', word: C.close });
     // the same flame, seen through somebody made of paper (the group of the button is dark up here)
     L.glow([AT[0] - 0.74, AT[1] - 0.36, AT[2] + 0.36], 0.46, '#ffa23c', G.button, 0); ctx.light([AT[0] - 0.62, AT[1] - 0.34, AT[2] + 0.62], { r: 0.62, color: '#ffb455', word: C.litHer });
     this.show(null);

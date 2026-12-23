@@ -90,15 +90,15 @@ const SHEET_FRAG = /* glsl */ `
   vec4 fib = texture(uPaperT, m * vec2(1.9, 1.9)), cl = texture(uNoise, m * .9 + .2);
   vec3 sheet = vec3(.965, .925, .835) * (.94 + .10 * fib.g + .06 * (fib.r - .5));
   // the light behind it: a warm core, a wide soft skirt, fibres stay darker
-  vec2 d = vec2((q.x - uHot.x) * asp, q.y - uHot.y); float r = length(d), k = uHot.z * (.93 + .07 * sin(uTime * 7.3) * sin(uTime * 3.1));
-  float core = exp(-r * r * 85.), skirt = exp(-r * r * 11.), thin = .74 + .52 * fib.g * (.6 + .8 * cl.r);
+  vec2 d = vec2((q.x - uHot.x) * asp, q.y - uHot.y); float r = length(d), all_ = sat(uHot.z - 1.), k = min(uHot.z, 1.) * (.93 + .07 * sin(uTime * 7.3) * sin(uTime * 3.1));      // above 1: the light has gone through the whole sheet
+  float core = exp(-r * r * 85.) * (1. - .7 * all_), skirt = exp(-r * r * 11.), thin = .74 + .52 * fib.g * (.6 + .8 * cl.r);
   float far = .10 + .10 * exp(-q.y * -1.2) * 0.;
   // an envelope is folded: a pointed flap from the long side, a shallower one against it, both only seen against the light
   float seam = 0.; if (uSheetLook[1] > .5) { float y0 = q.y - .5, mid = .5 - sqrt(y0 * y0 + .0012), flap = 1. - 1.18 * mid, pocket = .80 * mid;
     seam = smoothstep(.013, .003, abs(q.x - flap) * asp * .70) * .55 + smoothstep(flap - .002, flap + .002, q.x) * .17 + smoothstep(.010, .002, abs(q.x - pocket) * asp * .78) * .20 + smoothstep(pocket + .002, pocket - .002, q.x) * .07; }
-  float below = exp(-(1. - q.y) * 3.1) * (.55 + .45 * k) * step(.001, uHot.z);                     // the flame itself stands right under the paper
-  float lightK = (k * (core * 1.20 + skirt * .82) + below * .46) * thin * (1. - seam * .55);
-  vec3 cold = sheet * vec3(.56, .60, .71) * (.86 + .22 * cl.g) * (1. - seam * .12);
+  float below = (exp(-(1. - q.y) * 3.1) + .34 * exp(-(1. - q.y) * .9)) * (.55 + .45 * k) * step(.001, uHot.z);                     // the flame itself stands right under the paper
+  float lightK = (k * (core * 1.20 + skirt * .82) + below * .46 + all_ * (.46 + .30 * exp(-r * r * 2.2))) * thin * (1. - seam * .55);
+  vec3 cold = sheet * vec3(.63, .615, .68) * (.93 + .12 * cl.g) * (1. - seam * .12);
   vec3 warm = mix(vec3(.90, .46, .17), vec3(1.0, .80, .46), sat(core * .95 + skirt * .22)) * sheet;
   vec3 night = mix(cold, warm * (1.12 + .30 * core * k), sat(lightK * 1.15));
   // brown and curling where the fire was too big
@@ -136,7 +136,7 @@ void main() {
   vec3 brown = mix(vec3(.60, .33, .13), vec3(.235, .105, .040), sat3(deep * .85 + p * .30 - .1)); brown *= .92 + .16 * n2;
   float a = max(in0 * uneven * mix(.72, .97, p), haze * .17);
   vec3 c = mix(vec3(.72, .44, .18), brown, smoothstep(.12, .6, in0));
-  vec3 lit = c * (1. + .55 * uHot.z * exp(-dot((vP - uHot.xy) * vec2(asp, 1.), (vP - uHot.xy) * vec2(asp, 1.)) * 26.));
+  vec3 lit = c * (1. + .55 * min(uHot.z, 1.) * clamp(2. - uHot.z, .2, 1.) * exp(-dot((vP - uHot.xy) * vec2(asp, 1.), (vP - uHot.xy) * vec2(asp, 1.)) * 26.));
   vec3 ember = vec3(1., .52, .14) * edge * (.55 + .45 * sin(uTime * 9. + n1 * 20.)) * .9;
   a *= uFade; o = vec4(lit * a + ember * uFade, a);
 }`.replace('sat3(', 'clamp1(').replace('float metres(float z)', 'float clamp1(float x) { return clamp(x, 0., 1.); }\nfloat metres(float z)');

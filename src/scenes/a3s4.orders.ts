@@ -35,7 +35,9 @@ export class Orders {
   private readonly tray: { t: Thing; item: Item }[] = [];
   private plate!: Item;
   private readonly onTable: Record<Table, Item[]> = { A: [], B: [], C: [], D: [] };
-  private readonly rowOn: { opacity: (k: number) => void }[] = [];
+  private readonly rowOn: { opacity: (k: number) => void; k: number; dim: number }[] = [];
+  /** The board steps back while somebody asks her for her name: 0 as it is written .. 1 nothing on it. */
+  still(k: number): void { for (const r of this.rowOn) { r.dim = 1 - k; r.opacity(r.k); } }
   private busy = false; private napping = false;
   constructor(readonly m: Market, readonly goods: Goods) {}
   get done(): boolean { return this.m.is('orders'); }
@@ -60,11 +62,11 @@ export class Orders {
       let run = '', style = '';
       const flush = (): void => { if (!run) return; const n = [...run].length, col = style === 'k' ? '#a9d8ea' : style === 'h' ? '#f4efe2' : '#f0c35a'; const s = g.sign({ id: `row.${r}.${parts.length}`, where: `row.${r}`, text: run, at: onBoard([x + (n * size) / 2, BOARD.rowY[r], 0.075]), size: size * (style === 'k' ? 1.0 : 1.08), advance: 1 / (style === 'k' ? 1.0 : 1.08), yaw: BOARD.yaw, style: 'paint', color: col, notice: 6 }); parts.push(s); x += n * size; run = ''; };
       for (const c of row.text) { const k = c === ' ' ? '' : /[ァ-ヶー]/.test(c) ? 'k' : /[ぁ-ん]/.test(c) ? 'h' : 's'; if (k !== style || k === '') flush(); if (k === '') { x += size * 0.42; style = ''; continue; } style = k; run += c; } flush();
-      this.rowOn.push({ opacity: (k) => { for (const s of parts) s.opacity(k); } });
+      const chalk = { k: 1, dim: 1, opacity: (k: number): void => { chalk.k = k; for (const s of parts) s.opacity(k * chalk.dim); } }; this.rowOn.push(chalk);
     });
     // banner, and the flag that is written downwards: here the long mark stands upright
     g.sign({ id: 'banner', text: 'サムイ？ コーヒー、ノム？', at: onMoka([MOKA.banner[0], MOKA.banner[1], MOKA.banner[2]]), size: 0.29, yaw: P.mokaYaw, style: 'paint', color: '#fff6e0', notice: 8 });
-    const flag = m.small, F: V3 = [-3.72, 0, 1.25]; flag.paint({ word: C.moka }); flag.group(() => { flag.rod([0, 0, 0], [0, 3.1, 0], 0.03, { color: '#5c3b2a', kind: 'wood' }); flag.rod([0, 3.0, 0], [0.56, 3.0, 0], 0.02, { color: '#5c3b2a', kind: 'wood' }); flag.sheet(4, 12, (u, v) => [0.04 + u * 0.48, 2.96 - v * 1.9, Math.sin(v * 5 + u) * 0.02], { color: '#8c3b2a', kind: 'cloth', double: true, line: 'bold' }); }).rotY(P.mokaYaw).at(onMoka(F));
+    const flag = m.small, F: V3 = [-3.72, 0, 1.25]; flag.paint({ word: C.moka }); flag.group(() => { flag.rod([0, 0, 0], [0, 3.1, 0], 0.03, { color: '#5c3b2a', kind: 'wood' }); flag.rod([0, 3.0, 0], [0.56, 3.0, 0], 0.02, { color: '#5c3b2a', kind: 'wood' }); flag.sheet(4, 12, (u, v) => [0.04 + u * 0.48, 2.96 - v * 1.9, Math.sin(v * 5 + u) * 0.02], { color: '#5a1d16', kind: 'matte', double: true, line: 'bold' }); }).rotY(P.mokaYaw).at(onMoka(F));
     g.sign({ id: 'flag', text: 'コーヒー', at: onMoka([F[0] + 0.28, 2.05, F[2] + 0.05]), size: 0.4, yaw: P.mokaYaw, vertical: true, advance: 1.08, style: 'paint', color: '#fff6e0', notice: 8 });
 
     // ── wrong things on the tables, and the tables themselves

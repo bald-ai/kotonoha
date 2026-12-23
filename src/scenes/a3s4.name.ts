@@ -102,14 +102,15 @@ export class Name {
     });
     this.busy = false; m.g.progress();
   }
+  /** Writing behind the two of them steps back with the lamps. */ quiet?: (k: number) => void;
   /** The lamps of the square sink low. */
   private async sink(k: number, s: number): Promise<void> {
     const m = this.m, { ctx, L } = m, a = this.low, on = Float32Array.from(L.on), full = SHINING.map((g) => (this.low > 0 ? on[g] / (1 - 0.72 * this.low) : on[g])); if (s > 0) audio.hush(1 - 0.85 * k, s); this.hub.fire?.(k > 0 ? 0.42 : 0.75, Math.max(0.05, s));
-    const set = (q: number): void => { this.low = a + (k - a) * q; SHINING.forEach((g, i) => { L.on[g] = full[i] * (1 - 0.72 * this.low); }); for (const id of CROWD) m.cast[id].flame = 1 - 0.45 * this.low; for (const l of m.letters.list) if (l.word !== 63 && l.visible && l.ink > 0) { l.lit = 1 - 0.62 * this.low; l.touch(); } };
+    const set = (q: number): void => { this.low = a + (k - a) * q; this.quiet?.(this.low); SHINING.forEach((g, i) => { L.on[g] = full[i] * (1 - 0.72 * this.low); }); for (const id of CROWD) m.cast[id].flame = 1 - 0.45 * this.low; for (const l of m.letters.list) if (l.word !== 63 && l.visible && l.ink > 0) { l.lit = 1 - 0.62 * this.low; l.touch(); } };
     for (const c of POOLS) { if (k > 0) ctx.reveal.set(c, 0); else void ctx.reveal.flood(c, [0, 0.3, 0], { seconds: 1.8, reach: 26 }); } if (s > 0) await ctx.tween(s, set); else set(1);
   }
   private async comeClose(s: number): Promise<void> {
-    const m = this.m, h = m.her.pos; this.badge.visible = true; this.gap.visible = !m.is('mark'); for (const l of this.sock) l.show(); this.at.set(h.x + 0.95, h.y + 1.12, h.z + 0.35); if (s > 0) audio.sfx('rin', { gain: 0.5 }); const from = new Vector3(h.x - 0.08, h.y + 0.52, h.z + 0.16);
+    const m = this.m, h = m.her.pos; this.badge.visible = true; this.gap.visible = !m.is('mark'); for (const l of this.sock) l.show(); this.at.set(h.x + 1.0, h.y + 1.0, h.z + 0.35); if (s > 0) audio.sfx('rin', { gain: 0.5 }); const from = new Vector3(h.x - 0.08, h.y + 0.52, h.z + 0.16);
     const go = (k: number): void => { this.near = k; const p = new Vector3().lerpVectors(from, this.at, k); this.place(p, 0.06 + 0.94 * k); this.show2(m.is('bag') ? 0 : k); }; if (s > 0) await m.ctx.tween(s, go, ease.soft); else go(1); this.glyphs.setOpacity(this.g0 + (m.is('mark') ? 1 : 0), 1);
   }
   /** The badge shrinks to its real size and sits on her coat again. */
@@ -200,7 +201,7 @@ export class Name {
       paper.heat(x, y, k); o.flame(k); close.pose(1, Math.sin(t * 1.3));
       if (paper.done[next] >= 1) { o.sign(next); next++; rest = 0.35; }
     });
-    await ctx.until(() => next >= n); off(); const hx = x, hy = y; void ctx.tween(1.6, (q) => { paper.heat(hx, hy, k * (1 - q * 0.75)); });
+    await ctx.until(() => next >= n); off(); const hx = x, hy = y; void ctx.tween(1.5, (q) => { paper.heat(hx + (0.5 - hx) * q, hy + (0.46 - hy) * q, k + (1.85 - k) * q); });       // all of it is there: the light goes through the whole sheet
   }
 
   /** The seller's slip: a small rehearsal with the word-seller's fire. */

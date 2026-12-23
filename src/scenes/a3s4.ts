@@ -37,7 +37,7 @@ export default defineScene({
   base: 'manual',
   mood: { ...MOODS.snowNight, ...NIGHT_AIR, snowfall: 0.55, wind: 0.12, sunYaw: -128, sunPitch: 34, discX: 0.5, discY: 0.885, discR: 0.052, horizon: 0.5 },
   shots: { ...shots, ...CLOSE },
-  spawns: { yard: { at: byArch(0.4, 6.6), yaw: 130 }, square: { at: [-8.6, 0, 3.6], yaw: 120 } },
+  spawns: { yard: { at: byArch(-2.35, 6.3), yaw: 150 }, square: { at: [-8.6, 0, 3.6], yaw: 120 } },
   next: ['a4s1'],
   async build(ctx) {
     await town.ground(ctx); await ctx.breathe();
@@ -65,7 +65,7 @@ export default defineScene({
     name.buildHomes(); await ctx.breathe();
     m.giant = Giant.here(m); L.build();
     stalls.strung = orders.strung = words.strung = (k) => { void hub.strung(k); };
-    orders.onEmptyHands = () => stalls.put(); words.warm = (w) => name.slip(w); hub.after = () => { void gifts.bells(); }; hub.fire = (k, s) => words.fire(k, s); gifts.after = () => { void name.almost(); };
+    orders.onEmptyHands = () => stalls.put(); name.quiet = (k) => orders.still(k); words.warm = (w) => name.slip(w); hub.after = () => { void gifts.bells(); }; hub.fire = (k, s) => words.fire(k, s); gifts.after = () => { void name.almost(); };
     here.set(ctx, { m, opening, gate, stalls, orders, words, hub, gifts, name, peaks });
     Object.defineProperty(ctx, 'market', { value: { m, L, letters, fir, cast, close, name, hub, gifts, stalls, orders, words, opening, gate, toy }, configurable: true }); // for tests and pictures
 
