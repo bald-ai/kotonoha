@@ -1,5 +1,5 @@
 /**
- * III-4: hold paper over a warmth and see what it has been hiding. One sheet (envelope or slip) with up to ten signs written in orange juice.
+ * III-4: hold paper over a warmth and see what it has been hiding. One sheet (envelope or slip) with up to twelve signs and へ written in orange juice.
  *
  *   const w = new WarmPaper(ctx);                          // in build()
  *   w.dress({ kind: 'envelope', text: envelope(name).glyphs }, { h: 1.02 });
@@ -17,7 +17,7 @@ import { ink } from '../ink/app';
 import { INK_TILE, NOISE } from '../ink';
 import { perStage } from './a3s4.lamps';
 
-export const MAX = 10;
+export const MAX = 13;
 export interface PaperSign { readonly char: string; readonly vertical?: 'plain' | 'bar' | 'small' | 'corner' }
 export interface Dress { kind: 'envelope' | 'slip'; signs: readonly PaperSign[]; /** Height in metres. */ h: number; /** Width / height. */ aspect?: number; /** Signs side by side instead of one under the other. */ across?: boolean }
 
