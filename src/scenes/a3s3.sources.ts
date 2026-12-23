@@ -20,9 +20,9 @@ export class Sources {
   constructor(readonly ctx: SceneCtx) {}
   /** Where each sound jumps out, and where she stands to touch the thing. */
   readonly at: Record<'barrel' | 'wheel' | 'ice', { mouth: V3; mid: V3; stand: V2 }> = {
-    barrel: { mouth: [P.barrel[0] + 0.3, 1.5, P.barrel[2] + 0.5], mid: [P.barrel[0], 0.85, P.barrel[2]], stand: [P.barrel[0] + 0.5, P.barrel[2] + 1.45] },
+    barrel: { mouth: [P.barrel[0] + 0.3, 1.5, P.barrel[2] + 0.5], mid: [P.barrel[0], 0.85, P.barrel[2]], stand: [P.barrel[0] + 2.15, P.barrel[2] + 1.05] },
     wheel: { mouth: [P.wheel[0], 3.5, P.wheel[2] + 0.5], mid: [P.wheel[0], 3.2, P.wheel[2] + 0.2], stand: [P.wheel[0] + 0.1, P.wheel[2] + 1.35] },
-    ice: { mouth: [P.ice[0], 2.0, P.ice[2] + 0.4], mid: [P.ice[0], 1.55, P.ice[2]], stand: [P.ice[0] + 0.7, P.ice[2] + 1.2] },
+    ice: { mouth: [P.ice[0], 2.0, P.ice[2] + 0.4], mid: [P.ice[0], 1.55, P.ice[2]], stand: [P.ice[0] + 1.45, P.ice[2] + 1.0] },
   };
   build(L: Lights): void {
     const { ctx } = this, g = ctx.geo(14), r = rng(4), [bx, , bz] = P.barrel, [wx, , wz] = P.wheel, [ix, , iz] = P.ice;

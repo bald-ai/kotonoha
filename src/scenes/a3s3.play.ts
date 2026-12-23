@@ -64,7 +64,7 @@ export class Play {
     // two barks in the snow
     for (const i of [0, 1]) I({ id: `bit:${i}`, at: { pos: this.bitAt[i] }, lift: 0, r: 0.5, near: 0.9, priority: 0.2, when: () => this.free && this.bits[i]?.state === 'snow', use: async () => { const w = this.bits[i]!; this.bits[i] = null; void this.her.play('take'); await ctx.wait(0.25); this.catch(w); } });
     // the board
-    for (const s of SOCK) I({ id: `sock:${s}`, at: { pos: m.at[s] }, lift: 0, r: 0.34, stand: [P.step[0], P.step[2]], sign: s, when: () => this.free && !this.heart && !this.up && (so.held !== null || so.plug[s] !== null), use: () => this.socket(s) });
+    for (const s of SOCK) I({ id: `sock:${s}`, at: { pos: m.at[s] }, lift: 0, r: 0.34, stand: [P.step[0], P.step[2]], sign: s, when: () => this.free && !this.heart && !this.up && so.held?.s !== 'ドキ' && (so.held !== null || so.plug[s] !== null), use: () => this.socket(s) }); // (her own heartbeat fits one place only)
     I({ id: 'hollow', at: { pos: m.at.心 }, lift: 0, r: 0.48, stand: [P.step[0], P.step[2]], sign: '心', when: () => this.free && !this.up && (this.heart || this.is('hollow')), use: () => this.chest() });
     I({ id: 'foot', at: { pos: m.at.foot }, lift: 0, r: 0.45, stand: [P.step[0] - 0.9, P.step[2] + 0.2], sign: '足', quiet: true, priority: -0.1, when: () => this.free && !this.up && this.is('bark') && !this.is('hollow'), use: () => this.knee() });
     // the heap, the crank, the lift, the drawers
@@ -90,7 +90,7 @@ export class Play {
     zone([[-1.4, -2.3], [4.9, -2.3], [4.9, 0.4], [-1.4, 0.4]], 'robot'); zone([[8.9, -2.75], [17.3, -2.75], [17.3, -7.8], [8.9, -7.8]], 'shed');
     // the notebook says two things: what the machine did, and that a heart is not alone
     pr.told = () => { void g.tell('s33.forgot'); }; pr.hearts = () => this.twoHearts();
-    zone([[-10.4, -1.0], [-2.4, -1.0], [-2.4, 3.9], [-10.4, 3.9]], 'dog', 1.7, () => !this.is('bark')); zone([[-15.4, -2.6], [-11.3, -2.6], [-11.3, -0.4], [-15.4, -0.4]], 'roll', 1.7, () => !this.is('beats')); zone([[-10.6, -6.2], [-4.6, -6.2], [-4.6, -1.3], [-10.6, -1.3]], 'spin', 1.7, () => !this.is('beats'));
+    zone([[-10.4, -1.0], [-2.4, -1.0], [-2.4, 3.9], [-10.4, 3.9]], 'dog', 1.7, () => !this.is('bark')); zone([[-15.4, -2.9], [-10.65, -2.9], [-10.65, -0.4], [-15.4, -0.4]], 'roll', 1.7, () => !this.is('beats')); zone([[-10.6, -6.2], [-4.6, -6.2], [-4.6, -1.3], [-10.6, -1.3]], 'spin', 1.7, () => !this.is('beats'));
     this.hints();
   }
   /** How long she has not moved, and when the next flake says something. */ private rest = 0; private flakeT = 0; private flake = 0; private readonly was = new Vector3();
