@@ -8,6 +8,10 @@
  *   await ctx.cam.play('gate', 2.5);            // glide to another shot
  *   ctx.cam.cut('main');                        // jump
  *   ctx.cam.play({ frame: [7, 4] }, 1.5);       // same shot, closer
+ *
+ * Or it says exactly where the eye is (looking stones: the landscape spells a sign from that one spot only):
+ *
+ *   lookC: { eye: [-7.5, 1.45, -3.5], look: [2.5, 3.85, -3.5], fov: 34 }
  */
 import { PerspectiveCamera, Vector3 } from 'three';
 import { clamp, type V3 } from '../kit/geo';
@@ -16,8 +20,12 @@ import { damp, ease, type Ease } from './ease';
 export interface Shot {
   /** The point in the middle of the picture. */
   look: V3;
-  /** Metres that must be visible at that point: [width, height]. */
-  frame: readonly [number, number];
+  /** Metres that must be visible at that point: [width, height]. Not used when there is an `eye`. */
+  frame?: readonly [number, number];
+  /** The camera stands exactly here and looks at `look`. `fov` is the lens of a 16:9 window; narrower windows get a wider lens, never another place. No follow, no zoom, and no parallax unless you ask for it. */
+  eye?: V3;
+  /** With `eye`: metres the eye slides sideways with the pointer, without turning (peeping through a crack). */
+  slide?: number;
   /** Where the camera stands, degrees around the point: 0 = in front (+Z), 90 = on the right (+X). Default 25. */
   yaw?: number;
   /** Degrees above the horizon. Default 24. */
@@ -38,8 +46,8 @@ export interface Shot {
   tall?: Partial<Omit<Shot, 'tall'>>;
 }
 
-// state vector: look xyz, yaw, pitch, fov, frame w, frame h, follow, roll, parallax, dead x, dead y
-const N = 13;
+// state vector: look xyz, yaw, pitch, fov, frame w, frame h, follow, roll, parallax, dead x, dead y, fixed (1 = the eye may not move), slide
+const N = 15;
 const D = Math.PI / 180;
 
 export class CameraRig {
@@ -71,6 +79,8 @@ export class CameraRig {
   private lx = 0; private ly = 0;
   private quake = 0; private quakeT = 0;
   private aspect = 16 / 9;
+  private sx = 0;
+  private dt = 0;
   private w = 1; private h = 1;
   private readonly look = new Vector3();
   private clock = 0;
@@ -83,8 +93,12 @@ export class CameraRig {
   }
   private write(o: Float64Array, shot: Shot): void {
     const s = this.aspect < 0.85 && shot.tall ? { ...shot, ...shot.tall } : shot;
-    o[0] = s.look[0]; o[1] = s.look[1]; o[2] = s.look[2]; o[3] = (s.yaw ?? 25) * D; o[4] = (s.pitch ?? 24) * D; o[5] = s.fov ?? 20; o[6] = s.frame[0]; o[7] = s.frame[1]; o[8] = s.follow ?? 0; o[9] = (s.roll ?? 0) * D; o[10] = s.parallax ?? 1;
-    o[11] = s.dead?.[0] ?? 0.35; o[12] = s.dead?.[1] ?? 0.3;
+    o[0] = s.look[0]; o[1] = s.look[1]; o[2] = s.look[2]; o[3] = (s.yaw ?? 25) * D; o[4] = (s.pitch ?? 24) * D; o[5] = s.fov ?? 20; o[6] = s.frame?.[0] ?? 16; o[7] = s.frame?.[1] ?? 9; o[8] = s.follow ?? 0; o[9] = (s.roll ?? 0) * D; o[10] = s.parallax ?? 1;
+    o[11] = s.dead?.[0] ?? 0.35; o[12] = s.dead?.[1] ?? 0.3; o[13] = 0; o[14] = 0;
+    if (s.eye) {
+      const dx = s.eye[0] - s.look[0], dy = s.eye[1] - s.look[1], dz = s.eye[2] - s.look[2], dist = Math.hypot(dx, dy, dz) || 1, half = Math.tan((o[5] * D) / 2) * Math.max(1, 16 / 9 / this.aspect);
+      o[3] = Math.atan2(dx, dz); o[4] = Math.asin(dy / dist); o[5] = (Math.atan(half) * 2) / D; o[6] = 0; o[7] = 2 * dist * half; o[8] = 0; o[10] = s.parallax ?? 0; o[13] = 1; o[14] = s.slide ?? 0;
+    }
   }
   /** Jump to a shot. */
   cut(shot: string | Partial<Shot>): void {
@@ -108,7 +122,7 @@ export class CameraRig {
   /** A bump: 0.2 = a door slams, 1 = an earthquake. */
   shake(amount: number, seconds = 0.5): void { this.quake = Math.max(this.quake, amount); this.quakeT = seconds; }
 
-  resize(w: number, h: number): void { this.w = w; this.h = h; const tall = this.aspect < 0.85; this.aspect = w / h; if (tall !== this.aspect < 0.85 && !this.moving) this.write(this.s, this.shot); }
+  resize(w: number, h: number): void { this.w = w; this.h = h; const tall = this.aspect < 0.85; this.aspect = w / h; if (this.moving) this.write(this.b, this.shot); else if (tall !== this.aspect < 0.85 || this.shot.eye) this.write(this.s, this.shot); }
 
   private follow(dt: number, snap: boolean): void {
     const s = this.s, f = s[8], p = this.target?.pos;
@@ -130,7 +144,7 @@ export class CameraRig {
   floorY = 0;
 
   update(dt: number): void {
-    const s = this.s; this.clock += dt;
+    const s = this.s; this.clock += dt; this.dt = dt;
     if (this.d > 0) {
       this.t += dt;
       const k = this.e(Math.min(1, this.t / this.d));
@@ -144,11 +158,12 @@ export class CameraRig {
     this.apply();
   }
   private apply(): void {
-    const s = this.s, cam = this.cam;
-    const yaw = s[3] + this.lx * 0.022, pitch = s[4] - this.ly * 0.014;
-    const half = Math.tan((s[5] * D) / 2), z = this.zoomNow;
+    const s = this.s, cam = this.cam, free = 1 - s[13], par = Math.min(1, s[10] + free); // a fixed eye is exact on arrival: nothing left over from following, zooming or the pointer
+    const yaw = s[3] + this.lx * 0.022 * par, pitch = s[4] - this.ly * 0.014 * par;
+    const half = Math.tan((s[5] * D) / 2), z = 1 + (this.zoomNow - 1) * free;
     this.dist = Math.max(s[7] / 2 / half, s[6] / 2 / (half * this.aspect)) / z;
-    this.look.set(s[0] + this.ox, s[1] + this.oy, s[2] + this.oz);
+    this.look.set(s[0] + this.ox * free, s[1] + this.oy * free, s[2] + this.oz * free);
+    if (s[14]) { const k = clamp(this.px, -1, 1); this.sx = damp(this.sx, k * s[14], 5, this.dt); this.look.x += Math.cos(yaw) * this.sx; this.look.z -= Math.sin(yaw) * this.sx; } else this.sx = 0;
     if (this.quake > 0) { const q = this.quake * Math.min(1, this.quakeT * 3) * this.dist * 0.004, t = this.clock * 34; this.look.x += Math.sin(t) * q; this.look.y += Math.sin(t * 1.31 + 1) * q; }
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     this.fwd.set(-Math.sin(yaw) * cp, -sp, -Math.cos(yaw) * cp);
@@ -159,7 +174,7 @@ export class CameraRig {
     const e = cam.matrix.elements, r = this.right, u = this.up, f = this.fwd, p = cam.position;
     e[0] = r.x; e[1] = r.y; e[2] = r.z; e[4] = u.x; e[5] = u.y; e[6] = u.z; e[8] = -f.x; e[9] = -f.y; e[10] = -f.z; e[12] = p.x; e[13] = p.y; e[14] = p.z;
     cam.matrixWorld.copy(cam.matrix); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-    const near = Math.max(0.5, this.dist - 45), far = this.dist + 160;
+    const near = Math.max(0.5, this.dist - 45), far = this.dist + 260;
     if (cam.fov !== s[5] || cam.aspect !== this.aspect || Math.abs(cam.near - near) > 0.01 || Math.abs(cam.far - far) > 0.01) { cam.fov = s[5]; cam.aspect = this.aspect; cam.near = near; cam.far = far; cam.updateProjectionMatrix(); }
   }
 
