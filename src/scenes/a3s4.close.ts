@@ -69,6 +69,8 @@ for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 11, y = -2.6 + r() * 2.4 
     for (const [x0, y0, x1, y1, sag, n] of [[-9.6, -0.2, -5.6, 0.5, 0.7, 12], [-5.6, 0.5, -1.2, -0.7, 0.8, 13], [9.4, -0.1, 5.4, 0.6, 0.7, 12], [5.4, 0.6, 1.2, -0.8, 0.8, 13], [-8.2, -1.5, -3.4, -1.9, 0.35, 9], [8.4, -1.5, 3.6, -1.9, 0.35, 9]] as const) for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * sag; L.glow([AT[0] + x + (r() - 0.5) * 0.1, AT[1] + y, AT[2] - 15.5], 0.17 + r() * 0.10, i % 3 === 0 ? '#ff9a4e' : '#ffc873', G.cage, 0); }
     for (let i = 0; i < 40; i++) { const u = i / 40, w = 1.5 * u; L.glow([AT[0] + Math.sin(i * 2.4) * w, AT[1] + 1.55 - u * 3.6, AT[2] - 17], 0.13 + r() * 0.12, i % 4 === 0 ? '#ff9a4e' : '#ffd38a', G.cage, 0); }
     ctx.light([AT[0], AT[1] - 0.45, AT[2] + 0.42], { r: 0.55, color: '#ffb455', word: C.close });
+    // the same flame, seen through somebody made of paper (the group of the button is dark up here)
+    L.glow([AT[0] - 0.74, AT[1] - 0.36, AT[2] + 0.36], 0.46, '#ffa23c', G.button, 0); ctx.light([AT[0] - 0.62, AT[1] - 0.34, AT[2] + 0.62], { r: 0.62, color: '#ffb455', word: C.litHer });
     this.show(null);
   }
   show(what: 'name' | 'slip' | null): void {

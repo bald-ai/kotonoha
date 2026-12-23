@@ -58,7 +58,7 @@ export class Gifts {
 
     g.hint({ id: 'gifts', about: { verb: 'deliver', needs: 'the tag, へ which she knows from the river, and names people have called', funny: 'Taro runs off with every box' }, open: () => this.here && !this.done, look: () => { const t = this.next(); if (!t) return null; if (m.carries('gift')) return { at: { pos: t.d.who === 'tegami' ? g.fox.at : m.cast[t.d.who].pos, lift: 0.5 }, thing: t.d.who === 'noel' ? 'small dark lamp under the tree' : t.d.who === 'taro' ? 'collar of the tin dog' : 'somebody' }; return { at: t.home, thing: 'box in the snow' }; },
       think: () => { const t = this.next(); return t && t.d.who === 'noel' ? { a: { pos: t.pos, lift: 0.5 }, aName: 'last box', b: { pos: m.cast.noel.pos, lift: 0.3 }, bName: 'small dark lamp under the lowest branch' } : null; }, show: async () => { const t = this.next(); if (!t) return; if (!m.carries('gift', t.d.who)) { if (m.hand) this.lay(); await m.goTo(t.home); await this.take(t); } if (t.d.who !== 'tegami') await m.goTo(this.to(t.d.who)); await this.give(t.d.who); } });
-    ctx.onUpdate(() => { this.plate(); if (m.carries('gift')) m.place(); if (this.scarf && g.fox.body.visible) { g.fox.body.body.point('neck', [0, 0.17, 0.07], this.v); this.scarf.pos.copy(this.v); this.scarf.yaw = g.fox.body.yaw; this.scarf.touch(); } });
+    ctx.onUpdate(() => { this.plate(); if (m.carries('gift')) m.place(); if (this.scarf && g.fox.body.visible) { g.fox.body.body.point('neck', [0, 0.17, 0.07], this.v); this.scarf.pos.copy(this.v); this.scarf.yaw = g.fox.body.yaw; this.scarf.size = g.fox.body.scale; this.scarf.touch(); } });
   }
   private readonly v = new Vector3(); private collar = 0; private dogAt = -99;
   /** The letters on the collar go where the dog goes. */

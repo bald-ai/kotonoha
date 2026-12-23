@@ -30,7 +30,7 @@ const SPOT: V2 = [-1.85, 0.75];
 /** Size of a letter in the sky, and how high they hang. */
 const SKY = (n: number): number => Math.min(4.3, 30 / n), HIGH = 15.8;
 export class Name {
-  private badge!: Mesh; private gap!: Mesh; private hers!: Mesh; private other: Lamp[] = []; private sock: Lamp[] = []; private sky: Lamp[] = []; private glyphs!: InkGlyphs; private g0 = 0; private gold!: InkGlyphs; private paper!: Mesh; private edge!: Mesh; private curtain!: Mesh; private readonly seats: { who: FolkId | 'bag'; first: number; n: number }[] = [];
+  private badge!: Mesh; private gap!: Mesh; private hers!: Mesh; private other: Lamp[] = []; private sock: Lamp[] = []; private sky: Lamp[] = []; private glyphs!: InkGlyphs; private g0 = 0; private l0 = 0; private gold!: InkGlyphs; private paper!: Mesh; private edge!: Mesh; private curtain!: Mesh; private readonly seats: { who: FolkId | 'bag'; first: number; n: number }[] = [];
   private readonly hollow = new Vector3(); private readonly at = new Vector3(); private near = 0; private busy = false; private low = 0; private drift = 0; private homesFrom = 0;
   private readonly letters: string[]; private homeOf: { sign: number; pick: number }[] = []; private skyOn = false;
   stairs: NavPiece | null = null;
@@ -48,6 +48,8 @@ export class Name {
     const whole = b.bake(), h = new Geo(175); h.paint({ word: 63 }); h.plate(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2, q = 0.098 * (1 - 0.10 * Math.cos(a)); return [Math.sin(a) * q * 1.05, Math.cos(a) * q] as V2; }), 0.012, { color: '#6d521a', kind: 'metal', line: 'thin' }).move(0, 0.06, 0.036);
     this.badge = ctx.prop(whole, { shadow: false }); this.badge.visible = false; this.gap = ctx.prop(h, { shadow: false }); this.badge.add(this.gap); this.hers = ctx.prop(whole, { shadow: false }); this.hers.visible = false;
     this.glyphs = m.ink; this.g0 = this.glyphs.count; this.glyphs.add('夕', { position: [0, -9, 0], size: 0.21, style: 'ink', color: [0.13, 0.08, 0.04], opacity: 0 }); this.glyphs.add('名', { position: [0, -9, 0], size: 0.44, style: 'ink', color: [0.13, 0.08, 0.04], opacity: 0 }); this.glyphs.add('名', { position: [0, -9, 0], size: 0.44, style: 'ink', color: [0.13, 0.08, 0.04], opacity: 0 });
+    // what one sees for a second when a flame stands behind the fox
+    this.l0 = this.glyphs.count; for (let i = 0; i < LINES.length; i++) this.glyphs.add('ー', { position: [0, -9, 0], size: 0.05, style: 'ink', color: [0.36, 0.19, 0.08], opacity: 0, wet: 0 });
     this.other = ['チ', 'カ'].map((c) => letters.add(c, { at: [0, -9, 0], size: 0.25, word: 63, color: '#ffc04d', lit: 1, tag: 'badge' }).hide());
     const s = Math.min(0.25, 1.06 / N); this.sock = this.letters.map((c) => { const l = letters.add(c, { at: [0, -9, 0], size: s, word: 63, color: '#ffc04d', tag: 'badge' }); l.ink = 0; return l.hide(); });
     this.sky = this.letters.map((c) => letters.add(c, { at: [0, -9, 0], size: 0.4, word: 63, color: '#ffb24d', tag: 'sky' }).hide());
@@ -216,10 +218,18 @@ export class Name {
         const gl = m.env.glyphs[i], h = this.homeOf[i]; audio.beat(gl.char, 0.85, 0); if (h && h.sign >= 0) { const l = close.homes[h.sign][h.pick]; void ctx.wait(0.25).then(() => m.glow(l, 1.15, 0.5)); }
         const lean = (i + 1) / m.env.glyphs.length; close.homes.forEach((row, s) => { const x0 = s % 2 ? 1 : -1; for (const l of row) { l.pos.x -= x0 * 0.05; l.touch(); } }); void lean;
       } });
-      await ctx.wait(2.4); m.mark('name'); await this.blink(() => { this.settle(); this.toSquare({ look: [SPOT[0] - 0.05, 0.92, SPOT[1]], frame: [4.3, 2.42], yaw: 0, pitch: 5, follow: 0, fov: 30 }); }, 0.9, 1.4);
+      await ctx.wait(2.2); await this.crept(); m.mark('name'); await this.blink(() => { this.settle(); this.toSquare({ look: [SPOT[0] - 0.05, 0.92, SPOT[1]], frame: [4.3, 2.42], yaw: 0, pitch: 5, follow: 0, fov: 30 }); }, 0.9, 1.4);
       await this.colours(); await this.called(); await this.rise();
     });
     this.busy = false; m.g.progress(); void this.lookUp();
+  }
+  /** The fox has crept up to see. For a second the flame shines through it. It steps back, and nobody says anything. */
+  private async crept(): Promise<void> {
+    const m = this.m, { ctx, L } = m, f = m.g.fox, b = f.body; if (!f.here) return; const nav = b.nav, x0 = AT[0] - 2.4, x1 = AT[0] - 0.98, y = AT[1] - 0.98, z = AT[2] + 0.26, v = new Vector3(); let k = 0;
+    void f.sit([x0, y, z]); b.stop(); b.nav = null; b.scale = 2; f.settle('stand'); b.place([x0, y, z], 1.45); f.look([AT[0] + 0.05, AT[1] + 0.2, AT[2]]);
+    const off = ctx.onUpdate(() => { LINES.forEach(([j, lx, ly, lz, s, o], i) => { b.body.point(j, [lx, ly, lz], v); this.glyphs.place(this.l0 + i, [v.x, v.y, v.z + 0.02], [0, 0, Math.SQRT1_2, Math.SQRT1_2], s * 2); this.glyphs.setOpacity(this.l0 + i, o * k); }); L.on[G.button] = 0.75 * k; ctx.reveal.set(C.litHer, k); });
+    await b.walkTo([x1, y, z], { free: true, speed: 0.95 }); f.look([AT[0] + 0.05, AT[1] + 0.2, AT[2]]); await ctx.wait(0.5); await ctx.tween(0.6, (q) => { k = q; }); await ctx.wait(1.0);
+    f.look([AT[0], AT[1] - 0.5, AT[2] + 0.1]); await ctx.wait(0.45); void ctx.tween(0.35, (q) => { k = 1 - q; }); await ctx.tween(0.9, (q) => { b.pos.x = x1 + (x0 - x1) * q * q; }); off(); LINES.forEach((_, i) => { this.glyphs.setOpacity(this.l0 + i, 0); }); L.on[G.button] = 0; ctx.reveal.set(C.litHer, 0); b.scale = 1; b.nav = nav;
   }
   /** Everybody where they belong for the next picture. */
   private settle(): void {
@@ -272,7 +282,7 @@ export class Name {
   restore(): void {
     const m = this.m; if (!m.is('gift.chika') || !this.gifts.done) return;
     if (!m.is('ask')) { void m.ctx.opened.then(() => this.almost()); return; }
-    if (!m.is('name')) { m.chika.place([SPOT[0] - 1.45, 0, SPOT[1] - 0.2], 1.2); void this.sink(1, 0); audio.hush(0.15, 0.1); if (!m.is('bag')) { void this.comeClose(0); this.glyphs.setOpacity(this.g0 + (m.is('mark') ? 1 : 0), 1); if (m.is('mark')) void this.names(1, 0); } else { this.hold(); m.her.settle('warm'); if (m.is('burnt')) this.edge.scale.setScalar(1); const h = m.her.pos, f = m.g.fox; f.show([h.x + 1.2, h.y, h.z], 2.7); f.settle('sulk'); this.gifts.foxOut(); } return; }
+    if (!m.is('name')) { m.chika.place([SPOT[0] - 1.45, 0, SPOT[1] - 0.2], 1.2); void this.sink(1, 0); audio.hush(0.15, 0.1); if (!m.is('bag')) { void this.comeClose(0); this.glyphs.setOpacity(this.g0 + (m.is('mark') ? 1 : 0), 1); if (m.is('mark')) void this.names(1, 0); } else { this.hold(); m.her.settle('warm'); if (m.is('burnt')) this.edge.scale.setScalar(1); const h = m.her.pos, f = m.g.fox; void f.sit([h.x + 1.2, h.y, h.z], { pose: 'sulk', look: null }); f.body.stop(); f.body.place([h.x + 1.2, h.y, h.z], 2.7); f.settle('sulk'); f.look(null); this.gifts.foxOut(); } return; }
     // her name is known, and it hangs in the sky for the rest of the evening
     m.her.wearing('back'); m.print('a3s4', m.env.name, false); const st = SKY(this.letters.length) * 1.12; this.sky.forEach((l, i) => { l.pos.set(...this.skyAt(i, st)); l.size = st / 1.12; l.lit = 1.1; l.show(); }); this.skyOn = true; m.g.fox.show(); this.gifts.foxOut();
     if (m.is('stairs')) void this.way(false); else void m.ctx.opened.then(() => this.way());
@@ -284,6 +294,11 @@ export class Name {
     if (this.skyOn) { for (let i = 0; i < this.sky.length; i++) { const l = this.sky[i], n = this.sky.length; l.pos.y = HIGH - ((i - (n - 1) / 2) / Math.max(1.5, n / 2)) ** 2 * 0.9 + Math.sin(this.drift * 0.7 + i * 1.3) * 0.16; l.roll = Math.sin(this.drift * 0.5 + i * 2.1) * 0.035; l.touch(); } }
   }
 }
+/** Faint lines inside the paper: joint of the fox, where on it (standing), length, strength. */
+const LINES: readonly ['head' | 'neck' | 'chest', number, number, number, number, number][] = [
+  ['head', -0.075, 0.318, 0.075, 0.050, 0.55], ['head', -0.075, 0.268, 0.078, 0.034, 0.45], ['head', -0.075, 0.322, 0.108, 0.034, 0.5], ['head', -0.075, 0.280, 0.112, 0.046, 0.5], ['head', -0.070, 0.300, 0.142, 0.040, 0.45],
+  ['neck', -0.065, 0.222, 0.055, 0.042, 0.5], ['neck', -0.065, 0.228, 0.090, 0.050, 0.5], ['chest', -0.065, 0.190, 0.020, 0.046, 0.45], ['chest', -0.065, 0.180, 0.060, 0.034, 0.45],
+];
 /** Groups that sink low when it gets quiet, and pools of light that go out with them. */
 const SHINING = [G.strStalls, G.strMoka, G.strWords, G.arch, G.stalls, G.moka, G.words, G.tree, G.hut, G.fire, G.town, G.tabA, G.tabB, G.tabC, G.tabD, G.box, G.ride, G.ember];
 const POOLS = [C.litArch, C.litStalls, C.litMoka, C.litWords, C.litA, C.litB, C.litC, C.litD, C.litTree, C.litHut, C.litBox, C.litFire];
