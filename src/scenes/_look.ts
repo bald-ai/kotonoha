@@ -25,7 +25,7 @@ const land = (x: number, z: number) => {
 const SAMPLES: readonly (readonly [Kind, string])[] = [
   ['matte', C.vermilion], ['stone', C.stone], ['rock', C.azuriteDeep], ['wood', C.wood], ['roof', C.roof], ['straw', C.straw], ['metal', '#9aa3a8'],
   ['gold', C.goldLeaf], ['cloth', C.indigo], ['pattern', C.azurite], ['paper', C.gofun], ['skin', C.skin], ['glass', C.azuritePale], ['emissive', C.lantern],
-  ['ground', C.moss], ['foliage', C.maple], ['snow', '#ffffff'], ['ink', INK.sumi], ['matte', C.pine], ['matte', C.indigo], ['matte', C.gofun],
+  ['ground', C.moss], ['foliage', C.maple], ['snow', '#ffffff'], ['ink', INK.sumi], ['matte', C.pine], ['waterfall', '#ffffff'], ['letter', C.gofun],
 ];
 /** Real strokes of 木, 川, 山 in a 0..1 box (y up): centre lines with widths. Enough for a carved test sign. */
 const GLYPH: Record<string, V3[][]> = {

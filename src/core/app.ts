@@ -251,6 +251,21 @@ export class App {
   /** Radius around the player in which moving things have sharp shadows. */
   liveReach = 9;
 
+  /** Which flood is on its way right now? Its wet ring runs over everything (uWave). Looks at eight channels per picture; a patch of colour that lies still is no flood. */
+  private travelling(a: Float32Array): void {
+    const v = U.uWave.value, seen = this.waveSeen; let c = this.waveOf;
+    if (c >= 0) { const q = a[c * 4 + 3]; if (q === seen[c]) this.waveStill++; else { seen[c] = q; this.waveStill = 0; } if (this.waveStill > 12 || q >= 1e3 || q <= -1e3) c = -1; }
+    for (let k = 0; k < 8 && c < 0; k++) { const n = (this.waveNext = (this.waveNext + 1) & 63), q = a[n * 4 + 3]; if (q !== seen[n]) { seen[n] = q; if (q < 1e3 && q > -1e3) { c = n; this.waveStill = 0; } } }
+    this.waveOf = c;
+    if (c >= 0) v.set(a[c * 4], a[c * 4 + 1], a[c * 4 + 2], a[c * 4 + 3]); else if (this.waveOn) v.w = -1e4;
+    this.waveOn = c >= 0;
+  }
+  private readonly waveSeen = new Float32Array(64);
+  private waveOf = -1;
+  private waveNext = 0;
+  private waveStill = 0;
+  private waveOn = false;
+
   private uniforms(): void {
     const c = this.cam, m = this.mood, ctx = this.ctx, r = ctx?.reveal, dt = this.time - this.lastT, at = this.lookAt;
     this.lastT = this.time;
@@ -258,12 +273,12 @@ export class App {
     if (c.version !== this.eyeVer) {
       this.eyeVer = c.version; this.eye.set(c.cam.matrixWorldInverse.elements, c.cam.projectionMatrix.elements);
       U.uEye.value.copy(c.cam.position); U.uFwd.value.copy(c.fwd); U.uLook.value = c.dist; U.uPpm.value = 900 / c.tall;
-      U.uPan.value.x = c.panX; U.uPan.value.y = c.panY; at.copy(c.cam.position).addScaledVector(c.fwd, c.dist); this.eyeRes = 0;
+      U.uPan.value.x = c.panX; U.uPan.value.y = c.panY; U.uAirSky.value.y = c.panX * 0.12; U.uAirSky.value.z = c.panY * 0.12; at.copy(c.cam.position).addScaledVector(c.fwd, c.dist); this.eyeRes = 0;
     }
     if (U.uRes.value.w !== this.eyeRes) { this.eyeRes = U.uRes.value.w; U.uMpp.value = c.tall / (c.dist * this.eyeRes); } // metres per pixel at one metre
     if (r) {
       U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uAllNamed.value = r.allNamed ? 1 : 0;
-      const v = U.uWave.value; v.w = -1e4; for (let i = 3; i < r.a.length; i += 4) { const q = r.a[i]; if (q > v.w && q < 1e3) v.set(r.a[i - 3], r.a[i - 2], r.a[i - 1], q); }
+      this.travelling(r.a);
     }
     U.uNight.value.w = ctx ? ctx.marks(at, dt) : 0;
     const wind = U.uWind.value; wind.w += dt * (0.6 + wind.y * 1.6);
@@ -280,7 +295,7 @@ export class App {
     m.col('fog', o); U.uFog.value.set(o.x, o.y, o.z, 1);
     U.uAir.value.set(m.num('fogNear'), m.num('fogFar'), m.num('mist'), m.num('mistTop'));
     m.col('leaf', o); U.uLeaf.value.set(o.x, o.y, o.z, m.num('leafMix'));
-    U.uDisc.value.set(m.num('discX'), m.num('discY'), m.num('discR'), m.num('disc')); U.uHorizon.value = m.num('horizon'); U.uAirSky.value = m.num('melt');
+    U.uDisc.value.set(m.num('discX'), m.num('discY'), m.num('discR'), m.num('disc')); U.uHorizon.value = m.num('horizon'); U.uAirSky.value.x = m.num('melt');
     this.pipe.P.uMargin.value = m.num('margin');
   }
   private lastT = 0;
