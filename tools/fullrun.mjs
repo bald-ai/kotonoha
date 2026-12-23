@@ -6,6 +6,7 @@
 //   node tools/fullrun.mjs --release partial-1 --runs 3 --soak 10
 //   node tools/fullrun.mjs --file x.html --release partial-1 --runs 3 --soak 10       a finished file
 //   --scenes a,b    other places    --shots dir   a picture after every step    --verbose    --touch    --size 1366x768
+//   --go-on         when a place is stuck, go on with the next one from its own door: one run finds what is wrong everywhere
 //   --no-reload     don't close the page on the way
 //   --mail          writes what broke to the owner of the place (/home/claude/mail/<scene>.md), at most once for the same thing
 //   --json file     the result
@@ -42,36 +43,44 @@ function mail(scene, text) {
   const box = path.join(MAIL, `${scene}.md`); if (fs.existsSync(box)) fs.appendFileSync(box, `${time()} release (full run on ${build0}): ${text}\n`);
 }
 
-for (let run = 1; run <= runs; run++) {
-  const t0 = Date.now(), r = { run, places: [], ok: false }; result.runs.push(r);
-  const b = await session(null, {}); let at = 'cover'; build0 = await b.page.evaluate(() => window.__k.postcard().split(' |')[0]);
-  try {
-    for (const id of scenes) {
-      at = id;
-      for (let t = 0; (await b.st()).scene !== id; t++) { if (t > 40) throw new Stuck(`expected to be in ${id}, but the game is in ${(await b.st()).scene}`); await b.step(0.5); }
-      if (!fs.existsSync(playFile(id))) throw new Stuck(`there is no test/play/${id}.txt yet`);
-      const steps = stepsOf(id), half = Math.floor((steps.length * run) / (runs + 1)) || 1, from = (await b.st()).time, c0 = b.clicks; let again = false;
-      for (const [n, line] of steps.entries()) {
-        try { await b.do(line); } catch (e) { if (o.shots) await b.shot(`${id}-STUCK`); throw new Stuck(`step ${n + 1} of ${steps.length} "${line}": ${e.message.split('\n')[0]}`); }
-        if (errors(b).length) throw new Stuck(`step ${n + 1} "${line}": the console says ${errors(b)[0].slice(0, 300)}`);
-        if (o.shots) await b.shot(`${id}-${n + 1}-${line}`);
-        if (o.verbose) say(`   ${id} ${n + 1}/${steps.length} ${line}`);
-        // The first moment from the middle on where a person could close the page: not while walking away to the next place.
-        if (!o['no-reload'] && !again && n + 1 >= half && (await b.st()).scene === id) { again = true; try { await reload(b); } catch (e) { throw new Stuck(`closing and opening the page after step ${n + 1} "${line}": ${e.message.split('\n')[0]}`); } }
-      }
-      const s = await b.st(); r.places.push({ id, steps: steps.length, clicks: b.clicks - c0, reloaded: again, seconds: Math.round(s.time - from) }); say(`run ${run}  ${id}  ${steps.length} steps, ${b.clicks - c0} clicks, ${again ? 'closed and opened once' : 'never closed'}. fine`);
-    }
-    at = scenes[scenes.length - 1];
-    // The end of what is built: the closing card, and from there back to the cover.
-    for (let t = 0; !(await b.page.locator('.end-sheet:visible').count()); t++) { if (t > 60) throw new Stuck('the closing card did not come after the last step (g.next() at the way out?)'); await b.step(0.5); }
-    if (o.shots) await b.shot('closing-card');
-    await b.step(1); await b.dom('option:cover'); for (let t = 0; !(await b.page.locator('.cover:visible').count()); t++) { if (t > 60) throw new Stuck('the cover did not come back after the closing card'); await b.step(0.5); }
-    if (errors(b).length) throw new Stuck(`the console says ${errors(b)[0].slice(0, 300)}`);
-    r.ok = true; r.seconds = Math.round((Date.now() - t0) / 1000); say(`run ${run}  from the cover to the closing card and back to the cover, ${b.clicks} real clicks, ${r.seconds} s. FINE`);
-  } catch (e) {
-    r.error = `${at}: ${e instanceof Stuck ? e.message : e.stack.split('\n').slice(0, 2).join(' ')}`; say(`run ${run}  STUCK  ${r.error}`); mail(at, `${r.error.replace(`${at}: `, '')}. Try it: node tools/bot.mjs ${at} --reload --shots /tmp/x`);
+/** One place from its first to its last step. The page is closed and opened again once, from the middle on. */
+async function place(b, id, run) {
+  for (let t = 0; (await b.st()).scene !== id; t++) { if (t > 40) throw new Stuck(`expected to be in ${id}, but the game is in ${(await b.st()).scene}`); await b.step(0.5); }
+  if (!fs.existsSync(playFile(id))) throw new Stuck(`there is no test/play/${id}.txt yet`);
+  const steps = stepsOf(id), half = Math.floor((steps.length * run) / (runs + 1)) || 1, from = (await b.st()).time, c0 = b.clicks; let again = false;
+  for (const [n, line] of steps.entries()) {
+    try { await b.do(line); } catch (e) { if (o.shots) await b.shot(`${id}-STUCK`); throw new Stuck(`step ${n + 1} of ${steps.length} "${line}": ${e.message.split('\n')[0]}`); }
+    if (errors(b).length) throw new Stuck(`step ${n + 1} "${line}": the console says ${errors(b)[0].slice(0, 300)}`);
+    if (o.shots) await b.shot(`${id}-${n + 1}-${line}`);
+    if (o.verbose) say(`   ${id} ${n + 1}/${steps.length} ${line}`);
+    // The first moment from the middle on where a person could close the page: not while walking away to the next place.
+    if (!o['no-reload'] && !again && n + 1 >= half && (await b.st()).scene === id) { again = true; try { await reload(b); } catch (e) { throw new Stuck(`closing and opening the page after step ${n + 1} "${line}": ${e.message.split('\n')[0]}`); } }
   }
-  await b.close(); if (!r.ok) break;
+  const s = await b.st(); say(`run ${run}  ${id}  ${steps.length} steps, ${b.clicks - c0} clicks, ${again ? 'closed and opened once' : 'never closed'}. fine`);
+  return { id, steps: steps.length, clicks: b.clicks - c0, reloaded: again, seconds: Math.round(s.time - from) };
+}
+/** The end of what is built: the closing card, and from there back to the cover. */
+async function end(b) {
+  for (let t = 0; !(await b.page.locator('.end-sheet:visible').count()); t++) { if (t > 60) throw new Stuck('the closing card did not come after the last step (g.next() at the way out?)'); await b.step(0.5); }
+  if (o.shots) await b.shot('closing-card');
+  await b.step(1); await b.dom('option:cover'); for (let t = 0; !(await b.page.locator('.cover:visible').count()); t++) { if (t > 60) throw new Stuck('the cover did not come back after the closing card'); await b.step(0.5); }
+  if (errors(b).length) throw new Stuck(`the console says ${errors(b)[0].slice(0, 300)}`);
+}
+
+for (let run = 1; run <= runs; run++) {
+  const t0 = Date.now(), r = { run, places: [], ok: true, stuck: [] }; result.runs.push(r);
+  let b = await session(null, {}), clicks = 0; build0 = await b.page.evaluate(() => window.__k.postcard().split(' |')[0]);
+  for (const [i, id] of [...scenes, 'the end'].entries()) {
+    try { if (id === 'the end') await end(b); else r.places.push(await place(b, id, run)); } catch (e) {
+      const why = e instanceof Stuck ? e.message : e.stack.split('\n').slice(0, 2).join(' '), who = id === 'the end' ? scenes[scenes.length - 1] : id;
+      r.ok = false; r.stuck.push({ id, why }); say(`run ${run}  STUCK  ${id}: ${why}`); mail(who, `${why}. Try it: node tools/bot.mjs ${who} --reload --shots /tmp/x`);
+      if (!o['go-on'] || i + 1 >= scenes.length) break;
+      // --go-on: the next place from its own door, so that one run finds what is wrong everywhere.
+      clicks += b.clicks; await b.close(); b = await session(scenes[i + 1], {});
+    }
+  }
+  clicks += b.clicks; r.clicks = clicks; r.seconds = Math.round((Date.now() - t0) / 1000); await b.close();
+  if (r.ok) say(`run ${run}  from the cover to the closing card and back to the cover, ${clicks} real clicks, ${r.seconds} s. FINE`); else break;
 }
 if (o.soak && result.ok) {
   const r = spawnSync(process.execPath, [path.join(root, 'tools/soak.mjs'), '--file', file, '--minutes', String(o.soak === true ? 10 : o.soak), '--no-build', '--seed', String(o.seed ?? 1 + Math.floor(Math.random() * 1000))], { encoding: 'utf8', env: process.env });
