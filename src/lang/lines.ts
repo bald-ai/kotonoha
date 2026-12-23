@@ -118,3 +118,20 @@ export function giftTag(kana: string): string {
 export function yoshi(kana: string): string {
   return `${kana}、ヨシ！`;
 }
+
+/** The people, with their names in their own script, and what the name says. All are real names or real words. */
+export const CAST: ReadonlyArray<{ id: string; name: string; romaji: string; says: string }> = [
+  { id: 'koishi', name: '小石', romaji: 'koishi', says: 'small stone' },
+  { id: 'nagi', name: 'なぎ', romaji: 'nagi', says: 'calm water, no wind (凪)' },
+  { id: 'kachi', name: 'かち', romaji: 'kachi', says: 'the sound of his two wooden sticks: kachi, kachi' },
+  { id: 'gama', name: 'がま', romaji: 'gama', says: 'toad' },
+  { id: 'chika', name: 'チカ', romaji: 'chika', says: "a girl's name. チカチカ is also a light that flickers" },
+  { id: 'beru', name: 'ベル', romaji: 'beru', says: 'bell' },
+  { id: 'moka', name: 'モカ', romaji: 'moka', says: 'mocha' },
+  { id: 'karel', name: 'カレル', romaji: 'kareru', says: 'Karel, as in Karel Čapek' },
+  { id: 'noel', name: 'ノエル', romaji: 'noeru', says: 'Noël: Christmas' },
+  { id: 'taro', name: 'タロ', romaji: 'taro', says: 'the most ordinary name for a dog' },
+];
+
+/** The title: "leaves of words". The ノ is katakana, an old-fashioned, elegant way to write の between two kanji. */
+export const TITLE = { text: '言ノ葉', kana: 'ことのは', romaji: 'kotonoha', meaning: 'leaves of words' } as const;
