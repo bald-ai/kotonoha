@@ -66,8 +66,11 @@ export class Game implements GamePort {
     bus.on('use:start', (e) => { if (this.app.ctx?.items.get(e.id)?.def.quiet) return; this.quiet(e.id); });
     bus.on('hover', (e) => {
       if (e.id === null && this.reading) return;
-      if (e.id !== null ? e.id !== this.used : !app.input.locked) this.used = null;
-      this.reading = 0; this.hovered(e.id === this.used ? null : e.id);
+      // With keys or a finger the thing next to her is meant, and that flickers between neighbours: what she has used stays quiet until she has been away from it for a while.
+      if (app.input.byKeys || app.input.touch) { if (e.id !== this.used) { if (this.awayAt < 0) this.awayAt = app.time; } else { if (this.awayAt >= 0 && app.time - this.awayAt > 4) this.used = null; this.awayAt = -1; } }
+      else if (e.id !== null ? e.id !== this.used : !app.input.locked) this.used = null;
+      this.reading = 0; const n = ++this.shows; this.hovered(e.id === this.used ? null : e.id);
+      if (e.id !== null && app.input.touch) void app.script.wait(4.5).then(() => { if (this.shows === n && !this.reading) this.ui.hover(null); }); // nobody pointed at it: it has been read, the picture is hers again
     });
     // Closing the page, or looking at something else: she will stand exactly here when she comes back.
     const leave = () => { if (app.ctx && this.here.scene === app.ctx.id) { this.checkpoint(); store.save(); } };
@@ -300,8 +303,11 @@ export class Game implements GamePort {
   private reading = 0;
   private reads = 0;
   private used: string | null = null;
+  /** Since when the thing next to her is another one than the one she used; -1 = it is not. */
+  private awayAt = -1;
+  private shows = 0;
   /** No card for this thing until she points at it anew. */
-  quiet(id: string): void { this.used = id; this.ui.hover(null); }
+  quiet(id: string): void { this.used = id; this.awayAt = -1; this.ui.hover(null); }
   /** What a card may show about the signs written on something. */
   signs(text: string): SignView[] { const whole = entryOf(text) ? this.lookup(text) : null; if (whole) return [whole]; return signsIn(text).map((c) => this.lookup(c)).filter((v): v is SignView => v !== null); }
   /** Tell the player what a word means now: the label at the thing, the stamp in the book. */
