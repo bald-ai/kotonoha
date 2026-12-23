@@ -274,16 +274,23 @@ class Reading {
     const { ctx, r } = this, { page, hands } = this.s, f = page.layout.foot;
     if (page.name < 0.5) { // her thumb moves, and there is his name
       await ctx.tween(0.5, (k) => hands.thumb(0, k)); audio.sfx('page'); audio.read('from'); await ctx.tween(0.9, (k) => { page.name = k; }, ease.inOut); await ctx.tween(0.4, (k) => { hands.thumb(0, 1 - k); hands.aside = k; });
-      this.over.caption(f.english.length > 1 ? [f.english[0], f.english[1]] : f.english[0]); await ctx.wait(1.4);
+      this.over.caption(f.english.length > 1 ? [f.english[0], f.english[1]] : f.english[0]); await ctx.wait(2.4);
     }
-    r.next = null; await this.anyTouch(); this.over.caption(null); r.hide(); r.cards = false;
+    r.next = null; await this.turnMe(); this.over.caption(null); r.hide(); r.cards = false;
     // over
     audio.sfx('page'); page.backShown = 1; void ctx.tween(0.35, (k) => { hands.away = k * 0.7; hands.thumb(0, k); hands.thumb(1, k); hands.aside = 1 - k; });
     await ctx.tween(1.1, (k) => { page.at.rotation.y = Math.PI * k; page.at.position.z = Math.sin(k * Math.PI) * 1.2; page.belly = 0.9 * (1 - 2 * k); }, ease.inOut);
-    await ctx.tween(0.35, (k) => { hands.away = 0.7 * (1 - k); hands.thumb(0, 1 - k); hands.thumb(1, 1 - k); }); await ctx.wait(1.2);
+    await ctx.tween(0.35, (k) => { hands.away = 0.7 * (1 - k); hands.thumb(0, 1 - k); hands.thumb(1, 1 - k); });
+    // what he wrote himself: nobody clicks that away by accident
+    const g = gift(); await ctx.wait(g.note ? 2.6 + Math.min(7, g.note.length / 17) : g.drawing ? 4.5 : 1.6);
     last.d.times++; last.touch();
-    await this.anyTouch();
+    await this.turnMe();
     if (last.d.again) { last.d.again = false; last.phase = 'home'; await ctx.go('a4s4-home'); } else { last.phase = 'still'; await ctx.go('a4s4', 'still'); }
+  }
+  /** Waits for a touch. When none comes the lower corner lifts now and then, as paper does that would like to be turned. */
+  private async turnMe(): Promise<void> {
+    const { ctx } = this, { page } = this.s; let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; if (t < 8 + n * 6 || this.calm) return; n++; audio.sfx('ear', { gain: 0.3 }); void ctx.tween(1.1, (k) => { page.curl = 0.7 + 1.5 * Math.sin(k * Math.PI) ** 2; }, ease.linear); });
+    await this.anyTouch(); off();
   }
   private anyTouch(): Promise<void> { return new Promise((d) => { this.r.onTouch = () => { this.r.onTouch = null; d(); return true; }; }); }
 }
