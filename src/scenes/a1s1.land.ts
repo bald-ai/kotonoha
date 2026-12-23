@@ -166,6 +166,7 @@ export function distance(n: Nature, word: number): void {
   // Ranges in the haze. From look A they stay below the foot of the mountain.
   n.ridge([-34, -1.5, -120], { seed: 5, w: 110, h: 5.2, word, color: PAL.ridge[2], foot: '#dfe3d6' });
   n.ridge([46, -1.5, -112], { seed: 8, w: 100, h: 7.5, word, color: PAL.ridge[2], foot: '#dfe3d6' });
+  n.ridge([-58, -3.4, -74], { seed: 21, w: 62, h: 15, word, color: PAL.ridge[1], foot: '#d6ded2', trees: 22 });       // closes the picture on the left; outside of look A
   n.ridge([-30, -4.6, -66], { seed: 11, w: 112, h: 6.4, word, color: PAL.ridge[0], foot: '#cfd8cc', trees: 26 });
   n.ridge([54, -3.0, -60], { seed: 14, w: 84, h: 9.0, word, color: PAL.ridge[0], foot: '#cfd8cc', trees: 22 });
   n.cloud([-31, 6.6, -186], { seed: 4, w: 26, word, bars: 2, h: 1.7 });
@@ -215,8 +216,6 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   n.pine([-24.6, G(-24.6, -3.6), -3.6], { seed: 3, h: 9, word: W.ki, lean: 0.1 });
   n.pine([-18.6, G(-18.6, -11.0), -11.0], { seed: 9, h: 3.7, word: W.ki, lean: -0.1 });
   await ctx.breathe();
-  // stones where the brooks go over the edge
-  for (const k of [0, 1, 2] as const) for (const sd of [-1, 1]) { const [fx, fy] = LINES[k][0], hw = fallW(k, fy); n.rock([fx + sd * (hw + 0.14), fy - 0.10, FALLS.z - 0.62], { r: 0.24 + 0.05 * k, seed: 40 + k * 2 + sd, word: W.yama, moss: 0.6 }); }
   // on the brow of the cliff
   for (const [x, z, h] of [[-3.1, -13.0, 2.2], [7.2, -13.6, 3.2], [8.5, -14.6, 4.7], [9.7, -13.7, 3.4], [14.5, -15, 5.0], [16.2, -14, 4.0], [18.6, -15.4, 5.4]] as const) n.cedar([x, brow(x) - 0.1, z], { h, word: W.ki, far: true, seed: Math.round(x * 7 + 60) });
   // maples among them: they burn when the word comes back

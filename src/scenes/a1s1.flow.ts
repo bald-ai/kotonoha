@@ -83,7 +83,7 @@ export class Trailhead {
     // ── two more views. The fox leads her there before it talks about tags
     const bs = LOOK.B, cs = LOOK.C;
     this.look.B = g.look({ id: 'B', at: [AT.lookB[0], AT.lookB[1] + 0.12, AT.lookB[2]], drawn: false, shot: bs, spells: '川', about: { verb: 'look', needs: 'two falls and somebody who sits where the third should be', kanji: 'three falls stand like three strokes' }, fit: { at: [2.2 + 0.97 * 0.115, 2.85 - 0.31 * 0.115, 3 - 14.8 * 0.115], size: 0.966 }, when: free, thing: 'end of the bridge', enter: () => { audio.loop('waterfall', 0.12); } });
-    this.look.C = g.look({ id: 'C', at: [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]) + 0.12, AT.lookC[2]], drawn: false, shot: cs, spells: '木', about: { verb: 'look', needs: 'four pieces of junk wood and one place to stand', kanji: 'they line up as the four strokes of 木' }, fit: { at: pull([11.5, 4.8, -3.42], 1.6), size: 10.396 * 1.6 / 19 }, when: free, thing: 'flat stone by the water', enter: () => this.seeTree(), leave: () => { if (!this.valley.done) void p.hush.to(0, 0.7); } });
+    this.look.C = g.look({ id: 'C', at: [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]) + 0.12, AT.lookC[2]], drawn: false, shot: cs, spells: '木', about: { verb: 'look', needs: 'four pieces of junk wood and one place to stand', kanji: 'they line up as the four strokes of 木' }, fit: { at: pull([11.5, 4.8, -3.42], 1.6), size: 10.396 * 1.6 / 19 }, when: free, thing: 'flat stone at the end of the stepping stones', enter: () => this.seeTree(), leave: () => { if (!this.valley.done) void p.hush.to(0, 0.7); } });
     // ── then three at once, one of them is herself
     this.valley = g.set({
       id: 'valley', when: free,
@@ -283,7 +283,7 @@ export class Trailhead {
     await ctx.cam.play('play', 2.0);
     f.follow(); g.mark('relief');
     g.goal('Three signs, three blank tags. And no way across.');
-    g.nudge('nud.tag', { at: this.scarf, until: () => this.valley.tags.some((t) => t.current()), after: 5 });
+    g.nudge('nud.tag', { until: () => this.valley.tags.some((t) => t.current()), after: 5 });
   }
 
   /** The envelope, once more. He turns it over twice and gives it back upside down. */

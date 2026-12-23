@@ -30,6 +30,8 @@ const GROWN: readonly ((t: number) => number)[] = [
   (t) => 0.30 * (1 - t) + 0.055,
   (t) => 0.31 * (1 - t) + 0.055,
 ];
+/** How far the end of a bough rises when the tree wakes up: it stretches. In metres. */
+const STRETCH = [0.35, 0, 2.3, 2.5] as const;
 /** The stroke as a tube whose every point is `d(t)` metres from the eye. Thickness shrinks with it, so the picture stays. */
 function strand(g: Geo, n: number, d: (t: number) => number, o: { sides?: number; seg?: number; grown?: boolean } = {}): V3[] {
   const seg = o.seg ?? 22, full = curve(treeStroke(n), seg), path = full.map((p, i) => pull(p, d(i / seg))), v0 = g.nv, S = o.sides ?? 9, rough = (t: number) => 1 + 0.05 * Math.sin(t * 31 + n * 2);
@@ -38,7 +40,7 @@ function strand(g: Geo, n: number, d: (t: number) => number, o: { sides?: number
   const all = [beyond(path[0], path[1]), ...path, beyond(path[seg], path[seg - 1])], at = (i: number) => clamp((i - 1) / seg, 0, 1), thick = (i: number) => { const t = at(i); return i === 0 || i === seg + 2 ? 0.02 : PRESS[n](t) * d(t) / 19 * rough(t); };
   g.tube(all, (t) => thick(Math.round(t * (seg + 2))), { sides: S, caps: false });
   // how much the bark has to give, in centimetres + 20, travels in front of the point of uv.y
-  for (let v = v0; v < g.nv; v++) { const i = Math.floor((v - v0) / (S + 1)), t = at(i), give = o.grown ? Math.min(thick(i) - 0.01, (PRESS[n](t) - GROWN[n](t)) * d(t) / 19) : 0; g.uvs[v * 2 + 1] = clamp(g.uvs[v * 2 + 1], 0, 1) * 0.98 + clamp(Math.round((give + 0.2) * 100), 0, 90); }
+  for (let v = v0; v < g.nv; v++) { const i = Math.floor((v - v0) / (S + 1)), t = at(i), give = o.grown ? Math.min(thick(i) - 0.01, (PRESS[n](t) - GROWN[n](t)) * d(t) / 19) : 0; g.uvs[v * 2] = t; g.uvs[v * 2 + 1] = clamp(g.uvs[v * 2 + 1], 0, 1) * 0.98 + clamp(Math.round((give + 0.2) * 100), 0, 90); }
   return path;
 }
 
@@ -53,9 +55,9 @@ const LIVING: readonly ((t: number) => number)[] = [
 ];
 /** The crown: flat clouds one above the other, as the maples stand in old prints. x, y, z, half width, height, leaves. */
 const PADS: readonly (readonly [number, number, number, number, number, number])[] = [
-  [11.7, 11.35, -3.7, 2.35, 1.30, 600], [9.35, 10.15, -3.0, 2.05, 1.10, 470], [14.2, 10.45, -4.7, 2.15, 1.15, 470],
-  [7.35, 8.55, -2.0, 1.95, 1.00, 410], [16.4, 8.95, -5.9, 1.95, 1.00, 400], [11.1, 9.05, -2.0, 1.95, 1.00, 420],
-  [6.75, 6.35, -0.9, 1.55, 0.78, 320], [16.1, 7.45, -7.3, 1.5, 0.75, 280], [7.35, 3.0, -0.4, 0.95, 0.50, 160], [14.9, 3.35, -7.7, 0.95, 0.50, 140],
+  [11.7, 11.35, -3.7, 2.35, 1.30, 580], [9.35, 10.15, -3.0, 2.05, 1.10, 450], [14.2, 10.45, -4.7, 2.15, 1.15, 450],
+  [7.35, 8.65, -2.0, 1.95, 1.00, 390], [16.4, 9.0, -5.9, 1.95, 1.00, 390], [11.1, 9.05, -2.0, 1.95, 1.00, 400],
+  [6.35, 6.75, -0.9, 1.65, 0.82, 330], [16.6, 7.35, -7.3, 1.6, 0.80, 290], [7.0, 5.0, -0.4, 1.55, 0.74, 300], [15.2, 5.75, -7.7, 1.5, 0.72, 270],
 ];
 
 export interface Tree {
@@ -74,10 +76,10 @@ export interface Tree {
 export function tree(ctx: SceneCtx, word: number): Tree {
   // Dead wood is plain black ink in every state. As she brushes, life runs into it stroke by stroke: bark, and a thread of light along its edge.
   const alive = { value: new Float32Array(4) }, grow = { value: 0 }, twig = { value: 0 };
-  const BARK = `C = mix(C, mix(vec3(.40, .26, .21), vec3(.66, .47, .35), smoothstep(.42, .70, texture(uPaperT, vec2(uv.x * .16 + W.y * .05, fract(uv.y) * 1.3)).a)), al);`;
+  const BARK = `C = mix(C, mix(vec3(.40, .26, .21), vec3(.66, .47, .35), smoothstep(.42, .70, texture(uPaperT, vec2(uv.x * 1.2 + W.y * .05, fract(uv.y) * 1.3)).a)), al);`;
   const wood = (n: number) => ctx.own(worldMaterial({
-    uniforms: { uAlive: alive, uGrown: grow }, head: 'uniform float uAlive[4]; uniform float uGrown;',
-    vert: 'wp -= n * (floor(uv.y) * .01 - .2) * uGrown;', surface: `float al = uAlive[${n}]; ${BARK}`,
+    uniforms: { uAlive: alive, uGrown: grow }, head: 'uniform float uAlive[4]; uniform float uGrown;', // uv: along the stroke 0..1, across + what the bark gives
+    vert: `wp -= n * (floor(uv.y) * .01 - .2) * uGrown; ${STRETCH[n] ? `{ float q = ${n === 0 ? 'abs(uv.x * 2. - 1.)' : 'uv.x'}; wp.y += uGrown * ${STRETCH[n].toFixed(2)} * q * q; }` : ''}`, surface: `float al = uAlive[${n}]; ${BARK}`,
   }));
   // the trunk is always there: a dead mast with a few roots
   const t = ctx.geo(31);
@@ -104,7 +106,7 @@ export function tree(ctx: SceneCtx, word: number): Tree {
     b.group(() => { S[n] = strand(b, n, LIVING[n], { sides: 9, seg: 26, grown: true }); }, { id });
     pieces.push(ctx.prop(p, { material: m })); const q = ctx.prop(b, { material: m }); q.visible = false; boughs.push(q);
   }
-  const top = pull(treeStroke(1)[0], sway(0)), on = (n: number, k: number): V3 => S[n][Math.round(k * (S[n].length - 1))];
+  const top = pull(treeStroke(1)[0], sway(0)), on = (n: number, k: number): V3 => { const p = S[n][Math.round(k * (S[n].length - 1))], q = n === 0 ? Math.abs(k * 2 - 1) : k; return [p[0], p[1] + STRETCH[n] * q * q, p[2]]; };
 
   // twigs: they run out of the boughs like lines out of a brush
   const w = ctx.geo(44); w.paint({ kind: 'matte', color: BLACK, word: CH_ALWAYS, line: 'thin' });
