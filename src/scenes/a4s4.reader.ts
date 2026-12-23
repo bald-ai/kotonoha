@@ -64,8 +64,14 @@ export class Reader {
   /** The slip for one word. */
   show(w: Word, pinned: boolean): void {
     if (this.cardOf === w && this.pinned === pinned) return;
-    this.cardOf = w; this.pinned = pinned; const v = this.ctx.player.pos.clone(), o = { x: 0, y: 0 }; this.page.point(w.x0 - 0.35, (w.y0 + w.y1) / 2, v); this.ctx.cam.project(v.x, v.y, v.z, o);
-    this.over.card({ at: o, base: w.text, ruby: w.ruby, kana: w.kana, romaji: w.romaji, meaning: w.gloss, giver: giverOf(w) });
+    this.cardOf = w; this.pinned = pinned;
+    this.over.card({ at: this.place(w), base: w.text, ruby: w.ruby, kana: w.kana, romaji: w.romaji, meaning: w.gloss, giver: giverOf(w) });
+  }
+  /** Where the slip stands (middle and foot of it, pixels): over the page, above its column, so that it hides no writing. Where there is no sky above the page, beside the word. */
+  private place(w: Word): { x: number; y: number } {
+    const { page } = this, em = typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 16, W = this.ctx.app.width, to = (x: number, y: number): readonly [number, number] => { const p = this.at({ x0: x, x1: x, y0: y, y1: y })!; return p; };
+    const top = to((w.x0 + w.x1) / 2, 0); if (top[1] > em * 6.4) return { x: top[0], y: top[1] + em * 0.5 };
+    const r = to(w.x0, (w.y0 + w.y1) / 2), l = to(w.x1, (w.y0 + w.y1) / 2), half = em * 9; return { x: r[0] + half * 2 < W ? r[0] + half : l[0] - half, y: r[1] + em * 3.4 };
   }
   hide(): void { if (this.cardOf) { this.cardOf = null; this.pinned = false; this.over.card(null); } }
 }

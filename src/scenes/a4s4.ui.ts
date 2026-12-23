@@ -19,7 +19,7 @@ const CSS = `
 .fin-touch{cursor:var(--cur-pointer,pointer)!important}
 .fin-open{cursor:${PALM}!important}
 .fin-cred{position:absolute;pointer-events:none;color:#fdf1d6;opacity:0;transform:translateY(.5em);transition:opacity .55s,transform 1.1s;z-index:4;text-align:left;line-height:1.24;text-shadow:0 0 .55em rgb(9 14 40/.9),0 0 1.5em rgb(9 14 40/.7)} .fin-cred.on{opacity:1;transform:none}
-.fin-cred-name{display:block;margin:0 0 .28em -.1em;filter:drop-shadow(0 0 .35em rgb(9 14 40/.8))} .fin-cred-name .ink-word{display:flex;gap:.02em} .fin-cred-text{font-size:1em} .fin-cred.big .fin-cred-text{font-size:1.5em;margin-top:1.4em}
+.fin-cred-name{display:block;margin:0 0 .28em -.1em;filter:drop-shadow(0 0 .35em rgb(9 14 40/.8))} .fin-cred-name .ink-word{display:flex;gap:.02em} .fin-cred-text{font-size:1em;text-wrap:balance} .fin-cred.big .fin-cred-text{font-size:1.5em;margin-top:1.4em}
 .fin{position:absolute;pointer-events:none;font-family:var(--print,Georgia,serif);color:#f6ecd6;opacity:0;transition:opacity .7s;z-index:4}
 .fin.on{opacity:1}
 .fin-cap{left:0;right:0;bottom:2.1vh;text-align:center;font-size:clamp(15px,2.75vh,46px);line-height:1.25;text-shadow:0 0 .5em rgba(8,12,34,.95),0 0 1.4em rgba(8,12,34,.9),0 .06em .1em rgba(8,12,34,.9);padding:0 6vw}

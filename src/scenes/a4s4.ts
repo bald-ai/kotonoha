@@ -37,7 +37,7 @@ export const CAMS = {
   doubt2: { look: [SPOT[0] + 0.52, 0.0, Z - 0.03], yaw: -8, pitch: 33, fov: 22, frame: [2.55, 1.43], parallax: 0.1 },
   give: { look: [HER[0] + 0.45, 0.66, Z - 0.1], yaw: 0, pitch: 7, fov: 24, frame: [4.0, 2.25], parallax: 0.3 },
   /** A letter in the snow, and small behind it the fire. */
-  still: { look: [SPOT[0] - 0.13, 0.34, Z - 0.25], yaw: 0, pitch: 11, fov: 27, frame: [2.30, 1.29], parallax: 0.2 },
+  still: { look: [SPOT[0] - 0.13, 0.20, Z - 0.25], yaw: 0, pitch: 11, fov: 27, frame: [2.44, 1.37], parallax: 0.2 },
   all2: { look: [-0.70, 0.85, 3.4], yaw: 0, pitch: 9, fov: 26, frame: [5.8, 3.26], parallax: 0.4 },
 } satisfies Record<string, Shot>;
 

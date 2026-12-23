@@ -28,6 +28,7 @@ import { worldMaterial } from '../core/materials';
 import { drawNote } from '../ui/pad';
 import { el } from '../ui/dom';
 import { FONT_CREDIT } from '../ui/fonts';
+import { onKeys } from '../ui/desk';
 import { inkWord } from '../ui/later';
 import { AnswerSheet } from './a4s4.answer';
 import { farVillage, TOP, type Far } from './a4s4.far';
@@ -120,7 +121,7 @@ class Home {
   private write_(name: string | null, text = '', big = false): void {
     const { ctx } = this; if (this.cred) { const e = this.cred; this.cred = null; e.classList.remove('on'); ctx.app.script.after(0.7, () => e.remove()); } if (name === null) return;
     const W = ctx.app.width, H = ctx.app.height, a = this.px([-5.3, 6.6, -2.3]), b = this.px([-0.70, 3.6, -2.3]), narrow = W < H * 1.05 || W < 620, w = narrow ? W * 0.86 : b.x - a.x, x = narrow ? W * 0.07 : a.x, y = narrow ? H * 0.06 : a.y, unit = w / 4.6, n = [...name].length, size = Math.min(unit * 1.02, (w * 0.94) / Math.max(1, n));
-    const e = el('div', `fin-cred${big ? ' big' : ''}`); e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;font-size:${Math.max(15, unit * 0.30)}px`; if (name) { const q = el('div', 'fin-cred-name'); q.append(inkWord(name.replace(/ /g, ''), size, { color: '#fff2d2', thirst: 0.35, seed: 5 + (this.line ?? 0) * 3 })); e.append(q); } e.append(el('div', 'fin-cred-text it', text)); ctx.app.ui.append(e); this.cred = e; ctx.app.script.after(0.04, () => e.classList.add('on'));
+    const e = el('div', `fin-cred${big ? ' big' : ''}`); e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;font-size:${Math.max(16, unit * 0.36)}px`; if (name) { const q = el('div', 'fin-cred-name'); q.append(inkWord(name.replace(/ /g, ''), size, { color: '#fff2d2', thirst: 0.35, seed: 5 + (this.line ?? 0) * 3 })); e.append(q); } e.append(el('div', 'fin-cred-text it', text)); ctx.app.ui.append(e); this.cred = e; ctx.app.script.after(0.04, () => e.classList.add('on'));
   }
 
   // ───────────────────────────────────────── the quiet screen: what answers a touch
@@ -201,7 +202,7 @@ class Home {
     const { ctx } = this, cv = ctx.app.canvas, on = (k: 'pointermove' | 'pointerdown', f: (e: PointerEvent) => void): void => { cv.addEventListener(k, f, { passive: true }); ctx.own({ dispose: () => cv.removeEventListener(k, f) }); };
     on('pointermove', (e) => { this.x = e.clientX; this.y = e.clientY; this.moved = true; });
     on('pointerdown', (e) => { if (e.button > 0) return; this.x = e.clientX; this.y = e.clientY; this.moved = true; this.press(this.x, this.y); });
-    const keys = (e: KeyboardEvent): void => { if (e.code === 'Escape' && this.zoomed) { void this.zoom(0); return; } if (/^(Space|Enter|NumpadEnter|KeyE|ArrowRight)$/.test(e.code) && !e.repeat && this.next) this.next(); else if (e.code === 'Escape' && !this.busy && this.now !== 'window' && this.now !== 'credits') this.title(); }; window.addEventListener('keydown', keys); ctx.own({ dispose: () => { window.removeEventListener('keydown', keys); cv.classList.remove('fin-touch'); this.write_(null); } });
+    const back = onKeys((e) => { if (e.code !== 'Escape' || !this.zoomed) return false; void this.zoom(0); return true; }), keys = (e: KeyboardEvent): void => { if (/^(Space|Enter|NumpadEnter|KeyE|ArrowRight)$/.test(e.code) && !e.repeat && this.next) this.next(); }; window.addEventListener('keydown', keys); ctx.own({ dispose: () => { back(); window.removeEventListener('keydown', keys); cv.classList.remove('fin-touch'); this.write_(null); } });
     ctx.onUpdate(() => { if (!this.moved) return; this.moved = false; if (this.zoomed) { this.card(this.leaf(this.x, this.y)); cv.classList.add('fin-touch'); return; } const h = this.pick(this.x, this.y); if (h !== this.hover) { this.hover?.near?.(false); this.hover = h; h?.near?.(true); } cv.classList.toggle('fin-touch', !!h || !!this.next); });
   }
   private pick(x: number, y: number): Hot | null {
