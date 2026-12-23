@@ -5,7 +5,6 @@
 import type { SceneCtx } from '../core/scene';
 import type { Spot } from '../core/actor';
 import { audio } from '../audio/index.ts';
-import { bus } from '../core/events';
 import { game, stage, type Stage, type Voice } from '../game';
 import { store } from '../core/store';
 import type { Courier } from '../chars';
@@ -102,7 +101,7 @@ export class Market implements Pack {
   /** A word of the scene is given back: channel, save, music. */
   give(word: string, at: V3, o: { seconds?: number; reach?: number } = {}): Promise<void> { return this.ctx.name(word, at, o); }
   /** A small print for her notebook: what is on the screen right now. */
-  print(id: string, caption: string, take = true): void { if (!game.shots.some((x) => x.id === id)) game.shots.push({ id, caption }); if (take) bus.emit('picture', { id }); }
+  print(id: string, caption: string, take = true): void { game.keep(id, caption, take); }
   on(x: number, z: number): V3 { return [x, land(x, z), z]; }
   goTo(to: V2 | V3, face?: Spot | number): Promise<boolean> { return this.her.walkTo(to as Spot, face === undefined ? {} : { face }); }
 }

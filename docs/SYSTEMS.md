@@ -53,6 +53,8 @@ After a reload she already stands at her last checkpoint when `start()` runs. If
 | First-time help | `g.nudge('nud.tag', { draw: 'click', at, until: () => … })` | Not shown when she has already done it |
 | Joining in the hand | `game.openJoining()`, `g.onJoin((char) => …)` | Drop one leaf on another |
 | Goal | `g.goal('Find a way across.')` | For the book |
+| Picture | `g.keep('nagi')` | A small print of what is on the screen now, in her notebook. Caption `pic.nagi.a` of the story; it corrects itself to `.b` when she knows what Tegami is. Or your own text as second argument |
+| Footsteps | `stage(ctx, { ground: 'stone' })` or `(x, z) => 'wood'` | Paper until the ground has its colour, snow in snow. People: `gama.surface = 'wood'` |
 | Fox | `g.fox.sit(at)`, `.follow()`, `.sleep(at)`, `.do('sneeze')`, `.hide()`, `.show(at)` | |
 | Own puzzle for the fox | `g.hint({ id, open, look, think?, show? })` | |
 | On | `g.next()` | The next place that exists |

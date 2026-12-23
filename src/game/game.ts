@@ -225,9 +225,17 @@ export class Game implements GamePort {
     if (c && !placeDef(c.id)) l.push({ place: this.placeId(c), title: c.def.title ?? c.id, act: 1 });
     return this.lex.book(l);
   }
-  pictures() { return this.shots; }
-  /** Small prints for the book: game.shots.push({ id, caption }). */
-  readonly shots: { id: string; caption: string; was?: string }[] = [];
+  /** Small prints in the notebook. A caption is a text, or the name of a pair of lines: 'nagi' says pic.nagi.a, and pic.nagi.b once she knows what Tegami is. */
+  pictures() {
+    const told = !this.lex.isSecret('tegami');
+    return this.prints.map(({ id, text }) => { const a = `pic.${text}.a`, b = `pic.${text}.b`; return !hasStr(a) ? { id, caption: text } : told && hasStr(b) ? { id, caption: str(b), was: str(a) } : { id, caption: str(a) }; });
+  }
+  private get prints(): { id: string; text: string }[] { return store.section('prints', () => ({ list: [] as { id: string; text: string }[] })).list; }
+  /** Keep the picture that is on the screen now. Once per id. take = false: only the caption, the picture was taken before. */
+  keep(id: string, text: string, take = true): void {
+    if (this.prints.some((p) => p.id === id)) return;
+    this.prints.push({ id, text }); store.touch(); bus.emit('book:changed'); if (take) bus.emit('picture', { id });
+  }
   envelope(): string { return String(store.get('envelope') ?? ''); }
   goal(): string | null { return this.goalText; }
   setGoal(text: string | null): void { if (text === this.goalText) return; this.goalText = text; this.ui.goal(text); }

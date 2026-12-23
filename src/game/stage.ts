@@ -362,6 +362,8 @@ export class Stage {
     })();
   }
   goal(text: string | null): void { game.setGoal(text); }
+  /** A small print of what is on the screen now, for the notebook. g.keep('nagi') has the caption pic.nagi.a of the story, which corrects itself later. */
+  keep(name: string, caption = name): void { game.keep(`${this.ctx.id}.${name}`, caption); }
   card(): Promise<void> { return game.card(); }
   /** On to the next place that exists (docs: src/game/climb.ts). */
   next(spawn?: string): Promise<void> { return game.next(spawn); }

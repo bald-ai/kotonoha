@@ -138,6 +138,8 @@ export class Lexicon {
   met(key: string): boolean { const d = this.d; return !!d.signs[key] || !!d.words[hasEntry(key) ? entry(key).id : (this.pick(key)?.id ?? '')]; }
   /** From the Elders on, Tegami is a word like any other. */
   unlock(id: string): void { if (!this.d.open.includes(id)) { this.d.open.push(id); this.touch(); } }
+  /** Is this word still only a name to her? */
+  isSecret(id: string): boolean { return this.hidden(id); }
   private hidden(id: string): boolean { return SECRET.has(id) && !this.d.open.includes(id); }
   private linked(e: Entry): boolean { const r = this.d.words[e.id]; return !!r?.k && !!r.m; }
   /** Which word is written like this? Among words spelled the same, the one she knows, then the one she has met. */
