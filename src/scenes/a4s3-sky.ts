@@ -148,6 +148,8 @@ export class Sky {
   private turn = 0;
   /** Picture heights per degree of looking down, and where the edge of the clouds stands when the camera looks straight ahead. */
   lift = { at0: 0.215, per: 0.0300 };
+  /** How much the way of the camera since its last cut moves the backdrop. Before the cut to IV-4 it runs to 0: a cut forgets that way, and the moon must not jump. */
+  pan = 1;
 
   constructor(readonly ctx: SceneCtx) {
     const v4 = () => ({ value: new Vector4() }), v3 = () => ({ value: new Vector3() });
@@ -165,7 +167,7 @@ export class Sky {
   /** The backdrop goes with the camera, a little slower than the world. */
   private follow = (dt: number): void => {
     const c = this.ctx.cam, f = c.fwd, D = 180 / Math.PI, pitch = Math.asin(Math.max(-1, Math.min(1, -f.y))) * D, yaw = Math.atan2(-f.x, -f.z), k = 0.5 / Math.tan((c.cam.fov / D) / 2);
-    this.view.x = Math.max(-1.2, Math.min(1.2, (yaw - Sky.YAW0) * k * 0.55)) - c.panX * 0.10; this.view.y = Math.max(this.lift.at0 + this.lift.per * pitch, this.brink(k) + 0.045); this.view.z = Math.max(0.6, Math.min(1.2, c.cam.fov / 28)); this.view.w = Sky.drift += dt * 0.0045;
+    this.view.x = Math.max(-1.2, Math.min(1.2, (yaw - Sky.YAW0) * k * 0.55)) - c.panX * 0.10 * this.pan; this.view.y = Math.max(this.lift.at0 + this.lift.per * pitch, this.brink(k) + 0.045); this.view.z = Math.max(0.6, Math.min(1.2, c.cam.fov / 28)); this.view.w = Sky.drift += dt * 0.0045;
   };
   /** Paint the front: 0 = ink drawing, 1 = everything has its colour. */
   wet(k: number, tint = 1): void { const f = this.u.uFront.value as Vector4; f.z = k >= 1 ? 9 : k <= 0 ? -3 : k * 2.6 - 0.02; f.w = tint; }

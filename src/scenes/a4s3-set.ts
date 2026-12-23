@@ -178,7 +178,7 @@ export class Fireside {
   /** The plank lies on its two stones. */
   layPlank(): void { const m = this.plank; m.visible = true; m.position.set(PLANK.mid[0], PLANK_Y, PLANK.mid[2]); m.rotation.set(0, PLANK.yaw, 0); }
   /** Everything as it stands when the first hand has written the first tag. */
-  presentsOpen(): void { this.openTin('nagi', 1); this.openTin('beru', 1); this.seat(this.mum.mesh, polar(-53, 1.93, RING.h), 118 * D); }
+  presentsOpen(): void { this.openTin('nagi', 1); this.openTin('beru', 1); this.seat(this.mum.mesh, polar(-53, 1.93, RING.h), 0); }
   hideAll(ids: readonly string[]): void { for (const id of ids) { const p = this.pieces.get(id); p.show = 0; p.where = 'gone'; p.dirty = true; } }
 }
 
@@ -200,9 +200,14 @@ export function endState(f: Fireside): void {
   tagFull(f);
   three.all((e) => { e.settle('sit' as never); e.cutNow = true; });
 }
+/** The slats stand apart, て over 手 and かみ over 紙. k: 0 = side by side, 1 = apart. */
+export function apart(f: Fireside, k: number): void {
+  const x = [-0.060, 0.035, 0.060], c = Math.cos(RACK.yaw), s = Math.sin(RACK.yaw);
+  for (const [i, id] of (['te', 'ga', 'mi3'] as const).entries()) { const p = f.pieces.get(id), b = fitting('slat', i, 3).at; p.pos.set(b[0] + x[i] * k * c, b[1], b[2] - x[i] * k * s); p.dirty = true; }
+}
 /** て · かみ on the stones 手 and 紙, テガミ above them. They stand next to each other and do not join. */
 export function tagFull(f: Fireside): void {
-  const p = f.pieces; f.fit('te', 'slat', 0, 3); p.write(p.get('ga'), 'か'); f.fit('ga', 'slat', 1, 3); f.fit('mi3', 'slat', 2, 3);
+  const p = f.pieces; f.fit('te', 'slat', 0, 3); p.write(p.get('ga'), 'か'); f.fit('ga', 'slat', 1, 3); f.fit('mi3', 'slat', 2, 3); apart(f, 1);
   f.fit('te2', 'lamp', 0, 3); f.fit('ga2', 'lamp', 1, 3); f.fit('mi4', 'lamp', 2, 3); f.ctx.reveal.set(CHAN.lit, 1); f.fit('hand', 'stone', 0, 2); f.fit('paper', 'stone', 1, 2);
 }
 export async function eldersEnd(ctx: SceneCtx): Promise<Fireside> { const f = await fireside(ctx); endState(f); return f; }

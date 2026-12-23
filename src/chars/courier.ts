@@ -319,7 +319,11 @@ export class Courier extends Performer<J, CourierAct> {
     if (this.base === 'sit' || this.base === 'sleep' || this.base === 'write') if (this.gait > 0.05) this.settle('stand');
   }
 
-  override place(...a: Parameters<Performer<J, CourierAct>['place']>): this { super.place(...a); if (this.scarf) { this.after(0); this.scarf.reset(); this.scarf.place(this.pos, this.yaw, this.scale); } return this; }
+  override place(...a: Parameters<Performer<J, CourierAct>['place']>): this {
+    const { x, z } = this.pos, yaw = this.yaw; super.place(...a);
+    if (this.scarf) { this.after(0); if (Math.hypot(this.pos.x - x, this.pos.z - z) > 0.05 || Math.abs(this.yaw - yaw) > 0.1) this.scarf.reset(); this.scarf.place(this.pos, this.yaw, this.scale); } // put down where she already stands (a cut to the same picture): the cloth goes on moving
+    return this;
+  }
 
   protected override after(dt: number): void {
     const s = this.scarf, k = this.scale;

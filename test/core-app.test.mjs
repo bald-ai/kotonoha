@@ -116,6 +116,12 @@ test('a place that is left in the middle of a cutscene: skipping does nothing in
   await s.go('example'); await s.walk(0.2); const t = app.time, n = said('cutscene').length; await app.skip(); assert.ok(app.time - t < 0.5, `${app.time - t} s passed`); assert.equal(said('cutscene').at(-1).on, false); assert.equal(said('cutscene').length, n); assert.deepEqual(app.state().locked, []);
 });
 
+test('a cut leaves the last picture on the screen until the next place can be drawn', async () => {
+  await s.go('example'); await s.walk(0.3); const f = app.pipe.finish; let closed = 0, open = 0; app.pipe.finish = function (...a) { if (app.cover >= 1) closed++; else open++; return f.apply(this, a); };
+  await s.go('small', undefined, { cut: true }); assert.equal(closed, 0); await s.walk(0.1); assert.ok(open > 0); assert.equal(app.cover, 0);
+  await s.go('example'); assert.equal(closed, 1); app.pipe.finish = f; // through the ink the closed page is painted, once
+});
+
 test('what a place reports ends with the place', async () => {
   await s.go('small'); app.report('here', () => 1); assert.equal(app.state().here, 1); await s.go('example'); assert.equal(app.state().here, undefined);
 });

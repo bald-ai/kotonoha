@@ -447,7 +447,7 @@ export class App {
   }
   /**
    * Close the ink, swap the scene, open the ink.
-   * cut: no ink. ink: 0 = paper, 1 = black ink. backdrop: only show it (title screen); the scene starts when begin() is called.
+   * cut: no ink, the last picture stays until the first one of the next place is ready. ink: 0 = paper, 1 = black ink. backdrop: only show it (title screen); the scene starts when begin() is called.
    */
   async go(id: string, spawn?: string, how: { ink?: number; cut?: boolean; backdrop?: boolean } = {}): Promise<void> {
     if (this.busy) return;
@@ -459,7 +459,9 @@ export class App {
       w.z = how.ink ?? (this.mood.num('night') > 0.5 ? 1 : 0); w.y = 0.5 + (this.frames % 7) * 0.9; w.w = (this.frames % 13) * 0.077;
       if (this.ctx && !cut) await this.script.tween(0.75, (k) => { w.x = k; }, ease.soft);
       w.x = 1;
-      if (from) { this.retier(); this.remember(); } else this.recall();
+      // A cut has nothing to hide behind: the last picture stays on the screen (same size, no closed ink page) until the next place can be drawn.
+      if (how.cut && this.ctx) this.coveredAt = this.pipe.screen.x * 1e5 + this.pipe.screen.y;
+      if (from) { if (!how.cut) this.retier(); this.remember(); } else this.recall();
       const next = await this.build(id, 14);
       this.mark(`${id} built`);
       const old = this.ctx; this.ctx = null;

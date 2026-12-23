@@ -24,7 +24,7 @@ import { lerp, type V3 } from '../kit/geo';
 import type { Elder } from './a4s3-cast';
 import { ditchAt, GATE, land, PLANK, POOL_Y, polar, RACK, RING, SEATS, SPRING, DITCH, type Who } from './a4s3-place';
 import { teach, type Piece } from './a4s3-pieces';
-import { BESIDE, CHAN, hollow, KETTLE, PLANK_Y, POLE_AT, SACK, tagFull, TENT_AT, type Fireside } from './a4s3-set';
+import { apart, BESIDE, CHAN, hollow, KETTLE, PLANK_Y, POLE_AT, SACK, tagFull, TENT_AT, type Fireside } from './a4s3-set';
 import { Cuts, fitting, RACK_STAND, TIN, type TinName } from './a4s3-things';
 
 type Kind = 'stone' | 'slat' | 'lamp';
@@ -586,7 +586,7 @@ export class Evening {
     void this.cam('ring', 1.5); for (const id of ['dog', 'paper', 'flower', 'water2', 'hand', 'heart', 'fire2']) { const p = P.get(id); p.set({ at: [t.koishi.pos.x, 0.6, t.koishi.pos.z + 0.2], size: 0.3 }); p.show = 1; p.where = 'busy'; void P.fly(p, p.home, 0.6, 0.7).then(() => { p.where = 'home'; audio.sfx('stamp', { gain: 0.4, pitch: -2 }); }); await ctx.wait(0.16); } await ctx.wait(0.7);
   }
   /** The slats stand apart: て, and かみ. */
-  private apart(k: number): void { const P = this.f.pieces, x = [-0.060, 0.035, 0.060], c = Math.cos(RACK.yaw), s = Math.sin(RACK.yaw); for (const [i, id] of (['te', 'ga', 'mi3'] as const).entries()) { const p = P.get(id), b = fitting('slat', i, 3).at; p.pos.set(b[0] + x[i] * k * c, b[1], b[2] - x[i] * k * s); p.dirty = true; } }
+  private apart(k: number): void { apart(this.f, k); }
   /** Two drops of rain, for the last time. */
   private async shake(): Promise<void> {
     const { ctx, f, g } = this, P = f.pieces, p = P.get('ga');
@@ -613,12 +613,16 @@ export class Evening {
     if (a.glyph !== '手') { this.misses++; await this.show(async () => { audio.sfx('clap', { pitch: -2, gain: 0.5 }); void ctx.tween(0.5, (k) => { for (const [i, p] of slats.entries()) { p.pos.y = fitting('slat', i, 3).at[1] + Math.abs(Math.sin(k * Math.PI * 2)) * 0.16 * (1 - k * 0.5); p.dirty = true; } }, ease.linear).then(() => this.apart(1)); await ctx.wait(0.6); this.slots.clear(); void P.back(a, 0.6); await P.back(b, 0.7); this.keep(); }); return; }
     await this.leave();
   }
+  /** The fox lies exactly where IV-4 finds him: he always stops a hand's breadth early, the rest he slides while the camera moves. */
+  private async foxHome(): Promise<void> {
+    const { ctx, g } = this, b = g.fox.body, [x, , z] = LAST.fox; if (Math.hypot(b.pos.x - x, b.pos.z - z) > 0.5) await g.fox.sit([x, z], { pose: 'lie' });
+    const x0 = b.pos.x, z0 = b.pos.z; void b.turnTo(LAST.foxYaw); await ctx.tween(0.9, (k) => { b.pos.x = lerp(x0, x, k); b.pos.z = lerp(z0, z, k); }, ease.inOut); b.settle('lie');
+  }
   /** All three fittings are full. The two stones stand next to each other and do not join. The small stone looks up. */
   private async leave(): Promise<void> {
     const { ctx, f, g, her } = this, t = f.three;
     await this.show(async () => {
-      g.mark('done'); this.slots.clear(); store.set('a4s3.at', ''); g.fox.settle('lie'); for (const id of ['dog', 'flower', 'water2', 'heart', 'fire2']) void f.pieces.grow(f.pieces.get(id), 0, 0.5); void her.walkTo(LAST.her, { face: LAST.herYaw }); { const b = g.fox.body; if (Math.hypot(b.pos.x - LAST.fox[0], b.pos.z - LAST.fox[2]) > 0.5) void g.fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' }); void b.turnTo(LAST.foxYaw); } void this.cam('rack', 2.6); await ctx.wait(2.4); t.koishi.lookAt([RACK.at[0], 1.0, RACK.at[2]]); void t.koishi.play('look'); await ctx.wait(1.2);
-      g.fox.body.settle('lie');
+      g.mark('done'); this.slots.clear(); store.set('a4s3.at', ''); g.fox.settle('lie'); for (const id of ['dog', 'flower', 'water2', 'heart', 'fire2']) void f.pieces.grow(f.pieces.get(id), 0, 0.5); void her.walkTo(LAST.her, { face: LAST.herYaw }); const lies = this.foxHome(); void this.cam('rack', 2.6); void ctx.tween(2.6, (k) => { f.place.sky.pan = 1 - k; }, ease.soft); await ctx.wait(2.4); t.koishi.lookAt([RACK.at[0], 1.0, RACK.at[2]]); void t.koishi.play('look'); await ctx.wait(1.2); await lies;
     });
     // IV-4 goes on in the same picture
     void (game.have.includes('a4s4') ? ctx.app.go('a4s4', 'word', { cut: true }) : game.next());
