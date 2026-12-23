@@ -64,7 +64,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   paw: { look: [lx - 0.86, ly + 1.20, lz], yaw: -3, pitch: 5, fov: 20, frame: [3.9, 2.19], parallax: 0.5, tall: { frame: [2.9, 4.3] } },
   night: { look: [-2.4, 5.2, -3], yaw: -6, pitch: 10, fov: 20, frame: [50, 28.1], tall: { frame: [44, 60], look: [-5, 5, -3] } },
   ride: { look: [lx, ly + 1.75, lz], yaw: -10, pitch: 12, fov: 20, frame: [20, 11.25], follow: 1, dead: [0, 0], tall: { frame: [11, 16] } },
-  river: { look: [-8.2, -4.9, -8], yaw: -8, pitch: 25, fov: 24, frame: [31.4, 17.7] },
+  river: { look: [-8.2, -4.9, -8], yaw: -8, pitch: 25, fov: 24, frame: [31.4, 17.7], tall: { look: [-10.6, -6.6, -10], frame: [19.5, 33] } },
   moon: { look: [9.6, 8.25, -1.4], yaw: 5, pitch: 11, fov: 20, frame: [18, 10.1], follow: 0.35, limit: [7.9, -2.2, 11.2, -0.8], tall: { frame: [11, 16], follow: 0.9, limit: [4, -3, 15, 0] } },
   /** where she reads alone: lever, machine, Beru, hut */
   stage: { look: [11.0, 7.32, -1.6], yaw: 2, pitch: 8, fov: 20, frame: [7.1, 4.0], follow: 0.22, limit: [10.6, -1.9, 11.5, -1.2], tall: { frame: [4.6, 6.8], follow: 0.9, limit: [9.2, -2, 12.6, -1] } },
@@ -76,7 +76,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   cabin2: { look: [DOCK2.at[0], DOCK2.at[1] + 1.58, DOCK2.at[2]], ...INSIDE },
   /** two faces at the front window, on the way up */
   faces: { look: [DOCK2.at[0], DOCK2.at[1] + 1.42, DOCK2.at[2] + 0.1], yaw: 72, pitch: 3, fov: 20, frame: [2.4, 1.35], follow: 1, dead: [0, 0], parallax: 0.4, tall: { frame: [2.0, 2.9] } },
-  yama: { look: [25.5, 7, -30], yaw: -10, pitch: 4, fov: 20, frame: [82, 46.1], tall: { frame: [46, 68] } },
+  yama: { look: [25.5, 7, -30], yaw: -10, pitch: 4, fov: 20, frame: [82, 46.1], tall: { look: [40.6, 16.2, 4], frame: [45, 75] } },
   up: { look: [23, 11.6, -14], yaw: -10, pitch: 5, fov: 20, frame: [46, 25.9], tall: { frame: [34, 50] } },
 };
 export const spawns = { start: { at: [-29.4, 0, 2.3] as V3, yaw: 90 }, moon: { at: [4.6, 6, 1.2] as V3, yaw: 60 } };
