@@ -10,7 +10,7 @@ import { MOODS } from '../core/mood';
 import { store } from '../core/store';
 import { game, stage, type Stage } from '../game';
 import { ink } from '../ink/app';
-import { len2, type V3 } from '../kit/geo';
+import { len2, type V2, type V3 } from '../kit/geo';
 import type { Face } from '../kit/arch';
 import { LETTER } from '../lang';
 import type { NavPiece } from '../core/nav';
@@ -259,13 +259,15 @@ export class Play {
     });
   }
 
+  /** She makes room and watches. */
+  private async aside(to: V2, watch: V2): Promise<void> { const p = this.ctx.player; if (is.rest || len2(p.pos.x - to[0], p.pos.z - to[1]) > 3) return; await p.walkTo([to[0], 0, to[1]], { speed: 1.5 }); if (!is.rest) await p.turnTo(Math.atan2(watch[0] - p.pos.x, watch[1] - p.pos.z)); }
   /** 人 beside 木. A tree, five metres in a second and a half. He looks left. He looks right. He leans. It fits. */
   private async rests(): Promise<void> {
     const { ctx, g, v } = this, b = v.guard, bed = Grove.bed(), mine = this.stageIsMine();
     await this.scene(async () => {
       await ctx.cam.play('guard', 0.7);
       audio.sfx('grow'); audio.sfx('leaves', { delay: 0.5 }); ctx.cam.shake(0.22, 0.6); this.dust(AT.ringG[0], AT.ringG[2] + 0.4);
-      const tree = v.his.grow(1.5); await ctx.wait(0.25); b.lookAt([AT.ringG[0], 4, AT.ringG[2]]); void b.play('jolt'); void this.her.play('surprise'); v.fx.many('leaf', 16, [AT.ringG[0], 4.4, AT.ringG[2]], { v: [0, 0.4, 0.4], kick: 1.5, g: 0.9, life: 3.2, size: 0.10, delay: 0.7, over: 0.8, colors: ['#cf4c28', '#e67c35', '#f3b552'] });
+      const tree = v.his.grow(1.5); await ctx.wait(0.25); b.lookAt([AT.ringG[0], 4, AT.ringG[2]]); void b.play('jolt'); void this.her.play('surprise'); ctx.after(1.5, () => { void this.aside([6.55, 4.9], [2.6, 3.6]); }); v.fx.many('leaf', 16, [AT.ringG[0], 4.4, AT.ringG[2]], { v: [0, 0.4, 0.4], kick: 1.5, g: 0.9, life: 3.2, size: 0.10, delay: 0.7, over: 0.8, colors: ['#cf4c28', '#e67c35', '#f3b552'] });
       await tree; await ctx.wait(0.35);
       b.lookAt(null); b.settle('stand'); await b.play('both');                     // nobody is looking
       v.staff.lean(); b.hasStaff = false; audio.sfx('pole', { gain: 0.35 });       // put away properly: he is on duty
@@ -277,7 +279,7 @@ export class Play {
       await ctx.wait(0.7); audio.sfx('snore', { pitch: -5, gain: 0.5 }); audio.hush(1, 1.5);
       const at: V3 = [3.35, 6.75, 3.2]; void ctx.cam.play({ look: [2.7, 3.75, 3], yaw: 0, pitch: 9, fov: 26, frame: [18.4, 10.35], follow: 0, limit: undefined }, 1.1); await ctx.wait(0.35);
       const sign = await ink.fuse(ctx, { parts: ['人', '木'], result: '休', place: { position: at, size: 2.3 }, seats: [{ x: -0.02, y: 0.62, size: 0.62 }, { x: 0.92, y: 0.40, size: 0.86 }], contact: () => { audio.cue('word'); audio.sfx('flood'); void v.spill('rest'); void ctx.reveal.flood(0, [AT.ringG[0], 0.5, AT.ringG[2]], { seconds: 4.5, reach: 60, strength: this.daylight }); } });
-      g.confirm('休', 'guard', { at: [at[0], at[1] + 0.2, at[2]] }); g.take('休', at); v.snore();
+      g.confirm('休', 'guard', { at: [at[0] + 2.6, at[1] + 0.1, at[2]] }); g.take('休', at); v.snore();
       ctx.after(1.7, () => sign.remove());
       await ctx.wait(1.5);
     }, { home: 0 });
@@ -388,7 +390,7 @@ export class Play {
       await ctx.cam.play('hill', 0.6); audio.hush(0.3, 1.5); audio.sfx('breathe', { pitch: -14 }); await h.play('yawn');
       audio.sfx('scrape', { gain: 0.4, pitch: -6 }); await h.play('nestle'); h.settle('sleep'); v.fx.many('steam', 7, [c.x, c.y, c.z], { v: [0, 0.8, 0], kick: 0.3, life: 2, size: 0.42 });
       const at: V3 = [AT.hill[0], 7.4, AT.hill[2] + 0.6]; audio.cue('word'); void v.spill('calm'); await this.banner('休火山', at, 1.45);
-      g.confirm('休火山', 'hill', { at: [at[0], at[1] - 0.9, at[2]] }); audio.sfx('snore', { pitch: 7, gain: 0.5 });
+      g.confirm('休火山', 'hill', { at: [at[0], at[1] - 1.4, at[2]] }); audio.sfx('snore', { pitch: 7, gain: 0.5 });
       await ctx.wait(1.6);
     }, { home: 0 });
     h.settle('sleep'); void v.spill('calm', 0.01); g.confirm('休火山', 'hill', { quiet: true }); audio.hush(1, 1.5); this.goals(); this.score(); this.look(5); void this.home(1.8);
@@ -462,7 +464,7 @@ export class Play {
     void ctx.tween(1.6, (k) => { const s = Math.sin(k * Math.PI) * 0.16; v.trees[l].lean(s); v.trees[r].lean(-s); }, ease.linear);
     const size = 3.4, dx = Math.min(1.0, (R[0] - L[0]) / 2 / size);
     const sign = await ink.fuse(ctx, { parts: ['木', '木'], result: '林', speed: 0.8, place: { position: mid, size }, seats: [{ x: 0.5 - dx, y: 0.62, size: 0.62 }, { x: 0.5 + dx, y: 0.62, size: 0.62 }], contact: () => audio.cue('word') });
-    g.confirm('林', 'trees', { at: [mid[0], mid[1] - 0.6, mid[2]] }); g.take('林', mid); this.fact('hayashi');
+    g.confirm('林', 'trees', { at: [mid[0], mid[1] - size / 2 - 0.6, mid[2]] }); g.take('林', mid); this.fact('hayashi');
     const M: V3 = [mid[0], Y.terrace, mid[2] + 0.5]; void ctx.name('林', M, { reach: 12, seconds: 2.4 }); audio.sfx('bubble', { delay: 0.3 }); void ctx.tween(2.4, (k) => { v.moss.r = 0.3 + 12 * k; }); for (let k = 0; k < 9; k++) ctx.after(0.5 + k * 0.16, () => audio.sfx('pop', { pitch: k * 1.5, gain: 0.35 }));
     ctx.after(1.5, () => sign.remove()); await ctx.wait(2.2); v.moss.r = 99;
   }
@@ -483,7 +485,8 @@ export class Play {
       const t0 = ctx.time, at = (t: number) => ctx.until(() => ctx.time - t0 >= t);
       const L = AT.lift; p.stop(); if (len2(p.pos.x - L[0], p.pos.z - L[2]) > 0.75 || p.pos.y < 1.4) p.place([L[0], Y.terrace + 0.12, L[2]], 0); else void p.turnTo(0);
       g.fox.show([L[0] + 0.55, Y.terrace + 0.12, L[2] + 0.35], 0); g.fox.settle('stand');
-      audio.cue('forest'); audio.hush(0, 0.2); void r.drain(0, [L[0], Y.terrace, L[2]], { seconds: 1.0, reach: 50 }); // even the light goes: back to ink v.breath.smoke = 0; void ctx.mood.to({ wind: 0 }, 0.3); void ctx.cam.play('main', 0.5);
+      audio.cue('forest'); audio.hush(0, 0.2); void ctx.mood.to({ wind: 0 }, 0.3); void ctx.cam.play('main', 0.5);
+      void r.drain(0, [L[0], Y.terrace, L[2]], { seconds: 1.0, reach: 50 }); // even the light goes: back to ink
       void h.play('peek'); void p.play('look');
       // 0.5 three 木 rise out of three crowns and slide together, two below, one above
       await at(0.45);
