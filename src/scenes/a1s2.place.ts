@@ -6,7 +6,7 @@ import { Mesh, type InstancedMesh } from 'three';
 import { PALETTE, PIGMENT as P, INK, CROWN } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
 import { circle, clamp, curve, fbm2, lerp, mix, rng, smoothstep, TAU, type Geo, type V2, type V3 } from '../kit/geo';
-import { shimenawa, stoneLantern } from '../kit/arch';
+import { place, shimenawa, stoneLantern } from '../kit/arch';
 import { Nature, Strokes } from '../kit/nature';
 import { clump, limb } from '../kit/nature/trees';
 import { AT, BACK, PEBBLES, REST, SAND, STAKES, TERRACE, rim } from './a1s2.data';
@@ -26,6 +26,8 @@ export interface Place {
   cup: Mesh; bowl: Mesh; flames: Mesh; water: Mesh;
   /** The loose end of a stroke that rolls up from the sand, where the whole sign can be pulled off: of 火, of 水. */
   tips: [Mesh, Mesh];
+  /** The old basin runs again. */
+  basin: Mesh;
   /** Where 水 goes when it is given back. */
   ring: Mesh; spill: Mesh;
 }
@@ -178,7 +180,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   await ctx.breathe();
   // the sky-mirror: two bronze discs, one behind the other, each on its own bit of cloud
   const pairs = [-1, 1].map((e) => {
-    const q = ctx.geo(40 + e); q.lathe([[0, 0.02], [1.5, 0.02], [1.53, 0.09], [1.62, 0.13], [1.7, 0.08], [1.72, -0.06], [1.58, -0.16], [0, -0.16]], { sides: 56, crease: 50, color: P.goldLeaf, kind: 'metal', line: 'bold' }).rotX(Math.PI / 2);
+    const q = ctx.geo(40 + e); q.lathe([[0, -0.16], [1.58, -0.16], [1.72, -0.06], [1.7, 0.08], [1.62, 0.13], [1.53, 0.09], [1.5, 0.02], [0, 0.02]], { sides: 56, crease: 50, color: P.goldLeaf, kind: 'metal', line: 'bold' }).rotX(Math.PI / 2);
     const m = ctx.prop(q, { material: discMaterial(e), shadow: false }), c = ctx.geo(44 + e), z = e < 0 ? 0.24 : 0;
     const swirl = (x: number, y: number, r: number, dz: number, t: number) => { c.cyl(r, r, 0.24, { sides: 18, bevel: 0.03, color: '#23202a', kind: 'wood' }).rotX(Math.PI / 2).move(x, y, dz); c.tube(Array.from({ length: 15 }, (_, i) => { const v = i / 14, a = t * (v * 7.2 + 0.4), p = r * (0.84 - 0.68 * v); return [x + Math.cos(a) * p, y + Math.sin(a) * p, dz + 0.25] as const; }), (v) => 0.035 * (1 - v * 0.5), { sides: 4, color: P.goldLeaf, kind: 'gold', line: 'thin' }); };
     c.box(2.5, 0.3, 0.6, { bevel: 0.05, color: '#23202a', kind: 'wood' }).move(0, -1.98, -0.1);
@@ -191,9 +193,24 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
 
   // ---------------------------------------------------------------- lanterns along the wall, dark until 火 comes back
   // one shape, twelve times
-  const la = ctx.geo(8), lb = stoneLantern(la, { word: W.fire, height: 1.9, moss: 0.4 }), row = [-1, 1].flatMap((e) => ([[3.95, BACK + 5.35, 1.7], [11.3, BACK + 1.1, 2.0], [13.5, BACK + 0.95, 1.7], [15.5, BACK + 0.95, 1.7], [18.4, BACK + 1.1, 2.05], [20.6, BACK + 0.95, 1.7]] as const).map(([x, z, h]) => [e * x, z, h / 1.9] as const));
+  const la = ctx.geo(8), lb = stoneLantern(la, { word: W.fire, height: 1.9, moss: 0.4 }), row = [-1, 1].flatMap((e) => ([[3.95, BACK + 5.35, 1.7], [13.5, BACK + 0.95, 1.7], [15.5, BACK + 0.95, 1.7], [18.4, BACK + 1.1, 2.05], [20.6, BACK + 0.95, 1.7]] as const).map(([x, z, h]) => [e * x, z, h / 1.9] as const));
   ctx.instances(la, row.map(([x, z, k2], i) => ({ at: [x, 0, z] as const, scale: k2, yaw: Math.sin(i * 5.1) * 0.12, bright: 0.95 + 0.07 * Math.sin(i * 2.7) })));
   for (const [x, z, k2] of row) { for (const l of lb.lights) ctx.light([x + l.at[0] * k2, l.at[1] * k2, z + l.at[2] * k2], { r: l.r * k2 * (Math.abs(x) > 17 ? 0.62 : Math.abs(x) > 14 ? 0.8 : 1), word: W.fire }); ctx.nav.block({ x, z, r: 0.42 * k2 }); }
+  await ctx.breathe();
+  // two old things at the ends of the step that still have their names on them: a great lantern, and a basin nothing has run into for a long time
+  const og = ctx.geo(21), plate = (x: number, z: number): void => { og.box(0.86, 0.78, 0.06, { bevel: 0.02, color: INK.slate, kind: 'stone', line: 'thin' }).move(x, 0.27, z); };
+  {
+    const lamp = stoneLantern(og, { word: W.fire, height: 2.1, moss: 0.5 }), [x, , z] = AT.lamp; place(lamp, [x, 1.1, z]); for (const l of lamp.lights) ctx.light(l.at, { r: l.r * 1.25, word: W.fire });
+    og.box(1.72, 0.2, 1.4, { bevel: 0.05, color: P.stoneDeep, kind: 'stone' }).move(x, 0, z); og.box(1.36, 0.92, 1.1, { bevel: 0.07, color: C.built, kind: 'stone' }).move(x, 0.18, z); plate(x, z + 0.555); ctx.nav.block({ x, z, r: 0.95 });
+  }
+  const [bx, , bz] = AT.basin;
+  og.box(1.95, 0.2, 1.45, { bevel: 0.05, color: P.stoneDeep, kind: 'stone' }).move(bx, 0, bz); og.box(1.66, 0.94, 1.2, { bevel: 0.13, color: C.built, kind: 'stone' }).move(bx, 0.18, bz); plate(bx, bz + 0.605);
+  og.cyl(0.5, 0.42, 0.03, { sides: 22, color: INK.slate, kind: 'stone', line: 'thin' }).scale(1.2, 1, 0.78).move(bx, 1.115, bz); og.tube(circle(0.52, 22).map(([a, b]) => [bx + a * 1.2, 1.14, bz + b * 0.78] as const), 0.035, { closed: true, sides: 5, color: C.built, kind: 'stone', line: 'thin' });
+  og.paint({ color: P.bamboo, kind: 'wood', line: 'normal' }); og.rod([bx - 0.92, 0, bz - 0.72], [bx - 0.92, 1.98, bz - 0.72], 0.06, { sides: 7 }); og.rod([bx - 1.12, 1.93, bz - 0.84], [bx - 0.12, 1.64, bz - 0.08], 0.065, { sides: 7 });
+  og.ico(1, 1, { color: P.moss, kind: 'foliage', line: 'thin' }).noise(0.2, 2).scale(0.34, 0.1, 0.24).move(bx + 0.62, 1.12, bz - 0.34);
+  ctx.add(og); ctx.nav.block({ x: bx, z: bz, r: 1.05 });
+  const bw = ctx.geo(22); bw.cyl(0.5, 0.5, 0.02, { sides: 22, color: P.stream, kind: 'glass', word: W.water, line: 'thin' }).scale(1.18, 1, 0.76).move(bx, 1.15, bz); bw.tube([[bx - 0.1, 1.62, bz - 0.06], [bx - 0.03, 1.5, bz - 0.01], [bx, 1.32, bz + 0.01], [bx, 1.15, bz + 0.01]], (v) => 0.036 + 0.02 * v, { sides: 7, color: P.stream, kind: 'glass', word: W.water, line: 'normal' });
+  const basin = ctx.prop(bw, { shadow: false }); basin.visible = false;
   await ctx.breathe();
 
   // ---------------------------------------------------------------- the step: seats, cup, bowl; the cat's roof; a warm rock
@@ -210,7 +227,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   // bent bamboo that holds the paper tags beside everybody
   for (const [x, z, y] of STAKES) { const e = Math.sign(x), h = y - TERRACE; t.tube(curve([[x + e * 0.62, TERRACE, z - 0.1], [x + e * 0.66, TERRACE + h * 0.55, z - 0.1], [x + e * 0.5, TERRACE + h * 0.95, z - 0.05], [x + e * 0.12, y + 0.06, z], [x - e * 0.05, y, z]], 12), (v) => 0.045 * (1.1 - v * 0.7), { sides: 6, color: P.bamboo, kind: 'wood', line: 'thin' }); }
   // somebody rakes this sand every day
-  { const a: V3 = [-9.3, 0.04, -4.9], b: V3 = [-9.9, 2.5, -5.85]; t.rod(a, b, 0.045, { sides: 6, color: P.wood, kind: 'wood', line: 'thin' }); t.beam([-10.5, 2.5, -5.85], [-9.3, 2.56, -5.85], 0.1, 0.12, { color: P.woodDeep, kind: 'wood', line: 'thin' }); for (let i = 0; i < 6; i++) t.beam([-10.42 + i * 0.21, 2.5, -5.85], [-10.42 + i * 0.21, 2.74, -5.78], 0.04, 0.04, { color: P.woodDeep, kind: 'wood', line: 'thin' }); }
+  { const a: V3 = [16.8, 0.04, -7.8], b: V3 = [16.2, 2.5, -8.75]; t.rod(a, b, 0.045, { sides: 6, color: P.wood, kind: 'wood', line: 'thin' }); t.beam([15.6, 2.5, -8.75], [16.8, 2.56, -8.75], 0.1, 0.12, { color: P.woodDeep, kind: 'wood', line: 'thin' }); for (let i = 0; i < 6; i++) t.beam([15.68 + i * 0.21, 2.5, -8.75], [15.68 + i * 0.21, 2.74, -8.68], 0.04, 0.04, { color: P.woodDeep, kind: 'wood', line: 'thin' }); }
   ctx.add(t);
 
   const cg = ctx.geo(13);
@@ -224,8 +241,8 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   const fl = ctx.geo(9); for (const [x, z, h, r, c] of [[0, 0, 1.35, 0.34, '#f27a2a'], [0.2, 0.1, 0.95, 0.22, '#f9a53c'], [-0.22, 0.08, 0.86, 0.22, '#ee6a26'], [0.02, 0.2, 0.66, 0.18, '#ffd978']] as const) fl.lathe([[0, 0], [r * 0.8, h * 0.12], [r, h * 0.3], [r * 0.62, h * 0.6], [0, h]], { sides: 9, crease: 80, color: c, kind: 'emissive', word: W.fire, line: 'normal' }).cuts(6).bend(0.6, x * 30 + 0.6).swayUp(0.4, 1.3).move(x, 0, z);
   const flames = ctx.prop(fl, { material: flameMaterial(), shadow: false }); bowl.add(flames); flames.position.set(0, 0.68, 0); flames.visible = false;
   ctx.light([AT.fire[0], TERRACE + 1.4, AT.fire[2]], { r: 3.4, color: '#ff9a45', word: W.fire });
-  const wt = ctx.geo(10), wp = { color: P.stream, kind: 'glass', word: W.water, line: 'normal' } as const;
-  wt.lathe([[0, 0.20], [0.14, 0.19], [0.27, 0.15], [0.37, 0.085], [0.43, 0.01], [0.42, -0.02]], { sides: 18, crease: 70, ...wp });
+  const wt = ctx.geo(10), wp = { color: '#2f6796', kind: 'matte', word: W.water, line: 'normal' } as const;       // dark in the white picture, so that everybody sees it is full
+  wt.lathe([[0.40, -0.03], [0.44, 0.01], [0.38, 0.09], [0.27, 0.155], [0.14, 0.195], [0, 0.205]], { sides: 18, crease: 70, ...wp });
   for (const [a, len] of [[0.35, 0.42], [-0.5, 0.26], [1.1, 0.18]] as const) { const sx = Math.sin(a), cz2 = Math.cos(a), at2 = (y: number): V3 => { const rr = 0.475 - Math.max(0, -y - 0.02) * 0.24; return [sx * rr, y, cz2 * rr]; }; wt.tube([at2(0.02), at2(-len * 0.4), at2(-len * 0.8), at2(-len)], (v) => 0.030 + 0.030 * v * v, { sides: 6, ...wp }); }
   wt.plate(Array.from({ length: 16 }, (_, i) => { const t2 = i < 9 ? i / 8 : (15 - i) / 6 - 0.0, r = i < 9 ? 0.105 : 0.082, o2 = i < 9 ? 0 : 0.045, a = -1.35 + t2 * 2.7; return [Math.cos(a) * r - o2, Math.sin(a) * r] as V2; }), 0.012, { color: '#fff6d8', kind: 'emissive', word: 63, line: 'thin' }).rotX(-0.62).move(0.06, 0.16, 0.235);
   const water = ctx.prop(wt, { shadow: false }); cup.add(water); water.position.set(0, 0.72, 0); water.visible = false;
@@ -247,7 +264,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
 
   await plants(ctx, ink);
   ink.mesh(ctx);
-  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], stones, tips, cup, bowl, flames, water, ring, spill };
+  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], stones, tips, basin, cup, bowl, flames, water, ring, spill };
 }
 
 /** 銀杏: level boughs, fans of gold. The moon stands behind its left hand. */
@@ -285,7 +302,7 @@ async function plants(ctx: SceneCtx, ink: Strokes): Promise<void> {
   await ctx.breathe();
   const n = new Nature(ctx, { seed: 9, ground });
   n.rock([-13.1, 9.9], { r: 1.25, seed: 3, moss: 0.8 }); n.rock([-11.2, 10.7], { r: 0.6, seed: 5 }); n.rock([13.3, 9.7], { r: 1.35, seed: 8, moss: 0.7 }); n.rock([11.5, 10.6], { r: 0.55, seed: 9 });
-  n.rock([-15.3, -4.6], { r: 0.95, seed: 12, moss: 0.9 }); n.rock([11.8, -4.2], { r: 0.8, seed: 14 }); n.rock([13, -3.7], { r: 0.42, seed: 15 });
+  n.rock([-15.3, -4.6], { r: 0.95, seed: 12, moss: 0.9 }); n.rock([14.7, -4.4], { r: 0.8, seed: 14 }); n.rock([15.9, -3.9], { r: 0.42, seed: 15 });
   n.pampas([-12, 9.1], { h: 1.9, seed: 2, stems: 9 }); n.pampas([12.4, 8.8], { h: 1.7, seed: 7, stems: 8, yaw: Math.PI }); n.pampas([-16.6, 3.0], { h: 1.9, seed: 4 });
   n.meadow([[-19, 12], [19, 12], [19, -5.4], [-19, -5.4]], 80, { h: 0.3, where: (x, z) => (rim(x, z) > 1.16 && Math.abs(x) > 3.4 ? 0.25 + 0.75 * smoothstep(9, 16, Math.abs(x)) : 0) });
   n.ridge([-31, -5.2, -36], { w: 46, h: 9, seed: 3, trees: 36, color: '#7fa79a' }); n.ridge([33, -5.6, -38], { w: 48, h: 9.4, seed: 7, trees: 34, color: '#7a9fa8' });

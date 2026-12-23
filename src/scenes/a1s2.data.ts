@@ -31,7 +31,7 @@ export const BACK = -10;
 export const AT = {
   spawn: [-15.6, 0, 9.4], leaf: [0, 0, 5], mirror: [0, 9.85, BACK + 0.35], door: [0, TERRACE, BACK], steps: [0, TERRACE, BACK + 3.4],
   day: [-6.3, TERRACE, BACK + 2], night: [6.3, TERRACE, BACK + 2], cup: [-3.5, TERRACE, BACK + 2.9], fire: [3.5, TERRACE, BACK + 2.9],
-  cat: [-12.6, 0.62, -3.2], rock: [13.6, 0.5, 2.4], look: [-13.4, 0, 4.4], pine: [-17.4, 0, -8.6],
+  cat: [-13.2, 0.62, -3.3], rock: [13.6, 0.5, 2.4], basin: [-11.2, 0, -6.8], lamp: [11.25, 0, -6.9], look: [-13.4, 0, 4.4], pine: [-17.4, 0, -8.6],
 } satisfies Record<string, V3>;
 
 /** Middle of the two signs on the sand, and how big they are. */

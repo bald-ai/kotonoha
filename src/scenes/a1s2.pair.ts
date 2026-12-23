@@ -84,6 +84,7 @@ export class Pair {
       const last = i === way.length - 1; if (last && to === 'seat') k.hop(0.3);
       if (!(await k.walkTo(way[i], { free: true, speed: last && to === 'door' ? Math.min(speed, 1.6) : speed, ...(last ? { face: yaw } : {}) })) || !ok()) return false;
     }
+    await ctx.until(() => k.gait < 0.03 || !ok()); if (!ok()) return false;       // legs that are still moving would stand him up again
     if (to === 'seat') k.settle('sit');
     return true;
   }

@@ -13,7 +13,7 @@ import { Sky } from './a1s2.sky';
 import { Koi, Prints } from './a1s2.stuff';
 import { U } from '../core/materials';
 
-const CALM = { ...MOODS.day, ...AIR.day, disc: 0, mist: 0.35, leaves: 0, wind: 0.22, fogNear: 34, fogFar: 190, glow: 1, sunYaw: 0, sunPitch: 58, cast: 0 };
+const CALM = { ...MOODS.day, ...AIR.day, disc: 0, mist: 0.35, melt: 0, leaves: 0, wind: 0.22, fogNear: 34, fogFar: 190, glow: 1, sunYaw: 0, sunPitch: 58, cast: 0 };
 const made = new WeakMap<SceneCtx, Shrine>();
 
 export default defineScene({
@@ -29,8 +29,9 @@ export default defineScene({
     // both look past the stones in the air: one from the left at him, one from the right at her
     dawn: { look: [-1.2, 2.7, BACK + 1.8], yaw: -36, pitch: 9, fov: 24, frame: [19.6, 11] },
     step: { look: [1.2, 2.7, BACK + 1.8], yaw: 36, pitch: 9, fov: 24, frame: [19.6, 11] },
-    // both of them in one picture, a curtain of stones between them
-    two: { look: [0, 2.95, BACK + 2.2], yaw: 0, pitch: 6, fov: 24, frame: [18.4, 10.35], parallax: 0.3 },
+    // the one who is awake comes out from behind the curtain of stones, to the present and to whoever sleeps beside it
+    fire: { look: [4.1, 2.62, BACK + 2.4], yaw: 4, pitch: 6, fov: 24, frame: [13.2, 7.4], parallax: 0.3 },
+    cup: { look: [-4.1, 2.62, BACK + 2.4], yaw: -4, pitch: 6, fov: 24, frame: [13.2, 7.4], parallax: 0.3 },
     door: { look: [0, 2.75, BACK + 0.6], yaw: 0, pitch: 8, fov: 24, frame: [17, 9.6] },
     meet: { look: [0, 2.5, BACK + 2.6], yaw: -8, pitch: 7, fov: 22, frame: [11.5, 6.5] },
   },
