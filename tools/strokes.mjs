@@ -4,9 +4,10 @@
 //   node tools/strokes.mjs            fetch what is missing, compile, write assets/strokes/strokes.ts
 //   node tools/strokes.mjs --check    compile from the cache only and fail if the asset on disk is stale
 //
-// Input : src/ink/glyphs.txt (characters), KanjiVG SVGs (cached under node_modules/.cache/kanjivg)
+// Input : src/ink/glyphs.txt plus every Japanese character found in src/lang/*.ts,
+//         KanjiVG SVGs (cached under node_modules/.cache/kanjivg)
 // Output: assets/strokes/strokes.ts — three strings, see the FORMAT note at the bottom. Decoder: src/ink/strokes.ts
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { dirname, join } from 'node:path';
@@ -21,9 +22,14 @@ const BOX = 109; // KanjiVG's view box
 
 // ---------------------------------------------------------------------------------------------- glyph list
 
-export function readGlyphList(file = join(root, 'src/ink/glyphs.txt')) {
-  const text = readFileSync(file, 'utf8').split('\n').filter((l) => !l.startsWith('#')).join('');
-  return [...new Set([...text].filter((c) => c.trim()))];
+const JAPANESE = /[\u3001\u3002\u3005\u300c\u300d\u301c\u3041-\u3096\u309b\u309c\u30a1-\u30fc\u4e00-\u9fff\uff01\uff1f]/;
+
+/** glyphs.txt first (its order is the asset's order), then whatever the language data uses on top. */
+export function readGlyphList(dir = root) {
+  const listed = readFileSync(join(dir, 'src/ink/glyphs.txt'), 'utf8').split('\n').filter((l) => !l.startsWith('#')).join('');
+  const lang = join(dir, 'src/lang');
+  const used = existsSync(lang) ? readdirSync(lang).filter((f) => f.endsWith('.ts')).sort().map((f) => readFileSync(join(lang, f), 'utf8')).join('') : '';
+  return [...new Set([...[...listed].filter((c) => c.trim()), ...[...used].filter((c) => JAPANESE.test(c)).sort()])];
 }
 const hex = (c) => c.codePointAt(0).toString(16).padStart(5, '0');
 
@@ -45,7 +51,7 @@ const KANA_ENDS = {
   ナ: 'tl', ニ: 'tt', ヌ: 'lt', ネ: 'dltt', ノ: 'l', ハ: 'lt', ヒ: 'tt', フ: 'l', ヘ: 't', ホ: 'thld',
   マ: 'lt', ミ: 'ttt', ム: 'tt', メ: 'lt', モ: 'ttt', ヤ: 'lt', ユ: 'tt', ヨ: 'ttt', ラ: 'tl', リ: 'tl',
   ル: 'lu', レ: 'u', ロ: 'ttt', ワ: 'tl', ヰ: 'tttt', ヱ: 'ltt', ヲ: 'ttl', ン: 'du',
-  ー: 't', '、': 'd', '。': 'o', '・': 'd', '！': 'ld', 々: 'lld',
+  ー: 't', '、': 'd', '。': 'o', '・': 'd', '！': 'ld', 々: 'lld', '゛': 'dd', '゜': 'o',
 };
 const SMALL = { ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', っ: 'つ', ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ゎ: 'わ',
   ァ: 'ア', ィ: 'イ', ゥ: 'ウ', ェ: 'エ', ォ: 'オ', ッ: 'ツ', ャ: 'ヤ', ュ: 'ユ', ョ: 'ヨ', ヮ: 'ワ', ヵ: 'カ', ヶ: 'ケ' };
@@ -63,7 +69,7 @@ function kanaEnds(c, count) {
 const TYPE_ENDS = {
   '㇐': 't', '㇑': 't', '㇒': 'l', '㇓': 'l', '㇏': 'r', '㇔': 'd', '㇀': 'u', '㇕': 't', '㇆': 'h', '㇇': 'l',
   '㇖': 'h', '㇗': 't', '㇄': 't', '㇙': 'u', '㇚': 'h', '㇛': 't', '㇜': 't', '㇟': 'h', '㇁': 'h', '㇂': 'h',
-  '㇃': 'h', '㇈': 'h', '㇋': 'l',
+  '㇃': 'h', '㇈': 'h', '㇋': 'l', '㇉': 'h', '㇅': 't', '㇊': 'u', '㇌': 'h', '㇍': 't', '㇎': 'l', '㇝': 'r', '㇞': 'h', '㇠': 'h', '㇡': 'h',
 };
 
 // Drawn by hand: marks KanjiVG does not have. Same 109 box, same rules.
@@ -74,6 +80,12 @@ const HAND = {
   '〜': { ends: 'f', paths: ['M17,60 C27,42 41,44 54,54 C67,64 82,66 92,47'] },
   '…': { ends: 'ddd', paths: ['M22,52 C23.4,53.2 25,55.4 25.6,57', 'M52.6,52 C54,53.2 55.6,55.4 56.2,57', 'M83.2,52 C84.6,53.2 86.2,55.4 86.8,57'] },
 };
+
+HAND['亖'] = { ends: 'tttt', paths: ['M25,20.5 C27.5,21.6 30.2,21.4 33,21.2 C48,20.2 64,18.4 77,18 C80,17.9 82,18 84.5,18.8', 'M28,42.6 C30,43.6 32.6,43.4 35,43.2 C47,42.4 60,41 71,40.6 C74,40.5 76,40.6 78.5,41.4',
+  'M27,64.6 C29,65.6 31.6,65.4 34,65.2 C47,64.4 62,63 74,62.6 C77,62.5 79,62.6 81.5,63.4', 'M13,89.8 C15.6,91 19,90.8 22,90.6 C43,89.2 68,87.4 88,87 C91.6,86.9 94,87.2 97,88'] };
+
+/** Parts that are characters in their own right but have no file of their own: cut out of a bigger one. [from, first stroke, last stroke] */
+const PART_OF = { '氐': ['低', 2, 6] };
 
 // ---------------------------------------------------------------------------------------------- SVG
 
@@ -233,10 +245,18 @@ const isHira = (c) => /[\u3041-\u309f]/.test(c), isKata = (c) => /[\u30a0-\u30ff
 const isKanji = (c) => /[\u4e00-\u9fff]/.test(c);
 const isSmall = (c) => c in SMALL;
 
+/** Strokes of a part, enlarged to fill the box on their own. */
+function grow(strokes) {
+  const all = strokes.flatMap((s) => flatten(s.path)), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = (BOX * 0.78) / Math.max(x1 - x0, y1 - y0);
+  return strokes.map((s) => ({ ...s, path: s.path.map((v, i) => (i % 2 ? (v - (y0 + y1) / 2) * k : (v - (x0 + x1) / 2) * k) + BOX / 2) }));
+}
+
 function compileGlyph(c, svg) {
   let strokes, groups = [];
   if (HAND[c]) strokes = HAND[c].paths.map((d) => ({ type: '', path: parsePath(d) }));
   else ({ strokes, groups } = parseSvg(svg));
+  if (PART_OF[c]) { strokes = grow(strokes.slice(PART_OF[c][1], PART_OF[c][2] + 1)); groups = []; }
   const kanji = isKanji(c);
   const ends = HAND[c]?.ends ?? (kanji ? strokes.map((s) => TYPE_ENDS[s.type[0]] ?? '?').join('') : kanaEnds(c, strokes.length));
   if (ends.length !== strokes.length || ends.includes('?')) throw new Error(`${c}: ${strokes.length} strokes, endings "${ends}" (${strokes.map((s) => s.type)})`);
@@ -316,7 +336,7 @@ This derived file is distributed under the same licence. See assets/strokes/LICE
 
 async function fetchAll(chars, offline) {
   mkdirSync(CACHE, { recursive: true });
-  const queue = chars.filter((c) => !HAND[c] && !existsSync(join(CACHE, hex(c) + '.svg')));
+  const queue = [...new Set(chars.filter((c) => !HAND[c]).map((c) => PART_OF[c]?.[0] ?? c))].filter((c) => !existsSync(join(CACHE, hex(c) + '.svg')));
   if (offline && queue.length) throw new Error('not in the cache: ' + queue.join(''));
   if (queue.length) console.log(`fetching ${queue.length} glyphs from KanjiVG`);
   const failed = [];
@@ -334,9 +354,9 @@ async function fetchAll(chars, offline) {
 export async function build({ offline = false } = {}) {
   const chars = readGlyphList();
   await fetchAll(chars, offline);
-  const glyphs = chars.map((c) => compileGlyph(c, HAND[c] ? '' : readFileSync(join(CACHE, hex(c) + '.svg'), 'utf8')));
+  const glyphs = chars.map((c) => compileGlyph(c, HAND[c] ? '' : readFileSync(join(CACHE, hex(PART_OF[c]?.[0] ?? c) + '.svg'), 'utf8')));
   const { chars: list, comps, data } = pack(glyphs);
-  const text = `/* Generated by tools/strokes.mjs from src/ink/glyphs.txt. Do not edit.
+  const text = `/* Generated by tools/strokes.mjs from src/ink/glyphs.txt and src/lang. Do not edit.
 ${NOTICE} */
 export const CHARS = ${JSON.stringify(list)};
 export const COMPONENTS = ${JSON.stringify(comps)};
