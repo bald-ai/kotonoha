@@ -142,7 +142,7 @@ export async function buildThings(ctx: SceneCtx, w: Words, st: Stage): Promise<T
   // ── the two curtains of the bath house, dark enough to write on before they have a colour
   for (const [k, c] of [['left', '#1f3766'], ['right', '#8a3350']] as const) { const f = bath.faces[k], n = f.normal, sx = n[2], sz = -n[0]; st.geo('built').sheet(4, 3, (a, b) => { const q = (a - 0.5) * 0.86, w = 0.030 + 0.022 * Math.sin(a * 6.5) * (1 - b); return [f.at[0] + sx * q + n[0] * w, f.at[1] + (b - 0.5) * 0.56, f.at[2] + sz * q + n[2] * w]; }, { double: true, kind: 'cloth', color: c, line: 'thin' }); }
   // ── four small stones at the corners of his field, and one in the wall beside her. She has her back against that one: it kept its colour
-  const u = st.geo('built'), corners: V3[] = [[-5.25, 0, 0.05], [6.55, 0, -0.95]].map(([x, z]) => {
+  const u = st.geo('built'), corners: V3[] = [[-6.05, 0, -0.25], [6.75, 0, -0.95]].map(([x, z]) => {
     u.box(0.44, 0.62, 0.30, { kind: 'stone', color: '#cfc7b4', word: w.field, bevel: 0.05 }).noise(0.012, 5, x).move(x, -0.06, z); return [x, 0.34, z + 0.165] as V3; });
   const a = (131 * Math.PI) / 180, ka = -a + Math.PI / 2, kp = rim(131, POND.r + 0.20), carved: V3 = [kp[0] + Math.cos(a) * 0.125, Y.ledge + 1.46, kp[1] + Math.sin(a) * 0.125];
   u.box(0.92, 0.80, 0.20, { kind: 'stone', color: '#d59a5e', word: CH_ALWAYS, bevel: 0.07 }).noise(0.02, 3, 4).tint((x, y) => mix('#d9a266', '#c1814a', 0.5 + 0.5 * Math.sin(x * 9 + y * 7))).rotY(ka).move(kp[0], Y.ledge + 1.06, kp[1]);

@@ -29,6 +29,8 @@ const GOAL = {
   who: 'Three people, three places. None of them can move.', heavy: 'The plough is too heavy. Somebody here lifts heavier things.', field: 'Something is missing in the field. From above one can see it.',
   tags: 'Three blank tags in the valley. Look at everybody twice.', gap: 'Two metres of water between them.', on: 'The way round the pond is free.',
 } as const;
+/** Has she moved? */
+const her2 = (p: { x: number; z: number }, x: number, z: number): boolean => len2(p.x - x, p.z - z) > 0.05;
 const v3 = (p: V2, y: number): V3 => [p[0], y, p[1]];
 /** A place to stand with its height: up there and down here lie on top of each other. (Tags and leaves pass it on to walkTo as it is.) */
 const up = (deg: number, out: number): V2 => v3(rim(deg, POND.r + out), Y.ledge) as unknown as V2, low = (x: number, z: number): V2 => [x, 0.05, z] as unknown as V2;
@@ -43,7 +45,7 @@ export class Play {
   /** For a while, or until she walks on. */
   closer(shot: string, at: V2, seconds = 99): void { this.near = { shot, x: at[0], z: at[1], t: seconds }; }
   private family!: TagSet; private readonly ringAt = new Vector3();
-  private leafUp = false;
+  private leafUp = false; private calm = 0; private sx = 0; private sz = 0;
   private get her(): Courier { return this.ctx.player as Courier; }
 
   constructor(readonly ctx: SceneCtx, readonly v: Terraces) {
@@ -127,6 +129,8 @@ export class Play {
   private every(dt: number): void {
     const { ctx, g } = this, p = ctx.player.pos, r = ctx.cam.right; this.ringAt.set(p.x + r.x * 0.46, p.y + 1.22, p.z + r.z * 0.46 + 0.1);
     if (this.wide > 0) { this.wide -= dt; if (len2(p.x - this.wx, p.z - this.wz) > 2.4) this.wide = 0; }
+    // she stands and thinks: after a while the picture takes a step back, and there is the whole valley with its kite
+    if (this.show || g.looking || this.near || her2(p, this.sx, this.sz)) { this.sx = p.x; this.sz = p.z; this.calm = 0; } else if ((this.calm += dt) > 8 && this.wide <= 0) this.look(600);
     if (this.near && ((this.near.t -= dt) < 0 || len2(p.x - this.near.x, p.z - this.near.z) > 2.6)) this.near = null;
     if (!this.show && !g.looking && this.open) { const w = this.where(); if (w !== this.wantShot) { this.wantShot = w; void ctx.cam.play(w, this.near ? 1.1 : 1.8); } }
   }
@@ -237,7 +241,10 @@ export class Play {
   private async worn(sign: string): Promise<boolean> {
     const { ctx, g } = this, her = this.her, p = her.pos; if (!g.knows(sign)) return false;
     if (sign === '大') {
-      this.show++; void ctx.cam.play(this.shot({ look: [p.x, p.y + 1.5, p.z], pitch: 13, frame: [12, 6.75] }), 0.7); audio.sfx('grow', { pitch: -7 }); await ctx.tween(0.7, (k) => { her.scale = 1 + 1.1 * ease.back(k); }, ease.linear); ctx.cam.shake(0.3, 0.3); audio.sfx('giantstep', { gain: 0.7 }); await her.play('delight');
+      this.show++; void ctx.cam.play(this.shot({ look: [p.x, p.y + 1.5, p.z], pitch: 13, frame: [12, 6.75] }), 0.7); audio.sfx('grow', { pitch: -7 }); await ctx.tween(0.7, (k) => { her.scale = 1 + 1.1 * ease.back(k); }, ease.linear); ctx.cam.shake(0.3, 0.3); audio.sfx('giantstep', { gain: 0.7 });
+      const m = this.v.v.things.plough.position, near = !is.ploughed && len2(p.x - m.x, p.z - m.z) < 3.6; if (near) { // tall is not strong
+        await her.turnTo(Math.PI / 2); harness(her, true, { x: -0.95, z: 0.05 }); her.settle('plough'); audio.sfx('creak', { gain: 0.6, pitch: -4 }); const x0 = m.x; await ctx.tween(1.3, (k) => { m.x = x0 + 0.09 * Math.sin(k * Math.PI) + 0.012 * Math.sin(k * 60); }); m.x = x0; her.settle('stand'); harness(her, false, { x: 0, z: 0 }); audio.sfx('boing', { gain: 0.4, pitch: -5 });
+      } else await her.play('delight');
       audio.sfx('melt'); await ctx.tween(0.5, (k) => { her.scale = 2.1 - 1.1 * k; }); her.scale = 1; this.show--; void this.home(1.2); return true;
     }
     if (game.gag) { await game.gag(sign, { at: [p.x, p.y + 0.6, p.z], size: 1.0, ctx }); return true; }
