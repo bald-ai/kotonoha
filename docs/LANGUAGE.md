@@ -3,22 +3,23 @@
 Owner: language lead. Data lives in `src/lang/` (import from there, never retype Japanese in a scene file).
 If you need a word, a sentence or a sign that is not in `src/lang`, ask for it or add it to your act doc under "Japanese needed"; the language lead turns it into data.
 
-**First version. Sections marked (v1) will be refined as the act designs land. The ids and the act each item belongs to are stable enough to design against now.**
+**v2, 06:50.** Changed since v1 (06:35), after the goal keeper's challenge: kanji now work in *every* scene (§4). About a dozen summit kanji moved to the River and Lantern acts, each scene there has a lock that only a kanji opens, and joining characters is used in all four acts. New: 光 見 兄 橋 島 氷 (§1, §5), "the interface learns with her" (§4), folded lines in the Letter (§8). Ids are stable.
 
 ---
 
 ## 0. House rules for every Japanese character on screen
 
 1. **Everything Japanese comes from `src/lang`.** No ad-hoc strings, no machine translation, no lorem.
-2. **Each people writes only its own script.** Stone Folk: kanji only. River Folk: hiragana only (their speech is shown in romaji). Lantern Folk: katakana only (speech in romaji too). Mixed script appears only on the Letter, in the Leafbook, on things made *together* in the old days (milestones, the Steles), and on the Summit.
-3. **Stone Folk never speak in kanji sentences.** A row of kanji reads as broken Chinese to a native speaker. They say ONE word at a time (火！ 水？ 木 … 木 … 木), or point at things. Two words side by side only if they are a real compound (火山).
-4. **Never show a reading for a kanji in Act I.** Stone Folk have no sounds. The leaf keeps an empty "sound" slot, which Act II fills (山 → やま). This is what ties the acts together.
-5. **Words are separated by a thin space** in all sentences (ねこが さかなを たべる), the way Japanese picture books do it. The particle sticks to the word before it.
-6. **Particles are written は を へ and heard "wa", "o", "e".** Romaji shows what is *heard*: `neko wa sakana o taberu`.
-7. **Romaji** is Hepburn, long vowels spelled out as in the kana: ko-o-hi-i, ga-k-ko-u, o-o-ki-i. ん before a vowel or y is n'. っ doubles the next consonant (kitte), っち is tchi.
-8. **Truth labels.** Every kanji story carries one: `history` (what scholars agree on), `tradition` (the classic explanation, old and widely told, not certain) or `playful` (a memory trick we are using). A `playful` story must be worded as one ("think of…", "looks like…"). Never "comes from".
-9. We make no claims about pitch or accent anywhere. If two words are "the same sound", say **"spelled the same"**.
-10. Glyph shapes must be Japanese ones (`lang="ja"`, a Japanese font). Chinese variants of 直 雪 化 令 葉 look wrong.
+2. **Kanji are HER tool in the other two lands.** She carries the Stone leaves. River and Lantern Folk cannot read them; she can. Old stones, frames, sockets and plates from before the quarrel are still marked in kanji all over the River and Lantern lands, sometimes under a newer sticker.
+3. **Each people writes only its own script.** Stone Folk: kanji only. River Folk: hiragana only (their speech is shown in romaji). Lantern Folk: katakana only (speech in romaji too). Mixed script appears only on the Letter, in the Leafbook, on things made *together* in the old days (milestones, the Steles), and on the Summit.
+4. **Stone Folk never speak in kanji sentences.** A row of kanji reads as broken Chinese to a native speaker. They say ONE word at a time (火！ 水？ 木 … 木 … 木), or point at things. Two words side by side only if they are a real compound (火山).
+5. **Never show a reading for a kanji in Act I.** Stone Folk have no sounds. The leaf keeps an empty "sound" slot, which Act II fills (山 → やま). This is what ties the acts together.
+6. **Words are separated by a thin space** in all sentences (ねこが さかなを たべる), the way Japanese picture books do it. The particle sticks to the word before it.
+7. **Particles are written は を へ and heard "wa", "o", "e".** Romaji shows what is *heard*: `neko wa sakana o taberu`.
+8. **Romaji** is Hepburn, long vowels spelled out as in the kana: ko-o-hi-i, ga-k-ko-u, o-o-ki-i. ん before a vowel or y is n'. っ doubles the next consonant (kitte), っち is tchi.
+9. **Truth labels.** Every kanji story carries one: `history` (what scholars agree on), `tradition` (the classic explanation, old and widely told, not certain) or `playful` (a memory trick we are using). A `playful` story must be worded as one ("think of…", "looks like…"). Never "comes from".
+10. We make no claims about pitch or accent anywhere. If two words are "the same sound", say **"spelled the same"**.
+11. Glyph shapes must be Japanese ones (`lang="ja"`, a Japanese font). Chinese variants of 直 雪 化 令 葉 look wrong.
 
 ---
 
@@ -41,7 +42,12 @@ These are all real, and each is a mechanic waiting to happen. The more of them t
 | 11 | **"The seed is the human heart, and it grows into countless leaves of words."** The first line of the preface to the *Kokinshū*, Ki no Tsurayuki, about 905. This is where 言の葉 "leaves of words" became poetry. | The Tree of Words grows from the seed 心. So 心 (heart) is the last character she needs. |
 | 12 | **名 "name" = 夕 evening + 口 mouth.** The oldest book on where characters come from (about the year 100) explains it: in the dark you cannot see each other, so you say your name. It also looks exactly like タ over ロ, *Taro*, the most ordinary name in Japan. | The dark, the envelope, the missing name (Act III → IV). A lantern dog called タロ. |
 | 13 | **字 "character" = a child under a roof.** The same book says the simple signs had children: the combined signs. | Combining is not our invention. It is what the word "character" means. |
-| 14 | **Hiragana used to be called 女手, "women's hand".** Both characters are from Act I. | A line for the river elder. |
+| 14 | **What a person carries on their head.** 光 light = 火 fire on top of a person. 見 see = 目 an eye on top of a person. 兄 big brother = 口 a mouth on top of a person (the one who does the talking). All three are real, old, and made of parts she knows. | **The Lantern Folk are the character 光.** People with fire for heads. Put 火 on a dark lantern man and he lights up. Give the robot 目 and it sees. This is the head-swap puzzle of Act III. |
+| 15 | **島 island = a bird 鳥 on a mountain 山.** In the sea, that is an island. | A bird lands on a peak in the flooded river: there is something to moor at. |
+| 16 | **橋 bridge = wood 木 + 喬 "tall and bent".** | The cure for getting chopsticks. |
+| 17 | **Kanji are what cuts Japanese into words.** There are no spaces in Japanese. にわにはにわにわとりがいる is a wall; 庭には二羽… is a sentence. | The real reason nobody ever dropped kanji. In the Two Chickens garden she lays stones on the ribbon, and it falls into words by itself. |
+| 18 | **氷 ice = 水 water + one small mark.** The mark is a crystal of ice. | Four Seasons: one stroke and the pond carries you. |
+| 19 | **Hiragana used to be called 女手, "women's hand".** Both characters are from Act I. | A line for the river elder. |
 
 ---
 
@@ -84,56 +90,71 @@ The last stele can be the twist itself: きつねは ＿＿です, and the playe
 
 ---
 
-## 4. Curriculum by act (v1)
+## 4. Curriculum by act (v2)
 
 `core` = needed by a puzzle or the Letter. `extra` = a true bonus she can discover, never required.
-Letters in the last column: **L** used in the Letter, **P** needed by a puzzle, **T** needed for the twist.
+**L** used in the Letter · **T** needed for the twist · everything else serves a puzzle.
 
 ### Act I, Stone. Meaning only, no sounds.
 
-| Scene | Core | Extra | Why |
+| Scene | Core kanji | Extra | Joining |
 |---|---|---|---|
-| 1 Trailhead | 山 mountain, 川 river, 木 tree, 人 person (the tag that fits *you*), 一 二 三 on the milestones | 石 stone, 岩 rock (山 over 石), 上 / 下 on a signpost | 川 木 人 一 L; the rest P |
-| 2 Sun and Moon | 日 sun/day, 月 moon, 火 fire, 水 water, 明 bright | 杲 杳 東 (sun and tree), 炎 blaze (火 on 火), 晶 sparkling, crystal (it began as three stars), 明日 tomorrow ("bright day") | 日 月 L; 日 for 間; 火 T |
-| 3 Grove | 林 grove, 森 forest, 休 rest | 本 origin/book (a mark at the foot of the tree), 火山 volcano, **休火山 sleeping volcano**, 休日 day off, 仙 mountain sage (人 + 山) | 林 森 L; 休 P |
-| 4 Terraces | 田 rice field, 力 strength (a plough), 男 man, 女 woman, 子 child, 好 fond of, to like | 畑 vegetable field (火 + 田), 大 big / 小 small as stone brothers, 男子 女子, 水田 | 好 L; 女 for the Elders |
-| 5 Great Gate | 門 gate, 口 mouth, 耳 ear, 手 hand, 問 ask, 聞 hear, 間 between, 開 open | 閂 bolted, 閉 closed, 閃 flash, 閑 calm, 閊 stuck, 人間 human being, 火口 crater ("fire mouth"), 水門 sluice gate | 手 L T; rest P |
+| 1 Trailhead | 山 mountain, 川 river L, 木 tree L, 人 person L (the tag that fits *you*) | 一 二 三 on milestones (一 is L), 石 stone, 岩 rock | 山 over 石 = 岩 |
+| 2 Sun and Moon | 日 sun/day L, 月 moon L, 火 fire T, 水 water, 明 bright | 杲 杳 東 (sun and tree), 炎 blaze, 晶 sparkle, 明日 tomorrow | 日 + 月 = 明 |
+| 3 Grove | 林 grove L, 森 forest L, 休 rest | 本 root (later "book"), 火山 volcano → **休火山 sleeping volcano**, 休日, 仙 mountain sage | 木 + 木, 人 + 木 |
+| 4 Terraces | 田 rice field, 力 strength (a plough), 男 man, 女 woman, 子 child, 好 fond of L | 畑 vegetable field, 犬 dog (大 with one ear up), 男子 女子 水田 | 田 + 力, 女 + 子, 火 + 田 |
+| 5 Great Gate | 門 gate, 口 mouth, 耳 ear, 手 hand L T, 問 ask, 聞 hear, 間 between, 開 open | 閂 bolted, 閉 closed, 閃 flash, 閑 quiet, 閊 stuck, 人間 human being, 火口 crater, 水門 floodgate | anything in 門 |
 
-27 core characters, all pictures or sums of pictures. **Never offer 女+女+女 or 男+女+男**: they are real characters with ugly meanings. The fusion table refuses them politely.
+**By the end of Act I she can already read a line of the Letter with her eyes: 木 … 林, 林 … 森.** Light it up in the Leafbook. That is the hook for the kana.
 
-### Act II, River. Sounds arrive. Hiragana, and the sounds of the Stone words.
+**Never offer 女+女+女 or 男+女+男**: they are real characters with ugly meanings. `fuse()` refuses them politely.
 
-| Scene | Core | Why |
-|---|---|---|
-| 1 Ferry | か わ に → かわ にわ かに わに. た こ い か → たこ いか たい かい こい. や ま み ず き つ → やま みず き つき | P; かわ き つき L |
-| 2 Echo Pools | free spelling, 100+ words (`src/lang/echo.ts`). Kanji arrive as the cure for vagueness: **紙** paper, **花** flower, **雨** rain. Rain teaches ゛, bubbles ゜ | 紙 T; 花 L; 雨 P |
-| 3 Paper Theatre | particles が を に は の, verbs (たべる みる おいかける のる あげる …) | L (all particles) |
-| 4 Two Chickens | にわ とり にわとり いる, counting ひとつ ふたつ みっつ | ひとつ L |
-| Finale | 花火 = はなび, fireworks over the river | T |
+### Act II, River. Sounds arrive. Kanji become her private key.
+
+| Scene | Hiragana | **Kanji lock** (new kanji in bold) | Joining |
+|---|---|---|---|
+| 1 Ferry | か わ に → かわ にわ かに わに. た こ い か → たこ いか たい かい こい. や ま み ず き つ ゆ | Old mooring stones carry kanji *and* kana: 山/やま 川/かわ 水/みず 木/き 月/つき. The kanji she knows cracks the kana she does not. Ferry lever: **上** / **下**, up and down: 川上 is *upstream*, 川下 *downstream*, real words | 鳥 on 山 = **島** island (extra) |
+| 2 Echo Pools | free spelling (`src/lang/echo.ts`), raindrops ゛, bubbles ゜ | はし gives chopsticks until she lays **橋** beside it. かみ hair, god, **紙** paper T. はな nose, **花** flower L. あめ candy, **雨** rain | 木 + 喬 = 橋, 雨 + 云 = 雲 (くも also gives a spider), 雨 + 下 = 雫 |
+| 3 Paper Theatre | particles が を に は の と, verbs | The backdrop slots take kanji cards: **朝** / **夜** L, **雪** L, 森, 川, 山. They set the hour, the weather and the place of the play | |
+| 4 Two Chickens | にわ とり にわとり が いる, ひとつ ふたつ みっつ | Lay stones on the ribbon to cut it into words: **庭** garden, 二 + **羽** wings (the counter for birds), 庭 + **鳥** bird. にわとり really is "garden bird" | 口 + 鳥 = 鳴 crow, sing (extra): コケコッコー |
+| Finale | はなび | 花 + 火 = **花火** fireworks T | side by side |
 
 ### Act III, Lantern. The same sounds, angular. Foreign words.
 
-| Scene | Core | Why |
-|---|---|---|
-| 1 Cable car | スタート ストップ ドア ライト ベル ブレーキ | P; ー and ッ early |
-| 2 Shop street | パン カメラ ピアノ ケーキ コーヒー ホテル … (`src/lang/loanwords.ts`) | P |
-| 3 Robot | ロボット, sound words ピカピカ グルグル ゴロゴロ ドキドキ | P |
-| 4 Christmas market | クリスマス メリークリスマス ツリー ケーキ サンタ …, then the envelope: the name. **名** name | メリークリスマス L; the name L |
+| Scene | Katakana | **Kanji lock** | Joining |
+|---|---|---|---|
+| 1 Cable car | スタート ストップ ドア ライト ベル ブレーキ, ー and ッ early | The lantern people are out. 火 on top of 人 = **光** light. Under the peeling door stickers: 開 / **閉** | 火 + 人 |
+| 2 Shop street | パン カメラ ピアノ ケーキ コーヒー ホテル … (`src/lang/loanwords.ts`) | Cup sizes, as in every real Japanese café: **大** **中** **小** (中 小 are L) | |
+| 3 Robot | ロボット, sound words ピカピカ グルグル ゴロゴロ ドキドキ | Its sockets are marked in kanji: **目** 耳 口 手 **足**, and the last one, in the chest, **心** heart (L in spirit, see the Tree) | 目 + 人 = **見** see, 口 + 人 = 兄 big brother |
+| 4 Christmas market | クリスマス メリークリスマス ツリー サンタ …, then the envelope | Every stall says **売** "for sale". 言 words + 売 = **読** read L. 夕 evening + 口 = **名** name | 言 + 売, 夕 + 口, 日 + 生 = 星 star |
 
 The words the player meets here are **chosen from the pool by `coverWords(name)`** so that every katakana in the addressee's name has been cracked before the envelope is read.
+**言** say L arrives here too (a mouth with words rising from it): it is one half of 読 now and one half of 言葉 later.
 
-### Act IV, Summit. All three together.
+### Act IV, Summit. All three together. Little that is new: this act *flies*.
 
-| Scene | Core | Why |
-|---|---|---|
-| 1 Four Seasons | 春 spring, 夏 summer, 秋 autumn, 冬 winter, 雪 snow, 今 now | L |
-| 2 Steles | 大きい 小さい 高い 低い, 上 下 中, 夜 朝, ある / いる, なる "become" | 小さい 中 夜 なる L |
-| 3 Elders | 言 say, 葉 leaf, 言葉 word, 手紙 letter; 女 → め → メ | L T |
-| 4 Tree of Words | 心 heart, 読む read, 書く write, 思う think of | L |
-
-Extra on the Summit: 峠 mountain pass, 凩 凪 凧 (what you put into the wind), 旦 daybreak (sun over a line), 嵐 storm (山 over 風), 雷 thunder, 雫 drop, 日本 Japan ("where the sun begins").
+| Scene | New | Uses | Joining |
+|---|---|---|---|
+| 1 Four Seasons | **春 夏 秋 冬** L, **今** now L | 雪 花 月 水 | 水 + one mark = **氷** ice, 禾 + 火 = 秋, 木 + 花 = 椛 (extra) |
+| 2 Steles | **高**い **低**い, ある / いる, なる "become" L | 大きい 小さい 上 下 中 朝 夜 | 山 + 上 + 下 = 峠 the pass, 風 + 木 / 止 / 巾 = 凩 凪 凧, 日 over a line = 旦 (all extra) |
+| 3 Elders | **葉** leaf L | 女 → め → メ | 言 + 葉 = **言葉** L, 手 + 紙 = **手紙** L T |
+| 4 Tree of Words | **思**う think of L, **書**く write L (see below) | 心 is the seed | 田 + 心 = 思 |
 
 **Furigana is a story beat, not a crutch.** When the peoples make peace, River writes its small letters above Stone's: 読(よ)む. That is how Japanese children's books really do it, and it makes every kanji in the Letter readable.
+
+### The interface learns with her
+
+A cheap, lovely idea for the UI: as soon as a kanji is confirmed, the interface starts using it (English stays in the tooltip). She will have seen 書 forty times before the Letter needs it.
+
+| Button | Turns into | From |
+|---|---|---|
+| Pause menu | 休 rest | Act I |
+| Open / close the Leafbook | 開 / 閉 | Act I |
+| Brush / write | 書 write | Act I on, as the seal of the brush |
+| Read, look closer | 見, later 読 | Act III |
+| Page up / down | 上 / 下 | Act II |
+| Text or window size | 大 / 中 / 小 | Act III |
+| Quality "light" setting, screen brightness | 明 bright | Act I |
 
 ---
 
@@ -173,6 +194,15 @@ Data: `src/lang/kanji.ts` (`KANJI`, `FUSIONS`). Layout: `lr` left-right, `tb` to
 | 凩 winter wind | 風 木 | in | history (made in Japan) | Wind around a tree. |
 | 凪 calm | 風 止 | in | history (made in Japan) | The wind stops. |
 | 凧 kite | 風 cloth | in | history (made in Japan) | Cloth in the wind. |
+| 光 light | 火 人 | tb | history | A person with fire above their head: light. |
+| 見 see | 目 人 | tb | history | A person who is all eye: see. |
+| 兄 big brother | 口 人 | tb | tradition | A person who is all mouth: the big brother, who does the talking. |
+| 橋 bridge | 木 喬 | lr | history | Wood, tall and bent: an arched bridge. |
+| 島 island | 鳥 山 | tb | history | A bird resting on a mountain in the sea. |
+| 鳴 crow, sing | 口 鳥 | lr | history | A bird's mouth: it sings. |
+| 氷 ice | 水 + mark | mark | history | Water, and a crystal of ice. |
+| 星 star | 日 生 | tb | playful | Think of a small sun being born. (It was once three stars; 生 is there for its sound.) |
+| 思 think of | 田 心 | tb | history | A head and a heart. (The top looks like a field, but it began as the top of a head.) |
 | 秋 autumn | 禾 火 | lr | history | Grain and fire: the harvest is in, the stubble burns. |
 | 春 spring | sprouts 日 | tb | history | Sun under pushing shoots. |
 | 冬 winter | end + ice | tb | history | The end of the thread, and two drops of ice. |
@@ -211,40 +241,30 @@ Validity rules and English glosses: `src/lang/theatre.ts`, `src/lang/steles.ts` 
 
 ---
 
-## 8. The Letter (language lead's draft for the story writer, v1)
+## 8. The Letter (language lead's draft for the story writer, v2)
 
-All words are taught. Plain statements are in the plain form, the lines spoken *to* the reader turn to です. That shift is what makes it feel close.
+All words are taught. Plain statements are in the plain form; the lines spoken *to* the reader turn to です. That shift is what makes it feel close.
 
-> **アナタへ**
->
-> 冬の 夜に、この 手紙を 書く。
-> *On a winter night I write this letter.*
->
-> 雪の 日も、月の 夜も、花の 春も、
-> あなたを 思う。
-> *On days of snow, on moonlit nights, in the spring of flowers, I think of you.*
->
-> 言葉は 小さい 葉。一つ、また 一つ。
-> *Words are small leaves. One, and then another.*
->
-> 木が 林に、林が 森に なる。
-> *A tree becomes a grove, a grove becomes a forest.*
->
-> 今、あなたの 中に 森が ある。
-> *Now there is a forest inside you.*
->
-> この 手紙を 読む 人は、あなたです。
-> *The one who reads this letter is you.*
->
-> 春も、夏も、秋も、冬も、
-> 好きです。
-> *In spring, in summer, in autumn, in winter: I love you.*
->
-> メリークリスマス
+| Line | Japanese | English | On show before the end? |
+|---|---|---|---|
+| 0 | **アナタへ** (or her name + へ) | *To you* | **folded**: the envelope |
+| 1 | 冬の 夜に、この 手紙を 書く。 | *On a winter night I write this letter.* | **folded** (手紙) |
+| 2 | 雪の 日も、月の 夜も、花の 春も、 | *On days of snow, on moonlit nights, in the spring of flowers,* | open |
+| 3 | あなたを 思う。 | *I think of you.* | open |
+| 4 | 言葉は 小さい 葉。 | *Words are small leaves.* | open |
+| 5 | 一つ、また 一つ。 | *One, and then another.* | open |
+| 6 | 木が 林に、林が 森に なる。 | *A tree becomes a grove, a grove becomes a forest.* | open, readable by eye after Act I |
+| 7 | 今、あなたの 中に 森が ある。 | *Now there is a forest inside you.* | open |
+| 8 | この 手紙を 読む 人は、あなたです。 | *The one who reads this letter is you.* | **folded** (手紙) |
+| 9 | 春も、夏も、秋も、冬も、 | *In spring, in summer, in autumn, in winter,* | open |
+| 10 | 好きです。 | *I love you.* | **folded** |
+| 11 | メリークリスマス | *Merry Christmas* | open from Act III |
+| 12 | 〇〇より | *from …* (optional, giver's name) | **folded** |
 
-"Nobody can read it, so nobody can tell who it is for." The letter's own answer: **the one who can read it.**
+"Nobody can read it, so nobody can tell who it is for." The letter's own answer is line 8: **it is for the one who can read it.**
 
-Optional signature: 〇〇より ("from …"), with the giver's name in katakana.
+Folded lines stay under a fold or a torn corner in the Prologue and the Leafbook (goal keeper, risk 1). The open lines are the progress bar, and none of them gives anything away: no 手紙, no 好き, no name.
+In the Prologue the page may be shown whole for a second or two: it is unreadable then, and a first-time player will not remember it. If the keeper prefers it folded there too, nothing is lost.
 
 ---
 
