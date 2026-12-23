@@ -6,7 +6,7 @@ import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '..
 import { str } from '../game/strings';
 import { inkGlyph } from './brush';
 import { readingTime, type Desk } from './desk';
-import { el, ja, leave, rem, svg, words } from './dom';
+import { el, ja, leave, rem, SENTENCE, sentences, svg, words } from './dom';
 import type { Pin } from './pins';
 import { verticalForm } from '../lang/kana';
 import { verbSign } from './learn';
@@ -57,9 +57,12 @@ export class Teller {
     if (o.draw) strip.append(picture(o.draw));
     // Word after word, as somebody says it.
     let i = 0;
-    for (const w of words(text).childNodes) {
-      const parts = w.nodeType === Node.TEXT_NODE ? (w.textContent ?? '').split(/(\s+)/) : [w as HTMLElement];
-      for (const p of parts) { if (typeof p === 'string') { if (!p) continue; if (/^\s+$/.test(p)) { t.append(' '); continue; } const s = el('span', 'w', p); s.style.setProperty('--i', String(i++)); t.append(s); } else { const c = p.cloneNode(true) as HTMLElement; c.classList.add('w'); c.style.setProperty('--i', String(i++)); t.append(c); } }
+    for (const line of text.split(SENTENCE)) {
+      const one = el('span', 'sent'); if (i) t.append(' '); t.append(one);
+      for (const w of words(line).childNodes) {
+        const parts = w.nodeType === Node.TEXT_NODE ? (w.textContent ?? '').split(/(\s+)/) : [w as HTMLElement];
+        for (const p of parts) { if (typeof p === 'string') { if (!p) continue; if (/^\s+$/.test(p)) { one.append(' '); continue; } const s = el('span', 'w', p); s.style.setProperty('--i', String(i++)); one.append(s); } else { const c = p.cloneNode(true) as HTMLElement; c.classList.add('w'); c.style.setProperty('--i', String(i++)); one.append(c); } }
+      }
     }
     strip.append(t); this.line.append(strip); d.show(strip); d.reserve('line', 6.1);
     return new Promise((done) => {
@@ -80,7 +83,7 @@ export class Teller {
     // With a finger nobody clicks, and there are no keys. The story has words for that.
     const finger = this.desk.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches); if (finger && n.draw === 'keys') return;
     const text = finger && n.text === str('nud.walk') ? str('nud.walk.touch') : n.text, draw = finger && n.draw === 'click' ? 'hold' : n.draw;
-    const e = el('div', 'nudge paper s', el('i', 'shade')); if (draw) e.append(picture(draw)); e.append(words(text, 'nudge-text'));
+    const e = el('div', 'nudge paper s', el('i', 'shade')); if (draw) e.append(picture(draw)); e.append(sentences(text, 'nudge-text'));
     this.nudged = e;
     if (n.at) this.nudgePin = this.desk.pins.add(e, n.at, { dy: -0.7 }); else { e.classList.add('free'); this.desk.play.append(e); }
     this.desk.show(e);

@@ -9,7 +9,7 @@ import type { GamePort } from '../game/ports';
 import { str, type StrId } from '../game/strings';
 import { STROKE_CREDIT } from '../ink';
 import { onKeys, typing, type Desk } from './desk';
-import { button, el, leave, rem, svg, words } from './dom';
+import { button, el, leave, rem, sentences, svg, words } from './dom';
 import { FONT_CREDIT } from './fonts';
 import { step } from './hand';
 import { knows } from './learn';
@@ -52,7 +52,7 @@ export class Menu {
     list.append(item('pause.settings', () => open(root.dataset.page === 'settings' ? null : 'settings'), 'settings'));
     if (!o.fromCover) list.append(item('pause.cover', () => shut(() => this.hooks.cover()), 'cover')); else list.append(item('close', () => shut(), 'close'));
     const goal = o.fromCover ? null : this.game.goal();
-    a.append(svg('0 0 120 60', '<path class="mz-l" d="M6 46c14-3 18-16 30-24 6-4 9 2 14 6 6 4 10-6 16-10 10-6 14 14 24 20 8 5 14 7 24 8"/><path class="mz-w" d="M4 26c20-6 26 6 44 2M60 8c16-4 24 4 42 0M82 22c10-3 18 1 30-2"/>', 'menu-draw'), words(str('pause.title'), 'menu-title'), goal ? el('p', 'menu-goal it', words(goal)) : el('span'), list, el('p', 'menu-foot', words(str(store.persistent ? 'pause.saved' : 'sys.nosave'))));
+    a.append(svg('0 0 120 60', '<path class="mz-l" d="M6 46c14-3 18-16 30-24 6-4 9 2 14 6 6 4 10-6 16-10 10-6 14 14 24 20 8 5 14 7 24 8"/><path class="mz-w" d="M4 26c20-6 26 6 44 2M60 8c16-4 24 4 42 0M82 22c10-3 18 1 30-2"/>', 'menu-draw'), words(str('pause.title'), 'menu-title'), goal ? el('p', 'menu-goal it', sentences(goal)) : el('span'), list, el('p', 'menu-foot', words(str(store.persistent ? 'pause.saved' : 'sys.nosave'))));
     bc.append(b, c); sheet.append(a, bc); root.append(sheet); d.full.append(root); d.show(root); d.sfx('open');
     root.addEventListener('pointerdown', (e) => { if (e.target === root) shut(); });
     const off = onKeys((e) => {

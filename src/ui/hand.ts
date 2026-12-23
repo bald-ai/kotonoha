@@ -277,7 +277,7 @@ class Fan {
     if (!list.length) this.hold.append(el('div', 'fan-none paper s', el('i', 'shade'), words(str('fan.none'))));
     const cur = this.cells.findIndex((c) => c.leaf.id === this.current); this.first = Math.max(0, Math.min(this.first, list.length - this.room)); if (cur >= this.first + this.room) this.first = cur - this.room + 1;
     if (list.length > this.room && !this.more) {
-      const arrow = (dir: number, name: string) => { const b = button(`fan-turn ${dir > 0 ? 'more' : 'less'}`, name, () => this.turn(dir * Math.max(1, this.room - 2)), svg('0 0 40 40', dir > 0 ? '<path d="M12 7c7 4 12 8 17 13-5 5-10 9-17 13 3-9 3-17 0-26z"/>' : '<path d="M28 7c-7 4-12 8-17 13 5 5 10 9 17 13-3-9-3-17 0-26z"/>')); b.dataset.k = dir > 0 ? 'option:more' : 'option:less'; this.root.append(b); return b; };
+      const arrow = (dir: number, name: string) => { const b = button(`fan-turn paper t ${dir > 0 ? 'more' : 'less'}`, name, () => this.turn(dir * Math.max(1, this.room - 2)), el('i', 'shade'), svg('0 0 40 40', dir > 0 ? '<path d="M12 7c7 4 12 8 17 13-5 5-10 9-17 13 3-9 3-17 0-26z"/>' : '<path d="M28 7c-7 4-12 8-17 13 5 5 10 9 17 13-3-9-3-17 0-26z"/>'), el('span', 'fan-count')); b.dataset.k = dir > 0 ? 'option:more' : 'option:less'; this.root.append(b); return b; };
       this.less = arrow(-1, str('fan.less')); this.more = arrow(1, str('fan.more'));
     }
     this.lay();
@@ -294,7 +294,9 @@ class Fan {
       b.style.setProperty('--x', `${(k * step).toFixed(1)}px`); b.style.setProperty('--y', `${(k * k * this.size * 0.0165).toFixed(1)}px`); b.style.setProperty('--r', `${(k * 4.1).toFixed(2)}deg`); b.style.setProperty('--d', `${Math.abs(k) * 28}ms`);
       b.classList.toggle('off', !seen); b.tabIndex = seen ? 0 : -1; b.disabled = !seen; b.style.zIndex = String(20 - Math.round(Math.abs(k)));
     });
-    if (this.less) this.less.disabled = this.first <= 0; if (this.more) this.more.disabled = this.first >= this.cells.length - n;
+    // How many more there are, on a slip right behind the last leaf.
+    const beside = Math.min((n / 2) * step + rem() * 2.6, this.desk.stage.width / 2 - rem() * 2.6), left = this.first, right = this.cells.length - n - this.first;
+    for (const [b, k, dir] of [[this.less, left, -1], [this.more, right, 1]] as const) if (b) { b.disabled = k <= 0; b.style.setProperty('--fx', `${(dir * beside).toFixed(0)}px`); if (k > 0) b.lastElementChild!.textContent = String(k); }
   }
   key(e: KeyboardEvent): boolean {
     const dir = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0;

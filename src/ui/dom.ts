@@ -14,6 +14,12 @@ export function words(text: string, cls = ''): HTMLSpanElement {
   for (const part of text.split(/([\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+)/)) { if (!part) continue; if (/[\u3000-\u9fff\uff00-\uffef]/.test(part)) s.append(ja(part)); else s.append(part); }
   return s;
 }
+/** Where one sentence ends and the next begins. */
+export const SENTENCE = /(?<=[.!?…]["”’']?)\s+/;
+/** English lines break between sentences first: every sentence is a box of its own and only breaks inside when it must. */
+export function sentences(text: string, cls = ''): HTMLSpanElement {
+  const s = el('span', cls); text.split(SENTENCE).forEach((t, i) => { if (i) s.append(' '); const w = words(t); w.className = 'sent'; s.append(w); }); return s;
+}
 /** Japanese text, set in the pencil hand (shapes for learners). Goes through the blindfold table. */
 export function ja(text: string, cls = '', tag: 'span' | 'div' | 'b' = 'span'): HTMLElement { const e = el(tag, `ja ${cls}`.trim(), shownText(text)); e.lang = 'ja'; return e; }
 
