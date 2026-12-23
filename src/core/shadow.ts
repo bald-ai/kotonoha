@@ -90,7 +90,7 @@ export class Shadows {
     out.multiplyMatrices(HALF, cam.projectionMatrix).multiply(cam.matrixWorldInverse);
     const l = this.lean;
     l.into(m.fbo, m.size, m.size); l.writeDepth();
-    l.gl.clearBufferfv(l.gl.DEPTH, 0, ONE);
+    if (!l.dry) l.gl.clearBufferfv(l.gl.DEPTH, 0, ONE);
     l.draw(scene, cam.matrixWorldInverse.elements, cam.projectionMatrix.elements, cull);
   }
 }

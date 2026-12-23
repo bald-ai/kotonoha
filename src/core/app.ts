@@ -54,6 +54,9 @@ export class App {
   using: Interactable | null = null;
   /** Hooks for modules: called every frame after the world has moved, before drawing (put DOM pins here). */
   readonly late: ((dt: number) => void)[] = [];
+  /** When things happened, in ms since the page was opened: __k.app.times. */
+  readonly times: [string, number][] = [];
+  mark(what: string): void { this.times.push([what, Math.round(performance.now())]); }
   /** Called with a finished frame's CPU time in ms (perf tool). */
   busyMs = 0;
   /** Drawn over the finished print at the screen's own sharpness: the writing sheet (src/ink/app.ts). They stay alive while the world is held. */
@@ -61,7 +64,10 @@ export class App {
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement) {
     this.canvas = canvas; this.ui = ui;
+    canvas.style.visibility = 'hidden';
+    this.mark('app');
     this.pipe = new Pipeline(canvas);
+    this.mark('pipeline');
     this.input = new Input(canvas);
     this.input.onPress = (x, y) => this.press(x, y);
     window.addEventListener('resize', () => { this.sizeDirty = true; });
@@ -112,7 +118,8 @@ export class App {
       if (this.governor.frame(iv)) this.pipe.setScale(this.governor.scale);
     }
     const dt = this.stopped ? 0 : clamp(steadyDt(iv, this.governor.period) / 1000, 0, 0.05);
-    this.frame(dt, true);
+    this.frame(dt, true, Math.min(iv / 1000, 0.25));
+    if (this.practice > 0 && this.cover <= 0 && !this.held.size && this.ctx) this.stretch();
   };
   private pause(): void { if (!this.running) return; cancelAnimationFrame(this.raf); this.running = false; this.wasRunning = true; store.save(); bus.emit('pause'); }
   private wasRunning = false;
@@ -121,14 +128,14 @@ export class App {
   /** Freeze the world behind a full-screen page: nothing is updated or drawn until every hold is released. */
   hold(name: string): () => void { this.held.add(name); return () => { this.held.delete(name); }; }
 
-  /** One frame. */
-  frame(dt: number, draw: boolean): void {
+  /** One frame. real = seconds on the wall clock: menus and the ink between scenes run on it, so they never crawl on a slow computer. */
+  frame(dt: number, draw: boolean, real = dt): void {
     const t0 = performance.now();
     if (this.sizeDirty) this.resize();
     this.input.update(dt);
     if (this.waiters.length) { const w = this.waiters; this.waiters = []; for (const f of w) f(); }
     this.sliceStart = t0;
-    this.script.update(dt);
+    this.script.update(real);
     if (!this.held.size || this.frames < 2) {
       this.live(dt);
       for (let i = 0; i < this.over.length; i++) this.over[i].update(dt);
@@ -174,9 +181,16 @@ export class App {
   get cover(): number { return this.pipe.P.uWipe.value.x; }
   private moodSeen = 0;
   private coveredAt = 0;
+  private shown = false;
   draw(): void {
     const p = this.pipe, c = this.ctx;
     if (p.lost) return;
+    if (!this.shown) {
+      // Before the first scene there is nothing to draw: the page behind the canvas is paper-coloured, and the first use of the big
+      // composite shader would only hold up loading.
+      if (!c || this.cover >= 1) return;
+      this.shown = true; this.canvas.style.visibility = 'visible';
+    }
     // Under a closed ink cover nothing changes: leave the last picture on the screen and give the time to loading.
     if (this.cover >= 1 && this.coveredAt === p.screen.x * 1e5 + p.screen.y) return;
     this.coveredAt = this.cover >= 1 ? p.screen.x * 1e5 + p.screen.y : 0;
@@ -185,7 +199,7 @@ export class App {
     if (c && this.cover < 1) {
       c.matrices();
       const sh = p.shadows;
-      if (sh.dirty) sh.drawStatic(c.castStill, c.bounds);
+      if (sh.dirty && !p.lean.dry) sh.drawStatic(c.castStill, c.bounds);
       if (c.castLive.children.length) { const at = this.cam.target ? this.cam.target.pos : this.player.pos; sh.drawDynamic(c.castLive, at, this.liveReach); } else sh.noDynamic();
       p.world(c.scene, c.paint, c.ink, this.cam.cam);
     }
@@ -356,6 +370,7 @@ export class App {
       if (this.ctx && !cut) await this.script.tween(0.75, (k) => { w.x = k; }, ease.soft);
       w.x = 1;
       const next = await this.build(id, 14);
+      this.mark(`${id} built`);
       const old = this.ctx; this.ctx = null;
       if (old) { old.dispose(); }
       this.adopt(next, spawn);
@@ -369,6 +384,7 @@ export class App {
         await this.script.tween(1.05, (k) => { w.x = 1 - k; }, ease.soft);
         w.x = 0; next.openedNow();
       }
+      this.mark(`${id} open`);
     } finally { unlock(); this.busy = false; }
   }
   private adopt(c: SceneCtx, spawn?: string): void {
@@ -394,6 +410,7 @@ export class App {
     this.uniforms(); c.matrices();
     lean.compile(...roots);
     while (!lean.compiled()) await this.nextFrame();
+    this.mark('scene compiled');
     for (const r of roots) r.traverse((o2) => { if ((o2 as Mesh).isMesh) todo.push(o2 as Mesh); });
     let n = 0;
     for (const m of todo) { n += 2000 + lean.upload1(m); if (n > 60000) { n = 0; await this.nextFrame(); } }
@@ -401,26 +418,19 @@ export class App {
     // One hidden drawing of everything: the first real one then has nothing left to prepare.
     this.pipe.begin(); this.shadows.drawStatic(c.castStill, c.bounds);
     await this.nextFrame();
-    if (!this.limber) { this.limber = true; await this.stretch(); }
+    this.mark('scene warm');
   }
-  private limber = false;
   /**
-   * Browsers run new code slowly and wastefully until it has been called some hundred times. Do that behind the first ink, with a stopped
-   * clock and without drawing, so that the first minute of play is as smooth as the tenth.
+   * Browsers run new code slowly and wastefully until it has been called about a thousand times. In the first seconds of play every frame
+   * therefore exercises the frame code a few more times, with a stopped clock and without drawing, as long as there is time left.
    */
-  private async stretch(): Promise<void> {
-    const lean = this.pipe.lean, w = this.pipe.P.uWipe.value, x = w.x, seen = this.frames, t0 = performance.now();
-    for (let done = 0; done < 700;) {
-      const t = performance.now();
-      lean.dry = true; w.x = 0;
-      while (done < 700 && performance.now() - t < 12) { done++; this.live(0); this.governor.practise(); if (done % 4 === 0) this.draw(); }
-      lean.dry = false; w.x = x;
-      await this.nextFrame();
-    }
-    this.frames = seen + 1;
-    this.stretchMs = performance.now() - t0;
+  private practice = 900;
+  private stretch(): void {
+    const lean = this.pipe.lean, t = performance.now();
+    lean.dry = true;
+    for (let i = 0; i < 12 && this.practice > 0 && performance.now() - t < 1.6; i++) { this.practice--; this.live(0); this.governor.practise(); if (this.practice % 3 === 0) this.draw(); }
+    lean.dry = false;
   }
-  stretchMs = 0;
 
   /** Compile everything that every scene needs, once. */
   async boot(): Promise<void> {
@@ -428,6 +438,7 @@ export class App {
     for (const m of [...warmMeshes(), ...this.weather.meshes]) all.add(m);
     this.pipe.compile(); this.pipe.lean.compile(all);
     while (!this.pipe.lean.compiled()) await this.nextFrame();
+    this.mark('boot compiled');
     for (const m of this.weather.meshes) { this.pipe.lean.upload1(m); m.removeFromParent(); }
   }
 

@@ -75,7 +75,8 @@ export class Governor {
     let s = 0, c = 0;
     for (let i = 0; i < m; i++) if (Math.abs(this.hist[i] - best) < best * 0.12) { s += this.hist[i]; c++; }
     const p = snapPeriod(s / c);
-    if (!this.known || p < this.period * 0.95) this.period = p;
+    // Slower than any display means that we are the slow part: that says nothing about the display.
+    if (p < this.period * 0.95 || (!this.known && p < 21)) this.period = p;
     else if (p > this.period * 1.08 && this.level === 0) { this.period = p; this.patience = 2.5; this.clear(); }
     this.known = true;
   }

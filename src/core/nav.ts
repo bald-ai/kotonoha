@@ -319,7 +319,7 @@ export class Nav {
     const hb = this.height(b.x, b.z, this.ny[e]), exact = !Number.isNaN(hb) && this.free(b.x, b.z, hb) && Math.hypot(this.X(e) - b.x, this.Z(e) - b.z) <= this.cell * 1.5;
     const ex = exact ? b.x : this.X(e), ez = exact ? b.z : this.Z(e), ey = exact ? hb : this.ny[e];
     out.add(a.x, a.y, a.z);
-    if (s !== e && !this.clearLine(a.x, a.y, a.z, ex, ez)) {
+    if (s !== e && !this.clearLine(a.x, a.y, a.z, ex, ey, ez)) {
       if (!this.astar(s, e)) return false;
       // Walk back from the goal.
       let n = 0; for (let k = e; k !== s; k = this.from[k]) { if (n + 1 >= this.chain.length) { const c = new Int32Array(this.chain.length * 2); c.set(this.chain); this.chain = c; } this.chain[n++] = k; }
@@ -335,7 +335,7 @@ export class Nav {
           continue;
         }
         let j = i - 1;
-        while (j > 0 && !this.via[this.chain[j - 1]] && this.clearLine(px, py, pz, this.X(this.chain[j - 1]), this.Z(this.chain[j - 1]))) j--;
+        while (j > 0 && !this.via[this.chain[j - 1]] && this.clearLine(px, py, pz, this.X(this.chain[j - 1]), this.ny[this.chain[j - 1]], this.Z(this.chain[j - 1]))) j--;
         const c = this.chain[j];
         if (j > 0) { px = this.X(c); py = this.ny[c]; pz = this.Z(c); out.add(px, py, pz); }
         i = j;
@@ -344,8 +344,8 @@ export class Nav {
     out.add(ex, ey, ez);
     return true;
   }
-  /** Straight line on the floor without coming too close to an edge? */
-  private clearLine(ax: number, ay: number, az: number, bx: number, bz: number): boolean {
+  /** Straight line on the floor without coming too close to an edge, ending on the right storey? */
+  private clearLine(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
     const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), n = Math.ceil(L / (this.cell * 0.5));
     if (n > 400) return false;
     let y = ay;
@@ -360,7 +360,7 @@ export class Nav {
       if (m < 0 || this.clr[m] < need - 1e-3) return false;
       y = this.ny[m];
     }
-    return true;
+    return Math.abs(y - by) <= STEP;
   }
   private astar(s: number, e: number): boolean {
     const { W, head, next, ok, ny, clr, cell_, g, f, from, via, seen, shut, cell: c } = this;

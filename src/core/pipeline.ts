@@ -56,7 +56,7 @@ export class Pipeline {
   private present: RawShaderMaterial;
   private sky: RawShaderMaterial;
   /** Uniforms of the composite that the game steers. */
-  readonly P = { uWipe: { value: new Vector4(0, 0.5, 0, 0.3) }, uMargin: { value: 9 }, uAllNamed: { value: 0 } };
+  readonly P = { /* starts covered with paper: the first scene opens like a sheet being inked */ uWipe: { value: new Vector4(1, 0.5, 0, 0.3) }, uMargin: { value: 9 }, uAllNamed: { value: 0 } };
   private Q = { tSrc: { value: null as WebGLTexture | null }, uUse: U.uUse };
   /** Give these to materials of see-through things (ctx.fx); see FX_HIDE in look.ts. */
   readonly fxUniforms = { tB: U.tB, uUse: U.uUse, uOut: U.uOut };
@@ -135,12 +135,12 @@ export class Pipeline {
   }
 
   begin(): void { this.lean.begin(); }
-  private mips(t: WebGLTexture | null): void { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + 15); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); this.lean.unit15(); }
+  private mips(t: WebGLTexture | null): void { if (this.lean.dry) return; const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + 15); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); this.lean.unit15(); }
   /** Pigment and ink. */
   world(scene: Scene, paint: Scene, ink: Scene, cam: PerspectiveCamera): void {
     const { gl, lean, vw, vh } = this, v = cam.matrixWorldInverse.elements, p = cam.projectionMatrix.elements;
     lean.into(this.world_, vw, vh); lean.writeDepth();
-    gl.clearBufferfv(gl.COLOR, 0, C0); gl.clearBufferfv(gl.COLOR, 1, C1); gl.clearBufferfv(gl.DEPTH, 0, ONE);
+    if (!lean.dry) { gl.clearBufferfv(gl.COLOR, 0, C0); gl.clearBufferfv(gl.COLOR, 1, C1); gl.clearBufferfv(gl.DEPTH, 0, ONE); }
     lean.draw(scene, v, p);
     lean.full(this.sky);
     // Brush strokes in colour go into the pigment only: depth tested, but they leave ids, depth and flood alone.

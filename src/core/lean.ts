@@ -60,7 +60,7 @@ export class Lean {
   private f1 = new Float32Array(1); private f2 = new Float32Array(2); private f3 = new Float32Array(3); private f4 = new Float32Array(4); private f9 = new Float32Array(9); private f16 = new Float32Array(16);
   private viewM = new Float32Array(16); private projM = new Float32Array(16);
   private planes = new Float32Array(24);
-  /** Do everything except the actual drawing: warms up the JavaScript engine behind the ink. */
+  /** Do everything except the actual drawing and clearing: exercises the JavaScript without giving the graphics card work. */
   dry = false;
 
   constructor(readonly gl: WebGL2RenderingContext, private readonly global: ReadonlySet<IUniform>) {
@@ -417,12 +417,12 @@ export class Lean {
   /** Start compiling every material under these roots. */
   compile(...roots: Object3D[]): void { for (const r of roots) r.traverse((o) => { const m = o as Mesh; if (m.isMesh && !this.mats.get(m.material as RawShaderMaterial)) this.material(m.material as RawShaderMaterial); }); }
   compileMaterial(m: RawShaderMaterial): void { if (!this.mats.get(m)) this.material(m); }
-  /** Are all started programs usable? Without the parallel-compile extension this finishes one program per call, so frames can pass in between. */
+  /** Are all started programs usable? Never waits when the browser compiles in the background; otherwise works for about 10 ms per call. */
   compiled(): boolean {
-    for (const p of this.progs.values()) if (!p.linked) { if (!this.finish(p, !this.par)) return false; if (!this.par) return this.pending() === 0; }
-    return true;
+    const t = performance.now(); let all = true;
+    for (const p of this.progs.values()) if (!p.linked) { if (!this.finish(p, !this.par)) { all = false; continue; } if (performance.now() - t > 10) { for (const q of this.progs.values()) if (!q.linked) return false; } }
+    return all;
   }
-  private pending(): number { let n = 0; for (const p of this.progs.values()) if (!p.linked) n++; return n; }
   /** Puts one mesh's buffers and textures on the GPU. Returns its triangle count, so the caller can spread the work. */
   upload1(m: Mesh): number {
     const material = m.material as RawShaderMaterial, mat = this.mats.get(material) ?? this.material(material);
