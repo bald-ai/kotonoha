@@ -47,13 +47,13 @@ function cloth(s: ScarfSize): Geo {
 
 export class Scarf extends Puppet<string> {
   /** Where the tails leave the neck, in the world, and which way they leave. Set before place(). */
-  readonly root: [number, number, number] = [0, 0, 0];
-  readonly out: [number, number, number] = [0, 0, -1];
+  readonly root: [number, number, number] = [-0, -0, -0]; // (-0: from the start a list of fractions, see Joint)
+  readonly out: [number, number, number] = [-0, -0, -1];
   /** Centre of her body on the ground, and height of the floor: the cloth keeps out of both. */
   bx = 0; bz = 0; floor = 0; bodyR = 0.2; brim = 0.2;
   mood: ScarfMood = 'free';
   /** For 'flag': where it is pulled to. */
-  readonly pull: [number, number, number] = [0, 1, 0];
+  readonly pull: [number, number, number] = [-0, 1, -0];
   /** Extra shortening: 0 none .. 1 wrapped all the way round. */
   wrapped = 0;
   dt = 0;

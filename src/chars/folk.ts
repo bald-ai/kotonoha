@@ -149,7 +149,10 @@ export abstract class Folk<X extends string = never> extends Performer<FJ, FolkA
   }
   private blinks = 0;
 
+  /** Where the hands are is only worked out while there is something in them. true = always (whoever reads hand.position itself: a pole, a broom). */
+  protected busyHands = false;
   protected override after(_dt: number): void {
+    if (!this.busyHands && this.hand.children.length === 0 && this.hold.children.length === 0) return;
     // the things in its hands sit exactly on this frame's hands
     v2.set(this.pos.x, this.pos.y + this.air, this.pos.z); this.body.place(v2, this.yaw, this.scale);
     const y = this.sy - this.L1 - this.L2;

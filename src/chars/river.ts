@@ -132,7 +132,7 @@ export class Nagi extends Folk<NagiAct> {
   constructor(o: FolkOptions = {}) {
     super('nagi', NAGI, (r) => nagi(r, o.word).bake(), NAGI_ACTS as unknown as Clips<never, NagiAct>, rigWith(NAGI, ['pole', null, [0, 0, 0]]));
     this.pj = this.body.j as unknown as PJ;
-    this.scale = o.scale ?? 1; this.speed = 1.1; this.stride = 0.34;
+    this.scale = o.scale ?? 1; this.speed = 1.1; this.stride = 0.34; this.busyHands = true; // the pole goes through her right paw
     this.spring(7, 0.45, 'x1'); this.spring(6, 0.4, 'x2'); this.spring(10, 0.5, 'x3'); this.spring(8, 0.45, 'x4'); this.spring(10, 0.5, 'hat'); this.spring(11, 0.8, 'pole' as FJ);
   }
   get rod(): Joint { return (this.g as unknown as PJ).pole; }

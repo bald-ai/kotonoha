@@ -187,7 +187,7 @@ function gardener(rig: Rig<FJ>, w?: number): Geo {
 export class Gardener extends Folk<GardenerAct> {
   /** The broom is in his hand. */
   broom = true;
-  constructor(o: FolkOptions = {}) { super('gardener', NIWASHI, (r) => gardener(r, o.word).bake(), GARDENER_ACTS); this.scale = o.scale ?? 1; heavy(this as unknown as Folk<never>); this.spring(22, 0.9, 'x2'); this.speed = 0.8; this.stride = 0.22; }
+  constructor(o: FolkOptions = {}) { super('gardener', NIWASHI, (r) => gardener(r, o.word).bake(), GARDENER_ACTS); this.scale = o.scale ?? 1; heavy(this as unknown as Folk<never>); this.spring(22, 0.9, 'x2'); this.speed = 0.8; this.stride = 0.22; this.busyHands = true; }
   /** Where the bristles are on the ground: sideways and forwards from under his hand. */
   readonly tip: [number, number] = [0, 0];
   // the bristles stay on the ground, and the stick goes through his right hand wherever that is

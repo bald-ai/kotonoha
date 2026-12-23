@@ -39,10 +39,15 @@ export class Rig<N extends string = string> {
   }
 }
 
+/**
+ * Every number is born with a fraction and gets its true value at once: browsers store a field that has only ever held whole numbers in another way,
+ * and throw fast code away whenever one of them gets its first fraction. (That was a third of the garbage of the first ten seconds.)
+ */
 export class Joint {
-  rx = 0; ry = 0; rz = 0;
-  x = 0; y = 0; z = 0;
-  sx = 1; sy = 1; sz = 1;
+  rx = 0.5; ry = 0.5; rz = 0.5;
+  x = 0.5; y = 0.5; z = 0.5;
+  sx = 0.5; sy = 0.5; sz = 0.5;
+  constructor() { this.zero(); }
   /** Back to the rest pose. */
   zero(): void { this.rx = this.ry = this.rz = this.x = this.y = this.z = 0; this.sx = this.sy = this.sz = 1; }
 }

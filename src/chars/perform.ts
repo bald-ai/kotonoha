@@ -138,24 +138,31 @@ export abstract class Performer<J extends string, A extends string> extends Acto
 
   /** Damped springs from the visible pose to the goals. */
   private chase(dt: number, k: number): void {
-    const { goals, freq, damping, vel } = this, cur = this.body.list, n = goals.length;
-    if (this.cutNow) { this.cutNow = false; for (let i = 0; i < n; i++) { const c = cur[i], g = goals[i]; c.rx = g.rx; c.ry = g.ry; c.rz = g.rz; c.x = g.x; c.y = g.y; c.z = g.z; c.sx = g.sx; c.sy = g.sy; c.sz = g.sz; vel[i * 3] = vel[i * 3 + 1] = vel[i * 3 + 2] = 0; } return; }
-    if (dt <= 0) return;
-    const steps = Math.min(4, Math.ceil(dt / 0.012)), h = dt / steps;
-    for (let i = 0; i < n; i++) {
-      const c = cur[i], g = goals[i], w = freq[i] * k, w2 = w * w, z = 2 * damping[i] * w, o = i * 3;
-      let vx = vel[o], vy = vel[o + 1], vz = vel[o + 2];
-      for (let s = 0; s < steps; s++) {
-        vx = (vx + (g.rx - c.rx) * w2 * h) / (1 + z * h); c.rx += vx * h;
-        vy = (vy + (g.ry - c.ry) * w2 * h) / (1 + z * h); c.ry += vy * h;
-        vz = (vz + (g.rz - c.rz) * w2 * h) / (1 + z * h); c.rz += vz * h;
-      }
-      vel[o] = vx; vel[o + 1] = vy; vel[o + 2] = vz;
-      const e = 1 - Math.exp(-w * 0.8 * dt);
-      c.x += (g.x - c.x) * e; c.y += (g.y - c.y) * e; c.z += (g.z - c.z) * e;
-      c.sx += (g.sx - c.sx) * e; c.sy += (g.sy - c.sy) * e; c.sz += (g.sz - c.sz) * e;
-    }
+    if (this.cutNow) { this.cutNow = false; jump(this.goals, this.body.list, this.vel); return; }
+    if (dt > 0) follow(this.goals, this.body.list, this.freq, this.damping, this.vel, dt, k);
   }
   override place(...a: Parameters<Actor['place']>): this { this.cutNow = true; return super.place(...a); }
   override dispose(): void { this.leave(false); super.dispose(); }
+}
+
+// Outside the class on purpose: here everybody looks the same to the browser. As methods they were made slow again by every new kind of character.
+function jump(goals: readonly Joint[], cur: readonly Joint[], vel: Float32Array): void {
+  for (let i = 0; i < goals.length; i++) { const c = cur[i], g = goals[i]; c.rx = g.rx; c.ry = g.ry; c.rz = g.rz; c.x = g.x; c.y = g.y; c.z = g.z; c.sx = g.sx; c.sy = g.sy; c.sz = g.sz; }
+  vel.fill(0);
+}
+function follow(goals: readonly Joint[], cur: readonly Joint[], freq: Float32Array, damping: Float32Array, vel: Float32Array, dt: number, k: number): void {
+  const n = goals.length, steps = Math.min(4, Math.ceil(dt / 0.012)), h = dt / steps;
+  for (let i = 0; i < n; i++) {
+    const c = cur[i], g = goals[i], w = freq[i] * k, w2 = w * w, z = 2 * damping[i] * w, o = i * 3;
+    let vx = vel[o], vy = vel[o + 1], vz = vel[o + 2];
+    for (let s = 0; s < steps; s++) {
+      vx = (vx + (g.rx - c.rx) * w2 * h) / (1 + z * h); c.rx += vx * h;
+      vy = (vy + (g.ry - c.ry) * w2 * h) / (1 + z * h); c.ry += vy * h;
+      vz = (vz + (g.rz - c.rz) * w2 * h) / (1 + z * h); c.rz += vz * h;
+    }
+    vel[o] = vx; vel[o + 1] = vy; vel[o + 2] = vz;
+    const e = 1 - Math.exp(-w * 0.8 * dt);
+    c.x += (g.x - c.x) * e; c.y += (g.y - c.y) * e; c.z += (g.z - c.z) * e;
+    c.sx += (g.sx - c.sx) * e; c.sy += (g.sy - c.sy) * e; c.sz += (g.sz - c.sz) * e;
+  }
 }
