@@ -64,6 +64,15 @@ export class Scarf extends Puppet<string> {
     super(new Rig(names.map((n, i) => [n, null, [i < LONG ? 0 : 1, 0, i < LONG ? (i / (LONG - 1)) * size.long : ((i - LONG) / (SHORT - 1)) * size.short]] as const)), cloth(size).bake());
     this.size = size;
   }
+  /**
+   * For the rehearsal: once through every case (each mood, cloth on the ground, cloth against her body) before the browser makes the code fast.
+   * Every case it meets for the first time later throws the fast code away again.
+   */
+  practise(): void {
+    const { mood, floor, bx, bz } = this; this.lay(1, 1);
+    for (const m of ['free', 'up', 'shy', 'sad', 'dance', 'flag'] as const) { this.mood = m; this.floor = this.root[1] - 0.05; this.bx = this.p[12] + 0.01; this.bz = this.p[14]; this.sim(1 / 60, 1); this.floor = floor; this.sim(1 / 60, 1); this.pose(1); }
+    this.mood = mood; this.floor = floor; this.bx = bx; this.bz = bz; this.fresh = true;
+  }
   /** Forget the past (after a cut). */
   reset(): void { this.fresh = true; }
 
@@ -75,11 +84,11 @@ export class Scarf extends Puppet<string> {
     while (left > 1e-5) { const h = Math.min(left, 1 / 90); this.sim(h, scale); left -= h; }
     this.pose(scale);
   }
-  private lay(s: number): void {
+  private lay(s: number, settle = 90): void {
     const { p, q, root, out } = this, sl = (this.size.long / (LONG - 1)) * s, ss = (this.size.short / (SHORT - 1)) * s;
     for (let i = 0; i < N; i++) { const k = i < LONG ? i * sl : (i - LONG) * ss, o = i * 3; p[o] = q[o] = root[0] + out[0] * k; p[o + 1] = q[o + 1] = root[1] - k * 0.25; p[o + 2] = q[o + 2] = root[2] + out[2] * k; }
     this.fresh = false; this.clock = 3.1;
-    for (let i = 0; i < 90; i++) this.sim(1 / 60, s);
+    for (let i = 0; i < settle; i++) this.sim(1 / 60, s);
   }
   private sim(h: number, s: number): void {
     const { p, q, root, out, pull } = this, W = U.uWind.value, m = this.mood; this.clock += h;

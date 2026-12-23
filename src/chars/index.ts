@@ -30,7 +30,7 @@ import { SmallStone as S } from './stone';
  */
 function double(her: C): { update(dt: number): void } {
   const d = new C({ like: her }), f = new F(), v = new S(), moods = ['free', 'up', 'sad', 'dance', 'shy', 'flag'] as const, acts = ['bow', 'reach', 'hang', 'delight', 'surprise', 'give', 'look', 'nod'] as const, tricks = ['sniff', 'tilt', 'look', 'joy', 'point', 'sneeze', 'sit', 'yawn'] as const, words = ['nod', '大', 'look', 'wave', '小', 'joy'] as const;
-  d.stride = f.stride = v.stride = 1e6; let n = 0; // (no step, no sound)
+  d.scarf.practise(); d.stride = f.stride = v.stride = 1e6; let n = 0; // (no step, no sound)
   return { update: (dt) => {
     if (n % 90 === 0) { const k = n / 90, go = k % 2; d.place([0, 0, 0]); f.place([1, 0, 0]); v.place([2, 0, 0]); d.steer(0, go); f.steer(0, go); v.steer(0, go); if (!go) { void d.play(acts[(k / 2) % acts.length]); void f.play(tricks[(k / 2) % tricks.length]); void v.play(words[(k / 2) % words.length]); } d.scarf.mood = moods[k % moods.length]; }
     d.update(dt); if (n % 3 === 0) f.update(dt * 3); else if (n % 3 === 1) v.update(dt * 3); n++;
