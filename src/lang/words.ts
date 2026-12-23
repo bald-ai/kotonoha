@@ -25,6 +25,8 @@ export interface Word {
   /** can it be drawn as one thing? */
   pic: boolean;
   note?: string;
+  /** never shown, listed or glossed before the ending has revealed it */
+  secret?: true;
 }
 
 /* prettier-ignore */
@@ -54,7 +56,7 @@ const ROWS: readonly Row[] = [
   ['otoko', '男', 'おとこ', 'otoko', 'man', 'noun', 'extra', 'a1.terraces', 'a2.pools', 1],
   ['onna', '女', 'おんな', 'onna', 'woman', 'noun', 'extra', 'a1.terraces', 'a2.pools', 1],
   ['ko', '子', 'こ', 'ko', 'child', 'noun', 'extra', 'a1.terraces', 'a2.pools', 1],
-  ['suki', '好き', 'すき', 'suki', 'to like, to love', 'na', 'core', 'a1.terraces', 'a2.theatre', 0, '', 'The everyday word for it. Said to a person, 好きです is how people say "I love you".'],
+  ['suki', '好き', 'すき', 'suki', 'to like', 'na', 'core', 'a1.terraces', 'a2.theatre', 0],
   ['mon', '門', 'もん', 'mon', 'gate', 'noun', 'extra', 'a1.gate', 'a2.pools', 1],
   ['kuchi', '口', 'くち', 'kuchi', 'mouth', 'noun', 'extra', 'a1.gate', 'a2.pools', 1],
   ['mimi', '耳', 'みみ', 'mimi', 'ear', 'noun', 'extra', 'a1.gate', 'a2.ferry', 1],
@@ -75,7 +77,7 @@ const ROWS: readonly Row[] = [
   ['jinkou', '人口', 'じんこう', 'jinkou', 'population', 'noun', 'extra', 'a1.gate', '', 0, 'person mouths', 'Counted in mouths, because every one of them has to be fed.'],
   ['nihon', '日本', 'にほん', 'nihon', 'Japan', 'noun', 'extra', 'a4.elders', 'a4.elders', 0, 'where the sun begins'],
   ['otona', '大人', 'おとな', 'otona', 'grown-up', 'noun', 'extra', 'a4.steles', 'a4.steles', 1, 'big person'],
-  ['onnade', '女手', 'おんなで', 'onnade', 'an old name for hiragana', 'noun', 'extra', 'a4.elders', 'a4.elders', 0, "women's hand", 'A thousand years ago the women at court wrote in hiragana, and wrote the best books in Japan with it.'],
+  ['onnade', '女手', 'おんなで', 'onnade', 'an old name for the River script', 'noun', 'extra', 'a4.elders', 'a4.elders', 0, "women's hand", 'A thousand years ago the women at court wrote in it, and wrote the best books in Japan.'],
 
   // ── Act II, River
   ['niwa', '庭', 'にわ', 'niwa', 'garden', 'noun', 'core', 'a2.garden', 'a2.ferry', 1],
@@ -102,7 +104,7 @@ const ROWS: readonly Row[] = [
   ['iru', '', 'いる', 'iru', 'be there (living things)', 'verb', 'core', '', 'a2.ferry', 0],
   ['aru', '', 'ある', 'aru', 'be there (things)', 'verb', 'core', '', 'a2.theatre', 0],
   ['naru', '', 'なる', 'naru', 'become', 'verb', 'core', '', 'a4.seasons', 0],
-  ['mata', '', 'また', 'mata', 'again', 'adv', 'core', '', 'a2.theatre', 0, '', 'またね is how friends say goodbye: "again!"'],
+  ['mata', '', 'また', 'mata', 'again', 'adv', 'core', '', 'a2.theatre', 0, '', 'またね is how friends say goodbye: again.'],
   ['demo', '', 'でも', 'demo', 'but', 'adv', 'core', '', 'a2.theatre', 0],
   ['dakara', '', 'だから', 'dakara', 'so, that is why', 'adv', 'core', '', 'a2.theatre', 0],
   ['kimashita', '来ました', 'きました', 'kimashita', 'came', 'verb', 'core', 'a2.theatre', 'a2.theatre', 0],
@@ -111,7 +113,7 @@ const ROWS: readonly Row[] = [
   ['hajimemashou', '', 'はじめましょう', 'hajimemashou', "let's begin", 'verb', 'core', '', 'a2.theatre', 0],
   ['owari', '', 'おわり', 'owari', 'the end', 'noun', 'core', '', 'a2.theatre', 0],
   ['nai', '', 'ない', 'nai', 'there is none', 'adj', 'core', '', 'a2.ferry', 0],
-  ['kudasai', '', 'ください', 'kudasai', 'please give me', 'verb', 'core', '', 'a2.pools', 0],
+  ['kudasai', '', 'ください', 'kudasai', 'please', 'verb', 'core', '', 'a2.pools', 0],
   ['iie', '', 'いいえ', 'iie', 'no', 'interj', 'core', '', 'a2.theatre', 0],
   ['samui', '', 'さむい', 'samui', 'cold', 'adj', 'core', '', 'a2.pools', 0],
   ['kirei', '', 'きれい', 'kirei', 'beautiful', 'na', 'core', '', 'a2.finale', 0],
@@ -196,6 +198,7 @@ export const WORDS: readonly Word[] = ROWS.map((r) => {
   if (kanaAt !== '') w.kanaAt = kanaAt;
   if (literal !== undefined && literal !== '') w.literal = literal;
   if (note !== undefined) w.note = note;
+  if (id === 'tegami' || id === 'daisuki') w.secret = true;
   const sp = SPINE_HOMES[id];
   if (sp?.kanji) w.spineKanjiAt = sp.kanji;
   if (sp?.kana) w.spineKanaAt = sp.kana;
@@ -225,6 +228,10 @@ const JOINED: ReadonlyMap<string, Word> = new Map(
   WORDS.filter((w) => w.kanji !== undefined && [...w.kanji].length > 1 && !/[ぁ-ん]/.test(w.kanji)).map((w) => [w.kanji ?? '', w]),
 );
 
-export function joinKanji(chars: readonly string[]): Word | undefined {
-  return JOINED.get(chars.join(''));
+/**
+ * 手 and 紙 side by side stay silent until the Elders: pass `revealed` = true only after the word has been found.
+ */
+export function joinKanji(chars: readonly string[], revealed = false): Word | undefined {
+  const w = JOINED.get(chars.join(''));
+  return w?.secret && !revealed ? undefined : w;
 }

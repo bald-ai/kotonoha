@@ -14,8 +14,8 @@ export const KNOWN_BEFORE_MARKET = {
 
 /** Everything with letters on it that is in the picture during the last scene of the act, whatever her name is. */
 export const MARKET_FIXED = {
-  spine: ['クリスマス', 'メリークリスマス', 'スタート', 'トイレ', 'コーヒー', 'ココア', 'ケーキ', 'スープ', 'トースト', 'アイス', 'テガミ', 'チカ', 'タロ'],
-  full: ['クリスマス', 'メリークリスマス', 'スタート', 'トイレ', 'コーヒー', 'ココア', 'ケーキ', 'スープ', 'トースト', 'アイス', 'テガミ', 'チカ', 'タロ', 'カメラ', 'ピアノ', 'ホテル', 'スライド', 'ロボット'],
+  spine: ['クリスマス', 'メリークリスマス', 'スタート', 'トイレ', 'コーヒー', 'ココア', 'ケーキ', 'スープ', 'トースト', 'アイス', 'モカ', 'チカ', 'タロ', 'ノエル', 'テガミ'],
+  full: ['クリスマス', 'メリークリスマス', 'スタート', 'トイレ', 'コーヒー', 'ココア', 'ケーキ', 'スープ', 'トースト', 'アイス', 'モカ', 'チカ', 'タロ', 'ノエル', 'テガミ', 'カメラ', 'ピアノ', 'ホテル', 'スライド', 'ロボット', 'カレル'],
 } as const;
 
 /** Goods that fill up the stalls, in this order. */
@@ -32,7 +32,7 @@ export interface MarketSet {
   words: readonly Loanword[];
   /** how many of them are there because of her name */
   cover: number;
-  /** signs of the name that occur nowhere. Always empty for the names we know */
+  /** signs of the name that occur nowhere (ゥ in ヴェンドゥラ): Chika paints these lamps herself */
   missing: readonly string[];
   /** exactly one way to give the signs to the goods. False only for a few very long names: then let one stall be labelled already */
   unique: boolean;
@@ -83,7 +83,7 @@ export function solutions(words: readonly string[], known: ReadonlySet<string>):
  * Every sign of the name stands on something in the picture; the set has exactly one solution for somebody who can read only
  * what the act has taught so far; words that click at once come first, words with イ and ラ last (the street needs those two lamps).
  */
-export function marketSet(name: string, build: 'spine' | 'full' = 'full', pool: readonly Loanword[] = LOANWORDS): MarketSet {
+export function marketSet(name: string, build: 'spine' | 'full' = 'full', pool: readonly Loanword[] = LOANWORDS.filter((w) => w.drawn)): MarketSet {
   const known = withRelatives(signsOf(KNOWN_BEFORE_MARKET[build]));
   const fillers = MARKET_FILLERS.map((k) => pool.find((w) => w.kata === k)).filter((w): w is Loanword => w !== undefined);
   const standing = signsOf([...MARKET_FIXED[build], ...fillers.slice(0, 2).map((w) => w.kata)]);
@@ -180,6 +180,39 @@ export function hiddenIn(sign: string): HiddenWord[] {
   }
   return out.sort((a, b) => Number(b.together) - Number(a.together) || b.lit.length - a.lit.length);
 }
+
+/** What a sign of the town turns into when a lamp goes out, moves or is swapped. The jokes of docs/acts/act3.md, checked. */
+export const SIGN_WORDS: ReadonlyArray<{ from: string; to: string; romaji: string; meaning: string; how: 'out' | 'swap' | 'move' }> = [
+  { from: 'カメラ', to: 'カメ', romaji: 'kame', meaning: 'turtle', how: 'out' },
+  { from: 'トマト', to: 'マト', romaji: 'mato', meaning: 'target', how: 'out' },
+  { from: 'トイレ', to: 'トイ', romaji: 'toi', meaning: 'toy', how: 'out' },
+  { from: 'スタート', to: 'スター', romaji: 'sutaa', meaning: 'star', how: 'out' },
+  { from: 'スキー', to: 'スキ', romaji: 'suki', meaning: 'I like you', how: 'out' },
+  { from: 'スキ', to: 'キス', romaji: 'kisu', meaning: 'kiss', how: 'move' },
+  { from: 'ホテル', to: 'ホタル', romaji: 'hotaru', meaning: 'firefly', how: 'swap' },
+  { from: 'パンダ', to: 'パン', romaji: 'pan', meaning: 'bread', how: 'out' },
+  { from: 'アイス', to: 'イス', romaji: 'isu', meaning: 'chair', how: 'out' },
+  { from: 'クリスマス', to: 'クリ', romaji: 'kuri', meaning: 'chestnut', how: 'out' },
+  { from: 'クリスマス', to: 'リス', romaji: 'risu', meaning: 'squirrel', how: 'out' },
+  { from: 'クリスマス', to: 'クマ', romaji: 'kuma', meaning: 'bear', how: 'out' },
+  { from: 'トランペット', to: 'トラ', romaji: 'tora', meaning: 'tiger', how: 'out' },
+  { from: 'ホットドッグ', to: 'ドッグ', romaji: 'doggu', meaning: 'dog', how: 'out' },
+  { from: 'カレンダー', to: 'カレー', romaji: 'karee', meaning: 'curry', how: 'out' },
+  { from: 'ペンギン', to: 'ペン', romaji: 'pen', meaning: 'pen', how: 'out' },
+  { from: 'アイロン', to: 'アイ', romaji: 'ai', meaning: 'love', how: 'out' },
+];
+
+/**
+ * Lamps that are part of an old stone sign. All history: イ was cut from the left side of 伊, which is the same standing person 亻
+ * as in 休; タ is half of 多 (two 夕), ロ is one of the two mouths of 呂, カ is the plough half of 加.
+ */
+export const LAMP_IN_KANJI: ReadonlyArray<{ kanji: string; lamp: string; is: string; leaves: string }> = [
+  { kanji: '休', lamp: 'イ', is: '亻', leaves: '木' },
+  { kanji: '仙', lamp: 'イ', is: '亻', leaves: '山' },
+  { kanji: '名', lamp: 'タ', is: '夕', leaves: '口' },
+  { kanji: '名', lamp: 'ロ', is: '口', leaves: '夕' },
+  { kanji: '男', lamp: 'カ', is: '力', leaves: '田' },
+];
 
 // ───────────────────────── Order slips
 

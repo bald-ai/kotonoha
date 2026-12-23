@@ -78,7 +78,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '大', act: 1, scene: 'a1.trailhead', tier: 'core', meanings: ['big'], readings: [kun('おお', 'きい'), on('だい')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A person with arms and legs spread wide: this big!' },
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A person with arms and legs spread wide: this big.' },
   },
   {
     char: '書', act: 1, scene: 'a1.trailhead', tier: 'core', meanings: ['write'], readings: [kun('か', 'く')], strokes: 10,
@@ -91,7 +91,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '岩', act: 1, scene: 'a1.trailhead', tier: 'extra', meanings: ['rock', 'boulder'], readings: [kun('いわ')], strokes: 8,
-    layout: 'tb', parts: [p('山'), p('石')], story: { truth: 'history', text: 'Mountain and stone: a great rock.' },
+    layout: 'tb', parts: [p('山'), p('石')], story: { truth: 'history', text: 'Mountain and stone: a rock you walk around.' },
   },
 
   // ───────────────────────── Act I · Shrine of Sun and Moon
@@ -114,7 +114,7 @@ export const KANJI: readonly Kanji[] = [
   {
     char: '明', act: 1, scene: 'a1.shrine', tier: 'core', meanings: ['bright', 'light'], readings: [kun('あか', 'るい')], strokes: 8,
     layout: 'lr', parts: [p('日'), p('月')], story: { truth: 'history', text: 'The sun and the moon, together: bright.' },
-    note: 'Another ancient way to write it was a window and the moon: moonlight coming into a room.',
+    note: 'Another old way to write it was a window and the moon: moonlight coming into a room.',
   },
   {
     char: '炎', act: 1, scene: 'a1.shrine', tier: 'extra', meanings: ['blaze', 'flame'], readings: [kun('ほのお')], strokes: 8,
@@ -243,7 +243,7 @@ export const KANJI: readonly Kanji[] = [
   {
     char: '閉', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['close', 'shut'], readings: [kun('し', 'める')], strokes: 11,
     layout: 'in', parts: [p('門'), p('才')], story: { truth: 'history', text: 'The gate, wedged shut: closed.' },
-    note: 'You will find 開 and 閉 on the buttons of every lift in Japan, and press the wrong one, like everybody.',
+    note: 'You will find 開 and 閉 on the buttons of every lift in Japan, and press the other one, like everybody.',
   },
   {
     char: '閃', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['flash'], readings: [kun('ひらめ', 'く')], strokes: 10,

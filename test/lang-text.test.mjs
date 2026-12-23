@@ -296,10 +296,10 @@ test('market: 4 to 6 goods for every name we know, every sign standing somewhere
   for (const build of ['spine', 'full']) for (const n of names.filter((_, i) => i % 3 === 0 || i === names.length - 1)) {
     const m = L.marketSet(n, build);
     assert.ok(m.words.length >= 4 && m.words.length <= 6, `${n}: ${m.words.length}`);
-    assert.deepEqual(m.missing, [], n);
+    assert.ok(m.missing.every((c) => c === 'ゥ'), `${n}: ${m.missing}`); // Chika paints that lamp herself
     if (!m.unique) twice++;
     const seen = new Set([...L.MARKET_FIXED[build], ...m.words.map((w) => w.kata)].join(''));
-    for (const c of L.katakanaIn(n)) assert.ok(seen.has(c), `${n}: ${c} is nowhere to be seen`);
+    for (const c of L.katakanaIn(n)) assert.ok(seen.has(c) || m.missing.includes(c), `${n}: ${c} is nowhere to be seen`);
   }
   assert.ok(twice <= names.length * 0.01, `${twice} sets with two solutions`);
   assert.ok(L.marketSet('アナタ', 'spine').unique && L.marketSet('テレザ', 'spine').unique);
@@ -318,4 +318,26 @@ test('order slips', () => {
   assert.deepEqual(L.orderSlip([{ kata: 'コーヒー', english: 'coffee', size: '中', count: 2 }, { kata: 'ケーキ', english: 'cake', count: 1 }]), {
     text: 'コーヒー 中 二つと ケーキ 一つ', kana: 'コーヒー 中 ふたつと ケーキ ひとつ', english: 'two medium coffees and one cake',
   });
+});
+
+test('voice: on-screen English keeps to the style guide of STORY.md §3', () => {
+  const teacher = /\b(learn|lesson|study|practise|practice|correct|wrong|well done|good job|try again|vocabulary|kanji|hiragana|katakana|particle|destiny|ancient|whisper)\b/i;
+  const check = (where, text) => {
+    if (text === undefined) return;
+    assert.doesNotMatch(text, /!/, where);
+    assert.doesNotMatch(text, teacher, `${where}: ${text}`);
+    assert.doesNotMatch(text, /\b(I|me|my|mine)\b/, `${where}: the voice never says "I": ${text}`);
+  };
+  for (const k of L.KANJI) (check(k.char, k.story.text), check(k.char, k.note));
+  for (const e of L.ECHO) for (const r of e.results) check(e.kana, r.appears);
+  for (const w of L.LOANWORDS) check(w.id, w.twist);
+  for (const s of L.ECHO_NOTHING) check('pool', s);
+  for (const w of L.WORDS) if (!w.secret) check(w.id, w.note);
+});
+
+test('手 and 紙 stay silent until the word has been found', () => {
+  assert.equal(L.joinKanji(['手', '紙']), undefined);
+  assert.equal(L.joinKanji(['手', '紙'], true)?.id, 'tegami');
+  assert.equal(L.fuse(['手', '紙']), undefined);
+  assert.equal(L.echo('てがみ'), undefined);
 });

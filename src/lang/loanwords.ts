@@ -18,6 +18,8 @@ export interface Loanword {
   from?: string;
   /** a true surprise: false friends, double meanings */
   twist?: string;
+  /** in the pool that act3.md §2 asks the artists to draw: enough for every name we know */
+  drawn?: true;
 }
 
 export type LoanTag = 'food' | 'drink' | 'home' | 'clothes' | 'music' | 'machine' | 'travel' | 'animal' | 'play' | 'place' | 'market' | 'letter' | 'panel' | 'myth';
@@ -69,6 +71,8 @@ const ROWS: readonly Row[] = [
   ['soup', 'スープ', 'suupu', 'soup', 'a pot of soup', 1, 'food market'],
   ['salad', 'サラダ', 'sarada', 'salad', 'a bowl of salad', 1, 'food'],
   ['sandwich', 'サンドイッチ', 'sandoitchi', 'sandwich', 'a sandwich', 1, 'food'],
+  ['toast', 'トースト', 'toosuto', 'toast', 'a piece of toast', 1, 'food market'],
+  ['ice', 'アイス', 'aisu', 'ice cream', 'an ice cream', 1, 'food market', undefined, 'Never ice cubes. Those are called こおり.'],
   ['omelette', 'オムレツ', 'omuretsu', 'omelette', 'an omelette', 1, 'food'],
   ['yoghurt', 'ヨーグルト', 'yooguruto', 'yoghurt', 'a pot of yoghurt', 1, 'food', 'German'],
   ['tomato', 'トマト', 'tomato', 'tomato', 'a tomato', 1, 'food'],
@@ -155,6 +159,7 @@ const ROWS: readonly Row[] = [
   ['radio', 'ラジオ', 'rajio', 'radio', 'a wooden radio', 1, 'machine home'],
   ['television', 'テレビ', 'terebi', 'television', 'an old television', 2, 'machine home', undefined, 'Long words get a haircut in Japan. テレビジョン lost its tail.'],
   ['camera', 'カメラ', 'kamera', 'camera', 'a camera', 1, 'machine'],
+  ['slide', 'スライド', 'suraido', 'slide', 'a slide projector', 1, 'machine'],
   ['film', 'フィルム', 'firumu', 'film', 'a roll of film', 1, 'machine'],
   ['tyre', 'タイヤ', 'taiya', 'tyre', 'a tyre', 1, 'machine'],
 
@@ -193,6 +198,7 @@ const ROWS: readonly Row[] = [
   // ── paper and post
   ['pen', 'ペン', 'pen', 'pen', 'a fountain pen', 1, 'letter'],
   ['ink', 'インク', 'inku', 'ink', 'an ink bottle', 1, 'letter', 'Dutch'],
+  ['heart', 'ハート', 'haato', 'heart', 'a paper heart', 1, 'letter market', undefined, 'The shape on a card. The one in your chest is こころ.'],
   ['notebook', 'ノート', 'nooto', 'notebook', 'a notebook', 2, 'letter', undefined, 'It is the whole notebook, not the note.'],
   ['postbox', 'ポスト', 'posuto', 'postbox', 'a red postbox', 2, 'letter market', undefined, 'In Japan it is always red, and always a box.'],
   ['calendar', 'カレンダー', 'karendaa', 'calendar', 'a wall calendar', 1, 'letter market'],
@@ -224,10 +230,17 @@ const ROWS: readonly Row[] = [
   ['wreath', 'リース', 'riisu', 'wreath', 'a wreath', 2, 'market'],
 ];
 
+/** docs/acts/act3.md §2: 35 words and the fillers. Together they serve every name in names.ts but two. */
+const DRAWN = new Set(
+  ('ジュース マフィン シュトーレン ゼリー デザート チーズ ハム ピザ サラダ ヨーグルト バナナ ベル ソファ タオル フォーク セーター シャツ ボタン ウール ヘルメット ギター ワルツ ポルカ ' +
+    'アンテナ カヌー ホテル ヴェネツィア ゲート ジョーカー ペン パンダ ヤク ユニコーン ドラゴン ゾンビ トマト ブーツ スキー カップ').split(' '),
+);
+
 export const LOANWORDS: readonly Loanword[] = ROWS.map(([id, kata, romaji, english, object, ease, tags, from, twist]) => {
   const w: Loanword = { id, kata, romaji, english, object, ease, tags: tags.split(' ') as LoanTag[] };
   if (from !== undefined) w.from = from;
   if (twist !== undefined) w.twist = twist;
+  if (DRAWN.has(kata)) w.drawn = true;
   return w;
 });
 

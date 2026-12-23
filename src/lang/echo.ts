@@ -10,7 +10,7 @@
 export interface EchoResult {
   id: string;
   meaning: string;
-  /** shown on screen when it appears. Plain English, dry humour, no exclamation marks to spare */
+  /** shown on screen when it appears. In the voice of docs/STORY.md §3: short, dry, no exclamation marks, never "I" */
   appears: string;
   art: 1 | 2 | 3;
   kanji?: string;
@@ -29,13 +29,13 @@ type R = readonly [id: string, meaning: string, appears: string, art: 1 | 2 | 3,
 const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R[]]> = [
   // ── The four the scene is about
   ['はし', 'hashi',
-    ['chopsticks', 'chopsticks', 'A pair of chopsticks as long as a bridge. Well. You can cross on them.', 1, '箸'],
+    ['chopsticks', 'chopsticks', 'You asked for a bridge. You got chopsticks. This has happened before.', 1, '箸'],
     ['edge', 'edge', 'The edge of the pool moves a little closer to you.', 3, '端'],
     ['bridge', 'bridge', 'A red bridge, still dripping.', 1, '橋', 1]],
   ['かみ', 'kami',
-    ['hair', 'hair', 'Hair. A great deal of hair. Nobody is attached to it.', 1, '髪'],
+    ['hair', 'hair', 'Hair. A lot of it. Nobody is attached to it.', 1, '髪'],
     ['god', 'a small god', 'A very small god. It wants to know who called.', 1, '神'],
-    ['paper', 'paper', 'A clean white sheet of paper.', 1, '紙', 1]],
+    ['paper', 'paper', 'Paper. The fox pretends not to know it.', 1, '紙', 1]],
   ['はな', 'hana',
     ['nose', 'nose', 'A nose. It sniffs you.', 1, '鼻'],
     ['flower', 'flower', 'A flower opens on the water.', 1, '花', 1]],
@@ -194,7 +194,7 @@ const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R
   ['うさぎ', 'usagi', ['rabbit', 'rabbit', 'A rabbit. It has just come from the moon and is out of breath.', 2]],
   ['たぬき', 'tanuki', ['tanuki', 'raccoon dog', 'A teapot. No: a raccoon dog, pretending.', 2]],
   ['きつね', 'kitsune', ['fox', 'fox', 'A fox, a real one. Tegami hides behind you.', 1]],
-  ['かわうそ', 'kawauso', ['otter', 'otter', 'The ferryman, who was only taking a nap.', 1]],
+  ['かわうそ', 'kawauso', ['otter', 'otter', 'The ferrywoman. She was only taking a nap.', 1]],
   ['ふくろう', 'fukurou', ['owl', 'owl', 'An owl. It turns its head the whole way round, to be sure.', 2]],
   ['むし', 'mushi', ['bug', 'bug', 'A beetle, very shiny, very important.', 3]],
   ['あり', 'ari', ['ant', 'ant', 'An ant. It carries the pool two steps to the left.', 3]],
@@ -229,7 +229,7 @@ const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R
   ['だんご', 'dango', ['dumplings', 'dumplings', 'Three dumplings on a stick: pink, white, green.', 2]],
   ['もち', 'mochi', ['mochi', 'rice cake', 'A rice cake. It is stuck to the pool.', 2]],
   ['くり', 'kuri', ['chestnut', 'chestnut', 'A chestnut, in its winter coat.', 2]],
-  ['みかん', 'mikan', ['mandarin', 'mandarin', 'A mandarin. Children write secret messages with the juice.', 1]],
+  ['みかん', 'mikan', ['mandarin', 'small orange', 'A small orange. Children write secret messages with the juice.', 1]],
   ['いちご', 'ichigo', ['strawberry', 'strawberry', 'A strawberry, in winter. The pool is showing off.', 2]],
   ['きのこ', 'kinoko', ['mushroom', 'mushroom', 'A mushroom. The word says: child of the tree.', 2]],
   ['おちゃ', 'ocha', ['tea', 'tea', 'A cup of hot tea. You both sit for a while.', 2]],
@@ -259,7 +259,7 @@ const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R
   ['ちから', 'chikara', ['strength', 'strength', 'The pool shows you its muscles. They are waves.', 3]],
   ['おんな', 'onna', ['woman', 'woman', 'A lady of the court, writing something down.', 3]],
   ['おとこ', 'otoko', ['man', 'man', 'A man, looking for his plough.', 3]],
-  ['すき', 'suki', ['like', 'to like, to love', 'The water turns pink and pretends to look at the moon.', 3]],
+  ['すき', 'suki', ['like', 'to like', 'The water turns pink and pretends to look at the moon.', 3]],
 
   // ── Words you knew before you came
   ['すし', 'sushi', ['sushi', 'sushi', 'Sushi. The sea bream looks away.', 2]],
