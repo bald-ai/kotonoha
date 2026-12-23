@@ -136,7 +136,7 @@ void main() {
   gl_Position = vec4(2., 2., 2., 1.); float r = iB.z, k = 0., s = iA.w; vec3 p = iA.xyz, c = vec3(1.); float tw = .5 + .5 * sin(uTime * (.8 + 2.2 * r) + r * 90.);
   if (iB.x < .5) { k = smoothstep(iB.y * .7, iB.y * .7 + .3, uN0.x) * (.35 + .65 * tw * tw); c = mix(vec3(.80, .88, 1.), vec3(1., .90, .68), iB.w); }
   else if (iB.x < 1.5) { k = smoothstep(iB.y, iB.y + .08, uN1.z) * (.55 + .45 * tw); s *= 1. + .8 * exp(-pow((uN1.z - iB.y - .06) * 22., 2.)); c = iB.w < .34 ? vec3(1., .56, .40) : iB.w < .67 ? vec3(.56, .80, 1.) : vec3(1., .80, .40); c = mix(c, vec3(1., .90, .80), uN2.x * .8); k *= 1. + .5 * uN2.x; }
-  else if (iB.x < 2.5) { float b = iB.y * .55 + r * .14; k = smoothstep(b, b + .22, uN2.x) * (.88 + .12 * tw); s *= smoothstep(b, b + .30, uN2.x) * (1. + .25 * sin(clamp((uN2.x - b) / .3, 0., 1.) * 3.14)); c = mix(vec3(1., .92, .93), vec3(.93, .64, .74), iB.w * iB.w * .95) * (.80 + .20 * fract(r * 7.)); p.x += sin(uTime * .6 + r * 40.) * .05; }
+  else if (iB.x < 2.5) { float b = iB.y * .55 + r * .14; k = smoothstep(b, b + .22, uN2.x) * (.88 + .12 * tw); s *= smoothstep(b, b + .30, uN2.x) * (1. + .25 * sin(clamp((uN2.x - b) / .3, 0., 1.) * 3.14)); c = mix(vec3(1., .92, .93), vec3(.95, .62, .74), iB.w * iB.w * .95) * mix(vec3(.93, .84, .96), vec3(1.), fract(r * 7.)); p.x += sin(uTime * .6 + r * 40.) * .05; }
   else { float t = uN0.w * 1.5 - r * .5; if (t <= 0. || t >= 1.) return; float e = t * t * (3. - 2. * t); vec3 q = mix(uHands.xyz, uHands.xyz * vec3(-1., 1., 1.), step(.5, fract(r * 57.))); p = mix(p, q, vec3(e, t * t * .6 + e * .4, e)); p.x += sin(t * 9. + r * 30.) * .4 * (1. - t); k = smoothstep(0., .1, t) * smoothstep(1., .86, t) * 1.3; c = vec3(1., .86, .56); }
   if (k <= .004) return;
   vP = position; vK = vec4(iB.x, k * uN2.y * (iB.x > .5 && iB.x < 2.5 ? mix(1., 1. - uAir_.w, 1.) : 1.), r, iB.w); vC = c; vec4 v = viewMatrix * vec4(p, 1.); v.xy += position * s; gl_Position = projectionMatrix * v;
@@ -310,18 +310,18 @@ export function stage(ctx: SceneCtx, m: Mesh): Mesh {
 }
 
 const NAME_VERT = /* glsl */ `precision highp float; uniform mat4 viewMatrix, projectionMatrix; in vec2 position; uniform vec4 uAtN; uniform vec4 uSizeN; out vec2 vP; void main() { vP = position * (uSizeN.xy + 1.5 * uSizeN.z); vec4 v = viewMatrix * vec4(uAtN.xyz, 1.); v.xy += vP; gl_Position = uAtN.w < .003 ? vec4(2., 2., 2., 1.) : projectionMatrix * v; }`;
-const NAME_FRAG = /* glsl */ `precision highp float; in vec2 vP; out vec4 o; uniform vec4 uAtN; uniform vec4 uSizeN; uniform float uTime, uFade; uniform sampler2D uPaperT; uniform highp sampler2D tDepth; uniform vec2 uUse, uScreen; uniform mat4 projectionMatrix;
+const NAME_FRAG = /* glsl */ `precision highp float; in vec2 vP; out vec4 o; uniform vec4 uAtN; uniform vec4 uSizeN; uniform vec4 uN2; uniform float uTime, uFade; uniform sampler2D uPaperT; uniform highp sampler2D tDepth; uniform vec2 uUse, uScreen; uniform mat4 projectionMatrix;
 float metres(float z) { return projectionMatrix[3][2] / (z * 2.0 - 1.0 + projectionMatrix[2][2]); }
 void main() { if (metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).r) < metres(gl_FragCoord.z) - .05) discard;
   float S = uSizeN.z, L = uSizeN.y, u = clamp(.5 - vP.y / (2. * L), 0., 1.), hw = uSizeN.x * pow(max(sin(3.14159 * pow(u, .92)), 0.), .42), d = max(abs(vP.x) - hw, abs(vP.y) - L) * .9, px = fwidth(vP.x) * 1.2, in_ = smoothstep(px, -px, d), q = max(d, 0.) / S, beat = 1. + .05 * sin(uTime * 1.7);
-  float glow = exp(-q * 3.6) * .55 + exp(-q * 1.25) * .30; vec3 C = mix(vec3(1., .965, .86), vec3(1., .80, .46), smoothstep(.25, 1., abs(vP.x) / max(hw, .01)) * .75) * (.93 + .12 * texture(uPaperT, vP * .22).g); float a = in_ * .96;
+  float glow = (exp(-q * 3.6) * .55 + exp(-q * 1.25) * .30) * (1. - .55 * uN2.x); vec3 C = mix(vec3(1., .965, .86), vec3(1., .80, .46), smoothstep(.25, 1., abs(vP.x) / max(hw, .01)) * .75) * (.93 + .12 * texture(uPaperT, vP * .22).g); float a = in_ * .96;
   o = vec4(C * a + vec3(1., .74, .38) * glow * (1. - in_) * beat, a) * uAtN.w * uFade; }`;
 /** The leaf on the very top: her name, larger than all the others. */
 class NameLeaf {
   private readonly at = new Vector4(0, 0, 0, 0); private readonly signs: InkGlyphs; private readonly n: number; private readonly size: number; private shown = -1; private readonly mesh: Mesh;
-  constructor(ctx: SceneCtx, chars: readonly string[], top: V3, size = 0.92) {
+  constructor(ctx: SceneCtx, chars: readonly string[], top: V3, n2: Vector4, size = 0.92) {
     const n = (this.n = chars.length), s = (this.size = Math.min(size, 5.2 / n)), g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const h = n * s * 0.5 + s * 0.62, y = top[1] - 0.35 - 0.35 * h;
-    this.at.set(top[0], y, top[2] + 0.5, 0); this.mesh = stage(ctx, new Mesh(g, lightMaterial(NAME_VERT, NAME_FRAG, { ...hideUniforms(ctx), uTime: U.uTime, uPaperT: U.uPaperT, uAtN: { value: this.at }, uSizeN: { value: new Vector4(s * 0.80, h, s, 0) } })));
+    this.at.set(top[0], y, top[2] + 0.5, 0); this.mesh = stage(ctx, new Mesh(g, lightMaterial(NAME_VERT, NAME_FRAG, { ...hideUniforms(ctx), uTime: U.uTime, uPaperT: U.uPaperT, uAtN: { value: this.at }, uN2: { value: n2 }, uSizeN: { value: new Vector4(s * 0.80, h, s, 0) } })));
     this.signs = ink.signs(ctx, 14, { big: false }); chars.forEach((c, i) => { const bar = verticalForm(c) === 'bar'; this.signs.add(c, { position: [top[0], y + ((n - 1) / 2 - i) * s * 1.0, top[2] + 0.56], size: s * 0.98, color: [0.30, 0.13, 0.07], opacity: 0, ...(bar ? { rotation: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] as [number, number, number, number] } : {}) }); });
   }
   show(k: number): void { const p = this.mesh.parent; if (p && p.children.indexOf(this.signs.mesh) < p.children.indexOf(this.mesh)) p.add(this.signs.mesh); if (Math.abs(k - this.shown) < 0.002) return; this.shown = k; this.at.w = k; this.mesh.visible = k > 0.003; for (let i = 0; i < this.n; i++) this.signs.setOpacity(i, Math.min(1, k * 1.2)); }
@@ -422,7 +422,7 @@ export class Night {
   table(x: number, y: number, size: number): void { this.cup.set(x, y, size, 0); }
   private label: NameLeaf | null = null;
   /** Her name, for the leaf on the very top (state `name`). Call it while the scene is being built. */
-  called(chars: readonly string[]): this { this.label = new NameLeaf(this.ctx, chars, this.top); return this; }
+  called(chars: readonly string[]): this { this.label = new NameLeaf(this.ctx, chars, this.top, this.n2); return this; }
 
   // ---- words
   /** Paint the signs of these words ahead of time. */

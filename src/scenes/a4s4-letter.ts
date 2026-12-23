@@ -30,7 +30,7 @@ const REST: V3 = [0, -0.95, 0], HOLD: V3 = [0, -0.55, 0], LEAN = -0.10, SCALE = 
 
 const CUP = { koohii: 'mug', kokoa: 'mug', ocha: 'bowl', wain: 'wine', biiru: 'beer' } as const;
 /** What lights the page: the night (red, green, blue), the lantern below on the left, the leaves above. */
-const LIGHT = { night: [0.93, 0.945, 0.985, 0.30, 0.20, 0.07, 0], alone: [0.72, 0.75, 0.86, 0.46, 0.31, 0.11, 0], tree: [0.90, 0.90, 0.92, 0.20, 0.14, 0.06, 0.24] } as const;
+const LIGHT = { night: [0.93, 0.945, 0.985, 0.30, 0.20, 0.07, 0], alone: [0.77, 0.80, 0.90, 0.42, 0.285, 0.10, 0], tree: [0.90, 0.90, 0.92, 0.20, 0.14, 0.06, 0.24] } as const;
 
 /** What a word has left in the night once it has been read. */
 const WORD_IS: Partial<Record<string, Partial<NightState>>> = { 'l1:yoru': { stars: 1 }, 'l2:yama': { hill: 1 }, 'l2:kawa': { river: 1 }, 'l5:ki': { tree: 1 }, 'l5:hayashi': { grove: 1 }, 'l5:mori': { wood: 1 }, 'l7:tsuki': { moon: 1 }, 'l11:koohii': { steam: 1 }, 'l8:anata': { name: 1 } };
