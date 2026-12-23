@@ -4,7 +4,7 @@
  */
 import { defineScene } from '../core/scene';
 import { MOODS } from '../core/mood';
-import { AT, LIGHT, TERRACE, WALK } from './a1s2.data';
+import { AT, BACK, LIGHT, TERRACE, WALK } from './a1s2.data';
 import { buildPlace } from './a1s2.place';
 import { Sky } from './a1s2.sky';
 
@@ -21,12 +21,12 @@ export default defineScene({
   base: 'manual',
   mood: SKIES.none,
   shots: {
-    main: { look: [0, 4.4, -5], yaw: 0, pitch: 11.3, fov: 31, frame: [43.2, 24.3] },
-    crane: { look: [0, 0, 4], yaw: 0, pitch: 46, fov: 30, frame: [31.6, 17.8] },
-    mirror: { look: [0, 8.6, -12.6], yaw: 0, pitch: 2, frame: [16, 9] },
-    step: { look: [0, 3, -11], yaw: 34, pitch: 9, frame: [22, 12.4] },
+    main: { look: [0, 3.55, -4], yaw: 0, pitch: 10, fov: 28, frame: [36, 20.2], parallax: 0.6 },
+    crane: { look: [0, 0, 3.4], yaw: 0, pitch: 46, fov: 28, frame: [29.4, 16.5] },
+    mirror: { look: [0, 8.4, BACK], yaw: 0, pitch: 2, fov: 24, frame: [17, 9.6] },
+    step: { look: [0, 2.9, BACK + 1.6], yaw: 34, pitch: 9, fov: 24, frame: [21, 11.8] },
   },
-  spawns: { south: { at: [-15.5, 0, 9.5], yaw: 70 }, gate: { at: [0, TERRACE, -11.5], yaw: 0 } },
+  spawns: { south: { at: AT.spawn, yaw: 70 }, gate: { at: [0, TERRACE, BACK + 1.6], yaw: 0 } },
   next: ['a1s3'],
 
   async build(ctx) {
@@ -34,7 +34,7 @@ export default defineScene({
     (globalThis as Record<string, unknown>).__sky = sky;
     await buildPlace(ctx);
     ctx.nav.area(WALK.yard, 0);
-    ctx.nav.ramp([0, 0, -7.2], [0, TERRACE, -9.3], 4.4);
+    ctx.nav.ramp([0, 0, BACK + 5.9], [0, TERRACE, BACK + 3.7], 4.8);
     ctx.nav.area(WALK.terrace, TERRACE);
     for (const k of ['day', 'night'] as const) ctx.nav.block({ x: AT[k][0], z: AT[k][2], r: 0.8 });
     ctx.nav.block({ x: AT.cup[0], z: AT.cup[2], r: 0.4 }); ctx.nav.block({ x: AT.fire[0], z: AT.fire[2], r: 0.45 });
