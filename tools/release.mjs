@@ -116,7 +116,7 @@ else if (o.check) {
     const dir = path.join(OUT, name); fs.mkdirSync(dir, { recursive: true });
     const rows = await check(made.out, scenes, dir), ok = rows.every((r) => r[1]);
     if (draft || !ok) { console.log(ok ? `draft holds together: ${made.out}` : `NOT a candidate`); process.exit(ok ? 0 : 1); }
-    const n = 1 + fs.readdirSync(OUT).filter((f) => f.startsWith(`kotonoha-${name}-rc`)).length, final = path.join(OUT, `kotonoha-${name}-rc${n}.html`);
+    const n = 1 + Math.max(0, ...fs.readdirSync(OUT).map((f) => Number(new RegExp(`^kotonoha-${name}-rc(\\d+)\\.html$`).exec(f)?.[1] ?? 0))), final = path.join(OUT, `kotonoha-${name}-rc${n}.html`);
     fs.copyFileSync(made.out, final); const hash = sha(final);
     fs.appendFileSync(path.join(OUT, 'SHA256SUMS'), `${hash}  ${path.basename(final)}\n`);
     console.log(`\ncandidate ${n}: ${final}\nsha256 ${hash}\ncommit ${git('rev-parse', '--short', 'HEAD')}`);

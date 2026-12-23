@@ -14,6 +14,9 @@ node tools/play.mjs note "I think …" --name <you>
 node tools/play.mjs stop --name <you>                   # your log is docs/playtests/<you>.log
 ```
 
+- **Blindfold and pictures.** In the first act the signs are pictures of things. The blindfold build draws other signs instead, so *what a sign looks like* tells you
+  nothing there, and a sign that should lie exactly on a mountain does not fit. That is the blindfold, not a mistake of the game. Use everything else: who points at what,
+  where a sign stands, what happens. (For the test lead: at least one player without `--blind` for the looks and the picture clues, two with it for the rest.)
 - The clock of the game runs only while you do something. Look at every picture as long as you like. A person watches, too: after a click that starts something,
   `wait` until it is over instead of clicking on.
 - Behave like a person on a sofa: go for what looks interesting, not through a grid of coordinates. No clicking everywhere to find hidden things.
