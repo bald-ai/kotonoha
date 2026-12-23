@@ -49,6 +49,9 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
     /** Nothing but the pointer: clicks, a dragging hand, no keys at all (docs/GATE.md B7). A finger never has keys. */
     finger: touch || !!o['no-keys'],
     move: (x, y) => (touch ? undefined : page.mouse.move(x, y)),
+    /** Down, and it stays there until lift(). */
+    press: async (x, y) => { b.at = [x, y]; if (!touch) { await page.mouse.move(x, y); await page.mouse.down(); } else { const c = (b.cdp ??= await page.context().newCDPSession(page)); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); } },
+    lift: async () => { if (!touch) await page.mouse.up(); else await b.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); },
     /** Down, along the points, up. pause = seconds of play at every point, for things that have to come along. */
     trace: async (l, pause = 0) => {
       const wait = async () => { if (pause) await b.step(pause); };

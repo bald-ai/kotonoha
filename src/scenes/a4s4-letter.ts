@@ -154,7 +154,7 @@ class Reading {
     for (let i = Math.max(from, last.words); i < to; i++) {
       const w = order[i]; r.next = w; this.shine(w); this.approach(w);
       await r.touched();
-      r.next = null; if (this.over.captionText) this.over.caption(null); last.words = i + 1; this.leaf(w, this.t); audio.read(w.i, w.giver);
+      r.next = null; if (this.over.captionText) this.over.caption(null); last.words = i + 1; this.leaf(w, this.t); audio.read(w.i, w.giver); game.lex.use(w.text, 'a4.tree:letter');
       await this.word_(w);
       if (w.last) { this.dark(); r.quiet(true); await this.line(w.line); r.quiet(false); }
     }

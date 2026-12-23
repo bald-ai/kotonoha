@@ -70,6 +70,13 @@ export class Lexicon {
     if (news) this.touch();
     return news;
   }
+  /** She needs what she has learned: the letter, a sign on the way. Counts for what she has met already, and brings nothing new into the notebook. */
+  use(text: string, situation: string): void {
+    const d = this.d; let news = false;
+    for (const c of signsIn(text)) if (d.signs[c] && this.mark(d.signs, c, situation, () => d.signs[c])) news = true;
+    for (const id of wordsIn(text)) { const e = entry(id); if (!this.hidden(id) && d.words[e.id] && this.mark(d.words, e.id, situation, () => d.words[e.id])) news = true; }
+    if (news) this.touch();
+  }
   /** Words she only hears: romaji without signs. */
   hear(ids: readonly string[], situation: string): boolean { return this.see('', situation, { heard: true, words: ids }); }
   private mark<R extends Rec>(list: Record<string, R>, key: string, situation: string, make: () => R): boolean {

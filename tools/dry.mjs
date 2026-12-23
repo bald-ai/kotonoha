@@ -61,6 +61,7 @@ async function page() {
     key: (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
     press: (k) => hands.press(k), buttons: () => hands.buttons(),
     drop: (leaf, x, y) => game.drop(leaf, x, y),
+    down: (x, y) => at.fire(at.canvas, 'pointerdown', point(x, y)), up: (x, y) => at.fire(at.canvas, 'pointerup', point(x, y)),
     trace: async (l, pause = 0) => {
       const wait = async () => { if (pause) await app.step(pause, { dt: 1 / 30, draw: false }); };
       at.fire(at.canvas, 'pointerdown', point(l[0], l[1])); for (let i = 2; i < l.length; i += 2) { at.fire(at.canvas, 'pointermove', point(l[i], l[i + 1])); await wait(); } for (let i = 0; i < 6; i++) await wait(); at.fire(at.canvas, 'pointerup', point(l[l.length - 2], l[l.length - 1]));
@@ -118,7 +119,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
     let ask = await start([scene ? `scene=${scene}` : 'cover', 'manual', 'cut', fresh ? 'fresh' : ''].filter(Boolean).join('&'), []), bad = [];
     const look = async () => { bad = await ask('problems'); };
     const b = {
-      size, clicks: 0, read: [], problems: () => bad, finger: touch || keyless, trace: async (l, pause) => { await ask('trace', l, pause); await look(); },
+      size, clicks: 0, read: [], problems: () => bad, finger: touch || keyless, press: async (x, y) => { b.at = [x, y]; await ask('down', x, y); }, lift: () => ask('up', ...b.at), trace: async (l, pause) => { await ask('trace', l, pause); await look(); },
       st: () => ask('st'), step: async (s) => { await ask('step', s); await look(); }, top: (x, y) => ask('top', x, y), move: (x, y) => ask('move', x, y), key: (k, how) => ask('key', k, how),
       tap: async (x, y) => { b.clicks++; await ask('tap', x, y); },
       dom: async (k, wait = 8) => { for (let t = 0; t < wait; t += 0.1) { if (await ask('press', k)) { b.clicks++; return; } await ask('step', 0.1); } throw new Stuck(`no button "${k}". There are: ${(await ask('buttons')).join(' ')}`); },

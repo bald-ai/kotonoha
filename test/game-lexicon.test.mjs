@@ -110,6 +110,12 @@ test('ledger: a clue she walked past was still there; a sign she made herself ne
   r = lex.ledger().find((x) => x.sign === '明'); assert.equal(r.made, '日+月'); assert.deepEqual(r.problems, []);
 });
 
+test('reading the letter: what she knows comes back, what she never met stays out of the book', () => {
+  const { lex } = make(); lex.see('山', 'a1.trailhead:a'); lex.see('山', 'a1.trailhead:b'); lex.confirm(['山'], 'a1.trailhead:tag');
+  lex.use('山', 'a4.tree:letter'); lex.use('高い', 'a4.tree:letter'); const r = lex.ledger();
+  assert.deepEqual(r.map((x) => x.sign), ['山']); assert.deepEqual(r[0].usedLater, ['a4.tree:letter']); assert.deepEqual(r[0].problems, []); assert.equal(lex.lookup('高'), null);
+});
+
 test('ledger: signs that are told all at once are listed apart, those she had found out stay hers', () => {
   const { lex } = make(); lex.see('か', 'a2.ferry:sign'); lex.see('か', 'a2.ferry:lamp'); lex.confirm(['か'], 'a2.ferry:word'); lex.see('ぬ', 'a2.pools:frogs');
   lex.gift(['か', 'ぬ', 'ん'], 'a2.finale:sky'); const by = Object.fromEntries(lex.ledger().map((r) => [r.sign, r]));
