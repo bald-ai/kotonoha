@@ -80,28 +80,28 @@ export const over = (h: number): { at: V3; size: number } => { const s = (EYE[1]
 const lens = { fov: 26, yaw: -4 } as const;
 export const SHOTS = {
   /** The whole valley. It opens here; the big moments are seen from here. */
-  main: { ...lens, look: [-0.7, 1.7, -3.4], pitch: 20.5, frame: [36, 20.25], parallax: 0.7 },
+  main: { ...lens, look: [-0.7, 1.7, -3.4], pitch: 20.5, frame: [36, 20.25], parallax: 0.7, tall: { look: [-0.4, 5.6, -3.4], frame: [32.5, 50] } },
   /** From the flat stones: father to mother, mother to child, and down through the kite. */
   her: { eye: [CROSS[0] + 0.9, 1.45, CROSS[1] + 0.35], look: [her[0], Y.ledge + 0.72, her[1]], fov: 13, parallax: 0 },
   kid: { eye: [her[0] + 0.25, Y.ledge + 1.32, her[1] + 0.62], look: [AT.child[0], 0.52, AT.child[2]], fov: 4.8, parallax: 0 },
   kite: { eye: EYE, look: [EYE[0], 0, EYE[2]], fov: 30, parallax: 0 },
   /** Walking about below. */
-  walk: { ...lens, look: [0, 1.6, -0.6], pitch: 17, frame: [20.6, 11.6], follow: 0.85, dead: [0.20, 0.25], limit: [-8.0, -6.0, 8.6, 4.0] },
+  walk: { ...lens, look: [0, 1.6, -0.6], pitch: 17, frame: [20.6, 11.6], follow: 0.85, dead: [0.20, 0.25], limit: [-8.0, -6.0, 8.6, 4.0], tall: { look: [0, 2.6, -0.6], frame: [12.6, 21], limit: [-12.5, -6.0, 13.0, 5.0] } },
   /** Up at the wall: she, the ledge, the tub below it, and far down the field. */
-  wall: { ...lens, yaw: -14, look: [8.9, 3.3, -8.4], pitch: 19, frame: [19.4, 10.9] },
+  wall: { ...lens, yaw: -14, look: [8.9, 3.3, -8.4], pitch: 19, frame: [19.4, 10.9], tall: { look: [9.6, 4.4, -8.4], frame: [13.4, 22] } },
   /** Round the pond and away. */
-  exit: { ...lens, yaw: -14, look: [8.2, 5.6, -15.6], pitch: 16, frame: [17.5, 9.8] },
+  exit: { ...lens, yaw: -14, look: [8.2, 5.6, -15.6], pitch: 16, frame: [17.5, 9.8], tall: { frame: [13, 21] } },
   /** Close enough to see what she has between her teeth. */
-  mum: { ...lens, yaw: -17, look: [11.0, 5.35, -10.5], pitch: 13, frame: [11.6, 6.5] },
+  mum: { ...lens, yaw: -17, look: [11.0, 5.35, -10.5], pitch: 13, frame: [11.6, 6.5], tall: { look: [10.6, 5.6, -10.5], frame: [7.4, 12.2] } },
   /** At the edge of the field, close enough to see a face. */
-  field: { ...lens, look: [0.4, 1.0, -4.7], pitch: 21, frame: [15.6, 8.8] },
-  dad: { ...lens, look: [0.35, 0.95, -4.3], pitch: 19, frame: [9.8, 5.5], parallax: 0.5 },
-  child: { ...lens, look: [-9.6, 1.25, 2.6], pitch: 13, frame: [11.4, 6.4] },
+  field: { ...lens, look: [0.4, 1.0, -4.7], pitch: 21, frame: [15.6, 8.8], tall: { look: [0.8, 1.8, -4.7], frame: [12.8, 21] } },
+  dad: { ...lens, look: [0.35, 0.95, -4.3], pitch: 19, frame: [9.8, 5.5], parallax: 0.5, tall: { frame: [6.8, 11] } },
+  child: { ...lens, look: [-9.6, 1.25, 2.6], pitch: 13, frame: [11.4, 6.4], tall: { frame: [7.2, 12] } },
   /** Close to what is written there: the notches, the two doors. */
-  post: { ...lens, look: [AT.post[0] + 0.2, 1.12, AT.post[2]], pitch: 8, frame: [5.3, 3.0], parallax: 0.4 },
-  bath: { ...lens, look: [AT.bath[0], 1.25, AT.bath[2]], pitch: 10, frame: [8.2, 4.6], parallax: 0.4 },
+  post: { ...lens, look: [AT.post[0] + 0.2, 1.12, AT.post[2]], pitch: 8, frame: [5.3, 3.0], parallax: 0.4, tall: { frame: [3.4, 5.6] } },
+  bath: { ...lens, look: [AT.bath[0], 1.25, AT.bath[2]], pitch: 10, frame: [8.2, 4.6], parallax: 0.4, tall: { frame: [5.4, 9] } },
   /** Four pieces of evening sky, a tub, a child. */
-  glide: { ...lens, look: [-0.75, 0.55, -4.45], pitch: 24, frame: [13.2, 7.4], parallax: 0.6 },
+  glide: { ...lens, look: [-0.75, 0.55, -4.45], pitch: 24, frame: [13.2, 7.4], parallax: 0.6, tall: { look: [-0.9, 1.6, -4.45], frame: [8.8, 14.6] } },
   /** The first look from the child's stone: up at the kite. Then it goes up the string. */
   up: { eye: [-11.2, 1.05, 6.3], look: [-6.6, 8.3, -9.4], fov: 17, parallax: 0 },
 } as const satisfies Record<string, Shot>;

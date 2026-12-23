@@ -80,6 +80,8 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
   // ── the floor of the valley: grass, trodden paths, a hole for the field
   const path = (x: number, z: number): number => { let d = 9; for (const [ax, az, bx, bz] of PATHS) { const ux = bx - ax, uz = bz - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1); d = Math.min(d, Math.hypot(x - ax - ux * t, z - az - uz * t)); } return smoothstep(1.15, 0.35, d + 0.35 * noise2(x * 0.7, z * 0.7, 3)); };
   g.terrain(64, 30, 60, 30, (x, z) => (inPoly(FIELD, x, z + 1.0) && far(T.banks, x, z + 1.0) > 0.5 ? -0.3 : plain(x, z + 1.0)), { kind: 'ground', line: 'thin', color: P.ground2, skirt: -1.5, tint: (x, z) => { const m = smoothstep(-0.25, 0.35, fbm2(x * 0.14, z * 0.14, 3, 12)); return mix(mix('#a9c48a', '#d9c98c', m), PIGMENT.sand, 0.75 * path(x, z + 1.0)); } }).move(0, 0, 1.0);
+  // one more terrace below, for windows that are taller than wide
+  g.terrain(90, 34, 18, 6, (x, z) => -1.35 + 0.25 * noise2(x * 0.12, z * 0.12, 6), { kind: 'ground', line: 'thin', color: '#c9b56c', tint: (x, z) => mix('#b9bd78', '#d8c078', smoothstep(-0.3, 0.4, noise2(x * 0.1, z * 0.1, 9))) }).move(0, 0, 32.6);
   await ctx.breathe();
   for (const [i, l] of BANKS.entries()) bank(g, l, BANK_W, Y.bank, -0.05, { color: EARTH, grass: BANKTOP, word: w.field, seed: 3 + i, id: 60 });
   const mg = ctx.geo(9), r = rng(5);
