@@ -28,6 +28,9 @@ import { Teller } from './tell';
 export { settings } from './settings';
 export type { CoverChoice } from './cover';
 
+/** While one of these holds the picture, the marks step back (app.input.lock). */
+const ASIDE = ['cutscene', 'scene', 'ink', 'write', 'title', 'letter', 'page'] as const;
+
 export class Ui implements UiPort {
   readonly desk: Desk;
   private readonly speech: Speech;
@@ -66,7 +69,7 @@ export class Ui implements UiPort {
   }
   private woke = false; private night = false; private shown = false;
   private get busy(): boolean { return this.menu.open || this.book.open || this.front.open || this.desk.full.childElementCount > 0; }
-  private watch(): void { const names = this.app.input.lockNames; let cut = false; for (let i = 0; i < names.length; i++) if (names[i] === 'cutscene' || names[i] === 'scene' || names[i] === 'ink' || names[i] === 'write' || names[i] === 'title') cut = true; const on = this.playing && !cut; if (on !== this.shown) { this.shown = on; this.marks.show(on); } }
+  private watch(): void { const input = this.app.input; let cut = false; for (let i = 0; i < ASIDE.length; i++) if (input.holds(ASIDE[i])) cut = true; const on = this.playing && !cut; if (on !== this.shown) { this.shown = on; this.marks.show(on); } }
   private refresh(): void { this.marks.refresh(); this.watch(); }
 
   // ───────────────────────────────────────── what the game asks for (src/game/ports.ts)

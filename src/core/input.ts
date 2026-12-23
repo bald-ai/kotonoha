@@ -83,6 +83,8 @@ export class Input {
   lock(name: string): () => void { this.locks.add(name); return () => { this.locks.delete(name); }; }
   get locked(): boolean { return this.locks.size > 0; }
   get lockNames(): string[] { return [...this.locks]; }
+  /** Is this lock held? For questions asked every frame. */
+  holds(name: string): boolean { return this.locks.has(name); }
   cursor(kind: string): void { if (this.cur !== kind) { this.cur = kind; this.el.style.cursor = kind; } }
   private cur = '';
 }

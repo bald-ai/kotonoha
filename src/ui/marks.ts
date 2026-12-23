@@ -27,11 +27,14 @@ export class Marks {
     this.root.append(el('div', 'marks-low', this.book, this.bag), this.menu); desk.play.append(this.root);
     bus.on('book:changed', () => this.refresh()); this.refresh();
   }
+  private had = false;
   /** As soon as she knows 休, the button says it (docs/LANGUAGE.md §4: the interface learns with her). */
   refresh(): void {
     const rest = knows(this.game, '休'), s = this.menu.querySelector('.mn-sign')!, want = rest ? '休' : '||';
     if (s.getAttribute('data-now') !== want) { s.setAttribute('data-now', want); s.replaceChildren(rest ? inkGlyph('休', rem() * 1.75, { weight: 1.15 }) : svg('0 0 40 40', '<path d="M13 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0zM24 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0z"/>')); }
-    const leaves = this.game.leaves(); this.bag.classList.toggle('empty', !leaves.length); this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
+    const leaves = this.game.leaves(); this.bag.classList.toggle('empty', !leaves.length);
+    // The first evening she carries nothing yet: a mark comes when there is something in it.
+    this.bag.classList.toggle('none', !leaves.length && !this.had); this.book.classList.toggle('none', !this.game.book().some((p) => p.words.length)); this.had ||= leaves.length > 0; this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
   }
   show(on: boolean): void { this.root.classList.toggle('on', on); }
   private bump(b: HTMLElement): void { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
