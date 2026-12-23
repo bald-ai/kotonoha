@@ -24,6 +24,8 @@ export class Governor {
   locked = false;
 
   get scale(): number { return Governor.STEPS[this.level]; }
+  /** Which of STEPS that is. */
+  get step(): number { return this.level; }
   /** Seconds of good running at full scale since the last change, and how many frames were late in them. */
   private good = 0;
   private goodLate = 0;

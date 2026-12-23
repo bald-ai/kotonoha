@@ -24,6 +24,7 @@ import { FrameStats } from './stats';
 import { store } from './store';
 
 const DEG = Math.PI / 180;
+const MACHINE = () => ({ step: Governor.STEPS.length - 1, tier: 0 });
 const o = new Vector3(), d = new Vector3(), hit = new Vector3(), sun = new Vector3();
 
 export class App {
@@ -123,7 +124,7 @@ export class App {
     this.frame(dt, true, Math.min(iv / 1000, 0.25));
     if (this.practice > 0 && this.shown) this.rehearse(now);
   };
-  private pause(): void { if (!this.running) return; cancelAnimationFrame(this.raf); this.running = false; this.wasRunning = true; store.save(); bus.emit('pause'); }
+  private pause(): void { if (!this.running) return; cancelAnimationFrame(this.raf); this.running = false; this.wasRunning = true; if (this.ctx) this.remember(); store.save(); bus.emit('pause'); }
   private wasRunning = false;
   private resume(): void { if (!this.wasRunning) return; this.wasRunning = false; bus.emit('resume'); this.run(); }
 
@@ -418,7 +419,7 @@ export class App {
       w.z = how.ink ?? (this.mood.num('night') > 0.5 ? 1 : 0); w.y = 0.5 + (this.frames % 7) * 0.9; w.w = (this.frames % 13) * 0.077;
       if (this.ctx && !cut) await this.script.tween(0.75, (k) => { w.x = k; }, ease.soft);
       w.x = 1;
-      this.retier();
+      if (from) { this.retier(); this.remember(); } else this.recall();
       const next = await this.build(id, 14);
       this.mark(`${id} built`);
       const old = this.ctx; this.ctx = null;
@@ -442,6 +443,17 @@ export class App {
   setQuality(q: 'auto' | 0 | 1 | 2, now = false): void { this.quality = q; if (q !== 'auto' && now) { this.resize(q); this.governor.restart(); } }
   private quality: 'auto' | 0 | 1 | 2 = params.tier === null ? 'auto' : (params.tier as 0 | 1 | 2);
   private bestTier = TIERS.length - 1;
+  /** What this machine could do is written down, so that the next visit starts with the right picture instead of finding it out again. */
+  private remember(): void {
+    const m = store.section('engine', MACHINE), g = this.governor; if (this.quality !== 'auto' || (m.step === g.step && m.tier === this.pipe.tier)) return;
+    m.step = g.step; m.tier = this.pipe.tier; store.touch();
+  }
+  private recall(): void {
+    if (this.quality !== 'auto' || params.manual) return;
+    const m = store.section('engine', MACHINE), g = this.governor, step = Math.min(Governor.STEPS.length - 1, (m.step | 0) + 1); // one better than last time: it may have been a bad day
+    if (m.tier > 0 && m.tier < TIERS.length) this.resize(m.tier);
+    if (step < Governor.STEPS.length - 1 && !g.locked) { g.start(step); this.pipe.setScale(g.scale); }
+  }
   /** Behind the ink: a sharper picture when the machine has shown that it has room, a smaller one when it struggled. */
   private retier(): void {
     const g = this.governor, p = this.pipe, t = p.tier; let to: number = t;
@@ -513,10 +525,10 @@ export class App {
   private rehearse(now: number): void {
     if (now > this.practiceEnd) { this.practice = 0; return; }
     if (typeof requestIdleCallback === 'undefined') { this.drill(1.6); return; } // Safari
-    if (!this.asked) { this.asked = true; requestIdleCallback(this.pause1); }
+    if (!this.asked) { this.asked = true; requestIdleCallback(this.whileIdle); }
   }
   /** The browser has nothing to do until the next frame. */
-  private pause1 = (d: IdleDeadline): void => { this.asked = false; if (this.running) this.drill(Math.min(8, d.timeRemaining() - 2)); };
+  private whileIdle = (d: IdleDeadline): void => { this.asked = false; if (this.running) this.drill(Math.min(8, d.timeRemaining() - 2)); };
 
   /** Compile everything that every scene needs, once. */
   async boot(): Promise<void> {
