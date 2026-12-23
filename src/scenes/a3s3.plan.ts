@@ -80,7 +80,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   brow: { look: [rx + 0.2, 3.2, rz + 2.7], yaw: 8, pitch: 6, fov: 20, frame: [16.6, 9.35], tall: { frame: [9, 13.5] } },
   seen: { look: [rx + 0.1, 4.75 * S, rz + 1.8], yaw: 8, pitch: 2, fov: 20, frame: [8.6, 4.84], tall: { frame: [6.8, 10.2] } },
   badge: { look: [rx - 0.55 * S, 2.95 * S, rz + 1.35], yaw: -6, pitch: 3, fov: 20, frame: [5.0, 2.8], tall: { frame: [3.6, 5.4] } },
-  offer: { look: [rx + 0.5, 3.95, rz + 3.0], yaw: 5, pitch: 7, fov: 20, frame: [16.4, 9.2], tall: { frame: [10.2, 15.3] } },
+  offer: { look: [rx + 0.5, 3.6, rz + 3.0], yaw: 5, pitch: 7, fov: 20, frame: [16.4, 9.2], tall: { frame: [10.2, 15.3] } },
   /** On his shoulder. */
   go: { look: [6, 4.8, 0.5], yaw: 4, pitch: 6, fov: 20, frame: [20.8, 11.7], follow: 1, dead: [0.12, 0.4], limit: [2, -1, 25, 3], tall: { frame: [12.4, 18.6] } },
   face: { look: [rx + 0.2, 5.0 * S, rz + 1.35], yaw: 7, pitch: 2, fov: 20, frame: [8.4, 4.75], tall: { frame: [5.7, 8.5] } },
