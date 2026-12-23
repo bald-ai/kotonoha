@@ -88,7 +88,7 @@ function build(word: number): Geo {
   for (const [j, x, y, z] of [[J.birdA, -2.35, 4.9, -1.5], [J.birdB, -1.95, 4.95, -1.45]] as const) g.group(() => { g.ico(0.15, 2, { color: '#5f6f86', kind: 'matte' }).scale(1, 0.95, 1.25).move(0, 0.13, 0); g.ico(0.10, 1, { color: '#4d5d74' }).move(0, 0.27, 0.09); g.cone(0.028, 0.09, { sides: 4, color: P.amber }).rotX(1.5).move(0, 0.26, 0.17); for (const s of [-1, 1]) g.tri([s * 0.10, 0.20, 0.04], [s * 0.36, 0.17, -0.10], [s * 0.10, 0.09, -0.14], { double: true, color: '#76869d' }); }, { joint: j }).rotY(0.7).move(x, y + 0.42, z + 0.45);
 
   // ---- the old stone 島, leaning
-  g.group(() => g.plate([[-0.42, -0.4], [0.44, -0.4], [0.46, 0.75], [0.32, 1.20], [0.02, 1.34], [-0.32, 1.20], [-0.45, 0.80]], 0.36, { color: P.stoneDeep, kind: 'stone', bevel: 0.07 }).cuts(4).noise(0.05, 1.2, 3).shade(0.5, 1), { joint: J.stone }).rotY(1.05).rotZ(0.16).move(1.5, 2.15, 2.0);
+  g.group(() => g.plate([[-0.42, -0.4], [0.44, -0.4], [0.46, 0.75], [0.32, 1.20], [0.02, 1.34], [-0.32, 1.20], [-0.45, 0.80]], 0.36, { color: P.stone, kind: 'skin', bevel: 0.07 }).cuts(4).noise(0.05, 1.2, 3).shade(0.5, 1), { joint: J.stone }).rotY(1.05).rotZ(0.16).move(1.5, 2.15, 2.0);
 
   // ---- its board. It stands on the shell and goes wherever the shell goes
   g.group(() => board(g, [0, 0, 0], 2, BOARD.size, { word, foot: -1.6 }), { joint: J.body }).rotY(BOARD.yaw).at(BOARD.at);

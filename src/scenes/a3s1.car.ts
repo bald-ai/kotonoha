@@ -77,7 +77,7 @@ function model(ads: number): BufferGeometry {
     g.box(0.1, 2.9, ZF - z1, lac).move(x, Y0, (ZF + z1) / 2); g.box(0.11, 2.92, 0.04, cut).move(x, Y0, ZF);
     g.rod([x - s * 0.09, Y0 + 0.75, z1 + 0.06], [x - s * 0.09, Y0 + 1.55, z1 + 0.06], 0.02, { ...brass, sides: 7 });
   });
-  g.cyl(0.2, 0.2, 0.05, { ...brass, sides: 22, bevel: 0.012 }).rotX(Math.PI / 2).move(CAR.boss, CAR.ads, ZB + 0.08);
+  g.cyl(0.2, 0.2, 0.05, { ...brass, sides: 22, bevel: 0.012 }).rotX(Math.PI / 2).move(CAR.boss, CAR.ads, ZB + 0.08); g.cyl(0.168, 0.168, 0.012, { color: INK.slate, kind: 'matte', sides: 22, line: 'thin' }).rotX(Math.PI / 2).move(CAR.boss, CAR.ads, ZB + 0.122);
   // the bracket outside where the lamp should be: a ring with nothing in it
   g.group(() => { g.beam([X, 2.52, 0.1], [X + 0.26, 2.52, 0.1], 0.05, 0.05); g.tube(circle(0.15, 16).map((p) => [X + 0.3, 2.52 + p[1], 0.1 + p[0]] as V3), 0.026, { closed: true, sides: 6 }); }, { color: IRON, kind: 'metal' });
   // ── roof: only the far half of it
@@ -94,7 +94,7 @@ function model(ads: number): BufferGeometry {
   });
   g.group(() => {
     const x0 = 1.68, y0 = 1.34, w = 0.44, h = 0.62, z = ZB + 0.075, o: V2[] = [[x0, y0 + h], [x0, y0 + 0.02], [x0 + 0.14, y0], [x0 + 0.2, y0 + 0.05], [x0 + 0.27, y0 + 0.03], [x0 + 0.31, y0 + 0.13], [x0 + 0.38, y0 + 0.16], [x0 + w, y0 + 0.29], [x0 + w, y0 + h]];
-    g.plate(o, 0.012, { color: '#23335f', kind: 'paper', line: 'normal' }).move(0, 0, z);
+    g.plate(o, 0.012, { color: '#23335f', kind: 'matte', line: 'normal' }).move(0, 0, z);
     for (let i = 0; i < 3; i++) { const r = 0.07 + i * 0.045, y = y0 + 0.44 - i * 0.095; g.plate([[-r, 0], [r, 0], [0, 0.15]], 0.01, { color: Q.pine, kind: 'paper', line: 'thin' }).move(x0 + 0.17, y, z + 0.012 + i * 0.003); }
     for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 0.21 + (i / 9) * 0.32, r = (0.56 - y) * 0.27; g.sphere(0.011, { seg: 6, color: ['#ffd98c', '#e67c35', '#e9a6b4'][i % 3], line: 'thin' }).move(x0 + 0.17 + Math.sin(a) * r, y0 + y, z + 0.024); }
     g.plate(Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU, r = i % 2 ? 0.014 : 0.034; return [Math.sin(a) * r, Math.cos(a) * r] as V2; }), 0.01, { color: '#ffd98c', kind: 'gold', line: 'thin' }).move(x0 + 0.17, y0 + 0.605, z + 0.02);
@@ -109,7 +109,7 @@ function model(ads: number): BufferGeometry {
   g.sheet(20, 7, (u, v) => { const e = Math.min(1, Math.min(u, 1 - u) * 16) ** 0.5, t = lerp(0.03, 1.05, v), th = 0.15 * e * Math.min(1, (0.05 + v) * 9) * (0.92 + 0.10 * Math.sin(u * 7 + v * 2) + 0.05 * Math.sin(u * 17)); return [(u - 0.5) * (L + 0.36), roofY(Math.min(1, t)) + th - (v > 0.93 ? 0.12 : 0), lerp(0.25, ZB - 0.24, v)]; }, { color: SNOW, kind: 'snow', word: C.ground, joint: j.snow, line: 'normal', double: true }).flip();
 
   // small enamel plates over the windows, one for each thing they sell up there
-  { const [x0, x1] = CAR.adsX, w = (x1 - x0) / Math.max(1, ads); for (let i = 0; i < ads; i++) { const x = x0 + (i + 0.5) * w; g.box(w - 0.05, 0.27, 0.022, { color: ['#f4ead2', '#dfeaf2', '#f6dfc4', '#e6ecd6'][i % 4], kind: 'paper', bevel: 0.01, line: 'thin' }).move(x, CAR.ads - 0.135, ZB + 0.08); g.cyl(0.036, 0.036, 0.008, { sides: 12, color: ['#b5452a', '#33538a', '#8c3b2a', '#2f7d68'][i % 4], line: 'thin' }).rotX(Math.PI / 2).move(x - w * 0.5 + 0.095, CAR.ads, ZB + 0.104); } }
+  { const [x0, x1] = CAR.adsX, w = (x1 - x0) / Math.max(1, ads); for (let i = 0; i < ads; i++) { const x = x0 + (i + 0.5) * w; g.box(w - 0.05, 0.27, 0.022, { color: ['#fffaf0', '#f0f8ff', '#fff3e2', '#f7fbea'][i % 4], kind: 'paper', bevel: 0.01, line: 'thin' }).move(x, CAR.ads - 0.135, ZB + 0.08); g.cyl(0.036, 0.036, 0.008, { sides: 12, color: ['#b5452a', '#33538a', '#8c3b2a', '#2f7d68'][i % 4], line: 'thin' }).rotX(Math.PI / 2).move(x - w * 0.5 + 0.095, CAR.ads, ZB + 0.104); } }
   doors(g, W); controls(g);
   const out = g.bake(); baked.set(ads, out); return out;
 }

@@ -302,7 +302,7 @@ void main() {
   else if (kind == 20) {                                                           // checked cloth
     vec2 q = uv * vec2(17., 5.6); q.x += .5 * mod(floor(q.y), 2.); vec2 f = abs(fract(q) - .5); float e = .035, k = max(smoothstep(.055 + e, .055, f.x) * step(f.y, .17), smoothstep(.055 + e, .055, f.y) * step(f.x, .17)) * smoothstep(28., 60., 900. / dep); C = mix(C, vec3(.93, .92, .88), k * .85); ink *= 1. - .9 * k;
   } else if (kind == 18) { float r = abs(fract(uv.y * 9.) - .5) * 2., s = textureLod(uPaperT, vec2(uv.y * .3, uv.x * 1.7), lodP(.25, dep)).a; extra = smoothstep(.74, .94, r) * .25 + smoothstep(.5, .7, s) * .16; }    // roof courses
-  else if (kind == 4 || kind == 22) { C *= mix(vec3(1.), vec3(1.85, 1.52, 1.22), uNight.x); ink *= .4; t = min(t, .80); }                                                                               // paper
+  else if (kind == 4 || kind == 22) { C *= mix(vec3(1.), vec3(1.85, 1.52, 1.22), uNight.x); ink *= .4; t = min(t, kind == 4 ? mix(.66, .80, step(0., floodAt(W, vRev, vRevX.x))) : .80); }                                                                               // paper
   else if (kind == 7) { float s = textureLod(uPaperT, vec2(uv.y * .35 + W.y * .1, uv.x * .8 + W.x * .2), lodP(.6, dep)).a; extra = smoothstep(.52, .72, s) * .20; }          // wood grain
 
 #ifndef PUPPET                                                                       // people shake the snow off

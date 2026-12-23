@@ -97,6 +97,8 @@ export interface BoardDef {
   hang?: boolean;
   /** Size of a light under it, share of the sign. */
   light?: number;
+  /** Pale writing on a dark board. */
+  pale?: boolean;
   /** Its lights have said what they had to say. */
   quiet?: () => boolean;
   /** Not there yet. */
@@ -234,7 +236,7 @@ export class Heard {
   board(d: BoardDef): Board {
     const b = new Board(d), cs = [...d.text], n = cs.length; this.boards.set(d.id, b);
     b.first = this.signs.count;
-    for (let i = 0; i < n; i++) { this.signs.add(cs[i], { position: d.at, size: d.size, style: 'ink', hand: cs.indexOf(cs[i]) < i ? 1 : 0, wet: 0.2 }); b.slots.push({ sign: cs[i], a: this.light(), b: this.light(), hx: 0, hy: 0, hz: 0 }); }
+    for (let i = 0; i < n; i++) { this.signs.add(cs[i], { position: d.at, size: d.size, style: d.pale ? 'paint' : 'ink', ...(d.pale ? { color: [0.95, 0.92, 0.84] as [number, number, number] } : {}), hand: cs.indexOf(cs[i]) < i ? 1 : 0, wet: 0.2 }); b.slots.push({ sign: cs[i], a: this.light(), b: this.light(), hx: 0, hy: 0, hz: 0 }); }
     this.place(b, d.at, d.yaw ?? 0);
     this.g.sign({ id: `board.${d.id}`, text: d.text, at: d.at, size: d.size, drawn: false, touch: false, notice: 90, when: () => b.shown > 0.5 });     // what stands on it counts as seen as soon as it is in the picture
     this.ctx.interact({ id: `board:${d.id}`, at: { pos: b.mid }, lift: 0, r: d.r ?? d.size * (0.62 + 0.45 * n), remote: true, priority: 0.1, sign: d.text, when: () => this.live(b), use: () => this.tapBoard(b) });

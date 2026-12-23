@@ -99,7 +99,7 @@ export class Flow {
       ctx.interact({ id: 'horn.mouth', at: [-5, 1.44, 8.2], r: 0.8, stand: [-5, 9.6], label: 'A stone horn', use: () => this.shout('mouth') });
       ctx.interact({ id: 'horn.ear', at: [5, 1.44, 8.2], r: 0.8, stand: [5, 9.6], label: 'A stone horn', use: () => this.shout('ear') });
     }
-    this.post = g.sign({ id: 'palms', text: '手', at: [M.post + 0.02, 3.85, HOME.gate[2] + 0.9], size: 0.8, style: 'paint', color: '#f3dfb6', notice: 5, when: () => !this.turned && !this.hold });
+    this.post = g.sign({ id: 'palms', text: '手', at: [M.post + 0.02, 3.85, HOME.gate[2] + 0.9], size: 0.92, style: 'paint', color: '#fff8e4', notice: 5, when: () => !this.turned && !this.hold });
 
     // ---- leaves: everybody has somebody else's word
     const it = (pos: Vector3) => ({ pos });

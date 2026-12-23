@@ -157,7 +157,9 @@ void main() {
   float px = max(length(dFdx(vBox)), length(dFdy(vBox)));
   float near = clamp(1.6 - px * 90.0, 0.0, 1.0);                      // paper tooth only where it can be seen
   float grain = near > 0.0 ? mix(0.5, vnoise(vBox * 170.0) * 0.6 + vnoise(vBox * 390.0) * 0.4, near) : 0.5;
-  Ink k = readInk(g, px, vInk.y, grain, 0.0035);
+  float small = clamp((px - 0.026) * 28.0, 0.0, 1.0);                 // from 38 pixels down to 16: a wetter brush and fuller strokes, or thin hairs of ink turn into grey
+  g.b += small * 0.10;
+  Ink k = readInk(g, px, vInk.y, grain, 0.0035); k.load = mix(k.load, 1.0, small * 0.6);
   float wet = vCol.a * exp(-max(k.age, 0.0) * 5.0) * k.cover;
   float a; vec3 c = vCol.rgb;
 #ifdef GLOW

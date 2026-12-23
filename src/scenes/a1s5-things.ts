@@ -56,7 +56,7 @@ export class Slabs {
         g.box(s * 0.86, 0.03, s * 0.86, { bevel: 0.012, color: mix(SLAB, '#ffffff', 0.35), kind: 'stone', word, joint: i, line: 'thin' }).move(0, 0.03, -s / 2);
       }).move(p.at[0], p.at[1], p.at[2]);
     });
-    this.body = new Puppet(rig, g.bake()); this.up = new Float32Array(n); this.text = places.map(() => '');
+    this.body = new Puppet(rig, g.bake(), { frag: 'C *= mix(1., .36, smoothstep(.55, .95, uNight.x));' }); /* by moonlight pale stone under pale writing was 2:1 */ this.up = new Float32Array(n); this.text = places.map(() => '');
     ctx.scene.add(this.body.mesh); ctx.castStill.add(this.body.shadow); ctx.own(this.body);
     this.glyphs = ink.signs(ctx, n * 2);
     for (let i = 0; i < n * 2; i++) this.glyphs.add('一', { position: [0, -90, 0], size: 1, progress: 0, style: 'carved', color: [0.16, 0.15, 0.17] });
@@ -199,7 +199,7 @@ export function toyGate(g: Geo, at: V3, yaw: number, word: number): V3 {
     for (const f of [1, -1]) g.sheet(8, 4, (u, v) => { const x = (f > 0 ? u * 2 - 1 : 1 - u * 2), k = 1 - v; return [x * (1.02 + 0.2 * k), h + 0.16 + 0.46 * Math.pow(1 - k, 1.5) + 0.14 * Math.pow(Math.abs(x), 3), f * (0.62 * k + 0.02)]; }, { color: roof, kind: 'roof', word, double: true });
     g.box(1.9, 0.1, 0.14, { bevel: 0.03, color: GATE.ridge, kind: 'roof', word }).move(0, h + 0.6, 0);
     // the board: much too big, so that nobody can miss it
-    g.box(0.72, 0.92, 0.06, { bevel: 0.03, color: GATE.iron, word }).move(0, 0.98, 0.2); g.box(0.6, 0.8, 0.04, { bevel: 0.015, color: '#f1dcae', kind: 'paper', word, line: 'thin' }).move(0, 1.04, 0.24);
+    g.box(0.72, 0.92, 0.06, { bevel: 0.03, color: GATE.iron, word }).move(0, 0.98, 0.2); g.box(0.6, 0.8, 0.04, { bevel: 0.015, color: '#fbeecb', kind: 'paper', word, line: 'thin' }).move(0, 1.04, 0.24);
     // an offering: one rice ball, half eaten
     g.box(0.34, 0.05, 0.24, { bevel: 0.01, color: wood, kind: 'wood', word, line: 'thin' }).move(0.5, 0.14, 0.42); g.sphere(0.1, { seg: 8, color: '#fbf6e8', kind: 'paper', word }).scale(1.1, 0.95, 0.8).move(0.5, 0.27, 0.42); g.box(0.09, 0.09, 0.02, { color: '#2c2f35', word, line: 'thin' }).move(0.5, 0.19, 0.5);
   }).rotY(yaw).move(at[0], at[1], at[2]);

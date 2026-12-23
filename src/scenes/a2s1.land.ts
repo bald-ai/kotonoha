@@ -10,7 +10,7 @@ import type { Islet } from './a2s1.water';
 
 const P = PIGMENT;
 /** Old planks, silver from the weather: the only red here is her scarf and the two posts nobody talks about. */
-const WOOD = '#8b8278', WOOD_D = '#655b52', PALE = '#d6cdbb', BLUE = '#3f6a9a';
+const WOOD = '#8b8278', WOOD_D = '#655b52', PALE = '#f2ead6', BLUE = '#3f6a9a';
 
 /** Ellipses the ripples lie around. */
 export const ISLETS: readonly Islet[] = [
@@ -75,7 +75,7 @@ export async function buildLand(ctx: SceneCtx): Promise<Land> {
   g.group(() => {
     const [x, y, z] = AT.nest; g.box(0.66, 0.72, 0.40, { color: '#8a6a4c', kind: 'wood', bevel: 0.02 }).move(x, y - 0.10, z - 0.22); g.box(0.36, 0.50, 0.02, { color: '#2b2522', kind: 'wood', line: 'thin' }).move(x, y - 0.02, z - 0.015);
     for (const s of [-1, 1]) { g.box(0.52, 0.045, 0.60, { color: P.vermilionDeep, kind: 'roof', bevel: 0.01 }).move(s * 0.21, 0, 0).rotZ(-s * 0.42).move(x, y + 0.76, z - 0.18); g.rod([x + s * 0.27, y + 0.66, z - 0.22], [x + s * 0.10, y + 3.2, z - 0.7], 0.012, { sides: 4, color: '#c9a25c', kind: 'straw', line: 'thin' }); g.rod([x + s * 0.24, y - 0.08, z - 0.05], [x + s * 0.34, y - 0.28, z + 0.02], 0.010, { sides: 4, color: '#c9a25c', kind: 'straw', line: 'thin' }); }
-    g.box(1.42, 0.40, 0.045, { color: PALE, kind: 'skin', bevel: 0.012 }).move(x, y - 0.67, z + 0.01); g.box(1.46, 0.035, 0.07, { color: BLUE, kind: 'wood', line: 'thin' }).move(x, y - 0.29, z + 0.01);
+    g.box(1.78, 0.50, 0.045, { color: INK.slate, kind: 'matte', bevel: 0.012 }).move(x, y - 0.75, z + 0.01); g.box(1.82, 0.035, 0.07, { color: BLUE, kind: 'wood', line: 'thin' }).move(x, y - 0.29, z + 0.01);
   }, { word: W.ki });
 
   // ---- the pier: old planks, some a little higher than their neighbours, on pairs of posts

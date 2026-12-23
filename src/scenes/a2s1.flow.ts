@@ -121,7 +121,7 @@ export class Flow {
     h.board({ id: 'ki', text: 'き', at: st.ki.board, size: st.ki.size, thing: 'board under the tree stone' }); h.board({ id: 'kawa', text: 'かわ', at: st.kawa.board, size: st.kawa.size, thing: 'board at the river stone', quiet: () => this.passed >= 4 });
     for (const [id, l] of Object.entries(LAND)) h.board({ id, text: l.word, at: l.board, size: l.sign, light: l.light, thing: { moon: 'board on the moon rock', garden: 'board with the red gate behind it', crab: 'board on the slate rock', raft: 'board on the raft', wani: 'board by the four logs' }[id as keyof typeof LAND], ...(id === 'wani' ? { tap: () => this.bow() } : {}) });
     h.board({ id: 'kame', text: 'かめ', at: [0, 3, 0], size: BOARD.size, light: 0.88, thing: 'board on the island' }); h.board({ id: 'me', text: 'め', at: AT.me, size: 0.75, thing: 'tiny board at the big rock' });
-    h.board({ id: 'stand', text: 'かさ', at: AT.standBoard, size: 0.62, hang: false }); h.board({ id: 'door', text: 'きつつき', at: [AT.nest[0], AT.nest[1] - 0.47, AT.nest[2] + 0.02], size: 0.32, light: 0.92, hang: false });
+    h.board({ id: 'stand', text: 'かさ', at: AT.standBoard, size: 0.62, hang: false }); h.board({ id: 'door', text: 'きつつき', at: [AT.nest[0], AT.nest[1] - 0.50, AT.nest[2] + 0.02], size: 0.42, light: 0.92, hang: false, pale: true });
     // who says what, and where the string waits
     h.word({ id: 'ki', text: 'き', at: () => this.floating(), thing: 'light with a sound on it', when: () => this.lightK > 0, say: () => this.point(AT.willow, 2.2, 'pole'), size: 0.72 });
     h.word({ id: 'kawa', text: 'かわ', at: () => this.floating(), thing: 'two lights over the river', when: () => this.lightK > 0, say: () => this.point([-3.4, 0.05, 6.9], 0, 'pole'), size: 0.72 });
@@ -321,7 +321,7 @@ export class Flow {
   /** 島 on the old stone: it goes where the stone goes. */
   private stoneSign(): void {
     const t = this.turtle; t.isle(0, 0, v); t.isle(0.1, 0, X).sub(v).normalize(); t.isle(0, 0.1, w3).sub(v).normalize(); q1.setFromRotationMatrix(M.makeBasis(X, w3, Z3.crossVectors(X, w3)));
-    P0[0] = this.isleAt.x = v.x; P0[1] = this.isleAt.y = v.y; P0[2] = this.isleAt.z = v.z; Q0[0] = q1.x; Q0[1] = q1.y; Q0[2] = q1.z; Q0[3] = q1.w; this.bellies.place(3, P0, Q0, 0.62); this.bellies.setOpacity(3, t.stone > 0.9 ? 0 : this.h.boards.get('kame')!.shown);
+    P0[0] = this.isleAt.x = v.x; P0[1] = this.isleAt.y = v.y; P0[2] = this.isleAt.z = v.z; Q0[0] = q1.x; Q0[1] = q1.y; Q0[2] = q1.z; Q0[3] = q1.w; this.bellies.place(3, P0, Q0, 0.76); this.bellies.setOpacity(3, t.stone > 0.9 ? 0 : this.h.boards.get('kame')!.shown);
   }
   private readonly isleAt = new Vector3();
 

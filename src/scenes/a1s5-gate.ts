@@ -11,7 +11,7 @@
  * Every timber is shaped like a stroke of the brush: pressed down, thinned, pressed again.
  */
 import { Vector3 } from 'three';
-import { PIGMENT } from '../core/look-palette';
+import { INK, PIGMENT } from '../core/look-palette';
 import { damp } from '../core/ease';
 import { Puppet, Rig } from '../core/puppet';
 import { Geo, TAU, clamp, hash3, lerp, mix, smoothstep, type Brush, type Col, type V2, type V3 } from '../kit/geo';
@@ -140,6 +140,7 @@ function* model(W: GateWords): Generator<void, Geo> {
       const s = 0.4 * k, blob = (px: number, py: number, w: number, h: number, a: number): void => { g.plate(Array.from({ length: 9 }, (_, i) => { const t = (i / 9) * TAU; return [Math.cos(t) * w, Math.sin(t) * h] as V2; }), 0.012, { color: c, kind: 'matte', line: 'thin' }).rotZ(a).move(px, py, 0); };
       blob(0, 0, s * 0.42, s * 0.46, 0); for (const [i, l] of [0.36, 0.44, 0.4, 0.3].entries()) { const a = (i - 1.4) * -0.2; blob(Math.sin(-a) * s * 0.62 + (i - 1.5) * s * 0.17, Math.cos(a) * s * 0.62, s * 0.115, s * l * 0.86, a); } blob(-s * 0.44, s * 0.04, s * 0.12, s * 0.32, 0.95);
     }).rotZ(rot).move(M.post + x, y, 0.87);
+    g.box(1.02, 1.04, 0.05, { kind: 'stone', color: INK.slate, line: 'thin', bevel: 0.015 }).move(M.post + 0.02, 3.33, 0.845); // what is written beside them needs a dark ground: in the white state the red post is only a middle grey
   }, { joint: id.legR });
 
   // ---- on its back, where it has never looked. A drawing somebody small has stuck there long ago: the gate, asleep, tongue out

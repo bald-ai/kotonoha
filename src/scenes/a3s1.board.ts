@@ -28,14 +28,14 @@ export class Board {
     for (const k of car.order) this.lamps[k] = k === 'door' && !sticker ? [] : L.text(LABEL[k], { at: [car.x[k], B.letters, B.z + 0.022], size: 0.192, gap: 1.04, word, color: HUE[k], lit: 0, tag: k });
     const Y = B.knobs, stone = (s: number): V3 => [car.x.door + s * 0.105, Y, B.z + 0.137];
     for (const [c, s] of [['開', -1], ['閉', 1]] as const) this.stones.push(M.add(c, { position: stone(s), size: 0.155, style: 'paint', color: GOLD, wet: 0 }));
-    this.worn = M.add('光', { position: [CAR.boss, CAR.ads, CAR.back + 0.145], size: 0.27, style: 'paint', color: [0.42, 0.29, 0.10], opacity: 0.55, wet: 0 });
+    this.worn = M.add('光', { position: [CAR.boss, CAR.ads, CAR.back + 0.150], size: 0.27, style: 'paint', color: GOLD, opacity: 0.8, wet: 0 });
     if (sticker) for (const [c, s] of [['ド', -1], ['ア', 1]] as const) { const p: V3 = [car.x.door + s * 0.108, 1.70, B.z + 0.153]; this.paper.push({ i: M.add(c, { position: p, size: 0.225, style: 'ink', wet: 0 }), p }); }
     if (sticker) { for (const l of this.lamps.door) l.hide(); for (const i of this.stones) M.setOpacity(i, 0); }
     // what is left of a poster: a tree with lights, and the beginning of a word
     ['ク', 'リ', 'ス'].forEach((c, i) => M.add(c, { position: [1.755 + i * 0.082, 1.405, CAR.back + 0.098], size: 0.085, style: 'paint', color: [0.96, 0.92, 0.80], wet: 0 }));
     // advertisements over the windows
     const [x0, x1] = CAR.adsX, w = (x1 - x0) / words.length;
-    words.forEach((t, i) => { const n = [...t].length, size = Math.min(0.155, (w - 0.24) / n), x = x0 + (i + 0.5) * w; M.text(t, { position: [x + 0.055, CAR.ads, CAR.back + 0.112], size, style: 'ink', color: [0.13, 0.16, 0.34], wet: 0 }); this.read(`${id}.ad${i}`, [x, CAR.ads, CAR.back + 0.12], w * 0.42, t, when); });
+    words.forEach((t, i) => { const n = [...t].length, size = Math.min(0.155, (w - 0.24) / n), x = x0 + (i + 0.5) * w; M.text(t, { position: [x + 0.055, CAR.ads, CAR.back + 0.112], size, style: 'ink', color: [0.045, 0.055, 0.13], wet: 0 }); this.read(`${id}.ad${i}`, [x, CAR.ads, CAR.back + 0.12], w * 0.42, t, when); });
     if (id === 'car') this.read('car.poster', [1.9, 1.62, CAR.back + 0.1], 0.3, 'クリス', when);
 
     const key = (k: Key, p: V3, r: number, sign: string | undefined, on: () => boolean, x = p[0]): void => {
@@ -74,7 +74,7 @@ export class Board {
   /** All writing of this car, there or not. */
   show(on: boolean): void { this.marks.mesh.visible = on; for (const l of Object.values(this.lamps).flat()) if (on) l.show(); else l.hide(); }
   /** The gold in the old mark over the front: 0 worn .. 1 as new. */
-  gild(k: number): void { this.marks.setOpacity(this.worn, 0.55 + 0.45 * k); }
+  gild(k: number): void { this.marks.setOpacity(this.worn, 0.8 + 0.2 * k); }
   /** What was under the paper comes to light. */
   async bare(s: number): Promise<void> { if (s) await this.m.ctx.wait(s * 0.35); for (const l of this.lamps.door) { l.show(); l.lit = 0.7; l.touch(); } if (s) await this.m.ctx.tween(s * 0.5, (k) => { for (const i of this.stones) this.marks.setOpacity(i, k); }); else for (const i of this.stones) this.marks.setOpacity(i, 1); }
   /** Has the paper come off? k runs 0..1 while it does. */
