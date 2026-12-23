@@ -65,7 +65,9 @@ process.on('unhandledRejection', (e) => bad.push('uncaught ' + (e?.stack ?? e)))
 let kb = 0; for (const k of ['texImage2D', 'texSubImage2D', 'bufferData', 'bufferSubData']) FakeGL.prototype[k] = function (...a) { this.n.uploads++; if (k === 'bufferSubData') kb += (a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : a[2]?.byteLength ?? 0) / 1024; };
 const c0 = cpu(), m = await import(pathToFileURL(o.file).href), c1 = cpu(), g = m.begin(at.canvas, at.ui), { app, game } = g, gl = at.canvas.gl; let ready = false;
 g.ready.then(() => { ready = true; }, (e) => { ready = true; bad.push('start ' + (e?.stack ?? e)); });
-const turn = async (n) => { for (let i = 0; i < n; i++) { at.frame(1000 / 60); await at.settle(1); } };
+// the pauses between frames, as on a machine that has time: ten milliseconds each (rehearsals, jokes). They count for the bytes, not for the frame time.
+const idle = []; globalThis.requestIdleCallback = (f) => idle.push(f); const pause = () => { const end = cpu() + 10; for (let k = idle.length; k > 0 && cpu() < end; k--) idle.shift()({ timeRemaining: () => Math.max(0, end - cpu()), didTimeout: false }); };
+const turn = async (n) => { for (let i = 0; i < n; i++) { at.frame(1000 / 60); await at.settle(1); pause(); } };
 for (let i = 0; !ready && i < 20000; i++) await turn(1);
 const cold = { ...app.buildStats, blocks: [...app.buildStats.blocks] }, started = cpu();
 const fmt = (x) => (x < 10 ? x.toFixed(2) : Math.round(x)), home = (() => { let lines = null; return (l) => { lines ??= fs.readFileSync(o.file, 'utf8').split('\n'); for (let i = l - 1; i >= 0; i--) { const q = /^\/\/ (src\/\S+|node_modules\/\S+|test\/\S+)/.exec(lines[i]); if (q) return q[1]; } return ''; }; })();
@@ -104,7 +106,7 @@ async function measure(name, frames) {
   if (o.drill) console.log('MEASURE ' + name);
   gc(); kb = 0; const ms = new Float64Array(frames), before = { ...gl.n }; let most = 0; globalThis.__trace = o.who ? new Map() : null;
   await v.post('HeapProfiler.startSampling', { samplingInterval: 512, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
-  for (let i = 0; i < frames; i++) { const u0 = gl.n.uploads, t = cpu(); at.frame(1000 / 60); ms[i] = cpu() - t; most = Math.max(most, gl.n.uploads - u0); await at.settle(1); }
+  for (let i = 0; i < frames; i++) { const u0 = gl.n.uploads, t = cpu(); at.frame(1000 / 60); ms[i] = cpu() - t; most = Math.max(most, gl.n.uploads - u0); await at.settle(1); pause(); }
   const { profile } = await v.post('HeapProfiler.stopSampling'), by = new Map(); let sum = 0; const trace = globalThis.__trace; globalThis.__trace = null;
   const walk = (n, up) => { const c = n.callFrame, own = c.url.includes('game.mjs'); if (n.selfSize && (own || (!c.url && up.own))) { sum += n.selfSize; const k = own ? `${c.functionName || '(nameless)'}  <  ${up.name}   ${home(c.lineNumber + 1)}:${c.lineNumber + 1}` : `[${c.functionName}]  <  ${up.name}`; by.set(k, (by.get(k) ?? 0) + n.selfSize); } for (const x of n.children) walk(x, { name: c.functionName || '(nameless)', own: own || (up.own && !c.url) }); };
   walk(profile.head, { name: '', own: false }); ms.sort();
