@@ -50,7 +50,7 @@ const flowers: ActDef = {
   cues: [[0.30, 'ornament'], [0.34, 'rin', { gain: 0.4, pitch: 7 }], [0.98, 'sparkle', { gain: 0.3 }], [1.70, 'pof', { gain: 0.4, pitch: 6 }]],
   fx: [[0.32, (a, m) => m.sparkle(a.above(0.15, 0.3), { size: 0.4 * a.S, n: 5, quiet: true })], [0.5, (a, m) => m.petals(a.above(0.35, 0.2), { size: 0.6 * a.S, n: 9, floor: a.thing.y })], [1.1, (a, m) => m.petals(a.above(0.35, 0.1), { size: 0.6 * a.S, n: 7, floor: a.thing.y })]],
   act(a, t) {
-    const sl = 1 - pop(t, 0.14, 1.1), k = t > 0.12 ? gone(t, 1.70) : 0; a.top(0, a.W / a.S * 0.22 + 0.9 * sl, 0.0 + 0.5 * sl, 0.12, k * 0.92, -0.30 + 0.05 * wave(t, 1.3));
+    const sl = 1 - pop(t, 0.14, 1.1), k = t > 0.12 ? gone(t, 1.70) : 0; a.top(0, a.hx(0.44) + 0.9 * sl, a.hy(0.44) + 0.5 * sl, 0.12, k * 0.92, -0.30 + 0.05 * wave(t, 1.3));
     const c = hold(t, 0.78, 0.9, 1.06, 1.16), l = pop(t, 0.42) * gone(t, 1.72), f = a.face; quiet(a, t); if (!a.person) for (let i = 0; i < 2; i++) a.size(1, 1 - 1.5 * c).on(1 + i, (i ? 1 : -1) * 0.2, 0.01 - 0.05 * c, l);
     a.soft.lean = -0.22 * hold(t, 0.45, 0.65, 1.55, 1.75) + 0.02 * wave(t, 1); a.soft.squash(hit(t, 0.32, 0.07) - 0.05 * hold(t, 0.4, 0.6, 1.5, 1.7)); f.roll = 0.12 * hold(t, 0.45, 0.65, 1.55, 1.75);
     f.blush = 0.9 * hold(t, 0.4, 0.55, 1.6, 1.75); f.mouth = 'smile'; f.mw = 0.62; f.lx = 0.9 * hold(t, 0.5, 0.65, 1.45, 1.6); f.ly = 0.2; f.eyes(1 - c); f.brows = 1; f.up = 0.45; f.heavy = 0.22 * hold(t, 0.5, 0.6, 1.5, 1.6);

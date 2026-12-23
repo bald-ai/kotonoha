@@ -114,6 +114,9 @@ export class Act {
   // ───────────────────────────────────────── placing props. x, y, z and s in units of S; rz turns in the picture, ry around the upright, rx towards you
   /** Measured from the top of the thing. */
   top(i: number, x: number, y: number, z: number, s = 1, rz = 0, ry = 0, rx = 0): void { const S = this.S; this.props.put(i, this.tipX + x * S, this.H + y * S, this.tipZ + z * S, s * S, rz, ry, rx); }
+  /** For what sits on the side of a head (ears, horns, a comb): x and y for top(), u = -1 its left edge, 0 the middle, 1 its right edge. */
+  hx(u: number): number { const r = this.person ? this.thing.roof : undefined; return (u * (r ? r.r : this.W * 0.5)) / this.S; }
+  hy(u: number): number { const r = this.person ? this.thing.roof : undefined; if (!r) return 0; const n = r.y.length - 1, q = Math.max(0, Math.min(n - 1e-3, ((u + 1) / 2) * n)), i = Math.floor(q); return Math.min(0, (r.y[i] + (r.y[i + 1] - r.y[i]) * (q - i) - this.H) / this.S); }
   /** From its foot, on the ground. */
   foot(i: number, x: number, y: number, z: number, s = 1, rz = 0, ry = 0, rx = 0): void { const S = this.S; this.props.put(i, x * S, y * S, z * S, s * S, rz, ry, rx); }
   /** From the middle of its body. */

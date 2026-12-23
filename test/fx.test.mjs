@@ -11,6 +11,7 @@ class Stage {
   begin() { this.put.clear(); this.soft.rest(); Object.assign(this.face, calm, { y: this.H * 0.56, s: this.head }); }
   size(x, y = 1, z = 1) { this.sz = [x, y, z]; return this; }
   mark(i, ...n) { for (const q of [...n, ...this.sz]) if (!Number.isFinite(q)) throw new Error(`prop ${i}: ${n} (${this.sz})`); this.put.set(i, { x: n[0], y: n[1], s: Math.abs(n[3]) * Math.max(...this.sz.map(Math.abs)) }); this.sz = [1, 1, 1]; }
+  hx(u) { return (u * this.W * 0.5) / this.S; } hy() { return 0; }
   top(i, x, y, z, s = 1, rz = 0, ry = 0, rx = 0) { this.mark(i, x * this.S, this.H + y * this.S, z, s, rz, ry, rx); }
   foot(i, x, y, z, s = 1, rz = 0, ry = 0, rx = 0) { this.mark(i, x * this.S, y * this.S, z, s, rz, ry, rx); }
   mid(i, x, y, z, s = 1, rz = 0, ry = 0, rx = 0) { this.mark(i, x * this.S, this.H / 2 + y * this.S, z, s, rz, ry, rx); }

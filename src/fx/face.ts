@@ -31,7 +31,7 @@ const oh: Prop = (g) => { disc(g, 0.062, 0.076, '#5b2530', 0, 'ink', 12); };
 /** AAA: pivot at the upper lip. */
 const big: Prop = (g) => {
   const out: V2[] = [], n = 20; for (let i = 0; i < n; i++) { const a = (i / n) * TAU; out.push([Math.cos(a) * 0.24 * (1 + 0.08 * Math.sin(a)), Math.sin(a) * 0.2 - 0.2]); }
-  g.plate(out, 0.03, { color: '#7d2231', kind: 'matte' }); disc(g, 0.15, 0.09, '#e2707a', 0.02).move(0, -0.31, 0); const t: V2[] = [[-0.15, -0.045], [-0.1, -0.012], [0.1, -0.012], [0.15, -0.045], [0.12, -0.075], [-0.12, -0.075]]; g.plate(t, 0.03, { color: WHITE, kind: 'letter' }).move(0, 0, 0.012);
+  g.plate(out, 0.03, { color: '#8a2636', kind: 'skin' }); disc(g, 0.15, 0.09, '#e2707a', 0.02).move(0, -0.31, 0); const t: V2[] = [[-0.15, -0.045], [-0.1, -0.012], [0.1, -0.012], [0.15, -0.045], [0.12, -0.075], [-0.12, -0.075]]; g.plate(t, 0.03, { color: WHITE, kind: 'letter' }).move(0, 0, 0.012);
 };
 const wavy: Prop = (g) => stroke(g, [[-0.14, 0, 0], [-0.085, 0.028, 0.01], [-0.03, -0.022, 0.01], [0.03, 0.026, 0.01], [0.085, -0.02, 0.01], [0.14, 0.012, 0]], 0.036, { n: 14 });
 /** A stain of pigment, not a sticker: it has no line. */
@@ -94,7 +94,7 @@ export class Face {
       if (this.blush > 0.01) c.put(L ? J.blushL : J.blushR, d * (this.gap + 0.12), -0.215, 0.004, this.blush);
     }
     const mx = this.mx, my = -0.26 + this.my;
-    if (this.mask && !(this.mask > 1 && this.mouth === 'big')) { /* they keep their own */ } else if (this.mouth === 'flat') c.size(this.mw, this.mh).put(J.flat, mx, my, 0.01); else if (this.mouth === 'smile' || this.mouth === 'frown') c.size(this.mw, this.mh).put(J.smile, mx, my, 0.01, 1, this.mouth === 'frown' ? Math.PI : 0); else if (this.mouth === 'oh') c.size(this.mw, this.mh).put(J.oh, mx, my - 0.02, 0.01); else if (this.mouth === 'big') c.size(this.mw, this.mh).put(J.big, mx, my + 0.08, 0.02); else if (this.mouth === 'wavy') c.size(this.mw, this.mh).put(J.wavy, mx, my, 0.01);
+    if (this.mask && !(this.mask > 1 && this.mouth === 'big')) { /* they keep their own */ } else if (this.mouth === 'flat') c.size(this.mw, this.mh).put(J.flat, mx, my, 0.01); else if (this.mouth === 'smile' || this.mouth === 'frown') c.size(this.mw, this.mh).put(J.smile, mx, my, 0.01, 1, this.mouth === 'frown' ? Math.PI : 0); else if (this.mouth === 'oh') c.size(this.mw, this.mh).put(J.oh, mx, my - 0.02, 0.01); else if (this.mouth === 'big') c.size(this.mask ? Math.max(this.mw, 1) * 1.2 : this.mw, this.mask ? Math.min(this.mh, 1.15) : this.mh).put(J.big, mx, my + 0.08, 0.02); else if (this.mouth === 'wavy') c.size(this.mw, this.mh).put(J.wavy, mx, my, 0.01);
     if (this.sweat > 0.01) c.put(J.sweat, 0.47, 0.2 - this.sweatY, 0.05, this.sweat, -0.25);
     if (this.bubble > 0.01) c.put(J.bubble, this.bubbleX, -0.13, 0.12, this.bubble, -0.95);
     c.pop();

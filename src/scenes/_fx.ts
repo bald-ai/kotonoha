@@ -3,30 +3,17 @@
  * src/fx/demo/strips.mjs drives the same scene through window.__fx to make film strips.
  */
 import { Vector3 } from 'three';
-import { Courier } from '../chars';
-import { Actor } from '../core/actor';
+import { Child, Gardener, type Courier } from '../chars';
 import type { Shot } from '../core/camera';
 import { MOODS } from '../core/mood';
-import { Puppet, Rig } from '../core/puppet';
 import { defineScene, type SceneCtx } from '../core/scene';
 import { EXTRAS, fx, GAGS, gags } from '../fx';
-import { CH_ALWAYS, Geo, type V3 } from '../kit/geo';
+import { CH_ALWAYS, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
 
-/** Somebody to practise on until all the stone people are here: a stone lady with a bun. */
-const RIG = new Rig([['hips', null, [0, 0, 0]], ['head', 'hips', [0, 0.95, 0]]]);
-class Neighbour extends Actor {
-  body = new Puppet(RIG, (() => {
-    const g = new Geo(5); g.paint({ joint: RIG.id.hips, word: 1, kind: 'stone', color: '#a9b7a4' });
-    g.lathe([[0, 0], [0.36, 0], [0.40, 0.12], [0.36, 0.5], [0.22, 0.86], [0.12, 0.98]], { sides: 16, line: 'bold' }); g.lathe([[0.2, 0.80], [0.3, 0.66], [0.32, 0.60], [0.24, 0.72]], { sides: 14, color: '#b5452a', kind: 'cloth' });
-    g.group(() => { g.sphere(0.25, { seg: 16 }).scale(1.05, 0.95, 1).move(0, 1.16, 0); g.sphere(0.11, { seg: 10 }).move(0, 1.42, -0.05); }, { joint: RIG.id.head, oneId: true, line: 'bold' });
-    for (const d of [-1, 1]) g.sphere(0.03, { seg: 8, color: '#1f1b22', kind: 'ink', joint: RIG.id.head }).scale(1, 0.35, 0.3).move(d * 0.09, 1.16, 0.245); return g.bake();
-  })());
-  constructor() { super('neighbour'); this.wear(this.body); }
-}
 export const THINGS: Record<string, { at: V3; size: number; look: V3; frame: number }> = {
   stone: { at: [-6, 0.5, 0], size: 0.8, look: [-6, 0.75, 0], frame: 3.3 }, tree: { at: [6.4, 1.4, -1], size: 0.8, look: [6.4, 2.2, -1], frame: 6.4 }, post: { at: [-3, 0.9, 0.2], size: 0.8, look: [-3, 1.0, 0.2], frame: 3.3 },
-  bowl: { at: [-0.4, 0.3, 0.3], size: 0.7, look: [-0.4, 0.7, 0.3], frame: 3.3 }, person: { at: [2.6, 0.7, 0], size: 0.7, look: [2.6, 1.05, 0], frame: 3.6 }, her: { at: [0, 0.6, 4], size: 0.7, look: [0, 0.95, 4], frame: 3.4 },
+  bowl: { at: [-0.4, 0.3, 0.3], size: 0.7, look: [-0.4, 0.7, 0.3], frame: 3.3 }, person: { at: [2.6, 0.7, 0], size: 0.7, look: [2.6, 0.95, 0], frame: 3.4 }, child: { at: [4.3, 0.5, 1.4], size: 0.6, look: [4.3, 0.8, 1.4], frame: 3.1 }, her: { at: [0, 0.6, 4], size: 0.7, look: [0, 0.95, 4], frame: 3.4 },
 };
 
 export default defineScene({
@@ -39,7 +26,7 @@ export default defineScene({
     s.group(() => { s.box(0.13, 1.15, 0.13, { bevel: 0.02 }).move(-3, 0, 0.2); }, { color: '#8a5f42', kind: 'wood', word: ctx.ch('木') });
     s.lathe([[0, 0], [0.2, 0], [0.24, 0.06], [0.42, 0.40], [0.38, 0.42], [0.2, 0.14], [0, 0.12]], { sides: 18, color: '#a59f90', kind: 'stone', word: ctx.ch('石') }).move(-0.4, 0, 0.3); ctx.add(s);
     const n = new Nature(ctx, { word: ctx.ch('木'), season: 'autumn' }); n.ki([6.4, -1], { h: 4, seed: 2 }); n.tuft([-5.2, 0.3], { h: 0.25 }); n.done();
-    ctx.actor(new Neighbour(), [2.6, 0, 0], 0);
+    ctx.actor(new Gardener({ word: ctx.ch('石') }), [2.6, 0, 0], 0); ctx.actor(new Child({ word: ctx.ch('石') }), [4.3, 0, 1.4], 0);
     ctx.nav.area([[-14, -8], [14, -8], [14, 9], [-14, 9]]);
     for (const id of Object.keys(THINGS)) ctx.interact({ id, at: THINGS[id].at, r: 0.7, remote: true, label: id, use: () => { aim = id; } });
   },

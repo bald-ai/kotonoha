@@ -3,7 +3,7 @@
 // (tools/mesa.mjs, the way tools/photo.mjs does it). About 5 s to start and a quarter of a second a picture, low priority.
 //
 //   node src/fx/demo/film.mjs 花,夜,雷                               eight frames of each on the stone
-//   node src/fx/demo/film.mjs "花 ; 口@her ; 岩@extra ; fx.stamp([-6,1.7,.6],'木')"     signs @stone|tree|post|bowl|person|her, five-second events, any call of the magic
+//   node src/fx/demo/film.mjs "花 ; 口@her ; 岩@extra ; fx.stamp([-6,1.7,.6],'木')"     signs @stone|tree|post|bowl|person|child|her, five-second events, any call of the magic
 //   options: --n 8  --times 0.2,0.4  --every 0.08  --view 300  --zoom 1.2  --state ink|colour|half  --mood moonNight  --cols 1  --out /tmp/fx/film.png  --look x,y,z --frame 6
 import fs from 'node:fs';
 import os from 'node:os';

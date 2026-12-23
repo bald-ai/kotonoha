@@ -27,6 +27,8 @@ export interface Thing {
   face?: { x: number; y: number; size: number };
   /** People: where the top of the head is right now, right of the foot and towards the viewer (they sit, they bend). */
   tip?: { x: number; z: number };
+  /** People: the outline of the head from its left edge to its right edge (heights above the foot), and half its width: ears and horns grow on it. */
+  roof?: { y: Float32Array; r: number };
   /** People: height of the eyes above the foot, if they have no joints for them. */
   eye?: number;
   /** People: where the joints of their eyes are, for gaze(). */
@@ -153,10 +155,21 @@ const actorHeight = (x: Actor): number => { const p = x.puppets[0]; if (!p) retu
 
 /** Joints of the head and of everything that hangs on it (hat, hair, ears), or null: then the whole body counts. A pole in the hand is no height. */
 function headOf(p: { rig: { names: readonly string[]; parent: ArrayLike<number> } }): Uint8Array | null { const n = p.rig.names, h = n.indexOf('head'); if (h < 0) return null; const f = new Uint8Array(n.length); f[h] = 1; for (let i = h + 1; i < n.length; i++) if (p.rig.parent[i] >= 0 && f[p.rig.parent[i]]) f[i] = 1; return f; }
-/** How high somebody is in this very pose, and where the crown of the head is. */
-function pose(act: Actor): { h: number; x: number; z: number } | null {
-  let top = -Infinity, x = 0, z = 0, n = 0; for (const p of act.puppets) { if (!p.mesh.visible) continue; const P = p.mesh.geometry.getAttribute('position').array, B = p.mesh.geometry.getAttribute('bone')?.array, J = (p as unknown as { data: Float32Array }).data; if (!B || !J) continue; const H = headOf(p); if (!H && act.puppets.length > 1 && n) continue; for (let pass = 0; pass < 2; pass++) for (let i = 0, k = 0; k < P.length; i += 4, k += 3) { if (H && !H[B[i]]) continue; const m = B[i] * 12, y = J[m + 4] * P[k] + J[m + 5] * P[k + 1] + J[m + 6] * P[k + 2] + J[m + 7]; if (!pass) { if (y > top) top = y; } else if (y > top - 0.12) { x += J[m] * P[k] + J[m + 1] * P[k + 1] + J[m + 2] * P[k + 2] + J[m + 3]; z += J[m + 8] * P[k] + J[m + 9] * P[k + 1] + J[m + 10] * P[k + 2] + J[m + 11]; n++; } } }
-  return n && top - act.pos.y > 0.1 && top - act.pos.y < 4 ? { h: top - act.pos.y, x: x / n - act.pos.x, z: z / n - act.pos.z } : null;
+/** Visits every vertex of the head (or of the whole body, if there is no head) as it is posed right now. */
+function eachOfHead(act: Actor, visit: (x: number, y: number, z: number) => void): void {
+  let n = 0; for (const p of act.puppets) { if (!p.mesh.visible) continue; const P = p.mesh.geometry.getAttribute('position').array, B = p.mesh.geometry.getAttribute('bone')?.array, J = (p as unknown as { data: Float32Array }).data; if (!B || !J) continue; const H = headOf(p); if (!H && act.puppets.length > 1 && n) continue;
+    for (let i = 0, k = 0; k < P.length; i += 4, k += 3) { if (H && !H[B[i]]) continue; const m = B[i] * 12, a = P[k], b = P[k + 1], c = P[k + 2]; visit(J[m] * a + J[m + 1] * b + J[m + 2] * c + J[m + 3], J[m + 4] * a + J[m + 5] * b + J[m + 6] * c + J[m + 7], J[m + 8] * a + J[m + 9] * b + J[m + 10] * c + J[m + 11]); n++; } }
+}
+const BINS = 13;
+/** How high somebody is in this very pose, where the crown of the head is, and the outline of the head seen from the camera. */
+function pose(act: Actor, rx: number, rz: number): { h: number; x: number; z: number; roof: { y: Float32Array; r: number } } | null {
+  let top = -Infinity, x = 0, z = 0, n = 0; eachOfHead(act, (_x, y) => { if (y > top) top = y; }); if (!(top - act.pos.y > 0.1 && top - act.pos.y < 4)) return null;
+  // the sprout, the bun and the tip of a hat are thin: the head itself is what is wide in its upper half
+  let lo = 0, hi = 0; eachOfHead(act, (X, y, Z) => { if (y > top - 0.12) { x += X; z += Z; n++; } }); x = x / n - act.pos.x; z = z / n - act.pos.z; const mid = x * rx + z * rz, bin = 0.05 * act.scale, low = act.pos.y + (top - act.pos.y) * 0.55;
+  const y = new Float32Array(BINS).fill(-1); eachOfHead(act, (X, Y, Z) => { if (Y < low) return; const u = (X - act.pos.x) * rx + (Z - act.pos.z) * rz - mid; if (u < lo) lo = u; if (u > hi) hi = u; }); const r = Math.max(bin, Math.min(0.6 * act.scale, (hi - lo) / 2));
+  eachOfHead(act, (X, Y, Z) => { const u = ((X - act.pos.x) * rx + (Z - act.pos.z) * rz - mid) / r, i = Math.round(((u + 1) / 2) * (BINS - 1)); if (i >= 0 && i < BINS && Y - act.pos.y > y[i]) y[i] = Y - act.pos.y; });
+  for (let i = 1; i < BINS; i++) if (y[i] < 0) y[i] = y[i - 1]; for (let i = BINS - 2; i >= 0; i--) if (y[i] < 0) y[i] = y[i + 1];
+  return { h: top - act.pos.y, x, z, roof: { y, r } };
 }
 function eyesOf(act: Actor): Eyes | undefined {
   for (const p of act.puppets) { const n = p.rig.names as readonly string[], q = p as unknown as { data: Float32Array }, r = p.rig.rest as ArrayLike<number>, at = (i: number): readonly [number, number, number] => [r[i * 3], r[i * 3 + 1], r[i * 3 + 2]]; let a = n.indexOf('eyeL'), b = n.indexOf('eyeR'); if (a < 0) a = b = n.indexOf('eyes'); if (a < 0) a = b = n.indexOf('eye'); if (a < 0) continue; if (b < 0) b = a; return { data: q.data, a: a * 12, b: b * 12, ra: at(a), rb: at(b) }; }
@@ -164,8 +177,8 @@ function eyesOf(act: Actor): Eyes | undefined {
 }
 /** People are looked up every time, they move. */
 function person(ctx: SceneCtx, act: Actor, rx = 1, rz = 0): Thing {
-  const p = act.puppets[0], g = p?.mesh.geometry, w = g?.boundingBox ? Math.min(g.boundingBox.max.x - g.boundingBox.min.x, 1.6) : 0.6, now = pose(act), h = now?.h ?? actorHeight(act), e = act.eyeLevel;
-  return { who: act === ctx.player ? 'her' : act.name === 'fox' ? 'fox' : 'person', actor: act, x: act.pos.x, y: act.pos.y, z: act.pos.z, h, eye: e > h * 0.42 && e < h * 0.95 ? e : h * 0.68, eyes: eyesOf(act), ...(now ? { tip: { x: now.x * rx + now.z * rz, z: -now.x * rz + now.z * rx } } : {}), w: w * act.scale, block: -1, front: 0.3 * act.scale, paper: NaN, part: false };
+  const p = act.puppets[0], g = p?.mesh.geometry, w = g?.boundingBox ? Math.min(g.boundingBox.max.x - g.boundingBox.min.x, 1.6) : 0.6, now = pose(act, rx, rz), h = now?.h ?? actorHeight(act), e = act.eyeLevel;
+  return { who: act === ctx.player ? 'her' : act.name === 'fox' ? 'fox' : 'person', actor: act, x: act.pos.x, y: act.pos.y, z: act.pos.z, h, eye: e > h * 0.42 && e < h * 0.95 ? e : h * 0.68, eyes: eyesOf(act), ...(now ? { roof: now.roof, tip: { x: now.x * rx + now.z * rz, z: -now.x * rz + now.z * rx } } : {}), w: w * act.scale, block: -1, front: 0.3 * act.scale, paper: NaN, part: false };
 }
 
 /** What is at this point? `right` = camera right on the ground (x, z). */
