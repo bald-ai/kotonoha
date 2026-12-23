@@ -1,0 +1,23 @@
+KOTONOHA stroke data (assets/strokes/strokes.ts)
+
+This data is derived from KanjiVG, http://kanjivg.tagaini.net
+Copyright (C) 2009/2010/2011 Ulrich Apel.
+
+KanjiVG is distributed under the conditions of the Creative Commons Attribution-Share Alike 3.0 Licence.
+This means you are free:
+  * to Share - to copy, distribute and transmit the work
+  * to Remix - to adapt the work
+Under the following conditions:
+  * Attribution. You must attribute the work by stating your use of KanjiVG in your own copyright header and
+    linking to KanjiVG's website (http://kanjivg.tagaini.net)
+  * Share Alike. If you alter, transform, or build upon this work, you may distribute the resulting work only
+    under the same or similar license to this one.
+See http://creativecommons.org/licenses/by-sa/3.0/ for more details.
+
+What was changed: only the characters listed in src/ink/glyphs.txt are included; curves are quantised to 12 bits;
+brush weight, stroke endings and turning points were added; the marks 「 」 ？ 〜 … were drawn for this project.
+The resulting data file is distributed under the same licence, CC BY-SA 3.0. The licence covers the stroke data
+file only, not the program that reads it.
+
+Text for the credits (also exported as STROKE_CREDIT from src/ink):
+  Stroke data: KanjiVG (C) Ulrich Apel, kanjivg.tagaini.net, CC BY-SA 3.0

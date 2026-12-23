@@ -1,0 +1,24 @@
+# Every glyph the game can brush. One flat list: whitespace and '#' lines are ignored, order is irrelevant,
+# duplicates are fine. After editing run:  node tools/strokes.mjs   (it fetches only what is new)
+
+# --- hiragana
+あいうえお かきくけこ さしすせそ たちつてと なにぬねの はひふへほ まみむめも やゆよ らりるれろ わゐゑをん
+がぎぐげご ざじずぜぞ だぢづでど ばびぶべぼ ぱぴぷぺぽ ゔ
+ぁぃぅぇぉ っゃゅょゎ
+
+# --- katakana
+アイウエオ カキクケコ サシスセソ タチツテト ナニヌネノ ハヒフヘホ マミムメモ ヤユヨ ラリルレロ ワヰヱヲン
+ガギグゲゴ ザジズゼゾ ダヂヅデド バビブベボ パピプペポ ヴ
+ァィゥェォ ッャュョヮ ヵヶ
+ー
+
+# --- punctuation ('「」〜…？' are drawn by hand in tools/strokes.mjs, the rest is KanjiVG)
+、。・々！？「」〜…
+
+# --- kanji
+山川木日月火水明林森休本人口門耳目手田力男女子好間聞問石岩土
+上下中大小高低新古長
+雨雪風空星雲花草竹米魚鳥犬猫虫馬貝車舟道橋家村
+春夏秋冬朝夜光音心言葉紙書読行来見食飲
+一二三四五六七八九十百千円年今私友父母名元気
+白黒赤青
