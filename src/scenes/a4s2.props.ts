@@ -98,7 +98,7 @@ float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q -
         float d = seg(q, vec2(0.), vec2(.94, 0.)) - .040; vec2 dr = vec2(cos(k), sin(k)); for (int i = 0; i < 3; i++) { float f = float(i), at = .34 + .20 * f + .05 * u, ln = (.32 - .08 * f) * (.55 + .7 * fract(s * (3. + f) * 1.7)); d = min(d, seg(q, vec2(at, 0.), vec2(at, 0.) + dr * ln) - .030); }
         float hx = max(q.x * .8660254 + q.y * .5, q.x) - (.13 + .15 * w); d = min(d, abs(hx) - .024); if (s > .5) d = min(d, max(hx, -.0) ); if (u > .55) { vec2 z = q - vec2(.90, 0.); d = min(d, max(abs(z.x) + abs(z.y) * 1.3 - .10, -1.)); }
         cut = d; inner = smoothstep(0., -.016, d); }
-      if (cut > 0.) discard; C = mix(vec3(.80, .88, .98), vec3(1.), inner); C *= 1. + .5 * uNight.x; ao = 1.; line = .75;`,
+      if (cut > 0.) discard; C = mix(mix(vec3(.36, .52, .80), vec3(.66, .80, .96), inner), mix(vec3(.80, .88, .98), vec3(1.), inner), uNight.x); C *= 1. + .5 * uNight.x; ao = 1.; line = 0.;`,
       frag: /* glsl */ `{ float e = fwidth(cut) * 1.1; float ed = smoothstep(-.020 - e, -.004, cut); tone = mix(tone * .2, .62, ed * (1. - .55 * uNight.x)); }`,
     })));
     this.mesh.frustumCulled = false; ctx.mesh(this.mesh, 'world');

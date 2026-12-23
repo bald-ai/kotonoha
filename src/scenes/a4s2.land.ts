@@ -101,7 +101,7 @@ export function buildCorner(g: LGeo, ch: { ground: number; stone: number; green:
   g.on(GROUP.west, () => { grass(g, -11.72, 1.18, 0.60, 5, '#5f5a38', ch.green, 1); grass(g, -10.36, 1.32, 0.44, 4, '#5f5a38', ch.green, 2); });
   g.on(GROUP.east, () => { grass(g, -8.55, 1.15, 0.40, 4, '#5f5a38', ch.green, 5); grass(g, -6.55, 1.05, 0.70, 6, '#5f5a38', ch.green, 6); });
   // the leaf she came in under hangs over the corner of the picture like the eaves of a house
-  g.on(GROUP.corner, () => { canopy(g, [-11.93, 1.15, 2.95], 0.50, ch.green); });
+  g.on(GROUP.corner, () => { canopy(g, [-11.86, 1.10, 2.95], 0.62, ch.green); });
 }
 /** A maple leaf on its stalk, seen from below by somebody very small. */
 function canopy(g: LGeo, at: V3, R: number, word: number): void {
@@ -109,8 +109,8 @@ function canopy(g: LGeo, at: V3, R: number, word: number): void {
   for (let i = 3; i >= -3; i--) { const L = LOBE[Math.abs(i)], a = i * 0.80; add(a + 0.38, 0.30); add(a + 0.20, 0.52 * L + 0.05); add(a + 0.24, 0.64 * L); add(a + 0.08, 0.80 * L); add(a + 0.10, 0.88 * L); add(a, 1.0 * L); add(a - 0.10, 0.88 * L); add(a - 0.08, 0.80 * L); add(a - 0.24, 0.64 * L); add(a - 0.20, 0.52 * L + 0.05); }
   add(-3 * 0.80 - 0.38, 0.30); pts.push([-0.02 * R, -0.10 * R]);
   g.group(() => {
-    g.plate(pts, 0.006, { color: '#8e4326', kind: 'cloth', line: 'bold' }).cuts(7, 'x').cuts(7, 'y').warp((p) => { const d = Math.hypot(p[0], p[1]) / R; p[2] += 0.16 * R * d * d - 0.05 * R * Math.sin(p[0] / R * 5 + 1) * d; }).tint((x, y) => mix('#6f3220', '#b5602f', smoothstep(0.1, 0.95, Math.hypot(x, y) / R)));
-    for (let i = -3; i <= 3; i++) { const L = LOBE[Math.abs(i)] * 0.90 * R, a = i * 0.80, q = (k: number): V3 => { const x = Math.sin(a) * L * k, y = Math.cos(a) * L * k, d = Math.hypot(x, y) / R; return [x, y, 0.16 * R * d * d - 0.05 * R * Math.sin((x / R) * 5 + 1) * d + 0.008]; }; g.tube([q(0), q(0.25), q(0.5), q(0.75), q(1)], (t) => 0.0062 * (1 - 0.7 * t), { sides: 4, color: '#d99a5c', line: 'thin' }); }
+    g.plate(pts, 0.006, { color: '#b0602c', kind: 'cloth', line: 'bold' }).cuts(7, 'x').cuts(7, 'y').warp((p) => { const d = Math.hypot(p[0], p[1]) / R; p[2] += 0.16 * R * d * d - 0.05 * R * Math.sin(p[0] / R * 5 + 1) * d; }).tint((x, y) => mix('#93481f', '#dd9443', smoothstep(0.1, 0.95, Math.hypot(x, y) / R)));
+    for (let i = -3; i <= 3; i++) { const L = LOBE[Math.abs(i)] * 0.90 * R, a = i * 0.80, q = (k: number): V3 => { const x = Math.sin(a) * L * k, y = Math.cos(a) * L * k, d = Math.hypot(x, y) / R; return [x, y, 0.16 * R * d * d - 0.05 * R * Math.sin((x / R) * 5 + 1) * d + 0.008]; }; g.tube([q(0), q(0.25), q(0.5), q(0.75), q(1)], (t) => 0.0062 * (1 - 0.7 * t), { sides: 4, color: '#f0c882', line: 'thin' }); }
     g.tube(curve([[0, 0, 0.004], [0.03 * R, -0.35 * R, 0.02], [-0.05 * R, -0.8 * R, 0.05], [-0.25 * R, -1.3 * R, 0.05]], 10), (t) => 0.010 + 0.004 * t, { sides: 6, color: '#7a3a22' });
   }, { word }).rotZ(-2.62).rotX(0.30).rotY(0.18).at(at);
 }
