@@ -22,18 +22,19 @@ const D = Math.PI / 180;
 export const CHAN = { koishi: 41, nagi: 42, beru: 43, /** the lamps on the stand are lit */ lit: 44 } as const;
 
 const ground = (deg: number, r: number, yaw = 0): Pick<PieceDef, 'at' | 'yaw' | 'lean'> => { const p = polar(deg, r); return { at: [p[0], land(p[0], p[2]) - 0.02, p[2]], yaw: yaw * D, lean: -0.10 }; };
+const spot = (x: number, z: number, yaw = 0): Pick<PieceDef, 'at' | 'yaw' | 'lean'> => ({ at: [x, land(x, z) - 0.02, z], yaw: yaw * D, lean: -0.10 });
 const lampAt = (i: 0 | 1): Pick<PieceDef, 'at' | 'yaw'> => ({ at: onSignal(i).at, yaw: 0 });
 const def = (id: string, glyph: string, stuff: Stuff, at: Pick<PieceDef, 'at' | 'yaw' | 'lean'>, hidden = false): PieceDef => ({ id, glyph, stuff, ...at, hidden });
 
 /** Every piece of the evening. The hidden ones come when their time has come. */
 export const PIECES: readonly PieceDef[] = [
   // the fire
-  def('fire', '火', 'stone', ground(-17, 3.05, -4)), def('sun', '日', 'stone', ground(-6, 3.22, 2)), def('water', '水', 'stone', ground(6, 3.10, -2)),
+  def('fire', '火', 'stone', spot(-0.22, 3.28, -3)), def('sun', '日', 'stone', spot(0.36, 3.42, 2)), def('water', '水', 'stone', spot(0.93, 3.22, -2)),
   def('hi', 'ひ', 'slat', ground(75, 2.98, 8)), def('mi', 'み', 'slat', ground(83, 3.42, 3)), def('hi2', 'ヒ', 'lamp', lampAt(0)), def('mi2', 'ミ', 'lamp', lampAt(1)),
   // his mother's two children
   def('me', 'め', 'slat', { at: [4.55, land(4.35, 1.9), 1.9], yaw: -0.2, lean: -0.1 }, true), def('me2', 'メ', 'lamp', { at: [-4.15, land(-4.15, -0.35), -0.35], yaw: 0.1 }, true),
   // two ends of a bridge
-  def('chop', '箸', 'stone', { at: [0.35, land(0.35, 3.55) - 0.02, 3.55], yaw: 0.02, lean: -0.1 }, true), def('bridge', '橋', 'stone', { at: [1.35, land(1.35, 3.95) - 0.02, 3.95], yaw: 0.06, lean: -0.1 }, true),
+  def('chop', '箸', 'stone', spot(0.10, 3.35, 1), true), def('bridge', '橋', 'stone', spot(1.35, 3.85, 3), true),
   // the word for words
   def('say', '言', 'stone', ground(-20, 2.95), true), def('leaf', '葉', 'leaf', { at: [0, 0, 0] }, true),
   def('ko', 'こ', 'slat', ground(82, 2.9), true), def('to', 'と', 'slat', ground(88, 2.9), true), def('ha', 'は', 'slat', ground(94, 2.9), true),
@@ -46,7 +47,7 @@ export const PIECES: readonly PieceDef[] = [
 ];
 
 export interface Tin { box: Mesh; lid: Mesh; inside: Mesh; at: V3; yaw: number; /** ink numbers in f.writing.signs; the first is the gap (never filled by itself) */ gap: number; stain: number; open: number }
-export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-1.70, 0, 2.42] as V3 } as const;
+export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-1.27, 0, 2.82] as V3 } as const;
 /** The sack stands behind the stand, where he thinks nobody looks. */
 export const SACK: V3 = [-4.05, 0, 1.55];
 /** Where cups stand: on the rim of the hearth, one in front of each, and hers on the flat stone by the stand. */
@@ -117,11 +118,11 @@ export class Fireside {
     ]);
     this.steam.on[0] = 0.8;
     // over her cup the steam can write: lines over a round mouth
-    this.steamSign = signs.add('言', { position: [CUPS[3][0], CUPS[3][1] + 0.56, CUPS[3][2]], rotation: [0, Math.sin(-0.28), 0, Math.cos(-0.28)], size: 0.72, style: 'ink', color: [0.24, 0.30, 0.42], opacity: 0, progress: 0.0001, wet: 0.8 });
+    this.steamSign = signs.add('言', { position: [CUPS[3][0], CUPS[3][1] + 0.56, CUPS[3][2]], rotation: [0, Math.sin(-0.384), 0, Math.cos(-0.384)], size: 0.72, style: 'ink', color: [0.24, 0.30, 0.42], opacity: 0, progress: 0.0001, wet: 0.8 });
     for (let i = 0; i < 2; i++) { const d = c.geo(96); d.sphere(0.036, { seg: 9, color: '#7fc0dc', kind: 'metal', word: 63 }).scale(1, 1.25, 1); const o = c.prop(d); o.visible = false; this.dropsOf.push(o); }
     const eg = c.geo(97); eg.box(0.34, 0.22, 0.014, { bevel: 0.004, color: '#fbf4e2', kind: 'letter', word: 63 }); eg.tube([[-0.165, 0.215, 0.009], [0, 0.105, 0.012], [0.165, 0.215, 0.009]], 0.0035, { sides: 3, color: '#8a7f70', word: 63 }); eg.sphere(0.024, { seg: 10, color: P.vermilion, kind: 'matte', word: 63 }).scale(1, 1, 0.35).move(0, 0.108, 0.013); this.envelope = c.prop(eg, { shadow: 'live' }); this.envelope.visible = false;
     c.onUpdate(() => { const o = this.envelope, h = this.holder; if (!h) return; const a = Math.sin(h.yaw), b = Math.cos(h.yaw); o.position.set(h.pos.x + a * 0.40, h.pos.y + 0.60, h.pos.z + b * 0.40); o.rotation.set(-0.25, h.yaw, 0); });
-    await rest(); this.pieces = await Pieces.make(c, PIECES, { stone: CHAN.koishi, slat: CHAN.nagi, lamp: CHAN.beru, leaf: 63 });
+    await rest(); this.pieces = await Pieces.make(c, PIECES, { stone: 63, slat: 63, lamp: 63, leaf: 63 });   // she knows every word on them, so they have their colours
     this.seat(this.mum.mesh, BESIDE.mother, -4 * D);
     return this;
   }

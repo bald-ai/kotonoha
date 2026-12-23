@@ -88,7 +88,7 @@ export class Pieces {
     const t = new Pieces(ctx, defs.length);
     for (let k = 0; k < defs.length; k += 24) {
       const g = ctx.geo(200 + k), some = defs.slice(k, k + 24); for (let i = 0; i < some.length; i++) { shape(g, some[i].stuff, i, words[some[i].stuff], k + i); if (i % 6 === 5) await ctx.breathe(); }
-      const p = new Puppet<string>(RIG, g.bake()); t.pups.push(p); ctx.scene.add(p.mesh); ctx.castLive.add(p.shadow); ctx.own({ dispose: () => p.dispose() }); await ctx.breathe();
+      const p = new Puppet<string>(RIG, g.bake()); t.pups.push(p); p.mesh.userData.puppet = p; ctx.scene.add(p.mesh); ctx.castLive.add(p.shadow); ctx.own({ dispose: () => p.dispose() }); await ctx.breathe();
     }
     defs.forEach((d, i) => { const f = FACE[d.stuff], pc = new Piece(d, i, t.signs.add(d.glyph, { position: [0, 0, 0], size: f.s, style: f.style, color: f.col as [number, number, number], wet: 0.3, hand: i % 3 })); t.list.push(pc); t.by.set(d.id, pc); });
     // joints nobody uses stay folded up at the origin

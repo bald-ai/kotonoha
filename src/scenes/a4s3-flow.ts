@@ -30,7 +30,7 @@ type Kind = 'stone' | 'slat' | 'lamp';
 const D = Math.PI / 180;
 const v = new Vector3();
 /** Where she puts her feet for things. */
-const STAND = { nagi: [2.62, 1.62], beru: [-2.95, -0.55], hammer: [-2.85, -2.65], spring: [6.45, -2.35], a: [3.55, 3.45], cup: [1.75, 3.2], kettle: [-0.25, 3.35] } as const satisfies Record<string, readonly [number, number]>;
+const STAND = { nagi: [2.62, 1.62], beru: [-2.28, 0.10], hammer: [-2.85, -2.65], spring: [6.45, -2.35], a: [3.55, 3.45], cup: [1.75, 3.2], kettle: [-0.25, 3.35] } as const satisfies Record<string, readonly [number, number]>;
 /** In front of Beru, her back to him. */
 const LAP: V3 = [-2.36, 0, -1.62];
 /** The last places, agreed with IV-4. */
@@ -51,7 +51,7 @@ export class Evening {
 
   constructor(readonly ctx: SceneCtx, readonly f: Fireside) {
     const g = this.g = stage(ctx, { warm: '火日水女箸橋言葉手紙犬花心' }), { three } = f; this.her = ctx.player as Courier; teach(this.her);
-    this.cuts = new Cuts(ctx, f.writing, [[-1.62, 0, 3.62], [-0.92, 0, 3.92], [-0.22, 0, 3.78]], CHAN.koishi);
+    this.cuts = new Cuts(ctx, f.writing, [[-0.68, 0, 2.70]], CHAN.koishi);
     this.say = { nagi: g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: three.nagi.pos, lift: 1.62 } }), beru: g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: three.beru.pos, lift: 1.80 } }) };
     this.plankUp = this.floors(); this.things(); this.hints();
     ctx.onUpdate((dt) => this.update(dt));
@@ -194,7 +194,7 @@ export class Evening {
     f.fire.set(n >= 2 ? 1 : 0); f.place.melt.value = this.melted(); f.three.turn = this.angle(); f.steam.on[2] = n >= 3 ? 0.5 : 0;
     f.three.all((e) => { e.settle(n <= 1 ? 'cold' : n < 4 ? 'sit' : 'sit'); e.cutNow = true; });
     // the presents
-    if (n === 2) { const q = String(store.get('a4s3.mum') ?? '').split(' ').map(Number); if (q.length === 3 && q.every((x) => Number.isFinite(x))) { f.seat(f.mum.mesh, [q[0], q[1], q[2]], -0.05); if (q[0] > 6.6) { f.mum.towel.visible = true; f.mum.towel.position.set(q[0], q[1] + 0.895, q[2]); f.steam.on[1] = 1; } } }
+    if (n === 2) { const q = String(store.get('a4s3.mum') ?? '').split(' ').map(Number); if (q.length === 3 && q.every((x) => Number.isFinite(x))) { f.seat(f.mum.mesh, [q[0], q[1], q[2]], -0.05); if (q[0] > 6.6) { f.mum.towel.visible = true; f.mum.towel.position.set(q[0], q[1] + 0.945, q[2]); f.steam.on[1] = 1; } } }
     if (this.is('ame') || n >= 3) f.openTin('nagi', 1); if (this.is('merry') || n >= 3) f.openTin('beru', 1); if (n >= 3) f.presentsOpen();
     // pieces: who is here at this hour
     const here: readonly string[] = n <= 1 ? ['fire', 'sun', 'water', 'hi', 'mi', 'hi2', 'mi2'] : n === 2 ? [...(this.is('me') && !this.is('ame') ? ['me'] : []), ...(this.is('me2') && !this.is('merry') ? ['me2'] : [])] : n === 3 ? ['chop', 'bridge'] : n === 4 ? ['say', ...(this.is('tea') ? ['leaf'] : []), ...(this.is('words') ? ['ko', 'to', 'ha'] : [])] : n === 5 ? ['te', 'ga', 'mi3', 'te2', 'ga2', 'mi4', 'dog', 'paper', 'flower', 'water2', 'hand', 'heart', 'fire2'] : [];
@@ -256,7 +256,7 @@ export class Evening {
       audio.cue('colour'); void sky.go(1, 6.5); void ctx.tween(6.0, (k) => sky.wet(k), ease.inOut); ctx.after(1.6, () => { void r.flood(0, [2.4, 2.0, -9], { seconds: 6.2, reach: 34 }); audio.sfx('flood', { gain: 0.5 }); });
       ctx.after(1.4, () => { void g.tell('s43.arrive'); });
       await ctx.wait(6.4);
-      void her.walkTo([-4.55, 3.45], { speed: 1.5 }); void sky.go(1.35, 9); await this.cam('ring', 3.4);
+      void her.walkTo([-2.55, 3.45], { speed: 1.7, face: [-0.2, 0] }); void sky.go(1.35, 9); await this.cam('gag', 3.4);
       // the smallest one sees her first
       const ch = [CHAN.koishi, CHAN.beru, CHAN.nagi], who: Elder[] = [koishi, beru, nagi], voice = ['stone', 'lantern', 'river'] as const;
       for (const [i, e] of who.entries()) { e.lookAt(her); void r.flood(ch[i], at(e), { seconds: 0.7, reach: 2.4 }); e.settle('hello'); audio.sfx('say', { who: voice[i], pitch: 5 }); if (i === 0) void her.play('wave'); await ctx.wait(0.62); }
@@ -270,7 +270,7 @@ export class Evening {
       for (const e of [koishi, nagi, beru]) { e.lookAt(her); void e.play('shake'); await ctx.wait(0.95); e.lookAt(null); }
       f.letter(her, false); her.settle('stand'); void her.play('pat'); await ctx.wait(0.7);
       for (const e of who) e.settle('cold');
-      g.mark('met'); this.mutter(); await ctx.wait(0.8);
+      g.mark('met'); void this.cam('ring', 1.6); this.mutter(); await ctx.wait(1.2);
     });
   }
 
@@ -279,7 +279,7 @@ export class Evening {
   private async burn(): Promise<void> {
     const { ctx, f, g } = this, P = f.pieces, three = f.three, ids = ['fire', 'hi', 'hi2'] as const;
     await this.show(async () => {
-      g.mark('fire'); this.slots.clear(); this.keep(); audio.sfx('right'); await ctx.wait(0.45);
+      g.mark('fire'); this.slots.clear(); this.keep(); audio.sfx('right'); void this.cam('gag', 1.2); await ctx.wait(0.45);
       // one after the other they jump off the stand, into the cold bowl
       for (const [i, id] of ids.entries()) { const p = P.get(id); p.where = 'busy'; await P.fly(p, { at: [0.06 * (i - 1), 0.55, 0.05], yaw: 1.2 * (i + 1), lean: -0.8, size: 0.7 }, 0.46, 1.0); void P.grow(p, 0, 0.18); audio.sfx(i < 2 ? 'light' : 'fire'); audio.beat('ひ', 0.6); void f.fire.to([0.28, 0.55, 1.22][i], 0.35, 1.6); }
       ctx.cam.shake(0.05, 0.3); for (const id of ['sun', 'water', 'mi', 'mi2']) void P.grow(P.get(id), 0, 0.5);
@@ -370,7 +370,7 @@ export class Evening {
     await this.show(async () => {
       void this.cam('spring', 1.2); const pool: V3 = [SPRING.at[0] - 0.30, POOL_Y - 0.20, SPRING.at[2] + 0.34];
       await this.set(pool, -0.12, 0.6, 0.6); audio.sfx('splash'); f.steam.on[1] = 1; void ctx.tween(0.5, (k) => { m.position.y = pool[1] - 0.05 * Math.sin(k * Math.PI * 2); });
-      await ctx.wait(0.5); f.mum.towel.visible = true; f.mum.towel.position.set(pool[0], pool[1] + 0.895, pool[2]); f.mum.towel.rotation.y = -0.12; audio.sfx('plip'); await ctx.wait(0.9); audio.sfx('bubble');
+      await ctx.wait(0.5); f.mum.towel.visible = true; f.mum.towel.position.set(pool[0], pool[1] + 0.945, pool[2]); f.mum.towel.rotation.y = -0.12; audio.sfx('plip'); await ctx.wait(0.9); audio.sfx('bubble');
       if (!again) {
         audio.hush(0.25, 0.6); audio.sfx('melt'); f.writing.signs.setOpacity(f.mum.sign, 0); const s = f.mum.face(), show = await ink.fuse(ctx, { parts: ['女'], result: 'め', speed: 0.62, seats: [{ x: 0.5, y: 0.5, size: 1 }], place: { position: s.at, rotation: s.rot, size: 0.24, style: 'ink', color: [0.10, 0.085, 0.10] } });
         await ctx.wait(0.35); show.remove(); audio.hush(1, 0.8); g.mark('me'); slat.set({ at: [s.at[0], s.at[1] - 0.17, s.at[2] + 0.02], yaw: -0.1, lean: 0, size: 0.9 }); slat.show = 1; slat.where = 'busy'; slat.dirty = true; audio.sfx('pof'); g.confirm(['女'], 'spring', { quiet: true });
@@ -408,7 +408,7 @@ export class Evening {
   private async kin(): Promise<void> {
     const { ctx, f, g } = this, t = f.three, m = f.mum.mesh;
     await this.show(async () => {
-      if (this.carrying) this.down(); f.mum.towel.visible = false; f.steam.on[1] = 0; const a = m.position.clone(), far = Math.hypot(a.x, a.z) > 4, y0 = m.rotation.y, to: V3 = [...polar(-53, 1.93, RING.h)]; void this.cam('ring', 1.4);
+      if (this.carrying) this.down(); f.mum.towel.visible = false; f.steam.on[1] = 0; const a = m.position.clone(), far = Math.hypot(a.x, a.z) > 4, y0 = m.rotation.y, to: V3 = [...polar(-53, 1.93, RING.h)]; void this.cam('three', 1.6);
       const hops = far ? 7 : 3; let n = 0; await ctx.tween(far ? 2.1 : 0.9, (k) => { m.position.set(lerp(a.x, to[0], k), lerp(a.y, to[1], k) + Math.abs(Math.sin(k * Math.PI * hops)) * 0.35 * (1 - k * 0.5), lerp(a.z, to[2], k)); m.rotation.set(0, lerp(y0, 0, k), Math.sin(k * Math.PI * hops * 2) * 0.05); if (Math.floor(k * hops) !== n) { n = Math.floor(k * hops); audio.sfx('tok', { gain: 0.4 }); } }, ease.linear); m.rotation.z = 0; audio.sfx('thud', { gain: 0.5 }); void ctx.name('女', [to[0], 0.8, to[2]], { reach: 3, seconds: 1.4 });
       await ctx.wait(0.5); t.nagi.lookAt([to[0], 0.9, to[2]]); void t.nagi.play('me'); audio.sfx('say', { who: 'river', pitch: 2 }); await ctx.wait(1.5); audio.beat('め', 0.8, 0.3); await ctx.wait(0.5); t.koishi.lookAt(t.nagi);
       t.beru.lookAt([to[0], 0.9, to[2]]); void t.beru.play('me'); audio.sfx('say', { who: 'lantern', pitch: 4 }); await ctx.wait(1.5); audio.beat('メ', 0.8, -0.3); await ctx.wait(0.4); t.koishi.lookAt(t.beru); await ctx.wait(0.7); t.koishi.lookAt(t.nagi); await ctx.wait(0.4); t.koishi.lookAt(null);
@@ -425,10 +425,10 @@ export class Evening {
   private laid(): void { const P = this.f.pieces; this.f.layPlank(); for (const [id, k] of [['chop', this.is('swap') ? 'b' : 'a'], ['bridge', this.is('swap') ? 'a' : 'b']] as const) { const p = P.get(id); p.show = 1; p.set(hollow(k)); p.where = k; } }
   /** A bridge! There is none! Two people have one, and it is not the same. */
   private async nobody(): Promise<void> {
-    const { ctx, f } = this, t = f.three, P = f.pieces; void this.cam('ring', 1.4); t.nagi.lookAt([5.4, 0, 3]); void t.nagi.play('call'); await this.say.nagi.say('n.nothere', { hold: 2.4 }); t.nagi.lookAt(null);
+    const { ctx, f } = this, t = f.three, P = f.pieces; void this.cam('three', 1.4); t.nagi.lookAt([5.4, 0, 3]); void t.nagi.play('call'); await this.say.nagi.say('n.nothere', { hold: 2.4 }); t.nagi.lookAt(null); void this.cam('gag', 1.2);
     // he pulls out the best thing he ever made a sign for. She has one too: she laid it at the pools
     const s = P.get('chop'), b = P.get('bridge'); s.set({ at: [t.koishi.pos.x + 0.1, 0.5, t.koishi.pos.z + 0.3], size: 0.4 }); s.show = 1; s.where = 'busy'; void t.koishi.play('proud'); audio.sfx('scrape'); await P.fly(s, s.home, 0.7, 0.5); s.where = 'home'; audio.sfx('stamp', { gain: 0.6 }); await ctx.wait(0.5);
-    f.bill.visible = true; f.billAt(0); void t.beru.play('proudly'); audio.sfx('ding', { gain: 0.5 }); void this.say.beru.say({ text: 'ハシ。', romaji: 'hashi.' }, { hold: 2.0 }); await ctx.wait(1.9);
+    f.bill.visible = true; f.billAt(0); void t.beru.play('proudly'); void this.cam('beru', 1.1); audio.sfx('ding', { gain: 0.5 }); void this.say.beru.say({ text: 'ハシ。', romaji: 'hashi.' }, { hold: 2.0 }); await ctx.wait(2.6); void this.cam('main', 1.5);
     b.set({ at: [this.her.pos.x, 1.1, this.her.pos.z], size: 0.4 }); b.show = 1; b.where = 'busy'; void this.her.play('pat'); await P.fly(b, b.home, 0.7, 0.6); b.where = 'home'; audio.sfx('stamp', { gain: 0.6 });
     const m = f.plank; this.plankHome(); const y = m.position.y; await ctx.tween(0.5, (k) => { m.position.y = y + (1 - k) * (1 - k) * 2.2; m.rotation.z = (1 - k) * 0.25; }, ease.linear); audio.sfx('clap', { pitch: -9 }); t.all((e) => { void e.play('shift'); }); f.bill.visible = false; t.beru.relax(); await ctx.wait(0.6);
   }
@@ -485,12 +485,12 @@ export class Evening {
       void ctx.name('橋', [...PLANK.mid] as V3, { reach: 4, seconds: 1.6 }); g.confirm(['橋', '箸'], 'plank', { quiet: true }); await ctx.wait(0.5);
       // she reads the one stone. She reads the other. Something starts to shake inside the haystack
       void this.cam('nagi', 1.5); const p1 = f.pieces.get(this.is('swap') ? 'bridge' : 'chop'), p2 = f.pieces.get(this.is('swap') ? 'chop' : 'bridge'); t.nagi.settle('sit'); t.nagi.lookAt([p1.pos.x, 0.3, p1.pos.z]); await ctx.wait(1.5); t.nagi.lookAt([p2.pos.x, 0.3, p2.pos.z]); await ctx.wait(1.3); t.nagi.lookAt([PLANK.mid[0], 0.4, PLANK.mid[2]]); await ctx.wait(1.0); t.nagi.lookAt(null);
-      void t.nagi.play('laughing'); ctx.after(1.3, () => audio.sfx('laugh')); ctx.after(2.6, () => audio.sfx('laugh', { pitch: 2 })); await ctx.wait(3.6); audio.hush(1, 1.2); audio.mood('together'); audio.layers(6, 7);
+      void her.walkTo([0.35, 3.45], { face: [0, 0] }); void t.nagi.play('laughing'); ctx.after(1.3, () => audio.sfx('laugh')); ctx.after(2.6, () => audio.sfx('laugh', { pitch: 2 })); await ctx.wait(3.6); audio.hush(1, 1.2); audio.mood('together'); audio.layers(6, 7);
       await this.say.nagi.say('n.bridge', { hold: 3.4 });
       // he has waited a hundred years for that word
       void this.cam('koishi', 1.1); await ctx.wait(0.9); audio.sfx('pop'); void t.koishi.play('bristle'); await ctx.wait(2.6);
       // the bill
-      void this.cam('ring', 1.4); f.bill.visible = true; f.billAt(0); void t.beru.play('proudly'); await ctx.wait(0.7); void this.say.beru.say('be.paid', { hold: 1.8 }); f.billPaid(); await ctx.wait(1.3); void t.beru.play('feed'); await ctx.wait(0.45); await ctx.tween(0.9, (k) => f.billAt(k), ease.inOut); f.bill.visible = false; audio.sfx('fire'); void ctx.tween(0.4, (k) => { t.beru.flame = 0.4 + 0.6 * k; }).then(() => ctx.tween(1.4, (k) => { t.beru.flame = 1 - k; })); b.lookAt([12, 3, 3]); await ctx.wait(1.1);
+      void this.cam('beru', 1.3); f.bill.visible = true; f.billAt(0); void t.beru.play('proudly'); await ctx.wait(0.7); void this.say.beru.say('be.paid', { hold: 1.8 }); f.billPaid(); await ctx.wait(1.3); void t.beru.play('feed'); await ctx.wait(0.45); await ctx.tween(0.9, (k) => f.billAt(k), ease.inOut); f.bill.visible = false; audio.sfx('fire'); void ctx.tween(0.4, (k) => { t.beru.flame = 0.4 + 0.6 * k; }).then(() => ctx.tween(1.4, (k) => { t.beru.flame = 1 - k; })); b.lookAt([12, 3, 3]); await ctx.wait(1.1); void this.cam('gag', 1.5);
       await this.scrape(180, 3); audio.cue('solved'); for (const ch of [CHAN.koishi, CHAN.nagi, CHAN.beru]) void ctx.reveal.flood(ch, [0, 0.6, 0], { seconds: 1.8, reach: 5 }); void f.fire.to(1.3, 0.5, 1.5).then(() => f.fire.to(1, 1.4)); this.warmer(); fox.follow(); await ctx.wait(1.8); await this.nobodyBegins();
     });
   }
@@ -499,9 +499,9 @@ export class Evening {
 
   /** Face to face at last. A very deep breath, three times, and nothing. */
   private async nobodyBegins(): Promise<void> {
-    const { ctx, f } = this, t = f.three, P = f.pieces; void f.place.sky.go(2.9, 10);
+    const { ctx, f } = this, t = f.three, P = f.pieces; void f.place.sky.go(2.9, 10); void this.cam('three', 1.8);
     for (const [e, line, v2] of [[t.nagi, 'n.say', this.say.nagi], [t.beru, 'be.say', this.say.beru]] as const) { void e.play('begin'); await v2.say(line, { hold: 1.3 }); await ctx.wait(0.5); audio.sfx('breathe', { gain: 0.4 }); t.koishi.lookAt(e === t.nagi ? t.beru : t.nagi); await ctx.wait(0.9); }
-    void t.koishi.play('begin'); const s = P.get('say'); s.set({ at: [t.koishi.pos.x - 0.1, 0.5, t.koishi.pos.z + 0.2], size: 0.4 }); s.show = 1; s.where = 'busy'; await ctx.wait(1.2); audio.sfx('scrape'); await P.fly(s, fitting('stone', 0, 1), 0.8, 0.8); s.where = 'rack:stone0'; audio.sfx('stamp'); t.koishi.lookAt(null);
+    void t.koishi.play('begin'); void this.cam('ring', 2.2); const s = P.get('say'); s.set({ at: [t.koishi.pos.x - 0.1, 0.5, t.koishi.pos.z + 0.2], size: 0.4 }); s.show = 1; s.where = 'busy'; await ctx.wait(1.2); audio.sfx('scrape'); await P.fly(s, fitting('stone', 0, 1), 0.8, 0.8); s.where = 'rack:stone0'; audio.sfx('stamp'); t.koishi.lookAt(null);
     this.sing(); await ctx.wait(1.2); t.all((e) => { void e.play('shift'); }); await ctx.wait(0.7);
   }
   private sing(): void { const { ctx, f } = this; f.steam.on[2] = 1; audio.sfx('whistle', { gain: 0.5 }); const stop = ctx.every(5.5, () => { if (this.is('tea')) { stop(); return; } if (this.free) { audio.sfx('whistle', { gain: 0.35 }); void ctx.tween(0.8, (k) => { f.kettle.rotation.z = Math.sin(k * 40) * 0.05 * (1 - k); }, ease.linear); } }); }
@@ -549,9 +549,9 @@ export class Evening {
   }
   /** The first thing she writes down leans against the bench. Then nobody looks at the time. */
   private async evening(): Promise<void> {
-    const { ctx, f, g } = this, P = f.pieces, b = f.board, y = b.position.y; b.visible = true; f.leafLine(0); audio.sfx('clap', { pitch: -8 }); await ctx.tween(0.4, (k) => { b.position.y = y + (1 - k) * 0.6; }, ease.back); void this.say.nagi.say('n.leaf', { hold: 3.2 }); await ctx.tween(2.2, (k) => f.leafLine(k), ease.linear); g.confirm(['言葉', '葉', '小'], 'board', { quiet: true });
+    const { ctx, f, g } = this, P = f.pieces, b = f.board, y = b.position.y; this.cuts.clear(); b.visible = true; f.leafLine(0); audio.sfx('clap', { pitch: -8 }); await ctx.tween(0.4, (k) => { b.position.y = y + (1 - k) * 0.6; }, ease.back); void this.say.nagi.say('n.leaf', { hold: 3.2 }); await ctx.tween(2.2, (k) => f.leafLine(k), ease.linear); g.confirm(['言葉', '葉', '小'], 'board', { quiet: true });
     for (const id of ['say', 'leaf', 'ko', 'to', 'ha']) void P.grow(P.get(id), 0, 0.5); f.icicle.visible = false;
-    void this.cam('main', 4); audio.layers(7, 7); await f.place.sky.go(5, 7.0); f.steam.on[2] = 0.3; this.warmer();
+    void this.cam('main', 4); audio.layers(7, 7); void g.fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' }); await f.place.sky.go(5, 7.0); f.steam.on[2] = 0.3; this.warmer();
     void this.cam('ring', 2.6); await this.nameless();
   }
 
@@ -559,12 +559,12 @@ export class Evening {
 
   /** Everyone knows what it is called. Two of them can write it. */
   private async nameless(): Promise<void> {
-    const { ctx, f, g } = this, t = f.three, P = f.pieces, fox = g.fox; if (this.held) { P.held = null; this.her.settle('stand'); } for (const id of ['toy', 'toy1', 'toy2']) if (P.get(id).show > 0) void P.grow(P.get(id), 0, 0.4); this.slots.clear(); void fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' }); await ctx.wait(1.2); void this.cam('tag', 1.8); await ctx.wait(1.4); void g.tell('s43.tag'); await ctx.wait(2.2); void this.cam('ring', 1.8);
+    const { ctx, f, g } = this, t = f.three, P = f.pieces, fox = g.fox; if (this.held) { P.held = null; this.her.settle('stand'); } for (const id of ['toy', 'toy1', 'toy2']) if (P.get(id).show > 0) void P.grow(P.get(id), 0, 0.4); this.slots.clear(); if (fox.mode !== 'stay') void fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' }); await ctx.wait(0.6); void this.cam('tag', 1.8); await ctx.wait(1.4); void g.tell('s43.tag'); await ctx.wait(2.2); void this.cam('ring', 1.8);
     const bring = async (ids: readonly string[], kind: Kind, from: V3): Promise<void> => { for (const [i, id] of ids.entries()) { const p = P.get(id); p.set({ at: from, size: 0.5 }); p.show = 1; p.where = 'busy'; void P.fly(p, fitting(kind, i, 3), 0.7, 0.8).then(() => { p.where = `rack:${kind}${i}`; p.size = 1; p.dirty = true; audio.sfx(kind === 'slat' ? 'clap' : 'ornament', { pitch: -4, gain: 0.5 }); }); await ctx.wait(0.26); } await ctx.wait(0.7); };
     void t.nagi.play('yours'); audio.cue('tegami'); void this.say.nagi.say({ text: 'てがみ。', romaji: 'Tegami.' }, { hold: 1.8 }); await bring(['te', 'ga', 'mi3'], 'slat', [t.nagi.pos.x + 0.1, 1.2, t.nagi.pos.z + 0.3]);
     void t.beru.play('yours'); audio.cue('tegami'); void this.say.beru.say({ text: 'テガミ。', romaji: 'Tegami.' }, { hold: 1.8 }); ctx.after(1.1, () => { void ctx.reveal.flood(CHAN.lit, [RACK.at[0], 1.3, RACK.at[2]], { seconds: 0.6, reach: 3 }); }); await bring(['te2', 'ga2', 'mi4'], 'lamp', [t.beru.pos.x, 1.4, t.beru.pos.z + 0.3]);
     // both look at him. He lifts his arm, stops, looks at his feet
-    t.nagi.lookAt(t.koishi); t.beru.lookAt(t.koishi); void this.cam('almost', 1.2); await ctx.wait(0.9); await t.koishi.play('almost'); await ctx.wait(0.5); t.nagi.lookAt(null); t.beru.lookAt(null);
+    t.nagi.lookAt(t.koishi); t.beru.lookAt(t.koishi); void this.cam('almost', 1.2); t.koishi.lookAt(this.her); await ctx.wait(0.9); t.koishi.lookAt(null); await t.koishi.play('almost'); await ctx.wait(0.5); t.nagi.lookAt(null); t.beru.lookAt(null);
     void this.cam('ring', 1.5); for (const id of ['dog', 'paper', 'flower', 'water2', 'hand', 'heart', 'fire2']) { const p = P.get(id); p.set({ at: [t.koishi.pos.x, 0.6, t.koishi.pos.z + 0.2], size: 0.3 }); p.show = 1; p.where = 'busy'; void P.fly(p, p.home, 0.6, 0.7).then(() => { p.where = 'home'; audio.sfx('stamp', { gain: 0.4, pitch: -2 }); }); await ctx.wait(0.16); } await ctx.wait(0.7);
   }
   /** The slats stand apart: て, and かみ. */
@@ -599,7 +599,7 @@ export class Evening {
   private async leave(): Promise<void> {
     const { ctx, f, g, her } = this, t = f.three;
     await this.show(async () => {
-      g.mark('done'); this.slots.clear(); store.set('a4s3.at', ''); g.fox.settle('lie'); void her.walkTo(LAST.her, { face: LAST.herYaw }); void this.cam('rack', 2.6); await ctx.wait(2.4); t.koishi.lookAt([RACK.at[0], 1.0, RACK.at[2]]); void t.koishi.play('look'); await ctx.wait(1.2);
+      g.mark('done'); this.slots.clear(); store.set('a4s3.at', ''); g.fox.settle('lie'); for (const id of ['dog', 'flower', 'water2', 'heart', 'fire2']) void f.pieces.grow(f.pieces.get(id), 0, 0.5); void her.walkTo(LAST.her, { face: LAST.herYaw }); void this.cam('rack', 2.6); await ctx.wait(2.4); t.koishi.lookAt([RACK.at[0], 1.0, RACK.at[2]]); void t.koishi.play('look'); await ctx.wait(1.2);
       g.fox.body.settle('lie'); if (game.have.includes('a4s4')) await ctx.app.go('a4s4', 'word', { cut: true }); else await game.next();
     });
   }
