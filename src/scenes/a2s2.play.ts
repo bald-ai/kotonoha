@@ -31,6 +31,8 @@ const RAIN: MoodSpec = { ...NIGHT, rain: 0.85, wind: 0.32, mist: 0.45, mistTop: 
 const v = new Vector3(), v2 = new Vector3(), dice = rng(22);
 type Answer = Extract<Reply, { kind: 'answer' }>;
 
+/** Where Nagi stands on the bridge: between two posts, so that one sees all of her. */
+const GUARD = Crossing.mid + 0.85;
 /** Where she stands while it rains and the fox is made of paper. */
 const DRY_NEAR: V2 = [AT.brella[0], AT.brella[1]], DRY_FAR: V2 = [AT.shelter[0] - 0.25, AT.shelter[1] + 0.35];
 const circle = ([x, z]: V2, r: number): V2[] => Array.from({ length: 12 }, (_, i) => [x + Math.cos((i / 12) * 6.283) * r, z + Math.sin((i / 12) * 6.283) * r] as const);
@@ -59,9 +61,9 @@ export class Play {
     this.brella = c.prop(u); this.brella.visible = false;
     const k = c.geo(52); for (const [x, y, z, r] of [[0, 0, 0, 1], [0.95, -0.12, 0.05, 0.72], [-0.95, -0.10, 0, 0.78], [0.45, 0.42, -0.1, 0.70], [-0.42, 0.45, -0.05, 0.66], [1.65, -0.25, 0, 0.42], [-1.65, -0.22, 0.05, 0.46]] as const) k.ico(r, 2, { kind: 'letter', color: '#e9eff3', word: 63, line: 'normal' }).scale(1, 0.72, 0.8).move(x, y, z);
     this.cloud = c.prop(k, { shadow: false }); this.cloud.visible = false;
-    const b = c.geo(53); b.group(() => { b.box(1.30, 1.42, 0.06, { color: '#d9b57a', kind: 'wood', bevel: 0.015 }).move(0, 0.75, 0); b.box(0.10, 1.3, 0.08, { color: '#6a4c32', kind: 'wood' }).move(0, -0.35, -0.03); }, { word: W.bridge });
+    const b = c.geo(53); b.group(() => { b.box(1.44, 1.50, 0.07, { color: '#f0dfb8', kind: 'letter', bevel: 0.015 }).move(0, 0.62, 0); for (const y of [0.74, 1.90]) b.box(1.50, 0.075, 0.05, { color: '#7a5636', kind: 'wood' }).move(0, y, -0.06); b.box(0.12, 2.3, 0.08, { color: '#6a4c32', kind: 'wood' }).move(0, -0.12, -0.08); }, { word: W.bridge });
     this.board = c.prop(b); this.board.visible = false; const at = this.boardAt; this.board.position.set(at[0], at[1], at[2]); this.board.rotation.y = 0.16;
-    (['この', 'はし', 'わたる', 'べからず'] as const).forEach((t, i) => { const x = (1.5 - i) * 0.29, a = 0.16, s = 0.235, y = at[1] + 0.75 + 0.71 - 0.16 - (t.length - 1) * s * 0.5; this.boardText.push(g.sign({ id: `board${i}`, text: t, at: [at[0] + Math.cos(a) * x + Math.sin(a) * 0.05, y, at[2] - Math.sin(a) * x + Math.cos(a) * 0.05], yaw: a, size: s, vertical: true, style: 'ink', where: 'board', progress: 0, when: () => this.is('sign') })); });
+    (['この', 'はし', 'わたる', 'べからず'] as const).forEach((t, i) => { const x = (1.5 - i) * 0.33, a = 0.16, s = 0.31, y = at[1] + 2.12 - 0.27 - (t.length - 1) * s * 0.5; this.boardText.push(g.sign({ id: `board${i}`, text: t, at: [at[0] + Math.cos(a) * x + Math.sin(a) * 0.05, y, at[2] - Math.sin(a) * x + Math.cos(a) * 0.05], yaw: a, size: s, vertical: true, style: 'ink', where: 'board', progress: 0, when: () => this.is('sign') })); });
     await c.breathe();
     // ── the two halves of the bridge
     this.halves = { ki: g.sign({ id: 'half.ki', text: '木', at: d.ki, yaw: 0.14, lean: 0.10, size: 0.95, style: 'carved', color: '#f3eee0', when: () => this.is('rain') }), kyo: g.sign({ id: 'half.kyo', text: '喬', at: d.kyo, yaw: -0.02, lean: 0.10, size: 0.95, style: 'carved', color: '#f3eee0', when: () => this.is('rain') && !g.has('喬') && !g.has('橋') }) }; this.halves.ki.opacity(0.10); this.halves.kyo.opacity(0.10);
@@ -78,20 +80,22 @@ export class Play {
   is(k: string): boolean { return this.g.is(k); }
   /** The mood of the place as it is now. On the far bank the moon hangs further to the left, so that no cliff cuts it. */
   private air(): MoodSpec { return { ...(this.is('rain') ? RAIN : NIGHT), discX: this.far ? 0.96 : NIGHT.discX }; }
-  private far = false;
+  private far = false; private moonFar = false;
   /** Channel 0, the sky and the air: paper at first, a breath of night when the Hand is awake, all of it with the rain. */
   private sky(now = false): void { const k = this.is('rain') ? 1 : this.is('hand') ? 0.24 : this.is('rain1') ? 0.08 : 0; if (now) this.ctx.reveal.set(0, k); else this.ctx.reveal.tint(0, k); }
-  private get boardAt(): V3 { const x = SPAN.x0 - 0.35, z = SPAN.z + 2.95; return [x, land(x, z) + 0.55, z]; }
+  private get boardAt(): V3 { const x = SPAN.x0 - 0.05, z = SPAN.z + 2.75; return [x, land(x, z), z]; }
   /** It pours, and she has nothing over her head. */
   get wetNow(): boolean { return this.is('rain') && !this.is('kasa'); }
   private nearDry(): V2 { return this.her.pos.x > POOL.x ? DRY_FAR : DRY_NEAR; }
-  private shot(): string { return 'main'; }
+  private shot(): string { const p = this.her.pos; return this.guarding && p.x > SPAN.x0 - 3.2 && p.x < SPAN.x1 + 0.8 && Math.abs(p.z - SPAN.z) < 3.4 ? this.lanes : 'main'; }
+  /** The three lanes, seen from the bank she stands on. */
+  private get lanes(): string { return this.her.pos.x < Crossing.mid ? 'lanes' : 'lanes2'; }
 
   // ───────────────────────────────────────── signs she can take
   private leaves(): void {
     const g = this.g;
     g.leaf({ sign: '雨', at: this.d.rain, size: 0.46, lean: 0.1, thing: 'old round stone' });
-    g.leaf({ sign: '紙', at: { pos: this.cast.kachi.pos, lift: 0.86, offset: [0.36, 0, 0.36] }, size: 0.34, lean: 0.1, thing: 'empty drawer', when: () => this.cast.kachi.visible });
+    g.leaf({ sign: '紙', at: { pos: this.cast.kachi.pos, lift: 0.86, offset: [0.36, 0, 0.36] }, size: 0.34, lean: 0.1, thing: 'empty drawer', when: () => this.cast.kachi.visible && !this.is('kami') });
     g.leaf({ sign: '花', at: this.d.hana, size: 0.36, lean: 0.1 });
     g.leaf({ sign: '喬', at: [this.d.kyo[0], this.d.kyo[1] - 0.05, this.d.kyo[2] + 0.12], size: 0.8, lean: 0.1, thing: 'rock on the far bank', when: () => this.is('rain') && !g.has('橋') });
   }
@@ -254,7 +258,7 @@ export class Play {
   // ───────────────────────────────────────── E11: the word for bridge was broken in two
   private puzzles(): void {
     const c = this.ctx, g = this.g, her = this.her, k = this.cast, dry = () => !this.wetNow;
-    c.zone([[9.2, -7], [21, -7], [21, 12], [9.2, 12]], { enter: () => { this.far = true; if (!this.show) void c.mood.to(this.air(), 1.8); if (this.is('sticks') && !this.is('crossed')) { g.mark('crossed'); void g.tell('s22.cross'); } }, leave: () => { this.far = false; if (!this.show) void c.mood.to(this.air(), 1.8); } });
+    c.zone([[9.2, -7], [21, -7], [21, 12], [9.2, 12]], { enter: () => { this.far = true; if (this.is('sticks') && !this.is('crossed')) { g.mark('crossed'); void g.tell('s22.cross'); } }, leave: () => { this.far = false; } });
     g.hint({ id: 'two wishes', open: () => !this.is('rain1'), look: () => ({ at: { pos: k.ka.pos, lift: 0.6 }, thing: 'open hand' }), think: () => ({ a: this.d.rain, aName: 'round stone', b: [CUP.x, 0.7, CUP.z], bName: 'bowl' }), sign: () => '雨', act: (s) => this.spark(s, () => [k.ka.pos.x, k.ka.pos.y + 0.6, k.ka.pos.z], this.d.rain, [CUP.x, 0.7, CUP.z]), show: async () => { if (!g.has('雨')) g.take('雨', this.d.rain); await this.auto(this.cup, 'あめ', '雨'); }, about: { verb: 'spell', needs: ['あめ', '雨'], kanji: 'cloud or candy', funny: 'candy, as often as she likes' } as never });
     g.hint({ id: 'three presents', open: () => !this.is('kami'), look: () => ({ at: { pos: k.kachi.pos, lift: 0.9 }, thing: 'empty drawer' }), think: () => ({ a: { pos: k.kachi.pos, lift: 0.9 }, aName: 'empty drawer', b: [CUP.x, 0.7, CUP.z], bName: 'bowl' }), sign: () => '紙', act: (s) => this.spark(s, () => [k.kachi.pos.x + 0.3, k.kachi.pos.y + 0.9, k.kachi.pos.z + 0.3], [k.kachi.pos.x + 0.3, k.kachi.pos.y + 0.9, k.kachi.pos.z + 0.3], [CUP.x, 0.7, CUP.z]), show: async () => { if (!g.has('紙')) g.take('紙', [k.kachi.pos.x, 0.9, k.kachi.pos.z]); await this.auto(this.cup, 'かみ', '紙'); }, about: { verb: 'spell', needs: ['かみ', '紙'], kanji: 'hair, a god or paper', funny: 'hair on whoever stands nearest' } as never });
     g.hint({ id: 'wake it', open: () => !this.is('hand'), look: () => ({ at: [POOL.x - 3, WATER + 0.4, POOL.z + 1], thing: 'big dark pool' }), think: () => ({ a: [CUP.x, 0.7, CUP.z], aName: 'whirl on the small bowl', b: [POOL.x - 4, WATER + 0.3, POOL.z + 1], bName: 'whirl on the big one' }), act: (s) => this.spark(s, () => this.d.te, [CUP.x, 0.7, CUP.z], [POOL.x - 3.5, WATER + 0.3, POOL.z + 1]), show: () => this.auto(this.moon, 'て', null), about: { verb: 'spell', needs: ['て'], funny: 'one slow bubble' } as never });
@@ -272,56 +276,60 @@ export class Play {
   private async spark(step: 1 | 2, look: () => V3, a: V3, b: V3): Promise<boolean> { const p = this.her.pos, from: V3 = [p.x, p.y + 0.7, p.z]; this.her.nose = 1; audio.sfx('sniff'); const fly = async (q: V3, r: V3) => { audio.sfx('sparkle', { gain: 0.5 }); for (let i = 0; i < 18; i++) { const t = i / 17, d = this.tools.drops; d.drop([q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t + Math.sin(t * 3.14) * 1.1, q[2] + (r[2] - q[2]) * t], [0, 0.9, 0], 0.045, -9, '#ffd970', t * 0.8); } await this.ctx.wait(1.0); }; if (step === 1) await fly(from, look()); else { await fly(from, a); await fly(a, b); } return true; }
 
   private async bridge(p: EchoPool): Promise<void> {
-    const c = this.ctx, h = p.hand; this.show = true; if (this.way.state < 1) { this.way.set(1); this.g.mark('sticks'); } p.caption('A red bridge, still dripping.'); void c.cam.play('hand', 1.1); void c.name('橋', [SPAN.x0, 0.4, SPAN.z]); await p.up('open'); const scale = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26];
-    await this.way.planksDown(h, (i) => { audio.sfx('tok', { pitch: scale[i] - 7, pan: (i / 16 - 0.5) * 1.2 }); }); h.settle('cup'); await this.way.bend(); await c.wait(0.4); await this.way.tune(h); await p.down(); this.g.mark('bridge'); this.way.state = 2; this.g.confirm(['橋'], 'pool'); this.g.sound('橋', 'pool'); this.cover(); this.show = false; p.leave(); await c.wait(0.6); await this.nagiComes();
+    const c = this.ctx, h = p.hand; this.show = true; if (this.way.state < 1) { this.way.set(1); this.g.mark('sticks'); } p.caption('A red bridge, still dripping.'); void c.cam.play('hand', 1.1); await p.up('open'); const scale = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26];
+    await this.way.planksDown(h, (i) => { audio.sfx('tok', { pitch: scale[i] - 7, pan: (i / 16 - 0.5) * 1.2 }); }); h.settle('cup'); for (const q of this.daiSigns) q.opacity(0); await this.way.bend(() => { audio.cue('word'); void c.name('橋', [Crossing.mid, 1.4, SPAN.z]); }); await c.wait(0.4); await this.way.tune(h); await p.down(); this.g.mark('bridge'); this.way.state = 2; this.g.confirm(['橋'], 'pool'); this.g.sound('橋', 'pool'); this.cover(); this.show = false; p.leave(); await c.wait(0.6); await this.nagiComes();
   }
 
   // ───────────────────────────────────────── E12: this ha-shi
   private gate: NavPiece | null = null;
   private guard(): void {
-    const c = this.ctx, x = Crossing.mid, z = SPAN.z; this.gate = c.nav.block([[x - 0.35, z - 2.2], [x + 0.35, z - 2.2], [x + 0.35, z + 2.2], [x - 0.35, z + 2.2]], { on: false });
+    const c = this.ctx, x = GUARD, z = SPAN.z; this.gate = c.nav.block([[x - 0.35, z - 2.2], [x + 0.35, z - 2.2], [x + 0.35, z + 2.2], [x - 0.35, z + 2.2]], { on: false });
+    c.zone([[SPAN.x0 - 3.2, SPAN.z - 3.4], [SPAN.x1 + 0.8, SPAN.z - 3.4], [SPAN.x1 + 0.8, SPAN.z + 3.4], [SPAN.x0 - 3.2, SPAN.z + 3.4]], { enter: () => { if (this.guarding && !this.show) void c.cam.play(this.lanes, 1.3); }, leave: () => { if (this.guarding && !this.show) void c.cam.play('main', 1.4); } });
     for (const [n, s] of [['left', -1], ['middle', 0], ['right', 1]] as const) c.interact({ id: `lane:${n}`, at: { pos: new Vector3(x - 2.3, 1.3, z + s * 1.3) }, lift: 0, r: 0.62, remote: true, priority: 0.1, when: () => this.guarding && !this.show, use: () => { this.tryLane(s, true); } });
     c.on('walk:click', (e) => { if (!this.guarding || this.show) return; const side = this.way.on(e) && Math.abs(e.z - z) > 0.72 ? (Math.sign(e.z - z) as -1 | 1) : 0, near = this.her.pos.x < x; if (side || e.x < x !== near) this.tryLane(side, false); });
   }
   private tryLane(side: -1 | 0 | 1, walk: boolean): void {
-    const x = Crossing.mid, z = SPAN.z, near = this.her.pos.x < x ? -1 : 1; if (walk && (side || this.lane === 0)) void this.her.walkTo([x + near * 1.5, z + side * 1.2], { face: [x, z + side * 1.2] });
+    const x = GUARD, z = SPAN.z, near = this.her.pos.x < x ? -1 : 1; if (walk && (side || this.lane === 0)) void this.her.walkTo([x + near * 1.5, z + side * 1.2], { face: [x, z + side * 1.2] });
     if (side) void this.dash(side); else if (this.lane === 0) { this.asked++; void this.knock(); } else void this.pass();
   }
   private get guarding(): boolean { return this.is('sign') && !this.is('passed'); }
   /** She stamps up the bank, plants a board and reads it out, one knock for every sound. */
   private async nagiComes(): Promise<void> {
-    const c = this.ctx, n = this.cast.nagi, x = Crossing.mid, z = SPAN.z; this.show = true; void c.cam.play('bridge', 1.8); n.staff = 'hands'; n.place([SPAN.x0 - 2.6, land(SPAN.x0 - 2.6, z + 4.6), z + 4.6], 2.6); n.settle('ride'); await n.walkTo([this.boardAt[0] - 0.1, this.boardAt[2] + 0.75], { speed: 1.9, free: true, face: Math.PI }); await n.play('stamp'); this.board.visible = true; audio.sfx('thud'); audio.sfx('knock'); this.g.mark('sign'); for (const s of this.boardText) void s.write(0.5); await c.wait(0.5); await n.turnTo(0.3);
-    let i = 0; const knock = c.every(0.27, () => { if (i++ < 12) audio.sfx('knock', { pitch: i % 3 }); }); await this.cast.says.nagi.say('n.sign'); knock(); this.cast.give('このはしわたるべからず'); await n.walkTo([SPAN.x0 - 1.0, z], { speed: 2.0, free: true }); await n.walkTo([x, this.way.height(x), z], { speed: 2.0, free: true, face: -Math.PI / 2 }); this.stand(0); n.settle('cross'); this.show = false; void c.cam.play('main', 1.6);
+    const c = this.ctx, n = this.cast.nagi, x = GUARD, z = SPAN.z; this.show = true; void c.cam.play('board', 1.8); n.staff = 'hands'; n.place([SPAN.x0 - 2.6, land(SPAN.x0 - 2.6, z + 4.6), z + 4.6], 2.6); n.settle('ride'); await n.walkTo([this.boardAt[0] - 1.02, this.boardAt[2] + 0.42], { speed: 1.9, free: true, face: 0.5 }); await n.play('stamp'); this.board.visible = true; audio.sfx('thud'); audio.sfx('knock'); this.g.mark('sign'); for (const s of this.boardText) void s.write(0.5); await c.wait(0.5); await n.turnTo(0.3);
+    let i = 0; const knock = c.every(0.27, () => { if (i++ < 12) audio.sfx('knock', { pitch: i % 3 }); }); await this.cast.says.nagi.say('n.sign'); knock(); this.cast.give('このはしわたるべからず'); await c.wait(0.5); void c.cam.play(this.lanes, 2.2); await n.walkTo([SPAN.x0 - 1.0, z], { speed: 2.0, free: true }); await n.walkTo([x, this.way.height(x), z], { speed: 2.0, free: true, face: -Math.PI / 2 }); this.stand(0); n.settle('cross'); this.show = false; if (this.her.pos.x < SPAN.x0 - 3.5 || this.her.pos.x > SPAN.x1 + 1) void c.cam.play('main', 1.6);
   }
-  private stand(lane: -1 | 0 | 1): void { this.lane = lane; const n = this.cast.nagi, x = Crossing.mid, z = SPAN.z + lane * 1.32; n.nav = null; n.pos.set(x, this.way.height(x), z); if (this.gate) this.gate.on = lane === 0; this.ctx.nav.touch(); n.settle('cross'); void n.turnTo(this.her.pos.x < x ? -Math.PI / 2 : Math.PI / 2); }
+  private stand(lane: -1 | 0 | 1): void { this.lane = lane; const n = this.cast.nagi, x = GUARD, z = SPAN.z + lane * 1.32; n.nav = null; n.pos.set(x, this.way.height(x), z); if (this.gate) this.gate.on = lane === 0; this.ctx.nav.touch(); n.settle('cross'); void n.turnTo(this.her.pos.x < x ? -Math.PI / 2 : Math.PI / 2); }
   /** She is there first. */
-  private async dash(side: -1 | 1): Promise<void> { const n = this.cast.nagi; if (this.lane === side || this.dashing) return; this.dashing = true; const x = Crossing.mid; n.settle('ride'); await n.walkTo([x, this.way.height(x), SPAN.z + side * 1.32], { free: true, speed: 4.6 }); this.stand(side); this.dashing = false; audio.sfx('giantstep', { gain: 0.4, pitch: 9 }); void n.play('stamp'); void this.cast.says.nagi.say({ text: 'はし！', romaji: 'hashi!' }, { now: true }); }
+  private async dash(side: -1 | 1): Promise<void> { const n = this.cast.nagi; if (this.lane === side || this.dashing) return; this.dashing = true; const x = GUARD; n.settle('ride'); await n.walkTo([x, this.way.height(x), SPAN.z + side * 1.32], { free: true, speed: 4.6 }); this.stand(side); this.dashing = false; audio.sfx('giantstep', { gain: 0.4, pitch: 9 }); void n.play('stamp'); void this.cast.says.nagi.say({ text: 'はし！', romaji: 'hashi!' }, { now: true }); }
   private dashing = false;
   /** The pole knocks on the board. The second time she cannot bear it and shows what it means. */
   private async knock(): Promise<void> { const c = this.ctx, n = this.cast.nagi; await c.wait(0.5); await c.until(() => !this.her.walking); if (!this.guarding) return; audio.sfx('knock'); audio.sfx('knock', { delay: 0.18 }); void n.play('shake'); if (this.asked >= 2) { await c.wait(0.7); await this.dash(this.asked % 2 ? -1 : 1); } }
   /** Down the middle, where nobody is standing now. */
   private async pass(): Promise<void> {
-    if (this.is('passed') || this.show) return; const c = this.ctx, her = this.her, n = this.cast.nagi, k = this.cast, z = SPAN.z, h = this.way.height; this.show = true; const dir = her.pos.x < Crossing.mid ? 1 : -1, far = dir > 0 ? SPAN.x1 + 1.6 : SPAN.x0 - 1.6; if (this.gate) this.gate.on = false; c.nav.touch(); void c.cam.play('bridge', 1.4); await her.walkTo([dir > 0 ? SPAN.x0 + 0.9 : SPAN.x1 - 0.9, z]); await her.walkTo([far, z]); this.g.mark('passed');
+    if (this.is('passed') || this.show) return; const c = this.ctx, her = this.her, n = this.cast.nagi, k = this.cast, z = SPAN.z, h = this.way.height; this.show = true; const dir = her.pos.x < GUARD ? 1 : -1, far = dir > 0 ? SPAN.x1 + 1.6 : SPAN.x0 - 1.6; if (this.gate) this.gate.on = false; c.nav.touch(); void c.cam.play(this.lanes, 1.0); await her.walkTo([dir > 0 ? Math.min(GUARD - 1.3, Math.max(SPAN.x0 + 0.9, her.pos.x + 0.6)) : Math.max(GUARD + 1.3, Math.min(SPAN.x1 - 0.9, her.pos.x - 0.6)), z]); void c.wait(2.2).then(() => c.cam.play('bridge', 2.4)); await her.walkTo([far, z]); this.g.mark('passed');
     // she looks at the feet, at the board, at the edge; and then the straw is shaking
-    void n.turnTo([her.pos.x, her.pos.z]); await n.play('look'); await n.turnTo(Math.PI); void n.play('laugh'); audio.sfx('laugh', { gain: 0.4, pitch: -2 }); await c.wait(0.8); await this.file(true); this.show = false; void c.cam.play('main', 2); this.g.goal('The theatre is over there.');
+    void n.turnTo([her.pos.x, her.pos.z]); await n.play('look'); await n.turnTo(Math.PI); void n.play('laugh'); audio.sfx('laugh', { gain: 0.4, pitch: -2 }); await c.wait(0.8); this.g.goal('The theatre is over there.'); this.show = false;
+    // she may stay and watch the others, or walk on: then the picture goes with her
+    const { x: hx, z: hz } = her.pos; let gone = false, over = false; void c.until(() => over || Math.hypot(her.pos.x - hx, her.pos.z - hz) > 1.1).then(() => { if (!over) { gone = true; void c.cam.play('main', 1.4); } });
+    void c.cam.play('file', 2.2); await this.file(true, () => { over = true; if (!gone) void c.cam.play('main', 2.2); });
   }
   /** The others follow in single file, exactly in the middle, toes together; last the little Hand from the Cup, on two fingers. */
-  private async file(live: boolean): Promise<void> {
-    const c = this.ctx, k = this.cast, z = SPAN.z, h = this.way.height, list = [k.kachi, k.ka, k.e, k.ru], end: V2[] = [[14.6, -0.6], [13.2, 0.9], [14.4, 1.6], [15.9, 0.7]]; k.settle();
+  private async file(live: boolean, last?: () => void): Promise<void> {
+    const c = this.ctx, k = this.cast, z = SPAN.z, h = this.way.height, list = [k.kachi, k.ka, k.e, k.ru], end: V2[] = [[17.4, -2.9], [16.5, -1.9], [15.7, -2.7], [15.0, -3.6]]; k.settle();
     if (!live) { list.forEach((a, i) => { a.place([end[i][0], land(...end[i]), end[i][1]], -0.4); a.settle('stand'); }); k.nagi.nav = null; k.nagi.place([AT.boat[0] - 0.1, WATER + 0.18, AT.boat[1] - 0.6], 0.25); return; }
-    await Promise.all(list.map(async (a, i) => { a.settle('stand'); a.nav = null; await c.wait(i * 0.9); await a.walkTo([SPAN.x0 - 1.2, land(SPAN.x0 - 1.2, z), z], { free: true, speed: 3.4 }); for (let q = 0; q <= 8; q++) { const x = SPAN.x0 + ((SPAN.x1 - SPAN.x0) * q) / 8; await a.walkTo([x, h(x), z], { free: true, speed: 2.4 }); } await a.walkTo([end[i][0], land(...end[i]), end[i][1]], { free: true, speed: 2.2 }); await a.turnTo(-0.4); }).concat([this.littleHand()]));
-    const n = k.nagi; n.place([AT.boat[0] - 0.1, WATER + 0.18, AT.boat[1] - 0.6], 0.25); n.settle('row'); n.tempo = 0.8;
+    await Promise.all(list.map(async (a, i) => { a.settle('stand'); a.nav = null; await c.wait(i * 0.75); await a.walkTo([SPAN.x0 - 1.2, land(SPAN.x0 - 1.2, z), z], { free: true, speed: 3.8 }); for (let q = 0; q <= 8; q++) { const x = SPAN.x0 + ((SPAN.x1 - SPAN.x0) * q) / 8; await a.walkTo([x, h(x), z], { free: true, speed: 2.9 }); } await a.walkTo([end[i][0], land(...end[i]), end[i][1]], { free: true, speed: 2.2 }); await a.turnTo(-0.4); }).concat([this.littleHand(last)]));
+    const n = k.nagi; n.settle('ride'); await n.walkTo([SPAN.x0 - 1, h(SPAN.x0), z], { free: true, speed: 2.4 }); n.place([AT.boat[0] - 0.1, WATER + 0.18, AT.boat[1] - 0.6], 0.25); n.settle('row'); n.tempo = 0.8;
   }
   /** Last of all, the small Hand from the Cup, on two fingers. */
-  private async littleHand(): Promise<void> {
-    const c = this.ctx, h = this.cup.hand, k = h.scale, x0 = h.pos.x, z0 = h.pos.z, l0 = h.level, z = SPAN.z; await c.wait(4.2); h.settle('legs'); h.up = 1; h.visible = true; const at = (x: number, y: number, q: number) => { h.pos.x = x; h.pos.z = q; h.level = y + 0.1 * k; }; let last = SPAN.x0 - 2.4; at(last, land(last, z), z); h.gait = 1; h.turnY = Math.PI / 2;
-    await c.tween(7.2, (u) => { const x = SPAN.x0 - 2.4 + (SPAN.x1 - SPAN.x0 + 5.6) * u; at(x, x > SPAN.x0 && x < SPAN.x1 ? this.way.height(x) : land(x, z), z); if (Math.floor(x * 2.2) !== Math.floor(last * 2.2)) audio.sfx('tok', { pitch: 7, gain: 0.35 }); last = x; h.gait = 1; }, ease.linear); await c.wait(0.4); h.settle('open'); h.turnY = 0; h.level = land(last, z) - 0.2; await h.play('wave'); await h.sink(0.4); h.level = l0; h.pos.x = x0; h.pos.z = z0;
+  private async littleHand(near?: () => void): Promise<void> {
+    const c = this.ctx, h = this.cup.hand, k = h.scale, x0 = h.pos.x, z0 = h.pos.z, l0 = h.level, z = SPAN.z; await c.wait(5.6); h.settle('legs'); h.up = 1; h.visible = true; const at = (x: number, y: number, q: number) => { h.pos.x = x; h.pos.z = q; h.level = y + 0.1 * k; }; let last = SPAN.x0 - 2.4; at(last, land(last, z), z); h.gait = 1; h.turnY = Math.PI / 2;
+    await c.tween(6.6, (u) => { const x = SPAN.x0 - 2.4 + (SPAN.x1 - SPAN.x0 + 5.6) * u; at(x, x > SPAN.x0 && x < SPAN.x1 ? this.way.height(x) : land(x, z), z); if (Math.floor(x * 2.2) !== Math.floor(last * 2.2)) audio.sfx('tok', { pitch: 7, gain: 0.35 }); last = x; h.gait = 1; if (u > 0.72 && near) { near(); near = undefined; } }, ease.linear); near?.(); await c.wait(0.4); h.settle('open'); h.turnY = 0; h.level = land(last, z) - 0.2; await h.play('wave'); await h.sink(0.4); h.level = l0; h.pos.x = x0; h.pos.z = z0;
   }
 
   // ───────────────────────────────────────── from the flags, after a reload too
   start(): void {
-    const c = this.ctx, k = this.cast, g = this.g, F = this.is.bind(this); if (F('sticks')) for (const q of [0, 1]) void this.daiSigns[q].write(0.01);
-    this.way.set(F('bridge') ? 2 : F('sticks') ? 1 : 0); this.sky(true); this.far = this.her.pos.x > 5.5; c.mood.set(this.air()); if (F('rain')) { this.wetWorld(false); audio.loop('rain', 0.8); } if (F('drops')) this.cup.marks = this.moon.marks = true; this.her.nose = F('hand') ? 1 : 0.6; this.moon.o.water.stir = 0;
+    const c = this.ctx, k = this.cast, g = this.g, F = this.is.bind(this); if (F('sticks')) for (const q of [0, 1]) { void this.daiSigns[q].write(0.01); if (F('bridge')) this.daiSigns[q].opacity(0); }
+    this.way.set(F('bridge') ? 2 : F('sticks') ? 1 : 0); this.sky(true); this.far = this.moonFar = this.her.pos.x > 5.5; c.mood.set(this.air()); if (F('rain')) { this.wetWorld(false); audio.loop('rain', 0.8); } if (F('drops')) this.cup.marks = this.moon.marks = true; this.her.nose = F('hand') ? 1 : 0.6; this.moon.o.water.stir = 0;
     if (F('hana')) this.d.bloom.value = 24; if (F('sticks') && !F('bridge')) k.nagi.settle('hatdown');
     if (F('kasa')) { const l = this.cup.bank.make('umbrella', 'umbrella', 'かさ'); l.thing.unfolded = 1; l.thing.fx.uFx.value.set(1, 0, 0, 0.4); if (l.item) l.item.enabled = false; this.umb = l.thing; this.holdUmbrella(); }
     this.cup.restore(); if (F('kami')) this.tools.sheets.go([CUP.x, 1, CUP.z], [k.kachi.pos.x - 0.7, land(k.kachi.pos.x, k.kachi.pos.z) + 0.01, k.kachi.pos.z + 1.0], 1.15, true);
@@ -332,13 +340,14 @@ export class Play {
   }
   private noteT = 0; private kaT = 6; private dryT = 3;
   private update(dt: number): void {
-    const c = this.ctx, k = this.cast, her = this.her.pos; if (this.show || this.talking || this.cup.open || this.moon.open || c.app.input.locked || c.time < 2) return;
+    const c = this.ctx, k = this.cast, her = this.her.pos; if (this.far !== this.moonFar && !this.show) { this.moonFar = this.far; void c.mood.to(this.air(), 1.8); }
+    if (this.show || this.talking || this.cup.open || this.moon.open || c.app.input.locked || c.time < 2) return;
     const near = Math.hypot(her.x - CUP.x, her.z - CUP.z) < 9 && her.x < 0;
     this.trickT -= dt; if (this.trickT < 0 && near && !this.is('rain')) { this.trickT = this.is('spelled') ? 45 : 12; void this.trick(); return; }
     this.kaT -= dt; if (this.kaT < 0 && near && !this.is('origami')) { this.kaT = this.is('kami') ? 24 : 15; this.talking = true; if (this.is('kami')) { void this.kachiFolds(); return; } void (async () => { k.pool = this.cup; void k.kachi.play('drawer'); await k.say('kachi', { text: 'かみ…', romaji: 'kami…' }); })().finally(() => { this.talking = false; }); return; }
     this.noteT -= dt; if (this.noteT < 0 && !this.is('sticks') && (this.is('kami') || Math.hypot(her.x - AT.note[0], her.z - AT.note[1]) < 3.4) && her.x < 0) { this.noteT = 26; this.talking = true; void this.readNote().finally(() => { this.talking = false; }); return; }
     // with the keys: she walks down the middle by herself
-    if (this.guarding && !this.dashing) { const x = Crossing.mid, dz = her.z - SPAN.z; if (Math.abs(her.x - x) < 2.4 && Math.abs(dz) > 0.8 && this.her.gait > 0.3) void this.dash(dz > 0 ? 1 : -1); else if (this.lane !== 0 && Math.abs(her.x - x) < 0.5 && Math.abs(dz) < 0.8) { void this.pass(); return; } }
+    if (this.guarding && !this.dashing) { const x = GUARD, dz = her.z - SPAN.z; if (Math.abs(her.x - x) < 2.4 && Math.abs(dz) > 0.8 && this.her.gait > 0.3) void this.dash(dz > 0 ? 1 : -1); else if (this.lane !== 0 && Math.abs(her.x - x) < 0.5 && Math.abs(dz) < 0.8) { void this.pass(); return; } }
     if (this.is('sticks') && !this.is('tried') && !this.is('rain') && her.x < 4) { this.g.mark('tried'); void this.kachiTries(); }
     this.dryT -= dt; if (this.dryT < 0 && this.is('crossed') && !this.is('rain') && her.x > 6) { this.dryT = 13; this.talking = true; k.pool = this.moon; for (const d of k.dry) void d.play('sing'); void k.say('dry', 'fr.ame').finally(() => { this.talking = false; }); }
   }

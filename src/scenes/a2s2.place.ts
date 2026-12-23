@@ -16,7 +16,7 @@ export const CUP = { x: -11.4, z: 4.2, r: 1.08, y: 0.5 } as const;
 export const SPAN = { z: -3.4, x0: -7.2, x1: 10.3 } as const;
 /** Where things stand. y is found by land(). */
 export const AT = {
-  rain: [-15.9, 2.9], willow: [-17.6, 0.4], post: [-18.3, 5.6], note: [-7.7, 0.2], te: [-6.55, 3.5], ki: [-8.7, -5.7], kyo: [12.1, -5.7], shelter: [12.9, 2.6], flowers: [-9.6, 9.0], brella: [-8.3, 4.9], boat: [1.2, 9.8], lamp: [-13.75, 1.75], exit: [20.2, 0.4],
+  rain: [-15.9, 2.9], willow: [-17.6, 0.4], post: [-18.3, 5.6], note: [-9.0, -0.45], te: [-6.55, 3.5], ki: [-8.7, -5.7], kyo: [12.1, -5.7], shelter: [12.6, 3.9], flowers: [-9.6, 9.0], brella: [-8.3, 4.9], boat: [1.2, 9.8], lamp: [-13.75, 1.75], exit: [20.2, 0.4],
 } as const satisfies Record<string, V2>;
 
 /** Edges of the two banks, from the back to the front. */

@@ -113,8 +113,8 @@ export class Crossing {
     await c.tween(0.6, (q) => { hand.pos.x = lerp(D1 - 0.6, x00, q); }); hand.pos.z = z0;
   }
   /** Bends it up into an arch; rails and lanterns grow out of it. */
-  async bend(): Promise<void> {
-    const c = this.ctx; audio.sfx('creak', { pitch: -5 }); await c.tween(1.3, (k) => { this.arc.value = ARCH * k; }, ease.back); this.rails.visible = true; audio.sfx('grow'); await c.tween(0.9, (k) => { this.rail.value = k; }, ease.out); audio.sfx('light'); void c.tween(1.2, (k) => { this.lamp.value = k; }); this.ctx.nav.touch();
+  async bend(colour?: () => void): Promise<void> {
+    const c = this.ctx; audio.sfx('creak', { pitch: -5 }); await c.tween(1.3, (k) => { this.arc.value = ARCH * k; }, ease.back); this.rails.visible = true; colour?.(); audio.sfx('grow'); await c.tween(0.9, (k) => { this.rail.value = k; }, ease.out); audio.sfx('light'); void c.tween(1.2, (k) => { this.lamp.value = k; }); this.ctx.nav.touch();
   }
   /** Two fingers run along the planks: they are a xylophone, too. */
   async tune(hand: Hand): Promise<void> {
