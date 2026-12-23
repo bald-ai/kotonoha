@@ -66,7 +66,7 @@ const ROWS: readonly Row[] = [
   ['kazan', '火山', 'かざん', 'kazan', 'volcano', 'noun', 'extra', 'a1.grove', '', 1, 'fire mountain'],
   ['sanka', '山火', 'さんか', 'sanka', 'wildfire', 'noun', 'extra', 'a1.grove', '', 1, 'mountain fire', 'The last sign says what a thing is: 火山 is a mountain, 山火 is a fire. The everyday word is 山火事.'],
   ['sansui', '山水', 'さんすい', 'sansui', 'landscape', 'noun', 'extra', 'a1.shrine', '', 1, 'mountain water', 'The old word for ink paintings of mountains and rivers. You are standing in one.'],
-  ['kyuukazan', '休火山', 'きゅうかざん', 'kyuukazan', 'sleeping volcano', 'noun', 'extra', 'a1.grove', '', 1, 'resting fire mountain', 'An older word, still loved. Volcanologists prefer not to promise that a volcano is asleep.'],
+  ['kyuukazan', '休火山', 'きゅうかざん', 'kyuukazan', 'sleeping volcano', 'noun', 'extra', 'a1.grove', '', 1, 'resting fire mountain', 'An older word, still loved. The people who measure volcanoes never promise that one is asleep.'],
   ['ashita', '明日', 'あした', 'ashita', 'tomorrow', 'noun', 'extra', 'a1.shrine', '', 0, 'bright day'],
   ['amanogawa', '天の川', 'あまのがわ', 'amanogawa', 'the Milky Way', 'noun', 'extra', 'a1.shrine', '', 1, 'river of heaven'],
   ['kyuujitsu', '休日', 'きゅうじつ', 'kyuujitsu', 'day off', 'noun', 'extra', 'a1.grove', '', 0, 'rest day'],

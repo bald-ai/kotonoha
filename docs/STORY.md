@@ -383,8 +383,10 @@ s43.plank | The fox walks from his stone to hers and back. For exercise.   # hin
 s43.tag | One tag left.
 s43.drops1 | The woman from the boat points at the two drops. The fox hides behind your legs.   # the last word: the fox does not help with this one
 s43.drops2 | The two drops are loose. Without them the sound is lighter.
-s43.half1 | The woman from the boat points at the end of your sleeve. The fox makes itself small.
+s43.half1 | The woman from the boat points at your hand. The fox looks at something else.
 s43.half2 | Two short words are left. You have known both for a long time.
+s43.paper1 | The woman from the boat needs some paper. The fox makes itself small.   # 手 stands, 紙 is missing
+s43.paper2 | One short word is left. You have known it for a long time.
 s43.help3 | She does it for you. The fox looks at something else.
 rev.why | It was never an accident.
 del.1 | Delivered.
