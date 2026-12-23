@@ -158,7 +158,7 @@ function request(file, hash, def, scenes, rows, n) {
 file: ${file}     size: ${(fs.statSync(file).size / 1048576).toFixed(2)} MB        sha256: ${hash}        commit: ${last}
 
 message to the user (exact text):
-▢ (the lead writes it)
+▢ (the lead; draft: docs/releases/${path.basename(file).replace(/^kotonoha-|-rc\d+\.html$/g, '')}.message.md)
 
 scope ledger (§4):
 in: ${scenes.join(', ')}
@@ -177,7 +177,7 @@ ${rows.map((r) => `- ${r[1] ? 'ok' : 'NOT OK'} · ${r[0]}: ${r[2]}`).join('\n')}
 - A4 playtests: ▢ docs/playtests/
 - A5 captures: ▢ ${path.join(OUT, path.basename(file).replace('.html', ''))}/
 - A6 numbers: ▢ docs/PERF.md · closing card and postcard: ${path.join(OUT, path.basename(file).replace(/^kotonoha-|-rc\d+\.html$/g, ''))}/closing-card.png, postcard.png
-- A8 strings: ▢
+- A8 strings: docs/releases/${path.basename(file).replace(/^kotonoha-|-rc\d+\.html$/g, '')}.japanese.md, reviewed in docs/REVIEW-JA.md
 
 changed since the last request:
 ${since}

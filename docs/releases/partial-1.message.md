@@ -5,7 +5,7 @@
 File: `kotonoha-partial-1.html`. Download it, then open it with Chrome or Edge on a computer. It needs no internet. Take about 20 minutes.
 
 **In it:** the title, the prologue and the first three of 18 places, with music and sounds made in code. It ends with a closing card.
-**Missing:** the other 14 places, the ending, her name, and the page where you will enter your names and your line.
+**Missing:** the other 14 places, the ending, and her name in the story. (Your own page for names, hair and coat colour is already hidden in the file. It is not finished and changes almost nothing yet, so please wait with it.)
 **Known to be wrong:** (fill in from docs/RELEASE.md, nothing hidden)
 **Not tested:** a real graphics card (this machine has none), Safari, Firefox, phones and tablets. Nobody has listened to the sound yet. Everybody who has played it can read Japanese; they played with the signs swapped, so that they could not cheat.
 
