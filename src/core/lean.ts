@@ -6,15 +6,15 @@
  * only does what our pictures need. What it understands:
  *   - Mesh / InstancedMesh with indexed triangles, any attributes (also interleaved and per-instance ones), drawRange, groups of objects
  *   - RawShaderMaterial with GLSL3: uniforms, defines, side, depthTest/Write, polygonOffset, NoBlending or CustomBlending
- *   - textures: three Texture / CanvasTexture / DataTexture, render targets made by three's renderer, raw WebGLTexture
+ *   - textures: three Texture / CanvasTexture / DataTexture, raw WebGLTexture (src/ink/gpu.ts makes targets that can be painted into)
  * New buffers, programs and textures are made when first drawn; warm() does it ahead of time.
  *
- * three's own renderer can still be used while loading (the ink atlas does): get it from app.pipe.three.
+ * three's own renderer is not in the game at all: it would add 350 KB.
  */
 import {
   BackSide, ClampToEdgeWrapping, CustomBlending, DoubleSide, FloatType, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearMipmapNearestFilter, MaxEquation, MinEquation, MirroredRepeatWrapping, NearestFilter,
   NearestMipmapLinearFilter, NearestMipmapNearestFilter, NoBlending, NormalBlending, RedFormat, RepeatWrapping, ReverseSubtractEquation, RGFormat, SubtractEquation, UnsignedByteType,
-  type BufferAttribute, type BufferGeometry, type IUniform, type InstancedBufferGeometry, type InstancedMesh, type InterleavedBuffer, type InterleavedBufferAttribute, type Mesh, type Object3D, type RawShaderMaterial, type Texture, type WebGLRenderer,
+  type BufferAttribute, type BufferGeometry, type IUniform, type InstancedBufferGeometry, type InstancedMesh, type InterleavedBuffer, type InterleavedBufferAttribute, type Mesh, type Object3D, type RawShaderMaterial, type Texture,
 } from 'three';
 
 /** Attributes that sit in the same slot in every program, so one vertex array serves them all. */
@@ -62,8 +62,6 @@ export class Lean {
   private planes = new Float32Array(24);
   /** Do everything except the actual drawing: warms up the JavaScript engine behind the ink. */
   dry = false;
-  /** Set by the pipeline once somebody asked for three's renderer. */
-  three: WebGLRenderer | null = null;
 
   constructor(readonly gl: WebGL2RenderingContext, private readonly global: ReadonlySet<IUniform>) {
     this.par = gl.getExtension('KHR_parallel_shader_compile');
@@ -377,10 +375,6 @@ export class Lean {
     if (!v) return this.white;
     const t = v as Texture;
     if (!t.isTexture) return v as WebGLTexture;
-    if (t.isRenderTargetTexture) {
-      const r = this.three && (this.three.properties.get(t) as { __webglTexture?: WebGLTexture }).__webglTexture;
-      return r ?? this.white;
-    }
     let r = this.texs.get(t);
     if (!r) {
       const made = { t: this.gl.createTexture()!, v: -1 }; r = made; this.texs.set(t, r); this.alive.textures++;

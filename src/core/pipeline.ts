@@ -8,7 +8,7 @@
  * Budget (docs/GATE.md B8): at most 3 full-screen passes and 16 texture reads per pixel, about 2.1 million pixels to start with.
  * Targets are only (re)allocated behind the ink between scenes. The quick reaction to a slow frame is to use a smaller part of them.
  */
-import { ColorManagement, GLSL3, LinearSRGBColorSpace, NoBlending, RawShaderMaterial, Scene, Vector2, Vector3, Vector4, WebGLRenderer, type IUniform, type PerspectiveCamera } from 'three';
+import { ColorManagement, GLSL3, NoBlending, RawShaderMaterial, Scene, Vector2, Vector3, Vector4, type IUniform, type PerspectiveCamera } from 'three';
 import { Lean } from './lean';
 import { FULL_VERT, NOISE_FRAG, PRESENT_FRAG, PRINT_FRAG } from './look';
 import { U } from './materials';
@@ -85,22 +85,6 @@ export class Pipeline {
     U.uNoise.value = t;
   }
 
-  private threeR: WebGLRenderer | null = null;
-  /** three's own renderer on the same context, for modules that paint textures while loading. Not for the running game. */
-  get three(): WebGLRenderer {
-    if (this.threeR) return this.threeR;
-    const r = new WebGLRenderer({ canvas: this.canvas, context: this.gl });
-    r.outputColorSpace = LinearSRGBColorSpace; r.autoClear = false;
-    // Our own drawing leaves the context in a state three doesn't know about. Tell it whenever it is about to be used after us.
-    for (const k of ['render', 'setRenderTarget', 'compile', 'initTexture', 'initRenderTarget', 'copyTextureToTexture', 'clear'] as const) {
-      const f = (r[k] as (...a: unknown[]) => unknown).bind(r);
-      (r as unknown as Record<string, unknown>)[k] = (...a: unknown[]) => { if (this.ours) { this.ours = false; r.resetState(); } return f(...a); };
-    }
-    this.threeR = r; this.lean.three = r; this.ours = true;
-    return r;
-  }
-  private ours = true;
-
   private texture(internal: number, w: number, h: number, filter: number): WebGLTexture {
     const gl = this.gl, t = gl.createTexture()!, T = gl.TEXTURE_2D;
     gl.bindTexture(T, t); gl.texStorage2D(T, 1, internal, w, h);
@@ -149,7 +133,7 @@ export class Pipeline {
     this.P.uPx.value.set(1 / this.size.x, 1 / this.size.y, this.size.x / this.size.y, (this.lineWidth * this.vh) / 1080);
   }
 
-  begin(): void { this.ours = true; this.lean.begin(); }
+  begin(): void { this.lean.begin(); }
   /** Draw the world, then what floats in front of it. */
   world(scene: Scene, fx: Scene, cam: PerspectiveCamera): void {
     const { gl, lean } = this, v = cam.matrixWorldInverse.elements, p = cam.projectionMatrix.elements;
