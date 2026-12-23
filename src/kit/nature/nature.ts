@@ -73,7 +73,7 @@ function grower(ctx: SceneCtx, p: Planted, foot: V3): (k: number) => void {
   return (k) => {
     k = clamp(k, 0, 1);
     const h = k <= 0 ? 0 : back(clamp(k / 0.72, 0, 1)), w = lerp(0.25, 1, smoothstep(0.05, 0.9, k)) * Math.min(1, h * 3), open = smoothstep(0.42, 1, k);
-    for (const m of all) { m.visible = k > 0.001; const e = m.matrixWorld.elements; e[0] = e[10] = w; e[5] = h; e[12] = x * (1 - w); e[13] = y * (1 - h); e[14] = z * (1 - w); e[3] = m === p.leaves || m === p.needles ? 1 - open : 0; }
+    for (let i = 0; i < all.length; i++) { const m = all[i]; m.visible = k > 0.001; const e = m.matrixWorld.elements; e[0] = e[10] = w; e[5] = h; e[12] = x * (1 - w); e[13] = y * (1 - h); e[14] = z * (1 - w); e[3] = m === p.leaves || m === p.needles ? 1 - open : 0; }
     ctx.app.shadows.dirty = true;
   };
 }

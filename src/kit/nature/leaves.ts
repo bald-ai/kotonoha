@@ -134,12 +134,16 @@ const FRAG_BODY = /* glsl */ `
     if (s == 4 || s == 7) base = mix(base, vec3(.80, .30, .32), smoothstep(.34, .10, length(vLf)) * .55); }`;
 
 let solid: RawShaderMaterial | null = null, ink: RawShaderMaterial | null = null;
-/** World surface, cut to a leaf. Built on the look's own shader, so it follows every change made there. */
+/**
+ * World surface, cut to a leaf. Built on the look's own shader, so it follows every change made there.
+ * It reports a distance a hair closer than the truth: contours belong to the nearer thing, and a leaf lying on the ground would
+ * otherwise get the ground's heavy line as a black speck.
+ */
 export function leafMaterial(): RawShaderMaterial {
   return (solid ??= new RawShaderMaterial({
     glslVersion: GLSL3, uniforms: { ...U }, side: DoubleSide,
     vertexShader: WORLD_VERT.replace('//#HEAD', () => VERT_HEAD).replace('//#VERT', () => VERT_BODY),
-    fragmentShader: WORLD_FRAG.replace('//#HEAD', () => FRAG_HEAD).replace('//#SURFACE', () => FRAG_BODY).replace('//#FRAG', 'line *= .10;'),
+    fragmentShader: WORLD_FRAG.replace('//#HEAD', () => FRAG_HEAD).replace('//#SURFACE', () => FRAG_BODY).replace('//#FRAG', 'line *= .10; dep *= .996;'),
   }));
 }
 
