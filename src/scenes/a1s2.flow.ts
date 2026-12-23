@@ -158,7 +158,7 @@ export class Shrine {
     // [11, 12] two hollows side by side
     g.ring({
       id: 'both', slots: [[-APART, up[1], up[2] + 0.55], [APART, up[1], up[2] + 0.55]], r: 0.86, drawn: false, stand: STAND, thing: 'pair of mirrors', when: () => this.did.apart && !this.did.met && !this.busy,
-      wants: ['日', '月'], clue: { at: [0, SILL, BACK + 1], name: 'door' },
+      wants: ['日', '月'], melt: 'ink', clue: { at: [0, SILL, BACK + 1], name: 'door' },
       makes: { 明: async (a) => { await this.bright(); a.ring.solved(); } },
       put: (sign, ring) => { const [a, b] = ring.hollows.save.in; if (a && b) return; if (sign === '日' && this.real !== 'day') void this.turn('day'); else if (sign === '月' && this.real !== 'night') void this.turn('night'); },
       other: (sign, made) => (made ? false : this.twice(sign)),
