@@ -29,8 +29,13 @@ export interface PartDef {
   bright?: number;    // pads and strings 0..1
   damp?: number;      // bells: shorten
   hot?: number;       // dB more or less at full intensity
+  tag?: string;       // plays only when the mood names it: 'spring+winter'
+  folk?: boolean;     // a tune that people bring note by note: only the first n of every eight notes sound (see Orchestra.folk)
 }
-export interface Section { bars?: number; ch?: string; tempo?: number; rit?: number; p: Record<string, string> }
+export interface Section {
+  bars?: number; ch?: string; tempo?: number; rit?: number; p: Record<string, string>;
+  own?: Record<string, [lag: number, pace: number]>; // players who are not listening to the others: how many beats late, how much slower
+}
 export interface Theme {
   bpm: number; beats: number; key: string; scale: string; space: SpaceId; gain: number;
   wind: WindTone & { void: number; full: number };
@@ -38,7 +43,8 @@ export interface Theme {
   sec: Record<string, Section>;
   form: string;                      // the order of sections, for ever
   void?: string;                     // what is played while no word has come back
-  moods?: Record<string, string>;    // other forms that a scene can ask for (day/night, the seasons)
+  moods?: Record<string, string>;    // other forms that a scene can ask for (day/night)
+  stages?: [layers: number, form: string][]; // the form itself may change with what has come back; ascending
   swing?: number;                    // 0 straight … 0.33 triplets: how late the off-beat half comes
   human?: number;                    // 1 people, 0 machines
 }
@@ -72,7 +78,7 @@ class Body {
 
 /** Levels that make every instrument about equally loud when its part says 0 dB (measured: tools/audio-check.mjs --ref). */
 const REF: Record<string, number> = {
-  koto: -3.5, finger: -4, bass: -3.8, shami: 1.4, shaku: -9.8, bue: -9.8, bonsho: 7, rin: 3.4, furin: 3.2, celesta: 2.5, box: 1.5, wood: 7, jar: 4.9, kane: 6.5, sho: 4.3, paper: -4.6, warm: 0.6, bow: -5,
+  koto: -3.5, finger: -4, bass: -3.8, shami: 1.4, shaku: -9.8, bue: -9.8, bonsho: 7, rin: 3.4, furin: 3.2, celesta: 2.5, box: 1.5, wood: 7, ishi: 4, jar: 4.9, kane: 6.5, sho: 4.3, paper: -4.6, warm: 0.6, bow: -5,
   taiko: 0, taikoSoft: 0.5, rim: 5, shime: 4.5, tsuzumi: -1, mokugyo: 2.5, mokuHi: 3, block: 4, hyoshigi: 1, suzu: 2.5, suzuLong: 2, brush: 5, drop: 1, frog: 5,
 };
 
@@ -83,7 +89,7 @@ class Strip {
   on = false; level = 0; readonly kind: 'pluck' | 'flute' | 'bell' | 'pad' | 'drum';
   private pv: PluckVoice[] = []; private bv: ModalVoice[] = []; private fl?: Flute; private pd?: Pad; private shots: Shot[] = []; private take = 0; private body?: Body;
   private m = new Float32Array(BLOCK); private l = new Float32Array(BLOCK); private r = new Float32Array(BLOCK); private gl: number; private gr: number; private sd: number; private base: number; private idle = 9e9;
-  readonly def: PartDef; private sr: number; private rng: Rng; private rack: Rack; private name: string; heat = 1; private hpL: Biquad; private hpR: Biquad;
+  readonly def: PartDef; private sr: number; private rng: Rng; private rack: Rack; private name: string; heat = 1; private now = 1; private hpL: Biquad; private hpR: Biquad;
   constructor(def: PartDef, sr: number, rng: Rng, rack: Rack) {
     this.def = def; this.sr = sr; this.rng = new Rng(rng.i(1e9)); this.rack = rack; const id = def.in; this.name = id;
     this.kind = id.startsWith('drum:') ? 'drum' : id in TONES ? 'pluck' : id in FLUTES ? 'flute' : id in BELLS ? 'bell' : 'pad';
@@ -129,21 +135,21 @@ class Strip {
       }
     }
     this.idle = live ? 0 : this.idle + 1; this.hpL.run(l, 0, n); this.hpR.run(r, 0, n);
-    const g = this.base * this.heat, a = this.gl * g, b = this.gr * g, s = this.sd; let pk = 0;
-    for (let i = 0; i < n; i++) { const x = l[i] * a, y = r[i] * b; dl[i] += x; dr[i] += y; sl[i] += x * s; sr[i] += y * s; if (x > pk) pk = x; }
+    const h0 = this.now, h1 = (this.now += (this.heat - h0) * 0.012), dh = (h1 - h0) / n, a = this.gl * this.base, b = this.gr * this.base, s = this.sd; let pk = 0, h = h0;
+    for (let i = 0; i < n; i++) { h += dh; const x = l[i] * a * h, y = r[i] * b * h; dl[i] += x; dr[i] += y; sl[i] += x * s; sr[i] += y * s; if (x > pk) pk = x; }
     this.level = pk;
   }
 }
 
 export class Orchestra {
   readonly theme: Theme; private sr: number; private rng: Rng; private strips: Record<string, Strip> = {}; private chords: Record<string, Chord> = {}; private scale: number[];
-  private q: Go[] = []; private qi = 0; private pos = 0; private secStart = 0; private secName = ''; private nextBar = 0; private bars: number[] = []; private bar = 0; private form: string[] = []; private fi = -1; private mode = ''; private want: string; private nLay: number; private heat = 0.5; private wind: Wind; private wl = new Float32Array(BLOCK); private wr = new Float32Array(BLOCK); private wg = 0; private passes: Record<string, number> = {};
+  private q: Go[] = []; private qi = 0; private pos = 0; private secStart = 0; private secName = ''; private nextBar = 0; private bars: number[] = []; private bar = 0; private form: string[] = []; private fi = -1; private mode = ''; private want = ''; private near = ''; private tags = new Set<string>(); private nFolk = 8; private nLay: number; private heat = 0.5; private wind: Wind; private wl = new Float32Array(BLOCK); private wr = new Float32Array(BLOCK); private wg = 0; private passes: Record<string, number> = {};
   /** What is playing, for tools and tests. */
   log?: (t: number, what: string) => void;
   onNote?: (t: number, part: string, m: number, d: number, v: number) => void;
 
-  constructor(theme: Theme, sr: number, rack: Rack, o: { seed?: number; layers?: number; mood?: string; start?: number } = {}) {
-    this.theme = theme; this.sr = sr; this.rng = new Rng((o.seed ?? 1) * 7919 + 17); this.nLay = o.layers ?? 99; this.want = o.mood ?? '';
+  constructor(theme: Theme, sr: number, rack: Rack, o: { seed?: number; layers?: number; mood?: string; start?: number; folk?: number } = {}) {
+    this.theme = theme; this.sr = sr; this.rng = new Rng((o.seed ?? 1) * 7919 + 17); this.nLay = o.layers ?? 99; this.mood(o.mood ?? ''); this.nFolk = o.folk ?? 8;
     this.scale = theme.scale.split(' ').map((x) => pitch(x + '4')[0] % 12);
     for (const [k, v] of Object.entries(theme.chords)) this.chords[k] = chord(v);
     for (const [k, d] of Object.entries(theme.parts)) this.strips[k] = new Strip(d, sr, this.rng, rack);
@@ -151,15 +157,19 @@ export class Orchestra {
   }
 
   layers(n: number): void { this.nLay = n; }
-  mood(m: string): void { this.want = m; }
+  /** One mood, or several joined with +. near: the one the player stands closest to; the others move into the background. */
+  mood(m: string, near = ''): void { this.want = m; this.near = near; this.tags = new Set(m.split('+').filter(Boolean)); }
+  /** How many people have given their note to the tune of the act (0..8). */
+  folk(n: number): void { this.nFolk = n; }
   intensity(x: number): void { this.heat = clamp(x, 0, 1); }
-  private plan(): string { return this.nLay <= 0 && this.theme.void ? '~void' : this.want && this.theme.moods?.[this.want] ? this.want : ''; }
-  private active(d: PartDef): boolean { return this.nLay >= d.lay && this.nLay <= (d.until ?? 999); }
+  private plan(): string { const { theme: t, nLay: n } = this; if (n <= 0 && t.void) return '~void'; if (this.want && t.moods?.[this.want]) return this.want; let k = -1; t.stages?.forEach(([min], i) => { if (n >= min) k = i; }); return k < 0 ? '' : '~' + k; }
+  private formOf(plan: string): string { const t = this.theme; return plan === '~void' ? t.void! : plan === '' ? t.form : plan[0] === '~' ? t.stages![+plan.slice(1)][1] : t.moods![plan]; }
+  private active(d: PartDef): boolean { return this.nLay >= d.lay && this.nLay <= (d.until ?? 999) && (!d.tag || !this.tags.size || this.tags.has(d.tag)); }
 
   /** Compile the section that starts at secStart into timed notes. */
   private begin(): void {
     const { theme: th, sr, rng } = this, plan = this.plan();
-    if (this.fi < 0 || plan !== this.mode) { this.mode = plan; this.form = (plan === '~void' ? th.void! : plan ? th.moods![plan] : th.form).trim().split(/\s+/); this.fi = 0; } else this.fi = (this.fi + 1) % this.form.length;
+    if (this.fi < 0 || plan !== this.mode) { this.mode = plan; this.form = this.formOf(plan).trim().split(/\s+/); this.fi = 0; } else this.fi = (this.fi + 1) % this.form.length;
     const name = this.form[this.fi], sec = th.sec[name]; if (!sec) throw new Error(`no section ${name}`); this.secName = name;
     const pass = (this.passes[name] = (this.passes[name] ?? 0) + 1), B = th.beats, scored = Object.values(sec.p).filter((t) => t[0] !== '@' && t.includes('|') && !/^[Xxo,.\s|/]+$/.test(t)), bars = sec.bars ?? (sec.ch ? length(sec.ch) : length(scored[0]));
     const spb = 60 / (th.bpm * (sec.tempo ?? 1)), T = bars * B, rit = sec.rit ?? 0.05, rb = Math.min(T, B * 1.5), human = th.human ?? 1, sw = th.swing ?? 0;
@@ -175,7 +185,9 @@ export class Orchestra {
         const [, id, vol] = /^@(\S+)\s*(\S*)$/.exec(text)!, vel = vol ? { pp: 0.32, p: 0.43, mp: 0.55, mf: 0.67, f: 0.8 }[vol]! : 0.55; pat = true;
         if (id === 'pad') ev = held(ch, vel); else { const ps = th.pats[id]; if (!ps) throw new Error(`${w}: no pattern ${id}`); ev = pattern(ps, ch, bars, B, id.startsWith('b_') ? 'bass' : 'str', vel, (b, n) => (n < 3 ? (b + pass) % n : (b % 4 === 3 ? n - 1 : rng.i(n - 1)))); }
       } else ev = parse(text.replace(/^=/, ''), B, this.scale, w);
+      const own = sec.own?.[part]; if (own) { ev = ev.map((e) => ({ ...e, b: (e.b * own[1] + own[0]) % T, d: e.d * own[1] })).sort((x, y) => x.b - y.b); }
       ev.forEach((e, i) => {
+        if (d.folk && i % 8 >= this.nFolk) return;
         const j = human * (s.kind === 'drum' ? 0.004 : s.kind === 'pad' ? 0.02 : 0.0075) * rng.g(), strong = e.b % B < 1e-6 ? 0.045 : (e.b * 2) % 1 > 1e-6 ? -0.05 : 0, arch = s.kind === 'drum' || pat ? 0 : 0.05 * Math.sin((Math.PI * (e.b % (4 * B))) / (4 * B));
         const t = Math.max(0, at(e.b) + j + (d.late ?? 0) / 1000 + e.roll * (s.kind === 'pluck' ? 0.017 + 0.006 * rng.u() : s.kind === 'bell' ? 0.012 : 0)), dur = at(Math.min(T, e.b + e.d)) - at(e.b) + Math.max(0, e.b + e.d - T) * spb;
         let ring = 99; // strings ring on, unless what follows would rub against them
@@ -198,7 +210,7 @@ export class Orchestra {
     if (end || (this.bar > 0 && this.plan() !== this.mode)) { const t = this.bars[this.bar]; this.q = this.q.slice(this.qi).filter((e) => e.t < t); this.qi = 0; this.secStart = t; this.begin(); }
     const now = this.bars[this.bar];
     for (const k in this.strips) {
-      const s = this.strips[k], a = this.active(s.def); s.heat = db((s.def.hot ?? 0) * (this.heat - 0.5) * 2);
+      const s = this.strips[k], a = this.active(s.def); s.heat = db((s.def.hot ?? 0) * (this.heat - 0.5) * 2 - (s.def.tag && this.near && s.def.tag !== this.near ? 8 : 0));
       if (a && !s.on && s.kind === 'pad') for (const e of this.q) if (e.s === s && e.t < now && e.t + e.d * this.sr > now + this.sr) { const c = { ...e, t: now, d: e.d - (now - e.t) / this.sr }; s.play(c, 0); }
       if (!a && s.on) s.leave(); s.on = a;
     }

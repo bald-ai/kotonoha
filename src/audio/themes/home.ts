@@ -27,6 +27,7 @@ const parts: Theme['parts'] = {
   box: { in: 'box', lay: 1, vol: -4.5, pan: 0.05, send: -7 }, pad: { in: 'warm', lay: 1, vol: -8, send: -8, swell: 1.8 }, air: { in: 'paper', lay: 2, vol: -13, send: -8, swell: 2 },
   koto: { in: 'finger', lay: 2, vol: -5, pan: -0.25, send: -8 }, bass: { in: 'bass', lay: 3, vol: -4, send: -14 }, rin: { in: 'rin', lay: 1, vol: -10, pan: 0.3, send: -5 },
   mel: { in: 'shaku', lay: 4, vol: -3, pan: 0.08, send: -6, late: 14 }, hi: { in: 'koto', lay: 5, vol: -5, pan: 0.28, send: -7 }, suzu: { in: 'drum:suzu', lay: 5, vol: -17, pan: 0.4, send: -7 }, cel: { in: 'celesta', lay: 5, vol: -9, pan: -0.3, send: -5 },
+  soloA: { in: 'koto', lay: 1, vol: -7, pan: -0.05, send: -8, soft: 0.5 },
   bow: { in: 'bow', lay: 6, vol: -10, send: -7, swell: 1.7, bright: 0.4 }, sing: { in: 'bow', lay: 6, vol: -10, send: -6, swell: 0.35, bright: 0.55 }, taiko: { in: 'drum:taiko', lay: 6, vol: -9, send: -8 }, chime: { in: 'furin', lay: 5, vol: -13, pan: 0.4, send: -5 },
   stone: { in: 'koto', lay: 1, vol: -4, pan: -0.35, send: -9 }, stoneB: { in: 'drum:mokugyo', lay: 3, vol: -12, pan: -0.4, send: -10 }, water: { in: 'shaku', lay: 2, vol: -4, send: -6 }, waterD: { in: 'drum:drop', lay: 3, vol: -12, pan: 0.1, send: -6 }, lamp: { in: 'box', lay: 3, vol: -5, pan: 0.35, send: -8 }, shami: { in: 'shami', lay: 4, vol: -7, pan: 0.2, send: -12 }, brush: { in: 'drum:brush', lay: 4, vol: -15, pan: -0.2, send: -14 }, soft: { in: 'drum:taikoSoft', lay: 4, vol: -8, send: -14 },
 };
@@ -65,9 +66,17 @@ const word: Record<string, Section> = {
 export const letter: Theme = { bpm: 64, beats: 3, key: 'D major', scale: 'D E F# A B', space: 'hall', gain: 0, chords, pats, parts, wind: { ...wind, tune: [62, 69], void: 0.3, full: 0.1 }, sec: word, form: 'LA LB LC LA LC', void: 'LV', };
 word.LV = { p: { void: 'p D5 A5 B5 | -:3 | -:3 | -:3 |' } };
 
-// ---- credits: everyone walks home together ----
+// ---- credits: one player, the letter once more ----
+word.CS = { ch: SONG, tempo: 0.92, rit: 0.16, p: { hi: 'mf -:2 D4 | A4:2 B4 | F#4:2 E4 | B3:2 D4 | E4%:2 D4 | A4:2 B4 | D5:2 B4 | A4 F#4 E4 | F#4%:2 F#4 | F#5:2 E5 | D5:2 C#5 | B4:2 A4 | F#4:2 D4 | G4%:2 F#4 | E4:2 D4 | A4:2 B4 | F#4:2 E4 | D4%:3 | {D4..D6}:3 |', soloA: '@drop p', bass: '@b_w p' } };
+word.CR = { ch: 'D9 | D9 | G9 | G9 | D9 | D9 | As | D9 |', tempo: 0.8, rit: 0.1, p: { hi: 'p -:3 | - D5 A5 | B5%:3 | -:3 | - A4 D5 | F#5%:3 | E5:2 B4 | D5*:3 |', soloA: 'p D3 A3 -:1 | -:3 | G3 B3 -:1 | -:3 | D3 A3 -:1 | -:3 | A3 E4 -:1 | -:3 |', bass: '@b_w pp' } };
+export const credits: Theme = { ...letter, bpm: 62, space: 'room', form: 'CS CR', void: undefined, wind: { ...wind, tune: [62, 69], void: 0.12, full: 0.06 }, parts: { ...parts, hi: { ...parts.hi, lay: 1, vol: -2, pan: 0.05, send: -8 }, bass: { ...parts.bass, lay: 1, vol: -6 } } };
+/** The room behind the window: a few notes, then a long while nothing. */
+word.HA = { ch: 'D9 | D9 | D9 | D9 | G9 | G9 | G9 | G9 | Em | Em | As | As | D9 | D9 | D9 | D9 |', tempo: 0.82, rit: 0.02, p: { hi: 'p D5 A5 B5 | F#5%:3 | -:3 | -:3 | -:3 | B4:2 D5 | E5%:3 | -:3 | -:3 | -:3 | A4:2 B4 | D5%:3 | -:3 | -:3 | -:3 | -:3 |', pad: '@pad pp', box: 'pp -:3 | -:3 | -:3 | -:1.5 A6:.5 F#6:.5 D6:.5 | -:3 | -:3 | -:3 | -:3 | -:1.5 B6:.5 F#6:.5 D6:.5 | -:3 | -:3 | -:3 | -:1.5 D6:.5 F#6:.5 A6:.5 | -:3 | -:3 | -:3 |' } };
+export const home: Theme = { ...credits, form: 'HA CR HA CS', parts: { ...credits.parts, hi: { ...parts.hi, lay: 1, vol: -4, send: -7 } } };
+
+// ---- everyone walks home together ----
 const QD = 'D | Bm | Gt | A9 | DF | G9 | Et:2 As:2 | D |';
-export const credits: Theme = { ...letter, bpm: 80, beats: 4, space: 'valley', form: 'CA CB CQ CC CB CQ', void: undefined, sec: {
+export const band: Theme = { ...letter, bpm: 80, beats: 4, space: 'valley', form: 'CA CB CQ CC CB CQ', void: undefined, sec: {
   CA: { ch: 'D | Bm | G | As | DF | G9 | Et:2 A7:2 | D |', p: { mel: 'mf (D5 A5:2 B5) | (F#5:3 E5) | (B4:2 D5:2) | E5%:3 D5 | (A5:2 B5:2) | (D6:2 B5:2) | (A5 F#5 E5:2) | F#5%:3 - |', koto: '@walk', pad: '@pad', bass: '@b_step', stoneB: 'x...,...o...,...', soft: 'x.......o.......', brush: '..o...o...o...o.', box: 'p -:4 | -:4 | -:4 | -:1.5 E5:.5 A5:.5 B5:.5 E6 | -:4 | -:4 | -:4 | -:1.5 F#5:.5 A5:.5 D6:.5 F#6 |' } },
   CB: { ch: 'G9 | A9 | Fm | Bm | Et | A7 | DF:2 G:1 Gm:1 | D |', rit: 0.07, p: { mel: 'mf (F#5:3 E5) | (D5:2 C#5:2) | (B4:2 A4:2) | F#4%:3 - | (G4:2 B4 D5) | (E5:2 A4:2) | (A4 B4 F#4 E4) | D4%:3 - |', cel: 'mp F#6:3 E6 | D6:2 C#6:2 | B5:2 A5:2 | F#5:4 | G5:2 B5 D6 | E6:2 A5:2 | A5 B5 F#5 E5 | D5:4 |', koto: '@walk', pad: '@pad', bow: '@pad p', bass: '@b_step', shami: '@bon', stoneB: 'x...,...o...,...', soft: 'x.......o...o...', suzu: 'o...x...o...x...', brush: '..o...o...o...o.' } },
   CQ: { ch: QD, p: { stone: three.stone, water: three.water, lamp: three.lamp, shami: '@bon', koto: '@walk p', pad: '@pad', bow: '@pad p', bass: '@b_step', stoneB: 'x...,...o...,...', soft: 'x.......o...o...', waterD: '....o... / ........ / ......o. / ........', suzu: 'o...x...o...x...', brush: '..o...o...o...o.' } },

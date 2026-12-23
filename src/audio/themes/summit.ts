@@ -44,21 +44,21 @@ const parts: Theme['parts'] = {
 const wind = { low: 0.5, howl: 0.55, air: 0.06, tune: [69, 76] as [number, number], speed: 0.8, void: 0.58, full: 0.2 };
 export const summit: Theme = { bpm: 58, beats: 4, key: 'D major pentatonic over A', scale: 'D E F# A B', space: 'summit', gain: 0, chords, pats, sec, wind, parts, form: 'U1 U2 UL UK U1 UL', void: 'VU VW' };
 
-// Four Seasons: one tune, and each season owns a different five notes
-const TUNE = '(F#5:1.5 E5:.5 D5 B4) | (A4%:3 B4) | (D5:1.5 E5:.5 F#5 A5) | E5%:3 - | (F#5:1.5 E5:.5 D5 E5) | (B4:2 A4 F#4) | (A4 B4 D5 F#5) | D5%:3 - |';
-const TUNE2 = '(A5:2 F#5 E5) | (F#5:1.5 A5:.5 B5:2) | (A5 F#5 E5 D5) | B4%:3 - | (D5:1.5 E5:.5 F#5 D5) | (E5:2 D5 B4) | (A4 B4 D5 E5) | A4%:3 - |';
-const into = (t: string, m: Record<string, string>): string => t.replace(/(F#|D|E|A|B)(\d)/g, (_, n: string, o: string) => { const x = m[n] ?? n; return n === 'B' && x[0] === 'C' ? x + (+o + 1) : x + o; });
-const SEASON: Record<string, [scale: Record<string, string>, ch: string, ch2: string, lead: string, extra: Record<string, string>]> = {
-  spring: [{}, 'D | Ea | D | A | Bm | Bm | Ea | D |', 'D | Bm | D | Ea | Bm | Ea | A | D |', 'cel', { koto: '@flow', suzu: 'o....... / ....o...' }],
-  summer: [{ E: 'F#', 'F#': 'G', B: 'C#' }, 'So | So | So | So | So | Sa | Sa | So |', 'So | So | So | Sa | So | So | Sa | So |', 'bue', { koto: '@still', shime: '..o.o.x...o.o.x. / ..o.o.x...o.oox.', moku: 'x.....o.x.......' }],
-  autumn: [{ 'F#': 'G' }, 'EA | Au | G | Em | EA | G | Em | EA |', 'EA | G | EA | Em | G | Em | Au | Au |', 'mel', { koto: '@still', moku: 'x...,...o...,...' }],
-  winter: [{ 'F#': 'F', B: 'Bb' }, 'Dm | Dm | Dm | Wa | Dm | Wb | Wg | Dm |', 'Dm | Wb | Dm | Wg | Dm | Wg | Wa | Dm |', 'box', { suzu: '................ / o...............' }],
-};
-const seasonSec: Record<string, Section> = {};
-for (const [k, [map, ch, ch2, lead, extra]] of Object.entries(SEASON)) for (const [i, t, c] of [[1, TUNE, ch], [2, TUNE2, ch2]] as const) {
-  const line = into(t, map), up = lead === 'box' || lead === 'cel' ? '' : ''; seasonSec[k + i] = { ch: c, tempo: k === 'summer' ? 1.12 : k === 'winter' ? 0.88 : 1, p: { solo: 'mp ' + line.replace(/[()]/g, ''), [lead]: 'mf ' + up + (lead === 'cel' || lead === 'box' ? line.replace(/[()%]/g, '') : line), pad: '@pad', ...(k === 'summer' || k === 'winter' ? {} : { sho: '@pad p' }), bass: '@b_long', ...extra } };
-}
-export const seasons: Theme = { ...summit, bpm: 72, form: 'spring1 spring2 summer1 summer2 autumn1 autumn2 UL winter1 winter2', void: 'VU VW', sec: { ...sec, ...seasonSec }, moods: { spring: 'spring1 spring2', summer: 'summer1 summer2', autumn: 'autumn1 autumn2', winter: 'winter1 winter2' } };
+// Four Seasons: each season is one voice of the same eight bars. The garden plays those that hang on its trees (mood 'winter+spring'), the one she stands in loudest
+// (mood's second argument). When all four are there it turns out that they were always one piece
+export const seasons: Theme = { ...summit, bpm: 84, form: 'Y1 Y2', void: 'VU VW', sec: { ...sec,
+  Y1: { ch: 'D | Ea | D | A | Bm | Bm | Ea | D |', rit: 0.03, p: { pad: '@pad', sho: '@pad p',
+    spring: 'mf F#5:1.5 E5:.5 D5 B4 | A4%:3 B4 | D5:1.5 E5:.5 F#5 A5 | E5%:3 - | F#5:1.5 E5:.5 D5 E5 | B4:2 A4 F#4 | A4 B4 D5 F#5 | D5%:3 - |', springK: '@flow p',
+    summer: "mf -:4 | - (A5:.5 B5:.5 D6 B5) | A5%:3 - | - (B5:.5 A5:.5 F#5 A5) | -:4 | - (D6:.5 B5:.5 A5 B5) | F#5%:3 - | - (A5:.5 B5:.5) D6' - |", summerD: '..o.o.x...o.o.x. / ..o.o.x...o.oox.',
+    autumn: 'mf D3:1.5 A3:.5 F#3 A3 | B3:2 A3 F#3 | D3:1.5 A3:.5 D4 A3 | B3:2 A3 E3 | B2:1.5 F#3:.5 B3 A3 | F#3:2 D3 F#3 | E3:1.5 B3:.5 A3 F#3 | D3%:3 - |', autumnD: 'x...,...o...,...',
+    winter: 'mf A6:2 F#6:2 | E6:4 | D6:2 F#6:2 | E6:4 | F#6:2 D6:2 | B5:4 | E6:2 B5:2 | A5:4 |', winterS: 'mp D3:4 | E3:4 | F#3:4 | E3:4 | D3:4 | D3:4 | E3:4 | D3:4 |', winterD: 'o............... / ................' } },
+  Y2: { ch: 'D | Bm | D | Ea | Bm | Ea | A | D |', rit: 0.05, p: { pad: '@pad', sho: '@pad p',
+    spring: 'mf A5:2 F#5 E5 | F#5:1.5 A5:.5 B5:2 | A5 F#5 E5 D5 | B4%:3 - | D5:1.5 E5:.5 F#5 D5 | E5:2 D5 B4 | A4 B4 D5 E5 | A4%:3 - |', springK: '@flow p',
+    summer: "mf (D6:.5 B5:.5 A5:3) | -:4 | - (F#5:.5 A5:.5 B5 D6) | A5%:3 - | -:4 | (B5:.5 A5:.5 B5 D6:2) | -:4 | - (E6:.5 D6:.5 B5 A5) |", summerD: '..o.o.x...o.o.x. / ..o.o.x...o.oox.',
+    autumn: 'mf D3:1.5 A3:.5 B3 A3 | B2:1.5 F#3:.5 A3 F#3 | D3:1.5 F#3:.5 A3 B3 | E3:2 B3 A3 | B2:1.5 D3:.5 F#3 A3 | E3:2 F#3 A3 | A2:1.5 E3:.5 A3 B3 | D3%:3 - |', autumnD: 'x...,...o...,...',
+    winter: 'mf F#6:4 | D6:2 B5:2 | A5:2 D6:2 | E6:4 | F#6:2 A6:2 | B5:4 | E6:2 D6:2 | A5:4 |', winterS: 'mp D3:4 | D3:4 | D3:4 | E3:4 | D3:4 | E3:4 | E3:4 | D3:4 |', winterD: 'o............... / ................' } } },
+  parts: { ...parts, pad: { ...parts.pad, lay: 1, vol: -9 }, spring: { in: 'koto', lay: 1, vol: -3, pan: 0.3, send: -7, tag: 'spring' }, springK: { in: 'finger', lay: 3, vol: -8, pan: 0.4, send: -8, tag: 'spring' }, summer: { in: 'bue', lay: 1, vol: -5, pan: 0.05, send: -7, tag: 'summer' }, summerD: { in: 'drum:shime', lay: 3, vol: -15, pan: -0.1, send: -12, tag: 'summer' },
+    autumn: { in: 'bass', lay: 1, vol: 0, pan: -0.35, send: -10, tag: 'autumn' }, autumnD: { in: 'drum:mokugyo', lay: 3, vol: -11, pan: -0.45, send: -11, tag: 'autumn' }, winter: { in: 'box', lay: 1, vol: -6, pan: -0.05, send: -4, tag: 'winter' }, winterS: { in: 'bow', lay: 1, vol: -9, send: -7, swell: 1.2, bright: 0.2, tag: 'winter' }, winterD: { in: 'drum:suzuLong', lay: 3, vol: -16, pan: 0.15, send: -6, tag: 'winter' } } };
 
 // The Steles: what goes up in the bells goes down in the bass, note for note, around E
 export const steles: Theme = { ...summit, bpm: 60, form: 'Q1 Q2 U1 Q1 UK Q2 UL', sec: { ...sec,
@@ -77,10 +77,14 @@ export const three = {
   water: 'mf (F#5:2 E5 F#5) | (A5:2 F#5:2) | (E5:2 D5 E5) | B4%:3 - | (D5:1.5 E5:.5 F#5 A5) | (B5:2 A5:2) | (F#5:2 E5 D5) | B4%:3 - |',
   lamp: 'mf F#5 A5:.5 D6:.5 - B5:.5 A5:.5 | F#5:.5 E5:.5 F#5 -:2 | G5 B5:.5 E6:.5 - D6:.5 B5:.5 | A5:.5 G5:.5 A5 -:2 | F#6:.5 E6:.5 D6 E6:.5 D6:.5 B5 | D6:.5 B5:.5 A5 B5:.5 A5:.5 F#5 | E5 F#5:.5 G5:.5 G#5:.5 A5:.5 B5 | D6:2 -:2 |',
 };
-export const elders: Theme = { ...summit, bpm: 70, form: 'E1 E2 E3 UL E3', sec: { ...sec,
+export const elders: Theme = { ...summit, bpm: 70, form: 'E3 E2 E3 E1', stages: [[1, 'EA'], [3, 'EB'], [6, 'E3 E2 E3 E1']], moods: { apart: 'EA', nearer: 'EB', together: 'E3 E2 E3 E1' }, sec: { ...sec,
+  // three people who are not speaking: each plays their own tune, in their own time, and pretends not to hear the others
+  EA: { ch: 'A | A | A | A | A | A | A | A |', p: { stone: three.stone, water: three.water, lamp: three.lamp.replace(/G#?/g, 'A'), pad: '@pad p' }, own: { water: [2.5, 1.09], lamp: [5.25, 0.92] } },
+  EB: { ch: Q, p: { stone: three.stone, water: three.water, lamp: three.lamp, pad: '@pad', sho: '@pad p', stoneB: 'x.......o.......' }, own: { water: [1, 1], lamp: [2, 1] } },
   E1: { ch: Q, p: { stone: three.stone, stoneB: 'x...,...o...,...', pad: '@pad', sho: '@pad p', bass: '@b_long', water: 'p -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:2 (E5 F#5) |', solo: 'p -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 |' } },
   E2: { ch: Q, p: { water: three.water, waterD: '....o... / ........ / ......o. / ........', koto: '@walk p', pad: '@pad', sho: '@pad p', bass: '@b_step', stone: "p -:4 | -:4 | -:4 | -:2 A3' A3' | -:4 | -:4 | -:4 | -:2 A3' E4' |", lamp: "p -:4 | -:4 | -:4 | -:2 A5':.5 G5':.5 A5' | -:4 | -:4 | -:4 | -:2 F#5' A5' |" } },
-  E3: { ch: Q, tempo: 1.03, rit: 0.08, p: { stone: three.stone, water: three.water, lamp: three.lamp, stoneB: 'x...,...o...,...', waterD: '....o... / ........ / ......o. / ........', lampS: 'o...x...o...x...', shami: '@bon', koto: '@walk p', pad: '@pad', sho: '@pad p', bow: '@pad p', bass: '@b_step', letter: 'mp D4:4 | A4:4 | B4:4 | F#4:4 | E4:4 | -:4 | -:4 | -:4 |' } } } };
+  E3: { ch: Q, tempo: 1.03, rit: 0.08, p: { stone: three.stone, water: three.water, lamp: three.lamp, stoneB: 'x...,...o...,...', waterD: '....o... / ........ / ......o. / ........', lampS: 'o...x...o...x...', shami: '@bon', koto: '@walk p', pad: '@pad', sho: '@pad p', bow: '@pad p', bass: '@b_step', letter: 'mp D4:4 | A4:4 | B4:4 | F#4:4 | E4:4 | -:4 | -:4 | -:4 |' } } },
+  parts: { ...parts, water: { ...parts.water, lay: 1 }, lamp: { ...parts.lamp, lay: 1 }, pad: { ...parts.pad, lay: 2, vol: -9 }, koto: { ...parts.koto, lay: 5 } } };
 
 // The Tree of Words: three notes, te-ga-mi, called from every side
 export const tree: Theme = { ...summit, bpm: 63, beats: 3, form: 'Z1 Z2', void: 'VZ', sec: {

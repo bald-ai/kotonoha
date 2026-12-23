@@ -33,7 +33,7 @@ const dur = (s: string | undefined): number => (s ? +s : 1);
 export function parse(text: string, beats: number, scale: number[], where = ''): Ev[] {
   const out: Ev[] = []; let t = 0, bar = 0, v = DYN.mf, slur = false, first = true;
   for (const tok of text.match(/\[[^\]]*\]\S*|\{[^}]*\}\S*|[()|]|[^\s()|]+/g) ?? []) {
-    if (tok === '|') { if (Math.abs(t - bar - beats) > 1e-6) throw new Error(`${where}: bar ${Math.round(bar / beats) + 1} has ${+(t - bar).toFixed(3)} beats, not ${beats}`); bar = t; continue; }
+    if (tok === '|') { if (Math.abs(t - bar - beats) > 1e-3) throw new Error(`${where}: bar ${Math.round(bar / beats) + 1} has ${+(t - bar).toFixed(3)} beats, not ${beats}`); t = bar = Math.round(t * 1000) / 1000; continue; }
     if (tok === '(') { slur = true; first = true; continue; }
     if (tok === ')') { slur = false; continue; }
     if (tok in DYN) { v = DYN[tok]; continue; }
@@ -47,7 +47,7 @@ export function parse(text: string, beats: number, scale: number[], where = ''):
     }
     const [m, a] = pitch(head); out.push({ b: t, d, m, v, a, tie: slur && !first, end: false, roll: 0 }); t += d; first = false;
   }
-  if (Math.abs(t - bar) > 1e-6) throw new Error(`${where}: does not end with a bar line`);
+  if (Math.abs(t - bar) > 1e-3) throw new Error(`${where}: does not end with a bar line`);
   for (let i = 0; i < out.length; i++) { const n = out[i + 1]; out[i].end = !n || n.b > out[i].b + out[i].d + 0.24; }
   return out;
 }

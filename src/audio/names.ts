@@ -4,30 +4,46 @@
 export const SCENES = [
   'title', 'prologue',
   'trailhead', 'shrine', 'grove', 'terraces', 'gate',
-  'ferry', 'pools', 'theatre', 'garden',
+  'ferry', 'pools', 'theatre', 'garden', 'finale',
   'cablecar', 'shops', 'robot', 'market',
   'seasons', 'steles', 'elders', 'tree',
-  'letter', 'credits',
+  'letter', 'credits', 'home', 'band',
 ] as const;
 export type SceneMusic = (typeof SCENES)[number];
 
 /** Short pieces of music in the key of the place, over the running theme (which steps back for them). */
 export const CUES = [
+  // ---- everywhere, in the key and the instruments of the act ----
   'found',      // picked up a leaf / a first clue
   'word',       // a word is restored: the next note of a rising phrase, every time one higher (starts again after 'solved' and in a new place)
   'solved',     // the whole set is right: the phrase lands, bell, koto run
   'tegami',     // somebody says "te-ga-mi": three notes, always the same three, in the instruments of the act
   'fox',        // the same three notes, small and quick: the fox shows itself
-  'act',        // title card of an act: clappers, drum, the act's tune in a nutshell
-  'wind',       // prologue: the wind takes the letter, then every sign and colour (14 s, then nothing)
+  'act',        // title card of an act: clappers, drum, the act's tune in a nutshell (10 to 17 s)
   'secret',     // a hidden extra, a joke found
-  'colour',     // a big flood of colour (use with sfx 'flood')
-  'fold',       // the page folds itself: ear, ear, nose, tail
-  'treelight',  // the Christmas tree lights up
-  'name',       // her name rises out of the blank envelope
+  'colour',     // a big flood of colour, 6 s (use with sfx 'flood')
+  // ---- the great moments, timed second by second as in docs/acts ----
+  'gather',     // prologue P4: lights go out, slow drum, wind rising, up to 11 s; 'wind' cuts it off
+  'wind',       // prologue P6: 0.3 it hits, 0.6 signs fly, 1.0-3.4 the colour goes, 3.6 stillness and one glass note, then nothing
+  'fold',       // the page folds itself: ear, ear, nose, tail (0, 0.5, 1.0, 1.55 s)
+  'onetree',    // I-1: creak, climbing plucked notes, 2.0 the first full chord, 2.6 the root, 4.5 leaves
+  'forest',     // I-3: 0.5 three struck notes, 1.2 the biggest drum, every string climbs, 4.2 one long chord
+  'ride',       // I-4: drums for the tub, 3 s
+  'almost',     // I-4: one flute, small water; the tune stops one note before its end (9 s)
+  'dear',       // I-4: 好, the note that was missing
+  'steps',      // I-5: the gate walks; booms at 0.8 2.0 3.6 4.8 6.0 7.2, the stone tune whole, stops at 11
+  'deep',       // II-1: the eye of the turtle, one very low note, bell and breath
+  'moon',       // II-F: "tsuki ga kirei desu ne", five notes on a flute
+  'scale',      // III-4: a scale that forgets to stop, 6 s, for the bulbs running up the tree
+  'treelight',  // III-4: the star: everybody at once, 10 s
+  'name',       // her name rises: the first line of the letter, slowly, with the light on (15 s)
+  'shrink',     // IV-2: the world shrinks, a gong slides up into a plink at 2.5 s
+  'climb',      // IV-2: rumble and one long bowed note rising, 3.2 s the lantern mountain
+  'sunrise',    // IV-2: 0.8 s nothing, the big bell, then a bar of stone (4 s), river (6.4 s), lanterns (9.5 s) as they light up
   'twist',      // 手紙 てがみ テガミ: all three peoples say it together for the first time
-  'unfold',     // tail, nose, ear, ear: the fox is a letter again
+  'unfold',     // tail, nose, ear, ear (0, 0.8, 1.6, 2.4 s): the fox is a letter again
   'delivered',  // the three notes, and at last the fourth
+  'whole',      // the light walks over all twelve lines: the whole letter in five seconds
 ] as const;
 export type Cue = (typeof CUES)[number];
 
@@ -52,6 +68,9 @@ export const SFX = [
   'snowfall', 'hush',
   // Lantern town
   'switch', 'lever', 'ding', 'cabledoor', 'beep', 'whirr', 'clank', 'coin', 'sparkle', 'rocket', 'ornament', 'snore', 'bark',
+  // big and small things the acts asked for
+  'purr', 'pebbles', 'cork', 'giantstep', 'heart', 'knock', 'donn', 'wring', 'honk', 'breathe', 'hiccup', 'crow', 'screw', 'buzz', 'relay', 'bump', 'peel', 'icecrack', 'tray', 'scorch',
+  'whistle', 'letters', 'melt', 'chip', 'plank', 'laugh', 'pen', 'gong', 'creak', 'tub', 'leaves', 'wings',
   // jokes
   'pof', 'boing', 'pon', 'quack', 'whoosh',
 ] as const;
@@ -60,7 +79,7 @@ export type Ground = 'stone' | 'wood' | 'grass' | 'snow' | 'water' | 'leaves' | 
 export type Voice = 'stone' | 'river' | 'lantern' | 'robot' | 'frog' | 'fox' | 'gate' | 'child';
 
 /** Sounds that stay on until they are turned down again. */
-export const LOOPS = ['wind', 'river', 'rain', 'fire', 'insects', 'crowd', 'cablecar', 'snow', 'waterfall'] as const;
+export const LOOPS = ['wind', 'river', 'rain', 'fire', 'insects', 'crowd', 'cablecar', 'snow', 'waterfall', 'cicadas', 'frogs', 'generator', 'neon', 'clock', 'heart'] as const;
 export type Loop = (typeof LOOPS)[number];
 
 export interface SfxOpts {

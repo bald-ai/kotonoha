@@ -50,7 +50,7 @@ const parts: Theme['parts'] = {
   shami: { in: 'shami', lay: 3, vol: -6, pan: -0.25, send: -14 }, wood: { in: 'wood', lay: 1, vol: -5, pan: 0.2, send: -12 }, tin: { in: 'kane', lay: 5, vol: -11, pan: 0.4, send: -10, damp: 0.35 }, kane: { in: 'drum:rim', lay: 5, vol: -12, pan: 0.35, send: -12 },
 };
 const wind = { low: 0.3, howl: 0.36, air: 0.05, tune: [64, 69] as [number, number], speed: 0.9, void: 0.45, full: 0.1 };
-export const lantern: Theme = { bpm: 104, beats: 4, swing: 0.2, key: 'A major pentatonic', scale: 'A B C# E F#', space: 'snow', gain: 0, chords, pats, sec, wind, parts, form: 'L1 L2 L1 LX LK L1 L2 LX', void: 'VL VM' };
+export const lantern: Theme = { bpm: 96, beats: 4, swing: 0.26, key: 'A major pentatonic', scale: 'A B C# E F#', space: 'snow', gain: 0, chords, pats, sec, wind, parts, form: 'L1 L2 L1 LX LK L1 L2 LX', void: 'VL VM' };
 
 // The cable car: a bass that climbs a whole octave, one step a bar, and then finds itself at the bottom again
 export const cablecar: Theme = { ...lantern, bpm: 116, swing: 0, human: 0.6, form: 'C1 C1 C2 C3 C1 C2', sec: { ...sec,
@@ -63,17 +63,20 @@ export const cablecar: Theme = { ...lantern, bpm: 116, swing: 0, human: 0.6, for
   C3: { ch: 'D | D | AC | AC | D | D | Dm | E |', p: {
     solo: 'mp F#5:4 | A5:3 C#6 | E5:4 | A5:3 B5 | F#5:4 | A5:2 D6 C#6 | B5:2 A5 F5 | E5:4 |', box: 'mp F#5:4 | A5:3 C#6 | E5:4 | A5:3 B5 | F#5:4 | A5:2 D6 C#6 | B5:2 A5 F5 | E5:4 |', mel: 'mp (D5:3 E5) | F#5%:3 - | (C#5:3 B4) | A4%:3 - | (D5:3 E5) | (F#5:2 A5:2) | (F5%:3 D5) | B4%:3 - |', koto: '@pah', pad: '@pad', bass: '@b_long', suzu: '....o.......o...' } } } };
 
-// The robot: ro-bo-(t)-to is said in four beats and the third one is silent, so everything here goes two notes, a hole, one note. People join, and it learns to sing
-export const robot: Theme = { ...lantern, bpm: 100, swing: 0, human: 0.12, space: 'room', form: 'R1 R2 R1 R3 R2', void: 'VR', sec: { ...sec,
-  R1: { ch: 'A | A | D | D | Bm | E | A | A |', rit: 0, p: {
+// The robot: ro-bo-(t)-to is said in four beats and the third one is silent, so everything here goes two notes, a hole, one note. In the white state there is no
+// sound at all. Then a heart starts, do-ki do-ki, and it is the drum of the piece; the machine plays exactly on the beat, the people do not, and it learns to sing
+const HEART = 'x.o.x.o.x.o.x.o.';
+export const robot: Theme = { ...lantern, bpm: 76, swing: 0, human: 0.12, space: 'room', form: 'R1 R2 R1 R3 R2', void: 'VR', wind: { ...wind, void: 0, full: 0.08 }, sec: { ...sec,
+  R1: { ch: 'A | A | D | D | Bm | E | A | A |', rit: 0, p: { heart: HEART,
     wood: "mf C#5' E5' - A5' | -:4 | D5' F#5' - A5' | -:4 | B4' D5' - F#5' | E5' G#5' - B5' | A5' E5' - C#5' | A4' -:3 |", box: "mp -:4 | C#6':.5 C#6':.5 - E6' - | -:4 | D6':.5 D6':.5 - F#6' - | -:3 B5' | -:3 E6' | -:3 A5' | - C#6':.5 E6':.5 A6' - |",
     shami: '@bot', bass: '@b_bot', pad: '@pad p', block: 'x.......x...x... / ..x...x...x.x...', tin: "=mp - E6' - - | - - E6' - | - F#6' - - | - - F#6' - | - D6' - - | - B5' - - | - E6' - - | A5' -:3 |", brush: '..o...o...o...o.', kane: 'x...x.......x...' } },
-  R2: { ch: 'Fm | D | Ax | Bm | Fm | D | Bm:2 E:2 | A |', rit: 0.03, p: {
+  R2: { ch: 'Fm | D | Ax | Bm | Fm | D | Bm:2 E:2 | A |', rit: 0.03, p: { heart: HEART,
     wood: "mp A4' C#5' - F#5' | A4' D5' - F#5' | A4' B4' - E5' | F#4' B4' - D5' | A4' C#5' - F#5' | A4' D5' - F#5' | B4' D5' G#4' B4' | A4' -:3 |", mel: 'mf (C#5:2 E5:2) | F#5%:3 E5 | (B4:2 C#5 E5) | F#5%:3 - | (C#5:2 E5:2) | (F#5:2 A5:2) | (F#5 E5 D5 B4) | A4%:3 - |',
     box: "mp -:3 C#6' | -:3 D6' | -:3 E6' | -:3 B5' | -:3 C#6' | -:3 A5' | -:4 | - C#6':.5 E6':.5 A6' - |", shami: '@bot', bass: '@b_bot', pad: '@pad', block: 'x.......x...x... / ..x...x...x.x...', brush: '..o...o...o...o.', kane: 'x...x.......x...', letter: 'mp F#6:2 E6:2 | -:4 | D6:2 C#6:2 | B5:2 A5:2 | F#5:4 | -:4 | -:4 | -:4 |' } },
-  R3: { ch: 'A5 | FG | A5 | FG | D | B7 | Es | E |', rit: 0.03, p: { wood: "p E5' A5' - B5' | -:4 | E5' A5' - C#6' | -:4 | F#5' A5' - D6' | D#5' F#5' - A5' | E5':.5 F#5':.5 A5' B5' - | E5' G#5' - B5' |", box: "p -:4 | E6' A6' - B6' | -:4 | E6' A6' - C#7' | -:4 | -:4 | -:2 - B5' | - B5':.5 D6':.5 E6' - |",
+  R3: { ch: 'A5 | FG | A5 | FG | D | B7 | Es | E |', rit: 0.03, p: { heart: HEART, wood: "p E5' A5' - B5' | -:4 | E5' A5' - C#6' | -:4 | F#5' A5' - D6' | D#5' F#5' - A5' | E5':.5 F#5':.5 A5' B5' - | E5' G#5' - B5' |", box: "p -:4 | E6' A6' - B6' | -:4 | E6' A6' - C#7' | -:4 | -:4 | -:2 - B5' | - B5':.5 D6':.5 E6' - |",
     mel: 'mp -:4 | -:4 | -:4 | -:4 | (A4:2 D5:2) | (C#5:2 B4:2) | (B4:2 D5:2) | B4%:3 - |', tin: "=p - B5' - E6' | -:4 | - B5' - E6' | -:4 | -:4 | -:4 | -:4 | -:4 |", pad: '@pad p', bass: '@b_long p', brush: '..o.......o.....' } },
-  VR: { p: { void: "mp C#5' E5' - A5' | -:4 | -:4 | -:4 | C#5' E5' - - | -:4 | -:4 | C#5' -:3 | -:4 | -:4 |" } } } };
+  VR: { bars: 2, p: {} } },
+  parts: { ...parts, heart: { in: 'drum:heart', lay: 1, vol: -2, send: -18 }, wood: { ...parts.wood, lay: 2 }, box: { ...parts.box, lay: 3 }, pad: { ...parts.pad, lay: 2 } } };
 
 // The Christmas market: a waltz on a bass that comes down the stairs, bells in the snow, and at the turn the letter's third line, almost in the open
 export const market: Theme = { ...lantern, bpm: 112, beats: 3, swing: 0, form: 'X1 X2 X1 X3 X2', void: 'VX', sec: {
