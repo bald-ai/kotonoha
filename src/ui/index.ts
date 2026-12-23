@@ -67,8 +67,10 @@ export class Ui implements UiPort {
     app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown }));
   }
   private woke = false; private night = false; private shown = false;
+  /** Something else has the picture: a cutscene, a card, a page. No slips next to things then. */
+  private quiet = false;
   private get busy(): boolean { return this.menu.open || this.book.open || this.front.open || this.desk.full.childElementCount > 0; }
-  private watch(): void { const input = this.app.input; let cut = false; for (let i = 0; i < ASIDE.length; i++) if (input.holds(ASIDE[i])) cut = true; const on = this.playing && !cut; if (on !== this.shown) { this.shown = on; this.marks.show(on); } }
+  private watch(): void { const input = this.app.input; let cut = false; for (let i = 0; i < ASIDE.length; i++) if (input.holds(ASIDE[i])) cut = true; const on = this.playing && !cut, quiet = cut || this.desk.full.childElementCount > 0; if (quiet !== this.quiet) { this.quiet = quiet; if (quiet) this.teller.hover(null); } if (on !== this.shown) { this.shown = on; this.marks.show(on); } }
   private refresh(): void { this.marks.refresh(); this.watch(); }
 
   // ───────────────────────────────────────── what the game asks for (src/game/ports.ts)
@@ -79,7 +81,7 @@ export class Ui implements UiPort {
   say(at: Anchor, line: SayLine): Said { return this.speech.say(at, line); }
   narrate(text: string, o?: { hold?: number }): Promise<void> { return this.teller.narrate(text, o); }
   nudge(n: Nudge | null): void { this.teller.nudge(n); }
-  hover(c: HoverCard | null): void { this.teller.hover(c); }
+  hover(c: HoverCard | null): void { this.teller.hover(this.quiet ? null : c); }
   label(l: WordLabel): void { this.teller.label(l); }
   leafGained(leaf: LeafView, from?: Anchor): void { void this.marks.gained(leaf, from); }
   wordConfirmed(_w: BookWord): void { this.marks.confirmed(); }

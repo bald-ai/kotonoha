@@ -19,8 +19,10 @@ export class Marks {
   readonly book: HTMLButtonElement; readonly bag: HTMLButtonElement; readonly menu: HTMLButtonElement;
   constructor(private readonly desk: Desk, private readonly game: GamePort, on: { book(): void; bag(): void; menu(): void }) {
     const leaf = leafShape(2);
-    this.book = button('mark mark-book', str('book.title'), on.book, svg('0 0 100 100', `<path class="se-shade" d="${sealPath(21, 11)}"/><path class="se-ink" d="${sealPath(21, 11)}"/><path class="se-cut" d="M12 12h76v76H12z"/><g transform="translate(49 53) rotate(18) scale(.36)"><path d="${leaf.blade}" class="se-leaf"/><path d="${leaf.rib}" class="se-rib"/><path d="${leaf.veins}" class="se-vein"/><path d="${leaf.stem}" class="se-stem"/></g>`), el('i', 'mark-dot'));
-    this.bag = button('mark mark-bag', str('hud.bag'), on.bag, svg('0 0 102 92', BAG), el('i', 'mark-dot'));
+    /** Something new in it: a small golden leaf has landed on it. */
+    const fresh = (x: number, y: number, turn: number): string => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(.215)"><g class="mk-new"><path d="${leaf.rim}" class="nw-line"/><path d="${leaf.blade}" class="nw-leaf"/><path d="${leaf.rib}" class="nw-rib"/></g></g>`;
+    this.book = button('mark mark-book', str('book.title'), on.book, svg('0 0 100 100', `<path class="se-shade" d="${sealPath(21, 11)}"/><path class="se-ink" d="${sealPath(21, 11)}"/><path class="se-cut" d="M12 12h76v76H12z"/><g transform="translate(49 53) rotate(18) scale(.36)"><path d="${leaf.blade}" class="se-leaf"/><path d="${leaf.rib}" class="se-rib"/><path d="${leaf.veins}" class="se-vein"/><path d="${leaf.stem}" class="se-stem"/></g>${fresh(90, 10, 38)}`));
+    this.bag = button('mark mark-bag', str('hud.bag'), on.bag, svg('0 0 102 92', BAG + fresh(84, 18, 52)));
     this.menu = button('mark mark-menu', str('hud.menu'), on.menu, svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/>'));
     this.menu.append(el('span', 'mn-sign'));
     this.book.dataset.k = 'book'; this.bag.dataset.k = 'bag'; this.menu.dataset.k = 'menu';

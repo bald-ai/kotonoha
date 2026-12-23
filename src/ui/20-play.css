@@ -18,7 +18,7 @@
 
 /* ── nudges ── */
 .nudge{display:flex;align-items:center;gap:.9rem;padding:.7rem 1.5rem .74rem 1.1rem;font-size:var(--t2);line-height:1.26;max-width:min(27rem,88vw);opacity:0;transition:opacity .4s}
-.nudge .tell-draw{flex:none;width:4.4rem;height:3.4rem;margin:-.25rem 0}
+.nudge-text{max-width:18.500rem} .nudge .tell-draw{flex:none;width:4.4rem;height:3.4rem;margin:-.25rem 0}
 .nudge.on{opacity:1} .nudge.out{opacity:0;transition-duration:.3s}
 .nudge.free{position:absolute;left:50%;bottom:calc(6.7rem + env(safe-area-inset-bottom));translate:-50% 0}
 
@@ -89,8 +89,9 @@
 .act-sheet{position:relative;display:flex;align-items:center;gap:2.6rem;padding:2.6rem 4rem 2.7rem 3rem;max-width:92vw;opacity:0;transform:translateY(1.4rem) rotate(-1.2deg);transition:opacity .6s,transform 1.1s var(--out)}
 .on .act-sheet{opacity:1;transform:rotate(-.5deg)} .out .act-sheet{opacity:0;transform:translate(3rem,-1rem) rotate(1.5deg);transition:opacity .7s,transform .9s var(--in)}
 .act-sign{--field:linear-gradient(#c1301f 40%,#9c2316 78%,#cf6a55);padding:1.3rem 1.15rem 2.4rem;display:grid;justify-items:center;flex:none}
-.act-line,.act-title,.end-title,.end-line,.nudge-text,.narr-strip,.menu-title,.menu-goal,.cover-small,.gv-door p,.nb-empty p,.nb-caption,.fan-none,.choose-text{text-wrap:balance}
-.act-text{display:grid;gap:.7rem;max-width:26rem} .act-title{font-size:calc(3.3rem*var(--ts));line-height:1.02} .act-line{font-size:var(--t3);color:var(--sumi-2);line-height:1.3}
+/* centred lines share the width; lines that start at the left only avoid a lonely last word */
+.end-title,.end-line,.narr-strip,.gv-door p,.nb-empty p,.nb-caption,.fan-none,.choose-text{text-wrap:balance} .act-line,.act-title,.nudge-text,.menu-title,.menu-goal,.menu-foot,.cover-small,.nb-story,.nb-note,.nb-met,.page-text{text-wrap:pretty}
+.act-text{display:grid;gap:.7rem;max-width:23rem} .act-title{font-size:calc(3.3rem*var(--ts));line-height:1.02} .act-line{font-size:var(--t3);color:var(--sumi-2);line-height:1.3}
 /* what lies behind a page: the picture, darker. A sheet of its own, so that only its opacity ever changes */
 .end-card::before,.menu::before,.nb::before,.gv::before,.places::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgb(24 19 28/var(--dark,.5));opacity:0;transition:opacity .4s} .end-card.on::before,.menu.on::before,.nb.on::before,.gv.on::before,.places.on::before{opacity:1}
 .end-card{--dark:.42}
