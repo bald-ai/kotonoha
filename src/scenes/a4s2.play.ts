@@ -518,7 +518,7 @@ export class Play {
   /** False until she stands where the state says. The engine rehearses frames before that, with her at the entrance: where she is then means nothing. */
   private awake = false;
   /** She and the fox are on their feet: life begins. */
-  begin(): void { this.awake = true; this.light(0); this.aimed = -1; if (!this.done) this.aim(); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
+  begin(): void { this.awake = true; this.light(0); this.aimed = -1; if (!this.done) this.aim(); else if (this.way) this.g.goal('goal.4-2.i'); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
 
   update(dt: number): void {
     this.world.blank = !this.seen('night');
