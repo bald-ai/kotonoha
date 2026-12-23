@@ -5,6 +5,7 @@
 //   node src/fx/demo/strips.mjs all --on her --n 6             every joke on the courier
 //   node src/fx/demo/strips.mjs 岩,炎 --extra                  the five-second events
 //   node src/fx/demo/strips.mjs "fx.puff([-6,1.4,.5])" --call --n 6 --every 0.08     any call
+//   node src/fx/demo/strips.mjs --mix "花 ; 口@her ; 岩@extra ; fx.stamp([-6,1.7,.6],'木')" --n 5    all kinds in one short run (please: the browser slots are shared)
 //   options: --on stone|tree|post|bowl|person|her  --state colour|ink  --n 8  --times 0.2,0.4  --tile 240  --view 600  --zoom 1.2  --mood moonNight  --out f.png  --no-build  --scene a1s2 --cam …
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,12 +28,12 @@ try {
   const things = String(o.on ?? 'stone').split(','), all = await page.evaluate((x) => (x ? window.__fx.extraList : window.__fx.gagList), !!o.extra);
   const what = o.call ? [o._.join(' ')] : o._[0] === 'all' ? all.slice(Number(o.from ?? 0), Number(o.to ?? 999)) : o._.join(',').split(',').filter(Boolean);
   const len = o.extra ? 5 : 2, n = Number(o.n ?? 8), times = o.times ? String(o.times).split(',').map(Number) : o.every ? Array.from({ length: n }, (_, i) => 0.02 + i * Number(o.every)) : Array.from({ length: n }, (_, i) => 0.12 + (i / (n - 1)) * (len - 0.24));
-  const tiles = [];
-  for (const on of things) for (const w of what) {
-    await page.evaluate(async ([w, on, o]) => { const k = window.__k, f = window.__fx; await k.step(0.3, { dt: 1 / 30, draw: false }); f.gags.stop(); f.fx.clear(); if (o.extra) { f.her().place([0, 0, 4], 0.3); f.cam('her', Number(o.zoom ?? 0.72), { look: [0.7, 1.1, 4] }); f.extra(w); } else { f.cam(on, Number(o.zoom ?? 1)); if (o.call) (0, eval)(`(({ fx, gags, her }) => { ${w} })`)(f); else f.fire(w, on); } }, [w, on, o]);
-    let last = 0; const row = [];
-    for (const t of times) { await page.evaluate(async (dt) => { if (dt > 0) await window.__k.step(dt, { dt: 1 / 60, draw: false }); window.__k.draw(); }, t - last); last = t; row.push(await sharp(await page.screenshot({ type: 'png' })).resize(T, T).toBuffer()); }
-    tiles.push({ row, name: `${o.call ? 'call' : w} · ${on}` });
+  const tiles = [], jobs = o.mix ? String(o.mix).split(' ; ').map((x) => { const q = x.trim(); if (q.startsWith('fx.')) return { w: q, on: 'stone', call: true }; const [w, on = 'stone'] = q.split('@'); return { w, on: on === 'extra' ? 'her' : on, extra: on === 'extra' }; }) : things.flatMap((on) => what.map((w) => ({ w, on, call: !!o.call, extra: !!o.extra })));
+  for (const { w, on, call, extra } of jobs) {
+    await page.evaluate(async ([w, on, o]) => { const k = window.__k, f = window.__fx; await k.step(0.3, { dt: 1 / 30, draw: false }); f.gags.stop(); f.fx.clear(); if (o.isExtra) { f.her().place([0, 0, 4], 0.3); f.cam('her', Number(o.zoom ?? 0.72), { look: [0.7, 1.1, 4] }); f.extra(w); } else { f.cam(on, Number(o.zoom ?? 1)); if (o.isCall) (0, eval)(`(({ fx, gags, her }) => { ${w} })`)(f); else f.fire(w, on); } }, [w, on, { ...o, isCall: !!call, isExtra: !!extra }]);
+    let last = 0; const row = [], T1 = extra && !o.extra ? times.map((q) => 0.4 + (q - times[0]) * 2.4) : times;
+    for (const t of T1) { await page.evaluate(async (dt) => { if (dt > 0) await window.__k.step(dt, { dt: 1 / 60, draw: false }); window.__k.draw(); }, t - last); last = t; row.push(await sharp(await page.screenshot({ type: 'png' })).resize(T, T).toBuffer()); }
+    tiles.push({ row, name: `${w.slice(0, 60)} · ${on}` });
   }
   const W = times.length * T, R = tiles.length, lab = (t) => Buffer.from(`<svg width="${W}" height="22"><text x="5" y="16" font-family="sans-serif" font-size="15" fill="#b22">${t.replace(/[<&]/g, '')}</text></svg>`), out = path.resolve(o.out ?? path.join(root, 'shots/fx.png')); fs.mkdirSync(path.dirname(out), { recursive: true });
   await sharp({ create: { width: W, height: R * T, channels: 3, background: '#777' } }).composite(tiles.flatMap(({ row, name }, r) => [...row.map((input, i) => ({ input, left: i * T, top: r * T })), { input: lab(name), left: 0, top: r * T }])).png().toFile(out);

@@ -21,7 +21,7 @@ export class Soft {
   lid = 0;
   /** Ripples like a sheet in the wind: metres, and where the ripple is. */
   wave = 0; phase = 0;
-  on = false;
+  on = false; private beat = 0;
   // where
   fx = 0; fy = 0; fz = 0; r = 1; outer = 1.4; h = 1; block = -1; people = false; rx = 1; rz = 0;
 
@@ -36,7 +36,7 @@ export class Soft {
     a[8] = this.sr; a[9] = this.su; a[10] = this.sn; a[11] = this.twist;
     a[12] = this.rx * this.x - this.rz * this.z; a[13] = this.y; a[14] = this.rz * this.x + this.rx * this.z; a[15] = this.belly;
     a[16] = this.lean; a[17] = this.bow; a[18] = this.split; a[19] = this.lid; a[20] = this.rx; a[21] = this.rz; a[22] = this.wave; a[23] = this.phase;
-    if (!this.people) app.shadows.dirty = true; // its shadow acts, too
+    if (!this.people && this.beat++ % 2 === 0) app.shadows.dirty = true; // its shadow acts, too, at half the speed
   }
   off(app: App): void { this.on = false; this.write(app); }
 }

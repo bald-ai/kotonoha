@@ -12,6 +12,7 @@ import type { App } from '../core/app';
 import { bus } from '../core/events';
 import type { SceneCtx } from '../core/scene';
 import type { Fox } from '../chars';
+import { WORDS } from '../lang/words';
 import { Act, type ActDef } from './act';
 import { Magic } from './magic';
 import { prepare, probe } from './probe';
@@ -24,6 +25,7 @@ export type { ActDef } from './act';
 export { GAGS, EXTRAS } from './registry';
 export type { FxOpts } from './magic';
 
+const sound = new Map<string, string>();
 type Ready = ReturnType<Act['bake']>;
 interface On { readonly at: readonly [number, number, number]; readonly size: number; readonly ctx: SceneCtx }
 
@@ -33,8 +35,8 @@ export class Gags {
   private readonly made = new Map<ActDef, Ready>();
   constructor(readonly app: App, readonly m: Magic) { this.act = new Act(app, m, true); this.event = new Act(app, m, false); }
 
-  /** The joke for a sign or a compound; compounds without one of their own borrow from their last sign, then from the first. */
-  static of(sign: string): ActDef | undefined { const c = [...sign]; return GAGS.get(sign) ?? GAGS.get(c[c.length - 1]) ?? GAGS.get(c[0]) ?? GAGS.get('?'); }
+  /** The joke for a sign or a compound; compounds without one of their own borrow from their last sign, then from the first. Words in kana mean what they sound like: やま is 山. */
+  static of(sign: string): ActDef | undefined { if (!sound.size) for (const w of WORDS) if (w.kanji && !sound.has(w.kana)) sound.set(w.kana, w.kanji); sign = sound.get(sign) ?? sign; const c = [...sign]; return GAGS.get(sign) ?? GAGS.get(c[c.length - 1]) ?? GAGS.get(c[0]) ?? GAGS.get('?'); }
   private ready(d: ActDef, a: Act): Ready { let r = this.made.get(d); if (!r) { r = a.bake(d, this.made.size + 1); this.made.set(d, r); } return r; }
 
   /** Whatever is at this point does its best to be what she called it, for two seconds. */
