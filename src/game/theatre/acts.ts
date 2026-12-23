@@ -219,7 +219,7 @@ const noru: Act = async (s, p) => {
   await reach(s, a, h, { k: 0.5, extra: 0.2, speed: 1.2 });
   const top = s.spot(h, 'seat');
   await s.hop(a, top.x, top.y - 0.10 * a.size, 0.6, 0.42);
-  if (a.def.mass * a.size ** 2 > h.def.mass * h.size ** 2 * 2.4) { // flat as paper
+  if (a.def.mass * a.size ** 2 > h.def.mass * h.size ** 2 * 3.2) { // flat as paper
     s.sfx('pof', { at: h, pitch: -5 }); s.sfx('thud', { at: h }); s.out.shake?.(0.35); h.sq = -0.94; h.eye = 1.3; a.y = 0.05; s.puff(h.x, 0.1, h.z + 0.3, 6); s.crowd('gasp'); a.look(0, 0);
     await s.wait(0.85); a.look(0, -1); a.eye = 1.3; await s.wait(0.4); await s.hop(a, away(h, 2.2), a.def.hover ?? 0, 0.5, 0.36); await s.wait(0.2);
     h.lean = 0.3; h.sq = -0.6; s.sfx('page', { at: h }); await s.wait(0.25); h.sq = -0.2; h.lean = -0.1; s.sfx('page', { at: h }); await s.wait(0.22); h.sq = 0; h.lean = 0; h.bump(0.8); s.crowd('laugh'); await s.wait(0.55); return;
@@ -276,7 +276,7 @@ async function inside(s: Show, a: Cut, h: Cut, brief: boolean): Promise<void> {
   await reach(s, a, h, { k: 0.5, speed: 1.25 });
   if (id === 'hako') {
     h.pose = (c) => { c.j.lid.rz += 1.15; }; s.sfx('clap', { at: h, gain: 0.4 }); a.look(1, -0.6); await s.wait(0.2);
-    const k = Math.min(1, 1.15 / (a.def.w * a.size)); a.size *= k; await s.hop(a, h.x, 0.62, 1.1, 0.45); a.z = h.z; a.sq = -0.1; await s.slide(a, h.x, Math.max(-0.55, 0.95 - a.def.h * a.size * 0.72), 0.16);
+    const k = Math.min(1, 1.15 / (a.def.w * a.size)); a.size *= k; await s.hop(a, h.x, 0.62, 1.1, 0.45); a.z = h.z; a.sq = -0.1; await s.slide(a, h.x, Math.max(-0.55, 1.02 - a.def.h * a.size * 0.50), 0.16);
     if (!brief) { a.dir = -a.dir; await s.wait(0.28); a.dir = -a.dir; await s.wait(0.28); } a.sq = -0.16; a.eye = 0.4; a.joy = 1; h.bump(-0.4); s.sfx('pof', { at: h, gain: 0.5 }); s.crowd('aww'); await s.wait(1.0); return;
   }
   if (id === 'ie' || id === 'yama') {
