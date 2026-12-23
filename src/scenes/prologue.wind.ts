@@ -67,6 +67,11 @@ export class NearSnow {
 /** They come from everywhere behind us, too: signs that she will meet on the way. (手 and 紙 stay out of it, STORY.md §0 rule 3.) */
 const country = (): string[] => allGlyphs().filter((c) => /[\u3041-\u3094\u30a1-\u30fa\u4e00-\u9fff]/.test(c) && !'手紙好ぁぃぅぇぉっゃゅょァィゥェォッャュョヶ'.includes(c));
 
+/** 96 different ones, spread over the whole country. */
+const flock = (): string[] => { const all = country(), step = Math.round(all.length * 0.382) | 1; return Array.from({ length: 96 }, (_, j) => all[(j * step) % all.length]); };
+/** Writes the ink of every sign that will fly, a few at a time. Call it before `new Words`. */
+export async function inkWords(ctx: SceneCtx, signs: readonly Sign[]): Promise<void> { for (const _ of ink.atlas.warm([...signs.map((s) => s.char), ...flock()], 5)) await ctx.breathe(); }
+
 const WORD_VERT = /* glsl */ `
 precision highp float;
 in vec2 corner; in vec4 iPos, iAt, iFly, iCol;   // iPos: xyz, size. iAt: yaw, sway, seed, tile. iFly: delay, seconds, swirl, 1 = comes from behind us. iCol: colour
@@ -113,14 +118,14 @@ export class Words {
   readonly over: number;
   update(dt: number): void { const f = this.fly; if (f.value >= 0 && f.value < this.over + 1) f.value += dt; }
   constructor(ctx: SceneCtx, signs: readonly Sign[], goal: V3, crowd = 230) {
-    const n = signs.length + crowd, g = quad(), r = rng(1905), pos = new Float32Array(n * 4), at = new Float32Array(n * 4), fly = new Float32Array(n * 4), col = new Float32Array(n * 4), all = country(), step = Math.round(all.length * 0.382) | 1;
+    const n = signs.length + crowd, g = quad(), r = rng(1905), pos = new Float32Array(n * 4), at = new Float32Array(n * 4), fly = new Float32Array(n * 4), col = new Float32Array(n * 4), all = flock();
     let last = 0;
     for (let i = 0; i < n; i++) {
       const o = i * 4, s = signs[i];
       if (s) { pos.set([...s.at, s.size], o); at.set([s.yaw, s.sway, r(), ink.atlas.slot(s.char)], o); fly.set([0.02 + i * 0.03 + r() * 0.05, 2.6, 0.5, 0], o); col.set([...s.color, 1], o); }
       else {
         const j = i - signs.length, side = r.bell() * 1.35;
-        pos.set([side * 10, 1.0 + r() * 7.5, 26 + r() * 5, 0.30 + 0.34 * r()], o); at.set([0, 0, r(), ink.atlas.slot(all[((j % 96) * step) % all.length])], o);
+        pos.set([side * 10, 1.0 + r() * 7.5, 26 + r() * 5, 0.30 + 0.34 * r()], o); at.set([0, 0, r(), ink.atlas.slot(all[j % all.length])], o);
         fly.set([0.95 * (j / crowd) + r() * 0.12, r.range(1.8, 2.25), r.range(0.5, 1.6), 1], o); col.set([0.03, 0.034, 0.06, 1], o);
       }
       last = Math.max(last, fly[o] + fly[o + 1]);

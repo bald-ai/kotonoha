@@ -23,7 +23,7 @@ import { stage, type Stage } from '../game';
 import { clamp, lerp, smoothstep, type V3 } from '../kit/geo';
 import { ENVELOPE, Hold, SHEET } from './prologue.hold';
 import { BARREL, COVER, HANDS, HER, HOLD, LAMPS, LAST, LAST_LAMP, LIGHT_CH, MILESTONE, NEAR, NIGHT, PAGE, PANE, PITCH, SHOP, SHOT, SNOWMAN, SUMMIT, WHITE, buildStreet, ground, inHouse, type Street } from './prologue.set';
-import { Footprints, NearSnow, Plop, Smoke, Star, Words } from './prologue.wind';
+import { Footprints, NearSnow, Plop, Smoke, Star, Words, inkWords } from './prologue.wind';
 
 /** Where the mittens hold the page: so that the thumbs lie on the word for 'letter' in line 1, whichever way up it is. */
 const GRIP = [SHEET.w / 2 - 0.026, -0.0155] as const;
@@ -68,15 +68,17 @@ class Prologue {
     ctx.reveal.set(0, 1);
     this.g = stage(ctx, { card: 'later', fox: 'none', sheets: 2, signs: 4, ground: 'snow' });
     this.st = await buildStreet(ctx);
+    await inkWords(ctx, this.st.signs);
     this.words = new Words(ctx, this.st.signs, SUMMIT); this.late = new Words(ctx, [], SUMMIT, 8); this.plop = new Plop(ctx); this.star = new Star(ctx, this.st.starAt); this.smoke = new Smoke(ctx, inHouse(LAST, 0, LAST.wall + (LAST.w / 2) * Math.tan(LAST.pitch * D) + 0.62, -LAST.d * 0.22)); this.snow = new NearSnow(ctx); this.feet = new Footprints(ctx);
     await ctx.breathe();
     this.hold = new Hold(ctx, HOLD, PITCH); this.hold.page.lamp([LAST_LAMP[0], 1.35, LAST_LAMP[2]], 1.4, [0.95, 0.56, 0.20]);
-    await this.hold.page.paint();
+    await ctx.breathe(); await this.hold.page.paint();
     ctx.nav.area(FLOOR, ground);
     for (const [x, , z, r] of [[...BARREL, 0.5], [...MILESTONE, 0.4], [...SNOWMAN, 0.42], [...LAST_LAMP, 0.24], [1.35, 0, -4.4, 0.24]] as const) ctx.nav.block({ x, z, r });
     ctx.on('step', (e) => { if (e.who !== 'player' || !this.her.visible) return; this.feet.add(e.x, ground(e.x, e.z), e.z, ctx.player.yaw); });
     ctx.on('scene:backdrop', () => { const s = store.num('prologue.s'); if (s) this.still(s); else this.toCover(); }); ctx.on('scene:enter', () => { if (this.now === 'still') this.still(this.kept); else this.arrive(); });
     ctx.own({ dispose: () => { const { her } = this; this.stand(false); her.dark = false; her.wearing('hat'); her.visible = true; her.scarf.mood = 'free'; her.span = SPAN; her.surface = 'ground'; her.prints = true; her.lookAt(null); her.settle('stand'); } }); // the next place wants her by day, on her feet
+    ctx.on('action', (e) => { if (e.name === 'hint') this.called = true; });
     ctx.app.report('prologue', () => ({ now: this.now, s: store.num('prologue.s'), want: this.want }));
     this.trail(); this.things();
     ctx.onUpdate((dt) => this.update(dt));
@@ -199,8 +201,8 @@ class Prologue {
       await ctx.wait(0.5); audio.sfx('leaf'); await lift(-0.42, 0.45); await ctx.wait(0.25); await lift(-0.10, 0.3); await ctx.wait(0.35);
       void this.g.tell('pro.3', { hold: 3.4 }); audio.sfx('leaf', { pitch: 2 }); await lift(-0.72, 0.5); void lift(-0.40, 0.8);
       early.off(); if (eager) await ctx.wait(0.45); else { this.want = 'flap'; free(); }
-      // It cannot keep still. Whoever waits long enough sees it try again.
-      let t = 0; const again = ctx.every(0.1, () => { if (this.want === 'flap' && (t += 0.1) > 4.2) { t = 0; audio.sfx('leaf', { gain: 0.6 }); void lift(-0.80, 0.32).then(() => { if (this.want === 'flap') void lift(-0.36, 0.7); }); } });
+      // It cannot keep still. Whoever waits sees it try again, and in the end it opens without being asked.
+      let t = 0, all = 0; const again = ctx.every(0.1, () => { if (this.want !== 'flap') return; if ((all += 0.1) > 45) { this.want = ''; return; } if ((t += 0.1) > 4.2 || this.called) { t = 0; this.called = false; audio.sfx('leaf', { gain: 0.6 }); void lift(-0.80, 0.32).then(() => { if (this.want === 'flap') void lift(-0.36, 0.7); }); } });
       await ctx.until(() => this.want !== 'flap'); again();
       // Of course she does.
       const lock = ctx.app.input.lock('page'); free();
@@ -256,6 +258,8 @@ class Prologue {
 
   // ───────────────────────────────────────── 3 window
   /** The page is in her hands while she walks. */
+  /** She has asked for help (H): whatever calls her here does it again, now. */
+  private called = false;
   private inHand = false; private lifted = 0;
   /** 0..1: held by its two lower corners, the rest stands up in the wind. */
   private flagged = 0;
@@ -293,7 +297,7 @@ class Prologue {
     } });
     // The window calls: it flickers, and after a while somebody moves behind it.
     let t = 0, seen = 0;
-    const off = ctx.every(0.1, () => { if (this.now !== 'window') return; t += 0.1; const f = t % (t > 26 ? 2.6 : 5.2); st.window(f < 0.5 ? 0.82 + 0.18 * Math.cos(f * 25) : 1, 0.8); if (t > 12 + seen * 11) { seen++; void this.pass(); } });
+    const off = ctx.every(0.1, () => { if (this.now !== 'window') return; t += 0.1; const f = t % (t > 26 ? 2.6 : 5.2); st.window(f < 0.5 ? 0.82 + 0.18 * Math.cos(f * 25) : 1, 0.8); if (this.called || t > 12 + seen * 11) { if (!this.called) seen++; this.called = false; void this.pass(); } });
     await ctx.until(() => this.now === 'dark');
     off();
   }
@@ -441,7 +445,7 @@ class Prologue {
   private leaving(): void {
     const { ctx } = this;
     // Late ones come past her and up the mountain, again and again: that way.
-    let t = 2; ctx.every(0.1, () => { if (this.now === 'leave' && (t -= 0.1) <= 0) { t = 7; this.late.fly.value = 0; audio.sfx('flutter', { gain: 0.35 }); } });
+    let t = 2; ctx.every(0.1, () => { if (this.now === 'leave' && ((t -= 0.1) <= 0 || this.called)) { t = 7; this.called = false; this.late.fly.value = 0; audio.sfx('flutter', { gain: 0.35 }); } });
     this.now = 'leave'; ctx.cam.play('main', 1.2).catch(() => undefined); void this.g.tell('pro.10', { hold: 4 });
     ctx.zone([[-1.2, -3.2], [4, -3.2], [4, -7], [-1.2, -7]], { enter: () => { void this.leave(); } });
   }

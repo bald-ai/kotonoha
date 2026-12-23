@@ -90,14 +90,14 @@ export const glassMaterial = (u: GlassUniforms) => worldMaterial({
 });
 
 /**
- * Behind her hands: snow at night, out of focus, with the warm edge of her lantern in one corner. `uVeil` 1 = there, 0 = gone; in between it dissolves
- * like a wash while the hood passes the lens, so that nobody sees the painted ground give way to the real one. uv in metres from the middle.
+ * Behind her hands: snow at night, out of focus, with the warm edge of her lantern in one corner. `uVeil` 1 = there, 0 = gone; in between it is lifted
+ * off the paper while the crane goes up, and the real snow shows through. uv in metres from the middle.
  */
 export const veilMaterial = (u: { uVeil: IUniform<number>; uWarm: IUniform<number> }) => worldMaterial({
   uniforms: u, head: 'uniform float uVeil, uWarm;',
   frag: /* glsl */ `
   { vec2 P = uv; vec4 a = texture(uNoise, P * .50 + .23), b = texture(uNoise, P * 1.55 + a.rg * .10), c = texture(uNoise, P * 5.2 + b.gr * .05);
-    if (a.b * .55 + b.g * .45 > uVeil * 1.5 - .25) discard;
+    if (uVeil < .995) { float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (grain * .70 + (a.b * .55 + b.g * .45) * .60 - .15 > uVeil * 1.30 - .10) discard; }   // it is lifted grain by grain, like a wash with a dry brush
     float n = a.r * .58 + b.r * .42, d = length((P - vec2(.46, -.235)) * vec2(1., 1.2)), e = length((P - vec2(.06, .01)) * vec2(.86, 1.3));
     vec3 S = mix(vec3(.052, .080, .200), vec3(.120, .182, .385), smoothstep(.30, .70, n + P.y * .22 - P.x * .10));
     S = mix(S, vec3(.175, .250, .480), smoothstep(.56, .72, b.g * .6 + c.r * .4) * .32);                              // soft lumps of snow
@@ -105,7 +105,7 @@ export const veilMaterial = (u: { uVeil: IUniform<number>; uWarm: IUniform<numbe
     S *= 1. - .42 * smoothstep(.16, .46, e);
     vec2 q = P * 74., k = floor(q); float h = fract(sin(dot(k, vec2(41.3, 289.1))) * 4375.5), h2 = fract(h * 57.3); vec2 f = abs(fract(q) - .5 - (vec2(h2, fract(h * 91.7)) - .5) * .7);
     S += vec3(.62, .70, .90) * step(max(f.x, f.y), .035 + .05 * h2) * step(.965, h) * (.35 + .65 * max(0., sin(uTime * (.8 + h2 * 1.4) + h * 40.)));      // crystals
-    S = mix(vec3(.46, .47, .64), S, smoothstep(.05, .95, uVeil));                                                    // it is lifted like a wash: paler and paler, then holes
+    S = mix(vec3(.46, .47, .64), S, smoothstep(.10, 1., uVeil));
     oA = vec4(S, .05 + .10 * smoothstep(.40, .75, b.a)); oB = vec4(24. / dep, 0., 900., 0.); return; }`,
 });
 
