@@ -1,4 +1,4 @@
-// One headless Chrome with the game loaded, for shot.mjs, perf.mjs and bots.
+// One headless Chrome with the game loaded, for shot.mjs, perf.mjs and bots. KOTONOHA_BROWSER=firefox or webkit: another engine (tools/other.mjs).
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -20,6 +20,7 @@ export const launch = (args = []) => playwright().chromium.launch({ headless: tr
 export async function open({ file = 'dist/index.html', hash = '', w = 1280, h = 720, dpr = 1, manual = true, args = [], offline = true, touch = false, init, browser: shared } = {}) {
   const f = path.resolve(file);
   if (!fs.existsSync(f)) throw new Error(`${f} does not exist: run node tools/build.mjs first`);
+  const other = process.env.KOTONOHA_BROWSER; if (other && other !== 'chrome') return (await import('./other.mjs')).openOther(other, { file: f, hash, w, h, manual, init });
   const { chromium } = playwright();
   // `browser`: a session that is still open; a new page in it saves the start of Chrome and most of the shader compiling
   const browser = shared ?? await chromium.launch({ headless: true, args: ['--disable-extensions', '--disable-background-networking', '--no-first-run', ...args] });
