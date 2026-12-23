@@ -19,7 +19,7 @@
 //   drag 山 valley/peak     from the bag onto the tag                      give 火 chika     a leaf for somebody
 //   back valley/peak        take a leaf down again                         join 田 力         drop leaves on each other
 //   look A   leave          onto a looking stone, and back                 use bell          click a thing and wait until it is done
-//   walk 3,-2               click the ground there                         write             hold Space until the brush is done
+//   walk 3,-2               go there                                       write             wait for the brush (it is written by itself after every step)
 //   say                     click the speech bubble                        option yes        press an answer
 //   spell かわ              put sounds in the water                         slot 2  tile ある  the sentence strip
 //   wait 2                  seconds                                        until named       until the flag <scene>.named is set (or a full flag)
@@ -52,14 +52,14 @@ async function session(scene, { hash = '', fresh = false } = {}) {
   const b = { page, st, step, shots: 0, clicks: 0, close: s.close };
   b.shot = async (name) => { if (!o.shots) return; fs.mkdirSync(o.shots, { recursive: true }); await page.evaluate(() => { window.__k.app.frame(0, true); }); await page.screenshot({ path: path.join(o.shots, `${String(b.shots++).padStart(3, '0')}-${name.replace(/[^\p{L}\p{N}]+/gu, '_')}.png`) }); };
   b.tap = async (x, y) => { b.clicks++; if (touch) await page.touchscreen.tap(x, y); else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); } };
-  /** Turn the clock until nothing is going on any more. */
+  /** Turn the clock until nothing is going on any more. A leaf that wants to be written on gets its strokes: Space held down. */
   b.settle = async (limit = 45) => {
-    let calm = 0, t = 0, s0;
+    let calm = 0, t = 0, s0, brush = false;
     for (; t < limit; t += 0.25) {
       await step(0.25); s0 = await st(); if (o.film && t % 1 === 0.5) await b.shot('film');
       const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.length || s0.busy || g.flying > 0 || [...(g.sets ?? []), ...(g.stones ?? [])].some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
       calm = busy ? 0 : calm + 1; if (calm >= 3) return s0;
-      if (t > 1.5 && s0.locked.includes('write')) return s0; // a leaf wants to be written on: that is the next step
+      const w = s0.locked.includes('write'); if (brush && (!w || t % 3 === 0)) { await page.keyboard.up('Space'); brush = false; } if (w && !brush) { await page.keyboard.down('Space'); brush = true; }
     }
     throw new Stuck(`still busy after ${limit} s: ${JSON.stringify({ walking: s0.player.walking, using: s0.using, locked: s0.locked, busy: s0.busy, sets: s0.game?.sets?.map((x) => [x.id, x.busy]) })}`);
   };
@@ -109,7 +109,7 @@ async function session(scene, { hash = '', fresh = false } = {}) {
       case 'look': await b.click(`look:${a[0]}`); break;
       case 'leave': await page.keyboard.press('Escape'); break;
       case 'walk': { const [x, z] = a[0].split(',').map(Number); await page.evaluate(([x2, z2]) => { void window.__k.app.player.walkTo([x2, z2]); }, [x, z]); break; }
-      case 'write': { for (let t = 0; t < 40; t++) { const open = await page.evaluate(() => window.__k.app.input.lockNames.includes('write')); if (!open && t > 2) break; if (t === 0) { await step(1.5); await page.keyboard.down('Space'); } await step(0.5); if (o.film && t % 2 === 1) await b.shot('write'); } await page.keyboard.up('Space'); break; }
+      case 'write': await step(1); break; // settle() writes
       case 'say': await b.dom('say'); break;
       case 'option': await b.dom(`option:${a[0]}`); break;
       case 'spell': for (const c of a[0]) { await b.dom(`spell:${c}`); await step(0.1); } await b.dom('spell:go'); break;
