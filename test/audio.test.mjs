@@ -82,3 +82,18 @@ test('without a browser (or without sound) every call is a quiet no-op', async (
   const { audio } = await load('src/audio/index.ts'); audio.init(); audio.scene('grove', { layers: 1, of: 4 }); audio.layers(2, 4); audio.mood('night'); audio.cue('word'); audio.sfx('step', { on: 'snow' }); audio.loop('river', 1); audio.brush(0.5); audio.brush(0); audio.intensity(1); audio.hush(0); audio.beat('か'); audio.tune('アナタへ'); audio.read(3); audio.folk(2); audio.scene(null);
   assert.equal(audio.settings({ music: 0.3 }).music, 0.3);
 });
+
+test('the white world has enough music for as long as somebody thinks', async () => {
+  const sec = (th, n) => { const x = th.sec[n]; return ((x.ch ? length(x.ch) : length(Object.values(x.p).find((t) => t.includes('|')))) * th.beats * 60) / (th.bpm * (x.tempo ?? 1)); };
+  for (const id of ['trailhead', 'shrine', 'grove', 'terraces', 'gate', 'ferry', 'pools', 'theatre', 'garden', 'cablecar', 'shops', 'market', 'seasons', 'steles', 'elders', 'tree']) { const th = THEMES[id], l = th.void.split(/\s+/).filter((x) => x && x !== '?'); assert.ok(th.void.startsWith('?') && l.length >= 3, `${id}: always the same`); const t = l.reduce((a, n) => a + sec(th, n), 0); assert.ok(t > 85, `${id}: comes back after ${t.toFixed(0)} s`); }
+});
+
+test('the room behind the music is the same as adding up every echo by hand', async () => {
+  const { Behind, echo } = await load('src/audio/behind.ts'), size = 256, h = [0, 1].map((c) => Float32Array.from({ length: 700 }, (_, i) => Math.sin(i * (c + 1)) * Math.exp(-i / 200))), n = size * 5, x = [0, 1].map((c) => Float32Array.from({ length: n }, (_, i) => Math.sin(i * i * 0.013 + c))), out = [new Float32Array(n), new Float32Array(n)], b = new Behind(echo(h, size));
+  for (let p = 0; p < n; p += size) b.run(x[0].subarray(p, p + size), x[1].subarray(p, p + size), out[0].subarray(p, p + size), out[1].subarray(p, p + size));
+  for (let c = 0; c < 2; c++) for (let i = 0; i < n; i += 41) { let s = 0; for (let j = 0; j < h[c].length && j <= i; j++) s += h[c][j] * x[c][i - j]; assert.ok(Math.abs(s - out[c][i]) < 1e-4, `channel ${c}, sample ${i}`); }
+});
+
+test('what a place is said to need exists', async () => {
+  const { KANA, NEEDS } = await load('src/audio/needs.ts'); for (const [m, l] of Object.entries(NEEDS)) { assert.ok(THEMES[m], m); for (const k of l.split(' ')) assert.ok(SOUNDS[k], `${m}: no sound ${k}`); } for (const [m, l] of Object.entries(KANA)) for (const k of l) assert.ok(k === 'ー' || beatsOf(k).length === 1, `${m}: ${k}`);
+});

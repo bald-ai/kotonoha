@@ -21,12 +21,18 @@ audio.sfx('say', { who: 'river' });    // little voices without words
 audio.loop('river', 0.8);              // stays on until set to 0
 audio.brush(speed, pan);               // every frame while the brush is on the paper, speed 0..1; brush(0) lifts it
 audio.intensity(0.3);                  // 0 calm (writing, reading) … 0.5 normal … 1 excited
-audio.hush(0, 0.4);                    // "the wind stops": music and loops go silent, effects stay. hush(1) brings them back
+audio.hush(0, 0.4);                    // "the wind stops": music and loops go silent in 0.4 s, effects stay. hush(1) brings them back. First number = loudness 0..1, never more; fx.hush(2) = silence for two seconds
 audio.deaf = true;                       // nothing new is heard at all, not even a step or a button (III-3, between two heartbeats). Take it back: ctx.own({ dispose: () => { audio.deaf = false; } })
 audio.settings({ music: 0.6 });        // read and change volumes; the game saves them
 ```
 
 No call ever throws or needs a check first; without sound they do nothing. Hidden tab: the audio clock is stopped, nothing is computed.
+
+**What to rely on** (since the evening of the 23rd, when everything was measured in play for the first time):
+- `gain: 1` is a sound that lies a little behind the music. Steps, tags and paper are soft by themselves; don't make them softer still, and don't use more than 1.
+- The same sound again and again moves into the background by itself (−2 dB when it comes every two seconds, −10 when it comes twice a second, −20 after minutes). The same sound at changing `pitch` is a tune and stays.
+- A sound that is used for the first time has to be made first. The list `src/audio/needs.ts` says what each place uses, and the engine makes one take of each while the place is built. After adding sounds: `node tools/audio-hear.mjs a2s2 && node tools/audio-needs.mjs`. A word that is sung by everybody (`tune(…, 'all')`): `audio.learn(word, 'all')` some seconds before.
+- `scene()`, `layers()` and `mood()` said in the same breath belong together; a mood named in `start()` is kept.
 
 | place (`scene`) | moods | layers |
 |---|---|---|
@@ -75,7 +81,7 @@ The theme is always at its own pitch, never moved to another key. So the same no
 
 **Every sign has a note**, the same one in the whole game, so every word is a small tune and a name is a melody. The vowel is the pitch, low to high: え う お あ い = D E G A B (F# instead of G from Act III on); some rows start higher (さ 3 steps, や 2, な は ら 1; わ one lower). The consonant is the touch: k wood, t a tap, s a brush, n and m a soft bell, h breath, r twice, w and y a slide, none: pure. にわにわにわにわとりがいる is D G D G D G D G G D A B G, and that is the riff of the garden.
 
-**White world and colour.** Without words there is wind, paper and one lonely line (`void`). Every word lets more people play; under each title below stands who comes in at which layer. While few are there, one string or music box plays the tune (`solo`), later the flute takes it over (`mel`). One round lasts between one and four and a half minutes. The accompaniment picks another variant of its figure from bar to bar, and timing, touch, breath and gusts of wind are never twice the same.
+**White world and colour.** Without words there is wind, one held breath of paper and one lonely line (`void`, themes/white.ts): two to four minutes of it for every act, in an order drawn by lot, because a place may stay white for ten minutes. Every word lets more people play; under each title below stands who comes in at which layer. While few are there, one string or music box plays the tune (`solo`), later the flute takes it over (`mel`). One round lasts between one and four and a half minutes. The accompaniment picks another variant of its figure from bar to bar, and timing, touch, breath and gusts of wind are never twice the same. After the first round the sections come in an order drawn by lot, and every section is dressed anew: everybody, without drums, the koto has the tune, the flute over held chords, or a rest with one string and one chord (`dress` in orchestra.ts). The first section after a word has come back is always everybody.
 
 **Three tunes, one piece.** The tunes of Acts I, II and III were written to fit over each other in one key. The three elders play them against each other until they listen (`elders`), and at the end all go home with them (`band`, section CQ).
 
@@ -988,20 +994,20 @@ l12  E5=As F#5=D
 - *Drums and effects* (`perc.ts`, `sfx.ts`, `studio.ts`): built once into a buffer in a small offline studio, each set to a measured loudness. *Wind* and *paper* (`wind.ts`) run all the time.
 - *Rooms* (`space.ts`): generated impulse responses: valley with the mountain answering, water, snow (dry and soft), wooden room, summit, hall.
 
-**Engine.** A worker computes the music about a second ahead in pieces of a third of a second and keeps effects and cues as buffers; the page only schedules them (`index.ts`). Before the first click nothing is created. If a page may not start a worker, the same code runs on the page in slices of 3 ms. A room is set up in pieces of 0.9 s, because the browser prepares a long reverb on the page in one go (over 50 ms). At most 54 MB of effects and cues are kept. `cues.ts` holds the timed pieces, `kana.ts` the notes of the signs, `read.ts` the reading of the letter, `names.ts` every name.
+**Engine.** A worker computes the music 1.7 seconds ahead in pieces of a third of a second and keeps effects and cues as buffers; the page only schedules them (`index.ts`). Before the first click nothing is created. The room of the music is laid behind it in the worker (`behind.ts`); only steps, voices and cues go through ConvolverNodes, the first 1.25 s of the same room, set up in pieces of 0.25 s (2 ms each; from 0.28 s on Chrome needs 12 to 100 ms for one). Under every piece hangs a net: if the next one is late, the music fades within 50 ms and comes back softly, it never cracks. If a page may not start a worker, the same code runs on the page in slices of 3 ms with half the samples, at most nine players and one small room. At most 54 MB of effects and cues are kept, plus six endless sounds. `cues.ts` holds the timed pieces, `kana.ts` the notes of the signs, `read.ts` the reading of the letter, `names.ts` every name.
 
-**Checking** (`nice -n 19`, one at a time)
+**Loudness.** One fader for all (`MASTER` in index.ts). With the settings as they come a place measures −22 to −19 LUFS over its whole length, the white world about −25, everybody −19; peaks stay below −1 dBFS. The music has a look-ahead of one block that takes back single strokes of the big drum; the page has a ceiling that bends softly from −3 dB on and is hardly ever touched.
+
+**Checking** (`nice -n 15`, one at a time)
 ```
 node --test test/audio.test.mjs          bars add up, letter theme in place, no carol quoted, no clipping, every name makes a sane sound
+node tools/audio-hear.mjs a1s1           plays the place without a browser, runs the real sound module over it, measures, draws /tmp/hear/a1s1.png. Look at the picture!
+node tools/audio-hear.mjs --table        one line per place out of everything that was measured so far
+node tools/audio-needs.mjs               writes src/audio/needs.ts from those play-throughs
 node tools/audio-score.mjs               writes the scores above again after a change
 node tools/audio-render.mjs --only a,b   WAV files into /home/claude/audio-preview
 tools/slot.sh node tools/audio-chrome.mjs --cpu [--tour]   the real engine in Chrome (every name once): gaps, page time, level, hidden tab
 ```
+How to read the picture: blue = what she hears (line: 3 s, thin: 0.4 s), orange = the music alone, green band = −20 to −16 LUFS, red words = cues. Below, every effect as a dot: red = louder than the music around it, blue = far below it. At the bottom the spectrum. `audio-hear` runs `src/audio/index.ts` unchanged on a small Web Audio machine (tools/audio-web.mjs), with a worker that costs what it really costs, so what comes too late there comes too late for her.
 
-Measured on 23 December in Chrome on the shared, crowded test machine:
-- ordinary play (`ferry`, words, brush, steps): no gaps, also when the page is blocked for 0.6 s; longest answer to the worker 3 ms; the first click costs 16 ms of processor time, nothing after it more than 8 ms.
-- the tour (330 calls in 45 s, far more than any scene): no errors, 0 to 3 gaps depending on what else the machine was doing, longest page task 11 ms, 1.2 s of page time in all.
-- hidden tab: nothing is computed; shown again: it goes on.
-- music costs the worker 4 to 9 % of one core of this machine, the reverb 7 to 8 % of the audio thread.
-
-What no test can say: **nobody has listened to it yet.** Notes, timing, levels, spectra and rubbing intervals were checked on paper and by measurement. Taste, balance between instruments and whether the end moves anyone need ears; start with `letter`, `reading-the-letter`, `name`, `treelight`, `grove`, `ferry`.
+What no test can say: **nobody has listened to it yet.** Notes, timing, levels, spectra, rubbing intervals and every play-through were checked on paper and by measurement. Taste, balance between instruments and whether the end moves anyone need ears; start with `letter`, `reading-the-letter`, `name`, `treelight`, `grove`, `ferry`.

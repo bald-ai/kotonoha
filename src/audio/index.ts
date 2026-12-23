@@ -38,11 +38,11 @@ const AHEAD = 5;            // pieces of music in the pipe: 1.7 seconds, so that
 const STOCK_MB = 24, PIECES_MB = 30, LOOPS_KEPT = 6; // effect buffers and made-to-order pieces kept in memory; endless sounds that are not playing (2 to 4 MB each)
 const loud = (v: number): number => Math.max(0, Math.min(1, v)) ** 1.6;
 /** The last fader. With the settings as they come, a full orchestra stands at about -18 LUFS, like other things she plays in the evening (measured: tools/audio-hear.mjs). */
-const MASTER = 1.55, EFFECTS = 0.8, AIR = 1.4; // things she does lie a little behind the music; rivers and wind (AIR, on top of EFFECTS) stay where they were measured
+const WIDE = 4, MASTER = 1.55, EFFECTS = 0.8, AIR = 1.4; // things she does lie a little behind the music; rivers and wind (AIR, on top of EFFECTS) stay where they were measured
 
 /** How far the theme steps back for a cue, and for how long. */
 const DUCK: Record<Cue, [level: number, sec: number]> = {
-  found: [0.6, 1], word: [0.72, 1.4], solved: [0.3, 4], tegami: [0.4, 2], fox: [0.55, 1], act: [0, 11], secret: [0.6, 1.4], colour: [0.45, 4], gather: [0, 11], wind: [0, 14], wave: [0, 9], refold: [0, 3], fold: [0.25, 3.4], onetree: [0, 7], forest: [0, 8], ride: [0.15, 3], almost: [0, 10], dear: [0, 5], steps: [0, 11],
+  found: [0.6, 1], word: [0.5, 1.6], solved: [0.3, 4], tegami: [0.4, 2], fox: [0.55, 1], act: [0, 11], secret: [0.6, 1.4], colour: [0.45, 4], gather: [0, 11], wind: [0, 14], wave: [0, 9], refold: [0, 3], fold: [0.25, 3.4], onetree: [0, 7], forest: [0, 8], ride: [0.15, 3], almost: [0, 10], dear: [0, 5], steps: [0, 11],
   deep: [0, 6], moon: [0.15, 7], scale: [0, 7], treelight: [0, 12.5], name: [0, 14], shrink: [0, 4], climb: [0, 7], sunrise: [0, 14], twist: [0, 6], unfold: [0, 7], delivered: [0, 7], whole: [0, 8],
 };
 /** Cues made ahead of time, because a place will need them. */
@@ -103,8 +103,8 @@ class Engine {
     try {
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; let c: AudioContext; try { c = new AC({ latencyHint: 'interactive', sampleRate: this.rate }); } catch { c = new AC(); }
       this.ctx = c; const gain = (v = 1): GainNode => { const g = c.createGain(); g.gain.value = v; return g; };
-      // safety ceiling: a straight line up to 0.7, then it bends and never passes 1
-      const N = 4097, curve = new Float32Array(N); for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 4 - 2, a = Math.abs(x); curve[i] = a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.3 * Math.tanh((a - 0.7) / 0.3)); }
+      // safety ceiling: a straight line up to 0.7, then it bends and never passes 1. A curve of the browser goes from -1 to 1; this one stands for -WIDE to WIDE, so the fader before it is divided by WIDE
+      const N = 8193, curve = new Float32Array(N); for (let i = 0; i < N; i++) { const x = ((i / (N - 1)) * 2 - 1) * WIDE, a = Math.abs(x); curve[i] = a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.3 * Math.tanh((a - 0.7) / 0.3)); }
       const top = c.createWaveShaper(); top.curve = curve; this.master = gain(0); this.master.connect(top).connect(c.destination);
       this.roomIn = gain(); this.fx = gain(); this.fx.connect(this.master); this.fxRoom = gain(); this.fxRoom.connect(this.roomIn); this.loops = gain(); const air = gain(AIR); this.loops.connect(air).connect(this.fx);
       this.music = gain(); this.duck = gain(); this.still = gain(); this.duck.connect(this.still).connect(this.music).connect(this.master); // (its room is in it already: behind.ts)
@@ -112,7 +112,7 @@ class Engine {
     } catch { this.ctx = undefined; this.on = false; }
   }
   private to(p: AudioParam, v: number, sec: number): void { const t = this.ctx!.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, Math.max(0.004, sec / 4)); }
-  private level(): void { if (!this.ctx) return; this.to(this.master.gain, this.set.muted || this.hidden ? 0 : MASTER, 0.12); this.to(this.music.gain, loud(this.set.music) * 1.4, 0.15); this.to(this.fx.gain, loud(this.set.sfx) * 1.18 * EFFECTS, 0.15); this.to(this.fxRoom.gain, loud(this.set.sfx) * 1.18 * EFFECTS, 0.15); }
+  private level(): void { if (!this.ctx) return; this.to(this.master.gain, this.set.muted || this.hidden ? 0 : MASTER / WIDE, 0.12); this.to(this.music.gain, loud(this.set.music) * 1.4, 0.15); this.to(this.fx.gain, loud(this.set.sfx) * 1.18 * EFFECTS, 0.15); this.to(this.fxRoom.gain, loud(this.set.sfx) * 1.18 * EFFECTS, 0.15); }
   private space(s: SceneMusic | null = this.want.scene): SpaceId { return this.rate < RATE ? 'room' : s ? THEMES[s].space : 'snow'; }
   /** Walk into another room: its reverb is put together piece by piece, then fades in while the old one rings out and is taken away. */
   private enter(id: SpaceId): void {
