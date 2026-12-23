@@ -93,12 +93,14 @@ export class Trailhead {
     this.look.B = g.look({ id: 'B', at: [AT.lookB[0], AT.lookB[1] + 0.12, AT.lookB[2]], drawn: false, shot: bs, spells: '川', about: { verb: 'look', needs: 'two falls and somebody who sits where the third should be', kanji: 'three falls stand like three strokes' }, fit: { at: [2.2 + 0.97 * 0.115 - 0.021, 2.85 - 0.31 * 0.115, 3 - 14.8 * 0.115], size: 0.966 }, when: free, thing: 'end of the bridge', enter: () => { audio.loop('waterfall', 0.12); } });
     this.look.C = g.look({ id: 'C', at: [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]) + 0.12, AT.lookC[2]], drawn: false, shot: cs, spells: '木', about: { verb: 'look', needs: 'four pieces of junk wood and one place to stand', kanji: 'they line up as the four strokes of 木' }, fit: { at: pull([11.5, 4.8, -3.42], 1.6), size: 10.396 * 1.6 / 19 }, when: free, thing: 'flat stone at the end of the stepping stones', enter: () => this.seeTree(), leave: () => { if (!this.valley.done) void p.hush.to(0, 0.7); } });
     // ── then three at once, one of them is herself
+    // In a close view the tag hangs right before the lens: a joke there would be larger than the picture (blind2: "badly framed"). The small stone sits in both views, and he likes to play what others are called.
+    const act = () => (g.looking ? { pos: this.small.pos, lift: 0.24 } : undefined);
     this.valley = g.set({
       id: 'valley', when: free,
       about: { verb: 'look, hang, write', needs: 'three views that each spell a sign from one spot only; the fourth tag is on her own scarf', kanji: 'three falls are 川, four dead timbers are 木, and the sign under her own boots is 人', funny: 'the heron has seen nothing; the beetle falls on its back' },
       tags: [
-        { id: 'falls', is: '川', at: [AT.tagB[0], AT.tagB[1] + 0.12, AT.tagB[2]], cord: 0.12, size: 0.27, thing: 'broken bridge', from: [3.2, 1.5, -11.2], clue: { at: AT.signpost, name: 'signpost' } },
-        { id: 'tree', is: '木', at: [AT.tagC[0], AT.tagC[1] + 0.16, AT.tagC[2]], cord: 0.12, size: 0.27, thing: 'dead twig', from: p.tree.heart, clue: { at: AT.signpost, name: 'signpost' } },
+        { id: 'falls', is: '川', at: [AT.tagB[0], AT.tagB[1] + 0.12, AT.tagB[2]], cord: 0.12, size: 0.27, thing: 'broken bridge', joke: act, from: [3.2, 1.5, -11.2], clue: { at: AT.signpost, name: 'signpost' } },
+        { id: 'tree', is: '木', at: [AT.tagC[0], AT.tagC[1] + 0.16, AT.tagC[2]], cord: 0.12, size: 0.27, thing: 'dead twig', joke: act, from: p.tree.heart, clue: { at: AT.signpost, name: 'signpost' } },
         { id: 'me', is: '人', at: this.scarf, cord: 0.05, size: 0.30, thing: 'end of your scarf', word: null, leaves: true, clue: { at: AT.lookA, name: 'flat stone' } },
       ],
       wrong: () => { p.heron.tuck(); p.beetle.flip(); },

@@ -38,7 +38,7 @@ export interface TagDef {
   /** Where the colour starts. Default: the tag. */
   from?: V3;
   /** Who or what plays the joke of a wrong word, when the tag hangs on a pole beside it: { pos, lift } of somebody, or a point on the thing. */
-  joke?: Where;
+  joke?: Where | (() => Where | undefined);
   cord?: number;
   size?: number;
   stand?: V2;
@@ -100,7 +100,7 @@ class Tag implements Target {
   }
   get right(): readonly string[] { return ([] as string[]).concat(this.def.is as string | string[]); }
   knot = (): V3 => v3(this.sheet.pos);
-  active(): boolean { return this.owner.usable; }
+  active(): boolean { return this.owner.usable && !this.owner.aside(this); }
   get over(): boolean { return this.owner.done; }
   text(): string { const l = this.current(); return l ? game.bag.glyph(l) || l.replace(/^\*/, '') : ''; }
   current(): string | null { return this.owner.set.leafOn(this.def.id); }
@@ -127,11 +127,13 @@ export class TagSet implements Puzzle {
     this.set = new WordSet(def.tags.map((t) => ({ id: t.id, is: ([] as string[]).concat(t.is as string | string[]) })), (l) => game.bag.glyph(l) || l, all[key], () => store.touch());
     this.tags = def.tags.map((t, i) => new Tag(this, t, i));
     for (const t of this.tags) stage.addTarget(t);
-    stage.ctx.onUpdate(() => { const there = this.there; for (let i = 0; i < this.tags.length; i++) { const t = this.tags[i], on = there && !t.gone; if (t.sheet.visible !== on) { t.sheet.grow = on ? 0.01 : 0; t.sheet.touch(); if (on) void t.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(t.sheet, t.pos); } });
+    stage.ctx.onUpdate(() => { const there = this.there; for (let i = 0; i < this.tags.length; i++) { const t = this.tags[i], on = there && !t.gone && !this.aside(t); if (t.sheet.visible !== on) { t.sheet.grow = on ? 0.01 : 0; t.sheet.touch(); if (on) void t.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(t.sheet, t.pos); } });
   }
   get id(): string { return `set:${this.def.id}`; }
   get done(): boolean { return this.set.done; }
   private get there(): boolean { return this.set.done || (this.def.when?.() ?? true); }
+  /** She looks through a view that belongs to another tag of this set: this one steps out of the picture (from look C in 1-1 the tag at the falls hung right behind the one at the tree). */
+  aside(t: Tag): boolean { const own = this.stage.looking?.def.tag; return !!own && own !== t && (this.tags as readonly unknown[]).includes(own); }
   /** Can she hang something here now? */
   get usable(): boolean { return !this.set.done && !this.busy && this.there; }
   tag(id: string): Tag { const t = this.tags.find((x) => x.def.id === id); if (!t) throw new Error(`Set "${this.def.id}": no tag "${id}"`); return t; }
@@ -164,7 +166,7 @@ export class TagSet implements Puzzle {
     const glyph = game.bag.glyph(item) || item;
     // A word she knows can't be a guess: it does its best to be what she called it, and comes back.
     if (!this.def.knownMayWait && game.lex.knows(glyph) && !t.right.includes(glyph)) {
-      const at = v3(t.def.joke ? whereTo(t.def.joke, tmp) : t.pos);
+      const j = typeof t.def.joke === 'function' ? t.def.joke() : t.def.joke, at = v3(j ? whereTo(j, tmp) : t.pos);
       if (game.gag) { void game.gag(glyph, { at, size: 0.8, ctx: this.stage.ctx }); await this.stage.ctx.wait(1.6); } else { await s.shudder(); }
       await this.stage.home(s);
       return;
@@ -180,7 +182,7 @@ export class TagSet implements Puzzle {
     const next = this.tags.find((x) => !x.current());
     if (next) {
       // Neither yes nor no: it hangs, a breath of wind goes on to the blank tags, all of them stir, and the first time somebody says why.
-      void this.stage.wind.send(v3(t.pos), v3(next.pos)).then(() => { for (const x of this.tags) if (!x.current()) void x.sheet.push(x === next ? 0.6 : 0.35, 1.8); audio.sfx('flutter', { gain: 0.4 }); });
+      void this.stage.wind.send(...this.onward(t, next)).then(() => { for (const x of this.tags) if (!x.current()) void x.sheet.push(x === next ? 0.6 : 0.35, 1.8); audio.sfx('flutter', { gain: 0.4 }); });
       if (this.tags.length > 1 && (this.def.judge ?? 'wind') === 'wind' && this.def.voice !== false) void this.stage.ctx.wait(0.7).then(() => { if (!this.set.done && !this.set.full) void game.tell('wind.wait'); });
       return;
     }
@@ -194,6 +196,12 @@ export class TagSet implements Puzzle {
     this.stage.progress();
   }
 
+  /** From where to where the wind goes on: to the next blank tag. In a close view that one is not in the picture, and of the line one saw nothing but its curl (blind1: "a thin empty circle"): there it blows across the view and out at the top. */
+  private onward(t: Tag, next: Tag): [V3, V3] {
+    if (!this.stage.looking) return [v3(t.pos), v3(next.pos)];
+    const { cam } = this.stage.ctx, e = cam.cam.position, { fwd: F, right: R, up: U } = cam, side = (t.pos.x - e.x) * R.x + (t.pos.z - e.z) * R.z < 0 ? -1 : 1, at = (f: number, r: number, u: number): V3 => [e.x + F.x * f + R.x * r * side + U.x * u, e.y + F.y * f + U.y * u, e.z + F.z * f + R.z * r * side + U.z * u];
+    return [at(3.6, 1.5, -0.35), at(12, -5.2, 2.7)];
+  }
   /** All leaves let go and fly home: the tags are blank again. */
   clear(): void { for (const t of this.tags) if (t.current()) this.takeDown(t); }
 
