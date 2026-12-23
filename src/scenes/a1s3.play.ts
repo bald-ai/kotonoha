@@ -390,7 +390,7 @@ export class Play {
       await ctx.cam.play('hill', 0.6); audio.hush(0.3, 1.5); audio.sfx('breathe', { pitch: -14 }); await h.play('yawn');
       audio.sfx('scrape', { gain: 0.4, pitch: -6 }); await h.play('nestle'); h.settle('sleep'); v.fx.many('steam', 7, [c.x, c.y, c.z], { v: [0, 0.8, 0], kick: 0.3, life: 2, size: 0.42 });
       const at: V3 = [AT.hill[0], 7.4, AT.hill[2] + 0.6]; audio.cue('word'); void v.spill('calm'); await this.banner('休火山', at, 1.45);
-      g.confirm('休火山', 'hill', { at: [at[0], at[1] - 1.4, at[2]] }); audio.sfx('snore', { pitch: 7, gain: 0.5 });
+      g.confirm('休火山', 'hill', { at: [at[0], at[1] - 1.9, at[2]] }); audio.sfx('snore', { pitch: 7, gain: 0.5 });
       await ctx.wait(1.6);
     }, { home: 0 });
     h.settle('sleep'); void v.spill('calm', 0.01); g.confirm('休火山', 'hill', { quiet: true }); audio.hush(1, 1.5); this.goals(); this.score(); this.look(5); void this.home(1.8);
@@ -464,7 +464,7 @@ export class Play {
     void ctx.tween(1.6, (k) => { const s = Math.sin(k * Math.PI) * 0.16; v.trees[l].lean(s); v.trees[r].lean(-s); }, ease.linear);
     const size = 3.4, dx = Math.min(1.0, (R[0] - L[0]) / 2 / size);
     const sign = await ink.fuse(ctx, { parts: ['木', '木'], result: '林', speed: 0.8, place: { position: mid, size }, seats: [{ x: 0.5 - dx, y: 0.62, size: 0.62 }, { x: 0.5 + dx, y: 0.62, size: 0.62 }], contact: () => audio.cue('word') });
-    g.confirm('林', 'trees', { at: [mid[0], mid[1] - size / 2 - 0.6, mid[2]] }); g.take('林', mid); this.fact('hayashi');
+    g.confirm('林', 'trees', { at: [mid[0], mid[1] - size / 2 - 1.6, mid[2]] }); g.take('林', mid); this.fact('hayashi');
     const M: V3 = [mid[0], Y.terrace, mid[2] + 0.5]; void ctx.name('林', M, { reach: 12, seconds: 2.4 }); audio.sfx('bubble', { delay: 0.3 }); void ctx.tween(2.4, (k) => { v.moss.r = 0.3 + 12 * k; }); for (let k = 0; k < 9; k++) ctx.after(0.5 + k * 0.16, () => audio.sfx('pop', { pitch: k * 1.5, gain: 0.35 }));
     ctx.after(1.5, () => sign.remove()); await ctx.wait(2.2); v.moss.r = 99;
   }
