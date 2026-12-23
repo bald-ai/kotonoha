@@ -39,7 +39,7 @@ export const P = {
   stairs: [15.2, 0.75, -9] as V3,
   chika: byArch(2.95, 1.9), box: byArch(4.75, 0.7), post: byArch(-3.85, 0.85), ride: byArch(-6.0, 2.7), lamps: [byArch(-1.3, 2.5), byArch(0.0, 3.1), byArch(1.25, 2.4)],
   /** Where Chika works once the arch is open. */
-  chika2: [-3.0, 0, -0.8] as V3,
+  chika2: [-3.2, 0, -0.85] as V3,
   gifts: [[-2.7, -1.45], [-1.95, -0.95], [-1.2, -1.35], [2.75, -1.55]] as V2[],
 };
 
