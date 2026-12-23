@@ -36,7 +36,7 @@ interface Gaze { lookTo: unknown; lookFix: Vector3 | null }
 /** Whoever stands near turns an eye on it. The function that comes back lets them look where they looked before, unless somebody has told them otherwise meanwhile. */
 function glances(ctx: SceneCtx, k: Thing): () => void {
   const list: { x: Actor; to: unknown; fix: Vector3 | null; mine: Vector3 | null }[] = [];
-  for (const x of ctx.actors) { if (x === k.actor || !x.visible || (x.pos.x - k.x) ** 2 + (x.pos.z - k.z) ** 2 > 64) continue; const g = x as unknown as Gaze, to = g.lookTo, fix = g.lookFix; x.lookAt([k.x, k.y + k.h * 0.6, k.z]); list.push({ x, to, fix, mine: g.lookFix }); }
+  for (const x of ctx.actors) { if (x === k.actor || !x.visible || (x.pos.x - k.x) ** 2 + (x.pos.z - k.z) ** 2 > 170) continue; const g = x as unknown as Gaze, to = g.lookTo, fix = g.lookFix; x.lookAt([k.x, k.y + k.h * 0.6, k.z]); list.push({ x, to, fix, mine: g.lookFix }); }
   return () => { if (ctx.gone) return; for (const q of list) { const g = q.x as unknown as Gaze; if (g.lookTo || g.lookFix !== q.mine) continue; g.lookTo = q.to; g.lookFix = q.fix; } };
 }
 

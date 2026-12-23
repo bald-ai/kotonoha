@@ -31,7 +31,7 @@ Cost: everything is made once, in the first seconds of the game, and never again
 The game calls `game.gag(sign, { at, size, ctx })` by itself: known word on a wrong tag, a sign a ring has no use for, a leaf dropped on anything that can be used. `gags.play(sign, on)` is the same by hand; it resolves after 2 s (it is safe not to wait).
 
 - Every kanji of the game has its own joke (`src/fx/gags/`), so have most compounds and the words written in kana (`kana.ts`: かに snaps and walks sideways, ロボット runs down). Borrowed words share a joke by their subject (food is eaten, drinks wake it up). Lookup: the word itself, the word it sounds like (やま → 山), its last sign, its first (大きい → 大), then a shrug.
-- Everybody within 8 m turns an eye on it and looks back afterwards.
+- Everybody within 13 m turns an eye on it and looks back afterwards.
 - **What is there** is found out by `probe.ts`: the person at that point, or the object with the nearest surface, its height and width; of something huge (a cliff, a gate) only that spot takes part. The face goes to the widest free patch that the camera can see, above a paper that hangs there. Things thinner than 25 cm and flat things get no face, only the props.
 - **People keep their own face.** Hats, moustaches and mouths go to their real eyes (joints `eyeL`/`eyeR`, `eyes` or `eye`; the head is everything under `head`). Name your joints like that and all jokes fit; ears, horns and combs follow the outline of the head (`a.hx(u)`, `a.hy(u)`, u = -1 left edge … 1 right edge).
 - **The fox** refuses every sign, politely (`refuse.ts`): water horrifies it, fire even more, for 山 it tries to look tall.
