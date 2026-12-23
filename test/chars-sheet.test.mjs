@@ -21,3 +21,15 @@ test('the living fox gets a place on the page for most of its corners', () => { 
 test('the ink hook still finds its line in the look shader (src/core/look.ts), or the writing would silently turn grey', () => {
   const src = new FoxSheet({ inside: true }).mesh.material.fragmentShader; assert.ok(src.includes('k_ > .1 ? 60. : flood'), 'inked() found nothing to replace'); assert.notEqual(inked('pigment(C, tone, W, N, dep, fog, vAux.x, line, flood, vRevX.x, lum);'), 'pigment(C, tone, W, N, dep, fog, vAux.x, line, flood, vRevX.x, lum);');
 });
+for (const inside of [true, false]) test(`${inside ? 'in' : 'out'}: closed it is lit like the living fox, open every facet faces the light, and nothing jumps in between`, () => {
+  const f = new FoxSheet({ inside }), n = f.mesh.geometry.getAttribute('normal').array, p = f.mesh.geometry.getAttribute('position').array, F = nets.in.n, U = f.mesh.material.uniforms, set = (open) => { f.open = open; f.pose(); };
+  const facet = (i) => { const [a, b, c] = [0, 1, 2].map((k) => (i * 3 + k) * 3), u = [0, 1, 2].map((k) => p[b + k] - p[a + k]), v = [0, 1, 2].map((k) => p[c + k] - p[a + k]), q = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...q); return l < 1e-9 ? null : q.map((x) => x / l); };
+  set(0); for (let i = 0; i < F; i++) { const q = facet(i); if (q) assert.ok(q[0] * n[i * 9] + q[1] * n[i * 9 + 1] + q[2] * n[i * 9 + 2] > 0.999, `closed, facet ${i} is not lit from outside`); }
+  set(5); for (let i = 0; i < F; i++) assert.ok(n[i * 9 + 1] > 0.99, `open, facet ${i} lies in its own shadow`);
+  const sun = () => { const L = U.uSun.value, a = -f.mesh.rotation.y, c = Math.cos(a), s2 = Math.sin(a); return [L.x * c + L.z * s2, L.y, -L.x * s2 + L.z * c]; }, light = () => { const q = sun(); return Array.from({ length: F }, (_, i) => q[0] * n[i * 9] + q[1] * n[i * 9 + 1] + q[2] * n[i * 9 + 2]); };
+  set(1); let was = light(); for (let o = 0.998; o > -0.0001; o -= 0.002) { set(Math.max(0, o)); const now = light(); now.forEach((x, i) => assert.ok(Math.abs(x - was[i]) < 0.04, `facet ${i} jumps from ${was[i].toFixed(2)} to ${x.toFixed(2)} at ${o.toFixed(3)}`)); was = now; }
+  set(5); assert.equal(U.uSheet.value.z, 0, 'an open page has no ink from the tail on it'); set(0); assert.equal(U.uSheet.value.z, 1, 'the tail is dipped again'); f.dispose();
+});
+test('a letter takes a quarter of the shade in the look: the closed sheet asks for four times as much, like the fox', () => {
+  const src = new FoxSheet({ inside: true }).mesh.material.fragmentShader; assert.match(src, /shadeOf = sat\(wash \* 1\.9\) \* \(kind == 21 \|\| kind == 22 \? \.25 : 1\.\)/, 'the look has changed: look at the last fold in IV-4 again'); assert.ok(src.indexOf('shadeOf *= mix(4., 1.') > src.indexOf('shadeOf = sat('));
+});

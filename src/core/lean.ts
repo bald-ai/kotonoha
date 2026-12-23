@@ -168,6 +168,8 @@ export class Lean {
     if (!mat.shared) this.bindUniforms(mat, material);
     let rec = this.meshes.get(m);
     if (!rec || rec.geo !== geo || rec.sig !== mat.prog.sig) rec = this.record(m, mat.prog);
+    // Stood at the origin when it was first drawn, and has been moved since (or shares its matrix with something that moves, like a shadow): from now on ask.
+    if (rec.still) { const e = m.matrixWorld.elements; if (e[12] !== 0 || e[13] !== 0 || e[14] !== 0 || e[0] !== 1 || e[5] !== 1 || e[10] !== 1) rec.still = false; }
     if (cull && m.frustumCulled && this.outside(m, rec)) return;
     const n = Math.min(geo.drawRange.count, rec.index.count - geo.drawRange.start);
     const inst = rec.inst ? ((m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).count : (geo as InstancedBufferGeometry).instanceCount) : 1;

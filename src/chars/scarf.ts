@@ -86,7 +86,8 @@ export class Scarf extends Puppet<string> {
     const t = this.clock, wantWrap = m === 'shy' ? 1 : this.wrapped; this.wrapNow += (wantWrap - this.wrapNow) * Math.min(1, h * 5);
     const sl = (this.size.long / (LONG - 1)) * s * (1 - 0.55 * this.wrapNow), ss = (this.size.short / (SHORT - 1)) * s * (1 - 0.4 * this.wrapNow);
     // Wind: a base stream, slow gusts and a ripple. All of them travel down the cloth: where every point is pulled the same way it hangs straight as a rod.
-    const still = m === 'sad' ? 0.05 : m === 'shy' ? 0.35 : 1, wy = 0.35 + W.y * 1.25, blow = wy * still * 9 * s, gp = t * 0.9 + Math.sin(t * 0.37) * 2;
+    // It streams in the lightest breeze, but when the wind stops (IV-4) it sinks.
+    const still = m === 'sad' ? 0.05 : m === 'shy' ? 0.35 : 1, calm = Math.min(1, W.y * 5.5), wy = 0.35 * calm * calm * (3 - 2 * calm) + W.y * 1.25, blow = wy * still * 9 * s, gp = t * 0.9 + Math.sin(t * 0.37) * 2;
     const grav = (m === 'sad' ? -9 : m === 'up' ? 22 : m === 'dance' ? -1.5 : -4.6) * s;
     const drag = Math.exp(-h * (m === 'up' ? 5 : 2.6)), hh = h * h;
     for (let i = 0; i < N; i++) {

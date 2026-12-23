@@ -12,7 +12,7 @@
 import { BufferAttribute, Vector3, type RawShaderMaterial, type Texture } from 'three';
 import { CH_ALWAYS, Geo, mix, type FaceOpts, type V3 } from '../kit/geo';
 import { INK as INKS, PIGMENT } from '../core/look-palette';
-import { Rig } from '../core/puppet';
+import { Rig, type Joint } from '../core/puppet';
 import { U } from '../core/materials';
 import type { Actor } from '../core/actor';
 import { CH } from './channels';
@@ -127,6 +127,8 @@ export type FoxAct = 'stand' | 'sit' | 'lie' | 'sleep' | 'sulk' | 'innocent' | '
   | 'wary' | 'palm' | 'paws' | 'draw' | 'small' | 'peep';
 
 const v = new Vector3();
+/** The knot of the tag's thread, in the rest pose. */
+const TIED: V3 = [0, 0.196, -0.160];
 
 export class Fox extends Performer<J, FoxAct> {
   private blinkAt = 1.3; private earAt = 2; private earSide = 1; private earT = 9; private tagSide = 1; private hopAt = -1; private hopH = 0;
@@ -146,7 +148,7 @@ export class Fox extends Performer<J, FoxAct> {
   private seat(k: number): void {
     const g = this.g; g.hips.rx = -0.88 * k; g.hips.y = -0.118 * k; g.hips.z = 0.012 * k; g.chest.rx = 0.10 * k;
     g.foreL.rx = g.foreR.rx = 0.80 * k; g.pawL.rx = g.pawR.rx = -0.02 * k; g.neck.rx = 0.42 * k; g.head.rx = 0.34 * k;
-    g.thighL.rx = g.thighR.rx = -0.62 * k; g.footL.rx = g.footR.rx = 1.42 * k; g.thighL.rz = 0.16 * k; g.thighR.rz = -0.16 * k; g.footL.y = g.footR.y = 0.004 * k;
+    g.thighL.rx = g.thighR.rx = -0.62 * k; g.footL.rx = g.footR.rx = 1.42 * k; g.thighL.rz = 0.16 * k; g.thighR.rz = -0.16 * k;
   }
 
   protected readonly clips: Clips<Fox, FoxAct> = {
@@ -262,9 +264,23 @@ export class Fox extends Performer<J, FoxAct> {
     this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 2.4 + dice(++this.count, 5) * 4; if (this.blinkAt < 0.10 && g.eyes.sy > 0.3) g.eyes.sy = 0.07;
     if (this.hopAt >= 0) { this.hopAt -= dt; if (this.hopAt < 0) this.hop(this.hopH); }
     if (this.hop2 >= 0) { this.hop2 -= dt; if (this.hop2 < 0) this.hop(0.10); }
+    this.grounded(g.foreL, g.pawL, true); this.grounded(g.foreR, g.pawR, true); this.grounded(g.thighL, g.footL, false); this.grounded(g.thighR, g.footR, false);
     // The tag hangs on the side it does not show you.
     const e = U.uEye.value, side = Math.sin(Math.atan2(e.x - this.pos.x, e.z - this.pos.z) - this.yaw); if (Math.abs(side) > 0.25) this.tagSide = side > 0 ? -1 : 1;
-    g.tag.x = this.tagSide * 0.030; g.tag.rz = this.tagSide * 0.18; g.tag.rx = -(g.hips.rx + g.t1.rx) + 0.05;
+    // It hangs straight down. Where there is no room for that (it sits), it leans back until its lower edge rests on the ground.
+    const room = Math.min(1, Math.max(0.12, (this.body.point('tag', TIED, v).y - this.pos.y) / (0.110 * this.scale)));
+    g.tag.x = this.tagSide * 0.030; g.tag.rz = this.tagSide * 0.18 * room; g.tag.rx = -(g.hips.rx + g.t1.rx) + 0.05 + Math.acos(room);
+  }
+  /**
+   * No paw goes below the ground, whatever the body does: what would be too deep slides up into the leg above it, like a folded strip into its pocket.
+   * Works in the plane of the body (height and length); turns to the side are small enough to leave out. Heights in the size it is modelled in.
+   */
+  private grounded(upper: Joint, lower: Joint, front: boolean): void {
+    const { hips, chest } = this.g; let f = hips.rx, c = Math.cos(f), s = Math.sin(f), y = 0.200 + hips.y;
+    if (front) { const dy = 0.015 + chest.y, dz = 0.115 + chest.z; y += dy * c - dz * s; f += chest.rx; c = Math.cos(f); s = Math.sin(f); const ey = -0.020 + upper.y, ez = 0.050 + upper.z; y += ey * c - ez * s; } else { const ey = -0.010 + upper.y, ez = -0.003 + upper.z; y += ey * c - ez * s; }
+    f += upper.rx; c = Math.cos(f); s = Math.sin(f); y += ((front ? -0.110 : -0.108) + lower.y) * c - ((front ? -0.004 : -0.052) + lower.z) * s;
+    const g = f + lower.rx, C = Math.cos(g), S = Math.sin(g), long = front ? -0.085 : -0.082, toe = front ? 0.056 : 0.068, heel = front ? -0.008 : 0, deep = -(y + long * C - Math.max(toe * S, heel * S));
+    if (deep > 0) { const up = Math.min(deep, Math.max(0, 0.225 - 2 * deep)); lower.y += up * c; lower.z -= up * s; } // lying flat there is no room above: the feet stay under the body
   }
   /**
    * It is a letter. After this the real writing can be seen on it: `ink` 0 not at all · 0.1 shining through from inside · 1 written on the outside.

@@ -114,6 +114,7 @@ const SURFACE = /* glsl */ `
 `;
 const FRAG = /* glsl */ `
   float k_ = max(written_, mark_); { C = mix(C, vec3(.105, .098, .114), k_); tone = mix(tone, .955, k_); line *= mix(1., .5, clamp(uLast.y * .7, 0., 1.)); }
+  shadeOf *= mix(4., 1., smoothstep(0., 1.2, uLast.y));   // a letter takes a quarter of the shade that other paper takes (src/core/look.ts), the fox takes all of it
 `;
 
 export class FoxSheet {
@@ -130,7 +131,7 @@ export class FoxSheet {
   private comma: readonly [number, number] = [0.824, 0.25]; private readonly shown = new Vector2(-1, -1); private ctx: SceneCtx | null = null;
   /** Ink that shines through from inside, 0..1. */ get faint(): number { return this.sheet.x; } set faint(v: number) { this.sheet.x = v; }
   /** Ink on the written side. */ get dark(): number { return this.sheet.y; } set dark(v: number) { this.sheet.y = v; }
-  /** Ink left in the tip of the tail: 1 all of it .. 0 one drop has fallen. */ get tip(): number { return this.sheet.z; } set tip(v: number) { this.sheet.z = v; }
+  /** Ink left in the tip of the tail: 1 all of it .. 0 one drop has fallen. On an open page there is none: it rises again while the tail folds. */ tip = 1;
   /** Size of the eye: 0 it has gone into the writing. */ eye = 1;
   private readonly watch: 0 | 1;
 
@@ -170,6 +171,7 @@ export class FoxSheet {
     let d = flat + Math.PI / 2 - this.turn; d = Math.atan2(Math.sin(d), Math.cos(d));
     m.position.copy(this.pos); this.spin = m.rotation.y = this.turn + d * e - (Math.PI / 2) * e; m.scale.setScalar(this.scale + (w - this.scale) * e);
     for (let i = 0; i < 3; i++) { const h = this.home[i], last = i === this.watch, o = i * 4, q = this.eyes; q[o] = h[0]; q[o + 1] = h[1]; q[o + 2] = h[2]; q[o + 3] = i === 2 ? 1 - Math.min(1, Math.max(0, (this.open - 1.05) / 0.6)) : last ? this.eye : (1 - Math.min(1, Math.max(0, this.open - 2.3) / 0.6)) * this.eye; if (last && e > 0) { q[o] += (this.comma[0] - q[o]) * e; q[o + 1] += (this.comma[1] - q[o + 1]) * e; q[o + 3] *= 1 - 0.72 * e; } this.axes[o + 2] = i === 2 ? 0 : 1 - Math.min(1, k * 3); }
+    const wet = Math.min(1, Math.max(0, (2.2 - this.open) / 1.5)); this.sheet.z = this.tip * wet * wet * (3 - 2 * wet);
     this.last.value.set(k, this.open); if (this.open === this.shown.x) return; this.shown.x = this.open;
     this.net.pose(this.open, this.now); const F = this.net.n * 3, extra = this.net.between(this.open, this.now, this.order, F); this.geo.setDrawRange(0, F + extra);
     if (extra) this.geo.index!.needsUpdate = true; this.geo.getAttribute('position').needsUpdate = true; this.normals(F, extra);
@@ -177,10 +179,16 @@ export class FoxSheet {
     const x = this.aux.array as Uint8Array; let changed = false; for (let i = 0; i < this.net.n; i++) { const flat = this.net.landed(i, this.open); for (let v = i * 3; v < i * 3 + 3; v++) { const want = flat ? 200 : this.id[v]; if (x[v * 4 + 3] !== want) { x[v * 4 + 3] = want; changed = true; } } } if (changed) this.aux.needsUpdate = true;
   }
   private spin = 0;
-  /** Normals point to the side the light falls on, so that no side of the paper lies in its own shadow. */
+  /**
+   * Normals point to the side the light falls on, so that no side of the paper lies in its own shadow. Nearly closed they turn outwards, round an axis
+   * that keeps the change of light even: closed it is lit exactly like the living fox, and nobody sees when one takes the place of the other.
+   */
   private normals(F: number, extra: number): void {
+    const near = Math.min(1, Math.max(0, 1 - this.open)), turn = near * near * (3 - 2 * near) * Math.PI, ct = Math.cos(turn), st = Math.sin(turn);
     const p = this.now, a = this.geo.getAttribute('normal') as BufferAttribute, n = a.array as Float32Array, idx = this.order, L = U.uSun.value, c = Math.cos(-this.spin), s = Math.sin(-this.spin), sx = L.x * c + L.z * s, sy = L.y, sz = -L.x * s + L.z * c;
-    n.fill(0, F * 3); for (let i = 0; i < F + extra; i += 3) { const x = idx[i] * 3, y = idx[i + 1] * 3, z = idx[i + 2] * 3, ax = p[y] - p[x], ay = p[y + 1] - p[x + 1], az = p[y + 2] - p[x + 2], bx = p[z] - p[x], by = p[z + 1] - p[x + 1], bz = p[z + 2] - p[x + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = i < F ? (nx * sx + ny * sy + nz * sz < 0 ? -1 : 1) / (Math.hypot(nx, ny, nz) || 1) : 1; for (const v of [x, y, z]) if (i < F) { n[v] = nx * l; n[v + 1] = ny * l; n[v + 2] = nz * l; } else { n[v] += nx; n[v + 1] += ny; n[v + 2] += nz; } }
+    n.fill(0, F * 3); for (let i = 0; i < F + extra; i += 3) { const x = idx[i] * 3, y = idx[i + 1] * 3, z = idx[i + 2] * 3, ax = p[y] - p[x], ay = p[y + 1] - p[x + 1], az = p[y + 2] - p[x + 2], bx = p[z] - p[x], by = p[z + 1] - p[x + 1], bz = p[z + 2] - p[x + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, back = i < F && nx * sx + ny * sy + nz * sz < 0, l = i < F ? (back ? -1 : 1) / (Math.hypot(nx, ny, nz) || 1) : 1;
+      let mx = nx * l, my = ny * l, mz = nz * l; if (back && turn > 0) { let tx = my * sz - mz * sy, ty = mz * sx - mx * sz, tz = mx * sy - my * sx; const q = st / (Math.hypot(tx, ty, tz) || 1); tx *= q; ty *= q; tz *= q; mx = mx * ct + tx; my = my * ct + ty; mz = mz * ct + tz; }
+      for (let k = 0; k < 3; k++) { const v = k === 0 ? x : k === 1 ? y : z; if (i < F) { n[v] = mx; n[v + 1] = my; n[v + 2] = mz; } else { n[v] += nx; n[v + 1] += ny; n[v + 2] += nz; } } }
     for (let v = F * 3; v < n.length; v += 3) { const l = 1 / (Math.hypot(n[v], n[v + 1], n[v + 2]) || 1); n[v] *= l; n[v + 1] *= l; n[v + 2] *= l; } a.needsUpdate = true;
   }
   /** Opens in the beats of cue('unfold'): tail 0.0, nose 0.8, ear 1.6, the last ear 2.4 and slowly, flat at 3.9. `speed` 1 = as written. */

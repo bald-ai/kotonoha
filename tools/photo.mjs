@@ -10,6 +10,7 @@
 //   node tools/photo.mjs a3s1 --do 'put 火 chika; wait 2'      plays these steps first (language of the play files, tools/player.mjs)
 //   node tools/photo.mjs a3s1 --film 12 --every 0.5           film strip from there on    --then 'use bell'  a step that runs while the film is taken
 //   node tools/photo.mjs a3s1 --play                          the whole play file, a picture after every step (one sheet)
+//   _kit_sheet --id sheet     a test scene whose file has another name than the scene
 //   --eval "js"  runs before the picture: app, ctx, game      --thumb  adds the 240 px stamp      --root dir  another worktree
 // Be kind to the machine: it runs with low priority and paints with one thread; ask for small pictures.
 import fs from 'node:fs';
@@ -31,7 +32,7 @@ const { allScenes } = await import(pathToFileURL(path.join(root, 'tools/build.mj
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kotonoha-photo-')), file = path.join(dir, 'game.mjs'); process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 await esbuild.build({ entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes([id])], alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"photo"', __RELEASE__: 'null' } });
 await esbuild.stop();
-const hash = [`scene=${id}`, 'manual', 'cut', 'fresh', o.spawn ? `spawn=${o.spawn}` : '', o.flags ? `flags=${encodeURIComponent(o.flags)}` : '', o.hash ?? ''].filter(Boolean).join('&'), at = world({ hash, w: W, h: H }), problems = [];
+const hash = [`scene=${o.id ?? id}`, 'manual', 'cut', 'fresh', o.spawn ? `spawn=${o.spawn}` : '', o.flags ? `flags=${encodeURIComponent(o.flags)}` : '', o.hash ?? ''].filter(Boolean).join('&'), at = world({ hash, w: W, h: H }), problems = [];
 { // canvases that can really be drawn on
   const proto = Object.getPrototypeOf(at.canvas); globalThis.Path2D = Path2D;
   proto.getContext = function (kind) {
@@ -42,6 +43,7 @@ const hash = [`scene=${id}`, 'manual', 'cut', 'fresh', o.spawn ? `spawn=${o.spaw
 const said = (x) => (x instanceof Error ? x.stack.split('\n').slice(0, 5).join('\n') : typeof x === 'string' ? x : JSON.stringify(x)), log = console.log; for (const k of ['error', 'warn']) console[k] = (...a) => problems.push(`${k}: ${a.map(said).join(' ')}`); process.on('unhandledRejection', (e) => problems.push('uncaught: ' + said(e)));
 const { app, game, hands, ready, store } = { ...(await import(pathToFileURL(file).href)).begin(at.canvas, at.ui), store: (await import(pathToFileURL(file).href)).store }; let up = false; ready.then(() => { up = true; }, (e) => { up = true; problems.push('start-up: ' + said(e)); });
 for (let t = 0; !up && t < 20000; t++) { app.frame(1 / 30, false); await at.settle(0); }
+if (!app.ctx) { log(`${id} did not start\n  ${[...new Set(problems)].join('\n  ') || 'no message'}`); process.exit(1); }
 const built = performance.now(), step = (s) => app.step(s, { dt: 1 / 30, draw: false }), CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' }, shots = [];
 const point = (x, y) => ({ clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0 }), key = (type, k) => at.fire(at.window, type, { code: CODE[k] ?? k, key: k === 'Space' ? ' ' : k, repeat: false, ctrlKey: false, metaKey: false, altKey: false });
 const snap = async (name) => { app.draw(); const { gl } = at.canvas, e = gl.getError(); if (e) problems.push(`GL error 0x${e.toString(16)} at ${name}`); shots.push({ name, ...gl.picture() }); };
