@@ -6,7 +6,7 @@
 //   node tools/pose.mjs "cat:wash" --strip 10 --every 0.2            film strip
 //   node tools/pose.mjs "courier:walk"                               walk and run work for everybody
 //   node tools/pose.mjs "courier+fox+koishi:bow+sit+stand" --gap 0.8 a group in one picture
-//   options: --yaw 25 --pitch 14 --state ink|colour --tile 320 --cols 6 --zoom 1.2 --small (60 px tall) --out file.png
+//   options: --yaw 25 --pitch 14 --state ink|colour --tile 320 --cols 6 --zoom 1.2 --small (60 px tall) --lift 0.8 --eval "a.heart = 1" --out file.png
 import path from 'node:path';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -76,7 +76,7 @@ for (const part of String(o._[0]).split(';')) {
     let from = 0, walk = false;
     const people = casts.map((c, i) => {
       const a = c.make(W), act = each[Math.min(i, each.length - 1)]; if (a.acts.includes('stand')) a.settle('stand'); a.place([(i - mid) * gap, Number(o.lift ?? 0), 0], yaw); a.t = 0.4; if (o.set) for (const kv of String(o.set).split(',')) { const [k, v] = kv.split('='); a[k] = Number.isNaN(Number(v)) ? v : Number(v); }
-      if (o.scale) a.scale = Number(o.scale);
+      if (o.scale) a.scale = Number(o.scale); if (o.eval) new Function('a', 'i', String(o.eval))(a, i);
       const run = act === 'run'; if (run || act === 'walk') { walk = true; if ('running' in a) a.running = run; a.yaw = yaw; void a.walkTo([a.pos.x + Math.sin(yaw) * 60, 0, Math.cos(yaw) * 60], { free: true, speed: a.speed * (run ? 1.6 : 1) }); from = 1.1; } else { if (!a.acts.includes(act)) throw new Error(`${names[i]} cannot "${act}": ${a.acts.join(' ')}`); const d = a.clips[act].d; if (!(d > 0)) a.settle(act); void a.play(act); }
       return a;
     });

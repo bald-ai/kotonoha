@@ -64,7 +64,7 @@ class Bird extends Performer<J, BirdAct> {
     this.spring(16, 0.9, 'hips'); this.spring(24, 0.9, 'neck', 'neck2', 'head'); this.spring(26, 0.35, 'comb'); this.spring(18, 0.5, 'wingL', 'wingR', 'tipL', 'tipR', 'tail'); this.spring(30, 1, 'jaw', 'eyes');
   }
   /** Wings: out from the body, and how far the tips are stretched. */
-  private wings(out: number, tip: number, back = 0): void { const g = this.g; g.wingL.rz = out; g.wingR.rz = -out; g.wingL.ry = back; g.wingR.ry = -back; g.tipL.rz = tip * 0.3; g.tipR.rz = -tip * 0.3; g.tipL.ry = -tip; g.tipR.ry = tip; }
+  private wings(out: number, tip: number, back = 0): void { const g = this.g; g.wingL.rz = out; g.wingR.rz = -out; g.wingL.ry = back; g.wingR.ry = -back; g.tipL.rz = tip * 0.3; g.tipR.rz = -tip * 0.3; g.tipL.ry = -tip; g.tipR.ry = tip; g.wingL.sy = g.wingR.sy = 1 + 0.75 * Math.min(1, Math.max(0, out)); }
   /** Head to the ground: k = 1 the beak touches it. */
   private down(k: number): void { const g = this.g, n = this.plan.neck[2][1] / this.plan.h; g.hips.rx = 0.62 * k; g.neck.rx = (0.70 + 0.5 * n) * k; g.neck2.rx = 0.45 * k; g.head.rx = -0.15 * k; g.legL.rx = g.legR.rx = -0.62 * k; g.tail.rx = -0.3 * k; }
   protected readonly clips: Clips<Bird, BirdAct> = {

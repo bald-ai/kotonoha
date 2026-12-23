@@ -78,6 +78,10 @@ gama.wind = 1; gama.can = false;                                   // the balloo
 - **Gama:** pose blue; once breath ribbon water relief
 
 - **Gardener:** poses asleep (just a stone) rest sweep kneel; once seek dig (a leaf out of his moss, yours from 2.0 s) shrug snip corners; `broom` = false puts it away
+- **Mother** (I-4): dam (pose: her back holds the pond, `strain` 0..1) 力 (lifts it a hand higher) down (looks far down, `side`) over (hands the wall over like a baby) leapIn (into the tub) tub armsTo teeth
+- **Father** (I-4): stuck (pose, `deep` metres in the mud) heave (pulls at his own leg) fist (opens it: something in it from 1.1 s) 田 (all this is mine) plop (out, `boots` = false) dam breathIn (makes himself thin) wavesUp boot
+- **Hen({ look: 'white' | 'brown' }), Duck, Sparrow, Crow, Heron:** poses stand sit sleep swim oneleg; once peck look tilt call flap preen startle shake lay (the egg is there at 1.5 s) bow hop. `bird.beakAt(v)`
+- **Karel** (III-3, 8 m, sits 5 m): poses off (nobody in) sit stand bend; once getUp jerk (ドキッ) snow pat lamp (lit at 1.6 s) spell (カ レ ル) me you wag wave nod happy. The three sockets run at the same time and over everything else: `k.sound('口' | '手' | '目', 'ワン' | 'ゴロ' | 'グル' | 'キラ' | null, once)`. `k.heart` 0..1, `k.beat()`, `k.rattle`, `k.beam` (0..1 for your light), `k.eyeAt(v)`, `k.grip` (in the long hand), `k.pole`
 - **Nagi, Frog('か' | 'え' | 'る'), Kachi, Gama:** river.ts, by a2s1. Lantern people: src/scenes/a3s4.folk.ts. Beru: src/scenes/a4s3-beru.ts. Guard and hill: a1s3.
 
 ## Close up: her hands and the envelope
