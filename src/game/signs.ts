@@ -94,6 +94,13 @@ export class Signs {
   entry(id: string): WrittenSign | null { for (const x of this.list) if (`sign:${x.def.id}` === id) return x; return null; }
   signOf(id: string): SignDef | null { for (const x of this.list) if (`sign:${x.def.id}` === id) return x.def; return null; }
 
+  /** Where this sign stands now, whether she has looked at it or not: for the ledger. */
+  offered(sign: string): string[] {
+    const out: string[] = [];
+    for (const it of this.list) { if (it.def.touch === false || (it.def.when && !it.def.when()) || !signsIn(it.def.text).includes(sign)) continue; const w = `${this.stage.place}:${it.def.where ?? it.def.id}`; if (!out.includes(w)) out.push(w); }
+    return out;
+  }
+
   /** A few times per second: what is close enough, and big enough on the screen, is noticed. */
   watch(): void {
     const c = this.stage.ctx, p = c.player.pos, cam = c.cam;

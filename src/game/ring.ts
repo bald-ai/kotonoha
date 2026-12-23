@@ -173,6 +173,7 @@ export class Ring implements Puzzle {
     if (joined && this.slots.length > 1) await this.melt(m.parts, m.char);
     else audio.sfx(joined ? 'fuse' : 'right');
     this.hollows.made(m.char);
+    if (joined && !m.parts.includes(m.char)) game.lex.made(m.char, m.parts, situation);
     // A sign without a tag in this place is confirmed by the first real thing it does.
     if (!this.stage.asksFor(m.char) && !game.lex.knows(m.char)) game.confirm([m.char], situation, this.def.label ? v3(whereTo(this.def.label, tmp)) : v3(slot.pos));
     if (joined) game.bag.add(m.char, game.placeId(c));

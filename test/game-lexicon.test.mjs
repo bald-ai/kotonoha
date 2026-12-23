@@ -101,6 +101,14 @@ test('ledger: counts clues before, and places after', () => {
   assert.deepEqual(r.usedLater, ['a2.ferry:gate']);
   assert.equal(r.problems.length, 1);
 });
+test('ledger: a clue she walked past was still there; a sign she made herself needs none', () => {
+  const { lex } = make();
+  lex.around = (c) => (c === '川' ? ['a1.trailhead:post', 'a1.trailhead:valley'] : []);
+  lex.see('川', 'a1.trailhead:fall'); lex.confirm(['川'], 'a1.trailhead:valley'); lex.see('川', 'a2.ferry:gate');
+  let r = lex.ledger()[0]; assert.equal(r.offered, 2); assert.deepEqual(r.problems, []);
+  lex.made('明', ['日', '月'], 'a1.shrine:both'); lex.confirm(['明'], 'a1.shrine:both'); lex.see('明', 'a2.ferry:sky');
+  r = lex.ledger().find((x) => x.sign === '明'); assert.equal(r.made, '日+月'); assert.deepEqual(r.problems, []);
+});
 
 test('survives export and import', () => {
   const { store, lex } = make();

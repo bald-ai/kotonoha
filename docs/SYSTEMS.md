@@ -139,7 +139,7 @@ Give tags and rings a `clue: { at, name }` for the second step. `thing` and `nam
 Store sections `lexicon`, `bag`, `sets`, `hollows`, `slips`, `here`; flags `named.<scene>.<word>` (engine), `<scene>.look.<id>`, `<scene>.<ring>.solved`, `<scene>.plate.<id>`, `told.<line>`, `nud.<line>`. Everything of your own: `g.mark()`.
 
 ### 2.8 The ledgers
-Give every set, ring, look and `g.hint()` an `about: { verb, needs, kanji, funny }` (docs/GATE.md §5). `node tools/bot.mjs a1s1 --ledger` prints both ledgers: signs with their situations, puzzles with seconds, tries, help, and how many tries a blind guesser needs. Leave `kanji` out only if the puzzle would exist without kanji.
+Give every set, ring, look and `g.hint()` an `about: { verb, needs, kanji, funny }` (docs/GATE.md §5). `node tools/dry.mjs a1s1 --ledger` (or bot.mjs) prints both ledgers: signs with their situations (`on offer` = how many different ones stood there before it was confirmed, looked at or not; `= 日+月`: she made it herself), puzzles with seconds, tries, help, and how many tries a blind guesser needs. Leave `kanji` out only if the puzzle would exist without kanji.
 
 ## 3. Rules that keep it a game
 1. A meaning is never shown before she has worked it out: no English name on a tag, no `label` that gives it away.

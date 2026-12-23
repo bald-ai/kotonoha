@@ -55,7 +55,7 @@ export class Game implements GamePort {
     // After a reload, or behind the cover, she stands where she stood. Another entrance asked for by name wins.
     app.where = (id, spawn) => { const h = this.here; this.returned = h.at && h.scene === id && (!spawn || spawn === store.spawn); return this.returned ? h : null; };
     const changed = () => { this.dirty = true; };
-    this.lex = new Lexicon(store, changed);
+    this.lex = new Lexicon(store, changed); this.lex.around = (sign) => this.stage?.offered(sign) ?? [];
     this.bag = new Bag(store, changed);
     // Many small changes in one frame are one message.
     app.late.push(() => { if (this.dirty) { this.dirty = false; bus.emit('book:changed'); } });
@@ -203,6 +203,7 @@ export class Game implements GamePort {
     if (!char || !c) { audio.sfx('wrong'); this.stage?.fox.shrug(); return { reason: strs('fuse.no')[store.add('n.fuse.no') % strs('fuse.no').length] }; }
     const situation = `${this.placeId(c)}:joined`, fresh = !this.lex.knows(char);
     for (const p of parts) this.lex.see(p, situation);
+    this.lex.made(char, parts, situation);
     this.bag.add(char, this.placeId(c));
     // What two known signs make is plain to see: joining confirms it, unless a tag here still asks for it.
     if (fresh && !this.stage?.asksFor(char)) { for (const w of this.lex.confirm([char], situation)) this.ui.wordConfirmed(w); }

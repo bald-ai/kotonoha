@@ -36,7 +36,7 @@ export function steps(b, { film = false, touch = false } = {}) {
   b.settle = async (limit = 120) => { // the longest set piece (the name, III-4) takes a good minute
     let calm = 0, t = 0, s0, brush = false;
     for (; t < limit; t += 0.25) {
-      await step(0.25); s0 = await st(); if (film && t % 1 === 0.5) await b.shot('film');
+      await step(0.25); s0 = await st(); if (b.filming || (film && t % 1 === 0.5)) await b.shot(b.filming || 'film'); // b.filming = 'name': four pictures a second from now on
       const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.some((x) => x !== 'ui') || s0.busy || s0.heard?.busy || g.flying > 0 || [...(g.sets ?? []), ...(g.stones ?? [])].some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
       calm = busy ? 0 : calm + 1; if (calm >= 3) return s0;
       if (t > 20 && b.from && s0.scene !== b.from) return s0; // the story has gone on: what keeps the next place busy (IV-4 is one long locked scene) is not ours
@@ -189,7 +189,7 @@ export function table(rows, cols, say) { const w = cols.map((c) => Math.max(c.le
 /** Both ledgers (docs/GATE.md §5) from the climb as it is now. guessTries comes from src/game/sets.ts. */
 export async function ledger(b, guessTries, say) {
   const L = await b.call('signs'), P = await b.call('rows');
-  say('\nSIGNS'); table(L.map((r) => ({ sign: r.sign, means: r.meaning, first: r.first, 'other clues': r.others.join(' '), confirmed: r.confirmed, 'used later': r.usedLater.join(' '), problem: r.problems.join('; ') })), ['sign', 'means', 'first', 'other clues', 'confirmed', 'used later', 'problem'], say);
+  say('\nSIGNS'); table(L.map((r) => ({ sign: r.sign, means: r.meaning, first: r.first, 'other clues': r.others.join(' '), 'on offer': r.known ? r.offered : '', confirmed: r.confirmed + (r.made ? ` = ${r.made}` : ''), 'used later': r.usedLater.join(' '), problem: r.problems.join('; ') })), ['sign', 'means', 'first', 'other clues', 'on offer', 'confirmed', 'used later', 'problem'], say);
   // How many unknown signs does she carry in her head at the same time? (B5: never more than 12)
   const most = (kind) => { const l = L.filter((r) => (r.script === 'kanji') === (kind === 'kanji') && r.known); let top = 0, at = ''; for (const r of l) { const open = l.filter((x) => x.met <= r.met && x.known > r.met); if (open.length > top) { top = open.length; at = open.map((x) => x.sign).join(''); } } return `${top}${top ? ` (${at})` : ''}`; };
   say(`\nmost unknown at the same time: kanji ${most('kanji')}, kana ${most('kana')}. Met but never confirmed: ${L.filter((r) => !r.known).map((r) => r.sign).join('') || 'none'}`);

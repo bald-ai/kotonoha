@@ -203,6 +203,8 @@ export class Stage {
   /** Something written in the world: carved, painted, luminous. She can point at it and see what she knows about it. */
   sign(d: SignDef): WrittenSign { return (this.written ??= new Signs(this, this.o.signs ?? 80)).add(d); }
   get signs(): Signs { return (this.written ??= new Signs(this, this.o.signs ?? 80)); }
+  /** Situations in which this sign stands here now, whether she has looked or not. */
+  offered(sign: string): readonly string[] { return this.written?.offered(sign) ?? []; }
 
   /** Tags that ask "what is this?". Judged together, in silence, by the wind. */
   set(d: SetDef): TagSet { const s = new TagSet(this, d); this.sets.push(s); this.enlist(s); return s; }
