@@ -21,3 +21,13 @@ test('str fills slots, strs collects numbered lines', async () => {
   assert.ok(strs('wind.no').length >= 3);
   assert.throws(() => strs('no.such.thing'));
 });
+test('the goal lines: docs/GOALS.md says the same as STORY.md, each line has its row, and none is long or gives something away', () => {
+  const { strings } = collect(), rows = fs.readFileSync(path.join(root, 'docs/GOALS.md'), 'utf8').split('\n').map((l) => l.split('|').slice(1, -1).map((x) => x.trim())).filter((c) => /^goal\./.test(c[2] ?? '')), lines = [...strings].filter(([id]) => id.startsWith('goal.'));
+  for (const [, , id, line] of rows) assert.equal(line, strings.get(id), `Error: ${id} in docs/GOALS.md`);
+  for (const [id, line] of lines) {
+    assert.ok(rows.some((r) => r[2] === id), `Error: ${id} has no row in docs/GOALS.md`);
+    assert.ok(line.split(' ').length <= (/^goal\.[p1]/.test(id) ? 12 : 15), `Error: ${id} is too long for somebody who is tired`);
+    assert.doesNotMatch(line, /\b(I|me|my|mine)\b|!|tegami|てがみ|手紙|kanji|kana\b/i, `Error: ${id} says something it must not say (docs/STORY.md, "What she wants")`);
+    if (!id.startsWith('goal.p.')) assert.doesNotMatch(line, /\bletters?\b/i, `Error: ${id}: "letter" belongs to the prologue and to IV-4`);
+  }
+});

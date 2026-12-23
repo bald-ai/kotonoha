@@ -194,7 +194,6 @@ export class Trailhead {
       g.mark('met'); leaf.free();
     });
     f.mode = 'stay';
-    g.goal('Someone here is waiting for something.');
     g.nudge('nud.walk', { draw: 'click', at: [L[0], sy + 0.3, L[2]], until: () => g.has('山'), after: 4 });
     void ctx.cam.play('west', 2.4);
   }
@@ -306,7 +305,6 @@ export class Trailhead {
     void her.walkTo([-8.0, 1.5], { speed: 2.2, face: 0.7 });           // out from behind the leaf on the stake, and her face to us: the leaf on her back would cover all of her
     await ctx.cam.play('play', 2.0);
     f.follow(); g.mark('relief');
-    g.goal('Three signs, three blank tags. And no way across.');
     g.nudge('nud.tag', { until: () => this.valley.tags.some((t) => t.current()) || g.looking !== null, after: 5, seconds: 9 });
   }
 
@@ -377,7 +375,6 @@ export class Trailhead {
     await ctx.cutscene(async () => { await this.river(s); await this.oneTree(s); await this.herself(s); });
     for (const v of ['B', 'C']) if (!g.is(`look.${v}`)) g.mark(`look.${v}`);      // nobody has to be led there any more
     this.g.fox.follow();
-    g.goal('The path goes on, behind the red gate.');
   }
 
   private async river(s: TagSet): Promise<void> {

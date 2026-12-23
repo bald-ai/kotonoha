@@ -25,10 +25,7 @@ import { Cast } from './a1s4.cast';
 import { FACTS, is, type Fact } from './a1s4.facts';
 import { Life } from './a1s4.life';
 
-const GOAL = {
-  who: 'Three people, three places. None of them can move.', heavy: 'The plough is too heavy. Somebody here lifts heavier things.', field: 'Something is missing in the field. You can see it from above.',
-  tags: 'Three blank tags in the valley. Look at everybody twice.', gap: 'Two metres of water between them.', on: 'The way round the pond is free.',
-} as const;
+const GOAL = { who: 'goal.1-4.a', heavy: 'goal.1-4.b', field: 'goal.1-4.c', tags: 'goal.1-4.d', gap: 'goal.1-4.e', on: 'goal.1-4.f' } as const;
 /** Has she moved? */
 const her2 = (p: { x: number; z: number }, x: number, z: number): boolean => len2(p.x - x, p.z - z) > 0.05;
 /** His back to the wall where he arrives, his face to us. */

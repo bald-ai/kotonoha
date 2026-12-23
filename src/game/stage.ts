@@ -28,6 +28,7 @@ import type { About } from './diary';
 import { pictureOf } from './doodles';
 import type { FoxMind } from './fox';
 import { game } from './game';
+import { GOALS, type Goal } from './goals';
 import { TagSet, type SetDef } from './hang';
 import { Ladder, type Step } from './ladder';
 import { Look, type LookDef } from './look';
@@ -38,7 +39,7 @@ import { Signs, type SignDef, type WrittenSign } from './signs';
 import { Plate, Slip, type PlateDef, type SlipDef } from './slips';
 import { Voice, type SpeakerDef } from './speech';
 import { Steles, type StelesDef } from './stele';
-import { fill, str, strs, type StrId } from './strings';
+import { fill, hasStr, str, strs, type StrId } from './strings';
 
 /** A place: a point, or something that moves (an actor, a beetle), with a height above it and a shift. */
 export type Where = V3 | { readonly pos: Vector3; readonly lift?: number; readonly offset?: V3 };
@@ -101,6 +102,8 @@ export interface Puzzle {
   readonly lines?: readonly (StrId | null)[];
   /** For the puzzle ledger (docs/GATE.md §5). */
   readonly about?: About | undefined;
+  /** What she wants here, for the pause page, when it changes while the puzzle stays the same one. The usual place for these lines is goals.ts. */
+  goal?(): StrId | null;
 }
 export interface LeafDef {
   sign: string;
@@ -176,6 +179,7 @@ export class Stage {
     const fox = game.foxMind, spot = new Vector3();
     ctx.interact({ id: 'fox', at: { pos: spot }, lift: 0, r: 0.4, remote: true, pointer: true, quiet: true, get priority() { return fox.here ? 0 : -0.35; }, label: str('hud.fox'), when: () => game.stage === this && fox.ctx === ctx && fox.spot(spot), use: () => { ctx.after(0.02, () => { if (this.current()) this.askHelp(); else void fox.shy(); }); } });
     ctx.on('word:named', () => this.progress());
+    this.aims = GOALS[ctx.id]; ctx.on('scene:leave', () => { this.left = true; });
     if (o.warm) for (const c of o.warm) if (c.trim()) ink.atlas.slot(c);
   }
 
@@ -397,7 +401,22 @@ export class Stage {
       this.nudging--; store.set(`nud.${id}`); game.ui.nudge(null);
     })();
   }
-  goal(text: string | null): void { game.setGoal(text); }
+  /** What she wants now, for the pause page: g.goal('goal.2-3.a'). Only for places that are not in goals.ts. A place that she has left has nothing to say any more. */
+  goal(line: StrId | (string & Record<never, never>) | null): void { if (!this.left) game.setGoal(line && hasStr(line) ? str(line) : line); }
+  private left = false; private aimed = -1; private readonly aims: readonly Goal[] | undefined;
+  /** The line of the open puzzle; while nothing is open the last one whose time has come, and never an earlier one (goals.ts). */
+  private aim(): void {
+    const l = this.aims, now = (r: Goal): boolean => r[2] === undefined || (r[2].includes('.') ? store.is(r[2]) : this.is(r[2])); let at = -1;
+    for (const p of this.puzzles) {
+      if (!p.open()) continue;
+      const own = p.goal?.(); if (own !== undefined) { this.goal(own); return; }
+      if (l) for (let i = l.length - 1; i >= 0; i--) if (l[i][1]?.includes(p.id)) { at = i; if (now(l[i])) break; }
+      if (at >= 0) break;
+    }
+    if (!l) return;
+    if (at < 0) { at = Math.max(0, this.aimed); for (let i = l.length - 1; i > at; i--) if (l[i][2] !== undefined && now(l[i])) { at = i; break; } }
+    this.aimed = at; this.goal(l[at][0]);
+  }
   /** A small print of what is on the screen now, for the notebook. g.keep('nagi') has the caption pic.nagi.a of the story, which corrects itself later. */
   keep(name: string, caption = name): void { game.keep(`${this.ctx.id}.${name}`, caption); }
   card(): Promise<void> { return game.card(); }
@@ -503,7 +522,7 @@ export class Stage {
     if (!a.input.locked && !a.input.axis.x && !a.input.axis.y && c.time > 2) { const s = this.ladder.tick(dt); if (s) void this.help(s); }
     if (this.looking) this.looking.update(dt);
     this.seeT -= dt;
-    if (this.seeT <= 0) { this.note(0.4 - this.seeT); this.seeT = 0.4; this.written?.watch(); }
+    if (this.seeT <= 0) { this.note(0.4 - this.seeT); this.seeT = 0.4; this.written?.watch(); this.aim(); }
   }
   /** Called once when the place opens. */
   open(): void {
@@ -517,6 +536,6 @@ export class Stage {
   get people(): readonly Actor[] { return this.ctx.actors; }
   report(): Record<string, unknown> {
     const p = this.current();
-    return { looking: this.looking?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), puzzle: p?.id ?? null, idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
+    return { looking: this.looking?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), puzzle: p?.id ?? null, open: this.puzzles.filter((x) => x.open()).map((x) => x.id), idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
   }
 }

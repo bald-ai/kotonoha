@@ -701,14 +701,8 @@ The name board always shows what the gate is at the moment. `asked` = none · �
 | the answer | looks from the pale lines to her bag | three lines → 川 | hangs 川 |
 | the beam | looks at the hands | two hands under a line: 開 | puts 手 in |
 
-Lines of this scene that are not in STORY.md (what she is after, in her notebook):
+A line of this scene that is not in STORY.md (what she is after stands there, `goal.1-5.*`):
 ```strings
-s15.goal.face | Four words sit in the wrong places. Put them back.
-s15.goal.ring | There is a ring where a mouth would be.
-s15.goal.ask | The gate has a question. It does not hear the answer.
-s15.goal.water | It hears water. There is no water here.
-s15.goal.bar | It wants to turn round. Something holds it.
-s15.goal.open | The way is open.
 s15.turn | It has never looked the other way.   # its eyes, seen from the valley, when the river writes itself into them
 ```
 

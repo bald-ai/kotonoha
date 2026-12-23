@@ -13,7 +13,7 @@ import type { Actor } from '../core/actor';
 import { damp, ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import { fx } from '../fx';
-import { game, stage, str, type Look, type Ring, type Slip, type Stage, type TagSet } from '../game';
+import { game, stage, type Look, type Ring, type Slip, type Stage, type StrId, type TagSet } from '../game';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import type { V3 } from '../kit/geo';
@@ -253,10 +253,10 @@ export class Flow {
 
   async start(): Promise<void> {
     const { g, ctx, p } = this, first = !g.is('in');
-    this.restore();
+    this.restore(); g.goal(this.goal());
     if (first) ctx.cam.cut('arrive');
     await ctx.opened;
-    if (!first) { g.goal(this.goal()); return; }
+    if (!first) return;
     g.mark('in');
     await ctx.wait(1.1);
     if (!g.looking) void ctx.cam.play('main', 4.2);
@@ -265,12 +265,12 @@ export class Flow {
     audio.sfx('say', { who: 'child', pan: -0.4 }); void p.child.play('好'); await p.slabs.say(SLAB.child, '好'); game.lex.see('好', `${g.place}:child`);
     g.goal(this.goal());
   }
-  private goal(): string {
-    if (!this.awake) return str('s15.goal.face');
-    if (this.turned) return str('s15.goal.open');
-    if (this.told) return str('s15.goal.bar');
-    if (this.asked === 2) return str('s15.goal.water');
-    return str(this.asked ? 's15.goal.ask' : 's15.goal.ring');
+  private goal(): StrId {
+    if (!this.awake) return 'goal.1-5.a';
+    if (this.turned) return 'goal.1-5.f';
+    if (this.told) return 'goal.1-5.e';
+    if (this.asked === 2) return 'goal.1-5.d';
+    return this.asked ? 'goal.1-5.c' : 'goal.1-5.b';
   }
   /** After a reload: everything as she left it. */
   private restore(): void {
@@ -365,7 +365,7 @@ export class Flow {
     this.say('問', '', !live); this.melt(live); this.made('問', live); gate.feel('ask'); if (!live) { gate.settle(); void this.nag(my); return; }
     audio.sfx('gate'); await c.wait(0.55); if (my !== this.run) return;
     if (this.told) { await this.call('川。', SLAB.what); return; }
-    if (this.asked < 2) { for (const i of SLAB.who) { await this.call('人？', i); if (my !== this.run) return; if (i === 0) this.g.mark('asked', 1); await c.wait(0.42); if (my !== this.run) return; } }
+    if (this.asked < 2) { for (const i of SLAB.who) { await this.call('人？', i); if (my !== this.run) return; if (i === 0) { this.g.mark('asked', 1); this.g.goal(this.goal()); } await c.wait(0.42); if (my !== this.run) return; } }
     else { await this.call('水？', SLAB.what); await c.wait(0.4); }
     game.lex.see(this.asked < 2 ? '人' : '水', `${this.g.place}:question`);
     this.g.goal(this.goal());
@@ -661,7 +661,7 @@ export class Flow {
     void this.home(3); await c.wait(1.2);
     void c.mood.to({ rain: 0.55, wind: 0.45 }, 4); audio.loop('rain', 0.4);
     if (f.here) { await f.sit([0.8, 0, -4.2], { look: [0, 1, -20] }); audio.sfx('plip'); await f.do('sneeze'); await g.tell('act1.close1'); await f.body.walkTo(her, { near: 0.5, speed: 5 }); f.bag(); her.nose = 1; audio.sfx('leaf'); void her.play('pat'); }
-    g.mark('rain'); await g.tell('act1.close2'); g.goal(this.goal());
+    g.mark('rain'); g.goal(this.goal()); await g.tell('act1.close2');
   }
   /** 10 and later, after a reload: it has turned, the doors are open, it is night. */
   private after(): void {

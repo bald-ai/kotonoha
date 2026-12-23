@@ -123,7 +123,7 @@ export class Play {
   }
   private goals(): void {
     const { g, ctx } = this;
-    g.goal(is.mori ? 'Walk over the treetops.' : !is.rest ? 'Get past the guard.' : ctx.named('休火山') ? 'Three empty rings, and nobody to stop you.' : 'Find out what is wrong with the small hill.');
+    g.goal(is.mori ? 'goal.1-3.e' : !is.rest ? 'goal.1-3.a' : ctx.named('休火山') ? 'goal.1-3.d' : ctx.named('火山') ? 'goal.1-3.c' : 'goal.1-3.b');
   }
   /** The first word brings the light back: violet shade, warm sun on white paper. Every further one lets a little more colour into it. */
   private get daylight(): number { const { g, ctx } = this; return [0.05, 0.08, 0.11, 0.15, 0.20][[ctx.named('火山'), ctx.named('休火山'), is.t1 || is.t2 || is.t3, is.hayashi].filter(Boolean).length]; }
@@ -343,7 +343,7 @@ export class Play {
           void s.give('left'); await ctx.wait(0.45); void s.give('right'); await ctx.wait(0.75);
           h.onSpit = () => { h.onSpit = null; this.hrrumpf(); };
           void h.play('hrrumpf'); await ctx.wait(1.35);
-          await ctx.name('火山', [AT.hill[0], Y.terrace + 2.8, AT.hill[2]], { reach: 9, seconds: 2.4 });
+          const flood = ctx.name('火山', [AT.hill[0], Y.terrace + 2.8, AT.hill[2]], { reach: 9, seconds: 2.4 }); this.goals(); await flood;
           h.settle('proud'); game.ui.label({ at: [AT.hill[0], 6.6, AT.hill[2]], kanji: '火山', meaning: 'volcano', seconds: 4.5 }); await ctx.wait(0.8);
         });
         if (!ctx.named('火山')) ctx.reveal.set(ctx.ch('火山'), 1);

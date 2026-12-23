@@ -94,7 +94,7 @@ export class Shrine {
   home(seconds = 1.7): Promise<void> { const p = this.ctx.player.pos; return this.ctx.cam.play(p.z < PORCH && Math.abs(p.x) < 10.6 ? 'porch' : 'main', seconds); }
   private mark(name: string, value: string | boolean = true): void { this.g.mark(name, value); this.recall(); this.goal_(); }
   /** One line for the book. It says what she sees, never what a sign means. */
-  private goal_(): void { const d = this.did; this.g.goal(d.met ? 'The way is open.' : d.apart ? 'Two mirrors, side by side.' : d.named ? 'The door is too heavy for one.' : d.sun && d.moon ? 'Four tags on the step are blank.' : d.sun || d.moon ? 'One of the two has woken up. The other one has not.' : 'Two stones sleep in front of a shut door.'); }
+  private goal_(): void { const d = this.did; this.g.goal(d.met ? 'goal.1-2.f' : d.apart ? 'goal.1-2.e' : d.named ? 'goal.1-2.d' : d.sun && d.moon ? 'goal.1-2.c' : d.sun || d.moon ? 'goal.1-2.b' : 'goal.1-2.a'); }
   private recall(): void { const d = this.did, { g } = this; d.sun = g.is('sun'); d.moon = g.is('moon'); d.named = g.is('named'); d.apart = g.is('apart'); d.met = g.is('met'); }
   get keeper(): Pair['keeper'] { return this.pair.keeper; }
   /** The stones hang in the air while the sand still has something to tell. */

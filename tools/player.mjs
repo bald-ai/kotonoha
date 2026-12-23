@@ -17,6 +17,9 @@
 //   tap 0.5,0.7             click there, in parts of the picture           ? use box:door    only when it is there (a place that begins differently after another one)
 //   expect set:valley | ring:rest=休 | flag | known:山 | left (she is in the next place, whichever is built) | scene:a1s2
 //
+// --goals (both players, any place, --all too): what the pause page says after every step, next to the puzzle that is open then. Whoever is lost opens that page:
+// an open puzzle without a line is a fault, and so is a line that is another one after F5 (with --reload). docs/GOALS.md has the table.
+//
 // A driver `b` brings: st() state · step(seconds) · tap(x, y) · top(x, y) → { id, dom } what the pointer is on there · dom(k) press a button of the
 // interface by its data-k · hasDom(k) · key(name, 'down' | 'up' | undefined) · drag(leaf, to) · call(name, ...args) with join, walk, knows, save, rows,
 // signs · move(x, y) · reopen() like F5 · problems() · shot(name) · size [w, h]. steps(b) adds everything else.
@@ -33,8 +36,8 @@ export const errors = (b) => b.problems().filter((x) => !/^warning/.test(x));
 
 /** Teaches a driver the steps of the play files. */
 export function steps(b, { film = false, touch = false } = {}) {
-  const { st, step } = b, [W, H] = b.size;
-  b.shots ??= 0; b.clicks ??= 0; b.shot ??= async () => { /* no pictures */ };
+  const { st: bare, step } = b, [W, H] = b.size, st = async () => { const s0 = await bare(); b.goals?.seen(s0); return s0; };
+  b.st = st; b.shots ??= 0; b.clicks ??= 0; b.shot ??= async () => { /* no pictures */ };
   /** Turn the clock until nothing is going on any more. A leaf that wants to be written on gets its strokes: Space held down. */
   b.settle = async (limit = 120) => { // the longest set piece (the name, III-4) takes a good minute
     let calm = 0, t = 0, s0, brush = false, away = 0; const from = (await st()).scene;
@@ -157,6 +160,35 @@ export function steps(b, { film = false, touch = false } = {}) {
   return b;
 }
 
+/**
+ * What the pause page says (--goals). It is told every state the player looks at, four a second, and keeps what is said while which puzzle is open.
+ * docs/GOALS.md names the lines for every puzzle. A fault is: an open puzzle without a line, or with one that is not in its row, for more than a second and
+ * a half (whoever is lost needs longer than that to open the page), and another line after F5.
+ */
+export class Goals {
+  constructor(say) { this.say = say; this.rows = []; this.faults = []; this.step = ''; this.bare = 0; this.plan = planned(); }
+  seen(s) {
+    const g = s.game ?? {}, scene = s.scene, goal = g.goal ?? null, puzzle = g.puzzle && !g.puzzle.startsWith('leaf:') ? g.puzzle : g.puzzle ?? null, l = this.last, t = s.sceneTime ?? 0;
+    const may = this.plan[scene]?.[puzzle], bad = !puzzle ? null : !goal ? 'nothing' : may && !may.includes(goal) ? `“${goal}”, not ${may.map((x) => `“${x}”`).join(' or ')}` : null;
+    if (!bad) this.since = undefined; else { if (this.since === undefined || t < this.since || l?.scene !== scene || l?.puzzle !== puzzle) this.since = t; if (t - this.since > 1.5) this.fault(scene, puzzle, bad); }
+    if (l && l.scene === scene && l.goal === goal && l.puzzle === puzzle) return;
+    this.last = { scene, goal, puzzle }; this.rows.push({ scene, at: t, step: this.step, puzzle, goal, open: g.open ?? [] });
+    this.say?.(`        ${scene} ${t.toFixed(1).padStart(6)} s   ${(puzzle ?? '-').padEnd(18)} ${goal ? `“${goal}”` : '-'}${(g.open ?? []).length > 1 ? `   (open: ${g.open.join(' ')})` : ''}`);
+  }
+  fault(scene, puzzle, what) { const x = `${scene} ${puzzle}: the pause page says ${what}`; if (!this.faults.some((f) => f.x === x)) { this.faults.push({ x, step: this.step }); this.say?.(`        FAULT ${x}`); } }
+  /** The same line before and after F5? */
+  again(a, z) { const p = a.game?.goal ?? null, q = z.game?.goal ?? null; if (a.scene === z.scene && p !== q && (a.game?.puzzle ?? null) === (z.game?.puzzle ?? null)) this.fault(a.scene, a.game?.puzzle ?? 'no puzzle', `${p ? `“${p}”` : 'nothing'} before F5 and ${q ? `“${q}”` : 'nothing'} after it`); }
+}
+/** docs/GOALS.md, rows of its tables: | place | puzzle, puzzle | goal.id | line | … → { a2s3: { puzzle: [line, …] } }. A puzzle may stand in several rows. */
+function planned() {
+  const f = path.join(root, 'docs/GOALS.md'), out = {}; if (!fs.existsSync(f)) return out;
+  for (const l of fs.readFileSync(f, 'utf8').split('\n')) {
+    const c = l.split('|').slice(1, -1).map((x) => x.trim()); if (c.length < 4 || !/^(a\d(s\d|f)|prologue)$/.test(c[0])) continue;
+    for (const p of c[1].replace(/`/g, '').split(/,\s*/).filter((x) => x && x !== '-')) ((out[c[0]] ??= {})[p] ??= []).push(c[3]);
+  }
+  return out;
+}
+
 /** A place whose story has no list of steps plays itself: test/play/<scene>.mjs with play(b, o). */
 const ownPlay = (id) => path.join(root, 'test/play', `${id}.mjs`);
 export const playable = (id) => fs.existsSync(playFile(id)) || fs.existsSync(ownPlay(id));
@@ -171,7 +203,7 @@ export async function play(b, id, o = {}) {
   for (const [i, l] of lines.entries()) {
     const line = l.replace(/\s*&$/, ''); b.onward = /^walk/.test(line) && /^walk/.test(lines[i + 1] ?? '');
     n++;
-    const t0 = Date.now(); await b.sounds?.(line);
+    const t0 = Date.now(); if (b.goals) { b.goals.step = `${id} ${n} "${line}"`; b.goals.say?.(`  ${String(n).padStart(2)} ${line}`); } await b.sounds?.(line);
     try { await b.do(line); } catch (e) { await b.shot(`${id}-STUCK-${line}`); if (!(e instanceof Stuck) && !/unknown step/.test(e.message)) throw e; throw new Stuck(`${id}, step ${n} "${line}": ${e.message.split('\n')[0]}`); }
     o.say?.(`  ${String(n).padStart(2)} ${line}  (${Date.now() - t0} ms)`);
     if (o.pace) await b.step(Number(o.pace)); // somebody who looks and thinks: tools/audio-hear.mjs
@@ -189,7 +221,7 @@ const midway = (s) => !!s.heard?.held || Object.entries(s).some(([k, v]) => k.st
 /** Press F5 in the middle of everything: nothing may be lost. (The story may have gone on by itself meanwhile.) */
 export async function reload(b) {
   await b.call('save');
-  const a = await b.st(); await b.reopen(); await b.enter(); await b.settle(); const z = await b.st(), bad = (what) => { throw new Stuck(`reload lost ${what}`); };
+  const a = await b.st(); await b.reopen(); await b.enter(); await b.settle(); const z = await b.st(); b.goals?.again(a, z); const bad = (what) => { throw new Stuck(`reload lost ${what}`); };
   if (a.scene !== z.scene) bad(`the place: ${a.scene} -> ${z.scene}`);
   const gone = (l, m) => (l ?? []).filter((x) => !(m ?? []).includes(x)), leaves = gone(a.game?.bag, z.game?.bag), known = gone([...(a.game?.known ?? '')], [...(z.game?.known ?? '')]), words = Object.keys(a.words).filter((w) => a.words[w] && !z.words[w]);
   if (leaves.length) bad(`leaves ${leaves.join(' ')}`); if (known.length) bad(`signs ${known.join('')}`); if (words.length) bad(`the colour of ${words.join(' ')}`);
@@ -273,7 +305,7 @@ export async function climb(b, o, say) {
 }
 /** The command line that both players share. session(scene, { fresh }) opens a game; needs(…) loads src/game/sets.ts. Returns the exit code. */
 export async function command(o, { name, session: open, sets, say = (...a) => console.log(...a) }) {
-  const vsay = o.verbose ? say : undefined, result = {}, session = async (...a) => Object.assign(await open(...a), { first: o.first }); let code = 0;
+  const vsay = o.verbose ? say : undefined, result = {}, session = async (...a) => Object.assign(await open(...a), { first: o.first, goals }), goals = o.goals ? new Goals(o.goals === 'quiet' ? null : say) : undefined; let code = 0;
   try {
     if (o.all) {
       const b = await session(null, { fresh: false }); if (o.load) await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load), 'utf8'))));
@@ -297,6 +329,7 @@ export async function command(o, { name, session: open, sets, say = (...a) => co
     }
   } catch (e) { say(e instanceof Stuck ? `STUCK  ${e.message}` : e.stack); code = 1; }
   for (const x of pairs.values()) say(`TWO SIGNS IN ONE PLACE  ${x}`);
+  if (goals) { for (const f of goals.faults) say(`GOAL  ${f.x}  (step ${f.step})`); say(`goals: ${new Set(goals.rows.map((r) => r.goal).filter(Boolean)).size} lines, ${new Set(goals.rows.filter((r) => r.puzzle).map((r) => `${r.scene}/${r.puzzle}`)).size} puzzles, ${goals.faults.length} faults`); if (goals.faults.length) code ||= 1; result.goals = goals.rows; }
   if (o.json) fs.writeFileSync(o.json, JSON.stringify(result, null, 1));
   return code;
 }
