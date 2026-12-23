@@ -23,7 +23,7 @@ export const SHOTS = {
   /** Two nests, and what lies in them. */
   nests: { look: [6.0, 1.9, -2.8], yaw: -7, pitch: 11, fov: 24, frame: [11.6, 6.5], parallax: 0.5 },
   /** The sentence on the water. */
-  out: { look: [15.0, 0.9, -1.4], yaw: -9, pitch: 21, fov: 26, frame: [20.6, 11.6], parallax: 0.4 },
+  out: { look: [13.0, 1.9, -2.0], yaw: -10, pitch: 12, fov: 26, frame: [21, 11.8], parallax: 0.4 },
 } satisfies Record<string, Shot> & { main: Shot };
 
 /** Where the water ends in the main picture; the moon there; the mountain. */
@@ -51,7 +51,7 @@ export const AT = {
   /** Where things come up out of the gravel. */
   croc: [0.75, 1.95] as V2, croc2: [2.3, -2.1] as V2, haniwa: [1.6, -1.15] as V2, door: [-0.4, -0.7] as V2, shell: [4.4, 2.9] as V2,
   /** The way out: the edge, and the raft with the tube. */
-  shore: [9.6, G, 1.4] as V3, raft: [21.4, 0.28, -4.6] as V3,
+  shore: [9.6, G, 1.4] as V3, /** where she waits while the ribbon lies down on the water */ quay: [9.75, G, 3.9] as V3, raft: [21.4, 0.28, -4.6] as V3,
 } as const;
 
 /** Where feet may go. Nobody walks on raked gravel. */
