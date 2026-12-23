@@ -33,16 +33,16 @@ export class Upper {
   get solved(): boolean { return this.t.is('upper'); }
   private get open(): boolean { return this.t.is('sled') && !this.solved; }
   /** In front of this shop. */ private door(i: number): V3 { const p = SHOPS[i]; return p.cart ? onShop(i, 0.0, 0, 0.42) : onShop(i, p.door * 0.86, 0, 0.98); }
-  private stand(i: number): V2 { const p = SHOPS[i]; return p.cart ? [p.at[0] + 1.42, 5.2] : [p.at[0] + p.door * 0.4, p.at[2] + 2.05]; }
+  private stand(i: number): V2 { const p = SHOPS[i]; return p.cart ? [p.at[0] + 1.42, 5.55] : [p.at[0] + p.door * 0.4, p.at[2] + 2.05]; }
 
   build(): void {
     const { t, s } = this, { ctx } = t, w = t.goodsOf.words; this.lever = makeKnife(t, P.switch2, 0.1);
-    this.order.forEach((k, i) => { const cs = [...w[k].kata].length, p = SHOPS[4 + i], room = (p.cart ? 2.1 : 2.66) - 0.2, size = Math.min(p.cart ? 0.44 : 0.52, room / (cs * 1.04 + 0.92)); const b = s.make(w[k].kata, size, p.word, { at: s.hook(4 + i).at }, { mark: markOf(w[k].tags), hue: ['#ffb45e', '#ff9ab4', '#ffc46a', '#f7a0c8', '#ffb45e', '#ff9ab4'][i] }); b.where = 4 + i; this.signs.push(b); });
+    this.order.forEach((k, i) => { const cs = [...w[k].kata].length, p = SHOPS[4 + i], room = (p.cart ? 2.1 : 2.86) - 0.2, size = Math.min(p.cart ? 0.44 : 0.52, room / (cs * 1.04 + 0.92)); const b = s.make(w[k].kata, size, p.word, { at: s.hook(4 + i).at }, { mark: markOf(w[k].tags), hue: ['#ffb45e', '#ff9ab4', '#ffc46a', '#f7a0c8', '#ffb45e', '#ff9ab4'][i] }); b.where = 4 + i; this.signs.push(b); });
     // the parcels in another order: nobody carries them past in the right one
     const pack = shuffled(this.n, t.env.name, 11); pack.forEach((k, i) => { const p = t.goods.parcel(w[k].kata, w[k].id, false, { w: Math.min(0.68, STEP[this.n] - 0.045), h: LAYER, d: 0.5 }); this.boxes.push({ p, id: w[k].id, word: w[k].kata, where: 'sled' }); this.low.load.push({ p, at: deck(i, this.n) }); });
     this.low.loaded = (p) => this.boxes.find((b) => b.p === p)?.where === 'sled';
     for (const b of this.boxes) ctx.interact({ id: `parcel:${b.id}`, at: { pos: b.p.pos }, lift: 0.26, r: 0.38, near: 1.2, priority: 0.25, when: () => this.open && b.where !== 'hand' && b.where !== 'air' && !t.busy, use: () => this.lift(b) });
-    this.signs.forEach((_, k) => { const i = 4 + k, p = SHOPS[i]; ctx.interact({ id: `shop:${w[this.order[k]].id}`, at: onShop(i, p.win.x * 0.4, p.cart ? 1.2 : 1.4, 0.2), r: p.cart ? 0.8 : 0.95, stand: this.stand(i), when: () => !t.busy && t.hand?.kind !== 'lamp' && (this.solved ? t.hand?.kind !== 'parcel' : this.open && t.hand?.kind !== 'board'), use: () => (this.solved ? this.toy(i) : this.at(i)) }); });
+    this.signs.forEach((_, k) => { const i = 4 + k, p = SHOPS[i]; ctx.interact({ id: `shop:${w[this.order[k]].id}`, at: onShop(i, p.win.x * 0.4, p.cart ? 1.0 : 1.4, 0.2), r: p.cart ? 0.8 : 0.95, stand: this.stand(i), when: () => !t.busy && t.hand?.kind !== 'lamp' && (this.solved ? t.hand?.kind !== 'parcel' : this.open && t.hand?.kind !== 'board'), use: () => (this.solved ? this.toy(i) : this.at(i)) }); });
     ctx.interact({ id: 'switch2', at: [P.switch2[0], UP + 1.2, P.switch2[2] + 0.15], r: 0.5, stand: [P.switch2[0] + 0.5, P.switch2[2] + 0.8], when: () => this.open && !t.busy, use: () => this.judge() }); this.low.toy = (i) => this.toy(i);
     t.g.hint({ id: 'upper', about: { verb: 'give a thing to its word', needs: 'two signs she can read completely; a trade mark on each; a picture on each parcel; the little advertisements of the cable car', funny: 'somebody wears his tomatoes' }, open: () => this.open && !t.busy,
       look: () => { const b = this.missing(); return b ? { at: { pos: b.p.pos, lift: 0.3 }, thing: 'parcel with a picture' } : { at: [P.switch2[0], UP + 1.2, P.switch2[2]], thing: 'big switch' }; },
@@ -90,7 +90,7 @@ export class Upper {
     const { t, s } = this, { ctx } = t, c = t.chika, w = t.windows, cam = ctx.cam; t.mark('upper');
     for (let k = 0; k < this.n; k++) {
       const i = 4 + k, p = SHOPS[i], b = this.signs[k], box = this.boxes.find((x) => x.where === i)!, at = onShop(i, p.win.x, 1.4, 0.1), x = p.at[0];
-      void cam.play({ ...cam.shots.row2, look: [Math.max(1.8, Math.min(11.4, x + 0.9)), UP + 1.95, p.cart ? 1.0 : -0.4] }, k ? 1.6 : 1.3, k ? ease.inOut : ease.soft); await c.walkTo(p.cart ? [x + 1.6, UP, 5.4] : [x + (p.door > 0 ? -1.2 : 1.35), UP, 1.0], { speed: 4.4 });
+      void cam.play({ ...cam.shots.row2, look: [Math.max(1.8, Math.min(11.4, x + 0.9)), UP + 1.95, p.cart ? 1.0 : -0.4] }, k ? 1.6 : 1.3, k ? ease.inOut : ease.soft); await c.walkTo(p.cart ? [x + 1.45, UP, 5.75] : [x + (p.door > 0 ? -1.2 : 1.35), UP, 1.0], { speed: 4.4 });
       audio.sfx('light', { pan: t.pan(at[0]) }); audio.cue('word'); fx.puff([box.p.pos.x, UP + 0.3, box.p.pos.z], { quiet: true, size: 0.7 }); void ctx.tween(0.25, (q) => { box.p.grow = 1 - q; box.p.show(); }); b.on = true; w.named(i, 1); w.thing(i, box.id, true); w.act(i, 'wake'); w.light(i, 1, 0.45); w.sign(i, 1); if (k === 0) void t.give('トマト', at, { seconds: 1.7, reach: 8 }); void t.flood(p.word, at, 1.7, 8); t.lamp(C.lit + i, true, at); fx.sparkle([at[0], at[1] + 0.2, at[2] + 0.3], { size: 1.2, quiet: true }); void ctx.wait(1.6).then(() => { s.open(i); s.obey(i, true); });
       await t.call(at, b.word, { yoshi: true, quick: true, lamps: b.lamps });
     }

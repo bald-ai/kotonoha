@@ -178,9 +178,9 @@ export function shop(g: Geo, s: ShopPlan, look: Look, seed: number): void {
 function stall(g: Geo, s: ShopPlan, cloth: Col, seed: number): void {
   const W = s.w, word = s.word, B = wood(Q.woodDeep); g.paint({ word });
   g.box(W, 0.5, 0.9, { ...wood(Q.wood), bevel: 0.02 }).move(0, 0.3, -0.5); frame(g, s, Q.barkDeep, word, 0.08);
-  for (const e of [-1, 1]) { g.box(0.09, 1.95, 0.09, B).move(e * (W / 2 - 0.05), 0.3, -0.02); g.box(0.08, 1.95, 0.08, B).move(e * (W / 2 - 0.05), 0.3, -0.9); g.tube(circle(0.34, 16).map(([a, b]) => [e * (W / 2 + 0.07), 0.36 + a, b - 0.45] as V3), 0.034, { closed: true, sides: 6, ...B }); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI; g.rod([e * (W / 2 + 0.07), 0.36 + Math.cos(a) * 0.33, Math.sin(a) * 0.33 - 0.45], [e * (W / 2 + 0.07), 0.36 - Math.cos(a) * 0.33, -Math.sin(a) * 0.33 - 0.45], 0.016, { ...B, line: 'thin' }); } }
-  const n = 7; for (let i = 0; i < n; i++) { const X = (k: number): number => (k / n - 0.5) * (W + 0.36); g.sheet(1, 3, (u, v) => [X(i + u), 2.62 - 0.30 * Math.abs(v * 2 - 1) ** 1.4, 0.34 - v * 1.6], { double: true, kind: 'cloth', color: i % 2 ? '#efe3c8' : cloth, line: 'thin' }); }
-  snowOn(g, (u, v) => [(u - 0.5) * (W + 0.3), 2.62 - 0.30 * Math.abs(v * 2 - 1) ** 1.4, 0.30 - v * 1.5], [0, 1, 0], 0.15, { nu: 8, nv: 4, word, seed }); hooks(g, s, 2.5, s.sign.z + 0.02, word);
+  for (const e of [-1, 1]) { g.box(0.09, 1.63, 0.09, B).move(e * (W / 2 - 0.05), 0.3, -0.02); g.box(0.08, 1.63, 0.08, B).move(e * (W / 2 - 0.05), 0.3, -0.9); g.tube(circle(0.34, 16).map(([a, b]) => [e * (W / 2 + 0.07), 0.36 + a, b - 0.45] as V3), 0.034, { closed: true, sides: 6, ...B }); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI; g.rod([e * (W / 2 + 0.07), 0.36 + Math.cos(a) * 0.33, Math.sin(a) * 0.33 - 0.45], [e * (W / 2 + 0.07), 0.36 - Math.cos(a) * 0.33, -Math.sin(a) * 0.33 - 0.45], 0.016, { ...B, line: 'thin' }); } }
+  const n = 7; for (let i = 0; i < n; i++) { const X = (k: number): number => (k / n - 0.5) * (W + 0.36); g.sheet(1, 3, (u, v) => [X(i + u), 2.25 - 0.30 * Math.abs(v * 2 - 1) ** 1.4, 0.34 - v * 1.6], { double: true, kind: 'cloth', color: i % 2 ? '#efe3c8' : cloth, line: 'thin' }); }
+  snowOn(g, (u, v) => [(u - 0.5) * (W + 0.3), 2.30 - 0.30 * Math.abs(v * 2 - 1) ** 1.4, 0.30 - v * 1.5], [0, 1, 0], 0.13, { nu: 8, nv: 4, word, seed }); hooks(g, s, 2.18, s.sign.z + 0.02, word);
 }
 
 export async function shops(ctx: SceneCtx, carts: number): Promise<void> {

@@ -36,7 +36,8 @@ export interface ShopPlan {
 }
 const low = (x: number, side: 1 | -1, word: number): ShopPlan => ({ at: [x, 0, -0.5], w: 3.42, win: { x: -side * 0.45, w: 2.24, h: 1.72, y: 0.7 }, door: side * 1.18, sign: { y: 2.99, z: 0.46 }, word });
 const high = (x: number, side: 1 | -1, word: number): ShopPlan => ({ at: [x, UP, -1.6], w: 2.9, win: { x: -side * 0.39, w: 1.84, h: 1.6, y: 0.66 }, door: side * 0.98, sign: { y: 2.8, z: 0.44 }, word });
-const cart = (x: number, word: number): ShopPlan => ({ at: [x, UP, 5.15], w: 2.1, win: { x: 0, w: 1.6, h: 1.05, y: 0.74 }, door: 0, sign: { y: 2.12, z: 0.16 }, word, cart: true });
+/** Low, and close to the parapet: seen from our camera its roof ends below the window sills of the shops behind it. */
+const cart = (x: number, word: number): ShopPlan => ({ at: [x, UP, 5.6], w: 2.1, win: { x: 0, w: 1.6, h: 1.02, y: 0.46 }, door: 0, sign: { y: 1.80, z: 0.16 }, word, cart: true });
 /** 0..3 the lower street: camera, piano, coffee, hotel. 4..9 the upper street; 8 and 9 are carts, only there for sets of five and six. */
 export const SHOPS: readonly ShopPlan[] = [
   low(-17.8, 1, C.camera), low(-14.2, -1, C.piano), low(-10.6, 1, C.coffee), low(-7, -1, C.hotel),
