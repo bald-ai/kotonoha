@@ -4,8 +4,8 @@
  */
 import { MOODS } from '../core/mood';
 import { defineScene } from '../core/scene';
-import { buildBox } from '../game/theatre/box';
-import { AT, DECK, OPEN, SHOTS } from './a2s3.plan';
+import { buildDeck, Theatre } from '../game/theatre';
+import { AT, DECK, SHOTS, WATER } from './a2s3.plan';
 import { buildPlace } from './a2s3.place';
 
 export default defineScene({
@@ -20,7 +20,10 @@ export default defineScene({
   async build(ctx) {
     await buildPlace(ctx);
     await ctx.breathe();
-    buildBox(ctx, OPEN);
+    buildDeck(ctx, { x0: -10.4, x1: 10.6, z0: -2.6, z1: 4.1, water: WATER });
+    const t = new Theatre(ctx, { word: ctx.ch('来'), words: { neko: ctx.ch('ねこ'), sakana: ctx.ch('さかな'), tsuki: ctx.ch('つき') } });
+    await t.company();
+    (ctx as unknown as { theatre: Theatre }).theatre = t;
     ctx.nav.area(DECK.map(([x, z]) => [x * 0.96, z < 0 ? 1.7 : z - 0.35] as const), 0);
     ctx.nav.area([[-20, -2], [-10, -2], [-9.4, 1.8], [-9.4, 3.8], [-11, 7], [-20, 7]], 0.08);
   },

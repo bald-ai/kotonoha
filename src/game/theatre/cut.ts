@@ -66,9 +66,8 @@ export function cutGeometry(d: CutDef, rig: Rig, o: { word?: number; words?: Rea
   const g = new Geo(7), block = 1 + ((o.block ?? hash(d.id)) % 62);
   g.paint({ word: o.word ?? 63, line: o.line ?? 'bold', kind: 'paper' });
   for (const q of d.pieces) {
-    if (!q.p) continue;
     const z = (q.z ?? 0) * LAYER, id = block * 4 + (q.part ?? 0), joint = rig.id[q.id], word = o.words?.[q.id] ?? o.word ?? 63;
-    g.plate(ccw(q.p), T, { color: q.c ?? '#fbf7ee', kind: q.kind ?? 'paper', id, joint, word }).move(0, 0, z);
+    if (q.p) g.plate(ccw(q.p), T, { color: q.c ?? '#fbf7ee', kind: q.kind ?? 'paper', id, joint, word }).move(0, 0, z);
     q.deco?.forEach((e, i) => { g.poly(ccw(e.p).map((v) => [v[0], v[1], z + T / 2 + 0.0022 * (i + 1)] as V3), { color: e.c, kind: e.kind ?? 'paper', id, joint, word }); });
   }
   return g.bake();

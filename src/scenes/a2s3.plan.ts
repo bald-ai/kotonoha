@@ -23,7 +23,7 @@ export const AT = {
 
 export const SHOTS = {
   main: { look: [0.9, 4.15, 0], yaw: 3, pitch: 4.6, fov: 28, frame: [30, 16.9], parallax: 0.8 },
-  rail: { look: [0.35, 3.75, 0], yaw: 0, pitch: 3.4, fov: 22, frame: [17, 9.56], parallax: 0.5 },
+  rail: { look: [0.2, 3.95, 0], yaw: 0, pitch: 3.4, fov: 22, frame: [17.6, 9.9], parallax: 0.5 },
   play: { look: [0, 3.7, -0.6], yaw: 0, pitch: 2.4, fov: 22, frame: [12.6, 7.1], parallax: 0.5 },
   sky: { look: [8.5, 12.4, -20], yaw: -6, pitch: -3, fov: 30, frame: [30, 16.9], parallax: 0.6 },
   faces: { look: [0.2, 0.25, 5.8], yaw: 180, pitch: 9, fov: 24, frame: [10.6, 6], parallax: 0.6 },

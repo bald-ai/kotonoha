@@ -5,7 +5,6 @@ import { arc, brush, oval, smooth } from './paper';
 
 export type Job = 'ga' | 'o' | 'ni' | 'to' | 'wa' | 'mo' | 'no';
 const lamp = (id: string): Piece[] => [
-  { id: `${id}ray`, z: -22, p: smooth([[-0.16, 0, 1], [0.16, 0, 1], [1.05, -3.52, 1], [0.6, -3.62], [-0.6, -3.62], [-1.05, -3.52, 1]], 0.5), c: '#fff1cb', off: true, part: 1 },
   { id, z: 4, p: smooth([[-0.05, 0.42, 1], [0.05, 0.42, 1], [0.08, 0.26], [0.30, 0.02, 1], [-0.30, 0.02, 1], [-0.08, 0.26]], 0.08), c: C.vermilion, off: true, part: 0, deco: [{ p: oval(0, 0.0, 0.17, 0.09), c: C.lantern, kind: 'emissive' }, { p: brush([[-0.20, 0.10], [0.20, 0.10]], 0.025, { blunt: 0.8 }), c: C.gold }] },
 ];
 const hook = (id: string): Piece => ({ id, z: 5, p: [[-0.014, 0], [0.014, 0], [0.014, 3.6], [-0.014, 3.6]], c: C.woodDeep, off: true, deco: [{ p: arc(0.09, 0.0, 0.10, 178, 372, 0.05), c: C.gold }, { p: smooth([[0.16, 0.05], [0.24, -0.02, 1], [0.20, 0.10, 1]], 0.1), c: C.gold }, { p: oval(0, 0.16, 0.05), c: C.vermilion }] });
@@ -25,6 +24,8 @@ export class Jobs {
   /** Out of sight while the play runs. */
   hidden = false;
   readonly light = { x: 0, k: 0 };
+  /** Two lamps: x, y, strength, swing. For the beams of light (beam.ts). */
+  readonly beam = new Float32Array(8);
   private readonly t: Record<'lampA' | 'lampB' | 'hookA' | 'hookB' | 'boat' | 'cord', Tool>;
   constructor(readonly tools: Cut, more: () => void = () => { /* nothing else */ }) {
     const T = (id: string): Tool => ({ id, k: 0, x: 0, y: 0, w: 1, c: null });
@@ -55,7 +56,7 @@ export class Jobs {
   }
   private write(): void {
     const j = this.tools.j, T = this.tools.t, t = this.t;
-    for (const id of ['lampA', 'lampB'] as const) { const q = t[id], on = q.k > 0.02, s = id === 'lampB' ? 1 : 0, l = j[id], r = j[id === 'lampA' ? 'lampAray' : 'lampBray']; l.x = r.x = q.x; l.y = q.y + (1 - q.k) * 1.2; r.y = q.y; l.rz = Math.sin(T * 1.4 + s) * 0.05; l.sx = l.sy = on ? 1 : 0; r.sx = on ? q.k * 0.95 : 0; r.sy = on ? q.k : 0; }
+    for (const id of ['lampA', 'lampB'] as const) { const q = t[id], on = q.k > 0.02, s = id === 'lampB' ? 1 : 0, l = j[id]; l.x = q.x; l.y = q.y + (1 - q.k) * 1.2; l.rz = Math.sin(T * 1.4 + s) * 0.05; l.sx = l.sy = on ? 1 : 0; const b = id === 'lampA' ? 0 : 4; this.beam[b] = q.x; this.beam[b + 1] = q.y; this.beam[b + 2] = q.k; this.beam[b + 3] = l.rz; }
     for (const id of ['hookA', 'hookB'] as const) { const q = t[id], on = q.k > 0.02 ? 1 : 0, h = j[id]; h.x = q.x; h.y = q.y + (1 - q.k) * 2.6; h.rz = Math.sin(T * 1.8) * 0.04; h.sx = h.sy = on; }
     const b = t.boat, bj = j.boat; bj.x = b.x; bj.y = b.y - (1 - b.k) * 0.5 + Math.sin(T * 2) * 0.02; bj.rz = Math.sin(T * 1.5) * 0.04; bj.sx = bj.sy = b.k > 0.02 ? 1 : 0;
     const q = t.cord, qj = j.cord; qj.x = q.x; qj.y = q.y; qj.sx = q.k > 0.02 ? q.w * q.k : 0; qj.sy = q.k > 0.02 ? 1 : 0;
