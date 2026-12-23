@@ -9,13 +9,15 @@
  * Everything is made once, in the first seconds of the game, a slice per frame, and never again.
  */
 import type { App } from '../core/app';
+import type { Vector3 } from 'three';
+import type { Actor } from '../core/actor';
 import { bus } from '../core/events';
 import type { SceneCtx } from '../core/scene';
 import type { Fox } from '../chars';
 import { WORDS } from '../lang/words';
 import { Act, type ActDef } from './act';
 import { Magic } from './magic';
-import { prepare, probe } from './probe';
+import { prepare, probe, type Thing } from './probe';
 import { EXTRAS, GAGS } from './registry';
 import { FloatingSigns } from './signs';
 import { refuse } from './refuse';
@@ -28,6 +30,14 @@ export type { FxOpts } from './magic';
 const sound = new Map<string, string>();
 type Ready = ReturnType<Act['bake']>;
 interface On { readonly at: readonly [number, number, number]; readonly size: number; readonly ctx: SceneCtx }
+
+interface Gaze { lookTo: unknown; lookFix: Vector3 | null }
+/** Whoever stands near turns an eye on it. The function that comes back lets them look where they looked before, unless somebody has told them otherwise meanwhile. */
+function glances(ctx: SceneCtx, k: Thing): () => void {
+  const list: { x: Actor; to: unknown; fix: Vector3 | null; mine: Vector3 | null }[] = [];
+  for (const x of ctx.actors) { if (x === k.actor || !x.visible || (x.pos.x - k.x) ** 2 + (x.pos.z - k.z) ** 2 > 64) continue; const g = x as unknown as Gaze, to = g.lookTo, fix = g.lookFix; x.lookAt([k.x, k.y + k.h * 0.6, k.z]); list.push({ x, to, fix, mine: g.lookFix }); }
+  return () => { if (ctx.gone) return; for (const q of list) { const g = q.x as unknown as Gaze; if (g.lookTo || g.lookFix !== q.mine) continue; g.lookTo = q.to; g.lookFix = q.fix; } };
+}
 
 export class Gags {
   readonly act: Act;
@@ -43,8 +53,10 @@ export class Gags {
   play(sign: string, on: On): Promise<void> {
     const d = Gags.of(sign); if (!d || on.ctx.gone) return Promise.resolve(); const c = this.app.cam.right, k = probe(on.ctx, on.at, on.size, c.x, c.z);
     if (k.who === 'fox') return refuse(sign, k.actor as Fox, on.ctx, this.m);
-    return this.act.play(this.ready(d, this.act), k, on.ctx);
+    this.back?.(); const back = this.back = glances(on.ctx, k);
+    return this.act.play(this.ready(d, this.act), k, on.ctx).then(() => { if (this.back === back) { this.back = null; back(); } });
   }
+  private back: (() => void) | null = null;
   /** Something happens beside her, wherever she is. */
   extra(sign: string, ctx: SceneCtx): Promise<void> {
     const d = EXTRAS.get(sign), p = this.app.player; if (ctx.gone) return Promise.resolve();
