@@ -10,10 +10,11 @@ import { str, type StrId } from '../game/strings';
 import { STROKE_CREDIT } from '../ink';
 import { onKeys, typing, type Desk } from './desk';
 import { button, el, leave, rem, sentences, svg, words } from './dom';
-import { FONT_CREDIT } from './fonts';
+import { FONT_CREDIT, loadFonts } from './fonts';
 import { isPersonal } from './gift';
 import { step } from './hand';
 import { knows } from './learn';
+import { makePaper } from './paper';
 import { settings, type Settings } from './settings';
 import { inkGlyph } from './brush';
 
@@ -38,6 +39,7 @@ export class Menu {
   show(first?: Page, o: { fromCover?: boolean } = {}): void {
     if (this.root) return;
     const d = this.desk, free = d.stage.hold('menu'), unlock = d.stage.input.lock('ui');
+    void loadFonts(); void makePaper(); // opened from the very first title they may not be there yet, and nothing goes on behind a page
     const root = el('div', 'menu'), sheet = el('div', 'menu-sheet'), a = el('section', 'menu-a paper m', el('i', 'shade')), bc = el('div', 'menu-bc'), b = el('section', 'menu-b paper m', el('i', 'shade')), c = el('section', 'menu-c paper m', el('i', 'shade'));
     this.root = root; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str('hud.menu'));
     const shut = (then?: () => void) => { if (this.root !== root) return; this.root = this.close = null; off(); free(); unlock(); root.classList.remove('on'); leave(root, 'out', 520); d.sfx('close'); then?.(); };

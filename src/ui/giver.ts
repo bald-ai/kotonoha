@@ -11,11 +11,13 @@ import { nameReadings, toRomaji, beats } from '../lang';
 import { giveFile, viewerHands } from './copy';
 import { onKeys, typing, type Desk } from './desk';
 import { button, el, ja, leave, rem, svg, words } from './dom';
+import { loadFonts } from './fonts';
 import { cleanGift, COAT, DRINKS, draft, gift, HAIR, saveDraft, type Gift } from './gift';
 import { inkLater } from './later';
 import { DRINK, letterBack, LetterPage } from './letter';
 import { circled } from './menu';
 import { BrushPad } from './pad';
+import { makePaper } from './paper';
 
 
 /** クラーラ → 'ku · raa · ra', アレックス → 'a · re · k · ku · su': beat by beat, a long sound written long, for somebody who reads no Japanese. */
@@ -33,6 +35,7 @@ export class Giver {
   /** The door. Resolves when the page is closed again. */
   show(): Promise<void> {
     if (this.root) return Promise.resolve();
+    void loadFonts(); void makePaper(); // opened by its address it comes before the first picture, and what usually follows behind the title would wait for ever
     const d = this.desk, root = el('div', 'gv'); this.root = root; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str('gp.title'));
     const free = d.stage.hold('giver'), unlock = d.stage.input.lock('ui');
     return new Promise((done) => {

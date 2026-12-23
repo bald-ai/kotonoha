@@ -85,8 +85,9 @@ async function wood(breathe: () => Promise<void>): Promise<string> {
 }
 
 let made: Promise<void> | null = null;
-/** Call once. The edges are there at once, the grain a few frames later. */
-export function makePaper(breathe: () => Promise<void> = () => new Promise((r) => { setTimeout(r, 0); })): Promise<void> {
+/** The edges are there at once, the grain a few frames later. Made once; whoever asks first sets the pace, but it never waits longer than a moment for a picture: a page that lies over the world stops the pictures. */
+export function makePaper(slowly: () => Promise<void> = () => new Promise((r) => { setTimeout(r, 0); })): Promise<void> {
+  const breathe = (): Promise<void> => Promise.race([slowly(), new Promise<void>((r) => { setTimeout(r, 80); })]);
   return (made ??= (async () => {
     const root = document.documentElement.style;
     for (const k in CUTS) { const p = cut(CUTS[k][0], CUTS[k][1]); root.setProperty(`--${k}-o`, p.outer); root.setProperty(`--${k}-i`, p.inner); }
