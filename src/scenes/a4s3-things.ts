@@ -32,6 +32,13 @@ export function fitting(kind: keyof typeof FIT, i = 0, of = 1): Pose {
 /** Where she stands to use it. */
 export const RACK_STAND: V3 = add(RACK.at, rot([1.02, 0, 0.98], RACK.yaw));
 
+/** Snow on a small roof: thick on the ridge, a round lip that hangs over the lower third of the shingles. */
+function snowCap(g: Geo, half: number, z0: number, y0: number, run: number, drop: number, word: number): void {
+  const r = rng(17), lip = Array.from({ length: 13 }, () => 0.52 + 0.30 * r());
+  g.sheet(24, 12, (u, v) => { const t = v * 2 - 1, k = Math.abs(t), i = u * 12, a = Math.floor(Math.min(11, i)), e = lerp(lip[a], lip[a + 1], i - a), q = k * e, end = 1 - Math.pow(Math.abs(u * 2 - 1), 10), thick = (0.085 + 0.018 * Math.sin(u * 17)) * Math.sqrt(Math.max(0, 1 - Math.pow(k, 5))) * end;
+    return [lerp(-half * 0.985, half * 0.985, u), y0 - q * drop - 0.03 * Math.sin(q * Math.PI) + thick + 0.012, z0 + Math.sign(t) * q * run * 1.02]; }, { double: true, color: P.gofun, kind: 'snow', word });
+}
+
 export function rack(g: Geo, word: number): Part {
   return g.group(() => {
     const st = { kind: 'stone' as const, word }, wd = { kind: 'wood' as const, word };
@@ -42,8 +49,9 @@ export function rack(g: Geo, word: number): Part {
     g.box(1.36, 0.080, 0.095, { ...wd, bevel: 0.012, color: P.woodDeep }).move(0, 1.615, -0.075);
     for (let i = 0; i < 3; i++) { const x = (i - 1) * 0.33; g.tube([[x, 1.62, -0.02], [x, 1.60, 0.02], [x, 1.565, 0.034], [x, 1.552, 0.016], [x, 1.566, 0.0]], 0.0085, { sides: 5, color: '#3b3a42', kind: 'metal', word, line: 'use' }); }       // the hooks
     // a small roof: whoever built this thought that words should not stand in the rain
-    for (const s of [-1, 1]) g.sheet(1, 4, (u, v) => [lerp(-0.86, 0.86, u), 1.86 - v * 0.20 - 0.05 * Math.sin(v * Math.PI) + 0.03 * Math.abs(u - 0.5), -0.075 + s * v * 0.36], { double: true, color: '#7c6a58', kind: 'roof', word });
+    for (const s of [-1, 1]) g.sheet(1, 4, (u, v) => [lerp(-0.86, 0.86, u), 1.86 - v * 0.20 - 0.05 * Math.sin(v * Math.PI) + 0.03 * Math.abs(u - 0.5), -0.075 + s * v * 0.36], { double: true, color: '#7c6a58', kind: 'letter', word });
     g.box(1.80, 0.07, 0.11, { ...wd, bevel: 0.015, color: P.barkDeep }).move(0, 1.845, -0.075);
+    snowCap(g, 0.90, -0.075, 1.86, 0.36, 0.20, word);
     for (const s of [-1, 1]) g.plate([[-0.30, 1.675], [0.30, 1.675], [0, 1.855]], 0.035, { ...wd, color: P.wood }).rotY(Math.PI / 2).move(s * 0.605, 0, -0.075);
   }).rotY(RACK.yaw).at(RACK.at);
 }
@@ -63,6 +71,52 @@ export function signal(g: Geo, word: number): Part {
 /** A lamp on it: 0 = left, 1 = right. */
 export const onSignal = (i: 0 | 1): Pose => ({ at: [POST.at[0] + (i ? 0.28 : -0.28), POST.arm - 0.018 - 0.364, POST.at[2] + 0.014], yaw: 0 });
 
+/** Beru's tent. The wind has taken the first sign of it: ［　］ント. Origin on the ground, the open side looks along +Z. */
+export const TENT = { w: 1.9, h: 1.42, d: 1.9, board: { y: 1.10, w: 0.86, h: 0.30, z: 0.99 } } as const;
+export function tent(g: Geo, word: number): Part {
+  const { w, h, d, board: b } = TENT, H = h, side = (s: number) => g.sheet(5, 7, (u, v) => { const x = s * (0.02 + v * w * 0.5), sag = Math.sin(v * Math.PI) * 0.055 * (0.6 + 0.4 * Math.sin(u * Math.PI)); return [x - s * sag, (H - 0.04) * (1 - v) + 0.02 - sag * 0.5, lerp(-d / 2, d / 2, u)]; }, { double: true, color: '#e3b266', kind: 'pattern', word }).tint((_x, y) => (y < 0.20 ? '#33508a' : y < 0.26 ? '#f3e6c6' : undefined));
+  return g.group(() => {
+    side(1); side(-1);
+    g.poly([[-w * 0.5, 0.02, -d / 2 + 0.01], [w * 0.5, 0.02, -d / 2 + 0.01], [0, H - 0.03, -d / 2 + 0.01]], { double: true, color: '#c8934c', kind: 'cloth', word });
+    g.poly([[-w * 0.5 + 0.06, 0.02, d / 2 - 0.16], [w * 0.5 - 0.06, 0.02, d / 2 - 0.16], [0, H - 0.10, d / 2 - 0.16]], { double: true, color: '#2c2630', kind: 'matte', word });     // dark inside
+    for (const s of [-1, 1]) { g.poly([[s * w * 0.49, 0.02, d / 2], [s * w * 0.20, 0.02, d / 2 + 0.05], [s * 0.015, H - 0.06, d / 2 + 0.01]], { double: true, color: '#edc27a', kind: 'cloth', word }); g.rod([s * 0.02, H - 0.05, d / 2], [s * 1.35, 0.02, d / 2 + 0.50], 0.006, { sides: 4, color: '#8c7a58', kind: 'cloth', word, line: 'thin' }); }
+    for (const z of [-d / 2 - 0.03, d / 2 + 0.03]) g.rod([0, 0, z], [0, H + 0.24, z], 0.021, { sides: 6, color: P.woodDeep, kind: 'wood', word });
+    g.rod([0, H - 0.03, -d / 2 - 0.05], [0, H - 0.03, d / 2 + 0.05], 0.018, { sides: 6, color: P.woodDeep, kind: 'wood', word });
+    g.plate([[0.0, H + 0.08], [0.34, H + 0.14], [0.26, H + 0.17], [0.34, H + 0.21], [0.0, H + 0.21]], 0.010, { color: '#33508a', kind: 'cloth', word }).move(0, 0, d / 2 + 0.03);
+    g.box(b.w, b.h, 0.030, { bevel: 0.008, color: '#f7edd6', kind: 'letter', word, line: 'use' }).move(0, b.y - b.h / 2, b.z); g.box(b.w + 0.05, 0.030, 0.045, { bevel: 0.008, color: P.woodDeep, kind: 'wood', word }).move(0, b.y + b.h / 2, b.z);
+  });
+}
+/** Nagi's pole, five metres long, most of it in the snow. A pair of mittens hangs on it to dry, with a label that has lost its first sign: ［　］ぶくろ. */
+export const POLE = { h: 3.35, hook: 1.62, board: { y: 1.02, w: 0.86, h: 0.27, z: 0.055 } } as const;
+export function pole(g: Geo, word: number): Part {
+  const { h, hook, board: b } = POLE;
+  return g.group(() => {
+    g.rod([0, -0.1, 0], [0.10, h, -0.05], 0.027, { sides: 7, color: '#b08a4a', kind: 'wood' }); for (let y = 0.35; y < h; y += 0.52) g.cyl(0.032, 0.032, 0.020, { sides: 7, color: '#8d6a34', kind: 'wood' }).move((0.10 * y) / h, y, (-0.05 * y) / h);
+    g.sphere(0.13, { seg: 9, color: P.gofun, kind: 'snow' }).scale(1.5, 0.45, 1.4).move(0, 0.01, 0);
+    g.box(b.w, b.h, 0.026, { bevel: 0.007, color: '#f7edd6', kind: 'letter', line: 'use' }).move(0.03, b.y - b.h / 2, b.z); for (const s of [-1, 1]) g.rod([0.03 + s * 0.34, b.y + b.h / 2, b.z], [0.045, b.y + 0.34, 0.02], 0.005, { sides: 3, color: '#8c7a58', kind: 'cloth', line: 'thin' });
+    void hook;
+  }, { word });
+}
+export function mittens(g: Geo, word: number): Part {
+  return g.group(() => { for (const s of [-1, 1]) { g.rod([0, 0, 0], [s * 0.115, -0.13, 0.03], 0.0055, { sides: 3, color: '#efe2c4', kind: 'cloth', line: 'thin' }); g.cyl(0.050, 0.056, 0.060, { sides: 9, bevel: 0.01, color: P.gofun, kind: 'cloth' }).move(s * 0.115, -0.19, 0.03); g.sphere(0.072, { seg: 11, color: '#5f9a9c', kind: 'pattern' }).scale(0.92, 1.30, 0.62).move(s * 0.115, -0.275, 0.03); g.sphere(0.030, { seg: 8, color: '#5f9a9c', kind: 'pattern' }).scale(0.8, 1.35, 0.7).rotZ(s * 0.7).move(s * 0.052, -0.250, 0.035); } }, { word });
+}
+/** Footprints, one after another along a way: [x, z, yaw, size]. */
+export const track = (way: readonly (readonly [number, number])[], step: number, size: number, wide: number, seed: number): { x: number; z: number; yaw: number; s: number }[] => {
+  const o: { x: number; z: number; yaw: number; s: number }[] = [], r = rng(seed); let left = 0, k = 0;
+  for (let i = 1; i < way.length; i++) { const [ax, az] = way[i - 1], [bx, bz] = way[i], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l; for (let d = left; d < l; d += step) { const s = k++ % 2 ? 1 : -1; o.push({ x: ax + dx * d + dz * s * wide + r.bell() * 0.02, z: az + dz * d - dx * s * wide + r.bell() * 0.02, yaw: Math.atan2(dx, dz) + s * 0.12, s: size }); } left = (left + step * Math.ceil((l - left) / step)) - l; }
+  return o;
+};
+/** A twig of pine right in front of the lens, with snow on it: only the arrival sees it. */
+export function twig(g: Geo): Part {
+  const r = rng(5), way: V3[] = curve([[-1.6, 0.75, 0.1], [-0.9, 0.42, 0.05], [-0.2, 0.22, 0], [0.55, 0.13, 0.04], [1.25, -0.10, 0]], 22), dark = '#22302c';
+  return g.group(() => {
+    g.tube(way, (t) => 0.050 * (1 - t) + 0.012, { sides: 6, color: '#2a221f', kind: 'wood' });
+    const tuft = (p: V3, n: number, len: number, dir: number) => { for (let i = 0; i < n; i++) { const a = dir + r.bell() * 1.25, b = r.bell() * 0.7, l = len * r.range(0.75, 1.1), t: V3 = [p[0] + Math.cos(a) * Math.cos(b) * l, p[1] + Math.sin(a) * l * 0.9 - 0.10 * l, p[2] + Math.sin(b) * l * 0.6]; g.rod(p, t, 0.0050, { sides: 3, color: i % 3 ? dark : '#31453c', kind: 'matte', line: 'thin' }); } };
+    for (const [i, n, l, d] of [[3, 26, 0.40, 1.9], [6, 28, 0.42, 0.9], [9, 30, 0.44, 1.7], [12, 28, 0.42, 0.4], [15, 30, 0.42, 1.5], [18, 28, 0.40, 0.2], [21, 34, 0.42, -0.1], [8, 20, 0.36, -1.3], [14, 20, 0.36, -1.5], [19, 20, 0.34, -1.1]] as const) tuft(way[i], n, l, d);
+    for (const [i, w] of [[4, 0.20], [8, 0.26], [11, 0.17], [16, 0.24], [20, 0.18]] as const) g.sphere(w, { seg: 10, color: P.gofun, kind: 'snow' }).scale(1.25, 0.34, 0.7).noise(0.02, 6, i).move(way[i][0], way[i][1] + 0.12, way[i][2]);
+  }, { word: 0 });
+}
+
 // ───────────────────────────────────────────────────────────── the fire
 
 export class Fire {
@@ -70,18 +124,20 @@ export class Fire {
   readonly u = new Vector4(0, 1, 0, 0);
   readonly mesh: Mesh;
   /** Rest height of the flames; the kettle hangs just above. */
-  constructor(readonly ctx: SceneCtx, readonly at: V3 = [0, HEARTH.h - 0.04, 0]) {
+  /** Warmth on the snow and the stones around it: the place reads it. */
+  constructor(readonly ctx: SceneCtx, readonly glow: { value: number }, readonly at: V3 = [0, HEARTH.h - 0.04, 0]) {
     const g = ctx.geo(61), r = rng(12), tongue = (x: number, z: number, h: number, w: number, c0: string, c1: string, id: number) => {
-      const p = g.lathe([[0, 0], [w * 0.62, h * 0.05], [w, h * 0.20], [w * 0.86, h * 0.38], [w * 0.52, h * 0.60], [w * 0.22, h * 0.82], [0, h]], { sides: 9, crease: 80, color: c0, kind: 'matte', word: CH_ALWAYS, line: 'thin' }).gradient(c0, c1, 'y', 0.1, 0.9).move(x, 0, z);
-      for (let v = p.v0; v < p.v1; v++) { g.uvs[v * 2] = id; g.uvs[v * 2 + 1] = g.pos[v * 3 + 1] / 1.2; }
+      const p = g.lathe([[0, 0], [w * 0.62, h * 0.04], [w, h * 0.17], [w * 0.90, h * 0.33], [w * 0.60, h * 0.53], [w * 0.29, h * 0.76], [0, h]], { sides: 9, crease: 80, color: c0, kind: 'matte', word: CH_ALWAYS, line: 'thin' }).gradient(c0, c1, 'y', 0.12, 0.80).move(x, 0, z);
+      for (let v = p.v0; v < p.v1; v++) { g.uvs[v * 2] = id; g.uvs[v * 2 + 1] = g.pos[v * 3 + 1] / 1.4; }
     };
-    for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.4, q = r.range(0.16, 0.34); tongue(Math.sin(a) * q, Math.cos(a) * q, r.range(0.52, 0.82), r.range(0.12, 0.16), '#f6a03c', '#e2542a', i); }
-    tongue(0, 0, 1.18, 0.23, '#ffb24a', '#e8632c', 7); tongue(0.02, 0.09, 0.80, 0.145, '#ffe08c', '#ffb347', 8); tongue(-0.10, 0.12, 0.52, 0.10, '#fff0b8', '#ffc55c', 9); tongue(0.13, 0.13, 0.44, 0.09, '#fff0b8', '#ffc55c', 10);
+    // vermilion outside, orange inside it, and in the middle almost paper
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.3, q = r.range(0.24, 0.40); tongue(Math.sin(a) * q, Math.cos(a) * q, r.range(0.66, 1.02), r.range(0.15, 0.20), '#ffa638', '#d93a1c', i); }
+    tongue(0, 0, 1.42, 0.30, '#ffb03a', '#e24a20', 8); tongue(-0.13, 0.17, 0.98, 0.19, '#ffd152', '#f58a2a', 9); tongue(0.16, 0.18, 0.86, 0.17, '#ffd152', '#f58a2a', 10); tongue(0.02, 0.27, 0.62, 0.15, '#fff3bd', '#ffc944', 11);
     const o = { uniforms: { uFire: { value: this.u }, uFireAt: { value: new Vector3(...at) } }, head: 'uniform vec4 uFire; uniform vec3 uFireAt;', vert: `{ float h = uv.y, id = uv.x, a = sin(uTime * (5.1 + id * .83) + id * 7.1) * .6 + sin(uTime * (9.7 + id * .37) + id * 3.3) * .4, b = sin(uTime * (6.3 + id * .5) + id * 5.7);
-      vec3 l = wp - uFireAt; l.y *= uFire.x * (1. + a * .26 * uFire.y); l.xz *= smoothstep(0., .35, uFire.x) * (1. - .18 * h); l.x += (a * .17 * h * h + b * .07 * h + uFire.z * h * h) * uFire.y * uFire.x; l.z += b * .06 * h * uFire.x; wp = uFireAt + l; }`, surface: 'emit = mix(.95, .62, uNight.x); ao = 1.; C *= 1.06; line *= .55;' };
+      vec3 l = wp - uFireAt; l.y *= uFire.x * (1. + a * .26 * uFire.y); l.xz *= smoothstep(0., .35, uFire.x) * (1. - .18 * h); l.x += (a * .17 * h * h + b * .07 * h + uFire.z * h * h) * uFire.y * uFire.x; l.z += b * .06 * h * uFire.x; wp = uFireAt + l; }`, surface: 'emit = mix(.95, .62, uNight.x); ao = 1.; line *= .5;', frag: 'tone *= .12; shadeOf = 0.; C *= 1.05;' };
     this.mesh = ctx.add(g.all().at(at).g, { shadow: false, material: ctx.own(worldMaterial(o)) });
     this.mesh.visible = false;
-    ctx.onUpdate(() => { this.mesh.visible = this.u.x > 0.02; });
+    ctx.onUpdate(() => { this.mesh.visible = this.u.x > 0.02; this.glow.value = Math.min(1, this.u.x) * (0.92 + 0.08 * Math.sin(ctx.time * 7.3) * Math.sin(ctx.time * 3.1)); });
   }
   get high(): number { return this.u.x; }
   to(high: number, seconds = 0.8, wild = 1): Promise<void> { const a = this.u.x, b = this.u.y; return this.ctx.tween(seconds, (k) => { this.u.x = a + (high - a) * k; this.u.y = b + (wild - b) * k; }, high > a ? ease.back : ease.inOut); }

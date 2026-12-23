@@ -152,10 +152,12 @@ export class Sky {
     ctx.app.late.push(this.follow); ctx.own({ dispose: () => { const l = ctx.app.late, i = l.indexOf(this.follow); if (i >= 0) l.splice(i, 1); } });
     this.at(0);
   }
+  /** How high in the picture the ground behind the three ends, 0..1 from the bottom. */
+  private brink(k: number): number { const c = this.ctx.cam.cam, e = c.matrixWorld.elements, x = 0 - e[12], y = 0 - e[13], z = -5.6 - e[14], d = -(x * e[8] + y * e[9] + z * e[10]); return d > 0.5 ? 0.5 + ((x * e[4] + y * e[5] + z * e[6]) / d) * k : 0; }
   /** The backdrop goes with the camera, a little slower than the world. */
   private follow = (dt: number): void => {
     const c = this.ctx.cam, f = c.fwd, D = 180 / Math.PI, pitch = Math.asin(Math.max(-1, Math.min(1, -f.y))) * D, yaw = Math.atan2(-f.x, -f.z), k = 0.5 / Math.tan((c.cam.fov / D) / 2);
-    this.view.x = Math.max(-1.2, Math.min(1.2, (yaw - Sky.YAW0) * k * 0.55)) - c.panX * 0.10; this.view.y = this.lift.at0 + this.lift.per * pitch; this.view.z = Math.max(0.6, Math.min(1.2, c.cam.fov / 28)); this.view.w += dt * 0.0045;
+    this.view.x = Math.max(-1.2, Math.min(1.2, (yaw - Sky.YAW0) * k * 0.55)) - c.panX * 0.10; this.view.y = Math.max(this.lift.at0 + this.lift.per * pitch, this.brink(k) + 0.045); this.view.z = Math.max(0.6, Math.min(1.2, c.cam.fov / 28)); this.view.w += dt * 0.0045;
   };
   /** Paint the front: 0 = ink drawing, 1 = everything has its colour. */
   wet(k: number, tint = 1): void { const f = this.u.uFront.value as Vector4; f.z = k >= 1 ? 9 : k * 2.6 - 0.02; f.w = tint; }

@@ -23,14 +23,14 @@ import { lerp, type V3 } from '../kit/geo';
 import type { Elder } from './a4s3-cast';
 import { GATE, land, PLANK, POOL_Y, polar, RACK, RING, SEATS, SPRING, DITCH, type Who } from './a4s3-place';
 import { teach, type Piece } from './a4s3-pieces';
-import { BESIDE, CHAN, hollow, KETTLE, PLANK_Y, SACK, tagFull, type Fireside } from './a4s3-set';
+import { BESIDE, CHAN, hollow, KETTLE, PLANK_Y, POLE_AT, SACK, tagFull, TENT_AT, type Fireside } from './a4s3-set';
 import { Cuts, fitting, RACK_STAND, TIN, type TinName } from './a4s3-things';
 
 type Kind = 'stone' | 'slat' | 'lamp';
 const D = Math.PI / 180;
 const v = new Vector3();
 /** Where she puts her feet for things. */
-const STAND = { nagi: [2.62, 1.62], beru: [-2.28, 0.10], hammer: [-2.85, -2.65], spring: [6.45, -2.35], a: [3.55, 3.45], cup: [1.75, 3.2], kettle: [-0.25, 3.35] } as const satisfies Record<string, readonly [number, number]>;
+const STAND = { nagi: [2.72, 1.35], beru: [-2.28, 0.10], hammer: [-2.85, -2.65], spring: [6.45, -2.35], a: [3.55, 3.45], cup: [1.55, 3.1], kettle: [-0.25, 3.35] } as const satisfies Record<string, readonly [number, number]>;
 /** In front of Beru, her back to him. */
 const LAP: V3 = [-2.36, 0, -1.62];
 /** The last places, agreed with IV-4. */
@@ -51,7 +51,7 @@ export class Evening {
 
   constructor(readonly ctx: SceneCtx, readonly f: Fireside) {
     const g = this.g = stage(ctx, { warm: '火日水女箸橋言葉手紙犬花心', card: 'later' }), { three } = f; this.her = ctx.player as Courier; teach(this.her);
-    this.cuts = new Cuts(ctx, f.writing, [[-0.68, 0, 2.70]], CHAN.koishi);
+    this.cuts = new Cuts(ctx, f.writing, [[-0.26, 0, 2.74]], CHAN.koishi);
     this.say = { nagi: g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: three.nagi.pos, lift: 1.62 } }), beru: g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: three.beru.pos, lift: 1.80 } }) };
     this.plankUp = this.floors(); this.things(); this.hints();
     ctx.onUpdate((dt) => this.update(dt));
@@ -69,7 +69,7 @@ export class Evening {
     n.area([[-10.6, 6.6], [-6, 8], [1.6, 7.6], [3.2, 5.4], [3.85, 3.4], [4.75, 1.3], [5.6, -0.5], [6.55, -1.7], [6.9, -2.45], [6.1, -4.0], [2, -4.5], [-4, -4.3], [-8, -2.7], [-11.2, 0]], land);
     n.block([[RACK.at[0] - 0.75, RACK.at[2] - 0.28], [RACK.at[0] + 0.75, RACK.at[2] - 0.32], [RACK.at[0] + 0.78, RACK.at[2] + 0.22], [RACK.at[0] - 0.72, RACK.at[2] + 0.30]]);
     for (const { deg } of Object.values(SEATS)) n.block(Array.from({ length: 14 }, (_, i): [number, number] => { const a = (deg + (i < 7 ? -39 + i * 13 : 39 - (i - 7) * 13)) * D, r = i < 7 ? RING.outer : RING.inner; return [Math.sin(a) * r, Math.cos(a) * r]; }));
-    n.block({ x: 0, z: 0, r: 0.86 }); n.block({ x: 1.14, z: 2.5, r: 0.40 }); n.block({ x: -1.86, z: -2.75, r: 0.16 });
+    n.block({ x: 0, z: 0, r: 0.86 }); n.block({ x: 2.12, z: 2.30, r: 0.40 }); n.block({ x: -1.86, z: -2.75, r: 0.16 }); n.block({ x: TENT_AT.at[0], z: TENT_AT.at[2], r: 1.05 }); n.block({ x: POLE_AT[0], z: POLE_AT[2], r: 0.18 });
     const far = n.area([[5.9, 3.1], [6.6, 2.6], [9.6, 2.5], [9.8, 4.6], [6.6, 5.0], [5.6, 4.5]], land, { on: false }), up = n.area([at(-L, -0.17), at(L, -0.17), at(L, 0.17), at(-L, 0.17)], () => PLANK_Y, { on: false });
     this.far = far; return up;
   }
@@ -84,7 +84,7 @@ export class Evening {
     return 'main';
   }
   private quietCam = false;
-  private cam(shot: string, s = 1.8): Promise<void> { this.shot = shot; return this.ctx.cam.play(shot as unknown as Shot, s); }
+  private cam(shot: string, s = 1.8): Promise<void> { this.shot = shot; if (s === 0) { this.ctx.cam.cut(shot as unknown as Shot); return Promise.resolve(); } return this.ctx.cam.play(shot as unknown as Shot, s); }
 
   // Pressing a piece and letting go somewhere else means: take this there.
   private pressed = false; private grab = false; private px = 0; private py = 0; private letGo = false; private dx = 0; private dy = 0;
@@ -126,6 +126,7 @@ export class Evening {
     for (const k of ['a', 'b'] as const) { const h = hollow(k); ctx.interact({ id: `hollow:${k}`, at: [h.at[0], h.at[1] + 0.15, h.at[2]], r: 0.42, stand: STAND.a, priority: 0.2, when: () => this.free && this.part === 3 && !this.at(k) && (this.held?.id === 'chop' || this.held?.id === 'bridge'), use: () => this.bed(k) }); }
     ctx.interact({ id: 'plank', at: f.plank, lift: 0.1, r: 0.75, stand: STAND.a, priority: 0.1, sign: 'はし', when: () => this.free && this.part === 3 && !this.held, use: () => this.lay() });
     ctx.interact({ id: 'kettle', at: [KETTLE[0], KETTLE[1] - 0.40, KETTLE[2]], r: 0.42, stand: STAND.kettle, priority: 0.4, when: () => this.free && this.part === 4 && this.sung && !this.is('tea'), use: () => this.tea() });
+    for (const [k, r, text] of [['tent', 0.62, 'ント'], ['pole', 0.55, 'ぶくろ']] as const) { const l = f.labels[k]; ctx.interact({ id: `label:${k}`, at: [l.at[0] + 0.3, l.at[1], l.at[2]], r, near: 1.5, priority: 0.05, sign: text, when: () => this.free && this.part > 0 && this.part < 5 && !this.is(`mend.${k}`), use: () => this.mend(k) }); }
     ctx.interact({ id: 'sack', at: [SACK[0], 0.25, SACK[2]], r: 0.34, near: 1.0, priority: 0.15, when: () => this.free && this.part >= 3 && this.part < 5, use: () => this.dig() });
     ctx.interact({ id: 'icicle', at: f.icicle, lift: -0.12, r: 0.34, stand: [RACK_STAND[0], RACK_STAND[2]], priority: 0.6, when: () => this.free && this.is('words') && !this.is('kotoba'), use: () => this.drip() });
     ctx.interact({ id: 'drops', at: P.get('ga'), lift: 0.24, r: 0.24, stand: [RACK_STAND[0], RACK_STAND[2]], priority: 0.7, when: () => this.free && this.part === 5 && !this.is('drops') && !this.held, use: () => this.shake() });
@@ -205,6 +206,7 @@ export class Evening {
     if (n === 4) { this.stand('say', 'stone', 0, 1); this.sung = true; if (this.is('tea')) { this.cupsOut(); this.leafInCup(); } if (this.is('words')) { this.stand('say', 'stone', 0, 2); this.stand('leaf', 'stone', 1, 2); this.wordSlats(); f.icicle.visible = true; } }
     if (n >= 5) { this.cupsOut(); f.board.visible = true; for (const [i, id] of (['te', 'ga', 'mi3'] as const).entries()) f.fit(id, 'slat', i, 3); for (const [i, id] of (['te2', 'ga2', 'mi4'] as const).entries()) f.fit(id, 'lamp', i, 3); r.set(CHAN.lit, 1); if (this.is('drops')) { P.write(P.get('ga'), 'か'); this.apart(1); } }
     if (n === 6) tagFull(f);
+    for (const k of ['tent', 'pole'] as const) if (this.is(`mend.${k}`)) { f.mended(k); if (k === 'pole') f.mitts.visible = false; else r.set(CHAN.tent, 1); }
     // what she was carrying, and what already stood somewhere
     for (const s of String(store.get('a4s3.at') ?? '').split(' ')) {
       const [id, where] = s.split('='); if (!where) continue;
@@ -393,7 +395,7 @@ export class Evening {
   private async hammer(): Promise<void> {
     const { ctx, f, g, her } = this, b = f.three.beru, P = f.pieces, lamp = P.get('me2'), again = this.is('me2');
     await this.show(async () => {
-      void this.cam('hammer', 1.3); await this.set([LAP[0], land(LAP[0], LAP[2]), LAP[2]], -62 * D, 0.55, 0.3); audio.sfx('thud', { gain: 0.6 }); await ctx.wait(0.5);
+      void this.cam('hammer', 0); await this.set([LAP[0], land(LAP[0], LAP[2]), LAP[2]], -62 * D, 0.55, 0.3); audio.sfx('thud', { gain: 0.6 }); await ctx.wait(0.5);
       const yaw = b.yaw; void ctx.tween(0.3, (k) => { b.yaw = yaw + (-94 * D + Math.PI * 2 - yaw) * k; }); await ctx.wait(0.35); void b.play('tock'); for (const t of [0.55, 0.30, 0.30]) { await ctx.wait(t); audio.sfx('knock', { pitch: 4 }); m1(f); }
       await ctx.wait(0.25);
       if (!again) {
@@ -662,11 +664,21 @@ export class Evening {
         } else { audio.sfx('sparkle'); await ctx.wait(0.9); }
         f.steam.on[1] = 0; audio.sfx('splash', { gain: 0.5 }); await P.back(p, 0.9);
       } else {
-        void this.cam('hammer', 1.2); await P.put(p, { at: [LAP[0], land(LAP[0], LAP[2]), LAP[2]], yaw: -58 * D }, 'busy'); const y = b.yaw; void ctx.tween(0.3, (k) => { b.yaw = y + (-94 * D + Math.PI * 2 - y) * k; }); await ctx.wait(0.35); void b.play('tock'); for (const s of [0.55, 0.30, 0.30]) { await ctx.wait(s); audio.sfx('knock', { pitch: 4 }); } await ctx.wait(0.2);
+        void this.cam('hammer', 0); await P.put(p, { at: [LAP[0], land(LAP[0], LAP[2]), LAP[2]], yaw: -58 * D }, 'busy'); const y = b.yaw; void ctx.tween(0.3, (k) => { b.yaw = y + (-94 * D + Math.PI * 2 - y) * k; }); await ctx.wait(0.35); void b.play('tock'); for (const s of [0.55, 0.30, 0.30]) { await ctx.wait(s); audio.sfx('knock', { pitch: 4 }); } await ctx.wait(0.2);
         if (t?.kata) { const l = P.get('toy2'); this.free1(l); if (this.held === l) P.held = null; P.write(l, t.kata); audio.sfx('chip'); audio.sfx('ding', { gain: 0.6 }); l.set({ at: [p.pos.x, p.pos.y + 0.1, p.pos.z], size: 0.35 }); l.show = 1; l.where = 'busy'; l.dirty = true; audio.beat(t.kata); this.found(t.kanji, t.kata); await P.fly(l, { ...l.home, roll: Math.PI * 4 }, 1.15, 1.3); l.roll = 0; l.where = 'home'; l.dirty = true; audio.sfx('ornament'); } else { audio.sfx('clank'); void b.play('shake'); await ctx.wait(1.0); }
         void ctx.tween(0.4, (k) => { b.yaw = lerp(-94 * D + Math.PI * 2, y, k); }); await P.back(p, 0.8);
       }
     }); void g;
+  }
+  /** Two more labels have lost a sign, and one more stone fits both of them. */
+  private async mend(k: 'tent' | 'pole'): Promise<void> {
+    const { ctx, f, g } = this, l = f.labels[k], p = this.held, want = k === 'tent' ? 'テ' : 'て', word = k === 'tent' ? 'テント' : 'てぶくろ', e = k === 'tent' ? f.three.beru : f.three.nagi;
+    if (p?.glyph !== want || p.stuff === 'stone') { audio.sfx('tok', { gain: 0.5 }); this.pulse(l.stain); void e.play('over'); if (p) await f.pieces.shiver([p], 0.4); else await ctx.wait(0.7); return; }
+    await this.show(async () => {
+      await f.pieces.put(p, { at: [l.at[0], l.at[1] - 0.12, l.at[2] + 0.06], yaw: l.yaw, size: 0.7 }, 'busy'); await ctx.wait(0.2); void f.pieces.grow(p, 0, 0.25); f.mended(k); g.mark(`mend.${k}`); this.keep(); audio.tune(word, k === 'tent' ? 'all' : 'box'); audio.cue('secret'); g.confirm([word], `label.${k}`, { at: [l.at[0] + 0.3, l.at[1] + 0.7, l.at[2]] }); await ctx.wait(0.7);
+      if (k === 'tent') { void ctx.reveal.flood(CHAN.tent, l.at, { seconds: 0.8, reach: 4 }); audio.sfx('light'); void e.play('joy'); const c = Math.cos(TENT_AT.yaw), n = Math.sin(TENT_AT.yaw), at: V3 = [TENT_AT.at[0] + n * 1.25, 0, TENT_AT.at[2] + c * 1.25]; await Promise.race([g.fox.sit([at[0], at[2]], { speed: 4.5, look: this.her }), ctx.wait(3)]); await ctx.wait(1.4); g.fox.follow(); }
+      else { audio.sfx('pof'); const m = f.mitts, a = m.position.clone(), b = f.three.nagi.pos; await ctx.tween(0.7, (q) => { m.position.set(lerp(a.x, b.x + 0.1, q), lerp(a.y, b.y + 0.95, q) + Math.sin(q * Math.PI) * 0.6, lerp(a.z, b.z + 0.25, q)); m.rotation.y = q * 6.28; }, ease.linear); m.visible = false; void e.play('clap'); audio.sfx('clap', { gain: 0.4, pitch: -7 }); await ctx.wait(1.6); }
+    });
   }
   private found(kanji: string, kana: string): void { const k = `toy.${kana}`; if (this.is(k)) return; this.g.mark(k); audio.cue('secret'); this.g.confirm([kana], `stone.${kanji}`, { quiet: true }); }
 }

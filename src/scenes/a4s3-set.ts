@@ -13,13 +13,13 @@ import { ease } from '../core/ease';
 import type { Actor } from '../core/actor';
 import { lerp, type V3 } from '../kit/geo';
 import { Elders } from './a4s3-cast';
-import { bill, cup, Fire, fitting, kettle, lid, mother, onSignal, plank, rack, Rider, sack, signal, Steam, sweets, TIN, tin, towel, type TinName } from './a4s3-things';
+import { bill, cup, Fire, mittens, pole, POLE, tent, TENT, track, fitting, kettle, lid, mother, onSignal, plank, rack, Rider, sack, signal, Steam, sweets, TIN, tin, towel, type TinName } from './a4s3-things';
 import { HEARTH, land, PLANK, polar, POST, RACK, RING, SPRING, summitPlace, type Place } from './a4s3-place';
 import { Pieces, type PieceDef, type Pose, type Stuff } from './a4s3-pieces';
 
 const D = Math.PI / 180;
 /** Reveal channels of the three, their things, and the pieces they write with. */
-export const CHAN = { koishi: 41, nagi: 42, beru: 43, /** the lamps on the stand are lit */ lit: 44 } as const;
+export const CHAN = { koishi: 41, nagi: 42, beru: 43, /** the lamps on the stand are lit */ lit: 44, /** somebody is at home in the tent */ tent: 45 } as const;
 
 const ground = (deg: number, r: number, yaw = 0): Pick<PieceDef, 'at' | 'yaw' | 'lean'> => { const p = polar(deg, r); return { at: [p[0], land(p[0], p[2]) - 0.02, p[2]], yaw: yaw * D, lean: -0.10 }; };
 const spot = (x: number, z: number, yaw = 0): Pick<PieceDef, 'at' | 'yaw' | 'lean'> => ({ at: [x, land(x, z) - 0.02, z], yaw: yaw * D, lean: -0.10 });
@@ -29,12 +29,12 @@ const def = (id: string, glyph: string, stuff: Stuff, at: Pick<PieceDef, 'at' | 
 /** Every piece of the evening. The hidden ones come when their time has come. */
 export const PIECES: readonly PieceDef[] = [
   // the fire
-  def('fire', '火', 'stone', spot(-0.22, 3.28, -3)), def('sun', '日', 'stone', spot(0.36, 3.42, 2)), def('water', '水', 'stone', spot(0.93, 3.22, -2)),
+  def('fire', '火', 'stone', spot(0.42, 2.96, -3)), def('sun', '日', 'stone', spot(0.96, 3.10, 2)), def('water', '水', 'stone', spot(1.50, 2.94, -2)),
   def('hi', 'ひ', 'slat', ground(75, 2.98, 8)), def('mi', 'み', 'slat', ground(83, 3.42, 3)), def('hi2', 'ヒ', 'lamp', lampAt(0)), def('mi2', 'ミ', 'lamp', lampAt(1)),
   // his mother's two children
   def('me', 'め', 'slat', { at: [3.30, land(3.30, 2.25), 2.25], yaw: -0.1, lean: -0.1 }, true), def('me2', 'メ', 'lamp', { at: [-4.15, land(-4.15, -0.35), -0.35], yaw: 0.1 }, true),
   // two ends of a bridge
-  def('chop', '箸', 'stone', spot(0.10, 3.35, 1), true), def('bridge', '橋', 'stone', spot(1.35, 3.85, 3), true),
+  def('chop', '箸', 'stone', spot(0.42, 3.05, 1), true), def('bridge', '橋', 'stone', spot(1.35, 3.85, 3), true),
   // the word for words
   def('say', '言', 'stone', ground(-20, 2.95), true), def('leaf', '葉', 'leaf', { at: [0, 0, 0] }, true),
   def('ko', 'こ', 'slat', ground(82, 2.9), true), def('to', 'と', 'slat', ground(88, 2.9), true), def('ha', 'は', 'slat', ground(94, 2.9), true),
@@ -47,11 +47,14 @@ export const PIECES: readonly PieceDef[] = [
 ];
 
 export interface Tin { box: Mesh; lid: Mesh; inside: Mesh; at: V3; yaw: number; /** ink numbers in f.writing.signs; the first is the gap (never filled by itself) */ gap: number; stain: number; open: number }
-export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-1.27, 0, 2.82] as V3 } as const;
+export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-0.98, 0, 2.86] as V3 } as const;
+/** Beru's tent behind the fire, Nagi's pole next to her. Both labels have lost a sign: this can wait. */
+export const TENT_AT = { at: [4.75, 0, -3.55] as V3, yaw: -0.22 } as const;
+export const POLE_AT: V3 = [3.55, 0, -0.95];
 /** The sack stands behind the stand, where he thinks nobody looks. */
 export const SACK: V3 = [-4.05, 0, 1.55];
 /** Where cups stand: on the rim of the hearth, one in front of each, and hers on the flat stone by the stand. */
-export const CUPS: readonly V3[] = [polar(140, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(97, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(222, HEARTH.r - 0.12, HEARTH.h - 0.012), [1.14, 0.30, 2.50]];
+export const CUPS: readonly V3[] = [polar(140, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(97, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(222, HEARTH.r - 0.12, HEARTH.h - 0.012), [2.12, 0.30, 2.30]];
 /** A stone in the hollow on this bank (a = hers, b = the far one). The sign looks at the viewer, the plank rests on its head. */
 export const hollow = (k: 'a' | 'b'): Pose => { const p = PLANK[k]; return { at: [p[0], land(p[0], p[2]) - 0.05, p[2]], yaw: 0, lean: 0 }; };
 export const PLANK_Y = Math.max(land(PLANK.a[0], PLANK.a[2]), land(PLANK.b[0], PLANK.b[2])) - 0.05 + 0.41 + 0.04;
@@ -64,10 +67,12 @@ export class Fireside {
   mum!: { mesh: Mesh; sign: number; towel: Mesh; /** where the sign on her front is right now */ face(): { at: V3; rot: [number, number, number, number]; yaw: number } };
   readonly beam: { value: number };
   private billSigns!: number[]; private readonly boardSigns: number[] = []; private steamSign!: number; private readonly dropsOf: Mesh[] = []; private envelope!: Mesh;
-  bill!: Mesh; plank!: Mesh; board!: Mesh; icicle!: Mesh;
+  bill!: Mesh; plank!: Mesh; board!: Mesh; icicle!: Mesh; mitts!: Mesh;
+  /** Labels of the tent and of the mittens: the stain, and the sign that comes back. */
+  labels!: Record<'tent' | 'pole', { stain: number; gap: number; at: V3; yaw: number }>;
   readonly writing: Rider;
 
-  constructor(readonly ctx: SceneCtx, readonly place: Place) { this.writing = new Rider(ctx, ink.signs(ctx, 40)); this.beam = place.beam; }
+  constructor(readonly ctx: SceneCtx, readonly place: Place) { this.writing = new Rider(ctx, ink.signs(ctx, 52)); this.beam = place.beam; }
   /** Everything on it, in small bites. */
   async furnish(): Promise<this> {
     const c = this.ctx, fire = this.place.fire, signs = this.writing.signs, rest = (): Promise<void> => c.breathe();
@@ -75,8 +80,14 @@ export class Fireside {
     // ── what never moves: the stand, the signal, a flat stone for her cup
     const g = c.geo(71); rack(g, fire); sack(g, CHAN.koishi).rotY(0.4).move(SACK[0], land(SACK[0], SACK[2]), SACK[2]); signal(g, CHAN.beru).move(POST.at[0], land(POST.at[0], POST.at[2]) - 0.05, POST.at[2]).rotY(0);
     g.ico(0.36, 2, { color: P.stone, kind: 'stone', word: fire }).noise(0.05, 2.4, 3).scale(1.15, 0.46, 0.90).warp((p) => { if (p[1] > 0.13) p[1] = 0.13 + (p[1] - 0.13) * 0.08; }).smooth(40).move(CUPS[3][0], 0.16, CUPS[3][2]);
-    c.add(g);
-    await rest(); this.fire = new Fire(c); c.light([0, 1.0, 0], { r: 3.0, color: '#ffa852', word: fire }); c.light([RACK.at[0] + 0.06, 1.30, RACK.at[2] + 0.62], { r: 1.5, color: '#ffc26a', word: CHAN.lit });
+    const ty = land(TENT_AT.at[0], TENT_AT.at[2]) - 0.02, py = land(POLE_AT[0], POLE_AT[2]);
+    tent(g, CHAN.beru).rotY(TENT_AT.yaw).move(TENT_AT.at[0], ty, TENT_AT.at[2]); pole(g, CHAN.nagi).move(POLE_AT[0], py, POLE_AT[2]);
+    c.add(g); await rest();
+    { const m = c.geo(98); mittens(m, CHAN.nagi); this.mitts = c.prop(m); this.mitts.position.set(POLE_AT[0] + 0.048, py + POLE.hook, POLE_AT[2] + 0.02); }
+    this.labels = { tent: this.label(TENT_AT.at, TENT_AT.yaw, ty, TENT.board, 0, 'テント', 0.24, [0.38, 0.13, 0.10]), pole: this.label(POLE_AT, 0, py, POLE.board, 0.03, 'てぶくろ', 0.195, [0.12, 0.20, 0.30]) };
+    // three ways up here, and none of them met: a pebble with a sack, an otter, and somebody whose steps are all of one length
+    { const p2 = c.geo(99); p2.cyl(0.5, 0.5, 0.012, { sides: 9, color: '#bccbe4', kind: 'snow', word: 0, line: 'thin' }).scale(0.62, 1, 1); const w = [...track([[-9.6, 3.4], [-6.0, 3.0], [-3.4, 3.55], [-1.5, 2.95]], 0.26, 0.105, 0.07, 1), ...track([[3.6, 7.6], [4.0, 5.2], [3.35, 2.6], [2.75, 0.4]], 0.36, 0.17, 0.10, 2), ...track([[-9.6, -1.9], [-5.6, -2.9], [-3.2, -2.75], [-2.0, -2.0]], 0.42, 0.21, 0.10, 3)]; c.instances(p2, w.map((q) => ({ at: [q.x, land(q.x, q.z) + 0.004, q.z] as V3, yaw: q.yaw, scale: [q.s, 1, q.s * 1.5] as V3 })), { shadow: false }); }
+    await rest(); this.fire = new Fire(c, this.place.glow); c.light([0, 1.0, 0], { r: 3.0, color: '#ffa852', word: fire }); c.light([RACK.at[0] + 0.06, 1.30, RACK.at[2] + 0.62], { r: 1.5, color: '#ffc26a', word: CHAN.lit }); c.light([TENT_AT.at[0] - 0.1, 0.65, TENT_AT.at[2] + 0.75], { r: 1.5, color: '#ffbe62', word: CHAN.tent });
     await rest();
     // ── the kettle and four cups
     const k = c.geo(72); kettle(k, fire); this.kettle = c.prop(k); this.kettle.position.set(...KETTLE); this.kettle.rotation.y = 0.5;
@@ -126,6 +137,14 @@ export class Fireside {
     this.seat(this.mum.mesh, BESIDE.mother, -4 * D);
     return this;
   }
+  /** A label on something that never moves: the first sign is only a stain. */
+  private label(at: V3, yaw: number, y0: number, b: { y: number; w: number; z: number }, x0: number, text: string, size: number, color: V3): { stain: number; gap: number; at: V3; yaw: number } {
+    const s = this.writing.signs, c = Math.cos(yaw), n = Math.sin(yaw), rot: [number, number, number, number] = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], pos = (i: number, z: number): V3 => { const x = x0 + (i - (text.length - 1) / 2) * size * 1.02; return [at[0] + x * c + z * n, y0 + b.y, at[2] - x * n + z * c]; };
+    [...text].forEach((ch, i) => { if (i) s.add(ch, { position: pos(i, b.z + 0.020), rotation: rot, size, color, wet: 0.3 }); });
+    return { stain: s.add(text[0], { position: pos(0, b.z + 0.020), rotation: rot, size, color: [0.72, 0.66, 0.55], opacity: 0.55 }), gap: s.add(text[0], { position: pos(0, b.z + 0.022), rotation: rot, size, color, opacity: 0, wet: 0.3 }), at: pos(0, b.z), yaw };
+  }
+  /** The lost sign is back. */
+  mended(k: 'tent' | 'pole'): void { const l = this.labels[k]; this.writing.signs.setOpacity(l.gap, 1); this.writing.signs.setOpacity(l.stain, 0); }
   private holder: Actor | null = null;
   /** She holds the envelope out. */
   letter(her: Actor, on: boolean): void { this.holder = on ? her : null; this.envelope.visible = on; }

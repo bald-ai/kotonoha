@@ -55,7 +55,7 @@ function plain(x: number, z: number): number {
 /** Height of the ground. The feet, the rocks and the snow all use this one. */
 export function land(x: number, z: number): number { const d = ditchAt(x, z); return plain(x, z) - (d < 1.1 && z > -3.6 ? 0.62 * smoothstep(1.04, 0.52, d) : 0); }
 
-export interface Place { sky: Sky; land: typeof land; /** channel of the fire and everything it warms */ fire: number; /** metres round the fire without snow */ melt: { value: number }; /** 0..1: the sun looks straight into the bowl */ beam: { value: number } }
+export interface Place { sky: Sky; land: typeof land; /** channel of the fire and everything it warms */ fire: number; /** metres round the fire without snow */ melt: { value: number }; /** 0..1: the sun looks straight into the bowl */ beam: { value: number }; /** 0..1: how warm the fire makes everything round it */ glow: { value: number } }
 
 /** Everything that never moves. Channels: 0 = the summit, `fire` = hearth, bench and the floor inside the ring. */
 export async function summitPlace(ctx: SceneCtx, fire: number): Promise<Place> {
@@ -76,9 +76,9 @@ export async function summitPlace(ctx: SceneCtx, fire: number): Promise<Place> {
   g.sheet(line.length - 1, cut.length - 1, (u, v) => { const i = Math.round(u * (line.length - 1)), [o, h] = cut[Math.round(v * (cut.length - 1))], p = line[i], q = o * (1 + 0.16 * noise2(i * 0.35 + Math.sign(o) * 9, 5)), x = p[0] + side[i][0] * q, z = p[2] + side[i][1] * q; return [x, plain(x, z) + h, z]; }, { color: P.gofun, kind: 'snow', double: true }).tint((x, y, z) => (y < plain(x, z) - 0.05 ? '#8a7a6b' : undefined));
   // Snow under a low sun: it faces the light a little, so that the open stays clean paper and only real shadows are painted, in the colour of the hour.
   // Round the fire the snow goes: first a wet edge, then sand. uMelt = how far.
-  const melt = { value: 0 }, beam = { value: 0 }, HEAD = 'uniform float uMelt; uniform float uBeam; vec3 own; float meltAt(vec3 P, float n) { float r = length(P.xz) + (n - .5) * 2.2; return smoothstep(uMelt + .10, uMelt - .16, r) * step(.01, uMelt); } float wetAt(vec3 P, float n) { float r = length(P.xz) + (n - .5) * 2.2; return smoothstep(uMelt + .02, uMelt - .10, r) * smoothstep(uMelt - .75, uMelt - .12, r) * step(.01, uMelt); }';
-  ctx.add(g, { shadow: false, material: ctx.own(worldMaterial({ uniforms: { uMelt: melt, uBeam: beam }, head: HEAD, surface: 'N = normalize(N + uSun * .62);', frag: `
-    float me = meltAt(W, nz.r * .7 + nf.g * .3); C = mix(C, mix(vec3(.86, .74, .55), vec3(.72, .60, .45), nz.g) * (.92 + .16 * nf.r), me); C = mix(C, vec3(.52, .43, .36), wetAt(W, nz.r * .7 + nf.g * .3) * .55); C = mix(C, vec3(1., .90, .58) * 1.04, uBeam * smoothstep(3.4, 1.2, length(W.xz)) * .8);
+  const melt = { value: 0 }, beam = { value: 0 }, glow = { value: 0 }, HEAD = 'uniform float uMelt; uniform float uBeam; uniform float uGlow; vec3 own; vec3 warm(vec3 c, vec3 P, vec3 n) { float r = length(P.xz), k = uGlow * exp(-r * r * .085) * (.45 + .55 * clamp(-dot(normalize(vec3(P.x, -.4, P.z)), n) * .7 + .45, 0., 1.)); return mix(c, c * vec3(1.14, .80, .46) + vec3(.05, .02, 0.), k * .75); } float meltAt(vec3 P, float n) { float r = length(P.xz) + (n - .5) * 2.2; return smoothstep(uMelt + .10, uMelt - .16, r) * step(.01, uMelt); } float wetAt(vec3 P, float n) { float r = length(P.xz) + (n - .5) * 2.2; return smoothstep(uMelt + .02, uMelt - .10, r) * smoothstep(uMelt - .75, uMelt - .12, r) * step(.01, uMelt); }';
+  ctx.add(g, { shadow: false, material: ctx.own(worldMaterial({ uniforms: { uMelt: melt, uBeam: beam, uGlow: glow }, head: HEAD, surface: 'N = normalize(N + uSun * .62);', frag: `
+    float me = meltAt(W, nz.r * .7 + nf.g * .3); C = mix(C, mix(vec3(.86, .74, .55), vec3(.72, .60, .45), nz.g) * (.92 + .16 * nf.r), me); C = mix(C, vec3(.52, .43, .36), wetAt(W, nz.r * .7 + nf.g * .3) * .55); C = mix(C, vec3(1., .90, .58) * 1.04, uBeam * smoothstep(3.4, 1.2, length(W.xz)) * .8); C = warm(C, W, vec3(0., 1., 0.));
     float dark = (1. - sh) * smoothstep(.02, .16, nl); shadeOf = sat(max(dark, smoothstep(.50, .80, t) * .5)); tone *= 1. - .25 * dark;` })) });
   await ctx.breathe();
 
@@ -96,7 +96,7 @@ export async function summitPlace(ctx: SceneCtx, fire: number): Promise<Place> {
   }
   hearth(ctx, b);
   // where it is warm, the snow has gone from the bench too
-  ctx.add(b, { material: ctx.own(worldMaterial({ uniforms: { uMelt: melt, uBeam: beam }, head: HEAD, surface: 'own = C;', frag: 'C = mix(C, own * (.95 + .10 * nf.g), meltAt(W, nz.r * .7 + nf.g * .3)); C = mix(C, vec3(1., .93, .70), uBeam * smoothstep(3.4, 1.2, length(W.xz)) * .55);' })) });
+  ctx.add(b, { material: ctx.own(worldMaterial({ uniforms: { uMelt: melt, uBeam: beam, uGlow: glow }, head: HEAD, surface: 'own = C;', frag: 'C = mix(C, own * (.95 + .10 * nf.g), meltAt(W, nz.r * .7 + nf.g * .3)); C = mix(C, vec3(1., .93, .70), uBeam * smoothstep(3.4, 1.2, length(W.xz)) * .55); C = warm(C, W, N);' })) });
   await ctx.breathe();
 
   // ── rocks along the brink, the spring, a pine that has seen a lot of wind
@@ -120,7 +120,7 @@ export async function summitPlace(ctx: SceneCtx, fire: number): Promise<Place> {
   w.ribbon(water, (t) => lerp(0.80, 0.88, t), { kind: 'water', color: '#9cc4d6', double: false });
   { const [x, , z] = SPRING.at, y = POOL_Y; w.sheet(20, 3, (u, v) => { const a = u * TAU, r = v * (1.02 + 0.10 * Math.sin(a * 2 + 1)); return [x - 0.25 + Math.sin(a) * r * 1.15, y, z + 0.18 + Math.cos(a) * r * 0.86]; }, { closedU: true, kind: 'water', color: '#8fd0c6', double: true }); }
   ctx.add(w, { shadow: false });
-  return { sky, land, fire, melt, beam };
+  return { sky, land, fire, melt, beam, glow };
 }
 
 /** Three stones carry a ring of stone; three poles lean on each other over it, and from them hangs a kettle. */

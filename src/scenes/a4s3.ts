@@ -8,16 +8,17 @@ import { defineScene, type SceneCtx } from '../core/scene';
 import { Evening } from './a4s3-flow';
 import { GATE } from './a4s3-place';
 import { endState, fireside } from './a4s3-set';
+import { twig } from './a4s3-things';
 
 export const SHOTS = {
   /** Play: three people, a cold hearth, a spring, and the edge of the world. */
-  main: { look: [1.3, 1.5, 0], yaw: 0, pitch: 14, fov: 30, frame: [17.8, 10], follow: 0.45, limit: [-3.5, -1.5, 5, 2.5], dead: [0.3, 0.3] },
+  main: { look: [1.1, 1.0, 0], yaw: 0, pitch: 13, fov: 28, frame: [14.6, 8.2], follow: 0.5, limit: [-4.0, -1.5, 5.2, 2.0], dead: [0.3, 0.3] },
   /** Arrival: very small, in front of the sun. */
-  vista: { look: [0.2, 3.6, 0], yaw: -20, pitch: 2.2, fov: 28, frame: [26, 14.6], parallax: 0.6 },
+  vista: { look: [0.35, 1.75, 0], yaw: -20, pitch: 2.6, fov: 28, frame: [19.5, 10.97], parallax: 0.6 },
   /** Round the hearth: everything she needs for a word is in this picture. */
   ring: { look: [-0.35, 1.0, 0.2], yaw: 0, pitch: 16, fov: 27, frame: [10.4, 5.85], parallax: 0.5 },
   /** The three, close enough for a look over the shoulder. */
-  gag: { look: [-0.45, 1.02, 0.3], yaw: 0, pitch: 12, fov: 26, frame: [8.0, 4.5], parallax: 0.5 },
+  gag: { look: [-0.40, 1.02, 0.35], yaw: 0, pitch: 13, fov: 26, frame: [8.3, 4.67], parallax: 0.5 },
   three: { look: [0.12, 1.06, 0.1], yaw: 0, pitch: 11, fov: 26, frame: [6.5, 3.66], parallax: 0.5 },
   beru: { look: [-1.15, 1.34, -1.3], yaw: -11, pitch: 7, fov: 26, frame: [4.2, 2.36], parallax: 0.4 },
   /** The stand, the fire behind it. IV-4 opens on this one. */
@@ -46,7 +47,7 @@ export default defineScene({
   spawns: { south: { at: GATE, yaw: 100 } },
   next: ['a4s4'],
   async build(ctx) {
-    const f = await fireside(ctx); const ev = new Evening(ctx, f); evenings.set(ctx, ev); ev.restore();
+    const f = await fireside(ctx); { const g = ctx.geo(55); twig(g).rotY(-20 * (Math.PI / 180)).move(-7.35, 3.62, 14.2); ctx.add(g, { shadow: false }); } const ev = new Evening(ctx, f); evenings.set(ctx, ev); ev.restore();
     // looking at things while building: #scene=a4s3&look&hour=2&turn=90&act=cold, or &end
     if (params.get('look') === null && params.get('end') === null) return;
     evenings.delete(ctx); if (params.get('end') !== null) endState(f);
