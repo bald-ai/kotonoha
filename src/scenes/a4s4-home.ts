@@ -39,7 +39,7 @@ import { BED, candle, CANDLE, CUPS, ENV, FLAME_CH, ORANGE, ROOM, ROOM_HEAD, sill
 import { Sleeper } from './a4s4.sleeper';
 import { here, jump, last, SHEET_RATIO } from './a4s4.state';
 import { calm, Overlay } from './a4s4.ui';
-import { herWords, type HerWord } from './a4s4.words';
+import { forAnswer, herWords, type HerWord } from './a4s4.words';
 
 /** Reveal channels of the lanterns on the mountain, so that each can go out and on by itself. */
 const LAMP_CH = 20;
@@ -119,8 +119,8 @@ class Home {
   /** One line in the dark sky beside the summit: a name in its own script, and what became of it. */
   private write_(name: string | null, text = '', big = false): void {
     const { ctx } = this; if (this.cred) { const e = this.cred; this.cred = null; e.classList.remove('on'); ctx.app.script.after(0.7, () => e.remove()); } if (name === null) return;
-    const W = ctx.app.width, H = ctx.app.height, a = this.px([-5.3, 6.6, -2.3]), b = this.px([-0.95, 3.6, -2.3]), narrow = b.x - a.x < 300, w = narrow ? W * 0.86 : b.x - a.x, x = narrow ? W * 0.07 : a.x, y = narrow ? H * 0.06 : a.y, unit = w / 4.35, n = [...name].length, size = Math.min(unit * 1.02, (w * 0.94) / Math.max(1, n));
-    const e = el('div', `fin-cred${big ? ' big' : ''}`); e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;font-size:${Math.max(15, unit * 0.285)}px`; if (name) { const q = el('div', 'fin-cred-name'); q.append(inkWord(name.replace(/ /g, ''), size, { color: '#fff2d2', thirst: 0.35, seed: 5 + (this.line ?? 0) * 3 })); e.append(q); } e.append(el('div', 'fin-cred-text it', text)); ctx.app.ui.append(e); this.cred = e; ctx.app.script.after(0.04, () => e.classList.add('on'));
+    const W = ctx.app.width, H = ctx.app.height, a = this.px([-5.3, 6.6, -2.3]), b = this.px([-0.70, 3.6, -2.3]), narrow = W < H * 1.05 || W < 620, w = narrow ? W * 0.86 : b.x - a.x, x = narrow ? W * 0.07 : a.x, y = narrow ? H * 0.06 : a.y, unit = w / 4.6, n = [...name].length, size = Math.min(unit * 1.02, (w * 0.94) / Math.max(1, n));
+    const e = el('div', `fin-cred${big ? ' big' : ''}`); e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;font-size:${Math.max(15, unit * 0.30)}px`; if (name) { const q = el('div', 'fin-cred-name'); q.append(inkWord(name.replace(/ /g, ''), size, { color: '#fff2d2', thirst: 0.35, seed: 5 + (this.line ?? 0) * 3 })); e.append(q); } e.append(el('div', 'fin-cred-text it', text)); ctx.app.ui.append(e); this.cred = e; ctx.app.script.after(0.04, () => e.classList.add('on'));
   }
 
   // ───────────────────────────────────────── the quiet screen: what answers a touch
@@ -184,7 +184,7 @@ class Home {
   }
   /** The brush. */
   private async write(): Promise<void> {
-    if (this.busy) return; const { ctx, p } = this; this.busy++; const was = this.now; this.now = 'write'; this.write_(null); this.answerSheet ??= new AnswerSheet(ctx, p.words); const s = await this.answerSheet.open(); this.now = was === 'sheet' ? 'sheet' : 'quiet'; if (s && s.length) await this.sent(s); this.busy--;
+    if (this.busy) return; const { ctx, p } = this; this.busy++; const was = this.now; this.now = 'write'; this.write_(null); this.answerSheet ??= new AnswerSheet(ctx, forAnswer(p.words)); const s = await this.answerSheet.open(); this.now = was === 'sheet' ? 'sheet' : 'quiet'; if (s && s.length) await this.sent(s); this.busy--;
   }
   /** The sheet sneezes, folds itself into a second, smaller fox, and trots off along the sill towards whoever is sitting next to her. */
   private async sent(strokes: number[][]): Promise<void> {

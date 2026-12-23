@@ -9,3 +9,5 @@ export function herWords(max = 140): HerWord[] {
   if (out.length < 24) for (const w of WORDS) if (w.tier === 'core' && !w.secret && w.id !== 'tegami') add(w.kanji ?? w.kana, w.meaning);
   return out.slice(0, max);
 }
+/** The words she can lay under her brush when she writes back: all of hers, and the two that the letter itself has given her. */
+export function forAnswer(list: readonly HerWord[]): HerWord[] { const out = [...list]; for (const id of ['tegami', 'daisuki']) { const w = WORDS.find((q) => q.id === id), text = w ? (w.kanji ?? w.kana) : ''; if (w && !out.some((q) => q.text === text)) out.unshift({ text, meaning: w.meaning }); } return out; }
