@@ -5,6 +5,7 @@
 import type { Shot } from '../core/camera';
 import { params } from '../core/params';
 import { defineScene } from '../core/scene';
+import { Elders } from './a4s3-cast';
 import { GATE, summitPlace } from './a4s3-place';
 
 export const SHOTS = {
@@ -24,6 +25,9 @@ export default defineScene({
   next: ['a4s4'],
   async build(ctx) {
     const place = await summitPlace(ctx, ctx.ch('火'));
+    const three = new Elders(ctx, { koishi: 41, nagi: 42, beru: 43 });
+    const T = params.get('turn'); if (T !== null) three.turn = Number(T);
+    const act = params.get('act'); if (act) three.all((e) => { void e.settle(act as never); });
     const h = params.get('hour'); if (h !== null) { place.sky.at(Number(h)); }
     ctx.nav.area([[-10.5, 6.5], [-6, 8], [2, 7.6], [3.4, 5.2], [4.1, 3.2], [5, 1.2], [6, -0.7], [6.9, -2.4], [6.2, -4.1], [2, -4.4], [-4, -4.2], [-8, -2.6], [-11, 0]], place.land);
   },
