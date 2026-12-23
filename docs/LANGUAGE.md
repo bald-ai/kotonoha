@@ -134,8 +134,8 @@ Never offer 女女女 or 男女男: real characters with ugly meanings. `fuse()`
 
 | Truth | Characters |
 |---|---|
-| history | 明 林 森 休 男 好 間 (used to be 月 in the gate: accept both) 開 閉 閂 閃 閑 閊 本 炎 畑 岩 仙 橋 雲 雫 島 鳴 光 見 兄 名 秋 冬 氷 椛 天 旦 嵐 凩 凪 凧 峠 庭 春 夏 朝 葉 思 書 低 杲 杳 晶 紙 |
-| tradition | 東 · 風 |
+| history | 明 林 森 休 男 好 間 (used to be 月 in the gate: accept both) 開 閉 閂 閃 閑 閊 本 炎 畑 岩 仙 雲 雫 島 鳴 光 見 兄 名 秋 冬 氷 椛 天 旦 嵐 凩 凪 凧 峠 庭 春 夏 朝 葉 思 書 低 杲 杳 晶 紙 |
+| tradition | 東 · 風 · 橋 |
 | playful | 問 聞 花 雷 雪 星 灯 犬 売 言 読 夜 今 |
 
 Checked against KanjiVG (parts, stroke counts) and against palaeographic notes for the ones people get wrong (光 兄 名 開 閉 間 閑 冬 夏 雪 思 朝 今 前). Two surprises: 夏 began as a person with the sun over their head, not as a dancer; 雪's "broom" was there for its sound.
@@ -246,6 +246,14 @@ Filled as they land. **Rule:** if this list and an act doc disagree, this list w
 - The week stones 月 火 水 木 金 土 日 are right (`WEEK`); 24 December 2026 is 木, tree day.
 - 天の川 is written with its の: show it only in the notebook, not as a Stone Folk sign.
 - ようこそ on the dark house works if it is an inn. A family house would not say it.
+
+**Act IV (draft, read 07:23): the Japanese is right, and the sentences do what they say.** Notes:
+- 椿 榎 楸 柊 are real and in the data (`tradition`: in Japan these signs were given to the camellia, the hackberry, the catalpa and the holly). Red berries on 柊 make it the Christmas holly; the Japanese holly has white flowers in December and dark berries. For Christmas, red is right.
+- **The spring-and-hammer toy: leave out 川 → つ / ツ.** Scholars disagree about it (川 or 州). Use only `ONE_STONE` (女 加 己 天 毛 利 世: spring and hammer both work) and `ONE_CHIP` (三 八 千 二: only the hammer works, the spring gives back a clean stone). For the secret with a second stone in the sack take **天** (て on something of Nagi's, テ on something of Beru's, for example ホテル or テーブル).
+- `グーグー` for a snore and for an empty stomach: true.
+- 中に たねが ある (without の) is natural; the engine accepts it now. `GARDEN_SENTENCES` has all sentences of IV-1.
+- 水は 大きい, 人は 低い and similar are grammatical but odd (`twist: 'odd'`). As a toy that answers with a visual joke they are fine; never use one as a solution or a ready-made inscription.
+- こと + は = ことば is a second true rehearsal of the raindrop rule. 
 
 **Act III (`act3.md`, read 07:18): the Japanese is right.** Notes:
 - Order board: 「スープ 大 一つと トースト 三つ」 is good slip style. Counting beyond nine is not needed, `orderSlip()` stops there on purpose.

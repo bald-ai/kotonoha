@@ -10,7 +10,7 @@ export * from './letter';
 export * from './blind';
 export * from './sentence';
 export { PUPPETS, PROPS, SPOTS, ACTIONS, THEATRE_ADJS, THEATRE_TILES, BACKDROPS, TENDER, theatreTiles, play } from './theatre';
-export { STELE_NOUNS, STELE_ADJS, STELE_VERBS, STELE_TILES, STELE_PAIRS, steleTiles, steleText, carve } from './steles';
+export { STELE_NOUNS, STELE_ADJS, STELE_VERBS, STELE_TILES, STELE_PAIRS, GARDEN_SENTENCES, steleTiles, steleText, carve } from './steles';
 export { PHRASES, SOUNDS, say, type SoundWord, type Speaker, type Phrase as SpokenPhrase } from './phrases';
 export * from './curriculum';
 export * from './lines';

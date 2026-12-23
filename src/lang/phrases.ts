@@ -131,5 +131,7 @@ export const SOUNDS: readonly SoundWord[] = [
   { kata: 'ポン', romaji: 'pon', meaning: 'pop' },
   { kata: 'シンシン', romaji: 'shinshin', meaning: 'snow falling, deep and quiet', note: 'You hear it best when there is nothing to hear.' },
   { kata: 'ドカン', romaji: 'dokan', meaning: 'boom' },
+  { kata: 'グーグー', romaji: 'guuguu', meaning: 'snoring', once: 'グー', note: 'An empty stomach says the same.' },
+  { kata: 'チョキン', romaji: 'chokin', meaning: 'snip' },
   { kata: 'シーン', romaji: 'shiin', meaning: 'the sound of complete silence', note: 'Japanese has a sound for that.' },
 ];

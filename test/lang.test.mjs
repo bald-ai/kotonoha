@@ -110,6 +110,7 @@ test('kanji: KanjiVG finds the same parts inside', () => {
     低: '氐', // KanjiVG: 氏 and a line
     書: '曰', // same shape as 日
     島: 'bird-top', // KanjiVG: 鳥, partial
+    箸: '⺮', // KanjiVG: 竹, as a variant
     光: 'fire-top', // KanjiVG splits the crossbar off
   };
   for (const k of L.KANJI) {

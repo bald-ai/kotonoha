@@ -286,7 +286,8 @@ export const KANJI: readonly Kanji[] = [
   // ───────────────────────── Act II · Echo Pools
   {
     char: '橋', act: 2, scene: 'a2.pools', tier: 'core', meanings: ['bridge'], readings: [kun('はし')], strokes: 16,
-    layout: 'lr', parts: [p('木'), p('喬')], story: { truth: 'history', text: 'Wood, next to a sign for "tall and bent": an arched bridge.' },
+    layout: 'lr', parts: [p('木'), p('喬')], story: { truth: 'tradition', text: 'Wood, next to an old sign for tall and bent: an arched bridge.' },
+    note: 'The right side lends its sound as well.',
   },
   {
     char: '紙', act: 2, scene: 'a2.pools', tier: 'core', meanings: ['paper'], readings: [kun('かみ')], strokes: 10,
@@ -468,6 +469,27 @@ export const KANJI: readonly Kanji[] = [
     layout: 'lr', parts: [p('木'), p('花')], story: { truth: 'history', text: 'A tree that flowers in autumn: its leaves turn red.' },
   },
 
+  // the four season trees of act4.md: tree + spring, summer, autumn, winter
+  {
+    char: '椿', act: 4, scene: 'a4.seasons', tier: 'extra', meanings: ['camellia'], readings: [kun('つばき')], strokes: 13,
+    layout: 'lr', parts: [p('木'), p('春')], story: { truth: 'tradition', text: 'Tree and spring: the camellia, in flower before the snow has gone.' },
+    note: 'In China the same sign names a different tree. This use is Japanese.',
+  },
+  {
+    char: '榎', act: 4, scene: 'a4.seasons', tier: 'extra', meanings: ['hackberry'], readings: [kun('えのき')], strokes: 14,
+    layout: 'lr', parts: [p('木'), p('夏')], story: { truth: 'tradition', text: 'Tree and summer: the hackberry, wide enough to give a whole road its shade.' },
+    note: 'They used to stand on the milestones of the old highways.',
+  },
+  {
+    char: '楸', act: 4, scene: 'a4.seasons', tier: 'extra', meanings: ['catalpa'], readings: [kun('ひさぎ')], strokes: 13,
+    layout: 'lr', parts: [p('木'), p('秋')], story: { truth: 'tradition', text: 'Tree and autumn: the catalpa, with the biggest leaves to sweep up.' },
+    note: 'Most people in Japan would have to look this one up.',
+  },
+  {
+    char: '柊', act: 4, scene: 'a4.seasons', tier: 'extra', meanings: ['holly'], readings: [kun('ひいらぎ')], strokes: 9,
+    layout: 'lr', parts: [p('木'), p('冬')], story: { truth: 'tradition', text: 'Tree and winter: the holly, green and prickly in the snow.' },
+  },
+
   // ───────────────────────── Act IV · The Steles
   {
     char: '高', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['high, tall', 'expensive'], readings: [kun('たか', 'い')], strokes: 10,
@@ -513,6 +535,11 @@ export const KANJI: readonly Kanji[] = [
 
   // ───────────────────────── Act IV · The Elders and the Tree of Words
   {
+    char: '箸', act: 4, scene: 'a4.elders', tier: 'extra', meanings: ['chopsticks'], readings: [kun('はし')], strokes: 15,
+    layout: 'tb', parts: [p('⺮'), p('者')], story: { truth: 'history', text: 'Bamboo on top, because that is what they are made of.' },
+    note: 'The lower half is there for its sound.',
+  },
+  {
     char: '葉', act: 4, scene: 'a4.elders', tier: 'core', meanings: ['leaf'], readings: [kun('は')], strokes: 12,
     layout: 'tb', parts: [p('艹'), p('世'), p('木')], story: { truth: 'history', text: 'Leaves on top of a tree. The sprig above them says: a plant.' },
   },
@@ -534,6 +561,8 @@ export const COMPONENTS: ReadonlyArray<{ char: string; strokes: number; label: s
   { char: 'fire-top', strokes: 4, label: 'fire, on top', is: '火' },
   { char: 'bird-top', strokes: 7, label: 'bird, feet tucked in', is: '鳥' },
   { char: '喬', strokes: 12, label: 'tall and bent' },
+  { char: '⺮', strokes: 6, label: 'bamboo, on top' },
+  { char: '者', strokes: 9, label: 'somebody' },
   { char: '广', strokes: 3, label: 'edge of a roof' },
   { char: '廷', strokes: 7, label: 'open court' },
   { char: '丁', strokes: 2, label: 'post' },
@@ -581,7 +610,7 @@ export interface Fusion {
 }
 
 /** Characters whose parts are never handed out as separate pieces: their pieces are shapes, not things. */
-const NOT_FUSABLE = new Set(['春', '朝', '低', '書', '葉', '言', '庭']);
+const NOT_FUSABLE = new Set(['春', '朝', '低', '書', '葉', '言', '庭', '箸']);
 
 export const FUSIONS: readonly Fusion[] = [
   ...KANJI.filter((k) => k.parts.length > 0 && !NOT_FUSABLE.has(k.char)).map(

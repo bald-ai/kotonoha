@@ -160,7 +160,8 @@ test('theatre: what is not Japanese gets one kind hint', () => {
   assert.equal(p('neko ga inu ga taberu'), '✗ twice');
   assert.equal(p('neko ga sakana o odoru'), '✗ no-room');
   assert.equal(p('neko o suki'), '✗ no-room');
-  assert.equal(p('naka ni neko ga iru'), '✗ needs-place');
+  assert.equal(p('naka ga neko o taberu'), '✗ needs-place');
+  assert.equal(p('naka ni neko ga iru'), 'There is a cat inside.');
   assert.equal(p('neko no kasa'), '✗ no-action');
   assert.equal(p('neko ga taberu inu ga miru'), '✗ two-actions');
 });
@@ -217,6 +218,9 @@ test('steles: every ready-made pair changes one word and stays natural', () => {
   assert.equal(L.carve(['kitsune', 'wa', 'tegami', 'desu']).english, 'The fox is a letter.');
   assert.equal(L.steleText(['kawa', 'wa', 'ookii']), '川は 大きい');
   assert.equal(L.carve(['tsuki', 'wa', 'yama', 'no', 'ue', 'ni', 'aru']).english, 'The moon is above the mountain.');
+  assert.deepEqual(L.GARDEN_SENTENCES.map((g) => [L.steleText(g), L.carve(g).english]), [
+    ['中に たねが ある', 'There is a seed inside.'], ['水が 氷に なる', 'The water becomes ice.'], ['氷が 水に なる', 'The ice becomes water.'], ['たねが 木に なる', 'The seed becomes a tree.'], ['木は 高い', 'The tree is tall.'],
+  ]);
   // the last stele of the game
   assert.equal(L.carve(L.LAST_STELE.before).english, 'There is a letter.');
   assert.equal(L.carve(L.LAST_STELE.after).twist, 'comes-alive');

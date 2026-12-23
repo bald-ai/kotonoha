@@ -4,7 +4,7 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-1004 entries.
+1014 entries.
 
 ## What is new in each place
 | Place | Pictures | Signs with a sound | Words |
@@ -24,9 +24,9 @@ What the player really met, where and how often, is recorded while playing: `led
 | Shop street | 中 小 | コ ー ヒ | コーヒー · のみましょう |
 | The Robot | 目 足 心 見 兄 | – | – |
 | Christmas market | 売 言 読 夕 名 前 星 | メ リ ク ス マ | なまえ · メリー · クリスマス · より |
-| Garden of Four Seasons | 春 夏 秋 冬 今 氷 椛 | – | なる · はる · なつ · あき · ふゆ · いま · こおり |
+| Garden of Four Seasons | 春 夏 秋 冬 今 氷 椛 椿 榎 楸 柊 | – | なる · はる · なつ · あき · ふゆ · いま · たね · こおり |
 | The Steles | 高 低 天 峠 旦 風 嵐 凩 凪 凧 | げ | あかるい · おとな · ひくい · とうげ |
-| The Three Elders | 葉 | ほ ば | にほん · おんなで · いいます · ことば · は |
+| The Three Elders | 箸 葉 | ほ ば | にほん · おんなで · いいます · ことば · は |
 | The Tree of Words | 思 | ろ | おもう · こころ |
 
 ## The Letter: where every word was met
@@ -343,6 +343,10 @@ On the twelve-place spine; the last column is its home in the full game.
 | 今 | いま | now | a4.seasons |
 | 氷 | こおり | ice | a4.seasons |
 | 椛 | もみじ | red autumn leaves | a4.seasons (extra) |
+| 椿 | つばき | camellia | a4.seasons (extra) |
+| 榎 | えのき | hackberry | a4.seasons (extra) |
+| 楸 | ひさぎ | catalpa | a4.seasons (extra) |
+| 柊 | ひいらぎ | holly | a4.seasons (extra) |
 | 高 | たか(い) | high, tall; expensive | a4.steles |
 | 低 | ひく(い) | low | a4.steles |
 | 天 | てん | heaven; sky | a4.steles (extra) |
@@ -353,6 +357,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 凩 | こがらし | the first winter wind | a4.steles (extra) |
 | 凪 | なぎ | calm | a4.steles (extra) |
 | 凧 | たこ | kite | a4.steles (extra) |
+| 箸 | はし | chopsticks | a4.elders (extra) |
 | 葉 | は | leaf | a4.elders |
 | 思 | おも(う) | think of; feel | a4.tree (extra) |
 
@@ -558,6 +563,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | だいすき | daisuki | to love | picture a4.tree, sound a4.tree |
 | 心 | こころ · kokoro | heart | picture a3.robot, sound a4.tree |
 | こころ | kokoro | heart | picture a3.robot, sound a4.tree |
+| たね | tane | seed | sound a4.seasons |
 | 氷 | こおり · koori | ice | picture a4.seasons, sound a4.seasons |
 | こおり | koori | ice | picture a4.seasons, sound a4.seasons |
 | 峠 | とうげ · touge | mountain pass | picture a4.steles, sound a4.steles |
@@ -658,6 +664,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 氷 | こおり · koori | ice | Steles |
 | 雪 | ゆき · yuki | snow | Steles |
 | 雨 | あめ · ame | rain | Steles |
+| たね | たね · tane | seed | Steles |
 | 花 | はな · hana | flower | Steles |
 | 紙 | かみ · kami | paper | Steles |
 | 手紙 | てがみ · tegami | letter | Steles |
@@ -1130,4 +1137,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | ポン | pon | pop |  |
 | シンシン | shinshin | snow falling, deep and quiet |  |
 | ドカン | dokan | boom |  |
+| グーグー | guuguu | snoring |  |
+| グー | guu | snoring (once) |  |
+| チョキン | chokin | snip |  |
 | シーン | shiin | the sound of complete silence |  |

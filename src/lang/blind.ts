@@ -98,7 +98,7 @@ const KANJI_NEXT: ReadonlyMap<string, string> = (() => {
 
 /** Composite kanji that share a layout trade places when they have to be ONE printable character. */
 const COMPOSITE_RINGS: readonly string[] = [
-  '明休林好峠', '男岩嵐森', '問間聞開', '閂閉閃閑閊', '炎杲杳旦', '仙畑紙橋', '花雪雲雷雫葉', '春朝秋冬', '光見兄名星', '読低灯鳴椛', '言思書', '島庭', '晶品', '本犬氷', '凩凪凧',
+  '明休林好峠椿榎楸柊', '男岩嵐森', '問間聞開', '閂閉閃閑閊', '炎杲杳旦', '仙畑紙橋', '花雪雲雷雫葉箸', '春朝秋冬', '光見兄名星', '読低灯鳴椛', '言思書', '島庭', '晶品', '本犬氷', '凩凪凧',
 ];
 const COMPOSITE_NEXT: ReadonlyMap<string, string> = (() => {
   const m = new Map<string, string>();

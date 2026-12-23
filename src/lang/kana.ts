@@ -253,6 +253,14 @@ export const ONE_STONE: ReadonlyArray<{ kanji: string; hira: string; kata: strin
   { kanji: '世', hira: 'せ', kata: 'セ', piece: 'the main strokes' },
 ];
 
+/** Katakana cut from very simple kanji, whose hiragana twin grew from another one. For the spring-and-hammer toy: the hammer works, the spring does not. */
+export const ONE_CHIP: ReadonlyArray<{ kanji: string; kata: string }> = [
+  { kanji: '三', kata: 'ミ' },
+  { kanji: '八', kata: 'ハ' },
+  { kanji: '千', kata: 'チ' },
+  { kanji: '二', kata: 'ニ' },
+];
+
 /** ゛ on or off. か ⇄ が. Returns the same sign when it cannot take raindrops. */
 export function withRaindrops(char: string): string {
   return MARKED.get(`${plainOf(char)}:dakuten`) ?? char;

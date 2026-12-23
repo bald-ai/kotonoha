@@ -25,6 +25,7 @@ export const STELE_NOUNS: readonly NounTile[] = [
   thing('koori', '氷', 'こおり', 'ice', { article: 'some', at: 'on', sizeless: true }),
   thing('yuki', '雪', 'ゆき', 'snow', { article: 'some', at: 'in', sizeless: true }),
   thing('ame', '雨', 'あめ', 'rain', { article: 'some', at: 'in', sizeless: true }),
+  thing('tane', '', 'たね', 'seed', { at: 'in' }),
   thing('hana', '花', 'はな', 'flower', { at: 'on' }),
   thing('kami', '紙', 'かみ', 'paper', { article: 'some', at: 'on', sizeless: true }),
   thing('tegami', '手紙', 'てがみ', 'letter', { at: 'in' }),
@@ -86,6 +87,15 @@ export function steleText(ids: readonly string[]): string {
  * Before → after. Both sides are natural Japanese, one tile changes, and the change is something the world can show.
  * Pick from these for puzzles. `spoiler`: only at the Elders or later.
  */
+/** Sentences the garden (IV-1) writes or carries by itself. All natural. */
+export const GARDEN_SENTENCES: ReadonlyArray<readonly string[]> = [
+  ['naka', 'ni', 'tane', 'ga', 'aru'],
+  ['mizu', 'ga', 'koori', 'ni', 'naru'],
+  ['koori', 'ga', 'mizu', 'ni', 'naru'],
+  ['tane', 'ga', 'ki', 'ni', 'naru'],
+  ['ki', 'wa', 'takai'],
+];
+
 export const STELE_PAIRS: ReadonlyArray<{ id: string; from: readonly string[]; to: readonly string[]; world: string; spoiler?: true }> = [
   { id: 'river', from: ['kawa', 'wa', 'ookii'], to: ['kawa', 'wa', 'chiisai'], world: 'the river shrinks to a brook you can step over' },
   { id: 'peak', from: ['yama', 'wa', 'takai'], to: ['yama', 'wa', 'hikui'], world: 'the peak sinks until you can walk across it' },

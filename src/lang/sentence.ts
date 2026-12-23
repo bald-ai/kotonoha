@@ -185,7 +185,8 @@ function phrase(tiles: readonly Tile[], start: number): { p: Phrase; next: numbe
     p = { noun: r.noun, adjs: r.adjs, of: p };
     i = r.next;
   }
-  if (p.noun.spot !== undefined && p.of === undefined) throw new Stuck('needs-place', `${cap(p.noun.en)} of what? Tie it to a thing with の.`, i - 1);
+  // なかに alone is fine ("inside"), but the inside cannot eat or be eaten
+  if (p.noun.spot !== undefined && p.of === undefined && !(tiles[i]?.kind === 'particle' && tiles[i]?.id === 'ni')) throw new Stuck('needs-place', `${cap(p.noun.en)} of what? Tie it to a thing with の.`, i - 1);
   if (tiles[i]?.kind === 'particle' && tiles[i]?.id === 'to' && (tiles[i + 1]?.kind === 'noun' || tiles[i + 1]?.kind === 'adj')) {
     const r = phrase(tiles, i + 1);
     p = { ...p, and: r.p };
@@ -230,6 +231,7 @@ const possessive = (s: string): string => (s.endsWith('s') ? `${s}'` : `${s}'s`)
 
 /** where: "in the box", "on the mountain", "under the bridge". Things of the sky are above, not on */
 function where(p: Phrase, fallback: 'in' | 'on' | 'at' = 'in', sky = false): string {
+  if (p.noun.spot !== undefined && !p.of) return { in: 'inside', on: 'on top', under: 'underneath' }[p.noun.spot];
   if (p.noun.spot !== undefined && p.of) return `${sky && p.noun.spot === 'on' ? 'above' : p.noun.spot} ${np(p.of)}`;
   return `${p.noun.at ?? fallback} ${np(p)}`;
 }
@@ -436,6 +438,7 @@ const NO_OBJECT: Readonly<Record<string, string>> = {
 };
 
 function aim(goal: NonNullable<VerbTile['goal']>, p: Phrase): string {
+  if (p.noun.spot !== undefined && !p.of) return where(p);
   if (p.noun.spot !== undefined && p.of) return goal === 'to' || goal === 'into' ? `${goal === 'into' && p.noun.spot === 'in' ? 'into' : `to the ${p.noun.spot === 'in' ? 'inside of' : p.noun.spot === 'on' ? 'top of' : 'foot of'}`} ${np(p.of)}` : `${p.noun.spot} ${np(p.of)}`;
   if (goal === 'in') return where(p, 'in');
   return `${goal} ${np(p)}`;

@@ -156,6 +156,7 @@ const ROWS: readonly Row[] = [
   ['tegami', '手紙', 'てがみ', 'tegami', 'letter', 'noun', 'core', 'a4.elders', 'a4.elders', 1, 'hand paper', 'SPOILER. Until the Elders this is only ever a name: Tegami.'],
   ['daisuki', '大好き', 'だいすき', 'daisuki', 'to love', 'na', 'core', 'a4.tree', 'a4.tree', 0, 'big like', 'SPOILER. Never taught and never listed: she puts it together from 大 and 好き on the last page.'],
   ['kokoro', '心', 'こころ', 'kokoro', 'heart', 'noun', 'core', 'a3.robot', 'a4.tree', 1],
+  ['tane', '', 'たね', 'tane', 'seed', 'noun', 'core', '', 'a4.seasons', 1],
   ['koori', '氷', 'こおり', 'koori', 'ice', 'noun', 'core', 'a4.seasons', 'a4.seasons', 1],
   ['touge', '峠', 'とうげ', 'touge', 'mountain pass', 'noun', 'extra', 'a4.steles', 'a4.steles', 1],
 
