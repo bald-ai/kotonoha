@@ -1,0 +1,142 @@
+/**
+ * IV-2, the stones that are believed. Dark monoliths, the sentence cut from top to bottom and filled with gold; the loose words sit in recesses as pale
+ * tiles (long = how, a flag = where, round = thing). A word that is taken out leaves a dark hole and lands in her tray.
+ *
+ *   const st = new StoneSet(ctx, lamp); st.model(g, ch) in build(); st.show(state) writes what the state says; st.pop(slot, k) moves a tile by hand
+ */
+import { Quaternion } from 'three';
+import { ink } from '../ink/app';
+import type { InkGlyphs } from '../ink';
+import type { SceneCtx } from '../core/scene';
+import { ease } from '../core/ease';
+import { INK, PIGMENT as P } from '../core/look-palette';
+import { TAU, hash3, mix, type V2, type V3 } from '../kit/geo';
+import { GROUP, L, type LGeo, type Lamp } from './a4s2.light';
+import { line, type Part, type Slot, type State, type Stone } from './a4s2.model';
+import { STONES, type StoneId } from './a4s2.plan';
+
+export const GOLD: V3 = [0.95, 0.78, 0.38], TILE_INK: V3 = [0.10, 0.085, 0.11];
+/** The two stones by the river say the same. */
+export const FACES: Readonly<Record<Stone, readonly StoneId[]>> = { A: ['A'], B: ['B'], C: ['C1', 'C2'], W: ['W'], M: ['M'], L: ['L'], T: ['T'] };
+const GROUP_OF: Readonly<Record<StoneId, number>> = { A: GROUP.west, C1: GROUP.west, C2: GROUP.east, B: GROUP.east, L: GROUP.east, W: GROUP.east, M: GROUP.M, T: GROUP.T };
+/** Index of each tile in uTile. */
+export const TILE: Readonly<Record<string, number>> = { A: 0, C1: 1, C2: 2, B: 3, W: 4, M: 5, N: 6, L: 7, T: 8, roll0: 9, roll1: 10 };
+const D: Readonly<Record<StoneId, number>> = { A: 0.15, B: 0.15, C1: 0.13, C2: 0.13, L: 0.46, M: 0.42, W: 0.44, T: 0.44 };
+
+interface Cell { part: number; /** middle of the first and last sign */ y: number; n: number; tile: number; x: number }
+/** Where every word stands on its stone, from top to bottom. The parts are the same in every state, only recesses change. */
+function layout(st: Stone, id: StoneId, s: State): { cells: Cell[]; top: number } {
+  const { h, c } = STONES[id], parts = line(s, st), cells: Cell[] = []; let y = 0;
+  parts.forEach((p, i) => {
+    const slot = p.kind !== 'cut', n = p.shape === 'how' ? 3 : slot ? 1 : [...p.text].length;
+    if (i) y += slot || parts[i - 1].kind !== 'cut' ? 0.20 : 0; if (i && !slot && parts[i - 1].kind === 'cut') y += 0.10;
+    const tile = p.kind === 'slot' ? TILE[p.slot === 'C' ? id : p.slot!] : p.kind === 'roll' ? (i === 0 ? TILE.roll0 : TILE.roll1) : -1;
+    cells.push({ part: i, y: y + 0.5, n, tile, x: st === 'T' ? 0.19 : 0 }); y += n;
+  });
+  const total = y * c, top = h * 0.5 + total / 2 + h * (st === 'T' || st === 'L' ? 0.0 : 0.012);
+  for (const q of cells) q.y = top - q.y * c;
+  return { cells, top };
+}
+const SHAPE = (kind: string, c: number, n: number): V2[] => {
+  const w = c * 0.62, h = (c * n) / 2 + c * 0.10;
+  if (kind === 'how') return [[-w * 0.62, -h], [w * 0.62, -h], [w * 0.98, -h + w * 0.42], [w, h - w * 0.42], [w * 0.62, h], [-w * 0.62, h], [-w, h - w * 0.42], [-w * 0.98, -h + w * 0.42]];
+  if (kind === 'where') return [[-w * 0.94, h], [-w * 0.98, -h * 0.55], [0, -h * 1.16], [w * 0.98, -h * 0.55], [w * 0.94, h], [0, h * 0.86]];
+  return Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * TAU; return [Math.cos(a) * w * 1.02, Math.sin(a) * w * 1.02] as const; });
+};
+/** Outlines of the monoliths, half widths over the height: no two alike. */
+const OUT: Readonly<Record<StoneId, readonly V2[]>> = {
+  A: [[-0.56, -0.12], [0.54, -0.12], [0.55, 0.3], [0.5, 0.72], [0.36, 0.95], [0.04, 1.01], [-0.32, 0.97], [-0.5, 0.78], [-0.54, 0.35]],
+  B: [[-0.54, -0.12], [0.56, -0.12], [0.53, 0.35], [0.46, 0.76], [0.22, 0.97], [-0.10, 1.02], [-0.40, 0.88], [-0.52, 0.5]],
+  C1: [[-0.52, -0.12], [0.52, -0.12], [0.50, 0.9], [0.40, 1.0], [-0.42, 0.985], [-0.51, 0.88]],
+  C2: [[-0.52, -0.12], [0.52, -0.12], [0.51, 0.88], [0.42, 0.985], [-0.40, 1.0], [-0.50, 0.9]],
+  L: [[-0.55, -0.08], [0.56, -0.08], [0.54, 0.4], [0.49, 0.84], [0.28, 0.985], [-0.08, 1.0], [-0.40, 0.96], [-0.52, 0.78], [-0.55, 0.3]],
+  M: [[-0.55, -0.12], [0.55, -0.12], [0.50, 0.42], [0.44, 0.80], [0.20, 0.99], [0.02, 1.03], [-0.20, 0.97], [-0.45, 0.76], [-0.52, 0.34]],
+  W: [[-0.50, -0.12], [0.52, -0.12], [0.57, 0.28], [0.54, 0.68], [0.36, 0.94], [0.02, 1.01], [-0.36, 0.95], [-0.55, 0.66], [-0.56, 0.24]],
+  T: [[-0.54, -0.2], [0.54, -0.2], [0.51, 0.4], [0.46, 0.86], [0.30, 0.985], [-0.04, 1.01], [-0.38, 0.95], [-0.49, 0.80], [-0.53, 0.3]],
+};
+
+export class StoneSet {
+  private readonly glyphs: InkGlyphs;
+  /** first glyph of each cell, per face */
+  private readonly at = new Map<StoneId, { cells: Cell[]; first: number[]; z: number; c: number }>();
+  private readonly hour: number[] = [];
+  private readonly q = new Quaternion();
+  private seen = '';
+  /** 0..1 per stone, how far the haze lets her read it */
+  readonly clear = new Map<StoneId, number>();
+  constructor(private readonly ctx: SceneCtx, private readonly lamp: Lamp, private readonly s0: State) { this.glyphs = ink.signs(ctx, 72); this.glyphs.mesh.matrixWorldAutoUpdate = true; }
+
+  model(g: LGeo, ch: { stone: number }): void {
+    for (const st of Object.keys(FACES) as Stone[]) for (const id of FACES[st]) {
+      const { at, h, w, c } = STONES[id], d = D[id], grp = GROUP_OF[id], big = h > 1, { cells } = layout(st, id, this.s0), parts = line(this.s0, st), seed = id.charCodeAt(0) + id.length * 7, z1 = at[1] + d / 2;
+      g.on(grp, () => {
+        const out = OUT[id].map(([x, y], i) => [(x + (y > 0 ? (hash3(i, seed, 1) - 0.5) * 0.05 : 0)) * w, y * h] as const), face = out.map(([x, y]) => [x * 0.86, h * 0.5 + (y - h * 0.5) * (y < 0 ? 0.80 : 0.92)] as const);
+        g.group(() => {
+          g.plate(out, d, { bevel: d * 0.22, color: '#565c66', kind: 'stone', crease: 30 }).tint((_x, y) => mix(mix('#565c66', '#6b7079', 0.5 + 0.5 * Math.sin(y * (9 / h))), P.moss, big ? 0 : 0.5 * Math.max(0, 1 - y / (h * 0.22)))).shade(0.55, 1);
+          g.plate(face, 0.02 * (big ? 1.6 : 0.6), { bevel: 0.006, color: '#23262d', kind: 'matte' }).move(0, 0, d / 2 + 0.004);
+        }, { word: ch.stone, line: 'bold' }).move(at[0], 0, at[1]);
+        // chips and small stones round the foot
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + seed, s = w * (0.10 + 0.13 * hash3(i, seed, 5)); g.ico(s, 1, { color: '#6a7079', kind: 'stone', word: ch.stone, line: 'thin' }).noise(s * 0.3, 0.6 / s, i).scale(1.2, 0.7, 1).move(at[0] + Math.sin(a) * w * 0.62, s * 0.2, at[1] + Math.cos(a) * Math.max(d * 1.2, w * 0.36)); }
+      });
+      // recesses and tiles
+      cells.forEach((q) => {
+        if (q.tile < 0) return; const p = parts[q.part], mid = q.y - ((q.n - 1) / 2) * c, x = at[0] + q.x, z = z1 + 0.02 * (big ? 1.6 : 0.6), th = c * 0.10, shape = p.shape!;
+        g.on(grp, () => { g.plate(SHAPE(shape, c * 1.16, q.n), 0.004, { color: '#0d0e12', kind: 'matte', word: ch.stone, line: 'normal' }).move(x, mid, z + 0.004); });
+        const t = g.plate(SHAPE(shape, c, q.n), th, { bevel: th * 0.35, color: '#f3e7c6', kind: 'paper', word: 63, line: 'normal' }).move(x, mid, z + th * 0.5 + 0.006); g.tag(t, grp, { tile: q.tile, at: [x, mid, z + 0.004] });
+      });
+      // letters
+      const first: number[] = [], z = z1 + 0.02 * (big ? 1.6 : 0.6) + c * 0.07;
+      for (const q of cells) { first.push(this.glyphs.count); for (let i = 0; i < q.n; i++) this.glyphs.add('一', { position: [at[0], 0, 0], size: c * 0.94, style: 'paint', color: q.tile < 0 ? [GOLD[0], GOLD[1], GOLD[2]] : [TILE_INK[0], TILE_INK[1], TILE_INK[2]], opacity: 0, wet: 0.2 }); }
+      this.at.set(id, { cells, first, z, c }); this.clear.set(id, 1);
+    }
+    // the second line of the last stone: 今は 夜です。
+    for (const ch2 of '今は夜です') this.hour.push(this.glyphs.add(ch2, { position: [0, -90, 0], size: 0.15, style: 'paint', color: [GOLD[0], GOLD[1], GOLD[2]], opacity: 1 }));
+    for (const x of '石人川水山木月日の上中下にがあるは小さい大きい低い高い今夜朝です') ink.atlas.slot(x);
+  }
+  /** Writes what the state says. Call it as often as you like, it only touches what changed. */
+  show(s: State, day: boolean): void {
+    const key = `${s.A}|${s.B}|${s.C}|${s.W}|${s.M}|${s.N}|${s.L}|${s.T}|${s.order}|${day}`; if (key === this.seen) return; this.seen = key;
+    for (const st of Object.keys(FACES) as Stone[]) for (const id of FACES[st]) this.write(id, line(s, st));
+    this.glyphs.setChar(this.hour[2], day ? '朝' : '夜');
+    this.moved();
+  }
+  private readonly text = new Map<StoneId, readonly Part[]>();
+  private write(id: StoneId, parts: readonly Part[]): void {
+    const a = this.at.get(id)!; this.text.set(id, parts);
+    a.cells.forEach((q, k) => { const cs = [...parts[q.part].text]; for (let i = 0; i < q.n; i++) if (cs[i]) this.glyphs.setChar(a.first[k] + i, cs[i]); });
+  }
+  /** Puts every sign where its stone is now. Needed after anything rode, sank, drifted or popped out. */
+  moved(): void {
+    const sh = this.lamp.shift, T = L.uTile.value;
+    for (const [id, a] of this.at) {
+      const g = GROUP_OF[id] * 4, { at } = STONES[id], parts = this.text.get(id)!, vis = this.clear.get(id)!;
+      a.cells.forEach((q, k) => {
+        const n = [...parts[q.part].text].length, o = q.tile * 4, out = q.tile < 0 ? 0 : T[o + 3], dx = q.tile < 0 ? 0 : T[o], dy = q.tile < 0 ? 0 : T[o + 1], dz = q.tile < 0 ? 0 : T[o + 2], c = a.c * (1 - out), pad = ((q.n - n) / 2) * a.c;
+        for (let i = 0; i < q.n; i++) { const y = q.y - pad - i * a.c, mid = q.y - ((q.n - 1) / 2) * a.c; this.glyphs.setOpacity(a.first[k] + i, i < n && out < 0.98 ? vis : 0); this.glyphs.place(a.first[k] + i, [at[0] + q.x + dx + sh[g], (out > 0 ? mid + (y - mid) * (1 - out) : y) + dy + sh[g + 1], a.z + dz + sh[g + 2] + (q.tile < 0 ? 0 : a.c * 0.05)], undefined, Math.max(0.001, c * 0.94)); }
+      });
+    }
+    const t = this.at.get('T')!, y0 = t.cells[0].y - 0.12, g = GROUP.T * 4, v = this.clear.get('T')!;
+    this.hour.forEach((i, k) => { this.glyphs.place(i, [STONES.T.at[0] - 0.24 + sh[g], y0 - k * 0.165 - (k > 1 ? 0.05 : 0) + sh[g + 1], t.z + sh[g + 2]], undefined, 0.155); this.glyphs.setOpacity(i, v); });
+    void this.q;
+  }
+  /** Tiles sit where the state says, at once. */
+  sync(s: State): void { for (const slot of ['A', 'B', 'C', 'W', 'M', 'N', 'L', 'T'] as const) for (const t of this.tilesOf(slot)) this.setTile(t, 0, 0, 0, s[slot] ? 0 : 1); this.moved(); }
+  /** Follows the size of the world: once per frame. */
+  ride(): void { this.glyphs.mesh.matrixWorld.copy(this.lamp.world); }
+  setTile(name: string, x: number, y: number, z: number, out: number): void { const o = TILE[name] * 4, T = L.uTile.value; T[o] = x; T[o + 1] = y; T[o + 2] = z; T[o + 3] = out; }
+  tileOut(name: string): number { return L.uTile.value[TILE[name] * 4 + 3]; }
+  /** Names of the tiles a slot has (the river's word stands on two stones). */
+  tilesOf(slot: Slot): readonly string[] { return slot === 'C' ? ['C1', 'C2'] : [slot]; }
+  /** The word comes out, towards her, and shrinks away; or a new one drops in. Resolves when it has settled. */
+  async pop(slot: Slot, inward: boolean, seconds = inward ? 0.24 : 0.20): Promise<void> {
+    const t = this.tilesOf(slot), c = STONES[slot === 'N' || slot === 'L' ? 'L' : slot === 'C' ? 'C1' : (slot as StoneId)].c;
+    await this.ctx.tween(seconds, (k) => { const q = inward ? 1 - k : k; for (const x of t) this.setTile(x, 0, 0, c * 1.4 * Math.sin(Math.min(1, q) * Math.PI) * (inward ? 0.6 : 1), q); this.moved(); }, inward ? ease.in : ease.out);
+  }
+  /** The two round stones roll round each other and change places. */
+  async roll(swap: () => void): Promise<void> {
+    const a = this.at.get('T')!, d = a.cells[0].y - a.cells[4].y, c = a.c;
+    await this.ctx.tween(0.7, (k) => { const an = k * Math.PI, dy = (1 - Math.cos(an)) * d * 0.5, dx = Math.sin(an) * c * 2.1; this.setTile('roll0', dx, -dy, c * 0.2, 0); this.setTile('roll1', -dx, dy, c * 0.35, 0); this.moved(); }, ease.inOut);
+    swap(); this.setTile('roll0', 0, 0, 0, 0); this.setTile('roll1', 0, 0, 0, 0); this.seen = '';
+  }
+}
+export { INK };
