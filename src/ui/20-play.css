@@ -6,7 +6,7 @@
 
 /* ── the narrator: a torn strip at the lower edge of the picture ── */
 .narr{position:absolute;left:0;right:0;bottom:calc(2.3rem + env(safe-area-inset-bottom));display:grid;justify-items:center}
-.narr-strip{grid-area:1/1;align-self:end;max-width:min(50rem,90vw);padding:.66rem 1.7rem .72rem;font-size:var(--t3);line-height:1.28;text-align:center;opacity:0;transform:translateY(.7rem) rotate(-.35deg);transition:opacity .45s,transform .7s var(--out)}
+.narr-strip{grid-area:1/1;align-self:end;max-width:min(50rem,100vw - 23.500rem);padding:.66rem 1.7rem .72rem;font-size:var(--t3);line-height:1.28;text-align:center;opacity:0;transform:translateY(.7rem) rotate(-.35deg);transition:opacity .45s,transform .7s var(--out)}
 .narr-strip:nth-child(even){transform:translateY(.7rem) rotate(.3deg)}
 .narr-strip.on{opacity:1;transform:rotate(-.35deg)}
 .narr-strip.out{opacity:0;transform:translate(2.2rem,-.3rem) rotate(.8deg);transition:opacity .6s,transform .7s var(--in)}
@@ -109,5 +109,5 @@
 @media (hover:none){.btn::after{transform:scaleX(.5)}}
 .calm #ui *,.calm #ui *::before,.calm #ui *::after{animation-duration:.01s!important;transition-delay:0s!important}
 .calm .narr-strip,.calm .act-sheet,.calm .end-sheet,.calm .sc-sign,.calm .sc-name{transform:none!important}
-@media (max-width:640px){.act-sheet{flex-direction:column;gap:1.1rem;padding:1.7rem 1.6rem 1.8rem;text-align:center}.narr{bottom:calc(5.4rem + env(safe-area-inset-bottom))}.narr-strip{padding-inline:1.1rem}.nudge.free{bottom:calc(10rem + env(safe-area-inset-bottom));width:88vw}}
+@media (max-width:640px){.act-sheet{flex-direction:column;gap:1.1rem;padding:1.7rem 1.6rem 1.8rem;text-align:center}.narr{bottom:calc(5.4rem + env(safe-area-inset-bottom))}.narr-strip{padding-inline:1.1rem;max-width:90vw}.nudge.free{bottom:calc(10rem + env(safe-area-inset-bottom));width:88vw}}
 @media (max-height:480px){.end-draw{max-height:5rem;margin-bottom:.4rem}.end-sheet{padding:1.3rem 2.4rem 1rem}.end-row{margin-top:.5rem}.end-small{margin-top:.4rem}}
