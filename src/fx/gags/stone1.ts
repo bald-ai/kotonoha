@@ -11,7 +11,7 @@ gag('山', {
   act(a, t) {
     a.soft.squash(0.2 * bump(t, 0, 0.22) - 0.14 * hold(t, 0.2, 0.32, 1.4, 1.7) + hit(t, 0.3, 0.05));
     const m = show(t, 0.24, 1.70), l = show(t, 0.34, 1.50), r = show(t, 0.42, 1.60);
-    a.size(1, l).top(0, -0.40, -0.10, -0.04, l && 0.78); a.size(1.05, m).top(1, 0, -0.08, -0.10, m && 1.18); a.size(1, r).top(2, 0.40, -0.10, 0.02, r && 0.70);
+    a.size(0.86, l).top(0, -0.50, -0.14, -0.02, l && 0.74); a.size(0.92, m).top(1, 0, -0.10, -0.10, m && 1.12); a.size(0.86, r).top(2, 0.50, -0.14, 0.02, r && 0.66);
     for (let i = 0; i < 5; i++) { const q = t * 1.5 + (i / 5) * 6.283, k = show(t, 0.55 + i * 0.05, 1.42 + i * 0.03); a.top(3 + i, Math.cos(q) * 0.86, 0.42 + 0.03 * wave(t, 0.7, i * 0.3), Math.sin(q) * 0.55, k * 0.62); }
     const f = a.face; f.on = pop(t, 0.12) * gone(t, 1.92, 0.08); f.heavy = 0.45 * hold(t, 0.35, 0.5, 1.4, 1.5); f.brows = 1; f.up = 0.6 * hold(t, 0.3, 0.45, 1.4, 1.5); f.mouth = t < 1.5 ? 'smile' : 'flat'; f.ly = 1.0 * hold(t, 1.52, 1.62, 1.9, 2); f.wide = 1 + 0.12 * hold(t, 1.5, 1.58, 1.9, 2); f.blink(t, 1.0);
   },
@@ -122,7 +122,7 @@ gag('明', {
 });
 gag('休', {
   cues: [[0.10, 'snore'], [1.42, 'pon', { pitch: 9, gain: 0.8 }], [1.46, 'boing', { gain: 0.5 }]],
-  fx: [[0.55, (a) => a.sign('休', 0.34, 0.10, { size: 0.26, up: 0.42, right: 0.16, life: 1.3 })], [0.95, (a) => a.sign('休', 0.42, 0.18, { size: 0.32, up: 0.45, right: 0.20, life: 1.3 })], [1.44, (a, m) => m.rays(a.at(0.1 * a.S, a.eyes - 0.05 * a.S, a.thing.front + 0.3 * a.S), { size: 0.34 * a.S, n: 8 })]],
+  fx: [[0.55, (a) => a.sign('休', 0.30, 0.04, { size: 0.22, up: 0.55, right: 0.30, life: 1.35 })], [0.95, (a) => a.sign('休', 0.36, 0.02, { size: 0.32, up: 0.42, right: 0.14, life: 1.2 })], [1.44, (a, m) => m.rays(a.at(0.1 * a.S, a.eyes - 0.05 * a.S, a.thing.front + 0.3 * a.S), { size: 0.34 * a.S, n: 8 })]],
   act(a, t) {
     const sag = ramp(t, 0.05, 0.42) * (1 - ramp(t, 1.42, 1.46)), br = 0.5 - 0.5 * Math.cos(line(t, 0.42, 1.42) * 6.283 * 2), s = a.soft; s.squash(0.24 * sag + 0.05 * br * sag - 0.26 * hold(t, 1.42, 1.47, 1.52, 1.72) + hit(t, 1.56, 0.07)); s.lean = 0.34 * sag + 0.05 * br * sag; s.y = 0.16 * a.S * toss(t, 1.43, 1.66);
     const f = a.face; f.on = pop(t, 0.02) * gone(t, 1.94, 0.06); f.heavy = 0.9 * ramp(t, 0.04, 0.32); f.eyes(t > 0.34 && t < 1.42 ? 0 : 1); if (t > 1.42) f.heavy = 0; f.bubble = t < 1.42 ? ramp(t, 0.40, 0.56) * (0.22 + 0.36 * br) : 0; f.bubbleX = 0.06; f.mouth = t < 1.42 ? 'smile' : t < 1.58 ? 'oh' : 'flat'; f.mw = t < 1.42 ? 0.6 : 0.8; const wake = hold(t, 1.42, 1.44, 1.56, 1.6), shame = ramp(t, 1.58, 1.66); f.wide = 1 + 0.35 * wake; f.dot = 1 - 0.3 * wake; f.lx = 1.1 * shame; f.ly = -0.3 * shame; f.blush = shame; f.sweat = shame; f.sweatY = 0.1 * shame; f.brows = t > 1.42 ? 1 : 0; f.up = wake; f.frown = -0.8 * shame; f.roll = 0.14 * sag;

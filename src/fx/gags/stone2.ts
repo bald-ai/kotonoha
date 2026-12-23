@@ -26,7 +26,7 @@ gag('力', {
   act(a, t) {
     const on = pop(t, 0.16) * (1 - ramp(t, 1.50, 1.78)), tr = shake(t, 11) * 0.025, limp = ramp(t, 1.48, 1.62);
     for (let i = 0; i < 2; i++) { const d = i ? 1 : -1, fl = i ? hold(t, 0.92, 1.04, 1.40, 1.5) : hold(t, 0.46, 0.58, 1.40, 1.5), up = 0.18 + 0.12 * fl - 0.9 * limp, th = d > 0 ? up : Math.PI - up; const sx = d * (a.W * 0.5 - 0.02), h = a.H * 0.52, ex = 0.45 * Math.cos(th), ey = 0.45 * Math.sin(th);
-      a.foot(i, sx / a.S, h / a.S, 0.02, on, th); a.foot(2 + i, sx / a.S + ex * on, h / a.S + ey * on, 0.03, on, d * (0.35 + 0.42 * fl) * -1 + d * 0.95 * (1 - fl) * -0.6 + d * limp * -2.2 + tr * fl, d > 0 ? 0 : Math.PI); a.size(1, 1 + 0.45 * fl).foot(4 + i, sx / a.S + ex * 0.55 * on, h / a.S + (ey * 0.55 + 0.06 + 0.07 * fl) * on, 0.05, on * (0.55 + 0.62 * fl + tr), 0, d > 0 ? 0 : Math.PI); }
+      a.foot(i, sx / a.S, h / a.S, 0.02, on, th); a.foot(2 + i, sx / a.S + ex * on, h / a.S + ey * on, 0.03, on, 0.18 + 0.42 * fl - 0.62 * (1 - fl) - limp * 2.2 + tr * fl, d > 0 ? 0 : Math.PI); a.size(1, 1 + 0.45 * fl).foot(4 + i, sx / a.S + ex * 0.55 * on, h / a.S + (ey * 0.55 + 0.06 + 0.07 * fl) * on, 0.05, on * (0.55 + 0.62 * fl + tr), 0, d > 0 ? 0 : Math.PI); }
     const e = hold(t, 0.46, 0.58, 1.4, 1.5); a.soft.squash(0.10 * bump(t, 0, 0.18) - 0.10 * e + 0.012 * shake(t, 12) * e + hit(t, 1.5, 0.10)); a.soft.belly = 0.12 * e; a.soft.lean = 0.16 * (hold(t, 0.9, 1.02, 1.4, 1.5) - hold(t, 0.44, 0.56, 0.86, 0.98));
     const f = a.face; quiet(a, t); f.brows = 1; f.frown = 1.1 * e; f.up = -0.3 * e; f.mouth = e > 0.3 ? 'wavy' : t > 1.5 ? 'oh' : 'smile'; f.blush = e; f.lx = e * (t > 0.92 ? 1 : -1); f.l = f.r = 1 - 0.35 * e; f.sweat = hold(t, 1.0, 1.1, 1.6, 1.8); f.sweatY = 0.2 * line(t, 1, 1.6); f.blink(t, 1.8);
   },
@@ -130,21 +130,23 @@ gag('聞', {
   },
 });
 gag('開', {
-  props: [P.glow, P.spring, { p: P.lodger }, P.wing], shadow: false, her: 'surprise',
-  cues: [[0.20, 'cabledoor', { gain: 0.5, pitch: 5 }], [0.42, 'boing', { pitch: 5 }], [0.70, 'say', { who: 'child', pitch: 7 }], [0.92, 'say', { who: 'child', pitch: 11 }], [1.48, 'clap', { pitch: -5 }]],
-  fx: [[0.30, (a, m) => m.gold(a.above(0.1), { size: 0.6 * a.S, n: 12, quiet: true, floor: a.thing.y })]],
+  props: [{ p: Q.maw, front: true }, { p: P.spring, front: true }, { p: P.lodger, front: true }], shadow: false, her: 'surprise',
+  cues: [[0.20, 'cabledoor', { gain: 0.5, pitch: 5 }], [0.42, 'boing', { pitch: 5 }], [0.70, 'say', { who: 'child', pitch: 7 }], [0.92, 'say', { who: 'child', pitch: 11 }], [1.46, 'clap', { pitch: -5 }]],
+  fx: [[0.34, (a, m) => m.gold(a.belly(0.85), { size: 0.6 * a.S, n: 10, quiet: true, floor: a.thing.y })]],
   act(a, t) {
-    const o = pop(t, 0.18, 0.7) * (1 - ramp(t, 1.40, 1.48)), up = pop(t, 0.40, 0.75) * (1 - ramp(t, 1.30, 1.42)), y = -0.34 * (a.H / a.S) - 0.02, sw = 0.22 * wave(t, 2.6) * hold(t, 0.5, 0.6, 1.2, 1.35); a.soft.lid = 1.15 * o; a.soft.squash(hit(t, 1.48, 0.16) - 0.04 * o);
-    if (o > 0.05) a.size(1.15 * o * (a.W / a.S), 0.36 * o).top(0, 0, y + 0.03, 0.16); if (up > 0.02) { a.size(1, up * 1.45).top(1, 0, y, 0.12, 1, sw); a.top(2, -Math.sin(sw) * 0.62 * up, y + Math.cos(sw) * 0.64 * up + 0.10, 0.14, 1.30, sw * 1.2, 0.5 * wave(t, 1.3) * hold(t, 0.6, 0.7, 1.1, 1.2)); }
-    const f = a.face; quiet(a, t); f.y -= 0.10 * a.H * o; f.ly = 1.1 * hold(t, 0.2, 0.3, 1.36, 1.44); f.mouth = o > 0.2 ? 'oh' : 'flat'; f.wide = 1 + 0.1 * o; if (t > 1.47 && t < 1.62) { f.eyes(0); f.tight = true; } f.blink(t, 1.76);
+    // The top is a lid. It did not know that either.
+    const o = pop(t, 0.18, 0.7) * (1 - ramp(t, 1.38, 1.46)), up = pop(t, 0.38, 0.75) * (1 - ramp(t, 1.26, 1.40)), w = a.W / a.S, rim = 0.6 * a.H / a.S, lift = (1.08 * w + 0.08 / a.S) * Math.sin(0.46 * o) * 0.92, sw = 0.26 * wave(t, 2.4) * hold(t, 0.5, 0.6, 1.1, 1.3); a.soft.lid = 0.46 * o; a.soft.squash(hit(t, 1.46, 0.16));
+    if (o > 0.04) a.size(w * 0.93, Math.max(0.02, lift)).foot(0, 0, rim, 0.02); if (up > 0.02) { a.size(1, up * 1.9).foot(1, 0, rim + 0.02, 0.06, 1, sw); a.foot(2, -Math.sin(sw) * 0.80 * up, rim + Math.cos(sw) * 0.80 * up + 0.10, 0.08, 1.25 * Math.min(1, up * 1.6), sw * 1.2, 0.5 * wave(t, 1.3) * hold(t, 0.6, 0.7, 1.05, 1.15)); }
+    const f = a.face; quiet(a, t); if (!a.person) { f.s *= 1 - 0.22 * o; f.y = f.y + (a.H * 0.31 - f.y) * o; } f.ly = 1.1 * hold(t, 0.2, 0.3, 1.36, 1.44); f.mouth = o > 0.2 ? 'oh' : 'flat'; f.wide = 1 + 0.1 * o; if (t > 1.45 && t < 1.62) { f.eyes(0); f.tight = true; } f.blink(t, 1.76);
   },
 });
 gag('間', {
-  props: [{ p: P.blade, front: true }, { p: P.blade, front: true }], shadow: false,
+  props: [{ p: Q.crack, front: true }], shadow: false,
   cues: [[0.22, 'bolt', { gain: 0.6, pitch: 4 }], [0.34, 'rin', { pitch: 5 }], [1.52, 'clap', { pitch: -2 }]],
-  fx: [[0.34, (a, m) => m.rays(a.belly(0.55), { size: 0.75 * a.S, n: 12, color: '#d79b2c' })], [0.40, (a, m) => m.gold(a.belly(0.6), { size: 0.5 * a.S, n: 10, quiet: true, floor: a.thing.y })], [0.9, (a, m) => m.gold(a.belly(0.6), { size: 0.4 * a.S, n: 6, quiet: true, floor: a.thing.y })], [1.52, (a, m) => m.puff(a.belly(0.2), { size: 0.34 * a.S, n: 7, quiet: true })]],
+  fx: [[0.34, (a, m) => m.rays(a.belly(0.55), { size: 0.62 * a.S, n: 14, from: 1.0, color: '#d79b2c' })], [0.40, (a, m) => m.gold(a.belly(0.6), { size: 0.5 * a.S, n: 9, quiet: true, floor: a.thing.y })], [0.9, (a, m) => m.gold(a.belly(0.6), { size: 0.4 * a.S, n: 6, quiet: true, floor: a.thing.y })], [1.52, (a, m) => m.puff(a.belly(0.2), { size: 0.34 * a.S, n: 7, quiet: true })]],
   act(a, t) {
-    const k = pop(t, 0.20, 0.7) * (1 - fall(t, 1.40, 1.52)), g = 0.20 * a.S * k; a.soft.split = g; a.soft.squash(0.10 * bump(t, 0, 0.22) + hit(t, 1.52, 0.2)); if (k > 0.03) { a.size((g / a.S) * 21, 1.04 * a.H / a.S + 0.10).mid(0, 0, 0.04, 0.02, 1, 0.015 * wave(t, 3)); a.size((g / a.S) * 9, 1.4 * a.H / a.S).mid(1, 0, 0.12, 0.0, 1, -0.02 * wave(t, 2)); }
+    // Two halves of a gate, and the morning looks through the crack.
+    const k = pop(t, 0.20, 0.7) * (1 - fall(t, 1.40, 1.52)); a.soft.split = 0.105 * a.S * k; a.soft.squash(0.10 * bump(t, 0, 0.22) + hit(t, 1.52, 0.2)); if (k > 0.03) a.size(k, 1.16 * a.H / a.S * (1 + 0.012 * wave(t, 3))).mid(0, 0, 0.03, 0.02);
     const f = a.face; quiet(a, t); f.gap = 0.2; f.cross = 1.1 * hold(t, 0.44, 0.54, 1.36, 1.42); f.wide = 1 + 0.2 * hold(t, 0.22, 0.28, 0.42, 0.5); f.mouth = k > 0.1 ? '' : 'flat'; f.brows = 1; f.up = 0.7 * hold(t, 0.24, 0.3, 1.36, 1.44); if (t > 1.5 && t < 1.64) { f.eyes(0); f.tight = true; } f.blink(t, 0.98); f.blink(t, 1.78);
   },
 });

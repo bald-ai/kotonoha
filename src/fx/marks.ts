@@ -39,7 +39,7 @@ void main() {
   if (s == 0) {                                                                    // a blot: round, with short arms, and a few drops thrown out of it
     float w = .46 + .10 * sin(a * 5. + g * 31.) * sin(a * 3. - g * 17.) + .16 * pow(max(0., sin(a * 4. + g * 53.)), 7.) + (n.r - .5) * .16; d = w - r;
     for (int i = 0; i < 6; i++) { float f = float(i), h = fract(sin(f * 12.9 + g * 78.2) * 437.5), q = f * 1.05 + h * .9 + g * 6.; vec2 c = vec2(sin(q), cos(q)) * (.62 + .28 * h); d = max(d, .035 + .07 * fract(h * 7.) - length(p - c)); }
-  } else if (s == 1) { float t = p.y * .5 + .5, w = .5 * smoothstep(0., .18, t) * pow(1. - t, .55); d = w - abs(p.x + .10 * sin(t * 5. + g * 9.)); dry = .55; }
+  } else if (s == 1) { float t = p.y * .5 + .5, w = .19 * smoothstep(0., .22, t) * pow(1. - t, .6) + .012 * smoothstep(1., .9, t); d = w - abs(p.x + .06 * sin(t * 4. + g * 9.)); dry = .35; }
   else if (s == 2) { float w = .055 + .045 * sin(a * 2. + g * 20.) + .03 * n.r; d = w * (1. - vAge * .7) - abs(r - .86 - (n.g - .5) * .08); dry = .5; }
   else if (s == 3) { float y = p.y; d = (y < 0. ? .42 * sqrt(max(0., 1. - pow(y / .62, 2.))) : .42 * pow(max(0., 1. - y), 1.6)) - abs(p.x); }
   else if (s == 4) { vec2 q = abs(p); d = max(.13 * pow(max(0., 1. - q.y), 2.2) - q.x, .13 * pow(max(0., 1. - q.x * 1.25), 2.2) - q.y); }

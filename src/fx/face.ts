@@ -10,8 +10,8 @@ import { clamp01, wave } from './curves';
 const INK = '#1d181e', WHITE = '#fffdf6';
 /** A tapered stroke of ink through points, flat towards the viewer. */
 export function stroke(g: Geo, pts: readonly V3[], w: number, o: { color?: Col; n?: number; t0?: number; t1?: number; z?: number } = {}): void {
-  const p = curve(pts, o.n ?? 8), t0 = o.t0 ?? 0.25, t1 = o.t1 ?? 0.35;
-  g.tube(p, (t) => w * 0.5 * (0.35 + 0.65 * Math.min(1, t / t0)) * Math.min(1, 0.18 + (1 - t) / t1), { sides: 4, color: o.color ?? INK, kind: 'ink' }).scale(1, 1, 0.5).move(0, 0, o.z ?? 0);
+  let z0 = 0; for (const q of pts) z0 += q[2] / pts.length; const p = curve(pts.map((q): V3 => [q[0], q[1], q[2] - z0]), o.n ?? 8), t0 = o.t0 ?? 0.25, t1 = o.t1 ?? 0.35;
+  g.tube(p, (t) => w * 0.5 * (0.35 + 0.65 * Math.min(1, t / t0)) * Math.min(1, 0.18 + (1 - t) / t1), { sides: 4, color: o.color ?? INK, kind: 'ink' }).scale(1, 1, 0.5).move(0, 0, z0 + (o.z ?? 0));
 }
 /** Flat round thing facing the viewer. */
 export const disc = (g: Geo, rx: number, ry: number, color: Col, z = 0, kind: 'paper' | 'ink' | 'matte' | 'skin' = 'matte', n = 16) => g.sphere(1, { seg: n, color, kind }).scale(rx, ry, Math.min(rx, ry) * 0.22).move(0, 0, z);
