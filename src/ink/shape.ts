@@ -17,6 +17,8 @@ export interface InkShape {
   times: Float32Array;
   /** Seconds the whole character takes at natural speed. */
   duration: number;
+  /** Whose hand this is; also seeds the bristle marks. */
+  seed: number;
 }
 
 export interface ShapeOptions {
@@ -266,5 +268,5 @@ export function shapeGlyph(def: GlyphDef, options: ShapeOptions = {}): InkShape 
     times[i * 2] = t; times[i * 2 + 1] = t + took;
     t += took + (i < n - 1 ? 0.11 : 0);
   }
-  return { data, strokes: n, times, duration: t };
+  return { data, strokes: n, times, duration: t, seed: o.seed };
 }

@@ -53,7 +53,20 @@ export function hasGlyph(char: string): boolean { return (index ??= buildIndex()
 /** All characters in the asset, in glyphs.txt order. */
 export function allGlyphs(): string[] { return [...CHARS]; }
 
-export function glyph(char: string): GlyphDef {
+/**
+ * Blindfold mode for playtests: every shape the ink system draws is looked up through glyph(), so one function can swap
+ * them all. `setGlyphSwap(blindGlyph)` and か is drawn as another kana everywhere, while the game still means か.
+ */
+export function setGlyphSwap(fn: ((char: string) => string) | null): void { swap = fn; for (const f of listeners) f(); }
+/** Tells caches to redraw when the swap changes. Returns the off switch. */
+export function onGlyphSwap(fn: () => void): () => void { listeners.add(fn); return () => listeners.delete(fn); }
+let swap: ((char: string) => string) | null = null;
+const listeners = new Set<() => void>();
+
+/** The strokes of a character. THE lookup: nothing else in the game may ask what a sign looks like. */
+export function glyph(char: string): GlyphDef { return load(swap ? swap(char) : char); }
+
+function load(char: string): GlyphDef {
   const hit = cache.get(char);
   if (hit) return hit;
   let o = (index ??= buildIndex()).get(char) ?? -1;

@@ -1,13 +1,15 @@
 // Look-development bench. Renders still frames on request; tools: src/ink/demo/shoot.mjs
-import { Camera, GLSL3, HalfFloatType, LinearFilter, Mesh, NoBlending, PlaneGeometry, RawShaderMaterial, RGBAFormat, UnsignedByteType, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { Camera, ColorManagement, GLSL3, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Mesh, NoBlending, OrthographicCamera, PlaneGeometry, Scene, RawShaderMaterial, RGBAFormat, UnsignedByteType, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { glyph } from '../strokes.ts';
-import { SAMPLES, shapeGlyph } from '../shape.ts';
+import { shapeGlyph } from '../shape.ts';
 import { InkPainter } from '../painter.ts';
+import { InkAtlas, InkGlyphs } from '../atlas.ts';
+import type { InkStyle } from '../atlas.ts';
 import { INK_READ, NOISE } from '../glsl.ts';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const renderer = new WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
-renderer.setPixelRatio(1);
+renderer.setPixelRatio(1); renderer.autoClear = false; renderer.outputColorSpace = LinearSRGBColorSpace; ColorManagement.enabled = false;
 const painter = new InkPainter(renderer);
 
 const quad = new Mesh(new PlaneGeometry(2, 2), new RawShaderMaterial({
@@ -38,7 +40,7 @@ function sheet(text: string, tile: number, cols: number, opt: { progress?: numbe
   chars.forEach((c, i) => {
     if (c === ' ') return;
     const s = shapeGlyph(glyph(c), { seed: opt.seed ?? i + 1, thirst: opt.thirst, weight: opt.weight });
-    painter.paint(s.data, 0, s.strokes * SAMPLES, rt, { x: (i % cols) * tile, y: H - tile - Math.floor(i / cols) * tile, w: tile, h: tile }, { seed: opt.seed ?? i + 1, duration: s.duration, pad });
+    painter.paint(s, rt, { x: (i % cols) * tile, y: H - tile - Math.floor(i / cols) * tile, w: tile, h: tile }, { pad });
   });
   const u = (quad.material as RawShaderMaterial).uniforms;
   u.map.value = rt.texture; u.uPx.value = (1 + 2 * pad) / tile; u.uSize.value.set(W, H); u.uProgress.value = opt.progress ?? 1; u.uDebug.value = opt.debug ?? 0;
@@ -48,4 +50,20 @@ function sheet(text: string, tile: number, cols: number, opt: { progress?: numbe
   rt.dispose();
   return url;
 }
-Object.assign(window, { sheet, ready: true });
+
+/** The world side: every glyph is one instance; `px` = size on screen. */
+let atlas: InkAtlas | null = null;
+function world(lines: string[], px: number, opt: { progress?: number; style?: InkStyle; bg?: number; color?: [number, number, number]; tilt?: number; tile?: number; glow?: boolean } = {}): string {
+  const cols = Math.max(...lines.map((l) => [...l].length)), W = Math.round(cols * px + px * 0.5), H = Math.round(lines.length * px * 1.12 + px * 0.4);
+  renderer.setSize(W, H, false);
+  if (!atlas || (opt.tile && atlas.tile !== opt.tile)) atlas = new InkAtlas(painter, { tile: opt.tile });
+  const g = new InkGlyphs(atlas, 512, { glow: opt.glow }), cam3 = new OrthographicCamera(0, W, 0, -H, -1000, 1000);
+  lines.forEach((l, r) => g.text(l, { position: [px * 0.75, -(px * 0.76 + r * px * 1.12), 0], size: px, align: 'left', progress: opt.progress, style: opt.style, color: opt.color }));
+  g.mesh.rotation.y = opt.tilt ?? 0;
+  const scene = new Scene(); scene.add(g.mesh);
+  renderer.setRenderTarget(null); renderer.setClearColor(opt.bg ?? 0xf3ebda, 1); renderer.clear();
+  renderer.render(scene, cam3);
+  const url = canvas.toDataURL('image/png'); g.dispose();
+  return url;
+}
+Object.assign(window, { sheet, world, ready: true });

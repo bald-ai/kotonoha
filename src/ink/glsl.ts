@@ -38,3 +38,18 @@ Ink readInk(vec4 g, float px, float progress, float grain, float bleed) {
   return k;
 }
 `;
+
+/** Room around the character's square inside a tile, in box units: sweeps and hooks may leave the square a little. */
+export const TILE_PAD = 0.08;
+
+/** GLSL for materials that ink a tile of an InkAtlas onto their own surface. Needs the atlas' uniforms, plus NOISE and INK_READ. */
+export const INK_TILE = /* glsl */ `
+uniform sampler2D tInk;
+uniform vec4 uInkGrid;   // columns, tile size in uv, pad
+// box: position inside the character's square, 0..1, y DOWN. slot: from atlas.slot('木').
+vec2 inkUv(vec2 box, float slot) {
+  vec2 cell = vec2(mod(slot, uInkGrid.x), floor(slot / uInkGrid.x + 0.001));
+  vec2 p = clamp((vec2(box.x, 1.0 - box.y) + uInkGrid.z) / (1.0 + 2.0 * uInkGrid.z), 0.004, 0.996);
+  return (cell + p) * uInkGrid.y;
+}
+`;
