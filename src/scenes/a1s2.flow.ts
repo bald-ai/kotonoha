@@ -10,7 +10,7 @@ import { Cat, DayKeeper, NightKeeper } from '../chars';
 import { ease } from '../core/ease';
 import type { MoodSpec } from '../core/mood';
 import type { SceneCtx } from '../core/scene';
-import { stage, type Stage } from '../game';
+import { game, stage, type Stage } from '../game';
 import type { InkGlyphs } from '../ink';
 import { ink } from '../ink/app';
 import { lerp, rgb, smoothstep, type V2, type V3 } from '../kit/geo';
@@ -125,6 +125,8 @@ export class Shrine {
       id: 'sky', at: [up[0], up[1], up[2] + 0.55], r: 0.86, drawn: false, stand: STAND, thing: 'big round mirror', when: () => !g.is('apart') && !this.busy,
       wants: () => (!g.is('sun') ? (g.has('日') ? ['日'] : null) : !g.is('moon') ? (g.has('月') ? ['月'] : null) : !g.has('水') && this.real !== 'night' ? ['月'] : !g.has('火') && this.real !== 'day' ? ['日'] : null),
       signs: { 日: () => this.write('day'), 月: () => this.write('night'), 火: () => this.show('fire'), 水: () => this.show('sea'), 川: () => this.show('stars') },
+      // anything else she knows: the disc does its best to be that for two seconds
+      other: async (sign, made) => { if (made || !g.knows(sign) || !game.gag) return false; await game.gag(sign, { at: [up[0], up[1], up[2] + 0.5], size: 1.8, ctx }); return true; },
       about: { verb: 'write on the sky', needs: '日, 月', kanji: 'a word is a switch: 日 makes it day, 月 makes it night', funny: '火 sets the sky on fire, 水 floods it' },
     });
 
