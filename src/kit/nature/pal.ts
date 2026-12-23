@@ -2,7 +2,7 @@
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
 export const PAL = {
-  bark: '#7d5441', barkDark: '#5a3d36', barkGrey: '#8a7a6c', cherryBark: '#6a4640', cedarBark: '#8a5140',
+  bark: '#93654c', barkDark: '#7a5243', barkGrey: '#978777', cherryBark: '#7d544a', cedarBark: '#9a5f4a',
   pine: ['#3f8a6e', '#2f7461', '#579b74'], cedar: ['#3b7a5c', '#2f6a55', '#4d8a62'],
   bamboo: ['#7fae6a', '#6a9c60', '#93bb74'], bambooLeaf: ['#5c9a62', '#4a8a5c', '#7fb06c'], willow: ['#8fb56a', '#79a45f', '#a8c47c'],
   maple: { spring: ['#a9c46c', '#8fb35c', '#c4d48a'], summer: ['#5f9a5c', '#4c8955', '#7cae68'], autumn: ['#b93a22', '#cf4c28', '#dd612f', '#e67c35', '#ee9a41', '#f3b552'], winter: [] },

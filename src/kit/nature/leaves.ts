@@ -132,7 +132,7 @@ export function leafMaterial(): RawShaderMaterial {
   return (solid ??= new RawShaderMaterial({
     glslVersion: GLSL3, uniforms: { ...U }, side: DoubleSide,
     vertexShader: WORLD_VERT.replace('//#HEAD', () => VERT_HEAD).replace('//#VERT', () => VERT_BODY),
-    fragmentShader: WORLD_FRAG.replace('//#HEAD', () => FRAG_HEAD).replace('//#SURFACE', () => FRAG_BODY).replace('//#FRAG', ''),
+    fragmentShader: WORLD_FRAG.replace('//#HEAD', () => FRAG_HEAD).replace('//#SURFACE', () => FRAG_BODY).replace('//#FRAG', 'line *= .10;'),
   }));
 }
 
