@@ -78,6 +78,7 @@ export class Scarf extends Puppet<string> {
   /** Forget the past (after a cut). */
   reset(): void { this.fresh = true; }
 
+  override stand(at: { readonly x: number; readonly y: number; readonly z: number }, m: { readonly yaw: number; readonly scale: number }): void { this.place(at, 0, m.scale); }
   override place(at: { readonly x: number; readonly y: number; readonly z: number }, yaw: number, scale: number): void {
     if (!this.size) return; // called by the parent constructor
     void at; void yaw;

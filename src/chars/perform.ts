@@ -46,6 +46,9 @@ export interface Clip<P> {
 }
 export type Clips<P, A extends string> = Record<A, Clip<P>>;
 
+/** Seconds into the act and into the pose, how fast the act runs, how heavy it is. One class for all performers, for the same reason as Motion in core/actor.ts. */
+class Playing { actT = 0.5; baseT = 0.5; speed = 0.5; weight = 0.5; constructor() { this.actT = this.baseT = 0; this.speed = this.weight = 1; } }
+
 export abstract class Performer<J extends string, A extends string> extends Actor {
   readonly body: Puppet<J>;
   /** Goal pose. Acts write here. */
@@ -60,12 +63,12 @@ export abstract class Performer<J extends string, A extends string> extends Acto
   act: A | null = null;
   /** What it does when nothing is asked of it. */
   base: A;
-  private actT = 0; private baseT = 0; private speedOf = 1; private left = 1;
+  private readonly at_ = new Playing(); private left = 1;
   private over: ((ok: boolean) => void) | null = null;
   /** Counts blinks and glances. */
   protected count = 0;
   /** Weight: below 1 everything it does takes longer, springs and all. A giant is not a big small one, it is a slow one. */
-  timeScale = 1;
+  get timeScale(): number { return this.at_.weight; } set timeScale(x: number) { this.at_.weight = x; }
   /** Snap to the goal pose on the next frame instead of gliding there (after a cut). */
   cutNow = true;
 
@@ -87,12 +90,12 @@ export abstract class Performer<J extends string, A extends string> extends Acto
   /** Do this once (loops: until something else is asked for). */
   play(name: A, o: { speed?: number; times?: number } = {}): Promise<boolean> {
     this.leave(false);
-    this.act = name; this.actT = 0; this.speedOf = o.speed ?? 1; this.left = o.times ?? 1;
+    this.act = name; this.at_.actT = 0; this.at_.speed = o.speed ?? 1; this.left = o.times ?? 1;
     (this.clips[name] as Clip<this>).begin?.(this as this);
     return new Promise((r) => { this.over = r; });
   }
   /** From now on, do this whenever nothing else is asked for. */
-  settle(name: A): this { if (this.base !== name) { this.base = name; this.baseT = 0; } return this; }
+  settle(name: A): this { if (this.base !== name) { this.base = name; this.at_.baseT = 0; } return this; }
   /** Stop acting; back to what it was settled in. */
   relax(): void { this.leave(false); }
   private leave(ok: boolean): void {
@@ -101,7 +104,7 @@ export abstract class Performer<J extends string, A extends string> extends Acto
     if (f) f(ok);
   }
   /** Seconds into the current act. */
-  get actTime(): number { return this.actT; }
+  get actTime(): number { return this.at_.actT; }
 
   /** Legs. Write into g; w = 0 standing .. 1 moving at full speed. */
   protected abstract legs(w: number): void;
@@ -111,41 +114,34 @@ export abstract class Performer<J extends string, A extends string> extends Acto
   protected after(_dt: number): void { /* nothing */ }
 
   protected override animate(dt: number): void {
-    dt *= this.timeScale;
-    const goals = this.goals, n = goals.length;
+    const q = this.at_, goals = this.goals, n = goals.length, still = this.gait <= 0.01; if (q.weight !== 1) dt *= q.weight;
     for (let i = 0; i < n; i++) goals[i].zero();
-    const b = this.clips[this.base] as Clip<this>, a = this.act ? (this.clips[this.act] as Clip<this>) : null;
-    this.baseT += dt;
-    if (b.d > 0 && b.loop) this.baseT %= b.d * 1024;
-    const bt = b.d > 0 ? (b.loop ? this.baseT % b.d : Math.min(this.baseT, b.d)) : this.baseT;
-    b.f(this as this, bt, b.d > 0 ? bt / b.d : 1);
+    const b = this.clips[this.base] as Clip<this>, a = this.act ? (this.clips[this.act] as Clip<this>) : null, bd = b.d;
+    q.baseT += dt;
+    if (bd > 0) { if (b.loop) q.baseT %= bd * 1024; const bt = b.loop ? q.baseT % bd : Math.min(q.baseT, bd); b.f(this as this, bt, bt / bd); } else b.f(this as this, q.baseT, 1);
     let k = b.k ?? 1;
-    if (this.gait > 0.01 && (!a || a.walk)) this.legs(this.gait);
+    if (!still && (!a || a.walk)) this.legs(this.gait);
     this.eyesOn = !a || a.eyes !== false;
     if (a) {
-      this.actT += dt * this.speedOf;
-      let t = this.actT, done = false;
-      if (a.d > 0 && t >= a.d) { if (a.loop || --this.left > 0) { this.actT = t = t % a.d; a.begin?.(this as this); } else { t = a.d; done = true; } }
-      a.f(this as this, t, a.d > 0 ? t / a.d : 1);
+      const ad = a.d; q.actT += dt * q.speed;
+      let t = q.actT, done = false;
+      if (ad > 0 && t >= ad) { if (a.loop || --this.left > 0) { q.actT = t = t % ad; a.begin?.(this as this); } else { t = ad; done = true; } }
+      a.f(this as this, t, ad > 0 ? t / ad : 1);
       k = a.k ?? 1;
       if (done) this.leave(true);
     }
     this.face(dt);
-    this.chase(dt, k);
+    if (this.cutNow) { this.cutNow = false; jump(goals, this.body.list, this.vel); } else if (dt > 0) follow(goals, this.body.list, this.freq, this.damping, this.vel, dt, k);
     this.after(dt);
   }
   protected eyesOn = true;
 
-  /** Damped springs from the visible pose to the goals. */
-  private chase(dt: number, k: number): void {
-    if (this.cutNow) { this.cutNow = false; jump(this.goals, this.body.list, this.vel); return; }
-    if (dt > 0) follow(this.goals, this.body.list, this.freq, this.damping, this.vel, dt, k);
-  }
   override place(...a: Parameters<Actor['place']>): this { this.cutNow = true; return super.place(...a); }
   override dispose(): void { this.leave(false); super.dispose(); }
 }
 
-// Outside the class on purpose: here everybody looks the same to the browser. As methods they were made slow again by every new kind of character.
+// Damped springs from the visible pose to the goals. Outside the class on purpose: here everybody looks the same to the browser. As methods they were made slow
+// again by every new kind of character.
 function jump(goals: readonly Joint[], cur: readonly Joint[], vel: Float32Array): void {
   for (let i = 0; i < goals.length; i++) { const c = cur[i], g = goals[i]; c.rx = g.rx; c.ry = g.ry; c.rz = g.rz; c.x = g.x; c.y = g.y; c.z = g.z; c.sx = g.sx; c.sy = g.sy; c.sz = g.sz; }
   vel.fill(0);

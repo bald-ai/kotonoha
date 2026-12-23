@@ -15,19 +15,19 @@ export class Governor {
   private n = 0;
   private late = 0;
   private seen = 0;
-  private calm = 0;
+  private calm = -0;
   private patience = 2.5;
   private triedUp = false;
   private known = false;
   /** GPU ms per frame if the browser tells us, else 0. */
-  gpu = 0;
+  gpu = -0;
   locked = false;
 
   get scale(): number { return Governor.STEPS[this.level]; }
   /** Which of STEPS that is. */
   get step(): number { return this.level; }
   /** Seconds of good running at full scale since the last change, and how many frames were late in them. */
-  private good = 0;
+  private good = -0;
   private goodLate = 0;
   private goodN = 0;
   /** Could the picture be bigger? True after 20 seconds without trouble, if the graphics card (where it can be asked) would still have room. */
@@ -70,8 +70,9 @@ export class Governor {
     return false;
   }
   private costOfUp(): number { const a = Governor.STEPS[this.level], b = Governor.STEPS[Math.min(this.level + 1, Governor.STEPS.length - 1)]; return (b * b) / (a * a); }
-  /** Engine warm-up: run the arithmetic without changing anything. */
-  practise(): void { const p = this.period, k = this.known; this.learn(); this.period = p; this.known = k; }
+  /** Engine warm-up: runs the arithmetic on a double, so that nothing changes here. */
+  practise(): void { const g = (this.double ??= new Governor()), iv = 16.4 + (g.n % 8) * 0.07; g.frame(iv); steadyDt(iv, g.period); }
+  private double: Governor | null = null;
   private clear(): void { this.late = this.seen = 0; this.calm = 0; this.good = this.goodLate = this.goodN = 0; }
   /** The refresh period is the shortest interval that keeps coming back. Longer ones are believed only when we can't draw any less. */
   private learn(): void {

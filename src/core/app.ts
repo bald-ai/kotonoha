@@ -531,7 +531,7 @@ export class App {
     const lean = this.pipe.lean, roots = [c.scene, c.paint, c.ink, c.fx, c.castStill, c.castLive], todo: Mesh[] = [];
     this.uniforms(); c.matrices();
     lean.compile(...roots);
-    if (!params.manual) this.practice = Math.max(this.practice, 400);
+    if (!params.manual) this.practice = Math.max(this.practice, 1500);
     while (!lean.compiled()) { this.drill(6); await this.nextFrame(); }
     this.mark('scene compiled');
     for (const r of roots) r.traverse((o2) => { if ((o2 as Mesh).isMesh) todo.push(o2 as Mesh); });
@@ -542,18 +542,20 @@ export class App {
     this.pipe.begin(); this.shadows.drawStatic(c.castStill, c.bounds);
     await this.nextFrame();
     // The ink is still closed: a good moment to practise. The first scene gets a little longer.
-    for (const end = performance.now() + (this.practice > 400 ? 120 : 60); this.practice > 0 && performance.now() < end; ) { this.drill(12); await this.nextFrame(); }
-    this.practiceEnd = performance.now() + 4000;
+    for (const end = performance.now() + (this.practised < 900 ? 120 : 60); this.practice > 0 && performance.now() < end; ) { this.drill(12); await this.nextFrame(); }
+    this.practiceEnd = performance.now() + 30000; // in idle moments only: it takes a second of work in all
     this.mark('scene warm');
   }
   /**
    * Practice. Browsers run new code slowly, and with a lot of garbage, until it has been called some five hundred times: for code that runs
-   * once per frame that would be the first ten seconds of play. So the frame code is exercised beforehand, with a stopped clock and
-   * without drawing: while shaders compile, while the ink is closed, and then in the pauses between frames for a few seconds more.
+   * once per frame that would be the first minute of play. So the frame code is exercised beforehand, with a stopped clock and
+   * without drawing: while shaders compile, while the ink is closed, and then in the pauses between frames until it has had enough.
    */
   /** Doubles of the characters. They rehearse where nobody sees them, because a stopped clock doesn't reach the code that moves people. */
   readonly understudies: { update(dt: number): void }[] = [];
-  private practice = params.manual ? 0 : 900;
+  /** So many rehearsals are still to come. Chrome makes good code of what has been called 400 times and its best after 3000. */
+  private practice = params.manual ? 0 : 3600;
+  private practised = 0;
   private practiceEnd = 0;
   private drill(ms: number): void {
     if (!this.ctx || this.held.size || this.rushing || this.pipe.lost) return;
@@ -562,7 +564,8 @@ export class App {
     try {
       while (this.practice > 0 && performance.now() < end) {
         this.practice--; this.cam.wake(); this.live(0); this.governor.practise(); if (this.practice % 3 === 0) this.picture(true);
-        for (const u of this.understudies) for (let i = 0; i < 4; i++) u.update(1 / 60);
+        const times = this.practised++ < 900 ? 4 : 1; // (they have to be good before the first step)
+        for (let k = 0; k < this.understudies.length; k++) for (let i = 0; i < times; i++) this.understudies[k].update(1 / 60);
       }
     } finally { lean.dry = false; }
   }

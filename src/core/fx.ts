@@ -29,39 +29,56 @@ export class Light {
  * at night. The 16 nearest to the middle of the picture light the world; all of them have a halo.
  */
 export class Halos {
-  private pos: number[] = [];
-  private col: number[] = [];
+  // Lists of fractions from the first entry on, so that nothing is boxed.
+  private pos = new Float64Array(64);
+  private col = new Float32Array(64);
+  private word = new Uint8Array(16);
+  private n = 0;
   private at: InstancedBufferAttribute | null = null;
   mesh: Mesh | null = null;
-  add(at: V3, r: number, color: Col, word: number): Light { const c = rgb(color); this.pos.push(at[0], at[1], at[2], r); this.col.push(c[0], c[1], c[2], word / 255); return new Light(this, this.pos.length / 4 - 1, r); }
+  add(at: V3, r: number, color: Col, word: number): Light {
+    const c = rgb(color), i = this.n++, o = i * 4;
+    if (this.n > this.word.length) { const p = new Float64Array(this.pos.length * 2), k = new Float32Array(this.col.length * 2), w = new Uint8Array(this.word.length * 2); p.set(this.pos); k.set(this.col); w.set(this.word); this.pos = p; this.col = k; this.word = w; }
+    this.pos[o] = at[0]; this.pos[o + 1] = at[1]; this.pos[o + 2] = at[2]; this.pos[o + 3] = r; this.col[o] = c[0]; this.col[o + 1] = c[1]; this.col[o + 2] = c[2]; this.col[o + 3] = word / 255; this.word[i] = word;
+    return new Light(this, i, r);
+  }
   /** Light: one of them has moved. */
   put(i: number, x: number, y: number, z: number, r: number): void { const p = this.pos, o = i * 4; if (p[o] === x && p[o + 1] === y && p[o + 2] === z && p[o + 3] === r) return; p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = r; if (this.at) { this.at.setXYZW(i, x, y, z, r); this.at.needsUpdate = true; } }
   reach(i: number, r: number): void { const p = this.pos, o = i * 4; this.put(i, p[o], p[o + 1], p[o + 2], r); }
   build(to: Scene): void {
-    if (!this.pos.length) return;
+    if (!this.n) return;
     const g = quad();
-    g.setAttribute('iPos', (this.at = new InstancedBufferAttribute(new Float32Array(this.pos), 4))); g.setAttribute('iCol', new InstancedBufferAttribute(new Float32Array(this.col), 4));
-    g.instanceCount = this.pos.length / 4;
+    g.setAttribute('iPos', (this.at = new InstancedBufferAttribute(new Float32Array(this.pos.subarray(0, this.n * 4)), 4))); g.setAttribute('iCol', new InstancedBufferAttribute(this.col.slice(0, this.n * 4), 4));
+    g.instanceCount = this.n;
     this.mesh = still(new Mesh(g, haloMat)); to.add(this.mesh);
   }
   dispose(): void { this.mesh?.geometry.dispose(); }
   private best = new Int16Array(LANTERNS_MAX);
   private dist = new Float32Array(LANTERNS_MAX);
   /** Hands the nearest lanterns to the shaders. Returns how many. */
-  light(at: Vector3, reveal: Reveal): number {
-    const { pos, col, best, dist } = this, out = U.uLan.value; let n = 0;
-    for (let i = 0; i * 4 < pos.length; i++) {
-      const o = i * 4, k = reveal.reached(Math.round(col[o + 3] * 255), pos[o], pos[o + 1], pos[o + 2]);
-      if (k <= 0 || pos[o + 3] <= 0) continue;
-      const dx = pos[o] - at.x, dy = pos[o + 1] - at.y, dz = pos[o + 2] - at.z, d = dx * dx + dy * dy + dz * dz;
-      let j = Math.min(n, LANTERNS_MAX - 1);
-      if (n === LANTERNS_MAX && d >= dist[j]) continue;
-      while (j > 0 && dist[j - 1] > d) { dist[j] = dist[j - 1]; best[j] = best[j - 1]; j--; }
-      dist[j] = d; best[j] = i; if (n < LANTERNS_MAX) n++;
-    }
-    for (let j = 0; j < n; j++) { const o = best[j] * 4; out[j * 4] = pos[o]; out[j * 4 + 1] = pos[o + 1]; out[j * 4 + 2] = pos[o + 2]; out[j * 4 + 3] = pos[o + 3] * 0.5 * reveal.reached(Math.round(col[o + 3] * 255), pos[o], pos[o + 1], pos[o + 2]); }
-    return n;
+  light(at: Vector3, reveal: Reveal): number { return this.n ? nearest(this.pos, this.word, this.n, reveal.a, reveal.b, at, this.best, this.dist, U.uLan.value) : 0; }
+}
+/** (One loop outside the class: the browser makes it fast within a few frames.) How far the colour of a lamp's word has come is Reveal.reached(). */
+function nearest(pos: Float64Array, word: Uint8Array, count: number, a: Float32Array, b: Float32Array, at: Vector3, best: Int16Array, dist: Float32Array, out: Float32Array): number {
+  const ax = at.x, ay = at.y, az = at.z; let n = 0;
+  for (let i = 0; i < count; i++) {
+    const o = i * 4, x = pos[o], y = pos[o + 1], z = pos[o + 2]; if (pos[o + 3] <= 0) continue;
+    const c = word[i] * 4, r = a[c + 3]; if (r <= -1e4) continue;
+    const outside = b[word[i] * 2] < 0; // colour beyond the radius, blank within
+    if (r < 1e4) { const ex = a[c] - x, ey = a[c + 1] - y, ez = a[c + 2] - z, far = r - Math.sqrt(ex * ex + ey * ey + ez * ez); if (outside ? far >= 2 : far <= 0) continue; } else if (outside) continue;
+    const dx = x - ax, dy = y - ay, dz = z - az, d = dx * dx + dy * dy + dz * dz;
+    let j = Math.min(n, LANTERNS_MAX - 1);
+    if (n === LANTERNS_MAX && d >= dist[j]) continue;
+    while (j > 0 && dist[j - 1] > d) { dist[j] = dist[j - 1]; best[j] = best[j - 1]; j--; }
+    dist[j] = d; best[j] = i; if (n < LANTERNS_MAX) n++;
   }
+  for (let j = 0; j < n; j++) {
+    const i = best[j], o = i * 4, q = j * 4, x = pos[o], y = pos[o + 1], z = pos[o + 2], c = word[i] * 4, r = a[c + 3]; let k = 1;
+    if (r < 1e4) { const ex = a[c] - x, ey = a[c + 1] - y, ez = a[c + 2] - z; k = Math.max(0, Math.min(1, (r - Math.sqrt(ex * ex + ey * ey + ez * ez)) / 2)); }
+    if (b[word[i] * 2] < 0) k = 1 - k;
+    out[q] = x; out[q + 1] = y; out[q + 2] = z; out[q + 3] = pos[o + 3] * 0.5 * k;
+  }
+  return n;
 }
 
 interface DriftDef { n: number; box: [number, number, number]; fall: [number, number, number, number]; shape: [number, number, number]; a: Col; b: Col; gust: number; round: number; add: number; amount: (m: Mood) => number }

@@ -11,6 +11,8 @@ function playwright() {
   throw new Error('playwright not found');
 }
 
+/** Only the browser: for tools that look at it from outside (start.mjs). */
+export const launch = (args = []) => playwright().chromium.launch({ headless: true, args: ['--disable-extensions', '--disable-background-networking', '--no-first-run', ...args] });
 /**
  * opens dist/index.html (or `file`) with the given address switches.
  * manual: no loop, only __k.step() moves time. Collects console errors in page.problems.

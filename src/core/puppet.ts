@@ -77,38 +77,9 @@ export class Puppet<N extends string = string> {
   set visible(v: boolean) { this.mesh.visible = this.shadow.visible = v; }
 
   /** Turn the pose into matrices. Call once per frame after moving joints. */
-  place(at: { readonly x: number; readonly y: number; readonly z: number }, yaw: number, scale: number): void {
-    const { parent, rest, names } = this.rig, n = names.length, data = this.data;
-    const cw = Math.cos(yaw) * scale, sw = Math.sin(yaw) * scale;
-    for (let i = 0; i < n; i++) {
-      const q = this.list[i], p = parent[i], r = i * 3, o = i * 12;
-      const cx = Math.cos(q.rx), sx = Math.sin(q.rx), cy = Math.cos(q.ry), sy = Math.sin(q.ry), cz = Math.cos(q.rz), sz = Math.sin(q.rz);
-      // Ry * Rx * Rz * S
-      const a = (cy * cz + sy * sx * sz) * q.sx, b = (-cy * sz + sy * sx * cz) * q.sy, c = sy * cx * q.sz;
-      const d = cx * sz * q.sx, e = cx * cz * q.sy, f = -sx * q.sz;
-      const g = (-sy * cz + cy * sx * sz) * q.sx, h = (sy * sz + cy * sx * cz) * q.sy, k = cy * cx * q.sz;
-      let tx = rest[r] + q.x, ty = rest[r + 1] + q.y, tz = rest[r + 2] + q.z;
-      if (p >= 0) {
-        tx -= rest[p * 3]; ty -= rest[p * 3 + 1]; tz -= rest[p * 3 + 2];
-        const P = p * 12;
-        for (let row = 0; row < 3; row++) {
-          const m0 = W[P + row * 4], m1 = W[P + row * 4 + 1], m2 = W[P + row * 4 + 2], m3 = W[P + row * 4 + 3], w = o + row * 4;
-          W[w] = m0 * a + m1 * d + m2 * g; W[w + 1] = m0 * b + m1 * e + m2 * h; W[w + 2] = m0 * c + m1 * f + m2 * k; W[w + 3] = m0 * tx + m1 * ty + m2 * tz + m3;
-        }
-      } else {
-        W[o] = cw * a + sw * g; W[o + 1] = cw * b + sw * h; W[o + 2] = cw * c + sw * k; W[o + 3] = cw * tx + sw * tz + at.x;
-        W[o + 4] = scale * d; W[o + 5] = scale * e; W[o + 6] = scale * f; W[o + 7] = scale * ty + at.y;
-        W[o + 8] = -sw * a + cw * g; W[o + 9] = -sw * b + cw * h; W[o + 10] = -sw * c + cw * k; W[o + 11] = -sw * tx + cw * tz + at.z;
-      }
-    }
-    for (let i = 0; i < n; i++) {
-      const o = i * 12, r = i * 3, x = rest[r], y = rest[r + 1], z = rest[r + 2];
-      for (let row = 0; row < 3; row++) {
-        const w = o + row * 4;
-        data[w] = W[w]; data[w + 1] = W[w + 1]; data[w + 2] = W[w + 2]; data[w + 3] = W[w + 3] - W[w] * x - W[w + 1] * y - W[w + 2] * z;
-      }
-    }
-  }
+  place(at: { readonly x: number; readonly y: number; readonly z: number }, yaw: number, scale: number): void { WHERE[0] = at.x; WHERE[1] = at.y; WHERE[2] = at.z; WHERE[3] = yaw; WHERE[4] = scale; matrices(this.rig.parent, this.rig.rest, this.list, this.data); }
+  /** The same for an actor, straight from its numbers: a fraction that is handed over as an argument is garbage. */
+  stand(at: { readonly x: number; readonly y: number; readonly z: number }, m: { readonly yaw: number; readonly scale: number }): void { WHERE[0] = at.x; WHERE[1] = at.y; WHERE[2] = at.z; WHERE[3] = m.yaw; WHERE[4] = m.scale; matrices(this.rig.parent, this.rig.rest, this.list, this.data); }
   /** Where a point given in the rest pose is now, in the world. Good for things held in a hand. */
   point(joint: N, at: V3, out: Vector3): Vector3 {
     const m = this.data, t = this.rig.id[joint] * 12, x = at[0], y = at[1], z = at[2];
@@ -121,6 +92,40 @@ export class Puppet<N extends string = string> {
     if (geometry) this.mesh.geometry.dispose();
     (this.mesh.material as RawShaderMaterial).dispose(); (this.shadow.material as RawShaderMaterial).dispose();
     this.mesh.removeFromParent(); this.shadow.removeFromParent();
+  }
+}
+/** Where the puppet stands that is being worked out: x, y, z, yaw, scale. */
+const WHERE = new Float64Array(5);
+function matrices(parent: Int16Array, rest: Float32Array, list: readonly Joint[], data: Float32Array): void {
+  const n = list.length, X = WHERE[0], Y = WHERE[1], Z = WHERE[2], yaw = WHERE[3], scale = WHERE[4];
+  const cw = Math.cos(yaw) * scale, sw = Math.sin(yaw) * scale;
+  for (let i = 0; i < n; i++) {
+    const q = list[i], p = parent[i], r = i * 3, o = i * 12;
+    const cx = Math.cos(q.rx), sx = Math.sin(q.rx), cy = Math.cos(q.ry), sy = Math.sin(q.ry), cz = Math.cos(q.rz), sz = Math.sin(q.rz);
+    // Ry * Rx * Rz * S
+    const a = (cy * cz + sy * sx * sz) * q.sx, b = (-cy * sz + sy * sx * cz) * q.sy, c = sy * cx * q.sz;
+    const d = cx * sz * q.sx, e = cx * cz * q.sy, f = -sx * q.sz;
+    const g = (-sy * cz + cy * sx * sz) * q.sx, h = (sy * sz + cy * sx * cz) * q.sy, k = cy * cx * q.sz;
+    let tx = rest[r] + q.x, ty = rest[r + 1] + q.y, tz = rest[r + 2] + q.z;
+    if (p >= 0) {
+      tx -= rest[p * 3]; ty -= rest[p * 3 + 1]; tz -= rest[p * 3 + 2];
+      const P = p * 12;
+      for (let row = 0; row < 3; row++) {
+        const m0 = W[P + row * 4], m1 = W[P + row * 4 + 1], m2 = W[P + row * 4 + 2], m3 = W[P + row * 4 + 3], w = o + row * 4;
+        W[w] = m0 * a + m1 * d + m2 * g; W[w + 1] = m0 * b + m1 * e + m2 * h; W[w + 2] = m0 * c + m1 * f + m2 * k; W[w + 3] = m0 * tx + m1 * ty + m2 * tz + m3;
+      }
+    } else {
+      W[o] = cw * a + sw * g; W[o + 1] = cw * b + sw * h; W[o + 2] = cw * c + sw * k; W[o + 3] = cw * tx + sw * tz + X;
+      W[o + 4] = scale * d; W[o + 5] = scale * e; W[o + 6] = scale * f; W[o + 7] = scale * ty + Y;
+      W[o + 8] = -sw * a + cw * g; W[o + 9] = -sw * b + cw * h; W[o + 10] = -sw * c + cw * k; W[o + 11] = -sw * tx + cw * tz + Z;
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const o = i * 12, r = i * 3, x = rest[r], y = rest[r + 1], z = rest[r + 2];
+    for (let row = 0; row < 3; row++) {
+      const w = o + row * 4;
+      data[w] = W[w]; data[w + 1] = W[w + 1]; data[w + 2] = W[w + 2]; data[w + 3] = W[w + 3] - W[w] * x - W[w + 1] * y - W[w + 2] * z;
+    }
   }
 }
 const ZERO = { x: 0, y: 0, z: 0 };

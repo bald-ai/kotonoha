@@ -326,16 +326,16 @@ export class Courier extends Performer<J, CourierAct> {
   }
 
   protected override after(dt: number): void {
-    const s = this.scarf, k = this.scale;
+    const s = this.scarf, m = this.mo, k = m.scale, at = this.pos, b = this.body, up = at.y + m.air;
     // The body's matrices for this frame, so that cloth and hand sit exactly on it.
-    v.set(this.pos.x, this.pos.y + this.air, this.pos.z); this.body.place(v, this.yaw, k);
-    this.body.point('wrap', KNOT, w3); at3(s.root, w3.x, w3.y, w3.z);
-    this.body.point('wrap', TAIL, v); v.sub(w3).normalize(); at3(s.out, v.x, v.y, v.z);
-    s.bx = this.pos.x; s.bz = this.pos.z; s.floor = this.pos.y; s.dt += dt; s.brim = this.head === 'hat' ? 0.30 : 0.20;
-    this.body.point('handR', PALM_R, w3); this.root.position.set(this.pos.x, this.pos.y + this.air, this.pos.z);
-    const c = Math.cos(-this.yaw), n = Math.sin(-this.yaw), dx = (w3.x - this.pos.x) / k, dz = (w3.z - this.pos.z) / k;
-    this.hand.position.set(dx * c + dz * n, (w3.y - this.pos.y - this.air) / k, -dx * n + dz * c); this.hand.rotation.set(this.body.j.armR.rx + this.body.j.handR.rx, 0, this.body.j.armR.rz);
-    this.body.point('handL', PALM_L, v); const ex = ((v.x + w3.x) / 2 - this.pos.x) / k, ez = ((v.z + w3.z) / 2 - this.pos.z) / k;
-    this.hold.position.set(ex * c + ez * n, ((v.y + w3.y) / 2 - this.pos.y - this.air) / k, -ex * n + ez * c); this.hold.rotation.set(this.body.j.chest.rx + this.body.j.hips.rx, this.body.j.chest.ry, this.twist, 'YXZ');
+    v.set(at.x, up, at.z); b.stand(v, m); this.placed = b;
+    b.point('wrap', KNOT, w3); at3(s.root, w3.x, w3.y, w3.z);
+    b.point('wrap', TAIL, v); { const x = v.x - w3.x, y = v.y - w3.y, z = v.z - w3.z, l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); at3(s.out, x * l, y * l, z * l); }
+    s.bx = at.x; s.bz = at.z; s.floor = at.y; s.dt += dt; s.brim = this.head === 'hat' ? 0.30 : 0.20;
+    b.point('handR', PALM_R, w3); this.root.position.set(at.x, up, at.z);
+    const c = Math.cos(-m.yaw), n = Math.sin(-m.yaw), dx = (w3.x - at.x) / k, dz = (w3.z - at.z) / k, j = b.j;
+    this.hand.position.set(dx * c + dz * n, (w3.y - at.y - m.air) / k, -dx * n + dz * c); this.hand.rotation.set(j.armR.rx + j.handR.rx, 0, j.armR.rz);
+    b.point('handL', PALM_L, v); const ex = ((v.x + w3.x) / 2 - at.x) / k, ez = ((v.z + w3.z) / 2 - at.z) / k;
+    this.hold.position.set(ex * c + ez * n, ((v.y + w3.y) / 2 - at.y - m.air) / k, -ex * n + ez * c); this.hold.rotation.set(j.chest.rx + j.hips.rx, j.chest.ry, this.twist, 'YXZ');
   }
 }
