@@ -42,9 +42,8 @@ export default defineScene({
   async build(ctx) {
     const g = stage(ctx, { fox: 'later', card: 'later', signs: 12 }), lamp = new Lamp(), own = { stone: ctx.ch('石'), river: ctx.ch('川'), water: ctx.ch('水'), tree: ctx.ch('木'), ground: 0, green: ctx.ch('石') };
     g.signs.stampRoom(6, '#aeb4bf'); const solid = ctx.own(lampMaterial()), stones = new StoneSet(ctx, lamp, start());
-    buildSky(ctx); await ctx.breathe();
-    const a = new LGeo(3); buildLand(a, own, 'west'); await ctx.breathe(); buildLand(a, own, 'east'); await ctx.breathe();
-    lamp.ride(ctx.add(a.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
+    await ctx.breathe(); buildSky(ctx); await ctx.breathe();
+    for (const [side, id] of [['west', 3], ['east', 6]] as const) { const a = new LGeo(id); buildLand(a, own, side); await ctx.breathe(); lamp.ride(ctx.add(a.bakeL(), { shadow: false, material: solid })); await ctx.breathe(); }
     const b = new LGeo(5), n = buildScenery(ctx, b, own); await ctx.breathe(); buildSummit(b, own); buildPath(b, own); await ctx.breathe(); stones.model(b, { stone: own.stone });
     lamp.ride(ctx.add(b.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
     const c = new LGeo(8); buildCorner(c, own); const corner = lamp.ride(ctx.add(c.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
