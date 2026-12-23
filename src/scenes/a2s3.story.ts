@@ -99,17 +99,12 @@ export class Story {
     this.row = g.speaker({ id: 'crowd', name: 'the front row', folk: 'river', at: [0.15, 1.0, 5.75] });
     this.fr = frogs.map((f, i) => g.speaker({ id: `frog${i}`, name: 'one of the frogs', folk: 'river', at: { pos: f.pos, lift: 1.15 }, pitch: (i - 1) * 3 }));
     this.bellies = ink.signs(ctx, 3); frogs.forEach((f) => { this.bellies.add(f.sign, { position: [0, -9, 0], size: f.signSize, wet: 1 } as never); });
-    ctx.onUpdate((dt) => { if (dt > 0) this.aim(); if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); for (let i = 0; i < 3; i++) { frogs[i].signAt(v, qt); v.toArray(AT3); qt.toArray(AT4); this.bellies.place(i, AT3, AT4, BELLY[i]); } });
+    ctx.onUpdate((dt) => { if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); for (let i = 0; i < 3; i++) { frogs[i].signAt(v, qt); v.toArray(AT3); qt.toArray(AT4); this.bellies.place(i, AT3, AT4, BELLY[i]); } });
     this.lampGlow = c.glows.add(); this.catGlow = c.glows.add(); this.fireGlow = c.glows.add(); this.hookGlow = HOOK_X.map(() => c.glows.add());
     this.wire();
   }
   /** Where the camera rests: on the rail; when the road is open, a little wider, so that she sees it. */
   private rest(seconds: number): void { void this.ctx.cam.play(this.step >= 8 ? 'free' : 'rail', seconds); }
-  /** What it is about just now: on the resting page, and with the first word of the fox. */
-  private aim_ = ''; private aim(): void {
-    const { g, step: s } = this, a = s === 1 ? 'He wants a forest. He has one tree.' : s === 2 ? 'The stage is empty. Somebody should come.' : s === 3 ? 'The cat always eats the fish. Give the story another end.' : s === 4 ? (!g.is('night') ? 'The cat needs something else to eat. By day nobody is about.' : !g.is('moon') ? 'It is dark now. Call somebody.' : 'Give the cat something that is not an actor.') : s === 5 ? 'Everybody goes home. Send the moon home, too.' : s === 6 ? 'This time nobody gets eaten.' : s === 7 ? 'The last card is still white.' : s >= 8 ? 'The road of the moon leads on.' : '';
-    if (a !== this.aim_) { this.aim_ = a; g.goal(a || null); }
-  }
   get step(): number { return this.g.num('step'); }
   set step(n: number) { if (n > this.step) this.g.mark('step', n); }
 

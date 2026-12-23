@@ -53,8 +53,6 @@ export class Play {
     if (!this.is('heap')) return 'heap'; if (!this.is('handle')) return 'handle'; if (!this.is('peg')) return 'peg'; if (so.plug.目?.s !== 'キラ') return 'light'; if (so.plug.手?.s !== 'グル') return 'turn'; return 'drawer';
   }
   private get free(): boolean { return !this.busy && !this.is('beats'); }
-  /** What it is about just now: on the resting page, and with the first word of the fox. */
-  private aim_ = ''; private goal(): void { const n = this.need; if (n === this.aim_) return; this.aim_ = n; this.p.g.goal(n === 'mend' ? null : GOAL[n]); }
 
   // ───────────────────────────────────────── what can be touched
 
@@ -273,7 +271,7 @@ export class Play {
 
   private beatT = 0;
   update(dt: number): void {
-    const { ctx, F, so, m, k, shed, pr, chika } = this.p, h = this.her; if (dt > 0) this.goal(); this.mouth.copy(m.at.mouth); this.mouth.y += 2.2; this.meAt.set(h.pos.x + Math.sin(h.yaw) * 0.12, h.pos.y + 0.66, h.pos.z + Math.cos(h.yaw) * 0.12);
+    const { ctx, F, so, m, k, shed, pr, chika } = this.p, h = this.her; this.mouth.copy(m.at.mouth); this.mouth.y += 2.2; this.meAt.set(h.pos.x + Math.sin(h.yaw) * 0.12, h.pos.y + 0.66, h.pos.z + Math.cos(h.yaw) * 0.12);
     // silence is a weight. Everything that is heard pushes it up, and then it sinks again
     if (!this.is('beats')) { const want = this.sunk ? 0 : Math.min(3.2, 1.25 * this.running) + (ctx.cam.shot === shots.main ? 0 : -1.15); this.liftV += ((want - this.lift) * 1.6 + so.push * 0.55 * (this.sunk ? 0.25 : 1) - this.liftV * 2.6) * dt; this.lift += this.liftV * dt; const down = this.sinkK += ((this.sunk ? 1 : 0) - this.sinkK) * (1 - Math.exp(-dt * 0.75)), w = Math.sin(ctx.time * 0.5) * 0.05; F.shift(FG.si, -0.1 * down, this.lift - 4.35 * down + w, 0); F.shift(FG.snowSi, -0.1 * down, this.lift - 4.35 * down + w, 0); F.shift(FG.bar, 0, this.lift * 0.9 - 3.0 * down - w, 0.2 * down); F.shift(FG.snowBar, 0, this.lift * 0.9 - 3.0 * down - w, 0.2 * down); F.shift(FG.n, -0.4 * down, this.lift - 4.5 * down + w * 0.7, 0); F.shift(FG.snowN, -0.4 * down, this.lift - 4.5 * down + w * 0.7, 0); }
     // the drum turns, the rope runs
@@ -328,7 +326,6 @@ export class Play {
   }
 }
 const w3 = new Vector3(), LP: [number, number, number] = [0, 0, 0], LQ: [number, number, number, number] = [0, 0, 0, 1];
-const GOAL: Record<Exclude<Need, 'mend'>, string> = { bark: 'The big machine is asleep. Wake it up.', heap: 'Something red glows in the black shed. The snow is in the way.', handle: 'The dog has found something for you.', peg: 'The handle from the snow belongs somewhere.', light: 'It is dark in the shed.', turn: 'The lift needs somebody strong.', drawer: 'Something red glows in one of the drawers.', hollow: 'The robot has a hole where a heart would be.', beat: 'One beat is not enough.' };
 export const LABEL = { note: 'ノート', coat: 'コート', heart: 'ハート' } as const;
 const crankAt: V3 = (() => { const c = Math.cos(-P.robotYaw), s = Math.sin(-P.robotYaw), x = P.crank[0] - P.robot[0], z = P.crank[2] + 0.35 - P.robot[2]; return [(x * c + z * s) / P.robotS, P.crank[1] / P.robotS + 1.8, (-x * s + z * c) / P.robotS]; })();
 const onF = (p: V3, x: number, z: number): V2 => { const c = Math.cos(P.planYaw), s = Math.sin(P.planYaw); return [p[0] + x * c + z * s, p[2] - x * s + z * c]; };
