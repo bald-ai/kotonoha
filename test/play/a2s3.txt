@@ -59,6 +59,6 @@ until open8
 expect ended
 use drawer:thing
 use drawer:act
-walk 12.1,-4.8          # the road lies beyond the edge of the picture
-wait 6
+walk 9.1,2.5            # to the right of the stage the picture opens up: there lies the road of the moon
+use exit
 expect left
