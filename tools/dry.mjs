@@ -54,19 +54,19 @@ async function page() {
 
 // ───────────────────────────────────────────────────────────────── the player
 
-async function bundle() {
+async function bundle(scenes = null) {
   const esbuild = await import('esbuild'), { allScenes } = await import('./build.mjs'), { workerPlugin } = await import('./worker-plugin.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kotonoha-dry-')), file = path.join(dir, 'game.mjs');
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
   await esbuild.build({
-    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes(null)], 
+    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes(scenes)], 
     alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"dry"', __RELEASE__: 'null' },
   });
   return file;
 }
-/** Opens games from a bundle: session(scene, { fresh }) like the one in tools/bot.mjs. */
-export async function player({ size = [1280, 720], touch = false, verbose = null } = {}) {
-  const { steps, Stuck } = await import('./player.mjs'), file = await bundle();
+/** Opens games from a bundle: session(scene, { fresh }) like the one in tools/bot.mjs. scenes = only these places are in it, as in a release. */
+export async function player({ size = [1280, 720], touch = false, verbose = null, scenes = null } = {}) {
+  const { steps, Stuck } = await import('./player.mjs'), file = await bundle(scenes);
   const start = (hash, saved) => new Promise((ok, no) => {
     const w = new Worker(me, { workerData: { file, hash, size, touch, saved }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
     w.on('message', ([k, x, err]) => { if (k === 0) { ok(ask); return; } const q = open.get(k); open.delete(k); if (err) q[1](new Error(err)); else q[0](x); });
