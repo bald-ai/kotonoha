@@ -151,12 +151,12 @@ export async function onlyFox(b, max = 160) {
 export async function guess(open, runs, each) {
   const tries = {};
   for (let r = 0; r < runs; r++) {
-    const b = await open(), mem = {};
-    for (let guard = 0; guard < 80; guard++) { // leaves first, then blind hanging
-      let s = await b.st(); const leaf = s.items.find((i) => i.active && i.id.startsWith('leaf:')); if (leaf) { try { await b.click(leaf.id); await b.settle(); continue; } catch (e) { if (guard > 60) throw e; } }
-      s = await b.st(); const set = s.game.sets.find((x) => x.open && !x.done); if (!set) break;
+    const b = await open(), mem = {}; let quiet = 0; await b.settle();
+    for (let guard = 0; guard < 160; guard++) { // leaves first, then blind hanging; anything that is no set of tags is left to the fox
+      let s = await b.st(); const leaf = s.items.find((i) => i.active && i.onScreen && i.id.startsWith('leaf:')); if (leaf && guard % 3) { try { await b.click(leaf.id); await b.settle(); continue; } catch (e) { if (!(e instanceof Stuck)) throw e; } }
+      s = await b.st(); const set = s.game.sets.find((x) => x.open && !x.done);
+      if (!set || s.game.bag.length < set.tags.length) { if (s.game.puzzle) { quiet = 0; await b.do('help'); await b.step(5); } else if (++quiet > 4) break; else await b.step(3); await b.settle(); continue; }
       const seen = (mem[set.id] ??= { no: [], fixed: {} }), bag = s.game.bag, before = set.misses;
-      if (bag.length < set.tags.length) break;
       let plan; for (let k = 0; k < 400; k++) { const pool = [...bag].sort(() => Math.random() - 0.5); plan = set.tags.map((t) => seen.fixed[t.id] ?? pool.pop()); if (new Set(plan).size === plan.length && !seen.no.some((x) => x.every((q, i) => q === null || q === plan[i]))) break; }
       for (let i = 0; i < set.tags.length; i++) { const now = (await b.st()).game.sets.find((x) => x.id === set.id); if (now.done || now.on[set.tags[i].id] === plan[i]) continue; await b.do(`hang ${plan[i]} ${set.id}/${set.tags[i].id}`); }
       await b.step(4); const s2 = await b.settle(), after = s2.game.sets.find((x) => x.id === set.id);
