@@ -10,7 +10,7 @@ import type { Clip } from '../chars/perform';
 import { Folk, bump, hold, ramp, wave } from '../chars/folk';
 import { SmallStone } from '../chars/stone';
 import { Beru } from './a4s3-beru';
-import { NagiStandIn } from './a4s3-nagi';
+import { Nagi } from '../chars/river';
 import { RING, SEATS, polar, type Who } from './a4s3-place';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -64,7 +64,7 @@ export class Elders {
     for (const [who, e] of this.list) { teach(e); ctx.actor(e); e.nav = null; e.side = SEATS[who].dir as 1 | -1; e.settle('cold'); this.put(who); e.cutNow = true; }
   }
   static async make(ctx: SceneCtx, ch: CastWords): Promise<Elders> {
-    const k = new SmallStone({ word: ch.koishi }) as unknown as Elder; await ctx.breathe(); const n = new NagiStandIn({ word: ch.nagi, scale: 0.94 }); await ctx.breathe();
+    const k = new SmallStone({ word: ch.koishi }) as unknown as Elder; await ctx.breathe(); const n = new Nagi({ word: ch.nagi, scale: 0.94 }); n.staff = 'none'; await ctx.breathe();
     const b = new Beru({ word: ch.beru, scale: 0.94 }) as unknown as Elder & { flame: number }; await ctx.breathe(); return new Elders(ctx, k, n, b);
   }
   /** Turn one of them to an angle at once (0..180). */

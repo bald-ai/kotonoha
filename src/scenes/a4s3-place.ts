@@ -61,7 +61,7 @@ export async function summitPlace(ctx: SceneCtx, fire: number): Promise<Place> {
   const sky = new Sky(ctx);
   // ── the ground: snow, with a ring of swept sand
   const g = ctx.geo(3), ring = (x: number, z: number) => smoothstep(3.55, 2.85, Math.hypot(x, z) + 0.45 * noise2(x * 1.3, z * 1.3, 4)), foot = (x: number, z: number) => { const d = segDist(x, z, [-13, 7.6], [-6.2, 4.2]), e = segDist(x, z, [-6.2, 4.2], [-1.6, 3.2]), f = segDist(x, z, [6.6, 3.9], [20, 1.4]); return smoothstep(0.85, 0.2, Math.min(d, e, f) + 0.35 * noise2(x * 1.7, z * 1.7, 8)); };
-  g.paint({ kind: 'snow', color: P.gofun, line: 'thin' });
+  const snow = g.newId(); g.paint({ kind: 'snow', color: P.gofun, line: 'thin', id: snow });
   g.terrain(48, 32, 120, 80, (x, z) => land(x, z - 0), { tint: (x, z) => {
     const k = ring(x, z), d = ditchAt(x, z), t = foot(x, z), over = brink(x) - z;
     if (d < 0.62 && z > -3.5) return mix('#8d8577', '#b9ad97', smoothstep(0.3, 0.6, d));
