@@ -149,7 +149,7 @@ if (kind == 13) { lum = 0.; float a = uFlame.x, V = abs(dot(N, normalize(uEye - 
   vec3 dark = mix(vec3(.46, .50, .58), C * .62, .35) * (.80 + .20 * ribs), hot = mix(C * vec3(1., .82, .62), vec3(1., .955, .83), mid * (.35 + .65 * V)) * (.74 + .34 * V) * (.90 + .10 * ribs) * fl * (.80 + .28 * a);
   C = uNight.x < .02 ? mix(vec3(.96, .94, .90), C, .30 + .45 * min(a, 1.)) : mix(shine(dark * .72, N, W), shine(hot, N, W), min(a, 1.)); tone *= 1. - .85 * min(a, 1.); if (a < .5) tone += (1. - ribs) * .10; }`;
 
-export type LanternAct = 'stand' | 'sit' | 'sleep' | 'lean' | 'hold' | 'offer' | 'droop' | 'shy' | 'point' | 'aim' | 'yoshi' | 'salute' | 'nod' | 'shake' | 'huh' | 'surprise' | 'jump' | 'cheer' | 'laugh' | 'bow' | 'wave' | 'puff' | 'shiver' | 'yawn' | 'eat' | 'drink' | 'sigh' | 'fall' | 'lie' | 'fingers' | 'dizzy' | 'look' | 'clap' | 'panic' | 'talk' | 'write' | 'whistle' | 'fan' | 'reach' | 'peer' | 'run' | 'hide';
+export type LanternAct = 'stand' | 'sit' | 'sleep' | 'lean' | 'hold' | 'offer' | 'droop' | 'shy' | 'point' | 'aim' | 'yoshi' | 'salute' | 'nod' | 'shake' | 'huh' | 'surprise' | 'jump' | 'cheer' | 'laugh' | 'bow' | 'wave' | 'puff' | 'shiver' | 'yawn' | 'eat' | 'drink' | 'sigh' | 'fall' | 'lie' | 'fingers' | 'dizzy' | 'look' | 'clap' | 'panic' | 'talk' | 'write' | 'whistle' | 'fan' | 'reach' | 'peer' | 'run' | 'hide' | 'hikari';
 
 export class LanternOne extends Performer<J, LanternAct> {
   /** How brightly the head burns: 0 = out. */
@@ -230,6 +230,8 @@ export class LanternOne extends Performer<J, LanternAct> {
     fan: { d: 0, f: (p, t) => { p.arm(-1, 1.3, 0.05, 1.3 + wave(t, 2.2) * 0.35, 0.5); p.g.head.rz = wave(t, 0.4) * 0.06; p.g.head.rx = -0.05; } },
     reach: { d: 1.4, f: (p, t) => { const k = hold(t, 0.05, 0.4, 0.95, 1.35); p.arm(-1, 1.62 * k, 0.05, 0.10 * k, 0.12 * k); p.arm(1, 0.3 * k, 0.12 * k, 0.4 * k); p.g.chest.rx = 0.16 * k; } },
     peer: { d: 0, f: (p, t) => { const b = wave(t, 0.3); p.g.chest.rx = 0.24 + b * 0.02; p.g.hips.rx = 0.10; p.g.head.rx = 0.10; p.both(-0.25, 0.06, 0.1); } },
+    // she is the sign 光: the flame its three upper strokes, the arms its level line, the legs apart below
+    hikari: { d: 2.6, k: 2, f: (p, t) => { const k = hold(t, 0.06, 0.24, 2.15, 2.55), b = wave(t, 0.5) * 0.02; p.both(0, (1.46 + b) * k, 0.02); p.g.legL.rz = 0.50 * k; p.g.legR.rz = -0.50 * k; p.g.hips.y = -0.012 * k + 0.05 * bump(t, 0.05, 0.4); p.g.head.rx = -0.05 * k; p.g.chest.rx = -0.03 * k; p.gapeNow = 0.7 * hold(t, 0.1, 0.25, 0.9, 1.2); p.flare = 0.35 * k; }, eyes: false },
     run: { d: 0, k: 2, walk: true, f: (p, t) => { p.both(0.5 + wave(t, 3) * 0.6, 0.6, 0.6); p.g.chest.rx = 0.22; p.gapeNow = 0.9; p.g.hips.y = 0.03 * Math.abs(wave(t, 3)); } },
   };
   /** Written by the acts, read by face(). */

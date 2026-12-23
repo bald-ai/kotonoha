@@ -35,9 +35,9 @@ const RED = Q.vermilionDeep, RED2 = mix(Q.vermilionDeep, INK.sumi, 0.22), WOOD =
 /** Height of the roof over z, from its cut edge in the middle to the eaves behind. */
 const roofY = (t: number): number => 3.14 + 0.32 * Math.cos(t * Math.PI * 0.5) ** 0.9;
 
-let baked: BufferGeometry | null = null;
-function model(): BufferGeometry {
-  if (baked) return baked;
+const baked = new Map<number, BufferGeometry>();
+function model(ads: number): BufferGeometry {
+  const old = baked.get(ads); if (old) return old;
   const g = new Geo(31), W = C.car, brass = { color: BRASS, kind: 'metal' as const }, wood = { color: WOOD, kind: 'wood' as const }, lac = { color: RED, kind: 'metal' as const }, cut = { color: PAPER, kind: 'paper' as const, line: 'bold' as const };
   g.paint({ word: W, joint: j.root });
   // ── floor, the edge where the near wall was sawn off, the red belly
@@ -108,8 +108,10 @@ function model(): BufferGeometry {
   // ── snow on the roof, thick, a little too far over the edge. Not of the car's colour: it belongs to the night
   g.sheet(20, 7, (u, v) => { const e = Math.min(1, Math.min(u, 1 - u) * 16) ** 0.5, t = lerp(0.03, 1.05, v), th = 0.15 * e * Math.min(1, (0.05 + v) * 9) * (0.92 + 0.10 * Math.sin(u * 7 + v * 2) + 0.05 * Math.sin(u * 17)); return [(u - 0.5) * (L + 0.36), roofY(Math.min(1, t)) + th - (v > 0.93 ? 0.12 : 0), lerp(0.25, ZB - 0.24, v)]; }, { color: SNOW, kind: 'snow', word: C.ground, joint: j.snow, line: 'normal', double: true }).flip();
 
+  // small enamel plates over the windows, one for each thing they sell up there
+  { const [x0, x1] = CAR.adsX, w = (x1 - x0) / Math.max(1, ads); for (let i = 0; i < ads; i++) { const x = x0 + (i + 0.5) * w; g.box(w - 0.05, 0.27, 0.022, { color: ['#f4ead2', '#dfeaf2', '#f6dfc4', '#e6ecd6'][i % 4], kind: 'paper', bevel: 0.01, line: 'thin' }).move(x, CAR.ads - 0.135, ZB + 0.08); g.cyl(0.036, 0.036, 0.008, { sides: 12, color: ['#b5452a', '#33538a', '#8c3b2a', '#2f7d68'][i % 4], line: 'thin' }).rotX(Math.PI / 2).move(x - w * 0.5 + 0.095, CAR.ads, ZB + 0.104); } }
   doors(g, W); controls(g);
-  return (baked = g.bake());
+  const out = g.bake(); baked.set(ads, out); return out;
 }
 
 function doors(g: Geo, _w: number): void {
@@ -173,10 +175,10 @@ export class Car extends Actor {
   /** The crank: 0 at rest .. 1 turned. */ crank = 0;
   private sway = 0; private swayV = 0; private was = 0; private needle = 0;
 
-  constructor(readonly order: readonly Knob[], channel = 0) {
+  constructor(readonly order: readonly Knob[], channel = 0, ads = 5) {
     super('car');
     this.x = cells(order); this.go.w = channel;
-    this.body = new Puppet(RIG, model(), { uniforms: { uGo: { value: this.go }, uCab: { value: this.cab } }, head: HEAD, vert: VERT, surface: SURF, frag: FRAG });
+    this.body = new Puppet(RIG, model(ads), { uniforms: { uGo: { value: this.go }, uCab: { value: this.cab } }, head: HEAD, vert: VERT, surface: SURF, frag: FRAG });
     this.wear(this.body);
     const jj = this.body.j; jj.cDoor.x = this.x.door - X1.door; jj.cLight.x = this.x.light - X1.light; jj.cBell.x = this.x.bell - X1.bell; jj.cStart.x = this.x.start - X1.start; jj.cStop.x = this.x.stop - X1.stop;
     if (channel) { jj.paper.sx = jj.paper.sy = 0.001; }                      // nobody has stuck paper on the other one
@@ -211,5 +213,7 @@ export class Car extends Actor {
     this.cab.x = this.lamp; this.go.x = this.pos.x - this.home.x; this.go.y = this.pos.y - this.home.y; this.go.z = this.pos.z - this.home.z;
     this.sync2();
   }
+  /** Its matrix for where it is now, before the frame draws it: passengers and letters ask for it earlier than that. */
+  settle2(): void { this.sync2(); }
   private sync2(): void { this.matrix.makeTranslation(this.pos.x, this.pos.y + HANG, this.pos.z).multiply(rot.makeRotationY(this.yaw)).multiply(pivot.makeRotationZ(this.swing)).multiply(back.makeTranslation(0, -HANG, 0)); }
 }

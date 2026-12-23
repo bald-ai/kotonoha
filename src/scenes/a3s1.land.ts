@@ -137,7 +137,7 @@ function hut(g: Geo): void {
 }
 
 /** One bank of cloud cut from paper: bumps along the top, softer ones below. u, v run over it: v = 1 is its upper edge. */
-function bank(g: Geo, x: number, y: number, z: number, w: number, h: number, bumps: number, right: boolean, seed: number): void {
+export function bank(g: Geo, x: number, y: number, z: number, w: number, h: number, bumps: number, right: boolean, seed: number): void {
   const n = bumps * 6, s = g.begin({ kind: 'cloud', color: '#c9d3ea', shade: right ? 1 : 0.2, line: 'thin' }), r = rng(seed), cut: number[] = [0]; let sum = 0; for (let i = 0; i < bumps; i++) { sum += 0.7 + r() * 0.8 + (i > 0 && i < bumps - 1 ? 0.4 : 0); cut.push(sum); }
   const row: [number, number, number][] = [];
   for (let i = 0; i <= n; i++) {

@@ -75,7 +75,7 @@ export const PLATFORM: V2[] = [[P.deck.x0 + 0.35, P.deck.z0 + 0.35], [P.deck.x1 
 export const STATION: V2[] = [[3.45, 2.1], [3.45, -3.9], [5, -4.6], [13.6, -4.6], [14.75, -3.2], [14.75, 1.6], [13.2, 2.35], [5.2, 2.45]];
 /** The floor of the cabin, in its own frame. */
 export const FLOOR = { x0: -1.85, x1: 1.72, z0: -0.62, z1: 0.86 };
-export const floorAt = (d: V3): V2[] => [[d[0] + FLOOR.x0 - 0.35, d[2] + FLOOR.z0], [d[0] + FLOOR.x1 + 0.35, d[2] + FLOOR.z0], [d[0] + FLOOR.x1 + 0.35, d[2] + FLOOR.z1], [d[0] + FLOOR.x0 - 0.35, d[2] + FLOOR.z1]];
+export const floorAt = (d: V3, _own = true): V2[] => [[d[0] + FLOOR.x0, d[2] + FLOOR.z0], [d[0] + FLOOR.x1, d[2] + FLOOR.z0], [d[0] + FLOOR.x1, d[2] + FLOOR.z1], [d[0] + FLOOR.x0, d[2] + FLOOR.z1]];
 /** Middle of every cell on the board of controls, for a given order: as wide as its letters. */
 export const PITCH = 0.2;
 export function cells(order: readonly Knob[]): Record<Knob, number> {
