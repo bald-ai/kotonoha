@@ -72,7 +72,7 @@ export const AT = {
 } as const;
 
 /** Where the passengers wait on the pier. */
-export const QUEUE = { kachi: [-9.35, DECK, 8.85], frogs: [-7.15, DECK, 8.85], gama: [-5.45, DECK, 8.85], her: [-12.0, DECK, 9.15] } as const satisfies Record<string, V3>;
+export const QUEUE = { kachi: [-9.35, DECK, 8.85], frogs: [-7.45, DECK, 8.85], gama: [-6.02, DECK, 8.9], /** on the little roof over かわ, like the rest of her family */ crab: [-4.05, 3.86, 4.92], her: [-12.0, DECK, 9.15] } as const satisfies Record<string, V3>;
 
 /** The pier and the bank under the willow: where feet may go. */
 export const WALK = {
