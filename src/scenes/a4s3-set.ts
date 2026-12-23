@@ -32,7 +32,7 @@ export const PIECES: readonly PieceDef[] = [
   def('fire', '火', 'stone', spot(0.42, 2.96, -3)), def('sun', '日', 'stone', spot(0.96, 3.10, 2)), def('water', '水', 'stone', spot(1.50, 2.94, -2)),
   def('hi', 'ひ', 'slat', ground(75, 2.98, 8)), def('mi', 'み', 'slat', ground(83, 3.42, 3)), def('hi2', 'ヒ', 'lamp', lampAt(0)), def('mi2', 'ミ', 'lamp', lampAt(1)),
   // his mother's two children
-  def('me', 'め', 'slat', { at: [3.30, land(3.30, 2.25), 2.25], yaw: -0.1, lean: -0.1 }, true), def('me2', 'メ', 'lamp', { at: [-4.15, land(-4.15, -0.35), -0.35], yaw: 0.1 }, true),
+  def('me', 'め', 'slat', { at: [3.30, land(3.30, 2.25), 2.25], yaw: -0.1, lean: -0.1 }, true), def('me2', 'メ', 'lamp', { at: [-4.62, land(-4.62, 0.55), 0.55], yaw: 0.1 }, true),
   // two ends of a bridge
   def('chop', '箸', 'stone', spot(0.42, 3.05, 1), true), def('bridge', '橋', 'stone', spot(1.35, 3.85, 3), true),
   // the word for words
@@ -41,16 +41,16 @@ export const PIECES: readonly PieceDef[] = [
   // the last tag
   def('te', 'て', 'slat', ground(82, 2.9), true), def('ga', 'が', 'slat', ground(88, 2.9), true), def('mi3', 'み', 'slat', ground(94, 2.9), true),
   def('te2', 'テ', 'lamp', lampAt(0), true), def('ga2', 'ガ', 'lamp', lampAt(0), true), def('mi4', 'ミ', 'lamp', lampAt(1), true),
-  ...([['dog', '犬', -3.62, 2.75], ['paper', '紙', -3.02, 3.40], ['flower', '花', -2.38, 3.02], ['water2', '水', -1.72, 3.62], ['hand', '手', -1.06, 3.18], ['heart', '心', -0.36, 3.74], ['fire2', '火', 0.34, 3.34]] as const).map(([id, gl, x, z], i) => def(id, gl, 'stone', { at: [x, land(x, z) - 0.02, z], yaw: (i - 3) * -0.03, lean: -0.1 }, true)),
+  ...([['dog', '犬', -3.62, 2.75], ['paper', '紙', -3.02, 3.40], ['flower', '花', -2.38, 3.02], ['water2', '水', -1.72, 3.62], ['hand', '手', 0.22, 3.42], ['heart', '心', 0.86, 3.80], ['fire2', '火', 1.48, 3.36]] as const).map(([id, gl, x, z], i) => def(id, gl, 'stone', { at: [x, land(x, z) - 0.02, z], yaw: (i - 3) * -0.03, lean: -0.1 }, true)),
   // whatever else goes into the spring
-  def('toy', '天', 'stone', { at: [-4.15, land(-4.15, 2.25) - 0.02, 2.25], yaw: 0.12, lean: -0.1 }, true), def('toy1', 'て', 'slat', { at: [3.30, land(3.30, 2.25), 2.25], yaw: -0.1, lean: -0.1 }, true), def('toy2', 'テ', 'lamp', { at: [-4.45, land(-4.45, 0.15), 0.15], yaw: 0.1 }, true),
+  def('toy', '天', 'stone', { at: [-4.15, land(-4.15, 2.25) - 0.02, 2.25], yaw: 0.12, lean: -0.1 }, true), def('toy1', 'て', 'slat', { at: [3.30, land(3.30, 2.25), 2.25], yaw: -0.1, lean: -0.1 }, true), def('toy2', 'テ', 'lamp', { at: [-4.62, land(-4.62, 0.55), 0.55], yaw: 0.1 }, true),
 ];
 
 export interface Tin { box: Mesh; lid: Mesh; inside: Mesh; at: V3; yaw: number; /** ink numbers in f.writing.signs; the first is the gap (never filled by itself) */ gap: number; stain: number; open: number }
 export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-0.98, 0, 2.86] as V3 } as const;
-/** Beru's tent behind the fire, Nagi's pole next to her. Both labels have lost a sign: this can wait. */
-export const TENT_AT = { at: [4.75, 0, -3.55] as V3, yaw: -0.22 } as const;
-export const POLE_AT: V3 = [3.55, 0, -0.95];
+/** Beru's tent on his side of the fire, Nagi's pole on hers. Both labels have lost a sign: this can wait. */
+export const TENT_AT = { at: [-5.75, 0, -2.75] as V3, yaw: 0.30 } as const;
+export const POLE_AT: V3 = [4.55, 0, -3.75];
 /** The sack stands behind the stand, where he thinks nobody looks. */
 export const SACK: V3 = [-4.05, 0, 1.55];
 /** Where cups stand: on the rim of the hearth, one in front of each, and hers on the flat stone by the stand. */
@@ -86,7 +86,7 @@ export class Fireside {
     { const m = c.geo(98); mittens(m, CHAN.nagi); this.mitts = c.prop(m); this.mitts.position.set(POLE_AT[0] + 0.048, py + POLE.hook, POLE_AT[2] + 0.02); }
     this.labels = { tent: this.label(TENT_AT.at, TENT_AT.yaw, ty, TENT.board, 0, 'テント', 0.24, [0.38, 0.13, 0.10]), pole: this.label(POLE_AT, 0, py, POLE.board, 0.03, 'てぶくろ', 0.195, [0.12, 0.20, 0.30]) };
     // three ways up here, and none of them met: a pebble with a sack, an otter, and somebody whose steps are all of one length
-    { const p2 = c.geo(99); p2.cyl(0.5, 0.5, 0.012, { sides: 9, color: '#bccbe4', kind: 'snow', word: 0, line: 'thin' }).scale(0.62, 1, 1); const w = [...track([[-9.6, 3.4], [-6.0, 3.0], [-3.4, 3.55], [-1.5, 2.95]], 0.26, 0.105, 0.07, 1), ...track([[3.6, 7.6], [4.0, 5.2], [3.35, 2.6], [2.75, 0.4]], 0.36, 0.17, 0.10, 2), ...track([[-9.6, -1.9], [-5.6, -2.9], [-3.2, -2.75], [-2.0, -2.0]], 0.42, 0.21, 0.10, 3)]; c.instances(p2, w.map((q) => ({ at: [q.x, land(q.x, q.z) + 0.004, q.z] as V3, yaw: q.yaw, scale: [q.s, 1, q.s * 1.5] as V3 })), { shadow: false }); }
+    { const p2 = c.geo(99); p2.cyl(0.5, 0.5, 0.012, { sides: 9, color: '#bccbe4', kind: 'snow', word: 0, line: 'thin' }).scale(0.62, 1, 1); const w = [...track([[-9.6, 3.4], [-6.0, 3.0], [-3.4, 3.55], [-1.5, 2.95]], 0.26, 0.105, 0.07, 1), ...track([[4.35, -3.3], [3.5, -1.4], [2.75, -0.2]], 0.34, 0.17, 0.10, 2), ...track([[-10.4, -0.9], [-7.2, -0.9], [-5.2, -1.2], [-3.2, -1.5]], 0.42, 0.21, 0.10, 3)]; c.instances(p2, w.map((q) => ({ at: [q.x, land(q.x, q.z) + 0.004, q.z] as V3, yaw: q.yaw, scale: [q.s, 1, q.s * 1.5] as V3 })), { shadow: false }); }
     await rest(); this.fire = new Fire(c, this.place.glow); c.light([0, 1.0, 0], { r: 3.0, color: '#ffa852', word: fire }); c.light([RACK.at[0] + 0.06, 1.30, RACK.at[2] + 0.62], { r: 1.5, color: '#ffc26a', word: CHAN.lit }); c.light([TENT_AT.at[0] - 0.1, 0.65, TENT_AT.at[2] + 0.75], { r: 1.5, color: '#ffbe62', word: CHAN.tent });
     await rest();
     // ── the kettle and four cups
@@ -117,7 +117,7 @@ export class Fireside {
     await rest();
     const pg = c.geo(87); plank(pg, c.ch('橋')); this.plank = c.prop(pg); this.plank.visible = false;
     'はし'.split('').forEach((x, i) => this.writing.add(this.plank, x, [-0.26 + i * 0.52, 0.004, 0], 0.40, { lean: Math.PI / 2 }));
-    const wg = c.geo(88); wg.box(1.52, 0.44, 0.045, { bevel: 0.012, color: '#e6c78f', kind: 'wood', word: c.ch('葉') }); for (const x of [-0.62, 0.62]) wg.box(0.05, 0.50, 0.05, { bevel: 0.01, color: P.woodDeep, kind: 'wood', word: c.ch('葉') }).move(x, -0.01, -0.045); this.board = c.prop(wg); this.board.visible = false; this.board.position.set(-0.30, 0.0, 2.66); this.board.rotation.set(-0.20, -0.06, 0);
+    const wg = c.geo(88); wg.box(1.52, 0.44, 0.045, { bevel: 0.012, color: '#efd6a2', kind: 'letter', word: c.ch('葉') }); for (const x of [-0.62, 0.62]) wg.box(0.05, 0.50, 0.05, { bevel: 0.01, color: P.woodDeep, kind: 'wood', word: c.ch('葉') }).move(x, -0.01, -0.045); this.board = c.prop(wg); this.board.visible = false; this.board.position.set(-0.30, 0.0, 2.66); this.board.rotation.set(-0.20, -0.06, 0);
     let x = -0.655; for (const ch of '言葉は 小さい 葉。') { if (ch !== ' ') this.boardSigns.push(this.writing.add(this.board, ch, [x, 0.225, 0.030], ch === '。' ? 0.16 : 0.165, { color: [0.10, 0.08, 0.09], hand: ch === '葉' && x > 0 ? 1 : 0 })); x += ch === ' ' ? 0.085 : 0.158; }
     const ig = c.geo(89); ig.lathe([[0, 0], [0.030, 0.0], [0.034, 0.05], [0.024, 0.16], [0.014, 0.28], [0.006, 0.38], [0, 0.40]], { sides: 7, crease: 30, color: '#cfe4f2', kind: 'metal', word: 63 }).scale(1, -1, 1); for (const q of [-0.075, 0.08]) ig.lathe([[0, 0], [0.018, 0.0], [0.014, 0.08], [0.005, 0.17], [0, 0.18]], { sides: 6, crease: 30, color: '#dcecf6', kind: 'metal', word: 63 }).scale(1, -1, 1).move(q, 0, 0.01); this.icicle = c.prop(ig); this.icicle.visible = false;
     { const at = fitting('slat', 2, 3).at; this.icicle.position.set(at[0], 1.655, at[2] + 0.16); this.icicle.rotation.y = RACK.yaw; }
@@ -129,7 +129,7 @@ export class Fireside {
     ]);
     this.steam.on[0] = 0.8;
     // over her cup the steam can write: lines over a round mouth
-    this.steamSign = signs.add('言', { position: [CUPS[3][0], CUPS[3][1] + 0.56, CUPS[3][2]], rotation: [0, Math.sin(-0.384), 0, Math.cos(-0.384)], size: 0.72, style: 'ink', color: [0.24, 0.30, 0.42], opacity: 0, progress: 0.0001, wet: 0.8 });
+    this.steamSign = signs.add('言', { position: [CUPS[3][0], CUPS[3][1] + 0.56, CUPS[3][2]], rotation: [0, Math.sin(-0.54), 0, Math.cos(-0.54)], size: 0.70, style: 'ink', color: [0.24, 0.30, 0.42], opacity: 0, progress: 0.0001, wet: 0.8 });
     for (let i = 0; i < 2; i++) { const d = c.geo(96); d.sphere(0.036, { seg: 9, color: '#7fc0dc', kind: 'metal', word: 63 }).scale(1, 1.25, 1); const o = c.prop(d); o.visible = false; this.dropsOf.push(o); }
     const eg = c.geo(97); eg.box(0.34, 0.22, 0.014, { bevel: 0.004, color: '#fbf4e2', kind: 'letter', word: 63 }); eg.tube([[-0.165, 0.215, 0.009], [0, 0.105, 0.012], [0.165, 0.215, 0.009]], 0.0035, { sides: 3, color: '#8a7f70', word: 63 }); eg.sphere(0.024, { seg: 10, color: P.vermilion, kind: 'matte', word: 63 }).scale(1, 1, 0.35).move(0, 0.108, 0.013); this.envelope = c.prop(eg, { shadow: 'live' }); this.envelope.visible = false;
     c.onUpdate(() => { const o = this.envelope, h = this.holder; if (!h) return; const a = Math.sin(h.yaw), b = Math.cos(h.yaw); o.position.set(h.pos.x + a * 0.40, h.pos.y + 0.60, h.pos.z + b * 0.40); o.rotation.set(-0.25, h.yaw, 0); });

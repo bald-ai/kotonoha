@@ -139,7 +139,7 @@ export class Sky {
   private readonly view = new Vector4(0, 0.4, 1, 0);
   private turn = 0;
   /** Picture heights per degree of looking down, and where the edge of the clouds stands when the camera looks straight ahead. */
-  lift = { at0: 0.215, per: 0.0345 };
+  lift = { at0: 0.215, per: 0.0300 };
 
   constructor(readonly ctx: SceneCtx) {
     const v4 = () => ({ value: new Vector4() }), v3 = () => ({ value: new Vector3() });
@@ -160,7 +160,7 @@ export class Sky {
     this.view.x = Math.max(-1.2, Math.min(1.2, (yaw - Sky.YAW0) * k * 0.55)) - c.panX * 0.10; this.view.y = Math.max(this.lift.at0 + this.lift.per * pitch, this.brink(k) + 0.045); this.view.z = Math.max(0.6, Math.min(1.2, c.cam.fov / 28)); this.view.w += dt * 0.0045;
   };
   /** Paint the front: 0 = ink drawing, 1 = everything has its colour. */
-  wet(k: number, tint = 1): void { const f = this.u.uFront.value as Vector4; f.z = k >= 1 ? 9 : k * 2.6 - 0.02; f.w = tint; }
+  wet(k: number, tint = 1): void { const f = this.u.uFront.value as Vector4; f.z = k >= 1 ? 9 : k <= 0 ? -3 : k * 2.6 - 0.02; f.w = tint; }
   /** Be this hour now. Whole numbers are the painted ones, the rest is mixed. */
   at(hour: number, light = true): void {
     this.hour = hour;

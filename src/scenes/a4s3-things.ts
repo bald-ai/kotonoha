@@ -87,7 +87,7 @@ export function tent(g: Geo, word: number): Part {
   });
 }
 /** Nagi's pole, five metres long, most of it in the snow. A pair of mittens hangs on it to dry, with a label that has lost its first sign: ［　］ぶくろ. */
-export const POLE = { h: 3.35, hook: 1.62, board: { y: 1.02, w: 0.86, h: 0.27, z: 0.055 } } as const;
+export const POLE = { h: 2.35, hook: 1.62, board: { y: 1.02, w: 0.86, h: 0.27, z: 0.055 } } as const;
 export function pole(g: Geo, word: number): Part {
   const { h, hook, board: b } = POLE;
   return g.group(() => {
@@ -134,7 +134,7 @@ export class Fire {
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.3, q = r.range(0.24, 0.40); tongue(Math.sin(a) * q, Math.cos(a) * q, r.range(0.66, 1.02), r.range(0.15, 0.20), '#ffa638', '#d93a1c', i); }
     tongue(0, 0, 1.42, 0.30, '#ffb03a', '#e24a20', 8); tongue(-0.13, 0.17, 0.98, 0.19, '#ffd152', '#f58a2a', 9); tongue(0.16, 0.18, 0.86, 0.17, '#ffd152', '#f58a2a', 10); tongue(0.02, 0.27, 0.62, 0.15, '#fff3bd', '#ffc944', 11);
     const o = { uniforms: { uFire: { value: this.u }, uFireAt: { value: new Vector3(...at) } }, head: 'uniform vec4 uFire; uniform vec3 uFireAt;', vert: `{ float h = uv.y, id = uv.x, a = sin(uTime * (5.1 + id * .83) + id * 7.1) * .6 + sin(uTime * (9.7 + id * .37) + id * 3.3) * .4, b = sin(uTime * (6.3 + id * .5) + id * 5.7);
-      vec3 l = wp - uFireAt; l.y *= uFire.x * (1. + a * .26 * uFire.y); l.xz *= smoothstep(0., .35, uFire.x) * (1. - .18 * h); l.x += (a * .17 * h * h + b * .07 * h + uFire.z * h * h) * uFire.y * uFire.x; l.z += b * .06 * h * uFire.x; wp = uFireAt + l; }`, surface: 'emit = mix(.95, .62, uNight.x); ao = 1.; line *= .5;', frag: 'tone *= .12; shadeOf = 0.; C *= 1.05;' };
+      vec3 l = wp - uFireAt; l.y *= uFire.x * (1. + a * .26 * uFire.y); l.xz *= smoothstep(0., .35, uFire.x) * (1. - .18 * h); l.x += (a * .17 * h * h + b * .07 * h + uFire.z * h * h) * uFire.y * uFire.x; l.z += b * .06 * h * uFire.x; wp = uFireAt + l; }`, surface: 'emit = mix(.95, .16, uNight.x); ao = 1.; line *= .5;', frag: 'tone *= .12; shadeOf = 0.; C *= 1.05;' };
     this.mesh = ctx.add(g.all().at(at).g, { shadow: false, material: ctx.own(worldMaterial(o)) });
     this.mesh.visible = false;
     ctx.onUpdate(() => { this.mesh.visible = this.u.x > 0.02; this.glow.value = Math.min(1, this.u.x) * (0.92 + 0.08 * Math.sin(ctx.time * 7.3) * Math.sin(ctx.time * 3.1)); });
