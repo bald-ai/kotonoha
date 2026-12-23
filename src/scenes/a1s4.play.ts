@@ -31,6 +31,8 @@ const GOAL = {
 } as const;
 /** Has she moved? */
 const her2 = (p: { x: number; z: number }, x: number, z: number): boolean => len2(p.x - x, p.z - z) > 0.05;
+/** His back to the wall where he arrives, his face to us. */
+const OUT = -0.52;
 const v3 = (p: V2, y: number): V3 => [p[0], y, p[1]];
 /** A place to stand with its height: up there and down here lie on top of each other. (Tags and leaves pass it on to walkTo as it is.) */
 const up = (deg: number, out: number): V2 => v3(rim(deg, POND.r + out), Y.ledge) as unknown as V2, low = (x: number, z: number): V2 => [x, 0.05, z] as unknown as V2;
@@ -337,9 +339,9 @@ export class Play {
       void ctx.mood.to(EVENING, 6.5); void this.her.walkTo([AT.watch[0], AT.watch[2]], { speed: 4.2 }); void this.g.fox.sit([AT.foxWatch[0], AT.foxWatch[1], AT.foxWatch[2]], { speed: 4.5 }); audio.cue('found');
       let n = 0; const steps = ctx.every(0.13, () => { n++; audio.sfx('step', { on: n < 14 ? 'water' : father.pos.y > 1 ? 'stone' : 'grass', gain: 0.35, pitch: (n % 2) * 2 - 3 }); if (n % 2) fx.dust([father.pos.x, father.pos.y + 0.03, father.pos.z], 'ground', { n: 2 }); });
       for (const p of CLIMB) await father.walkTo(p, { free: true, speed: 8.2 }); steps();
-      await father.turnTo(HER.yaw); father.pos.y = Y.ledge;
+      await father.turnTo(OUT); father.pos.y = Y.ledge;
       // she hands it over the way one hands over a baby
-      mother.side = 1; father.lookAt(mother); await ctx.cam.play(this.shot({ look: [10.6, 5.75, -10.7], yaw: -20, pitch: 10, frame: [8.6, 4.85] }), 1.2);
+      mother.side = 1; father.lookAt(null); mother.lookAt(father); await ctx.cam.play(this.shot({ look: [10.6, 5.75, -10.7], yaw: -20, pitch: 10, frame: [8.6, 4.85] }), 1.2);
       const hands = mother.play('over'); await ctx.wait(1.5); father.settle('dam'); audio.sfx('creak', { gain: 0.5, pitch: -4 }); void fx.dust([father.pos.x, Y.ledge + 0.05, father.pos.z], 'ground', { n: 4 }); await hands;
       mother.settle('stand'); mother.lookAt(null); const a = rim(HER.deg, POND.r + 0.44), fx0 = father.pos.x, fz0 = father.pos.z, y0 = father.yaw;
       void ctx.tween(1.3, (k) => { father.pos.x = lerp(fx0, a[0], k); father.pos.z = lerp(fz0, a[1], k); father.yaw = lerp(y0, HER.yaw, k); }); await mother.walkTo(AT.jump, { free: true, speed: 1.5 }); await mother.turnTo(HER.yaw + 0.2);
