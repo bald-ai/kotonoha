@@ -533,8 +533,8 @@ export class WritePad {
     const f = on ? 'addEventListener' : 'removeEventListener', d = this.dom, o = { capture: true, passive: false };
     d[f]('pointerdown', this.onDown as EventListener, o); d[f]('pointermove', this.onMove as EventListener, o); d[f]('pointerup', this.onUp as EventListener, o);
     d[f]('pointercancel', this.onLost as EventListener, o); d[f]('lostpointercapture', this.onLost as EventListener, o);
-    if (this.keyboard) { window[f]('keydown', this.onKey as EventListener, true); window[f]('keyup', this.onKey as EventListener, true); }
-    window[f]('blur', this.onBlur, true);
+    if (this.keyboard) { window[f]('keydown', this.onKey as EventListener, o); window[f]('keyup', this.onKey as EventListener, o); } // (o, not true: Node would not take them off again)
+    window[f]('blur', this.onBlur, o);
     if (on) { this.oldCursor = d.style.cursor; d.style.cursor = 'none'; } else d.style.cursor = this.oldCursor;
   }
   private oldCursor = '';
