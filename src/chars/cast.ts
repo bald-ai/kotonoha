@@ -1,7 +1,9 @@
 /** Everybody, by a short name: for the gallery, the pose tools and the tests. `w` = the reveal channel that gives them their colours. */
 import type { Actor } from '../core/actor';
+import { Crow, Duck, Hen, Heron, Sparrow } from './birds';
 import { Cat } from './cat';
 import { Courier } from './courier';
+import { Father, Mother } from './family';
 import { Fox } from './fox';
 import { Hands } from './hands';
 import { Frog, Gama, Kachi, Nagi } from './river';
@@ -19,7 +21,15 @@ export const CAST: Record<string, { make: (w: number) => Actor; h: number; tris:
   day: { make: (word) => new DayKeeper({ word }), h: 1.42, tris: 2600 },
   night: { make: (word) => new NightKeeper({ word }), h: 2.0, tris: 2800 },
   child: { make: (word) => new Child({ word }), h: 1.02, tris: 2400 },
+  mother: { make: (word) => new Mother({ word }), h: 1.80, tris: 3400 },
+  father: { make: (word) => new Father({ word }), h: 1.86, tris: 3400 },
   gardener: { make: (word) => new Gardener({ word }), h: 1.15, tris: 2900 },
+  hen: { make: (word) => new Hen({ word }), h: 0.56, tris: 1500 },
+  hen2: { make: (word) => new Hen({ word, look: 'brown' }), h: 0.56, tris: 1500 },
+  duck: { make: (word) => new Duck({ word }), h: 0.48, tris: 1500 },
+  sparrow: { make: (word) => new Sparrow({ word }), h: 0.22, tris: 1500 },
+  crow: { make: (word) => new Crow({ word }), h: 0.52, tris: 1500 },
+  heron: { make: (word) => new Heron({ word }), h: 1.20, tris: 1500 },
   cat: { make: (word) => new Cat({ word }), h: 0.56, tris: 2600 },
   nagi: { make: (word) => new Nagi({ word }), h: 1.5, tris: 6800 },
   ka: { make: (word) => new Frog('か', { word }), h: 0.6, tris: 5200 },

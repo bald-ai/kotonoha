@@ -4,11 +4,13 @@ export { Performer, type Clip } from './perform';
 export { Scarf, type ScarfMood } from './scarf';
 export { Courier, DEFAULT_LOOK, type CourierAct, type CourierLook, type Headwear } from './courier';
 export { Fox, type FoxAct } from './fox';
+export { Crow, Duck, Hen, Heron, Sparrow, type BirdAct } from './birds';
 export { Cat, type CatAct } from './cat';
 export { ENVELOPE, Hands, type HandsAct, type Nudge } from './hands';
 export { FoxSheet, PAGE_RATIO } from './sheet';
 export { Folk, folkRig, type Build, type FJ, type FolkAct, type FolkOptions } from './folk';
 export { Frog, Gama, Kachi, Nagi, POLE, type FrogAct, type FrogSign, type GamaAct, type KachiAct, type NagiAct } from './river';
+export { Father, Mother, type FatherAct, type MotherAct } from './family';
 export { Child, DayKeeper, Gardener, NightKeeper, SmallStone, type ChildAct, type KeeperAct, type SmallStoneAct } from './stone';
 
 import type { App } from '../core/app';
