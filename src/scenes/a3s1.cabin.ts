@@ -5,7 +5,7 @@
  * One rule drives it: need = at the end ? (moving ? ストップ : ドア) : door open ? ドア : no lamp ? ライト : standing ? スタート : nothing.
  * Every seven seconds Chika points at the thing she needs and names it. Any press, in any order, at any time does something.
  */
-import { Mesh, Quaternion, Vector3 } from 'three';
+import { Mesh, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { fxMaterial, U } from '../core/materials';
 import { FX_HIDE } from '../core/look';
@@ -30,7 +30,7 @@ export class Cabin {
   readonly board: Board; readonly ride: Ride;
   /** The door she came in by, and the one at the other end. */ open = { L: true, R: false };
   /** The conductor's head shines ahead. */ lamp = false;
-  private calling = 0; private bells = 0; private bangs = 0; private dark = 0; private still = false;
+  private calling = 0; private bells = 0; private bangs = 0; private quick = 0; private rang = -9; private dark = 0; private still = false;
   private cap!: Mesh; private pine!: Mesh; private beard!: Mesh; private lump!: Mesh; private letter!: Mesh; private veil!: Mesh; private readonly veilU = { uK: { value: 0 } };
   private floors!: { low: NavPiece; high: NavPiece; inL: NavPiece; inR: NavPiece };
   private litCar; private litChika;
@@ -46,7 +46,7 @@ export class Cabin {
 
   build(): void {
     const { m } = this, { ctx } = m, car = m.car, prop = (fn: (g: Geo) => void, word: number = C.chika): Mesh => { const g = new Geo(120); g.paint({ word }); fn(g); return ctx.prop(g, { shadow: false }); };
-    this.ride.build();
+    this.ride.build(); this.ride.bumped = (n) => { if (m.is('out')) return; m.chika.hop(0.07); m.her.hop(0.05); if (n === 1) void m.chika.play('surprise'); };
     this.cap = prop((g) => { snowCap(g, 0.27, 0.17).paint({ word: C.chika }); }); this.pine = prop((g) => { for (let i = 0; i < 4; i++) g.cone(0.34 - i * 0.07, 0.36, { sides: 10, color: Q.pine, kind: 'foliage' }).move(0, 0.12 + i * 0.2, 0); g.cyl(0.04, 0.05, 0.16, { sides: 6, color: Q.bark, kind: 'wood' }); }, C.ground); this.pine.visible = false;
     this.beard = prop((g) => { g.sheet(8, 5, (u, v) => { const w = 0.115 * (1 - v * 0.8); return [(u - 0.5) * 2 * w + Math.sin(v * 5) * 0.012, 0.80 - v * 0.46, 0.215 - v * 0.03 - Math.abs(u - 0.5) * 0.12]; }, { color: '#fbfbf6', kind: 'paper', double: true }); }, 63); this.beard.visible = false;
     this.lump = prop((g) => { g.ico(0.42, 2, { color: SNOW, kind: 'snow' }).noise(0.14, 2).scale(1.15, 0.62, 0.95); }, C.ground); this.lump.visible = false;
@@ -135,7 +135,8 @@ export class Cabin {
   private busyFor(_k: Key): void { this.still = true; void this.m.ctx.wait(1.4).then(() => { this.still = false; }); }
 
   private async ring_(): Promise<void> {
-    const { m } = this; if (!m.is('bell')) { m.mark('bell'); void m.give('ベル', m.car.to3([m.car.x.bell, 1.5, -0.9]), { seconds: 1.4, reach: 4 }); } void m.say('chika', 'ベル！', { act: 'nod' }); m.confirm('ベル');
+    const { m } = this; if (!m.is('bell')) { m.mark('bell'); void m.give('ベル', m.car.to3([m.car.x.bell, 1.5, -0.9]), { seconds: 1.4, reach: 4 }); } m.confirm('ベル'); const now = m.ctx.time; this.quick = now - this.rang < 1.9 ? this.quick + 1 : 1; this.rang = now;
+    if (this.quick >= 5) { this.quick = 0; void m.g.fox.do('shiver'); m.chika.settle('hide'); void m.ctx.wait(2.2).then(() => { if (m.chika.base === 'hide') m.chika.settle('stand'); }); } else void m.say('chika', 'ベル！', { act: this.quick > 2 ? 'surprise' : 'nod' });
     if (m.is('go') && this.bells++ % 2 === 0) void m.ctx.wait(1.3).then(() => { audio.sfx('say', { who: 'lantern', pitch: -9, gain: 0.28 }); void m.ctx.wait(0.16).then(() => audio.sfx('say', { who: 'lantern', pitch: -11, gain: 0.24 })); }); // a very old voice, far away: hai!
   }
 
@@ -322,7 +323,7 @@ export class Cabin {
   private async halt(): Promise<void> {
     const { m } = this, { ctx, chika: c, car } = m, r = this.ride;
     if (!r.moving) { audio.sfx('whirr', { gain: 0.4 }); void c.play('nod'); return; }
-    const end = r.u >= 1; r.stop(); audio.sfx('creak'); audio.loop('cablecar', end ? 0 : 0.12); if (!end) { m.confirm('ストップ'); void m.give('ストップ', car.to3([car.x.stop, 1.5, -1]), { seconds: 1.6, reach: 4 }); void m.her.play('surprise'); void c.play('surprise'); return; }
+    const end = r.u >= 1; r.stop(); audio.sfx('creak'); audio.loop('cablecar', end ? 0 : 0.12); if (!end) { m.confirm('ストップ'); void m.give('ストップ', car.to3([car.x.stop, 1.5, -1]), { seconds: 1.6, reach: 4 }); void m.her.play('surprise'); void c.play('panic'); return; }
     m.confirm('ストップ'); if (!m.is('stop')) { m.mark('stop'); void m.give('ストップ', car.to3([car.x.stop, 1.5, -1]), { seconds: 1.6, reach: 7 }); } this.floor(); await ctx.wait(0.5); void m.good('ストップ'); await ctx.wait(1.2); void this.wants();
   }
   /** The door at the other end. Cold air, and a very small sound of teeth. */
@@ -336,8 +337,8 @@ export class Cabin {
   update(dt: number): void {
     const { m } = this, { car, chika, ctx, night } = m, r = this.ride, out = m.is('out');
     r.update(dt); m.carry(); this.board.update();
-    const b = m.car.to3([1.5, 2.5, 0.1]); this.litCar.move(b[0], b[1], b[2]); this.litChika.move(chika.pos.x, chika.pos.y + 0.9, chika.pos.z + 0.1); this.litChika.power = chika.flame > 0.5 ? 1 : 0.3;
-    if (this.letter.visible) { const p = car.to3([SEAT[0], SEAT[1] + 0.01, SEAT[2]]); this.letter.position.set(p[0], p[1], p[2]); this.letter.rotation.z = car.swing; if (m.travelling && !m.g.fox.body.walking) { const f = m.g.fox.body.pos; if (Math.hypot(f.x - p[0], f.z - p[2]) < 0.3) f.y = p[1] + 0.06; } }
+    car.to(LAMP, spot); this.litCar.move(spot.x, spot.y, spot.z); this.litChika.move(chika.pos.x, chika.pos.y + 0.9, chika.pos.z + 0.1); this.litChika.power = chika.flame > 0.5 ? 1 : 0.3;
+    if (this.letter.visible) { car.to(SEAT, spot); this.letter.position.set(spot.x, spot.y + 0.01, spot.z); this.letter.rotation.z = car.swing; if (m.travelling && !m.g.fox.body.walking) { const f = m.g.fox.body.pos; if (Math.hypot(f.x - spot.x, f.z - spot.z) < 0.3) f.y = spot.y + 0.07; } }
     if (m.is('night') && !out && !m.busy) { head.set(chika.pos.x + 0.35, chika.pos.y + 0.86, chika.pos.z); night.shine(head, DIR, this.lamp ? 1 : 0); }
     if (this.dark > 0 && !this.lamp) this.dark += dt;
     // the fox looks for her from the sign's roof and is inside before she is
@@ -346,4 +347,4 @@ export class Cabin {
     const n = this.need; this.calling = n ? this.calling + dt : 0; if (this.calling > CALL && !ctx.app.input.locked && !(this.dark > 0 && this.dark < 16)) { this.calling = 0; void this.wants(n); }
   }
 }
-const head = new Vector3(), DIR: V3 = [0.952, 0.306, 0]; void Quaternion;
+const head = new Vector3(), spot = new Vector3(), DIR: V3 = [0.952, 0.306, 0], LAMP: V3 = [1.5, 2.5, 0.1];

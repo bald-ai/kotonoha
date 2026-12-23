@@ -75,11 +75,12 @@ export class Board {
   /** Has the paper come off? k runs 0..1 while it does. */
   peel(k: number): void { this.car.peeled = k; }
 
+  private stirred = NaN;
   /** Every frame, after the car has found its place. */
   update(): void {
     const car = this.car, j = car.body.j.paper, X = car.x.door, Y = B.y1 - 0.02, Z = B.z + 0.15;
-    for (const s of this.spots) car.to(s.p, s.v);
-    if (this.paper.length) { ea.set(j.rx, 0, j.rz); qa.setFromEuler(ea); for (const q of this.paper) { va.set(q.p[0] - X, q.p[1] - Y, q.p[2] - Z).applyQuaternion(qa); this.marks.place(q.i, [X + j.x + va.x, Y + j.y + va.y, Z + j.z + va.z], [qa.x, qa.y, qa.z, qa.w], 0.225); } }
+    for (let i = 0; i < this.spots.length; i++) car.to(this.spots[i].p, this.spots[i].v);
+    const stir = j.rx + j.rz * 3 + j.y * 7 + j.z * 11; if (this.paper.length && stir !== this.stirred) { this.stirred = stir; ea.set(j.rx, 0, j.rz); qa.setFromEuler(ea); for (const q of this.paper) { va.set(q.p[0] - X, q.p[1] - Y, q.p[2] - Z).applyQuaternion(qa); this.marks.place(q.i, [X + j.x + va.x, Y + j.y + va.y, Z + j.z + va.z], [qa.x, qa.y, qa.z, qa.w], 0.225); } }
     this.letters.ride(car.matrix); this.marks.mesh.matrixWorldAutoUpdate = true; this.marks.mesh.matrixWorld.copy(car.matrix);
   }
 }

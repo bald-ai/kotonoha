@@ -35,6 +35,7 @@ export default defineScene({
     here.set(ctx, { m, cabin, moon, night }); Object.defineProperty(ctx, 'trip', { value: { m, cabin, moon, night }, configurable: true }); // for tests and pictures
     // stepping into the car is a picture of its own
     const d = DOCK.low, at = (): boolean => !m.is('go') && !ctx.app.input.locked; ctx.zone([[d[0] + FLOOR.x0 - 0.25, d[2] - 1], [d[0] + 2.4, d[2] - 1], [d[0] + 2.4, d[2] + 1.2], [d[0] + FLOOR.x0 - 0.25, d[2] + 1.2]], { enter: () => { if (at()) void ctx.cam.play('cabin', 1.7); }, leave: () => { if (at()) void ctx.cam.play('main', 1.7); } });
+    const [gx, , gz] = P.sign1; ctx.zone([[gx - 1.9, gz], [gx + 1.8, gz], [gx + 1.8, gz + 2.05], [gx - 1.9, gz + 2.05]], { enter: () => { if (at()) void ctx.cam.play('sign', 1.6); }, leave: () => { if (at() && ctx.cam.shot === shots.sign) void ctx.cam.play('main', 1.6); } });
   },
   async start(ctx) {
     const { m, cabin, moon } = here.get(ctx)!; if (m.is('night')) cabin.nightfall(); else cabin.dayless(); if (m.is('badge')) m.her.badge = true;

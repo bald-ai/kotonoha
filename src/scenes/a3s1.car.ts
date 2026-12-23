@@ -155,7 +155,7 @@ const SURF = /* glsl */ `W -= uGo.xyz; nz = texture(uNoise, W.xz * .070 + W.y * 
 const FRAG = /* glsl */ `W += uGo.xyz; if (kind == 3) { lum *= uCab.x; C = mix(vec3(.62, .64, .70), C, uCab.x); }`;
 
 export type Side = 'L' | 'R';
-const v = new Vector3(), pivot = new Matrix4(), rot = new Matrix4(), back = new Matrix4();
+const v = new Vector3();
 
 export class Car extends Actor {
   readonly body: Puppet<J>;
@@ -215,5 +215,8 @@ export class Car extends Actor {
   }
   /** Its matrix for where it is now, before the frame draws it: passengers and letters ask for it earlier than that. */
   settle2(): void { this.sync2(); }
-  private sync2(): void { this.matrix.makeTranslation(this.pos.x, this.pos.y + HANG, this.pos.z).multiply(rot.makeRotationY(this.yaw)).multiply(pivot.makeRotationZ(this.swing)).multiply(back.makeTranslation(0, -HANG, 0)); }
+  /** Turned by `swing` around the point where it hangs. Written out: this runs twice a frame for two cars. */
+  private sync2(): void { const e = this.matrix.elements, c = Math.cos(this.swing), s = Math.sin(this.swing), p = this.pos; e[0] = c; e[1] = s; e[4] = -s; e[5] = c; e[10] = e[15] = 1; e[12] = p.x + s * HANG; e[13] = p.y + HANG - c * HANG; e[14] = p.z; }
+  /** Nobody walks here: only what hangs and turns. */
+  override update(dt: number): void { if (!this.visible) return; this.t += dt; this.animate(dt); this.body.place(this.pos, 0, 1); }
 }

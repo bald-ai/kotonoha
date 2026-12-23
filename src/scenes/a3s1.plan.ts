@@ -38,7 +38,7 @@ export const P = {
   sign1: [-28.6, 0, -1.35] as V3, clock: [-22.5, 0, -1.75] as V3, wheel1: [-24.7, 0, 1.2] as V3,
   // ── Moon Station
   top: 6, sign2: [6.55, 6, -3.7] as V3, wheel2: [4.75, 0, 1.2] as V3, machine: [10.05, 6, -3.7] as V3, lever: [8.72, 6, -3.35] as V3, heap: [13.3, 6, -1.75] as V3, beru: [12.0, 6, -0.75] as V3, hut: [13.15, 6, -4.2] as V3,
-  firs: [[3.9, 6, -3.4], [11.6, 6, -4.9], [14.45, 6, 1.75]] as V3[],
+  firs: [[3.9, 6, -3.4], [11.6, 6, -4.9]] as V3[],
   // ── far away
   moon: [12, 4.6, -45] as V3, moonR: 6.4, sea: -14, town: [40, 11, -72] as V3, mount: [60, -14, -86] as V3,
 };
@@ -63,11 +63,15 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   ride: { look: [lx, ly + 1.75, lz], yaw: -10, pitch: 12, fov: 20, frame: [20, 11.25], follow: 1, dead: [0, 0], tall: { frame: [11, 16] } },
   river: { look: [-8.2, -5.4, -8], yaw: -8, pitch: 25, fov: 24, frame: [30, 16.9] },
   moon: { look: [9.6, 8.25, -1.4], yaw: 0, pitch: 11, fov: 20, frame: [18, 10.1], follow: 0.35, limit: [8.2, -2.2, 11.2, -0.8], tall: { frame: [11, 16], follow: 0.9, limit: [4, -3, 15, 0] } },
+  /** where she reads alone: lever, machine, Beru, hut */
+  stage: { look: [11.0, 7.32, -1.6], yaw: 2, pitch: 8, fov: 20, frame: [7.1, 4.0], follow: 0.22, limit: [10.6, -1.9, 11.5, -1.2], tall: { frame: [4.6, 6.8], follow: 0.9, limit: [9.2, -2, 12.6, -1] } },
+  /** the second car and the man with the hammer */
+  east: { look: [14.9, 7.75, -1.2], yaw: -4, pitch: 8, fov: 20, frame: [9.6, 5.4], tall: { frame: [6.2, 9.2] } },
   machine: { look: [9.8, 7.3, -3.3], yaw: 0, pitch: 5, fov: 20, frame: [6.0, 3.375], tall: { frame: [4.2, 6.2] } },
   beru: { look: [11.75, 6.98, -0.6], yaw: 3, pitch: 7, fov: 20, frame: [5.5, 3.1], tall: { frame: [3.6, 5.3] } },
   cabin2: { look: [DOCK2.at[0], DOCK2.at[1] + 1.58, DOCK2.at[2]], ...INSIDE },
   /** two faces at the front window, on the way up */
-  faces: { look: [DOCK2.at[0], DOCK2.at[1] + 1.42, DOCK2.at[2] + 0.1], yaw: 63, pitch: 5, fov: 20, frame: [2.5, 1.41], follow: 1, dead: [0, 0], parallax: 0.4, tall: { frame: [2.0, 2.9] } },
+  faces: { look: [DOCK2.at[0], DOCK2.at[1] + 1.42, DOCK2.at[2] + 0.1], yaw: 72, pitch: 3, fov: 20, frame: [2.4, 1.35], follow: 1, dead: [0, 0], parallax: 0.4, tall: { frame: [2.0, 2.9] } },
   yama: { look: [25.5, 7, -30], yaw: -10, pitch: 4, fov: 20, frame: [82, 46.1], tall: { frame: [46, 68] } },
   up: { look: [23, 11.6, -14], yaw: -10, pitch: 5, fov: 20, frame: [46, 25.9], tall: { frame: [34, 50] } },
 };

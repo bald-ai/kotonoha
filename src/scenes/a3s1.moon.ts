@@ -18,7 +18,7 @@ import { Board, type Key } from './a3s1.board';
 import { FLOORY, type Crew } from './a3s1.crew';
 import { lumps, model, prop, snowbird, type Item, type Kind } from './a3s1.goods';
 import { HUT, type Land } from './a3s1.land';
-import { C, DOCK2, floorAt, FLOOR, LABEL, P, type Knob } from './a3s1.plan';
+import { C, DOCK2, floorAt, LABEL, P, type Knob } from './a3s1.plan';
 import { Ride } from './a3s1.ride';
 
 const WORDS: Record<Kind, string> = { toast: 'トースト', soup: 'スープ', ice: 'アイス' }, KINDS: readonly Kind[] = ['toast', 'soup', 'ice'], S = 1.2, BY = P.beru, GOLD: V3 = [0.95, 0.78, 0.40];
@@ -42,7 +42,7 @@ export class Moon {
     const { ctx } = m; this.ride = new Ride(m, m.car2, DOCK2.at, DOCK2.end, 24, land, false);
     this.board = new Board(m, m.car2, 'car2', false, (k) => this.press(k), () => !m.busy && this.inCar);
     this.litBeru = ctx.light([BY[0], BY[1] + 1.35, BY[2] + 0.1], { r: 1.5, color: '#ffb455', word: C.litFire }); this.litCar2 = ctx.light(m.car2.to3([1.5, 2.5, 0.1]), { r: 2.6, color: '#ffc676', word: C.litCar2 });
-    ctx.light([P.machine[0], P.machine[1] + 1.75, P.machine[2] + 0.9], { r: 2.3, color: '#ffb04e', word: C.litMachine }); ctx.light([HUT.window[0], HUT.window[1], HUT.window[2] + 0.35], { r: 1.0, color: '#ffc676', word: C.litHut });
+    for (const x of [-0.7, 0, 0.7]) ctx.light([P.machine[0] + x, P.machine[1] + 1.62, P.machine[2] + 0.95], { r: 1.25, color: '#ffa844', word: C.litMachine }); ctx.light([HUT.window[0], HUT.window[1], HUT.window[2] + 0.35], { r: 1.0, color: '#ffc676', word: C.litHut });
   }
   private get solved(): boolean { return this.m.is('soup'); }
   get inCar(): boolean { return this.m.is('round2') && Math.abs(this.m.her.pos.x - this.m.car2.pos.x) < 2.1; }
@@ -55,7 +55,7 @@ export class Moon {
     // the machine's words, as large as its windows allow; its buttons; what stands in the windows once somebody has asked for it
     const L = new LampLetters(ctx, 12), hue = { toast: '#ffd070', soup: '#ffb066', ice: '#9fd8e8' } as const; this.tray = [mx, my + 0.42 * S, mz + 0.62 * S];
     KINDS.forEach((k, i) => {
-      const f = mach.faces[`win${i}`], b = mach.at[`b${i}`]; this.lamps[k] = L.text(WORDS[k], { at: [f.at[0], my + 1.955 * S, mz + 0.60], size: k === 'toast' ? 0.142 : 0.162, gap: 1.03, word: C.machine, color: hue[k], lit: 0.55, tag: k });
+      const f = mach.faces[`win${i}`], b = mach.at[`b${i}`]; this.lamps[k] = L.text(WORDS[k], { at: [f.at[0], my + 1.955 * S, mz + 0.60], size: k === 'toast' ? 0.128 : 0.146, gap: 1.02, word: C.machine, color: hue[k], lit: 0.55, tag: k });
       const cap = new Geo(161); bigButton(cap, { word: C.machine, color: { toast: '#e8a84a', soup: '#cf5a38', ice: '#7fc4d4' }[k], line: 'use' }); const btn = ctx.prop(cap, { shadow: false, material: night.mat }); btn.position.set(b[0], b[1], b[2]); btn.scale.setScalar(S);
       const g = new Geo(162); model(g, k === 'ice' ? 'ice-' : `${k}+`); const w = (this.shown[k] = ctx.prop(g, { shadow: false })); w.position.set(f.at[0], f.at[1] - 0.22, f.at[2] + 0.03); w.scale.set(1.25, 1.25, 0.5); w.visible = false;
       ctx.interact({ id: `vend:${k}`, at: [b[0], b[1] + 0.12, b[2] + 0.1], r: 0.36, stand: [b[0], mz + 1.35], sign: WORDS[k], when: () => m.is('out') && !m.busy && !m.is('in2'), use: () => { void m.her.play('reach'); void ctx.tween(0.32, (t) => { btn.position.z = b[2] - 0.05 * Math.sin(t * Math.PI); }); return this.vend(k); } });
@@ -101,7 +101,7 @@ export class Moon {
     if (!m.is('out')) return;
     ctx.cam.floorY = P.top; ctx.cam.target = m.her; m.chika.place(RUB, -1.7); m.chika.flame = 1;
     if (m.is('go2')) { void this.leave(true); return; }
-    const w = ctx.app.where?.(ctx.id), c = m.car2, there = w ? w.x - c.pos.x : 9; if (m.is('in2') || (m.is('round2') && Math.abs(there) < 2.1)) { m.her.place(c.to3([Math.max(-1.6, Math.min(0.6, there)), FLOORY, 0.3]), 0.4); m.chika.place(c.to3([1.3, FLOORY, 0.12]), -0.6); ctx.cam.cut('cabin2'); } else ctx.cam.cut('moon');
+    const w = ctx.app.where?.(ctx.id), c = m.car2, there = w ? w.x - c.pos.x : 9; if (m.is('in2') || (m.is('round2') && Math.abs(there) < 2.1)) { m.her.place(c.to3([Math.max(-1.6, Math.min(0.6, there)), FLOORY, 0.3]), 0.4); m.chika.place(c.to3([1.3, FLOORY, 0.12]), -0.6); ctx.cam.cut('cabin2'); this.now = 'cabin2'; } else ctx.cam.cut('moon');
     const held = store.get('a3s1.hand'); if (typeof held === 'string' && held in this.items && !m.is('in2')) this.take(held as Item);
     if (this.solved && !m.is('round2')) void ctx.opened.then(() => this.after());
   }
@@ -176,7 +176,7 @@ export class Moon {
     const { m } = this, { ctx, beru, chika } = m; m.mark('soup'); m.busy = true;
     try {
       await ctx.cutscene(async () => {
-        void ctx.cam.play('beru', 1.6); beru.settle('stand'); void beru.play('sip'); audio.hush(1.6, 0.6); await ctx.wait(1.5); beru.flame = 0.45; audio.sfx('light', { pitch: -7 }); await ctx.wait(0.5);
+        this.now = 'beru'; void ctx.cam.play('beru', 1.6); beru.settle('stand'); void beru.play('sip'); audio.hush(1.6, 0.6); await ctx.wait(1.5); beru.flame = 0.45; audio.sfx('light', { pitch: -7 }); await ctx.wait(0.5);
         for (let i = 0; i < 5; i++) { audio.sfx('glass', { pitch: i * 3, gain: 0.5 }); ctx.cam.shake(0.03, 0.12); await ctx.wait(0.17); } audio.sfx('crack'); await ctx.wait(0.35); audio.sfx('crack', { pitch: 4 }); await ctx.wait(0.22);
         this.burst = 0; audio.sfx('pof'); audio.sfx('glass', { pitch: -5 }); ctx.cam.shake(0.10, 0.4); beru.flame = 1.35; audio.sfx('fire'); audio.cue('word'); this.icicle.visible = false; void beru.play('joy'); void chika.play('fall');
         void m.give('スープ', [BY[0], BY[1] + 0.8, BY[2]], { seconds: 1.8, reach: 9 }); m.lamp(C.litFire, true, [BY[0], BY[1] + 1.4, BY[2]]); void m.flood(C.beruHut, P.hut, 1.8, 7); m.lamp(C.litHut, true); m.confirm('スープ', 'beru'); await ctx.wait(1.9);
@@ -201,7 +201,7 @@ export class Moon {
 
   /** Nothing leaves without a walk around it. */
   private async after(): Promise<void> {
-    const { m } = this, { ctx, beru, chika } = m; void ctx.cam.play('moon', 2.2); void m.flood(C.car2, m.car2.to3([-2, 1, 0]), 2.4, 9); beru.hammer = true;
+    const { m } = this, { ctx, beru, chika } = m; this.now = 'east'; void ctx.cam.play('east', 2.4); void m.flood(C.car2, m.car2.to3([-2, 1, 0]), 2.4, 9); beru.hammer = true;
     for (const [z, n] of [[-1.95, 0], [-1.2, 4], [-0.35, 7]] as const) { await beru.walkTo([14.45, BY[1], z], { speed: 1.3 }); await beru.turnTo(Math.PI / 2); void beru.play('tock'); for (const d of [0.55, 0.85, 1.15]) audio.sfx('xylo', { pitch: n + 5, gain: 0.55, delay: d }); await ctx.wait(1.5); }
     void beru.play('listen'); await ctx.wait(1.9); void beru.play('nod'); beru.hammer = false; m.mark('round2'); audio.sfx('cabledoor'); void ctx.tween(0.7, (k) => m.car2.door('L', k), ease.back); this.opened();
     void beru.walkTo([13.55, BY[1], 0.6]).then(() => beru.turnTo(Math.PI / 2)).then(() => { void beru.play('salute'); }); // and somebody has helped herself to a toast
@@ -231,10 +231,10 @@ export class Moon {
       if (again) { her.place(c.to3([0.5, FLOORY, 0.3]), 1.2); chika.place(c.to3([1.3, FLOORY, 0.1]), 1.5); } f.body.nav = null; f.show(c.to3([0.95, FLOORY, 0.45]), 1.5); f.settle('sit'); m.board(c, [her, chika, f.body]); void her.walkTo(c.to3([0.95, FLOORY, -0.12])).then(() => her.turnTo(Math.PI / 2)); void chika.walkTo(c.to3([1.55, FLOORY, 0.12])).then(() => chika.turnTo(Math.PI / 2));
       this.ride.start(); audio.sfx('clank'); audio.loop('cablecar', 0.5); audio.loop('wind', 0.4); this.floor2.on = false; m.beru.play('salute' as never).catch(() => { /* he stays */ }); void ctx.cam.play('up', 3.4); await ctx.wait(9.5);
       ctx.cam.floorY = 0; const p = c.pos, far: V3 = [p.x + 30, p.y + 9, p.z - 26]; // three faces at a lit window, seen from out here in the dark. They stand on something
-      for (const [a, z, up] of [[her, 0.33, 0.44], [chika, -0.13, 0.44], [f.body, 0.10, 0.60]] as const) { a.stop(); a.pos.copy(c.to([a === f.body ? 1.70 : 1.60, FLOORY, z], v4)); a.yaw = Math.PI / 2; a.air = up; } f.settle('stand'); this.box.visible = true; ctx.cam.cut(this.ride.shot(ctx.cam.shots.faces, 0, 2.05));
+      m.lean = 0.3; for (const [a, z, up] of [[her, 0.31, 0.44], [chika, -0.13, 0.46], [f.body, 0.10, 0.62]] as const) { a.stop(); a.pos.copy(c.to([a === f.body ? 1.86 : 1.93, FLOORY, z], v4)); a.yaw = Math.PI / 2; a.air = up; } f.settle('stand'); this.box.visible = true; ctx.cam.cut(this.ride.shot(ctx.cam.shots.faces, 0, 2.1));
       void chika.play('eat'); her.lookAt(far); await ctx.wait(2.7); chika.settle('stand'); chika.lookAt(far); chika.gape = 0.5; audio.hush(1.8, 0.5); await ctx.wait(3.6); 
     }, { skip: true });
-    audio.loop('cablecar', 0); m.land(); for (const a of [her, chika, f.body]) a.air = 0; her.lookAt(null); await m.g.next();
+    audio.loop('cablecar', 0); m.land(); m.lean = 0; for (const a of [her, chika, f.body]) a.air = 0; her.lookAt(null); await m.g.next();
   }
   private help(): void { const { m } = this; if (!this.hot) { void this.turn(true); return; } if (this.hand !== 'soup+') { void this.vend('soup'); return; } void m.her.walkTo([BY[0] - 0.9, BY[1], BY[2] + 0.7] as never, { near: 0.2 }).then(() => this.give('beru')); }
 
@@ -242,20 +242,26 @@ export class Moon {
 
   update(dt: number): void {
     const { m } = this, { ctx, beru, chika } = m, c = m.car2; this.ride.update(dt); if (m.is('go2')) m.carry(); this.board.update(); this.hold();
-    const l = c.to3([1.5, 2.5, 0.1]); this.litCar2.move(l[0], l[1], l[2]); this.litBeru.move(beru.pos.x, beru.pos.y + 1.45, beru.pos.z + 0.1); this.litBeru.power = Math.min(1, beru.flame + 0.1);
-    if (this.counter.visible) { beru.body.point('handL', [0.205, 0.42, 0.10], v4); this.counter.position.copy(v4); this.counter.position.y -= 0.03; this.counter.rotation.y = beru.yaw; }
+    c.to(LAMP2, v4); this.litCar2.move(v4.x, v4.y, v4.z); this.litBeru.move(beru.pos.x, beru.pos.y + 1.45, beru.pos.z + 0.1); this.litBeru.power = Math.min(1, beru.flame + 0.1);
+    if (this.counter.visible) { beru.body.point('handL', PALM, v4); this.counter.position.copy(v4); this.counter.position.y -= 0.03; this.counter.rotation.y = beru.yaw; }
     if (this.box.visible) { c.to([1.62, FLOORY, 0.10], v4); this.box.position.copy(v4); this.box.rotation.z = c.swing; }
-    if (this.icicle.visible) { beru.body.point('head', [0, 1.165, 0.205], v4); this.icicle.position.copy(v4); }
+    if (this.icicle.visible) { beru.body.point('head', NOSE, v4); this.icicle.position.copy(v4); }
     if (this.hand === 'soup+' || this.hand === 'toast+') { this.steam -= dt; if (this.steam < 0) { this.steam = 1.3; const o = this.items[this.hand]; fx.smoke([o.position.x, o.position.y + 0.3, o.position.z], { size: 0.5, quiet: true }); } }
     if (this.burst >= 0) { this.burst += dt; const t = this.burst; for (let i = 0; i < this.lumpsAt.length; i++) { const p = this.lumpsAt[i], a = Math.atan2(p.at[0], p.at[2]), v = 2.2 + (i % 4) * 0.5, y = Math.max(-p.at[1] + 0.06, (2.6 + (i % 3) * 0.6) * t - 5.4 * t * t); this.lump(i, Math.max(0.0001, 0.62 * (1 - Math.max(0, t - 0.9) / 0.7)), Math.sin(a) * v * Math.min(t, 0.9), y, Math.cos(a) * v * Math.min(t, 0.9), t * (5 + i)); } this.ice.instanceMatrix.needsUpdate = true; if (t > 1.6) { this.burst = -1; this.ice.visible = false; } }
     if (!m.is('out') || m.busy) return;
+    this.look();
     if (!this.solved) {
       this.teeth -= dt; if (this.teeth < 0 && m.is('zero') && !ctx.app.input.locked) { this.teeth = 9.5; void beru.play('shiver'); [0, 0.35, 0.7].forEach((d) => audio.sfx('tick', { delay: d, gain: 0.35, pitch: 6 })); void m.say('beru', 'ス… ス… スー…', { romaji: 'su… su… suu…', hold: 0.8 }); }
       this.rub -= dt; if (this.rub < 0 && !chika.walking) { this.rub = 2.6; void chika.play('reach'); }
       return;
     }
-    if (this.inCar && !m.is('go2')) { if (ctx.cam.shot === ctx.cam.shots.moon) void ctx.cam.play('cabin2', 1.6); this.calling += dt; if (this.calling > 7) { this.calling = 0; void this.wants(); } } else if (m.is('round2') && ctx.cam.shot === ctx.cam.shots.cabin2) void ctx.cam.play('moon', 1.6);
+    if (this.inCar && !m.is('go2')) { this.calling += dt; if (this.calling > 7) { this.calling = 0; void this.wants(); } }
   }
+  /** Which picture belongs to where she stands. The wide one is for arriving and for walking back to the first car. */
+  private look(): void {
+    const { m } = this, c = m.ctx.cam, x = m.her.pos.x, want = this.inCar ? 'cabin2' : this.solved ? (x > 7.4 ? 'east' : 'moon') : x > (c.shot === c.shots.stage ? 6.6 : 7.5) && m.is('zero') ? 'stage' : 'moon'; if (this.now === want) return; this.now = want; void c.play(want, want === 'moon' ? 2.0 : 1.7);
+  }
+  private now = 'moon';
 }
 const prop2 = (ctx: Crew['ctx'], fn: (g: Geo) => void): Mesh => { const g = new Geo(170); fn(g); const m = ctx.prop(g, { shadow: false }); m.visible = false; return m; };
-void FLOOR; export type { V2 };
+const LAMP2: V3 = [1.5, 2.5, 0.1], PALM: V3 = [0.205, 0.42, 0.10], NOSE: V3 = [0, 1.165, 0.205];

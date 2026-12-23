@@ -43,6 +43,7 @@ export class Ride {
   stop(): void { if (this.want && !this.atEnd) this.sv += 0.10; this.want = 0; this.atEnd = false; }
   /** It wants to and must not: 20 cm, and back. */
   jerk(): void { this.push = 1; audio.sfx('clank'); this.sv += 0.055; }
+  /** Called at every boing. */ bumped: (n: number) => void = () => { /* set by the cabin */ };
   /** Fly through the cloud now. */
   cloud(): void { if (this.pass < 0) this.pass = 0; }
 
@@ -54,13 +55,13 @@ export class Ride {
     this.u = Math.min(1, this.u + (this.speed * dt) / len); this.place();
     let dx = 0; const acc = dt > 0 ? (this.speed - was) / dt : 0;
     if (this.u >= 1 && this.want && !this.atEnd) { this.atEnd = true; this.phase = 0; this.hits = 0; this.speed = 0; this.sv += 0.05; if (this.buffer) audio.sfx('boing', { pan: this.m.pan(car.pos.x) }); }
-    if (this.atEnd && this.buffer) { this.phase += dt * 1.75; const n = Math.floor(this.phase / Math.PI); if (n > this.hits) { this.hits = n; audio.sfx('boing', { pitch: n % 2 ? -2 : 0, gain: Math.max(0.35, 0.8 - n * 0.05), pan: this.m.pan(car.pos.x) }); this.sv += 0.030; } dx = -0.20 * Math.abs(Math.sin(this.phase)) ** 0.8; }
+    if (this.atEnd && this.buffer) { this.phase += dt * 1.75; const n = Math.floor(this.phase / Math.PI); if (n > this.hits) { this.hits = n; audio.sfx('boing', { pitch: n % 2 ? -2 : 0, gain: Math.max(0.35, 0.8 - n * 0.05), pan: this.m.pan(car.pos.x) }); this.sv += 0.030; this.bumped(n); } dx = -0.20 * Math.abs(Math.sin(this.phase)) ** 0.8; }
     if (this.push > 0) { this.push = Math.max(0, this.push - dt * 1.4); dx += 0.2 * Math.sin((1 - this.push) * Math.PI * 2.5) * this.push; }
     car.pos.x += dx;
     // a pendulum: it leans back when it starts, forward when it stops
     this.sv += (-this.swing * 2.6 - this.sv * 0.55 - acc * 0.42) * dt; this.swing += this.sv * dt; this.swing = Math.max(-0.05, Math.min(0.05, this.swing));
     car.swing = this.swing + 0.0035 * Math.sin(this.t * 0.8) * Math.min(1, this.speed * 2 + 0.25); car.gauge = this.speed / max; car.run += this.speed * dt + (this.atEnd ? 0 : 0);
-    const { wheel1, wheel2 } = this.land, turn = (this.want ? max : this.speed) * dt / 1.25; if (this.buffer && this.speed + this.want > 0) for (const w of [wheel1, wheel2]) if (w) w.rotation.z -= turn;
+    const { wheel1, wheel2 } = this.land, turn = (this.want ? max : this.speed) * dt / 1.25; if (this.buffer && this.speed + this.want > 0) { if (wheel1) wheel1.rotation.z -= turn; if (wheel2) wheel2.rotation.z -= turn; }
     car.settle2(); this.sweep(dt);
     const f = this.m.ctx.cam.floorY, { from: a, to: b } = this, v = this.speed / (3.2 * len); // the camera follows a little late: so it is told where the car will be then
     this.anchor.pos.set(car.pos.x - dx + this.lead + (b[0] - a[0]) * v, f + (car.pos.y - this.base + (b[1] - a[1]) * v) / 0.8, car.pos.z + (b[2] - a[2]) * v);

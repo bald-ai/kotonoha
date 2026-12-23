@@ -78,18 +78,19 @@ export class Crew {
   private readonly foot = new Vector3(); private readonly was = new Vector3();
   /** These people travel with this car from now on. */
   board(car: Car, who: readonly Actor[]): void {
-    this.ship = car; this.aboard = who.map((a) => ({ a, pts: (a as unknown as { path?: { pts: Float32Array } }).path?.pts ?? null })); car.to([0, FLOORY, 0], this.was);
+    this.ship = car; this.aboard = who.map((a) => ({ a, pts: (a as unknown as { path?: { pts: Float32Array } }).path?.pts ?? null })); car.to(FOOT, this.was);
     for (const { a } of this.aboard) a.nav = null;
     this.ctx.nav.pick = (o, d, _from, out) => this.pickFloor(o, d, out);
   }
   /** Back on solid ground: the floor plan holds again. */
   land(): void { delete (this.ctx.nav as Partial<typeof this.ctx.nav>).pick; for (const { a } of this.aboard) a.nav = this.ctx.nav; this.aboard = []; this.ship = null; }
+  /** Metres they may lean out over the edge of the floor: noses at a window. */ lean = 0;
   get travelling(): boolean { return this.ship !== null; }
   /** Once a frame, when the car has moved: its floor takes them along, also when it swings. */
   carry(): void {
-    const car = this.ship; if (!car) return; const f = car.to([0, FLOORY, 0], this.foot), w = this.was, dx = f.x - w.x, dz = f.z - w.z, tilt = Math.sin(car.swing); w.copy(f);
-    for (const { a, pts } of this.aboard) {
-      const p = a.pos, x = Math.min(FLOOR.x1, Math.max(FLOOR.x0, p.x + dx - f.x)), z = Math.min(FLOOR.z1, Math.max(FLOOR.z0 - 0.5, p.z + dz - f.z)); p.set(f.x + x, f.y + x * tilt, f.z + z);
+    const car = this.ship; if (!car) return; const f = car.to(FOOT, this.foot), w = this.was, dx = f.x - w.x, dz = f.z - w.z, tilt = Math.sin(car.swing); w.copy(f);
+    for (let k = 0; k < this.aboard.length; k++) {
+      const { a, pts } = this.aboard[k], p = a.pos, x = Math.min(FLOOR.x1 + this.lean, Math.max(FLOOR.x0, p.x + dx - f.x)), z = Math.min(FLOOR.z1, Math.max(FLOOR.z0 - 0.5, p.z + dz - f.z)); p.set(f.x + x, f.y + x * tilt, f.z + z);
       if (pts) for (let i = 0; i < 24; i += 3) { pts[i] += dx; pts[i + 1] = p.y; pts[i + 2] += dz; }
     }
   }
@@ -101,5 +102,6 @@ export class Crew {
 }
 /** Height of the car's floor over its own origin. */
 export const FLOORY = 0.12;
+const FOOT: V3 = [0, FLOORY, 0];
 export const flat = (p: V3): V2 => [p[0], p[2]];
 export { C };
