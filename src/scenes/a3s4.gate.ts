@@ -29,7 +29,7 @@ export class Gate {
     });
     this.bar = ctx.nav.block([byArch(-2.4, 0.45), byArch(2.4, 0.45), byArch(2.4, -0.45), byArch(-2.4, -0.45)].map((p) => [p[0], p[2]] as const), { on: !this.open });
     g.hint({ id: 'arch', about: { verb: 'read', needs: 'the first word she drove with has the ト, the signpost has the マ; there is snow, a fir, lights', funny: 'the arch says "kurisurasu" and spits the lamp out' }, open: () => this.ready, look: () => ({ at: this.home(1), thing: 'three lamps in the snow' }),
-      think: () => ({ a: [P.post[0], 1.3, P.post[2]], aName: 'signpost', b: onArch(GATE.gap, 1.6, 0.6), bName: 'dark lamp over the way in' }), show: () => this.put(2) });
+      think: () => ({ a: [P.post[0], 1.3, P.post[2]], aName: 'signpost', b: onArch(GATE.gap, 1.6, 0.6), bName: 'dark lamp over the entrance' }), show: () => this.put(2) });
   }
   private async put(i: number): Promise<void> {
     if (!this.ready) return; const m = this.m, { ctx } = m, l = this.loose[i], c = LOOSE[i], arch = this.opening.arch, home = this.home(i), yaw0 = l.yaw, lean0 = l.lean; this.busy = true;

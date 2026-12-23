@@ -249,7 +249,7 @@ export class Opening {
   ring(): void {
     const m = this.m, { ctx } = m, head = { pos: m.chika.pos, lift: 0.84 };
     m.g.ring({ id: 'chika', at: head, drawn: false, r: 0.36, fixed: ['人'], layout: 'tb', stand: v2(byArch(2.7, 3.6)), thing: 'dark girl with the cap', wants: ['火'], when: () => !m.is('lit'),
-      clue: { at: head, name: 'dark head' }, about: { verb: 'give', needs: 'a lamp without a fire; 火 from the shrine; signs can be put on people', kanji: '火 on 人 makes 光, light', funny: '木 lets her snore louder, 山 makes her a hermit' },
+      about: { verb: 'give', needs: 'a lamp without a fire; 火 from the shrine; signs can be put on people', kanji: '火 on 人 makes 光, light', funny: '木 lets her snore louder, 山 makes her a hermit' },
       makes: { 光: () => this.wake(), 兄: async () => { void m.say('chika', 'ダメ！', { act: 'shake' }); await ctx.wait(1.2); } },
       signs: { 木: async () => { audio.sfx('snore'); void m.chika.play('sigh'); await ctx.wait(1.6); }, 山: async () => { const y = m.chika.pos.y; await ctx.tween(2.6, (k) => { m.chika.pos.y = y + Math.sin(k * Math.PI) * 0.22; }); m.chika.pos.y = y; }, 水: async () => { audio.sfx('splash'); void m.chika.play('shiver'); await ctx.wait(1.4); } } });
   }

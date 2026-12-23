@@ -66,7 +66,7 @@ export class Name {
     const q = new Geo(173); q.plate([[0, 0], [-0.055, 0], [-0.03, 0.03], [-0.012, 0.045], [0, 0.07]], 0.010, { color: '#5a3416', kind: 'paper', word: 63, line: 'thin' }); this.edge = ctx.prop(q, { shadow: false }); this.paper.add(this.edge); this.edge.position.set(0.106, -0.151, 0.001); this.edge.scale.setScalar(0.001);
     // ── snow that has come down over the way to the summit
     const w = new Geo(174); w.paint({ word: C.stairs, kind: 'snow', color: '#f7f8f4' }); w.ico(1.9, 3, { line: 'normal' }).noise(0.35, 0.9, 4).scale(1.05, 0.92, 0.62).move(0.1, 0.55, 0.35); w.ico(1.2, 3).noise(0.25, 1.1, 7).scale(1, 0.75, 0.7).move(-1.0, 0.2, 0.9); w.ico(1.0, 2).noise(0.2, 1.2, 9).scale(1.1, 0.7, 0.8).move(1.25, 0.15, 0.95); this.curtain = ctx.prop(w, { shadow: false }); this.curtain.position.set(...P.stairs); this.curtain.rotation.y = -0.2;
-    ctx.interact({ id: 'stairs', at: toWorld(P.stairs, -0.2, [0.3, 1.2, -0.6]), r: 1.3, stand: [P.stairs[0] - 0.1, P.stairs[2] + 1.35], label: 'Up', when: () => m.is('stairs') && !this.busy, use: () => this.leave() });
+    ctx.interact({ id: 'stairs', at: toWorld(P.stairs, -0.2, [0.3, 1.2, -0.6]), r: 1.3, stand: [P.stairs[0] - 0.1, P.stairs[2] + 1.35], label: 'Up the stairs', when: () => m.is('stairs') && !this.busy, use: () => this.leave() });
     this.mark(); this.warmth();
   }
 
@@ -86,7 +86,7 @@ export class Name {
 
   private mark(): void {
     const { ctx, g } = this.m, m = this.m;
-    g.ring({ id: 'badge', at: { pos: this.hollow }, fixed: ['夕'], layout: 'tb', drawn: false, r: 0.15, thing: 'empty half of the mark on your badge', wants: ['口'], when: () => m.is('ask') && !m.is('mark') && !this.busy, clue: { at: { pos: m.chika.pos, lift: 0.5 }, name: 'badge of the girl with the cap' },
+    g.ring({ id: 'badge', at: { pos: this.hollow }, fixed: ['夕'], layout: 'tb', drawn: false, r: 0.15, thing: 'empty half of your badge', wants: ['口'], when: () => m.is('ask') && !m.is('mark') && !this.busy, clue: { at: { pos: m.chika.pos, lift: 0.5 }, name: 'badge of the girl' },
       about: { verb: 'complete a sign', needs: 'everybody else wears the whole mark; 夕 evening, 口 mouth', kanji: '夕 over 口 is 名, name: in the dark you say it', funny: 'the badge shakes its head' },
       makes: { 名: async () => { await ctx.cutscene(() => this.whole()); } }, other: async () => { await ctx.tween(0.9, (k) => { this.badge.rotation.z = Math.sin(k * 20) * 0.10 * (1 - k); }); return true; } });
     g.leaf({ sign: '口', at: [SPOT[0] - 1.05, 0.42, SPOT[1] + 0.55], when: () => m.is('ask') && !m.is('mark') && !game.bag.has('口') });
@@ -140,7 +140,7 @@ export class Name {
     hot('fire', [P.fire[0], 1.0, P.fire[2]], 0.6, { stand: [P.fire[0] - 0.9, P.fire[2] + 0.8] }); hot('moka', onMoka([-0.4, 1.4, 0.9]), 0.8, { near: 1.6 }); hot('chika', { pos: m.chika.pos }, 0.4, { lift: 0.85, near: 0.9 }); hot('tree', [0, 1.7, -3.2], 1.0, { stand: [-1.0, -1.1] });
     for (const id of ['kidA', 'kidB', 'kidC', 'she', 'he', 'big', 'girl', 'boy', 'seller', 'taro', 'snowman'] as const) ctx.interact({ id: `ask:${id}`, at: { pos: m.cast[id].pos }, lift: Math.min(1.3, m.cast[id].top * 0.6), r: Math.max(0.34, 0.34 * m.cast[id].scale), near: id === 'seller' ? 2.4 : 1.1, priority: 0.4, when: () => this.holding, use: () => this.ask(id) });
     ctx.interact({ id: 'warm:noel', at: { pos: m.cast.noel.pos }, lift: 0.3, r: 0.4, near: 0.9, priority: 0.9, when: () => this.holding, use: () => this.name() });
-    g.hint({ id: 'envelope', about: { verb: 'warm', needs: 'blank slips that bloomed over the fire; the envelope smells of oranges; a gentle flame', funny: 'a brown edge, ダメ！' }, open: () => (m.is('mark') && !m.is('name') && !this.busy), look: () => (m.is('bag') ? { at: { pos: m.cast.noel.pos, lift: 0.4 }, thing: 'smallest lamp' } : { at: { pos: m.her.pos, lift: 0.5 }, thing: 'bag' }), lines: ['hint.orange', 'hint.orange', null],
+    g.hint({ id: 'envelope', about: { verb: 'warm', needs: 'blank slips that bloomed over the fire; the envelope smells of oranges; a gentle flame', funny: 'a brown edge, ダメ！' }, open: () => (m.is('mark') && !m.is('name') && !this.busy), look: () => (m.is('bag') ? { at: { pos: m.cast.noel.pos, lift: 0.4 }, thing: 'smallest lamp' } : { at: { pos: m.her.pos, lift: 0.5 }, thing: 'bag' }), get lines() { return m.is('bag') ? (['hint.orange', 'hint.warm', 'hint.noel'] as const) : (['hint.orange', 'hint.snore', 'hint.wake'] as const); },
       act: async (step) => { const n = m.cast.noel; if (!m.is('bag')) { audio.sfx('snore', { pitch: 7, gain: 0.5 }); return; } if (step === 1) { await n.turnTo(m.her); } else { void n.play('puff'); await ctx.tween(2.2, (k) => { n.flame = 1 + Math.sin(k * Math.PI) * 0.8; }); } }, show: async () => { if (!m.is('bag')) { await this.open(); return; } await m.goTo([m.cast.noel.pos.x - 0.5, 0, m.cast.noel.pos.z + 0.8]); await this.name(); } });
   }
   /** The bag. In it an envelope, in it a fox, fast asleep. */

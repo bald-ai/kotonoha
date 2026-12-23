@@ -63,7 +63,7 @@ export class Cabin {
     this.ring();
     // the rabbit in the moon has heard that
     ctx.interact({ id: 'moon', at: P.moon, r: P.moonR, remote: true, quiet: true, priority: -0.8, when: () => m.is('night') && !m.busy && !this.hopping, use: () => this.rabbit() });
-    m.g.hint({ id: 'car', about: { verb: 'press and watch', needs: 'Chika points at the thing and says what it is; the letters light with her voice', kanji: '開 and 閉 under the paper', funny: 'the flash in her face; snow on the fox' }, open: () => m.is('badge') && !m.is('out') && !m.busy && this.need !== null, look: () => ({ at: { pos: m.chika.pos, lift: 0.7 }, thing: 'conductor' }), think: () => null, show: () => this.help() });
+    m.g.hint({ id: 'car', about: { verb: 'press and watch', needs: 'Chika points at the thing and says what it is; the letters light with her voice', kanji: '開 and 閉 under the paper', funny: 'the flash in her face; snow on the fox' }, open: () => m.is('badge') && !m.is('out') && !m.busy && this.need !== null, look: () => ({ at: { pos: m.chika.pos, lift: 0.7 }, thing: 'girl with the cap' }), think: () => null, show: () => this.help() });
     void car;
   }
   private readonly veilAt = { x: 0, y: 0, z: 0, w: 0 };
@@ -206,8 +206,8 @@ export class Cabin {
 
   private ring(): void {
     const { m } = this, { ctx, chika } = m, head = { pos: chika.pos, lift: 0.88 }, up = (): V3 => [chika.pos.x, chika.pos.y + 1.0, chika.pos.z];
-    m.g.ring({ id: 'chika', at: head, drawn: false, r: 0.36, fixed: ['人'], layout: 'tb', stand: flat(m.car.to3([0.42, 0, 0.42])), thing: 'dark conductor', wants: ['火'], when: () => !m.is('lit') && !m.busy,
-      clue: { at: head, name: 'dark head' }, about: { verb: 'give', needs: 'a head like a lamp, without a fire; 火 from the shrine; a sign can be put on a person', kanji: '火 on 人 makes 光, light', funny: '木 lets her snore under a pine, 山 makes her a hermit, 口 a big brother' },
+    m.g.ring({ id: 'chika', at: head, drawn: false, r: 0.36, fixed: ['人'], layout: 'tb', stand: flat(m.car.to3([0.42, 0, 0.42])), thing: 'dark girl with the cap', wants: ['火'], when: () => !m.is('lit') && !m.busy,
+      about: { verb: 'give', needs: 'a head like a lamp, without a fire; 火 from the shrine; a sign can be put on a person', kanji: '火 on 人 makes 光, light', funny: '木 lets her snore under a pine, 山 makes her a hermit, 口 a big brother' },
       makes: { 光: () => this.wake(), 兄: () => this.near(async () => { // the big brother: he disapproves, in his sleep
         const o = this.stache; o.visible = true; audio.sfx('pop', { pitch: -4 }); await ctx.tween(0.35, (k) => { this.wear(o, 0.665); o.scale.setScalar(Math.max(0.01, k)); }, ease.back); audio.sfx('buzz', { gain: 0.3 }); void chika.play('shake'); void m.say('chika', 'ch.no'); await ctx.tween(2.0, (k) => { this.wear(o, 0.665); o.rotation.z = Math.sin(k * 40) * 0.06; }, ease.linear);
         await ctx.tween(0.25, (k) => { this.wear(o, 0.665); o.scale.setScalar(Math.max(0.01, 1 - k)); }); o.visible = false;
