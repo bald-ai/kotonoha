@@ -76,7 +76,9 @@ export interface Tree {
 export async function tree(ctx: SceneCtx, word: number): Promise<Tree> {
   // Dead wood is plain black ink in every state. As she brushes, life runs into it stroke by stroke: bark, and a thread of light along its edge.
   const alive = { value: new Float32Array(4) }, grow = { value: 0 }, twig = { value: 0 };
-  const BARK = `C = mix(C, mix(vec3(.40, .26, .21), vec3(.66, .47, .35), smoothstep(.42, .70, texture(uPaperT, vec2(uv.x * 1.2 + W.y * .05, fract(uv.y) * 1.3)).a)), al);`;
+  // dead: ink that ran dry in streaks, no colour at all. alive: bark
+  const BARK = `{ float g = texture(uPaperT, vec2(uv.x * 1.2 + W.y * .05, fract(uv.y) * 1.3)).a, g2 = texture(uPaperT, vec2(uv.x * 2.6 + .3, fract(uv.y) * .7 + W.y * .02)).a;
+    C = mix(mix(vec3(.105, .10, .11), vec3(.42, .405, .41), smoothstep(.52, .80, g) * .75 + smoothstep(.62, .85, g2) * .35), mix(vec3(.40, .26, .21), vec3(.66, .47, .35), smoothstep(.42, .70, g)), al); }`;
   const wood = (n: number) => ctx.own(worldMaterial({
     uniforms: { uAlive: alive, uGrown: grow }, head: 'uniform float uAlive[4]; uniform float uGrown;', // uv: along the stroke 0..1, across + what the bark gives
     vert: `wp -= n * (floor(uv.y) * .01 - .2) * uGrown; ${STRETCH[n] ? `{ float q = ${n === 0 ? 'abs(uv.x * 2. - 1.)' : 'uv.x'}; wp.y += uGrown * ${STRETCH[n].toFixed(2)} * q * q; }` : ''}`, surface: `float al = uAlive[${n}]; ${BARK}`,

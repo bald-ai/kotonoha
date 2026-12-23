@@ -38,7 +38,7 @@ export async function props(ctx: SceneCtx, W: { yama: number; kawa: number; ki: 
   await ctx.breathe();
   bridge(S, g, W.ki); await ctx.breathe();
   // stones to walk on: to the second view, and a few forgotten ones to a third that nobody mentions
-  steppingStones(g, [[-8.7, 5.4], [-9.0, 3.6], [-8.7, 1.4], [-8.0, -0.9], [-7.6, -2.5]], ground, { size: 0.52, gap: 0.78, word: W.yama, seed: 4, proud: 0.04 });
+  steppingStones(g, [[-8.7, 5.4], [-9.0, 3.6], [-8.7, 1.4], [-8.0, -0.9], [-7.6, -2.5]], ground, { size: 0.72, gap: 1.5, word: W.yama, seed: 4, proud: 0.04 });
   steppingStones(g, [[-16.6, 3.4], [-17.1, 0.4], [-16.9, -2.8], [-17.0, -6.2]], ground, { size: 0.42, gap: 1.75, word: W.yama, seed: 9, proud: 0.02 });
   lookingStone(S, g, 'S', [SECRET.at[0], ground(SECRET.at[0], SECRET.at[2]), SECRET.at[2]], W.yama, 0.56, true);
   dolmen(g, W.yama); await ctx.breathe();
