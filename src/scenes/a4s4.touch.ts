@@ -19,12 +19,11 @@ export class Touch {
   /** The pointer's shape: the open hand of the asking, or a finger over what can be touched. */
   cursor: '' | 'open' = '';
   constructor(readonly ctx: SceneCtx) {
-    const offs: (() => void)[] = [], w = window, on = <K extends keyof WindowEventMap>(k: K, f: (e: WindowEventMap[K]) => void): void => { w.addEventListener(k, f, { passive: true }); offs.push(() => w.removeEventListener(k, f)); };
-    const mine = (e: Event): boolean => !(e.target instanceof Element && e.target.closest('button,a,input,textarea,[data-k]'));
-    on('pointermove', (e) => { this.x = e.clientX; this.y = e.clientY; });
-    on('pointerdown', (e) => { if (!mine(e) || e.button > 0) return; this.x = e.clientX; this.y = e.clientY; if (e.pointerType === 'touch') { this.px = this.x; this.py = this.y; } this.down = true; this.last = this.t; this.hit(this.x, this.y); });
-    on('pointerup', () => { this.down = false; this.last = this.t; }); on('pointercancel', () => { this.down = false; }); on('blur', () => { this.down = this.key = false; });
-    on('keydown', (e) => { if (!/^(Space|Enter|NumpadEnter|KeyE)$/.test(e.code) || e.altKey || e.ctrlKey || e.metaKey) return; if (document.activeElement instanceof HTMLButtonElement) return; this.last = this.t; if (e.code === 'Space' || e.code === 'KeyE') this.key = true; if (!e.repeat) this.press(); });
+    const offs: (() => void)[] = [], cv = ctx.app.canvas, on = <K extends keyof WindowEventMap>(k: K, f: (e: WindowEventMap[K]) => void, t: Window | HTMLElement = window): void => { t.addEventListener(k, f as EventListener, { passive: true }); offs.push(() => t.removeEventListener(k, f as EventListener)); };
+    on('pointermove', (e) => { this.x = e.clientX; this.y = e.clientY; }, cv);
+    on('pointerdown', (e) => { if (e.button > 0) return; this.x = e.clientX; this.y = e.clientY; if (e.pointerType === 'touch') { this.px = this.x; this.py = this.y; } this.down = true; this.last = this.t; this.hit(this.x, this.y); }, cv);
+    const up = (): void => { if (this.down) { this.down = false; this.last = this.t; } }; on('pointerup', up); on('pointerup', up, cv); on('pointercancel', up); on('pointercancel', up, cv); on('blur', () => { this.down = this.key = false; });
+    on('keydown', (e) => { if (!/^(Space|Enter|NumpadEnter|KeyE)$/.test(e.code) || e.altKey || e.ctrlKey || e.metaKey) return; if (typeof HTMLButtonElement !== 'undefined' && document.activeElement instanceof HTMLButtonElement) return; this.last = this.t; if (e.code === 'Space' || e.code === 'KeyE') this.key = true; if (!e.repeat) this.press(); });
     on('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyE') this.key = false; });
     ctx.onUpdate((dt) => this.update(dt)); ctx.own({ dispose: () => { for (const f of offs) f(); this.paint(''); } });
   }

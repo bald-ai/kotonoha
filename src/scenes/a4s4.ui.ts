@@ -22,7 +22,7 @@ const CSS = `
 .fin-card b{display:block;font-weight:400;font-style:italic;color:#77543c}.fin-card i{display:block;font-style:normal}.fin-card u{display:block;text-decoration:none;font-size:.78em;color:#8d8379}
 `;
 let styled = false;
-function sheet(): void { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
+function sheet(): void { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head?.append(s); }
 
 export class Overlay {
   private cap: HTMLElement | null = null; private card_: HTMLElement | null = null; private stop: (() => void) | null = null; private shown = '';

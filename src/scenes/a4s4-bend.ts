@@ -16,9 +16,8 @@ import { stage, type Stage } from '../game';
 import { str } from '../game/strings';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink/atlas';
-import { CH_ALWAYS, lerp, noise2, rng, smoothstep, type Geo, type V3 } from '../kit/geo';
+import { CH_ALWAYS, circle, hash3, lerp, noise2, rng, smoothstep, type Geo, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
-import { lookingStone } from './a1s1.props';
 import { gift } from './a4s4.gift';
 import { layoutLetter } from './a4s4.layout';
 import { Snow } from './a4s4.night';
@@ -61,7 +60,11 @@ class Bend {
     const { ctx } = this, snow = ctx.own(snowMaterial()), sky = ctx.geo(1), g = ctx.geo(2), k = ctx.geo(3), w = ctx.geo(4), SNOW = '#f4f7fd';
     sky.sheet(10, 1, (u, v) => { const a = (u - 0.5) * 1.6; return [Math.sin(a) * 150, -30 + v * 130, 4 - Math.cos(a) * 150]; }, { kind: 'sky', id: 0 }); ctx.add(sky, { material: ctx.own(skyMaterial()), shadow: false }).frustumCulled = false;
     g.sheet(60, 44, (u, v) => { const z = lerp(4.4, -16, Math.pow(v, 1.25)), x = (u - 0.5) * lerp(9, 34, v); return [x, ground(x, z), z]; }, { kind: 'snow', color: SNOW, line: 'thin' }); ctx.add(g, { material: snow });
-    lookingStone(k, this.signs, [STONE[0], ground(STONE[0], STONE[2]) + 0.03, STONE[2]], 0, 0.52);
+    { // the flat stone of the first minute: a person is cut into it
+      const y = ground(STONE[0], STONE[2]) + 0.03, R = 0.52, rim = circle(R, 18).map(([x, z], i) => { const q = 1 + 0.10 * (hash3(i, 1, 2, 7) - 0.5); return [x * q, z * q] as const; });
+      k.extrude(rim, 0.17, { bevel: 0.035, color: '#d3cdc0', kind: 'stone', crease: 30 }).move(STONE[0], y - 0.05, STONE[2]); k.extrude(rim.map(([x, z]) => [x * 0.86, z * 0.86] as const), 0.012, { color: '#38435f', kind: 'stone' }).move(STONE[0], y + 0.115, STONE[2]);
+      this.signs.add('人', { position: [STONE[0], y + 0.136, STONE[2] - 0.08], size: 0.54, rotation: [-Math.SQRT1_2, 0, 0, Math.SQRT1_2], style: 'paint', color: [0.93, 0.74, 0.34] });
+    }
     // the first milestone, with its pillow of snow; the sign on it has flown away that night
     const m: V3 = [-1.62, ground(-1.62, -1.15) - 0.06, -1.15]; k.plate([[-0.26, 0], [0.26, 0], [0.25, 0.74], [0.18, 0.90], [0, 0.97], [-0.18, 0.89], [-0.25, 0.74]], 0.22, { color: '#4a4d52', kind: 'stone', bevel: 0.04 }).jitter(0.01).rotY(0.16).move(...m);
     const pillow = (x: number, y: number, z: number, a: number, b: number, c: number): void => { w.sphere(0.5, { seg: 12, kind: 'snow', color: SNOW }).warp((p) => { if (p[1] < 0) p[1] = 0; }).scale(a, b * 2, c).move(x, y, z); }; pillow(m[0], m[1] + 0.86, m[2], 0.52, 0.13, 0.32); pillow(STONE[0] - 0.34, ground(STONE[0], STONE[2]) + 0.12, STONE[2] - 0.20, 0.36, 0.07, 0.26); pillow(1.9, ground(1.9, -1.7) - 0.02, -1.7, 1.1, 0.30, 0.8);
