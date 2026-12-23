@@ -33,7 +33,7 @@ async function run(app: App, game: Game, ui: FrontUi, later: boolean, up: () => 
     if (app.ctx?.id === id) free = app.input.lock('title'); else { const there = new Promise<void>((r) => { bus.once('scene:ready', () => r()); }); going = app.go(id, undefined, { backdrop: true }); await Promise.race([there, going]); }
     const choice = ui.cover({ extras: home && has(LETTER) }); up();
     const c = await choice;
-    free?.(); await app.settled;
+    free?.(); app.hasten(); await app.settled;
     if (!('go' in c) || c.go !== 'begin') await going; // another place: only when this one has opened
     if ('visit' in c) await game.visit(c.visit);
     else if (c.go === 'fresh') await game.begin(true);

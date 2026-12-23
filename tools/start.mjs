@@ -3,6 +3,7 @@
 // The clock on this machine says nothing (twelve people share two cores), processor time does.
 //
 //   node tools/start.mjs                    production build, 1280x720, the cover as she sees it the first time
+//   node tools/start.mjs --after 20         and what goes on in the twenty seconds behind the title, by thread
 //   node tools/start.mjs --who              where the main thread spends it (readable build, sampled)
 //   node tools/start.mjs --file x.html --size 1920x1080 --hash 'scene=a1s1' --runs 3 --no-build
 import fs from 'node:fs';
@@ -33,10 +34,12 @@ for (let run = 0; run < Number(o.runs ?? 1); run++) {
   const c1 = await cpu(), times = await page.evaluate(() => __k.app.times), frames = await page.evaluate(() => __k.app.frames), there = await page.evaluate(() => Math.round(globalThis.__there));
   const cdp = await ctx.newCDPSession(page); await cdp.send('Performance.enable', { timeDomain: 'threadTicks' }); const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]));
   // the same by thread, from outside: the software card's own threads tell no tool what they do
-  const threads = {}; for (const p of (await root_.send('SystemInfo.getProcessInfo')).processInfo) if (p.type !== 'browser') for (const t of fs.readdirSync(`/proc/${p.id}/task`)) { try { const q = fs.readFileSync(`/proc/${p.id}/task/${t}/stat`, 'utf8'), name = /\((.*)\)/.exec(q)[1].replace(/[\d/#-]+$/, ''), f = q.slice(q.lastIndexOf(')') + 2).split(' '), ms = (Number(f[11]) + Number(f[12])) * 10, k = `${p.type} ${name}`; threads[k] = (threads[k] ?? 0) + ms; } catch { /* it has ended */ } }
+  const byThread = async () => { const threads = {}; for (const p of (await root_.send('SystemInfo.getProcessInfo')).processInfo) if (p.type !== 'browser') for (const t of fs.readdirSync(`/proc/${p.id}/task`)) { try { const q = fs.readFileSync(`/proc/${p.id}/task/${t}/stat`, 'utf8'), name = /\((.*)\)/.exec(q)[1].replace(/[\d/#-]+$/, ''), f = q.slice(q.lastIndexOf(')') + 2).split(' '), ms = (Number(f[11]) + Number(f[12])) * 10, k = `${p.type} ${name}`; threads[k] = (threads[k] ?? 0) + ms; } catch { /* it has ended */ } } return threads; }, threads = await byThread();
   const d = Object.fromEntries(Object.keys(c1).map((k) => [k, Math.round(c1[k] - (c0[k] ?? 0))])); all.push(d);
   console.log(`${path.basename(file)} ${w}x${h}: processor ms until the cover can be clicked: ${Object.entries(d).map(([k, v]) => `${k} ${v}`).join(' · ')}   (clock ${there} ms, ${frames} frames, load ${os.loadavg()[0].toFixed(0)}; heap ${(m.JSHeapUsedSize / 1e6).toFixed(0)} MB)`);
   console.log('  by thread: ' + Object.entries(threads).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${v}`).join(' · '));
+  // --after 20: and what goes on behind the title in the next twenty seconds (the rest of the place, the sound workshop, jokes, rehearsals)
+  if (o.after) { await page.waitForTimeout(Number(o.after) * 1000); const later = await byThread(); console.log(`  the ${o.after} s after that: ` + Object.entries(later).map(([k, v]) => [k, v - (threads[k] ?? 0)]).filter(([, v]) => v > 20).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${v}`).join(' · ') + `   ${await page.evaluate(() => __k.app.times.map(([k, t]) => `${k} ${t}`).join(' · '))}   ${JSON.stringify(await page.evaluate(() => __k.state().fx))}`); }
   console.log('  ' + times.map(([k, t]) => `${k} ${t}`).join(' · ')); if (said.length) console.log('  ' + said.slice(0, 5).join('\n  '));
   if (o.who || o.trace) {
     const done = new Promise((r) => { root_.once('Tracing.tracingComplete', r); }); await root_.send('Tracing.end'); await done;

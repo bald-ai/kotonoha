@@ -178,7 +178,7 @@ export class App {
   private buildBudget = 10;
   /** Lets the page breathe while something is being prepared: until the next picture, or, while the ink covers everything and nothing on the screen can move, only for a moment. */
   private turn(): Promise<void> {
-    if (!params.manual && (!this.shown || (this.cover >= 1 && this.coveredAt > 0))) return macro().then(() => { this.sliceStart = performance.now(); });
+    if (!params.manual && (this.wanted || !this.shown || (this.cover >= 1 && this.coveredAt > 0))) return macro().then(() => { this.sliceStart = performance.now(); });
     return this.nextFrame();
   }
   /** See SceneCtx.breathe(). */
@@ -565,16 +565,20 @@ export class App {
     if (!first) for (const end = performance.now() + (this.practised < 900 ? 120 : 60); this.practice > 0 && performance.now() < end; ) { this.drill(12); await this.turn(); }
     this.practiceEnd = performance.now() + 30000; // in idle moments only: it takes a second of work in all
     this.mark('scene warm');
-    if (first) void this.settle(c, rest); else this.settledNow();
+    if (first) void this.settle(c, rest); else { this.through = true; this.settledNow(); }
   }
   /** The cover is up: now, a little per frame, what is not in the first picture. */
   private async settle(c: SceneCtx, rest: Mesh[]): Promise<void> {
     const lean = this.pipe.lean; await c.opened; lean.compile(this.common); this.pipe.compileRest(); for (const m of [MAT.world, MAT.worldDepth, ...MAT.puppet]) lean.compileMaterial(m); for (const m of rest) lean.compileMaterial(m.material as RawShaderMaterial);
-    while (!lean.compiled()) await this.nextFrame();
-    let n = 0; for (const m of rest) { n += 4000 + lean.upload1(m); if (n > 24000) { n = 0; await this.nextFrame(); } }
+    const pause = (): Promise<void> => (this.wanted ? macro() : this.nextFrame());
+    while (!lean.compiled()) await pause();
+    let n = 0; for (const m of rest) { n += 4000 + lean.upload1(m); if (n > 24000) { n = 0; await pause(); } }
     for (const job of c.rest.splice(0)) { if (c.gone) break; await job(); }
-    this.hurried = false; this.mark('settled'); this.settledNow();
+    this.hurried = this.wanted = false; this.through = true; this.mark('settled'); this.settledNow();
   }
+  /** She has pressed start: what is left of settling does not wait for pictures any more (a computer without a graphics card shows one in two seconds). */
+  hasten(): void { this.wanted = !this.through; }
+  private wanted = false; private through = false;
   /** The first picture is a close view (SceneCtx.only), and what lies behind it is not ready yet: no shadow of it either. */
   private hurried = false;
   private settledNow: () => void = () => {}; // (before the promise: a field that is only declared would be emptied again)

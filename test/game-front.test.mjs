@@ -7,7 +7,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 /** An app and a game that only write down what is asked of them. */
 function world(have, climb, where) {
   const log = [], app = {
-    sceneIds: have, ctx: null, locks: 0, waiting: false,
+    sceneIds: have, ctx: null, locks: 0, waiting: false, hasten() {}, settled: Promise.resolve(),
     input: { lock: () => { app.locks++; return () => { app.locks--; }; } },
     go: async (id, _s, how = {}) => { log.push(`go ${id}${how.backdrop ? ' behind the cover' : ''}`); app.ctx = { id }; app.waiting = !!how.backdrop; },
     begin: () => { if (app.waiting) { app.waiting = false; log.push('begin'); } },
