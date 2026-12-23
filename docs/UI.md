@@ -37,7 +37,9 @@ game.ui.caption('…')  /  caption(['first', 'second'])  /  caption(null)       
 bus.emit('picture', { id: 'nagi' })                           // keeps a small print of the picture on screen for the notebook (ids: game.pictures())
 ```
 
-- Anchors are a point `[x, y, z]` or `{ pos: Vector3, lift }`; pins follow them once per frame without reading layout.
+- Anchors are a point `[x, y, z]` or `{ pos: Vector3, lift }`; pins follow them once per frame without reading layout. They stay inside the picture, clear of the
+  marks, of whatever lies along the lower edge (narrator, fan, sentence strip) and of each other: the one that was there first stays, the newer one goes above it.
+- She can point at (or tap) every word somebody says and sees what she knows about it: the meaning, her own pencil note, or an empty line.
 - The marks hide by themselves while an input lock named `cutscene`, `scene`, `ink`, `write` or `title` is held.
 - `settings.get()` (`src/ui/settings.ts`) can be read by everybody: `help`, `brush`, `furigana`, `english`, `picture`; `settings.calm` = less movement (her choice or the computer's). Event `settings` when something changed.
 - `gift()` (`src/ui/gift.ts`) is what the giver filled in; plain data, no DOM.
@@ -76,6 +78,9 @@ tools/slot.sh node tools/uishot.mjs fan --bg /abs/picture.png --out /tmp/fan.png
 ```
 Pages: `materials talk talk2 nudges act end fan bag many kinds marks spell spell2 slips read plate choose strip menu settings letterset save credits postcard cover book giver letter`.
 `full=1` = somebody who knows everything, `climb=new|going|done` for the cover, `tab=` for the notebook.
+
+`tools/slot.sh node tools/uicheck.mjs` measures instead of looking: every page at nine sizes of window (nothing to press under 44 px, no text under 16 px, nothing cut off;
+phones are noted but don't fail), then a run by keyboard alone, one by touch alone, one with less movement, and the giver's copy (the very same file, only with the gift inside).
 
 ## 7. What it costs
 
