@@ -35,6 +35,8 @@ export interface InteractDef {
   sign?: string;
   /** Only there while this is true. */
   when?: () => boolean;
+  /** Only for reading: it gets no gold line, the picture has room for 16 of those. */
+  quiet?: boolean;
   /** Wins over others that overlap on screen. Default 0. */
   priority?: number;
   use: () => void | Promise<void>;

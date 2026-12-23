@@ -24,6 +24,7 @@ import type { About } from './diary';
 import { game } from './game';
 import { Hollows, newHollow, type HollowSave } from './hollows';
 import type { Sheet } from './sheets';
+import { safely } from './safely';
 import { v3, whereTo, type Puzzle, type Stage, type Target, type Where } from './stage';
 
 export interface RingAct { /** false right after a reload: jump to the end, no show. */ readonly live: boolean; readonly ring: Ring; readonly sign: string }
@@ -143,7 +144,7 @@ export class Ring implements Puzzle {
     if (m) void this.obey(m.char, false);
   }
   private actFor(sign: string): Act | undefined { return this.def.makes?.[sign] ?? this.def.signs?.[sign]; }
-  private async obey(sign: string, live: boolean): Promise<boolean> { const f = this.actFor(sign); if (!f) return false; await f({ live, ring: this, sign }); return true; }
+  private async obey(sign: string, live: boolean): Promise<boolean> { const f = this.actFor(sign); if (!f) return false; await safely(`${this.id} ${sign}`, () => f({ live, ring: this, sign })); return true; }
 
   async put(slot: Slot, glyph: string, s: Sheet): Promise<void> {
     const c = this.stage.ctx, situation = `${this.stage.place}:${this.def.id}`, old = this.hollows.put(slot.n, glyph);
@@ -159,7 +160,7 @@ export class Ring implements Puzzle {
       return;
     }
     if (this.def.ready && !this.def.ready(m.char)) {
-      this.busy = true; await this.def.early?.(m.char); this.busy = false;
+      this.busy = true; if (this.def.early) await safely(`${this.id} early`, () => this.def.early!(m.char)); this.busy = false;
       if (!this.def.keep) this.pop(slot);
       return;
     }
@@ -172,7 +173,7 @@ export class Ring implements Puzzle {
     if (!this.stage.asksFor(m.char) && !game.lex.knows(m.char)) game.confirm([m.char], situation, v3(slot.pos));
     if (joined) game.bag.add(m.char, game.placeId(c));
     let used = await this.obey(m.char, true);
-    if (!used) used = (await this.def.other?.(m.char, joined)) === true;
+    if (!used && this.def.other) used = (await safely(`${this.id} other`, () => this.def.other!(m.char, joined))) === true;
     if (!used && joined) { audio.cue('secret'); void game.extra?.(m.char, c); void game.tell('fuse.extra'); }
     if (used) this.stage.fox.cheer();
     this.busy = false;
@@ -183,7 +184,7 @@ export class Ring implements Puzzle {
   private async refuse(slot: Slot, glyph: string): Promise<void> {
     const c = this.stage.ctx;
     this.busy = true;
-    const used = (await this.def.other?.(glyph, false)) === true;
+    const used = !!this.def.other && (await safely(`${this.id} other`, () => this.def.other!(glyph, false))) === true;
     if (!used) {
       if (game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at: v3(slot.pos), size: 0.8, ctx: c }); else void slot.sheet?.shudder(0.5);
       await c.wait(used ? 0 : 1.6);

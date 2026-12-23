@@ -88,3 +88,19 @@ test('the climb: one table in story order, missing places are skipped', () => {
   assert.equal(opensAct(placeDef('a2s1'), placeDef('a1s3')), true);
   assert.equal(opensAct(placeDef('a1s3'), placeDef('a1s1')), false);
 });
+test('a reload in the middle: a full set is read again, a refused one is not, the show repeats until it was seen to the end', () => {
+  const tags = [{ id: 'a', is: ['山'] }, { id: 'b', is: ['川'] }], save = newSet(), glyph = (l) => l;
+  let s = new WordSet(tags, glyph, save);
+  s.put('a', '山'); assert.equal(s.unread, false, 'not full yet');
+  s.put('b', '川'); assert.equal(s.unread, true, 'the wind has not come yet');
+  assert.equal(s.judge().right, true); assert.equal(s.done, true);
+  s = new WordSet(tags, glyph, structuredClone(save)); // F5 while the colours were running
+  assert.equal(s.done, false); assert.equal(s.unread, true);
+  assert.equal(s.judge().right, true); s.told();
+  s = new WordSet(tags, glyph, structuredClone(s.save)); assert.equal(s.done, true);
+  const other = new WordSet(tags, glyph, newSet());
+  other.put('a', '川'); other.put('b', '山'); assert.equal(other.judge().right, false);
+  const again = new WordSet(tags, glyph, structuredClone(other.save));
+  assert.equal(again.unread, false, 'refused already: no second miss for the same thing');
+  again.put('a', '山'); assert.equal(again.unread, false, 'moved away from b: one tag is empty'); again.put('b', '川'); assert.equal(again.unread, true);
+});

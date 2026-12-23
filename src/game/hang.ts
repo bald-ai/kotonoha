@@ -14,6 +14,7 @@
  */
 import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
+import type { Interactable } from '../core/interact';
 import { store } from '../core/store';
 import type { V2, V3 } from '../kit/geo';
 import { game } from './game';
@@ -21,6 +22,7 @@ import type { About } from './diary';
 import type { StrId } from './strings';
 import { newSet, WordSet, type SetSave } from './sets';
 import type { Sheet } from './sheets';
+import { safely } from './safely';
 import { v3, whereTo, type Puzzle, type Stage, type Target, type Where } from './stage';
 
 export interface TagDef {
@@ -88,6 +90,7 @@ class Tag implements Target {
     if (owner.def.only) this.only = owner.def.only;
     this.sheet = owner.stage.sheets.add({ at: v3(whereTo(def.at, tmp)), shape: 0, size: this.size, cord: this.cord });
     if ('pos' in def.at) { this.sheet.follow = def.at; this.sheet.offset.set(def.at.offset?.[0] ?? 0, (def.at.lift ?? 0) + (def.at.offset?.[1] ?? 0), def.at.offset?.[2] ?? 0); }
+    this.page = owner.stage.ctx.interact({ id: `read:${this.id}`, at: { pos: this.pos }, lift: 0, r: this.size * 0.7, remote: true, quiet: true, priority: -0.5, when: () => owner.done && !owner.busy, use: () => game.read(`read:${this.id}`) });
   }
   get right(): readonly string[] { return ([] as string[]).concat(this.def.is as string | string[]); }
   knot = (): V3 => v3(this.sheet.pos);
@@ -97,8 +100,10 @@ class Tag implements Target {
   take(item: string, s: Sheet): Promise<void> { return this.owner.hang(this, item, s); }
   back(): void { this.owner.takeDown(this); }
   flutter(): void { void this.sheet.push(0.5, 1.2); }
+  /** For pointing at it when the set is done: only its card, no gold line. */
+  readonly page: Interactable;
   /** Show the leaf that hangs here, without any fuss. */
-  dress(glyph: string): void { this.sheet.set({ glyph, shape: glyph ? 1 : 0 }); }
+  dress(glyph: string): void { this.sheet.set({ glyph, shape: glyph ? 1 : 0 }); this.page.def.sign = glyph; }
 }
 
 export class TagSet implements Puzzle {
@@ -136,6 +141,8 @@ export class TagSet implements Puzzle {
       const w = this.channel(t); if (w && !c.named(w)) { store.set(`named.${c.id}.${w}`); c.reveal.set(c.ch(w), 1); }
     }
     if (this.set.done) game.lex.confirm(this.confirms(), this.situation);
+    // Reloaded in the stillness before the wind, or while the words were coming back: read it (again).
+    else if (this.set.unread && (this.def.judge ?? 'wind') === 'wind') void c.opened.then(() => { if (this.usable) void this.test(1.2); });
   }
   private get situation(): string { return `${this.stage.place}:${this.def.id}`; }
   private confirms(): string[] { return this.def.confirms ? [...this.def.confirms] : this.tags.map((t) => t.right[0]); }
@@ -193,14 +200,14 @@ export class TagSet implements Puzzle {
       for (const t of this.tags) void t.sheet.push(0.45, 1.5);
       await ctx.wait(1.05);
     }
-    if (this.def.reads && !this.tags.every((t) => this.set.isRight(t.def.id)) && (await this.def.reads(this.texts(), this)) === true) { this.busy = false; return false; }
+    if (this.def.reads && !this.tags.every((t) => this.set.isRight(t.def.id)) && (await safely(`${this.id} reads`, () => this.def.reads!(this.texts(), this))) === true) { this.busy = false; return false; }
     const v = this.set.judge();
     store.save();
     if (v.right) { await this.award(); this.busy = false; return true; }
     audio.sfx('wrong');
     this.stage.fox.shrug();
     await Promise.all(this.tags.map((t) => t.sheet.shudder(0.6)));
-    void this.def.wrong?.(v.misses, this.texts());
+    if (this.def.wrong) void safely(`${this.id} wrong`, () => this.def.wrong!(v.misses, this.texts()));
     if (v.drop) {
       // Help from the third miss on: the first leaf that is wrong lets go.
       const t = this.tag(v.drop), l = this.set.take(v.drop);
@@ -215,11 +222,12 @@ export class TagSet implements Puzzle {
     const c = this.stage.ctx;
     game.lex.confirm(this.confirms(), this.situation);
     audio.sfx('right'); this.stage.fox.cheer();
-    if (this.def.right) await this.def.right(this);
+    if (this.def.right) await safely(`${this.id} right`, () => this.def.right!(this));
     for (const t of this.tags) if (!t.given) { void this.give(t.def.id); await c.wait(1.2); }
     audio.cue('solved');
-    this.stage.progress(); store.save();
-    await this.def.done?.();
+    this.stage.progress();
+    if (this.def.done) await safely(`${this.id} done`, () => this.def.done!());
+    this.set.told(); store.save();
   }
   /** One word comes back: its thing floods with colour, the leaf takes the colour, the label shows, a note rises. Resolves when the flood has passed. */
   async give(id: string, o: { from?: V3; seconds?: number; reach?: number } = {}): Promise<void> {

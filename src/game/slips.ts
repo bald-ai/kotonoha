@@ -6,6 +6,7 @@ import type { Interactable } from '../core/interact';
 import { store } from '../core/store';
 import type { V2, V3 } from '../kit/geo';
 import { game } from './game';
+import { safely } from './safely';
 import type { Sheet } from './sheets';
 import { v3, whereTo, type Stage, type Target, type Where } from './stage';
 
@@ -46,6 +47,7 @@ export class Slip implements Target {
     this.dress();
     c.onUpdate(() => { const on = def.when?.() ?? true; if (this.sheet.visible !== on) { this.sheet.grow = on ? 0.01 : 0; this.sheet.touch(); if (on) void this.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(this.sheet, this.pos); });
     stage.addTarget(this);
+    if (slips()[`${this.key}?`]) void c.opened.then(() => { if (this.active()) void this.judge(); });
   }
   /** The sign that hangs here, '' = blank. */
   get value(): string { return slips()[this.key] ?? ''; }
@@ -61,7 +63,14 @@ export class Slip implements Target {
     if (old) void this.stage.home(this.stage.sheets.add({ at: v3(this.sheet.pos), glyph: old, size: this.size }));
     this.set(g); s.free(); audio.sfx('hang'); void this.sheet.push(0.35);
     game.lex.see(g, `${this.stage.place}:${this.def.id}`);
-    this.busy = true; await this.def.hung?.(g, this); this.busy = false;
+    await this.judge();
+  }
+  /** Somebody reads what hangs here. If the page is reloaded meanwhile, it is read again. */
+  private async judge(): Promise<void> {
+    const f = this.def.hung, open = `${this.key}?`; if (!f || !this.value) return;
+    slips()[open] = '1'; this.busy = true;
+    await safely(this.id, () => f(this.value, this));
+    this.busy = false; delete slips()[open]; store.touch();
   }
   back(): void { const v = this.value; if (!v) return; this.set(''); void this.stage.home(this.stage.sheets.add({ at: v3(this.sheet.pos), glyph: v, size: this.size, cord: this.cord })); this.def.empty?.(); }
   /** The leaf is blown off, lands over there, and goes back into her bag. */

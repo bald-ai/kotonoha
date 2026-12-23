@@ -80,6 +80,9 @@ g.set({
 - Two slips on one string (火 + 山): two tags close together, `confirms: ['火山']`, `knownMayWait: true`; `wrong` gets the texts, so 山火 can be its own scene.
 - `reads: (texts, s) => …` runs before the judging when the set is full but not right. Return true if it was worth an answer of its own (山火, a wildfire): no miss is counted. `s.clear()` sends all leaves home and the slips are blank again.
 - `judge: 'hand'` when somebody else is the judge (Chika's switch): call `await set.test()`.
+- `right` and `done` run once more, from the start, if she reloads the page while they are playing: the set only counts as solved when `done` has finished. The same goes for `hung` of a slip. (`taken` of a leaf is not repeated: hang your story on `g.has('山')`, not on `taken`.)
+- A mistake in your callback is printed and the puzzle goes on; it never stays locked.
+- When a set is solved its leaves can still be pointed at: the card shows the word. On a touch screen a tap on any writing does the same.
 - From the third miss the first wrong leaf falls. Lines `wind.no*` and `wind.point` come by themselves; `voice: false` for silence.
 
 ### 2.2 Rings

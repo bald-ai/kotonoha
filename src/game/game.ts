@@ -60,7 +60,7 @@ export class Game implements GamePort {
     bus.on('scene:enter', (e) => this.entered(e.id, e.from));
     bus.on('scene:leave', () => { this.hold(null); this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); if (this.place) this.bag.leave(this.place.place); });
     bus.on('word:named', (e) => { this.layers(); this.stage?.signs.fill(e.word); });
-    bus.on('hover', (e) => this.hovered(e.id));
+    bus.on('hover', (e) => { if (e.id === null && this.reading) return; this.reading = 0; this.hovered(e.id); });
     bus.on('action', (e) => { if (e.name === 'hint') this.askHelp(); if (e.name === 'menu' && this.hand) this.hold(null); });
   }
   attach(ui: UiPort): void { this.ui = ui; }
@@ -263,6 +263,14 @@ export class Game implements GamePort {
     if (!signs.length && !i.def.label) { this.ui.hover(null); return; }
     this.ui.hover({ at: { pos: i.pos }, ...(i.def.label ? { label: i.def.label } : {}), ...(signs.length ? { signs } : {}) });
   }
+  /** A finger cannot hover: a tap on something written shows its card for a while. */
+  read(id: string): void {
+    if (!this.app.input.touch) return;
+    const n = (this.reading = ++this.reads); this.hovered(id);
+    void this.app.script.wait(4).then(() => { if (this.reading === n) { this.reading = 0; this.hovered(null); } });
+  }
+  private reading = 0;
+  private reads = 0;
   /** What a card may show about the signs written on something. */
   signs(text: string): SignView[] { const whole = entryOf(text) ? this.lookup(text) : null; if (whole) return [whole]; return signsIn(text).map((c) => this.lookup(c)).filter((v): v is SignView => v !== null); }
   /** Tell the player what a word means now: the label at the thing, the stamp in the book. */

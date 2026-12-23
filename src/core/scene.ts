@@ -307,7 +307,8 @@ export class SceneCtx {
   marks(x: number, y: number, z: number, dt: number): number {
     const u = U.uUsable.value, l = this.items.list; let n = 0;
     for (let i = 0; i < l.length && n < 16; i++) {
-      const it = l[i]; it.seen = damp(it.seen, it.on ? 1 : 0, 5, dt);
+      const it = l[i]; if (it.def.quiet) continue;
+      it.seen = damp(it.seen, it.on ? 1 : 0, 5, dt);
       if (it.seen < 0.02) continue;
       const o = n++ * 4; u[o] = it.pos.x; u[o + 1] = it.pos.y; u[o + 2] = it.pos.z; u[o + 3] = Math.floor(Math.max(1.2, (it.def.r ?? 0.7) * 1.8) * 100) + Math.min(0.98, it.seen);
     }
