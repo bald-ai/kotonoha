@@ -63,6 +63,8 @@ const HOOK_X = [0.95, 2.35, 3.70] as const, SEAT_Y = -0.60, MAN_X = 1.78;
 /** Signs on the bellies: large enough to read across the water. */
 const BELLY = [0.42, 0.56, 0.44] as const;
 const v = new Vector3(), qt = new Quaternion();
+/** Lent out every frame, never kept. */
+const AT3: [number, number, number] = [0, 0, 0], AT4: [number, number, number, number] = [0, 0, 0, 1];
 
 export class Story {
   readonly g: Stage;
@@ -95,7 +97,7 @@ export class Story {
     this.row = g.speaker({ id: 'crowd', name: 'the front row', folk: 'river', at: [0.15, 1.0, 5.75] });
     this.fr = frogs.map((f, i) => g.speaker({ id: `frog${i}`, name: 'one of the frogs', folk: 'river', at: { pos: f.pos, lift: 1.15 }, pitch: (i - 1) * 3 }));
     this.bellies = ink.signs(ctx, 3); frogs.forEach((f) => { this.bellies.add(f.sign, { position: [0, -9, 0], size: f.signSize, wet: 1 } as never); });
-    ctx.onUpdate((dt) => { if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); frogs.forEach((f, i) => { f.signAt(v, qt); this.bellies.place(i, [v.x, v.y, v.z], [qt.x, qt.y, qt.z, qt.w], BELLY[i]); }); });
+    ctx.onUpdate((dt) => { if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); for (let i = 0; i < 3; i++) { frogs[i].signAt(v, qt); v.toArray(AT3); qt.toArray(AT4); this.bellies.place(i, AT3, AT4, BELLY[i]); } });
     this.lampGlow = c.glows.add(); this.catGlow = c.glows.add(); this.fireGlow = c.glows.add(); this.hookGlow = HOOK_X.map(() => c.glows.add());
     this.wire();
   }

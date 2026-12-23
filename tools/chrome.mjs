@@ -28,12 +28,12 @@ export async function open({ file = 'dist/index.html', hash = '', w = 1280, h = 
   page.on('pageerror', (e) => page.problems.push('uncaught: ' + (e.stack ?? e.message)));
   if (init) await page.addInitScript(init);
   const all = [manual ? 'manual' : '', hash].filter(Boolean).join('&');
-  await page.goto(pathToFileURL(f).href + '#' + all);
+  await page.goto(pathToFileURL(f).href + '#' + all, { timeout: 180000 }); // thirty seconds are not enough when twenty people share two cores
   return { browser, ctx, page, leave: () => ctx.close(), close: () => browser.close() };
 }
 
 /** Boots in manual mode: turns the crank until the first scene is on stage. */
-export async function boot(page, limit = 60000) {
+export async function boot(page, limit = 240000) {
   await page.waitForFunction(() => window.__k, null, { timeout: limit });
   await page.evaluate(async (limit) => {
     const k = window.__k; let done = false, err = null;

@@ -49,11 +49,11 @@ export class Cards {
   mid(i: number, out = new Vector3()): Vector3 { const s = SEAT[i]; return out.set(s.at[0], s.at[1] - s.h / 2, s.at[2] + 0.04); }
   size(i: number): number { return SEAT[i].sign; }
   /** A card drops onto the hook and swings. */
-  hang(i: number, char: string, now = false): void { const c = this.list[i]; c.char = c.next = char; if (char) this.signs.setChar(i, char); c.to = 1; c.flip = 1; if (now) c.k = 1; else { c.k = 0.55; c.va = 5; } }
+  hang(i: number, char: string, now = false): void { this.still = 0; const c = this.list[i]; c.char = c.next = char; if (char) this.signs.setChar(i, char); c.to = 1; c.flip = 1; if (now) c.k = 1; else { c.k = 0.55; c.va = 5; } }
   /** Turns round once and shows another sign. */
-  swap(i: number, char: string): void { const c = this.list[i]; if (c.k < 0.1) { this.hang(i, char); return; } c.next = char; c.flip = 0; }
-  down(i: number, now = false): void { const c = this.list[i]; c.to = 0; if (now) c.k = 0; }
-  nod(i: number, k = 1): void { this.list[i].va += 7 * k; }
+  swap(i: number, char: string): void { this.still = 0; const c = this.list[i]; if (c.k < 0.1) { this.hang(i, char); return; } c.next = char; c.flip = 0; }
+  down(i: number, now = false): void { this.still = 0; const c = this.list[i]; c.to = 0; if (now) c.k = 0; }
+  nod(i: number, k = 1): void { this.still = 0; this.list[i].va += 7 * k; }
   /** Swings by itself: take me. */
   ready(i: number, on: boolean): void { this.list[i].ready = on; }
   private update(dt: number): void {
@@ -62,9 +62,12 @@ export class Cards {
       c.k += (c.to - c.k) * (1 - Math.exp(-dt * 16)); if (c.to === 0 && c.k < 0.02) { c.k = 0; c.char = c.next = ''; }
       if (c.flip < 1) { const was = c.flip; c.flip = Math.min(1, c.flip + dt * 3.2); if (was < 0.5 && c.flip >= 0.5) { c.char = c.next; if (c.char) this.signs.setChar(this.list.indexOf(c), c.char); } }
       c.va += (-c.a * 60 - c.va * 3.2) * h; c.a += c.va * h; if (c.ready) c.va += Math.sin(this.t * 7.7) * 3.4 * h * 3;
+      if (Math.abs(c.to - c.k) < 0.001 && Math.abs(c.a) + Math.abs(c.va) < 0.002) { c.k = c.to; c.a = c.va = 0; }
+      if (c.k !== c.to || c.flip < 1 || c.a !== 0 || c.va !== 0 || c.ready) this.still = 0;
     }
-    this.cut.update(dt);
+    if (this.still < 3) { this.still++; this.cut.update(dt); } // nothing swings: the last picture is still true
   }
+  private still = 0;
   private write(): void {
     for (let i = 0; i < 4; i++) {
       const c = this.list[i], s = SEAT[i], j = this.cut.j[`c${i}`], on = c.k > 0.01, turn = c.flip < 1 ? Math.cos(c.flip * Math.PI) : 1, fy = c.flip < 1 ? (c.flip < 0.5 ? c.flip : c.flip - 1) * Math.PI : 0;

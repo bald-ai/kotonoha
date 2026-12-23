@@ -165,8 +165,10 @@ export class Scenery {
       if (l.how === 'up') { q.sy = k; q.sx = 0.86 + 0.14 * k; } else if (l.how === 'down') { q.y = (1 - k) * 2.4; } else if (l.how === 'rise') { q.y = (1 - k) * -4.2; } else if (l.how === 'swell') { q.sx = q.sy = k; } else { q.x = (1 - k) * (l.id === 'sideR' || l.id === 'mist2' ? 2.2 : -3.4); }
     }
     // a little life
-    for (const [id, s] of [['tree1', 0], ['tree2', 1.3]] as const) { j[id] && (j[id].rz += 0) ; const w = c === this.land ? 1 : 0; if (w) { j[`${id}L`].rz += S(t * 1.1 + s) * 0.03; j[`${id}R`].rz += S(t * 1.2 + 1 + s) * 0.03; j[`${id}T`].rz += S(t * 0.9 + 2 + s) * 0.022; } }
-    if (c === this.land) { j.river.x += S(t * 0.7) * 0.32; j.river2.x += S(t * 0.8 + 1.5) * -0.28; const f = 1 + 0.10 * S(t * 11) + 0.06 * S(t * 17.3); j.flame.sy *= f; j.flame.sx *= 2 - f; j.flame.rz += 0.05 * S(t * 6.1); j.branch.rz += S(t * 0.8) * 0.012; }
+    if (c === this.land) {
+      j.tree1L.rz += S(t * 1.1) * 0.03; j.tree1R.rz += S(t * 1.2 + 1) * 0.03; j.tree1T.rz += S(t * 0.9 + 2) * 0.022; j.tree2L.rz += S(t * 1.1 + 1.3) * 0.03; j.tree2R.rz += S(t * 1.2 + 2.3) * 0.03; j.tree2T.rz += S(t * 0.9 + 3.3) * 0.022;
+      j.river.x += S(t * 0.7) * 0.32; j.river2.x += S(t * 0.8 + 1.5) * -0.28; const f = 1 + 0.10 * S(t * 11) + 0.06 * S(t * 17.3); j.flame.sy *= f; j.flame.sx *= 2 - f; j.flame.rz += 0.05 * S(t * 6.1); j.branch.rz += S(t * 0.8) * 0.012;
+    }
     else { j.cloudL.x += S(t * 0.4) * 0.12; j.cloudR.x += S(t * 0.35 + 2) * 0.14; j.whiteL.x += S(t * 0.33) * 0.12; j.whiteR.x += S(t * 0.4 + 1) * 0.12; j.crescent.rz += S(t * 0.9) * 0.06; j.sun.rz += S(t * 0.8) * 0.02; j.burst.rz += t * 0.05; j.mist1.x += S(t * 0.25) * 0.3; j.mist2.x += S(t * 0.22 + 2) * -0.3; }
   }
 }
