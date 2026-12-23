@@ -84,8 +84,8 @@ export class Ink {
     this.pad = new WritePad(this.painter, app.canvas); app.report('pen', () => (this.pad.active ? this.pad.asks() : null));
     app.over.push(this.pad, { active: false, needsRender: false, update: () => this.tick(), render() { /* nothing to show */ } });
     bus.on('resize', ({ w, h }) => { if (this.pad.active) this.pad.resize(w, h, gpu.gl.drawingBufferWidth / w); });
-    // Bake the leaf behind the loading screen, so that the first one does not hitch. Tools that turn the crank by hand wait until it is needed.
-    if (!app.params.manual) void app.nextFrame().then(() => this.warm());
+    // Bake the leaf as soon as the first picture is up, so that the first one does not hitch. Tools that turn the crank by hand wait until it is needed.
+    if (!app.params.manual) void app.settled.then(() => this.prepare());
     app.canvas.addEventListener('webglcontextrestored', () => { // after the pipeline has made its own things again
       gpu.restore(); this.atlas.repaint(); this.large?.repaint(); this.pad.restore();
       app.draw(); // the world may be held behind the leaf: it needs its picture back too
@@ -93,7 +93,8 @@ export class Ink {
   }
   /** Before every picture. */
   private tick(): void {
-    this.atlas.flush(); this.large?.flush();
+    // (while the ink covers everything nobody sees a sign: a place that paints a hundred of them needs the smaller versions once, not after every dozen)
+    if (this.app.cover < 1) { this.atlas.flush(); this.large?.flush(); }
     for (let i = 0; i < this.fusions.length; i++) this.fusions[i].flush();
     for (let i = 0; i < this.waiting.length;) { // a scene can be prepared minutes ahead
       const { ctx, g } = this.waiting[i];
@@ -104,8 +105,14 @@ export class Ink {
   /** 512 px tiles for banners and steles; made when first asked for. */
   get big(): InkAtlas { return (this.large ??= new InkAtlas(this.painter, { tile: 512 })); }
 
-  /** Compiles and bakes everything the writing moment needs. Happens by itself at start-up. */
+  /** Compiles and bakes everything the writing moment needs, now. */
   warm(): void { this.pad.warm(); }
+  /** The same in passing: the shaders compile in the background, then one thing per frame. Happens by itself behind the first cover. */
+  private async prepare(): Promise<void> {
+    const { app } = this, lean = app.pipe.lean; this.pad.compile();
+    while (!lean.compiled()) await app.nextFrame();
+    for (const step of this.pad.steps()) { step(); await app.nextFrame(); }
+  }
 
   /** Characters in a scene, one draw call for all of them. Gone when the scene goes. */
   signs(ctx: SceneCtx, capacity = 64, o: SignOptions = {}): InkGlyphs {

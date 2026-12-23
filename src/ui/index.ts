@@ -12,7 +12,7 @@ import { card } from './cards';
 import { Cover, type CoverChoice } from './cover';
 import { Desk } from './desk';
 import { el, words } from './dom';
-import { loadFonts } from './fonts';
+import { loadFonts, loadPrint } from './fonts';
 import { Giver } from './giver';
 import { Hand } from './hand';
 import { Marks } from './marks';
@@ -42,13 +42,15 @@ export class Ui implements UiPort {
   private readonly front: Cover;
   /** The giver's page: #giver, the word "giver" typed on the cover, or a finger held on its seal. */
   readonly giver: Giver;
-  /** Fonts and paper are ready. Wait for it before the first cover. */
+  /** What the first cover is made of is there: print letters, and for somebody who comes back also pencil and paper. The rest follows by itself. */
   readonly ready: Promise<void>;
   private playing = false;
 
   constructor(readonly app: App, readonly game: GamePort) {
     settings.apply();
-    this.ready = Promise.all([loadFonts(), makePaper(() => app.nextFrame())]).then(() => undefined);
+    // Somebody who opens it for the first time sees two words on a picture: no paper, no pencil. Those are made while she reads them.
+    const paper = () => makePaper(() => app.breathe()), all = () => Promise.all([loadFonts(), paper()]).then(() => undefined);
+    if (app.params.scene || app.params.manual || game.climb() !== 'new') this.ready = all(); else { this.ready = loadPrint(); void app.settled.then(all); }
     this.desk = new Desk(app, game); app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
     this.book = new Book(this.desk, game); installSnaps(app);

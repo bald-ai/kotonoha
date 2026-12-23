@@ -93,7 +93,7 @@ export let gags!: Gags;
 export function installFx(app: App, game?: { gag: unknown; extra: unknown }): Gags {
   fx = new Magic(app); gags = new Gags(app, fx);
   if (game) { game.gag = (sign: string, on: On) => gags.play(sign, on); game.extra = (sign: string, ctx: SceneCtx) => gags.extra(sign, ctx); }
-  const g = gags, m = fx; let work: Generator<void> | null = null, scout: Generator<void> | null = null;
+  const g = gags, m = fx; let begun = false, work: Generator<void> | null = null, scout: Generator<void> | null = null;
   bus.on('scene:enter', () => attach()); bus.on('scene:backdrop', () => attach());
   const attach = (): void => {
     const c = app.ctx; if (!c) return; m.ctx = c; if (!m.signs) m.signs = new FloatingSigns(app);
@@ -108,7 +108,7 @@ export function installFx(app: App, game?: { gag: unknown; extra: unknown }): Ga
     U.uTime.value = app.time; // what starts in this frame starts now, also in frames that are not drawn
     m.update(dt); g.update(dt);
   });
-  work = g.warm();
-  app.report('fx', () => ({ gag: g.act.playing ? Math.round(g.act.t * 100) / 100 : null, extra: g.event.playing ? Math.round(g.event.t * 100) / 100 : null, warm: work === null }));
+  void app.settled.then(() => { work = g.warm(); begun = true; }); // the first picture is more urgent
+  app.report('fx', () => ({ gag: g.act.playing ? Math.round(g.act.t * 100) / 100 : null, extra: g.event.playing ? Math.round(g.event.t * 100) / 100 : null, warm: work === null && begun }));
   return g;
 }

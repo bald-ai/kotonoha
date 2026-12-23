@@ -3,7 +3,7 @@
  *
  * Order inside a frame (always the same): input → player control → scripts → scene → actors → camera → colour and mood → hover → shadows → picture.
  */
-import { InstancedMesh, Mesh, Scene, Vector3 } from 'three';
+import { InstancedMesh, Mesh, Scene, Vector3, type Object3D, type RawShaderMaterial } from 'three';
 import { len2, clamp, Geo } from '../kit/geo';
 import { Actor } from './actor';
 import { CameraRig } from './camera';
@@ -175,11 +175,16 @@ export class App {
   nextFrame(): Promise<void> { return new Promise((r) => { this.waiters.push(r); }); }
   private sliceStart = 0;
   private buildBudget = 10;
+  /** Lets the page breathe while something is being prepared: until the next picture, or, while the ink covers everything and nothing on the screen can move, only for a moment. */
+  private turn(): Promise<void> {
+    if (!params.manual && (!this.shown || (this.cover >= 1 && this.coveredAt > 0))) return macro().then(() => { this.sliceStart = performance.now(); });
+    return this.nextFrame();
+  }
   /** See SceneCtx.breathe(). */
   breathe(): Promise<void> {
     if (performance.now() - this.sliceStart < this.buildBudget) return Promise.resolve();
-    const t = this.onBreathe; if (!t) return this.nextFrame();
-    t.stop(); return this.nextFrame().then(() => t.start()); // the wait for the next picture is not work
+    const t = this.onBreathe; if (!t) return this.turn();
+    t.stop(); return this.turn().then(() => t.start()); // the wait is not work
   }
 
   private skipping: Promise<void> | null = null;
@@ -233,13 +238,13 @@ export class App {
     this.uniforms();
     if (c && open) {
       c.matrices();
-      const sh = p.shadows, sun = U.uDay2.value.x > 0, live = sun && c.castLive.children.length > 0;      // mood.cast 0: nobody would see a shadow
+      const sh = p.shadows, sun = U.uDay2.value.x > 0, live = sun && !c.only && c.castLive.children.length > 0;      // mood.cast 0: nobody would see a shadow
       if (live) sh.follow(this.cam.target ? this.cam.target.pos : this.player.pos, this.liveReach); else sh.noDynamic();
-      if (sun && sh.dirty && !p.lean.dry) sh.drawStatic(c.castStill, c.bounds);
+      if (sun && sh.dirty && !p.lean.dry && !(c.only && this.hurried)) sh.drawStatic(c.castStill, c.bounds);
       if (live) sh.drawDynamic(c.castLive);
-      p.world(c.scene, c.paint, c.ink, this.eye);
+      p.world(c.scene, c.paint, c.ink, this.eye, c.only);
     }
-    p.finish(c && open ? c.fx : null, this.eye);
+    p.finish(c && open ? c.fx : null, this.eye, c ? c.only : null);
     this.overlay();
   }
   private overlay(): void { for (let i = 0; i < this.over.length; i++) if (this.over[i].active) this.over[i].render(); }
@@ -422,7 +427,7 @@ export class App {
     const job = (async () => {
       t.start(); this.onBreathe = t;
       await def.build(c);
-      t.stop(); await this.nextFrame(); t.start();
+      t.stop(); await this.turn(); t.start();
       c.finishBuild();
       t.stop();
       this.onBreathe = null;
@@ -462,7 +467,8 @@ export class App {
       // A cut has nothing to hide behind: the last picture stays on the screen (same size, no closed ink page) until the next place can be drawn.
       if (how.cut && this.ctx) this.coveredAt = this.pipe.screen.x * 1e5 + this.pipe.screen.y;
       if (from) { if (!how.cut) this.retier(); this.remember(); } else this.recall();
-      const next = await this.build(id, 14);
+      const first = !!how.backdrop && !this.shown && !params.manual; this.hurry = first;
+      const next = await this.build(id, 14).finally(() => { this.hurry = false; });
       this.mark(`${id} built`);
       const old = this.ctx; this.ctx = null;
       this.drops.mesh.removeFromParent(); // ours, not the scene's
@@ -471,10 +477,11 @@ export class App {
       this.input.newPlace();
       if (this.skipping) { this.skipping = null; bus.emit('cutscene', { on: false }); } // it belonged to the place that is gone: "skip" must not run the new one
       this.adopt(next, spawn, !from || how.backdrop ? (this.where?.(id, spawn) ?? null) : null);
-      await this.warm(next);
+      if (how.backdrop) { bus.emit('scene:backdrop', { id }); if (first) this.live(0); } // (now everybody knows whether he is in the picture)
+      await this.warm(next, first);
       const door = spawn && next.def.spawns[spawn] ? spawn : Object.keys(next.def.spawns)[0];
       this.waiting?.unlock(); this.waiting = null;
-      if (how.backdrop) { this.waiting = { c: next, from, spawn: door, unlock: this.input.lock('title') }; bus.emit('scene:backdrop', { id }); }
+      if (how.backdrop) { this.waiting = { c: next, from, spawn: door, unlock: this.input.lock('title') }; bus.emit('scene:ready', { id }); }
       else { store.setScene(id, spawn ?? ''); this.enter(next, door, from); }
       if (cut) { w.x = 0; next.openedNow(); } else {
         void this.script.wait(0.45).then(() => unlock());
@@ -526,26 +533,48 @@ export class App {
     this.pipe.shadows.dirty = true;
     this.hover = null;
   }
-  /** Compile what is new and push the meshes to the GPU while the ink still covers the picture, a few per frame. */
-  private async warm(c: SceneCtx): Promise<void> {
-    const lean = this.pipe.lean, roots = [c.scene, c.paint, c.ink, c.fx, c.castStill, c.castLive], todo: Mesh[] = [];
+  /**
+   * Compile what is new and push the meshes to the GPU while the ink still covers the picture, a few per frame.
+   * first: the cover comes up over this place. Only what is in the picture is made ready now; everything else follows while she reads the title (settle).
+   */
+  private async warm(c: SceneCtx, first = false): Promise<void> {
+    const lean = this.pipe.lean, now: Mesh[] = [], rest: Mesh[] = [];
     this.uniforms(); c.matrices();
-    lean.compile(...roots);
+    const few = first && c.only ? new Set<Object3D>([...c.only.world, ...c.only.fx]) : null, sort = (o2: Object3D, on: boolean): void => { on &&= o2.visible; if ((o2 as Mesh).isMesh) (first && !(on && (!few || few.has(o2))) ? rest : now).push(o2 as Mesh); for (const k of o2.children) sort(k, on); };
+    for (const r of [c.scene, c.paint, c.ink, c.fx, c.castStill, c.castLive]) sort(r, true);
+    this.hurried = !!few;
+    if (!first) lean.compile(this.common); if (!few) this.pipe.compileRest();
+    for (const m of now) lean.compileMaterial(m.material as RawShaderMaterial);
     if (!params.manual) this.practice = Math.max(this.practice, 1500);
-    while (!lean.compiled()) { this.drill(6); await this.nextFrame(); }
+    while (!lean.compiled()) { if (!first) this.drill(6); await this.turn(); }
     this.mark('scene compiled');
-    for (const r of roots) r.traverse((o2) => { if ((o2 as Mesh).isMesh) todo.push(o2 as Mesh); });
+    this.pipe.paper.paint(); await this.turn();
     let n = 0;
-    for (const m of todo) { n += 2000 + lean.upload1(m); if (n > 60000) { n = 0; await this.nextFrame(); } }
-    await this.nextFrame();
+    for (const m of now) { n += 2000 + lean.upload1(m); if (n > 60000) { n = 0; await this.turn(); } }
+    await this.turn();
     // One hidden drawing of everything: the first real one then has nothing left to prepare.
-    this.pipe.begin(); this.shadows.drawStatic(c.castStill, c.bounds);
-    await this.nextFrame();
-    // The ink is still closed: a good moment to practise. The first scene gets a little longer.
-    for (const end = performance.now() + (this.practised < 900 ? 120 : 60); this.practice > 0 && performance.now() < end; ) { this.drill(12); await this.nextFrame(); }
+    if (!few) { this.pipe.begin(); this.shadows.drawStatic(c.castStill, c.bounds); await this.turn(); }
+    // The ink is still closed: a good moment to practise.
+    if (!first) for (const end = performance.now() + (this.practised < 900 ? 120 : 60); this.practice > 0 && performance.now() < end; ) { this.drill(12); await this.turn(); }
     this.practiceEnd = performance.now() + 30000; // in idle moments only: it takes a second of work in all
     this.mark('scene warm');
+    if (first) void this.settle(c, rest); else this.settledNow();
   }
+  /** The cover is up: now, a little per frame, what is not in the first picture. */
+  private async settle(c: SceneCtx, rest: Mesh[]): Promise<void> {
+    const lean = this.pipe.lean; await c.opened; lean.compile(this.common); this.pipe.compileRest(); for (const m of [MAT.world, MAT.worldDepth, ...MAT.puppet]) lean.compileMaterial(m); for (const m of rest) lean.compileMaterial(m.material as RawShaderMaterial);
+    while (!lean.compiled()) await this.nextFrame();
+    let n = 0; for (const m of rest) { n += 4000 + lean.upload1(m); if (n > 24000) { n = 0; await this.nextFrame(); } }
+    for (const job of c.rest.splice(0)) { if (c.gone) break; await job(); }
+    this.hurried = false; this.mark('settled'); this.settledNow();
+  }
+  /** The first picture is a close view (SceneCtx.only), and what lies behind it is not ready yet: no shadow of it either. */
+  private hurried = false;
+  private settledNow: () => void = () => {}; // (before the promise: a field that is only declared would be emptied again)
+  /** The first picture is up and everything that belongs to it is there: the moment for work that can wait (jokes, the writing leaf), and she may go on from the cover. */
+  readonly settled: Promise<void> = new Promise((r) => { this.settledNow = r; });
+  /** The place behind the first cover is being built: every millisecond is waited for. See SceneCtx.later(). */
+  hurry = false;
   /**
    * Practice. Browsers run new code slowly, and with a lot of garbage, until it has been called some five hundred times: for code that runs
    * once per frame that would be the first minute of play. So the frame code is exercised beforehand, with a stopped clock and
@@ -578,14 +607,14 @@ export class App {
   /** The browser has nothing to do until the next frame. */
   private whileIdle = (d: IdleDeadline): void => { this.asked = false; if (this.running) this.drill(Math.min(8, d.timeRemaining() - 2)); };
 
-  /** Compile everything that every scene needs, once. */
-  async boot(): Promise<void> {
-    const all = new Scene();
-    for (const m of [...warmMeshes(), ...this.weather.meshes, this.drops.mesh]) all.add(m);
-    this.pipe.compile(); this.pipe.lean.compile(all);
-    while (!this.pipe.lean.compiled()) await this.nextFrame();
-    this.mark('boot compiled');
-    for (const m of [...this.weather.meshes, this.drops.mesh]) { this.pipe.lean.upload1(m); m.removeFromParent(); }
+  /** What every scene may need sooner or later: compiled once, as soon as nothing more urgent is waiting. */
+  private readonly common = new Scene();
+  /** Starts compiling what the first picture needs in any case. Nobody has to wait for it here: warm() does. close: the first picture is a close view (SceneCtx.only) without a world around it. */
+  boot(close = false): Promise<void> {
+    const mine = [...this.weather.meshes, this.drops.mesh]; for (const m of [...warmMeshes(), ...mine]) this.common.add(m);
+    this.pipe.compile(close); if (!close) for (const m of [MAT.world, MAT.worldDepth, ...MAT.puppet]) this.pipe.lean.compileMaterial(m);
+    if (params.manual) this.pipe.lean.compile(this.common);
+    return Promise.resolve();
   }
 
   // ---------------------------------------------------------------- for tests and tools

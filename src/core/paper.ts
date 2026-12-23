@@ -92,47 +92,57 @@ function droplets(r: Rng): Float32Array {
   return new Float32Array(out);
 }
 
-/** Paint all three and put them into the shared uniforms. */
-export function makePaper(lean: Lean): void {
+/**
+ * All three, put into the shared uniforms. The shaders are compiled side by side in the background; `paint()` waits for them if it is called too early and
+ * takes a few milliseconds of the graphics card. Nothing can be drawn before it.
+ */
+export function makePaper(lean: Lean): { paint(): void } {
   const gl = lean.gl, T = gl.TEXTURE_2D;
   const texture = (size: number, levels: number) => {
     const t = gl.createTexture()!; gl.bindTexture(T, t); gl.texStorage2D(T, levels, gl.RGBA8, size, size);
     gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.REPEAT);
     return t;
   };
-  const fbo = gl.createFramebuffer()!;
-  const paint = (size: number, levels: number, frag: string, uniforms: Record<string, IUniform>) => {
-    const t = texture(size, levels), m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: FULL_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, blending: NoBlending });
-    lean.begin(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T, t, 0);
-    lean.into(fbo, size, size); lean.full(m); m.dispose();
-    if (levels > 1) { gl.bindTexture(T, t); gl.generateMipmap(T); }
-    lean.clean();
-    return t;
-  };
-  U.uNoise.value = paint(512, 10, NOISE, {});
-
-  const f = texture(1024, 1); gl.bindTexture(T, f); gl.texSubImage2D(T, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, fibres(1024, rng(5)));
-  const paper = paint(1024, 11, PAPER, { uFibre: { value: f } });
-  U.uPaperT.value = paper;
-
+  const material = (frag: string, uniforms: Record<string, IUniform>) => { const m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: FULL_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, blending: NoBlending }); lean.compileMaterial(m); return m; };
+  const uF = { value: null as WebGLTexture | null }, uP = { value: null as WebGLTexture | null }, uD = { value: null as WebGLTexture | null };
+  const noise = material(NOISE, {}), sheet = material(PAPER, { uFibre: uF }), blots = material(SHEET, { uPaperT: uP, uDrops: uD });
   // Droplets by hand: instanced quads with their own depth buffer.
-  const drops = texture(1024, 1), data = droplets(rng(303)), depth = gl.createRenderbuffer()!, prog = gl.createProgram()!, vao = gl.createVertexArray()!;
-  const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, '#version 300 es\n' + src); gl.compileShader(s); gl.attachShader(prog, s); return s; };
+  const prog = gl.createProgram()!, sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, '#version 300 es\n' + src); gl.compileShader(s); gl.attachShader(prog, s); return s; };
   const a = sh(gl.VERTEX_SHADER, DROP_VERT), b = sh(gl.FRAGMENT_SHADER, DROP_FRAG);
   gl.bindAttribLocation(prog, 0, 'position'); gl.bindAttribLocation(prog, 1, 'drop'); gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('droplets: ' + gl.getShaderInfoLog(a) + gl.getShaderInfoLog(b) + gl.getProgramInfoLog(prog));
-  lean.begin(); gl.bindRenderbuffer(gl.RENDERBUFFER, depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, 1024, 1024);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T, drops, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
-  gl.viewport(0, 0, 1024, 1024); gl.clearBufferfv(gl.COLOR, 0, new Float32Array([0, 0, 0, 1])); gl.clearBufferfv(gl.DEPTH, 0, new Float32Array([1]));
-  gl.useProgram(prog); gl.bindVertexArray(vao); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-  const q = gl.createBuffer(), i = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, i); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
-  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.length / 4);
-  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null);
-  gl.bindVertexArray(null); gl.deleteVertexArray(vao); gl.deleteBuffer(q); gl.deleteBuffer(i); gl.deleteRenderbuffer(depth); gl.deleteProgram(prog); gl.deleteShader(a); gl.deleteShader(b);
-  lean.clean();
+  let done = false;
+  const paint = () => {
+    if (done) return; done = true;
+    const fbo = gl.createFramebuffer()!;
+    const print = (size: number, levels: number, m: RawShaderMaterial) => {
+      const t = texture(size, levels);
+      lean.begin(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T, t, 0);
+      lean.into(fbo, size, size); lean.full(m); m.dispose();
+      if (levels > 1) { gl.bindTexture(T, t); gl.generateMipmap(T); }
+      lean.clean();
+      return t;
+    };
+    U.uNoise.value = print(512, 10, noise);
 
-  U.uSheet.value = paint(1024, 11, SHEET, { uPaperT: { value: paper }, uDrops: { value: drops } });
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fbo); gl.deleteTexture(f); gl.deleteTexture(drops);
+    const f = texture(1024, 1); gl.bindTexture(T, f); gl.texSubImage2D(T, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, fibres(1024, rng(5)));
+    uF.value = f; U.uPaperT.value = uP.value = print(1024, 11, sheet);
+
+    const drops = texture(1024, 1), data = droplets(rng(303)), depth = gl.createRenderbuffer()!, vao = gl.createVertexArray()!;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('droplets: ' + gl.getShaderInfoLog(a) + gl.getShaderInfoLog(b) + gl.getProgramInfoLog(prog));
+    lean.begin(); gl.bindRenderbuffer(gl.RENDERBUFFER, depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, 1024, 1024);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T, drops, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+    gl.viewport(0, 0, 1024, 1024); gl.clearBufferfv(gl.COLOR, 0, new Float32Array([0, 0, 0, 1])); gl.clearBufferfv(gl.DEPTH, 0, new Float32Array([1]));
+    gl.useProgram(prog); gl.bindVertexArray(vao); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    const q = gl.createBuffer(), i = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, i); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.length / 4);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null);
+    gl.bindVertexArray(null); gl.deleteVertexArray(vao); gl.deleteBuffer(q); gl.deleteBuffer(i); gl.deleteRenderbuffer(depth); gl.deleteProgram(prog); gl.deleteShader(a); gl.deleteShader(b);
+    lean.clean();
+
+    uD.value = drops; U.uSheet.value = print(1024, 11, blots);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fbo); gl.deleteTexture(f); gl.deleteTexture(drops);
+  };
+  return { paint };
 }

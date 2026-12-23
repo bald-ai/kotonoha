@@ -15,8 +15,10 @@ export interface Events {
   gesture: undefined;
   /** A scene is on stage and playable. */
   'scene:enter': { id: string; from: string | null };
-  /** A scene runs behind the title screen: no music, no title card, no input. 'scene:enter' follows when app.begin() is called. */
+  /** A scene will run behind the title screen: no music, no title card, no input. Time to put everything where it belongs, before its first picture is made ready. 'scene:enter' follows when app.begin() is called. */
   'scene:backdrop': { id: string };
+  /** The picture behind the title screen is ready, the ink opens now. */
+  'scene:ready': { id: string };
   /** About to leave (the ink is closing). */
   'scene:leave': { id: string; to: string };
   /** A word was understood and its colour starts to flood out. */

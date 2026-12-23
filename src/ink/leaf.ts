@@ -91,10 +91,10 @@ void main() {
   o = vec4(c, mask);
 }`;
 
-export interface LeafTextures { leaf: InkTarget; body: InkTarget; bake(): void; dispose(): void }
+export interface LeafTextures { leaf: InkTarget; body: InkTarget; bake(): void; /** bake() in two halves */ readonly steps: readonly (() => void)[]; dispose(): void }
 
-/** Bakes the leaf. `size` pixels square: about the leaf's height on screen. */
-export function bakeLeaf(gpu: InkGpu, size = 1024): LeafTextures {
+/** Bakes the leaf. `size` pixels square: about the leaf's height on screen. later: only makes room and starts to compile; call bake() before it is shown. */
+export function bakeLeaf(gpu: InkGpu, size = 1024, later = false): LeafTextures {
   const leaf = gpu.target(size, size, { mips: true }), body = gpu.target(Math.min(1024, size), Math.min(1024, size), { mips: true });
   const mat = new RawShaderMaterial({
     name: 'ink leaf bake', glslVersion: GLSL3, blending: NoBlending, depthTest: false, depthWrite: false, uniforms: { uWhat: { value: 0 }, uSpan: { value: LEAF_SPAN } }, fragmentShader: BAKE,
@@ -102,9 +102,9 @@ export function bakeLeaf(gpu: InkGpu, size = 1024): LeafTextures {
   });
   const quad = new Mesh(new PlaneGeometry(2, 2), mat);
   quad.frustumCulled = false;
-  const bake = () => { [leaf, body].forEach((t, i) => { mat.uniforms.uWhat.value = i; gpu.into(t, null, false, quad, mat); gpu.mips(t); }); };
-  bake();
-  return { leaf, body, bake, dispose() { gpu.free(leaf); gpu.free(body); quad.geometry.dispose(); mat.dispose(); } };
+  const one = (t: InkTarget, i: number) => { mat.uniforms.uWhat.value = i; gpu.into(t, null, false, quad, mat); gpu.mips(t); }, steps = [() => one(leaf, 0), () => one(body, 1)], bake = () => { for (const f of steps) f(); };
+  if (later) gpu.lean.compileMaterial(mat); else bake();
+  return { leaf, body, bake, steps, dispose() { gpu.free(leaf); gpu.free(body); quad.geometry.dispose(); mat.dispose(); } };
 }
 
 // ---------------------------------------------------------------------------------------------- the sheet in motion

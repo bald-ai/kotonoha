@@ -14,6 +14,7 @@
 import { Vector3 } from 'three';
 import { CH, type Courier } from '../chars';
 import { audio } from '../audio/index.ts';
+import { ink } from '../ink/app';
 import type { MoodSpec } from '../core/mood';
 import type { Shot } from '../core/camera';
 import { ease, type Ease } from '../core/ease';
@@ -69,11 +70,14 @@ class Prologue {
     ctx.reveal.set(0, 1);
     this.g = stage(ctx, { card: 'later', fox: 'none', sheets: 2, signs: 4, ground: 'snow' });
     await ctx.breathe(); this.st = await buildStreet(ctx);
+    // Behind the first cover there are two mittens and an envelope: no sign of the street, and the page is still inside. Those are painted when the cover is up.
+    const near = !store.num('prologue.s') && ctx.app.hurry, later = (job: () => Promise<void>) => (near ? ctx.later(job) : job()); ink.atlas.lazy = near;
     await inkWords(ctx, this.st.signs);
-    this.words = new Words(ctx, this.st.signs, SUMMIT); this.late = new Words(ctx, [], SUMMIT, 8); this.plop = new Plop(ctx); this.star = new Star(ctx, this.st.starAt); this.smoke = new Smoke(ctx, inHouse(LAST, 0, LAST.wall + (LAST.w / 2) * Math.tan(LAST.pitch * D) + 0.62, -LAST.d * 0.22)); this.snow = new NearSnow(ctx); this.feet = new Footprints(ctx);
+    this.words = new Words(ctx, this.st.signs, SUMMIT); this.late = new Words(ctx, [], SUMMIT, 8); this.plop = new Plop(ctx); this.star = new Star(ctx, this.st.starAt); this.smoke = new Smoke(ctx, inHouse(LAST, 0, LAST.wall + (LAST.w / 2) * Math.tan(LAST.pitch * D) + 0.62, -LAST.d * 0.22)); this.snow = new NearSnow(ctx); this.feet = new Footprints(ctx); ink.atlas.lazy = false;
+    if (near) void ctx.later(async () => { for (const _ of ink.atlas.rest()) await ctx.breathe(); });
     await ctx.breathe();
     this.hold = new Hold(ctx, HOLD, PITCH); await ctx.breathe(); this.hold.page.lamp([LAST_LAMP[0], 1.35, LAST_LAMP[2]], 1.4, [0.95, 0.56, 0.20]);
-    await ctx.breathe(); await this.hold.page.paint();
+    await ctx.breathe(); await later(() => this.hold.page.paint());
     ctx.nav.area(FLOOR, ground);
     for (const [x, , z, r] of [[...BARREL, 0.5], [...MILESTONE, 0.4], [...SNOWMAN, 0.42], [...LAST_LAMP, 0.24], [1.35, 0, -4.4, 0.24]] as const) ctx.nav.block({ x, z, r });
     ctx.on('step', (e) => { if (e.who !== 'player' || !this.her.visible) return; this.feet.add(e.x, ground(e.x, e.z), e.z, ctx.player.yaw); });

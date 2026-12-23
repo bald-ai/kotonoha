@@ -62,11 +62,16 @@ export class InkAtlas implements InkSource {
     if (s === undefined) {
       s = this.free();
       this.slots.set(key, s); this.keys[s] = key;
-      this.draw(s, char, hand);
-    }
+      if (this.lazy) this.unpainted.push([s, char, hand]); else this.draw(s, char, hand);
+    } else if (this.unpainted.length && !this.lazy) { const i = this.unpainted.findIndex((q) => q[0] === s); if (i >= 0) this.draw(...this.unpainted.splice(i, 1)[0]); }
     this.used[s] = ++this.stamp;
     return s;
   }
+  /** true: tiles are given away but not painted yet, for signs that nobody will see soon. Call rest() before they are shown. */
+  lazy = false;
+  private readonly unpainted: [slot: number, char: string, hand: number][] = [];
+  /** Paints what was put off, `perStep` characters between yields. */
+  *rest(perStep = 3): Generator<void> { for (let n = 1; this.unpainted.length; n++) { this.draw(...this.unpainted.shift()!); if (n % perStep === 0) yield; } }
   private free(): number {
     if (this.keys.length < this.capacity) return this.keys.length;
     let old = 0;
@@ -85,7 +90,7 @@ export class InkAtlas implements InkSource {
   *warm(chars: Iterable<string>, perStep = 12): Generator<void> {
     let n = 0;
     for (const c of new Set(chars)) { if (!c.trim()) continue; this.slot(c); if (++n % perStep === 0) yield; }
-    this.flush();
+    if (!this.lazy) this.flush();
   }
 
   /** Call once per frame before drawing. Does nothing when nothing was painted. */

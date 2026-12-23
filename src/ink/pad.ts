@@ -173,11 +173,10 @@ export class WritePad {
   }
 
   /** Builds textures and compiles shaders. Call while a scene loads, so that the first leaf does not hitch. */
-  warm(): void {
-    this.measure(); this.allocate();
-    this.painter.warm();
-    this.gpu.lean.compile(this.scene);
-  }
+  warm(): void { this.compile(); this.allocate(); }
+  /** The same without a hitch in the running game: starts to compile everything; when that is done, the steps, one per frame. */
+  compile(): void { this.measure(); this.make(); this.painter.warm(); this.gpu.lean.compile(this.scene); }
+  *steps(): Generator<() => void> { if (this.raw) { this.raw = false; for (const s of this.tex!.steps) yield s; } yield () => this.allocate(); }
   /** After a lost graphics context (the targets have been made again): paint what was in them. */
   restore(): void {
     if (!this.sheet) return;
@@ -609,13 +608,17 @@ export class WritePad {
     this.left = r.left; this.top = r.top;
     if (r.width > 0) this.resize(r.width, r.height, dpr);
   }
+  /** The leaf has room on the card, but nothing is painted there yet. */
+  private raw = false;
+  private make(): void {
+    if (this.sheet) return;
+    this.tex = bakeLeaf(this.gpu, this.box * this.dpr * 2 > 1100 ? 2048 : 1024, true); this.raw = true;
+    this.sheet = new LeafSheet(this.tex);
+    this.root.add(this.sheet.shadow, this.sheet.mesh, this.gold.mesh, this.fude.shadow, this.fude.mesh); // drawn in this order
+  }
   private allocate(): void {
     const { gpu } = this;
-    if (!this.sheet) {
-      this.tex = bakeLeaf(gpu, this.box * this.dpr * 2 > 1100 ? 2048 : 1024);
-      this.sheet = new LeafSheet(this.tex);
-      this.root.add(this.sheet.shadow, this.sheet.mesh, this.gold.mesh, this.fude.shadow, this.fude.mesh); // drawn in this order
-    }
+    this.make(); if (this.raw) { this.raw = false; this.tex!.bake(); }
     const size = Math.round(clamp(this.box * this.dpr * (1 + 2 * PAD), 480, 1600) / 16) * 16;
     if (!this.ink || Math.abs(this.ink.w - size) > 64) {
       if (this.ink) gpu.free(this.ink);
@@ -623,7 +626,7 @@ export class WritePad {
       this.inkDirty = true;
     }
     this.guide ??= gpu.target(640, 640);
-    this.sheet.u.tInk.value = this.ink.tex; this.sheet.u.tGuide.value = this.guide.tex;
+    this.sheet!.u.tInk.value = this.ink.tex; this.sheet!.u.tGuide.value = this.guide.tex;
   }
 
   dispose(): void {

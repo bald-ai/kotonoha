@@ -91,6 +91,8 @@ export class SceneCtx {
   readonly ink = new Scene();
   readonly castStill = new Scene();
   readonly castLive = new Scene();
+  /** A close view in front of which nothing else can be seen (hands before a painted wall): only these are drawn, in this order. Everything else, sky, shadows and weather included, costs nothing meanwhile. null = everything. */
+  only: { readonly world: readonly Object3D[]; readonly fx: readonly Object3D[]; readonly letters: readonly Object3D[] } | null = null;
   readonly nav = new Nav();
   readonly reveal = new Reveal();
   readonly items = new Interactables();
@@ -166,6 +168,13 @@ export class SceneCtx {
   geo(seed = 1): Geo { return new Geo(seed); }
   /** Lets a frame pass when this frame's building time is used up. Call it often; it costs nothing when there is time left. */
   breathe(): Promise<void> { return this.app.breathe(); }
+  /**
+   * Work for things that are not in the first picture of this place (a page still in its envelope, signs in the next street). Behind the first cover it is done
+   * after the cover is up, and she cannot go on before it is finished; everywhere else at once.
+   */
+  async later(job: () => Promise<void>): Promise<void> { if (this.app.hurry) this.rest.push(job); else await job(); }
+  /** Engine: what later() has put off. */
+  readonly rest: (() => Promise<void>)[] = [];
   /** Something that never moves: one draw call. Put as much as you can into one Geo, split by region (left, right, far) so what is out of view can be skipped. */
   add(g: Geo | BufferGeometry, o: AddOptions = {}): Mesh {
     const geometry = g instanceof Geo ? g.bake() : g, m = new Mesh(geometry, o.material ?? MAT.world);

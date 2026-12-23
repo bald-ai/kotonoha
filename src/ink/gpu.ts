@@ -36,7 +36,7 @@ export class InkGpu {
     gl.bindTexture(T, t.tex); gl.texStorage2D(T, t.levels, t.half ? gl.RGBA16F : gl.RGBA8, t.w, t.h);
     gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, t.levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    if (any && t.levels > 1) gl.texParameterf(T, any.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(any.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number));
+    if (any && t.levels > 1) gl.texParameterf(T, any.TEXTURE_MAX_ANISOTROPY_EXT, 4); // (cards that can do less take their most. Asking them would mean waiting until they have finished everything)
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T, t.tex, 0);
     gl.clearBufferfv(gl.COLOR, 0, NOTHING);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(T, null);

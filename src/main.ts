@@ -35,11 +35,14 @@ async function main(): Promise<void> {
   if (params.tier !== null) app.resize(params.tier);
   if (params.scale !== null) { app.governor.locked = true; app.pipe.setScale(params.scale); }
   app.run();
-  await Promise.all([app.boot(), ui.ready]);
-  // Sound: the workshop starts now, behind the picture; music begins with her first click, tap or key. A still picture (#t=…) needs none.
-  if (params.t === null) audio.init();
+  // Sound: music begins with her first click, tap or key. The workshop wants a processor of its own for some seconds, so it starts when the first
+  // picture is up, or with that click if she is faster. A still picture (#t=…) needs none.
+  if (params.t === null) void Promise.race([app.settled, new Promise<void>((r) => { for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => r(), { capture: true, once: true }); })]).then(() => audio.init());
+  const door = !params.scene && params.t === null && (!params.manual || params.has('cover'));
+  await app.boot(door && !params.manual && game.climb() === 'new'); // the very first cover is two hands and an envelope
   // The front door. Tests and bots go straight into a scene: #scene=…, or #manual without #cover (then: where she stopped, else the first one).
-  if (!params.scene && params.t === null && (!params.manual || params.has('cover'))) return front(app, game, ui);
+  if (door) return front(app, game, ui);
+  await ui.ready;
   const first = params.scene ?? game.where;
   await app.go(first, params.spawn ?? (first === store.scene ? store.spawn : undefined));
   if (params.t !== null) { app.stopped = true; await app.step(params.t, { dt: 1 / 30, draw: false }); app.draw(); if (params.run) app.stopped = false; }

@@ -28,11 +28,13 @@ async function run(app: App, game: Game, ui: FrontUi, later: boolean, up: () => 
   if (later) await wanted();
   for (;;) {
     const again = wanted(), home = game.climb() === 'done' && has(HOME), id = home ? HOME : game.where;
-    let free: (() => void) | null = null;
-    if (app.ctx?.id === id) free = app.input.lock('title'); else await app.go(id, undefined, { backdrop: true });
+    let free: (() => void) | null = null, going: Promise<void> | null = null;
+    // The title comes up while the ink opens over the picture, not after it.
+    if (app.ctx?.id === id) free = app.input.lock('title'); else { const there = new Promise<void>((r) => { bus.once('scene:ready', () => r()); }); going = app.go(id, undefined, { backdrop: true }); await Promise.race([there, going]); }
     const choice = ui.cover({ extras: home && has(LETTER) }); up();
     const c = await choice;
-    free?.();
+    free?.(); await app.settled;
+    if (!('go' in c) || c.go !== 'begin') await going; // another place: only when this one has opened
     if ('visit' in c) await game.visit(c.visit);
     else if (c.go === 'fresh') await game.begin(true);
     else {

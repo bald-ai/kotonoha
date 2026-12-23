@@ -70,7 +70,7 @@ class Engine {
 
   init(o?: Partial<AudioSettings>): void {
     if (o) Object.assign(this.set, o); if (this.on || typeof window === 'undefined') return; if (!(window.AudioContext ?? (window as { webkitAudioContext?: unknown }).webkitAudioContext)) return; this.on = true;
-    this.startWorkshop(); this.post!({ t: 'room', space: 'snow' }); for (const k of STOCK) this.fetch(k);
+    this.startWorkshop(); this.post!({ t: 'room', space: this.space() }); for (const k of STOCK) this.fetch(k); if (this.want.scene) this.stock(this.want.scene); // (a place may have asked for its music before)
     const go = (): void => { if (!this.ctx) this.build(); const c = this.ctx; if (!c) return; if (c.state !== 'running' && !this.hidden) void c.resume().then(() => { if (c.state === 'running') off(); }, () => {}); else off(); };
     const ev = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'], add = (): void => { for (const e of ev) window.addEventListener(e, go, { capture: true, passive: true }); }, off = (): void => { for (const e of ev) window.removeEventListener(e, go, { capture: true }); };
     add(); this.relisten = add;
@@ -133,7 +133,11 @@ class Engine {
     if (name === this.want.scene && this.deck) { if (o.layers !== undefined) this.layers(o.layers, o.of); if (o.mood !== undefined) this.mood(o.mood); return; }
     this.want.scene = name; this.want.layers = o.layers === undefined ? 99 : share(o.layers, o.of); if (o.mood !== undefined || !knows(name, this.want.mood)) { this.want.mood = o.mood ?? ''; this.want.near = ''; } this.step = 0; if (!this.on) return;
     if (this.ctx) { this.enter(this.space()); this.play(o.fade); } else if (name) this.post!({ t: 'room', space: this.space() });
-    if (name) { const act = actOf(name); if (act !== this.act) { this.act = act; for (const k of this.pieces.keys()) if (!k.includes('/' + act)) { const x = this.pieces.get(k)!; this.heap -= x.length * x.numberOfChannels * 4; this.pieces.delete(k); this.asked.delete(k); } } for (const q of BASIC) this.order(q, name); for (let i = 0; i < 6; i++) this.order('word', name, i); for (const q of SOON[name] ?? []) this.order(q, name); }
+    if (name) this.stock(name);
+  }
+  /** Phrases this music will need. */
+  private stock(name: SceneMusic): void {
+    const act = actOf(name); if (act !== this.act) { this.act = act; for (const k of this.pieces.keys()) if (!k.includes('/' + act)) { const x = this.pieces.get(k)!; this.heap -= x.length * x.numberOfChannels * 4; this.pieces.delete(k); this.asked.delete(k); } } for (const q of BASIC) this.order(q, name); for (let i = 0; i < 6; i++) this.order('word', name, i); for (const q of SOON[name] ?? []) this.order(q, name);
   }
   private play(fade = 2.2): void {
     const c = this.ctx!, old = this.deck, w = this.want; if (old) { this.to(old.g.gain, 0, fade); this.deck = undefined; this.fading.set(old.id, old); setTimeout(() => { old.dead = true; this.fading.delete(old.id); this.post!({ t: 'drop', id: old.id }); setTimeout(() => old.g.disconnect(), 1500); }, fade * 1000 + 200); }

@@ -72,7 +72,7 @@ export class Hold {
   private readonly q = new Quaternion(); private readonly e = new Euler(0, 0, 0, 'ZYX'); private readonly o = new Object3D(); private readonly k: number;
   private near = false; private clock = 0;
 
-  constructor(ctx: SceneCtx, at: V3, pitch: number) {
+  constructor(private readonly ctx: SceneCtx, at: V3, pitch: number) {
     const night = (c: string, k: number) => mix(c, INK.sumi, k), coat = night(P.indigo, 0.30), wool = mix(P.azurite, P.mist, 0.22), trim = mix(P.azurite, P.mist, 0.50);
     this.root.position.set(...at); this.root.rotation.x = (-pitch * Math.PI) / 180; this.root.updateMatrix();
     const knit = ctx.own(worldMaterial({ uniforms: { uKnit: { value: [30, 6.2] }, uBand: { value: [0.62, 0.62, 9, 1] }, uBandC: { value: mix(P.azurite, P.mist, 0.72) }, uInner: { value: [0, 0, 0, 0] } }, head: 'uniform vec2 uKnit; uniform vec4 uBand; uniform vec3 uBandC; uniform vec4 uInner;', surface: 'float t0_ = 0.;' + KNIT, frag: 'tone = 1. - (1. - tone) * (1. - t0_ * .16);' + NO_SHADOW }));
@@ -97,6 +97,7 @@ export class Hold {
     this.flakes = new NearSnow(ctx, 150, { mid: [at[0] + 0.05, at[1] + 0.17, at[2] + 0.20], box: [0.95, 0.62, 0.62], lens: [0.0021, 0.10, 0.26], speed: [0.030, -0.105, 0.012] });
     this.page = new LetterPage(ctx, { layout: layoutLetter(gift()), scale: 0.01 }); this.page.open = 0; this.page.width = SHEET.w; this.k = this.page.at.scale.x;
     this.page.sky(0.98, 1.02, 1.12);
+    this.mine = { world: [...this.arms, ...this.thumbs, this.env, this.flap, this.tail, this.back, this.page.paper], fx: [this.flakes.mesh], letters: [this.page.lettering] };
     this.reset(); this.close(false); this.page.visible = false;
     ctx.onUpdate((dt) => this.update(dt));
   }
@@ -109,12 +110,15 @@ export class Hold {
   /** 0 = it bows between her hands and breathes, 1 = pressed flat, in the envelope: nothing written is to be seen from outside. */
   stiff(k: number): void { const p = this.page; p.belly = 0.8 * (1 - k); p.curl = 0.5 * (1 - k); p.breath = 0.05 * (1 - k); p.inkAmount = 1 - k; }
   /** The painted night behind her hands: 1 there, 0 dissolved. */
-  veil(k: number): void { this.veilU.uVeil.value = k; this.back.visible = this.near && k > 0.01; }
+  veil(k: number): void { this.veilU.uVeil.value = k; this.back.visible = this.near && k > 0.01; this.alone(); }
+  /** While the painted night covers the whole picture nothing of the street has to be drawn. (Below .995 it dissolves, see veilMaterial.) */
+  private alone(): void { this.ctx.only = this.near && this.veilU.uVeil.value >= 0.995 ? this.mine : null; }
+  private readonly mine: NonNullable<SceneCtx['only']>;
   /** The end of the scarf: 0 in the picture, 1 blown out of it, down and to the left. */
   scarf(k: number): void { this.tail.position.set(-0.34 * k, -0.16 * k, 0).applyQuaternion(this.root.quaternion).add(this.root.position); this.tail.visible = this.near && k < 0.99; }
   /** How warm the lantern is in the corner. */
   set warm(k: number) { this.veilU.uWarm.value = k; }
-  close(on: boolean): void { this.near = on; this.tail.visible = this.flakes.mesh.visible = on; this.back.visible = on && this.veilU.uVeil.value > 0.01; if (!on) for (const m of [...this.arms, ...this.thumbs, this.env, this.flap]) m.visible = false; }
+  close(on: boolean): void { this.near = on; this.alone(); this.tail.visible = this.flakes.mesh.visible = on; this.back.visible = on && this.veilU.uVeil.value > 0.01; if (!on) for (const m of [...this.arms, ...this.thumbs, this.env, this.flap]) m.visible = false; }
   get isClose(): boolean { return this.near; }
   /** The empty envelope by itself, anywhere in the world: for the moment it goes into her bag. null = away. */
   loose(at: V3 | null, yaw = 0, roll = 0, size = 1): void { const e = this.env; e.visible = !!at; if (!at) { e.scale.setScalar(1); return; } e.position.set(...at); this.e.set(0, 0, roll); e.quaternion.setFromEuler(this.e).premultiply(this.q.setFromAxisAngle(UP, yaw)); e.scale.setScalar(size); }
