@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "check": "tsc --noEmit -p tsconfig.json"
+    "dev": "node tools/build.mjs --dev",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test test/*.test.mjs",
+    "shot": "node tools/shot.mjs",
+    "perf": "node tools/perf.mjs"
   },
   "dependencies": {
     "@types/three": "^0.188.0",

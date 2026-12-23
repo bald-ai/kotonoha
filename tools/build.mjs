@@ -1,0 +1,82 @@
+// Bundles src/main.ts and everything it touches into ONE self-contained file: dist/index.html
+//
+//   node tools/build.mjs            production build, prints the size
+//   node tools/build.mjs --dev      readable output with __DEV__ = true
+//   node tools/build.mjs --quiet    only prints errors
+//   node tools/build.mjs --out f    write somewhere else
+//   node tools/build.mjs --why      what takes up the space
+//
+// * CSS: every file in src/ui/*.css is included automatically, in alphabetical order. Do not import CSS from TypeScript.
+// * import font from '../../assets/x.woff2'  -> Uint8Array   (use `new FontFace(name, font)`, never a data: URL)
+// * import data from '../../assets/x.json'   -> object        (.bin -> Uint8Array; .glsl .txt .svg -> string)
+import * as esbuild from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const target = ['chrome109', 'firefox115', 'safari16.4', 'edge109'];
+const loader = { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' };
+const HARD_CAP = 8 * 1024 * 1024, TARGET = 4 * 1024 * 1024;
+
+/** Strips comments and indentation from template literals tagged with a glsl comment. Only runs in production builds. */
+const glslMin = {
+  name: 'glsl-min',
+  setup(b) {
+    b.onLoad({ filter: /[\\/]src[\\/].*\.ts$/ }, async (a) => {
+      let s = await fs.promises.readFile(a.path, 'utf8');
+      if (!s.includes('/* glsl */')) return null;
+      s = s.replace(/\/\* glsl \*\/\s*`((?:\\[\s\S]|[^`\\])*)`/g, (m, body) => {
+        const out = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n');
+        return '`' + out + '`';
+      });
+      return { contents: s, loader: 'ts' };
+    });
+  },
+};
+
+export async function build({ dev = false, quiet = false, out = path.join(root, 'dist/index.html'), entry = path.join(root, 'src/main.ts'), why = false } = {}) {
+  let hash = 'dev';
+  try { hash = execFileSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
+  const common = { bundle: true, write: false, minify: !dev, target, loader, logLevel: 'warning', absWorkingDir: root, legalComments: 'none' };
+  const js = await esbuild.build({
+    ...common, entryPoints: [entry], format: 'iife', charset: 'utf8', metafile: why, plugins: dev ? [] : [glslMin],
+    define: { __DEV__: String(dev), __BUILD__: JSON.stringify(hash) },
+  });
+  const uiDir = path.join(root, 'src/ui');
+  const sheets = fs.existsSync(uiDir) ? fs.readdirSync(uiDir).filter((f) => f.endsWith('.css')).sort() : [];
+  let css = '';
+  if (sheets.length) {
+    const r = await esbuild.build({ ...common, stdin: { contents: sheets.map((f) => `@import "./${f}";`).join('\n'), resolveDir: uiDir, loader: 'css' }, charset: 'utf8' });
+    css = r.outputFiles[0].text;
+  }
+  const code = js.outputFiles.find((f) => !f.path.endsWith('.css')).text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+  const html = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8')
+    .replace('<!--CSS-->', () => (css ? `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>` : ''))
+    .replace('<!--JS-->', () => `<script>${code}</script>`);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  const tmp = `${out}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, html);
+  fs.renameSync(tmp, out); // never leave a half-written page for another process to open
+  const bytes = Buffer.byteLength(html);
+  if (!quiet) {
+    const kb = (n) => (n / 1024).toFixed(0) + ' KB';
+    console.log(`${path.relative(process.cwd(), out)}  ${kb(bytes)}  (gzip ${kb(zlib.gzipSync(html).length)})  js ${kb(code.length)}  css ${kb(css.length)}  ${dev ? 'dev' : 'production'} ${hash}`);
+  }
+  if (why) {
+    const o = Object.values(js.metafile.outputs)[0].inputs;
+    for (const [f, i] of Object.entries(o).sort((a, b) => b[1].bytesInOutput - a[1].bytesInOutput).slice(0, 30)) console.log(String((i.bytesInOutput / 1024).toFixed(1)).padStart(9) + ' KB  ' + f);
+  }
+  if (bytes > TARGET) console.warn(`WARNING: ${(bytes / 1048576).toFixed(2)} MB is over the 4 MB target`);
+  if (bytes > HARD_CAP) throw new Error('over the 8 MB hard cap');
+  return { out, bytes };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const a = process.argv.slice(2);
+  const val = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
+  build({ dev: a.includes('--dev'), quiet: a.includes('--quiet'), why: a.includes('--why'), ...(val('--out') ? { out: path.resolve(val('--out')) } : {}) })
+    .catch((e) => { if (!e.errors) console.error(e.message ?? e); process.exit(1); });
+}
