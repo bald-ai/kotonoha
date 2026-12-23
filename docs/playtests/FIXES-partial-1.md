@@ -1,6 +1,6 @@
 # PARTIAL 1: what the playtesters stumbled over, and what became of it
 
-Prologue, I-1, I-2, I-3. Sources: `blind1.log`, `blind2.log`, `open1.log`, `keeper.log` (all on rc3, c4b7bc4), `keeper4.log` (rc4), `keeper5.log` to `keeper8.log` (rc5), GATE-LOG entry 5 and the art reviews in the mail.
+Prologue, I-1, I-2, I-3. Sources: `blind1.log`, `blind2.log`, `open1.log`, `keeper.log` (all on rc3, c4b7bc4), `keeper4.log` (rc4), `keeper5.log` to `keeper8.log` (rc5), GATE-LOG entries 5 and 6 and the art reviews in the mail.
 The blind players and open1 were stopped in I-2. The end of I-2 and all of I-3 have been seen by the goal keeper only, who is not blind.
 Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and what was not.
 
@@ -75,6 +75,7 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | "the thin one is not here" when both wake (keeper) | First a picture with both of them in it, then close |
 | The shadows that write went too quickly (open1) | 3 s to look instead of 1.3 |
 | The leaves in her hand cover her | She writes on the sky from the foot of the steps: above the fan, and half as far to walk |
+| In the wide ink picture her scarf is almost black, and it is the only colour that is left (keeper, entry 6) | My bold contour had eaten the narrow band. The smaller she stands in the picture, the wider the scarf and the lighter the line around it, everywhere in the game |
 
 ## I-3
 
@@ -95,6 +96,17 @@ Art review: the wall behind the guard is pale, the clearing is bare paper, the c
 From e3f0ec3 (15:12) to 78e9ed8 (16:14) the dry end of the drawing in I-1 ran over the third peak in look A, the first puzzle. I had changed the drawing for the wide view and had not looked at look A again. Repaired.
 
 From e3f0ec3 to 431cf94 (16:43) the notes on the step of I-2 lay on top of each other after she had come back through the title: I let the place be arranged twice, and 人 on 日 looked like 囚. The keeper found it. Every note has its own place now.
+
+## What the approved file does not have yet
+
+Candidate 7 (f198924, approved 18:08) ends with 431cf94 and the cure of systems for two signs on one place. Only on main, for the next build:
+
+* the first glade closed at its lower edge before the first word, and the writing hint at the foot of the page: **the two faults that the message to the user calls known** (198e7ec, 7b35b25),
+* strokes by tapping, a slab that starts empty (7b35b25),
+* the jokes and the wind inside the close views, the light bucket of the snowman (d97a87a),
+* the way on in I-3 from the picture of the milestone (0fb793d),
+* river and waterfall of I-1 stop in I-2 (600130b; systems has cured it for all places as well),
+* the red scarf in small pictures.
 
 ## Left as it is, and why
 
@@ -121,6 +133,7 @@ From e3f0ec3 to 431cf94 (16:43) the notes on the step of I-2 lay on top of each 
 | `gate/overlap.mjs` | 7b35b25 | I-2, I-3: no two signs on one place |
 | Every floor against the real camera | 198e7ec | 0 spots outside or under the buttons |
 | Garbage while nothing happens | 0fb793d | I-1 3203, I-3 3977 bytes a frame (limit 4096) |
-| Endless sounds from place to place | 600130b | none is left over (found by a2s4: river, waterfall, birds, fire, snow and wind ran on in the next places; rc6 still has it) |
+| After the performance work on actors, start and close views (bca5f0f), with the scarf | the commit of this line | `dry.mjs` prologue, I-1, I-2, I-3 pass, 12 shader programs translate, one picture of each place looked at |
+| Endless sounds from place to place | 600130b | none is left over (found by a2s4: river, waterfall, birds, fire, snow and wind ran on in the next places; candidate 7 still has river and waterfall in I-2) |
 
-**Not checked.** Nobody has listened to a single sound. No finger in a real browser, only in Node. `perf.mjs` has not run on these places since the changes. The joke in the close views and the wind across them I have seen as films from Node, not in a browser. And no blind player has played any repaired version: what the three testers say is about rc3, and the keeper, who played rc4 to rc6, is not blind. The build of the whole game is 4.89 MB, over the target of 4.
+**Not checked.** Nobody has listened to a single sound. I have tried a finger only in Node; systems reports the way from the cover through IV-3 in real Chrome with nothing but a finger, on builds of 16:40 and 17:03, before my last changes. `perf.mjs` has not run on these places since the changes. The joke in the close views and the wind across them I have seen as films from Node, not in a browser. And no blind player has played any repaired version: what the three testers say is about rc3, and the keeper, who played rc4 to rc7, is not blind. The scarf in small pictures I have seen in still pictures from Node only. The build of the whole game had 5,122,319 bytes at 18:40, over the target of 4 MB.
