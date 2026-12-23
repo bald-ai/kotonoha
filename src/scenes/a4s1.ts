@@ -10,7 +10,7 @@
  * For pictures: #sea=冬秋春夏 hangs seasons on S, E, W, N (- = none) · &bed planted · &ice the pond may freeze · &eaten · &ever=春夏 ghosts on the screen
  */
 import type { Shot } from '../core/camera';
-import { defineScene } from '../core/scene';
+import { defineScene, type SceneCtx } from '../core/scene';
 import { MOODS, type MoodSpec } from '../core/mood';
 import { params } from '../core/params';
 import { stage } from '../game';
@@ -36,7 +36,8 @@ export const HOURS: readonly Partial<MoodSpec>[] = [
 ];
 const near = (look: readonly [number, number, number], w: number, pitch = 17): Shot => ({ look, yaw: 0, pitch, fov: 22, frame: [w, (w * 9) / 16] });
 interface Cast { play: Play; bear: BearLife; stone: GardenerLife; fox: FoxLife; man: Snowman }
-let cast: Cast | null = null;
+/** One cast per visit: when she comes here straight from here, the old visit ends after the new one has been built. */
+const casts = new WeakMap<SceneCtx, Cast>();
 
 export default defineScene({
   id: 'a4s1', title: 'Four Kinds of Weather',
@@ -87,14 +88,13 @@ export default defineScene({
     };
     otherLeaves(ctx, play, stone); new Wade(ctx, play); new Border(ctx, play); new Sparrows(ctx, play); const man = new Snowman(ctx, play);
     help(play);
-    cast = { play, bear, stone, fox, man };
-    ctx.own({ dispose() { cast = null; } });
+    const cast: Cast = { play, bear, stone, fox, man }; casts.set(ctx, cast);
     ctx.expose('__sea', sea); ctx.expose('__garden', cast);
-    ctx.app.report('garden', () => cast?.play.report() ?? null);
+    ctx.app.report('garden', () => play.report());
   },
 
   start(ctx) {
-    const k = cast!; k.play.open();
+    const k = casts.get(ctx)!; k.play.open();
     const want = params.get('sea');
     if (want) { // a picture
       const t = [...want].map((x) => (YEAR.includes(x as Sign) ? (x as Sign) : '')), has = (x: string) => params.has(x);
