@@ -154,18 +154,22 @@ export class Net {
   between(open: number, pos: Float32Array, idx: Uint16Array, at: number): number {
     if (open <= 4.2) return 0;
     const { idx: src, uv, width, height, bind, land } = this, F = this.n * 3; let k = at; const free = open >= 4.985;
-    const L = (p: number, q: number) => Math.hypot(pos[p * 3] - pos[q * 3], pos[p * 3 + 1] - pos[q * 3 + 1], pos[p * 3 + 2] - pos[q * 3 + 2]), W = (p: number, q: number) => 0.004 + 1.6 * Math.hypot((uv[p * 2] - uv[q * 2]) * width, (uv[p * 2 + 1] - uv[q * 2 + 1]) * height);
+    // How long an edge may be at most, squared, three for each triangle. It never changes, and asking thousands of times per picture cost more than the whole fold.
+    const far = (this.far ??= Float64Array.from({ length: this.loose }, (_, i) => { const p = src[i], q = src[i % 3 === 2 ? i - 2 : i + 1], w = 0.004 + 1.6 * Math.hypot((uv[p * 2] - uv[q * 2]) * width, (uv[p * 2 + 1] - uv[q * 2 + 1]) * height); return w * w; }));
     for (let i = 0, end = free ? src.length : this.loose; i < end; i += 3) {
       const a = src[i], b = src[i + 1], c = src[i + 2];
-      if (!free && (open < land[bind[a - F]] || open < land[bind[b - F]] || open < land[bind[c - F]] || L(a, b) > W(a, b) || L(b, c) > W(b, c) || L(c, a) > W(c, a))) continue;
+      if (!free && (open < land[bind[a - F]] || open < land[bind[b - F]] || open < land[bind[c - F]] || apart(pos, a * 3, b * 3) > far[i] || apart(pos, b * 3, c * 3) > far[i + 1] || apart(pos, c * 3, a * 3) > far[i + 2])) continue;
       idx[k++] = a; idx[k++] = b; idx[k++] = c;
     }
     return k - at;
   }
+  private far: Float64Array | null = null;
   /** Matrix of one facet right now (for an eye that sits on it). */
   facet(i: number, p: readonly number[], out: number[]): number[] { const r = i * 12, m = this.m; for (let k = 0; k < 3; k++) out[k] = m[r + k * 4] * p[0] + m[r + k * 4 + 1] * p[1] + m[r + k * 4 + 2] * p[2] + m[r + k * 4 + 3]; return out; }
   get grid(): readonly [number, number] { return this.gridN; }
 }
+/** Distance of two points, squared. */
+function apart(p: Float32Array, a: number, b: number): number { const x = p[a] - p[b], y = p[a + 1] - p[b + 1], z = p[a + 2] - p[b + 2]; return x * x + y * y + z * z; }
 /** The point of a flat triangle that is nearest to (x, z). */
 function nearest(F: Float32Array, o: number, x: number, z: number): [number, number] {
   const ax = F[o], az = F[o + 1], bx = F[o + 2], bz = F[o + 3], cx = F[o + 4], cz = F[o + 5], s = (px: number, pz: number, qx: number, qz: number) => (qx - px) * (z - pz) - (qz - pz) * (x - px), a = s(ax, az, bx, bz), b = s(bx, bz, cx, cz), c = s(cx, cz, ax, az);
