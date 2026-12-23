@@ -23,6 +23,9 @@ const FRAG = /* glsl */ `
   { float nt = uNight.x, h = sat((W.y - uFoot.x) / uFoot.y), pool = exp(-pow((W.x - uLamp.x) / uLamp.y, 2.)) * uFoot.w;
     vec3 want = uStage * (1. + uFoot.z * (.55 - h) + pool * .55);
     want += vec3(.78, .54, .24) * pool * (1. - uDim) * exp(-pow((W.y - 2.5) / 1.9, 2.));                                                     // the one who has eaten the moon lights the stage alone
+#ifdef SIGNS
+    want = max(want, vec3(1., .90, .78) * SIGNS);                                  // writing she still needs: somebody has left a small lamp on
+#endif
     vec3 got = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.) + lanterns(W, N);
     float own = kind == 4 || kind == 22 ? 1. + .5 * nt : kind == 5 ? 1. + .6 * nt : 1.;                    // what the look adds to paper and cloth at night
     C *= mix(vec3(1. + pool * .12), want / max(got, vec3(.02)), nt) / own; tone *= 1. - .62 * nt; }`;

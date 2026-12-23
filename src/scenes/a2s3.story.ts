@@ -448,7 +448,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   }
   private framed = false;
   /** An empty square on the script board, over すき: the size of one of her leaves. */
-  frame(on: boolean): void { this.framed = on; this.c.t.board.frame(on); }
+  frame(on: boolean): void { this.framed = on; this.c.t.board.frame(on); this.g.sheets.minPx = !on && this.g.is('love') ? 28 : 50; } // later the leaf stands in the line like a letter and grows and shrinks with it
   /** 好 is in the frame: from now on it cannot eat it. */
   async love(live: boolean): Promise<void> {
     const { t } = this.c, { ctx, g } = this; t.show.loves = true; if (!live) return; g.mark('love'); this.word('好き', [FRAME.at[0], FRAME.at[1], FRAME.at[2]]); if (t.playing) return;

@@ -91,10 +91,10 @@ export class Theatre {
     beams(ctx, this.show.tags, new Vector3(0, FLOOR, 0)); await ctx.breathe();
     this.set = await Scenery.cut(stageLit(), (c) => { ctx.scene.add(c.puppet.mesh); }, { x: 0, y: FLOOR, z: 0 }, (part) => o.scenery?.(part) ?? o.word, () => ctx.breathe()); await ctx.breathe();
     this.fall = new Fall(ctx, { x: 0, y: FLOOR, z: 0 }, o.word); await ctx.breathe();
-    this.cards = new Cards(ctx, { word: o.word, material: stageLit() }); await ctx.breathe();
+    this.cards = new Cards(ctx, { word: o.word, material: stageLit({ defines: { SIGNS: '.42' } }) }); await ctx.breathe();
     this.board = writeBoard(ctx, o.word); await ctx.breathe();
     this.chest = cabinet(ctx, o.word); await ctx.breathe();
-    this.rail = new Rail(ctx, o.plates, { word: o.plateWord, material: stageLit() }); await ctx.breathe();
+    this.rail = new Rail(ctx, o.plates, { word: o.plateWord, material: stageLit({ defines: { SIGNS: '.60' } }) }); await ctx.breathe();
     this.rail.changed = (row) => { this.moved(row); void this.follow(); };
     this.rail.pulled = () => { void this.pull(); };
     this.pulls = this.hangCord();

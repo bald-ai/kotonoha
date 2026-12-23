@@ -76,7 +76,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   tally: { look: [11.72, 6.98, -0.6], yaw: 3, pitch: 5, fov: 20, frame: [3.5, 1.97], tall: { frame: [2.7, 4.0] } },
   cabin2: { look: [DOCK2.at[0], DOCK2.at[1] + 1.58, DOCK2.at[2]], ...INSIDE },
   /** two faces at the front window, on the way up */
-  faces: { look: [DOCK2.at[0], DOCK2.at[1] + 1.42, DOCK2.at[2] + 0.1], yaw: 72, pitch: 3, fov: 20, frame: [2.4, 1.35], follow: 1, dead: [0, 0], parallax: 0.4, tall: { frame: [2.0, 2.9] } },
+  faces: { look: [DOCK2.at[0], DOCK2.at[1] + 1.43, DOCK2.at[2] + 0.0], yaw: 74, pitch: 3, fov: 20, frame: [2.06, 1.16], follow: 1, dead: [0, 0], parallax: 0.4, tall: { frame: [2.0, 2.9] } },
   yama: { look: [25.5, 7, -30], yaw: -10, pitch: 4, fov: 20, frame: [82, 46.1], tall: { look: [40.6, 16.2, 4], frame: [45, 75] } },
   up: { look: [23, 11.6, -14], yaw: -10, pitch: 5, fov: 20, frame: [46, 25.9], tall: { frame: [34, 50] } },
 };

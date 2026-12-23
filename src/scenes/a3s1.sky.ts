@@ -98,10 +98,10 @@ const FRAG = /* glsl */ `
 float nAt = nightAt(gl_FragCoord.xy / uPx), dry = smoothstep(-11., -17.6, W.x), seen = max(smoothstep(.34, .60, dry * 1.25 - (1. - dry) * .55 * abs(nf.g - .45) * 4. ) * smoothstep(-9., -2.5, W.y) * smoothstep(-13., -9., W.z), smoothstep(-6., 50., nAt)); // the ropes run dry in the white like a brush
 if (kind == 14 || kind == 15) seen = smoothstep(-6., 50., nAt); tone *= seen; line *= seen; if (vGnd > .5) flood = nAt;
 if (kind == 15) {
-  float up = vUv.y, leaf = mix(.5, fract(sin(dot(floor(W.xy * vec2(1.3, 1.5) * 26. / dep), vec2(12.98, 78.2))) * 437.5), smoothstep(30., 52., dep)), /* laid on in leaves, like the clouds of old screens; close by they would look like a fault */ mx = uMoonX + (W.z + 45.) * -.13, road = exp(-pow((W.x - mx) / (6. - W.z * .085), 2.)), high = smoothstep(.60, .99, up + (nf.g - .5) * .14);
-  C = mix(vec3(.145, .165, .315), vec3(.30, .34, .53), smoothstep(.10, .85, up + (nz.r - .5) * .40)); C = mix(C, vec3(.60, .655, .83), high * (.50 + .50 * nz.g)); C *= (.94 + .12 * leaf) * mix(vec3(.80, .83, .92), vec3(1.), .35 + .65 * road);
+  float up = vUv.y, leaf = mix(.5, fract(sin(dot(floor(W.xy * vec2(1.3, 1.5) * 26. / dep), vec2(12.98, 78.2))) * 437.5), smoothstep(30., 52., dep)), /* laid on in leaves, like the clouds of old screens; close by they would look like a fault */ mx = uMoonX + (W.z + 45.) * -.13, road = exp(-pow((W.x - mx) / (6. - W.z * .085), 2.)), high = smoothstep(.74, .80, up + (nf.g - .5) * .16 + (nz.r - .5) * .10);        // three washes with an edge where each has dried: paper cut and laid, not balls of cotton wool
+  C = mix(vec3(.150, .172, .325), vec3(.265, .305, .50), smoothstep(.34, .42, up + (nz.r - .5) * .34 + (nf.g - .5) * .10)); C = mix(C, vec3(.60, .655, .83), high * (.62 + .38 * nz.g)); C *= (.94 + .12 * leaf) * mix(vec3(.80, .83, .92), vec3(1.), .35 + .65 * road);
   C += vec3(.40, .355, .27) * road * (.10 + .90 * high) * (.8 + .4 * leaf); float ech = abs(fract(up * 7.) - .5) * 2.; C *= 1. - .16 * smoothstep(.80, .97, ech) * smoothstep(.40, .62, up) * smoothstep(.97, .85, up);
-  C = lay(C, N); shadeOf = 0.; tone = (.03 + .12 * smoothstep(.55, .0, up)) * seen; fog = farAt(dep) * .8; line *= .7;
+  C = lay(C, N); shadeOf = 0.; tone = (.03 + .10 * smoothstep(.42, .30, up)) * seen; fog = farAt(dep) * .8; line *= .95;
 }
 if (kind == 13 && vGnd < .5) { // ice: light inside, pale edges, a few cracks. Before it has a name it is almost bare paper
   float fr = pow(1. - abs(dot(N, uFwd)), 1.4), cr = abs(texture(uNoise, W.xy * .62 + W.z * .41).g - .5), wh = smoothstep(.018, .0, cr); C = mix(vec3(.46, .74, .80), vec3(.93, .985, 1.), sat(fr * 1.2 + wh * .8 + (nz.r - .5) * .5));
