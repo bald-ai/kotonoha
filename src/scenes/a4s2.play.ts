@@ -289,11 +289,13 @@ export class Play {
     const ctx = this.ctx; save().done = true; store.touch(); this.turn(null);
     for (let i = 0; i < 4; i++) audio.sfx('row', { gain: 0.35, pan: 0.75, delay: 0.6 + i * 1.1 }); void this.hail('かわ！', 'kawa!');
     const left = this.cueEnd - ctx.time; if (left > 0) await ctx.wait(left); if (ctx.gone) return; // the mountain has its last bars, somebody far below has his river, and then it is solved
-    this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud'); await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.g.goal('The path goes on over the clouds.');
+    this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud'); await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.way = true; this.g.goal('The path goes on over the clouds.');
     await ctx.wait(9); game.ui.caption(null);
   }
   /** Shows the way on. Set by the scene. */
   path: ((live: boolean) => void) | null = null;
+  /** The stones of the path are there. */
+  way = false;
 
   // ───────────────────────────────────────── light, camera, water
 
@@ -511,7 +513,7 @@ export class Play {
     w.apply(s, false); w.snoring = s.M === '大'; this.stones.show(s); this.stones.sync(s); w.tarn(s.W, false); this.skyNow = 'night'; w.fire(false, false, 0); w.day.jump(0); w.sleep(); this.light(0); void this.sun(false); if (this.skyNow === 'night') { this.stones.hours(false, false); this.day = false; } if (this.skyNow === 'fire' || this.skyNow === 'disc') w.fire(this.skyNow === 'fire', this.skyNow === 'disc', 0);
     this.tagging(); this.press(); this.low = this.lowTo; k.flatten(s.A === '低'); k.body.flat = s.A === '低' ? 1 : 0; k.settle(); k.group = GROUP.west; this.tree = !s.fir; this.t.takai.visible = this.t.naka.visible = this.t.ki.visible = false;
     if (s.A === '大') this.sit(false); else { this.kidAt(small(s) ? (s.k ? 7 : 0) : 3, 0.6); k.body.pose(s.A === '高' ? 'proud' : s.k === 0 && small(s) ? 'arms' : 'stand'); }
-    this.ways.set(s); if (this.done) this.path?.(false);
+    this.ways.set(s); this.way = this.done; if (this.done) { this.path?.(false); if (!this.g.is('open')) this.g.mark('open'); }
   }
   /** False until she stands where the state says. The engine rehearses frames before that, with her at the entrance: where she is then means nothing. */
   private awake = false;
