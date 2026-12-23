@@ -13,7 +13,7 @@
 //   node tools/photo.mjs a3s1 --count --size 320x180          no pictures: programs, textures and read-backs per step of the play file (should be none)
 //   node tools/photo.mjs a3s1 --play                          the whole play file, a picture after every step (one sheet)
 //   _kit_sheet --id sheet     a test scene whose file has another name than the scene
-//   --eval "js"  runs before the picture: app, ctx, game      --thumb  adds the 240 px stamp      --root dir  another worktree
+//   --eval "js"  runs before the picture: app, ctx, game, step   --film 9 --each "js"  runs before every picture of a film (also b = the hand, i)      --thumb  adds the 240 px stamp      --root dir  another worktree
 // Be kind to the machine: it runs with low priority and paints with one thread; ask for small pictures.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -72,6 +72,7 @@ if (o.count) {
 
 // ── to the moment that is wanted
 const ctx = () => app.ctx, run = new Function('app', 'ctx', 'game', 'store', 'step', `return (async () => { ${o.eval ?? ''} })()`);
+const each = new Function('app', 'ctx', 'game', 'store', 'step', 'b', 'i', `return (async () => { ${o.each ?? ''} })()`);
 if (o.play || o.until) { const l = stepsOf(id), n = o.until ? Number(o.until) : l.length; if (o.play) { await b.settle(); await snap('start'); } for (const s of l.slice(0, n)) { await b.do(s); if (o.play) await snap(s); } }
 if (o.do) for (const s of String(o.do).split(';').map((x) => x.trim()).filter(Boolean)) await b.do(s);
 if (o.named !== undefined) { ctx().reveal.all(false); for (const w of String(o.named).split(',').filter(Boolean)) ctx().reveal.set(ctx().ch(w), 1); }
@@ -81,7 +82,7 @@ if (!o.play) {
   const played = o.do || o.until, states = o.state ? [o.state] : played || o.named !== undefined || o.film || o.eval ? ['as-is'] : ['ink', 'colour'], cams = o.cam === 'all' ? Object.keys(app.cam.shots) : typeof json(o.cam) === 'object' ? [json(o.cam)] : o.cam ? String(o.cam).split(',') : [played || o.film ? 'as-is' : 'main'];
   for (const c of cams) for (const s of states) {
     if (s !== 'as-is') ctx().reveal.all(s === 'colour'); if (c !== 'as-is') app.cam.cut(c); await run(app, ctx(), game, store, step); await step(Number(o.t ?? (o.film ? 0 : 0.5)));
-    if (o.film) { const n = Number(o.film), every = Number(o.every ?? 0.4); if (o.then) { const calm = b.settle; b.settle = async () => b.st(); await b.do(String(o.then)); b.settle = calm; } if (o.from) await step(Number(o.from)); for (let i = 0; i < n; i++) { if (i) await step(every); await snap(`${(i * every).toFixed(1)} s`); } } else await snap(`${typeof c === 'string' ? c : 'own'} ${s}`);
+    if (o.film) { const n = Number(o.film), every = Number(o.every ?? 0.4); if (o.then) { const calm = b.settle; b.settle = async () => b.st(); await b.do(String(o.then)); b.settle = calm; } if (o.from) await step(Number(o.from)); for (let i = 0; i < n; i++) { if (o.each) await each(app, ctx(), game, store, step, b, i); else if (i) await step(every); await snap(o.each ? `${i}` : `${(i * every).toFixed(1)} s`); } } else await snap(`${typeof c === 'string' ? c : 'own'} ${s}`);
   }
 }
 // ── one sheet
