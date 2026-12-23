@@ -13,17 +13,16 @@ import { INK, PIGMENT as Q } from '../core/look-palette';
 import { fx } from '../fx';
 import type { Lamp } from '../game/lamps';
 import type { WrittenSign } from '../game/signs';
+import { fireflies } from '../kit/nature';
 import { circle, curve, Geo, lerp, TAU, type V2, type V3 } from '../kit/geo';
 import type { Town } from './a3s2.crew';
 import { fir, Lumps } from './a3s2.fir';
 import { Thing } from './a3s2.goods';
-import { C, onShop, P, SHOPS, UP } from './a3s2.plan';
+import { C, G, onShop, P, SHOPS, UP } from './a3s2.plan';
 import type { Sign, Signs } from './a3s2.signs';
 import type { Rest, Street } from './a3s2.street';
 import { Turtle } from './a3s2.turtle';
 
-/** Groups of light in this scene (src/game/lamps.ts). */
-export const G = { heart: 0, moon: 1, posts: 2, yard: 3 } as const;
 const HUT_YAW = P.hutYaw, onHut = (x: number, y: number, z: number): V3 => [P.hut[0] + x * Math.cos(HUT_YAW) + z * Math.sin(HUT_YAW), P.hut[1] + y, P.hut[2] - x * Math.sin(HUT_YAW) + z * Math.cos(HUT_YAW)];
 const DOOR = onHut(0, 0, 1.15);
 
@@ -58,6 +57,7 @@ export class Gate {
     ctx.light([P.gate[0] + 0.4, UP + 2.4, P.gate[2] - 1.3], { r: 2.2, color: '#ffe2a8', word: C.litGate }); ctx.light([P.fir[0], UP + 1.8, P.rest[2] + 1.2], { r: 2.0, color: '#ffbf66', word: C.litFir });
     // ── hands on
     const near = (): boolean => this.ready && !t.busy; for (const sg of s.list) sg.lamps.forEach((l, i) => { if (!l || sg === this.plate) return; ctx.interact({ id: `lamp:${sg.word}:${i}`, at: { pos: l.pos }, lift: 0, r: 0.27, near: 1.7, stand: undefined, sign: sg.word, priority: 0.35, when: () => l.visible && t.is('cup') && this.lies(l) !== null && s.free(this.lies(l)!.s, this.lies(l)!.i) && t.hand?.kind !== 'board' && t.hand?.kind !== 'parcel', use: () => { const q = this.lies(l); return q ? s.take(q.s, q.i) : undefined; } }); });
+    ctx.interact({ id: 'lamp:イ', at: { pos: lamp.pos }, lift: 0, r: 0.3, near: 1.7, priority: 0.35, when: () => { const q = this.lies(lamp); return q !== null && q.s !== this.plate && s.free(q.s, q.i) && !(q.s === this.hut && t.is('relief')) && t.hand?.kind !== 'board' && t.hand?.kind !== 'parcel'; }, use: () => { const q = this.lies(lamp); return q ? s.take(q.s, q.i) : undefined; } });
     for (const [id, sg, stand] of [['gate', this.sign, [P.gateSign[0] - 0.9, P.gate[2] + 1.35]], ['hut', this.hut, flat(onHut(-0.9, 0, 1.75))]] as const) ctx.interact({ id: `socket:${id}`, at: v3(s.socket(sg, 1, this.v)), r: 0.42, stand, priority: 0.4, when: () => near() && t.hand?.kind === 'lamp', use: () => s.put(sg, 1) });
     ctx.interact({ id: 'plate', at: [x - 0.1, y, z + 0.1], r: 0.72, stand: [x - 0.2, z + 1.7], sign: '休', priority: 0.1, when: () => !t.busy && t.is('sled') && this.plate.lamps[0] !== null && t.hand?.kind !== 'board' && t.hand?.kind !== 'parcel', use: () => this.pull() });
     ctx.interact({ id: 'tree', at: [x + 0.24, y, z + 0.1], r: 0.5, stand: [x - 0.2, z + 1.7], sign: '木', quiet: true, when: () => !t.busy && this.plate.lamps[0] === null, use: async () => { t.her.lookAt([P.fir[0], UP + 7, P.fir[2]]); audio.sfx('sparkle', { gain: 0.3 }); await ctx.wait(1.2); t.her.lookAt(null); } });
@@ -69,6 +69,7 @@ export class Gate {
     // ── floors: the way through opens with the gate; a tree stands where a shop was
     const nav = ctx.nav; this.pass = nav.area([[P.gate[0] - 0.8, P.gate[2] - 3.2], [P.gate[0] + 0.8, P.gate[2] - 3.2], [P.gate[0] + 0.8, P.gate[2] + 0.3], [P.gate[0] - 0.8, P.gate[2] + 0.3]], UP, { on: false }) as NavPiece; this.cork = nav.block({ x: P.keeper[0], z: P.keeper[2], r: 0.34 }); nav.block({ x: P.cup[0], z: P.cup[2], r: 0.45 }); void this.wall; void circle;
     ctx.zone([[P.gate[0] - 0.85, P.gate[2] - 3.3], [P.gate[0] + 0.85, P.gate[2] - 3.3], [P.gate[0] + 0.85, P.gate[2] - 0.9], [P.gate[0] - 0.85, P.gate[2] - 0.9]], { enter: () => { if (t.is('out')) void this.leave(); } });
+    if (s.list.some((x) => x.lamps.some((l) => l?.char === 'タ'))) this.flies = fireflies(ctx, { at: [-3, 2.6, 2.4], size: [32, 3.2, 5], count: 60, word: C.flies, radius: 0.3 });
     // ── what helps
     const loose = (): V3 => { const l = this.ra(); return l ? [l.pos.x, l.pos.y, l.pos.z] : onShop(0, 0.6, 3, 0.5); };
     g.hint({ id: 'gate', about: { verb: 'move a letter', needs: 'スライド from ス, ラ, イ, ド of the cable car; a lamp that flickers by itself', funny: 'the camera becomes a turtle' }, open: () => this.ready && !this.la && !t.is('open') && !t.busy, look: () => (t.hand?.id === 'ラ' ? { at: v3(s.socket(this.sign, 1, this.v)), thing: 'hole in the big sign' } : { at: loose(), thing: 'lamp that flickers' }), think: () => ({ a: v3(s.socket(this.sign, 1, this.v)), aName: 'hole in the big sign', b: loose(), bName: 'lamp that flickers' }),
@@ -162,7 +163,18 @@ export class Gate {
   // ───────────────────────────────────────── カメ, and a post box
 
   /** Something changed over a shop. */
-  shop(i: number, text: string): void { const { t } = this; if (text === 'カメ' && this.s.shops[i].it === 'camera' && !t.is('kame')) void this.turtle(i); }
+  shop(i: number, text: string): void {
+    const { t } = this; if (text === 'カメ' && this.s.shops[i].it === 'camera' && !t.is('kame')) void this.turtle(i);
+    if (text === 'スキ' && this.s.shops[i].open) void this.fond(i);
+    if (this.flies) { const on = this.s.list.some((x) => typeof x.where === 'number' && this.s.text(x) === 'ホタル'); if (on !== this.lit) { this.lit = on; if (on) { const p = SHOPS[i], at = onShop(i, p.win.x, 1.6, 0.8); void t.flood(C.flies, at, 3.5, 12); audio.sfx('sparkle', { gain: 0.5 }); for (let k = 0; k < 6; k++) audio.sfx('chime', { gain: 0.14, pitch: 12 + ((k * 5) % 9), delay: 0.3 + k * 0.33 }); t.g.keep('hotaru', 'In the middle of winter.'); } else t.ctx.reveal.set(C.flies, 0); } }
+  }
+  private flies: Mesh | null = null; private lit = false; private fonder = false;
+  /** スキ is written over the ski shop now. The man at the gate can read. */
+  private async fond(i: number): Promise<void> {
+    const { t } = this, m = this.man, w = t.windows, [x, y, z] = w.head(i); if (this.fonder || t.busy || m.walking || !m.visible) return; this.fonder = true; const was = m.urge; try {
+      await t.ctx.wait(0.7); if (t.busy) return; m.urge = 0; m.lookAt([x, y, z]); await m.turnTo([x, z] as never); void m.play('surprise'); m.flame = 1.35; audio.sfx('heart', { gain: 0.35, pan: t.pan(m.pos.x) }); fx.sparkle([m.pos.x, m.pos.y + 1.5, m.pos.z + 0.2], { size: 0.8, quiet: true, color: '#ff86a8' }); await t.ctx.wait(1.3); if (t.busy) return; void m.play('shy'); fx.sparkle([x, y + 0.25, z + 0.2], { size: 0.8, quiet: true, color: '#ff86a8' }); audio.sfx('heart', { gain: 0.35, pitch: 4, pan: t.pan(x) }); await t.ctx.wait(1.6); if (t.busy) return; void m.play('bow'); await t.ctx.wait(1.2); t.g.keep('suki', 'He can read.');
+    } finally { m.urge = t.is('relief') ? 0 : was; m.flame = 1; m.lookAt(null); this.fonder = false; if (!t.busy && !m.walking) void m.turnTo(-0.35); }
+  }
   private async turtle(i: number): Promise<void> {
     const { t } = this, { ctx } = t, k = this.kame, d = onShop(i, SHOPS[i].door, 0, 0.55), y = SHOPS[i].at[1]; t.mark('kame'); await ctx.until(() => !t.busy); t.busy = true; try {
       await ctx.cutscene(async () => {
@@ -178,8 +190,9 @@ export class Gate {
 
   // ───────────────────────────────────────── every frame, and after a reload
 
+  private puff = 1; private stack = 0;
   update(dt: number): void {
-    const { t } = this, m = this.man; this.lumps.update(dt); if (this.plate.lamps[0] && !t.busy) { this.sway += dt; const l = this.plate.lamps[0], a = 0.055 + 0.05 * Math.sin(this.sway * 1.9) * (0.6 + 0.4 * Math.sin(this.sway * 0.53)); l.roll = a; l.touch(); }
+    const { t } = this, m = this.man; this.lumps.update(dt); this.puff -= dt; if (this.puff < 0) { this.puff = 0.85; const [i, x, y] = STACKS[(this.stack = (this.stack + 1) % STACKS.length)], p = SHOPS[i].at; if (this.s.shops[i].open && Math.abs(p[0] - t.her.pos.x) < 14) fx.smoke([p[0] + x + 0.05, p[1] + y, p[2] - 1.35], { size: 0.62, n: 2, quiet: true, color: '#b9c3d8' }); } if (this.plate.lamps[0] && !t.busy) { this.sway += dt; const l = this.plate.lamps[0], a = 0.055 + 0.05 * Math.sin(this.sway * 1.9) * (0.6 + 0.4 * Math.sin(this.sway * 0.53)); l.roll = a; l.touch(); }
     if (this.ready && !t.is('relief') && !t.busy && !t.ctx.app.input.locked) { this.calling -= dt; if (this.calling < 0 && t.her.pos.x > 7.5 && t.her.pos.y > 1.5) { this.calling = 8.5; void t.say('keeper', 'l.toilet', { act: this.calling > 0 ? 'panic' : undefined }); } }
     if (this.kame.visible && !t.busy && !this.kame.walking) { this.slow -= dt; if (this.slow < 0) { this.slow = 11; const k = this.kame, low = k.pos.y < 1, z = k.pos.z > 3.2 ? k.pos.z - 0.6 : k.pos.z + 0.5; if (low && k.pos.x < -6.6) { k.settle('stand'); void k.walkTo([k.pos.x + 1.5, 0, z], { free: true }).then(() => k.settle('sit')); } } }
     void m; void this.where; void this.heart;
@@ -192,5 +205,7 @@ export class Gate {
     if (this.ready) t.chika.place(t.is('open') ? [P.gate[0] - 0.6, UP, P.gate[2] + 1.3] : P.chika3, -0.4); void m;
   }
 }
+/** Shop, x of its chimney, height of its mouth. */
+const STACKS: readonly (readonly [number, number, number])[] = [[2, -0.95, 6.2], [4, 0.8, 5.85], [7, -0.8, 6.55]];
 const HERE: { s: Sign; i: number } = { s: null as never, i: 0 };
 const flat = (p: V3): V2 => [p[0], p[2]], v3 = (v: Vector3): V3 => [v.x, v.y, v.z];

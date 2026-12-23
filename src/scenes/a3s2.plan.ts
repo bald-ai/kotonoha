@@ -15,11 +15,13 @@ export const WORDS = ['カメラ', 'ピアノ', 'コーヒー', 'ホテル', '�
 /** Reveal channels. 1..8 are the words (ctx.ch), the rest are groups that take their colour together. */
 export const C = {
   ground: 0, camera: 1, piano: 2, coffee: 3, hotel: 4, upper: 5, fir: 6, gate: 7, hut: 8,
-  g0: 9, g1: 10, g2: 11, g3: 12, g4: 13, g5: 14, rest: 15, box: 16, post: 17,
+  g0: 9, g1: 10, g2: 11, g3: 12, g4: 13, g5: 14, rest: 15, box: 16, post: 17, flies: 18,
   /** light without a surface of its own (ctx.light): one for each shop, then the rest */
   lit: 40, litGate: 50, litHut: 51, litFir: 52, litMoka: 53, litPosts: 54,
 } as const;
 
+/** Groups of light in this scene (src/game/lamps.ts). */
+export const G = { heart: 0, moon: 1, posts: 2, yard: 3, /** the panes of the whole hill, in the order in which they wake */ far: 4 } as const;
 /** Height of the upper street. */
 export const UP = 2;
 export interface ShopPlan {

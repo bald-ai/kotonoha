@@ -101,6 +101,7 @@ export class Signs {
     if (Math.abs(l.lit - k) > 0.01 || u > 2.2) { l.lit = k; l.roll = this.wobble; l.touch(); }
     if (cam && this.shops[i].open && this.text(s) === 'カメラ') { const out = k < 0.05; if (out !== this.dark) { this.dark = out; w.thing(i, out ? 'turtle' : 'camera'); if (out && Math.abs(t.her.pos.x - SHOPS[i].at[0]) < 11 && t.her.pos.y < 1) audio.sfx('buzz', { gain: 0.16, pitch: 7, pan: t.pan(SHOPS[i].at[0]) }); } }
   }
+  /** Somebody has hit it: it burns for this long, then it goes out again. */ steady(seconds: number): void { this.flick = 2.3 - Math.min(2.2, seconds); }
   /** Does it flicker already? */ blinks = false; private dark = false;
 
   // ───────────────────────────────────────── lamps out, lamps in

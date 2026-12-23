@@ -102,7 +102,7 @@ export class Windows {
       if (w.flips < 1) { const was = w.flips; w.flips = Math.min(1, w.flips + dt / 0.7); if (was < 0.5 && w.flips >= 0.5 && w.next !== null) { w.it = w.next; w.cell = this.sheet.cell(w.next); w.next = null; } }
       const to = w.verb === 'gone' ? 0 : 1; w.show += clamp(to - w.show, -dt * 2.4, dt * 2.4);
       if (w.on < 0.004 && w.named < 0.01 && !this.fresh[i]) { continue; } // asleep: nothing to work out
-      o.rest(); if (w.on > 0.004) { const before = w.t - dt; VERBS[w.verb](o, w.t, w.it); const loop = LOOP[w.verb]; if (loop && dt > 0 && Math.floor((before - o.key) / loop) !== Math.floor((w.t - o.key) / loop) && w.t >= o.key) { w.loops++; this.key(i, w.verb, w.it); } } else o.show = 0;
+      o.rest(); if (w.on > 0.004) { const before = w.t - dt; VERBS[w.verb](o, w.t, w.it); const loop = LOOP[w.verb]; if (loop && dt > 0 && Math.floor((before - o.key) / loop) !== Math.floor((w.t - o.key) / loop) && w.t >= o.key) { w.loops++; this.key(i, w.verb, w.it); } } else o.show = 0; if (w.named < 0.5 && (w.on <= 0.004 || w.verb === 'gone')) { o.tx = 0; o.ty = 0.80; o.ts = 1.42; }
       const k = this.fresh[i] ? 1 : 1 - Math.exp(-dt * 11), e = (n: number, v: number): void => { P[q + n] += (v - P[q + n]) * k; }; this.fresh[i] = 0;
       const flip = c(w.flips * Math.PI * 2) * 0.5 + 0.5, sx = w.flips < 1 ? Math.max(0.04, abs(c(w.flips * Math.PI))) : 1; void flip;
       P[q] = w.on * (1 + 0.9 * o.flash); P[q + 1] = w.cell; P[q + 2] = w.named; e(3, o.dim);
@@ -129,7 +129,7 @@ const PAPER = /* glsl */ `
   vec2 p = vQ, H = hd.xy; float px = dep * uMpp, on = a.x, him = ex.z, r = length(p - H);
   // the thing: its shadow leans away from his head, and is soft because it stands a hand's breadth behind the paper
   vec2 q = p - th.xy - (th.xy - H) * .035 * him; float cs = cos(th.z), sn = sin(th.z), size = max(th.w, .002); q = vec2(q.x * cs + q.y * sn, q.y * cs - q.x * sn) / size; q.x /= (abs(ex.x) < .04 ? .04 : ex.x) * ex.w;
-  float it = size < .01 ? 0. : cutAt(a.y, vec2(q.x + .5, .5 - q.y), px / size * (1. + 2.4 * min(on, 1.)));
+  float it = size < .01 ? 0. : cutAt(a.y, vec2(q.x + .5, .5 - q.y), px / size * (1. + .7 * min(on, 1.)));
   // he: a coat like a bell, two arms, a lantern for a head
   vec2 ab = bd.xy - bd.zw, pa = p - bd.zw; float t = clamp(dot(pa, ab) / max(dot(ab, ab), .001), -.35, 1.), body = length(pa - ab * t) - mix(.215, .095, clamp(t, 0., 1.));
   vec2 s0 = bd.xy + vec2(-.12, .05), s1 = bd.xy + vec2(.12, .05), u; float arm;
@@ -141,12 +141,12 @@ const PAPER = /* glsl */ `
   // the light: warm at its edges, almost white at his head; the paper is not the same everywhere
   float fl = .965 + .035 * sin(uTime * 7. + vI * 2.1) * sin(uTime * 3.1 + vI), near = him * exp(-r * r * 1.5), L = (.60 + .52 * near + .20 * (1. - him)) * a.w * fl * (.94 + .12 * nf.g);
   vec3 warm = mix(vec3(1., .56, .20), vec3(1., .88, .60), clamp(L - .30, 0., 1.)) * (.42 + .72 * L);
-  vec3 lit = mix(warm, vec3(.24, .095, .055) * (.6 + .5 * a.w), sh * .90);
-  float ribs = smoothstep(.55, .95, abs(fract(h.y * 15.) - .5) * 2.) * .16; lit = mix(lit, vec3(1., .93, .72) * (1.02 - ribs) * (.50 + .55 * a.w), hm); lit = mix(lit, vec3(.16, .06, .04), him * smoothstep(soft, -soft, rim));
+  vec3 lit = mix(warm, vec3(.15, .050, .035) * (.7 + .4 * a.w), sh * .95);
+  float ribs = smoothstep(.55, .95, abs(fract(h.y * 15.) - .5) * 2.) * .16; lit = mix(lit, vec3(1., .93, .72) * (1.02 - ribs) * (.50 + .55 * a.w), hm); lit = mix(lit, vec3(.16, .06, .04), him * max(smoothstep(soft, -soft, rim), .92 * smoothstep(.011 + px * 1.2, .004, abs(head + .006))));
   vec2 e = vec2(abs(h.x) - .068, h.y - .010); float eye = length(e / vec2(1., mix(1.75, .28, ex.y))) - .021, mouth = length((h - vec2(0., -.082)) / vec2(1., .5 + .9 * hd.w)) - .010 - .013 * hd.w; lit = mix(lit, vec3(.13, .05, .04), hm * smoothstep(px, -px, min(eye, mouth)));
   // wooden bars in front of the paper
   float bars = max(smoothstep(.013 + px, .013, abs(abs(vQ.x) - .375)), smoothstep(.013 + px, .013, abs(vQ.y - 1.16))); lit = mix(lit, vec3(.22, .09, .05), bars * .78);
   // before there is any light: ink on paper. In a shop that is awake but dark: blue paper
-  float ink = it * (.93 + .07 * nf.r); vec3 blank = mix(vec3(.955, .940, .895) * (.965 + .06 * nf.g), vec3(.33, .39, .55), a.z), dark = mix(blank, mix(vec3(.13, .12, .15), vec3(.08, .09, .16), a.z), max(ink, bars * .62));
-  float m = clamp(on, 0., 1.); C = mix(shine(dark, N, W), shine(lit * max(on, 1.), N, W), m * step(.004, on)); tone = 0.; lum = 0.; fog *= .3;
+  float ink = it * (.93 + .07 * nf.r), sleep = step(on, .004) * step(a.z, .5); vec3 blank = mix(vec3(.955, .940, .895) * (.965 + .06 * nf.g), vec3(.33, .39, .55), a.z), dark = mix(blank, mix(vec3(.13, .12, .15), vec3(.08, .09, .16), a.z), max(ink, bars * .62));
+  float m = smoothstep(.0, .22, on), dim = mix(.62, 1., clamp(on, 0., 1.)); C = mix(shine(dark, N, W), shine(lit * max(on, 1.) * dim, N, W), m * step(.004, on)); tone = mix(0., max(ink, bars * .55), sleep); flood = mix(900., -900., sleep); lum = m * (1. - max(sh, bars * .8)) * (1. - hm) * .30; fog *= .3;
 }`;

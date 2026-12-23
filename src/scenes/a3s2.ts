@@ -7,17 +7,17 @@ import { LampLetters, Lights } from '../game/lamps';
 import type { V2, V3 } from '../kit/geo';
 import { Town } from './a3s2.crew';
 import { markOf, Sheet } from './a3s2.cuts';
-import { G, Gate, Urgent } from './a3s2.gate';
+import { Gate, Urgent } from './a3s2.gate';
 import { Goods } from './a3s2.goods';
 import { Lower } from './a3s2.lower';
-import { C, flat, HIGH, LOW, LOWER, onShop, P, SHOPS, shots, spawns, UP, WORDS } from './a3s2.plan';
+import { C, flat, G, HIGH, LOW, LOWER, onShop, P, SHOPS, shots, spawns, UP, WORDS } from './a3s2.plan';
 import { Signs } from './a3s2.signs';
 import * as street from './a3s2.street';
 import { Upper } from './a3s2.upper';
 import { Windows } from './a3s2.windows';
 
 /** A clear night with a low moon behind the gate; teal where it is far away. */
-export const NIGHT = { ...MOODS.snowNight, fogNear: 9, fogFar: 120, mist: 0.55, mistTop: 1.6, snowfall: 0.42, wind: 0.12, sunYaw: 152, sunPitch: 28, skyLow: '#3f5f8c', skyHigh: '#111b42', fog: '#4a6790', light: '#7288bf', shade: '#1e3059', melt: 1, disc: 0, horizon: 0.42 } as const;
+export const NIGHT = { ...MOODS.snowNight, fogNear: 4, fogFar: 84, mist: 0.85, mistTop: 4.0, snowfall: 0.42, wind: 0.12, sunYaw: 152, sunPitch: 28, skyLow: '#3f5f8c', skyHigh: '#111b42', fog: '#4a6790', light: '#98abcd', shade: '#2b3c66', melt: 1, disc: 0, horizon: 0.42 } as const;
 interface Here { t: Town; s: Signs; low: Lower; up: Upper; gate: Gate; now: string; block1: NavPiece; block2: NavPiece }
 const here = new WeakMap<SceneCtx, Here>();
 
@@ -25,7 +25,7 @@ export default defineScene({
   id: 'a3s2', title: 'Strong Coffee', words: WORDS, base: 'manual', mood: NIGHT, shots, spawns, next: ['a3s3', 'a3s4'],
   async build(ctx) {
     const t = new Town(ctx), words = t.goodsOf.words, n = Math.min(6, words.length), L = (t.L = new Lights(ctx));
-    street.ground(ctx); await ctx.breathe(); await street.shops(ctx, Math.max(0, n - 4)); const rest = street.rest(ctx); await ctx.breathe(); const st = street.things(ctx); await ctx.breathe(); street.far(ctx); await ctx.breathe();
+    street.ground(ctx); await ctx.breathe(); await street.shops(ctx, Math.max(0, n - 4)); const rest = street.rest(ctx); await ctx.breathe(); const st = street.things(ctx); await ctx.breathe(); street.far(ctx, L, G.far); await ctx.breathe();
     // pictures, windows, lamps, parcels
     const sheet = new Sheet(['camera', 'piano', 'coffee', 'bed', 'turtle', 'target', 'heart', 'loaf', 'film', 'notes', 'bean', 'pillow', ...words.map((w) => w.id), ...words.map((w) => markOf(w.tags))]); ctx.own(sheet.tex); await ctx.breathe();
     t.goods = new Goods(ctx, sheet); t.windows = new Windows(ctx, sheet, 4 + n); t.windows.build(); t.letters = new LampLetters(ctx, 64); await ctx.breathe();
@@ -33,13 +33,13 @@ export default defineScene({
     const own = LOWER.map((w, i) => ({ own: w as string, it: ['camera', 'piano', 'coffee', 'bed'][i] })), s = new Signs(t, own), low = new Lower(t, s); low.build(); const up = new Upper(t, s, low); up.build(); for (const b of up.signs) s.add(b.word, words.find((w) => w.kata === b.word)!.id); await ctx.breathe();
     const gate = new Gate(t, s, st, rest); gate.build(); s.remember(); s.changed = (i, text) => gate.shop(i, text); t.windows.key = (i, verb) => s.key(i, verb); await ctx.breathe();
     for (let i = 0; i < 4 + n; i++) { const p = SHOPS[i]; ctx.light(onShop(i, p.win.x, 1.5, p.cart ? 0.5 : 1.05), { r: p.cart ? 1.5 : 2.3, color: '#ffb35a', word: C.lit + i }); }
-    L.glow([P.moon[0], P.moon[1], P.moon[2] + 0.3], P.moonR * 3.1, '#b9c4dc', G.moon); L.glow([P.gate[0], UP + 1.0, P.gate[2] - 1.6], 2.4, '#ffdca0', G.yard); L.build();
+    L.glow([P.moon[0], P.moon[1], P.moon[2] - 0.9], P.moonR * 3.6, '#b9c4dc', G.moon); L.glow([P.gate[0], UP + 1.0, P.gate[2] - 1.6], 2.4, '#ffdca0', G.yard); L.build();
     // where feet may go
     const nav = ctx.nav, box = (x: number, z: number, w: number, d: number): V2[] => [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]]; nav.area(LOW, street.land); nav.area(HIGH, street.land); nav.ramp([P.stairs.x0 - 0.15, 0, 3.4], [P.stairs.x1 + 0.15, UP, 3.4], 4.4);
     const block1 = nav.block(box(P.sled1[0], P.sled1[2], 3.7, 0.95)), block2 = nav.block(box(P.sled2[0], P.sled2[2], 3.7, 0.95), { on: false }); for (let i = 8; i < 4 + n; i++) nav.block(box(SHOPS[i].at[0], SHOPS[i].at[2] - 0.45, 2.5, 1.2)); for (const p of [P.switch1, P.switch2]) nav.block({ x: p[0], z: p[2], r: 0.24 });
     for (const f of [...st.hut.block, ...st.post.block, ...st.gate.block]) nav.block(f as never); nav.block([[16.75, -0.95], [19, -0.95], [19, 4.4], [18.6, 4.4], [18.4, 2.2], [16.75, 0.2]]); // behind the hut nobody can see her
     // the whole street at a glance
-    t.g.look({ id: 'S', at: P.look, shot: { ...shots.main, frame: [41, 23] }, thing: 'flat stone' });
+    t.g.look({ id: 'S', at: P.look, shot: { ...shots.main, frame: [41, 23] } });
     ctx.app.report('street', () => (ctx.gone ? null : { busy: t.busy, hand: t.hand?.id ?? null, over: s.list.map((x) => [s.text(x), x.where]), boxes: up.boxes.map((b) => [b.word, b.where]) }));
     here.set(ctx, { t, s, low, up, gate, now: '', block1, block2 }); Object.defineProperty(ctx, 'street', { value: { t, s, low, up, gate }, configurable: true }); // for tests and pictures
   },

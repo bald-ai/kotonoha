@@ -13,10 +13,12 @@ import type { Town } from './a3s2.crew';
 import { markOf } from './a3s2.cuts';
 import type { Parcel } from './a3s2.goods';
 import { makeKnife, saves, type Lower } from './a3s2.lower';
-import { C, onShop, P, SHOPS, UP } from './a3s2.plan';
+import { C, G, onShop, P, SHOPS, UP } from './a3s2.plan';
 import type { Sign, Signs } from './a3s2.signs';
 
 const DECK: readonly V3[] = [[-1.12, 0.315, 0.02], [-0.38, 0.315, 0.04], [0.36, 0.315, 0.0], [1.1, 0.315, 0.03], [-0.72, 0.815, 0], [0.7, 0.815, 0.02]];
+/** On top of the four big ones, at the left: the right one is somebody's chair. */
+const STACK: readonly V3[] = [[-1.2, 0.895, 0.0], [-0.54, 0.895, 0.04], [0.12, 0.895, 0.02], [-0.87, 1.395, 0.0], [-0.2, 1.395, 0.02], [-0.54, 1.895, 0]];
 /** Her name decides which sign hangs where, and it stays like that for good. */
 export function shuffled(n: number, name: string, salt: number): number[] { const r = rng([...name].reduce((a, c) => (a * 31 + (c.codePointAt(0) ?? 0)) | 0, 7 + salt)), o = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; }
 
@@ -38,7 +40,7 @@ export class Upper {
     const { t, s } = this, { ctx } = t, w = t.goodsOf.words; this.lever = makeKnife(t, P.switch2, 0.1);
     this.order.forEach((k, i) => { const cs = [...w[k].kata].length, p = SHOPS[4 + i], room = (p.cart ? 2.1 : 2.66) - 0.2, size = Math.min(p.cart ? 0.44 : 0.52, room / (cs * 1.04 + 0.92)); const b = s.make(w[k].kata, size, p.word, { at: s.hook(4 + i).at }, { mark: markOf(w[k].tags), hue: ['#ffb45e', '#ff9ab4', '#ffc46a', '#f7a0c8', '#ffb45e', '#ff9ab4'][i] }); b.where = 4 + i; this.signs.push(b); });
     // the parcels in another order: nobody carries them past in the right one
-    const pack = shuffled(this.n, t.env.name, 11); pack.forEach((k, i) => { const p = t.goods.parcel(w[k].kata, w[k].id, false, { w: 0.62, h: 0.5, d: 0.5 }); this.boxes.push({ p, id: w[k].id, word: w[k].kata, where: 'sled' }); this.low.load.push({ p, at: DECK[i] }); });
+    const pack = shuffled(this.n, t.env.name, 11); pack.forEach((k, i) => { const p = t.goods.parcel(w[k].kata, w[k].id, false, { w: 0.62, h: 0.5, d: 0.5 }); this.boxes.push({ p, id: w[k].id, word: w[k].kata, where: 'sled' }); this.low.load.push({ p, at: DECK[i], top: STACK[i] }); });
     this.low.loaded = (p) => this.boxes.find((b) => b.p === p)?.where === 'sled';
     for (const b of this.boxes) ctx.interact({ id: `parcel:${b.id}`, at: { pos: b.p.pos }, lift: 0.26, r: 0.38, near: 1.2, priority: 0.25, when: () => this.open && b.where !== 'hand' && b.where !== 'air' && !t.busy, use: () => this.lift(b) });
     this.signs.forEach((_, k) => { const i = 4 + k, p = SHOPS[i]; ctx.interact({ id: `shop:${w[this.order[k]].id}`, at: onShop(i, p.win.x * 0.4, p.cart ? 1.2 : 1.4, 0.2), r: p.cart ? 0.8 : 0.95, stand: this.stand(i), when: () => !t.busy && t.hand?.kind !== 'lamp' && (this.solved ? t.hand?.kind !== 'parcel' : this.open && t.hand?.kind !== 'board'), use: () => (this.solved ? this.toy(i) : this.at(i)) }); });
@@ -93,8 +95,11 @@ export class Upper {
       audio.sfx('light', { pan: t.pan(at[0]) }); audio.cue('word'); fx.puff([box.p.pos.x, UP + 0.3, box.p.pos.z], { quiet: true, size: 0.7 }); void ctx.tween(0.25, (q) => { box.p.grow = 1 - q; box.p.show(); }); b.on = true; w.named(i, 1); w.thing(i, box.id, true); w.act(i, 'wake'); w.light(i, 1, 0.45); w.sign(i, 1); if (k === 0) void t.give('トマト', at, { seconds: 1.7, reach: 8 }); void t.flood(p.word, at, 1.7, 8); t.lamp(C.lit + i, true, at); fx.sparkle([at[0], at[1] + 0.2, at[2] + 0.3], { size: 1.2, quiet: true }); void ctx.wait(1.6).then(() => { s.open(i); s.obey(i, true); });
       await t.call(at, b.word, { yoshi: true, quick: true, lamps: b.lamps });
     }
-    audio.cue('solved'); this.set.told(); t.g.confirm(this.signs.map((b) => b.word), 'upper', { quiet: true }); await ctx.wait(0.4); await cam.play('main', 2.6); await ctx.wait(1.9); void cam.play('upper', 2.0); this.done();
+    audio.cue('solved'); this.set.told(); t.g.confirm(this.signs.map((b) => b.word), 'upper', { quiet: true }); await ctx.wait(0.4); void t.flood(C.post, P.post, 1.8, 8); void ctx.wait(1.5).then(() => this.river()); await cam.play('main', 2.6); await ctx.wait(3.6); void cam.play('upper', 2.2); this.done();
   }
+
+  /** There is current everywhere now. From the top of the hill down to the valley the panes light up, one behind the other: a river of light. */
+  private async river(): Promise<void> { const { t } = this; for (let i = 0; i < 16; i++) audio.sfx('rin', { gain: 0.10 + 0.05 * Math.sin(i), pitch: 17 - i * 1.4, delay: i * 0.2, pan: 0.7 - i * 0.09 }); await t.L.fade(G.far, 1, 3.5, 'climb'); }
 
   // ───────────────────────────────────────── the toy
 
@@ -109,6 +114,6 @@ export class Upper {
   restore(): void {
     const { t, s } = this, w = t.windows; this.signs.forEach((b, k) => { s.lay(b, s.hook(4 + k)); });
     if (!this.solved) { for (const b of this.boxes) { const i = this.set.tagOf(b.word); if (i !== null) { b.where = Number(i); b.p.pos.set(...this.door(b.where)); b.p.yaw = b.p.roll = 0; b.p.show(); } } if (this.open && this.set.full) void t.ctx.opened.then(() => this.ready()); return; }
-    this.lever(0); for (const b of this.boxes) { b.where = 'air'; b.p.grow = 0; b.p.show(); } this.signs.forEach((b, k) => { const i = 4 + k; b.on = true; t.lit(b.lamps, 1); w.thing(i, s.shops[i].it); w.named(i, 1); w.light(i, 1, 0); w.sign(i, 1); t.ctx.reveal.set(SHOPS[i].word, 1); t.lamp(C.lit + i, true); s.open(i); s.obey(i, true); });
+    t.L.set(G.far, 1); t.ctx.reveal.set(C.post, 1); this.lever(0); for (const b of this.boxes) { b.where = 'air'; b.p.grow = 0; b.p.show(); } this.signs.forEach((b, k) => { const i = 4 + k; b.on = true; t.lit(b.lamps, 1); w.thing(i, s.shops[i].it); w.named(i, 1); w.light(i, 1, 0); w.sign(i, 1); t.ctx.reveal.set(SHOPS[i].word, 1); t.lamp(C.lit + i, true); s.open(i); s.obey(i, true); });
   }
 }
