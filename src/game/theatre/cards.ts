@@ -49,7 +49,7 @@ export class Cards {
   mid(i: number, out = new Vector3()): Vector3 { const s = SEAT[i]; return out.set(s.at[0], s.at[1] - s.h / 2, s.at[2] + 0.04); }
   size(i: number): number { return SEAT[i].sign; }
   /** A card drops onto the hook and swings. */
-  hang(i: number, char: string, now = false): void { const c = this.list[i]; c.char = c.next = char; this.signs.setChar(i, char); c.to = 1; c.flip = 1; if (now) c.k = 1; else { c.k = 0.55; c.va = 5; } }
+  hang(i: number, char: string, now = false): void { const c = this.list[i]; c.char = c.next = char; if (char) this.signs.setChar(i, char); c.to = 1; c.flip = 1; if (now) c.k = 1; else { c.k = 0.55; c.va = 5; } }
   /** Turns round once and shows another sign. */
   swap(i: number, char: string): void { const c = this.list[i]; if (c.k < 0.1) { this.hang(i, char); return; } c.next = char; c.flip = 0; }
   down(i: number, now = false): void { const c = this.list[i]; c.to = 0; if (now) c.k = 0; }
@@ -59,8 +59,8 @@ export class Cards {
   private update(dt: number): void {
     this.t += dt; const h = Math.min(dt, 0.03);
     for (const c of this.list) {
-      c.k += (c.to - c.k) * (1 - Math.exp(-dt * 16)); if (c.to === 0 && c.k < 0.02) { c.k = 0; c.char = ''; }
-      if (c.flip < 1) { const was = c.flip; c.flip = Math.min(1, c.flip + dt * 3.2); if (was < 0.5 && c.flip >= 0.5) { c.char = c.next; this.signs.setChar(this.list.indexOf(c), c.char); } }
+      c.k += (c.to - c.k) * (1 - Math.exp(-dt * 16)); if (c.to === 0 && c.k < 0.02) { c.k = 0; c.char = c.next = ''; }
+      if (c.flip < 1) { const was = c.flip; c.flip = Math.min(1, c.flip + dt * 3.2); if (was < 0.5 && c.flip >= 0.5) { c.char = c.next; if (c.char) this.signs.setChar(this.list.indexOf(c), c.char); } }
       c.va += (-c.a * 60 - c.va * 3.2) * h; c.a += c.va * h; if (c.ready) c.va += Math.sin(this.t * 7.7) * 3.4 * h * 3;
     }
     this.cut.update(dt);

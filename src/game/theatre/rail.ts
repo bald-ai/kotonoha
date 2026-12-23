@@ -126,6 +126,7 @@ export class Rail {
     if (!h) { this.held = p; p.lift = 1; this.sfx('unhang', p.pos.x / 7); return; }
     if (h === p) { this.back(); return; }
     if (p.hook >= 0 && p.shape === h.shape) { this.put(p.hook); return; }
+    if (p.hook < 0 && h.hook >= 0 && p.shape === h.shape) { const i = h.hook; this.held = p; this.put(i); return; } // one from the rail, one from the ledge: they change places too
     this.held = p; this.sfx('unhang', p.pos.x / 7); // another one, then
   }
   /** The plate in her hand goes to a hook; what hung there takes its old place. */
