@@ -138,6 +138,8 @@ export class Sky {
   hour = 0;
   /** From here (degrees -20) the sun comes up exactly behind the three. */
   static readonly YAW0 = -20 * (Math.PI / 180);
+  /** The clouds go on where they were when the next scene shows the same sky. */
+  private static drift = 0;
   private readonly u: Record<string, IUniform>;
   private readonly view = new Vector4(0, 0.4, 1, 0);
   private turn = 0;
@@ -160,7 +162,7 @@ export class Sky {
   /** The backdrop goes with the camera, a little slower than the world. */
   private follow = (dt: number): void => {
     const c = this.ctx.cam, f = c.fwd, D = 180 / Math.PI, pitch = Math.asin(Math.max(-1, Math.min(1, -f.y))) * D, yaw = Math.atan2(-f.x, -f.z), k = 0.5 / Math.tan((c.cam.fov / D) / 2);
-    this.view.x = Math.max(-1.2, Math.min(1.2, (yaw - Sky.YAW0) * k * 0.55)) - c.panX * 0.10; this.view.y = Math.max(this.lift.at0 + this.lift.per * pitch, this.brink(k) + 0.045); this.view.z = Math.max(0.6, Math.min(1.2, c.cam.fov / 28)); this.view.w += dt * 0.0045;
+    this.view.x = Math.max(-1.2, Math.min(1.2, (yaw - Sky.YAW0) * k * 0.55)) - c.panX * 0.10; this.view.y = Math.max(this.lift.at0 + this.lift.per * pitch, this.brink(k) + 0.045); this.view.z = Math.max(0.6, Math.min(1.2, c.cam.fov / 28)); this.view.w = Sky.drift += dt * 0.0045;
   };
   /** Paint the front: 0 = ink drawing, 1 = everything has its colour. */
   wet(k: number, tint = 1): void { const f = this.u.uFront.value as Vector4; f.z = k >= 1 ? 9 : k <= 0 ? -3 : k * 2.6 - 0.02; f.w = tint; }

@@ -8,6 +8,7 @@
 import { Euler, Quaternion, Vector3, type Mesh } from 'three';
 import type { SceneCtx } from '../core/scene';
 import { PIGMENT as P } from '../core/look-palette';
+import { store } from '../core/store';
 import { ink } from '../ink/app';
 import { ease } from '../core/ease';
 import type { Actor } from '../core/actor';
@@ -72,7 +73,7 @@ export class Fireside {
   labels!: Record<'tent' | 'pole', { stain: number; gap: number; at: V3; yaw: number }>;
   readonly writing: Rider;
 
-  constructor(readonly ctx: SceneCtx, readonly place: Place) { this.writing = new Rider(ctx, ink.signs(ctx, 52)); this.beam = place.beam; }
+  constructor(readonly ctx: SceneCtx, readonly place: Place) { this.writing = new Rider(ctx, ink.signs(ctx, 76)); this.beam = place.beam; }
   /** Everything on it, in small bites. */
   async furnish(): Promise<this> {
     const c = this.ctx, fire = this.place.fire, signs = this.writing.signs, rest = (): Promise<void> => c.breathe();
@@ -194,7 +195,8 @@ export function endState(f: Fireside): void {
   for (const ch of [0, ctx.ch('火'), ctx.ch('女'), ctx.ch('橋'), ctx.ch('葉'), CHAN.koishi, CHAN.nagi, CHAN.beru]) ctx.reveal.set(ch, 1);
   f.presentsOpen(); f.layPlank(); f.board.visible = true; for (const c of f.cups) c.visible = true; for (let i = 3; i < 7; i++) f.steam.on[i] = 0.6; f.steam.on[2] = 0.7;
   f.hideAll(pieces.list.map((p) => p.id));
-  const st = pieces.get('chop'), br = pieces.get('bridge'); st.show = br.show = 1; st.set(hollow('a')); br.set(hollow('b')); st.where = br.where = 'plank';
+  const st = pieces.get('chop'), br = pieces.get('bridge'); st.show = br.show = 1; const other = store.is('a4s3.swap'); st.set(hollow(other ? 'b' : 'a')); br.set(hollow(other ? 'a' : 'b')); st.where = br.where = 'plank';
+  for (const k of ['tent', 'pole'] as const) if (store.is(`a4s3.mend.${k}`)) { f.mended(k); if (k === 'pole') f.mitts.visible = false; else ctx.reveal.set(CHAN.tent, 1); }
   tagFull(f);
   three.all((e) => { e.settle('sit' as never); e.cutNow = true; });
 }

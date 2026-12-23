@@ -17,6 +17,7 @@ import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
 import { game, stage, type Stage } from '../game';
+import { fx } from '../fx';
 import { ink } from '../ink/app';
 import { ONE_CHIP, ONE_STONE } from '../lang';
 import { lerp, type V3 } from '../kit/geo';
@@ -293,12 +294,12 @@ export class Evening {
       g.mark('fire'); this.slots.clear(); this.keep(); audio.sfx('right'); void this.cam('gag', 1.2); await ctx.wait(0.45);
       // one after the other they jump off the stand, into the cold bowl
       for (const [i, id] of ids.entries()) { const p = P.get(id); p.where = 'busy'; await P.fly(p, { at: [0.06 * (i - 1), 0.55, 0.05], yaw: 1.2 * (i + 1), lean: -0.8, size: 0.7 }, 0.46, 1.0); void P.grow(p, 0, 0.18); audio.sfx(i < 2 ? 'light' : 'fire'); audio.beat('ひ', 0.6); void f.fire.to([0.28, 0.55, 1.22][i], 0.35, 1.6); }
-      ctx.cam.shake(0.05, 0.3); for (const id of ['sun', 'water', 'mi', 'mi2']) void P.grow(P.get(id), 0, 0.5);
+      ctx.cam.shake(0.05, 0.3); fx.rays([0, 1.0, 0.2], { size: 1.5 }); fx.gold([0, 1.2, 0.2], { n: 14, floor: 0.45, quiet: true }); fx.smoke([0, 1.9, 0]); for (const id of ['sun', 'water', 'mi', 'mi2']) void P.grow(P.get(id), 0, 0.5);
       for (const c of [CHAN.koishi, CHAN.nagi, CHAN.beru]) void ctx.reveal.flood(c, [0, 0.6, 0], { seconds: 1.1, reach: 4, strength: 0.42 });
       void ctx.name('火', [0, 0.5, 0], { seconds: 2.4, reach: 7 }); g.confirm(['火'], 'hearth', { at: [0, 2.0, 0] }); this.tunes();
       // three startled looks over three shoulders, three heads snap back
       ctx.after(0.10, () => audio.sfx('boing', { gain: 0.35 })); three.all((e, _w, i) => { ctx.after(0.05 * i, () => { void e.play('over'); }); }); await ctx.wait(1.5);
-      void f.fire.to(1, 1.2, 1); three.all((e) => e.settle('sit')); this.warmer(); this.cuts.clear(); await ctx.wait(0.7);
+      void f.fire.to(1, 1.2, 1); three.all((e) => e.settle('sit')); this.warmer(); this.cuts.clear(); void this.cam('three', 1.5); await ctx.wait(1.0);
       await this.scrape(40);
       // and three hands go to what they have hidden behind their backs
       f.steam.on[0] = 1; for (const [who, e] of three.list) { void e.play('over'); audio.sfx('tok', { gain: 0.4 }); if (who !== 'koishi') void this.nudge(f.tins[who].box, f.tins[who].lid); else void this.nudge(f.mum.mesh); await ctx.wait(0.75); }
@@ -310,11 +311,13 @@ export class Evening {
     const { ctx, f } = this, t = f.three, a = t.turn;
     for (let i = 1; i <= steps; i++) {
       const q = a + ((to - a) * i) / steps;
-      audio.sfx('scrape', { pan: 0.25 }); void t.nagi.play('shift'); await ctx.wait(0.1); await t.jerk('nagi', q); t.put('koishi', q); await ctx.wait(0.34);
-      audio.sfx('scrape', { pan: -0.2, pitch: 3 }); void t.beru.play('shift'); await ctx.wait(0.1); await t.jerk('beru', q); await ctx.wait(0.55);
+      audio.sfx('scrape', { pan: 0.25 }); void t.nagi.play('shift'); await ctx.wait(0.14); this.dust('nagi'); await t.jerk('nagi', q); t.put('koishi', q); await ctx.wait(0.42);
+      audio.sfx('scrape', { pan: -0.2, pitch: 3 }); void t.beru.play('shift'); await ctx.wait(0.14); this.dust('beru'); await t.jerk('beru', q); await ctx.wait(0.62);
     }
     void t.koishi.play('look'); await ctx.wait(0.5);
   }
+  /** Whoever slides on snow raises some of it. */
+  private dust(who: Who): void { const p = this.f.three[who].pos; fx.puff([p.x, p.y + 0.05, p.z + 0.12], { size: 0.5, quiet: true }); }
   /** Not that hi. */
   private async sun(): Promise<void> {
     const { ctx, f } = this, stone = f.pieces.get('sun');
@@ -369,7 +372,7 @@ export class Evening {
       void f.pieces.grow(p, 0, 0.25); f.writing.signs.setOpacity(t.gap, 1); f.writing.signs.setOpacity(t.stain, 0); g.mark(who === 'nagi' ? 'ame' : 'merry'); this.keep();
       const word = who === 'nagi' ? 'あめ' : 'メリークリスマス'; audio.tune(word, who === 'nagi' ? 'box' : 'all'); await ctx.wait(who === 'nagi' ? 0.8 : 1.6);
       audio.sfx('pop'); audio.sfx('sparkle'); await ctx.tween(0.7, (k) => f.openTin(who, k), ease.back); f.openTin(who, 1); g.confirm([word], `tin.${who}`, { at: [t.at[0], t.at[1] + 0.9, t.at[2]] });
-      void e.play('joy'); await ctx.wait(1.0); this.warmer(); this.tunes(); await this.scrape(this.angle(), 1);
+      void e.play('joy'); await ctx.wait(1.0); this.warmer(); this.tunes(); void this.cam('three', 1.3); await ctx.wait(0.7); await this.scrape(this.angle(), 1); if (!(this.is('ame') && this.is('merry'))) void this.cam(this.frame(), 1.4);
     });
     if (this.is('ame') && this.is('merry')) await this.kin();
   }
@@ -501,7 +504,7 @@ export class Evening {
       // he has waited a hundred years for that word
       void this.cam('koishi', 1.1); await ctx.wait(0.9); audio.sfx('pop'); void t.koishi.play('bristle'); await ctx.wait(2.6);
       // the bill
-      void this.cam('beru', 1.3); f.bill.visible = true; f.billAt(0); void t.beru.play('proudly'); await ctx.wait(0.7); void this.say.beru.say('be.paid', { hold: 1.8 }); f.billPaid(); await ctx.wait(1.3); void t.beru.play('feed'); await ctx.wait(0.45); await ctx.tween(0.9, (k) => f.billAt(k), ease.inOut); f.bill.visible = false; audio.sfx('fire'); void ctx.tween(0.4, (k) => { t.beru.flame = 0.4 + 0.6 * k; }).then(() => ctx.tween(1.4, (k) => { t.beru.flame = 1 - k; })); b.lookAt([12, 3, 3]); await ctx.wait(1.1); void this.cam('gag', 1.5);
+      void this.cam('beru', 1.3); f.bill.visible = true; f.billAt(0); void t.beru.play('proudly'); await ctx.wait(0.7); void this.say.beru.say('be.paid', { hold: 1.8 }); f.billPaid(); await ctx.wait(1.3); void t.beru.play('feed'); await ctx.wait(0.45); await ctx.tween(0.9, (k) => f.billAt(k), ease.inOut); f.bill.visible = false; audio.sfx('fire'); void ctx.tween(0.4, (k) => { t.beru.flame = 0.4 + 0.6 * k; }).then(() => ctx.tween(1.4, (k) => { t.beru.flame = 1 - k; })); b.lookAt([12, 3, 3]); await ctx.wait(1.1); void this.cam('three', 1.4); await ctx.wait(0.5);
       await this.scrape(180, 3); audio.cue('solved'); void f.fire.to(1.3, 0.5, 1.5).then(() => f.fire.to(1, 1.4)); this.warmer(); fox.follow(); await ctx.wait(1.6);
     });
     void this.nobodyBegins();   // she may walk about meanwhile
@@ -613,7 +616,7 @@ export class Evening {
   private async leave(): Promise<void> {
     const { ctx, f, g, her } = this, t = f.three;
     await this.show(async () => {
-      g.mark('done'); this.slots.clear(); store.set('a4s3.at', ''); g.fox.settle('lie'); for (const id of ['dog', 'flower', 'water2', 'heart', 'fire2']) void f.pieces.grow(f.pieces.get(id), 0, 0.5); void her.walkTo(LAST.her, { face: LAST.herYaw }); void this.cam('rack', 2.6); await ctx.wait(2.4); t.koishi.lookAt([RACK.at[0], 1.0, RACK.at[2]]); void t.koishi.play('look'); await ctx.wait(1.2);
+      g.mark('done'); this.slots.clear(); store.set('a4s3.at', ''); g.fox.settle('lie'); for (const id of ['dog', 'flower', 'water2', 'heart', 'fire2']) void f.pieces.grow(f.pieces.get(id), 0, 0.5); void her.walkTo(LAST.her, { face: LAST.herYaw }); { const b = g.fox.body; if (Math.hypot(b.pos.x - LAST.fox[0], b.pos.z - LAST.fox[2]) > 0.5) void g.fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' }); void b.turnTo(LAST.foxYaw); } void this.cam('rack', 2.6); await ctx.wait(2.4); t.koishi.lookAt([RACK.at[0], 1.0, RACK.at[2]]); void t.koishi.play('look'); await ctx.wait(1.2);
       g.fox.body.settle('lie');
     });
     // IV-4 goes on in the same picture
