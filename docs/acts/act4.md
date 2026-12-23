@@ -2,6 +2,7 @@
 
 Owner: puzzle designer of Act IV. Built on VISION v2.1, STORY v1.4, LANGUAGE v2, ART-DECISION, GATE. **Spoilers for everything.**
 Words of the story are STORY.md's (I quote string ids). Japanese is LANGUAGE.md's and `src/lang`'s. This file owns: places, mechanics, states, staging.
+Coordinates and cameras are also in [`act4/layout.json`](act4/layout.json): import them, don't retype. Drawn from the same numbers, to check that everything is in the picture: `act4/iv1.png`, `iv2.png`, `iv34.png`.
 Play times are design estimates, nobody has played this yet. State counts are real: they come from the models in §10, which I ran over every reachable state.
 
 ---
@@ -41,13 +42,13 @@ Play times are design estimates, nobody has played this yet. State counts are re
 | S7 | ある / いる is one plate on a pin. Click it: it turns over. Front ある, back いる. It never goes into the tray. |
 | S8 | *Reset for the nervous:* a small wind bell hangs in IV-2 (and only there). Ring it: a gust puts the moon, the mountain, the lake and the sun back to their first words. Her size, the river and the small stone stay as they are. |
 
-**The strip.** When she stands within 2.2 m of a stone, its sentence unrolls along the lower edge of the screen: horizontal, words apart by a thin space, 64 px signs at 1080p, tray underneath. The stone itself carries the same text cut vertically (looks right, need not be read from afar). Reason: big targets, no camera move, and **the thing that changes stays in the picture**. Walking away rolls it up. It never locks walking. Known words show sound and meaning on hover, as everywhere.
+**The strip.** When she stands within 2.2 times her own height of a stone (or has clicked it), its sentence unrolls along the lower edge of the screen: horizontal, words apart by a thin space, 64 px signs at 1080p, tray underneath. The stone itself carries the same text cut vertically (looks right, need not be read from afar). Reason: big targets, no camera move, and **the thing that changes stays in the picture**. Walking away rolls it up. It never locks walking. Known words show sound and meaning on hover, as everywhere.
 
 **The fox** (STORY §2): it is the hint system, it denies it, it cannot be touched, it is white with an inky tail tip, and in this act it walks beside her. Hints always come as look → sit → do (`hint.look*`, `hint.sit*`, `hint.do*`), after 45 s without progress or when she sits down.
 
 **The courier** is in full colour from III-4 on. In IV-1 she walks as a coloured figure into a white garden: the reverse of every scene before.
 
-Coordinates: metres, x to the right, z towards the viewer, y up, origin in the middle, she is 1 m tall. Shots are in the format of `src/core/camera.ts`; treat numbers as a first pose, the picture decides.
+Coordinates: metres, x to the right, z towards the viewer, y up, origin in the middle, she is 1 m tall. She walks 2.3 m/s. Shots are in the format of `src/core/camera.ts`.
 
 ---
 
@@ -61,36 +62,38 @@ Coordinates: metres, x to the right, z towards the viewer, y up, origin in the m
 ```
  z\x -20       -10         0        10        20
  -15 |                                         |     G  gate in the wall, she enters here
- -13 |                    [4 panels]           |     e  gate stone (echo of the Letter)
- -11 |  =======================V=========      |     g  sleeping gardener, h his stone 石が ある
+ -13 |                [4 panels]               |     e  gate stone (echo of the Letter)
+ -11 |  ===========================V=======    |     g  sleeping gardener, h his stone 石が ある
   -9 |                                         |     R  the stone that writes (今は 冬です)
-  -7 |      t              N                   |     S E W N  the four season trees
-  -5 |####T#########################           |     ~  pond, i islet with the old plum
+  -7 |      t                  N               |     S E W N  the four season trees
+  -5 |####T#########################           |     ~  pond, w its tag 水, i islet with the old plum
   -3 |    b                                    |     B  raised bed, x seed box, l its board
-  -1 |            ~~~~~~~~~~~            p     |     p  poles with bindweed
-   1 |         ~~~~~~~~~~~~~~~~~       Bx      |     b  bear, T tunnel mouth, t tunnel end
-   3 |         ~~~~~~~i~~~~~~~~~     l         |     #  rock wall, 3.5 m
-   5 |      W  ~~~~~~~~~~~~~~~~~    E          |     =  cliff, 6 m, V trellis with dry vines
-   7 |           ~~~~~~~~~~~~~                 |     [4 panels]  folding screen, 9 x 4.4 m
-   9 |                                         |
-  11 |           g          S                  |
-  13 |             h  e           R            |
+  -1 |            ~~~~~~~~~~~            ppp   |     p  poles with bindweed
+   1 |         ~~~~~~~~~~~~~~~~~     x B       |     b  bear, T tunnel mouth, t tunnel end
+   3 |         ~~~~~~~i~~~~~~~~~         l     |     #  rock wall, 2.6 m
+   5 |      W  ~~~~~~~~~~~~~~~~~               |     =  cliff, another 3.8 m, V trellis with dry vines
+   7 |           ~~~~~~~~~~~~~     E           |     [4 panels]  folding screen, 9.6 x 3.8 m
+   9 |                   w                     |
+  11 |           g           S                 |
+  13 |             h  e          RRRRRRR       |
   15 |                   G                     |
 ```
 | Thing | x, z (y) | Notes |
 |---|---|---|
-| Gate / spawn | -1, 14.5 | she walks in from the front edge |
-| Gate stone `e` | -4.2, 13.4 | mossy, in the page's handwriting: **言葉は 小さい 葉。一つ、また 一つ。** Readable, never commented. Not a puzzle |
-| Gardener `g`, his stone `h` | -8.5, 10.8 and -6.8, 12 | round stone, 0.9 m, a broom lies in front of it. Stone: 石が ［ある］。 (plate, S7) |
-| Stone that writes `R` | 7, 12.4 | 2.6 m wide, polished, empty. Text appears stroke by stroke |
-| Season trees | S 2, 11 · E 10, 5.5 · W -14.5, 4.5 · N 1, -8 (3.5) | all alike: 2.2 m, bare, straw rope round the trunk, a hanging plate cut in two halves: left half 木, right half **empty** |
-| Pond | ellipse -3, 3.2, radii 9 x 5.4 | islet -4, 3.6, radius 1.6, old plum 3.2 m |
-| Bed `B` | 12.5, 0.5 (2.2) | ring of stones on a mound; a smooth slope runs down west to the pond edge at 6, 2.5. Seed box at 14.3, 1.6. Board `l` at 10.6, 2.4 |
-| Bear | -16, -2.6 | lies in the mouth of a tunnel, 1.6 m wide. The tunnel comes out at -14, -7 (3.5) |
-| Ledge | z -6..-10, y 3.5 | reached only through the tunnel |
-| Trellis, screen | 5, -10.4 and 3, -12.6 (9.5) | screen: four panels, right to left 春 夏 秋 冬 (the way Japanese screens are read) |
+| Gate / spawn | -1, 14.2 | she walks in from the front edge |
+| Gate stone `e` | -4.4, 13.2 | mossy, in the page's handwriting: **言葉は 小さい 葉。一つ、また 一つ。** Readable, never commented. Not a puzzle |
+| Gardener `g`, his stone `h` | -9, 11.4 and -7.2, 12.4 | round stone, 0.9 m, a broom lies in front of it. Stone: 石が ［ある］。 (plate, S7) |
+| Stone that writes `R` | 10, 12.6 | 7.4 m wide, 1.2 m high, polished, empty. Text appears stroke by stroke |
+| Season trees | S 3, 11 · E 8.6, 6.2 · W -14.5, 4.5 · N 4.5, -8 (2.6) | all alike: 2.2 m, bare, straw rope round the trunk, a hanging plate cut in two halves: left half 木, right half **empty** |
+| Pond, its tag `w` | ellipse -3, 3.2, radii 9 x 5.4; tag -0.6, 9.4 | islet -4, 3.6, radius 1.7, old plum 3.2 m |
+| Bed `B` | 12.5, 0.5 (1.4) | ring of stones on a mound; a smooth slope runs down west to the pond edge at 6.4, 2.6. Seed box 10.9, 1.7. Board `l` 15.6, 3.4. Poles 15.7, -1.6 |
+| Bear | -15.6, -3.9 | lies in the mouth of a tunnel, 1.6 m wide. The tunnel comes out at -14, -7 (2.6) |
+| Ledge | z -5.4..-10.4, y 2.6 | reached only through the tunnel |
+| Trellis, screen | 9, -10.3 and 1, -12.6 (6.4) | screen: four panels, right to left 春 夏 秋 冬 (the way Japanese screens are read) |
 
-**What the camera sees.** `main: { look: [-1, 2.5, 1], yaw: 0, pitch: 30, frame: [30, 17], follow: 0.6, limit: [-7, -6, 7, 6] }`. From the first second the white four-panel screen stands high at the back, dead centre, the brightest spot: **four empty panels are the goal, and they count for her.** Extra shots: `pond` [-3,0,3] 20 m, `bed` [11,2,1] 12 m, `tunnel` [-14,1,0] 12 m, `all` [-1,3,-1] frame [46, 26] (final picture).
+![IV-1](act4/iv1.png)
+
+**What the camera sees.** One fixed picture with everything in it: `main: { look: [-0.4, 3, 0], yaw: 0, pitch: 22, fov: 28, frame: [41, 23] }`. From the first second the white four-panel screen stands at the top, the brightest spot: **four empty panels are the goal, and they count for her.** Short glides to `pond`, `bed`, `tunnel`, `ledge` (layout.json) while something happens there, `all` (47 m) for the last picture. *Must hold:* no tree in front of the ice writing; all four plates and the four panels visible in `main`.
 **Paths:** gate → south bank ↔ east bank (always open, around the right end of the pond). West bank only over ice. Ledge only through the tunnel. Screen only up the vines.
 
 **The four quarters** (each a zone of its own, borders along the shore line and the rock wall): **S** south bank + pond + islet · **E** east bank · **W** west bank + tunnel · **N** ledge, cliff, screen.
@@ -132,7 +135,7 @@ Coordinates: metres, x to the right, z towards the viewer, y up, origin in the m
 
 | Object (quarter) | bare | 春 | 夏 | 秋 | 冬 |
 |---|---|---|---|---|---|
-| **Pond** (S). Its tag 水 stands on the south shore at 0, 9.2 | white paper, she stops at the edge | open water, petals | lotus leaves. She may step on one: it holds one second, then sinks. She sits in the shallows, a leaf on her hat | leaves cover it like a carpet. Looks solid. It is not | black water with a skin on it, *almost* ice, until she puts the crystal on the tag: 水 → 氷. From then on every winter: **ice, she can walk and slide.** The cracks write 水が 氷に なる。 across it in signs 1.3 m high |
+| **Pond** (S). Its tag 水 stands on the south shore at 0, 9.2 | white paper, she stops at the edge | open water, petals | lotus leaves. She may step on one: it holds one second, then sinks. She sits in the shallows, a leaf on her hat | leaves cover it like a carpet. Looks solid. It is not | black water with a skin on it, *almost* ice, until she puts the crystal on the tag: 水 → 氷. From then on every winter: **ice, she can walk and slide.** The cracks write 水が 氷に なる。 across its front half (first sign at -9.5, 5.7, one every 2.05 m, 1.5 m wide, drawn 1.6 times longer in depth so that they look right from the camera) |
 | **Plum** (S, islet) | bare | in full white flower | green | yellow | snow, and **one** pink blossom: the leaf 春 |
 | **Bed** (E), empty | paper | earth soft, steam rises | cracked, dusty | leaves blow over it | frozen, *tok tok* |
 | **Bed**, planted | – | a sprout with two seed leaves; the third leaf is **夏** | a young tree, 4 m; all green, and at the very top **one red leaf: 秋** | the tree stands, bent to the ground by **one persimmon, 1.6 m across** | bare, a cap of snow, one tiny last fruit left for the birds |
@@ -182,7 +185,7 @@ Coordinates: metres, x to the right, z towards the viewer, y up, origin in the m
 - *"The persimmon fell into the pond."* It bobs up, looks at her, sinks. *"If that were ice …"*
 - *"He's asleep."* She has seen him awake in spring, or she knows it from every picture book. If not: snore, belly, same word.
 - *"I need the vines."* She saw bindweed on the poles do it in step 6. Same leaves, same blue.
-- Bored? The longest walk without an event is 9 s. Every tree gives a new picture of the whole garden. The fox has an opinion on each: 春 a petal on its nose, it squints, it sneezes · 夏 lies flat, limp like wet paper · 秋 jumps into the leaf pile, only an inky tail tip looks out · 冬 stiff and delighted, slides on its belly, and in the snow you see only the tail tip.
+- Bored? The longest walk is the crossing with 春 in step 10, 27 m: 12 s at her 2.3 m/s, so **on ice she slides at 1.7 times her speed**, and it is 9. Every tree gives a new picture of the whole garden. The fox has an opinion on each: 春 a petal on its nose, it squints, it sneezes · 夏 lies flat, limp like wet paper · 秋 jumps into the leaf pile, only an inky tail tip looks out · 冬 stiff and delighted, slides on its belly, and in the snow you see only the tail tip.
 
 ### 1.6 Hints (first match wins; look → sit → do)
 | When | look | sit | do |
@@ -204,7 +207,7 @@ Coordinates: metres, x to the right, z towards the viewer, y up, origin in the m
 *Then quiet:* she sits down in front of the open screen, the fox beside her. She lifts a hand. `fox.hand4`, `s41.touch1`, `s41.touch2`. Eight seconds. She can leave at once.
 
 ### 1.8 Secrets (each under a minute, none needed)
-- **Snowman.** Click the snow heap at -12, 9 three times in winter: two balls, two stones, a leaf for a hat (Japanese snowmen have two balls). In other seasons he is a puddle with a hat. Winter comes back, he is back, with a different face. He remembers.
+- **Snowman.** Click the snow heap at -12, 9.8 three times in winter: two balls, two stones, a leaf for a hat (Japanese snowmen have two balls). In other seasons he is a puddle with a hat. Winter comes back, he is back, with a different face. He remembers.
 - **Other leaves on 木.** Hang 木: 林, a twin tree pops up. 人: 休, the gardener comes, leans, naps. 花: 椛 (Japan's own sign for red autumn leaves), star-shaped leaves, no season. Anything else slides off.
 - **Four real trees.** When all four have been on a plate, the Leafbook gains the page 椿 榎 楸 柊.
 - **One foot in summer, one in winter** on a border: one end of the scarf hangs with an icicle, the other flutters.
@@ -221,35 +224,45 @@ Coordinates: metres, x to the right, z towards the viewer, y up, origin in the m
 ### 2.1 Layout (one place, seen at two sizes)
 ```
  z\x -20       -10         0        10        20
- -15 |           |                       (sun) |     G  she comes in here, 10 cm tall
- -13 |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|     k  the small stone (Koishi)
- -11 |           |         Y                   |     A  石は ［小さい］。
-  -9 |           |    X                        |     c C  川は ［大きい］。 the same stone on both banks
-  -7 |           |           ^^^^^             |     B  人は ［小さい］。
-  -5 |           |         ^^^^^^^^^           |     X  rock needle, 8.5 m, the tile 高い on its tip
-  -3 |           |         ^^^^O^^^^           |     Y  fir, 6 m, the tile 木 in its snow
-  -1 |           |          ^^^^^^M            |     ^  the hill with three humps: 山
-   1 |        k  | B       L                   |     O  the moon on it; under the moon stone T
-   3 |       G A |                  ~~~~~      |     M  山は ［低い］。  stands ON the hill
-   5 |          c|C    r          ~~~~~~~~~    |     L  ［山］の ［上］に 月が ある。
-   7 |           |               W  ~~~~~      |     W  水は ［　］。  at the tarn
-   9 |           |                             |     r  the wind bell (S8)
-  11 |           |                             |     |  the river
-  13 |           |                             |     ~~ back: edge, sea of clouds
+ -15 |           |                       (sun) |     #  the stone corner, see below
+ -13 |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|     X  rock needle, 8.5 m, the tile 高い on its tip
+ -11 |           |         Y                   |     Y  fir, 6 m, the tile 木 in its snow
+  -9 |           |    X                        |     ^  the hill with three humps: 山
+  -7 |           |           ^^^^^             |     O  the moon on it; under the moon stone T
+  -5 |           |         ^^^^^^^^^           |     M  山は ［低い］。  stands ON the hill
+  -3 |           |         ^^^^O^^^^           |     L  ［山］の ［上］に 月が ある。
+  -1 |           |          ^^^^^^M            |     W  水は ［　］。  at the tarn
+   1 |         ##|#        L                   |     r  the wind bell (S8)
+   3 |        ###|##                ~~~~~      |     |  the river
+   5 |           |     r          ~~~~~~~~~    |     ~~ back: edge, sea of clouds
+   7 |           |               W  ~~~~~      |
+```
+The stone corner, ten times larger (one letter = 10 cm, x -11.7 to -7.7, z 1.4 to 3.8). This is where she is 10 cm tall:
+```
+ 1.4 |                       ||                |
+ 1.8 |       (k)             ||                |     G  she comes in from under a leaf
+ 2.2 |                       ||        B       |     k  the small stone (Koishi), f  the fox lies here
+ 2.4 |  f                    ||                |     A  石は ［小さい］。
+ 2.6 |             A         ||                |     B  人は ［小さい］。
+ 3.0 |                    c  || C              |     c C  川は ［大きい］。 the same stone on both banks
+ 3.6 |     G                 ||                |     || the river, here as a thread
 ```
 | Thing | x, z | Notes |
 |---|---|---|
-| Spawn | -12.6, 3.6 | scale 0.1 |
-| Koishi | -11.9, 0.9 | 46 cm egg with a mop of moss. **Next to her he is a hill with eyes** |
-| A | -11, 2.4 | 0.7 m tall. All stones of this corner are knee-high for a grown person, monoliths for her |
-| C, twin stones | -10, 4.6 and -8, 4.6 | like the name posts at both ends of a bridge: **one sentence on two stones**: what she does on one shows on the other |
-| B | -7, 1.2 | 0.7 m |
-| River | along x = -9 | banks can **drift apart**: the west bank with everything on it (k, A, c, x < -9.4) is one group that slides west |
-| L, M, W | 0.8, 0.9 · 8.4, -2 · 7, 7.4 | man-high stones, 2.4 m |
-| T | hilltop 5, -3.5 | a stub of 0.3 m that comes up to 3.6 m when the mountain is high: 山の ［下］に 日が ある。 At its foot a second line: 今は 夜です。 |
+| Spawn | -11.2, 3.5 | scale 0.1, 10 cm tall, 0.25 m/s: from stone to stone about 4 s |
+| Koishi | -10.9, 1.9 | 40 cm egg with a mop of moss. **Next to her he is a hill with eyes.** As in Act I nobody ever sees him move: whenever she looks again he stands somewhere else, in a new pose |
+| A | -10.4, 2.6 | 0.7 m tall. All stones of this corner are knee-high for a grown person, monoliths for her |
+| C, twin stones | -9.7, 3.0 and -8.9, 3.0 | like the name posts at both ends of a bridge: **one sentence on two stones**: what she does on one shows on the other |
+| B | -8.2, 2.3 | 0.7 m |
+| River | along x = -9.3 | the banks can **drift apart**: the west bank with everything on it (k, A, c, x < -9.4) is one group that slides west |
+| L, M, W | 0.8, 0.9 · 8.4, -1.9 · 7, 7.4 | man-high stones, 2.4 m |
+| T | hilltop 5, -3.5 | a stub of 0.3 m that comes up to 2.8 m when the mountain is high: 山の ［下］に 日が ある。 At its foot a second line: 今は 夜です。 |
 | Needle, fir, tarn | -4, -9 · 0.5, -10.6 · 12, 5 (r 4) | |
 
-**Camera.** `tiny: { look: [-10.9, 0.25, 2.4], yaw: 0, pitch: 24, frame: [3.4, 1.9], follow: 0.7 }`, night haze hides everything beyond 5 m. `main: { look: [1, 2, 0], yaw: 0, pitch: 27, frame: [30, 17], follow: 0.6 }`. `top: { look: [5, 1, -3.5], pitch: 20, frame: [14, 8] }` on the mountain. `far: { frame: [90, 50] }` for the long shot. She is drawn at one size: tiny = scale 0.1 and speed x 0.1, so the engine needs nothing special.
+![IV-2](act4/iv2.png)
+
+**Camera.** `tiny: { look: [-9.72, 0.3, 2.5], pitch: 17, fov: 24, frame: [3.7, 2.08] }`, night haze hides everything beyond 5 m. `main: { look: [1.5, 3.4, -1], pitch: 17, fov: 28, frame: [41, 23] }`, everything in one picture: the stone corner small on the left, needle, fir, **the moon on its molehill in the middle**, tarn on the right. `top` 14 m on the summit, `far` 90 m for the long shot, `giant` 120 m. All yaw 0. Tiny = player scale 0.1 and speed x 0.11, so the engine needs nothing special; while she grows, frame and scale change together and she keeps her size on the screen.
+The mountain does not have to move the rest of the world: the summit stays, the plateau with everything on it sinks 32 m and disappears in cloud.
 
 **Colour script.** Night, one light: the moon, wherever it is. Tiny: indigo haze, silver moss, snow crystals **as big as umbrellas** drifting down. Plateau: cream moonlight in a small circle, long blue shadows running outwards from it. Mountain with the moon inside: warm white out of every crack, violet night. Sunrise: vermilion disc, salmon, gold, pale blue, wiped upwards in three pulls like a print. Naming floods as always: each stone's thing takes its pigment at its first change.
 
@@ -270,10 +283,10 @@ Coordinates: metres, x to the right, z towards the viewer, y up, origin in the m
 **How-words: what each sentence does.** Empty recess = the thing as it is by itself (S4).
 | | empty | 小さい | 大きい | 低い | 高い |
 |---|---|---|---|---|---|
-| **A 石は** (Koishi) | 46 cm | 46 cm. True anyway. He sighs | **a giant, 8 m** | flat as a pancake with two eyes, 10 cm | a price tag in his moss. He has never been so proud |
+| **A 石は** (Koishi) | 40 cm | 40 cm. True anyway. He sighs | **a giant, 8 m** | flat as a pancake with two eyes, 10 cm | a price tag in his moss. He has never been so proud |
 | **B 人は** (she) | **herself, 1 m** | 10 cm | 8 m. Everything is a toy | pressed down to half her height, hat on the ground | a price tag on her scarf. She hides it behind her back |
 | **C 川は** | a brook, 0.7 m | a thread, 15 cm. **The banks slide together** | 8 m. The banks drift apart | the water lies 5 m down in a crack, it echoes | a price tag on a string across the water. A row of ducks turns round and leaves |
-| **M 山は** | a hill, 3.5 m | as big as a rice ball | 4 m high, 12 m wide, fat and happy. It snores | **1.2 m, three humps** (start) | **the mountain, 45 m**, over the clouds |
+| **M 山は** | a hill, 3.5 m | as big as a rice ball | 4 m high, 12 m wide, fat and happy. It snores | **1.2 m, three humps** (start) | **the mountain, 32 m**, base 32 m across, over the clouds, the silhouette of 山 |
 | **W 水は** | a quiet tarn | one single drop, floating, with the fish in it | a dome of water like jelly, the fish looks out at the top | the bottom. The fish sits in the mud | **a price tag drops on the lake.** `s42.lake` |
 
 Price tag: one prop, washi on a red string, a tower of drawn coins on it. No writing, no numbers.
@@ -314,7 +327,7 @@ Price tag: one prop, washi on a red string, a tower of drawn coins on it. No wri
 ### 2.4 The seven puzzles
 
 **P1 · "A word that is true anyway"** (2 min)
-She steps out from under a leaf. The world is enormous: stones like towers, the fox as big as a house, lying on its paws and studying her. And the small stone from the first day, four times her height. He sees her, looks round to be sure he is alone, throws both arms up: 大. He walks past her twice, chest out. In front of her a sea with waves.
+She steps out from under a leaf. The world is enormous: stones like towers, the fox as big as a house, lying on its paws and studying her. And the small stone from the first day, four times her height. He looks round to be sure they are alone, throws both arms up: 大. Every time she looks back he is standing a little closer, same pose, a little prouder. In front of her a sea with waves.
 *Reads:* A: 石は 小さい. *But he is huge.* c: 川は 大きい. *Yes, I can see that.* `s42.arrive`
 *Solution:* take 小さい out of A. **Nothing happens** (he is small with or without the word; he pretends not to have noticed). Put it into c in place of 大きい. Out of the haze the other shore comes sailing in, closer, closer, and stops one step away. Between the shores runs a thread of water. She steps over it.
 *Aha:* the stones do not describe the world, they run it; and a word that costs nothing here can move a coast over there.
@@ -324,13 +337,13 @@ She steps out from under a leaf. The world is enormous: stones like towers, the 
 On the other shore, alone, B: 人は 小さい. No person anywhere. The fox looks from the stone to her, then puts one paw down next to her, carefully. The paw is bigger than she is.
 *Solution:* she clicks 小さい, it comes out. **0.35 s later the world begins to shrink.** She stays the same size on the screen, everything else goes down past her: towers sink to her knees, the sea is a dribble next to her boot, umbrella crystals are snowflakes, the fox comes down past her eyes and sits at her feet, and the dark behind opens into a plateau under stars. 5 s.
 *Aha:* **石は 小さい was right all along. He was never big. I was small. And only because it said so.**
-*After:* he stands at her knee and looks up at her. His arms come down slowly.
+*After:* he stands at her knee, both arms still up. He looks up at her. The arms come down slowly.
 *Side door:* 大きい into B: she becomes a giant, the plateau is a tray garden; only this one pebble is within her power. Out again.
 
 **P3 · "His minute"** (3 min)
-He walks to A, whose recess is empty, looks at it, looks at her, looks at it: 大 (STORY §4). On the needle flutters a tile nobody can reach.
-*Solution:* back over the thread, 大きい into A. He grows: knees, chest, moss like a forest against the stars. He is so happy that the ground claps. He picks 高い for her. He walks into the fir and **bows to it, twice, to apologise**. He looks at all the mountains. He sits down. It gets very quiet. `s42.giant` From far up, small: 小。 小。
-She takes the word back. He runs to her, 46 cm of him, holds out his fist: 中.
+Suddenly he is standing at A, right in front of the empty recess. He looks at it, looks at her, looks at it: 大 (STORY §4). On the needle flutters a tile nobody can reach.
+*Solution:* back over the thread, 大きい into A. He grows: past her knee, past her hat, moss like a forest against the stars. **And now everybody can see him move. A giant cannot do it in secret.** Hop, *boom.* Hop, *boom.* He picks 高い for her. He bumps into the fir and **bows to it, twice, to apologise**. He looks at all the mountains. He sits down. It gets very quiet. `s42.giant` From far up, small: 小。 小。
+She takes the word back. She looks round, and there he is in front of her, 40 cm of him, one fist held out: 中 was inside.
 *Aha:* what he wishes for is what I need. And: big is not what he wanted.
 *Side doors:* 高い on A: price tag, bliss. 低い: pancake. She can leave him big as long as she likes; he goes on whispering, once every 12 s.
 
@@ -402,17 +415,20 @@ She cannot break anything, so wrong turns are the entertainment: every cell of t
    9 |           G          ~~                 |        far below the three countries in colour
   11 |                     ~~                  |
 ```
-F 0, 0 (rim 1.2 m) · K 0, 2.4 · N 2.2, -1.4 · B -2.2, -1.4 · S 8.5, -5 · hollows 4, 3 and 6, 3.6 · G -9, 9 · path from 9, 3 to 20, 1. `main: { look: [0, 1, 0.5], yaw: 0, pitch: 36, frame: [20, 11], follow: 0.4 }`, `ring: { look: [0, 0.8, 0], pitch: 40, frame: [9, 5] }`, `plank: { look: [5, 0.6, 3.2], frame: [7, 4] }`. Steep view, so the signs on the ground in front of each of them can be read whichever way they face. The small stone sits in front, he is so low that he never hides the others.
+F 0, 0 (rim 1.2 m) · bench radius 3 · K 0, 2.4 · N 2.2, -1.4 · B -2.2, -1.4 · S 8.3, -5 (warm spring, an icicle over it) · hollows 4.1, 3.1 and 6.1, 3.5 · G -9, 9 · path from 9, 3 to 20, 1. Shots `main` (20 m, pitch 33), `ring` (11 m), `plank` (8 m), `spring` (7 m) in layout.json. First row and `plank`, `ring` of the picture below. Steep view, so the signs on the ground in front of each of them can be read whichever way they face. The small stone sits in front, he is so low that he never hides the others.
+
+![IV-3 and the page of IV-4](act4/iv34.png)
+
 
 **Colour script:** clear cold morning, long shadows, everything already in colour. Fire: one warm pool in the middle that grows with every link. Afternoon gold (after E4, 6 s time lapse), rose, then the blue hour with firelight for the last tag. The fox is the only white thing.
 
-**`turn` = 0..180 degrees**, one number for all three: 0 = backs to each other, 180 = face to face. It moves in jerks, *scrape*, each of them pretending it did not happen.
+**`turn` = 0..180 degrees**, one number for all three: 0 = backs to each other, 180 = face to face. It moves in jerks, *scrape*, each of them pretending it did not happen. Nobody ever sees the small stone do it.
 
 ### 3.2 Words
 | Word | State | Evidence |
 |---|---|---|
 | 火 ひ ヒ | known one by one | three people say it at the same moment, for the same reason |
-| 女 | known from I-4. *(If I-4 is not built: just "the oldest stone". Its shape is all that matters here.)* | |
+| 女 | known from I-4; without I-4 this is its second meeting after 好 | an old lady of stone who sits exactly the way the sign is drawn |
 | め, メ | known (あめ, メリークリスマス) | the two labels have a hole exactly there, and a pale stain in the shape of the lost sign |
 | はし ハシ, 橋 | known (II-2, the framed bill) | |
 | 箸 | new, extra | the picture of the big chopsticks is cut into the side of his stone, signed 大 |
@@ -437,20 +453,20 @@ The bowl is cold. All three hold their hands out in front of them, into nothing,
 *Aha:* they have all been saying the same word, to nobody.
 
 **E2 · Three presents** (3 min)
-Behind each back, where the others cannot see it, lies a parcel. Nagi: a sweets tin, slat label **あ［　］**. Beru: a biscuit tin, lamp label **［　］リークリスマス**. The wind has taken one sign from each, so nobody can tell what it is, so nobody has given it. The small stone: a big smooth stone with a ribbon round it: **女**. He pushes it to her feet. *Of course he has brought a stone.*
-Object `stone女`: she can carry it (slowly, both arms) or drag it. Places: tin N, tin B, spring basin S, Beru's little hammer (railway people tap wheels with it to hear whether they are sound), the ground.
+Behind each back, where the others cannot see it, lies a parcel. Nagi: a sweets tin, slat label **あ［　］**. Beru: a biscuit tin, lamp label **［　］リークリスマス**. The wind has taken one sign from each, so nobody can tell what it is, so nobody has given it. The small stone has brought **his mother**: an old smooth stone, 0.9 m, in the shape of somebody sitting on her heels with folded hands, a red shawl, and on her front the sign that is drawn exactly like that: **女**. *Every year he carries her up, and every year he does not introduce her.*
+Object `mother`: she can carry her (slowly, both arms) or push her. Places: tin N, tin B, the spring S (it is a warm one, it steams), Beru's little hammer (railway people tap wheels with it to hear whether they are sound), the ground.
 | Put 女 | Result | State |
 |---|---|---|
-| on the hole in あ＿ | right idea, far too heavy: the tin tips over, the stone rolls back | – |
+| on the hole in あ＿ | right idea, far too heavy: the tin tips over, she sits down in the snow | – |
 | on the hole in ＿リークリスマス | does not fit the little socket. *Bonk*, on Beru's toe | – |
-| **in the spring** | water runs over it. The cut lines go soft, let go of the stone and flow: 女 bends into **め** and swims off as a slat. She fishes it out. The stone lies there as sharp as before | `め` in tray |
-| **under the hammer** | Beru cannot help himself, a wheel is a wheel. *Ting.* A chip flies off, spins, glows: **メ** | `メ` in tray |
+| **in the spring** | a bath. A folded cloth on her head, steam. The cut lines go soft, let go of the stone and flow: 女 bends into **め** and swims off as a slat. Fish it out. The old lady comes out as sharp as before, only cleaner | `め` in tray |
+| **in front of Beru's hammer** | he cannot help himself. He taps her shoulders, *tok tok tok*, the way children here do it for their mothers. *Ting.* A chip flies off, spins, glows: **メ** | `メ` in tray |
 | め on Nagi's tin | あめ. It opens: sweets in all colours. `turn += 25` | |
 | メ on Beru's tin | メリークリスマス, letter by letter. It opens: star biscuits. `turn += 25` | |
-| both done | the stone rolls itself onto the rim. め to its left, メ to its right. Nagi points at the stone, then at herself: *me.* Beru points at the stone, then at himself: *me!* The small stone looks from one to the other. **`s43.stones`** | |
-Then three hands come round three backs, without anyone turning, and take: a sweet, a biscuit. One pats the stone.
-*Aha:* the river's sign is this stone worn smooth, the lantern's is a chip of it. **They were never three alphabets.** (True: `history`, `from` in `src/lang/kana.ts`. And "me" reads in English exactly as it should.)
-*A toy from now on:* any other kanji she owns may go into the spring or under the hammer. If a kana grew out of it, it comes: `ONE_STONE` in `src/lang/kana.ts` (女 加 己 天 毛 利 世) works in the spring and under the hammer, `ONE_CHIP` (三 八 千 二) only under the hammer. *(Language lead: not 川 → つ / ツ, scholars disagree about that one.)* If not: spring, a very clean stone; hammer, *clang*, Beru shakes his hand. Data-driven, no list to write.
+| both done | she sits on the rim by the warm bowl, め on her left, メ on her right. Nagi points at the old stone, then at herself: *me.* Beru points at the old stone, then at himself: *me!* The small stone looks from one to the other. **`s43.stones`** | |
+Then three hands come round three backs, without anyone turning, and take: a sweet, a biscuit. One straightens the shawl.
+*Aha:* the river's sign is this stone worn smooth, the lantern's is a chip of it. **All three have the same mother.** (True: `history`, `ONE_STONE` in `src/lang/kana.ts`. め is also an old reading of 女 itself. And "me" reads in English exactly as it should.)
+*A toy from now on:* any other kanji she owns may go into the spring or under the hammer. `ONE_STONE` (女 加 己 天 毛 利 世): both work. `ONE_CHIP` (三 八 千 二): only the hammer works. Everything else: spring, a very clean stone; hammer, *clang*, Beru shakes his hand.
 
 **E3 · はし** (2.5 min)
 They now sit side on, `turn = 90`. The ditch is between them and the way home. Nagi looks at it and cannot hold it back: はし！ ない！ The small stone pulls out the best thing he ever made a sign for and pushes it forward: **箸**. Beru holds up the framed bill: ハシ. Everybody looks somewhere else.
@@ -489,7 +505,7 @@ Here IV-3 ends and IV-4 begins without a cut (§4, beat 4).
 
 ### 3.5 Monologue and wrong turns
 - *"They're all saying hi. It's cold. Oh. Fire."* On-ramp done in a minute.
-- *"The label says a-something. Sweets? あめ! I need め. There is no め here."* She tries the stone on the tin: too heavy. *"Smaller … rounder …"* There are only two places on the plateau that do something to a stone, and one of them is running water. If she tries the hammer first, she gets メ and has the idea for the other.
+- *"The label says a-something. Sweets? あめ! I need め. There is no め here. But that old stone looks a bit like it."* She tries her on the tin: too heavy. *"Rounder … softer …"* There are only two places on the plateau that do something to a stone, and one of them is running water. If she tries the hammer first, she gets メ and has the idea for the other.
 - *"Bridge or chopsticks? He wants this one, she wants that one."* She pleases one of them, the other turns away, the fox flies. **The wrong answers show that there are two ends to hold up.**
 - *"koto-ha … koto-ba."* She knows raindrops since Act II. If not: the icicle drips onto the fox's nose every 8 s. It sneezes.
 - E5: she will try 犬. She will try かみ on its own. The only thing that looks loose on て が み are the two drops; they tremble when the fire crackles.
@@ -499,7 +515,7 @@ Here IV-3 ends and IV-4 begins without a cut (§4, beat 4).
 | When | look | sit | do |
 |---|---|---|---|
 | E1 | from mouth to mouth to mouth | next to the bowl | pushes 火 to the hollow |
-| E2 | at the pale stain in あ＿ | next to the spring | shoves 女 with its back until it rolls into the basin (*by accident*) |
+| E2 | at the pale stain in あ＿, then at 女 | next to the spring | leans against the old lady until she slides into the bath (*by accident*) |
 | E3, one stone in | at the empty hollow | in the hollow | walks off the seesaw and pushes the second stone in |
 | E4 | at the leaf in her cup; then at the icicle | under the icicle | gets both drops on its nose and shakes them onto は |
 | E5 | **it does not help. It hides behind her legs.** Nagi taps the two drops with her pole | Nagi lays her paw over them, takes it away | she wipes them off and looks at 手 on the end of the courier's sleeve |
@@ -508,8 +524,8 @@ Here IV-3 ends and IV-4 begins without a cut (§4, beat 4).
 **Wow 1:** 女 melting into め: the lines let go of the stone like hair in water. Sound: a stone bell under water, sliding up into Nagi's flute. The chip: Beru's *ting*, one lamp-bell note. The three notes together are a chord nobody has heard before.
 **Wow 2:** the plank lies still. All sound stops for a second and a half, then one paper step after another. Nagi's laugh is not a voice: seven quick wooden clicks, faster and faster (`say` river, pitched down).
 **From E1 on** the music has three layers that ignore each other: wood blocks, flute, music box, each in its own time. Each link brings them closer; at `turn = 180` they fall into step for the first time.
-*Time:* 0.5 + 1.5 + 3 + 2.5 + 2 + 2 = **11.5 min**, then the reveal. *Secrets:* the spring-and-hammer toy; a second stone 天 in the sack mends the テ on Beru's tent (テント) and the て on Nagi's mittens (てぶくろ).
-*Cut in this order:* the toy beyond 女 · E1's sun joke · E4's time lapse as a fade. Never cut: the presents, both stones under はし, the drops.
+*Time:* 0.5 + 1.5 + 3 + 2.5 + 2 + 2 = **11.5 min**, then the reveal. *Secrets:* the spring-and-hammer toy; a second stone in the sack, 天, mends two more things: ［　］ント on Beru's tent (テント) and ［　］ぶくろ on Nagi's mittens (てぶくろ), words from the language lead.
+*Cut in this order:* the toy beyond 女 · E1's sun joke · E4's time lapse as a fade. Never cut: the presents and the mother, both stones under はし, the drops.
 
 ---
 ## 4. IV-4 · A Letter (`a4.tree`, spine)
@@ -522,7 +538,7 @@ Up to the title (beat 15) about 53 s run without her: 8 before the hand, 29 betw
 No title and no scene name until beat 15. No fox hints from here on: it is the thing in question. If she is stuck, the three old people help.
 
 ### 4.1 Places in this scene
-1. **The fire** (set of IV-3, blue hour). `hand: { look: [1.4, 0.45, 3.4], yaw: 0, pitch: 14, frame: [4.4, 2.5], parallax: 0.3 }`.
+1. **The fire** (set of IV-3, blue hour). `hand: { look: [1.0, 0.45, 3.4], yaw: 0, pitch: 14, fov: 22, frame: [4.4, 2.5] }`.
 2. **The first bend**, night, prologue colours: a 6 x 4 m corner of the I-1 set, only page, snow, path.
 3. **Four small prints** of the Leafbook that move for a second each (they exist already, STORY `pic.*`).
 4. **Two hands and a page**: the opening picture of the game, same pose, same light, same asset. Above the page, the upper third of the picture is **the stage**: night, a far mountain line, snow.
@@ -533,7 +549,7 @@ No title and no scene name until beat 15. No fox hints from here on: it is the t
 |---|---|---|---|
 | 4 all three say it | – | small stone throws up both arms. 手紙 in the snow, てがみ in rings, テガミ on paper. Three arms to the fox, three arms to her. 3 s | *te ga mi*, wood, flute and music box together for the first time |
 | 5 the wind stops | – | scarf sinks, flames stand straight up, falling snow hangs still. The fox looks up the empty path. At her. 2.5 s. Glide to `hand`, 2 s | **everything to zero in 0.4 s**, fire too. No music until beat 7 |
-| 6 the hand | **press and keep still** | she pulls off a mitten, the cursor is an open hand. A soft light beats at her wrist, 72 a minute; the fox's ears follow it. See below | her heart, so low that it is felt more than heard |
+| 6 the hand | **press and keep still** | she pulls off a mitten, the cursor is an open hand. Small red rings run out from her wrist over the snow, one per heartbeat, 72 a minute (the rings of III-3); the fox's ears follow them. See below | her heart, so low that it is felt more than heard |
 | 7 it touches | – | forehead in the palm. Under the hand **手** lights up, on the paper **紙**, they slide together. Warm light on both faces, the only light in the picture | the three notes as one chord, `cue('twist')` |
 | 8 the label | – | 手紙 · てがみ · *letter*, same size and place as for *tree*. 4 s | none |
 | 9 the book | – | lies open in the snow, turns back its pages, crosses out "Tegami" four times: 1.6, 1.0, 0.6, 0.4 s | page, pen, page, pen |
@@ -564,7 +580,7 @@ The book has turned back to its very first page. The camera goes into the pictur
 She does it herself, three clicks: **click her** (she checks the name on the envelope against the badge on her coat, twice, then holds it out with both hands and bows, to nobody) · **click the empty place in front of her** (she walks round to the other side and bows back) · **click the envelope** (she takes it). `del.1`. The three clap, not at the same time.
 
 ### 4.6 The reading
-**The page.** Exactly the page of the prologue. Landscape, vertical columns, right to left, 42 px signs at 1080p, no spaces. Columns: 1 · 2 · 3 · 4a 言葉は小さい葉。 · 4b 一つ、また一つ。 · 5 · 6 · 7 · **pleat (8 · 9 · 10)** · 11a さむいですね。 · 11b コーヒーをのみましょう。 · 12 · foot. Page about 64 % of the width, lower edge of the picture, held by two coloured hands; the stage above it.
+**The page.** Exactly the page of the prologue. Landscape, vertical columns, right to left, 42 px signs at 1080p, no spaces. Columns: 1 · 2 · 3 · 4a 言葉は小さい葉。 · 4b 一つ、また一つ。 · 5 · 6 · 7 · **pleat (8 · 9 · 10)** · 11a さむいですね。 · 11b コーヒーをのみましょう。 · 12 · foot. At 1920 x 1080 the page is 1300 x 724 px with the pleat closed and 1500 x 724 open, 48 px above the lower edge, held by two coloured hands; the stage is the 340 px above it (checked in `act4/iv34.png`: the longest column, line 8, has 16 signs and fits). In the prologue the right thumb lies on 手紙を書く and the left one on the sender; now the right hand holds the edge, so line 1 is whole, and the left thumb moves at the very end.
 `let.may` · **tap the envelope** · the page slides out · `let.open`.
 
 **Reading is one gesture: she touches the words.** A soft light lies on the next word. **Click or tap anywhere on the page, or drag down the column, or Space: the next word is read.** Nothing goes on by itself.
@@ -703,7 +719,7 @@ R = reuse from an earlier act, R+ = reuse with an addition, N = new. Size: S und
 |---|---|---|
 | N L | garden: ground in 4 quarters, wall, cliff, pond (water / ice / leaves / lotus), screen with 4 painted panels, bed, tunnel | IV-1 |
 | N S | 4 season trees x 4 crowns, persimmon in 4 stages, giant fruit, bindweed, vines | IV-1 |
-| N M | plateau, stone corner in fine detail (it is seen from 5 m with a 3.4 m frame: moss, pebbles, a feather, a footprint), needle, fir, tarn, hill that is also the mountain (0.25 to 45 m), cloud sea, view of three countries | IV-2 |
+| N M | plateau, stone corner in fine detail (it is seen from 5 m with a 3.4 m frame: moss, pebbles, a feather, a footprint), needle, fir, tarn, hill that is also the mountain (0.25 to 32 m), cloud sea, view of three countries | IV-2 |
 | R+ S | huge snow crystals (8 shapes, instanced), moon, sun disc, price tag | IV-2 |
 | N S | meeting place: bench, bowl, spring, ditch | IV-3 |
 | R | first bend (I-1), opening close-up (prologue) | IV-4 |
@@ -757,13 +773,13 @@ Is 日が ある readable enough as "there is the sun"? If not: 山の 下に �
 ---
 
 ## 9. Requests to others
-- **Story:** `s42.iru` is spoken in IV-1 now (that is where the stone opens its eyes). The Elders bring each other **presents** every year and take them home again (E2): is that all right with you? One line for the paw prints that stop is *not* needed. The giant is the small stone, `s42.giant` fits word for word.
-- **Act I:** 人 hung on herself (I-1) is the key to IV-2 P2, and the pose 大 to P3. Please keep both big.
+- **Story:** `s42.iru` is spoken in IV-1 now (that is where the stone opens its eyes). New in E2: the Elders bring **presents** every year and take them home again, and the small stone brings **his mother**. If you like it, one dry line there (*He has brought his mother.*) could replace `s43.know`. The paw prints that stop need no line. `s42.giant` fits word for word.
+- **Act I:** 人 on herself (I-1) is the key to IV-2 P2, the pose 大 to P3, and "nobody ever sees him move" pays off when he is 8 m tall. The old lady in E2 is the second meeting of 女 you asked for.
 - **Act II:** 橋 is a stone she keeps. The picture of the chopsticks with 大 is cut into his stone 箸 later. Nagi's sail carries 山は高い。川は大きい。 where it can be read at leisure.
-- **Act III:** thank you for the envelope. A leaf-warm "Beru taps wheels with a little hammer" in III-1 would make E2 easier.
+- **Act III:** thank you for the envelope and for lending out her heartbeat in III-3; its red rings come back in `holdStill`. One small thing would help E2: in III-1 let Beru tap a wheel of the car with a little hammer, once.
 - **Engine:** seasons per reveal channel (§6); `player.scale` that feeds nav speed and camera; `input` event for "pointer still".
 - **Interface:** the strip (0), hand cursor, the label for 手紙 with exactly the look of all others, reading cards.
-- **Characters:** the fox as a folded sheet with the page's UVs, from the start. Everything in IV-4 hangs on this one model. If it turns out too hard: seven hinged flaps over a hidden page, cut under the flash of light of beat 14.
+- **Characters:** all acts I need exist (`mitten`, `holdOut`, `give`, `bow`; fox `sneeze`, `cough`, `bow`, `paw`, `flat`). What is missing: the fox as a folded sheet with the page's UVs, from the start. Everything in IV-4 hangs on this one model. If it turns out too hard: seven hinged flaps over a hidden page, cut under the flash of light of beat 14.
 - **Audio** (names to add): `warm` season stems for `seasons` (four layers that fit), `world.shrink`, `rise`, `sunrise`, `melt`, `chip`, `plank`, `stillness` (all to zero in 0.4 s), `laugh.river`, one note per letter word (69).
 
 ---
