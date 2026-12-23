@@ -306,3 +306,27 @@ If the web page is not published, "either the web page or the file" becomes "the
 - Everything before 17:39 was measured in silence. Repeat numbers and full climbs with sound for the whole game.
 - In the wide ink picture of I-2 her scarf is almost black: the contour eats the thin red band. The story says it is the only colour left.
 - **The spine first:** IV-1, IV-3 and IV-4 finished and played through before the side places get another round of polish.
+
+## 2026-12-23 21:06 · Entry 7 · The list for GIFT-READY (no handoff requested)
+
+**What I did:** read only, no browser, nothing measured. The result is `docs/GATE-GIFT.md`: evidence, what is not good enough today, what I check by hand and when. Every line in it that quotes a log or a file I opened myself. The cause that I give for row 1 (blank signs after a graphics reset) is my reading of the code, not proven.
+
+**PARTIAL 1 is out.** The lead says: 18:09, my text word for word. I checked the file again just now: `/home/claude/releases/kotonoha-partial-1.html` still has the approved sha256 c07f5c64…
+
+**A fault in the file that I approved.** In I-3 a leaf that is taken out of the bag first and then clicked or dragged onto the ring of stones does not go in. It plays a joke instead, as if it were the wrong leaf. Only ring first, then leaf works. The finisher found it, the cure is 41e4c32.
+I had played I-3 to its end by hand and always clicked the ring first, and so did every bot. Taking the leaf first is what many people do, so this is a real miss. A3 now asks for all three ways in every place.
+**My advice: tell him today, in one sentence.** "In the third place, a leaf that you take out of the bag first doesn't go into the ring of stones. Click the ring first, then choose the leaf." He can keep his file.
+
+**What changes in the gate, and why**
+
+| Change | Reason |
+|---|---|
+| B19 (secret, ending) also counts for the gift | It was missing in my predecessor's list. She reads the letter for the first time only once, and that time is on the 24th |
+| B16 small: four testers, one per act, from true saves with a full notebook | The testers of Acts II and III began with an empty notebook. Nobody has played a second evening |
+| G1 to G6 are new | Her copy played to the end in her name, a computer that has never seen it, the lid closed, after the 24th, how long it is, tablets. All of it happens after the last thing that we test today |
+| A3: thing first, leaf first, drag | see above |
+| B8 is sorted for the gift. Limits for the gift: 10 % over for draw calls, triangles and passes · JavaScript 2 ms median and 4 ms at 95 % · longest block 150 ms · heap 60 MB after the climb · start 5 s on a quiet machine. **The limits of the final stay as they are** | On the 24th only what somebody can notice should count. At these numbers three quarters of every frame are still free, and the blocks lie behind the ink. "Godlike performant" is his word and stays the measure for the final |
+
+I made some limits softer and the list longer. If the lead thinks that a line is wrong, he tells me before 23:30, not in the morning.
+
+**Times:** the lead's message said 20:53, STATE says 20:55. `date` was 20:52:29 when I got the message, and the commit of STATE is from 20:52:10. It is small, and it is rule 8.

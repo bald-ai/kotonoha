@@ -22,7 +22,7 @@ listening task · any wrong Japanese that I find · any sentence in the message 
 | Kind | When | Must pass |
 |---|---|---|
 | **PARTIAL** | any time, as long as work goes on after it | Gate A |
-| **GIFT-READY PARTIAL** (he may give it to her on Christmas Eve while we keep building) | not before Wed 2026-12-23 18:14 Prague, like the final | Gate A **plus** B7 and B9–B15 for everything that is in it. It has a real ending (she reads the **full** letter, her name is on it), not "to be continued": she will read it for the first time only once |
+| **GIFT-READY PARTIAL** (he may give it to her on Christmas Eve while we keep building) | not before Wed 2026-12-23 18:14 Prague, like the final | Gate A **plus** B7, B9–B15 and B19, a small B16, the lines of B8 marked GIFT, and G1–G6, for everything that is in it. **`docs/GATE-GIFT.md` says for each item which evidence I want and what blocks the gift** (log entry 7). It has a real ending (she reads the **full** letter, her name is on it), not "to be continued": she will read it for the first time only once |
 | **FINAL** | not before Wed 2026-12-23 18:14 Prague; on the 23rd only if the whole scope ledger (§4) is green | Gate B, every item |
 
 ---
@@ -40,8 +40,8 @@ listening task · any wrong Japanese that I find · any sentence in the message 
 - I check: my probe with `--offline`, and a sandboxed-iframe wrapper.
 
 **A3. Stable.**
-- Pass: three complete runs in a row using real clicks and keys. Ten minutes of random clicks, keys, resizes and tab hiding without an error or a stuck state. Reload at any moment brings her back to the same scene with nothing lost.
-- Evidence: the run script and its output.
+- Pass: three complete runs in a row using real clicks and keys. Ten minutes of random clicks, keys, resizes and tab hiding without an error or a stuck state. Reload at any moment brings her back to the same scene with nothing lost. **Every way to place a leaf works in every scene: thing first, leaf first, drag** (added with log entry 7: I approved a file in which only one of them worked in I-3).
+- Evidence: the run script and its output, also with `--first hand` and `--first drag`.
 - I check: I run the script, then my own random-input run, then I play it by hand.
 
 **A4. Really fun for its length.** *("Focus on game aspect", "easier and fun")*
@@ -55,7 +55,7 @@ listening task · any wrong Japanese that I find · any sentence in the message 
 - I check: my own captures at moments that I choose, at full size and at thumbnail size.
 
 **A6. Fast, and able to tell us how fast.** *("godlike performant")*
-- Pass: draw calls, triangles, passes, shader compiles and read-backs of B8 hold for every scene in it. Memory per frame, JavaScript time, uploads and build time are measured and listed in the request, but do not stop a partial (log entry 4: his computer has to tell us what they cost). GIFT-READY and FINAL need all of B8. **A performance postcard is built in:** one key shows graphics card, screen size, refresh rate, median, worst-1% and longest frame as one line that he can copy. His computer is the only real graphics card we will ever measure.
+- Pass: draw calls, triangles, passes, shader compiles and read-backs of B8 hold for every scene in it. Memory per frame, JavaScript time, uploads and build time are measured and listed in the request, but do not stop a partial (log entry 4: his computer has to tell us what they cost). GIFT-READY needs the lines of B8 that `GATE-GIFT.md` §5 marks, FINAL needs all of B8. **A performance postcard is built in:** one key shows graphics card, screen size, refresh rate, median, worst-1% and longest frame as one line that he can copy. His computer is the only real graphics card we will ever measure.
 - Evidence: probe output for each scene; a picture of the postcard.
 - I check: I run the probe and open the postcard.
 
