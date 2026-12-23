@@ -144,17 +144,18 @@ export class FoxSheet {
       more[v * 4] = f ? other.uv[v * 2] : 0; more[v * 4 + 1] = f ? other.uv[v * 2 + 1] : 0; more[v * 4 + 2] = f ? (net.f.part[(v / 3) | 0] === HEAD ? 2 : 1) : 0; more[v * 4 + 3] = f ? s.inked[v] : -1;
     }
     const dyn = (a: BufferAttribute) => { a.setUsage(DynamicDrawUsage); return a; };
-    g.setAttribute('position', dyn(new BufferAttribute(this.now, 3))); g.setAttribute('normal', dyn(new BufferAttribute(new Float32Array(nv * 3), 3))); g.setAttribute('color', new BufferAttribute(col, 4, true)); g.setAttribute('aux', new BufferAttribute(aux, 4, false)); g.setAttribute('uv', new BufferAttribute(net.uv, 2)); g.setAttribute('more', new BufferAttribute(more, 4));
+    g.setAttribute('position', dyn(new BufferAttribute(this.now, 3))); g.setAttribute('normal', dyn(new BufferAttribute(new Float32Array(nv * 3), 3))); g.setAttribute('color', new BufferAttribute(col, 4, true)); this.aux = dyn(new BufferAttribute(aux, 4, false)); g.setAttribute('aux', this.aux); this.id = s.id; g.setAttribute('uv', new BufferAttribute(net.uv, 2)); g.setAttribute('more', new BufferAttribute(more, 4));
     this.order = new Uint16Array(F * 3 + net.idx.length); for (let i = 0; i < F * 3; i++) this.order[i] = i; g.setIndex(dyn(new BufferAttribute(this.order, 1)));
     // where the eyes and the nose are on the page
     marksOn(net).forEach((m, i) => { this.home.push([m.x, m.y, m.turn]); this.eyes.set([m.x, m.y, m.turn, 1], i * 4); this.axes.set([m.rx, m.ry, m.what === 'nose' ? 0 : 1, 1], i * 4); });
     const u = { uSheet: { value: this.sheet }, uEyes: { value: this.eyes }, uEyeR: { value: this.axes }, tPage: this.page, uLast: this.last };
-    const mat = worldMaterial({ double: true, uniforms: u, surface: SURFACE, frag: FRAG, vert: 'if (uLast.x > .9) ax.w = 200.;' });
+    const mat = worldMaterial({ double: true, uniforms: u, surface: SURFACE, frag: FRAG });
     mat.vertexShader = mat.vertexShader.replace('void main() {', 'in vec4 more; out vec4 vMore; uniform vec2 uLast;\nvoid main() { vMore = more;'); mat.fragmentShader = mat.fragmentShader.replace('void main() {', `${HEAD_FRAG}uniform vec2 uLast;\nvoid main() {`); mat.fragmentShader = inked(mat.fragmentShader);
     this.mesh = new Mesh(g, mat); this.mesh.frustumCulled = false; this.depth = depthMaterial();
     this.pose();
   }
   readonly depth: RawShaderMaterial;
+  private readonly aux: BufferAttribute; private readonly id: Uint8Array;
   /** The real letter: its ink picture, and the comma that the eye turns into (0..1 from the left, from the top). */
   letter(tPage: Texture, o: { eye?: readonly [number, number] } = {}): this { this.page.value = tPage; if (o.eye) this.comma = o.eye; return this; }
   addTo(ctx: SceneCtx): this { this.ctx = ctx; ctx.own(this.mesh.material as RawShaderMaterial); ctx.own(this.depth); this.live = ctx.prop(this.geo, { material: this.mesh.material as RawShaderMaterial, depth: this.depth, shadow: 'live' }); this.live.frustumCulled = false; ctx.onUpdate(() => this.pose()); return this; }
@@ -172,6 +173,8 @@ export class FoxSheet {
     this.last.value.set(k, this.open); if (this.open === this.shown.x) return; this.shown.x = this.open;
     this.net.pose(this.open, this.now); const F = this.net.n * 3, extra = this.net.between(this.open, this.now, this.order, F); this.geo.setDrawRange(0, F + extra);
     if (extra) this.geo.index!.needsUpdate = true; this.geo.getAttribute('position').needsUpdate = true; this.normals(F, extra);
+    // petals that have landed are the page: no line between them any more
+    const x = this.aux.array as Uint8Array; let changed = false; for (let i = 0; i < this.net.n; i++) { const flat = this.net.landed(i, this.open); for (let v = i * 3; v < i * 3 + 3; v++) { const want = flat ? 200 : this.id[v]; if (x[v * 4 + 3] !== want) { x[v * 4 + 3] = want; changed = true; } } } if (changed) this.aux.needsUpdate = true;
   }
   private spin = 0;
   /** Normals point to the side the light falls on, so that no side of the paper lies in its own shadow. */

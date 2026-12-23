@@ -12,7 +12,7 @@
  *   h.dress({ coat: '#4a7a9a' })      // her colours
  */
 import { Object3D, Vector2, type BufferAttribute } from 'three';
-import { Geo, curve, lerp, mix, type Brush, type Col, type Part, type V3 } from '../kit/geo';
+import { CH_ALWAYS, Geo, curve, lerp, mix, type Brush, type Col, type Part, type V3 } from '../kit/geo';
 import { INK as INKS, PIGMENT as P } from '../core/look-palette';
 import { Joint, Rig } from '../core/puppet';
 import { CH } from './channels';
@@ -57,7 +57,7 @@ function model(coat: Col, dark: boolean): Geo {
     for (const p of parts) p.move(s * E.w / 2 - s * 0.014, 0, 0);
   }
   // the envelope: a back with four flaps folded in, three of them glued
-  const paper: Brush = { color: INKS.paper, kind: 'paper', word: CH.fox, joint: j.env }, w = E.w / 2, h = E.h / 2, id = g.newId();
+  const paper: Brush = { color: INKS.paper, kind: 'paper', word: CH_ALWAYS, joint: j.env }, w = E.w / 2, h = E.h / 2, id = g.newId();
   g.group(() => {
     g.box(E.w, E.h, 0.0022, { ...paper, bevel: 0.0008, id }).move(0, -h, -0.0016);
     g.poly([[-w, h, 0.0002], [-w, -h, 0.0002], [-0.010, -0.004, 0.0009]], { ...paper, id: id + 1, shade: 0.93 }); g.poly([[w, -h, 0.0002], [w, h, 0.0002], [0.010, -0.004, 0.0009]], { ...paper, id: id + 1, shade: 0.93 });
@@ -84,9 +84,11 @@ export class Hands extends Performer<J, HandsAct> {
     super('hands', RIG, model(o.coat ?? DEFAULT_LOOK.coat, !!o.dark).bake(), 'hold', { head: 'uniform vec2 uWool;', surface: KNIT, uniforms: { uWool: { value: new Vector2(WOOL[0], WOOL[1]) } } }); this.coat = o.coat ?? DEFAULT_LOOK.coat; this.night = !!o.dark; this.root.add(this.hold);
     this.spring(26, 1, 'root', 'env'); this.spring(15, 0.7, 'flap'); this.spring(18, 0.85, 'handL', 'handR', 'thumbL', 'thumbR');
   }
-  dress(o: { coat?: Col }): this { if (o.coat) this.coat = o.coat; this.repaint(); return this; }
+  dress(o: { coat?: Col }): this { if (o.coat) this.coat = o.coat; this.repaint(true); return this; }
   get dark(): boolean { return this.night; } set dark(on: boolean) { if (on !== this.night) { this.night = on; this.repaint(); } }
-  private repaint(): void { const g = model(this.coat, this.night), a = this.body.mesh.geometry.getAttribute('color') as BufferAttribute; (a.array as Uint8Array).set(g.col.subarray(0, g.nv * 4)); a.needsUpdate = true; }
+  /** Night and day clothes, each painted once: changing them in play is only a copy. */
+  private readonly paint: { [k: string]: Uint8Array } = {};
+  private repaint(fresh = false): void { if (fresh) { delete this.paint.n; delete this.paint.d; } const k = this.night ? 'n' : 'd', a = this.body.mesh.geometry.getAttribute('color') as BufferAttribute, was = a.array as Uint8Array; if (!fresh) this.paint[this.night ? 'd' : 'n'] ??= was.slice(); if (!this.paint[k]) { const g = model(this.coat, this.night); this.paint[k] = g.col.slice(0, g.nv * 4); } was.set(this.paint[k]); a.needsUpdate = true; }
 
   protected readonly clips: Clips<Hands, HandsAct> = {
     hold: { d: 0, f: (p, t) => { p.set(p.g.handL, p.L, -1, t); p.set(p.g.handR, p.R, 1, t); } },

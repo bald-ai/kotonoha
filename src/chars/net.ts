@@ -125,13 +125,16 @@ export class Net {
       for (let t = 0; t < n; t++) { const c = nearest(F, t * 6, x, z), e = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (e < best) { best = e; b = t; bx = c[0]; bz = c[1]; if (e === 0) break; } }
       this.bind[v] = b; this.late[v] = Math.sqrt(best); back(m, b * 12, bx, 0, bz, this.from, v * 3); back(m, b * 12, x, 0, z, this.to, v * 3); const u = (n * 3 + v) * 2; this.uv[u] = i / nx; this.uv[u + 1] = j / ny;
     }
-    const idx: number[] = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if (this.late[a] + this.late[b] + this.late[c] + this.late[d] === 0 && this.bind[a] === this.bind[d]) continue; idx.push(a, c, d, a, d, b); }
-    this.idx = Uint16Array.from(idx.map((i) => i + n * 3)); void area;
+    // cells that lie wholly under one facet are only needed at the very end, to close the pinholes where facets meet
+    const idx: number[] = [], under: number[] = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; (this.late[a] + this.late[b] + this.late[c] + this.late[d] === 0 && this.bind[a] === this.bind[d] ? under : idx).push(a, c, d, a, d, b); }
+    this.loose = idx.length; this.idx = Uint16Array.from([...idx, ...under].map((i) => i + n * 3)); void area;
     // when each facet has touched the ground: from then on the page grows out of it
     this.land = new Float32Array(n).fill(4.8); const S = 48, was = new Uint8Array(n);
     for (let q = S; q >= 0; q--) { const at = 4 + q / S; this.chain(at, false); for (let i = 0; i < n; i++) { if (was[i]) continue; const r = i * 12, c = mid[i], y = m[r + 4] * c[0] + m[r + 5] * c[1] + m[r + 6] * c[2] + m[r + 7], up = (m[r + 4] * nor[i][0] + m[r + 5] * nor[i][1] + m[r + 6] * nor[i][2]) * side; if (up < 0.97 || Math.abs(y) > 0.035) { was[i] = 1; this.land[i] = Math.min(4.80, at); } } }
   }
-  private readonly land: Float32Array;
+  private readonly land: Float32Array; private readonly loose: number;
+  /** Does this facet lie on the ground, as part of the page? */
+  landed(facet: number, open: number): boolean { return open >= this.land[facet] + 0.01; }
   /** Matrices of all facets for an opening; `bare` leaves the root where it is folded. */
   private chain(open: number, bare: boolean): void {
     const { m, h, order, parent, ang, t0, t1, shift } = this, r = this.root * 12, k = bare ? 0 : ease(open, 4.0, 4.62), a = this.turn * k, y = this.yaw * k;
@@ -152,7 +155,7 @@ export class Net {
     if (open <= 4.2) return 0;
     const { idx: src, uv, width, height, bind, land } = this, F = this.n * 3; let k = at; const free = open >= 4.985;
     const L = (p: number, q: number) => Math.hypot(pos[p * 3] - pos[q * 3], pos[p * 3 + 1] - pos[q * 3 + 1], pos[p * 3 + 2] - pos[q * 3 + 2]), W = (p: number, q: number) => 0.004 + 1.6 * Math.hypot((uv[p * 2] - uv[q * 2]) * width, (uv[p * 2 + 1] - uv[q * 2 + 1]) * height);
-    for (let i = 0; i < src.length; i += 3) {
+    for (let i = 0, end = free ? src.length : this.loose; i < end; i += 3) {
       const a = src[i], b = src[i + 1], c = src[i + 2];
       if (!free && (open < land[bind[a - F]] || open < land[bind[b - F]] || open < land[bind[c - F]] || L(a, b) > W(a, b) || L(b, c) > W(b, c) || L(c, a) > W(c, a))) continue;
       idx[k++] = a; idx[k++] = b; idx[k++] = c;

@@ -170,14 +170,18 @@ export class Courier extends Performer<J, CourierAct> {
   }
   wearing(h: Headwear): this { this.head = h; return this; }
   /** New colours for hair, coat, boots, skin: from the giver's page. */
-  dress(look: Partial<CourierLook>): this { this.look = { ...this.look, ...look }; this.repaint(); return this; }
+  dress(look: Partial<CourierLook>): this { this.look = { ...this.look, ...look }; this.repaint(true); return this; }
   /** Night colours: a dark shape in the snow. */
   get dark(): boolean { return this.night; }
   set dark(on: boolean) { if (on !== this.night) { this.night = on; this.repaint(); } }
-  private repaint(): void {
-    const g = model(this.look, this.night), a = this.body.mesh.geometry.getAttribute('color') as BufferAttribute;
-    if (g.nv !== a.count) throw new Error('Courier: night and day must be the same mesh');
-    (a.array as Uint8Array).set(g.col.subarray(0, g.nv * 4)); a.needsUpdate = true;
+  /** Night and day clothes, each painted once: changing them in play is only a copy. */
+  private readonly paint: { [k: string]: Uint8Array } = {};
+  private repaint(fresh = false): void {
+    if (fresh) { delete this.paint.n; delete this.paint.d; }
+    const k = this.night ? 'n' : 'd', a = this.body.mesh.geometry.getAttribute('color') as BufferAttribute, was = a.array as Uint8Array;
+    if (!fresh) this.paint[this.night ? 'd' : 'n'] ??= was.slice();
+    if (!this.paint[k]) { const g = model(this.look, this.night); if (g.nv !== a.count) throw new Error('Courier: night and day must be the same mesh'); this.paint[k] = g.col.slice(0, g.nv * 4); }
+    was.set(this.paint[k]); a.needsUpdate = true;
   }
 
   /** A mitten goes to a point of the standing model (metres). k = how much. */

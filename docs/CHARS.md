@@ -112,6 +112,10 @@ await outside.fold(true); outside.visible = false; fox.visible = true; fox.ink =
 
 Channels 57 to 60 belong to people (`CH` in channels.ts), scenes use 1 to 56. Scarf, eyes, nose and the ink on the tail are always there. The story state is saved as flags `her.skin`, `her.cheeks`, `her.dress`, `her.fox`.
 
+## Hands of the villagers
+
+An act says where a hand goes, in the coordinates of the standing model: `p.reach(1 | -1, x, y, z, k)` (1 = its own left), `p.both(x, y, z, gap, k)`. Use `p.m.lap`, `p.m.mouth`, `p.fx` (middle of the face), `p.mid` (middle of the shoulders) instead of 0: not every body stands straight. Big heads have `clear` in their Build: raised hands then go round the head, and short arms stretch a little to reach the face.
+
 ## Make a new character
 
 `new Rig([...])` (24 joints at most) + a `Geo` painted with `joint` + `class X extends Performer`. Write acts as functions of time into `p.g.<joint>` (radians and metres away from the rest pose); springs do the transitions. No objects per frame. Add it to `CAST` in `src/scenes/_kit_chars.ts` and to `test/chars.test.mjs`.

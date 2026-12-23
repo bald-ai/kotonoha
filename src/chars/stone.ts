@@ -23,7 +23,7 @@ export function spine(p: Part, j: Record<FJ, number>, y0: number, y1: number, y2
 const heavy = (f: Folk<never>): void => { f['spring'](11, 0.9, 'hips', 'chest', 'head'); };
 
 // ───────────────────────────────────────────────────────────── the small stone
-const KOISHI: Build = { h: 0.42, hips: [0, 0.015, 0], chest: [0, 0.10, 0], head: [0, 0.19, 0], eye: [0.053, 0.176, 0.14], mouth: [0, 0.118, 0.15], hat: [0, 0.27, 0], arm: [[0.138, 0.158, 0.035], 0.070, 0.072], lap: [0, 0.10, 0.19], hang: 0.42, extra: [['hat', [0.01, 0.40, 0]]], walk: 'shuffle' };
+const KOISHI: Build = { h: 0.42, hips: [0, 0.015, 0], chest: [0, 0.10, 0], head: [0, 0.19, 0], eye: [0.053, 0.176, 0.14], mouth: [0, 0.118, 0.15], hat: [0, 0.27, 0], arm: [[0.138, 0.158, 0.035], 0.070, 0.072], lap: [0, 0.10, 0.19], hang: 0.42, clear: [0.270, 0.345, 1.70], extra: [['hat', [0.01, 0.40, 0]]], walk: 'shuffle' };
 export type SmallStoneAct = '山' | '川' | '木' | '人' | '大' | '小' | 'search' | 'letter' | 'almost' | 'plug' | 'pop' | 'proud';
 
 function koishi(rig: Rig<FJ>, w?: number, giant = false): Geo {
@@ -134,7 +134,7 @@ export class DayKeeper extends Keeper { constructor(o: FolkOptions = {}) { super
 export class NightKeeper extends Keeper { constructor(o: FolkOptions = {}) { super('night', NIGHT, (r) => nightKeeper(r, o.word), o); this.side = -1; this.spring(5.5, 0.3, 'x1'); } }
 
 // ───────────────────────────────────────────────────────────── the child
-const KID: Build = { h: 0.95, hips: [0, 0.03, 0], chest: [0, 0.16, 0], head: [0, 0.32, 0], eye: [0.125, 0.520, 0.3], mouth: [0, 0.425, 0.3], hat: [0, 0.80, 0], arm: [[0.150, 0.300, 0.050], 0.125, 0.135], leg: [[0.080, 0.10, 0.02], [0.080, 0, 0.05]], lap: [0, 0.24, 0.24], hang: 0.45, extra: [['hat', [0, 0.86, 0]]], walk: 'step' };
+const KID: Build = { h: 0.95, hips: [0, 0.03, 0], chest: [0, 0.16, 0], head: [0, 0.32, 0], eye: [0.125, 0.520, 0.3], mouth: [0, 0.425, 0.3], hat: [0, 0.80, 0], arm: [[0.150, 0.300, 0.050], 0.125, 0.135], leg: [[0.080, 0.10, 0.02], [0.080, 0, 0.05]], lap: [0, 0.24, 0.24], hang: 0.45, clear: [0.440, 0.640, 1.75], extra: [['hat', [0, 0.86, 0]]], walk: 'step' };
 export type ChildAct = '好' | 'reachUp' | 'armsOut' | 'legs';
 function child(rig: Rig<FJ>, w?: number): Geo {
   const g = new Geo(51).paint({ line: 'bold' }), j = rig.id, id = g.newId(), skin = '#e9dcc0';
@@ -158,7 +158,7 @@ const CHILD_ACTS: Clips<never, ChildAct> = {
   // squeezes it with everything it has: this one is good
   好: { d: 2.2, f: (p: C, t) => { const k = hold(t, 0, 0.12, 1.9, 2.2), s = hold(t, 0.35, 0.5, 1.3, 1.6); cuddle(p, t, 1); p.g.hips.sx = 1 + 0.05 * s; p.g.hips.sy = 1 - 0.06 * s; p.g.head.rz = 0.10 + wave(t, 2.2) * 0.13 * s; p.g.hips.y = Math.abs(wave(t, 2.2)) * 0.022 * s; p.lips(1.5 + 0.3 * s * k); }, k: 1.6, eyes: false },
   // up! up!
-  reachUp: { d: 0, f: (p: C, t) => { const s = Math.abs(wave(t, 1.5)); p.g.hips.y = s * 0.035; p.reach(1, 0.17, 0.92, 0.12); p.reach(-1, -0.17, 0.92, 0.12); p.g.armL.sy = p.g.armR.sy = 1.5; p.g.head.rx = -0.30; p.lids(1.05); p.lips(0, 0.8 + 0.3 * s); }, k: 1.5 },
+  reachUp: { d: 0, f: (p: C, t) => { const s = Math.abs(wave(t, 1.5)); p.g.hips.y = s * 0.035; p.reach(1, 0.30, 1.12 + 0.10 * s, 0.10); p.reach(-1, -0.30, 1.12 + 0.10 * (1 - s), 0.10); p.g.head.rx = -0.30; p.lids(1.05); p.lips(0, 0.8 + 0.3 * s); }, k: 1.5 },
   // the two arms of 子, as far as they go
   armsOut: { d: 0, f: (p: C, t) => { const b = wave(t, 0.5); p.hang(); p.g.armL.rz = 1.50 + b * 0.04; p.g.armR.rz = -1.50 - b * 0.04; p.g.handL.rx = p.g.handR.rx = -0.05; p.g.armL.sy = p.g.armR.sy = 1.7; p.g.head.rx = -0.10; p.g.chest.rx = 0.10; p.wide(0.10); p.lips(1.5); }, k: 1.5 },
   // changes the leg it stands on
@@ -167,14 +167,14 @@ const CHILD_ACTS: Clips<never, ChildAct> = {
 Object.assign(CHILD_ACTS, { hug: pose<ChildAct>((p, t) => cuddle(p as C, t, 1), { eyes: false }) });
 
 // ───────────────────────────────────────────────────────────── the gardener
-const NIWASHI: Build = { h: 0.98, hips: [0, 0.04, 0], chest: [0, 0.28, 0], head: [0, 0.50, 0], eye: [0.098, 0.610, 0.3], mouth: [0, 0.505, 0.33], hat: [0, 0.74, 0], arm: [[0.295, 0.480, 0.110], 0.175, 0.185], leg: [[0.13, 0.09, 0.14], [0.13, 0, 0.22]], lap: [0, 0.36, 0.42], hang: 0.30, extra: [['hat', [0.10, 0.90, -0.05]], [null, [-0.295, 0, 0.13]]], walk: 'shuffle' };
+const NIWASHI: Build = { h: 0.98, hips: [0, 0.04, 0], chest: [0, 0.28, 0], head: [0, 0.50, 0], eye: [0.098, 0.610, 0.3], mouth: [0, 0.505, 0.33], hat: [0, 0.74, 0], arm: [[0.295, 0.480, 0.110], 0.175, 0.185], leg: [[0.13, 0.09, 0.14], [0.13, 0, 0.22]], lap: [0, 0.36, 0.42], hang: 0.30, clear: [0.430, 0.800, 1.30], extra: [['hat', [0.10, 0.90, -0.05]], [null, [-0.295, 0, 0.13]]], walk: 'shuffle' };
 export type GardenerAct = 'asleep' | 'rest' | 'sweep' | 'seek' | 'dig' | 'shrug' | 'kneel' | 'snip' | 'corners';
 function gardener(rig: Rig<FJ>, w?: number): Geo {
   const g = new Geo(81).paint({ line: 'bold' }), j = rig.id, id = g.newId(), skin = P.stone;
   const body = spine(g.lathe([[0, 0], [0.24, 0], [0.335, 0.035], [0.385, 0.15], [0.392, 0.30], [0.350, 0.48], [0.285, 0.64], [0.195, 0.765], [0.09, 0.825], [0, 0.835]], { sides: 20, color: skin, kind: 'stone', word: w, id }).scale(1, 1, 0.93), j, 0.05, 0.28, 0.54).shade(0.7, 1);
   const s = new Skin(g, body); face(g, s, NIWASHI, j, { rx: 0.025, ry: 0.034, m: 0.042, word: w, id, cheeks: [0.180, 0.520, 0.040, 0.028], cheek: P.persimmon });
   // a towel round his head, knotted in front, moss coming out at the top
-  g.group(() => { g.lathe([[0.262, 0.690], [0.272, 0.705], [0.262, 0.745], [0.222, 0.795], [0.206, 0.800]], { sides: 20 }).scale(1, 1, 0.93); for (const k of [1, -1]) g.sphere(1, { seg: 7 }).scale(0.055, 0.026, 0.022).rotZ(k * 0.55).move(k * 0.060, 0.755, 0.238); g.sphere(0.026, { seg: 7 }).move(0, 0.742, 0.250); }, { color: INK_PAPER, kind: 'cloth', word: w, joint: j.hat, oneId: true }).tint((x, y) => (Math.abs(((x * 9 + y * 4) % 1 + 1) % 1 - 0.5) < 0.16 && y < 0.79 ? P.azurite : undefined));
+  g.group(() => { g.lathe([[0.262, 0.690], [0.272, 0.705], [0.262, 0.745], [0.222, 0.795], [0.206, 0.800]], { sides: 20 }).scale(1, 1, 0.93); for (const k of [1, -1]) g.sphere(1, { seg: 7 }).scale(0.055, 0.026, 0.022).rotZ(k * 0.75).move(k * 0.052, 0.775, 0.255).rotY(0.95); g.sphere(0.026, { seg: 7 }).move(0, 0.758, 0.262).rotY(0.95); }, { color: INK_PAPER, kind: 'cloth', word: w, joint: j.hat, oneId: true }).tint((x, y) => (Math.abs(((x * 9 + y * 4) % 1 + 1) % 1 - 0.5) < 0.16 && y < 0.79 ? P.azurite : undefined));
   g.group(() => { for (const [x, y, z, r] of [[0, 0.785, 0, 0.212], [0.10, 0.83, -0.05, 0.11], [-0.10, 0.82, -0.02, 0.11], [0, 0.85, 0.05, 0.10]] as const) g.sphere(r, { seg: 9 }).scale(1, 0.62, 1).noise(0.02, 9).move(x, y, z); }, { color: P.moss, kind: 'cloth', word: w, joint: j.hat, oneId: true });
   sprout(g, [0.10, 0.88, -0.05], 0.13, j.x1, { word: w, color: P.willow, leaves: 3 });
   for (const k of [1, -1] as const) pebbleArm(g, NIWASHI, j, k, 0.060, { color: skin, kind: 'stone', word: w, fist: 1.2 });
@@ -201,7 +201,7 @@ const GARDENER_ACTS: Clips<never, GardenerAct> = {
   asleep: { d: 0, f: (p: N, t) => { p.g.hips.y = -0.03; p.g.chest.rx = 0.05; p.g.head.rx = 0.10; p.breathe(wave(t, 0.14), 0.6); p.reach(1, 0.20, 0.24, 0.24); p.reach(-1, -0.20, 0.24, 0.24); p.lids(0); p.lips(0.5); p.g.legL.z = p.g.legR.z = -0.10; }, eyes: false },
   // in the shade, feet out
   rest: { d: 0, f: (p: N, t) => { const b = wave(t, 0.2); p.breathe(b, 1.6); p.hang(0.1); p.g.hips.rx = -0.24; p.g.hips.y = -0.01; p.g.legL.rx = p.g.legR.rx = -0.5; p.g.head.rx = 0.05; p.lids(0.35 + 0.1 * b); p.lips(1.2); } },
-  sweep: { d: 1.7, loop: true, f: (p: N, t) => { const a = Math.sin((t / 1.7) * Math.PI * 2), l = Math.max(0, Math.cos((t / 1.7) * Math.PI * 2)); p.reach(-1, -0.16 + 0.12 * a, 0.42, 0.40); p.reach(1, -0.04 + 0.05 * a, 0.62, 0.34); p.g.chest.ry = 0.26 * a; p.g.hips.rz = -0.05 * a; p.g.chest.rx = 0.14; p.g.head.rx = 0.18; p.g.head.ry = -0.10 * a; p.tip[0] = 0.26 * a; p.tip[1] = 0.26 - 0.05 * l; p.lids(0.75); p.lips(1.1); }, k: 1.4, eyes: false },
+  sweep: { d: 1.7, loop: true, f: (p: N, t) => { const a = Math.sin((t / 1.7) * Math.PI * 2), l = Math.max(0, Math.cos((t / 1.7) * Math.PI * 2)); p.reach(-1, -0.33 + 0.16 * a, 0.40, 0.43); p.reach(1, 0.24, 0.32, -0.30); p.g.chest.ry = 0.26 * a; p.g.hips.rz = -0.05 * a; p.g.chest.rx = 0.16; p.g.head.rx = 0.08; p.g.head.ry = -0.10 * a; p.tip[0] = 0.26 * a; p.tip[1] = 0.26 - 0.05 * l; p.lids(0.75); p.lips(1.1); }, k: 1.4, eyes: false },
   // is there really nothing left to sweep?
   seek: { d: 3.6, f: (p: N, t) => { const a = hold(t, 0.1, 0.4, 1.2, 1.5) - hold(t, 1.6, 1.95, 2.8, 3.2), l = hold(t, 0.6, 0.75, 1.1, 1.2) + hold(t, 2.1, 2.25, 2.7, 2.8); p.hang(); p.reach(-1, -0.40, 0.46, 0.22); p.g.hips.rz = -a * 0.14; p.g.chest.ry = a * 0.55; p.g.head.ry = a * 0.55; p.g.chest.rx = 0.12; p.g.head.rx = 0.10 + 0.22 * l; p.reach(1, 0.10 + 0.05 * a, 0.66, 0.36, Math.abs(a) * 0.9); p.lips(0.6); }, k: 1.3, eyes: false },
   // there is always something in the moss. It is yours from 2.0 s on
