@@ -19,6 +19,7 @@ import { bus } from '../core/events';
 import type { Interactable } from '../core/interact';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
+import { fx } from '../fx';
 import type { V2, V3 } from '../kit/geo';
 import { ink } from '../ink/app';
 import type { InkWrite } from '../ink/app';
@@ -38,7 +39,6 @@ import { Plate, Slip, type PlateDef, type SlipDef } from './slips';
 import { Voice, type SpeakerDef } from './speech';
 import { Steles, type StelesDef } from './stele';
 import { fill, str, strs, type StrId } from './strings';
-import { WindLines } from './windlines';
 
 /** A place: a point, or something that moves (an actor, a beetle), with a height above it and a shift. */
 export type Where = V3 | { readonly pos: Vector3; readonly lift?: number; readonly offset?: V3 };
@@ -141,7 +141,13 @@ const t1 = new Vector3(), t2 = new Vector3(), spot = { x: 0, y: 0 };
 
 export class Stage {
   readonly sheets: Sheets;
-  readonly wind: WindLines;
+  /** Wind from here to there: the dry brush line of src/fx, as thick on the screen wherever it blows. Resolves when it arrives. */
+  readonly wind = {
+    send: (from: V3, to: V3, o: { seconds?: number; bend?: V3; /** in pixels */ width?: number; delay?: number } = {}): Promise<void> => {
+      const c = this.ctx, px = Math.max(0.5, c.cam.pixelsPerMetre((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2));
+      return fx.wind(from, to, { ...o, width: Math.max(0.03, (o.width ?? 4) * 1.6 / px), quiet: true, leaves: c.reveal.strength(0) > 0.5 ? 2 : 0 });
+    },
+  };
   readonly place: string;
   readonly targets: Target[] = [];
   readonly sets: TagSet[] = [];
@@ -161,7 +167,6 @@ export class Stage {
   constructor(readonly ctx: SceneCtx, readonly o: StageOptions) {
     this.place = game.placeId(ctx);
     this.sheets = new Sheets(ctx, ink.atlas, o.sheets ?? 40);
-    this.wind = new WindLines(ctx);
     ctx.onUpdate((dt) => this.update(dt));
     ctx.on('word:named', () => this.progress());
     if (o.warm) for (const c of o.warm) if (c.trim()) ink.atlas.slot(c);
@@ -318,6 +323,7 @@ export class Stage {
     game.bag.look(item);
     const s = this.sheets.add({ at: this.hand(), glyph: game.bag.glyph(item), size: 0.16 }), k = this.front(t.knot()), d = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z);
     audio.sfx('flutter');
+    fx.trail(s, { kind: this.ctx.reveal.strength(0) > 0.5 ? 'leaf' : 'ink', every: Math.max(0.2, d / 14) });
     await s.fly(k, Math.min(1.1, 0.45 + d * 0.05), { size: t.size, cord: t.cord });
     if (!t.active()) { await this.home(s); return; }
     await t.take(item, s);
@@ -377,7 +383,7 @@ export class Stage {
   // ───────────────────────────────────────── help
 
   /** Something useful happened: hints start from the beginning, and the game remembers where she is. */
-  progress(): void { this.ladder.progress(); this.helpNow = null; game.checkpoint(); }
+  progress(): void { this.ladder.progress(); this.helpNow = null; if (game.stage === this) this.fox.thanks(); game.checkpoint(); }
   /** Your own puzzle for the fox. The first open one in the order they were made is the one it helps with. */
   hint(p: Puzzle): void { this.enlist(p); }
   private enlist(p: Puzzle): void {
@@ -395,11 +401,12 @@ export class Stage {
   }
   /** The one she should be working on. */
   current(): Puzzle | null { for (const p of this.puzzles) if (p.open()) return p; return null; }
-  askHelp(): void { if (this.ctx.app.input.locked) return; void this.help(this.ladder.ask()); }
+  askHelp(): void { if (this.ctx.app.input.locked) return; void this.help(this.ladder.ask(), true); }
   get fox(): FoxMind { return game.foxFor(this); }
 
-  private async help(step: Step): Promise<void> {
+  private async help(step: Step, asked = false): Promise<void> {
     const p = this.current(); if (!p) { this.ladder.progress(); return; }
+    if (asked && this.looking) { await this.looking.leave(); if (game.stage !== this || !p.open()) return; } // from there she cannot see the fox
     const l = p.look(), th = p.think?.() ?? null, own = p.lines?.[step - 1], thing = l?.thing ?? '';
     const line = (prefix: string, vars?: Record<string, string>) => { const a = strs(prefix); return fill(a[store.add(`n.${prefix}`) % a.length], vars); };
     const say = (text: string) => { this.helpNow = { step, text }; game.ui.hint(text, step); };
@@ -408,9 +415,10 @@ export class Stage {
     if (step === 2) {
       if (!l) return;
       say(own ? str(own) : th ? (th.line ?? str('hint.sit3', { a: th.aName, b: th.bName })) : str('hint.sit1', { thing }));
-      if (!p.act || (await p.act(2)) === false) { if (th) await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2)); else await this.fox.sit(this.near(whereTo(l.at, t1)), { look: v3(whereTo(l.at, t2)) }); }
+      if (!p.act || (await p.act(2)) === false) { if (th) await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2)); else await this.fox.attend(this.near(whereTo(l.at, t1)), { look: v3(whereTo(l.at, t2)) }); }
       const sign = p.sign?.();
-      if (sign && p.open()) {
+      if (sign && this.looking) await this.ctx.until(() => !this.looking); // it draws when she looks up
+      if (sign && p.open() && this.helpNow?.step === 2) {
         const f = this.fox, here = f.here; // its tail is a brush: the tip is on the ground from 0.5 to 2.9 s
         if (here) { void f.do('draw'); await this.ctx.wait(0.5); }
         await this.picture(sign, here ? v3(f.at) : v3(whereTo(l.at, t1)), here ? 2.3 : 1.4);

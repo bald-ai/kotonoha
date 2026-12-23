@@ -74,9 +74,11 @@ export class Signs {
     e.set(-(d.lean ?? 0), d.yaw ?? 0, 0); q.setFromEuler(e);
     const style: InkStyle = d.style && d.style !== 'glow' ? d.style : glow ? 'paint' : 'ink', col = d.color ? rgb(d.color) : glow ? ([1, 0.78, 0.42] as const) : style === 'carved' ? CARVED : style === 'paint' ? PAINT : INKC;
     const first = g.text(d.text, { position: d.at, rotation: [q.x, q.y, q.z, q.w], size: d.size, vertical: d.vertical, advance: d.advance, style, color: [col[0], col[1], col[2]], progress: d.progress ?? 1, wet: 0.3 }), n = g.count - first;
+    const rot = [q.x, q.y, q.z, q.w] as const, down = new Vector3(0, -(d.advance ?? 1) * d.size, 0).applyQuaternion(q);
+    const lay = (i: number, char: string) => { const k = i - (n - 1) / 2; g.upright(first + i, char, [d.at[0] + down.x * k, d.at[1] + down.y * k, d.at[2] + down.z * k], rot, d.size); };
     const it: Entry = {
       def: d, seen: false, first, n, pos: new Vector3(...d.at),
-      set: (text, words) => { it.def = { ...it.def, text, words }; const cs = [...text].filter((x) => x.trim()); for (let i = 0; i < n; i++) { if (cs[i]) g.setChar(first + i, cs[i]); g.setOpacity(first + i, cs[i] ? 1 : 0); } it.seen = false; },
+      set: (text, words) => { it.def = { ...it.def, text, words }; const cs = [...text].filter((x) => x.trim()); for (let i = 0; i < n; i++) { if (cs[i]) { g.setChar(first + i, cs[i]); if (d.vertical) lay(i, cs[i]); } g.setOpacity(first + i, cs[i] ? 1 : 0); } it.seen = false; },
       write: (s = 0.5 * n + 0.6) => c.tween(s, (k) => { for (let i = 0; i < n; i++) g.setProgress(first + i, Math.max(0.0001, Math.min(1, k * (1 + (n - 1) * 0.6) - i * 0.6))); }, ease.linear),
       opacity: (k) => { for (let i = 0; i < n; i++) g.setOpacity(first + i, k); },
     };

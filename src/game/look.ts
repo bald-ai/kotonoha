@@ -137,6 +137,6 @@ export class Look implements Puzzle {
   /** Not any more when she has solved its tag without looking. */
   open(): boolean { return !this.seen && !this.def.tag?.over && (this.def.when?.() ?? true); }
   look(): { at: Where; thing: string } { return { at: this.def.at, thing: this.def.thing ?? 'flat stone' }; }
-  async show(): Promise<void> { const c = this.stage.ctx; await this.stage.fox.sit([this.def.at[0] + 0.7, this.def.at[1], this.def.at[2]]); const i = c.items.get(this.id); if (i) void c.app.use(i); }
+  async show(): Promise<void> { const c = this.stage.ctx; await this.stage.fox.attend([this.def.at[0] + 0.7, this.def.at[1], this.def.at[2]]); const i = c.items.get(this.id); if (i) void c.app.use(i); }
 }
 void bus;

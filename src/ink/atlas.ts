@@ -3,6 +3,7 @@
 // character is just a number going from 0 to 1 per instance.
 import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Vector4, ZeroFactor } from 'three';
 import type { IUniform } from 'three';
+import { verticalForm } from '../lang/kana.ts';
 import type { InkTarget } from './gpu.ts';
 import { INK_READ, INK_TILE, NOISE, TILE_PAD } from './glsl.ts';
 import type { InkPainter } from './painter.ts';
@@ -240,10 +241,18 @@ export class InkGlyphs {
     const rx = v ? -(2 * (x * y - w * z)) : 1 - 2 * (y * y + z * z), ry = v ? -(1 - 2 * (x * x + z * z)) : 2 * (x * y + w * z), rz = v ? -(2 * (y * z + w * x)) : 2 * (x * z - w * y);
     chars.forEach((c, i) => {
       if (c === ' ' || c === '\u3000') return;
-      const d = start + i * step;
-      this.add(c, { ...p, position: [p.position[0] + rx * d, p.position[1] + ry * d, p.position[2] + rz * d] });
+      const d = start + i * step, at: XYZ = [p.position[0] + rx * d, p.position[1] + ry * d, p.position[2] + rz * d], k = this.add(c, { ...p, position: at });
+      if (v) this.upright(k, c, at, p.rotation, p.size);
     });
     return first;
+  }
+  /** place() for writing from top to bottom: the long mark ー stands up, small signs and 、。 move to the upper right of their square. */
+  upright(i: number, char: string, at: XYZ, rotation: Quat | undefined, size: number): void {
+    const form = verticalForm(char), [x, y, z, w] = rotation ?? [0, 0, 0, 1];
+    if (form === 'plain') { this.place(i, at, rotation, size); return; }
+    if (form === 'bar') { const h = Math.SQRT1_2; this.place(i, at, [(x - y) * h, (x + y) * h, (z - w) * h, (w + z) * h], size); return; } // a quarter turn to the right
+    const r = (form === 'corner' ? 0.6 : 0.13) * size, u = (form === 'corner' ? 0.6 : 0.1) * size;
+    this.place(i, [at[0] + (1 - 2 * (y * y + z * z)) * r + 2 * (x * y - w * z) * u, at[1] + 2 * (x * y + w * z) * r + (1 - 2 * (x * x + z * z)) * u, at[2] + 2 * (x * z - w * y) * r + 2 * (y * z + w * x) * u], rotation, size);
   }
 
   place(i: number, position: XYZ, rotation: Quat | undefined, size: number): void {

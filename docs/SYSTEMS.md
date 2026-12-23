@@ -38,7 +38,7 @@ After a reload she already stands at her last checkpoint when `start()` runs. If
 
 | Block | Call | What the player gets |
 |---|---|---|
-| Clue | `g.sign({ id, text, at, size, style })` | Writing in the world. Pointing at it shows what she knows. Seen from close by it counts as a situation |
+| Clue | `g.sign({ id, text, at, size, style })` | Writing in the world (`vertical: true`: from top to bottom, ー 、 。 and small signs sit as they should). Pointing at it shows what she knows. Seen from close by it counts as a situation |
 | Leaf | `g.leaf({ sign, at, thing, when?, taken? })` | Picks it up, it goes into her bag. Never used up. `at: { pos }` follows something that moves |
 | Tags | `g.set({ id, tags, right?, wrong?, done? })` | "What is this?" The wind reads the whole set, in silence |
 | Ring | `g.ring({ id, at or slots, signs?, makes?, wants? })` | "What should this be?" The world obeys at once |
@@ -55,7 +55,7 @@ After a reload she already stands at her last checkpoint when `start()` runs. If
 | Goal | `g.goal('Find a way across.')` | For the book |
 | Picture | `g.keep('nagi')` | A small print of what is on the screen now, in her notebook. Caption `pic.nagi.a` of the story; it corrects itself to `.b` when she knows what Tegami is. Or your own text as second argument |
 | Footsteps | `stage(ctx, { ground: 'stone' })` or `(x, z) => 'wood'` | Paper until the ground has its colour, snow in snow. People: `gama.surface = 'wood'` |
-| Fox | `g.fox.sit(at)`, `.follow()`, `.sleep(at)`, `.do('sneeze')`, `.hide()`, `.show(at)` | |
+| Fox | `g.fox.sit(at)`, `.follow()`, `.sleep(at)`, `.do('sneeze')`, `.hide()`, `.show(at)`, `.attend(at)` | `attend` = sit there for a hint, then back to what it did before |
 | Own puzzle for the fox | `g.hint({ id, open, look, think?, show? })` | |
 | On | `g.next()` | The next place that exists |
 
@@ -128,6 +128,7 @@ Extras of a speaker: `beat: (n, sign, line) => …` as each sound is heard (ring
 
 Looks, tags, leaves (with `thing`) and rings (with `wants`) register themselves in the order you make them; the fox always helps with the **first open one**. So build them in the order of play.
 45 s without progress → it looks · 80 s → it walks from the `clue` to the thing, then draws a small picture with its tail that turns into the sign that is needed (`src/game/doodles.ts`; own puzzles: `sign: () => '木'`) · 120 s, or a third call → it does it, "by accident". H, or a click on the fox, takes the next step at once.
+To help, the fox leaves whatever it was doing and goes back to it afterwards (as soon as something useful happens, or after some seconds): walks with her again, or sits where you had put it. In your own `act` / `show` send it with `g.fox.attend(at)`, not `.sit(at)`. When she calls it from a looking stone, she first steps back, so that she sees it.
 `stage(ctx, { fox: 'bag' })`: it rides in her bag. Where the fox can't walk, give your `g.hint()` an `act(step)` that shows the thing in its own way.
 Give tags and rings a `clue: { at, name }` for the second step. `thing` and `name` fill "The fox is looking at the {thing}": say what it *looks like*, never what it *is* ("dead twig", not "tree").
 

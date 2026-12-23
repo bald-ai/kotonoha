@@ -5,6 +5,7 @@
  *   g.fox.look(at)                look at something                 g.fox.sleep(at)     curl up (in the envelope, on her boots)
  *   g.fox.hide()  .show(at)       not in this scene (yet)           await g.fox.do('sneeze')   any act of the body
  *   g.fox.bag()                   rides in her bag, nose out: hints come from there
+ *   g.fox.attend(at)              for a hint: goes there and sits, and later goes back to what it did before
  *
  * What it never does: unfold, let itself be touched, judge. When she is wrong it finds something else to look at (docs/STORY.md §2).
  */
@@ -31,6 +32,9 @@ export class FoxMind {
   private job = 0;
   private seed = 1;
   private lookBack = 0;
+  /** What it was doing when it went off to help, and how many seconds it still stays there (0 = its business is not done yet). */
+  private before: { mode: Mode; at: Vector3; yaw: number; pose: FoxAct } | null = null;
+  private linger = 0;
 
   private rand(): number { this.seed = (Math.imul(this.seed, 1103515245) + 12345) & 0x7fffffff; return this.seed / 0x7fffffff; }
   private get her(): Actor { return this.ctx!.player; }
@@ -42,7 +46,7 @@ export class FoxMind {
   // ───────────────────────────────────────── what a scene can say
 
   /** Walks with her: a little ahead, a little behind, never in the way. */
-  follow(): void { this.show(); this.job++; this.mode = 'follow'; this.waited = 0; this.settle('stand'); this.body.lookAt(this.her); }
+  follow(): void { this.show(); this.job++; this.before = null; this.linger = 0; this.mode = 'follow'; this.waited = 0; this.settle('stand'); this.body.lookAt(this.her); }
   /** Goes somewhere and stays there until told otherwise. Resolves when it sits. */
   async sit(at: Spot, o: { pose?: FoxAct; look?: Spot | null; speed?: number } = {}): Promise<void> {
     const job = this.start('stay');
@@ -52,7 +56,7 @@ export class FoxMind {
   look(at: Spot | null): void { if (this.here) this.body.lookAt(at); }
   /** Turns three times and curls up. */
   async sleep(at?: Spot): Promise<void> { const job = this.start('sleep'); if (at && !(await this.go(at, job))) return; for (let i = 0; i < 3 && job === this.job; i++) await this.body.turnTo(this.body.yaw + 2.1); if (job === this.job) this.settle('sleep'); }
-  hide(): void { this.job++; this.mode = 'gone'; this.body.stop(); this.body.visible = false; }
+  hide(): void { this.job++; this.before = null; this.linger = 0; this.mode = 'gone'; this.body.stop(); this.body.visible = false; }
   /** In her bag, only the nose looks out (the courier's body shows it). Hints still come. */
   bag(): void { this.hide(); this.mode = 'bag'; }
   show(at?: Spot, yaw?: number): void { this.body.visible = true; if (at) this.body.place(at, yaw); if (!this.here) { this.mode = 'stay'; this.job++; } }
@@ -62,7 +66,7 @@ export class FoxMind {
     if (act === 'sneeze' || act === 'cough' || act === 'yawn') audio.sfx('fox');
     await this.body.play(act);
   }
-  private start(m: Mode): number { this.show(); this.mode = m; this.idle = 0; return ++this.job; }
+  private start(m: Mode): number { this.show(); this.mode = m; this.idle = 0; this.linger = 0; if (m !== 'errand') this.before = null; return ++this.job; }
   private async go(at: Spot, job: number, speed?: number): Promise<boolean> {
     this.settle('stand');
     await this.body.walkTo(at, { near: 0.1, speed: speed ?? this.body.speed });
@@ -79,25 +83,48 @@ export class FoxMind {
   async shy(from: Actor = this.her): Promise<void> { if (!this.here) return; audio.sfx('foxhop'); await this.body.shy(from); this.body.lookAt(from); }
 
   // ───────────────────────────────────────── help: the three steps
+  // To help, it leaves whatever it was doing, and goes back to it afterwards: walks with her again, or sits where the scene had put it.
 
-  /** Goes to a thing, sits, points at it, looks back at her. */
+  /** Goes to a thing, sits, points at it, looks back at her, and stays for a moment. */
   async pointAt(at: Vector3): Promise<void> {
     if (!this.ctx || !this.here) return;
-    const job = this.start('errand'), c = this.ctx, x = at.x, y = at.y, z = at.z;
+    const job = this.lend(), c = this.ctx, x = at.x, y = at.y, z = at.z;
     v.copy(at); c.nav.snap(v, this.body.pos);
-    if (!(await this.go([v.x, v.y, v.z], job, this.body.speed * 1.3)) && job !== this.job) return;
+    if (!(await this.go([v.x, v.y, v.z], job, this.body.speed * 1.3))) return;
     await this.body.turnTo([x, z]); if (job !== this.job) return;
     this.body.lookAt([x, y, z]); this.settle('point'); await c.wait(1.5); if (job !== this.job) return;
     this.settle('sit'); this.body.lookAt(this.her); await c.wait(1.2); if (job !== this.job) return;
-    this.body.lookAt([x, y, z]);
-    c.after(6, () => { if (job === this.job) this.follow(); });
+    this.body.lookAt([x, y, z]); this.linger = 6;
   }
   /** Walks from the clue to the thing and back, for exercise. */
   async pace(a: Vector3, b: Vector3): Promise<void> {
     if (!this.ctx || !this.here) return;
-    const job = this.start('errand'), c = this.ctx, stops = [a.clone(), b.clone(), a.clone()];
-    for (const p of stops) { v.copy(p); c.nav.snap(v, this.body.pos); if (!(await this.go([v.x, v.y, v.z], job, this.body.speed * 1.2)) && job !== this.job) return; this.body.lookAt([p.x, p.y, p.z]); await c.wait(0.7); if (job !== this.job) return; }
-    if (job === this.job) this.follow();
+    const job = this.lend(), c = this.ctx, stops = [a.clone(), b.clone(), a.clone()];
+    for (const p of stops) { v.copy(p); c.nav.snap(v, this.body.pos); if (!(await this.go([v.x, v.y, v.z], job, this.body.speed * 1.2))) return; this.body.lookAt([p.x, p.y, p.z]); await c.wait(0.7); if (job !== this.job) return; }
+    this.settle('sit'); this.linger = 4;
+  }
+  /** Goes there and sits: a hint, too. While it rides in her bag it stays in the bag. */
+  async attend(at: Spot, o: { pose?: FoxAct; look?: Spot | null; speed?: number } = {}): Promise<void> {
+    if (!this.ctx || !this.here) return;
+    const job = this.lend();
+    if (!(await this.go(at, job, o.speed ?? this.body.speed * 1.2))) return;
+    this.settle(o.pose ?? 'sit'); this.body.lookAt(o.look === undefined ? this.her : o.look); this.linger = 14;
+  }
+  /** Something useful happened: no need to stay any longer. */
+  thanks(): void { if (this.mode === 'errand') this.linger = 1.4; }
+  private lend(): number {
+    const b = this.body;
+    if (this.mode !== 'errand') this.before = { mode: this.mode, at: b.pos.clone(), yaw: b.yaw, pose: this.pose };
+    return this.start('errand');
+  }
+  private async back(): Promise<void> {
+    const w = this.before, b = this.body;
+    if (!w || w.mode === 'follow') { this.follow(); return; }
+    const job = this.start(w.mode);
+    if (!(await this.go([w.at.x, w.at.y, w.at.z], job))) return;
+    if (b.pos.distanceTo(w.at) > 0.3) { b.hop(0.4); await this.ctx!.wait(0.25); if (job !== this.job) return; b.place([w.at.x, w.at.y, w.at.z]); } // it sat on something
+    await b.turnTo(w.yaw); if (job !== this.job) return;
+    this.settle(w.pose); this.body.lookAt(w.mode === 'sleep' ? null : this.her);
   }
 
   // ───────────────────────────────────────── every frame
@@ -105,8 +132,9 @@ export class FoxMind {
   update(dt: number): void {
     const c = this.ctx; if (!c || !this.here) return;
     if (this.lookBack > 0 && (this.lookBack -= dt) <= 0) this.body.lookAt(this.her);
-    if (this.mode !== 'follow') return;
     const b = this.body, h = this.her, d = Math.hypot(h.pos.x - b.pos.x, h.pos.z - b.pos.z);
+    if (this.linger > 0 && !c.app.rooted && (this.linger -= d > 7 && h.walking ? dt * 4 : dt) <= 0) { void this.back(); return; } // (from a looking stone she cannot see it: it waits until she looks up)
+    if (this.mode !== 'follow') return;
     this.think -= dt;
     if (h.walking || h.gait > 0.1) this.waited = Math.min(0, this.waited + dt); else this.waited += dt;
     if (d > 2.1 && this.think <= 0) {
