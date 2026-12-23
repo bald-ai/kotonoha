@@ -56,6 +56,7 @@ export class Desk {
     if (rem) this.feet.set(name, rem); else this.feet.delete(name);
     let most = 0; for (const [n, v] of this.feet) if (n !== 'line') most = Math.max(most, v);
     this.pins.foot = most + (this.feet.get('line') ?? 0);
+    if (name === 'line') this.play.classList.toggle('lined', rem > 0); // a nudge makes room for the narrator
   }
   /** Every element that should fade in needs one frame without the class first. */
   show(e: HTMLElement, cls = 'on'): void { void this.wait(0).then(() => { e.classList.add(cls); }); }

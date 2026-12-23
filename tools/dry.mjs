@@ -37,13 +37,14 @@ async function page() {
   const key = (type, k) => at.fire(at.window, type, { code: CODE[k] ?? k, key: k === 'Space' ? ' ' : k, repeat: false, ctrlKey: false, metaKey: false, altKey: false });
   const can = {
     st: () => JSON.parse(JSON.stringify(app.state())),
-    step: (sec) => app.step(sec, { dt: 1 / 30, draw: false }),
+    // One picture at the end of every step, for a graphics card that only checks: is anything drawn that was thrown away? (She was invisible from I-5 on once.)
+    step: async (sec) => { await app.step(sec, { dt: 1 / 30, draw: false }); app.frame(0, true); },
     tap: (x, y) => { const p = point(x, y); at.fire(at.canvas, 'pointermove', p); at.fire(at.canvas, 'pointerdown', p); at.fire(at.canvas, 'pointerup', p); },
     move: (x, y) => { at.fire(at.canvas, 'pointermove', point(x, y)); }, top: (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, touch)?.id ?? null, dom: null }),
     key: (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
     press: (k) => hands.press(k), buttons: () => hands.buttons(),
     drop: (leaf, x, y) => game.drop(leaf, x, y),
-    problems: () => [...said, ...hands.problems], log: () => hands.log, saved: () => [...at.saved],
+    problems: () => [...said, ...hands.problems, ...(at.canvas.gl?.ghosts ?? [])], log: () => hands.log, saved: () => [...at.saved],
     call: (name, a) => {
       switch (name) { case 'join': return game.join(a); case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
     },

@@ -93,6 +93,11 @@ test('a lost graphics card: nothing is drawn, then everything is made again', as
   assert.ok(c.links >= 5 && c.uploads > 10 && c.draws > 200, JSON.stringify(c)); assert.deepEqual(gl.stale, []);
 });
 
+test('a twin that has her shape goes with its place, and she is still there afterwards', async () => {
+  await s.go('small'); const { Mesh } = s.three ?? (await import('three')), body = app.player.puppets[0].mesh, twin = new Mesh(body.geometry, body.material); twin.frustumCulled = false; app.ctx.scene.add(twin);
+  s.run(0.1); gl.ghosts.length = 0; await s.go('example'); await s.walk(0.3); assert.deepEqual(gl.ghosts, []);
+});
+
 test('leaving a scene gives everything back', async () => {
   await s.go('small'); const a = { ...gl.alive }, m = { ...app.pipe.lean.alive };
   for (let i = 0; i < 3; i++) { await s.go('example'); await s.go('small'); }

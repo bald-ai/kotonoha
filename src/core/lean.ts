@@ -37,7 +37,7 @@ interface Prog {
 }
 interface Mat { prog: Prog; shared: Uni[]; own: Uni[]; tex: Uni[]; frame: number }
 interface Buf { b: WebGLBuffer; v: number }
-interface Rec { /** for still meshes: the view they were last tested against, and the answer */ view: View | null; viewVer: number; out: boolean; geo: BufferGeometry; sig: string; vao: WebGLVertexArrayObject; attrs: (BufferAttribute | InterleavedBuffer)[]; bufs: Buf[]; index: BufferAttribute; ib: Buf; itype: number; isize: number; still: boolean; inst: boolean }
+interface Rec { /** for still meshes: the view they were last tested against, and the answer */ view: View | null; viewVer: number; out: boolean; geo: BufferGeometry; sig: string; vao: WebGLVertexArrayObject; attrs: (BufferAttribute | InterleavedBuffer)[]; bufs: Buf[]; index: BufferAttribute; ib: Buf; itype: number; isize: number; still: boolean; inst: boolean; /** what the geometry has on the GPU */ own: GeoRec }
 interface GeoRec { vaos: WebGLVertexArrayObject[]; bufs: WebGLBuffer[]; dead: boolean }
 
 /** Somewhere to look from: two matrices and the planes around what is seen. */
@@ -167,7 +167,8 @@ export class Lean {
     if (!mat.prog.linked && !this.finish(mat.prog, !this.dry)) return;
     if (!mat.shared) this.bindUniforms(mat, material);
     let rec = this.meshes.get(m);
-    if (!rec || rec.geo !== geo || rec.sig !== mat.prog.sig) rec = this.record(m, mat.prog);
+    // (dead: somebody threw the geometry away, and it is wanted after all. A place that ends takes the twin in its water with it, and that twin has HER shape.)
+    if (!rec || rec.own.dead || rec.geo !== geo || rec.sig !== mat.prog.sig) rec = this.record(m, mat.prog);
     // Stood at the origin when it was first drawn, and has been moved since (or shares its matrix with something that moves, like a shadow): from now on ask.
     if (rec.still) { const e = m.matrixWorld.elements; if (e[12] !== 0 || e[13] !== 0 || e[14] !== 0 || e[0] !== 1 || e[5] !== 1 || e[10] !== 1) rec.still = false; }
     if (cull && m.frustumCulled && this.outside(m, rec)) return;
@@ -397,7 +398,7 @@ export class Lean {
     const e = m.matrixWorld.elements; let still = !m.matrixWorldAutoUpdate;
     for (let i = 0; i < 16; i++) if (e[i] !== IDENTITY[i]) still = false;
     const wide = index.array instanceof Uint32Array;
-    const rec: Rec = { geo, sig: p.sig, vao, attrs, bufs, index, ib, itype: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, isize: wide ? 4 : 2, still, inst, view: null, viewVer: -1, out: false };
+    const rec: Rec = { geo, sig: p.sig, vao, attrs, bufs, index, ib, itype: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, isize: wide ? 4 : 2, still, inst, view: null, viewVer: -1, out: false, own: owner };
     this.meshes.set(m, rec);
     return rec;
   }

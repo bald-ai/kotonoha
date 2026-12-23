@@ -63,9 +63,15 @@ export class FakeGL {
   getAttribLocation(p, name) { return p.attribs.find((a) => a.name === name)?.loc ?? -1; }
   useProgram(p) { this.prog = p; }
   readPixels() { this.n.reads++; }
+  /** Drawn with something that has been thrown away: no error anywhere, it is simply missing in the picture. */
+  ghosts = []; vao = null;
+  ghost(what) { if (this.ghosts.length < 5) this.ghosts.push(`something is drawn with ${what} that was deleted: it is missing in the picture`); }
+  bindVertexArray(v) { this.vao = v; }
+  bindTexture(where, t) { if (t?.dead) this.ghost('a texture'); }
   /** Every shared uniform the current program uses must hold what the game says now. */
   drawn(mode, count, inst = 1) {
     this.n.draws++; if (mode === 4) this.n.tris += (count / 3) * inst;
+    if (this.vao?.dead) this.ghost('a shape');
     if (this.check && this.prog && this.stale.length < 20) for (const u of this.prog.uniforms) { const want = this.expect(u.name); if (want === undefined) continue; const have = u.loc.value; if (!have || want.some((x, i) => Math.fround(x) !== have[i])) this.stale.push(`${u.name}: program has ${have && [...have.slice(0, 4)]}, should be ${want.slice(0, 4)}`); }
   }
   drawArrays(m, f, c) { this.drawn(m, c); }
@@ -80,7 +86,7 @@ const put = function (l, v) { this.n.uniforms++; const a = l.value ??= new Float
 for (const k of ['uniform1fv', 'uniform2fv', 'uniform3fv', 'uniform4fv']) FakeGL.prototype[k] = put;
 for (const k of ['uniformMatrix3fv', 'uniformMatrix4fv']) FakeGL.prototype[k] = function (l, t, v) { put.call(this, l, v); };
 for (const k of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'bufferData', 'bufferSubData']) FakeGL.prototype[k] = function () { this.n.uploads++; };
-for (const [k, what] of [['Buffer', 'buffers'], ['Texture', 'textures'], ['VertexArray', 'arrays']]) { FakeGL.prototype['create' + k] = function () { this.alive[what]++; return {}; }; FakeGL.prototype['delete' + k] = function (x) { if (x) this.alive[what]--; }; }
+for (const [k, what] of [['Buffer', 'buffers'], ['Texture', 'textures'], ['VertexArray', 'arrays']]) { FakeGL.prototype['create' + k] = function () { this.alive[what]++; return {}; }; FakeGL.prototype['delete' + k] = function (x) { if (x) { this.alive[what]--; x.dead = true; } }; }
 // Everything else that the sources mention: constants get numbers, functions do nothing.
 {
   let next = 0x100000; const seen = new Set();

@@ -66,8 +66,10 @@ export function steps(b, { film = false, touch = false } = {}) {
         if (tries < 3) { await step(0.4); continue; } // it has only just become usable, or something is passing by
         throw new Stuck(`"${id}" is at ${i.x},${i.y} but ${over ?? 'nothing'} answers there`);
       }
-      // not in the picture: walk in that direction
-      await b.tap(Math.max(40, Math.min(W - 40, i.x)), Math.max(60, Math.min(H - 60, i.y))); await step(1.2);
+      // Not in the picture: walk in that direction. She clicks on the ground there, not on her bag and not on some other thing that happens to lie on the way.
+      const x0 = Math.max(40, Math.min(W - 40, i.x)), y0 = Math.max(60, Math.min(H - 60, i.y)); let at = [x0, y0];
+      for (let k = (tries % 4) * 0.12; k < 1; k += 0.12) { const x = x0 + (W / 2 - x0) * k, y = y0 + (H * 0.7 - y0) * k, hit = await b.top(x, y); if (!hit.dom && !hit.id) { at = [x, y]; break; } }
+      await b.tap(...at); await step(1.2);
     }
     throw new Stuck(`"${id}" never came into the picture`);
   };

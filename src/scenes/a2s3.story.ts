@@ -297,7 +297,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
       for (let i = 0; i < 5; i++) { t.rail.set(row.map((x, k) => (k <= i ? x : null))); audio.sfx('tok', { pitch: i * 2, pan: -0.6 + i * 0.3 }); if (i > 0) t.preview(); await ctx.wait(0.34); }
       await ctx.wait(0.5); await t.curtain(1, 0.4); t.rail.open = true; t.hold = true; await t.pull(); g.mark('old');
       await ctx.wait(0.4); kachi.settle('sad'); await this.say('ka.demo'); await this.say('ka.mata'); kachi.settle('stand'); await t.fresh(); t.hold = false; g.mark('row', row.join(','));
-      g.nudge('nud.play', { draw: 'drag', at: [-1.6, 1.2, 1.2], until: () => g.is('other') || g.is('moved'), after: 1.2 }); this.g.goal(null);
+      g.nudge('nud.play', { draw: 'drag', at: [-1.6, 1.36, 1.2], until: () => g.is('other') || g.is('moved'), after: 1.2 }); this.g.goal(null);
     }
     this.hands = true; t.rail.open = true; g.mark('open3');
     await ctx.until(() => (g.is('other') || g.is('eaten')) && !t.playing); this.step = 4;
