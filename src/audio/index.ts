@@ -52,7 +52,7 @@ const BASIC: Cue[] = ['found', 'solved', 'tegami', 'fox', 'secret', 'colour'];
 /** Effects every scene uses; everything else is made the first time a scene asks for it. */
 const STOCK = ['step:paper', 'step:snow', 'step:stone', 'step:wood', 'step:grass', 'step:leaves', 'foxstep', 'fox', 'fold', 'ear', 'leaf', 'page', 'hang', 'unhang', 'wrong', 'click', 'hover', 'open', 'close', 'tick', 'inkdrop', 'brushdown', 'brushup', 'say:stone', 'say:river', 'say:lantern', 'say:fox', 'plip', 'windtest', 'right', 'flood', 'fuse', 'stamp'];
 
-interface Deck { id: number; scene: SceneMusic; g: GainNode; /** see chunk() */ net: GainNode; at: number; /** pieces in the pipe, pieces that have come */ n: number; got: number; free: AudioBuffer[]; spare: ArrayBuffer[]; dead: boolean; /** what happens when its first piece has come */ first?: () => void }
+interface Deck { id: number; scene: SceneMusic; g: GainNode; /** see chunk() */ net: GainNode; at: number; /** pieces in the pipe, pieces that have come */ n: number; got: number; free: AudioBuffer[]; spare: ArrayBuffer[]; /** when the last pieces came */ times: number[]; dead: boolean; /** what happens when its first piece has come */ first?: () => void }
 interface Room { id: SpaceId; in: GainNode; out: GainNode; nodes: AudioNode[] }
 /** Seconds of reverb one ConvolverNode gets. The browser prepares it on the main thread in one go: 0.25 s takes 2 ms, from 0.28 s on it starts threads of its own for it and takes 12, 40, 100 (measured in Chrome). */
 const TAIL = 0.25;
@@ -175,7 +175,7 @@ class Engine {
     const leave = (): void => { before?.(); if (gone || !old) return; gone = true; this.to(old.g.gain, 0, fade); setTimeout(() => { old.dead = true; this.fading.delete(old.id); this.post!({ t: 'drop', id: old.id }); setTimeout(() => old.g.disconnect(), 1500); }, fade * 1000 + 200); };
     if (old) { this.deck = undefined; this.fading.set(old.id, old); } if (!w.scene) return leave();
     const g = c.createGain(); g.connect(this.duck); g.gain.value = 0; const net = c.createGain(); net.connect(g);
-    const d: Deck = (this.deck = { id: ++this.ids, scene: w.scene, g, net, at: 0, n: 0, got: 0, free: [], spare: [], dead: false, first: () => { d.first = undefined; g.gain.setTargetAtTime(1, c.currentTime + (gone ? 0 : fade * 0.35), 0.25); leave(); } }); if (old) setTimeout(() => leave(), 6000);
+    const d: Deck = (this.deck = { id: ++this.ids, scene: w.scene, g, net, at: 0, n: 0, got: 0, free: [], spare: [], times: [], dead: false, first: () => { d.first = undefined; g.gain.setTargetAtTime(1, c.currentTime + (gone ? 0 : fade * 0.35), 0.25); leave(); } }); if (old) setTimeout(() => leave(), 6000);
     // whoever calls scene() says in the same breath how many words are back and which mood it is. Wait for that, or the white world begins with a bar of the whole orchestra
     queueMicrotask(() => { if (this.deck !== d || !w.scene) return; this.post!({ t: 'deck', id: d.id, scene: w.scene, layers: w.layers, mood: w.mood, near: w.near, folk: w.folk, seed: (Date.now() & 0xffff) + d.id, heat: w.heat }); this.depth = Math.max(AHEAD, this.depth - 2); this.deepen(d, this.depth); });
   }
@@ -185,8 +185,9 @@ class Engine {
   private pull(d: Deck): void { if (d.dead) return; const buf = d.spare.pop(); this.post!({ t: 'pull', id: d.id, buf }, false, buf ? [buf] : []); }
   private chunk(id: number, buf: ArrayBuffer): void {
     const d = this.deck?.id === id ? this.deck : this.fading.get(id); if (!d || d.dead) return; const c = this.ctx!, now = c.currentTime;
-    d.first?.(); const n = d.net.gain, R = this.rate, end = d.at / R; if (end < now + 0.004) { if (!d.at) d.at = Math.ceil((now + 0.03) * R); else { // the pipe ran dry: one rest and not a stutter. The music waits until there is something in the pipe again and comes back softly
-      this.stats.gaps++; const at = now + 0.9; n.cancelScheduledValues(now); n.setValueAtTime(0, now); n.setValueAtTime(0, at); n.linearRampToValueAtTime(1, at + 0.28); d.at = Math.ceil(at * R); this.deepen(d, 3, true); } } else { n.cancelScheduledValues(end - NET - 0.001); n.setValueAtTime(1, Math.max(now, end - NET)); }
+    d.first?.(); d.times.push(now); if (d.times.length > 6) d.times.shift(); const n = d.net.gain, R = this.rate, end = d.at / R; if (end < now + 0.004) { if (!d.at) d.at = Math.ceil((now + 0.03) * R); else { // the pipe ran dry: one rest and not a stutter. The music waits until there is something in the pipe again and comes back softly
+      this.stats.gaps++; const pace = d.times.slice(1).map((t, i) => t - d.times[i]).sort((a, b) => a - b), at = now + Math.min(6, Math.max(0.9, 6 * ((pace[pace.length >> 1] ?? 0) - CHUNK / R))); // if every piece takes too long: phrases of two seconds with rests between them
+      n.cancelScheduledValues(now); n.setValueAtTime(0, now); n.setValueAtTime(0, at); n.linearRampToValueAtTime(1, at + 0.28); d.at = Math.ceil(at * R); this.deepen(d, 3, true); } } else { n.cancelScheduledValues(end - NET - 0.001); n.setValueAtTime(1, Math.max(now, end - NET)); }
     const b = d.free.pop() ?? new AudioBuffer({ length: CHUNK, numberOfChannels: 2, sampleRate: R }); for (let k = 0; k < 2; k++) b.copyToChannel(new Float32Array(buf, k * CHUNK * 4, CHUNK), k); d.spare.push(buf);
     if (++d.got > d.n && end - now < 0.6) this.deepen(d, 1, true); // that was close
     const s = c.createBufferSource(); s.buffer = b; s.connect(d.net); s.onended = () => { s.disconnect(); s.buffer = null; d.free.push(b); this.pull(d); }; s.start(d.at / R); d.at += CHUNK; const stop = d.at / R; n.setValueAtTime(1, stop - NET); n.linearRampToValueAtTime(0, stop); this.stats.chunks++; this.stats.ahead = d.at / R - now;
