@@ -23,6 +23,7 @@ async build(ctx) {
 - `style`: `ink` (sumi soaked into the surface), `paint` (flat opaque: signs, gold leaf `[0.93, 0.76, 0.38]`), `carved` (cut into stone, use a darker tone of the stone).
 - `layer: 'sharp'` (default) is drawn last at the screen's own sharpness and hides behind things. `layer: 'fx'` belongs to the painted world: paper grain and the ink wipe go over it.
 - Two equal characters side by side: give the second `hand: 1`, so that it was written another time.
+- Make them in `build()`: then the shader compiles while the ink still covers the picture, and the signs come out with the rest of the scene.
 - The first use of a character paints its tile (one small draw call). Ahead of time: `for (const _ of ink.atlas.warm('木林森')) await ctx.breathe()`.
 - Changing something touches a few numbers; nothing is uploaded when nothing changed.
 
@@ -55,7 +56,7 @@ About 1.2 s to arrive, 0.5 s per stroke, 2.5 s to finish and land.
 - `leave: false` keeps the leaf on screen after the last stroke; `ink.pad.close({ x, y, size })` sends it off later.
 - `hooks`: arrive, ready, strokeStart, strokeMove(speed, pressure, x, y), strokeEnd(ok), settle(i, last), finish, leave, land. Sound is already connected.
 - Reduced motion (system setting or `ink.pad.reducedMotion = true`): no flight, no gold, soft fades.
-- The leaf is baked and its shaders compiled at start-up, so the first one does not hitch.
+- The leaf is baked and its shaders compiled at start-up, so the first one does not hitch. (With `#manual` nothing is baked ahead: the first leaf pays for it.)
 
 Colours: `tintOf('木')` in `src/ink/app.ts` has a first set per word; pass `color` to override.
 
@@ -91,7 +92,8 @@ Measured in Chrome 159 with software graphics (this machine has no GPU), so Java
 | | |
 |---|---|
 | Download | strokes 109 KB (474 characters), code about 60 KB |
-| Writing moment, JavaScript per frame | median under 0.1 ms, 95 % under 0.2 ms; about 2 KB of short-lived numbers per frame while a stroke is drawn, none in our own code paths once compiled |
+| Writing moment, JavaScript per frame | median under 0.1 ms, 95 % about 0.2 ms |
+| Writing moment, short-lived memory per frame | 1st leaf 3.2 KB while the brush writes, 2.2 KB while it waits; 4th leaf 0.9 KB; 9th leaf 0.4 to 0.7 KB. Not zero: these are numbers that the browser boxes until it has compiled the code (`moveFude`, `writeForHer`, `update`, `write1`). Measured with "write it for me", not with a real hand |
 | Writing moment, GPU per frame | world: one print pass (it is held); leaf: 6 draw calls, up to 8 texture reads on wet ink, 4 elsewhere on the leaf; ink buffer: 1 to 3 small draw calls, only when the ink changes |
 | Waiting for her | drawn only while the hint moves (`pad.needsRender`) |
 | Characters in the world | 1 draw call per `signs()`, 1 texture read (2 with `sharp`) per pixel |

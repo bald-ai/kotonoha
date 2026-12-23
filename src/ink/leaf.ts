@@ -197,7 +197,7 @@ void main() {
   vec3 c = paper * exp(-(cover * load + feather * 0.55) * vec3(2.72, 2.58, 2.38) * (1.0 + 0.36 * wet));
   if (wet > 0.02 && !back) {
     vec2 e = vec2(4.0 / float(textureSize(tInk, 0).x), 0.0);
-    vec2 slope = vec2(texture(tInk, iuv + e.xy).b - texture(tInk, iuv - e.xy).b, texture(tInk, iuv + e.yx).b - texture(tInk, iuv - e.yx).b) / (2.0 * e.x) * uInkMap.x;
+    vec2 slope = vec2(textureLod(tInk, iuv + e.xy, 0.0).b - textureLod(tInk, iuv - e.xy, 0.0).b, textureLod(tInk, iuv + e.yx, 0.0).b - textureLod(tInk, iuv - e.yx, 0.0).b) / (2.0 * e.x) * uInkMap.x;
     float dome = smoothstep(0.042, 0.0, sd);                            // the drop bulges towards its edge
     vec3 n = normalize(vec3(-slope.x * dome * 0.115 + (body.r - 0.5) * 0.10, -slope.y * dome * 0.115 + (body.g - 0.3) * 0.05, 1.0));
     vec3 h = normalize(vec3(-0.50, 0.62, 1.0));

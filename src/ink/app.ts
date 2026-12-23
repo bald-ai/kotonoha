@@ -64,7 +64,9 @@ export class Ink {
   readonly pad: WritePad;
   private large: InkAtlas | null = null;
   private readonly depth: { tDepth: IUniform<WebGLTexture | null>; uUse: IUniform<Vector2>; uScreen: IUniform<Vector2>; uFade: IUniform<number> };
-  private readonly fusions = new Set<Fusion>();
+  private readonly fusions: Fusion[] = [];
+  /** Signs of scenes that are not on stage yet. */
+  private readonly waiting: { ctx: SceneCtx; g: InkGlyphs }[] = [];
 
   constructor(readonly app: App) {
     const p = app.pipe;
@@ -78,7 +80,7 @@ export class Ink {
       uFade: { get value() { return 1 - Math.min(1, app.cover * 1.6); }, set value(_) { /* not ours */ } },
     };
     this.pad = new WritePad(this.painter, app.canvas);
-    app.over.push(this.pad, { active: false, needsRender: false, update: () => { this.atlas.flush(); this.large?.flush(); for (const f of this.fusions) f.flush(); }, render() { /* nothing to show */ } });
+    app.over.push(this.pad, { active: false, needsRender: false, update: () => this.tick(), render() { /* nothing to show */ } });
     bus.on('resize', ({ w, h }) => { if (this.pad.active) this.pad.resize(w, h, gpu.gl.drawingBufferWidth / w); });
     // Bake the leaf behind the loading screen, so that the first one does not hitch. Tools that turn the crank by hand wait until it is needed.
     if (!app.params.manual) void app.nextFrame().then(() => this.warm());
@@ -86,6 +88,16 @@ export class Ink {
       gpu.restore(); this.atlas.repaint(); this.large?.repaint(); this.pad.restore();
       app.draw(); // the world may be held behind the leaf: it needs its picture back too
     });
+  }
+  /** Before every picture. */
+  private tick(): void {
+    this.atlas.flush(); this.large?.flush();
+    for (let i = 0; i < this.fusions.length; i++) this.fusions[i].flush();
+    for (let i = 0; i < this.waiting.length;) { // a scene can be prepared minutes ahead
+      const { ctx, g } = this.waiting[i];
+      if (ctx === this.app.ctx) this.app.pipe.letters.add(g.mesh); else if (!ctx.gone) { i++; continue; }
+      this.waiting.splice(i, 1);
+    }
   }
   /** 512 px tiles for banners and steles; made when first asked for. */
   get big(): InkAtlas { return (this.large ??= new InkAtlas(this.painter, { tile: 512 })); }
@@ -100,8 +112,9 @@ export class Ink {
   }
   private stage(ctx: SceneCtx, g: InkGlyphs, sharp: boolean): InkGlyphs {
     g.mesh.matrixAutoUpdate = false;
-    // The letters layer is shared by all scenes, so a scene that is being prepared must not show there yet.
-    if (sharp) void ctx.opened.then(() => { if (!ctx.gone) this.app.pipe.letters.add(g.mesh); }); else ctx.fx.add(g.mesh);
+    this.app.pipe.lean.compile(g.mesh); // now, while the scene loads: the engine's own warm-up does not know this layer
+    // The letters layer is shared by all scenes, so a scene that is still being prepared must wait until it is on stage.
+    if (!sharp) ctx.fx.add(g.mesh); else if (this.app.ctx === ctx) this.app.pipe.letters.add(g.mesh); else this.waiting.push({ ctx, g });
     ctx.own({ dispose() { g.mesh.removeFromParent(); g.dispose(); } });
     return g;
   }
@@ -135,10 +148,11 @@ export class Ink {
     g.add('', { wet: 1, ...o.place });
     this.stage(ctx, g, o.layer !== 'fx');
     const off = ctx.onUpdate((dt) => f.update(dt));
-    this.fusions.add(f);
-    ctx.own({ dispose: () => { this.fusions.delete(f); f.dispose(); } });
+    this.fusions.push(f);
+    const quiet = () => { const i = this.fusions.indexOf(f); if (i >= 0) this.fusions.splice(i, 1); };
+    ctx.own({ dispose: () => { quiet(); f.dispose(); } });
     await f.play(o.parts, o.result, { seats: o.seats, speed: o.speed, contact: () => { audio.sfx('fuse'); o.contact?.(); } });
-    off(); this.fusions.delete(f); f.flush();
+    off(); quiet(); f.flush();
     return { remove() { g.mesh.removeFromParent(); } };
   }
 

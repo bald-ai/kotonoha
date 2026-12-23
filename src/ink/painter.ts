@@ -130,7 +130,7 @@ export class InkPainter {
     this.capacity = maxSamples;
     this.array = new Float32Array((maxSamples + 3) * STRIDE);
     const buf = this.buffer = new InstancedInterleavedBuffer(this.array, STRIDE, 1);
-    buf.setUsage(DynamicDrawUsage);
+    buf.setUsage(DynamicDrawUsage); buf.updateRanges.push(this.range); buf.clearUpdateRanges = () => { /* the one range stays, only its length changes */ };
     const g = this.geometry;
     g.setAttribute('corner', new BufferAttribute(new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), 2));
     g.setIndex([0, 1, 2, 2, 1, 3]);
@@ -156,11 +156,11 @@ export class InkPainter {
   paint(shape: InkShape, target: InkTarget, rect: Rect | null = null, options: PaintOptions = NOTHING): void {
     const a = this.array, from = options.from ?? 0, n = Math.min(options.count ?? shape.strokes * SAMPLES - from, this.capacity);
     a[7] = -1; // sentinel before
-    for (let i = 0, d = shape.data, o = from * STRIDE, e = n * STRIDE; i < e; i++) a[STRIDE + i] = d[o + i]; // a view would be garbage every frame
+    const d = shape.data, o = from * STRIDE, e = n * STRIDE;
+    if (!o && d.length <= a.length - STRIDE) a.set(d, STRIDE); // everything in one go: a view would be garbage, and a loop makes garbage of every number until the browser has compiled it
+    else for (let i = 0; i < e; i++) a[STRIDE + i] = d[o + i];
     a[(n + 1) * STRIDE + 7] = -1; a[(n + 2) * STRIDE + 7] = -1; // sentinels after
     this.range.count = (n + 3) * STRIDE;
-    this.buffer.updateRanges.length = 0;
-    this.buffer.updateRanges.push(this.range);
     this.buffer.needsUpdate = true;
     this.geometry.instanceCount = Math.max(0, n - 1);
     const u = this.material.uniforms, k = 2 / (1 + 2 * (options.pad ?? 0));
