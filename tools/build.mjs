@@ -41,7 +41,7 @@ const glslMin = {
 };
 
 /** `import scenes from 'scenes:all'`: every .ts file directly in src/scenes that has a default export (or only the ones in `only`). Files starting with _ come last. */
-const allScenes = (only) => ({
+export const allScenes = (only) => ({
   name: 'all-scenes',
   setup(b) {
     b.onResolve({ filter: /^scenes:all$/ }, () => ({ path: 'all', namespace: 'scenes' }));

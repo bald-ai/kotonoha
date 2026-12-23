@@ -28,7 +28,7 @@ export default defineScene({
 
 Opened straight from the address (`#scene=a1s3`) a place starts as if she had walked there: she has the core signs of every place before it. `#bare` switches that off.
 
-Then write `test/play/a1s1.txt` (one step per line) and run `node tools/bot.mjs a1s1 --shots /tmp/a1s1`. A scene counts as playable when `--reload` passes too.
+Then write `test/play/a1s1.txt` (one step per line) and run `node tools/dry.mjs a1s1` (no browser, seconds). A scene counts as playable when `--reload` passes too, and `node tools/bot.mjs a1s1 --shots /tmp/a1s1` once at the end.
 
 **Everything here saves itself**: found leaves, what hangs where, misses, rings, given words, where she stands. For your own facts use `g.mark('river')` / `g.is('river')`.
 `start()` runs again after a reload, so begin it with `if (g.is('river')) { …put things as they are now… }`.
@@ -145,15 +145,20 @@ Give every set, ring, look and `g.hint()` an `about: { verb, needs, kanji, funny
 4. Nothing allocates per frame. Everything here obeys that; keep your `update()` clean.
 
 ## 4. The bot
+One play file per scene, `test/play/<scene>.txt`, one step per line (all step words: top of `tools/player.mjs`). Two players for it:
 ```bash
-node tools/bot.mjs a1s1 --shots /tmp/x     # plays test/play/a1s1.txt with real clicks; a picture after every step
-node tools/bot.mjs a1s1 --reload           # F5 after every step: nothing may be lost
-node tools/bot.mjs a1s1 --random 20        # blind guessing: tries per set. GATE B5 wants at least 3 times what a thinking player needs
-node tools/bot.mjs a1s1 --help-only        # only the fox: must reach the end
-node tools/bot.mjs a1s1 --wild 120         # nonsense for two minutes: no error, nothing stuck
-node tools/bot.mjs --all                   # the whole climb in one save, then the ledger of signs
+node tools/dry.mjs a1s1                    # without a browser, in seconds, no waiting for a slot. Use this one while you work
+node tools/dry.mjs a1s1 --reload           # a fresh game from the save after every step: nothing may be lost
+node tools/dry.mjs a1s1 --read             # also prints everything that is said, shown and stamped, with the time
+node tools/dry.mjs a1s1 --help-only        # only the fox: must reach the end
+node tools/dry.mjs a1s1 --random 20        # blind guessing: tries per set. GATE B5 wants at least 3 times what a thinking player needs
+node tools/dry.mjs a1s1 --wild 600         # ten minutes of nonsense: no error, nothing stuck
+node tools/dry.mjs --all --ledger          # the whole climb from the cover, then both ledgers
+
+node tools/bot.mjs a1s1 --shots /tmp/x     # the same in a real browser with the real interface; a picture after every step, --film: every second
 ```
-The step words are listed at the top of `tools/bot.mjs`. State for your own checks: `__k.state().game`.
+`dry` runs the real engine, paths, clicks on the picture, puzzles, story and saving on a stand-in page. It cannot see pictures, fonts or what a page covers, so finish with one `bot` run.
+It also fails when something gives a meaning away before she knows it. State for your own checks: `__k.state().game`.
 
 ## 5. For the interface lead
 `src/game/ports.ts` is the border; its header has the rules. main.ts does `game.attach(installUI(app, game))`. `#devui` in the address swaps in plain buttons (`devui.ts`), to tell a fault in the puzzles from one in the interface.

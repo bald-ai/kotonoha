@@ -1,0 +1,90 @@
+/**
+ * The interface without a screen, for playing in Node (tools/dry.mjs): keeps the questions the game asks, lets a player press "buttons" by the same
+ * names as the real one (data-k), takes as long as a reader would, and complains when it is asked to give something away (docs/GATE.md B5).
+ */
+import type { App } from '../src/core/app';
+import type { Game } from '../src/game/game';
+import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, SignView, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../src/game/ports';
+import { heardBeats } from '../src/lang';
+
+type Buttons = Record<string, () => void>;
+const reading = (t: string): number => 1.6 + t.length * 0.062;
+
+export class Hands implements UiPort {
+  /** What can be pressed now, one map per open thing; the last one is on top. */
+  private readonly open: { name: string; keys: Buttons; close?: () => void }[] = [];
+  /** Everything that was shown, for reading along. */
+  readonly log: string[] = [];
+  readonly problems: string[] = [];
+  hovered: HoverCard | null = null;
+  constructor(private readonly app: App, private readonly game: Game) {}
+
+  buttons(): string[] { return this.open.flatMap((o) => Object.keys(o.keys)); }
+  press(k: string): boolean { for (let i = this.open.length - 1; i >= 0; i--) { const f = this.open[i].keys[k]; if (f) { f(); return true; } } return false; }
+  /** Esc: the question first, then the game's own things. */
+  escape(): void { const q = this.open.findLast((o) => o.close); if (q) q.close!(); else this.game.back(); }
+
+  private note(kind: string, text: string): void { this.log.push(`${this.app.script.time.toFixed(1).padStart(6)}  ${kind.padEnd(8)}${text}`); if (this.log.length > 4000) this.log.splice(0, 1000); }
+  private ask<T>(name: string, keys: (done: (x: T | null) => void) => Buttons): Promise<T | null> {
+    this.dismiss();
+    return new Promise((r) => { const me = { name, keys: {} as Buttons, close: () => end(null) }, end = (x: T | null) => { const i = this.open.indexOf(me); if (i >= 0) this.open.splice(i, 1); else return; r(x); }; me.keys = keys(end); this.open.push(me); });
+  }
+  dismiss(): void { for (const o of this.open.slice()) o.close?.(); }
+  /** Nobody may tell her a meaning that she has not worked out. */
+  private fair(s: SignView, where: string): void { if (s.state !== 'known' && s.meaning) this.problems.push(`${where} gives away that ${s.glyph} is "${s.meaning}"`); }
+
+  // questions
+  chooseLeaf(a: FanAsk): Promise<FanAnswer> {
+    if (!a.leaves.length && !a.current) this.problems.push('an empty fan was opened');
+    for (const l of a.leaves) { const s = this.game.lookup(l.glyph); if (s) this.fair(s, 'the fan'); }
+    return this.ask<NonNullable<FanAnswer>>('fan', (done) => ({ ...Object.fromEntries(a.leaves.map((l) => [`leaf:${l.id}`, () => done(l.id === a.current ? null : { leaf: l.id })])), ...(a.current ? { back: () => done({ takeBack: true }) } : {}) }));
+  }
+  spell(a: SpellAsk): Promise<SpellAnswer | null> {
+    let text = a.start?.text ?? '', leaf = a.start?.leaf ?? null, end!: (x: SpellAnswer | null) => void;
+    const set = (t: string, l: string | null) => { text = t; leaf = l; a.changed(text, leaf, { x: 400, y: 400 }); }, go = () => end({ text, leaf });
+    const p = this.ask<SpellAnswer>('spell', (done) => { end = done; return { ...Object.fromEntries(a.signs.map((s) => [`spell:${s.glyph}`, () => { if ([...text].length < a.max) set(text + s.glyph, leaf); }])), ...Object.fromEntries((a.leaves ?? []).map((l) => [`leaf:${l.id}`, () => set(text, leaf === l.id ? null : l.id)])), ...Object.fromEntries(a.marks.map((m) => [`spell:${m}`, () => set(text + (m === 'rain' ? '゛' : '゜'), leaf)])), 'spell:back': () => set([...text].slice(0, -1).join(''), leaf), 'spell:go': go }; });
+    a.control?.({ set, go });
+    return p;
+  }
+  choose(a: ChooseAsk): Promise<string | null> { if (a.text) this.note('asks', a.text); return this.ask<string>('choose', (done) => Object.fromEntries(a.options.map((o) => [`option:${o.id}`, () => done(o.id)]))); }
+
+  // statements
+  say(_at: Anchor, line: SayLine): Said {
+    const n = heardBeats(line.text, line.romaji || undefined).flat().length, s = this.app.script; let over = false, finish!: () => void;
+    const done = new Promise<void>((r) => { finish = r; }), me = { name: 'say', keys: { say: () => close() } as Buttons }, close = () => { if (over) return; over = true; const i = this.open.indexOf(me); if (i >= 0) this.open.splice(i, 1); finish(); };
+    this.note(line.who, `${line.text}${line.romaji ? `  (${line.romaji})` : ''}`); this.open.push(me);
+    void (async () => { await s.wait(0.3); for (let i = 0; i < n && !over; i++) { line.onBeat?.(i); await s.wait(line.who === 'stone' ? 0.42 : 0.21); } if (line.hold !== 'click') { await s.wait(typeof line.hold === 'number' ? line.hold : 1.2 + n * 0.12); close(); } })();
+    return { done, close };
+  }
+  private saying: (() => void) | null = null;
+  narrate(text: string, o: { hold?: number } = {}): Promise<void> {
+    this.saying?.(); this.note('narrator', text);
+    return new Promise((r) => { let over = false; const end = () => { if (over) return; over = true; if (this.saying === end) this.saying = null; r(); }; this.saying = end; const hold = o.hold ?? reading(text); if (Number.isFinite(hold)) void this.app.script.wait(hold).then(end); });
+  }
+  nudge(n: Nudge | null): void { if (n) this.note('nudge', n.text); }
+  hover(c: HoverCard | null): void { this.hovered = c; for (const s of c?.signs ?? []) this.fair(s, 'the card'); }
+  label(l: WordLabel): void { const w = l.kanji ?? l.kana ?? ''; this.note('label', `${w}  ${l.kana && l.kanji ? `${l.kana}  ` : ''}${l.meaning}`); if (w && !this.game.lex.knows(w)) this.problems.push(`a label says ${w} = "${l.meaning}" before she knows it`); }
+  leafGained(l: LeafView, _from?: Anchor): void { this.note('leaf', l.glyph || l.label || l.id); }
+  wordConfirmed(w: BookWord): void { this.note('book', `${w.glyph}${w.meaning ? `  ${w.meaning}` : ''}${w.kana && w.kana !== w.glyph ? `  ${w.kana}` : ''}`); }
+  hint(text: string, step: 1 | 2 | 3): void { this.note(`fox ${step}`, text); }
+  goal(t: string | null): void { if (t) this.note('goal', t); }
+  strip(s: Strip | null): void {
+    const i = this.open.findIndex((o) => o.name === 'strip'); if (i >= 0) this.open.splice(i, 1);
+    if (!s) return;
+    const keys: Buttons = {}; s.parts.forEach((p, n) => { if (p.kind !== 'cut') keys[`slot:${n}`] = () => s.slot(n); if (p.sign) this.fair(p.sign, 'the strip'); }); for (const t of s.tray) keys[`tile:${t.id}`] = () => s.tile(t.id);
+    this.open.unshift({ name: 'strip', keys });
+  }
+  async card(c: Card): Promise<string | void> {
+    this.note('card', `${c.sign ?? ''} ${c.title}${c.line ? `  ·  ${c.line}` : ''}`);
+    if (c.kind === 'end') return (await this.ask<string>('end', (done) => Object.fromEntries((c.options ?? []).map((o) => [`option:${o.id}`, () => { if (!o.page) done(o.id); }])))) ?? undefined;
+    await this.app.script.wait(c.kind === 'act' ? 2.5 + reading(`${c.title} ${c.line ?? ''}`) : 4.6 + c.title.length * 0.03);
+  }
+  readCard(c: ReadCard | null): void { if (c) this.note('reads', `${c.base} ${c.kana ?? ''} ${c.meaning}`); }
+  caption(t: string | readonly [string, string] | null): void { if (t) this.note('caption', typeof t === 'string' ? t : t.join('  →  ')); }
+
+  // the cover, for src/game/front.ts
+  cover(): Promise<{ go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string }> {
+    this.note('cover', this.game.climb());
+    return new Promise((r) => { const me = { name: 'cover', keys: {} as Buttons }, end = (x: { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string }) => { this.open.splice(this.open.indexOf(me), 1); r(x); }; me.keys = { 'option:begin': () => end({ go: 'begin' }), 'option:fresh': () => end({ go: 'fresh' }), 'option:read': () => end({ go: 'read' }), 'option:answer': () => end({ go: 'answer' }) }; for (const p of this.game.places()) me.keys[`option:${p.id}`] = () => end({ visit: p.id }); this.open.push(me); });
+  }
+}

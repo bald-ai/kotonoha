@@ -99,23 +99,32 @@ class Element2 extends EventTarget {
   getContext(kind) { if (kind === 'webgl2') return (this.gl ??= new FakeGL(this)); return (this.g2 ??= new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ width: 1, addColorStop() {}, data: new Uint8ClampedArray(4) })), set: (t, k, v) => { t[k] = v; return true; } })); }
 }
 
-/** hash: switches as in the address. Every call gives a fresh game. */
-export async function stage({ hash = '', w = 1280, h = 720, chars = true } = {}) {
+/** Puts window, document, location, frames and localStorage where the game looks for them. `saved` = what localStorage holds. */
+export function world({ hash = '', w = 1280, h = 720, saved = new Map() } = {}) {
   const G = globalThis, page = new EventTarget(), doc = Object.assign(new EventTarget(), { hidden: false, createElement: (t) => new Element2(t), getElementById: () => null, body: new Element2('body'), documentElement: new Element2('html') });
-  let queue = [], id = 0, now = 0; const saved = new Map();
+  let queue = [], id = 0, now = 0;
   Object.assign(page, { innerWidth: w, innerHeight: h, devicePixelRatio: 1 });
   const set = (k, v) => Object.defineProperty(G, k, { value: v, configurable: true, writable: true });
   set('window', page); set('document', doc); set('location', { hash: '#' + hash }); set('MessageChannel', class { constructor() { const a = this.port1 = { onmessage: null }; this.port2 = { postMessage: (d) => setImmediate(() => a.onmessage?.({ data: d })) }; } }); // (the real one would keep Node awake)
   set('requestAnimationFrame', (f) => { queue.push([++id, f]); return id; }); set('cancelAnimationFrame', (i) => { queue = queue.filter((q) => q[0] !== i); });
   set('localStorage', { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => { saved.set(k, String(v)); }, removeItem: (k) => { saved.delete(k); } });
-  const m = await load('test/_stage-entry.ts'), canvas = new Element2('canvas'), app = new m.App(canvas, new Element2('div')), gl = canvas.gl;
+  const settle = (n = 3) => new Promise((r) => { const f = () => (n-- > 0 ? setImmediate(f) : r()); f(); });
+  return {
+    window: page, document: doc, saved, settle, canvas: new Element2('canvas'), ui: new Element2('div'),
+    frame: (ms = 1000 / 60) => { now += ms; const q = queue; queue = []; for (const [, f] of q) f(now); },
+    get waiting() { return queue.length; },
+    fire: (t, type, more = {}) => { const e = new Event(type, { cancelable: true }); for (const k in more) Object.defineProperty(e, k, { value: more[k] }); t.dispatchEvent(e); return e; },
+  };
+}
+/** hash: switches as in the address. Every call gives a fresh game. */
+export async function stage({ hash = '', w = 1280, h = 720, chars = true } = {}) {
+  const at = world({ hash, w, h }), { canvas, frame, settle, fire } = at;
+  const m = await load('test/_stage-entry.ts'), app = new m.App(canvas, at.ui), gl = canvas.gl;
   gl.expect = (name) => (name in m.U ? flat(m.U[name].value) : undefined);
   app.register([m.example]); if (chars) m.installChars(app);
-  const settle = (n = 3) => new Promise((r) => { const f = () => (n-- > 0 ? setImmediate(f) : r()); f(); });
-  const frame = (ms = 1000 / 60) => { now += ms; const q = queue; queue = []; for (const [, f] of q) f(now); };
   const s = {
-    ...m, app, gl, canvas, window: page, document: doc, saved, frame, settle,
-    get waiting() { return queue.length; },
+    ...m, app, gl, canvas, window: at.window, document: at.document, saved: at.saved, frame, settle, fire,
+    get waiting() { return at.waiting; },
     /** Seconds of frames without letting promises run; what a promise continues comes after settle(). */
     run: (seconds, ms = 1000 / 60) => { for (let t = 0; t < seconds * 1000; t += ms) frame(ms); },
     /** Frames until a promise is done, with everything that hangs on it. */
@@ -125,9 +134,8 @@ export async function stage({ hash = '', w = 1280, h = 720, chars = true } = {})
     walk: async (seconds) => { for (let t = 0; t < seconds; t += 1 / 60) { frame(); await settle(1); } },
     /** What fn costs. */
     count: async (fn) => { const a = { ...gl.n }; await fn(); return Object.fromEntries(Object.entries(gl.n).map(([k, v]) => [k, v - a[k]])); },
-    fire: (t, type, more = {}) => { const e = new Event(type, { cancelable: true }); for (const k in more) Object.defineProperty(e, k, { value: more[k] }); t.dispatchEvent(e); return e; },
     /** A real click at a place on the screen. */
-    click: (x, y, more = {}) => { const p = { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0, ...more }; s.fire(canvas, 'pointermove', p); s.fire(canvas, 'pointerdown', p); s.fire(canvas, 'pointerup', p); },
+    click: (x, y, more = {}) => { const p = { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0, ...more }; fire(canvas, 'pointermove', p); fire(canvas, 'pointerdown', p); fire(canvas, 'pointerup', p); },
   };
   app.run(); await s.until(app.boot());
   return s;

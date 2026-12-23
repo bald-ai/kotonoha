@@ -1,0 +1,221 @@
+// Plays the game from outside, step by step. The same player works in a real browser (tools/bot.mjs) and without one (tools/dry.mjs).
+//
+// A play file is test/play/<scene>.txt, one step per line, # starts a comment:
+//   take 山                 click the leaf 山 in the world
+//   hang 山 valley/peak     click the tag (or slip), pick the leaf         put 木 guard      the same with a ring (guard/1 = its second hollow)
+//   drag 山 valley/peak     from the bag onto the tag                      give 火 chika     a leaf for somebody
+//   back valley/peak        take a leaf down again                         join 田 力         drop leaves on each other
+//   look A   leave          onto a looking stone, and back                 use bell          click a thing and wait until it is done
+//   walk 3,-2               go there                                       write             wait for the brush (it is written by itself after every step)
+//   say                     click the speech bubble                        option yes        press an answer
+//   spell かわ              put sounds in the water                         slot 2  tile ある  the sentence strip
+//   wait 2                  seconds                                        until named       until the flag <scene>.named is set (or a full flag)
+//   help                    call the fox                                   press Enter       a key
+//   expect set:valley | ring:rest=休 | flag | scene:a1s2 | known:山
+//
+// A driver `b` brings: st() state · step(seconds) · tap(x, y) · top(x, y) → { id, dom } what the pointer is on there · dom(k) press a button of the
+// interface by its data-k · hasDom(k) · key(name, 'down' | 'up' | undefined) · drag(leaf, to) · call(name, ...args) with join, walk, knows, save, rows,
+// signs · reopen() like F5 · problems() · shot(name) · size [w, h]. steps(b) adds everything else.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export class Stuck extends Error {}
+export const playFile = (id) => path.join(root, 'test/play', `${id}.txt`);
+export const stepsOf = (id) => fs.readFileSync(playFile(id), 'utf8').split('\n').map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
+/** What the console has said, without warnings. */
+export const errors = (b) => b.problems().filter((x) => !/^warning/.test(x));
+
+/** Teaches a driver the steps of the play files. */
+export function steps(b, { film = false, touch = false } = {}) {
+  const { st, step } = b, [W, H] = b.size;
+  b.shots ??= 0; b.clicks ??= 0; b.shot ??= async () => { /* no pictures */ };
+  /** Turn the clock until nothing is going on any more. A leaf that wants to be written on gets its strokes: Space held down. */
+  b.settle = async (limit = 45) => {
+    let calm = 0, t = 0, s0, brush = false;
+    for (; t < limit; t += 0.25) {
+      await step(0.25); s0 = await st(); if (film && t % 1 === 0.5) await b.shot('film');
+      const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.length || s0.busy || g.flying > 0 || [...(g.sets ?? []), ...(g.stones ?? [])].some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
+      calm = busy ? 0 : calm + 1; if (calm >= 3) return s0;
+      const w = s0.locked.includes('write'); if (brush && (!w || t % 3 === 0)) { await b.key('Space', 'up'); brush = false; } if (w && !brush) { await b.key('Space', 'down'); brush = true; }
+    }
+    throw new Stuck(`still busy after ${limit} s: ${JSON.stringify({ walking: s0.player.walking, using: s0.using, locked: s0.locked, busy: s0.busy, sets: s0.game?.sets?.map((x) => [x.id, x.busy]) })}`);
+  };
+  /** A point on the screen where the pointer really is on this thing. */
+  b.spot = async (id) => {
+    for (let tries = 0; tries < 14; tries++) {
+      const s0 = await st(), i = s0.items.find((x) => x.id === id);
+      if (!i) throw new Stuck(`there is no "${id}" here. Things: ${s0.items.filter((x) => x.active).map((x) => x.id).join(' ')}`);
+      if (!i.active) { await step(1); if (tries > 8) throw new Stuck(`"${id}" is not active`); continue; }
+      if (i.onScreen) {
+        let over = null;
+        for (const [dx, dy] of [[0, 0], [0, -9], [9, 0], [-9, 0], [0, 9], [15, -12], [-15, -12], [15, 12], [-15, 12], [22, 0], [-22, 0], [0, 22], [0, -22]]) {
+          const x = Math.max(2, Math.min(W - 2, i.x + dx)), y = Math.max(2, Math.min(H - 2, i.y + dy)), hit = await b.top(x, y);
+          if (hit.id === id && !hit.dom) return { x, y };
+          over ??= hit.dom ?? hit.id;
+        }
+        throw new Stuck(`"${id}" is at ${i.x},${i.y} but ${over ?? 'something else'} is in front of it`);
+      }
+      // not in the picture: walk in that direction
+      await b.tap(Math.max(40, Math.min(W - 40, i.x)), Math.max(60, Math.min(H - 60, i.y))); await step(1.2);
+    }
+    throw new Stuck(`"${id}" never came into the picture`);
+  };
+  b.click = async (id) => { const p = await b.spot(id); await b.tap(p.x, p.y); };
+  const names = (name) => { const [a, n] = name.split('/'); return { tag: `tag:${name}`, slip: `slip:${name}`, ring: `ring:${n === undefined ? a : `${a}/${n}`}`, give: `give:${name}` }; };
+  /** The thing this name means here: a tag or a slip for `hang`, a ring for `put`, somebody for `give`. */
+  b.find = async (name, kinds) => { const t = names(name), s0 = await st(); return kinds.map((k) => t[k]).find((x) => s0.items.some((i) => i.id === x)) ?? t[kinds[0]]; };
+  b.do = async (line) => {
+    const [verb, ...a] = line.split(/\s+/);
+    switch (verb) {
+      case 'take': await b.click(`leaf:${a[0]}`); break;
+      case 'use': await b.click(a[0]); break;
+      case 'hang': case 'put': case 'give': await b.click(await b.find(a[1], verb === 'hang' ? ['tag', 'slip'] : verb === 'put' ? ['ring'] : ['give'])); await step(0.2); await b.dom(`leaf:${a[0]}`); break;
+      case 'back': await b.click(await b.find(a[0], ['tag', 'slip', 'ring'])); await step(0.2); await b.dom('back'); break;
+      case 'drag': { const id = await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.drag(a[0], () => b.spot(id)); break; }
+      case 'join': { const r = await b.call('join', a); if (!r || r.reason) throw new Stuck(`${a.join(' + ')}: ${r?.reason ?? 'nothing'}`); break; }
+      case 'look': await b.click(`look:${a[0]}`); break;
+      case 'leave': await b.key('Escape'); break;
+      case 'walk': await b.call('walk', a[0].split(',').map(Number)); break;
+      case 'write': await step(1); break; // settle() writes
+      case 'say': await b.dom('say'); break;
+      case 'option': await b.dom(`option:${a[0]}`); break;
+      case 'spell': for (const c of a[0]) { await b.dom(`spell:${c}`); await step(0.1); } await b.dom('spell:go'); break;
+      case 'slot': await b.dom(`slot:${a[0]}`); break;
+      case 'tile': await b.dom(`tile:${a[0]}`); break;
+      case 'press': await b.key(a[0]); break;
+      case 'help': await b.key('h'); await step(3); break;
+      case 'wait': await step(Number(a[0])); return st();
+      case 'until': { for (let t = 0; t < 60; t += 0.5) { const s0 = await st(); if (s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`]) return s0; await step(0.5); } throw new Stuck(`"${a[0]}" never happened`); }
+      case 'expect': {
+        const s0 = await st(), [k, v] = a[0].split(/:(.*)/), g = s0.game ?? {};
+        const ok = k === 'set' ? g.sets?.find((x) => x.id === v)?.done : k === 'ring' ? (() => { const [id, val] = v.split('='), r = g.rings?.find((x) => x.id === id); return val ? r?.value === val || r?.made.includes(val) : r?.made.length > 0; })() : k === 'scene' ? s0.scene === v : k === 'known' ? await b.call('knows', v) : s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`];
+        if (!ok) throw new Stuck(`expected ${a[0]}. ${JSON.stringify({ sets: g.sets, rings: g.rings })}`);
+        return s0;
+      }
+      default: throw new Error(`unknown step "${line}"`);
+    }
+    return b.settle();
+  };
+  /** The cover is up: press its first button. */
+  b.enter = async () => { if ((await st()).locked.includes('title')) { await step(1); await b.dom('option:begin'); await step(2); } };
+  void touch;
+  return b;
+}
+
+/** Plays a whole file. o: until (stop after step n), reload (F5 after every step), say (a line per step). */
+export async function play(b, id, o = {}) {
+  let n = 0;
+  for (const line of stepsOf(id)) {
+    if (o.until && n >= Number(o.until)) break;
+    n++;
+    const t0 = Date.now();
+    try { await b.do(line); } catch (e) { await b.shot(`${id}-STUCK-${line}`); if (!(e instanceof Stuck) && !/unknown step/.test(e.message)) throw e; throw new Stuck(`${id}, step ${n} "${line}": ${e.message.split('\n')[0]}`); }
+    o.say?.(`  ${String(n).padStart(2)} ${line}  (${Date.now() - t0} ms)`);
+    if (errors(b).length) throw new Stuck(`${id}, step ${n} "${line}": ${errors(b)[0]}`);
+    await b.shot(`${id}-${line}`);
+    if (o.reload && !/^(wait|expect|until|look|leave)/.test(line)) { try { await reload(b); } catch (e) { throw e instanceof Stuck ? new Stuck(`${id}, after step ${n} "${line}": ${e.message}`) : e; } }
+  }
+  return n;
+}
+/** Press F5 in the middle of everything and compare what matters. */
+export async function reload(b) {
+  const pick = (s) => ({ scene: s.scene, bag: s.game?.bag, sets: s.game?.sets?.map((x) => [x.id, x.done, x.on, x.misses]), known: s.game?.known, words: s.words, flags: s.flags });
+  await b.call('save');
+  const before = pick(await b.st());
+  await b.reopen(); await b.enter(); await b.settle();
+  const after = pick(await b.st());
+  for (const k of Object.keys(before)) if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) { if (k === 'flags') { const lost = Object.keys(before.flags).filter((f) => before.flags[f] !== after.flags[f] && !/^(n\.|nud|told)/.test(f)); if (!lost.length) continue; throw new Stuck(`reload lost flags ${lost.join(', ')}`); } throw new Stuck(`reload changed ${k}: ${JSON.stringify(before[k])} -> ${JSON.stringify(after[k])}`); }
+}
+/** Never thinks: picks up leaves and calls the fox until nothing is left to solve. Hints must lead to the end (GATE B11). */
+export async function onlyFox(b, max = 120) {
+  let n = 0;
+  for (; n < max; n++) { const s = await b.st(), leaf = s.items.find((i) => i.active && i.id.startsWith('leaf:')); if (leaf && n % 4 === 0) { try { await b.click(leaf.id); await b.settle(); continue; } catch (e) { if (!(e instanceof Stuck)) throw e; } } if (!s.game.puzzle) break; await b.do('help'); await b.step(6); }
+  return { calls: n, left: (await b.st()).game.puzzle ?? null };
+}
+/** Understands nothing, remembers everything: how many times must it ask the wind? (GATE B5) `open` makes a fresh game. */
+export async function guess(open, runs, each) {
+  const tries = {};
+  for (let r = 0; r < runs; r++) {
+    const b = await open(), mem = {};
+    for (let guard = 0; guard < 80; guard++) { // leaves first, then blind hanging
+      let s = await b.st(); const leaf = s.items.find((i) => i.active && i.id.startsWith('leaf:')); if (leaf) { try { await b.click(leaf.id); await b.settle(); continue; } catch (e) { if (guard > 60) throw e; } }
+      s = await b.st(); const set = s.game.sets.find((x) => x.open && !x.done); if (!set) break;
+      const seen = (mem[set.id] ??= { no: [], fixed: {} }), bag = s.game.bag, before = set.misses;
+      if (bag.length < set.tags.length) break;
+      let plan; for (let k = 0; k < 400; k++) { const pool = [...bag].sort(() => Math.random() - 0.5); plan = set.tags.map((t) => seen.fixed[t.id] ?? pool.pop()); if (new Set(plan).size === plan.length && !seen.no.some((x) => x.every((q, i) => q === null || q === plan[i]))) break; }
+      for (let i = 0; i < set.tags.length; i++) { const now = (await b.st()).game.sets.find((x) => x.id === set.id); if (now.done || now.on[set.tags[i].id] === plan[i]) continue; await b.do(`hang ${plan[i]} ${set.id}/${set.tags[i].id}`); }
+      await b.step(4); const s2 = await b.settle(), after = s2.game.sets.find((x) => x.id === set.id);
+      if (after.done) { (tries[set.id] ??= []).push(after.tries); continue; }
+      if (after.misses > before) { seen.no.push(plan); const gone = set.tags.findIndex((t) => after.on[t.id] === undefined); if (gone >= 0) { for (let i = 0; i < gone; i++) seen.fixed[set.tags[i].id] = plan[i]; seen.no.push(plan.map((q, i) => (i === gone ? q : null))); } }
+    }
+    await b.close(); each?.(r + 1, tries);
+  }
+  return Object.fromEntries(Object.entries(tries).map(([k, v]) => [k, { average: v.reduce((a, x) => a + x, 0) / v.length, min: Math.min(...v), max: Math.max(...v), solved: v.length }]));
+}
+/** Nonsense for so many seconds. Returns what the console said; afterwards nothing may be stuck. */
+export async function wild(b, seconds, seed = 1) {
+  const R = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000), [W, H] = b.size;
+  for (let t = 0; t < seconds;) {
+    const r = R(), x = R() * W, y = R() * H;
+    if (r < 0.6) await b.tap(x, y); else if (r < 0.7) await b.key(['h', 'b', 'Escape', 'e', 'Space'][Math.floor(R() * 5)]);
+    else if (r < 0.85) { const k = ['w', 'a', 's', 'd'][Math.floor(R() * 4)]; await b.key(k, 'down'); await b.step(0.6); await b.key(k, 'up'); t += 0.6; } else { const items = (await b.st()).items.filter((i) => i.active && i.onScreen); if (items.length) { const i = items[Math.floor(R() * items.length)]; await b.tap(i.x, i.y); } }
+    if (R() < 0.3) await b.anyDom(R());
+    await b.step(0.5); t += 0.5; if (errors(b).length) break;
+  }
+  for (let k = 0; k < 4 && (k === 0 || (await b.st()).locked.includes('ui')); k++) { await b.key('Escape'); await b.step(1); } // out of whatever page is open
+  const s = await b.st();
+  if (!errors(b).length) await b.settle(90);
+  return { clicks: b.clicks, errors: errors(b), scene: s.scene, locks: s.locked };
+}
+const wideOf = (s) => [...String(s ?? '')].reduce((k, x) => k + (x.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
+export function table(rows, cols, say) { const w = cols.map((c) => Math.max(c.length, ...rows.map((r) => wideOf(r[c])))), pad = (s, n) => String(s ?? '') + ' '.repeat(Math.max(0, n - wideOf(s))); say(cols.map((c, i) => pad(c, w[i])).join('  ')); for (const r of rows) say(cols.map((c, i) => pad(r[c], w[i])).join('  ')); }
+/** Both ledgers (docs/GATE.md §5) from the climb as it is now. guessTries comes from src/game/sets.ts. */
+export async function ledger(b, guessTries, say) {
+  const L = await b.call('signs'), P = await b.call('rows');
+  say('\nSIGNS'); table(L.map((r) => ({ sign: r.sign, means: r.meaning, first: r.first, 'other clues': r.others.join(' '), confirmed: r.confirmed, 'used later': r.usedLater.join(' '), problem: r.problems.join('; ') })), ['sign', 'means', 'first', 'other clues', 'confirmed', 'used later', 'problem'], say);
+  const blind = (r) => { if (!r.tags) return ''; const pool = [...new Set(r.tags.flatMap((t) => t.is.slice(0, 1)))]; try { return guessTries(r.tags, pool, 400).toFixed(1); } catch { return '> 60000'; } };
+  say('\nPUZZLES'); table(P.map((r) => ({ puzzle: r.id, verb: r.about?.verb ?? '?', needs: r.about?.needs ?? '', 'what the kanji does': r.about?.kanji ?? '-', 'funny wrong answer': r.about?.funny ?? '-', solved: r.solved ? 'yes' : 'no', sec: r.seconds, tries: r.tries ?? '', 'blind guesser': blind(r), help: r.hints })), ['puzzle', 'verb', 'needs', 'what the kanji does', 'funny wrong answer', 'solved', 'sec', 'tries', 'blind guesser', 'help'], say);
+  const n = P.length, k = P.filter((r) => r.about?.kanji).length, no = P.filter((r) => !r.about).map((r) => r.id);
+  say(`\n${n} puzzles, ${k} turn on a kanji (${n ? Math.round((100 * k) / n) : 0} %, GATE B6 wants 60).${no.length ? ` Without \`about\`: ${no.join(', ')}` : ''}`);
+  return { signs: L, puzzles: P };
+}
+/** The whole climb: place after place as long as there are play files. */
+export async function climb(b, o, say) {
+  let total = 0;
+  for (let guard = 0; guard < 40; guard++) {
+    const s = await b.st(); if (!s.scene || !fs.existsSync(playFile(s.scene))) { say(`${s.scene}: no play file, stop here`); break; }
+    const t0 = Date.now(); total += await play(b, s.scene, o);
+    for (let t = 0; (await b.st()).scene === s.scene && t < 20; t++) await b.step(0.5);
+    say(`${s.scene}  done  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    if ((await b.st()).scene === s.scene) break;
+  }
+  return total;
+}
+/** The command line that both players share. session(scene, { fresh }) opens a game; needs(…) loads src/game/sets.ts. Returns the exit code. */
+export async function command(o, { name, session, sets, say = (...a) => console.log(...a) }) {
+  const vsay = o.verbose ? say : undefined, result = {}; let code = 0;
+  try {
+    if (o.all) {
+      const b = await session(null, { fresh: false }); result.steps = await climb(b, { reload: o.reload, say: vsay }, say);
+      result.ledger = await ledger(b, (await sets()).guessTries, say); await b.close();
+    } else {
+      const id = o._[0]; if (!id) { console.error(`which scene? node tools/${name}.mjs a1s1`); return 2; }
+      if (o.random) {
+        const runs = o.random === true ? 10 : Number(o.random); result.random = await guess(() => session(id, { fresh: true }), runs, (r, t) => vsay?.(`run ${r}`, JSON.stringify(t)));
+        say(`${id}: blind guessing, ${runs} runs`); for (const [k, v] of Object.entries(result.random)) say(`  ${k}: ${v.average.toFixed(1)} tries on average (${v.min} to ${v.max}, ${v.solved} solved)`);
+      } else if (o.wild) {
+        const b = await session(id, { fresh: true }), sec = o.wild === true ? 60 : Number(o.wild), r = await wild(b, sec, Number(o.seed ?? 1));
+        say(`${id}: ${sec} s of nonsense, ${r.clicks} clicks, ${r.errors.length} errors, scene ${r.scene}, locks [${r.locks}]`); for (const e of r.errors.slice(0, 5)) say('  ' + e); if (r.errors.length) code = 1; await b.close();
+      } else if (o['help-only']) {
+        const b = await session(id, { fresh: true }), r = await onlyFox(b); say(`${id}: only the fox, ${r.calls} calls, left over: ${r.left ?? 'nothing'}`); if (r.left) code = 1; await b.close();
+      } else {
+        const b = await session(id, {}), n = await play(b, id, { until: o.until, reload: o.reload, say: vsay }), s = await b.st(); say(`${id}: ${n} steps, ${b.clicks} clicks, ${s.sceneTime} s of play${o.reload ? ', reloaded after every step' : ''}. OK`);
+        if (o.ledger) result.ledger = await ledger(b, (await sets()).guessTries, say); if (o.keep) say(JSON.stringify(s.game, null, 1)); await b.close();
+      }
+    }
+  } catch (e) { say(e instanceof Stuck ? `STUCK  ${e.message}` : e.stack); code = 1; }
+  if (o.json) fs.writeFileSync(o.json, JSON.stringify(result, null, 1));
+  return code;
+}

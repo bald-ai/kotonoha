@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+// Plays scenes without a browser: the whole game runs in Node on a stand-in page (test/_stage.mjs), with a stand-in interface (test/_hands.ts) that
+// presses the same buttons and complains when a meaning is given away. No pictures, no fonts, no layout, but everything else is real: engine, paths,
+// clicks on the picture, puzzles, story, saving. A scene takes seconds and nobody waits for a browser slot. Same play files as tools/bot.mjs.
+//
+//   node tools/dry.mjs a1s1                 plays test/play/a1s1.txt
+//   node tools/dry.mjs a1s1 --reload        a fresh game from the save after every step: nothing may be lost
+//   node tools/dry.mjs a1s1 --help-only     only the fox: hints must lead to the end
+//   node tools/dry.mjs a1s1 --random 30     blind guessing: how many tries does each set of tags take?
+//   node tools/dry.mjs a1s1 --wild 600      ten minutes of nonsense
+//   node tools/dry.mjs --all [--reload]     the whole climb from the cover, then both ledgers
+//   node tools/dry.mjs a1s1 --read          also prints everything that was said, shown and stamped, with the time
+//   --verbose  --ledger  --keep  --until n  --size 1280x720  --touch  --json file  --profile (where the time goes)
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+
+const me = fileURLToPath(import.meta.url), root = path.resolve(path.dirname(me), '..');
+if (isMainThread) { if (process.argv[1] && path.resolve(process.argv[1]) === me) process.exit(await main()); } else await page();
+
+// ───────────────────────────────────────────────────────────────── one game, in a thread of its own: closing the page gives everything back
+
+async function page() {
+  const { file, hash, size: [w, h], saved, touch } = workerData, { FakeGL, world } = await import('../test/_stage.mjs');
+  FakeGL.prototype.linkProgram = function () { /* nobody looks at the picture: no need to read the shaders */ };
+  const at = world({ hash, w, h, saved: new Map(saved) }), said = [];
+  const say = (x) => (x instanceof Error ? x.stack.split('\n').slice(0, 4).join(' ') : typeof x === 'string' ? x : JSON.stringify(x));
+  for (const k of ['error', 'warn']) console[k] = (...a) => { said.push((k === 'warn' ? 'warning: ' : '') + a.map(say).join(' ')); };
+  process.on('unhandledRejection', (e) => said.push('uncaught: ' + say(e)));
+  const g = (await import(pathToFileURL(file).href)).begin(at.canvas, at.ui), { app, game, hands } = g, CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' };
+  let up = false; g.ready.then(() => { up = true; }, (e) => { up = true; said.push('start-up failed: ' + say(e)); });
+  for (let t = 0; !up; t++) { app.frame(1 / 30, false); await at.settle(0); if (t > 20000) { said.push('the game did not start'); break; } }
+  const point = (x, y) => ({ clientX: x, clientY: y, pointerId: 1, pointerType: touch ? 'touch' : 'mouse', button: 0 });
+  const key = (type, k) => at.fire(at.window, type, { code: CODE[k] ?? k, key: k === 'Space' ? ' ' : k, repeat: false, ctrlKey: false, metaKey: false, altKey: false });
+  const can = {
+    st: () => JSON.parse(JSON.stringify(app.state())),
+    step: (sec) => app.step(sec, { dt: 1 / 30, draw: false }),
+    tap: (x, y) => { const p = point(x, y); at.fire(at.canvas, 'pointermove', p); at.fire(at.canvas, 'pointerdown', p); at.fire(at.canvas, 'pointerup', p); },
+    top: (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, touch)?.id ?? null, dom: null }),
+    key: (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
+    press: (k) => hands.press(k), buttons: () => hands.buttons(),
+    drop: (leaf, x, y) => game.drop(leaf, x, y),
+    problems: () => [...said, ...hands.problems], log: () => hands.log, saved: () => [...at.saved],
+    call: (name, a) => {
+      switch (name) { case 'join': return game.join(a); case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
+    },
+    close: () => { at.fire(at.window, 'pagehide'); return [...at.saved]; },
+  };
+  parentPort.on('message', async ([n, name, a]) => { try { parentPort.postMessage([n, await can[name](...a)]); } catch (e) { parentPort.postMessage([n, null, say(e)]); } });
+  parentPort.postMessage([0]);
+}
+
+// ───────────────────────────────────────────────────────────────── the player
+
+async function bundle() {
+  const esbuild = await import('esbuild'), { allScenes } = await import('./build.mjs'), { workerPlugin } = await import('./worker-plugin.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kotonoha-dry-')), file = path.join(dir, 'game.mjs');
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+  await esbuild.build({
+    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes(null)], 
+    alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"dry"', __RELEASE__: 'null' },
+  });
+  return file;
+}
+/** Opens games from a bundle: session(scene, { fresh }) like the one in tools/bot.mjs. */
+export async function player({ size = [1280, 720], touch = false, verbose = null } = {}) {
+  const { steps, Stuck } = await import('./player.mjs'), file = await bundle();
+  const start = (hash, saved) => new Promise((ok, no) => {
+    const w = new Worker(me, { workerData: { file, hash, size, touch, saved }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
+    w.on('message', ([k, x, err]) => { if (k === 0) { ok(ask); return; } const q = open.get(k); open.delete(k); if (err) q[1](new Error(err)); else q[0](x); });
+    w.on('error', (e) => { no(e); for (const q of open.values()) q[1](e); });
+    const ask = (name, ...a) => new Promise((yes, bad) => { open.set(++n, [yes, bad]); w.postMessage([n, name, a]); }); ask.stop = () => w.terminate();
+  });
+  return async (scene, { fresh = false } = {}) => {
+    let ask = await start([scene ? `scene=${scene}` : 'cover', 'manual', 'cut', fresh ? 'fresh' : ''].filter(Boolean).join('&'), []), bad = [];
+    const look = async () => { bad = await ask('problems'); };
+    const b = {
+      size, clicks: 0, read: [], problems: () => bad,
+      st: () => ask('st'), step: async (s) => { await ask('step', s); await look(); }, top: (x, y) => ask('top', x, y), key: (k, how) => ask('key', k, how),
+      tap: async (x, y) => { b.clicks++; await ask('tap', x, y); },
+      dom: async (k, wait = 8) => { for (let t = 0; t < wait; t += 0.1) { if (await ask('press', k)) { b.clicks++; return; } await ask('step', 0.1); } throw new Stuck(`no button "${k}". There are: ${(await ask('buttons')).join(' ')}`); },
+      anyDom: async (r) => { const l = await ask('buttons'); if (l.length) await ask('press', l[Math.floor(r * l.length)]); },
+      drag: async (leaf, to) => { const p = await to(); if (!(await ask('drop', leaf, p.x, p.y))) throw new Stuck(`${leaf} could not be dropped there`); },
+      call: (name, a) => ask('call', name, a),
+      reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); },
+      close: async () => { b.read.push(...(await ask('log'))); await ask.stop(); },
+    };
+    steps(b); void verbose;
+    if (!scene) await b.enter();
+    return b;
+  };
+}
+async function main() {
+  const { args } = await import('./chrome.mjs'), { command } = await import('./player.mjs'), o = args(), t0 = Date.now();
+  const make = await player({ size: String(o.size ?? '1280x720').split('x').map(Number), touch: !!o.touch }), all = [];
+  const session = async (...a) => { const b = await make(...a); all.push(b); return b; };
+  const code = await command(o, { name: 'dry', session, sets: async () => (await import('../test/_load.mjs')).load('src/game/sets.ts') });
+  if (o.read) for (const b of all) for (const l of b.read) console.log(l);
+  console.log(`(${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+  return code;
+}
