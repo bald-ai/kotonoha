@@ -63,17 +63,17 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   upper: { look: [5.6, 4.1, 0.6], yaw: -6, pitch: 14, fov: 20, frame: [18.2, 10.24], follow: 0.35, limit: [4.6, 0.2, 7.0, 1.6], tall: { frame: [10.5, 15.4], follow: 1, limit: [1, 0, 10.5, 2.4] } },
   gate: { look: [13.5, 4.05, 0.6], yaw: -6, pitch: 12, fov: 20, frame: [15.6, 8.78], follow: 0.25, limit: [12.9, 0.2, 14.2, 1.2], tall: { frame: [9.6, 14], follow: 1, limit: [10.5, 0, 16, 2] } },
   /** Chika's walk along the row: it glides with her. */
-  row: { look: [-14.6, 1.95, 0.6], yaw: -6, pitch: 11, fov: 20, frame: [11.6, 6.53], tall: { frame: [6.8, 9.9] } },
-  row2: { look: [2.4, UP + 1.95, -0.4], yaw: -6, pitch: 11, fov: 20, frame: [11.6, 6.53], tall: { frame: [6.8, 9.9] } },
+  row: { follow: 0, look: [-14.6, 1.95, 0.6], yaw: -6, pitch: 11, fov: 20, frame: [11.6, 6.53], tall: { frame: [6.8, 9.9] } },
+  row2: { follow: 0, look: [2.4, UP + 1.95, -0.4], yaw: -6, pitch: 11, fov: 20, frame: [11.6, 6.53], tall: { frame: [6.8, 9.9] } },
   /** the parcels, from close by */
-  sled: { look: [-17.1, 0.78, 5.7], yaw: -3, pitch: 9, fov: 20, frame: [5.4, 3.04], tall: { frame: [4.2, 6.2] } },
-  cup: { look: [-10.35, 1.12, 1.5], yaw: -5, pitch: 7, fov: 20, frame: [6.0, 3.38], tall: { frame: [4.2, 6.2] } },
-  turtle: { look: [-17.2, 0.85, 1.0], yaw: -4, pitch: 9, fov: 20, frame: [6.2, 3.5], tall: { frame: [4.4, 6.4] } },
-  plate: { look: [9.4, UP + 1.5, -0.9], yaw: -4, pitch: 8, fov: 20, frame: [7.2, 4.05], tall: { frame: [4.8, 7] } },
-  fir: { look: [9.6, UP + 4.7, -1.6], yaw: -6, pitch: 6, fov: 22, frame: [21, 11.8], tall: { frame: [13, 19] } },
-  relief: { look: [16.2, UP + 1.5, 2.9], yaw: -8, pitch: 7, fov: 20, frame: [6.4, 3.6], tall: { frame: [4.6, 6.8] } },
-  slide: { look: [15.9, UP + 2.0, 0.1], yaw: -4, pitch: 8, fov: 20, frame: [8.6, 4.84], tall: { frame: [5.6, 8.2] } },
-  yard: { look: [13.6, UP + 2.35, -1.4], yaw: -10, pitch: 7, fov: 20, frame: [12.6, 7.1], tall: { frame: [8, 11.8] } },
+  sled: { follow: 0, look: [-16.95, 1.02, 5.7], yaw: -3, pitch: 9, fov: 20, frame: [5.4, 3.04], tall: { frame: [4.2, 6.2] } },
+  cup: { follow: 0, look: [-10.35, 1.12, 1.5], yaw: -5, pitch: 7, fov: 20, frame: [6.0, 3.38], tall: { frame: [4.2, 6.2] } },
+  turtle: { follow: 0, look: [-17.2, 0.85, 1.0], yaw: -4, pitch: 9, fov: 20, frame: [6.2, 3.5], tall: { frame: [4.4, 6.4] } },
+  plate: { follow: 0, look: [9.4, UP + 1.5, -0.9], yaw: -4, pitch: 8, fov: 20, frame: [7.2, 4.05], tall: { frame: [4.8, 7] } },
+  fir: { follow: 0, look: [9.6, UP + 4.7, -1.6], yaw: -6, pitch: 6, fov: 22, frame: [21, 11.8], tall: { frame: [13, 19] } },
+  relief: { follow: 0, look: [16.2, UP + 1.5, 2.9], yaw: -8, pitch: 7, fov: 20, frame: [6.4, 3.6], tall: { frame: [4.6, 6.8] } },
+  slide: { follow: 0, look: [15.9, UP + 2.0, 0.1], yaw: -4, pitch: 8, fov: 20, frame: [8.6, 4.84], tall: { frame: [5.6, 8.2] } },
+  yard: { follow: 0, look: [13.6, UP + 2.35, -1.4], yaw: -10, pitch: 7, fov: 20, frame: [12.6, 7.1], tall: { frame: [8, 11.8] } },
 };
 export const spawns = { station: { at: [-18.9, 0, 4.0] as V3, yaw: 120 }, gate: { at: [15.4, UP, 1.0] as V3, yaw: 180 } };
 

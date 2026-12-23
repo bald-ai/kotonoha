@@ -12,13 +12,12 @@ import { rng, type V2, type V3 } from '../kit/geo';
 import type { Town } from './a3s2.crew';
 import { markOf } from './a3s2.cuts';
 import type { Parcel } from './a3s2.goods';
-import { makeKnife, saves, type Lower } from './a3s2.lower';
+import { LAYER, makeKnife, saves, type Lower } from './a3s2.lower';
 import { C, G, onShop, P, SHOPS, UP } from './a3s2.plan';
 import type { Sign, Signs } from './a3s2.signs';
 
-const DECK: readonly V3[] = [[-1.12, 0.315, 0.02], [-0.38, 0.315, 0.04], [0.36, 0.315, 0.0], [1.1, 0.315, 0.03], [-0.72, 0.815, 0], [0.7, 0.815, 0.02]];
-/** On top of the four big ones, at the left: the right one is somebody's chair. */
-const STACK: readonly V3[] = [[-1.2, 0.895, 0.0], [-0.54, 0.895, 0.04], [0.12, 0.895, 0.02], [-0.87, 1.395, 0.0], [-0.2, 1.395, 0.02], [-0.54, 1.895, 0]];
+/** The small parcels stand on the sled in one row, however many her name needs; the four big ones ride on top of them (a3s2.lower.ts). */
+const STEP = [0, 0, 0, 0, 0.78, 0.635, 0.535], deck = (i: number, n: number): V3 => [(i - (n - 1) / 2) * STEP[n], 0.315, 0.02 * ((i * 7) % 3)];
 /** Her name decides which sign hangs where, and it stays like that for good. */
 export function shuffled(n: number, name: string, salt: number): number[] { const r = rng([...name].reduce((a, c) => (a * 31 + (c.codePointAt(0) ?? 0)) | 0, 7 + salt)), o = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; }
 
@@ -40,7 +39,7 @@ export class Upper {
     const { t, s } = this, { ctx } = t, w = t.goodsOf.words; this.lever = makeKnife(t, P.switch2, 0.1);
     this.order.forEach((k, i) => { const cs = [...w[k].kata].length, p = SHOPS[4 + i], room = (p.cart ? 2.1 : 2.66) - 0.2, size = Math.min(p.cart ? 0.44 : 0.52, room / (cs * 1.04 + 0.92)); const b = s.make(w[k].kata, size, p.word, { at: s.hook(4 + i).at }, { mark: markOf(w[k].tags), hue: ['#ffb45e', '#ff9ab4', '#ffc46a', '#f7a0c8', '#ffb45e', '#ff9ab4'][i] }); b.where = 4 + i; this.signs.push(b); });
     // the parcels in another order: nobody carries them past in the right one
-    const pack = shuffled(this.n, t.env.name, 11); pack.forEach((k, i) => { const p = t.goods.parcel(w[k].kata, w[k].id, false, { w: 0.62, h: 0.5, d: 0.5 }); this.boxes.push({ p, id: w[k].id, word: w[k].kata, where: 'sled' }); this.low.load.push({ p, at: DECK[i], top: STACK[i] }); });
+    const pack = shuffled(this.n, t.env.name, 11); pack.forEach((k, i) => { const p = t.goods.parcel(w[k].kata, w[k].id, false, { w: Math.min(0.68, STEP[this.n] - 0.045), h: LAYER, d: 0.5 }); this.boxes.push({ p, id: w[k].id, word: w[k].kata, where: 'sled' }); this.low.load.push({ p, at: deck(i, this.n) }); });
     this.low.loaded = (p) => this.boxes.find((b) => b.p === p)?.where === 'sled';
     for (const b of this.boxes) ctx.interact({ id: `parcel:${b.id}`, at: { pos: b.p.pos }, lift: 0.26, r: 0.38, near: 1.2, priority: 0.25, when: () => this.open && b.where !== 'hand' && b.where !== 'air' && !t.busy, use: () => this.lift(b) });
     this.signs.forEach((_, k) => { const i = 4 + k, p = SHOPS[i]; ctx.interact({ id: `shop:${w[this.order[k]].id}`, at: onShop(i, p.win.x * 0.4, p.cart ? 1.2 : 1.4, 0.2), r: p.cart ? 0.8 : 0.95, stand: this.stand(i), when: () => !t.busy && t.hand?.kind !== 'lamp' && (this.solved ? t.hand?.kind !== 'parcel' : this.open && t.hand?.kind !== 'board'), use: () => (this.solved ? this.toy(i) : this.at(i)) }); });
@@ -60,7 +59,7 @@ export class Upper {
     const { t } = this; if (t.hand) t.back(); if (typeof b.where === 'number') this.set.take(String(b.where)); b.where = 'air'; audio.sfx('tray', { gain: 0.6 }); void t.her.play('reach'); const h = t.her.pos; await this.fly(b.p, [h.x, h.y + 0.5, h.z + 0.36], 0, 0.36, 0.25);
     b.where = 'hand'; t.carry({ kind: 'parcel', id: b.word, up: 0.46, ahead: 0.42, back: () => this.away(b), follow: (x, y, z, a) => { if (b.where !== 'hand') return; b.p.pos.set(x, y, z); b.p.yaw = a; b.p.roll = 0; b.p.show(); } }); t.g.progress();
   }
-  private away(b: (typeof this.boxes)[number]): void { b.where = 'air'; const i = this.boxes.indexOf(b), d = DECK[i]; void this.fly(b.p, [P.sled2[0] + d[0], UP + d[1], P.sled2[2] + d[2]], 0, 0.7, 0.9).then(() => { if (b.where === 'air') { b.where = 'sled'; audio.sfx('tray', { gain: 0.4 }); } }); }
+  private away(b: (typeof this.boxes)[number]): void { b.where = 'air'; const i = this.boxes.indexOf(b), d = deck(i, this.n); void this.fly(b.p, [P.sled2[0] + d[0], UP + d[1], P.sled2[2] + d[2]], 0, 0.7, 0.9).then(() => { if (b.where === 'air') { b.where = 'sled'; audio.sfx('tray', { gain: 0.4 }); } }); }
   private async at(i: number): Promise<void> {
     const { t } = this, h = t.hand, here = this.boxes.find((b) => b.where === i); if (!h) { if (here) { await this.lift(here); return; } audio.sfx('knock', { pan: t.pan(SHOPS[i].at[0]) }); void t.her.play('knock'); await t.ctx.wait(0.7); return; }
     const b = this.boxes.find((x) => x.word === h.id); if (!b) return; t.drop(); if (here) { this.set.take(String(i)); this.away(here); }

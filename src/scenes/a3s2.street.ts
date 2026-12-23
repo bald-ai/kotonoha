@@ -9,7 +9,7 @@ import type { Mesh, RawShaderMaterial } from 'three';
 import type { SceneCtx } from '../core/scene';
 import { worldMaterial } from '../core/materials';
 import { INK, PIGMENT as Q } from '../core/look-palette';
-import { circle, Geo, lerp, mix, noise2, rng, smoothstep, TAU, type Col, type V2, type V3 } from '../kit/geo';
+import { circle, curve, Geo, lerp, mix, noise2, rng, smoothstep, TAU, type Col, type V2, type V3 } from '../kit/geo';
 import { knifeSwitch, outhouse, place, postBox, slideGate, slideLeaf, snowOn, sweptRoof, type Built } from '../kit/arch';
 import { PAL } from '../kit/stage/palette';
 import { perStage } from '../kit/shine';
@@ -255,7 +255,7 @@ function farHouse(g: Geo, L: Lights, x: number, y: number, z: number, w: number,
 export function far(ctx: SceneCtx, L: Lights, group: number): void {
   const g = ctx.geo(41), r = rng(77); g.paint({ word: C.ground });
   // three streets of the hill, each higher and further away. The wave of light starts far up at the right and runs down to the left
-  for (const [n, x0, x1, y0, y1, z] of [[6, -23.5, 3.5, 3.4, 7.2, -21.5], [7, -26.5, -1.5, 1.7, 4.6, -15.5], [6, -27.5, -6.2, -0.4, 1.7, -10.2], [4, 4.4, 14.6, 3.6, 5.0, -13.6], [5, 1.0, 17.5, 6.0, 7.2, -20.5]] as const) for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k) + (r() - 0.5) * 0.7, y = lerp(y0, y1, k) + (r() - 0.5) * 0.7; farHouse(g, L, x, y, z + (r() - 0.5) * 1.4, 2.9 + r() * 1.5, 2.7 + r() * 1.7, r() > 0.5, Math.min(0.98, Math.max(0.01, 0.62 - (x + z * 0.35 + 3) / 46)), Math.round(x * 13 + z * 7), group); }
+  for (const [n, x0, x1, y0, y1, z] of [[6, -23.5, 3.5, 3.4, 7.2, -21.5], [7, -26.5, -1.5, 1.7, 4.6, -15.5], [6, -27.5, -6.2, -0.4, 1.7, -10.2], [3, -1.2, 5.6, 4.1, 2.6, -13.6], [3, 2.2, 8.6, 5.6, 2.4, -21]] as const) for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k) + (r() - 0.5) * 0.7, y = lerp(y0, y1, k) + (r() - 0.5) * 0.7; farHouse(g, L, x, y, z + (r() - 0.5) * 1.4, 2.9 + r() * 1.5, 2.7 + r() * 1.7, r() > 0.5, Math.min(0.98, Math.max(0.01, 0.62 - (x + z * 0.35 + 3) / 46)), Math.round(x * 13 + z * 7), group); }
   ctx.add(g, { shadow: false, material: ctx.own(perStage(worldMaterial({ head: '//HILL', uniforms: L.u, frag: `if (vUv.x > 1.5) { float a = uOn[${group}] * smoothstep(-.012, .012, uRun[${group}] - (vUv.x - 2.) + .013) * (.94 + .06 * sin(uTime * 2.3 + W.x * 5.)); C = mix(vec3(.17, .22, .34), shine(C * (.80 + .16 * nf.g), N, W), a); tone = mix(tone, .1, a); fog *= 1. - .85 * a; line *= 1. - .5 * a; }` }), '//HILL', '', 'uniform float uOn[24]; uniform float uRun[24];')) });
   // below us: the next street down the hill. Its roofs frame the picture
   const f = ctx.geo(42); f.paint({ word: C.ground });
@@ -265,10 +265,16 @@ export function far(ctx: SceneCtx, L: Lights, group: number): void {
     if (s % 2) { f.box(0.5, 1.5, 0.5, { color: Q.barkDeep, kind: 'stone', bevel: 0.03 }).move(x + w * 0.22, y + 0.7, z - 0.4); snowCap(f, 0.3, 0.16).move(x + w * 0.22, y + 2.2, z - 0.4); }
   }
   ctx.add(f, { shadow: false });
-  // in the yard: shoulders like a hill, one arm as long as a street lamp. All of it snow
-  const k = ctx.geo(43); k.paint({ word: C.ground, kind: 'snow', color: SNOW, line: 'normal' }); k.group(() => {
-    k.ico(2.5, 3).noise(0.4, 0.5, 4).scale(1.15, 1.0, 0.8).move(0, 1.5, 0); k.ico(1.25, 3).noise(0.2, 0.8, 7).scale(1.1, 1.0, 0.9).move(-0.5, 4.55, 0.3); k.tube([[2.2, 3.1, 0.2], [3.4, 2.7, 0.9], [4.0, 1.4, 1.4], [3.8, 0.3, 1.9]], 0.52, { sides: 9 }).noise(0.12, 1); k.ico(1.2, 2).noise(0.3, 0.9, 3).scale(1.8, 0.7, 1).move(-2.6, 0.4, 0.9);
-  }, { oneId: true }).move(16.0, UP, -9.6); ctx.add(k);
+  // in the yard: somebody has sat there for a hundred years. Through the open gate one sees a belly like a boiler; its head stands before the moon
+  const k = ctx.geo(43), iron: Col = '#46526c', pale: Col = '#6f7c96', snowy = { color: SNOW, kind: 'snow' as const, line: 'normal' as const }; k.paint({ word: C.ground, kind: 'matte', color: iron, line: 'normal' }); k.group(() => {
+    k.lathe([[0, 0.1], [1.35, 0.1], [1.52, 0.5], [1.58, 1.6], [1.46, 2.65], [1.02, 3.02], [0, 3.06]], { sides: 20 }); for (const y of [0.62, 1.72, 2.62]) k.lathe([[1.55, y], [1.63, y], [1.63, y + 0.1], [1.5, y + 0.1]], { sides: 20, color: pale, line: 'thin' });
+    k.cyl(0.52, 0.56, 0.34, { sides: 14 }).move(0, 2.98, 0); k.lathe([[0, 3.26], [0.9, 3.26], [0.96, 3.36], [0.96, 4.52], [0.84, 4.68], [0, 4.7]], { sides: 18, line: 'bold' }); k.lathe([[0.95, 3.62], [1.0, 3.62], [1.0, 3.7], [0.95, 3.7]], { sides: 18, color: pale, line: 'thin' });
+    k.cyl(0.36, 0.36, 0.12, { sides: 18, color: pale }).rotX(Math.PI / 2).move(0, 4.16, 0.9); k.cyl(0.27, 0.27, 0.05, { sides: 18, color: '#1c2436' }).rotX(Math.PI / 2).move(0, 4.16, 1.02); k.box(0.62, 0.13, 0.08, { color: '#1c2436', line: 'thin' }).move(0, 3.38, 0.94);
+    k.rod([0.32, 4.7, 0], [0.38, 5.72, 0], 0.035, { color: iron, line: 'thin' }); k.sphere(0.085, { seg: 8, color: pale }).move(0.38, 5.76, 0); for (const e of [-1, 1]) k.sphere(0.5, { seg: 12, line: 'normal' }).move(e * 1.72, 2.5, 0.1);
+    k.tube(curve([[1.85, 2.45, 0.2], [2.75, 2.25, 0.9], [3.35, 1.3, 1.5], [3.3, 0.15, 2.0]], 9), 0.24, { sides: 8, line: 'normal' }); for (const [x, y, z] of [[2.75, 2.25, 0.9], [3.35, 1.3, 1.5]] as const) k.sphere(0.33, { seg: 10, color: pale, line: 'thin' }).move(x, y, z);
+    // the snow of a hundred winters: a cap, epaulettes, a blanket over the knees
+    k.ico(1.02, 3, snowy).noise(0.12, 0.8, 3).scale(1.06, 0.42, 1.06).move(-0.06, 4.74, 0); k.ico(0.56, 2, snowy).noise(0.08, 1.2, 5).scale(1.15, 0.5, 1.1).move(-1.72, 2.92, 0.08); k.ico(0.56, 2, snowy).noise(0.08, 1.2, 6).scale(1.2, 0.5, 1.1).move(1.74, 2.92, 0.12); k.ico(2.4, 3, snowy).noise(0.32, 0.6, 7).scale(1.25, 0.42, 1.0).move(0.2, 0.05, 1.2); k.ico(1.2, 2, snowy).noise(0.25, 0.9, 3).scale(1.8, 0.55, 1).move(-2.6, 0.2, 0.9);
+  }).rotY(-0.16).move(18.3, UP, -9.6); ctx.add(k);
   // the moon stands behind the gate: a disc of bare paper
   const m = ctx.geo(44), [x, y, z] = P.moon; m.paint({ word: 63, kind: 'paper', line: 'thin', color: '#fff8e6' }); const R = P.moonR, s = m.begin(), c0 = m.v(0, 0, 0, 0.5, 0.5), ring = circle(R, 48).map(([a, b]) => m.v(a, b, 0, 0.5 + (a / R) * 0.5, 0.5 + (b / R) * 0.5)); ring.forEach((v, i) => m.t(c0, v, ring[(i + 1) % ring.length])); m.end(s).move(x, y, z);
   ctx.add(m, { material: ctx.own(perStage(worldMaterial({ head: '//MOON', frag: MOON }), '//MOON', '', '')), shadow: false }).frustumCulled = false;

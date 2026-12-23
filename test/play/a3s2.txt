@@ -16,6 +16,7 @@ until lower
 until cup
 expect known:カメラ
 until sled
+walk 5.5,2.6 &
 # four signs that hang already, four parcels with a picture
 use parcel:banana &
 use shop:banana

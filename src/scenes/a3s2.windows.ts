@@ -101,7 +101,7 @@ export class Windows {
       const w = this.list[i], q = i * V; w.t += dt; w.on += clamp(w.want - w.on, -dt * w.pace, dt * w.pace); mirror(i, w.on * (0.75 + 0.25 * P[q + 3]), w.sign);
       if (w.flips < 1) { const was = w.flips; w.flips = Math.min(1, w.flips + dt / 0.7); if (was < 0.5 && w.flips >= 0.5 && w.next !== null) { w.it = w.next; w.cell = this.sheet.cell(w.next); w.next = null; } }
       const to = w.verb === 'gone' ? 0 : 1; w.show += clamp(to - w.show, -dt * 2.4, dt * 2.4);
-      if (w.on < 0.004 && w.named < 0.01 && !this.fresh[i]) { continue; } // asleep: nothing to work out
+      if (w.on < 0.004 && w.named < 0.01 && !this.fresh[i] && P[q] === w.on) { continue; } // asleep: nothing to work out
       o.rest(); if (w.on > 0.004) { const before = w.t - dt; VERBS[w.verb](o, w.t, w.it); const loop = LOOP[w.verb]; if (loop && dt > 0 && Math.floor((before - o.key) / loop) !== Math.floor((w.t - o.key) / loop) && w.t >= o.key) { w.loops++; this.key(i, w.verb, w.it); } } else o.show = 0; if (w.named < 0.5 && (w.on <= 0.004 || w.verb === 'gone')) { o.tx = 0; o.ty = 0.80; o.ts = 1.42; }
       const k = this.fresh[i] ? 1 : 1 - Math.exp(-dt * 11), e = (n: number, v: number): void => { P[q + n] += (v - P[q + n]) * k; }; this.fresh[i] = 0;
       const flip = c(w.flips * Math.PI * 2) * 0.5 + 0.5, sx = w.flips < 1 ? Math.max(0.04, abs(c(w.flips * Math.PI))) : 1; void flip;

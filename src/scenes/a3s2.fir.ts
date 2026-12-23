@@ -4,6 +4,8 @@
  */
 import { Euler, Matrix4, Quaternion, Sphere, Vector3, type InstancedMesh } from 'three';
 import type { SceneCtx } from '../core/scene';
+import { worldMaterial } from '../core/materials';
+import { perStage } from '../kit/shine';
 import { Nature } from '../kit/nature';
 import { clamp, curve, Geo, lerp, rng, smoothstep, TAU, type V3 } from '../kit/geo';
 import { C, P, UP } from './a3s2.plan';
@@ -21,9 +23,11 @@ export function fir(ctx: SceneCtx): (k: number) => void {
       for (let j = 0; j < m; j++) {
         const a = ((j + (i % 2) * 0.5 + r.range(-0.16, 0.16)) / m) * TAU, front = Math.cos(a) > -0.3; if (!front && j % 2) continue; const l = len * r.range(0.9, 1.1), w = (TAU * len) / m * r.range(1.15, 1.4) + 0.12, droop = lerp(0.62, 0.30, k) * l, lift = r.range(0, 0.1);
         const pt = (u: number, v: number): V3 => { const s = u * 2 - 1, shape = Math.sin(Math.min(1, v * 1.05 + 0.10) * Math.PI * 0.62) * (1 - 0.35 * smoothstep(0.72, 1, v)), jag = v > 0.9 ? Math.abs(Math.sin(u * 13 + j * 3)) * 0.10 * l : 0; return [s * w * 0.5 * shape, lift * v * 2 - droop * v * v - s * s * w * 0.17 * shape, l * (0.05 + 0.95 * v) - Math.abs(s) * l * 0.10 * v + jag]; };
-        g.sheet(front ? 6 : 3, front ? 5 : 2, pt, { double: true, id: id + (j & 3), color: '#1f5145', kind: 'foliage', sway: 0.04 }).gradient('#143830', r.pick(['#24604f', '#2a6a56', '#1f5a4c']), 'z', 0.1, 1).shade(0.35, 1, 'z').rotY(a).move(0, y + r.range(-0.07, 0.07), 0);
+        g.sheet(front ? 6 : 3, front ? 5 : 2, pt, { double: true, id: id + (j & 3), color: '#2c6b52', kind: 'foliage', sway: 0.04 }).gradient('#1b4a3a', r.pick(['#3a8a68', '#43976f', '#327d60']), 'z', 0.1, 1).shade(0.45, 1, 'z').rotY(a).move(0, y + r.range(-0.07, 0.07), 0);
         if (!front) continue; const co = Math.cos(a), si = Math.sin(a), at = (u: number, v: number, up = 0.02): V3 => { const p = pt(u, v); return [p[0] * co + p[2] * si, y + p[1] + up, -p[0] * si + p[2] * co]; };
-        for (let q = 0; q < (k > 0.75 ? 3 : 5); q++) { const u = (q + r()) / 5, v = r.range(0.62, 1.0); n.needle.add(at(u, v), r.range(0.2, 0.34) * lerp(1, 0.7, k), { shape: 'needles', rot: Math.PI + (si * 0.7 + (u - 0.5) * co) * 0.9 + r.bell() * 0.3, color: '#16382f', shade: r.range(0.35, 0.9), normal: [si, 0.2, co], sway: 0.05, word: C.fir }); }
+        for (let q = 0; q < (k > 0.75 ? 3 : 5); q++) { const u = (q + r()) / 5, v = r.range(0.62, 1.0); n.needle.add(at(u, v), r.range(0.2, 0.34) * lerp(1, 0.7, k), { shape: 'needles', rot: Math.PI + (si * 0.7 + (u - 0.5) * co) * 0.9 + r.bell() * 0.3, color: '#1f5140', shade: r.range(0.45, 0.95), normal: [si, 0.2, co], sway: 0.05, word: C.fir }); }
+        // the snow that did not fall off
+        if ((j + i) % 3 !== 1) g.sheet(5, 3, (u, v) => { const uu = 0.5 + (u - 0.5) * (0.78 - 0.2 * v) + 0.05 * Math.sin(j * 5 + v * 4), p = pt(uu, 0.42 + 0.46 * v); return [p[0], p[1] + 0.035 + 0.10 * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.08)), p[2]]; }, { double: true, id: id + 8 + (j & 1), color: '#f7f8f4', kind: 'snow', sway: 0.04, line: 'thin' }).rotY(a).move(0, y + 0.01, 0);
         if (j % 2 === 0) n.ink.line([at(0.5, 0.25, 0.05), at(0.5 + r.bell() * 0.06, 0.6, 0.05), at(0.5 + r.bell() * 0.1, 0.96, 0.05)], 0.05, { dark: 0.6, dry: 0.7, taper0: 0.15, taper1: 0.6, word: C.fir });
       }
     }
@@ -39,7 +43,7 @@ export class Lumps {
   /** One of them has landed. */ landed: (x: number, y: number, z: number, n: number) => void = () => { /* silent */ };
   private readonly hit = new Uint8Array(40);
   constructor(ctx: SceneCtx) {
-    const g = new Geo(91), r = rng(8); g.ico(0.3, 2, { color: '#f7f8f4', kind: 'snow', word: C.ground, line: 'normal' }).noise(0.12, 2.4).scale(1.1, 0.8, 1); this.mesh = ctx.instances(g, Array.from({ length: this.n }, () => ({ at: [0, -60, 0] as V3 })), { shadow: false }); this.mesh.frustumCulled = false; this.mesh.boundingSphere = new Sphere(new Vector3(), 1e4); this.mesh.visible = false;
+    const g = new Geo(91), r = rng(8); g.ico(0.3, 2, { color: '#f7f8f4', kind: 'snow', word: C.ground, line: 'normal' }).noise(0.12, 2.4).scale(1.1, 0.8, 1); this.mesh = ctx.instances(g, Array.from({ length: this.n }, () => ({ at: [0, -60, 0] as V3 })), { shadow: false, material: ctx.own(perStage(worldMaterial({ inst: true, head: '//LUMP', frag: 'C = shine(mix(vec3(1., .74, .46), vec3(.84, .90, 1.), smoothstep(-.7, .5, N.y)) * (.80 + .2 * nf.g), N, W); tone *= .5;' }), '//LUMP', '', '')) }); this.mesh.frustumCulled = false; this.mesh.boundingSphere = new Sphere(new Vector3(), 1e4); this.mesh.visible = false;
     for (let i = 0; i < this.n; i++) { const a = r.range(-1.45, 1.45), v = r.range(1.2, 5.2); this.a.push({ x: P.fir[0] + r.range(-1.4, 1.4), z: P.rest[2] - r.range(0.2, 1.6), vx: Math.sin(a) * v * 1.35, vz: Math.max(0.4, Math.cos(a) * v), vy: r.range(6.5, 12.5), s: r.range(0.4, 1.25), w: r.range(-6, 6), down: 0, y0: UP + 4 }); }
   }
   go(): void { this.t = 0; this.mesh.visible = true; this.hit.fill(0); }

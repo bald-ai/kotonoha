@@ -24,6 +24,8 @@ const STAMP = ['film', 'notes', 'bean', 'pillow'] as const;
 const HEAP: readonly { word: number; at: V3; yaw: number; lean: number; roll: number }[] = [
   { word: 3, at: [-13.72, 0.41, 4.55], yaw: 0.16, lean: 0.34, roll: 0.06 }, { word: 2, at: [-11.62, 0.38, 5.5], yaw: 0.05, lean: 0.36, roll: -0.05 }, { word: 0, at: [-9.2, 0.41, 4.5], yaw: -0.07, lean: 0.33, roll: 0.05 }, { word: 1, at: [-7.1, 0.39, 5.35], yaw: -0.16, lean: 0.36, roll: -0.07 },
 ];
+/** Height of the small parcels: the big ones stand on them. */
+export const LAYER = 0.46;
 export const saves = (): Record<string, SetSave> => store.section('sets', () => ({}) as Record<string, SetSave>);
 /** Where the knife of a switch stands: 1 = up, no current. */
 export function makeKnife(t: Town, at: V3, yaw: number): (k: number) => void { const g = new Geo(71); knife(g, { word: C.box, pal: PAL.shops, line: 'use' }); const m = t.ctx.prop(g, { shadow: false }); m.position.set(at[0] + Math.sin(yaw) * 0.15, at[1] + 1.13, at[2] + Math.cos(yaw) * 0.15); m.rotation.y = yaw; const set = (k: number): void => { m.rotation.x = lerp(1.75, 0.12, k); }; set(1); return set; }
@@ -31,7 +33,7 @@ export function makeKnife(t: Town, at: V3, yaw: number): (k: number) => void { c
 export class Lower {
   readonly set: WordSet; readonly signs: Sign[] = []; readonly labels: Parcel[] = [];
   private lever!: (k: number) => void; private tool!: Mesh; private sled!: Mesh; private cup!: Mesh; private letter!: Mesh; private readonly v = new Vector3();
-  /** What lies on the sled besides the four labelled ones; they travel with it. */ load: { p: Parcel; at: V3; top: V3 }[] = [];
+  /** What lies on the sled besides the four labelled ones; they travel with it. */ load: { p: Parcel; at: V3 }[] = [];
   /** She may go up now. */ done: () => void = () => { /* set by the scene */ };
   constructor(readonly t: Town, readonly s: Signs) { const all = saves(), key = 'a3s2/lower'; all[key] ??= newSet(); this.set = new WordSet(LOWER.map((w, i) => ({ id: String(i), is: [w] })), (l) => l, all[key], () => store.touch()); }
   get solved(): boolean { return this.t.is('lower'); }
@@ -41,7 +43,7 @@ export class Lower {
     LOWER.forEach((w, i) => { const h = HEAP.find((x) => x.word === i)!; this.signs.push(s.make(w, w.length > 3 ? 0.56 : 0.60, SHOPS[i].word, { at: h.at, yaw: h.yaw, lean: h.lean, roll: h.roll })); });
     this.lever = makeKnife(t, P.switch1, 0.35);
     const g = new Geo(72); sled(g, { length: 3.3, word: 63, pal: PAL.shops }); this.sled = ctx.prop(g); this.putSled(P.sled1);
-    LOWER.forEach((w, i) => { const p = t.goods.parcel(w, STAMP[i], true, { w: 0.76, h: 0.58, d: 0.56 }); this.labels.push(p); });
+    LOWER.forEach((w, i) => { const p = t.goods.parcel(w, STAMP[i], true, { w: 0.76, h: 0.54, d: 0.54 }); this.labels.push(p); });
     // his cup, and the envelope with nothing on it
     const c = new Geo(73); c.paint({ word: 63 }); c.lathe([[0, 0], [0.12, 0], [0.13, 0.015], [0.06, 0.02], [0.085, 0.05], [0.105, 0.12], [0.11, 0.2], [0.098, 0.2], [0.092, 0.165], [0, 0.165]], { sides: 14, color: '#f7f2e8' }); c.lathe([[0.094, 0.17], [0, 0.171]], { sides: 12, color: '#3a2016' }); c.tube(curve([[0.1, 0.17, 0], [0.16, 0.16, 0], [0.16, 0.08, 0], [0.095, 0.07, 0]], 8), 0.013, { sides: 6, color: '#f7f2e8' }); this.cup = ctx.prop(c, { shadow: false }); this.cup.visible = false;
     const e = new Geo(74); e.paint({ word: 63 }); e.box(0.44, 0.30, 0.022, { color: '#fbf4e4', kind: 'paper', bevel: 0.006, line: 'bold' }).move(0, -0.15, 0); e.plate([[-0.21, 0.145], [0, -0.01], [0.21, 0.145]], 0.006, { color: '#f0e4ca', kind: 'paper', line: 'thin' }).move(0, 0, 0.014); e.cyl(0.024, 0.026, 0.01, { sides: 10, color: Q.bengara }).rotX(Math.PI / 2).move(0, -0.01, 0.018); this.letter = ctx.prop(e, { shadow: false }); this.letter.visible = false;
@@ -69,7 +71,7 @@ export class Lower {
   /** The sled and everything on it stands here (middle of its foot). */
   putSled(at: V3, lean = 0): void {
     this.sled.position.set(at[0], at[1], at[2]); this.sled.rotation.z = lean; const s = Math.sin(lean), c = Math.cos(lean), set = (p: Parcel, x: number, y: number, z: number): void => { p.at(at[0] + x * c - y * s, at[1] + x * s + y * c, at[2] + z); p.roll = lean; p.show(); };
-    this.labels.forEach((p, i) => { if (this.onSled(p)) set(p, -1.2 + i * 0.8, 0.315, 0.0); }); const high = this.labels.some((p) => this.onSled(p)); for (const l of this.load) if (this.loaded(l.p)) { const a = high ? l.top : l.at; set(l.p, a[0], a[1], a[2]); }
+    this.labels.forEach((p, i) => { if (this.onSled(p)) set(p, -1.2 + i * 0.8, 0.315 + LAYER, 0.0); }); for (const l of this.load) if (this.loaded(l.p)) set(l.p, l.at[0], l.at[1], l.at[2]);
   }
   private readonly gone = new Set<Parcel>(); private onSled(p: Parcel): boolean { return !this.gone.has(p); }
   /** Is this small one still on it? Asked by putSled(). */ loaded: (p: Parcel) => boolean = () => true;
@@ -112,7 +114,7 @@ export class Lower {
   /** A lit street is a toy: she takes a sign down, hangs it over another door, and the two change places. */
   toy: (i: number) => Promise<void> = async () => { /* set by the upper street */ };
   /** A parcel from close by: the word on it, and what goes with it. */
-  private async look(i: number): Promise<void> { const { t } = this, p = this.labels[i]; void t.ctx.cam.play('sled', 1.2); this.near = true; t.her.lookAt([p.pos.x, p.pos.y + 0.3, p.pos.z]); t.g.saw(p.word, `label.${i}`); for (const c of p.word) { audio.beat(c, 0.45, t.pan(p.pos.x)); await t.ctx.wait(0.14); } p.grow = 1; await t.ctx.tween(0.3, (k) => { p.grow = 1 + 0.08 * Math.sin(k * Math.PI); p.show(); }); await t.ctx.wait(0.4); t.her.lookAt(null); }
+  private async look(i: number): Promise<void> { const { t } = this, p = this.labels[i]; void t.ctx.cam.play('sled', 1.2); this.near = true; t.her.lookAt([p.pos.x, p.pos.y + 0.2, p.pos.z]); t.g.saw(p.word, `label.${i}`); for (const c of p.word) { audio.beat(c, 0.45, t.pan(p.pos.x)); await t.ctx.wait(0.14); } p.grow = 1; await t.ctx.tween(0.3, (k) => { p.grow = 1 + 0.08 * Math.sin(k * Math.PI); p.show(); }); await t.ctx.wait(0.4); t.her.lookAt(null); }
   /** The camera is at the parcels. */ near = false;
 
   // ───────────────────────────────────────── the switch
@@ -166,11 +168,11 @@ export class Lower {
   }
   /** He sells coffee. It keeps him awake as long as he drinks it himself. He gives her the last cup. */
   private async cupOf(): Promise<void> {
-    const { t } = this, { ctx, her, g } = t; if (t.is('cup') || this.pouring) return; this.pouring = true; const m = t.cast.moka, d = onShop(2, SHOPS[2].door, 0, 0.6), here: V3 = [d[0] - 0.55, 0, 1.55], hers: V3 = [d[0] - 1.95, 0, 1.75], f = g.fox, w = t.windows;
+    const { t } = this, { ctx, her, g } = t; if (t.is('cup') || this.pouring) return; this.pouring = true; const m = t.cast.moka, d = onShop(2, SHOPS[2].door, 0, 0.6), here: V3 = [d[0] - 0.55, 0, 1.6], hers: V3 = [d[0] - 1.95, 0, 1.6], f = g.fox, w = t.windows;
     t.busy = true; const mug = this.cup, env = this.letter;
     try {
       await ctx.cutscene(async () => {
-        void ctx.cam.play('cup', 1.9); this.s.shops[2].open = false; w.act(2, 'gone'); m.place(d, 0); m.visible = true; m.flame = 0.8; void her.walkTo(hers, { speed: 3, face: m }); void t.chika.walkTo([here[0] + 1.5, 0, 2.3], { speed: 3.4 }).then(() => t.chika.turnTo(m)); await m.walkTo(here, { speed: 1.4 }); await m.turnTo(her);
+        void ctx.cam.play('cup', 1.9); this.s.shops[2].open = false; w.act(2, 'gone'); m.place(d, 0); m.visible = true; m.flame = 0.8; void her.walkTo(hers, { speed: 3, face: 0.95 }); void t.chika.walkTo([here[0] + 1.35, 0, 1.45], { speed: 3.4 }).then(() => t.chika.turnTo(-0.85)); await m.walkTo(here, { speed: 1.4, free: true }); await m.turnTo(-0.9);
         // コーーー… and he is gone. ヒー。
         const p = this.labels[2]; this.gone.add(p); void t.chika.play('reach'); await this.fly(p, [m.pos.x + 0.45, 0.95, m.pos.z + 0.35], 0.6); p.grow = 0; p.show(); audio.sfx('tray', { gain: 0.5 }); m.gape = 0.2;
         void t.say('moka', 'コーーー…', { romaji: 'koooo…', hold: 2.6, words: [] }); await ctx.wait(0.75); m.settle('lean'); void ctx.tween(1.6, (k) => { m.shut = k; m.gape = 0.5 * (1 - k); m.flame = 0.8 - 0.4 * k; }); await ctx.wait(1.5); audio.sfx('snore'); t.chika.lookAt(m); await ctx.wait(1.25); audio.sfx('snore', { pitch: -2 }); await ctx.wait(0.8); void t.chika.play('huh'); await ctx.wait(0.45);
@@ -187,7 +189,7 @@ export class Lower {
         audio.sfx('foxhop'); void f.do('leap'); const b = env.position.clone(); await ctx.tween(0.34, (k) => { env.position.set(lerp(b.x, f.at.x, k), lerp(b.y, f.at.y + 0.35, k) + 0.25 * Math.sin(k * Math.PI), lerp(b.z, f.at.z + 0.15, k)); env.rotation.set(0.6 * k, m.yaw, 1.2 * k); }); audio.sfx('page'); void her.play('surprise'); await f.sit([her.pos.x + 0.45, 0, her.pos.z + 0.35], { speed: 4.2 }); env.visible = false; void her.play('pat'); await ctx.wait(0.8);
       }, { skip: true });
     } finally { this.after(); t.busy = false; }
-    void m.walkTo(d, { speed: 0.9 }).then(() => { m.visible = false; m.shut = 0; const s = this.s.shops[2]; s.open = true; this.s.obey(2, true); audio.sfx('knock', { gain: 0.25, pitch: -6 }); });
+    void m.walkTo(d, { speed: 0.9, free: true }).then(() => { m.visible = false; m.shut = 0; const s = this.s.shops[2]; s.open = true; this.s.obey(2, true); audio.sfx('knock', { gain: 0.25, pitch: -6 }); });
     void ctx.cam.play('lower', 1.8); this.s.blinks = true; void this.haul(); t.g.progress();
   }
   private pouring = false;
@@ -218,7 +220,7 @@ export class Lower {
 }
 const HOLD: V3 = [0, 0.4, 0.3];
 /** Top of the parcel at the right end of the sled. */
-const SEAT: V3 = [P.sled1[0] + 1.24, 0.90, P.sled1[2] + 0.02];
+const SEAT: V3 = [P.sled1[0] + 1.24, 0.32 + 0.46 + 0.54, P.sled1[2] + 0.02];
 /** How wet the snow is while the street sleeps: nothing shines, so nothing thaws. */
 const DRY = 0.4;
 export type { Place, V2 };
