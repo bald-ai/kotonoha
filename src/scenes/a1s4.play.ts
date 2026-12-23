@@ -72,7 +72,7 @@ export class Play {
     th.corners.forEach((at, i) => g.sign({ id: `corner${i + 1}`, text: '田', at, size: 0.32, style: 'carved', where: 'corners', notice: 4 }));
     for (const k of ['father', 'mother', 'child', 'secret'] as const) { const f = th.looks[k].faces.top; g.sign({ id: `look.${k}`, text: '人', at: [f.at[0], f.at[1] + 0.02, f.at[2]], size: 0.40, lean: Math.PI / 2, style: 'carved', color: '#e9e2cf', where: `look.${k}`, touch: false }); }
     await ctx.breathe();
-    await ctx.breathe(); this.cast.build(); await ctx.breathe(); this.life = new Life(ctx, v); await ctx.breathe();
+    await ctx.breathe(); this.cast.build(); await ctx.breathe(); this.life = new Life(ctx, v, () => this.show > 0 || !!g.looking); await ctx.breathe();
 
     // ── what she can do, in the order of play
     const looks = this.threeLooks(); await ctx.breathe();
@@ -427,11 +427,12 @@ export class Play {
     await this.scene(async () => {
       this.cast.quiet(true); if (len2(her.pos.x - AT.watch[0], her.pos.z - AT.watch[2]) > 1.2) her.place([...AT.watch], -0.6); her.lookAt(child); g.fox.show([...AT.foxWatch], -0.7); void g.fox.sit([...AT.foxWatch], { look: child });
       void ctx.cam.play(this.shot({ look: [0.5, 1.0, -3.6], pitch: 19, frame: [11.4, 6.4] }), 1.6); v.embrace(); await ctx.wait(1.1); mother.settle('tub'); mother.lookAt([AT.watch[0], 1.4, AT.watch[2]]);
+      // (in a hug the child turns its head to its left: it has to stand on the right of whatever it hugs, or one does not see its face)
       const says = async (to: V3, yaw: number, grip: number, o: { hold?: number } = {}): Promise<void> => { child.settle('stand'); child.lookAt(null); await child.walkTo(to, { free: true, speed: 2.6 }); child.yaw = yaw; child.grip = grip; child.settle('hug'); audio.sfx('heart', { gain: 0.35 }); await child.play('好'); await ctx.wait(o.hold ?? 0.25); };
-      await says([B[0] + 0.30, Y.ridge, B[2] + 0.82], Math.PI + 0.25, 0.42); audio.sfx('tub', { gain: 0.4 }); v.rock = 0.5;
+      await says([B[0] + 0.62, Y.ridge, B[2] + 0.74], -2.2, 0.42); audio.sfx('tub', { gain: 0.4 }); v.rock = 0.5;
       for (const p of [[-0.1, Y.ridge, -4.68], [0.62, Y.ridge, -3.4]] as V3[]) { child.settle('stand'); await child.walkTo(p, { free: true, speed: 3 }); }
-      void her.play('surprise'); await says([AT.watch[0] - 0.36, Y.bank, AT.watch[2] + 0.04], Math.PI / 2, 0.10);
-      const f = g.fox.at; g.fox.settle('innocent'); await says([f.x - 0.42, Y.bank, f.z + 0.02], Math.PI / 2, 0.12, { hold: 0 });
+      void ctx.cam.play(this.shot({ look: [2.15, 1.05, -1.95], pitch: 13, frame: [6.4, 3.6] }), 1.2); void her.play('surprise'); await says([AT.watch[0] + 0.40, Y.bank, AT.watch[2] - 0.08], -1.15, 0.10);
+      const f = g.fox.at; g.fox.settle('innocent'); await says([f.x + 0.42, Y.bank, f.z - 0.04], -1.15, 0.14, { hold: 0 });
       // the fox counts to three
       for (let i = 0; i < 3; i++) { audio.sfx('tok', { gain: 0.7, pitch: i * 2 }); await ctx.wait(0.42); }
       child.settle('stand'); void g.fox.shy(child); audio.sfx('foxhop'); await ctx.wait(0.9); child.lookAt(g.fox.body); void child.play('surprise'); void her.play('delight'); await ctx.wait(1.2);

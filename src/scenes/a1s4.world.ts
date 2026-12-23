@@ -11,7 +11,7 @@ import { ease } from '../core/ease';
 import { fx } from '../fx';
 import { lerp, type V3 } from '../kit/geo';
 import { buildLand, floorAt, type Valley, type Words } from './a1s4.land';
-import { AT, CROSS, HER, POND, Y, rim } from './a1s4.plan';
+import { AT, CROSS, HER, HOME, POND, Y, rim } from './a1s4.plan';
 import { Furrows, Mist, Through, soil } from './a1s4.plough';
 import { green } from './a1s4.green';
 import { Band, Kite, Plug, buildThings, racks, strawBoot, type Things } from './a1s4.props';
@@ -19,8 +19,8 @@ import { Water } from './a1s4.water';
 
 /** Late in the day, and then the evening that comes while he wades uphill. */
 export const DAY: Partial<MoodSpec> = { ...MOODS.goldenHour, sunYaw: -80, sunPitch: 24, cast: 0.9, wind: 0.35, leaves: 0, fogNear: 10, fogFar: 60, mist: 0.8, mistTop: -1.5, horizon: 0.80, discX: 0.72, discY: 0.90, discR: 0.05 };
-export const EVENING: Partial<MoodSpec> = { ...DAY, sunYaw: -64, sunPitch: 15, skyLow: '#ffb38a', skyHigh: '#8fbfb9', fog: '#f8cdb4', light: '#ffd6a6', shade: '#8f83bb', discY: 0.845 };
-export const GOLD: Partial<MoodSpec> = { ...EVENING, skyLow: '#ffc069', skyHigh: '#c99a86', fog: '#ffdba0', light: '#ffe0a0', shade: '#a48bb4', glow: 1 };
+export const EVENING: Partial<MoodSpec> = { ...DAY, sunYaw: -64, sunPitch: 15, skyLow: '#ffb38a', skyHigh: '#8fbfb9', fog: '#f8cdb4', light: '#ffd6a6', shade: '#8f83bb', discY: 0.845, wind: 0.16 };
+export const GOLD: Partial<MoodSpec> = { ...EVENING, skyLow: '#ffc069', skyHigh: '#c99a86', fog: '#ffdba0', light: '#ffe0a0', shade: '#a48bb4', glow: 1, wind: 0.05 };
 
 const SKIN = 0.30;
 /** The child faces us when it opens its arms, only its head turns to her: a round head, two arms, that is 子. */
@@ -60,7 +60,7 @@ export class Terraces {
     // people first: while there is no floor plan yet, nobody has to look for a place on it
     this.mother = ctx.actor(new Mother({ word: w.woman }), [...AT.mother], HER.yaw); await ctx.breathe();
     this.father = ctx.actor(new Father({ word: w.man }), [...AT.father], 0.16); await ctx.breathe();
-    this.child = ctx.actor(new Child({ word: w.child }), [...AT.child], 0.75); await ctx.breathe();
+    this.child = ctx.actor(new Child({ word: w.child }), [...AT.child], HOME); await ctx.breathe();
     for (const a of [this.mother, this.father, this.child]) a.nav = null; // they stand where we say, floor or no floor
     this.mother.pos.set(...AT.mother); this.father.pos.set(...AT.father); this.child.pos.set(...AT.child);
     this.mother.settle('dam'); this.father.settle('stuck'); this.child.settle('hug'); this.child.grip = 0.15;
@@ -82,7 +82,7 @@ export class Terraces {
     const { child, kite, father, mother } = this, th = this.v.things;
     child.body.point('chest', WAIST, this.hand); kite.update(dt, this.hand, this.ctx.mood.num('wind')); this.plug.update(dt); this.water.update(); this.through.update(dt);
     // the slip hangs on the string an arm above its head
-    this.t2.copy(kite.string.b.value).sub(this.hand).normalize(); this.slip.pos.copy(this.hand).addScaledVector(this.t2, 1.28); this.slip.pos.y -= 0.02;
+    this.t2.copy(kite.string.b.value).sub(this.hand).normalize(); this.slip.pos.copy(this.hand).addScaledVector(this.t2, 1.62); this.slip.pos.y -= 0.02;
     // the bucket is in its arms, or stands where it was put down
     this.hug += (this.hugging - this.hug) * Math.min(1, dt * 7); const b = th.bucket, s = Math.sin(child.yaw), c = Math.cos(child.yaw), k = this.hug;
     if (this.keepBucket) { b.position.set(lerp(AT.bucket[0], child.pos.x + s * SKIN, k), lerp(0, child.pos.y + 0.10, k), lerp(AT.bucket[2], child.pos.z + c * SKIN, k)); b.rotation.y = child.yaw * k; }

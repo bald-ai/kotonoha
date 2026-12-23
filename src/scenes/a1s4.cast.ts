@@ -12,7 +12,7 @@ import { ease } from '../core/ease';
 import { fx } from '../fx';
 import { CH_ALWAYS, circle, len2, lerp, type V3 } from '../kit/geo';
 import type { Mesh } from 'three';
-import { AT, CROSS, HER, POND, Y, rim } from './a1s4.plan';
+import { AT, CROSS, HER, HOME, POND, Y, rim } from './a1s4.plan';
 import { is } from './a1s4.facts';
 import type { Play } from './a1s4.play';
 
@@ -147,12 +147,12 @@ export class Cast {
   /** Off it goes with its kite, hugs somebody who did not ask for it, and comes back. */
   private async visits(whom: 'scarecrow' | 'fox', on: () => boolean): Promise<void> {
     const { v, g, ctx } = this, c = v.child, f = g.fox, S = AT.scarecrow; if (whom === 'fox' && (!f.here || len2(f.at.x - c.pos.x, f.at.z - c.pos.z) > 6 || f.at.y > 1)) whom = 'scarecrow';
-    const to: V3 = whom === 'scarecrow' ? [S[0] + 0.42, 0, S[2] + 0.35] : [f.at.x - 0.40, f.at.y, f.at.z + 0.1], from = c.yaw, home = v.kite.home.clone(); if (!on()) return; v.hugging = 0; c.lookAt(null); c.settle('stand'); const mine = this.take('child');
+    const to: V3 = whom === 'scarecrow' ? [S[0] + 0.46, 0, S[2] + 0.12] : [f.at.x + 0.42, f.at.y, f.at.z + 0.02], from = c.yaw, home = v.kite.home.clone(); if (!on()) return; v.hugging = 0; c.lookAt(null); c.settle('stand'); const mine = this.take('child');
     try {
       v.kite.home.x += (to[0] - AT.child[0]) * 0.6; v.kite.home.z += (to[2] - AT.child[2]) * 0.4;
       if (!(await c.walkTo(to, { free: true, speed: whom === 'fox' ? 2.6 : 2.1 })) || !mine()) return;
-      if (whom === 'fox' && len2(f.at.x - c.pos.x, f.at.z - c.pos.z) < 1.1) { await c.turnTo([f.at.x, f.at.z]); c.grip = 0.12; c.settle('hug'); audio.sfx('heart', { gain: 0.35 }); g.saw('好', 'fox'); void c.play('好'); f.settle('innocent'); await ctx.wait(1.4); if (this.hugsOf++ % 2) audio.sfx('sneeze', { gain: 0.4 }); void f.shy(c); await ctx.wait(0.5); if (mine()) f.follow(); }
-      else if (whom === 'scarecrow') { await c.turnTo([S[0], S[2]]); c.grip = 0.2; c.settle('hug'); audio.sfx('heart', { gain: 0.25 }); g.saw('好', 'scarecrow'); await c.play('好'); }
+      if (whom === 'fox' && len2(f.at.x - c.pos.x, f.at.z - c.pos.z) < 1.1) { await c.turnTo(-1.15); c.grip = 0.12; c.settle('hug'); audio.sfx('heart', { gain: 0.35 }); g.saw('好', 'fox'); void c.play('好'); f.settle('innocent'); await ctx.wait(1.4); if (this.hugsOf++ % 2) audio.sfx('sneeze', { gain: 0.4 }); void f.shy(c); await ctx.wait(0.5); if (mine()) f.follow(); }
+      else if (whom === 'scarecrow') { await c.turnTo(-1.2); c.grip = 0.2; c.settle('hug'); audio.sfx('heart', { gain: 0.25 }); g.saw('好', 'scarecrow'); await c.play('好'); }
       c.settle('stand');
     } finally {
       v.kite.home.copy(home); if (mine()) { await c.walkTo([...AT.child], { free: true, speed: 2.3 }); if (mine()) { void c.turnTo(from); c.settle('hug'); c.grip = 0.15; v.hugging = 1; } } this.done('child', mine);
@@ -161,15 +161,15 @@ export class Cast {
   async meetChild(): Promise<void> {
     const { v, ctx } = this, c = v.child; if (this.busy.child) return; const mine = this.take('child'); this.p.closer('child', [this.her.pos.x, this.her.pos.z], 6);
     try { // it lets go of the bucket and hugs a boot
-      v.hugging = 0; c.lookAt(this.her); c.settle('stand'); const h = this.her.pos, a = Math.atan2(c.pos.x - h.x, c.pos.z - h.z); await c.walkTo([h.x + Math.sin(a) * 0.36, h.y, h.z + Math.cos(a) * 0.36], { free: true, speed: 2 }); if (!mine()) return;
-      c.yaw = a + Math.PI; c.grip = 0.10; c.settle('hug'); audio.sfx('heart', { gain: 0.35 }); void this.voice('child').say('好'); this.g.saw('好', 'boot'); void this.her.play('surprise'); await c.play('好'); await ctx.wait(0.3);
-    } finally { if (mine()) { c.settle('stand'); c.lookAt(null); await c.walkTo([...AT.child], { free: true, speed: 2.4 }); void c.turnTo(0.75); c.settle('hug'); c.grip = 0.15; v.hugging = 1; } this.done('child', mine); }
+      v.hugging = 0; c.lookAt(this.her); c.settle('stand'); const h = this.her.pos; await c.walkTo([h.x + 0.40, h.y, h.z - 0.06], { free: true, speed: 2 }); if (!mine()) return;
+      c.yaw = -1.15; c.grip = 0.10; c.settle('hug'); audio.sfx('heart', { gain: 0.35 }); void this.voice('child').say('好'); this.g.saw('好', 'boot'); void this.her.play('surprise'); await c.play('好'); await ctx.wait(0.3);
+    } finally { if (mine()) { c.settle('stand'); c.lookAt(null); await c.walkTo([...AT.child], { free: true, speed: 2.4 }); void c.turnTo(HOME); c.settle('hug'); c.grip = 0.15; v.hugging = 1; } this.done('child', mine); }
   }
   /** She looks at it from up there, and it opens its arms: far, far down. */
   childArms(on: boolean): void {
     const { v } = this, c = v.child;
     if (on) { this.take('child'); c.stop(); v.hugging = 0; c.pos.set(...AT.child); c.yaw = Math.atan2(AT.mother[0] - AT.child[0], AT.mother[2] - AT.child[2]); c.lookAt(null); c.settle('armsOut'); audio.sfx('say', { who: 'child', gain: 0.3 }); }
-    else { this.turn.child++; this.busy.child = false; c.settle('hug'); c.grip = 0.15; void c.turnTo(0.75); v.hugging = 1; }
+    else { this.turn.child++; this.busy.child = false; c.settle('hug'); c.grip = 0.15; void c.turnTo(HOME); v.hugging = 1; }
   }
   /** Somebody has made its word before its time. */
   fond(): void { const c = this.v.child; if (this.still || is.family) return; audio.sfx('heart', { gain: 0.5 }); c.lookAt(this.her); void this.voice('child').say('好'); void c.play('joy'); }

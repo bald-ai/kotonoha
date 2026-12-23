@@ -20,21 +20,21 @@ const PERCH: readonly V3[] = [[-3.2, 1.5, -2.2], [2.9, 1.35, 1.0], [4.6, 1.7, -3
 const TREE: V3 = [14.0, 3.0, 1.6], ARM: readonly V3[] = [[-0.92, 1.70, 0.06], [0.72, 1.70, 0.06]];
 
 export class Life {
-  private readonly f = { value: new Float32Array(FLIES * 4) }; private readonly beat = { value: 0 }; private readonly at: Vector3[] = []; private readonly to: Vector3[] = []; private readonly rest: number[] = []; private readonly turn: number[] = [];
+  private readonly f = { value: new Float32Array(FLIES * 4) }; private readonly beat = { value: 0 }; private readonly size = { value: 1 }; private readonly at: Vector3[] = []; private readonly to: Vector3[] = []; private readonly rest: number[] = []; private readonly turn: number[] = [];
   private readonly birds: Sparrow[] = []; private readonly away = [0, 0]; private readonly fruit: Mesh; private falling = false; private puffAt = 1; private ringAt = 2; private n = 0;
-  constructor(private readonly ctx: SceneCtx, private readonly v: Terraces) {
+  constructor(private readonly ctx: SceneCtx, private readonly v: Terraces, /** Something important is on: dragonflies out of the picture. */ private readonly hidden: () => boolean) {
     // ── dragonflies: a body like a brush stroke, four wings one can see through. Painted on the finished picture, each on a card of its own
     const pos = new Float32Array(FLIES * 12), idx: number[] = []; for (let i = 0; i < FLIES; i++) { for (let k = 0; k < 4; k++) pos.set([k % 2 ? 1 : -1, k > 1 ? 1 : -1, i], (i * 4 + k) * 3); idx.push(i * 4, i * 4 + 1, i * 4 + 3, i * 4, i * 4 + 3, i * 4 + 2); }
     const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(pos, 3)); geo.setIndex(idx);
-    const m = ctx.mesh(new Mesh(geo, ctx.own(fxMaterial(/* glsl */ `precision highp float; in vec3 position; uniform vec4 uF[${FLIES}]; uniform mat4 viewMatrix, projectionMatrix; out vec2 vP; flat out vec2 vD;
-void main() { vec4 f = uF[int(position.z + .5)]; vP = position.xy; vec4 c = viewMatrix * vec4(f.xyz, 1.), d = viewMatrix * vec4(sin(f.w), 0., cos(f.w), 0.); vec2 q = d.xy; float l = length(q); vD = l > .15 ? q / l : vec2(1., 0.); c.xy += position.xy * .25; gl_Position = projectionMatrix * c; }`,
+    const m = ctx.mesh(new Mesh(geo, ctx.own(fxMaterial(/* glsl */ `precision highp float; in vec3 position; uniform vec4 uF[${FLIES}]; uniform float uS; uniform mat4 viewMatrix, projectionMatrix; out vec2 vP; flat out vec2 vD;
+void main() { vec4 f = uF[int(position.z + .5)]; vP = position.xy; vec4 c = viewMatrix * vec4(f.xyz, 1.), d = viewMatrix * vec4(sin(f.w), 0., cos(f.w), 0.); vec2 q = d.xy; float l = length(q); vD = l > .15 ? q / l : vec2(1., 0.); c.xy += position.xy * .25 * uS; gl_Position = projectionMatrix * c; }`,
       /* glsl */ `precision highp float; in vec2 vP; flat in vec2 vD; uniform float uT; layout(location = 0) out vec4 o;
 float el(vec2 p, vec2 c, vec2 r, float a) { float s = sin(a), k = cos(a); p -= c; p = vec2(k * p.x + s * p.y, -s * p.x + k * p.y) / r; return 1. - dot(p, p); }
 void main() { vec2 p = vec2(dot(vP, vD), dot(vP, vec2(-vD.y, vD.x))); p.y *= vD.x < 0. ? -1. : 1.; float b = .06 * sin(uT * 70.);
   float w = max(max(el(p, vec2(.20, .42 + b), vec2(.50, .10), 1.18), el(p, vec2(.00, .40 - b), vec2(.48, .115), 1.92)), max(el(p, vec2(.24, -.24 - b * .6), vec2(.36, .085), -1.02), el(p, vec2(.04, -.22 + b * .6), vec2(.34, .095), -2.02)));
   float t = clamp((p.x + .82) / 1.2, 0., 1.), body = smoothstep(.02, -.02, abs(p.y) - mix(.028, .062, t)) * step(-.82, p.x) * step(p.x, .38), head = smoothstep(.0, .25, el(p, vec2(.44, 0.), vec2(.10, .095), 0.));
   float wa = smoothstep(.0, .06, w) * .50, rim = smoothstep(.0, .05, w) * smoothstep(.24, .10, w); vec4 c = vec4(vec3(1., .97, .88) * wa, wa); c = mix(c, vec4(.30, .25, .24, 1.), rim * .72);
-  c = mix(c, vec4(mix(vec3(.80, .40, .12), vec3(.95, .60, .20), smoothstep(-.05, .05, p.y)), 1.), body); c = mix(c, vec4(.24, .18, .17, 1.), head); o = c; }`, { uF: this.f, uT: this.beat }))), 'fx'); m.frustumCulled = false;
+  c = mix(c, vec4(mix(vec3(.80, .40, .12), vec3(.95, .60, .20), smoothstep(-.05, .05, p.y)), 1.), body); c = mix(c, vec4(.24, .18, .17, 1.), head); o = c; }`, { uF: this.f, uT: this.beat, uS: this.size }))), 'fx'); m.frustumCulled = false;
     for (let i = 0; i < FLIES; i++) { this.at.push(new Vector3(...PERCH[i])); this.to.push(new Vector3(...PERCH[i])); this.rest.push(1.5 + i * 1.7); this.turn.push(i * 1.9); }
     // ── two sparrows. They come here because of the scarecrow, not in spite of it
     for (const i of [0, 1]) { const b = ctx.actor(new Sparrow({ word: v.w.field }), [0, 0, 0], i ? -0.5 : 0.6); b.nav = null; b.scale = 1.5; this.seat(i, b); this.birds.push(b); }
@@ -67,7 +67,7 @@ void main() { vec2 p = vec2(dot(vP, vD), dot(vP, vec2(-vD.y, vD.x))); p.y *= vD.
       const e = Math.min(1, dt * 5.5); a.x += (b.x - a.x) * e; a.y += (b.y - a.y) * e; a.z += (b.z - a.z) * e;
       const o = i * 4, F = this.f.value; F[o] = a.x; F[o + 1] = a.y + 0.05 * Math.sin(t * 2.1 + i * 2); F[o + 2] = a.z; F[o + 3] = turn[i] + 0.3 * Math.sin(t * 0.7 + i);
     }
-    this.beat.value = t % 100;
+    this.beat.value = t % 100; this.size.value += ((this.hidden() ? 0 : 1) - this.size.value) * Math.min(1, dt * 5);
     for (let i = 0; i < 2; i++) { if (this.away[i] > 0) this.away[i] -= dt; else if (len2(h.x - AT.scarecrow[0], h.z - AT.scarecrow[2]) < 2.2) { this.scare(i); if (!i) audio.sfx('wings', { gain: 0.3 }); } }
     this.puffAt -= dt; if (this.puffAt < 0) { this.puffAt = 1.5; const c = this.v.v.things.bath.at.chimney; if (c) fx.smoke([c[0], c[1] + 0.1, c[2]], { n: 1, size: 0.62, color: '#e9e4d8' }); }
     if (is.water) { this.ringAt -= dt; if (this.ringAt < 0) { this.ringAt = 1.9 + (this.n++ % 4) * 0.7; fx.ring([-3.6 + ((this.n * 37) % 97) / 11, Y.water, -6.9 + ((this.n * 53) % 89) / 18], { size: 0.55, n: 2, quiet: true, color: '#ffffff' }); } }
