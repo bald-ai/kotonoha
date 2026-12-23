@@ -109,7 +109,7 @@ const F_BODY = /* glsl */ `
       paper = 1. - k.cover * (1. - exp(-3.2 * k.load));
     }
     // By night the paper glows a little, the ink never does: the sign stays readable.
-    base = mix(vec3(.055, .06, .075), base * (1. + 2.7 * uNight.x), paper); emit = .34 * vOwn * paper * uNight.x;
+    base = mix(vec3(.055, .06, .075), base * mix(vec3(1.), vec3(2.2, 1.75, 1.35), uNight.x), paper); emit = .34 * vOwn * paper * uNight.x;
   }
 }
 `;

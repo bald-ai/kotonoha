@@ -81,12 +81,14 @@ class Slot implements Target {
   readonly pos = new Vector3();
   readonly purpose = 'set' as const;
   readonly size: number;
+  /** The whole ring is the button, however big it is. */
+  readonly r: number;
   readonly cord = 0;
   readonly stand?: V2;
   readonly only?: readonly string[];
   sheet: Sheet | null = null;
   constructor(readonly ring: Ring, readonly at: Where, readonly n: number) {
-    this.id = ring.def.slots ? `ring:${ring.def.id}/${n}` : `ring:${ring.def.id}`; this.size = (ring.def.r ?? 0.42) * 1.35;
+    this.id = ring.def.slots ? `ring:${ring.def.id}/${n}` : `ring:${ring.def.id}`; this.size = (ring.def.r ?? 0.42) * 1.35; this.r = Math.max(0.55, (ring.def.r ?? 0.42) * 1.1);
     if (ring.def.stand) this.stand = ring.def.stand;
     if (ring.def.only) this.only = ring.def.only;
     whereTo(at, this.pos);

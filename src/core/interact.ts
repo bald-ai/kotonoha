@@ -27,7 +27,7 @@ export interface InteractDef {
   near?: number;
   /** Works from anywhere, without walking there. */
   remote?: boolean;
-  /** No ring of ink where it is used (close-ups). */
+  /** Close-ups, and writing that can only be read: no ring of ink where it is used, no gold line (the picture has room for 16 of those). */
   quiet?: boolean;
   /** Shown by the UI on hover. */
   label?: string;
@@ -35,8 +35,6 @@ export interface InteractDef {
   sign?: string;
   /** Only there while this is true. */
   when?: () => boolean;
-  /** Only for reading: it gets no gold line, the picture has room for 16 of those. */
-  quiet?: boolean;
   /** Wins over others that overlap on screen. Default 0. */
   priority?: number;
   use: () => void | Promise<void>;
