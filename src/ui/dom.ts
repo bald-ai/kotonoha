@@ -20,6 +20,11 @@ export const sentencesOf = (text: string): string[] => (text.match(/.*?[.!?…][
 export function sentences(text: string, cls = ''): HTMLSpanElement {
   const s = el('span', cls); sentencesOf(text).forEach((t, i) => { if (i) s.append(' '); const w = words(t); w.className = 'sent'; s.append(w); }); return s;
 }
+/** Like a verse: whole sentences, packed into lines of about `most` letters, so that the paper around them can be exactly as wide as the longest line. */
+export function verse(text: string, cls = '', most = 34): HTMLSpanElement {
+  const lines: string[] = []; for (const s of sentencesOf(text)) { const last = lines.length - 1; if (last >= 0 && lines[last].length + s.length < most) lines[last] += ` ${s}`; else lines.push(s); }
+  const box = el('span', cls); for (const l of lines) { const w = words(l); w.className = 'line'; box.append(w); } return box;
+}
 /** Japanese text, set in the pencil hand (shapes for learners). Goes through the blindfold table. */
 export function ja(text: string, cls = '', tag: 'span' | 'div' | 'b' = 'span'): HTMLElement { const e = el(tag, `ja ${cls}`.trim(), shownText(text)); e.lang = 'ja'; return e; }
 

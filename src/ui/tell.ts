@@ -6,7 +6,7 @@ import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '..
 import { str } from '../game/strings';
 import { inkGlyph } from './brush';
 import { readingTime, type Desk } from './desk';
-import { el, ja, leave, rem, sentences, sentencesOf, svg, words } from './dom';
+import { el, ja, leave, rem, sentencesOf, svg, verse, words } from './dom';
 import type { Pin } from './pins';
 import { verticalForm } from '../lang/kana';
 import { verbSign } from './learn';
@@ -83,7 +83,7 @@ export class Teller {
     // With a finger nobody clicks, and there are no keys. The story has words for that.
     const finger = this.desk.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches); if (finger && n.draw === 'keys') return;
     const text = finger && n.text === str('nud.walk') ? str('nud.walk.touch') : n.text, draw = finger && n.draw === 'click' ? 'hold' : n.draw;
-    const e = el('div', 'nudge paper s', el('i', 'shade')); if (draw) e.append(picture(draw)); e.append(sentences(text, 'nudge-text'));
+    const e = el('div', 'nudge paper s', el('i', 'shade')); if (draw) e.append(picture(draw)); e.append(verse(text, 'nudge-text'));
     this.nudged = e;
     if (n.at) this.nudgePin = this.desk.pins.add(e, n.at, { dy: -0.7 }); else { e.classList.add('free'); this.desk.play.append(e); }
     this.desk.show(e);

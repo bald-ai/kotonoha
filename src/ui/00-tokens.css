@@ -25,7 +25,7 @@ html{cursor:var(--cur-default,default)}
 .ja{font-family:var(--ja);font-weight:600;letter-spacing:.02em}
 .pencil{font-family:var(--pencil);font-weight:600;color:#4b4650}
 .it{font-style:italic}
-.sent{display:inline-block}
+.sent{display:inline-block} .line{display:block}
 .ink-glyph{display:inline-block;vertical-align:middle;pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* a phone held sideways: less room below, so the hand is smaller */
