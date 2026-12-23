@@ -137,7 +137,7 @@ const stages = new WeakMap<SceneCtx, Stage>();
 export function stage(ctx: SceneCtx, o: StageOptions = {}): Stage { let s = stages.get(ctx); if (!s) { s = new Stage(ctx, o); stages.set(ctx, s); } return s; }
 export const stageOf = (ctx: SceneCtx | null): Stage | null => (ctx ? (stages.get(ctx) ?? null) : null);
 
-const t1 = new Vector3(), t2 = new Vector3();
+const t1 = new Vector3(), t2 = new Vector3(), spot = { x: 0, y: 0 };
 
 export class Stage {
   readonly sheets: Sheets;
@@ -239,6 +239,9 @@ export class Stage {
     this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, priority: 0.2, when: () => t.active(), use: () => { this.touch(t); } });
     return t;
   }
+
+  /** Where something is on the screen, for the ear: -0.7 … 0.7. */
+  pan(at: Where): number { const c = this.ctx, p = whereTo(at, t1); return c.cam.project(p.x, p.y, p.z, spot) ? Math.max(-1, Math.min(1, (spot.x / c.app.width) * 2 - 1)) * 0.7 : 0; }
 
   // ───────────────────────────────────────── the hand
 

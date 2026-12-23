@@ -50,7 +50,7 @@ export class Market implements Pack {
 
   voice(id: FolkId): Voice {
     let v = this.voices.get(id);
-    if (!v) { const a = this.cast[id]; v = this.g.speaker({ id, name: NAMES[id] ?? id, folk: id === 'taro' ? 'lantern' : 'lantern', at: { pos: a.pos, lift: a.top + 0.22 }, pitch: PITCH[id] ?? 0, beat: (_n: number, sign: string) => audio.beat(sign, 0.55, this.pan(a.pos.x)) }); this.voices.set(id, v); }
+    if (!v) { const a = this.cast[id]; v = this.g.speaker({ id, name: NAMES[id] ?? id, folk: id === 'taro' ? 'lantern' : 'lantern', at: { pos: a.pos, lift: a.top + 0.22 }, pitch: PITCH[id] ?? 0 }); this.voices.set(id, v); }
     return v;
   }
   /** Where something is on the screen, for the ear. */
