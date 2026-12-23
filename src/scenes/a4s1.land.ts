@@ -42,9 +42,10 @@ export async function buildLand(ctx: SceneCtx, beds: Beds, mats: SeaMats, g: SGe
   const toWall = field((x, z) => near(WALL, x, z), 0.5), toRocks = field((x, z) => near(ROCKS, x, z), 0.5);
   for (let z = -6; z < 16; z += 0.35) { for (let x = -20; x < 20; x += 0.35) wear(x, z); await ctx.breathe(); } // the slow part, a row at a time
   const lo = new SGeo(11), t = lo.terrain(40, 21, 96, 52, (x, z) => land(x, z + 5), { kind: 'ground', line: 'thin', tint: (x, z) => [wear(x, z + 5), 0.8, 0.75] as Col }).move(0, 0, 5);
+  await ctx.breathe();
   for (let v = t.v0; v < t.v1; v++) { const x = lo.pos[v * 3], z = lo.pos[v * 3 + 2]; lo.col[v * 4 + 3] = 255 * clamp(0.45 + 0.55 * smoothstep(0.1, 1.5, toWall(x, z)) * smoothstep(0.1, 1.2, toRocks(x, z)), 0, 1); }
   lo.sea(t, { zone: 'place' });
-  const on = lo.terrain(48, 26, 110, 5, (x, z) => land(x, Math.min(15.5, z + 28.2)) - 0.02 * Math.max(0, z), { kind: 'ground', line: 'thin', id: lo.aux[t.v0 * 4 + 3], tint: (x) => [wear(x, 15.4), 0.8, 0.75] as Col }).move(0, 0, 28.2); lo.sea(on, { zone: 'place' });
+  const on = lo.terrain(48, 26, 110, 5, (x, z) => land(x, Math.min(15.5, z + 28.2)) - 0.02 * Math.max(0, z), { kind: 'ground', line: 'thin', id: lo.aux[t.v0 * 4 + 3], tint: (x) => [wear(x, 15.4), 0.8, 0.75] as Col }).move(0, 0, 28.2); lo.sea(on, { zone: 'place' }); await ctx.breathe();
   beds.solid(lo, { shadow: false });
   await ctx.breathe();
 
@@ -60,9 +61,11 @@ export async function buildLand(ctx: SceneCtx, beds: Beds, mats: SeaMats, g: SGe
   // ---- what lies on top: ledge, terrace, back of the western rocks
   const up = new SGeo(12), ledgeOut: V2[] = [...wall.map((p) => [p[0], p[2] - 0.02] as V2), [27, -14], [-9, -14]];
   const way = [[-8.2, -6.4], [-5.8, -6.6], [-2, -6.7], [1.2, -7.0], [5.2, -7.3]] as V2[];
+  const edge = wall.map((p) => [p[0], p[2]] as V2); // once, not for every cell
   const lt = up.terrain(38, 14, 84, 32, (x, z) => { const X = x + 9, Z = z - 7; return LEDGE + 0.07 * fbm2(X * 0.4, Z * 0.4, 2, 9) - 0.03 - 0.25 * smoothstep(0.9, 0.5, Math.abs(X + 4.5 + (Z + 5) * 0.16)); }, {
-    kind: 'ground', line: 'thin', keep: (x, z) => inPoly(ledgeOut, x + 9, z - 7) && near(wall.map((p) => [p[0], p[2]] as V2), x + 9, z - 7) > 0.12, tint: (x, z) => [Math.max(smoothstep(0.75, 0.3, near(way, x + 9, z - 7)), 0), 0.8, 0.75] as Col,
+    kind: 'ground', line: 'thin', keep: (x, z) => inPoly(ledgeOut, x + 9, z - 7) && near(edge, x + 9, z - 7) > 0.12, tint: (x, z) => [Math.max(smoothstep(0.75, 0.3, near(way, x + 9, z - 7)), 0), 0.8, 0.75] as Col,
   }).move(9, 0, -7);
+  await ctx.breathe();
   for (let v = lt.v0; v < lt.v1; v++) up.col[v * 4 + 3] = 255 * (0.5 + 0.5 * smoothstep(0.1, 1.0, near(MESA, up.pos[v * 3], up.pos[v * 3 + 2])));
   up.sea(lt, { zone: 'N' });
   // the brow of the ledge: a rim of turf that hangs over the rock
