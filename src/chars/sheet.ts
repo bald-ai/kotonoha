@@ -169,7 +169,7 @@ export class FoxSheet {
   pose(): void {
     const m = this.live ?? this.mesh, k = this.open <= 4 ? 0 : Math.min(1, this.open - 4), e = k * k * (3 - 2 * k), flat = this.yaw ?? this.turn - Math.PI / 2, w = this.width / this.net.width;
     let d = flat + Math.PI / 2 - this.turn; d = Math.atan2(Math.sin(d), Math.cos(d));
-    m.position.copy(this.pos); this.spin = m.rotation.y = this.turn + d * e - (Math.PI / 2) * e; m.scale.setScalar(this.scale + (w - this.scale) * e);
+    m.position.copy(this.pos); m.position.y += 0.014 * e; /* the open page lies on the ground, not in it */ this.spin = m.rotation.y = this.turn + d * e - (Math.PI / 2) * e; m.scale.setScalar(this.scale + (w - this.scale) * e);
     for (let i = 0; i < 3; i++) { const h = this.home[i], last = i === this.watch, o = i * 4, q = this.eyes; q[o] = h[0]; q[o + 1] = h[1]; q[o + 2] = h[2]; q[o + 3] = i === 2 ? 1 - Math.min(1, Math.max(0, (this.open - 1.05) / 0.6)) : last ? this.eye : (1 - Math.min(1, Math.max(0, this.open - 2.3) / 0.6)) * this.eye; if (last && e > 0) { q[o] += (this.comma[0] - q[o]) * e; q[o + 1] += (this.comma[1] - q[o + 1]) * e; q[o + 3] *= 1 - 0.72 * e; } this.axes[o + 2] = i === 2 ? 0 : 1 - Math.min(1, k * 3); }
     const wet = Math.min(1, Math.max(0, (2.2 - this.open) / 1.5)); this.sheet.z = this.tip * wet * wet * (3 - 2 * wet);
     this.last.value.set(k, this.open); if (this.open === this.shown.x) return; this.shown.x = this.open;

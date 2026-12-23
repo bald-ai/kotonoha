@@ -28,7 +28,7 @@ export class Paws {
   clear(): void { this.how.value.fill(0); this.i = 0; }
 }
 
-const BED_VERT = /* glsl */ `precision highp float; in vec2 corner; in float iId; uniform mat4 viewMatrix, projectionMatrix; uniform vec4 uBed, uBed2; out vec2 vP; void main() { vP = corner; vec3 w = uBed.xyz + vec3(corner.x * uBed2.x, .011, corner.y * uBed2.y); vec4 v = viewMatrix * vec4(w, 1.); gl_Position = uBed.w < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * vec4(v.xyz * .997, 1.); }`;
+const BED_VERT = /* glsl */ `precision highp float; in vec2 corner; in float iId; uniform mat4 viewMatrix, projectionMatrix; uniform vec4 uBed, uBed2; out vec2 vP; void main() { vP = corner; vec3 w = uBed.xyz + vec3(corner.x * uBed2.x, .005, corner.y * uBed2.y); vec4 v = viewMatrix * vec4(w, 1.); gl_Position = uBed.w < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * vec4(v.xyz * .9995, 1.); }`;
 const BED_FRAG = /* glsl */ `precision highp float; in vec2 vP; uniform sampler2D uNoise; uniform vec4 uBed, uTone; layout(location = 0) out vec4 o;
 void main() { vec2 p = vP * (1. + .12 * (texture(uNoise, vP * .16 + .3).r - .5)); float r = length(p), wall = smoothstep(1., .78, r) * smoothstep(.30, .95, r), side = dot(normalize(p + 1e-4), normalize(vec2(-.55, -.83)));
   float dark = wall * smoothstep(-.35, .9, side) * .95 + smoothstep(.92, .2, r) * .20, lit = wall * smoothstep(.1, .95, -side) * .55; vec3 c = mix(uTone.rgb, vec3(.70, .78, 1.), lit / max(lit + dark, .001)); float a = (dark + lit) * uBed.w; if (a < .01) discard; o = vec4(c * a, a); }`;
