@@ -44,10 +44,11 @@ export class Touch {
   private update(dt: number): void {
     this.t += dt;
     if (this.px >= 0 && dt > 0) { const v = Math.hypot(this.x - this.px, this.y - this.py) / dt; this.speed += (v - this.speed) * (1 - Math.exp(-dt / 0.15)); } this.px = this.x; this.py = this.y;
-    const o = !!this.spot && this.inside(this.x, this.y); if (o !== this.over) { this.over = o; this.spot?.near?.(o); }
+    // the place is looked for again when the hand moves, and now and then because the thing may have moved
+    const s = this.spot; let o = this.over; if (!s) o = false; else if (this.x !== this.lx || this.y !== this.ly || (++this.n & 7) === 0) { this.lx = this.x; this.ly = this.y; o = this.inside(this.x, this.y); } if (o !== this.over) { this.over = o; s?.near?.(o); }
     this.paint(this.cursor || (o || this.any ? 'touch' : ''));
   }
-  private painted = '';
+  private painted = ''; private lx = -2; private ly = -2; private n = 0;
   private paint(c: string): void { if (c === this.painted) return; const l = this.ctx.app.canvas.classList; if (this.painted) l.remove(`fin-${this.painted}`); if (c) l.add(`fin-${c}`); this.painted = c; }
 }
 export const xyz = (v: Vector3): V3 => [v.x, v.y, v.z];
