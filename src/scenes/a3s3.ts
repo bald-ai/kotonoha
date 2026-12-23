@@ -20,7 +20,7 @@ import { Sounds } from './a3s3.sounds';
 import { Sources } from './a3s3.sources';
 import { land, yard } from './a3s3.yard';
 
-export const NIGHT = { ...MOODS.snowNight, skyLow: '#33457c', skyHigh: '#0f1738', fog: '#3b4d80', fogNear: 20, fogFar: 90, mist: 0.6, mistTop: -1.5, wind: 0, snowfall: 0.16, sunYaw: -58, sunPitch: 33, disc: 0, horizon: 0.47 };
+export const NIGHT = { ...MOODS.snowNight, skyLow: '#33457c', skyHigh: '#0f1738', fog: '#3b4d80', light: '#90a4cf', shade: '#33436f', fogNear: 20, fogFar: 90, mist: 0.6, mistTop: -1.5, wind: 0, snowfall: 0.16, sunYaw: -58, sunPitch: 33, disc: 0, horizon: 0.47 };
 interface Here { p: Parts; play: Play; mend: Mend }
 const here = new WeakMap<SceneCtx, Here>();
 

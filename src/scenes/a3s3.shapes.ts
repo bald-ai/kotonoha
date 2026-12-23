@@ -14,14 +14,14 @@ import { footWidth, SAMPLES, STRIDE } from '../ink/shape';
 import { Geo, type Brush, type Part, type V2, type V3 } from '../kit/geo';
 import { perStage } from '../kit/shine';
 
-/** The outline of each stroke of a sign, y up, in a square of 1 with its middle at the origin. `cuts`: borders between the pieces of a stroke, 0..1 along it. */
-export function strokesOf(char: string, weight = 1, step = 7): { side: V2[][]; mid: V2[] }[] {
+/** The outline of each stroke of a sign, y up, in a square of 1 with its middle at the origin. `even`: half width of a chisel instead of a brush, for things made of wood. `cuts`: borders between the pieces of a stroke, 0..1 along it. */
+export function strokesOf(char: string, weight = 1, step = 7, even = 0): { side: V2[][]; mid: V2[] }[] {
   const s = shapeGlyph(glyph(char), { weight, thirst: 0, seed: 3 }), out: { side: V2[][]; mid: V2[] }[] = [];
   for (let k = 0; k < s.strokes; k++) {
     const at = (i: number): [number, number, number] => { const o = (k * SAMPLES + Math.max(0, Math.min(SAMPLES - 1, i))) * STRIDE; return [s.data[o] - 0.5, 0.5 - s.data[o + 1], s.data[o + 2]]; }, L: V2[] = [], R: V2[] = [], mid: V2[] = [];
     for (let i = 0; i < SAMPLES; i += step) {
       const j = SAMPLES - 1 - i < step ? SAMPLES - 1 : i, a = at(j - 3), b = at(j + 3), p = at(j); let tx = b[0] - a[0], ty = b[1] - a[1]; const l = Math.sqrt(tx * tx + ty * ty) || 1; tx /= l; ty /= l;
-      const w = Math.max(0.020, p[2] * footWidth(tx, -ty)), e = j === 0 ? -0.35 * w : j === SAMPLES - 1 ? 0.35 * w : 0, x = p[0] + tx * e, y = p[1] + ty * e;
+      const u = j / (SAMPLES - 1), w = even ? even * (1 - 0.22 * u * u) : Math.max(0.020, p[2] * footWidth(tx, -ty)), e = j === 0 ? -0.35 * w : j === SAMPLES - 1 ? 0.35 * w : 0, x = p[0] + tx * e, y = p[1] + ty * e;
       L.push([x - ty * w, y + tx * w]); R.push([x + ty * w, y - tx * w]); mid.push([x, y]); if (j === SAMPLES - 1) break;
     }
     out.push({ side: [L, R], mid });
@@ -29,14 +29,14 @@ export function strokesOf(char: string, weight = 1, step = 7): { side: V2[][]; m
   return out;
 }
 /** A sign as solid strokes, 1 high, standing around the origin. */
-export function solid(g: Geo, char: string, o: Brush & { depth?: number; weight?: number; bevel?: number; step?: number } = {}): Part {
-  const d = o.depth ?? 0.2, all = strokesOf(char, o.weight ?? 1.25, o.step ?? 7);
+export function solid(g: Geo, char: string, o: Brush & { depth?: number; even?: number; bevel?: number; step?: number } = {}): Part {
+  const d = o.depth ?? 0.2, all = strokesOf(char, 1, o.step ?? 7, o.even ?? 0.072);
   return g.group(() => { all.forEach((s, i) => { g.plate([...s.side[0], ...[...s.side[1]].reverse()], d + i * 0.006, { bevel: o.bevel ?? 0.026, crease: 50 }); }); }, { ...o, oneId: true });
 }
 
 /** Colours: the wood, and which half of it glows. Red is the heart's alone. */
 export const TINT = {
-  ワン: [0.95, 0.50, 0.14], ゴロ: [0.66, 0.40, 0.21], グル: [0.17, 0.62, 0.60], キラ: [0.99, 0.84, 0.44], ドキ: [0.86, 0.09, 0.08],
+  ワン: [1.0, 0.47, 0.07], ゴロ: [0.60, 0.35, 0.15], グル: [0.12, 0.62, 0.62], キラ: [1.0, 0.86, 0.40], ドキ: [0.90, 0.06, 0.06],
   ガタ: [0.52, 0.60, 0.72], ピカ: [1.0, 0.93, 0.66], シン: [0.93, 0.96, 1.0],
 } satisfies Record<string, V3>;
 export type Sound = keyof typeof TINT;
@@ -46,8 +46,8 @@ const SIGNS = 'ワンゴログルキラドガタピカシッ';
 const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(0, 0, 0, 'YXZ'), p = new Vector3(), s3 = new Vector3();
 const FRAG = /* glsl */ `
 { float V = abs(dot(N, normalize(uEye - W))), face = smoothstep(.55, .95, abs(vF)), grain = textureLod(uPaperT, vec2(vUv.y * .9 + vT.r, vUv.x * .23 + vT.g * 3.), 1.).a;
-  vec3 wood = vT.rgb * (.80 + .20 * grain) * mix(.62, 1.04, face); wood = mix(wood, vec3(1., .97, .88), .16 * face * V);
-  C = uNight.x < .02 ? wood : mix(C * vT.rgb, shine(wood, N, W), vT.a); tone *= mix(1., .35, vT.a); tone = max(tone, (1. - face) * .28); lum = 0.; }`;
+  vec3 wood = vT.rgb * (.86 + .20 * grain) * mix(.55, 1.12, face); wood = mix(wood, vec3(1., .97, .88), .14 * face * V);
+  C = uNight.x < .02 ? wood : mix(C * vT.rgb, shine(wood, N, W), vT.a); tone *= mix(.8, .18, vT.a); tone = max(tone, (1. - face) * .22); lum = 0.; }`;
 
 export class Letters {
   private readonly glyphs = new Map<string, { mesh: InstancedMesh; tint: InstancedBufferAttribute; n: number; was: number }>();
@@ -57,7 +57,7 @@ export class Letters {
     const { ctx, capacity } = this, mat: RawShaderMaterial = ctx.own(perStage(worldMaterial({ inst: true, head: '//WOOD', vert: 'vT = iTint; vF = normal.z;', frag: FRAG }), '//WOOD', 'in vec4 iTint; out vec4 vT; out float vF;', 'in vec4 vT; in float vF;'));
     void U;
     for (const c of SIGNS) {
-      const g = new Geo(300); g.paint({ word: 63, color: '#ffffff', kind: 'matte', line: 'bold' }); solid(g, c, { depth: 0.24, weight: c === 'ッ' ? 1.5 : 1.3 });
+      const g = new Geo(300); g.paint({ word: 63, color: '#ffffff', kind: 'matte', line: 'bold' }); solid(g, c, { depth: 0.26, even: 'ガゴグド'.includes(c) ? 0.074 : c === 'ッ' ? 0.095 : 0.088 });
       const mesh = ctx.instances(g, Array.from({ length: capacity }, () => ({ at: [0, -60, 0] as V3 })), { shadow: false, material: mat }); mesh.frustumCulled = false; mesh.boundingSphere = new Sphere(new Vector3(), 1e4); mesh.count = 0; mesh.visible = false;
       const tint = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4); mesh.geometry.setAttribute('iTint', tint); this.glyphs.set(c, { mesh, tint, n: 0, was: 0 }); await ctx.breathe();
     }

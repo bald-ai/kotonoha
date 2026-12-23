@@ -10,6 +10,7 @@ import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import { fx } from '../fx';
 import type { V3 } from '../kit/geo';
+import type { Courier } from '../chars';
 import type { Karel, Socket, Sound as Four } from '../chars/karel';
 import type { Machine } from './a3s3.machine';
 import { layout, TINT, type Letters, type Sound } from './a3s3.shapes';
@@ -45,8 +46,8 @@ export class Sounds {
   /** A free word at a place. */
   make(s: S, two: boolean, at: V3 | Vector3, size = 0.3): Word { const w = this.words.find((x) => x.state === 'off') ?? this.words[0]; w.s = s; w.two = two; w.state = 'air'; w.slot = null; if (at instanceof Vector3) w.pos.copy(at); else w.pos.set(at[0], at[1], at[2]); w.size = size; w.roll = w.lean = w.plug = w.shake = w.squash = w.t = 0; w.hook = 1; w.glow = 1; w.yaw = 0; return w; }
   free(w: Word | null): void { if (!w) return; w.state = 'off'; if (this.held === w) this.held = null; }
-  /** Where a held word floats: in front of her, between her arms. */
-  place(out: Vector3): Vector3 { const h = this.ctx.player; return out.set(h.pos.x + Math.sin(h.yaw) * 0.34, h.pos.y + h.air + 0.72, h.pos.z + Math.cos(h.yaw) * 0.34 + 0.12); }
+  /** Where a held word is: over her head, on both hands, so that it can always be read. */
+  place(out: Vector3): Vector3 { const h = this.ctx.player; return out.set(h.pos.x, h.pos.y + h.air + 1.36, h.pos.z + 0.06); }
   /** Flies in an arc. `to` may move. */
   async go(w: Word, to: () => Vector3, o: { seconds?: number; up?: number; size?: number; spin?: number } = {}): Promise<void> {
     w.state = 'air'; const a = w.pos.clone(), s0 = w.size, s1 = o.size ?? s0, r0 = w.roll, p0 = w.plug, up = o.up ?? 0.9; w.shake = 0;
@@ -55,19 +56,19 @@ export class Sounds {
   }
   /** Into her arms. What she holds already decides what happens: the same single sound = they catch each other; anything else gets knocked out. */
   async catch(w: Word): Promise<'held' | 'joined' | 'swapped'> {
-    const h = this.held; await this.go(w, () => this.place(v), { seconds: 0.55, size: 0.30, up: 0.8 });
+    const h = this.held; await this.go(w, () => this.place(v), { seconds: 0.55, size: 0.32, up: 0.8 });
     if (h && this.held === h && h.s === w.s && !h.two && !w.two) { await this.join(h, w); return 'joined'; }
     if (h && this.held === h) { audio.sfx('boing'); audio.sfx('tok', { pitch: -4 }); this.held = null; void this.drop(h); }
     this.take(w); audio.sfx('tok', { gain: 0.6 }); return h ? 'swapped' : 'held';
   }
-  take(w: Word): void { this.held = w; w.state = 'hand'; w.t = 0; w.squash = 0.6; (this.ctx.player as unknown as { settle(p: string): void }).settle('carry'); }
-  let(): Word | null { const h = this.held; this.held = null; if (h) h.state = 'air'; (this.ctx.player as unknown as { settle(p: string): void }).settle('stand'); return h; }
+  take(w: Word): void { this.held = w; w.state = 'hand'; w.t = 0; w.squash = 0.6; const h = this.ctx.player as Courier; h.span = 0.27; h.settle('aloft'); }
+  let(): Word | null { const h = this.held; this.held = null; if (h) h.state = 'air'; const p = this.ctx.player as Courier; p.span = 0.085; if (p.base === 'aloft') p.settle('stand'); return h; }
   /** The two hooks reach for each other. */
   private async join(a: Word, b: Word): Promise<void> {
     a.state = b.state = 'air'; this.held = null; const c = this.ctx, m = this.place(new Vector3()), d = 0.42;
-    void c.tween(0.22, (k) => { const u = d * k; a.pos.set(m.x - u * 1.3, m.y + 0.42, m.z + 0.1); b.pos.set(m.x + u * 1.3, m.y + 0.42, m.z + 0.1); }); await c.wait(0.34); a.shake = b.shake = 1; audio.sfx('buzz', { gain: 0.25, pitch: 7 }); await c.wait(0.28); a.shake = b.shake = 0;
+    void c.tween(0.22, (k) => { const u = d * k; a.pos.set(m.x - u * 1.3, m.y + 0.10, m.z + 0.1); b.pos.set(m.x + u * 1.3, m.y + 0.10, m.z + 0.1); }); await c.wait(0.34); a.shake = b.shake = 1; audio.sfx('buzz', { gain: 0.25, pitch: 7 }); await c.wait(0.28); a.shake = b.shake = 0;
     await c.tween(0.13, (k) => { const u = d * 1.3 * (1 - k * k) + 0.02; a.pos.x = m.x - u; b.pos.x = m.x + u; a.hook = b.hook = 1 - k; }, ease.linear);
-    audio.sfx('tok', { gain: 1 }); audio.sfx('fuse', { gain: 0.6 }); fx.sparkle([m.x, m.y + 0.42, m.z + 0.3], { size: 0.8, quiet: true }); c.cam.shake(0.03, 0.15); this.free(b); a.two = true; a.pos.set(m.x, m.y + 0.42, m.z + 0.1); a.squash = 1; await c.wait(0.25); await c.tween(0.3, (k) => { const p = this.place(v); a.pos.lerp(p, k); }); this.take(a);
+    audio.sfx('tok', { gain: 1 }); audio.sfx('fuse', { gain: 0.6 }); fx.sparkle([m.x, m.y + 0.10, m.z + 0.3], { size: 0.8, quiet: true }); c.cam.shake(0.03, 0.15); this.free(b); a.two = true; a.pos.set(m.x, m.y + 0.10, m.z + 0.1); a.squash = 1; await c.wait(0.25); await c.tween(0.3, (k) => { const p = this.place(v); a.pos.lerp(p, k); }); this.take(a);
   }
   /** Knocked away, or not wanted any more: a hop, a dent in the snow, and it is gone. */
   async drop(w: Word, dir = Math.random() < 0.5 ? -1 : 1): Promise<void> {
@@ -80,13 +81,13 @@ export class Sounds {
 
   /** Into a socket. A single one happens once and comes back to her; a double one stays. Resolves with what was there before, or for a single one when it is over. */
   async insert(where: Where, w: Word): Promise<void> {
-    const old = this.plug[where], to = this.m.at[where]; await this.go(w, () => v.copy(to).add(w3.set(0, 0, 0.12)), { seconds: 0.6, size: where === '心' ? 0.20 : 0.165, up: 0.7 }); if (old) { this.plug[where] = null; this.quiet(where); void this.drop(old); }
+    const old = this.plug[where], to = this.m.at[where]; await this.go(w, () => v.copy(to).add(w3.set(0, 0, 0.12)), { seconds: 0.6, size: where === '心' ? 0.20 : 0.215, up: 0.7 }); if (old) { this.plug[where] = null; this.quiet(where); void this.drop(old); }
     w.state = 'plug'; w.slot = where; w.squash = 1; this.plug[where] = w; audio.sfx('screw', { gain: 0.6 }); audio.sfx('tok', { pitch: -7, gain: 0.8 }); this.clock[where] = 0;
   }
   /** Out of a socket again, into nothing. */
   out(where: Where): Word | null { const w = this.plug[where]; if (!w) return null; this.plug[where] = null; w.slot = null; w.state = 'air'; this.quiet(where); return w; }
   /** Sits there already (after a reload). */
-  set(where: Where, s: S): void { const w = this.make(s, true, this.m.at[where], where === '心' ? 0.2 : 0.165); w.state = 'plug'; w.slot = where; w.plug = 1; this.plug[where] = w; this.clock[where] = 0; }
+  set(where: Where, s: S): void { const w = this.make(s, true, this.m.at[where], where === '心' ? 0.2 : 0.215); w.state = 'plug'; w.slot = where; w.plug = 1; this.plug[where] = w; this.clock[where] = 0; }
   private quiet(where: Where): void { for (const f of this.fly) if (f.on && f.of === where && f.life > 90) { f.life = f.t + 0.3; } }
 
   // ───────────────────────────────────────── what flies
@@ -140,7 +141,7 @@ export class Sounds {
   readonly ray = new Vector3(1, 0, 0);
   private set1(w: Word, c: string, o: [number, number, number], rot: Quaternion, s1: number, i: number, run: boolean): void {
     let x = o[0] * w.size, y = o[1] * w.size; if (w.shake > 0) { x += Math.sin(w.t * 71 + i) * 0.018 * w.shake; y += Math.cos(w.t * 63 + i * 2) * 0.014 * w.shake; } if (run) y += Math.max(0, Math.sin(w.t * 13 - i * 1.4)) * 0.03; else if (w.state === 'hand') y += Math.sin(w.t * 3.2 - i * 0.7) * 0.018;
-    v.set(x * (1 + s1), y * (1 - s1), w.state === 'plug' ? 0.05 : 0).applyQuaternion(rot).add(w.pos); this.L.putQ(c, v.x, v.y, v.z, rot, w.size * o[2] * (1 + s1), w.size * o[2] * (1 - s1), TINT[w.s], w.glow);
+    v.set(x * (1 + s1), y * (1 - s1), w.state === 'plug' ? 0.09 : 0).applyQuaternion(rot).add(w.pos); this.L.putQ(c, v.x, v.y, v.z, rot, w.size * o[2] * (1 + s1), w.size * o[2] * (1 - s1), TINT[w.s], w.glow);
   }
 }
 const q2 = new Quaternion(), X = new Vector3(1, 0, 0);

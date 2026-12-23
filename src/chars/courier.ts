@@ -130,7 +130,7 @@ function model(look: CourierLook, dark: boolean): Geo {
 const BLANK = 'if (kind != 11) { float rim = 1. - abs(dot(N, normalize(uEye - W))); tone = 1. - (1. - ink * .16) * (1. - wash) * (1. - extra) * (1. - .17 * smoothstep(.40, .90, rim)); }';      // and a breath of grey where she turns away from us: round, not cut out
 
 /** Everything she can do. Poses without an end can be settled into. */
-export type CourierAct = 'stand' | 'sit' | 'holdOut' | 'carry' | 'sleep' | 'look' | 'shiver' | 'tug' | 'pat' | 'bow' | 'reach' | 'hang' | 'write' | 'surprise' | 'delight' | 'hug' | 'give' | 'shy' | 'sad' | 'wave' | 'knock' | 'mitten' | 'nod' | 'shake' | 'think' | 'peek' | 'stumble'
+export type CourierAct = 'stand' | 'sit' | 'holdOut' | 'carry' | 'aloft' | 'sleep' | 'look' | 'shiver' | 'tug' | 'pat' | 'bow' | 'reach' | 'hang' | 'write' | 'surprise' | 'delight' | 'hug' | 'give' | 'shy' | 'sad' | 'wave' | 'knock' | 'mitten' | 'nod' | 'shake' | 'think' | 'peek' | 'stumble'
   | 'read' | 'upside' | 'show' | 'lookup' | 'grab' | 'slapped' | 'empty' | 'warm' | 'hands' | 'point' | 'check' | 'take' | 'around' | 'boot' | 'plough' | 'breath' | 'palm';
 export type Headwear = 'hat' | 'back' | 'hood' | 'none';
 
@@ -245,6 +245,8 @@ export class Courier extends Performer<J, CourierAct> {
     // perhaps it is the wrong way up. The page is at PI when it is over
     upside: { d: 2.3, begin: (p) => { p.twist = 0; }, f: (p, t) => { const a = ramp(t, 0.35, 0.85), b = ramp(t, 1.15, 1.65), r = bump(t, 0.85, 1.15); p.twist = (a + b) * Math.PI * 0.5; p.grip(0, 0.545, 0.255 + 0.02 * r, 1, (a * (1 - ramp(t, 0.9, 1.1)) + (b - 1) * ramp(t, 0.9, 1.1) * (1 - ramp(t, 1.65, 1.7))) * Math.PI * 0.42); p.g.head.rx = 0.30; p.g.head.rz = 0.34 * ramp(t, 0.5, 0.9) * (1 - ramp(t, 1.9, 2.2)); p.g.eyes.sy = 1 - 0.3 * hold(t, 1.7, 1.8, 2.1, 2.3); p.mouth(0.7); }, k: 1.4, eyes: false },
     // holds it up against the light
+    // something wide and light over her head, on both hands: words of wood (III-3)
+    aloft: { d: 0, f: (p, t) => { const b = wave(t, 0.4); p.grip(0, 1.215 + b * 0.008, 0.06, 1, 0, 1.75); p.g.head.rx = -0.05 + b * 0.01; p.g.chest.rx = -0.04; p.mouth(1); }, walk: true },
     show: { d: 0, f: (p, t) => { const b = wave(t, 0.3); p.grip(0, 0.985 + b * 0.004, 0.215, 1, 0, 1.55); p.g.head.rx = -0.24; p.g.chest.rx = -0.05; p.g.hips.y = 0.018; p.g.bootL.rx = p.g.bootR.rx = 0.22; p.mouth(0.9); }, eyes: false },
     // the head goes back and back: how high is that?
     lookup: { d: 0, f: (p, t) => { const b = wave(t, 0.22); p.both(0.02, 0.05, 0.12); p.g.head.rx = -0.52 + b * 0.01; p.g.head.z = -0.012; p.g.chest.rx = -0.10; p.g.hat.rx = 0.12; p.g.eyes.y = 0.004; p.mouth(0, 0.62); }, k: 0.42, eyes: false },
