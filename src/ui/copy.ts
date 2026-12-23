@@ -18,7 +18,7 @@ const text = (n: Node): string => (n instanceof Element ? n.outerHTML : n.nodeTy
 export function personalFile(g: Gift): string {
   const code = [...document.scripts].find((s) => !s.id && !s.src && (s.textContent?.length ?? 0) > 1000);
   if (!code) throw new Error('the game cannot find its own code');
-  return `<!DOCTYPE html>\n<html lang="en">\n<head>${HEAD.map(text).join('')}</head>\n<body>\n<canvas id="view" tabindex="0"></canvas>\n${WAIT}\n<div id="ui"></div>\n<script id="gift" type="application/json">${giftJson(g)}</script>\n<script>${code.textContent}</script>\n</body>\n</html>\n`;
+  return `<!DOCTYPE html>\n<html lang="en" translate="no" class="notranslate">\n<head>${HEAD.map(text).join('')}</head>\n<body>\n<canvas id="view" tabindex="0"></canvas>\n${WAIT}\n<div id="ui"></div>\n<script id="gift" type="application/json">${giftJson(g)}</script>\n<script>${code.textContent}</script>\n</body>\n</html>\n`;
 }
 /** Inside another page (a preview, a sandbox) the browser will not hand out files. */
 export const canGiveFile = (): boolean => { try { return window.self === window.top; } catch { return false; } };

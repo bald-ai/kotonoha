@@ -7,6 +7,9 @@
  *   const w = new InkWriter(ctx, '言', x, y, size); w.to(0.4) // half written; only draws what is new
  *
  * Drawing happens once per picture, never per frame.
+ *
+ * All these canvases ask for `willReadFrequently`: then they live in main memory. When the graphics card is reset (a laptop wakes up, a driver starts
+ * again) the browser gives the big picture back and empties every 2D canvas on the card: the leaves, the notebook and the pause button stood there blank.
  */
 import { glyph, hasGlyph, shapeGlyph, type InkShape } from '../ink';
 import { FOOT_ANGLE, FOOT_RATIO, SAMPLES, STRIDE, hash } from '../ink/shape';
@@ -91,7 +94,7 @@ let pad: HTMLCanvasElement | null = null;
 function sheet(px: number): CanvasRenderingContext2D {
   pad ??= document.createElement('canvas');
   const n = Math.ceil(px * 1.3); if (pad.width < n) { pad.width = n; pad.height = n; }
-  const c = pad.getContext('2d')!; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pad.width, pad.height); return c;
+  const c = pad.getContext('2d', { willReadFrequently: true })!; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pad.width, pad.height); return c;
 }
 
 /** Every sign of the game, and our own small drawings, which have private names from U+E000 (src/game/doodles.ts). */
@@ -149,14 +152,14 @@ export function inkGlyph(char: string, size: number, o: BrushOptions = {}): HTML
   let pic = pictures.get(key);
   if (!pic) {
     pic = document.createElement('canvas'); pic.width = pic.height = Math.ceil(px * 1.24);
-    const c = pic.getContext('2d')!;
+    const c = pic.getContext('2d', { willReadFrequently: true })!;
     if (!drawInk(c, char, px * 0.12, px * 0.12, px, o)) { c.fillStyle = o.color ?? SUMI; c.font = `600 ${px * 0.94}px Klee, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(char, px * 0.62, px * 0.64); }
     if (pictures.size > 260) pictures.delete(pictures.keys().next().value!);
     pictures.set(key, pic);
   }
   const e = document.createElement('canvas'); e.width = e.height = pic.width; e.className = 'ink-glyph';
   e.style.width = e.style.height = `${size * 1.24}px`; e.style.margin = `${-size * 0.12}px`;
-  e.getContext('2d')!.drawImage(pic, 0, 0);
+  e.getContext('2d', { willReadFrequently: true })!.drawImage(pic, 0, 0);
   e.setAttribute('role', 'img'); e.setAttribute('aria-label', char); e.lang = 'ja';
   return e;
 }

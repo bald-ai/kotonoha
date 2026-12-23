@@ -54,7 +54,7 @@ export class LetterPage {
 /** The back of the page: his words, by hand or typed, or one red paw print. */
 export function letterBack(g: Gift, width: number): HTMLElement {
   const page = el('div', 'lt lt-back'), sheet = el('div', 'lt-sheet paper l', el('i', 'shade')); page.append(sheet);
-  if (g.drawing.length) { const h = Math.max(0.3, noteHeight(g.drawing) + 0.04), k = Math.min(3, Math.max(1, devicePixelRatio || 1)), c = el('canvas', 'lt-note'); c.width = Math.round(width * k); c.height = Math.round(width * h * k); c.style.width = `${width}px`; c.style.height = `${width * h}px`; drawNote(c.getContext('2d')!, g.drawing, 0, 0, width * k); sheet.append(c); }
+  if (g.drawing.length) { const h = Math.max(0.3, noteHeight(g.drawing) + 0.04), k = Math.min(3, Math.max(1, devicePixelRatio || 1)), c = el('canvas', 'lt-note'); c.width = Math.round(width * k); c.height = Math.round(width * h * k); c.style.width = `${width}px`; c.style.height = `${width * h}px`; drawNote(c.getContext('2d', { willReadFrequently: true })!, g.drawing, 0, 0, width * k); sheet.append(c); }
   if (g.note) sheet.append(el('p', 'lt-typed pencil', words(g.note)));
   if (!g.drawing.length && !g.note) sheet.append(svg('0 0 100 100', '<path class="paw" d="M50 47c14 0 27 13 27 26 0 9-7 13-15 11-5-1-8-2-12-2s-7 1-12 2c-8 2-15-2-15-11 0-13 13-26 27-26zM22 33c6-1 11 5 12 12s-2 13-8 13-12-6-12-13 3-11 8-12zM40 14c7-1 11 6 11 14s-4 14-10 14-10-6-10-14 4-13 9-14zM60 14c-7-1-11 6-11 14s4 14 10 14 10-6 10-14-4-13-9-14zM78 33c-6-1-11 5-12 12s2 13 8 13 12-6 12-13-3-11-8-12z"/>', 'lt-paw'));
   return page;

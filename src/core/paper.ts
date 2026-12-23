@@ -64,7 +64,7 @@ void main() {
 /** Kozo fibres, drawn with the canvas: long thin curves that wrap around the edges. */
 function fibres(size: number, r: Rng): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, size, size); g.lineCap = 'round';
+  const g = c.getContext('2d', { willReadFrequently: true })!; g.fillStyle = '#000'; g.fillRect(0, 0, size, size); g.lineCap = 'round';
   // Eight strengths, one path each: a few big strokes are much cheaper than thousands of small ones.
   for (let k = 0; k < 8; k++) {
     g.strokeStyle = `rgba(255,255,255,${0.07 + (k / 7) ** 2 * 0.45})`; g.lineWidth = (0.5 + ((k * 3) % 8) / 7) * (size / 1024) * 1.2; g.beginPath();

@@ -202,7 +202,7 @@ export class Play {
     tube.out = tube.droop = 1; g.mark('wilted'); this.wetNow(); this.hands = true; this.busy = false;
   }
   /** Now it only wants two drops. After a while the river sees to it. */
-  private wetNow(): void { const { ctx } = this; this.wet = true; this.g.nudge('nud.rain', { draw: 'click', at: { pos: this.sounds.at[0] }, until: () => !this.wet, after: 5 }); let n = 0; const stop = ctx.every(4.5, () => { if (!this.wet) { stop(); return; } n++; this.tube.bump(0.03 + n * 0.012); audio.sfx('creak', { gain: 0.4 }); this.water.ring(AT.raft[0] + 2.6, AT.raft[2] + 2.0, 0.9); audio.sfx('plip', { delay: 0.2, gain: 0.5 }); void this.frogs[n % 3].play('shake'); if (n === 2 || n === 4) void this.says.frogs.say({ text: 'び！', romaji: 'bi!' }, { now: true, hold: 0.8 }); if (n >= 5) void this.twoDrops(); }); }
+  private wetNow(): void { const { ctx } = this; this.wet = true; this.g.nudge('nud.rain', { draw: 'click', seconds: 12, at: { pos: this.sounds.at[0] }, until: () => !this.wet, after: 5 }); let n = 0; const stop = ctx.every(4.5, () => { if (!this.wet) { stop(); return; } n++; this.tube.bump(0.03 + n * 0.012); audio.sfx('creak', { gain: 0.4 }); this.water.ring(AT.raft[0] + 2.6, AT.raft[2] + 2.0, 0.9); audio.sfx('plip', { delay: 0.2, gain: 0.5 }); void this.frogs[n % 3].play('shake'); if (n === 2 || n === 4) void this.says.frogs.say({ text: 'び！', romaji: 'bi!' }, { now: true, hold: 0.8 }); if (n >= 5) void this.twoDrops(); }); }
   private async twoDrops(): Promise<void> {
     const { ctx, g, sounds: S, tube } = this; if (!this.wet) return; this.wet = false; this.hands = false; this.busy = true; const x = AT.tube[0] + KX[2] + 0.13, y = DECK + 1.12 + 0.16, z = AT.tube[2] + 0.9;
     await ctx.cutscene(async () => {

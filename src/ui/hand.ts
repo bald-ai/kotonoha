@@ -155,7 +155,7 @@ export class Hand {
     const d = this.desk;
     host.classList.add('melting');
     const px = rem() * 6.2, k = Math.min(3, Math.max(1, devicePixelRatio || 1)), c = el('canvas', 'fuse-ink'); c.width = Math.round(px * 2.6 * k); c.height = Math.round(px * 1.5 * k); c.style.width = `${px * 2.6}px`; c.style.height = `${px * 1.5}px`; host.append(c);
-    const g = c.getContext('2d')!; d.sfx('fuse');
+    const g = c.getContext('2d', { willReadFrequently: true })!; d.sfx('fuse');
     if ([...parts, result].every((x) => [...x].length === 1 && hasGlyph(x)) && !settings.calm) {
       const m = new FuseMotion(planFuse(parts, result), { thirst: 0.2 }); let t = 0;
       const draw = () => { g.clearRect(0, 0, c.width, c.height); drawSamples(g, m.shape.data, m.shape.strokes, px * 0.8 * k, px * 0.25 * k, px * k, '#241f26'); };
@@ -366,4 +366,4 @@ export function flyLeaf(desk: Desk, face: Element, size: number, x0: number, y0:
   return new Promise((done) => { let over = false; const end = () => { if (!over) { over = true; fly.remove(); done(); } }; a.onfinish = end; setTimeout(end, ms + 200); });
 }
 /** cloneNode does not copy what is painted on a canvas. */
-export function copyInk(from: Element, to: Element): void { const a = from.querySelectorAll('canvas'), b = to.querySelectorAll('canvas'); a.forEach((c, i) => { const t = b[i]; if (t && c.width) t.getContext('2d')?.drawImage(c, 0, 0); }); }
+export function copyInk(from: Element, to: Element): void { const a = from.querySelectorAll('canvas'), b = to.querySelectorAll('canvas'); a.forEach((c, i) => { const t = b[i]; if (t && c.width) t.getContext('2d', { willReadFrequently: true })?.drawImage(c, 0, 0); }); }

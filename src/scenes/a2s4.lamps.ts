@@ -61,7 +61,7 @@ export class Lamps {
   private readonly lit: InstancedBufferAttribute; private readonly at: InstancedBufferAttribute;
   private readonly syl = new Map<string, number>(); private readonly pen: CanvasRenderingContext2D; private readonly tex: IUniform<WebGLTexture | null> = { value: null }; private t = 0;
   constructor(readonly ctx: SceneCtx, readonly max: number) {
-    const c = document.createElement('canvas'); c.width = TILES * 128; c.height = ROWS * 128; this.pen = c.getContext('2d')!; this.pen.fillStyle = '#000'; this.pen.fillRect(0, 0, c.width, c.height);
+    const c = document.createElement('canvas'); c.width = TILES * 128; c.height = ROWS * 128; this.pen = c.getContext('2d', { willReadFrequently: true })!; this.pen.fillStyle = '#000'; this.pen.fillRect(0, 0, c.width, c.height);
     const k = ctx.geo(71); k.paint({ word: CH_ALWAYS, line: 'normal' });
     k.group(() => {
       k.lathe([[0.17, -0.455], [0.375, -0.365], [0.49, -0.13], [0.49, 0.13], [0.375, 0.365], [0.17, 0.455]], { sides: 12, crease: 180, color: '#ffffff', kind: 'paper' });

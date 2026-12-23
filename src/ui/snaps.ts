@@ -17,7 +17,7 @@ export function installSnaps(app: App): void {
     const c = document.createElement('canvas'), w = 480, a = Math.min(1.62, Math.max(1.2, app.width / Math.max(1, app.height))); c.width = w; c.height = Math.round(w / a);
     // The drawing buffer is only valid right after drawing, so draw once more and copy in the same breath.
     const src = app.canvas; app.draw(); const sw = src.width, sh = src.height, cw = Math.min(sw, sh * a), ch = cw / a;
-    c.getContext('2d')!.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+    c.getContext('2d', { willReadFrequently: true })!.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, c.width, c.height);
     c.toBlob((b) => { if (!b) return; const r = new FileReader(); r.onload = () => snaps.put(id, String(r.result)); r.readAsDataURL(b); }, 'image/jpeg', 0.82);
   });
 }

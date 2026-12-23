@@ -32,7 +32,7 @@ export class Cover {
     const menu = state === 'new' ? el('nav', 'cover-menu') : el('nav', 'cover-menu paper m', el('i', 'shade')); // the first time one word over a calm picture; later a slip of paper, the picture may be anything
     root.append(el('div', 'cover-title', name, latin), menu);
     d.full.append(root); d.show(root);
-    void this.write(brush.getContext('2d')!, px * k, seal, day ? '#241f26' : '#fdf4e2');
+    void this.write(brush.getContext('2d', { willReadFrequently: true })!, px * k, seal, day ? '#241f26' : '#fdf4e2');
 
     return new Promise((done) => {
       let over = false;

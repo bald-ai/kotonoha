@@ -60,7 +60,7 @@ export class AnswerSheet {
   }
   /** Her sheet as a picture, on her own machine. Nothing is sent anywhere. */
   private keep(): void {
-    const c = document.createElement('canvas'), W = 2050; c.width = W; c.height = Math.round(W / SHEET_RATIO); const g = c.getContext('2d')!; g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, c.width, c.height); drawNote(g, this.strokes, W * 0.016, W * 0.012, W * 0.968, { weight: 0.013 });
+    const c = document.createElement('canvas'), W = 2050; c.width = W; c.height = Math.round(W / SHEET_RATIO); const g = c.getContext('2d', { willReadFrequently: true })!; g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, c.width, c.height); drawNote(g, this.strokes, W * 0.016, W * 0.012, W * 0.968, { weight: 0.013 });
     c.toBlob((b) => { if (b) void handOut('answer.png', b); }, 'image/png');
   }
 }

@@ -61,8 +61,8 @@ export class BrushPad {
     this.px = x; this.py = y; this.pt = t; s.push(Math.round(x * 2000) / 2000, Math.round(y * 2000) / 2000, Math.round(this.press * 100) / 100);
     if (!this.queued) { this.queued = true; requestAnimationFrame(() => { this.queued = false; if (this.now) { this.clean(this.wet); this.paint(this.wet, [this.now]); } }); }
   }
-  private clean(c: HTMLCanvasElement): void { c.getContext('2d')!.clearRect(0, 0, c.width, c.height); }
-  private paint(c: HTMLCanvasElement, s: readonly Stroke[]): void { drawNote(c.getContext('2d')!, s, 0, 0, this.w * this.k, { color: this.o.color, weight: this.o.weight }); }
+  private clean(c: HTMLCanvasElement): void { c.getContext('2d', { willReadFrequently: true })!.clearRect(0, 0, c.width, c.height); }
+  private paint(c: HTMLCanvasElement, s: readonly Stroke[]): void { drawNote(c.getContext('2d', { willReadFrequently: true })!, s, 0, 0, this.w * this.k, { color: this.o.color, weight: this.o.weight }); }
   private fit(): void { const w = this.root.clientWidth, h = this.root.clientHeight; if (w < 2) return; this.w = w; this.k = Math.min(3, Math.max(1, devicePixelRatio || 1)); for (const c of [this.still, this.wet]) { c.width = Math.round(w * this.k); c.height = Math.round(h * this.k); } this.paint(this.still, this.strokes); }
   undo(): void { this.strokes.pop(); this.clean(this.still); this.paint(this.still, this.strokes); this.o.change?.(this.strokes); }
   clear(): void { this.strokes = []; this.clean(this.still); this.o.change?.(this.strokes); }

@@ -58,7 +58,7 @@ export class OldBook {
   put(at: V3): void { for (const m of [this.cover, this.right, this.left, this.leaf]) { m.position.set(...at); m.rotation.y = 0.05; } this.show = true; this.tile.x = 0; this.pen.set(0, 0, 0, 0); }
   /** The pages, before the scene opens. */
   async paint(breathe?: () => Promise<void> | void): Promise<void> {
-    const c = this.canvas.getContext('2d')!, hand = "'Klee','Fell',Georgia,serif", r = rng(17); try { await Promise.race([document.fonts.load(`600 30px ${hand}`), new Promise((f) => { requestAnimationFrame(() => f(0)); })]); } catch { /* the plain one */ }
+    const c = this.canvas.getContext('2d', { willReadFrequently: true })!, hand = "'Klee','Fell',Georgia,serif", r = rng(17); try { await Promise.race([document.fonts.load(`600 30px ${hand}`), new Promise((f) => { requestAnimationFrame(() => f(0)); })]); } catch { /* the plain one */ }
     const pics = await Promise.all(PAGES.map(async (p) => { const src = p.snap.split(' ').map((id) => (id ? snaps.get(id) : '')).find(Boolean); if (!src) return null; try { const i = new Image(); i.src = src; await i.decode(); return i; } catch { return null; } }));
     PAGES.forEach((p, n) => { for (const after of [0, 1]) {
       const x = n * TW, y = after * TH; c.save(); c.beginPath(); c.rect(x, y, TW, TH); c.clip(); c.translate(x, y); c.fillStyle = '#f7eed9'; c.fillRect(0, 0, TW, TH); for (let i = 0; i < 240; i++) { c.fillStyle = r() < 0.5 ? '#e9dcbd' : '#fffaf0'; c.globalAlpha = 0.25; c.fillRect(r() * TW, r() * TH, 2 + r() * 9, 1); } c.globalAlpha = 1;

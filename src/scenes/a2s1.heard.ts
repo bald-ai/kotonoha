@@ -187,7 +187,7 @@ export class Heard {
     this.water = o.water ?? null;
     this.signs = ink.signs(ctx, o.signs ?? 64);
     // the sounds, written once into a small texture
-    const c = document.createElement('canvas'); c.width = TILES * 128; c.height = ROWS * 128; this.pen = c.getContext('2d')!; this.pen.fillStyle = '#000'; this.pen.fillRect(0, 0, c.width, c.height);
+    const c = document.createElement('canvas'); c.width = TILES * 128; c.height = ROWS * 128; this.pen = c.getContext('2d', { willReadFrequently: true })!; this.pen.fillStyle = '#000'; this.pen.fillRect(0, 0, c.width, c.height);
     this.font = o.font ?? "italic 400 84px Fell, 'IM Fell Double Pica', Georgia, serif";
     // geometry: a round paper lantern with black rims, and two threads
     const k = ctx.geo(71); k.paint({ word: CH_ALWAYS, line: 'normal' });

@@ -154,7 +154,7 @@ export class Book {
     treeShape ??= growTree(); const t = treeShape, n = Math.min(all.length, t.twigs.length), slip = el('div', 'nb-treeslip paper t');
     c.width = Math.round(1000 * s); c.height = Math.round(620 * s); c.style.width = `${W}px`; c.style.height = `${W * 0.62}px`;
     c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${str('book.tree')}: ${all.length}`);
-    const g = c.getContext('2d')!; paintTree(g, t, s);
+    const g = c.getContext('2d', { willReadFrequently: true })!; paintTree(g, t, s);
     const order = [...t.twigs.slice(0, n).keys()].sort((a, b) => t.twigs[a].y - t.twigs[b].y); // upper leaves first, lower ones hang over them
     for (const i of order) { const tone = LEAF_TONES[all[i].act] ?? LEAF_TONES[1]; paintLeaf(g, t.twigs[i], s, tone[(i * 7) % tone.length], 13); }
     box.append(c);
@@ -226,7 +226,7 @@ export class Book {
   }
   /** Writes the word on the square: at once, or stroke by stroke when she touches it. */
   private async write(c: HTMLCanvasElement, text: string, size: number, k: number, slow: boolean): Promise<void> {
-    const g = c.getContext('2d')!, stamp = String(performance.now()); c.dataset.run = stamp; g.clearRect(0, 0, c.width, c.height); let x = size * 0.06;
+    const g = c.getContext('2d', { willReadFrequently: true })!, stamp = String(performance.now()); c.dataset.run = stamp; g.clearRect(0, 0, c.width, c.height); let x = size * 0.06;
     for (const [i, ch] of [...text].entries()) {
       if (!hasGlyph(ch)) { g.fillStyle = '#241f26'; g.font = `600 ${size * 0.92 * k}px Klee`; g.textBaseline = 'middle'; g.fillText(ch, x * k, size * 0.58 * k); x += size * 1.12; continue; }
       const w = new InkWriter(g, ch, x * k, size * 0.06 * k, size * k, { seed: 2 + i, thirst: 0.45 });

@@ -24,10 +24,12 @@ export async function openOther(kind, { file, hash = '', w = 1280, h = 720, manu
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `kotonoha-${kind}-`)), copy = path.join(dir, 'game.html'), kids = [], port = 4400 + Math.floor(Math.random() * 900), log = fs.openSync(path.join(dir, 'driver.txt'), 'w');
   fs.writeFileSync(copy, fs.readFileSync(path.resolve(file), 'utf8').replace('<head>', () => `<head><script>(${watch})();${init ? `(${init})();` : ''}</script>`));
   let disp; for (let n = 90 + Math.floor(Math.random() * 400); !disp; n++) if (!fs.existsSync(`/tmp/.X11-unix/X${n}`)) disp = `:${n}`;
-  kids.push(spawn('Xvfb', [disp, '-screen', '0', `${w + 60}x${h + 220}x24`, '-nolisten', 'tcp'], { stdio: 'ignore' })); await sleep(1200);
+  kids.push(spawn('Xvfb', [disp, '-screen', '0', `${w + 60}x${h + 220}x24`, '-nolisten', 'tcp'], { stdio: 'ignore', detached: true })); await sleep(1200);
+  // Whatever happens to us, nothing stays behind: every child has its own group, and the browser belongs to the group of its driver.
+  const end = (sig) => { for (const k of [...kids].reverse()) { try { process.kill(-k.pid, sig); } catch { /* gone */ } } }; process.once('exit', () => { end('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); }); for (const x of ['SIGTERM', 'SIGINT']) process.once(x, () => process.exit(1));
   const env = { ...process.env, DISPLAY: disp, LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: 'llvmpipe', NO_AT_BRIDGE: '1', HOME: dir, MOZ_DISABLE_AUTO_SAFE_MODE: '1' };
   const [bin, args] = kind === 'firefox' ? [`${HOME}/ff/bin/geckodriver`, ['--port', String(port), '--binary', `${HOME}/ff/bin/FirefoxApp/firefox`, '--log', 'warn']] : ['WebKitWebDriver', [`--port=${port}`]];
-  kids.push(spawn(bin, args, { stdio: ['ignore', log, log], env }));
+  kids.push(spawn(bin, args, { stdio: ['ignore', log, log], env, detached: true }));
   const call = async (method, p, body) => {
     const r = await fetch(`http://127.0.0.1:${port}${p}`, { method, ...(body !== undefined ? { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } } : {}) }), j = await r.json();
     if (j.value?.error) throw new Error(`${kind}: ${j.value.error}: ${String(j.value.message).slice(0, 500)}`); return j.value;
@@ -64,6 +66,6 @@ export async function openOther(kind, { file, hash = '', w = 1280, h = 720, manu
   // The window has a frame and a tool bar: make the picture inside as large as asked.
   let W = w, H = h + 90; for (let i = 0; i < 3; i++) { await call('POST', `${S}/window/rect`, { x: 0, y: 0, width: W, height: H }).catch(() => {}); await sleep(400); const [iw, ih] = await evaluate(() => [innerWidth, innerHeight]); if (iw === w && ih === h) break; W += w - iw; H += h - ih; }
   await page.goto(`${pathToFileURL(copy).href}#${[manual ? 'manual' : '', hash].filter(Boolean).join('&')}`);
-  const close = async () => { try { await call('DELETE', S); } catch { /* gone */ } for (const k of [...kids].reverse()) { try { k.kill('SIGTERM'); } catch { /* gone */ } } await sleep(600); for (const k of kids) { try { k.kill('SIGKILL'); } catch { /* gone */ } } fs.closeSync(log); fs.rmSync(dir, { recursive: true, force: true }); };
+  const close = async () => { try { await call('DELETE', S); } catch { /* gone */ } end('SIGTERM'); await sleep(600); end('SIGKILL'); fs.closeSync(log); fs.rmSync(dir, { recursive: true, force: true }); };
   return { browser: { close, kind, version: s.capabilities.browserVersion }, ctx: null, page, leave: close, close };
 }

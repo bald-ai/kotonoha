@@ -38,7 +38,7 @@ function tiling(cells: number, seed: number): (x: number, y: number) => number {
 
 async function washi(breathe: () => Promise<void>): Promise<string> {
   const N = 640, c = document.createElement('canvas'); c.width = c.height = N;
-  const g = c.getContext('2d')!, im = g.createImageData(N, N), d = im.data, r = rand(77);
+  const g = c.getContext('2d', { willReadFrequently: true })!, im = g.createImageData(N, N), d = im.data, r = rand(77);
   const n1 = tiling(4, 3), n2 = tiling(13, 4), n3 = tiling(52, 5);
   for (let y = 0; y < N; y++) {
     if (y % 40 === 39) await breathe();
@@ -68,7 +68,7 @@ async function washi(breathe: () => Promise<void>): Promise<string> {
 
 async function wood(breathe: () => Promise<void>): Promise<string> {
   const W = 512, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d')!, im = g.createImageData(W, H), d = im.data, r = rand(19);
+  const g = c.getContext('2d', { willReadFrequently: true })!, im = g.createImageData(W, H), d = im.data, r = rand(19);
   const bend = tiling(3, 8), rings = new Float32Array(H * 2); let v = 0.5;
   for (let i = 0; i < rings.length; i++) { v += (r() - 0.5) * 0.55; v = Math.min(1, Math.max(0, v)); rings[i] = v; }
   const n3 = tiling(64, 9);

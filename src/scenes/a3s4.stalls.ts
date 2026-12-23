@@ -42,7 +42,7 @@ export class Stalls {
   build(): void {
     const { ctx, letters } = this.m, n = this.n;
     // ── lit paper screens with the cut-outs: one texture for all of them
-    const cv = document.createElement('canvas'), T = 256, TW = Math.round((T * STALL.screenW) / STALL.screenH); cv.width = TW * 3; cv.height = T * 2; const c2 = cv.getContext('2d')!;
+    const cv = document.createElement('canvas'), T = 256, TW = Math.round((T * STALL.screenW) / STALL.screenH); cv.width = TW * 3; cv.height = T * 2; const c2 = cv.getContext('2d', { willReadFrequently: true })!;
     const rank = this.rank; this.ids.forEach((id, j) => { const i = rank[j]; drawCut(c2, id, (i % 3) * TW + TW / 2 - 104, Math.floor(i / 3) * T + 24, 208); });
     const tex = ctx.own(new CanvasTexture(cv)); tex.flipY = false; tex.needsUpdate = true;
     const g = ctx.geo(24); g.paint({ kind: 'paper', word: C.stalls, color: '#ffd796', line: 'normal' });

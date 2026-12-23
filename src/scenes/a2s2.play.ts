@@ -249,7 +249,7 @@ export class Play {
     if (!this.is('rain') || this.is('drops')) { p.marks = this.is('drops'); return; }
     const c = this.ctx, w = p.o.water, big = p === this.moon; p.stones.show('か'); await c.wait(0.8); { const q = p.stones.spot(0, 1); void c.cam.play({ look: [q.x, q.y + w.r * 0.05, q.z], yaw: 7, pitch: 27, fov: 20, frame: [w.r * 1.35, w.r * 0.76] }, 1.1); } void this.g.tell('acc.2'); void this.g.fox.do('shake'); audio.sfx('leaves'); await c.wait(0.7); const at = p.stones.spot(0, 1).clone();
     for (const k of [0, 1]) { this.tools.drops.drop([at.x + (k ? 0.05 : -0.04) * w.r, at.y + (big ? 5 : 1.5), at.z], [0, 0, 0], big ? 0.16 : 0.045, at.y, '#a8d8f2', k * 0.28); } await c.wait(big ? 1.0 : 0.58); audio.sfx('inkdrop'); audio.sfx('inkdrop', { delay: 0.28, pitch: -3 }); await c.wait(0.28); p.stones.show('が'); audio.beat('が'); this.g.confirm(['が'], 'pool'); w.ring(at.x, at.z, 0.9); this.tools.drops.splash(at.x + 0.05 * w.r, at.y + 0.06 * w.r, at.z, big ? 0.9 : 0.16, 9);
-    this.g.mark('drops'); this.cup.marks = this.moon.marks = true; await c.wait(1.7); void c.cam.play(p.o.shot, 1.0); p.stones.clear(); this.g.nudge('nud.rain', { draw: 'click', until: () => this.is('heavier'), after: 0.4 });
+    this.g.mark('drops'); this.cup.marks = this.moon.marks = true; await c.wait(1.7); void c.cam.play(p.o.shot, 1.0); p.stones.clear(); this.g.nudge('nud.rain', { draw: 'click', seconds: 12, until: () => this.is('heavier'), after: 0.4 });
   }
   /** A sheet folds itself, corner over corner. Kachi's actors. The fox has seen this trick before and looks elsewhere. */
   private async origami(p: EchoPool, r: Answer): Promise<void> {

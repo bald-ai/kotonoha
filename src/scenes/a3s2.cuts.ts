@@ -49,7 +49,7 @@ export function markOf(tags: readonly string[]): Mark {
 export class Sheet {
   readonly tex: CanvasTexture; private readonly at = new Map<string, number>();
   constructor(ids: readonly string[]) {
-    const cv = document.createElement('canvas'); cv.width = COLS * CELL; cv.height = ROWS * CELL; const c = cv.getContext('2d')!;
+    const cv = document.createElement('canvas'); cv.width = COLS * CELL; cv.height = ROWS * CELL; const c = cv.getContext('2d', { willReadFrequently: true })!;
     for (const id of ids) { if (this.at.has(id)) continue; const i = this.at.size; if (i >= COLS * ROWS) throw new Error('a3s2: the sheet of cut-outs is full'); if (!OWN[id] && !CUTS[id]) continue; this.at.set(id, i); draw(c, id, (i % COLS) * CELL + 10, Math.floor(i / COLS) * CELL + 10, CELL - 20); }
     this.tex = new CanvasTexture(cv); this.tex.flipY = false; this.tex.needsUpdate = true;
   }

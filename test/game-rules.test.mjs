@@ -65,16 +65,16 @@ test('ugly combinations stay silent', () => {
   h.put(0, '女'); h.put(1, '女'); h.put(2, '女'); assert.equal(h.result(), null);
 });
 
-test('hint ladder: waits, climbs, starts again after progress', () => {
+test('hint ladder: waits, climbs, starts again after progress; the answer is hers', () => {
   const l = new Ladder(2);
-  let steps = []; for (let t = 0; t < 130; t++) { const s = l.tick(1); if (s) steps.push([t + 1, s]); }
-  assert.deepEqual(steps, [[45, 1], [80, 2], [120, 3]]);
+  const steps = []; for (let t = 0; t < 900; t++) { const s = l.tick(1); if (s) steps.push([t + 1, s]); }
+  assert.deepEqual(steps, [[45, 1], [90, 2]], 'by itself the fox says where to look and what to think, never the answer');
+  assert.deepEqual([l.ask(), l.ask(), l.ask()], [2, 2, 3], 'what it said by itself is no question of hers: the answer comes at her third');
   l.progress(); assert.equal(l.step, 0);
-  assert.equal(l.ask(), 1); assert.equal(l.tick(1), 0); assert.equal(l.ask(), 2);
+  assert.equal(l.ask(), 1); assert.equal(l.tick(1), 0); assert.equal(l.ask(), 2); assert.equal(l.ask(), 3);
   l.progress(); l.idle = 44; l.busy(); assert.equal(l.tick(1), 0, 'trying something buys time');
-  const shy = new Ladder(1); let s3 = 0; for (let t = 0; t < 900; t++) if (shy.tick(1) === 3) s3++;
-  assert.equal(s3, 0, '"a little" never shows the answer unasked');
-  assert.equal(shy.ask(), 3);
+  const shy = new Ladder(1), talks = new Ladder(3); let s3 = 0, t3 = 0; for (let t = 0; t < 900; t++) { if (shy.tick(1) === 3) s3++; if (talks.tick(1) === 3) t3++; }
+  assert.equal(s3, 0, '"a little" never shows the answer unasked'); assert.equal(t3, 1, '"it cannot keep a secret" does');
 });
 
 test('the climb: one table in story order, missing places are skipped', () => {

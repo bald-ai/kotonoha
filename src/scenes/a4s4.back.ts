@@ -15,7 +15,7 @@ const INK = '#2b2434', RED = '#b5301f', HANDWRITING = "'Klee','Fell','Segoe Prin
 
 export async function backOfPage(ctx: SceneCtx, L: Layout, g: Gift): Promise<CanvasTexture> {
   const W = 2048, H = Math.round((W * L.h) / L.w), c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d')!, u = W / L.w;                                               // u = pixels per sign
+  const x = c.getContext('2d', { willReadFrequently: true })!, u = W / L.w;                                               // u = pixels per sign
   await Promise.race([loadFonts(), new Promise((r) => setTimeout(r, 1500))]); await ctx.breathe();
   if (g.drawing) drawn(x, g.drawing, W, H); else if (g.note) written(x, g.note, W, H, u); else paw(x, W * 0.5, H * 0.47, u * 2.5, -0.22);
   stamp(x, W - u * 5.2, H - u * 4.3, u * 2.45);
