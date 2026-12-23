@@ -74,7 +74,11 @@ const again = async () => { let done = false; void app.go(id, undefined, { cut: 
 if (o.build) {
   // which stretch between two breaths is long: the place where each block of more than --over ms (30) ends, and the breath before it
   const ends = [], proto = Object.getPrototypeOf(app), breathe = proto.breathe, over = Number(o.over ?? 30); let last = 'start', t0 = 0;
-  proto.breathe = function () { const now = cpu(), at = new Error().stack.split('\n').slice(2, 7).map((l) => { const q = /at (?:async )?(?:(\S+) )?.*?:(\d+):\d+\)?$/.exec(l.trim()); return q ? `${(q[1] ?? '').replace(/^_/, '')} ${home(Number(q[2])).replace('src/', '')}:${q[2]}` : ''; }).filter((x) => x && !/core\/scene/.test(x)).slice(0, 2).join(' < '); const p = breathe.call(this); if (t0 && now - t0 > over) ends.push(`${String(Math.round(now - t0)).padStart(5)} ms  up to ${at}   from ${last}`); if (this.buildBudget && now - this.sliceStart >= this.buildBudget || !t0) t0 = 0; last = at; return p.then(() => { if (!t0) t0 = cpu(); }); };
+  const where = () => new Error().stack.split('\n').slice(3, 9).map((l) => { const q = /at (?:async )?(?:(\S+) )?.*?:(\d+):\d+\)?$/.exec(l.trim()); return q ? `${(q[1] ?? '').replace(/^_/, '')} ${home(Number(q[2])).replace('src/', '')}:${q[2]}` : ''; }).filter((x) => x && !/core\/scene/.test(x)).slice(0, 2).join(' < ');
+  proto.breathe = function () { // a breath that comes too early goes on at once: the block ends at the next one that really waits
+    const now = cpu(), at = where(), waits = now - this.sliceStart >= this.buildBudget, p = breathe.call(this); if (t0 && now - t0 > over && now - t0 > 0) ends.push(`${String(Math.round(now - t0)).padStart(5)} ms  between ${last}   and ${at}`);
+    if (waits) { t0 = 0; last = at; return p.then(() => { t0 = cpu(); }); } if (t0) t0 = now; last = at; return p;
+  };
   const w = []; for (let i = 0; i < 3; i++) w.push(await again()); const best = w.reduce((a, b) => (a.total < b.total ? a : b));
   if (o.who) console.log(ends.sort().reverse().slice(0, 12).join('\n'));
   console.log(`${id}: cold ${fmt(cold.total)} ms, longest ${fmt(cold.longest)}: ${cold.blocks.join(' ')}\n   warm ${fmt(best.total)} ms, longest ${fmt(best.longest)}: ${best.blocks.join(' ')}`);

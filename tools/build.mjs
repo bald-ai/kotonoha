@@ -90,6 +90,7 @@ export async function build({ dev = false, quiet = false, out = path.join(root, 
     const o = Object.values(js.metafile.outputs)[0].inputs;
     for (const [f, i] of Object.entries(o).sort((a, b) => b[1].bytesInOutput - a[1].bytesInOutput).slice(0, 30)) console.log(String((i.bytesInOutput / 1024).toFixed(1)).padStart(9) + ' KB  ' + f);
   }
+  if (dev) return { out, bytes }; // (readable names and comments: nobody gets this one)
   if (bytes > TARGET) console.warn(`WARNING: ${(bytes / 1048576).toFixed(2)} MB is over the 4 MB target`);
   if (bytes > HARD_CAP) throw new Error('over the 8 MB hard cap');
   return { out, bytes };

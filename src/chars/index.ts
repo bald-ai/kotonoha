@@ -7,7 +7,7 @@ export { Fox, type FoxAct } from './fox';
 export { Crow, Duck, Hen, Heron, Sparrow, type BirdAct } from './birds';
 export { Cat, type CatAct } from './cat';
 export { Karel, type KarelAct, type Socket, type Sound } from './karel';
-export { FoxSheet, PAGE_RATIO } from './sheet';
+export { FoxSheet, PAGE_RATIO, unfolded } from './sheet';
 export { Folk, folkRig, type Build, type FJ, type FolkAct, type FolkOptions } from './folk';
 export { Frog, Gama, Kachi, Nagi, POLE, type FrogAct, type FrogSign, type GamaAct, type KachiAct, type NagiAct } from './river';
 export { Beetle, Crab, Koi, type BeetleAct, type CrabAct, type KoiAct } from './critters';

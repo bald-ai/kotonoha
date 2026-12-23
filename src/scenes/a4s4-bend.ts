@@ -7,7 +7,7 @@
  */
 import { Euler, Quaternion, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
-import { CH, Fox, FoxSheet, type Courier } from '../chars';
+import { CH, Fox, FoxSheet, unfolded, type Courier } from '../chars';
 import { ease } from '../core/ease';
 import { MOODS, type MoodSpec } from '../core/mood';
 import { defineScene, type SceneCtx } from '../core/scene';
@@ -45,7 +45,7 @@ class Bend {
 
   async build(): Promise<void> {
     const { ctx } = this; ctx.reveal.set(0, 1); ctx.reveal.set(CH.fox, 1); this.g = stage(ctx, { fox: 'none', card: 'later', sheets: 2, signs: 4 }); this.signs = ink.signs(ctx, 12);
-    this.night(); await ctx.breathe();
+    this.night(); await ctx.breathe(); await unfolded(ctx);
     const L = layoutLetter(gift()), page = (this.page = new LetterPage(ctx, { layout: L, scale: 0.016 })); await page.paint(() => ctx.breathe()); page.width = 0.60; page.open = 1; page.sky(0.84, 0.90, 1.04);
     const t = page.ink.uniforms.tPage.value, comma = L.signs.find((s) => s.line === 2 && s.c === '、')!; this.sheet = new FoxSheet({ inside: true, last: 'R' }).addTo(ctx).letter(t, { eye: [1 - comma.x / L.w, comma.y / L.h] }); this.sheet.visible = false; this.sheet.width = 0.60; await ctx.breathe();
     this.fox = ctx.actor(new Fox(), DOWN, 0); this.fox.nav = null; this.fox.visible = false; this.her.nav = null;

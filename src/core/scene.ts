@@ -339,7 +339,9 @@ export class SceneCtx {
       const r = this.props[k]; if (r.live) continue;
       const w = r.mesh.matrixWorld.elements, l = r.last, v = r.mesh.visible ? 1 : 0;
       let same = l[16] === v;
-      for (let i = 0; i < 16; i++) { const f = Math.fround(w[i]); if (l[i] !== f) { l[i] = f; same = false; } }
+      // Less than a quarter of a point of the shadow map is no move: whatever glides to its place comes closer and closer for ever, and had the whole map drawn again in every frame.
+      for (let i = 0; same && i < 16; i++) if (!(Math.abs(w[i] - l[i]) < (i < 12 ? 0.0015 : 0.004))) same = false;
+      if (!same) for (let i = 0; i < 16; i++) l[i] = w[i];
       if (!same) { l[16] = v; this.app.shadows.dirty = true; }
     }
   }

@@ -12,7 +12,7 @@
  */
 import { Vector3, Vector4, type Mesh, type RawShaderMaterial } from 'three';
 import { audio } from '../audio/index.ts';
-import { CH, Fox, FoxSheet, type Courier } from '../chars';
+import { CH, Fox, FoxSheet, unfolded, type Courier } from '../chars';
 import type { Clip } from '../chars/perform';
 import type { Actor } from '../core/actor';
 import { ease } from '../core/ease';
@@ -72,6 +72,7 @@ export class LastEvening {
   private get calm(): boolean { return calm(); }
 
   async build(f: Fireside): Promise<void> {
+    await unfolded(this.ctx);
     const { ctx } = this; this.f = f; const g = (this.g = stage(ctx, { warm: '手紙心てがみテガミいるある', fox: 'none', card: 'later', sheets: 2, signs: 4 }));
     this.cuts = new Cuts(ctx, f.writing, [[-1.62, 0, 3.62], [-0.92, 0, 3.92], [-0.22, 0, 3.78]], CHAN.koishi);
     this.say.nagi = g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: f.three.nagi.pos, lift: 1.62 } }); this.say.beru = g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: f.three.beru.pos, lift: 1.80 } });

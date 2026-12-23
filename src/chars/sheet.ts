@@ -63,7 +63,10 @@ export function sitting(): Sitting {
 }
 const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k], cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a: V): V => mul(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
 /** Both ways to lay it flat. Made once, about a tenth of a second. */
-export function foxNets(): { in: Net; out: Net } { if (!nets) { const { f } = sitting(), o = { head: HEAD, tail: TAIL, root: BODY }; nets = { in: new Net(f, PLAN, PAGE_RATIO, -1, o), out: new Net(f, PLAN, PAGE_RATIO, 1, o) }; } return nets; }
+export function foxNets(): { in: Net; out: Net } { if (!nets) nets = { in: net(-1), out: net(1) }; return nets; }
+const net = (side: 1 | -1): Net => new Net(sitting().f, PLAN, PAGE_RATIO, side, { head: HEAD, tail: TAIL, root: BODY });
+/** The first one of the game takes 80 ms of thinking. In build(), before the first FoxSheet or fox with a letter: `await unfolded(ctx)`, and it breathes in between. */
+export async function unfolded(ctx: { breathe(): Promise<void> }): Promise<void> { if (nets) return; sitting(); await ctx.breathe(); const a = net(-1); await ctx.breathe(); const b = net(1); await ctx.breathe(); nets ??= { in: a, out: b }; }
 
 /** Which place of the page a point of the head is, and which way its up points there. */
 function lies(p: V, up: V, net: Net): [number, number, number] {

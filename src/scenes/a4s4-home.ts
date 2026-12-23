@@ -11,7 +11,7 @@
  */
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Vector3, type Mesh, type RawShaderMaterial } from 'three';
 import { audio } from '../audio/index.ts';
-import { CH, Fox, FoxSheet } from '../chars';
+import { CH, Fox, FoxSheet, unfolded } from '../chars';
 import type { Shot } from '../core/camera';
 import { ease } from '../core/ease';
 import { bus } from '../core/events';
@@ -238,7 +238,7 @@ export default defineScene({
   spawns: { sill: { at: [0, -60, 0] } },
   async build(ctx) {
     jump('a4s4-home'); if (!store.get('her.fox')) store.set('her.fox', true); ctx.reveal.set(0, 1); ctx.reveal.set(CH.fox, 1);
-    const far = await farVillage(ctx, (i) => LAMP_CH + i); await ctx.breathe();
+    await unfolded(ctx); const far = await farVillage(ctx, (i) => LAMP_CH + i); await ctx.breathe();
     const tree = new Night(ctx, { only: true, at: [TOP[0], TOP[1] + 7.1 * TREE - 0.4, TOP[2] + 1.5], size: TREE, capacity: 180 }), words = herWords(178);
     await tree.warm(words.map((w) => w.text), () => ctx.breathe()); for (const w of words) tree.rise(w.text, [0, 0, 0], -1000, 1); tree.set({ tree: 1, feast: 1, light: 0.8 });
     new Snow(ctx, { from: [-22, -4, -46], to: [22, 14, -4.5], n: 340, size: 0.10 }); const deep = new Snow(ctx, { from: [-26, -8, -168], to: [36, 26, -46], n: 300, size: 0.17 }); deep.mesh.visible = false;
