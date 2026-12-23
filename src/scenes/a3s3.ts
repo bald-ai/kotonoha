@@ -28,7 +28,8 @@ export default defineScene({
   id: 'a3s3', title: 'It Used to Know Everybody', words: WORDS, base: 'manual', mood: NIGHT, shots, spawns, next: ['a3s4'],
   async build(ctx) {
     const g = stage(ctx, { card: 'later', fox: 'with', sheets: 14, signs: 40, warm: '手目口心足耳火見光兄名' });
-    const L = new Lights(ctx), shed = new Shed(ctx), src = new Sources(ctx), pr = new Props(ctx, shed), yd = await yard(ctx, L, shed); src.build(L); ctx.own({ dispose: () => { audio.deaf = false; } }); await ctx.breathe(); L.build(); await ctx.breathe();
+    await ctx.breathe();
+    const L = new Lights(ctx), shed = new Shed(ctx), src = new Sources(ctx), pr = new Props(ctx, shed); await ctx.breathe(); const yd = await yard(ctx, L, shed); src.build(L); ctx.own({ dispose: () => { audio.deaf = false; } }); await ctx.breathe(); L.build(); await ctx.breathe();
     const letters = await new Letters(ctx).build(); await ctx.breathe();
     const k = ctx.actor(new Karel({ word: C.robot, scale: P.robotS }), P.robot, P.robotYaw), chika = ctx.actor(new LanternOne({ ...LOOKS.chika, word: C.chika }, 'chika'), [-15.6, 0, 5.6], 1.6), taro = ctx.actor(new LanternOne({ ...LOOKS.taro, word: C.taro }, 'taro'), P.taro, 0.6); k.nav = null; await ctx.breathe();
     k.update(0.016); const m = new Machine(ctx, k, shed), so = new Sounds(ctx, letters, m); m.update(); await ctx.breathe();

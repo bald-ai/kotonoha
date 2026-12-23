@@ -123,17 +123,17 @@ export class Sounds {
   update(dt: number): void {
     const { ctx, L } = this, cam = ctx.cam; this.push *= Math.exp(-dt * 3);
     // what runs, runs
-    for (const s of ['手', '目', '口'] as const) { const w = this.plug[s]; if (!w || w.s === 'ドキ' || !this.k.hears(s)) continue; const a = this.clock[s], P = Sounds.PACE[w.s], n0 = Math.floor(a / P); this.clock[s] = a + dt; const n = Math.floor((a + dt) / P); if (n !== n0 && (w.s !== 'ワン' || n % 3 !== 2)) this.beat(s, w.s, w.s === 'ワン' ? n - Math.floor(n / 3) : n, this.loud); }
+    for (let j = 0; j < 3; j++) { const s = SOCK3[j], w = this.plug[s]; if (!w || w.s === 'ドキ' || !this.k.hears(s)) continue; const a = this.clock[s], P = Sounds.PACE[w.s], n0 = Math.floor(a / P); this.clock[s] = a + dt; const n = Math.floor((a + dt) / P); if (n !== n0 && (w.s !== 'ワン' || n % 3 !== 2)) this.beat(s, w.s, w.s === 'ワン' ? n - Math.floor(n / 3) : n, this.loud); }
     if (this.k.rattle > 0.05 && dt > 0) { this.rat -= dt; if (this.rat <= 0) { this.rat = 0.55 / this.k.rattle; const o = this.m.at.mouth, i = (this.next & 1); this.letter(i ? 'ガ' : 'タ', 'ガタ', 'rattle', [o.x + (i ? -1.25 : 1.25), o.y + 0.15 + 0.3 * Math.sin(this.next * 1.7), o.z - 0.2], { size: 0.32, life: 0.7, of: 'jaw' }); if (this.next % 3 === 0) audio.sfx('clank', { gain: 0.10, pitch: 5 }); } }
     L.begin(); q.setFromRotationMatrix(cam.cam.matrixWorld);
-    for (const w of this.words) {
+    for (let j = 0; j < this.words.length; j++) { const w = this.words[j];
       if (w.state === 'off') continue; w.t += dt; w.squash = Math.max(0, w.squash - dt * 3.4);
       if (w.state === 'hand') { this.place(v); w.pos.lerp(v, 1 - Math.exp(-dt * 16)); w.pos.y += Math.sin(w.t * 2.3) * 0.0016; w.roll = Math.sin(w.t * 1.7) * 0.05; } else if (w.state === 'plug' && w.slot) { const p = this.m.at[w.slot]; w.pos.copy(p); w.plug += (1 - w.plug) * (1 - Math.exp(-dt * 12)); } else if (w.state === 'snow') w.shake = Math.max(w.shake, 0);
       const plug = w.state === 'plug', rot = plug ? qz.copy(this.m.chest) : qz.copy(q); if (w.roll) rot.multiply(q2.setFromAxisAngle(Z, w.roll)); if (w.state === 'snow') rot.multiply(q2.setFromAxisAngle(X, -0.12));
       const s1 = w.squash * Math.sin(w.squash * 9) * 0.28, run = plug && w.slot !== '心' && this.k.hears(w.slot as Socket) !== null;
       const inRow = w.two ? 4 : 3; if (!plug && w.two) { for (let i = 0; i < 4; i++) { const c = layout(w.s, 'two', i, L3); if (c) this.set1(w, c, L3, rot, s1, i, false); } } else for (let i = 0; i < inRow; i++) { const c = w.two ? layout(w.s, 'plug', i, L3) : layout(w.s, 'one', i, L3); if (!c) continue; if (c === 'ッ') { if (w.hook < 0.02) continue; L3[2] *= w.hook; } this.set1(w, c, L3, rot, s1, i, run); }
     }
-    for (const f of this.fly) {
+    for (let j = 0; j < this.fly.length; j++) { const f = this.fly[j];
       if (!f.on) continue; f.t += dt; const u = f.t / f.life; if (u >= 1) { f.on = false; continue; } let k = Math.min(1, f.t * 7), roll = 0; const end = f.life < 90 ? Math.min(1, (f.life - f.t) * 4) : 1; k = (k < 1 ? k * (1.25 - 0.25 * k) : 1) * end;
       if (f.mode === 'toss') { f.vy -= 6.2 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; roll = f.spin * f.t; if (f.y < f.size * 0.42 && f.vy < 0) { f.y = f.size * 0.42; if (f.vy < -1.6) fx.puff([f.x, 0.08, f.z], { size: 0.5, n: 3, quiet: true }); f.vy *= -0.42; f.vx *= 0.7; f.vz *= 0.6; f.spin *= 0.5; } } else if (f.mode === 'turn') { const a = f.a + f.t * f.spin, o = f.o!; if (f.flat) { f.x = o.x + Math.sin(a) * f.r; f.y = o.y + 0.75 + Math.sin(a * 2) * 0.10; f.z = o.z - 0.7 + Math.cos(a) * f.r; } else { f.x = o.x + Math.cos(a) * f.r; f.y = o.y + Math.sin(a) * f.r; f.z = o.z + 0.35; roll = a - Math.PI / 2; } }
       else if (f.mode === 'wink') { k = Math.sin(u * Math.PI) ** 0.5 * (0.85 + 0.15 * Math.sin(f.t * 22)); roll = Math.sin(f.t * 5) * 0.12; f.y += dt * 0.25; } else if (f.mode === 'rise') { f.y += f.vy * dt; if (f.r) f.x += Math.sin(f.t * 1.4 + f.a) * f.r * dt; roll = Math.sin(f.t * (f.r ? 1.7 : 6) + f.a) * (f.r ? 0.35 : 0.12); } else if (f.mode === 'ray') { const d = this.m.at.eye, e = this.ray; f.r += dt * 7.5; f.x = d.x + e.x * f.r; f.y = d.y + e.y * f.r + Math.sin(f.t * 9 + f.a * 2) * 0.12 + (f.a ? -0.25 : 0.25); f.z = d.z + e.z * f.r + 0.2; k *= 0.8 + 0.25 * Math.sin(f.t * 25 + f.a * 3); } else if (f.mode === 'rattle') { roll = Math.sin(f.t * 48) * 0.22; }
@@ -147,4 +147,4 @@ export class Sounds {
     v.set(x * (1 + s1), y * (1 - s1), w.state === 'plug' ? 0.09 : 0).applyQuaternion(rot).add(w.pos); this.L.putQ(c, v.x, v.y, v.z, rot, w.size * o[2] * (1 + s1), w.size * o[2] * (1 - s1), TINT[w.s], w.glow);
   }
 }
-const q2 = new Quaternion(), X = new Vector3(1, 0, 0);
+const q2 = new Quaternion(), X = new Vector3(1, 0, 0), SOCK3: readonly Socket[] = ['手', '目', '口'];

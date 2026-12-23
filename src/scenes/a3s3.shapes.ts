@@ -36,7 +36,7 @@ export function solid(g: Geo, char: string, o: Brush & { depth?: number; even?: 
 
 /** Colours: the wood, and which half of it glows. Red is the heart's alone. */
 export const TINT = {
-  ワン: [1.0, 0.47, 0.07], ゴロ: [0.60, 0.35, 0.15], グル: [0.12, 0.62, 0.62], キラ: [1.0, 0.86, 0.40], ドキ: [0.90, 0.06, 0.06],
+  ワン: [1.0, 0.47, 0.07], ゴロ: [0.80, 0.47, 0.20], グル: [0.12, 0.62, 0.62], キラ: [1.0, 0.86, 0.40], ドキ: [0.90, 0.06, 0.06],
   ガタ: [0.52, 0.60, 0.72], ピカ: [1.0, 0.93, 0.66], シン: [0.93, 0.96, 1.0],
 } satisfies Record<string, V3>;
 export type Sound = keyof typeof TINT;
@@ -49,8 +49,9 @@ const FRAG = /* glsl */ `
   vec3 wood = vT.rgb * (.86 + .20 * grain) * mix(.55, 1.12, face); wood = mix(wood, vec3(1., .97, .88), .14 * face * V);
   C = uNight.x < .02 ? wood : mix(C * vT.rgb, shine(wood, N, W), vT.a); tone *= mix(.8, .18, vT.a); tone = max(tone, (1. - face) * .22); lum = 0.; }`;
 
+interface Pile { mesh: InstancedMesh; tint: InstancedBufferAttribute; n: number; was: number }
 export class Letters {
-  private readonly glyphs = new Map<string, { mesh: InstancedMesh; tint: InstancedBufferAttribute; n: number; was: number }>();
+  private readonly glyphs = new Map<string, Pile>(); private readonly piles: Pile[] = [];
   /** How many letters one sign can have in the air at once. */
   constructor(private readonly ctx: SceneCtx, readonly capacity = 14) {}
   async build(): Promise<this> {
@@ -59,11 +60,11 @@ export class Letters {
     for (const c of SIGNS) {
       const g = new Geo(300); g.paint({ word: 63, color: '#ffffff', kind: 'matte', line: 'bold' }); solid(g, c, { depth: 0.26, even: 'ガゴグド'.includes(c) ? 0.080 : c === 'ッ' ? 0.110 : 0.100 });
       const mesh = ctx.instances(g, Array.from({ length: capacity }, () => ({ at: [0, -60, 0] as V3 })), { shadow: false, material: mat }); mesh.frustumCulled = false; mesh.boundingSphere = new Sphere(new Vector3(), 1e4); mesh.count = 0; mesh.visible = false;
-      const tint = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4); mesh.geometry.setAttribute('iTint', tint); this.glyphs.set(c, { mesh, tint, n: 0, was: 0 }); await ctx.breathe();
+      const tint = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4); mesh.geometry.setAttribute('iTint', tint); { const pile: Pile = { mesh, tint, n: 0, was: 0 }; this.glyphs.set(c, pile); this.piles.push(pile); } await ctx.breathe();
     }
     return this;
   }
-  begin(): void { for (const g of this.glyphs.values()) g.n = 0; }
+  begin(): void { const a = this.piles; for (let i = 0; i < a.length; i++) a[i].n = 0; }
   /** glow 0 = lies there like wood in the snow, 1 = shines by itself. */
   put(char: string, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, size: number, tint: V3, glow = 1): void {
     const g = this.glyphs.get(char); if (!g || g.n >= this.capacity || size < 0.004) return; const i = g.n++;
@@ -74,7 +75,7 @@ export class Letters {
   private write(g: { mesh: InstancedMesh; tint: InstancedBufferAttribute }, i: number, x: number, y: number, z: number, sx: number, sy: number, t: V3, glow: number): void {
     m4.compose(p.set(x, y, z), q, s3.set(sx, sy, sx)); m4.toArray(g.mesh.instanceMatrix.array, i * 16); const a = g.tint.array as Float32Array; a[i * 4] = t[0]; a[i * 4 + 1] = t[1]; a[i * 4 + 2] = t[2]; a[i * 4 + 3] = glow;
   }
-  end(): void { for (const g of this.glyphs.values()) { if (g.n) { g.mesh.instanceMatrix.needsUpdate = true; g.tint.needsUpdate = true; } if (g.n !== g.was) { g.mesh.count = g.n; g.mesh.visible = g.n > 0; g.was = g.n; } } }
+  end(): void { const a = this.piles; for (let i = 0; i < a.length; i++) { const g = a[i]; if (g.n) { g.mesh.instanceMatrix.needsUpdate = true; g.tint.needsUpdate = true; } if (g.n !== g.was) { g.mesh.count = g.n; g.mesh.visible = g.n > 0; g.was = g.n; } } }
 }
 
 /** Where the letters of a word sit, x y in letter heights around its middle, third number = size. `row`: side by side, the small ッ low behind them. `plug`: two and two, as it sits in a socket. */

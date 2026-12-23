@@ -65,11 +65,12 @@ void main() {
       last[0] = o.x; last[1] = o.y; last[2] = o.z; last[3] = h.x; last[4] = h.y; last[5] = h.z; last[6] = r.x; last[7] = r.y; last[8] = sum;
       for (let i = 0; i < this.list.length; i++) { const m = this.list[i], p = this.point(m.joint, m.at, a), x = this.point(m.joint, m.x, b).sub(p).normalize(), y = this.point(m.joint, m.y, c).sub(p).normalize(); n.crossVectors(x, y); q.setFromRotationMatrix(m4.makeBasis(x, y, n)); P3[0] = p.x; P3[1] = p.y; P3[2] = p.z; Q4[0] = q.x; Q4[1] = q.y; Q4[2] = q.z; Q4[3] = q.w; m.g.place(m.i, P3, Q4, m.size * k.scale * (i < 3 ? 1 + this.breath * (0.10 + 0.09 * Math.sin(this.ctx.time * 3.6 - i * 0.9)) : 1)); if (i === 1) this.chest.copy(q); }
     }
-    for (const s of ['手', '目', '口', '心'] as const) this.point('chest', SOCKETS[s].at, at[s]);
+    for (let i = 0; i < 4; i++) this.point('chest', SOCKETS[FOUR[i]].at, at[FOUR[i]]);
     this.point('head', BROW, at.brow); this.point('head', UP, at.browUp); this.point('jaw', MOUTH, at.mouth); k.eyeAt(at.eye); this.point('chest', MARKS.名.at, at.badge); this.point('hand', HAND, at.hand); this.point('footR', SOLE, at.foot);
     // where it looks
     this.point('head', LOOK, this.dir).sub(at.eye).normalize(); const p = Math.max(0, (k.beam - 0.45) / 0.55); this.shed.beam(at.eye, this.dir, p); this.ray.a.value.set(at.eye.x, at.eye.y, at.eye.z, p); this.ray.d.value.set(this.dir.x, this.dir.y, this.dir.z, 15);
   }
 }
+const FOUR = ['手', '目', '口', '心'] as const;
 const UP: V3 = [0, BROW[1] + 0.13, BROW[2] + 0.02], MOUTH: V3 = [0, 6.0, 1.35], HAND: V3 = [1.42, -1.1, 0.05], LOOK: V3 = [0, 6.92, 1.95], SOLE: V3 = [-0.58, -0.08, 0.22];
 export type { Socket };

@@ -135,7 +135,7 @@ export class Play {
   /** Where its eye and hand go for this sound. */
   private aimFor(where: Socket, s: Four, on: boolean): void { const { k } = this.p; if (where === '目' && s === 'キラ') { k.aim = 1.5; if (on) void this.p.ctx.cam.play('both', 1.8); } if (where === '手') { k.crank = s === 'グル' && this.is('peg') ? crankAt : null; k.lean = s === 'ゴロ' && !this.is('heap') ? 1 : 0; if (on) void this.p.ctx.cam.play('arm', 1.6); } }
   private aim(): void { const { k, so } = this.p; k.crank = so.plug.手?.s === 'グル' && this.is('peg') ? crankAt : null; k.lean = 0; k.aim = 1.5; k.rattle = this.running ? 0.55 : 0; }
-  get running(): number { const { k } = this.p; return SOCK.reduce((n, s) => n + (k.hears(s) ? 1 : 0), 0); }
+  get running(): number { const { k } = this.p; return (k.hears('手') ? 1 : 0) + (k.hears('目') ? 1 : 0) + (k.hears('口') ? 1 : 0); }
 
   /** A double sound has begun to work. */
   private async ran(where: Socket, s: Four): Promise<void> {
@@ -236,11 +236,11 @@ export class Play {
     if (!this.is('beats')) { const want = this.sunk ? 0 : Math.min(3.2, 1.25 * this.running) + (ctx.cam.shot === shots.main ? 0 : -1.15); this.liftV += ((want - this.lift) * 1.6 + so.push * 0.55 * (this.sunk ? 0.25 : 1) - this.liftV * 2.6) * dt; this.lift += this.liftV * dt; const down = this.sinkK += ((this.sunk ? 1 : 0) - this.sinkK) * (1 - Math.exp(-dt * 0.75)), w = Math.sin(ctx.time * 0.5) * 0.05; F.shift(FG.si, -0.1 * down, this.lift - 4.35 * down + w, 0); F.shift(FG.snowSi, -0.1 * down, this.lift - 4.35 * down + w, 0); F.shift(FG.bar, 0, this.lift * 0.9 - 3.0 * down - w, 0.2 * down); F.shift(FG.snowBar, 0, this.lift * 0.9 - 3.0 * down - w, 0.2 * down); F.shift(FG.n, -0.4 * down, this.lift - 4.5 * down + w * 0.7, 0); F.shift(FG.snowN, -0.4 * down, this.lift - 4.5 * down + w * 0.7, 0); }
     // the drum turns, the rope runs
     if (k.crank && k.hears('手') === 'グル') { const a = -this.p.ctx.time * 3.6; shed.drum.rotation.z = a; pr.turnHandle(a); }
-    if (dt > 0) for (const l of this.labels) { const o = Math.max(0, Math.min(1, (shed.light(l.x, P.drawers.y, P.drawers.z) - 0.30) * 2.2)), z = shed.drawers[l.k].position.z; for (let i = 0; i < l.i.length; i++) { m.marks.setOpacity(l.i[i], o); if (z !== l.z) { LP[0] = l.x + (i - 1) * 0.37; LP[1] = P.drawers.y - 0.46 + 0.53; LP[2] = z + 0.372; m.marks.place(l.i[i], LP, LQ, 0.38); } } l.z = z; }
+    if (dt > 0 && (shed.lit || this.shown)) { this.shown = shed.lit; for (let j = 0; j < this.labels.length; j++) { const l = this.labels[j], o = Math.max(0, Math.min(1, (shed.light(l.x, P.drawers.y, P.drawers.z) - 0.30) * 2.2)), z = shed.drawers[l.k].position.z; for (let i = 0; i < l.i.length; i++) { m.marks.setOpacity(l.i[i], o); if (z !== l.z) { LP[0] = l.x + (i - 1) * 0.37; LP[1] = P.drawers.y - 0.46 + 0.53; LP[2] = z + 0.372; m.marks.place(l.i[i], LP, LQ, 0.38); } } l.z = z; } }
     // now and then a spark of red, high up in the dark. Something is waiting there
     if (dt > 0 && !this.is('box')) { const t = ctx.time % 6.4, a = t < 1.5 ? Math.exp(-t * 3.2) * Math.min(1, t * 14) + 0.7 * Math.exp(-Math.max(0, t - 0.34) * 4) * Math.min(1, Math.max(0, t - 0.34) * 14) : 0; if (a > 0.004 || this.ember > 0) this.p.L.set(GL.shed, a * 0.85); this.ember = a > 0.004 ? 1 : 0; } else if (this.ember) { this.ember = 0; this.p.L.set(GL.shed, 0); }
     if (this.heart) { this.arms(v); pr.heart.position.lerp(v, 1 - Math.exp(-dt * 18)); pr.heart.rotation.y = h.yaw; }
-    for (const i of [0, 1]) { const w = this.bits[i]; if (w && w.state === 'snow') { w.shake = 0.35 + 0.65 * Math.max(0, Math.sin(ctx.time * 1.7)); w.pos.x += (i ? -1 : 1) * Math.sin(ctx.time * 40) * 0.0006; } }
+    for (let i = 0; i < 2; i++) { const w = this.bits[i]; if (w && w.state === 'snow') { w.shake = 0.35 + 0.65 * Math.max(0, Math.sin(ctx.time * 1.7)); w.pos.x += (i ? -1 : 1) * Math.sin(ctx.time * 40) * 0.0006; } }
     // in the silence: her own heart, every four seconds
     if (this.still >= 0 && !this.is('beats') && !this.busy) { this.still += dt; if (this.still > 2.6) { this.beatT -= dt; if (this.beatT <= 0 && so.held?.s !== 'ドキ') { this.beatT = 3.8; this.own = true; void this.whisper(); } } }
     m.breath += ((so.held && so.held.s !== 'ドキ' && this.free ? 1 : 0) - m.breath) * (1 - Math.exp(-dt * 5));
@@ -249,7 +249,7 @@ export class Play {
     if (this.rest > 20 && !this.up) { this.flakeT -= dt; if (this.flakeT <= 0) { this.flakeT = 0.36; const i = this.flake++, a = i * 2.399; so.letter(i % 2 ? 'ン' : 'シ', 'シン', 'rise', [h.pos.x + ((i * 0.618) % 1 - 0.5) * 15, 6.6, h.pos.z - 2.5 + 3.5 * Math.sin(a)], { vy: -0.72, size: 0.20, life: 8.5, r: 0.5, a }); if (i === 6) this.p.g.once('shin', () => { audio.cue('secret'); this.p.g.confirm('シンシン', 'snow', { quiet: true }); }); } }
     void chika; void land; void this.noteWatch;
   }
-  private sinkK = 0; private ember = 0;
+  private sinkK = 0; private ember = 0; private shown = true;
   private async whisper(): Promise<void> { const { ctx, so } = this.p, w = so.make('ドキ', false, this.meAt, 0.05); audio.sfx('heart', { pitch: 6, gain: 0.5 }); await ctx.tween(0.35, (t) => { w.pos.copy(this.meAt); w.pos.y += 0.62 * t; w.pos.z += 0.2; w.size = 0.05 + 0.23 * t; }, ease.back); await ctx.tween(1.3, (t) => { w.pos.copy(this.meAt); w.pos.y += 0.62 + 0.42 * t; w.pos.z += 0.2; w.size = 0.28 * (1 - 0.25 * t); w.roll = Math.sin(t * 5) * 0.1; }, ease.linear); await ctx.tween(0.4, (t) => { w.size = 0.21 * (1 - t); }); if (w.state === 'air') so.free(w); }
 
   // ───────────────────────────────────────── help

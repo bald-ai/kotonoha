@@ -124,7 +124,7 @@ function fir(g: Geo, ink: Strokes): void {
 export interface Yard { /** where the fir lies, and what it is made of */ fir: { position: Vector3 }; firs: { tree: Mesh; ink: Mesh | null }; roof: V3; /** flames of the lamps along the way out */ lane: V3[]; /** and of the others in the yard, left to right */ lamps: V3[] }
 export async function yard(ctx: SceneCtx, L: Lights, shed: Shed): Promise<Yard> {
   const out: Partial<Yard> = {}, ink = new Strokes();
-  { const g = ctx.geo(3); g.paint({ kind: 'snow', word: C.ground, line: 'thin' }); g.terrain(82, 34, 116, 52, (x, z) => land(x + 10, z - 1), { tint: (x, z) => { const k = trod(x + 10, z - 1); return [lerp(0.975, 0.80, k), lerp(0.975, 0.85, k), lerp(0.96, 0.92, k)]; }, keep: (_x, z) => z - 1 > -14.5 }).move(10, 0, -1); ctx.add(g); }
+  { const g = ctx.geo(3); g.paint({ kind: 'snow', word: C.ground, line: 'thin' }); g.terrain(82, 54, 112, 68, (x, z) => land(x + 10, z + 9), { tint: (x, z) => { const k = trod(x + 10, z + 9); return [lerp(0.975, 0.80, k), lerp(0.975, 0.85, k), lerp(0.96, 0.92, k)]; }, keep: (_x, z) => z + 9 > -14.5 }).move(10, 0, 9); ctx.add(g); } // (far towards the viewer: a phone held upright sees a lot of ground)
   await ctx.breathe();
   { const g = ctx.geo(5); g.paint({ word: C.yard });
     // a wall of field stones with snow on it closes the back; at two places it has fallen down
@@ -136,7 +136,7 @@ export async function yard(ctx: SceneCtx, L: Lights, shed: Shed): Promise<Yard> 
       ...streetLamp(g, L, -8.0, -7.9, 3.4, 'globe', { group: GL.yard, t: 0.34, word: C.yard, lean: [0.05, 0.02] }), ...streetLamp(g, L, -4.5, -8.1, 4.5, 'twin', { group: GL.yard, t: 0.46, word: C.yard, lean: [-0.02, 0], yaw: 0.15 }),
       ...streetLamp(g, L, 7.4, -7.9, 4.9, 'crook', { group: GL.yard, t: 0.80, word: C.yard, lean: [0.05, 0], yaw: Math.PI }),
     ];
-    streetLamp(g, L, -13.4, 8.6, 5.6, 'crook', { group: GL.yard, t: 0.06, word: C.yard, lean: [0.10, 0.03], line: 'bold' });
+    streetLamp(g, L, -16.6, 8.7, 5.6, 'crook', { group: GL.yard, t: 0.06, word: C.yard, lean: [0.10, 0.03], line: 'bold' });
     // one has fallen on its nose
     { const [x, z] = [-16.2, 3.6] as const, y = land(x, z); g.group(() => { g.rod([0, 0.14, 0], [2.5, 0.10, 0.35], 0.055, { ...IR, sides: 8 }); g.lathe([[0.24, 0], [0.25, 0.10], [0.15, 0.20], [0.11, 0.46]], { sides: 9, ...IR }).rotZ(-Math.PI / 2 - 0.05).move(-0.45, 0.16, -0.05); }, { word: C.yard }).move(x, y, z); void y; }
     await ctx.breathe();
@@ -147,7 +147,7 @@ export async function yard(ctx: SceneCtx, L: Lights, shed: Shed): Promise<Yard> 
   await ctx.breathe();
   { const g = ctx.geo(9); g.paint({ word: C.plan }); plan(g, ink); place(sled(g, { length: 2.1, word: C.chika }), [P.sled[0], land(P.sled[0], P.sled[2]), P.sled[2]], 0.15); ctx.add(g); }
   await ctx.breathe();
-  L.glow([P.drawers.heart, P.drawers.y, P.drawers.z + 0.55], 1.5, '#ff2e22', GL.shed); L.glow([P.drawers.heart, P.drawers.y, P.drawers.z + 0.55], 0.45, '#ff7a5a', GL.shed); out.roof = shed.build(L).lamp; shed.props(); await ctx.breathe();
+  L.glow([P.drawers.heart, P.drawers.y, P.drawers.z + 0.55], 1.5, '#ff2e22', GL.shed); L.glow([P.drawers.heart, P.drawers.y, P.drawers.z + 0.55], 0.45, '#ff7a5a', GL.shed); out.roof = (await shed.build(L)).lamp; await ctx.breathe(); shed.props(); await ctx.breathe();
   { const g = ctx.geo(44), k = new Strokes(), [x, , z] = P.fir; g.paint({ word: C.fir }); fir(g, k); const tree = ctx.prop(g), line = k.mesh(ctx); tree.position.set(x - 3.6 + FIR.mid * FIR.L, land(x, z) + FIR.y, z); tree.updateMatrix(); if (line) { line.matrix.copy(tree.matrix); line.matrixWorld.copy(tree.matrix); } out.fir = tree; out.firs = { tree, ink: line };
     const s = ctx.geo(45); for (const t of [0.16, 0.66]) place(sled(s, { length: 1.9, word: C.fir }), [x - 3.6 + t * FIR.L, land(x, z), z], 0.05); ctx.add(s); }
   await ctx.breathe();

@@ -39,10 +39,11 @@ export class Shed {
   constructor(readonly ctx: SceneCtx) { this.mat = ctx.own(perStage(worldMaterial({ head: '//DARK', frag: DARK, uniforms: this.u }), '//DARK', '', 'uniform vec4 uBeam; uniform vec4 uAim;')); }
   /** The eye shines from here in this direction. */
   beam(from: Vector3, dir: Vector3, k: number): void { this.u.uBeam.value.set(from.x, from.y, from.z, k); const a = this.u.uAim.value; a.set(dir.x, dir.y, dir.z, a.w); }
+  /** Is there any light in here at all? */ get lit(): boolean { return this.u.uBeam.value.w > 0.01 || this.u.uAim.value.w > 0.01; }
   /** How bright a point in here is, for the writing. */
   light(x: number, y: number, z: number): number { const b = this.u.uBeam.value, a = this.u.uAim.value, dx = x - b.x, dy = y - b.y, dz = z - b.z, l = dx * a.x + dy * a.y + dz * a.z, r = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - l * l)), k = Math.max(0, Math.min(1, (0.36 * l + 0.5 - r) / (0.20 * l + 0.5))); return Math.max(a.w, k * b.w); }
 
-  build(L: Lights): { lamp: V3 } {
+  async build(L: Lights): Promise<{ lamp: V3 }> {
     const { ctx } = this, g = ctx.geo(9), r = rng(31), T = { color: TIMBER, kind: 'wood' as const, bevel: 0.03, line: 'normal' as const }; g.paint({ word: C.shed, kind: 'wood' });
     g.box(W, 0.14, D, { color: '#5a463a', bevel: 0.02 }).move(cx, -0.09, cz); for (let i = 1; i < 12; i++) g.box(0.02, 0.012, D - 0.1, { color: TIMBER2, line: 'thin' }).move(S.x0 + (i * W) / 12, 0.05, cz);
     // walls: boards of different ages. The left one has lost its upper half
@@ -53,6 +54,7 @@ export class Shed {
     for (const s of [-1, 1]) { const x = s < 0 ? S.x0 : S.x1; g.beam([x - s * 0.05, H - 1.35, S.z1 - 0.05], [x - s * 1.25, H - 0.05, S.z1 - 0.05], 0.2, 0.2, T); }
     // half a front: boards up to the hip on the right, so that there is only one way in
     boards(14.8, S.z1 - 0.1, S.x1 - 0.1, S.z1 - 0.1, 6, (i) => 1.15 + 0.12 * Math.sin(i * 1.9)); g.box(S.x1 - 14.7, 0.14, 0.12, T).move((S.x1 + 14.7) / 2, 0.86, S.z1 - 0.02); g.box(0.2, 1.5, 0.2, T).move(14.75, 0, S.z1 - 0.08);
+    await ctx.breathe();
     // the gable, a round hole in it, and a roof that is mostly snow
     const peak = H + 1.95; g.plate([[-W / 2 - 0.05, H + 0.2], [W / 2 + 0.05, H + 0.2], [0, peak + 0.05]], 0.08, { color: BOARD, holes: [circle(0.36, 14).map((p) => [p[0], H + 0.95 + p[1]] as V2)] }).move(cx, 0, S.z1 - 0.22);
     for (let i = 1; i < 14; i++) { const x = -W / 2 + (i * W) / 14, h = (1 - Math.abs(x) / (W / 2)) * (peak - H - 0.25); if (h > 0.12 && Math.abs(x) > 0.45) g.box(0.02, h, 0.03, { color: TIMBER2, line: 'thin' }).move(cx + x, H + 0.22, S.z1 - 0.165); }
@@ -62,6 +64,7 @@ export class Shed {
     const lx = cx - 0.2, ly = peak + 0.25, lz = S.z1 - 0.35, gl = L.paper;
     g.group(() => { g.box(1.5, 0.5, 1.5, { color: TIMBER, kind: 'wood', bevel: 0.03 }).move(0, -0.25, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(0.10, 1.25, 0.10, { ...IR }).move(a * 0.54, 0.25, b * 0.54); g.box(1.28, 0.08, 1.28, { ...IR }).move(0, 1.46, 0); g.cyl(1.12, 0.10, 0.62, { sides: 4, flat: true, color: RUST2, kind: 'metal' }).rotY(Math.PI / 4).move(0, 1.52, 0); g.rod([0, 2.1, 0], [0, 2.85, 0], 0.028, { ...IR }); g.plate([[0, 0], [0.62, 0.10], [0.62, 0.24], [0, 0.16]], 0.03, { ...BRASS }).move(0.02, 2.55, 0); g.sphere(0.08, { seg: 7, ...BRASS }).move(0, 2.9, 0); for (const y of [0.55, 1.05]) for (const [x, z, a] of [[0, 0.55, 0], [0.55, 0, Math.PI / 2], [-0.55, 0, Math.PI / 2]] as const) g.box(1.05, 0.035, 0.035, { ...IR, line: 'thin' }).rotY(a).move(x, y, z); }, { word: C.shed, line: 'bold' }).move(lx, ly, lz);
     gl.paint({ kind: 'paper', line: 'normal', word: C.litRoof }); for (const [x, z, a] of [[0, 0.5, 0], [0.5, 0, Math.PI / 2], [-0.5, 0, -Math.PI / 2]] as const) L.mark(gl.quad([-0.5, 0, 0], [0.5, 0, 0], [0.5, 1.2, 0], [-0.5, 1.2, 0], { color: '#ffcb72', kind: 'paper', word: C.litRoof }).rotY(a).move(lx + x, ly + 0.26, lz + z), ROOF); const lamp: V3 = [lx, ly + 0.85, lz]; L.glow(lamp, 6.4, '#ffb455', ROOF); L.glow(lamp, 2.4, '#ffe0a0', ROOF); snowCap(g, 0.95, 0.40).move(lx, ly + 1.72, lz).paint({ word: C.ground });
+    await ctx.breathe();
     // the gallery, its posts and rail; shelves and what people keep in sheds
     const G = GALLERY; g.box(G.x1 - G.x0 + 0.7, 0.10, G.z1 - G.z0 + 0.35, { color: TIMBER, bevel: 0.015 }).move(cx, G.y - 0.11, (G.z0 + G.z1) / 2 - 0.08); for (const x of [G.x0 - 0.05, 11.1, 15.8, G.x1 + 0.05]) g.box(0.16, G.y, 0.16, T).move(x, 0, G.z1 - 0.02);
     for (const [a, b] of [[G.x0 - 0.05, P.lift[0] - 1.05], [P.lift[0] + 1.05, G.x1 + 0.05]] as const) { g.box(b - a, 0.07, 0.07, T).move((a + b) / 2, G.y + 0.62, G.z1 + 0.02); for (let x = a; x <= b + 0.01; x += (b - a) / Math.max(1, Math.round((b - a) / 1.3))) g.box(0.07, 0.65, 0.07, T).move(x, G.y, G.z1 + 0.02); }
