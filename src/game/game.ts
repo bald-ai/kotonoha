@@ -238,7 +238,7 @@ export class Game implements GamePort {
   places() { return this.visited.map(({ id, title, act }) => ({ id, title, act })); }
   /** The place where her climb is now: the last checkpoint, or the very first page. */
   get where(): string { const h = this.here.scene; return h && this.have.includes(h) ? h : (climbOf(this.have)[0]?.id ?? this.have[0]); }
-  /** Start, or go on where she was. fresh = from the first page, with an empty bag; settings and the giver's words stay. */
+  /** Another climb was loaded: go to where it stopped. fresh = from the first page, with an empty bag; settings and the giver's words stay. */
   async begin(fresh = false): Promise<void> {
     const a = this.app;
     if (fresh) {
@@ -247,8 +247,8 @@ export class Game implements GamePort {
       for (const [n, v] of keep) Object.assign(store.section(n, () => ({})), v);
       this.here.before = before; bus.emit('book:changed');
     }
-    // A fresh start goes through the cover picture, because the first scene begins with it.
-    if (fresh || a.ctx?.id !== this.where) await a.go(this.where, undefined, { backdrop: true });
+    // Through the cover picture, because the first scene begins with it. Built anew even if she is there already: it is another story now.
+    await a.go(this.where, undefined, { backdrop: true });
     a.begin();
   }
   async visit(id: string): Promise<void> { this.here.at = false; await this.app.go(id); }
