@@ -4,7 +4,7 @@ Open it in Chrome or Edge on a computer: either the web page or the file `kotono
 
 **In it:** the title, the prologue and the first three places, with music and sounds made in code. It ends with a closing card.
 **Missing:** the other 14 of the 18 places, the ending, and her name in the story. All of them are being built.
-**Not tested:** a real graphics card (this machine has none), Safari, Firefox, phones and tablets. Nobody has listened to the music yet: you'll be the first. Three testers and the goal keeper played it here, but only the keeper has played the third place by hand.
+**Not tested:** a real graphics card (this machine has none), Safari, Firefox, phones and tablets. Nobody has listened to the music yet: you'll be the first. Three testers and the goal keeper played earlier versions of it here, but only the keeper has played the third place by hand.
 
 Five questions, short answers are fine:
 1. Press P in the game, copy the line it shows and send it to me. It tells me how smoothly it runs on your computer.
