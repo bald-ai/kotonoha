@@ -29,6 +29,8 @@ export class Nature extends NatureBase {
   /** 川: three falls down a cliff, shaped like the three strokes. Water goes into `w`. */ kawa(at: V2 | V3, w: Water, o: PlantOpts & F.KawaOpts & { water?: number } = {}): Part { const p: V3 = at.length === 3 ? at : [at[0], this.ground(at[0], at[1]), at[1]]; return this.stand(p, o, (r) => F.kawa(this, r, w, p, o)); }
   /** A cloud band facing +Z. */ cloud(at: V2 | V3, o: PlantOpts & F.CloudOpts = {}): Part { return this.distant(at, o, (r) => F.cloud(this, r, o)); }
   /** A wedge of geese facing +Z. */ geese(at: V2 | V3, o: PlantOpts & F.BirdOpts = {}): Part { return this.distant(at, o, (r) => F.geese(this, r, o)); }
+  /** 棚田 stacked paddies. Returns the levels in world positions (yaw and scale are ignored). */ terraces(at: V2 | V3, o: PlantOpts & D.TerraceOpts = {}): D.TerraceLevel[] { const p: V3 = at.length === 3 ? at : [at[0], this.ground(at[0], at[1]), at[1]]; let L: D.TerraceLevel[] = []; const { yaw: _y, scale: _s, ...rest } = o; this.stand(p, rest, (r) => { L = D.terraces(this, r, rest); }); return L.map((l) => ({ y: l.y + p[1], outline: l.outline.map(([x, z]) => [x + p[0], z + p[2]] as const) })); }
+  /** 稲 rows of rice inside an outline [x, z], growing at height y. */ rice(poly: readonly V2[], y: number, o: PlantOpts & D.RiceOpts = {}): Part { return this.stand([0, 0, 0], o, (r) => D.rice(this, r, poly, y, o)); }
   tuft(at: V2 | V3, o: PlantOpts & D.TuftOpts = {}): Part { return this.stand(at, o, (r) => D.tuft(this, r, [0, 0, 0], o)); }
   /** Grass over an area (outline in x, z). */
   meadow(poly: readonly V2[], count: number, o: PlantOpts & Parameters<typeof D.meadow>[4] = {}): Part { return this.stand([0, 0, 0], o, (r) => D.meadow(this, r, poly, count, o)); }

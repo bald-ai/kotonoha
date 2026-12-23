@@ -18,7 +18,7 @@ import { KIND } from '../geo';
 import { AIR_GLSL, REVEAL_GLSL, view } from './shared';
 
 /** Cut-out shapes. */
-export const SHAPE = { dab: 0, maple: 1, slip: 2, blade: 3, blossom: 4, ginkgo: 5, oval: 6, plum: 7, needles: 8, /** feathery head of pampas grass */ plume: 9 } as const;
+export const SHAPE = { dab: 0, maple: 1, slip: 2, blade: 3, blossom: 4, ginkgo: 5, oval: 6, plum: 7, needles: 8, /** feathery head of pampas grass */ plume: 9, /** one hill of rice: five blades from a point */ hill: 10, /** the same, bowed under ripe ears */ ears: 11 } as const;
 export type Shape = keyof typeof SHAPE;
 
 export interface LeafOpts {
@@ -58,6 +58,11 @@ export class Leaves {
     a[k + 8] = (n[0] / nl) * 127 + 128; a[k + 9] = (n[1] / nl) * 127 + 128; a[k + 10] = (n[2] / nl) * 127 + 128; a[k + 11] = SHAPE[o.shape ?? 'dab'];
     a[k + 12] = ((((o.rot ?? 0) / TAU) % 1) + 1) % 1 * 255; a[k + 13] = clamp(1 - (o.thin ?? 0), 0.12, 1) * 255; a[k + 14] = (i * 97) & 255; a[k + 15] = o.grow ? 255 : 0;
     return this;
+  }
+  /** Forget the leaves from `from` on whose place satisfies the test. */
+  drop(from: number, test: (x: number, z: number) => boolean): void {
+    let k = from; for (let i = from; i < this.n; i++) { if (test(this.pos[i * 4], this.pos[i * 4 + 2])) continue; if (k !== i) { this.pos.copyWithin(k * 4, i * 4, i * 4 + 4); this.a.copyWithin(k * N, i * N, i * N + N); } k++; }
+    this.n = k;
   }
   /** Turn, scale and move everything from leaf `from` on (used by Nature.stand). */
   place(from: number, at: V3, yaw: number, s: number): void {
@@ -105,6 +110,7 @@ float leafShape(vec2 p, int s, float seed) {
   if (s == 5) { p.y += .7; r = length(p); a = abs(atan(p.x, p.y)); return min(1.45 - .10 * sin(a * 9.) - .34 * smoothstep(.16, .0, a) - r, (1.02 - a) * r); }
   if (s == 6) return .52 * sqrt(max(1. - p.y * p.y, 0.)) * (1. - .22 * p.y) - abs(p.x);
   if (s == 7) { float c = abs(cos(a * 2.5)); return mix(.50, .90, pow(c, .42)) - r; }
+  if (s >= 10) { float t = p.y * .5 + .5, best = -1.; for (int i = -2; i <= 2; i++) { float f = float(i), h = .92 - .10 * abs(f) + .10 * sin(seed * 40. + f * 3.), u = t / h, x = (f * .19 + .05 * sin(seed * 30. + f)) * pow(max(u, 0.), 1.5) * 2., w = .085 * (1. - u) + .018; if (s == 11) { x += .34 * pow(max(u, 0.), 3.); w += .085 * smoothstep(.55, .72, u) * smoothstep(1.02, .9, u); } best = max(best, u > 1. ? -1. : w - abs(p.x - x)); } return best; }
   if (s == 9) { float t = p.y * .5 + .5, w = .40 * pow(max(sin(3.1416 * pow(t, .72)), 0.), .7); return w * (.58 + .42 * abs(sin(t * 31. + abs(p.x) * 11. + seed * 9.))) - abs(p.x + .10 * sin(t * 4. + seed * 6.)); }
   return .9 - r;
 }`;

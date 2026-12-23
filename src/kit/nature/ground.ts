@@ -1,5 +1,5 @@
 /** What lies on the ground: rocks, moss, grass, reeds, pampas, terraces. */
-import { clamp, curve, lerp, noise3, TAU, type Rng, type V2, type V3 } from '../geo';
+import { clamp, curve, inPoly, lerp, noise3, TAU, type Rng, type V2, type V3 } from '../geo';
 import type { NatureBase } from './nature';
 import { PAL } from './pal';
 
@@ -58,4 +58,32 @@ export function reeds(n: N, r: Rng, o: ReedOpts = {}): void {
   for (let i = 0; i < m; i++) { const x = r.bell() * w * 0.6, z = r.bell() * w * 0.3, l = h * r.range(0.55, 1.15), a = r.range(-0.12, 0.22), col = r.pick(C), snap = r.chance(0.16); if (snap) { const y = l * r.range(0.45, 0.7), s = r.sign(); n.ink.line([P(x, -0.05, z), P(x + a * y, y, z)], h * 0.030, { dark: 0.7, taper1: 0.1, sway: 0.15, color: col, tint: 0.8, word: n.word }); n.ink.line([P(x + a * y, y, z), P(x + a * y + s * l * 0.36, y - l * 0.16, z + 0.02)], h * 0.026, { dark: 0.6, taper0: 0.05, taper1: 0.6, sway: 0.25, color: col, tint: 0.8, word: n.word }); continue; }
     n.ink.line([P(x, -0.05, z), P(x + a * l * 0.4, l * 0.5, z), P(x + a * l, l, z)], h * 0.030, { dark: 0.7, taper0: 0.05, taper1: 0.45, sway: 0.4, color: col, tint: 0.8, word: n.word }); const s = r.sign(), y = l * r.range(0.25, 0.6); n.ink.line([P(x + a * y, y, z), P(x + a * y + s * l * 0.12, y + l * 0.30, z + 0.01), P(x + a * y + s * l * 0.34, y + l * 0.34, z + 0.02)], h * 0.036, { dark: 0.55, taper0: 0.15, taper1: 0.85, sway: 0.4, color: col, tint: 0.8, word: n.word });
     if (o.heads !== false && r.chance(0.35)) n.ink.line([P(x + a * l * 0.86, l * 0.86, z + 0.01), P(x + a * l * 1.02, l * 1.02, z + 0.01)], h * 0.075, { dark: 0.85, taper0: 0.25, taper1: 0.25, sway: 0.4, color: '#7a4a2c', tint: 0.8, word: n.word }); }
+}
+
+export interface RiceOpts { /** distance between hills, metres */ gap?: number; h?: number }
+/** 稲. Rows of rice inside an outline, by season: seedlings in water, green, golden with bowed ears, stubble. Two triangles a hill. */
+export function rice(n: N, r: Rng, poly: readonly V2[], y: number, o: RiceOpts = {}): void {
+  const g = o.gap ?? 0.34, S = n.season, h = o.h ?? { spring: 0.13, summer: 0.27, autumn: 0.30, winter: 0.055 }[S], C = { spring: ['#8fc25c', '#a5cf6c'], summer: ['#5fa04e', '#74b05a', '#4f9048'], autumn: ['#e2b03e', '#eec257', '#d69c34'], winter: ['#c9b07c', '#b59c6c'] }[S];
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  for (let z = z0 + g * 0.5, k = 0; z < z1; z += g, k++) for (let x = x0 + (k % 2 ? 0.25 : 0.6) * g; x < x1; x += g * 0.9) {
+    const px = x + r.bell() * g * 0.10, pz = z + r.bell() * g * 0.08; if (!inPoly(poly, px, pz) || !inPoly(poly, px, pz + g * 0.55) || !inPoly(poly, px + g * 0.5, pz) || !inPoly(poly, px - g * 0.5, pz)) continue;
+    const q = h * r.range(0.85, 1.18); n.leaf.add(P(px, y + q * 0.94, pz), q, { shape: S === 'autumn' ? 'ears' : 'hill', color: r.pick(C), shade: r.range(0.62, 1), rot: r.bell() * 0.12, normal: P(0, 0.75, 0.6), sway: S === 'winter' ? 0 : 0.35, word: n.word });
+  }
+}
+export interface TerraceOpts { levels?: number; w?: number; d?: number; /** height of one step */ step?: number; /** how far each level moves back, share of its depth */ back?: number; /** plant rice (default true) */ rice?: boolean; gap?: number }
+export interface TerraceLevel { y: number; outline: V2[] }
+/** 棚田. Paddies stacked up a slope like contour lines: dry stone fronts, a raised lip of earth, rice or still water inside. Returns each level's outline, for walking and for placing things. */
+export function terraces(n: N, r: Rng, o: TerraceOpts = {}): TerraceLevel[] {
+  const L = o.levels ?? 6, W = o.w ?? 16, D = o.d ?? 9, st = o.step ?? 0.55, S = n.season, out: TerraceLevel[] = [], ph = r() * 9, m = 56, field = PAL.paddy[S], bank = PAL.bank[S];
+  for (let i = 0; i < L; i++) {
+    const f = 1 - (i / L) * 0.72, y = (i + 1) * st, cz = -(1 - f) * D * (o.back ?? 0.62), cx = W * 0.05 * Math.sin(i * 1.4 + ph), pt = (a: number, k = 1): V2 => { const c = Math.cos(a), s = Math.sin(a), q = 1 + 0.10 * Math.sin(a * 3 + i * 0.7 + ph) + 0.055 * Math.sin(a * 5 - i * 1.1) + 0.03 * Math.sin(a * 9 + i * 2); return [cx + (Math.sign(c) * Math.pow(Math.abs(c), 0.8) * W * f * q * k) / 2, cz + (Math.sign(s) * Math.pow(Math.abs(s), 0.85) * D * f * q * k) / 2]; };
+    const ring = Array.from({ length: m }, (_, k) => pt((k / m) * TAU)), id = n.g.newId();
+    n.g.sheet(m, 1, (u, v) => { const [x, z] = pt(-u * TAU, v ? 1 : 1.012); return P(x, v ? y : y - st - 0.25, z); }, { closedU: true, kind: 'stone', color: '#a49a84', id }).shade(0.45, 0.95).tint((_x, yy) => (yy > y - 0.02 ? PAL.moss[1] : undefined));
+    n.g.sheet(m, 3, (u, v) => { const [x, z] = pt(-u * TAU, 1 - v * 0.98); return P(x, y + 0.002 - (v > 0.05 && S === 'spring' ? 0.05 : 0), z); }, { closedU: true, kind: S === 'spring' ? 'water' : 'ground', sway: S === 'spring' ? 1 : 0, color: field, id: id + 1 });
+    n.g.tube(Array.from({ length: m }, (_, k): V3 => { const [x, z] = pt((k / m) * TAU, 0.985); return P(x, y + 0.02, z); }), 0.085, { closed: true, sides: 5, color: bank, kind: 'foliage', id: id + 2 });
+    for (let k = 0; k < 34; k++) { const [x, z] = pt(r.range(0.03, 0.97) * Math.PI, 1.02), t = y - st * r.range(0.08, 0.35); n.ink.line([P(x, t, z + 0.02), P(x + r.bell() * 0.06, t - st * r.range(0.2, 0.55), z + 0.03)], 0.045, { dark: r.range(0.3, 0.6), dry: 0.5, taper1: 0.8, word: n.word }); if (r.chance(0.5)) tuft(n, r, P(x, y + 0.04, z - 0.04), { h: 0.16, blades: 4, colors: [bank, PAL.moss[0]], dark: 0.5 }); }
+    out.push({ y, outline: ring });
+  }
+  if (o.rice !== false) for (let i = 0; i < L; i++) { const a = out[i], up = out[i + 1], inner = a.outline.map(([x, z]) => { const cx = a.outline.reduce((q, p) => q + p[0], 0) / m, cz = a.outline.reduce((q, p) => q + p[1], 0) / m; return [cx + (x - cx) * 0.965, cz + (z - cz) * 0.955] as V2; }), keep = n.leaf.n; rice(n, r, inner, a.y - (S === 'spring' ? 0.04 : 0), { ...(o.gap !== undefined ? { gap: o.gap } : {}) }); if (up) n.leaf.drop(keep, (x, z) => inPoly(up.outline, x, z - 0.12)); }
+  return out;
 }
