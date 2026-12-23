@@ -35,10 +35,11 @@ export interface Thing {
   eyes?: Eyes;
 }
 interface Eyes { data: Float32Array; a: number; b: number; ra: readonly [number, number, number]; rb: readonly [number, number, number] }
+const along = (m: Float32Array, i: number, r: readonly [number, number, number]): number => m[i] * r[0] + m[i + 1] * r[1] + m[i + 2] * r[2] + m[i + 3];
 /** Where somebody's eyes are right now: right of the foot, above it, towards the viewer; s = size of the head as our faces count it. */
 export function gaze(t: Thing, rx: number, rz: number, out: { x: number; y: number; z: number; s: number }): void {
-  const e = t.eyes; if (!e) { out.x = out.z = 0; out.y = t.eye ?? t.h * 0.68; out.s = t.h * 0.42; return; } const m = e.data, p = (i: number, r: readonly [number, number, number], k: number): number => m[i + k * 4] * r[0] + m[i + k * 4 + 1] * r[1] + m[i + k * 4 + 2] * r[2] + m[i + k * 4 + 3];
-  const ax = p(e.a, e.ra, 0), ay = p(e.a, e.ra, 1), az = p(e.a, e.ra, 2), bx = p(e.b, e.rb, 0), by = p(e.b, e.rb, 1), bz = p(e.b, e.rb, 2), x = (ax + bx) / 2 - t.x, z = (az + bz) / 2 - t.z, gap = Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz));
+  const e = t.eyes; if (!e) { out.x = out.z = 0; out.y = t.eye ?? t.h * 0.68; out.s = t.h * 0.42; return; } const m = e.data;
+  const ax = along(m, e.a, e.ra), ay = along(m, e.a + 4, e.ra), az = along(m, e.a + 8, e.ra), bx = along(m, e.b, e.rb), by = along(m, e.b + 4, e.rb), bz = along(m, e.b + 8, e.rb), x = (ax + bx) / 2 - t.x, z = (az + bz) / 2 - t.z, gap = Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz));
   out.x = x * rx + z * rz; out.y = (ay + by) / 2 - t.y; out.z = -x * rz + z * rx; out.s = gap > 0.02 ? Math.max(t.h * 0.16, Math.min(t.h * 0.55, gap / 0.4)) : t.h * 0.42;
 }
 

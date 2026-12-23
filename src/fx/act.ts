@@ -89,6 +89,13 @@ export class Act {
   private show(on: boolean): void { const m = this.now?.mesh; this.props.group.visible = this.props.shadows.visible = on && !!m; if (m) { m.visible = on; const s = m.userData.shadow as Mesh | undefined; if (s) s.visible = on; } if (!on) this.face.cast.group.visible = false; }
   stop(): void { if (!this.now) return; this.show(false); this.now = null; if (this.soften) this.soft.off(this.app); const f = this.done; this.done = null; f?.(); }
 
+  /** Goes through a joke in one breath without showing anything: afterwards the hot code is compiled, and the first real joke makes no garbage. */
+  rehearse(d: ActDef, frames: number): void {
+    if (this.now) return; this.thing = NOBODY; this.S = this.H = this.W = 1; this.who = 'thing'; this.person = false; this.near = 1; this.faceX = 0; this.faceY = 0.56; this.faceS = 1; this.canFace = true; const L = d.d ?? 2;
+    for (let i = 0; i < frames; i++) { const t = ((i + 0.5) / frames) * L; this.soft.rest(); this.face.calm(); this.props.begin(0, 0, 0, 1, 0); this.face.cast.begin(0, 0, 0, 1, 0); d.act(this, t); this.face.pose(t); }
+    this.face.cast.group.visible = false; this.soft.rest(); this.props.data.fill(0); this.face.cast.data.fill(0);
+  }
+
   update(dt: number): void {
     const r = this.now; if (!r) return;
     if (this.ctx.gone || this.app.ctx !== this.ctx) { this.stop(); return; }
@@ -147,3 +154,4 @@ export class Act {
   sign(char: string, x: number, y: number, o: FloatStyle = {}): void { const p = this.at(x * this.S, this.H + y * this.S, 0.1), k = Math.max(this.S, 0.62); this.m.signs.add(char, p[0], p[1], p[2], { ...o, color: o.color ?? this.m.ink(p), size: (o.size ?? 0.34) * k, up: (o.up ?? 0.5) * k, right: (o.right ?? 0) * k, sway: (o.sway ?? 0.05) * k }); }
 }
 const P: [number, number, number] = [0, 0, 0];
+const NOBODY: Thing = { who: 'thing', actor: null, x: 0, y: 0, z: 0, h: 1, w: 1, block: -1, front: 0.3, paper: NaN, part: false };
