@@ -8,7 +8,7 @@ import { Puppet, Rig } from '../core/puppet';
 import type { SceneCtx } from '../core/scene';
 import { CH_ALWAYS, clamp, curve, Geo, lerp, rgb, rng, smoothstep, TAU, type V3 } from '../kit/geo';
 import { CROWN } from '../core/look-palette';
-import { EYE_C } from './a1s1.plan';
+import { EYE_C, LOOK } from './a1s1.plan';
 
 // ------------------------------------------------------------------ blank paper
 
@@ -28,16 +28,18 @@ const FRAY = /* glsl */ `
     if (sp.x + (dry - .5) * .55 + (wide - .5) * .42 < uOpen.x) discard;
     if (W.x > ${(EDGE - 0.02).toFixed(2)}) { if ((W.z + 15.5) * 1.1 + (q.g - .5) * 2.4 + (st - .5) * 1.4 < -1.6) discard; } else {      // (the side sheet runs into the far one)
       float in_ = (W.x - ${(EDGE - FADE).toFixed(2)}) / ${FADE.toFixed(1)}, hair = texture(uPaperT, vec2(W.x * .030 + .13, W.y * .30)).a, broad = texture(uNoise, vec2(W.x * .012 + .4, W.y * .055)).r, fine = texture(uPaperT, vec2(W.x * .055, W.y * .95 + .4)).a;
-      if (in_ * in_ * 1.10 + (broad - .5) * .85 + (hair - .5) * .46 + (fine - .5) * .20 < .60) discard; } }`;
+      if (in_ * in_ * 1.10 + (broad - .5) * .85 + (hair - .5) * .46 + (fine - .5) * .20 < .60 + uThin * 1.9) discard; } }`;
 const PAPER = `tone = .02 * nz.r; line = 0.; C = vec3(1.); flood = -900.;`;
 /** `id`: outline id of the ground, so that no line is drawn where the sheet meets it. */
 export function blank(ctx: SceneCtx, id: number): Blank {
-  const open = { value: new Vector4(-1, 0, 1, 1) }, g = new Geo(3);
+  const open = { value: new Vector4(-1, 0, 1, 1) }, thin = { value: 0 }, g = new Geo(3), E = LOOK.A.eye!; let opening = false;
   g.sheet(1, 1, (u, v) => [EDGE, lerp(-6, 30, v), lerp(40, -17, u)], { kind: 'paper', color: '#ffffff', word: 0, id, double: true });
   g.sheet(1, 1, (u, v) => [lerp(EDGE - FADE, EDGE, u), lerp(-6, 30, v), BACK], { kind: 'paper', color: '#ffffff', word: 0, id, double: true });
-  const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({ uniforms: { uOpen: open }, head: 'uniform vec4 uOpen;', surface: FRAY, frag: PAPER, double: true })) });
+  const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({ uniforms: { uOpen: open, uThin: thin }, head: 'uniform vec4 uOpen; uniform float uThin;', surface: FRAY, frag: PAPER, double: true })) });
+  // From look A the mountain must be whole, all three peaks of it: on the way there the far sheet thins out to nothing.
+  ctx.onUpdate(() => { if (!m.visible || opening) return; const c = ctx.cam.cam.position; thin.value = 1 - smoothstep(3.5, 9, Math.hypot(c.x - E[0], c.y - E[1], c.z - E[2])); });
   return {
-    async open(seconds = 1.35) { await ctx.tween(seconds, (k) => { const c = ctx.cam.cam, t = Math.tan((c.fov * Math.PI) / 360); open.value.x = 0.1 + 1.5 * k; open.value.z = t * c.aspect; open.value.w = t; }, ease.linear); m.visible = false; },
+    async open(seconds = 1.35) { opening = true; await ctx.tween(seconds, (k) => { const c = ctx.cam.cam, t = Math.tan((c.fov * Math.PI) / 360); open.value.x = 0.1 + 1.5 * k; open.value.z = t * c.aspect; open.value.w = t; }, ease.linear); m.visible = false; },
     set(on) { m.visible = !on; open.value.x = on ? 9 : -1; },
   };
 }
