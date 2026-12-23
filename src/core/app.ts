@@ -336,8 +336,8 @@ export class App {
       await p.turnTo([i.pos.x, i.pos.z]);
       if (this.using !== i || c.gone) return;
     }
-    const unlock = this.input.lock('use');
-    try { if (i.active) await f.use(); } catch (err) { console.error(`use "${i.id}"`, err); } finally { unlock(); if (this.using === i) this.using = null; }
+    const ok = i.active, unlock = this.input.lock('use'); // asked before the lock: many things say "not while the input is locked"
+    try { if (ok) await f.use(); } catch (err) { console.error(`use "${i.id}"`, err); } finally { unlock(); if (this.using === i) this.using = null; }
   }
   private control(dt: number): void {
     const n = this.input, p = this.player;

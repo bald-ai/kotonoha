@@ -56,7 +56,8 @@ export function steps(b, { film = false, touch = false } = {}) {
           if (hit.id === id && !hit.dom) return { x, y };
           over ??= hit.dom ?? hit.id;
         }
-        throw new Stuck(`"${id}" is at ${i.x},${i.y} but ${over ?? 'something else'} is in front of it`);
+        if (tries < 3) { await step(0.4); continue; } // it has only just become usable, or something is passing by
+        throw new Stuck(`"${id}" is at ${i.x},${i.y} but ${over ?? 'nothing'} answers there`);
       }
       // not in the picture: walk in that direction
       await b.tap(Math.max(40, Math.min(W - 40, i.x)), Math.max(60, Math.min(H - 60, i.y))); await step(1.2);
