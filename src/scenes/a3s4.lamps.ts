@@ -198,5 +198,5 @@ export class LampLetters {
 }
 const LETTER_SURF = /* glsl */ `
 if (kind == 4) { lum = 0.; float a = clamp(vL.x, 0., 1.3), f = .97 + .03 * sin(uTime * 7. + W.x * 9.), edge = smoothstep(1., .55, abs(dot(N, normalize(uEye - W))));
-  tone *= .55 - .4 * min(a, 1.); vec3 dim = vec3(.40, .46, .58), hot = mix(vL.yzw, vec3(1., .96, .84), .34 * (1. - edge)) * (1.06 - .22 * edge) * f;
+  tone *= .55 - .4 * min(a, 1.); vec3 dim = vec3(.40, .46, .58), hot = mix(vL.yzw, vec3(1., .95, .80), .30 * (1. - edge)) * (1.0 - .20 * edge) * f;
   C = uNight.x > .02 ? mix(shine(dim, N, W), shine(hot, N, W), min(a, 1.)) : mix(vec3(.93, .92, .88), vL.yzw, .5 * a); }`;

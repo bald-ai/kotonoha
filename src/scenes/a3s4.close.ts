@@ -1,0 +1,93 @@
+/**
+ * III-4, the close-up: two mittens, a blank envelope, and the smallest flame in town. A little set of its own, far above the market in the
+ * dark, so that the picture can be composed without anything of the square in the way. Used three times: スキ, ラッキー, and her name.
+ */
+import { Mesh, Vector3 } from 'three';
+import type { SceneCtx } from '../core/scene';
+import type { Shot } from '../core/camera';
+import { CH, } from '../chars/channels';
+import { circle, curve, Geo, TAU, type V3 } from '../kit/geo';
+import { C } from './a3s4.plan';
+import { G, type Lamp, type LampLetters, type Lights } from './a3s4.lamps';
+import { WarmPaper } from './a3s4.paper';
+
+/** Middle of the set. The camera looks along -Z, 4.14 m away: 2.6 x 1.46 m fit into the picture. */
+export const AT: V3 = [0, 60, 40];
+export const CLOSE: Record<'warm' | 'warmer', Shot> = {
+  warm: { look: [AT[0], AT[1], AT[2]], yaw: 0, pitch: 1.5, fov: 20, frame: [2.6, 1.46], parallax: 0.6, tall: { frame: [1.25, 2.1] } },
+  warmer: { look: [AT[0], AT[1] - 0.03, AT[2]], yaw: 0, pitch: 1.5, fov: 20, frame: [2.36, 1.325], parallax: 0.6, tall: { frame: [1.15, 1.95] } },
+};
+
+export class CloseUp {
+  readonly paper: WarmPaper;
+  /** Her mittens, left and right of the paper. */
+  readonly hands: [Mesh, Mesh];
+  /** Chika's gloves around Noel. */
+  readonly gloves: Mesh;
+  /** An iron bowl of embers instead of Noel, for the seller's slip. */
+  readonly bowl: Mesh;
+  /** Signs in the dark: the ones she knows the letters from. */
+  readonly homes: Lamp[][] = [];
+  constructor(readonly ctx: SceneCtx, L: Lights) {
+    this.paper = new WarmPaper(ctx);
+    const mitten = (s: 1 | -1): Geo => {
+      const g = new Geo(96 + s);
+      g.group(() => {
+        g.sphere(0.118, { seg: 18 }).scale(0.86, 1.12, 0.52).rotZ(s * 0.28).move(s * 0.045, 0.035, -0.045);           // the hand, behind the paper
+        g.tube(curve([[s * 0.075, -0.045, 0.0], [s * 0.05, 0.03, 0.05], [-s * 0.005, 0.085, 0.062], [-s * 0.055, 0.105, 0.05]], 9), (t) => 0.043 - 0.010 * t + 0.008 * Math.sin(t * 3), { sides: 12 });   // the thumb, in front
+      }, { color: '#f6efe0', kind: 'cloth', word: CH.dress, oneId: true, line: 'bold' });
+      g.cyl(0.088, 0.094, 0.07, { sides: 16, color: '#f4e7cb', kind: 'cloth', word: CH.dress, bevel: 0.02 }).rotZ(s * 0.42).move(s * 0.115, -0.105, -0.02);
+      g.tube(curve([[s * 0.11, -0.095, -0.02], [s * 0.22, -0.32, -0.01], [s * 0.42, -0.66, 0.02]], 10), (t) => 0.10 + 0.045 * t, { sides: 14, color: '#e2a93b', kind: 'cloth', word: CH.dress });
+      return g;
+    };
+    this.hands = [ctx.prop(mitten(-1), { shadow: false }), ctx.prop(mitten(1), { shadow: false })];
+    const g = new Geo(99);
+    for (const s of [-1, 1]) {
+      g.group(() => {
+        g.sphere(0.10, { seg: 14 }).scale(0.95, 0.72, 0.8).rotZ(s * 0.5).move(s * 0.125, -0.02, 0.03);
+        for (let i = 0; i < 4; i++) g.sphere(0.036, { seg: 9 }).scale(0.8, 1.7, 0.85).rotZ(s * (0.55 - i * 0.13)).move(s * (0.175 - i * 0.034), 0.062 - i * 0.005, 0.07 - i * 0.016);
+        g.sphere(0.034, { seg: 9 }).scale(0.8, 1.5, 0.8).rotZ(-s * 0.35).move(s * 0.075, 0.045, 0.115);
+      }, { color: '#ffffff', kind: 'cloth', word: C.chika, oneId: true, line: 'bold' });
+      g.cyl(0.075, 0.082, 0.05, { sides: 14, color: '#f0c35a', kind: 'cloth', word: C.chika, bevel: 0.015 }).rotZ(-s * 0.7).move(s * 0.19, -0.075, 0.01);
+      g.tube(curve([[s * 0.20, -0.09, 0], [s * 0.34, -0.24, 0], [s * 0.42, -0.48, 0.02]], 8), (t) => 0.082 + 0.03 * t, { sides: 12, color: '#27406e', kind: 'cloth', word: C.chika });
+    }
+    this.gloves = ctx.prop(g, { shadow: false });
+    const b = new Geo(98);
+    b.lathe([[0.2, -0.16], [0.36, -0.12], [0.5, 0.0], [0.53, 0.02], [0.5, 0.05], [0.4, -0.03], [0, -0.05]], { sides: 24, color: '#3d3f4a', kind: 'metal', line: 'bold', word: 63 });
+    b.tube(circle(0.52, 22).map((p) => [p[0], 0.03, p[1]] as V3), 0.02, { closed: true, sides: 6, color: '#55586a', kind: 'metal', word: 63 });
+    this.bowl = ctx.prop(b, { shadow: false });
+    // behind it all: the market with its lights turned low, as one dark picture
+    const d = new Geo(94), D: V3 = [AT[0], AT[1], AT[2] - 17.5];
+    d.sheet(16, 10, (u, v) => [D[0] + (u - 0.5) * 34, D[1] + 8.5 - v * 17, D[2] - 3 + ((u - 0.5) * 3) ** 2 * 0.6], { color: '#10182f', kind: 'metal', word: 63, id: 0 }).flip().tint((_x, y) => { const t = Math.max(0, Math.min(1, (y - D[1] + 5) / 11)); return [0.13 - 0.075 * t, 0.175 - 0.095 * t, 0.33 - 0.15 * t]; });
+    const sil = (x: number, y: number, w: number, hh: number, roof: number, c: string): void => { d.group(() => { d.plate([[-w / 2, -6], [w / 2, -6], [w / 2, hh], [w / 2 + 0.3, hh], [w * 0.18, hh + roof], [-w * 0.18, hh + roof], [-w / 2 - 0.3, hh], [-w / 2, hh]], 0.05, { color: c, kind: 'metal', word: 63, id: 0 }); d.sheet(8, 2, (u, v) => { const q = (u - 0.5) * 2, top = Math.abs(q) < 0.31 ? hh + roof : hh + roof * (1 - (Math.abs(q) - 0.31) / 0.69); return [q * (w / 2 + 0.36), top + 0.02 + v * 0.26 * (1 - q * q * 0.55), 0.06]; }, { color: '#3b4a70', kind: 'metal', word: 63, id: 0, double: true }); }).move(D[0] + x, D[1] + y, D[2]); };
+    sil(-6.3, -2.3, 4.2, 1.0, 0.9, '#0d1326'); sil(-2.9, -2.9, 2.4, 0.9, 0.6, '#0b1022'); sil(6.0, -2.4, 4.0, 1.0, 0.8, '#0d1326'); sil(2.7, -3.0, 2.2, 0.9, 0.6, '#0b1022'); sil(-9.6, -2.6, 2.6, 0.9, 0.7, '#0a0f20'); sil(9.4, -2.7, 2.6, 0.9, 0.7, '#0a0f20');
+    ctx.add(d, { shadow: false }).frustumCulled = true;
+    // soft lights far away in the dark, out of focus
+    let k = 7; const r = (): number => { k = (k * 16807) % 2147483647; return k / 2147483647; };
+    for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 11, y = -2.6 + r() * 2.4 + Math.abs(x) * 0.10; L.glow([AT[0] + x, AT[1] + y, AT[2] - 13 - r() * 4], 0.16 + r() * 0.34, r() < 0.2 ? '#c0508a' : r() < 0.6 ? '#ffae55' : '#ffd38a', G.cage, 0); }
+    ctx.light([AT[0], AT[1] - 0.45, AT[2] + 0.42], { r: 0.55, color: '#ffb455', word: C.close });
+    this.show(null);
+  }
+  show(what: 'name' | 'slip' | null): void {
+    const on = what !== null; this.paper.mesh.visible = on; this.gloves.visible = what === 'name'; this.bowl.visible = what === 'slip'; for (const h of this.hands) h.visible = on;
+  }
+  /** Puts paper and hands where they belong. up = 0 lowered .. 1 held over the flame. */
+  pose(up: number, breath = 0): void {
+    const [x, y, z] = AT, h = this.paper.mesh.scale.y, w = this.paper.mesh.scale.x, m = this.paper.mesh, cy = y + 0.155 + (up - 1) * 0.55 + breath * 0.004;
+    m.position.set(x, cy, z); m.rotation.set(-0.02, 0, -0.012 + breath * 0.003);
+    this.hands[0].position.set(x - w / 2 - 0.012, cy - h * 0.27, z); this.hands[1].position.set(x + w / 2 + 0.012, cy - h * 0.25, z);
+    this.gloves.position.set(x, y - 0.70 + breath * 0.003, z + 0.10); this.bowl.position.set(x, y - 0.70, z - 0.1);
+  }
+  /** The signs she will need, beside their letters, left and right in turn. */
+  homesFor(letters: LampLetters, list: readonly { word: string; pick: number; y: number }[]): void {
+    const Z = 9.4, k = (4.14 + Z) / 4.14;
+    list.forEach((h, i) => {
+      const s = i % 2 ? 1 : -1, n = [...h.word].length, size = Math.min(0.42, 2.3 / n), x = s * (1.75 + (n * size) / 2);
+      this.homes.push(letters.text(h.word, { at: [AT[0] + x, AT[1] + (h.y - AT[1]) * k * 0.94 + 0.1, AT[2] - Z], size, gap: 1.06, word: 63, color: '#ff9a3c', lit: 0 }));
+    });
+  }
+  private static readonly v = new Vector3();
+  noel(): V3 { const v = CloseUp.v.copy(this.gloves.position); return [v.x, v.y - 0.325, v.z - 0.02]; }
+  static readonly NOEL = 0.62;
+}
+void TAU;

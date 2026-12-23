@@ -162,7 +162,7 @@ export class LanternOne extends Performer<J, LanternAct> {
   /** The face makes room for a written word. */
   blank = 0;
   /** The fingers it holds up (the act 'fingers'). */
-  count = 1;
+  digits = 1;
   private readonly fl: Float32Array;
   private lit = 1; private blinkAt = 2; private bk = 0;
   readonly top: number;
@@ -220,7 +220,7 @@ export class LanternOne extends Performer<J, LanternAct> {
     fall: { d: 1.5, k: 2, f: (p, t) => { const k = ramp(t, 0.35, 0.85), w = hold(t, 0.0, 0.1, 0.3, 0.4); p.g.hips.rx = -1.45 * k * k - 0.06 * w; p.g.hips.y = -0.10 * k; p.g.hips.z = -0.10 * k; p.both(0.3 * k + 0.3 * w, 1.3 * k + 0.3 * w, 0.1); p.g.legL.rx = p.g.legR.rx = -0.5 * bump(t, 0.75, 1.2); p.gapeNow = 1; p.g.eyes.sx = p.g.eyes.sy = 1.4; }, eyes: false },
     lie: { d: 0, f: (p, t) => { p.g.hips.rx = -1.45; p.g.hips.y = -0.10; p.g.hips.z = -0.10; p.both(0.3, 1.3 + wave(t, 0.4) * 0.05, 0.1); p.g.bootL.rx = wave(t, 0.7) * 0.1; p.gapeNow = 0.7; }, eyes: false },
     // three fingers, held sideways, look exactly like 三
-    fingers: { d: 2.4, f: (p, t) => { const k = hold(t, 0.05, 0.3, 2.0, 2.35), n = Math.max(1, Math.min(p.count, 1 + Math.floor((t - 0.35) / 0.5))), tap = bump((t - 0.35) % 0.5, 0, 0.22) * (n < p.count || t < 0.35 + 0.5 * p.count ? 1 : 0); p.arm(-1, 1.45 * k + 0.12 * tap, 0.30 * k, 0.55 * k, 0.9 * k); p.g.head.rz = 0.10 * k; p.g.head.rx = 0.05 * tap; } },
+    fingers: { d: 2.4, f: (p, t) => { const k = hold(t, 0.05, 0.3, 2.0, 2.35), n = Math.max(1, Math.min(p.digits, 1 + Math.floor((t - 0.35) / 0.5))), tap = bump((t - 0.35) % 0.5, 0, 0.22) * (n < p.digits || t < 0.35 + 0.5 * p.digits ? 1 : 0); p.arm(-1, 1.45 * k + 0.12 * tap, 0.30 * k, 0.55 * k, 0.9 * k); p.g.head.rz = 0.10 * k; p.g.head.rx = 0.05 * tap; } },
     dizzy: { d: 0, f: (p, t) => { p.g.hips.rz = wave(t, 0.7) * 0.16; p.g.hips.rx = wave(t, 0.7, 0.25) * 0.12; p.g.head.rz = wave(t, 0.7, 0.2) * 0.25; p.g.head.rx = wave(t, 0.7, 0.45) * 0.18; p.both(0.3, 0.6, 0.2); p.g.eyes.rz = t * 5; p.gapeNow = 0.4; }, eyes: false },
     look: { d: 2.6, f: (p, t) => { p.g.head.ry = hold(t, 0.1, 0.4, 1.0, 1.25) * 0.8 - hold(t, 1.25, 1.6, 2.2, 2.5) * 0.8; p.g.chest.ry = p.g.head.ry * 0.25; }, eyes: false },
     clap: { d: 1.6, f: (p, t) => { const k = hold(t, 0.05, 0.2, 1.3, 1.55), c = Math.abs(wave(t, 2.6)); p.both(1.25 * k, (-0.25 + 0.35 * c) * k, 0.7 * k, 0.5 * k); p.g.head.rx = -0.08 * k; p.g.hips.y = 0.02 * c * k; p.gapeNow = 0.5 * k; } },
@@ -248,7 +248,7 @@ export class LanternOne extends Performer<J, LanternAct> {
   protected face(dt: number): void {
     const g = this.g, t = this.t;
     if (this.eyesOn) { g.head.ry += this.lookYaw; g.head.rx += this.lookPitch * 0.7; }
-    if (t > this.blinkAt) { this.bk = 0.16; this.blinkAt = t + 1.8 + dice(++this.beat, this.fl[1]) * 3.6; }
+    if (t > this.blinkAt) { this.bk = 0.16; this.blinkAt = t + 1.8 + dice(++this.count, this.fl[1]) * 3.6; }
     this.bk = Math.max(0, this.bk - dt);
     const shut = Math.max(this.shut, this.shutNow, this.bk > 0 ? 1 : 0), gape = Math.max(this.gape, this.gapeNow), show = Math.max(0.001, 1 - this.blank);
     g.eyes.sy *= Math.max(0.1, 1 - 0.9 * shut) * show; g.eyes.sx *= show; g.smile.sx = g.smile.sy = Math.max(0.001, (1 - gape) * show); g.oh.sx = g.oh.sy = Math.max(0.001, gape * show);

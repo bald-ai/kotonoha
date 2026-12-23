@@ -1,0 +1,106 @@
+/**
+ * III-4: the thread that runs through the scene. Holds what every part needs (people, lamps, tree, close-up, puzzles, her name) and the few
+ * things they all do: somebody speaks, Chika points and calls, the player carries something, a group of lamps comes on.
+ */
+import type { SceneCtx } from '../core/scene';
+import type { Spot } from '../core/actor';
+import { audio } from '../audio/index.ts';
+import { stage, type Stage, type Voice } from '../game';
+import { store } from '../core/store';
+import type { Courier } from '../chars';
+import { envelope, marketSet, toRomaji, type Envelope, type MarketSet } from '../lang';
+import type { V2, V3 } from '../kit/geo';
+import type { Cast } from './a3s4.cast';
+import type { CloseUp } from './a3s4.close';
+import type { FolkId, LanternAct } from './a3s4.folk';
+import { G, type Lamp, type LampLetters, type Lights } from './a3s4.lamps';
+import { C } from './a3s4.plan';
+import type { Fir } from './a3s4.tree';
+import { land } from './a3s4.town';
+import { gift } from './a3s4.gift';
+
+export type Carried = { kind: 'board' | 'lamp' | 'gift' | 'tray' | 'paper'; id: string; /** Follows her every frame: middle of what she holds. */ follow: (x: number, y: number, z: number, yaw: number) => void; /** Metres above her feet. */ up: number; ahead?: number };
+export interface Pack { L: Lights; letters: LampLetters; fir: Fir; cast: Cast; close: CloseUp }
+
+export class Market implements Pack {
+  readonly g: Stage;
+  readonly L!: Lights; readonly letters!: LampLetters; readonly fir!: Fir; readonly cast!: Cast; readonly close!: CloseUp;
+  /** Her name in katakana, アナタ when nobody has set one. */
+  readonly env: Envelope;
+  readonly goods: MarketSet;
+  hand: Carried | null = null;
+  private readonly voices = new Map<string, Voice>();
+  /** Lamps that belong to a sign in the world, by the word on it: where a letter can be stolen, where a name glows. */
+  readonly signs = new Map<string, Lamp[]>();
+  constructor(readonly ctx: SceneCtx) {
+    const me = gift();
+    this.env = envelope(me.name, { override: me.kana });
+    this.goods = marketSet(this.env.name, 'spine');
+    this.g = stage(ctx, { card: 'later', sheets: 24, signs: 150, warm: '火水木山口名夕光売言読' });
+  }
+  take(p: Pack): void { Object.assign(this, p); }
+  get her(): Courier { return this.ctx.player as Courier; }
+  get chika() { return this.cast.chika; }
+  is(k: string): boolean { return this.g.is(k); }
+  mark(k: string): void { this.g.mark(k); }
+  /** The scenes before this one are in the build and she has walked through them. */
+  get full(): boolean { return store.is('cabinDone'); }
+
+  // ───────────────────────────────────────── speaking
+
+  voice(id: FolkId): Voice {
+    let v = this.voices.get(id);
+    if (!v) { const a = this.cast[id]; v = this.g.speaker({ id, name: NAMES[id] ?? id, folk: id === 'taro' ? 'lantern' : 'lantern', at: { pos: a.pos, lift: a.top + 0.22 }, pitch: PITCH[id] ?? 0, beat: (_n: number, sign: string) => audio.beat(sign, 0.55, this.pan(a.pos.x)) }); this.voices.set(id, v); }
+    return v;
+  }
+  /** Where something is on the screen, for the ear. */
+  pan(x: number): number { return Math.max(-0.8, Math.min(0.8, (x - this.ctx.cam.cam.position.x) / 14)); }
+  /** A line. `act` goes with it. Resolves when it has been read. */
+  say(id: FolkId, text: string, o: { act?: LanternAct; romaji?: string; hold?: number; now?: boolean; words?: readonly string[] } = {}): Promise<void> {
+    const a = this.cast[id];
+    if (o.act) void a.play(o.act);
+    const line = { text, ...(o.romaji !== undefined ? { romaji: o.romaji } : {}), ...(o.words ? { words: o.words } : {}) };
+    return this.voice(id).say(line, { now: o.now ?? true, ...(o.hold !== undefined ? { hold: o.hold } : {}) });
+  }
+  /**
+   * Pointing and calling: Chika stops, points at the thing (never at the sign), says what it is; "yoshi!" when it is in order.
+   * `lamps` light up letter by letter with her voice.
+   */
+  async call(at: V3, word: string, o: { yoshi?: boolean; lamps?: readonly Lamp[]; hold?: number; quick?: boolean } = {}): Promise<void> {
+    const c = this.chika, k = o.quick ? 0.7 : 1;
+    c.lookAt([at[0], at[1], at[2]]); await c.turnTo([at[0], at[2]] as unknown as Spot);
+    void c.play('point', { speed: 1 / k });
+    if (o.lamps) void this.spell(o.lamps);
+    void this.say('chika', word, { hold: o.hold ?? 0.7 });
+    await this.ctx.wait(0.95 * k);
+    if (o.yoshi) { audio.sfx('whistle', { gain: 0.35 }); void c.play('yoshi'); void this.say('chika', `${word}、ヨシ！`, { hold: 0.7, romaji: `${toRomaji(word)}, yoshi!` }); await this.ctx.wait(1.0 * k); }
+    c.lookAt(this.her);
+  }
+  /** Letters light one after the other, each with its own note; at the end they stay lit (or go dark again). */
+  async spell(l: readonly Lamp[], o: { stay?: boolean; step?: number; gain?: number } = {}): Promise<void> {
+    const st = o.step ?? 0.17;
+    for (const x of l) { if (!x.visible) continue; audio.beat(x.char, o.gain ?? 0.8, this.pan(x.pos.x)); void this.glow(x, 1.25, 0.08).then(() => this.glow(x, o.stay === false ? 0 : 1, 0.35)); await this.ctx.wait(st); }
+  }
+  async glow(l: Lamp, to: number, s = 0.4): Promise<void> { const a = l.lit; await this.ctx.tween(s, (k) => { l.lit = a + (to - a) * k; l.touch(); }); }
+  lit(l: readonly Lamp[], k: number): void { for (const x of l) { x.lit = k; x.touch(); } }
+
+  // ───────────────────────────────────────── carrying one thing
+
+  carry(c: Carried): void { this.hand = c; this.her.settle('carry'); this.place(); }
+  drop(): Carried | null { const c = this.hand; this.hand = null; this.her.settle('stand'); return c; }
+  carries(kind: Carried['kind'], id?: string): boolean { return this.hand?.kind === kind && (id === undefined || this.hand.id === id); }
+  place(): void { const c = this.hand; if (!c) return; const p = this.her.pos, a = this.her.yaw, d = c.ahead ?? 0.26; c.follow(p.x + Math.sin(a) * d, p.y + this.her.air + c.up, p.z + Math.cos(a) * d, a); }
+
+  // ───────────────────────────────────────── light
+
+  /** Lamps that only light their surroundings: on or off at once, or growing from their middle. */
+  lamp(ch: number, on: boolean, at?: V3): void { const r = this.ctx.reveal; if (!on) { r.set(ch, 0); return; } if (at) void r.flood(ch, at, { seconds: 1.2, reach: 26 }); else r.set(ch, 1); }
+  flood(ch: number, at: V3, o: { seconds?: number; reach?: number } = {}): Promise<void> { return this.ctx.reveal.flood(ch, at, o); }
+  /** A word of the scene is given back: channel, save, music. */
+  give(word: string, at: V3, o: { seconds?: number; reach?: number } = {}): Promise<void> { return this.ctx.name(word, at, o); }
+  on(x: number, z: number): V3 { return [x, land(x, z), z]; }
+  goTo(to: V2 | V3, face?: Spot | number): Promise<boolean> { return this.her.walkTo(to as Spot, face === undefined ? {} : { face }); }
+}
+const NAMES: Partial<Record<FolkId, string>> = { chika: 'Chika', noel: 'the smallest lamp', moka: 'Moka', seller: 'the word-seller', kidA: 'a child', kidB: 'a child', kidC: 'a child', she: 'a guest', he: 'a guest', big: 'the enormous man', girl: 'a girl', boy: 'a boy', taro: 'Taro', snowman: 'the snowman' };
+const PITCH: Partial<Record<FolkId, number>> = { chika: 4, noel: 11, moka: -7, seller: -3, kidA: 8, kidB: 9, kidC: 10, she: 2, he: -3, big: -12, girl: 7, boy: 5, taro: 3 };
+export { C, G };
