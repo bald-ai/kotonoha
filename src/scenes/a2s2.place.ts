@@ -16,7 +16,7 @@ export const CUP = { x: -11.4, z: 4.2, r: 1.08, y: 0.5 } as const;
 export const SPAN = { z: -3.4, x0: -7.2, x1: 10.3 } as const;
 /** Where things stand. y is found by land(). */
 export const AT = {
-  rain: [-15.9, 2.9], willow: [-17.6, 0.4], post: [-18.3, 5.6], note: [-9.0, -0.45], te: [-6.55, 3.5], ki: [-8.7, -5.7], kyo: [12.1, -5.7], shelter: [12.6, 3.9], flowers: [-9.6, 9.0], brella: [-8.3, 4.9], boat: [1.2, 9.8], lamp: [-13.75, 1.75], tray: [-9.45, 1.75], exit: [20.2, 0.4],
+  rain: [-15.9, 2.9], willow: [-17.6, 0.4], post: [-18.3, 5.6], note: [-9.0, -0.45], te: [-6.55, 3.5], ki: [-8.7, -5.7], kyo: [12.1, -5.7], /* in front of the way, not between her and us */ shelter: [16.0, 5.5], flowers: [-9.6, 9.0], brella: [-8.3, 4.9], boat: [1.2, 9.8], lamp: [-13.75, 1.75], tray: [-9.45, 1.75], exit: [20.2, 0.4],
 } as const satisfies Record<string, V2>;
 
 /** Edges of the two banks, from the back to the front. */
@@ -95,7 +95,7 @@ export async function buildPlace(ctx: SceneCtx, W: Channels): Promise<void> {
   n.willow([AT.willow[0], AT.willow[1]], { h: 5.2, lean: 0.35, seed: 3, word: W.ame });
   await ctx.breathe();
   // ── near: rocks along the edges
-  for (const [x, z, q, s] of [[-6.9, 2.2, 0.55, 1], [-4.4, 6.6, 0.7, 2], [-5.6, 11.6, 0.9, 3], [7.3, 5.9, 0.9, 4], [8.4, 11.4, 1.1, 5], [10.4, 0.8, 0.6, 6], [-15.8, 0.4, 0.9, 7], [-8.7, 7.6, 0.45, 8], [16.4, 3.6, 1.0, 9]] as const) { n.rock([x, z], { r: q, seed: s, form: s % 3 ? 'boulder' : 'crag' }); await ctx.breathe(); }
+  for (const [x, z, q, s] of [[-6.9, 2.2, 0.55, 1], [-4.4, 6.6, 0.7, 2], [-5.6, 11.6, 0.9, 3], [7.3, 5.9, 0.9, 4], [8.4, 11.4, 1.1, 5], [10.4, 0.8, 0.6, 6], [-15.8, 0.4, 0.9, 7], [-8.7, 7.6, 0.45, 8], [20.8, -4.8, 0.9, 9]] as const) { n.rock([x, z], { r: q, seed: s, form: s % 3 ? 'boulder' : 'crag' }); await ctx.breathe(); }
   await ctx.breathe();
   n.meadow([[-20, -6], [-7, -6], [-6.5, 2], [-4.5, 7], [-8, 14], [-20, 14]], 60, { seed: 3, h: 0.36, where: (x, z) => (Math.hypot(x - CUP.x, z - CUP.z) < 2.4 ? 0 : 0.8) });
   await ctx.breathe(); n.meadow([[10, -7], [21, -7], [21, 8], [9, 8]], 40, { seed: 6, h: 0.36 });

@@ -31,7 +31,7 @@ export class Cast {
     await c.breathe(); this.kachi = c.actor(new Kachi({ word: W.kami }), at(CUP.x + 2.65, CUP.z - 0.75), -0.45);
     await c.breathe(); this.nagi = c.actor(new Nagi({ word: W.kami }), [AT.boat[0] - 0.1, WATER + 0.18, AT.boat[1] - 0.6], 0.25); this.nagi.nav = null; this.nagi.staff = 'none';
     await c.breathe();
-    for (const [x, z, k, s] of [[12.4, -8.3, 0.75, 'か'], [15.8, -3.2, 0.62, 'え'], [16.6, 6.2, 0.68, 'る'], [-17.4, -5.2, 0.6, 'か']] as const) { this.dry.push(frog(s, at(x, z), x > 0 ? -0.6 : 0.4, k, W.rain)); await c.breathe(); }
+    for (const [x, z, k, s] of [[12.4, -8.3, 0.75, 'か'], [15.8, -3.2, 0.62, 'え'], [13.6, 6.9, 0.68, 'る'], [-17.4, -5.2, 0.6, 'か']] as const) { this.dry.push(frog(s, at(x, z), x > 0 ? -0.6 : 0.4, k, W.rain)); await c.breathe(); }
     // they walk where the story says: the floor plan is hers alone, and it is closed while it pours
     for (const a of [this.ka, this.e, this.ru, this.kachi, this.nagi, ...this.dry]) a.nav = null;
     const near = () => this.pool, voice = (id: string, name: string, a: Actor, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos: a.pos, lift }, pitch, beat: (n, sign) => { this.land(n, sign, near()); } });
@@ -53,7 +53,7 @@ export class Cast {
   private belly(f: Frog): void {
     const c = this.ctx, g = c.geo(61), k = f.signSize / 2; g.sheet(4, 4, (u, v) => { const x = (u - 0.5) * 2 * k, y = (v - 0.5) * 2 * k; return [x, y, 0.012 - (x * x + y * y) * 0.55]; }, { kind: 'ink', color: '#1c2420', word: CH_ALWAYS, id: 0 });
     const m = c.own(worldMaterial({ uniforms: { ...ink.atlas.uniforms, uSlot: { value: ink.atlas.slot(f.sign) } }, head: `uniform float uSlot;`, surface: '', frag: `{ vec2 b2 = vec2(uv.x, 1. - uv.y); vec4 g2 = texture(tInk, inkUv(b2, uSlot), -.7); float px = max(length(dFdx(b2)), length(dFdy(b2))); Ink k2 = readInk(g2, px, 1., .5, 0.); if (k2.cover < .45) discard; C = vec3(.055, .075, .06); tone = .97; line = 0.; }` })); m.fragmentShader = m.fragmentShader.replace('uniform float uSlot;', () => `uniform float uSlot;\n${NOISE}\n${INK_READ}\n${INK_TILE}`);
-    const q = new Mesh(c.own(g.bake()), m); q.frustumCulled = false; f.belly.add(q);
+    const q = new Mesh(c.own(g.bake()), m); q.geometry.computeBoundingSphere(); f.belly.add(q);
   }
   get frogs(): readonly Frog[] { return [this.ka, this.e, this.ru]; }
   /** Everybody on this side who can wear, sing, bow. */
