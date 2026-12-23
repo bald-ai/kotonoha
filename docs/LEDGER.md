@@ -4,7 +4,7 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-1117 entries.
+1120 entries.
 
 ## Signs she has to work out: met, confirmed, used again
 Gathered from the act designs. GATE B5: at least two situations before a sign is confirmed, and one place later where it comes back.
@@ -33,11 +33,11 @@ Gathered from the act designs. GATE B5: at least two situations before a sign is
 | 3 | ドア ライト スタート ストップ ベル | console, 5 labels · Chika points at the thing and says it | pressing | car 2; スタート is the key of III-4; ベル is Beru |
 | 3 | スープ トースト アイス | machine · Beru's ス…, the heap; letters from the panel | the thing comes out | order board III-4 |
 | 3 | カメラ ピアノ コーヒー ホテル | parcels on the sled · loose signs, windows | set | カメ; コーヒー on the board; lamps of the name |
-| 3 | `marketSet` (4 to 6) | cabin advertisements · signs in the street (spine: on the square) | set | stalls, ト from トマト, lamps of the name |
+| 3 | `marketSet` (4 to 6) | advertisements in the cabin (spine: on the merry-go-round) · signs in the street (spine: on the square) | set | stalls, ト from トマト, lamps of the name |
 | 3 | スライド トイレ | their dark signs · rails / the hopping man | the thing works | トイレ in III-4 |
 | 3 | ロボット カレル | Chika's whisper / his badge · stencil / he spells it himself | R5 | presents |
 | 3 | ハート (ノート コート) | drawers · the hollow on the board | opening | 心 in Act IV |
-| 3 | クリスマス | torn poster in the cabin · arch, Chika's クリス… | arch | garland, last line of the letter |
+| 3 | クリスマス | torn poster in the cabin (spine: on the fuse box) · arch, Chika's クリス… | arch | garland, last line of the letter |
 | 3 | ノエル | present's tag · the lamp's own tag | delivery | warms the envelope |
 | 3 | 光 | worn mark over the cabin window · the dark lantern person | joining | 見 兄 |
 | 3 | 閉 | under the sticker · next to 開 from I-5 | the door | notebook button |
@@ -59,7 +59,7 @@ Gathered from the act designs. GATE B5: at least two situations before a sign is
 | The Great Gate | 門 口 耳 手 問 聞 間 開 閂 閉 閃 閑 閊 土 金 | – | – |
 | The Ferry | 上 下 島 | や ま か わ き ひ と つ ふ た み っ に さ め よ あ な い る し ょ う が は の へ | やま · かわ · き · ひとつ · ふたつ · みっつ · つき · にわ · かに · わに · かさ · かめ · きつつき · よっつ · あなた · いる · いきましょう · ない · たかい · が · は · の · へ |
 | Echo Pools | 橋 紙 花 雨 雲 雫 雷 | ず ち ら お こ ん も く て り だ む ゆ で す | いし · みず · た · ちから · おとこ · おんな · こ · もん · くち · みみ · て · はな · あめ · かみ · おりがみ · はし · この · しま · ください · さむい · め · ゆき · おおきい · ちいさい · です |
-| The Paper Theatre | 朝 夜 雪 来 | ね べ え そ じ を | ひと · ひ · ひ · はやし · もり · やすむ · すき · ねこ · さかな · たべる · かえる · そら · きつね · よむ · かく · ある · また · でも · だから · きました · いっしょに · はじめましょう · おわり · いいえ · みる · うえ · した · なか · よる · あさ · を · に · と · も |
+| The Paper Theatre | 朝 夜 雪 来 | ね べ え そ じ を | ひと · ひ · ひ · はやし · もり · やすむ · すき · ねこ · さかな · たべる · かえる · そら · きつね · よむ · かく · ある · また · でも · だから · きました · いっしょに · はじめましょう · やすみ · おわり · いいえ · みる · うえ · した · なか · よる · あさ · を · に · と · も |
 | Two Chickens in the Garden | 庭 羽 鳥 鳴 | – | はにわ · きもの · はきもの · いちわ · とり · にわ · にわとり |
 | Fireworks over the river | – | ば び れ | ひばな · はなび · きれい · ね · よみました |
 | Cable car | 光 灯 | – | – |
@@ -199,6 +199,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | みます。 | mimasu. | looks at | a2.theatre, Kachi |
 | のります。 | norimasu. | rides on | a2.theatre, Kachi |
 | ねます。 | nemasu. | sleeps | a2.theatre, Kachi |
+| やすみ… | yasumi… | closed today… | a2.theatre, the front row, half asleep, while 休 hangs on the beam |
 | なにを？ | nani o? | What? | a2.theatre, the audience |
 | どこに？ | doko ni? | Where to? | a2.theatre, the audience |
 | はな！ | hana! | Flowers! | a2.theatre, the audience |
@@ -622,6 +623,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | いっしょに | issho ni | together | sound a2.theatre |
 | いきましょう | ikimashou | let's go | sound a2.ferry |
 | はじめましょう | hajimemashou | let's begin | sound a2.theatre |
+| 休み | やすみ · yasumi | a break, a day off | picture a2.theatre, sound a2.theatre |
+| やすみ | yasumi | a break, a day off | picture a2.theatre, sound a2.theatre |
 | おわり | owari | the end | sound a2.theatre |
 | ない | nai | there is none | sound a2.ferry |
 | ください | kudasai | please | sound a2.pools |
