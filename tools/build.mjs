@@ -46,7 +46,7 @@ export const allScenes = (only) => ({
   setup(b) {
     b.onResolve({ filter: /^scenes:all$/ }, () => ({ path: 'all', namespace: 'scenes' }));
     b.onLoad({ filter: /.*/, namespace: 'scenes' }, () => {
-      const dir = path.join(root, 'src/scenes');
+      const dir = path.join(root, 'src/scenes'); only = only?.map((id) => (!fs.existsSync(path.join(dir, `${id}.ts`)) && fs.existsSync(path.join(dir, `_${id}.ts`)) ? `_${id}` : id)); // test scenes: systems = _systems.ts
       const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && /^export default/m.test(fs.readFileSync(path.join(dir, f), 'utf8')))
         .filter((f) => !only || only.includes(f.slice(0, -3)))
         .sort((a, c) => (a.startsWith('_') - c.startsWith('_')) || (a < c ? -1 : 1));

@@ -322,7 +322,7 @@ export class Stage {
   private async carry(t: Target, item: string): Promise<void> {
     if (!t.active()) return;
     this.approach(t); this.ladder.busy();
-    game.bag.look(item);
+    game.quiet(t.id); game.bag.look(item);
     const s = this.sheets.add({ at: this.hand(), glyph: game.bag.glyph(item), size: 0.16 }), k = this.front(t.knot()), d = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z);
     audio.sfx('flutter');
     fx.trail(s, { kind: this.ctx.reveal.strength(0) > 0.5 ? 'leaf' : 'ink', every: Math.max(0.2, d / 14) });
@@ -411,40 +411,50 @@ export class Stage {
     if (asked && this.looking) { await this.looking.leave(); if (game.stage !== this || !p.open()) return; } // from there she cannot see the fox
     const l = p.look(), th = p.think?.() ?? null, own = p.lines?.[step - 1], thing = l?.thing ?? '';
     const line = (prefix: string, vars?: Record<string, string>) => { const a = strs(prefix); return fill(a[store.add(`n.${prefix}`) % a.length], vars); };
-    const say = (text: string) => { this.helpNow = { step, text }; game.ui.hint(text, step); };
+    const say = (text: string, ...at: Where[]) => { this.helpNow = { step, text }; game.ui.hint(text, step, at); };
     game.diary.hint(`${this.ctx.id}/${p.id}`);
-    if (step === 1) { if (!l) return; say(own ? str(own) : line('hint.look', { thing })); if (!p.act || (await p.act(1)) === false) await this.fox.pointAt(whereTo(l.at, t1)); return; }
+    if (step === 1) { if (!l) return; say(own ? str(own) : line('hint.look', { thing }), l.at); if (!p.act || (await p.act(1)) === false) await this.fox.pointAt(whereTo(l.at, t1)); return; }
     if (step === 2) {
       if (!l) return;
-      say(own ? str(own) : th ? (th.line ?? str('hint.sit3', { a: th.aName, b: th.bName })) : str('hint.sit1', { thing }));
-      if (!p.act || (await p.act(2)) === false) { if (th) await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2)); else await this.fox.attend(this.near(whereTo(l.at, t1)), { look: v3(whereTo(l.at, t2)) }); }
-      const sign = p.sign?.();
-      if (sign && this.looking) await this.ctx.until(() => !this.looking); // it draws when she looks up
-      if (sign && p.open() && this.helpNow?.step === 2) {
+      if (own || !th) say(own ? str(own) : str('hint.sit1', { thing }), l.at); else say(th.line ?? str('hint.sit3', { a: th.aName, b: th.bName }), th.a, th.b);
+      let drawn = false;
+      const draw = async (): Promise<void> => {
+        const sign = p.sign?.(); if (drawn || !sign) return; drawn = true;
+        if (this.looking) await this.ctx.until(() => !this.looking); // it draws when she looks up
+        if (!p.open() || this.helpNow?.step !== 2) return;
         const f = this.fox, here = f.here; // its tail is a brush: the tip is on the ground from 0.5 to 2.9 s
         if (here) { void f.do('draw'); await this.ctx.wait(0.5); }
         await this.picture(sign, here ? v3(f.at) : v3(whereTo(l.at, t1)), here ? 2.3 : 1.4);
-      }
+      };
+      if (!p.act || (await p.act(2)) === false) { if (th) await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2), draw); else await this.fox.attend(this.near(whereTo(l.at, t1)), { look: v3(whereTo(l.at, t2)) }); }
+      await draw();
       return;
     }
-    say(own ? str(own) : line('hint.do'));
+    say(own ? str(own) : line('hint.do'), ...(l ? [l.at] : []));
     void this.fox.do('push');
     await p.show?.();
     this.ladder.progress();
   }
-  /** With the inky tip of its tail: a small picture in the air above `at`, and the picture turns into the sign. */
+  /** With the inky tip of its tail: a small picture in the air above `at`, on a patch of white, and the picture turns into the sign. */
   async picture(sign: string, at: V3, seconds = 1.4): Promise<void> {
-    const c = this.ctx, p = pictureOf(sign), cam = c.cam, ppm = cam.pixelsPerMetre(at[0], at[1], at[2]), size = Math.max(0.9, 120 / ppm);
+    const c = this.ctx, p = pictureOf(sign), cam = c.cam, tall = Math.max(0.9, (0.16 * c.app.height) / cam.pixelsPerMetre(at[0], at[1], at[2]));
     if (!p) return;
-    const q = cam.cam.quaternion.setFromRotationMatrix(cam.cam.matrixWorld), rotation = [q.x, q.y, q.z, q.w] as const, position: V3 = [at[0], at[1] + 0.55 + size * 0.62, at[2]];
+    const q = cam.cam.quaternion.setFromRotationMatrix(cam.cam.matrixWorld), rotation = [q.x, q.y, q.z, q.w] as const, { at: position, k } = this.nearer([at[0], at[1] + 0.55 + tall * 0.62, at[2]]), size = tall * k, fade = this.patch(position, size, seconds + 4.2);
     const g = (this.drawing ??= ink.signs(c, 1)); if (!g.count) g.add(p, { position, size, rotation, progress: 0 });
     g.setChar(0, p); g.place(0, position, rotation, size); g.setProgress(0, 0.001); g.setOpacity(0, 1);
     audio.sfx('brushdown');
     await c.tween(seconds, (k) => g.setProgress(0, Math.max(0.001, k)), ease.linear);
     await c.wait(0.55);
     g.setOpacity(0, 0);
-    const show = await ink.fuse(c, { parts: [p], result: sign, place: { position, size, rotation }, seats: [{ x: 0.5, y: 0.5, size: 1 }] });
-    await c.wait(2.6); show.remove();
+    fade(await ink.fuse(c, { parts: [p], result: sign, place: { position, size, rotation }, seats: [{ x: 0.5, y: 0.5, size: 1 }] }));
+  }
+  /** The same place in the picture, but in front of the things that stand around it. k = how much smaller something must be there to look as big. */
+  nearer(at: V3): { at: V3; k: number } { const e = this.ctx.cam.cam.position, d = Math.hypot(e.x - at[0], e.y - at[1], e.z - at[2]), t = Math.min(0.4, 9 / d); return { at: [at[0] + (e.x - at[0]) * t, at[1] + (e.y - at[1]) * t, at[2] + (e.z - at[2]) * t], k: 1 - t }; }
+  /** White gofun behind something that is written in the air: it can be read on any ground. Full for `seconds`, then it fades. Give the writing to what it returns: it fades with the patch. */
+  patch(at: V3, size: number, seconds: number, paper = true): (show: { remove(): void; opacity(v: number): void }) => void {
+    const c = this.ctx, life = seconds / 0.55, t0 = c.time, a = c.cam.fwd;
+    if (paper) for (const turn of [0, 2.1]) fx.mark('dot', at[0] + a.x * 0.04, at[1] + a.y * 0.04, at[2] + a.z * 0.04, 0, 0, 0, { size: size * 0.86, life, turn, color: '#fbf7ee', alpha: 0.95, from: 0.3 }); // two coats
+    return (show) => { const from = Math.max(0, t0 + seconds - c.time); c.after(from, () => { void c.tween(life - seconds, (k) => show.opacity(1 - k * k * (3 - 2 * k)), ease.linear).then(() => show.remove()); }); };
   }
   private drawing: ReturnType<typeof ink.signs> | null = null;
   private near(p: Vector3): Spot { const s = p.clone(); this.ctx.nav.snap(s, this.fox.at); return [s.x, s.y, s.z]; }

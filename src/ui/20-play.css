@@ -6,6 +6,7 @@
 
 /* ── the narrator: a torn strip at the lower edge of the picture ── */
 .narr{position:absolute;left:0;right:0;bottom:calc(2.3rem + env(safe-area-inset-bottom));display:grid;justify-items:center}
+.narr.high{bottom:auto;top:calc(1.6rem + env(safe-area-inset-top))} .narr.high .narr-strip{align-self:start}
 .narr-strip{grid-area:1/1;align-self:end;max-width:min(50rem,100vw - 23.500rem);padding:.66rem 1.7rem .72rem;font-size:var(--t3);line-height:1.28;text-align:center;opacity:0;transform:translateY(.7rem) rotate(-.35deg);transition:opacity .45s,transform .7s var(--out)}
 .narr-strip:nth-child(even){transform:translateY(.7rem) rotate(.3deg)}
 .narr-strip.on{opacity:1;transform:rotate(-.35deg)}

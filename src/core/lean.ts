@@ -276,7 +276,8 @@ export class Lean {
   private source(m: RawShaderMaterial, frag: boolean): string {
     let d = '';
     for (const k in m.defines) { const v = m.defines[k]; if (v !== false) d += `#define ${k} ${v}\n`; }
-    return '#version 300 es\n' + d + (frag ? m.fragmentShader : m.vertexShader);
+    // Left to themselves, fragment shaders may count with 16 bits and read textures with 8 (phones do): numbers from half-float textures and hashes would break there.
+    return '#version 300 es\nprecision highp int; precision highp sampler2D;\n' + d + (frag ? m.fragmentShader : m.vertexShader);
   }
   /** Find or start compiling the program for a material. */
   private material(m: RawShaderMaterial): Mat {

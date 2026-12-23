@@ -1,8 +1,9 @@
 // Shader text shared by everything that shows ink. Kept in one place so that a leaf in the world, the writing pad and
 // a stone stele all agree on what ink looks like.
 
-/** Integer hash noise: identical on every GPU, no sin(). */
+/** Integer hash noise: identical on every GPU, no sin(). Needs all 32 bits: without `highp int` a fragment shader may count with 16 (phones, Mesa), the noise is 0 everywhere, and thin strokes lose their ends. */
 export const NOISE = /* glsl */ `
+precision highp int;
 float h21(ivec2 p) {
   uvec2 q = uvec2(p);
   q = 1103515245u * ((q >> 1u) ^ q.yx);

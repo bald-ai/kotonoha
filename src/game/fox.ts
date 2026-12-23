@@ -14,6 +14,7 @@ import { audio } from '../audio/index.ts';
 import { spotOf, type Actor, type Spot } from '../core/actor';
 import type { SceneCtx } from '../core/scene';
 import { Fox as Body, type FoxAct } from '../chars';
+import { fx } from '../fx';
 
 export type { FoxAct };
 const v = new Vector3(), w = new Vector3();
@@ -92,15 +93,20 @@ export class FoxMind {
     v.copy(at); c.nav.snap(v, this.body.pos);
     if (!(await this.go([v.x, v.y, v.z], job, this.body.speed * 1.3))) return;
     await this.body.turnTo([x, z]); if (job !== this.job) return;
+    fx.sparkle([x, y, z], { size: Math.max(0.5, 40 / c.cam.pixelsPerMetre(x, y, z)), quiet: true }); audio.sfx('sparkle', { gain: 0.3, pan: fx.pan([x, y, z]) });
     this.body.lookAt([x, y, z]); this.settle('point'); await c.wait(1.5); if (job !== this.job) return;
     this.settle('sit'); this.body.lookAt(this.her); await c.wait(1.2); if (job !== this.job) return;
     this.body.lookAt([x, y, z]); this.linger = 6;
   }
-  /** Walks from the clue to the thing and back, for exercise. */
-  async pace(a: Vector3, b: Vector3): Promise<void> {
-    if (!this.ctx || !this.here) return;
+  /** Walks from the clue to the thing and back, for exercise. `there` runs beside the thing. */
+  async pace(a: Vector3, b: Vector3, there?: () => Promise<void>): Promise<void> {
+    if (!this.ctx || !this.here) { await there?.(); return; }
     const job = this.lend(), c = this.ctx, stops = [a.clone(), b.clone(), a.clone()];
-    for (const p of stops) { v.copy(p); c.nav.snap(v, this.body.pos); if (!(await this.go([v.x, v.y, v.z], job, this.body.speed * 1.2))) return; this.body.lookAt([p.x, p.y, p.z]); await c.wait(0.7); if (job !== this.job) return; }
+    for (const [i, p] of stops.entries()) {
+      v.copy(p); c.nav.snap(v, this.body.pos); if (!(await this.go([v.x, v.y, v.z], job, this.body.speed * (i < 2 ? 1.7 : 1.1)))) return;
+      this.body.lookAt([p.x, p.y, p.z]); await c.wait(i < 2 ? 0.45 : 0.7); if (job !== this.job) return;
+      if (i === 1 && there) { await there(); if (job !== this.job) return; }
+    }
     this.settle('sit'); this.linger = 4;
   }
   /** Goes there and sits: a hint, too. While it rides in her bag it stays in the bag. */

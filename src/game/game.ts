@@ -62,7 +62,13 @@ export class Game implements GamePort {
     bus.on('scene:enter', (e) => this.entered(e.id, e.from));
     bus.on('scene:leave', () => { this.hold(null); this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); if (this.place) this.bag.leave(this.place.place); });
     bus.on('word:named', (e) => { this.layers(); this.stage?.signs.fill(e.word); });
-    bus.on('hover', (e) => { if (e.id === null && this.reading) return; this.reading = 0; this.hovered(e.id); });
+    // What she has just used keeps its card away, so that she sees what happens there, until she points at it anew.
+    bus.on('use:start', (e) => { if (this.app.ctx?.items.get(e.id)?.def.quiet) return; this.quiet(e.id); });
+    bus.on('hover', (e) => {
+      if (e.id === null && this.reading) return;
+      if (e.id !== null ? e.id !== this.used : !app.input.locked) this.used = null;
+      this.reading = 0; this.hovered(e.id === this.used ? null : e.id);
+    });
     // Closing the page, or looking at something else: she will stand exactly here when she comes back.
     const leave = () => { if (app.ctx && this.here.scene === app.ctx.id) { this.checkpoint(); store.save(); } };
     bus.on('pause', leave); if (typeof window !== 'undefined') window.addEventListener('pagehide', leave);
@@ -286,6 +292,9 @@ export class Game implements GamePort {
   }
   private reading = 0;
   private reads = 0;
+  private used: string | null = null;
+  /** No card for this thing until she points at it anew. */
+  quiet(id: string): void { this.used = id; this.ui.hover(null); }
   /** What a card may show about the signs written on something. */
   signs(text: string): SignView[] { const whole = entryOf(text) ? this.lookup(text) : null; if (whole) return [whole]; return signsIn(text).map((c) => this.lookup(c)).filter((v): v is SignView => v !== null); }
   /** Tell the player what a word means now: the label at the thing, the stamp in the book. */

@@ -128,7 +128,7 @@ export class FuseMotion {
     const after = Math.max(0, t - C), spring = after > 0 ? Math.exp(-after * 9) * Math.sin(after * 21) : 0;
     const wet = t < C ? smooth(0, 0.35, t) : Math.exp(-(t - C) * 2.1);
     for (let k = 0; k < n; k++) {
-      const seatX = plan.seats[plan.threads[k].part].x - 0.5, seatY = plan.seats[plan.threads[k].part].y - 0.5, sl = Math.hypot(seatX, seatY) || 1;
+      const sx = plan.seats[plan.threads[k].part].x - 0.5, sy = plan.seats[plan.threads[k].part].y - 0.5, far = Math.hypot(sx, sy), seatX = far > 1e-3 ? sx / far : 0, seatY = far > 1e-3 ? sy / far : 1; // the way it comes from; what waits in the middle comes from below
       const late = 0.045 * hash(k, 7); // not all strokes start at once
       for (let i = 0; i < SAMPLES; i++) {
         const p = k * LEN + i * STRIDE, drag = 0.075 * (i / SAMPLES); // the end of a stroke follows its beginning like a tail
@@ -136,9 +136,9 @@ export class FuseMotion {
         const m = e + lean, flow = Math.sin(u * Math.PI);
         // sideways sway while the ink is liquid
         const sway = flow * 0.022 * Math.sin(i * 0.11 + k * 2.1 + t * 17);
-        let x = a[p] + (b[p] - a[p]) * m - (seatY / sl) * sway, y = a[p + 1] + (b[p + 1] - a[p + 1]) * m + (seatX / sl) * sway;
+        let x = a[p] + (b[p] - a[p]) * m - seatY * sway, y = a[p + 1] + (b[p + 1] - a[p + 1]) * m + seatX * sway;
         // the squeeze: pressed along the way they came, bulging across it
-        if (spring) { const q = spring * 0.075, dx = x - 0.5, dy = y - 0.5, nx = seatX / sl, ny = seatY / sl, along = dx * nx + dy * ny, cross = -dx * ny + dy * nx; x = 0.5 + nx * along * (1 - q) - ny * cross * (1 + q * 0.55); y = 0.5 + ny * along * (1 - q) + nx * cross * (1 + q * 0.55); }
+        if (spring) { const q = spring * 0.075, dx = x - 0.5, dy = y - 0.5, nx = seatX, ny = seatY, along = dx * nx + dy * ny, cross = -dx * ny + dy * nx; x = 0.5 + nx * along * (1 - q) - ny * cross * (1 + q * 0.55); y = 0.5 + ny * along * (1 - q) + nx * cross * (1 + q * 0.55); }
         d[p] = x; d[p + 1] = y;
         d[p + 2] = (a[p + 2] + (b[p + 2] - a[p + 2]) * e) * (1 - 0.20 * flow + 0.16 * Math.max(0, spring));
         d[p + 3] = a[p + 3] + (b[p + 3] - a[p + 3]) * e;

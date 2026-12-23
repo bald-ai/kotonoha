@@ -13,7 +13,7 @@ import { load } from '../test/_load.mjs';
 globalThis.location ??= { hash: '' };
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url))), args = process.argv.slice(2), li = args.indexOf('--lines'), around = li >= 0 ? Number(args.splice(li, 2)[1]) : 0, jobs = [], seen = new Map();
 /** The same text the renderer hands to the graphics card (src/core/lean.ts). */
-const text = (m, frag) => `#version 300 es\n${Object.entries(m.defines ?? {}).filter(([, v]) => v !== false).map(([k, v]) => `#define ${k} ${v}\n`).join('')}${frag ? m.fragmentShader : m.vertexShader}`;
+const text = (m, frag) => `#version 300 es\nprecision highp int; precision highp sampler2D;\n${Object.entries(m.defines ?? {}).filter(([, v]) => v !== false).map(([k, v]) => `#define ${k} ${v}\n`).join('')}${frag ? m.fragmentShader : m.vertexShader}`;
 const add = (name, m) => { if (!m?.fragmentShader) return; const vert = text(m, false), frag = text(m, true), key = vert + frag; if (seen.has(key)) return; seen.set(key, name); jobs.push({ name, vert, frag }); };
 const all = (name, v) => { if (!v) return; if (Array.isArray(v)) v.forEach((m, i) => all(`${name}[${i}]`, m)); else if (v.fragmentShader) add(name, v); else if (typeof v === 'object') for (const [k, m] of Object.entries(v)) all(`${name}.${k}`, m); };
 if (args.length) for (const f of args) {

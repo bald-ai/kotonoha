@@ -99,6 +99,7 @@ g.ring({ id: 'gate', at: [0, 2.9, -7.4], fixed: ['門'], keep: true, makes: { �
 ```
 - `keep: true`: the leaf stays in and is there again after a reload; your handler is then called with `a.live === false` (jump to the end, no show). Without `keep` the ring is free again afterwards, so remember the result with `g.mark()`.
 - `wants` (list or function) is what solves it now: for the fox and the bot. `a.ring.solved()` ends its interest.
+- Joined signs melt together between the hollows, in front of everything, never smaller than a quarter of the picture, on a patch of white; `melt: 'ink'` leaves the white out.
 - Only real characters are made (`src/lang` `fuse()`). One that nobody asked for is still made, and she keeps it.
 - Hooks, all optional: `put(sign)` at once, before anything happens · `out(sign)` when it leaves · `ready(sign)` return false and nothing is confirmed, `early(sign)` runs instead (手 before the gate is told) · `other(sign, made)` for any sign without a handler, return true if you used it (then it stays with `keep`, else it pops out) · `tap(sign)` a click on a filled ring, return true to keep the fan shut ("next one, please").
 - `ring.pop()` sends the leaf home, `ring.clear()` just empties it, `ring.value` is the character it shows, `only: ['好']` limits the fan.

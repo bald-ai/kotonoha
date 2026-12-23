@@ -41,17 +41,18 @@ export function signGloss(s: SignView, px: number, seed = 1): HTMLElement {
 
 export class Teller {
   private readonly line = el('div', 'narr');
+  private readonly high = el('div', 'narr high');
   private stop: (() => void) | null = null;
   /** She walks with the keys: then the slip next to a thing says which key uses it. */
   private keys = false;
   constructor(private readonly desk: Desk) {
-    this.line.setAttribute('role', 'status'); this.line.setAttribute('aria-live', 'polite'); desk.play.append(this.line);
+    for (const l of [this.line, this.high]) { l.setAttribute('role', 'status'); l.setAttribute('aria-live', 'polite'); desk.play.append(l); }
     window.addEventListener('keydown', (e) => { if (/^(Arrow|Key[WASD]$)/.test(e.code)) this.keys = true; }, { capture: true, passive: true });
     window.addEventListener('pointermove', (e) => { if (this.keys && (e.pointerType !== 'mouse' || e.movementX || e.movementY)) this.keys = false; }, { passive: true });
   }
 
-  /** One line at a time. A new one takes the place of the old one. */
-  narrate(text: string, o: { hold?: number; draw?: NonNullable<Nudge['draw']>; cls?: string } = {}): Promise<void> {
+  /** One line at a time. A new one takes the place of the old one. high: at the upper edge, because something happens below. */
+  narrate(text: string, o: { hold?: number; draw?: NonNullable<Nudge['draw']>; cls?: string; high?: boolean } = {}): Promise<void> {
     this.stop?.();
     const d = this.desk, strip = el('div', `narr-strip paper s ${o.cls ?? ''}`, el('i', 'shade')), t = el('span', 'narr-text');
     if (o.draw) strip.append(picture(o.draw));
@@ -64,7 +65,7 @@ export class Teller {
         for (const p of parts) { if (typeof p === 'string') { if (!p) continue; if (/^\s+$/.test(p)) { one.append(' '); continue; } const s = el('span', 'w', p); s.style.setProperty('--i', String(i++)); one.append(s); } else { const c = p.cloneNode(true) as HTMLElement; c.classList.add('w'); c.style.setProperty('--i', String(i++)); one.append(c); } }
       }
     }
-    strip.append(t); this.line.append(strip); d.show(strip); d.reserve('line', 6.1);
+    strip.append(t); (o.high ? this.high : this.line).append(strip); d.show(strip); if (!o.high) d.reserve('line', 6.1);
     return new Promise((done) => {
       let over = false;
       const end = () => { if (over) return; over = true; cancel(); if (this.stop === end) { this.stop = null; if (!this.held) d.reserve('line', 0); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
@@ -88,7 +89,11 @@ export class Teller {
     if (n.at) this.nudgePin = this.desk.pins.add(e, n.at, { dy: -0.7 }); else { e.classList.add('free'); this.desk.play.append(e); }
     this.desk.show(e);
   }
-  hint(text: string): void { void this.narrate(text, { draw: 'hint', cls: 'fox', hold: readingTime(text) + 1.2 }); }
+  /** The fox shows something: its line goes to the upper edge when that is where the line would lie. */
+  hint(text: string, at: readonly Anchor[] = []): void {
+    const { stage, pins } = this.desk, on = { x: 0, y: 0 }, low = at.some((a) => pins.where(a, on) && on.y > stage.height * 0.62), top = at.some((a) => pins.where(a, on) && on.y < stage.height * 0.2);
+    void this.narrate(text, { draw: 'hint', cls: 'fox', hold: readingTime(text) + 1.2, high: low && !top });
+  }
 
   // ───────────────────────── a word has come back
   label(l: WordLabel): void {

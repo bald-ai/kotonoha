@@ -158,8 +158,9 @@ export async function guess(open, runs, each) {
     for (let guard = 0; guard < 160; guard++) { // leaves first, then blind hanging; anything that is no set of tags is left to the fox
       let s = await b.st(); const leaf = s.items.find((i) => i.active && i.onScreen && i.id.startsWith('leaf:')); if (leaf && guard % 3) { try { await b.click(leaf.id); await b.settle(); continue; } catch (e) { if (!(e instanceof Stuck)) throw e; } }
       s = await b.st(); const set = s.game.sets.find((x) => x.open && !x.done);
-      if (!set || s.game.bag.length < set.tags.length) { if (s.game.puzzle) { quiet = 0; await b.do('help'); await b.step(5); } else if (++quiet > 4) break; else await b.step(3); await b.settle(); continue; }
-      const seen = (mem[set.id] ??= { no: [], fixed: {} }), bag = s.game.bag, before = set.misses;
+      const bag = set ? s.game.bag.filter((x) => !s.game.known.includes(x) || set.tags.some((t) => t.is.includes(x))) : []; // a word she knows comes back at once from a wrong tag: she needs no wind to see that
+      if (!set || bag.length < set.tags.length) { if (s.game.puzzle) { quiet = 0; await b.do('help'); await b.step(5); } else if (++quiet > 4) break; else await b.step(3); await b.settle(); continue; }
+      const seen = (mem[set.id] ??= { no: [], fixed: {} }), before = set.misses;
       let plan; for (let k = 0; k < 400; k++) { const pool = [...bag].sort(() => Math.random() - 0.5); plan = set.tags.map((t) => seen.fixed[t.id] ?? pool.pop()); if (new Set(plan).size === plan.length && !seen.no.some((x) => x.every((q, i) => q === null || q === plan[i]))) break; }
       for (let i = 0; i < set.tags.length; i++) { const now = (await b.st()).game.sets.find((x) => x.id === set.id); if (now.done || now.on[set.tags[i].id] === plan[i]) continue; await b.do(`hang ${plan[i]} ${set.id}/${set.tags[i].id}`); }
       await b.step(4); const s2 = await b.settle(), after = s2.game.sets.find((x) => x.id === set.id);

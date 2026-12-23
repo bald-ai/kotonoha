@@ -145,7 +145,7 @@ export class Ink {
   }
 
   /** Characters melt together in the world. Shows the parts at once, resolves when the new character lies still; `show.remove()` takes it away. */
-  async fuse(ctx: SceneCtx, o: { parts: string[]; result: string; place: GlyphPlace; seats?: FuseSeat[]; layer?: 'sharp' | 'fx'; glow?: boolean; speed?: number; contact?: () => void }): Promise<{ remove(): void }> {
+  async fuse(ctx: SceneCtx, o: { parts: string[]; result: string; place: GlyphPlace; seats?: FuseSeat[]; layer?: 'sharp' | 'fx'; glow?: boolean; speed?: number; contact?: () => void }): Promise<{ remove(): void; opacity(v: number): void }> {
     const f = new Fusion(this.painter), g = new InkGlyphs(f, 1, { glow: o.glow, depth: o.layer === 'fx' ? undefined : this.depth });
     g.add('', { wet: 1, ...o.place });
     this.stage(ctx, g, o.layer !== 'fx');
@@ -155,7 +155,7 @@ export class Ink {
     ctx.own({ dispose: () => { quiet(); f.dispose(); } });
     await f.play(o.parts, o.result, { seats: o.seats, speed: o.speed, contact: () => { audio.sfx('fuse'); o.contact?.(); } });
     off(); quiet(); f.flush();
-    return { remove() { g.mesh.removeFromParent(); } };
+    return { remove() { g.mesh.removeFromParent(); }, opacity(v) { g.setOpacity(0, v); } };
   }
 
   /** Where an anchor is on the screen, with the size of something `metres` tall there. */

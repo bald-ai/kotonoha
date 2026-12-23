@@ -68,7 +68,7 @@
 
 /* ── the sentence strip ── */
 .strip{position:absolute;left:0;right:0;bottom:calc(1.4rem + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:1rem;opacity:0;transform:translateY(2rem);transition:opacity .35s,transform .6s var(--out)} .strip.on{opacity:1;transform:none} .strip.out{opacity:0;transform:translateY(2rem)}
-.stripped .marks-low{opacity:0;pointer-events:none} .stripped .marks-low *{pointer-events:none!important} .stripped .narr{transform:translateY(-14.6rem)}
+.stripped .marks-low{opacity:0;pointer-events:none} .stripped .marks-low *{pointer-events:none!important} .stripped .narr{transform:translateY(-14.6rem)} .stripped .narr.high,.asking .narr.high{transform:none}
 .strip-stone{position:relative;display:flex;align-items:center;gap:.5rem;padding:1.15rem 2.6rem 2.1rem;max-width:96vw}
 .strip-plate{position:absolute;inset:0;background:#23242b;clip-path:polygon(1.2% 6%,14% 0,40% 3%,71% 0,98.500% 4%,100% 40%,99.300% 88%,86% 100%,55% 97%,20% 100%,1.500% 95%,0 55%)} .strip-plate::before{content:"";position:absolute;inset:.16rem;background:var(--wood-grain) 0 0/16rem 16rem,linear-gradient(#6d7179,#525660 22%,#464951 74%,#33353c);clip-path:inherit}
 .strip-stone>:not(.strip-plate){position:relative} .strip-cut{display:inline-grid;justify-items:center} .strip-glyphs{position:relative;display:flex}

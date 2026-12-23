@@ -15,7 +15,6 @@
  */
 import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
-import { ease } from '../core/ease';
 import { store } from '../core/store';
 import { ink } from '../ink/app';
 import { CH_ALWAYS, circle, type V2, type V3 } from '../kit/geo';
@@ -39,6 +38,8 @@ export interface RingDef {
   fixed?: readonly string[];
   /** Only this arrangement counts: 'tb' for hollows on top of each other. */
   layout?: Layout;
+  /** How the joined sign shows itself: 'paper' (default) on a patch of white, 'ink' without it, when what lies behind is light and calm. */
+  melt?: 'paper' | 'ink';
   /** What single signs do here. */
   signs?: Readonly<Record<string, Act>>;
   /** What characters made here do. */
@@ -205,17 +206,17 @@ export class Ring implements Puzzle {
   takeOut(slot: Slot): void { this.pop(slot); this.stage.progress(); }
   /** Empty the ring. */
   clear(): void { this.hollows.clear(); for (const s of this.slots) s.show(null); }
-  /** The parts slide together into the new sign, between the hollows. */
+  /** The parts slide together into the new sign: between the hollows, and never small. */
   private async melt(parts: readonly string[], char: string): Promise<void> {
-    const c = this.stage.ctx, mid = new Vector3(), n = this.slots.length;
+    const c = this.stage.ctx, cam = c.cam, mid = new Vector3(), n = this.slots.length;
     for (const s of this.slots) mid.add(s.pos);
     mid.divideScalar(n);
-    const span = this.slots[0].pos.distanceTo(this.slots[n - 1].pos), size = Math.max(0.7, span * 0.75), cam = c.cam;
-    const seats = this.slots.map((s) => { tmp.copy(s.pos).sub(mid); return { x: 0.5 + tmp.dot(cam.right) / size, y: 0.5 - tmp.dot(cam.up) / size, size: (s.size * 0.6) / size }; });
+    const { at: position, k } = this.stage.nearer([mid.x, mid.y, mid.z + 0.1]), span = this.slots[0].pos.distanceTo(this.slots[n - 1].pos);
+    const tall = Math.max(0.7, span * 0.75, (0.24 * Math.min(c.app.height, c.app.width * 0.7)) / cam.pixelsPerMetre(mid.x, mid.y, mid.z)), size = tall * k;
+    const seats = this.slots.map((s) => { tmp.copy(s.pos).sub(mid); return { x: 0.5 + tmp.dot(cam.right) / tall, y: 0.5 - tmp.dot(cam.up) / tall, size: (s.size * 0.6) / tall }; });
     for (const s of this.slots) void s.sheet?.growTo(0, 0.25);
-    const show = await ink.fuse(c, { parts: [...parts], result: char, place: { position: [mid.x, mid.y, mid.z + 0.1], size }, ...(this.def.fixed ? {} : { seats }) });
-    c.after(1.6, () => show.remove());
-    void ease;
+    const fade = this.stage.patch(position, size, 2.3, this.def.melt !== 'ink'), q = cam.cam.quaternion.setFromRotationMatrix(cam.cam.matrixWorld);
+    fade(await ink.fuse(c, { parts: [...parts], result: char, place: { position, size, rotation: [q.x, q.y, q.z, q.w] }, ...(this.def.fixed ? {} : { seats }) }));
   }
 
   // ───────────────────────────────────────── for the fox

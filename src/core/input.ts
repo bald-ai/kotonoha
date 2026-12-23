@@ -26,6 +26,8 @@ export class Input {
   touch = false;
   /** The pointer is over the canvas (and not over a button). */
   over = false;
+  /** She plays with the keys: no pointer has moved since. Then the nearest thing is the one that matters, not the one the pointer happens to rest on. */
+  byKeys = false;
   /** Walking keys: x right, y up the screen. */
   readonly axis = { x: 0, y: 0 };
   /** Called at once when the picture is pressed / released / dragged. Set by the engine. */
@@ -52,11 +54,13 @@ export class Input {
     on(el, 'pointermove', (e) => { if (this.id >= 0 && e.pointerId !== this.id) return; this.touch = e.pointerType === 'touch'; this.move(e); this.over = true; });
     on(el, 'pointerleave', () => { this.over = false; });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
+    on(document.documentElement, 'pointermove', (e) => { if (e.movementX || e.movementY) this.byKeys = false; }); on(document.documentElement, 'pointerdown', () => { this.byKeys = false; }); // (browsers send moves without movement when something appears under a pointer at rest)
     window.addEventListener('keydown', (e) => {
       this.gesture();
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (MOVES[e.code] || ACTIONS[e.code] === 'use') this.byKeys = true;
       if (MOVES[e.code]) { this.keys.add(e.code); this.sum(); if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
       const a = ACTIONS[e.code];
       if (!a || e.repeat) return;

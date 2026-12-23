@@ -373,8 +373,7 @@ export class App {
     this.hx = n.nx; this.hy = n.ny; this.hv = this.cam.version;
     let h: Interactable | null = null;
     if (this.ctx && !n.locked && !this.held.size) {
-      if (n.over && !n.touch) h = this.ctx.items.pick(n.x, n.y, this.cam, false);
-      if (!h && (n.axis.x || n.axis.y || n.touch || !n.over)) h = this.ctx.items.nearest(this.player.pos, this.player.yaw, 1.4);
+      if (n.byKeys || n.touch) h = this.ctx.items.nearest(this.player.pos, this.player.yaw, 1.4); else if (n.over) h = this.ctx.items.pick(n.x, n.y, this.cam, false);
     }
     if (h !== this.hover) { this.hover = h; bus.emit('hover', { id: h ? h.id : null }); }
     n.cursor(h && n.over ? 'pointer' : 'default');
@@ -580,10 +579,10 @@ export class App {
 }
 const round = (x: number) => Math.round(x * 1000) / 1000;
 const chan = typeof MessageChannel === 'undefined' ? null : new MessageChannel();
-let macroDone: (() => void) | null = null;
-if (chan) chan.port1.onmessage = () => { const f = macroDone; macroDone = null; f?.(); };
+const due: (() => void)[] = []; // several may wait at the same time
+if (chan) chan.port1.onmessage = () => { due.shift()?.(); };
 /** Let every pending promise run. */
-export const macro = (): Promise<void> => new Promise((r) => { if (chan) { macroDone = r; chan.port2.postMessage(0); } else setTimeout(r, 0); });
+export const macro = (): Promise<void> => new Promise((r) => { if (chan) { due.push(r); chan.port2.postMessage(0); } else setTimeout(r, 0); });
 
 function warmMeshes(): Mesh[] {
   const g = new Geo(1); g.box(0.01, 0.01, 0.01, { joint: 0 });
