@@ -5,7 +5,6 @@
 import { defineScene, type SceneCtx } from '../core/scene';
 import { MOODS } from '../core/mood';
 import { stage } from '../game';
-import { PIGMENT } from '../core/look-palette';
 import { AT, BACK, SAND, TERRACE, WALK } from './a1s2.data';
 import { AIR, cast, PORCH, Shrine } from './a1s2.flow';
 import { buildPlace } from './a1s2.place';
@@ -29,7 +28,7 @@ export default defineScene({
     // both look past the stones in the air: one from the left at him, one from the right at her
     dawn: { look: [-1.2, 2.7, BACK + 1.8], yaw: -36, pitch: 9, fov: 24, frame: [19.6, 11] },
     step: { look: [1.2, 2.7, BACK + 1.8], yaw: 36, pitch: 9, fov: 24, frame: [19.6, 11] },
-    door: { look: [0, 3.0, BACK + 0.6], yaw: 0, pitch: 7, fov: 24, frame: [15.4, 8.7] },
+    door: { look: [0, 2.75, BACK + 0.6], yaw: 0, pitch: 8, fov: 24, frame: [17, 9.6] },
     meet: { look: [0, 2.5, BACK + 2.6], yaw: -8, pitch: 7, fov: 22, frame: [11.5, 6.5] },
   },
   spawns: { south: { at: AT.spawn, yaw: 80 }, gate: { at: [0, TERRACE, BACK + 2.4], yaw: 0 } },
@@ -50,7 +49,7 @@ export default defineScene({
     for (const k of ['cup', 'fire'] as const) ctx.nav.block({ x: AT[k][0], z: AT[k][2], r: 0.55 });
     ctx.nav.block({ x: AT.cat[0], z: AT.cat[2], r: 1.1 }); ctx.nav.block({ x: AT.rock[0], z: AT.rock[2], r: 1.5 }); ctx.nav.block({ x: AT.pine[0], z: AT.pine[2], r: 0.6 });
     for (const e of [-1, 1]) ctx.nav.block([[e * 2.65, BACK + 4.1], [e * 3.3, BACK + 4.1], [e * 3.3, BACK + 6.4], [e * 2.65, BACK + 6.4]]);
-    g.signs.stampRoom(10, PIGMENT.stoneDeep);
+    g.signs.stampRoom(8, '#d9d1c0');
     new Prints(ctx);
     ctx.zone([[-30, PORCH], [30, PORCH], [30, -30], [-30, -30]], { enter: () => { if (!ctx.app.input.locked && !g.looking) void s.home(); }, leave: () => { if (!ctx.app.input.locked && !g.looking) void s.home(); } });
     U.uDay2.value.z = 1.9; U.uDay2.value.w = SAND.z; ctx.own({ dispose() { U.uDay2.value.z = 0; } });

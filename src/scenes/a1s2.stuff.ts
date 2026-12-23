@@ -8,7 +8,7 @@ import { AT, SAND, rim } from './a1s2.data';
 
 const f = (x: number) => x.toFixed(3);
 
-/** x = how blue the shadows are, y = the gold thread between day and night */
+/** x = how blue the shadows are, y = the gold thread between day and night, z = under water */
 export const sandU = { uSand: { value: new Vector4(1, 0, 0, 0) } };
 export const sandMaterial = (): RawShaderMaterial => worldMaterial({
   uniforms: sandU,
@@ -26,6 +26,7 @@ export const sandMaterial = (): RawShaderMaterial => worldMaterial({
   C = mix(C, vec3(.50, .49, .86), dark * .72 * uSand.x * (1. - nt_));
   // moonlight turns the sand to silver, its shadows to indigo
   C = mix(C, mix(vec3(1.36, 1.24, 1.10) * (1. - up * .10), vec3(1.10, 1.12, 1.24), dark), nt_ * .92);
+  C = mix(C, vec3(.92, .80, 1.02) * (1. - up * .08), uSand.z);
   // where day and night meet: a thread of gold
   { float g_ = uDay2.y * uSand.y; C = mix(C, vec3(1.02, .78, .34) * (.86 + .4 * nf.g), g_ * smoothstep(.085, .05, abs(hx + (nz.r - .5) * .06))); lum = max(lum, g_ * .8 * smoothstep(.085, .05, abs(hx + (nz.r - .5) * .06))); }`,
 });
@@ -46,11 +47,14 @@ export const discMaterial = (side: number): RawShaderMaterial => { const i = sid
     br = mix(br, br * .74, band * (1. - ray)); br = mix(br, vec3(.95, .76, .38), knob * .8);
     vec3 li = uDisc_.y < 1.5 ? mix(vec3(1., .66, .22), vec3(1., .93, .66), smoothstep(-.7, .7, q.y + (nz.g - .5) * .5)) : uDisc_.y < 2.5 ? mix(vec3(.60, .74, .96), vec3(.96, .98, 1.), smoothstep(-.7, .7, q.y + (nz.g - .5) * .5)) : uDisc_.y < 3.5 ? vec3(1., .42, .16) : uDisc_.y < 4.5 ? vec3(.30, .72, .78) : vec3(.66, .74, 1.);
     float inner = smoothstep(.70, .62, r); glow_ = uDisc_.x * (.42 + .58 * inner);
-    C = mix(br, li, glow_ * (.62 + .38 * inner)); extra = max(extra, clamp(lines, 0., 1.) * .42); C = mix(C, vec3(1., .97, .82), uDisc_.z * exp(-abs(q.x) * 34.)); glow_ = max(glow_, uDisc_.z * exp(-abs(q.x) * 30.));
+    C = mix(br, li, glow_ * (.62 + .38 * inner)); extra = max(extra, clamp(lines, 0., 1.) * .42); C = mix(C, vec3(1., .98, .88), uDisc_.z * min(1., exp(-abs(q.x) * 26.) * 1.6 + exp(-abs(q.x) * 6.) * .35)); glow_ = max(glow_, uDisc_.z * min(1., exp(-abs(q.x) * 22.) * 1.6));
     float gl = .5 + .5 * sin(uTime * 2.4 - q.y * 6. + q.x * 3.); C = mix(C, vec3(1., .88, .50), uDisc_.w * (smoothstep(.10, .0, abs(r - .40)) * .5 + .12 * inner) * gl); kind = 0; }`,
   frag: /* glsl */ `
   { float n_ = max(uNight.x, uDay2.y * smoothstep(-.35, .35, W.x)); vec3 l_ = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.); C = mix(C, C / max(l_, vec3(.05)), n_ * glow_); tone *= 1. - .85 * glow_; tone += (1. - glow_) * .06; }`,
 }); };
+
+/** Paper that has just come out of the sand: bright in every light, it wants to be seen. */
+export const cornerMaterial = (): RawShaderMaterial => worldMaterial({ double: true, frag: 'shadeOf = .10 + .16 * uv.x; tone = min(tone, .06); C = vCol.rgb * mix(vec3(1.), vec3(1.9, 1.62, 1.30), max(uNight.x, uDay2.y));' });
 
 /** Flames that lick instead of leaning in the wind. */
 export const flameMaterial = (): RawShaderMaterial => worldMaterial({
@@ -106,7 +110,7 @@ export class Koi {
       for (const e of [-1, 1]) fin([[-1.0, 0.45 * e], [-0.55, 0.5 * e], [0.35, 1.45 * e], [-0.35, 1.5 * e], [-0.9, 1.05 * e]], -0.12);
       g.lathe([[0, -2.35], [0.26, -2.22], [0.48, -1.85], [0.64, -1.2], [0.66, -0.5], [0.56, 0.35], [0.36, 1.2], [0.19, 1.75], [0.12, 2.0], [0, 2.05]], { sides: 14, color: a, kind: 'cloth', word: 63, line: 'bold', id }).rotZ(-Math.PI / 2).scale(1, 1, 0.55).tint((x, y) => coat(x, y));
       for (const e of [-1, 1]) g.sphere(0.075, { seg: 7, color: '#17161b', kind: 'stone', word: 63, line: 'thin' }).move(-1.95, 0.27 * e, 0.2);
-      const m = ctx.prop(g, { material: worldMaterial({ vert: 'float s_ = position.x + 2.3; wp.y += sin(uTime * 3.1 - s_ * .85) * .075 * s_; wp.z += sin(uTime * 1.3 + s_) * .05;' }), shadow: false }); m.visible = false; this.fish.push(m);
+      const m = ctx.prop(g, { material: worldMaterial({ vert: 'float s_ = position.x + 2.3; wp.y += sin(uTime * 3.1 - s_ * .85) * .075 * s_; wp.z += sin(uTime * 1.3 + s_) * .05;', frag: 'C *= vec3(1.95, 1.22, 1.24); shadeOf = .25; tone *= .5;' }), shadow: false }); m.visible = false; this.fish.push(m);
     });
     ctx.onUpdate((dt) => { if (this.t < 0) return; this.t += dt; let any = false; this.fish.forEach((m, i) => { const k = (this.t - i * 0.9) / 7.4, s = i === 1 ? -1 : 1; m.visible = k > 0 && k < 1; if (!m.visible) return; any = true; const x = s * (27 - 54 * k), y = [12.2, 9.4, 14.4][i] + Math.sin(k * 5 + i * 2) * 1.3; m.position.set(x, y, [-13.5, -12.6, -15][i]); m.rotation.z = (s < 0 ? Math.PI : 0) - s * Math.cos(k * 5 + i * 2) * 0.12; }); if (!any && this.t > 10) this.t = -1; });
   }

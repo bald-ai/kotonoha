@@ -88,10 +88,11 @@ vec4 nightAt(vec2 p, float milky) {
   C *= 1. + (pp.b - .5) * .30;
   // stars: cut gold and silver dust, denser along a slanting river
   float riv = 0.;
-  { vec2 q = p - vec2(.889, .80); q = vec2(dot(q, vec2(.90, .43)), dot(q, vec2(-.43, .90))); float bend = q.y - .045 * sin(q.x * 5.) + (ng.r - .5) * .10; riv = exp(-bend * bend * 190.) * (.55 + .9 * ng.g); C += milky * riv * vec3(.52, .60, .72) * (.7 + .6 * pp.a); }
+  { vec2 q = p - vec2(.889, .80); q = vec2(dot(q, vec2(.90, .43)), dot(q, vec2(-.43, .90))); float bend = q.y - .045 * sin(q.x * 5.) + (ng.r - .5) * .10, dust = texture(uNoise, q * vec2(2.1, 3.4) + .27).r, dark_ = smoothstep(.40, .60, texture(uNoise, q * vec2(1.2, 4.2) + .61).g);
+    riv = exp(-bend * bend * 170.) * (.55 + .9 * ng.g); C += milky * riv * vec3(.40, .46, .58) * (.45 + 1.1 * dust) * (1. - .55 * dark_ * exp(-bend * bend * 900.)); }
   for (int i = 0; i < 2; i++) {
     float k = i == 0 ? 46. : 21.; vec2 q = p * k, c = floor(q), f = fract(q) - .5; float r = h1(c + float(i) * 17.), r2 = h1(c + 31.), r3 = h1(c + 57.);
-    float lit = step(i == 0 ? .86 - milky * riv * .55 : .90, r) * smoothstep(.12, .42, Y + r2 * .2); vec2 o = (vec2(r2, r3) - .5) * .7, d = abs(f - o); float sz = (i == 0 ? .055 : .040) * (.6 + r2);
+    float lit = step(i == 0 ? .86 - milky * riv * .62 : .90 - milky * riv * .12, r) * smoothstep(.12, .42, Y + r2 * .2); vec2 o = (vec2(r2, r3) - .5) * .7, d = abs(f - o); float sz = (i == 0 ? .055 : .040) * (.6 + r2);
     float st = smoothstep(sz * 1.5, sz * .6, max(d.x, d.y) + min(d.x, d.y) * .5) + .5 * smoothstep(sz * 3.4, 0., d.x + d.y) * step(.55, r3);
     C += lit * st * mix(vec3(1., .90, .62), vec3(.86, .93, 1.), r3) * (.70 + .30 * sin(uTime * (1. + r2 * 2.4) + r * 60.));
   }
@@ -147,9 +148,9 @@ void main() {
   vec2 p = vec2(vQ.x / vQ.z * .5 + .5, vQ.y / vQ.z * .5 + .5); p.x *= 1.7778;
   Y = (p.y - .53) / .47;
   nz = texture(uNoise, p * vec2(.45, .9) + .13); ng = texture(uNoise, p * vec2(1.1, 1.3) + vec2(uTime * .002, .4)); pp = texture(uPaperT, p * vec2(1.7, 1.7));
-  float k = uKind.z, way = uKind.w, wob = (nz.r - .5) * .55 + (ng.g - .5) * .16, x;
-  if (way < .5) x = (1.78 - p.x) * .62 + (1. - Y) * .12; else if (way < 1.5) x = p.x * .62 + (1. - Y) * .12; else if (way < 2.5) x = abs(p.x - .889) * 1.25; else x = length((p - vec2(.889, .72)) * vec2(1., 1.15)) * 1.05;
-  float soft = way < 1.5 ? .46 : .10, f = k * (1.12 + soft + .3) - soft * .5 - .15 - x + wob * (way < 1.5 ? .5 : .35), m = smoothstep(-soft * .5, soft * .5, f);
+  float k = uKind.z, way = uKind.w, wob = (nz.r - .5) * .55 + (ng.g - .5) * .16, x; vec2 e = vec2(clamp(p.x, 0., 1.78), clamp(p.y, .4, 1.1)); float ey = (e.y - .53) / .47;     // beyond the edge of the main picture the front moves as at its edge
+  if (way < .5) x = (1.78 - e.x) * .62 + (1. - ey) * .12; else if (way < 1.5) x = e.x * .62 + (1. - ey) * .12; else if (way < 2.5) x = abs(p.x - .889) * 1.25; else x = length((p - vec2(.889, .72)) * vec2(1., 1.15)) * 1.05;
+  float soft = way < 1.5 ? .46 : .10, f = k * (1.12 + soft + .3) - soft * .5 - .15 - x + wob * (way < 1.5 ? .5 : .35), m = k >= 1. ? 1. : smoothstep(-soft * .5, soft * .5, f);
   vec4 A = m < .999 ? skyAt(uKind.x, p) : vec4(0.), B = m > .001 ? skyAt(uKind.y, p) : A; if (m >= .999) A = B;
   // Dusk lives in the seam between the two: gold runs through vermilion and plum into indigo.
   vec4 S = mix(A, B, m); float dusk = 4. * m * (1. - m);
@@ -188,7 +189,7 @@ export class Sky {
     const fwd = new Vector3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)), right = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), up = new Vector3().crossVectors(right, fwd), eye = new Vector3(...main.look).addScaledVector(fwd, -dist);
     this.lens = { eye, fwd, right, up, t };
     const g = ctx.geo(90), R = 150;
-    g.sheet(24, 1, (a, b) => { const q = (a - 0.5) * 2.5; return [Math.sin(q) * R, -75 + b * 160, 24 - Math.cos(q) * R]; }, { kind: 'sky', id: 0 });
+    g.sheet(24, 1, (a, b) => { const q = (a - 0.5) * 2.5; return [Math.sin(q) * R, -75 + b * 340, 24 - Math.cos(q) * R]; }, { kind: 'sky', id: 0 });
     const uniforms: Record<string, IUniform> = { ...U, uKind: { value: this.k }, uOrb: { value: this.orb }, uStroke: { value: this.strokes }, uSoak: { value: this.soak_ }, uBig: { value: this.big },
       uLe: { value: eye }, uLf: { value: fwd }, uLr: { value: right }, uLu: { value: up }, uLt: { value: new Vector2(t * (16 / 9), t) } };
     const m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, blending: NoBlending, side: 2 });

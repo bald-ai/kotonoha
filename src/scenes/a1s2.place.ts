@@ -10,7 +10,7 @@ import { shimenawa, stoneLantern } from '../kit/arch';
 import { Nature, Strokes } from '../kit/nature';
 import { clump, limb } from '../kit/nature/trees';
 import { AT, BACK, PEBBLES, REST, SAND, SHADOW, STAKES, TERRACE, rim } from './a1s2.data';
-import { discMaterial, flameMaterial, rayMaterial, sandMaterial, waterMaterial } from './a1s2.stuff';
+import { cornerMaterial, discMaterial, flameMaterial, rayMaterial, sandMaterial, waterMaterial } from './a1s2.stuff';
 
 const C = PALETTE.sunMoon, NAVY = '#263a5e', NIGHTBLUE = '#1b2743';
 
@@ -142,13 +142,13 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   // the roof: heavy, curved, its corners flying
   const RX = 6.1, y0 = top + 0.55, sweep = (u: number) => 0.68 * Math.pow(Math.abs(u), 3.2), slope = (v: number): V2 => [lerp(2.4, 0.12, v), 1.22 * Math.pow(v, 1.55)];
   const roofAt = (u: number, v: number): V3 => { const q = slope(v), t = 1 - 0.13 * v * Math.abs(u); return [u * RX * t, y0 + q[1] + sweep(u) * (1 - v * 0.55), gz + q[0]]; };
-  d.sheet(26, 7, (a, b) => roofAt(a * 2 - 1, b), { color: NAVY, kind: 'roof', line: 'bold' });
-  d.sheet(26, 3, (a, b) => { const p = roofAt(a * 2 - 1, 1 - b); return [p[0], p[1], gz * 2 - p[2] - 0.2]; }, { color: NAVY, kind: 'roof' });
-  d.sheet(26, 1, (a, b) => { const p = roofAt(a * 2 - 1, 0); return [p[0], p[1] - (b ? 0 : 0.26), p[2] - (b ? 0 : 0.1)]; }, { color: NIGHTBLUE, kind: 'roof', line: 'bold' });
-  d.sheet(26, 1, (a, b) => { const p = roofAt(a * 2 - 1, 0); return b ? [p[0], p[1] - 0.26, p[2] - 0.1] : [p[0] * 0.8, y0 - 0.2, gz + 0.3]; }, { color: P.bengara, kind: 'wood', shade: 0.35, line: 'thin' });
-  for (let i = 0; i <= 26; i++) { const u = (i / 26) * 2 - 1, a = roofAt(u, 0), q = u * 0.94; d.cyl(0.115, 0.115, 0.16, { sides: 8, color: P.goldLeaf, kind: 'gold', line: 'thin' }).rotX(Math.PI / 2).move(a[0], a[1] - 0.06, a[2] - 0.02); ink.line([0.98, 0.7, 0.4, 0.15, 0.02].map((v) => { const p = roofAt(q, v); return [p[0], p[1] + 0.03, p[2] + 0.02] as const; }), 0.075, { dark: 0.62, dry: 0.3, color: '#0e1526', taper0: 0.05, taper1: 0.25 }); }
-  const ridge = Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1; return [u * RX * 0.9, y0 + 1.27 + 0.4 * Math.pow(Math.abs(u), 3), gz + 0.02] as V3; });
   const rg = ctx.geo(19); // its own mesh, without a shadow: that would touch the writing on the sand
+  rg.sheet(26, 7, (a, b) => roofAt(a * 2 - 1, b), { color: NAVY, kind: 'roof', line: 'bold' });
+  rg.sheet(26, 3, (a, b) => { const p = roofAt(a * 2 - 1, 1 - b); return [p[0], p[1], gz * 2 - p[2] - 0.2]; }, { color: NAVY, kind: 'roof' });
+  rg.sheet(26, 1, (a, b) => { const p = roofAt(a * 2 - 1, 0); return [p[0], p[1] - (b ? 0 : 0.26), p[2] - (b ? 0 : 0.1)]; }, { color: NIGHTBLUE, kind: 'roof', line: 'bold' });
+  rg.sheet(26, 1, (a, b) => { const p = roofAt(a * 2 - 1, 0); return b ? [p[0], p[1] - 0.26, p[2] - 0.1] : [p[0] * 0.8, y0 - 0.2, gz + 0.3]; }, { color: P.bengara, kind: 'wood', shade: 0.35, line: 'thin' });
+  for (let i = 0; i <= 26; i++) { const u = (i / 26) * 2 - 1, a = roofAt(u, 0), q = u * 0.94; rg.cyl(0.115, 0.115, 0.16, { sides: 8, color: P.goldLeaf, kind: 'gold', line: 'thin' }).rotX(Math.PI / 2).move(a[0], a[1] - 0.06, a[2] - 0.02); ink.line([0.98, 0.7, 0.4, 0.15, 0.02].map((v) => { const p = roofAt(q, v); return [p[0], p[1] + 0.03, p[2] + 0.02] as const; }), 0.075, { dark: 0.62, dry: 0.3, color: '#0e1526', taper0: 0.05, taper1: 0.25 }); }
+  const ridge = Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1; return [u * RX * 0.9, y0 + 1.27 + 0.4 * Math.pow(Math.abs(u), 3), gz + 0.02] as V3; });
   rg.tube(ridge, 0.24, { sides: 6, color: NIGHTBLUE, kind: 'roof', line: 'bold' });
   for (const e of [-1, 1]) { const q = ridge[e < 0 ? 0 : 12]; rg.plate([[-0.34, -0.3], [0.34, -0.3], [0.42, 0.1], [0.2, 0.3], [0.5, 0.62], [0.12, 0.5], [0, 0.78], [-0.12, 0.5], [-0.5, 0.62], [-0.2, 0.3], [-0.42, 0.1]], 0.3, { color: NIGHTBLUE, kind: 'stone', bevel: 0.03 }).rotY(e * 0.5).move(q[0], q[1] + 0.1, q[2]); }
   rg.box(8.4, 0.16, 0.5, { bevel: 0.04, color: P.bengara, kind: 'wood', line: 'thin' }).move(0, y0 + 1.42, gz + 0.3);
@@ -235,7 +235,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
 
   const tips = [SHADOW.fire, SHADOW.water].map(([x, , z], i) => {
     const q = ctx.geo(50 + i), h = 0.95; q.sheet(4, 7, (u, v) => { const w = 0.46 * Math.pow(1 - v, 0.72) * (1 + 0.25 * v), a = u * 2 - 1; return [a * w + 0.16 * v * v, v * h - 0.05, 0.34 * v * v - 0.10 * a * a * (1 - v)]; }, { color: '#fffdf6', kind: 'paper', line: 'use', word: 63, double: true });
-    const m = ctx.prop(q, { shadow: false }); m.position.set(x, 0.07, z + 2.35); m.visible = false; return m;
+    const m = ctx.prop(q, { shadow: false, material: cornerMaterial() }); m.position.set(x, 0.07, z + 2.35); m.visible = false; return m;
   }) as [Mesh, Mesh];
   const stones = new Stones(ctx);
   await ctx.breathe();
