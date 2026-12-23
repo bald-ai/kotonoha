@@ -9,6 +9,7 @@ import { installChars } from './chars';
 import { bus } from './core/events';
 import { climbOf } from './game/climb';
 import { DevUi } from './game/devui';
+import { installFx } from './fx';
 import { game as theGame, installGame, type Game } from './game/game';
 import { installInk } from './ink/app';
 import { installUI, type Ui } from './ui';
@@ -24,6 +25,7 @@ async function main(): Promise<void> {
   installChars(app);
   installInk(app);
   const game = installGame(app), ui = installUI(app, game);
+  installFx(app, game);
   game.attach(params.has('devui') ? new DevUi(app, game) : ui);
   installPostcard(app, () => ui.menu.show('postcard'));
   if (params.tier !== null) app.resize(params.tier);
