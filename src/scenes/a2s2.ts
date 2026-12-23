@@ -18,7 +18,7 @@ export default defineScene({
   shots: {
     main: { look: [-5, 1.6, 0], yaw: 7, pitch: 15, fov: 20, frame: [26.6, 14.96], follow: 0.85, limit: [-7, -1.5, 9, 1.5] },
     wide: { look: [1, 2.2, 0], yaw: 7, pitch: 15, fov: 20, frame: [44, 24.7] },
-    cup: { look: [-11.6, 0.45, 4.0], yaw: 7, pitch: 23, fov: 20, frame: [7.4, 4.16] },
+    cup: { look: [-11.6, -0.30, 4.0], yaw: 7, pitch: 23, fov: 20, frame: [7.4, 4.16] }, // her spelling board covers the lower third: the bowl stands above it
     cupup: { look: [-11.55, 0.86, 3.8], yaw: 7, pitch: 21, fov: 20, frame: [6.1, 3.43] },
     moonpool: { look: [1.8, -1.5, -1], yaw: 7, pitch: 16, fov: 20, frame: [25, 14] },
     hand: { look: [1.8, 1.9, -1], yaw: 7, pitch: 13, fov: 20, frame: [26, 14.6] },
