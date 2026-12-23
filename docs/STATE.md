@@ -82,3 +82,9 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - MEMORY is the limit (8 GB): tsc one at a time (wrapper in node_modules/.bin/tsc), photo.mjs and dry.mjs two at a time, at most 2 playtest browsers at once, about 12 agents.
 - Awake: a1s5 a2s1 a2s2 a2s3 a2s4(+a2f, afc471aeef6647e63) a3s2 (aeef8e67e684f6a23) a3s3 (a2f976fe553fccd62) a3s4 a4s3 a4s4 finish1 systems. Finished: a1s4, a3s1. Still to wake: a4s1 (a79f0e316669d3504), a4s2 (a0373c7f4846078ef or a new builder).
 - NEXT MILESTONE: PARTIAL 2 / gift-ready candidate = all 18 places from cover to ending, tonight; then full playtests, perf pass (new engine person), art review of every scene (new art lead), ending checked with gift settings; gift-ready build by noon on the 24th.
+
+## 17:05
+- PARTIAL 1: rc4 rejected (crash in I-2, dead clicks in I-3), rc5 rejected (two signs on one spot, torn mountain), rc6 requested 17:04: /home/claude/releases/kotonoha-partial-1-rc6.html sha da693431… commit 6134fbf. I looked at all 99 step pictures myself: fine.
+- Builders done and landed: a1s4 a1s5 a2s1 a2s2 a2s3 a3s1. Working: a2s4(+a2f) a3s2 a3s3 a3s4 a4s1 a4s3 a4s4 finish1 systems. a4s2: playable draft, needs art pass (old agent a0373c7f4846078ef or a new builder).
+- All builders report the same leftovers: over budget in garbage per frame and build time (need ONE engine/performance person for the whole game), sounds unheard.
+- Wake-ups scheduled: 17:31 18:46 20:16 22:16, then 00:05 02:10 04:15 06:20 09:05.
