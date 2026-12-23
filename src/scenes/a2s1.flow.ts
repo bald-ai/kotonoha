@@ -180,6 +180,7 @@ export class Flow {
     const { ctx } = this, app = ctx.app, prev = app.onClick, mine: NonNullable<typeof app.onClick> = (i, x, y) => { if (this.trip) { this.haste = 3; this.boat.haste = 3; audio.sfx('pole', { gain: 0.5 }); this.ctx.after(1.4, () => { this.haste = 1; this.boat.haste = 1; }); return true; } if (!i && (this.h.held || this.h.wants)) { this.h.release(); this.h.wants = null; } return prev?.(i, x, y) ?? false; };
     this.door.onPeck = (left) => audio.sfx('tok', { gain: 0.75, pitch: left === 3 || left === 0 ? 6 : 1, pan: -0.35 });          // き つ つ き: high, low, low, high
     this.nagi.onStroke = (part) => { if (this.boat.moving || this.turtle.swim > 0.5) { ctx.cam.project(this.nagi.pos.x, 1, this.nagi.pos.z, SCR); audio.sfx('row', { gain: part ? 0.24 : 0.42, pan: Math.max(-0.8, Math.min(0.8, (SCR.x / app.width) * 2 - 1)) }); } };
+    ctx.on('scene:leave', () => this.air(0, 1));                                                                        // or the river would follow her to the next place
     app.onClick = mine; ctx.own({ dispose: () => { if (app.onClick === mine) app.onClick = prev; app.rooted = false; } } as { dispose(): void });
   }
 
@@ -200,7 +201,7 @@ export class Flow {
     sky.night = wet ? 1 : 0; water.speed = wet ? 1 : 0; ctx.mood.set({ ...NIGHT, ...(wet ? OPEN : CLOSED), ...(n >= 6 ? MOONLIT : {}) }); water.mist = 1; sky.mist = wet ? 1 : 2; this.unveil(wet ? 1 : 0);
     this.crocs.visible = this.crabs.visible = wet;                                       // dark eyes would look through the mist
     sky.moon = water.moon = n >= 6 ? 1 : 0; this.lightK = 0; this.meK = 0; this.passed = n >= 3 ? n : 0;
-    audio.layers(n >= 6 ? 6 : n >= 4 ? 2 : n >= 3 ? 1 : 0, 6);
+    audio.layers(n >= 6 ? 6 : n >= 4 ? 2 : n >= 3 ? 1 : 0, 6); this.air(n);
     boat.carrier = null; boat.sail(0); boat.moor(AT.boat, P2); boat.seat(nagi, 'stern'); nagi.staff = 'hands'; nagi.settle(n === 0 ? 'nap' : 'ride'); if (n === 0) { nagi.staff = 'stuck'; nagi.stick = [-0.40, 0.02, -0.15]; } nagi.aim = this.aim; nagi.fury = nagi.hush = 0; nagi.tempo = 1;
     this.crank.set(n >= 4 ? 1 : 0); this.crank.rope.visible = n <= 3; this.crank.rope.slack = 0.8;
     for (const r of this.riders.values()) { r.in = r.want = r.busy = false; r.here = false; for (const q of r.who) { q.a.nav = null; q.a.lookAt(null); this.boat.unseat(q.seat); q.a.place([-21, DECK, 8.6], P2); } }
@@ -223,6 +224,8 @@ export class Flow {
     ctx.cam.cut(n <= 2 ? 'pier' : n === 6 ? 'wani' : n === 7 ? 'kame' : n === 8 ? 'eye' : 'main');
     this.h.refresh(true);
   }
+  /** What can be heard around her: nothing until the river runs; then water and a cricket or two; and when the moon is back, the whole shore. */
+  private air(n: number, sec = 3): void { audio.loop('river', n >= 3 ? 0.34 : 0, sec); audio.loop('crickets', n >= 6 ? 0.30 : n >= 3 ? 0.14 : 0, sec); audio.loop('frogs', n >= 6 ? 0.14 : 0, sec); }
   /** Where everybody stays after the tour. */
   private home(id: RiderId, i: number): readonly [V3, number] {
     if (id === 'kachi') return [[LAND.raft.at[0] - 1.45, 0.30, LAND.raft.at[1] + 0.65], 0.1]; if (id === 'crab') return [[LAND.crab.at[0] - 0.15, this.land.crab(LAND.crab.at[0] - 0.15, 1.15) + 0.02, 1.15], 0.1];
@@ -360,7 +363,7 @@ export class Flow {
   private async river(): Promise<void> {
     const { ctx, g, sky, water, boat, nagi } = this; this.busy = true; this.lightK = 0; void this.her.turnTo([0, 0]);
     await ctx.cutscene(async () => {
-      this.crocs.visible = this.crabs.visible = true; audio.cue('colour'); const from: V3 = [STONES.kawa.stone[0], 0, STONES.kawa.stone[2]]; void ctx.name('かわ', from, { seconds: 3.6, reach: 74 }); void ctx.tween(2.6, (k) => { water.speed = k; });
+      this.crocs.visible = this.crabs.visible = true; audio.cue('colour'); const from: V3 = [STONES.kawa.stone[0], 0, STONES.kawa.stone[2]]; void ctx.name('かわ', from, { seconds: 3.6, reach: 74 }); void ctx.tween(2.6, (k) => { water.speed = k; }); this.air(3);
       void ctx.wait(0.5).then(() => { boat.bump(0.10, -0.22); nagi.play('surprise'); this.frame('main', 5.2); }); void ctx.mood.to(OPEN, 3.4); void ctx.tween(3.4, (k) => { sky.mist = 2 - k; this.unveil(k); }); void this.her.play('surprise');
       await ctx.wait(1.1); void ctx.tween(4.2, (k) => { sky.night = k; }, ease.linear); await ctx.wait(1.9); this.passed = 3; g.sound('川', 'river stone 川'); audio.layers(1, 6);
       await this.h.spread(['か', 'わ', 'き'], [STONES.kawa.board[0], 2.4, STONES.kawa.board[2] + 0.6]); await ctx.wait(0.6);
@@ -444,7 +447,7 @@ export class Flow {
     this.frame('garden', 3.2); this.veil.k = 0.45; await this.sail(WAY.garden, 5.2, 1.4); count(2); void out('gama').then(() => gama.play('water')); await this.rest(0.95); void ctx.name('にわ', [13.4, 1.1, -11.3], { seconds: 2.2, reach: 13 }); g.confirm('にわ', 'red gate', { at: [LAND.garden.board[0], 4.0, LAND.garden.board[2]] }); audio.layers(5, 6); audio.sfx('grow'); await this.rest(1.7); void nagi.play('oar'); crabs.cheer = crab.claws = crab.clap = 0;
     // the moon rock: what was missing up there
     void ctx.wait(0.35).then(() => { this.frame('over', 1.7); return ctx.wait(1.55); }).then(() => { this.frame('moon', 2.3); }); await this.sail(WAY.moon, 4.8, 1.2); count(3); void out('frogs').then(() => { for (const f of Object.values(frogs)) f.settle('moon'); }); void gama.play('bow'); void ctx.name('つき', [LAND.moon.board[0], 1.0, LAND.moon.board[2]], { seconds: 2.0, reach: 12 }); g.confirm('つき', 'moon rock', { at: [LAND.moon.board[0], 4.0, LAND.moon.board[2]] }); audio.layers(6, 6); await this.rest(1.0);
-    audio.cue('moon'); void ctx.mood.to(MOONLIT, 4); await ctx.tween(3.4, (k) => { sky.moon = Math.max(sky.moon, k); water.moon = Math.max(water.moon, k * k); }, ease.linear); sky.moon = water.moon = 1; void this.her.play('delight');
+    audio.cue('moon'); this.air(6, 5); void ctx.mood.to(MOONLIT, 4); await ctx.tween(3.4, (k) => { sky.moon = Math.max(sky.moon, k); water.moon = Math.max(water.moon, k * k); }, ease.linear); sky.moon = water.moon = 1; void this.her.play('delight');
     void this.chorus.say({ text: 'る！ か！ え！', romaji: 'ru! ka! e!' }, { now: true }); await this.rest(1.9); for (const f of Object.values(frogs)) void f.play('argue'); await this.rest(0.5);
     // what she can read now lights up by itself: a door in a willow, and four logs
     this.h.refresh(); this.veil.k = 1; g.mark('tour'); await this.run(6);
