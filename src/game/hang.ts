@@ -37,6 +37,8 @@ export interface TagDef {
   word?: string | null;
   /** Where the colour starts. Default: the tag. */
   from?: V3;
+  /** Who or what plays the joke of a wrong word, when the tag hangs on a pole beside it: { pos, lift } of somebody, or a point on the thing. */
+  joke?: Where;
   cord?: number;
   size?: number;
   stand?: V2;
@@ -162,7 +164,7 @@ export class TagSet implements Puzzle {
     const glyph = game.bag.glyph(item) || item;
     // A word she knows can't be a guess: it does its best to be what she called it, and comes back.
     if (!this.def.knownMayWait && game.lex.knows(glyph) && !t.right.includes(glyph)) {
-      const at = v3(t.pos);
+      const at = v3(t.def.joke ? whereTo(t.def.joke, tmp) : t.pos);
       if (game.gag) { void game.gag(glyph, { at, size: 0.8, ctx: this.stage.ctx }); await this.stage.ctx.wait(1.6); } else { await s.shudder(); }
       await this.stage.home(s);
       return;
