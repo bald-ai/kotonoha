@@ -2,11 +2,9 @@
 //   tLeaf  rgb = paper with veins, fibres and relief, a = shape with a torn, fibrous edge
 //   tBody  r = tooth of the paper (what the brush catches on), g = long fibres (ink creeps along them), b = veins, a = distance to the edge
 // The texture square is LEAF_SPAN box units wide (box unit = edge of the character's square); the tip points up.
-import {
-  AddEquation, Camera, CustomBlending, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry,
-  RawShaderMaterial, RGBAFormat, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderTarget, ZeroFactor,
-} from 'three';
-import type { IUniform, Texture, WebGLRenderer } from 'three';
+import { AddEquation, CustomBlending, DoubleSide, GLSL3, Mesh, NoBlending, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RawShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
+import type { IUniform } from 'three';
+import type { InkGpu, InkTarget } from './gpu.ts';
 import { NOISE } from './glsl.ts';
 
 /** Edge of the baked square in box units. The leaf is about 1.75 long and 1.5 wide, plus a stem. */
@@ -93,22 +91,20 @@ void main() {
   o = vec4(c, mask);
 }`;
 
-export interface LeafTextures { leaf: Texture; body: Texture; dispose(): void }
+export interface LeafTextures { leaf: InkTarget; body: InkTarget; bake(): void; dispose(): void }
 
 /** Bakes the leaf. `size` pixels square: about the leaf's height on screen. */
-export function bakeLeaf(renderer: WebGLRenderer, size = 1024): LeafTextures {
-  const make = (n: number) => new WebGLRenderTarget(n, n, { format: RGBAFormat, type: UnsignedByteType, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false, anisotropy: 4 });
-  const a = make(size), b = make(Math.min(1024, size));
+export function bakeLeaf(gpu: InkGpu, size = 1024): LeafTextures {
+  const leaf = gpu.target(size, size, { mips: true }), body = gpu.target(Math.min(1024, size), Math.min(1024, size), { mips: true });
   const mat = new RawShaderMaterial({
-    glslVersion: GLSL3, blending: NoBlending, depthTest: false, depthWrite: false, uniforms: { uWhat: { value: 0 }, uSpan: { value: LEAF_SPAN } }, fragmentShader: BAKE,
-    vertexShader: 'in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    name: 'ink leaf bake', glslVersion: GLSL3, blending: NoBlending, depthTest: false, depthWrite: false, uniforms: { uWhat: { value: 0 }, uSpan: { value: LEAF_SPAN } }, fragmentShader: BAKE,
+    vertexShader: 'precision highp float; in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   });
-  const quad = new Mesh(new PlaneGeometry(2, 2), mat), cam = new Camera(), old = renderer.getRenderTarget();
+  const quad = new Mesh(new PlaneGeometry(2, 2), mat);
   quad.frustumCulled = false;
-  for (const [i, rt] of [a, b].entries()) { mat.uniforms.uWhat.value = i; renderer.setRenderTarget(rt); renderer.render(quad, cam); }
-  renderer.setRenderTarget(old);
-  quad.geometry.dispose(); mat.dispose();
-  return { leaf: a.texture, body: b.texture, dispose() { a.dispose(); b.dispose(); } };
+  const bake = () => { [leaf, body].forEach((t, i) => { mat.uniforms.uWhat.value = i; gpu.into(t, null, false, quad, mat); gpu.mips(t); }); };
+  bake();
+  return { leaf, body, bake, dispose() { gpu.free(leaf); gpu.free(body); quad.geometry.dispose(); mat.dispose(); } };
 }
 
 // ---------------------------------------------------------------------------------------------- the sheet in motion
@@ -116,7 +112,7 @@ export function bakeLeaf(renderer: WebGLRenderer, size = 1024): LeafTextures {
 const SHEET_VERT = /* glsl */ `
 precision highp float;
 in vec3 position; in vec2 uv;
-uniform mat4 modelViewMatrix, projectionMatrix;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
 uniform vec4 uBend;      // cup across, curl along, ripple, ripple phase
 uniform vec2 uTurn;      // cos, sin of the leaf's lean: the character stays upright
 out vec2 vUv; out vec2 vBox; out vec3 vN;
@@ -131,8 +127,9 @@ void main() {
   vec2 q = T * p, sq = 1.0 / sqrt(1.0 + g * g * 0.5);             // bending pulls the rim in
   vec2 r = T * (p * sq);
   vBox = vec2(q.x + 0.5, 0.5 - q.y);
-  vN = mat3(modelViewMatrix) * normalize(vec3(-(T * g), 1.0));
-  gl_Position = projectionMatrix * (modelViewMatrix * vec4(r, z, 1.0));
+  mat4 mv = viewMatrix * modelMatrix;
+  vN = mat3(mv) * normalize(vec3(-(T * g), 1.0));
+  gl_Position = projectionMatrix * (mv * vec4(r, z, 1.0));
 }`;
 
 const SHEET_FRAG = /* glsl */ `
@@ -191,9 +188,9 @@ void main() {
   float px = max(length(dFdx(vBox)), length(dFdy(vBox)));
   float since = uInkMap.w - g.g * uInkMap.z, age = since < -0.02 ? 99.0 : max(0.0, since), pooled = g.a, soaked = 1.0 - exp(-age * 2.6);
   float sd = (g.b * 2.0 - 1.0) * INK_RANGE - 0.0022 + soaked * (0.0022 + 0.0032 * pooled) + ((body.g - 0.22) * 0.0095 * (0.35 + pooled) + (body.r - 0.5) * 0.0042) * (0.3 + 0.7 * soaked);
-  float soft = max(px * 0.62, 0.0008), cover = smoothstep(-soft, soft, sd);
+  float soft = max(px * 0.62, 0.0008), cover = back ? 0.0 : smoothstep(-soft, soft, sd);           // never mirrored: the underside stays blank
   float load = g.r * (1.0 + 0.12 * pooled) + 0.10 * smoothstep(0.011, 0.0, sd) * smoothstep(0.35, 0.7, g.r) * soaked;
-  float feather = smoothstep(-0.013, 0.0, sd) * (1.0 - cover) * (0.25 + 0.75 * body.g) * (0.35 + pooled) * 0.42 * soaked * step(0.02, g.b);
+  float feather = smoothstep(-0.013, 0.0, sd) * (1.0 - cover) * (0.25 + 0.75 * body.g) * (0.35 + pooled) * 0.42 * soaked * step(0.02, g.b) * (back ? 0.0 : 1.0);
   float wet = exp(-age * 0.85) * (0.45 + 0.55 * pooled) * cover * uMood.z;
   vec3 c = paper * exp(-(cover * load + feather * 0.55) * vec3(2.95, 2.80, 2.60) * (1.0 + 0.30 * wet));
   if (wet > 0.02 && !back) {
@@ -222,11 +219,11 @@ export class LeafSheet {
     const geo = new PlaneGeometry(LEAF_SPAN, LEAF_SPAN, 18, 18);
     this.u = sheetUniforms(tex);
     const make = (uniforms: Record<string, IUniform>) => new RawShaderMaterial({
-      glslVersion: GLSL3, vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, uniforms, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false,
+      name: 'ink leaf', glslVersion: GLSL3, vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, uniforms, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false,
       blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
     });
-    this.mesh = new Mesh(geo, make(this.u));
-    this.shadow = new Mesh(geo, make({ ...this.u, uMood: this.shadowMood }));
+    this.mesh = new Mesh(geo, make(this.u as unknown as Record<string, IUniform>));
+    this.shadow = new Mesh(geo, make({ ...(this.u as unknown as Record<string, IUniform>), uMood: this.shadowMood }));
     this.mesh.frustumCulled = this.shadow.frustumCulled = false;
   }
   dispose(): void { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.shadow.material.dispose(); }
@@ -235,7 +232,7 @@ export class LeafSheet {
 function sheetUniforms(tex: LeafTextures) {
   const LEAN = 0.34;
   return {
-    tLeaf: { value: tex.leaf }, tBody: { value: tex.body }, tInk: { value: null as Texture | null }, tGuide: { value: null as Texture | null },
+    tLeaf: { get value() { return tex.leaf.tex; } }, tBody: { get value() { return tex.body.tex; } }, tInk: { value: null as WebGLTexture | null }, tGuide: { value: null as WebGLTexture | null },
     uBend: { value: new Vector4(0.06, -0.02, 0, 0) }, uTurn: { value: new Vector2(Math.cos(LEAN), Math.sin(LEAN)) }, uInkMap: { value: new Vector4(1, 0, 64, 0) },
     uGuide: { value: new Vector4(0, 0, -1, 0) }, uFlood: { value: new Vector4(0.5, 0.5, 0, 0) }, uTint: { value: new Vector3(0.8, 0.3, 0.2) }, uMood: { value: new Vector4(1, 0, 1, 1) },
   };

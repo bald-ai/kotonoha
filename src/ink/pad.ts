@@ -1,16 +1,16 @@
 // The writing moment. A leaf of washi drifts in, she brushes one character on it, the ink settles into its best shape,
 // the word's colour runs through the leaf, and the leaf flutters off to the thing it names.
 //
-//   const pad = new WritePad(renderer, painter, canvas);
+//   const pad = new WritePad(painter, canvas);
 //   const done = pad.write('木', { color: [0.78, 0.28, 0.16], to: () => screenSpotOfTheTree });
 //   every frame:  pad.update(dt);  if (pad.active) pad.render();      // draws over what is already on the canvas
 //   const { helped, misses } = await done;
-import { CustomBlending, GLSL3, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, RawShaderMaterial, RGBAFormat, Scene, UnsignedByteType, Vector4, WebGLRenderTarget, ZeroFactor } from 'three';
-import type { WebGLRenderer } from 'three';
+import { CustomBlending, GLSL3, Group, Mesh, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, RawShaderMaterial, Vector4, ZeroFactor } from 'three';
 import { Fude, Gold } from './fude.ts';
+import type { InkGpu, InkTarget } from './gpu.ts';
 import { bakeLeaf, LeafSheet } from './leaf.ts';
 import type { LeafTextures } from './leaf.ts';
-import { matchStroke, resample } from './match.ts';
+import { matchStroke } from './match.ts';
 import type { InkPainter, PaintOptions } from './painter.ts';
 import { footWidth, SAMPLES, shapeGlyph, STRIDE } from './shape.ts';
 import type { InkShape } from './shape.ts';
@@ -71,7 +71,8 @@ void main() { float a = uScrim.w * (0.72 + 0.28 * smoothstep(0.2, 1.3, length(vP
 export class WritePad {
   hooks: PadHooks;
   reducedMotion: boolean;
-  private readonly scene = new Scene();
+  private readonly gpu: InkGpu;
+  private readonly scene = new Group();
   private readonly camera = new PerspectiveCamera(30, 1, 0.1, 60);
   private readonly root = new Group();
   private tex: LeafTextures | null = null;
@@ -80,9 +81,8 @@ export class WritePad {
   private readonly gold = new Gold();
   private readonly scrim: Mesh<PlaneGeometry, RawShaderMaterial>;
   private readonly scrimU = { value: new Vector4(0.07, 0.08, 0.13, 0) };
-  private ink: WebGLRenderTarget | null = null;
-  private guide: WebGLRenderTarget | null = null;
-  private mips = false;
+  private ink: InkTarget | null = null;
+  private guide: InkTarget | null = null;
 
   // layout, CSS pixels
   private w = 1; private h = 1; private dpr = 1; private box = 1; private cx = 0; private cy = 0;
@@ -117,22 +117,19 @@ export class WritePad {
   private inkDirty = false; private dirty = true;
   private vx = 0; private vy = 0; private press = 0; private lift = 1; private shown = 0;
   private readonly paintOptions: PaintOptions = { pad: PAD, clock: CLOCK, detail: 300 };
-  private readonly rect = { x: 0, y: 0, w: 1, h: 1 };
-  private readonly scratch = new Float32Array(SAMPLES * 2);
   private readonly smoothX = new Float32Array(SAMPLES);
   private readonly smoothY = new Float32Array(SAMPLES);
 
-  constructor(readonly renderer: WebGLRenderer, readonly painter: InkPainter, readonly dom: HTMLElement, options: PadOptions = {}) {
+  constructor(readonly painter: InkPainter, readonly dom: HTMLElement, options: PadOptions = {}) {
+    this.gpu = painter.gpu;
     this.hooks = options.hooks ?? {};
     this.reducedMotion = options.reducedMotion ?? (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     this.scrim = new Mesh(new PlaneGeometry(2, 2), new RawShaderMaterial({
-      glslVersion: GLSL3, uniforms: { uScrim: this.scrimU }, fragmentShader: SCRIM_FRAG, vertexShader: 'in vec3 position; out vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      name: 'ink scrim', glslVersion: GLSL3, uniforms: { uScrim: this.scrimU }, fragmentShader: SCRIM_FRAG, vertexShader: 'precision highp float; in vec3 position; out vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
     }));
     this.scrim.frustumCulled = false;
     this.scene.add(this.scrim, this.root);
-    this.root.add(this.gold.mesh, this.fude.shadow, this.fude.mesh);
-    [this.scrim, null, null, this.gold.mesh, this.fude.shadow, this.fude.mesh].forEach((m, i) => { if (m) m.renderOrder = 100 + i; });
     this.keyboard = options.keyboard ?? true;
   }
   private readonly keyboard: boolean;
@@ -142,6 +139,8 @@ export class WritePad {
   /** False when the picture has not changed since the last render(): with a paused world behind, the frame can be skipped. */
   get needsRender(): boolean { return this.active && this.dirty; }
   get writing(): boolean { return this.phase === Phase.Write; }
+  /** Where the character's square is on the canvas, in CSS pixels (x, y = its middle). */
+  get place(): Spot { return { x: this.cx, y: this.cy, size: this.box }; }
 
   /** Canvas size in CSS pixels and device pixels per CSS pixel. Call on resize (write() measures the element by itself). */
   resize(w: number, h: number, dpr: number): void {
@@ -149,7 +148,7 @@ export class WritePad {
     this.box = Math.round(Math.min(h * 0.545, w * 0.74, 860));
     this.cx = w / 2; this.cy = h * 0.505;
     const D = 5, cam = this.camera;
-    cam.fov = (2 * Math.atan(h / this.box / 2 / D) * 180) / Math.PI; cam.aspect = w / h; cam.position.z = D; cam.updateProjectionMatrix();
+    cam.fov = (2 * Math.atan(h / this.box / 2 / D) * 180) / Math.PI; cam.aspect = w / h; cam.position.z = D; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     this.root.position.set((this.cx - w / 2) / this.box, (h / 2 - this.cy) / this.box, 0);
     this.dirty = true;
     if (this.active) this.allocate();
@@ -159,7 +158,12 @@ export class WritePad {
   warm(): void {
     this.measure(); this.allocate();
     this.painter.warm();
-    this.renderer.compile(this.scene, this.camera);
+    this.gpu.lean.compile(this.scene);
+  }
+  /** After a lost graphics context (the targets have been made again): paint what was in them. */
+  restore(): void {
+    this.tex?.bake();
+    if (this.active && this.ideal && this.guide) { this.painter.paint(this.ideal, this.guide, null, { pad: PAD }); this.inkDirty = this.dirty = true; }
   }
 
   /** Starts the moment. Resolves when the leaf has landed (or, with leave: false, when the character is finished). */
@@ -171,9 +175,8 @@ export class WritePad {
     this.count = Math.min(MAX, ideal.strokes); this.current = 0; this.patience = 1; this.misses = 0; this.helped = this.skipped = false;
     this.live.data.fill(0); this.live.strokes = 0; this.live.seed = ideal.seed; this.settleT.fill(-1); this.wild = -1; this.n = 0; this.drawing = false;
     this.clock = 0; this.total = 0; this.idle = 0; this.hint = 0; this.auto = 0; this.holding = false; this.rush = false; this.gap = 0; this.shown = 0; this.lift = 1; this.press = 0;
-    this.setMips(false);
-    this.painter.paint(ideal, this.guide!, { x: 0, y: 0, w: this.guide!.width, h: this.guide!.height }, { pad: PAD });
-    this.painter.clear(this.ink!);
+    this.painter.paint(ideal, this.guide!, null, { pad: PAD });
+    this.painter.clear(this.ink!); this.gpu.mips(this.ink!);
     const u = this.sheet!.u, c = options.color ?? [0.80, 0.33, 0.20];
     u.uTint.value.set(c[0], c[1], c[2]); u.uFlood.value.set(0.5, 0.5, 0, 0); u.uGuide.value.set(0, 0, -1, 0); u.uInkMap.value.set(1 / (1 + 2 * PAD), PAD / (1 + 2 * PAD), CLOCK, 0);
     this.gold.mesh.visible = false; this.fude.opacity = 0;
@@ -229,18 +232,16 @@ export class WritePad {
   /** Draws over whatever is on the canvas. */
   render(): void {
     if (!this.active || !this.sheet) return;
-    const r = this.renderer, auto = r.autoClear;
-    if (this.inkDirty) {
-      this.inkDirty = false;
-      const ink = this.ink!;
-      this.rect.w = ink.width; this.rect.h = ink.height;
-      this.painter.paint(this.live, ink, this.rect, this.paintOptions);
-    }
-    r.autoClear = false;
-    r.setRenderTarget(null);
-    r.render(this.scene, this.camera);
-    r.autoClear = auto;
+    this.paintInk();
+    this.gpu.screen();
+    this.scene.updateMatrixWorld();
+    this.gpu.lean.draw(this.scene, this.camera.matrixWorldInverse.elements, this.camera.projectionMatrix.elements, false);
     this.dirty = false;
+  }
+  private paintInk(): void {
+    if (!this.inkDirty) return;
+    this.inkDirty = false;
+    this.painter.paint(this.live, this.ink!, null, this.paintOptions);
   }
 
   // -------------------------------------------------------------------------------------------- the leaf comes and goes
@@ -273,7 +274,8 @@ export class WritePad {
   }
 
   private leaveTime(): number { return this.reducedMotion ? 0.3 : LEAVE; }
-  private leave(): void { this.setMips(true); this.go(Phase.Leave); this.hooks.leave?.(this.leaveTime()); }
+  private leave(): void { this.paintInk(); this.gpu.mips(this.ink!); this.go(Phase.Leave); // small versions, for when the leaf gets small
+    this.hooks.leave?.(this.leaveTime()); }
   private leaving(): void {
     const T = this.leaveTime(), u = clamp(this.t / T);
     if (this.reducedMotion || !this.options.to) {
@@ -594,43 +596,31 @@ export class WritePad {
   private end(): void { this.phase = Phase.Off; this.listen(false); this.fude.opacity = 0; this.gold.mesh.visible = false; this.resolve(); }
 
   private measure(): void {
-    const r = this.dom.getBoundingClientRect(), dpr = r.width > 0 ? this.renderer.domElement.width / r.width : 1;
+    const r = this.dom.getBoundingClientRect(), dpr = r.width > 0 ? this.gpu.gl.drawingBufferWidth / r.width : 1;
     this.left = r.left; this.top = r.top;
     if (r.width > 0) this.resize(r.width, r.height, dpr);
   }
   private allocate(): void {
-    const r = this.renderer;
+    const { gpu } = this;
     if (!this.sheet) {
-      this.tex = bakeLeaf(r, this.box * this.dpr * 2 > 1100 ? 2048 : 1024);
+      this.tex = bakeLeaf(gpu, this.box * this.dpr * 2 > 1100 ? 2048 : 1024);
       this.sheet = new LeafSheet(this.tex);
-      this.sheet.shadow.renderOrder = 101; this.sheet.mesh.renderOrder = 102;
-      this.root.add(this.sheet.shadow, this.sheet.mesh);
+      this.root.add(this.sheet.shadow, this.sheet.mesh, this.gold.mesh, this.fude.shadow, this.fude.mesh); // drawn in this order
     }
     const size = Math.round(clamp(this.box * this.dpr * (1 + 2 * PAD), 480, 1440) / 16) * 16;
-    if (!this.ink || Math.abs(this.ink.width - size) > 64) {
-      const half = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-      this.ink?.dispose();
-      this.ink = new WebGLRenderTarget(size, size, { format: RGBAFormat, type: half ? HalfFloatType : UnsignedByteType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, depthBuffer: false });
+    if (!this.ink || Math.abs(this.ink.w - size) > 64) {
+      if (this.ink) gpu.free(this.ink);
+      this.ink = gpu.target(size, size, { half: true, mips: true });
       this.inkDirty = true;
     }
-    this.guide ??= new WebGLRenderTarget(640, 640, { format: RGBAFormat, type: UnsignedByteType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, depthBuffer: false });
-    this.sheet.u.tInk.value = this.ink.texture; this.sheet.u.tGuide.value = this.guide.texture;
-  }
-  /** The ink needs mip levels only while the leaf flies away and gets small. */
-  private setMips(on: boolean): void {
-    if (!this.ink || on === this.mips) return;
-    const r = this.renderer, gl = r.getContext() as WebGL2RenderingContext;
-    if (on && this.inkDirty) this.render();
-    const tex = (r.properties.get(this.ink.texture) as { __webglTexture?: WebGLTexture }).__webglTexture;
-    if (!tex) return;
-    this.mips = on;
-    r.state.bindTexture(gl.TEXTURE_2D, tex);
-    if (on) gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, on ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-    r.state.unbindTexture();
+    this.guide ??= gpu.target(640, 640);
+    this.sheet.u.tInk.value = this.ink.tex; this.sheet.u.tGuide.value = this.guide.tex;
   }
 
-  dispose(): void { this.end(); this.sheet?.dispose(); this.tex?.dispose(); this.ink?.dispose(); this.guide?.dispose(); this.fude.dispose(); this.gold.dispose(); this.scrim.geometry.dispose(); this.scrim.material.dispose(); }
+  dispose(): void {
+    this.end(); this.sheet?.dispose(); this.tex?.dispose(); if (this.ink) this.gpu.free(this.ink); if (this.guide) this.gpu.free(this.guide);
+    this.fude.dispose(); this.gold.dispose(); this.scrim.geometry.dispose(); this.scrim.material.dispose();
+  }
 }
 
 function footless(d: Float32Array, at: number, i: number): number {

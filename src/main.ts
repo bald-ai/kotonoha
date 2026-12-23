@@ -6,6 +6,7 @@ import { installPostcard } from './core/postcard';
 import { params } from './core/params';
 import { store } from './core/store';
 import { StandIn } from './core/standin';
+import { installInk } from './ink/app';
 
 const app = new App(document.getElementById('view') as HTMLCanvasElement, document.getElementById('ui') as HTMLElement);
 
@@ -15,6 +16,7 @@ async function main(): Promise<void> {
   app.register(scenes);
   app.setPlayer(new StandIn());
   installPostcard(app);
+  installInk(app);
   if (params.tier !== null) app.resize(params.tier);
   if (params.scale !== null) { app.governor.locked = true; app.pipe.setScale(params.scale); }
   app.run();

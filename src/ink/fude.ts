@@ -16,7 +16,7 @@ const overlay = {
 const FUDE_VERT = /* glsl */ `
 precision highp float;
 in vec2 at;                 // x: along, 0 tip .. 1 end; y: -1 / 1 across
-uniform mat4 modelViewMatrix, projectionMatrix;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
 uniform vec4 uTip;          // where it touches (x, y), how far it is lifted 0..1, how hard it presses 0..1
 uniform vec4 uLean;         // direction of the handle on screen times its length, drag of the tip
 uniform vec4 uLook;         // opacity, shadow 0/1, how much ink is in it
@@ -42,7 +42,7 @@ void main() {
   } else p += vec2(0.0, uTip.z * 0.10);
   vW = w + soft + 0.004; vAt = vec2(v, at.y * vW / max(w, 1e-4));
   if (uLook.y > 0.5) vAt.y = at.y;
-  gl_Position = projectionMatrix * (modelViewMatrix * vec4(p + n * at.y * vW, 0.0, 1.0));
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p + n * at.y * vW, 0.0, 1.0);
 }`;
 
 const FUDE_FRAG = /* glsl */ `
@@ -106,7 +106,7 @@ export class Fude {
 const MOTE_VERT = /* glsl */ `
 precision highp float;
 in vec2 corner; in vec4 seed;
-uniform mat4 modelViewMatrix, projectionMatrix;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
 uniform vec4 uBurst;       // from (x, y), seconds since, strength
 uniform vec2 uWay;         // drift
 out vec2 vC; flat out vec3 vK;
@@ -120,7 +120,7 @@ void main() {
   float size = mix(0.0045, 0.023, seed.z * seed.z * seed.z) * uBurst.w * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.6, u);
   vec2 q = corner * vec2(max(0.18, abs(flip)), 1.0) * size;
   vC = corner; vK = vec3(flip, seed.xz);
-  gl_Position = projectionMatrix * (modelViewMatrix * vec4(p + mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * q, 0.0, 1.0));
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p + mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * q, 0.0, 1.0);
 }`;
 const MOTE_FRAG = /* glsl */ `
 precision highp float;

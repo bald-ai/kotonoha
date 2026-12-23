@@ -1,11 +1,9 @@
 // Small glyphs for the world. InkAtlas paints each character once into a tile; InkGlyphs draws hundreds of them,
 // each at its own progress, in one draw call: a tile remembers WHEN the brush touched every pixel, so writing a
 // character is just a number going from 0 to 1 per instance.
-import {
-  AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter,
-  LinearMipmapLinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, RGBAFormat, UnsignedByteType, Vector4, WebGLRenderTarget, ZeroFactor,
-} from 'three';
-import type { IUniform, Texture } from 'three';
+import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Vector4, ZeroFactor } from 'three';
+import type { IUniform } from 'three';
+import type { InkTarget } from './gpu.ts';
 import { INK_READ, INK_TILE, NOISE, TILE_PAD } from './glsl.ts';
 import type { InkPainter } from './painter.ts';
 import { shapeGlyph } from './shape.ts';
@@ -23,13 +21,13 @@ export interface AtlasOptions {
 
 /** Anything InkGlyphs can show: an atlas of characters, or the single buffer of a Fusion. */
 export interface InkSource {
-  readonly uniforms: { tInk: IUniform<Texture>; uInkGrid: IUniform<Vector4> };
+  readonly uniforms: { tInk: IUniform<WebGLTexture>; uInkGrid: IUniform<Vector4> };
   slot(char: string, hand?: number): number;
   flush(): void;
 }
 
 export class InkAtlas implements InkSource {
-  readonly target: WebGLRenderTarget;
+  readonly target: InkTarget;
   readonly tile: number;
   readonly columns: number;
   readonly capacity: number;
@@ -43,16 +41,13 @@ export class InkAtlas implements InkSource {
   private readonly offSwap: () => void;
 
   constructor(readonly painter: InkPainter, readonly options: AtlasOptions = {}) {
-    const size = Math.min(options.size ?? 2048, painter.renderer.capabilities.maxTextureSize);
+    const size = options.size ?? 2048;
     this.tile = options.tile ?? 160;
     this.columns = Math.floor(size / this.tile);
     this.capacity = this.columns * this.columns;
-    this.target = new WebGLRenderTarget(size, size, {
-      format: RGBAFormat, type: UnsignedByteType, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: false, depthBuffer: false, anisotropy: 4,
-    });
-    this.uniforms = { tInk: { value: this.target.texture }, uInkGrid: { value: new Vector4(this.columns, this.tile / size, TILE_PAD, 0) } };
-    painter.clear(this.target);
-    painter.renderer.domElement.addEventListener('webglcontextrestored', this.repaint);
+    this.target = painter.gpu.target(size, size, { mips: true });
+    const t = this.target;
+    this.uniforms = { tInk: { get value() { return t.tex; }, set value(_) { /* follows the target */ } }, uInkGrid: { value: new Vector4(this.columns, this.tile / size, TILE_PAD, 0) } };
     this.offSwap = onGlyphSwap(this.repaint);
   }
 
@@ -92,23 +87,19 @@ export class InkAtlas implements InkSource {
     this.flush();
   }
 
-  /** Call once after painting and before drawing (InkGlyphs does it by itself). Does nothing when nothing was painted. */
+  /** Call once per frame before drawing. Does nothing when nothing was painted. */
   flush(): void {
     if (!this.dirty) return;
     this.dirty = false;
-    const r = this.painter.renderer, gl = r.getContext() as WebGL2RenderingContext;
-    const tex = (r.properties.get(this.target.texture) as { __webglTexture?: WebGLTexture }).__webglTexture;
-    if (!tex) return;
-    r.state.bindTexture(gl.TEXTURE_2D, tex);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    r.state.unbindTexture();
+    this.painter.gpu.mips(this.target);
   }
 
-  private readonly repaint = (): void => {
+  /** Paints every tile again: after a lost graphics context, or when the shapes were swapped. */
+  readonly repaint = (): void => {
     this.keys.forEach((k, s) => { if (this.slots.get(k) === s) { const c = String.fromCodePoint(k.codePointAt(0)!); this.draw(s, c, Number(k.slice(c.length)) || 0); } });
   };
 
-  dispose(): void { this.offSwap(); this.painter.renderer.domElement.removeEventListener('webglcontextrestored', this.repaint); this.target.dispose(); }
+  dispose(): void { this.offSwap(); this.painter.gpu.free(this.target); }
 }
 
 /** ink = sumi soaked into the surface, paint = flat opaque colour (signs, lanterns), carved = cut into stone. */
@@ -117,7 +108,7 @@ const STYLES: Record<InkStyle, number> = { ink: 0, paint: 1, carved: 2 };
 
 const VERT = /* glsl */ `
 precision highp float;
-uniform mat4 modelViewMatrix, projectionMatrix;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
 uniform vec4 uInkGrid;
 in vec2 corner;
 in vec4 iPos;   // xyz, size
@@ -131,7 +122,7 @@ void main() {
   vec3 p = vec3(corner.x, -corner.y, 0.0) * span * iPos.w;
   p += 2.0 * cross(iRot.xyz, cross(iRot.xyz, p) + iRot.w * p);
   vInk = iInk; vCol = iCol;
-  gl_Position = iInk.z <= 0.0 || iInk.y <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * (modelViewMatrix * vec4(p + iPos.xyz, 1.0));
+  gl_Position = iInk.z <= 0.0 || iInk.y <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * modelMatrix * vec4(p + iPos.xyz, 1.0);
 }`;
 
 const FRAG = /* glsl */ `
@@ -141,7 +132,15 @@ out vec4 o;
 ${NOISE}
 ${INK_READ}
 ${INK_TILE}
+#ifdef DEPTH
+uniform highp sampler2D tDepth; uniform vec2 uUse, uScreen; uniform float uFade; uniform mat4 projectionMatrix;
+float metres(float z) { return projectionMatrix[3][2] / (z * 2.0 - 1.0 + projectionMatrix[2][2]); }
+#endif
 void main() {
+#ifdef DEPTH
+  // Drawn after the print, without a depth buffer: look up what the world has there and stay behind it.
+  if (metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).r) < metres(gl_FragCoord.z) - 0.09) discard;
+#endif
   vec4 g = texture(tInk, inkUv(vBox, vInk.x), -0.6);
   float px = max(length(dFdx(vBox)), length(dFdy(vBox)));
   float near = clamp(1.6 - px * 90.0, 0.0, 1.0);                      // paper tooth only where it can be seen
@@ -163,6 +162,9 @@ void main() {
   }
 #endif
   a *= vInk.z;
+#ifdef DEPTH
+  a *= uFade;
+#endif
   if (a < 0.004) discard;
   o = vec4(c * a, a);
 }`;
@@ -201,7 +203,7 @@ export class InkGlyphs {
   private readonly ink: InstancedBufferAttribute;
   private readonly col: InstancedBufferAttribute;
 
-  constructor(readonly atlas: InkSource, readonly capacity = 256, options: { glow?: boolean } = {}) {
+  constructor(readonly atlas: InkSource, readonly capacity = 256, options: { glow?: boolean; depth?: Record<string, IUniform> } = {}) {
     const g = new InstancedBufferGeometry(), at = (n: number) => { const a = new InstancedBufferAttribute(new Float32Array(capacity * n), n); a.setUsage(DynamicDrawUsage); return a; };
     g.setAttribute('corner', new BufferAttribute(new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), 2));
     g.setIndex([0, 2, 1, 1, 2, 3]);
@@ -209,13 +211,13 @@ export class InkGlyphs {
     g.setAttribute('iPos', pos); g.setAttribute('iRot', rot); g.setAttribute('iInk', ink); g.setAttribute('iCol', col);
     g.instanceCount = 0;
     this.mesh = new Mesh(g, new RawShaderMaterial({
-      glslVersion: GLSL3, defines: options.glow ? { GLOW: 1 } : {}, vertexShader: VERT, fragmentShader: FRAG, uniforms: atlas.uniforms, transparent: true, depthWrite: false, side: DoubleSide,
+      glslVersion: GLSL3, defines: { ...(options.glow ? { GLOW: 1 } : {}), ...(options.depth ? { DEPTH: 1 } : {}) }, vertexShader: VERT, fragmentShader: FRAG,
+      uniforms: options.depth ? { ...atlas.uniforms, ...options.depth } : atlas.uniforms, transparent: true, depthWrite: false, side: DoubleSide,
       blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, 
       blendSrcAlpha: options.glow ? OneFactor : ZeroFactor, blendDstAlpha: options.glow ? OneMinusSrcAlphaFactor : OneFactor,
     }));
     this.pos = pos; this.rot = rot; this.ink = ink; this.col = col;
     this.mesh.frustumCulled = false;
-    this.mesh.onBeforeRender = () => atlas.flush();
   }
 
   /** Adds a character, returns its index. */

@@ -56,6 +56,8 @@ export class App {
   readonly late: ((dt: number) => void)[] = [];
   /** Called with a finished frame's CPU time in ms (perf tool). */
   busyMs = 0;
+  /** Drawn over the finished print at the screen's own sharpness: the writing sheet (src/ink/app.ts). They stay alive while the world is held. */
+  readonly over: { readonly active: boolean; readonly needsRender: boolean; update(dt: number): void; render(): void }[] = [];
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement) {
     this.canvas = canvas; this.ui = ui;
@@ -129,7 +131,13 @@ export class App {
     this.script.update(dt);
     if (!this.held.size || this.frames < 2) {
       this.live(dt);
+      for (let i = 0; i < this.over.length; i++) this.over[i].update(dt);
       if (draw) this.draw();
+    } else {
+      // The world holds its breath: print the last picture again (one pass), and only when something in front of it has changed.
+      let fresh = false;
+      for (let i = 0; i < this.over.length; i++) { this.over[i].update(dt); if (this.over[i].needsRender) fresh = true; }
+      if (draw && fresh && !this.pipe.lost) { this.pipe.begin(); this.pipe.finish(this.cam.cam); this.overlay(); }
     }
     this.frames++;
     this.busyMs = performance.now() - t0;
@@ -182,7 +190,9 @@ export class App {
       p.world(c.scene, c.fx, this.cam.cam);
     }
     p.finish(this.cam.cam);
+    this.overlay();
   }
+  private overlay(): void { for (let i = 0; i < this.over.length; i++) if (this.over[i].active) this.over[i].render(); }
   /** Radius around the player in which moving things have sharp shadows. */
   liveReach = 9;
 

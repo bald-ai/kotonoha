@@ -2,11 +2,10 @@
 // Every pair of neighbouring samples becomes one quad; the fragment shader works out where it sits inside the stroke
 // (along, across, how dry) and lays down bristle marks. MAX blending makes the quads melt into one stroke without seams.
 import {
-  Camera, Color, CustomBlending, GLSL3, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute,
-  BufferAttribute, DoubleSide, DynamicDrawUsage, MaxEquation, Mesh, OneFactor, RawShaderMaterial, Vector2, Vector4,
+  BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, MaxEquation, Mesh, OneFactor, RawShaderMaterial, Vector2, Vector4,
 } from 'three';
-import type { WebGLRenderer, WebGLRenderTarget } from 'three';
 import { NOISE } from './glsl.ts';
+import type { InkGpu, InkTarget, Rect } from './gpu.ts';
 import { FOOT_ANGLE, FOOT_RATIO, SAMPLES, STRIDE } from './shape.ts';
 import type { InkShape } from './shape.ts';
 
@@ -103,7 +102,6 @@ void main() {
   o = vec4(cover * tone, sd > -0.008 ? clamp(t, 0.0, 1.0) : 0.0, 0.5 + sd / (2.0 * INK_RANGE), inside * pool);
 }`;
 
-export interface Rect { x: number; y: number; w: number; h: number }
 export interface PaintOptions {
   /** First sample and number of samples, to draw only part of a character. */
   from?: number; count?: number;
@@ -116,22 +114,19 @@ export interface PaintOptions {
   /** Fineness of the paper tooth, cycles per box. By default it follows the resolution. */
   detail?: number;
 }
-const NOTHING: PaintOptions = {}, OLD_CLEAR = new Color();
+const NOTHING: PaintOptions = {};
 
-/** Owns the stroke shader and one upload buffer. One per WebGLRenderer. */
+/** Owns the stroke shader and one upload buffer. One per graphics context. */
 export class InkPainter {
-  readonly renderer: WebGLRenderer;
   readonly capacity: number;
   private readonly array: Float32Array;
   private readonly buffer: InstancedInterleavedBuffer;
   private readonly geometry = new InstancedBufferGeometry();
   private readonly material: RawShaderMaterial;
   private readonly mesh: Mesh;
-  private readonly camera = new Camera();
   private readonly range = { start: 0, count: 0 };
 
-  constructor(renderer: WebGLRenderer, maxSamples = 72 * 34) {
-    this.renderer = renderer;
+  constructor(readonly gpu: InkGpu, maxSamples = 72 * 34) {
     this.capacity = maxSamples;
     this.array = new Float32Array((maxSamples + 3) * STRIDE);
     const buf = this.buffer = new InstancedInterleavedBuffer(this.array, STRIDE, 1);
@@ -158,7 +153,7 @@ export class InkPainter {
    * Paints a character (or the first `count` samples of it) into `rect` (pixels) of `target`. The unit box fills the rect,
    * minus `pad` box units on each side. The rect is cleared first unless `add` is set.
    */
-  paint(shape: InkShape, target: WebGLRenderTarget, rect: Rect, options: PaintOptions = NOTHING): void {
+  paint(shape: InkShape, target: InkTarget, rect: Rect | null = null, options: PaintOptions = NOTHING): void {
     const a = this.array, from = options.from ?? 0, n = Math.min(options.count ?? shape.strokes * SAMPLES - from, this.capacity);
     a[7] = -1; // sentinel before
     for (let i = 0, d = shape.data, o = from * STRIDE, e = n * STRIDE; i < e; i++) a[STRIDE + i] = d[o + i]; // a view would be garbage every frame
@@ -172,28 +167,15 @@ export class InkPainter {
     (u.uBox.value as Vector4).set(k, -k, -k / 2, k / 2);
     u.uSeed.value = shape.seed;
     if (options.clock) (u.uWhen.value as Vector2).set(0, 1 / options.clock); else (u.uWhen.value as Vector2).set(1, -1 / shape.duration);
-    u.uDetail.value = options.detail ?? Math.min(300, (rect.w * k) / 2 / 2.4);
-    this.into(target, rect, !options.add, true);
+    u.uDetail.value = options.detail ?? Math.min(300, ((rect ? rect.w : target.w) * k) / 2 / 2.4);
+    this.gpu.into(target, rect, !options.add, this.mesh, this.material);
   }
 
   /** Empties a target (or a rect of it). */
-  clear(target: WebGLRenderTarget, rect: Rect = { x: 0, y: 0, w: target.width, h: target.height }): void { this.into(target, rect, true, false); }
+  clear(target: InkTarget, rect: Rect | null = null): void { this.gpu.into(target, rect, true, null); }
 
-  private into(target: WebGLRenderTarget, rect: Rect, wipe: boolean, draw: boolean): void {
-    const r = this.renderer, old = r.getRenderTarget(), auto = r.autoClear;
-    target.viewport.set(rect.x, rect.y, rect.w, rect.h);
-    target.scissor.set(rect.x, rect.y, rect.w, rect.h);
-    target.scissorTest = true;
-    r.autoClear = false;
-    r.setRenderTarget(target);
-    if (wipe) { r.getClearColor(OLD_CLEAR); const alpha = r.getClearAlpha(); r.setClearColor(0, 0); r.clearColor(); r.setClearColor(OLD_CLEAR, alpha); }
-    if (draw) r.render(this.mesh, this.camera);
-    r.autoClear = auto;
-    r.setRenderTarget(old);
-  }
-
-  /** Compiles the shader now instead of on first use. */
-  warm(): void { this.renderer.compile(this.mesh, this.camera); }
+  /** Starts compiling the shader, so that the first stroke does not hitch. */
+  warm(): void { this.gpu.lean.compile(this.mesh); }
 
   dispose(): void { this.geometry.dispose(); this.material.dispose(); }
 }

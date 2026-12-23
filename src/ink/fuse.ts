@@ -4,8 +4,9 @@
 //   const fuse = new Fusion(painter);
 //   const sign = new InkGlyphs(fuse, 1); sign.add('', { position: [0, 2, 0], size: 1 }); fxScene.add(sign.mesh);
 //   await fuse.play(['人', '木'], '休');            // call fuse.update(dt) every frame; it costs nothing when it is done
-import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType, Vector4, WebGLRenderTarget } from 'three';
-import type { IUniform, Texture } from 'three';
+import { Vector4 } from 'three';
+import type { InkSource } from './atlas.ts';
+import type { InkTarget } from './gpu.ts';
 import type { InkPainter, PaintOptions } from './painter.ts';
 import { hash, SAMPLES, shapeGlyph, STRIDE } from './shape.ts';
 import type { InkShape } from './shape.ts';
@@ -77,12 +78,14 @@ export function planFuse(parts: string[], result: string, seats?: FuseSeat[]): F
   parts.forEach((p, i) => { const g = glyph(p); for (const [from, to] of pairStrokes(g, g.strokes.map((_, k) => k), r, homes[i])) threads.push({ part: i, from, to }); });
   threads.sort((a, b) => a.to - b.to);
   const centre = homes.map((h) => { const b = h.length ? boundsOf(r.strokes, h) : [0.5, 0.5, 0.5, 0.5]; return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; });
-  // Without seats the parts wait on the side they will come from, full size.
+  // Without seats the parts wait on the side they will come from, almost full size. Something that goes inside a frame comes from the right.
+  const box = homes.map((h) => (h.length ? boundsOf(r.strokes, h) : [0.4, 0.4, 0.6, 0.6])), inside = parts.length === 2 && box[1][0] > box[0][0] && box[1][2] < box[0][2] && box[1][1] > box[0][1];
+  const wide = parts.length === 2 && (inside || Math.abs(centre[1][0] - centre[0][0]) >= Math.abs(centre[1][1] - centre[0][1]));
   const spread = seats ?? centre.map(([x, y], i) => {
-    let dx = x - 0.5, dy = y - 0.5; const d = Math.hypot(dx, dy);
-    if (d < 0.09) { dx = 0; dy = i ? 1 : -1; if (parts.length === 2) { dx = i ? 1 : -1; dy = 0; } } else { dx /= d; dy /= d; if (Math.abs(dx) > Math.abs(dy) * 1.2) { dy *= 0.25; } else dx *= 0.25; }
-    const l = Math.hypot(dx, dy) || 1;
-    return { x: 0.5 + (dx / l) * 0.62, y: 0.5 + (dy / l) * 0.60, size: 0.92 };
+    if (parts.length === 1) return { x: 0.5, y: 0.5, size: 1 };
+    if (parts.length === 2) return wide ? { x: i ? 1.12 : -0.12, y: 0.5, size: 0.92 } : { x: 0.5, y: i ? 1.10 : -0.10, size: 0.92 };
+    const dx = x - 0.5, dy = y - 0.5, d = Math.max(0.05, Math.hypot(dx, dy));
+    return { x: 0.5 + (dx / d) * 0.60, y: 0.5 + (dy / d) * 0.56, size: 0.74 };
   });
   const meet: [number, number] = [centre.reduce((s, c) => s + c[0], 0) / centre.length, centre.reduce((s, c) => s + c[1], 0) / centre.length];
   return { parts, result, threads, seats: spread, meet };
@@ -160,23 +163,19 @@ export class FuseMotion {
 }
 
 /** Plays fusions into one ink buffer that InkGlyphs can show anywhere: on a wall, on a leaf, on the screen. */
-export class Fusion {
-  readonly target: WebGLRenderTarget;
-  readonly uniforms: { tInk: IUniform<Texture>; uInkGrid: IUniform<Vector4> };
+export class Fusion implements InkSource {
+  readonly target: InkTarget;
+  readonly uniforms: InkSource['uniforms'];
   private motion: FuseMotion | null = null;
   private t = 0; private speed = 1; private dirty = false; private busy = false; private touched = false;
   private done: (() => void) | null = null; private onContact: (() => void) | null = null;
   private readonly options: PaintOptions;
-  private readonly rect: { x: number; y: number; w: number; h: number };
 
   /** `room` = how far outside the new character's square the parts may start, in squares. */
   constructor(readonly painter: InkPainter, options: { size?: number; room?: number } = {}) {
-    const size = options.size ?? 1024, room = options.room ?? 0.72, r = painter.renderer;
-    const half = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-    this.target = new WebGLRenderTarget(size, size, { format: RGBAFormat, type: half ? HalfFloatType : UnsignedByteType, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false });
-    this.uniforms = { tInk: { value: this.target.texture }, uInkGrid: { value: new Vector4(1, 1, room, 0) } };
-    this.options = { pad: room, clock: 1, count: 0 }; this.rect = { x: 0, y: 0, w: size, h: size };
-    painter.clear(this.target);
+    const size = options.size ?? 896, room = options.room ?? 0.72, t = this.target = painter.gpu.target(size, size, { half: true, mips: true });
+    this.uniforms = { tInk: { get value() { return t.tex; }, set value(_) { /* follows the target */ } }, uInkGrid: { value: new Vector4(1, 1, room, 0) } };
+    this.options = { pad: room, clock: 1, count: 0 };
   }
   /** InkGlyphs asks for this; there is only one picture. */
   slot(): number { return 0; }
@@ -184,7 +183,8 @@ export class Fusion {
     if (!this.dirty || !this.motion) return;
     this.dirty = false;
     this.options.count = this.motion.samples;
-    this.painter.paint(this.motion.shape, this.target, this.rect, this.options);
+    this.painter.paint(this.motion.shape, this.target, null, this.options);
+    this.painter.gpu.mips(this.target);
   }
   get playing(): boolean { return this.busy; }
 
@@ -204,5 +204,5 @@ export class Fusion {
     this.busy = this.motion.frame(this.t); this.dirty = true;
     if (!this.busy) { const f = this.done; this.done = null; f?.(); }
   }
-  dispose(): void { this.target.dispose(); }
+  dispose(): void { this.painter.gpu.free(this.target); }
 }

@@ -1,0 +1,149 @@
+// The brush, plugged into the running game. main.ts calls installInk(app) once; everyone else: import { ink } from '../ink/app'.
+//   ink.signs(ctx, 120)                    characters in the world, one draw call
+//   await ink.write('木', { at: tree })     the writing moment: the world holds its breath, the leaf flies to the tree
+//   await ink.fuse(ctx, { … })             characters melt together somewhere in the world
+import type { IUniform, Vector2, Vector3 } from 'three';
+import { audio } from '../audio/index.ts';
+import type { App } from '../core/app';
+import { shown } from '../core/blind';
+import type { SceneCtx } from '../core/scene';
+import { rgb } from '../kit/geo';
+import type { Col, V3 } from '../kit/geo';
+import { InkAtlas, InkGlyphs } from './atlas.ts';
+import type { GlyphPlace } from './atlas.ts';
+import { Fusion } from './fuse.ts';
+import type { FuseSeat } from './fuse.ts';
+import { InkGpu } from './gpu.ts';
+import { InkPainter } from './painter.ts';
+import { WritePad } from './pad.ts';
+import type { PadHooks, Spot, WriteResult } from './pad.ts';
+import { setGlyphSwap } from './strokes.ts';
+
+/** A place in the world: a point, or something that moves. Same as Anchor in game/ports.ts. */
+export type InkAnchor = V3 | { readonly pos: Vector3; readonly lift?: number };
+
+export interface InkWrite {
+  /** What the leaf flies to when it is finished. Without it the wind takes it. */
+  at?: InkAnchor;
+  /** Where it comes from. Default: drifts in from above. */
+  from?: InkAnchor;
+  /** Height of the character where it lands, in metres. Default 0.5. */
+  size?: number;
+  /** Colour of the word. Default: tintOf(char). */
+  color?: Col;
+  /** false: keep the leaf on screen when the promise resolves (then ink.pad.close()). */
+  leave?: boolean;
+  /** Keep the world moving behind the leaf. Default false: it holds its breath, which looks good and costs nothing. */
+  live?: boolean;
+  hooks?: PadHooks;
+}
+
+export interface SignOptions {
+  /** sharp (default): drawn last at the screen's own sharpness, hidden behind things by a depth look-up.
+   *  fx: part of the painted world, gets paper grain and the ink wipe. */
+  layer?: 'sharp' | 'fx';
+  /** Luminous writing. */
+  glow?: boolean;
+  /** Characters taller than about 200 px on screen. */
+  big?: boolean;
+}
+
+/** The colour a word gives back to the world, for leaves and floods. Art may override per call. */
+const TINTS: Record<string, string> = {
+  木: '#c4512d', 林: '#b8482a', 森: '#8f3b26', 山: '#6f9aa0', 川: '#5a9fbd', 水: '#5c9cbf', 火: '#e0702c', 日: '#e2553a', 月: '#d9c27a', 明: '#eab54a', 人: '#e2a383', 休: '#93a86a',
+  石: '#a3a79c', 岩: '#8d9189', 田: '#c9ae55', 力: '#c46a35', 男: '#6f8fae', 女: '#d58a8f', 子: '#e8b45c', 好: '#e08a94', 門: '#b5452c', 口: '#d6705c', 耳: '#dba57f', 手: '#e0a882', 目: '#7fa0b0', 心: '#d8483f',
+  花: '#e59ab0', 草: '#9bb062', 竹: '#8fae6d', 葉: '#a9b85a', 雨: '#6f93ad', 雪: '#c3d3df', 風: '#a5c3c4', 空: '#8fb9d3', 星: '#e9c767', 雲: '#cfd6da', 春: '#eaa6b4', 夏: '#7fb06f', 秋: '#d5762f', 冬: '#a9c3d6', 朝: '#f0b083', 夜: '#6b7fae', 光: '#f0c35a',
+  赤: '#cf3f2e', 青: '#3f78a8', 白: '#e4ded0', 黒: '#6d6a72', 紙: '#d9c9a4', 橋: '#c2492f',
+};
+export const tintOf = (char: string): string => TINTS[char] ?? (/[\u3041-\u309f]/.test(char) ? '#5f9fb0' : /[\u30a0-\u30ff]/.test(char) ? '#e0903f' : '#c9552f');
+
+export class Ink {
+  readonly painter: InkPainter;
+  readonly atlas: InkAtlas;
+  readonly pad: WritePad;
+  private large: InkAtlas | null = null;
+  private readonly depth: { tDepth: IUniform<WebGLTexture | null>; uUse: IUniform<Vector2>; uScreen: IUniform<Vector2>; uFade: IUniform<number> };
+  private readonly fusions = new Set<Fusion>();
+
+  constructor(readonly app: App) {
+    const p = app.pipe;
+    const gpu = new InkGpu(p.lean);
+    this.painter = new InkPainter(gpu);
+    this.atlas = new InkAtlas(this.painter);
+    setGlyphSwap(shown); // blindfold build
+    this.depth = { // read through getters: the pipeline replaces its targets when the window changes
+      tDepth: { get value() { return p.depth; }, set value(_) { /* not ours */ } },
+      uUse: { value: p.use }, uScreen: { value: p.screen },
+      uFade: { get value() { return 1 - Math.min(1, app.cover * 1.6); }, set value(_) { /* not ours */ } },
+    };
+    this.pad = new WritePad(this.painter, app.canvas);
+    app.over.push(this.pad, { active: false, needsRender: false, update: () => { this.atlas.flush(); this.large?.flush(); for (const f of this.fusions) f.flush(); }, render() { /* nothing to show */ } });
+    app.canvas.addEventListener('webglcontextrestored', () => { gpu.restore(); this.atlas.repaint(); this.large?.repaint(); this.pad.restore(); });
+  }
+  /** 512 px tiles for banners and steles; made when first asked for. */
+  get big(): InkAtlas { return (this.large ??= new InkAtlas(this.painter, { tile: 512 })); }
+
+  /** Compiles and bakes everything the writing moment needs. Call behind the loading screen. */
+  warm(): void { this.pad.warm(); }
+
+  /** Characters in a scene, one draw call for all of them. Gone when the scene goes. */
+  signs(ctx: SceneCtx, capacity = 64, o: SignOptions = {}): InkGlyphs {
+    const sharp = o.layer !== 'fx', g = new InkGlyphs(o.big ? this.big : this.atlas, capacity, { glow: o.glow, depth: sharp ? this.depth : undefined });
+    return this.stage(ctx, g, sharp);
+  }
+  private stage(ctx: SceneCtx, g: InkGlyphs, sharp: boolean): InkGlyphs {
+    g.mesh.matrixAutoUpdate = false;
+    // The letters layer is shared by all scenes, so a scene that is being prepared must not show there yet.
+    if (sharp) void ctx.opened.then(() => { if (!ctx.gone) this.app.pipe.letters.add(g.mesh); }); else ctx.fx.add(g.mesh);
+    ctx.own({ dispose() { g.mesh.removeFromParent(); g.dispose(); } });
+    return g;
+  }
+
+  /** The writing moment. Resolves when the leaf has landed. */
+  async write(char: string, o: InkWrite = {}): Promise<WriteResult> {
+    const { app, pad } = this, unlock = app.input.lock('write'), size = o.size ?? 0.5, tint = rgb(o.color ?? tintOf(char)), h = o.hooks ?? {};
+    let hold: (() => void) | null = o.live ? null : app.hold('write');
+    const free = () => { hold?.(); hold = null; };
+    const pan = (x: number) => (x - 0.5) * 0.5;
+    audio.intensity(0.15);
+    pad.hooks = {
+      arrive: (s) => { audio.sfx('flutter'); h.arrive?.(s); },
+      ready: () => { audio.sfx('leaf'); h.ready?.(); },
+      strokeStart: (i, x, y) => { audio.sfx('brushdown', { pan: pan(x) }); h.strokeStart?.(i, x, y); },
+      strokeMove: (v, p, x, y) => { audio.brush(Math.min(1, v / 3.5), pan(x)); h.strokeMove?.(v, p, x, y); },
+      strokeEnd: (i, ok) => { audio.brush(0); audio.sfx('brushup', { gain: ok ? 1 : 0.6 }); h.strokeEnd?.(i, ok); },
+      settle: (i, last) => { audio.sfx('inkdrop', { pitch: i * 0.7 }); h.settle?.(i, last); },
+      finish: (c) => { audio.sfx('flood'); h.finish?.(c); },
+      leave: (s) => { free(); audio.sfx('flutter'); h.leave?.(s); },   // the world wakes up while the leaf flies to it
+      land: (c) => { audio.sfx('leaf', { pitch: 3 }); h.land?.(c); },
+    };
+    try {
+      return await pad.write(char, { color: tint, leave: o.leave, to: o.at && (() => this.spot(o.at!, size)), from: o.from && (() => this.spot(o.from!, size)) });
+    } finally { free(); unlock(); audio.brush(0); audio.intensity(0.5); }
+  }
+
+  /** Characters melt together in the world. Shows the parts at once, resolves when the new character lies still; `show.remove()` takes it away. */
+  async fuse(ctx: SceneCtx, o: { parts: string[]; result: string; place: GlyphPlace; seats?: FuseSeat[]; layer?: 'sharp' | 'fx'; glow?: boolean; speed?: number; contact?: () => void }): Promise<{ remove(): void }> {
+    const f = new Fusion(this.painter), g = new InkGlyphs(f, 1, { glow: o.glow, depth: o.layer === 'fx' ? undefined : this.depth });
+    g.add('', { wet: 1, ...o.place });
+    this.stage(ctx, g, o.layer !== 'fx');
+    const off = ctx.onUpdate((dt) => f.update(dt));
+    this.fusions.add(f);
+    ctx.own({ dispose: () => { this.fusions.delete(f); f.dispose(); } });
+    await f.play(o.parts, o.result, { seats: o.seats, speed: o.speed, contact: () => { audio.sfx('fuse'); o.contact?.(); } });
+    off(); this.fusions.delete(f); f.flush();
+    return { remove() { g.mesh.removeFromParent(); } };
+  }
+
+  /** Where an anchor is on the screen, with the size of something `metres` tall there. */
+  private spot(a: InkAnchor, metres: number): Spot {
+    const [x, y, z] = 'pos' in a ? [a.pos.x, a.pos.y + (a.lift ?? 0), a.pos.z] : a, c = this.app.cam;
+    const p = { x: 0, y: 0 }, q = { x: 0, y: 0 };
+    c.project(x, y, z, p); c.project(x, y + metres, z, q);
+    return { x: p.x, y: p.y, size: Math.max(8, Math.abs(q.y - p.y)) };
+  }
+}
+
+/** Set by installInk(), before the first scene is built. */
+export let ink!: Ink;
+export const installInk = (app: App): Ink => (ink = new Ink(app));

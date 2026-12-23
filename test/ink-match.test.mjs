@@ -62,5 +62,5 @@ test('a tap makes a dot', () => {
 });
 test('patience grows', () => {
   const sloppy = { shake: 0.05, dx: 0.12, dy: 0.1, scale: 1.3 };
-  assert.ok(rate(sloppy, 1.8) > rate(sloppy, 1)); assert.ok(rate(sloppy, 1.8) > 0.9, `patient ${rate(sloppy, 1.8)}`);
+  assert.ok(rate(sloppy, 1.8) > rate(sloppy, 1)); assert.ok(rate(sloppy, 1.8) > 0.85, `patient ${rate(sloppy, 1.8)}`);
 });

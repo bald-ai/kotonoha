@@ -3,6 +3,8 @@ export { allGlyphs, glyph, hasGlyph, setGlyphSwap, STROKE_CREDIT } from './strok
 export type { Component, GlyphDef, StrokeDef } from './strokes.ts';
 export { shapeGlyph } from './shape.ts';
 export type { InkShape, ShapeOptions } from './shape.ts';
+export { InkGpu } from './gpu.ts';
+export type { InkTarget } from './gpu.ts';
 export { InkPainter } from './painter.ts';
 export type { PaintOptions } from './painter.ts';
 export { INK_BLACK, InkAtlas, InkGlyphs } from './atlas.ts';

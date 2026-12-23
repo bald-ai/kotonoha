@@ -36,6 +36,8 @@ export class Pipeline {
   tier = 0;
   /** Drawn last, straight onto the screen, at its own resolution: lettering that must be razor sharp. No depth test here. */
   readonly letters = new Scene();
+  /** Depth of the world as it was drawn last, for lettering that hides behind things (src/ink). Use it with `use`. */
+  depth: WebGLTexture | null = null;
   private tex: WebGLTexture[] = [];
   private fbo: WebGLFramebuffer[] = [];
   private main: WebGLFramebuffer | null = null;
@@ -125,6 +127,7 @@ export class Pipeline {
     for (const t of this.tex) gl.deleteTexture(t); for (const f of this.fbo) gl.deleteFramebuffer(f);
     this.tex = []; this.fbo = [];
     const col = this.texture(gl.RGBA8, pw, ph, gl.LINEAR), nrm = this.texture(gl.RGBA8, pw, ph, gl.NEAREST), depth = this.texture(gl.DEPTH_COMPONENT24, pw, ph, gl.NEAREST);
+    this.depth = depth;
     this.main = this.target([col, nrm], depth);
     this.fx = this.target([col], depth); // the same picture without the normal/id layer, for see-through things
     const small = pw !== w || ph !== h, proof = small ? this.texture(gl.RGBA8, pw, ph, gl.LINEAR) : null;

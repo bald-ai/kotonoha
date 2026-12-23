@@ -172,6 +172,9 @@ export class Lean {
   }
   private setFront(f: number): void { if (this.front !== f) { this.front = f; this.gl.frontFace(f < 0 ? this.gl.CW : this.gl.CCW); } }
 
+  /** Its uniforms have changed since it was drawn earlier in this frame: read them again next time. */
+  fresh(material: RawShaderMaterial): void { const m = this.mats.get(material); if (m) m.prog.mat = null; }
+
   /** Full-screen triangle with this material. */
   full(material: RawShaderMaterial): void {
     const gl = this.gl, mat = this.mats.get(material) ?? this.material(material);
