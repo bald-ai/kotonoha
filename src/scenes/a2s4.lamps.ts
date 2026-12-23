@@ -6,6 +6,7 @@
  *
  * One draw call for all of them and one for their glow. Nothing is made during play.
  */
+import { keep } from '../core/keep';
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, type InstancedMesh, type IUniform, type RawShaderMaterial } from 'three';
 import { FX_HIDE } from '../core/look';
 import { fxMaterial, live, U, worldMaterial } from '../core/materials';
@@ -84,7 +85,7 @@ export class Lamps {
     try { await fonts; } catch { /* the fallback font will do */ }
     const p = this.pen; p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.font = "italic 400 84px Fell, 'IM Fell Double Pica', Georgia, serif";
     for (const [s, i] of this.syl) { const x = (i % TILES) * 128, y = Math.floor(i / TILES) * 128; p.fillStyle = '#000'; p.fillRect(x, y, 128, 128); p.fillStyle = '#fff'; p.strokeStyle = '#fff'; p.lineWidth = 1.6; const w = p.measureText(s).width, k = Math.min(1, 112 / w); p.save(); p.translate(x + 64, y + 82); p.scale(k, 1); p.fillText(s, 0, 0); p.strokeText(s, 0, 0); p.restore(); }
-    this.upload(); this.mesh.count = this.list.length;
+    keep(p.canvas as HTMLCanvasElement); this.upload(); this.mesh.count = this.list.length;
   }
   private upload(): void {
     const gl = this.ctx.app.pipe.gl, T = gl.TEXTURE_2D, t = (this.tex.value = gl.createTexture()!);

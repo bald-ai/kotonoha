@@ -3,6 +3,7 @@
  * The goods of the market come from a3s4.things.ts; here are the four shops, what goes with them, what a letter less turns them into, and the
  * eight trade marks. Same drawing rules: a 100 x 100 box, f = cut out of black paper, c = holes in it, l = thin strips, h = thin holes.
  */
+import { keep } from '../core/keep';
 import { CanvasTexture } from 'three';
 import { CUTS, drawCut, type Cut } from './a3s4.things';
 
@@ -51,7 +52,7 @@ export class Sheet {
   constructor(ids: readonly string[]) {
     const cv = document.createElement('canvas'); cv.width = COLS * CELL; cv.height = ROWS * CELL; const c = cv.getContext('2d', { willReadFrequently: true })!;
     for (const id of ids) { if (this.at.has(id)) continue; const i = this.at.size; if (i >= COLS * ROWS) throw new Error('a3s2: the sheet of cut-outs is full'); if (!OWN[id] && !CUTS[id]) continue; this.at.set(id, i); draw(c, id, (i % COLS) * CELL + 10, Math.floor(i / COLS) * CELL + 10, CELL - 20); }
-    this.tex = new CanvasTexture(cv); this.tex.flipY = false; this.tex.needsUpdate = true;
+    keep(cv); this.tex = new CanvasTexture(cv); this.tex.flipY = false; this.tex.needsUpdate = true;
   }
   /** -1 = there is no such picture. */
   cell(id: string): number { return this.at.get(id) ?? -1; }

@@ -6,6 +6,7 @@
  *
  * A stroke is a flat list x, y, p, x, y, p … in units of the sheet's width; p = how hard the brush was pressed, 0..1.
  */
+import { keep } from '../core/keep';
 import { SAMPLES, STRIDE } from '../ink/shape';
 import { paintStroke, SUMI } from './brush';
 import { el } from './dom';
@@ -46,7 +47,7 @@ export class BrushPad {
   private now: number[] | null = null; private id = -1; private px = 0; private py = 0; private pt = 0; private press = 0.5; private queued = false;
   private w = 1; private k = 1; private box: DOMRect | null = null;
   constructor(host: HTMLElement, private readonly o: PadOptions = {}) {
-    this.strokes = (o.strokes ?? []).map((s) => [...s]); this.root.append(this.still, this.wet); this.root.style.aspectRatio = String(o.ratio ?? 1.5); host.append(this.root);
+    this.strokes = (o.strokes ?? []).map((s) => [...s]); this.root.append(this.still, this.wet); this.root.style.aspectRatio = String(o.ratio ?? 1.5); host.append(this.root); keep(this.still, () => this.paint(this.still, this.strokes));
     const r = this.root; r.tabIndex = -1;
     r.addEventListener('pointerdown', (e) => { if (this.id >= 0 || e.button) return; e.preventDefault(); this.id = e.pointerId; this.box = r.getBoundingClientRect(); try { r.setPointerCapture(e.pointerId); } catch { /* synthetic */ } this.now = []; this.press = e.pointerType === 'pen' ? e.pressure : 0.75; this.px = NaN; this.point(e); });
     r.addEventListener('pointermove', (e) => { if (e.pointerId !== this.id) return; const all = e.getCoalescedEvents?.() ?? []; if (all.length) for (const q of all) this.point(q); else this.point(e); });

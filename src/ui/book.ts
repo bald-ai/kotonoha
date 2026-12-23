@@ -3,6 +3,7 @@
  * sounds (the turtle's shell and the house with the lit windows), the small prints, the envelope.
  * It is drawn when it is opened and thrown away when it is closed; while it is open the world stands still.
  */
+import { keep } from '../core/keep';
 import { bus } from '../core/events';
 import { store } from '../core/store';
 import type { BookPlace, BookWord, GamePort, SignView } from '../game/ports';
@@ -154,9 +155,10 @@ export class Book {
     treeShape ??= growTree(); const t = treeShape, n = Math.min(all.length, t.twigs.length), slip = el('div', 'nb-treeslip paper t');
     c.width = Math.round(1000 * s); c.height = Math.round(620 * s); c.style.width = `${W}px`; c.style.height = `${W * 0.62}px`;
     c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${str('book.tree')}: ${all.length}`);
-    const g = c.getContext('2d', { willReadFrequently: true })!; paintTree(g, t, s);
+    const g = c.getContext('2d', { willReadFrequently: true })!;
     const order = [...t.twigs.slice(0, n).keys()].sort((a, b) => t.twigs[a].y - t.twigs[b].y); // upper leaves first, lower ones hang over them
-    for (const i of order) { const tone = LEAF_TONES[all[i].act] ?? LEAF_TONES[1]; paintLeaf(g, t.twigs[i], s, tone[(i * 7) % tone.length], 13); }
+    const paint = (): void => { g.clearRect(0, 0, c.width, c.height); paintTree(g, t, s); for (const i of order) { const tone = LEAF_TONES[all[i].act] ?? LEAF_TONES[1]; paintLeaf(g, t.twigs[i], s, tone[(i * 7) % tone.length], 13); } };
+    paint(); keep(c, paint);
     box.append(c);
     if (!n) box.append(el('p', 'nb-caption it', sentences(str('emp.tree'))));
     // Point at a leaf and it says its word.
@@ -234,6 +236,7 @@ export class Book {
       else await this.desk.wait(0);
       if (c.dataset.run !== stamp) return; w.finish(); x += size * 1.12;
     }
+    keep(c, () => { void this.write(c, text, size, k, false); });
   }
 
   /** The turtle's shell seen from above: forty-six plates, five in a row, narrower towards the tail. A plate is bare until its sound is known. */

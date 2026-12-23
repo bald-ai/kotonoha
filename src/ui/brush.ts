@@ -8,10 +8,11 @@
  *
  * Drawing happens once per picture, never per frame.
  *
- * All these canvases ask for `willReadFrequently`: then they live in main memory. When the graphics card is reset (a laptop wakes up, a driver starts
- * again) the browser gives the big picture back and empties every 2D canvas on the card: the leaves, the notebook and the pause button stood there blank.
+ * All these canvases ask for `willReadFrequently`: then they live in main memory and leave the graphics card alone. After a reset of the card they
+ * paint themselves again (src/core/keep.ts).
  */
 import { glyph, hasGlyph, shapeGlyph, type InkShape } from '../ink';
+import { keep } from '../core/keep';
 import { FOOT_ANGLE, FOOT_RATIO, SAMPLES, STRIDE, hash } from '../ink/shape';
 
 const CA = Math.cos(FOOT_ANGLE), SA = Math.sin(FOOT_ANGLE), K = 1 / FOOT_RATIO;
@@ -149,17 +150,20 @@ const RATIO = (): number => Math.min(3, Math.max(1, (typeof window === 'undefine
  */
 export function inkGlyph(char: string, size: number, o: BrushOptions = {}): HTMLCanvasElement {
   const px = Math.round(size * RATIO()), key = `${char}|${px}|${o.color ?? ''}|${o.seed ?? 1}|${o.weight ?? ''}|${o.thirst ?? ''}|${o.hairs ?? ''}`;
+  const paint = (to: HTMLCanvasElement): void => {
+    const c = to.getContext('2d', { willReadFrequently: true })!; c.clearRect(0, 0, to.width, to.height);
+    if (!drawInk(c, char, px * 0.12, px * 0.12, px, o)) { c.fillStyle = o.color ?? SUMI; c.font = `600 ${px * 0.94}px Klee, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(char, px * 0.62, px * 0.64); }
+  };
   let pic = pictures.get(key);
   if (!pic) {
     pic = document.createElement('canvas'); pic.width = pic.height = Math.ceil(px * 1.24);
-    const c = pic.getContext('2d', { willReadFrequently: true })!;
-    if (!drawInk(c, char, px * 0.12, px * 0.12, px, o)) { c.fillStyle = o.color ?? SUMI; c.font = `600 ${px * 0.94}px Klee, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(char, px * 0.62, px * 0.64); }
+    paint(pic); keep(pic, () => paint(pic!));
     if (pictures.size > 260) pictures.delete(pictures.keys().next().value!);
     pictures.set(key, pic);
   }
   const e = document.createElement('canvas'); e.width = e.height = pic.width; e.className = 'ink-glyph';
   e.style.width = e.style.height = `${size * 1.24}px`; e.style.margin = `${-size * 0.12}px`;
-  e.getContext('2d', { willReadFrequently: true })!.drawImage(pic, 0, 0);
+  e.getContext('2d', { willReadFrequently: true })!.drawImage(pic, 0, 0); keep(e, () => paint(e));
   e.setAttribute('role', 'img'); e.setAttribute('aria-label', char); e.lang = 'ja';
   return e;
 }

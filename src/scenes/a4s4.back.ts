@@ -2,6 +2,7 @@
  * The back of the page: a few words of his, in any language, or drawn by his own hand. If he left it empty, one red paw print, like a seal.
  * And always the station's stamp with the date of the day she got it. Painted once on a canvas while the scene is built.
  */
+import { keep } from '../core/keep';
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import type { SceneCtx } from '../core/scene';
 import { rng } from '../kit/geo';
@@ -19,7 +20,7 @@ export async function backOfPage(ctx: SceneCtx, L: Layout, g: Gift): Promise<Can
   await Promise.race([loadFonts(), new Promise((r) => setTimeout(r, 1500))]); await ctx.breathe();
   if (g.drawing) drawn(x, g.drawing, W, H); else if (g.note) written(x, g.note, W, H, u); else paw(x, W * 0.5, H * 0.47, u * 2.5, -0.22);
   stamp(x, W - u * 5.2, H - u * 4.3, u * 2.45);
-  const t = new CanvasTexture(c); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.premultiplyAlpha = true;
+  keep(c); const t = new CanvasTexture(c); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.premultiplyAlpha = true;
   return ctx.own(t);
 }
 /** Handwriting, as large as the sheet allows: three words fill it, three sentences still fit. */

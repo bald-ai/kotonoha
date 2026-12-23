@@ -3,6 +3,7 @@
  * With a saved climb: "Go on" and the places she knows. After the end: おかえり, read it again, walk up again, write back.
  * The scene behind it is live (app.go(..., { backdrop: true })); its first click also wakes the sound.
  */
+import { keep } from '../core/keep';
 import { bus } from '../core/events';
 import type { GamePort } from '../game/ports';
 import { hasStr, str } from '../game/strings';
@@ -69,9 +70,10 @@ export class Cover {
   private async write(g: CanvasRenderingContext2D, px: number, seal: HTMLElement, color: string): Promise<void> {
     const d = this.desk, chars = ['言', 'ノ', '葉'], sizes = [1, 0.72, 1.06], ys = [0.1, 1.12, 1.82];
     const at = (i: number) => new InkWriter(g, chars[i], px * (0.65 - sizes[i] / 2), px * ys[i], px * sizes[i], { color, seed: 11 + i, weight: 1.12, thirst: 0.5 });
-    if (settings.calm) { for (let i = 0; i < 3; i++) at(i).finish(); seal.classList.add('down'); return; }
+    if (settings.calm) { for (let i = 0; i < 3; i++) at(i).finish(); keep(g.canvas); seal.classList.add('down'); return; }
     await d.wait(0.7);
     for (let i = 0; i < 3 && this.root; i++) { const w = at(i); d.sfx('brushdown', { gain: 0.35 }); await d.stage.script.tween(w.seconds * 0.3, (k) => w.to(k)); w.finish(); await d.wait(0.16); }
+    keep(g.canvas);
     await d.wait(0.25); if (this.root) { seal.classList.add('down'); d.sfx('stamp', { gain: 0.6 }); }
   }
 

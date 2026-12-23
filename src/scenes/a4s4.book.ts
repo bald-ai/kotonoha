@@ -4,6 +4,7 @@
  *
  *   const b = new OldBook(ctx); await b.paint(); b.put([x, y, z]); await b.back();
  */
+import { keep } from '../core/keep';
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, Vector4, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
@@ -72,7 +73,7 @@ export class OldBook {
         if (after) { old.forEach((l, i) => { const w = c.measureText(l).width, yy = y0 - 9 + i * 35; line(c, [[36, yy + 3], [42 + w * 0.3, yy - 2], [42 + w * 0.7, yy + 2], [48 + w, yy - 3]], 2.6, '#a8322a'); }); c.font = `600 33px ${hand}`; c.fillStyle = '#211c22'; wrap(str(p.b), TW - 84).forEach((l, i) => c.fillText(l, 42, 530 + i * 42)); }
       }
       c.restore();
-    } }); await breathe?.(); this.tex.needsUpdate = true;
+    } }); await breathe?.(); keep(this.canvas); this.tex.needsUpdate = true;
   }
   /** Turns back, page by page, faster and faster, and strikes out what was wrong. */
   async back(): Promise<void> {

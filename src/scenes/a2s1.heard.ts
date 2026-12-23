@@ -18,6 +18,7 @@
  * All lights are four draw calls (plus one for their glow); nothing is made during play, and nothing is sent as a buffer: they always move, so
  * their numbers are uniforms (live() in core/materials).
  */
+import { keep } from '../core/keep';
 import {
   BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Quaternion, Vector3, type InstancedMesh, type IUniform, type RawShaderMaterial,
 } from 'three';
@@ -222,7 +223,7 @@ export class Heard {
     try { await fonts; } catch { /* the fallback font will do */ }
     const p = this.pen; p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.font = this.font;
     for (const [s, i] of this.syl) { const x = (i % TILES) * 128, y = Math.floor(i / TILES) * 128; p.fillStyle = '#000'; p.fillRect(x, y, 128, 128); p.fillStyle = '#fff'; p.strokeStyle = '#fff'; p.lineWidth = 1.6; const w = p.measureText(s).width, k = Math.min(1, 82 / w); p.save(); p.translate(x + 64, y + 82); p.scale(k, 1); p.fillText(s, 0, 0); p.strokeText(s, 0, 0); p.restore(); }
-    this.upload(); this.refresh(true); this.mesh.count = this.used;
+    keep(p.canvas as HTMLCanvasElement); this.upload(); this.refresh(true); this.mesh.count = this.used;
   }
   private upload(): void {
     const gl = this.ctx.app.pipe.gl, T = gl.TEXTURE_2D, t = (this.tex.value = gl.createTexture()!);

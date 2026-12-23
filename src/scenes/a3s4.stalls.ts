@@ -3,6 +3,7 @@
  * counter something stands in front of a lit paper screen. She carries a board over her head, hangs it, swaps it, takes it down. When all
  * of them hang, Chika walks the row. The set is judged as a whole and in silence; from the third miss on the first wrong board drops.
  */
+import { keep } from '../core/keep';
 import { CanvasTexture, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { store } from '../core/store';
@@ -44,7 +45,7 @@ export class Stalls {
     // ── lit paper screens with the cut-outs: one texture for all of them
     const cv = document.createElement('canvas'), T = 256, TW = Math.round((T * STALL.screenW) / STALL.screenH); cv.width = TW * 3; cv.height = T * 2; const c2 = cv.getContext('2d', { willReadFrequently: true })!;
     const rank = this.rank; this.ids.forEach((id, j) => { const i = rank[j]; drawCut(c2, id, (i % 3) * TW + TW / 2 - 104, Math.floor(i / 3) * T + 24, 208); });
-    const tex = ctx.own(new CanvasTexture(cv)); tex.flipY = false; tex.needsUpdate = true;
+    keep(cv); const tex = ctx.own(new CanvasTexture(cv)); tex.flipY = false; tex.needsUpdate = true;
     const g = ctx.geo(24); g.paint({ kind: 'paper', word: C.stalls, color: '#ffd796', line: 'normal' });
     for (let j = 0; j < n; j++) {
       const i = rank[j], [x, y, z] = STALL.screen, w = STALL.screenW / 2, h = STALL.screenH / 2, u0 = ((i % 3) + 0.004) / 3, u1 = ((i % 3) + 0.996) / 3, v0 = (Math.floor(i / 3) + 0.004) / 2, v1 = (Math.floor(i / 3) + 0.996) / 2, q = (a: number, b: number): V3 => onStall(j, [x + a, y + b, z]);

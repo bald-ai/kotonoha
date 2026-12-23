@@ -9,6 +9,7 @@
  *                           envelope, scarf. The sky brings the title. The fox brings a blank sheet, and she can write back
  * This side of the glass: a4s4.sill.ts · the other side: a4s4.far.ts (the village and the mountain of the very first picture)
  */
+import { keep } from '../core/keep';
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Vector3, type Mesh, type RawShaderMaterial } from 'three';
 import { audio } from '../audio/index.ts';
 import { CH, Fox, FoxSheet, unfolded } from '../chars';
@@ -191,7 +192,7 @@ class Home {
   private async sent(strokes: number[][]): Promise<void> {
     const { ctx, p } = this; this.now = 'sent'; last.d.answered = true; last.touch(); const { sheet, sleeper } = p; sheet.visible = true; sheet.position.set(...SHEET); sheet.rotation.y = -0.06; this.sheetHere = false;
     const c = document.createElement('canvas'), W = 1640; c.width = W; c.height = Math.round(W / SHEET_RATIO); const g = c.getContext('2d', { willReadFrequently: true })!; g.fillStyle = 'rgb(236,255,0)'; g.fillRect(0, 0, c.width, c.height); drawNote(g, strokes, W * 0.016, W * 0.012, W * 0.968, { color: 'rgb(236,255,255)', weight: 0.013 });
-    const t = new CanvasTexture(c); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; ctx.own(t);
+    keep(c); const t = new CanvasTexture(c); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; ctx.own(t);
     const page = new FoxSheet({ inside: false }).addTo(ctx).letter(t, { eye: [0.06, 0.94] }); underLamp(page.mesh.material as RawShaderMaterial); page.width = SHEET_W; page.yaw = -0.06; page.scale = KIT; page.turn = -Math.PI / 2 + 0.5; page.pos.set(SHEET[0], 0.02, SHEET[2]); page.open = 5; page.pose(); const kit = ctx.actor(new Fox(), [SHEET[0], 0.02, SHEET[2]], page.turn).letter(t); underLamp(kit.body.mesh.material as RawShaderMaterial); kit.scale = KIT; kit.nav = null; kit.ink = 1; kit.visible = false;
     await ctx.wait(0.5); sheet.visible = false; page.visible = true; await ctx.wait(1.4); audio.sfx('ear'); await ctx.tween(0.4, (k) => { page.open = 5 - 0.18 * Math.sin(k * Math.PI); }); await ctx.wait(0.45); audio.cue('refold'); await page.fold(true); page.visible = false; kit.visible = true; kit.settle('sit'); kit.cutNow = true; await ctx.wait(0.35); audio.sfx('sneeze', { pitch: 4 }); void kit.play('sneeze'); sleeper.eye = true; await ctx.wait(1.5);
     kit.lookAt([0, 6, 20]); void kit.play('nod'); await ctx.wait(1.3); kit.lookAt(null); kit.settle('stand'); kit.speed = 3.6; void this.over.narrate(str('after.done'), 3.4); await kit.walkTo([-10.2, 0.02, 1.75]); kit.visible = false; sleeper.eye = false; this.now = 'quiet';
