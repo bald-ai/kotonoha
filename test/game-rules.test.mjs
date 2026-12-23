@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from './_load.mjs';
+
+const { WordSet, newSet, guessTries } = await load('src/game/sets.ts');
+const { Hollows, newHollow } = await load('src/game/hollows.ts');
+const { Ladder } = await load('src/game/ladder.ts');
+const { CLIMB, climbOf, nextPlace, opensAct, placeDef } = await load('src/game/climb.ts');
+const { PLACES, SPINE } = await load('src/lang/index.ts');
+
+const TAGS = [{ id: 'hill', is: ['山'] }, { id: 'brook', is: ['川'] }, { id: 'tree', is: ['木'] }];
+const glyph = (l) => l.replace(/^\*/, '').replace(/#\d+$/, '');
+
+test('a set is judged as a whole and says nothing until the third miss', () => {
+  const s = new WordSet(TAGS, glyph, newSet());
+  s.put('hill', '川'); s.put('brook', '山');
+  assert.equal(s.full, false);
+  s.put('tree', '木');
+  assert.equal(s.full, true);
+  assert.deepEqual(s.judge(), { right: false, misses: 1, drop: null });
+  assert.deepEqual(s.judge(), { right: false, misses: 2, drop: null });
+  assert.deepEqual(s.judge(), { right: false, misses: 3, drop: 'hill' });
+  const r = s.put('hill', '山');
+  assert.deepEqual(r, { from: 'brook', out: '川' }, 'the leaf moves over, the old one goes back into the bag');
+  assert.equal(s.full, false);
+  s.put('brook', '川');
+  assert.deepEqual(s.judge(), { right: true });
+  assert.equal(s.take('hill'), null, 'a solved set is closed');
+  assert.equal(s.save.tries, 4);
+});
+test('known leaves never run out; a save from an older version of the place still loads', () => {
+  const s = new WordSet([{ id: 'a', is: ['木'] }, { id: 'b', is: ['木'] }], glyph, { on: { gone: '木', a: '*木' }, misses: 0, done: false, tries: 0 });
+  assert.equal(s.leafOn('gone'), null);
+  assert.deepEqual(s.put('b', '*木'), { from: null, out: null });
+  assert.equal(s.leafOn('a'), '*木');
+  assert.deepEqual(s.judge(), { right: true });
+});
+test('blind guessing is slow: numbers for the ledger', () => {
+  let seed = 7; const rand = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000);
+  const n4 = [...TAGS, { id: 'me', is: ['人'] }];
+  const t3 = guessTries(TAGS, ['山', '川', '木'], 2000, rand), t4 = guessTries(n4, ['山', '川', '木', '人'], 2000, rand), t4x = guessTries(n4, ['山', '川', '木', '人', '大', '石'], 600, rand);
+  assert.ok(t3 > 2.8 && t3 < 3.8, String(t3)); assert.ok(t4 > 5 && t4 < 10, String(t4)); assert.ok(t4x > t4, `${t4x} > ${t4}`);
+});
+
+test('inkstone: real characters only, order free unless the stone has an arrangement', () => {
+  const h = new Hollows({ slots: 2 }, newHollow(2));
+  h.put(0, '木'); assert.equal(h.result(), null); assert.ok(h.promising);
+  h.put(1, '人'); assert.equal(h.result().char, '休'); assert.equal(h.result().first, true);
+  h.made('休'); assert.equal(h.result().first, false);
+  h.put(1, '火'); assert.equal(h.result(), null);
+  const up = new Hollows({ slots: 2, layout: 'tb' }, newHollow(2));
+  up.put(0, '日'); up.put(1, '木'); assert.equal(up.result().char, '杲');
+  up.put(0, '木'); up.put(1, '日'); assert.equal(up.result().char, '杳');
+  up.put(0, '木'); up.put(1, '木'); assert.equal(up.result(), null, '林 stands side by side, not on top');
+});
+test('the gate: a fixed frame with one opening', () => {
+  const g = new Hollows({ slots: 1, fixed: ['門'], alone: [] }, newHollow(1));
+  for (const [x, r] of [['口', '問'], ['耳', '聞'], ['日', '間'], ['月', '間'], ['木', '閑'], ['山', '閊'], ['人', '閃'], ['一', '閂']]) { g.put(0, x); assert.equal(g.result()?.char, r, x); }
+  g.put(0, '水'); assert.equal(g.result(), null);
+  const lamp = new Hollows({ slots: 1, alone: ['火'] }, newHollow(1));
+  lamp.put(0, '火'); assert.equal(lamp.result().char, '火');
+});
+test('ugly combinations stay silent', () => {
+  const h = new Hollows({ slots: 3 }, newHollow(3));
+  h.put(0, '女'); h.put(1, '女'); h.put(2, '女'); assert.equal(h.result(), null);
+});
+
+test('hint ladder: waits, climbs, starts again after progress', () => {
+  const l = new Ladder(2);
+  let steps = []; for (let t = 0; t < 130; t++) { const s = l.tick(1); if (s) steps.push([t + 1, s]); }
+  assert.deepEqual(steps, [[45, 1], [80, 2], [120, 3]]);
+  l.progress(); assert.equal(l.step, 0);
+  assert.equal(l.ask(), 1); assert.equal(l.tick(1), 0); assert.equal(l.ask(), 2);
+  l.progress(); l.idle = 44; l.busy(); assert.equal(l.tick(1), 0, 'trying something buys time');
+  const shy = new Ladder(1); let s3 = 0; for (let t = 0; t < 900; t++) if (shy.tick(1) === 3) s3++;
+  assert.equal(s3, 0, '"a little" never shows the answer unasked');
+  assert.equal(shy.ask(), 3);
+});
+
+test('the climb: one table in story order, missing places are skipped', () => {
+  assert.deepEqual(CLIMB.map((p) => p.place), PLACES.map((p) => p.id));
+  assert.equal(new Set(CLIMB.map((p) => p.id)).size, CLIMB.length);
+  assert.deepEqual(CLIMB.filter((p) => p.spine).map((p) => p.place), [...SPINE]);
+  const have = ['a1s1', 'a1s3', 'a2s1'];
+  assert.deepEqual(climbOf(have).map((p) => p.id), have);
+  assert.equal(nextPlace('a1s1', have).id, 'a1s3');
+  assert.equal(nextPlace('a2s1', have), null);
+  assert.equal(opensAct(placeDef('a2s1'), placeDef('a1s3')), true);
+  assert.equal(opensAct(placeDef('a1s3'), placeDef('a1s1')), false);
+});
