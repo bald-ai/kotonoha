@@ -36,6 +36,8 @@ export interface LeafOpts {
   word?: number;
   /** Outline id: give all leaves of a crown the crown's id and no lines are drawn between them. */
   id?: number;
+  /** Not there until its word is named: then it opens as the flood passes, with a little pop. A bare tree bursts into leaf by itself. */
+  grow?: boolean;
 }
 const N = 16; // bytes of small attributes per leaf
 
@@ -54,7 +56,7 @@ export class Leaves {
     a[k] = c[0] * 255; a[k + 1] = c[1] * 255; a[k + 2] = c[2] * 255; a[k + 3] = clamp(o.shade ?? 1, 0, 1) * 255;
     a[k + 4] = o.word ?? 0; /* line rank 0: thin */ a[k + 5] = clamp(o.sway ?? 0.3, 0, 1) * 255; a[k + 6] = KIND.foliage; a[k + 7] = o.id ?? 0;
     a[k + 8] = (n[0] / nl) * 127 + 128; a[k + 9] = (n[1] / nl) * 127 + 128; a[k + 10] = (n[2] / nl) * 127 + 128; a[k + 11] = SHAPE[o.shape ?? 'dab'];
-    a[k + 12] = ((((o.rot ?? 0) / TAU) % 1) + 1) % 1 * 255; a[k + 13] = clamp(1 - (o.thin ?? 0), 0.12, 1) * 255; a[k + 14] = (i * 97) & 255; a[k + 15] = 0;
+    a[k + 12] = ((((o.rot ?? 0) / TAU) % 1) + 1) % 1 * 255; a[k + 13] = clamp(1 - (o.thin ?? 0), 0.12, 1) * 255; a[k + 14] = (i * 97) & 255; a[k + 15] = o.grow ? 255 : 0;
     return this;
   }
   /** Turn, scale and move everything from leaf `from` on (used by Nature.stand). */
@@ -112,9 +114,10 @@ out vec2 vLf; flat out vec2 vLs;
 vec3 leafSway(vec3 p, float sw) { float along = dot(p.xz, uWind.xz), gust = .5 + .5 * sin(uWind.w * 1.1 - along * .35 + sin(uWind.w * .37 + p.x * .11) * 2.), lean = uWind.y * (.35 + .65 * gust), fl = sin(uTime * 5.3 + dot(p, vec3(2.1, 1.3, 1.7))) * .35 + sin(uTime * 2.1 + dot(p, vec3(.9, .4, 1.1))) * .65; return vec3(uWind.x, 0., uWind.z) * sw * (lean * .55 + fl * .10 * (.3 + uWind.y)) + vec3(0., sw * fl * .05 * (.3 + uWind.y) - sw * lean * .10, 0.); }`;
 /** Replaces what the world shader worked out for a plain vertex: centre of the leaf, wind, then a card in the picture plane. */
 const VERT_BODY = /* glsl */ `
-  { vec3 c = iPos.xyz + leafSway(iPos.xyz, sw);
+  { vec3 c = iPos.xyz + leafSway(iPos.xyz, sw); float gr = 1.;
+    if (iRot.w > .5) { gr = clamp((vRev.w - distance(iPos.xyz, vRev.xyz) - iRot.z * 1.3) / 1.5, 0., 1.); if (vRevX.x < 0.) gr = 1. - gr; gr -= 1.; gr = 1. + gr * gr * (2.7 * gr + 1.7); }
     float ra = iRot.x * 6.2832 + sw * (.25 + uWind.y) * .55 * sin(uTime * 2.3 + iPos.x * 3. + iPos.y * 2.), cs = cos(ra), sn = sin(ra);
-    vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w; q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+    vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w * gr; q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
     vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), T = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     wp = c + R * q.x + T * q.y; n = normalize(iNor.xyz - 128.); vLf = position.xy; vLs = vec2(iNor.w, iRot.z); }`;
 const FRAG_HEAD = /* glsl */ `in vec2 vLf; flat in vec2 vLs;\n${SHAPES}`;
