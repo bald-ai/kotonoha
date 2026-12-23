@@ -34,3 +34,8 @@ Main is played without a browser after every landing (about 90 s); `tools/land.s
 strip of the first flood (A5) and the keeper's probe (A6), running, all into `/home/claude/releases/kotonoha-partial-1-rc2/` · the message
 ([draft](releases/partial-1.message.md)) · bundle and build outside of this container (A10, the lead).
 Japanese (A8): [list](releases/partial-1.japanese.md), reviewed by the Japanese editor (REVIEW-JA.md).
+
+## The whole game and the gift (since 18:30 on 23 Dec)
+- `node tools/release.mjs gift` builds all places of `src/game/climb.ts` (no closing card: the game has a real ending). `node tools/fullrun.mjs --release gift --file x.html` climbs from the cover to the window, closes and opens the page once in every place and once after the ending, and writes how loud each place is. `--dry` does the same without a browser in about ten minutes.
+- `node tools/giftcheck.mjs x.html --name Kateřina --from Petr` walks the way of the giver in a real browser: the page behind `#giver`, her name in katakana, colours, words, a drawn line, "Make the gift", her file, her cover; then the same inside a frame that hands out files through `window.claude` (Claude's viewer, capability `downloads`).
+- In a play file a step that ends with `&` must not be interrupted (she carries something that a closed page forgets).

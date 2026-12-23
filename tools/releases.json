@@ -5,5 +5,12 @@
     "title": "Behind the trees stands a gate. It has a face.",
     "line": "The path goes on from here. It is still being drawn.",
     "small": "Part one of the climb, as it stood on {date}."
+  },
+  "gift": {
+    "kind": "GIFT-READY PARTIAL",
+    "scenes": "all",
+    "title": "",
+    "line": "",
+    "small": ""
   }
 }

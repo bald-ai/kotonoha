@@ -8,7 +8,7 @@ import type { GamePort } from '../game/ports';
 import { str, strs, type StrId } from '../game/strings';
 import { envelope } from '../lang/letter';
 import { nameReadings, toRomaji, beats } from '../lang';
-import { canGiveFile, giveFile } from './copy';
+import { giveFile, viewerHands } from './copy';
 import { onKeys, typing, type Desk } from './desk';
 import { button, el, ja, leave, rem, svg, words } from './dom';
 import { cleanGift, COAT, DRINKS, draft, gift, HAIR, saveDraft, type Gift } from './gift';
@@ -76,12 +76,16 @@ export class Giver {
     const spoiler = el('div', 'gv-field gv-spoiler'), lid = button('btn', str('gp.read'), () => { const open = spoiler.classList.toggle('open'); d.sfx(open ? 'unfold' : 'fold'); inside.replaceChildren(); if (open) { const page = new LetterPage({ gift: g, lying: true, english: true, furigana: true, fold: 'open', size: rem() * 1.75 }); inside.append(page.root, letterBack(g, Math.min(rem() * 24, spoiler.clientWidth * 0.8))); inside.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, words(str('gp.read'))), inside = el('div', 'gv-inside'); lid.dataset.k = 'option:letter'; spoiler.append(lid, inside); form.append(spoiler);
 
     const said = el('p', 'gv-said it'); said.setAttribute('role', 'status');
-    const make = button('btn gv-make', str('gp.make'), () => { saveDraft(g); if (!canGiveFile()) { said.textContent = str('gp.web'); return; } try { giveFile(g); d.sfx('stamp'); said.textContent = `${str('gp.done')} ${str('gp.again')}`; } catch { said.textContent = str('gp.web'); } }, words(str('gp.make'))); make.dataset.k = 'option:make';
+    void viewerHands(); let making = false;
+    const make = button('btn gv-make', str('gp.make'), () => { // the door of the browser, or of the viewer around the page
+      saveDraft(g); if (making) return; making = true;
+      void (async () => { let ok = false; try { ok = await giveFile(g); } catch { /* no way out of here */ } making = false; if (ok) { d.sfx('stamp'); said.textContent = `${str('gp.done')} ${str('gp.again')}`; } else said.textContent = str('gp.web'); })();
+    }, words(str('gp.make'))); make.dataset.k = 'option:make';
     form.append(el('div', 'gv-field', make, said));
     const how = el('ol', 'gv-how'); for (const l of strs('give.')) how.append(el('li', '', words(l))); form.append(el('div', 'gv-field', words(str('gp.how'), 'gv-label'), how));
     const back = button('btn small', str('close'), shut, words(str('close'))); back.dataset.k = 'close'; form.append(el('div', 'gv-row left', back));
 
-    env.append(svg('0 0 100 220', '<path d="M4 26L50 44 96 26M4 6h92"/><path d="M50 44v174" class="seam"/>', 'nb-flap'));
+    env.append(svg('0 0 226 160', '<path d="M2 156L108 78M224 156L118 78" class="seam"/><path d="M2 3L106 96Q113 101 120 96L224 3"/>', 'gv-flap')); // the envelope of the first picture, held upright
     figure.append(svg('0 0 100 150', '<path class="fg-scarf" d="M56 66c18-4 30 8 40 2l2 12c-14 6-26-6-42-3z"/><path class="fg-boot" d="M34 128h12v12H32c-2-6 0-10 2-12zM54 128h12c2 2 4 6 2 12H54z"/><path class="fg-coat" d="M50 62c18 0 24 18 28 42 2 12 3 20 2 27-10 5-50 5-60 0-1-7 0-15 2-27 4-24 10-42 28-42z"/><path class="fg-line" d="M23 104c16 6 38 6 54 0M29 84c12 4 30 4 42 0"/><circle class="fg-skin" cx="50" cy="42" r="21"/><path class="fg-hair" d="M50 14c20 0 28 14 27 32-1 8-3 13-6 16 0-10 1-17-2-24-10 2-22 1-30-5-3 6-9 9-11 11-1 6 0 12 1 18-4-4-6-10-6-17C22 28 30 14 50 14z"/><circle cx="42" cy="46" r="2.300"/><circle cx="58" cy="46" r="2.300"/><path class="fg-line" d="M46.500 53c2 1.800 5 1.800 7 0"/><path class="fg-cheek" d="M35 51.500h4M61 51.500h4"/><path class="fg-scarf" d="M30 60c12 8 28 8 40 0l2 9c-14 8-30 8-44 0z"/><circle class="fg-skin" cx="21" cy="106" r="6"/><circle class="fg-skin" cx="79" cy="106" r="6"/>'));
     side.append(env, figure); sheet.append(side, form); root.append(sheet); show();
     root.scrollTop = 0; void d.wait(0.05).then(() => { sheet.classList.add('on'); (form.querySelector('input') as HTMLElement).focus({ preventScroll: true }); });

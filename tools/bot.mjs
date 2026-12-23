@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { args, boot, open } from './chrome.mjs';
+import { args, boot, ear, open } from './chrome.mjs';
 import { build, root } from './build.mjs';
 import { doubles } from './doubles.mjs';
 import { command, errors, playFile, reload, steps, stepsOf, Stuck } from './player.mjs';
@@ -38,7 +38,7 @@ const [W, H] = String(o.size ?? '1280x720').split('x').map(Number), touch = !!o.
 
 /** A game in a browser. scene null = through the cover, as a player. */
 export async function session(scene, { hash = '', fresh = false } = {}) {
-  const s = await open({ file: o.file ?? path.join(root, 'dist/index.html'), w: W, h: H, touch, hash: [scene ? `scene=${scene}` : 'cover', 'cut', fresh ? 'fresh' : '', hash].filter(Boolean).join('&') });
+  const s = await open({ file: o.file ?? path.join(root, 'dist/index.html'), w: W, h: H, touch, init: ear, hash: [scene ? `scene=${scene}` : 'cover', 'cut', fresh ? 'fresh' : '', hash].filter(Boolean).join('&') });
   await boot(s.page);
   const { page } = s, b = {
     page, size: [W, H], shots: 0, clicks: 0, close: s.close, problems: () => page.problems,

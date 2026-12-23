@@ -16,13 +16,14 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { args } from './chrome.mjs';
+import { args, heard } from './chrome.mjs';
 import { build, root } from './build.mjs';
-import { errors, ledger, playFile, reload, stepsOf, Stuck } from './player.mjs';
+import { errors, ledger, play, playable, playFile, reload, stepsOf, Stuck } from './player.mjs';
 
 const o = args(), me = fileURLToPath(import.meta.url), MAIL = '/home/claude/mail', KNOWN = '/tmp/kotonoha.fullrun.known.json';
 const def = JSON.parse(fs.readFileSync(path.join(root, 'tools/releases.json'), 'utf8'))[String(o.release ?? 'partial-1')];
-const wanted = o.scenes ? String(o.scenes).split(',') : def.scenes, runs = Number(o.runs ?? 1);
+const CLIMB = [...fs.readFileSync(path.join(root, 'src/game/climb.ts'), 'utf8').matchAll(/^\s*P\('(\w+)'/gm)].map((m) => m[1]);
+const wanted = o.scenes ? String(o.scenes).split(',') : def.scenes === 'all' ? CLIMB : def.scenes, runs = Number(o.runs ?? 1);
 // With --go-on places that are not in this tree yet are left out (and the verdict is NOT YET).
 const missing = o.file ? [] : wanted.filter((id) => !fs.existsSync(path.join(root, 'src/scenes', `${id}.ts`))), scenes = o['go-on'] ? wanted.filter((id) => !missing.includes(id)) : wanted;
 const file = o.file ? path.resolve(String(o.file)) : path.join(root, 'dist/fullrun.html');
@@ -50,7 +51,10 @@ const tries = async (what, f) => { try { return await f(); } catch (e) { throw n
 /** One place from its first to its last step. The page is closed and opened again once, from the middle on. */
 async function place(b, id, run) {
   for (let t = 0; (await b.st()).scene !== id; t++) { if (t > 40) throw new Stuck(`expected to be in ${id}, but the game is in ${(await b.st()).scene}`); await b.step(0.5); }
-  if (!fs.existsSync(playFile(id))) throw new Stuck(`there is no test/play/${id}.txt yet`);
+  if (!playable(id)) throw new Stuck(`there is no test/play/${id}.txt yet`);
+  if (!fs.existsSync(playFile(id))) { // a place that plays itself (the last chapter)
+    const n = await tries('the last chapter', () => play(b, id, { say: o.verbose ? say : undefined })), s = await b.st(); say(`run ${run}  ${id}  ${n} moments, ${b.clicks} clicks. fine`); return { id, steps: n, clicks: b.clicks, reloaded: 0, seconds: Math.round(s.time) };
+  }
   const steps = stepsOf(id), half = Math.floor((steps.length * run) / (runs + 1)) || 1, from = (await b.st()).time, c0 = b.clicks; let again = 0;
   for (const [n, line] of steps.entries()) {
     const here = `step ${n + 1} of ${steps.length} "${line}"`;
@@ -59,14 +63,15 @@ async function place(b, id, run) {
     await b.shot(`${id}-${n + 1}-${line}`);
     if (o.verbose) say(`   ${id} ${n + 1}/${steps.length} ${line}`);
     // From the middle on, at the first moment when a person could close the page: not while walking away to the next place.
-    const now = o['no-reload'] ? false : o.every ? !/^(wait|expect|until|look|leave)/.test(line) : !again && n + 1 >= half;
+    const now = o['no-reload'] || /&$/.test(line) ? false : o.every ? !/^(wait|expect|until|look|leave)/.test(line) : !again && n + 1 >= half;
     if (now && (await b.st()).scene === id) { again++; await tries(`closing and opening the page after ${here}`, () => reload(b)); }
   }
-  const s = await b.st(); say(`run ${run}  ${id}  ${steps.length} steps, ${b.clicks - c0} clicks, ${again ? `closed and opened ${again === 1 ? 'once' : `${again} times`}` : 'never closed'}. fine`);
+  const s = await b.st(), h = b.page && !o.quiet ? await heard(b.page).catch(() => null) : null; say(`run ${run}  ${id}  ${steps.length} steps, ${b.clicks - c0} clicks, ${again ? `closed and opened ${again === 1 ? 'once' : `${again} times`}` : 'never closed'}${h ? `, sound ${h.on ? `rms ${h.rms}` : 'OFF'}` : ''}. fine`);
   return { id, steps: steps.length, clicks: b.clicks - c0, reloaded: again, seconds: Math.round(s.time - from) };
 }
-/** The end of what is built: the closing card, and from there back to the cover. */
+/** The end of what is built: the closing card, and from there back to the cover. The whole game ends at the window; closed and opened again, it must still be there. */
 async function end(b) {
+  if (def.scenes === 'all' && !o.scenes) { await b.step(6); await b.shot('the-window'); if (errors(b).length) throw new Stuck(`the console says ${errors(b)[0].slice(0, 300)}`); await tries('opening the page again after the ending', () => reload(b)); await b.step(4); await b.shot('the-window-again'); if (errors(b).length) throw new Stuck(`after opening it again the console says ${errors(b)[0].slice(0, 300)}`); return; }
   for (let t = 0; t < 30 && (await b.st()).locked.includes('scene'); t++) await b.step(0.5);
   await b.shot('closing-card'); await tries('the closing card did not come after the last step (g.next() at the way out?)', () => b.dom('option:cover', 30));
   for (let t = 0; !(await b.st()).locked.includes('title'); t++) { if (t > 60) throw new Stuck('the cover did not come back after the closing card'); await b.step(0.5); }
@@ -86,7 +91,7 @@ for (let run = 1; run <= runs; run++) {
     }
   }
   clicks += b.clicks; r.clicks = clicks; r.seconds = Math.round((Date.now() - t0) / 1000);
-  if (r.ok) say(`run ${run}  from the cover to the closing card and back to the cover, ${clicks} ${o.dry ? 'clicks' : 'real clicks'}, ${r.seconds} s. FINE`);
+  if (r.ok) say(`run ${run}  from the cover to ${def.scenes === 'all' && !o.scenes ? 'the window' : 'the closing card and back to the cover'}, ${clicks} ${o.dry ? 'clicks' : 'real clicks'}, ${r.seconds} s. FINE`);
   if (r.ok && o.ledger && run === runs) { const { load } = await import('../test/_load.mjs'); result.ledger = await ledger(b, (await load('src/game/sets.ts')).guessTries, (t) => console.log(t)); }
   await b.close(); if (!r.ok) break;
 }

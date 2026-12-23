@@ -6,7 +6,9 @@ import type { Gift } from './gift';
 
 /** The loading picture is thrown away once the game runs; keep its markup for the copy. */
 const WAIT = typeof document === 'undefined' ? '' : (document.getElementById('wait')?.outerHTML ?? '');
-const HEAD = typeof document === 'undefined' ? [] : [...document.head.childNodes];
+/** Only what is ours: nothing that a viewer around the page or an add-on of the browser has put into the head. */
+const OURS = 'meta[charset],meta[name],meta[property],title,link[rel="icon"],style:not([class]):not([id])';
+const HEAD = typeof document === 'undefined' ? [] : [...(document.head?.childNodes ?? [])].filter((n) => (n instanceof Element ? n.matches(OURS) : n.nodeType === Node.TEXT_NODE && !n.textContent?.trim()));
 
 export function giftJson(g: Gift): string {
   const { set: _set, ...rest } = g;
@@ -20,7 +22,16 @@ export function personalFile(g: Gift): string {
 }
 /** Inside another page (a preview, a sandbox) the browser will not hand out files. */
 export const canGiveFile = (): boolean => { try { return window.self === window.top; } catch { return false; } };
-export function giveFile(g: Gift, name = 'Kotonoha.html'): void {
-  const a = document.createElement('a'), url = URL.createObjectURL(new Blob([personalFile(g)], { type: 'text/html;charset=utf-8' }));
-  a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+type Hands = { save(o: { filename: string; data: string | Blob }): Promise<unknown> };
+let hands: Promise<Hands | null> | null = null;
+/** Claude's viewer hands out files for the page that lies in it, if the page was given that right; it asks the person first. Ask early: the answer takes a while. */
+export function viewerHands(): Promise<Hands | null> {
+  const c = (globalThis as unknown as { claude?: { use?(name: string): Promise<Hands | null> } }).claude; if (!c?.use) return Promise.resolve(null);
+  return (hands ??= Promise.race([c.use('downloads').catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 20000))]));
 }
+/** A file for whoever sits in front of the page: the way of the browser, or through the viewer around the page. false = nobody takes it here. */
+export async function handOut(name: string, data: string | Blob, type = 'text/html;charset=utf-8'): Promise<boolean> {
+  if (canGiveFile()) { const a = document.createElement('a'), url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); return true; }
+  try { const v = await viewerHands(); if (!v) return false; await v.save({ filename: name, data }); return true; } catch { return false; }
+}
+export const giveFile = (g: Gift, name = 'Kotonoha.html'): Promise<boolean> => handOut(name, personalFile(g));

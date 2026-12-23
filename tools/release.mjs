@@ -18,6 +18,9 @@ import { args, ear, heard, open } from './chrome.mjs';
 import { build, root } from './build.mjs';
 
 const o = args(), OUT = '/home/claude/releases', me = fileURLToPath(import.meta.url);
+/** Every place of the climb, in the order of src/game/climb.ts. */
+const CLIMB = [...fs.readFileSync(path.join(root, 'src/game/climb.ts'), 'utf8').matchAll(/^\s*P\('(\w+)'/gm)].map((m) => m[1]);
+const placesOf = (def) => (def.scenes === 'all' ? CLIMB : def.scenes);
 const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' }).trim();
 const now = () => execFileSync('date', { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' } }).trim();
 const day = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Prague', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
@@ -108,13 +111,13 @@ async function check(file, scenes, dir) {
 const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 
 // ───────────────────────────────────────────────────────────────── main
-if (o.evidence) evidence(path.resolve(String(o.evidence)), JSON.parse(fs.readFileSync(path.join(root, 'tools/releases.json'), 'utf8'))[String(o.release ?? 'partial-1')].scenes);
+if (o.evidence) evidence(path.resolve(String(o.evidence)), placesOf(JSON.parse(fs.readFileSync(path.join(root, 'tools/releases.json'), 'utf8'))[String(o.release ?? 'partial-1')]));
 else if (o.check) {
   if (slot()) { const f = path.resolve(String(o.check)), rows = await check(f, o.scenes ? String(o.scenes).split(',') : null, null); console.log(`sha256 ${sha(f)}`); process.exit(rows.every((r) => r[1]) ? 0 : 1); }
 } else {
   const name = o._[0], all = JSON.parse(fs.readFileSync(path.join(root, 'tools/releases.json'), 'utf8')), def = all[name];
   if (!def) { console.error(`which release? ${Object.keys(all).join(', ')}`); process.exit(2); }
-  const scenes = o.scenes ? String(o.scenes).split(',') : def.scenes, draft = !!o.draft;
+  const scenes = o.scenes ? String(o.scenes).split(',') : placesOf(def), whole = def.scenes === 'all' && !o.scenes, draft = !!o.draft;
   if (!draft && !process.env.KOTONOHA_SLOT) {
     if (git('status', '--porcelain')) { console.error('commit first: a release is made from a clean tree'); process.exit(1); }
     if (spawnSync('git', ['-C', root, 'merge-base', '--is-ancestor', 'HEAD', 'main']).status) { console.error('this tree has commits that are not on main: land first'); process.exit(1); }
@@ -124,7 +127,7 @@ else if (o.check) {
   const file = path.join(root, 'dist', `${name}.html`), made = process.env.KOTONOHA_SLOT ? { out: file } : await build({ out: file, scenes, release }); // built once, before the wait
   if (slot()) {
     const dir = path.join(OUT, name); fs.mkdirSync(dir, { recursive: true });
-    const rows = await check(made.out, scenes, dir), ok = rows.every((r) => r[1]);
+    const rows = await check(made.out, whole ? null : scenes, dir), ok = rows.every((r) => r[1]); // the whole game has a real ending, no closing card
     if (draft || !ok) { console.log(ok ? `draft holds together: ${made.out}` : `NOT a candidate`); process.exit(ok ? 0 : 1); }
     const n = 1 + Math.max(0, ...fs.readdirSync(OUT).map((f) => Number(new RegExp(`^kotonoha-${name}-rc(\\d+)\\.html$`).exec(f)?.[1] ?? 0))), final = path.join(OUT, `kotonoha-${name}-rc${n}.html`);
     fs.copyFileSync(made.out, final); const hash = sha(final);
@@ -159,7 +162,6 @@ function evidence(file, scenes) {
 }
 /** docs/GATE.md §6, with everything filled in that a machine knows. The rest is marked with ▢. */
 function request(file, hash, def, scenes, rows, n) {
-  const PLACES = ['prologue', 'a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1', 'a2s2', 'a2s3', 'a2s4', 'a3s1', 'a3s2', 'a3s3', 'a3s4', 'a4s1', 'a4s2', 'a4s3', 'a4s4'];
   const last = git('log', '-1', '--format=%h %ad', '--date=iso'), prev = path.join(OUT, `${path.basename(file).replace(/-rc\d+\.html$/, '')}-rc${n - 1}.commit`);
   fs.writeFileSync(file.replace(/\.html$/, '.commit'), git('rev-parse', 'HEAD'));
   const since = fs.existsSync(prev) ? git('log', '--oneline', `${fs.readFileSync(prev, 'utf8').trim()}..HEAD`) : 'first request';
@@ -172,7 +174,7 @@ message to the user (exact text):
 
 scope ledger (§4):
 in: ${scenes.join(', ')}
-missing: ${PLACES.filter((p) => !scenes.includes(p)).join(', ')}
+missing: ${CLIMB.filter((p) => !scenes.includes(p)).join(', ') || 'nothing'}
 replaced: see GATE-LOG entry 2
 
 known problems:

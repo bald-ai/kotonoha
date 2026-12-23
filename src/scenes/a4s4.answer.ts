@@ -10,6 +10,7 @@ import { audio } from '../audio/index.ts';
 import type { SceneCtx } from '../core/scene';
 import { str } from '../game/strings';
 import { onKeys } from '../ui/desk';
+import { handOut } from '../ui/copy';
 import { button, el, svg } from '../ui/dom';
 import { inkGlyph } from '../ui/brush';
 import { BrushPad, drawNote } from '../ui/pad';
@@ -59,6 +60,6 @@ export class AnswerSheet {
   /** Her sheet as a picture, on her own machine. Nothing is sent anywhere. */
   private keep(): void {
     const c = document.createElement('canvas'), W = 2050; c.width = W; c.height = Math.round(W / SHEET_RATIO); const g = c.getContext('2d')!; g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, c.width, c.height); drawNote(g, this.strokes, W * 0.016, W * 0.012, W * 0.968, { weight: 0.013 });
-    c.toBlob((b) => { if (!b) return; const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = 'answer.png'; a.click(); this.ctx.app.script.after(5, () => URL.revokeObjectURL(u)); }, 'image/png');
+    c.toBlob((b) => { if (b) void handOut('answer.png', b); }, 'image/png');
   }
 }
