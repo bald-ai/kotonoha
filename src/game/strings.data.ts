@@ -11,6 +11,7 @@ export const STRINGS = {
   "pro.7": "Well.",
   "pro.8": "The words are gone. So is the letter.",
   "pro.9": "You still have your scarf. It is too long for one person.",
+  "pro.light": "One window is still lit.",
   "pro.10": "The wind went up the mountain. So do you.",
   "act1.name": "The Stone Folk",
   "act1.line": "They write what they see. They are in no hurry.",

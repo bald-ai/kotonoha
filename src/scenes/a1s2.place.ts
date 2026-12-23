@@ -28,6 +28,8 @@ export interface Place {
   tips: [Mesh, Mesh];
   /** The old basin runs again. */
   basin: Mesh;
+  /** What the cat lies on: the end of a leaf hangs over the edge of its stone, and on it the feet of a sign. */
+  under: Mesh;
   /** Where 水 goes when it is given back. */
   ring: Mesh; spill: Mesh;
 }
@@ -231,6 +233,16 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   { const a: V3 = [16.8, 0.04, -7.8], b: V3 = [16.2, 2.5, -8.75]; t.rod(a, b, 0.045, { sides: 6, color: P.wood, kind: 'wood', line: 'thin' }); t.beam([15.6, 2.5, -8.75], [16.8, 2.56, -8.75], 0.1, 0.12, { color: P.woodDeep, kind: 'wood', line: 'thin' }); for (let i = 0; i < 6; i++) t.beam([15.68 + i * 0.21, 2.5, -8.75], [15.68 + i * 0.21, 2.74, -8.68], 0.04, 0.04, { color: P.woodDeep, kind: 'wood', line: 'thin' }); }
   ctx.add(t);
 
+  // the leaf under the cat: flat on the stone, over its edge and down, and the lower end of the sign on it shows
+  const lg2 = ctx.geo(23), ex = AT.cat[0] + 0.34, ez = AT.cat[2] + 0.77, flat = 0.62, down = (s: number, out: number): V2 => (s < flat ? [0.632 + out, ez - (flat - s)] : [0.632 - (s - flat), ez + 0.015 + out + 0.05 * Math.sin((s - flat) * 5)]);
+  const halfW = (v: number): number => 0.42 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * Math.pow(v, 1.25))), 0.75);
+  lg2.sheet(8, 16, (u, v) => { const [y, z] = down(v * 1.08, 0), q = u * 2 - 1; return [ex + q * halfW(v), y - 0.02 * q * q, z]; }, { color: '#f6e9c4', kind: 'paper', line: 'normal', double: true });
+  const stroke = (pts: readonly V2[], r: number): void => { lg2.tube(pts.map(([x, s]) => { const [y, z] = down(s, 0.014); return [ex + x, y, z] as V3; }), (v) => r * (1 - 0.45 * v), { sides: 5, color: INK.sumi, kind: 'matte', line: 'thin' }); };
+  // 月 from below: its two feet, and the lower of the two lines between them. Many points where the leaf bends, so that the ink bends with it
+  const bend = [0.56, 0.60, 0.615, 0.625, 0.645, 0.68];
+  stroke([[-0.12, 0.30], [-0.122, 0.45], ...bend.map((q): V2 => [-0.124 - (q - 0.56) * 0.1, q]), [-0.15, 0.74], [-0.195, 0.84]], 0.026); stroke([[0.15, 0.30], [0.15, 0.45], ...bend.map((q): V2 => [0.15, q]), [0.15, 0.75], [0.145, 0.83], [0.09, 0.795]], 0.028); stroke([[-0.115, 0.700], [0.14, 0.695]], 0.016);
+  const under = ctx.prop(lg2, { shadow: false });
+
   const cg = ctx.geo(13);
   cg.lathe([[0, 0], [0.24, 0], [0.27, 0.05], [0.3, 0.12], [0.42, 0.42], [0.46, 0.72], [0.40, 0.74], [0.35, 0.5], [0, 0.42]], { sides: 18, crease: 40, color: P.azuritePale, kind: 'stone', word: W.water, line: 'bold' });
   const cup = ctx.prop(cg); cup.position.set(AT.cup[0], TERRACE + 0.18, AT.cup[2]);
@@ -265,7 +277,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
 
   await plants(ctx);
   ink.mesh(ctx);
-  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], stones, tips, basin, cup, bowl, flames, water, ring, spill };
+  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], stones, tips, basin, under, cup, bowl, flames, water, ring, spill };
 }
 
 /** 銀杏: level boughs, fans of gold. The moon stands behind its left hand. */

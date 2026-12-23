@@ -67,7 +67,9 @@ export default defineScene({
       ctx.nav.area([[8.9, 11.5], [19, 11.5], [19, -0.8], [17.6, -2.4], [13.2, -2.8], [12.2, -5], [10.2, -6], [9.5, -2], [8.75, 2]], ground),
       ctx.nav.path(made.steps.nav, made.steps.width), ctx.nav.area([[13.4, -4.1], [19.8, -3.2], [19.8, -8.8], [13.2, -9]], 2),
     ];
-    ctx.nav.area([[-20.5, 12.6], [-5.1, 12.6], [-5.1, -10.4], [-20.5, -10.4]], ground);
+    // the glade, without its lower left corner: there she would stand outside the picture or under the two buttons. The strip she comes in by closes behind her
+    ctx.nav.area([[-15.8, 11.6], [-5.1, 12.6], [-5.1, -10.4], [-20.5, -10.4], [-20.5, 0], [-19.3, 5], [-17.3, 8.2]], ground);
+    const come = ctx.nav.area([[-19.3, 10.9], [-15.2, 10.1], [-15.2, 7.9], [-19.3, 9.1]], ground); ctx.zone([[-15.6, 12.6], [-5, 12.6], [-5, -10.4], [-15.6, -10.4]], { enter: () => { come.on = false; } });
     for (const b of made.block) ctx.nav.block(b);
     for (const [x, z, r] of [[-20.2, 0.6, 0.9], [AT.smallA[0], AT.smallA[2], 1.25], [-13.2, 3.8, 0.5], [-4.2, 10.3, 0.75], [AT.tree[0], AT.tree[2], 0.6], [AT.mile3[0], AT.mile3[2], 0.3], [10.4, 6.6, 0.8], [-4.0, -2.3, 0.75], [-1.75, -1.2, 1.35], [-3.4, -5.0, 0.9]] as const) ctx.nav.block({ x, z, r });
 
@@ -76,7 +78,7 @@ export default defineScene({
     beetle.nav = null; heron.nav = null;
     const pb = ctx.geo(60); pb.ico(0.07, 2, { color: '#efe8d8', kind: 'stone', word: W.yama, line: 'normal' }).scale(1.15, 0.75, 1); const pebble = ctx.prop(pb, { shadow: 'live' }); pebble.visible = false;
     here.set(ctx, new Trailhead(ctx, { beetle, heron, blank: blank(ctx, turf), hush: hush(ctx), ring: ring(ctx), drops: drops(ctx), tree: wood, root: bridgeRoot, falls: water, foam: white, leaf: eatenLeaf(ctx), west, east, pebble, three: made.pebbles[2] }));
-    const t = here.get(ctx)!;
+    const t = here.get(ctx)!; if (ctx.app.params.manual) (globalThis as Record<string, unknown>).__trail = t;       // for film scripts
 
     pineCone(ctx, g); koi(ctx, g, (at, o) => t.p.drops.at(at, o));
 
@@ -96,15 +98,18 @@ export default defineScene({
     if (!ctx.named('山') && !st) ctx.cam.cut('west');
     await ctx.wait(0);                                     // the game puts her back where she stood first
     if (!st && t.valley.done && !t.g.is('whole')) { await t.again(); return; }
-    if (st === 'colour' || t.valley.done) { t.settle('end'); t.g.fox.follow(); if (st === 'colour') ctx.reveal.all(true); return; }
+    if (st === 'colour' || t.valley.done) { t.settle('end'); walkIn(ctx); t.g.fox.follow(); if (st === 'colour') ctx.reveal.all(true); return; }
     if (st === 'ink') { t.settle('free'); ctx.reveal.all(false); return; }
-    if (ctx.named('山')) { ctx.reveal.set(0, 0.6); t.settle('free'); t.g.fox.show([AT.lookA[0] + 1.2, 0, AT.lookA[2] + 0.5], -1); if (t.g.is('relief')) t.g.fox.follow(); else await t.relief(); return; }
-    if (t.g.is('met')) { t.settle('leaf'); ctx.cam.cut('west'); t.g.fox.show([AT.lookA[0] + 1.2, 0, AT.lookA[2] + 0.5], -1); return; }
+    if (ctx.named('山')) { ctx.reveal.set(0, 0.6); t.settle('free'); walkIn(ctx); t.g.fox.show([AT.lookA[0] + 1.2, 0, AT.lookA[2] + 0.5], -1); if (t.g.is('relief')) t.g.fox.follow(); else await t.relief(); return; }
+    if (t.g.is('met')) { t.settle('leaf'); ctx.cam.cut('west'); walkIn(ctx); t.g.fox.show([AT.lookA[0] + 1.2, 0, AT.lookA[2] + 0.5], -1); return; }
     await t.arrive();
   },
 });
 
-/** 一, 二, 三: one pebble, two, three. Passing the second one makes the first two clear, the third explains itself. Touched, the pebbles hop: tok, tok. */
+/** Back in a place she knows she comes in from the edge again, and the edge is no place to stand. */
+function walkIn(ctx: SceneCtx): void { const p = ctx.player.pos; if (p.x < -15.6 && Math.hypot(p.x - AT.spawn[0], p.z - AT.spawn[2]) < 1) void ctx.player.walkTo([-13.6, 8.7]); }
+
+/** 一, 二, 三: one pebble, two, three. Touched, the pebbles hop: tok, tok. */
 function miles(ctx: SceneCtx, g: Stage, stones: Mesh[][]): void {
   const at = [AT.mile1, AT.mile2, AT.mile3], sign = ['一', '二', '三'], top = (i: number): V3 => [at[i][0], ground(at[i][0], at[i][2]) + 1.5, at[i][2]];
   const hop = async (i: number): Promise<void> => { for (const [k, m] of stones[i].entries()) { audio.sfx('pebbles', { pitch: k * 4 }); const y = m.position.y; await ctx.tween(0.26, (t) => { m.position.y = y + Math.sin(t * Math.PI) * 0.16; m.rotation.y = t * 2.4 + k; }, (t) => t); m.position.y = y; } };
@@ -115,8 +120,14 @@ function miles(ctx: SceneCtx, g: Stage, stones: Mesh[][]): void {
   };
   at.forEach((p, i) => ctx.interact({ id: `mile${i + 1}`, at: [p[0], ground(p[0], p[2]) + 0.6, p[2]], r: 0.55, near: 1.35, label: 'A milestone', priority: -0.3, when: () => g.is('met') && g.looking === null && !(i === 2 && g.is('whole')), use: async () => { await hop(i); if (ctx.named('山')) void know(i === 2 ? [2] : [0, 1]); } }));
   const near = (x: number, z: number, r: number): V2[] => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
-  ctx.zone(near(AT.mile2[0], AT.mile2[2], 1.7), { enter: () => { if (ctx.named('山')) void know([0, 1]); } });
-  ctx.zone(near(AT.mile3[0], AT.mile3[2], 1.9), { enter: () => { void know([2]); } });
+  // Who walks past hears them: tok, tok. They say what they are to somebody who stops beside them, or touches them. To see it by herself first is half of the fun.
+  const stay = (i: number, r: number, list: number[]) => ctx.zone(near(at[i][0], at[i][2], r), { enter: async () => {
+    if (!ctx.named('山') || g.is(`mile${list[list.length - 1]}`)) return;
+    if (i < 2) void hop(i);
+    for (let t = 0; t < 1.6; t += 0.2) { await ctx.wait(0.2); const p = ctx.player; if (ctx.gone || Math.hypot(p.pos.x - at[i][0], p.pos.z - at[i][2]) > r + 1) return; if (p.walking || ctx.app.input.locked) t = 0; }
+    void know(list);
+  } });
+  stay(1, 1.7, [0, 1]); stay(2, 1.9, [2]);
 }
 
 /** The old pine answers when somebody knocks. */

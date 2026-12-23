@@ -45,8 +45,11 @@ export const SAND = { x: 0, z: 4.9, rx: 11.4, rz: 6 } as const;
 /** 0 in the middle of the sand, 1 on its rim, more outside. */
 export const rim = (x: number, z: number): number => Math.sqrt(((x - SAND.x) / SAND.rx) ** 2 + ((z - SAND.z) / SAND.rz) ** 2);
 
+/** Where she comes in, along the stones. Open only until she is there: further out she would stand outside the picture, or under the two buttons at its lower left. */
+export const ENTRY: readonly V3[] = [[-15.6, 0, 9.4], [-12.8, 0, 8.4], [-9.6, 0, 7.6]];
+/** The yard is what the wide picture shows, with a nook in front of the basin and of the great lantern. */
 export const WALK: Record<'yard' | 'terrace' | 'passage', readonly V2[]> = {
-  yard: [[-19, 12.6], [19, 12.6], [19, BACK + 6], [-19, BACK + 6]],
+  yard: [[-8.4, 10.3], [11.7, 10.3], [12.6, 7.4], [13.9, 4], [15.4, 0], [16.8, BACK + 6], [13.2, BACK + 6], [13.2, BACK + 4.4], [10.9, BACK + 4.4], [10.9, BACK + 6], [-10.8, BACK + 6], [-10.8, BACK + 4.4], [-13.4, BACK + 4.4], [-13.4, BACK + 6], [-16.6, BACK + 6], [-15.2, 0], [-14.3, 3.2], [-14.1, 5.2], [-10, 5.7], [-9.3, 8]],
   terrace: [[-9.4, BACK + 3.5], [9.4, BACK + 3.5], [9.4, BACK + 0.6], [-9.4, BACK + 0.6]],
   passage: [[-1.4, BACK + 0.7], [1.4, BACK + 0.7], [1.4, BACK - 4], [-1.4, BACK - 4]],
 };

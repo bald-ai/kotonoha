@@ -268,6 +268,7 @@ pro.6 | There is a fold in the middle. It stays shut.   # if she touches the fol
 pro.7 | Well.   # white, silence, two seconds after the last colour has gone
 pro.8 | The words are gone. So is the letter.
 pro.9 | You still have your scarf. It is too long for one person.   # the wind pulls it uphill like a flag
+pro.light | One window is still lit.   # she goes for the mountain before she has asked at the house
 pro.10 | The wind went up the mountain. So do you.   # control starts here
 ```
 

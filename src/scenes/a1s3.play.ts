@@ -134,7 +134,7 @@ export class Play {
     if (is.mori) { if (!this.up) return p.y > 1.4 ? 'deep' : 'walk'; return p.z < -9.5 ? 'top' : 'canopy'; }
     if (this.wide > 0) return 'main';
     if (p.y > 1.4) return this.ctx.named('休火山') && len2(p.x - AT.lift[0], p.z - AT.lift[2]) < 0.9 ? 'main' : 'hill';
-    return !is.rest && Math.abs(p.x - 1.4) < 5.2 && p.z < 7.2 ? 'guard' : 'walk';
+    return !is.rest && p.x > -2.6 && p.x < 6.6 && p.z < 5.9 ? 'guard' : 'walk';      // further out the picture of the two would cut her off
   }
   /** Back to it after a scene. */
   private async home(seconds = 1.6): Promise<void> { this.wantShot = this.where(); await this.ctx.cam.play(this.wantShot, seconds); }

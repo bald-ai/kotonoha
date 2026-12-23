@@ -36,7 +36,7 @@ export class Pin {
       const w = this.w, h = this.h, foot = s.height - Math.max(k, all.foot * rem) - h;
       x = Math.max(k, Math.min(s.width - w - k, x)); y = Math.max(k, Math.min(foot, y));
       if (all.marks) { // notebook and bag at the lower left, the rest mark at the upper right
-        if (x < 11.6 * rem && y + h > s.height - 6.4 * rem) y = s.height - 6.4 * rem - h;
+        if (all.close) { if (x < 13.6 * rem && y < 5.4 * rem) y = 5.4 * rem; } else if (x < 11.6 * rem && y + h > s.height - 6.4 * rem) y = s.height - 6.4 * rem - h;
         if (x + w > s.width - 5.4 * rem && y < 5.2 * rem) y = 5.2 * rem;
       }
       for (let j = 0; j < i; j++) { // what was there first stays; the newer one goes above it, or below when there is no room
@@ -54,6 +54,7 @@ export class Pins {
   readonly list: Pin[] = [];
   /** How much of the lower edge is taken (narrator, fan, sentence strip), in rem: pins stay above it. */ foot = 0;
   /** The three marks are on the picture. */ marks = false;
+  /** A close view: they stand at the upper left. */ close = false;
   private readonly sizes: ResizeObserver | null;
   private rem = 16;
   constructor(private readonly stage: Stage, private readonly layer: HTMLElement) {

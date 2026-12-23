@@ -300,7 +300,7 @@ export class Trailhead {
     await ctx.cam.play('play', 2.0);
     f.follow(); g.mark('relief');
     g.goal('Three signs, three blank tags. And no way across.');
-    g.nudge('nud.tag', { until: () => this.valley.tags.some((t) => t.current()), after: 5 });
+    g.nudge('nud.tag', { until: () => this.valley.tags.some((t) => t.current()) || g.looking !== null, after: 5, seconds: 9 });
   }
 
   /** The envelope, once more. He turns it over twice and gives it back upside down. */
@@ -488,6 +488,8 @@ export class Trailhead {
     const at: V3 = [STAMP.dai[0], ground(STAMP.dai[0], STAMP.dai[2]) + 0.01, STAMP.dai[2]];
     small.lookAt(null); small.side = -1;
     await ctx.cutscene(async () => {
+      // beside him, not behind his stone
+      const seat: [number, number] = [12.15, 4.9]; if (Math.hypot(her.pos.x - seat[0], her.pos.z - seat[1]) > 0.5) void her.walkTo(seat, { speed: 2.4 }).then(() => her.turnTo([AT.mile3[0], AT.mile3[2]]));
       her.lookAt(small); void ctx.cam.play('big', 1.7);
       await ctx.wait(1.0);
       void small.play('大', { times: 3 }); audio.sfx('say', { who: 'stone', pitch: -4 });

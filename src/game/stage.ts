@@ -66,6 +66,8 @@ export interface Target {
   /** The puzzle it belongs to is solved. */
   readonly over?: boolean;
   active(): boolean;
+  /** Busy for a moment only: a leaf waits in front of it. */
+  soon?(): boolean;
   /** What is written on it now. */
   text(): string;
   /** Id of the leaf that is here. */
@@ -286,11 +288,11 @@ export class Stage {
       game.hold(null);
       return !!this.looking;
     }
-    // A close view, and a click on nothing in particular. There is one thing to do here: which leaf? When it is done, or there never was one, she steps back.
+    // A close view, and a click on nothing in particular. There is one thing to do here: which leaf? When one hangs already, when it is done, or when there never was anything to do, she steps back (another leaf: a click on the tag).
     // The edges always lead out, like the mark. (Where her head follows the pointer, a click in the middle belongs to looking.)
     if (this.looking && !i) {
       const w = this.ctx.app.width, l = this.looking;
-      if (x < w * 0.07 || x > w * 0.93) void l.leave(); else if (asked) return true; else if (view?.active()) void this.choose(view); else if (!l.def.update) void l.leave();
+      if (x < w * 0.07 || x > w * 0.93) void l.leave(); else if (asked) return true; else if (view?.active() && !view.current()) void this.choose(view); else if (!l.def.update) void l.leave();
       return true;
     }
     return false;
@@ -315,7 +317,7 @@ export class Stage {
     this.asking++; this.ladder.busy();
     try {
       const a = await game.ui.chooseLeaf({ leaves, at: t, ...(current ? { current } : {}), purpose: t.purpose });
-      if (!a || !t.active()) return;
+      if (!a || !(t.active() || t.soon?.())) return;
       if ('takeBack' in a) { t.back?.(); audio.sfx('unhang'); return; }
       await this.bring(t, a.leaf);
     } finally { this.asking--; }
@@ -332,13 +334,14 @@ export class Stage {
   /** The leaf flies from her hand to the target. */
   async bring(t: Target, item: string): Promise<void> { this.flying++; try { await this.carry(t, item); } finally { this.flying--; } }
   private async carry(t: Target, item: string): Promise<void> {
-    if (!t.active()) return;
+    if (!t.active() && !t.soon?.()) return;
     this.approach(t); this.ladder.busy();
     game.quiet(t.id); game.bag.look(item);
     const s = this.sheets.add({ at: this.hand(), glyph: game.bag.glyph(item), size: 0.16 }), k = this.front(t.knot()), d = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z);
     audio.sfx('flutter');
     fx?.trail(s, { kind: this.ctx.reveal.strength(0) > 0.5 ? 'leaf' : 'ink', every: Math.max(0.2, d / 14) });
     await s.fly(k, Math.min(1.1, 0.45 + d * 0.05), { size: t.size, cord: t.cord });
+    while (!t.active() && t.soon?.() && !this.ctx.gone) await this.ctx.wait(0.2);
     if (!t.active()) { await this.home(s); return; }
     await t.take(item, s);
     this.progress();
@@ -377,13 +380,13 @@ export class Stage {
   /** A line of the narrator (docs/STORY.md). Shown once, one after another, never in the way. */
   tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number } = {}): Promise<void> { return game.tell(id, o); }
   /** First-time help with a small drawing; gone as soon as `until` is true. Not shown when it already is. */
-  nudge(id: StrId, o: { draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint'; at?: Where; until: () => boolean; after?: number }): void {
+  nudge(id: StrId, o: { draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint'; at?: Where; until: () => boolean; after?: number; /** At most this long: for a remark that teaches nothing. */ seconds?: number }): void {
     if (store.is(`nud.${id}`)) return;
     void (async () => {
       await this.ctx.opened; await this.ctx.wait(o.after ?? 1.5);
       if (o.until()) { store.set(`nud.${id}`); return; }
       game.ui.nudge({ text: str(id), ...(o.draw ? { draw: o.draw } : {}), ...(o.at ? { at: o.at } : {}) });
-      await this.ctx.until(o.until);
+      const end = this.ctx.time + (o.seconds ?? Infinity); await this.ctx.until(() => o.until() || this.ctx.time > end);
       store.set(`nud.${id}`); game.ui.nudge(null);
     })();
   }

@@ -26,7 +26,8 @@ export const SHOTS = {
   walk: { ...lens, look: [-1.6, 2.5, 2.4], pitch: 15, frame: [19.2, 10.8], follow: 0.8, dead: [0.2, 0.25], limit: [-6.4, 1.6, 3.6, 5] },
   /** High enough that his head stays in front of the pale wall and the looking stone does not sit on it like a hat. */
   guard: { ...lens, look: [2.1, 2.7, 3], pitch: 17, frame: [15.2, 8.55], parallax: 0.6 },
-  hill: { ...lens, look: [0, 5.1, -5.4], pitch: 15, frame: [20.4, 11.5], parallax: 0.7 },
+  /** The terrace. It slides along when she walks to one of its ends, or she would stand outside the picture. (She is 2.4 m up; the camera adds 0.8 of that by itself.) */
+  hill: { ...lens, look: [0, 3.18, -5.4], pitch: 15, frame: [20.4, 11.5], follow: 1, dead: [0.5, 9], limit: [-3, -5.4, 3.4, -5.4], parallax: 0.7 },
   canopy: { fov: 24, yaw: 16, look: [0.4, 11.0, -6], pitch: 5.5, frame: [25, 14.1] },
   /** The ride up: close to her, trunks rushing down past the lens. The camera rises 0.8 of her height, so this one looks low on paper. */
   ride: { fov: 30, yaw: 9, look: [0.2, 2.2, -2.4], pitch: 7, frame: [14, 7.9], follow: 1, dead: [1, 1] },
@@ -48,7 +49,7 @@ export const LAND = {
 } as const satisfies Record<string, readonly V2[]>;
 /** Where feet may go. Only what the camera likes to show: small floors are found faster, too. */
 export const FEET = {
-  low: [[-10.0, 3.0], [-8.4, 2.4], [-6.9, 1.0], [-4.2, 1.2], [-1.9, 0.9], [1.9, 0.9], [4.6, 1.3], [7.4, 0.9], [10.4, 1.7], [12.4, 3.4], [12.2, 7.4], [9.4, 9.0], [-6.2, 9.0], [-9.6, 8.0], [-10.4, 5.4]],
+  low: [[-10.0, 3.0], [-8.4, 2.4], [-6.9, 1.0], [-4.2, 1.2], [-1.9, 0.9], [1.9, 0.9], [4.6, 1.3], [7.4, 0.9], [10.4, 1.7], [11.6, 3.2], [11.0, 5.6], [10.3, 7.6], [9.4, 9.0], [-6.2, 9.0], [-9.6, 8.0], [-10.4, 5.4]],
   upper: [[-8.6, 0.2], [-6.8, -0.5], [-4.2, -0.2], [-1.9, -0.5], [1.9, -0.4], [4.6, -0.1], [7.4, -0.5], [10.2, 0.2], [10.2, -5.6], [8.2, -8.4], [3.4, -8.2], [-3.4, -8.2], [-7.8, -7.8]],
   top: [[2.9, -13.7], [5.2, -12.9], [8.4, -13.2], [11.2, -12.4], [11.6, -17.5], [9.2, -22.4], [4.0, -22.6], [2.7, -18]],
 } as const satisfies Record<string, readonly V2[]>;

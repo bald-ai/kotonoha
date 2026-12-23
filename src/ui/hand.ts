@@ -53,7 +53,7 @@ export class Hand {
   /** The open bag, if it is open. */
   private bag: { fan: Fan; close(): void; table: HTMLElement; busy: boolean; tip: HTMLElement | null } | null = null;
   private readonly inHand = el('div', 'in-hand');
-  private follow = false; private px = 0; private py = 0; private lx = -1; private ly = -1;
+  private follow = false; private px = -999; private py = 0; private lx = -1; private ly = -1;
   constructor(private readonly desk: Desk, private readonly game: GamePort) {
     bus.on('walk:click', () => this.dismiss());
     bus.on('scene:leave', () => this.dismiss());
@@ -61,7 +61,9 @@ export class Hand {
     bus.on('book:changed', () => { this.bag?.fan.fill(this.game.leaves()); });
     bus.on('hover', (e) => { this.inHand.classList.toggle('lit', e.id !== null); });
     desk.play.append(this.inHand);
-    window.addEventListener('pointermove', (e) => { if (!this.follow) return; this.px = e.clientX; this.py = e.clientY; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
+    // where the pointer is, is known before a leaf is in the hand: a leaf that the place itself gives her must not start in the corner of the page
+    const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', at, { passive: true, capture: true });
+    window.addEventListener('pointermove', (e) => { at(e); if (!this.follow) return; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
     desk.stage.late.push(() => { if (this.follow && (Math.abs(this.px - this.lx) > 0.4 || Math.abs(this.py - this.ly) > 0.4)) { this.lx = this.px; this.ly = this.py; this.inHand.style.transform = `translate(${this.px.toFixed(0)}px,${this.py.toFixed(0)}px)`; } });
     onKeys((e) => { if (e.code !== 'Escape' || !this.game.held()) return false; this.putAway(); return true; });
   }
@@ -112,7 +114,7 @@ export class Hand {
     };
     fan.onDrag = (_id, x, y) => g.over(x, y) !== null;
     fan.onDrop = (id, x, y, on) => {
-      if (on && on !== id) { if (g.canJoin()) void this.join([id, on]); return true; }
+      if (on && on !== id) { if (g.canJoin()) void this.join([id, on]); else { fan.lean(id, on); d.sfx('flutter', { gain: 0.5 }); } return true; }
       if (g.drop(id, x, y)) { d.sfx('hang'); bag.close(); return true; }
       return false;
     };
@@ -294,6 +296,11 @@ class Fan {
   turn(by: number): void { const n = this.cells.length, f = Math.max(0, Math.min(n - this.room, this.first + by)); if (f !== this.first) { this.first = f; this.desk.sfx('leaf', { gain: 0.6 }); this.lay(); } }
   /** The leaf she has taken into her hand stands higher. */
   lift(id: string | null): void { for (const c of this.cells) c.b.classList.toggle('taken', c.leaf.id === id); }
+  /** Laid together too early: the two lean towards each other for a moment. */
+  lean(a: string, b: string): void {
+    const at = (id: string) => this.cells.findIndex((c) => c.leaf.id === id), i = at(a), j = at(b); if (i < 0 || j < 0) return;
+    for (const [n, s] of [[i, Math.sign(j - i)], [j, Math.sign(i - j)]] as const) { const e = this.cells[n].b; e.style.setProperty('--lx', `${s * 1.1}rem`); e.style.setProperty('--lr', `${s * 9}deg`); e.classList.remove('lean'); void e.offsetWidth; e.classList.add('lean'); setTimeout(() => e.classList.remove('lean'), 1000); }
+  }
   /** Give every leaf its place. Only when something changed; the page animates the way there. */
   private lay(): void {
     const n = Math.min(this.room, this.cells.length), mid = this.first + (n - 1) / 2, step = Math.min(this.size * 0.9, (this.desk.stage.width - rem() * 9) / Math.max(1, n));

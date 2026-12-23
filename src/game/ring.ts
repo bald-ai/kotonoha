@@ -66,6 +66,8 @@ export interface RingDef {
   label?: Where;
   only?: readonly string[];
   when?: () => boolean;
+  /** True while it is only busy for a moment: a leaf that is on its way waits in front of it instead of flying home. */
+  soon?: () => boolean;
   /** Radius in metres. Default 0.42. */
   r?: number;
   /** false: you draw the ring yourself. */
@@ -99,6 +101,7 @@ class Slot implements Target {
   /** The stem: half a leaf above the middle. */
   knot = (): V3 => { whereTo(this.at, tmp); return [tmp.x, tmp.y + this.size / 2, tmp.z + 0.03]; };
   active(): boolean { return this.ring.usable; }
+  soon(): boolean { return this.ring.busy || !!this.ring.def.soon?.(); }
   text(): string { return this.ring.hollows.save.in[this.n] ?? ''; }
   current(): string | null { return this.ring.hollows.save.in[this.n]; }
   take(item: string, s: Sheet): Promise<void> { return this.ring.put(this, game.bag.glyph(item) || item, s); }

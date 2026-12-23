@@ -156,8 +156,16 @@ export class Pair {
     audio.sfx('knock', { gain: 0.4 });
     if (full) { place.water.visible = true; await ctx.tween(0.35, (k) => place.water.scale.set(1, Math.max(0.05, ease.back(k)), 1)); }
   }
+  /** She lifts one edge of the empty cup and looks: there is nothing under it. */
+  async lift(): Promise<void> {
+    const c = this.place.cup; if (this.full || c.parent !== this.place.doors[0].parent) return;
+    const set = (a: number): void => { if (!this.full) { c.position.set(CUP[0] - 0.46 + 0.46 * Math.cos(a) - RIM * Math.sin(a), CUP[1] + 0.46 * Math.sin(a) + RIM * Math.cos(a), CUP[2]); c.rotation.z = Math.PI + a; } };
+    await this.ctx.tween(0.5, (k) => set(0.55 * k), ease.out); await this.ctx.wait(0.8); await this.ctx.tween(0.22, (k) => set(0.55 * (1 - k)), ease.in);
+    if (!this.full) { this.tilt(0); audio.sfx('knock', { pitch: 12, gain: 0.7 }); }
+  }
   private burning = 0;
   private fireJob = 0;
+  get lit(): boolean { return this.burning > 0.03; }
   /** 0 = out, 1 = as it burns all day, 0.6 = by night, once it has its name back. */
   async fire(to: number, seconds = 0): Promise<void> {
     const f = this.place.flames, a = this.burning, job = ++this.fireJob; f.visible = true;

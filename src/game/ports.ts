@@ -215,6 +215,8 @@ export interface UiPort {
   say(at: Anchor, line: SayLine): Said;
   /** The narrator, one line at a time; a new line replaces the old one. Resolves when it has faded. */
   narrate(text: string, o?: { hold?: number }): Promise<void>;
+  /** The narrator's line goes now: what it says is no longer true. */
+  hush(): void;
   nudge(n: Nudge | null): void;
   hover(c: HoverCard | null): void;
   label(l: WordLabel): void;
@@ -330,6 +332,7 @@ export class NullUi implements UiPort {
   dismiss(): void { /* nothing is open */ }
   say(_at: Anchor, _line: SayLine): Said { return { done: Promise.resolve(), close() { /* already gone */ } }; }
   narrate(_text: string): Promise<void> { return Promise.resolve(); }
+  hush(): void { /* nothing is said */ }
   nudge(_n: Nudge | null): void { /* nothing */ }
   hover(_c: HoverCard | null): void { /* nothing */ }
   label(_l: WordLabel): void { /* nothing */ }

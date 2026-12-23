@@ -19,7 +19,7 @@ import type { Shot } from '../core/camera';
 import { ease, type Ease } from '../core/ease';
 import { defineScene, type SceneCtx } from '../core/scene';
 import { store } from '../core/store';
-import { stage, type Stage } from '../game';
+import { game, stage, type Stage } from '../game';
 import { clamp, lerp, smoothstep, type V3 } from '../kit/geo';
 import { ENVELOPE, Hold, SHEET } from './prologue.hold';
 import { BARREL, COVER, DOOR, HANDS, HER, HOLD, LAMPS, LAST, LAST_LAMP, LIGHT_CH, MILESTONE, NEAR, NIGHT, PAGE, PANE, PITCH, SHOP, SHOT, SNOWMAN, SUMMIT, WHITE, buildStreet, ground, inHouse, type Street } from './prologue.set';
@@ -246,7 +246,7 @@ class Prologue {
   private async turn(): Promise<void> {
     if (this.up) return; this.up = 1; this.turns++; this.touched = this.ctx.time;
     const h = this.hold.at, from = h.page.r, to = from + Math.PI, y0 = h.left.y, y1 = this.turns % 2 ? 0.012 : GRIP[1]; audio.sfx('page', { pitch: 1 });
-    if (this.turns === 1) void this.ctx.wait(0.8).then(() => this.g.tell('pro.5', { hold: 2.8 }));
+    if (this.turns === 1) void this.ctx.wait(0.8).then(() => { if (this.turns === 1) void this.g.tell('pro.5', { hold: 2.8 }); }); else game.ui.hush();      // the right way up again: the line about upside down goes at once
     // Round it goes with a little too much swing; the hands let go, wait for it, take it again.
     await this.ctx.tween(1.05, (k) => {
       const t = clamp(k / 0.72, 0, 1), a = t * t * (3 - 2 * t), s = Math.sin(clamp(k / 0.80, 0, 1) * Math.PI), over = k > 0.72 ? 0.055 * Math.sin(((k - 0.72) / 0.28) * Math.PI) : 0;
@@ -301,7 +301,7 @@ class Prologue {
       await ctx.tween(0.4, (k) => { h.position.set(x - 0.10 * (1 - k), y - 0.13 * (1 - k) + 0.05 * Math.sin(k * Math.PI), z + 0.12 * (1 - k)); h.rotation.set(0.62 * (1 - k), 0, r + 0.12 * (1 - k)); }, ease.out); audio.sfx('tok', { gain: 0.4, pitch: 5 }); await ctx.wait(0.4); await this.her.play('nod');
     } });
     // The mountain can wait: there is still a light down here.
-    ctx.interact({ id: 'path', at: [1.7, 1.5, -5.2], r: 1.6, stand: [2.1, 1.6], when: busy, use: async () => { await this.her.play('look'); await this.her.play('shake'); this.look(st.windowAt); await ctx.wait(0.6); } });
+    ctx.interact({ id: 'path', at: [1.7, 1.5, -5.2], r: 1.6, stand: [1.05, 2.1], when: busy, use: async () => { await this.her.play('look'); await this.her.play('shake'); this.calls(); await ctx.wait(0.9); } });
     ctx.interact({ id: 'up', at: [1.4, 1.2, -4.6], r: 1.9, stand: [0.95, -4.9], when: () => this.now === 'leave', use: () => this.leave() });
     // Whoever points at the mountain or at one of its lanterns means "up there".
     for (const [i, p] of ([[SUMMIT[0], SUMMIT[1] - 7, SUMMIT[2] + 12, 13], [st.lights[4][0] - 1, st.lights[4][1], st.lights[4][2], 9], [st.lights[7][0] + 2.5, st.lights[7][1], st.lights[7][2], 7], [st.lights[10][0], st.lights[10][1], st.lights[10][2], 4]] as const).entries()) ctx.interact({ id: `far${i}`, at: [p[0], p[1], p[2]], r: p[3], stand: [0.95, -4.9], priority: -0.5, when: () => this.now === 'leave', use: () => this.leave() });
@@ -313,7 +313,7 @@ class Prologue {
     // Whoever goes for the mountain first: not with this letter in her hands. There is still a light.
     let no = false;
     ctx.zone([[-1.4, -2.7], [4.4, -2.7], [4.4, -7], [-1.4, -7]], { enter: () => {
-      if (no || this.now !== 'window') return; no = true; void ctx.cutscene(async () => { ctx.player.stop(); await this.her.play('shake'); await ctx.player.walkTo([0.9, -1.3], { speed: 1.7 }); this.look(st.windowAt); await ctx.wait(0.5); }).finally(() => { no = false; });
+      if (no || this.now !== 'window') return; no = true; void ctx.cutscene(async () => { ctx.player.stop(); await this.her.play('shake'); await ctx.player.walkTo([0.9, -1.3], { speed: 1.7 }); this.calls(); await ctx.wait(0.7); }).finally(() => { no = false; });
     } });
     // The window calls: it flickers, and after a while somebody moves behind it.
     let t = 0, seen = 0;
@@ -321,6 +321,9 @@ class Prologue {
     await ctx.until(() => this.now === 'dark');
     off();
   }
+  /** Not up there yet: the window flickers, somebody moves behind it, she looks, and the first time it is said. */
+  private calls(): void { this.called = true; this.look(this.st.windowAt); if (!this.told) { this.told = true; void this.g.tell('pro.light', { hold: 2.8 }); } }
+  private told = false;
   /** Somebody crosses the room. */
   private async pass(): Promise<void> { const f = this.st.glass.uFig.value; await this.ctx.tween(3.2, (k) => { if (this.now !== 'window') return; f.set(lerp(-0.35, 2.25, k), 0.60 + 0.02 * Math.abs(Math.sin(k * 16)), 1, 0.42 * Math.sin(k * Math.PI)); }, ease.linear); if (this.now === 'window') f.w = 0; }
   private async knock(heard = false): Promise<void> {
