@@ -102,7 +102,8 @@ export class PoolStones {
     await Promise.all(list.map(async (s, i) => { await this.ctx.wait(i * gap); each?.(i, s.sign, s.x, s.z); const y0 = s.y, cx = this.o.at[0], cz = this.o.at[2], x0 = s.x, z0 = s.z; s.float = 0.4; await this.ctx.tween(0.42, (k) => { const a = k * 1.1, dx = x0 - cx, dz = z0 - cz, c = Math.cos(a), n = Math.sin(a), w = 1 - k * 0.45; s.x = cx + (dx * c - dz * n) * w; s.z = cz + (dx * n + dz * c) * w; s.y = y0 - k * 0.30 * this.o.r; s.roll = k * 1.2; this.write(s); }, ease.in); s.free = true; s.float = 0; s.y = -99; s.s = 0; this.write(s); }));
   }
   /** All of them hop back to her. */
-  clear(): void { for (const s of this.row.splice(0)) this.off(s); this.rings(0); }
+  clear(to?: V3): void { let i = 0; for (const s of this.row.splice(0)) { if (to) void this.fly(s, to, i++ * 0.09); else this.off(s); } this.rings(0); }
+  private async fly(s: Stone, to: V3, late: number): Promise<void> { s.free = true; s.float = 0; await this.ctx.wait(late); const x0 = s.x, y0 = s.y, z0 = s.z, k0 = s.s; await this.ctx.tween(0.55, (k) => { if (!s.free) return; s.x = x0 + (to[0] - x0) * k; s.z = z0 + (to[2] - z0) * k; s.y = y0 + (to[1] - y0) * k + Math.sin(k * Math.PI) * 0.9; s.s = k0 * (1 - k * 0.6); s.roll = k * 7; this.write(s); }, ease.inOut); if (s.free) { s.y = -99; s.s = 0; this.write(s); } }
   /** Which floating stone is at this pixel? -1 = none. */
   at(px: number, py: number): number {
     const p = { x: 0, y: 0 }, cam = this.ctx.cam; let best = -1, d = 1e9;

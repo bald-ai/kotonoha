@@ -13,6 +13,7 @@ cut("from './worker-plugin.mjs'", `from ${JSON.stringify(path.join(root, 'tools/
 cut("const tBuilt = performance.now();", `const tBuilt = performance.now();
 const tick = async (sec) => { for (let i = 0, n = Math.round(sec * 30); i < n; i++) { soft('update', () => ctx.update(1 / 30)); for (let q = 0; q < 3; q++) await new Promise(setImmediate); } };
 soft('start', () => def.start?.(ctx)); await tick(0.2); if (o.eval) { try { await (0, eval)('(async () => { ' + o.eval + ' })()'); } catch (e) { console.error('eval:', e); } } await tick(Number(o.from ?? 0.1));`);
+cut("ui: ghost(), input: ghost()", "ui: ghost(), input: { locked: false, touch: false, axis: { x: 0, y: 0 }, lock: () => () => {} }, hold: () => () => {}, width: 1600, height: 900");
 cut("for (const c of cams) for (const s of states) {", `const F = Number(o.n ?? 12), every = Number(o.every ?? 0.3); for (let fr = 0; fr < F; fr++) { if (fr) await tick(every); const c = cams[0], s = states.at(-1);`);
 cut("lab = `${def.id} ${name} ${s}`", "lab = (Number(o.from ?? 0.1) + fr * every).toFixed(2)");
 cut("console.log(`  ${lab}:", "if (fr === F - 1) console.log(`  ${lab}:");

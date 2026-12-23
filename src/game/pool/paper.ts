@@ -15,7 +15,7 @@ export interface PaperFx {
   readonly uPatC: { value: readonly number[] };
 }
 export function paperFx(p?: PrintOpts): PaperFx {
-  return { uFx: { value: new Vector4(1, 0, 0, 0.4) }, uPat: { value: p ? new Vector4(PRINT[p.kind], p.scale, p.amount ?? 0.8, p.side ? 1 : 0) : new Vector4(0, 1, 0, 0) }, uPatC: { value: rgb(p?.color ?? '#ffffff') } };
+  return { uFx: { value: new Vector4(1, 0, 0, 0.78) }, uPat: { value: p ? new Vector4(PRINT[p.kind], p.scale, p.amount ?? 0.8, p.side ? 1 : 0) : new Vector4(0, 1, 0, 0) }, uPatC: { value: rgb(p?.color ?? '#ffffff') } };
 }
 
 const HEAD_F = /* glsl */ `in vec3 vRest; uniform vec4 uFx; uniform vec4 uPat; uniform vec3 uPatC;

@@ -42,7 +42,7 @@ const FRAG = /* glsl */ `
     float dep2 = smoothstep(1.05, .10, r + (n1.r - .5) * .55);                                  // 0 at the edge .. 1 over the deep
     float foam = 0., dark = 0.;
     // the whirl: strokes of a brush that follow a spiral, almost still while it sleeps
-    float s = a * .47746 + log(max(r, .02)) * 1.55 + uPool.w + (n1.g - .5) * .55, q = abs(fract(s) - .5) * 2., wd = mix(.05, .16, uFeel.x) * smoothstep(.02, .25, r) * smoothstep(1.02, .85, r);
+    float s = a * .47746 + log(max(r, .02)) * 1.55 + uPool.w + (n1.g - .5) * .30, q = abs(fract(s) - .5) * 2., wd = mix(.05, .16, uFeel.x) * smoothstep(.02, .25, r) * smoothstep(1.02, .85, r);
     float br = smoothstep(.42, .62, texture(uNoise, vec2(floor(s) * .37 + r * .33 - uTime * .01, a * .12)).g);
     float whirl = smoothstep(wd + px * 2.4 / max(r, .15), wd, q) * br * mix(.30, .95, uFeel.x);
     foam = max(foam, whirl); dark = max(dark, smoothstep(wd * 3.2, wd, q) * br * .25);

@@ -151,8 +151,11 @@ export class Hand extends Performer<J, HandAct> {
     heart: { d: 0, f: (p) => { p.all(0.70, 1, 1, 1); p.g.i0.rx = 0.55; p.g.i0.rz = -0.35; p.g.i1.rx = 1.1; p.g.i2.rx = 0.7; p.thumb(0.42, 0.10); p.g.t0.rx = 0.55; p.g.palm.rz = -0.18; } },
   };
   protected legs(_w: number): void { /* it stands in the water */ }
-  protected face(_dt: number): void { const g = this.g; g.arm.rx += this.leanX; g.arm.rz += this.leanZ; g.arm.ry += this.turnY; g.palm.rx += this.tiltX; }
+  protected face(_dt: number): void { const g = this.g; g.arm.rx += this.leanX; g.arm.rz += this.leanZ; g.arm.ry += this.turnY; g.palm.rx += this.tiltX; if (this.pokeK > 0) { g[`${this.pokeF}0`].rx += Math.sin(this.pokeK * Math.PI) * 0.7; this.pokeK = Math.max(0, this.pokeK - _dt / 0.18); } }
 
+  private pokeK = 0; private pokeF: 'i' | 'm' = 'i';
+  /** One finger comes down, quickly: 0 = index, 1 = middle. */
+  poke(n: number): void { this.pokeF = n % 2 ? 'm' : 'i'; this.pokeK = 1; }
   /** Is this something it does once, and not a pose? */
   once(a: HandAct): boolean { return this.clips[a].d > 0; }
   /** Out of the water, with a little too much swing. The caller makes the splash. */

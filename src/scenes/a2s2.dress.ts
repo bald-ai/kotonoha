@@ -1,0 +1,73 @@
+/** II-2 Echo Pools: everything people have put there. Old signs, a red pair of bridge posts with nothing between them, a rope that says "edge" every few metres. */
+import { bridgePost, faceQuat, farStage, noticePost, place, postBox, punt, ropeLine, signStone, umbrella } from '../kit/arch';
+import type { Built } from '../kit/arch/common';
+import { PIGMENT } from '../core/look-palette';
+import type { SceneCtx } from '../core/scene';
+import { curve, lerp, type Geo, type V2, type V3 } from '../kit/geo';
+import { Nature } from '../kit/nature';
+import type { Stage } from '../game/stage';
+import { AT, CUP, land, RIM_L, RIM_R, rimX, SPAN, WATER, type Channels } from './a2s2.place';
+
+const on = ([x, z]: V2, up = 0): V3 => [x, land(x, z) + up, z];
+type F = Built['faces'][string];
+/** Writing that lies on a face of a prop. */
+const lie = (f: F): { at: V3; yaw: number; lean: number } => ({ at: [f.at[0] + f.normal[0] * 0.02, f.at[1] + f.normal[1] * 0.02, f.at[2] + f.normal[2] * 0.02], yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(Math.max(-1, Math.min(1, f.normal[1]))) });
+
+export interface Dressed { /** the open end of the box: the fox sits there */ box: V3; note: V3; rain: V3; /** top of the rain stone */ frogStone: V3; te: V3; kyo: V3; ki: V3 }
+
+/** A leaning rock on two others: the only roof over there. */
+function shelter(g: Geo, at: V3, word: number): void {
+  g.group(() => {
+    g.ico(1, 2, { kind: 'rock', color: PIGMENT.slate, line: 'bold' }).noise(0.16, 1.4).scale(1.75, 0.34, 1.25).rotZ(-0.17).rotX(0.16).move(0, 2.08, -0.1);
+    g.ico(1, 2, { kind: 'rock', color: PIGMENT.stoneDeep }).noise(0.18, 1.6).scale(0.62, 1.25, 0.8).rotZ(0.10).move(1.12, 0.85, -0.15);
+    g.ico(1, 2, { kind: 'rock', color: PIGMENT.slate }).noise(0.18, 1.8).scale(0.45, 1.05, 0.55).rotZ(-0.16).move(-1.15, 0.80, -0.75);
+    g.ico(1, 1, { kind: 'ground', color: '#6da06a', line: 'thin' }).noise(0.10, 2).scale(1.35, 0.16, 0.9).rotZ(-0.17).move(-0.1, 2.36, -0.15);
+  }, { word }).move(at[0], at[1], at[2]);
+}
+/** The stone frog with its leaf: it sits on the rain stone and shows what the sign means. */
+function stoneFrog(g: Geo, at: V3, word: number): void {
+  g.group(() => {
+    const st = { kind: 'stone' as const, color: '#8d978f' }; g.ico(1, 2, st).scale(0.15, 0.12, 0.15).move(0, 0.12, 0); g.ico(1, 2, st).scale(0.135, 0.10, 0.12).move(0, 0.25, 0.05);
+    for (const q of [1, -1]) { g.ico(1, 1, st).scale(0.045, 0.05, 0.045).move(q * 0.075, 0.33, 0.06); g.ico(1, 1, { kind: 'ink', color: '#262a2c' }).scale(0.018, 0.02, 0.012).move(q * 0.078, 0.335, 0.105); g.ico(1, 1, st).scale(0.055, 0.05, 0.09).move(q * 0.13, 0.05, 0.07); }
+    g.tube([[0.12, 0.14, 0.08], [0.17, 0.32, 0.07], [0.12, 0.48, 0.02]], 0.022, { ...st, sides: 6 }); g.tube([[0.12, 0.44, 0.02], [0.08, 0.62, 0.0]], 0.012, { sides: 5, color: '#5f8a4e', kind: 'foliage' });
+    g.sheet(12, 4, (u, v) => { const a = u * Math.PI * 2, r = (1 - v) * (0.34 + 0.04 * Math.cos(a * 2)); return [0.05 + Math.sin(a) * r, 0.66 - r * r * 0.9 + 0.02 * Math.cos(a * 6) * (1 - v), Math.cos(a) * r * 0.85]; }, { closedU: true, double: true, color: '#7fae62', kind: 'foliage', line: 'normal' });
+  }, { word }).scale(1.25).rotY(0.25).move(at[0], at[1], at[2]);
+}
+
+/** One long slope of a rock with half a sign on it. */
+export async function dress(ctx: SceneCtx, g: Stage, W: Channels): Promise<Dressed> {
+  const m = ctx.geo(31), blocks = ctx.nav, out = {} as { -readonly [K in keyof Dressed]: Dressed[K] };
+  const put = (b: Built): Built => { for (const f of b.block) blocks.block(f); return b; };
+  // ── rain stone, under the willow
+  const rs = put(place(signStone(m, { shape: 'round', height: 1.45, width: 1.15, word: W.ame, seed: 4, line: 'bold' }), on(AT.rain), 0.30)); out.rain = on(AT.rain); const top: V3 = [AT.rain[0] - 0.02, land(...AT.rain) + 1.40, AT.rain[1] - 0.05]; stoneFrog(m, top, W.ame); out.frogStone = top;
+  if (rs.faces.front) out.rain = lie(rs.faces.front).at;
+  // ── the post box and the note
+  const pb = put(place(postBox(m, { word: W.kami }), on(AT.post), 0.35)); out.box = pb.at.sit;
+  const np = put(place(noticePost(m, { style: 'plain', w: 0.62, h: 0.92, y: 1.32, word: W.kami }), on(AT.note), 0.22)); { const f = lie(np.faces.board); out.note = f.at; g.sign({ id: 'note', text: 'はしを', at: [f.at[0] + 0.13, f.at[1], f.at[2]], yaw: f.yaw, size: 0.235, vertical: true, style: 'ink', where: 'note' }); g.sign({ id: 'note2', text: 'ください', at: [f.at[0] - 0.13, f.at[1] - 0.02, f.at[2] + 0.03], yaw: f.yaw, size: 0.205, vertical: true, style: 'ink', where: 'note' }); }
+  // ── 手, the old stone at the lip, with its board
+  const ts = put(place(signStone(m, { shape: 'point', height: 1.15, word: W.ame, seed: 7 }), on(AT.te), 0.18)); { const f = lie(ts.faces.front); out.te = f.at; g.sign({ id: 'stone.te', text: '手', at: [f.at[0], f.at[1] + 0.10, f.at[2]], yaw: f.yaw, lean: f.lean, size: 0.44, style: 'carved' }); m.group(() => { m.box(0.30, 0.30, 0.035, { color: '#d9b57a', kind: 'wood', bevel: 0.008 }); m.box(0.05, 0.55, 0.04, { color: '#7a5a3a', kind: 'wood' }).move(0, -0.38, -0.02); }, { word: W.ame }).rotY(f.yaw + 0.12).move(f.at[0] + 0.62, land(...AT.te) + 0.52, f.at[2] + 0.12); g.sign({ id: 'board.te', text: 'て', at: [f.at[0] + 0.63, land(...AT.te) + 0.66, f.at[2] + 0.16], yaw: f.yaw + 0.12, size: 0.24, style: 'ink', where: 'stone.te' }); }
+  await ctx.breathe();
+  // ── posts for a bridge that is not there
+  for (const s of [-1, 1]) for (const z of [-1, 1]) { const x = s < 0 ? SPAN.x0 + 0.75 : SPAN.x1 - 0.75, q: V2 = [x, SPAN.z + z * 2.05]; put(place(bridgePost(m, { height: 1.55, r: 0.17, word: W.hashi, rail: s < 0 ? 1 : -1 }), on(q))); }
+  // ── the rope along both edges, and what it says
+  const rope = (rim: readonly V2[], side: number, a: number, b: number, boards: readonly number[]) => { const p: V3[] = []; for (let i = 0; i <= 10; i++) { const z = lerp(a, b, i / 10), x = rimX(rim, z) + side * 0.42; p.push([x, land(x, z), z]); } const r = ropeLine(m, curve(p, 14), { every: 1.7, h: 0.62, boards, word: W.kami, seed: 3 }); boards.forEach((_, i) => { const f = lie(r.faces['board' + i]); g.sign({ id: `rim${side}${a}${i}`, text: 'はし', at: f.at, yaw: f.yaw, size: 0.165, style: 'ink', where: 'rim' }); }); };
+  rope(RIM_L, -1, -0.9, 6.6, [0.16, 0.62]); rope(RIM_R, 1, -0.9, 6.6, [0.12, 0.6]); rope(RIM_L, -1, -5.9, -12, [0.3]); rope(RIM_R, 1, -5.9, -12, [0.3]);
+  await ctx.breathe();
+  shelter(m, on(AT.shelter), W.rain); blocks.block({ x: AT.shelter[0] + 1.12, z: AT.shelter[1] - 0.15, r: 0.7 }); blocks.block({ x: AT.shelter[0] - 1.15, z: AT.shelter[1] - 0.75, r: 0.5 });
+  // ── two pale rocks with half a sign each: too dry to read until it rains, and then dark and wet
+  for (const [k, p, seed, yaw] of [['ki', AT.ki, 5, 0.14], ['kyo', AT.kyo, 11, -0.02]] as const) {
+    const at = on(p, -0.12); m.group(() => {
+      m.ico(1, 3, { kind: 'rock', color: '#4d5c66', line: 'bold' }).noise(0.13, 1.2 + seed * 0.02).scale(1.12, 1.30, 0.62).move(0, 1.12, -0.42);
+      m.extrude([[-0.80, 0.18], [0.78, 0.14], [0.86, 0.9], [0.74, 1.62], [0.42, 2.02], [-0.30, 2.06], [-0.76, 1.70], [-0.88, 0.86]], 0.16, { kind: 'stone', color: '#5b6b76', bevel: 0.05 }).rotX(Math.PI / 2).rotX(-0.10).move(0, 0, 0.10);
+      m.ico(1, 1, { kind: 'ground', color: '#6da06a', line: 'thin' }).noise(0.12, 2).scale(0.75, 0.16, 0.42).move(-0.2, 2.34, -0.42);
+      for (const [x, r] of [[-1.05, 0.26], [1.02, 0.2], [0.7, 0.14]] as const) m.ico(r, 1, { kind: 'rock', color: '#5b6b76' }).noise(0.1, 3).move(x, 0.12, 0.25);
+    }, { word: W.rain }).rotY(yaw).move(at[0], at[1], at[2]); blocks.block({ x: p[0], z: p[1] - 0.3, r: 1.0 }); out[k] = [p[0] + Math.sin(yaw) * 0.30, at[1] + 1.10, p[1] + 0.32];
+  }
+  // ── Nagi's boat on the lower water
+  place(punt(m, { word: W.te, pole: false }), [AT.boat[0], WATER + 0.12, AT.boat[1]], 1.35);
+  ctx.add(m); await ctx.breathe();
+  // ── far: the lights of Kachi's theatre between the trees; Nagi's boat below
+  const f = ctx.geo(33); place(farStage(f, { width: 7.5, word: W.bridge }), [25.5, 1.0, -12.5], -0.5); ctx.add(f, { shadow: false });
+  void faceQuat; void umbrella; void punt; void CUP; void WATER; void PIGMENT; void Nature;
+  return out as Dressed;
+}

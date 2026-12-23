@@ -12,8 +12,12 @@ import { Nature } from '../kit/nature';
 export const WATER = -1.7;
 export const POOL = { x: 1.5, z: -1, r: 6.4 } as const;
 export const CUP = { x: -11.4, z: 4.2, r: 1.08, y: 0.5 } as const;
-/** The bridge line: from bank to bank, behind the pool. */
-export const SPAN = { z: -4.6, x0: -7.1, x1: 10.1 } as const;
+/** The bridge line: from bank to bank, over the back half of the pool. The big Hand stands behind it. */
+export const SPAN = { z: -3.4, x0: -7.2, x1: 10.3 } as const;
+/** Where things stand. y is found by land(). */
+export const AT = {
+  rain: [-15.9, 2.9], willow: [-17.6, 0.4], post: [-18.3, 5.6], note: [-7.7, 0.2], te: [-6.55, 3.5], ki: [-8.7, -5.7], kyo: [12.1, -5.7], shelter: [12.9, 2.6], flowers: [-9.6, 9.0], brella: [-8.3, 4.9], boat: [1.2, 9.8], exit: [20.2, 0.4],
+} as const satisfies Record<string, V2>;
 
 /** Edges of the two banks, from the back to the front. */
 const LEFT: V2[] = [[-4.4, -19], [-4.7, -14], [-5.0, -9.5], [-5.5, -6], [-6.05, -2.8], [-6.0, 0.6], [-5.1, 3.3], [-3.7, 5.1], [-2.7, 6.7], [-2.6, 8.6], [-3.6, 10.8], [-5.2, 13.2], [-6.6, 17], [-7.4, 22]];
@@ -85,6 +89,7 @@ export async function buildPlace(ctx: SceneCtx, W: Channels): Promise<void> {
   const f = ctx.geo(4); f.sheet(4, 14, (u, v) => { const t = 1 - v; return [-5.4 + (u - 0.5) * (0.36 + 0.30 * t) + 0.10 * Math.sin(t * 9), 7.4 - 9.3 * t, -18.2 + 0.5 * Math.pow(t, 0.6)]; }, { kind: 'waterfall', color: '#eef3ee', word: W.te, line: 'thin', double: true }); ctx.add(f, { shadow: false });
   n.ridge([4, -16, -58], { w: 100, h: 13, seed: 2, trees: 30, color: '#6f94ae' });
   for (const [x, z, h, s, a] of [[-13.5, -11.5, 6.2, 2, 0.5], [-18.6, -7.5, 7, 5, 0], [-9.3, -13.2, 5, 9, 0], [14.6, -10.5, 6.4, 4, -0.45], [19.6, -7, 7.2, 7, 0], [11.0, -13.4, 4.6, 11, 0], [23.5, 1.5, 6.5, 13, 0], [-22.5, 1, 6.8, 15, 0]] as const) n.pine([x, z], { h, seed: s, ...(a ? { arm: a } : {}) });
+  n.willow([AT.willow[0], AT.willow[1]], { h: 4.6, lean: 0.25, seed: 3, word: W.ame, strands: 16 });
   await ctx.breathe();
   // ── near: rocks along the edges
   for (const [x, z, q, s] of [[-6.9, 2.2, 0.55, 1], [-4.4, 6.6, 0.7, 2], [-5.6, 11.6, 0.9, 3], [7.3, 5.9, 0.9, 4], [8.4, 11.4, 1.1, 5], [10.4, 0.8, 0.6, 6], [-15.8, 0.4, 0.9, 7], [-8.7, 7.6, 0.45, 8], [16.4, 3.6, 1.0, 9]] as const) n.rock([x, z], { r: q, seed: s, form: s % 3 ? 'boulder' : 'crag' });
