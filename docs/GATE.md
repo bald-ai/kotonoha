@@ -12,6 +12,7 @@ Every item comes from the user's own words (`docs/GOAL.md`) and is written as a 
 5. Verdicts are APPROVED or REJECTED with the smallest set of fixes. There is no "approved with conditions".
 6. A threshold here changes only through a dated entry in the log that gives the reason. If the lead and I disagree, the user's words decide; if they do not settle it, we ask him.
 7. What this machine cannot show (§5, blind spots) must be told to the user in the message. "Not checked" never becomes "fine".
+8. Every time written in a document, a request or a message is copied from `date`. A guessed time counts as a wrong statement.
 
 **Automatic NO:** a final before 18:14 on the 23rd · sha256 differs from the approved file · any uncaught error · any placeholder art · any voice or
 listening task · any wrong Japanese that I find · any sentence in the message that I cannot reproduce · anything missing that the message does not mention.
@@ -21,7 +22,7 @@ listening task · any wrong Japanese that I find · any sentence in the message 
 | Kind | When | Must pass |
 |---|---|---|
 | **PARTIAL** | any time, as long as work goes on after it | Gate A |
-| **GIFT-READY PARTIAL** (he may give it to her on Christmas Eve while we keep building) | not before Wed 2026-12-23 18:14 Prague, like the final | Gate A **plus** B7 and B9–B15 for everything that is in it. It has a real ending (she reads the letter, her name is on it), not "to be continued" |
+| **GIFT-READY PARTIAL** (he may give it to her on Christmas Eve while we keep building) | not before Wed 2026-12-23 18:14 Prague, like the final | Gate A **plus** B7 and B9–B15 for everything that is in it. It has a real ending (she reads the **full** letter, her name is on it), not "to be continued": she will read it for the first time only once |
 | **FINAL** | not before Wed 2026-12-23 18:14 Prague; on the 23rd only if the whole scope ledger (§4) is green | Gate B, every item |
 
 ---
@@ -109,6 +110,7 @@ listening task · any wrong Japanese that I find · any sentence in the message 
   - every sign she must solve appears in at least 2 different situations before it is confirmed, and comes back as a clue or tool in a later scene (at most 10% listed exceptions);
   - the game never states a meaning before she has worked it out;
   - she can write her own guess, and it shows wherever that sign appears;
+  - a set of words is judged as a whole and in silence; the game starts to point at mistakes only from the third miss;
   - thinking beats guessing: a bot that guesses at random needs at least 3 times as many tries per set as the outside players did (first scene exempt);
   - never more than 12 unknown signs open at once;
   - on the blindfold build, outside players solve at least 80% of the puzzles without the last hint, and can say *why* their answer was right.
@@ -169,7 +171,7 @@ listening task · any wrong Japanese that I find · any sentence in the message 
 **B13. A Christmas gift from him to her.** *("Its a christmas gift for my GF")*
 - Pass:
   - opening it feels like opening a present; it feels like Christmas and winter from the first picture;
-  - her name is on the envelope at the end and his at the foot of the letter. They sit **inside the file**, so they are still there on her computer. If he gave no names, the version without names is natural Japanese and still moving;
+  - her name comes out of the blank envelope over the lantern (III-4) and is still there at the end; his is at the foot of the letter. They sit **inside the file**, so they are still there on her computer. If he gave no names, the version without names is natural Japanese and still moving;
   - he can set her name, his name and his own line without touching code, on a page that she will not find by accident;
   - he has been shown the full letter with a translation, marked as a spoiler. It promises nothing in his name;
   - instructions for him of ten lines at most: how to give it, on what device, how it saves;
@@ -178,8 +180,8 @@ listening task · any wrong Japanese that I find · any sentence in the message 
 - I check: I act as him (set the names, make the file, move it to a clean profile), then as her (open it and play to the end).
 
 **B14. The Japanese is right.** *("learn basic japanese")*
-- Pass: every string is correct, natural and polite enough; standard readings; stroke order from KanjiVG; は, へ and を as particles are shown as *wa, e, o*; Japanese letter shapes, not Chinese ones; no empty boxes for missing characters. Every sign in the letter was solved by her before she has to read it.
-- Evidence: string list printed from the build; two reviews by agents who did not write the texts; an automatic test "letter ⊆ taught".
+- Pass: every string is correct, natural and polite enough; standard readings; stroke order from KanjiVG; は, へ and を as particles are shown as *wa, e, o*; Japanese letter shapes, not Chinese ones; no empty boxes for missing characters. Every sign **and every word** in the letter was met by her before she has to read it, in the places that are in *that* build.
+- Evidence: string list printed from the build; two reviews by agents who did not write the texts; an automatic test "letter ⊆ taught" that counts only the places in the build and prints where each word was met.
 - I check: I read all of it myself. One mistake on screen = no.
 
 **B15. Can be finished, start to end.**
@@ -197,14 +199,24 @@ listening task · any wrong Japanese that I find · any sentence in the message 
 **B18. An honest last message.**
 - Pass: it says what the game is, how to give it, what was not tested (real graphics card, Safari, ears, a person who reads no Japanese, whichever still apply), known problems, real time spent. Credits name three.js, the fonts and KanjiVG (CC BY-SA 3.0).
 
+**B19. The secret holds and the ending lands.** *("Its a christmas gift for my GF", "learn basic japanese")*
+- Pass:
+  - before IV-3 nothing in the game says or shows that the fox is the letter or that *tegami* is a word. That includes button labels, the Leafbook, the page title, the credits and the text in a link preview;
+  - in the Prologue she holds the page for 10 seconds or more and does something with it, so she *knows* that she cannot read it; on the way she is reminded of that page at least once in every act, because she plays over several evenings;
+  - at the end it is visibly the same page. She reads at her own speed and can tap any word. On the blindfold build, outside players can say what every line means from what the game taught them;
+  - the ending still works for a player who guessed on the first evening what the fox is.
+- Evidence: the list of every text and picture before IV-3 that touches the fox, the envelope or "Tegami"; film strips of the Prologue and the ending.
+- I check: I search all strings and the file itself; I play Prologue and ending one after the other; outside players are asked after every act what they think the fox is. Their guess is fine, a statement by the game is not.
+
 ---
 
 ## 4. Scope ledger, frozen from `VISION.md` at commit 58cae00
 
 Filled in by the lead for each request: **in** / **replaced** (log date) / **missing**.
+Accepted replacements (log entry 2, VISION v2, commit bb75a96): the Prologue does not show the fold; brushing is on a washi leaf, not on the fox; the wind judges the whole set; the Leafbook shows the blank envelope and a tree that gains leaves instead of the Letter; the addressee appears in III-4; combining in all four acts; a kanji lock in every River and Lantern scene. All 18 places stay.
 
 - **Places (18):** Prologue The Wind · I-1 Trailhead · I-2 Shrine of Sun and Moon · I-3 The Grove · I-4 Rice terraces · I-5 The Great Gate · II-1 The Ferry · II-2 Echo Pools · II-3 The Paper Theatre · II-4 Two Chickens in the Garden · III-1 Cable car · III-2 Shop street · III-3 The Robot · III-4 Christmas market · IV-1 Garden of Four Seasons · IV-2 The Steles · IV-3 The Three Elders · IV-4 The Tree of Words, with credits
-- **Verbs:** walk and look · hang a word · write · combine · spell · say it · compose · Leafbook (words, own guesses, kana charts, the Letter)
+- **Verbs:** walk and look · hang a word · write · combine · spell · say it · compose · Leafbook (words, own guesses, kana charts, blank envelope, the tree)
 - **The world:** ink-on-paper state and full-colour state everywhere · colour spreads from the thing that was named · Stone, River and Lantern Folk, robot, fox · funny wrong answers
 - **Story:** the letter and the fox · "Tegami" · 手紙 = てがみ at the summit · three peoples speak again · she reads the whole letter · it is addressed to her
 - **Around it:** help in three steps · save and resume · sound settings · less motion · giver's page · music for each act · sound effects · postcard · credits
