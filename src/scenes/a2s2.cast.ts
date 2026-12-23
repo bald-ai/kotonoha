@@ -20,15 +20,17 @@ import { AT, CUP, land, WATER, type Channels } from './a2s2.place';
 const DRY: Readonly<Record<string, string>> = Object.fromEntries([...'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽっゃゅょ'].map((c, i) => [c, 'かきくけこさしすせそたちつてとはひふへほはひふへほつやゆよ'[i]]));
 
 export class Cast {
-  readonly ka: Frog; readonly e: Frog; readonly ru: Frog; readonly kachi: Kachi; readonly nagi: Nagi; readonly dry: Frog[];
-  readonly says: Record<'ka' | 'e' | 'ru' | 'kachi' | 'nagi' | 'dry', Voice>;
+  ka!: Frog; e!: Frog; ru!: Frog; kachi!: Kachi; nagi!: Nagi; dry: Frog[] = [];
+  says!: Record<'ka' | 'e' | 'ru' | 'kachi' | 'nagi' | 'dry', Voice>;
   /** The water their words fall on. */
   pool: EchoPool | null = null;
-  constructor(readonly ctx: SceneCtx, readonly g: Stage, readonly W: Channels) {
-    const c = ctx, at = (x: number, z: number): V3 => [x, land(x, z), z], frog = (s: FrogSign, p: V3, yaw: number, scale = 1, word = W.ame) => { const f = c.actor(new Frog(s, { word, scale }), p, yaw); this.belly(f); return f; };
-    this.ka = frog('か', at(CUP.x - 2.25, CUP.z - 0.35), 0.75); this.e = frog('え', at(CUP.x - 1.45, CUP.z - 1.75), 0.40); this.ru = frog('る', at(CUP.x + 1.25, CUP.z - 1.85), -0.35);
-    this.kachi = c.actor(new Kachi({ word: W.kami }), at(CUP.x + 2.65, CUP.z - 0.75), -0.45);
-    this.nagi = c.actor(new Nagi({ word: W.kami }), [AT.boat[0] - 0.1, WATER + 0.18, AT.boat[1] - 0.6], 0.25); this.nagi.nav = null; this.nagi.staff = 'stuck';
+  constructor(readonly ctx: SceneCtx, readonly g: Stage, readonly W: Channels) {}
+  async build(): Promise<void> {
+    const { ctx: c, g, W } = this, at = (x: number, z: number): V3 => [x, land(x, z), z], frog = (s: FrogSign, p: V3, yaw: number, scale = 1, word = W.ame) => { const f = c.actor(new Frog(s, { word, scale }), p, yaw); this.belly(f); return f; };
+    this.ka = frog('か', at(CUP.x - 2.25, CUP.z - 0.35), 0.75); await c.breathe(); this.e = frog('え', at(CUP.x - 1.45, CUP.z - 1.75), 0.40); await c.breathe(); this.ru = frog('る', at(CUP.x + 1.25, CUP.z - 1.85), -0.35);
+    await c.breathe(); this.kachi = c.actor(new Kachi({ word: W.kami }), at(CUP.x + 2.65, CUP.z - 0.75), -0.45);
+    await c.breathe(); this.nagi = c.actor(new Nagi({ word: W.kami }), [AT.boat[0] - 0.1, WATER + 0.18, AT.boat[1] - 0.6], 0.25); this.nagi.nav = null; this.nagi.staff = 'none';
+    await c.breathe();
     this.dry = ([[12.4, -8.3, 0.75, 'か'], [15.8, -3.2, 0.62, 'え'], [16.6, 6.2, 0.68, 'る'], [-13.8, -7.4, 0.6, 'か']] as const).map(([x, z, k, s]) => frog(s, at(x, z), x > 0 ? -0.6 : 0.4, k, W.rain));
     const near = () => this.pool, voice = (id: string, name: string, a: Actor, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos: a.pos, lift }, pitch, beat: (n, sign) => { this.land(n, sign, near()); } });
     this.says = { ka: voice('ka', 'the flat frog', this.ka, 0.75, -2), e: voice('e', 'the round frog', this.e, 0.95, 0), ru: voice('ru', 'the long frog', this.ru, 1.15, 4), kachi: voice('kachi', 'the theatre man', this.kachi, 1.75, -4), nagi: voice('nagi', 'Nagi', this.nagi, 1.95, -6), dry: voice('dry', 'the dry frogs', this.dry[0], 0.8, 7) };

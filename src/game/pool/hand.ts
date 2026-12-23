@@ -45,6 +45,7 @@ function model(word: number): Geo {
   const rows: number[] = body.map(([y, w, d, a, b, k]) => { const v0 = g.nv; for (let i = 0; i <= N; i++) { const t = (i / N) * Math.PI * 2, x = Math.sin(t), z = Math.cos(t), sq = 1 / Math.pow(Math.abs(x) ** 2.6 + Math.abs(z) ** 2.6, 1 / 2.6), bx = y > 0.05 ? 0.012 * Math.sin(y * 5) : 0; const v = g.v(x * sq * w + bx, y, z * sq * d * (z > 0 && y > 0.08 && y < 0.42 ? 0.86 : 1)); paintV(v, a, b, k, y + 1.2, i / N, 0); } return v0; });
   for (let r = 0; r + 1 < rows.length; r++) for (let i = 0; i < N; i++) g.q(rows[r] + i, rows[r] + i + 1, rows[r + 1] + i + 1, rows[r + 1] + i);
   { const v0 = rows[rows.length - 1], c = g.v(0.005, 0.585, 0); paintV(c, j.palm, j.palm, 0, 1.75, 0.5, 0); for (let i = 0; i < N; i++) g.t(v0 + i, v0 + i + 1, c); }
+  { const v0 = rows[0], c = g.v(0, -1.24, 0); paintV(c, j.arm, j.arm, 0, 0, 0.5, 1); for (let i = 0; i <= N; i++) paintV(v0 + i, j.arm, j.arm, 0, 0, i / N, 1); for (let i = 0; i < N; i++) g.t(v0 + i + 1, v0 + i, c); }   // the end of the arm is foam: when it goes for a walk one can see it
   g.end(s0);
   // ── fingers: tubes that swell at the pads and end in foam
   const finger = (P: (t: number) => V3, n: V3, b: V3, len: number, w: number, J0: number, seed: number) => {

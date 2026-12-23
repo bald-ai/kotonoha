@@ -85,15 +85,16 @@ export async function buildPlace(ctx: SceneCtx, W: Channels): Promise<void> {
   const n = new Nature(ctx, { word: W.rain, season: 'summer', ground: land, seed: 5 });
   // ── far: cliffs left and right of the gap, pines on them, the thread of a waterfall
   n.cliff([-13, -1.0, -21], { w: 20, h: 11, color: '#5f7a80', seed: 3, yaw: 0.25 });
-  n.cliff([18, -1.0, -22], { w: 22, h: 9, color: '#5f7a80', seed: 8, yaw: -0.3 });
+  await ctx.breathe(); n.cliff([18, -1.0, -22], { w: 22, h: 9, color: '#5f7a80', seed: 8, yaw: -0.3 });
   const f = ctx.geo(4); f.sheet(4, 14, (u, v) => { const t = 1 - v; return [-5.4 + (u - 0.5) * (0.36 + 0.30 * t) + 0.10 * Math.sin(t * 9), 7.4 - 9.3 * t, -18.2 + 0.5 * Math.pow(t, 0.6)]; }, { kind: 'waterfall', color: '#eef3ee', word: W.te, line: 'thin', double: true }); ctx.add(f, { shadow: false });
   n.ridge([4, -16, -58], { w: 100, h: 13, seed: 2, trees: 30, color: '#6f94ae' });
-  for (const [x, z, h, s, a] of [[-13.5, -11.5, 6.2, 2, 0.5], [-18.6, -7.5, 7, 5, 0], [-9.3, -13.2, 5, 9, 0], [14.6, -10.5, 6.4, 4, -0.45], [19.6, -7, 7.2, 7, 0], [11.0, -13.4, 4.6, 11, 0], [23.5, 1.5, 6.5, 13, 0], [-22.5, 1, 6.8, 15, 0]] as const) n.pine([x, z], { h, seed: s, ...(a ? { arm: a } : {}) });
+  for (const [x, z, h, s, a] of [[-13.5, -11.5, 6.2, 2, 0.5], [-18.6, -7.5, 7, 5, 0], [-9.3, -13.2, 5, 9, 0], [14.6, -10.5, 6.4, 4, -0.45], [19.6, -7, 7.2, 7, 0], [11.0, -13.4, 4.6, 11, 0], [23.5, 1.5, 6.5, 13, 0], [-22.5, 1, 6.8, 15, 0]] as const) { n.pine([x, z], { h, seed: s, ...(a ? { arm: a } : {}) }); await ctx.breathe(); }
   n.willow([AT.willow[0], AT.willow[1]], { h: 4.6, lean: 0.25, seed: 3, word: W.ame, strands: 16 });
   await ctx.breathe();
   // ── near: rocks along the edges
   for (const [x, z, q, s] of [[-6.9, 2.2, 0.55, 1], [-4.4, 6.6, 0.7, 2], [-5.6, 11.6, 0.9, 3], [7.3, 5.9, 0.9, 4], [8.4, 11.4, 1.1, 5], [10.4, 0.8, 0.6, 6], [-15.8, 0.4, 0.9, 7], [-8.7, 7.6, 0.45, 8], [16.4, 3.6, 1.0, 9]] as const) n.rock([x, z], { r: q, seed: s, form: s % 3 ? 'boulder' : 'crag' });
+  await ctx.breathe();
   n.meadow([[-20, -6], [-7, -6], [-6.5, 2], [-4.5, 7], [-8, 14], [-20, 14]], 60, { seed: 3, h: 0.36, where: (x, z) => (Math.hypot(x - CUP.x, z - CUP.z) < 2.4 ? 0 : 0.8) });
   n.meadow([[10, -7], [21, -7], [21, 8], [9, 8]], 40, { seed: 6, h: 0.36 });
-  n.done();
+  await ctx.breathe(); n.done(); await ctx.breathe();
 }

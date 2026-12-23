@@ -1,10 +1,10 @@
 /** II-2 Echo Pools: everything people have put there. Old signs, a red pair of bridge posts with nothing between them, a rope that says "edge" every few metres. */
-import { bridgePost, faceQuat, farStage, noticePost, place, postBox, punt, ropeLine, signStone, umbrella } from '../kit/arch';
+import { bridgePost, farStage, noticePost, place, postBox, punt, ropeLine, signStone } from '../kit/arch';
 import type { Built } from '../kit/arch/common';
 import { PIGMENT } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
-import { curve, lerp, type Geo, type V2, type V3 } from '../kit/geo';
-import { Nature } from '../kit/nature';
+import { worldMaterial } from '../core/materials';
+import { curve, lerp, rng, type Geo, type V2, type V3 } from '../kit/geo';
 import type { Stage } from '../game/stage';
 import { AT, CUP, land, RIM_L, RIM_R, rimX, SPAN, WATER, type Channels } from './a2s2.place';
 
@@ -13,7 +13,7 @@ type F = Built['faces'][string];
 /** Writing that lies on a face of a prop. */
 const lie = (f: F): { at: V3; yaw: number; lean: number } => ({ at: [f.at[0] + f.normal[0] * 0.02, f.at[1] + f.normal[1] * 0.02, f.at[2] + f.normal[2] * 0.02], yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(Math.max(-1, Math.min(1, f.normal[1]))) });
 
-export interface Dressed { /** the open end of the box: the fox sits there */ box: V3; note: V3; rain: V3; /** top of the rain stone */ frogStone: V3; te: V3; kyo: V3; ki: V3 }
+export interface Dressed { /** stone of the flower bed */ hana: V3; /** opens the flowers, 0 .. 40 m from the bowl */ bloom: { value: number }; /** the open end of the box: the fox sits there */ box: V3; note: V3; rain: V3; /** top of the rain stone */ frogStone: V3; te: V3; kyo: V3; ki: V3 }
 
 /** A leaning rock on two others: the only roof over there. */
 function shelter(g: Geo, at: V3, word: number): void {
@@ -34,7 +34,18 @@ function stoneFrog(g: Geo, at: V3, word: number): void {
   }, { word }).scale(1.25).rotY(0.25).move(at[0], at[1], at[2]);
 }
 
-/** One long slope of a rock with half a sign on it. */
+/** Eighty flowers, asleep in the grass of the whole bank. They open from the bowl outwards. */
+function blossoms(ctx: SceneCtx, W: Channels): { value: number } {
+  const bloom = { value: 0 }, g = ctx.geo(35), R = rng(35);
+  g.tube([[0, 0, 0], [0.015, 0.12, 0], [0, 0.22, 0]], 0.010, { sides: 4, color: '#5f9a5a', kind: 'foliage', line: 'thin', word: W.hana });
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283, d = (r: number, u: number, y: number): V3 => [Math.sin(a + u) * r, 0.22 + y, Math.cos(a + u) * r]; g.poly([d(0.012, 0, 0), d(0.085, -0.55, 0.035), d(0.135, -0.18, 0.05), d(0.135, 0.18, 0.05), d(0.085, 0.55, 0.035)], { double: true, color: '#f29bb4', kind: 'paper', word: W.hana, line: 'normal' }); }
+  g.sphere(0.032, { seg: 7, color: '#f2c14a', word: W.hana }).move(0, 0.245, 0);
+  const at: { at: V3; yaw: number; scale: number; bright: number }[] = []; for (let i = 0; i < 400 && at.length < 86; i++) { const x = R.range(-19, -6.4), z = R.range(-6.5, 11.5); if (x > rimX(RIM_L, z) - 1.0 || Math.hypot(x - CUP.x, z - CUP.z) < 2.0 || Math.hypot(x - AT.flowers[0], z - AT.flowers[1]) < 0.6) continue; at.push({ at: [x, land(x, z) - 0.01, z], yaw: R.range(0, 6), scale: R.range(0.9, 1.7), bright: R.range(0.85, 1.12) }); }
+  for (let i = 0; i < 12; i++) { const a = R.range(0, 6.28), r = R.range(0.5, 1.3), x = AT.flowers[0] + Math.cos(a) * r, z = AT.flowers[1] + Math.sin(a) * r * 0.7; at.push({ at: [x, land(x, z) - 0.01, z], yaw: a, scale: R.range(1.2, 1.7), bright: 1 }); }
+  const m = ctx.own(worldMaterial({ inst: true, uniforms: { uBloom: bloom }, head: 'uniform float uBloom;', vert: `{ vec3 c = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz; float bed = step(distance(c.xz, vec2(${AT.flowers[0].toFixed(2)}, ${AT.flowers[1].toFixed(2)})), 1.6), k = clamp((uBloom - distance(c.xz, vec2(${CUP.x.toFixed(2)}, ${CUP.z.toFixed(2)}))) * .8, 0., 1.); k = max(k, bed * .55); k = k * k * (3. - 2. * k) * (1. + .35 * sin(k * 3.14)); wp = c + (wp - c) * k; }` }));
+  const q = ctx.instances(g, at, { material: m, shadow: false }); q.frustumCulled = false; return bloom;
+}
+
 export async function dress(ctx: SceneCtx, g: Stage, W: Channels): Promise<Dressed> {
   const m = ctx.geo(31), blocks = ctx.nav, out = {} as { -readonly [K in keyof Dressed]: Dressed[K] };
   const put = (b: Built): Built => { for (const f of b.block) blocks.block(f); return b; };
@@ -52,6 +63,9 @@ export async function dress(ctx: SceneCtx, g: Stage, W: Channels): Promise<Dress
   // ── the rope along both edges, and what it says
   const rope = (rim: readonly V2[], side: number, a: number, b: number, boards: readonly number[]) => { const p: V3[] = []; for (let i = 0; i <= 10; i++) { const z = lerp(a, b, i / 10), x = rimX(rim, z) + side * 0.42; p.push([x, land(x, z), z]); } const r = ropeLine(m, curve(p, 14), { every: 1.7, h: 0.62, boards, word: W.kami, seed: 3 }); boards.forEach((_, i) => { const f = lie(r.faces['board' + i]); g.sign({ id: `rim${side}${a}${i}`, text: 'はし', at: f.at, yaw: f.yaw, size: 0.165, style: 'ink', where: 'rim' }); }); };
   rope(RIM_L, -1, -0.9, 6.6, [0.16, 0.62]); rope(RIM_R, 1, -0.9, 6.6, [0.12, 0.6]); rope(RIM_L, -1, -5.9, -12, [0.3]); rope(RIM_R, 1, -5.9, -12, [0.3]);
+  // ── the flower bed: a stone, a board, and buds that wait
+  const hs = put(place(signStone(m, { shape: 'point', height: 0.95, word: W.hana, seed: 12 }), on(AT.flowers), 0.25)); { const f = lie(hs.faces.front); out.hana = f.at; m.group(() => { m.box(0.52, 0.26, 0.035, { color: '#d9b57a', kind: 'wood', bevel: 0.008 }); m.box(0.05, 0.5, 0.04, { color: '#7a5a3a', kind: 'wood' }).move(0, -0.34, -0.02); }, { word: W.hana }).rotY(0.15).move(AT.flowers[0] + 0.85, land(...AT.flowers) + 0.50, AT.flowers[1] + 0.15); g.sign({ id: 'board.hana', text: 'はな', at: [AT.flowers[0] + 0.86, land(...AT.flowers) + 0.63, AT.flowers[1] + 0.19], yaw: 0.15, size: 0.20, style: 'ink' }); }
+  out.bloom = blossoms(ctx, W);
   await ctx.breathe();
   shelter(m, on(AT.shelter), W.rain); blocks.block({ x: AT.shelter[0] + 1.12, z: AT.shelter[1] - 0.15, r: 0.7 }); blocks.block({ x: AT.shelter[0] - 1.15, z: AT.shelter[1] - 0.75, r: 0.5 });
   // ── two pale rocks with half a sign each: too dry to read until it rains, and then dark and wet
@@ -68,6 +82,5 @@ export async function dress(ctx: SceneCtx, g: Stage, W: Channels): Promise<Dress
   ctx.add(m); await ctx.breathe();
   // ── far: the lights of Kachi's theatre between the trees; Nagi's boat below
   const f = ctx.geo(33); place(farStage(f, { width: 7.5, word: W.bridge }), [25.5, 1.0, -12.5], -0.5); ctx.add(f, { shadow: false });
-  void faceQuat; void umbrella; void punt; void CUP; void WATER; void PIGMENT; void Nature;
   return out as Dressed;
 }

@@ -32,7 +32,7 @@ export default defineScene({
     const w = ctx.geo(9);
     w.sheet(8, 24, (u, v) => { const z = 23 - v * 18.4, a = rim(RIM_L, z) - 0.8, b = rim(RIM_R, z) + 0.8; return [a + (b - a) * u, WATER - 0.05, z]; }, { kind: 'water', color: '#27407a', word: W.te, line: 'thin' });
     ctx.add(w, { shadow: false }); await ctx.breathe();
-    plays.set(ctx, new Play(ctx, g, W, d, { cup, moon }));
+    plays.set(ctx, await new Play(ctx, g, W, d, { cup, moon }).build());
   },
   start(ctx) { plays.get(ctx)!.start(); },
 });
