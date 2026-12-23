@@ -431,7 +431,13 @@ export class Stage {
   // ───────────────────────────────────────── help
 
   /** Something useful happened: hints start from the beginning, and the game remembers where she is. */
-  progress(): void { this.ladder.progress(); this.helpNow = null; if (game.stage === this) this.fox.thanks(); game.checkpoint(); }
+  /** Something useful happened. The fox begins again with its first hint only when there is a new question (another puzzle, or another thing to look at): whoever tried something after every hint never got past "where". */
+  progress(): void {
+    const p = this.current(), q = p ? `${p.id}|${p.look()?.thing ?? ''}` : '';
+    if (q !== this.question) { this.question = q; this.ladder.progress(); this.helpNow = null; if (game.stage === this) this.fox.thanks(); } else this.ladder.busy(12);
+    game.checkpoint();
+  }
+  private question = '-';
   /** Your own puzzle for the fox. The first open one in the order they were made is the one it helps with. */
   hint(p: Puzzle): void { this.enlist(p); }
   private enlist(p: Puzzle): void {

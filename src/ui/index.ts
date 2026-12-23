@@ -74,7 +74,7 @@ export class Ui implements UiPort {
   /** Something else has the picture: a cutscene, a card, a page. No slips next to things then. */
   private quiet = false;
   private get busy(): boolean { return this.menu.open || this.book.open || this.front.open || this.desk.full.childElementCount > 0; }
-  private watch(): void { const input = this.app.input; let cut = false; for (let i = 0; i < ASIDE.length; i++) if (input.holds(ASIDE[i])) cut = true; const quiet = cut || this.desk.full.childElementCount > 0, on = this.playing && !quiet; if (quiet !== this.quiet) { this.quiet = quiet; if (quiet) this.teller.hover(null); } if (on !== this.shown) { this.shown = on; this.marks.show(on); } }
+  private watch(): void { const input = this.app.input; let cut = false; for (let i = 0; i < ASIDE.length; i++) if (input.holds(ASIDE[i])) cut = true; const quiet = cut || this.desk.full.childElementCount > 0, on = this.playing && !quiet; if (quiet !== this.quiet) { this.quiet = quiet; if (quiet) this.teller.hover(null); if (cut) this.hand.dismiss(); /* nine leaves lay across the last picture of the fireworks, and nothing could close them */ } if (on !== this.shown) { this.shown = on; this.marks.show(on); } }
   private refresh(): void { this.marks.refresh(); this.watch(); }
 
   // ───────────────────────────────────────── what the game asks for (src/game/ports.ts)
