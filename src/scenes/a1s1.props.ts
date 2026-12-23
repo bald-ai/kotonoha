@@ -41,7 +41,7 @@ export async function props(ctx: SceneCtx, W: { yama: number; kawa: number; ki: 
   steppingStones(g, [[-8.7, 5.4], [-9.0, 3.6], [-8.7, 1.4], [-8.0, -0.9], [-7.6, -2.5]], ground, { size: 0.72, gap: 1.5, word: W.yama, seed: 4, proud: 0.04 });
   steppingStones(g, [[-16.6, 3.4], [-17.1, 0.4], [-16.9, -2.8], [-17.0, -6.2]], ground, { size: 0.42, gap: 1.75, word: W.yama, seed: 9, proud: 0.02 });
   lookingStone(S, g, 'S', [SECRET.at[0], ground(SECRET.at[0], SECRET.at[2]), SECRET.at[2]], W.yama, 0.56, true);
-  dolmen(g, W.yama); await ctx.breathe();
+  dolmen(g, W.yama); block.push(tally(S, g, W.yama)); await ctx.breathe();
   // ── a stake and a dead twig, each with a string for a tag
   const a = AT.tagA, ya = ground(a[0], a[2]); g.rod([a[0] + 0.20, ya - 0.1, a[2] - 0.02], [a[0] + 0.17, a[1] + 0.10, a[2]], 0.022, { sides: 6, r1: 0.016, color: B.wood2, kind: 'wood', word: W.ki }); g.tube([[a[0] + 0.17, a[1] + 0.06, a[2]], [a[0] + 0.08, a[1] + 0.045, a[2] + 0.005], [a[0], a[1], a[2]]], 0.0035, { sides: 4, color: B.rope, kind: 'cloth', word: W.ki, line: 'thin' });
   const c = AT.tagC, yc = ground(c[0], c[2]); g.tube(curve([[c[0] + 0.12, yc - 0.1, c[2] + 0.32], [c[0] + 0.16, yc + 0.7, c[2] + 0.30], [c[0] + 0.05, yc + 1.4, c[2] + 0.25], [c[0], c[1] + 0.16, c[2]]], 10), (t) => lerp(0.032, 0.012, t), { sides: 6, color: B.wood2, kind: 'wood', word: W.ki }); g.tube([[c[0] + 0.10, yc + 1.1, c[2] + 0.28], [c[0] + 0.22, yc + 1.32, c[2] + 0.5], [c[0] + 0.20, yc + 1.55, c[2] + 0.62]], (t) => lerp(0.017, 0.006, t), { sides: 5, color: B.wood2, kind: 'wood', word: W.ki });
@@ -65,6 +65,19 @@ export function lookingStone(S: Stage, g: Geo, id: string, at: V3, word: number,
   }).move(at[0], at[1], at[2]);
   if (mossy) for (let i = 0; i < 9; i++) { const a = 1.6 + i * 0.42, k = r * (0.72 + 0.3 * hash3(i, 2, 1)); g.ico(1, 2, { color: i % 3 ? G.moss : mix(G.moss, '#ffffff', 0.2), kind: 'foliage', word, line: 'thin' }).scale(0.16 + 0.07 * hash3(i, 1, 1), 0.06, 0.13).move(at[0] + Math.cos(a) * k, at[1] + 0.13, at[2] + Math.sin(a) * k); }
   S.sign({ id: `look.${id}`, text: '人', at: [at[0], at[1] + 0.136, at[2] - r * 0.16], size: r * 1.05, lean: Math.PI / 2, style: 'paint', color: GOLD, where: `look.${id}`, touch: false, notice: 3 });
+}
+
+/** A slate against his boulder, scratched by somebody with very short arms: he has counted how long he has been waiting. */
+function tally(S: Stage, g: Geo, word: number): Footprint {
+  const x = -10.72, z = -1.96, y = ground(x, z) - 0.04, yaw = 0.14, lean = 0.30, c = Math.cos(yaw), s = Math.sin(yaw);
+  const rim: [number, number][] = [[-0.55, 0], [0.51, 0], [0.57, 0.20], [0.50, 0.43], [0.12, 0.47], [-0.16, 0.44], [-0.45, 0.49], [-0.58, 0.24]];
+  g.group(() => {
+    g.plate(rim, 0.09, { bevel: 0.02, color: G.stone, kind: 'stone', word, crease: 30 });
+    g.plate(rim.map(([a, b]) => [a * 0.91, 0.235 + (b - 0.235) * 0.84] as [number, number]), 0.015, { color: INK.slate, kind: 'matte', word }).move(0, 0, 0.047);
+  }).rotX(-lean).rotY(yaw).move(x, y, z);
+  const h = 0.232 * Math.cos(lean) + 0.064 * Math.sin(lean), d = 0.064 * Math.cos(lean) - 0.232 * Math.sin(lean);
+  S.sign({ id: 'tally', text: '一二三', at: [x + d * s, y + h, z + d * c], size: 0.28, yaw, lean, advance: 1.15, style: 'paint', color: '#e9e2cf', notice: 5 });
+  return { x, z, r: 0.4 };
 }
 
 /** Three stone arms on a post: 山 points up, 川 to the water, 木 to the far bank. */
