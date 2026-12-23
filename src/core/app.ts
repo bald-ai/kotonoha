@@ -336,7 +336,7 @@ export class App {
   use(i: Interactable): Promise<void> { return this.useIt(i); }
   private async useIt(i: Interactable): Promise<void> {
     const f = i.def, p = this.player, c = this.ctx;
-    if (!c || !i.active) return;
+    if (!c || !i.active || this.using === i) return; // (a double click: she is on her way already)
     this.using = i;
     if (!f.quiet) this.drops.add(i.pos.x, i.pos.y, i.pos.z, Math.max(0.35, (f.r ?? 0.7) * 1.1), true);
     bus.emit('use:start', { id: i.id });

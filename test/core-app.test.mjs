@@ -65,6 +65,13 @@ test('a click is answered in the next picture, then she goes there and uses it',
   await s.walk(6); assert.equal(app.state().using, null); assert.notDeepEqual(app.state().player.at, from); assert.deepEqual(app.state().locked, []);
 });
 
+test('a double click, or three, still means: go there and use it', async () => {
+  const it = app.ctx.items.get('stone'), use = it.def.use; let used = 0; it.def.use = async () => { used++; };
+  app.player.place([app.player.pos.x + 3, 0, app.player.pos.z + 2]); await s.walk(0.2); const i = item('stone'); assert.ok(i.onScreen, JSON.stringify(i));
+  s.click(i.x, i.y); await s.walk(0.12); s.click(i.x, i.y); await s.walk(0.3); s.click(i.x, i.y); await s.walk(6);
+  it.def.use = use; assert.equal(used, 1); assert.equal(app.state().using, null); assert.deepEqual(app.state().locked, []);
+});
+
 test('a click on the ground makes her walk there; the pointer over a thing is noticed', async () => {
   s.click(640, 600); s.frame(); const to = said('walk:click').at(-1); assert.ok(to); await s.walk(8);
   const p = app.player.pos; assert.ok(Math.hypot(p.x - to.x, p.z - to.z) < 0.6, `${p.x},${p.z} instead of ${to.x},${to.z}`);

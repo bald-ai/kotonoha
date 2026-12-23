@@ -64,9 +64,11 @@ put 口 badge
 use bag
 use hot:fire
 use warm:noel
-rub name
+rub a3s4.name
+# the name stands in the sky until she does something
 wait 3
-tap 0.5,0.7
+press Enter
 until stairs
+use stairs
 wait 6
 expect left
