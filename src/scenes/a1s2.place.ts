@@ -1,182 +1,231 @@
 /**
- * What stands at the shrine of sun and moon, and what of it moves. Composed for the `main` camera: sand as a pale stage, a dark band of wall, one
- * tall gate with the sky-mirror on its back, a pine on the left for the sun, a golden tree on the right for the moon.
+ * What stands at the shrine of sun and moon, and what of it moves. Composed for the `main` camera: sand as a pale stage, a long band of wall, one
+ * tall gate that carries the sky-mirror, a pine on the left for the sun, a golden tree on the right for the moon.
  */
-import { Group, type Mesh } from 'three';
-import { PALETTE, PIGMENT as P, INK } from '../core/look-palette';
+import { Mesh } from 'three';
+import { PALETTE, PIGMENT as P, INK, CROWN } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
-import { circle, clamp, curve, fbm2, lerp, mix, noise2, rect, rng, smoothstep, TAU, type Geo, type V2, type V3 } from '../kit/geo';
-import { Nature } from '../kit/nature';
-import { Strokes } from '../kit/nature';
-import { AT, BACK, PEBBLES, SAND, TERRACE, rim } from './a1s2.data';
-import { mirrorMaterial, sandMaterial } from './a1s2.stuff';
+import { circle, clamp, curve, fbm2, lerp, mix, noise2, rng, smoothstep, TAU, type Geo, type V2, type V3 } from '../kit/geo';
+import { place, shimenawa, stoneLantern } from '../kit/arch';
+import { Nature, Strokes } from '../kit/nature';
+import { clump, limb } from '../kit/nature/trees';
+import { AT, BACK, LIGHT, PEBBLES, SAND, TERRACE, rim } from './a1s2.data';
+import { discMaterial, flameMaterial, rayMaterial, sandMaterial, waterMaterial } from './a1s2.stuff';
 
-const C = PALETTE.sunMoon;
+const C = PALETTE.sunMoon, NAVY = '#263a5e', NIGHTBLUE = '#1b2743';
 
 export interface Place {
-  doorL: Mesh; doorR: Mesh;
-  /** The two discs of the sky-mirror: they lie on each other until it opens. */
-  mirrorL: Mesh; mirrorR: Mesh;
-  pebbles: Mesh;
-  light: Mesh;
+  doors: [Mesh, Mesh];
+  /** Light behind the door, and the fan of it on the steps. */
+  light: Mesh; rays: Mesh;
+  /** The two discs of the sky-mirror and the clouds that carry them: they lie on each other until it opens. */
+  discs: [Mesh, Mesh]; clouds: [Mesh, Mesh];
+  pebbles: Mesh; loose: Mesh;
+  flames: Mesh; water: Mesh; ring: Mesh; spill: Mesh;
 }
 
 /** Ground height: flat where people walk and where the sand is, a little swell towards the edges. */
-export const ground = (x: number, z: number): number => {
-  const e = smoothstep(1.1, 1.7, rim(x, z)) * (1 - smoothstep(-6, -4, -Math.abs(x) + 2.6) * 0);
-  return e * (0.10 * fbm2(x * 0.17, z * 0.17, 3, 8) + 0.16 * smoothstep(15, 21, Math.abs(x)) + 0.2 * smoothstep(10.6, 14, z));
-};
+export const ground = (x: number, z: number): number => smoothstep(1.12, 1.7, rim(x, z)) * (0.10 * fbm2(x * 0.17, z * 0.17, 3, 8) + 0.16 * smoothstep(15, 21, Math.abs(x)));
 
 export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   const W = { sun: ctx.ch('日'), moon: ctx.ch('月'), fire: ctx.ch('火'), water: ctx.ch('水'), bright: ctx.ch('明') };
-  const ink = new Strokes();
+  const ink = new Strokes(), oval = (k: number, n: number, d = 0): V2[] => Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; return [SAND.x + Math.cos(a) * (SAND.rx * k + d), SAND.z + Math.sin(a) * (SAND.rz * k + d)] as const; });
 
   // ---------------------------------------------------------------- ground: moss around a stage of sand
   const g = ctx.geo(1);
-  g.terrain(76, 44, 76, 44, ground, {
+  g.terrain(72, 40, 72, 40, ground, {
     kind: 'ground', color: C.ground, line: 'thin', skirt: -1,
     tint: (x, z) => {
-      const r = rim(x, z), n = fbm2(x * 0.22, z * 0.22, 3, 3), path = Math.min(Math.abs(x) - 2.3, Math.abs(noise2(x * 0.3, 7) * 0.7 + z - 8.9 - smoothstep(-19, -9, x) * -1.4) - (x < -9 ? 0.9 : -9));
-      const moss = smoothstep(1.5, 1.05, r + n * 0.16) * smoothstep(0.98, 1.04, r) + smoothstep(0.02, 0.3, n) * 0.75 + smoothstep(13.5, 18, Math.abs(x)) * 0.8;
-      return mix(mix(P.clay, P.sand, clamp(n + 0.5, 0, 1)), mix(P.moss, P.malachite, clamp(0.5 + n, 0, 1)), clamp(moss, 0, 1) * smoothstep(-0.1, 0.5, path));
+      const r = rim(x, z), n = fbm2(x * 0.2, z * 0.2, 3, 3), way = Math.abs(z - 8.2 - Math.sin(x * 0.35) * 0.7), onWay = x < -9 ? smoothstep(1.5, 0.8, way) : 0, step = smoothstep(3.6, 2.6, Math.abs(x)) * smoothstep(0.5, -0.6, z);
+      const moss = smoothstep(1.62, 1.12, r + n * 0.2) + smoothstep(0.0, 0.34, n) * 0.6 + smoothstep(12.5, 18, Math.abs(x)) * 0.8;
+      return mix(mix(P.sand, P.clay, clamp(0.35 + n * 0.8, 0, 1)), mix(P.moss, C.ground2, clamp(0.45 + n, 0, 1)), clamp(moss, 0, 1) * (1 - Math.max(onWay, step) * 0.85));
     },
   });
+  g.extrude(oval(1, 96, 0.62), 0.03, { color: P.stoneDeep, kind: 'stone', line: 'thin', noBase: true, shade: 0.55 });
   ctx.add(g);
   const s = ctx.geo(2);
-  s.extrude(Array.from({ length: 96 }, (_, i) => { const a = (i / 96) * TAU; return [SAND.x + Math.cos(a) * SAND.rx, SAND.z + Math.sin(a) * SAND.rz] as const; }), 0.06, { color: '#f3e3bd', kind: 'ground', line: 'thin', noBase: true });
+  s.extrude(oval(1, 96), 0.07, { color: '#f6e6c0', kind: 'ground', line: 'thin', noBase: true });
   ctx.add(s, { shadow: false, material: sandMaterial() });
   await ctx.breathe();
 
-  // a kerb of river stones around the sand, none like the other
+  // a kerb of river stones around it, none like the other, and between the two a gutter that waits for water
   const k = ctx.geo(3), rs = rng(11);
   k.paint({ kind: 'stone', line: 'thin' });
   for (let a = 0; a < TAU;) {
-    const w = rs.range(0.26, 0.5), q = a + w / 11, x = SAND.x + Math.cos(q) * (SAND.rx + 0.2), z = SAND.z + Math.sin(q) * (SAND.rz + 0.2), local = Math.hypot(Math.sin(q) * SAND.rx, Math.cos(q) * SAND.rz);
-    k.ico(1, 1, { color: rs.pick([C.built, P.stoneDeep, P.clay, P.slate]) }).noise(0.16, 1.3, Math.round(a * 50)).scale(w * 0.92, w * rs.range(0.42, 0.6), w * 0.72).rotY(-q - Math.PI / 2 + rs.bell() * 0.3).move(x, 0.06, z);
-    a += (w * 1.72) / local;
+    const w = rs.range(0.26, 0.46), q = a + w / 11, x = SAND.x + Math.cos(q) * (SAND.rx + 0.86), z = SAND.z + Math.sin(q) * (SAND.rz + 0.86), local = Math.hypot(Math.sin(q) * SAND.rx, Math.cos(q) * SAND.rz);
+    if (Math.abs(x) > 1.1 || z > SAND.z) k.ico(1, 1, { color: rs.pick([C.built, C.built, P.stoneDeep, P.clay, P.stoneDeep]) }).noise(0.16, 1.3, Math.round(a * 50)).scale(w * 0.92, w * rs.range(0.4, 0.56), w * 0.72).rotY(-q - Math.PI / 2 + rs.bell() * 0.3).move(x, 0.05, z);
+    a += (w * 1.74) / local;
   }
 
   // ---------------------------------------------------------------- terrace, steps
   const zf = BACK + 4, zs = zf + 0.05;
   k.paint({ line: 'normal', color: C.built });
-  const blocks = (x0: number, x1: number, y0: number, h: number, z: number, d: number, seed: number, c: string) => { const r = rng(seed); for (let x = x0; x < x1 - 0.05;) { const w = Math.min(r.range(1.1, 2.1), x1 - x); k.box(w - 0.03, h - 0.02, d, { bevel: 0.05, color: c }).vary(0.1).move(x + w / 2, y0, z); x += w; } };
-  for (const e of [-1, 1]) { const a = e < 0 ? -10.4 : 2.7, b = e < 0 ? -2.7 : 10.4; blocks(a, b, -0.05, 0.62, zf - 0.32, 0.7, 5 + e, C.built); blocks(a, b, 0.57, 0.5, zf - 0.38, 0.7, 9 + e, C.built); }
-  k.box(21.2, 0.16, 4.7, { bevel: 0.05, color: C.built, line: 'normal' }).move(0, TERRACE - 0.16, zf - 2.2);
-  k.box(5.4, TERRACE - 0.16, 1, { color: P.stoneDeep, shade: 0.5 }).move(0, 0, zf - 0.6);
-  for (let i = 0; i < 6; i++) { const y = (i * TERRACE) / 6, z = zs + 1.75 - i * 0.35; for (let j = 0; j < 3; j++) k.box(1.72, TERRACE / 6, 0.42, { bevel: 0.03, line: 'thin' }).vary(0.09).move((j - 1) * 1.74, y, z); }
-  for (const e of [-1, 1]) { k.box(0.5, 0.42, 2.5, { bevel: 0.06 }).rotX(0.45).move(e * 2.95, 0.36, zs + 0.72); k.box(0.62, 0.9, 0.62, { bevel: 0.07 }).move(e * 2.95, 0, zs + 1.95); k.sphere(0.24, { seg: 10 }).move(e * 2.95, 1.08, zs + 1.95); }
+  const blocks = (x0: number, x1: number, y0: number, h: number, z: number, d: number, seed: number) => { const r = rng(seed); for (let x = x0; x < x1 - 0.05;) { let w = r.range(1.2, 2.2); if (x1 - x - w < 0.9) w = x1 - x; k.box(w - 0.03, h - 0.02, d, { bevel: 0.05, color: C.built }).vary(0.12).move(x + w / 2, y0, z); x += w; } };
+  for (const e of [-1, 1]) { const a = e < 0 ? -10.4 : 2.75, b = e < 0 ? -2.75 : 10.4; blocks(a, b, -0.05, 0.62, zf - 0.32, 0.7, 5 + e); blocks(a, b, 0.57, 0.5, zf - 0.38, 0.7, 9 + e); }
+  k.box(21.2, 0.16, 4.7, { bevel: 0.05 }).move(0, TERRACE - 0.16, zf - 2.2);
+  k.box(5.6, TERRACE - 0.16, 1, { color: P.stoneDeep, shade: 0.5 }).move(0, 0, zf - 0.6);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) k.box(1.72, TERRACE / 6, 0.42, { bevel: 0.03, line: 'thin' }).vary(0.09).move((j - 1) * 1.74, (i * TERRACE) / 6, zs + 1.75 - i * 0.35);
+  for (const e of [-1, 1]) { k.box(0.5, 0.42, 2.5, { bevel: 0.06 }).rotX(0.45).move(e * 2.97, 0.36, zs + 0.72); k.box(0.62, 0.9, 0.62, { bevel: 0.07 }).move(e * 2.97, 0, zs + 1.95); k.sphere(0.24, { seg: 10 }).move(e * 2.97, 1.08, zs + 1.95); }
   ctx.add(k);
   await ctx.breathe();
 
   // ---------------------------------------------------------------- the wall: earth between white lines, under tiles
-  const w = ctx.geo(4), wz = BACK - 0.55;
+  const w = ctx.geo(4), wz = BACK - 0.55, X0 = 3.5, X1 = 25, L = X1 - X0;
   for (const e of [-1, 1]) {
-    const x0 = 3.5, x1 = 25, L = x1 - x0, cx = (e * (x0 + x1)) / 2;
+    const cx = (e * (X0 + X1)) / 2, roofY = 3.12, sl: V2[] = [[0.92, 0], [0.6, 0.12], [0.3, 0.3], [0, 0.52], [-0.3, 0.3], [-0.6, 0.12], [-0.92, 0]];
     w.box(L, 0.5, 0.95, { bevel: 0.04, color: P.stoneDeep, kind: 'stone', line: 'thin' }).move(cx, 0, wz);
-    w.box(L, 2.75, 0.6, { color: P.ochre, kind: 'matte', line: 'thin' }).move(cx, 0.42, wz).shade(0.72, 1);
-    for (let i = 0; i < 4; i++) w.box(L, 0.055, 0.63, { color: P.gofun, kind: 'matte', line: 'thin' }).move(cx, 1.32 + i * 0.42, wz);
-    // tiles: a slope with round ends in a row
-    const roofY = 3.12, sl: V2[] = [[0.92, 0], [0.6, 0.12], [0.3, 0.3], [0, 0.52], [-0.3, 0.3], [-0.6, 0.12], [-0.92, 0]];
-    w.sheet(Math.round(L / 0.8), 6, (u, v) => { const q = sl[Math.round(v * 6)]; return [cx + (u - 0.5) * L * 1.01, roofY + q[1], wz + q[0]]; }, { color: P.indigo, kind: 'roof', line: 'normal' });
-    w.box(L * 1.01, 0.1, 1.86, { color: '#22304c', kind: 'roof', line: 'normal' }).move(cx, roofY - 0.1, wz);
-    w.box(L * 1.01, 0.2, 0.34, { bevel: 0.05, color: '#22304c', kind: 'roof' }).move(cx, roofY + 0.44, wz);
-    for (let i = 0; i < L / 0.42; i++) w.cyl(0.085, 0.085, 0.12, { sides: 7, color: P.roof, kind: 'stone', line: 'thin' }).rotX(Math.PI / 2).move(cx - L / 2 + 0.2 + i * 0.42, roofY - 0.03, wz + 0.9);
+    w.box(L, 2.75, 0.6, { color: '#edcf97', kind: 'matte', line: 'thin' }).move(cx, 0.42, wz);
+    for (let i = 0; i < 4; i++) w.box(L, 0.07, 0.63, { color: P.gofun, kind: 'matte', line: 'thin' }).move(cx, 1.3 + i * 0.42, wz);
+    w.sheet(Math.round(L / 0.8), 6, (u, v) => { const q = sl[Math.round(v * 6)]; return [cx + (u - 0.5) * L * 1.01, roofY + q[1], wz + q[0]]; }, { color: NAVY, kind: 'roof', line: 'normal' });
+    w.box(L * 1.01, 0.1, 1.86, { color: NIGHTBLUE, kind: 'roof' }).move(cx, roofY - 0.1, wz);
+    w.box(L * 1.01, 0.2, 0.34, { bevel: 0.05, color: NIGHTBLUE, kind: 'roof' }).move(cx, roofY + 0.44, wz);
+    for (let i = 0; i < L / 0.46; i++) w.cyl(0.085, 0.085, 0.12, { sides: 7, color: P.roof, kind: 'stone', line: 'thin' }).rotX(Math.PI / 2).move(cx - L / 2 + 0.2 + i * 0.46, roofY - 0.03, wz + 0.9);
     for (let i = 0; i < 26; i++) { const x = cx - L / 2 + (i + 0.5) * (L / 26); ink.line([[x, roofY + 0.5, wz + 0.05], [x + 0.02, roofY + 0.28, wz + 0.34], [x, roofY + 0.03, wz + 0.93]], 0.05, { dark: 0.5, dry: 0.4, color: '#101626', taper0: 0.1, taper1: 0.4 }); }
   }
   ctx.add(w);
   await ctx.breathe();
 
   // ---------------------------------------------------------------- the gate
-  const d = ctx.geo(5), gz = BACK - 0.3, top = TERRACE + 5.35;
+  const d = ctx.geo(5), gz = BACK - 0.3, sill = TERRACE + 0.3, top = TERRACE + 4.75;
   d.paint({ kind: 'wood', color: C.built2, line: 'normal' });
-  d.box(8.2, 0.34, 2.5, { bevel: 0.06, color: C.built, kind: 'stone' }).move(0, TERRACE - 0.02, gz - 0.2);
+  d.box(8.4, 0.34, 2.5, { bevel: 0.06, color: C.built, kind: 'stone' }).move(0, TERRACE - 0.02, gz - 0.2);
   for (const e of [-1, 1]) {
-    d.lathe([[0, 0], [0.62, 0], [0.62, 0.12], [0.5, 0.3], [0, 0.32]], { sides: 14, color: P.stoneDeep, kind: 'stone' }).move(e * 2.45, TERRACE + 0.3, gz + 0.32);
+    d.lathe([[0, 0], [0.62, 0], [0.62, 0.12], [0.5, 0.3], [0, 0.32]], { sides: 14, color: P.stoneDeep, kind: 'stone' }).move(e * 2.45, sill, gz + 0.32);
     d.cyl(0.38, 0.33, top - TERRACE - 0.35, { sides: 14, line: 'bold' }).move(e * 2.45, TERRACE + 0.5, gz + 0.32);
     d.cyl(0.40, 0.40, 0.5, { sides: 14, color: INK.sumi }).move(e * 2.45, TERRACE + 0.5, gz + 0.32);
     d.cyl(0.36, 0.36, 0.16, { sides: 14, color: P.goldLeaf, kind: 'gold', line: 'thin' }).move(e * 2.45, top - 0.75, gz + 0.32);
-    d.box(1.35, 3.1, 0.4, { color: P.gofun, kind: 'matte', line: 'thin' }).move(e * 3.35, TERRACE + 0.3, gz - 0.25);
-    d.box(0.34, 4.2, 0.5, { bevel: 0.03 }).move(e * 4.05, TERRACE + 0.3, gz - 0.25);
-    d.box(1.7, 0.3, 0.55, { bevel: 0.03 }).move(e * 3.3, TERRACE + 3.4, gz - 0.25);
+    d.box(1.35, 2.9, 0.4, { color: P.gofun, kind: 'matte', line: 'thin' }).move(e * 3.4, sill, gz - 0.25);
+    d.box(0.34, 3.7, 0.5, { bevel: 0.03 }).move(e * 4.15, sill, gz - 0.25); d.box(1.8, 0.3, 0.55, { bevel: 0.03 }).move(e * 3.35, TERRACE + 3.1, gz - 0.25);
   }
-  // beams, with ends that stick out and are capped in white
-  d.box(7.4, 0.5, 0.52, { bevel: 0.04, line: 'bold' }).move(0, top - 0.42, gz + 0.35); d.box(9.2, 0.42, 0.5, { bevel: 0.04 }).move(0, top + 0.16, gz + 0.1);
-  for (const e of [-1, 1]) { d.box(0.12, 0.42, 0.46, { color: P.gofun, kind: 'matte' }).move(e * 3.76, top - 0.38, gz + 0.35); d.box(0.12, 0.34, 0.44, { color: P.gofun, kind: 'matte' }).move(e * 4.66, top + 0.2, gz + 0.1); }
-  for (let i = -3; i <= 3; i++) { d.box(0.36, 0.3, 0.7, { bevel: 0.03, color: i & 1 ? C.built2 : P.goldLeaf, line: 'thin' }).move(i * 1.12, top + 0.1, gz + 0.45); }
+  d.box(7.5, 0.5, 0.52, { bevel: 0.04, line: 'bold' }).move(0, top - 0.42, gz + 0.35); d.box(9.4, 0.42, 0.5, { bevel: 0.04 }).move(0, top + 0.16, gz + 0.1);
+  for (const e of [-1, 1]) { d.box(0.12, 0.42, 0.46, { color: P.gofun, kind: 'matte' }).move(e * 3.81, top - 0.38, gz + 0.35); d.box(0.12, 0.34, 0.44, { color: P.gofun, kind: 'matte' }).move(e * 4.76, top + 0.2, gz + 0.1); }
+  for (let i = -3; i <= 3; i++) d.box(0.36, 0.3, 0.7, { bevel: 0.03, color: i & 1 ? C.built2 : P.goldLeaf, line: 'thin' }).move(i * 1.12, top + 0.1, gz + 0.45);
   // the roof: heavy, curved, its corners flying
-  const RX = 5.9, y0 = top + 0.55, sweep = (u: number) => 0.62 * Math.pow(Math.abs(u), 3.2), slope = (v: number): V2 => [lerp(2.35, 0.12, v), 1.28 * Math.pow(v, 1.55)];
+  const RX = 6.1, y0 = top + 0.55, sweep = (u: number) => 0.68 * Math.pow(Math.abs(u), 3.2), slope = (v: number): V2 => [lerp(2.4, 0.12, v), 1.22 * Math.pow(v, 1.55)];
   const roofAt = (u: number, v: number): V3 => { const q = slope(v), t = 1 - 0.13 * v * Math.abs(u); return [u * RX * t, y0 + q[1] + sweep(u) * (1 - v * 0.55), gz + q[0]]; };
-  d.sheet(26, 7, (a, b) => roofAt(a * 2 - 1, b), { color: '#2c4166', kind: 'roof', line: 'bold' });
-  d.sheet(26, 3, (a, b) => { const p = roofAt(a * 2 - 1, 1 - b); return [p[0], p[1], gz * 2 - p[2] - 0.2]; }, { color: '#2c4166', kind: 'roof' });
-  d.sheet(26, 1, (a, b) => { const p = roofAt(a * 2 - 1, 0); return [p[0], p[1] - (b ? 0 : 0.26), p[2] - (b ? 0 : 0.1)]; }, { color: '#1d2a44', kind: 'roof', line: 'bold' });
+  d.sheet(26, 7, (a, b) => roofAt(a * 2 - 1, b), { color: NAVY, kind: 'roof', line: 'bold' });
+  d.sheet(26, 3, (a, b) => { const p = roofAt(a * 2 - 1, 1 - b); return [p[0], p[1], gz * 2 - p[2] - 0.2]; }, { color: NAVY, kind: 'roof' });
+  d.sheet(26, 1, (a, b) => { const p = roofAt(a * 2 - 1, 0); return [p[0], p[1] - (b ? 0 : 0.26), p[2] - (b ? 0 : 0.1)]; }, { color: NIGHTBLUE, kind: 'roof', line: 'bold' });
   d.sheet(26, 1, (a, b) => { const p = roofAt(a * 2 - 1, 0); return b ? [p[0], p[1] - 0.26, p[2] - 0.1] : [p[0] * 0.8, y0 - 0.2, gz + 0.3]; }, { color: P.bengara, kind: 'wood', shade: 0.35, line: 'thin' });
   for (let i = 0; i <= 26; i++) { const u = (i / 26) * 2 - 1, a = roofAt(u, 0), q = u * 0.94; d.cyl(0.115, 0.115, 0.16, { sides: 8, color: P.goldLeaf, kind: 'gold', line: 'thin' }).rotX(Math.PI / 2).move(a[0], a[1] - 0.06, a[2] - 0.02); ink.line([0.98, 0.7, 0.4, 0.15, 0.02].map((v) => { const p = roofAt(q, v); return [p[0], p[1] + 0.03, p[2] + 0.02] as const; }), 0.075, { dark: 0.62, dry: 0.3, color: '#0e1526', taper0: 0.05, taper1: 0.25 }); }
-  const ridge = Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1; return [u * RX * 0.9, y0 + 1.33 + 0.4 * Math.pow(Math.abs(u), 3), gz + 0.02] as V3; });
-  d.tube(ridge, 0.24, { sides: 6, color: '#1d2a44', kind: 'roof', line: 'bold' });
-  for (const e of [-1, 1]) { const q = ridge[e < 0 ? 0 : 12]; d.plate([[-0.34, -0.3], [0.34, -0.3], [0.42, 0.1], [0.2, 0.3], [0.5, 0.62], [0.12, 0.5], [0, 0.78], [-0.12, 0.5], [-0.5, 0.62], [-0.2, 0.3], [-0.42, 0.1]], 0.3, { color: '#1d2a44', kind: 'stone', bevel: 0.03 }).rotY(e * 0.5).move(q[0], q[1] + 0.1, q[2]); }
-  // clouds of dark wood that carry the mirror
-  const swirl = (x: number, y: number, r: number, z: number, e: number) => { d.cyl(r, r, 0.26, { sides: 18, bevel: 0.03, color: INK.sumi, line: 'normal' }).rotX(Math.PI / 2).move(x, y, z); ink.line(Array.from({ length: 16 }, (_, i) => { const t = i / 15, a = e * (t * 7.6 + 0.4), q = r * (0.86 - 0.7 * t); return [x + Math.cos(a) * q, y + Math.sin(a) * q, z + 0.29] as const; }), 0.075, { dark: 1, color: P.goldLeaf, tint: 1, taper0: 0.02, taper1: 0.3 }); };
-  const my = y0 + 1.45;
-  d.box(3.6, 0.32, 0.7, { bevel: 0.05, color: INK.sumi }).move(0, my - 0.02, gz + 0.45);
-  for (const e of [-1, 1]) { swirl(e * 1.72, my + 0.36, 0.48, gz + 0.62, e); swirl(e * 0.95, my + 0.2, 0.42, gz + 0.72, -e); swirl(e * 2.3, my + 0.1, 0.3, gz + 0.55, e); swirl(e * 0.32, my + 0.06, 0.3, gz + 0.8, e); }
-  // the straw rope with its paper
-  const rope = curve([[-2.5, top - 0.55, gz + 0.72], [-1.2, top - 0.95, gz + 0.8], [0, top - 1.08, gz + 0.82], [1.2, top - 0.95, gz + 0.8], [2.5, top - 0.55, gz + 0.72]], 22);
-  for (const o of [0, Math.PI]) d.tube(rope.map((p, i) => [p[0], p[1] + Math.cos(i * 0.9 + o) * 0.07, p[2] + Math.sin(i * 0.9 + o) * 0.07] as const), (t) => 0.06 + 0.075 * Math.sin(Math.PI * t), { sides: 6, color: P.straw, kind: 'straw', line: 'thin' });
-  for (const x of [-1.5, -0.5, 0.5, 1.5]) { const y = top - 1.12 + Math.abs(x) * 0.12; for (let i = 0; i < 4; i++) d.quad([x + (i & 1 ? 0.13 : -0.02) - 0.11, y - i * 0.2 - 0.2, gz + 0.86], [x + (i & 1 ? 0.13 : -0.02) + 0.11, y - i * 0.2 - 0.26, gz + 0.86], [x + (i & 1 ? 0.13 : -0.02) + 0.11, y - i * 0.2 - 0.02, gz + 0.86], [x + (i & 1 ? 0.13 : -0.02) - 0.11, y - i * 0.2 + 0.04, gz + 0.86], { double: true, color: P.gofun, kind: 'paper', sway: 0.12, line: 'thin' }); }
-  // the way behind it
-  d.box(4.2, 0.1, 5, { color: P.gofun, kind: 'paper' }).move(0, TERRACE + 0.02, gz - 3); 
+  const ridge = Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1; return [u * RX * 0.9, y0 + 1.27 + 0.4 * Math.pow(Math.abs(u), 3), gz + 0.02] as V3; });
+  d.tube(ridge, 0.24, { sides: 6, color: NIGHTBLUE, kind: 'roof', line: 'bold' });
+  for (const e of [-1, 1]) { const q = ridge[e < 0 ? 0 : 12]; d.plate([[-0.34, -0.3], [0.34, -0.3], [0.42, 0.1], [0.2, 0.3], [0.5, 0.62], [0.12, 0.5], [0, 0.78], [-0.12, 0.5], [-0.5, 0.62], [-0.2, 0.3], [-0.42, 0.1]], 0.3, { color: NIGHTBLUE, kind: 'stone', bevel: 0.03 }).rotY(e * 0.5).move(q[0], q[1] + 0.1, q[2]); }
+  d.box(8.4, 0.16, 0.5, { bevel: 0.04, color: P.bengara, line: 'thin' }).move(0, y0 + 1.42, gz + 0.3);
+  shimenawa(d, [-2.4, top - 0.5, gz + 0.78], [2.4, top - 0.5, gz + 0.78], { r: 0.17, sag: 0.42, paper: 4, size: 0.66 });
+  d.box(4.4, 0.1, 6, { color: P.gofun, kind: 'paper', line: 'thin' }).move(0, sill - 0.08, gz - 3.4);
   ctx.add(d);
   await ctx.breathe();
 
   // two leaves of stone. Each turns about its outer edge
+  const doorH = top - sill - 0.42;
   const leaf = (e: number) => {
-    const q = ctx.geo(20 + e);
-    q.box(1.92, 4.75, 0.3, { bevel: 0.05, color: P.slate, kind: 'stone', word: W.bright, line: 'normal' }).move(-e * 0.96, 0, 0);
-    q.box(1.5, 1.35, 0.06, { bevel: 0.03, color: P.slate, kind: 'stone', word: W.bright, line: 'thin' }).move(-e * 0.96, 3.1, 0.16); q.box(1.5, 1.6, 0.06, { bevel: 0.03, color: P.slate, kind: 'stone', word: W.bright, line: 'thin' }).move(-e * 0.96, 0.3, 0.16);
-    const c = e < 0 ? P.goldLeaf : '#b9c6da', word = e < 0 ? W.sun : W.moon, hx = -e * 1.42;
-    q.cyl(0.36, 0.33, 0.12, { sides: 22, bevel: 0.03, color: INK.slate, kind: 'metal', word, line: 'bold' }).rotX(Math.PI / 2).move(hx, 2.42, 0.15);
-    q.tube(circle(0.3, 18).map(([a, b]) => [hx + a, 2.02 + b, 0.33] as const), 0.045, { closed: true, sides: 6, color: c, kind: 'gold', word });
-    const m = ctx.prop(q); m.position.set(e * 1.92, TERRACE + 0.3, gz + 0.1); return m;
+    const q = ctx.geo(20 + e), hx = -e * 1.32, c = e < 0 ? P.goldLeaf : '#b9c6da', word = e < 0 ? W.sun : W.moon;
+    q.box(1.98, doorH, 0.3, { bevel: 0.05, color: INK.slate, kind: 'stone', word: W.bright }).move(-e * 0.99, 0, 0);
+    for (const [y, h] of [[0.3, 1.2], [doorH - 0.95, 0.7]] as const) q.box(1.56, h, 0.06, { bevel: 0.03, color: P.slate, kind: 'stone', word: W.bright, line: 'thin' }).move(-e * 0.99, y, 0.16);
+    q.cyl(0.52, 0.48, 0.14, { sides: 26, bevel: 0.03, color: '#2f3238', kind: 'metal', word, line: 'normal' }).rotX(Math.PI / 2).move(hx, 2.55, 0.15);
+    q.tube(circle(0.5, 26).map(([a, b]) => [hx + a, 2.55 + b, 0.29] as const), 0.035, { closed: true, sides: 6, color: c, kind: 'gold', word, line: 'thin' });
+    q.tube(circle(0.27, 18).map(([a, b]) => [hx + a, 1.78 + b, 0.3] as const), 0.05, { closed: true, sides: 6, color: c, kind: 'gold', word });
+    const m = ctx.prop(q); m.position.set(e * 1.98, sill, gz + 0.1); return m;
   };
-  const doorL = leaf(-1), doorR = leaf(1);
-  const lg = ctx.geo(30); lg.quad([-1.95, TERRACE + 0.3, gz - 0.35], [1.95, TERRACE + 0.3, gz - 0.35], [1.95, TERRACE + 5.2, gz - 0.35], [-1.95, TERRACE + 5.2, gz - 0.35], { color: '#fff6dc', kind: 'emissive', word: W.bright, line: 'thin' });
+  const doors: Place['doors'] = [leaf(-1), leaf(1)];
+  const lg = ctx.geo(30); lg.quad([-2, sill, gz - 0.35], [2, sill, gz - 0.35], [2, top, gz - 0.35], [-2, top, gz - 0.35], { color: '#fff8e2', kind: 'emissive', word: 63, line: 'thin', id: 0 });
   const light = ctx.prop(lg, { shadow: false }); light.visible = false;
+  const ry = ctx.geo(31); ry.sheet(1, 12, (u, v) => { const q = 0.9 + v * 1.9; return [(u * 2 - 1) * 1.9 * q, v < 0.24 ? sill + 0.02 : v < 0.5 ? lerp(TERRACE + 0.03, 0.03, clamp((v - 0.24) / 0.26, 0, 1)) + 0.16 : 0.12, gz + 0.5 + v * 13]; });
+  const rays = ctx.mesh(new Mesh(ry.bake(), rayMaterial(ctx.app.pipe.fxUniforms)), 'fx'); rays.visible = false; rays.frustumCulled = false;
 
-  // the sky-mirror: two bronze discs, one behind the other
-  const disc = (e: number) => { const q = ctx.geo(40 + e), word = e < 0 ? W.sun : W.moon; void word; q.lathe([[0, 0.02], [1.52, 0.02], [1.56, 0.1], [1.66, 0.14], [1.74, 0.08], [1.76, -0.06], [1.6, -0.16], [0, -0.16]], { sides: 56, crease: 50, color: P.goldLeaf, kind: 'metal', line: 'bold' }).rotX(Math.PI / 2); const m = ctx.prop(q, { material: mirrorMaterial(e) }); m.position.set(0, AT.mirror[1], AT.mirror[2] + (e < 0 ? 0.24 : 0.02)); return m; };
-  const mirrorL = disc(-1), mirrorR = disc(1);
+  // the sky-mirror: two bronze discs, one behind the other, each on its own bit of cloud
+  const pairs = [-1, 1].map((e) => {
+    const q = ctx.geo(40 + e); q.lathe([[0, 0.02], [1.5, 0.02], [1.53, 0.09], [1.62, 0.13], [1.7, 0.08], [1.72, -0.06], [1.58, -0.16], [0, -0.16]], { sides: 56, crease: 50, color: P.goldLeaf, kind: 'metal', line: 'bold' }).rotX(Math.PI / 2);
+    const m = ctx.prop(q, { material: discMaterial(e), shadow: false }), c = ctx.geo(44 + e), z = e < 0 ? 0.24 : 0;
+    const swirl = (x: number, y: number, r: number, dz: number, t: number) => { c.cyl(r, r, 0.24, { sides: 18, bevel: 0.03, color: '#23202a', kind: 'wood' }).rotX(Math.PI / 2).move(x, y, dz); c.tube(Array.from({ length: 15 }, (_, i) => { const v = i / 14, a = t * (v * 7.2 + 0.4), p = r * (0.84 - 0.68 * v); return [x + Math.cos(a) * p, y + Math.sin(a) * p, dz + 0.25] as const; }), (v) => 0.035 * (1 - v * 0.5), { sides: 4, color: P.goldLeaf, kind: 'gold', line: 'thin' }); };
+    c.box(2.5, 0.3, 0.6, { bevel: 0.05, color: '#23202a', kind: 'wood' }).move(0, -1.98, -0.1);
+    swirl(-1.18, -1.4, 0.44, 0.1, -1); swirl(1.18, -1.4, 0.44, 0.1, 1); swirl(-0.5, -1.62, 0.38, 0.22, 1); swirl(0.5, -1.62, 0.38, 0.22, -1); swirl(0, -1.74, 0.27, 0.32, 1); swirl(-1.6, -1.72, 0.27, 0.02, -1); swirl(1.6, -1.72, 0.27, 0.02, 1);
+    const cl = ctx.prop(c, { shadow: false });
+    m.position.set(0, AT.mirror[1], AT.mirror[2] + z); cl.position.set(0, AT.mirror[1], AT.mirror[2] + z + 0.1);
+    return [m, cl] as const;
+  });
   await ctx.breathe();
 
-  // ---------------------------------------------------------------- things that belong to somebody (stand-ins until the character kit is in)
+  // ---------------------------------------------------------------- lanterns along the wall, dark until 火 comes back
+  const la = ctx.geo(8);
+  for (const e of [-1, 1]) for (const [i, x] of [7.6, 9.6, 11.9, 14.9, 17.3, 20.4].entries()) { const h = [1.75, 1.75, 2.0, 1.75, 1.75, 2.0][i], b = place(stoneLantern(la, { word: W.fire, height: h, moss: 0.4 }), [e * x, x < 10.3 ? TERRACE : 0, BACK + (x < 10.3 ? 0.55 : 0.95)], 0); for (const l of b.lights) ctx.light(l.at, { r: l.r, word: W.fire }); if (x > 10.3) for (const f of b.block) ctx.nav.block(f); }
+  ctx.add(la);
+  await ctx.breathe();
+
+  // ---------------------------------------------------------------- the step: seats, cup, bowl; the cat's roof; a warm rock
   const t = ctx.geo(6);
-  for (const [x, z] of [[AT.day[0], AT.day[2]], [AT.night[0], AT.night[2]]]) { t.lathe([[0, 0], [1, 0], [1.05, 0.08], [0.95, 0.2], [0.86, 0.34], [0, 0.36]], { sides: 18, color: P.stoneDeep, kind: 'stone' }).move(x, TERRACE, z); }
+  for (const e of [-1, 1]) { const at = e < 0 ? AT.day : AT.night; t.lathe([[0.86, -0.02], [1.02, 0.09], [1.04, 0.22], [0.94, 0.33], [0.8, 0.36], [0, 0.36]], { sides: 22, crease: 34, color: P.stoneDeep, kind: 'stone' }).shade(0.6, 1).move(at[0], TERRACE, at[2]); }
+  for (const e of [-1, 1]) { const at = e < 0 ? AT.cup : AT.fire; t.box(1.15, 0.2, 0.95, { bevel: 0.05, color: C.built, kind: 'stone' }).move(at[0], TERRACE - 0.02, at[2]); }
+  t.lathe([[0, 0], [0.24, 0], [0.27, 0.05], [0.3, 0.12], [0.42, 0.42], [0.46, 0.72], [0.40, 0.74], [0.35, 0.5], [0, 0.42]], { sides: 18, crease: 40, color: P.azuritePale, kind: 'stone', word: W.water, line: 'bold' }).move(AT.cup[0], TERRACE + 0.18, AT.cup[2]);
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; t.box(0.15, 0.24, 0.15, { bevel: 0.03, color: P.bengara, kind: 'metal', word: W.fire }).move(AT.fire[0] + Math.sin(a) * 0.4, TERRACE + 0.18, AT.fire[2] + Math.cos(a) * 0.4); }
+  t.lathe([[0, 0.2], [0.34, 0.2], [0.56, 0.4], [0.68, 0.66], [0.72, 0.7], [0.68, 0.76], [0.6, 0.74], [0.5, 0.52], [0, 0.44]], { sides: 20, crease: 44, color: P.vermilionDeep, kind: 'metal', word: W.fire, line: 'bold' }).move(AT.fire[0], TERRACE + 0.18, AT.fire[2]);
+  for (let i = 0; i < 5; i++) { const a = i * 1.27; t.rod([AT.fire[0] + Math.sin(a) * 0.42, TERRACE + 0.8, AT.fire[2] + Math.cos(a) * 0.42], [AT.fire[0] - Math.sin(a) * 0.3, TERRACE + 0.94 + i * 0.03, AT.fire[2] - Math.cos(a) * 0.3], 0.07, { sides: 6, color: P.barkDeep, kind: 'wood', word: W.fire, line: 'thin' }); }
   t.box(1.9, 0.62, 1.5, { bevel: 0.08, color: P.stoneDeep, kind: 'stone' }).move(AT.cat[0], 0, AT.cat[2]);
-  for (const e of [-1, 1]) for (const z of [-0.55, 0.55]) t.box(0.12, 1.15, 0.12, { color: C.built2, kind: 'wood', line: 'thin' }).move(AT.cat[0] + e * 0.75, 0.6, AT.cat[2] + z);
-  t.sheet(10, 6, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return [AT.cat[0] + a * 1.35, 2.42 - Math.pow(Math.abs(b), 1.4) * 0.72 + 0.14 * Math.abs(a) ** 3, AT.cat[2] + b * 1.15]; }, { color: '#2c4166', kind: 'roof', double: true, line: 'normal' });
-  t.ico(1, 3, { color: '#b9ae97', kind: 'stone' }).noise(0.22, 1.1, 4).warp((p) => { p[1] = Math.min(p[1], 0.42) * 0.9; }).scale(1.75, 0.95, 1.25).move(AT.rock[0], 0.12, AT.rock[2]);
+  for (const e of [-1, 1]) for (const z of [-0.55, 0.55]) t.box(0.12, 1.2, 0.12, { color: C.built2, kind: 'wood', line: 'thin' }).move(AT.cat[0] + e * 0.78, 0.6, AT.cat[2] + z);
+  t.sheet(12, 8, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return [AT.cat[0] + a * 1.4, 2.5 - Math.pow(Math.abs(b), 1.4) * 0.76 + 0.2 * Math.abs(a) ** 3, AT.cat[2] + b * 1.2]; }, { color: NAVY, kind: 'roof', double: true });
+  t.tube([-1, -0.5, 0, 0.5, 1].map((a) => [AT.cat[0] + a * 1.42, 2.56 + 0.2 * Math.abs(a) ** 3, AT.cat[2]] as V3), 0.09, { sides: 6, color: NIGHTBLUE, kind: 'roof' });
+  t.ico(1, 3, { color: '#cbbfa4', kind: 'stone' }).noise(0.2, 1.1, 4).warp((p) => { p[1] = Math.min(p[1], 0.42) * 0.9; }).scale(1.75, 0.95, 1.2).move(AT.rock[0], 0.12, AT.rock[2]);
   t.extrude(circle(0.62, 16, 0.52), 0.2, { bevel: 0.06, color: P.moss, kind: 'stone' }).move(AT.look[0], 0, AT.look[2]);
+  // somebody rakes this sand every day
+  { const a: V3 = [-9.3, 0.04, -4.9], b: V3 = [-9.9, 2.5, -5.85]; t.rod(a, b, 0.045, { sides: 6, color: P.wood, kind: 'wood', line: 'thin' }); t.beam([-10.5, 2.5, -5.85], [-9.3, 2.56, -5.85], 0.1, 0.12, { color: P.woodDeep, kind: 'wood', line: 'thin' }); for (let i = 0; i < 6; i++) t.beam([-10.42 + i * 0.21, 2.5, -5.85], [-10.42 + i * 0.21, 2.74, -5.78], 0.04, 0.04, { color: P.woodDeep, kind: 'wood', line: 'thin' }); }
   ctx.add(t);
 
-  // ---------------------------------------------------------------- the pebbles in the air
-  const p = ctx.geo(7);
-  p.sphere(1, { color: '#f0ebdf', kind: 'stone', seg: 14, line: 'normal' }).noise(0.05, 1.4).scale(1, 0.24, 1);
-  const rp = rng(3), pebbles = ctx.instances(p, PEBBLES.map(([x, y, z, r]) => ({ at: [x, y, z] as const, scale: r, yaw: rp.range(0, TAU), bright: rp.range(0.9, 1.04) })));
+  const fl = ctx.geo(9); for (const [x, z, h, r, c] of [[0, 0, 1.35, 0.34, '#f27a2a'], [0.2, 0.1, 0.95, 0.22, '#f9a53c'], [-0.22, 0.08, 0.86, 0.22, '#ee6a26'], [0.02, 0.2, 0.66, 0.18, '#ffd978']] as const) fl.lathe([[0, 0], [r * 0.8, h * 0.12], [r, h * 0.3], [r * 0.62, h * 0.6], [0, h]], { sides: 9, crease: 80, color: c, kind: 'emissive', word: W.fire, line: 'normal' }).cuts(6).bend(0.6, x * 30 + 0.6).swayUp(0.4, 1.3).move(x, 0, z);
+  const flames = ctx.prop(fl, { material: flameMaterial(), shadow: false }); flames.position.set(AT.fire[0], TERRACE + 0.86, AT.fire[2]); flames.visible = false;
+  ctx.light([AT.fire[0], TERRACE + 1.4, AT.fire[2]], { r: 3.4, color: '#ff9a45', word: W.fire });
+  const wt = ctx.geo(10); wt.cyl(0.4, 0.4, 0.02, { sides: 18, color: P.stream, kind: 'glass', word: W.water, line: 'thin' }); const water = ctx.prop(wt, { shadow: false }); water.position.set(AT.cup[0], TERRACE + 0.84, AT.cup[2]); water.visible = false;
+
+  // 水 comes back: over the rim, along the terrace, down beside the steps and once around the sand
+  const wr = ctx.geo(11); wr.ribbon([...oval(1, 120, 0.31), oval(1, 120, 0.31)[0]].map(([x, z]) => [x, 0.05, z] as const), 0.56, { color: P.stream, kind: 'water', word: W.water, double: false, line: 'thin' });
+  const ring = ctx.prop(wr, { material: waterMaterial('ring'), shadow: false }); ring.visible = false;
+  const cx = AT.cup[0], cz = AT.cup[2], sp: V3[] = curve([[cx - 0.1, TERRACE + 0.9, cz + 0.42], [cx - 0.1, TERRACE + 0.24, cz + 0.55], [cx - 0.1, TERRACE + 0.03, cz + 0.8], [cx - 0.05, TERRACE + 0.03, zf + 0.02], [cx - 0.05, TERRACE - 0.05, zf + 0.12], [cx - 0.05, 0.06, zf + 0.2], [cx, 0.05, zf + 1], [-2.6, 0.05, zf + 2.6], [-1.6, 0.05, SAND.z - SAND.rz - 0.7], [-1.2, 0.05, SAND.z - SAND.rz - 0.28]], 40);
+  const ws = ctx.geo(12); ws.ribbon(sp, (v) => 0.26 + 0.3 * v, { color: P.stream, kind: 'water', word: W.water, double: false, up: [0, 0.8, 0.6], line: 'thin' });
+  const spill = ctx.prop(ws, { material: waterMaterial('spill'), shadow: false }); spill.visible = false;
+
+  // ---------------------------------------------------------------- the pebbles in the air. The last one is loose: it turns over when a set is wrong
+  const p = ctx.geo(7), one = ctx.geo(17), rp = rng(3), body = (q: Geo) => q.sphere(1, { color: '#f3eee2', kind: 'stone', seg: 14 }).noise(0.05, 1.4).scale(1, 0.24, 1), last = PEBBLES.length - 1;
+  body(p); body(one);
+  const pebbles = ctx.instances(p, PEBBLES.slice(0, last).map(([x, y, z, r]) => ({ at: [x, y, z] as const, scale: r, yaw: rp.range(0, TAU), bright: rp.range(0.9, 1.04) })));
+  const loose = ctx.prop(one); loose.position.set(PEBBLES[last][0], PEBBLES[last][1], PEBBLES[last][2]); loose.scale.setScalar(PEBBLES[last][3]);
   await ctx.breathe();
 
-  // ---------------------------------------------------------------- what grows
-  const n = new Nature(ctx, { seed: 4, ground });
-  n.pine([AT.pine[0], AT.pine[2]], { h: 12.5, seed: 11, lean: 0.10, age: 0.8, boughs: 7 });
-  await ctx.breathe();
-  n.maple([18.2, -6.6], { h: 12.6, seed: 5, tint: 'gold', wide: 1.15, lean: -0.1, carpet: 160 });
-  await ctx.breathe();
-  for (const [x, z, h, sd] of [[-8.5, -15.5, 7.4, 21], [-22, -14, 9, 22], [9.5, -16, 7, 23], [24, -13, 8.5, 24]] as const) n.cedar([x, z], { h, seed: sd, far: true });
-  n.rock([-15.6, 12.4], { r: 1.9, seed: 3, moss: 0.8 }); n.rock([-12.7, 13.4], { r: 0.9, seed: 5 }); n.rock([16.2, 12.2], { r: 1.7, seed: 8, moss: 0.7 }); n.rock([13.6, 13.5], { r: 0.8, seed: 9 });
-  n.rock([-11.9, -4.4], { r: 0.9, seed: 12, moss: 0.9 }); n.rock([11.4, -4.6], { r: 0.75, seed: 14 }); n.rock([12.5, -4.1], { r: 0.4, seed: 15 });
-  n.pampas([-14.4, 11], { h: 2.1, seed: 2, stems: 9 }); n.pampas([15, 10.6], { h: 1.9, seed: 7, stems: 8, yaw: Math.PI }); n.pampas([-18.6, 7.5], { h: 2, seed: 4 });
-  n.meadow([[-20, 13], [20, 13], [20, -5.5], [-20, -5.5]], 90, { h: 0.34, where: (x, z) => (rim(x, z) > 1.12 && Math.abs(x) > 3.2 ? 0.25 + 0.75 * smoothstep(9, 16, Math.abs(x)) : 0) });
-  n.done();
+  await plants(ctx, ink);
   ink.mesh(ctx);
-  void new Group; void rect;
-  return { doorL, doorR, mirrorL, mirrorR, pebbles, light };
+  void LIGHT; void noise2;
+  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], pebbles, loose, flames, water, ring, spill };
 }
-export type { Geo };
+
+/** 銀杏: level boughs, fans of gold. The moon stands behind its left hand. */
+function ginkgo(n: Nature, at: V2, h: number, seed: number): void {
+  n.stand(at, { seed }, (r) => {
+    const id = n.g.newId(), crown = n.g.newId(), bark = P.barkDeep, R = h * 0.034;
+    const T = limb(n, [[0, -0.1, 0], [-h * 0.02, h * 0.2, 0], [h * 0.012, h * 0.45, 0.1], [-h * 0.01, h * 0.72, 0], [h * 0.015, h * 0.96, 0]], R, R * 0.16, { sides: 9, flare: 0.7, id, color: bark, seg: 18, ink: 0.9 }), on = (t: number): V3 => T[Math.round(clamp(t, 0, 1) * (T.length - 1))];
+    const G = CROWN.ginkgo;
+    const arm = (t: number, s: number, len: number, up: number, z: number, big: number) => {
+      const a = on(t), e: V3 = [a[0] + s * len, a[1] + up, a[2] + z], L2 = limb(n, [a, [a[0] + s * len * 0.35, a[1] + up * 0.55, a[2] + z * 0.3], [a[0] + s * len * 0.72, a[1] + up * 0.86, a[2] + z * 0.8], e], R * lerp(0.55, 0.25, t), R * 0.08, { sides: 6, id, color: bark, seg: 9, ink: 0.7 });
+      for (const [k, q] of [[1, 1], [0.72, 0.85], [0.44, 0.6]] as const) { const p2 = L2[Math.round(k * (L2.length - 1))]; clump(n, r, [p2[0] + r.bell() * 0.3, p2[1] + big * 0.22, p2[2] + r.bell() * 0.5], big * 1.35 * q, big * 0.5 * q, big * 0.95 * q, { colors: G, shape: 'ginkgo', size: 0.27, count: Math.round(74 * q * big), id: crown, sway: 0.35, loose: 0.18, solid: '#c98f30' }); }
+    };
+    arm(0.42, -1, h * 0.34, h * 0.06, 0.6, 1.15); arm(0.52, 1, h * 0.3, h * 0.07, 0.2, 1.2); arm(0.6, -1, h * 0.42, h * 0.10, -0.3, 1.3); arm(0.7, 1, h * 0.28, h * 0.08, 0.5, 1.2); arm(0.76, -1, h * 0.3, h * 0.09, 0.4, 1.15); arm(0.86, 1, h * 0.18, h * 0.07, 0, 1);
+    const q = on(1); clump(n, r, [q[0], q[1], q[2]], 1.7, 0.85, 1.3, { colors: G, shape: 'ginkgo', size: 0.27, count: 110, id: crown, sway: 0.35, solid: '#c98f30' });
+    for (let i = 0; i < 260; i++) { const a = r() * TAU, e = Math.sqrt(r()) * h * 0.5, x = Math.cos(a) * e - 0.8, z = Math.sin(a) * e * 0.8 + 1.2; if (z + at[1] < BACK + 1.4) continue; n.leaf.add([x, 0.05 + r() * 0.02, z], 0.2 * r.range(0.8, 1.3), { shape: 'ginkgo', color: r.pick(G), thin: 0.45, rot: r() * TAU, normal: [0, 1, 0.1], sway: 0, word: n.word }); }
+  });
+}
+
+async function plants(ctx: SceneCtx, ink: Strokes): Promise<void> {
+  // The two great trees draw no shadow of their own: it would lie across the writing on the sand. Smaller ones stand in for it.
+  const big = new Nature(ctx, { seed: 4, ground });
+  big.pine([AT.pine[0], AT.pine[2]], { h: 12.2, seed: 11, lean: 0.10, age: 0.8, boughs: 7 });
+  await ctx.breathe();
+  ginkgo(big, [18.6, -6.4], 12.4, 5);
+  big.done({ shadow: false });
+  await ctx.breathe();
+  const n = new Nature(ctx, { seed: 9, ground });
+  n.rock([-13.1, 9.9], { r: 1.25, seed: 3, moss: 0.8 }); n.rock([-11.2, 10.7], { r: 0.6, seed: 5 }); n.rock([13.3, 9.7], { r: 1.35, seed: 8, moss: 0.7 }); n.rock([11.5, 10.6], { r: 0.55, seed: 9 });
+  n.rock([-12, -4], { r: 0.95, seed: 12, moss: 0.9 }); n.rock([11.8, -4.2], { r: 0.8, seed: 14 }); n.rock([13, -3.7], { r: 0.42, seed: 15 });
+  n.pampas([-12, 9.1], { h: 1.9, seed: 2, stems: 9 }); n.pampas([12.4, 8.8], { h: 1.7, seed: 7, stems: 8, yaw: Math.PI }); n.pampas([-15.6, 4.6], { h: 1.9, seed: 4 });
+  n.meadow([[-19, 12], [19, 12], [19, -5.4], [-19, -5.4]], 80, { h: 0.3, where: (x, z) => (rim(x, z) > 1.16 && Math.abs(x) > 3.4 ? 0.25 + 0.75 * smoothstep(9, 16, Math.abs(x)) : 0) });
+  n.ridge([-31, -5.2, -36], { w: 46, h: 9, seed: 3, trees: 36, color: '#7fa79a' }); n.ridge([33, -5.6, -38], { w: 48, h: 9.4, seed: 7, trees: 34, color: '#7a9fa8' });
+  n.done();
+  void ink;
+}

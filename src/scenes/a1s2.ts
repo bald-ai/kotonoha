@@ -10,9 +10,10 @@ import { Sky } from './a1s2.sky';
 
 const CALM = { ...MOODS.day, disc: 0, leaves: 0, wind: 0.2, fogNear: 30, fogFar: 160 };
 export const SKIES = {
-  none: { ...CALM, sunYaw: 0, sunPitch: 70 },
-  day: { ...CALM, sunYaw: LIGHT.sun, sunPitch: LIGHT.pitch },
-  night: { ...CALM, ...MOODS.moonNight, disc: 0, sunYaw: LIGHT.moon, sunPitch: LIGHT.pitch },
+  none: { ...CALM, sunYaw: 0, sunPitch: 62, cast: 0 },
+  day: { ...CALM, sunYaw: LIGHT.sun, sunPitch: LIGHT.pitch, cast: 1 },
+  night: { ...CALM, night: 1, glow: 1, ink: '#090d18', ambient: '#34486e', key: '#7d92bb', fog: '#8fa6cf', sunYaw: LIGHT.moon, sunPitch: LIGHT.pitch, cast: 1 },
+  both: { ...CALM, sunYaw: 0, sunPitch: 58, cast: 0, split: 1, glow: 1, ambient: '#34486e', key: '#7d92bb' },
 };
 
 export default defineScene({
@@ -21,7 +22,7 @@ export default defineScene({
   base: 'manual',
   mood: SKIES.none,
   shots: {
-    main: { look: [0, 3.55, -4], yaw: 0, pitch: 10, fov: 28, frame: [36, 20.2], parallax: 0.6 },
+    main: { look: [0, 3.85, -4], yaw: 0, pitch: 10, fov: 28, frame: [37, 20.8], parallax: 0.6 },
     crane: { look: [0, 0, 3.4], yaw: 0, pitch: 46, fov: 28, frame: [29.4, 16.5] },
     mirror: { look: [0, 8.4, BACK], yaw: 0, pitch: 2, fov: 24, frame: [17, 9.6] },
     step: { look: [0, 2.9, BACK + 1.6], yaw: 34, pitch: 9, fov: 24, frame: [21, 11.8] },
@@ -31,7 +32,7 @@ export default defineScene({
 
   async build(ctx) {
     const sky = new Sky(ctx, this.shots.main);
-    (globalThis as Record<string, unknown>).__sky = sky;
+    (globalThis as Record<string, unknown>).__sky = sky; (globalThis as Record<string, unknown>).__skies = SKIES;
     await buildPlace(ctx);
     ctx.nav.area(WALK.yard, 0);
     ctx.nav.ramp([0, 0, BACK + 5.9], [0, TERRACE, BACK + 3.7], 4.8);
