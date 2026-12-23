@@ -128,7 +128,8 @@ export class Signs {
   async stamp(text: string, at: V3, o: { size?: number; yaw?: number; /** 0 = flat on the ground (default), PI / 2 = upright, on a wall. */ lean?: number; taken?: boolean; where?: string } = {}): Promise<Stamp> {
     if (!this.slabs) throw new Error(`Scene ${this.stage.ctx.id}: call g.signs.stampRoom(n) in build() before anybody stamps`);
     const n = this.slabs.count, c = this.stage.ctx, size = o.size ?? 0.62;
-    let s = this.stamps.find((x) => x.text === text && x.at[0] === at[0] && x.at[2] === at[2]);
+    // Whatever stood in this place gives way: two signs on top of each other read as a third one (人 on 日 looks like 囚, a prisoner).
+    let s = this.stamps.find((x) => Math.abs(x.at[1] - at[1]) < 0.3 && Math.hypot(x.at[0] - at[0], x.at[2] - at[2]) < Math.max(size, x.size) * 0.55);
     if (!s) { const i = this.stamps.length < n ? this.stamps.length : -1; s = i < 0 ? this.stamps.reduce((a, b) => (a.age < b.age ? a : b)) : new Stamp(i, this.plain.add('一', { position: at, size, progress: 0, style: 'carved', color: CARVED })); if (i >= 0) this.stamps.push(s); }
     s.age = c.time; s.text = text; s.at = at; s.size = size; s.where = o.where ?? 'stamp'; s.taken = o.taken ?? false;
     const sign = signsIn(text)[0] ?? text, m = this.slabs, a = m.instanceMatrix.array, k0 = s.i * 16;
