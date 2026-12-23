@@ -9,7 +9,7 @@ import type { Actor, Spot } from './actor';
 import type { CameraRig, Shot } from './camera';
 import { damp, type Ease } from './ease';
 import { bus, type Bus } from './events';
-import { Halos } from './fx';
+import { Halos, type Light } from './fx';
 import { Interactable, Interactables, type InteractDef } from './interact';
 import { MAT, U } from './materials';
 import type { Mood, MoodSpec } from './mood';
@@ -219,8 +219,8 @@ export class SceneCtx {
     }
     return m;
   }
-  /** Painted light around a lantern or window. Brighter at night, appears with its word. */
-  light(at: V3, o: { r?: number; color?: Col; word?: number } = {}): void { this.halos.add(at, o.r ?? 1.6, o.color ?? '#ffb455', o.word ?? CH_ALWAYS); }
+  /** Painted light around a lantern or window. Brighter at night, appears with its word. Keep what it returns to carry it about (.move) or to turn it down (.power 0..1). */
+  light(at: V3, o: { r?: number; color?: Col; word?: number } = {}): Light { return this.halos.add(at, o.r ?? 1.6, o.color ?? '#ffb455', o.word ?? CH_ALWAYS); }
   /** Bring someone on stage. They are updated, drawn, given a shadow and taught the floor plan. */
   actor<A extends Actor>(a: A, at?: Spot, yaw = 0): A {
     a.nav = this.nav;

@@ -14,6 +14,16 @@ const haloMat = fxMaterial(HALO_VERT, HALO_FRAG, { uRev: U.uRev, uRevX: U.uRevX,
 /** Lanterns that light their surroundings at the same time. */
 export const LANTERNS_MAX = 16;
 
+/** What ctx.light() gives back: carry it about, turn it down. Costs four numbers when something changes, nothing when not. */
+export class Light {
+  private k = 1;
+  constructor(private readonly own: Halos, private readonly i: number, private readonly r: number) {}
+  move(x: number, y: number, z: number): this { this.own.put(this.i, x, y, z, this.r * this.k); return this; }
+  /** 0 = out, 1 = as it was made: how far it reaches and how bright it is. */
+  get power(): number { return this.k; }
+  set power(k: number) { if (k !== this.k) { this.k = k; this.own.reach(this.i, this.r * k); } }
+}
+
 /**
  * Lanterns: ctx.light([x, y, z], { r: 1.6, color: '#ffb45a', word: ch }). Each is a painted halo plus real light on what stands around it
  * at night. The 16 nearest to the middle of the picture light the world; all of them have a halo.
@@ -21,12 +31,16 @@ export const LANTERNS_MAX = 16;
 export class Halos {
   private pos: number[] = [];
   private col: number[] = [];
+  private at: InstancedBufferAttribute | null = null;
   mesh: Mesh | null = null;
-  add(at: V3, r: number, color: Col, word: number): void { const c = rgb(color); this.pos.push(at[0], at[1], at[2], r); this.col.push(c[0], c[1], c[2], word / 255); }
+  add(at: V3, r: number, color: Col, word: number): Light { const c = rgb(color); this.pos.push(at[0], at[1], at[2], r); this.col.push(c[0], c[1], c[2], word / 255); return new Light(this, this.pos.length / 4 - 1, r); }
+  /** Light: one of them has moved. */
+  put(i: number, x: number, y: number, z: number, r: number): void { const p = this.pos, o = i * 4; if (p[o] === x && p[o + 1] === y && p[o + 2] === z && p[o + 3] === r) return; p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = r; if (this.at) { this.at.setXYZW(i, x, y, z, r); this.at.needsUpdate = true; } }
+  reach(i: number, r: number): void { const p = this.pos, o = i * 4; this.put(i, p[o], p[o + 1], p[o + 2], r); }
   build(to: Scene): void {
     if (!this.pos.length) return;
     const g = quad();
-    g.setAttribute('iPos', new InstancedBufferAttribute(new Float32Array(this.pos), 4)); g.setAttribute('iCol', new InstancedBufferAttribute(new Float32Array(this.col), 4));
+    g.setAttribute('iPos', (this.at = new InstancedBufferAttribute(new Float32Array(this.pos), 4))); g.setAttribute('iCol', new InstancedBufferAttribute(new Float32Array(this.col), 4));
     g.instanceCount = this.pos.length / 4;
     this.mesh = still(new Mesh(g, haloMat)); to.add(this.mesh);
   }
@@ -38,7 +52,7 @@ export class Halos {
     const { pos, col, best, dist } = this, out = U.uLan.value; let n = 0;
     for (let i = 0; i * 4 < pos.length; i++) {
       const o = i * 4, k = reveal.reached(Math.round(col[o + 3] * 255), pos[o], pos[o + 1], pos[o + 2]);
-      if (k <= 0) continue;
+      if (k <= 0 || pos[o + 3] <= 0) continue;
       const dx = pos[o] - at.x, dy = pos[o + 1] - at.y, dz = pos[o + 2] - at.z, d = dx * dx + dy * dy + dz * dz;
       let j = Math.min(n, LANTERNS_MAX - 1);
       if (n === LANTERNS_MAX && d >= dist[j]) continue;

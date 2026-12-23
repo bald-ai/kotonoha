@@ -9,6 +9,7 @@ import { Father, Mother } from './family';
 import { Fox } from './fox';
 import { Hands } from './hands';
 import { Karel } from './karel';
+import { LanternOne, LOOKS } from './lantern';
 import { Frog, Gama, Kachi, Nagi } from './river';
 import { Child, DayKeeper, Gardener, NightKeeper, SmallStone } from './stone';
 import { Guard } from '../scenes/a1s3.guard';
@@ -47,6 +48,8 @@ export const CAST: Record<string, { make: (w: number) => Actor; h: number; tris:
   ka: { make: (word) => new Frog('か', { word }), h: 0.6, tris: 5200 },
   e: { make: (word) => new Frog('え', { word }), h: 0.75, tris: 5200 },
   ru: { make: (word) => new Frog('る', { word }), h: 1.0, tris: 5200 },
+  chika: { make: (word) => new LanternOne({ ...LOOKS.chika, word }, 'chika'), h: 1.3, tris: 6000 },
+  moka: { make: (word) => new LanternOne({ ...LOOKS.moka, word }, 'moka'), h: 2.2, tris: 6000 },
   beru: { make: (word) => new Beru({ word }), h: 1.55, tris: 9000 },
   kachi: { make: (word) => new Kachi({ word }), h: 1.55, tris: 5200 },
   gama: { make: (word) => new Gama({ word }), h: 0.8, tris: 5200 },
