@@ -10,6 +10,7 @@
 //   node tools/photo.mjs a3s1 --do 'put 火 chika; wait 2'      plays these steps first (language of the play files, tools/player.mjs)
 //   node tools/photo.mjs a3s1 --film 12 --every 0.5           film strip from there on    --then 'use bell'  a step that runs while the film is taken
 //   … --film 6 --every 0.2 --from 5                         the film begins 5 s after `--then`
+//   node tools/photo.mjs a3s1 --count --size 320x180          no pictures: programs, textures and read-backs per step of the play file (should be none)
 //   node tools/photo.mjs a3s1 --play                          the whole play file, a picture after every step (one sheet)
 //   _kit_sheet --id sheet     a test scene whose file has another name than the scene
 //   --eval "js"  runs before the picture: app, ctx, game      --thumb  adds the 240 px stamp      --root dir  another worktree
@@ -45,12 +46,22 @@ const said = (x) => (x instanceof Error ? x.stack.split('\n').slice(0, 5).join('
 const { app, game, hands, ready, store } = { ...(await import(pathToFileURL(file).href)).begin(at.canvas, at.ui), store: (await import(pathToFileURL(file).href)).store }; let up = false; ready.then(() => { up = true; }, (e) => { up = true; problems.push('start-up: ' + said(e)); });
 for (let t = 0; !up && t < 20000; t++) { app.frame(1 / 30, false); await at.settle(0); }
 if (!app.ctx) { log(`${id} did not start\n  ${[...new Set(problems)].join('\n  ') || 'no message'}`); process.exit(1); }
-const built = performance.now(), step = (s) => app.step(s, { dt: 1 / 30, draw: false }), CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' }, shots = [];
+const built = performance.now(), step = (s) => app.step(s, { dt: 1 / 30, draw: !!o.count }), CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' }, shots = [];
 const point = (x, y) => ({ clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0 }), key = (type, k) => at.fire(at.window, type, { code: CODE[k] ?? k, key: k === 'Space' ? ' ' : k, repeat: false, ctrlKey: false, metaKey: false, altKey: false });
 const snap = async (name) => { app.draw(); const { gl } = at.canvas, e = gl.getError(); if (e) problems.push(`GL error 0x${e.toString(16)} at ${name}`); shots.push({ name, ...gl.picture() }); };
 const b = { size: [W, H], clicks: 0, problems: () => problems.concat(hands.problems), st: async () => JSON.parse(JSON.stringify(app.state())), step, top: async (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, false)?.id ?? null, dom: null }), key: async (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
   move: async (x, y) => at.fire(at.canvas, 'pointermove', point(x, y)), tap: async (x, y) => { const p = point(x, y); for (const t of ['pointermove', 'pointerdown', 'pointerup']) at.fire(at.canvas, t, p); }, dom: async (k, wait = 8) => { for (let t = 0; t < wait; t += 0.1) { if (await hands.press(k)) return; await step(0.1); } throw new Error(`no button "${k}": ${hands.buttons().join(' ')}`); },
   drag: async (leaf, to) => { const p = await to(); game.drop(leaf, p.x, p.y); }, call: async (n, a) => (n === 'join' ? game.join(a) : n === 'walk' ? void app.player.walkTo(a) : n === 'knows' ? game.lex.knows(a) : null) }; steps(b);
+
+// ── --count: what the graphics card is asked to do while the play file runs (GATE B8: programs, textures, read-backs 0 in play and in a colour flood)
+if (o.count) {
+  const { gl } = at.canvas, N = {}, names = { linkProgram: 'programs', texImage2D: 'textures', texSubImage2D: 'parts of textures', texStorage2D: 'textures', readPixels: 'read-backs', getBufferSubData: 'read-backs', generateMipmap: 'mipmaps', bufferData: 'buffers' }; let kb = 0;
+  for (const [k, name] of Object.entries(names)) if (typeof gl[k] === 'function') { const f = gl[k].bind(gl); gl[k] = (...a) => { N[name] = (N[name] ?? 0) + 1; return f(...a); }; }
+  { const f = gl.bufferSubData.bind(gl); gl.bufferSubData = (...a) => { kb += (a[2]?.byteLength ?? 0) / 1024; return f(...a); }; }
+  await step(2); for (const k in N) delete N[k]; kb = 0; let frames = app.info?.frames ?? 0; void frames;
+  for (const s of stepsOf(id).slice(0, o.until ? Number(o.until) : undefined)) { await b.do(s); const t = Object.entries(N).map(([k, n]) => `${n} ${k}`).join(', '); log(`  ${s.padEnd(18)} ${t || '-'}   (${kb.toFixed(0)} KB into buffers)`); for (const k in N) delete N[k]; kb = 0; }
+  if (problems.length) log('  ' + [...new Set(problems)].slice(0, 5).join('\n  ')); process.exit(0);
+}
 
 // ── to the moment that is wanted
 const ctx = () => app.ctx, run = new Function('app', 'ctx', 'game', 'store', 'step', `return (async () => { ${o.eval ?? ''} })()`);
