@@ -110,7 +110,8 @@ async function bundle(scenes = null) {
 }
 /** Opens games from a bundle: session(scene, { fresh }) like the one in tools/bot.mjs. scenes = only these places are in it, as in a release. */
 export async function player({ size = [1280, 720], touch = false, keyless = false, verbose = null, scenes = null, draw = false, hear = false } = {}) {
-  const { steps, Stuck } = await import('./player.mjs'), file = await bundle(scenes);
+  const { steps, Stuck, Goals } = await import('./player.mjs'), file = await bundle(scenes), goals = process.env.KOTONOHA_GOALS ? new Goals(process.env.KOTONOHA_GOALS === 'all' ? console.log : null) : null;
+  if (goals) process.on('exit', () => goals.sum(console.log)); // for scripts that bring their own steps
   const start = (hash, saved) => new Promise((ok, no) => {
     const w = new Worker(me, { workerData: { file, hash, size, touch, saved, draw, hear }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
     w.on('message', ([k, x, err]) => { if (k === 0) { ok(ask); return; } const q = open.get(k); open.delete(k); if (err) q[1](new Error(err)); else q[0](x); });
@@ -137,7 +138,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
       buttons: () => ask('buttons'), heap: () => ask('heap'), doubles: () => ask('doubles'), leaks: () => ask('leaks'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
     };
-    steps(b); void verbose;
+    steps(b); void verbose; if (goals) b.goals = goals;
     if (!scene) await b.enter();
     return b;
   };

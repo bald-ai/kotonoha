@@ -19,6 +19,7 @@
 //
 // --goals (both players, any place, --all too): what the pause page says after every step, next to the puzzle that is open then. Whoever is lost opens that page:
 // an open puzzle without a line is a fault, and so is a line that is another one after F5 (with --reload). docs/GOALS.md has the table.
+// The scripts that play a place in other orders (test/play/*-orders.mjs) check it, too, when KOTONOHA_GOALS=1 is set.
 //
 // A driver `b` brings: st() state · step(seconds) · tap(x, y) · top(x, y) → { id, dom } what the pointer is on there · dom(k) press a button of the
 // interface by its data-k · hasDom(k) · key(name, 'down' | 'up' | undefined) · drag(leaf, to) · call(name, ...args) with join, walk, knows, save, rows,
@@ -175,6 +176,7 @@ export class Goals {
     this.last = { scene, goal, puzzle }; this.rows.push({ scene, at: t, step: this.step, puzzle, goal, open: g.open ?? [] });
     this.say?.(`        ${scene} ${t.toFixed(1).padStart(6)} s   ${(puzzle ?? '-').padEnd(18)} ${goal ? `“${goal}”` : '-'}${(g.open ?? []).length > 1 ? `   (open: ${g.open.join(' ')})` : ''}`);
   }
+  sum(say) { for (const f of this.faults) say(`GOAL  ${f.x}  (step ${f.step})`); say(`goals: ${new Set(this.rows.map((r) => r.goal).filter(Boolean)).size} lines, ${new Set(this.rows.filter((r) => r.puzzle).map((r) => `${r.scene}/${r.puzzle}`)).size} puzzles, ${this.faults.length} faults`); }
   fault(scene, puzzle, what) { const x = `${scene} ${puzzle}: the pause page says ${what}`; if (!this.faults.some((f) => f.x === x)) { this.faults.push({ x, step: this.step }); this.say?.(`        FAULT ${x}`); } }
   /** The same line before and after F5? */
   again(a, z) { const p = a.game?.goal ?? null, q = z.game?.goal ?? null; if (a.scene === z.scene && p !== q && (a.game?.puzzle ?? null) === (z.game?.puzzle ?? null)) this.fault(a.scene, a.game?.puzzle ?? 'no puzzle', `${p ? `“${p}”` : 'nothing'} before F5 and ${q ? `“${q}”` : 'nothing'} after it`); }
@@ -305,7 +307,7 @@ export async function climb(b, o, say) {
 }
 /** The command line that both players share. session(scene, { fresh }) opens a game; needs(…) loads src/game/sets.ts. Returns the exit code. */
 export async function command(o, { name, session: open, sets, say = (...a) => console.log(...a) }) {
-  const vsay = o.verbose ? say : undefined, result = {}, session = async (...a) => Object.assign(await open(...a), { first: o.first, goals }), goals = o.goals ? new Goals(o.goals === 'quiet' ? null : say) : undefined; let code = 0;
+  const vsay = o.verbose ? say : undefined, result = {}, session = async (...a) => Object.assign(await open(...a), { first: o.first, ...(goals ? { goals } : {}) }), goals = o.goals ? new Goals(o.goals === 'quiet' ? null : say) : undefined; let code = 0;
   try {
     if (o.all) {
       const b = await session(null, { fresh: false }); if (o.load) await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load), 'utf8'))));
@@ -329,7 +331,7 @@ export async function command(o, { name, session: open, sets, say = (...a) => co
     }
   } catch (e) { say(e instanceof Stuck ? `STUCK  ${e.message}` : e.stack); code = 1; }
   for (const x of pairs.values()) say(`TWO SIGNS IN ONE PLACE  ${x}`);
-  if (goals) { for (const f of goals.faults) say(`GOAL  ${f.x}  (step ${f.step})`); say(`goals: ${new Set(goals.rows.map((r) => r.goal).filter(Boolean)).size} lines, ${new Set(goals.rows.filter((r) => r.puzzle).map((r) => `${r.scene}/${r.puzzle}`)).size} puzzles, ${goals.faults.length} faults`); if (goals.faults.length) code ||= 1; result.goals = goals.rows; }
+  if (goals) { goals.sum(say); if (goals.faults.length) code ||= 1; result.goals = goals.rows; }
   if (o.json) fs.writeFileSync(o.json, JSON.stringify(result, null, 1));
   return code;
 }

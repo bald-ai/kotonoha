@@ -52,7 +52,7 @@ After a reload she already stands at her last checkpoint when `start()` runs. If
 | Voice | `g.tell('s11.arrive')` | One line of the narrator, once per climb, waits its turn |
 | First-time help | `g.nudge('nud.tag', { draw: 'click', at, until: () => … })` | Not shown when she has already done it |
 | Joining in the hand | `game.openJoining()`, `g.onJoin((char) => …)` | Drop one leaf on another |
-| Goal | `g.goal('Find a way across.')` | For the book |
+| What she wants | a row in `src/game/goals.ts`: `['goal.2-1.c', ['crank'], 'named.a2s1.かわ']` | The pause page and the first hint say it while that puzzle is the open one, also after a reload. Words in STORY.md, table in GOALS.md, check with `--goals`. The same puzzle with several lines: `goal: () => …` in `g.hint()`. A place that decides alone: `g.goal('goal.1-2.a')` |
 | Picture | `g.keep('nagi')` | A small print of what is on the screen now, in her notebook. Caption `pic.nagi.a` of the story; it corrects itself to `.b` when she knows what Tegami is. Or your own text as second argument |
 | Footsteps | `stage(ctx, { ground: 'stone' })` or `(x, z) => 'wood'` | Paper until the ground has its colour, snow in snow. People: `gama.surface = 'wood'` |
 | Fox | `g.fox.sit(at)`, `.follow()`, `.sleep(at)`, `.do('sneeze')`, `.hide()`, `.show(at)`, `.attend(at)` | `attend` = sit there for a hint, then back to what it did before |
@@ -201,6 +201,7 @@ The fox's mind is `src/game/fox.ts`; it plays the acts of `src/chars/fox.ts`: `s
 | `sets.ts`, `hollows.ts`, `ladder.ts`, `bag.ts`, `climb.ts` | the rules, without pictures. Tested in `test/game-*.test.mjs` |
 | `stage.ts` + `hang.ts`, `ring.ts`, `look.ts`, `signs.ts`, `speech.ts` | the same in the world |
 | `sheets.ts` | all paper in one draw call; the sign is in the paper's shader. Never smaller than 50 px on the screen |
+| `goals.ts` | what she wants, puzzle by puzzle (docs/GOALS.md) |
 | `strings.ts` | every English line, from the ```` ```strings ```` blocks of the documents: `node tools/strings.mjs` after changing one |
 | `game.ts` | what holds it together, and the interface's view of it |
 
