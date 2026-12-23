@@ -17,7 +17,7 @@
  */
 import type { App } from './app';
 import type { Shot } from './camera';
-import type { MoodSpec } from './mood';
+import { MOODS, type MoodSpec } from './mood';
 import { postcardLine } from './postcard';
 import { store, type Flag } from './store';
 import type { Spot } from './actor';
@@ -40,7 +40,7 @@ export function installDebug(app: App, ready: Promise<void>): void {
     name: (word: string, at?: Spot) => drive(app.ctx!.name(word, at)),
     reveal: (what: string, amount = 1) => { const c = app.ctx!; if (what === 'all') c.reveal.all(true); else if (what === 'none') c.reveal.all(false); else c.reveal.set(c.ch(what), amount); },
     shot: (s: string | Partial<Shot>) => app.cam.cut(s),
-    mood: (m: Partial<MoodSpec>) => app.mood.set(m),
+    mood: (m: Partial<MoodSpec>) => app.mood.set(m), moods: MOODS,
     stop: () => { app.stopped = true; }, go: () => { app.stopped = false; app.run(); },
     draw: () => { app.draw(); },
     postcard: () => postcardLine(app),

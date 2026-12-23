@@ -1,0 +1,428 @@
+/**
+ * Lean — draws ordinary three.js meshes with plain WebGL 2 calls.
+ *
+ * three.js keeps the scene graph, the maths and the containers (Mesh, InstancedMesh, BufferGeometry, RawShaderMaterial, Texture).
+ * Its renderer creates 5 to 12 KB of garbage per frame and looks everything up again for every object; this one creates none and
+ * only does what our pictures need. What it understands:
+ *   - Mesh / InstancedMesh with indexed triangles, any attributes (also interleaved and per-instance ones), drawRange, groups of objects
+ *   - RawShaderMaterial with GLSL3: uniforms, defines, side, depthTest/Write, polygonOffset, NoBlending or CustomBlending
+ *   - textures: three Texture / CanvasTexture / DataTexture, render targets made by three's renderer, raw WebGLTexture
+ * New buffers, programs and textures are made when first drawn; warm() does it ahead of time.
+ *
+ * three's own renderer can still be used while loading (the ink atlas does): get it from app.pipe.three.
+ */
+import {
+  BackSide, ClampToEdgeWrapping, CustomBlending, DoubleSide, FloatType, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearMipmapNearestFilter, MaxEquation, MinEquation, MirroredRepeatWrapping, NearestFilter,
+  NearestMipmapLinearFilter, NearestMipmapNearestFilter, NoBlending, NormalBlending, RedFormat, RepeatWrapping, ReverseSubtractEquation, RGFormat, SubtractEquation, UnsignedByteType,
+  type BufferAttribute, type BufferGeometry, type IUniform, type InstancedBufferGeometry, type InstancedMesh, type InterleavedBuffer, type InterleavedBufferAttribute, type Mesh, type Object3D, type RawShaderMaterial, type Texture, type WebGLRenderer,
+} from 'three';
+
+/** Attributes that sit in the same slot in every program, so one vertex array serves them all. */
+const SLOTS: Record<string, number> = { position: 0, normal: 1, color: 2, aux: 3, instanceMatrix: 4, iaux: 8, bone: 9 };
+/** Textures that everyone uses keep their unit, so switching programs doesn't rebind them. */
+const UNITS: Record<string, number> = { uNoise: 0, uShadowS: 1, uShadowD: 2 };
+
+interface Uni { loc: WebGLUniformLocation; type: number; array: boolean; unit: number; box: IUniform }
+interface Prog {
+  p: WebGLProgram; vs: WebGLShader; fs: WebGLShader; linked: boolean; name: string;
+  infos: { name: string; loc: WebGLUniformLocation; type: number; array: boolean; unit: number }[];
+  attribs: { name: string; loc: number; type: number }[];
+  sig: string; model: WebGLUniformLocation | null; view: WebGLUniformLocation | null; proj: WebGLUniformLocation | null;
+  pass: number; frame: number; mat: Mat | null; still: boolean;
+}
+interface Mat { prog: Prog; shared: Uni[]; own: Uni[]; tex: Uni[]; frame: number }
+interface Buf { b: WebGLBuffer; v: number }
+interface Rec { geo: BufferGeometry; sig: string; vao: WebGLVertexArrayObject; attrs: (BufferAttribute | InterleavedBuffer)[]; bufs: Buf[]; index: BufferAttribute; ib: Buf; itype: number; isize: number; still: boolean; inst: boolean }
+interface GeoRec { vaos: WebGLVertexArrayObject[]; bufs: WebGLBuffer[]; dead: boolean }
+
+export class Lean {
+  /** Counted since begin(). */
+  calls = 0;
+  tris = 0;
+  /** Alive on the GPU, for the leak test. */
+  readonly alive = { geometries: 0, textures: 0, programs: 0 };
+  private progs = new Map<string, Prog>();
+  private mats = new WeakMap<RawShaderMaterial, Mat>();
+  private meshes = new WeakMap<Mesh, Rec>();
+  private geos = new WeakMap<BufferGeometry, GeoRec>();
+  private bufs = new WeakMap<object, Buf>();
+  private texs = new WeakMap<Texture, { t: WebGLTexture; v: number }>();
+  private white: WebGLTexture;
+  private par: { COMPLETION_STATUS_KHR: number } | null;
+  // what the GPU is set to right now
+  private prog: Prog | null = null;
+  private vao: WebGLVertexArrayObject | null = null;
+  private units: (WebGLTexture | null)[] = new Array(16).fill(null);
+  private unit = -1;
+  private side = -1; private depthTest = -1; private depthMask = -1; private offset = -1; private blend = ''; private front = 1;
+  private frame = 0;
+  private pass = 0;
+  private f1 = new Float32Array(1); private f2 = new Float32Array(2); private f3 = new Float32Array(3); private f4 = new Float32Array(4); private f9 = new Float32Array(9); private f16 = new Float32Array(16);
+  private viewM = new Float32Array(16); private projM = new Float32Array(16);
+  private planes = new Float32Array(24);
+  /** Set by the pipeline once somebody asked for three's renderer. */
+  three: WebGLRenderer | null = null;
+
+  constructor(readonly gl: WebGL2RenderingContext, private readonly global: ReadonlySet<IUniform>) {
+    this.par = gl.getExtension('KHR_parallel_shader_compile');
+    gl.getExtension('EXT_color_buffer_float');
+    this.white = this.makeWhite();
+  }
+  private makeWhite(): WebGLTexture {
+    const gl = this.gl, t = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    return t;
+  }
+  /** The browser took the graphics card away and gave it back: everything will be made again when it is drawn. */
+  forget(): void {
+    this.progs.clear(); this.mats = new WeakMap(); this.meshes = new WeakMap(); this.geos = new WeakMap(); this.bufs = new WeakMap(); this.texs = new WeakMap();
+    this.alive.geometries = this.alive.textures = this.alive.programs = 0;
+    this.white = this.makeWhite();
+  }
+
+  // ---------------------------------------------------------------- frame
+
+  /** Start of a frame, or after someone else used the context: assume nothing about its state. */
+  begin(): void {
+    const gl = this.gl;
+    this.frame++; this.calls = 0; this.tris = 0;
+    this.clean();
+    gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.disable(gl.RASTERIZER_DISCARD);
+    gl.colorMask(true, true, true, true); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clearDepth(1); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
+  }
+  /** Forget cached state without touching the GPU. */
+  clean(): void {
+    this.prog = null; this.vao = null; this.unit = -1; this.side = this.depthTest = this.offset = -1; this.depthMask = 1; this.blend = 'off'; this.front = 1;
+    this.units.fill(null);
+    this.gl.bindVertexArray(null);
+  }
+  /** Draw into a framebuffer (null = screen) with this viewport. */
+  into(fbo: WebGLFramebuffer | null, w: number, h: number): void { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, w, h); }
+  /** Depth writes must be on for clearing depth. */
+  writeDepth(): void { if (this.depthMask !== 1) { this.gl.depthMask(true); this.depthMask = 1; } }
+
+  /** Draw everything under root. view and proj are column-major arrays of 16. */
+  draw(root: Object3D, view: ArrayLike<number>, proj: ArrayLike<number>, cull = true): void {
+    const v = this.viewM, p = this.projM;
+    for (let i = 0; i < 16; i++) { v[i] = view[i]; p[i] = proj[i]; }
+    this.pass++;
+    if (cull) this.frustum();
+    this.walk(root, cull);
+  }
+  private frustum(): void {
+    const v = this.viewM, p = this.projM, o = this.planes, m = this.f16;
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) m[c * 4 + r] = p[r] * v[c * 4] + p[4 + r] * v[c * 4 + 1] + p[8 + r] * v[c * 4 + 2] + p[12 + r] * v[c * 4 + 3];
+    for (let i = 0; i < 6; i++) {
+      const a = i >> 1, s = i & 1 ? -1 : 1, x = m[3] + s * m[a], y = m[7] + s * m[4 + a], z = m[11] + s * m[8 + a], w = m[15] + s * m[12 + a], l = 1 / Math.sqrt(x * x + y * y + z * z);
+      o[i * 4] = x * l; o[i * 4 + 1] = y * l; o[i * 4 + 2] = z * l; o[i * 4 + 3] = w * l;
+    }
+  }
+  private walk(o: Object3D, cull: boolean): void {
+    if (!o.visible) return;
+    if ((o as Mesh).isMesh) this.mesh(o as Mesh, cull);
+    const k = o.children;
+    for (let i = 0; i < k.length; i++) this.walk(k[i], cull);
+  }
+  private outside(m: Mesh, still: boolean): boolean {
+    const s = (m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).boundingSphere : m.geometry.boundingSphere;
+    if (!s) return false;
+    let x = s.center.x, y = s.center.y, z = s.center.z, r = s.radius;
+    if (!still) {
+      const e = m.matrixWorld.elements, a = e[0] * x + e[4] * y + e[8] * z + e[12], b = e[1] * x + e[5] * y + e[9] * z + e[13], c = e[2] * x + e[6] * y + e[10] * z + e[14];
+      r *= Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
+      x = a; y = b; z = c;
+    }
+    r += 0.6; // wind and the reveal wave move things a little
+    const p = this.planes;
+    for (let i = 0; i < 24; i += 4) if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < -r) return true;
+    return false;
+  }
+
+  private mesh(m: Mesh, cull: boolean): void {
+    const gl = this.gl, geo = m.geometry, material = m.material as RawShaderMaterial, mat = this.mats.get(material) ?? this.material(material);
+    if (!mat.prog.linked && !this.finish(mat.prog, true)) return;
+    if (!mat.shared) this.bindUniforms(mat, material);
+    let rec = this.meshes.get(m);
+    if (!rec || rec.geo !== geo || rec.sig !== mat.prog.sig) rec = this.record(m, mat.prog);
+    if (cull && m.frustumCulled && this.outside(m, rec.still)) return;
+    const n = Math.min(geo.drawRange.count, rec.index.count - geo.drawRange.start);
+    const inst = rec.inst ? ((m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).count : (geo as InstancedBufferGeometry).instanceCount) : 1;
+    if (n <= 0 || inst <= 0) return;
+    this.use(material, mat);
+    const pr = mat.prog;
+    if (pr.model) {
+      if (rec.still) { if (!pr.still) { gl.uniformMatrix4fv(pr.model, false, IDENTITY); pr.still = true; } } else {
+        const e = m.matrixWorld.elements, f = this.f16;
+        for (let i = 0; i < 16; i++) f[i] = e[i];
+        gl.uniformMatrix4fv(pr.model, false, f); pr.still = false;
+        const det = e[0] * (e[5] * e[10] - e[6] * e[9]) - e[4] * (e[1] * e[10] - e[2] * e[9]) + e[8] * (e[1] * e[6] - e[2] * e[5]);
+        this.setFront(det < 0 ? -1 : 1);
+      }
+      if (rec.still) this.setFront(1);
+    }
+    if (this.vao !== rec.vao) { gl.bindVertexArray(rec.vao); this.vao = rec.vao; }
+    for (let i = 0; i < rec.attrs.length; i++) if (rec.bufs[i].v !== rec.attrs[i].version) this.fill(rec.attrs[i], rec.bufs[i], gl.ARRAY_BUFFER);
+    if (rec.ib.v !== rec.index.version) this.fill(rec.index, rec.ib, gl.ELEMENT_ARRAY_BUFFER);
+    this.calls++; this.tris += (n / 3) * inst;
+    if (rec.inst) gl.drawElementsInstanced(gl.TRIANGLES, n, rec.itype, geo.drawRange.start * rec.isize, inst); else gl.drawElements(gl.TRIANGLES, n, rec.itype, geo.drawRange.start * rec.isize);
+  }
+  private setFront(f: number): void { if (this.front !== f) { this.front = f; this.gl.frontFace(f < 0 ? this.gl.CW : this.gl.CCW); } }
+
+  /** Full-screen triangle with this material. */
+  full(material: RawShaderMaterial): void {
+    const gl = this.gl, mat = this.mats.get(material) ?? this.material(material);
+    if (!mat.prog.linked && !this.finish(mat.prog, true)) return;
+    if (!mat.shared) this.bindUniforms(mat, material);
+    this.use(material, mat);
+    if (!this.tri) {
+      this.tri = gl.createVertexArray()!; gl.bindVertexArray(this.tri);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      this.vao = this.tri;
+    }
+    if (this.vao !== this.tri) { gl.bindVertexArray(this.tri); this.vao = this.tri; }
+    this.calls++; this.tris++;
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  private tri: WebGLVertexArrayObject | null = null;
+
+  // ---------------------------------------------------------------- materials
+
+  private use(m: RawShaderMaterial, mat: Mat): void {
+    const gl = this.gl, p = mat.prog;
+    if (this.prog !== p) { gl.useProgram(p.p); this.prog = p; }
+    if (p.pass !== this.pass) { p.pass = this.pass; if (p.view) gl.uniformMatrix4fv(p.view, false, this.viewM); if (p.proj) gl.uniformMatrix4fv(p.proj, false, this.projM); }
+    if (p.frame !== this.frame) { p.frame = this.frame; p.mat = null; for (let i = 0; i < mat.shared.length; i++) this.set(mat.shared[i]); }
+    if (p.mat !== mat) { p.mat = mat; for (let i = 0; i < mat.own.length; i++) this.set(mat.own[i]); }
+    for (let i = 0; i < mat.tex.length; i++) { const u = mat.tex[i], t = this.raw(u.box.value as Texture | WebGLTexture | null); if (this.units[u.unit] !== t) this.bind(u.unit, t); }
+    // fixed-function state
+    const side = m.side; if (side !== this.side) { if (side === DoubleSide) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(side === BackSide ? gl.FRONT : gl.BACK); } this.side = side; }
+    const dt = m.depthTest ? 1 : 0; if (dt !== this.depthTest) { if (dt) gl.enable(gl.DEPTH_TEST); else gl.disable(gl.DEPTH_TEST); this.depthTest = dt; }
+    const dm = m.depthWrite ? 1 : 0; if (dm !== this.depthMask) { gl.depthMask(!!dm); this.depthMask = dm; }
+    const po = m.polygonOffset ? m.polygonOffsetFactor : 0; if (po !== this.offset) { if (po) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(m.polygonOffsetFactor, m.polygonOffsetUnits); } else gl.disable(gl.POLYGON_OFFSET_FILL); this.offset = po; }
+    const key = m.blending === NoBlending || (!m.transparent && m.blending === NormalBlending) ? 'off' : m.uuid;
+    if (key !== this.blend) { this.blend = key; if (key === 'off') gl.disable(gl.BLEND); else this.setBlend(m); }
+  }
+  private setBlend(m: RawShaderMaterial): void {
+    const gl = this.gl; gl.enable(gl.BLEND);
+    if (m.blending !== CustomBlending) { gl.blendEquation(gl.FUNC_ADD); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); return; }
+    const eq = (e: number) => (e === SubtractEquation ? gl.FUNC_SUBTRACT : e === ReverseSubtractEquation ? gl.FUNC_REVERSE_SUBTRACT : e === MinEquation ? gl.MIN : e === MaxEquation ? gl.MAX : gl.FUNC_ADD);
+    // three's factor constants run from ZeroFactor = 200 in this order
+    const F = [gl.ZERO, gl.ONE, gl.SRC_COLOR, gl.ONE_MINUS_SRC_COLOR, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.DST_ALPHA, gl.ONE_MINUS_DST_ALPHA, gl.DST_COLOR, gl.ONE_MINUS_DST_COLOR, gl.SRC_ALPHA_SATURATE], f = (x: number) => F[x - 200] ?? gl.ONE;
+    gl.blendEquationSeparate(eq(m.blendEquation), eq(m.blendEquationAlpha ?? m.blendEquation));
+    gl.blendFuncSeparate(f(m.blendSrc), f(m.blendDst), f(m.blendSrcAlpha ?? m.blendSrc), f(m.blendDstAlpha ?? m.blendDst));
+  }
+
+  private set(u: Uni): void {
+    const gl = this.gl, v = u.box.value as never as number & Float32Array & { x: number; y: number; z: number; w: number; r: number; g: number; b: number; elements: ArrayLike<number> };
+    if (v === null || v === undefined) return;
+    switch (u.type) {
+      case 0x1406: if (u.array) gl.uniform1fv(u.loc, v); else { this.f1[0] = v; gl.uniform1fv(u.loc, this.f1); } return;
+      case 0x8b50: if (ArrayBuffer.isView(v) || Array.isArray(v)) gl.uniform2fv(u.loc, v); else { const f = this.f2; f[0] = v.x; f[1] = v.y; gl.uniform2fv(u.loc, f); } return;
+      case 0x8b51: if (ArrayBuffer.isView(v) || Array.isArray(v)) gl.uniform3fv(u.loc, v); else { const f = this.f3; if (v.r !== undefined) { f[0] = v.r; f[1] = v.g; f[2] = v.b; } else { f[0] = v.x; f[1] = v.y; f[2] = v.z; } gl.uniform3fv(u.loc, f); } return;
+      case 0x8b52: if (ArrayBuffer.isView(v) || Array.isArray(v)) gl.uniform4fv(u.loc, v); else { const f = this.f4; f[0] = v.x; f[1] = v.y; f[2] = v.z; f[3] = v.w; gl.uniform4fv(u.loc, f); } return;
+      case 0x8b5b: { const e = v.elements ?? v, f = this.f9; for (let i = 0; i < 9; i++) f[i] = e[i]; gl.uniformMatrix3fv(u.loc, false, f); return; }
+      case 0x8b5c: if (ArrayBuffer.isView(v)) gl.uniformMatrix4fv(u.loc, false, v); else { const e = v.elements ?? v, f = this.f16; for (let i = 0; i < 16; i++) f[i] = e[i]; gl.uniformMatrix4fv(u.loc, false, f); } return;
+      case 0x1404: case 0x8b56: gl.uniform1i(u.loc, Number(v)); return;
+      case 0x1405: gl.uniform1ui(u.loc, Number(v)); return;
+      case 0x8b53: gl.uniform2i(u.loc, v.x, v.y); return;
+      default: throw new Error(`Lean: uniform type 0x${u.type.toString(16)} is not supported`);
+    }
+  }
+
+  private source(m: RawShaderMaterial, frag: boolean): string {
+    let d = '';
+    for (const k in m.defines) { const v = m.defines[k]; if (v !== false) d += `#define ${k} ${v}\n`; }
+    return '#version 300 es\n' + d + (frag ? m.fragmentShader : m.vertexShader);
+  }
+  /** Find or start compiling the program for a material. */
+  private material(m: RawShaderMaterial): Mat {
+    const gl = this.gl, vs = this.source(m, false), fs = this.source(m, true), key = vs + '\u0000' + fs;
+    let p = this.progs.get(key);
+    if (!p) {
+      const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
+      const prog = gl.createProgram()!, a = sh(gl.VERTEX_SHADER, vs), b = sh(gl.FRAGMENT_SHADER, fs);
+      gl.attachShader(prog, a); gl.attachShader(prog, b);
+      for (const n in SLOTS) gl.bindAttribLocation(prog, SLOTS[n], n);
+      gl.linkProgram(prog);
+      p = { p: prog, vs: a, fs: b, linked: false, name: m.name || m.type, infos: [], attribs: [], sig: '', model: null, view: null, proj: null, pass: -1, frame: -1, mat: null, still: false };
+      this.progs.set(key, p); this.alive.programs++;
+    }
+    const mat = { prog: p, shared: null, own: null, tex: null, frame: -1 } as unknown as Mat;
+    this.mats.set(m, mat);
+    return mat;
+  }
+  /** After linking: read back what the program wants. Returns false when it is still being compiled. */
+  private finish(p: Prog, wait: boolean): boolean {
+    const gl = this.gl;
+    if (!wait && this.par && !gl.getProgramParameter(p.p, this.par.COMPLETION_STATUS_KHR)) return false;
+    if (!gl.getProgramParameter(p.p, gl.LINK_STATUS)) {
+      const log = [gl.getShaderInfoLog(p.vs), gl.getShaderInfoLog(p.fs), gl.getProgramInfoLog(p.p)].filter(Boolean).join('\n');
+      const src = (gl.getShaderSource(gl.getShaderInfoLog(p.vs) ? p.vs : p.fs) ?? '').split('\n'), at = /ERROR: \d+:(\d+)/.exec(log), n = at ? Number(at[1]) : 0;
+      throw new Error(`Shader "${p.name}" does not compile:\n${log}\n${src.slice(Math.max(0, n - 4), n + 3).map((l, i) => `${Math.max(0, n - 4) + i + 1}: ${l}`).join('\n')}`);
+    }
+    gl.useProgram(p.p); this.prog = p;
+    let unit = 3;
+    for (let i = 0, n = gl.getProgramParameter(p.p, gl.ACTIVE_UNIFORMS) as number; i < n; i++) {
+      const a = gl.getActiveUniform(p.p, i)!, name = a.name.replace(/\[0\]$/, ''), loc = gl.getUniformLocation(p.p, a.name);
+      if (!loc) continue;
+      if (name === 'modelMatrix') p.model = loc; else if (name === 'viewMatrix') p.view = loc; else if (name === 'projectionMatrix') p.proj = loc; else {
+        const sampler = a.type === gl.SAMPLER_2D || a.type === gl.SAMPLER_2D_SHADOW; let u = -1;
+        if (sampler) { u = UNITS[name] ?? unit++; gl.uniform1i(loc, u); }
+        p.infos.push({ name, loc, type: a.type, array: a.name.endsWith(']'), unit: u });
+      }
+    }
+    for (let i = 0, n = gl.getProgramParameter(p.p, gl.ACTIVE_ATTRIBUTES) as number; i < n; i++) { const a = gl.getActiveAttrib(p.p, i)!, loc = gl.getAttribLocation(p.p, a.name); if (loc >= 0) p.attribs.push({ name: a.name, loc, type: a.type }); }
+    // Programs that only use the fixed slots share vertex arrays.
+    const odd = p.attribs.filter((a) => SLOTS[a.name] !== a.loc);
+    p.sig = odd.length ? odd.map((a) => a.name + a.loc).sort().join() : 'std';
+    gl.deleteShader(p.vs); gl.deleteShader(p.fs);
+    p.linked = true;
+    return true;
+  }
+  private bindUniforms(mat: Mat, m: RawShaderMaterial): void {
+    mat.shared = []; mat.own = []; mat.tex = [];
+    for (const i of mat.prog.infos) {
+      const box = m.uniforms[i.name];
+      if (!box) throw new Error(`Shader "${mat.prog.name}" uses uniform ${i.name}, but the material has no value for it`);
+      const u: Uni = { loc: i.loc, type: i.type, array: i.array, unit: i.unit, box };
+      if (i.unit >= 0) mat.tex.push(u); else if (this.global.has(box)) mat.shared.push(u); else mat.own.push(u);
+    }
+    m.addEventListener('dispose', () => { this.mats.delete(m); });
+  }
+
+  // ---------------------------------------------------------------- geometry
+
+  private fill(a: BufferAttribute | InterleavedBuffer, r: Buf, target: number): void {
+    const gl = this.gl;
+    if (target === gl.ELEMENT_ARRAY_BUFFER) { gl.bindVertexArray(null); this.vao = null; }
+    gl.bindBuffer(target, r.b);
+    const usage = a.usage as number, ranges = a.updateRanges;
+    if (r.v < 0 || !ranges.length) { if (r.v < 0) gl.bufferData(target, a.array as Float32Array, usage); else gl.bufferSubData(target, 0, a.array as Float32Array); } else { for (const q of ranges) gl.bufferSubData(target, q.start * a.array.BYTES_PER_ELEMENT, a.array as Float32Array, q.start, q.count); a.clearUpdateRanges(); }
+    r.v = a.version;
+    if (target === gl.ELEMENT_ARRAY_BUFFER) gl.bindBuffer(target, null);
+  }
+  private buffer(a: BufferAttribute | InterleavedBuffer, target: number, owner: GeoRec): Buf {
+    let r = this.bufs.get(a);
+    if (!r) { r = { b: this.gl.createBuffer()!, v: -1 }; this.bufs.set(a, r); owner.bufs.push(r.b); }
+    if (r.v !== a.version) this.fill(a, r, target);
+    return r;
+  }
+  private record(m: Mesh, p: Prog): Rec {
+    const gl = this.gl, geo = m.geometry, index = geo.index;
+    if (!index) throw new Error(`Mesh "${m.name}": geometry needs an index`);
+    let owner = this.geos.get(geo);
+    if (!owner) {
+      const g: GeoRec = { vaos: [], bufs: [], dead: false }; owner = g; this.geos.set(geo, g); this.alive.geometries++;
+      const bye = () => {
+        geo.removeEventListener('dispose', bye);
+        for (const v of g.vaos) gl.deleteVertexArray(v);
+        for (const b of g.bufs) gl.deleteBuffer(b);
+        g.dead = true; this.geos.delete(geo); this.alive.geometries--; this.vao = null;
+        for (const n in geo.attributes) { const a = geo.attributes[n]; this.bufs.delete((a as InterleavedBufferAttribute).isInterleavedBufferAttribute ? (a as InterleavedBufferAttribute).data : a); }
+        this.bufs.delete(index);
+      };
+      geo.addEventListener('dispose', bye);
+      if ((m as InstancedMesh).isInstancedMesh) { const im = m as InstancedMesh; geo.addEventListener('dispose', () => this.bufs.delete(im.instanceMatrix)); }
+    }
+    const ib = this.buffer(index, gl.ELEMENT_ARRAY_BUFFER, owner), attrs: (BufferAttribute | InterleavedBuffer)[] = [], bufs: Buf[] = [];
+    const vao = gl.createVertexArray()!; owner.vaos.push(vao);
+    let inst = (m as InstancedMesh).isInstancedMesh === true;
+    const todo: { loc: number; a: BufferAttribute | InterleavedBufferAttribute; b: Buf; mat: boolean }[] = [];
+    for (const t of p.sig === 'std' ? STD : p.attribs) {
+      const mat = t.name === 'instanceMatrix', a = (mat ? (m as InstancedMesh).instanceMatrix : geo.getAttribute(t.name)) as BufferAttribute | InterleavedBufferAttribute | undefined;
+      if (!a) continue;
+      const src = (a as InterleavedBufferAttribute).isInterleavedBufferAttribute ? (a as InterleavedBufferAttribute).data : (a as BufferAttribute);
+      const b = this.buffer(src, gl.ARRAY_BUFFER, owner);
+      if (!attrs.includes(src)) { attrs.push(src); bufs.push(b); }
+      todo.push({ loc: t.loc, a, b, mat });
+    }
+    gl.bindVertexArray(vao);
+    for (const { loc, a, b, mat } of todo) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, b.b);
+      const il = (a as InterleavedBufferAttribute).isInterleavedBufferAttribute ? (a as InterleavedBufferAttribute) : null, src = il ? il.data : (a as BufferAttribute), arr = src.array, bytes = arr.BYTES_PER_ELEMENT;
+      const type = arr instanceof Float32Array ? gl.FLOAT : arr instanceof Uint8Array || arr instanceof Uint8ClampedArray ? gl.UNSIGNED_BYTE : arr instanceof Int8Array ? gl.BYTE : arr instanceof Uint16Array ? gl.UNSIGNED_SHORT : arr instanceof Int16Array ? gl.SHORT : arr instanceof Uint32Array ? gl.UNSIGNED_INT : gl.INT;
+      const div = (a as { isInstancedBufferAttribute?: boolean }).isInstancedBufferAttribute ? (a as unknown as { meshPerAttribute: number }).meshPerAttribute : il && (il.data as unknown as { isInstancedInterleavedBuffer?: boolean }).isInstancedInterleavedBuffer ? (il.data as unknown as { meshPerAttribute: number }).meshPerAttribute : 0;
+      if (div) inst = true;
+      if (mat) for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(loc + i); gl.vertexAttribPointer(loc + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(loc + i, 1); }
+      else { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, a.itemSize, type, a.normalized, il ? il.data.stride * bytes : 0, il ? il.offset * bytes : 0); gl.vertexAttribDivisor(loc, div); }
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib.b);
+    gl.bindVertexArray(null); this.vao = null;
+    const e = m.matrixWorld.elements; let still = !m.matrixWorldAutoUpdate;
+    for (let i = 0; i < 16; i++) if (e[i] !== IDENTITY[i]) still = false;
+    const wide = index.array instanceof Uint32Array;
+    const rec: Rec = { geo, sig: p.sig, vao, attrs, bufs, index, ib, itype: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, isize: wide ? 4 : 2, still, inst };
+    this.meshes.set(m, rec);
+    return rec;
+  }
+
+  // ---------------------------------------------------------------- textures
+
+  private bind(unit: number, t: WebGLTexture): void {
+    const gl = this.gl;
+    if (this.unit !== unit) { gl.activeTexture(gl.TEXTURE0 + unit); this.unit = unit; }
+    gl.bindTexture(gl.TEXTURE_2D, t); this.units[unit] = t;
+  }
+  /** GPU texture behind whatever a uniform holds. */
+  raw(v: Texture | WebGLTexture | null): WebGLTexture {
+    if (!v) return this.white;
+    const t = v as Texture;
+    if (!t.isTexture) return v as WebGLTexture;
+    if (t.isRenderTargetTexture) {
+      const r = this.three && (this.three.properties.get(t) as { __webglTexture?: WebGLTexture }).__webglTexture;
+      return r ?? this.white;
+    }
+    let r = this.texs.get(t);
+    if (!r) {
+      const made = { t: this.gl.createTexture()!, v: -1 }; r = made; this.texs.set(t, r); this.alive.textures++;
+      const bye = () => { t.removeEventListener('dispose', bye); this.gl.deleteTexture(made.t); this.texs.delete(t); this.alive.textures--; };
+      t.addEventListener('dispose', bye);
+    }
+    if (r.v !== t.version && t.image) this.upload(t, r);
+    return r.v < 0 ? this.white : r.t;
+  }
+  private upload(t: Texture, r: { t: WebGLTexture; v: number }): void {
+    const gl = this.gl, img = t.image as { data?: ArrayBufferView; width: number; height: number };
+    this.bind(15, r.t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, t.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, t.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, t.unpackAlignment);
+    const fmt = t.format === RedFormat ? gl.RED : t.format === RGFormat ? gl.RG : gl.RGBA, typ = t.type === FloatType ? gl.FLOAT : t.type === HalfFloatType ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+    const int = typ === gl.FLOAT ? (fmt === gl.RED ? gl.R32F : fmt === gl.RG ? gl.RG32F : gl.RGBA32F) : typ === gl.HALF_FLOAT ? (fmt === gl.RED ? gl.R16F : fmt === gl.RG ? gl.RG16F : gl.RGBA16F) : fmt === gl.RED ? gl.R8 : fmt === gl.RG ? gl.RG8 : gl.RGBA8;
+    if (t.type !== FloatType && t.type !== HalfFloatType && t.type !== UnsignedByteType) throw new Error('Lean: texture type not supported');
+    if (img.data) gl.texImage2D(gl.TEXTURE_2D, 0, int, img.width, img.height, 0, fmt, typ, img.data as Uint8Array); else gl.texImage2D(gl.TEXTURE_2D, 0, int, fmt, typ, img as unknown as TexImageSource);
+    const F: Record<number, number> = { [NearestFilter]: gl.NEAREST, [LinearFilter]: gl.LINEAR, [NearestMipmapNearestFilter]: gl.NEAREST_MIPMAP_NEAREST, [NearestMipmapLinearFilter]: gl.NEAREST_MIPMAP_LINEAR, [LinearMipmapNearestFilter]: gl.LINEAR_MIPMAP_NEAREST, [LinearMipmapLinearFilter]: gl.LINEAR_MIPMAP_LINEAR };
+    const Wr: Record<number, number> = { [RepeatWrapping]: gl.REPEAT, [ClampToEdgeWrapping]: gl.CLAMP_TO_EDGE, [MirroredRepeatWrapping]: gl.MIRRORED_REPEAT };
+    const mips = t.generateMipmaps && t.minFilter !== NearestFilter && t.minFilter !== LinearFilter;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? F[t.minFilter] : t.minFilter === NearestFilter || t.minFilter === NearestMipmapNearestFilter ? gl.NEAREST : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, F[t.magFilter]);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, Wr[t.wrapS]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, Wr[t.wrapT]);
+    if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    r.v = t.version; t.onUpdate?.(t);
+  }
+
+  // ---------------------------------------------------------------- ahead of time
+
+  /** Start compiling every material under these roots. */
+  compile(...roots: Object3D[]): void { for (const r of roots) r.traverse((o) => { const m = o as Mesh; if (m.isMesh && !this.mats.get(m.material as RawShaderMaterial)) this.material(m.material as RawShaderMaterial); }); }
+  compileMaterial(m: RawShaderMaterial): void { if (!this.mats.get(m)) this.material(m); }
+  /** Are all started programs usable? Without the parallel-compile extension this finishes one program per call, so frames can pass in between. */
+  compiled(): boolean {
+    for (const p of this.progs.values()) if (!p.linked) { if (!this.finish(p, !this.par)) return false; if (!this.par) return this.pending() === 0; }
+    return true;
+  }
+  private pending(): number { let n = 0; for (const p of this.progs.values()) if (!p.linked) n++; return n; }
+  /** Puts one mesh's buffers and textures on the GPU. Returns its triangle count, so the caller can spread the work. */
+  upload1(m: Mesh): number {
+    const material = m.material as RawShaderMaterial, mat = this.mats.get(material) ?? this.material(material);
+    if (!mat.prog.linked) this.finish(mat.prog, true);
+    if (!mat.shared) this.bindUniforms(mat, material);
+    const r = this.meshes.get(m);
+    if (r && r.geo === m.geometry && r.sig === mat.prog.sig) return 0;
+    this.record(m, mat.prog);
+    for (const u of mat.tex) this.raw(u.box.value as Texture | null);
+    return (m.geometry.index?.count ?? 0) / 3;
+  }
+}
+const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+const STD = Object.entries(SLOTS).map(([name, loc]) => ({ name, loc, type: 0 }));

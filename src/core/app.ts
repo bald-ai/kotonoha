@@ -348,7 +348,8 @@ export class App {
     const gl = this.pipe.gl, cam = this.cam.cam;
     this.uniforms(); c.matrices();
     gl.setRenderTarget(this.pipe.target);
-    await gl.compileAsync(c.scene, cam); await gl.compileAsync(c.fx, cam); await gl.compileAsync(c.castStill, cam); await gl.compileAsync(c.castLive, cam);
+    for (const s of [c.scene, c.fx, c.castStill, c.castLive]) await this.compile(s);
+    gl.setRenderTarget(this.pipe.target);
     const kids = c.scene.children.filter((k) => (k as Mesh).isMesh) as Mesh[];
     let n = 0;
     for (const k of kids) { const was = k.visible; k.visible = false; warmList.push([k, was]); }
@@ -364,18 +365,23 @@ export class App {
     await this.nextFrame();
   }
 
+  /** Shaders for everything in a scene, without blocking where the browser can do that. */
+  private async compile(s: Scene): Promise<void> {
+    const gl = this.pipe.gl;
+    if (gl.extensions.has('KHR_parallel_shader_compile')) await gl.compileAsync(s, this.cam.cam); else gl.compile(s, this.cam.cam);
+  }
   /** Compile everything that every scene needs, once. */
   async boot(): Promise<void> {
-    const gl = this.pipe.gl, cam = this.cam.cam;
+    const gl = this.pipe.gl;
     const all = new Scene(), fx = new Scene();
     all.matrixWorldAutoUpdate = fx.matrixWorldAutoUpdate = false;
     for (const m of warmMeshes()) all.add(m);
     for (const m of this.weather.meshes) fx.add(m);
     this.uniforms();
     gl.setRenderTarget(this.pipe.target);
-    const jobs = [gl.compileAsync(all, cam), gl.compileAsync(fx, cam)];
+    const jobs = [this.compile(all), this.compile(fx)];
     gl.setRenderTarget(null);
-    for (const p of this.pipe.passes) jobs.push(gl.compileAsync(p.scene, cam));
+    for (const p of this.pipe.passes) jobs.push(this.compile(p.scene));
     await Promise.all(jobs);
   }
 
