@@ -30,10 +30,9 @@ export class Fir {
   async build(L: Lights, letters: LampLetters, s: Geo): Promise<void> {
     L.pops[G.tree] = 130;
     const { ctx } = this, n = new Nature(ctx, { word: C.tree, season: 'winter' }), g = n.g, r = rng(41);
-    n.stand(P.tree, { word: C.tree, seed: 9 }, () => {
-      g.tube(curve([[0, 0.2, 0], [0.05, 2, 0], [0.02, 6, 0], [0, H - 0.4, 0]], 10), (t) => lerp(0.34, 0.05, t), { sides: 9, color: '#5a3a2c', kind: 'wood' });
-      const tiers = 13;
-      for (let i = 0; i < tiers; i++) {
+    const tiers = 13; for (let from = 0; from < tiers; from += 3) { n.stand(P.tree, { word: C.tree, seed: 9 + from }, () => { // a few skirts at a time, so that the ink of the scene change keeps moving
+      if (from === 0) g.tube(curve([[0, 0.2, 0], [0.05, 2, 0], [0.02, 6, 0], [0, H - 0.4, 0]], 10), (t) => lerp(0.34, 0.05, t), { sides: 9, color: '#5a3a2c', kind: 'wood' });
+      for (let i = from; i < Math.min(tiers, from + 3); i++) {
         const k = i / (tiers - 1), y = lerp(Y0 + 0.55, H - 0.95, 1 - Math.pow(1 - k, 1.12)), rr = skirt(y - 0.35), len = rr * 1.0, m = Math.max(5, Math.round(lerp(15, 6, k))), id = g.newId();
         for (let j = 0; j < m; j++) {
           const a = ((j + (i % 2) * 0.5 + r.range(-0.16, 0.16)) / m) * TAU, l = len * r.range(0.9, 1.1), w = (TAU * rr) / m * r.range(1.15, 1.4) + 0.12, droop = lerp(0.62, 0.30, k) * l, lift = r.range(0.0, 0.10), front = Math.cos(a) > -0.35;
@@ -50,8 +49,8 @@ export class Fir {
           if (j % 2 === 0) n.ink.line([at(0.5, 0.20, 0.03), at(0.5 + r.bell() * 0.06, 0.38, 0.03), at(0.5 + r.bell() * 0.1, 0.56, 0.03)], 0.03, { dark: 0.5, dry: 0.8, taper0: 0.2, taper1: 0.7, word: C.tree });
         }
       }
-      g.cone(0.13, 0.9, { sides: 7, color: '#2a6a56', kind: 'foliage' }).move(0, H - 0.95, 0);
-    });
+      if (from + 3 >= tiers) g.cone(0.13, 0.9, { sides: 7, color: '#2a6a56', kind: 'foliage' }).move(0, H - 0.95, 0);
+    }); await ctx.breathe(); }
     const mat = perStage(worldMaterial({ uniforms: this.u, head: '//FIR', surface: 'vec3 own = C;', frag: FIR }), '//FIR', '', 'uniform float uFir[2];');
     ctx.add(g, { material: ctx.own(mat) }); n.needle.mesh(ctx); n.ink.mesh(ctx);
     await ctx.breathe();

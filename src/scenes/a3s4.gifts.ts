@@ -2,7 +2,7 @@
  * III-4, M5: presents (docs/acts/act3.md §6.4). Sleigh bells, a shadow over the moon, thump. Every tag ends in へ, "to": the one letter that
  * looks the same by the river and in the lantern town. She is the courier. And one present is for somebody nobody knows.
  */
-import { type Mesh, Vector3 } from 'three';
+import { Euler, type InstancedMesh, Matrix4, type Mesh, Quaternion, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
 import type { InkGlyphs } from '../ink';
@@ -19,10 +19,11 @@ const LIST: readonly { who: Who; tag: string; box: Good; inside: Good; size: num
   { who: 'chika', tag: 'チカへ', box: 'box', inside: 'whistle', size: 1.25, says: 'chika e' }, { who: 'taro', tag: 'タロへ', box: 'box2', inside: 'ball', size: 1.25, says: 'taro e' },
   { who: 'tegami', tag: 'テガミへ', box: 'box3', inside: 'scarflet', size: 1.5, says: 'tegami e' }, { who: 'noel', tag: 'ノエルへ', box: 'box', inside: 'wick', size: 0.92, says: 'noeru e' },
 ];
-interface Gift { d: (typeof LIST)[number]; item: Item; home: V3; first: number; n: number; pos: Vector3; label: Mesh }
+interface Gift { d: (typeof LIST)[number]; item: Item; home: V3; first: number; n: number; pos: Vector3; index: number; width: number }
 
+const m4 = new Matrix4(), sv = new Vector3(), TILT = new Quaternion().setFromEuler(new Euler(-0.12, 0, 0.03));
 export class Gifts {
-  private readonly gifts: Gift[] = []; private tags!: InkGlyphs; private noelTag!: Mesh; private noelText = 0; private sleigh!: Mesh; private wick: Item | null = null; private scarf: Item | null = null; private ball: Item | null = null;
+  private readonly gifts: Gift[] = []; private tags!: InkGlyphs; private labels!: InstancedMesh; private noelTag!: Mesh; private noelText = 0; private sleigh!: Mesh; private wick: Item | null = null; private scarf: Item | null = null; private ball: Item | null = null;
   private busy = false; private runs = 0;
   constructor(readonly m: Market, readonly goods: Goods) {}
   get here(): boolean { return this.m.is('tree') && this.m.is('bells'); }
@@ -31,11 +32,11 @@ export class Gifts {
 
   build(): void {
     const { ctx, g } = this.m, m = this.m; this.tags = m.ink;
-    // a paper label for every box: a hole, a string, white paper
-    const label = (w: number): Mesh => { const q = new Geo(160); q.plate([[-w / 2, -0.095], [w / 2, -0.095], [w / 2, 0.095], [-w / 2, 0.095], [-w / 2 - 0.055, 0.05], [-w / 2 - 0.055, -0.05]], 0.012, { color: '#fdf8ea', kind: 'paper', word: 63, line: 'normal' }); return ctx.prop(q, { shadow: false }); };
+    // a paper label for every box, all of them in one mesh
+    { const q = new Geo(160), w = 0.72; q.plate([[-w / 2, -0.095], [w / 2, -0.095], [w / 2, 0.095], [-w / 2, 0.095], [-w / 2 - 0.055, 0.05], [-w / 2 - 0.055, -0.05]], 0.012, { color: '#fdf8ea', kind: 'paper', word: 63, line: 'normal' }); this.labels = ctx.instances(q, LIST.map(() => ({ at: [0, -80, 0] as V3 })), { shadow: false }); this.labels.frustumCulled = false; }
     LIST.forEach((d, i) => {
       const [x, z] = P.gifts[i], home: V3 = [x, land(x, z), z], k = [...d.tag].length, item = this.goods.add(d.box, home, { size: d.size, yaw: (i - 1.5) * 0.22, word: C.gifts, hidden: true }), first = this.tags.count; for (const c of d.tag) this.tags.add(c, { position: home, size: 0.15, style: 'ink', opacity: 0, wet: 0 });
-      const t: Gift = { d, item, home, first, n: k, pos: new Vector3(...home), label: label(k * 0.165 + 0.05) }; t.label.visible = false; this.gifts.push(t);
+      const t: Gift = { d, item, home, first, n: k, pos: new Vector3(...home), index: i, width: (k * 0.165 + 0.05) / 0.72 }; this.gifts.push(t);
       ctx.interact({ id: `gift:${d.who}`, at: { pos: t.pos }, lift: 0.3, r: 0.36, near: 0.8, sign: d.tag, priority: 0.2, when: () => this.here && item.visible && !m.is(`gift.${d.who}`) && !m.carries('gift', d.who) && !this.busy, use: () => this.take(t) });
     });
     // who gets it? Everybody can be asked
@@ -64,10 +65,11 @@ export class Gifts {
   private plate(): void { const d = this.m.cast.taro, k = d.pos.x + d.pos.y * 3 + d.pos.z * 7 + d.yaw * 11 + d.g.hips.y * 40; if (Math.abs(k - this.dogAt) < 1e-4) return; this.dogAt = k; for (let i = 0; i < 2; i++) { d.body.point('chest', [0, 0.292 - i * 0.055, 0.262], this.v); this.tags.place(this.collar + i, [this.v.x, this.v.y, this.v.z], [0, Math.sin(d.yaw / 2), 0, Math.cos(d.yaw / 2)], 0.055 * d.scale); } }
   private next(): Gift | null { const h = this.m.hand; if (h?.kind === 'gift') return this.gifts.find((t) => t.d.who === h.id) ?? null; return this.gifts.find((t) => !this.m.is(`gift.${t.d.who}`)) ?? null; }
   private write(t: Gift, x: number, y: number, z: number, on = 1): void { // the label leans against the front of the box
-    t.label.position.set(x, y, z); t.label.rotation.set(-0.12, 0, 0.03); for (let i = 0; i < t.n; i++) { this.tags.place(t.first + i, [x + (i - (t.n - 1) / 2) * 0.158 + 0.012, y + (i - (t.n - 1) / 2) * 0.005, z + 0.016], [-0.06, 0, 0.015, 0.998], 0.15); this.tags.setOpacity(t.first + i, on); }
+    this.put(t, x, y, z, on); for (let i = 0; i < t.n; i++) { this.tags.place(t.first + i, [x + (i - (t.n - 1) / 2) * 0.158 + 0.012, y + (i - (t.n - 1) / 2) * 0.005, z + 0.016], [-0.06, 0, 0.015, 0.998], 0.15); this.tags.setOpacity(t.first + i, on); }
   }
+  private put(t: Gift, x: number, y: number, z: number, on: number): void { m4.compose(this.v.set(x, on > 0 ? y : -80, z), TILT, sv.set(t.width, 1, 1)); this.labels.setMatrixAt(t.index, m4); this.labels.instanceMatrix.needsUpdate = true; }
   private lay(): void { const m = this.m, c = m.hand; if (c?.kind !== 'gift') return; const t = this.gifts.find((x) => x.d.who === c.id)!; m.drop(); void t.item.hop(t.home, 0.6, 0.4).then(() => this.show(t)); }
-  private show(t: Gift): void { const s = t.d.size, dz = 0.215 * s * (t.d.box === 'box3' ? 0.7 : 1); t.pos.set(...t.home); t.label.visible = true; this.write(t, t.home[0] + 0.02, t.home[1] + 0.14, t.home[2] + dz + 0.07); }
+  private show(t: Gift): void { const s = t.d.size, dz = 0.215 * s * (t.d.box === 'box3' ? 0.7 : 1); t.pos.set(...t.home); this.write(t, t.home[0] + 0.02, t.home[1] + 0.14, t.home[2] + dz + 0.07); }
 
   /** Bells, a shadow, thump thump thump. */
   async bells(): Promise<void> {
@@ -103,7 +105,7 @@ export class Gifts {
   }
   after: (() => void) | null = null;
   /** Out of her hands. */
-  private release(t: Gift): void { const m = this.m; if (m.carries('gift')) m.drop(); void m.her.play('give'); t.label.visible = false; for (let i = 0; i < t.n; i++) this.tags.setOpacity(t.first + i, 0); }
+  private release(t: Gift): void { const m = this.m; if (m.carries('gift')) m.drop(); void m.her.play('give'); this.put(t, 0, 0, 0, 0); for (let i = 0; i < t.n; i++) this.tags.setOpacity(t.first + i, 0); }
   private async open(t: Gift, at: V3): Promise<Item> { const m = this.m; await t.item.hop(at, 0.5, 0.4); audio.sfx('page'); await m.ctx.tween(0.35, (k) => { t.item.squash = 1 + Math.sin(k * 14) * 0.12; t.item.touch(); }); t.item.hide(); audio.sfx('pop'); return this.goods.add(t.d.inside, [at[0], at[1] + 0.1, at[2]], { size: 1.35 }); }
 
   private async forChika(t: Gift): Promise<void> { // a brass whistle. For somebody who whistles through her fingers all day

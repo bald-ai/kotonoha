@@ -52,7 +52,7 @@ function valance(g: Geo, w: number, h: number, a: string, b: string, n: number):
 
 // ───────────────────────────────────────────────────────────── ground
 
-export function ground(ctx: SceneCtx): void {
+export async function ground(ctx: SceneCtx): Promise<void> {
   const g = ctx.geo(3);
   const trod = (x: number, z: number): number => { // where many feet have gone
     const a = Math.hypot(x - P.tree[0], (z - P.tree[2]) * 1.05), ring = Math.exp(-(((a - 4.6) / 1.5) ** 2)), way = Math.exp(-(((x * 0.6 + z * 0.8 + 3.6 + Math.sin(x * 0.5) * 0.7) / 1.3) ** 2)) * smoothstep(4, -8, x);
@@ -61,7 +61,7 @@ export function ground(ctx: SceneCtx): void {
   const tint = (x: number, z: number) => { const k = trod(x, z) * smoothstep(-6.2, -5.2, z); return [lerp(0.975, 0.80, k), lerp(0.975, 0.85, k), lerp(0.955, 0.90, k)] as const; };
   g.paint({ kind: 'snow', word: C.ground, line: 'thin' });
   g.terrain(64, 34, 96, 60, (x, z) => land(x - 8, z + 9.6), { tint: (x, z) => tint(x - 8, z + 9.6), keep: (x, z) => z + 9.6 > -7.4 && (x - 8 < 17 || z + 9.6 > -4) }).move(-8, 0, 9.6);
-  ctx.add(g);
+  await ctx.breathe(); ctx.add(g); await ctx.breathe();
 
   // the terrace, its wall and three low steps of trodden snow
   const t = ctx.geo(4);
@@ -126,10 +126,10 @@ export function onStall(i: number, p: V3): V3 {
 }
 export const stallYaw = (i: number): number => -P.stalls[i][0] * 0.03;
 export const stallY = (_i: number): number => P.terrace;
-export function stalls(ctx: SceneCtx, n: number): void {
+export async function stalls(ctx: SceneCtx, n: number): Promise<void> {
   const g = ctx.geo(21);
   g.paint({ word: C.stalls });
-  for (let i = 0; i < n; i++) g.group(() => smallStall(g, STALL_LOOKS[i], i + 1)).rotY(stallYaw(i)).move(P.stalls[i][0], stallY(i), P.stalls[i][1]);
+  for (let i = 0; i < n; i++) { g.group(() => smallStall(g, STALL_LOOKS[i], i + 1)).rotY(stallYaw(i)).move(P.stalls[i][0], stallY(i), P.stalls[i][1]); await ctx.breathe(); }
   ctx.add(g);
 }
 
@@ -337,7 +337,7 @@ export function arch(ctx: SceneCtx): void {
 
 // ───────────────────────────────────────────────────────────── behind: balustrade, town, mountains, stairs
 
-export function far(ctx: SceneCtx): { peaks: Mesh } {
+export async function far(ctx: SceneCtx): Promise<{ peaks: Mesh }> {
   const g = ctx.geo(71);
   g.paint({ word: C.town });
   // balustrade
@@ -355,7 +355,7 @@ export function far(ctx: SceneCtx): { peaks: Mesh } {
     g.ico(4.4, 3, { color: Q.slate, kind: 'rock', line: 'thin' }).noise(0.9, 0.5).scale(1.2, 1.15, 1).move(4.9, 0.4, -6.6);
     g.ico(3.0, 3, { color: Q.slate, kind: 'rock', line: 'thin' }).noise(0.7, 0.6, 3).scale(1, 1.0, 0.8).move(-3.0, -1.6, -4.4);
   }).rotY(-0.2).at(P.stairs);
-  ctx.add(g, { shadow: true });
+  await ctx.breathe(); ctx.add(g, { shadow: true }); await ctx.breathe();
 
   // the town: roofs falling away into the valley
   const h = ctx.geo(72);
@@ -371,7 +371,7 @@ export function far(ctx: SceneCtx): { peaks: Mesh } {
   const m = ctx.geo(73);
   m.paint({ word: C.town });
   m.terrain(120, 42, 30, 14, (x, z) => slope(z - 31) + fbm2(x * 0.08, z * 0.12, 3, 5) * 1.2 - smoothstep(-13, -21, z) * 3, { kind: 'snow', color: SNOW, line: 'thin' }).move(0, 0, -31);
-  ctx.add(m, { shadow: false });
+  ctx.add(m, { shadow: false }); await ctx.breathe();
   // the summit: a set piece for the low pictures, where it can be seen
   const q = new Geo(74);
   q.paint({ word: C.town });

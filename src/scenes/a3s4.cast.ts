@@ -21,12 +21,12 @@ export const HOME: Record<FolkId, { at: V3; yaw: number; pose: Parameters<Lanter
   girl: { at: on(4.6, -1.35), yaw: 0.35, pose: 'stand' }, boy: { at: on(5.75, -1.75), yaw: -0.5, pose: 'stand' },
   taro: { at: on(1.9, 1.6), yaw: -0.5, pose: 'stand' }, snowman: { at: on(P.D[0] + 0.1, P.D[2] - 0.75), yaw: -0.2, pose: 'fan' },
 };
-export function makeCast(ctx: SceneCtx, only?: readonly FolkId[]): Cast {
+export async function makeCast(ctx: SceneCtx, only?: readonly FolkId[]): Promise<Cast> {
   const out = {} as Cast;
   for (const id of Object.keys(LOOKS) as FolkId[]) {
     if (only && !only.includes(id)) continue;
     const look: LanternLook = { ...LOOKS[id], word: WORD[id] }, who = new LanternOne(look, id), h = HOME[id];
-    ctx.actor(who, h.at, h.yaw); who.settle(h.pose); out[id] = who;
+    ctx.actor(who, h.at, h.yaw); who.settle(h.pose); out[id] = who; await ctx.breathe();
   }
   return out;
 }

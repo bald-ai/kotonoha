@@ -38,17 +38,17 @@ export default defineScene({
   spawns: { yard: { at: byArch(0.4, 6.6), yaw: 130 }, square: { at: [-8.6, 0, 3.6], yaw: 120 } },
   next: ['a4s1'],
   async build(ctx) {
-    town.ground(ctx); await ctx.breathe();
+    await town.ground(ctx); await ctx.breathe();
     const m = new Market(ctx), L = new Lights(ctx), letters = new LampLetters(ctx, 200, { halo: 1.35 }), n = m.goods.words.length;
-    town.stalls(ctx, n); await ctx.breathe();
+    await ctx.breathe(); await town.stalls(ctx, n);
     town.moka(ctx); await ctx.breathe();
     town.wordStall(ctx); await ctx.breathe();
     town.square(ctx); await ctx.breathe();
     town.arch(ctx); await ctx.breathe();
-    const peaks = town.far(ctx).peaks; await ctx.breathe();
+    const peaks = (await town.far(ctx)).peaks; await ctx.breathe();
     const fir = new Fir(ctx); await fir.build(L, letters, m.small); await ctx.breathe();
     const close = new CloseUp(ctx, L), goods = new Goods(ctx); await ctx.breathe();
-    const cast = makeCast(ctx); await ctx.breathe();
+    const cast = await makeCast(ctx); await ctx.breathe();
     m.take({ L, letters, fir, close, cast }); const me = gift(); m.her.dress({ hair: me.hair, coat: me.coat }); m.her.badge = true;
     // in the order of play: the fox helps with the first puzzle that is open
     const opening = new Opening(m); opening.build(); if (!m.full) opening.ring(); await ctx.breathe();
