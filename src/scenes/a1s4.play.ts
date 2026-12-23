@@ -429,7 +429,7 @@ export class Play {
 
   private onward(): void {
     const { ctx, g, v } = this;
-    g.hint({ id: 'on', open: () => is.hugs, look: () => ({ at: v3(rim(168, POND.r + 0.6), Y.ledge + 0.4), thing: 'path behind the wall' }), show: async () => { await this.her.walkTo([...AT.exit]); } });
+    g.hint({ id: 'on', open: () => is.hugs, look: () => ({ at: v3(rim(168, POND.r + 0.6), Y.ledge + 0.4), thing: 'path behind the wall' }), show: async () => { await this.her.walkTo([...AT.exit]); }, about: { verb: 'walk', needs: 'a way past somebody', funny: 'he breathes in' } });
     // he breathes in, she squeezes past
     ctx.zone([...[128, 140, 152, 164].map((d) => rim(d, POND.r + 1.6)), ...[164, 152, 140, 128].map((d) => rim(d, POND.r - 0.4))], { enter: () => { if (!is.hugs || this.ctx.player.pos.y < 4) return; audio.sfx('breathe', { pitch: -9 }); void v.father.play('breathIn'); } });
   }

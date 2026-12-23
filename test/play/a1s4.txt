@@ -4,10 +4,12 @@ use father                    # his fist opens
 wait 4
 take 女
 look father                   # far up: somebody broad with her arms spread
+wait 3
 leave
 use mother                    # something between her teeth
 take 子
 look mother                   # far down: somebody small with open arms
+wait 3
 leave
 use mother                    # she shows it
 take 力
