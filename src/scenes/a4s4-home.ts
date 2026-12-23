@@ -16,6 +16,7 @@ import type { Shot } from '../core/camera';
 import { ease } from '../core/ease';
 import { bus } from '../core/events';
 import { MOODS } from '../core/mood';
+import { store } from '../core/store';
 import { defineScene, type SceneCtx } from '../core/scene';
 import { fx } from '../fx';
 import { game } from '../game';
@@ -234,7 +235,7 @@ export default defineScene({
   },
   spawns: { sill: { at: [0, -60, 0] } },
   async build(ctx) {
-    jump('a4s4-home'); ctx.reveal.set(0, 1); ctx.reveal.set(CH.fox, 1);
+    jump('a4s4-home'); if (!store.get('her.fox')) store.set('her.fox', true); ctx.reveal.set(0, 1); ctx.reveal.set(CH.fox, 1);
     const far = await farVillage(ctx, (i) => LAMP_CH + i); await ctx.breathe();
     const tree = new Night(ctx, { only: true, at: [TOP[0], TOP[1] + 7.1 * TREE - 0.4, TOP[2] + 1.5], size: TREE, capacity: 180 }), words = herWords(178);
     await tree.warm(words.map((w) => w.text), () => ctx.breathe()); for (const w of words) tree.rise(w.text, [0, 0, 0], -1000, 1); tree.set({ tree: 1, feast: 1, light: 0.8 });
