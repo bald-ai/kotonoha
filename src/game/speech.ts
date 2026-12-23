@@ -70,7 +70,7 @@ export class Voice {
         d.beat?.(n, sign, l.text);
       } };
     st.saidHere.push({ at, line: say }); if (st.saidHere.length > 40) st.saidHere.shift();
-    game.lex.see(l.text, `${st.place}:${d.id}`, { heard: true, words: ids });
+    game.lex.see(l.text, `${st.place}:${d.id}.${l.text.replace(/[\s、。！？…]/g, '').slice(0, 6)}`, { heard: true, words: ids }); // another sentence is another clue
     const s = game.ui.say(at, say); this.open = s;
     let over = false;
     void s.done.then(() => { over = true; });

@@ -75,8 +75,10 @@ export class Lexicon {
   private mark<R extends Rec>(list: Record<string, R>, key: string, situation: string, make: () => R): boolean {
     const r = (list[key] ??= make());
     if (r.at.includes(situation) || r.u?.includes(situation)) return false;
-    if (r.ok) (r.u ??= []).push(situation); else r.at.push(situation);
-    return true;
+    if (!r.ok) { if (r.at.length >= 12) return false; r.at.push(situation); return true; }
+    const u = (r.u ??= []), p = placeOf(situation); // that it comes back is worth remembering, not how often
+    if (u.filter((x) => placeOf(x) === p).length >= 3) return false;
+    u.push(situation); return true;
   }
 
   // ───────────────────────────────────────── her own notes
