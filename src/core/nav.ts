@@ -113,9 +113,14 @@ export class Nav {
   }
   /** A winding path along points, with round joints. One switch for the whole path. */
   path(pts: readonly V3[], width: number, o: { on?: boolean } = {}): NavPiece {
-    const parts: NavPiece[] = [];
-    for (let i = 0; i + 1 < pts.length; i++) parts.push(this.ramp(pts[i], pts[i + 1], width, o));
-    for (let i = 1; i + 1 < pts.length; i++) { const p = pts[i], r = width / 2; parts.push(this.area(Array.from({ length: 10 }, (_, k) => [p[0] + Math.cos((k / 10) * Math.PI * 2) * r, p[2] + Math.sin((k / 10) * Math.PI * 2) * r] as const), p[1], o)); }
+    const parts: NavPiece[] = [], ramps: Area[] = [];
+    for (let i = 0; i + 1 < pts.length; i++) { const r = this.ramp(pts[i], pts[i + 1], width, o) as Area; ramps.push(r); parts.push(r); }
+    for (let i = 1; i + 1 < pts.length; i++) {
+      // The joint is as steep as what it joins: a flat disc on a slope would be a balcony, and whoever comes down walks out on it and is stuck.
+      const p = pts[i], q = pts[i - 1], n = pts[i + 1], r = width / 2, l0 = len2(p[0] - q[0], p[2] - q[2]) || 1, l1 = len2(n[0] - p[0], n[2] - p[2]) || 1, tx = (p[0] - q[0]) / l0 + (n[0] - p[0]) / l1, tz = (p[2] - q[2]) / l0 + (n[2] - p[2]) / l1, before = ramps[i - 1], after = ramps[i];
+      const h: HeightFn = q[1] === p[1] && n[1] === p[1] ? () => p[1] : (x, z) => ((x - p[0]) * tx + (z - p[2]) * tz < 0 ? before.h(x, z) : after.h(x, z));
+      parts.push(this.area(Array.from({ length: 10 }, (_, k) => [p[0] + Math.cos((k / 10) * Math.PI * 2) * r, p[2] + Math.sin((k / 10) * Math.PI * 2) * r] as const), q[1] === p[1] && n[1] === p[1] ? p[1] : h, o));
+    }
     const group = new NavPiece(this, o.on ?? true);
     Object.defineProperty(group, 'on', { get: () => parts[0].on, set: (v: boolean) => { for (const p of parts) p.on = v; } });
     return group;

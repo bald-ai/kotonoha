@@ -65,6 +65,7 @@ export class Play {
     await ctx.breathe();
     // ── feet: he is in the way, and later the wood is
     this.blocks.push(ctx.nav.block([[-1.62, 2.35], [1.62, 2.35], [1.62, 3.55], [-1.62, 3.55]]));
+    ctx.nav.block([[-1.2, 0.8], [1.2, 0.8], [1.2, 1.85], [-1.2, 1.85]], { y: [-1, 0.2] }); // nobody walks underneath the stairs
     const bed = Grove.bed(); this.bedBlock = ctx.nav.block({ x: bed.at[0], z: bed.at[2], r: 0.62 }, { on: false });
     for (const [x, z] of v.wood.trunks) this.trunks.push(ctx.nav.block({ x, z, r: 0.3 }, { on: false, y: [-1, 5] }));
     this.crowns = ctx.nav.path([[AT.lift[0], Y.top, AT.lift[2]], ...v.wood.path.map(([x, z]): V3 => [x, Y.top, z]), [4.55, Y.top, -12.75], [5.5, Y.top, -13.9]], 1.9, { on: false }); // past the stone, on its right
@@ -565,8 +566,15 @@ export class Play {
     });
   }
   private milestone(f: Face): void {
-    const { ctx, g } = this, text = LETTER.find((l) => l.echo?.act === 1)!, whole = text.tokens.map((t) => t.text).join(''), cut = whole.indexOf('、') + 1, lines = [whole.slice(0, cut), whole.slice(cut)], n = Math.max(...lines.map((l) => [...l].length)), size = Math.min(f.w * 0.42, (f.h * 0.98) / n), yaw = Math.atan2(f.normal[0], f.normal[2]);
-    lines.forEach((t, i) => { const x = (0.5 - i) * size * 1.12, m = [...t].length; g.sign({ id: `echo${i}`, text: t, where: 'milestone', at: [f.at[0] + Math.cos(yaw) * x + f.normal[0] * 0.02, f.at[1] + ((n - m) * size) / 2, f.at[2] - Math.sin(yaw) * x + f.normal[2] * 0.02], size, vertical: true, yaw, lean: Math.asin(f.normal[1]), style: 'carved', color: '#d8cfb8', notice: 3.2 }); });
+    const { ctx, g } = this, text = LETTER.find((l) => l.echo?.act === 1)!, whole = text.tokens.map((t) => t.text).join(''), cut = whole.indexOf('、') + 1;
+    // Two columns, the right one first. Commas and full stops of upright writing sit in the upper right corner of their square: they get a place of their own.
+    const cols = [whole.slice(0, cut), whole.slice(cut)].map((t) => ({ t: t.slice(0, -1), end: t.slice(-1) })), n = Math.max(...cols.map((c) => c.t.length)), size = Math.min(f.w * 0.44, (f.h * 0.95) / (n + 0.4)), yaw = Math.atan2(f.normal[0], f.normal[2]), lean = Math.asin(f.normal[1]);
+    const at = (x: number, y: number): V3 => [f.at[0] + Math.cos(yaw) * x + f.normal[0] * 0.02, f.at[1] + y, f.at[2] - Math.sin(yaw) * x + f.normal[2] * 0.02], top = ((n + 0.4) * size) / 2, look = { size, yaw, lean, style: 'carved' as const, color: '#d8cfb8' };
+    cols.forEach((c, i) => {
+      const x = (0.5 - i) * size * 1.12;
+      g.sign({ ...look, id: `echo${i}`, text: c.t, where: 'milestone', at: at(x, top - (c.t.length * size) / 2), vertical: true, notice: 3.2 });
+      g.sign({ ...look, id: `echo${i}.`, text: c.end, at: at(x + size * 0.60, top - (c.t.length + 0.5 - 0.60) * size), touch: false, notice: 0 });
+    });
     const read = async () => {
       const p = ctx.player; this.show++; void ctx.cam.play('echo', 1.5); void p.walkTo([AT.echo[0] + 1.12, AT.echo[2] + 0.75], { face: [AT.echo[0], Y.top + 1.3, AT.echo[2]] }); void g.fox.sit([AT.echo[0] - 0.95, Y.top, AT.echo[2] + 0.75], { pose: 'proud', look: [AT.echo[0], Y.top + 1.4, AT.echo[2]] });
       if (!is.echo) { this.fact('echo'); await ctx.wait(1.9); void g.tell('s13.echo'); }
