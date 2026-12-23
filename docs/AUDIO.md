@@ -22,6 +22,7 @@ audio.loop('river', 0.8);              // stays on until set to 0
 audio.brush(speed, pan);               // every frame while the brush is on the paper, speed 0..1; brush(0) lifts it
 audio.intensity(0.3);                  // 0 calm (writing, reading) … 0.5 normal … 1 excited
 audio.hush(0, 0.4);                    // "the wind stops": music and loops go silent, effects stay. hush(1) brings them back
+audio.deaf = true;                       // nothing new is heard at all, not even a step or a button (III-3, between two heartbeats). Take it back: ctx.own({ dispose: () => { audio.deaf = false; } })
 audio.settings({ music: 0.6 });        // read and change volumes; the game saves them
 ```
 
