@@ -126,6 +126,12 @@ export class Lexicon {
   }
   /** She joined these into this sign: for the ledger, it was not a riddle with clues. */
   made(char: string, parts: readonly string[], situation: string): void { this.see(char, situation); const r = this.d.signs[char]; if (r) r.p ??= parts.join('+'); }
+  /** Told, not found out: the whole table of sounds in the sky (II-F). The ledger lists these apart, they were never a riddle. */
+  gift(texts: readonly string[], situation: string): BookWord[] {
+    const s = this.d.signs, news = texts.flatMap((t) => signsIn(t)).filter((c) => !s[c]?.ok), out = this.confirm(texts, situation);
+    for (const c of news) if (s[c]?.ok === situation) s[c].p ??= 'given';
+    return out;
+  }
   /** Somebody told her what a spoken word means (or that these two faces belong together), outside a set. */
   tell(id: string, situation: string): void {
     const e = entry(id);

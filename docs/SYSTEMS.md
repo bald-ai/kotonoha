@@ -121,7 +121,7 @@ Speech never locks her. Walk 16 m away and the line closes.
 Extras of a speaker: `beat: (n, sign, line) => …` as each sound is heard (rings on your water, stones that pop up) · `pitch` in semitones.
 
 ### 2.4 Confirming without tags
-`g.confirm('木', 'crown', { at: [x, y, z] })` the thing itself has shown her what it means (or how a kana sounds: `g.confirm(['あ', 'め'], 'pool')`) · `{ quiet: true }` for bonus pages, no stamp, no label.
+`g.confirm('木', 'crown', { at: [x, y, z] })` the thing itself has shown her what it means (or how a kana sounds: `g.confirm(['あ', 'め'], 'pool')`) · `{ gift: true }` for many signs at once that are told and not found out (the table of sounds in the sky, II-F): the ledger lists them apart · `{ quiet: true }` for bonus pages, no stamp, no label.
 `g.saw('火', 'shadow')` it was in front of her without a `g.sign`: counts as a situation. · `g.sound('夜', 'crowd')` somebody called the picture by its name: the empty sound slot of the leaf fills.
 `game.reveal('tegami', at)` lifts the secret word (IV-3), both faces, ordinary label. · `game.finished()` she has read the letter.
 

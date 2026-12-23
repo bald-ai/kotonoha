@@ -241,7 +241,7 @@ export class Stage {
   readonly stones: Steles[] = [];
 
   /** She has understood it, outside a set: the thing itself has shown her. '木', 'かわ', 'か'. `at` shows the label there; quiet = no stamp, no label. */
-  confirm(texts: string | readonly string[], where: string, o: { at?: V3; quiet?: boolean } = {}): void { game.confirm(typeof texts === 'string' ? [texts] : texts, `${this.place}:${where}`, o.at, o.quiet); this.progress(); }
+  confirm(texts: string | readonly string[], where: string, o: { at?: V3; quiet?: boolean; /** a present, not a riddle: many signs at once, told and not found out */ gift?: boolean } = {}): void { const l = typeof texts === 'string' ? [texts] : texts, s = `${this.place}:${where}`; if (o.gift) game.lex.gift(l, s); game.confirm(l, s, o.at, o.quiet); this.progress(); }
   /** Somebody called a picture by its name (yo-ru! at 夜): the sound slot of the leaf fills. */
   sound(text: string, where: string): void { if (game.lex.sound(text, `${this.place}:${where}`)) { const w = game.lex.pageOf(text); if (w) game.ui.wordConfirmed(w); this.progress(); } }
   /** Something Japanese was in front of her without a sign object: a shadow on the sand, a puppet play. */

@@ -230,7 +230,7 @@ export class Play {
     try { await ctx.cutscene(async () => {
       show.start(0); tube.shake(0.05); fx?.smoke([AT.muzzle[0], AT.muzzle[1] + 0.2, AT.muzzle[2]], { size: 1.6 } as never); ctx.cam.shake(0.08); await ctx.until(() => show.clock > 3.5); void this.says.boats.say('boats', { now: true }); await ctx.until(() => show.clock > show.end - 0.05);
     }, { skip: true }); } finally { off(); }
-    g.confirm([...ALL], 'fireworks', { quiet: true }); g.mark('shown'); show.stop(); this.after(); this.busy = false; await ctx.wait(1.3); await this.quiet();
+    g.confirm([...ALL], 'fireworks', { quiet: true, gift: true }); g.mark('shown'); show.stop(); this.after(); this.busy = false; await ctx.wait(1.3); await this.quiet();
   }
   /** Everything as it is when the noise is over. */
   private after(): void {
