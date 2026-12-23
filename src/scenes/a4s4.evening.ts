@@ -42,6 +42,8 @@ import { calm, Overlay } from './a4s4.ui';
 const D = Math.PI / 180, EAST = 90 * D, WEST = -90 * D;
 /** Out in the open snow, the fire far enough behind them. */
 export const HER: V3 = [-1.62, 0, 5.5], SPOT: V3 = [-0.55, 0, 5.56];
+/** Where the book lies open (x, z): in front of them, beyond the end of her scarf. */
+export const BOOK: readonly [number, number] = [HER[0] + 1.05, HER[2] + 0.98];
 /** From her middle to the fox's when its forehead lies in her palm. */
 const REACH = 0.597, SIDE = 0.092;
 /** How far away it stands after so many seconds of holding still (docs/acts/act4.md, holdStill). */
@@ -135,7 +137,7 @@ export class LastEvening {
     if (what !== 'say') { this.set({ cam: 'hand' }); f.three.all(look); } her.cutNow = true;
     if (what === 'hand') { fox.place([HER[0] + REACH + 1.0, 0, HER[2] + 0.02], WEST); fox.settle('wary'); }
     if (what === 'touch') { fox.place([HER[0] + REACH, 0, HER[2] + 0.02], WEST); fox.settle('palm'); this.glow(0, 1); }
-    if (what === 'book') { this.book.put([HER[0] + 0.95, 0.01, HER[2] + 0.72]); fox.place([HER[0] + REACH, 0, HER[2] + 0.02], WEST); fox.settle('palm'); }
+    if (what === 'book') { this.book.put([BOOK[0], 0.01, BOOK[1]]); fox.place([HER[0] + REACH, 0, HER[2] + 0.02], WEST); fox.settle('palm'); }
     if (what === 'ask') { fox.place(SPOT, EAST); fox.settle('sulk'); this.leafAt = 'hand'; }
     if (what === 'open2' || what === 'open5') { inside.at(fox); inside.open = what === 'open2' ? 2.6 : 5; inside.pose(); inside.visible = true; fox.visible = false; }
     if (what === 'doubt') { fox.visible = false; hollow.put(SPOT[0], land(SPOT[0], SPOT[2]), SPOT[2], 0.23, 0.17); hollow.show = 1; paws.walk([3.0, 4.86], [SPOT[0] + 0.26, SPOT[2] - 0.05], land); }
@@ -196,14 +198,14 @@ export class LastEvening {
 
   /** 7, 8: a hand on paper. That is the word. */
   private async touched(): Promise<void> {
-    const { ctx, lit, fox } = this, P: V3 = [HER[0] + REACH * 0.62, 0.43, HER[2]]; this.now = 'touch'; void this.cam('face', 2.4); void ctx.mood.to({ light: '#4f5f9c', shade: '#1d2856' }, 2.0); void this.f.fire.to(0.62, 1.6, 0); await ctx.wait(0.5); audio.sfx('heart', { gain: 0.5 }); void ctx.tween(1.6, (k) => this.glow(0, k * 0.99));
+    const { ctx, lit, fox } = this, P: V3 = [HER[0] + REACH * 0.62, 0.43, HER[2]]; this.now = 'touch'; void this.cam('face', 2.4); void ctx.mood.to({ light: '#4f5f9c', shade: '#1d2856' }, 2.0); void this.f.fire.to(0.24, 1.8, 0); await ctx.wait(0.5); audio.sfx('heart', { gain: 0.5 }); void ctx.tween(1.6, (k) => this.glow(0, k * 0.99));
     (['て', 'が', 'み'] as const).forEach((c, i) => audio.beat(c, 0.62, (i - 1) * 0.2, 0.05 + i * 0.16)); const put = (i: number, dx: number): void => lit.place(i, [P[0] + dx, P[1] + 0.40, P[2] + 0.06], undefined, 0.24);
     put(0, -0.30); put(1, 0.30); void ctx.tween(0.7, (k) => lit.setOpacity(0, k)); await ctx.wait(0.55); void ctx.tween(0.7, (k) => lit.setOpacity(1, k)); await ctx.wait(0.9); await ctx.tween(0.9, (k) => { put(0, lerp(-0.30, -0.122, k)); put(1, lerp(0.30, 0.122, k)); }, ease.inOut); audio.sfx('fuse', { gain: 0.35 }); await ctx.wait(0.6);
     this.now = 'label'; game.reveal('tegami', [P[0], P[1] + 0.40, P[2]]); await ctx.wait(4); void ctx.tween(1.0, (k) => { lit.setOpacity(0, 1 - k); lit.setOpacity(1, 1 - k); }); void fox; await ctx.wait(0.8);
   }
 
   /** 9: the book turns back, and corrects itself. */
-  private async pages(): Promise<void> { const { ctx, book } = this; this.now = 'book'; book.put([HER[0] + 0.95, land(HER[0] + 0.95, HER[2] + 0.72) + 0.01, HER[2] + 0.72]); void this.cam('book', 1.5); await ctx.wait(1.15); await book.back(); await this.cam('into', 0.9); }
+  private async pages(): Promise<void> { const { ctx, book } = this; this.now = 'book'; void ctx.tween(0.7, (k) => this.glow(0, 0.99 * (1 - k))); book.put([BOOK[0], land(BOOK[0], BOOK[1]) + 0.01, BOOK[1]]); void this.cam('book', 1.5); await ctx.wait(1.15); await book.back(); await this.cam('into', 0.9); }
 
   // ───────────────────────────────────────── 12, 13: it is asking
   /** Her at her place, kneeling, one hand bare; the fox in front of her. */

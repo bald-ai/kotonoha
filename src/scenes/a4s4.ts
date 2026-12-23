@@ -11,7 +11,7 @@ import { defineScene, type SceneCtx } from '../core/scene';
 import { store } from '../core/store';
 import { SHOTS } from './a4s3';
 import { eldersEnd } from './a4s3-set';
-import { HER, LastEvening, SPOT } from './a4s4.evening';
+import { BOOK, HER, LastEvening, SPOT } from './a4s4.evening';
 import { here, jump, last } from './a4s4.state';
 
 const X = (HER[0] + SPOT[0]) / 2, Z = HER[2];
@@ -23,8 +23,8 @@ export const CAMS = {
   /** Out in the snow, the fire between them. */
   hand: { look: [-0.60, 0.62, Z], yaw: 0, pitch: 7, fov: 24, frame: [3.9, 2.19], parallax: 0.25 },
   face: { look: [-1.10, 0.52, Z], yaw: 4, pitch: 7, fov: 22, frame: [2.30, 1.29], parallax: 0.2 },
-  book: { look: [HER[0] + 1.0, 0.02, Z + 0.72], yaw: 3, pitch: 58, fov: 22, frame: [0.90, 0.506], parallax: 0.1 },
-  into: { look: [HER[0] + 1.10, 0.03, Z + 0.655], yaw: 3, pitch: 72, fov: 22, frame: [0.235, 0.132], parallax: 0 },
+  book: { look: [BOOK[0] + 0.05, 0.02, BOOK[1]], yaw: 3, pitch: 58, fov: 22, frame: [0.90, 0.506], parallax: 0.1 },
+  into: { look: [BOOK[0] + 0.15, 0.03, BOOK[1] - 0.065], yaw: 3, pitch: 72, fov: 22, frame: [0.235, 0.132], parallax: 0 },
   ask: { look: [X + 0.02, 0.50, Z], yaw: 10, pitch: 9, fov: 22, frame: [2.55, 1.43], parallax: 0.2 },
   /** Close: the writing rises through the white. */
   ink: { look: [SPOT[0] - 0.05, 0.40, Z], yaw: 4, pitch: 7, fov: 20, frame: [1.62, 0.91], parallax: 0.15 },
