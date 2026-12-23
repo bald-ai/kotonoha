@@ -11,6 +11,8 @@
 //   node tools/dry.mjs --all [--reload]     the whole climb from the cover, then both ledgers
 //   node tools/dry.mjs a1s1 --garbage       who makes garbage while she stands still: bytes per frame by function (GATE B8: 4096)
 //   node tools/dry.mjs a1s1 --read          also prints everything that was said, shown and stamped, with the time
+//   node tools/dry.mjs --all --saves dir   writes the save with which she enters every place: dir/a1s5.json. With one of them the climb can begin there, here or in a real browser:
+//   node tools/bot.mjs --all --load dir/a1s5.json --places 2
 //   node tools/dry.mjs --all --heap         the climb, and after every place what is still held in memory (GATE B8: at the end 1.2 times the first place at most)
 //   node tools/dry.mjs --all --places 5 --leaks   after five places: who still holds the ones that are over? (tools/leaks.mjs)
 //   --verbose  --ledger  --keep  --until n  --size 1280x720  --touch  --json file  --profile (where the time goes)
@@ -123,6 +125,9 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       anyDom: async (r) => { const l = await ask('buttons'); if (l.length) await ask('press', l[Math.floor(r * l.length)]); },
       drag: async (leaf, to) => { const p = await to(); if (!(await ask('drop', leaf, p.x, p.y))) throw new Stuck(`${leaf} could not be dropped there`); },
       call: (name, a) => ask('call', name, a),
+      saved: () => ask('saved'),
+      /** Another climb: the page is closed and opens again with this save, as if she had stopped there. */
+      load: async (saved) => { await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); await b.enter(); await b.settle(); },
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start(['cover&manual&cut', ...(String(scene ?? '').match(/(?:name|kana)=[^&]*/g) ?? [])].join('&'), saved); }, // F5 keeps the address, and with it her name
       close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
       buttons: () => ask('buttons'), heap: () => ask('heap'), doubles: () => ask('doubles'), leaks: () => ask('leaks'), garbage: (warm, frames) => ask('garbage', warm, frames), file,

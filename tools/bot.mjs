@@ -13,6 +13,7 @@
 //   node tools/bot.mjs a1s1 --wild 120      120 seconds of random clicks, keys and drags: errors? stuck?
 //   node tools/bot.mjs --all                the whole climb in one save, place after place, then both ledgers (docs/GATE.md §5)
 //   node tools/bot.mjs a1s2 --until 12 --do "help; help" --shots dir     your own steps after step 12 of the play file (without --until: only yours)
+//   node tools/bot.mjs --all --load dir/a1s5.json --places 2      begins the climb with that save (made by: tools/dry.mjs --all --saves dir)
 //   --ledger   print both ledgers at the end        --json file   write the full result
 //   --no-build --file x.html --keep (print state at the end) --until n (stop after step n) --verbose
 //
@@ -89,6 +90,9 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
       const k = window.__k, g = k.game;
       switch (n) { case 'join': return g.join(x); case 'walk': void k.app.player.walkTo(x); return null; case 'knows': return g.lex.knows(x); case 'save': k.store.save(); return null; case 'ground': { const a = k.app, y = a.ctx.nav.level(x[0], x[1], a.player.pos.y), s = { x: 0, y: 0 }; a.cam.project(x[0], Number.isNaN(y) ? a.player.pos.y : y, x[1], s); return s; } case 'signs': return g.lex.ledger(); case 'rows': return g.diary.rows(); default: throw new Error(n); }
     }, [name, a]),
+    saved: () => page.evaluate(() => Object.entries(localStorage)),
+    /** Another climb: the page opens again with this save, as if she had stopped there. */
+    load: async (saved) => { await page.evaluate((l) => { localStorage.clear(); for (const [k, v] of l) localStorage.setItem(k, v); window.__k.store.open(); }, saved); await b.reopen(); await b.enter(); await b.settle(); },
     // Like a player: the address says nothing about the scene, the save does.
     reopen: async () => { await page.evaluate(() => { history.replaceState(null, '', location.pathname + '#manual&cut&cover'); }); await page.reload(); await boot(page); },
   };

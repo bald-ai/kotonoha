@@ -32,10 +32,13 @@ const NS = 'http://www.w3.org/2000/svg';
 export function svg(viewBox: string, inner: string, cls = ''): SVGSVGElement {
   const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', viewBox); s.setAttribute('aria-hidden', 'true'); if (cls) s.setAttribute('class', cls); if (cls.includes('stretch')) s.setAttribute('preserveAspectRatio', 'none'); s.innerHTML = inner; return s;
 }
+/** The button the pointer went down on. A finger that opens something right under itself sends its click there (the browser aims it when the finger has left): that click was never meant. */
+let pressed: Element | null = null;
+if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => { pressed = e.target instanceof Element ? e.target.closest('button') : null; }, { capture: true, passive: true });
 /** A real button without any browser look. `name` is what a screen reader says and what shows as a tooltip. */
 export function button(cls: string, name: string, onClick: (e: MouseEvent) => void, ...kids: Kid[]): HTMLButtonElement {
   const b = el('button', cls, ...kids); b.type = 'button'; if (!b.textContent || kids.some((k) => k instanceof SVGElement || k instanceof HTMLCanvasElement)) b.setAttribute('aria-label', name);
-  b.addEventListener('click', onClick); return b;
+  b.addEventListener('click', (e) => { if (e.detail > 0 && pressed !== b) return; onClick(e); }); return b; // (detail 0: a key, or a click() from code)
 }
 /** Leave without a trace: play the closing animation, then take the element off the page. */
 export function leave(e: HTMLElement, cls = 'out', ms = 420): void {

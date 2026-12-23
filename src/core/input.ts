@@ -60,6 +60,8 @@ export class Input {
     on(el, 'pointermove', (e) => { if (this.id >= 0 && e.pointerId !== this.id) return; this.touch = e.pointerType === 'touch'; this.move(e); this.over = true; });
     on(el, 'pointerleave', () => { this.over = false; });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
+    // A touch on the picture is over when the finger leaves it. Browsers send a click after it, to whatever lies there by then: the fan that has just opened, a page, a card.
+    el.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     on(document.documentElement, 'pointermove', (e) => { if (e.movementX || e.movementY) this.byKeys = false; }); on(document.documentElement, 'pointerdown', () => { this.byKeys = false; }); // (browsers send moves without movement when something appears under a pointer at rest)
     window.addEventListener('keydown', (e) => {
       this.gesture();

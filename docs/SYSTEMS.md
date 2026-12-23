@@ -170,11 +170,15 @@ node tools/dry.mjs a1s1 --garbage          # who makes garbage while she stands 
 node tools/dry.mjs --all --ledger          # the whole climb from the cover to the window (a minute on a quiet machine), then both ledgers
 node tools/dry.mjs --all --reload          # the same with F5 after every step
 
+node tools/dry.mjs --all --saves /tmp/s    # also writes the save with which she enters every place: /tmp/s/a2s3.json
+node tools/bot.mjs --all --load /tmp/s/a2s3.json --places 1 --shots /tmp/x   # … and with one of them the climb begins there, in a real browser, too
+
 node tools/bot.mjs a1s1 --shots /tmp/x     # the same in a real browser with the real interface; a picture after every step, --film: every second
 node tools/bot.mjs a1s1 --touch --size 844x390                    # with a finger, on a phone. --no-keys: with the mouse alone
 node tools/bot.mjs a1s1 --until 12 --do "help; look B" --shots …  # your own steps after step 12 of the play file (without --until: only yours)
 ```
-`dry` runs the real engine, paths, clicks on the picture, puzzles, story and saving on a stand-in page. At the end of every step it draws one picture for a graphics card that only checks, and complains when something is drawn that has been thrown away (in the browser it would simply be missing). It cannot see pictures, fonts or what a page covers, so finish with one `bot` run.
+`dry` runs the real engine, paths, clicks on the picture, puzzles, story and saving on a stand-in page. At the end of every step it draws one picture for a graphics card that only checks, and complains when something is drawn that has been thrown away (in the browser it would simply be missing).
+Both players also look for two different signs in one place after every step (`TWO SIGNS IN ONE PLACE`, tools/doubles.mjs): 人 on 日 reads as 囚. Give every sign its own spot; stamps give way by themselves. It cannot see pictures, fonts or what a page covers, so finish with one `bot` run.
 Step words worth knowing: `use lane:left &` belongs together with the next step (no F5 in between: what she only holds in her hand goes back when the page is closed) · `? use box:door` only when it is there (a place that begins differently after another one) · `rub words`, `tap 0.5,0.7`, `fox`. A place whose story has no list of steps plays itself: `test/play/a4s4.mjs`.
 The players wait until nothing is going on. A show of your own that they cannot see: `ctx.app.report('pool', () => (ctx.gone ? null : { busy: … }))`; whatever calls itself `busy` is waited for. When a step leads to the next place, end the file with `expect left`.
 It also fails when something gives a meaning away before she knows it. State for your own checks: `__k.state().game`.

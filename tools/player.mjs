@@ -257,6 +257,7 @@ export async function climb(b, o, say) {
   let total = 0;
   for (let guard = 0; guard < Number(o.places ?? 40); guard++) {
     const s = await b.st(); if (!s.scene || !playable(s.scene)) { say(`${s.scene}: no play file, stop here`); break; }
+    if (o.saves && b.saved) { fs.mkdirSync(String(o.saves), { recursive: true }); await b.call('save'); fs.writeFileSync(path.join(String(o.saves), `${s.scene}.json`), JSON.stringify(Object.fromEntries(await b.saved()))); }
     const t0 = Date.now(); total += await play(b, s.scene, o);
     for (let t = 0; (await b.st()).scene === s.scene && t < 20; t++) await b.step(0.5);
     say(`${s.scene}  done  ${((Date.now() - t0) / 1000).toFixed(0)} s${o.heap && b.heap ? `   ${await b.heap()}` : ''}`);
@@ -269,7 +270,8 @@ export async function command(o, { name, session, sets, say = (...a) => console.
   const vsay = o.verbose ? say : undefined, result = {}; let code = 0;
   try {
     if (o.all) {
-      const b = await session(null, { fresh: false }); result.steps = await climb(b, { reload: o.reload, heap: o.heap, places: o.places, say: vsay }, say);
+      const b = await session(null, { fresh: false }); if (o.load) await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load), 'utf8'))));
+      result.steps = await climb(b, { reload: o.reload, heap: o.heap, places: o.places, saves: o.saves, say: vsay }, say);
       if (o.leaks && b.leaks) { for (const l of await b.leaks()) say(l); await b.close(); return 0; }
       result.ledger = await ledger(b, (await sets()).guessTries, say); await b.close();
     } else {
