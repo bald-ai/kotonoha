@@ -82,10 +82,10 @@ export class FakeGL {
   uniform1ui(l, v) { this.n.uniforms++; }
   uniform2i() { this.n.uniforms++; }
 }
-const put = function (l, v) { this.n.uniforms++; const a = l.value ??= new Float32Array(v.length); for (let i = 0; i < v.length; i++) a[i] = v[i]; };
-const stretch = (v, from, count) => (from || count ? v.subarray(from, count ? from + count : undefined) : v); // WebGL 2: srcOffset, srcLength
-for (const k of ['uniform1fv', 'uniform2fv', 'uniform3fv', 'uniform4fv']) FakeGL.prototype[k] = function (l, v, from = 0, count = 0) { put.call(this, l, stretch(v, from, count)); };
-for (const k of ['uniformMatrix3fv', 'uniformMatrix4fv']) FakeGL.prototype[k] = function (l, t, v, from = 0, count = 0) { put.call(this, l, stretch(v, from, count)); };
+// (from, count: a stretch of a longer list, WebGL 2's srcOffset and srcLength. Nothing is made here: the lab counts every byte.)
+const put = function (l, v, from = 0, count = 0) { this.n.uniforms++; const n = count || v.length - from; let a = l.value; if (!a || a.length < n) a = l.value = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = v[from + i]; };
+for (const k of ['uniform1fv', 'uniform2fv', 'uniform3fv', 'uniform4fv']) FakeGL.prototype[k] = put;
+for (const k of ['uniformMatrix3fv', 'uniformMatrix4fv']) FakeGL.prototype[k] = function (l, t, v, from, count) { put.call(this, l, v, from, count); };
 for (const k of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'bufferData', 'bufferSubData']) FakeGL.prototype[k] = function () { this.n.uploads++; };
 for (const [k, what] of [['Buffer', 'buffers'], ['Texture', 'textures'], ['VertexArray', 'arrays']]) { FakeGL.prototype['create' + k] = function () { this.alive[what]++; return {}; }; FakeGL.prototype['delete' + k] = function (x) { if (x) { this.alive[what]--; x.dead = true; } }; }
 // Everything else that the sources mention: constants get numbers, functions do nothing.
