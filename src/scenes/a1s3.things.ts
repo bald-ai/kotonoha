@@ -159,3 +159,25 @@ export class Soot {
   }
   on(seconds: number): void { this.left = seconds; }
 }
+
+// ───────────────────────────────────────────────────────────── one mouse
+
+/** What comes out when a very small hill tries to be a great mountain. */
+export class Mouse {
+  private readonly body: Mesh;
+  constructor(private readonly ctx: SceneCtx) {
+    const g = ctx.geo(10), c = '#cfc6b8', w = { word: CH_ALWAYS }, id = g.newId();
+    g.sphere(1, { seg: 12, color: c, kind: 'matte', id, ...w }).scale(0.13, 0.12, 0.19).move(0, 0.12, -0.02); g.sphere(1, { seg: 10, color: c, kind: 'matte', id, ...w }).scale(0.085, 0.08, 0.12).move(0, 0.16, 0.17); g.sphere(0.018, { seg: 6, color: '#e58f86', kind: 'matte', ...w, line: 'thin' }).move(0, 0.155, 0.292);
+    for (const s of [-1, 1]) { g.extrude(circle(0.062, 12), 0.018, { color: '#e9b7a8', kind: 'matte', ...w }).rotX(Math.PI / 2 - 0.2).move(s * 0.075, 0.25, 0.12); g.sphere(0.014, { seg: 6, color: '#241f26', kind: 'ink', ...w, line: 'thin' }).move(s * 0.055, 0.185, 0.245); }
+    g.tube(curve([[0, 0.09, -0.18], [0.05, 0.07, -0.30], [-0.03, 0.13, -0.42], [0.04, 0.22, -0.50]], 10), (t) => 0.014 * (1.2 - 0.7 * t), { sides: 5, color: '#e0a596', kind: 'matte', ...w, line: 'thin' });
+    this.body = ctx.prop(g, { shadow: false }); this.body.visible = false;
+  }
+  /** Up out of the crater, a look to the left, a look to the right, and down the slope. */
+  async appear(at: Vector3, pop: () => void): Promise<void> {
+    const c = this.ctx, m = this.body, x = at.x, y = at.y - 0.12, z = at.z; m.visible = true; m.scale.setScalar(1.25); pop();
+    await c.tween(0.35, (k) => { const u = over(k, 2.4); m.position.set(x, y - 0.5 * (1 - u), z + 0.55); m.rotation.set(0, 0, 0); }, ease.linear); await c.wait(0.5);
+    await c.tween(0.9, (k) => { m.rotation.y = k < 0.5 ? 0.8 * Math.min(1, k * 8) : 0.8 - 1.6 * Math.min(1, (k - 0.5) * 8); }, ease.linear); await c.wait(0.3);
+    await c.tween(1.15, (k) => { const s = Math.floor(k * 14) / 14; m.rotation.y = 0.75; m.rotation.x = 0.55; m.position.set(x + 2.4 * k, y - 2.72 * k ** 0.72 + 0.09 * Math.abs(Math.sin(k * 26)), z + 0.55 + 2.2 * k); m.rotation.z = 0.12 * Math.sin(s * 60); }, ease.linear);
+    await c.tween(0.5, (k) => { m.rotation.set(0, 1.3, 0); m.position.x = x + 2.4 + 2.2 * k; m.position.y = y - 2.72 + 0.06 * Math.abs(Math.sin(k * 16)); m.scale.setScalar(1.25 * (1 - k * k)); }, ease.linear); m.visible = false;
+  }
+}

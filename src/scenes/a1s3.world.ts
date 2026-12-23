@@ -11,7 +11,7 @@ import { Hill, ROPE, slope } from './a1s3.hill';
 import { carpets, GrowTree } from './a1s3.trees';
 import { Wood } from './a1s3.wood';
 import { Breath, Bursts, Flock, Shafts } from './a1s3.fx';
-import { Lift, Moss, Snores, Soot, Sprouts, Staff } from './a1s3.things';
+import { Lift, Moss, Mouse, Snores, Soot, Sprouts, Staff } from './a1s3.things';
 import { CH_ALWAYS } from '../kit/geo';
 import { Vector3 } from 'three';
 
@@ -28,7 +28,7 @@ export class Grove {
   his!: GrowTree; trees!: [GrowTree, GrowTree, GrowTree];
   wood!: Wood; shafts!: Shafts; breath!: Breath; fx!: Bursts; birds!: Flock;
   /** The looking stone at the top of the stairs: it goes up with her on it. */
-  lift!: Lift; staff!: Staff; sprouts!: Sprouts; moss!: Moss;
+  lift!: Lift; staff!: Staff; sprouts!: Sprouts; moss!: Moss; mouse!: Mouse;
   /** On her face. */
   dirt!: Soot;
   soot(seconds: number): void { this.dirt.on(seconds); }
@@ -54,7 +54,7 @@ export class Grove {
     const { low, terrace, st } = this.place, up = (x: number, z: number) => st.height(x, z);
     carpets(ctx, [{ at: [...AT.ringG], r: 4.4, count: 90, word: w.rest, height: low.height }, { at: [...AT.r1], r: 3.3, count: 60, word: w.one, height: terrace.height }, { at: [...AT.r2], r: 3.3, count: 60, word: w.two, height: terrace.height }, { at: [...AT.r3], r: 2.8, count: 40, word: w.three, height: up }]);
     this.wood = await new Wood(ctx, { word: w.wood, height: up, wave }).build(); await ctx.breathe();
-    this.lift = new Lift(ctx, w.wood); this.staff = new Staff(ctx); this.sprouts = new Sprouts(ctx); this.dirt = new Soot(ctx); await ctx.breathe();
+    this.lift = new Lift(ctx, w.wood); this.staff = new Staff(ctx); this.sprouts = new Sprouts(ctx); this.dirt = new Soot(ctx); this.mouse = new Mouse(ctx); await ctx.breathe();
     this.moss = new Moss(ctx, w.grove, up); this.zGuard = new Snores(ctx); await ctx.breathe();
     this.shafts = new Shafts(ctx, LIGHT.sunYaw, LIGHT.sunPitch, [
       { at: [-6.4, 0, 3.4], w: 1.7, a: 0.40, l: 24 }, { at: [-1.6, 1.2, 1.2], w: 0.9, a: 0.30, l: 24 }, { at: [4.6, 2.4, -3.0], w: 1.9, a: 0.40, l: 22 }, { at: [-5.0, 2.4, -7.6], w: 1.3, a: 0.32, l: 22 }, { at: [8.6, 0, 3.6], w: 1.2, a: 0.28, l: 26 }, { at: [-8.0, 2, -16], w: 2.6, a: 0.38, l: 28 }, { at: [-17, 0, -24], w: 3.0, a: 0.34, l: 30 },
