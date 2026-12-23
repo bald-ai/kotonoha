@@ -7,20 +7,19 @@
  * One draw call for all of them and one for their glow. Nothing is made during play.
  */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, type InstancedMesh, type IUniform, type RawShaderMaterial } from 'three';
-import { damp } from '../core/ease';
 import { FX_HIDE } from '../core/look';
 import { fxMaterial, U, worldMaterial } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { CH_ALWAYS, type V3 } from '../kit/geo';
 
 const TILES = 8, ROWS = 4;
-const V_HEAD = 'in vec4 iLit; in vec4 iCord; out vec4 vLit; out vec3 vObj;';
+const V_HEAD = 'in vec4 iLit; out vec4 vLit; out vec3 vObj;';
 const V_BODY = /* glsl */ `
 { vLit = iLit; vObj = position;
   if (position.z > 9.) {
-    vec3 top = (instanceMatrix * vec4(0., .54, 0., 1.)).xyz, end = iCord.xyz; float s = position.y, L = distance(top, end);
+    vec3 top = (instanceMatrix * vec4(0., .54, 0., 1.)).xyz, end = vec3(instanceMatrix[0].w, instanceMatrix[1].w, instanceMatrix[2].w); float s = position.y, L = distance(top, end);
     vec3 c = mix(top, end, s), d = normalize(end - top + vec3(1e-4, 1e-4, 0.)), side = normalize(cross(d, uFwd));
-    wp = c + side * position.x * .012 * step(.02, L) * step(.05, iCord.w); vObj = vec3(9.); n = -uFwd;
+    wp = c + side * position.x * .012 * step(.02, L) * step(.05, iLit.w); vObj = vec3(9.); n = -uFwd;
   } }`;
 const F_HEAD = 'in vec4 vLit; in vec3 vObj; uniform sampler2D uSyl;';
 const F_BODY = /* glsl */ `
@@ -59,7 +58,7 @@ export class Lamps {
   readonly list: Lamp[] = []; readonly mesh: InstancedMesh; readonly glow: Mesh;
   /** Extra wind, 0..1. */
   gust = 0;
-  private readonly lit: InstancedBufferAttribute; private readonly cord: InstancedBufferAttribute; private readonly at: InstancedBufferAttribute;
+  private readonly lit: InstancedBufferAttribute; private readonly at: InstancedBufferAttribute;
   private readonly syl = new Map<string, number>(); private readonly pen: CanvasRenderingContext2D; private readonly tex: IUniform<WebGLTexture | null> = { value: null }; private t = 0;
   constructor(readonly ctx: SceneCtx, readonly max: number) {
     const c = document.createElement('canvas'); c.width = TILES * 128; c.height = ROWS * 128; this.pen = c.getContext('2d')!; this.pen.fillStyle = '#000'; this.pen.fillRect(0, 0, c.width, c.height);
@@ -69,7 +68,7 @@ export class Lamps {
       k.cyl(0.19, 0.19, 0.07, { sides: 8, color: '#1b191d', kind: 'wood' }).move(0, -0.52, 0); k.cyl(0.19, 0.19, 0.07, { sides: 8, color: '#1b191d', kind: 'wood' }).move(0, 0.45, 0);
     });
     { const s = k.begin({ kind: 'matte', color: '#fff', line: 'thin' }), a = k.v(-1, 0, 10), b = k.v(1, 0, 10), d = k.v(1, 1, 10), e = k.v(-1, 1, 10); k.q(a, b, d, e); k.end(s); }
-    const geo = k.bake(), zero = () => new InstancedBufferAttribute(new Float32Array(max * 4), 4); this.lit = zero(); this.cord = zero(); this.at = zero(); geo.setAttribute('iLit', this.lit); geo.setAttribute('iCord', this.cord);
+    const geo = k.bake(), zero = () => new InstancedBufferAttribute(new Float32Array(max * 4), 4); this.lit = zero(); this.at = zero(); geo.setAttribute('iLit', this.lit);
     const m = worldMaterial({ inst: true, double: true, head: 'LIGHT_HEAD', vert: V_BODY, surface: F_BODY, uniforms: { uSyl: this.tex as IUniform } }); m.vertexShader = m.vertexShader.replace('LIGHT_HEAD', V_HEAD); m.fragmentShader = m.fragmentShader.replace('LIGHT_HEAD', F_HEAD);
     this.mesh = ctx.instances(geo, Array.from({ length: max }, () => ({ at: [0, -60, 0] as V3 })), { material: ctx.own(m), shadow: false }); this.mesh.frustumCulled = false; this.mesh.name = 'sound lamps';
     const q = new InstancedBufferGeometry(); q.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('iAt', this.at); q.setAttribute('iLit', this.lit); q.instanceCount = max;
@@ -96,19 +95,21 @@ export class Lamps {
   jump(): void { for (const l of this.list) l.jump(); }
   private on = true;
   private update(dt: number): void {
-    this.t += dt; const { t, list } = this, M = this.mesh.instanceMatrix.array as Float32Array, a = this.lit.array as Float32Array, c = this.cord.array as Float32Array, g = this.at.array as Float32Array, h = Math.min(dt, 0.05); let any = false;
+    this.t += dt; const { t, list } = this, M = this.mesh.instanceMatrix.array as Float32Array, a = this.lit.array as Float32Array, g = this.at.array as Float32Array, h = Math.min(dt, 0.05), kS = 1 - Math.exp(-9 * dt), kL = 1 - Math.exp(-5 * dt), kH = 1 - Math.exp(-6 * dt); let any = false, glow = false;
     for (let i = 0; i < list.length; i++) {
-      const l = list[i], o = i * 16, q = i * 4;
-      l.size = damp(l.size, l.sizeTo, 9, dt); l.lit = damp(l.lit, l.litTo, 5, dt); l.hue = damp(l.hue, l.hueTo, 6, dt);
+      const l = list[i], o = i * 16, q = i * 4; if (l.sizeTo < 0.002 && l.size < 0.012 && M[o + 13] === -60) continue; // folded away: nothing moves
+      l.size += (l.sizeTo - l.size) * kS; l.lit += (l.litTo - l.lit) * kL; l.hue += (l.hueTo - l.hue) * kH;
       const S = l.size < 0.012 ? 0 : l.size; if (S > 0) any = true;
       // a small thing on a thread: always a little behind
       const ty = l.hy - l.cord - l.size * 0.54, sw = 0.028 + this.gust * 0.16, tx = l.hx + Math.sin(t * 1.5 + i * 0.9) * sw, tz = l.hz + Math.cos(t * 1.1 + i * 1.7) * sw * 0.5; let left = h;
       while (left > 1e-5) { const e = Math.min(left, 1 / 90); left -= e; l.vx += ((tx - l.x) * 70 - l.vx * 5.5) * e; l.vy += ((ty - l.y) * 150 - l.vy * 9) * e; l.vz += ((tz - l.z) * 70 - l.vz * 6.5) * e; l.x += l.vx * e; l.y += l.vy * e; l.z += l.vz * e; }
       let ry = Math.sin(t * 0.9 + i * 2.1) * 0.12; if (l.next >= 0) { l.turn += dt * 5.2; if (l.turn > 0.5 && l.tile !== l.next) l.tile = l.next; if (l.turn >= 1) { l.turn = 0.001; l.next = -1; } else ry += l.turn * Math.PI * 2; }
       const rz = Math.max(-0.5, Math.min(0.5, (l.hx - l.x) * 1.1)), cr = Math.cos(rz), sr = Math.sin(rz), cy = Math.cos(ry), sy = Math.sin(ry);
-      M[o] = cr * cy * S; M[o + 1] = sr * cy * S; M[o + 2] = -sy * S; M[o + 4] = -sr * S; M[o + 5] = cr * S; M[o + 6] = 0; M[o + 8] = cr * sy * S; M[o + 9] = sr * sy * S; M[o + 10] = cy * S; M[o + 12] = l.x; M[o + 13] = S ? l.y : -60; M[o + 14] = l.z;
-      a[q] = l.tile; a[q + 1] = l.lit; a[q + 2] = l.hue; a[q + 3] = l.size; c[q] = l.hx; c[q + 1] = l.hy; c[q + 2] = l.hz; c[q + 3] = l.size; g[q] = l.x; g[q + 1] = S ? l.y : -60; g[q + 2] = l.z; g[q + 3] = l.size;
+      // the point where the thread is tied travels in the row of the matrix that nobody needs
+      M[o] = cr * cy * S; M[o + 1] = sr * cy * S; M[o + 2] = -sy * S; M[o + 3] = l.hx; M[o + 4] = -sr * S; M[o + 5] = cr * S; M[o + 6] = 0; M[o + 7] = l.hy; M[o + 8] = cr * sy * S; M[o + 9] = sr * sy * S; M[o + 10] = cy * S; M[o + 11] = l.hz; M[o + 12] = l.x; M[o + 13] = S ? l.y : -60; M[o + 14] = l.z;
+      if (a[q] !== l.tile || Math.abs(a[q + 1] - l.lit) > 0.004 || Math.abs(a[q + 2] - l.hue) > 0.004 || Math.abs(a[q + 3] - l.size) > 0.002) { a[q] = l.tile; a[q + 1] = l.lit; a[q + 2] = l.hue; a[q + 3] = l.size; glow = true; }
+      g[q] = l.x; g[q + 1] = S ? l.y : -60; g[q + 2] = l.z; g[q + 3] = l.size;
     }
-    this.mesh.visible = this.glow.visible = any; if (any || this.on) { this.mesh.instanceMatrix.needsUpdate = this.lit.needsUpdate = this.cord.needsUpdate = this.at.needsUpdate = true; } this.on = any;
+    this.mesh.visible = this.glow.visible = any; if (any || this.on) this.mesh.instanceMatrix.needsUpdate = this.at.needsUpdate = true; if (glow) this.lit.needsUpdate = true; this.on = any;
   }
 }

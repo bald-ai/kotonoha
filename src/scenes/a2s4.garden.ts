@@ -97,11 +97,12 @@ export async function buildGarden(ctx: SceneCtx, W: { gate: number; niwa: number
   // ---- plants and rocks
   const n = new Nature(ctx, { seed: 21, word: W.niwa, season: 'summer', ground: land });
   n.pine([AT.pine[0], G - 0.05, AT.pine[2]], { h: 7.0, lean: 0.10, arm: 0.36, boughs: 7, age: 0.85, seed: 7 }); await ctx.breathe();
-  for (const [i, [x, z, q]] of AT.rocks.entries()) { n.rock([x, G - 0.12 * q, z], { r: q * 0.92, seed: 60 + i, yaw: i * 1.7, moss: 0.55, form: i === 0 ? 'stand' : 'boulder' }); }
+  for (const [i, [x, z, q]] of AT.rocks.entries()) { n.rock([x, G - 0.12 * q, z], { r: q * 0.92, seed: 60 + i, yaw: i * 1.7, moss: 0.55, form: i === 0 ? 'stand' : 'boulder' }); await ctx.breathe(); }
   n.rock([AT.gama[0], G - 0.16, AT.gama[2]], { r: 1.05, form: 'slab', seed: 71, moss: 0.15, color: '#8d979d' });
-  for (let i = 0; i < 24; i++) { const back = i < 15, x = back ? -9.8 + i * 1.42 + r.range(-0.3, 0.3) : shoreX(-7 + (i - 15) * 1.75) + r.range(-0.15, 0.25), z = back ? shoreZ(x) - r.range(0.0, 0.35) : -7 + (i - 15) * 1.75; if (Math.abs(z - 1.6) < 0.9 && !back) continue; const q = r.range(0.34, 0.72); n.rock([x, -0.08, z], { r: q, seed: 80 + i, moss: 0.4 }); }
+  for (let i = 0; i < 24; i++) { const back = i < 15, x = back ? -9.8 + i * 1.42 + r.range(-0.3, 0.3) : shoreX(-7 + (i - 15) * 1.75) + r.range(-0.15, 0.25), z = back ? shoreZ(x) - r.range(0.0, 0.35) : -7 + (i - 15) * 1.75; if (Math.abs(z - 1.6) < 0.9 && !back) continue; const q = r.range(0.34, 0.72); n.rock([x, -0.08, z], { r: q, seed: 80 + i, moss: 0.4 }); if (i % 4 === 3) await ctx.breathe(); }
   for (const [x, z, h] of [[9.9, 6.9, 1.5], [10.3, 6.0, 1.25], [10.0, -5.9, 1.4], [-9.7, -7.2, 1.3], [3.9, -7.7, 1.15]] as const) n.reeds([x, 0.12, z], { h, count: 13, w: 1.1 });
   for (const [x, z] of [[-9.1, 5.6], [-7.0, -5.2], [-9.4, 0.4], [6.9, 6.9], [2.2, 7.1], [-2.0, 7.0], [8.7, -6.7], [6.6, 0.2], [9.8, 0.0], [-7.2, 7.4]] as const) n.tuft([x, z], { h: r.range(0.30, 0.55), seed: Math.round(x * 9 + z) });
+  await ctx.breathe();
   // clipped bushes, like clouds that have sat down
   for (const [x, z, q] of [[-9.7, -5.7, 1.15], [-6.6, -6.95, 0.80], [-4.9, -7.15, 0.62], [5.0, -7.0, 0.70], [10.2, -6.6, 0.95], [-9.9, 6.8, 0.75]] as const) n.g.group(() => { for (const [a, b, c, k] of [[0, 0, 0, 1], [0.72, -0.12, 0.1, 0.66], [-0.70, -0.16, -0.05, 0.62]] as const) n.g.ico(q * k, 2, { kind: 'foliage', color: '#4f8a6c' }).scale(1.15, 0.74, 0.95).noise(0.07 * q, 2.4 / q, x * 3 + a).move(a * q, q * 0.42 + b * q, c * q); }, { word: W.niwa, oneId: true }).gradient('#2f6656', '#7fb083').shade(0.5, 1).move(x, G - 0.1, z);
   await ctx.breathe();

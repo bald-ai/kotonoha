@@ -122,15 +122,20 @@ function kimonoHung(g: Geo, who: Guest, word: number, at: V3, s: number, seed: n
 export interface Wear { towel: Mesh; head: Mesh; kimono: Mesh }
 /** Everybody's clothes. They hang on the actors, so they move along. */
 export class Wardrobe {
-  readonly of = {} as Record<Guest, Wear>; readonly onRack: Mesh; readonly sandals: Mesh[] = []; readonly boots: Mesh; private readonly spots: { from: Vector3; to: Vector3; k: number; go: boolean; delay: number }[] = [];
-  constructor(ctx: SceneCtx, word: number, who: Record<Guest, Actor>, rackAt: V3) {
-    const hang = (a: Actor, fn: (g: Geo) => void, seed: number): Mesh => { const g = ctx.geo(seed); fn(g); const m = new Mesh(g.bake(), MAT.world); m.frustumCulled = false; a.root.add(m); return m; };
-    (Object.keys(FR) as Guest[]).forEach((k, i) => { this.of[k] = { towel: hang(who[k], (g) => towel(g, k, word), 61 + i), head: hang(who[k], (g) => headTowel(g, k, word), 65 + i), kimono: hang(who[k], (g) => kimonoOn(g, k, word), 69 + i) }; });
-    { const g = ctx.geo(73); (['ka', 'e', 'ru', 'kachi'] as const).forEach((k, i) => kimonoHung(g, k, word, [rackAt[0] - 1.32 + i * 0.90, rackAt[1] + 0.56, rackAt[2] + 0.04 + i * 0.03], 1.04, i + 3)); this.onRack = ctx.prop(g, { shadow: false }); }
+  readonly of = {} as Record<Guest, Wear>; onRack!: Mesh; readonly sandals: Mesh[] = []; boots!: Mesh; private readonly spots: { from: Vector3; to: Vector3; k: number; go: boolean; delay: number }[] = [];
+  constructor(private readonly ctx: SceneCtx, private readonly word: number, private readonly who: Record<Guest, Actor>, private readonly rackAt: V3) {
+    ctx.onUpdate((dt) => { for (let i = 0; i < this.spots.length; i++) { const s = this.spots[i]; if (!s.go || s.k >= 1) continue; if ((s.delay -= dt) > 0) continue; s.k = Math.min(1, s.k + dt / 0.55); this.pose(i); } });
+  }
+  /** Sewn in small steps, so that nothing stands still meanwhile. */
+  async sew(): Promise<this> {
+    const { ctx, word, who, rackAt } = this;
+    const hang = (a: Actor, fn: (g: Geo) => void, seed: number): Mesh => { const g = ctx.geo(seed); fn(g); const m = new Mesh(ctx.own(g.bake()), MAT.world); m.frustumCulled = false; a.root.add(m); return m; }; // their shapes go with the place: an actor only clears away his own
+    for (const [i, k] of (Object.keys(FR) as Guest[]).entries()) { this.of[k] = { towel: hang(who[k], (g) => towel(g, k, word), 61 + i), head: hang(who[k], (g) => headTowel(g, k, word), 65 + i), kimono: hang(who[k], (g) => kimonoOn(g, k, word), 69 + i) }; await ctx.breathe(); }
+    { const g = ctx.geo(73); (['ka', 'e', 'ru', 'kachi'] as const).forEach((k, i) => kimonoHung(g, k, word, [rackAt[0] - 1.32 + i * 0.90, rackAt[1] + 0.56, rackAt[2] + 0.04 + i * 0.03], 1.04, i + 3)); this.onRack = ctx.prop(g, { shadow: false }); } await ctx.breathe();
     const pair = (seed: number, col: Col, strap: Col, s: number): Mesh => { const g = ctx.geo(seed); g.group(() => { for (const e of [-1, 1]) { g.extrude(Array.from({ length: 14 }, (_, i): V2 => { const a = (i / 14) * TAU; return [e * 0.10 + Math.sin(a) * 0.062, Math.cos(a) * 0.135 * (1 + 0.06 * Math.cos(a))]; }), 0.034, { color: col, bevel: 0.008 }); for (const q of [-1, 1]) g.tube([[e * 0.10, 0.045, 0.075], [e * 0.10 + q * 0.032, 0.075, 0.02], [e * 0.10 + q * 0.048, 0.040, -0.045]], 0.012, { sides: 5, color: strap, kind: 'cloth' }); } }, { kind: 'straw', word, line: 'normal' }).scale(s); const m = ctx.prop(g, { shadow: false }); m.name = 'sandals'; return m; };
     for (const [i, [c, d, s]] of ([['#e2b765', P.vermilion, 1.5], ['#d9a35a', '#33538a', 1.4], ['#e2b765', '#2f7d68', 1.35], ['#8c3b2a', '#fbf7ee', 1.35], ['#e2b765', '#5b4a86', 0.8]] as const).entries()) { this.sandals.push(pair(74 + i, c, d, s)); this.spots.push({ from: new Vector3(), to: new Vector3(), k: 0, go: false, delay: 0 }); }
     { const g = ctx.geo(80); g.group(() => { for (const e of [-1, 1]) { g.sphere(1, { seg: 10 }).scale(0.062, 0.050, 0.105).move(e * 0.082, 0.045, 0.035); g.cyl(0.056, 0.064, 0.15, { sides: 10 }).move(e * 0.082, 0.05, -0.025); g.cyl(0.068, 0.068, 0.035, { sides: 10, color: '#fffdf6' }).move(e * 0.082, 0.185, -0.025); } }, { kind: 'paper', color: '#ffffff', word: CH_ALWAYS, line: 'normal' }).scale(1.25); this.boots = ctx.prop(g, { shadow: false }); this.boots.visible = false; this.boots.name = 'boots'; }
-    ctx.onUpdate((dt) => { for (const [i, s] of this.spots.entries()) { if (!s.go || s.k >= 1) continue; if ((s.delay -= dt) > 0) continue; s.k = Math.min(1, s.k + dt / 0.55); this.pose(i); } });
+    await ctx.breathe(); return this;
   }
   private pose(i: number): void { const s = this.spots[i], m = this.sandals[i], e = s.k * s.k * (3 - 2 * s.k); m.position.lerpVectors(s.from, s.to, e); m.position.y += Math.sin(s.k * Math.PI) * 0.75; m.rotation.y = s.k * Math.PI; }
   /** Where the pair stands now, and where on the shelf it belongs. */
@@ -141,3 +146,16 @@ export class Wardrobe {
   kimono(k: Guest, on: boolean): void { this.of[k].kimono.visible = on; }
 }
 void Object3D;
+
+/** Who only stands and breathes moves every second frame; whoever is hidden or out of the picture sleeps. The trick of II-2 (a2s2.cast.ts), for both places. */
+export function easy(ctx: SceneCtx, list: readonly (Actor & { act?: unknown })[]): void {
+  const cam = ctx.cam, win = cam as unknown as { readonly w: number; readonly h: number };
+  list.forEach((a, i) => {
+    const full = a.update.bind(a), p = { x: 0, y: 0 }, owed = new Float32Array(1); let n = i, seen = true;
+    a.update = (dt) => {
+      owed[0] += dt; n++; if (n % 8 === 0) seen = a.visible && cam.project(a.pos.x, a.pos.y + 0.6, a.pos.z, p) && p.x > -140 && p.x < win.w + 140 && p.y > -140 && p.y < win.h + 180;
+      if (!a.walking && !a.act && a.gait === 0 && (n % 2 !== 0 || (!seen && n % 8 !== 0))) return;
+      full(Math.min(owed[0], 0.14)); owed[0] = 0;
+    };
+  });
+}

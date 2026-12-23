@@ -137,16 +137,16 @@ export const SONG = 8.2, ROW = 2.25, STEP = 0.35;
 export interface Heard { /** something whistles on its way up: 1.15 s before it bursts */ fly(at: V3, r: number): void; /** a big or a small one bursts */ burst(at: V3, r: number, hue: Hue): void; /** somebody sings a sign */ sing(c: string, row: number, i: number, at: V3): void; /** the row n begins */ row(n: number): void; /** the whole table */ all(): void; /** the last and biggest */ last(): void }
 const LANES = [17.2, 11.9, 6.6] as const, Z = -24;
 /** One golden flower for everybody. Then the table of sounds, five to a row. Then all of it at once. */
-export function evening(s: Show, rows: readonly string[], known: (c: string) => boolean, on: Heard): void {
+export async function evening(s: Show, rows: readonly string[], known: (c: string) => boolean, on: Heard): Promise<void> {
   const boom = (at: V3, t: number, o: Parameters<Show['flower']>[2]) => { s.flower(at, t, o); s.at(Math.max(0, t - 1.15), () => on.fly(at, o?.r ?? 4)); s.at(t, () => on.burst(at, o?.r ?? 4, o?.hue ?? 0)); };
   boom([0.5, 12.6, -27], 2.7, { r: 13.5, rays: 440, kind: 'willow', rise: 1.8, w: 0.135, life: 6.6 }); s.flower([0.5, 12.6, -27], 2.7, { r: 6, rays: 110, hue: 5, rise: 0, w: 0.11, life: 2.4 }); s.flower([0.5, 12.6, -27], 2.95, { r: 2.6, rays: 40, hue: 1, rise: 0, w: 0.09, life: 1.6 });
   boom([-15.5, 10.4, -31], 5.3, { r: 5.0, hue: 2, hue2: 0, rays: 100 }); boom([15.8, 12.2, -31], 6.0, { r: 5.6, hue: 3, hue2: 1, rays: 110 }); boom([-6.5, 16.2, -33], 6.8, { r: 4.2, hue: 4, hue2: 1, rays: 84 });
-  rows.forEach((row, n) => {
-    const t0 = SONG + n * ROW, lane = n % 3; s.at(t0 - 0.05, () => on.row(n));
+  for (const [n, row] of rows.entries()) {
+    await s.ctx.breathe(); const t0 = SONG + n * ROW, lane = n % 3; s.at(t0 - 0.05, () => on.row(n));
     [...row].forEach((c, i) => { if (!c.trim()) return; const at: V3 = [2.7 + (i - 2) * 8.5 + (n % 2 ? 0.7 : -0.7), LANES[lane] + (i % 2 ? 0.25 : -0.15), Z], t = t0 + i * STEP, k = known(c); s.sign(c, at, t, { size: 4.0, known: k, hold: 4.3, rise: i ? undefined : 0.7, w: 0.036 }); s.letters(toRomaji(c), [at[0], at[1] - 2.75, Z + 0.1], t, { size: 1.05, hue: k ? 5 : 1, hold: 3.9 }); s.at(t, () => on.sing(c, n, i, at)); });
     const q = (n + 2) % 3, x = [18.6, -18.2, 13.5, -14.6, 19.4, -19.2, 8.5, -9.0, 17, -17][n % 10]; if (n < 10) boom([x, LANES[q] + 0.6, -35], t0 + 1.2, { r: 3.4 + (n % 3) * 0.7, hue: ([2, 3, 4, 5] as const)[n % 4], hue2: 1, rays: 56, kind: n % 4 === 3 ? 'ring' : 'kiku', rise: 0.8, life: 2.2 });
-  });
+  }
   // everything she can read now. The old way round: from the right to the left, each row from the top to the bottom
-  const T = SONG + rows.length * ROW + 1.5; s.at(T - 0.1, () => on.all()); rows.forEach((row, n) => { [...row].forEach((c, i) => { if (c.trim()) s.sign(c, [2.55 + (5 - n) * 3.72, 19.4 - i * 3.5, Z], T + n * 0.13 + i * 0.045, { size: 2.85, known: true, hold: 5.0 - n * 0.13, w: 0.040, life: 2.2 }); }); });
+  const T = SONG + rows.length * ROW + 1.5; s.at(T - 0.1, () => on.all()); await s.ctx.breathe(); rows.forEach((row, n) => { [...row].forEach((c, i) => { if (c.trim()) s.sign(c, [2.55 + (5 - n) * 3.72, 19.4 - i * 3.5, Z], T + n * 0.13 + i * 0.045, { size: 2.85, known: true, hold: 5.0 - n * 0.13, w: 0.040, life: 2.2 }); }); });
   for (const [i, x] of [-20, 20, -11, 11, 0].entries()) boom([x, 13 + (i % 2) * 2, -30], T + 3.6 + i * 0.42, { r: i === 4 ? 13 : 8.5, rays: i === 4 ? 300 : 130, kind: 'willow', w: 0.12, rise: 1.0, hue: i % 2 ? 1 : 0, life: 6.4 }); s.at(T + 5.3, () => on.last()); s.end = T + 10.5;
 }

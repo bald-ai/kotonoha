@@ -30,6 +30,7 @@ import { BOARD, dome, Turtle } from './a2s1.turtle';
 import { Lagoon } from './a2s1.water';
 import { Glows } from './a2s3.crowd';
 import { Sky } from './a2s4.sky';
+import { easy } from './a2s4.things';
 import { evening, HUES, Show, STEP, type Hue } from './a2f.fire';
 import { AT, BANK, BOATS, DECK, SHOTS, SKY, TABLE, WALK } from './a2f.plan';
 import { bankY, buildBank, Everybody, KX, PICNIC, Sounds, Tube } from './a2f.things';
@@ -69,10 +70,11 @@ export class Play {
     afloat(ctx, { path: [[-24, 0.16, -21], [-9, 0.16, -13.5], [6, 0.16, -12.5], [25, 0.16, -20]], count: 26, seconds: 240, width: 3.4, size: 0.24 }); afloat(ctx, { path: [[17, 0.14, -2], [8, 0.14, 1.6], [-1, 0.14, 1.2], [-13, 0.14, 3.0]], count: 9, seconds: 200, width: 1.6, size: 0.20 });
     await ctx.breathe();
     // the evening
-    const s = (this.show = new Show(ctx, AT.muzzle)); evening(s, TABLE, (c) => WORD.includes(c) || game.lex.knows(c), { fly: (at, r) => { const k = Math.min(1, r / 11); audio.sfx('rocket', { gain: 0.35 + 0.6 * k, pan: at[0] / 24, pitch: 5 - 8 * k }); }, burst: (at, r, hue) => this.burst(at, r, hue), sing: (c, row, i, at) => this.sing(c, row, i, at), row: (n) => this.row(n), all: () => this.whole(), last: () => { audio.sfx('gong', { gain: 0.5 }); } }); s.done(); await ctx.breathe();
+    const s = (this.show = new Show(ctx, AT.muzzle)); await evening(s, TABLE, (c) => WORD.includes(c) || game.lex.knows(c), { fly: (at, r) => { const k = Math.min(1, r / 11); audio.sfx('rocket', { gain: 0.35 + 0.6 * k, pan: at[0] / 24, pitch: 5 - 8 * k }); }, burst: (at, r, hue) => this.burst(at, r, hue), sing: (c, row, i, at) => this.sing(c, row, i, at), row: (n) => this.row(n), all: () => this.whole(), last: () => { audio.sfx('gong', { gain: 0.5 }); } }); await ctx.breathe(); s.done(); await ctx.breathe();
     // floors
     ctx.nav.area([...WALK.raft], () => DECK); ctx.nav.area([...WALK.pier], () => DECK); this.far = [ctx.nav.area([...WALK.pier2], (x, z) => (z > 6.3 ? BANK + 0.02 : DECK), { on: false }), ctx.nav.area([...WALK.bank], bankY, { on: false })]; // the bank is out of the picture until they go back to it ctx.nav.block({ x: AT.tube[0], z: AT.tube[2], r: 0.95 });
     this.puzzles(); const sp = (id: string, name: string, pos: Vector3, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos, lift }, pitch }); this.says = { nagi: sp('nagi', 'Nagi', this.nagi.pos, 2.05, 0), gama: sp('gama', 'Gama', this.gama.pos, 1.9, -7), frogs: sp('frogs', 'the three frogs', this.e.pos, 1.55, 5), boats: g.speaker({ id: 'boats', name: 'people on the boats', folk: 'river', at: [2.2, 2.2, -9], pitch: 2 }) };
+    easy(ctx, [this.nagi, this.gama, this.ka, this.e, this.ru, this.kachi, this.turtle]);
     ctx.onUpdate((dt) => this.update(dt)); ctx.app.report('finale', () => (ctx.gone ? null : { busy: this.busy, state: this.state, holes: this.word(), wet: this.wet, clock: Math.round(this.show.clock * 10) / 10 }));
   }
   get state(): number { const g = this.g; return g.is('closed') ? 5 : g.is('quiet') ? 4 : g.is('shown') ? 3 : g.is('sounds') ? 2 : g.is('pictures') ? 1 : 0; }

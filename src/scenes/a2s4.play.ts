@@ -34,7 +34,7 @@ import { Plums } from './a2s4.plums';
 import { Ribbon } from './a2s4.ribbon';
 import { Sky } from './a2s4.sky';
 import { Tube } from './a2f.things';
-import { Haniwa, Small, Wardrobe, type Guest } from './a2s4.things';
+import { easy, Haniwa, Small, Wardrobe, type Guest } from './a2s4.things';
 
 export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#93aed6', shade: '#354d79', fog: '#8ea8cc', fogNear: 16, fogFar: 95, mist: 0.5, mistTop: 0.2, wind: 0.24, windYaw: 95, sunYaw: 158, sunPitch: 31, horizon: 0 };
 /** Outside, the light comes over her shoulder: the wall is a clean sheet of paper. */
@@ -79,8 +79,8 @@ export class Play {
     this.bird = ctx.actor(new Sparrow({ word: CH_BIRD, scale: 3.0 }), [0, -9, 0], 0.2); this.clay = ctx.actor(new Haniwa(CH_CLAY), [AT.haniwa[0], G, AT.haniwa[1]], 0.1); await ctx.breathe();
     this.crocs = ctx.actor(new Crocs([{ x: 0, z: 0, yaw: 1.15 }, { x: 0, z: 0, yaw: -0.9 }], CH_CROC), [0, G - 1.4, 0]); this.crocs.scale = 1.32;
     for (const a of [this.crocs, this.clay, this.bird, this.hens[0], this.hens[1]]) a.nav = null; for (const h of this.hens) h.visible = false;
-    this.small = new Small(ctx, { niwa: ch('にわ'), hen: ch('にわとり') }, { door: [AT.door[0], G + 0.02, AT.door[1]], shell: [AT.shell[0], G + 0.05, AT.shell[1]], nest1: AT.nest1, nest2: AT.nest2, ground: G }); this.wear = new Wardrobe(ctx, ch('はきもの'), this.guests, AT.rack); await ctx.breathe();
-    this.e.root.add(this.small.tash); this.small.tash.position.set(0, 0.435, 0.285); this.small.tash.visible = true;
+    this.small = new Small(ctx, { niwa: ch('にわ'), hen: ch('にわとり') }, { door: [AT.door[0], G + 0.02, AT.door[1]], shell: [AT.shell[0], G + 0.05, AT.shell[1]], nest1: AT.nest1, nest2: AT.nest2, ground: G }); await ctx.breathe(); this.wear = await new Wardrobe(ctx, ch('はきもの'), this.guests, AT.rack).sew();
+    this.e.root.add(this.small.tash); ctx.own(this.small.tash.geometry); this.small.tash.position.set(0, 0.435, 0.285); this.small.tash.visible = true;
     fireflies(ctx, { at: [0, 1.6, -2], size: [20, 2.2, 9], count: 34, word: ch('いる') });
 
     // floors
@@ -88,6 +88,7 @@ export class Play {
     for (const s of [AT.stoneNiwa, AT.stoneTori]) ctx.nav.block({ x: s[0], z: s[2], r: 0.7 }); for (const s of [AT.nest1, AT.nest2]) ctx.nav.block({ x: s[0], z: s[2], r: 0.85 });
     this.plums = new Plums(ctx, g, this.signs, this.lamps, () => this.state === 0 && !this.busy); await ctx.breathe(); this.words(); this.things(); this.help();
     const sp = (id: string, name: string, a: Actor, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos: a.pos, lift }, pitch }); this.says = { gama: g.speaker({ id: 'gama', name: 'Gama', folk: 'river', at: { pos: this.mouthAt, lift: 0 }, pitch: -7 }), kachi: g.speaker({ id: 'kachi', name: 'Kachi', folk: 'river', at: { pos: this.readAt, lift: 0 }, pitch: 2 }), frogs: sp('frogs', 'the three frogs', this.e, 1.35, 5), clay: sp('clay', 'the clay man', this.clay, 2.15, -3), cock: sp('cock', 'one of the chickens', this.hens[1], 1.25, 9) };
+    easy(ctx, [this.gama, this.ka, this.e, this.ru, this.kachi, this.god, this.hens[0], this.hens[1], this.bird, this.clay, this.crocs]);
     ctx.onUpdate((dt) => this.update(dt)); ctx.app.report('garden', () => (ctx.gone ? null : { busy: this.busy || this.talking, state: this.state, sign: this.sign.knotList(), knots: this.ribbon.knotList(), stones: this.ribbon.stones.filter((s) => s.on).map((s) => `${s.at}${s.sign}`), garden: Object.entries(this.now).filter(([, on]) => on).map(([k]) => k) }));
     g.onJoin((c) => { if (c !== '鳴') return false; void this.crow(); return true; });
     await this.lamps.ready(loadFonts());
