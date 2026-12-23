@@ -32,7 +32,7 @@ export default defineScene({
     // the one who is awake comes out from behind the curtain of stones, to the present and to whoever sleeps beside it
     fire: { look: [4.1, 2.62, BACK + 2.4], yaw: 4, pitch: 6, fov: 24, frame: [13.2, 7.4], parallax: 0.3 },
     cup: { look: [-4.1, 2.62, BACK + 2.4], yaw: -4, pitch: 6, fov: 24, frame: [13.2, 7.4], parallax: 0.3 },
-    door: { look: [0, 2.75, BACK + 0.6], yaw: 0, pitch: 8, fov: 24, frame: [17, 9.6] },
+    door: { look: [0, 2.9, BACK + 0.6], yaw: 0, pitch: 8, fov: 24, frame: [18.9, 10.6] },
     meet: { look: [0, 2.5, BACK + 2.6], yaw: -8, pitch: 7, fov: 22, frame: [11.5, 6.5] },
   },
   spawns: { south: { at: AT.spawn, yaw: 80 }, gate: { at: [0, TERRACE, BACK + 2.4], yaw: 0 } },

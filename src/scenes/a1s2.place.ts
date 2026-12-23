@@ -155,7 +155,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   for (const e of [-1, 1]) { const q = ridge[e < 0 ? 0 : 12]; rg.plate([[-0.34, -0.3], [0.34, -0.3], [0.42, 0.1], [0.2, 0.3], [0.5, 0.62], [0.12, 0.5], [0, 0.78], [-0.12, 0.5], [-0.5, 0.62], [-0.2, 0.3], [-0.42, 0.1]], 0.3, { color: NIGHTBLUE, kind: 'stone', bevel: 0.03 }).rotY(e * 0.5).move(q[0], q[1] + 0.1, q[2]); }
   rg.box(8.4, 0.16, 0.5, { bevel: 0.04, color: P.bengara, kind: 'wood', line: 'thin' }).move(0, y0 + 1.42, gz + 0.3);
   ctx.add(rg, { shadow: false });
-  shimenawa(d, [-2.4, top - 0.5, gz + 0.78], [2.4, top - 0.5, gz + 0.78], { r: 0.17, sag: 0.42, paper: 4, size: 0.66 });
+  shimenawa(d, [-2.4, top - 0.5, gz + 0.78], [2.4, top - 0.5, gz + 0.78], { r: 0.17, sag: 0.42, paper: 3, size: 0.66 });
   d.box(4.4, 0.1, 6, { color: P.gofun, kind: 'paper', line: 'thin' }).move(0, sill - 0.08, gz - 3.4);
   ctx.add(d);
   await ctx.breathe();
