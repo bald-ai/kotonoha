@@ -82,7 +82,7 @@ Reviewed by the Japanese editor, who wrote none of it: `docs/REVIEW-JA.md` (all 
 ## The page in the prologue (she cannot read it, that is the point)
 | Line | Read | Means |
 |---|---|---|
-| 冬の夜に、この手紙を書く。 | fuyu no yoru ni kono tegami o kaku | This letter was written on a winter night. |
+| 冬の夜に、この手紙を書く。 | fuyu no yoru ni kono tegami o kaku | This letter is written on a winter night. |
 | 山は高い。川は大きい。 | yama wa takai kawa wa ookii | The mountain is high. The river is wide. |
 | でも、あなたは来ました。 | demo anata wa kimashita | But you came. |
 | 言葉は小さい葉。一つ、また一つ。 | kotoba wa chiisai ha hitotsu mata hitotsu | Words are small leaves. One, and then another. |

@@ -13,7 +13,7 @@ import { front } from './game/front';
 import { game as theGame, installGame } from './game/game';
 import { ink, installInk } from './ink/app';
 import { installUI, settings } from './ui';
-import { gift } from './ui/gift';
+import { gift, isPersonal } from './ui/gift';
 import { trouble, wake } from './ui/wait';
 
 let app: App;
@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   game.attach(ui);
   const wishes = () => { const s = settings.get(); game.prefs.help = s.help; game.prefs.brush = s.brush; ink.pad.reducedMotion = settings.calm; };
   wishes(); bus.on('settings', wishes);
-  installPostcard(app, () => ui.menu.show('postcard'));
+  if (!isPersonal()) installPostcard(app, () => ui.menu.show('postcard')); // a tool for him who tries the game out, not for her
   if (params.tier !== null) app.resize(params.tier);
   if (params.scale !== null) { app.governor.locked = true; app.pipe.setScale(params.scale); }
   app.run();

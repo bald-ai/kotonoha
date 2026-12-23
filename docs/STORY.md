@@ -702,7 +702,7 @@ The text lives in `src/lang/letter.ts` (language lead); this section says what i
 | | Japanese | English | |
 |---|---|---|---|
 | envelope | **{NAME}へ** | *To {name}* | in orange juice |
-| 1 | 冬の夜に、この手紙を書く。 | *This letter was written on a winter night.* | under her right thumb in the prologue (手紙) |
+| 1 | 冬の夜に、この手紙を書く。 | *This letter is written on a winter night.* | under her right thumb in the prologue (手紙) |
 | 2 | 山は高い。川は大きい。 | *The mountain is high. The river is wide.* | **echo**, Act II: painted on Nagi's old sail |
 | 3 | でも、あなたは来ました。 | *But you came.* | |
 | 4 | 言葉は小さい葉。一つ、また一つ。 | *Words are small leaves. One, and then another.* | **echo**, Act IV: the stone at the garden gate |

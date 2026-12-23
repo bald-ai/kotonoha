@@ -11,6 +11,7 @@ import { STROKE_CREDIT } from '../ink';
 import { onKeys, typing, type Desk } from './desk';
 import { button, el, leave, rem, sentences, svg, words } from './dom';
 import { FONT_CREDIT } from './fonts';
+import { isPersonal } from './gift';
 import { step } from './hand';
 import { knows } from './learn';
 import { settings, type Settings } from './settings';
@@ -88,7 +89,7 @@ export class Menu {
         row('set.hints', circled(str('set.hints'), ([1, 2, 3] as const).map((v) => ({ value: v, text: str(`set.hints.${v}` as StrId) })), () => settings.get().help, (v) => settings.set({ help: v }), tick)),
         row('set.brush', ...(knows(this.game, '書') ? [inkGlyph('書', rem() * 1.5, { weight: 1.12 })] : []), circled(str('set.brush'), (['guided', 'free', 'skip'] as const).map((v) => ({ value: v, text: str(`set.brush.${v}` as StrId) })), () => settings.get().brush, (v) => settings.set({ brush: v }), tick)),
         row('set.picture', circled(str('set.picture'), (['auto', 'light', 'fine', 'full'] as const).map((v) => ({ value: v, text: str(`set.picture.${v}` as StrId) })), () => settings.get().picture, (v) => { settings.set({ picture: v }); this.hooks.quality(v); }, tick)),
-        el('div', 'set-links', document.fullscreenEnabled ? button('btn small', str('set.full'), () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined); }, words(str('set.full'))) : null, link('set.credits', 'credits'), link('post.title', 'postcard')),
+        el('div', 'set-links', document.fullscreenEnabled ? button('btn small', str('set.full'), () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined); }, words(str('set.full'))) : null, link('set.credits', 'credits'), isPersonal() ? null : link('post.title', 'postcard')), // the postcard is a tool for him, not for her
       ]];
       case 'letter': return [[
         words(str('set.letter'), 'page-title'), el('p', 'page-text', words(str('set.letter.about'))),

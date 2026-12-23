@@ -385,15 +385,16 @@ export class Stage {
   once(name: string, fn: () => void | Promise<void>): void { if (this.is(name)) return; this.mark(name); void fn(); }
   /** A line of the narrator (docs/STORY.md). Shown once, one after another, never in the way. */
   tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number; high?: boolean } = {}): Promise<void> { return game.tell(id, o); }
+  private nudging = 0;
   /** First-time help with a small drawing; gone as soon as `until` is true. Not shown when it already is. */
   nudge(id: StrId, o: { draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint'; at?: Where; until: () => boolean; after?: number; /** At most this long: for a remark that teaches nothing. */ seconds?: number }): void {
     if (store.is(`nud.${id}`)) return;
     void (async () => {
       await this.ctx.opened; await this.ctx.wait(o.after ?? 1.5);
       if (o.until()) { store.set(`nud.${id}`); return; }
-      game.ui.nudge({ text: str(id), ...(o.draw ? { draw: o.draw } : {}), ...(o.at ? { at: o.at } : {}) });
+      game.ui.nudge({ text: str(id), ...(o.draw ? { draw: o.draw } : {}), ...(o.at ? { at: o.at } : {}) }); this.nudging++;
       const end = this.ctx.time + (o.seconds ?? Infinity); await this.ctx.until(() => o.until() || this.ctx.time > end);
-      store.set(`nud.${id}`); game.ui.nudge(null);
+      this.nudging--; store.set(`nud.${id}`); game.ui.nudge(null);
     })();
   }
   goal(text: string | null): void { game.setGoal(text); }
@@ -424,11 +425,20 @@ export class Stage {
   }
   /** The one she should be working on. */
   current(): Puzzle | null { for (const p of this.puzzles) if (p.open()) return p; return null; }
-  askHelp(): void { if (this.ctx.app.input.locked) return; void this.help(this.ladder.ask(), true); }
+  askHelp(): void { if (this.ctx.app.input.locked) return; store.set('fox.asked'); void this.help(this.ladder.ask(), true); }
+  /** Once per climb: the fox has helped by itself and she has never asked it, so she may not know that she can. Not while another instruction lies there. */
+  private mayAsk(p: Puzzle): void {
+    if (store.is('fox.asked') || store.is('nud.nud.hint')) return;
+    void this.ctx.wait(8).then(() => {
+      if (game.stage !== this || !p.open() || this.nudging || store.is('fox.asked') || this.ctx.app.input.locked || this.looking) return;
+      this.nudge('nud.hint', { draw: 'hint', ...(this.fox.here ? { at: { pos: this.fox.at, lift: 0.9 } } : {}), until: () => store.is('fox.asked') || !p.open(), after: 0, seconds: 10 });
+    });
+  }
   get fox(): FoxMind { return game.foxFor(this); }
 
   private async help(step: Step, asked = false): Promise<void> {
     const p = this.current(); if (!p) { this.ladder.progress(); return; }
+    if (!asked) this.mayAsk(p);
     if (asked && this.looking) { await this.looking.leave(); if (game.stage !== this || !p.open()) return; } // from there she cannot see the fox
     const l = p.look(), th = p.think?.() ?? null, own = p.lines?.[step - 1], thing = l?.thing ?? '';
     const line = (prefix: string, vars?: Record<string, string>) => { const a = strs(prefix); return fill(a[store.add(`n.${prefix}`) % a.length], vars); };

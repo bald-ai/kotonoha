@@ -77,7 +77,7 @@ const HAYASHI: T = ['林', 'はやし', 'grove', 'hayashi', [['林', 'はやし'
 const MORI: T = ['森', 'もり', 'forest', 'mori', [['森', 'もり']]];
 
 export const LETTER: readonly LetterLine[] = [
-  line('l1', 'This letter was written on a winter night.', [
+  line('l1', 'This letter is written on a winter night.', [
     ['冬', 'ふゆ', 'winter', 'fuyu', [['冬', 'ふゆ']]], NO, ['夜', 'よる', 'night', 'yoru', [['夜', 'よる']]], ['に', 'に', 'on', 'p.ni'], '、',
     KONO, TEGAMI, O, ['書く', 'かく', 'write', 'kaku', [['書', 'か']]], '。',
   ]),

@@ -124,7 +124,7 @@ On the twelve-place spine; the last column is its home in the full game.
 
 | Japanese | Read | Means | Where |
 |---|---|---|---|
-| 冬の夜に、この手紙を書く。 | fuyu no yoru ni kono tegami o kaku | This letter was written on a winter night. | the page |
+| 冬の夜に、この手紙を書く。 | fuyu no yoru ni kono tegami o kaku | This letter is written on a winter night. | the page |
 | 山は高い。川は大きい。 | yama wa takai kawa wa ookii | The mountain is high. The river is wide. | also a2.ferry: painted on Nagi's old sail |
 | でも、あなたは来ました。 | demo anata wa kimashita | But you came. | the page |
 | 言葉は小さい葉。一つ、また一つ。 | kotoba wa chiisai ha hitotsu mata hitotsu | Words are small leaves. One, and then another. | also a4.seasons: on the stone at the garden gate |
