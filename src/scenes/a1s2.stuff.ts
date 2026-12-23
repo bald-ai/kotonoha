@@ -53,8 +53,14 @@ export const discMaterial = (side: number): RawShaderMaterial => { const i = sid
   { float n_ = max(uNight.x, uDay2.y * smoothstep(-.35, .35, W.x)); vec3 l_ = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.); C = mix(C, C / max(l_, vec3(.05)), n_ * glow_); tone *= 1. - .85 * glow_; tone += (1. - glow_) * .06; }`,
 }); };
 
-/** Paper that has just come out of the sand: bright in every light, it wants to be seen. */
-export const cornerMaterial = (): RawShaderMaterial => worldMaterial({ double: true, frag: 'shadeOf = .10 + .16 * uv.x; tone = min(tone, .06); C = vCol.rgb * mix(vec3(1.), vec3(1.9, 1.62, 1.30), max(uNight.x, uDay2.y));' });
+/** The loose end of a stroke: on top it is shadow, underneath it is paper, bright in every light. It wants to be seen. */
+export const cornerMaterial = (): RawShaderMaterial => worldMaterial({ double: true, frag: /* glsl */ `
+  { float nt_ = max(uNight.x, uDay2.y), roll_ = smoothstep(.25, 1., uv.y); if (gl_FrontFacing) { shadeOf = .06 + .34 * roll_ * roll_; tone = .03 + .12 * roll_; C = vCol.rgb * mix(vec3(1.), vec3(1.9, 1.62, 1.30), nt_); } else { shadeOf = .15; tone = .30; C = mix(vec3(.50, .49, .86), vec3(1.10, 1.12, 1.24) * .62, nt_); } }` });
+
+/** The light behind the door: the same by day and by night, whitest in the middle. */
+export const lightMaterial = (): RawShaderMaterial => worldMaterial({ frag: /* glsl */ `
+  { float n_ = max(uNight.x, uDay2.y * smoothstep(-.35, .35, W.x)), r_ = length((W.xy - vec2(0., 3.4)) * vec2(.52, .34)); vec3 l_ = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.);
+    C = mix(vec3(1., .985, .92), vec3(1., .87, .56), smoothstep(.15, 1.05, r_ + (nz.r - .5) * .3)); vec3 k_ = mix(vec3(1.), mix(l_, vec3(.34, .45, .64), uDay2.y), n_); C = C / max(k_, vec3(.05)); lum = 0.; shadeOf = 0.; tone = .02; line = 0.; }` });
 
 /** Flames that lick instead of leaning in the wind. */
 export const flameMaterial = (): RawShaderMaterial => worldMaterial({
@@ -104,13 +110,13 @@ export class Koi {
   constructor(ctx: SceneCtx) {
     const COAT = [['#f8f1e2', '#e4552a', '#26242c'], ['#f8f1e2', '#ee8a34', '#e4552a'], ['#f3c14e', '#f8f1e2', '#e4552a']] as const;
     COAT.forEach(([a, b, c], i) => {
-      const g = ctx.geo(60 + i), id = g.newId(), coat = (x: number, y: number) => { const n = fbm2(x * 0.62 + i * 9, y * 0.9 + 3, 2, 5); return n > 0.16 ? b : n < -0.30 ? c : a; };
+      const g = ctx.geo(60 + i), id = g.newId(), coat = (x: number, y: number) => { const n = fbm2(x * 0.62 + i * 9, y * 0.9 + 3, 2, 5); return n > 0.03 ? b : n < -0.19 ? c : a; };
       const fin = (pts: V2[], z: number) => g.extrude(pts.map(([x, y]) => [x, -y] as const), 0.05, { color: a, kind: 'cloth', word: 63, line: 'normal', id }).rotX(Math.PI / 2).move(0, 0, z).tint((x, y) => (coat(x, y) === c ? b : coat(x, y)));
       fin([[1.5, 0], [2.5, 0.75], [3.5, 1.15], [3.0, 0.5], [2.75, 0], [3.0, -0.5], [3.5, -1.15], [2.5, -0.75]], -0.05);
       for (const e of [-1, 1]) fin([[-1.0, 0.45 * e], [-0.55, 0.5 * e], [0.35, 1.45 * e], [-0.35, 1.5 * e], [-0.9, 1.05 * e]], -0.12);
       g.lathe([[0, -2.35], [0.26, -2.22], [0.48, -1.85], [0.64, -1.2], [0.66, -0.5], [0.56, 0.35], [0.36, 1.2], [0.19, 1.75], [0.12, 2.0], [0, 2.05]], { sides: 14, color: a, kind: 'cloth', word: 63, line: 'bold', id }).rotZ(-Math.PI / 2).scale(1, 1, 0.55).tint((x, y) => coat(x, y));
       for (const e of [-1, 1]) g.sphere(0.075, { seg: 7, color: '#17161b', kind: 'stone', word: 63, line: 'thin' }).move(-1.95, 0.27 * e, 0.2);
-      const m = ctx.prop(g, { material: worldMaterial({ vert: 'float s_ = position.x + 2.3; wp.y += sin(uTime * 3.1 - s_ * .85) * .075 * s_; wp.z += sin(uTime * 1.3 + s_) * .05;', frag: 'C *= vec3(1.95, 1.22, 1.24); shadeOf = .25; tone *= .5;' }), shadow: false }); m.visible = false; this.fish.push(m);
+      const m = ctx.prop(g, { material: worldMaterial({ vert: 'float s_ = position.x + 2.3; wp.y += sin(uTime * 3.1 - s_ * .85) * .075 * s_; wp.z += sin(uTime * 1.3 + s_) * .05;', frag: 'C = vCol.rgb * vec3(1.45, 1.06, 1.06); shadeOf = .2; tone = .06 + .10 * smoothstep(.3, -.5, N.y);' }), shadow: false }); m.visible = false; this.fish.push(m);
     });
     ctx.onUpdate((dt) => { if (this.t < 0) return; this.t += dt; let any = false; this.fish.forEach((m, i) => { const k = (this.t - i * 0.9) / 7.4, s = i === 1 ? -1 : 1; m.visible = k > 0 && k < 1; if (!m.visible) return; any = true; const x = s * (27 - 54 * k), y = [12.2, 9.4, 14.4][i] + Math.sin(k * 5 + i * 2) * 1.3; m.position.set(x, y, [-13.5, -12.6, -15][i]); m.rotation.z = (s < 0 ? Math.PI : 0) - s * Math.cos(k * 5 + i * 2) * 0.12; }); if (!any && this.t > 10) this.t = -1; });
   }

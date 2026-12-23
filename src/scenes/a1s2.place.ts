@@ -9,8 +9,8 @@ import { circle, clamp, curve, fbm2, lerp, mix, rng, smoothstep, TAU, type Geo, 
 import { shimenawa, stoneLantern } from '../kit/arch';
 import { Nature, Strokes } from '../kit/nature';
 import { clump, limb } from '../kit/nature/trees';
-import { AT, BACK, PEBBLES, REST, SAND, SHADOW, STAKES, TERRACE, rim } from './a1s2.data';
-import { cornerMaterial, discMaterial, flameMaterial, rayMaterial, sandMaterial, waterMaterial } from './a1s2.stuff';
+import { AT, BACK, PEBBLES, REST, SAND, STAKES, TERRACE, rim } from './a1s2.data';
+import { cornerMaterial, discMaterial, flameMaterial, lightMaterial, rayMaterial, sandMaterial, waterMaterial } from './a1s2.stuff';
 
 const C = PALETTE.sunMoon, NAVY = '#263a5e', NIGHTBLUE = '#1b2743';
 
@@ -24,7 +24,7 @@ export interface Place {
   stones: Stones;
   /** Things that are picked up at the end: the cup with its water, the bowl with its fire. */
   cup: Mesh; bowl: Mesh; flames: Mesh; water: Mesh;
-  /** A corner of paper sticks out of the sand where something can be pulled off: under 火, under 水. */
+  /** The loose end of a stroke that rolls up from the sand, where the whole sign can be pulled off: of 火, of 水. */
   tips: [Mesh, Mesh];
   /** Where 水 goes when it is given back. */
   ring: Mesh; spill: Mesh;
@@ -171,7 +171,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   };
   const doors: Place['doors'] = [leaf(-1), leaf(1)];
   const lg = ctx.geo(30); lg.quad([-2, sill, gz - 0.35], [2, sill, gz - 0.35], [2, top, gz - 0.35], [-2, top, gz - 0.35], { color: '#fff8e2', kind: 'emissive', word: 63, line: 'thin', id: 0 });
-  const light = ctx.prop(lg, { shadow: false }); light.visible = false;
+  const light = ctx.prop(lg, { shadow: false, material: lightMaterial() }); light.visible = false;
   const ry = ctx.geo(31); ry.sheet(1, 12, (u, v) => { const q = 0.9 + v * 1.9; return [(u * 2 - 1) * 1.9 * q, v < 0.24 ? sill + 0.02 : v < 0.5 ? lerp(TERRACE + 0.03, 0.03, clamp((v - 0.24) / 0.26, 0, 1)) + 0.16 : 0.12, gz + 0.5 + v * 13]; });
   const rays = ctx.mesh(new Mesh(ry.bake(), rayMaterial(ctx.app.pipe.fxUniforms)), 'fx'); rays.visible = false; rays.frustumCulled = false;
 
@@ -193,7 +193,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   // one shape, twelve times
   const la = ctx.geo(8), lb = stoneLantern(la, { word: W.fire, height: 1.9, moss: 0.4 }), row = [-1, 1].flatMap((e) => ([[3.95, BACK + 5.35, 1.7], [11.3, BACK + 1.1, 2.0], [13.5, BACK + 0.95, 1.7], [15.5, BACK + 0.95, 1.7], [18.4, BACK + 1.1, 2.05], [20.6, BACK + 0.95, 1.7]] as const).map(([x, z, h]) => [e * x, z, h / 1.9] as const));
   ctx.instances(la, row.map(([x, z, k2], i) => ({ at: [x, 0, z] as const, scale: k2, yaw: Math.sin(i * 5.1) * 0.12, bright: 0.95 + 0.07 * Math.sin(i * 2.7) })));
-  for (const [x, z, k2] of row) { for (const l of lb.lights) ctx.light([x + l.at[0] * k2, l.at[1] * k2, z + l.at[2] * k2], { r: l.r * k2, word: W.fire }); ctx.nav.block({ x, z, r: 0.42 * k2 }); }
+  for (const [x, z, k2] of row) { for (const l of lb.lights) ctx.light([x + l.at[0] * k2, l.at[1] * k2, z + l.at[2] * k2], { r: l.r * k2 * (Math.abs(x) > 17 ? 0.62 : Math.abs(x) > 14 ? 0.8 : 1), word: W.fire }); ctx.nav.block({ x, z, r: 0.42 * k2 }); }
   await ctx.breathe();
 
   // ---------------------------------------------------------------- the step: seats, cup, bowl; the cat's roof; a warm rock
@@ -224,7 +224,11 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   const fl = ctx.geo(9); for (const [x, z, h, r, c] of [[0, 0, 1.35, 0.34, '#f27a2a'], [0.2, 0.1, 0.95, 0.22, '#f9a53c'], [-0.22, 0.08, 0.86, 0.22, '#ee6a26'], [0.02, 0.2, 0.66, 0.18, '#ffd978']] as const) fl.lathe([[0, 0], [r * 0.8, h * 0.12], [r, h * 0.3], [r * 0.62, h * 0.6], [0, h]], { sides: 9, crease: 80, color: c, kind: 'emissive', word: W.fire, line: 'normal' }).cuts(6).bend(0.6, x * 30 + 0.6).swayUp(0.4, 1.3).move(x, 0, z);
   const flames = ctx.prop(fl, { material: flameMaterial(), shadow: false }); bowl.add(flames); flames.position.set(0, 0.68, 0); flames.visible = false;
   ctx.light([AT.fire[0], TERRACE + 1.4, AT.fire[2]], { r: 3.4, color: '#ff9a45', word: W.fire });
-  const wt = ctx.geo(10); wt.cyl(0.4, 0.4, 0.02, { sides: 18, color: P.stream, kind: 'glass', word: W.water, line: 'thin' }); const water = ctx.prop(wt, { shadow: false }); cup.add(water); water.position.set(0, 0.66, 0); water.visible = false;
+  const wt = ctx.geo(10), wp = { color: P.stream, kind: 'glass', word: W.water, line: 'normal' } as const;
+  wt.lathe([[0, 0.20], [0.14, 0.19], [0.27, 0.15], [0.37, 0.085], [0.43, 0.01], [0.42, -0.02]], { sides: 18, crease: 70, ...wp });
+  for (const [a, len] of [[0.35, 0.42], [-0.5, 0.26], [1.1, 0.18]] as const) { const sx = Math.sin(a), cz2 = Math.cos(a), at2 = (y: number): V3 => { const rr = 0.475 - Math.max(0, -y - 0.02) * 0.24; return [sx * rr, y, cz2 * rr]; }; wt.tube([at2(0.02), at2(-len * 0.4), at2(-len * 0.8), at2(-len)], (v) => 0.030 + 0.030 * v * v, { sides: 6, ...wp }); }
+  wt.plate(Array.from({ length: 16 }, (_, i) => { const t2 = i < 9 ? i / 8 : (15 - i) / 6 - 0.0, r = i < 9 ? 0.105 : 0.082, o2 = i < 9 ? 0 : 0.045, a = -1.35 + t2 * 2.7; return [Math.cos(a) * r - o2, Math.sin(a) * r] as V2; }), 0.012, { color: '#fff6d8', kind: 'emissive', word: 63, line: 'thin' }).rotX(-0.62).move(0.06, 0.16, 0.235);
+  const water = ctx.prop(wt, { shadow: false }); cup.add(water); water.position.set(0, 0.72, 0); water.visible = false;
 
   // 水 comes back: over the rim, along the terrace, down beside the steps and once around the sand
   const wr = ctx.geo(11); wr.ribbon([...oval(1, 120, 0.31), oval(1, 120, 0.31)[0]].map(([x, z]) => [x, 0.05, z] as const), 0.56, { color: P.stream, kind: 'water', word: W.water, double: false, line: 'thin' });
@@ -233,9 +237,10 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   const ws = ctx.geo(12); ws.ribbon(sp, (v) => 0.26 + 0.3 * v, { color: P.stream, kind: 'water', word: W.water, double: false, up: [0, 0.8, 0.6], line: 'thin' });
   const spill = ctx.prop(ws, { material: waterMaterial('spill'), shadow: false }); spill.visible = false;
 
-  const tips = [SHADOW.fire, SHADOW.water].map(([x, , z], i) => {
-    const q = ctx.geo(50 + i), h = 0.95; q.sheet(4, 7, (u, v) => { const w = 0.46 * Math.pow(1 - v, 0.72) * (1 + 0.25 * v), a = u * 2 - 1; return [a * w + 0.16 * v * v, v * h - 0.05, 0.34 * v * v - 0.10 * a * a * (1 - v)]; }, { color: '#fffdf6', kind: 'paper', line: 'use', word: 63, double: true });
-    const m = ctx.prop(q, { shadow: false, material: cornerMaterial() }); m.position.set(x, 0.07, z + 2.35); m.visible = false; return m;
+  const tips = ([[1.72, 9.12, -0.66, 0.75], [-1.62, 7.45, 0.77, 0.64]] as const).map(([x, z, dx, dz], i) => {
+    // along the stroke: a little of it lies flat, the rest is rolled up. Violet on top like the shadow, white underneath
+    const q = ctx.geo(50 + i), r0 = 0.40; q.sheet(4, 18, (u, v) => { const k = Math.max(0, v - 0.2) / 0.8, a = k * 4.3, r = r0 * (1 - 0.46 * k); return [v < 0.2 ? (v / 0.2 - 1) * 0.55 : Math.sin(a) * r, 0.012 + (v < 0.2 ? 0 : r0 - Math.cos(a) * r), (u - 0.5) * (1.12 - 0.16 * v)]; }, { color: '#fffdf6', kind: 'paper', line: 'use', word: 63, double: true });
+    const m = ctx.prop(q, { shadow: false, material: cornerMaterial() }); m.position.set(x, 0.075, z); m.rotation.y = Math.atan2(-dz, dx); m.visible = false; return m;
   }) as [Mesh, Mesh];
   const stones = new Stones(ctx);
   await ctx.breathe();

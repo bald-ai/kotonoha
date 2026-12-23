@@ -70,7 +70,7 @@ vec4 dayAt(vec2 p) {
   // gold leaf, laid in squares that overlap a little and are worn off towards the horizon
   vec2 q = p * 14.5 + vec2(m, n) * .16, c = floor(q), f = fract(q); float r = h1(c + 3.), e = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y));
   float leaf = smoothstep(.02, .30, Y + m * .7), seam = (1. - smoothstep(.0, .030, e)) * (.25 + .75 * h1(c + floor(f * 2.) + 9.)) * smoothstep(.30, .62, nz.r * .6 + ng.r * .4 + .12);
-  C *= 1. + leaf * ((r - .5) * .062 + (pp.b - .5) * .10); C = mix(C, C * vec3(.84, .68, .46), seam * leaf * .34); C += leaf * smoothstep(.62, .80, pp.r) * .05;
+  C *= 1. + leaf * ((r - .5) * .040 + (pp.b - .5) * .10); C = mix(C, C * vec3(.84, .68, .46), seam * leaf * .34); C += leaf * smoothstep(.62, .80, pp.r) * .05;
   float tone = smoothstep(.62, 1.2, Y + n * .3) * .10;
   float e0, e1, r0 = ridge(p, 0., e0), r1 = ridge(p, 1., e1);
   C = mix(mix(C, vec3(1., .93, .78), e0 * .75), vec3(.52, .60, .80), r0 * .62); C = mix(mix(C, vec3(1., .94, .82), e1 * .8), vec3(.36, .50, .70), r1 * .72);
