@@ -21,6 +21,13 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+// Each picture takes half a gigabyte: at most two at a time on this machine (a queue of its own, apart from the browser's).
+if (!process.env.KOTONOHA_PHOTO) {
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'slot.sh'), [process.execPath, ...process.execArgv, fileURLToPath(import.meta.url), ...process.argv.slice(2)],
+    { stdio: 'inherit', env: { ...process.env, KOTONOHA_PHOTO: '1', KOTONOHA_QUEUE: '/tmp/kotonoha.photo.queue', KOTONOHA_SLOTS: '/tmp/kotonoha.photo.slot' } });
+  process.exit(r.status ?? 1);
+}
 process.env.LP_NUM_THREADS ??= '1'; try { os.setPriority(10); } catch { /* fine */ }
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), argv = process.argv.slice(2), o = {}, rest = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) { const k = argv[i].slice(2); o[k] = argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[++i] : true; } else rest.push(argv[i]);
