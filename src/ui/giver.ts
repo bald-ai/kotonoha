@@ -18,8 +18,12 @@ import { circled } from './menu';
 import { BrushPad } from './pad';
 
 
-/** クラーラ → 'ku · raa · ra': beat by beat, a long sound written long, for somebody who reads no Japanese. */
-function spoken(kana: string): string { const out: string[] = []; for (const b of beats(kana)) { if (b === 'ー' && out.length) out[out.length - 1] += out[out.length - 1].slice(-1); else out.push(toRomaji(b) || 't'); } return out.join(' · '); }
+/** クラーラ → 'ku · raa · ra', アレックス → 'a · re · k · ku · su': beat by beat, a long sound written long, for somebody who reads no Japanese. */
+function spoken(kana: string): string {
+  const all = beats(kana), out: string[] = [];
+  all.forEach((b, i) => { if (b === 'ー' && out.length) out[out.length - 1] += out[out.length - 1].slice(-1); else out.push(b === 'ッ' ? toRomaji(b + (all[i + 1] ?? '')).slice(0, 1) : b === '・' ? '–' : toRomaji(b)); }); // ッ is the first letter of the sound after it
+  return out.filter(Boolean).join(' · ').replace(/ · – · /g, ' – ');
+}
 
 export class Giver {
   private root: HTMLElement | null = null;

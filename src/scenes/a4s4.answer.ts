@@ -9,6 +9,7 @@
 import { audio } from '../audio/index.ts';
 import type { SceneCtx } from '../core/scene';
 import { str } from '../game/strings';
+import { verticalForm } from '../lang/kana';
 import { onKeys } from '../ui/desk';
 import { handOut } from '../ui/copy';
 import { button, el, svg } from '../ui/dom';
@@ -45,7 +46,7 @@ export class AnswerSheet {
     // the words, one leaf each
     let col = 0, line = 0; const lay = (text: string): void => {
       const box = guide.getBoundingClientRect(), S = box.height / 6.15, n = [...text].length; if (line > 0 && line + n > 6) { col++; line = 0; } if ((col + 1) * S * 1.16 > box.width) { col = 0; for (const c of [...guide.children]) c.remove(); }
-      for (const ch of text) { const c = inkGlyph(ch, S, { color: '#6f7fb0', thirst: 0.1 }); c.style.left = `${box.width - S * 0.25 - (col + 1) * S * 1.16}px`; c.style.top = `${S * 0.08 + line * S * 0.99}px`; guide.append(c); void c.offsetWidth; c.classList.add('on'); line++; }
+      for (const ch of text) { const c = inkGlyph(ch, S, { color: '#6f7fb0', thirst: 0.1 }); c.style.left = `${box.width - S * 0.25 - (col + 1) * S * 1.16}px`; c.style.top = `${S * 0.08 + line * S * 0.99}px`; const v = verticalForm(ch); if (v === 'bar') c.style.rotate = '90deg'; else if (v === 'small') c.style.translate = `${S * 0.13}px ${S * -0.1}px`; /* upright columns: ー stands up, ょ and っ sit at the upper right */ guide.append(c); void c.offsetWidth; c.classList.add('on'); line++; }
     };
     for (const w of [...this.words].sort((p, q) => first(p.text) - first(q.text))) { const b = button('fin-leaf', w.meaning ? `${w.text}, ${w.meaning}` : w.text, () => { audio.sfx('leaf', { gain: 0.6 }); lay(w.text); }, w.text); b.lang = 'ja'; if (w.meaning) b.title = w.meaning; palette.append(b); }
     return new Promise((done) => {
