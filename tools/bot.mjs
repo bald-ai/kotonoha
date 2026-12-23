@@ -95,7 +95,7 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
     }, [name, a]),
     saved: () => page.evaluate(() => Object.entries(localStorage)),
     /** Another climb: the page opens again with this save, as if she had stopped there. */
-    load: async (saved) => { await page.evaluate((l) => { localStorage.clear(); for (const [k, v] of l) localStorage.setItem(k, v); window.__k.store.open(); }, saved); await b.reopen(); await b.enter(); await b.settle(); },
+    load: async (saved) => { await page.evaluate((l) => { localStorage.clear(); for (const [k, v] of l) localStorage.setItem(k, v); window.__k.store.open(); }, saved); await b.reopen(); await b.enter(); },
     // Like a player: the address says nothing about the scene, the save does.
     reopen: async () => { await page.evaluate(() => { history.replaceState(null, '', location.pathname + '#manual&cut&cover'); }); await page.reload(); await boot(page); },
   };

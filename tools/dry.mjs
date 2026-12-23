@@ -128,7 +128,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       call: (name, a) => ask('call', name, a),
       saved: () => ask('saved'),
       /** Another climb: the page is closed and opens again with this save, as if she had stopped there. */
-      load: async (saved) => { await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); await b.enter(); await b.settle(); },
+      load: async (saved) => { await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); await b.enter(); },
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start(['cover&manual&cut', ...(String(scene ?? '').match(/(?:name|kana)=[^&]*/g) ?? [])].join('&'), saved); }, // F5 keeps the address, and with it her name
       close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
       buttons: () => ask('buttons'), heap: () => ask('heap'), doubles: () => ask('doubles'), leaks: () => ask('leaks'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
