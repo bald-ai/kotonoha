@@ -4,7 +4,6 @@
  *
  *   const st = new StoneSet(ctx, lamp); st.model(g, ch) in build(); st.show(state) writes what the state says; st.pop(slot, k) moves a tile by hand
  */
-import { Quaternion } from 'three';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import type { SceneCtx } from '../core/scene';
@@ -60,7 +59,6 @@ export class StoneSet {
   /** first glyph of each cell, per face */
   private readonly at = new Map<StoneId, { cells: Cell[]; first: number[]; z: number; c: number }>();
   private readonly hour: number[] = [];
-  private readonly q = new Quaternion();
   private seen = '';
   /** 0..1 per stone, how far the haze lets her read it */
   readonly clear = new Map<StoneId, number>();
@@ -94,11 +92,17 @@ export class StoneSet {
     for (const x of '石人川水山木月日の上中下にがあるは小さい大きい低い高い今夜朝です') ink.atlas.slot(x);
   }
   /** Writes what the state says. Call it as often as you like, it only touches what changed. */
-  show(s: State, day: boolean): void {
-    const key = `${s.A}|${s.B}|${s.C}|${s.W}|${s.M}|${s.N}|${s.L}|${s.T}|${s.order}|${day}`; if (key === this.seen) return; this.seen = key;
+  show(s: State): void {
+    const key = `${s.A}|${s.B}|${s.C}|${s.W}|${s.M}|${s.N}|${s.L}|${s.T}|${s.order}`; if (key === this.seen) return; this.seen = key;
     for (const st of Object.keys(FACES) as Stone[]) for (const id of FACES[st]) this.write(id, line(s, st));
-    this.glyphs.setChar(this.hour[2], day ? '朝' : '夜');
     this.moved();
+  }
+  private day = false; private hourK = 1; private hj = 0;
+  /** 今は 夜です。 becomes 今は 朝です。 all by itself: the world can write on stones, too. */
+  hours(day: boolean, live = true): void {
+    if (day === this.day) return; this.day = day; const j = ++this.hj, set = () => { this.glyphs.setChar(this.hour[2], day ? '朝' : '夜'); };
+    if (!live) { set(); this.hourK = 1; this.moved(); return; }
+    void (async () => { await this.ctx.tween(0.7, (k) => { if (j === this.hj) { this.hourK = 1 - k; this.moved(); } }, ease.in); if (j !== this.hj) return; set(); await this.ctx.tween(1.1, (k) => { if (j === this.hj) { this.hourK = k; this.moved(); } }, ease.out); })();
   }
   private readonly text = new Map<StoneId, readonly Part[]>();
   private write(id: StoneId, parts: readonly Part[]): void {
@@ -116,8 +120,7 @@ export class StoneSet {
       });
     }
     const t = this.at.get('T')!, y0 = t.cells[0].y - 0.12, g = GROUP.T * 4, v = this.clear.get('T')!;
-    this.hour.forEach((i, k) => { this.glyphs.place(i, [STONES.T.at[0] - 0.24 + sh[g], y0 - k * 0.165 - (k > 1 ? 0.05 : 0) + sh[g + 1], t.z + sh[g + 2]], undefined, 0.155); this.glyphs.setOpacity(i, v); });
-    void this.q;
+    this.hour.forEach((i, k) => { this.glyphs.place(i, [STONES.T.at[0] - 0.24 + sh[g], y0 - k * 0.165 - (k > 1 ? 0.05 : 0) - (k === 2 ? 0.10 * (1 - this.hourK) : 0) + sh[g + 1], t.z + sh[g + 2]], undefined, k === 2 ? 0.155 * (0.6 + 0.4 * this.hourK) : 0.155); this.glyphs.setOpacity(i, k === 2 ? v * this.hourK : v); });
   }
   /** Tiles sit where the state says, at once. */
   sync(s: State): void { for (const slot of ['A', 'B', 'C', 'W', 'M', 'N', 'L', 'T'] as const) for (const t of this.tilesOf(slot)) this.setTile(t, 0, 0, 0, s[slot] ? 0 : 1); this.moved(); }

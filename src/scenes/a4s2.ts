@@ -1,65 +1,122 @@
 /**
  * IV-2, "Careful What You Write": the stones that are believed (docs/acts/act4.md §2).
- * Numbers a4s2.plan.ts · rules a4s2.model.ts · light a4s2.light.ts · land a4s2.land.ts · the hill that is a mountain a4s2.mount.ts · water a4s2.water.ts
- * sky and moon a4s2.sky.ts · stones a4s2.stones.ts · what the sentences do a4s2.world.ts
+ * Numbers a4s2.plan.ts · rules a4s2.model.ts · play a4s2.play.ts · what the sentences do a4s2.world.ts · where feet may go a4s2.nav.ts
+ * light a4s2.light.ts · air a4s2.mood.ts · land a4s2.land.ts · the hill that is a mountain a4s2.mount.ts · water a4s2.water.ts · sky and moon a4s2.sky.ts
+ * stones a4s2.stones.ts · the small stone a4s2.small.ts · small things a4s2.props.ts
  */
-import { Vector3 } from 'three';
+import { audio } from '../audio/index.ts';
+import type { SceneCtx } from '../core/scene';
 import { defineScene } from '../core/scene';
-import { MOODS, type MoodSpec } from '../core/mood';
+import { ease } from '../core/ease';
 import { params } from '../core/params';
+import type { About } from '../game/diary';
 import { stage } from '../game';
+import type { Stage, Where } from '../game';
 import { buildCorner, buildLand, buildScenery } from './a4s2.land';
 import { caster, GROUP, Lamp, lampMaterial, LGeo } from './a4s2.light';
-import { apply, start, type State } from './a4s2.model';
-import { buildSummit, mountainGeometry, mountainMaterial } from './a4s2.mount';
-import { FIR, NEEDLE, SHOTS, SPAWN, STONES, wx, wz } from './a4s2.plan';
+import { apply, moonOnTop, sizeOf, small, start, sunStone, type Stone } from './a4s2.model';
+import { NIGHT } from './a4s2.mood';
+import { buildPath, buildSummit, mountainGeometry, mountainMaterial, PATH } from './a4s2.mount';
+import { Ways } from './a4s2.nav';
+import { BELL, FIR, HILL, LEDGE, NEEDLE, SHOTS, SPAWN, STONES, TARN, wx, wz, type StoneId } from './a4s2.plan';
+import { Play } from './a4s2.play';
+import { bellProp, boatProp, Crystals, dropMaterial, dropProp, ducksProp, fishProp, Gust, lampProp, Loose, looseTile, priceTag, ropeProp, sparrowsProp } from './a4s2.props';
 import { buildSky, horizonOf, moonHalo, moonMesh, SKY } from './a4s2.sky';
+import { Small } from './a4s2.small';
 import { StoneSet } from './a4s2.stones';
 import { waterGeometry, waterMaterial } from './a4s2.water';
 import { World } from './a4s2.world';
 
-export const NIGHT: MoodSpec = { ...MOODS.moonNight, disc: 0, snow: 0.85, light: '#5f7db4', shade: '#1f2d55', fog: '#53699c', fogNear: 26, fogFar: 120, mist: 0, snowfall: 0.12, wind: 0.25, windYaw: 70, glow: 0.9, sunYaw: 40, sunPitch: 24 };
+const plays = new WeakMap<SceneCtx, Play>();
 
 export default defineScene({
   id: 'a4s2', title: 'Careful What You Write',
   words: ['石', '川', '人', '山', '水', '木', '月'],
   base: 'manual',
   mood: NIGHT,
-  shots: SHOTS,
+  shots: { main: SHOTS.tiny, ...SHOTS },
   spawns: { south: { at: [wx(SPAWN[0], 10), 0, wz(SPAWN[1], 10)], yaw: 120 } },
   next: ['a4s3'],
 
   async build(ctx) {
-    const g = stage(ctx, { fox: 'later', card: 'later', signs: 8 }), lamp = new Lamp(), own = { stone: ctx.ch('石'), river: ctx.ch('川'), water: ctx.ch('水'), tree: ctx.ch('木'), ground: 0, green: ctx.ch('石') };
-    let s: State = start(); void g;
-    const solid = ctx.own(lampMaterial()), stones = new StoneSet(ctx, lamp, s);
+    const g = stage(ctx, { fox: 'later', card: 'later', signs: 12 }), lamp = new Lamp(), own = { stone: ctx.ch('石'), river: ctx.ch('川'), water: ctx.ch('水'), tree: ctx.ch('木'), ground: 0, green: ctx.ch('石') };
+    g.signs.stampRoom(6, '#aeb4bf'); const solid = ctx.own(lampMaterial()), stones = new StoneSet(ctx, lamp, start());
     buildSky(ctx);
     const a = new LGeo(3); buildLand(a, own); await ctx.breathe();
     lamp.ride(ctx.add(a.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
-    const b = new LGeo(5), n = buildScenery(ctx, b, own); await ctx.breathe(); buildSummit(b, n, own); await ctx.breathe(); stones.model(b, { stone: own.stone });
+    const b = new LGeo(5), n = buildScenery(ctx, b, own); await ctx.breathe(); buildSummit(b, n, own); buildPath(b, own); await ctx.breathe(); stones.model(b, { stone: own.stone });
     lamp.ride(ctx.add(b.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
     const c = new LGeo(8); buildCorner(c, n, own); const corner = lamp.ride(ctx.add(c.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
     const strokes = n.ink.mesh(ctx); if (strokes) lamp.ride(strokes);
     lamp.ride(ctx.add(mountainGeometry(ctx.ch('山')), { shadow: false, material: ctx.own(mountainMaterial()) })); await ctx.breathe();
     const w = new LGeo(9); waterGeometry(w, own); lamp.ride(ctx.add(w.bakeL(), { shadow: false, material: ctx.own(waterMaterial()) }));
-    const moon = moonMesh(ctx); moonHalo(ctx);
+    const moon = moonMesh(ctx); moonHalo(ctx); const crystals = new Crystals(ctx); lamp.ride(crystals.mesh); await ctx.breathe();
+    // small things
+    const prop = (x: LGeo) => { const m = lampProp(ctx, x, solid); m.visible = false; return m; }, how = looseTile('how2');
+    const t = { tag: prop(priceTag()), rope: prop(ropeProp()), takai: new Loose(ctx, prop(how), '高い'), naka: new Loose(ctx, prop(looseTile('where')), '中'), ki: new Loose(ctx, prop(looseTile('thing')), '木'), bell: prop(bellProp()), fish: prop(fishProp()), drop: lampProp(ctx, dropProp(), ctx.own(dropMaterial())), ducks: prop(ducksProp()), sparrows: prop(sparrowsProp()), boat: prop(boatProp()) };
+    t.drop.visible = false; await ctx.breathe();
     // what throws a shadow
-    const st = (id: keyof typeof STONES, group: number) => lamp.add(caster(STONES[id].at, STONES[id].w * 0.54, STONES[id].h, { group, top: 0.55, pow: 5 }));
+    const st = (id: StoneId, group: number) => lamp.add(caster(STONES[id].at, STONES[id].w * 0.54, STONES[id].h, { group, top: 0.55, pow: 5 }));
     lamp.add(caster([NEEDLE[0] + 0.15, NEEDLE[2]], 1.0, NEEDLE[1], { top: 0.12, pow: 1.1 })); lamp.add(caster([FIR[0], FIR[2]], 1.7, FIR[1], { top: 0.04, pow: 1, y: 0.5 }));
     st('A', GROUP.west); st('C1', GROUP.west); st('C2', GROUP.east); st('B', GROUP.east); st('L', GROUP.east); st('W', GROUP.east);
     const casts = { M: st('M', GROUP.M), T: st('T', GROUP.T), koishi: lamp.add(caster([-11.2, 1.72], 0.17, 0.42, { group: GROUP.west, top: 0.5, pow: 3 })), her: lamp.add(caster([0, 0], 0.2, 1, { k: 0 })) };
-    const world = new World(ctx, lamp, moon, casts);
+    const world = new World(ctx, lamp, moon, casts), kid = new Small(ctx, world, own.stone);
+    let play!: Play; const ways = new Ways(ctx.nav, (who, to) => play.hop(who, to)); play = new Play(ctx, g, lamp, world, stones, ways, kid, new Gust(ctx), t); plays.set(ctx, play);
 
-    for (const op of (params.get('ops') ?? '').split(',').filter(Boolean)) { const nx = apply(s, op); if (!nx) throw new Error(`a4s2: cannot do ${op}`); s = nx; }
-    world.apply(s, false); stones.show(s, false);
-    (globalThis as Record<string, unknown>).__steles = { world, stones, get s() { return s; }, jump(ops: string[]) { s = start(); for (const op of ops) { const nx = apply(s, op); if (!nx) throw new Error(`cannot do ${op}`); s = nx; } world.apply(s, false); stones.show(s, false); stones.moved(); } };
-    const sun = new Vector3();
+    // ── what she can use
+    const V = () => ctx.player.pos.clone();
+    for (const id of Object.keys(STONES) as StoneId[]) {
+      const st1 = id[0] as Stone, pos = V(), stand: [number, number] = [0, 0], def = { id: `stone:${id}`, at: { pos }, lift: 0, r: 0.6, stand, priority: 0.4, when: () => play.can(st1) && (id !== 'C1' || play.s.at === 'west') && (id !== 'C2' || play.s.at === 'east'), use: () => { play.focus(); } };
+      play.spots.push({ id, st: st1, pos, stand, def, near: 2.4 }); ctx.interact(def);
+    }
+    const plain = () => !small(play.s) && sizeOf(play.s) !== 'giant' && play.s.at !== 'top';
+    ctx.interact({ id: 'bell', at: [BELL[0] + 0.52, 1.5, BELL[1]], r: 0.55, stand: [BELL[0] + 0.3, BELL[1] + 0.95], when: () => plain() && play.s.at === 'east', use: async () => { world.ring = 1; audio.sfx('rin'); void ctx.player.lookAt([BELL[0] + 0.5, 1.6, BELL[1]]); await ctx.wait(0.5); if (apply(play.s, 'bell')) play.do('bell'); ctx.player.lookAt(null); } });
+    ctx.interact({ id: 'fir', at: [FIR[0], 2.0, FIR[2] + 0.9], r: 1.25, stand: [FIR[0] + 0.5, FIR[2] + 2.1], priority: -0.1, when: () => plain() && play.s.at === 'east', use: async () => { world.shiver = Math.max(world.shiver, 0.4); audio.sfx('leaves'); await ctx.wait(0.25); if (apply(play.s, 'shake')) play.do('shake'); else { world.shiver = 1; audio.sfx('snowfall'); } } });
+    ctx.interact({ id: 'small', at: { pos: kid.body.pos }, lift: 0.25, r: 0.42, near: 0.95, quiet: true, priority: 0.2, when: () => plain() && play.s.A !== '大', use: async () => { await play.greet(); } });
+    ctx.interact({ id: 'sunstone', at: [STONES.T.at[0], LEDGE.y + 2.2, STONES.T.at[1] + 0.3], r: 0.9, stand: [STONES.T.at[0] - 0.05, STONES.T.at[1] + 2.0], when: () => play.s.at === 'top' && !play.done && !sunStone(play.s), use: async () => { void g.fox.do(moonOnTop(play.s) ? 'scratch' : 'tilt'); await (ctx.player as unknown as { play(x: string): Promise<boolean> }).play(moonOnTop(play.s) ? 'shake' : 'peek'); } });
+    ctx.interact({ id: 'on', at: [PATH[0][0], PATH[0][1] + 0.2, PATH[0][2]], r: 0.95, stand: [LEDGE.x1 - 0.15, PATH[0][2] + 0.1], label: 'On', when: () => play.done && play.s.at === 'top', use: async () => {
+      const p = ctx.player, nav = p.nav; p.nav = null; for (let i = 0; i < 3; i++) await play.hop(p, [PATH[i][0], PATH[i][1] + 0.12, PATH[i][2]]); p.nav = nav; await g.next();
+    } });
+    play.path = (live) => { const y = (k: number) => lamp.setShift(GROUP.path, 0, -5 * (1 - k)); if (!live) { y(1); return; } audio.sfx('grow', { pitch: -4 }); audio.sfx('chime', { delay: 1.1 }); void ctx.tween(2.2, y, ease.back); };
+    lamp.setShift(GROUP.path, 0, -60);
+
+    hints(g, play);
+    play.restore(); this.shots.main = this.shots[play.shot()]; const ops = params.get('ops'); if (ops !== null) play.jump(ops.split(',').filter(Boolean));
+    if (ops !== null) this.shots.main = this.shots[play.shot()];
+    ctx.app.report('a4s2', () => plays.get(ctx) && !ctx.gone ? play.report() : null);
+    (globalThis as Record<string, unknown>).__steles = { play, world, stones, kid, g, get s() { return play.s; }, jump: (o: string[]) => { play.jump(o); this.shots.main = this.shots[play.shot()]; } };
+
     ctx.onUpdate((dt) => {
-      world.update(dt); stones.ride(); if (world.busy) stones.moved(); corner.visible = world.s > 2.2;
+      play.update(dt); corner.visible = world.s > 2.2; crystals.mesh.visible = world.s > 1.6 && world.day.v < 0.5;
       SKY.uHour.value.w = horizonOf(ctx.cam);
-      const p = ctx.player.pos; sun.copy(world.moonPos).sub(p); const yaw = (Math.atan2(sun.x, sun.z) * 180) / Math.PI, pitch = Math.max(14, Math.min(60, (Math.atan2(sun.y - 0.5, Math.hypot(sun.x, sun.z)) * 180) / Math.PI));
-      if (Math.abs(ctx.mood.num('sunYaw') - yaw) > 1.5 || Math.abs(ctx.mood.num('sunPitch') - pitch) > 1.5) ctx.mood.set({ sunYaw: yaw, sunPitch: pitch });
+      // everybody who walks here is lit from where the lamp is
+      if (ctx.time < play.moodFree) return; const p = ctx.player.pos, m = world.day.v > 0.5 ? null : world.moonPos, dx = m ? m.x - p.x : 0.72, dy = m ? m.y - p.y - 0.5 : 0.42, dz = m ? m.z - p.z : -0.62;
+      let yaw = (Math.atan2(dx, dz) * 180) / Math.PI; if (yaw < 0) yaw += 360; const pitch = Math.max(14, Math.min(60, (Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI));
+      if (Math.abs(ctx.mood.num('sunYaw') - yaw) > 2 || Math.abs(ctx.mood.num('sunPitch') - pitch) > 2) { sunAt.sunYaw = yaw; sunAt.sunPitch = pitch; ctx.mood.set(sunAt); }
     });
-    ctx.nav.area([[-40, -20], [40, -20], [40, 25], [-40, 25]], 0);
+  },
+
+  async start(ctx) {
+    const play = plays.get(ctx)!, g = stage(ctx); if (play.lost()) play.feet(); play.begin();
+    if (play.done) return; await ctx.opened; void g.card(); await play.arrive();
   },
 });
+const sunAt = { sunYaw: 0, sunPitch: 20 };
+
+/** The seven puzzles, for the fox and for the ledger (docs/GATE.md §5). The fox follows the advice of the model, so it is right in every state. */
+function hints(g: Stage, play: Play): void {
+  const NAME: Readonly<Record<Stone, string>> = { A: 'stone at the left', B: 'stone about a person', C: 'stone by the river', W: 'stone by the lake', M: 'stone on the hill', L: 'stone about the moon', T: 'highest stone' };
+  const at = (st: Stone): Where => ({ pos: play.face(st), lift: 0 }), kid: Where = { pos: play.kid.body.pos, lift: 0.3 }, sky: Where = [HILL[0] + 6, LEDGE.y + 1, -9];
+  const target = () => { const n = play.next(); if (!n) return null; if (n.op === 'cross') { const p = play.ways.other(2.7, play.s); return { at: p as Where, thing: 'other bank' }; } return n.stone ? { at: at(n.stone), thing: NAME[n.stone] } : null; };
+  const p = (n: number, about: About, think?: () => { a: Where; aName: string; b: Where; bName: string } | null) => g.hint({
+    id: `p${n}`, open: () => play.step() === n, look: target, about, show: () => play.help(), ...(think ? { think } : {}),
+    act: (step) => { if (!small(play.s)) return false; const f = g.fox.body, q = target(); if (q) f.lookAt('pos' in q.at ? { pos: q.at.pos } : q.at); void f.play(step === 1 ? 'point' : 'paw'); return true; },
+  });
+  p(1, { verb: 'change a sentence', needs: 'two stones: a word that is true anyway is taken from one and put into the other', kanji: '小さい and 大きい are the same everywhere, so one stone can lend its word to the next', funny: 'one gigantic foot' }, () => ({ a: kid, aName: 'small stone', b: at('A'), bName: NAME.A }));
+  p(2, { verb: 'take a word away', needs: 'nobody else is here, so 人 is she', kanji: '人 at the edge of the stone is the person who reads it', funny: 'mittens as big as boats' }, () => ({ a: at('B'), aName: NAME.B, b: { pos: play.ctx.player.pos, lift: 0.5 }, bName: 'courier' }));
+  p(3, { verb: 'give a word away', needs: 'what the small stone wishes for is what she needs', kanji: '大 in his arms, 大きい in his stone', funny: 'a giant bows to a tree, twice' }, () => ({ a: [NEEDLE[0], NEEDLE[1], NEEDLE[2]], aName: 'word on the needle', b: kid, bName: 'small stone' }));
+  p(4, { verb: 'read two stones as one', needs: 'the moon lies on the mountain, and the mountain is low', kanji: 'the three humps are 山', funny: 'a full moon on a molehill' }, () => ({ a: at('L'), aName: NAME.L, b: at('M'), bName: NAME.M }));
+  p(5, { verb: 'change a sentence', needs: 'the moon came along and sits on the last stone, so its own stone has to say something else', kanji: '上, 中 and 下: a line, and what is over it, through it, under it', funny: 'the mountain is expensive for one second' }, () => ({ a: at('M'), aName: NAME.M, b: at('L'), bName: NAME.L }));
+  p(6, { verb: 'hand a word on, or turn the sentence round', needs: 'the word that the moon gave back, or no new word at all', kanji: '日 and 山 change places, 上 becomes 下, the picture is the same', funny: 'a volcano, and hot feet' }, () => ({ a: sky, aName: 'glow under the edge of the world', b: at('T'), bName: NAME.T }));
+  p(7, { verb: 'put it back', needs: 'the river she made small at the beginning', kanji: '川は 大きい, letter for letter', funny: 'the lake is expensive' }, () => ({ a: play.s.at === 'top' ? sky : [TARN.at[0], 0, TARN.at[1]], aName: 'dry valley', b: play.s.at === 'top' ? at('M') : at('C'), bName: play.s.at === 'top' ? NAME.M : NAME.C }));
+}

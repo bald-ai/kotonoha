@@ -15,7 +15,7 @@ import { U } from '../core/materials';
 import { Geo, type Part, type V2, type V3 } from '../kit/geo';
 
 /** What a vertex rides on: the plateau, the west bank, the stone M, the summit, the sun's stone. Moved by uShift. */
-export const GROUP = { east: 0, west: 1, M: 2, cap: 3, T: 4, corner: 5 } as const;
+export const GROUP = { east: 0, west: 1, M: 2, cap: 3, T: 4, corner: 5, path: 6 } as const;
 export const TILES = 12, CASTS = 14;
 
 export class LGeo extends Geo {

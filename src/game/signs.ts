@@ -132,6 +132,8 @@ export class Signs {
     return s;
   }
   private async carve(s: Stamp): Promise<void> { s.full = true; await this.stage.ctx.tween(0.4, (k) => this.plain.setProgress(s.glyph, k), ease.out); this.stage.signs.seenStamp(s); }
+  /** Takes every stamp off the ground again (the world has changed its size, or it has snowed). */
+  sweep(): void { const m = this.slabs; if (!m) return; m.instanceMatrix.array.fill(0); m.instanceMatrix.needsUpdate = true; for (const s of this.stamps) { s.at = [0, -90, 0]; s.text = ''; this.plain.setProgress(s.glyph, 0); this.plain.place(s.glyph, s.at, undefined, 0.001); } }
   seenStamp(s: Stamp): void { game.lex.see(s.text, `${this.stage.place}:${s.where}`); }
   /** She has given a word back: every empty square of it fills at once. */
   fill(sign: string): void { for (const s of this.stamps) if (!s.full && signsIn(s.text)[0] === sign) void this.carve(s); }

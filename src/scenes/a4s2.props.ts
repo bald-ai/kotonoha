@@ -2,12 +2,14 @@
  * IV-2, small things with a job: the price tag (one for the whole place, because there is one 高い), loose word tiles, the wind bell, the fish, the ducks,
  * three sparrows, snow crystals as big as umbrellas, a gust, and Nagi's boat far below.
  */
-import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector3, Vector4, type IUniform, type Object3D } from 'three';
+import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector4, type IUniform, type Vector3 } from 'three';
 import { fxMaterial, U } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { INK, PIGMENT as P } from '../core/look-palette';
-import { Geo, TAU, curve, rng, type V2, type V3 } from '../kit/geo';
-import { L, lampMaterial, LGeo } from './a4s2.light';
+import { TAU, curve, rng, type V2, type V3 } from '../kit/geo';
+import { ink } from '../ink/app';
+import type { InkGlyphs } from '../ink';
+import { lampMaterial, LGeo } from './a4s2.light';
 
 /** Props made with the lamp's light. The geometry is local to the thing: origin = where it hangs or stands. */
 export function lampProp(ctx: SceneCtx, g: LGeo, mat: ReturnType<typeof lampMaterial>): Mesh { const m = ctx.prop(g.bakeL(), { shadow: false, material: mat }); m.frustumCulled = false; return m; }
@@ -131,5 +133,32 @@ export class Gust {
     await this.ctx.tween(seconds, (k) => { this.k.value.x = k; if (k > 0.45 && !done) { done = true; behind?.(); } }, (x) => x); this.mesh.visible = false;
   }
 }
-export type { Object3D };
-void Geo; void Vector3; void L;
+
+// ───────────────────────────────────────── a loose word
+
+/** A word that is not in a stone: the tile and its letters, moved as one thing. Move `position`, `rotation`, `scale`, then sync(). */
+export class Loose {
+  private readonly glyphs: InkGlyphs;
+  constructor(ctx: SceneCtx, readonly mesh: Mesh, text: string) {
+    const cs = [...text]; this.glyphs = ink.signs(ctx, cs.length); this.glyphs.mesh.matrixWorldAutoUpdate = true;
+    cs.forEach((c, i) => this.glyphs.add(c, { position: [0, (cs.length - 1) / 2 - i, 0.075], size: 0.94, style: 'paint', color: [0.10, 0.085, 0.11], opacity: 1, wet: 0.2 })); this.visible = false;
+  }
+  get position(): Vector3 { return this.mesh.position; }
+  get visible(): boolean { return this.mesh.visible; }
+  set visible(on: boolean) { this.mesh.visible = on; this.glyphs.mesh.visible = on; }
+  put(x: number, y: number, z: number, size: number, yaw = 0, roll = 0): void { const m = this.mesh; m.position.set(x, y, z); m.rotation.set(0, yaw, roll); m.scale.setScalar(Math.max(0.001, size)); m.updateMatrix(); this.glyphs.mesh.matrixWorld.copy(m.matrix); }
+}
+/** A string from bank to bank, for a river that is expensive. */
+export function ropeProp(): LGeo {
+  const g = new LGeo(68), sag = (x: number) => 0.98 + 0.10 * x * x; g.group(() => {
+    g.tube(curve([[-0.72, 1.08, 0], [-0.36, sag(0.36), 0], [0, 0.965, 0], [0.36, sag(0.36), 0], [0.72, 1.08, 0]], 14), 0.012, { sides: 5, color: P.persimmon, kind: 'cloth' });
+    for (const s of [-1, 1]) { g.tube([[s * 0.72, -0.1, 0], [s * 0.70, 0.6, 0], [s * 0.72, 1.14, 0]], 0.035, { sides: 6, color: P.barkDeep, kind: 'wood' }); g.sphere(0.06, { seg: 8, color: '#f1f4f8', kind: 'snow' }).scale(1, 0.6, 1).move(s * 0.72, 1.15, 0); }
+  }, { word: 63, line: 'normal' }); return g;
+}
+/** One single drop, as big as a football gate for a sparrow. You can see the fish in it: only the rim is drawn, and one light. */
+export function dropProp(): LGeo { const g = new LGeo(69); g.sphere(1, { seg: 30, color: '#4f86c8', kind: 'matte', word: 63, line: 'bold' }); return g; }
+export const dropMaterial = () => lampMaterial({
+  double: true,
+  surface: /* glsl */ `
+  float fc; { vec3 V = normalize(uEye - W); fc = dot(normalize(vN), V); if (gl_FrontFacing ? fc > .46 + .05 * sin(uTime * 2. + W.y * 3.) : false) { vec3 H = normalize(V + normalize(vec3(-.6, .9, .5))); if (dot(normalize(vN), H) < .975) discard; C = vec3(1.4); } else C = gl_FrontFacing ? mix(C * .8, C * 1.4, smoothstep(.46, .0, fc)) : mix(vec3(.62, .78, .95), vec3(.80, .90, 1.), .5 + .5 * nz.r); ao = 1.; }`,
+});

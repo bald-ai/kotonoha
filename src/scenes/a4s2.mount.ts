@@ -92,3 +92,12 @@ export function buildSummit(g: LGeo, n: Nature, ch: { stone: number; ground: num
   });
   void n; void fbm2; void curve; void clamp; void P; void ch.tree;
 }
+/** The way on: flat stones that come up out of the clouds when both sentences are true. The last one carries a little post with an arrow of cloth. */
+export const PATH: readonly V3[] = [[10.15, LEDGE.y - 0.06, -0.85], [11.35, LEDGE.y - 0.12, -1.15], [12.6, LEDGE.y - 0.05, -0.75], [13.9, LEDGE.y + 0.02, -1.25], [15.2, LEDGE.y + 0.12, -0.9]];
+export function buildPath(g: LGeo, ch: { stone: number; ground: number }): void {
+  const r = rng(23);
+  g.on(GROUP.path, () => { for (const [i, [x, y, z]] of PATH.entries()) g.group(() => {
+    const s = 0.52 + 0.08 * r(); g.lathe([[s * 0.18, -0.9], [s * 0.62, -0.42], [s * 0.98, -0.12], [s, -0.02], [s * 0.9, 0.03], [0, 0.04]], { sides: 9, color: '#646d79', kind: 'rock', word: ch.stone }).noise(0.08, 2, i).smooth(24).move(x, y, z).shade(0.5, 1);
+    g.lathe([[s * 0.86, 0.0], [s * 0.78, 0.075], [s * 0.4, 0.10], [0, 0.105]], { sides: 14, color: '#f3f6fa', kind: 'snow', word: ch.ground }).move(x, y + 0.02, z);
+  }, { line: 'use' }); });
+}

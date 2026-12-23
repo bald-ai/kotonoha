@@ -126,10 +126,10 @@ export function world({ hash = '', w = 1280, h = 720, saved = new Map() } = {}) 
     fire: (t, type, more = {}) => { const e = new Event(type, { cancelable: true }); for (const k in more) Object.defineProperty(e, k, { value: more[k] }); t.dispatchEvent(e); return e; },
   };
 }
-/** hash: switches as in the address. Every call gives a fresh game. */
-export async function stage({ hash = '', w = 1280, h = 720, chars = true } = {}) {
+/** hash: switches as in the address. entry: another bundle, for tests of a whole scene (it re-exports _stage-entry.ts and more). Every call gives a fresh game. */
+export async function stage({ hash = '', w = 1280, h = 720, chars = true, entry = 'test/_stage-entry.ts' } = {}) {
   const at = world({ hash, w, h }), { canvas, frame, settle, fire } = at;
-  const m = await load('test/_stage-entry.ts'), app = new m.App(canvas, at.ui), gl = canvas.gl;
+  const m = await load(entry), app = new m.App(canvas, at.ui), gl = canvas.gl;
   gl.expect = (name) => (name in m.U ? flat(m.U[name].value) : undefined);
   app.register([m.example]); if (chars) m.installChars(app);
   const s = {

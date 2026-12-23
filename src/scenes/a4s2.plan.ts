@@ -27,7 +27,12 @@ export const STONES = {
 } as const satisfies Record<string, { at: V2; h: number; w: number; c: number }>;
 export type StoneId = keyof typeof STONES;
 
-export const KOISHI: V2 = [-11.2, 1.72], FOX: V2 = [-11.95, 2.7], SPAWN: V2 = [-11.2, 3.42];
+export const FOX: V2 = [-11.95, 2.7], FOX_EAST: V2 = [-6.98, 2.95], SPAWN: V2 = [-11.2, 3.42];
+/** Places of the small stone. 0..3: closer every time nobody looks, 3 = beside A, in front of the recess. 4: at her knee on the other bank. 5, 6: where there is room when she stands on 3. */
+export const KID: readonly V2[] = [[-11.2, 1.72], [-11.32, 2.0], [-11.34, 2.26], [-11.2, 2.52], [-8.05, 3.12], [-9.98, 3.62], [-11.5, 3.35]];
+export const KOISHI = KID[0];
+/** Where the giant sits down: behind the corner, at the edge of the picture. */
+export const SEAT: V2 = [-14.0, -2.6];
 export const NEEDLE: V3 = [-6.3, 8.5, -7.6], FIR: V3 = [-3.5, 6.2, -2.0], BELL: V2 = [-3.4, 5.0];
 export const TARN = { at: [12.2, 4.0] as V2, rx: 4.3, rz: 2.5 };
 
@@ -51,7 +56,7 @@ export const ground = (x: number, z: number): number => {
 // ───────────────────────────────────────── shots, in world metres at the size they belong to
 export const FOV = 24;
 export const SHOTS = {
-  main: { look: [1.6, 2.7, -1.2], yaw: 0, pitch: 16, fov: FOV, frame: [30, 16.9], follow: 0.35, dead: [0.36, 0.5], limit: [-2.2, -2, 4.4, 1.2], tall: { frame: [17, 24], follow: 0.95, limit: [-9, -2, 9, 1.2] } },
+  plateau: { look: [1.6, 2.7, -1.2], yaw: 0, pitch: 16, fov: FOV, frame: [30, 16.9], follow: 0.35, dead: [0.36, 0.5], limit: [-2.2, -2, 4.4, 1.2], tall: { frame: [17, 24], follow: 0.95, limit: [-9, -2, 9, 1.2] } },
   tiny: { look: [-20.5, 3.2, 3.4], yaw: 0, pitch: 11, fov: FOV, frame: [29, 16.3], follow: 0.9, dead: [0.16, 0.4], limit: [-22, 1.5, 6, 5], tall: { frame: [15, 21] } },
   giant: { look: [-7.8, 0.75, 2.4], yaw: 0, pitch: 24, fov: FOV, frame: [13.5, 7.6], follow: 0 },
   top: { look: [5.4, PEAK + 0.9, -2.4], yaw: 0, pitch: 7, fov: FOV, frame: [15.6, 8.8], follow: 0, tall: { frame: [10.5, 15] } },

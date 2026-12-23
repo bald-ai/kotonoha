@@ -2,15 +2,16 @@
  * IV-2, what the sentences do. The state (a4s2.model.ts) says what is true; this file makes it so: every number of the world glides to where the state
  * wants it, from wherever it is now, so a change can always be interrupted by the next one.
  */
-import { Object3D, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import type { Mesh } from 'three';
 import { ease, type Ease } from '../core/ease';
+import { U } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { clamp, lerp, smoothstep } from '../kit/geo';
 import { GROUP, L, type Lamp, type Caster } from './a4s2.light';
-import { sizeOf, small, sunUp, type State } from './a4s2.model';
+import { sizeOf, small, type State } from './a4s2.model';
 import { hillY, M } from './a4s2.mount';
-import { FIR, HILL, LEDGE, MOON_R, MOUNT, PEAK, PIVOT, S_GIANT, S_TINY, STONES, TARN, WIDTH } from './a4s2.plan';
+import { BELL, FIR, HILL, LEDGE, MOON_R, MOUNT, PEAK, PIVOT, S_GIANT, S_TINY, STONES, TARN, WIDTH } from './a4s2.plan';
 import { HALO, MOONK, SKY } from './a4s2.sky';
 import { W } from './a4s2.water';
 
@@ -23,6 +24,8 @@ export class Glide {
   step(dt: number): void { if (this.t >= 1) return; this.t = Math.min(1, this.t + dt / this.d); this.v = this.t >= 1 ? this.b : this.a + (this.b - this.a) * this.e(this.t); }
   get moving(): boolean { return this.t < 1; }
   get goal(): number { return this.b; }
+  /** How long the way takes that it is on (or was on last). */
+  get seconds(): number { return this.d; }
 }
 export interface Hill { rx: number; h: number; rz: number; k: number }
 
@@ -44,6 +47,11 @@ export class World {
   readonly day = new Glide(0);
   /** the small stone: metres tall */
   readonly koishi = new Glide(0.42);
+  /** the tarn: height of its water, share of its bed that is wet, dome of jelly, one floating drop */
+  readonly tSurf = new Glide(-0.16); readonly tSize = new Glide(1); readonly tDome = new Glide(0); readonly tDrop = new Glide(0);
+  /** a volcano, one red disc, the three countries that wake up */
+  readonly red = new Glide(0); readonly disc = new Glide(0); readonly tri = [new Glide(0), new Glide(0), new Glide(0)] as const;
+  private readonly all: readonly Glide[] = [this.size, this.width, this.bed, this.hx, this.hy, this.hz, this.hk, this.lift, this.mx, this.my, this.mz, this.mr, this.veil, this.glow, this.reach, this.warm, this.bars, this.inner, this.day, this.koishi, this.tSurf, this.tSize, this.tDome, this.tDrop, this.red, this.disc, ...this.tri];
   readonly casts: { koishi: Caster; M: Caster; T: Caster; her: Caster };
   /** which bank stands still when the river drifts apart: the one she is on */
   anchorWest = true;
@@ -67,7 +75,6 @@ export class World {
     this.lift.to(s.N === '山' && s.L === '下' ? MOON_R * 1.72 : 0, T(1.2), ease.back);
     this.placeMoon(s, live);
     this.koishi.to(s.A === '大' ? 8 : s.A === '低' ? 0.42 : 0.42, T(2.6));
-    this.day.to(sunUp(s) ? 3 : 0, T(7), ease.linear);
     if (!live) this.update(0);
   }
   placeMoon(s: State, live: boolean): void {
@@ -86,7 +93,7 @@ export class World {
   groundOnHill(x: number, z: number): number { return hillY(x, z, this.hill) + this.lift.v; }
 
   update(dt: number): void {
-    for (const g of [this.size, this.width, this.bed, this.hx, this.hy, this.hz, this.hk, this.lift, this.mx, this.my, this.mz, this.mr, this.veil, this.glow, this.reach, this.warm, this.bars, this.inner, this.day, this.koishi] as const) g.step(dt);
+    for (let i = 0; i < this.all.length; i++) this.all[i].step(dt);
     const p = this.lamp, S = this.s, drift = this.drift, H = this.hill;
     H.rx = this.hx.v; H.h = this.hy.v; H.rz = this.hz.v; H.k = smoothstep(0, 1, this.hk.v);
     p.s = S; p.ox = PIVOT[0] * (1 - S) + (this.anchorWest ? drift * S : 0); p.oz = PIVOT[1] * (1 - S);
@@ -99,9 +106,47 @@ export class World {
     const g = L.uGlow.value, k = this.glow.v, wm = this.warm.v; g.set(1.75 * k, lerp(1.28, 1.02, wm) * k, lerp(0.50, 0.22, wm) * k, this.reach.v * S); L.uBeam.value.x = this.bars.v; L.uBeam.value.y = D; L.uBeam.value.z += dt;
     MOONK.value.y = this.veil.v; HALO.value.x = (1 - 0.8 * this.veil.v) * (1 - D) * (1 - this.inner.v * 0.8) * 0.9; HALO.value.y = 5;
     const h = SKY.uHour.value; h.x = this.day.v; h.z = this.veil.v * (1 - D); h.y = H.k;
+    // the sun on the sheet: its rim comes over the clouds, then it climbs
+    const up = this.day.v, sp = SKY.uSunP.value, rise = smoothstep(0, 2.6, up); sp.set(lerp(1.02, 1.20, 1 - H.k), h.w - 0.075 + 0.20 * rise, 0.066, smoothstep(0, 0.12, up));
+    const tr = SKY.uTri.value; tr.set(this.tri[0].v, this.tri[1].v, this.tri[2].v, this.disc.v); M.uInner.value.z = this.red.v; M.uInner.value.w = this.snoring ? (M.uInner.value.w + dt * 1.5) % 6.2832 : 0;
+    const t = W.uTarn.value; t.set(this.tSurf.v, this.tSize.v, this.tDome.v, this.tSize.v > 0.06 ? 1 : 0);
     this.casts.M.h = STONES.M.h; p.update();
   }
+  /** 1 = somebody has just bumped into the fir */
+  shiver = 0;
+  /** A ring on the tarn, world x and z. */
+  rings(x: number, z: number): void { W.uRing.value.set(x, z, U.uTime.value, 1); }
+  /** the fat hill breathes */
+  snoring = false;
+  // ───────────────────────────────────────── the tarn, the sun, small lives
+  tarn(w: State['W'], live: boolean): void {
+    const T = (x: number) => (live ? x : 0); this.tSurf.to(w === '低' ? -1.0 : w === '小' ? -1.25 : w === '大' ? 0.03 : -0.16, T(w === '低' ? 1.8 : 1.3), ease.inOut); this.tSize.to(w === '小' ? 0.03 : w === '低' ? 0.34 : w === '大' ? 1.04 : 1, T(w === '小' || w === '低' ? 1.7 : 1.3), ease.inOut); this.tDome.to(w === '大' ? 2.0 : 0, T(w === '大' ? 1.8 : 0.9), w === '大' ? ease.back : ease.soft); this.tDrop.to(w === '小' ? 1 : 0, T(w === '小' ? 1.6 : 0.5), w === '小' ? ease.back : ease.soft); this.water = w;
+  }
+  private water: State['W'] = '';
+  fire(on: boolean, disc: boolean, d: number): void { this.red.to(on ? 1 : 0, 1.3 * d); this.disc.to(disc ? 1 : 0, 1.8 * d, disc ? ease.back : ease.soft); }
+  private wakes = 0;
+  /** One after another the three countries below get their light. */
+  wake(live: boolean): void { const j = ++this.wakes, at = [3.0, 5.0, 8.1]; for (let i = 0; i < 3; i++) if (live) this.ctx.after(at[i], () => { if (j === this.wakes) this.tri[i].to(1, 1.5); }); else this.tri[i].jump(1); }
+  sleep(): void { this.wakes++; for (const t of this.tri) t.to(0, 0.8); }
+  private swim = 0; private flap = 0;
+  /** What lives here moves, whatever the stones say. */
+  pets(dt: number, t: { fish: Mesh; drop: Mesh; bell: Mesh; sparrows: Mesh }, s: State): void {
+    const S = this.s, f = t.fish, [cx, cz] = TARN.at, w = this.water; this.swim += dt * (w === '大' ? 0.35 : w === '小' ? 0.9 : 0.42); this.flap += dt; const a = this.swim, far = small(s); f.visible = !far;
+    if (!far) {
+      let x = cx, y = this.tSurf.v, z = cz, yaw = 0, roll = 0, k = 1.9;
+      if (w === '大') { y = this.tSurf.v + this.tDome.v * 0.94 + 0.10 + 0.05 * Math.sin(a * 3); yaw = Math.sin(a) * 1.2 - 0.5; x += 0.25 * Math.cos(a); k = 2.4; roll = 0.42; }
+      else if (w === '小') { const d = this.tDrop.v; y = lerp(-1.0, 1.45, clamp(d, 0, 1)) + 0.10 * Math.sin(this.flap * 1.1); yaw = a * 0.8; k = 1.15; }
+      else if (w === '低') { y = -0.93; yaw = -0.7; roll = 0.12 + 0.5 * Math.max(0, Math.sin(this.flap * 1.3)) ** 12 * Math.sin(this.flap * 31); k = 2.0; }
+      else { const r = 0.55; x += Math.cos(a) * TARN.rx * r; z += Math.sin(a) * TARN.rz * r; y = this.tSurf.v - 0.015; yaw = -Math.atan2(Math.cos(a) * TARN.rz, -Math.sin(a) * TARN.rx); }
+      this.at(x, y, z, GROUP.east, f.position); f.scale.setScalar(k * S); f.rotation.set(0, yaw, roll);
+    }
+    const d = t.drop, dv = this.tDrop.v; d.visible = dv > 0.02 && !far; if (d.visible) { this.at(cx, lerp(-1.0, 1.5, clamp(dv, 0, 1)) + 0.10 * Math.sin(this.flap * 1.1), cz, GROUP.east, d.position); const q = 0.98 * S * Math.min(1.1, dv), wob = 0.05 * Math.sin(this.flap * 4.1); d.scale.set(q * (1 + wob), q * (1 - wob), q * (1 + wob)); }
+    const b = t.bell; b.visible = S < 4; if (b.visible) { this.at(BELL[0] + 0.52, 1.80 + 0.06, BELL[1], GROUP.east, b.position); b.scale.setScalar(S * 1.45); this.ring = Math.max(0, this.ring - dt * 0.35); b.rotation.set(0, 0.2, (0.05 + 0.4 * this.ring) * Math.sin(this.flap * (1.7 + 3 * this.ring))); }
+    const q = t.sparrows, on = s.N === '木' && s.L === '下' && !far; this.birds = clamp(this.birds + (on ? dt / 0.7 : -dt / 0.4), 0, 1); q.visible = this.birds > 0.01 && this.birds <= 1 && !far;
+    if (q.visible) { const k = this.birds, fly = 1 - smoothstep(0, 1, k); this.at(FIR[0] + 0.5 + 5 * fly, 4.2 * fly + 0.10 * Math.abs(Math.sin(this.flap * 5.2)) * (Math.sin(this.flap * 0.9) > 0.55 ? 1 : 0) * k, FIR[2] + 3.62 + 1.5 * fly, GROUP.east, q.position); q.scale.setScalar(2.1 * S); }
+  }
+  private birds = 0;
+  /** 1 = the bell has just been struck */
+  ring = 0;
   get busy(): boolean { return this.size.moving || this.width.moving || this.hk.moving || this.hy.moving || this.mx.moving || this.my.moving; }
-  static dummy = new Object3D();
 }
-export { small, TARN };
