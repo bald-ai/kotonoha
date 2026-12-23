@@ -27,13 +27,13 @@ export class Life {
     const pos = new Float32Array(FLIES * 12), idx: number[] = []; for (let i = 0; i < FLIES; i++) { for (let k = 0; k < 4; k++) pos.set([k % 2 ? 1 : -1, k > 1 ? 1 : -1, i], (i * 4 + k) * 3); idx.push(i * 4, i * 4 + 1, i * 4 + 3, i * 4, i * 4 + 3, i * 4 + 2); }
     const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(pos, 3)); geo.setIndex(idx);
     const m = ctx.mesh(new Mesh(geo, ctx.own(fxMaterial(/* glsl */ `precision highp float; in vec3 position; uniform vec4 uF[${FLIES}]; uniform mat4 viewMatrix, projectionMatrix; out vec2 vP; flat out vec2 vD;
-void main() { vec4 f = uF[int(position.z + .5)]; vP = position.xy; vec4 c = viewMatrix * vec4(f.xyz, 1.), d = viewMatrix * vec4(sin(f.w), 0., cos(f.w), 0.); vec2 q = d.xy; float l = length(q); vD = l > .15 ? q / l : vec2(1., 0.); c.xy += position.xy * .30; gl_Position = projectionMatrix * c; }`,
+void main() { vec4 f = uF[int(position.z + .5)]; vP = position.xy; vec4 c = viewMatrix * vec4(f.xyz, 1.), d = viewMatrix * vec4(sin(f.w), 0., cos(f.w), 0.); vec2 q = d.xy; float l = length(q); vD = l > .15 ? q / l : vec2(1., 0.); c.xy += position.xy * .25; gl_Position = projectionMatrix * c; }`,
       /* glsl */ `precision highp float; in vec2 vP; flat in vec2 vD; uniform float uT; layout(location = 0) out vec4 o;
 float el(vec2 p, vec2 c, vec2 r, float a) { float s = sin(a), k = cos(a); p -= c; p = vec2(k * p.x + s * p.y, -s * p.x + k * p.y) / r; return 1. - dot(p, p); }
 void main() { vec2 p = vec2(dot(vP, vD), dot(vP, vec2(-vD.y, vD.x))); p.y *= vD.x < 0. ? -1. : 1.; float b = .06 * sin(uT * 70.);
-  float w = max(max(el(p, vec2(.20, .42 + b), vec2(.50, .13), 1.25), el(p, vec2(.02, .40 - b), vec2(.48, .15), 1.85)), max(el(p, vec2(.24, -.24 - b * .6), vec2(.34, .10), -1.05), el(p, vec2(.06, -.22 + b * .6), vec2(.32, .11), -1.95)));
+  float w = max(max(el(p, vec2(.20, .42 + b), vec2(.50, .10), 1.18), el(p, vec2(.00, .40 - b), vec2(.48, .115), 1.92)), max(el(p, vec2(.24, -.24 - b * .6), vec2(.36, .085), -1.02), el(p, vec2(.04, -.22 + b * .6), vec2(.34, .095), -2.02)));
   float t = clamp((p.x + .82) / 1.2, 0., 1.), body = smoothstep(.02, -.02, abs(p.y) - mix(.028, .062, t)) * step(-.82, p.x) * step(p.x, .38), head = smoothstep(.0, .25, el(p, vec2(.44, 0.), vec2(.10, .095), 0.));
-  float wa = smoothstep(.0, .06, w) * .50, rim = smoothstep(.0, .05, w) * smoothstep(.24, .10, w); vec4 c = vec4(vec3(1., .97, .88) * wa, wa); c = mix(c, vec4(.30, .25, .24, 1.), rim * .55);
+  float wa = smoothstep(.0, .06, w) * .50, rim = smoothstep(.0, .05, w) * smoothstep(.24, .10, w); vec4 c = vec4(vec3(1., .97, .88) * wa, wa); c = mix(c, vec4(.30, .25, .24, 1.), rim * .72);
   c = mix(c, vec4(mix(vec3(.80, .40, .12), vec3(.95, .60, .20), smoothstep(-.05, .05, p.y)), 1.), body); c = mix(c, vec4(.24, .18, .17, 1.), head); o = c; }`, { uF: this.f, uT: this.beat }))), 'fx'); m.frustumCulled = false;
     for (let i = 0; i < FLIES; i++) { this.at.push(new Vector3(...PERCH[i])); this.to.push(new Vector3(...PERCH[i])); this.rest.push(1.5 + i * 1.7); this.turn.push(i * 1.9); }
     // ── two sparrows. They come here because of the scarecrow, not in spite of it
@@ -47,7 +47,7 @@ void main() { vec2 p = vec2(dot(vP, vD), dot(vP, vec2(-vD.y, vD.x))); p.y *= vD.
   }
   private seat(i: number, b: Sparrow): void { const s = AT.scarecrow, a = ARM[i]; b.pos.set(s[0] + a[0], a[1], s[2] + a[2]); }
   /** Off they go, up to the terraces, and after a while they are back as if nothing had happened. */
-  private scare(i: number): void {
+  scare(i: number): void {
     if (this.away[i] > 0) return; const b = this.birds[i], a = b.pos.clone(), q: V3 = [a.x - 2.6 + i * 4.2, 3.6 + i * 0.5, a.z - 5.0 - i]; this.away[i] = 9 + i * 1.7; void b.play('flap'); b.yaw = i ? 2.5 : 3.6;
     void this.ctx.tween(1.0, (k) => { b.pos.set(lerp(a.x, q[0], k), lerp(a.y, q[1], k) + 0.7 * Math.sin(k * Math.PI), lerp(a.z, q[2], k)); }, ease.linear).then(() => { b.visible = false; });
     this.ctx.after(this.away[i] - 1.2, () => { b.visible = true; b.yaw = i ? -0.5 : 0.6; void b.play('flap'); const s = AT.scarecrow, e = ARM[i]; void this.ctx.tween(1.1, (k) => { b.pos.set(lerp(q[0], s[0] + e[0], k), lerp(q[1], e[1], k) + 0.4 * Math.sin(k * Math.PI), lerp(q[2], s[2] + e[2], k)); }, ease.out); });

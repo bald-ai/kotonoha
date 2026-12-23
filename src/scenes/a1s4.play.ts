@@ -34,7 +34,7 @@ const v3 = (p: V2, y: number): V3 => [p[0], y, p[1]];
 const up = (deg: number, out: number): V2 => v3(rim(deg, POND.r + out), Y.ledge) as unknown as V2, low = (x: number, z: number): V2 => [x, 0.05, z] as unknown as V2;
 
 export class Play {
-  readonly g: Stage; readonly cast: Cast;
+  readonly g: Stage; readonly cast: Cast; life!: Life;
   /** Somebody is doing something important: the everyday loops wait, the camera belongs to the scene. */
   show = 0;
   private open = false; private wantShot = ''; private wide = 0; private wx = 0; private wz = 0;
@@ -68,7 +68,7 @@ export class Play {
     th.corners.forEach((at, i) => g.sign({ id: `corner${i + 1}`, text: '田', at, size: 0.32, style: 'carved', where: 'corners', notice: 4 }));
     for (const k of ['father', 'mother', 'child', 'secret'] as const) { const f = th.looks[k].faces.top; g.sign({ id: `look.${k}`, text: '人', at: [f.at[0], f.at[1] + 0.02, f.at[2]], size: 0.40, lean: Math.PI / 2, style: 'carved', color: '#e9e2cf', where: `look.${k}`, touch: false }); }
     await ctx.breathe();
-    await ctx.breathe(); this.cast.build(); await ctx.breathe(); new Life(ctx, v); await ctx.breathe();
+    await ctx.breathe(); this.cast.build(); await ctx.breathe(); this.life = new Life(ctx, v); await ctx.breathe();
 
     // ── what she can do, in the order of play
     const looks = this.threeLooks(); await ctx.breathe();
@@ -144,9 +144,9 @@ export class Play {
   private threeLooks(): Record<'father' | 'mother' | 'child', LookDef> {
     const { ctx, g, v } = this, th = v.v.things, here = (k: 'father' | 'mother' | 'child' | 'secret'): V3 => { const f = th.looks[k].at.stand; return [f[0], f[1], f[2]]; };
     // ── he opens his hand
-    ctx.interact({ id: 'father', at: v.father, lift: 0.62, r: 0.75, stand: low(CROSS[0] - 0.75, CROSS[1] + 1.55), when: () => !this.show, use: () => this.cast.meetFather() });
+    ctx.interact({ id: 'father', at: v.father, lift: 0.62, r: 0.75, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92), when: () => !this.show, use: () => this.cast.meetFather() });
     g.hint({ id: 'fist', open: () => !is.fist && !g.has('女'), look: () => ({ at: { pos: v.father.pos, lift: 0.7 }, thing: 'closed fist' }), show: () => { this.use('father'); }, about: { verb: 'visit', needs: 'a click', funny: 'he pulls at his own leg' } });
-    g.leaf({ sign: '女', at: { pos: v.palm.pos }, size: 0.36, lean: 0.35, thing: 'crumpled leaf in his hand', when: () => is.fist && !this.show && this.cast.offering, stand: low(CROSS[0] - 0.75, CROSS[1] + 1.55), taken: () => this.cast.gave('father') });
+    g.leaf({ sign: '女', at: { pos: v.palm.pos }, size: 0.36, lean: 0.35, thing: 'crumpled leaf in his hand', when: () => is.fist && !this.show && this.cast.offering, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92), taken: () => this.cast.gave('father') });
     const father: LookDef = {
       id: 'father', at: here('father'), drawn: false, shot: SHOTS.her, spells: '女', seconds: 1.5, thing: 'flat stone in the mud', fit: { at: [AT.mother[0], Y.ledge + 0.78, AT.mother[2]], size: 1.75 }, when: () => !is.family,
       enter: () => { this.cast.herArms(true); }, leave: () => { this.cast.herArms(false); },
@@ -300,7 +300,7 @@ export class Play {
       about: { verb: 'name', needs: '女 男 子', kanji: 'each of them is seen from where the other one stands', funny: 'the wall sags a finger, the kite dips' },
       tags: [
         { id: 'mother', is: '女', at: v3(rim(161.5, POND.r + 0.62), Y.ledge + 1.72), cord: 0.32, size: 0.56, thing: 'blank slip at the wall', leaves: true, clue: post, stand: up(136.5, 0.76), from: [AT.mother[0], Y.ledge + 0.6, AT.mother[2]] },
-        { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.55, offset: [-1.35, 0, 0.1] }, cord: 0.10, size: 0.62, thing: 'blank slip in the field', leaves: true, clue: post, stand: low(CROSS[0] - 0.9, CROSS[1] + 1.7) },
+        { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.55, offset: [-1.35, 0, 0.1] }, cord: 0.10, size: 0.62, thing: 'blank slip in the field', leaves: true, clue: post, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92) },
         { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, thing: 'blank slip on the string', leaves: true, clue: post, stand: low(AT.child[0] + 0.55, AT.child[2] + 1.15) },
       ],
       wrong: () => { v.plug.shake(); v.kite.nod(); audio.sfx('creak', { gain: 0.6, pitch: -5 }); audio.sfx('pebbles', { gain: 0.4 }); const h = Water.HOLE; fx.water([h[0] - 0.12, h[1], h[2] + 0.1], { size: 0.22, n: 5, floor: Y.ledge }); this.cast.sag(); },

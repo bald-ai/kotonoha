@@ -95,6 +95,7 @@ export const SHOTS = {
   mum: { ...lens, yaw: -17, look: [11.0, 5.35, -10.5], pitch: 13, frame: [11.6, 6.5] },
   /** At the edge of the field, close enough to see a face. */
   field: { ...lens, look: [0.4, 1.0, -4.7], pitch: 21, frame: [15.6, 8.8] },
+  dad: { ...lens, look: [0.35, 0.95, -4.3], pitch: 19, frame: [9.8, 5.5], parallax: 0.5 },
   child: { ...lens, look: [-9.6, 1.25, 2.6], pitch: 13, frame: [11.4, 6.4] },
   /** Close to what is written there: the notches, the two doors. */
   post: { ...lens, look: [AT.post[0] + 0.2, 1.12, AT.post[2]], pitch: 8, frame: [5.3, 3.0], parallax: 0.4 },

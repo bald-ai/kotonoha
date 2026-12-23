@@ -10,7 +10,7 @@ import type { Courier } from '../chars';
 import { Crow } from '../chars';
 import { ease } from '../core/ease';
 import { fx } from '../fx';
-import { circle, len2, lerp, type V3 } from '../kit/geo';
+import { CH_ALWAYS, circle, len2, lerp, type V3 } from '../kit/geo';
 import type { Mesh } from 'three';
 import { AT, CROSS, HER, POND, Y, rim } from './a1s4.plan';
 import { is } from './a1s4.facts';
@@ -35,7 +35,7 @@ export class Cast {
     const { ctx } = this, c = ctx.geo(81); // what comes flying out of the bath house
     c.group(() => { c.lathe([[0, 0], [0.13, 0], [0.16, 0.2], [0.14, 0.2], [0.115, 0.03], [0, 0.03]], { sides: 11, crease: 30, color: '#d9b06a', kind: 'wood', word: this.v.w.field }); c.tube(circle(0.152, 12).map(([x, z]): V3 => [x, 0.13, z]), 0.012, { closed: true, sides: 4, color: '#7c5236', kind: 'wood', word: this.v.w.field, line: 'thin' }); });
     this.bucket2 = ctx.prop(c, { shadow: false }); this.bucket2.visible = false;
-    this.crow = ctx.actor(new Crow({ word: this.v.w.field }), [AT.scarecrow[0] - 1.7, 0, AT.scarecrow[2] + 1.2], 0.9); this.crow.nav = null; this.crow.scale = 1.15;
+    this.crow = ctx.actor(new Crow({ word: CH_ALWAYS }), [AT.scarecrow[0] - 1.7, 0, AT.scarecrow[2] + 1.2], 0.9); this.crow.nav = null; this.crow.scale = 1.15;
   }
   start(): void { void this.motherDay(); void this.fatherDay(); void this.childDay(); void this.crowDay(); this.offered(); }
   /** While something great happens nobody does what they usually do. */
@@ -118,6 +118,7 @@ export class Cast {
   }
   async meetFather(): Promise<void> {
     const { v, g, ctx } = this, f = v.father;
+    if (!is.family) this.p.closer('dad', [this.her.pos.x, this.her.pos.z], 9);
     if (is.family) { f.lookAt(this.her); audio.sfx('breathe', { gain: 0.5, pitch: -9 }); await f.play('breathIn'); f.lookAt(null); return; }
     if (!is.fist && !g.has('女')) { this.p.fact('fist'); this.p.goals(); audio.sfx('say', { who: 'stone', pitch: -6 }); this.offered(); return; }
     if (this.offering) return; const mine = this.take('father'); f.lookAt(this.her);
@@ -158,7 +159,7 @@ export class Cast {
     }
   }
   async meetChild(): Promise<void> {
-    const { v, ctx } = this, c = v.child; if (this.busy.child) return; const mine = this.take('child');
+    const { v, ctx } = this, c = v.child; if (this.busy.child) return; const mine = this.take('child'); this.p.closer('child', [this.her.pos.x, this.her.pos.z], 6);
     try { // it lets go of the bucket and hugs a boot
       v.hugging = 0; c.lookAt(this.her); c.settle('stand'); const h = this.her.pos, a = Math.atan2(c.pos.x - h.x, c.pos.z - h.z); await c.walkTo([h.x + Math.sin(a) * 0.36, h.y, h.z + Math.cos(a) * 0.36], { free: true, speed: 2 }); if (!mine()) return;
       c.yaw = a + Math.PI; c.grip = 0.10; c.settle('hug'); audio.sfx('heart', { gain: 0.35 }); void this.voice('child').say('好'); this.g.saw('好', 'boot'); void this.her.play('surprise'); await c.play('好'); await ctx.wait(0.3);
@@ -202,9 +203,9 @@ export class Cast {
   }
   /** 大, and beside its head something small and black: 犬. It barks once. It is sorry at once. */
   async dog(): Promise<void> {
-    const { ctx, g, crow } = this, S = AT.scarecrow, on = () => g.looking?.def.id === 'secret', first = !g.is('dog'), perch: V3 = [S[0] + 0.62, 1.66, S[2] + 0.05]; if (this.crowBusy) return; this.crowBusy = true;
+    const { ctx, g, crow } = this, S = AT.scarecrow, on = () => g.looking?.def.id === 'secret', first = !g.is('dog'), perch: V3 = [S[0] + 0.66, 1.68, S[2] + 0.05]; if (this.crowBusy) return; this.crowBusy = true;
     try {
-      g.saw('大', 'scarecrow'); await ctx.wait(0.8); if (!on()) return; const a = crow.pos.clone(); void crow.play('flap'); audio.sfx('wings', { gain: 0.5 }); crow.yaw = 0.7;
+      g.saw('大', 'scarecrow'); await ctx.wait(0.8); if (!on()) return; const a = crow.pos.clone(); void crow.play('flap'); audio.sfx('wings', { gain: 0.5 }); crow.yaw = 0.7; this.p.life.scare(1);
       await ctx.tween(0.9, (k) => { crow.pos.set(lerp(a.x, perch[0], k), lerp(a.y, perch[1], k) + 0.5 * Math.sin(k * Math.PI), lerp(a.z, perch[2], k)); }, ease.soft); void crow.play('look'); await ctx.wait(0.9); if (!on()) return;
       audio.sfx('bark'); fx.rays([S[0], 1.95, S[2] + 0.3], { size: 0.7, n: 8 }); ctx.cam.shake(0.25, 0.2); void crow.play('startle'); await ctx.wait(0.5); g.saw('犬', 'scarecrow'); g.confirm('犬', 'scarecrow', { at: [S[0], 2.75, S[2]] }); g.take('犬', [S[0], 1.9, S[2]]); if (first) { g.mark('dog'); audio.cue('secret'); }
       await ctx.wait(1.4); // embarrassed. Everybody looks the other way
