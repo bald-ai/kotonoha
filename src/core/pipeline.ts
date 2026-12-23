@@ -7,14 +7,15 @@
  *   3 wash        quarter size (8 reads = 2), from small mips
  *   4 composite   the print (10 reads), onto the screen, or into `proof` when the screen has more pixels than we want to paint
  *   5 see-through things on the finished print (halos, weather, lettering), then `proof` is stretched to the screen
+ *   6 the brush that covers everything between two scenes (1 read), only while it moves
  *
  * Budget (docs/GATE.md B8): at most 3 full-screen passes and 16 texture reads per pixel, about 2.1 million pixels to start with.
  * Targets are only (re)allocated behind the ink between scenes. The quick reaction to a slow frame is to use a smaller part of them.
  */
-import { ColorManagement, GLSL3, NoBlending, RawShaderMaterial, Scene, Vector2, Vector4, type IUniform } from 'three';
+import { ColorManagement, CustomBlending, GLSL3, NoBlending, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Scene, Vector2, Vector4, type IUniform } from 'three';
 import { GpuTimer } from './gputimer';
 import { Lean, type View } from './lean';
-import { COMPOSITE_FRAG, EDGE_FRAG, FULL_VERT, PRESENT_FRAG, SKY_FRAG, SKY_VERT, WASH_FRAG } from './look';
+import { COMPOSITE_FRAG, EDGE_FRAG, FULL_VERT, PRESENT_FRAG, SKY_FRAG, SKY_VERT, WASH_FRAG, WIPE_FRAG } from './look';
 import { U } from './materials';
 import { makePaper } from './paper';
 import { Shadows } from './shadow';
@@ -57,6 +58,7 @@ export class Pipeline {
   private print: RawShaderMaterial;
   private present: RawShaderMaterial;
   private sky: RawShaderMaterial;
+  private brush: RawShaderMaterial;
   /** Uniforms of the composite that the game steers. */
   readonly P = { /* starts covered with paper: the first scene opens like a sheet being inked */ uWipe: { value: new Vector4(1, 0.5, 0, 0.3) }, uMargin: { value: 9 }, uAllNamed: { value: 0 } };
   private Q = { tSrc: { value: null as WebGLTexture | null }, uUse: U.uUse };
@@ -75,6 +77,7 @@ export class Pipeline {
     this.shadows = new Shadows(this.lean); this.timer = new GpuTimer(gl);
     this.edge = fullMaterial(EDGE_FRAG, U); this.wash = fullMaterial(WASH_FRAG, U); this.print = fullMaterial(COMPOSITE_FRAG, { ...U, ...this.P }); this.present = fullMaterial(PRESENT_FRAG, this.Q);
     this.sky = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: U, depthTest: true, depthWrite: false, blending: NoBlending });
+    this.brush = fullMaterial(WIPE_FRAG, { ...U, ...this.P }); this.brush.transparent = true; this.brush.blending = CustomBlending; this.brush.blendSrc = OneFactor; this.brush.blendDst = OneMinusSrcAlphaFactor;
     this.letters.matrixWorldAutoUpdate = false;
     makePaper(this.lean);
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
@@ -162,7 +165,8 @@ export class Pipeline {
     if (fx) for (let i = 0; i < fx.children.length; i++) if (fx.children[i].visible) { lean.see(fx, eye); break; }
     if (this.proof) { lean.into(null, this.screen.x, this.screen.y); lean.full(this.present); }
     if (this.letters.children.length) lean.see(this.letters, eye);
+    if (this.P.uWipe.value.x > 0) lean.full(this.brush);
   }
   /** Start compiling what every picture needs. */
-  compile(): void { for (const m of [this.edge, this.wash, this.print, this.present, this.sky]) this.lean.compileMaterial(m); }
+  compile(): void { for (const m of [this.edge, this.wash, this.print, this.present, this.sky, this.brush]) this.lean.compileMaterial(m); }
 }

@@ -11,7 +11,7 @@
  *   2 ink layer  tE RGBA8:   r contour weight / 2, g brush strokes, b = stroke is green (needles), a = flood distance, squeezed   mips 0..5
  *   3 wash       tW RGBA8, quarter size: rgb = colour that crept sideways, a = grey aura
  *   4 composite  washi, pigment, ink and the wet front
- *   then light halos and weather straight onto the print (they hide behind things by reading tB: hiddenAt()).
+ *   then light halos and weather straight onto the print (they hide behind things by reading tB: hiddenAt()), and between scenes the brush that covers it all (WIPE).
  *
  * TEXTURE BUDGET (gate B8: 16 reads per pixel in the full-screen passes): contours 3, wash 8 at quarter size = 2 (+0.7 for mips), composite 10.
  *
@@ -143,6 +143,12 @@ float halfOf(vec3 W) { return W.x + uDay2.z * sin((W.z - uDay2.w) * .52) * step(
 float farAt(float dep) { return uFog.a * .62 * (1. - exp(-max(dep - uLook - uAir.x, 0.) / max(uAir.y - uAir.x, 1.) * 2.2)); }
 // mist lies in the valleys: it starts behind the place where people walk and climbs with distance, so the feet of far things dissolve
 float mistAt(vec3 W, float dep, float n) { float d = dep - uLook, top = uAir.w + max(d - uAir.x, 0.) * .05, low = uAir.z * smoothstep(top + 1.3, top - 2.2, W.y + (n - .5) * 3.4) * smoothstep(uAir.x * .30, uAir.x * 1.35, d); return 1. - (1. - farAt(dep)) * (1. - low); }
+uniform vec3 uTop; uniform vec3 uLowC; uniform float uHorizon; uniform vec4 uRes; uniform float uMelt;   // the sky behind it all; uRes.w = height of the picture in pixels; mood.melt
+// The sky at this height of the picture, without its brush marks. Far mist takes this colour, so the feet of mountains melt away instead of ending in a cut.
+vec3 airOver(float y) {
+  float nt = uNight.x; vec3 c = mix(mix(mix(mix(vec3(1.), uLowC, .30), mix(uLowC, uTop, .45), nt), uLowC, smoothstep(.92, .52, y)), uTop, smoothstep(.78, 1.03, y));
+  return mix(c, mix(mix(vec3(1.), uLowC, .45), mix(uLowC, uTop, .25), nt), smoothstep(uHorizon + .09, uHorizon + .01, y));
+}
 float shadeOf = -1.;         // how deep in the shade, 0..1. Set it before pigment(); left alone it follows the normal
 // darkness -> layered washes, each with the darker rim it leaves when it dries
 float washes(float t) {
@@ -171,7 +177,7 @@ void pigment(vec3 C, float tone, vec3 W, vec3 N, float dep, float fog, float id,
     lit = mix(lit, lit / (1. + max(max(lit.r, lit.g), lit.b) * .88) * 1.56, nt * (1. - min(lum, 1.)));      // however many lamps: amber, never white
   }
   C = lit;
-  vec3 air = mix(vec3(1.), uFog.rgb, mix(.80, 1., nt));
+  vec3 air = mix(mix(vec3(1.), uFog.rgb, mix(.80, 1., nt)), airOver(gl_FragCoord.y / uRes.w), smoothstep(uAir.x * 1.2, uAir.x * 1.2 + 26., dep - uLook) * uMelt);
   float fc = 1. - (1. - fog) / (1. - .62 * farAt(dep));
   tone *= 1. - fog; oA = vec4(carry(mix(C, air, sat(fc)), tone, flood, strength), tone);
   float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz;
@@ -186,12 +192,21 @@ in vec4 vCol; in vec3 vN; in vec4 vWp; in vec4 vRev; in vec4 vRevX; in vec4 vAux
 uniform sampler2DShadow uShadowS; uniform sampler2DShadow uShadowD;
 uniform vec4 uLeaf;      // season tint for foliage, a = amount
 uniform vec4 uWave;      // the flood that is travelling right now: origin, radius (below -1000 = none)
+uniform float uPx;       // real pixels per paper pixel
 //#HEAD
 float luma(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
 // Inside a branch always read with lodN / lodP, never with plain texture(): Direct3D would pull such reads out of the branch and make
 // every pixel pay for every material. s = repeats of the texture per metre.
 float lodN(float s, float dep) { return log2(max(s * 512. * dep * uMpp, 1.)); }
 float lodP(float s, float dep) { return log2(max(s * 1024. * dep * uMpp, 1.)); }
+// Axe-cut strokes, the painter's way to say "split rock": the side of the brush lands at an angle, broad and wet, and tears towards its end.
+// p = strokes across and up, aa = one pixel in strokes, hair = bristles, few = share of strokes left out. (Smooth warped fibres read as wood. Never here.)
+float axeH(float a) { return fract(sin(a) * 437.5453); }
+float axe(vec2 p, float seed, float aa, float hair, float few) {
+  float i = floor(p.x), y = p.y + axeH(i * 91.7 + seed) * 7.3, j = floor(y), g = axeH(i * 37.1 + j * 71.9 + seed * 3.1), g2 = fract(g * 57.), g3 = fract(g * 113.), x = p.x - i - .5, v = 1. - (y - j) + x * .9 * (g2 - .2);
+  x += (g - .5) * .30; float L = .42 + .50 * g2, d = clamp(v / L, 0., 1.), w = (.20 + .26 * g3) * (1. - .35 * d);
+  return (1. - smoothstep(w - aa, w + aa, abs(x))) * smoothstep(.04, .07 + aa, v) * (1. - smoothstep(.92, 1., v / L)) * smoothstep(-.18 + .80 * d, .10 + .80 * d, hair) * step(few, g) * (.55 + .45 * g2) * (1. - .35 * d);
+}
 void main() {
   vec3 W = vWp.xyz, N = normalize(vN); float dep = vWp.w;
   if (dot(N, normalize(uEye - W)) < -.12) N = -N;
@@ -221,12 +236,26 @@ void main() {
     C = mix(C, uLeaf.rgb * (.55 + .75 * luma(C)), uLeaf.a * smoothstep(-.05, .08, C.r - C.g));      // evergreens stay green
     vec4 lf = textureLod(uNoise, vec2(dot(W.xz, vec2(-uFwd.z, uFwd.x)), W.y) * 1.05 + nf.rg * .05, lodN(1.05, dep)); float near = smoothstep(9., 26., 900. / dep);
     float rim = smoothstep(.34, .60, lf.b) * near, own = (lf.a - .5) * near; C *= 1. + own * .34; C = mix(C, C * C * 1.05, rim * .55); extra = rim * .17 + .05 * near * lf.a; t += own * .24 + (nf.r - .5) * .16; ink = ink * 1.35 * (1. + own * .9) + .16 * (1. - ao);
-  } else if (kind == 16) {                                                         // cliffs and mountains: hemp-fibre strokes running down the slope
+  } else if (kind == 16) {                                                         // cliffs near by: axe-cut strokes and cracks. Far mountains: hemp-fibre strokes running down the slope
     // across = along the wall, in one of two fixed directions of the world (whichever lies flatter on it), so nothing slides when the camera turns; down = with the slope
-    float k = dep - uLook > 14. ? .30 : 1.; bool al = abs(N.x * .39 - N.z * .92) > abs(N.x * .92 + N.z * .39); vec2 wa = vec2(W.x * .92 + W.z * .39, W.z * .92 - W.x * .39); wa = al ? wa : wa.yx; vec2 q = vec2(wa.x, W.y + wa.y * .5 * abs(N.y)) * k; q.x += q.y * .22;
-    float side = smoothstep(.36, .80, t), s1 = textureLod(uPaperT, vec2(q.y * .125 + nz.g * .16, q.x * .150 + (nz.r - .5) * .05), lodP(.13 * k, dep)).a, s2 = textureLod(uPaperT, vec2(q.y * .034 + .37, q.x * .046 + (nz.g - .5) * .04), lodP(.04 * k, dep)).a;
+    bool afar = dep - uLook > 34.; float k = afar ? .30 : 1.; bool al = abs(N.x * .39 - N.z * .92) > abs(N.x * .92 + N.z * .39); vec2 wa = vec2(W.x * .92 + W.z * .39, W.z * .92 - W.x * .39); wa = al ? wa : wa.yx; vec2 q = vec2(wa.x, W.y + wa.y * .5 * abs(N.y)) * k; q.x += q.y * .22;
+    float side = smoothstep(.36, .80, t);
+    if (!afar) {
+      float mpp = dep * uMpp, hair = textureLod(uPaperT, vec2(W.y * .10, q.x * .27), lodP(.12, dep)).a, clus = .5 + (nz.g * .6 + nz.r * .4 - .5) * .62, brink = max(1. - abs(side - .45) * 2., 0.), one = uPx / mpp; q.x += W.y * .12;
+      float where = smoothstep(.42, .58, clus * .80 + brink * .30 + side * .12), all = 0.;
+      for (int i = 0; i < 3; i++) {                                                // the same three brushes at any distance: each size comes and goes with its width on the paper
+        float w = i == 0 ? .40 : i == 1 ? .95 : 2.2, on = smoothstep(13., 30., w * one) * (1. - smoothstep(95., 170., w * one));
+        if (on > .02) all = max(all, on * axe(vec2(q.x / w + w * 9., W.y / (w * 2.)), 1.3 + w * 3., mpp * 1.2 / w, hair, i == 0 ? .45 : .30) * (.24 + .24 * side) * (i == 0 ? smoothstep(.48, .70, clus + .25 * brink) * 1.2 : 1.));
+      }
+      extra = all * where;
+      float c = (wa.x * .62 + W.y * .10 + (nz.g - .5) * .95 + (nf.g - .5) * .08) / 2.1, ci = floor(c), cv = W.y / 5.6 + axeH(ci * 53.1 + 2.) * 9., cg = axeH(ci * 17.3 + floor(cv) * 29.7), v = fract(cv);
+      extra = max(extra, .55 * (1. - smoothstep(.012, .030 + mpp * 1.3, abs(c - ci - .5 + (cg - .5) * .6) * 2.1)) * step(.55, cg) * smoothstep(.02, .10, v) * (1. - smoothstep(.40, .80, v)) * smoothstep(.22, .48, hair));
+      C = mix(C, C * vec3(1.14, 1.08, .94), smoothstep(.40, .80, nz.r) * .55 * (1. - side));
+    } else {
+    float s1 = textureLod(uPaperT, vec2(q.y * .125 + nz.g * .16, q.x * .150 + (nz.r - .5) * .05), lodP(.13 * k, dep)).a, s2 = textureLod(uPaperT, vec2(q.y * .034 + .37, q.x * .046 + (nz.g - .5) * .04), lodP(.04 * k, dep)).a;
     float where = smoothstep(.40, .62, nz.g * .55 + nz.r * .45 + (side - .5) * .40); extra = smoothstep(.55, .70, s1) * where * (.10 + .30 * side) + smoothstep(.58, .74, s2) * (.05 + .20 * side);
     C = mix(C, C * vec3(1.18, 1.10, .92), smoothstep(.45, .75, nf.g) * .5 * (1. - side)); t += (s2 - .5) * .14;
+    }
   } else if (kind == 2) {                                                          // water: untouched paper with flowing lines
     bool still = vAux.y > .5;
     float v = still ? fract(W.z * .21) : uv.y, u = still ? W.x : uv.x;
@@ -245,7 +274,7 @@ void main() {
   else if (kind == 17) {                                                           // straw: coils and spokes
     float r = abs(fract(uv.y * 11.) - .5) * 2., s = abs(fract(uv.x * 46. + floor(uv.y * 11.) * .5) - .5) * 2.; extra = (smoothstep(.78, .95, r) * .18 + smoothstep(.80, .96, s) * .10) * smoothstep(8., 46., 900. / dep); C *= .95 + .12 * nf.g;
   } else if (kind == 5) { float k = sin(uv.x * 9. + uv.y * 3.) * .5 + .5; t += .10 * k - .06; ink *= .5; C *= 1. + .6 * uNight.x; }                        // cloth
-  else if (kind == 6) { float s1 = textureLod(uNoise, W.xz * .23 + W.y * .2, lodN(.25, dep)).g; extra = smoothstep(.55, .70, s1) * .07; C = mix(C, vec3(.52, .68, .53), .45 * smoothstep(.56, .74, nz.r * .5 + s1 * .5) * smoothstep(.3, .8, N.y)); ink *= mix(.6, 1.05, deepK); }
+  else if (kind == 6) { float s1 = textureLod(uNoise, W.xy * .21 + W.z * vec2(.13, .17) + .37, lodN(.22, dep)).g; extra = smoothstep(.55, .70, s1) * .07; C = mix(C, vec3(.52, .68, .53), .45 * smoothstep(.56, .74, nz.r * .5 + s1 * .5) * smoothstep(.3, .8, N.y)); ink *= mix(.6, 1.05, deepK); }
   else if (kind == 21) { float g = smoothstep(.2, .9, nl * sh + (nf.g - .5) * .6); C *= .90 + .26 * g; ink *= .25; t = min(t, .62); lum = max(lum, .55); }                 // leaf: bells, signs, the one accent
   else if (kind == 10) { C *= .80 + .45 * smoothstep(.3, .9, nl * sh + (nf.r - .5) * .4); }
   else if (kind == 13) { C = mix(C, vec3(1.), .30 + .30 * step(.5, fract((W.x + W.y) * .8 + nz.r * .3))); ink *= .3; }
@@ -267,8 +296,8 @@ void main() {
     float wv = (uWave.w - distance(W, uWave.xyz)) * uPpm + (nz.r - .5) * 260. + (nf.g - .5) * 90.;
     tone = 1. - (1. - tone) * (1. - .22 * smoothstep(-10., 0., wv) * exp(-max(wv, 0.) / 24.) - .09 * smoothstep(-4., 0., wv) * exp(-max(wv, 0.) / 230.));
   }
-  C *= 1. + (nf.g - .5) * .16; float sw2 = nf.g * .55 + nz.r * .45;
-  line *= (.26 + .95 * smoothstep(.28, .74, sw2)) * mix(1., smoothstep(.18, .36, nf.r), .85) * mix(.72, 1.34, smoothstep(.30, .86, t));
+  C *= 1. + (nf.g - .5) * .16; float nigh = smoothstep(.075, .022, dep * uMpp), sw2 = mix(nz.g, nf.g, nigh) * .55 + nz.r * .45;      // far away the small noise would chop a line into dashes: use the large one there
+  line *= (.26 + .95 * smoothstep(.28, .74, sw2)) * mix(1., mix(smoothstep(.12, .34, nz.r), smoothstep(.18, .36, nf.r), nigh), .85) * mix(.72, 1.34, smoothstep(.30, .86, t));
   float use = vRevX.w; line = mix(line, 1.8, use);
   float flood = floodAt(W, vRev, vRevX.x);
   C = mix(C, C * 1.15 + .06, vRevX.y * (.5 + .5 * sin(uTime * 3.2)));               // glow(): a hint
@@ -297,7 +326,7 @@ void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 1., 1
 export const SKY_FRAG = GLOBALS + REVEAL + PIGMENT + /* glsl */ `
 in vec2 vUv;
 uniform vec4 uDisc;      // sun or moon: x, y (picture heights from the bottom left), radius, 1 = on
-uniform vec3 uTop; uniform vec3 uLowC; uniform float uHorizon; uniform vec4 uPan; uniform float uAspect;
+uniform vec4 uPan; uniform float uAspect;
 void main() {
   vec2 p = vec2(vUv.x * uAspect, vUv.y), a = p + uPan.xy * .12;                    // far away: moves slowly with the camera
   vec4 nz = texture(uNoise, a * vec2(.45, .9) + .13), n2 = texture(uNoise, a * vec2(.23, 1.3) + vec2(uTime * .002, .4)); float y = p.y;
@@ -348,10 +377,8 @@ uniform vec2 uUse; uniform vec2 uOut;   // uOut = size of what we draw into
 uniform float uPx;       // target pixels per paper pixel
 uniform float uAspect; uniform vec4 uPan; uniform vec4 uNight; uniform float uTime;
 uniform vec3 uPaper; uniform vec3 uInk; uniform float uMargin; uniform float uAllNamed;
-uniform vec4 uWipe;      // x = how far the ink has closed 0..1, y = angle, z = 0 paper .. 1 ink, w = seed
 in vec2 vUv; out vec4 o;
 float sat(float x) { return clamp(x, 0., 1.); }
-float hairs(float x) { float i = floor(x), f = x - i; f = f * f * (3. - 2. * f); return mix(fract(sin(i * 12.71) * 4375.85), fract(sin((i + 1.) * 12.71) * 4375.85), f); }      // bristles of a flat brush
 void main() {
   vec2 S0 = vec2(vUv.x * uAspect, vUv.y) * 900., P = S0 + uPan.xy * 900.;         // on the screen; on the sheet, which moves with the camera
   vec4 pap = texture(uSheet, P / 1024.), nz = texture(uNoise, P / 1250. + .31); float gr = pap.r - .5;
@@ -396,17 +423,30 @@ void main() {
     vec2 ed = min(S0, vec2(uAspect, 1.) * 900. - S0); float e = min(ed.x, ed.y) - uMargin + (pap.g - .5) * uMargin * 1.5 + (nz.r - .5) * uMargin * .8;
     vec3 sheet = mix(uPaper, vec3(.50, .55, .66), uNight.x * .55 * pig) * (1. + gr * .06); col = mix(sheet, col * (1. - .22 * exp(-max(e, 0.) / 5.)), smoothstep(-.8, 1.4, e));
   }
-  // Between scenes a broad wet brush washes the sheet in three strokes, each from the other side: with water (paper) by day, with ink by night.
-  if (uWipe.x > 0.) {
-    float a = sin(uWipe.y * 3.) * .18, cs = cos(a), sn = sin(a), dir = cos(uWipe.y) < 0. ? -1. : 1., m = 0., rim = 0., hair = 0.; vec2 c = (vUv - .5) * vec2(uAspect, 1.), r = vec2(c.x * cs + c.y * sn, c.y * cs - c.x * sn);
-    for (int i = 0; i < 3; i++) {
-      float d = i == 1 ? -dir : dir, y = r.y - (1. - float(i)) * .44, t = sat((uWipe.x - float(i) * .23) / .54), sd = uWipe.w * 90. + float(i) * 17., H = uAspect * .5 + .36;
-      float h = hairs(y * 46. + sd) * .55 + hairs(y * 150. + sd * 3.) * .45, f = mix(-H, H, t * t * (3. - 2. * t)) - r.x * d + (h - .5) * .20 + (nz.r - .5) * .10, sides = .30 - abs(y) + (nz.r - .5) * .05 + (pap.g - .5) * .02, e = min(f, sides * 1.6);
-      float k = smoothstep(0., .005, e) * (1. - .92 * smoothstep(.56, .74, h) * exp(-max(f, 0.) / .10) * step(t, .995)); m = 1. - (1. - m) * (1. - k); rim = rim * (1. - .75 * k) + smoothstep(-.010, .0, e) * exp(-max(e, 0.) / .012); hair = mix(hair, h, k);
-    }
-    vec3 cover = mix(uPaper * (1. + gr * .06 - .05 * hair) * (1. - .16 * sat(rim)), uInk * (.80 + .55 * hair + .3 * gr), uWipe.z); col = mix(col * (1. - .30 * sat(rim) * (1. - m)), cover, uWipe.x > .999 ? 1. : m);
-  }
   o = vec4(col, 1.);
+}`;
+
+/**
+ * Between scenes a broad wet brush washes the sheet in three strokes, each from the other side: with water (paper) by day, with ink by night.
+ * Drawn last, over halos, weather and lettering, and only while it moves. 1 read. Premultiplied: rgb = cover, a = how much of the picture is gone.
+ */
+export const WIPE_FRAG = /* glsl */ `
+precision highp float;
+uniform sampler2D uSheet; uniform float uAspect; uniform vec3 uPaper; uniform vec3 uInk;
+uniform vec4 uWipe;      // x = how far the ink has closed 0..1, y = angle, z = 0 paper .. 1 ink, w = seed
+in vec2 vUv; out vec4 o;
+float sat(float x) { return clamp(x, 0., 1.); }
+float hairs(float x) { float i = floor(x), f = x - i; f = f * f * (3. - 2. * f); return mix(fract(sin(i * 12.71) * 4375.85), fract(sin((i + 1.) * 12.71) * 4375.85), f); }      // bristles of a flat brush
+void main() {
+  vec4 pap = texture(uSheet, vec2(vUv.x * uAspect, vUv.y) * 900. / 1024. + uWipe.w); float gr = pap.r - .5, lob = pap.g - .5;
+  float a = sin(uWipe.y * 3.) * .18, cs = cos(a), sn = sin(a), dir = cos(uWipe.y) < 0. ? -1. : 1., m = 0., rim = 0., hair = 0.; vec2 c = (vUv - .5) * vec2(uAspect, 1.), r = vec2(c.x * cs + c.y * sn, c.y * cs - c.x * sn);
+  for (int i = 0; i < 3; i++) {
+    float d = i == 1 ? -dir : dir, y = r.y - (1. - float(i)) * .44, t = sat((uWipe.x - float(i) * .23) / .54), sd = uWipe.w * 90. + float(i) * 17., H = uAspect * .5 + .36;
+    float h = hairs(y * 46. + sd) * .55 + hairs(y * 150. + sd * 3.) * .45, f = mix(-H, H, t * t * (3. - 2. * t)) - r.x * d + (h - .5) * .20 + lob * .10, e = min(f, (.30 - (i == 0 ? max(-y, 0.) : i == 2 ? max(y, 0.) : abs(y)) + lob * .06) * 1.6);      // the outer strokes run off the sheet
+    float k = smoothstep(0., .005, e) * (1. - .92 * smoothstep(.56, .74, h) * exp(-max(f, 0.) / .10) * step(t, .995)); m = 1. - (1. - m) * (1. - k); rim = rim * (1. - .75 * k) + smoothstep(-.010, .0, e) * exp(-max(e, 0.) / .012); hair = mix(hair, h, k);
+  }
+  if (uWipe.x > .999) m = 1.;
+  o = vec4(mix(uPaper * (1. + gr * .06 - .05 * hair) * (1. - .16 * sat(rim)), uInk * (.80 + .55 * hair + .3 * gr), uWipe.z) * m, 1. - (1. - m) * (1. - .30 * sat(rim) * (1. - m)));
 }`;
 
 /** Only used when the screen has more pixels than we paint: stretches the finished print to the screen's own resolution. */

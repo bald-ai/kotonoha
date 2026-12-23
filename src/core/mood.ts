@@ -17,6 +17,8 @@ export interface MoodSpec {
   fogNear: number; fogFar: number;
   /** Mist in the valleys behind the place where people walk: how thick (0..1) and up to which height. It lets the feet of far things dissolve. */
   mist: number; mistTop: number;
+  /** 1 = far mist takes the colour of the sky behind it, so the feet of mountains melt away; 0 = it keeps the colour `fog` (scenes with a sky of their own). */
+  melt: number;
   /** Where the light comes from, degrees. yaw 0 = from the viewer's side (+Z), 90 = from the right (+X), beyond +-100 = from behind the picture. pitch 20..38 gives long shadows. */
   sunYaw: number; sunPitch: number;
   /** Strength of cast shadows, 0..1. */
@@ -51,12 +53,12 @@ type NumKey = { [K in keyof MoodSpec]: MoodSpec[K] extends number ? K : never }[
 type ColKey = Exclude<keyof MoodSpec, NumKey>;
 
 const BASE: MoodSpec = {
-  skyLow: '#ffd694', skyHigh: '#3d70b0', fog: '#f6eedc', fogNear: 14, fogFar: 85, mist: 0.75, mistTop: 0.6,
+  skyLow: '#ffd694', skyHigh: '#3d70b0', fog: '#f6eedc', fogNear: 14, fogFar: 85, mist: 0.75, mistTop: 0.6, melt: 1,
   sunYaw: -56, sunPitch: 33, cast: 1, split: 0, light: '#fffaf0', shade: '#9aa9e0', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, margin: 9,
   night: 0, glow: 0.8, wind: 0.35, windYaw: 80,
   leaf: '#cf4c28', leafMix: 0, snow: 0, snowfall: 0, rain: 0, petals: 0, leaves: 0, sparks: 0, paper: '#fbf7ed', ink: '#1b191d',
 };
-const NIGHT: MoodSpec = { ...BASE, night: 1, glow: 1, ink: '#090d18', skyLow: '#2f4474', skyHigh: '#121d42', fog: '#3f5680', light: '#6484bb', shade: '#22335a', sunYaw: -132, sunPitch: 38 };
+const NIGHT: MoodSpec = { ...BASE, night: 1, glow: 1, melt: 0, ink: '#090d18', skyLow: '#2f4474', skyHigh: '#121d42', fog: '#3f5680', light: '#6484bb', shade: '#22335a', sunYaw: -132, sunPitch: 38 };
 
 /** Starting points. Spread one and change what you need. The un-named world shows only ink and paper, whatever the mood. */
 export const MOODS = {

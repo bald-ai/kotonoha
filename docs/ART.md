@@ -60,7 +60,7 @@ Use `PALETTE.<place>` from `look-palette.ts`: `ground`, `ground2`, `mass`, `mass
 ## 4. Light and shadow
 
 - Every mood has two colours: `light` for what the light meets and `shade` for what it doesn't. Pigment is multiplied by one or the other, so shade is never grey or black: azurite by day, plum at dusk, indigo at night. Change them together.
-- `mist` and `mistTop` dissolve the feet of far things. The mist starts behind the place where people walk and rises with distance. If a mountain or the edge of the ground ends in a hard line, raise `mistTop` (2 to 4).
+- `mist` and `mistTop` dissolve the feet of far things. The mist starts behind the place where people walk and rises with distance. If a mountain or the edge of the ground ends in a hard line, raise `mistTop` (2 to 4). By day far mist takes the colour of the sky (`melt: 1`); a scene with a sky mesh of its own sets `melt: 0` and matches `fog` to its sky.
 - `cast` = strength of cast shadows, `split` = moonlight on the right half of the world and daylight on the left.
 - **One light per place.** `sunPitch` 20 to 38. `sunYaw` -50 to -70 (from the left) for reading a place, beyond ±110 (from behind) for arrivals and goals.
 - **Long shadows are part of the composition.** Let one shadow (gate, tree) lie across the path and point at the focus. Never let one cross a sign.
@@ -87,7 +87,7 @@ Use `PALETTE.<place>` from `look-palette.ts`: `ground`, `ground2`, `mass`, `mass
 | kind | Notes |
 |---|---|
 | `ground` | thins to bare paper in the open, pools where `shade` is low |
-| `rock`, `stone` | rock: cliffs and mountains with fibre strokes down the slope. stone: worked or lying stones |
+| `rock`, `stone` | rock: cliffs, painted with axe-cut strokes and cracks; more than 34 m behind the look point it becomes a mountain with fibres down the slope. Build few big planes: the strokes gather where light turns to shade. stone: worked or lying stones |
 | `wood`, `roof`, `straw`, `cloth`, `pattern` | need uv along the grain; the builders set it. Patterned cloth only for special people and places |
 | `water` | `g.ribbon` along the flow. Keep the surface at least 0.25 m under the bank |
 | `foliage` | takes the season's colour from the mood |
@@ -96,12 +96,22 @@ Use `PALETTE.<place>` from `look-palette.ts`: `ground`, `ground2`, `mass`, `mass
 | `paper` | the courier, the fox, tags, envelopes, everyone not yet named. Stays white in every light |
 | `gold` | leaf. One per picture, on what matters |
 
-Real glyphs only, from `src/ink`. Never mirrored, never made up. On signs: gold or bare-paper strokes on dark stone (`INK.slate`), or sumi on paper; at least 4.5:1 in white, colour and night.
+Real glyphs only, from `src/ink`. Never mirrored, never made up. On signs: gold or bare-paper strokes on dark stone, or sumi on paper; at least 4.5:1 in white, colour and night.
+The board behind gold is `INK.slate` itself, never a mix with something lighter: a board only a little paler (luminance .24 instead of .18) fell to 2.2:1 in the white state.
 
 ## 7. The courier and the fox
 
 White paper with ink lines; only the scarf has colour. They are the brightest shapes in the picture, so keep pure white away from them: no white walls behind her, no snow heap at head height.
 The scarf shows the wind and points away from where she goes. It must have clear space on its lee side.
+
+### Seen most often in the reviews
+
+- **Three things in one grey** (figure, stairs, wall). Make the wall behind a figure paper, or the figure ink.
+- **No calm place** in the white state: flecks and dashes everywhere. Water and open ground are bare paper with a few long lines.
+- **Rows**: three pines, eight boards, six stones of one size. One big, one middle, one small; the far ones sink into the mist.
+- **Moon or sun half behind an edge.** Free, or cut clearly in the middle by a cloud, never just touching.
+- **Red or orange ground under the scarf** (planks in lamp light). Grey the wood until she stands out.
+- **Lamps at the edge of the picture brighter than the goal.**
 
 ## 8. Checks before you ask for a review
 

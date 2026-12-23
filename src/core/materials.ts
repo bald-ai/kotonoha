@@ -65,6 +65,7 @@ export const U = {
   uTop: { value: new Vector3(0.24, 0.44, 0.69) },
   uLowC: { value: new Vector3(1, 0.84, 0.58) },
   uHorizon: { value: 0.545 },
+  uMelt: { value: 1 },
   tA: { value: null as Tex },
   tB: { value: null as Tex },
   tE: { value: null as Tex },
