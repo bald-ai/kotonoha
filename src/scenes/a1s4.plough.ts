@@ -15,13 +15,32 @@ import { fxMaterial, worldMaterial } from '../core/materials';
 import { fx } from '../fx';
 import { game } from '../game';
 import { ink } from '../ink/app';
+import { Fude } from '../ink/fude';
 import { Geo, clamp, lerp, type V2 } from '../kit/geo';
 import { NEW, bank, type Words } from './a1s4.land';
 import { Y, over } from './a1s4.plan';
 
 const EARTH = '#8d6238', GRASS = '#dcb264', o3 = new Vector3(), d3 = new Vector3();
 
+/** The brush of the writing sheet, fourteen metres long. Its hairs are as broad as the bank that the plough throws up. */
+class GreatBrush {
+  private readonly f = new Fude(); private x = 0; private z = 0; private on = 0; private lift = 1.2; private press = 0; private static readonly S = 12.5;
+  constructor(ctx: SceneCtx) {
+    this.f.lean.value.set(0.80, -0.74, 0, 0); this.f.opacity = 0; ctx.own({ dispose: () => this.f.dispose() });
+    for (const m of [this.f.shadow, this.f.mesh]) { m.rotation.x = -Math.PI / 2; m.scale.setScalar(GreatBrush.S); m.position.y = Y.bank + 0.3; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.updateMatrix(); m.matrixWorld.copy(m.matrix); ctx.mesh(m, 'fx'); }
+  }
+  /** Where its tip is. After a pause it starts there at once. */
+  at(x: number, z: number): void { this.x = x; this.z = z; }
+  update(dt: number, x: number, z: number, down: boolean, want: number): void {
+    const { f } = this, S = GreatBrush.S, k = 1 - Math.exp(-dt / (down ? 0.045 : 0.09)), dx = (x - this.x) * k, dz = (z - this.z) * k, v = Math.hypot(dx, dz) || 1, go = Math.min(1, v / Math.max(dt, 0.004) / 9); this.x += dx; this.z += dz;
+    this.on += (want - this.on) * Math.min(1, dt * 9); this.lift += ((down ? 0 : want ? 0.5 : 1.5) - this.lift) * Math.min(1, dt * (down ? 26 : 9)); this.press += ((down ? 0.85 : 0) - this.press) * Math.min(1, dt * 16);
+    const l = f.lean.value, d = Math.min(1, dt * 11); l.x += (0.80 + (dx / v) * go * 0.12 - l.x) * d; l.y += (-0.74 - (dz / v) * go * 0.10 - l.y) * d; l.z += ((down ? (-dx / v) * 0.05 * go : 0) - l.z) * d; l.w += ((down ? (dz / v) * 0.05 * go : 0) - l.w) * d;
+    f.tip.value.set(this.x / S, -this.z / S, this.lift, this.press); f.opacity = this.on < 0.01 ? 0 : this.on;
+  }
+}
+
 export class Furrows {
+  private readonly brush: GreatBrush;
   /** The two new banks. 0 = not there, 1 = whole. */
   private readonly k: readonly [IUniform<number>, IUniform<number>] = [{ value: 0 }, { value: 0 }];
   readonly meshes: readonly Mesh[];
@@ -34,6 +53,7 @@ export class Furrows {
       const m = ctx.prop(g, { material: ctx.own(worldMaterial({ head: 'uniform float uK;', uniforms: { uK: this.k[i] }, vert: 'wp.y -= .42 * smoothstep(uK - .07, uK + .01, uv.x);', surface: 'if (vUv.x > uK) discard;' })), shadow: false });
       m.visible = false; return m;
     });
+    this.brush = new GreatBrush(ctx);
     // ── the way to go: a pale red stroke, and a light that runs along it
     const g = new Geo(63); for (const [i, l] of NEW.entries()) g.ribbon(l.map((p) => [p[0], Y.bank + 0.15, p[1]] as const), 0.62, { double: false, color: '#c4512d' }).paint({ shade: i ? 1 : 0 });
     const uK = { value: new Float32Array([0, 0, 0, 0]) }; this.g = { uK }; const L = this.len;
@@ -54,12 +74,12 @@ void main() { if (abs(vI - uK.x) > .5) discard; float L = vI > .5 ? ${L[1].toFix
    */
   async draw(h: { move: (n: number, k: number, speed: number) => void; begun?: (n: number) => void; done?: (n: number) => void | Promise<void> }): Promise<void> {
     const { ctx } = this, app = ctx.app, unlock = app.input.lock('write'), c = app.canvas, F = this.g.uK.value;
-    let down = false, auto = game.prefs.brush === 'skip', rush = false, px = -1, py = -1;
-    const at = (e: PointerEvent): void => { const r = c.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; };
-    const press = (e: PointerEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (e.button > 0) return; at(e); down = true; }, move = (e: PointerEvent): void => { e.stopImmediatePropagation(); if (down) at(e); }, up = (e: PointerEvent): void => { e.stopImmediatePropagation(); down = false; };
+    let down = false, auto = game.prefs.brush === 'skip', rush = false, px = -1, py = -1; const tip = { x: 0, z: 0, yaw: 0 }, old = c.style.cursor; this.at(0, 0, tip); this.brush.at(tip.x + 2.4, tip.z + 1.6); let shown = 1; const paint = ctx.onUpdate((dt) => { if (c.style.cursor !== 'none' && shown) c.style.cursor = 'none'; this.brush.update(dt, tip.x, tip.z, down || auto || rush, shown); });
+    const at = (e: PointerEvent): void => { const r = c.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; if (this.ground(px, py)) { tip.x = o3.x; tip.z = o3.z; } };
+    const press = (e: PointerEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (e.button > 0) return; at(e); down = true; }, move = (e: PointerEvent): void => { e.stopImmediatePropagation(); if (!auto && !rush) at(e); }, up = (e: PointerEvent): void => { e.stopImmediatePropagation(); down = false; };
     const key = (e: KeyboardEvent): void => { const w = e.key === ' ' || e.key === 'Enter', x = e.key === 'Escape'; if (!w && !x) return; e.preventDefault(); e.stopImmediatePropagation(); if (x) { if (e.type === 'keydown') rush = true; } else auto = e.type === 'keydown' || game.prefs.brush === 'skip'; };
     const o = { capture: true, passive: false }, on = (f: 'addEventListener' | 'removeEventListener'): void => { c[f]('pointerdown', press as EventListener, o); c[f]('pointermove', move as EventListener, o); c[f]('pointerup', up as EventListener, o); c[f]('pointercancel', up as EventListener, o); window[f]('keydown', key as EventListener, o); window[f]('keyup', key as EventListener, o); /* o, not true: Node forgets to take a listener off again otherwise (tools/dry.mjs) */ };
-    on('addEventListener'); let over = false; const end = (): void => { if (over) return; over = true; on('removeEventListener'); unlock(); this.guide.visible = false; audio.brush(0); }; ctx.own({ dispose: end });
+    on('addEventListener'); let over = false; const end = (): void => { if (over) return; over = true; on('removeEventListener'); unlock(); this.guide.visible = false; audio.brush(0); c.style.cursor = old; shown = 0; ctx.after(0.6, paint); }; ctx.own({ dispose: end });
     try {
       for (let n = 0; n < 2; n++) {
         let k = 0, v = 0, idle = 0, sound = 0; const L = this.len[n], u = this.k[n], m = this.meshes[n]; u.value = 0; m.visible = true; F[0] = n; F[1] = 0; this.guide.visible = true; h.begun?.(n); h.move(n, 0, 0);
@@ -68,6 +88,7 @@ void main() { if (abs(vI - uK.x) > .5) discard; float L = vI > .5 ? ${L[1].toFix
           let goal = k; if (auto || rush) goal = 1; else if (down) { const t = this.under(n, px, py); if (t > k - 0.12) goal = Math.max(k, t); }
           idle = goal > k ? 0 : idle + dt; const far = (goal - k) * L, want = rush ? 40 : Math.min(auto ? 6.5 : 11, far * 9); v += (want - v) * Math.min(1, dt * (want > v ? 7 : 12));
           k = Math.min(1, k + (v * dt) / L); if (k > 0.94 && (down || auto || rush || idle > 0.3)) k = Math.min(1, k + dt * 0.5);
+          if (auto || rush) this.at(n, k, tip);
           u.value = k * 1.0001; F[1] = k; F[2] += ((idle > 0.25 || k < 0.01 ? 1 : 0.55) - F[2]) * Math.min(1, dt * 6); h.move(n, k, v);
           audio.brush(Math.min(1, v / 9), (px / Math.max(1, app.width) - 0.5) * 0.6); sound -= v * dt; if (sound < 0 && v > 0.6) { sound = 1.1; audio.sfx('dig', { gain: 0.32, pitch: -3 + (k * 10) % 5 }); }
         });
@@ -75,9 +96,11 @@ void main() { if (abs(vI - uK.x) > .5) discard; float L = vI > .5 ? ${L[1].toFix
       }
     } finally { end(); }
   }
+  /** What the pointer is over, down there: o3. */
+  private ground(x: number, y: number): boolean { this.ctx.cam.ray(x, y, o3, d3); if (d3.y > -0.05) return false; o3.addScaledVector(d3, (Y.bank - o3.y) / d3.y); return true; }
   /** The place on stroke n nearest to the pointer, or -1 when it is nowhere near. */
   private under(n: number, x: number, y: number): number {
-    if (x < 0) return -1; this.ctx.cam.ray(x, y, o3, d3); if (d3.y > -0.05) return -1; const t = (Y.bank - o3.y) / d3.y, gx = o3.x + d3.x * t, gz = o3.z + d3.z * t, l = this.line[n]; let best = 1e9, at = -1;
+    if (x < 0 || !this.ground(x, y)) return -1; const gx = o3.x, gz = o3.z, l = this.line[n]; let best = 1e9, at = -1;
     for (let i = 0; i + 1 < l.length; i++) { const a = l[i], b = l[i + 1], ux = b[0] - a[0], uz = b[1] - a[1], q = clamp(((gx - a[0]) * ux + (gz - a[1]) * uz) / (ux * ux + uz * uz), 0, 1), e = (gx - a[0] - ux * q) ** 2 + (gz - a[1] - uz * q) ** 2; if (e < best) { best = e; at = (i + q) / (l.length - 1); } }
     return best < 3.2 * 3.2 ? at : -1;
   }

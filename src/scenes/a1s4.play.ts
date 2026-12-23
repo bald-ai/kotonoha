@@ -260,7 +260,7 @@ export class Play {
     g.hint({ id: 'man', open: () => is.ploughed && !g.has('男') && g.has('田') && g.has('力'), look: () => ({ at: { pos: v.kite.pos }, thing: 'sign on the kite' }), think: () => ({ a: [CROSS[0], 0.5, CROSS[1]], aName: 'field', b: [-0.6, 0.5, 5.2], bName: 'thick rope' }), sign: () => '男', show: () => { game.join(['田', '力']); }, about: { verb: 'join', needs: '田 力', kanji: 'the field above, the rope below: 男', funny: 'the kite tries to look over its own edge' } });
     g.onJoin((c) => { if (c !== '男') return false; v.kite.nod(); this.cast.up(); return true; });
   }
-  private brushing = false;
+  private brushing = false; private drawn = 0;
   /** She is a very small person with a plough, and the pointer is a very big brush. */
   async plough(): Promise<void> {
     if (this.show) return; const { ctx, g, v } = this, her = this.her, f = v.father, spot = { x: 0, z: 0, yaw: 0 }, nav = her.nav;
@@ -268,9 +268,10 @@ export class Play {
     try {
       this.cast.quiet(true); harness(her, true, { x: -0.9, z: 0 }); her.settle('plough'); audio.sfx('creak', { gain: 0.5 }); audio.sfx('whoosh', { gain: 0.5, delay: 0.3 });
       const up = ctx.cam.play(SHOTS.kite, 2.6); await ctx.wait(1.35); v.through.show(true); v.kite.hidden = true; her.nav = null; v.furrow(0, 0, 0, spot); f.settle('stuck'); f.lookAt(her); await up; g.saw('田', 'above'); unlock();
+      g.nudge('nud.write', { draw: 'hold', at: [CROSS[0], 0.4, CROSS[1] + 4.2], until: () => this.drawn > 0.25 || !this.brushing, after: 2.5 });
       await v.furrows.draw({
         move: (n, k, speed) => {
-          v.furrow(n, k, speed, spot); const d = Math.hypot(spot.x - CROSS[0], spot.z - CROSS[1]), near = !plopped && n === 0 && Math.hypot(her.pos.x - CROSS[0], her.pos.z - CROSS[1]) + d < 4.6;
+          this.drawn = n + k; v.furrow(n, k, speed, spot); const d = Math.hypot(spot.x - CROSS[0], spot.z - CROSS[1]), near = !plopped && n === 0 && Math.hypot(her.pos.x - CROSS[0], her.pos.z - CROSS[1]) + d < 4.6;
           // down goes his head, over goes the plough, up comes his head with a parting
           if (n === 0) f.deep += ((near ? 1.62 : 0.98) - f.deep) * 0.25;
           if (n === 1 && !plopped && spot.x > CROSS[0] - 1.7) { plopped = true; this.plop(); }
@@ -409,7 +410,7 @@ export class Play {
         await ctx.tween(2.1, (k) => { tub.position.set(lerp(A[0], B[0], k), v.tubY, lerp(A[2], B[2], k)); mother.yaw = tub.rotation.y = lerp(FACE, NEAR, k); }); audio.hush(1, 0.4);
         audio.sfx('tub', { gain: 0.6 }); v.rock = 0.7; child.grip = 0.3; child.hop(0.22); void ctx.tween(0.32, (k) => { child.pos.x = lerp(AT.arms[0], B[0] + 0.66, k); child.pos.z = lerp(AT.arms[2], B[2] + 0.50, k); child.yaw = lerp(OPEN, -1.75, k); }).then(() => v.embrace()); mother.lookAt(null); mother.settle('hug');
         v.mist([mid[0], mid[1], mid[2] - 0.4], 2.9, 5.2); const sign = await ink.fuse(ctx, { parts: ['女', '子'], result: '好', place: { position: mid, size: 2.0 }, contact: () => { audio.cue('dear'); audio.sfx('flood'); void ctx.mood.to(GOLD, 5); void ctx.name('好', [mid[0], 0.8, mid[2]], { seconds: 4.6, reach: 80 }); fx.petals([mid[0], 2.2, mid[2]], { n: 14, color: '#f3c46a' }); } });
-        g.confirm('好', 'arms', { at: [mid[0], mid[1] - 0.2, mid[2]] }); await ctx.wait(0.7); g.keep('dear', 'Two metres. And then none.'); await ctx.wait(0.2); void ctx.cam.play('main', 4.4); await ctx.wait(3.4); sign.remove();
+        g.confirm('好', 'arms', { quiet: true }); game.ui.label({ at: [mid[0] + 1.7, mid[1] + 0.1, mid[2]], kanji: '好', meaning: game.lookup('好')?.meaning ?? 'to like', seconds: 4.5 }); await ctx.wait(0.7); g.keep('dear', 'Two metres. And then none.'); await ctx.wait(0.2); void ctx.cam.play('main', 4.4); await ctx.wait(3.4); sign.remove();
       }, { skip: true });
       g.confirm('好', 'arms', { quiet: true }); if (!ctx.named('好')) ctx.reveal.set(ctx.ch('好'), 1); this.fact('dear'); v.apply(this.state()); this.goals(); this.score();
     } finally { this.show--; }
