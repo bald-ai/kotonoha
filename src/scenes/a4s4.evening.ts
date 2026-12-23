@@ -87,7 +87,7 @@ export class LastEvening {
     for (const c of [GLOW, GLOW + 1]) ctx.reveal.set(c, 0); ctx.light([(HER[0] + REACH + HER[0]) / 2 + 0.16, 0.42, HER[2]], { r: 0.62, color: '#ffb469', word: GLOW }); ctx.light([SPOT[0], 0.22, SPOT[2]], { r: 0.85, color: '#ffdcb0', word: GLOW + 1 });
     f.three.all((e) => { (e as unknown as { clips: Record<string, Clip<Elder>> }).clips.there ??= this.there(); });
     ctx.onUpdate((dt) => this.update(dt));
-    ctx.app.report('evening', () => ({ phase: last.phase, now: this.now, at: this.touch?.where ?? null, calm: +this.quiet.toFixed(2), fox: +(this.fox.pos.x - HER[0] - REACH).toFixed(2) }));
+    ctx.app.report('evening', () => ({ phase: last.phase, now: this.now, her: this.her.visible, at: this.touch?.where ?? null, calm: +this.quiet.toFixed(2), fox: +(this.fox.pos.x - HER[0] - REACH).toFixed(2) }));
   }
 
   // ───────────────────────────────────────── small things of this evening
@@ -147,7 +147,7 @@ export class LastEvening {
 
   // ───────────────────────────────────────── the run
   async run(): Promise<void> {
-    const { ctx } = this; this.over = new Overlay(ctx); this.touch = new Touch(ctx); ctx.app.input.lock('cutscene'); this.fox.wag = 0; this.fox.ink = 0;
+    const { ctx } = this; this.over = new Overlay(ctx); this.touch = new Touch(ctx); ctx.app.input.lock('cutscene'); this.her.visible = true; this.fox.wag = 0; this.fox.ink = 0;
     const steps: Partial<Record<Phase, () => Promise<Phase | null>>> = { word: () => this.word(), ask: () => this.ask(), open: () => this.open(), doubt: () => this.doubt(), deliver1: () => this.deliver(1), deliver2: () => this.deliver(2), deliver3: () => this.deliver(3), still: () => this.still(), alive: () => this.alive() };
     for (;;) { const s = steps[last.phase]; if (!s) return; const next = await s(); if (ctx.gone || !next) return; last.phase = next; }
   }

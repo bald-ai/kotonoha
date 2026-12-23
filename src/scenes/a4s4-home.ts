@@ -70,7 +70,7 @@ class Home {
 
   // ───────────────────────────────────────── coming home
   async run(): Promise<void> {
-    const { ctx } = this; ctx.player.visible = false; here(ctx, 'a4s4-home', 'home'); ctx.app.input.lock('cutscene');
+    const { ctx } = this; ctx.player.visible = false; ctx.own({ dispose: () => { ctx.player.visible = true; } }); here(ctx, 'a4s4-home', 'home'); ctx.app.input.lock('cutscene');
     if (last.phase !== 'window') { this.settle(); return; }
     this.now = 'window'; this.p.sleeper.visible = false; this.p.fox.visible = false; ctx.cam.cut(this.frame(0));
     await ctx.opened; await this.back(); await this.lies(); game.finished(); last.d.times = Math.max(1, last.d.times); last.phase = 'home'; await this.credits(); this.now = 'quiet'; audio.scene('home');

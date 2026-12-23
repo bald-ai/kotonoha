@@ -15,6 +15,7 @@ export async function play(b, { until = ['a4s4-home'], max = 500, idle = false, 
       if (reload && n > 1 && !held && !pressed.has(key)) { // once at every moment: she may have to see the last one again
         pressed.add(key); await b.reopen(); await b.enter(); await b.step(0.5); const q = await b.st(); seen = `${q.scene}:${now(q).now}`; say?.(`   again: ${seen}`); }
     }
+    if (s.scene === 'a4s4' && s.evening?.now && s.evening.her === false) throw new Stuck(`a4s4 at ${t.toFixed(1)} s, ${seen}: she is not to be seen`);
     const bad = errors(b); if (bad.length) throw new Stuck(`a4s4 at ${t.toFixed(1)} s, ${seen}: ${bad.slice(0, 3).join(' | ')}`);
     if (list.includes(s.scene) || list.includes(e.now)) { if (held) await let_go(); return n; }
     if (e.now === 'hand' && !idle) { if (!held && since > 1.8) { await hold(); held = true; } } else if (held) { await let_go(); held = false; }

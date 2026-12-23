@@ -69,7 +69,7 @@ export default defineScene({
     ctx.expose('__letter', sets.get(ctx));
   },
   async start(ctx) {
-    ctx.player.visible = false; if (last.d.times > 0 && (last.phase === 'home' || last.phase === 'window')) { last.d.again = true; last.words = 0; last.phase = 'envelope'; }
+    ctx.player.visible = false; ctx.own({ dispose: () => { ctx.player.visible = true; } }); if (last.d.times > 0 && (last.phase === 'home' || last.phase === 'window')) { last.d.again = true; last.words = 0; last.phase = 'envelope'; }
     here(ctx, 'a4s4-letter', 'envelope');
     await new Reading(ctx, sets.get(ctx)!).run();
   },
@@ -264,14 +264,14 @@ class Reading {
 
   // ───────────────────────────────────────── after it
   private async walk(): Promise<void> {
-    const { ctx } = this, { page, hands } = this.s; this.over.caption(null); audio.cue('whole'); page.light(null, 0);
+    const { ctx } = this, { page, hands } = this.s; this.over.caption(null); this.r.quiet(true); audio.cue('whole'); page.light(null, 0);
     await ctx.tween(5.2, (k) => { page.walk(-1 + k * (page.layout.flap + 2), Math.min(1, k * 8) * Math.min(1, (1 - k) * 8)); }, ease.linear); page.walk(-99, 0);
     // she laughs
     if (!this.calm) await ctx.tween(1.5, (k) => { hands.laugh = Math.sin(k * Math.PI); }, ease.linear); hands.laugh = 0;
     void ctx;
   }
   private async back(): Promise<void> {
-    const { ctx, r } = this, { page, hands } = this.s, f = page.layout.foot;
+    const { ctx, r } = this, { page, hands } = this.s, f = page.layout.foot; r.quiet(true);          // nothing lies over the blossom
     if (page.name < 0.5) { // her thumb moves, and there is his name
       await ctx.tween(0.5, (k) => hands.thumb(0, k)); audio.sfx('page'); audio.read('from'); await ctx.tween(0.9, (k) => { page.name = k; }, ease.inOut); await ctx.tween(0.4, (k) => { hands.thumb(0, 1 - k); hands.aside = k; });
       this.over.caption(f.english.length > 1 ? [f.english[0], f.english[1]] : f.english[0]); await ctx.wait(2.4);
