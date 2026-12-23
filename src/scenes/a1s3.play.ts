@@ -98,7 +98,7 @@ export class Play {
     const { ctx, g, v } = this, named = ctx.named('火山'), calm = ctx.named('休火山');
     v.apply({ rest: is.rest, named, calm, t: [is.t1, is.t2, is.t3], wood: is.mori });
     if (!is.mori) ctx.reveal.set(0, is.rest ? this.daylight : 0);
-    if (is.mori) { v.wood.front = this.up; v.lift.y = this.up ? Y.top : Y.terrace; this.evening(0); }
+    if (is.mori) { this.stepped = true; v.wood.front = this.up; v.lift.y = this.up ? Y.top : Y.terrace; this.evening(0); }
     this.floors();
     if (!is.rest) { v.guard.settle(is.woke ? 'cross' : 'doze'); if (!is.woke) this.dozing(true); }
     this.goals(); this.score(); this.look(7);
