@@ -80,12 +80,13 @@ class Tag implements Target {
   readonly purpose = 'hang' as const;
   readonly sheet: Sheet;
   readonly size: number;
+  readonly r: number;
   readonly cord: number;
   readonly stand?: V2;
   readonly only?: readonly string[];
   given = false;
   constructor(readonly owner: TagSet, readonly def: TagDef, readonly index: number) {
-    this.id = `tag:${owner.def.id}/${def.id}`; this.size = def.size ?? SIZE; this.cord = def.cord ?? CORD;
+    this.id = `tag:${owner.def.id}/${def.id}`; this.size = def.size ?? SIZE; this.r = Math.max(0.55, this.size * 0.6); this.cord = def.cord ?? CORD;
     if (def.stand) this.stand = def.stand;
     if (owner.def.only) this.only = owner.def.only;
     this.sheet = owner.stage.sheets.add({ at: v3(whereTo(def.at, tmp)), shape: 0, size: this.size, cord: this.cord });

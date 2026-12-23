@@ -31,6 +31,7 @@ export class Slip implements Target {
   readonly pos = new Vector3();
   readonly purpose = 'hang' as const;
   readonly size: number;
+  readonly r: number;
   readonly cord: number;
   readonly stand?: V2;
   readonly only?: readonly string[];
@@ -39,7 +40,7 @@ export class Slip implements Target {
   private busy = false;
   constructor(readonly stage: Stage, readonly def: SlipDef) {
     const c = stage.ctx;
-    this.id = `slip:${def.id}`; this.key = `${c.id}/${def.id}`; this.size = def.size ?? 0.62; this.cord = def.cord ?? 0.3;
+    this.id = `slip:${def.id}`; this.key = `${c.id}/${def.id}`; this.size = def.size ?? 0.62; this.r = Math.max(0.55, this.size * 0.6); this.cord = def.cord ?? 0.3;
     if (def.stand) this.stand = def.stand;
     if (def.only) this.only = def.only;
     this.sheet = stage.sheets.add({ at: v3(whereTo(def.at, t)), shape: 0, size: this.size, cord: this.cord });
