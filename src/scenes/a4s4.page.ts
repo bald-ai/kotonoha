@@ -82,7 +82,7 @@ in vec2 vS; in vec3 vN; in vec4 vWp;
 uniform vec4 uPg; uniform vec4 uBend; uniform vec4 uBend2;
 uniform vec4 uGlow; uniform vec4 uGlowK;      // the reading light: middle, half size · strength, colour warmth, seal of light over the whole page (x of the walking light), its strength
 uniform vec3 uSkyL; uniform vec4 uLampP; uniform vec3 uLampC; uniform vec4 uTreeL;   // light: from the night, from the lantern (place, reach), from the leaves above
-uniform sampler2D tCrease; uniform vec2 uCrease; uniform sampler2D tNote; uniform vec4 uNote;
+uniform sampler2D tCrease; uniform vec2 uCrease;
 void main() {
   vec2 p = vS, z = uPg.xy; float e = washiEdge(p, z); if (e < .10) discard;
   vec3 W = vWp.xyz, N = normalize(vN); bool back = dot(N, normalize(uEye - W)) < 0.; if (back) N = -N;
@@ -94,13 +94,12 @@ void main() {
   float open = 1. - shut; { float w = fwidth(p.x) + .012, c0 = abs(d), c1 = abs(d - uPg.w), c2 = abs(d - 2. * uPg.w); float k = max(max(smoothstep(w, 0., c0), smoothstep(w, 0., c1)), smoothstep(w, 0., c2)); C *= 1. - .13 * k * open; C *= 1. - .05 * open * (smoothstep(1.4, 0., c0) + smoothstep(1.4, 0., c1) + smoothstep(1.4, 0., c2)); }
   // folds it remembers
   if (uCrease.x > 0.) { vec2 cr = texture(tCrease, vec2(1. - p.x / z.x, 1. - p.y / z.y)).rg - .5; C *= 1. + uCrease.x * (cr.x * .55 + (back ? -1. : 1.) * cr.y * .16); }
-  if (uNote.x > 0. && back) { vec2 u = vec2(p.x / z.x, 1. - p.y / z.y); vec4 t = texture(tNote, u); C = mix(C, t.rgb / max(t.a, .001), t.a * uNote.x); }
   // light
   vec3 L = uLampP.xyz - W; float r = length(L); L /= r; float nl = .42 + .58 * max(dot(N, L), 0.), at = 1. / (1. + pow(r / uLampP.w, 2.));
   float up = smoothstep(z.y, 0., p.y);
   vec3 light = uSkyL * (.80 + .35 * up) + uLampC * nl * at + uTreeL.rgb * uTreeL.a * (.25 + .75 * up * up);
-  vec2 g = (p - uGlow.xy) / (uGlow.zw + 1.15); float gl = exp(-pow(dot(g, g), 1.4) * 1.1) * uGlowK.x; light += vec3(.34, .24, .09) * gl;
-  float wk = exp(-pow((p.x - uGlowK.z) / 1.6, 2.)) * uGlowK.w; light += vec3(.32, .25, .12) * wk;
+  vec2 g = (p - uGlow.xy) / (uGlow.zw + 1.15); float gl = exp(-pow(dot(g, g), 1.4) * 1.1) * uGlowK.x; light += vec3(.17, .11, .03) * gl;
+  float wk = exp(-pow((p.x - uGlowK.z) / 1.6, 2.)) * uGlowK.w; light += vec3(.17, .12, .04) * wk;
   C *= light; C *= 1. - line;
   float dep = vWp.w; oA = vec4(C, .06 + line * .3); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz;
   oB = vec4(iz, 200., 900., floor(sat(.42) * 31. + .5) + min(sl * 12., .96));
@@ -117,19 +116,26 @@ const INK_FRAG = /* glsl */ `
 precision highp float; precision highp int;
 in vec2 vS; in vec3 vN; in vec3 vWp; out vec4 o;
 uniform vec4 uPg; uniform vec4 uBend; uniform vec3 uEye; uniform float uTime; uniform sampler2D tPage; uniform sampler2D tCell; uniform vec2 uCells;
-uniform vec4 uWhen[19]; uniform vec4 uTint[4]; uniform vec4 uPen; uniform vec4 uFade2; uniform vec4 uGlow; uniform vec4 uGlowK; uniform float uDim;
+uniform vec4 uWhen[19]; uniform vec4 uTint[4]; uniform vec4 uPen; uniform vec4 uFade2; uniform vec4 uGlow; uniform vec4 uGlowK; uniform float uDim; uniform sampler2D tNote; uniform float uNote; uniform vec4 uPart;
 uniform highp sampler2D tDepth; uniform vec2 uUse, uScreen; uniform float uFade; uniform mat4 projectionMatrix;
 ${NOISE}
 ${INK_READ}
 float metres(float z) { return projectionMatrix[3][2] / (z * 2.0 - 1.0 + projectionMatrix[2][2]); }
 void main() {
-  if (dot(vN, uEye - vWp) < 0.) discard;
+  if (dot(vN, uEye - vWp) < 0.) {                                                  // the back: his own words
+    if (uNote <= 0. || metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).r) < metres(gl_FragCoord.z) - .12) discard;
+    vec4 t = texture(tNote, vec2(vS.x / uPg.x, 1. - vS.y / uPg.y), -.6); if (t.a < .01) discard; o = t * uNote * uFade * uFade2.x; return;
+  }
   { float b = vS.x - uPg.z - uPg.w; if (b > 0. && uPg.w * cos(uBend.x) + b < 0.) discard; }   // still under the other half of the pleat
   if (metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).r) < metres(gl_FragCoord.z) - .12) discard;
-  vec2 u = vec2(1. - vS.x / uPg.x, 1. - vS.y / uPg.y);
+  vec2 S = vS; float px = max(length(dFdx(vS)), length(dFdy(vS)));
+  if (uPart.w > 0.) {                                                               // two halves of a word, on their way to each other
+    vec2 a = vec2(-.62, -.10) * uPart.z, b = vec2(.58, .12) * uPart.z; vec4 ca = texelFetch(tCell, ivec2((vS - a) * ${CELL}.), 0) * 255., cb = texelFetch(tCell, ivec2((vS - b) * ${CELL}.), 0) * 255., c0 = texelFetch(tCell, ivec2(vS * ${CELL}.), 0) * 255.;
+    if (abs(ca.r - uPart.x) < .5 && abs(ca.b - uPart.y) < .5) S = vS - a; else if (abs(cb.r - uPart.x) < .5 && cb.b > uPart.y + .5) S = vS - b; else if (abs(c0.r - uPart.x) < .5) discard;
+  }
+  vec2 u = vec2(1. - S.x / uPg.x, 1. - S.y / uPg.y);
   vec4 g = texture(tPage, u, -.55); if (g.b < .30) discard;
-  float px = max(length(dFdx(vS)), length(dFdy(vS)));
-  vec4 c = texelFetch(tCell, ivec2(vS * ${CELL}.), 0) * 255.; int word = int(c.r + .5) - 1, hand = int(c.g + .5); float n = c.b, line = c.a;
+  vec4 c = texelFetch(tCell, ivec2(S * ${CELL}.), 0) * 255.; int word = int(c.r + .5) - 1, hand = int(c.g + .5); float n = c.b, line = c.a;
   float prog = 1.; if (uPen.x > -.5 && abs(line - uPen.x) < .5) prog = clamp(uPen.y - n, 0., 1.);
   if (word < 0 && uPen.z < 1.) prog = min(prog, clamp(uPen.z * uPen.w - n, 0., 1.));
   float near = clamp(1.6 - px * 26., 0., 1.), grain = near > 0. ? mix(.5, vnoise(vS * 90.) * .6 + vnoise(vS * 210.) * .4, near) : .5;
@@ -208,7 +214,7 @@ export class LetterPage {
   readonly at = new Object3D();
   readonly paper: Mesh; readonly lettering: Mesh;
   private readonly own: boolean;
-  private readonly bend = new Vector4(0, 0.9, 0.7, 0.05); private readonly bend2 = new Vector4(); private readonly bend3 = new Vector4(); private readonly air = new Vector4(); private airSpeed = 5;
+  private readonly bend = new Vector4(0, 0.9, 0.7, 0.05); private readonly bend2 = new Vector4(0, 0, 0, 0); private readonly bend3 = new Vector4(0, 0, 0, 0); private readonly air = new Vector4(0, 0, 0, 0); private airSpeed = 5;
   private readonly glow = new Vector4(0, 0, 0.6, 0.6); private readonly glowK = new Vector4(0, 0, -99, 0);
   private readonly pen = new Vector4(-1, 0, 1, 10); private readonly fade = new Vector4(1, 0, 0, 0);
   private readonly when = new Float32Array(76).fill(1e9);
@@ -224,12 +230,12 @@ export class LetterPage {
     this.u = {
       ...U, ...shape, ...light,
       uSkyL: { value: new Vector3(0.30, 0.34, 0.46) }, uLampP: { value: new Vector4(-4, 1, 5, 7) }, uLampC: { value: new Vector3(0.62, 0.42, 0.20) }, uTreeL: { value: new Vector4(1, 0.86, 0.58, 0) },
-      tCrease: { value: null }, uCrease: { value: new Vector2(0, 0) }, tNote: { value: null }, uNote: { value: new Vector4(0, 0, 0, 0) },
+      tCrease: { value: null }, uCrease: { value: new Vector2(0, 0) },
     };
     const geo = pageGrid(L), pipe = ctx.app.pipe, app = ctx.app;
     this.paper = new Mesh(geo, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAPER_VERT, fragmentShader: PAPER_FRAG, uniforms: this.u, side: DoubleSide, blending: NoBlending }));
     this.lettering = new Mesh(geo, fxMaterial(INK_VERT, INK_FRAG, {
-      ...shape, ...light, ...this.ink.uniforms, uEye: U.uEye, uTime: U.uTime, uWind: U.uWind, uSun: U.uSun, uFwd: U.uFwd, uWhen: { value: this.when }, uTint: { value: this.tint }, uPen: { value: this.pen }, uFade2: { value: this.fade }, uDim: { value: 1 },
+      ...shape, ...light, ...this.ink.uniforms, uEye: U.uEye, uTime: U.uTime, uWind: U.uWind, uSun: U.uSun, uFwd: U.uFwd, uWhen: { value: this.when }, uTint: { value: this.tint }, uPen: { value: this.pen }, uFade2: { value: this.fade }, uDim: { value: 1 }, tNote: { value: null }, uNote: { value: 0 }, uPart: { value: this.halves },
       tDepth: { get value() { return pipe.depth; }, set value(_) { /* not ours */ } }, uUse: { value: pipe.use }, uScreen: { value: pipe.screen }, uFade: { get value() { return 1 - Math.min(1, app.cover * 1.6); }, set value(_) { /* not ours */ } },
     }));
     for (const m of [this.paper, this.lettering]) { m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.matrixWorld = this.at.matrixWorld; }
@@ -272,7 +278,13 @@ export class LetterPage {
   set dim(v: number) { (this.lettering.material as RawShaderMaterial).uniforms.uDim.value = v; }
   /** Lines of ink folds from its time as a fox. */
   creases(t: Texture | null, k = 1): void { this.u.tCrease.value = t; (this.u.uCrease.value as Vector2).set(t ? k : 0, 0); }
-  note(t: Texture | null): void { this.u.tNote.value = t; (this.u.uNote.value as Vector4).x = t ? 1 : 0; }
+  /** What is written on the back (premultiplied, as wide as the open sheet). */
+  note(t: Texture | null): void { const u = (this.lettering.material as RawShaderMaterial).uniforms; u.tNote.value = t; }
+  /** The back is only seen once she has turned the page over. */
+  set backShown(k: number) { (this.lettering.material as RawShaderMaterial).uniforms.uNote.value = k; }
+  private readonly halves = new Vector4(0, 0, 0, 0);
+  /** The first sign of a word moves away from the rest: k = 0 together, 1 apart. null = nothing moves. */
+  part(w: Word | null, k: number): void { if (w) this.halves.set(w.i + 1, this.layout.signs[w.signs[0]].n, k, 1); else this.halves.set(0, 0, 0, 0); }
   /** Where the lantern hangs (world), how far it reaches, its colour; light of the night; light from above (colour, strength). */
   lamp(at: readonly [number, number, number], reach: number, c: readonly [number, number, number]): void { (this.u.uLampP.value as Vector4).set(at[0], at[1], at[2], reach); (this.u.uLampC.value as Vector3).set(c[0], c[1], c[2]); }
   sky(r: number, g: number, b: number): void { (this.u.uSkyL.value as Vector3).set(r, g, b); }

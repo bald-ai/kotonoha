@@ -6,14 +6,15 @@
  * Everything is a number between 0 and 1. `n.go({ tree: 1 }, 3.2)` moves it there, `n.set({...})` jumps (coming back to a saved page).
  * No objects are made while it runs; a word that rises changes 32 bytes on the graphics card.
  */
-import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Vector3, Vector4, ZeroFactor, type BufferGeometry, type IUniform } from 'three';
+import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NoBlending, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Vector3, Vector4, ZeroFactor, type IUniform } from 'three';
 import { ease, type Ease } from '../core/ease';
+import { GLOBALS, PIGMENT } from '../core/look';
 import { U } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { ink } from '../ink/app';
 import { InkAtlas } from '../ink/atlas.ts';
 import { INK_READ, INK_TILE, NOISE } from '../ink/glsl.ts';
-import { rng, type V3 } from '../kit/geo';
+import { fbm2, rng, type V3 } from '../kit/geo';
 import { handOf } from './a4s4.layout';
 import { plantTree, treeGeometry, type Plan } from './a4s4.tree';
 
@@ -58,15 +59,15 @@ void main() {
   p += arc * vec3((r - .5) * 3.2 + sin(age * 2.6 + r * 40.) * .5, .8 + r, 1.6);
   float hung = smoothstep(.75, 1., k), sway = sin(uTime * (.55 + r * .5) + r * 60. + iB.x * .35) * (.05 + .10 * uAir_.x) + uAir_.y * .22;
   p.x += hung * sway * .55; p.y += hung * abs(sway) * -.10;
-  float bloom = smoothstep(iD.z * .55 + r * .12, iD.z * .55 + r * .12 + .30, uN2.x), n = iD.w, L = (n < .5 ? 1.15 : n < 1.5 ? 1.02 : .62 + .50 * n) * iB.w, Wd = (n < 1.5 ? .74 : .70) * iB.w;
+  float bloom = smoothstep(iD.z * .55 + r * .12, iD.z * .55 + r * .12 + .30, uN2.x), n = iD.w, L = (n < .5 ? 1.15 : n < 1.5 ? 1.02 : n < 2.5 ? 1.46 : .62 + .385 * n) * iB.w, Wd = (n < 1.5 ? .76 : n < 2.5 ? .70 : .62) * iB.w;
   float size = max(L, Wd), a = (1. - hung) * (sin(age * 3.1 + r * 9.) * 1.1 * (1. - k)) + hung * sway * 1.6 + (r - .5) * .50 * hung, grow = smoothstep(0., .16, k) * mix(.55, 1., smoothstep(.0, .8, k));
   float pop = 1. + .35 * exp(-pow((age - 1.9 - r * .9) * 3.2, 2.));
   vec2 q = position * (size * .5 + .62 * iB.w) * mix(1., 1.12, bloom); vQ = q;
   float ca = cos(a), sa = sin(a); vec2 o = vec2(q.x * ca - (q.y - size * .5) * sa, q.x * sa + (q.y - size * .5) * ca) + vec2(0., size * .5);
   vec4 v = viewMatrix * vec4(p, 1.); v.xy += o * grow; gl_Position = projectionMatrix * v;
   // branch by branch: the feast runs along the brush
-  float lit = smoothstep(iD.z * .8 + r * .06, iD.z * .8 + r * .06 + .10, uN1.w), tw = .86 + .14 * sin(uTime * (1.3 + r * 2.) + r * 50.);
-  vC = iC; vL = vec4(L, Wd, n, iB.w); vM = vec4((.62 + .55 * lit + .8 * exp(-pow((age - 2.2) * 1.3, 2.)) + .6 * (1. - hung)) * tw * uN2.y * (1. - uAlone.x), bloom, r, lit);
+  float lit = smoothstep(iD.z * .8 + r * .06, iD.z * .8 + r * .06 + .10, uN1.w), tw = .94 + .06 * sin(uTime * (1.1 + r * 1.6) + r * 50.);
+  vC = iC; vL = vec4(L, Wd, n, iB.w); vM = vec4((1.0 + .26 * lit + .45 * exp(-pow((age - 2.2) * 1.3, 2.)) + .45 * (1. - hung)) * tw * uN2.y * (1. - uAlone.x), bloom, r, lit);
   vT = iD.x < 1.5 ? vec3(1., .50, .36) : iD.x < 2.5 ? vec3(.46, .74, 1.) : vec3(1., .73, .28);
 }`;
 const LEAF_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + NOISE + INK_READ + INK_TILE + /* glsl */ `
@@ -83,15 +84,15 @@ void main() {
     d = mix(d, (q - pt) * R * .8, smoothstep(0., .8, fl));
   }
   float in_ = smoothstep(px, -px, d);
-  glow = exp(-max(d, 0.) / (.13 * S)) * .55 + exp(-max(d, 0.) / (.32 * S)) * .30; glow *= smoothstep(.62 * S, .30 * S, max(d, 0.));
+  glow = exp(-max(d, 0.) / (.09 * S)) * .30 + exp(-max(d, 0.) / (.30 * S)) * (.20 + .08 * vM.w); glow *= smoothstep(.62 * S, .30 * S, max(d, 0.));
   float vein = smoothstep(px * 1.4, 0., abs(p.x + .02 * sin(p.y * 9.))) * .22, f = texture(uPaperT, p * .35 + vM.z).g;
-  C = mix(vec3(1., .955, .86), T, .34) * (.80 + .26 * smoothstep(W * .5, 0., abs(p.x)) + f * .16 - vein * (1. - fl));
+  C = mix(vec3(1., .945, .82), T, .16 + .34 * smoothstep(.10, .52, abs(p.x) / W + .10 * abs(p.y) / L)) * (.90 + .16 * smoothstep(W * .5, 0., abs(p.x)) + f * .12 - vein * .7 * (1. - fl));
   if (fl > 0.) { float r = length(p) / (.6 * S); vec3 F = mix(vec3(1., .80, .84), vec3(1., .985, .96), smoothstep(.12, .62, r)); F = mix(F, vec3(1., .82, .46), smoothstep(.20, .12, r)); C = mix(C, F * 1.06, smoothstep(.1, .8, fl)); T = mix(T, vec3(1., .86, .80), fl); }
   // the word it carries
   float n = vL.z; if (n > .5 && fl < .95) {
-    float gs = (n < 1.5 ? .56 : .46) * S, st = gs * .98, i = floor((n * st * .5 - p.y) / st);
+    float gs = (n < 1.5 ? .58 : n < 2.5 ? .46 : .385) * S, st = gs * .98, i = floor((n * st * .5 - p.y) / st);
     if (i >= 0. && i < n) { float slot = i < .5 ? vC.x : i < 1.5 ? vC.y : i < 2.5 ? vC.z : vC.w; vec2 b = vec2(p.x / gs + .5, fract((n * st * .5 - p.y) / st) * (st / gs) + (1. - st / gs) * .5);
-      vec4 g = texture(tInk, inkUv(b, slot), -.7); float bx = px / gs; Ink k = readInk(g, bx, 1., .5, .0); C = mix(C, vT * vec3(.30, .26, .24) * vec3(.9, .8, .85), k.cover * smoothstep(.02, .5, k.load) * .92 * (1. - fl)); }
+      vec4 g = texture(tInk, inkUv(b, slot), -.7); float bx = px / gs; Ink k = readInk(g, bx, 1., .5, .0); C = mix(C, mix(vec3(.16, .10, .13), vT * vec3(.34, .22, .20), .55), k.cover * smoothstep(.02, .5, k.load) * .92 * (1. - fl)); }
   }
   a = in_ * .94; vec3 col = C * a * min(on, 1.25) + T * glow * (1. - in_) * on * .85 + T * in_ * max(on - 1., 0.) * .25;
   o = vec4(col, a * min(1., on * 1.4)) * uFade; if (o.a < .002 && dot(o.rgb, vec3(1.)) < .004) discard;
@@ -100,27 +101,28 @@ void main() {
 // ───────────────────────────────────────── brush strokes of gold ink
 const BRUSH_VERT = HEAD + /* glsl */ `
 in vec3 position; in vec2 aSide; in float aT; in vec4 aUv; in vec4 iP; in vec4 iQ;   // iP: place, size · iQ: mirrored, when it starts, how bright, which growth (0 own, 1 grove, 2 wood)
-uniform vec4 uN0; uniform vec4 uN1; uniform vec4 uAir_; out vec4 vU; out float vT; flat out vec4 vI; out float vGo;
+uniform vec4 uN0; uniform vec4 uN1; uniform vec4 uAir_; uniform float uWide; out vec4 vU; out float vT; flat out vec4 vI; out float vGo;
 void main() {
   float g = iQ.w < .5 ? uN1.x : iQ.w < 1.5 ? uN1.y : uN1.z, go = clamp((g - iQ.y) / max(1. - iQ.y, .01), 0., 1.) * 1.06;
   vec3 p = position; vec2 s = aSide; if (iQ.x < 0.) { p.x = -p.x; s.x = -s.x; }
   float thin = smoothstep(.5, .06, aUv.z); p.x += thin * sin(uTime * .7 + p.x * .35 + p.y * .2) * .05 * (.4 + uAir_.x);
-  float swell = 1. + .22 * exp(-pow((aT - go) * 26., 2.)); p.xy += s * swell;
+  float swell = (1. + .22 * exp(-pow((aT - go) * 26., 2.))) * uWide; p.xy += s * swell;
   vU = aUv; vT = aT; vI = iQ; vGo = go; gl_Position = go <= 0. ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p * iP.w + iP.xyz, 1.);
 }`;
 const BRUSH_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + /* glsl */ `
-in vec4 vU; in float vT; flat in vec4 vI; in float vGo; out vec4 o; uniform sampler2D uPaperT; uniform sampler2D uNoise; uniform vec4 uN2; uniform vec4 uN1;
+in vec4 vU; in float vT; flat in vec4 vI; in float vGo; out vec4 o; uniform sampler2D uPaperT; uniform sampler2D uNoise; uniform vec4 uN2; uniform vec4 uN1; uniform float uWide;
 void main() {
   float d = vGo - vT; if (d < 0. || behind()) discard;
-  float w = vU.z, across = vU.y, along = vU.x, far = step(.5, vI.w);
+  float w = vU.z, across = vU.y * uWide, along = vU.x, far = step(.5, vI.w);
   vec4 h = texture(uPaperT, vec2(along * .045, across * min(w, 1.6) * .16 + vI.y * 3.)), n = texture(uNoise, vec2(along * .11, across * .10 + vI.y));
   float dry = vU.w * (.55 + .75 * n.r) + smoothstep(.70, 1., abs(across)) * .30, hair = smoothstep(dry - .20, dry + .16, h.a * .72 + n.g * .30);
   float edge = 1. - smoothstep(.74, 1., abs(across) + (n.g - .5) * .34), pool = exp(-pow((abs(across) - .80) * 7., 2.)) * .5;
   float a = edge * mix(1., hair, smoothstep(.10, .30, w)) * (.94 - far * .10);
-  vec3 gold = mix(vec3(.60, .39, .155), vec3(1., .83, .50), clamp(h.a * .75 + n.r * .35 + pool * .5 - .10, 0., 1.));
+  vec3 gold = mix(vec3(.74, .50, .21), vec3(1., .87, .56), clamp(h.a * .75 + n.r * .35 + pool * .5 - .10, 0., 1.));
   float leaf = smoothstep(.70, .90, texture(uPaperT, vec2(along * .31, across * w * .4 + .3)).r) * (.55 + .45 * sin(uTime * 1.7 + along * 9.)); gold += vec3(1., .86, .58) * leaf * .38;
   gold = mix(gold, vec3(.93, .90, .86), uN2.x * .55); float wet = exp(-d * 34.) + .35 * exp(-d * 7.); vec3 c = gold * (.82 + .18 * uN1.w) + vec3(1., .88, .62) * wet * .9;
-  float k = vI.z * uN2.y * uN2.z; o = vec4(c * k, k * mix(.96, .80, far)) * a * uFade; if (o.a < .003) discard;
+  float k = vI.z * uN2.y * uN2.z, hl = exp(-max(abs(across) - .85, 0.) * 2.6) * smoothstep(uWide, uWide * .7, abs(across)) * (1. - a) * .20 * smoothstep(.04, .30, w) * (1. - far); a *= smoothstep(.0, .02, vT + far);
+  o = (vec4(c * k, k * mix(.96, .80, far)) * a + vec4(vec3(1., .76, .38) * hl * k, 0.)) * uFade; if (o.a < .003 && o.r < .004) discard;
 }`;
 
 // ───────────────────────────────────────── small lights: stars, far leaves, blossom between the leaves
@@ -153,17 +155,18 @@ const SHEET_VERT = HEAD + /* glsl */ `in vec3 position; in vec2 uv; out vec2 vUv
 const HILL_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + /* glsl */ `
 in vec2 vUv; out vec4 o; uniform sampler2D uPaperT; uniform sampler2D uNoise; uniform vec4 uN0; uniform vec4 uN2; uniform vec4 uMoon; uniform float uDot; uniform vec2 uHill;
 // three peaks, as in the sign; x -1..1
-float peak(float x, float c, float h, float w) { float d = abs(x - c) / w; return h * pow(max(0., 1. - d), 1.35) * (1. + .0 * d); }
-float ridge(float x) { float n = texture(uNoise, vec2(x * .31 + .2, .37)).r - .5, m = texture(uNoise, vec2(x * 1.1 + .7, .11)).g - .5; return .07 + max(max(peak(x, .02, .80, .62), peak(x, -.52, .47, .44)), peak(x, .57, .44, .42)) + n * .055 + m * .028; }
+float peak(float x, float c, float h, float w) { float d = abs(x - c) / w; return h * pow(max(0., 1. - d), 1.28); }
+float ridge(float x) { float n = texture(uNoise, vec2(x * .31 + .2, .37)).r - .5, m = texture(uNoise, vec2(x * 1.3 + .7, .11)).g - .5; return .05 + max(max(peak(x, .02, .80, .70), peak(x, -.54, .50, .46)), peak(x, .58, .46, .44)) + n * .050 + m * .030; }
 void main() {
   if (behind()) discard; vec2 p = vec2(vUv.x * 2. - 1., vUv.y); vec3 c = vec3(0.); float a = 0.;
-  float r = ridge(p.x), rl = ridge(p.x - .012), d = r - p.y, sl = abs(r - rl) / .012, th = .020 / sqrt(1. + sl * sl * .35), go = uN0.y * 1.12 - .06, t = p.x * .5 + .5, on = smoothstep(go, go - .03, t);
-  vec4 h = texture(uPaperT, vec2(p.x * 1.4, p.y * 2.2 + p.x)), n = texture(uNoise, p * vec2(.9, 1.3));
-  float w = th * (.65 + .8 * n.r) * (1. + 1.2 * exp(-pow((t - go) * 30., 2.))), line = smoothstep(w, w * .45, abs(d + w * .3)) * smoothstep(.12, .52, h.a + .25), body = smoothstep(0., .004, d);
-  // the slope: wiped downwards, fibre strokes on the shaded side
-  float side = smoothstep(-.02, .05, (rl - r) * 9.), cun = smoothstep(.52, .70, texture(uNoise, vec2(p.x * 3.1 + d * .9, d * .55)).g) * exp(-d * 3.6), wash = exp(-d * 3.1);
-  c += vec3(.36, .47, .72) * body * (wash * (.30 + .30 * side) + cun * .22) * on; a += body * wash * .62 * on; c += vec3(.86, .92, 1.) * line * on; a += line * on * .7;
-  float snow = body * smoothstep(.12 + .05 * n.r, .0, d) * smoothstep(.36, .52, r); c += vec3(.62, .70, .88) * snow * .5 * on;
+  float r = ridge(p.x), sl = abs(ridge(p.x + .008) - ridge(p.x - .008)) / .016, d = r - p.y, th = .017 * sqrt(1. + sl * sl * .10), go = uN0.y * 1.12 - .06, t = p.x * .5 + .5, on = smoothstep(go, go - .03, t);
+  vec4 h = texture(uPaperT, vec2(p.x * 1.2, p.y * 1.6 + p.x)), n = texture(uNoise, p * vec2(.9, 1.3) + .3);
+  float w = th * (.45 + .95 * n.r) * (1. + 1.2 * exp(-pow((t - go) * 30., 2.))), line = smoothstep(w, w * .40, abs(d + w * .2)) * smoothstep(.16, .60, h.a + .22), body = smoothstep(0., .006, d);
+  // which side of its peak: the line between light and shade wanders down from the top like a ridge
+  float cx = p.x < -.27 ? -.54 : p.x < .31 ? .02 : .58, wob = (texture(uNoise, vec2(p.y * .8 + cx, .7)).r - .5) * .34 * smoothstep(0., .4, d) + d * .10, side = smoothstep(-.05, .06, p.x - cx - wob);
+  float rib = texture(uPaperT, vec2(d * .33 + n.r * .12, (p.x - cx) / (.30 + d * 1.1) * .21 + cx)).a, cun = smoothstep(.52, .78, rib) * exp(-d * 2.6) * body, wash = exp(-d * 2.9), foot = smoothstep(.0, .30, p.y + (n.g - .5) * .16) * smoothstep(1., .78, abs(p.x) + (n.r - .5) * .16);
+  c += vec3(.30, .42, .70) * body * (wash * (.26 + .30 * side) + cun * (.16 + .16 * side)) * on; a += body * (wash * .50 + .16) * on; c += vec3(.86, .92, 1.) * line * on; a += line * on * .7;
+  float snow = body * smoothstep(.15 + .16 * (rib - .5), .02, d) * smoothstep(.36, .56, r); c += vec3(.70, .78, .95) * snow * (.62 - .30 * side) * on; c *= foot; a *= foot;
   // the river: from the high saddle down to the snow, light on the move
   { float y = p.y, top = .50, k = clamp((top - y) / (top - .02), 0., 1.), cx = .115 + .20 * k + .045 * sin(k * 8.) * k, wr = .006 + .030 * k * k, q = (p.x - cx) / wr, go2 = uN0.z * 1.1, in_ = step(y, top) * smoothstep(go2, go2 - .05, k);
     float f = texture(uNoise, vec2(q * .06 + .3, y * 1.6 + uTime * .11)).g, s = smoothstep(1., .55, abs(q) + (f - .5) * .5); c += (vec3(.55, .78, 1.) * (.55 + .8 * smoothstep(.42, .75, f)) + vec3(.6) * exp(-pow((k - go2) * 16., 2.))) * s * in_; a = max(a, s * in_ * .6); c += vec3(.20, .34, .55) * exp(-q * q * .10) * in_ * .30; }
@@ -202,6 +205,35 @@ void main() {
 const SNOW_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + /* glsl */ `
 in vec2 vP; in float vA; out vec4 o; uniform vec4 uTintS;
 void main() { float r = length(vP); if (r > 1. || vA < .01 || behind()) discard; float a = smoothstep(1., .35, r) * vA; o = vec4(uTintS.rgb * a, a) * uFade; }`;
+
+// ───────────────────────────────────────── the snow it all stands on: painted, not lit; the trees lay their light on it
+const GROUND_VERT = GLOBALS + /* glsl */ `
+in vec3 position; in vec2 uv; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; out vec3 vW; out float vDep; out vec2 vG;
+void main() { vW = position; vG = uv; vDep = dot(position - uEye, uFwd); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
+const GROUND_FRAG = GLOBALS + PIGMENT + /* glsl */ `
+in vec3 vW; in float vDep; in vec2 vG; uniform vec4 uPool[10]; uniform vec4 uN0; uniform vec4 uN1; uniform vec4 uN2; uniform vec4 uMoon;
+void main() {
+  vec4 n = texture(uNoise, vW.xz * vec2(.021, .034)), m = texture(uNoise, vW.xz * vec2(.075, .13)), g = texture(uPaperT, vW.xz * .13);
+  float far = smoothstep(-8., -78., vW.z + (n.r - .5) * 26.), fold = vG.x;
+  vec3 C = mix(vec3(.125, .175, .345), vec3(.33, .43, .68), far * .85 + (n.g - .5) * .16); C *= 1. + (fold - .5) * .55 + (m.r - .5) * .16;
+  C += vec3(.10, .13, .19) * smoothstep(.56, .72, m.g + (fold - .5) * .3) * (.4 + .6 * far);
+  vec3 L = vec3(0.); for (int i = 0; i < 10; i++) { vec4 p = uPool[i]; if (p.w <= 0.) continue; vec2 d = (vW.xz - p.xy) * vec2(1., .75); float q = dot(d, d) / (p.z * p.z); L += p.w / (1. + q * 2.2 + q * q * 1.6); }
+  vec3 warm = mix(vec3(1., .66, .30), vec3(1., .90, .84), uN2.x); C += warm * L * (.30 + .16 * (m.r - .5) + .14 * (fold - .5)) * (.75 + .5 * m.g);
+  C += vec3(.42, .50, .66) * uMoon.x * exp(-pow((vW.x - 13. - vW.z * -.09) / (5. + far * 9.), 2.)) * (.10 + .30 * smoothstep(.45, .75, m.r));
+  C += step(.965, g.r) * smoothstep(.5, .9, m.b) * (.25 + .75 * dot(L, vec3(.33))) * .8;
+  C *= uN2.y * .75 + .25; float dep = vDep; oA = vec4(C, .04 + .10 * (1. - fold)); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oB = vec4(iz, 40., 900., floor(.30 * .5 * 31. + .5) + min(sl * 12., .96));
+}`;
+/** Height of the snow under the trees. */
+export const snowAt = (x: number, z: number): number => { const k = Math.min(1, Math.max(0, (-z - 12) / 66)); return -8.9 + 4.6 * k * k * (3 - 2 * k) * 0.9 + 1.25 * fbm2(x * 0.045 + 3, z * 0.06, 3, 5) * (0.5 + k) + 0.22 * fbm2(x * 0.21, z * 0.3, 2, 9); };
+function groundGeometry(): BufferGeometry {
+  const nu = 72, nv = 40, pos: number[] = [], uv: number[] = [], idx: number[] = [], e = 0.6;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const v = j / nv, z = -2 - 104 * Math.pow(v, 1.5), x = (i / nu - 0.5) * (52 + 1.75 * -z), y = snowAt(x, z), dx = (snowAt(x + e, z) - snowAt(x - e, z)) / (2 * e), dz = (snowAt(x, z + e) - snowAt(x, z - e)) / (2 * e);
+    pos.push(x, y, z); uv.push(Math.min(1, Math.max(0, 0.5 - dx * 1.5 - dz * 1.1)), v);
+  }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; idx.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1); }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(new BufferAttribute(new Uint16Array(idx), 1)); return g;
+}
 
 const quad = (): InstancedBufferGeometry => { const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 
@@ -243,17 +275,17 @@ export class Night {
   readonly plan: Plan;
   readonly atlas: InkAtlas;
   /** Trees and leaves are planned around this place. */
-  readonly at: V3 = [0, -0.6, -14];
+  readonly at: V3 = [0, -1.7, -14];
   readonly state: NightState = { ...ZERO_STATE };
   private readonly from: NightState = { ...ZERO_STATE }; private readonly to: NightState = { ...ZERO_STATE };
   private readonly t = new Float32Array(KEYS.length).fill(-1); private readonly d = new Float32Array(KEYS.length); private readonly delay = new Float32Array(KEYS.length); private readonly e: Ease[] = KEYS.map(() => ease.soft);
-  private readonly n0 = new Vector4(); private readonly n1 = new Vector4(); private readonly n2 = new Vector4(0, 1, 1, 1); private readonly air = new Vector4(0.3, 0, 0, 0); private readonly alone = new Vector4();
-  private readonly moonV = new Vector4(); private readonly mist = new Vector4(); private readonly dotU = { value: 0 }; readonly hands = new Vector4(5, -4, 0.5, 0);
+  private readonly n0 = new Vector4(0, 0, 0, 0); private readonly n1 = new Vector4(0, 0, 0, 0); private readonly n2 = new Vector4(0, 1, 1, 1); private readonly air = new Vector4(0.3, 0, 0, 0); private readonly alone = new Vector4(0, 0, 0, 0);
+  private readonly moonV = new Vector4(0, 0, 0, 0); private readonly mist = new Vector4(0, 0, 0, 0); private readonly dotU = { value: 0 }; readonly hands = new Vector4(5, -4, 0.5, 0);
   readonly leaves: Mesh<InstancedBufferGeometry, RawShaderMaterial>;
   private readonly iA: InstancedBufferAttribute; private readonly iB: InstancedBufferAttribute; private readonly iC: InstancedBufferAttribute; private readonly iD: InstancedBufferAttribute;
   /** Slots in the order in which words take them: the ones above and beside the page first. */
   private readonly order: number[]; private used = 0;
-  readonly moonMesh: Mesh;
+  readonly moonMesh: Mesh; private readonly pools = new Float32Array(40); private lamps: Tree[] = [];
   private readonly tick: () => void;
 
   constructor(readonly ctx: SceneCtx, readonly capacity = 184) {
@@ -261,11 +293,13 @@ export class Night {
     this.atlas = new InkAtlas(ink.painter, { size: 2048, tile: 128, thirst: 0.08, weight: 1.12 }); ctx.own(this.atlas);
     const again = () => { this.atlas.repaint(); this.atlas.flush(); }; ink.app.canvas.addEventListener('webglcontextrestored', again); ctx.own({ dispose() { ink.app.canvas.removeEventListener('webglcontextrestored', again); } });
     const r = rng(23);
+    const ground = new Mesh(groundGeometry(), new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, uniforms: { ...U, ...common, uPool: { value: this.pools } }, side: DoubleSide, blending: NoBlending }));
+    ground.frustumCulled = false; ground.matrixAutoUpdate = ground.matrixWorldAutoUpdate = false; ctx.scene.add(ground); ctx.own(ground.material as RawShaderMaterial);
 
     // far to near: stars, moon, mountain, wood, grove, tree, leaves, mist
     const dust = quad(), A: number[] = [], B: number[] = [], sm = (k: number, a: V3, s: number, when: number, tint: number) => { A.push(a[0], a[1], a[2], s); B.push(k, when, r(), tint); };
     for (let i = 0; i < 230; i++) { const x = (r() - 0.5) * 124, y = 4 + Math.pow(r(), 0.8) * 46; sm(0, [x, y, -86], 0.30 + 0.75 * r() ** 5, r(), r() < 0.4 ? 1 : 0); }
-    const wood = this.wood(r); for (const w of wood.slice(1)) { const far = w.kind === 2; const list = plan.slots; for (let i = w.start; i < list.length; i += far ? 3 : 2) { const s = list[i]; sm(1, [w.x + s.x * w.mirror * w.s, w.y + s.y * w.s, w.z + s.z * w.s], (far ? 0.42 : 0.50) * Math.sqrt(w.s) * (0.8 + 0.5 * r()), Math.min(0.9, w.when + s.t * (1 - w.when) * 0.9), r()); } }
+    const wood = this.wood(r); this.lamps = wood.slice(0, 10); for (const w of wood.slice(1)) { const far = w.kind === 2; const list = plan.slots; for (let i = w.start; i < list.length; i += far ? 3 : 2) { const s = list[i]; sm(1, [w.x + s.x * w.mirror * w.s, w.y + s.y * w.s, w.z + s.z * w.s], (far ? 0.42 : 0.50) * Math.sqrt(w.s) * (0.8 + 0.5 * r()), Math.min(0.9, w.when + s.t * (1 - w.when) * 0.9), r()); } }
     const starsEnd = 230, farEnd = A.length / 4;
     for (const s of plan.slots) for (let k = 0; k < 3; k++) { const a = r() * 6.28, q = 0.35 + 0.65 * r(); sm(2, [at[0] + s.x + Math.cos(a) * q, at[1] + s.y + 0.35 + Math.sin(a) * q * 0.8, at[2] + s.z + 0.1], 0.20 + 0.26 * r(), s.t, r()); }
     const bloomEnd = A.length / 4;
@@ -274,15 +308,15 @@ export class Night {
     const part = (a: number, b: number): Mesh => { const g = quad(); g.setAttribute('iA', new InstancedBufferAttribute(new Float32Array(A.slice(a * 4, b * 4)), 4)); g.setAttribute('iB', new InstancedBufferAttribute(new Float32Array(B.slice(a * 4, b * 4)), 4)); g.instanceCount = b - a; return new Mesh(g, dustM); };
     const dustM = lightMaterial(DUST_VERT, DUST_FRAG, common);
     const stars = stage(ctx, part(0, starsEnd));
-    this.moonMesh = stage(ctx, new Mesh(plane(9.6, 9.6, [6.4, 15.6, -80], 1), lightMaterial(SHEET_VERT, MOON_FRAG, common)));
-    const hill = stage(ctx, new Mesh(plane(43, 23, [0, 6.6, -70], 1), lightMaterial(SHEET_VERT, HILL_FRAG, { ...common, uDot: this.dotU, uHill: { value: [43, 23] } })));
+    this.moonMesh = stage(ctx, new Mesh(plane(52, 52, [20.5, 15.5, -84], 1), lightMaterial(SHEET_VERT, MOON_FRAG, common)));
+    const hill = stage(ctx, new Mesh(plane(48, 19.5, [0, 4.6, -70], 1), lightMaterial(SHEET_VERT, HILL_FRAG, { ...common, uDot: this.dotU, uHill: { value: [48, 19.5] } })));
     const mk = (list: Tree[], geo: BufferGeometry): Mesh => {
       const g = geo as InstancedBufferGeometry, p = new Float32Array(list.length * 4), q = new Float32Array(list.length * 4);
       list.forEach((w, i) => { p.set([w.x, w.y, w.z, w.s], i * 4); q.set([w.mirror, w.when, w.bright, w.kind], i * 4); });
       g.setAttribute('iP', new InstancedBufferAttribute(p, 4)); g.setAttribute('iQ', new InstancedBufferAttribute(q, 4)); g.instanceCount = list.length;
       return new Mesh(g, brush);
     };
-    const brush = lightMaterial(BRUSH_VERT, BRUSH_FRAG, common);
+    const brush = lightMaterial(BRUSH_VERT, BRUSH_FRAG, { ...common, uWide: { value: 1.7 } });
     const woods = stage(ctx, mk(wood.filter((w) => w.kind === 2).sort((a, b) => a.z - b.z), treeGeometry(plan, 0.09))), far = stage(ctx, part(starsEnd, farEnd));
     const second = stage(ctx, mk(wood.filter((w) => w.kind === 1), treeGeometry(plan))), first = stage(ctx, mk(wood.filter((w) => w.kind === 0), treeGeometry(plan)));
     // the leaves
@@ -303,16 +337,16 @@ export class Night {
 
   /** The tree itself, one beside it, and the wood to the horizon. */
   private wood(r: () => number): Tree[] {
-    const [x, y, z] = this.at, base = y - 7.2, out: Tree[] = [{ x, y, z, s: 1, mirror: 1, when: 0, bright: 1, kind: 0, start: 0 }];
-    const put = (tx: number, tz: number, s: number, mirror: number, when: number, bright: number, kind: number) => out.push({ x: tx, y: base + 7.2 * s + 0.3, z: tz, s, mirror, when, bright, kind, start: Math.floor(r() * 3) });
-    put(-15.5, -22, 0.98, -1, 0, 0.86, 1);
-    const rows: [number, number, number, number][] = [[-30, 5, 1.0, 0.70], [-44, 7, 1.0, 0.52], [-60, 10, 1.0, 0.38]];
-    rows.forEach(([tz, n, s, b], j) => { for (let i = 0; i < n; i++) { const span = (Math.abs(tz) + 24) * 1.05, tx = ((i + 0.5) / n - 0.5) * span + (r() - 0.5) * 5 + (j === 0 ? 5 : 0); if (j === 0 && Math.abs(tx + 15) < 9) continue; put(tx, tz + (r() - 0.5) * 5, s * (0.82 + 0.3 * r()), r() < 0.5 ? -1 : 1, 0.04 + j * 0.20 + r() * 0.12, b, 2); } });
+    const [x, y, z] = this.at, out: Tree[] = [{ x, y, z, s: 1, mirror: 1, when: 0, bright: 1, kind: 0, start: 0 }];
+    const put = (tx: number, tz: number, s: number, mirror: number, when: number, bright: number, kind: number) => out.push({ x: tx, y: snowAt(tx, tz) + 6.9 * s, z: tz, s, mirror, when, bright, kind, start: Math.floor(r() * 3) });
+    put(-17.5, -24, 0.86, -1, 0, 0.88, 1);
+    const rows: [number, number, number, number][] = [[-34, 5, 0.80, 0.66], [-50, 8, 0.74, 0.46], [-72, 13, 0.70, 0.30]];
+    rows.forEach(([tz, n, s, b], j) => { for (let i = 0; i < n; i++) { const span = (Math.abs(tz) + 26) * 1.02, tx = ((i + 0.5) / n - 0.5) * span + (r() - 0.5) * 6 + (j === 0 ? 4 : 0); if (j === 0 && Math.abs(tx + 17) < 8) continue; put(tx, tz + (r() - 0.5) * 7, s * (0.80 + 0.36 * r()), r() < 0.5 ? -1 : 1, 0.04 + j * 0.22 + r() * 0.14, b, 2); } });
     return out;
   }
   /** Which place a word takes: first the ones that can be seen over and beside the page, then the rest; neighbours never follow each other. */
   private seats(): number[] {
-    const s = this.plan.slots, seen = (i: number) => { const y = s[i].y + this.at[1], x = Math.abs(s[i].x); return (y > 3.4 && y < 7.1 && x < 12.6) || (x > 7.9 && x < 12.8 && y > -2.4 && y <= 3.4); }, r = rng(5);
+    const s = this.plan.slots, seen = (i: number) => { const y = s[i].y + this.at[1], x = Math.abs(s[i].x); return (y > 3.0 && y < 7.4 && x < 12.6) || (x > 7.9 && x < 13 && y > -3.6 && y <= 3.0); }, r = rng(5);
     const a = s.map((_, i) => i).filter((i) => seen(i) && s[i].y < 10), b = s.map((_, i) => i).filter((i) => !a.includes(i)), mix = (l: number[]) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
     mix(a); mix(b);
     for (let i = 1; i < a.length; i++) { let best = i, far = -1; for (let j = i; j < Math.min(a.length, i + 7); j++) { const d = Math.abs(s[a[j]].x - s[a[i - 1]].x); if (d > far) { far = d; best = j; } } [a[i], a[best]] = [a[best], a[i]]; }
@@ -364,6 +398,7 @@ export class Night {
   }
   private push(): void {
     const s = this.state; this.n0.set(s.stars, s.hill, s.river, s.pour); this.n1.set(s.tree, s.grove, Math.max(s.wood, s.grove * 0.02), s.feast); this.n2.set(s.bloom, s.light, s.wood_, 1 - 0.55 * s.tree);
+    this.lamps.forEach((w, i) => { const k = w.kind === 0 ? 0.55 * s.tree + 0.16 * Math.min(1, this.used / 60) : w.kind === 1 ? 0.5 * s.grove : 0.42 * Math.max(0, Math.min(1, (s.wood - w.when) / 0.3)); this.pools.set([w.x, w.z + 1.5, 9 * w.s, k * w.bright * (1 + 0.5 * s.feast + 1.3 * s.bloom) * s.light], i * 4); });
     this.moonV.set(s.moon, 0, 0, 0); this.mist.set(s.breath, s.steam, 0, 0); this.dotU.value = s.dot; this.tick();
   }
 }

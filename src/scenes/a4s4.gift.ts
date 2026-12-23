@@ -1,9 +1,7 @@
 /**
- * What he has written into the gift, as the last chapter needs it. All of it is optional; the ending is whole without any of it.
- * The giver's page (src/ui) stores the answers inside the file; until that lands, `#gift=<json>` in the address stands in for it, and the bot
- * (tools: test/play/a4s4.mjs) uses the same door for its five configurations.
+ * What he has written into the gift (src/ui/gift.ts), in the form the last chapter needs. All of it is optional; the ending is whole without any of it.
  */
-import { params } from '../core/params';
+import { gift as giver } from '../ui/gift';
 import { envelope, signature, type Envelope } from '../lang/letter';
 
 export interface Gift {
@@ -11,7 +9,7 @@ export interface Gift {
   /** His name, and how it is written at the foot of the page. */ from?: string; fromKana?: string;
   /** Colours of her hair and her coat. */ hair?: string; coat?: string;
   /** A few words for the back of the page, any language. */ note?: string;
-  /** Or drawn by hand: strokes as [x, y, x, y, …], 0..1 of the page, y down. */ drawing?: readonly (readonly number[])[];
+  /** Or drawn by hand: x, y, pressure, x, y, pressure … in 0..1 of the width. */ drawing?: readonly (readonly number[])[];
   /** What they drink in line 11. */ drink?: Drink;
 }
 export type Drink = 'koohii' | 'kokoa' | 'wain' | 'biiru' | 'ocha';
@@ -23,18 +21,12 @@ export const DRINKS: Record<Drink, { text: string; kana: string; romaji: string;
   ocha: { text: 'おちゃ', kana: 'おちゃ', romaji: 'ocha', gloss: 'tea', english: "It's cold, isn't it. Let's have some tea." },
 };
 
+const DRINK: Record<string, Drink> = { コーヒー: 'koohii', ココア: 'kokoa', ワイン: 'wain', ビール: 'biiru', おちゃ: 'ocha' };
 let given: Gift | null = null;
-/** The giver's page plugs in here: setGift(() => …) once, before the last chapter is built. */
-let source: (() => Gift) | null = null;
-export const setGiftSource = (f: () => Gift): void => { source = f; given = null; };
 export function gift(): Gift {
   if (given) return given;
-  let g: Gift = {};
-  try { g = source ? source() : params.get('gift') ? (JSON.parse(params.get('gift')!) as Gift) : {}; } catch { /* a broken setting must never break the ending */ }
-  const clean = (s: unknown, n: number): string | undefined => { const t = typeof s === 'string' ? s.normalize('NFC').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n) : ''; return t || undefined; };
-  const colour = (s: unknown): string | undefined => (typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s) ? s : undefined);
-  given = { name: clean(g.name, 40), kana: clean(g.kana, 8), from: clean(g.from, 40), fromKana: clean(g.fromKana, 8), hair: colour(g.hair), coat: colour(g.coat), note: clean(g.note, 400), drawing: Array.isArray(g.drawing) && g.drawing.length ? g.drawing : undefined, drink: g.drink && g.drink in DRINKS ? g.drink : undefined };
-  return given;
+  const g = giver(), some = (s: string): string | undefined => s.normalize('NFC').trim() || undefined;
+  return (given = { name: some(g.name), kana: some(g.kana)?.slice(0, 8), from: some(g.from), fromKana: some(g.fromKana)?.slice(0, 8), hair: g.hair, coat: g.coat, note: some(g.note), drawing: g.drawing.length ? g.drawing : undefined, drink: DRINK[g.drink] });
 }
 /** The line on the envelope: テレザへ, or アナタへ. */
 export const toHer = (g: Gift = gift()): Envelope => envelope(g.name ?? (g.kana ? g.kana : undefined), { override: g.kana });

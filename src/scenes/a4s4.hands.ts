@@ -58,6 +58,10 @@ export class Hands {
   /** Where the hands are along the short edges: 0 top .. 1 foot of the page. */
   along = 0.70;
   visible = true;
+  /** They hold something else than the page: its half width and the height of their grip, in metres, on this object. */
+  hold: { half: number; y: number; on: Object3D } | null = null;
+  /** How far both hands have let go sideways, metres. */
+  away = 0;
   private clock = 0;
   private readonly p = new Vector3(); private readonly q = new Quaternion(); private readonly e = new Euler(); private readonly o = new Object3D();
   constructor(readonly ctx: SceneCtx, readonly page: LetterPage, look: { coat: Col }) {
@@ -78,13 +82,13 @@ export class Hands {
   grip(side: 0 | 1, k: number): void { this.squeeze[side] = k; }
   private pose(dt: number): void {
     this.clock += dt;
-    const { page, p, q, e } = this, L = page.layout, h = page.halfWidth, k = page.at.scale.x;
+    const { page, p, q, e } = this, L = page.layout, o = this.hold, on = o ? o.on : page.at, k = on.scale.x, h = (o ? o.half : page.halfWidth * k) + this.away;
     for (let i = 0; i < 2; i++) {
-      const s = i ? 1 : -1, arm = this.arms[i], th = this.thumbs[i], y = L.h * (0.5 - this.along), jig = this.laugh * Math.sin(this.clock * 23 + i * 1.7) * 0.05, br = Math.sin(this.clock * 0.8 + i) * 0.02;
+      const s = i ? 1 : -1, arm = this.arms[i], th = this.thumbs[i], y = o ? o.y : L.h * (0.5 - this.along) * k, jig = this.laugh * Math.sin(this.clock * 23 + i * 1.7) * 0.05, br = Math.sin(this.clock * 0.8 + i) * 0.02;
       arm.visible = th.visible = this.visible;
       // the wrist stands just outside the paper's edge; the whole hand leans inwards
-      p.set(s * (h + 0.10 / k), y - 0.9 / k + (jig + br) / k, 0.0).applyMatrix4(page.at.matrixWorld);
-      e.set(-0.04, 0, s * 0.05 + jig * 0.4); q.setFromEuler(e).premultiply(page.at.quaternion);
+      p.set((s * (h + 0.10)) / k, (y - 0.9 + jig + br) / k, 0).applyMatrix4(on.matrixWorld);
+      e.set(-0.04, 0, s * 0.05 + jig * 0.4); q.setFromEuler(e).premultiply(on.quaternion);
       arm.position.copy(p); arm.quaternion.copy(q);
       const f = this.lift[i], sq = this.squeeze[i];
       this.o.position.copy(p); this.o.quaternion.copy(q); this.o.updateMatrix();
