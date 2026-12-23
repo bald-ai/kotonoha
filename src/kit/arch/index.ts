@@ -10,3 +10,6 @@ export * from './things';
 export * from './shore';
 export * from './posts';
 export * from './houses';
+export * from './cable';
+export * from './garden';
+export * from './street';
