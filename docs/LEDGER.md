@@ -11,42 +11,42 @@ Gathered from the act designs. GATE B5: at least two situations before a sign is
 
 | Act | Sign | Met in | Confirmed | Comes back |
 |---|---|---|---|---|
-| 1 | 山 | 1-1 signpost · 1-1 | small stone's pose, look A | 火山 (1-3), 閊 (1-5) |
-| 1 | 川 | 1-1 signpost · 1-1 | bridge post, look B | Milky Way (1-2), **the answer in 1-5** |
-| 1 | 木 | 1-1 signpost · 1-1 | small stone's pose, look C | 1-3 (three times), 閑 |
-| 1 | 人 | 1-1 looking stones · 1-1 | small stone points at her, on her back | 人？ (1-2), 休 (1-3), the answer in 1-5, every looking stone |
-| 1 | 一 二 三 | 1-1 milestones · 1-1 | pebbles on top | rings in 1-3, 閂 |
-| 1 | 日 月 | 1-2 door handles · 1-2 | mirror, keepers | 明, 間 |
-| 1 | 火 水 | 1-2 sand · 1-2 | fire and cup on the step, mirror | 火山; 水？ in 1-5 |
-| 1 | 明 | 1-2 · 1-2 | made, everything bright | gag; settings icon |
-| 1 | 休 | 1-3 bench · 1-3 | the guard's longing, made | 休火山, pause button |
-| 1 | 林 森 | 1-3 edge stones · 1-3 | made | the old milestone, the letter |
-| 1 | 力 田 男 女 子 | 1-4 · 1-4 | see §5 | 1-4 water and tub; 思 and め in Act IV |
-| 1 | 好 | 1-4 / 1-5 the child · 1-4 / 1-5 | three different things | the gate's last word; 好き |
-| 1 | 門 口 耳 手 | 1-5 · 1-5 | see §6 | 問 聞 間 開; the robot (III-3); the twist |
-| 1 | 問 聞 間 開 | 1-5 · 1-5 | the gate acts it out | notebook buttons, lift doors (III-1) |
+| 1 | 山 | 1-1 signpost · small stone's pose, look A | 1-1 | 火山 (1-3), 閊 (1-5) |
+| 1 | 川 | 1-1 signpost · bridge post, look B | 1-1 | Milky Way (1-2), **the answer in 1-5** |
+| 1 | 木 | 1-1 signpost · small stone's pose, look C | 1-1 | 1-3 (three times), 閑 |
+| 1 | 人 | 1-1 looking stones · small stone points at her, on her back | 1-1 | 人？ (1-2), 休 (1-3), the answer in 1-5, every looking stone |
+| 1 | 一 二 三 | 1-1 milestones · pebbles on top | 1-1 | rings in 1-3, 閂 |
+| 1 | 日 月 | 1-2 door handles · mirror, keepers | 1-2 | 明, 間 |
+| 1 | 火 水 | 1-2 sand · fire and cup on the step, mirror | 1-2 | 火山; 水？ in 1-5 |
+| 1 | 明 | 1-2 · made, everything bright | 1-2 | gag; settings icon |
+| 1 | 休 | 1-3 bench · the guard's longing, made | 1-3 | 休火山, pause button |
+| 1 | 林 森 | 1-3 edge stones · made | 1-3 | the old milestone, the letter |
+| 1 | 力 田 男 女 子 | 1-4 · see §5 | 1-4 | 1-4 water and tub; 思 and め in Act IV |
+| 1 | 好 | 1-4 / 1-5 the child · three different things | 1-4 / 1-5 | the gate's last word; 好き |
+| 1 | 門 口 耳 手 | 1-5 · see §6 | 1-5 | 問 聞 間 開; the robot (III-3); the twist |
+| 1 | 問 聞 間 開 | 1-5 · the gate acts it out | 1-5 | notebook buttons, lift doors (III-1) |
 | 2 | つ に さ | §2, two or three boards each | II-1 F4, as one set, in silence | に: II-4 · さ: かさ, II-2 E9 · つ: つき, II-3 |
 | 2 | め | two boards | II-1 F7 | あめ, II-2 |
 | 2 | が (か + two drops) | ring *ga* against stone か, II-2 E3 · every が she has heard since Nagi's first word | II-2 E10 | every sentence from II-3 on |
 | 2 | は heard "wa" | gate sign, two readings · ribbon, ring over cloth 4 | II-4 | Act IV |
 | 2 | び | "ha-na-bi" against は な ひ | II-F | IV-3 |
-| 3 | ドア ライト スタート ストップ ベル | console, 5 labels · pressing | Chika points at the thing and says it | car 2; スタート is the key of III-4; ベル is Beru |
-| 3 | スープ トースト アイス | machine · the thing comes out | Beru's ス…, the heap; letters from the panel | order board III-4 |
-| 3 | カメラ ピアノ コーヒー ホテル | parcels on the sled · set | loose signs, windows | カメ; コーヒー on the board; lamps of the name |
-| 3 | `marketSet` (4 to 6) | cabin advertisements · set | signs in the street (spine: on the square) | stalls, ト from トマト, lamps of the name |
-| 3 | スライド トイレ | their dark signs · the thing works | rails / the hopping man | トイレ in III-4 |
-| 3 | ロボット カレル | Chika's whisper / his badge · R5 | stencil / he spells it himself | presents |
-| 3 | ハート (ノート コート) | drawers · opening | the hollow on the board | 心 in Act IV |
-| 3 | クリスマス | torn poster in the cabin · arch | arch, Chika's クリス… | garland, last line of the letter |
-| 3 | ノエル | present's tag · delivery | the lamp's own tag | warms the envelope |
-| 3 | 光 | worn mark over the cabin window · joining | the dark lantern person | 見 兄 |
-| 3 | 閉 | under the sticker · the door | next to 開 from I-5 | notebook button |
-| 3 | 目 | the plan · キラキラ | the board | 見 |
-| 3 | 心 | the board · the heart fits | the torn plan, two hearts in the notebook | the seed of IV-4 |
-| 3 | 大 中 小 | the giant cup, Moka's window (III-2) · serving | shelf and order board | the steles, 大きい 小さい and 中 in the letter |
-| 3 | 売 | every stall · 読 | the frame, "for sale" gags |  |
-| 3 | 言 | the seller's breath · 読 | the stone | 言葉, 言います |
-| 3 | 名 | badges of Chika, Beru, Moka, Taro, Karel, Noel · joining | the broken mark on her own | her name |
+| 3 | ドア ライト スタート ストップ ベル | console, 5 labels · Chika points at the thing and says it | pressing | car 2; スタート is the key of III-4; ベル is Beru |
+| 3 | スープ トースト アイス | machine · Beru's ス…, the heap; letters from the panel | the thing comes out | order board III-4 |
+| 3 | カメラ ピアノ コーヒー ホテル | parcels on the sled · loose signs, windows | set | カメ; コーヒー on the board; lamps of the name |
+| 3 | `marketSet` (4 to 6) | cabin advertisements · signs in the street (spine: on the square) | set | stalls, ト from トマト, lamps of the name |
+| 3 | スライド トイレ | their dark signs · rails / the hopping man | the thing works | トイレ in III-4 |
+| 3 | ロボット カレル | Chika's whisper / his badge · stencil / he spells it himself | R5 | presents |
+| 3 | ハート (ノート コート) | drawers · the hollow on the board | opening | 心 in Act IV |
+| 3 | クリスマス | torn poster in the cabin · arch, Chika's クリス… | arch | garland, last line of the letter |
+| 3 | ノエル | present's tag · the lamp's own tag | delivery | warms the envelope |
+| 3 | 光 | worn mark over the cabin window · the dark lantern person | joining | 見 兄 |
+| 3 | 閉 | under the sticker · next to 開 from I-5 | the door | notebook button |
+| 3 | 目 | the plan · the board | キラキラ | 見 |
+| 3 | 心 | the board · the torn plan, two hearts in the notebook | the heart fits | the seed of IV-4 |
+| 3 | 大 中 小 | the giant cup, Moka's window (III-2) · shelf and order board | serving | the steles, 大きい 小さい and 中 in the letter |
+| 3 | 売 | every stall · the frame, "for sale" gags | 読 |  |
+| 3 | 言 | the seller's breath · the stone | 読 | 言葉, 言います |
+| 3 | 名 | badges of Chika, Beru, Moka, Taro, Karel, Noel · the broken mark on her own | joining | her name |
 
 ## What is new in each place
 | Place | Pictures | Signs with a sound | Words |

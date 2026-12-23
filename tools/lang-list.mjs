@@ -56,7 +56,7 @@ export function plannedSigns() {
       if (!/^\| ?Signs? /.test(lines[i])) continue;
       const head = cells(lines[i]);
       const col = (re) => head.findIndex((h) => re.test(h));
-      const ok = col(/confirmed( by)?$|^judged/i);
+      const ok = col(/^(confirmed|judged)/i);
       if (ok < 0) continue;
       const back = col(/comes back/i);
       const seen = head.map((h, k) => k).filter((k) => k > 0 && k !== ok && k !== back);
