@@ -250,5 +250,5 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   n.meadow([[8.8, 11], [20, 11], [20, -9], [10.5, -9]], 90, { seed: 22, h: 0.36, word: W.ki, where: (x, z) => (onPath(x, z) > 0.05 ? 0 : 0.8) });
   await ctx.breathe();
   gentians(n, [-8.55, G(-8.55, 6.75), 6.75], 13, W.ki, 5); gentians(n, [12.35, G(12.35, 5.75), 5.75], 11, W.ki, 9); gentians(n, [-16.2, G(-16.2, -4.9), -4.9], 9, W.ki, 14);
-  for (const [x, z, h] of [[-5.1, 11.7, 1.35], [-6.0, 12.3, 1.55], [-1.5, 9.8, 1.5], [-2.15, 10.8, 1.7], [9.6, 9.4, 1.6], [10.6, 10.4, 1.9], [9.0, 7.4, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
+  for (const [x, z, h] of [[-5.1, 11.7, 1.35], [-6.0, 12.3, 1.55], [-1.5, 9.8, 1.5], [-2.15, 10.8, 1.7], [8.75, 9.2, 1.5], [9.35, 10.5, 1.8], [8.9, 7.3, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
 }

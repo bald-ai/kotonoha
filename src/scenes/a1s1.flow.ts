@@ -50,6 +50,9 @@ export class Trailhead {
   /** A place on her back, and the loose end of her scarf. */
   private readonly back = { pos: new Vector3() };
   private readonly scarf = { pos: new Vector3() };
+  /** On which side of the picture her back is: -1 left, 1 right. `side` follows it softly. */
+  private behind = -1;
+  private side = -1;
   private readonly her: Courier;
   private calm = false;
 
@@ -57,10 +60,14 @@ export class Trailhead {
     const g = (this.g = stage(ctx)), her = (this.her = ctx.player as Courier);
     this.small = ctx.actor(new SmallStone({ word: ctx.ch('山') }), SEAT.rock, 0.25);
     this.small.nav = null;
-    ctx.onUpdate(() => {
-      const y = her.yaw, s = Math.sin(y), c = Math.cos(y);
-      this.back.pos.set(her.pos.x - s * 0.21, her.pos.y + her.air + 0.50, her.pos.z - c * 0.21);
-      this.scarf.pos.set(her.pos.x + c * 0.46 - s * 0.30, her.pos.y + 0.98, her.pos.z - s * 0.46 - c * 0.30);
+    ctx.onUpdate((dt) => {
+      // In a wide picture a leaf is drawn larger than she is. So it hangs beside her and never over her: the one on her back sticks out behind, the tag of her scarf waits on the other side.
+      const y = her.yaw, s = Math.sin(y), c = Math.cos(y), R = ctx.cam.right, d = -(s * R.x + c * R.z), half = 0.5 * Math.max(0.3, 50 / Math.max(1, ctx.cam.pixelsPerMetre(her.pos.x, her.pos.y + 0.9, her.pos.z)));
+      if (Math.abs(d) > 0.3) this.behind = Math.sign(d);
+      this.side += (this.behind - this.side) * Math.min(1, dt * 7);
+      const out = this.side * Math.max(0, half - 0.1), tag = -this.side * (0.24 + half);
+      this.back.pos.set(her.pos.x - s * 0.21 + R.x * out, her.pos.y + her.air + 0.50, her.pos.z - c * 0.21 + R.z * out);
+      this.scarf.pos.set(her.pos.x + R.x * tag, her.pos.y + 1.0, her.pos.z + R.z * tag);
     });
 
     // ── leaves, in the order she can find them
@@ -438,7 +445,7 @@ export class Trailhead {
     void ctx.cam.play('her', 2.4); void g.fox.sit([BANK[0] - 0.62, 0, BANK[1] - 1.05], { look: her });
     const round = p.ring.play(p.tree.heart, her);
     await ctx.wait(2.9);
-    her.lookAt([P.x - 1.0, P.y + 1.9, P.z + 0.2]);
+    her.lookAt([P.x - 1.0, P.y + 1.22, P.z + 0.2]); her.scarf.mood = 'shy';      // up, but her hat stays on her head, and the wind does not lay the scarf over her face
     void gain(ctx.reveal, 'skin', [P.x - 0.3, P.y + 0.75, P.z + 0.2], 2.4);
     await ctx.wait(1.2);
     this.give(s, 'me', { at: [P.x + 0.50, P.y + 1.12, P.z + 1.12] });      // beside her, over the water
