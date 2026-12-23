@@ -14,7 +14,15 @@
  *  6. Lock walking (app.input.lock('ui')) only for what covers the picture: book, menus, writing sheet, letter. Fan, speech, narrator, labels
  *     and nudges never lock it: a click on the ground closes the fan and she walks on.
  *  7. English arrives ready to print. The interface's own words are in the same place: str('pause.go') from src/game/strings.ts.
- *  8. Bots play with real clicks. Put data-k on everything clickable: leaf:<leaf id>, back, close, say, book, hint, menu, option:<id>, sign:<char>.
+ *  8. Bots play with real clicks. Put data-k on everything clickable: leaf:<leaf id>, back, close, say, book, hint, menu, option:<id>, sign:<char>,
+ *     slot:<n> and tile:<id> on the sentence strip, spell:<char>, spell:go.
+ *
+ * TWO WAYS TO USE A LEAF, both always work (docs/acts/act1.md §0.2)
+ *   thing first   she clicks a tag or ring; the game calls ui.chooseLeaf({ at, leaves, … }); she picks
+ *   leaf first    she takes a leaf from the bag: game.hold(id). The interface shows it at the pointer. A click in the world uses it (the game does that by
+ *                 itself), a click on the bag or Esc puts it away: game.hold(null). While dragging, call game.over(x, y) when the pointer has moved and
+ *                 light up the leaf if it returns something; on release call game.drop(id, x, y): true = the world took it, false = let it fly home.
+ *   One leaf dropped on another in the hand: game.join([a, b]).
  */
 import type { Vector3 } from 'three';
 import type { V3 } from '../kit/geo';
@@ -27,17 +35,22 @@ export type Anchor = V3 | { readonly pos: Vector3; readonly lift?: number };
 export type Script = 'kanji' | 'hira' | 'kata';
 export type Speaker = 'stone' | 'river' | 'lantern' | 'robot' | 'frog' | 'child' | 'fox' | 'summit';
 
-/** A leaf of washi with a sign on it. */
+/** Something she carries: a leaf of washi with a sign, a lamp, a word tile, or a plain thing with a picture. Leaves are never used up. */
 export interface LeafView {
   readonly id: string;
-  /** Usually one sign, sometimes a word: 手紙. */
+  readonly kind: 'leaf' | 'lamp' | 'tile' | 'thing';
+  /** Usually one sign, sometimes a word: 手紙. '' for things that are only a picture. */
   readonly glyph: string;
   readonly script: Script;
-  /** Id in src/lang words, when the leaf is a word. */
-  readonly word?: string;
+  /** Name of a silhouette, for things without a sign: 'soup'. */
+  readonly pic?: string;
+  /** English name of a thing: 'hot soup'. Signs never have one: use game.lookup(glyph). */
+  readonly label?: string;
+  /** Found in this place, or not known yet: show these first and biggest. */
+  readonly here?: boolean;
   /** She has not looked at it yet. */
   readonly isNew?: boolean;
-  /** Where it is now: a tag or slot of this place. Undefined = in her bag. Leaves that hang elsewhere may be chosen too, they fly over. */
+  /** Hangs on this tag or lies in this slot right now (a copy of a leaf, or the thing itself). */
   readonly on?: string;
 }
 
@@ -73,10 +86,25 @@ export interface FanAsk {
 }
 export type FanAnswer = { readonly leaf: string } | { readonly takeBack: true } | null;
 
-export interface FuseAsk {
-  readonly leaves: readonly LeafView[];
-  /** Ask me what two or three leaves make. null = nothing to say, just let them drift apart. */
-  try(ids: readonly string[]): { readonly char: string } | { readonly reason: string } | null;
+export type JoinAnswer = { readonly char: string; readonly meaning?: string } | { readonly reason: string } | null;
+/** The sentence of a stele or of the paper theatre, large, along the lower edge of the picture, with the loose words under it. */
+export interface StripPart {
+  /** '' = an empty recess. */
+  readonly text: string;
+  /** cut = carved, stays · slot = a recess she can change · plate = turns over when clicked (ある / いる) */
+  readonly kind: 'cut' | 'slot' | 'plate';
+  /** Shape of the recess: only tiles of the same shape fit. */
+  readonly shape?: 'thing' | 'how' | 'where' | 'little' | 'does';
+  readonly sign?: SignView;
+}
+export interface Strip {
+  readonly id: string;
+  readonly parts: readonly StripPart[];
+  readonly tray: readonly (LeafView & { readonly shape?: StripPart['shape'] })[];
+  /** A recess or plate was clicked. */
+  slot(n: number): void;
+  /** A tile was clicked, or dropped on a recess. */
+  tile(id: string, slot?: number): void;
 }
 export interface SpellAsk {
   readonly at?: Anchor;
@@ -87,12 +115,6 @@ export interface SpellAsk {
   readonly max: number;
   /** Call it on every change, so that the water can answer. */
   changed(text: string): void;
-}
-export interface WriteAsk {
-  readonly char: string;
-  readonly at?: Anchor;
-  /** true = writing is what changes the world here (at most 15 times in the game). false = an invitation she can ignore. Both can be skipped. */
-  readonly needed: boolean;
 }
 export interface ChooseAsk {
   readonly at?: Anchor;
@@ -155,12 +177,8 @@ export interface Card {
 export interface UiPort {
   // ── questions
   chooseLeaf(a: FanAsk): Promise<FanAnswer>;
-  /** Join leaves in the hand. Resolves with the new character, null when she puts them away again. */
-  fuse(a: FuseAsk): Promise<string | null>;
   /** Echo Pools. Resolves with the text when she lets it go into the water. */
   spell(a: SpellAsk): Promise<string | null>;
-  /** The writing sheet. true = written, false = skipped. */
-  write(a: WriteAsk): Promise<boolean>;
   choose(a: ChooseAsk): Promise<string | null>;
   /** Close every open question now; they resolve with null. */
   dismiss(): void;
@@ -180,9 +198,12 @@ export interface UiPort {
   hint(text: string, step: 1 | 2 | 3): void;
   /** What she is trying to do, for the book and the pause page. null = nothing in particular. */
   goal(text: string | null): void;
+  /** Show, replace or roll up (null) the sentence strip. Called again after every change. */
+  strip(s: Strip | null): void;
   /** Resolves when it has left; for 'end' with the id of the option. */
   card(c: Card): Promise<string | void>;
 }
+// Not here: the writing sheet. It belongs to the ink team (ink.write) and draws itself over the picture.
 
 // ───────────────────────────────────────────────────────────────── what the interface may ask of the game
 
@@ -212,8 +233,21 @@ export interface BookPlace {
   readonly words: readonly BookWord[];
 }
 export interface GamePort {
-  // ── what she knows. Read it, never copy it
+  // ── what she carries
   leaves(): readonly LeafView[];
+  /** Take a leaf into her hand, or put it away (null). */
+  hold(id: string | null): void;
+  /** The leaf in her hand. */
+  held(): string | null;
+  /** Dragging: the name of what would take the leaf here ('' = something without a name), or null. x, y in CSS pixels. */
+  over(x: number, y: number): string | null;
+  /** Let go of a leaf over the picture. */
+  drop(id: string, x: number, y: number): boolean;
+  /** Drop leaves on each other in the hand. Possible once canJoin() is true (she learns it in 1-3). null = drift apart without a word. */
+  join(ids: readonly string[]): JoinAnswer;
+  canJoin(): boolean;
+
+  // ── what she knows. Read it, never copy it
   book(): readonly BookPlace[];
   /** A sign (one character) or a word as it is written. null = she has never met it. */
   lookup(text: string): SignView | null;
@@ -247,17 +281,17 @@ export interface GamePort {
 
 declare module '../core/events' {
   interface Events {
-    /** What she knows, holds or has noted has changed. */
+    /** What she knows, carries or has noted has changed. */
     'book:changed': undefined;
+    /** The leaf in her hand has changed. */
+    'hand:changed': { id: string | null };
   }
 }
 
 /** Does nothing, politely. For tests and bots, and until the real interface is attached. */
 export class NullUi implements UiPort {
   chooseLeaf(_a: FanAsk): Promise<FanAnswer> { return Promise.resolve(null); }
-  fuse(_a: FuseAsk): Promise<string | null> { return Promise.resolve(null); }
   spell(_a: SpellAsk): Promise<string | null> { return Promise.resolve(null); }
-  write(_a: WriteAsk): Promise<boolean> { return Promise.resolve(true); }
   choose(a: ChooseAsk): Promise<string | null> { return Promise.resolve(a.options[0]?.id ?? null); }
   dismiss(): void { /* nothing is open */ }
   say(_at: Anchor, _line: SayLine): Said { return { done: Promise.resolve(), close() { /* already gone */ } }; }
@@ -269,5 +303,6 @@ export class NullUi implements UiPort {
   wordConfirmed(_w: BookWord): void { /* nothing */ }
   hint(_t: string, _s: 1 | 2 | 3): void { /* nothing */ }
   goal(_t: string | null): void { /* nothing */ }
+  strip(_s: Strip | null): void { /* nothing */ }
   card(c: Card): Promise<string | void> { return Promise.resolve(c.options?.[0]?.id); }
 }
