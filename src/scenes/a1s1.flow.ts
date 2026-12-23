@@ -1,0 +1,435 @@
+/**
+ * 1-1: what happens. docs/acts/act1.md §2, states 1 to 12. Every state is a flag or a set that saves itself, so settle() can put the place
+ * into any of them after a reload.
+ */
+import { Vector3 } from 'three';
+import type { Mesh } from 'three';
+import { audio } from '../audio/index.ts';
+import { CH, gain, SmallStone, type Courier } from '../chars';
+import { ease } from '../core/ease';
+import type { SceneCtx } from '../core/scene';
+import { game, stage, type Stage } from '../game';
+import type { TagSet } from '../game/hang';
+import type { Look } from '../game/look';
+import type { NavPiece } from '../core/nav';
+import { clamp, lerp, type V3 } from '../kit/geo';
+import { ground, fallTop } from './a1s1.land';
+import { AT, LOOK, PEAKS, pull, WATER } from './a1s1.plan';
+import type { Beetle, Blank, Drops, Heron, Hush, Ring } from './a1s1.life';
+import type { Root, Tree } from './a1s1.tree';
+
+/** Reveal channels of this place besides its words: each fall runs by itself. */
+export const FALL = [40, 41, 42] as const;
+const SUMMIT: V3 = [PEAKS.centre[0], PEAKS.centre[1], PEAKS.centre[2]];
+/** Where he sits, stands and lies. She never sees him move. */
+export const SEAT = {
+  rock: AT.smallA, notch: [AT.smallB[0], AT.smallB[1] - 0.12, AT.smallB[2]] as V3, tree: [-3.05, 1.36, -4.78] as V3, pool: [3.55, -0.32, -7.3] as V3, mile: [AT.mile3[0], ground(AT.mile3[0], AT.mile3[2]) + 1.12, AT.mile3[2]] as V3,
+};
+/** What he cuts into the ground, and where. */
+const STAMP = { yama: [[-11.5, 0, -1.0], [-10.6, 0, -0.7], [-12.4, 0, -0.75]] as V3[], kawa: [2.55, -0.28, -6.7] as V3, dai: [14.4, 0, 5.3] as V3 };
+
+export interface Parts {
+  beetle: Beetle; heron: Heron; blank: Blank; hush: Hush; ring: Ring; drops: Drops; tree: Tree; root: Root; falls: Mesh[]; leaf: { mesh: Mesh; bite(k: number): void };
+  /** Floors that open: rest of the left bank and the bridge; the root and the far bank. */
+  west: NavPiece[]; east: NavPiece[];
+  pebble: Mesh;
+}
+
+export class Trailhead {
+  readonly g: Stage;
+  readonly small: SmallStone;
+  readonly mountain: TagSet;
+  readonly valley: TagSet;
+  readonly look: Record<'A' | 'B' | 'C', Look>;
+  /** A place on her back, and the loose end of her scarf. */
+  private readonly back = { pos: new Vector3() };
+  private readonly scarf = { pos: new Vector3() };
+  private readonly her: Courier;
+  private calm = false;
+
+  constructor(readonly ctx: SceneCtx, readonly p: Parts) {
+    const g = (this.g = stage(ctx)), her = (this.her = ctx.player as Courier);
+    this.small = ctx.actor(new SmallStone({ word: ctx.ch('山') }), SEAT.rock, 0.25);
+    this.small.nav = null;
+    ctx.onUpdate(() => {
+      const y = her.yaw, s = Math.sin(y), c = Math.cos(y);
+      this.back.pos.set(her.pos.x - s * 0.21, her.pos.y + her.air + 0.50, her.pos.z - c * 0.21);
+      this.scarf.pos.set(her.pos.x + c * 0.46 - s * 0.30, her.pos.y + 0.98, her.pos.z - s * 0.46 - c * 0.30);
+    });
+
+    // ── leaves, in the order she can find them
+    g.leaf({ sign: '山', at: [AT.lookA[0], ground(AT.lookA[0], AT.lookA[2]) + 0.17, AT.lookA[2] + 0.02], lean: 1.05, size: 0.44, stand: [AT.lookA[0], AT.lookA[2]], when: () => g.is('met'), taken: () => this.look.A.enter(), thing: 'leaf on the flat stone' });
+
+    // ── first the mountain, alone
+    const free = () => ctx.named('山');
+    this.mountain = g.set({
+      id: 'mountain', voice: false, when: () => g.is('sat'),
+      tags: [{ id: 'peak', is: '山', at: [AT.tagA[0], AT.tagA[1], AT.tagA[2]], cord: 0.07, size: 0.2, thing: 'stake', from: SUMMIT, clue: { at: SEAT.rock, name: 'small stone' } }],
+      right: (s) => this.nameMountain(s),
+    });
+    this.look = {} as Record<'A' | 'B' | 'C', Look>;
+    this.look.A = g.look({ id: 'A', at: [AT.lookA[0], ground(AT.lookA[0], AT.lookA[2]) + 0.12, AT.lookA[2]], drawn: false, shot: LOOK.A, spells: '山', fit: { at: fitA(3), size: 50 * 3 / 200 }, tag: this.mountain.tag('peak'), when: () => g.is('met'), thing: 'flat stone', enter: () => this.sitDown(), leave: () => { this.small.lookAt(null); } });
+
+    g.leaf({ sign: '川', at: [AT.leafKawa[0] - 0.1, ground(AT.leafKawa[0], AT.leafKawa[2]) + 0.42, AT.leafKawa[2] + 0.35], lean: 0.2, when: free, thing: 'reeds', stand: [-3.1, 9.3] });
+    g.leaf({ sign: '木', at: { pos: p.beetle.back.pos }, lean: 1.15, size: 0.40, when: free, thing: 'beetle', taken: () => { p.beetle.halt(2.2); } });
+    g.leaf({ sign: '人', at: this.back, lean: 0.12, size: 0.34, when: free, thing: 'back of your coat', taken: async () => { await this.dogAfterTail(); } });
+
+    // ── then three at once, one of them is herself
+    this.valley = g.set({
+      id: 'valley', when: free,
+      tags: [
+        { id: 'falls', is: '川', at: [AT.tagB[0], AT.tagB[1] + 0.12, AT.tagB[2]], cord: 0.12, size: 0.27, thing: 'broken bridge', from: [3.2, 1.5, -11.2], clue: { at: AT.signpost, name: 'signpost' } },
+        { id: 'tree', is: '木', at: [AT.tagC[0], AT.tagC[1] + 0.16, AT.tagC[2]], cord: 0.12, size: 0.27, thing: 'dead twig', from: p.tree.heart, clue: { at: AT.signpost, name: 'signpost' } },
+        { id: 'me', is: '人', at: this.scarf, cord: 0.05, size: 0.30, thing: 'end of your scarf', word: null, clue: { at: AT.lookA, name: 'flat stone' } },
+      ],
+      wrong: () => { p.heron.tuck(); p.beetle.flip(); },
+      right: (s) => this.wonder(s),
+      done: () => { g.mark('whole'); },
+    });
+    const bs = LOOK.B, cs = LOOK.C;
+    this.look.B = g.look({ id: 'B', at: [AT.lookB[0], AT.lookB[1] + 0.12, AT.lookB[2]], drawn: false, shot: bs, spells: '川', fit: { at: [2.2 + 0.97 * 0.115, 2.85 - 0.31 * 0.115, 3 - 14.8 * 0.115], size: 0.966 }, tag: this.valley.tag('falls'), when: free, thing: 'end of the bridge', enter: () => { audio.loop('waterfall', 0.12); } });
+    this.look.C = g.look({ id: 'C', at: [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]) + 0.12, AT.lookC[2]], drawn: false, shot: cs, spells: '木', fit: { at: pull([11.5, 4.8, -3.42], 1.6), size: 10.396 * 1.6 / 19 }, tag: this.valley.tag('tree'), when: free, thing: 'flat stone by the water', enter: () => this.seeTree(), leave: () => { if (!g.is('whole')) void p.hush.to(0, 0.7); } });
+    // He is in the next place whenever the camera comes back.
+    ctx.on('use:start', (e) => { if (e.id === 'look:B' && !this.valley.done) this.put('notch', 0.02); if (e.id === 'look:C' && !this.valley.done) { this.put('tree', -1.45); void this.p.hush.to(1, 1.5); } });
+
+    // ── he can be talked to, in his way
+    ctx.interact({ id: 'small', at: this.small, lift: 0.22, r: 0.6, label: 'A very small stone', near: 1.6, when: () => free() && !this.calm && g.looking === null, use: () => this.meet() });
+    ctx.interact({ id: 'water', at: [-0.4, WATER, 7.2], r: 1.0, stand: [-1.75, 7.2], when: () => !ctx.named('川') && free(), priority: -0.5, use: () => this.wetBoot() });
+  }
+
+  // ───────────────────────────────────────── putting things where they belong
+
+  /** After a reload, or for a picture: the last finished state, at once. */
+  settle(state: 'leaf' | 'free' | 'end'): void {
+    const { p, ctx, small } = this;
+    p.blank.set(state !== 'leaf');
+    for (const f of p.west) f.on = state !== 'leaf';
+    for (const f of p.east) f.on = state === 'end';
+    p.falls[1].visible = state === 'end';
+    if (state === 'end') {
+      p.tree.whole(true); p.tree.awake(1); p.tree.crown(true); p.root.grow(1);
+      for (const c of FALL) ctx.reveal.set(c, 1);
+      this.put('mile', -0.55); small.settle('stand');
+      if (this.g.is('heron')) p.heron.visible = false;
+      audio.loop('waterfall', 0.22); audio.loop('river', 0.5); audio.folk(1);
+    } else { small.settle(state === 'free' ? 'stand' : 'sleep'); this.put('rock', 0.25); }
+    if (state === 'free') audio.folk(1);
+    if (state !== 'leaf') { ctx.cam.cut('play'); }
+  }
+  private put(seat: keyof typeof SEAT, yaw: number): void { this.small.relax(); this.small.lookAt(null); this.small.place(SEAT[seat], yaw); this.small.settle('stand'); }
+
+  // ───────────────────────────────────────── 1, 2: she arrives, the fox eats a leaf
+
+  async arrive(): Promise<void> {
+    const { ctx, g, p, her } = this, f = g.fox, L = AT.lookA, sy = ground(L[0], L[2]) + 0.12;
+    this.settle('leaf');
+    f.show([L[0], sy, L[2]], -1.0); void f.body.play('stand'); f.settle('sit'); f.look(her);
+    ctx.cam.cut('west');
+    await ctx.cutscene(async () => {
+      her.place([AT.spawn[0], 0, AT.spawn[2]], 1.65);
+      const walk = her.walkTo([-14.3, 8.9], { speed: 1.9 });
+      void ctx.opened.then(() => g.tell('act1.open'));
+      await walk;
+      her.lookAt(f.body);
+      void g.signs.stamp('山', STAMP.yama[0], { size: 0.72, taken: true, where: 'small' });       // tok, far behind: somebody has been saying something for a long time
+      await ctx.wait(0.9);
+      await ctx.cam.play('meet', 1.6);
+      void f.do('tilt');
+      void g.tell('fox.meet');
+      await ctx.wait(2.2);
+      await this.eat();
+      // By accident.
+      const A = new Vector3(L[0] + 0.95, ground(L[0], L[2]), L[2] + 0.42), leaf = g.sheets.add({ at: [A.x - 0.12, A.y + 0.06, A.z - 0.02], glyph: '山', size: 0.44, lean: 1.35, yaw: 0.4 });
+      leaf.visible = false;
+      await f.body.walkTo([A.x + 0.28, A.z + 0.12], { speed: 2.2 });
+      await f.body.turnTo([L[0], L[2]]);
+      leaf.visible = true; leaf.grow = 0.01; void leaf.growTo(1, 0.4); audio.sfx('leaf');
+      await ctx.wait(0.5);
+      void g.tell('acc.1');
+      const push = f.do('push');
+      await ctx.wait(0.45);
+      await ctx.tween(0.75, (k) => { leaf.pos.set(lerp(A.x - 0.12, L[0], k), lerp(A.y + 0.06, sy + 0.05, k), lerp(A.z - 0.02, L[2] + 0.02, k)); leaf.lean = lerp(1.35, 1.05, k); leaf.yaw = 0.4 * (1 - k); leaf.touch(); }, ease.out);
+      g.mark('met'); leaf.free();
+      await push;
+      f.settle('innocent');
+      her.lookAt(null);
+    });
+    f.mode = 'stay';
+    g.goal('Someone here is waiting for something.');
+    g.nudge('nud.walk', { draw: 'click', at: [L[0], sy + 0.3, L[2]], until: () => g.has('山'), after: 4 });
+    void ctx.cam.play('west', 2.4);
+    void p;
+  }
+
+  /** A leaf with two signs comes down between them. She reaches. It is faster. */
+  private async eat(): Promise<void> {
+    const { ctx, g, p, her } = this, f = g.fox, m = p.leaf.mesh, fx = f.body, y = { v: 0 };
+    p.leaf.bite(0); m.visible = true; audio.sfx('flutter');
+    her.lookAt({ pos: m.position as Vector3 }); f.look({ pos: m.position as Vector3 });
+    const x0 = -12.35, z0 = 7.55;
+    const fall = ctx.tween(2.5, (k) => { const w = Math.sin(k * 8.5) * 0.55 * (1 - k * 0.5); m.position.set(x0 + w, lerp(4.6, 0.86, k), z0 + Math.cos(k * 7) * 0.2); m.rotation.set(Math.sin(k * 11) * 0.5, k * 26, Math.cos(k * 9) * 0.7); y.v = m.position.y; }, (t) => t);
+    await ctx.wait(1.5);
+    void her.walkTo([-13.0, 7.95], { speed: 1.5 });
+    await ctx.wait(0.55);
+    void her.play('reach');
+    await fall;
+    // hop, snap
+    const from = fx.pos.clone(), to = new Vector3(-12.2, ground(-12.2, 7.4), 7.4); void fx.play('leap'); fx.yaw = Math.atan2(to.x - from.x, to.z - from.z); audio.sfx('foxhop');
+    await ctx.tween(0.46, (k) => { fx.pos.set(lerp(from.x, to.x, k), lerp(from.y, to.y, k) + Math.sin(k * Math.PI) * 0.55, lerp(from.z, to.z, k)); if (k > 0.62) { fx.noseAt(v); m.position.set(v.x, v.y - 0.06, v.z); } }, (t) => t);
+    audio.sfx('leaf');
+    let hold = true; const off = ctx.onUpdate(() => { if (hold) { fx.noseAt(v); m.position.set(v.x + Math.sin(fx.yaw) * 0.04, v.y - 0.02, v.z + Math.cos(fx.yaw) * 0.04); m.rotation.set(0.2, fx.yaw + 0.4, 1.35); } });
+    void fx.turnTo([her.pos.x, her.pos.z]); fx.lookAt(null);
+    void her.play('surprise');
+    const eat = fx.play('eat');
+    for (let i = 1; i <= 3; i++) { await ctx.wait(0.42); p.leaf.bite(i / 3); audio.sfx('leaf', { pitch: 4 + i * 2, gain: 0.7 }); }
+    hold = false; off(); m.visible = false;
+    await ctx.wait(0.7);
+    void g.tell('fox.leaf');
+    await eat;
+    f.settle('innocent'); her.lookAt(fx);
+    await ctx.wait(1.3);
+    void her.play('think'); await ctx.wait(0.9); her.relax(); her.lookAt(null);
+  }
+
+  // ───────────────────────────────────────── 3: look A
+
+  private async sitDown(): Promise<void> {
+    const { ctx, g, small } = this;
+    void g.fox.sit([AT.lookA[0] + 1.15, 0, AT.lookA[2] + 0.75], { look: SUMMIT });
+    if (ctx.named('山')) return;
+    if (!g.is('sat')) {
+      const free = ctx.app.input.lock('sit');
+      void g.tell('s11.arrive');
+      await ctx.wait(1.3);
+      void this.her.play('bow');
+      await ctx.wait(0.5);
+      await small.play('wake'); small.settle('stand'); void g.tell('s11.bow');
+      small.lookAt([SUMMIT[0] * 0.2 - 9, 14, -60]);
+      await ctx.wait(1.0);
+      small.lookAt(null); audio.sfx('say', { who: 'stone' });
+      void small.play('山');
+      await ctx.wait(1.2);
+      g.mark('sat');                                                  // the tag on the stake is there now
+      free();
+    } else void small.play('山');
+    if (g.has('山') && !game.held()) game.hold('山');                  // the sign lies over the mountain
+    g.nudge('nud.hang', { draw: 'click', at: [AT.tagA[0], AT.tagA[1] - 0.1, AT.tagA[2]], until: () => this.mountain.done, after: 2.5 });
+  }
+
+  // ───────────────────────────────────────── 5: the first flood
+
+  private async nameMountain(s: TagSet): Promise<void> {
+    const { ctx, g, p, small, her } = this, r = ctx.reveal, ch = ctx.ch('山');
+    const free = ctx.app.input.lock('mountain');
+    g.nudge('nud.write', { draw: 'hold', until: () => ctx.named('山'), after: 1 });
+    // Every stroke lets a little more blue soak into the summit.
+    r.set(ch, 0); const a = r.a, i = ch * 4; let soaked = 0, goal = 0;
+    a[i] = SUMMIT[0]; a[i + 1] = SUMMIT[1]; a[i + 2] = SUMMIT[2];
+    const soak = ctx.onUpdate((dt) => { soaked += (goal - soaked) * Math.min(1, dt * 1.6); if (goal > 0) { a[i + 3] = soaked; r.b[ch * 2] = 1; } });
+    await g.brush('山', { live: true, at: fitA(30), size: 50 * 30 / 200, stroke: (n) => { goal = [10, 17, 24][n] ?? 24; ctx.cam.shake(0.05, 0.3); }, hooks: { land: () => { /* the flood starts below */ } } });
+    soak();
+    void this.look.A.leave(true);
+    audio.cue('colour'); audio.sfx('flood');
+    void s.give('peak', { from: SUMMIT, seconds: 4.4, reach: 262 });
+    await ctx.wait(0.55);
+    void ctx.cam.play('main', 3.0, ease.soft);
+    void p.blank.open(3.4);                                           // the drawing runs on to the right
+    await ctx.wait(1.3);
+    void r.flood(0, [-14, 6, -70], { seconds: 3.6, reach: 112, strength: 0.6 });   // sky and ground follow, paler
+    for (const f of p.west) f.on = true;
+    await ctx.wait(3.6);
+    free();
+    g.mark('path');
+    void this.relief();
+    void her; void small;
+  }
+
+  /** 6: he has it back. */
+  private async relief(): Promise<void> {
+    const { ctx, g, small, her } = this, f = g.fox;
+    await ctx.cutscene(async () => {
+      audio.folk(1);
+      small.place(SEAT.rock, 0.2); small.settle('stand');
+      void her.walkTo([-10.2, 1.1], { speed: 2.6, face: small }); void f.sit([-9.2, 0, 0.7], { look: small });
+      await ctx.cam.play('small', 2.2);
+      void small.play('joy'); audio.sfx('say', { who: 'stone', pitch: 3 });
+      await ctx.wait(1.6);
+      for (const n of [1, 2]) { void small.play('stamp', { speed: 1.5 }); await ctx.wait(0.3); await g.signs.stamp('山', STAMP.yama[n], { size: 0.6, where: 'small', yaw: n === 1 ? -0.2 : 0.24 }); await ctx.wait(0.25); }
+      void her.play('bow');
+      small.lookAt(f.body); await ctx.wait(0.3); void small.play('point'); await ctx.wait(1.0);     // that one. For you
+      small.lookAt(her); await ctx.wait(1.1);
+      small.relax(); small.lookAt(f.body); void f.do('look');
+      await small.play('almost'); f.settle('innocent');
+      await small.play('search', { speed: 1.35 });
+      small.lookAt(her); void small.play('shake');
+      await ctx.wait(1.1);
+      small.lookAt(null);
+    });
+    await g.card();
+    await ctx.cam.play('play', 2.2);
+    f.follow();
+    g.goal('Three signs, three blank tags. And no way across.');
+    g.nudge('nud.tag', { until: () => this.valley.tags.some((t) => t.current()), after: 6 });
+  }
+
+  /** The envelope, once more. He turns it over twice and gives it back upside down. */
+  private async meet(): Promise<void> {
+    const { ctx, g, small, her } = this;
+    this.calm = true;
+    small.lookAt(her);
+    await her.play('bow');
+    if (!g.is('envelope')) { g.mark('envelope'); void her.play('give'); await ctx.wait(0.8); audio.sfx('page'); await small.play('letter'); void her.play('think'); await ctx.wait(1); her.relax(); } else { const act = this.valley.done ? '大' : (['山', '人', 'wave'] as const)[g.num('hello') % 3]; g.mark('hello', g.num('hello') + 1); audio.sfx('say', { who: 'stone' }); await small.play(act); }
+    small.lookAt(null);
+    this.calm = false;
+  }
+  private async wetBoot(): Promise<void> {
+    const { ctx, p, her } = this;
+    await her.turnTo([0, 7.2]);
+    void her.play('peek'); await ctx.wait(0.6); audio.sfx('plip'); p.drops.at([-1.0, WATER, 7.2], { strength: 0.35, spread: 0.5, size: 0.7 }); await ctx.wait(0.7);
+    void her.play('surprise'); her.scarf.mood = 'up'; await ctx.wait(0.8); her.scarf.mood = 'free'; await her.play('shake');
+  }
+  /** There has been a leaf on her own back all the time. */
+  private async dogAfterTail(): Promise<void> {
+    const { ctx, her } = this, y = her.yaw;
+    audio.sfx('whoosh', { gain: 0.5 });
+    await ctx.tween(0.85, (k) => { her.yaw = y + k * Math.PI * 4; }, ease.inOut); her.yaw = y;
+    await her.play('stumble');
+  }
+
+  // ───────────────────────────────────────── 7: views
+
+  private seeTree(): void { const { small, g } = this; if (!g.is('whole')) void small.play('木', { times: 3 }); }
+
+  // ───────────────────────────────────────── 9, 10, 11: river, tree, her
+
+  private async wonder(s: TagSet): Promise<void> {
+    const { ctx, g } = this;
+    void g.looking?.leave(true);
+    await ctx.cutscene(async () => { await this.river(s); await this.oneTree(s); await this.herself(s); });
+    this.g.fox.follow();
+    g.goal('The path goes on, behind the red gate.');
+  }
+
+  private async river(s: TagSet): Promise<void> {
+    const { ctx, p, small, drops } = { ...this, drops: this.p.drops }, r = ctx.reveal;
+    this.put('notch', 0.02);
+    p.falls[1].visible = true; p.falls[1].scale.y = 0.001;
+    await ctx.cam.play('falls', 1.6);
+    for (const n of [0, 2] as const) { audio.sfx('splash', { pan: n ? 0.4 : -0.3 }); void r.flood(FALL[n], fallTop(n), { seconds: 1.5, reach: 11 }); audio.loop('waterfall', n ? 0.3 : 0.16); await ctx.wait(1.05); }
+    // The water rises behind him. His cheeks fill. He holds.
+    small.settle('plug'); void ctx.cam.play('plug', 2.4);
+    audio.sfx('bubble');
+    let t = 0, go = false, was = ctx.app.input.down; const off = ctx.onUpdate((dt) => { t += dt; small.strain = clamp(t / 3.6, 0, 1); const d = ctx.app.input.down; if (d && !was && t > 0.7) go = true; was = d; });
+    await ctx.until(() => go || t > 5);
+    off();
+    // A pebble. Tok.
+    const m = p.pebble, A: V3 = [4.6, 2.2, -5.4], B: V3 = [SEAT.notch[0], SEAT.notch[1] + 0.12, SEAT.notch[2] + 0.18]; m.visible = true;
+    await ctx.tween(0.34, (k) => { m.position.set(lerp(A[0], B[0], k), lerp(A[1], B[1], k) + Math.sin(k * Math.PI) * 0.7, lerp(A[2], B[2], k)); }, (x) => x);
+    audio.sfx('pebbles'); m.visible = false; small.strain = 1;
+    await ctx.wait(0.22);
+    // He flies like a cork.
+    audio.sfx('cork'); ctx.cam.shake(0.25, 0.4); small.settle('stand'); void small.play('pop'); drops.at([SEAT.notch[0], SEAT.notch[1], SEAT.notch[2] + 0.4], { strength: 1.1, spread: 1.6 });
+    void ctx.cam.play('falls', 1.0);
+    void ctx.tween(0.55, (k) => { p.falls[1].scale.y = Math.max(0.001, k); }, ease.in);
+    void r.flood(FALL[1], fallTop(1), { seconds: 1.0, reach: 11 });
+    const P = SEAT.notch, Q = SEAT.pool;
+    await ctx.tween(1.6, (k) => { small.pos.set(lerp(P[0], Q[0] + 0.5 * Math.sin(k * Math.PI), k), lerp(P[1], Q[1], k) + Math.sin(k * Math.PI) * 3.3, lerp(P[2] + 0.3, Q[2], k)); small.yaw = k * Math.PI * 4; }, (x) => x);
+    audio.sfx('splash'); audio.loop('waterfall', 0.5); audio.loop('river', 0.6);
+    drops.at([Q[0], WATER, Q[2]], { strength: 1.3, spread: 1.7, size: 1.2 }); small.yaw = 0.3; small.relax();
+    void s.give('falls', { from: [3.2, 1.5, -11.2], seconds: 3.4, reach: 46 });
+    void r.flood(0, [3, 0, -12], { seconds: 3, reach: 60, strength: 0.8 });
+    await ctx.wait(0.8);
+    drops.at([Q[0], Q[1] + 0.44, Q[2]], { strength: 0.62, spread: 0.35, fountain: true, size: 0.8 }); audio.sfx('rise', { gain: 0.5 });       // a jet from the top of the moss
+    void ctx.cam.play('main', 3.2);
+    await ctx.wait(1.7);
+    void small.play('川', { times: 6 });
+    await this.g.signs.stamp('川', STAMP.kawa, { size: 0.7, where: 'small' });
+    await ctx.wait(1.4);
+  }
+
+  private async oneTree(s: TagSet): Promise<void> {
+    const { ctx, g, p } = this;
+    p.tree.whole(false);
+    void p.hush.to(1, 1.6);
+    await ctx.cam.play('lookC', 2.4);
+    await g.brush('木', { live: true, at: pull([11.5, 7.4, -3.5], 9), size: 1.0, stroke: (n) => { p.tree.awake(n < 3 ? (n + 1) / 4 : 1, n); audio.sfx('creak', { pitch: [4, -5, 2, 0][n], gain: 0.7 }); ctx.cam.shake(0.06, 0.25); } });
+    // From here on nothing changes, and that is the trick.
+    p.tree.whole(true); p.tree.awake(1);
+    audio.cue('onetree');
+    await ctx.wait(0.5);
+    void p.hush.to(0, 1.4);
+    void ctx.cam.play('main', 4.2, ease.soft);
+    await ctx.wait(1.5);
+    void s.give('tree', { from: p.tree.heart, seconds: 4.6, reach: 62 });
+    p.tree.crown(true);
+    await ctx.wait(0.55);
+    void ctx.reveal.flood(0, p.tree.heart, { seconds: 4.4, reach: 66, strength: 1 });
+    await ctx.wait(0.1);
+    audio.sfx('grow'); void ctx.tween(1.9, (k) => p.root.grow(k), ease.linear);
+    await ctx.wait(1.9);
+    p.root.grow(1); for (const f of p.east) f.on = true;
+    void ctx.mood.to({ leaves: 1, wind: 0.85 }, 1.2);
+    await ctx.wait(1.6);
+  }
+
+  private async herself(s: TagSet): Promise<void> {
+    const { ctx, g, p, her } = this;
+    void ctx.mood.to({ windYaw: -70, leaves: 0.7 }, 1.4);
+    void her.turnTo(0.35);
+    const P = her.pos;
+    void ctx.cam.play({ look: [P.x, P.y + 0.85, P.z], yaw: 8, pitch: 7, fov: 24, frame: [6.2, 3.5], follow: 0 }, 2.4);
+    const round = p.ring.play(p.tree.heart, her);
+    await ctx.wait(2.9);
+    her.lookAt([P.x + 0.5, P.y + 1.6, P.z + 1]);
+    void gain(ctx.reveal, 'skin', [P.x + 0.3, P.y + 0.75, P.z + 0.3], 2.4);
+    await ctx.wait(1.2);
+    void s.give('me');
+    her.lookAt(null); void her.play('hands' as never).catch?.(() => undefined);
+    await ctx.wait(0.8);
+    void g.tell('name.1');
+    await ctx.wait(1.6);
+    void her.play('delight'); void g.fox.do('joy');
+    await round;
+    void ctx.mood.to({ windYaw: 80, leaves: 0.35, wind: 0.45 }, 3);
+    await ctx.cam.play('play', 2.6);
+  }
+
+  // ───────────────────────────────────────── 12: over there
+
+  /** Something white and folded by the water. She runs. */
+  async letter(): Promise<void> {
+    const { ctx, g, p, her } = this;
+    if (g.is('heron') || !this.valley.done || !ctx.named('木')) return;
+    g.mark('heron');
+    await ctx.cutscene(async () => {
+      her.lookAt(p.heron); void her.play('surprise');
+      await ctx.wait(0.7);
+      her.running = true; const sp = her.speed; her.speed = 4.4;
+      await her.walkTo([AT.heron[0] - 0.2, AT.heron[2] + 1.15], { face: p.heron });
+      her.running = false; her.speed = sp;
+      void her.play('reach'); await ctx.wait(0.5);
+      p.heron.up = 1; audio.sfx('wings', { gain: 0.4 });
+      await ctx.wait(1.5);
+      p.heron.fly(); audio.sfx('wings'); her.scarf.mood = 'up'; await ctx.wait(1.3); her.scarf.mood = 'sad'; void her.play('sad'); await ctx.wait(1.6); her.relax(); her.scarf.mood = 'free'; her.lookAt(null);
+    });
+  }
+  /** The word he never let go of. */
+  async big(): Promise<void> {
+    const { ctx, g, small, her } = this;
+    if (g.is('big') || !this.valley.done) return;
+    g.mark('big');
+    small.lookAt(null); small.side = -1;
+    void small.play('大', { times: 3 }); audio.sfx('say', { who: 'stone', pitch: -4 });
+    await ctx.wait(0.9);
+    const at: V3 = [STAMP.dai[0], ground(STAMP.dai[0], STAMP.dai[2]) + 0.01, STAMP.dai[2]];
+    await g.signs.stamp('大', at, { size: 1.0, where: 'small' });
+    void her.turnTo([at[0], at[2]]);
+    void g.tell('s11.big');
+    await ctx.wait(1.4);
+    g.take('大', at);
+  }
+}
+const v = new Vector3();
+void CH;
+/** Where the sign 山 lies over the mountain, `d` metres in front of eye A. */
+function fitA(d: number): V3 { const k = d / 200; return [-10.5 - 0.7 * k, 1.45 + 15.15 * k, 6 - 200 * k]; }

@@ -5,13 +5,13 @@
  * After: one living tree. Every point of it lies on the same line of sight as before, so from look C nothing changes when they are swapped.
  * But its boughs also lean towards and away from that eye by just so much that it is a 木 from the big picture, too. It is one tree, from everywhere.
  */
-import { Mesh, type InstancedMesh } from 'three';
+import { Mesh } from 'three';
 import { CH_ALWAYS, clamp, curve, Geo, lerp, rng, TAU, type V3 } from '../kit/geo';
-import { MAT } from '../core/materials';
+import { MAT, worldMaterial } from '../core/materials';
 import { Puppet, Rig } from '../core/puppet';
 import type { SceneCtx } from '../core/scene';
-import { Leaves, PAL, Strokes } from '../kit/nature';
-import { AT, DEPTH, EYE_C, pull, treeStroke } from './a1s1.plan';
+import { Leaves, PAL } from '../kit/nature';
+import { AT, DEPTH, pull, treeStroke } from './a1s1.plan';
 
 const BLACK = '#1d1a1e';
 /** Half the width of each stroke along its length, in metres at full size: the pressure of a brush. */
@@ -40,6 +40,8 @@ const LIVING: readonly ((t: number) => number)[] = [
 export interface Tree {
   /** Swap the four pieces for the one tree. */
   whole(on: boolean): void;
+  /** Brushing: how alive the wood is, 0 dead ink .. 1 living bark. Without n for all of it, with n for one stroke. */
+  awake(k: number, n?: number): void;
   /** Middle of the crown, where the red starts. */
   readonly heart: V3;
   /** Ends of the boughs, for birds and for the small stone. */
@@ -49,30 +51,34 @@ export interface Tree {
 }
 
 export function tree(ctx: SceneCtx, word: number): Tree {
+  // Dead wood is plain black ink in every state. As she brushes, life runs into it stroke by stroke: bark, and a thread of light along its edge.
+  const alive = { value: new Float32Array(4) };
+  const wood = (n: number) => ctx.own(worldMaterial({
+    uniforms: { uAlive: alive }, head: 'uniform float uAlive[4];',
+    surface: `float al = uAlive[${n}]; { float g = texture(uPaperT, vec2(uv.x * .16 + W.y * .05, uv.y * 1.3)).a; C = mix(C, mix(vec3(.26, .155, .125), vec3(.50, .33, .23), smoothstep(.42, .70, g)), al); }`,
+  }));
   // the trunk is always there: a dead mast with a few roots
-  const t = ctx.geo(31), ink = new Strokes();
-  t.paint({ kind: 'ink', color: BLACK, word: CH_ALWAYS });
+  const t = ctx.geo(31);
+  t.paint({ kind: 'matte', color: BLACK, word: CH_ALWAYS, line: 'normal' });
   const id = t.newId();
   t.group(() => {
     strand(t, 1, LIVING[1], { sides: 11, seg: 26 });
     const r = rng(5), f = AT.tree;
     for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + r() * 0.5, l = r.range(0.9, 1.7) * (Math.abs(Math.cos(a)) > 0.7 ? 1 : 0.7); t.tube(curve([[f[0] + Math.cos(a) * 0.12, f[1] + 0.75, f[2] + Math.sin(a) * 0.12], [f[0] + Math.cos(a) * 0.5, f[1] + 0.18, f[2] + Math.sin(a) * 0.42], [f[0] + Math.cos(a + 0.2) * l, f[1] - 0.16, f[2] + Math.sin(a + 0.2) * l * 0.8]], 6), (k) => lerp(0.24, 0.05, k), { sides: 6 }); }
   }, { id });
-  ctx.add(t);
+  ctx.add(t, { material: wood(1) });
 
-  // before: the pieces, each cut a little ragged
-  const p = ctx.geo(32);
-  p.paint({ kind: 'ink', color: BLACK, word: CH_ALWAYS });
-  for (const n of [0, 2, 3]) strand(p, n, () => DEPTH[n], { sides: n === 3 ? 7 : 9 });
-  const pieces = ctx.prop(p);
-
-  // after: the boughs of the living tree
-  const b = ctx.geo(33), tips: V3[] = [];
-  b.paint({ kind: 'ink', color: BLACK, word: CH_ALWAYS });
-  b.group(() => { for (const n of [0, 2, 3]) { const s = strand(b, n, LIVING[n], { sides: 9, seg: 26 }); if (n === 0) tips.push(s[0]); tips.push(s[s.length - 1]); } }, { id });
+  // before: the pieces. after: the boughs of the living tree
+  const pieces: Mesh[] = [], boughs: Mesh[] = [], tips: V3[] = [];
+  for (const n of [0, 2, 3]) {
+    const p = ctx.geo(32 + n), b = ctx.geo(36 + n), m = wood(n);
+    for (const x of [p, b]) x.paint({ kind: 'matte', color: BLACK, word: CH_ALWAYS, line: 'normal' });
+    strand(p, n, () => DEPTH[n], { sides: n === 3 ? 7 : 9 });
+    let s: V3[] = []; b.group(() => { s = strand(b, n, LIVING[n], { sides: 9, seg: 26 }); }, { id });
+    if (n === 0) tips.push(s[0]); tips.push(s[s.length - 1]);
+    pieces.push(ctx.prop(p, { material: m })); const q = ctx.prop(b, { material: m }); q.visible = false; boughs.push(q);
+  }
   const top = pull(treeStroke(1)[0], 19); tips.push(top);
-  const boughs = ctx.prop(b);
-  boughs.visible = false;
 
   // leaves that wait for the word
   const leaves = new Leaves(), r = rng(77), C = PAL.maple.autumn, crownId = 240;
@@ -92,8 +98,6 @@ export function tree(ctx: SceneCtx, word: number): Tree {
   cloud([bl[0] - 0.3, bl[1] + 0.35, bl[2]], 2.0, 1.25, 420, 4); cloud([br[0] + 0.4, br[1] + 0.35, br[2]], 2.0, 1.25, 420, 4);
   cloud([ll[0] - 0.2, ll[1] + 0.2, ll[2]], 1.15, 0.72, 170, 3); cloud([lr[0] + 0.3, lr[1] + 0.2, lr[2]], 1.15, 0.72, 170, 3);
   leaves.mesh(ctx);
-  // the first leaves on the ground
-  void ink; void PRESS; void EYE_C;
 
   // shade under a crown of cards: a few lumps that only the light can see
   const s = new Geo(9), lump = (c: V3, w: number, h: number) => { s.ico(1, 1).scale(w, h, w * 0.7).move(c[0], c[1] + h * 0.35, c[2]); };
@@ -103,7 +107,8 @@ export function tree(ctx: SceneCtx, word: number): Tree {
 
   return {
     heart: [top[0], top[1] - 2.2, top[2]], tips,
-    whole(on) { pieces.visible = !on; boughs.visible = on; },
+    whole(on) { for (const m of pieces) m.visible = !on; for (const m of boughs) m.visible = on; },
+    awake(k, n) { if (n === undefined) alive.value.fill(k); else void ctx.tween(0.7, (t) => { alive.value[n] = t; }); },
     crown(on) { if (shade.visible !== on) { shade.visible = on; ctx.app.shadows.dirty = true; } },
   };
 }
@@ -146,4 +151,3 @@ export function root(ctx: SceneCtx, word: number): Root {
   grow(0);
   return { grow, line };
 }
-export type { InstancedMesh };
