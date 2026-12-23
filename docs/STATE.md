@@ -53,3 +53,14 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - Active now: prologue a1s1 a1s2 a1s3 release ui systems look chars fx.
 - Finished round 1: audio, nature, stage, ink, engine, language, jareview (docs/REVIEW-JA.md), designers, story.
 - Keep every foreground wait under 9 minutes.
+
+## Status 09:50: ALL 12 spine places + IV-2 are playable first versions on main (proven with tools/dry.mjs). Next steps per paused builder:
+- a1s5 (a1d7e79492d37f903): big sign half hidden behind the bar; too-black wood at the crack; art rounds; build 1.1 s -> 0.4 s; if cutting, the horns first.
+- a2s1 (ae09b80402e897a35): two reload bugs (tour end; losing つ に さ); halve the 48 s tour; art rounds; proofs. (stage designer: no focus in the main picture)
+- a2s2 (affb5bc29aae02c9f): click on the Cup does not open the spelling board in dry; play it through; art; performance.
+- a2s3 (aea9ac2df3f80004a): browser "Target crashed" once: find out why; art rounds; bot, perf; add the Hand from a2s2.
+- a3s4 (ab63c719610c36006): コーヒー flag covers the order board, awning hides 大中小; 82 draw calls; rest in the browser; art.
+- a4s1 (a79f0e316669d3504): browser look, art rounds, reload/help/wild tests, build time, garbage. (stage: no calm area in white)
+- a4s3 (ae934b7bbbf0b234d): art rounds (stage: too empty), browser bot, perf; needs a4s4 spawn `word`; engine {cut:true}.
+- a4s4 (abea24ce6e5f9d176): credits, quiet screen, writing back, pull-back; gift configurations; art; envelope like the prologue's cover.
+- a4s2 (a0373c7f4846078ef): playable; pictures not finished.
