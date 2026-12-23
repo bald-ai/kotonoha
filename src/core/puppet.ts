@@ -56,7 +56,7 @@ export class Puppet<N extends string = string> {
   readonly mesh: Mesh;
   /** Drawn into the characters' shadow map. */
   readonly shadow: Mesh;
-  private data = new Float32Array(JOINTS_MAX * 12);
+  protected data = new Float32Array(JOINTS_MAX * 12);
 
   /** `surface`: GLSL as in worldMaterial(), for characters with a special skin. */
   constructor(readonly rig: Rig<N>, geometry: BufferGeometry, o: { surface?: string; head?: string } = {}) {

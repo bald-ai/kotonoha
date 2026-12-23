@@ -5,7 +5,7 @@ import { installDebug } from './core/debug';
 import { installPostcard } from './core/postcard';
 import { params } from './core/params';
 import { store } from './core/store';
-import { StandIn } from './core/standin';
+import { installChars } from './chars';
 import { installInk } from './ink/app';
 
 const app = new App(document.getElementById('view') as HTMLCanvasElement, document.getElementById('ui') as HTMLElement);
@@ -14,7 +14,7 @@ async function main(): Promise<void> {
   if (!params.fresh) store.open();
   for (const [k, v] of params.flags) store.set(k, v);
   app.register(scenes);
-  app.setPlayer(new StandIn());
+  installChars(app);
   installPostcard(app);
   installInk(app);
   if (params.tier !== null) app.resize(params.tier);
