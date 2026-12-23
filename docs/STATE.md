@@ -13,6 +13,10 @@ wave 1, launched ~06:28
 - ink/brush: afa8a530b7d8561ba (src/ink)
 - audio: ae00132b607595f35 (src/audio, WAVs in /home/claude/audio-preview)
 
+wave 2, launched 07:07
+- puzzle systems lead: a5508337dca02eb79 (src/game, tools/bot.mjs, SYSTEMS.md)
+- interface lead: af65b537f4509051d (src/ui, fonts, UI.md, giver's page)
+
 ## Next (lead)
 1. When bake-off is in: look at the 5 shots of each, pick, tell engine lead; write ART.md (art bible) 
 2. Wave 2: characters, environment kit, UI/Leafbook/HUD, puzzle-systems (tags, leaves, fuse, dialogue), scene builders act 1
