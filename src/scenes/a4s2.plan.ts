@@ -65,7 +65,7 @@ export const SHOTS = {
   // the stone corner at normal size: knee-high stones, and somebody who reaches to her knee
   corner: { look: [-10.0, 0.52, 1.3], yaw: 0, pitch: 13, fov: FOV, frame: [12.2, 6.87], follow: 0.6, dead: [0.2, 0.5], limit: [-11.2, 0, -9.7, 1.8], tall: { frame: [9, 12.6] } },
   // his minute: he is as tall as the trees
-  minute: { look: [-5.4, 2.6, -1.6], yaw: 0, pitch: 11, fov: FOV, frame: [32.8, 18.45], follow: 0, tall: { frame: [16, 22] } },
+  minute: { look: [-5.4, 3.2, -1.6], yaw: 0, pitch: 12, fov: FOV, frame: [31.2, 17.55], follow: 0, tall: { frame: [16, 22] } },
   // a moon on a molehill, between two stones that say so
   hill: { look: [3.6, 1.05, -1.5], yaw: 0, pitch: 14, fov: FOV, frame: [22, 12.4], follow: 0.5, dead: [0.3, 0.5], limit: [0.6, -2.4, 6.4, 0], tall: { frame: [12, 17], follow: 0.95, limit: [-3, -2.4, 9, 0] } },
   // the same, when the hill is fat and happy and the moon lies higher
