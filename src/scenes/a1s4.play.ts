@@ -1,8 +1,6 @@
 /**
  * I-4, what happens. The rules are the systems' (src/game); this is the order of events, the jokes and the timing. Spec: docs/acts/act1.md §5.
- *
- * Facts of this place (g.mark): fist (he has opened his hand), lifted (she has shown 力), heavy (the plough did not move), strong (力 is worn), ploughed,
- * family (he holds the wall now), water (the tub lies two metres short), dear (好), hugs (the way round the pond is free).
+ * What has happened so far: a1s4.facts.ts.
  */
 import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
@@ -24,11 +22,9 @@ import { harness } from './a1s4.plough';
 import { Water } from './a1s4.water';
 import { EVENING, FACE, GOLD, NEAR, OPEN, Terraces } from './a1s4.world';
 import { Cast } from './a1s4.cast';
+import { FACTS, is, type Fact } from './a1s4.facts';
+import { Life } from './a1s4.life';
 
-const FACTS = ['fist', 'lifted', 'heavy', 'strong', 'ploughed', 'family', 'water', 'dear', 'hugs'] as const;
-export type Fact = (typeof FACTS)[number];
-/** The facts, kept at hand: asked many times a frame, and asking the store builds a key every time. */
-export const is = Object.fromEntries(FACTS.map((f) => [f, false])) as Record<Fact, boolean>;
 const GOAL = {
   who: 'Three people, three places. None of them can move.', heavy: 'The plough is too heavy. Somebody here lifts heavier things.', field: 'Something is missing in the field. From above one can see it.',
   tags: 'Three blank tags in the valley. Look at everybody twice.', gap: 'Two metres of water between them.', on: 'The way round the pond is free.',
@@ -63,15 +59,16 @@ export class Play {
     for (const f of FACTS) is[f] = g.is(f);
     g.signs.stampRoom(10, '#a8977a', '力');
     // ── writing in the world
-    const onFace = (id: string, text: string, f: Face, size: number, style: 'paint' | 'carved', more: { where?: string; notice?: number; use?: () => void } = {}) => g.sign({ id, text, at: [f.at[0] + f.normal[0] * 0.022, f.at[1] + f.normal[1] * 0.022, f.at[2] + f.normal[2] * 0.022], size, yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(f.normal[1]), style, ...more });
+    const onFace = (id: string, text: string, f: Face, size: number, style: 'paint' | 'carved', more: { where?: string; notice?: number; color?: string; use?: () => void } = {}) => g.sign({ id, text, at: [f.at[0] + f.normal[0] * 0.022, f.at[1] + f.normal[1] * 0.022, f.at[2] + f.normal[2] * 0.022], size, yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(f.normal[1]), style, ...more });
     const read = (shot: string, at: V2) => ({ use: () => this.closer(shot, at) });
     ['子', '子', '子', '子', '女', '男'].forEach((c, i) => onFace(`post${i + 1}`, c, th.post.faces[`n${i}`], 0.165, 'paint', { where: 'post', notice: 3.5, ...read('post', [AT.post[0], AT.post[2]]) }));
-    onFace('bath.left', '男', th.bath.faces.left, 0.40, 'paint', { where: 'bath', notice: 5, use: () => { void this.door(0); } }); onFace('bath.right', '女', th.bath.faces.right, 0.40, 'paint', { where: 'bath', notice: 5, use: () => { void this.door(1); } });
+    const curtain = (f: Face): Face => ({ ...f, at: [f.at[0] + f.normal[0] * 0.045, f.at[1], f.at[2] + f.normal[2] * 0.045] });
+    onFace('bath.left', '男', curtain(th.bath.faces.left), 0.42, 'paint', { color: '#f6efdc', where: 'bath', notice: 5, use: () => { void this.door(0); } }); onFace('bath.right', '女', curtain(th.bath.faces.right), 0.42, 'paint', { color: '#f6efdc', where: 'bath', notice: 5, use: () => { void this.door(1); } });
     g.sign({ id: 'dam', text: '力', at: th.carved.at, yaw: th.carved.yaw, size: 0.52, style: 'carved', color: '#5b2f1c', notice: 5 });
     th.corners.forEach((at, i) => g.sign({ id: `corner${i + 1}`, text: '田', at, size: 0.32, style: 'carved', where: 'corners', notice: 4 }));
     for (const k of ['father', 'mother', 'child', 'secret'] as const) { const f = th.looks[k].faces.top; g.sign({ id: `look.${k}`, text: '人', at: [f.at[0], f.at[1] + 0.02, f.at[2]], size: 0.40, lean: Math.PI / 2, style: 'carved', color: '#e9e2cf', where: `look.${k}`, touch: false }); }
     await ctx.breathe();
-    this.cast.build();
+    this.cast.build(); await ctx.breathe(); new Life(ctx, v); await ctx.breathe();
 
     // ── what she can do, in the order of play
     const looks = this.threeLooks(); await ctx.breathe();

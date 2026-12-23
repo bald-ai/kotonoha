@@ -7,7 +7,7 @@ import { rng, type V2, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
 import type { Valley, Words } from './a1s4.land';
 import { BANKS, ROPE } from './a1s4.land';
-import { AT, Y } from './a1s4.plan';
+import { Y } from './a1s4.plan';
 
 const GOLDS = ['#eab846', '#f2ca62', '#dca238', '#e6b04a', '#f6d67c'];
 
@@ -50,7 +50,8 @@ export async function green(ctx: SceneCtx, w: Words, v: Valley): Promise<void> {
   n.pine([-20.6, 1.5, -4.6], { h: 7.2, lean: 0.34, arm: 1, seed: 5, word: w.strength } as never); await ctx.breathe();
   for (const [x, z, h, s] of [[21.0, -21.5, 9.5, 1], [23.4, -19.6, 8.2, 2], [18.6, -23.6, 8.8, 3], [25.6, -22.4, 9.8, 4]] as const) n.cedar([x, Y.ledge - 0.2, z], { h, seed: s, word: w.strength } as never);
   await ctx.breathe();
-  n.persimmon([14.9, 0, 0.9], { h: 5.6, yaw: 2.6, seed: 2, fruit: 1.25 }); void AT;
+  // small suns on bare branches; the few leaves that are left are the colour of tea, because red belongs to somebody else
+  const L = n.leaf, add = L.add; L.add = (at, size, o = {}) => add.call(L, at, size, { ...o, color: r.pick(['#c98a3a', '#b5772f', '#d9a24a']) }); n.persimmon([14.9, 0, 0.9], { h: 5.6, yaw: 2.6, seed: 2, fruit: 48 }); L.add = add;
   n.done();
 }
 export type { V3 };

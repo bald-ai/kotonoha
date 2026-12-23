@@ -13,8 +13,8 @@ import { fx } from '../fx';
 import { circle, len2, lerp, type V3 } from '../kit/geo';
 import type { Mesh } from 'three';
 import { AT, CROSS, HER, POND, Y, rim } from './a1s4.plan';
+import { is } from './a1s4.facts';
 import type { Play } from './a1s4.play';
-import { is } from './a1s4.play';
 
 type Who = 'mother' | 'father' | 'child';
 

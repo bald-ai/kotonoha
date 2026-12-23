@@ -139,11 +139,13 @@ export async function buildThings(ctx: SceneCtx, w: Words, st: Stage): Promise<T
   const b = ctx.geo(43), B = mix(P.built, PIGMENT.persimmon, 0.45);
   b.group(() => { b.lathe([[0, 0.01], [0.13, 0], [0.165, 0.26], [0.145, 0.26], [0.12, 0.04], [0, 0.04]], { sides: 12, crease: 30, color: B, kind: 'wood', word: CH_ALWAYS }); for (const y of [0.07, 0.19]) b.tube(circle(0.137 + y * 0.115, 14).map(([x, z]): V3 => [x, y, z]), 0.012, { closed: true, sides: 4, color: '#7c5236', kind: 'wood', word: CH_ALWAYS, line: 'thin' }); b.tube(Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * Math.PI; return [Math.cos(a) * 0.155, 0.25 + Math.sin(a) * 0.15, 0]; }), 0.011, { sides: 4, color: '#7c5236', kind: 'wood', word: CH_ALWAYS, line: 'thin' }); });
   const bm = ctx.prop(b); bm.position.set(...AT.bucket);
+  // ── the two curtains of the bath house, dark enough to write on before they have a colour
+  for (const [k, c] of [['left', '#1f3766'], ['right', '#8a3350']] as const) { const f = bath.faces[k], n = f.normal, sx = n[2], sz = -n[0]; st.geo('built').sheet(4, 3, (a, b) => { const q = (a - 0.5) * 0.86, w = 0.030 + 0.022 * Math.sin(a * 6.5) * (1 - b); return [f.at[0] + sx * q + n[0] * w, f.at[1] + (b - 0.5) * 0.56, f.at[2] + sz * q + n[2] * w]; }, { double: true, kind: 'cloth', color: c, line: 'thin' }); }
   // ── four small stones at the corners of his field, and one in the wall beside her. She has her back against that one: it kept its colour
   const u = st.geo('built'), corners: V3[] = [[-5.25, 0, 0.05], [6.55, 0, -0.95]].map(([x, z]) => {
     u.box(0.44, 0.62, 0.30, { kind: 'stone', color: '#cfc7b4', word: w.field, bevel: 0.05 }).noise(0.012, 5, x).move(x, -0.06, z); return [x, 0.34, z + 0.165] as V3; });
-  const a = (131.5 * Math.PI) / 180, ka = -a + Math.PI / 2, kp = rim(131.5, POND.r + 0.17), carved: V3 = [kp[0] + Math.cos(a) * 0.125, Y.ledge + 1.30, kp[1] + Math.sin(a) * 0.125];
-  u.box(0.92, 0.80, 0.20, { kind: 'stone', color: '#d59a5e', word: CH_ALWAYS, bevel: 0.07 }).noise(0.02, 3, 4).tint((x, y) => mix('#d9a266', '#c1814a', 0.5 + 0.5 * Math.sin(x * 9 + y * 7))).rotY(ka).move(kp[0], Y.ledge + 0.90, kp[1]);
+  const a = (131 * Math.PI) / 180, ka = -a + Math.PI / 2, kp = rim(131, POND.r + 0.20), carved: V3 = [kp[0] + Math.cos(a) * 0.125, Y.ledge + 1.46, kp[1] + Math.sin(a) * 0.125];
+  u.box(0.92, 0.80, 0.20, { kind: 'stone', color: '#d59a5e', word: CH_ALWAYS, bevel: 0.07 }).noise(0.02, 3, 4).tint((x, y) => mix('#d9a266', '#c1814a', 0.5 + 0.5 * Math.sin(x * 9 + y * 7))).rotY(ka).move(kp[0], Y.ledge + 1.06, kp[1]);
   // the hole the plug sits in
   const H = Water.HOLE, ha = ((HER.deg - 9.5) * Math.PI) / 180; u.extrude(circle(0.17, 12), 0.03, { kind: 'matte', color: '#2b2730', word: CH_ALWAYS, line: 'thin' }).rotX(Math.PI / 2).rotY(-ha + Math.PI / 2).move(H[0] + Math.cos(ha) * 0.045, H[1], H[2] + Math.sin(ha) * 0.045);
   return { post, scarecrow: crow, bath, tub: tm, plough: pm, bucket: bm, looks, corners, carved: { at: carved, yaw: ka } };
