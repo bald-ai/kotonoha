@@ -270,10 +270,10 @@ export function mother(g: Geo, word: number): { part: Part; sign: V3; size: numb
     g.tube([on(-0.030, 0.655), on(-0.014, 0.645), on(0, 0.643), on(0.014, 0.645), on(0.030, 0.655)], 0.0046, inkb);
     // folded hands, two knees
     for (const k of [1, -1]) { g.sphere(0.052, { seg: 9, color: skin, kind: 'stone' }).scale(1.35, 0.78, 0.8).rotZ(k * 0.25).move(k * 0.030, 0.205, 0.345 - (k > 0 ? 0 : 0.01)); g.tube(curve([[k * 0.200, 0.450, 0.080], [k * 0.232, 0.330, 0.190], [k * 0.150, 0.235, 0.300], [k * 0.060, 0.205, 0.335]], 8), (t) => 0.052 - 0.012 * t, { sides: 8, color: skin, kind: 'stone' }); }
-    // the shawl
-    g.sheet(26, 3, (u, v) => { const a = u * TAU, f = Math.cos(a) > 0.25 ? 1 : 0, r0 = 0.182 + v * 0.072, y = 0.575 - v * (0.120 + 0.030 * Math.cos(a) + 0.018 * Math.sin(a * 5)); return [Math.sin(a) * r0 * 1.06, y, Math.cos(a) * r0 * (1 + 0.05 * f)]; }, { double: true, closedU: true, color: P.vermilionDeep, kind: 'pattern' });
-    for (const k of [1, -1]) g.poly([[k * 0.006, 0.515, 0.228], [k * 0.070, 0.492, 0.236], [k * 0.052, 0.415, 0.262], [k * 0.022, 0.430, 0.262]], { double: true, color: P.vermilion, kind: 'cloth' });
-    g.sphere(0.026, { seg: 8, color: P.vermilion, kind: 'cloth' }).move(0, 0.512, 0.236);
+    // the shawl: indigo with white dots. Never red: a stone figure with a red bib or cap is Jizo, who stands for children that died (STORY 2)
+    g.sheet(26, 3, (u, v) => { const a = u * TAU, f = Math.cos(a) > 0.25 ? 1 : 0, r0 = 0.182 + v * 0.072, y = 0.575 - v * (0.120 + 0.030 * Math.cos(a) + 0.018 * Math.sin(a * 5)); return [Math.sin(a) * r0 * 1.06, y, Math.cos(a) * r0 * (1 + 0.05 * f)]; }, { double: true, closedU: true, color: P.indigo, kind: 'pattern' });
+    for (const k of [1, -1]) g.poly([[k * 0.006, 0.515, 0.228], [k * 0.070, 0.492, 0.236], [k * 0.052, 0.415, 0.262], [k * 0.022, 0.430, 0.262]], { double: true, color: P.azurite, kind: 'cloth' });
+    g.sphere(0.026, { seg: 8, color: P.azurite, kind: 'cloth' }).move(0, 0.512, 0.236);
   }, { word, kind: 'stone' });
   return { part, sign: [0, 0.335, 0.272], size: 0.21 };
 }
