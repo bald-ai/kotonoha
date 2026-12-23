@@ -30,7 +30,7 @@ const REST: V3 = [0, -0.95, 0], HOLD: V3 = [0, -0.55, 0], LEAN = -0.10, SCALE = 
 
 const CUP = { koohii: 'mug', kokoa: 'mug', ocha: 'bowl', wain: 'wine', biiru: 'beer' } as const;
 /** What lights the page: the night (red, green, blue), the lantern below on the left, the leaves above. */
-const LIGHT = { night: [0.93, 0.945, 0.985, 0.30, 0.20, 0.07, 0], alone: [0.60, 0.63, 0.74, 0.62, 0.43, 0.16, 0], tree: [0.90, 0.885, 0.89, 0.30, 0.20, 0.07, 0.28] } as const;
+const LIGHT = { night: [0.93, 0.945, 0.985, 0.30, 0.20, 0.07, 0], alone: [0.72, 0.75, 0.86, 0.46, 0.31, 0.11, 0], tree: [0.90, 0.885, 0.89, 0.30, 0.20, 0.07, 0.28] } as const;
 
 /** Everything on stage, made in build(). One visit at a time. */
 interface Set { page: LetterPage; hands: Hands; night: Night; snow: Snow; cover: Cover; words: string[] }
@@ -115,7 +115,7 @@ class Reading {
     audio.scene(null); audio.loop('snow', 0.6);
   }
   /** Two cups stand where there is room beside the page, or under it. */
-  private table(): void { const c = this.ctx.app.canvas, a = c.clientWidth / Math.max(1, c.clientHeight); if (a > 1.62) this.s.night.table(Math.min(8.35, 6.5 * a - 3.2), -3.75, 0.98); else if (a > 1.02) this.s.night.table(0, -5.35, 0.8); else this.s.night.table(0, -7.4, 1.35); }
+  private table(): void { const a = this.ctx.app.width / Math.max(1, this.ctx.app.height); if (a > 1.62) this.s.night.table(Math.min(8.35, 6.5 * a - 3.2), -3.75, 0.98); else if (a > 1.02) this.s.night.table(0, -5.35, 0.8); else this.s.night.table(0, -7.4, 1.35); }
   /** Place in the reading order after which a line is complete. */
   private word(line: string): number { const l = this.s.page.layout.lines.find((q) => q.id === line)!; return this.order.indexOf(this.s.page.layout.words[l.first + l.count - 1]) + 1; }
 

@@ -86,8 +86,9 @@ void main() {
   }
   float in_ = smoothstep(px, -px, d);
   glow = exp(-max(d, 0.) / (.09 * S)) * .24 + exp(-max(d, 0.) / (.30 * S)) * (.13 + .05 * vM.w); glow *= smoothstep(.62 * S, .30 * S, max(d, 0.));
-  float vein = smoothstep(px * 1.4, 0., abs(p.x + .02 * sin(p.y * 9.))) * .22, f = texture(uPaperT, p * .35 + vM.z).g;
+  T = mix(T, vec3(1., .74, .32), vM.w * .55 * (1. - fl)); float vein = smoothstep(px * 1.4, 0., abs(p.x + .02 * sin(p.y * 9.))) * .22, f = texture(uPaperT, p * .35 + vM.z).g;
   C = 1.06 * mix(vec3(1., .955, .85), T, .13 + .37 * smoothstep(.10, .52, abs(p.x) / W + .10 * abs(p.y) / L)) * (.90 + .16 * smoothstep(W * .5, 0., abs(p.x)) + f * .12 - vein * .7 * (1. - fl));
+  C *= mix(vec3(1.), vec3(1.02, .90, .64), vM.w * .85 * (1. - fl));
   if (fl > 0.) { float r = length(p) / (.6 * S); vec3 F = mix(vec3(1., .80, .84), vec3(1., .985, .96), smoothstep(.12, .62, r)); F = mix(F, vec3(1., .82, .46), smoothstep(.20, .12, r)); C = mix(C, F * 1.06, smoothstep(.1, .8, fl)); T = mix(T, vec3(1., .86, .80), fl); }
   // the word it carries
   float n = vL.z; if (n > .5 && fl < .95) {
@@ -253,7 +254,7 @@ void main() {
     C = mix(C, vec3(.105, .190, .420), body * here * .92); C += (vec3(.52, .76, 1.) * (.16 + .95 * smoothstep(.47, .72, f) * smoothstep(.30, .66, fine)) + vec3(1., .92, .72) * uMoon.x * .55 * smoothstep(.60, .74, fine) + vec3(.75, .85, 1.) * exp(-pow((1. - t - uN0.z * 1.06) * 13., 2.))) * body * here;
     C += vec3(.42, .56, .86) * smoothstep(.22, 0., abs(abs(q) - 1.02)) * here * .26; }
   C += step(.965, g.r) * smoothstep(.5, .9, m.b) * (.25 + .75 * dot(L, vec3(.33))) * .8;
-  C *= uN2.y * .75 + .25; float dep = vDep; oA = vec4(C, .04 + .10 * (1. - fold)); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oB = vec4(iz, 40., 900., floor(.30 * .5 * 31. + .5) + min(sl * 12., .96));
+  C = mix(C * vec3(.20, .27, .46), C, uN2.y); float dep = vDep; oA = vec4(C, .04 + .10 * (1. - fold)); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oB = vec4(iz, 40., 900., floor(.30 * .5 * 31. + .5) + min(sl * 12., .96));
 }`;
 /** Height of the snow under the trees. */
 export const snowAt = (x: number, z: number): number => { const k = Math.min(1, Math.max(0, (-z - 12) / 66)); return -8.9 + 4.6 * k * k * (3 - 2 * k) * 0.9 + 3.4 * k * k * fbm2(x * 0.020 + 11, z * 0.012, 3, 12) + 1.45 * fbm2(x * 0.045 + 3, z * 0.05, 3, 5) * (0.5 + k) + 0.22 * fbm2(x * 0.21, z * 0.3, 2, 9); };
@@ -318,7 +319,7 @@ class NameLeaf {
     this.at.set(top[0], y, top[2] + 0.5, 0); this.mesh = stage(ctx, new Mesh(g, lightMaterial(NAME_VERT, NAME_FRAG, { ...hideUniforms(ctx), uTime: U.uTime, uPaperT: U.uPaperT, uAtN: { value: this.at }, uSizeN: { value: new Vector4(s * 0.80, h, s, 0) } })));
     this.signs = ink.signs(ctx, 14, { big: false }); chars.forEach((c, i) => { const bar = verticalForm(c) === 'bar'; this.signs.add(c, { position: [top[0], y + ((n - 1) / 2 - i) * s * 1.0, top[2] + 0.56], size: s * 0.98, color: [0.30, 0.13, 0.07], opacity: 0, ...(bar ? { rotation: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] as [number, number, number, number] } : {}) }); });
   }
-  show(k: number): void { if (Math.abs(k - this.shown) < 0.002) return; this.shown = k; this.at.w = k; this.mesh.visible = k > 0.003; for (let i = 0; i < this.n; i++) this.signs.setOpacity(i, Math.min(1, k * 1.2)); }
+  show(k: number): void { const p = this.mesh.parent; if (p && p.children.indexOf(this.signs.mesh) < p.children.indexOf(this.mesh)) p.add(this.signs.mesh); if (Math.abs(k - this.shown) < 0.002) return; this.shown = k; this.at.w = k; this.mesh.visible = k > 0.003; for (let i = 0; i < this.n; i++) this.signs.setOpacity(i, Math.min(1, k * 1.2)); }
 }
 
 export interface Risen { text: string; from: V3 }
