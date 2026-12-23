@@ -19,8 +19,9 @@ wave 2, launched 07:06
 
 wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree = id)
 - prologue: a9ac4d2b13c22cec9 | a1s1: a26ed5cab63599268 | a1s2: a9355d51feb311407
-- a1s3: a902f0c430ddcb39f | a1s5: a1d7e79492d37f903 (07:29) | a2s1 a2s2 a2s3 launched 07:32 (ids: see ledger below)
-- to launch next: a3s4, a4s1, a4s3, a4s4 (spine); later a1s4 a2s4(+a2f) a3s1-3 a4s2
+- a1s3: a902f0c430ddcb39f | a1s5: a1d7e79492d37f903 (07:29) | a2s1: ae09b80402e897a35 | a2s2: affb5bc29aae02c9f | a2s3: aea9ac2df3f80004a (07:32)
+- a3s4: ab63c719610c36006 | a4s1: a79f0e316669d3504 | a4s3: ae934b7bbbf0b234d | a4s4: abea24ce6e5f9d176 (07:35)  => all 12 spine places have a builder
+- to launch next (non-spine): a1s4 a2s4(+a2f fireworks) a3s1 a3s2 a3s3 a4s2
 - to launch when look has landed: VFX + word gags (act1.md §0.7, fuse extras §0.6)
 - agents cannot message each other; mail folder /home/claude/mail/<name>.md; I relay urgent things
 
