@@ -25,6 +25,10 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - to launch when look has landed: VFX + word gags (act1.md §0.7, fuse extras §0.6)
 - agents cannot message each other; mail folder /home/claude/mail/<name>.md; I relay urgent things
 
+- fx (word gags, joins, small magic): a71f932a17a3d835a (07:45) | test + release lead: launched 08:05 (id in chat; tools/play.mjs, release.mjs, fullrun.mjs, RELEASE.md)
+- all four act designers and the story writer have finished (docs/acts/act1..4.md, STORY.md). Resume by id if a design question comes up.
+- land.sh runs only relevant tests; run `node --test test/*.test.mjs` myself now and then
+
 ## Next (lead)
 1. When bake-off is in: look at the 5 shots of each, pick, tell engine lead; write ART.md (art bible) 
 2. Wave 2: characters, environment kit, UI/Leafbook/HUD, puzzle-systems (tags, leaves, fuse, dialogue), scene builders act 1
