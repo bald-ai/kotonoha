@@ -41,6 +41,8 @@ export interface SignDef {
   notice?: number;
   /** false: no card, no clicking (part of the scenery). */
   touch?: boolean;
+  /** false: you have painted it yourself (carved into a model, on a cloth): here it only becomes a clue with a card. */
+  drawn?: false;
   /** The words in it, when the spelling is ambiguous. */
   words?: readonly string[];
   /** Runs when she clicks it. */
@@ -70,10 +72,10 @@ export class Signs {
   constructor(readonly stage: Stage, capacity: number) { this.plain = ink.signs(stage.ctx, capacity); }
 
   add(d: SignDef): WrittenSign {
-    const c = this.stage.ctx, glow = d.style === 'glow', g = glow ? (this.lit ??= ink.signs(c, 48, { glow: true })) : this.plain;
+    const c = this.stage.ctx, glow = d.style === 'glow' && d.drawn !== false, g = glow ? (this.lit ??= ink.signs(c, 48, { glow: true })) : this.plain;
     e.set(-(d.lean ?? 0), d.yaw ?? 0, 0); q.setFromEuler(e);
     const style: InkStyle = d.style && d.style !== 'glow' ? d.style : glow ? 'paint' : 'ink', col = d.color ? rgb(d.color) : glow ? ([1, 0.78, 0.42] as const) : style === 'carved' ? CARVED : style === 'paint' ? PAINT : INKC;
-    const first = g.text(d.text, { position: d.at, rotation: [q.x, q.y, q.z, q.w], size: d.size, vertical: d.vertical, advance: d.advance, style, color: [col[0], col[1], col[2]], progress: d.progress ?? 1, wet: 0.3 }), n = g.count - first;
+    const first = d.drawn === false ? g.count : g.text(d.text, { position: d.at, rotation: [q.x, q.y, q.z, q.w], size: d.size, vertical: d.vertical, advance: d.advance, style, color: [col[0], col[1], col[2]], progress: d.progress ?? 1, wet: 0.3 }), n = g.count - first;
     const rot = [q.x, q.y, q.z, q.w] as const, down = new Vector3(0, -(d.advance ?? 1) * d.size, 0).applyQuaternion(q);
     const lay = (i: number, char: string) => { const k = i - (n - 1) / 2; g.upright(first + i, char, [d.at[0] + down.x * k, d.at[1] + down.y * k, d.at[2] + down.z * k], rot, d.size); };
     const it: Entry = {

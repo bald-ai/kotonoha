@@ -38,7 +38,7 @@ After a reload she already stands at her last checkpoint when `start()` runs. If
 
 | Block | Call | What the player gets |
 |---|---|---|
-| Clue | `g.sign({ id, text, at, size, style })` | Writing in the world (`vertical: true`: from top to bottom, ー 、 。 and small signs sit as they should). Pointing at it shows what she knows. Seen from close by it counts as a situation |
+| Clue | `g.sign({ id, text, at, size, style })` | Writing in the world (`vertical: true`: from top to bottom, ー 、 。 and small signs sit as they should). Pointing at it shows what she knows. Painted it yourself? `drawn: false` makes it a clue all the same. Seen from close by it counts as a situation |
 | Leaf | `g.leaf({ sign, at, thing, when?, taken? })` | Picks it up, it goes into her bag. Never used up. `at: { pos }` follows something that moves |
 | Tags | `g.set({ id, tags, right?, wrong?, done? })` | "What is this?" The wind reads the whole set, in silence |
 | Ring | `g.ring({ id, at or slots, signs?, makes?, wants? })` | "What should this be?" The world obeys at once |
