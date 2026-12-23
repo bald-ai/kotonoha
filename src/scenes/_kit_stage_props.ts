@@ -8,7 +8,7 @@ import type { Shot } from '../core/camera';
 import { PIGMENT as C } from '../core/look-palette';
 import { circle, type Geo } from '../kit/geo';
 import * as A from '../kit/arch';
-import { inset, land, steps, steppingStones, trail } from '../kit/stage';
+import { PAL, inset, land, steps, steppingStones, trail } from '../kit/stage';
 import type { Mesh } from 'three';
 
 type Make = (g: Geo, word: number) => A.Built;
@@ -42,6 +42,10 @@ export const STATIONS: Record<string, Station> = {
   bench: { make: (g, word) => row(g, [[(q) => A.bench(q, { word }), -1.7], [(q) => A.bench(q, { word, style: 'wood', width: 1.6 }), 0.8, -0.1], [(q) => A.stump(q, { word }), 2.2, 0.3], [(q) => A.stump(q, { word, r: 0.24, h: 0.26, seed: 4 }), 2.9, 0.6]]), h: 3.4, y: 0.6, yaw: 12, pitch: 16 },
   rings: { make: (g, word) => row(g, [[(q) => A.plantingRing(q, { word }), -1.7], [(q) => A.lookingStone(q, { word }), 0.4, 0.2], [(q) => A.lookingStone(q, { word, mossy: true, seed: 3 }), 2.1, 0.2]]), h: 3.2, y: 0.2, yaw: 8, pitch: 24 },
   rope: { make: (g, word) => A.ropeLine(g, [[-3.4, 0, 0.8], [-1.2, 0, 0.2], [1.2, 0, 0.5], [3.4, 0, -0.4]], { word, boards: [0.12, 0.5, 0.88] }), h: 3.4, y: 0.6, yaw: 5 },
+  street: { make: (g, word) => { const pal = PAL.shops; return row(g, [[(q) => A.house(q, { word, pal, snow: 0.34, mirror: true }), -5.6], [(q) => A.house(q, { word, pal, snow: 0.34, floors: 2, roof: 'gable', seed: 2, wall: 'wood', cloth: C.magenta }), -1.7], [(q) => A.house(q, { word, pal, snow: 0.34, floors: 2, seed: 3 }), 2.1], [(q) => A.house(q, { word, pal, snow: 0.34, front: 'closed', width: 3.7, seed: 4 }), 6]]); }, h: 9.5, y: 2.9, yaw: -6, pitch: 12 },
+  village: { make: (g, word) => row(g, [[(q) => A.house(q, { word, cover: 'straw', front: 'home', width: 4.6, depth: 4.4 }), -3.4], [(q) => A.house(q, { word, front: 'home', roof: 'gable', cover: 'bark', wall: 'wood' }), 2.6, -1]]), h: 7.4, y: 2.1, yaw: 16, pitch: 12 },
+  stilts: { make: (g, word) => row(g, [[(q) => A.house(q, { word, pal: PAL.theatre, stilts: 1.5, front: 'home', cover: 'straw', width: 4 }), -2.6], [(q) => A.house(q, { word, pal: PAL.theatre, stilts: 1.1, roof: 'gable', front: 'home', wall: 'wood' }), 2.8, -1.2]]), h: 8, y: 2.4, yaw: 14, pitch: 11, floor: -0.12 },
+  farTown: { make: (g, word) => A.place(A.farTown(g, { word, pal: PAL.shops, snow: true }), [0, 0, 0]), h: 17, y: 4, yaw: -8, pitch: 10 },
   farStage: { make: (g, word) => A.farStage(g, { word }), h: 7, y: 2, yaw: 12 },
 };
 const names = Object.keys(STATIONS), meshes: Mesh[][] = [];
@@ -56,7 +60,7 @@ export default defineScene({
     meshes.length = 0; const w = ctx.ch('物');
     for (let i = 0; i < names.length; i++) {
       const s = STATIONS[names[i]], g = ctx.geo(100 + i), b = s.make(g, w), f = s.floor ?? 0; void b;
-      const p = ctx.geo(300 + i); if (f !== 'none') { if (f < 0) p.extrude(circle(9, 40), 0.1, { color: C.stream, kind: 'water', sway: 1, line: 'thin' }).move(0, f < -0.5 ? f : -0.1, 0); else p.extrude(inset(circle(8, 40), 0), 0.5, { bevel: 0.1, color: C.sand, kind: 'ground', line: 'thin' }).move(0, -0.5, 0); } else p.extrude(circle(12, 40), 0.1, { color: C.sand, kind: 'ground', line: 'thin' }).move(0, -0.12, 0);
+      const p = ctx.geo(300 + i); if (f !== 'none') { if (f < 0) p.extrude(circle(9, 40), 0.1, { color: C.stream, kind: 'water', sway: 1, line: 'thin' }).move(0, f < -0.5 ? f : -0.1, 0); else p.extrude(inset(circle(i > 0 && s.h > 9 ? 22 : 8, 40), 0), 0.5, { bevel: 0.1, color: C.sand, kind: 'ground', line: 'thin' }).move(0, -0.5, 0); } else p.extrude(circle(12, 40), 0.1, { color: C.sand, kind: 'ground', line: 'thin' }).move(0, -0.12, 0);
       meshes.push([ctx.prop(g, { shadow: 'live' }), ctx.prop(p, { shadow: false })]); await ctx.breathe();
     }
   },

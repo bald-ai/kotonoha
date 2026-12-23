@@ -19,6 +19,7 @@ const PROPS = {
   notice: [(g) => arch.noticePost(g), 500], noticePlain: [(g) => arch.noticePost(g, { style: 'plain' }), 400], signpost: [(g) => arch.signpost(g, { arms: [{ to: 'up' }, { to: 0.3 }, { to: 2.8 }] }), 700], postBox: [(g) => arch.postBox(g), 900], stake: [(g) => arch.stake(g), 200],
   bench: [(g) => arch.bench(g), 500], benchWood: [(g) => arch.bench(g, { style: 'wood' }), 500], stump: [(g) => arch.stump(g), 350], plantingRing: [(g) => arch.plantingRing(g), 1100], lookingStone: [(g) => arch.lookingStone(g, { mossy: true }), 700],
   ropeLine: [(g) => arch.ropeLine(g, [[-4, 0, 0], [0, 0, 1], [4, 0, 0]], { boards: [0.2, 0.8] }), 1800], farStage: [(g) => arch.farStage(g), 1500],
+  shop: [(g) => arch.house(g), 1100], shopSnow: [(g) => arch.house(g, { floors: 2, snow: 0.34 }), 2000], gableSnow: [(g) => arch.house(g, { floors: 2, snow: 0.34, roof: 'gable' }), 2000], farm: [(g) => arch.house(g, { front: 'home', cover: 'straw' }), 1100], stiltHouse: [(g) => arch.house(g, { stilts: 1.4, front: 'home', roof: 'gable' }), 1600], farTown: [(g) => arch.farTown(g), 1700],
   tag: [(g) => arch.tag(g), 120], tagLine: [(g) => arch.tagLine(g, [0, 2, 0], [3, 2, 0]), 900],
 };
 for (const [name, [make, budget]] of Object.entries(PROPS)) test(`prop ${name}`, () => {

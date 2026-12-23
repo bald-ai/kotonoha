@@ -66,6 +66,7 @@ Every builder takes `word` (reveal channel), `pal`, `seed` and `line` (`'bold'` 
 | things | `skyMirror` + `mirrorDisc`, `basin`, `fire` (basket, bowl), `inkstone` (2 or 3 slots) |
 | shore | `pier` (runs out along +Z, brings its floor), `bridgePost` (red, old; `rail` = a broken stub), `mooringStone`, `hull` (any wooden boat: length, width, bow, sheer; `half(t)`, `rim(t, side)` to build on), `punt`, `raft`, `umbrella` (`open` 0..1), `umbrellaStand` |
 | posts | `poleLantern` (hook, box, twin), `noticePost` (roof, plain), `signpost` (arms), `postBox` (the same in every act; the fox sits on `at.sit`, on `faces.top`), `stake`, `bench` (stone with `faces.back`, wood), `stump`, `plantingRing` (`faces.kerb`), `lookingStone` (`faces.top`), `farStage` (background) |
+| houses | `house` (`floors` 1/2, `roof` eaves/gable, `cover` tile/straw/bark, `front` shop/home/closed, `snow` = thick snow, `stilts` = river house with a veranda you can walk on, `glow` = the windows' own channel; front line at z = 0; `faces.window`, `faces.sign`, `at.hook`, `at.door`), `farTown` (26 roofs in rows, about 1,500 triangles), `snowOn` (thick snow on any surface) |
 | paper | `rope`, `shimenawa`, `shide`, `tag`, `tagLine` |
 
 Along a line: `ropeLine(g, points, { every, boards: [0.2, 0.8] })` = low posts, a rope, little boards (`faces.board0` ...); it blocks the way. `ropeRail(g, posts)` = one post at each point you give.
