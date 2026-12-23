@@ -28,13 +28,13 @@ export default defineScene({
   id: 'a3s3', title: 'It Used to Know Everybody', words: WORDS, base: 'manual', mood: NIGHT, shots, spawns, next: ['a3s4'],
   async build(ctx) {
     const g = stage(ctx, { card: 'later', fox: 'with', sheets: 14, signs: 40, warm: '手目口心足耳火見光兄名' });
-    const L = new Lights(ctx), shed = new Shed(ctx), src = new Sources(ctx), pr = new Props(ctx, shed); await yard(ctx, L, shed); src.build(L); await ctx.breathe(); L.build(); await ctx.breathe();
+    const L = new Lights(ctx), shed = new Shed(ctx), src = new Sources(ctx), pr = new Props(ctx, shed), yd = await yard(ctx, L, shed); src.build(L); ctx.own({ dispose: () => { audio.deaf = false; } }); await ctx.breathe(); L.build(); await ctx.breathe();
     const letters = await new Letters(ctx).build(); await ctx.breathe();
-    const k = ctx.actor(new Karel({ word: C.robot }), P.robot, P.robotYaw), chika = ctx.actor(new LanternOne({ ...LOOKS.chika, word: C.chika }, 'chika'), [-15.6, 0, 5.6], 1.6), taro = ctx.actor(new LanternOne({ ...LOOKS.taro, word: C.taro }, 'taro'), P.taro, 0.6); k.nav = null; await ctx.breathe();
+    const k = ctx.actor(new Karel({ word: C.robot, scale: P.robotS }), P.robot, P.robotYaw), chika = ctx.actor(new LanternOne({ ...LOOKS.chika, word: C.chika }, 'chika'), [-15.6, 0, 5.6], 1.6), taro = ctx.actor(new LanternOne({ ...LOOKS.taro, word: C.taro }, 'taro'), P.taro, 0.6); k.nav = null; await ctx.breathe();
     k.update(0.016); const m = new Machine(ctx, k, shed), so = new Sounds(ctx, letters, m); m.update(); await ctx.breathe();
     const F = new Frost(ctx), v = new Vector3(); silence(F); await ctx.breathe(); heap(F, land); await ctx.breathe(); snowOnMachine(F, (j, at) => { m.point(j as 'chest', at, v); return [v.x, v.y, v.z] as V3; }); F.build(); await ctx.breathe(); pr.build(); await ctx.breathe();
     F.how(FG.si, 1.5, 0.9, 3.2, 3.4); F.how(FG.bar, 1.3, 0.9, 3.2, 3.4); F.how(FG.n, 1.2, 0.9, 3.4, 3.2); for (const i of [FG.snowSi, FG.snowBar, FG.snowN]) F.how(i, 0.6, 0.6, 5.5, 2.2); F.how(FG.badge, 0.25, 0.5, 6, 1.2);
-    const p: Parts = { ctx, g, L, F, shed, m, so, src, k, chika, taro, pr }, play = new Play(p), mend = new Mend(p, play); ctx.nav.area(YARD, land); play.build(); await ctx.breathe(); mend.build(); play.onBeat = () => mend.beats();
+    const p: Parts = { ctx, g, L, F, shed, m, so, src, k, chika, taro, pr }, play = new Play(p), mend = new Mend(p, play, yd); ctx.nav.area(YARD, land); play.build(); await ctx.breathe(); mend.build(); play.onBeat = () => mend.beats();
     here.set(ctx, { p, play, mend }); Object.defineProperty(ctx, 'yard', { value: { ...p, play, mend }, configurable: true }); // for tests and pictures
   },
   async start(ctx) {

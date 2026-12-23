@@ -69,7 +69,7 @@ export function silence(F: Frost): void {
   const { g } = F, S = P.shiin.size, r = rng(5);
   [...'シーン'].forEach((char, k) => {
     const ox = P.shiin.x[k], oy = P.shiin.y, oz = P.shiin.z, ice = k, cap = k + 3; let piece = 0;
-    for (const [si, s] of strokesOf(char, k === 1 ? 1.75 : 1.6, 4).entries()) {
+    for (const [si, s] of strokesOf(char, k === 1 ? 2.2 : 2.05, 4).entries()) {
       const [L, R] = s.side, n = L.length, len = s.mid.reduce((q, p, i) => (i ? q + Math.hypot(p[0] - s.mid[i - 1][0], p[1] - s.mid[i - 1][1]) : 0), 0), cuts = Math.max(2, Math.round(len * 6)), at = (i: number): number => Math.round((i / cuts) * (n - 1));
       // the border between two pieces is a crooked line, the same for both
       const border = (i: number): V2[] => { const a = L[i], b = R[i]; if (i === 0 || i === n - 1) return []; const c = s.mid[Math.min(n - 1, i + 1)], m = s.mid[i], dx = c[0] - m[0], dy = c[1] - m[1]; return [0.33, 0.68].map((t, j) => { const w = (j ? -1 : 1) * r.range(0.25, 0.8); return [a[0] + (b[0] - a[0]) * t + dx * w, a[1] + (b[1] - a[1]) * t + dy * w] as V2; }); };
@@ -102,8 +102,8 @@ export function heap(F: Frost, land: (x: number, z: number) => number): void {
 type At = (joint: 'chest' | 'head' | 'armB' | 'hand' | 'footR' | 'footL' | 'legL' | 'armA' | 'armS' | 'hips', at: V3) => V3;
 /** The snow of many winters on somebody who has not moved. `at` = where a point of the standing model is now. */
 export function snowOnMachine(F: Frost, at: At): void {
-  const { g } = F, r = rng(29), blob = (p: V3, w: number, h: number, d: number, group: number, tilt = 0): void => { F.chunk(g.ico(0.5, 2, { color: '#f7f8f4', kind: 'snow', line: 'normal' }).noise(0.10, 2.4, p[0] * 3 + p[1]).scale(w, h, d).rotZ(tilt).move(p[0], p[1], p[2]), group, r()); };
-  const cap = (p: V3, R: number, h: number, group: number): void => { F.chunk(g.lathe([[R * 0.72, -0.05], [R * 1.04, 0.0], [R * 1.0, h * 0.40], [R * 0.68, h * 0.80], [R * 0.30, h * 0.98], [0, h]], { sides: 14, color: '#f7f8f4', kind: 'snow', crease: 80, line: 'normal' }).noise(0.05, 1.6, p[0]).move(p[0], p[1], p[2]), group, r()); };
+  const S = P.robotS, { g } = F, r = rng(29), blob = (p: V3, w: number, h: number, d: number, group: number, tilt = 0): void => { F.chunk(g.ico(0.5, 2, { color: '#f7f8f4', kind: 'snow', line: 'normal' }).noise(0.10, 2.4, p[0] * 3 + p[1]).scale(w * S, h * S, d * S).rotZ(tilt).move(p[0], p[1], p[2]), group, r()); };
+  const cap = (p: V3, R: number, h: number, group: number): void => { F.chunk(g.lathe([[R * 0.72, -0.05], [R * 1.04, 0.0], [R * 1.0, h * 0.40], [R * 0.68, h * 0.80], [R * 0.30, h * 0.98], [0, h]], { sides: 14, color: '#f7f8f4', kind: 'snow', crease: 80, line: 'normal' }).noise(0.05, 1.6, p[0]).scale(S).move(p[0], p[1], p[2]), group, r()); };
   cap(at('head', [0.22, 8.18, -0.10]), 0.50, 0.40, G.robot); // on its hat
   for (const [x, z, w, h, d] of [[-0.42, 0.10, 1.05, 0.55, 1.25], [0.62, 0.15, 0.62, 0.42, 1.0], [0.1, -0.55, 1.3, 0.5, 0.7], [-0.05, 0.80, 0.95, 0.62, 0.42]] as const) blob(at('head', [x, 7.70 + h * 0.18, z]), w, h, d, G.robot); // round the hat
   for (const [x, z, w, h, d] of [[-0.82, 0.25, 0.75, 0.42, 1.0], [0.86, 0.30, 0.7, 0.40, 1.0], [-0.55, 0.72, 0.7, 0.28, 0.42], [0.5, 0.75, 0.66, 0.26, 0.40]] as const) blob(at('chest', [x, 5.42 + h * 0.10, z]), w, h, d, G.robot); // collar

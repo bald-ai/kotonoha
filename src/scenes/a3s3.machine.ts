@@ -28,6 +28,7 @@ export class Machine {
   /** How it is turned: a sign laid on its chest has this rotation. */ readonly chest = new Quaternion();
   private readonly beam: Mesh; private readonly ray = { a: { value: new Vector4() }, d: { value: new Vector4(1, 0, 0, 16) } };
   private readonly dir = new Vector3(1, 0, 0);
+  /** She holds something that fits: the three gold marks breathe, 0..1. */ breath = 0;
   constructor(readonly ctx: SceneCtx, readonly k: Karel, readonly shed: Shed) {
     const G = (this.marks = ink.signs(ctx, 24));
     const add = (joint: Joint, char: string, at: V3, yaw: number, tilt: number, size: number, color: V3, opacity = 1, side = false): number => {
@@ -60,9 +61,9 @@ void main() {
   /** Every frame, after it has moved. */
   update(): void {
     const { k, at, last } = this, o = this.point('chest', MARKS.目.at, a), h = this.point('head', BROW, b), r = this.point('armB', [STENCIL.x, STENCIL.y0, STENCIL.z], c), f = this.point('footR', [-0.58, 0, 0.2], n), sum = f.y + f.z;
-    if (Math.abs(o.x - last[0]) + Math.abs(o.y - last[1]) + Math.abs(o.z - last[2]) + Math.abs(h.x - last[3]) + Math.abs(h.y - last[4]) + Math.abs(h.z - last[5]) + Math.abs(r.x - last[6]) + Math.abs(r.y - last[7]) + Math.abs(sum - last[8]) > 0.0004) {
+    if (Math.abs(o.x - last[0]) + Math.abs(o.y - last[1]) + Math.abs(o.z - last[2]) + Math.abs(h.x - last[3]) + Math.abs(h.y - last[4]) + Math.abs(h.z - last[5]) + Math.abs(r.x - last[6]) + Math.abs(r.y - last[7]) + Math.abs(sum - last[8]) > 0.0004 || this.breath > 0.01) {
       last[0] = o.x; last[1] = o.y; last[2] = o.z; last[3] = h.x; last[4] = h.y; last[5] = h.z; last[6] = r.x; last[7] = r.y; last[8] = sum;
-      for (let i = 0; i < this.list.length; i++) { const m = this.list[i], p = this.point(m.joint, m.at, a), x = this.point(m.joint, m.x, b).sub(p).normalize(), y = this.point(m.joint, m.y, c).sub(p).normalize(); n.crossVectors(x, y); q.setFromRotationMatrix(m4.makeBasis(x, y, n)); P3[0] = p.x; P3[1] = p.y; P3[2] = p.z; Q4[0] = q.x; Q4[1] = q.y; Q4[2] = q.z; Q4[3] = q.w; m.g.place(m.i, P3, Q4, m.size); if (i === 1) this.chest.copy(q); }
+      for (let i = 0; i < this.list.length; i++) { const m = this.list[i], p = this.point(m.joint, m.at, a), x = this.point(m.joint, m.x, b).sub(p).normalize(), y = this.point(m.joint, m.y, c).sub(p).normalize(); n.crossVectors(x, y); q.setFromRotationMatrix(m4.makeBasis(x, y, n)); P3[0] = p.x; P3[1] = p.y; P3[2] = p.z; Q4[0] = q.x; Q4[1] = q.y; Q4[2] = q.z; Q4[3] = q.w; m.g.place(m.i, P3, Q4, m.size * k.scale * (i < 3 ? 1 + this.breath * (0.10 + 0.09 * Math.sin(this.ctx.time * 3.6 - i * 0.9)) : 1)); if (i === 1) this.chest.copy(q); }
     }
     for (const s of ['手', '目', '口', '心'] as const) this.point('chest', SOCKETS[s].at, at[s]);
     this.point('head', BROW, at.brow); this.point('head', UP, at.browUp); this.point('jaw', MOUTH, at.mouth); k.eyeAt(at.eye); this.point('chest', MARKS.名.at, at.badge); this.point('hand', HAND, at.hand); this.point('footR', SOLE, at.foot);

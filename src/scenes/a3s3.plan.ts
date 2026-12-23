@@ -21,9 +21,10 @@ export const C = {
 } as const;
 
 export const P = {
-  robot: [2.6, 0, -5.2] as V3, robotYaw: 0.10,
+  /** Its place, and how much bigger it is than the model (8 m): in this picture nobody is bigger than he is. */
+  robot: [1.9, 0, -5.2] as V3, robotYaw: 0.10, robotS: 1.14,
   /** Where she stands when she gives it something. */
-  step: [2.55, 0, -1.75] as V3,
+  step: [1.85, 0, -1.4] as V3,
   plan: [-2.4, 0, -6.0] as V3, planYaw: 0.18,
   taro: [-7.6, 0, 1.8] as V3, barrel: [-13.4, 0, -3.2] as V3, wheel: [-5.9, 0, -6.7] as V3, ice: [-9.6, 0, -3.6] as V3,
   heap: [12.1, 0, -0.9] as V3, heapR: [3.9, 2.0] as V2,
@@ -34,45 +35,45 @@ export const P = {
   lift: [14.4, 0, -5.4] as V3, liftTop: 3.55,
   /** The three drawers on the back wall: x, and how high. */
   drawers: { note: 11.35, coat: 13.45, heart: 15.55, y: 4.95, z: -7.55 },
-  shiin: { x: [-4.4, 2.5, 9.2] as V3, y: 10.1, z: -5.6, size: 5.2 },
+  shiin: { x: [-5.1, 1.9, 8.8] as V3, y: 10.75, z: -5.6, size: 5.6 },
   sled: [-4.4, 0, 3.6] as V3, fir: [13.6, 0, 6.2] as V3,
   exit: [25.5, 0, 5.4] as V3,
   /** Street lamps along the way out: x, z. */
   lane: [[19.4, 2.4], [23.0, 2.7], [26.6, 3.0]] as V2[],
 };
 
-const [rx, , rz] = P.robot;
+const [rx, , rz] = P.robot, S = P.robotS;
 export const shots: { main: Shot } & Record<string, Shot> = {
-  main: { look: [2.4, 5.3, -3.2], yaw: 6, pitch: 10, fov: 20, frame: [30.5, 17.2], tall: { frame: [15, 23], look: [2.6, 4.8, -3.2] } },
+  main: { look: [2.7, 6.05, -3.2], yaw: 6, pitch: 5.5, fov: 20, frame: [28.4, 16], tall: { frame: [15.5, 24], look: [2.2, 5.4, -3.2] } },
   walk: { look: [1, 3.0, -1.6], yaw: 6, pitch: 14, fov: 20, frame: [21.3, 12], follow: 1, limit: [-9.4, -3.8, 10.4, 0.6], tall: { frame: [11.5, 17], limit: [-13, -4, 15, 3] } },
   /** The whole machine, sockets and face. */
-  robot: { look: [rx + 0.75, 3.05, rz + 1.6], yaw: 3, pitch: 8, fov: 20, frame: [12.6, 7.1], tall: { frame: [7.4, 11], look: [rx + 0.4, 3.4, rz + 1.6] } },
-  board: { look: [rx, 2.35, rz + 1.6], yaw: 0, pitch: 6, fov: 20, frame: [6.8, 3.83], tall: { frame: [4.6, 6.9] } },
+  robot: { look: [rx + 0.85, 3.45, rz + 1.7], yaw: 3, pitch: 7, fov: 20, frame: [14.2, 8.0], tall: { frame: [8.4, 12.5], look: [rx + 0.4, 3.8, rz + 1.7] } },
+  board: { look: [rx, 2.35 * S, rz + 1.6 * S], yaw: 0, pitch: 6, fov: 20, frame: [7.6, 4.28], tall: { frame: [5.2, 7.8] } },
   arm: { look: [6.9, 2.7, -2.6], yaw: 4, pitch: 10, fov: 20, frame: [16.4, 9.25], tall: { frame: [10, 15] } },
   /** Its eye and the black shed in one picture. */
-  both: { look: [8.6, 3.7, -4.2], yaw: 2, pitch: 7, fov: 20, frame: [21.5, 12.1], tall: { frame: [14, 21] } },
+  both: { look: [8.3, 4.1, -4.2], yaw: 2, pitch: 6, fov: 20, frame: [22, 12.4], tall: { frame: [14.5, 21.8] } },
   /** The silence has come down and lies on its shoulders. */
-  hush: { look: [2.5, 3.95, -3.8], yaw: 4, pitch: 7, fov: 20, frame: [17.6, 9.9], tall: { frame: [10.5, 16] } },
+  hush: { look: [rx, 4.35, -3.8], yaw: 4, pitch: 6, fov: 20, frame: [18.8, 10.6], tall: { frame: [11.4, 17] } },
   shed: { look: [12.9, 3.15, -5.0], yaw: -4, pitch: 8, fov: 20, frame: [14.6, 8.2], tall: { frame: [9.4, 14] } },
   high: { look: [13.45, 4.35, -6.8], yaw: -3, pitch: 5, fov: 20, frame: [9.4, 5.3], tall: { frame: [6.4, 9.6] } },
   /** The open notebook. */
   book: { look: [P.drawers.note + 1.3, P.liftTop + 1.3, P.shed.z1 - 0.5], yaw: -3, pitch: 5, fov: 20, frame: [5.4, 3.04], tall: { frame: [3.9, 5.8] } },
-  heart: { look: [rx + 0.1, 3.35, rz + 1.4], yaw: 4, pitch: 6, fov: 20, frame: [11, 6.2], tall: { frame: [7, 10.5] } },
+  heart: { look: [rx + 0.1, 3.35 * S, rz + 1.6], yaw: 4, pitch: 5, fov: 20, frame: [12.2, 6.86], tall: { frame: [7.8, 11.7] } },
   /** Eight metres of him, on his feet. */
-  stand: { look: [rx + 0.2, 4.35, rz + 2.4], yaw: 5, pitch: 7, fov: 20, frame: [18.6, 10.45], tall: { frame: [11, 16.5] } },
+  stand: { look: [rx + 0.2, 4.95, rz + 2.4], yaw: 5, pitch: 5, fov: 20, frame: [20.8, 11.7], tall: { frame: [12.5, 18.7] } },
   /** He does his job: at the teapot; at the snowman. */
-  job: { look: [-0.9, 3.9, 0.4], yaw: 4, pitch: 8, fov: 20, frame: [18.2, 10.2], tall: { frame: [11, 16.5] } },
-  job2: { look: [5.0, 3.9, -1.0], yaw: 3, pitch: 8, fov: 20, frame: [18.2, 10.2], tall: { frame: [11, 16.5] } },
+  job: { look: [-1.4, 4.4, 0.4], yaw: 4, pitch: 7, fov: 20, frame: [20.2, 11.4], tall: { frame: [12.4, 18.6] } },
+  job2: { look: [4.6, 4.4, -1.0], yaw: 3, pitch: 7, fov: 20, frame: [20.2, 11.4], tall: { frame: [12.4, 18.6] } },
   /** A pole with a flame on it, a small person, and somebody even smaller in front of her boots. */
   fox: { look: [rx - 1.4, 1.9, rz + 5.0], yaw: 16, pitch: 9, fov: 20, frame: [10.2, 5.75], tall: { frame: [6.6, 10] } },
   /** Bent over her: the stone on its forehead. */
-  brow: { look: [rx + 0.2, 3.25, rz + 2.6], yaw: 8, pitch: 7, fov: 20, frame: [13.0, 7.3], tall: { frame: [8, 12] } },
-  seen: { look: [rx + 0.1, 4.75, rz + 1.6], yaw: 8, pitch: 3, fov: 20, frame: [7.6, 4.3], tall: { frame: [6, 9] } },
-  badge: { look: [rx - 0.55, 2.95, rz + 1.2], yaw: -6, pitch: 3, fov: 20, frame: [4.4, 2.48], tall: { frame: [3.2, 4.8] } },
-  offer: { look: [rx + 0.4, 3.5, rz + 2.8], yaw: 5, pitch: 8, fov: 20, frame: [14.6, 8.2], tall: { frame: [9, 13.5] } },
+  brow: { look: [rx + 0.2, 3.7, rz + 2.7], yaw: 8, pitch: 6, fov: 20, frame: [14.8, 8.3], tall: { frame: [9, 13.5] } },
+  seen: { look: [rx + 0.1, 4.75 * S, rz + 1.8], yaw: 8, pitch: 2, fov: 20, frame: [8.6, 4.84], tall: { frame: [6.8, 10.2] } },
+  badge: { look: [rx - 0.55 * S, 2.95 * S, rz + 1.35], yaw: -6, pitch: 3, fov: 20, frame: [5.0, 2.8], tall: { frame: [3.6, 5.4] } },
+  offer: { look: [rx + 0.5, 3.95, rz + 3.0], yaw: 5, pitch: 7, fov: 20, frame: [16.4, 9.2], tall: { frame: [10.2, 15.3] } },
   /** On his shoulder. */
-  go: { look: [6, 4.3, 0.5], yaw: 4, pitch: 7, fov: 20, frame: [18.6, 10.45], follow: 1, dead: [0.12, 0.4], limit: [2, -1, 25, 3], tall: { frame: [11, 16.5] } },
-  face: { look: [rx + 0.2, 5.0, rz + 1.2], yaw: 7, pitch: 3, fov: 20, frame: [7.4, 4.2], tall: { frame: [5, 7.5] } },
+  go: { look: [6, 4.8, 0.5], yaw: 4, pitch: 6, fov: 20, frame: [20.8, 11.7], follow: 1, dead: [0.12, 0.4], limit: [2, -1, 25, 3], tall: { frame: [12.4, 18.6] } },
+  face: { look: [rx + 0.2, 5.0 * S, rz + 1.35], yaw: 7, pitch: 2, fov: 20, frame: [8.4, 4.75], tall: { frame: [5.7, 8.5] } },
 };
 export const spawns = { gate: { at: [-18.4, 0, 5.2] as V3, yaw: 100 }, robot: { at: [2.4, 0, 0.6] as V3, yaw: 180 } };
 

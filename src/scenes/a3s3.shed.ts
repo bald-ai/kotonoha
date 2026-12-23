@@ -25,9 +25,9 @@ const DARK = /* glsl */ `
 { float inside = step(${(S.x0 + 0.05).toFixed(2)}, W.x) * step(W.x, ${(S.x1 - 0.05).toFixed(2)}) * step(${(S.z0 - 0.02).toFixed(2)}, W.z) * step(W.z, ${(S.z1 - 0.12).toFixed(2)}) * step(W.y, ${(H + 0.15).toFixed(2)});
   if (inside > .5 && kind != 3) {
     vec3 d = W - uBeam.xyz; float l = dot(d, uAim.xyz), r = length(d - uAim.xyz * l), cone = smoothstep(.36 * l + .5, .16 * l, r + (nz.r - .5) * .9) * uBeam.w, face = .45 + .55 * max(dot(N, normalize(uBeam.xyz - W)), 0.);
-    float lit = max(cone * face, uAim.w), rim = .10 + .12 * smoothstep(${(S.z0 + 2.6).toFixed(2)}, ${S.z1.toFixed(2)}, W.z); vec3 own = vCol.rgb; float ink0 = .76 * smoothstep(.56, .06, dot(own, vec3(.3, .59, .11)));
+    float lit = max(cone * face, uAim.w), rim = .05 + .10 * smoothstep(${(S.z0 + 2.6).toFixed(2)}, ${S.z1.toFixed(2)}, W.z); vec3 own = vCol.rgb; float ink0 = .76 * smoothstep(.56, .06, dot(own, vec3(.3, .59, .11)));
     C = mix(vec3(.055, .07, .15) + own * .10, shine(own * vec3(1.12, .96, .70) * (.62 + .5 * face), N, W), lit); lum = 0.;
-    float drawn = 1. - (1. - ink0 * .8) * (1. - extra) * (1. - .30 * (1. - face)); tone = mix(.80 + .10 * nz.g - rim, drawn, lit); shadeOf *= .3;
+    float drawn = 1. - (1. - ink0 * .8) * (1. - extra) * (1. - .30 * (1. - face)); tone = mix(.93 + .07 * nz.g - rim, drawn, lit); shadeOf *= .3;
   } }`;
 
 export class Shed {

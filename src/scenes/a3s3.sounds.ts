@@ -81,13 +81,13 @@ export class Sounds {
 
   /** Into a socket. A single one happens once and comes back to her; a double one stays. Resolves with what was there before, or for a single one when it is over. */
   async insert(where: Where, w: Word): Promise<void> {
-    const old = this.plug[where], to = this.m.at[where]; await this.go(w, () => v.copy(to).add(w3.set(0, 0, 0.12)), { seconds: 0.6, size: where === '心' ? 0.20 : 0.215, up: 0.7 }); if (old) { this.plug[where] = null; this.quiet(where); void this.drop(old); }
+    const old = this.plug[where], to = this.m.at[where]; await this.go(w, () => v.copy(to).add(w3.set(0, 0, 0.12)), { seconds: 0.6, size: where === '心' ? 0.23 : 0.245, up: 0.7 }); if (old) { this.plug[where] = null; this.quiet(where); void this.drop(old); }
     w.state = 'plug'; w.slot = where; w.squash = 1; this.plug[where] = w; audio.sfx('screw', { gain: 0.6 }); audio.sfx('tok', { pitch: -7, gain: 0.8 }); this.clock[where] = 0;
   }
   /** Out of a socket again, into nothing. */
   out(where: Where): Word | null { const w = this.plug[where]; if (!w) return null; this.plug[where] = null; w.slot = null; w.state = 'air'; this.quiet(where); return w; }
   /** Sits there already (after a reload). */
-  set(where: Where, s: S): void { const w = this.make(s, true, this.m.at[where], where === '心' ? 0.2 : 0.215); w.state = 'plug'; w.slot = where; w.plug = 1; this.plug[where] = w; this.clock[where] = 0; }
+  set(where: Where, s: S): void { const w = this.make(s, true, this.m.at[where], where === '心' ? 0.23 : 0.245); w.state = 'plug'; w.slot = where; w.plug = 1; this.plug[where] = w; this.clock[where] = 0; }
   private quiet(where: Where): void { for (const f of this.fly) if (f.on && f.of === where && f.life > 90) { f.life = f.t + 0.3; } }
 
   // ───────────────────────────────────────── what flies
@@ -133,7 +133,7 @@ export class Sounds {
     for (const f of this.fly) {
       if (!f.on) continue; f.t += dt; const u = f.t / f.life; if (u >= 1) { f.on = false; continue; } let k = Math.min(1, f.t * 7), roll = 0; const end = f.life < 90 ? Math.min(1, (f.life - f.t) * 4) : 1; k = (k < 1 ? k * (1.25 - 0.25 * k) : 1) * end;
       if (f.mode === 'toss') { f.vy -= 6.2 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; roll = f.spin * f.t; if (f.y < f.size * 0.42 && f.vy < 0) { f.y = f.size * 0.42; if (f.vy < -1.6) fx.puff([f.x, 0.08, f.z], { size: 0.5, n: 3, quiet: true }); f.vy *= -0.42; f.vx *= 0.7; f.vz *= 0.6; f.spin *= 0.5; } } else if (f.mode === 'turn') { const a = f.a + f.t * f.spin, o = f.o!; if (f.flat) { f.x = o.x + Math.sin(a) * f.r; f.y = o.y + 0.75 + Math.sin(a * 2) * 0.10; f.z = o.z - 0.7 + Math.cos(a) * f.r; } else { f.x = o.x + Math.cos(a) * f.r; f.y = o.y + Math.sin(a) * f.r; f.z = o.z + 0.35; roll = a - Math.PI / 2; } }
-      else if (f.mode === 'wink') { k = Math.sin(u * Math.PI) ** 0.5 * (0.85 + 0.15 * Math.sin(f.t * 22)); roll = Math.sin(f.t * 5) * 0.12; f.y += dt * 0.25; } else if (f.mode === 'rise') { f.y += f.vy * dt; roll = Math.sin(f.t * 6) * 0.12; } else if (f.mode === 'ray') { const d = this.m.at.eye, e = this.ray; f.r += dt * 7.5; f.x = d.x + e.x * f.r; f.y = d.y + e.y * f.r + Math.sin(f.t * 9 + f.a * 2) * 0.12 + (f.a ? -0.25 : 0.25); f.z = d.z + e.z * f.r + 0.2; k *= 0.8 + 0.25 * Math.sin(f.t * 25 + f.a * 3); } else if (f.mode === 'rattle') { roll = Math.sin(f.t * 48) * 0.22; }
+      else if (f.mode === 'wink') { k = Math.sin(u * Math.PI) ** 0.5 * (0.85 + 0.15 * Math.sin(f.t * 22)); roll = Math.sin(f.t * 5) * 0.12; f.y += dt * 0.25; } else if (f.mode === 'rise') { f.y += f.vy * dt; if (f.r) f.x += Math.sin(f.t * 1.4 + f.a) * f.r * dt; roll = Math.sin(f.t * (f.r ? 1.7 : 6) + f.a) * (f.r ? 0.35 : 0.12); } else if (f.mode === 'ray') { const d = this.m.at.eye, e = this.ray; f.r += dt * 7.5; f.x = d.x + e.x * f.r; f.y = d.y + e.y * f.r + Math.sin(f.t * 9 + f.a * 2) * 0.12 + (f.a ? -0.25 : 0.25); f.z = d.z + e.z * f.r + 0.2; k *= 0.8 + 0.25 * Math.sin(f.t * 25 + f.a * 3); } else if (f.mode === 'rattle') { roll = Math.sin(f.t * 48) * 0.22; }
       v.set(f.x + (f.mode === 'rattle' ? Math.sin(f.t * 61) * 0.025 : 0), f.y, f.z); qz.copy(q).multiply(q2.setFromAxisAngle(Z, roll)); L.putQ(f.c, v.x, v.y, v.z, qz, f.size * k, f.size * k, f.tint, 1);
     }
     L.end();

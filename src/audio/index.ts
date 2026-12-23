@@ -150,6 +150,8 @@ class Engine {
   mix(w: Record<string, number>): void { const m = Object.keys(w).filter((k) => w[k] > 0.01).map((k) => `${k}:${w[k].toFixed(2)}`).join('+'); this.mood(m || '-'); }
   folk(n: number): void { if (n !== this.want.folk) { this.want.folk = n; this.tell({ folk: n }); } }
   intensity(x: number): void { if (Math.abs(x - this.want.heat) > 0.02) { this.want.heat = x; this.tell({ heat: x }); } }
+  /** True: nothing new is heard at all, no step, no brush, no button (III-3: the silence of a heart that has stopped). Whoever sets it takes it back when the place is left. */
+  deaf = false;
   hush(level: number, sec = 0.6): void { if (this.ctx) { this.to(this.still.gain, level, sec); this.to(this.loops.gain, level, sec); } }
 
   // ---- pieces made on demand: cues, kana notes, names, the words of the letter ----
@@ -158,7 +160,7 @@ class Engine {
   private here(): string { return actOf(this.want.scene ?? 'title'); }
   /** Plays a piece now, or as soon as it is ready if that is within `patience` seconds. */
   private perform(k: string, o: { gain?: number; pan?: number; room: number; delay?: number; patience: number; music: boolean; solo?: boolean; then?: (b: AudioBuffer, at: number) => void }): void {
-    const c = this.ctx; if (!c || this.hidden) return; const asked = c.currentTime;
+    const c = this.ctx; if (!c || this.hidden || this.deaf) return; const asked = c.currentTime;
     const go = (): void => {
       const b = this.pieces.get(k); if (!b || c.currentTime > asked + o.patience) return; const s = c.createBufferSource(), g = c.createGain(), r = c.createGain(), at = Math.max(c.currentTime, asked + (o.delay ?? 0)); s.buffer = b; g.gain.value = (o.gain ?? 1) * (o.music ? loud(this.set.music) * 1.4 : 1); r.gain.value = o.room * (o.music ? 1 : 1); s.connect(g); let out: AudioNode = g;
       if (o.pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)) * 0.8; g.connect(p); out = p; } out.connect(o.music ? this.master : this.fx); out.connect(r).connect(o.music ? this.roomIn : this.fxRoom); s.onended = () => { g.disconnect(); r.disconnect(); out.disconnect(); if (this.playing === g) this.playing = undefined; };
@@ -183,7 +185,7 @@ class Engine {
   private fetch(k: string, soon = false): void { const n = SOUNDS[k]?.takes ?? 0, s = this.shelfOf(k); for (let i = 0; i < n; i++) if (!s.a[i] && !s.asked.has(i)) { s.asked.add(i); this.post!({ t: 'sound', key: k, take: i }, soon); soon = false; } }
   private tidy(): void { while (this.bytes > STOCK_MB * 1048576) { let old = '', t = Infinity; for (const [k, s] of this.shelf) if (s.bytes && s.used < t) { t = s.used; old = k; } if (!old) return; this.bytes -= this.shelf.get(old)!.bytes; this.shelf.delete(old); } }
   sfx(name: Sfx, o: SfxOpts = {}): void {
-    const c = this.ctx; if (!c || this.hidden || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name, m = SOUNDS[k]; if (!m) return;
+    const c = this.ctx; if (!c || this.hidden || this.deaf || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name, m = SOUNDS[k]; if (!m) return;
     const s = this.shelfOf(k), now = c.currentTime; if (now - s.at < m.gap / 1000 && !o.delay) return; s.at = now; s.used = now;
     const go = (): void => {
       if (c.currentTime > now + 0.2) return; const have: number[] = []; s.a.forEach((b, i) => { if (b && i !== s.last) have.push(i); }); const i = o.take !== undefined && s.a[o.take] ? o.take : have.length ? have[Math.floor(Math.random() * have.length)] : s.last, b = s.a[i]; if (!b) return; s.last = i;
@@ -201,7 +203,7 @@ class Engine {
   /** Hairs on paper: louder and brighter with speed. Cheap enough for every frame. */
   brush(speed: number, pan = 0): void {
     const c = this.ctx; if (!c || this.hidden) return; const h = this.hand, now = performance.now();
-    if (speed <= 0.001) { if (h) { h.g.gain.setTargetAtTime(0, c.currentTime, 0.03); if (!this.handTimer) this.handTimer = window.setTimeout(() => { this.handTimer = 0; if (performance.now() - this.handAt < 700) return; h.src.stop(); h.pan.disconnect(); this.hand = undefined; }, 900); } return; }
+    if (speed <= 0.001 || this.deaf) { if (h) { h.g.gain.setTargetAtTime(0, c.currentTime, 0.03); if (!this.handTimer) this.handTimer = window.setTimeout(() => { this.handTimer = 0; if (performance.now() - this.handAt < 700) return; h.src.stop(); h.pan.disconnect(); this.hand = undefined; }, 900); } return; }
     if (h && now - this.handAt < 24) return; this.handAt = now; const b = this.loopBuf.get('brush')?.[0]; if (!b) { if (!this.asked.has('brush')) { this.asked.add('brush'); this.post!({ t: 'loop', name: 'brush' }, true); } return; }
     let n = h; if (!n) { const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); src.buffer = b; src.loop = true; bp.type = 'lowpass'; bp.Q.value = 0.4; g.gain.value = 0; src.connect(bp).connect(g).connect(p).connect(this.fx); src.start(0, Math.random() * b.duration); n = this.hand = { src, bp, g, pan: p }; }
     const v = Math.min(1, speed), t = c.currentTime; n.g.gain.setTargetAtTime(0.9 * v ** 0.65, t, 0.035); n.bp.frequency.setTargetAtTime(900 + 5200 * v, t, 0.05); n.src.playbackRate.setTargetAtTime(0.86 + 0.3 * v, t, 0.06); n.pan.pan.setTargetAtTime(pan * 0.7, t, 0.05);
