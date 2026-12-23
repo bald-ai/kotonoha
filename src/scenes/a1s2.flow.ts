@@ -83,11 +83,11 @@ export class Shrine {
     this.over = ink.signs(ctx, 2, { big: true }); this.vast = ink.signs(ctx, 1, { big: true, layer: 'fx' });
     for (const e of [-1, 1]) this.sitting.push(ctx.nav.block({ x: e * 1.8, z: BACK + 2.45, r: 0.6 }, { on: false }), ctx.nav.block({ x: e * GIFT.cup[0], z: GIFT.cup[2], r: 0.4 }, { on: false }));
     this.recall();
-    this.puzzles();
-    this.toys();
     ctx.onUpdate((dt) => { this.life(dt); if (place.rays.visible) this.shade(); });
     ctx.on('scene:leave', () => audio.loop('river', 0, 1));       // a loop would follow her to the next place
   }
+  /** Everything there is to do here, in small bites. */
+  async furnish(): Promise<this> { const { ctx } = this; await ctx.breathe(); this.leaves(); await ctx.breathe(); this.puzzles(); await ctx.breathe(); this.ways(); this.toys(); await ctx.breathe(); return this; }
   /** The picture for where she is: near the step the camera comes closer, the sand needs room. */
   home(seconds = 1.7): Promise<void> { return this.ctx.cam.play(this.ctx.player.pos.z < PORCH ? 'porch' : 'main', seconds); }
   private mark(name: string, value: string | boolean = true): void { this.g.mark(name, value); this.recall(); this.goal_(); }
@@ -100,8 +100,8 @@ export class Shrine {
 
   // ───────────────────────────────────────────────────────────── what she can do
 
-  private puzzles(): void {
-    const { g, ctx } = this, up = AT.mirror;
+  private leaves(): void {
+    const { g } = this;
     // written on the two door plates, long ago
     g.sign({ id: 'door.left', text: '日', at: [-0.66, 4.05, BACK + 0.16], size: 0.72, style: 'paint', color: '#f3d58a', notice: 11 });
     g.sign({ id: 'door.right', text: '月', at: [0.66, 4.05, BACK + 0.16], size: 0.72, style: 'paint', color: '#dfe6f2', notice: 11 });
@@ -116,6 +116,9 @@ export class Shrine {
     // [5, 6] what the shadows write can be pulled off the ground
     this.peel('火', 'day', SHADOW.fire as V3); this.peel('水', 'night', SHADOW.water as V3);
 
+  }
+  private puzzles(): void {
+    const { g, ctx } = this, up = AT.mirror;
     // [3 to 7] the mirror. One hollow that takes any leaf, as often as she likes
     g.ring({
       id: 'sky', at: [up[0], up[1], up[2] + 0.55], r: 0.86, drawn: false, stand: STAND, thing: 'big round mirror', when: () => !this.did.apart && !this.busy,
@@ -155,6 +158,9 @@ export class Shrine {
       show: () => { const r = g.rings[0]; if (!this.busy) void g.bring(r.slots[0], this.real === 'day' ? '月' : '日'); },
     });
 
+  }
+  private ways(): void {
+    const { g, ctx } = this, up = AT.mirror;
     // [11, 12] two hollows side by side
     g.ring({
       id: 'both', slots: [[-APART, up[1], up[2] + 0.55], [APART, up[1], up[2] + 0.55]], r: 0.86, drawn: false, stand: STAND, thing: 'pair of mirrors', when: () => this.did.apart && !this.did.met && !this.busy,

@@ -57,7 +57,7 @@ export default defineScene({
     ctx.zone([[-30, PORCH], [30, PORCH], [30, -30], [-30, -30]], { enter: () => { if (!ctx.app.input.locked && !g.looking) void s.home(); }, leave: () => { if (!ctx.app.input.locked && !g.looking) void s.home(); } });
     U.uDay2.value.z = 1.9; U.uDay2.value.w = SAND.z; ctx.own({ dispose() { U.uDay2.value.z = 0; } });
     await ctx.breathe();
-    const s = new Shrine(ctx, sky, place, await cast(ctx)); s.way = way; made.set(ctx, s);
+    const s = await new Shrine(ctx, sky, place, await cast(ctx)).furnish(); s.way = way; made.set(ctx, s);
     // on the raked sand prints stay: ours instead of the usual ones
     new Prints(ctx); const feet = [ctx.player, g.fox.body, s.cat]; for (const f of feet) f.prints = false; ctx.on('scene:leave', () => { for (const f of feet) f.prints = true; });
     await ctx.breathe();

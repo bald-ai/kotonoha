@@ -47,17 +47,19 @@ export function steps(b, { film = false, touch = false } = {}) {
   };
   /** A point on the screen where the pointer really is on this thing. */
   b.spot = async (id) => {
-    for (let tries = 0; tries < 14; tries++) {
+    for (let tries = 0, tapped = false; tries < 14; tries++) {
       const s0 = await st(), i = s0.items.find((x) => x.id === id);
       if (!i) throw new Stuck(`there is no "${id}" here. Things: ${s0.items.filter((x) => x.active).map((x) => x.id).join(' ')}`);
       if (!i.active) { await step(1); if (tries > 8) throw new Stuck(`"${id}" is not active`); continue; }
       if (i.onScreen) {
-        let over = null;
+        let over = null, paper = null;
         for (const [dx, dy] of [[0, 0], [0, -9], [9, 0], [-9, 0], [0, 9], [15, -12], [-15, -12], [15, 12], [-15, 12], [22, 0], [-22, 0], [0, 22], [0, -22]]) {
           const x = Math.max(2, Math.min(W - 2, i.x + dx)), y = Math.max(2, Math.min(H - 2, i.y + dy)), hit = await b.top(x, y);
           if (hit.id === id && !hit.dom) return { x, y };
-          over ??= hit.dom ?? hit.id;
+          over ??= hit.dom ?? hit.id; paper ??= hit.dom;
         }
+        // Papers of the interface live on the real clock, not on ours. The card of an act goes away when she clicks it, like for everybody
+        if (paper && tries < 13) { if (!tapped && (/^act-/.test(paper) || tries === 3)) { tapped = true; await b.tap(i.x, i.y); } await step(0.4); await new Promise((r) => { setTimeout(r, 300); }); continue; }
         if (tries < 3) { await step(0.4); continue; } // it has only just become usable, or something is passing by
         throw new Stuck(`"${id}" is at ${i.x},${i.y} but ${over ?? 'nothing'} answers there`);
       }
