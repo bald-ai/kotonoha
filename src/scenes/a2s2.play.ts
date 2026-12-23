@@ -320,7 +320,7 @@ export class Play {
     this.cup.restore(); if (F('kami')) this.tools.sheets.go([CUP.x, 1, CUP.z], [k.kachi.pos.x - 0.7, land(k.kachi.pos.x, k.kachi.pos.z) + 0.01, k.kachi.pos.z + 1.0], 1.15, true);
     if (F('sign')) { this.board.visible = true; for (const s of this.boardText) void s.write(0.01); if (!F('passed')) this.stand(0); } else if (F('bridge')) void c.opened.then(() => this.nagiComes());
     if (F('passed')) void this.file(false); if (this.wetNow) { const d = this.nearDry(); this.her.place([d[0], land(...d), d[1]]); this.her.settle('hug'); }
-    c.zone([[18.2, -4], [21, -4], [21, 5], [18.2, 5]], { enter: () => { if (this.is('passed') && !this.show) void g.next(); } });
+    c.zone([[18.2, -4], [21, -4], [21, 5], [18.2, 5]], { enter: () => { if (this.is('passed')) void g.next(); } }); // she need not wait for the others, who are still crossing
     void c.opened.then(async () => { await g.tell('s22.arrive'); g.goal('Find a way across.'); });
   }
   private noteT = 0; private kaT = 6; private dryT = 3;
