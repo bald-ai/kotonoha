@@ -30,6 +30,8 @@ export const SHOTS = {
   bath: { look: [7.45, 0.62, -3.35], yaw: 6, pitch: 13, fov: 26, frame: [3.7, 2.08], parallax: 0.4 },
   cup: { look: [2.14, 0.90, 2.46], yaw: -62, pitch: 8, fov: 26, frame: [3.5, 1.97], parallax: 0.4 },
   /** Beru taps; the stand is out of the way on the right. */
+  /** Past the stand: she, the lamp post, and the man who minds the time. */
+  signal: { look: [-2.05, 1.18, -1.25], yaw: 25, pitch: 11, fov: 27, frame: [8.0, 4.5], parallax: 0.5, tall: { look: [-2.05, 1.8, -1.25], frame: [6.2, 8.9] } },
   hammer: { look: [-2.0, 0.92, -1.45], yaw: -58, pitch: 10, fov: 26, frame: [5.0, 2.8], parallax: 0.4 },
   /** Two faces, close. */
   nagi: { look: [1.75, 1.0, -0.2], yaw: 42, pitch: 8, fov: 26, frame: [4.4, 2.48], parallax: 0.4 },

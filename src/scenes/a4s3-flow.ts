@@ -33,7 +33,7 @@ type Kind = 'stone' | 'slat' | 'lamp';
 const D = Math.PI / 180;
 const v = new Vector3();
 /** Where she puts her feet for things. */
-const STAND = { nagi: [2.72, 1.35], beru: [-2.28, 0.10], hammer: [-2.85, -2.65], spring: [6.45, -2.35], a: [3.55, 3.45], cup: [1.55, 3.1], kettle: [-0.25, 3.35] } as const satisfies Record<string, readonly [number, number]>;
+const STAND = { nagi: [2.72, 1.35], beru: [-2.05, 0.30], hammer: [-2.85, -2.65], spring: [6.45, -2.35], a: [3.55, 3.45], cup: [1.55, 3.1], kettle: [-0.25, 3.35] } as const satisfies Record<string, readonly [number, number]>;
 /** In front of Beru, her back to him. */
 const LAP: V3 = [-2.36, 0, -1.62];
 /** The last places, agreed with IV-4. */
@@ -90,6 +90,7 @@ export class Evening {
     const p = this.her.pos;
     if ((p.x > 5.0 && p.z < 0.2) || (p.x > 3.4 && p.z < -1.4)) return 'spring';
     if (this.part === 3 && p.x > 1.9 && p.z > 1.7) return 'plank';
+    if (p.x < -1.25 && p.z < 0.55 && this.part > 0 && this.part < 3) return 'signal';   // at the lamp post and at his tin the stand would hide her
     if (this.carrying && p.x > -1.2) return 'main';   // so that she sees the warm water from the fire
     if (Math.hypot(p.x + 0.4, p.z - 1) < (this.ctx.app.width < this.ctx.app.height * 0.85 ? 4.2 : 5.4)) return 'ring';   // an upright picture is narrower, and she must not walk out of it
     return 'main';
