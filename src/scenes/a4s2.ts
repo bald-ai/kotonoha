@@ -76,7 +76,7 @@ export default defineScene({
     ctx.interact({ id: 'small', at: { pos: kid.body.pos }, lift: 0.25, r: 0.42, near: 0.95, quiet: true, priority: 0.2, when: () => plain() && play.s.A !== '大', use: async () => { await play.greet(); } });
     ctx.interact({ id: 'sunstone', at: [STONES.T.at[0], LEDGE.y + 2.2, STONES.T.at[1] + 0.3], r: 0.9, stand: [STONES.T.at[0] - 0.05, STONES.T.at[1] + 2.0], when: () => play.s.at === 'top' && !play.done && !sunStone(play.s), use: async () => { void g.fox.do(moonOnTop(play.s) ? 'scratch' : 'tilt'); await (ctx.player as unknown as { play(x: string): Promise<boolean> }).play(moonOnTop(play.s) ? 'shake' : 'peek'); } });
     ctx.interact({ id: 'on', at: [PATH[0][0], PATH[0][1] + 0.2, PATH[0][2]], r: 0.95, stand: [LEDGE.x1 - 0.15, PATH[0][2] + 0.1], label: 'Go on', when: () => play.way && play.s.at === 'top', use: async () => {
-      const p = ctx.player, nav = p.nav; p.nav = null; for (let i = 0; i < 3; i++) await play.hop(p, [PATH[i][0], PATH[i][1] + 0.12, PATH[i][2]]); p.nav = nav; await g.next();
+      const p = ctx.player, nav = p.nav, top = SHOTS.top; p.nav = null; void ctx.cam.play({ ...top, look: [top.look[0] + 3.0, top.look[1], top.look[2]] }, 2.6, ease.inOut); for (let i = 0; i < 3; i++) await play.hop(p, [PATH[i][0], PATH[i][1] + 0.12, PATH[i][2]]); p.nav = nav; await g.next();
     } });
     play.path = (live) => { const y = (k: number) => lamp.setShift(GROUP.path, 0, -5 * (1 - k)); if (!live) { y(1); return; } audio.sfx('grow', { pitch: -4 }); audio.sfx('chime', { delay: 1.1 }); void ctx.tween(2.2, y, ease.back); };
     lamp.setShift(GROUP.path, 0, -60);

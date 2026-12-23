@@ -25,7 +25,8 @@ function bank(side: 'west' | 'east'): V2[] {
 export function buildLand(g: LGeo, ch: { ground: number; river: number; water: number }, side: 'west' | 'east'): void {
   const tint = (x: number, z: number, c: Col): Col => { const w = 0.5 + 0.5 * fbm2(x * 0.23 + 9, z * 0.31, 3, 11); return mix(mix(SNOW, SNOW2, smoothstep(0.35, 0.8, w)), c, 0); };
   g.on(GROUP[side], () => {
-    landMass(g, bank(side), { y: 0, pal, color: SNOW, color2: SNOW2, relief: 0, bump: ground, tint, word: ch.ground, seed: side === 'west' ? 4 : 9, drop: 7, cell: 1.0, step: 0.42, view: [0, 1], sideColor: ROCK, line: true, side: (x, z) => (Math.abs(x - riverX(z)) < 0.75 || (x > 12.3 && x < 25.2 && z > 0.9 && z < 6.6) ? 'cut' : 'rock') });
+    const l = landMass(g, bank(side), { y: 0, pal, color: SNOW, color2: SNOW2, relief: 0, bump: ground, tint, word: ch.ground, seed: side === 'west' ? 4 : 9, drop: 7, cell: 1.0, step: 0.42, view: [0, 1], sideColor: ROCK, line: true, side: (x, z) => (Math.abs(x - riverX(z)) < 0.75 || (x > 12.3 && x < 25.2 && z > 0.9 && z < 6.6) ? 'cut' : 'rock') });
+    hare(g, side, l.id, ch.ground);
   });
   if (side === 'west') return;
   // the bed of the tarn: a dark bowl with mud at the bottom
@@ -33,6 +34,22 @@ export function buildLand(g: LGeo, ch: { ground: number; river: number; water: n
     const [cx, cz] = TARN.at;
     g.sheet(28, 7, (u, v) => { const a = u * TAU, r = 1 - v, w = 1 + 0.06 * fbm2(Math.cos(a) * 2, Math.sin(a) * 2, 3, 4); return [cx + Math.cos(a) * (TARN.rx + 0.7) * r * w, -1.25 * smoothstep(1.02, 0.55, r) - 0.10, cz + Math.sin(a) * (TARN.rz + 0.55) * r * w]; }, { closedU: true, color: '#59606a', kind: 'ground', word: ch.water, line: 'thin' }).tint((x, y) => (y < -1.05 ? '#5a4a3e' : y < -0.6 ? '#646b70' : undefined));
   });
+}
+
+/**
+ * A hare has come over the snow, over the brook and up to the hill, and there the tracks end. Whoever looks at the moon knows where he is.
+ * Prints as a hare really leaves them: two short ones behind each other, then the two long ones side by side in front.
+ */
+const HARE: readonly V3[] = [[-16.4, 0, 3.9], [-14.2, 0, 5.0], [-11.6, 0, 5.45], [-9.6, 0, 5.35], [-7.6, 0, 5.2], [-5.4, 0, 4.7], [-3.2, 0, 3.7], [-1.2, 0, 2.3], [0.8, 0, 1.2], [2.6, 0, 0.5], [4.4, 0, -0.4]];
+function hare(g: LGeo, side: 'west' | 'east', id: number, word: number): void {
+  const p = curve(HARE, 160); let way = 0, next = 0.2, n = 0;
+  const print = (x: number, z: number, a: number, l: number, w: number): void => { const c = Math.cos(a), s = Math.sin(a), y = ground(x, z) + 0.014; g.sheet(9, 1, (u, v) => { const t = u * TAU, r = 1 - v, q = Math.cos(t) * l * r, o = Math.sin(t) * w * r; return [x + q * c - o * s, y, z + q * s + o * c]; }, { closedU: true, color: '#6d84b8', kind: 'cloth', word, line: 'thin', id }).flip(); };
+  for (let i = 1; i < p.length; i++) {
+    const dx = p[i][0] - p[i - 1][0], dz = p[i][2] - p[i - 1][2], d = Math.hypot(dx, dz); way += d; if (way < next) continue;
+    next = way + 1.02 + 0.22 * H(n, 1); const [x, , z] = p[i], a = Math.atan2(dz, dx) + 0.12 * (H(n++, 2) - 0.5), c = Math.cos(a), s = Math.sin(a), at = (f: number, o: number): [number, number] => [x + f * c - o * s, z + f * s + o * c];
+    if (Math.abs(x - riverX(z)) < BED / 2 + 0.34 || (x < riverX(z)) !== (side === 'west')) continue; // over the brook he jumps
+    print(...at(0.24, 0.17), a + 0.12, 0.150, 0.075); print(...at(0.20, -0.17), a - 0.12, 0.150, 0.075); print(...at(-0.10, 0.03), a, 0.072, 0.066); print(...at(-0.34, -0.03), a, 0.072, 0.066); // broad: from here everything on the ground looks flat
+  }
 }
 
 /** Rocks, the needle, the fir, grass. Returns the Nature that holds the strokes. Little of it: the moon needs room. */
@@ -55,7 +72,7 @@ export function buildScenery(ctx: SceneCtx, g: LGeo, ch: { ground: number; stone
     for (const [x, z, h, w, t] of [[17.6, -9.3, 3.3, 0.62, -0.13], [19.2, -8.7, 2.5, 0.60, 0.17]] as const) menhir(g, [x, ground(x, z), z], h, w, t, ch.stone, x + z);
   });
   g.on(GROUP.west, () => {
-    for (const [x, z, s, f] of [[-17.6, -10.4, 1.25, 'crag'], [-19.4, -10.0, 0.7, 'boulder'], [-15.4, 6.4, 1.0, 'crag'], [-22, -4, 1.4, 'crag'], [-19.5, 7.6, 1.2, 'crag']] as const) boulder(g, x, z, s, f === 'crag' ? 1.35 : 0.85, ch.stone, x + z);
+    for (const [x, z, s, f] of [[-17.6, -10.4, 1.25, 'crag'], [-15.9, -9.7, 0.55, 'boulder'], [-15.4, 6.4, 1.0, 'crag'], [-22, -4, 1.4, 'crag'], [-19.5, 7.6, 1.2, 'crag']] as const) boulder(g, x, z, s, f === 'crag' ? 1.35 : 0.85, ch.stone, x + z);
     menhir(g, [-20.4, 0, -6.6], 2.9, 0.6, 0.08, ch.stone, 3);
   });
   // dry grass looks out of the snow, in families

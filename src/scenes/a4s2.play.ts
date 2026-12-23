@@ -44,7 +44,7 @@ const slotOf = (st: Stone, n: number, s: State): Slot | 'roll' | null => { const
 const stoneOf = (slot: Slot): Stone => (slot === 'N' || slot === 'L' ? 'L' : slot);
 const isWord = (op: string): boolean => op[1] === '-' || op[1] === '+';
 /** What her notebook says she is after, by puzzle (8: on top, and the moon came along). It says what is odd, never what to do. */
-const AIM: Readonly<Record<number, string>> = { 1: 'A sea, and something on the other side of it.', 2: 'Everything here is much too big.', 3: 'Somebody small has a wish.', 4: 'A full moon on a molehill. One of them is wrong.', 5: 'It is a very small mountain.', 6: 'Up here it is still night.', 7: 'The morning has everything, except a river.', 8: 'The moon came along. It sits on the last stone.' };
+const AIM: Readonly<Record<number, string>> = { 1: 'goal.4-2.a', 2: 'goal.4-2.b', 3: 'goal.4-2.c', 4: 'goal.4-2.d', 5: 'goal.4-2.e', 6: 'goal.4-2.g', 7: 'goal.4-2.h', 8: 'goal.4-2.f' };
 /** Small words are heard in a sentence, not in the table of sounds: は is "wa" here. */
 const HEARD: Readonly<Record<string, string>> = { 'p.wa': 'wa', 'p.no': 'no', 'p.ni': 'ni', 'p.ga': 'ga' };
 const heardAs = (s: SignView | null, id?: string): SignView | null => (s && s.sound && id && HEARD[id] ? { ...s, sound: HEARD[id] } : s);
@@ -289,7 +289,7 @@ export class Play {
     const ctx = this.ctx; save().done = true; store.touch(); this.turn(null);
     for (let i = 0; i < 4; i++) audio.sfx('row', { gain: 0.35, pan: 0.75, delay: 0.6 + i * 1.1 }); void this.hail('かわ！', 'kawa!');
     const left = this.cueEnd - ctx.time; if (left > 0) await ctx.wait(left); if (ctx.gone) return; // the mountain has its last bars, somebody far below has his river, and then it is solved
-    this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud'); await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.way = true; this.g.goal('The path goes on over the clouds.');
+    this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud'); await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.way = true; this.g.goal('goal.4-2.i');
     await ctx.wait(9); game.ui.caption(null);
   }
   /** Shows the way on. Set by the scene. */
