@@ -14,7 +14,8 @@ import { Puppet, Rig } from '../core/puppet';
 const LONG = 15, SHORT = 9, N = LONG + SHORT; // 24 joints: the most a puppet can have
 export const RED = INK.scarf, RED_DEEP = mix(INK.scarf, INK.sumi, 0.2);
 /** Thin wool: the light comes through, so its red stays red on the side that is turned away from the sun. */
-const THIN = 'shadeOf *= .55; tone *= .60;';
+// And the one red that is never lost: far away the band is five pixels wide, and a contour on both sides would leave nothing of it. The narrower it is in the picture, the lighter the brush.
+const THIN = 'shadeOf *= .55; tone *= .60; line *= mix(.36, 1., smoothstep(5., 16., .16 / (dep * uMpp)));';
 export type ScarfMood = 'free' | 'up' | 'shy' | 'sad' | 'dance' | 'flag';
 
 export interface ScarfSize { long: number; short: number; width: number }
@@ -147,6 +148,8 @@ export class Scarf extends Puppet<string> {
   /** Points to matrices: tangent, and a width axis carried along the ribbon so that it never flips over. */
   private pose(s: number): void {
     const { p, data } = this, rest = this.rig.rest, flag = this.mood === 'flag';
+    // Her scarf is the one red that is never lost, also when she is as small as a thumb. Far away the band turns its broad side to us and is drawn wider, never under nine pixels of the paper, like the leaves; close by nothing changes.
+    const e = U.uEye.value, ex = p[0] - e.x, ey = p[1] - e.y, ez = p[2] - e.z, band = (this.size.width * 0.95 * s * 900) / Math.max(1e-6, U.uMpp.value * Math.sqrt(ex * ex + ey * ey + ez * ez) * U.uRes.value.w), far = Math.max(0, Math.min(1, (15 - band) / 7)), wide = s * Math.min(1.9, Math.max(1, 9 / band)), turn = flag ? 0.55 : far * 0.42;
     for (let c = 0; c < 2; c++) {
       const i0 = c ? LONG : 0, n = c ? SHORT : LONG;
       // Start: the cloth stands on edge, so it is seen from the side.
@@ -156,14 +159,14 @@ export class Scarf extends Puppet<string> {
         let tx = p[b] - p[a], ty = p[b + 1] - p[a + 1], tz = p[b + 2] - p[a + 2]; const tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; tx /= tl; ty /= tl; tz /= tl;
         // Lean slowly back to "on edge", and twist a little as the ripple passes.
         wy += 0.10; const tw = Math.sin(this.clock * 2.3 - i * 0.62 + c * 2) * 0.16; wx += -tz * tw; wz += tx * tw;
-        if (flag) { const F = U.uFwd.value; let cx = ty * F.z - tz * F.y, cy = tz * F.x - tx * F.z, cz = tx * F.y - ty * F.x; if (cx * wx + cy * wy + cz * wz < 0) { cx = -cx; cy = -cy; cz = -cz; } wx += cx * 0.55; wy += cy * 0.55 - 0.10; wz += cz * 0.55; }      // broad side to the viewer: a pole has none
+        if (turn > 0) { const F = U.uFwd.value; let cx = ty * F.z - tz * F.y, cy = tz * F.x - tx * F.z, cz = tx * F.y - ty * F.x; if (cx * wx + cy * wy + cz * wz < 0) { cx = -cx; cy = -cy; cz = -cz; } wx += cx * turn; wy += cy * turn - 0.18 * turn; wz += cz * turn; }      // broad side to the viewer: a pole has none
         const d = wx * tx + wy * ty + wz * tz; wx -= tx * d; wy -= ty * d; wz -= tz * d; const wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
         if (wl < 1e-3) { wx = 0; wy = 1; wz = 0; } else { wx /= wl; wy /= wl; wz /= wl; }
         const nx = ty * wz - tz * wy, ny = tz * wx - tx * wz, nz = tx * wy - ty * wx, m = r * 12, k = r * 3, X = rest[k], Y = rest[k + 1], Z = rest[k + 2];
         // columns: x = width, y = normal, z = tangent
-        data[m] = wx * s; data[m + 1] = nx * s; data[m + 2] = tx * s; data[m + 3] = p[o] - (wx * X + nx * Y + tx * Z) * s;
-        data[m + 4] = wy * s; data[m + 5] = ny * s; data[m + 6] = ty * s; data[m + 7] = p[o + 1] - (wy * X + ny * Y + ty * Z) * s;
-        data[m + 8] = wz * s; data[m + 9] = nz * s; data[m + 10] = tz * s; data[m + 11] = p[o + 2] - (wz * X + nz * Y + tz * Z) * s;
+        data[m] = wx * wide; data[m + 1] = nx * s; data[m + 2] = tx * s; data[m + 3] = p[o] - wx * X * wide - (nx * Y + tx * Z) * s;
+        data[m + 4] = wy * wide; data[m + 5] = ny * s; data[m + 6] = ty * s; data[m + 7] = p[o + 1] - wy * X * wide - (ny * Y + ty * Z) * s;
+        data[m + 8] = wz * wide; data[m + 9] = nz * s; data[m + 10] = tz * s; data[m + 11] = p[o + 2] - wz * X * wide - (nz * Y + tz * Z) * s;
       }
     }
   }
