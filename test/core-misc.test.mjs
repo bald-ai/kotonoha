@@ -41,6 +41,13 @@ test('governor: a slow machine settles where it holds the rate and stops trying'
 });
 test('governor: hopeless 120 Hz falls back to a clean 60', () => { const g = new Governor(); play(g, 1000 / 120, 1, 1, 60); const T = 1000 / 120; play(g, T, 8.5, 6, 4000); assert.ok(1000 / g.period < 70, `${1000 / g.period}`); assert.ok(g.scale > 0.6); });
 test('governor: recovers when the load goes away', () => { const g = new Governor(); play(g, 1000 / 60, 4, 30, 1200); assert.ok(g.scale < 0.7); play(g, 1000 / 60, 2, 5, 9000); assert.equal(g.scale, 1); });
+test('governor: a browser that saves battery is no slow machine: back to the full picture within three seconds, and at once where the card can be asked', () => {
+  const T = 1000 / 60, held = (g, frames) => { let low = 0, changes = 0, s = g.scale; for (let i = 0; i < frames; i++) { g.frame(2 * T + ((i * 7) % 5 - 2) * 0.05); if (g.scale < 1) low += 2 * T; if (g.scale !== s) { changes++; s = g.scale; } } return { low: low / 1000, changes }; };
+  let g = new Governor(), r = held(g, 1800); assert.ok(r.low < 3, `from the start: ${r.low} s`); assert.equal(g.scale, 1); assert.ok(Math.abs(g.period - 2 * T) < 0.5);
+  g = new Governor(); play(g, T, 1, 5, 2400); r = held(g, 1800); assert.ok(r.low < 3.5, `in the middle: ${r.low} s`); assert.equal(g.scale, 1); play(g, T, 1, 5, 300); assert.ok(Math.abs(g.period - T) < 0.3, 'and at 60 again when it is over'); assert.equal(g.scale, 1);
+  g = new Governor(); g.gpu = 6; play(g, T, 1, 5, 600); r = held(g, 1800); assert.equal(r.low, 0); assert.equal(g.scale, 1);
+  g = new Governor(); g.gpu = 24; play(g, T, 2, 22, 3000); assert.ok(g.scale < 1, 'a card that is really busy still gets less to do');
+});
 test('governor: pauses and tab switches are not slow frames', () => { const g = new Governor(); for (let i = 0; i < 3000; i++) g.frame(i % 50 === 0 ? 900 : 16.67); assert.equal(g.scale, 1); });
 test('steadyDt evens out jitter', () => { assert.equal(steadyDt(17.9, 1000 / 60), 1000 / 60); assert.equal(steadyDt(32.1, 1000 / 60), 2000 / 60); assert.equal(steadyDt(25, 1000 / 60), 25); });
 

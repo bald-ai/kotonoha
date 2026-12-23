@@ -19,6 +19,9 @@ export class Governor {
   private patience = 2.5;
   private triedUp = false;
   private known = false;
+  /** Where the way down began, and how long a picture took there: when painting less brings nothing, the browser is holding the rate down (battery saving), and we go back at once. */
+  private from = -1;
+  private was = -0;
   /** GPU ms per frame if the browser tells us, else 0. */
   gpu = -0;
   locked = false;
@@ -35,7 +38,7 @@ export class Governor {
     return this.scale === 1 && this.good > 20 && this.goodLate / Math.max(1, this.goodN) < 0.01 && (this.gpu <= 0 || this.gpu * factor < this.period * 0.6);
   }
   /** The picture size was changed from outside: watch afresh from full scale. */
-  restart(): void { this.level = Governor.STEPS.length - 1; this.patience = 2.5; this.triedUp = false; this.good = this.goodLate = this.goodN = 0; this.clear(); }
+  restart(): void { this.level = Governor.STEPS.length - 1; this.from = -1; this.patience = 2.5; this.triedUp = false; this.good = this.goodLate = this.goodN = 0; this.clear(); }
   /** Start lower on machines that are likely to struggle. */
   start(level: number): void { this.level = Math.max(0, Math.min(Governor.STEPS.length - 1, level)); }
 
@@ -43,7 +46,7 @@ export class Governor {
   frame(iv: number): boolean {
     if (iv <= 0 || iv > 250) { this.late = this.seen = 0; return false; } // paused, tab switch, scene build
     this.hist[this.n++ % this.hist.length] = (iv * 32 + 0.5) | 0;
-    if (this.n >= 24 && this.n % (this.known ? 48 : 12) === 0) this.learn();
+    if (this.n >= 24 && this.n % (this.known ? 48 : 12) === 0) { const l = this.level; this.learn(); if (this.level !== l) return true; }
     if (this.locked) return false;
     this.seen++; this.calm += iv / 1000; this.good += iv / 1000; this.goodN++;
     if (iv > this.period * 1.45) { this.late++; this.goodLate++; }
@@ -51,6 +54,9 @@ export class Governor {
     const missed = this.late / this.seen;
     const heavy = this.gpu > 0 && this.gpu > this.period * 0.92;
     if ((missed > 0.12 || heavy) && this.level > 0) {
+      // The card has time to spare and still nearly every picture is late: less paint would not help. That is how long a picture takes here.
+      if (missed > 0.8 && this.gpu > 0 && this.gpu < this.period * 0.6) { const p = this.usual(this.seen); if (p > this.period * 1.08) { this.period = p; this.known = true; this.clear(); return false; } }
+      if (this.from < 0) { this.from = this.level; this.was = this.usual(this.seen); }
       // Far too slow: take a bigger step at once.
       const steps = missed > 0.8 ? 2 : 1;
       this.level = Math.max(0, this.level - steps);
@@ -61,6 +67,7 @@ export class Governor {
     if (missed > 0.03) { this.late = this.seen = 0; this.calm = 0; return false; }
     if (this.seen > 90) this.late = this.seen = 0;
     const room = this.gpu <= 0 || this.gpu * this.costOfUp() < this.period * 0.8;
+    if (this.calm > 1) this.from = -1; // here it holds
     if (this.calm > this.patience && room && this.level < Governor.STEPS.length - 1) {
       this.level++; this.triedUp = true;
       this.clear();
@@ -76,20 +83,28 @@ export class Governor {
   private clear(): void { this.late = this.seen = 0; this.calm = 0; this.good = this.goodLate = this.goodN = 0; }
   /** The refresh period is the shortest interval that keeps coming back. Longer ones are believed only when we can't draw any less. */
   private learn(): void {
-    const m = Math.min(this.n, this.hist.length), need = m / 5;
-    let best = 1 << 20;
-    for (let i = 0; i < m; i++) { const v = this.hist[i]; if (v >= 96 && v < best && this.like(v, m) >= need) best = v; }
-    if (best === 1 << 20) return;
-    let s = 0, c = 0;
-    for (let i = 0; i < m; i++) if (near(this.hist[i], best)) { s += this.hist[i]; c++; }
-    const p = snapPeriod(s / c / 32);
+    const p = this.usual(); if (!p) return;
     // Slower than any display means that we are the slow part: that says nothing about the display.
     if (p < this.period * 0.95 || (!this.known && p < 21)) this.period = p;
-    else if (p > this.period * 1.08 && this.level === 0) { this.period = p; this.patience = 2.5; this.clear(); }
+    else if (p > this.period * 1.08 && this.level === 0) {
+      this.period = p; this.patience = 2.5; this.clear();
+      if (this.from > 0 && this.was > 0 && Math.abs(this.was - p) < p * 0.08) this.level = this.from; // a quarter of the paint, and not one picture more: it was not us
+      this.from = -1;
+    }
     this.known = true;
   }
+  /** The shortest interval that keeps coming back among the last ones, in ms; 0 = none does. */
+  private usual(last = 48): number {
+    const h = this.hist, m = Math.min(this.n, h.length, last), need = m / 5;
+    let best = 1 << 20;
+    for (let i = 1; i <= m; i++) { const v = h[(this.n - i) % h.length]; if (v >= 96 && v < best && this.like(v, m) >= need) best = v; }
+    if (best === 1 << 20) return 0;
+    let s = 0, c = 0;
+    for (let i = 1; i <= m; i++) { const v = h[(this.n - i) % h.length]; if (near(v, best)) { s += v; c++; } }
+    return snapPeriod(s / c / 32);
+  }
   /** How many of the last intervals were about this long? */
-  private like(v: number, m: number): number { let n = 0; for (let j = 0; j < m; j++) if (near(this.hist[j], v)) n++; return n; }
+  private like(v: number, m: number): number { let n = 0; for (let j = 1; j <= m; j++) if (near(this.hist[(this.n - j) % this.hist.length], v)) n++; return n; }
 }
 
 /** Within 12 %. */
