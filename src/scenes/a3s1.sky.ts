@@ -61,9 +61,9 @@ void main() {
   C += S * clear * (.72 + .5 * uSky.x);
   // six of them are a fox. Only when it is really dark
   if (uSky.y > 0.) {
-    vec2 q = (B - uSky.zw) / 1.; float g = uSky.y * 7., l = 9.; vec2 V[6] = vec2[6](vec2(-5.2, .3), vec2(-3.3, 3.0), vec2(1.5, 1.3), vec2(6.2, 4.0), vec2(2.5, -2.6), vec2(-2.5, -2.4));
+    vec2 q = (B - uSky.zw) / 1.4; one /= 1.4; float g = uSky.y * 7., l = 9.; vec2 V[6] = vec2[6](vec2(-5.2, .3), vec2(-3.3, 3.0), vec2(1.5, 1.3), vec2(6.2, 4.0), vec2(2.5, -2.6), vec2(-2.5, -2.4));
     l = min(l, seg(q, V[0], V[1], g)); l = min(l, seg(q, V[1], V[2], g - 1.)); l = min(l, seg(q, V[2], V[3], g - 2.)); l = min(l, seg(q, V[3], V[4], g - 3.)); l = min(l, seg(q, V[4], V[5], g - 4.)); l = min(l, seg(q, V[5], V[0], g - 5.));
-    float a = smoothstep(1.5, .5, l / one) * .62; for (int i = 0; i < 6; i++) { vec2 d = abs(q - V[i]) / one; float r = length(d), on = smoothstep(float(i) - .4, float(i) + .4, g); a = max(a, on * max(smoothstep(4.2, 2., r), smoothstep(15., 0., d.x + d.y * 6.) + smoothstep(15., 0., d.y + d.x * 6.))); C += vec3(.35, .27, .12) * on * exp(-r * .07); }
+    float a = smoothstep(1.7, .5, l / one) * .75; for (int i = 0; i < 6; i++) { vec2 d = abs(q - V[i]) / one; float r = length(d), on = smoothstep(float(i) - .4, float(i) + .4, g); a = max(a, on * max(smoothstep(4.2, 2., r), smoothstep(15., 0., d.x + d.y * 6.) + smoothstep(15., 0., d.y + d.x * 6.))); C += vec3(.35, .27, .12) * on * exp(-r * .07); }
     C = mix(C, vec3(1., .90, .62), min(a, 1.));
   }
   // the moon: paper left bare, a rabbit in it, light that has crept into the sheet around it

@@ -59,7 +59,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   /** the same picture on the way: it goes along (a3s1.ride.ts: anchor, lead) */
   cabinGo: { look: [lx, ly + 1.58, lz], ...INSIDE, follow: 1, dead: [0, 0] },
   chika: { look: [lx + 1.0, ly + 1.02, lz], yaw: -5, pitch: 3, fov: 20, frame: [3.7, 2.08], parallax: 0.5, tall: { frame: [2.6, 3.8] } },
-  night: { look: [-2.4, 5.2, -3], yaw: -6, pitch: 10, fov: 20, frame: [50, 28.1], tall: { frame: [38, 56], look: [0, 6, -3] } },
+  night: { look: [-2.4, 5.2, -3], yaw: -6, pitch: 10, fov: 20, frame: [50, 28.1], tall: { frame: [44, 60], look: [-5, 5, -3] } },
   ride: { look: [lx, ly + 1.75, lz], yaw: -10, pitch: 12, fov: 20, frame: [20, 11.25], follow: 1, dead: [0, 0], tall: { frame: [11, 16] } },
   river: { look: [-8.2, -5.4, -8], yaw: -8, pitch: 25, fov: 24, frame: [30, 16.9] },
   moon: { look: [9.6, 8.25, -1.4], yaw: 0, pitch: 11, fov: 20, frame: [18, 10.1], follow: 0.35, limit: [8.2, -2.2, 11.2, -0.8], tall: { frame: [11, 16], follow: 0.9, limit: [4, -3, 15, 0] } },

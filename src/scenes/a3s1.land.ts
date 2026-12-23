@@ -73,7 +73,7 @@ export function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   g.rod([wx - R, top - R, wz], [wx - R, 2.05, wz], 0.022, { color: INK.sumi, kind: 'metal', line: 'thin' });
   g.group(() => { g.box(0.62, 0.72, 0.62, { color: Q.stoneDeep, kind: 'stone', bevel: 0.05 }).jitter(0.02).move(0, 0, 0); for (const y of [0.16, 0.5]) g.box(0.66, 0.06, 0.66, { color: IRON, kind: 'metal', bevel: 0.008 }).move(0, y, 0); g.tube(circle(0.1, 10).map((p) => [p[0], 0.8 + p[1], 0] as V3), 0.024, { closed: true, sides: 5, color: IRON, kind: 'metal' }); snowSlab(g, 0.64, 0.64, 0.13, { seed: 3, sag: 0.05 }).move(0, 0.70, 0); }).move(wx - R, 1.17, wz);
   // an iron rail under the first metres of the rope: the car waits on it, and leaves it uphill
-  { const y = top - 0.075, i = { color: IRON, kind: 'metal' as const }, k = (DOCK.high[1] - DOCK.low[1]) / (DOCK.high[0] - DOCK.low[0]), x0 = DOCK.low[0]; g.beam([wx, y, wz], [x0 + 0.05, y, wz], 0.08, 0.07, i); g.beam([x0, y, wz], [x0 + 2.7, y + 2.7 * k, wz], 0.08, 0.07, i); g.beam([wx + 0.3, y + 0.55, wz], [x0 + 1.2, y + 1.2 * k + 0.04, wz], 0.035, 0.035, i); }
+  { const y = top - 0.075, i = { color: IRON, kind: 'metal' as const }, k = (DOCK.high[1] - DOCK.low[1]) / (DOCK.high[0] - DOCK.low[0]), x0 = DOCK.low[0]; g.beam([wx, y, wz], [x0 + 0.05, y, wz], 0.08, 0.07, i); g.beam([x0, y, wz], [x0 + 2.7, y + 2.7 * k, wz], 0.08, 0.07, i); }
   // a lamp post with the station's clock. Its hands stand at ten to four
   const [cx, , cz] = P.clock; g.group(() => {
     g.lathe([[0.16, 0], [0.17, 0.1], [0.09, 0.2], [0.065, 0.5], [0.06, 2.7], [0.09, 2.78]], { sides: 12, color: IRON, kind: 'metal' }); snowCap(g, 0.16, 0.08).move(0, 0.09, 0);
@@ -164,14 +164,19 @@ function bar(g: Geo, x: number, y: number, z: number, w: number, h: number, righ
 export function away(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   const g = ctx.geo(70), r = rng(41); g.paint({ word: C.ground });
   // the sea of clouds, row behind row: broad backs, and long level bars of mist between them
-  [-9, -14, -19.5, -26, -33.5, -42, -51.5, -62, -73.5, -86, -96].forEach((z, k) => {
-    const half = 5.2 + -z * 0.075, x0 = -56 + z * 0.35, x1 = 38 - z * 0.72; let i = 0;
-    for (let x = x0 + (k % 2) * half * 0.8; x < x1; x += half * r.range(1.35, 1.95)) { const y = P.sea + (k % 2 ? 0.4 : -0.3) + r.range(-0.4, 0.5) - (k === 0 ? 1.4 : 0); if (z < -56 && x + half * 1.6 > 24 && x - half * 1.6 < 92) { i++; continue; } bank(g, x, y, z + r.range(-0.6, 0.6), half * r.range(1.9, 3.0), half * r.range(0.30, 0.46), r.int(3, 5), x > -8, 100 * k + i++); if (r.chance(0.35) && !(z < -50 && x + half * 2.3 > 24)) bar(g, x + half * r.range(-0.8, 0.8), y + half * r.range(0.30, 0.42), z + 1.5 + (i % 9) * 0.13, half * r.range(1.5, 2.6), half * 0.085, x > -8); }
+  [38, 29, 21, 14, 8, 2.5, -3.5, -9, -14, -19.5, -26, -33.5, -42, -51.5, -62, -73.5, -86, -96].forEach((z, k) => { // (the first seven only show in upright windows)
+    const near = Math.min(0, z), half = 5.2 - near * 0.075, x0 = -56 + near * 0.35, x1 = 38 - near * 0.72; let i = 0;
+    for (let x = x0 + (k % 2) * half * 0.8; x < x1; x += half * r.range(1.35, 1.95)) {
+      const y = P.sea + (k % 2 ? 0.4 : -0.3) + r.range(-0.4, 0.5) - (z > -10 ? 1.4 : 0), w = half * r.range(1.9, 3.0), h = half * r.range(0.30, 0.46), n = r.int(3, 5), left = x - w / 2, hill = z < -56 && left < 92 && x + w / 2 > 24; i++;
+      if (hill && left > 15) continue; // the mountain stands there
+      if (hill) bank(g, (left + 24) / 2, y, z, 24 - left, h * Math.min(1, 0.35 + (24 - left) / w), Math.max(2, Math.round((n * (24 - left)) / w)), false, 100 * k + i); else bank(g, x, y, z + r.range(-0.6, 0.6), w, h, n, x > -8, 100 * k + i);
+      if (r.chance(0.35) && !(z < -50 && x + half * 2.3 > 24)) bar(g, x + half * r.range(-0.8, 0.8), y + half * r.range(0.30, 0.42), z + 1.5 + (i % 9) * 0.13, half * r.range(1.5, 2.6), half * 0.085, x > -8);
+    }
   });
   // a few in front of everything, low: they pass under the car
   for (const [x, y, z, w, h] of [[-26, -5.6, 7.5, 11, 2.5], [-14.5, -6.4, 9.5, 12, 2.7], [-3.5, -5.3, 7, 10, 2.3], [7, -5.0, 9, 13, 2.8], [20, -4.4, 6, 12, 2.6], [31, -3.6, 3, 11, 2.4], [-37, -5.2, 9, 11, 2.6]] as const) bank(g, x, y, z, w, h, 5, x > -8, Math.round(x * 7 + 900));
   // under them, mist without an end: a floor with a hole (kind sky)
-  g.quad([-190, P.sea - 3, 14], [190, P.sea - 3, 14], [190, P.sea - 3, -98], [-190, P.sea - 3, -98], { kind: 'sky', color: '#8d97c4', line: 'thin' });
+  g.quad([-190, P.sea - 3, 48], [190, P.sea - 3, 48], [190, P.sea - 3, -98], [-190, P.sea - 3, -98], { kind: 'sky', color: '#8d97c4', line: 'thin' });
   ctx.add(g, { material: night.mat, shadow: false }); valley(ctx, night, out);
 
   // the mountain, its shoulder with the town on it, two ranges in the haze

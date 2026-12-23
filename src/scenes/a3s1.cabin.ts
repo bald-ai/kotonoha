@@ -172,18 +172,19 @@ export class Cabin {
     }
     if (!m.is('night')) return this.night();
     this.lamp = !this.lamp; this.board.knife(this.lamp); audio.sfx(this.lamp ? 'light' : 'relay');
-    if (this.lamp) { chika.flame = 1; m.lamp(C.litCar, true); m.lamp(C.litChika, true); if (this.dark > 3) void this.dawn(); this.dark = 0; void chika.play('nod'); }
-    else { chika.flame = 0.12; m.lamp(C.litCar, false); m.lamp(C.litChika, false); this.dark = 0.001; if (m.is('go')) void this.starlight(); }
+    if (this.lamp) { chika.flame = 1; m.lamp(C.litCar, true); m.lamp(C.litChika, true); if (this.dark > 0) { void this.dawn(); if (m.travelling && ctx.cam.shot !== ctx.cam.shots.river && ctx.cam.shot !== ctx.cam.shots.yama && m.is('yama')) void this.along('cabinGo', 2.2); } this.dark = 0; void chika.play('nod'); }
+    else { chika.flame = 0.12; m.lamp(C.litCar, false); m.lamp(C.litChika, false); this.dark = 0.001; if (m.travelling) void this.starlight(); }
     void ctx.tween(0.5, (k) => { car.lamp = this.lamp ? k : 1 - k; });
   }
   /** The secret of the ride: without a lamp the river of stars comes out, and six of them are a fox. */
   private async starlight(): Promise<void> {
-    const { m } = this, { ctx, night } = m, f = m.g.fox; void chikaLooks(); function chikaLooks(): void { m.chika.lookAt([m.chika.pos.x - 6, 12, -30]); }
-    await ctx.wait(0.9); if (this.lamp) return; const [x, y] = this.sky(0.30, 0.80); night.stars(0.3, 0, x, y); audio.sfx('sparkle', { gain: 0.5 }); void ctx.tween(3.0, (k) => { if (!this.lamp) night.stars(0.3 + 0.7 * k, 0); });
-    await ctx.wait(2.2); if (this.lamp) return; void ctx.tween(4.2, (k) => { if (!this.lamp) night.stars(1, k); }, ease.linear); for (let i = 0; i < 6; i++) { audio.sfx('sparkle', { pitch: [0, 4, 7, 12, 9, 7][i], gain: 0.4 }); await ctx.wait(0.7); if (this.lamp) return; }
-    f.settle('sit'); f.look([x, y, -90]); m.her.lookAt([x, y, -90]); m.mark('foxstars'); void ctx.wait(4).then(() => { if (!this.lamp) return; f.look(null); });
+    const { m } = this, { ctx, night } = m, f = m.g.fox, off = (): boolean => !this.lamp && m.travelling; await ctx.wait(0.8); if (!off()) return;
+    void this.along('ride', 2.8, 2.4); void ctx.tween(3.6, (k) => { if (off()) night.stars(0.3 + 0.7 * k, 0); }); await ctx.wait(3.0); if (!off()) return;
+    const [x, y] = this.sky(0.24, 0.80), far: V3 = [x, y, -90]; night.stars(1, 0, x, y); m.chika.lookAt(far); m.her.lookAt(far); void ctx.tween(4.2, (k) => { if (off()) night.stars(1, k); }, ease.linear);
+    for (let i = 0; i < 6; i++) { audio.sfx('sparkle', { pitch: [0, 4, 7, 12, 9, 7][i], gain: 0.4 }); await ctx.wait(0.7); if (!off()) return; if (i === 2) { f.settle('sit'); f.look(far); } }
+    m.mark('foxstars'); await ctx.wait(6); if (off()) await this.along('cabinGo', 2.6); // the switch is in there
   }
-  private async dawn(): Promise<void> { const { night, ctx } = this.m; await ctx.tween(1.6, (k) => { night.stars(1 - 0.7 * k, 1 - k); }); night.stars(0.3, 0); this.m.her.lookAt(null); if (this.m.is('go') && !this.m.is('out')) this.m.g.fox.settle('sleep'); }
+  private async dawn(): Promise<void> { const { night, ctx } = this.m; await ctx.tween(1.6, (k) => { night.stars(1 - 0.7 * k, 1 - k); }); night.stars(0.3, 0); this.m.her.lookAt(null); this.m.g.fox.look(null); this.m.chika.lookAt(this.m.her); if (this.m.is('go') && !this.m.is('out')) this.m.g.fox.settle('sleep'); }
   /** A point of the backdrop, given where it should be in the picture (0..1 from the lower left). */
   private sky(px: number, py: number): [number, number] {
     const c = this.m.ctx.cam, p = c.cam.position, h = c.tall / c.dist / 2, w = h * (this.m.ctx.app.width / this.m.ctx.app.height), a = (px * 2 - 1) * w, b = (py * 2 - 1) * h, d = [c.fwd.x + c.right.x * a + c.up.x * b, c.fwd.y + c.right.y * a + c.up.y * b, c.fwd.z + c.right.z * a + c.up.z * b], t = (-95 - p.z) / d[2];
@@ -301,14 +302,16 @@ export class Cabin {
   private async shed(): Promise<void> { const { ctx, car } = this.m; audio.sfx('sweep'); await ctx.tween(1.5, (k) => { car.slid = k; }, ease.in); car.slid = 1; audio.sfx('snowfall', { gain: 0.5 }); }
   private async foxToBed(): Promise<void> { const { m } = this, f = m.g.fox, car = m.car; f.body.nav = null; this.letter.visible = true; await f.sit(car.to3([1.0, FLOORY, 0.1]), { speed: 2 }); await f.sit(car.to3(SEAT), { speed: 2 }); await f.body.turnTo(0.9); if (m.is('go') && !m.is('out')) f.settle('sleep'); }
 
+  /** The camera goes along with the car: from outside, or looking in. */
+  private along(name: 'ride' | 'cabinGo', sec: number, lead = 0): Promise<void> { const c = this.m.ctx.cam; return c.play(this.ride.shot(c.shots[name], sec, lead), sec); }
+
   /** The stops, called out as on every Japanese train. She points at the things themselves: that is all the proof there is. */
   private async trip(): Promise<void> {
     const { m } = this, { ctx, car, night } = m, r = this.ride, by = (u: number): Promise<void> => ctx.until(() => r.u >= u), free = (): boolean => !m.busy && !m.is('stop');
-    const along = (name: 'ride' | 'cabinGo', sec: number, lead = 0): Promise<void> => ctx.cam.play(r.shot(ctx.cam.shots[name], sec, lead), sec);
-    void along('ride', 3.2, 1.7);
+    void this.along('ride', 3.2, 1.7);
     if (!m.is('kawa')) {
       await by(0.10); void ctx.tween(3.0, (k) => night.gap(k)); audio.sfx('whoosh', { gain: 0.35 }); await by(0.15); if (free()) void ctx.cam.play('river', 2.4); await ctx.wait(1.3);
-      m.mark('u', 0.2); await m.call([-8, -30, -70], 'カワ…', { quick: true, hold: 1.4 }); m.confirm('カワ', 'ride'); void m.flood(C.sign1, P.sign1, 1, 4); m.mark('kawa'); await ctx.wait(1.5); if (free()) await along('ride', 2.6, 1.7);
+      m.mark('u', 0.2); await m.call([-8, -30, -70], 'カワ…', { quick: true, hold: 1.4 }); m.confirm('カワ', 'ride'); void m.flood(C.sign1, P.sign1, 1, 4); m.mark('kawa'); await ctx.wait(1.5); if (free()) await this.along('ride', 2.6, 1.7);
     }
     if (!m.is('tsuki')) {
       await by(0.40); m.mark('u', 0.42); r.cloud(); audio.sfx('whoosh', { gain: 0.5 }); await by(0.52); void ctx.tween(3, (k) => night.gap(1 - k));
@@ -317,7 +320,7 @@ export class Cabin {
     if (!m.is('yama')) {
       await by(0.62); m.mark('u', 0.64); if (free()) void ctx.cam.play('yama', 2.6); await ctx.wait(1.6); await m.call([P.mount[0], 14, P.mount[2]], 'ヤマ…', { quick: true, hold: 1.4 }); m.confirm('ヤマ', 'ride'); void m.flood(C.sign2, P.sign2, 1, 4); m.mark('yama'); await ctx.wait(1.8);
     }
-    m.mark('u', Math.max(0.7, r.u)); if (free()) await along('cabinGo', 2.6); if (this.lamp) void m.g.tell('fox.light');
+    m.mark('u', Math.max(0.7, r.u)); if (free() && this.lamp) await this.along('cabinGo', 2.6); if (this.lamp) void m.g.tell('fox.light');
   }
 
   private async halt(): Promise<void> {
@@ -344,7 +347,7 @@ export class Cabin {
     // the fox looks for her from the sign's roof and is inside before she is
     if (this.waits && !m.is('lit') && Math.hypot(m.her.pos.x - m.g.fox.at.x, m.her.pos.z - m.g.fox.at.z) < 2.1 + (this.inside ? 9 : 0)) { this.waits = false; const f = m.g.fox; void (async () => { f.body.nav = null; await f.sit([P.sign1[0] + 1.5, 0, P.sign1[2] + 1.3], { speed: 3.2 }); f.body.nav = ctx.nav; await f.sit(car.to3([0.78, FLOORY, 0.36]), { look: chika, speed: 2.6 }); f.look([chika.pos.x, chika.pos.y + 1.0, chika.pos.z]); })(); }
     if (out || !m.is('badge') || m.busy) { this.calling = 0; return; }
-    const n = this.need; this.calling = n ? this.calling + dt : 0; if (this.calling > CALL && !ctx.app.input.locked && !(this.dark > 0 && this.dark < 16)) { this.calling = 0; void this.wants(n); }
+    const n = this.need; this.calling = n ? this.calling + dt : 0; if (this.calling > CALL && !ctx.app.input.locked && !(this.dark > 0 && this.dark < 15)) { this.calling = 0; void this.wants(n); }
   }
 }
 const head = new Vector3(), spot = new Vector3(), DIR: V3 = [0.952, 0.306, 0], LAMP: V3 = [1.5, 2.5, 0.1];
