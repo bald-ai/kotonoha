@@ -85,6 +85,8 @@ export class Slip implements Target {
 }
 
 export interface PlateDef {
+  /** Where she goes when she turns it. Default: straight up to it. */
+  stand?: readonly [number, number];
   id: string;
   /** Middle of the plate. */
   at: V3;
@@ -106,7 +108,7 @@ export class Plate {
     const c = stage.ctx, key = `${c.id}.plate.${def.id}`;
     const w = stage.sign({ id: `plate.${def.id}`, text: this.text(), at: def.at, size: def.size ?? 0.4, yaw: def.yaw, style: def.style ?? 'carved', ...(def.color ? { color: def.color } : {}), touch: false });
     this.write = w;
-    this.item = c.interact({ id: `plate:${def.id}`, at: def.at, r: Math.max(0.5, (def.size ?? 0.4) * def.sides[0].length * 0.6), sign: this.text(), when: () => !this.busy && (def.when?.() ?? true), use: () => this.flip() });
+    this.item = c.interact({ id: `plate:${def.id}`, at: def.at, r: Math.max(0.5, (def.size ?? 0.4) * def.sides[0].length * 0.6), sign: this.text(), ...(def.stand ? { stand: def.stand } : {}), when: () => !this.busy && (def.when?.() ?? true), use: () => this.flip() });
     void c.opened.then(() => def.turned(this.value, false));
     this.key = key;
   }

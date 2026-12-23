@@ -32,7 +32,7 @@ const P = (x: number, y: number, z: number): V3 => [x, y, z];
 export const foot = (q: Quarter): V3 => { const p = AT[q]; return [p[0], q === 'N' ? LEDGE : land(p[0], p[2]), p[2]]; };
 const plateAt = (q: Quarter): V3 => { const f = foot(q), p = plateOf(q); return [f[0] + p[0], f[1] + p[1], f[2] + p[2] + 0.075]; };
 /** She stands beside the plate, never in front of it. */
-const STAND: Readonly<Record<Quarter, V3>> = { S: [0.75, 0, 8.35], E: [9.75, 0, 5.75], W: [-11.85, 0, 7.45], N: [3.55, LEDGE, -5.45] };
+const STAND: Readonly<Record<Quarter, V3>> = { S: [0.75, 0, 8.35], E: [9.75, 0, 5.75], W: [-9.85, 0, 7.35], N: [3.55, LEDGE, -5.45] };
 const HOME: Readonly<Record<Quarter, PlaceId>> = { S: 'A', E: 'A', W: 'W', N: 'N' };
 const num = (s: Sign | ''): number => (s ? YEAR.indexOf(s) : NONE);
 
@@ -120,7 +120,7 @@ export class Play {
     const f = faces.plate;
     g.sign({ id: 'stone', text: '石が', at: [f.at[0] - 0.70, f.at[1], f.at[2] + 0.01], size: 0.42, yaw: 0.06, style: 'paint', color: '#f2cc70', where: 'plate' });
     g.sign({ id: 'stop', text: '。', at: [f.at[0] + 1.02, f.at[1], f.at[2] - 0.04], size: 0.42, yaw: 0.06, style: 'paint', color: '#f2cc70', touch: false });
-    g.plate({ id: 'gardener', at: [f.at[0] + 0.28, f.at[1], f.at[2] + 0.03], sides: ['ある', 'いる'], size: 0.42, yaw: 0.06, style: 'ink', color: '#1b191d', turn: (k) => this.tip(k), turned: (word, live) => { const awake = word === 'いる'; if (live) this.move({ do: 'plate' }, null); else this.s = { ...this.s, awake }; this.ears.plate?.(awake, live); } });
+    g.plate({ id: 'gardener', at: [f.at[0] + 0.28, f.at[1], f.at[2] + 0.03], stand: [f.at[0] + 1.62, f.at[2] + 0.75], sides: ['ある', 'いる'], size: 0.42, yaw: 0.06, style: 'ink', color: '#1b191d', turn: (k) => this.tip(k), turned: (word, live) => { const awake = word === 'いる'; if (live) this.move({ do: 'plate' }, null); else this.s = { ...this.s, awake }; this.ears.plate?.(awake, live); } });
     { const b = new Geo(5); b.box(0.94, 0.52, 0.035, { kind: 'wood', color: '#e9d9b4', bevel: 0.012, word: 63 }).move(0, -0.26, 0); b.sphere(0.035, { seg: 8, kind: 'gold', color: '#e3b653', word: 63 }).move(0, 0.22, 0.03); this.board = ctx.prop(b, { shadow: false }); this.board.position.set(f.at[0] + 0.28, f.at[1], f.at[2] - 0.005); this.board.rotation.y = 0.06; }
 
     // ---- the pond: a crystal that wants to become a stroke
