@@ -301,7 +301,7 @@ export class Play {
 
   shot(): string {
     const s = this.s; if (s.at === 'top') return moonOnTop(s) ? 'topmoon' : 'top'; if (s.B === '小') return 'tiny'; if (s.B === '大') return 'giant';
-    return this.ctx.time < this.wide ? 'plateau' : s.A === '大' && this.zone === 'corner' ? 'minute' : s.M === '大' && this.zone === 'hill' ? 'hillbig' : this.zone;
+    return this.ctx.time < this.wide ? 'plateau' : s.A === '大' && this.zone === 'corner' ? 'minute' : this.zone !== 'hill' ? this.zone : s.N === '木' && s.L === '上' ? 'hillfir' : s.M === '大' ? 'hillbig' : 'hill';
   }
   /** Which part of the plateau she is in: each has its own picture. Until `wide` it is all of it, for a look round. */
   private zone: 'corner' | 'hill' | 'tarn' = 'corner'; private wide = 0;
