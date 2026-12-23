@@ -133,7 +133,7 @@ The step words are listed at the top of `tools/bot.mjs`. State for your own chec
 A question (`chooseLeaf`, `spell`, `choose`) may be withdrawn at any time with `dismiss()`: resolve with null.
 
 ## 6. For the character artist
-The fox's mind is `src/game/fox.ts`. A body is an `Actor` with `pose(name)` and `act(name)`; names and lengths are in `FOX_POSES` and `FOX_ACTS`. Plug it in with `game.setFox(new Fox())`.
+The fox's mind is `src/game/fox.ts`; it plays the acts of `src/chars/fox.ts`: `settle` stand, sit, lie, sleep, proud, point; `play` joy, nod, look, push, sniff, tilt, scratch, yawn, sneeze; `shy()`.
 
 ## 7. Inside
 | File | |

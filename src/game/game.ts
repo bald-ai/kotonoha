@@ -16,7 +16,7 @@ import { entryOf, signsIn } from './dict';
 import { Lexicon } from './lexicon';
 import { NullUi, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type SignView, type UiPort } from './ports';
 import { hasStr, str, strs, type StrId } from './strings';
-import { Fox, PaperFox, type FoxBody } from './fox';
+import { FoxMind } from './fox';
 import { stageOf, type Stage } from './stage';
 
 /** What happens when she calls a thing something it is not: a two-second joke (docs/acts/act1.md §0.7). The effects are plugged in with game.gag = … */
@@ -31,8 +31,7 @@ export class Game implements GamePort {
   ui: UiPort = new NullUi();
   readonly lex: Lexicon;
   readonly bag: Bag;
-  /** The fox's mind. Its body comes from src/chars: game.setFox(new RealFox()). */
-  readonly foxMind: Fox;
+  readonly foxMind = new FoxMind();
   gag: Gag | null = null;
   extra: Extra | null = null;
   private hand: string | null = null;
@@ -40,7 +39,6 @@ export class Game implements GamePort {
   private dirty = false;
 
   constructor(readonly app: App) {
-    this.foxMind = new Fox(new PaperFox());
     app.addCompanion(this.foxMind.body);
     app.onClick = (i, x, y) => this.stage?.click(i, x, y) ?? false;
     const changed = () => { this.dirty = true; };
@@ -57,10 +55,8 @@ export class Game implements GamePort {
   attach(ui: UiPort): void { this.ui = ui; }
   /** The puzzles of the place on stage; null in places that never asked for a stage. */
   get stage(): Stage | null { return stageOf(this.app.ctx); }
-  /** Swap the fox's body, before the first scene. */
-  setFox(body: FoxBody): void { this.app.replaceCompanion(this.foxMind.body, body); this.foxMind.body = body; }
   /** The fox, told which place it is in. The first call in a place decides whether it walks with her. */
-  foxFor(s: Stage): Fox {
+  foxFor(s: Stage): FoxMind {
     const f = this.foxMind;
     if (f.ctx !== s.ctx && this.app.ctx === s.ctx) { f.ctx = s.ctx; if ((s.o.fox ?? 'with') === 'with') f.follow(); else f.hide(); }
     return f;

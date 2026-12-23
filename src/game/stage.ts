@@ -21,7 +21,7 @@ import type { V2, V3 } from '../kit/geo';
 import { ink } from '../ink/app';
 import type { InkWrite } from '../ink/app';
 import type { Item } from './bag';
-import type { Fox } from './fox';
+import type { FoxMind } from './fox';
 import { game } from './game';
 import { TagSet, type SetDef } from './hang';
 import { Ladder, type Step } from './ladder';
@@ -336,7 +336,7 @@ export class Stage {
   current(): Puzzle | null { for (const p of this.puzzles) if (p.open()) return p; return null; }
   askHelp(): void { if (this.ctx.app.input.locked) return; void this.help(this.ladder.ask()); }
   setHints(level: 1 | 2 | 3): void { this.ladder.level = level; }
-  get fox(): Fox { return game.foxFor(this); }
+  get fox(): FoxMind { return game.foxFor(this); }
 
   private async help(step: Step): Promise<void> {
     const p = this.current(); if (!p) { this.ladder.progress(); return; }
@@ -351,7 +351,7 @@ export class Stage {
       return;
     }
     say(own ? str(own) : line('hint.do'));
-    void this.fox.do('nudge');
+    void this.fox.do('push');
     await p.show?.();
     this.ladder.progress();
   }

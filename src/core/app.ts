@@ -301,8 +301,6 @@ export class App {
   setPlayer(a: Actor): void { this.player = a; this.cam.target = a; }
   /** Someone who travels with the player from scene to scene (the fox). They appear beside the spawn point. */
   addCompanion(a: Actor): void { this.crew.push(a); if (this.ctx) this.ctx.actor(a, [this.player.pos.x + 0.8, this.player.pos.y, this.player.pos.z + 0.4]); }
-  /** The same companion in another body. */
-  replaceCompanion(old: Actor, now: Actor): void { const i = this.crew.indexOf(old); if (i < 0) { this.addCompanion(now); return; } this.crew[i] = now; if (this.ctx) { this.ctx.dismiss(old); this.ctx.actor(now, [old.pos.x, old.pos.y, old.pos.z], old.yaw); } }
   keeps(a: Actor): boolean { return a === this.player || this.crew.includes(a); }
 
   private ready = new Map<string, SceneCtx>();
