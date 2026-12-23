@@ -94,11 +94,12 @@ function sheet(px: number): CanvasRenderingContext2D {
   const c = pad.getContext('2d')!; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pad.width, pad.height); return c;
 }
 
-export function canWrite(char: string): boolean { return hasGlyph(char); }
+/** Every sign of the game, and our own small drawings, which have private names from U+E000 (src/game/doodles.ts). */
+export function canWrite(char: string): boolean { return hasGlyph(char) || (char >= '\ue000' && char <= '\uf8ff'); }
 
 /** Writes one character into the square at x, y. Returns false if the brush does not know it. */
 export function drawInk(ctx: CanvasRenderingContext2D, char: string, x: number, y: number, size: number, o: BrushOptions = {}): boolean {
-  if (!hasGlyph(char)) return false;
+  if (!canWrite(char)) return false;
   const s = shape(char, o, size), dry = o.hairs ?? size >= 40, ink = o.color ?? SUMI, m = size * 0.15, step = size < 46 ? 3 : size < 110 ? 2 : 1; // small signs need fewer points
   for (let i = 0; i < s.strokes; i++) {
     const base = i * SAMPLES * STRIDE, seed = (o.seed ?? 1) * 131 + i * 17;
