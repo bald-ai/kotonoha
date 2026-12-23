@@ -103,9 +103,11 @@ export class World {
     // the lamp
     const D = clamp(this.day.v, 0, 1); p.point(this.mx.v, this.my.v, this.mz.v, GROUP.east, this.moonPos); this.moon.position.copy(this.moonPos); this.moon.scale.setScalar(Math.max(0.001, this.mr.v * S)); this.moon.visible = this.inner.v < 0.98 || this.hk.v < 0.02 ? this.inner.v < 0.96 : false;
     const u = L.uMoon.value; if (D >= 1) { v.set(0.72, 0.30, -0.62).normalize().multiplyScalar(900); u.set(v.x, v.y, v.z, this.mr.v * S); } else u.set(this.moonPos.x, this.moonPos.y + (this.inner.v > 0.5 ? 0.4 * S : 0), this.moonPos.z, this.mr.v * S);
+    // high up, with the moon somewhere below her: what light there is comes from the stars, over her left shoulder
+    const under = D >= 1 ? 0 : smoothstep(0.35, 0.95, this.hk.v) * smoothstep(LEDGE.y + 2, LEDGE.y - 4, this.my.v); if (under > 0) { u.x += (HILL[0] - 46 - u.x) * under; u.y += (LEDGE.y + 62 - u.y) * under; u.z += (64 - u.z) * under; }
     // while she is tiny the light comes from the left like on a desk, and everything beyond a stone's throw is haze
     const tiny = smoothstep(0.5, 0.96, this.size.v); if (tiny > 0) { u.x += (PIVOT[0] - 74 - u.x) * tiny; u.y += (54 - u.y) * tiny; u.z += (PIVOT[1] + 46 - u.z) * tiny; }
-    const hz = L.uHaze.value; hz.set(tiny, 16, 52, 1 - tiny); this.ctx.mood.col('fog', HAZE_RGB); L.uHazeC.value.set(HAZE_RGB.r, HAZE_RGB.g, HAZE_RGB.b, 1);
+    const hz = L.uHaze.value; hz.set(tiny, 16, 52, 1 - tiny); this.ctx.mood.col('fog', HAZE_RGB); L.uHazeC.value.set(HAZE_RGB.r, HAZE_RGB.g, HAZE_RGB.b, this.blank ? 1 : 0);
     const g = L.uGlow.value, k = this.glow.v, wm = this.warm.v; g.set(1.75 * k, lerp(1.28, 1.02, wm) * k, lerp(0.50, 0.22, wm) * k, this.reach.v * S); L.uBeam.value.x = this.bars.v; L.uBeam.value.y = D; L.uBeam.value.z += dt;
     MOONK.value.y = this.veil.v; HALO.value.x = (1 - 0.8 * this.veil.v) * (1 - D) * (1 - this.inner.v * 0.8) * 0.9; HALO.value.y = 5;
     const h = SKY.uHour.value; h.x = this.day.v; h.z = this.veil.v * (1 - D); h.y = H.k;
@@ -115,6 +117,8 @@ export class World {
     const t = W.uTarn.value; t.set(this.tSurf.v, this.tSize.v, this.tDome.v, this.tSize.v > 0.06 ? 1 : 0);
     this.casts.M.h = STONES.M.h; p.update();
   }
+  /** the snow has no colour yet: far away there is only paper */
+  blank = true;
   /** 1 = somebody has just bumped into the fir */
   shiver = 0;
   /** A ring on the tarn, world x and z. */

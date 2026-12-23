@@ -15,7 +15,7 @@ import type { Stage, Where } from '../game';
 import { buildCorner, buildLand, buildScenery } from './a4s2.land';
 import { caster, GROUP, L, Lamp, lampMaterial, LGeo } from './a4s2.light';
 import { apply, moonOnTop, sizeOf, small, start, sunStone, type Stone } from './a4s2.model';
-import { NIGHT } from './a4s2.mood';
+import { HAZE } from './a4s2.mood';
 import { buildPath, buildSummit, cloudGeometry, hillGeometry, hillMaterial, mountainGeometry, mountainMaterial, PATH } from './a4s2.mount';
 import { Ways } from './a4s2.nav';
 import { BELL, FIR, HILL, LEDGE, NEEDLE, SHOTS, SPAWN, STONES, TARN, wx, wz, type StoneId } from './a4s2.plan';
@@ -33,7 +33,7 @@ export default defineScene({
   id: 'a4s2', title: 'Careful What You Write',
   words: ['石', '川', '人', '山', '水', '木', '月'],
   base: 'manual',
-  mood: NIGHT,
+  mood: HAZE,
   shots: { main: SHOTS.tiny, ...SHOTS },
   spawns: { south: { at: [wx(SPAWN[0], 10), 0, wz(SPAWN[1], 10)], yaw: 120 } },
   next: ['a4s3'],

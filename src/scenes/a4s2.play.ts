@@ -284,6 +284,7 @@ export class Play {
   /** The river as she hears it, and what its word does when it changes. */
   private river(live = true): void {
     const s = this.s, near = s.at !== 'top'; audio.loop('river', !near ? 0 : s.C === '大' ? 0.7 : s.C === '小' ? 0.06 : s.C === '低' ? 0.16 : 0.24); audio.loop('wind', s.at === 'top' ? 0.55 : 0.22); if (!live) return;
+    if (s.C === '大' || s.C === '') this.g.signs.sweep(); // what he said stands on the bank that drifts away
     this.name('川', this.face('C'), { reach: 90 }); audio.sfx(s.C === '大' ? 'splash' : s.C === '小' ? 'sink' : s.C === '低' ? 'crack' : 'pool'); if (s.C === '小' || s.C === '大') audio.sfx('creak', { pitch: -9, gain: 0.5, delay: 0.3 }); if (s.C === '低') audio.sfx('gong', { pitch: -7, gain: 0.35, delay: 0.9 }); if (s.C === '高') { audio.sfx('ding', { delay: 0.3 }); void this.ducks(); }
   }
   private tarn(live: boolean): void { const w = this.s.W; this.world.tarn(w, live); if (!live) return; audio.sfx(w === '大' ? 'rise' : w === '小' ? 'plip' : w === '低' ? 'sink' : w === '高' ? 'ding' : 'pool'); this.splash(); }
@@ -336,7 +337,7 @@ export class Play {
   /** 0: from the corner, cut into the snow at his feet · 1: from far up · 2: huge, while she is tiny */
   private voice(i: 0 | 1 | 2 = 0) {
     const k = this.kid.body, flat = { pos: k.pos, lift: 0.5 };
-    return (this.voices[i] ??= this.g.speaker(i === 2 ? { id: 'small', name: 'the small stone', folk: 'stone', at: flat, stamps: [[-24.3, 0.02, 1.9]], stampSize: 2.3, keeps: ['大', '小'] } : i ? { id: 'small', name: 'the small stone, as tall as the trees', folk: 'stone', at: { pos: k.pos, lift: 5 }, stamps: [[-12.35, 0.02, 1.35], [-11.65, 0.02, 1.62], [-12.7, 0.02, 2.0]], stampSize: 0.5, keeps: ['小', '大'] } : { id: 'small', name: 'the small stone', folk: 'stone', at: flat, stamps: [[-11.12, 0.02, 3.02]], stampSize: 0.34, keeps: ['大', '小'] }));
+    return (this.voices[i] ??= this.g.speaker(i === 2 ? { id: 'small', name: 'the small stone', folk: 'stone', at: flat, stamps: [[-24.2, 1.05, 0.9]], stampSize: 2.4, stampLean: 1.12, keeps: ['大', '小'] } : i ? { id: 'small', name: 'the small stone, as tall as the trees', folk: 'stone', at: { pos: k.pos, lift: 5 }, stamps: [[-12.9, 0.42, 2.5], [-11.75, 0.42, 3.1], [-14.1, 0.42, 3.3]], stampSize: 0.98, stampLean: 1.05, keeps: ['小', '大'] } : { id: 'small', name: 'the small stone', folk: 'stone', at: flat, stamps: [[-11.62, 0.19, 2.86]], stampSize: 0.44, stampLean: 1.05, keeps: ['大', '小'] }));
   }
   /** What he was about to give her is hers, however the moment ended. */
   private deliver(): void { this.t.takai.visible = this.t.naka.visible = false; if (this.coming.has('高')) this.got('高'); if (this.coming.has('中')) this.got('中'); }
@@ -353,8 +354,8 @@ export class Play {
   /** Where he sits as a giant: far enough away that nobody is under him. While she is tiny he is only a foot in the haze. */
   private sit(live: boolean): void { const k = this.kid; this.ways.kid = -1; if (small(this.s)) k.put(-15.4, -4.6, 0.7); else k.put(SEAT[0], SEAT[1], 0.75); k.body.pose('sit'); k.lookAt(null); this.ways.set(this.s, !this.world.width.moving); if (live && !small(this.s)) void this.lonely(k.job); }
   private async lonely(job: number): Promise<void> {
-    const k = this.kid, ctx = this.ctx, ok = () => job === k.job && !ctx.gone; await ctx.wait(2.6); if (!ok()) return; k.body.pose('sad'); const say = this.voice(1);
-    for (;;) { await say.say('小'); if (!ok()) return; await ctx.wait(1.1); if (!ok()) return; await say.say('小'); await ctx.wait(12); if (!ok()) return; }
+    const k = this.kid, ctx = this.ctx, ok = () => job === k.job && !ctx.gone; await ctx.wait(2.6); if (!ok()) return; const say = this.voice(1);
+    for (;;) { k.lookAt(this.her); await say.say('小'); if (!ok()) return; await ctx.wait(1.1); if (!ok()) return; await say.say('小'); if (!ok()) return; await ctx.wait(3); if (!ok()) return; k.lookAt(null); k.body.once('look'); await ctx.wait(9); if (!ok()) return; }
   }
   /** He is as tall as the trees, for as long as she lets him. A giant cannot do it in secret. */
   private async minute(first: boolean, job: number): Promise<void> {
@@ -371,7 +372,7 @@ export class Play {
       if (!(await k.hop(-7.5, -4.2, 1.1, 0.5, job))) return; void this.rustle(); k.face(FIR[0], FIR[2]); k.lookAt([FIR[0], FIR[2]]); await ctx.wait(0.9); if (!ok()) return; for (let i = 0; i < 2; i++) { k.body.once('bow'); await ctx.wait(2.2); if (!ok()) return; }
       k.lookAt(null); if (!(await k.hop(-11.6, -5.4, 1.2, 0.6, job))) return; if (!(await k.hop(SEAT[0], SEAT[1], 1.2, 0.6, job))) return;
     }
-    k.face(3, 9); k.body.pose('sit'); k.lookAt(null); await this.lonely(job);
+    k.face(-8, 12); k.body.pose('sit'); k.lookAt(null); await this.lonely(job);
   }
   /** One word less, and he is forty centimetres again. In his fist was 中. */
   private async again(was: State, job: number): Promise<void> {
@@ -476,9 +477,10 @@ export class Play {
   /** False until she stands where the state says. The engine rehearses frames before that, with her at the entrance: where she is then means nothing. */
   private awake = false;
   /** She and the fox are on their feet: life begins. */
-  begin(): void { this.awake = true; const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
+  begin(): void { this.awake = true; this.light(0); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
 
   update(dt: number): void {
+    this.world.blank = !this.seen('night');
     const w = this.world, p = this.ctx.player, st = this.stones, still = w.width.moving; w.update(dt); const S = w.s;
     if (still && !w.width.moving) this.ways.set(this.s, true);
     // she stays where she stands; the world does the rest
@@ -493,7 +495,7 @@ export class Play {
     this.kid.live(dt); this.kid.update(dt);
     st.ride(); if (w.busy) st.moved();
     // clickable things follow the world
-    for (let i = 0; i < this.spots.length; i++) { const q = this.spots[i], a = STONES[q.id], grp = GROUPS[q.id]; w.at(a.at[0], a.h * 0.5, a.at[1] + 0.1, grp, q.pos); q.def.r = Math.max(0.34, a.h * 0.52 * S); q.near = 1.2 + a.w * 0.36 * S; w.at(a.at[0], 0, a.at[1], grp, v); q.stand[0] = v.x + (q.id === 'M' ? -0.75 : q.id === 'T' ? -0.05 : 0.08); q.stand[1] = v.z + (q.id === 'T' ? 2.0 : Math.max(0.62, 0.35 + a.w * 0.9 * S)); }
+    for (let i = 0; i < this.spots.length; i++) { const q = this.spots[i], a = STONES[q.id], grp = GROUPS[q.id]; w.at(a.at[0], a.h * 0.5, a.at[1] + 0.1, grp, q.pos); q.def.r = Math.max(0.34, a.h * 0.52 * S); q.near = 1.2 + a.w * 0.36 * S; w.at(a.at[0], 0, a.at[1], grp, v); q.stand[0] = v.x + (q.id === 'M' ? -0.75 : q.id === 'T' ? -0.05 : q.id === 'C1' ? 0.08 + 0.024 * S * S : q.id === 'C2' ? -0.08 - 0.024 * S * S : 0.08); q.stand[1] = v.z + (q.id === 'T' ? 2.0 : Math.max(0.62, 0.35 + a.w * 0.9 * S)); }
     // 人は 低い
     if (this.low !== this.lowTo) { this.low += (this.lowTo - this.low) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.low - this.lowTo) < 0.004) { this.low = this.lowTo; if (!this.low) this.soft[3] = 0; } }
     if (this.low > 0) { const u = this.soft; u.fill(0); u[0] = p.pos.x; u[1] = p.pos.y; u[2] = p.pos.z; u[3] = 0.62; u[4] = 1.15; u[5] = 0.95; u[6] = -1; u[7] = 1; u[8] = 1 + 0.32 * this.low; u[9] = 1 - 0.50 * this.low; u[10] = 1 + 0.32 * this.low; u[20] = 1; }

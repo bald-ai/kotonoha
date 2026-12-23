@@ -137,7 +137,8 @@ export class Signs {
     this.plain.setChar(s.glyph, sign); this.plain.setProgress(s.glyph, 0);
     const lean = o.lean ?? 0, cy = Math.cos(o.yaw ?? 0), sy = Math.sin(o.yaw ?? 0), cl = Math.cos(lean), sl = Math.sin(lean), nx = sy * sl, nz = cy * sl; // n = out of the stone
     e.set(lean - Math.PI / 2, o.yaw ?? 0, 0); q.setFromEuler(e);
-    this.plain.place(s.glyph, [at[0] + nx * 0.035, at[1] + cl * 0.035, at[2] + nz * 0.035], [q.x, q.y, q.z, q.w], size * 0.8);
+    const up = Math.max(0.035, size * 0.031); // a large slab is a thick one: the sign lies on it, not in it
+    this.plain.place(s.glyph, [at[0] + nx * up, at[1] + cl * up, at[2] + nz * up], [q.x, q.y, q.z, q.w], size * 0.8);
     await c.tween(0.16, (k) => { const g = size * (0.6 + 0.4 * k), d = (1 - k) * 0.5; a[k0] = cy * g; a[k0 + 1] = 0; a[k0 + 2] = -sy * g; a[k0 + 4] = nx * g; a[k0 + 5] = cl * g; a[k0 + 6] = nz * g; a[k0 + 8] = sy * cl * g; a[k0 + 9] = -sl * g; a[k0 + 10] = cy * cl * g; a[k0 + 12] = at[0] + nx * d; a[k0 + 13] = at[1] + cl * d; a[k0 + 14] = at[2] + nz * d; a[k0 + 15] = 1; m.instanceMatrix.needsUpdate = true; }, ease.in);
     audio.sfx('stamp');
     if (!s.taken) await this.carve(s);

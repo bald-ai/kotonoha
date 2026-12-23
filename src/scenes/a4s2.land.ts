@@ -53,13 +53,17 @@ export function buildScenery(ctx: SceneCtx, g: LGeo, ch: { ground: number; stone
     for (const [x, z, h, w, t] of [[17.6, -9.3, 3.3, 0.62, -0.13], [19.2, -8.7, 2.5, 0.60, 0.17]] as const) menhir(g, [x, ground(x, z), z], h, w, t, ch.stone, x + z);
   });
   g.on(GROUP.west, () => {
-    for (const [x, z, s, f] of [[-15.6, -10.6, 1.6, 'crag'], [-17.8, -10.2, 0.8, 'boulder'], [-15.4, 6.4, 1.0, 'crag'], [-22, -4, 1.4, 'crag'], [-19.5, 7.6, 1.2, 'crag']] as const) n.rock([x, z], { r: s, form: f, moss: 0, color: ROCK, word: ch.stone });
+    for (const [x, z, s, f] of [[-17.6, -10.4, 1.25, 'crag'], [-19.4, -10.0, 0.7, 'boulder'], [-15.4, 6.4, 1.0, 'crag'], [-22, -4, 1.4, 'crag'], [-19.5, 7.6, 1.2, 'crag']] as const) boulder(g, x, z, s, f === 'crag' ? 1.35 : 0.85, ch.stone, x + z);
     menhir(g, [-20.4, 0, -6.6], 2.9, 0.6, 0.08, ch.stone, 3);
   });
   // dry grass looks out of the snow, in families
   for (const [x, z, k] of [[-5.2, 6.6, 3], [5.2, 7.7, 3], [0.6, 7.6, 2], [12.2, 7.6, 3], [16.2, 0.2, 2], [-6.9, -4.2, 3], [13.6, -8.6, 3], [0.8, -10.2, 3], [7.8, -10.6, 2]] as const) for (let i = 0; i < k; i++) n.tuft([x + r.range(-0.7, 0.7), z + r.range(-0.4, 0.4)], { h: r.range(0.34, 0.62), blades: 7, colors: ['#7d775a', '#9a9270'], word: ch.ground });
   bell(g, ch.ground);
   return n;
+}
+/** A rock that rides with its bank: no loose brush strokes on it. */
+function boulder(g: LGeo, x: number, z: number, r: number, tall: number, word: number, seed: number): Part {
+  return g.lathe([[r * 1.0, -0.3], [r * 1.06, r * 0.18 * tall], [r * 0.98, r * 0.62 * tall], [r * 0.74, r * 1.05 * tall], [r * 0.34, r * 1.30 * tall], [0, r * 1.36 * tall]], { sides: 9, color: ROCK, kind: 'rock', word, crease: 20 }).scale(1.12, 1, 0.8).noise(0.24 * r, 0.9 / r, seed).smooth(20).rotY(H(seed, 2) * 6).move(x, ground(x, z), z).shade(0.45, 1);
 }
 /** A blank standing stone, older than the others. */
 export function menhir(g: LGeo, at: V3, h: number, w: number, lean: number, word: number, seed: number): Part {
@@ -92,8 +96,8 @@ export function buildCorner(g: LGeo, ch: { ground: number; stone: number; green:
   // cushions of moss, as big as hills
   for (const [x, z, s] of [[-11.95, 1.40, 0.19], [-11.62, 1.22, 0.12], [-10.30, 1.55, 0.15], [-10.02, 1.40, 0.08], [-8.35, 1.42, 0.15], [-7.15, 1.40, 0.20], [-6.75, 3.55, 0.13], [-12.45, 3.62, 0.17]] as const) g.on(side(x), () => { g.group(() => { for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + z, q = s * (i ? 0.55 : 0.8); g.sphere(q, { seg: 10 }).scale(1.15, 0.62, 1).noise(q * 0.16, 1.4 / q).move(i ? Math.cos(a) * s * 0.6 : 0, q * 0.12, i ? Math.sin(a) * s * 0.42 : 0); } }, { color: mix(P.moss, P.malachite, r()), kind: 'cloth', word: ch.green, oneId: true, line: 'thin' }).tint((_x, y) => mix(P.pine, P.willow, clamp(y / (s * 0.6), 0, 1))).move(x, 0, z); });
   // grass as high as houses: pale behind, dark and cut by the edge of the picture in front
-  g.on(GROUP.west, () => { grass(g, -11.72, 1.18, 0.60, 5, '#5f5a38', ch.green, 1); grass(g, -10.36, 1.32, 0.44, 4, '#5f5a38', ch.green, 2); grass(g, -9.92, 4.02, 0.44, 7, '#4b4630', ch.green, 3, 0.030, 'normal'); grass(g, -12.35, 4.05, 0.40, 5, '#4b4630', ch.green, 4, 0.030, 'normal'); });
-  g.on(GROUP.east, () => { grass(g, -8.55, 1.15, 0.40, 4, '#5f5a38', ch.green, 5); grass(g, -6.55, 1.05, 0.70, 6, '#5f5a38', ch.green, 6); grass(g, -8.75, 4.05, 0.42, 6, '#4b4630', ch.green, 7, 0.030, 'normal'); grass(g, -6.25, 3.75, 0.62, 7, '#4b4630', ch.green, 8, 0.030, 'normal'); });
+  g.on(GROUP.west, () => { grass(g, -11.72, 1.18, 0.60, 5, '#5f5a38', ch.green, 1); grass(g, -10.36, 1.32, 0.44, 4, '#5f5a38', ch.green, 2); grass(g, -11.40, 4.12, 0.40, 6, '#4b4630', ch.green, 3, 0.030, 'normal'); });
+  g.on(GROUP.east, () => { grass(g, -8.55, 1.15, 0.40, 4, '#5f5a38', ch.green, 5); grass(g, -6.55, 1.05, 0.70, 6, '#5f5a38', ch.green, 6); grass(g, -8.36, 4.12, 0.38, 6, '#4b4630', ch.green, 7, 0.030, 'normal'); });
   // the leaf she came in under hangs over the corner of the picture like the eaves of a house
   g.on(GROUP.west, () => { canopy(g, [-11.93, 1.15, 2.95], 0.50, ch.green); });
 }

@@ -61,19 +61,19 @@ export const ground = (x: number, z: number): number => {
 export const FOV = 24;
 export const SHOTS = {
   // the whole plateau: only for a look round
-  plateau: { look: [0.6, 3.3, -1.4], yaw: 0, pitch: 13, fov: FOV, frame: [31, 17.4], follow: 0, tall: { frame: [17, 24], follow: 0.95, dead: [0.2, 0.5], limit: [-9, -2, 9, 1.2] } },
+  plateau: { look: [0.6, 2.8, -1.4], yaw: 0, pitch: 13, fov: FOV, frame: [31, 17.4], follow: 0, tall: { frame: [17, 24], follow: 0.95, dead: [0.2, 0.5], limit: [-9, -2, 9, 1.2] } },
   // the stone corner at normal size: knee-high stones, and somebody who reaches to her knee
-  corner: { look: [-9.8, 1.95, 0.9], yaw: 0, pitch: 13, fov: FOV, frame: [13.8, 7.75], follow: 0.6, dead: [0.22, 0.5], limit: [-11.4, 0, -6.6, 2], tall: { frame: [9, 12.6] } },
+  corner: { look: [-10.6, 1.05, 0.9], yaw: 0, pitch: 13, fov: FOV, frame: [13.8, 7.75], follow: 0.6, dead: [0.22, 0.5], limit: [-11.6, 0, -10.5, 1.6], tall: { frame: [9, 12.6] } },
   // his minute: he is as tall as the trees
-  minute: { look: [-5.6, 5.3, -1.6], yaw: 0, pitch: 11, fov: FOV, frame: [31.6, 17.8], follow: 0, tall: { frame: [16, 22] } },
+  minute: { look: [-5.4, 3.4, -1.6], yaw: 0, pitch: 11, fov: FOV, frame: [31.6, 17.8], follow: 0, tall: { frame: [16, 22] } },
   // a moon on a molehill, between two stones that say so
-  hill: { look: [3.6, 2.75, -1.5], yaw: 0, pitch: 14, fov: FOV, frame: [21, 11.8], follow: 0.5, dead: [0.3, 0.5], limit: [0.6, -2.4, 6.4, 0], tall: { frame: [12, 17], follow: 0.95, limit: [-3, -2.4, 9, 0] } },
-  tarn: { look: [14.6, 1.7, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { frame: [10, 14] } },
-  tiny: { look: [-21.2, 3.9, 2], yaw: 0, pitch: 9, fov: FOV, frame: [26.4, 14.85], follow: 0.9, dead: [0.2, 0.4], limit: [-21.8, 1, 7.4, 3], tall: { frame: [14, 19.6] } },
+  hill: { look: [3.6, 1.55, -1.5], yaw: 0, pitch: 14, fov: FOV, frame: [21, 11.8], follow: 0.5, dead: [0.3, 0.5], limit: [0.6, -2.4, 6.4, 0], tall: { frame: [12, 17], follow: 0.95, limit: [-3, -2.4, 9, 0] } },
+  tarn: { look: [15.9, 0.75, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { frame: [10, 14] } },
+  tiny: { look: [-21.2, 2.35, 2], yaw: 0, pitch: 9, fov: FOV, frame: [26.4, 14.85], follow: 0.9, dead: [0.2, 0.4], limit: [-21.8, 1, 8.8, 3], tall: { frame: [14, 19.6] } },
   giant: { look: [-7.8, 0.75, 2.4], yaw: 0, pitch: 24, fov: FOV, frame: [13.5, 7.6], follow: 0 },
-  top: { look: [5.6, PEAK + 1.0, -2.4], yaw: 0, pitch: 7, fov: FOV, frame: [16, 9], follow: 0, tall: { frame: [10.5, 15] } },
+  top: { look: [5.6, PEAK + 0.15, -2.4], yaw: 0, pitch: 7, fov: FOV, frame: [16, 9], follow: 0, tall: { frame: [10.5, 15] } },
   // the moon has come along and sits on the last stone
-  topmoon: { look: [5.6, PEAK + 2.6, -2.4], yaw: 0, pitch: 6, fov: FOV, frame: [21, 11.8], follow: 0, tall: { frame: [12, 17] } },
+  topmoon: { look: [5.6, PEAK + 1.45, -2.4], yaw: 0, pitch: 6, fov: FOV, frame: [21, 11.8], follow: 0, tall: { frame: [12, 17] } },
   far: { look: [5.8, 23.0, -8], yaw: 0, pitch: 5, fov: FOV, frame: [100, 56.2], follow: 0 },
   dawn: { look: [5.6, PEAK + 3.4, -2.4], yaw: 0, pitch: 4, fov: FOV, frame: [30, 16.9], follow: 0 },
 } satisfies Record<string, Shot>;

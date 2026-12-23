@@ -78,17 +78,18 @@ export class Crystals {
   readonly mesh: Mesh;
   /** One crystal that goes where it is told, to pass in front of somebody: local x, y, z, size. */
   readonly guide = { value: new Vector4(0, -9, 0, 0.13) };
-  constructor(ctx: SceneCtx, n = 22) {
+  constructor(ctx: SceneCtx, n = 16) {
     const g = new InstancedBufferGeometry(), r = rng(41), a = new Float32Array((n + 1) * 4), b = new Float32Array((n + 1) * 4);
     g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(12).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setAttribute('color', new BufferAttribute(new Uint8Array(16).fill(255), 4, true)); g.setAttribute('aux', new BufferAttribute(new Uint8Array(Array.from({ length: 16 }, (_, i) => [63 + 64, 0, 4, 60][i % 4])), 4)); g.setAttribute('uv', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setAttribute('aT', new BufferAttribute(new Float32Array(16), 4)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    for (let i = 0; i <= n; i++) { a.set([r.range(-13.2, -6.0), r.range(0, 1.9), r.range(0.4, 4.4), i === n ? 0.17 : r.range(0.045, 0.125)], i * 4); b.set([r(), r(), r(), i === n ? 1 : 0], i * 4); }
+    for (let i = 0; i <= n; i++) { a.set([r.range(-13.2, -6.0), r.range(0, 1.9), r.range(0.5, 1.85), i === n ? 0.17 : r.range(0.05, 0.13)], i * 4); // behind the stones: nothing may drift across a sentence
+      b.set([r(), r(), r(), i === n ? 1 : 0], i * 4); }
     g.setAttribute('iA', new InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new InstancedBufferAttribute(b, 4)); g.instanceCount = n + 1;
     const uniforms: Record<string, IUniform> = { uGuide: this.guide };
     this.mesh = new Mesh(g, ctx.own(lampMaterial({
       double: true, uniforms, vhead: 'in vec4 iA; in vec4 iB; uniform vec4 uGuide; out vec4 vCr;', fhead: /* glsl */ `in vec4 vCr;
 float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)); }`,
       vert: /* glsl */ `
-      { float t = uTime * (.10 + .10 * iB.x) + iB.y * 9.; vec3 c = iA.xyz; float sz = iA.w; c.y = 1.95 - mod(iA.y + uTime * (.020 + .018 * iB.z), 1.95); c.x += .10 * sin(t * 1.7 + iB.z * 6.) + .06 * uTime * .15; c.x = -13.2 + mod(c.x + 13.2, 7.2); c.z += .08 * cos(t * 1.3); if (iB.w > .5) { c = uGuide.xyz; sz = uGuide.w; }
+      { float t = uTime * (.10 + .10 * iB.x) + iB.y * 9.; vec3 c = iA.xyz; float sz = iA.w; c.y = 1.95 - mod(iA.y + uTime * (.020 + .018 * iB.z), 1.95); c.x += .10 * sin(t * 1.7 + iB.z * 6.) + .06 * uTime * .15; c.x = -13.2 + mod(c.x + 13.2, 7.2); c.z += .05 * cos(t * 1.3); if (iB.w > .5) { c = uGuide.xyz; sz = uGuide.w; }
         float a = uTime * (.25 + .3 * iB.x) * (iB.y > .5 ? 1. : -1.) + iB.z * 6., e = .45 * sin(t * 2.1 + iB.x * 6.), f = .5 * sin(t * 1.7 + iB.y * 6.); vec2 q = position.xy; q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q; vec3 p = vec3(q.x * cos(e), q.y * cos(f), q.x * sin(e) + q.y * sin(f)) * sz;
         wp = (modelMatrix * vec4(c + p, 1.)).xyz; n = normalize(vec3(-sin(e), -sin(f), 1.)); vCr = vec4(iB.xyz, sz); ax.w = 8. + 4. * mod(float(gl_InstanceID), 56.); }`,
       surface: /* glsl */ `

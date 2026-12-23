@@ -75,7 +75,7 @@ export const hillMaterial = () => lampMaterial({
     rimW = smoothstep(.80, .97, r + (nf.g - .5) * .16 + (nz.r - .5) * .10); white = max(rimW, smoothstep(.60, .74, h + (nf.g - .5) * .22 + (nz.g - .5) * .14)); white = max(white, smoothstep(.62, .80, N.y + (nf.r - .5) * .5) * smoothstep(.30, .48, h) * .6);
     C *= .92 + .22 * nz.g; bare = C; }`,
   frag: /* glsl */ `
-  { float open = smoothstep(.10, -.08, seam), g = max(uInner.y, uInner.z), breath = .94 + .06 * sin(uTime * .9 + vHi.x * 3.); vec3 kl = max(mix(uKey, uAmb, max(shadeOf, 0.)), vec3(.06));
+  { float open = smoothstep(.10, -.08, seam), g = max(uInner.y, uInner.z) * (1. - .88 * uBeam.y), breath = .94 + .06 * sin(uTime * .9 + vHi.x * 3.); vec3 kl = max(mix(uKey, uAmb, max(shadeOf, 0.)), vec3(.06));
     C = mix(bare * mix(1., .80, uBeam.y), vec3(.98, .99, 1.), white); tone = mix(max(tone, .50 + .20 * nz.r), tone * .55, white); line *= 1. - rimW;
     C += bare * inside(seam, uInner.z) * exp(-max(seam, 0.) * 1.7) * g * (1. - uBeam.y) * 2.2 / kl * .5;
     C = mix(C, inside(seam, uInner.z) * mix(2.3, 1., uBeam.y) * breath / kl, open * g); tone *= 1. - .92 * open * g; lampK *= 1. - open * g; }`,
@@ -120,14 +120,14 @@ export const mountainMaterial = () => lampMaterial({
       if (vHi.x < -16.8) { ${cracks(LEFT)} } else if (vHi.x > 17.2) { ${cracks(RIGHT)} } else if (vHi.y > 15.2) { ${cracks(HIGH)} } else { ${cracks(LOW)} }
       seam = d; }
     float h = vHi.y / ${PEAK.toFixed(1)}, side = dot(N, lampL);
-    snowed = smoothstep(.46, .58, h * .92 + (cn.r - .5) * .62 + (c2.g - .5) * .40 + .16 * side) * smoothstep(-.30, .20, side + (c2.r - .5) * .7);
+    snowed = smoothstep(.46, .58, h * .92 + (cn.r - .5) * .62 + (c2.g - .5) * .40 + .16 * side) * smoothstep(-.30, .20, side + (c2.r - .5) * .7) * smoothstep(36.6, 34.2, vHi.y + (cn.g - .5) * 3.5);
     C = mix(C, C * .74, smoothstep(.1, -.5, side) * .6); C = mix(C, vec3(.93, .96, 1.), snowed * .92); N.y = min(N.y, .45); }`,
   frag: /* glsl */ `
   { float g = max(uInner.y, uInner.z), dayK = uBeam.y; vec3 kl = max(mix(uKey, uAmb, max(shadeOf, 0.)), vec3(.06));
     if (rock) {
       float open = smoothstep(.07, -.07, seam), breath = .93 + .07 * sin(uTime * .8 + vHi.y * .35 + vHi.x * .2); vec3 li = inside(seam, uInner.z);
       C += (C * .8 + .05) * li * (exp(-max(seam, 0.) * 1.0) * 1.9 + exp(-max(seam, 0.) * .30) * .55) * g * (1. - dayK) / kl * .55;
-      g *= 1. - .65 * dayK; C = mix(C, li * mix(2.5, 1., dayK) * breath / kl, open * g); tone *= 1. - .94 * open * g; line *= 1. - .6 * open * g;
+      g *= 1. - .85 * dayK; C = mix(C, li * mix(2.5, 1., dayK) * breath / kl, open * g); tone *= 1. - .94 * open * g; line *= 1. - .6 * open * g;
       float foot = smoothstep(9., -2., vHi.y + (nz.g - .5) * 6.); C = mix(C, mix(vec3(.50, .60, .82), vec3(1., .78, .66), dayK) / mix(1., 1.2, dayK), foot * .55); tone *= 1. - .5 * foot;
     } else {
       float up = vUv.y, crest = smoothstep(.55, 1., up), d = length((vHi.xy - vec2(1., 5.)) * vec2(.034, .075)); vec3 lo = mix(vec3(.34, .44, .70), vec3(.93, .70, .70), dayK), hi = mix(vec3(.74, .83, .98), vec3(1., .91, .82), dayK);
@@ -137,11 +137,11 @@ export const mountainMaterial = () => lampMaterial({
 /** The shoulder under the summit: rock, old snow, a pine that has held on for a long time, and the place where the last stone stands. */
 export function buildSummit(g: LGeo, ch: { stone: number; ground: number; tree: number }): void {
   const y = LEDGE.y, r = rng(17), cx = (LEDGE.x0 + LEDGE.x1) / 2, cz = (LEDGE.z0 + LEDGE.z1) / 2, w = (LEDGE.x1 - LEDGE.x0) / 2 + 0.5, d = (LEDGE.z1 - LEDGE.z0) / 2 + 0.66, tx = STONES.T.at[0], tz = STONES.T.at[1];
-  const crag = (x: number, y0: number, z: number, s: number, h: number, seed: number, yaw = 0, sz = 0.85) => g.lathe([[s * 0.72, -h], [s * 0.96, -h * 0.55], [s, -h * 0.18], [s * 0.86, -h * 0.03], [s * 0.4, 0.02], [0, 0.04]], { sides: 8, color: mix('#5d6673', '#465062', r()), kind: 'rock', word: ch.stone, crease: 22 }).scale(1.1, 1, sz).noise(0.17 * s, 1.4 / s, seed).smooth(22).rotY(yaw).move(x, y0, z).shade(0.45, 1);
+  const crag = (x: number, y0: number, z: number, s: number, h: number, seed: number, yaw = 0, sz = 0.85, wide = 1) => g.lathe([[s * 0.72, -h], [s * 0.96, -h * 0.55], [s, -h * 0.18], [s * 0.86, -h * 0.03], [s * 0.4, 0.02], [0, 0.04]], { sides: 8, color: mix('#5d6673', '#465062', r()), kind: 'rock', word: ch.stone, crease: 22 }).scale(1.1, 1, sz).noise(0.20 * s, 1.1 / s, seed).smooth(22).rotY(yaw).scale(wide, 1, 1).move(x, y0, z).shade(0.45, 1);
   g.on(GROUP.cap, () => {
-    // rocks that look out of the snow at both ends, each a little lower. In between the mountain itself is the edge
-    for (const [x, dy, z, s, h] of [[2.75, -0.30, 0.05, 0.62, 1.3], [2.35, -0.70, -0.8, 0.7, 1.5], [9.15, -0.34, -0.05, 0.66, 1.4], [9.55, -0.85, -1.2, 0.7, 1.6]] as const) crag(x, y + dy, z, s, h, x * 7, x);
-    g.sheet(30, 14, (u, v) => { const x = (u - 0.5) * 2, z = (v - 0.5) * 2, q = Math.pow(Math.min(1, Math.pow(Math.abs(x), 4) + Math.pow(Math.abs(z), 4)), 0.25), e = smoothstep(0.80, 1, q), a = Math.atan2(z, x), wob = 1 + 0.07 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 11); return [cx + x * w * wob, y + 0.06 + 0.05 * noise2(x * 3 + 4, z * 2) - 0.42 * e * e - 1.1 * smoothstep(0.93, 1, q) + 0.03 * Math.sin(x * 7), cz + z * d * wob]; }, { color: '#f1f4f8', kind: 'snow', word: ch.ground, line: 'normal' }).flip();
+    // the front of the shoulder: one big block, a middle one, and small ones towards the ends, each a little lower than the snow
+    for (const [x, dy, z, s, h, wide] of [[4.35, -0.16, 0.42, 1.25, 3.2, 1.25], [7.0, -0.10, 0.52, 1.55, 4.0, 1.45], [2.70, -0.42, 0.0, 0.85, 2.3, 1], [5.75, -0.55, 0.95, 0.62, 1.5, 1.1], [9.05, -0.38, 0.05, 0.8, 2.6, 1], [2.25, -0.95, -0.9, 0.75, 1.8, 1], [9.65, -0.95, -1.2, 0.8, 1.9, 1]] as const) crag(x, y + dy, z, s, h, x * 7, x * 1.7, 0.85, wide);
+    g.sheet(30, 14, (u, v) => { const x = (u - 0.5) * 2, z = (v - 0.5) * 2, q = Math.pow(Math.min(1, Math.pow(Math.abs(x), 4) + Math.pow(Math.abs(z), 4)), 0.25), e = smoothstep(0.80, 1, q), a = Math.atan2(z, x), wob = 1 + 0.07 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 11); return [cx + x * w * wob, y + 0.06 + 0.05 * noise2(x * 3 + 4, z * 2) - 0.40 * e * e - 0.55 * smoothstep(0.93, 1, q) + 0.03 * Math.sin(x * 7), cz + z * d * wob]; }, { color: '#f1f4f8', kind: 'snow', word: ch.ground, line: 'normal' }).flip();
     // the tip: the last stone grows out of the mountain
     g.group(() => { for (const [dx, dz, s, h] of [[0, 0, 1.35, T_UP + 0.05], [-1.15, 0.05, 0.85, 0.70], [1.12, -0.1, 0.85, 0.62], [0.35, 0.72, 0.80, 0.34], [-1.85, 0.25, 0.55, 0.30], [1.75, 0.2, 0.5, 0.26]] as const) g.lathe([[s, -0.8], [s * 0.98, h * 0.35], [s * 0.80, h * 0.82], [s * 0.52, h], [0, h + 0.02]], { sides: 9, color: '#566070', kind: 'rock', word: ch.stone, crease: 22 }).noise(0.13, 1.6, dx * 9).smooth(22).move(tx + dx, y, tz + 0.1 + dz).shade(0.5, 1); }, { oneId: true });
     pine(g, [LEDGE.x0 + 0.25, y - 0.05, -1.5], ch.tree, ch.ground);
