@@ -3,6 +3,7 @@ import type { Actor } from '../core/actor';
 import { Cat } from './cat';
 import { Courier } from './courier';
 import { Fox } from './fox';
+import { Frog, Gama, Kachi, Nagi } from './river';
 import { Child, DayKeeper, NightKeeper, SmallStone } from './stone';
 
 /** Name → how to make one, height for the camera, most triangles allowed. */
@@ -16,4 +17,10 @@ export const CAST: Record<string, { make: (w: number) => Actor; h: number; tris:
   night: { make: (word) => new NightKeeper({ word }), h: 2.0, tris: 2800 },
   child: { make: (word) => new Child({ word }), h: 1.02, tris: 2400 },
   cat: { make: (word) => new Cat({ word }), h: 0.56, tris: 2600 },
+  nagi: { make: (word) => new Nagi({ word }), h: 1.5, tris: 6800 },
+  ka: { make: (word) => new Frog('か', { word }), h: 0.6, tris: 5200 },
+  e: { make: (word) => new Frog('え', { word }), h: 0.75, tris: 5200 },
+  ru: { make: (word) => new Frog('る', { word }), h: 1.0, tris: 5200 },
+  kachi: { make: (word) => new Kachi({ word }), h: 1.55, tris: 5200 },
+  gama: { make: (word) => new Gama({ word }), h: 0.8, tris: 5200 },
 };

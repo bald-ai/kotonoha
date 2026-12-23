@@ -55,6 +55,25 @@ And their own:
 - **Child:** `settle('hug')` with `grip` = half the width of the thing in front of it · 好 (squeezes it) · reachUp · armsOut · legs
 - **Cat:** poses loaf sit lie sleep knead stand; once stretch yawn blink wash look one (opens one eye) shove (pushes something off an edge) pounce miss; `shine` = eyes in the dark; `await cat.sitOn(fox)`, `cat.getUp()`
 
+### River Folk (src/chars/river.ts)
+
+```ts
+import { Frog, Gama, Kachi, Nagi } from '../chars';
+const nagi = ctx.actor(new Nagi({ word }), at, yaw);
+nagi.settle('nap'); await nagi.play('emerge');                     // a haystack, and then it is somebody
+nagi.settle('row'); nagi.tempo = 2; nagi.fury = 1; nagi.hush = 1;  // strokes per 2.4 s · angry · without breathing; nagi.onStroke = (0 in | 1 out)
+nagi.aim = vector; nagi.settle('pole'); void nagi.play('tap');     // points at a place in the world; the tap lands at once: call it on the beat
+nagi.staff = 'hands' | 'stuck' | 'none';                           // the pole (5 m): held, upright at nagi.stick, or gone
+const ka = new Frog('か', { word }); ka.belly.add(sign);            // belly: an Object3D on the belly facing out, frog.signSize metres; frog.signAt(pos, quat) for signs drawn with ink.signs
+kachi.cupboard = false; kachi.sticks = false;                      // cupboard off his back, clappers away
+gama.wind = 1; gama.can = false;                                   // the balloon 0..1, his watering can
+```
+
+- **Nagi:** poses nap ride row pole hatdown innocent cold; once emerge tap toFox toHer kick sitHard splash oar sniff count me hatup
+- **Frog** か え る: poses moon (`voice` 0..1 opens the mouth) handOut gape hangOn cheer friends snooze; once sing gulp highfive roll gasp turn belly argue
+- **Kachi:** poses scrap despair happyTears drip longing; once clack (contacts at 0.30 and 0.62 s) proclaim drawer foldBall begin
+- **Gama:** pose blue; once breath ribbon water relief
+
 ## Colour
 
 Channels 57 to 60 belong to people (`CH` in channels.ts), scenes use 1 to 56. Scarf, eyes, nose and the ink on the tail are always there. The story state is saved as flags `her.skin`, `her.cheeks`, `her.dress`, `her.fox`.
