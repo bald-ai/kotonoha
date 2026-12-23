@@ -20,7 +20,7 @@ import type { Store } from '../core/store';
 import { entry, entryOf, hasEntry, meaningOfSign, sameSpelling, scriptOf, scriptOfText, SECRET, signsIn, soundOfSign, twinOf, wordsIn, type Entry } from './dict';
 import type { BookPlace, BookWord, SignView } from './ports';
 
-interface Rec { /** order of meeting */ n: number; /** situations, in order */ at: string[]; /** confirmed in */ ok?: string; /** came back later in */ u?: string[] }
+interface Rec { /** order of meeting */ n: number; /** situations, in order */ at: string[]; /** confirmed in */ ok?: string; /** … and when, in the same order */ c?: number; /** came back later in */ u?: string[] }
 interface WordRec extends Rec { /** 1 = met written with kanji, 2 = met in kana, 4 = heard */ f: number; /** the written face is known since */ k?: string; /** the spoken face is known since */ m?: string }
 interface Save { v: number; n: number; signs: Record<string, Rec>; words: Record<string, WordRec>; notes: Record<string, string>; open: string[] }
 const KANJI_FACE = 1, KANA_FACE = 2, HEARD = 4;
@@ -28,6 +28,8 @@ const init = (): Save => ({ v: 1, n: 0, signs: {}, words: {}, notes: {}, open: [
 
 export interface LedgerRow {
   sign: string; script: string; meaning: string; first: string; others: string[]; confirmed: string; usedLater: string[];
+  /** When she met it and when she knew it, counted in things that happened. 0 = never. */
+  met: number; known: number;
   /** What GATE B5 would say about it. */
   problems: string[];
 }
@@ -110,7 +112,7 @@ export class Lexicon {
     this.touch();
     return out;
   }
-  private ok(char: string, situation: string): void { const r = this.d.signs[char]; if (r) r.ok ??= situation; }
+  private ok(char: string, situation: string): void { const r = this.d.signs[char]; if (r && !r.ok) { r.ok = situation; r.c = ++this.d.n; } }
   /** Somebody told her what a spoken word means (or that these two faces belong together), outside a set. */
   tell(id: string, situation: string): void {
     const e = entry(id);
@@ -256,7 +258,7 @@ export class Lexicon {
       const r = s[c], done = r.ok ?? '', before = r.at.filter((x) => x !== done && isClue(x)), later = (r.u ?? []).filter(isClue), problems: string[] = [];
       if (done && before.length < 2) problems.push(`${before.length} situation(s) before it was confirmed, needs 2`);
       if (done && !later.some((x) => placeOf(x) !== placeOf(done))) problems.push('does not come back in a later place');
-      return { sign: c, script: scriptOf(c) ?? '', meaning: meaningOfSign(c) || soundOfSign(c), first: before[0] ?? r.at[0] ?? '', others: before.slice(1), confirmed: done, usedLater: later, problems };
+      return { sign: c, script: scriptOf(c) ?? '', meaning: meaningOfSign(c) || soundOfSign(c), first: before[0] ?? r.at[0] ?? '', others: before.slice(1), confirmed: done, usedLater: later, met: r.n, known: r.c ?? 0, problems };
     });
   }
 }

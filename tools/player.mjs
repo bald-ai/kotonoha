@@ -77,7 +77,7 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'drag': { const id = await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.drag(a[0], () => b.spot(id)); break; }
       case 'join': { const r = await b.call('join', a); if (!r || r.reason) throw new Stuck(`${a.join(' + ')}: ${r?.reason ?? 'nothing'}`); break; }
       case 'look': await b.click(`look:${a[0]}`); break;
-      case 'leave': await b.key('Escape'); break;
+      case 'leave': if ((await st()).game?.looking) await b.key('Escape'); break; // after a reload she stands beside the stone already
       case 'walk': await b.call('walk', a[0].split(',').map(Number)); break;
       case 'write': await step(1); break; // settle() writes
       case 'say': await b.dom('say'); break;
@@ -180,6 +180,9 @@ export function table(rows, cols, say) { const w = cols.map((c) => Math.max(c.le
 export async function ledger(b, guessTries, say) {
   const L = await b.call('signs'), P = await b.call('rows');
   say('\nSIGNS'); table(L.map((r) => ({ sign: r.sign, means: r.meaning, first: r.first, 'other clues': r.others.join(' '), confirmed: r.confirmed, 'used later': r.usedLater.join(' '), problem: r.problems.join('; ') })), ['sign', 'means', 'first', 'other clues', 'confirmed', 'used later', 'problem'], say);
+  // How many unknown signs does she carry in her head at the same time? (B5: never more than 12)
+  const most = (kind) => { const l = L.filter((r) => (r.script === 'kanji') === (kind === 'kanji') && r.known); let top = 0, at = ''; for (const r of l) { const open = l.filter((x) => x.met <= r.met && x.known > r.met); if (open.length > top) { top = open.length; at = open.map((x) => x.sign).join(''); } } return `${top}${top ? ` (${at})` : ''}`; };
+  say(`\nmost unknown at the same time: kanji ${most('kanji')}, kana ${most('kana')}. Met but never confirmed: ${L.filter((r) => !r.known).map((r) => r.sign).join('') || 'none'}`);
   const blind = (r) => { if (!r.tags) return ''; const pool = [...new Set(r.tags.flatMap((t) => t.is.slice(0, 1)))]; try { return guessTries(r.tags, pool, 400).toFixed(1); } catch { return '> 60000'; } };
   say('\nPUZZLES'); table(P.map((r) => ({ puzzle: r.id, verb: r.about?.verb ?? '?', needs: r.about?.needs ?? '', 'what the kanji does': r.about?.kanji ?? '-', 'funny wrong answer': r.about?.funny ?? '-', solved: r.solved ? 'yes' : 'no', sec: r.seconds, tries: r.tries ?? '', 'blind guesser': blind(r), help: r.hints })), ['puzzle', 'verb', 'needs', 'what the kanji does', 'funny wrong answer', 'solved', 'sec', 'tries', 'blind guesser', 'help'], say);
   const n = P.length, k = P.filter((r) => r.about?.kanji).length, no = P.filter((r) => !r.about).map((r) => r.id);
