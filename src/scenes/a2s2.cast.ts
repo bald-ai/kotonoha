@@ -41,11 +41,11 @@ export class Cast {
   }
   /** Eleven of them for the price of four: who only stands and breathes moves every second frame, and whoever is out of the picture sleeps. */
   private easy(a: Actor & { act?: unknown }, i: number): void {
-    const cam = this.ctx.cam, full = a.update.bind(a), p = { x: 0, y: 0 }; let owed = 0, n = i;
+    const cam = this.ctx.cam, win = cam as unknown as { readonly w: number; readonly h: number }, full = a.update.bind(a), p = { x: 0, y: 0 }, owed = new Float32Array(1); let n = i, seen = true;
     a.update = (dt) => {
-      owed += dt; n++; const lively = a.walking || !!a.act || a.gait > 0;
-      if (!lively && (n & 1 || (n > 40 && !cam.project(a.pos.x, a.pos.y + 0.6, a.pos.z, p) && n % 30))) return;
-      full(Math.min(owed, 0.12)); owed = 0;
+      owed[0] += dt; n++; if (n % 8 === 0) seen = cam.project(a.pos.x, a.pos.y + 0.6, a.pos.z, p) && p.x > -120 && p.x < win.w + 120 && p.y > -120 && p.y < win.h + 160;
+      if (!a.walking && !a.act && a.gait === 0 && (n & 1 || (!seen && n % 8))) return;
+      full(Math.min(owed[0], 0.14)); owed[0] = 0;
     };
   }
   settle(): void { this.ka.settle('handOut'); this.e.settle('gape'); this.ru.settle('stand'); this.kachi.settle('scrap'); this.nagi.settle('cold'); for (const d of this.dry) d.settle('handOut'); }
