@@ -128,16 +128,16 @@ void main() {
   float slow = vK == 0 || vK == 3 || vK == 6 ? (1. - exp(-t * 2.2)) / 2.2 : t; vec3 c = iA.xyz + iB.xyz * slow - vec3(0., .5 * iC.w * t * t, 0.);
   if (vK == 5) c += vec3(sin(t * 3. + iC.z * 20.), 0., cos(t * 2.3 + iC.z * 9.)) * .25 * t; if (vK == 0 || vK == 6) c.xz += uWind.xz * uWind.y * t * t * .5;
   float s = iC.x * (vK == 0 || vK == 6 ? mix(.45, 1.5, sqrt(u)) : vK == 3 ? mix(.4, 1.25, sqrt(u)) : vK == 1 ? sin(min(u * 3.2, 1.57)) * (1. - .55 * u) : vK == 7 ? sin(3.1416 * pow(u, .5)) : 1.), an = iC.z * 6.28 + (vK == 5 ? t * 4.5 * (iC.z - .5) * 2. : vK == 0 || vK == 6 ? u : 0.);
-  vec4 v = viewMatrix * vec4(c, 1.); vec2 q = position.xy; if (vK == 5) q.x *= .35 + .65 * abs(sin(t * 5. + iC.z * 9.)); if (vK == 1) { q.y = q.y * 1.7 + .7; an = 0.; }
+  vec4 v = viewMatrix * vec4(c, 1.); vec2 q = position.xy; if (vK == 5) q.x *= .35 + .65 * abs(sin(t * 5. + iC.z * 9.)); if (vK == 1) { q.y = q.y * 1.30 + .55; an = (iC.z - .5) * .5; }
   if (vK == 2 || vK == 4) { vec2 d = (viewMatrix * vec4(iB.xyz - vec3(0., iC.w * t, 0.), 0.)).xy; an = atan(d.y, d.x) - 1.5708; q.y *= 1. + min(length(d) * .22, 2.6); }
   v.xy += mat2(cos(an), sin(an), -sin(an), cos(an)) * q * s; vDep = -v.z; gl_Position = projectionMatrix * v;
 }`, /* glsl */ `
 in vec2 vP; in vec4 vI; flat in int vK; in vec3 vC; in float vDep;
 void main() {
   if (hiddenAt(vDep - .15)) discard; float u = vI.x, r = length(vP), a = 0.; vec3 c = vC;
-  if (vK == 0 || vK == 3 || vK == 6) { vec4 n = texture(uNoise, vP * .2 + vI.y * 5.3); float e = 1. - r + (n.r - .5) * .6 + (n.g - .5) * .3, b = smoothstep(.08, .4, e), rim = b * (1. - smoothstep(.2, .5, e)); a = (b * (.45 + .3 * n.g) + rim * .25) * smoothstep(0., .08, u) * smoothstep(1., .35, u); if (vK == 6) { c = mix(vec3(.99, .98, .95), vec3(.35, .34, .36), rim * .8); a *= .85; } }
+  if (vK == 0 || vK == 3 || vK == 6) { vec4 n = texture(uNoise, vP * .2 + vI.y * 5.3); vec4 n2 = texture(uNoise, vP * .47 - vI.y * 2.7); float e = 1. - r + (n.r - .5) * .85 + (n2.g - .5) * .45, b = smoothstep(.06, .5, e), rim = b * (1. - smoothstep(.2, .5, e)); a = (b * (.45 + .3 * n.g) + rim * .25) * smoothstep(0., .08, u) * smoothstep(1., .35, u); if (vK == 6) { c = mix(vec3(.99, .98, .95), vec3(.35, .34, .36), rim * .8); a *= .85; } }
   else if (vK == 1) { // a tongue of fire, painted in three flat tones
-    vec2 q = vP; float h = q.y * .5 + .5, f = texture(uNoise, vec2(vI.y * 7., uTime * .9 - h * .22)).r - .5; q.x += f * h * 1.1; float w = .62 * sqrt(max(h, 0.)) * pow(max(1. - h, 0.), .75) * 1.75, d = w - abs(q.x); if (d < 0.) discard; a = smoothstep(0., .05, d) * smoothstep(1., .8, u);
+    vec2 q = vP; float h = q.y * .5 + .5, f = texture(uNoise, vec2(vI.y * 7., uTime * .9 - h * .22)).r - .5; q.x += f * h * 1.1; float w = .80 * sqrt(max(h, 0.)) * pow(max(1. - h, 0.), .85) * 1.85, d = w - abs(q.x); if (d < 0.) discard; a = smoothstep(0., .05, d) * smoothstep(1., .8, u);
     c = d > .26 ? vec3(1., .93, .62) : d > .11 ? vec3(1., .69, .25) : vec3(.93, .38, .15); }
   else if (vK == 2) { a = smoothstep(1., .55, max(abs(vP.x) + .35 * vP.y * vP.y, abs(vP.y))) * smoothstep(1., .6, u); }
   else if (vK == 4) { float d = 1. - max(abs(vP.x) * 1.15 + .4 * vP.y * vP.y, abs(vP.y)); if (d < 0.) discard; a = 1.; c = d < .20 ? vec3(.14, .16, .22) : vC; }

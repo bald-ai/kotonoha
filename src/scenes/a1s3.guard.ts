@@ -7,6 +7,7 @@
  *
  * Asleep he leans BACKWARDS: put his back to a tree, 1.05 m in front of its middle (LEAN), and he fits.
  */
+import type { BufferAttribute, BufferGeometry } from 'three';
 import { CH_ALWAYS, Geo, clamp, curve, noise3, type Part, type V2, type V3 } from '../kit/geo';
 import { Rig } from '../core/puppet';
 import { Performer, type Clip } from '../chars';
@@ -130,6 +131,15 @@ function model(word: number): Geo {
   return g;
 }
 
+/** The slab is cut once. A second one (the small one out of clay) is the same shape in another colour channel. */
+let cutOnce: BufferGeometry | null = null;
+function shape(word: number): BufferGeometry {
+  const from = cutOnce ?? (cutOnce = model(0).bake()), g = from.clone(), a = g.getAttribute('aux') as BufferAttribute, d = a.array as Uint8Array;
+  for (let i = 0; i < d.length; i += 4) if ((d[i] & 63) === 0) d[i] = (d[i] & 192) | word;
+  g.boundingBox = from.boundingBox?.clone() ?? null; g.boundingSphere = from.boundingSphere?.clone() ?? null;
+  return g;
+}
+
 export type GuardAct = 'stand' | 'doze' | 'cross' | 'sleep' | 'jolt' | 'point' | 'stamp' | 'yawn' | 'tip' | 'feel' | 'longing' | 'no' | 'salute' | 'warm' | 'shade' | 'wipe' | 'both' | 'lean' | 'wave' | 'mumble' | 'catch' | 'up';
 
 export class Guard extends Performer<J, GuardAct> {
@@ -141,7 +151,7 @@ export class Guard extends Performer<J, GuardAct> {
   private thudAt = -1; private thudIs: 'foot' | 'staff' = 'foot';
 
   constructor(o: { word?: number } = {}) {
-    super('guard', RIG, model(o.word ?? 0).bake(), 'stand');
+    super('guard', RIG, shape(o.word ?? 0), 'stand');
     this.speed = 1.5; this.stride = 0.30;
     this.spring(15, 0.75, 'hips', 'mid'); this.spring(16, 0.7, 'top'); this.spring(14, 0.6, 'cap', 'staff'); this.spring(26, 0.95, 'lidL', 'lidR', 'eyes', 'mouth', 'line'); this.spring(20, 0.75, 'browL', 'browR'); this.spring(17, 0.72, 'foreL', 'foreR');
   }

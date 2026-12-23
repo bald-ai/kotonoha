@@ -27,7 +27,7 @@ export class Play {
   /** Somebody is doing something important: the everyday loops wait, the camera belongs to the scene. */
   private show = 0;
   /** The guard is in the middle of a scene of his own. */
-  private acting = false;
+  private acting = false; private turn = 0;
   private readonly blocks: NavPiece[] = [];
   private readonly trunks: NavPiece[] = [];
   private bedBlock!: NavPiece; private crowns!: NavPiece; private perch!: NavPiece; private hillBlock!: NavPiece;
@@ -66,7 +66,7 @@ export class Play {
     // ── what she can do, in the order of play
     this.bench(); this.ringGuard(); this.hillNames(); this.hillRests();
     for (const i of [0, 1, 2] as const) this.ringTree(i);
-    this.secret(); this.touches();
+    this.onward(); this.secret(); this.touches();
 
     new Life(ctx, v, g, p.stumps);
     cast.onThud = (what) => { audio.sfx(what === 'foot' ? 'giantstep' : 'pole', { gain: what === 'foot' ? 0.45 : 0.5 }); if (what === 'foot') ctx.cam.shake(0.12, 0.25); };
@@ -139,6 +139,10 @@ export class Play {
 
   // ───────────────────────────────────────────────────────────── the guard who is not tired
 
+  /** The guard is needed: whatever he was doing gives up at its next beat. Ask the answer after every wait: is it still my turn? */
+  private stageIsMine(): () => boolean { const t = ++this.turn; this.acting = true; return () => t === this.turn; }
+  private done(mine: () => boolean): void { if (mine()) this.acting = false; }
+
   /** She tries to slip past: he hops along with her, as long as she likes. */
   private inTheWay(): void {
     const { ctx, v } = this, h = ctx.player.pos, b = v.guard;
@@ -163,8 +167,10 @@ export class Play {
       if (!g.is('woke')) {
         if (!near(5.2)) { await ctx.wait(0.25); continue; }
         // As if SHE had been asleep.
-        this.acting = true; b.lookAt(ctx.player); audio.sfx('hiccup', { pitch: -9 }); await b.play('jolt'); b.settle('cross');
-        const said = this.voice().say('人'); await b.play('point'); await b.play('stamp'); await said; await b.play('no'); this.acting = false; g.mark('woke');
+        const mine = this.stageIsMine(); g.mark('woke'); b.lookAt(ctx.player); audio.sfx('hiccup', { pitch: -9 }); await b.play('jolt'); if (!mine()) continue;
+        b.settle('cross'); void this.voice().say('人'); await b.play('point'); if (!mine()) continue;
+        await b.play('stamp'); if (!mine()) continue;
+        await b.play('no'); this.done(mine);
         continue;
       }
       b.lookAt(near(9) ? ctx.player : null); b.settle('cross');
@@ -195,8 +201,8 @@ export class Play {
   private ringGuard(): void {
     const { g, v, ctx } = this, b = v.guard, C: V3 = [AT.ringG[0], 0.08, AT.ringG[2]];
     const act = (fn: () => Promise<void>) => async (a: { ring: { clear(): void } }) => {
-      this.acting = true; this.show++; void ctx.cam.play('guard', 0.8); a.ring.clear(); audio.sfx('dig', { gain: 0.5 }); b.lookAt(C);
-      try { await fn(); } finally { this.show--; this.acting = false; }
+      const mine = this.stageIsMine(); this.show++; g.mark('woke'); void ctx.cam.play('guard', 0.8); a.ring.clear(); audio.sfx('dig', { gain: 0.5 }); b.lookAt(C); b.settle('cross');
+      try { await fn(); } finally { this.show--; this.done(mine); }
     };
     const wet = act(async () => {
       audio.sfx('rise'); v.fx.many('drop', 34, C, { v: [-3.6, 5.6, 0.3], kick: 1.5, g: 11, life: 0.85, size: 0.10, over: 0.5, color: '#4b87b8', colors: ['#4b87b8', '#7fb2d2', '#cfe3ec'] });
@@ -237,8 +243,7 @@ export class Play {
 
   /** 人 beside 木. A tree, five metres in a second and a half. He looks left. He looks right. He leans. It fits. */
   private async rests(): Promise<void> {
-    const { ctx, g, v } = this, b = v.guard, bed = Grove.bed();
-    this.acting = true;
+    const { ctx, g, v } = this, b = v.guard, bed = Grove.bed(), mine = this.stageIsMine();
     await this.scene(async () => {
       await ctx.cam.play('guard', 0.7);
       audio.sfx('grow'); audio.sfx('leaves', { delay: 0.5 }); ctx.cam.shake(0.22, 0.6); this.dust(AT.ringG[0], AT.ringG[2] + 0.4);
@@ -259,7 +264,7 @@ export class Play {
       await ctx.wait(1.5);
     }, { home: 0 });
     // Skipped or watched: from here on it is like this.
-    v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); g.mark('rest'); this.acting = false;
+    v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); g.mark('rest'); this.done(mine);
     this.floors(); this.goals(); this.score(); game.openJoining();
     this.look(6); void this.home(1.8); void g.tell('s13.rest');
     let joined = false; g.onJoin(() => { joined = true; return false; });
@@ -415,7 +420,8 @@ export class Play {
         v.fx.one('spark', [c.x, c.y, c.z], { v: [(top[0] - c.x) / T, (top[1] - c.y) / T + 0.5 * g0 * T, (top[2] - c.z) / T], g: g0, life: T + 0.05, size: 0.13, color: '#ffa53f' }); v.fx.many('soot', 3, [c.x, c.y, c.z], { v: [0, 1.2, 0], life: 1.1, size: 0.34 }); ctx.after(T, () => hit());
       };
       void h.play('spit'); await flown;
-      audio.sfx('light'); audio.loop('fire', 0.6); for (let k = 0; k < 12; k++) v.fx.many('flame', 5, [P[0], P[1] + 3.4, P[2] + 0.4], { v: [0, 1.5, 0], kick: 0.3, spread: 1.25, life: 0.7, size: 0.52, delay: k * 0.085 }); v.fx.many('soot', 12, [P[0], P[1] + 4.6, P[2]], { v: [0, 1.6, 0], kick: 0.5, life: 1.9, size: 0.62, spread: 0.9, over: 0.9, delay: 0.3 });
+      audio.sfx('light'); audio.loop('fire', 0.6); const H = t.o.h, ends = [[0, 0.97], [-0.40, 0.69], [0.42, 0.73], [-0.22, 0.45], [0.22, 0.45], [0, 0.68]] as const;
+      for (let k = 0; k < 9; k++) for (const [x, y] of ends) v.fx.many('flame', 1, [P[0] + x * H, P[1] + y * H, P[2] + 0.35], { v: [0, 0.9, 0], kick: 0.25, spread: 0.42, life: 0.62, size: 0.62, delay: k * 0.11 + 0.10 * Math.abs(x) }); v.fx.many('soot', 12, [P[0], P[1] + 4.6, P[2]], { v: [0, 1.6, 0], kick: 0.5, life: 1.9, size: 0.62, spread: 0.9, over: 0.9, delay: 0.3 });
       await t.char(0.95); audio.loop('fire', 0); h.lookAt(null); h.settle(flood ? 'proud' : 'stand'); await ctx.wait(0.55);
       audio.sfx('crack'); await t.crumble(0.4); audio.sfx('pof'); v.fx.many('ash', 16, [P[0], P[1] + 0.3, P[2]], { v: [0, 0.5, 0.2], kick: 1.0, size: 0.34, life: 1.4, color: '#77716f', spread: 0.6 });
       audio.sfx('whistle', { delay: 0.3 }); await h.play('sky');
@@ -502,6 +508,12 @@ export class Play {
     } finally { this.show--; void this.home(1.3); }
   }
 
+  /** After the great moment there is nothing left to solve, but there is a way to find. */
+  private onward(): void {
+    const { ctx, g } = this, to = (): { at: V3; thing: string; go: V3 } => (!this.up ? { at: [AT.lift[0], Y.terrace + 0.3, AT.lift[2]], thing: 'flat stone that went up with you', go: [AT.lift[0], Y.terrace, AT.lift[2]] } : !g.is('echo') ? { at: [AT.echo[0], Y.top + 1.2, AT.echo[2]], thing: 'old milestone on the cliff', go: [AT.echo[0], Y.top, AT.echo[2] + 1.6] } : { at: [AT.exit[0], Y.top + 0.6, AT.exit[2]], thing: 'path behind the milestone', go: [AT.exit[0], Y.top, AT.exit[2]] });
+    g.hint({ id: 'onward', open: () => g.is('mori') && !this.show, look: () => { const t = to(); return { at: t.at, thing: t.thing }; }, show: async () => { if (!this.up) { await this.ride(); return; } await ctx.player.walkTo(to().go); } });
+  }
+
   // ───────────────────────────────────────────────────────────── smaller things
 
   /** She sits down and breathes out. */
@@ -544,7 +556,7 @@ export class Play {
     ctx.interact({ id: 'guard', at: { pos: b.pos }, lift: 1.5, r: 1.05, near: 2.0, priority: -0.2, when: () => !this.show, use: async () => {
       if (g.is('rest')) { audio.sfx('snore', { pitch: -5, gain: 0.4 }); await b.play('mumble'); return; }
       if (this.acting || !g.is('woke')) return;
-      this.acting = true; b.lookAt(ctx.player); await b.play('point'); void this.voice().say('人'); await b.play('no'); this.acting = false;
+      const mine = this.stageIsMine(); b.lookAt(ctx.player); await b.play('point'); if (!mine()) return; void this.voice().say('人'); await b.play('no'); this.done(mine);
     } });
     let pokes = 0;
     ctx.interact({ id: 'hill', at: { pos: h.pos }, lift: 1.6, r: 1.25, near: 3.4, priority: -0.3, when: () => !this.show && g.is('rest') && !this.up, use: async () => {
