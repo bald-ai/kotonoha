@@ -37,6 +37,8 @@ build(ctx) {
 Composing by eye: `st.lens.xz(0.78, 0.62, 1.7)` = the place on ground of height 1.7 that appears 78 % across and 62 % down the picture. `st.lens.at(0.4, 0.1, 60)` = a point 60 m behind the middle.
 Low shots (`pitch` 9 to 14, `fov` 20 to 24) make things monumental; steep ones (22 to 30) make floors readable for a puzzle. Give a scene one of each.
 
+**A sketch in seconds:** `node tools/sketch.mjs a1s1 --cam main,gate` draws any scene without a browser and without waiting for a slot: framing, silhouettes, cast shadows, both states, a stamp of 240 px, and the share of paper, wash and ink. `--cam all` = every shot on one sheet, `--back` finds parts turned inside out. It has no brush, washes or paper: the last look is always `tools/shot.mjs`.
+
 ## 3. Edges of the ground (`side`)
 
 | | for |
