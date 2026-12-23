@@ -6,12 +6,14 @@ import { defineScene, type SceneCtx } from '../core/scene';
 import { MOODS } from '../core/mood';
 import { stage } from '../game';
 import { PIGMENT } from '../core/look-palette';
-import { AT, BACK, LIGHT, TERRACE, WALK } from './a1s2.data';
-import { COLOURS, Shrine } from './a1s2.flow';
+import { AT, BACK, SAND, TERRACE, WALK } from './a1s2.data';
+import { AIR, Shrine } from './a1s2.flow';
 import { buildPlace } from './a1s2.place';
 import { Sky } from './a1s2.sky';
+import { Koi, Prints } from './a1s2.stuff';
+import { U } from '../core/materials';
 
-const CALM = { ...MOODS.day, ...COLOURS, disc: 0, leaves: 0, wind: 0.22, fogNear: 34, fogFar: 190, glow: 1, sunYaw: 0, sunPitch: 58, cast: 0 };
+const CALM = { ...MOODS.day, ...AIR.day, disc: 0, mist: 0.35, leaves: 0, wind: 0.22, fogNear: 34, fogFar: 190, glow: 1, sunYaw: 0, sunPitch: 58, cast: 0 };
 const made = new WeakMap<SceneCtx, Shrine>();
 
 export default defineScene({
@@ -23,7 +25,10 @@ export default defineScene({
     main: { look: [0, 3.85, -4], yaw: 0, pitch: 10, fov: 28, frame: [37, 20.8], parallax: 0.6 },
     crane: { look: [0, 0, 3.4], yaw: 0, pitch: 46, fov: 28, frame: [29.4, 16.5], parallax: 0.5 },
     mirror: { look: [0, 8.4, BACK], yaw: 0, pitch: 2, fov: 24, frame: [17, 9.6] },
-    step: { look: [0, 2.7, BACK + 1.8], yaw: 34, pitch: 9, fov: 24, frame: [21, 11.8] },
+    // both look past the stones in the air: one from the left at him, one from the right at her
+    dawn: { look: [-1.2, 2.7, BACK + 1.8], yaw: -36, pitch: 9, fov: 24, frame: [19.6, 11] },
+    step: { look: [1.2, 2.7, BACK + 1.8], yaw: 36, pitch: 9, fov: 24, frame: [19.6, 11] },
+    door: { look: [0, 3.0, BACK + 0.6], yaw: 0, pitch: 7, fov: 24, frame: [15.4, 8.7] },
     meet: { look: [0, 2.5, BACK + 2.6], yaw: -8, pitch: 7, fov: 22, frame: [11.5, 6.5] },
   },
   spawns: { south: { at: AT.spawn, yaw: 80 }, gate: { at: [0, TERRACE, BACK + 2.4], yaw: 0 } },
@@ -43,7 +48,11 @@ export default defineScene({
     ctx.nav.block({ x: AT.cat[0], z: AT.cat[2], r: 1.1 }); ctx.nav.block({ x: AT.rock[0], z: AT.rock[2], r: 1.5 }); ctx.nav.block({ x: AT.pine[0], z: AT.pine[2], r: 0.6 });
     for (const e of [-1, 1]) ctx.nav.block([[e * 2.65, BACK + 4.1], [e * 3.3, BACK + 4.1], [e * 3.3, BACK + 6.4], [e * 2.65, BACK + 6.4]]);
     g.signs.stampRoom(10, PIGMENT.stoneDeep);
+    new Prints(ctx);
+    U.uDay2.value.z = 1.9; U.uDay2.value.w = SAND.z; ctx.own({ dispose() { U.uDay2.value.z = 0; } });
     const s = new Shrine(ctx, sky, place); s.way = way; made.set(ctx, s);
+    const koi = new Koi(ctx); s.fish = (on) => koi.show(on);
+    for (const id of ['ring:sky', 'ring:both/0', 'ring:both/1']) (ctx.items.get(id)!.def as { r?: number }).r = 1.55;       // the whole disc is the button
     (globalThis as Record<string, unknown>).__shrine = s;
   },
 
@@ -51,10 +60,12 @@ export default defineScene({
     const g = stage(ctx), s = made.get(ctx)!, first = !g.is('sun') && !g.has('日');
     s.arrange();
     if (first) {
-      g.fox.show([-9.5, 0, 6.6], 1.6);
+      // she comes in from the left, along the stones
+      const her = ctx.player; if (Math.hypot(her.pos.x - AT.spawn[0], her.pos.z - AT.spawn[2]) < 0.5) void her.walkTo([-10.4, 0, 7.9]);
+      g.fox.show([-11.6, 0, 5.6], 1.5);
       await ctx.opened;
-      // it trots straight across the perfectly raked sand
-      void g.fox.sit([0.9, 0, 4.7], { speed: 3.2 }).then(() => g.fox.do('sniff'));
+      // it trots straight across the perfectly raked sand, and then it sees what it has done
+      void (async () => { await g.fox.sit([1.15, 0, 5.2], { speed: 3.2, look: AT.leaf as never }); if (g.has('日')) return; await g.fox.do('sniff'); g.fox.look([-6, 0, 5.4]); await ctx.wait(1.6); if (!g.has('日')) { g.fox.settle('innocent'); await ctx.wait(3); g.fox.settle('sit'); } })();
       await ctx.until(() => g.has('日'));
       g.fox.follow();
     }

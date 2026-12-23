@@ -1,12 +1,14 @@
 /** Surfaces that only exist here: raked sand that takes writing in shadow, the bronze of the sky-mirror, flames, water that runs, light from a door. */
-import { Vector4, type IUniform, type RawShaderMaterial } from 'three';
+import { Vector4, type InstancedMesh, type IUniform, type Mesh, type RawShaderMaterial } from 'three';
 import { fxMaterial, U, worldMaterial } from '../core/materials';
 import { FX_HIDE } from '../core/look';
-import { AT, SAND } from './a1s2.data';
+import type { SceneCtx } from '../core/scene';
+import { circle, fbm2, type V2 } from '../kit/geo';
+import { AT, SAND, rim } from './a1s2.data';
 
 const f = (x: number) => x.toFixed(3);
 
-/** x = how blue the shadows are, y = which sign glints (peel me): 1 = the right one, 2 = the left one, z = seconds, w = footprints seen */
+/** x = how blue the shadows are, y = the gold thread between day and night */
 export const sandU = { uSand: { value: new Vector4(1, 0, 0, 0) } };
 export const sandMaterial = (): RawShaderMaterial => worldMaterial({
   uniforms: sandU,
@@ -18,10 +20,14 @@ export const sandMaterial = (): RawShaderMaterial => worldMaterial({
   frag: /* glsl */ `
   // a fresh, sharp shadow: this is where the pebbles write
   { float s = texture(uShadowS, clamp(vS + (nf.rgb - .5) * vec3(.00028, .00028, 0.), 0., 1.)); if (abs(vD.x - .5) < .5 && abs(vD.y - .5) < .5 && vD.z < 1.) s = min(s, texture(uShadowD, vD)); sh = mix(1., s, uDay2.x); }
-  float dark = 1. - sh, up = max(rake, 0.), dn = max(-rake, 0.), nt_ = max(uNight.x, uDay2.y * smoothstep(-.35, .35, W.x));
-  tone = .015 + up * .11 * (1. - .5 * dark) + dark * mix(.40, .55, nt_) + (nz.g - .5) * .03; line *= .8;
+  float dark = 1. - sh, up = max(rake, 0.), dn = max(-rake, 0.), hx = halfOf(W), nt_ = max(uNight.x, uDay2.y * smoothstep(-.35, .35, hx));
+  tone = .015 + up * .11 * (1. - .5 * dark) + dark * mix(.40, .46, nt_) + (nz.g - .5) * .03; line *= .8;
   C = mix(vCol.rgb * (1. - dn * .03), vCol.rgb * vec3(.95, .88, .72), up * .5);
-  C = mix(C, vec3(.50, .49, .86), dark * .72 * uSand.x * (1. - nt_)); C = mix(C, vec3(1.25, 1.32, 1.42), (1. - dark) * nt_ * .8);`,
+  C = mix(C, vec3(.50, .49, .86), dark * .72 * uSand.x * (1. - nt_));
+  // moonlight turns the sand to silver, its shadows to indigo
+  C = mix(C, mix(vec3(1.36, 1.24, 1.10) * (1. - up * .10), vec3(1.10, 1.12, 1.24), dark), nt_ * .92);
+  // where day and night meet: a thread of gold
+  { float g_ = uDay2.y * uSand.y; C = mix(C, vec3(1.02, .78, .34) * (.86 + .4 * nf.g), g_ * smoothstep(.085, .05, abs(hx + (nz.r - .5) * .06))); lum = max(lum, g_ * .8 * smoothstep(.085, .05, abs(hx + (nz.r - .5) * .06))); }`,
 });
 
 /** One disc of the mirror. x = light in it 0..1, y = which light (1 sun, 2 moon, 3 fire, 4 water, 5 stars), z = a line of light down the middle, w = the ring glints */
@@ -66,3 +72,43 @@ precision highp float; in vec3 position; in vec2 uv; out vec2 vU; out float vDep
 void main() { vec4 v = viewMatrix * vec4(position, 1.); vU = uv; vDep = -v.z - .5; gl_Position = projectionMatrix * v; }`, 'precision highp float;' + FX_HIDE + /* glsl */ `
 in vec2 vU; in float vDep; uniform float uRay; uniform float uTime; layout(location = 0) out vec4 o;
 void main() { if (uRay < .01 || hiddenAt(vDep)) discard; float x = abs(vU.x * 2. - 1.), a = (1. - smoothstep(.55, 1., x)) * pow(1. - vU.y, 1.4) * (.82 + .18 * sin(vU.x * 40. + sin(uTime * .7) * 2.)); o = vec4(vec3(1., .90, .62) * a * uRay * .55, 0.); }`, { ...fx, uRay: rayU, uTime: U.uTime });
+
+/** Whoever walks over the raked sand leaves prints. They stay while she is here; the oldest go first. */
+export class Prints {
+  private readonly m: InstancedMesh;
+  private n = 0;
+  private readonly last = new Map<string, { x: number; z: number; side: number }>();
+  constructor(ctx: SceneCtx, private readonly max = 260) {
+    const g = ctx.geo(19); g.extrude(circle(1, 9), 0.004, { color: '#8d6b45', kind: 'matte', line: 'thin', id: 0, noBase: true, shade: 0.45 });
+    this.m = ctx.instances(g, Array.from({ length: max }, () => ({ at: [0, -9, 0] as const, scale: 0.001 })), { shadow: false }); this.m.frustumCulled = false;
+    ctx.on('step', (e) => { this.add(e.who, e.x, e.z); });
+  }
+  add(who: string, x: number, z: number): void {
+    const l = this.last.get(who); if (!l) { this.last.set(who, { x, z, side: 1 }); return; }
+    const dx = x - l.x, dz = z - l.z, d = Math.hypot(dx, dz); if (d < 0.05) return;
+    l.x = x; l.z = z; l.side = -l.side; if (d > 1.5 || rim(x, z) > 0.985) return;
+    const her = who === 'courier' || who === 'player', w = her ? 0.075 : 0.052, h = her ? 0.13 : 0.06, off = (her ? 0.1 : 0.075) * l.side, c = dz / d, s = dx / d, a = this.m.instanceMatrix.array as Float32Array, o = this.n * 16;
+    a[o] = c * w; a[o + 1] = 0; a[o + 2] = -s * w; a[o + 4] = 0; a[o + 5] = 1; a[o + 6] = 0; a[o + 8] = s * h; a[o + 9] = 0; a[o + 10] = c * h; a[o + 12] = x + c * off; a[o + 13] = 0.071; a[o + 14] = z - s * off;
+    this.n = (this.n + 1) % this.max; this.m.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/** 水 in the mirror: the sky is the sea seen from below, and somebody lives in it. Three koi, each longer than the gate is wide. */
+export class Koi {
+  private readonly fish: Mesh[] = [];
+  private t = -1;
+  constructor(ctx: SceneCtx) {
+    const COAT = [['#f8f1e2', '#e4552a', '#26242c'], ['#f8f1e2', '#ee8a34', '#e4552a'], ['#f3c14e', '#f8f1e2', '#e4552a']] as const;
+    COAT.forEach(([a, b, c], i) => {
+      const g = ctx.geo(60 + i), id = g.newId(), coat = (x: number, y: number) => { const n = fbm2(x * 0.62 + i * 9, y * 0.9 + 3, 2, 5); return n > 0.16 ? b : n < -0.30 ? c : a; };
+      const fin = (pts: V2[], z: number) => g.extrude(pts.map(([x, y]) => [x, -y] as const), 0.05, { color: a, kind: 'cloth', word: 63, line: 'normal', id }).rotX(Math.PI / 2).move(0, 0, z).tint((x, y) => (coat(x, y) === c ? b : coat(x, y)));
+      fin([[1.5, 0], [2.5, 0.75], [3.5, 1.15], [3.0, 0.5], [2.75, 0], [3.0, -0.5], [3.5, -1.15], [2.5, -0.75]], -0.05);
+      for (const e of [-1, 1]) fin([[-1.0, 0.45 * e], [-0.55, 0.5 * e], [0.35, 1.45 * e], [-0.35, 1.5 * e], [-0.9, 1.05 * e]], -0.12);
+      g.lathe([[0, -2.35], [0.26, -2.22], [0.48, -1.85], [0.64, -1.2], [0.66, -0.5], [0.56, 0.35], [0.36, 1.2], [0.19, 1.75], [0.12, 2.0], [0, 2.05]], { sides: 14, color: a, kind: 'cloth', word: 63, line: 'bold', id }).rotZ(-Math.PI / 2).scale(1, 1, 0.55).tint((x, y) => coat(x, y));
+      for (const e of [-1, 1]) g.sphere(0.075, { seg: 7, color: '#17161b', kind: 'stone', word: 63, line: 'thin' }).move(-1.95, 0.27 * e, 0.2);
+      const m = ctx.prop(g, { material: worldMaterial({ vert: 'float s_ = position.x + 2.3; wp.y += sin(uTime * 3.1 - s_ * .85) * .075 * s_; wp.z += sin(uTime * 1.3 + s_) * .05;' }), shadow: false }); m.visible = false; this.fish.push(m);
+    });
+    ctx.onUpdate((dt) => { if (this.t < 0) return; this.t += dt; let any = false; this.fish.forEach((m, i) => { const k = (this.t - i * 0.9) / 7.4, s = i === 1 ? -1 : 1; m.visible = k > 0 && k < 1; if (!m.visible) return; any = true; const x = s * (27 - 54 * k), y = [12.2, 9.4, 14.4][i] + Math.sin(k * 5 + i * 2) * 1.3; m.position.set(x, y, [-13.5, -12.6, -15][i]); m.rotation.z = (s < 0 ? Math.PI : 0) - s * Math.cos(k * 5 + i * 2) * 0.12; }); if (!any && this.t > 10) this.t = -1; });
+  }
+  show(on: boolean): void { if (on) this.t = 0; else { this.t = -1; for (const m of this.fish) m.visible = false; } }
+}

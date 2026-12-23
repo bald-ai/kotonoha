@@ -2,14 +2,14 @@
  * What stands at the shrine of sun and moon, and what of it moves. Composed for the `main` camera: sand as a pale stage, a long band of wall, one
  * tall gate that carries the sky-mirror, a pine on the left for the sun, a golden tree on the right for the moon.
  */
-import { Mesh } from 'three';
+import { Mesh, type InstancedMesh } from 'three';
 import { PALETTE, PIGMENT as P, INK, CROWN } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
-import { circle, clamp, curve, fbm2, lerp, mix, noise2, rng, smoothstep, TAU, type Geo, type V2, type V3 } from '../kit/geo';
+import { circle, clamp, curve, fbm2, lerp, mix, rng, smoothstep, TAU, type Geo, type V2, type V3 } from '../kit/geo';
 import { place, shimenawa, stoneLantern } from '../kit/arch';
 import { Nature, Strokes } from '../kit/nature';
 import { clump, limb } from '../kit/nature/trees';
-import { AT, BACK, LIGHT, PEBBLES, SAND, STAKES, TERRACE, rim } from './a1s2.data';
+import { AT, BACK, PEBBLES, REST, SAND, SHADOW, STAKES, TERRACE, rim } from './a1s2.data';
 import { discMaterial, flameMaterial, rayMaterial, sandMaterial, waterMaterial } from './a1s2.stuff';
 
 const C = PALETTE.sunMoon, NAVY = '#263a5e', NIGHTBLUE = '#1b2743';
@@ -20,11 +20,44 @@ export interface Place {
   light: Mesh; rays: Mesh;
   /** The two discs of the sky-mirror and the clouds that carry them: they lie on each other until it opens. */
   discs: [Mesh, Mesh]; clouds: [Mesh, Mesh];
-  pebbles: Mesh; loose: Mesh;
+  /** The swarm. */
+  stones: Stones;
   /** Things that are picked up at the end: the cup with its water, the bowl with its fire. */
   cup: Mesh; bowl: Mesh; flames: Mesh; water: Mesh;
+  /** A corner of paper sticks out of the sand where something can be pulled off: under 火, under 水. */
+  tips: [Mesh, Mesh];
   /** Where 水 goes when it is given back. */
   ring: Mesh; spill: Mesh;
+}
+
+/** Sixty-one river stones that lie around as a path, or hang in the air where their shadows make sense. The last one is loose: it turns over when something is wrong. */
+export class Stones {
+  private readonly many: InstancedMesh;
+  readonly loose: Mesh;
+  /** 0 = they lie on the ground, 1 = all of them float. */
+  up = 0;
+  private readonly seed: readonly { yaw: number; late: number; spin: number }[];
+  constructor(private readonly ctx: SceneCtx) {
+    const p = ctx.geo(7), one = ctx.geo(17), rp = rng(3), body = (q: Geo) => q.sphere(1, { color: '#f7f3e9', kind: 'stone', line: 'thin', seg: 14 }).noise(0.05, 1.4).scale(1, 0.24, 1), last = PEBBLES.length - 1;
+    body(p); body(one);
+    this.seed = PEBBLES.map((_, i) => ({ yaw: rp.range(0, TAU), late: clamp(Math.hypot(REST[i][0], REST[i][1] - SAND.z) / 13 + rp.range(-0.08, 0.08), 0, 1), spin: rp.range(-2.2, 2.2) }));
+    this.many = ctx.instances(p, PEBBLES.slice(0, last).map(([x, y, z, r], i) => ({ at: [x, y, z] as const, scale: r, yaw: this.seed[i].yaw, bright: rp.range(0.9, 1.04) })));
+    this.many.frustumCulled = false;
+    this.loose = ctx.prop(one); this.loose.scale.setScalar(PEBBLES[last][3]);
+    this.lift(0);
+  }
+  /** The stones near the leaf go first. Coming down, those go last. */
+  lift(k: number): void {
+    this.up = k; const a = this.many.instanceMatrix.array as Float32Array, n = PEBBLES.length - 1;
+    for (let i = 0; i <= n; i++) {
+      const [x, y, z, r] = PEBBLES[i], [gx, gz] = REST[i], s = this.seed[i], t = clamp(k * 1.55 - s.late * 0.55, 0, 1), e = t * t * (3 - 2 * t), h = e + Math.sin(e * Math.PI) * 0.10, w = Math.sin(t * Math.PI), yaw = s.yaw + s.spin * (1 - e), tilt = w * 0.5 * s.spin;
+      const px = lerp(gx, x, e), py = lerp(0.1, y, h), pz = lerp(gz, z, e);
+      if (i === n) { this.loose.position.set(px, py, pz); this.loose.rotation.y = yaw; continue; }
+      const c = Math.cos(yaw) * r, q = Math.sin(yaw) * r, ct = Math.cos(tilt), st = Math.sin(tilt), o = i * 16; // yaw, then a tilt around x
+      a[o] = c; a[o + 1] = 0; a[o + 2] = -q; a[o + 4] = q * st; a[o + 5] = r * ct; a[o + 6] = c * st; a[o + 8] = q * ct; a[o + 9] = -r * st; a[o + 10] = c * ct; a[o + 12] = px; a[o + 13] = py; a[o + 14] = pz;
+    }
+    this.many.instanceMatrix.needsUpdate = true; this.ctx.app.shadows.dirty = true;
+  }
 }
 
 /** Ground height: flat where people walk and where the sand is, a little swell towards the edges. */
@@ -77,8 +110,9 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   for (const e of [-1, 1]) {
     const cx = (e * (X0 + X1)) / 2, roofY = 3.12, sl: V2[] = [[0.92, 0], [0.6, 0.12], [0.3, 0.3], [0, 0.52], [-0.3, 0.3], [-0.6, 0.12], [-0.92, 0]];
     w.box(L, 0.5, 0.95, { bevel: 0.04, color: P.stoneDeep, kind: 'stone', line: 'thin' }).move(cx, 0, wz);
-    w.box(L, 2.75, 0.6, { color: '#edcf97', kind: 'matte', line: 'thin' }).move(cx, 0.42, wz);
-    for (let i = 0; i < 4; i++) w.box(L, 0.07, 0.63, { color: P.gofun, kind: 'matte', line: 'thin' }).move(cx, 1.3 + i * 0.42, wz);
+    const id = w.newId();
+    w.box(L, 2.75, 0.6, { color: '#f0d6a4', kind: 'matte', line: 'thin', id }).move(cx, 0.42, wz);
+    for (const y of [1.5, 1.94, 2.38]) w.box(L, 0.085, 0.612, { color: P.gofun, kind: 'matte', line: 'thin', id }).move(cx, y, wz);
     w.sheet(Math.round(L / 0.8), 6, (u, v) => { const q = sl[Math.round(v * 6)]; return [cx + (u - 0.5) * L * 1.01, roofY + q[1], wz + q[0]]; }, { color: NAVY, kind: 'roof', line: 'normal' });
     w.box(L * 1.01, 0.1, 1.86, { color: NIGHTBLUE, kind: 'roof' }).move(cx, roofY - 0.1, wz);
     w.box(L * 1.01, 0.2, 0.34, { bevel: 0.05, color: NIGHTBLUE, kind: 'roof' }).move(cx, roofY + 0.44, wz);
@@ -112,9 +146,11 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   d.sheet(26, 1, (a, b) => { const p = roofAt(a * 2 - 1, 0); return b ? [p[0], p[1] - 0.26, p[2] - 0.1] : [p[0] * 0.8, y0 - 0.2, gz + 0.3]; }, { color: P.bengara, kind: 'wood', shade: 0.35, line: 'thin' });
   for (let i = 0; i <= 26; i++) { const u = (i / 26) * 2 - 1, a = roofAt(u, 0), q = u * 0.94; d.cyl(0.115, 0.115, 0.16, { sides: 8, color: P.goldLeaf, kind: 'gold', line: 'thin' }).rotX(Math.PI / 2).move(a[0], a[1] - 0.06, a[2] - 0.02); ink.line([0.98, 0.7, 0.4, 0.15, 0.02].map((v) => { const p = roofAt(q, v); return [p[0], p[1] + 0.03, p[2] + 0.02] as const; }), 0.075, { dark: 0.62, dry: 0.3, color: '#0e1526', taper0: 0.05, taper1: 0.25 }); }
   const ridge = Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1; return [u * RX * 0.9, y0 + 1.27 + 0.4 * Math.pow(Math.abs(u), 3), gz + 0.02] as V3; });
-  d.tube(ridge, 0.24, { sides: 6, color: NIGHTBLUE, kind: 'roof', line: 'bold' });
-  for (const e of [-1, 1]) { const q = ridge[e < 0 ? 0 : 12]; d.plate([[-0.34, -0.3], [0.34, -0.3], [0.42, 0.1], [0.2, 0.3], [0.5, 0.62], [0.12, 0.5], [0, 0.78], [-0.12, 0.5], [-0.5, 0.62], [-0.2, 0.3], [-0.42, 0.1]], 0.3, { color: NIGHTBLUE, kind: 'stone', bevel: 0.03 }).rotY(e * 0.5).move(q[0], q[1] + 0.1, q[2]); }
-  d.box(8.4, 0.16, 0.5, { bevel: 0.04, color: P.bengara, line: 'thin' }).move(0, y0 + 1.42, gz + 0.3);
+  const rg = ctx.geo(19); // its own mesh, without a shadow: that would touch the writing on the sand
+  rg.tube(ridge, 0.24, { sides: 6, color: NIGHTBLUE, kind: 'roof', line: 'bold' });
+  for (const e of [-1, 1]) { const q = ridge[e < 0 ? 0 : 12]; rg.plate([[-0.34, -0.3], [0.34, -0.3], [0.42, 0.1], [0.2, 0.3], [0.5, 0.62], [0.12, 0.5], [0, 0.78], [-0.12, 0.5], [-0.5, 0.62], [-0.2, 0.3], [-0.42, 0.1]], 0.3, { color: NIGHTBLUE, kind: 'stone', bevel: 0.03 }).rotY(e * 0.5).move(q[0], q[1] + 0.1, q[2]); }
+  rg.box(8.4, 0.16, 0.5, { bevel: 0.04, color: P.bengara, kind: 'wood', line: 'thin' }).move(0, y0 + 1.42, gz + 0.3);
+  ctx.add(rg, { shadow: false });
   shimenawa(d, [-2.4, top - 0.5, gz + 0.78], [2.4, top - 0.5, gz + 0.78], { r: 0.17, sag: 0.42, paper: 4, size: 0.66 });
   d.box(4.4, 0.1, 6, { color: P.gofun, kind: 'paper', line: 'thin' }).move(0, sill - 0.08, gz - 3.4);
   ctx.add(d);
@@ -152,7 +188,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
 
   // ---------------------------------------------------------------- lanterns along the wall, dark until 火 comes back
   const la = ctx.geo(8);
-  for (const e of [-1, 1]) for (const [i, x] of [7.6, 9.6, 11.9, 14.9, 17.3, 20.4].entries()) { const h = [1.75, 1.75, 2.0, 1.75, 1.75, 2.0][i], b = place(stoneLantern(la, { word: W.fire, height: h, moss: 0.4 }), [e * x, x < 10.3 ? TERRACE : 0, BACK + (x < 10.3 ? 0.55 : 0.95)], 0); for (const l of b.lights) ctx.light(l.at, { r: l.r, word: W.fire }); if (x > 10.3) for (const f of b.block) ctx.nav.block(f); }
+  for (const e of [-1, 1]) for (const [x, z, h] of [[3.95, BACK + 5.35, 1.7], [11.3, BACK + 1.1, 2.0], [13.5, BACK + 0.95, 1.7], [15.5, BACK + 0.95, 1.7], [18.4, BACK + 1.1, 2.05], [20.6, BACK + 0.95, 1.7]] as const) { const b = place(stoneLantern(la, { word: W.fire, height: h, moss: 0.4 }), [e * x, 0, z], 0); for (const l of b.lights) ctx.light(l.at, { r: l.r, word: W.fire }); for (const f of b.block) ctx.nav.block(f); }
   ctx.add(la);
   await ctx.breathe();
 
@@ -162,10 +198,11 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   for (const e of [-1, 1]) { const at = e < 0 ? AT.cup : AT.fire; t.box(1.15, 0.2, 0.95, { bevel: 0.05, color: C.built, kind: 'stone' }).move(at[0], TERRACE - 0.02, at[2]); }
   t.box(1.9, 0.62, 1.5, { bevel: 0.08, color: P.stoneDeep, kind: 'stone' }).move(AT.cat[0], 0, AT.cat[2]);
   for (const e of [-1, 1]) for (const z of [-0.55, 0.55]) t.box(0.12, 1.2, 0.12, { color: C.built2, kind: 'wood', line: 'thin' }).move(AT.cat[0] + e * 0.78, 0.6, AT.cat[2] + z);
-  t.sheet(12, 8, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return [AT.cat[0] + a * 1.4, 2.5 - Math.pow(Math.abs(b), 1.4) * 0.76 + 0.2 * Math.abs(a) ** 3, AT.cat[2] + b * 1.2]; }, { color: NAVY, kind: 'roof', double: true });
-  t.tube([-1, -0.5, 0, 0.5, 1].map((a) => [AT.cat[0] + a * 1.42, 2.56 + 0.2 * Math.abs(a) ** 3, AT.cat[2]] as V3), 0.09, { sides: 6, color: NIGHTBLUE, kind: 'roof' });
+  const cr = ctx.geo(18); // its own mesh: a shadow of this roof would lie across the edge of the sand
+  cr.sheet(12, 8, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return [AT.cat[0] + a * 1.4, 2.5 - Math.pow(Math.abs(b), 1.4) * 0.76 + 0.2 * Math.abs(a) ** 3, AT.cat[2] + b * 1.2]; }, { color: NAVY, kind: 'roof', double: true });
+  cr.tube([-1, -0.5, 0, 0.5, 1].map((a) => [AT.cat[0] + a * 1.42, 2.56 + 0.2 * Math.abs(a) ** 3, AT.cat[2]] as V3), 0.09, { sides: 6, color: NIGHTBLUE, kind: 'roof' });
+  ctx.add(cr, { shadow: false });
   t.ico(1, 3, { color: '#cbbfa4', kind: 'stone' }).noise(0.2, 1.1, 4).warp((p) => { p[1] = Math.min(p[1], 0.42) * 0.9; }).scale(1.75, 0.95, 1.2).move(AT.rock[0], 0.12, AT.rock[2]);
-  t.extrude(circle(0.62, 16, 0.52), 0.2, { bevel: 0.06, color: P.moss, kind: 'stone' }).move(AT.look[0], 0, AT.look[2]);
   // bent bamboo that holds the paper tags beside everybody
   for (const [x, z, y] of STAKES) { const e = Math.sign(x), h = y - TERRACE; t.tube(curve([[x + e * 0.62, TERRACE, z - 0.1], [x + e * 0.66, TERRACE + h * 0.55, z - 0.1], [x + e * 0.5, TERRACE + h * 0.95, z - 0.05], [x + e * 0.12, y + 0.06, z], [x - e * 0.05, y, z]], 12), (v) => 0.045 * (1.1 - v * 0.7), { sides: 6, color: P.bamboo, kind: 'wood', line: 'thin' }); }
   // somebody rakes this sand every day
@@ -192,17 +229,16 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   const ws = ctx.geo(12); ws.ribbon(sp, (v) => 0.26 + 0.3 * v, { color: P.stream, kind: 'water', word: W.water, double: false, up: [0, 0.8, 0.6], line: 'thin' });
   const spill = ctx.prop(ws, { material: waterMaterial('spill'), shadow: false }); spill.visible = false;
 
-  // ---------------------------------------------------------------- the pebbles in the air. The last one is loose: it turns over when a set is wrong
-  const p = ctx.geo(7), one = ctx.geo(17), rp = rng(3), body = (q: Geo) => q.sphere(1, { color: '#f3eee2', kind: 'stone', seg: 14 }).noise(0.05, 1.4).scale(1, 0.24, 1), last = PEBBLES.length - 1;
-  body(p); body(one);
-  const pebbles = ctx.instances(p, PEBBLES.slice(0, last).map(([x, y, z, r]) => ({ at: [x, y, z] as const, scale: r, yaw: rp.range(0, TAU), bright: rp.range(0.9, 1.04) })));
-  const loose = ctx.prop(one); loose.position.set(PEBBLES[last][0], PEBBLES[last][1], PEBBLES[last][2]); loose.scale.setScalar(PEBBLES[last][3]);
+  const tips = [SHADOW.fire, SHADOW.water].map(([x, , z], i) => {
+    const q = ctx.geo(50 + i), h = 0.95; q.sheet(4, 7, (u, v) => { const w = 0.46 * Math.pow(1 - v, 0.72) * (1 + 0.25 * v), a = u * 2 - 1; return [a * w + 0.16 * v * v, v * h - 0.05, 0.34 * v * v - 0.10 * a * a * (1 - v)]; }, { color: '#fffdf6', kind: 'paper', line: 'use', word: 63, double: true });
+    const m = ctx.prop(q, { shadow: false }); m.position.set(x, 0.07, z + 2.35); m.visible = false; return m;
+  }) as [Mesh, Mesh];
+  const stones = new Stones(ctx);
   await ctx.breathe();
 
   await plants(ctx, ink);
   ink.mesh(ctx);
-  void LIGHT; void noise2;
-  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], pebbles, loose, cup, bowl, flames, water, ring, spill };
+  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], stones, tips, cup, bowl, flames, water, ring, spill };
 }
 
 /** 銀杏: level boughs, fans of gold. The moon stands behind its left hand. */
@@ -231,8 +267,8 @@ async function plants(ctx: SceneCtx, ink: Strokes): Promise<void> {
   await ctx.breathe();
   const n = new Nature(ctx, { seed: 9, ground });
   n.rock([-13.1, 9.9], { r: 1.25, seed: 3, moss: 0.8 }); n.rock([-11.2, 10.7], { r: 0.6, seed: 5 }); n.rock([13.3, 9.7], { r: 1.35, seed: 8, moss: 0.7 }); n.rock([11.5, 10.6], { r: 0.55, seed: 9 });
-  n.rock([-12, -4], { r: 0.95, seed: 12, moss: 0.9 }); n.rock([11.8, -4.2], { r: 0.8, seed: 14 }); n.rock([13, -3.7], { r: 0.42, seed: 15 });
-  n.pampas([-12, 9.1], { h: 1.9, seed: 2, stems: 9 }); n.pampas([12.4, 8.8], { h: 1.7, seed: 7, stems: 8, yaw: Math.PI }); n.pampas([-15.6, 4.6], { h: 1.9, seed: 4 });
+  n.rock([-15.3, -4.6], { r: 0.95, seed: 12, moss: 0.9 }); n.rock([11.8, -4.2], { r: 0.8, seed: 14 }); n.rock([13, -3.7], { r: 0.42, seed: 15 });
+  n.pampas([-12, 9.1], { h: 1.9, seed: 2, stems: 9 }); n.pampas([12.4, 8.8], { h: 1.7, seed: 7, stems: 8, yaw: Math.PI }); n.pampas([-16.6, 3.0], { h: 1.9, seed: 4 });
   n.meadow([[-19, 12], [19, 12], [19, -5.4], [-19, -5.4]], 80, { h: 0.3, where: (x, z) => (rim(x, z) > 1.16 && Math.abs(x) > 3.4 ? 0.25 + 0.75 * smoothstep(9, 16, Math.abs(x)) : 0) });
   n.ridge([-31, -5.2, -36], { w: 46, h: 9, seed: 3, trees: 36, color: '#7fa79a' }); n.ridge([33, -5.6, -38], { w: 48, h: 9.4, seed: 7, trees: 34, color: '#7a9fa8' });
   n.done();

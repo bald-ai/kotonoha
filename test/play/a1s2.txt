@@ -1,0 +1,25 @@
+# I-2, the shrine of sun and moon
+take 日
+put 日 sky                 # the first sunrise, brushed; the round stone wakes up
+expect sun
+take 月                    # the cat has left its seat
+take 火                    # peeled off the sand
+put 月 sky                 # the first moonrise
+expect moon
+take 水
+hang 水 step/fire          # wrong on purpose: the cat yawns
+hang 火 step/cup
+hang 日 step/round
+hang 月 step/thin
+back step/fire
+hang 火 step/fire
+hang 水 step/cup
+expect set:step
+until push.night           # she pushes the door alone
+put 日 sky                 # and he tries, too
+until push.day
+until apart                # the mirror was two all the time
+put 日 both/0
+put 月 both/1
+expect met
+use exit

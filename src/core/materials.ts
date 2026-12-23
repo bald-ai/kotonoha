@@ -40,7 +40,7 @@ export const U = {
   uPaperT: { value: null as Tex },
   uSheet: { value: null as Tex },
   uNight: { value: new Vector4() },
-  /** x = strength of cast shadows, y = the right half of the world (x > 0) is in moonlight while the left has day (scene a1s2, 明) */
+  /** x = strength of cast shadows, y = the right half of the world (x > 0) is in moonlight while the left has day (scene a1s2, 明); z, w = that border as an S on the ground: how far it swings, around which z. The scene sets those two */
   uDay2: { value: new Vector4(1, 0, 0, 0) },
   uAmb: { value: new Vector3(1, 1, 1) },
   uKey: { value: new Vector3() },

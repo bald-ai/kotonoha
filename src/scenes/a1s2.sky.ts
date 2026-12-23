@@ -16,6 +16,7 @@ import { GLOBALS, PIGMENT } from '../core/look';
 import { U } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { ease } from '../core/ease';
+import type { V3 } from '../kit/geo';
 
 export type SkyKind = 'none' | 'day' | 'night' | 'both' | 'fire' | 'sea' | 'stars';
 const N: Record<SkyKind, number> = { none: 0, day: 1, night: 2, both: 3, fire: 4, sea: 5, stars: 6 };
@@ -38,7 +39,7 @@ uniform vec4 uKind;      // from, to, how far (0..1), way (0 = from the right, 1
 uniform vec4 uOrb;       // sun x y, moon x y
 uniform vec4 uStroke;    // the four strokes, 0..1 each
 uniform vec4 uSoak;      // x = colour has run together, y = which strokes (1 = 日, 2 = 月), z = seam glow, w = seconds since the last change
-uniform vec4 uRidge;     // strength of the ridges, spare
+uniform vec4 uBig;       // x = how big the sun is, 1 = as usual
 float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec4 nz, ng, pp;         // noise read once: soft, soft at another scale, paper fibres
 float Y;                 // 0 at the wall, 1 at the top edge
@@ -65,18 +66,18 @@ float bands(vec2 p) {
 vec4 dayAt(vec2 p) {
   float n = nz.r - .5, m = nz.g - .5;
   vec3 C = mix(vec3(1., .955, .84), vec3(1., .80, .40), smoothstep(-.02, .50, Y + n * .30));
-  C = mix(C, vec3(.95, .57, .24), smoothstep(.55, 1.12, Y + n * .36));
+  C = mix(C, vec3(.965, .62, .27), smoothstep(.58, 1.18, Y + n * .36));
   // gold leaf, laid in squares that overlap a little and are worn off towards the horizon
-  vec2 q = p * 12.5 + vec2(m, n) * .10, c = floor(q), f = fract(q); float r = h1(c + 3.), e = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y));
-  float leaf = smoothstep(.02, .30, Y + m * .7), seam = (1. - smoothstep(.0, .05, e)) * step(.22, h1(c + floor(f * 2.) + 9.));
-  C *= 1. + leaf * ((r - .5) * .13 + (pp.b - .5) * .10); C = mix(C, C * vec3(.80, .62, .42), seam * leaf * .55); C += leaf * smoothstep(.62, .80, pp.r) * .05;
+  vec2 q = p * 14.5 + vec2(m, n) * .16, c = floor(q), f = fract(q); float r = h1(c + 3.), e = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y));
+  float leaf = smoothstep(.02, .30, Y + m * .7), seam = (1. - smoothstep(.0, .030, e)) * (.25 + .75 * h1(c + floor(f * 2.) + 9.)) * smoothstep(.30, .62, nz.r * .6 + ng.r * .4 + .12);
+  C *= 1. + leaf * ((r - .5) * .062 + (pp.b - .5) * .10); C = mix(C, C * vec3(.84, .68, .46), seam * leaf * .34); C += leaf * smoothstep(.62, .80, pp.r) * .05;
   float tone = smoothstep(.62, 1.2, Y + n * .3) * .10;
   float e0, e1, r0 = ridge(p, 0., e0), r1 = ridge(p, 1., e1);
   C = mix(mix(C, vec3(1., .93, .78), e0 * .75), vec3(.52, .60, .80), r0 * .62); C = mix(mix(C, vec3(1., .94, .82), e1 * .8), vec3(.36, .50, .70), r1 * .72);
   tone = mix(tone, 0., e0 * .8) + (r0 * .07 + r1 * .11) * (.6 + .8 * nz.g);
   float b = bands(p); C = mix(C, vec3(1., .985, .95), smoothstep(.0012, -.0012, b)); tone *= smoothstep(-.001, .001, b); C = mix(C, vec3(.80, .52, .20), smoothstep(.0030, .0008, abs(b)) * .75);
   // the sun: vermilion, wiped lighter towards its foot, a hair of bare paper around it
-  vec2 s = p - uOrb.xy; float R = .083, d = length(s) / R, w = m * .035;
+  vec2 s = p - uOrb.xy; float R = .083 * uBig.x, d = length(s) / R, w = m * .035;
   C = mix(C, vec3(1., .97, .86), smoothstep(1.075, 1.045, d + w) * .9); C += vec3(.10, .06, .0) * exp(-max(d - 1., 0.) * 1.5);
   float o = smoothstep(1.006, .990, d + w); C = mix(C, mix(vec3(.985, .56, .20), vec3(.84, .17, .09), smoothstep(-.95, .55, s.y / R + n * .8)), o); tone = mix(tone, .03, o);
   return vec4(C, tone);
@@ -177,15 +178,18 @@ export class Sky {
   private readonly orb = new Vector4();
   private readonly strokes = new Vector4();
   private readonly soak_ = new Vector4(1, 1, 0, 0);
+  private readonly big = new Vector4(1, 0, 0, 0);
+  private readonly lens: { eye: Vector3; fwd: Vector3; right: Vector3; up: Vector3; t: number };
   private turning = 0;
 
   constructor(private readonly ctx: SceneCtx, main: Shot) {
     // The lens of the main picture (16:9): the sheet is painted as this camera sees it.
     const D = Math.PI / 180, yaw = (main.yaw ?? 25) * D, pitch = (main.pitch ?? 24) * D, t = Math.tan(((main.fov ?? 20) * D) / 2), [fw, fh] = main.frame ?? [16, 9], dist = Math.max(fh / 2 / t, fw / 2 / (t * (16 / 9)));
     const fwd = new Vector3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)), right = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), up = new Vector3().crossVectors(right, fwd), eye = new Vector3(...main.look).addScaledVector(fwd, -dist);
+    this.lens = { eye, fwd, right, up, t };
     const g = ctx.geo(90), R = 150;
     g.sheet(24, 1, (a, b) => { const q = (a - 0.5) * 2.5; return [Math.sin(q) * R, -75 + b * 160, 24 - Math.cos(q) * R]; }, { kind: 'sky', id: 0 });
-    const uniforms: Record<string, IUniform> = { ...U, uKind: { value: this.k }, uOrb: { value: this.orb }, uStroke: { value: this.strokes }, uSoak: { value: this.soak_ }, uRidge: { value: new Vector4(1) },
+    const uniforms: Record<string, IUniform> = { ...U, uKind: { value: this.k }, uOrb: { value: this.orb }, uStroke: { value: this.strokes }, uSoak: { value: this.soak_ }, uBig: { value: this.big },
       uLe: { value: eye }, uLf: { value: fwd }, uLr: { value: right }, uLu: { value: up }, uLt: { value: new Vector2(t * (16 / 9), t) } };
     const m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, blending: NoBlending, side: 2 });
     this.mesh = ctx.add(g, { shadow: false, material: m }); this.mesh.renderOrder = 99;
@@ -219,6 +223,16 @@ export class Sky {
   soak(k: number): void { this.soak_.x = k; }
   /** Move the discs: 0 = behind the wall, 1 = high. */
   rise(sun: number, moon: number): void { this.sun.y = SUN.low + (SUN.y - SUN.low) * sun; this.moon.y = MOON.low + (MOON.y - MOON.low) * moon; this.sync(); }
+  /** For somebody who stands at `eye`: put the sun right behind the point `at`, `size` times as big. Without arguments it goes home. */
+  sunBehind(eye?: V3, at?: V3, size = 1): void {
+    this.big.x = size; this.sun.x = SUN.x; this.sun.y = this.now === 'day' || this.now === 'both' ? SUN.y : SUN.low;
+    if (eye && at) {
+      const { lens } = this, d = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]], z = eye[2] - 24, a = d[0] * d[0] + d[2] * d[2], b = eye[0] * d[0] + z * d[2], c = eye[0] * eye[0] + z * z - 150 * 150, t = (-b + Math.sqrt(b * b - a * c)) / a;
+      const p = new Vector3(eye[0] + d[0] * t, eye[1] + d[1] * t, eye[2] + d[2] * t).sub(lens.eye), w = p.dot(lens.fwd) * lens.t;
+      this.sun.set((p.dot(lens.right) / (w * (16 / 9)) * 0.5 + 0.5) * (16 / 9), p.dot(lens.up) / w * 0.5 + 0.5);
+    }
+    this.sync();
+  }
   /** Light in the seam of 明. */
   seam(x: number): void { this.soak_.z = x; }
 }

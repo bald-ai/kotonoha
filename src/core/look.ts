@@ -127,7 +127,7 @@ export const PIGMENT = /* glsl */ `
 uniform sampler2D uNoise;    // r soft noise, g marbled noise, b cell distance, a cell id
 uniform sampler2D uPaperT;   // r grain, g fibres, b mottling, a bristle streaks along x
 uniform vec4 uNight;         // x = night 0..1, y = snow cover, z = halo strength, w = lantern count
-uniform vec4 uDay2;          // x = strength of cast shadows, y = moonlight on the right half of the world only
+uniform vec4 uDay2;          // x = strength of cast shadows, y = moonlight on the right half of the world only, z = how far that border swings on the ground, w = around which z
 uniform vec3 uAmb; uniform vec3 uKey;         // colour of the shade, colour of the light
 uniform vec4 uLan[16];       // lanterns: xyz, strength
 uniform vec4 uFog;           // mist colour (named world), a = strength at full distance
@@ -137,6 +137,8 @@ uniform float uPpm;          // paper pixels per metre at the look plane
 uniform float uMpp;          // metres per target pixel, one metre away
 layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB;
 float sat(float x) { return clamp(x, 0., 1.); }
+// the border between day and night: an S on the ground, straight on everything that stands
+float halfOf(vec3 W) { return W.x + uDay2.z * sin((W.z - uDay2.w) * .52) * step(abs(W.z - uDay2.w), 6.05) * smoothstep(.9, .2, W.y); }
 // how far a thing has gone into the mist: 0 here, 1 untouched paper
 float farAt(float dep) { return uFog.a * .62 * (1. - exp(-max(dep - uLook - uAir.x, 0.) / max(uAir.y - uAir.x, 1.) * 2.2)); }
 // mist lies in the valleys: it starts behind the place where people walk and climbs with distance, so the feet of far things dissolve
@@ -159,7 +161,7 @@ vec3 lanterns(vec3 W, vec3 N) {
   return s * vec3(1.9, 1.02, .36);
 }
 void pigment(vec3 C, float tone, vec3 W, vec3 N, float dep, float fog, float id, float line, float flood, float strength, float lum) {
-  float nt = mix(uNight.x, smoothstep(-.35, .35, W.x), uDay2.y);
+  float nt = mix(uNight.x, smoothstep(-.35, .35, halfOf(W)), uDay2.y);
   float sd = shadeOf < 0. ? smoothstep(.45, .02, dot(N, uSun)) : shadeOf;
   vec3 kl = mix(mix(uKey, vec3(.34, .45, .64), nt * uDay2.y), mix(uAmb, vec3(.13, .20, .31), nt * uDay2.y), sd), lit = C * kl * (1. + .55 * nt * max(-dot(N, uFwd), 0.));
   if (nt > 0.) {
