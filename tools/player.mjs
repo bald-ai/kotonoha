@@ -133,13 +133,13 @@ export function steps(b, { film = false, touch = false } = {}) {
 /** A place whose story has no list of steps plays itself: test/play/<scene>.mjs with play(b, o). */
 const ownPlay = (id) => path.join(root, 'test/play', `${id}.mjs`);
 export const playable = (id) => fs.existsSync(playFile(id)) || fs.existsSync(ownPlay(id));
-/** Plays a whole file. o: until (stop after step n), reload (F5 after every step), say (a line per step). */
+/** Plays a whole file. o: until (stop after step n), do ('step; step' instead of the file, or after step n of it), reload (F5 after every step), say (a line per step). */
 export async function play(b, id, o = {}) {
   let n = 0; b.from = id;
   if (!fs.existsSync(playFile(id)) && fs.existsSync(ownPlay(id))) return (await import(ownPlay(id))).play(b, { say: o.say, reload: o.reload });
-  for (const l of stepsOf(id)) {
+  const mine = o.do ? String(o.do).split(';').map((x) => x.trim()).filter(Boolean) : null, file = !mine || o.until ? stepsOf(id).slice(0, o.until ? Number(o.until) : undefined) : [];
+  for (const l of [...file, ...(mine ?? [])]) {
     const line = l.replace(/\s*&$/, '');
-    if (o.until && n >= Number(o.until)) break;
     n++;
     const t0 = Date.now();
     try { await b.do(line); } catch (e) { await b.shot(`${id}-STUCK-${line}`); if (!(e instanceof Stuck) && !/unknown step/.test(e.message)) throw e; throw new Stuck(`${id}, step ${n} "${line}": ${e.message.split('\n')[0]}`); }
@@ -255,7 +255,7 @@ export async function command(o, { name, session, sets, say = (...a) => console.
       } else if (o['help-only']) {
         const b = await session(id, { fresh: true }), r = await onlyFox(b, o.until ? Number(o.until) : undefined); say(`${id}: only the fox, ${r.calls} calls, left over: ${r.left ?? 'nothing'}`); if (r.left) code = 1; await b.close();
       } else {
-        const b = await session(id, {}), n = await play(b, id, { until: o.until, reload: o.reload, say: vsay }), s = await b.st(); say(`${id}: ${n} steps, ${b.clicks} clicks, ${s.sceneTime} s of play${o.reload ? ', reloaded after every step' : ''}. OK`);
+        const b = await session(id, {}), n = await play(b, id, { until: o.until, do: o.do, reload: o.reload, say: vsay }), s = await b.st(); say(`${id}: ${n} steps, ${b.clicks} clicks, ${s.sceneTime} s of play${o.reload ? ', reloaded after every step' : ''}. OK`);
         if (o.ledger) result.ledger = await ledger(b, (await sets()).guessTries, say); if (o.keep) say(JSON.stringify(s.game, null, 1)); await b.close();
       }
     }

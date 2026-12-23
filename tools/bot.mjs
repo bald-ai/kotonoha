@@ -11,6 +11,7 @@
 //   node tools/bot.mjs a1s1 --help-only     never thinks: calls the fox until everything is solved (hints must lead to the end)
 //   node tools/bot.mjs a1s1 --wild 120      120 seconds of random clicks, keys and drags: errors? stuck?
 //   node tools/bot.mjs --all                the whole climb in one save, place after place, then both ledgers (docs/GATE.md §5)
+//   node tools/bot.mjs a1s2 --until 12 --do "help; help" --shots dir     your own steps after step 12 of the play file (without --until: only yours)
 //   --ledger   print both ledgers at the end        --json file   write the full result
 //   --no-build --file x.html --keep (print state at the end) --until n (stop after step n) --verbose
 //
