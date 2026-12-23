@@ -483,6 +483,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     const { ctx, g } = this, { t, heaven, river, crowd, frogs, kachi } = this.c, s = this.step, beam = store.get(`${ctx.id}.beam`), night = g.is('night'), moon = g.is('moon'), dark = s === 5;
     if (typeof beam === 'string') [...beam].forEach((c, i) => { if (c !== '_' && i < 3) { this.beam[i] = c; t.cards.hang(i, c, true); } });
     t.picture(this.list(), true); if (store.get(`${ctx.id}.stand`) === '来') t.cards.hang(STAND, '来', true);
+    if (s === 2 && t.cards.char(STAND) === '来' && !g.is('cat')) void ctx.opened.then(() => ctx.until(() => this.hands)).then(() => { if (!g.is('cat')) void this.next(); }); // the page was closed while the cat was on its way
     frogs.forEach((f, i) => { f.place([AT.frogs[i][0], SEAT_Y, AT.frogs[i][2]], Math.PI); f.settle('sit'); }); kachi.settle('stand');
     const l = this.list(), day = l.includes('朝') || l.includes('日') || l.includes('明'); this.hour = dark ? 'dark' : night ? (day ? 'morning' : 'night') : 'day';
     this.light = dark ? DARK : !night ? DAY : this.hour === 'morning' ? MORNING : s >= 6 ? MOONLIT : NIGHT; if (night) Object.assign(this.air, { snowfall: l.includes('雪') ? 0.6 : 0, rain: l.includes('雨') ? 0.6 : 0, petals: l.includes('花') ? 0.6 : 0 }); ctx.mood.set({ ...this.light, ...this.air }); ctx.reveal.set(0, night ? 1 : 0);

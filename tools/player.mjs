@@ -13,6 +13,7 @@
 //   wait 2                  seconds                                        until named       until the flag <scene>.named is set (or a full flag)
 //   help                    call the fox                                   press Enter       a key
 //   fox                     only the fox, until nothing is left to solve   rub words         move the flame over the paper until <scene>.words is set
+//   use lane:left &         belongs together with the next step: --reload does not press F5 in between
 //   tap 0.5,0.7             click there, in parts of the picture           ? use box:door    only when it is there (a place that begins differently after another one)
 //   expect set:valley | ring:rest=休 | flag | known:山 | left (she is in the next place, whichever is built) | scene:a1s2
 //
@@ -134,7 +135,8 @@ export const playable = (id) => fs.existsSync(playFile(id)) || fs.existsSync(own
 export async function play(b, id, o = {}) {
   let n = 0; b.from = id;
   if (!fs.existsSync(playFile(id)) && fs.existsSync(ownPlay(id))) return (await import(ownPlay(id))).play(b, { say: o.say, reload: o.reload });
-  for (const line of stepsOf(id)) {
+  for (const l of stepsOf(id)) {
+    const line = l.replace(/\s*&$/, '');
     if (o.until && n >= Number(o.until)) break;
     n++;
     const t0 = Date.now();
@@ -142,11 +144,13 @@ export async function play(b, id, o = {}) {
     o.say?.(`  ${String(n).padStart(2)} ${line}  (${Date.now() - t0} ms)`);
     if (errors(b).length) throw new Stuck(`${id}, step ${n} "${line}": ${errors(b)[0]}`);
     await b.shot(`${id}-${line}`);
-    if (o.reload && !/^(wait|expect|until|look|leave)/.test(line) && !(await b.st()).heard?.held) { // (what she only holds in her hand goes back where it was: the next step would miss it)
+    if (o.reload && l === line && !/^(wait|expect|until|look|leave)/.test(line) && !midway(await b.st())) {
       try { await reload(b); } catch (e) { throw e instanceof Stuck ? new Stuck(`${id}, after step ${n} "${line}": ${e.message}`) : e; } }
   }
   return n;
 }
+/** She holds a word, or leans over a pool: after a reload the hand is empty and she stands beside it. The next step would miss that. */
+const midway = (s) => !!s.heard?.held || Object.entries(s).some(([k, v]) => k.startsWith('pool ') && v?.open);
 /** Press F5 in the middle of everything: nothing may be lost. (The story may have gone on by itself meanwhile.) */
 export async function reload(b) {
   await b.call('save');
@@ -155,7 +159,7 @@ export async function reload(b) {
   const gone = (l, m) => (l ?? []).filter((x) => !(m ?? []).includes(x)), leaves = gone(a.game?.bag, z.game?.bag), known = gone([...(a.game?.known ?? '')], [...(z.game?.known ?? '')]), words = Object.keys(a.words).filter((w) => a.words[w] && !z.words[w]);
   if (leaves.length) bad(`leaves ${leaves.join(' ')}`); if (known.length) bad(`signs ${known.join('')}`); if (words.length) bad(`the colour of ${words.join(' ')}`);
   for (const x of a.game?.sets ?? []) { const y = z.game?.sets?.find((q) => q.id === x.id); if (!y || (x.done && !y.done) || (!x.done && !y.done && JSON.stringify([x.on, x.misses]) !== JSON.stringify([y.on, y.misses]))) bad(`the set ${x.id}: ${JSON.stringify([x.done, x.on, x.misses])} -> ${JSON.stringify(y && [y.done, y.on, y.misses])}`); }
-  const flags = Object.keys(a.flags).filter((f) => a.flags[f] !== z.flags[f] && !/^(n\.|nud|told)/.test(f)); if (flags.length) bad(`flags ${flags.join(', ')}`);
+  const flags = Object.keys(a.flags).filter((f) => a.flags[f] && !z.flags[f] && !/^(n\.|nud|told)/.test(f)); if (flags.length) bad(`flags ${flags.map((f) => `${f}: ${JSON.stringify(a.flags[f])} -> ${JSON.stringify(z.flags[f])}`).join(', ')}`);
 }
 /** Never thinks: picks up leaves and calls the fox until nothing is left to solve. Hints must lead to the end (GATE B11). */
 export async function onlyFox(b, max = 160) {

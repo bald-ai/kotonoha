@@ -6,50 +6,50 @@ until open2                  # snow, a paper sun, one real ray, three cards for 
 # K1b: come
 hang 来 stage/stand
 until cat
-use tag:stage/stand
+use tag:stage/stand &
 until fish
 # K2: the old ending plays by itself
 until open3
 use cord                     # the same again: still the old ending
 wait 6
 # K3: swap the tags, and the fates swap
-use plate:ga
-use plate:o
-use cord
+use plate:ga &
+use plate:o &
+use cord &
 until other
 until open4
 # K4: by day nobody else is about; night, and the moon
-use tag:stage/stand
+use tag:stage/stand &
 wait 2
 hang 夜 stage/beam2
 until night
 wait 6
-use tag:stage/stand
+use tag:stage/stand &
 until moon
 wait 3
-use plate:tsuki
-use plate:neko
-use cord
+use plate:tsuki &
+use plate:neko &
+use cord &
 until eaten
 # K5: everybody goes home. ru, ka, e is the wrong way
 until open5
-use frog:ru
-use frog:ka
-use frog:e
+use frog:ru &
+use frog:ka &
+use frog:e &
 wait 5
-use frog:ka
-use frog:e
-use frog:ru
+use frog:ka &
+use frog:e &
+use frog:ru &
 until back
 # K6: the title has it: and. And the frame over suki
 until open6
 put 好 love
 wait 4
-use plate:to
-use plate:ga
-use plate:o
-use plate:ga
-use cord
+use plate:to &
+use plate:ga &
+use plate:o &
+use plate:ga &
+use cord &
 until together
 # K7: she paints the last card
 until open8

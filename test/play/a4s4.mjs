@@ -3,14 +3,15 @@
 import { errors, Stuck } from '../../tools/player.mjs';
 
 export const now = (s) => s.evening && s.scene === 'a4s4' ? s.evening : s.bend && s.scene === 'a4s4-bend' ? s.bend : s.home && s.scene === 'a4s4-home' ? s.home : s.letter && s.scene === 'a4s4-letter' ? { now: s.letter.phase, letter: s.letter } : { now: '' };
-/** until: places or moments to stop at · max: seconds of play · idle: she does nothing · reload: a fresh game after every moment, she must stand where she stood. Returns the number of moments. */
+/** until: places or moments to stop at · max: seconds of play · idle: she does nothing · reload: a fresh game once at every moment. Returns the number of moments. */
 export async function play(b, { until = ['a4s4-home'], max = 500, idle = false, reload = false, say } = {}) {
-  let t = 0, seen = '', since = 0, held = false, n = 0; const [W, H] = b.size, list = Array.isArray(until) ? until : ['a4s4-home'];
+  let t = 0, seen = '', since = 0, held = false, n = 0; const [W, H] = b.size, pressed = new Set(), list = Array.isArray(until) ? until : ['a4s4-home'];
   for (; t < max; ) {
     const s = await b.st(), e = now(s), key = `${s.scene}:${e.now}`;
     if (key !== seen) {
       n++; say?.(`${t.toFixed(1)} ${key} ${e.at ? JSON.stringify(e.at) : ''}`); seen = key; since = 0;
-      if (reload && n > 1 && !held) { await b.reopen(); await b.step(0.5); const q = await b.st(); seen = `${q.scene}:${now(q).now}`; say?.(`   again: ${seen}`); }
+      if (reload && n > 1 && !held && !pressed.has(key)) { // once at every moment: she may have to see the last one again
+        pressed.add(key); await b.reopen(); await b.enter(); await b.step(0.5); const q = await b.st(); seen = `${q.scene}:${now(q).now}`; say?.(`   again: ${seen}`); }
     }
     const bad = errors(b); if (bad.length) throw new Stuck(`a4s4 at ${t.toFixed(1)} s, ${seen}: ${bad.slice(0, 3).join(' | ')}`);
     if (list.includes(s.scene) || list.includes(e.now)) { if (held) await b.key('Space', 'up'); return n; }

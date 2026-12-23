@@ -45,8 +45,8 @@ use moon
 spell はし+橋
 until bridge
 until sign
-use lane:left
-use lane:right
+use lane:left &
+use lane:right &
 use lane:middle
 until passed
 walk 19.6,0.5
