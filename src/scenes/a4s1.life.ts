@@ -4,6 +4,7 @@
  */
 import { Mesh, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
+import { fx } from '../fx';
 import type { Courier } from '../chars';
 import { Gardener } from '../chars/stone';
 import { ease } from '../core/ease';
@@ -189,7 +190,11 @@ export class FoxLife {
   private season = 4;
   private busy = false;
   private wait = 0;
-  constructor(readonly ctx: SceneCtx, readonly play: Play) { ctx.onUpdate((dt) => this.update(dt)); }
+  private readonly petal: Mesh;
+  constructor(readonly ctx: SceneCtx, readonly play: Play) {
+    const g = new Geo(12); g.sheet(6, 6, (u, w) => { const a = (u - 0.5) * 2, q = 0.055 * Math.sin(Math.PI * Math.min(1, w * 0.86 + 0.06)); return P(a * q, 0.022 * a * a + 0.02 * w, (w - 0.5) * 0.15); }, { double: true, kind: 'matte', color: '#f49bb0', word: 63, line: 'thin' }); this.petal = ctx.prop(g, { shadow: false }); this.petal.visible = false;
+    ctx.onUpdate((dt) => this.update(dt));
+  }
   /** She walks in; it walks past her, up to a stone, and sits down on one of the words. */
   async opening(): Promise<void> {
     const f = this.play.g.fox, c = this.ctx, w = this.play.p.faces.plate.at, b = f.body, top = 0.98; this.busy = true;
@@ -216,15 +221,15 @@ export class FoxLife {
   private async opinion(s: number): Promise<void> {
     const f = this.play.g.fox, c = this.ctx, b = f.body; this.busy = true; await c.wait(1.1);
     if (s === 0) { // a petal, on its nose of all places
-      const p = this.play.g.sheets.add({ at: [b.pos.x, b.pos.y + 1.6, b.pos.z], glyph: '', shape: 1, size: 0.17, color: '#f7b9c6', tint: 1 }), n = b.noseAt(v); await p.fly([n.x, n.y + 0.09, n.z + 0.06], 1.2, { up: 0.3 });
-      f.settle('sit'); let on = true; const off = c.onUpdate(() => { if (on) { const q = b.noseAt(v); p.set({ at: [q.x, q.y + 0.09, q.z + 0.06] }); } }); await c.wait(0.9); void c.wait(1.27).then(() => { on = false; off(); void p.fly([p.pos.x + 1.1, p.pos.y + 0.1, p.pos.z + 0.7], 1.6, { up: 0.9, lean: 1.2 }).then(() => p.free()); }); await f.do('sneeze');
+      f.settle('sit'); let on = true; const off = c.onUpdate(() => { if (on) { b.noseAt(v); this.petal.position.set(v.x, v.y + 0.035, v.z + 0.02); this.petal.rotation.z = 0.2 * Math.sin(c.time * 3); } }), p = this.petal; p.visible = true;
+      await c.tween(0.9, (k) => { p.scale.setScalar(0.3 + 0.7 * k); }); await c.wait(0.8); void c.wait(1.27).then(() => { on = false; off(); p.visible = false; b.noseAt(v); fx.petals([v.x, v.y, v.z], { n: 9, size: 1.1 }); }); await f.do('sneeze');
     }
     else if (s === 1) { f.settle('flat'); await c.wait(2.6); f.settle('stand'); }
     else if (s === 2) { // into the leaves, head first. An inky tail tip looks out
       const [x, z] = PILE.reduce((a, q) => (Math.hypot(q[0] - b.pos.x, q[1] - b.pos.z) < Math.hypot(a[0] - b.pos.x, a[1] - b.pos.z) ? q : a)), far = Math.hypot(x - b.pos.x, z - b.pos.z) > 7;
       if (far) { audio.sfx('leaves', { gain: 0.6 }); await b.play('leap'); await b.play('shake'); }
-      else { await f.sit([x, z + 0.95], { pose: 'stand', look: null, speed: 3.6 }); await b.turnTo([x, z]); audio.sfx('foxhop'); const a = b.pos.clone(); await c.tween(0.4, (k) => { b.pos.x = lerp(a.x, x, k); b.pos.z = lerp(a.z, z - 0.05, k); b.air = Math.sin(k * Math.PI) * 0.55 - 0.42 * k * k; }, ease.linear); audio.sfx('leaves'); this.sunk = true; f.settle('flat'); await c.wait(3.4);
-        this.sunk = false; audio.sfx('leaves'); await c.tween(0.35, (k) => { b.pos.z = z - 0.05 + 1.0 * k; b.air = -0.42 * (1 - k) + Math.sin(k * Math.PI) * 0.4; }, ease.linear); b.air = 0; await b.play('shake'); f.follow(); }
+      else { await f.sit([x, z + 0.95], { pose: 'stand', look: null, speed: 3.6 }); await b.turnTo([x, z]); audio.sfx('foxhop'); const a = b.pos.clone(); await c.tween(0.4, (k) => { b.pos.x = lerp(a.x, x, k); b.pos.z = lerp(a.z, z - 0.05, k); b.air = Math.sin(k * Math.PI) * 0.55 - 0.42 * k * k; }, ease.linear); fx.leaves([x, land(x, z) + 0.5, z], { n: 12, size: 1.2 }); this.sunk = true; f.settle('flat'); await c.wait(3.4);
+        this.sunk = false; fx.leaves([x, land(x, z) + 0.4, z + 0.2], { n: 14, size: 1.2 }); await c.tween(0.35, (k) => { b.pos.z = z - 0.05 + 1.0 * k; b.air = -0.42 * (1 - k) + Math.sin(k * Math.PI) * 0.4; }, ease.linear); b.air = 0; await b.play('shake'); f.follow(); }
     }
     else if (inPond(b.pos.x, b.pos.z) && isle(b.pos.x, b.pos.z) > 1) { f.settle('flat'); audio.sfx('foxhop'); await c.wait(1.6); f.settle('stand'); }
     else { await b.play('shiver'); await b.play('joy'); }

@@ -152,7 +152,7 @@ vec2 seaSides(vec3 p, int z) {
 `;
 const GEO_VERT_HEAD = SEA_VERT + 'in vec4 aPiv, aS0, aS1, aS2, aS3; uniform vec4 uGap;\n';
 /** Kinds of this garden: the two halves of a plate, left and right. They slide by themselves (uGap). */
-export const HALF_L = 60, HALF_R = 61;
+export const HALF_L = 60, HALF_R = 61, PAPER_L = 62, PAPER_R = 63;
 /** Metres a half moves when the plate opens. */
 export const GAP = 0.10;
 const GEO_VERT = /* glsl */ `
@@ -163,7 +163,7 @@ const GEO_VERT = /* glsl */ `
     bool byPlace = zf > 30.5; int z = byPlace ? quarterAt(root) : int(zf + .5);
     float g = grown(root, z, step(31.5, zw), wait, aS0, aS1, aS2, aS3);
     wp = mix(root, wp, g);
-    if (ax.z > 59.5) { wp.x += (ax.z > 60.5 ? ${GAP.toFixed(2)} : -${GAP.toFixed(2)}) * uGap[z & 3]; ax.z = 0.; }
+    if (ax.z > 59.5) { wp.x += (mod(ax.z, 2.) > .5 ? ${GAP.toFixed(2)} : -${GAP.toFixed(2)}) * uGap[z & 3]; ax.z = ax.z > 61.5 ? 4. : 0.; }
     vec2 s = seaSides(wp, z); vec3 bare = col.rgb / br;
     vColB = seaCol(s.y, aS0, aS1, aS2, aS3, bare) * br; col.rgb = seaCol(s.x, aS0, aS1, aS2, aS3, bare) * br;
     vSea = vec3(s.y, zf, 0.); vShA = 0.; }`;
@@ -215,7 +215,7 @@ export const SEA_SURFACE = /* glsl */ `
   }`;
 /** After lighting: the season's light, and the front. */
 export const SEA_OUT = /* glsl */ `
-  { float lit = clamp(nl * sh * 1.5, 0., 1.); if (gZone < 8 || gZone == 19) C *= lightAt(sea, lit); tone *= sea == 0 ? .82 : sea == 1 ? 1.12 : 1.; if (kind == 4) tone *= .30; flood = seaFlood(sea); }`;
+  { float lit = clamp(nl * sh * 1.5, 0., 1.); if (gZone < 8 || gZone == 19) C *= lightAt(sea, lit); tone *= sea == 0 ? .82 : sea == 1 ? 1.12 : 1.; if (kind == 4) tone *= .30; if (kind == 15) line *= .72; flood = seaFlood(sea); }`;
 
 export interface SeaMat { material: RawShaderMaterial; depth: RawShaderMaterial }
 const build = (sea: Seasons, o: { vh?: string; v?: string; fh?: string; s?: string; f?: string; u?: Record<string, IUniform>; inst?: boolean; double?: boolean; cards?: boolean }): SeaMat => {

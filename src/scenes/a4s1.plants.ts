@@ -3,7 +3,7 @@ import { clamp, curve, lerp, noise2, rng, scatter, smoothstep, TAU, type Rng, ty
 import type { Nature } from '../kit/nature';
 import { limb, pad } from '../kit/nature/trees';
 import { AT, LEDGE, TOP, WATER, inPond, isle, land, shore, wear } from './a4s1.data';
-import { HALF_L, HALF_R, type Cards, type S4, type SeaShape as Shape, type SGeo, type SStrokes, type Zone } from './a4s1.season';
+import { HALF_L, HALF_R, PAPER_L, PAPER_R, type Cards, type S4, type SeaShape as Shape, type SGeo, type SStrokes, type Zone } from './a4s1.season';
 import { HALF } from './a4s1.signs';
 
 export interface Kit { g: SGeo; s: SStrokes; c: Cards; n: Nature }
@@ -13,8 +13,8 @@ const BARK = '#5b4038', BARK2 = '#6e5145';
 
 /** Colours of a crown from its shaded foot to its lit top. */
 export const LEAF = {
-  cherry: [['#e79bb0', '#f0b6c4', '#f7ccd5', '#fbe1e4', '#fdf0ee'], ['#2f7d5a', '#418d60', '#5aa06a', '#78b478', '#9ac98a'], ['#a5321f', '#c4432a', '#d95c30', '#e77f3a', '#f0a24a'], null] as S4<Cols>,
-  maple: [['#a7c568', '#bcd37c', '#d2e096', '#e3ebb2'], ['#2c7a52', '#3f8f5e', '#62a769', '#88bd78'], ['#a82a1c', '#c93a22', '#dc5228', '#ea7434', '#f4a046'], null] as S4<Cols>,
+  cherry: [['#e79bb0', '#f0b6c4', '#f7ccd5', '#fbe1e4', '#fdf0ee'], ['#2f7d5a', '#418d60', '#5aa06a', '#78b478', '#9ac98a'], ['#a63d20', '#c65229', '#dc6d30', '#ea8c3c', '#f4ae52'], null] as S4<Cols>,
+  maple: [['#a7c568', '#bcd37c', '#d2e096', '#e3ebb2'], ['#2c7a52', '#3f8f5e', '#62a769', '#88bd78'], ['#a8371e', '#ca4c26', '#de672c', '#ec8638', '#f5aa4a'], null] as S4<Cols>,
   gold: [['#b7cf78', '#cbdc8e', '#dfe9ae'], ['#3f8a55', '#5b9f60', '#84b872'], ['#d58a26', '#e6a233', '#f0ba4a', '#f7d472', '#fbe6a0'], null] as S4<Cols>,
   plum: [['#f1dccf', '#f8ebe2', '#fdf6f0', '#fffdf9'], ['#4a9260', '#68a96e', '#8cbf80'], ['#d99a34', '#e8b24a', '#f3cb6c'], null] as S4<Cols>,
   bush: [['#c4506e', '#dd6f8a', '#ec93a6', '#f6bcc4'], ['#2a6d50', '#3d8458', '#5b9c66'], ['#8f3a28', '#b1522e', '#cc7038'], null] as S4<Cols>,
@@ -87,11 +87,11 @@ export function seasonTree(k: Kit, at: V3, zone: 'S' | 'E' | 'W' | 'N', seed: nu
   rope.at(at); g.sea(rope, {});
   // two halves of a plate: 木 on the left one, nothing on the right one yet
   for (const sd of [-1, 1]) {
-    const cx = (sd * HALF.w) / 2, y0 = PLATE[1] - HALF.h / 2, half = g.group(() => {
-      g.box(HALF.w, HALF.h, 0.045, { kind: 'matte', color: '#5b3b2c' }).move(cx, y0, PLATE[2]); g.box(HALF.w - 0.045, HALF.h - 0.10, 0.02, { kind: 'matte', color: '#fbf3de' }).move(cx - sd * 0.0225, y0 + 0.05, PLATE[2] + 0.022);
+    let pv = 0, pw = 0; const cx = (sd * HALF.w) / 2, y0 = PLATE[1] - HALF.h / 2, half = g.group(() => {
+      g.box(HALF.w, HALF.h, 0.045, { kind: 'matte', color: '#5b3b2c' }).move(cx, y0, PLATE[2]); const q = g.box(HALF.w - 0.045, HALF.h - 0.10, 0.02, { kind: 'matte', color: '#fbf3de' }).move(cx - sd * 0.0225, y0 + 0.05, PLATE[2] + 0.022); pv = q.v0; pw = q.v1;
       g.rod(P(cx + sd * 0.08, y0 + HALF.h, PLATE[2]), P(cx + sd * 0.22, 2.28, 0.16), 0.014, { sides: 4, kind: 'matte', color: '#8a5a3c' });
     }, { line: 'normal' });
-    half.at(at); for (let v = half.v0; v < half.v1; v++) g.aux[v * 4 + 2] = sd < 0 ? HALF_L : HALF_R;
+    half.at(at); for (let v = half.v0; v < half.v1; v++) g.aux[v * 4 + 2] = v >= pv && v < pw ? (sd < 0 ? PAPER_L : PAPER_R) : sd < 0 ? HALF_L : HALF_R;
     g.sea(half, { zone: crownZone, bare: true });
   }
   // four crowns, one for each season; only the one that has been hung is there
@@ -150,13 +150,14 @@ const outline = (x0: number, z0: number, x1: number, z1: number): V2[] => [[x0, 
 export async function meadow(k: Kit, breathe: () => Promise<void>): Promise<void> {
   const { s, c, g } = k, r = rng(91);
   // tufts: young green, deep green, straw, and a few stiff blades in the snow
-  const tuft = (x: number, y: number, z: number, h: number, m: number) => { for (let i = 0; i < m; i++) { const a = r.range(-0.8, 0.8) + 0.2, l = h * r.range(0.5, 1.2), X = x + r.bell() * h * 0.28, Z = z + r.bell() * h * 0.18, w = r() * 0.2; s.line([P(X, y - 0.03, Z), P(X + a * l * 0.12, y + l * 0.45, Z), P(X + a * l * 0.38, y + l * 0.82, Z + 0.02), P(X + a * l * 0.80, y + l * 0.96, Z + 0.03)], h * 0.085, { dark: 0.62 * r.range(0.65, 1.1), taper0: 0.1, taper1: 0.9, sway: 0.3, tint: 0.78, color: '#8d8a74', sea: { c: [r.pick(['#7fb052', '#97c063']), r.pick(['#2f7a4c', '#4c9258']), r.pick(['#b5822f', '#caa044']), '#8d99ab'], size: [0.8, 1.15, 1, 0.42], root: P(X, y, Z), wait: w } }); } };
+  // (without a season only every third tuft is drawn, with one stroke or two: an empty meadow is paper)
+  const tuft = (x: number, y: number, z: number, h: number, m: number) => { const lead = r.chance(0.42); for (let i = 0; i < m; i++) { const a = r.range(-0.8, 0.8) + 0.2, l = h * r.range(0.5, 1.2), drawn = i === 0 && lead, X = x + r.bell() * h * 0.28, Z = z + r.bell() * h * 0.18, w = r() * 0.2; s.line([P(X, y - 0.03, Z), P(X + a * l * 0.12, y + l * 0.45, Z), P(X + a * l * 0.38, y + l * 0.82, Z + 0.02), P(X + a * l * 0.80, y + l * 0.96, Z + 0.03)], h * 0.085, { dark: 0.62 * r.range(0.65, 1.1), taper0: 0.1, taper1: 0.9, sway: 0.3, tint: 0.78, color: '#8d8a74', sea: { c: [r.pick(['#7fb052', '#97c063']), r.pick(['#2f7a4c', '#4c9258']), r.pick(['#b5822f', '#caa044']), '#8d99ab'], size: [0.8, 1.15, 1, 0.42], root: P(X, y, Z), wait: w, bare: drawn } }); } };
   const free = (x: number, z: number) => shore(x, z) < 0.3 || wear(x, z) > 0.35 || Math.hypot(x - AT.writer[0], (z - AT.writer[2]) * 2) < 1.2;
   for (const [x, z] of [...scatter(outline(-7, 5.2, 6.4, 11), 74, 0.42, r, free), ...scatter(outline(5.4, -3.6, 15, 10.5), 120, 0.45, r, free), ...scatter(outline(-15, -3, -8.4, 8), 60, 0.42, r, free)]) tuft(x, land(x, z), z, r.range(0.22, 0.42), r.int(3, 6));
   for (const [x, z] of scatter(outline(-7.5, -7.6, 14, -5.2), 64, 0.4, r, (x, z) => (z > -5.4 && x < 3) || Math.abs(x + 4.4) < 0.7)) tuft(x, LEDGE, z, r.range(0.2, 0.36), r.int(3, 5));
   await breathe();
   // the brow of the ledge: grass hanging over
-  for (let i = 0; i < 70; i++) { const x = r.range(-8, 16), z = lerp(-5.05, -4.5, smoothstep(2, 9, x)) + 0.18 + (x > 10 ? (x - 10) * 0.28 : 0); if (Math.abs(x + 4.3) < 0.8) continue; const l = r.range(0.18, 0.4), a = r.range(-0.4, 0.4); s.line([P(x, LEDGE + 0.05, z), P(x + a * l * 0.4, LEDGE + 0.05, z + 0.14), P(x + a * l, LEDGE - l, z + 0.2)], 0.035, { dark: 0.6, taper1: 0.9, sway: 0.2, tint: 0.75, color: '#8d8a74', sea: { c: ['#86b45c', '#2f7a4c', '#b5822f', '#dfe8f4'], root: P(x, LEDGE + 0.05, z) } }); }
+  for (let i = 0; i < 70; i++) { const x = r.range(-8, 16), z = lerp(-5.05, -4.5, smoothstep(2, 9, x)) + 0.18 + (x > 10 ? (x - 10) * 0.28 : 0); if (Math.abs(x + 4.3) < 0.8) continue; const l = r.range(0.18, 0.4), a = r.range(-0.4, 0.4); s.line([P(x, LEDGE + 0.05, z), P(x + a * l * 0.4, LEDGE + 0.05, z + 0.14), P(x + a * l, LEDGE - l, z + 0.2)], 0.035, { dark: 0.6, taper1: 0.9, sway: 0.2, tint: 0.75, color: '#8d8a74', sea: { c: ['#86b45c', '#2f7a4c', '#b5822f', '#dfe8f4'], root: P(x, LEDGE + 0.05, z), bare: i % 2 === 0 } }); }
   // spring flowers in the grass; in autumn small blue bells
   for (const [x, z] of [...scatter(outline(-7, 5.4, 6.4, 10.6), 90, 0.24, r, free), ...scatter(outline(5.6, -3.4, 14, 10), 110, 0.24, r, free), ...scatter(outline(-14.5, -2, -8.6, 7), 50, 0.24, r, free)]) { const y = land(x, z), q = r(); c.add(P(x, y + r.range(0.08, 0.2), z), r.range(0.045, 0.075), { c: [q < 0.45 ? '#f6cf4d' : q < 0.7 ? '#fffaf0' : q < 0.9 ? '#8f7fc6' : '#ee8fa6', q < 0.3 ? '#fffaf0' : null, q > 0.75 ? '#4f6fc4' : null, null], shape: ['blossom', 'blossom', 'plum', 'dab'], normal: P(0, 0.8, 0.6), rot: r() * TAU, thin: r() * 0.3, sway: 0.3, wait: 0.15 + r() * 0.5 }); }
   await breathe();
@@ -177,14 +178,14 @@ function bush(k: Kit, r: Rng, at: V3, q: number): void {
 export function floating(k: Kit): void {
   const { c, g } = k, r = rng(17), wet = (x: number, z: number) => !inPond(x, z) || shore(x, z) > -0.25 || isle(x, z) < 1.15 || z > 10;
   for (const [x, z] of scatter(outline(-11.5, -5, 5, 10), 150, 0.28, r, (x, z) => wet(x, z) || noise2(x * 0.42, z * 0.6, 4) < -0.05)) c.add(P(x, WATER + 0.02, z), r.range(0.05, 0.085), { c: [r.pick(['#f7c3ce', '#fbdde1', '#fff1f0']), null, null, null], shape: 'oval', flat: 1, normal: P(0, 1, 0.1), rot: r() * TAU, sway: 0, zone: 'S', wait: 0.3 + r() * 0.6, kind: 'matte' });
-  for (const [x, z] of scatter(outline(-11.5, -5, 5, 10), 460, 0.19, r, (x, z) => wet(x, z) || noise2(x * 0.5, z * 0.7, 8) < -0.32)) c.add(P(x, WATER + 0.025, z), r.range(0.10, 0.155), { c: [null, null, r.pick(['#a92c1c', '#c93f24', '#dd5f2b', '#e98734', '#f1b04a', '#d8742e']), null], shape: r.chance(0.7) ? 'maple' : 'ginkgo', flat: 1, normal: P(0, 1, 0.1), rot: r() * TAU, sway: 0, zone: 'S', wait: r() * 0.5, kind: 'matte' });
+  for (const [x, z] of scatter(outline(-11.5, -5, 5, 10), 1000, 0.15, r, (x, z) => wet(x, z) || noise2(x * 0.42, z * 0.62, 8) < -0.10 - smoothstep(-0.4, -1.8, shore(x, z)) * -0.24)) c.add(P(x, WATER + 0.025, z), r.range(0.11, 0.17), { c: [null, null, r.pick(['#a92c1c', '#c93f24', '#dd5f2b', '#e98734', '#f1b04a', '#d8742e']), null], shape: r.chance(0.7) ? 'maple' : 'ginkgo', flat: 1, normal: P(0, 1, 0.1), rot: r() * TAU, sway: 0, zone: 'S', wait: r() * 0.5, kind: 'matte' });
   // lotus: round leaves on the water, a few held up, pink flowers
-  const pads = scatter(outline(-8.4, -4.4, 4.8, 5), 30, 0.62, r, (x, z) => wet(x, z) || shore(x, z) < -2.7 || (x > -5.4 && x < 3.6 && z > 1.9));
+  const pads = scatter(outline(-8.8, -4.4, 4.8, 6.4), 40, 0.70, r, (x, z) => wet(x, z) || shore(x, z) < -2.7 || (x > -5.4 && x < 3.6 && z > 1.9));
   for (const [i, [x, z]] of pads.entries()) {
-    const R = r.range(0.26, 0.46), up = i % 5 === 0 ? r.range(0.2, 0.42) : 0.015, gap = r() * TAU, w = 0.1 + r() * 0.4;
+    const R = r.range(0.32, 0.58), up = i % 5 === 0 ? r.range(0.2, 0.42) : 0.015, gap = r() * TAU, w = 0.1 + r() * 0.4;
     const p = g.group(() => { g.sheet(16, 3, (u, v) => { const a = gap + 0.18 + u * (TAU - 0.36); return P(Math.cos(a) * R * v, up + 0.035 * v * v + 0.012 * Math.sin(a * 5) * v, Math.sin(a) * R * v * 0.92); }, { double: true, kind: 'matte', color: '#3f8f66', line: 'thin' }); if (up > 0.1) g.rod(P(0, -0.1, 0), P(0, up, 0), 0.014, { sides: 4, color: '#3d7f55', kind: 'matte' }); }).move(x, WATER + 0.01, z);
     g.sea(p, { c: [null, [r.pick(['#2f7d5a', '#3b8d63', '#4a9c6c']), '#7dbd86'], null, null], zone: 'S', root: P(x, WATER, z), wait: w });
-    if (i % 4 === 1) for (let q = 0; q < 7; q++) { const a = (q / 7 - 0.5) * 2.2, h = up + 0.18; c.add(P(x + Math.sin(a) * 0.09, WATER + h + Math.cos(a) * 0.07, z + 0.05), 0.15, { c: [null, q % 2 ? '#f3a3b6' : '#fbd3da', null, null], shape: 'oval', thin: 0.25, rot: -a, normal: P(Math.sin(a), 0.6, 0.8), sway: 0.1, zone: 'S', wait: w + 0.2, kind: 'matte' }); }
+    if (i % 4 === 1) for (let q = 0; q < 7; q++) { const a = (q / 7 - 0.5) * 2.2, h = up + 0.18; c.add(P(x + Math.sin(a) * 0.13, WATER + h + Math.cos(a) * 0.10, z + 0.05), 0.21, { c: [null, q % 2 ? '#f3a3b6' : '#fbd3da', null, null], shape: 'oval', thin: 0.25, rot: -a, normal: P(Math.sin(a), 0.6, 0.8), sway: 0.1, zone: 'S', wait: w + 0.2, kind: 'matte' }); }
   }
 }
 

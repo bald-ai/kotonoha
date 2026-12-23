@@ -1,7 +1,8 @@
 /** What people have put into the garden: the folding screen, trellis, poles, bed, box, boards, stones; and the gold mist between the seasons. */
-import { milestone, place, signStone, stele, type Face } from '../kit/arch';
+import { place, signStone, stele, type Face } from '../kit/arch';
 import { circle, clamp, curve, lerp, rng, TAU, type Col, type Part, type Rng, type V2, type V3 } from '../kit/geo';
 import { limb } from '../kit/nature/trees';
+import { INK } from '../core/look-palette';
 import { AT, LEDGE, TOP, WATER, land } from './a4s1.data';
 import { clump, climber, type Kit } from './a4s1.plants';
 import type { S4, SGeo, Zone } from './a4s1.season';
@@ -16,16 +17,17 @@ const barShape = (w: number, h: number, n = 7): V2[] => { const R = h / 2, o: V2
 /** Bands of gold leaf that lie along a border while the two sides have different seasons (state 0), and more of them when the whole year is there (state 1). */
 export function mist(g: SGeo): void {
   const r = rng(5), band = (zone: Zone, x: number, y: number, z: number, w: number, more = false) => {
-    const h = 0.30 + 0.05 * r(), id = g.newId();
-    const p = g.group(() => { for (const [dx, dy, k] of [[0, 0, 1], [r.sign() * w * 0.24, h * 0.86, 0.52], [r.sign() * w * 0.30, -h * 0.84, 0.44]] as const) { const s = barShape(w * k, h); g.poly(s.map(([a, b]) => P(a + dx, b + dy, -Math.abs(dy) * 0.12)), { kind: 'cloud', color: '#f0cf7a', id, line: 'thin' }); } }).move(x, y, z);
+    // long, thin and calm: the main bar, a shorter one above, a small one below, each with round ends 
+    const h = 0.24 + 0.05 * r(), side = r.sign(), id = g.newId(); w *= 1.25;
+    const p = g.group(() => { for (const [dx, dy, k] of [[0, 0, 1], [side * w * 0.27, h * 0.92, 0.50], [-side * w * 0.33, -h * 0.92, 0.36]] as const) { const s = barShape(w * k, h); g.poly(s.map(([a, b]) => P(a + dx, b + dy, -Math.abs(dy) * 0.12)), { kind: 'cloud', color: '#f0cf7a', id, line: 'thin' }); } }).move(x, y, z);
     g.sea(p, { c: more ? [null, '#f0cf7a', null, null] : ['#f0cf7a', '#f0cf7a', null, null], zone, root: P(x, y, z), wait: 0.05 + r() * 0.22, bare: false });
   };
-  for (const [x, y, z, w] of [[5.2, 0.05, -2.2, 2.3], [5.35, 0.10, 0.5, 1.9], [5.0, 0.12, 2.8, 2.2], [6.1, 0.35, 5.3, 2.4], [6.8, 0.30, 8.7, 3.0]] as const) band('mistSE', x, y, z, w);
-  for (const [x, y, z, w] of [[-8.5, 0.05, -1.6, 2.2], [-8.7, 0.08, 1.2, 2.0], [-9.2, 0.15, 3.9, 2.3], [-10.4, 0.30, 7.0, 2.6]] as const) band('mistSW', x, y, z, w);
+  for (const [x, y, z, w] of [[5.0, 0.05, -1.4, 2.2], [5.1, 0.12, 2.0, 2.2], [6.0, 0.35, 5.2, 2.5], [6.6, 0.30, 7.9, 2.6]] as const) band('mistSE', x, y, z, w);
+  for (const [x, y, z, w] of [[-8.2, 0.05, -2.6, 1.8], [-8.6, 0.08, 0.2, 2.0], [-9.0, 0.15, 4.2, 2.2], [-9.9, 0.30, 7.6, 2.6]] as const) band('mistSW', x, y, z, w);
   for (const [x, y, z, w] of [[-6.4, 0.10, -4.5, 2.6], [-1.9, 0.22, -4.6, 3.4], [2.6, 0.10, -4.4, 2.8]] as const) band('mistSN', x, y, z, w);
   for (const [x, y, z, w] of [[7.0, 1.15, -3.9, 3.0], [10.7, 1.35, -3.2, 3.2], [14.2, 1.5, -2.0, 2.8]] as const) band('mistEN', x, y, z, w);
   for (const [x, y, z, w] of [[-8.6, 2.6, -4.3, 2.4], [-11.4, 3.5, -3.4, 3.0], [-14.4, 3.7, -1.8, 2.4]] as const) band('mistWN', x, y, z, w);
-  for (const [zone, x, y, z, w] of [['mistSN', -4.0, 1.4, -4.7, 4.2], ['mistSN', 4.4, 1.2, -4.3, 3.4], ['mistEN', 12.6, 2.7, -3.2, 4.0], ['mistEN', 8.6, 2.5, -3.9, 2.6], ['mistWN', -9.6, 3.9, -3.8, 3.4], ['mistSW', -12.0, 1.3, 1.4, 2.8], ['mistSE', 7.6, 1.0, 1.4, 2.6], ['mistSE', 3.8, 0.35, 8.9, 2.6], ['mistWN', -5.4, 5.3, -9.4, 3.4], ['mistEN', 8.4, 5.4, -9.6, 3.6]] as const) band(zone, x, y, z, w, true);
+  for (const [zone, x, y, z, w] of [['mistSN', -4.0, 1.4, -4.7, 4.2], ['mistSN', 4.4, 1.2, -4.3, 3.4], ['mistEN', 12.6, 2.7, -3.2, 4.0], ['mistEN', 8.6, 2.5, -3.9, 2.6], ['mistWN', -9.6, 3.9, -3.8, 3.4], ['mistSW', -12.6, 1.3, 1.0, 2.4], ['mistSE', 7.6, 1.0, 1.4, 2.6], ['mistSE', 3.8, 0.35, 8.9, 2.6], ['mistWN', -5.4, 5.3, -9.4, 3.4], ['mistEN', 8.4, 5.4, -9.6, 3.6]] as const) band(zone, x, y, z, w, true);
 }
 
 // ---------------------------------------------------------------- the folding screen
@@ -86,14 +88,14 @@ const mixHex = (a: string, b: string, t: number): string => { const m = parseInt
 
 // ---------------------------------------------------------------- wood, bamboo, water
 
-export const BOX = { w: 1.75, h: 0.62, d: 0.72, yaw: 0.10 } as const, BOARD = { w: 2.1, h: 0.88, yaw: 0.06 } as const;
+export const BOX = { w: 1.75, h: 0.62, d: 0.72, yaw: 0.10 } as const, BOARD = { w: 1.92, h: 0.90, yaw: 0.08 } as const;
 /** The lid of the seed box, hinged at the back: built around its hinge. */
 export function boxLid(g: SGeo): void {
   g.group(() => { g.box(BOX.w + 0.14, 0.07, BOX.d + 0.14, { kind: 'wood', color: '#a87446', bevel: 0.02 }).move(0, 0, BOX.d / 2 + 0.02); for (const x of [-1, 1]) g.box(0.10, 0.05, BOX.d + 0.10, { kind: 'wood', color: '#8a5a3c' }).move(x * (BOX.w / 2 - 0.2), 0.06, BOX.d / 2 + 0.02); g.box(0.62, 0.03, 0.56, { kind: 'paper', color: '#fbf8ef' }).move(0, 0.065, BOX.d / 2 + 0.02); }); g.sea(g.all(), { zone: 'place' });
 }
 
 /** Flat places for writing. */
-export interface Faces { writer: Face; plate: Face; box: Face; lid: Face; board: Face; old: Face; tag: Face }
+export interface Faces { writer: Face; plate: Face; box: Face; lid: Face; board: Face; old: Face; tag: Face; pole: Face }
 export function fittings(k: Kit): Faces {
   const { g, c, s } = k, r = rng(23), BAM = '#b9b06a';
   // the fall from the ledge, and in winter what is left of it
@@ -118,18 +120,20 @@ export function fittings(k: Kit): Faces {
   const wood = (x: number, z: number, fn: () => void, yaw = 0): V3 => { const y = land(x, z), p = g.group(fn).rotY(yaw).move(x, y, z); g.sea(p, {}); return P(x, y, z); };
   const face = (o: V3, yaw: number, x: number, y: number, z: number, w: number, h: number): Face => ({ at: P(o[0] + x * Math.cos(yaw) + z * Math.sin(yaw), o[1] + y, o[2] + z * Math.cos(yaw) - x * Math.sin(yaw)), normal: P(Math.sin(yaw), 0, Math.cos(yaw)), up: P(0, 1, 0), w, h });
   // the seed box: writing on its front, the season on its slanting lid (the lid is a prop, a4s1.play.ts opens it)
-  const bo = wood(AT.box[0], AT.box[2], () => { g.box(BOX.w, BOX.h, BOX.d, { kind: 'wood', color: '#b98455', bevel: 0.03 }); for (const x of [-1, 1]) g.box(0.13, BOX.h + 0.05, BOX.d + 0.06, { kind: 'wood', color: '#8a5a3c', bevel: 0.015 }).move(x * (BOX.w / 2 - 0.05), -0.02, 0); g.box(BOX.w - 0.30, BOX.h - 0.12, 0.03, { kind: 'wood', color: '#3f3a3c' }).move(0, 0.06, BOX.d / 2 + 0.012); g.box(BOX.w - 0.2, 0.03, BOX.d - 0.1, { kind: 'matte', color: '#2a2326' }).move(0, BOX.h - 0.05, 0); }, BOX.yaw);
+  const bo = wood(AT.box[0], AT.box[2], () => { g.box(BOX.w, BOX.h, BOX.d, { kind: 'wood', color: '#b98455', bevel: 0.03 }); for (const x of [-1, 1]) g.box(0.13, BOX.h + 0.05, BOX.d + 0.06, { kind: 'wood', color: '#8a5a3c', bevel: 0.015 }).move(x * (BOX.w / 2 - 0.05), -0.02, 0); g.box(BOX.w - 0.30, BOX.h - 0.12, 0.03, { kind: 'matte', color: INK.slate }).move(0, 0.06, BOX.d / 2 + 0.012); g.box(BOX.w - 0.2, 0.03, BOX.d - 0.1, { kind: 'matte', color: '#2a2326' }).move(0, BOX.h - 0.05, 0); }, BOX.yaw);
   // the board that knows what becomes of a seed
-  const bd = wood(AT.board[0], AT.board[2], () => { for (const x of [-0.72, 0.72]) g.box(0.11, 1.72, 0.11, { kind: 'wood', color: '#7c5236', bevel: 0.015 }).move(x, -0.05, 0); g.box(BOARD.w, BOARD.h, 0.07, { kind: 'wood', color: '#3f3a3c', bevel: 0.015 }).move(0, 0.62, 0.07); g.plate([[-1.22, 0], [1.22, 0], [0.98, 0.20], [-0.98, 0.20]], 0.34, { kind: 'wood', color: '#8a5a3c' }).move(0, 1.56, 0.02); }, BOARD.yaw);
-  const [ox, , oz] = AT.old, old = place(milestone(g, { old: true, height: 1.45, width: 0.46 }), P(ox, land(ox, oz), oz), 0.08); g.sea(old.part, {});
+  const bd = wood(AT.board[0], AT.board[2], () => { for (const x of [-0.66, 0.66]) g.box(0.11, 1.78, 0.11, { kind: 'wood', color: '#7c5236', bevel: 0.015 }).move(x, -0.05, 0); g.box(BOARD.w, BOARD.h, 0.07, { kind: 'matte', color: INK.slate, bevel: 0.015 }).move(0, 0.62, 0.07); g.plate([[-1.12, 0], [1.12, 0], [0.90, 0.20], [-0.90, 0.20]], 0.34, { kind: 'wood', color: '#8a5a3c' }).move(0, 1.56, 0.02); }, BOARD.yaw);
+  const [ox, , oz] = AT.old, old = place(signStone(g, { height: 1.42, width: 1.16, depth: 0.34, lean: 0, shape: 'slab', seed: 4 }), P(ox, land(ox, oz) - 0.04, oz), 0.05); g.sea(old.part, {});
   const [wx, , wz] = AT.writer, wr = place(stele(g, { width: 4.9, height: 1.12 }), P(wx, land(wx, wz) - 0.18, wz), -0.07); g.sea(wr.part, {});
   const [qx, , qz] = AT.plate, ps = place(signStone(g, { height: 0.98, width: 2.9, depth: 0.40, lean: 0, shape: 'round' }), P(qx, land(qx, qz) - 0.05, qz), 0.06); g.sea(ps.part, {});
   // the pond's tag on a stake
   const [tx, , tz] = AT.tag, ty = land(tx, tz); g.sea(g.group(() => { g.rod(P(tx, ty - 0.2, tz), P(tx + 0.03, ty + 1.42, tz), 0.040, { sides: 6, kind: 'wood', color: '#7c5236' }); g.box(0.76, 0.82, 0.04, { kind: 'paper', color: '#fbf8ef', bevel: 0.008, line: 'bold' }).move(tx + 0.03, ty + 0.58, tz + 0.06); }), { zone: 'S' });
   // behind the screen: broad steps that go up into the light
   for (let i = 0; i < 6; i++) { const p = g.box(2.5 - i * 0.12, 0.30, 0.62, { kind: 'stone', color: i % 2 ? '#cfc7b4' : '#c2b9a6', bevel: 0.03 }).move(AT.screen[0] + 0.05 * Math.sin(i * 2), TOP - 0.24 + i * 0.24, AT.screen[2] - 2.2 - i * 0.56); g.sea(p, { zone: 'N' }); }
+  // a little plate where the poles meet, at the highest point of the garden's edge
+  const ply = land(AT.poles[0], AT.poles[2]) + 2.86; g.sea(g.group(() => { g.box(0.56, 0.60, 0.045, { kind: 'matte', color: '#5b3b2c' }).move(AT.poles[0], ply - 0.30, AT.poles[2] + 0.10); g.box(0.48, 0.52, 0.02, { kind: 'paper', color: '#fbf3de' }).move(AT.poles[0], ply - 0.26, AT.poles[2] + 0.125); }), { zone: 'E' });
   void s; void circle;
-  return { writer: wr.faces.front, plate: ps.faces.front, box: face(bo, BOX.yaw, 0, 0.06 + (BOX.h - 0.12) / 2, BOX.d / 2 + 0.045, BOX.w - 0.34, BOX.h - 0.16), lid: face(bo, BOX.yaw, 0, BOX.h, 0, BOX.w, BOX.d), board: face(bd, BOARD.yaw, 0, 0.62 + BOARD.h / 2, 0.13, BOARD.w - 0.16, BOARD.h - 0.14), old: old.faces.front, tag: face(P(tx + 0.03, ty, tz), 0, 0, 0.99, 0.10, 0.70, 0.76) };
+  return { pole: face(P(AT.poles[0], ply, AT.poles[2]), 0, 0, 0, 0.17, 0.48, 0.52), writer: wr.faces.front, plate: ps.faces.front, box: face(bo, BOX.yaw, 0, 0.06 + (BOX.h - 0.12) / 2, BOX.d / 2 + 0.045, BOX.w - 0.34, BOX.h - 0.16), lid: face(bo, BOX.yaw, 0, BOX.h, 0, BOX.w, BOX.d), board: face(bd, BOARD.yaw, 0, 0.62 + BOARD.h / 2, 0.13, BOARD.w - 0.16, BOARD.h - 0.14), old: old.faces.front, tag: face(P(tx + 0.03, ty, tz), 0, 0, 0.99, 0.10, 0.70, 0.76) };
 }
 
 /** Under the brow of the ledge, in winter. */

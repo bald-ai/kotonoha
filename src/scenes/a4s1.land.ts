@@ -78,7 +78,7 @@ export async function buildLand(ctx: SceneCtx, beds: Beds, mats: SeaMats, g: SGe
     const p = g.ico(1, 2, { kind: 'rock', color: form === 'crag' ? '#9a9386' : r.pick(['#a8a192', '#96918a', '#b3ab9a']) }).warp((q) => { const l = 1 + 0.16 * noise2(q[0] * 1.3 + e, q[2] * 1.3 + q[1]); q[0] *= l; q[1] *= l; q[2] *= l; cuts.forEach((c, i) => { const d = q[0] * c[0] + q[1] * c[1] + q[2] * c[2] - deep[i]; if (d > 0) { q[0] -= c[0] * d; q[1] -= c[1] * d; q[2] -= c[2] * d; } }); }).smooth(34).scale(R * r.range(1.05, 1.25), R * tall, R).rotY(r.range(-0.6, 0.6)).move(x, y + R * tall * 0.42, z).shade(0.55, 1);
     g.sea(p, {}); return p;
   };
-  for (const [x, z, R, f] of [[-7.8, -3.6, 0.62, 'crag'], [-8.75, 1.3, 0.34, 'boulder'], [-8.9, 4.0, 0.42, 'boulder'], [-9.9, 7.0, 0.45, 'boulder'], [-10.9, 9.2, 0.75, 'crag'], [-11.7, 10.0, 0.4, 'boulder'], [-6.2, 6.0, 0.42, 'boulder'], [-7.0, 8.4, 0.66, 'crag'], [-4.9, 5.35, 0.28, 'boulder'], [-2.9, 5.55, 0.32, 'boulder'], [2.3, 5.35, 0.36, 'boulder'], [3.2, 4.75, 0.3, 'boulder'], [4.9, 2.6, 0.36, 'boulder'], [5.35, -0.9, 0.42, 'boulder'], [5.0, -3.0, 0.7, 'crag'], [5.6, -3.7, 0.5, 'boulder'], [-0.4, -5.0, 0.55, 'crag'], [-3.35, -0.35, 0.34, 'boulder'], [-0.95, 0.75, 0.36, 'boulder'], [-1.6, 1.45, 0.26, 'boulder'], [13.9, 8.3, 0.7, 'crag'], [13.2, 9.1, 0.35, 'boulder'], [11.5, -3.6, 0.5, 'crag'], [-13.6, 2.9, 0.5, 'boulder'], [-13.7, 6.6, 0.36, 'boulder'], [-11.6, -2.9, 0.62, 'crag'], [-12.3, -2.5, 0.34, 'boulder']] as const) stone(x, z, R, f);
+  for (const [x, z, R, f] of [[-7.8, -3.6, 0.62, 'crag'], [-8.75, 1.3, 0.34, 'boulder'], [-8.9, 4.0, 0.42, 'boulder'], [-9.9, 7.0, 0.45, 'boulder'], [-10.9, 9.2, 0.75, 'crag'], [-11.7, 10.0, 0.4, 'boulder'], [-6.2, 6.0, 0.42, 'boulder'], [-7.0, 8.4, 0.66, 'crag'], [-4.9, 5.35, 0.28, 'boulder'], [-2.9, 5.55, 0.32, 'boulder'], [2.3, 5.35, 0.36, 'boulder'], [3.2, 4.75, 0.3, 'boulder'], [4.9, 2.6, 0.36, 'boulder'], [5.35, -0.9, 0.42, 'boulder'], [6.6, -3.75, 0.42, 'boulder'], [-0.4, -5.0, 0.55, 'crag'], [-3.35, -0.35, 0.34, 'boulder'], [-0.95, 0.75, 0.36, 'boulder'], [-1.6, 1.45, 0.26, 'boulder'], [13.9, 8.3, 0.7, 'crag'], [13.2, 9.1, 0.35, 'boulder'], [11.5, -3.6, 0.5, 'crag'], [-13.6, 2.9, 0.5, 'boulder'], [-13.7, 6.6, 0.36, 'boulder'], [-11.6, -2.9, 0.62, 'crag'], [-12.3, -2.5, 0.34, 'boulder']] as const) stone(x, z, R, f);
   for (const [x, z, R] of [[-2.0, -5.7, 0.35], [6.9, -5.6, 0.5], [7.7, -6.1, 0.3], [-6.8, -7.3, 0.55], [11.2, -5.2, 0.6]] as const) stone(x, z, R, 'boulder', LEDGE - 0.05);
   for (const [x, z, R] of [[-4.0, -10.0, 0.4], [6.6, -10.2, 0.5], [6.0, -9.5, 0.28]] as const) stone(x, z, R, 'boulder', TOP - 0.05);
   await ctx.breathe();
@@ -130,6 +130,12 @@ float iceInk(vec3 W, vec2 wob) {
   vec2 b = vec2(fract(p.x) * 1.04 - .02, p.y), dx = dFdx(p), dy = dFdy(p); vec4 g = textureGrad(tInk, inkUv(b, s), dx * uInkGrid.y * vec2(1., -1.), dy * uInkGrid.y * vec2(1., -1.));
   Ink k = readInk(g, max(length(dx), length(dy)) * .8, clamp(uIceT.z - float(i), 0., 1.), .5, 0.); return k.cover * uIceT.w;
 }
+// the pond before it has a season: bare paper and a few long lines from one breath each
+float longLines(vec3 W, float n) {
+  float a = 0., px = fwidth(W.z) * .75;
+  for (int i = 0; i < 7; i++) { float f = float(i), z0 = -3.55 + f * 1.62 + .30 * sin(f * 2.3), x0 = -8.2 + 7.4 * fract(f * .618 + .13), len = 2.2 + 3.4 * fract(f * .37 + .21), t = (W.x - x0) / len; if (t < 0. || t > 1.) continue; float d = abs(W.z - z0 - .16 * sin(W.x * .8 + f * 2.1 + uTime * .22) - (n - .5) * .25), w = (.016 + .030 * sin(t * 3.14)) ; a = max(a, smoothstep(w + px, w * .3, d) * smoothstep(0., .10, t) * smoothstep(1., .62, t) * (.62 + .38 * fract(f * .77))); }
+  return a;
+}
 float crack(vec2 p) { vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = fract(sin(vec2(dot(i + g, vec2(127.1, 311.7)), dot(i + g, vec2(269.5, 183.3)))) * 43758.5); float d = length(g + o - f); if (d < d1) { d2 = d1; d1 = d; } else d2 = min(d2, d); } return d2 - d1; }
 `;
 /** The pond: C.r = metres to the shore / 3.2. */
@@ -150,7 +156,7 @@ const POND_SURFACE = /* glsl */ `
     float q = W.z * 2.1 + (w1.g - .5) * 4.6, l = abs(fract(q) - .5) * 2., on = texture(uNoise, vec2(W.x * .085 + floor(q) * .37 - uTime * .006, floor(q) * .137)).g;
     float st = (1. - smoothstep(.10, .24, l)) * smoothstep(.50, .64, on + smoothstep(1.2, .2, dS) * .06); C = mix(C, lit, st * (sea == 3 ? .30 : .74) * (1. - .6 * far));
     float rimW = smoothstep(.20, .03, abs(dS - .16 - .05 * sin(uTime * 1.1 + W.x * 2. + W.z * 3.))) * smoothstep(.38, .55, w2.g); C = mix(C, lit, rimW * .85);
-    inkIt = (st * .55 + rimW * .4 + far * .30) * (sea > 3 ? 1. : .0);
+    if (sea > 3) { C = vec3(.985, .975, .95); inkIt = longLines(W, w1.g) * 1.05 + smoothstep(.10, .02, abs(dS - .07)) * .30 * smoothstep(.40, .60, w2.g) + smoothstep(-3.6, -5.0, W.z + (w1.g - .5) * 1.4) * .22; }
     if (sea == 3) { float skin = smoothstep(1.3, .1, dS + (w1.r - .5) * 1.7); C = mix(C, vec3(.62, .74, .88), skin * .75); }        // a thin skin at the edge: almost ice
     float txt = iceInk(W, w2.rg - .5); C = mix(C, vec3(.98, .99, .98), txt * .95);
   } else {

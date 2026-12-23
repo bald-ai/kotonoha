@@ -32,7 +32,7 @@ const P = (x: number, y: number, z: number): V3 => [x, y, z];
 export const foot = (q: Quarter): V3 => { const p = AT[q]; return [p[0], q === 'N' ? LEDGE : land(p[0], p[2]), p[2]]; };
 const plateAt = (q: Quarter): V3 => { const f = foot(q); return [f[0] + PLATE[0], f[1] + PLATE[1], f[2] + PLATE[2] + 0.075]; };
 /** She stands beside the plate, never in front of it. */
-const STAND: Readonly<Record<Quarter, V3>> = { S: [0.75, 0, 8.35], E: [9.75, 0, 5.75], W: [-11.35, 0, 7.4], N: [3.55, LEDGE, -5.45] };
+const STAND: Readonly<Record<Quarter, V3>> = { S: [0.75, 0, 8.35], E: [9.75, 0, 5.75], W: [-11.85, 0, 7.45], N: [3.55, LEDGE, -5.45] };
 const HOME: Readonly<Record<Quarter, PlaceId>> = { S: 'A', E: 'A', W: 'W', N: 'N' };
 const num = (s: Sign | ''): number => (s ? YEAR.indexOf(s) : NONE);
 
@@ -51,6 +51,7 @@ export interface Parts { sea: Seasons; mats: SeaMats; land: Land; faces: Faces; 
 export interface Ears { changed?(was: Garden, live: boolean, from: V3 | null): void; plate?(awake: boolean, live: boolean): void; sown?(ok: boolean, season: number): void; fruit?(at: 'grows' | 'snip' | 'plop' | 'bear' | 'eaten'): void; year?(): Promise<void> | void; /** she stands in front of the screen with the whole year behind her */ top?(): Promise<void> | void }
 
 type FruitAt = 'none' | 'tree' | 'moving' | 'bear' | 'gone';
+const PANELS = ['panel0', 'panel1', 'panel2', 'panel3'] as const;
 
 export class Play {
   readonly g: Stage;
@@ -101,6 +102,12 @@ export class Play {
     };
     this.plates = new Plates(w, QUARTERS.map(plateAt), p.sea.uniforms.uGap);
     this.text.box.set('中に\nたねが ある。'); this.text.tag.set('水');
+    this.panel = YEAR.map((s, i) => { const [r, c, b] = i === 3 ? [0.96, 0.95, 0.90] : SUMI; return w.g.add(s, { position: [0, 0, 0], size: 0.44, opacity: 0, style: 'paint', color: [r, c, b] }); }); this.paper = w.g; YEAR.forEach((_, i) => this.panelSign(i));
+    g.sign({ id: 'lid', text: '春', at: faces.lid.at, size: 0.5, drawn: false, touch: false, notice: 4 }); g.sign({ id: 'writer', text: '今は です。', at: faces.writer.at, size: 0.6, drawn: false, touch: false, notice: 9.5 });
+    g.sign({ id: 'pole', text: '高', at: faces.pole.at, size: 0.46, style: 'ink', color: '#1b191d', notice: 7 });
+    // the old stone at the gate: four lines from top to bottom, right to left. Somebody's handwriting
+    ['言葉は', '小さい葉。', '一つ、', 'また一つ。'].forEach((line, i) => { const f = faces.old, S = 0.168, n = [...line].length; g.sign({ id: `old${i}`, text: line, at: [f.at[0] + (1.5 - i) * 0.205, f.at[1] + 0.40 - (n * S) / 2, f.at[2] + 0.008 - (1.5 - i) * 0.010], size: S, yaw: 0.05, vertical: true, style: 'paint', color: '#efe3c4', touch: false, where: 'old', notice: 5 }); });
+    this.readable('old', [faces.old.at[0], faces.old.at[1] - 0.1, faces.old.at[2]], () => '言葉は 小さい 葉。一つ、また 一つ。', 0.62, () => { this.show('old', 7); });
     this.readable('box', faces.box.at, () => '中に たねが ある。', 0.8, () => this.openBox());
     this.readable('writer', faces.writer.at, () => this.text.writer.text, 1.6);
     this.readable('board', faces.board.at, () => this.text.board.text, 0.9);
@@ -147,9 +154,13 @@ export class Play {
     ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.at_ === 'T' && solved(this.s), use: () => this.leave() });
     ctx.onUpdate((dt) => this.update(dt));
     ctx.on('scene:enter', () => this.storey());
-    ctx.own({ dispose: () => { ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
+    ctx.own({ dispose: () => { this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
   }
   private readonly board: Mesh;
+  private readonly panel: number[];
+  private readonly paper: Writing['g'];
+  /** Each painting is signed with its season, in the upper corner where a painter writes. It moves with its panel. */
+  private panelSign(i: number): void { const m = this.p.panels[i], y = m.rotation.y, c = Math.cos(y), s = Math.sin(y), x = PANEL.w / 2 - 0.36, z = 0.095; this.paper.place(this.panel[i], [m.position.x + x * c + z * s, m.position.y + PANEL.h - 0.46, m.position.z + z * c - x * s], [0, Math.sin(y / 2), 0, Math.cos(y / 2)], 0.44); }
 
   // ───────────────────────────────────────── state
 
@@ -222,7 +233,7 @@ export class Play {
     // the pond
     const now = ice(s), old = ice(was); this.iceNav.on = now;
     if (live && now !== old) {
-      if (now) { audio.sfx('freeze'); c.after(0.7, () => audio.sfx('crack', { gain: 0.8 })); void this.p.land.ice.write('水が 氷に なる。', { seconds: 2.8, hold: 14 }); this.wrote('水が 氷に なる。', 'ice'); if (was.mark) return this.rest(was, live, from); c.after(1.6, () => g.confirm('氷', 'pond', { at: [AT.tag[0], 1.7, AT.tag[2]] })); }
+      if (now) { audio.sfx('freeze'); c.after(0.7, () => audio.sfx('crack', { gain: 0.8 })); if (!was.mark) this.g.saw('氷', 'tag'); void this.p.land.ice.write('水が 氷に なる。', { seconds: 2.8, hold: 14 }); this.wrote('水が 氷に なる。', 'ice'); if (was.mark) return this.rest(was, live, from); c.after(1.6, () => g.confirm('氷', 'pond', { at: [AT.tag[0], 1.7, AT.tag[2]] })); }
       else { audio.sfx('melt'); void this.p.land.ice.write('氷が 水に なる。', { seconds: 2.6, hold: 5 }); this.wrote('氷が 水に なる。', 'thaw'); }
     }
     if (!live && !now) this.p.land.ice.clear();
@@ -244,6 +255,7 @@ export class Play {
       const t = sentence(s.t), n = this.run;
       c.after(0.75, () => { if (n !== this.run) return; void this.text.writer.write(t, 0.5 + t.length * 0.16, () => audio.sfx('scrape', { gain: 0.25 })); this.wrote(t.replace('\n', ' '), `writer${this.ever.length}${present(s.t).length}`); });
       const fresh = present(s.t).filter((w) => !present(was.t).includes(w) && !this.g.knows(w));
+      for (const w of fresh) c.after(1.5, () => this.g.saw(w, 'screen'));
       for (const w of fresh) { const q = QUARTERS.find((k) => s.t[k] === w); if (q) c.after(1.9, () => this.g.confirm(w, 'tree', { at: [foot(q)[0], foot(q)[1] + 3.6, foot(q)[2]] })); }
       if (s.planted && E === '夏' && !this.g.is('board')) void this.tellBoard();
       if (!c.named(present(s.t)[0] ?? '') || fresh.length) for (const w of fresh) if (!c.named(w)) void c.name(w, from ?? c.player);
@@ -280,7 +292,7 @@ export class Play {
 
   private tree(q: Quarter): void {
     const at = plateAt(q), g = this.g, t: Target = {
-      id: `ring:${q}`, pos: new Vector3(at[0], at[1] + 0.35, at[2]), knot: () => [at[0] + HALF.w / 2 + HALF.gap * this.p.sea.uniforms.uGap.value[QUARTERS.indexOf(q)], at[1] + HALF.h * 0.42, at[2] + 0.05], size: 0.62, cord: 0, r: 0.95, stand: STAND[q] as unknown as V2, only: [...YEAR, '木', '人', '花'], purpose: 'set',
+      id: `ring:${q}`, pos: new Vector3(at[0], at[1] + 0.35, at[2]), foot: { pos: new Vector3(foot(q)[0], foot(q)[1] + 2.75, foot(q)[2]), r: 1.45 }, knot: () => [at[0] + HALF.w / 2 + HALF.gap * this.p.sea.uniforms.uGap.value[QUARTERS.indexOf(q)], at[1] + HALF.h * 0.42, at[2] + 0.05], size: 0.62, cord: 0, r: 0.95, stand: STAND[q] as unknown as V2, only: [...YEAR, '木', '人', '花'], purpose: 'set',
       active: () => this.opened && !this.ended && this.reach(HOME[q]), text: () => (this.s.t[q] ? FUSED[this.s.t[q] as Sign] : '木'), current: () => this.s.t[q] || null,
       take: (item, sheet) => this.hang(q, item, sheet), back: () => { void this.unhang(q); }, flutter: () => { void this.knock(q); },
     };
@@ -297,8 +309,9 @@ export class Play {
     const w = game.bag.glyph(item), g = this.g, at = plateAt(q);
     if (!YEAR.includes(w as Sign)) { await this.other(q, w, sheet); return; }
     if (this.s.t[q] === w) { await g.home(sheet); return; }
-    if (!(await this.arrive(...STAND[q]))) { await g.home(sheet); return; }
-    const old = this.s.t[q]; sheet.free(); audio.sfx('hang');
+    // It answers the moment the leaf is there. Only a change that could take the ice from under her waits until she stands at the tree.
+    if (this.place() !== HOME[q] && !(await this.arrive(...STAND[q]))) { await g.home(sheet); return; }
+    const old = this.s.t[q]; sheet.free(); audio.sfx('hang'); g.saw(FUSED[w as Sign], `tree.${q}`);
     if (old) { game.bag.lay(old, null); void g.home(g.sheets.add({ at: [at[0] + 0.2, at[1] + 0.3, at[2] + 0.06], glyph: old, size: 0.5 })); }
     game.bag.lay(w, `ring:${q}`);
     void this.plates.dress(q, w as Sign);
@@ -306,7 +319,7 @@ export class Play {
     await this.ctx.wait(0.7);
   }
   private async unhang(q: Quarter): Promise<void> {
-    const w = this.s.t[q], g = this.g, at = plateAt(q); if (!w || !(await this.arrive(...STAND[q])) || this.s.t[q] !== w) return;
+    const w = this.s.t[q], g = this.g, at = plateAt(q); if (!w || (this.place() !== HOME[q] && !(await this.arrive(...STAND[q]))) || this.s.t[q] !== w) return;
     game.bag.lay(w, null); void this.plates.bare(q); const f = foot(q); this.move({ do: 'take', from: q }, [f[0], f[1] + 1.4, f[2]], 0.15);
     await g.home(g.sheets.add({ at: [at[0] + 0.2, at[1] + 0.3, at[2] + 0.06], glyph: w, size: 0.5 }));
   }
@@ -469,9 +482,9 @@ export class Play {
 
   private floors(): void {
     const n = this.ctx.nav;
-    n.area([[-6.7, 11.6], [-6.45, 9.0], [-6.2, 8.0], [-5.75, 6.7], [-4.7, 5.6], [-3.3, 5.45], [-1.6, 5.7], [0.8, 5.8], [3.1, 5.2], [4.8, 3.4], [5.45, 1.1], [5.55, -1.4], [5.1, -3.3], [7.5, -3.7], [10, -3.2], [12, -2.7], [13.4, -2.0], [13.8, 6], [13.6, 11.6]], land);
+    n.area([[-6.45, 9.75], [-6.4, 9.0], [-6.2, 8.0], [-5.75, 6.7], [-4.7, 5.6], [-3.3, 5.45], [-1.6, 5.7], [0.8, 5.8], [3.1, 5.2], [4.8, 3.4], [5.45, 1.1], [5.55, -1.4], [5.1, -3.3], [7.5, -3.7], [10, -3.2], [12, -2.7], [13.4, -2.0], [13.7, 5], [13.6, 9.75]], land);
     n.area(Array.from({ length: 14 }, (_, i): V2 => { const a = (i / 14) * Math.PI * 2; return [AT.islet[0] + Math.cos(a) * 1.55, AT.islet[2] + Math.sin(a) * 1.12]; }), land);
-    n.area([[-9.0, -2.4], [-8.95, 1.4], [-9.2, 3.9], [-9.95, 6.0], [-10.75, 9.6], [-14.0, 10.2], [-14.0, -1.4], [-12.8, -2.5], [-11.0, -2.85], [-10.7, -3.1], [-9.2, -3.1]], land);
+    n.area([[-9.0, -2.4], [-8.95, 1.4], [-9.2, 3.9], [-9.95, 6.0], [-10.7, 9.4], [-13.2, 9.4], [-13.6, 6], [-14.0, -1.4], [-12.8, -2.5], [-11.0, -2.85], [-10.7, -3.1], [-9.2, -3.1]], land);
     n.area([[-7.75, -7.2], [-7.7, -5.55], [-4, -5.7], [0, -5.8], [4, -5.45], [8, -4.95], [11, -4.4], [13.4, -3.8], [13.4, -7.4], [8.2, -8.9], [6.6, -7.7], [4.2, -7.5], [2.6, -7.9], [0.8, -7.65], [-1.2, -8.1], [-3.2, -8.0], [-4.8, -9.0], [-6.5, -8.6]], LEDGE);
     n.area([[-3.4, -9.95], [-3.2, -9.35], [0.8, -8.95], [4.6, -8.9], [6.2, -9.3], [6.2, -9.95]], TOP);
     const f = this.p.faces;
@@ -494,6 +507,7 @@ export class Play {
     await up(s === 2 ? 1.35 : 0.8, s === 2 ? 1.3 : 0.9); audio.sfx(s === 2 ? 'leaves' : 'glass'); await c.wait(0.25);
     await c.tween(s === 2 ? 0.45 : 0.8, (k) => { p.pos.y = lerp(y + (s === 2 ? 1.35 : 0.8), y, s === 2 ? k * k : k); }, ease.linear); p.pos.y = y; p.gait = 0; audio.sfx('land', { on: s === 2 ? 'leaves' : 'snow' }); void p.play(s === 2 ? 'surprise' : 'shiver'); this.g.fox.look(p); await c.wait(0.9);
   }
+  private readonly ink = [0, 0, 0, 0];
   private skyWait = 0;
   private floor = 0;
   private view = 'main';
@@ -501,15 +515,24 @@ export class Play {
   private lookT = 0;
   /** Something is being shown: the camera stays where it is until this moment. */
   hold = 0;
+  private wayOut: (() => void) | null = null;
+  /** She has had enough of this close view: not again until she has been somewhere else. */
+  private enough = '';
+  /** A close view begins, or the wide picture comes back. */
+  private look(view: string, glide: number): void {
+    this.view = view; this.wayOut?.(); this.wayOut = null; void this.ctx.cam.play(view, glide);
+    if (view !== 'main' && view !== 'all' && view !== 'roll') this.wayOut = game.closeUp(() => { this.enough = view; this.hold = 0; this.lookT = 1; });
+  }
   /** A closer look where there is something small to see. */
   private camera(dt: number, x: number, y: number, z: number): void {
     const c = this.ctx, s = this.s, T = y > TOP - 1; if (c.cam.target !== c.player || c.time < this.hold) return;
-    const want = T ? (solved(s) ? this.view : 'main') : !s.got && Math.hypot(x - AT.plate[0], z - AT.plate[2]) < 3.4 ? 'plate' : x > 4.4 && x < 10.6 && z < 3.9 && z > -4 && y < 2 && s.got.includes('春') && s.fruit === 'tree' ? 'bed' : 'main';
-    if (want === this.view) { this.lookT = 0; return; }
-    this.lookT += dt; if (this.lookT > 0.35 && !c.cam.moving) { this.lookT = 0; this.view = want; void c.cam.play(want, 1.7); }
+    const want = T ? (solved(s) ? 'top' : 'main') : !s.got && Math.hypot(x - AT.plate[0], z - AT.plate[2]) < 3.4 ? 'plate' : x > 4.4 && x < 10.6 && z < 3.9 && z > -4 && y < 2 && s.got.includes('春') && s.fruit === 'tree' ? 'bed' : 'main';
+    if (want !== this.enough) this.enough = ''; const go = want === this.enough ? 'main' : want;
+    if (go === this.view) { this.lookT = 0; return; }
+    this.lookT += dt; if (this.lookT > 0.35 && !c.cam.moving) { this.lookT = 0; this.look(go, 1.7); }
   }
   /** Shows something for a while, then goes back by itself. */
-  show(shot: string, seconds: number, glide = 1.4): void { this.hold = this.ctx.time + seconds; this.view = shot; void this.ctx.cam.play(shot, glide); }
+  show(shot: string, seconds: number, glide = 1.4): void { this.hold = this.ctx.time + seconds; this.look(shot, glide); }
   private update(dt: number): void {
     if (!this.opened) return;
     const c = this.ctx, p = c.player, x = p.pos.x, y = p.pos.y, z = p.pos.z; this.at_ = this.place();
@@ -519,8 +542,9 @@ export class Play {
     if (this.crystalAt === 'rest') { const m = this.crystal, k = 1 + 0.10 * Math.sin(c.time * 2.4); m.scale.setScalar(k); m.rotation.z = 0.3 + c.time * 0.35; }
     const f = y > TOP - 1 ? TOP : y > 1.7 && z < -4 ? LEDGE : 0; if (f !== this.floor && Math.abs(y - f) < 0.2) { this.floor = f; this.g.mark('floor', f); }
     this.camera(dt, x, y, z);
+    for (let i = 0; i < 4; i++) { const m = this.p.panels[i].position, t = this.p.sea.at(PANELS[i], m.x, m.y + 1.5, m.z), a = t === 0 ? 1 : t === 1 ? 0.3 : 0; if (this.ink[i] !== a) { const d = a - this.ink[i]; this.ink[i] = Math.abs(d) < 0.02 ? a : this.ink[i] + d * Math.min(1, dt * 3); this.paper.setOpacity(this.panel[i], this.ink[i]); } }
     if (this.folded && z < AT.screen[2] - 0.9 && y > TOP - 1 && !this.ended) void this.leave();
-    if (y > TOP - 0.3 && !this.up && !p.walking && solved(this.s) && !this.ended) { this.up = true; this.view = 'top'; void this.ears.top?.(); }
+    if (y > TOP - 0.3 && !this.up && !p.walking && solved(this.s) && !this.ended) { this.up = true; void this.ears.top?.(); }
     // the sky belongs to the quarter she stands in
     const q = quarterOf(x, y, z);
     if (q !== this.under) { this.skyWait += dt; if (this.skyWait > 0.5) { this.skyWait = 0; const a = seasonsOf(this.s.t); const other = a[q] !== a[this.under]; this.under = q; if (other && !solved(this.s)) { this.p.sea.run([x, y + 3, -12], { sky: num(a[q]) }); this.weather(2.4); } else if (other) this.weather(2.4); } } else this.skyWait = 0;
@@ -545,7 +569,7 @@ export class Play {
   async unfold(): Promise<void> {
     if (this.folded) return; this.folded = true; const c = this.ctx; this.beyond.on = true; this.g.goal('The screen is open.'); audio.sfx('creak'); audio.sfx('open');
     // two and two: each pair closes like a book and moves to its side
-    await c.tween(2.2, (k) => { this.p.panels.forEach((m, i) => { const a = panelAt(i), side = i < 2 ? 1 : -1, inner = i === 1 || i === 2, t = ease.inOut(k), turn = (i % 2 ? 1 : -1) * lerp(PANEL.turn, 1.36, t), edge = AT.screen[0] + side * (PANEL.w * 2 * Math.cos(PANEL.turn) + 0.15), w = (PANEL.w / 2) * Math.cos(turn); m.rotation.y = turn; m.position.set(lerp(a.at[0], edge - side * w * (inner ? 3 : 1), t), a.at[1], a.at[2]); }); }, ease.linear);
+    await c.tween(2.2, (k) => { this.p.panels.forEach((m, i) => { const a = panelAt(i), side = i < 2 ? 1 : -1, inner = i === 1 || i === 2, t = ease.inOut(k), turn = (i % 2 ? 1 : -1) * lerp(PANEL.turn, 1.36, t), edge = AT.screen[0] + side * (PANEL.w * 2 * Math.cos(PANEL.turn) + 0.15), w = (PANEL.w / 2) * Math.cos(turn); m.rotation.y = turn; m.position.set(lerp(a.at[0], edge - side * w * (inner ? 3 : 1), t), a.at[1], a.at[2]); this.panelSign(i); }); }, ease.linear);
   }
   get over(): boolean { return this.ended; }
 

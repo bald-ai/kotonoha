@@ -83,7 +83,7 @@ vec4 skyAt(int s, vec2 p) {
     S.rgb *= .95 + r * .13 + (pp.b - .5) * .10; S.rgb = mix(S.rgb, S.rgb * vec3(.80, .64, .46), seam * .55); S.rgb += smoothstep(.62, .80, pp.r) * .05;
   }
   if (s == 0) disc(S, p, vec2(.545, .815), .060, vec3(1., .985, .95), vec3(1., .93, .84), .55, vec3(1., .97, .92));
-  if (s == 2) disc(S, p, vec2(.500, .775), .098, vec3(.98, .47, .18), vec3(.86, .19, .10), .55, vec3(1., .80, .44));
+  if (s == 2) disc(S, p, vec2(.500, .775), .098, vec3(1., .60, .24), vec3(.94, .36, .12), .55, vec3(1., .82, .46));
   if (s == 3) {
     for (int i = 0; i < 2; i++) { float k = i == 0 ? 44. : 23.; vec2 q = p * k, c = floor(q), f = fract(q) - .5; float r = h1(c + float(i) * 17.), r2 = h1(c + 31.), r3 = h1(c + 57.); vec2 o = (vec2(r2, r3) - .5) * .7, d = abs(f - o); float sz = (.045 + .04 * r2); S.rgb += step(.90, r) * smoothstep(.30, .62, Y) * smoothstep(sz * 1.5, sz * .5, max(d.x, d.y) + min(d.x, d.y) * .5) * vec3(.85, .88, .80) * (.65 + .35 * sin(uTime * (1. + r2 * 2.) + r * 60.)); }
     disc(S, p, vec2(.520, .845), .052, vec3(1., .985, .92), vec3(.98, .96, .88), .42, vec3(.62, .72, .90));
