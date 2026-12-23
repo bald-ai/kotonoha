@@ -318,7 +318,7 @@ const neru: Act = async (s, p) => {
   if (!all.length) { s.crowd('yawn', 1); await s.wait(3); return; }
   for (const c of all) s.wake(c);
   if (all.length > 1) await Promise.all(all.map((c, i) => s.walk(c, i ? 0.75 + (i - 1) * 1.5 : -0.75, { speed: 1.1 })));
-  for (const c of all) { c.jaw = 0.8; c.sq = 0.1; c.eye = 0.4; s.sfx('breath', { at: c }); } await s.wait(0.42);
+  for (const c of all) { c.jaw = 0.8; c.sq = 0.1; c.eye = 0.4; s.sfx('breathe', { at: c }); } await s.wait(0.42);
   const night = s.out.night?.() ?? true, snow = s.out.snow?.() ?? false;
   const can = all.map((c) => { const h = trait(s, c).sleeps; return h === 'snow' ? snow : h === 'night' ? night : !night; });
   for (const c of all) { c.jaw = 0; c.sq = -0.26; c.asleep = true; c.lean = 0.05; s.sfx('pof', { at: c, gain: 0.3 }); }
@@ -409,7 +409,7 @@ export const ACTS: Readonly<Record<string, Act>> = { taberu, miru, oikakeru, age
 /** The engine has named the problem, the stage shows it. `who` = the word that is stuck, if it is somebody. */
 export const SHRUGS: Readonly<Record<string, (s: Show, who: Cut | null) => Promise<void>>> = {
   async empty(s) { s.crowd('lean'); await s.wait(1.2); },
-  async 'no-action'(s) { for (const c of s.cuts.values()) if (c.visible) { c.eye = 1.3; c.puff = 0.5; c.sq = 0.08; } s.crowd('hush'); await s.wait(1.6); for (const c of s.cuts.values()) if (c.visible) { c.puff = 0; c.sq = 0; c.eye = 1; } s.sfx('breath'); s.crowd('what'); await s.wait(0.6); },
+  async 'no-action'(s) { for (const c of s.cuts.values()) if (c.visible) { c.eye = 1.3; c.puff = 0.5; c.sq = 0.08; } s.crowd('hush'); await s.wait(1.6); for (const c of s.cuts.values()) if (c.visible) { c.puff = 0; c.sq = 0; c.eye = 1; } s.sfx('breathe'); s.crowd('what'); await s.wait(0.6); },
   async jobless(s, who) { if (who) { s.wake(who); who.look(-0.6, 0); await s.wait(0.4); who.look(0.6, 0); await s.wait(0.4); who.look(0, -1); who.lean = 0.08; who.eye = 0.6; } s.crowd('lean'); await s.wait(1.1); },
   async twice(s) { const l = [...s.cuts.values()].filter((c) => c.visible).slice(0, 2); for (const c of l) s.wake(c); if (l.length === 2) { await Promise.all(l.map((c, i) => s.walk(c, i ? 0.55 : -0.55, { speed: 1.5 }))); l[0].faceTo(9); l[1].faceTo(-9); s.sfx('thud', { gain: 0.6, pitch: 6 }); for (const c of l) { c.knock(-1); c.eye = 0.2; } s.emote('star', l[0], { n: 3 }); s.crowd('laugh', 0.7); } await s.wait(1.2); },
   async 'no-room'(s, who) { if (who) { s.wake(who); s.wardrobe.give(who, 'napkin'); who.look(1, 0); } await s.wait(0.9); s.crowd('what'); await s.wait(0.9); },

@@ -32,7 +32,7 @@ function cloud(g: Geo, x: number, y: number, z: number, s: number, flip: 1 | -1,
   const p: V2[] = curve([[-0.5, -0.12, 0], [-0.42, 0.10, 0], [-0.22, 0.06, 0], [-0.14, 0.24, 0], [0.08, 0.26, 0], [0.18, 0.08, 0], [0.42, 0.12, 0], [0.55, -0.08, 0], [0.2, -0.14, 0]], 26, true).map((q) => [q[0] * s * flip, q[1] * s] as const);
   g.plate(p, 0.04, { color: GOLD, kind: 'gold', joint, line: 'thin' }).move(x, y, z);
 }
-export interface Box { puppet: Puppet; mesh: Mesh; /** 0 = a cupboard on two thin legs … 1 = a theatre */ unfold(k: number): void; dance(b: number, k: number): void; curtain: { open: { value: number }; mesh: Mesh }; screen: Screen }
+export interface Box { puppet: Puppet; mesh: Mesh; /** 0 = a cupboard on two thin legs … 1 = a theatre */ unfold(k: number): void; dance(b: number, k: number): void; curtain: { open: { value: number }; mesh: Mesh }; screen: Screen; /** How bright the lit paper of the house is, 0..1. */ house: { value: number } }
 
 export function buildBox(ctx: SceneCtx, word: number): Box {
   const g = new Geo(21), r = rng(4);
@@ -97,7 +97,8 @@ export function buildBox(ctx: SceneCtx, word: number): Box {
     g.box(10.9, 0.1, 0.56, { color: WOOD, joint: J.rail, bevel: 0.025 }).move(0, 0.02, 0.62);
   });
   void r; void circle;
-  const p = new Puppet(RIG, g.bake());
+  const house = { value: 1 };
+  const p = new Puppet(RIG, g.bake(), { head: 'uniform float uHouse;', uniforms: { uHouse: house }, frag: 'if (kind == 3) { lum *= uHouse; C *= mix(vec3(.20, .24, .40), vec3(1.), mix(1., uHouse, uNight.x)); }' });
   ctx.scene.add(p.mesh); p.mesh.frustumCulled = false; ctx.castStill.add(p.shadow); ctx.own(p);
   const at = { x: 0, y: 0, z: 0 };
   const screen = new Screen(ctx, word);
@@ -109,7 +110,7 @@ export function buildBox(ctx: SceneCtx, word: number): Box {
       wp.x = mix(-4.8, -7.45, k) + u * 9.6 * mix(1., .35, k); wp.z += sin(a) * mix(.035, .09, k) + sin(u * 11. + uTime * 1.3) * .02 * (1. - k); n = normalize(vec3(-cos(a) * mix(.3, .9, k), 0., 1.)); }` }))) });
   const J1 = p.j as Record<string, import('../../core/puppet').Joint>;
   const box: Box = {
-    puppet: p, mesh: p.mesh, screen, curtain: { open, mesh: curtain },
+    puppet: p, mesh: p.mesh, screen, house, curtain: { open, mesh: curtain },
     unfold(k) {
       const e = (a: number, b: number) => { const t = Math.max(0, Math.min(1, (k - a) / (b - a))); return t >= 1 ? 1 : t <= 0 ? 0 : 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; };
       const wide = 0.24 + 0.36 * e(0.02, 0.16) + 0.40 * e(0.18, 0.34), wing = e(0.36, 0.56), lid = e(0.56, 0.74), gab = e(0.72, 0.86), rail = e(0.86, 1);

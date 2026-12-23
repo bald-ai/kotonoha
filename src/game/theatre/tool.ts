@@ -6,4 +6,5 @@ export * from './show';
 export * from './plan';
 export * from './acts';
 export * from './extras';
+export * from './scenery';
 export { play, theatreTiles, THEATRE_TILES } from '../../lang/theatre';

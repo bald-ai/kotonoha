@@ -20,5 +20,9 @@ const FRAG = /* glsl */ `
     vec3 got = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.) + lanterns(W, N);
     float own = kind == 4 || kind == 22 ? 1. + .5 * nt : kind == 5 ? 1. + .6 * nt : 1.;                    // what the look adds to paper and cloth at night
     C *= mix(vec3(1. + pool * .12), want / max(got, vec3(.02)), nt) / own; tone *= 1. - .62 * nt; }`;
+/** All lamps of the house, 0..1; what stays is a little blue. */
+export function dim(k: number): void { STAGE.uStage.value.set(0.86 * k + 0.115 * (1 - k), 0.80 * k + 0.150 * (1 - k), 0.70 * k + 0.270 * (1 - k)); }
+/** One warm pool on the floor: where, how wide, how strong. */
+export function pool(x: number, wide: number, k: number): void { STAGE.uLamp.value.x = x; STAGE.uLamp.value.y = wide; STAGE.uFoot.value.w = k; }
 /** For paper that stands on the stage. `frag` runs before the light, `surface` before the washes. */
 export const stageLit = (o: WorldMaterialOptions = {}): WorldMaterialOptions => ({ ...o, head: HEAD + (o.head ?? ''), frag: (o.frag ?? '') + FRAG, uniforms: { ...o.uniforms, ...STAGE } });

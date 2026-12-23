@@ -129,12 +129,12 @@ export class Wardrobe {
 
 // ───────────────────────────────────────────────────────────────── things in the air
 const heart = smooth([[0, 0.10], [-0.07, 0.17], [-0.16, 0.13], [-0.16, 0.0], [0, -0.17, 1], [0.16, 0.0], [0.16, 0.13], [0.07, 0.17]], 0.05), cloud = smooth([[-0.24, -0.08], [-0.28, 0.06], [-0.14, 0.18], [0.02, 0.22], [0.18, 0.18], [0.28, 0.04], [0.22, -0.10], [0.04, -0.16], [-0.12, -0.15]], 0.05), drop = smooth([[0, 0.14, 1], [-0.07, 0.0], [0, -0.09], [0.07, 0.0]], 0.05), note = [...oval(-0.05, -0.12, 0.075, 0.055, 0.4, 10)], star = burst(0, 0, 0.06, 0.15, 5, 0.31);
-export type Emote = 'puff' | 'heart' | 'drop' | 'note' | 'star' | 'crumb' | 'dash' | 'bubble';
+export type Emote = 'puff' | 'heart' | 'drop' | 'note' | 'star' | 'crumb' | 'leaf' | 'bubble';
 const LOOK: Record<Emote, { n: number; p: V2[]; c: string; deco?: Piece['deco'] }> = {
   puff: { n: 6, p: cloud, c: C.white, deco: [{ p: arc(-0.02, 0.02, 0.13, 200, 330, 0.02), c: '#cfc6b2' }] },
   heart: { n: 4, p: heart, c: C.peony, deco: [{ p: oval(-0.07, 0.08, 0.03, 0.02, 0.5), c: C.white }] },
   drop: { n: 4, p: drop, c: C.bluePale }, note: { n: 3, p: note, c: C.ink, deco: [{ p: [[0.012, -0.10], [0.032, -0.10], [0.032, 0.16], [0.012, 0.16]], c: C.ink }, { p: smooth([[0.02, 0.16], [0.14, 0.08], [0.12, -0.02, 1], [0.08, 0.05], [0.02, 0.08]], 0.05), c: C.ink }] },
-  star: { n: 3, p: star, c: C.gold }, crumb: { n: 2, p: oval(0, 0, 0.05, 0.04, 0.3, 7), c: C.cream }, dash: { n: 0, p: [], c: '' }, bubble: { n: 1, p: oval(0, 0, 0.16, 0.16, 0, 18), c: '#cfe3ee', deco: [{ p: oval(-0.05, 0.06, 0.04, 0.025, 0.5), c: C.white }] },
+  star: { n: 3, p: star, c: C.gold }, crumb: { n: 2, p: oval(0, 0, 0.05, 0.04, 0.3, 7), c: C.cream }, leaf: { n: 1, p: smooth([[-0.20, 0], [-0.08, 0.10], [0.10, 0.09], [0.24, 0, 1], [0.10, -0.08], [-0.08, -0.09]], 0.06), c: C.maple, deco: [{ p: brush([[-0.26, 0.0], [0, 0.01], [0.20, 0.0]], 0.02), c: C.brown }] }, bubble: { n: 1, p: oval(0, 0, 0.16, 0.16, 0, 18), c: '#cfe3ee', deco: [{ p: oval(-0.05, 0.06, 0.04, 0.025, 0.5), c: C.white }] },
 };
 const EMOTES: CutDef = { id: 'emotes', w: 1, h: 1, mass: 0, gait: 'float', speed: 1, stride: 1, spots: {}, pieces: (Object.keys(LOOK) as Emote[]).flatMap((e) => Array.from({ length: LOOK[e].n }, (_, i): Piece => ({ id: `${e}${i}`, z: 0, p: LOOK[e].p, c: LOOK[e].c, ...(LOOK[e].deco ? { deco: LOOK[e].deco } : {}) }))) };
 interface Mote { j: Joint; on: boolean; t: number; d: number; x: number; y: number; z: number; vx: number; vy: number; g: number; s: number; r: number; vr: number; kind: Emote }

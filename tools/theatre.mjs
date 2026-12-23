@@ -2,6 +2,7 @@
 // The paper theatre without a browser.
 //   node tools/theatre.mjs sheet [ids] [--t 0.4] [--awake] [--jaw 1] [--out f.png]     every puppet, as drawn
 //   node tools/theatre.mjs strip "neko ga sakana o taberu" [--n 12] [--px 60]          film strip of a play (several plays: separate with ;)
+//   node tools/theatre.mjs set 木,林,森,夜+山 [--px 34 --cols 4]                      what the picture cards unfold
 //   node tools/theatre.mjs sim [--full]                                                 plays every sentence and checks it
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -55,6 +56,19 @@ if (cmd === 'strip') {
     console.log(`${first.t.toFixed(1)} s  ${first.r.text}  ${first.r.english}  ${first.log.join(' ')}`);
   }
   await render(svg, Math.round(cols * W * px), Math.round(y0), path.resolve(o.out ?? 'shots/strip.png'));
+}
+if (cmd === 'set') {
+  const list = (o._[1] ?? T.PICTURED.join(',')).split(','), px = Number(o.px ?? 34), W = 9.6, H = 4.6, cols = Number(o.cols ?? 4), rows = Math.ceil(list.length / cols); let svg = '';
+  const SKYS = { 夜: ['#1a2a5c', '#4d669e'], 朝: ['#f0b89e', '#ffd99e'], 雨: ['#8c9fb3', '#ccd4d1'], 雪: ['#b3c7e0', '#f2f5fa'] };
+  list.forEach((name, i) => {
+    const cards = name.split('+'), set = new T.Scenery(undefined, () => {}), x0 = (i % cols + 0.5) * W * px, y0 = (Math.floor(i / cols) + 1) * H * px - 0.2 * px, sky = SKYS[cards.find((c) => SKYS[c])] ?? ['#9ec7db', '#fbe6b8'];
+    set.show(cards, true); for (let k = 0; k < 20; k++) set.update(1 / 30);
+    const cat = new T.Cut(T.CAST.neko); cat.show(); cat.set(-1.4, 0, -0.55); cat.snap(); for (let k = 0; k < 10; k++) cat.update(1 / 30); const l = [set.sky, set.land, cat];
+    if (cards.includes('人') || cards.includes('休')) { set.man.show(); set.man.set(1.2, 0, -1.2); set.man.snap(); set.man.update(1 / 30); l.push(set.man); }
+    svg += `<defs><linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient><clipPath id="c${i}"><rect x="${x0 - 4.7 * px}" y="${y0 - 4.23 * px}" width="${9.4 * px}" height="${4.28 * px}"/></clipPath></defs><rect x="${x0 - 4.7 * px}" y="${y0 - 4.23 * px}" width="${9.4 * px}" height="${4.23 * px}" fill="url(#g${i})"/><g clip-path="url(#c${i})">${T.drawCuts(l, px, (x) => x0 + x * px, (y) => y0 - y * px)}</g>`;
+    svg += `<text x="${x0}" y="${y0 + 0.15 * px}" font-size="${0.3 * px}" text-anchor="middle" font-family="sans-serif" fill="#fff">${name}</text>`;
+  });
+  await render(svg, Math.round(cols * W * px), Math.round(rows * H * px), path.resolve(o.out ?? 'shots/set.png'));
 }
 export { T, run };
 

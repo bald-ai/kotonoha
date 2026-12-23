@@ -47,7 +47,7 @@ function sign(id: string, cy: number): NonNullable<Piece['deco']> {
 
 interface Plate { id: string; shape: Shape; j: Joint; sheet: Puppet; pos: Vector3; to: Vector3; a: number; va: number; glyphs: number[]; kana: string; size: number; hook: number; ledge: number; shown: boolean; k: number; item: Interactable; locked: boolean; moved: boolean; lift: number }
 interface Hook { x: number; shape: Shape; pos: Vector3; item: Interactable }
-const Z = 0.80, HOOK_Y = 1.50, LEDGE_Y = 0.76, q = new Quaternion(), AX = new Vector3(0, 0, 1), o = new Vector3(), d = new Vector3(), ZERO = { x: 0, y: 0, z: 0 }, XYZ: [number, number, number] = [0, 0, 0], QQ: [number, number, number, number] = [0, 0, 0, 1];
+const Z = 0.80, HOOK_Y = 1.52, LEDGE_Y = 0.85, q = new Quaternion(), AX = new Vector3(0, 0, 1), o = new Vector3(), d = new Vector3(), ZERO = { x: 0, y: 0, z: 0 }, XYZ: [number, number, number] = [0, 0, 0], QQ: [number, number, number, number] = [0, 0, 0, 1];
 
 /** Where the hooks are: five, or seven in the free show. */
 export const HOOKS5: readonly { x: number; shape: Shape }[] = [{ x: -4.2, shape: 'word' }, { x: -2.82, shape: 'tag' }, { x: -0.75, shape: 'word' }, { x: 0.63, shape: 'tag' }, { x: 3.2, shape: 'act' }];
@@ -104,7 +104,7 @@ export class Rail {
   // ───────────────────────── what hangs where
   /** Puts everything in its place. Plates that were not there come up from below. */
   set(row: readonly (string | null)[], ledge: readonly string[] = [], o2: { locked?: readonly string[]; now?: boolean } = {}): void {
-    this.held = null; this.layout(row.length > 5 ? 7 : 5);
+    this.held = null; this.layout(row.length > 5 || row.length === 4 ? 7 : 5); // four tiles: the row that waits for the frogs
     this.row = this.hooks.map((_, i) => row[i] ?? null);
     for (const p of this.plates.values()) { p.hook = this.row.indexOf(p.id); p.ledge = ledge.indexOf(p.id); const on = p.hook >= 0 || p.ledge >= 0; if (on && !p.shown) { this.goal(p); p.pos.copy(p.to); p.pos.y -= 0.5; p.k = 0; } p.shown = on; p.locked = o2.locked?.includes(p.id) ?? false; }
     this.spread();
