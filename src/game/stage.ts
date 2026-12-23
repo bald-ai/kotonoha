@@ -336,6 +336,7 @@ export class Stage {
     game.ui.dismiss(); game.hold(null);
     store.add('brushed');
     const alone = game.prefs.brush === 'skip'; // "Leave it to the fox": the brush writes by itself
+    ink.pad.free = game.prefs.brush === 'free';
     try {
       await ink.write(char, { ...rest, color: rest.color ?? game.tint(char), hooks: { ...rest.hooks, ready: () => { if (alone) ink.pad.hold(true); rest.hooks?.ready?.(); }, settle: (i, last) => { rest.hooks?.settle?.(i, last); stroke?.(i, last); } } });
     } finally { if (alone) ink.pad.hold(false); }

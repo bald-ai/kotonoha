@@ -57,6 +57,7 @@ const LEN = SAMPLES * STRIDE;
 const MAX = 34;            // strokes
 const ARRIVE = 1.25, FINISH = 1.25, LEAVE = 1.25, SETTLE = 0.34;
 const KEEP = 0.24;         // how much of her own line stays
+const PONDER = 9;          // seconds without a stroke until the guide comes back, when she writes from memory
 
 const enum Phase { Off, Arrive, Write, Finish, Hold, Leave }
 const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -75,6 +76,8 @@ void main() { float a = uScrim.w * (0.70 + 0.62 * smoothstep(0.35, 1.45, length(
 export class WritePad {
   hooks: PadHooks;
   reducedMotion: boolean;
+  /** Written from memory: no guide on the paper, and the resting brush does not show the way. The guide of a stroke comes back after a miss on it, or when the brush has rested for a while. */
+  free = false;
   private readonly gpu: InkGpu;
   private readonly scene = new Group();
   private readonly camera = new PerspectiveCamera(30, 1, 0.1, 60);
@@ -110,6 +113,8 @@ export class WritePad {
   private wild = -1;       // time since a stroke went wrong
   private patience = 1;
   private misses = 0;
+  /** With `free`: the stroke whose guide has come back. */
+  private shownFor = -1;
   private helped = false; private skipped = false;
 
   private weight = 1;
@@ -182,7 +187,7 @@ export class WritePad {
     this.measure(); this.allocate();
     this.options = options; this.char = char;
     const def = glyph(char), ideal = this.ideal = shapeGlyph(def, { seed: (char.codePointAt(0)! % 89) + 3, thirst: 0.5 });
-    this.count = Math.min(MAX, ideal.strokes); this.current = 0; this.patience = 1; this.misses = 0; this.helped = this.skipped = false;
+    this.count = Math.min(MAX, ideal.strokes); this.current = 0; this.patience = 1; this.misses = 0; this.shownFor = -1; this.helped = this.skipped = false;
     this.live.data.fill(0); this.live.seed = this.lost.seed = ideal.seed; this.settleT.fill(-1); this.wild = -1; this.pen.n = 0; this.drawing = false; this.front = 0;
     this.clock = 0; this.total = 0; this.idle = 0; this.hint = 0; this.auto = 0; this.holding = false; this.rush = false; this.gap = 0; this.shown = 0; this.lift = 1; this.press = 0;
     this.painter.paint(ideal, this.guide!, null, { pad: PAD });
@@ -231,7 +236,7 @@ export class WritePad {
     if (this.listening && this.dom.style.cursor !== 'none') this.dom.style.cursor = 'none'; // a world that stays alive behind may set it
     if (this.gold.update(dt)) this.dirty = true;
 
-    const g = u.uGuide.value, wantGuide = this.phase === Phase.Write || (this.phase === Phase.Arrive && this.t > ARRIVE * 0.72) ? 1 : 0;
+    const g = u.uGuide.value, wantGuide = this.showing && (this.phase === Phase.Write || (this.phase === Phase.Arrive && this.t > ARRIVE * 0.72)) ? 1 : 0;
     if (g.w !== wantGuide) { g.w = wantGuide > g.w ? Math.min(1, g.w + dt * 4) : Math.max(0, g.w - dt * 5); this.dirty = true; }
     const dim = (this.options.scrim ?? 0.44) * (this.phase === Phase.Leave ? 1 - smooth(0.1, 0.75, this.t / this.leaveTime()) : this.phase === Phase.Arrive ? smooth(0, 0.8, this.t / ARRIVE) : 1);
     if (this.scrimU.value.w !== dim) { this.scrimU.value.w = dim; this.dirty = true; }
@@ -323,6 +328,9 @@ export class WritePad {
 
   // -------------------------------------------------------------------------------------------- writing
 
+  /** Is the guide on the paper? */
+  private get showing(): boolean { return !this.free || this.shownFor === this.current; }
+
   private write1(dt: number): void {
     const ideal = this.ideal!, u = this.sheet!.u, k = this.current;
     if (k >= this.count) { // everything written: wait until the last stroke has settled
@@ -331,13 +339,14 @@ export class WritePad {
     }
     // Hint: the stroke to write is tinted, a brighter spot runs along it while nothing happens.
     const g = u.uGuide.value, t0 = ideal.times[k * 2] / ideal.duration, t1 = ideal.times[k * 2 + 1] / ideal.duration;
-    if (this.guided !== k) { this.guided = k; g.x = t0; g.y = t1 + 0.055 / ideal.duration; this.dirty = true; } // the sides of a stroke arrive a little after its tip
+    if (this.guided !== k && (this.showing || g.w === 0)) { this.guided = k; g.x = t0; g.y = t1 + 0.055 / ideal.duration; this.dirty = true; } // the sides of a stroke arrive a little after its tip
     if (!this.drawing && this.auto === 0) {
+      if (this.free && k < this.count && !this.holding && (this.idle += dt) > PONDER) this.shownFor = k;
       this.hint += dt / (0.55 + 1.1 * (ideal.times[k * 2 + 1] - ideal.times[k * 2]));
       if (this.hint > 2.1) this.hint = 0;
       const at = this.hint < 1.25 ? t0 + (t1 - t0) * (this.hint * 1.2 - 0.15) : -1;
       if (g.z !== at) { g.z = at; this.dirty = true; }
-      if (!this.hovering) this.showWay(k, at < 0 ? t0 * ideal.duration : at * ideal.duration);
+      if (!this.hovering && this.showing) this.showWay(k, at < 0 ? t0 * ideal.duration : at * ideal.duration);
     } else if (g.z !== -1) { g.z = -1; this.dirty = true; }
 
     if (this.drawing) this.drawLive(dt);
@@ -388,7 +397,7 @@ export class WritePad {
     const m = matchStroke(pen.data, pen.n, ideal.data, k * LEN, SAMPLES, this.patience, STRIDE);
     if (!m.ok && this.misses >= 3 && this.patience > 2 && pen.length > 0.08) { m.ok = true; m.reach = m.used = 1; } // she has tried enough: any honest stroke will do
     this.hooks.strokeEnd?.(k, m.ok);
-    if (!m.ok) { this.goWild(); if (pen.length > 0.03) { this.misses++; this.patience += 0.4; } this.hint = 0; return; }
+    if (!m.ok) { this.goWild(); if (pen.length > 0.03) { this.misses++; this.patience += 0.4; this.shownFor = k; } this.hint = 0; return; }
     if (m.used < 0.95) this.goWild(); // what went too far sinks into the paper
     pen.resample(this.live.data, k * LEN, SAMPLES, ideal.data, m.used, m.reach);
     this.accept(k, m.reach, m.backwards);
