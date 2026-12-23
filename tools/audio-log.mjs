@@ -1,6 +1,6 @@
 // Writes down every call of the sound module while a place is played without a browser (tools/dry.mjs with `hear`): [seconds, place, what, ...arguments].
 // The clock is the one she lives in: every frame of the engine, also while the ink is closed.
-const CALLS = ['learn', 'scene', 'layers', 'mood', 'mix', 'folk', 'intensity', 'hush', 'cue', 'beat', 'tune', 'read', 'sfx', 'loop', 'brush', 'settings'];
+const CALLS = ['soon', 'learn', 'scene', 'layers', 'mood', 'mix', 'folk', 'intensity', 'hush', 'cue', 'beat', 'tune', 'read', 'sfx', 'loop', 'brush', 'settings'];
 export function listen(audio, app) {
   let t = 0, inside = 0, last = '', brush = -1; const log = [], put = (...x) => { log.push([Math.round(t * 1000) / 1000, app.ctx?.id ?? '', ...x]); };
   const frame = app.frame.bind(app); app.frame = (dt, ...o) => { t += dt; const id = app.ctx?.id ?? ''; if (id !== last) { last = id; put('place', id); } return frame(dt, ...o); };

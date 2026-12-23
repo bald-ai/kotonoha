@@ -5,6 +5,7 @@
 //     --rate 24000  samples per second. 24000 is half the work and enough for loudness; 48000 for the final word
 //     --wav         also writes the sound itself · --from 60 --to 120  only this part · --dir /tmp/hear
 //     --climb act1  the places one after another in one engine, as she plays them: what is still in memory, what has to be made again
+//     --fps 2 --speed 4  on a page that draws only twice a second, with a worker four times as slow: does the music rest or stutter?
 //   node tools/audio-hear.mjs --table                       one line per place out of everything measured so far
 // How: src/audio/index.ts runs unchanged on a small Web Audio machine (tools/audio-web.mjs) with a worker that costs what it really costs, so what comes
 // too late here comes too late for her. tools/audio-look.py puts the rooms behind it, measures and draws <place>.png.
@@ -16,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { args } from './chrome.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), o = args(), dir = String(o.dir ?? '/tmp/hear'), sr = Number(o.rate ?? 24000), SPEED = Number(o.speed ?? 1); fs.mkdirSync(dir, { recursive: true });
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), o = args(), dir = String(o.dir ?? '/tmp/hear'), sr = Number(o.rate ?? 24000), SPEED = Number(o.speed ?? 1), FPS = Number(o.fps ?? 0); fs.mkdirSync(dir, { recursive: true });
 const ORDER = ['prologue', 'a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1', 'a2s2', 'a2s3', 'a2s4', 'a2f', 'a3s1', 'a3s2', 'a3s3', 'a3s4', 'a4s1', 'a4s2', 'a4s3', 'a4s4'];
 const py = (...a) => spawnSync('python3', [path.join(root, 'tools/audio-look.py'), ...a], { stdio: 'inherit' });
 if (o.table) process.exit(py('--table', dir, ...ORDER).status ?? 1);
@@ -25,6 +26,10 @@ const list = o.all ? ORDER : o._; if (!list.length) { console.error('which place
 // ---- 1. play it and write down every call ----
 async function record(id) {
   const file = path.join(dir, `${id}.log.json`); if (o.again && fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!process.env.KOTONOHA_DRY) { // playing takes half a gigabyte: it waits for its turn with all the other dry plays, listening does not
+    const r = spawnSync(path.join(root, 'tools/slot.sh'), [process.execPath, fileURLToPath(import.meta.url), id, '--only-play', '--dir', dir, '--pace', String(o.pace ?? 8), ...(o.until ? ['--until', String(o.until)] : [])], { stdio: 'inherit', env: { ...process.env, KOTONOHA_DRY: '1', KOTONOHA_QUEUE: '/tmp/kotonoha.dry.queue', KOTONOHA_SLOTS: '/tmp/kotonoha.dry.slot' } });
+    if (r.status) throw new Error(`${id}: could not be played`); return JSON.parse(fs.readFileSync(file, 'utf8'));
+  }
   const { player } = await import('./dry.mjs'), { play } = await import('./player.mjs'), open = await player({ hear: true }), b = await open(id, {}); let bad = '';
   try { await play(b, id, { pace: Number(o.pace ?? 8), until: o.until }); } catch (e) { bad = e.message.split('\n')[0]; }
   await b.step(6).catch(() => {}); const log = await b.sounds(); await b.close(); if (bad) console.log(`${id}: played only this far: ${bad}`); if (!log?.length) throw new Error(`${id}: no sound was asked for`);
@@ -88,12 +93,13 @@ async function hear({ id, log, bad }) {
   clock = 0; audio.settings({ music: 0.8, sfx: 0.9, muted: false }); audio.init();
   while (clock - HEAD < to) {
     const t = clock - HEAD; if (!audio.ctx && t >= -11) { P.fire('pointerdown'); await null; await null; wired(); }
-    let told = false; P.run(); W?.turn(); if (!early && first && t >= first[0] - 2) { early = true; audio.soon?.(first[3]); } // the engine says two seconds ahead, while the ink is closed, which place comes next
-    while (k < log.length && log[k][0] <= t) {
+    const awake = !FPS || Math.floor(clock * FPS) !== Math.floor((clock - dt) * FPS); if (c) c.asleep = !awake; // a page that draws slowly hears of everything late
+    let told = false; if (awake) { P.run(); W?.turn(); } if (!early && first && t >= first[0] - 2) { early = true; audio.soon?.(first[3]); } // the engine says two seconds ahead, while the ink is closed, which place comes next
+    while (awake && k < log.length && log[k][0] <= t) {
       told = true; const [at, place, f, ...a] = log[k++]; if (f === 'place' || f === 'step') continue; if (f === 'deaf') { audio.deaf = a[0]; continue; }
       if (['sfx', 'cue', 'beat', 'tune', 'read'].includes(f)) {
-        const q = a[1] ?? {}, key = f === 'sfx' ? (a[0] === 'step' || a[0] === 'land' ? `${a[0]}:${q.on ?? 'paper'}` : a[0] === 'say' ? `say:${q.who ?? 'stone'}` : a[0]) : null, sh = key && audio.shelf.get(key), gap = key && sh && c.currentTime - sh.at < (SOUNDS[key]?.gap ?? 0) / 1000 && !q.delay; what = { t: at, place, f, name: String(a[0]), key: key ?? '', o: f === 'sfx' ? q : f === 'beat' ? { gain: a[1], pan: a[2], delay: a[3] } : a[1] !== undefined ? { who: a[1] } : {}, ok: false, late: null, why: '' }; asked.push(what); const w = what; audio[f](...a); what = null;
-        if (!w.ok) { if (gap) w.why = 'gap'; else if (audio.deaf) w.why = 'deaf'; else if (f === 'sfx' && !SOUNDS[key]) w.why = 'no such sound'; else { w.why = 'not ready'; if (f !== 'sfx') w.key = f === 'cue' ? `cue/${a[0]}` : `${f}/${a[0]}`; wait.push(w); } }
+        const q = a[1] ?? {}, key = f === 'sfx' ? (a[0] === 'step' || a[0] === 'land' ? `${a[0]}:${q.on ?? 'paper'}` : a[0] === 'say' ? `say:${q.who ?? 'stone'}` : a[0]) : null, sh = key && audio.shelf.get(key), gap = key && sh && c.currentTime - sh.at < (SOUNDS[key]?.gap ?? 0) / 1000 && !q.delay; what = { t: at, place, f, name: String(a[0]), key: key ?? '', o: f === 'sfx' ? q : f === 'beat' ? { gain: a[1], pan: a[2], delay: a[3] } : a[1] !== undefined ? { who: a[1] } : {}, ok: false, late: null, why: '' }; asked.push(what); const w = what, twice = f === 'cue' && audio.told.name === a[0] && c.currentTime - audio.told.at < 1.5; audio[f](...a); what = null;
+        if (!w.ok) { if (gap || (twice && !audio.late.has(`cue/${a[0]}/${audio.here()}/0`))) w.why = 'gap'; else if (audio.deaf) w.why = 'deaf'; else if (f === 'sfx' && !SOUNDS[key]) w.why = 'no such sound'; else { w.why = 'not ready'; if (f !== 'sfx') w.key = f === 'cue' ? `cue/${a[0]}` : `${f}/${a[0]}`; wait.push(w); } }
       } else audio[f](...a);
     }
     if (told) { await null; await null; }
@@ -114,6 +120,7 @@ async function climb(ids) {
   const all = []; let t0 = 0; for (const [i, id] of ids.entries()) { const { log } = await record(id), from = i ? log.find((x) => x[2] === 'place')?.[0] ?? log[0][0] : 0, next = ids[i + 1], cut = log.find((x) => x[2] === 'place' && x[3] === next)?.[0] ?? log.at(-1)[0] + 1; for (const x of log) if (x[0] >= from && x[0] < cut) all.push([t0 + x[0] - from, ...x.slice(1)]); t0 += cut - from; }
   return { id: String(o.climb === true ? 'climb' : o.climb), log: all, bad: '' };
 }
+if (o['only-play']) { await record(list[0]); process.exit(0); }
 if (o.climb) { const r = await hear(await climb(list)); console.log(`${r.id}: ${r.seconds} s heard in ${(r.cost[0] / 1000).toFixed(0)} s (${(r.cost[1] / 1000).toFixed(0)} s of processor), worker ${(r.work.ms / 1000).toFixed(1)} s, gaps ${r.gaps}`); process.exit(py(path.join(dir, `${r.id}.json`)).status ?? 0); }
 if (list.length > 1) { for (const id of list) { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), id, ...process.argv.slice(2).filter((x) => !list.includes(x) && x !== '--all')], { stdio: 'inherit' }); if (r.status) console.log(`${id}: failed`); } py('--table', dir, ...ORDER); }
 else { const r = await hear(await record(list[0])); console.log(`${r.id}: ${r.seconds} s heard in ${(r.cost[0] / 1000).toFixed(0)} s (${(r.cost[1] / 1000).toFixed(0)} s of processor), worker ${(r.work.ms / 1000).toFixed(1)} s, gaps ${r.gaps}`); process.exit(py(path.join(dir, `${r.id}.json`), ...(o.wav ? ['--wav'] : [])).status ?? 0); }

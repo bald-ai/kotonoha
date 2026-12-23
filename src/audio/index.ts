@@ -34,7 +34,7 @@ export type { AudioSettings, Cue, Ground, Loop, SceneMusic, Sfx, SfxOpts, Voice 
 
 /** Under every piece of music hangs a net: it fades out in its last NET seconds, unless the next one arrives in time and takes that back. So a busy machine makes a pause, never a crack. */
 const NET = 0.05;
-const AHEAD = 5;            // pieces of music in the pipe: 1.7 seconds, so that a page that builds a place cannot starve it
+const AHEAD = 5, DEEP = 12;  // pieces of music in the pipe: 1.7 seconds, so that a page that builds a place cannot starve it; on a machine that stalls the pipe grows to 4 seconds
 const STOCK_MB = 24, PIECES_MB = 30, LOOPS_KEPT = 6; // effect buffers and made-to-order pieces kept in memory; endless sounds that are not playing (2 to 4 MB each)
 const loud = (v: number): number => Math.max(0, Math.min(1, v)) ** 1.6;
 /** The last fader. With the settings as they come, a full orchestra stands at about -18 LUFS, like other things she plays in the evening (measured: tools/audio-hear.mjs). */
@@ -47,12 +47,12 @@ const DUCK: Record<Cue, [level: number, sec: number]> = {
   deep: [0, 6], moon: [0.15, 7], scale: [0, 7], treelight: [0, 12.5], name: [0, 14], shrink: [0, 4], climb: [0, 7], sunrise: [0, 14], twist: [0, 6], unfold: [0, 7], delivered: [0, 7], whole: [0, 8],
 };
 /** Cues made ahead of time, because a place will need them. */
-const SOON: Partial<Record<SceneMusic, Cue[]>> = { title: ['wind'], prologue: ['wind', 'fold'], trailhead: ['act', 'onetree'], grove: ['forest'], terraces: ['ride', 'almost', 'dear'], gate: ['steps'], ferry: ['act', 'deep'], finale: ['moon'], cablecar: ['act'], market: ['scale', 'treelight', 'name'], seasons: ['act'], steles: ['shrink', 'climb', 'sunrise'], elders: ['twist'], tree: ['fold', 'unfold', 'act', 'delivered', 'dear', 'whole', 'refold'] };
+const SOON: Partial<Record<SceneMusic, Cue[]>> = { title: ['wind'], prologue: ['wind', 'fold'], trailhead: ['act', 'onetree'], grove: ['forest'], terraces: ['ride', 'almost', 'dear'], gate: ['steps'], ferry: ['act', 'deep', 'moon'], finale: ['moon'], cablecar: ['act'], market: ['scale', 'treelight', 'name'], seasons: ['act'], steles: ['shrink', 'climb', 'sunrise'], elders: ['twist'], tree: ['fold', 'unfold', 'act', 'delivered', 'dear', 'whole', 'refold'] };
 const BASIC: Cue[] = ['found', 'solved', 'tegami', 'fox', 'secret', 'colour'];
 /** Effects every scene uses; everything else is made the first time a scene asks for it. */
 const STOCK = ['step:paper', 'step:snow', 'step:stone', 'step:wood', 'step:grass', 'step:leaves', 'foxstep', 'fox', 'fold', 'ear', 'leaf', 'page', 'hang', 'unhang', 'wrong', 'click', 'hover', 'open', 'close', 'tick', 'inkdrop', 'brushdown', 'brushup', 'say:stone', 'say:river', 'say:lantern', 'say:fox', 'plip', 'windtest', 'right', 'flood', 'fuse', 'stamp'];
 
-interface Deck { id: number; scene: SceneMusic; g: GainNode; /** see chunk() */ net: GainNode; at: number; free: AudioBuffer[]; spare: ArrayBuffer[]; dead: boolean }
+interface Deck { id: number; scene: SceneMusic; g: GainNode; /** see chunk() */ net: GainNode; at: number; /** pieces in the pipe, pieces that have come */ n: number; got: number; free: AudioBuffer[]; spare: ArrayBuffer[]; dead: boolean }
 interface Room { id: SpaceId; in: GainNode; out: GainNode; nodes: AudioNode[] }
 /** Seconds of reverb one ConvolverNode gets. The browser prepares it on the main thread in one go: 0.25 s takes 2 ms, from 0.28 s on it starts threads of its own for it and takes 12, 40, 100 (measured in Chrome). */
 const TAIL = 0.25;
@@ -140,27 +140,33 @@ class Engine {
     if (name === this.want.scene && this.deck) { if (o.layers !== undefined) this.layers(o.layers, o.of); if (o.mood !== undefined) this.mood(o.mood); return; }
     this.want.scene = name; this.want.layers = o.layers === undefined ? 99 : share(o.layers, o.of); if (o.mood !== undefined || !knows(name, this.want.mood)) { this.want.mood = o.mood ?? ''; this.want.near = ''; } this.step = 0; if (!this.on) return;
     if (this.ctx) { this.enter(this.space()); this.play(o.fade); this.level(); } else if (name) this.post!({ t: 'room', space: this.space() });
-    if (name) { const act = actOf(name); if (act !== this.act) { this.act = act; for (const k of this.pieces.keys()) if (!k.includes('/' + act)) { const x = this.pieces.get(k)!; this.heap -= x.length * x.numberOfChannels * 4; this.pieces.delete(k); this.asked.delete(k); } } this.soon(name); }
+    if (name) { const act = actOf(name); if (act !== this.act) { this.act = act; for (const k of this.pieces.keys()) if (!k.includes('/' + act)) { const x = this.pieces.get(k)!; this.heap -= x.length * x.numberOfChannels * 4; this.pieces.delete(k); this.asked.delete(k); } } this.soon(name, false); }
   }
   /** The place that comes next: its room, one take of every sound it uses (needs.ts) and its cues are made while the picture is still being built. */
-  soon(name: SceneMusic | null | undefined): void {
-    if (!this.on || !name) return; const id = this.space(name); if (!this.irs.has(id)) this.post!({ t: 'room', space: id });
+  soon(name: SceneMusic | null | undefined, busy = true): void {
+    if (!this.on || !name) return; if (busy && this.deck && this.deck.scene !== name) this.deepen(this.deck, 4); /* the page is going to build: more music in the pipe */ const id = this.space(name); if (!this.irs.has(id)) this.post!({ t: 'room', space: id });
+    const own = SOON[name] ?? []; if (own[0] === 'act') this.order('act', name); // a new act begins with its title, and the title with this
     for (const k of (NEEDS[name] ?? '').split(' ')) { if (!SOUNDS[k]) continue; const s = this.shelfOf(k); s.used = this.ctx?.currentTime ?? 0; if (!s.a.some(Boolean) && !s.asked.size) { s.asked.add(0); this.post!({ t: 'sound', key: k, take: 0 }); } }
-    for (const q of SOON[name] ?? []) this.order(q, name); if (name !== 'tree') { for (const q of BASIC) this.order(q, name); for (let i = 0; i < 6; i++) this.order('word', name, i); }
+    if (name !== 'tree') { for (const q of BASIC) this.order(q, name); for (let i = 0; i < 3; i++) this.order('word', name, i); } for (const q of own) this.order(q, name);
     for (const k of KANA[name] ?? '') this.prepare(`beat/${k}/${actOf(name)}`); // the note of every sign that is said here
   }
   private play(fade = 2.2): void {
     const c = this.ctx!, old = this.deck, w = this.want; if (old) { this.to(old.g.gain, 0, fade); this.deck = undefined; this.fading.set(old.id, old); setTimeout(() => { old.dead = true; this.fading.delete(old.id); this.post!({ t: 'drop', id: old.id }); setTimeout(() => old.g.disconnect(), 1500); }, fade * 1000 + 200); }
     if (!w.scene) return; const g = c.createGain(); g.connect(this.duck); g.gain.value = 0; g.gain.setTargetAtTime(1, c.currentTime + (old ? fade * 0.35 : 0), 0.25);
-    const net = c.createGain(); net.connect(g); const d: Deck = (this.deck = { id: ++this.ids, scene: w.scene, g, net, at: 0, free: [], spare: [], dead: false });
+    const net = c.createGain(); net.connect(g); const d: Deck = (this.deck = { id: ++this.ids, scene: w.scene, g, net, at: 0, n: 0, got: 0, free: [], spare: [], dead: false });
     // whoever calls scene() says in the same breath how many words are back and which mood it is. Wait for that, or the white world begins with a bar of the whole orchestra
-    queueMicrotask(() => { if (this.deck !== d || !w.scene) return; this.post!({ t: 'deck', id: d.id, scene: w.scene, layers: w.layers, mood: w.mood, near: w.near, folk: w.folk, seed: (Date.now() & 0xffff) + d.id, heat: w.heat }); for (let i = 0; i < AHEAD; i++) this.pull(d); });
+    queueMicrotask(() => { if (this.deck !== d || !w.scene) return; this.post!({ t: 'deck', id: d.id, scene: w.scene, layers: w.layers, mood: w.mood, near: w.near, folk: w.folk, seed: (Date.now() & 0xffff) + d.id, heat: w.heat }); this.depth = Math.max(AHEAD, this.depth - 2); this.deepen(d, this.depth); });
   }
+  private depth = AHEAD;
+  /** Longer pipe: for this music, and if the machine gave reason for it (`slow`) also for the next. */
+  private deepen(d: Deck, k: number, slow = false): void { for (; k > 0 && d.n < DEEP; k--) { d.n++; this.pull(d); } if (slow) this.depth = Math.max(this.depth, d.n); }
   private pull(d: Deck): void { if (d.dead) return; const buf = d.spare.pop(); this.post!({ t: 'pull', id: d.id, buf }, false, buf ? [buf] : []); }
   private chunk(id: number, buf: ArrayBuffer): void {
     const d = this.deck?.id === id ? this.deck : this.fading.get(id); if (!d || d.dead) return; const c = this.ctx!, now = c.currentTime;
-    const n = d.net.gain, R = this.rate, end = d.at / R; if (end < now + 0.004) { if (d.at) { this.stats.gaps++; n.cancelScheduledValues(now); n.setValueAtTime(0, now); n.setValueAtTime(0, now + 0.03); n.linearRampToValueAtTime(1, now + 0.12); } d.at = Math.ceil((now + 0.03) * R); } else { n.cancelScheduledValues(end - NET - 0.001); n.setValueAtTime(1, Math.max(now, end - NET)); }
+    const n = d.net.gain, R = this.rate, end = d.at / R; if (end < now + 0.004) { if (!d.at) d.at = Math.ceil((now + 0.03) * R); else { // the pipe ran dry: one rest and not a stutter. The music waits until there is something in the pipe again and comes back softly
+      this.stats.gaps++; const at = now + 0.9; n.cancelScheduledValues(now); n.setValueAtTime(0, now); n.setValueAtTime(0, at); n.linearRampToValueAtTime(1, at + 0.28); d.at = Math.ceil(at * R); this.deepen(d, 3, true); } } else { n.cancelScheduledValues(end - NET - 0.001); n.setValueAtTime(1, Math.max(now, end - NET)); }
     const b = d.free.pop() ?? new AudioBuffer({ length: CHUNK, numberOfChannels: 2, sampleRate: R }); for (let k = 0; k < 2; k++) b.copyToChannel(new Float32Array(buf, k * CHUNK * 4, CHUNK), k); d.spare.push(buf);
+    if (++d.got > d.n && end - now < 0.6) this.deepen(d, 1, true); // that was close
     const s = c.createBufferSource(); s.buffer = b; s.connect(d.net); s.onended = () => { s.disconnect(); s.buffer = null; d.free.push(b); this.pull(d); }; s.start(d.at / R); d.at += CHUNK; const stop = d.at / R; n.setValueAtTime(1, stop - NET); n.linearRampToValueAtTime(0, stop); this.stats.chunks++; this.stats.ahead = d.at / R - now;
   }
   private fading = new Map<number, Deck>();
@@ -192,7 +198,7 @@ class Engine {
   private told = { name: '', at: -9 };
   cue(name: Cue): void {
     const now = this.ctx?.currentTime ?? 0; if (name === this.told.name && now - this.told.at < (name === 'word' ? 0.4 : 1.5)) return; this.told = { name, at: now }; // three finds in the same moment are one find
-    const step = name === 'word' ? Math.min(7, this.step++) : 0; if (name === 'solved') this.step = 0;
+    const step = name === 'word' ? Math.min(7, this.step++) : 0; if (name === 'word') for (const i of [step + 1, step + 2]) if (i < 8) this.order('word', this.want.scene ?? 'title', i); if (name === 'solved') this.step = 0;
     const alone = (!this.want.scene || (this.want.scene === 'robot' && !this.want.layers)) && ['found', 'word', 'secret', 'fox'].includes(name); // a small reward in a place without music is not a fanfare
     this.perform(`cue/${name}/${this.here()}/${step}`, { gain: alone ? 0.6 : 1, room: 0.34, patience: 2.5, music: true, solo: name !== 'word' && name !== 'found' && name !== 'fox', then: (b, at) => { const [lv, sec] = DUCK[name], p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(lv, at, 0.06); p.setTargetAtTime(1, at + Math.min(sec, b.duration), 0.6); } });
   }

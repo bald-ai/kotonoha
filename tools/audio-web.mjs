@@ -102,7 +102,7 @@ export class Context {
   turn() {
     const d = this.destination, n = d.pull(++this.block); for (const i of this.rooms().keys()) i.pull(this.block);
     for (const s of this.live) if (s.q !== this.block) s.pull(this.block); // connected to nothing: it still has to come to its end
-    this.frame += Q; const e = this.ended; this.ended = []; for (const s of e) s.onended?.(); return n ? d : null;
+    this.frame += Q; if (!this.asleep) { const e = this.ended; this.ended = []; for (const s of e) s.onended?.(); } return n ? d : null;
   }
 }
 /** Puts a stand-in page around the sound module. now() = seconds of the page. */
