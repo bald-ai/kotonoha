@@ -93,19 +93,21 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
   await ctx.breathe();
   // ── the right side: the terrace with the tub, and the round ledge under the dam
   const low = st.land([[7.9, -10.9], [7.75, -8.8], [8.0, -6.9], [9.2, -5.6], [11.4, -4.9], [14.6, -4.6], [18.6, -4.9], [25, -6.2], [34, -7.5], [34, -16], [20, -16], [9, -14]], { y: Y.low, side: 'wall', drop: 2.6, relief: 0.04, walk: false, word: w.strength, color: '#cfc98a', color2: '#a9c48a', sideColor: '#c3b79e', cell: 1.4 });
+  await ctx.breathe();
   const L = POND.r + 1.02, arc = (a0: number, a1: number, n: number, R: number): V2[] => Array.from({ length: n + 1 }, (_, i) => rim(lerp(a0, a1, i / n), R));
   const ledge = st.land([...arc(232, 72, 12, L), [18.4, -8.3], [21.5, -9.4], [28, -11], [36, -13], [36, -24], [16, -26], [9.6, -22]], { y: Y.ledge, side: 'wall', drop: 2.4, relief: 0, walk: false, word: w.strength, color: '#d9d2a4', color2: '#b9c993', sideColor: '#c9bfa8', cell: 1.4 });
   await ctx.breathe();
   dam(st.geo('built'), w);
   await ctx.breathe();
   st.steps([[10.5, -0.9], [10.9, -5.5]], 0, low, { width: 1.9, word: w.strength }); st.steps([[13.0, -5.2], [13.35, -8.75]], low, ledge, { width: 1.8, word: w.strength });
+  await ctx.breathe();
   // ── the rope: 力
   const b = st.geo('built');
   for (const l of ROPE) bigRope(b, thin(l, 3).map(([x, z]): V3 => [x, plain(x, z) - 0.03, z]), { r: ROPE_R, word: w.strength });
   await ctx.breathe();
   horizon(ctx, w);
   const got = await things(st);
-  st.done();
+  await st.finish();
   await ctx.breathe();
   // ── feet
   const nav = ctx.nav; nav.area([[-15.0, 9.6], [15.6, 9.6], [16.2, 1.0], [15.6, -3.6], [9.6, -4.4], [7.5, -6.2], [7.0, -9.8], [-4.6, -9.6], [-9.6, -7.9], [-13.2, -4.6], [-15.4, 1.4]], floorAt);

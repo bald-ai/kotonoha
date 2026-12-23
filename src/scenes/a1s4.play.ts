@@ -68,7 +68,7 @@ export class Play {
     th.corners.forEach((at, i) => g.sign({ id: `corner${i + 1}`, text: '田', at, size: 0.32, style: 'carved', where: 'corners', notice: 4 }));
     for (const k of ['father', 'mother', 'child', 'secret'] as const) { const f = th.looks[k].faces.top; g.sign({ id: `look.${k}`, text: '人', at: [f.at[0], f.at[1] + 0.02, f.at[2]], size: 0.40, lean: Math.PI / 2, style: 'carved', color: '#e9e2cf', where: `look.${k}`, touch: false }); }
     await ctx.breathe();
-    this.cast.build(); await ctx.breathe(); new Life(ctx, v); await ctx.breathe();
+    await ctx.breathe(); this.cast.build(); await ctx.breathe(); new Life(ctx, v); await ctx.breathe();
 
     // ── what she can do, in the order of play
     const looks = this.threeLooks(); await ctx.breathe();
