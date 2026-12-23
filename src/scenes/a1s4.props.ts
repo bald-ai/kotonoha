@@ -2,17 +2,19 @@
  * I-4, things: the kite and its string, the washtub, the plough, the bucket, the band round her head, and what stands about in the valley
  * (height post, scarecrow, bath house, racks with rice, a persimmon tree).
  */
-import { DoubleSide, Euler, Quaternion, Vector3, type Mesh } from 'three';
+import { Euler, Mesh, Quaternion, Vector3, type RawShaderMaterial } from 'three';
 import type { SceneCtx } from '../core/scene';
-import { worldMaterial } from '../core/materials';
+import { JOINTS_MAX, worldMaterial } from '../core/materials';
+import type { Courier } from '../chars';
 import { INK, PALETTE, PIGMENT } from '../core/look-palette';
 import { ink } from '../ink/app';
 import { bathHouse, heightPost, lookingStone, plough, scarecrow, tub, type Built } from '../kit/arch';
-import { CH_ALWAYS, Geo, TAU, circle, curve, lerp, mix, rng, type V2, type V3 } from '../kit/geo';
+import { CH_ALWAYS, Geo, TAU, circle, lerp, mix, rng, type V2, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
 import type { Stage } from '../kit/stage';
 import type { Words } from './a1s4.land';
-import { AT, Y } from './a1s4.plan';
+import { AT, CROSS, HER, POND, Y, rim } from './a1s4.plan';
+import { Water } from './a1s4.water';
 
 const P = PALETTE.terraces, BAMBOO = '#c2a55a', e = new Euler(0, 0, 0, 'YXZ'), q = new Quaternion(), v = new Vector3();
 type Q4 = [number, number, number, number];
@@ -73,7 +75,54 @@ export class Kite {
 }
 
 /** Everything that stands about. Faces and places are in the world already. */
-export interface Things { post: Built; scarecrow: Built; bath: Built; tub: Mesh; plough: Mesh; bucket: Mesh; looks: { father: Built; mother: Built; child: Built; secret: Built } }
+export interface Things {
+  post: Built; scarecrow: Built; bath: Built; tub: Mesh; plough: Mesh; bucket: Mesh; looks: { father: Built; mother: Built; child: Built; secret: Built };
+  /** Fronts of the corner stones: 田. */ corners: V3[];
+  /** The one warm stone in the wall: 力. */ carved: { at: V3; yaw: number };
+}
+
+/** The stone next to his ear. It has wanted to leave for a long time. */
+export class Plug {
+  readonly mesh: Mesh; private readonly rest: V3; private readonly out: V2; private shiver = 0; private t = 0;
+  /** It is no longer in the wall. */
+  gone = false;
+  constructor(readonly ctx: SceneCtx, w: Words) {
+    const g = ctx.geo(71), H = Water.HOLE, a = ((HER.deg - 9.5) * Math.PI) / 180; this.out = [Math.cos(a), Math.sin(a)]; this.rest = [H[0] + this.out[0] * 0.05, H[1], H[2] + this.out[1] * 0.05];
+    g.ico(0.185, 2, { kind: 'stone', color: '#b9ad95', word: w.strength, line: 'use' }).noise(0.03, 4, 2).scale(1.05, 0.92, 0.72);
+    this.mesh = ctx.prop(g); this.mesh.rotation.y = -a + Math.PI / 2; this.mesh.position.set(...this.rest);
+  }
+  /** Something moved behind it. */
+  shake(): void { this.shiver = 1; }
+  /** It flies in a bow, turning, and lands in the mud with a thump. */
+  async fly(to: V3, seconds: number): Promise<void> { this.gone = true; const m = this.mesh, [x, y, z] = this.rest; await this.ctx.tween(seconds, (k) => { m.position.set(lerp(x, to[0], k), lerp(y, to[1], k) + 3.4 * k * (1 - k) * 1.6, lerp(z, to[2], k)); m.rotation.x = k * 9; m.rotation.z = k * 5; }, (t) => t); }
+  lie(at: V3): void { this.gone = true; this.mesh.position.set(...at); }
+  update(dt: number): void { if (this.gone || this.shiver <= 0) return; this.shiver = Math.max(0, this.shiver - dt * 0.8); this.t += dt; const s = this.shiver * this.shiver, p = this.mesh.position; p.x = this.rest[0] + this.out[0] * 0.05 * s * (1 + Math.sin(this.t * 40)); p.z = this.rest[2] + this.out[1] * 0.05 * s * (1 + Math.sin(this.t * 40)); p.y = this.rest[1] + 0.012 * s * Math.sin(this.t * 31); }
+}
+
+/** 力, worn: the end of the scarf round her head, a knot over one ear, two short ends that fly. */
+export class Band {
+  readonly mesh: Mesh;
+  constructor(ctx: SceneCtx, readonly her: Courier) {
+    const g = ctx.geo(72), j = (her.body.rig.id as Record<string, number>).head, red = INK.scarf;
+    g.paint({ color: red, kind: 'cloth', word: CH_ALWAYS, joint: j, line: 'normal' });
+    g.tube(Array.from({ length: 22 }, (_, i): V3 => { const a = (i / 22) * TAU; return [Math.sin(a) * 0.178, 0.868 + 0.010 * Math.cos(a), Math.cos(a) * 0.172 - 0.004]; }), 0.020, { closed: true, sides: 6 }).scale(1, 1, 1);
+    const k: V3 = [0.118, 0.876, 0.132]; g.sphere(0.030, { seg: 8 }).scale(1.15, 0.95, 0.9).move(...k);
+    for (const [dx, dy] of [[0.105, 0.085], [0.135, 0.005]] as const) g.sheet(1, 4, (u, v) => { const q = v * v * 0.03; return [k[0] + dx * v + (u - 0.5) * -0.020 * dy / 0.085, k[1] + dy * v - q + (u - 0.5) * 0.050 * (0.6 + 0.6 * v), k[2] + 0.02 + 0.015 * Math.sin(v * 4)]; }, { double: true });
+    const uJ = (her.body.mesh.material as RawShaderMaterial).uniforms.uJ;
+    this.mesh = new Mesh(g.bake(), ctx.own(worldMaterial({ defines: { PUPPET: 1, JOINTS: JOINTS_MAX }, double: true, uniforms: { uJ: uJ as { value: Float32Array } } })));
+    this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; this.mesh.visible = false; ctx.scene.add(this.mesh);
+  }
+  wear(on: boolean): void { this.mesh.visible = on; }
+}
+
+/** One straw boot. It has decided to stay in the field. Later it floats, and that suits it. */
+export function strawBoot(ctx: SceneCtx, w: Words): Mesh {
+  const g = ctx.geo(73); g.group(() => {
+    g.cyl(0.128, 0.140, 0.25, { sides: 10, caps: false }).move(0, 0.05, 0); g.sphere(1, { seg: 10 }).scale(0.138, 0.098, 0.225).warp((p) => { if (p[1] < -0.055) p[1] = -0.055; }).move(0, 0.056, 0.075);
+    g.tube(circle(0.146, 12).map(([x, z]): V3 => [x, 0.295, z]), 0.020, { closed: true, sides: 5 }); g.extrude(circle(0.115, 10), 0.01, { color: '#4a3a2c' }).move(0, 0.262, 0);
+  }, { color: PIGMENT.straw, kind: 'straw', word: w.field, line: 'normal' });
+  const m = ctx.prop(g); m.position.set(CROSS[0] + 0.62, Y.mud - 0.02, CROSS[1] + 0.75); m.rotation.set(-0.34, 0.7, 0.16); m.visible = false; return m;
+}
 
 export async function buildThings(ctx: SceneCtx, w: Words, st: Stage): Promise<Things> {
   const pal = 'terraces';
@@ -89,8 +138,14 @@ export async function buildThings(ctx: SceneCtx, w: Words, st: Stage): Promise<T
   const b = ctx.geo(43), B = mix(P.built, PIGMENT.persimmon, 0.45);
   b.group(() => { b.lathe([[0, 0.01], [0.13, 0], [0.165, 0.26], [0.145, 0.26], [0.12, 0.04], [0, 0.04]], { sides: 12, crease: 30, color: B, kind: 'wood', word: CH_ALWAYS }); for (const y of [0.07, 0.19]) b.tube(circle(0.137 + y * 0.115, 14).map(([x, z]): V3 => [x, y, z]), 0.012, { closed: true, sides: 4, color: '#7c5236', kind: 'wood', word: CH_ALWAYS, line: 'thin' }); b.tube(Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * Math.PI; return [Math.cos(a) * 0.155, 0.25 + Math.sin(a) * 0.15, 0]; }), 0.011, { sides: 4, color: '#7c5236', kind: 'wood', word: CH_ALWAYS, line: 'thin' }); });
   const bm = ctx.prop(b); bm.position.set(...AT.bucket);
-  void INK; void DoubleSide; void lerp; void curve; void rng; void Y;
-  return { post, scarecrow: crow, bath, tub: tm, plough: pm, bucket: bm, looks };
+  // ── four small stones at the corners of his field, and one in the wall beside her. She has her back against that one: it kept its colour
+  const u = st.geo('built'), corners: V3[] = [[-5.25, 0, 0.05], [6.55, 0, -0.95]].map(([x, z]) => {
+    u.box(0.44, 0.62, 0.30, { kind: 'stone', color: '#cfc7b4', word: w.field, bevel: 0.05 }).noise(0.012, 5, x).move(x, -0.06, z); return [x, 0.34, z + 0.165] as V3; });
+  const a = (131.5 * Math.PI) / 180, ka = -a + Math.PI / 2, kp = rim(131.5, POND.r + 0.07), carved: V3 = [kp[0] + Math.cos(a) * 0.105, Y.ledge + 1.30, kp[1] + Math.sin(a) * 0.105];
+  u.box(0.92, 0.80, 0.20, { kind: 'stone', color: '#d59a5e', word: CH_ALWAYS, bevel: 0.07 }).noise(0.02, 3, 4).tint((x, y) => mix('#d9a266', '#c1814a', 0.5 + 0.5 * Math.sin(x * 9 + y * 7))).rotY(ka).move(kp[0], Y.ledge + 0.90, kp[1]);
+  // the hole the plug sits in
+  const H = Water.HOLE, ha = ((HER.deg - 9.5) * Math.PI) / 180; u.extrude(circle(0.17, 12), 0.03, { kind: 'matte', color: '#2b2730', word: CH_ALWAYS, line: 'thin' }).rotX(Math.PI / 2).rotY(-ha + Math.PI / 2).move(H[0] + Math.cos(ha) * 0.045, H[1], H[2] + Math.sin(ha) * 0.045);
+  return { post, scarecrow: crow, bath, tub: tm, plough: pm, bucket: bm, looks, corners, carved: { at: carved, yaw: ka } };
 }
 
 /** Racks with sheaves of rice hung up to dry: straw-coloured roofs on every terrace. */

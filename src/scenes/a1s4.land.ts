@@ -12,7 +12,7 @@ import { Nature } from '../kit/nature';
 import { Stage, distTo, wallFace, type Land } from '../kit/stage';
 import { POND, SHOTS, STEPS, Y, rim, stroke } from './a1s4.plan';
 
-const P = PALETTE.terraces, EARTH = '#a9764a', MUD = '#8f6845', GRASS = '#86ad6a';
+const P = PALETTE.terraces, EARTH = '#7d5537', MUD = '#8f6845', GRASS = '#86ad6a', BANKTOP = '#7f8a4e';
 export interface Words { field: number; strength: number; man: number; woman: number; child: number; fond: number }
 
 /** The three old banks, seen from above: strokes 1, 2 and 5. */
@@ -78,7 +78,7 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
   const path = (x: number, z: number): number => { let d = 9; for (const [ax, az, bx, bz] of PATHS) { const ux = bx - ax, uz = bz - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1); d = Math.min(d, Math.hypot(x - ax - ux * t, z - az - uz * t)); } return smoothstep(1.15, 0.35, d + 0.35 * noise2(x * 0.7, z * 0.7, 3)); };
   g.terrain(64, 30, 60, 30, (x, z) => (inPoly(FIELD, x, z + 1.0) && far(T.banks, x, z + 1.0) > 0.5 ? -0.3 : plain(x, z + 1.0)), { kind: 'ground', line: 'thin', color: P.ground2, skirt: -1.5, tint: (x, z) => { const m = smoothstep(-0.25, 0.35, fbm2(x * 0.14, z * 0.14, 3, 12)); return mix(mix('#a9c48a', '#d9c98c', m), PIGMENT.sand, 0.75 * path(x, z + 1.0)); } }).move(0, 0, 1.0);
   await ctx.breathe();
-  for (const [i, l] of BANKS.entries()) bank(g, l, BANK_W, Y.bank, -0.05, { color: EARTH, grass: GRASS, word: w.field, seed: 3 + i, id: 60 });
+  for (const [i, l] of BANKS.entries()) bank(g, l, BANK_W, Y.bank, -0.05, { color: EARTH, grass: BANKTOP, word: w.field, seed: 3 + i, id: 60 });
   const mg = ctx.geo(9), r = rng(5);
   // ── mud: wet, clods and puddles
   { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of FIELD) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -95,8 +95,7 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
   await ctx.breathe();
   dam(st.geo('built'), w);
   await ctx.breathe();
-  const up1 = st.steps([[13.0, -0.6], [13.4, -5.6]], 0, low, { width: 2.0, word: w.strength }), up2 = st.steps([[17.2, -5.2], [16.6, -9.4]], low, ledge, { width: 1.9, word: w.strength });
-  void up1; void up2;
+  st.steps([[10.5, -0.9], [10.9, -5.5]], 0, low, { width: 1.9, word: w.strength }); st.steps([[13.0, -5.2], [13.35, -8.75]], low, ledge, { width: 1.8, word: w.strength });
   // ── the rope: 力
   const b = st.geo('built');
   for (const l of ROPE) bigRope(b, thin(l, 3).map(([x, z]): V3 => [x, plain(x, z) - 0.03, z]), { r: ROPE_R, word: w.strength });
@@ -114,7 +113,7 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
 }
 
 /** Trodden lines in the grass. */
-const PATHS: readonly (readonly [number, number, number, number])[] = [[-15, 7.6, -11.4, 3.9], [-11.4, 3.9, -7.2, -1.4], [-7.2, 0.6, 8.0, 0.4], [8.0, 0.4, 13.0, -0.4], [8.0, 0.4, 12.6, 6.4], [-11.4, 3.9, -11.7, -3.2]];
+const PATHS: readonly (readonly [number, number, number, number])[] = [[-15, 7.6, -11.4, 3.9], [-11.4, 3.9, -7.2, -1.4], [-7.2, 0.6, 8.0, 0.4], [8.0, 0.4, 10.4, -0.5], [8.0, 0.4, 12.6, 6.4], [-11.4, 3.9, -11.7, -3.2]];
 
 /** A round wall of fitted stone, two metres high, full to the brim. */
 function dam(g: Geo, w: Words): void {

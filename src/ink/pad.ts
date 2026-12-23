@@ -30,6 +30,8 @@ export interface WriteOptions {
   leave?: boolean;
   /** How dark the world behind gets, 0..1. Default 0.44. */
   scrim?: number;
+  /** So many strokes stand on the leaf already, dry: she writes only the rest (I-4: the two arms of the child). At least one is always left. */
+  given?: number;
 }
 export interface WriteResult { char: string; skipped: boolean; helped: boolean; misses: number; seconds: number }
 
@@ -185,6 +187,8 @@ export class WritePad {
     this.clock = 0; this.total = 0; this.idle = 0; this.hint = 0; this.auto = 0; this.holding = false; this.rush = false; this.gap = 0; this.shown = 0; this.lift = 1; this.press = 0;
     this.painter.paint(ideal, this.guide!, null, { pad: PAD });
     this.painter.clear(this.ink!); this.gpu.mips(this.ink!);
+    const given = Math.max(0, Math.min(options.given ?? 0, this.count - 1));
+    if (given) { this.live.data.set(ideal.data.subarray(0, given * LEN)); for (let i = 6; i < given * LEN; i += STRIDE) this.live.data[i] = 0; this.current = given; this.inkDirty = true; }
     const u = this.sheet!.u, c = options.color ?? [0.80, 0.33, 0.20];
     u.uTint.value.set(c[0], c[1], c[2]); u.uFlood.value.set(0.5, 0.5, 0, 0); u.uGuide.value.set(0, 0, -1, 0); this.guided = -1; u.uInkMap.value.set(1 / (1 + 2 * PAD), PAD / (1 + 2 * PAD), CLOCK, 0);
     this.gold.mesh.visible = false; this.fude.opacity = 0;

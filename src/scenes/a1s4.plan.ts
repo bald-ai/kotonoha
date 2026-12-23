@@ -46,12 +46,20 @@ const her = rim(HER.deg, POND.r + 0.44), at3 = (p: V2, y: number): V3 => [p[0], 
 
 export const AT = {
   spawn: [-13.6, 0, 7.4], post: [-12.0, 0, 8.4],
-  child: [-10.2, 0, 3.0], lookChild: [-11.5, 0.02, 4.3], bucket: [-9.65, 0, 3.35],
+  child: [-10.2, 0, 3.0], lookChild: [-10.9, 0.02, 5.6], bucket: [-9.55, 0, 3.45],
   plough: [-6.9, 0, -3.0], father: [CROSS[0], Y.mud, CROSS[1]], lookFather: [2.45, Y.mud + 0.06, -3.75],
   mother: at3(her, Y.ledge), lookMother: at3(rim(124, POND.r + 0.56), Y.ledge + 0.03), tub: [9.35, Y.low, -7.6],
   scarecrow: [-11.6, 0, -4.4], secret: [-11.7, 0.02, 0.4], bath: [12.4, 0, 4.1],
   exit: [5.0, Y.ledge + 0.2, -19.2],
+  /** Where she puts herself to watch the water come: on the front bank, right. The fox beside her. */
+  watch: [1.95, Y.bank, -1.80], foxWatch: [2.75, Y.bank, -1.86],
+  /** On the ploughed bank, left of the crossing: here the child holds out its arms. The tub stops short of it, and then comes the rest of the way. */
+  arms: [-0.55, Y.ridge, -4.62], gap: [-3.0, Y.water - 0.13, -5.72], there: [-1.42, Y.water - 0.13, -5.60],
+  /** Where she jumps from, one terrace above the tub. */
+  jump: at3(rim(130.7, POND.r + 0.78), Y.ledge),
 } as const satisfies Record<string, V3>;
+/** He wades out of his field and up to her: ten minutes, for him. */
+export const CLIMB: readonly V3[] = [[3.4, Y.ridge, -5.0], [6.3, Y.bank, -5.2], [7.6, 0, -3.6], [10.4, 0, -0.7], [10.9, Y.low, -5.6], [12.9, Y.low, -5.3], [13.3, Y.ledge, -8.8], at3(rim(118, POND.r + 0.60), Y.ledge), at3(rim(131, POND.r + 0.52), Y.ledge)];
 
 /** Terraces of the hillside from the left round the back, front edge first. y = height of the floor behind that edge. The first five close the valley, the others climb the left shoulder and lose themselves in the haze. */
 export const STEPS: readonly { y: number; line: readonly V2[] }[] = [
@@ -69,12 +77,24 @@ const lens = { fov: 26, yaw: -4 } as const;
 export const SHOTS = {
   /** The whole valley. It opens here; the big moments are seen from here. */
   main: { ...lens, look: [-0.7, 1.7, -3.4], pitch: 20.5, frame: [36, 20.25], parallax: 0.7 },
-  /** Walking about below. */
   /** From the flat stones: father to mother, mother to child, and down through the kite. */
   her: { eye: [CROSS[0] + 0.9, 1.45, CROSS[1] + 0.35], look: [her[0], Y.ledge + 0.72, her[1]], fov: 13, parallax: 0 },
   kid: { eye: [her[0] + 0.25, Y.ledge + 1.32, her[1] + 0.62], look: [AT.child[0], 0.52, AT.child[2]], fov: 4.8, parallax: 0 },
   kite: { eye: [-0.3, 39, 0.5], look: [-0.3, 0, 0.5], fov: 30, parallax: 0 },
-  walk: { ...lens, look: [0, 1.6, -0.6], pitch: 17, frame: [25, 14.1], follow: 0.85, dead: [0.22, 0.25], limit: [-6.5, -5.5, 7.0, 4.0] },
+  /** Walking about below. */
+  walk: { ...lens, look: [0, 1.7, -0.6], pitch: 17, frame: [23, 12.9], follow: 0.85, dead: [0.20, 0.25], limit: [-7.0, -5.5, 7.6, 4.0] },
+  /** Up at the wall: she, the ledge, the tub below it, and far down the field. */
+  wall: { ...lens, yaw: -14, look: [8.9, 3.3, -8.4], pitch: 19, frame: [19.4, 10.9] },
+  /** At the edge of the field, close enough to see a face. */
+  field: { ...lens, look: [0.4, 1.0, -4.7], pitch: 21, frame: [15.6, 8.8] },
+  child: { ...lens, look: [-9.6, 1.25, 2.6], pitch: 13, frame: [11.4, 6.4] },
+  /** Close to what is written there: the notches, the two doors. */
+  post: { ...lens, look: [AT.post[0] + 0.2, 1.12, AT.post[2]], pitch: 8, frame: [5.3, 3.0], parallax: 0.4 },
+  bath: { ...lens, look: [AT.bath[0], 1.25, AT.bath[2]], pitch: 10, frame: [8.2, 4.6], parallax: 0.4 },
+  /** Four pieces of evening sky, a tub, a child. */
+  glide: { ...lens, look: [-0.75, 0.55, -4.45], pitch: 24, frame: [13.2, 7.4], parallax: 0.6 },
+  /** The first look from the child's stone: up at the kite. Then it goes up the string. */
+  up: { eye: [-11.2, 1.05, 6.3], look: [-6.6, 8.3, -9.4], fov: 17, parallax: 0 },
 } as const satisfies Record<string, Shot>;
 
 export { lerp };

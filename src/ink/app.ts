@@ -34,6 +34,8 @@ export interface InkWrite {
   color?: Col;
   /** false: keep the leaf on screen when the promise resolves (then ink.pad.close()). */
   leave?: boolean;
+  /** So many strokes stand on the leaf already; she writes the rest. */
+  given?: number;
   /** Keep the world moving behind the leaf. Default false: it holds its breath, which looks good and costs nothing. */
   live?: boolean;
   hooks?: PadHooks;
@@ -138,7 +140,7 @@ export class Ink {
       land: (c) => { audio.sfx('leaf', { pitch: 3 }); h.land?.(c); },
     };
     try {
-      return await pad.write(char, { color: tint, leave: o.leave, to: o.at && (() => this.spot(o.at!, size)), from: o.from && (() => this.spot(o.from!, size)) });
+      return await pad.write(char, { color: tint, leave: o.leave, ...(o.given ? { given: o.given } : {}), to: o.at && (() => this.spot(o.at!, size)), from: o.from && (() => this.spot(o.from!, size)) });
     } finally { free(); unlock(); audio.brush(0); audio.intensity(0.5); }
   }
 

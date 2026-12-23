@@ -1,0 +1,453 @@
+/**
+ * I-4, what happens. The rules are the systems' (src/game); this is the order of events, the jokes and the timing. Spec: docs/acts/act1.md §5.
+ *
+ * Facts of this place (g.mark): fist (he has opened his hand), lifted (she has shown 力), heavy (the plough did not move), strong (力 is worn), ploughed,
+ * family (he holds the wall now), water (the tub lies two metres short), dear (好), hugs (the way round the pond is free).
+ */
+import { Vector3 } from 'three';
+import { audio } from '../audio/index.ts';
+import type { Courier } from '../chars';
+import { spotOf } from '../core/actor';
+import { ease } from '../core/ease';
+import type { SceneCtx } from '../core/scene';
+import type { Shot } from '../core/camera';
+import { fx } from '../fx';
+import { game, stage, type Stage } from '../game';
+import type { LookDef } from '../game/look';
+import type { TagSet } from '../game/hang';
+import { ink } from '../ink/app';
+import type { Face } from '../kit/arch';
+import { inPoly, len2, lerp, type V2, type V3 } from '../kit/geo';
+import { FIELD } from './a1s4.land';
+import { AT, CLIMB, CROSS, HER, MIDDLE, POND, SHOTS, SIDE, Y, rim } from './a1s4.plan';
+import { harness } from './a1s4.plough';
+import { Water } from './a1s4.water';
+import { EVENING, GOLD, Terraces } from './a1s4.world';
+import { Cast } from './a1s4.cast';
+
+const FACTS = ['fist', 'lifted', 'heavy', 'strong', 'ploughed', 'family', 'water', 'dear', 'hugs'] as const;
+export type Fact = (typeof FACTS)[number];
+/** The facts, kept at hand: asked many times a frame, and asking the store builds a key every time. */
+export const is = Object.fromEntries(FACTS.map((f) => [f, false])) as Record<Fact, boolean>;
+const GOAL = {
+  who: 'Three people, three places. None of them can move.', heavy: 'The plough is too heavy. Somebody here lifts heavier things.', field: 'Something is missing in the field. From above one can see it.',
+  tags: 'Three blank tags in the valley. Look at everybody twice.', gap: 'Two metres of water between them.', on: 'The way round the pond is free.',
+} as const;
+const v3 = (p: V2, y: number): V3 => [p[0], y, p[1]];
+/** A place to stand with its height: up there and down here lie on top of each other. (Tags and leaves pass it on to walkTo as it is.) */
+const up = (deg: number, out: number): V2 => v3(rim(deg, POND.r + out), Y.ledge) as unknown as V2, low = (x: number, z: number): V2 => [x, 0.05, z] as unknown as V2;
+
+export class Play {
+  readonly g: Stage; readonly cast: Cast;
+  /** Somebody is doing something important: the everyday loops wait, the camera belongs to the scene. */
+  show = 0;
+  private open = false; private wantShot = ''; private wide = 0; private wx = 0; private wz = 0;
+  /** A closer picture of something she has clicked, until she walks on. */
+  private near: { shot: string; x: number; z: number } | null = null;
+  private family!: TagSet; private readonly ringAt = new Vector3();
+  private leafUp = false;
+  private get her(): Courier { return this.ctx.player as Courier; }
+
+  constructor(readonly ctx: SceneCtx, readonly v: Terraces) {
+    this.g = stage(ctx, { warm: '力田男女子好人犬', ground: (x, z) => (ctx.player.pos.y > 1.6 ? 'stone' : is.water && ctx.player.pos.y < Y.water && inPoly(FIELD, x, z) ? 'water' : 'grass') });
+    this.cast = new Cast(this);
+  }
+  fact(f: Fact): void { is[f] = true; this.g.mark(f); }
+
+  // ───────────────────────────────────────────────────────────── build
+
+  async build(): Promise<void> {
+    const { ctx, g, v } = this, th = v.v.things;
+    for (const f of FACTS) is[f] = g.is(f);
+    g.signs.stampRoom(10, '#a8977a', '力');
+    // ── writing in the world
+    const onFace = (id: string, text: string, f: Face, size: number, style: 'paint' | 'carved', more: { where?: string; notice?: number; use?: () => void } = {}) => g.sign({ id, text, at: [f.at[0] + f.normal[0] * 0.022, f.at[1] + f.normal[1] * 0.022, f.at[2] + f.normal[2] * 0.022], size, yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(f.normal[1]), style, ...more });
+    const read = (shot: string, at: V2) => ({ use: () => { this.near = { shot, x: at[0], z: at[1] }; } });
+    ['子', '子', '子', '子', '女', '男'].forEach((c, i) => onFace(`post${i + 1}`, c, th.post.faces[`n${i}`], 0.165, 'paint', { where: 'post', notice: 3.5, ...read('post', [AT.post[0], AT.post[2]]) }));
+    onFace('bath.left', '男', th.bath.faces.left, 0.40, 'paint', { where: 'bath', notice: 5, use: () => { void this.door(0); } }); onFace('bath.right', '女', th.bath.faces.right, 0.40, 'paint', { where: 'bath', notice: 5, use: () => { void this.door(1); } });
+    g.sign({ id: 'dam', text: '力', at: th.carved.at, yaw: th.carved.yaw, size: 0.52, style: 'carved', color: '#5b2f1c', notice: 5 });
+    th.corners.forEach((at, i) => g.sign({ id: `corner${i + 1}`, text: '田', at, size: 0.32, style: 'carved', where: 'corners', notice: 4 }));
+    for (const k of ['father', 'mother', 'child', 'secret'] as const) { const f = th.looks[k].faces.top; g.sign({ id: `look.${k}`, text: '人', at: [f.at[0], f.at[1] + 0.02, f.at[2]], size: 0.40, lean: Math.PI / 2, style: 'carved', color: '#e9e2cf', where: `look.${k}`, touch: false }); }
+    await ctx.breathe();
+    this.cast.build();
+
+    // ── what she can do, in the order of play
+    const looks = this.threeLooks(); await ctx.breathe();
+    this.tooHeavy(); this.strength(); this.ploughing(); await ctx.breathe();
+    this.tags(looks); this.gap(); this.onward(); this.secret(); this.touches(); await ctx.breathe();
+    this.legs(); ctx.onUpdate((dt) => this.every(dt));
+    ctx.zone([[2.6, -21.5], [7.4, -21.5], [7.4, -18.2], [2.6, -18.2]], { enter: () => { if (is.hugs) void g.next(); } });
+    this.floors();
+  }
+  /** The valley is wide: for anything more than a few steps away she runs, and when a key is held down she gets faster. */
+  private legs(): void {
+    const { ctx } = this, her = this.her, walk = her.walkTo.bind(her), v0 = her.speed, own = her as { walkTo?: Courier['walkTo'] }; let fast = false, held = 0;
+    her.walkTo = (to, o = {}) => { spotOf(to, her.pos.y, this.goal); const d = this.goal.distanceTo(her.pos) + 2 * Math.abs(this.goal.y - her.pos.y); fast = o.speed === undefined && !o.free && d > 5; return walk(to, fast ? { ...o, speed: 4.3 } : o); };
+    ctx.onUpdate((dt) => { const a = ctx.app.input.axis, keys = !ctx.app.input.locked && (a.x || a.y) ? 1 : 0; held = keys ? Math.min(1.6, held + dt) : 0; her.speed = v0 + 1.8 * ease.soft(Math.max(0, held - 0.6)); her.running = (fast && her.walking) || held > 1.1; });
+    ctx.own({ dispose: () => { delete own.walkTo; her.speed = v0; her.running = false; } });
+  }
+  private readonly goal = new Vector3();
+  /** Which ground is open, from the facts. */
+  private floors(): void { const w = this.v.v.way; w.ledge.on = w.exit.on = is.hugs; }
+
+  // ───────────────────────────────────────────────────────────── start
+
+  start(): void {
+    const { ctx, g, v } = this;
+    v.apply({ taken: g.has('女'), ploughed: is.ploughed, family: is.family, water: is.water, dear: is.dear, hugs: is.hugs, strong: is.strong });
+    if (is.lifted) v.dropped(); this.leafUp = is.lifted; this.floors(); this.goals(); this.score(); this.look(6);
+    ctx.cam.cut(is.water && !is.dear ? 'glide' : 'main');
+    void (async () => {
+      await ctx.opened; this.open = true; this.wantShot = '';
+      if (!is.ploughed) void g.tell('s14.arrive');
+      this.cast.start();
+      if (is.dear && !is.hugs) void this.everybody();
+    })();
+  }
+  goals(): void { this.g.goal(is.hugs ? GOAL.on : is.water ? GOAL.gap : is.ploughed ? GOAL.tags : is.heavy && !is.strong ? GOAL.heavy : is.strong ? GOAL.field : GOAL.who); }
+  /** One more voice in the round for everything that has come back. */
+  private score(): void { audio.layers([is.strong, is.ploughed, is.family, is.water, is.dear, is.hugs].filter(Boolean).length, 6); audio.folk(is.dear ? 7 : is.family ? 7 : 4); audio.loop('frogs', is.water ? 0.35 : 0.12); audio.loop('crickets', is.family ? 0.25 : 0.1); }
+
+  // ───────────────────────────────────────────────────────────── the camera
+
+  /** The picture that belongs to where she is. */
+  private where(): string {
+    const p = this.ctx.player.pos;
+    if (is.water && !is.dear) return p.y > 1.8 ? 'wall' : 'glide';
+    if (this.near) return this.near.shot;
+    if (this.wide > 0) return 'main';
+    if (p.y > 3.6) return 'wall';
+    return 'walk';
+  }
+  async home(seconds = 1.6): Promise<void> { this.wantShot = this.where(); await this.ctx.cam.play(this.wantShot, seconds); }
+  /** The whole valley for a while, until she walks on. */
+  look(seconds: number): void { this.wide = seconds; const p = this.ctx.player.pos; this.wx = p.x; this.wz = p.z; }
+  private every(dt: number): void {
+    const { ctx, g } = this, p = ctx.player.pos, r = ctx.cam.right; this.ringAt.set(p.x + r.x * 0.46, p.y + 1.22, p.z + r.z * 0.46 + 0.1);
+    if (this.wide > 0) { this.wide -= dt; if (len2(p.x - this.wx, p.z - this.wz) > 2.4) this.wide = 0; }
+    if (this.near && len2(p.x - this.near.x, p.z - this.near.z) > 2.6) this.near = null;
+    if (!this.show && !g.looking && this.open) { const w = this.where(); if (w !== this.wantShot) { this.wantShot = w; void ctx.cam.play(w, this.near ? 1.1 : 1.8); } }
+  }
+  /** Until whatever is going on is over: two scenes never play into each other. */
+  private async free(): Promise<void> { if (this.show) await this.ctx.until(() => this.show === 0); }
+  /** A scene of its own: input rests, the camera is ours, and it can be skipped. */
+  private async scene(fn: () => Promise<void>, o: { skip?: boolean; home?: number } = {}): Promise<void> {
+    this.show++; this.near = null; try { await this.ctx.cutscene(fn, { skip: o.skip ?? true }); } finally { this.show--; }
+    if (!this.show && o.home !== 0) void this.home(o.home ?? 1.6);
+  }
+  private readonly shot = (s: Partial<Shot> & { look: V3 }): Partial<Shot> => ({ eye: undefined, follow: 0, limit: undefined, yaw: -4, fov: 26, parallax: 0.7, ...s } as Partial<Shot>);
+
+  // ───────────────────────────────────────────────────────────── three looks: each of them holds somebody else's word
+
+  private threeLooks(): Record<'father' | 'mother' | 'child', LookDef> {
+    const { ctx, g, v } = this, th = v.v.things, here = (k: 'father' | 'mother' | 'child' | 'secret'): V3 => { const f = th.looks[k].at.stand; return [f[0], f[1], f[2]]; };
+    // ── he opens his hand
+    ctx.interact({ id: 'father', at: v.father, lift: 0.62, r: 0.75, stand: low(CROSS[0] - 0.75, CROSS[1] + 1.55), when: () => !this.show, use: () => this.cast.meetFather() });
+    g.hint({ id: 'fist', open: () => !is.fist && !g.has('女'), look: () => ({ at: { pos: v.father.pos, lift: 0.7 }, thing: 'closed fist' }), show: () => { this.use('father'); }, about: { verb: 'visit', needs: 'a click', funny: 'he pulls at his own leg' } });
+    g.leaf({ sign: '女', at: { pos: v.palm.pos }, size: 0.36, lean: 0.35, thing: 'crumpled leaf in his hand', when: () => is.fist && !this.show && this.cast.offering, stand: low(CROSS[0] - 0.75, CROSS[1] + 1.55), taken: () => this.cast.gave('father') });
+    const father: LookDef = {
+      id: 'father', at: here('father'), drawn: false, shot: SHOTS.her, spells: '女', seconds: 1.5, thing: 'flat stone in the mud', fit: { at: [AT.mother[0], Y.ledge + 0.78, AT.mother[2]], size: 1.75 }, when: () => !is.family,
+      enter: () => { this.cast.herArms(true); }, leave: () => { this.cast.herArms(false); },
+      about: { verb: 'look', needs: 'to stand where he stands', kanji: 'a broad woman with her arms spread is 女', funny: 'he waves at her with both arms and nearly loses his balance' },
+    };
+    g.look(father);
+    // ── she has no hand free
+    ctx.interact({ id: 'mother', at: v.mother, lift: 0.85, r: 0.85, stand: up(135.5, 0.74), when: () => !this.show && !is.family, use: () => this.cast.meetMother() });
+    g.leaf({ sign: '子', at: { pos: v.teeth.pos }, size: 0.34, lean: 0.1, thing: 'leaf between her teeth', when: () => !this.show && !is.water, stand: up(135.5, 0.74), taken: () => this.cast.gave('mother') });
+    const mother: LookDef = {
+      id: 'mother', at: here('mother'), drawn: false, shot: SHOTS.kid, spells: '子', seconds: 2.0, thing: 'flat stone on the ledge', fit: { at: [AT.child[0], 0.52, AT.child[2]], size: 1.15 }, when: () => !is.family,
+      enter: () => { this.cast.childArms(true); }, leave: () => { this.cast.childArms(false); },
+      about: { verb: 'look', needs: 'to stand where she stands', kanji: 'a big head and two arms wide open is 子', funny: 'it waves with the bucket' },
+    };
+    g.look(mother);
+    // ── up the string, and down again through the paper
+    const child: LookDef = {
+      id: 'child', at: here('child'), drawn: false, shot: SHOTS.up, spells: '男', seconds: 1.3, thing: 'flat stone beside the child', fit: { at: [MIDDLE[0], 2.4, MIDDLE[1]], size: SIDE }, when: () => !is.family,
+      enter: () => this.upTheString(child), leave: () => { v.through.show(false); v.kite.hidden = false; },
+      about: { verb: 'look', needs: 'to look through the kite', kanji: 'the whole valley is 男: the field is 田, the rope is 力', funny: 'the dot in the middle waves' },
+    };
+    g.look(child);
+    return { father, mother, child };
+  }
+  /** The picture climbs the kite's string, turns over, and there lies the valley, seen through paper. */
+  private async upTheString(me: LookDef): Promise<void> {
+    const { ctx, g, v } = this, k = v.kite, on = () => g.looking?.def === me; if (!on()) return;
+    await ctx.wait(this.flown ? 0.25 : 1.25); if (!on()) return;
+    audio.sfx('whoosh', { gain: 0.5 }); audio.sfx('flutter', { delay: 0.5 });
+    await ctx.cam.play(this.shot({ look: [k.pos.x, k.pos.y, k.pos.z], yaw: 12, pitch: -24, fov: 26, frame: [6.2, 3.5], parallax: 0 }), this.flown ? 0.7 : 1.35, ease.in); if (!on()) return;
+    k.hidden = true; v.through.show(true); await ctx.cam.play(SHOTS.kite, this.flown ? 1.0 : 1.9, ease.out); this.flown = true; if (!on()) return;
+    g.saw('田', 'above'); if (!is.ploughed) { void v.father.play('wavesUp'); audio.sfx('whistle', { gain: 0.35, pitch: 5, delay: 0.4 }); }
+  }
+  private flown = false;
+  private use(id: string): void { const i = this.ctx.items.get(id); if (i) void this.ctx.app.use(i); }
+
+  // ───────────────────────────────────────────────────────────── the plough, and somebody else's strength
+
+  private tooHeavy(): void {
+    const { ctx, g, v } = this, m = v.v.things.plough;
+    ctx.interact({ id: 'plough', at: { position: m.position }, lift: 0.55, r: 0.95, stand: low(AT.plough[0] + 2.0, AT.plough[2] + 0.12), when: () => !this.show && !is.ploughed, use: () => (is.strong ? this.plough() : this.strain()) });
+    g.hint({ id: 'heavy', open: () => !is.heavy && !is.strong, look: () => ({ at: { pos: m.position, lift: 0.5 }, thing: 'plough' }), show: () => { this.use('plough'); }, about: { verb: 'pull', needs: 'more strength than she has', funny: 'her boots run on the spot' } });
+  }
+  /** She pulls. The plough does not. */
+  private async strain(): Promise<void> {
+    const { ctx, v } = this, her = this.her, p = v.v.things.plough.position, tip: V3 = [p.x + 1.7, 0.6, p.z];
+    this.show++; void ctx.cam.play(this.shot({ look: [AT.plough[0] + 1.6, 1.15, AT.plough[2]], pitch: 14, frame: [9.6, 5.4] }), 0.9); this.near = null;
+    try {
+      await her.turnTo(Math.PI / 2); harness(her, true, { x: -0.95, z: 0.05 }); her.settle('plough'); audio.sfx('creak', { gain: 0.5 });
+      for (let i = 0; i < 7; i++) { await ctx.wait(0.22 - i * 0.012); audio.sfx('step', { on: 'grass', pitch: i * 0.7 }); fx.dust([her.pos.x - 0.1, her.pos.y + 0.03, her.pos.z + 0.12], 'ground', { n: 3 }); if (i === 3) audio.sfx('scrape', { gain: 0.35 }); }
+      her.settle('stand'); harness(her, false, { x: 0, z: 0 }); audio.sfx('boing', { gain: 0.45 }); void this.cast.laugh(tip); await her.play('stumble'); this.fact('heavy'); this.goals(); await ctx.wait(0.4);
+    } finally { harness(her, false, { x: 0, z: 0 }); her.settle('stand'); this.show--; }
+    void this.home(1.4);
+  }
+
+  /** She knows how to be strong. She is doing it all the time. */
+  private strength(): void {
+    const { g, v } = this, need = () => !g.has('力') && !is.strong;
+    g.hint({ id: 'lift', open: () => need() && !is.lifted, look: () => ({ at: { pos: v.mother.pos, lift: 1.1 }, thing: 'warm stone in the wall' }), show: () => { this.use('mother'); }, about: { verb: 'ask', needs: 'the one who holds the wall', kanji: '力 looks like an arm', funny: 'she lifts the wall to show it' } });
+    g.leaf({ sign: '力', at: v.fallen, size: 0.40, lean: 0.75, thing: 'leaf on the ledge', when: () => is.lifted && this.leafUp, stand: up(128, 0.76) });
+    // 力 is something one can wear. The ring is the end of her scarf
+    g.ring({
+      id: 'scarf', at: { pos: this.ringAt }, r: 0.30, thing: 'ring at the end of your scarf', clue: { at: v.v.things.carved.at, name: 'warm stone in the wall' }, wants: ['力'],
+      when: () => !this.show && !g.looking && (is.strong ? !!game.held() : is.heavy),
+      about: { verb: 'wear', needs: '力', kanji: '力 is strength: it can be borrowed', funny: '大 makes her tall, and tall is not strong' },
+      signs: { 力: async (a) => { if (is.strong) { this.her.hop(0.3); v.hopAll(0.1); audio.sfx('giantstep', { delay: 0.35 }); await this.ctx.wait(0.7); return; } await this.wear(); a.ring.solved(); } },
+      other: (sign) => this.worn(sign),
+    });
+  }
+  /** From the wall: the leaf comes loose. */
+  async falls(): Promise<void> { this.fact('lifted'); audio.sfx('peel'); this.leafUp = true; await this.v.drop(); audio.sfx('leaf'); this.goals(); }
+
+  private async wear(): Promise<void> {
+    const { ctx, g, v } = this, her = this.her;
+    await this.scene(async () => {
+      void ctx.cam.play(this.shot({ look: [her.pos.x, her.pos.y + 1.0, her.pos.z], pitch: 11, frame: [7.4, 4.2] }), 0.6);
+      audio.sfx('flutter'); await her.play('take'); v.band.wear(true); audio.sfx('wring', { gain: 0.6 }); fx.rays([her.pos.x, her.pos.y + 1.0, her.pos.z + 0.2], { size: 0.5, n: 7, quiet: true }); await ctx.wait(0.45);
+      her.hop(0.42); audio.sfx('whoosh', { gain: 0.3 }); await ctx.wait(0.56);
+      // one stamp, and all stones in the valley hop
+      audio.sfx('giantstep'); audio.sfx('drum', { gain: 0.8 }); ctx.cam.shake(0.5, 0.5); fx.dust([her.pos.x, her.pos.y + 0.03, her.pos.z + 0.15], 'ground', { n: 10, size: 0.3 }); v.hopAll(); void ctx.cam.play('main', 1.1);
+      this.cast.startled(); void ctx.name('力', [her.pos.x, her.pos.y + 0.2, her.pos.z], { seconds: 3.4, reach: 62 }); audio.sfx('flood'); await ctx.wait(2.5);
+    }, { home: 1.8 });
+    v.band.wear(true); this.fact('strong'); this.goals(); this.score(); void g;
+  }
+  /** Other words, worn. The ones she knows do their best. */
+  private async worn(sign: string): Promise<boolean> {
+    const { ctx, g } = this, her = this.her, p = her.pos; if (!g.knows(sign)) return false;
+    if (sign === '大') {
+      this.show++; void ctx.cam.play(this.shot({ look: [p.x, p.y + 1.5, p.z], pitch: 13, frame: [12, 6.75] }), 0.7); audio.sfx('grow', { pitch: -7 }); await ctx.tween(0.7, (k) => { her.scale = 1 + 1.1 * ease.back(k); }, ease.linear); ctx.cam.shake(0.3, 0.3); audio.sfx('giantstep', { gain: 0.7 }); await her.play('delight');
+      audio.sfx('melt'); await ctx.tween(0.5, (k) => { her.scale = 2.1 - 1.1 * k; }); her.scale = 1; this.show--; void this.home(1.2); return true;
+    }
+    if (game.gag) { await game.gag(sign, { at: [p.x, p.y + 0.6, p.z], size: 1.0, ctx }); return true; }
+    return false;
+  }
+
+  // ───────────────────────────────────────────────────────────── ploughing: two strokes, very big
+
+  private ploughing(): void {
+    const { g, v } = this, m = v.v.things.plough;
+    g.hint({ id: 'plough', open: () => is.strong && !is.ploughed, look: () => ({ at: { pos: m.position, lift: 0.5 }, thing: 'plough' }), think: () => ({ a: { pos: v.kite.pos }, aName: 'kite', b: { pos: m.position }, bName: 'plough' }), sign: () => '田', show: () => { this.use('plough'); }, about: { verb: 'write', needs: 'the two strokes that are missing', kanji: 'a field without its cross is not yet 田', funny: 'he ducks, and the plough parts his hair' } });
+    g.hint({ id: 'man', open: () => is.ploughed && !g.has('男') && g.has('田') && g.has('力'), look: () => ({ at: { pos: v.kite.pos }, thing: 'sign on the kite' }), think: () => ({ a: [CROSS[0], 0.5, CROSS[1]], aName: 'field', b: [-0.6, 0.5, 5.2], bName: 'thick rope' }), sign: () => '男', show: () => { game.join(['田', '力']); }, about: { verb: 'join', needs: '田 力', kanji: 'the field above, the rope below: 男', funny: 'the kite tries to look over its own edge' } });
+    g.onJoin((c) => { if (c !== '男') return false; v.kite.nod(); this.cast.up(); return true; });
+  }
+  /** She is a very small person with a plough, and the pointer is a very big brush. */
+  async plough(): Promise<void> {
+    if (this.show) return; const { ctx, g, v } = this, her = this.her, f = v.father, spot = { x: 0, z: 0, yaw: 0 }, nav = her.nav;
+    this.show++; this.near = null; const unlock = ctx.app.input.lock('cutscene'); let plopped = false;
+    try {
+      this.cast.quiet(true); harness(her, true, { x: -0.9, z: 0 }); her.settle('plough'); audio.sfx('creak', { gain: 0.5 }); audio.sfx('whoosh', { gain: 0.5, delay: 0.3 });
+      const up = ctx.cam.play(SHOTS.kite, 2.6); await ctx.wait(1.35); v.through.show(true); v.kite.hidden = true; her.nav = null; v.furrow(0, 0, 0, spot); f.settle('stuck'); f.lookAt(her); await up; g.saw('田', 'above'); unlock();
+      await v.furrows.draw({
+        move: (n, k, speed) => {
+          v.furrow(n, k, speed, spot); const d = Math.hypot(spot.x - CROSS[0], spot.z - CROSS[1]), near = !plopped && n === 0 && Math.hypot(her.pos.x - CROSS[0], her.pos.z - CROSS[1]) + d < 4.6;
+          // down goes his head, over goes the plough, up comes his head with a parting
+          if (n === 0) f.deep += ((near ? 1.62 : 0.98) - f.deep) * 0.25;
+          if (n === 1 && !plopped && spot.x > CROSS[0] - 1.7) { plopped = true; this.plop(); }
+        },
+        begun: (n) => { if (n) { f.lookAt(her); void f.play('wavesUp'); } },
+        done: async () => { fx.puff([spot.x, 0.5, spot.z], { size: 0.5, n: 6, quiet: true }); await ctx.wait(0.45); },
+      });
+      const lock2 = ctx.app.input.lock('cutscene');
+      try {
+        if (!plopped) this.plop();
+        audio.sfx('right'); await ctx.wait(0.5);
+        v.through.show(false); v.kite.hidden = false; harness(her, false, { x: 0, z: 0 }); her.settle('stand'); her.nav = nav; v.v.things.plough.position.set(7.4, 0.02, -1.6); v.v.things.plough.rotation.y = 0.5; her.place([5.3, Y.bank, -2.05], -1.2);
+        await ctx.cam.play('field', 1.7); void this.cast.offered(); await f.play('boot'); audio.sfx('laugh', { gain: 0.4 });
+        // all this is his: four squares
+        void f.play('田'); audio.cue('colour'); audio.sfx('flood'); void ctx.cam.play('main', 3.2);
+        g.confirm('田', 'field', { at: [CROSS[0], 2.7, CROSS[1]] }); g.take('田', [CROSS[0], 1.2, CROSS[1]]); await ctx.name('田', [CROSS[0], 0.3, CROSS[1]], { seconds: 4.6, reach: 74 });
+      } finally { lock2(); }
+      this.fact('ploughed');
+    } finally { unlock(); her.nav = nav; harness(her, false, { x: 0, z: 0 }); her.settle('stand'); this.show--; this.cast.quiet(false); }
+    this.goals(); this.score(); this.look(7); void this.home(1.8); void g.tell('s14.plough');
+  }
+  /** Where the second line crosses the first the mud lets go. */
+  private plop(): void {
+    const { ctx, v } = this, f = v.father; f.deep = 0.98; void f.play('plop');
+    ctx.after(0.3, () => { audio.sfx('cork'); audio.sfx('pop', { pitch: -9, delay: 0.05 }); fx.water([CROSS[0], 0.3, CROSS[1]], { size: 0.8, n: 14, floor: 0.1, color: '#7a5233' }); v.boot.visible = true; });
+    void ctx.tween(0.95, (k) => { f.pos.y = lerp(Y.mud, Y.ridge, Math.min(1, k * 2)); }, ease.linear); ctx.after(0.98, () => { audio.sfx('splash', { gain: 0.5, pitch: -6 }); ctx.cam.shake(0.15, 0.2); });
+  }
+
+  // ───────────────────────────────────────────────────────────── who is who
+
+  private tags(looks: Record<'father' | 'mother' | 'child', LookDef>): void {
+    const { ctx, g, v } = this, post: { at: V3; name: string } = { at: [AT.post[0], 1.5, AT.post[2]], name: 'post with the notches' };
+    this.family = g.set({
+      id: 'family',
+      about: { verb: 'name', needs: '女 男 子', kanji: 'each of them is seen from where the other one stands', funny: 'the wall sags a finger, the kite dips' },
+      tags: [
+        { id: 'mother', is: '女', at: v3(rim(161.5, POND.r + 0.62), Y.ledge + 1.72), cord: 0.32, size: 0.56, thing: 'blank slip at the wall', leaves: true, clue: post, stand: up(136.5, 0.76), from: [AT.mother[0], Y.ledge + 0.6, AT.mother[2]] },
+        { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.32, offset: [-0.98, 0, 0.35] }, cord: 0.10, size: 0.62, thing: 'blank slip in the field', leaves: true, clue: post, stand: low(CROSS[0] - 0.9, CROSS[1] + 1.7) },
+        { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, thing: 'blank slip on the string', leaves: true, clue: post, stand: low(AT.child[0] + 0.55, AT.child[2] + 1.15) },
+      ],
+      wrong: () => { v.plug.shake(); v.kite.nod(); audio.sfx('creak', { gain: 0.6, pitch: -5 }); audio.sfx('pebbles', { gain: 0.4 }); const h = Water.HOLE; fx.water([h[0] - 0.12, h[1], h[2] + 0.1], { size: 0.22, n: 5, floor: Y.ledge }); this.cast.sag(); },
+      right: async (s) => { await this.free(); if (g.looking) await g.looking.leave(true); if (!is.family) await this.reunion(s); },
+      done: async () => { await this.free(); if (!is.water) await this.flood(); },
+    });
+    // his slip lies back, so that one can read it from the kite as well
+    const lay = this.family.tag('father').sheet; lay.lean = 0.95; lay.touch();
+    looks.father.tag = this.family.tag('mother'); looks.mother.tag = this.family.tag('child'); looks.child.tag = this.family.tag('father');
+    void ctx;
+  }
+
+  /** They look at each other for the first time in a long while. Then he goes up to her. Ten minutes: the sun does not wait for him. */
+  private async reunion(s: TagSet): Promise<void> {
+    const { ctx, v } = this, { mother, father, child } = v;
+    await this.scene(async () => {
+      this.cast.quiet(true); mother.settle('dam'); father.settle('stand'); child.settle('stand'); v.hugging = 0;
+      const c = child.pos; if (len2(c.x - AT.child[0], c.z - AT.child[2]) > 0.3) void child.walkTo([...AT.child], { free: true, speed: 4.5 });
+      await ctx.cam.play('main', 1.3);
+      audio.folk(5); void s.give('child', { seconds: 1.6, reach: 3.2, label: 1.9 }); child.lookAt(mother); await ctx.wait(1.5);
+      audio.folk(6); void s.give('mother', { seconds: 1.6, reach: 3.0, label: 1.9 }); mother.lookAt(child); await ctx.wait(1.5);
+      audio.folk(7); void s.give('father', { seconds: 1.8, reach: 9, label: 2.4 }); father.lookAt(mother); mother.lookAt(father); await ctx.wait(1.7);
+      child.settle('jump'); audio.sfx('boing', { gain: 0.25, pitch: 7 }); void father.play('wavesUp'); await ctx.wait(1.1);
+      // up he goes
+      void ctx.mood.to(EVENING, 6.5); void this.her.walkTo([AT.watch[0], AT.watch[2]], { speed: 4.2 }); void this.g.fox.sit([AT.foxWatch[0], AT.foxWatch[1], AT.foxWatch[2]], { speed: 4.5 }); audio.cue('found');
+      let n = 0; const steps = ctx.every(0.13, () => { n++; audio.sfx('step', { on: n < 14 ? 'water' : father.pos.y > 1 ? 'stone' : 'grass', gain: 0.35, pitch: (n % 2) * 2 - 3 }); if (n % 2) fx.dust([father.pos.x, father.pos.y + 0.03, father.pos.z], 'ground', { n: 2 }); });
+      for (const p of CLIMB) await father.walkTo(p, { free: true, speed: 8.2 }); steps();
+      await father.turnTo(HER.yaw); father.pos.y = Y.ledge;
+      // she hands it over the way one hands over a baby
+      mother.side = 1; father.lookAt(mother); await ctx.cam.play(this.shot({ look: [10.6, 5.75, -10.7], yaw: -20, pitch: 10, frame: [8.6, 4.85] }), 1.2);
+      const over = mother.play('over'); await ctx.wait(1.5); father.settle('dam'); audio.sfx('creak', { gain: 0.5, pitch: -4 }); void fx.dust([father.pos.x, Y.ledge + 0.05, father.pos.z], 'ground', { n: 4 }); await over;
+      mother.settle('stand'); mother.lookAt(null); const a = rim(HER.deg, POND.r + 0.44), fx0 = father.pos.x, fz0 = father.pos.z, y0 = father.yaw;
+      void ctx.tween(1.3, (k) => { father.pos.x = lerp(fx0, a[0], k); father.pos.z = lerp(fz0, a[1], k); father.yaw = lerp(y0, HER.yaw, k); }); await mother.walkTo(AT.jump, { free: true, speed: 1.5 }); await mother.turnTo(HER.yaw + 0.2);
+      // she lets go. Nothing happens
+      audio.hush(0.25, 0.5); mother.lookAt(father); await ctx.wait(0.7); audio.sfx('breathe', { pitch: -8 }); await mother.play('nod'); audio.hush(1, 1);
+    }, { home: 0 });
+    v.apply({ taken: true, ploughed: true, family: true, water: false, dear: false, hugs: false, strong: true }); this.fact('family'); this.score();
+  }
+
+  // ───────────────────────────────────────────────────────────── water
+
+  /** One stone, next to his ear. Then a valley full of evening. */
+  private async flood(): Promise<void> {
+    const { ctx, v } = this, { mother, father, child, water, plug } = v, tub = v.v.things.tub, H = Water.HOLE;
+    await this.scene(async () => {
+      this.cast.quiet(true); if (len2(this.her.pos.x - AT.watch[0], this.her.pos.z - AT.watch[2]) > 0.5) this.her.place([...AT.watch], -0.5); this.her.lookAt(mother); this.g.fox.show([...AT.foxWatch], -0.6); void this.g.fox.sit([...AT.foxWatch], { look: mother });
+      void ctx.cam.play(this.shot({ look: [10.4, 5.6, -10.7], yaw: -20, pitch: 10, frame: [7.4, 4.2] }), 0.9); await ctx.wait(0.9);
+      plug.shake(); audio.sfx('pebbles', { gain: 0.6 }); await ctx.wait(0.45); plug.shake(); audio.sfx('creak', { pitch: 4 }); father.lookAt([H[0] - 0.3, H[1], H[2] + 0.4]); await ctx.wait(0.75);
+      // 0.0 the stone flies
+      audio.sfx('cork'); void plug.fly([7.4, 0.1, -3.2], 1.15).then(() => { audio.sfx('thud', { gain: 0.6 }); fx.dust([7.4, 0.1, -3.2], 'ground', { n: 6 }); }); void ctx.cam.play(this.shot({ look: [5.6, 2.9, -7.6], yaw: -8, pitch: 19, frame: [21, 11.8] }), 1.5); await ctx.wait(0.35);
+      // 1.0 the water leaps, over the ledge, past the tub, down two terraces
+      audio.loop('waterfall', 0.7, 0.3); audio.sfx('rise'); void mother.play('surprise'); void ctx.tween(1.5, (k) => { water.wet(0, water.length * k); }, ease.linear).then(() => { v.sound([6, 0.3, -6.8], 'splash'); fx.water([6.1, 0.35, -6.8], { size: 0.8, n: 14, floor: 0.2 }); }); ctx.after(0.55, () => { v.sound([9.2, 2.6, -8.6], 'splash'); fx.water([8.9, 2.7, -8.7], { size: 0.7, n: 12, floor: 2.5 }); v.rock = 0.7; });
+      await ctx.wait(1.5);
+      // 2.5 four squares, four rising notes, each of them a piece of evening sky
+      water.mirror(true); void ctx.cam.play(this.shot({ look: [1.2, 0.8, -5.0], pitch: 24, frame: [17.6, 9.9] }), 2.4); v.v.things.bucket.position.set(...AT.bucket); v.keepBucket = false;
+      for (let i = 0; i < 4; i++) { audio.sfx('rin', { pitch: [0, 4, 7, 12][i], gain: 0.8 }); audio.sfx('pool', { gain: 0.35, pitch: i * 2 }); void ctx.tween(1.9, (k) => { water.square(i, k); }, ease.out); if (i === 0) this.childRuns(); await ctx.wait(0.55); }
+      v.v.mud.visible = false; v.afloat = true; await ctx.wait(1.0);
+      // 5.0 the tub. The child. The tub
+      await ctx.cam.play(this.shot({ look: [9.5, 4.0, -9.0], yaw: -16, pitch: 13, frame: [9.4, 5.3] }), 1.1);
+      const leap = mother.play('leapIn'), J = AT.jump, T = AT.tub; await ctx.wait(2.35); audio.sfx('whoosh', { gain: 0.5 });
+      await ctx.tween(0.78, (k) => { mother.pos.set(lerp(J[0], T[0], k), lerp(J[1], T[1] + 0.12, k * k), lerp(J[2], T[2], k)); }, ease.linear);
+      // 6.0 boing, over the edge, boing, 8.5 and it is out on the field
+      v.sound(T, 'boing'); v.sound(T, 'tub'); ctx.cam.shake(0.3, 0.3); v.rock = 1.6; v.aboard = true; mother.settle('tub'); audio.cue('ride'); void leap;
+      void ctx.cam.play('glide', 2.9); const q = { x: 0, y: 0, z: 0 }; let fell = false, last = false;
+      const put = (k: number) => { v.ride(k, q); tub.position.set(q.x, q.y, q.z); v.tubY = q.y; mother.pos.set(q.x, q.y + 0.09, q.z); mother.yaw = HER.yaw + 0.2 + (Math.PI * 2 + 1.55) * k * k; tub.rotation.y = mother.yaw; };
+      await ctx.tween(3.0, (k) => { put(0.76 * k); if (!fell && k > 0.53) { fell = true; v.sound([6, 0.3, -7], 'boing', { pitch: -3 }); fx.water([6, 0.35, -6.95], { size: 1.0, n: 16, floor: 0.25 }); fx.ring([6, Y.water, -6.95], { size: 1.6, n: 3, quiet: true }); v.rock = 1.5; } if (!last && k > 0.90) { last = true; v.sound([0.6, 0.3, -6.2], 'boing', { pitch: 3 }); v.rock = 1.2; } }, ease.linear);
+      // all noise stops: he has found out how to hold it with one bare foot
+      audio.loop('waterfall', 0, 0.7); void ctx.tween(0.9, (k) => { water.wet(water.length * k, water.length); }, ease.linear); fx.ring([q.x, Y.water, q.z], { size: 1.4, n: 3, quiet: true }); audio.cue('almost');
+      await ctx.tween(4.6, (k) => { put(0.76 + 0.24 * k); }, ease.out);
+      child.settle('armsOut'); child.lookAt(mother); mother.settle('armsTo'); mother.lookAt(child); await ctx.wait(2.4); audio.sfx('plip', { gain: 0.5 });
+    }, { home: 0 });
+    v.apply({ taken: true, ploughed: true, family: true, water: true, dear: false, hugs: false, strong: true }); this.cast.stretch(); this.fact('water'); this.goals(); this.score(); void this.home(1.2);
+  }
+  /** Down the new bank, arms already out. */
+  private childRuns(): void {
+    const { v, ctx } = this, c = v.child, A = AT.arms; v.kite.home.set(A[0] + 2.2, 7.4, A[2] - 9.5); c.settle('stand'); c.lookAt(null);
+    void (async () => { for (const p of [[-7.4, 0, -0.6], [-5.4, Y.bank, -4.15], [-4.4, Y.ridge, -4.3], A] as V3[]) await c.walkTo(p, { free: true, speed: 5.4 }); void c.turnTo(-Math.PI / 2 + 0.55); c.settle('reachUp'); })();
+    let n = 0; const off = ctx.every(0.12, () => { audio.sfx('step', { on: 'grass', gain: 0.25, pitch: 6 + (n % 2) }); if (++n > 24) off(); });
+  }
+
+  // ───────────────────────────────────────────────────────────── 好
+
+  private gap(): void {
+    const { g, v } = this, open = () => is.water && !is.dear && !this.show;
+    g.hint({ id: 'gap', open, look: () => ({ at: { pos: v.mother.pos, lift: 0.8 }, thing: 'two arms that are too short' }), think: () => ({ a: { pos: v.mother.pos }, aName: 'one pair of arms', b: { pos: v.child.pos }, bName: 'the other' }), sign: () => '好', show: () => { game.join(['女', '子']); }, about: { verb: 'join, then write', needs: '女 子', kanji: 'the two of them side by side are 好, the word the child has been saying all along', funny: 'two metres' } });
+    g.receiver({ id: 'gap', at: [(AT.gap[0] + AT.arms[0]) / 2, 0.9, AT.arms[2] - 0.3], r: 0.8, only: ['好'], when: () => open() && g.has('好'), stand: [AT.watch[0], AT.watch[2]], take: () => { void this.dear(); } });
+    g.onJoin((c) => { if (c !== '好') return false; if (open()) void this.dear(); else if (!is.dear) this.cast.fond(); return true; });
+  }
+  /** The last stroke is its two arms. */
+  private async dear(): Promise<void> {
+    if (this.show || is.dear) return; const { ctx, g, v } = this, { mother, child } = v, tub = v.v.things.tub, A = AT.gap, B = AT.there, mid: V3 = [(AT.arms[0] + B[0]) / 2, 2.55, -5.15];
+    this.show++; this.cast.quiet(true); void ctx.cam.play('glide', 0.8);
+    try {
+      await ctx.wait(0.7); await g.brush('好', { given: 5, at: [mid[0], 1.0, mid[2]], size: 1.5 });
+      await ctx.cutscene(async () => {
+        void ctx.cam.play(this.shot({ look: [-1.0, 1.1, -5.0], pitch: 20, frame: [10.2, 5.75] }), 2.4); audio.hush(0.4, 0.4); child.settle('armsOut'); mother.settle('armsTo');
+        await ctx.tween(2.1, (k) => { tub.position.set(lerp(A[0], B[0], k), v.tubY, lerp(A[2], B[2], k)); }); audio.hush(1, 0.4);
+        audio.sfx('tub', { gain: 0.6 }); v.rock = 0.7; child.grip = 0.3; child.hop(0.22); void ctx.tween(0.3, (k) => { child.pos.x = lerp(AT.arms[0], B[0] + 0.62, k); child.pos.z = lerp(AT.arms[2], B[2] + 0.36, k); }); child.settle('hug'); mother.settle('hug'); mother.lids(0.1);
+        const sign = await ink.fuse(ctx, { parts: ['女', '子'], result: '好', place: { position: mid, size: 1.75 }, contact: () => { audio.cue('dear'); audio.sfx('flood'); void ctx.mood.to(GOLD, 5); void ctx.name('好', [mid[0], 0.8, mid[2]], { seconds: 4.6, reach: 80 }); fx.petals([mid[0], 2.2, mid[2]], { n: 14, color: '#f3c46a' }); } });
+        g.confirm('好', 'arms', { at: [mid[0], mid[1] - 0.2, mid[2]] }); void ctx.cam.play('main', 4.4); await ctx.wait(3.4); sign.remove();
+      }, { skip: true });
+      g.confirm('好', 'arms', { quiet: true }); if (!ctx.named('好')) ctx.reveal.set(ctx.ch('好'), 1); v.apply({ taken: true, ploughed: true, family: true, water: true, dear: true, hugs: false, strong: true }); this.fact('dear'); this.goals(); this.score();
+    } finally { this.show--; }
+    await this.everybody();
+  }
+
+  // ───────────────────────────────────────────────────────────── everybody gets one
+
+  /** The mother, the tub, a boot, and then the fox. */
+  private async everybody(): Promise<void> {
+    if (is.hugs) return; const { ctx, g, v } = this, { child, mother } = v, her = this.her, B = AT.there;
+    await this.scene(async () => {
+      this.cast.quiet(true); if (len2(her.pos.x - AT.watch[0], her.pos.z - AT.watch[2]) > 1.2) her.place([...AT.watch], -0.6); her.lookAt(child); g.fox.show([...AT.foxWatch], -0.7); void g.fox.sit([...AT.foxWatch], { look: child });
+      void ctx.cam.play(this.shot({ look: [0.5, 1.0, -3.6], pitch: 19, frame: [11.4, 6.4] }), 1.6); child.pos.set(B[0] + 0.62, Y.ridge, B[2] + 0.42); child.settle('hug'); await ctx.wait(0.9); mother.settle('tub'); mother.lookAt(child);
+      const says = async (to: V3, yaw: number, grip: number, o: { hold?: number } = {}): Promise<void> => { child.settle('stand'); child.lookAt(null); await child.walkTo(to, { free: true, speed: 2.6 }); child.yaw = yaw; child.grip = grip; child.settle('hug'); audio.sfx('heart', { gain: 0.35 }); await child.play('好'); await ctx.wait(o.hold ?? 0.25); };
+      await says([B[0] + 0.55, Y.ridge, B[2] + 0.78], Math.PI + 0.55, 0.42); audio.sfx('tub', { gain: 0.4 }); v.rock = 0.5;
+      for (const p of [[-0.1, Y.ridge, -4.68], [0.62, Y.ridge, -3.4]] as V3[]) { child.settle('stand'); await child.walkTo(p, { free: true, speed: 3 }); }
+      void her.play('surprise'); await says([AT.watch[0] - 0.36, Y.bank, AT.watch[2] + 0.04], Math.PI / 2, 0.10);
+      const f = g.fox.at; g.fox.settle('innocent'); await says([f.x - 0.42, Y.bank, f.z + 0.02], Math.PI / 2, 0.12, { hold: 0 });
+      // the fox counts to three
+      for (let i = 0; i < 3; i++) { audio.sfx('tok', { gain: 0.7, pitch: i * 2 }); await ctx.wait(0.42); }
+      child.settle('stand'); void g.fox.shy(child); audio.sfx('foxhop'); await ctx.wait(0.9); child.lookAt(g.fox.body); void child.play('surprise'); void her.play('delight'); await ctx.wait(1.2);
+    }, { home: 0 });
+    this.fact('hugs'); this.floors(); this.goals(); this.score(); g.fox.follow(); this.cast.after(); this.look(6); void this.home(2.2); void g.tell('s14.hug');
+  }
+
+  private onward(): void {
+    const { ctx, g, v } = this;
+    g.hint({ id: 'on', open: () => is.hugs, look: () => ({ at: v3(rim(168, POND.r + 0.6), Y.ledge + 0.4), thing: 'path behind the wall' }), show: async () => { await this.her.walkTo([...AT.exit]); } });
+    // he breathes in, she squeezes past
+    ctx.zone([...[128, 140, 152, 164].map((d) => rim(d, POND.r + 1.6)), ...[164, 152, 140, 128].map((d) => rim(d, POND.r - 0.4))], { enter: () => { if (!is.hugs || this.ctx.player.pos.y < 4) return; audio.sfx('breathe', { pitch: -9 }); void v.father.play('breathIn'); } });
+  }
+
+  // ───────────────────────────────────────────────────────────── small answers
+
+  /** The doors of the bath house. It does not matter which one. */
+  private async door(n: 0 | 1): Promise<void> {
+    const { ctx } = this, x = AT.bath[0] + (n ? 0.85 : -0.85), z = AT.bath[2] + 1.2; if (this.show) return; this.near = { shot: 'bath', x: AT.bath[0], z: AT.bath[2] + 1.6 };
+    audio.sfx('knock'); await ctx.wait(0.5); await this.cast.flung([x, 0.9, z], n);
+  }
+  /** Mossy stone: arms and legs spread, 大. Then a crow sits down beside its head. */
+  private secret(): void {
+    const { ctx, g, v } = this, s = AT.scarecrow, at = v.v.things.looks.secret.at.stand, head: V3 = [s[0], 1.45, s[2]];
+    g.look({ id: 'secret', at: [at[0], at[1], at[2]], drawn: false, mossy: true, shot: { eye: [at[0] - 0.05, 1.15, at[2]], look: [s[0], 1.38, s[2]], fov: 32, parallax: 0 }, seconds: 1.3, fit: { at: head, size: 2.7 }, enter: () => this.cast.dog() });
+    void ctx;
+  }
+  private touches(): void {
+    const { ctx, v } = this, th = v.v.things;
+    // it does not like to be reached for
+    ctx.interact({ id: 'kite', at: v.kite, lift: 0, r: 1.35, remote: true, sign: '男', priority: -0.2, when: () => !this.show && !v.kite.hidden, use: () => { v.kite.dodge(); audio.sfx('flutter'); this.g.saw('男', 'kite'); void this.her.play('reach'); } });
+    ctx.interact({ id: 'tub', at: th.tub, lift: 0.3, r: 0.8, remote: true, priority: -0.3, when: () => !this.show && !v.aboard, use: () => { audio.sfx('tub'); v.rock = 0.9; } });
+    ctx.interact({ id: 'child', at: v.child, lift: 0.5, r: 0.55, near: 1.2, when: () => !this.show && !is.water, use: () => this.cast.meetChild() });
+    ctx.interact({ id: 'boot', at: { position: v.boot.position }, lift: 0.15, r: 0.4, remote: true, priority: -0.3, when: () => is.ploughed && !this.show, use: () => { audio.sfx('honk', { gain: 0.35, pitch: 5 }); void ctx.tween(0.3, (k) => { v.boot.scale.setScalar(1 + 0.15 * Math.sin(k * Math.PI)); }); } });
+  }
+}
