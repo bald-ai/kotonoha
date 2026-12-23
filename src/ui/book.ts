@@ -7,6 +7,7 @@ import { bus } from '../core/events';
 import { store } from '../core/store';
 import type { BookPlace, BookWord, GamePort, SignView } from '../game/ports';
 import { climbOf, CLIMB, placeTitle } from '../game/climb';
+import { pictureOf } from '../game/doodles';
 import { str } from '../game/strings';
 import { hasGlyph } from '../ink';
 import { CHART_ROWS, FUSIONS, KANA, kana as kanaOf } from '../lang';
@@ -192,6 +193,9 @@ export class Book {
     const back = button('nb-back btn small', str('book.back'), () => this.root?.classList.remove('detail'), words(str('book.back'))); back.dataset.k = 'back';
     const play = button('nb-play', str('book.write'), () => { void this.write(c, w.glyph, big, k, true); }, sheet); play.dataset.k = 'option:write'; sheet.append(c); void this.write(c, w.glyph, big, k, false);
     box.append(back, play);
+    // Once it is hers: what it is, in a few strokes. The same picture the fox draws when it helps.
+    const one = w.kanji ?? w.glyph, pic = w.state === 'known' && [...one].length === 1 ? pictureOf(one) : null;
+    if (pic) { const d = el('span', 'nb-doodle', inkLater(pic, this.em * 5.4, { color: '#9a8d80', weight: 1.15, thirst: 0.5 })); d.setAttribute('aria-hidden', 'true'); box.append(d); }
     // Faces and sound. In Act I the sound slot is there and empty: something is missing, and she can see it.
     const faces = el('div', 'nb-faces');
     if (w.kana && w.kana !== w.glyph) faces.append(ja(w.kana, 'nb-kana'));
