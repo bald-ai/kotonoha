@@ -26,7 +26,7 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - agents cannot message each other; mail folder /home/claude/mail/<name>.md; I relay urgent things
 
 - fx (word gags, joins, small magic): a71f932a17a3d835a (07:45) | test + release lead: launched 08:05 (id in chat; tools/play.mjs, release.mjs, fullrun.mjs, RELEASE.md)
-- release/test lead: abda07b2c3e1a7d3a | independent Japanese reviewer (jareview) and a4s2 builder launched 08:15 | language lead finished (ac8458722aa3824d1, resume for questions)
+- release/test lead: abda07b2c3e1a7d3a | independent Japanese reviewer (jareview): a6379ad93b757df19 | a4s2: a0373c7f4846078ef (08:15) | language lead finished (ac8458722aa3824d1, resume for questions)
 - 08:05 sent the user a first-look picture (4 scenes) and asked for a veto on the look. No answer yet.
 - all four act designers and the story writer have finished (docs/acts/act1..4.md, STORY.md). Resume by id if a design question comes up.
 - land.sh runs only relevant tests; run `node --test test/*.test.mjs` myself now and then
