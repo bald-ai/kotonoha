@@ -1,18 +1,23 @@
 /**
  * 1-5 · The Gate Has a Question. Spec: docs/acts/act1.md §6.
- *   a1s5-gate.ts    the gate itself, a character        a1s5-folk.ts    hands, door stones, stand-ins
- *   a1s5-land.ts    meadow, road, rock                  a1s5-valley.ts  what is behind it, and the view through the crack
- *   a1s5-things.ts  bar, speech stones, dust, light     a1s5-flow.ts    the puzzle
+ *   a1s5-plan.ts    where things stand, hours of the day    a1s5-flow.ts    the puzzle, from arriving to walking through
+ *   a1s5-gate.ts    the gate itself, a character            a1s5-folk.ts    hands and door stones
+ *   a1s5-land.ts    meadow, road, rock                      a1s5-valley.ts  what is behind it, and the view through the crack
+ *   a1s5-things.ts  bar, speech stones, dust, light
  */
-import { MOODS } from '../core/mood';
+import { Cat, Child, DayKeeper, NightKeeper, SmallStone } from '../chars';
 import { defineScene } from '../core/scene';
+import type { V2 } from '../kit/geo';
+import { place, signpost } from '../kit/arch';
 import { buildLand } from './a1s5-land';
-import { Gate, M } from './a1s5-gate';
-import { DoorStone, Hand, catModel, childModel } from './a1s5-folk';
+import { Gate } from './a1s5-gate';
+import { DoorStone, Hand } from './a1s5-folk';
+import { Flow } from './a1s5-flow';
+import { DUSK, HOME, SLABS } from './a1s5-plan';
 import { barModel, hooks, Slabs, Dust, Blade, hornModel } from './a1s5-things';
 import { EYE, Peep, SLIDE, Valley } from './a1s5-valley';
 
-export const DUSK = { ...MOODS.goldenHour, sunYaw: -34, sunPitch: 24, disc: 1 };
+let flow: Flow | null = null;
 
 export default defineScene({
   id: 'a1s5', title: 'The Gate Has a Question',
@@ -21,9 +26,10 @@ export default defineScene({
   mood: DUSK,
   shots: {
     main: { look: [0, 8.4, -8], yaw: 0, pitch: 2, fov: 36, frame: [58, 33.4] },
+    arrive: { eye: [2.6, 1.15, 18.2], look: [0.2, 8.6, -8], fov: 50, parallax: 0.3 },
     face: { look: [0, 7.6, -8], yaw: 0, pitch: -1, fov: 34, frame: [38, 21.4] },
-    left: { look: [-8.5, 4.6, -3], yaw: 6, pitch: 5, fov: 34, frame: [30, 17] },
-    right: { look: [8.5, 4.6, -3], yaw: -6, pitch: 5, fov: 34, frame: [30, 17] },
+    left: { look: [-4.6, 7.3, -6], yaw: 4, pitch: 3, fov: 35, frame: [46, 26] },
+    right: { look: [4.6, 7.3, -6], yaw: -4, pitch: 3, fov: 35, frame: [46, 26] },
     valley: { look: [0, 7.4, -30], yaw: 0, pitch: 5, fov: 34, frame: [62, 35] },
     road: { eye: [0, 1.6, 10.4], look: [0, 7.6, -8], fov: 52, parallax: 0 },
     gap: { eye: EYE, look: [0, EYE[1] + 0.06, -7.4], fov: 40, parallax: 0, slide: SLIDE },
@@ -31,29 +37,55 @@ export default defineScene({
   spawns: { road: { at: [0, 0, 11], yaw: 180 } },
   async build(ctx) {
     const W = { gate: ctx.ch('門'), mouth: ctx.ch('口'), ear: ctx.ch('耳'), hand: ctx.ch('手') };
-    await buildLand(ctx, (g) => { hooks(g); });
+    let sign: [number, number, number] = [0, 0, 0];
+    await buildLand(ctx, (g) => {
+      hooks(g);
+      const a = place(signpost(g, { arms: [{ to: 'up', y: 0.72 }], height: 0.95, size: 0.95, word: W.gate }), HOME.signpost).faces.arm0.at;
+      sign = [a[0], a[1], a[2] + 0.02];
+    });
     const gate = new Gate({ word: W.gate });
     ctx.scene.add(gate.body.mesh); ctx.castStill.add(gate.body.shadow); ctx.own(gate);
     await ctx.breathe();
-    const bar = ctx.prop(barModel(W.gate)); bar.position.set(0, M.bar, -8 + 1.72);
-    const hands = [new Hand(W.hand, -1), new Hand(W.hand, 1)]; hands[0].pos.set(-13.6, 0, 5); hands[1].pos.set(13.6, 0, 5); hands[0].yaw = 0.22; hands[1].yaw = -0.22;
+    const bar = ctx.prop(barModel(W.gate)); bar.position.set(...HOME.bar);
+    const hands = [new Hand(W.hand, -1), new Hand(W.hand, 1)] as const; hands[0].pos.set(...HOME.handL); hands[1].pos.set(...HOME.handR); hands[0].yaw = 0.22; hands[1].yaw = -0.22;
     for (const h of hands) { ctx.scene.add(h.body.mesh); ctx.castStill.add(h.body.shadow); ctx.own(h); }
     await ctx.breathe();
-    const stones = [new DoorStone(W.mouth, 'mouth'), new DoorStone(W.ear, 'ear')]; stones[0].pos.set(-10.4, 0, 0.5); stones[1].pos.set(10.4, 0, 0.5); stones[0].yaw = 0.16; stones[1].yaw = -0.16;
+    const stones = [new DoorStone(W.mouth, 'mouth'), new DoorStone(W.ear, 'ear')] as const; stones[0].pos.set(...HOME.mouthStone); stones[1].pos.set(...HOME.earStone); stones[0].yaw = 0.16; stones[1].yaw = -0.16;
     for (const s of stones) { ctx.scene.add(s.body.mesh); ctx.castStill.add(s.body.shadow); ctx.own(s); }
-    const child = ctx.prop(childModel()); child.position.set(-8.35, 0, -6.9);
-    const cat = ctx.prop(catModel(0)); cat.position.set(4.6, 0, -1.6); cat.scale.setScalar(1.25);
     await ctx.breathe();
-    ctx.add(hornModel(W.mouth, 'mouth', [-5, 0, 7.6])); ctx.add(hornModel(W.ear, 'ear', [5, 0, 7.6]));
-    const slabs = new Slabs(ctx, [{ at: [-3.3, 0, 1.6], size: 2.3 }, { at: [3.3, 0, 3.2], size: 2.3 }, { at: [-3.4, 0, 5.4], size: 2.3 }, { at: [3.3, 0, -1.2], size: 2.1 }, { at: [-10.3, 0.02, -4.2], size: 1.3 }], 0);
+    const child = ctx.actor(new Child(), [-8.35, 0, -6.9]), cat = ctx.actor(new Cat(), HOME.cat, 0.4);
+    await ctx.breathe();
+    const crowd = [new SmallStone(), new DayKeeper(), new NightKeeper()]; crowd.forEach((a, i) => { ctx.actor(a, [-7 + i * 7, 0, 14.4], Math.PI); a.visible = false; });
+    await ctx.breathe();
+    ctx.add(hornModel(W.mouth, 'mouth', HOME.hornMouth)); ctx.add(hornModel(W.ear, 'ear', HOME.hornEar));
+    const slabs = new Slabs(ctx, SLABS, 0);
+    await ctx.breathe();
     const valley = new Valley(ctx, 40), peep = new Peep(ctx), dust = new Dust(ctx), blade = new Blade(ctx, -8 + 0.35, 9);
     ctx.reveal.set(40, 1);
-    ctx.bounds.min.set(-34, -1.5, -17); ctx.bounds.max.set(34, 24, 16);
+    await ctx.breathe();
+
+    const parts = { gate, hands, stones, slabs, valley, peep, dust, blade, bar, child, cat, crowd, signpost: sign };
+    const f = (flow = new Flow(ctx, parts)); f.build();
     ctx.onUpdate((dt) => {
-      gate.update(dt); for (const h of hands) h.update(dt); for (const s of stones) s.update(dt); valley.update(dt); blade.update(dt); slabs.light(ctx.mood.num('night'));
+      f.update(dt);
+      gate.update(dt); hands[0].update(dt); hands[1].update(dt); stones[0].update(dt); stones[1].update(dt); valley.update(dt); blade.update(dt);
       if (gate.moved) { gate.moved = false; ctx.app.shadows.dirty = true; }
     });
-    Object.assign(globalThis as unknown as Record<string, unknown>, { S5: { gate, hands, stones, slabs, valley, peep, dust, blade, bar } });
-    ctx.nav.area([[-19, 14.8], [19, 14.8], [19, -6.4], [-19, -6.4]], 0);
+
+    // ---- the floor plan: the meadow in front of the gate, and the road behind it once it has turned
+    const box = (x0: number, z0: number, x1: number, z1: number): V2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], nav = ctx.nav;
+    nav.area([[-19, 14.8], [19, 14.8], [19, -6.2], [-19, -6.2]], 0);
+    f.way = nav.area(box(-5.3, -18, 5.3, -6), 0, { on: false });
+    const at = (x: number, z: number, r: number, on = true) => nav.block({ x, z, r }, { on });
+    at(HOME.signpost[0], HOME.signpost[2], 0.4); at(HOME.hornMouth[0], HOME.hornMouth[2], 0.75); at(HOME.hornEar[0], HOME.hornEar[2], 0.75); at(HOME.cat[0], HOME.cat[2], 0.35);
+    f.before = [at(HOME.handL[0], HOME.handL[2], 1.5), at(HOME.handR[0], HOME.handR[2], 1.5), at(HOME.mouthStone[0], HOME.mouthStone[2], 1.7), at(HOME.earStone[0], HOME.earStone[2], 1.7), nav.block(box(-9.2, -7, -5.3, -5.9)), nav.block(box(5.3, -7, 9.2, -5.9))];
+    f.later = [at(-11.6, 1.6, 1.5, false), at(11.6, 1.6, 1.5, false), at(-13.2, -2.2, 1.7, false), at(13.2, -2.2, 1.7, false), nav.block(box(-9.4, -4.3, -5.2, -1.3), { on: false }), nav.block(box(5.2, -4.3, 9.4, -1.3), { on: false }), nav.block(box(-8.8, -1.5, -5.6, 3.2), { on: false }), nav.block(box(5.6, -1.5, 8.8, 3.2), { on: false })];
+    ctx.zone(box(-6, -18, 6, -9.4), { enter: () => { void f.through(); } });
+    // closer pictures while she is busy with the four words at the sides
+    for (const [x0, x1, shot] of [[-20, -6.6, 'left'], [6.6, 20, 'right']] as const) ctx.zone(box(x0, -7, x1, 9), { enter: () => { if (f.closeUp) void ctx.cam.play(shot, 1.6); }, leave: () => { if (f.closeUp) void ctx.cam.play('main', 1.6); } });
+    // the shadow map covers the place in front of the gate, not the whole valley
+    ctx.bounds.min.set(-34, -1.5, -17); ctx.bounds.max.set(34, 24, 16);
+    Object.assign(globalThis as unknown as Record<string, unknown>, { S5: { ...parts, flow: f } });
   },
+  start: () => flow?.start(),
 });

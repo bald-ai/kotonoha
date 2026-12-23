@@ -249,6 +249,8 @@ export class Gate {
   roll = 0;
   /** Squash when it lands. */
   squash = 0;
+  /** Bends forward from its feet, radians: it leans closer to hear. */
+  bow = 0;
   /** What it looks at: a point in the world. null = straight ahead. */
   private readonly target = new Vector3();
   private looking = false;
@@ -292,7 +294,7 @@ export class Gate {
 
     // body
     const R = this.roll, px = R > 0 ? -M.post : M.post, b = j.body, sq = 1 - this.squash * 0.05 + n.rise * 0.03;
-    b.rz = R + n.lean; b.x = px * (1 - Math.cos(R)); b.y = -px * Math.sin(R); b.sy = sq; b.sx = 1 + this.squash * 0.02;
+    b.rz = R + n.lean; b.rx = this.bow; b.x = px * (1 - Math.cos(R)); b.y = -px * Math.sin(R); b.sy = sq; b.sx = 1 + this.squash * 0.02;
     // eyes follow what it looks at
     let tx = 0, ty = 0;
     if (this.looking) {

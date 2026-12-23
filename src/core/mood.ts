@@ -123,6 +123,8 @@ export class Mood {
     this.t = 0; this.d = seconds;
     return new Promise((r) => { this.done = r; });
   }
+  /** Hold single values without stopping a change that is under way: a moon that stays where it is while the camera moves. */
+  pin(m: Partial<MoodSpec>): void { this.write(this.cur, m); this.write(this.goal, m); this.version++; }
   private finish(): void { this.d = 0; const f = this.done; this.done = null; if (f) f(); }
 
   update(dt: number): void {

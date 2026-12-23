@@ -1,0 +1,41 @@
+# I-5 The Great Gate. Four words sit in the wrong places, then one ring and one question.
+wait 8
+take 門
+take 口
+take 手
+take 耳
+hang 門 face/board
+hang 口 face/ear           # wrong on purpose
+hang 耳 face/mouth
+hang 手 face/hand
+back face/ear
+hang 口 face/mouth
+hang 耳 face/ear
+expect set:face
+wait 4
+put 手 gate                # too early: everybody pulls, nothing gives
+put 口 gate                # it asks: who?
+wait 4
+expect ring:gate=問
+hang 人 answer        # its breath takes the answer away
+wait 3
+back gate
+put 耳 gate                # it hears
+hang 人 answer        # that is her
+wait 24
+expect asked
+put 日 gate                # light through the crack
+look gap
+until seen
+leave
+put 耳 gate
+hang 川 answer        # that is what is behind it
+until told
+wait 12
+put 手 gate                # two hands under a bar: it opens, it turns round
+until turned
+until rain
+wait 6
+expect known:好
+walk 0,-12
+wait 8
