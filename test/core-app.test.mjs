@@ -105,6 +105,15 @@ test('leaving a scene gives everything back', async () => {
   assert.deepEqual(now, m); assert.deepEqual(there, a); assert.equal(said('scene:leave').at(-1).to, 'small');
 });
 
+test('work that waits goes with its place: a computer that never has a pause must not keep every place she has seen', async () => {
+  const from = app.ctx, before = app.jobs.length, job = function* () { for (;;) yield 'wait'; }; app.params.manual = false; // (nothing waits in a test otherwise)
+  try { app.chore(job(), from); app.chore(job()); } finally { app.params.manual = true; } assert.equal(app.jobs.length, before + 2);
+  await s.go(from.id === 'small' ? 'example' : 'small'); assert.equal(app.ctx === from, false);
+  assert.equal(app.jobs.some((j) => j.of === from), false, 'its work is gone'); assert.equal(app.jobs.length, before + 1, 'the work of the game itself stays');
+  app.params.manual = false; try { app.chore(job(), from); } finally { app.params.manual = true; } assert.equal(app.jobs.length, before + 1, 'a place that is over gets none any more');
+  app.jobs.length = before; await s.go(from.id);
+});
+
 test('programs that nobody uses are given back after some places, the others stay', async () => {
   const lean = app.pipe.lean, { RawShaderMaterial, Mesh, BufferGeometry, BufferAttribute, GLSL3 } = await import('three');
   const make = (n) => { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(9), 3)); g.setIndex([0, 1, 2]); const m = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: `in vec3 position; void main() { gl_Position = vec4(position, ${n}.); }`, fragmentShader: 'precision highp float; out vec4 o; void main() { o = vec4(1.); }' })); m.frustumCulled = false; return m; };

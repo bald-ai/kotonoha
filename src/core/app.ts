@@ -479,7 +479,7 @@ export class App {
       this.mark(`${id} built`);
       const old = this.ctx; this.ctx = null;
       this.drops.mesh.removeFromParent(); // ours, not the scene's
-      if (old) old.dispose();
+      if (old) { old.dispose(); for (let i = this.jobs.length; i--; ) if (this.jobs[i].of?.gone) this.jobs.splice(i, 1); }
       this.pipe.lean.sweep();
       this.input.newPlace();
       if (this.skipping) { this.skipping = null; bus.emit('cutscene', { on: false }); } // it belonged to the place that is gone: "skip" must not run the new one
@@ -617,13 +617,16 @@ export class App {
   }
   /** The browser has nothing to do until the next frame. */
   private whileIdle = (d: IdleDeadline): void => { this.asked = false; if (!this.running) return; const ms = Math.min(8, d.timeRemaining() - 2); if (this.practice > 0) this.drill(ms); else if (ms > 1) this.work(ms - 1); };
-  private readonly jobs: Iterator<unknown>[] = [];
-  /** Work that nobody waits for, in small steps (jokes for signs she has not tried yet). It is done after the rehearsals, in the pauses between frames, never as part of one. A step that yields 'wait' has to wait for something itself: go on in the next pause. */
-  chore(job: Iterator<unknown>): void { if (!params.manual) this.jobs.push(job); }
+  private readonly jobs: { job: Iterator<unknown>; of: SceneCtx | null }[] = [];
+  /**
+   * Work that nobody waits for, in small steps (jokes for signs she has not tried yet). It is done after the rehearsals, in the pauses between frames, never as part of one. A step that yields 'wait' has to wait for something itself: go on in the next pause.
+   * of: the place it is for. The work goes when the place goes; on a computer that never has a pause, every place she has seen would stay in memory otherwise.
+   */
+  chore(job: Iterator<unknown>, of: SceneCtx | null = null): void { if (!params.manual && !of?.gone) this.jobs.push({ job, of }); }
   private work(ms: number): void {
     const end = performance.now() + ms;
     while (this.jobs.length && performance.now() < end) {
-      let r: IteratorResult<unknown> | null = null; try { r = this.jobs[0].next(); } catch (err) { console.error('chore', err); }
+      let r: IteratorResult<unknown> | null = null; try { r = this.jobs[0].job.next(); } catch (err) { console.error('chore', err); }
       if (!r || r.done) this.jobs.shift(); else if (r.value === 'wait') return;
     }
   }

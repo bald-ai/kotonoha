@@ -97,7 +97,7 @@ export function installFx(app: App, game?: { gag: unknown; extra: unknown }): Ga
   bus.on('scene:enter', () => attach()); bus.on('scene:backdrop', () => attach());
   const attach = (): void => {
     const c = app.ctx; if (!c) return; m.ctx = c; if (!m.signs) m.signs = new FloatingSigns(app);
-    for (const x of [m.blobs.mesh, m.flakes.mesh]) c.scene.add(x); c.fx.add(m.marks.mesh, m.winds.mesh); app.chore(prepare(c));
+    for (const x of [m.blobs.mesh, m.flakes.mesh]) c.scene.add(x); c.fx.add(m.marks.mesh, m.winds.mesh); app.chore(prepare(c), c);
   };
   bus.on('scene:leave', () => { g.stop(); });
   bus.on('step', (e) => m.step(e.who, e.surface, e.x, e.z));

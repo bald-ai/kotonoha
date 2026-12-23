@@ -5,6 +5,7 @@
 //   node tools/start.mjs                    production build, 1280x720, the cover as she sees it the first time
 //   node tools/start.mjs --after 20         and what goes on in the twenty seconds behind the title, by thread
 //   node tools/start.mjs --who              where the main thread spends it (readable build, sampled)
+//   node tools/start.mjs --blocks           the longest tasks of the page's main thread, in processor time (with --after 20: also those behind the title)
 //   node tools/start.mjs --file x.html --size 1920x1080 --hash 'scene=a1s1' --runs 3 --no-build
 import fs from 'node:fs';
 import os from 'node:os';
@@ -28,7 +29,7 @@ for (let run = 0; run < Number(o.runs ?? 1); run++) {
     // the moment the cover can be clicked, and the first picture after it
     const see = () => { const b = document.querySelector('.cover .btn.first, .cover-menu .btn'); if (b || (globalThis.__k?.app?.times ?? []).some((x) => / open$/.test(x[0]))) { requestAnimationFrame(() => setTimeout(() => { globalThis.__there = performance.now(); }, 0)); return; } setTimeout(see, 30); }; setTimeout(see, 30);
   });
-  if (o.who || o.trace) await root_.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['devtools.timeline', 'v8', 'v8.execute', 'blink.user_timing', 'gpu', 'viz', 'disabled-by-default-v8.cpu_profiler', 'disabled-by-default-v8.compile', 'disabled-by-default-devtools.timeline', 'loading', 'toplevel', 'blink'], excludedCategories: ['*'] } });
+  if (o.who || o.trace || o.blocks) await root_.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['devtools.timeline', 'v8', 'v8.execute', 'blink.user_timing', 'gpu', 'viz', 'disabled-by-default-v8.cpu_profiler', 'disabled-by-default-v8.compile', 'disabled-by-default-devtools.timeline', 'loading', 'toplevel', 'blink'], excludedCategories: ['*'] } });
   const c0 = await cpu(), events = []; root_.on('Tracing.dataCollected', (e) => { for (const x of e.value) events.push(x); });
   await page.goto(url, { waitUntil: 'commit', timeout: 300000 }); await page.waitForFunction(() => globalThis.__there, null, { timeout: 600000, polling: 100 });
   const c1 = await cpu(), times = await page.evaluate(() => __k.app.times), frames = await page.evaluate(() => __k.app.frames), there = await page.evaluate(() => Math.round(globalThis.__there));
@@ -41,15 +42,24 @@ for (let run = 0; run < Number(o.runs ?? 1); run++) {
   // --after 20: and what goes on behind the title in the next twenty seconds (the rest of the place, the sound workshop, jokes, rehearsals)
   if (o.after) { await page.waitForTimeout(Number(o.after) * 1000); const later = await byThread(); console.log(`  the ${o.after} s after that: ` + Object.entries(later).map(([k, v]) => [k, v - (threads[k] ?? 0)]).filter(([, v]) => v > 20).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${v}`).join(' · ') + `   ${await page.evaluate(() => __k.app.times.map(([k, t]) => `${k} ${t}`).join(' · '))}   ${JSON.stringify(await page.evaluate(() => __k.state().fx))}`); }
   console.log('  ' + times.map(([k, t]) => `${k} ${t}`).join(' · ')); if (said.length) console.log('  ' + said.slice(0, 5).join('\n  '));
-  if (o.who || o.trace) {
+  if (o.who || o.trace || o.blocks) {
     const done = new Promise((r) => { root_.once('Tracing.tracingComplete', r); }); await root_.send('Tracing.end'); await done;
     if (typeof o.trace === 'string') fs.writeFileSync(o.trace, JSON.stringify({ traceEvents: events }));
-    read(events);
+    if (o.blocks) blocks(events, there); else read(events);
   }
   await browser.close();
 }
 if (all.length > 1) { const best = {}; for (const k of Object.keys(all[0])) best[k] = Math.min(...all.map((a) => a[k])); console.log('least: ' + Object.entries(best).map(([k, v]) => `${k} ${v}`).join(' · ')); }
 
+/** The longest tasks of the page's main thread, in processor time: on a computer of its own every one of them is a moment in which nothing moves. */
+function blocks(events, there) {
+  const thread = events.find((e) => e.name === 'thread_name' && e.args.name === 'CrRendererMain' && events.some((x) => x.pid === e.pid && x.tid === e.tid && x.name === 'EvaluateScript')); if (!thread) { console.log('  no main thread in the trace'); return; }
+  const mine = events.filter((e) => e.ph === 'X' && e.pid === thread.pid && e.tid === thread.tid && e.tdur !== undefined).sort((a, b) => a.ts - b.ts || b.dur - a.dur), start = mine.find((e) => e.name === 'EvaluateScript' || e.name === 'ParseHTML')?.ts ?? mine[0].ts;
+  const tasks = []; let end = -1; for (const e of mine) { if (e.ts >= end) { tasks.push({ e, kids: new Map(), stack: [e] }); end = e.ts + e.dur; } else { const t = tasks[tasks.length - 1]; while (t.stack.length && t.stack[t.stack.length - 1].ts + t.stack[t.stack.length - 1].dur <= e.ts) t.stack.pop(); const up = t.stack[t.stack.length - 1]; if (up) t.kids.set(up.name, (t.kids.get(up.name) ?? 0) - e.tdur); t.kids.set(e.name, (t.kids.get(e.name) ?? 0) + e.tdur); t.stack.push(e); } }
+  const long = tasks.filter((t) => t.e.tdur > 20000).sort((a, b) => b.e.tdur - a.e.tdur), cpu = (a) => a.reduce((n, t) => n + t.e.tdur, 0) / 1000;
+  console.log(`  main thread: ${cpu(tasks).toFixed(0)} ms of processor time in ${tasks.length} tasks; ${tasks.filter((t) => t.e.tdur > 50000).length} over 50 ms`);
+  for (const t of long.slice(0, 14)) console.log(`  ${(t.e.tdur / 1000).toFixed(0).padStart(5)} ms  at ${((t.e.ts - start) / 1000).toFixed(0).padStart(6)} (clock; cover at ${there})  ` + [...t.kids].sort((a, b) => b[1] - a[1]).slice(0, 4).filter(([, v]) => v > 1000).map(([k, v]) => `${k} ${(v / 1000).toFixed(0)}`).join(' · '));
+}
 /** Main thread: what kind of work, then which functions. */
 function read(events) {
   const names = new Map(), pids = new Map(); for (const e of events) { if (e.name === 'thread_name') names.set(`${e.pid}/${e.tid}`, e.args.name); if (e.name === 'process_name') pids.set(e.pid, e.args.name); }
