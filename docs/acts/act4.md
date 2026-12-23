@@ -46,6 +46,8 @@ Play times are design estimates, nobody has played this yet. State counts are re
 
 **The fox** (STORY §2): it is the hint system, it denies it, it cannot be touched, it is white with an inky tail tip, and in this act it walks beside her. Hints always come as look → sit → do (`hint.look*`, `hint.sit*`, `hint.do*`), after 45 s without progress or when she sits down.
 
+**The brush** is offered with each new sign, as everywhere. Nothing in this act *requires* writing. The one time she writes because she wants to is the answer at the very end (§4.8).
+
 **The courier** is in full colour from III-4 on. In IV-1 she walks as a coloured figure into a white garden: the reverse of every scene before.
 
 Coordinates: metres, x to the right, z towards the viewer, y up, origin in the middle, she is 1 m tall. She walks 2.3 m/s. Shots are in the format of `src/core/camera.ts`.
@@ -147,7 +149,7 @@ Coordinates: metres, x to the right, z towards the viewer, y up, origin in the m
 
 *グーグー is what Japanese writes for a snore and for an empty stomach. Same word in winter and in spring. She will notice.*
 
-**Persistent flags:** `awake` (plate), `mark` (the crystal), `got冬 got春 got夏 got秋`, `seed ∈ {box, planted}`, `fruit ∈ {tree, atBear, eaten}`, `open` (screen). `fruit = eaten` moves the bear to the bank at -13, 1 for good; the tunnel is free in every season.
+**Persistent flags:** `awake` (plate), `mark` (the crystal), `got冬 got春 got夏 got秋`, `seed ∈ {box, planted}`, `fruit ∈ {tree, atBear, eaten}`, `open` (screen). `fruit = eaten` moves the bear to the bank at -12.6, 0.8 for good; the tunnel is free in every season.
 
 ### 1.4 Flow, step by step
 | # | She | Then | Shot, sound |
@@ -533,7 +535,7 @@ Here IV-3 ends and IV-4 begins without a cut (§4, beat 4).
 **Fantasy:** You read it yourself.
 **The picture:** leaves of light hang in the dark above the page; one long brush stroke goes up between them, and they were a tree all along.
 STORY §1.5, §1.6, §5 and §6 are the text of this scene. This section is its staging: input, picture, light, sound, silence. *Her inputs are in bold.*
-Up to the title (beat 15) about 53 s run without her: 8 before the hand, 29 between the hand and the leaf (beats 7 to 12, the longest stretch; a click there goes on to the next picture), 16 after the leaf. The rest waits for her.
+Up to the title (beat 15) about 54 s run without her: 8 before the hand, 29 between the hand and the leaf (beats 7 to 12, the longest stretch; a click there goes on to the next picture), 17 after the leaf. The rest waits for her.
 
 No title and no scene name until beat 15. No fox hints from here on: it is the thing in question. If she is stuck, the three old people help.
 
@@ -547,10 +549,10 @@ No title and no scene name until beat 15. No fox hints from here on: it is the t
 ### 4.2 The word (beats 4 to 9)
 | Beat | Input | Picture, light | Sound |
 |---|---|---|---|
-| 4 all three say it | – | small stone throws up both arms. 手紙 in the snow, てがみ in rings, テガミ on paper. Three arms to the fox, three arms to her. 3 s | *te ga mi*, wood, flute and music box together for the first time |
-| 5 the wind stops | – | scarf sinks, flames stand straight up, falling snow hangs still. The fox looks up the empty path. At her. 2.5 s. Glide to `hand`, 2 s | **everything to zero in 0.4 s**, fire too. No music until beat 7 |
+| 4 all three say it | – | small stone throws up both arms. 手紙 in the snow, てがみ in rings, テガミ on paper. Three arms to the fox, three arms to her. 3 s | `cue('twist')`: *te ga mi*, wood, flute and music box together for the first time |
+| 5 the wind stops | – | scarf sinks, flames stand straight up, falling snow hangs still. The fox looks up the empty path. At her. 2.5 s. Glide to `hand`, 2 s | **everything to zero in 0.4 s**, fire too: `hush(0, 0.4)`. No music until beat 7 |
 | 6 the hand | **press and keep still** | she pulls off a mitten, the cursor is an open hand. Small red rings run out from her wrist over the snow, one per heartbeat, 72 a minute (the rings of III-3); the fox's ears follow them. See below | her heart, so low that it is felt more than heard |
-| 7 it touches | – | forehead in the palm. Under the hand **手** lights up, on the paper **紙**, they slide together. Warm light on both faces, the only light in the picture | the three notes as one chord, `cue('twist')` |
+| 7 it touches | – | forehead in the palm. Under the hand **手** lights up, on the paper **紙**, they slide together. Warm light on both faces, the only light in the picture | the same three notes as one soft chord, held (`touch`, §9) |
 | 8 the label | – | 手紙 · てがみ · *letter*, same size and place as for *tree*. 4 s | none |
 | 9 the book | – | lies open in the snow, turns back its pages, crosses out "Tegami" four times: 1.6, 1.0, 0.6, 0.4 s | page, pen, page, pen |
 
@@ -558,7 +560,7 @@ No title and no scene name until beat 15. No fox hints from here on: it is the t
 
 ### 4.3 What it did (beats 10, 11)
 The book has turned back to its very first page. The camera goes into the picture.
-**10. The first bend, 10 s.** 0 a page tumbles out of the dark · 1.6 lands · 3.2 lies there, one corner shivers · 4.0 ear · 4.4 ear · 4.9 nose · 5.5 tail, the tip in ink · 6.4 it sneezes · 7.4 crunch, crunch, footsteps from the right · 7.8 it sits down in a hurry, tail round its feet, face: *late* · 9 two boots and the end of a scarf come into the picture. *The first meeting of the game, seen from the other side.* Sound: night, snow, one paper sound per fold; the boots are the boots of the first minute.
+**10. The first bend, 10 s.** 0 a page tumbles out of the dark · 1.6 lands · 3.2 lies there, one corner shivers · 4.0 ear · 4.5 ear · 5.0 nose · 5.55 tail, the tip in ink (these four are the beats of `cue('fold')`) · 6.4 it sneezes · 7.4 crunch, crunch, footsteps from the right · 7.8 it sits down in a hurry, tail round its feet, face: *late* · 9 two boots and the end of a scarf come into the picture. *The first meeting of the game, seen from the other side.* Sound: night, snow, one paper sound per fold; the boots are the boots of the first minute.
 **11. Four prints, one second each,** each a little faster: it pushes the leaf 木 on to the path and hurries off · it hits a branch, two drops fall on か · it steps on a button · it sits down on a plate, this morning. Dark. `rev.why`, 2.5 s, no music.
 *(Prints come from the places in the build. If III-1 is missing, use III-4: it climbs out of the envelope so that she can warm it.)*
 
@@ -571,13 +573,13 @@ The book has turned back to its very first page. The camera goes into the pictur
 | | *she holds the leaf over the tag and takes it away* | ears up, ears down | |
 | | hung | the wind comes back, one breath, tries the leaf. **It holds** | wind, a leaf |
 | 14 ink | – | the only colour it ever gets: lines of writing rise through the white from inside. It looks at its paws, one after the other. At her. It bows. All three bow back. 5 s | koto, three notes, going down |
-| 15 it opens | – | tail, nose, ear, ear, 0.7 s each, the last one slowest. **The eye is the last thing, and then it is a dot of ink in a line of writing.** From the tail tip one drop falls into the snow and stands there for a moment as **心**, then sinks in | one paper sound each, one note each, then nothing |
+| 15 it opens | – | tail 0.0, nose 0.8, ear 1.6, ear 2.4 and that one slowly, flat at 3.9 (the beats of `cue('unfold')`). **The eye is the last thing, and then it is a dot of ink in a line of writing.** From the tail tip one drop falls into the snow and stands there for a moment as **心**, then sinks in | one paper sound each, one note each, then nothing |
 | | – | she looks away at once. The page slips into the envelope, the flap closes. 手紙 · *A Letter* | `fold` |
 
 **The doubt.** 2.5 s on the snow where it sat: a small hollow, a line of paw prints that leads into it, **and none that leads out**. No text, no music. This is the one sad picture of the game and it is allowed to be sad.
 
 ### 4.5 Delivery
-She does it herself, three clicks: **click her** (she checks the name on the envelope against the badge on her coat, twice, then holds it out with both hands and bows, to nobody) · **click the empty place in front of her** (she walks round to the other side and bows back) · **click the envelope** (she takes it). `del.1`. The three clap, not at the same time.
+She does it herself, three clicks: **click her** (she checks the name on the envelope against the badge on her coat, twice, then holds it out with both hands and bows, to nobody) · **click the empty place in front of her** (she walks round to the other side and bows back) · **click the envelope** (she takes it; `cue('delivered')`: the three notes, and at last the fourth). `del.1`. The three clap, not at the same time.
 
 ### 4.6 The reading
 **The page.** Exactly the page of the prologue. Landscape, vertical columns, right to left, 42 px signs at 1080p, no spaces. Columns: 1 · 2 · 3 · 4a 言葉は小さい葉。 · 4b 一つ、また一つ。 · 5 · 6 · 7 · **pleat (8 · 9 · 10)** · 11a さむいですね。 · 11b コーヒーをのみましょう。 · 12 · foot. At 1920 x 1080 the page is 1300 x 724 px with the pleat closed and 1500 x 724 open, 48 px above the lower edge, held by two coloured hands; the stage is the 340 px above it (checked in `act4/iv34.png`: the longest column, line 8, has 16 signs and fits). In the prologue the right thumb lies on 手紙を書く and the left one on the sender; now the right hand holds the edge, so line 1 is whole, and the left thumb moves at the very end.
@@ -587,7 +589,7 @@ She does it herself, three clicks: **click her** (she checks the name on the env
 - *Read* = its ink turns wet, takes the colour of the people who gave it to her (Stone red, River blue, Lantern amber) and settles; its note sounds; **the same word rises as a leaf of light from the page to the stage and hangs there in the empty dark.**
 - Click a word that is read: its card (sound, meaning, who gave it to her). Click one further on: card only, it stays unread. So she can puzzle ahead as long as she likes.
 - Last word of a line: **the world answers** (table), then 1.2 s later the English at the bottom of the picture. It stays until she reads on.
-- Notes: the whole letter is one melody, one note per word, built on te-ga-mi. **She plays it at her own speed.** Between words only wind and snow.
+- Notes: the whole letter is one melody, one note per word, built on te-ga-mi. **She plays it at her own speed.** Between words only wind and snow. *It fits, counted:* the composer's tune (`BOX` in `src/audio/themes/home.ts`) has 34 notes. Lines 1 to 5 have 34 words. From line 6 on, in the order in which she reads (6, 7, 11, 12, pleat 8, 9, 10), word 68 of 69 is 大好き. **So the tune comes home twice: on なる, when the forest stands, and on 大好き.** です after it has no note. If anyone changes the letter or the tune, count again.
 
 | Line | The stage answers |
 |---|---|
@@ -664,8 +666,8 @@ Two hills with a rest on top of each. The act is hardest in the middle of IV-2, 
 | Puzzle | Two clues she puts together | Load 1-5 | Needs a kanji? (GATE B6) | Funny wrong answer |
 |---|---|---|---|---|
 | IV-1 plate | broom in front of a stone · one word hangs loose | 1 | – | he stops in mid-sweep |
-| IV-1 dress a tree | 木 on the plate · empty half | 1 | **yes**, joining | lotus leaf holds one second |
-| IV-1 ice | 水 on the tag · one crystal | 1 | **yes**, joining | – |
+| IV-1 dress a tree | 木 on the plate · empty half | 1 | **yes**, joining | hang 人: 休, the gardener leans on the trunk and naps |
+| IV-1 ice | 水 on the tag · one crystal | 1 | **yes**, joining | in summer: a lotus leaf holds her for one second |
 | IV-1 when to sow | 春 on the lid · frozen earth | 2 | **yes**, reading | seed goes *tok* |
 | IV-1 two seasons at once | ice is needed · spring is needed · a second tree | 3 | partly | the whole garden melts |
 | IV-1 the persimmon | fruit in autumn · ice in winter · hunger in spring | 4 | partly | *plop* |
@@ -699,13 +701,14 @@ R = reuse from an earlier act, R+ = reuse with an addition, N = new. Size: S und
 | | | Used in |
 |---|---|---|
 | R | tags and leaves, joining, whole-set judging, colour floods, captions, labels, Leafbook | all |
+| R | ground, banks, cliffs, steps (`Stage`), the tablets (`stele`: `width`, `height`, `faces.front`), plank (`plankBridge`), fire bowl (`fire`), spring (`basin`): `src/kit/stage`, `src/kit/arch`, see STAGE.md. All my cameras look straight to the back (yaw 0), so its rule *light behind the goal* fits as it stands: in IV-1 the screen is paper and the light comes through it. Exception: in IV-2 the moon is the only light, wherever it sits | all |
 | N M | **stones**: strip + recesses + tray + three tile shapes + plate (S1 to S8). Pure state in one file, world effects as functions of state | IV-1 (plate), IV-2, IV-4 |
 | N M | **seasons per quarter**: one of four local moods per reveal channel: `{leaf, leafMix, snow, ground tint, light, shade}` for *before* and *after* plus the running front (origin, radius) that channels already have. No new pass, no new texture. Things that exist only in one season are props that grow in when the front passes them | IV-1 |
 | R+ S | sentences that write themselves (`setProgress` of `InkGlyphs`): R, ice, board, T | IV-1, IV-2 |
 | N S | `sizeTween(target, scale)` with retarget; two sizes of the player and the camera frame moving together so that she keeps her size on the screen | IV-2 |
 | N S | `putAt(moon, host, on/in/under)` + **inner light**: one uniform per host, glow through a mask painted into the vertices (cracks, needles, hands) | IV-2, IV-4 line 6 |
 | N S | bank drift (one group slides, nav bridge on/off) | IV-2 |
-| N S | glyph melt 女 → め and chip メ: cross-fade of two glyph tiles with a flow offset; stream-and-hammer toy from `kana.from` | IV-3 |
+| N S | glyph melt 女 → め and chip メ: cross-fade of two glyph tiles with a flow offset; spring-and-hammer toy from `ONE_STONE`, `ONE_CHIP` | IV-3 |
 | N S | link rack: hollow, groove, hook; seesaw plank | IV-3 |
 | R | raindrops on kana (Act II) | IV-3 |
 | N S | `holdStill` | IV-4 |
@@ -719,7 +722,7 @@ R = reuse from an earlier act, R+ = reuse with an addition, N = new. Size: S und
 |---|---|---|
 | N L | garden: ground in 4 quarters, wall, cliff, pond (water / ice / leaves / lotus), screen with 4 painted panels, bed, tunnel | IV-1 |
 | N S | 4 season trees x 4 crowns, persimmon in 4 stages, giant fruit, bindweed, vines | IV-1 |
-| N M | plateau, stone corner in fine detail (it is seen from 5 m with a 3.4 m frame: moss, pebbles, a feather, a footprint), needle, fir, tarn, hill that is also the mountain (0.25 to 32 m), cloud sea, view of three countries | IV-2 |
+| N M | plateau, stone corner in fine detail (the whole picture is 3.7 m wide there: moss, pebbles, a feather, a footprint), needle, fir, tarn, hill that is also the mountain (0.25 to 32 m), cloud sea, view of three countries | IV-2 |
 | R+ S | huge snow crystals (8 shapes, instanced), moon, sun disc, price tag | IV-2 |
 | N S | meeting place: bench, bowl, spring, ditch | IV-3 |
 | R | first bend (I-1), opening close-up (prologue) | IV-4 |
@@ -729,7 +732,7 @@ R = reuse from an earlier act, R+ = reuse with an addition, N = new. Size: S und
 | | | |
 |---|---|---|
 | R | courier in colour, fox, small stone, Nagi, Beru | |
-| R+ | small stone at 8 m: same model, needs a second moss density and slow heavy walk; he bows to a tree | IV-2 |
+| R+ | small stone at 8 m: same model, needs denser moss and one slow, heavy hop; he bows to a tree | IV-2 |
 | R+ | the fox from very close (P2: she stands next to its paw) | IV-2 |
 | N S | gardener (a stone from the Stone Folk kit with a broom) | IV-1 |
 | N M | bear: 4 poses + eating | IV-1 |
@@ -757,18 +760,16 @@ Budget check: IV-1 is the heaviest. Estimate 12 static batches, 10 instanced, 24
 
 ---
 
-## 8. Japanese needed (for the language lead)
+## 8. The Japanese of this act
 
-**New signs:** 椿 つばき · 榎 えのき · 楸 ひさぎ · 柊 ひいらぎ, parts 木 + season, all `extra`. Suggested wording, please check the label: "A tree and spring: in Japan, the camellia." (椿 and 柊 in these meanings are Japanese usage) · 箸 はし chopsticks, `extra`, bamboo on top · reading め for 女 (乙女, 女神) so that "me" is true for the stone as well.
-**New words:** たね seed · グーグー snoring / a rumbling belly (both uses are normal, I believe; please confirm) · チョキン one snip.
-**Sentences on stones** (everything not in `steles.ts` yet):
-| Place | Text |
+Read and answered by the language lead: LANGUAGE.md §12, *Act IV*. **Nothing is open.** What came out of it: め is an old reading of 女 itself (乙女, 女神), so "me" is true for the old lady, too · 日 alone is right for the sun on an old stone · も … も takes any number of seasons · 葉言 is not a word and nothing rude hides in it · 水は 小さい, 人は 低い and the like are correct but odd: toys with a joke, never a solution and never cut in ready-made (checked with `carve` and the model of §10: none is on a stone at the start, and the shortest solution never needs one) · the second stone in the sack is 天, for テント and てぶくろ.
+
+| Place | All sentences |
 |---|---|
 | IV-1 | 石が ある / いる。 · 今は 春・夏・秋・冬です。 · 春も 冬も ある。 (any two or three, in the order of the year) · 春も 夏も 秋も 冬も ある。 · 水が 氷に なる。 · 氷が 水に なる。 · 中に たねが ある。 · たねが 木に なる。 · 木は 高い。 |
-| IV-2 | 石 / 人 / 川 / 山 / 水 + は + 小さい / 大きい / 低い / 高い (20 sentences; only 山は 高い is meant as "high", the other four 高い as "expensive"; 水は 小さい and the like are odd on purpose) · 山 / 木 + の + 上 / 中 / 下 + に 月が ある。 · 山の 下・上・中に 日が ある。 · 日の 下・上・中に 山が ある。 · 今は 夜です。 → 今は 朝です。 |
-| IV-3 | はし！ ない！ · おおきい はしですね。 · ゼロ。 · 言います… · イイマス… · 言葉は 小さい 葉。 · wrong order 葉言 (is not a word: please confirm that nothing rude hides there) |
+| IV-2 | 石 / 人 / 川 / 山 / 水 + は + 小さい / 大きい / 低い / 高い: 20 sentences. Only 山は 高い is meant as "high", the other four 高い as "expensive" · 山 / 木 + の + 上 / 中 / 下 + に 月が ある。 · 山の 下・上・中に 日が ある。 · 日の 下・上・中に 山が ある。 · 今は 夜です。 → 今は 朝です。 |
+| IV-3 | はし！ ない！ · おおきい はしですね。 · ゼロ。 · 言います… · イイマス… · 言葉は 小さい 葉。 |
 | IV-4 | 手紙が ある。 → 手紙が いる。 · てがみが いる！ |
-Is 日が ある readable enough as "there is the sun"? If not: 山の 下に 日が いる will not do; then use お日さま or say so and I change P6.
 
 ---
 
@@ -778,9 +779,14 @@ Is 日が ある readable enough as "there is the sun"? If not: 山の 下に �
 - **Act II:** 橋 is a stone she keeps. The picture of the chopsticks with 大 is cut into his stone 箸 later. Nagi's sail carries 山は高い。川は大きい。 where it can be read at leisure.
 - **Act III:** thank you for the envelope and for lending out her heartbeat in III-3; its red rings come back in `holdStill`. One small thing would help E2: in III-1 let Beru tap a wheel of the car with a little hammer, once.
 - **Engine:** seasons per reveal channel (§6); `player.scale` that feeds nav speed and camera; `input` event for "pointer still".
-- **Interface:** the strip (0), hand cursor, the label for 手紙 with exactly the look of all others, reading cards.
+- **Interface:** the strip (§0), hand cursor, the label for 手紙 with exactly the look of all others, reading cards.
 - **Characters:** all acts I need exist (`mitten`, `holdOut`, `give`, `bow`; fox `sneeze`, `cough`, `bow`, `paw`, `flat`). What is missing: the fox as a folded sheet with the page's UVs, from the start. Everything in IV-4 hangs on this one model. If it turns out too hard: seven hinged flaps over a hidden page, cut under the flash of light of beat 14.
-- **Audio** (names to add): `warm` season stems for `seasons` (four layers that fit), `world.shrink`, `rise`, `sunrise`, `melt`, `chip`, `plank`, `stillness` (all to zero in 0.4 s), `laugh.river`, one note per letter word (69).
+- **Audio:** almost all of it is there: the themes `seasons steles elders letter credits`, the cues `twist fold unfold delivered`, and `hush(0, 0.4)` for every "all sound stops" in this act. Missing, most wanted first:
+  1. **One note per word** for the reading (§4.6): a call that plays note *i* (0 to 67) of `BOX`, twice through, always at its exact pitch. (`rin` picks its own note, `cue('word')` stops climbing after eight.)
+  2. `touch`: D A B as one soft chord, held 3 s (§4.2, beat 7).
+  3. `seasons`: a mood `all`, the four seasons at once (§1.7). Until then: `mood()` = the season of the quarter she stands in, and `mood('')` after the last tree, the whole year in turn.
+  4. `elders`: moods `apart` (each tune in its own time) and `together` (your E3). "They always did" is exactly this scene.
+  5. Effects: `heart` (one low beat; III-3 needs it too), `shrink` (the world gets smaller, everything slides up), `freeze` (ice running over a pond), `roll` (something heavy on ice), `melt` (lines that let go of a stone in water), `plank` (a seesaw tips). Nagi's laugh needs nothing: seven `say` (river), faster and faster.
 
 ---
 ## 10. The model of IV-1 and IV-2, tested
@@ -791,6 +797,20 @@ Plain JavaScript, no dependencies. `init`, `moves(state) → [label, next]`, `go
 |---|---|---|---|---|---|
 | garden | 1,109 | 4 | **0** | 18 | about 1,250 |
 | steles | 82,724 | 84 (7 kinds) | **0**, and every move that is not a gift can be undone by one move on the spot | 12 | about 1,400 |
+
+To check a change, run this over it (garden: under a second; steles: a few seconds):
+```js
+function check(m) {                                             // m = garden or steles
+  const seen = new Map([[m.key(m.init()), m.init()]]), back = new Map(), goals = [];
+  for (const [k, s] of seen) {                                  // a Map can grow while we walk through it
+    if (m.goal(s)) goals.push(k);
+    for (const [, n] of m.moves(s)) { const nk = m.key(n); if (!seen.has(nk)) seen.set(nk, n); if (!back.has(nk)) back.set(nk, []); back.get(nk).push(k); }
+  }
+  const ok = new Set(goals), todo = [...goals];
+  while (todo.length) for (const p of back.get(todo.pop()) ?? []) if (!ok.has(p)) { ok.add(p); todo.push(p); }
+  return { states: seen.size, goals: goals.length, deadEnds: seen.size - ok.size };
+}
+```
 
 ```js model
 // IV-1. Places: A south and east bank, I islet, W west bank, N ledge, T screen. One leaf per season.
