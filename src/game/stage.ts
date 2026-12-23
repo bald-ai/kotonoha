@@ -487,7 +487,7 @@ export class Stage {
     const now = this.rung(p, rung, asked); if (!now) return; if (!asked) this.mayAsk(p);
     const step: Step = now === 'offer' ? 3 : now, l = p.look(), th = p.think?.() ?? null, own = p.lines?.[step - 1], thing = l?.thing ?? '';
     const line = (prefix: string, vars?: Record<string, string>) => { const a = strs(prefix); return fill(a[store.add(`n.${prefix}`) % a.length], vars); };
-    const say = (text: string, ...at: Where[]) => { this.helpNow = { step, text }; game.ui.hint(text, step, at, step === 1 ? game.goal() ?? undefined : undefined); }; // first of all: what it is about
+    const say = (text: string, ...at: Where[]) => { this.helpNow = { step, text }; if (step < 3 || now === 'offer') this.glance(at); game.ui.hint(text, step, at, step === 1 ? game.goal() ?? undefined : undefined); }; // first of all: what it is about
     game.diary.hint(`${this.ctx.id}/${p.id}`);
     if (step === 1) { if (!l) return; say(own ? str(own) : line('hint.look', { thing }), l.at); if (!p.act || (await p.act(1)) === false) await this.fox.pointAt(whereTo(l.at, t1)); return; }
     if (step === 2) {
@@ -514,6 +514,18 @@ export class Stage {
     void this.fox.do('push'); this.told.delete(p.id);
     await p.show?.();
     this.ladder.progress();
+  }
+  /**
+   * What the fox points at is in the picture, or the words are of no use. When it is not, the camera goes to a view of this place that has all of it (the wide one
+   * if it does, else the closest, with her in it if there is one), and comes back after a few seconds, or as soon as she walks on.
+   */
+  private glance(at: readonly Where[]): void {
+    const { cam, app, player } = this.ctx, w = app.width, h = app.height, q = { x: 0, y: 0 }; if (!at.length || cam.moving || this.looking || cam.shot.eye) return;
+    const points = at.map((a) => whereTo(a, new Vector3())); if (points.every((p) => cam.project(p.x, p.y, p.z, q) && q.x > w * 0.02 && q.x < w * 0.98 && q.y > h * 0.02 && q.y < h * 0.98)) return;
+    const was = cam.shot, all = Object.entries(cam.shots).filter(([, s]) => s !== was), size = (s: (typeof was)): number => s.frame?.[1] ?? 9, main = cam.shots.main;
+    const best = [[...points, player.pos], points].map((l) => (main && main !== was && cam.holds(main, l) ? main : all.filter(([, s]) => cam.holds(s, l)).sort((a, b) => size(a[1]) - size(b[1]))[0]?.[1])).find((s) => s); if (!best) return;
+    const home = all.length < Object.keys(cam.shots).length ? Object.keys(cam.shots).find((k) => cam.shots[k] === was)! : was; void cam.play({ ...best, follow: 0 }, 1.5); const mine = cam.shot, t0 = this.ctx.time;
+    void this.ctx.until(() => cam.shot !== mine || this.ctx.time - t0 > 7 || (player.walking && this.ctx.time - t0 > 2.5)).then(() => { if (cam.shot === mine) void cam.play(home, 1.8); });
   }
   /** With the inky tip of its tail: a small picture in the air above `at`, on a patch of white, and the picture turns into the sign. */
   async picture(sign: string, at: V3, seconds = 1.4): Promise<void> {

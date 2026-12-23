@@ -304,7 +304,7 @@ export class Game implements GamePort {
     if (w && s) { const n = s.signs; const it = n.entry(i.id); if (it) n.notice(it); }
     const signs = text ? this.signs(text) : [];
     if (!signs.length && !i.def.label) { this.ui.hover(null); return; }
-    this.ui.hover({ at: { pos: i.pos }, ...(i.def.label ? { label: i.def.label } : {}), ...(signs.length ? { signs } : {}) });
+    this.ui.hover({ at: { pos: i.pos }, ...(i.def.label ? { label: i.def.label } : {}), ...(signs.length ? { signs } : {}), ...(i.def.under ? { under: true } : {}) });
   }
   /** A finger cannot hover: a tap on something written shows its card for a while. */
   read(id: string): void {

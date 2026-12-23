@@ -72,9 +72,18 @@ export class Speech {
       },
     };
     this.open.push(said);
-    d.show(box);
+    d.show(box); if (rows.length > 1) this.fit(body);
     void this.play(line, kind, lamps, box, said, stops, () => over);
     return said;
+  }
+
+  /** A line that breaks is as wide as its longest row. By itself it keeps all the width it may have, and half a ribbon of empty blue lies on the picture. */
+  private fit(body: HTMLElement): void {
+    const max = body.clientWidth, w = [...body.children].map((x) => (x as HTMLElement).offsetWidth), gap = parseFloat(getComputedStyle(body).columnGap) || 0; if (!max || !gap) return;
+    const rows = (width: number): number => { let n = 1, x = 0; for (const a of w) { if (x && x + gap + a > width) { n++; x = a; } else x += (x ? gap : 0) + a; } return n; };
+    const least = rows(max + 1); if (least < 2) return; let best = max;
+    for (let i = 0; i < w.length; i++) for (let j = i, x = 0; j < w.length; j++) { x += (j > i ? gap : 0) + w[j]; if (x < best && rows(x + 0.5) === least) best = x; }
+    if (best < max) body.style.width = `${Math.ceil(best) + 1}px`;
   }
 
   /** Point at a word (or tap it) and see what she knows about it: the meaning, her own pencil note, or an empty line. Never tested, always there. */

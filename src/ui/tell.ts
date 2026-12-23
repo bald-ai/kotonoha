@@ -109,7 +109,7 @@ export class Teller {
     if (l.kanji) e.append(sign);
     if (l.kana) e.append(ja(l.kana, 'label-kana'));
     e.append(el('span', 'label-mean', curly(l.meaning)), svg('0 0 40 40', '<circle cx="9" cy="20" r="2.6" class="hole"/><path d="M9 20C2 10-4 4-16-2" class="thread"/>', 'label-string'));
-    const p = d.pins.add(e, l.at, { dy: -0.4 });
+    const p = d.pins.add(e, l.at, { dy: -0.4, leave: 2 });
     d.show(e);
     d.after((l.seconds ?? 4) + 0.6, () => { e.classList.remove('on'); leave(e, 'out', 800); d.pins.free(p); });
   }
@@ -123,7 +123,7 @@ export class Teller {
     const e = el('div', 'slip paper t', el('i', 'shade'));
     if (c.signs?.length) { const row = el('div', 'slip-signs'), px = rem() * (c.signs.length > 4 ? 1.7 : 2.3); c.signs.slice(0, 12).forEach((s, i) => row.append(signGloss(s, px, i + 1))); e.append(row); }
     if (c.label || c.action || this.keys) { const t = el('div', 'slip-text'); if (this.keys) t.append(el('span', 'slip-key', 'E')); if (c.label) t.append(words(c.label, 'slip-label')); if (c.action) { const a = el('span', 'slip-act it'); const sign = verbSign(this.desk.game, c.action); if (sign) a.append(inkGlyph(sign, rem() * 1.25, { color: '#8f1f13', weight: 1.2 })); else if (!this.desk.stage.input.touch && !this.keys) a.append(svg('0 0 20 20', '<path d="M4 3l11 8-5 .8 2.700 5-2.300 1.200L7.800 13 4 16z"/>', 'slip-hand')); a.append(c.action); t.append(a); } e.append(t); }
-    this.slip = e; this.slipPin = this.desk.pins.add(e, c.at, { dy: -1.1, keep: 0.8 });
+    this.slip = e; this.slipPin = this.desk.pins.add(e, c.at, c.under ? { dy: 2.2, ay: 0, keep: 0.8 } : { dy: -1.1, keep: 0.8 });
     this.desk.show(e);
   }
   // ───────────────────────── reading the letter

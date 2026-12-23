@@ -12,6 +12,8 @@ export interface PinOptions {
   dx?: number; dy?: number;
   /** Stay inside the window by this many rem. Default 1.2. false: may leave it. */
   keep?: number | false;
+  /** It is about something that one sees: when the picture moves on and its place is this many rem outside, it is gone, too, instead of sticking to the edge. */
+  leave?: number;
 }
 interface Pos { readonly x: number; readonly y: number; readonly z: number }
 const out = { x: 0, y: 0 };
@@ -21,7 +23,7 @@ export class Pin {
   w = 0; h = 0;
   /** Where it lies now. */ x = -1e9; y = -1e9;
   private readonly tx?: CSSUnitValue; private readonly ty?: CSSUnitValue; private readonly t?: CSSTransformValue;
-  hidden = false;
+  hidden = false; private away = false;
   constructor(readonly el: HTMLElement, public at: Anchor, readonly o: PinOptions) {
     if (TYPED) { this.tx = CSS.px(0); this.ty = CSS.px(0); this.t = new CSSTransformValue([new CSSTranslate(this.tx, this.ty)]); }
   }
@@ -31,6 +33,7 @@ export class Pin {
     if (seen === this.hidden) { this.hidden = !seen; this.el.style.visibility = seen ? '' : 'hidden'; }
     if (!seen) return;
     const o = this.o, k = o.keep === false ? -1e6 : (o.keep ?? 1.2) * rem;
+    if (o.leave !== undefined) { const m = o.leave * rem, gone = out.x < -m || out.x > s.width + m || out.y < -m || out.y > s.height + m; if (gone !== this.away) { this.away = gone; this.el.classList.toggle('away', gone); } }
     let x = out.x + (o.dx ?? 0) * rem - this.w * (o.ax ?? 0.5), y = out.y + (o.dy ?? 0) * rem - this.h * (o.ay ?? 1);
     if (o.keep !== false) {
       const w = this.w, h = this.h, foot = s.height - Math.max(k, all.foot * rem) - h, head = Math.max(k, all.head * rem);

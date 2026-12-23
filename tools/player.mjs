@@ -210,6 +210,7 @@ export async function play(b, id, o = {}) {
     o.say?.(`  ${String(n).padStart(2)} ${line}  (${Date.now() - t0} ms)`);
     if (o.pace) await b.step(Number(o.pace)); // somebody who looks and thinks: tools/audio-hear.mjs
     if (errors(b).length) throw new Stuck(`${id}, step ${n} "${line}": ${errors(b)[0]}`);
+    if (b.hints && b.tips) for (const x of await b.tips()) { const k = [id, x.id, x.thing, x.a, x.b, x.line].join('|'); if (!b.hints.has(k)) b.hints.set(k, { scene: id, step: n, after: line, ...x }); }
     let two = b.doubles ? await b.doubles() : []; if (two.length) { await b.step(1.5); const still = await b.doubles(); two = two.filter((x) => still.includes(x)); } // (leaves that fly into the bag meet there)
     for (const x of two) { const key = `${id}: ${x.replace(/ at .*/, '')}`; if (!pairs.has(key)) pairs.set(key, `${id}, step ${n} "${line}": ${x}`); }
     await b.shot(`${id}-${line}`);
@@ -307,7 +308,7 @@ export async function climb(b, o, say) {
 }
 /** The command line that both players share. session(scene, { fresh }) opens a game; needs(…) loads src/game/sets.ts. Returns the exit code. */
 export async function command(o, { name, session: open, sets, say = (...a) => console.log(...a) }) {
-  const vsay = o.verbose ? say : undefined, result = {}, session = async (...a) => Object.assign(await open(...a), { first: o.first, ...(goals ? { goals } : {}) }), goals = o.goals ? new Goals(o.goals === 'quiet' ? null : say) : undefined; let code = 0;
+  const vsay = o.verbose ? say : undefined, result = {}, hints = o.hints ? new Map() : null, session = async (...a) => Object.assign(await open(...a), { first: o.first, ...(goals ? { goals } : {}), ...(hints ? { hints } : {}) }), goals = o.goals ? new Goals(o.goals === 'quiet' ? null : say) : undefined; let code = 0;
   try {
     if (o.all) {
       const b = await session(null, { fresh: false }); if (o.load) await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load), 'utf8'))));
@@ -333,5 +334,6 @@ export async function command(o, { name, session: open, sets, say = (...a) => co
   for (const x of pairs.values()) say(`TWO SIGNS IN ONE PLACE  ${x}`);
   if (goals) { goals.sum(say); if (goals.faults.length) code ||= 1; result.goals = goals.rows; }
   if (o.json) fs.writeFileSync(o.json, JSON.stringify(result, null, 1));
+  if (hints) { fs.writeFileSync(String(o.hints), JSON.stringify([...hints.values()], null, 1)); say(`hints: ${hints.size} different ones -> ${o.hints}`); }
   return code;
 }

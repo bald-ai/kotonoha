@@ -6,6 +6,7 @@
 //   node tools/dry.mjs a1s1                 plays test/play/a1s1.txt
 //   node tools/dry.mjs a1s1 --reload        a fresh game from the save after every step: nothing may be lost
 //   node tools/dry.mjs a1s1 --help-only     only the fox: hints must lead to the end
+//   node tools/dry.mjs a1s1 --hints f.json  everything the fox would name in this place, with the step at which it is first said (--all too): docs/playtests/HINTS.md
 //   node tools/dry.mjs a1s1 --first hand    takes every leaf out of the bag first and then clicks the thing; --first drag: drags it there. (Play files click the thing first)
 //   node tools/dry.mjs a1s1 --random 30     blind guessing: how many tries does each set of tags take?
 //   node tools/dry.mjs a1s1 --wild 600      ten minutes of nonsense
@@ -75,6 +76,8 @@ async function page() {
     close: () => { at.fire(at.window, 'pagehide'); return [...at.saved]; },
     doubles: async () => (await import('./doubles.mjs')).doubles({ app, stage: game.stage, ink: g.ink() }),
     leaks: async () => (await import('./leaks.mjs')).whoHolds(),
+    /** What the fox would point at now, for every open puzzle (--hints). */
+    tips: () => (game.stage?.puzzles ?? []).filter((p) => p.open()).map((p) => { const l = p.look?.() ?? null, t = p.think?.() ?? null; return { id: p.id, thing: l?.thing ?? null, a: t?.aName ?? null, b: t?.bName ?? null, line: t?.line ?? null, own: p.lines ?? null, sign: p.sign?.() ?? null }; }),
     /** What is still held after the rubbish has been taken out: script objects and typed arrays in MB, things on the graphics card. */
     heap: async () => {
       const v8 = await import('node:v8'), vm = await import('node:vm'); v8.setFlagsFromString('--expose-gc'); const gc = vm.runInNewContext('gc'); gc(); await new Promise((r) => { setTimeout(r, 20); }); gc();
@@ -136,7 +139,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       load: async (saved) => { await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); await b.enter(); },
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start(['cover&manual&cut', ...(String(scene ?? '').match(/(?:name|kana)=[^&]*/g) ?? [])].join('&'), saved); }, // F5 keeps the address, and with it her name
       close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
-      buttons: () => ask('buttons'), heap: () => ask('heap'), doubles: () => ask('doubles'), leaks: () => ask('leaks'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
+      buttons: () => ask('buttons'), heap: () => ask('heap'), doubles: () => ask('doubles'), tips: () => ask('tips'), leaks: () => ask('leaks'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
     };
     steps(b); void verbose; if (goals) b.goals = goals;
     if (!scene) await b.enter();

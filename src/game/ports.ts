@@ -161,6 +161,8 @@ export interface HoverCard {
   readonly action?: string;
   /** The signs written on it, with what she knows of them. */
   readonly signs?: readonly SignView[];
+  /** Below the point instead of above it. */
+  readonly under?: boolean;
 }
 /** A word has come back: a small label at the thing for a few seconds. 山 · やま · mountain. Always the same size and place, it matters at the end. */
 export interface WordLabel {

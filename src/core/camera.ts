@@ -230,6 +230,17 @@ export class CameraRig {
     if (cam.fov !== s[5] || cam.aspect !== this.aspect || Math.abs(cam.near - near) > 0.01 || Math.abs(cam.far - far) > 0.01) { cam.fov = s[5]; cam.aspect = this.aspect; cam.near = near; cam.far = far; cam.updateProjectionMatrix(); }
   }
 
+  private static readonly probe = new Float64Array(N);
+  /** Would all these points be in the picture of that shot, `edge` away from its rim (a share of the picture)? Following does not count; shots with a fixed eye never do. */
+  holds(shot: Shot, points: readonly Vector3[], edge = 0.05): boolean {
+    if (shot.eye) return false; const o = CameraRig.probe; this.write(o, shot);
+    const half = Math.tan((o[5] * D) / 2), dist = Math.max(o[7] / 2 / half, o[6] / 2 / (half * this.aspect)), cy = Math.cos(o[3]), sy = Math.sin(o[3]), cp = Math.cos(o[4]), sp = Math.sin(o[4]), k = 1 - 2 * edge;
+    for (const p of points) {
+      const x = p.x - o[0], y = p.y - o[1], z = p.z - o[2], h = half * (dist - x * sy * cp - y * sp - z * cy * cp); // (depth, seen from the eye)
+      if (h < 0.05 || Math.abs(x * cy - z * sy) > h * this.aspect * k || Math.abs(y * cp - x * sy * sp - z * cy * sp) > h * k) return false;
+    }
+    return true;
+  }
   /** World point to CSS pixels. Returns false when it is behind the camera. */
   project(x: number, y: number, z: number, out: { x: number; y: number }): boolean {
     const p = this.cam.position, dx = x - p.x, dy = y - p.y, dz = z - p.z, f = this.fwd, r = this.right, u = this.up;

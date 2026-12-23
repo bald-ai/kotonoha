@@ -2,7 +2,7 @@
 /* three layers, one above the other, whatever z-index their children use */
 .ly{position:absolute;inset:0;pointer-events:none;isolation:isolate}
 .world,.play{overflow:hidden}
-.pin{position:absolute;left:0;top:0;width:max-content;max-width:min(34rem,86vw);will-change:transform}
+.pin{position:absolute;left:0;top:0;width:max-content;max-width:min(34rem,86vw);will-change:transform} .pin.away{opacity:0!important}
 
 /* ── the narrator: a torn strip at the lower edge of the picture ── */
 .narr{position:absolute;left:0;right:0;bottom:calc(2.3rem + env(safe-area-inset-bottom));display:grid;justify-items:center}

@@ -35,6 +35,8 @@ export interface InteractDef {
   quiet?: boolean;
   /** Shown by the UI on hover. */
   label?: string;
+  /** The small tag with what she knows of the writing hangs below the thing, not above it: what stands above is what one wants to compare it with. */
+  under?: boolean;
   /** The Japanese sign on it, if any: the hover card shows what the player already knows (or guessed) about it. */
   sign?: string;
   /** Only there while this is true. */
