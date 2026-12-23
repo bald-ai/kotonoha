@@ -80,7 +80,7 @@ export class Lean {
     this.alive.geometries = this.alive.textures = this.alive.programs = 0;
     this.tri = null; this.prog = null; this.vao = null; this.units.fill(null);
     this.par = this.gl.getExtension('KHR_parallel_shader_compile'); this.gl.getExtension('EXT_color_buffer_float'); // extensions have to be asked for again
-    this.white = this.makeWhite();
+    this.white = this.makeWhite(); this.tri = null; this.par = this.gl.getExtension('KHR_parallel_shader_compile'); this.gl.getExtension('EXT_color_buffer_float');
   }
 
   // ---------------------------------------------------------------- frame

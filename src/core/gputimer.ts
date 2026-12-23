@@ -5,11 +5,13 @@
 export class GpuTimer {
   /** Smoothed milliseconds per frame; 0 = not known. */
   ms = 0;
-  private ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
+  private ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null = null;
   private q: WebGLQuery | null = null;
   private state: 'idle' | 'open' | 'waiting' = 'idle';
   private n = 0;
-  constructor(private gl: WebGL2RenderingContext) { this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'); if (this.ext) this.q = gl.createQuery(); }
+  constructor(private gl: WebGL2RenderingContext) { this.restore(); }
+  /** At the start, and again after a lost context (extensions have to be asked for again). */
+  restore(): void { this.ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.q = this.ext ? this.gl.createQuery() : null; this.state = 'idle'; this.ms = 0; }
   begin(): void {
     const { gl, ext, q } = this; if (!ext || !q) return;
     if (this.state === 'waiting') {
@@ -21,6 +23,6 @@ export class GpuTimer {
     if (this.state === 'idle' && ++this.n % 20 === 0) { gl.beginQuery(ext.TIME_ELAPSED_EXT, q); this.state = 'open'; }
   }
   end(): void { if (this.state === 'open') { this.gl.endQuery(this.ext!.TIME_ELAPSED_EXT); this.state = 'waiting'; } }
-  /** After a lost context, or when the picture size changed. */
-  reset(): void { this.ms = 0; if (this.state !== 'open') { this.state = 'idle'; if (this.ext) this.q = this.gl.createQuery(); } }
+  /** The picture size changed: what was measured no longer counts. */
+  reset(): void { this.ms = 0; }
 }

@@ -80,7 +80,7 @@ export class Pipeline {
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => {
       this.lost = false; this.lean.forget(); gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float'); this.shadows.make(); makePaper(this.lean);
-      const { x, y } = this.screen; this.screen.set(0, 0); this.tex = []; this.fbo = []; this.resize(x, y); this.timer.reset(); this.onRestored?.();
+      const { x, y } = this.screen; this.screen.set(0, 0); this.tex = []; this.fbo = []; this.resize(x, y); this.timer.restore(); this.onRestored?.();
     });
   }
 
