@@ -26,7 +26,7 @@ put 春 W                   # breakfast
 wait 24
 put 夏 N                   # the whole year
 wait 9
-walk 0.9,-9.45
+use vines                  # up the bindweed, flower by flower
 wait 6
 use screen
 expect scene:a4s3
