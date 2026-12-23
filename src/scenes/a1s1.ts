@@ -35,7 +35,7 @@ export default defineScene({
     close: { look: [-11.75, 1.42, -2.9], yaw: 4, pitch: 6, fov: 24, frame: [3.5, 1.97], parallax: 0.4 },
     falls: { look: [3, 2.9, -12], yaw: 0, pitch: 7, fov: 24, frame: [15, 8.4], parallax: 0.5 },
     plug: { look: [3.15, 4.75, -11.6], yaw: 0, pitch: 2, fov: 24, frame: [6.2, 3.5], parallax: 0.4 },
-    her: { look: [-2.62, 0.88, 7.1], yaw: -66, pitch: 10.5, fov: 26, frame: [5.7, 3.2], parallax: 0.4 },
+    her: { look: [-3.22, 0.88, 7.1], yaw: -66, pitch: 10.5, fov: 26, frame: [5.7, 3.2], parallax: 0.4 },
     lookA: LOOK.A, lookB: LOOK.B, lookC: LOOK.C,
   },
   spawns: { south: { at: [-18.5, 0, 10], yaw: 95 }, gate: { at: [16.7, 2, -4.3], yaw: 200 } },

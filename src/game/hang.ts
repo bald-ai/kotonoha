@@ -238,14 +238,14 @@ export class TagSet implements Puzzle {
     this.set.told(); store.save();
   }
   /** One word comes back: its thing floods with colour, the leaf takes the colour, the label shows, a note rises. Resolves when the flood has passed. */
-  async give(id: string, o: { from?: V3; seconds?: number; reach?: number; /** Seconds the label stays. Default 4. */ label?: number } = {}): Promise<void> {
+  async give(id: string, o: { from?: V3; seconds?: number; reach?: number; /** Seconds the label stays. Default 4. */ label?: number; /** Where the label shows. Default: at the tag. */ at?: Where } = {}): Promise<void> {
     const t = this.tag(id), c = this.stage.ctx, g = t.right[0], w = this.channel(t);
     if (t.given) return;
     t.given = true;
     audio.cue('word');
     void t.sheet.push(0.4); void t.sheet.tintTo(game.tint(g), 0.62);
     const page = game.lex.lookup(g);
-    if (page?.meaning) game.ui.label({ at: { pos: t.pos }, ...(page.script === 'kanji' ? { kanji: g } : { kana: g }), meaning: page.meaning, seconds: o.label ?? 4 });
+    if (page?.meaning) game.ui.label({ at: o.at ?? { pos: t.pos }, ...(page.script === 'kanji' ? { kanji: g } : { kana: g }), meaning: page.meaning, seconds: o.label ?? 4 });
     const book = game.lex.pageOf(g); if (book) game.ui.wordConfirmed(book);
     if (t.def.leaves) void c.wait(6).then(() => t.sheet.growTo(0, 0.6)).then(() => { t.gone = true; });
     if (w) await c.name(w, o.from ?? t.def.from ?? v3(t.pos), { ...this.def.flood, ...(o.seconds ? { seconds: o.seconds } : {}), ...(o.reach ? { reach: o.reach } : {}) });

@@ -149,7 +149,7 @@ export function cliff(n: Nature, word: number): void {
   const g = n.g, r = rng(41), id = g.newId(), X = (u: number) => lerp(-5.15, 27, Math.pow(u, 1.12)), low = WATER - 0.5;
   g.sheet(170, 15, (u, v) => { const x = X(u); return cliffAt(x, lerp(low, brow(x), v)); }, { kind: 'stone', color: '#7f8f92', word, id }).shade(0.5, 1)
     .tint((x, y) => { const t = y / Math.max(0.5, brow(x)); return t > 0.93 + 0.08 * noise2(x * 1.9, 6) ? PAL.moss[1] : t < 0.10 + 0.08 * noise2(x * 2.3, 3) ? PAL.moss[0] : undefined; });
-  g.sheet(110, 6, (u, v) => mesa(X(u), v), { kind: 'ground', color: PAL.moss[1], word, id });
+  g.sheet(170, 6, (u, v) => mesa(X(u), v), { kind: 'ground', color: PAL.moss[1], word, id });      // as many columns as the wall, or the sky shows through the seam
   // brush: hemp-fibre strokes down the ribs
   for (let i = 0; i < 74; i++) {
     const x = X(r()), top = brow(x); if (top < 0.8 || [0, 1, 2].some((k) => Math.abs(x - fallX(k as 0, top * 0.6)) < 0.85)) continue;
@@ -250,5 +250,5 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   n.meadow([[8.8, 11], [20, 11], [20, -9], [10.5, -9]], 90, { seed: 22, h: 0.36, word: W.ki, where: (x, z) => (onPath(x, z) > 0.05 ? 0 : 0.8) });
   await ctx.breathe();
   gentians(n, [-8.55, G(-8.55, 6.75), 6.75], 13, W.ki, 5); gentians(n, [12.35, G(12.35, 5.75), 5.75], 11, W.ki, 9); gentians(n, [-16.2, G(-16.2, -4.9), -4.9], 9, W.ki, 14);
-  for (const [x, z, h] of [[-5.7, 11.7, 1.35], [-6.7, 12.2, 1.55], [-1.95, 9.8, 1.5], [-2.7, 10.7, 1.7], [9.6, 9.4, 1.6], [10.6, 10.4, 1.9], [9.0, 7.4, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
+  for (const [x, z, h] of [[-5.7, 11.7, 1.35], [-6.7, 12.2, 1.55], [-1.5, 9.8, 1.5], [-2.15, 10.8, 1.7], [9.6, 9.4, 1.6], [10.6, 10.4, 1.9], [9.0, 7.4, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
 }

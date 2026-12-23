@@ -29,7 +29,7 @@ export const SEAT = {
 const STAMP = { yama: [[-11.75, 0, -1.28], [-10.95, 0, -1.05], [-12.62, 0, -1.10]] as V3[], kawa: [2.55, -0.28, -6.7] as V3, dai: [14.4, 0, 5.3] as V3 };
 
 /** Where she stands when the leaves come. */
-const BANK: V2 = [-2.8, 7.3];
+const BANK: V2 = [-3.4, 7.3];
 
 export interface Parts {
   beetle: Beetle; heron: Heron; blank: Blank; hush: Hush; ring: Ring; drops: Drops; tree: Tree; root: Root; falls: Mesh[]; foam: Mesh[]; leaf: { mesh: Mesh; bite(k: number): void };
@@ -338,7 +338,7 @@ export class Trailhead {
     p.falls[1].visible = p.foam[1].visible = false;
     await this.wonder(this.valley); g.mark('whole');
   }
-  private give(s: TagSet, id: 'falls' | 'tree' | 'me', o: { from?: V3; seconds?: number; reach?: number } = {}): void {
+  private give(s: TagSet, id: 'falls' | 'tree' | 'me', o: { from?: V3; seconds?: number; reach?: number; at?: V3 } = {}): void {
     if (!s.tag(id).given) { void s.give(id, o); return; }
     const w = id === 'falls' ? '川' : id === 'tree' ? '木' : null; if (w && o.from) void this.ctx.reveal.flood(this.ctx.ch(w), o.from, o);
   }
@@ -396,7 +396,7 @@ export class Trailhead {
     await ctx.cam.play('lookC', 2.4);
     await g.brush('木', { live: true, at: pull([11.5, 7.4, -3.5], 9), size: 1.0, stroke: (n) => { p.tree.awake(n < 3 ? (n + 1) / 4 : 1, n); audio.sfx('creak', { pitch: [4, -5, 2, 0][n], gain: 0.7 }); ctx.cam.shake(0.06, 0.25); } });
     // From here on nothing changes, and that is the trick.
-    p.tree.whole(true); p.tree.awake(1);
+    p.tree.grown(0); p.tree.whole(true); p.tree.awake(1);
     audio.cue('onetree');
     await ctx.wait(0.5);
     void p.hush.to(0, 1.4);
@@ -427,7 +427,7 @@ export class Trailhead {
     her.lookAt([P.x - 1.0, P.y + 1.9, P.z + 0.2]);
     void gain(ctx.reveal, 'skin', [P.x - 0.3, P.y + 0.75, P.z + 0.2], 2.4);
     await ctx.wait(1.2);
-    this.give(s, 'me');
+    this.give(s, 'me', { at: [P.x + 0.50, P.y + 1.12, P.z + 1.12] });      // beside her, over the water
     her.lookAt(null); void her.play('mitten');                         // one mitten off: a warm hand
     await ctx.wait(1.3);
     void g.tell('name.1');

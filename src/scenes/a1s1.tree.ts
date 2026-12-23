@@ -7,13 +7,13 @@
  * While the camera walks round, the strokes slim down to boughs, twigs run out of them, and then the leaves open.
  */
 import { Mesh } from 'three';
-import { CH_ALWAYS, clamp, curve, Geo, lerp, rng, TAU, type V3 } from '../kit/geo';
+import { CH_ALWAYS, clamp, curve, Geo, lerp, rng, smoothstep, TAU, type V3 } from '../kit/geo';
 import { MAT, worldMaterial } from '../core/materials';
 import { Puppet, Rig } from '../core/puppet';
 import type { SceneCtx } from '../core/scene';
 import { Leaves, PAL } from '../kit/nature';
 import { floor } from './a1s1.land';
-import { AT, DEPTH, pull, shoreL, shoreR, treeStroke, WATER } from './a1s1.plan';
+import { AT, DEPTH, EYE_C, pull, shoreL, shoreR, treeStroke, WATER } from './a1s1.plan';
 
 const BLACK = '#1d1a1e';
 /** Half the width of each stroke along its length, in metres at full size: the pressure of a brush. */
@@ -75,13 +75,15 @@ export interface Tree {
 
 export async function tree(ctx: SceneCtx, word: number): Promise<Tree> {
   // Dead wood is plain black ink in every state. As she brushes, life runs into it stroke by stroke: bark, and a thread of light along its edge.
-  const alive = { value: new Float32Array(4) }, grow = { value: 0 }, twig = { value: 0 };
+  const alive = { value: new Float32Array(4) }, grow = { value: 0 }, twig = { value: 0 }, deep = { value: 1 };
+  // Before it wakes up the living tree is as flat as the sign: what reaches back over the terrace is pulled up to the trunk along the lines of sight of look C.
+  const UNFOLD = `{ vec3 eye = vec3(${EYE_C.map((x) => x.toFixed(2)).join(', ')}); float d = wp.x - eye.x; if (d > 19.) wp = eye + (wp - eye) * ((19. + (d - 19.) * uDeep) / d); }`;
   // dead: ink that ran dry in streaks, no colour at all. alive: bark
   const BARK = `{ float g = texture(uPaperT, vec2(uv.x * 1.2 + W.y * .05, fract(uv.y) * 1.3)).a, g2 = texture(uPaperT, vec2(uv.x * 2.6 + .3, fract(uv.y) * .7 + W.y * .02)).a;
     C = mix(mix(vec3(.105, .10, .11), vec3(.42, .405, .41), smoothstep(.52, .80, g) * .75 + smoothstep(.62, .85, g2) * .35), mix(vec3(.40, .26, .21), vec3(.66, .47, .35), smoothstep(.42, .70, g)), al); }`;
   const wood = (n: number) => ctx.own(worldMaterial({
-    uniforms: { uAlive: alive, uGrown: grow }, head: 'uniform float uAlive[4]; uniform float uGrown;', // uv: along the stroke 0..1, across + what the bark gives
-    vert: `wp -= n * (floor(uv.y) * .01 - .2) * uGrown; ${STRETCH[n] ? `{ float q = ${n === 0 ? 'abs(uv.x * 2. - 1.)' : 'uv.x'}; wp.y += uGrown * ${STRETCH[n].toFixed(2)} * q * q; }` : ''}`, surface: `float al = uAlive[${n}]; ${BARK}`,
+    uniforms: { uAlive: alive, uGrown: grow, uDeep: deep }, head: 'uniform float uAlive[4]; uniform float uGrown, uDeep;', // uv: along the stroke 0..1, across + what the bark gives
+    vert: `wp -= n * (floor(uv.y) * .01 - .2) * uGrown; ${STRETCH[n] ? `{ float q = ${n === 0 ? 'abs(uv.x * 2. - 1.)' : 'uv.x'}; wp.y += uGrown * ${STRETCH[n].toFixed(2)} * q * q; } ${UNFOLD}` : ''}`, surface: `float al = uAlive[${n}]; ${BARK}`,
   }));
   // the trunk is always there: a dead mast with a few roots
   const t = ctx.geo(31);
@@ -114,14 +116,16 @@ export async function tree(ctx: SceneCtx, word: number): Promise<Tree> {
   // twigs: they run out of the boughs like lines out of a brush
   const w = ctx.geo(44); w.paint({ kind: 'matte', color: BLACK, word: CH_ALWAYS, line: 'thin' });
   w.group(() => {
-    const r = rng(12), limb = (a: V3, b: V3, r0: number, side = 0) => { const v0 = w.nv, m: V3 = [lerp(a[0], b[0], 0.45), lerp(a[1], b[1], 0.62) + 0.1, lerp(a[2], b[2], 0.45) + side]; w.tube(curve([a, m, b], 9), (k) => lerp(r0, r0 * 0.22, k), { sides: 6 }); for (let v = v0; v < w.nv; v++) { w.uvs[v * 2] = Math.min(1, Math.floor((v - v0) / 7) / 9); w.uvs[v * 2 + 1] = clamp(w.uvs[v * 2 + 1], 0, 1) * 0.98 + 20; } return m; };
+    // uv.x: when it comes (the side twigs wait until the first has reached them), uv.y: how far its foot still has to rise with the bough, in centimetres
+    const r = rng(12), limb = (a: V3, b: V3, r0: number, side: number, lift: number, t0 = 0) => { const v0 = w.nv, m: V3 = [lerp(a[0], b[0], 0.45), lerp(a[1], b[1], 0.62) + 0.1, lerp(a[2], b[2], 0.45) + side]; w.tube(curve([a, m, b], 9), (k) => lerp(r0, r0 * 0.22, k), { sides: 6 }); for (let v = v0; v < w.nv; v++) { w.uvs[v * 2] = lerp(t0, 1, Math.min(1, Math.floor((v - v0) / 7) / 9)); w.uvs[v * 2 + 1] = clamp(w.uvs[v * 2 + 1], 0, 1) * 0.98 + Math.round(lift * 100); } return m; };
     const from: V3[] = [[top[0], top[1] - 0.3, top[2]], [top[0], top[1] - 0.9, top[2]], [top[0], top[1] - 0.7, top[2]], on(0, 0.80), on(0, 0.20), [top[0], top[1] - 0.5, top[2]], on(0, 0.97), on(0, 0.03), on(3, 0.93), on(2, 0.94)], R = [0.17, 0.14, 0.14, 0.11, 0.11, 0.12, 0.10, 0.10, 0.07, 0.07];
+    const lift = [0, 0, 0, STRETCH[0] * 0.36, STRETCH[0] * 0.36, 0, STRETCH[0] * 0.88, STRETCH[0] * 0.88, STRETCH[3] * 0.865, STRETCH[2] * 0.884];
     for (const [i, p] of PADS.entries()) {
-      const c: V3 = [p[0], p[1] + p[4] * 0.2, p[2]], m = limb(from[i], c, R[i], r.bell() * 0.3);
-      for (const s of [-1, 1]) limb(m, [p[0] + s * p[3] * 0.62, p[1] + p[4] * 0.12, p[2] + r.bell() * 0.4], R[i] * 0.55, r.bell() * 0.2);
+      const c: V3 = [p[0], p[1] + p[4] * 0.2, p[2]], m = limb(from[i], c, R[i], r.bell() * 0.3, lift[i]);
+      for (const s of [-1, 1]) limb(m, [p[0] + s * p[3] * 0.62, p[1] + p[4] * 0.12, p[2] + r.bell() * 0.4], R[i] * 0.55, r.bell() * 0.2, lift[i] * 0.73, 0.46);
     }
   }, { id });
-  const twigs = ctx.prop(w, { material: ctx.own(worldMaterial({ uniforms: { uTwig: twig }, head: 'uniform float uTwig;', surface: `if (uv.x > uTwig) discard; float al = 1.; ${BARK}` })) }); twigs.visible = false;
+  const twigs = ctx.prop(w, { material: ctx.own(worldMaterial({ uniforms: { uTwig: twig, uGrown: grow, uDeep: deep }, head: 'uniform float uTwig, uGrown, uDeep;', vert: `wp.y -= (1. - uGrown) * floor(uv.y) * .01 * (1. - uv.x * .6); ${UNFOLD}`, surface: `if (uv.x > uTwig) discard; float al = 1.; ${BARK}` })) }); twigs.visible = false;
 
   await ctx.breathe();
   // leaves that wait for the word
@@ -152,7 +156,7 @@ export async function tree(ctx: SceneCtx, word: number): Promise<Tree> {
     heart: [11.3, 8.9, -2.9],
     whole(yes) { for (const m of pieces) m.visible = !yes; for (const m of boughs) m.visible = yes; },
     awake(k, n) { if (n === undefined) alive.value.fill(k); else void ctx.tween(0.7, (q) => { alive.value[n] = q; }); },
-    grown(k) { grow.value = clamp(k * 1.25, 0, 1); twig.value = clamp((k - 0.2) / 0.8, 0, 1) * 1.02; twigs.visible = k > 0.2; },
+    grown(k) { grow.value = clamp(k * 1.25, 0, 1); deep.value = lerp(0.12, 1, smoothstep(0.12, 0.6, k)); twig.value = clamp((k - 0.2) / 0.8, 0, 1) * 1.02; twigs.visible = k > 0.2; },
     crown(yes) { if (shade.visible !== yes) { shade.visible = yes; ctx.app.shadows.dirty = true; } },
   };
 }
