@@ -104,8 +104,9 @@ export const veilMaterial = (u: { uVeil: IUniform<number>; uWarm: IUniform<numbe
     float n = a.r * .58 + b.r * .42, d = length((P - vec2(.46, -.235)) * vec2(1., 1.2)), e = length((P - vec2(.06, .01)) * vec2(.86, 1.3));
     vec3 S = mix(vec3(.052, .080, .200), vec3(.120, .182, .385), smoothstep(.30, .70, n + P.y * .22 - P.x * .10));
     S = mix(S, vec3(.175, .250, .480), smoothstep(.56, .72, b.g * .6 + c.r * .4) * .32);                              // soft lumps of snow
-    S += (vec3(.62, .345, .120) * exp(-d * d * 7.) * (.86 + .28 * a.g) + vec3(.12, .062, .060) * exp(-d * d * 2.6)) * uWarm;
     S *= 1. - .42 * smoothstep(.16, .46, e);
+    float dn = length((P - vec2(.475, -.300)) * vec2(1., 1.22)), near_ = exp(-dn * dn * 24.) * (.84 + .32 * a.g), wide_ = exp(-d * d * 5.) * (.80 + .40 * n); S = mix(S, S * vec3(1.05, .72, .62), min(wide_ * uWarm, 1.) * .55);       // gold near the lamp, plum where it meets the night
+    S += (vec3(.98, .52, .130) * near_ + vec3(.22, .088, .030) * wide_) * uWarm;
     vec2 q = P * 74., k = floor(q); float h = fract(sin(dot(k, vec2(41.3, 289.1))) * 4375.5), h2 = fract(h * 57.3); vec2 f = abs(fract(q) - .5 - (vec2(h2, fract(h * 91.7)) - .5) * .7);
     S += vec3(.62, .70, .90) * step(max(f.x, f.y), .035 + .05 * h2) * step(.965, h) * (.35 + .65 * max(0., sin(uTime * (.8 + h2 * 1.4) + h * 40.)));      // crystals
     S = mix(vec3(.46, .47, .64), S, smoothstep(.10, 1., uVeil));
@@ -117,7 +118,9 @@ export const envelopeMaterial = () => worldMaterial({
   double: true,
   frag: /* glsl */ `
   { vec4 f = texture(uPaperT, W.xy * 3.1 + W.z), g = texture(uNoise, W.xy * 2.3 + .2); bool white = C.b > .6; float up = .80 + .22 * max(dot(N, normalize(vec3(.25, .75, .60))), 0.);
-    vec3 L = vec3(.93, .97, 1.08) * up + vec3(.22, .10, -.04) * smoothstep(-.12, .24, W.x);
-    vec3 P = white ? vec3(.985, .955, .895) * (1. + (f.r - .5) * .07 + (g.r - .5) * .06) : C * .66 * (1. + (f.r - .5) * .16);
-    pigment(P, .04 + (1. - ao) * .25, W, N, dep, 0., vAux.x, line, flood, vRevX.x, 0.); oA.rgb = P * L * (.86 + .14 * ao); return; }`,
+    float lamp = smoothstep(-.04, .36, W.x - uEye.x); bool red = C.r > .55 && C.g < .40;
+    vec3 L = vec3(.93, .97, 1.08) * up + vec3(.18, .085, -.05) * smoothstep(-.12, .24, W.x) + vec3(.42, .20, .0) * lamp * (white ? .55 : 1.);
+    float rim = white ? 0. : lamp * smoothstep(.05, .85, dot(N, normalize(vec3(.86, -.30, .30))));
+    vec3 P = white ? vec3(.985, .955, .895) * (1. + (f.r - .5) * .07 + (g.r - .5) * .06) : C * (red ? .92 : .66) * (1. + (f.r - .5) * .16);
+    pigment(P, .04 + (1. - ao) * .25, W, N, dep, 0., vAux.x, line, flood, vRevX.x, 0.); oA.rgb = P * L * (.86 + .14 * ao) + vec3(.95, .46, .11) * rim * (red ? .4 : 1.); return; }`,
 });

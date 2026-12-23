@@ -85,7 +85,7 @@ void main() {
     d = mix(d, (q - pt) * R * .8, smoothstep(0., .8, fl));
   }
   float in_ = smoothstep(px, -px, d);
-  glow = exp(-max(d, 0.) / (.09 * S)) * .24 + exp(-max(d, 0.) / (.30 * S)) * (.13 + .05 * vM.w); glow *= smoothstep(.62 * S, .30 * S, max(d, 0.));
+  glow = exp(-max(d, 0.) / (.09 * S)) * .24 + exp(-max(d, 0.) / (.30 * S)) * (.13 + .05 * vM.w); glow *= smoothstep(.50 * S, .24 * S, max(d, 0.));
   T = mix(T, vec3(1., .74, .32), vM.w * .55 * (1. - fl)); float vein = smoothstep(px * 1.4, 0., abs(p.x + .02 * sin(p.y * 9.))) * .22, f = texture(uPaperT, p * .35 + vM.z).g;
   C = 1.06 * mix(vec3(1., .955, .85), T, .13 + .37 * smoothstep(.10, .52, abs(p.x) / W + .10 * abs(p.y) / L)) * (.90 + .16 * smoothstep(W * .5, 0., abs(p.x)) + f * .12 - vein * .7 * (1. - fl));
   C *= mix(vec3(1.), vec3(1.02, .90, .64), vM.w * .85 * (1. - fl));
@@ -200,7 +200,7 @@ in vec2 vP; out vec4 o; uniform sampler2D uNoise; uniform sampler2D uPaperT; uni
 float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 void main() {
   if (behind()) discard; float k = uMist.y, a = 0., A = 0.; vec3 c = vec3(0.); vec4 h = texture(uPaperT, vP * .35), n = texture(uNoise, vP * .23);
-  vec2 w = (n.rg - .5) * .05; float drawn = smoothstep(0., .45, k), up = smoothstep(.30, 1., k);
+  vec2 w = (n.rg - .5) * .05; float drawn = smoothstep(0., .45, k), up = smoothstep(.30, 1., k), full = smoothstep(.40, .75, k);     // first the line, all the way round, then what is in it, then the steam
   for (int i = 0; i < 2; i++) {
     float s = i == 0 ? -1. : 1.; vec2 p = vP + w - vec2(s * .84, i == 0 ? .0 : .05); float x = p.x * s, d, rim, top, handle = 9.;
     if (uKind < .5)      { p.x *= 1. + .10 * (.42 - p.y); d = box(p - vec2(0., .42), vec2(.46, .42), .15); top = .80; rim = .44; handle = abs(length((vec2(x, p.y) - vec2(.52, .44)) * vec2(1., .92)) - .215); if (x < .47) handle = 9.; }
@@ -211,12 +211,12 @@ void main() {
     float wd = .034 * (.75 + .7 * n.b), ln = max(smoothstep(wd, wd * .45, abs(d)), smoothstep(wd, wd * .45, abs(el))); ln = max(ln, smoothstep(wd * 1.1, wd * .5, handle)); if (uKind < 1.5 || uKind > 2.5) ln *= 1. - smoothstep(0., -.012, el) * .9;
     float in_ = smoothstep(.01, -.01, min(d, el)); vec3 body = mix(vec3(.10, .125, .30), vec3(.20, .19, .36), smoothstep(-.4, .5, x) * .6 + (h.a - .5) * .3), drink = uKind < .5 ? vec3(.34, .19, .12) : uKind < 1.5 ? vec3(.42, .52, .24) : uKind < 2.5 ? vec3(.62, .10, .16) : vec3(1., .96, .86);
     if (uKind > 2.5) body = mix(vec3(.95, .62, .18), vec3(1., .96, .88), smoothstep(.90, .97, p.y + (n.r - .5) * .12)); if (uKind > 1.5 && uKind < 2.5) body = p.y > .95 && p.y < 1.29 ? body : p.y > .56 ? vec3(.55, .08, .14) : body;
-    body = mix(body, drink, smoothstep(.0, -.02, el + .012)); vec3 q = mix(body, vec3(1., .80, .44) * (.80 + .40 * h.a), ln * smoothstep(.12, .40, h.a + .18)); float on = max(in_ * .94, ln) * go; c = mix(c, q, on); A = max(A, on); a = max(a, on);
+    body = mix(body, drink, smoothstep(.0, -.02, el + .012)); vec3 q = mix(body, vec3(1., .80, .44) * (.80 + .40 * h.a), ln * smoothstep(.12, .40, h.a + .18)); float on = max(in_ * .94 * full, ln * go); c = mix(c, q, on); A = max(A, on); a = max(a, on);
   }
   // two threads. They find each other
   float y = vP.y - (uKind < 1.5 ? .86 : 1.30); if (y > 0. && uKind < 1.5) for (int i = 0; i < 2; i++) {
     float s = i == 0 ? -1. : 1., t = uTime * .55, join = smoothstep(.1, 2.2, y), amp = .10 + .30 * smoothstep(.6, 3.6, y), q0 = s * .84 * (1. - join) + s * amp * join * cos(y * 1.75 - t) + (texture(uNoise, vec2(y * .10 - t * .10, .3)).r - .5) * .55 * y * .35, w0 = .030 + .070 * y, q = (vP.x - q0) / w0;
-    float fil = texture(uNoise, vec2(vP.x * .7 + s, vP.y * .30 - t * .42)).g, st = exp(-q * q * 1.1) * (.30 + .95 * smoothstep(.36, .70, fil)) + exp(-pow((abs(q) - 1.5) * 1.7, 2.)) * .30 * fil; st *= smoothstep(0., .30, y) * smoothstep(5.9 * up, 1.6 * up, y) * .60 / (1. + .20 * y); c += vec3(1., .95, .88) * st * (1. - a * .8); A += st * .35; }
+    float fil = texture(uNoise, vec2(vP.x * .7 + s, vP.y * .30 - t * .42)).g, st = exp(-q * q * 1.1) * (.30 + .95 * smoothstep(.36, .70, fil)) + exp(-pow((abs(q) - 1.5) * 1.7, 2.)) * .30 * fil; st *= smoothstep(0., .30, y) * smoothstep(5.9 * up + .05, 1.6 * up, y) * smoothstep(0., .10, up) * .60 / (1. + .20 * y); c += vec3(1., .95, .88) * st * (1. - a * .8); A += st * .35; }
   if (uKind > 1.5) { vec2 g = vP * vec2(5., 3.) - vec2(0., uTime * 1.1); vec2 id = floor(g); float r = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5); vec2 e = fract(g) - .5 - (r - .5) * .5; float up2 = smoothstep(1.2, 1.6, vP.y) * smoothstep(4.6, 1.6, vP.y) * smoothstep(1.5, .5, abs(abs(vP.x) - .84) * 2.); c += vec3(1., .88, .58) * smoothstep(.12, .03, length(e * vec2(1., 1.7))) * step(.72, r) * up2 * up; }
   if (A < .004) discard; o = vec4(c, min(A, .95)) * uFade; if (dot(o, vec4(1.)) < .004) discard;
 }`;
@@ -314,7 +314,7 @@ const NAME_FRAG = /* glsl */ `precision highp float; in vec2 vP; out vec4 o; uni
 float metres(float z) { return projectionMatrix[3][2] / (z * 2.0 - 1.0 + projectionMatrix[2][2]); }
 void main() { if (metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).r) < metres(gl_FragCoord.z) - .05) discard;
   float S = uSizeN.z, L = uSizeN.y, u = clamp(.5 - vP.y / (2. * L), 0., 1.), hw = uSizeN.x * pow(max(sin(3.14159 * pow(u, .92)), 0.), .42), d = max(abs(vP.x) - hw, abs(vP.y) - L) * .9, px = fwidth(vP.x) * 1.2, in_ = smoothstep(px, -px, d), q = max(d, 0.) / S, beat = 1. + .05 * sin(uTime * 1.7);
-  float glow = (exp(-q * 3.6) * .55 + exp(-q * 1.25) * .30) * (1. - .55 * uN2.x); vec3 C = mix(vec3(1., .965, .86), vec3(1., .80, .46), smoothstep(.25, 1., abs(vP.x) / max(hw, .01)) * .75) * (.93 + .12 * texture(uPaperT, vP * .22).g); float a = in_ * .96;
+  float glow = (exp(-q * 3.6) * .55 + exp(-q * 1.25) * .30) * (1. - .55 * uN2.x) * smoothstep(1.28, .40, q); vec3 C = mix(vec3(1., .965, .86), vec3(1., .80, .46), smoothstep(.25, 1., abs(vP.x) / max(hw, .01)) * .75) * (.93 + .12 * texture(uPaperT, vP * .22).g); float a = in_ * .96;
   o = vec4(C * a + vec3(1., .74, .38) * glow * (1. - in_) * beat, a) * uAtN.w * uFade; }`;
 /** The leaf on the very top: her name, larger than all the others. */
 class NameLeaf {
