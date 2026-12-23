@@ -21,7 +21,7 @@ Lettering is measured, not guessed: WCAG contrast in the 1280x720 picture, darke
 | II-1 the ferry | 3 → 4 | 4 → 5 | 4 | 4 | 4 | 2 → 4 | 5 | 21:33 |
 | II-2 Echo Pools | 4 | 4 | 4 | 3 → 4 | 4 | 2 → 4 | 5 | 22:02 |
 | II-3 Paper Theatre | 5 | 5 | 5 | 4 | 5 | 2 → 4 | 5 | 22:18 |
-| II-4 two birds | 4 → 5 | 4 → 5 | 5 | 5 | 5 | 2 → 4 | 5 | 21:50 |
+| II-4 two birds | 4 → 5 | 4 → 5 | 5 | 3 → 5 | 4 → 5 | 2 → 4 | 5 | 22:38 |
 | II-F fireworks | 5 | 5 | 5 | 4 | 5 | 4 → 5 | 5 | 20:00 |
 | III-1 cable car | 4 | 5 | 3 → 4 | 4 | 4 → 5 | 3 → 5 | 5 | 18:58 |
 | III-2 the square | 4 → 5 | 5 | 5 | 5 | 4 | 2 → 5 | 5 | 21:51 |
@@ -116,6 +116,7 @@ Every line of every row is 4 or more.
 - **Found.** The night sky was plain, clouds cut the moon. Boards at 2.8. Lanterns floated on the lake in dozens: that is 灯籠流し, the evening for the dead.
 - **Done.** Bands of haze, torn clouds, the moon is free. Slate in the stones (羽 6.7 to 6.9, 鳥 8.5 to 9.1, 庭 15.7 to 17.7, 一 7.2), board of the henhouse 5.6, ribbon 6.9 to 9.3, lamps 5.3. Small boats with somebody and a lamp in them.
 - **Movement.** The word flies onto the ribbon, the lamps light one after the other, the frog swells, turns blue, breathes out.
+- **Then (22:38).** The last picture was mostly black water without her in it (028): the camera stands lower now, with the moon, the henhouse and the whole bridge of words, and she walks to the shore and looks at it before she crosses. Signs on the water 10.1 to 17.1.
 - **Left.** Two words on one ribbon make a long picture; close views carry the reading.
 
 ## II-F, Fireworks
