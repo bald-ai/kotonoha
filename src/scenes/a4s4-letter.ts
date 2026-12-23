@@ -4,7 +4,7 @@
  * She reads it herself. She touches a word: its ink turns wet, takes the colour of the people who gave it to her, its note sounds, and the same word
  * goes up into the dark as a leaf of light. What she reads comes true. Nothing goes on without her.
  */
-import { Mesh, Object3D, Vector3 } from 'three';
+import { Euler, Object3D, Quaternion, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { DEFAULT_LOOK } from '../chars';
 import { ease } from '../core/ease';
@@ -12,10 +12,9 @@ import { MOODS } from '../core/mood';
 import { defineScene, type SceneCtx } from '../core/scene';
 import { game } from '../game';
 import { str } from '../game/strings';
-import type { InkGlyphs } from '../ink';
-import { ink as brush } from '../ink/app';
-import { CH_ALWAYS, Geo, type V3 } from '../kit/geo';
+import type { V3 } from '../kit/geo';
 import { gift, toHer } from './a4s4.gift';
+import { Cover, ENVELOPE_W, K } from './a4s4.cover';
 import { Hands } from './a4s4.hands';
 import { layoutLetter, type Box, type Word } from './a4s4.layout';
 import { Night, Snow } from './a4s4.night';
@@ -27,10 +26,10 @@ import { Overlay, calm, englishOnTap } from './a4s4.ui';
 import { herWords } from './a4s4.words';
 
 /** The page as she holds it while she reads: middle, lean. */
-const REST: V3 = [0, -0.95, 0], LEAN = -0.10, SCALE = 0.37, LONG_AGO = -1000;
+const REST: V3 = [0, -0.95, 0], HOLD: V3 = [0, -0.55, 0], LEAN = -0.10, SCALE = 0.37, LONG_AGO = -1000;
 
 /** Everything on stage, made in build(). One visit at a time. */
-interface Set { page: LetterPage; hands: Hands; night: Night; snow: Snow; envelope: Envelope; words: string[] }
+interface Set { page: LetterPage; hands: Hands; night: Night; snow: Snow; cover: Cover; words: string[] }
 const sets = new WeakMap<SceneCtx, Set>();
 
 export default defineScene({
@@ -54,10 +53,10 @@ export default defineScene({
     page.at.position.set(...REST); page.at.rotation.x = LEAN; page.lamp([-6, -3, 5], 9, [0.26, 0.19, 0.07]); page.sky(0.68, 0.70, 0.76);
     const hands = new Hands(ctx, page, { coat: g.coat ?? DEFAULT_LOOK.coat });
     await ctx.breathe();
-    const envelope = new Envelope(ctx, toHer(g).glyphs.map((q) => q.char));
+    const cover = new Cover(ctx, toHer(g).glyphs.map((q) => q.char), HOLD); await ctx.breathe();
     await night.warm([...layout.words.map((w) => w.text), ...words.map((w) => w.text)], () => ctx.breathe());
     page.note(await backOfPage(ctx, layout, g));
-    sets.set(ctx, { page, hands, night, snow, envelope, words: words.map((w) => w.text) });
+    sets.set(ctx, { page, hands, night, snow, cover, words: words.map((w) => w.text) });
     ctx.expose('__letter', sets.get(ctx));
   },
   async start(ctx) {
@@ -67,34 +66,8 @@ export default defineScene({
   },
 });
 
-/** The envelope of the first picture. It was never blank. */
-class Envelope {
-  readonly at = new Object3D(); readonly body: Mesh; readonly flap: Mesh; private readonly name: InkGlyphs; private readonly n: number; private readonly v = new Vector3();
-  static readonly W = 4.9; static readonly H = 7.2;
-  constructor(ctx: SceneCtx, chars: string[]) {
-    const { W, H } = Envelope, b = new Geo(41), f = new Geo(42), P = { kind: 'paper', word: CH_ALWAYS, line: 'bold' } as const;
-    b.group(() => { b.plate([[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]], 0.10, { ...P, color: '#efe2c4', bevel: 0.03 }).jitter(0.03).move(0, 0, 0.22); }, { oneId: true });
-    b.plate([[-W / 2 + 0.05, -H / 2 + 0.05], [W / 2 - 0.05, -H / 2 + 0.05], [W / 2 - 0.05, H / 2 + 0.02], [-W / 2 + 0.05, H / 2 + 0.02]], 0.05, { ...P, color: '#d9c8a4' }).move(0, 0, -0.18);
-    f.plate([[-W / 2 + 0.02, 0], [W / 2 - 0.02, 0], [W / 2 - 0.7, -1.55], [0.35, -1.95], [-0.35, -1.95], [-W / 2 + 0.7, -1.55]], 0.05, { ...P, color: '#e8d8b6', bevel: 0.02 });
-    this.body = ctx.prop(b); this.flap = ctx.prop(f);
-    this.name = brush.signs(ctx, 12, { big: true }); this.n = chars.length;
-    const size = Math.min(0.98, (H - 1.9) / chars.length / 1.02);
-    chars.forEach((c) => this.name.add(c, { position: [0, 0, 0], size, color: [0.44, 0.255, 0.115], style: 'ink', wet: 0 }));
-    this.size = size; ctx.onUpdate(() => { if (this.visible) this.pose(); }); this.pose();
-  }
-  private readonly size: number; visible = true; lift = 0; private ghost = 1;
-  set fade(k: number) { this.ghost = k; for (let i = 0; i < this.n; i++) this.name.setOpacity(i, k); }
-  show(v: boolean): void { this.visible = this.body.visible = this.flap.visible = v; if (!v) this.fade = 0; else this.fade = 1; }
-  private pose(): void {
-    const { at, body, flap, v } = this; at.updateMatrixWorld(); body.position.copy(at.position); body.quaternion.copy(at.quaternion);
-    flap.position.set(0, Envelope.H / 2 + 0.01, 0.30).applyMatrix4(at.matrixWorld); flap.quaternion.copy(at.quaternion); flap.rotateX(-this.lift);
-    const q = at.quaternion; if (this.ghost <= 0) return;
-    for (let i = 0; i < this.n; i++) { v.set(0, (this.n / 2 - 0.5 - i) * this.size * 1.02 - 0.45, 0.34).applyMatrix4(at.matrixWorld); this.name.place(i, [v.x, v.y, v.z], [q.x, q.y, q.z, q.w], this.size); }
-  }
-}
-
 class Reading {
-  private readonly over: Overlay; private readonly r: Reader; private readonly order: Word[]; private readonly v = new Vector3(); private lit: Box | null = null;
+  private readonly over: Overlay; private readonly r: Reader; private readonly order: Word[]; private readonly v = new Vector3(); private readonly q = new Quaternion(); private readonly e = new Euler(); private lit: Box | null = null;
   private readonly calm = calm();
   constructor(readonly ctx: SceneCtx, readonly s: Set) {
     const L = s.page.layout; this.over = new Overlay(ctx); this.r = new Reader(ctx, s.page, this.over);
@@ -119,9 +92,9 @@ class Reading {
   }
   /** The picture of the moment she left: everything that has come true is there. */
   private picture(): void {
-    const { page, hands, night, envelope, words } = this.s, p = last.phase, n = p === 'envelope' ? 0 : p === 'read' || p === 'inside' ? last.words : p === 'fold' ? this.outside : this.order.length;
-    if (p === 'envelope') { last.words = 0; page.visible = false; hands.hold = { half: Envelope.W / 2 + 0.02, y: -0.4, on: envelope.at }; envelope.at.position.set(0, -0.55, 0); envelope.at.rotation.x = LEAN; return; }
-    envelope.show(false); page.visible = true;
+    const { page, hands, night, cover, words } = this.s, p = last.phase, n = p === 'envelope' ? 0 : p === 'read' || p === 'inside' ? last.words : p === 'fold' ? this.outside : this.order.length;
+    if (p === 'envelope') { last.words = 0; page.visible = false; cover.show(true); hands.hold = { half: ENVELOPE_W / 2, y: -0.012 * K, on: cover.root }; hands.warm = 1; this.ctx.cam.cut(cover.shot); return; }
+    cover.show(false); page.visible = true;
     for (let i = 0; i < n; i++) this.leaf(this.order[i], LONG_AGO);
     if (n > 0) { const w = this.order[Math.min(n, this.order.length) - 1]; for (const l of page.layout.lines) if (l.first + l.count - 1 < w.i || (this.order.indexOf(page.layout.words[l.first + l.count - 1]) < n)) this.settle(l.i); if (n >= this.word('l4')) for (const t of words) night.rise(t, [0, 0, 0], LONG_AGO, 0.86); }
     const inside = p === 'inside' || p === 'walk' || p === 'back';
@@ -133,24 +106,29 @@ class Reading {
   /** Place in the reading order after which a line is complete. */
   private word(line: string): number { const l = this.s.page.layout.lines.find((q) => q.id === line)!; return this.order.indexOf(this.s.page.layout.words[l.first + l.count - 1]) + 1; }
 
+  /** Two hands, an envelope, and this time there is a name on it. */
   private async envelope(): Promise<void> {
-    const { ctx } = this, { page, hands, envelope } = this.s, r = this.r; r.cards = false;
-    void this.over.narrate(str('let.may'));
-    await new Promise<void>((done) => { r.onTouch = () => { done(); return true; }; const el = ctx.app.canvas, f = () => { done(); }; el.addEventListener('pointerdown', f, { once: true }); ctx.own({ dispose: () => el.removeEventListener('pointerdown', f) }); });
-    r.onTouch = null; audio.sfx('open'); await ctx.tween(0.55, (k) => { envelope.lift = k * 2.6; }, ease.back);
+    const { ctx } = this, { page, hands, cover } = this.s, r = this.r, half = ENVELOPE_W / 2, y0 = -0.012 * K; r.cards = false;
+    await ctx.wait(1.5); void this.over.narrate(str('let.may')); await this.anyTouch();
+    // it turns over: now it is the very first picture
+    audio.sfx('page', { gain: 0.5 }); void ctx.tween(0.95, (k) => { const o = Math.sin(k * Math.PI); hands.away = 0.75 * o; hands.thumb(0, o); hands.thumb(1, o); }, ease.linear); await ctx.tween(0.95, (k) => { cover.turn = k; }, ease.inOut); cover.turn = 1; await ctx.wait(0.45);
+    audio.sfx('open'); await ctx.tween(0.7, (k) => { cover.lift = k; }, ease.back); cover.lift = 1;
     // the same page slides out, the same fold in the middle
-    page.visible = true; page.book = 1; page.open = 0; page.belly = 0; page.curl = 0; const small = 0.245; page.at.scale.setScalar(small); audio.sfx('page');
-    await ctx.tween(1.15, (k) => { page.at.position.set(0, -1.2 + k * 5.4, 0.02); page.at.rotation.x = LEAN; });
-    audio.sfx('flutter');
-    void ctx.tween(0.9, (k) => { envelope.at.position.y = -0.55 - k * 11; envelope.at.rotation.z = -k * 0.25; envelope.fade = 1 - Math.min(1, k * 2.5); }, ease.in).then(() => envelope.show(false));
-    const h0 = hands.hold!.half, y0 = 4.2; let carry = 0;
-    await ctx.tween(1.5, (k) => { page.at.scale.setScalar(small + (SCALE - small) * k); page.at.position.set(0, y0 + (REST[1] - y0) * k, 0); page.book = 1 - Math.min(1, k * 1.15); page.belly = 0.9 * k; page.curl = 0.7 * k; carry = k; hands.hold = { half: h0 + (page.halfWidth * page.at.scale.x - h0) * k, y: -0.4 + (page.layout.h * (0.5 - hands.along) * SCALE + 0.4) * k, on: this.dummy(k) }; }, ease.inOut);
-    void carry; hands.hold = null; page.book = 0; audio.sfx('page');
+    page.visible = true; page.book = 1; page.open = 0; page.belly = 0; page.curl = 0; const small = 0.262, on = (y: number, z: number): void => { page.at.position.set(0, y, z).applyQuaternion(cover.root.quaternion).add(cover.root.position); page.at.quaternion.copy(cover.root.quaternion); }; page.at.scale.setScalar(small); audio.sfx('page');
+    await ctx.tween(1.2, (k) => on(-0.1 + k * 4.9, 0.02), ease.inOut);
+    // the lens looks up, the painted night dissolves, and the page opens on the way to its place
+    audio.sfx('flutter'); this.cam('main', 2.3); void ctx.tween(1.1, (k) => { cover.drop = k * 9.5; cover.scarf = k; }, ease.in); const p0 = cover.pitch, q0 = page.at.quaternion.clone(), v0 = page.at.position.clone(), rest = new Vector3(...REST), q1 = new Quaternion().setFromEuler(new Euler(LEAN, 0, 0));
+    await ctx.tween(2.3, (k) => {
+      cover.pitch = p0 + (-LEAN - p0) * k; cover.veil = 1 - Math.min(1, Math.max(0, (k - 0.12) / 0.62)); const s = small + (SCALE - small) * k; page.at.scale.setScalar(s); page.at.position.lerpVectors(v0, rest, k); page.at.quaternion.slerpQuaternions(q0, q1, k);
+      page.book = 1 - Math.min(1, k * 1.15); page.belly = 0.9 * k; page.curl = 0.7 * k; hands.warm = 1 - k; hands.hold = { half: half + (page.halfWidth * SCALE - half) * k, y: y0 + (page.layout.h * (0.5 - hands.along) * SCALE - y0) * k, on: this.between(k) };
+    }, ease.inOut);
+    hands.hold = null; page.book = 0; cover.show(false); audio.sfx('page', { gain: 0.6 });
     last.phase = 'read'; last.words = 0; r.cards = true;
     void this.over.narrate(str('let.open')); await ctx.wait(1.2);
   }
+  /** Where the hands are while they go from the envelope to the page. */
+  private between(k: number): Object3D { const { cover } = this.s; this.mid.position.copy(cover.root.position).lerp(this.v.set(...REST), k); this.mid.quaternion.copy(cover.root.quaternion).slerp(this.q.setFromEuler(this.e.set(LEAN, 0, 0)), k); this.mid.updateMatrixWorld(); return this.mid; }
   private readonly mid = new Object3D();
-  private dummy(k: number): Object3D { this.mid.position.set(0, -0.55 + (REST[1] + 0.55) * k, 0); this.mid.rotation.x = LEAN; this.mid.updateMatrixWorld(); return this.mid; }
 
   // ───────────────────────────────────────── reading
   private async read(from: number, to: number): Promise<void> {

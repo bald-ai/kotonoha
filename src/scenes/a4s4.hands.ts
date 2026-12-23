@@ -68,7 +68,7 @@ export class Hands {
   constructor(readonly ctx: SceneCtx, readonly page: LetterPage, look: { coat: Col }) {
     this.inner = { value: [1, 0.80, 0.46, 0] };
     const c = new Geo(1), rgb = c.begin({ color: look.coat }); void rgb;
-    const mat = worldMaterial({ uniforms: { uKnit: { value: [30, 6.2] }, uBand: { value: [0.62, 0.62, 9, 1] }, uBandC: { value: col3(look.coat) }, uInner: this.inner }, head: 'uniform vec2 uKnit; uniform vec4 uBand; uniform vec3 uBandC; uniform vec4 uInner;', surface: 'float t0_ = 0.;' + KNIT, frag: 'tone = 1. - (1. - tone) * (1. - t0_ * .16);' });
+    const mat = worldMaterial({ uniforms: { uKnit: { value: [30, 6.2] }, uBand: { value: [0.62, 0.62, 9, 1] }, uBandC: { value: col3(look.coat) }, uInner: this.inner, uLamp1: this.lamp }, head: 'uniform vec2 uKnit; uniform vec4 uBand; uniform vec3 uBandC; uniform vec4 uInner; uniform float uLamp1;', surface: 'float t0_ = 0.;' + KNIT, frag: 'tone = 1. - (1. - tone) * (1. - t0_ * .16); if (uLamp1 > 0.) { shadeOf = mix(shadeOf < 0. ? .4 : shadeOf, clamp(.62 - .5 * dot(N, normalize(vec3(.35, .70, .62))), .12, .9), uLamp1); C *= mix(vec3(1.), vec3(1.62, 1.42, 1.30) + vec3(.42, .20, .02) * smoothstep(-3., 6., W.x), uLamp1); }' });
     const depth = depthMaterial();
     this.mats.push(mat, depth); ctx.own(mat); ctx.own(depth);
     const make = (s: 1 | -1) => { const h = hand(s, look.coat); return [ctx.prop(h.arm, { material: mat, depth }), ctx.prop(h.thumb, { material: mat, depth })] as const; };
@@ -77,6 +77,9 @@ export class Hands {
     ctx.onUpdate((dt) => this.pose(dt));
     this.pose(0);
   }
+  /** 1 = in the light of the lantern beside her, as in the first picture; 0 = the light of the reading. */
+  set warm(k: number) { this.lamp.value = k; }
+  private readonly lamp = { value: 0 };
   set glow(k: number) { (this.inner.value as number[])[3] = k; }
   /** side 0 = left, 1 = right. 0 lies on the paper, 1 has moved off it. */
   thumb(side: 0 | 1, lift: number): void { this.lift[side] = lift; }
