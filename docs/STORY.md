@@ -30,7 +30,7 @@ Japanese in this file is *intention + draft*. The language lead has the last wor
 
 **The bookends**
 - First line: *One letter left.* Last line of the climb: *Delivered.*
-- The first word she ever hears in Japanese is the last one she understands. (Act I is silent. The first sound of the language is Nagi at the ferry: *tegami ga iru!*)
+- The first word she ever hears in Japanese is the last one on the mountain that she understands. (Act I is silent. The first sound of the language is Nagi at the ferry: *tegami ga iru!*)
 - First picture: two mittens and a blank envelope. They are *her* hands. Last-but-one picture: the same hands, in colour, the same envelope. It was never blank.
 
 **Rules that protect it**
@@ -86,6 +86,8 @@ First fifteen minutes (keeper's risk 7): the laughs are the upside-down page and
 
 **What drives her.** Acts I to III: *get the letter back, find out who it is for.* III-4 answers the second half and doubles the first: **"You have lost your own letter."** Now she wants it.
 
+**Good places to stop for the night** (each act ends on a hook): after I-5, rain, and something has moved into her envelope. After Act II, somebody switches on lights above the trees. After III-4, her own name.
+
 **The second story: her and the fox.** Act I it runs ahead and waits at every bend. Act II the rain puts it in her bag. Act III it walks at her heels, on the end of her scarf. Act IV it walks beside her. IV-3 it is in her hand. Nobody comments.
 
 **Reminders of the lost page, one per act** (keeper, B19; the source is never named). She takes out the envelope and holds it out to someone. The small stone turns it over and gives it back upside down. Nagi sniffs it and looks round for the orange. Moka tries to read it by his own light and falls asleep. The Elders shake their heads, separately. And each act carries one line of the page, in its handwriting, on something old (§5).
@@ -123,7 +125,7 @@ What she must believe until IV-3: *there is a paper fox, everybody here knows it
 | 9 | II-2, II-F | two drops of rain make the second word heavier: はな + ひ = はなび, おり + かみ = おりがみ. When the pool gives her paper, かみ, the fox pretends not to know it | nice trick | て + かみ |
 | 10 + | II-3 | two frogs in the front row: きつね？ / いいえ。てがみです。 | A fox? No, that's Tegami. | *A fox? No. It's a letter.* |
 | 11 | end of II | Nagi asks: てがみは よみましたか。 | Has Tegami read it? | *Have you read the letter?* |
-| 12 + | III-1 | Chika points at each thing, says **what it is** and checks it: *door, good. Lamp, good.* And at the fox: テガミ、ヨシ！ | Tegami, good. | *Letter, good.* The post is on board |
+| 12 + | III-1 | Chika points at each thing, says **what it is** and checks it: *door, good. Light, good.* And at the fox: テガミ、ヨシ！ | Tegami, good. | *Letter, good.* The post is on board |
 | 13 | III-3 | everybody calls the machine "Robot". That is what he is. *Who* he is stands on the plate: カレル | funny | "Tegami" is a *what*, too |
 | 14 | III-4 | the lamp children: ink shows through paper in front of a flame. A little later the fox creeps up to see the name, and the lamp shines through it: faint lines inside | old paper | writing |
 
@@ -158,7 +160,7 @@ And the title of the scene appears, the one that was missing: **手紙**, *A Let
 
 ### 1.6 Delivery, the letter, home
 
-1. She checks the name on the envelope against the badge on her own coat. She checks it twice. Couriers are like that. She bows to nobody in particular. **"Delivered."**
+1. She checks the name on the envelope against the badge on her own coat. Twice. Couriers are like that. Then she holds it out with both hands and bows, walks round to the other side, bows back, and takes it. **"Delivered."**
 2. The first picture of the game, exactly: snow, lantern light, two hands, the envelope. Now the hands are in colour and the envelope has her name. Then it was *You are not supposed to open it.* Now: **"This one you may open."** She taps it, as she did in the first ten seconds. The same page slides out, the same fold in the middle. **"Take your time. The letter did."**
 3. She reads. First with the fold closed. Then she opens it (§5).
 4. Her thumb moves off the bottom corner: the sender. She turns the page over: his note, or a red paw print. And the station stamp, with the date of the day she got it.
@@ -178,12 +180,12 @@ Nobody here is old and wise. The oldest are the most childish.
 - **Shape:** a small bell in a padded coat, mittens, a flat bag, a red scarf twice as long as the body.
 - **Blank:** white paper and ink lines, only the scarf is red. In the prologue she is a dark shape from behind, hood up, so that we do not see what she will look like. 人 gives her a face with skin. あなた gives her cheeks. Her name gives her everything else, hood back: **hair and coat in the colours he chose on the giver's page.** The figure she has steered for hours turns into her.
 - **Wants:** to finish the round and go home. There is one letter left.
-- **Habits:** bows to everything: stones, post boxes, teapots (things here wake up when they wait long enough, so it pays to be polite). Pats the bag. In Act I it is flat every time. In Act II there is a nose in it. In Act IV the hand rests there and stays.
+- **Habits:** bows to everything: stones, post boxes, teapots (things here wake up when they wait long enough, so it pays to be polite). (`s11.bow`: said once, about a stone, and just as true of an old letter.) Pats the bag. In Act I it is flat every time. In Act II there is a nose in it. In Act IV the hand rests there and stays.
 - **Speaks:** never. The scarf does it: straight up with surprise, wrapped twice when shy, dragging when sad, both ends dancing when something works.
 - **Rule of the job:** couriers do not read letters. She breaks it once, in the first minute, and that is why the letter wakes up.
 
 ### The fox, "Tegami"
-Second reading: a letter that nobody could read, so it went and taught the one it was for. **It wants to be read. It is afraid of being read, because then it is over.** Everything it does comes from those two sentences. The game says neither.
+Second reading: a letter that nobody could read, so it went and taught the one it was for. **It wants to be read. It is afraid of being read, because then it is over.** Everything it does comes from those two sentences. The game never says them. In IV-1 it comes close, in disguise (`s41.touch1`, `s41.touch2`).
 
 - **Shape:** two sharp ears, a sharp nose, a tail like a paper dart, no curves anywhere. Fits in two hands. White. A blank tag on a thread at the root of the tail, on the side it does not show you.
 - **Sound:** paper. Rustle for walking, snap for ears, a dry cough. It sneezes when it comes alive, the first time and the last.
@@ -295,7 +297,7 @@ name.1 | A person. That is a start.   # I-1, she hangs 人 on herself. Skin
 name.2 | You. That is closer.   # Act II, あなた is confirmed. Cheeks
 name.3 | There you are.   # III-4. Hair, coat, boots
 ```
-While the brown signs rise in III-4 there is no text at all. Only the lamps leaning in.
+While the brown signs rise in III-4 there is no text at all. Only the lamps leaning in. (`name.3` on the second reading: *he* says it, the moment he sees her.)
 
 ### Scene names
 Small, once, under the sign of the place. She cannot read the sign when she arrives. She can when she leaves.
@@ -325,6 +327,7 @@ scene.4-4 | A Letter   # NEVER listed anywhere before it appears with 手紙 at 
 At most three lines a scene. If a scene works without one, leave it out.
 ```strings
 s11.arrive | A very small stone. It has waited a long time for company.
+s11.bow | Old things wake up here. It pays to be polite.   # she bows, the stone opens one eye
 s11.big | It has one favourite word. It needs both arms for it.
 s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
@@ -483,8 +486,8 @@ pic.frogs.a | "A fox?" "No. That's Tegami."
 pic.frogs.b | "A fox?" "No. It's a letter."
 pic.moon.a | "Has Tegami read it?"
 pic.moon.b | "Have you read the letter?"
-pic.chika.a | "Door, good. Lamp, good. Tegami, good."
-pic.chika.b | "Door, good. Lamp, good. Letter, good."
+pic.chika.a | "Door, good. Light, good. Tegami, good."
+pic.chika.b | "Door, good. Light, good. Letter, good."
 ```
 
 ### Menus, settings, system
@@ -665,12 +668,12 @@ Speech is shown, never a voice. Stone: one sign at a time. River and Lantern: wh
 
 ## 5. The Letter
 
-Merged from the language lead's draft and mine. The same page in the prologue and at the end.
+Merged from the language lead's draft and mine. The same page in the prologue and at the end. In the prologue two mittens hold it by its edges, and what must not be seen is under them or in the fold: nowhere does 手紙, 好き or a name show.
 
 | | Japanese | English | |
 |---|---|---|---|
 | envelope | **{NAME}へ** | *To {name}* | in orange juice |
-| 1 | 冬の夜に、この手紙を書く。 | *This letter was written on a winter night.* | |
+| 1 | 冬の夜に、この手紙を書く。 | *This letter was written on a winter night.* | under her right thumb in the prologue (手紙) |
 | 2 | 山は高い。川は大きい。 | *The mountain is high. The river is wide.* | **echo**, Act II: painted on Nagi's old sail |
 | 3 | でも、あなたは来ました。 | *But you came.* | |
 | 4 | 言葉は小さい葉。一つ、また一つ。 | *Words are small leaves. One, and then another.* | **echo**, Act IV: the stone at the garden gate |
@@ -682,10 +685,10 @@ Merged from the language lead's draft and mine. The same page in the prologue an
 | 10 | あなたが大好きです。 | *I love you.* | **inside the fold** |
 | 11 | さむいですね。コーヒーを飲みましょう。 | *It's cold, isn't it. Let's have some coffee.* | Moka |
 | 12 | メリークリスマス。 | *Merry Christmas.* | **echo**, Act III: the banner |
-| foot | **{FROM}より** | *From {from}* | under her thumb in the prologue |
+| foot | **{FROM}より** | *From {from}* | under her left thumb in the prologue |
 
 ### The fold is the shyness
-There is a fold across the middle, and it hides lines 8 to 10. It is there in the prologue, and it stays shut.
+The page has a pleat, upright like the columns, that swallows lines 8 to 10. Closed, it is one dark line between line 7 and line 11. It is there in the prologue, and it stays shut.
 At the end she reads the page **with the fold closed**: *The moon is beautiful, isn't it. It's cold, isn't it. Let's have some coffee. Merry Christmas.* Two ですね in a row. Small talk. A complete, friendly letter from someone who did not dare.
 Then the paper trembles in the middle, like an ear. She touches the fold. **She opens it herself**, and there, between two remarks about the weather, is what he wanted to say:
 
@@ -703,7 +706,7 @@ After line 9, two seconds of nothing. After line 10, four. Then the light walks 
 - True for any couple. It names no facts, promises nothing, proposes nothing. The worst it commits him to is coffee.
 
 ### How it looks
-One landscape page, brush, vertical, read from right to left, no gaps between words (the kanji show where words begin; that is their job). The light walks down the columns, so nobody has to explain the direction. Words glow in the colour of the people who gave them to her and make that person's sound: 山 川 木 月 大 in Stone red, the soft words in River blue, コーヒー and メリークリスマス in Lantern amber. **The page is the three peoples woven together. That is simply what Japanese looks like.** English appears under a line only after she has touched its words, or when she taps the margin. Nothing is timed except the two silences. In the picture behind it there is snow on the ground, a moon, and a tree in blossom with words: 雪月花, the old code for *now I think of you most*. Nobody explains it.
+One landscape page, brush, vertical, read from right to left, no gaps between words (the kanji show where words begin; that is their job). The light walks down the columns, so nobody has to explain the direction. Words glow in the colour of the people who gave them to her and make that person's sound: 山 川 木 月 大 in Stone red, the soft words in River blue, コーヒー and メリークリスマス in Lantern amber. **The page is the three peoples woven together. That is simply what Japanese looks like.** The English appears at the bottom of the picture, one line at a time, only after she has touched the words of a column, or when she taps the margin. Nothing is timed except the two silences. In the picture behind it there is snow on the ground, a moon, and a tree in blossom with words: 雪月花, the old code for *now I think of you most*. Nobody explains it.
 
 ### Every word has a giver, and a home on the 12-place spine
 | Words | From whom | Home (on the spine) |
@@ -745,7 +748,7 @@ re.scarf | They say a red thread ties two people together. It can tangle. It doe
 | **A note on the back**, any language, up to 160 characters, or better: drawn by hand with the game's own brush | the back of the page. The font needs every European letter | one red paw print, like a seal |
 | *(cheap extra)* **the drink** in line 11 | コーヒー, or ココア, ワイン, ビール, おちゃ | コーヒー |
 
-Any mix of set and unset works. Each slot stands alone.
+Any mix of set and unset works. Each slot stands alone. The envelope and the page are written vertically, and there the long mark ー stands upright: one banner in the market has to show it that way before she reads her name.
 
 ---
 
@@ -791,8 +794,6 @@ give.9 | The voice that tells the story is yours. She finds out in the last line
 give.10 | When three old friends stop not speaking, put the kettle on. You have fifteen minutes.
 ```
 
----
-
 ### The giver's page
 ```strings
 gp.title | For the one who gives this
@@ -831,8 +832,8 @@ gp.done | Done. This is the file for her. Keep this page to yourself.
 
 ### What the story needs from each act
 - **Prologue:** at least ten seconds with the page, upside down included. The fold. The thumb on the bottom corner. The shadow that shakes its head. The courier only as a dark shape. No "tegami" yet, no fox yet.
-- **I:** the fox at the first bend. The eaten leaf. 人 on her, skin only. 大 aimed at the valley. The keepers never awake together before 明. The guard's groove. 人？ → 人。 The hand joke from I-5 on. The rain joke, and the fox in the envelope.
-- **II:** Nagi's first words. 大 carved on the chopsticks, and they come out of the *pool* (she sank them). The note. Kachi's three sentences. あなた and her cheeks. Two people on the bank at the very end, side by side, not looking at each other.
+- **I:** the fox at the first bend. The eaten leaf, and right after it the small stone who looks for the word for the fox and has none (one short animation, no text; it pays off in IV-3). 人 on her, skin only. 大 aimed at the valley. The keepers never awake together before 明. The guard's groove. 人？ → 人。 The hand joke from I-5 on. The rain joke, and the fox in the envelope.
+- **II:** Nagi's first words. 大 carved on the chopsticks, and they come out of the *pool* (she sank them). The note. Kachi's three sentences. あなた and her cheeks. Two people on the bank at the very end, side by side, not looking at each other. From II-2 on she owns both 手 and 紙 and will test it: `fox.between`, `pool.tegami`.
 - **III:** Chika's round. The badge. The framed bill. Moka's last cup. Presents for everybody but her. Oranges, juice, the smallest flame. A station stamp in the notebook that also lands on the fox; it is still on the paper at the end.
 - **Everywhere:** `joinKanji(手, 紙)` and the pool must stay silent about 手紙 and てがみ until §1.5, beat 7.
 - **IV:** ある → いる on the first stele of IV-1, early enough to be remembered. 山は 高い and 川は 大きい as real steles. The Elders turning by inches. No new sign after the word is found.
