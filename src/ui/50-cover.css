@@ -1,6 +1,6 @@
 /* ── the cover ── */
 .cover{position:absolute;inset:0;pointer-events:none;color:#fdf4e2}
-.cover::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(14 16 38/.0) 48%,rgb(14 16 38/.5) 100%),linear-gradient(0deg,rgb(14 16 38/.62),rgb(14 16 38/0) 34%);opacity:0;transition:opacity 1s} .cover.on::before{opacity:1}
+.cover::before{content:"";position:absolute;inset:0;/* dark where there is writing, and only there: the scarf in the lower right corner keeps its red */background:radial-gradient(38% 84% at 94% 28%,rgb(14 16 38/.52),rgb(14 16 38/.36) 55%,rgb(14 16 38/0)),radial-gradient(90% 36% at 28% 102%,rgb(14 16 38/.68),rgb(14 16 38/.46) 50%,rgb(14 16 38/0));opacity:0;transition:opacity 1s} .cover.on::before{opacity:1}
 .cover-title{position:absolute;right:calc(5.4rem + env(safe-area-inset-right));top:calc(4.2rem + env(safe-area-inset-top));display:grid;justify-items:center;gap:.6rem}
 .cover-name{margin:0;font-size:1rem;position:relative;line-height:0} .cover-brush{display:block;filter:drop-shadow(0 0 1.2rem rgb(20 22 52/.7))}
 /* a seal is read from the top right, down, then left: こと, のは */
