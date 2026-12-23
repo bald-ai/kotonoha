@@ -71,3 +71,5 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - PARTIAL 1 rc2 existed at 11:01; 13:23 release lead woken to build rc3 from main -> playtesters -> keeper -> user.
 - tools/photo.mjs = true pictures without a browser.
 - NOT started: a2s4 (+a2f), a3s2, a3s3 builders.
+- release lead's old agent (abda07...) cannot be resumed (settings lost). I built PARTIAL 1 rc3 myself at 13:24 (/home/claude/releases/kotonoha-partial-1-rc3.html, sha a3a50012…, commit c4b7bc4). Running since 13:25: fullrun x3 + soak + evidence (/tmp/rc3-fullrun.log, /tmp/rc3-evidence.log). Playtesters blind1 a67a20556fe2e0ce9, blind2 a3684faf4f41193ff, open1 a1ce1955860ac0af3.
+- 13:27 woken: a1s5 a2s1 a2s2 a2s3 a3s4 (all resumable). Started: a2s4(+a2f), a3s2, a3s3. Still to wake after the partial is out: a4s1 a4s3 a4s4 a4s2.
