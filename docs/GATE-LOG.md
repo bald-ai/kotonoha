@@ -5,6 +5,7 @@ Newest entry at the bottom. Verdicts are APPROVED or REJECTED, always with sha25
 | Verdicts so far | |
 |---|---|
 | PARTIAL 1, candidate 4 (sha256 326b149d…, 6ab1b68) | **REJECTED** 2026-12-23, entry 4 |
+| PARTIAL 1, candidate 5 (sha256 bd194aa6…, 0998e6d) | **REJECTED** 2026-12-23, entry 5 |
 | Final | none requested; impossible before Wed 2026-12-23 18:14 Prague |
 
 ---
@@ -205,3 +206,37 @@ All four closed: twelve places on the spine and the test "letter ⊆ taught" (`t
 - **The ending is the gift.** VISION §8 says spine first. Since 13:27 people work on II-4, III-2 and III-3 while IV-1 still sleeps. A beautiful middle without a finished ending cannot be given on the 24th.
 - **Memory is the real budget.** The kernel kills browsers all day; testers, bots and I all lost runs. Fewer people at a time will finish sooner.
 - **He has not answered in ten hours:** her name, her device, his line. Ask again with the build, in one line. His scheduled tasks are bound to a MacBook Pro: a file opened there with a double click starts Safari, which we have not tested, on a sharp 120 Hz screen.
+
+---
+
+## 2026-12-23 16:46 · Entry 5 · PARTIAL 1, candidate 5: **REJECTED**
+
+File `/home/claude/releases/kotonoha-partial-1-rc5.html`, 2,707,009 bytes, sha256 bd194aa62c07f165f4c10fb2b83c5b434ee33eda69a97b6b101288498da4c155 (computed by me), commit 0998e6d, form of 16:12, request of 16:16.
+
+**In one sentence:** all five points of entry 4 are repaired, and two pictures are wrong that no climb can see.
+
+### What stops it
+
+1. **Two different signs in one place read as a third one (A8, automatic no).** Seen on screen, `/home/claude/gate/rc5-notes.png`.
+   - **I-2, every time she comes back through the title** once the sun has risen: on the right of the step person and sun lie on top of each other and look like 囚, "prisoner"; next to it sun and fire. `scene:backdrop` calls `arrange(true)` and `start()` calls `arrange()`, so `pair.notes()` runs twice while the voice goes on counting its places. New since the cover shows the place as she left it (candidate 4).
+   - **I-3, without any reload:** the guard has three places for his signs. If she plants nothing for about a minute and a half, he cuts 木 into the place where his 人 stands, and nothing clears the old one.
+2. **The first puzzle's picture is torn (A5).** From the first looking stone, where the sign must lie on three mountains, white streaks run through the third peak and the sky beside it. `/home/claude/gate/rc5-mountain.png` shows it next to candidate 3, where it was whole. This is the moment in which one understands the game.
+   It is repaired on main since 16:14 (78e9ed8), candidate 5 was built from an older commit. finish1 had warned the lead in `mail/lead.md` at 16:06.
+
+### Smallest set of fixes for candidate 6
+
+1. A stamp takes over the place it is cut into, whatever stood there, and a second `notes()` changes nothing. Test: `tools/slot.sh node /home/claude/gate/overlap.mjs FILE I-2:/home/claude/gate/saves/i2-both.json:5 I-3:/home/claude/gate/saves/save-a1s3.json:100`, "hit" and "worst" must be empty.
+2. Build from main with 78e9ed8 (and c3809ea, which takes the black trunk out of the way in I-3).
+3. Three climbs, one of them with `--shots`, so that every step of the exact file has a picture and somebody looks at them. That would have shown both faults.
+4. In the message: "played **earlier versions of** it here". The three testers played candidate 3.
+
+### Checked on candidate 5, by me
+
+- **I-3 by hand up to the forest:** the stones of all four planting rings open the leaves with the first click. A wrong sign is worth it: "person" plants a tiny second guard who copies the big one.
+- **I-2:** the moon stays in the second mirror while he walks to the door; the loose corner of the paper takes the click.
+- **I-1:** the arrow at the upper left puts the leaf away and then leads out of the close view, mouse only; a stroke drawn backwards counts. The first colour comes.
+- **Three climbs: fine** (84, 83 and 82 real clicks). The soak of the lead stayed in the prologue for all of its five minutes, so it proves little.
+- **My own random player** (`/home/claude/gate/wild.mjs`: clicks, keys, drags, resizes, hidden tab, 14 reloads) spent 37 minutes of play in all four places: no exception, no console line. Somebody who only clicks and never draws can sit in front of the writing leaf for more than 90 seconds.
+- **A10:** wake-ups at 17:31, 18:46, 20:16 and 22:16 exist, none for the night yet. The bundle is complete and contains 0998e6d.
+
+Small, not in the way of candidate 6: when she hangs the first leaf from the wide picture instead of from the looking stone, the hint "Follow the light" lies across the sign that she is writing.
