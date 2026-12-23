@@ -24,7 +24,7 @@ const RIG = new Rig([
   ['hat', 'head', [0, 0.90, -0.02]], ['eyes', 'head', [0, 0.782, 0.13]], ['smile', 'head', [0, 0.722, 0.14]], ['oh', 'head', [0, 0.722, 0.14]], ['hair', 'head', [0, 0.82, -0.05]],
   ['armL', 'chest', [0.112, 0.605, 0]], ['handL', 'armL', [0.178, 0.505, 0.01]], ['armR', 'chest', [-0.112, 0.605, 0]], ['handR', 'armR', [-0.178, 0.505, 0.01]],
   ['legL', 'hips', [0.066, 0.215, 0]], ['bootL', 'legL', [0.068, 0.10, 0]], ['legR', 'hips', [-0.066, 0.215, 0]], ['bootR', 'legR', [-0.068, 0.10, 0]],
-  ['hem', 'hips', [0, 0.33, 0]], ['bag', 'hips', [0.17, 0.44, -0.04]], ['hood', 'head', [0, 0.70, -0.10]], ['nose', 'bag', [0.215, 0.40, -0.05]], ['shade', 'head', [0, 0.80, 0.05]], ['badge', 'chest', [-0.088, 0.512, 0.150]],
+  ['hem', 'hips', [0, 0.33, 0]], ['bag', 'hips', [0.17, 0.44, -0.04]], ['hood', 'head', [0, 0.70, -0.10]], ['nose', 'bag', [0.215, 0.40, -0.05]], ['shade', 'head', [0, 0.80, 0.05]], ['badge', 'chest', [-0.088, 0.512, 0.150]], ['mitt', 'handR', [-0.225, 0.425, 0.018]],
 ]);
 type J = (typeof RIG.names)[number];
 const j = RIG.id;
@@ -66,7 +66,13 @@ function model(look: CourierLook, dark: boolean): Geo {
     g.group(() => {
       g.sphere(0.047, { seg: 10 }).scale(0.92, 1.16, 1.02).rotZ(s * 0.5).move(s * 0.236, 0.399, 0.019);
       g.sphere(0.02, { seg: 7 }).scale(0.9, 1.3, 1).rotZ(s * 0.2).rotX(-0.5).move(s * 0.214, 0.402, 0.058);
-    }, { color: dark ? night(P.azurite, 0.10) : INKS.paper, kind: 'cloth', word: W, joint: H, oneId: true });
+    }, { color: dark ? night(P.azurite, 0.10) : INKS.paper, kind: 'cloth', word: W, joint: s > 0 ? H : j.mitt, oneId: true });
+    // inside the right mitten there is a hand. Nobody sees it before the last evening
+    if (s < 0) g.group(() => {
+      g.sphere(0.026, { seg: 8 }).scale(1.0, 1.15, 0.62).rotZ(-0.5).move(-0.232, 0.408, 0.018);
+      for (const [q, l] of [[-0.016, 0.021], [-0.005, 0.025], [0.007, 0.024], [0.018, 0.019]] as const) g.rod([-0.240 + q * 0.88, 0.392 + q * 0.48, 0.018], [-0.240 + q * 0.88 - l * 0.48 * 0.9, 0.392 + q * 0.48 - l * 0.88 * 0.9, 0.021], 0.0062, { sides: 5 });
+      g.rod([-0.222, 0.412, 0.030], [-0.212, 0.394, 0.043], 0.0068, { sides: 5 });
+    }, { color: look.skin, kind: 'skin', word: CH.skin, joint: H, oneId: true });
   }
   // ── head: an egg on its side, very quiet
   {
@@ -124,7 +130,7 @@ const BLANK = 'if (kind != 11) tone = 1. - (1. - ink * .16) * (1. - wash) * (1. 
 
 /** Everything she can do. Poses without an end can be settled into. */
 export type CourierAct = 'stand' | 'sit' | 'holdOut' | 'carry' | 'sleep' | 'look' | 'shiver' | 'tug' | 'pat' | 'bow' | 'reach' | 'hang' | 'write' | 'surprise' | 'delight' | 'hug' | 'give' | 'shy' | 'sad' | 'wave' | 'knock' | 'mitten' | 'nod' | 'shake' | 'think' | 'peek' | 'stumble'
-  | 'read' | 'upside' | 'show' | 'lookup' | 'grab' | 'slapped' | 'empty' | 'warm' | 'hands' | 'point' | 'check' | 'take' | 'around' | 'boot' | 'plough' | 'breath';
+  | 'read' | 'upside' | 'show' | 'lookup' | 'grab' | 'slapped' | 'empty' | 'warm' | 'hands' | 'point' | 'check' | 'take' | 'around' | 'boot' | 'plough' | 'breath' | 'palm';
 export type Headwear = 'hat' | 'back' | 'hood' | 'none';
 
 const v = new Vector3(), w3 = new Vector3();
@@ -141,6 +147,8 @@ export class Courier extends Performer<J, CourierAct> {
   twist = 0;
   /** The badge on her coat is there (from III-1 on). */
   badge = false;
+  /** Her right hand without its mitten ('mitten' takes it off at 1.0 s). */
+  bare = false;
   private look: CourierLook; private night: boolean;
   private head: Headwear;
   private glance = 0; private glanceAt = 2; private gy = 0; private gp = 0; private blinkAt = 1.6;
@@ -217,7 +225,7 @@ export class Courier extends Performer<J, CourierAct> {
     wave: { d: 1.7, f: (p, t) => { const k = hold(t, 0.05, 0.25, 1.35, 1.65); p.arm(-1, 0.25 * k, (2.25 + wave(t, 2.6) * 0.32) * k, 0.12 * k); p.g.head.rz = 0.10 * k; p.g.chest.rz = -0.05 * k; } },
     knock: { d: 1.5, f: (p, t) => { const k = hold(t, 0.05, 0.3, 1.1, 1.45), n = Math.max(0, wave(t, 3.2, 0.1)) * hold(t, 0.35, 0.4, 1.0, 1.05); p.arm(-1, (1.55 + 0.16 * n) * k, -0.05 * k, (1.15 - 0.55 * n) * k, 0.10 * k); p.g.chest.rx = 0.05 * k + 0.03 * n; p.g.head.rx = -0.12 * k; } },
     // she takes off one mitten (IV-3): the scene swaps the mitten for a hand at 1.0 s
-    mitten: { d: 2.2, f: (p, t) => { const k = hold(t, 0.05, 0.4, 1.7, 2.1), o = ramp(t, 0.7, 1.15); p.arm(-1, (1.15 - 0.05 * o) * k, -0.06 * k, 0.75 * k, 0.55 * k); p.arm(1, (1.15 - 0.25 * o) * k, (-0.06 + 0.35 * o) * k, 0.80 * k, 0.60 * k); p.g.head.rx = 0.26 * k; p.g.chest.rx = 0.05 * k; }, eyes: false },
+    mitten: { d: 2.2, f: (p, t) => { if (t > 1.0) p.bare = true; const k = hold(t, 0.05, 0.4, 1.7, 2.1), o = ramp(t, 0.7, 1.15); p.arm(-1, (1.15 - 0.05 * o) * k, -0.06 * k, 0.75 * k, 0.55 * k); p.arm(1, (1.15 - 0.25 * o) * k, (-0.06 + 0.35 * o) * k, 0.80 * k, 0.60 * k); p.g.head.rx = 0.26 * k; p.g.chest.rx = 0.05 * k; }, eyes: false },
     nod: { d: 1.0, f: (p, t) => { p.g.head.rx = 0.30 * (bump(t, 0.05, 0.4) + 0.7 * bump(t, 0.45, 0.8)); }, walk: true },
     shake: { d: 1.2, f: (p, t) => { p.g.head.ry = wave(t, 2.1) * 0.42 * hold(t, 0, 0.15, 0.85, 1.15); p.g.eyes.sy = 1 - 0.5 * hold(t, 0, 0.15, 0.85, 1.15); }, eyes: false, walk: true },
     think: { d: 0, f: (p, t) => { p.clips.stand.f(p, t, 1); p.arm(-1, 1.62, -0.05, 1.72, 0.72); p.arm(1, 0.85, -0.12, 1.45, 0.92); p.g.head.rz = -0.13; p.g.head.rx = -0.10; p.g.head.ry = 0.16; p.g.eyes.y = 0.007; p.g.eyes.x = 0.006; p.mouth(0.75); }, eyes: false },
@@ -251,6 +259,8 @@ export class Courier extends Performer<J, CourierAct> {
     boot: { d: 2.4, f: (p, t) => { const k = hold(t, 0.1, 0.4, 1.9, 2.3), s = wave(t, 6.5) * hold(t, 0.5, 0.6, 1.6, 1.8); p.g.legR.rx = -0.62 * k; p.g.legR.rz = s * 0.22; p.g.bootR.rx = 0.25 * k + s * 0.35; p.g.bootR.rz = s * 0.3; p.g.hips.rz = 0.09 * k; p.g.chest.rz = -0.10 * k; p.g.head.rx = 0.36 * k; p.g.head.ry = -0.22 * k; p.both(0.1 * k, 0.75 * k + 0.05 * s, 0.1); p.mouth(0.7); }, k: 1.7, eyes: false },
     // leans into the rope. If nothing moves, the boots run on the spot
     plough: { d: 0, f: (p, t) => { const s = wave(t, 1.9), c = wave(t, 1.9, 0.25), k = 1 - p.gait; p.g.hips.rx = 0.42; p.g.chest.rx = 0.20; p.g.head.rx = -0.34; p.arm(1, -0.75, 0.10, 0.35); p.arm(-1, -0.75, 0.10, 0.35); p.g.legL.rx = -0.35 + s * 0.75 * k; p.g.legR.rx = -0.35 - s * 0.75 * k; p.g.bootL.rx = Math.max(0, -c) * 0.6 * k; p.g.bootR.rx = Math.max(0, c) * 0.6 * k; p.g.hips.y = -0.02 + Math.abs(c) * 0.012 * k; p.g.eyes.sy = 0.25; p.mouth(0.6); }, k: 1.4, eyes: false, walk: true },
+    // one open hand, low, and not a finger moves
+    palm: { d: 0, f: (p, t) => { p.kneel(0.85); const b = wave(t, 0.2); p.to(-1, -0.050, 0.545 + b * 0.002, 0.250); p.g.handR.ry -= 1.2; p.to(1, 0.120, 0.420, 0.120); p.g.chest.rx = 0.16; p.g.head.rx = 0.22; p.g.head.rz = -0.06; p.mouth(0.9); }, k: 0.8, eyes: false },
     // breathes into her mittens
     breath: { d: 3.0, f: (p, t) => { const k = hold(t, 0.1, 0.45, 2.4, 2.9), b = hold(t, 0.6, 0.8, 1.2, 1.4) + hold(t, 1.6, 1.8, 2.1, 2.3); p.to(1, 0.030, 0.690, 0.185, k); p.to(-1, -0.030, 0.690, 0.185, k); p.g.head.rx = 0.12 * k + 0.05 * b; p.g.chest.y = 0.004 * b; p.g.eyes.sy = 1 - 0.9 * k; p.mouth(1 - b, b * 0.55); }, eyes: false },
     stumble: { d: 1.0, f: (p, t) => { const k = bump(t, 0, 0.5); p.g.hips.rx = 0.40 * k; p.g.chest.rx = 0.25 * k; p.both(-0.9 * k, 0.9 * k, 0.1); p.g.legL.rx = -0.8 * k; p.g.hat.rx = 0.30 * bump(t, 0.15, 0.7); p.mouth(1 - k, k * 0.8); }, k: 1.6 },
@@ -290,7 +300,7 @@ export class Courier extends Performer<J, CourierAct> {
     // what sits on her head
     const h = g.hat; h.rx -= 0.20;
     const up = this.head === 'hood' ? 1 : 0.0001, shade = this.night && this.head === 'hood' ? 1 : 0.0001;
-    g.hood.sx = g.hood.sy = g.hood.sz = up; g.shade.sx = g.shade.sy = g.shade.sz = shade; g.badge.sx = g.badge.sy = g.badge.sz = this.badge ? 1 : 0.0001; if (this.head === 'hood') { g.hair.sx = g.hair.sz = 0.90; g.hair.sy = 0.94; if (this.night) { g.eyes.sx = g.eyes.sy = g.eyes.sz = 0.0001; this.mouth(0); } }
+    g.hood.sx = g.hood.sy = g.hood.sz = up; g.shade.sx = g.shade.sy = g.shade.sz = shade; g.badge.sx = g.badge.sy = g.badge.sz = this.badge ? 1 : 0.0001; if (this.bare) g.mitt.sx = g.mitt.sy = g.mitt.sz = 0.0001; if (this.head === 'hood') { g.hair.sx = g.hair.sz = 0.90; g.hair.sy = 0.94; if (this.night) { g.eyes.sx = g.eyes.sy = g.eyes.sz = 0.0001; this.mouth(0); } }
     if (this.head === 'back') { h.rx = -1.52 - g.head.rx * 0.6; h.y = -0.235; h.z = -0.185; h.ry = 0; h.sx = h.sy = h.sz = 0.92; } else if (this.head !== 'hat') h.sx = h.sy = h.sz = 0.0001;
     g.nose.sx = g.nose.sy = g.nose.sz = Math.max(0.0001, this.nose); if (this.nose > 0) { g.nose.y = -0.03 * (1 - this.nose) + 0.006 * wave(t, 0.5); g.nose.rz = 0.16 * wave(t, 0.23); }
     if (this.hopAt >= 0) { this.hopAt -= dt; if (this.hopAt < 0) this.hop(this.hopH); }

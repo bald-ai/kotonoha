@@ -75,7 +75,7 @@ for (const part of String(o._[0]).split(';')) {
     const [name, at] = w.split('@'), each = name.split('+'), yaw = Number(o.yaw ?? 25) * deg, h = Math.max(...casts.map((c) => c.h)), t = at === undefined ? 1.2 : Number(at), strip = o.strip ? Number(o.strip) : 1, every = Number(o.every ?? 0.15);
     let from = 0, walk = false;
     const people = casts.map((c, i) => {
-      const a = c.make(W), act = each[Math.min(i, each.length - 1)]; a.settle?.('stand'); a.place([(i - mid) * gap, 0, 0], yaw); a.t = 0.4; if (o.set) for (const kv of String(o.set).split(',')) { const [k, v] = kv.split('='); a[k] = Number.isNaN(Number(v)) ? v : Number(v); }
+      const a = c.make(W), act = each[Math.min(i, each.length - 1)]; if (a.acts.includes('stand')) a.settle('stand'); a.place([(i - mid) * gap, Number(o.lift ?? 0), 0], yaw); a.t = 0.4; if (o.set) for (const kv of String(o.set).split(',')) { const [k, v] = kv.split('='); a[k] = Number.isNaN(Number(v)) ? v : Number(v); }
       if (o.scale) a.scale = Number(o.scale);
       const run = act === 'run'; if (run || act === 'walk') { walk = true; if ('running' in a) a.running = run; a.yaw = yaw; void a.walkTo([a.pos.x + Math.sin(yaw) * 60, 0, Math.cos(yaw) * 60], { free: true, speed: a.speed * (run ? 1.6 : 1) }); from = 1.1; } else { if (!a.acts.includes(act)) throw new Error(`${names[i]} cannot "${act}": ${a.acts.join(' ')}`); const d = a.clips[act].d; if (!(d > 0)) a.settle(act); void a.play(act); }
       return a;
@@ -84,7 +84,7 @@ for (const part of String(o._[0]).split(';')) {
     for (let i = 0; i < strip; i++) {
       go(from + (strip > 1 ? i * every : walk ? 0.2 : t));
       const wide = Math.max(h, (names.length - 1) * gap + 0.7 * h), frame = Number(o.frame ?? (o.small ? (T / 60) * h : (wide * 1.38) / Number(o.zoom ?? 1))), x = names.length > 1 ? 0 : people[0].pos.x;
-      const buf = await draw(people.flatMap(skin), { look: [walk ? people[0].pos.x : x, h * (o.small ? 0.5 : 0.46) + Number(o.up ?? 0), walk ? people[0].pos.z : 0], yaw: 0, pitch: Number(o.pitch ?? (o.small ? 24 : 14)) * deg, frame });
+      const buf = await draw(people.flatMap(skin), { look: [walk ? people[0].pos.x : x, h * (o.small ? 0.5 : 0.46) + Number(o.up ?? 0) + Number(o.lift ?? 0), walk ? people[0].pos.z : 0], yaw: 0, pitch: Number(o.pitch ?? (o.small ? 24 : 14)) * deg, frame });
       tiles.push([buf, `${who} ${name}${strip > 1 ? ` ${(i * every).toFixed(2)}` : at ? `@${at}` : ''}`]);
     }
     for (const a of people) a.dispose();

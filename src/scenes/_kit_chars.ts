@@ -38,7 +38,7 @@ export default defineScene({
       stage: async (id: string, act: string, o: StageOpts = {}) => {
         const a = get(id), h = CAST[id].h;
         for (const [n, b] of cast) { b.visible = n === id; b.relax(); if (n !== id) b.place([0, 0, 40], 0); }
-        a.relax(); a.lookAt(null); a.settle('stand'); a.place([0, 0, 0], ((o.yaw ?? 35) * Math.PI) / 180); a.gait = 0; a.t = 0.4;
+        a.relax(); a.lookAt(null); if (a.acts.includes('stand')) a.settle('stand'); a.place([0, 0, 0], ((o.yaw ?? 35) * Math.PI) / 180); a.gait = 0; a.t = 0.4;
         if (o.small) ctx.cam.cut({ look: [0, h * 0.62, 0], yaw: 0, pitch: 24, frame: [200 / 60, 200 / 60], fov: 20 }); else ctx.cam.cut({ look: [0, h * 0.46, 0], yaw: 0, pitch: o.pitch ?? 14, frame: [(h * 1.45) / (o.zoom ?? 1), (h * 1.32) / (o.zoom ?? 1)], fov: 20 });
         track = null;
         if (act === 'walk' || act === 'run') { const run = act === 'run', dir = ((o.yaw ?? 35) * Math.PI) / 180 + 0.6; if ('running' in a) (a as unknown as { running: boolean }).running = run; a.place([0, 0, 0], dir); void a.walkTo([Math.sin(dir) * 60, 0, Math.cos(dir) * 60], { free: true, speed: a.speed * (run ? 1.6 : 1) }); track = a; trackShot = { look: [0, h * 0.46, 0], yaw: 0, pitch: o.pitch ?? 14, frame: [h * 2.0, h * 1.4], fov: 20 }; await ctx.app.step(1.1, { dt: 1 / 60, draw: false }); return; }

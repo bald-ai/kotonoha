@@ -5,6 +5,7 @@ export { Scarf, type ScarfMood } from './scarf';
 export { Courier, DEFAULT_LOOK, type CourierAct, type CourierLook, type Headwear } from './courier';
 export { Fox, type FoxAct } from './fox';
 export { Cat, type CatAct } from './cat';
+export { ENVELOPE, Hands, type HandsAct, type Nudge } from './hands';
 export { FoxSheet, PAGE_RATIO } from './sheet';
 export { Folk, folkRig, type Build, type FJ, type FolkAct, type FolkOptions } from './folk';
 export { Frog, Gama, Kachi, Nagi, POLE, type FrogAct, type FrogSign, type GamaAct, type KachiAct, type NagiAct } from './river';
