@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load } from './_load.mjs';
 
 globalThis.location ??= { hash: '' };
-const { sitting, foxNets, foxPage, marksOn, PAGE_RATIO } = await load('src/chars/sheet.ts');
+const { sitting, foxNets, foxPage, marksOn, PAGE_RATIO, inked, FoxSheet } = await load('src/chars/sheet.ts');
 const s = sitting(), nets = foxNets(), len = (p, a, b) => Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]);
 for (const side of ['in', 'out']) {
   const net = nets[side], p = new Float32Array(net.nv * 3), F = net.n * 3;
@@ -18,3 +18,6 @@ for (const side of ['in', 'out']) {
   test(`${side}: eyes and nose lie on the page`, () => { for (const m of marksOn(net)) assert.ok(m.x > 0 && m.x < 1 && m.y > 0 && m.y < 1 && m.rx > 0 && m.ry > 0, JSON.stringify(m)); });
 }
 test('the living fox gets a place on the page for most of its corners', () => { const uv = foxPage(4000); let n = 0; for (let i = 0; i < uv.length; i += 2) if (uv[i] >= 0) n++; assert.ok(n > 400, `${n}`); });
+test('the ink hook still finds its line in the look shader (src/core/look.ts), or the writing would silently turn grey', () => {
+  const src = new FoxSheet({ inside: true }).mesh.material.fragmentShader; assert.ok(src.includes('k_ > .1 ? 60. : flood'), 'inked() found nothing to replace'); assert.notEqual(inked('pigment(C, tone, W, N, dep, fog, vAux.x, line, flood, vRevX.x, lum);'), 'pigment(C, tone, W, N, dep, fog, vAux.x, line, flood, vRevX.x, lum);');
+});

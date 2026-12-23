@@ -125,6 +125,12 @@ node tools/pose.mjs "cat:wash" --strip 10 --every 0.2                       # fi
 node tools/pose.mjs "courier+fox+koishi:bow+sit+stand" --gap 0.8 --small 1  # a group, at 60 pixels
 node tools/sheetview.mjs in 0,1,2,3,4,4.4,5                                 # the unfolding
 ```
+Do the shaders compile? (Mesa, real GLSL ES 3 errors, no browser, no queue; also for whole scenes)
+```
+node tools/glsl.mjs                 # the shared materials, everybody in cast.ts, the folding fox
+node tools/glsl.mjs a3s4 a1s1       # every material of a built scene
+node tools/glsl.mjs src/x.ts --lines 3
+```
 In the real look, through the browser queue:
 ```
 node tools/chars.mjs sheet fox sit,sniff@0.8,sulk        # one tile per act (@ = seconds into it)
