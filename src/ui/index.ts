@@ -86,6 +86,13 @@ export class Ui implements UiPort {
   /** Opens the notebook: where she left it, where something new has been written, or at a tab or word. */
   openBook(where?: Parameters<Book['show']>[0]): void { if (this.busy) return; this.hand.dismiss(); this.marks.read(); this.book.show(where); }
 }
-declare module '../core/events' { interface Events { /** She chose "Back to the cover" on the rest page. main.ts brings the cover back. */ 'cover:wanted': undefined } }
+declare module '../core/events' {
+  interface Events {
+    /** She chose "Back to the cover" on the rest page. main.ts brings the cover back. */
+    'cover:wanted': undefined;
+    /** After the end, from the cover: read the letter again, or write back. The last scene listens. */
+    'cover:letter': { how: 'read' | 'answer' };
+  }
+}
 
 export function installUI(app: App, game: GamePort): Ui { return new Ui(app, game); }
