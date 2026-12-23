@@ -208,7 +208,7 @@ export class Heard {
     ctx.on('action', (e) => { if (e.name === 'menu') this.release(); });
     const back = () => this.upload(); ctx.app.canvas.addEventListener('webglcontextrestored', back);
     ctx.own({ dispose: () => { ctx.app.canvas.removeEventListener('webglcontextrestored', back); this.keysOff?.(); if (this.tex.value) ctx.app.pipe.gl.deleteTexture(this.tex.value); } });
-    game.app.report('heard', () => this.report());
+    publish(this);
   }
   private readonly font: string;
   private used = 0;
@@ -463,6 +463,8 @@ export class Heard {
   /** For the mirror. */
   get body(): InstancedMesh { return this.mesh; }
 }
+/** For the bots. When the place is gone, nothing here holds on to it. */
+function publish(h: Heard): void { let me: Heard | null = h; game.app.report('heard', () => me?.report() ?? null); h.ctx.own({ dispose: () => { me = null; } }); }
 /** The world has agreed: these signs have their sounds now. */
 export function confirm(g: Stage, texts: readonly string[], where: string): void { const c = (g as unknown as { confirm?(t: readonly string[], w: string, o: { quiet: boolean }): void }).confirm; if (c) c.call(g, texts, where, { quiet: true }); else game.lex.confirm(texts, `${g.place}:${where}`); }
 void bus; void Geo;

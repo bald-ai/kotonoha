@@ -62,11 +62,11 @@ export class Flow {
   async build(): Promise<void> {
     const { ctx } = this, ch = (s: string) => ctx.ch(s);
     this.g = stage(ctx, { fox: 'bag', warm: 'きかわつにさめ上下木川月島山高大', sheets: 8, signs: 40 });
-    this.sky = new NightSky(ctx, SHOTS.main); this.water = new Lagoon(ctx, ch('かわ'), ISLETS, SHOTS.main, this.sky.moonDir);
-    this.land = await buildLand(ctx); await ctx.breathe();
+    await ctx.breathe(); this.sky = new NightSky(ctx, SHOTS.main); await ctx.breathe(); this.water = new Lagoon(ctx, ch('かわ'), ISLETS, SHOTS.main, this.sky.moonDir);
+    await ctx.breathe(); this.land = await buildLand(ctx); await ctx.breathe();
     this.boat = new Boat(ctx, ch('かわ')); this.boat.moor(AT.boat, P2); await ctx.breathe();
     this.turtle = ctx.actor(new Turtle(ch('かめ')), ISLE.at, ISLE.yaw); this.turtle.nav = null; await ctx.breathe();
-    this.crank = new Crank(ctx, ch('かわ')); this.tiny = tinyBoard(ctx, ch('かめ'), 0.75); this.bars = new Bars(ctx, ch('かわ')); this.veil = new Veil(ctx); this.drops = new Drops(ctx, this.water); await ctx.breathe();
+    this.crank = new Crank(ctx, ch('かわ')); this.tiny = tinyBoard(ctx, ch('かめ'), 0.75); await ctx.breathe(); this.bars = new Bars(ctx, ch('かわ')); this.veil = new Veil(ctx); this.drops = new Drops(ctx, this.water); await ctx.breathe();
     this.nagi = ctx.actor(new Nagi({ word: ch('かわ') }), [-2.1, 0.4, 9.2], P2); await ctx.breathe();
     for (const s of ['か', 'え', 'る'] as const) { this.frogs[s] = ctx.actor(new Frog(s, { word: ch('つき') }), [-20, DECK, 8], P2); await ctx.breathe(); }
     this.kachi = ctx.actor(new Kachi({ word: ch('かさ') }), [-20, DECK, 8], P2); await ctx.breathe();
@@ -177,11 +177,16 @@ export class Flow {
     g.hint({ id: 'way', open: () => this.state === 9 && !this.busy, look: () => ({ at: [4.6, 4, -40], thing: 'mountain' }), think: () => ({ a: [4.6, 4, -40], aName: 'mountain', b: at(AT.up), bName: 'old stone in the water' }), show: () => this.upstream(), about: { verb: 'choose a way', needs: ['川', '上', '下'], kanji: '上', funny: 'home again, with a starfish' } as never });
   }
   private hooks(): void {
-    const { ctx } = this, app = ctx.app, prev = app.onClick, mine: NonNullable<typeof app.onClick> = (i, x, y) => { if (this.trip) { this.haste = 3; this.boat.haste = 3; audio.sfx('pole', { gain: 0.5 }); this.ctx.after(1.4, () => { this.haste = 1; this.boat.haste = 1; }); return true; } if (!i && (this.h.held || this.h.wants)) { this.h.release(); this.h.wants = null; } return prev?.(i, x, y) ?? false; };
+    const { ctx } = this, app = ctx.app;
     this.door.onPeck = (left) => audio.sfx('tok', { gain: 0.75, pitch: left === 3 || left === 0 ? 6 : 1, pan: -0.35 });          // き つ つ き: high, low, low, high
     this.nagi.onStroke = (part) => { if (this.boat.moving || this.turtle.swim > 0.5) { ctx.cam.project(this.nagi.pos.x, 1, this.nagi.pos.z, SCR); audio.sfx('row', { gain: part ? 0.24 : 0.42, pan: Math.max(-0.8, Math.min(0.8, (SCR.x / app.width) * 2 - 1)) }); } };
     ctx.on('scene:leave', () => this.air(0, 1));                                                                        // or the river would follow her to the next place
-    app.onClick = mine; ctx.own({ dispose: () => { if (app.onClick === mine) app.onClick = prev; app.rooted = false; } } as { dispose(): void });
+    listen(this);
+  }
+  /** A tap while the ferry is on its way hurries Nagi; a tap on nothing puts the string back. */
+  clicked(i: unknown): boolean {
+    if (this.trip) { this.haste = 3; this.boat.haste = 3; audio.sfx('pole', { gain: 0.5 }); this.ctx.after(1.4, () => { this.haste = 1; this.boat.haste = 1; }); return true; }
+    if (!i && (this.h.held || this.h.wants)) { this.h.release(); this.h.wants = null; } return false;
   }
 
   // ═══════════════════════════════════════════════════════════════ where we are
@@ -524,6 +529,14 @@ export class Flow {
     this.trip = true; this.frame('leave', 5); void ctx.wait(1.2).then(() => { audio.sfx('flutter'); void ctx.tween(2.6, (k) => boat.sail(k)); }); await this.pivot(1.62, 4.4); audio.cue('act'); await this.swim([[7.4, -5.2], [9.4, -8.4], [6.4, -14.5], [3.8, -21], [3.6, -34]], 11, ease.in ?? ease.soft); this.trip = false; await g.next();
     if (!ctx.gone && ctx.app.ctx === ctx) { this.place(9); await this.fork(); }                                          // the path is still being drawn: the lagoon stays open
   }
+}
+/**
+ * The next place is built while this one still stands, and hooks itself in front of this one. So a place that is gone has to let go of itself,
+ * or it would stay in memory for ever. (Outside the class on purpose: closures of one function share what they hold.)
+ */
+function listen(flow: Flow): void {
+  let me: Flow | null = flow; const app = flow.ctx.app, prev = app.onClick, mine: NonNullable<typeof app.onClick> = (i, x, y) => (me?.clicked(i) ? true : prev?.(i, x, y) ?? false);
+  app.onClick = mine; flow.ctx.own({ dispose: () => { me = null; if (app.onClick === mine) app.onClick = prev; app.rooted = false; } });
 }
 const PLATES: readonly V2[] = SIGN_PLATES;
 const v3ish = (p: V3): V3 => [p[0], p[1] + 3, p[2]];
