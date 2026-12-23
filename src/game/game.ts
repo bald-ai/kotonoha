@@ -35,6 +35,8 @@ export class Game implements GamePort {
   /** Time, tries and help at every puzzle. */
   readonly diary = new Diary(store);
   readonly foxMind = new FoxMind();
+  /** Her wishes from the settings page (main.ts keeps them in step with src/ui/settings.ts). */
+  readonly prefs: { help: 1 | 2 | 3; brush: 'guided' | 'free' | 'skip' } = { help: 2, brush: 'guided' };
   gag: Gag | null = null;
   extra: Extra | null = null;
   private hand: string | null = null;
@@ -236,10 +238,9 @@ export class Game implements GamePort {
   private hovered(id: string | null): void {
     const c = this.app.ctx, i = id && c ? c.items.get(id) : undefined, s = this.stage;
     if (!i || !c) { this.ui.hover(null); return; }
-    const t = s?.targets.find((x) => x.id === id), w = s?.signs.signOf(i.id), text = t ? t.text() : (w?.text ?? i.def.sign ?? (i.id.startsWith('leaf:') ? '' : ''));
+    const t = s?.targets.find((x) => x.id === id), w = s?.signs.signOf(i.id), text = t ? t.text() : (w?.text ?? i.def.sign ?? '');
     if (w && s) { const n = s.signs; const it = n.entry(i.id); if (it) n.notice(it); }
     const signs = text ? this.signs(text) : [];
-    if (!signs.length && !i.def.label && t) { this.ui.hover(null); return; }
     if (!signs.length && !i.def.label) { this.ui.hover(null); return; }
     this.ui.hover({ at: { pos: i.pos }, ...(i.def.label ? { label: i.def.label } : {}), ...(signs.length ? { signs } : {}) });
   }

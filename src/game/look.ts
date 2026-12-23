@@ -107,7 +107,7 @@ export class Look implements Puzzle {
   async leave(quick = false): Promise<void> {
     const st = this.stage, c = st.ctx;
     if (st.looking !== this) return;
-    st.looking = null; c.app.rooted = false; this.want = 0;
+    st.looking = null; c.app.rooted = false; this.want = 0; this.fade();
     game.ui.dismiss();
     this.def.leave?.();
     if (!quick) await c.cam.play(this.before, 0.8);

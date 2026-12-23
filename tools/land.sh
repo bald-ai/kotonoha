@@ -9,6 +9,9 @@ branch=$(git rev-parse --abbrev-ref HEAD)
 exec 9>/tmp/kotonoha.land.lock
 echo "waiting for the landing lock…"; flock 9
 git rebase main >/tmp/rebase.$branch.log 2>&1 || { echo "REBASE CONFLICT: resolve, git rebase --continue, run land again"; tail -20 /tmp/rebase.$branch.log; exit 1; }
+# The lines of the game are collected from the documents: never conflicts (.gitattributes), always fresh on main.
+node tools/strings.mjs >/dev/null || { echo "STRINGS FAILED: see the lines above, in \`\`\`strings blocks of docs/"; exit 1; }
+git diff --quiet -- src/game/strings.data.ts || git commit -qm "strings: as the documents say" -- src/game/strings.data.ts
 files=$(git diff --name-only main HEAD)
 [ -n "$files" ] || { echo "nothing to land"; exit 0; }
 if [ "${1:-}" != "--all" ] && ! grep -qvE '^(docs/|.*\.md$)' <<<"$files"; then

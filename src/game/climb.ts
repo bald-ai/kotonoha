@@ -24,7 +24,7 @@ const P = (id: string, place: SceneId, key: string, act: PlaceDef['act'], music:
 
 /* prettier-ignore */
 export const CLIMB: readonly PlaceDef[] = [
-  P('prologue', 'prologue',     'p',   0, 'prologue',  '',   true),
+  P('prologue', 'prologue',  'p',  0, 'prologue',  '',   true),
   P('a1s1', 'a1.trailhead', '1-1', 1, 'trailhead', '山', true),
   P('a1s2', 'a1.shrine',    '1-2', 1, 'shrine',    '明', true),
   P('a1s3', 'a1.grove',     '1-3', 1, 'grove',     '森', true),
@@ -34,7 +34,7 @@ export const CLIMB: readonly PlaceDef[] = [
   P('a2s2', 'a2.pools',     '2-2', 2, 'pools',     '水', true),
   P('a2s3', 'a2.theatre',   '2-3', 2, 'theatre',   '紙', true),
   P('a2s4', 'a2.garden',    '2-4', 2, 'garden',    '庭', false),
-  P('a2s5', 'a2.finale',    '2-f', 2, 'garden',    '花', false),
+  P('a2f',  'a2.finale',    '2-f', 2, 'ferry',     '花', false),
   P('a3s1', 'a3.cablecar',  '3-1', 3, 'cablecar',  '光', false),
   P('a3s2', 'a3.street',    '3-2', 3, 'shops',     '夜', false),
   P('a3s3', 'a3.robot',     '3-3', 3, 'robot',     '心', false),

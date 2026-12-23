@@ -2,6 +2,7 @@
 import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
+import type { Interactable } from '../core/interact';
 import { store } from '../core/store';
 import type { V2, V3 } from '../kit/geo';
 import { game } from './game';
@@ -95,10 +96,11 @@ export class Plate {
     const c = stage.ctx, key = `${c.id}.plate.${def.id}`;
     const w = stage.sign({ id: `plate.${def.id}`, text: this.text(), at: def.at, size: def.size ?? 0.4, yaw: def.yaw, style: def.style ?? 'carved', ...(def.color ? { color: def.color } : {}), touch: false });
     this.write = w;
-    c.interact({ id: `plate:${def.id}`, at: def.at, r: Math.max(0.5, (def.size ?? 0.4) * def.sides[0].length * 0.6), when: () => !this.busy && (def.when?.() ?? true), use: () => this.flip() });
+    this.item = c.interact({ id: `plate:${def.id}`, at: def.at, r: Math.max(0.5, (def.size ?? 0.4) * def.sides[0].length * 0.6), sign: this.text(), when: () => !this.busy && (def.when?.() ?? true), use: () => this.flip() });
     void c.opened.then(() => def.turned(this.value, false));
     this.key = key;
   }
+  private readonly item: Interactable;
   private readonly write: { set(text: string): void; opacity(k: number): void };
   private readonly key: string;
   private text(): string { return this.def.sides[store.num(`${this.stage.ctx.id}.plate.${this.def.id}`) ? 1 : 0]; }
@@ -110,7 +112,7 @@ export class Plate {
     this.busy = true; audio.sfx('switch');
     store.set(this.key, store.num(this.key) ? 0 : 1);
     let swapped = false;
-    await c.tween(0.45, (k) => { this.def.turn?.(k); this.write.opacity(Math.abs(1 - 2 * k)); if (k > 0.5 && !swapped) { swapped = true; this.write.set(this.text()); } }, ease.inOut);
+    await c.tween(0.45, (k) => { this.def.turn?.(k); this.write.opacity(Math.abs(1 - 2 * k)); if (k > 0.5 && !swapped) { swapped = true; this.write.set(this.text()); this.item.def.sign = this.text(); } }, ease.inOut);
     this.write.opacity(1);
     game.lex.see(this.value, `${this.stage.place}:${this.def.id}`);
     this.stage.progress();

@@ -146,7 +146,7 @@ export class Stage {
   readonly saidHere: { at: Anchor; line: SayLine }[] = [];
   private readonly puzzles: Puzzle[] = [];
   private readonly things = new Map<string, Target>();
-  private readonly ladder = new Ladder();
+  private readonly ladder = new Ladder(game.prefs.help);
   private written: Signs | null = null;
   private asking = 0;
   /** She stands on this looking stone. */
@@ -171,7 +171,7 @@ export class Stage {
     const free = () => !game.bag.has(d.sign) && (d.when?.() ?? true), pos = new Vector3();
     s.visible = free();
     c.onUpdate(() => { if (s.glyph !== d.sign) return; const f = free(); if (f !== s.visible) { s.visible = f; if (f) { s.grow = 0.01; void s.growTo(1); } } if (f) this.sheets.middle(s, pos); });
-    c.interact({ id: `leaf:${id}`, at: { pos }, lift: 0, r: 0.5, stand: d.stand, near: 1.1, priority: 0.3, when: free, use: async () => {
+    c.interact({ id: `leaf:${id}`, at: { pos }, lift: 0, r: 0.5, sign: d.sign, stand: d.stand, near: 1.1, priority: 0.3, when: free, use: async () => {
       if (game.bag.has(d.sign)) return;
       audio.sfx('leaf');
       s.follow = null;
@@ -325,7 +325,10 @@ export class Stage {
     const { stroke, ...rest } = o;
     game.ui.dismiss(); game.hold(null);
     store.add('brushed');
-    await ink.write(char, { ...rest, color: rest.color ?? game.tint(char), hooks: { ...rest.hooks, settle: (i, last) => { rest.hooks?.settle?.(i, last); stroke?.(i, last); } } });
+    const alone = game.prefs.brush === 'skip'; // "Leave it to the fox": the brush writes by itself
+    try {
+      await ink.write(char, { ...rest, color: rest.color ?? game.tint(char), hooks: { ...rest.hooks, ready: () => { if (alone) ink.pad.hold(true); rest.hooks?.ready?.(); }, settle: (i, last) => { rest.hooks?.settle?.(i, last); stroke?.(i, last); } } });
+    } finally { if (alone) ink.pad.hold(false); }
     this.progress();
   }
 
@@ -378,7 +381,6 @@ export class Stage {
   /** The one she should be working on. */
   current(): Puzzle | null { for (const p of this.puzzles) if (p.open()) return p; return null; }
   askHelp(): void { if (this.ctx.app.input.locked) return; void this.help(this.ladder.ask()); }
-  setHints(level: 1 | 2 | 3): void { this.ladder.level = level; }
   get fox(): FoxMind { return game.foxFor(this); }
 
   private async help(step: Step): Promise<void> {
@@ -424,7 +426,7 @@ export class Stage {
   private update(dt: number): void {
     const c = this.ctx, a = c.app;
     if (game.stage !== this) return;
-    this.fox.update(dt);
+    this.fox.update(dt); this.ladder.level = game.prefs.help;
     if (!a.input.locked && !a.input.axis.x && !a.input.axis.y && c.time > 2) { const s = this.ladder.tick(dt); if (s) void this.help(s); }
     if (this.looking) this.looking.update(dt);
     this.seeT -= dt;
