@@ -36,7 +36,7 @@ export class Nature extends NatureBase {
   meadow(poly: readonly V2[], count: number, o: PlantOpts & Parameters<typeof D.meadow>[4] = {}): Part { return this.stand([0, 0, 0], o, (r) => D.meadow(this, r, poly, count, o)); }
 }
 export { Strokes, type StrokeOpts } from './strokes';
-export { Leaves, SHAPE, type LeafOpts, type Shape } from './leaves';
+export { Leaves, leafMaterial, SHAPE, type LeafHooks, type LeafOpts, type Shape } from './leaves';
 export { afloat, birds, fireflies, type AfloatOpts, type BirdsOpts, type FirefliesOpts } from './air';
 export { Water, type FlowOpts, type WaterOpts } from './water';
 export { PAL, SEASONS, type Season } from './pal';

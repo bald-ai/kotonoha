@@ -9,7 +9,7 @@
  * out by formula, so they cost no extra texture read). They receive shadows but don't cast them: let the crown underneath do that.
  * `new Leaves('ink')` draws into the see-through layer instead and is meant for bursts of pine needles.
  */
-import { Box3, BufferAttribute, DoubleSide, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RawShaderMaterial, Sphere, Vector3 } from 'three';
+import { Box3, BufferAttribute, DoubleSide, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RawShaderMaterial, Sphere, Vector3, type IUniform } from 'three';
 import { clamp, rgb, TAU, type Col, type V3 } from '../geo';
 import { SOFT, WORLD_FRAG, WORLD_VERT } from '../../core/look';
 import { paintMaterial, U } from '../../core/materials';
@@ -124,6 +124,7 @@ const VERT_BODY = /* glsl */ `
   { mat4 M = modelMatrix; float open = 1. - M[0][3], gr = 1.; M[0][3] = 0.; vec3 at = (M * vec4(iPos.xyz, 1.)).xyz, c = at + leafSway(at, sw);
     if (iRot.w > .5) { gr = clamp((vRev.w - distance(at, vRev.xyz) - iRot.z * 1.3) / 1.5, 0., 1.); if (vRevX.x < 0.) gr = 1. - gr; gr -= 1.; gr = 1. + gr * gr * (2.7 * gr + 1.7); }
     float ra = iRot.x * 6.2832 + sw * (.25 + uWind.y) * .55 * sin(uTime * 2.3 + iPos.x * 3. + iPos.y * 2.), cs = cos(ra), sn = sin(ra);
+    //#LEAF
     vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w * gr * open * length(M[1].xyz); q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
     vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), T = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     wp = c + R * q.x + T * q.y; n = normalize(iNor.xyz - 128.); vLf = position.xy; vLs = vec2(iNor.w, iRot.z); }`;
@@ -136,14 +137,19 @@ const FRAG_BODY = /* glsl */ `
 let solid: RawShaderMaterial | null = null, ink: RawShaderMaterial | null = null;
 /**
  * World surface, cut to a leaf. Built on the look's own shader, so it follows every change made there.
- * It reports a distance a hair closer than the truth: contours belong to the nearer thing, and a leaf lying on the ground would
- * otherwise get the ground's heavy line as a black speck.
+ * With `o` you get one of your own: `leaf` is GLSL that may change c (centre of the leaf, world) and gr (size, 1 = as authored); iPos, iNor and iRot.z (random 0..1) are there.
+ * `surface` may change the colour C. `head` declares your uniforms, for both stages.
  */
-export function leafMaterial(): RawShaderMaterial {
-  return (solid ??= new RawShaderMaterial({
-    glslVersion: GLSL3, uniforms: { ...U }, side: DoubleSide,
-    vertexShader: WORLD_VERT.replace('//#HEAD', () => VERT_HEAD).replace('//#VERT', () => VERT_BODY),
-    fragmentShader: WORLD_FRAG.replace('//#HEAD', () => FRAG_HEAD).replace('//#SURFACE', () => FRAG_BODY).replace('//#FRAG', 'line *= .10; dep *= .996;'),
+export interface LeafHooks { head?: string; leaf: string; surface?: string; uniforms: Record<string, IUniform> }
+export function leafMaterial(o?: LeafHooks): RawShaderMaterial {
+  if (!o) return (solid ??= make());
+  return make(o);
+}
+function make(o?: LeafHooks): RawShaderMaterial {
+  return (new RawShaderMaterial({
+    glslVersion: GLSL3, uniforms: { ...U, ...o?.uniforms }, side: DoubleSide,
+    vertexShader: WORLD_VERT.replace('//#HEAD', () => (o?.head ?? '') + VERT_HEAD).replace('//#VERT', () => VERT_BODY.replace('//#LEAF', () => o?.leaf ?? '')),
+    fragmentShader: WORLD_FRAG.replace('//#HEAD', () => (o?.head ?? '') + FRAG_HEAD).replace('//#SURFACE', () => FRAG_BODY + (o?.surface ?? '')).replace('//#FRAG', 'line *= .10; dep *= .996;'),
   }));
 }
 

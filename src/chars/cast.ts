@@ -11,6 +11,8 @@ import { Hands } from './hands';
 import { Karel } from './karel';
 import { Frog, Gama, Kachi, Nagi } from './river';
 import { Child, DayKeeper, Gardener, NightKeeper, SmallStone } from './stone';
+import { Guard } from '../scenes/a1s3.guard';
+import { Hill } from '../scenes/a1s3.hill';
 
 /** Name → how to make one, height for the camera, most triangles allowed. */
 export const CAST: Record<string, { make: (w: number) => Actor; h: number; tris: number }> = {
@@ -24,6 +26,8 @@ export const CAST: Record<string, { make: (w: number) => Actor; h: number; tris:
   koishiGiant: { make: (word) => new SmallStone({ word, giant: true }), h: 0.56, tris: 6000 },
   day: { make: (word) => new DayKeeper({ word }), h: 1.42, tris: 2600 },
   night: { make: (word) => new NightKeeper({ word }), h: 2.0, tris: 2800 },
+  guard: { make: (word) => new Guard({ word }), h: 3.3, tris: 5200 },
+  hill: { make: (word) => new Hill({ word }), h: 3.6, tris: 5200 },
   child: { make: (word) => new Child({ word }), h: 1.02, tris: 2400 },
   mother: { make: (word) => new Mother({ word }), h: 1.80, tris: 3400 },
   father: { make: (word) => new Father({ word }), h: 1.86, tris: 3600 },

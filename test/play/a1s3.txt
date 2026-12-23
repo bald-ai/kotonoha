@@ -1,0 +1,34 @@
+# 1-3 The Guard Is Not Tired
+use bench
+wait 3
+walk 2.6,5.2                  # close to him: he wakes with a jolt
+until woke
+wait 2
+walk 0.4,4.4                  # slip past? he hops along
+walk -1.4,4.3
+put 月 guard                  # so close
+put 木 guard
+until rest
+expect known:休
+walk 0,-1.9
+put 木 r1                     # tree, burnt match, ash
+hang 山 hill/left             # the other way round is a wildfire
+hang 火 hill/right
+expect known:山火
+hang 火 hill/left
+hang 山 hill/right
+expect set:hill
+put 水 hill                   # hiss
+put 休 hill
+until named.a1s3.休火山
+put 木 r1
+put 木 r2
+expect known:林
+put 木 r3
+until mori
+expect known:森
+walk 2.0,-9.8
+walk 7.3,-14.5
+until echo
+walk 5.2,-20.2
+wait 3

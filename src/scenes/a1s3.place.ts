@@ -1,0 +1,114 @@
+/**
+ * I-3, the place: a wood that has lost its trees. A clearing full of stumps, the rock step with the stairs, the terrace, the cliff,
+ * and all around it the great cedars that nobody could blow away. The trees that grow are in a1s3.trees.ts and a1s3.wood.ts.
+ */
+import type { InstancedMesh, IUniform } from 'three';
+import type { Placement, SceneCtx } from '../core/scene';
+import { depthMaterial, worldMaterial } from '../core/materials';
+import type { NavPiece } from '../core/nav';
+import { Geo, curve, hash3, rng, TAU, type V2, type V3 } from '../kit/geo';
+import { PALETTE, PIGMENT } from '../core/look-palette';
+import { Stage, type Land } from '../kit/stage';
+import { bench, lookingStone, milestone, plantingRing, shimenawa, signStone, type Built } from '../kit/arch';
+import { Nature } from '../kit/nature';
+import { limb } from '../kit/nature/trees';
+import { AT, LAND, SHOTS, STAIRS, Y } from './a1s3.plan';
+
+const P = PALETTE.grove, STONE = PIGMENT.stone;
+export interface Words { rest: number; hill: number; calm: number; one: number; two: number; three: number; grove: number; wood: number }
+export interface Place {
+  st: Stage; low: Land; terrace: Land; cliff: Land;
+  hayashi: Built; mori: Built; echo: Built; bench: Built; secret: Built;
+  /** Planting rings: his, one, two, three. */
+  pits: readonly [Built, Built, Built, Built];
+  /** Tops of the stumps, for whoever lives in them. */
+  stumps: readonly V3[];
+  /** The trunks in the mist: they sink away where the new wood comes up. */
+  ghosts: InstancedMesh;
+  /** Floors that open later. */
+  stairs: NavPiece; upper: NavPiece; top: NavPiece;
+}
+
+/** A round piece of ground with its own colour channel, laid over the big one: the puddle of colour round a tree. */
+function puddle(g: Geo, land: Land, c: V3, r: number, word: number, color: string, color2: string): void {
+  const n = 26, m = 5;
+  g.sheet(n, m, (u, v) => { const a = u * TAU, q = r * v * (1 + 0.10 * Math.sin(a * 3 + c[0]) + 0.05 * Math.sin(a * 7)), x = c[0] + Math.cos(a) * q, z = c[2] - Math.sin(a) * q; return [x, land.height(x, z) + 0.014 + 0.02 * (1 - v), z]; }, { closedU: true, color, kind: 'ground', word, id: land.id, line: 'thin' })
+    .tint((x, _y, z) => (hash3(Math.round(x * 1.7), Math.round(z * 1.7), 3) > 0.55 ? color2 : undefined));
+}
+/** `wave`: the wave of the new wood (xz of its middle, radius), so that the old ghosts can make room for it. */
+export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promise<Place> {
+  const st = new Stage(ctx, { shot: SHOTS.main, seed: 3 });
+  // ── ground
+  const low = st.land(LAND.low, { y: Y.low, side: 'none', relief: 0.10, color: P.ground2, color2: P.ground, cell: 1.5, margin: 1 });
+  const SIDE = '#cbc4b2';
+  const terrace = st.land(LAND.terrace, { y: Y.terrace, side: 'rock', sideColor: SIDE, relief: 0.07, color: '#d8c294', color2: P.ground });
+  const shoulder = st.land(LAND.shoulder, { y: Y.shoulder, side: 'rock', sideColor: SIDE, relief: 0.25, walk: false, color: P.ground, color2: P.ground2 });
+  const ledge = st.land(LAND.ledge, { y: Y.ledge, side: 'rock', sideColor: SIDE, relief: 0.08, walk: false, color: P.ground2, color2: P.ground });
+  const cliff = st.land(LAND.cliff, { y: Y.top, side: 'rock', sideColor: SIDE, drop: 9, relief: 0.12, color: P.ground, color2: P.ground2 });
+  const way = st.steps([STAIRS.from, STAIRS.to], low, terrace, { width: STAIRS.w, kind: 'slabs' });
+  st.trail([[AT.spawn[0], AT.spawn[2]], [-6.6, 4.4], [-3.2, 3.9], [0, 4.6]], { width: 1.3 });
+  const g = st.geo('ground');
+  puddle(g, low, AT.ringG, 6.2, w.rest, '#e2a266', '#d8bf78'); puddle(g, terrace, AT.hill, 5.2, w.calm, P.ground, '#8fbf8e');
+  puddle(g, terrace, AT.r1, 4.6, w.one, '#e2a266', '#cfc27c'); puddle(g, terrace, AT.r2, 4.6, w.two, '#e2a266', '#cfc27c'); puddle(g, ledge, AT.r3, 3.6, w.three, '#e2a266', '#cfc27c');
+  await ctx.breathe();
+
+  // ── the tunnel: a black mouth in the rock, held open by three old stones
+  const b = st.geo('built'), T = AT.tunnel, yawT = 0.62, put = (fn: () => void) => b.group(fn).rotY(yawT).move(T[0], T[1], T[2]);
+  put(() => {
+    const arch = (r: number, h: number): V2[] => [[-r, 0], [r, 0], [r, h - r], ...Array.from({ length: 9 }, (_, i): V2 => { const a = ((i + 1) / 10) * Math.PI; return [Math.cos(a) * r, h - r + Math.sin(a) * r]; }), [-r, h - r]];
+    b.plate(arch(1.12, 2.35), 1.4, { color: '#17131a', kind: 'ink', line: 'thin' }).move(0, 0, -0.45);
+    for (const s of [-1, 1]) b.box(0.46, 1.35, 0.7, { bevel: 0.08, color: '#b3ac9b', kind: 'stone' }).jitter(0.02).rotZ(s * -0.03).move(s * 1.3, -0.05, 0.12);
+    for (let i = 0; i < 7; i++) { const a = Math.PI * (0.06 + (i / 6) * 0.88); b.box(0.50, 0.44, 0.74, { bevel: 0.07, color: i % 2 ? STONE : '#b9b2a0', kind: 'stone' }).jitter(0.02, i).move(0, -0.22, 0).rotZ(a - Math.PI / 2).move(Math.cos(a) * 1.36, 1.28 + Math.sin(a) * 1.36, 0.12); }
+  });
+  // ── planting rings, looking stones, stones with one sign each, the bench
+  const pit = (p: V3, word: number, seed: number, kerb = true) => st.put(plantingRing, { r: 0.8, word, seed, kerb, line: 'use' }, [p[0], p[2]], 0, { into: 'use', block: true });
+  const pits = [pit(AT.ringG, w.rest, 3, false), pit(AT.r1, w.one, 4), pit(AT.r2, w.two, 5), pit(AT.r3, w.three, 6)] as const;
+  const hayashi = st.put(signStone, { shape: 'slab', height: 1.15, width: 0.88, seed: 4 }, [AT.hayashi[0], AT.hayashi[2]], 0.05);
+  const mori = st.put(signStone, { shape: 'slab', height: 1.3, width: 1.0, seed: 7, lean: -0.08 }, [AT.mori[0], AT.mori[2]], 0);
+  const echo = st.put(milestone, { old: true, height: 2.05, width: 0.86 }, [AT.echo[0], AT.echo[2]], -0.08);
+  const secret = st.put(lookingStone, { mossy: true, r: 0.5, line: 'use' }, [AT.secret[0], AT.secret[2]], 0, { into: 'use' });
+  const seat = st.put(bench, { word: w.rest, line: 'use' }, [AT.bench[0], AT.bench[2]], 0.32, { into: 'use' });
+  await ctx.breathe();
+
+  // ── everything that grows, and has no name any more
+  const n = new Nature(ctx, { word: 0, seed: 5, ground: (x, z) => st.height(x, z) }), r = rng(11);
+  const stumps: V3[] = [];
+  for (const [x, z, R] of [[-3.6, 1.6, 0.34], [7.0, 6.9, 0.40], [-1.9, 7.2, 0.30], [9.6, 2.6, 0.36], [6.7, 8.8, 0.30], [-3.9, -3.2, 0.36], [3.3, -2.6, 0.30], [8.6, -2.0, 0.40], [-8.3, 7.7, 0.40], [3.2, -9.8, 0.26], [9.2, -8.2, 0.36], [-6.8, -8.6, 0.34], [12.3, 4.9, 0.5]] as const) { const h = R * r.range(0.9, 1.4); n.stump([x, z], { r: R, h, seed: Math.round(x * 3 + 40) }); if (z > -4 && Math.abs(x) < 10) stumps.push([x, st.height(x, z) + h * 0.86, z]); }
+  for (const [x, z, R, form] of [[-7.4, 1.9, 0.5, 'boulder'], [-12.4, 5.2, 0.9, 'boulder'], [6.6, 1.0, 0.45, 'boulder'], [10.4, 1.6, 0.7, 'boulder'], [-3.2, 0.9, 0.35, 'boulder'], [13.6, 3.6, 1.0, 'crag'], [1.9, -13.2, 0.6, 'boulder'], [10.4, -15.0, 0.6, 'boulder'], [2.2, 1.0, 0.3, 'boulder']] as const) n.rock([x, z], { r: R, form, seed: Math.round(x * 5 + 90) });
+  n.meadow([[-9, 9.5], [12, 10], [12, 1.6], [2.4, 1.4], [-6.4, 1.6]], 46, { h: 0.34, where: (x, z) => (Math.hypot(x, z - 3.6) < 2.2 ? 0 : 0.8) });
+  n.meadow([[-8, -0.6], [10, -0.8], [11, -9], [-8, -9]], 40, { h: 0.30, where: (x, z) => (Math.hypot(x, z + 6.6) < 3.4 || Math.hypot(x, z + 2) < 1.6 ? 0 : 0.7) });
+  n.meadow([[4, -14], [12, -13.4], [12, -19], [4, -19]], 26, { h: 0.34 });
+  giants(n, r);
+  n.done();
+  await ctx.breathe();
+  st.done();
+  void shoulder;
+  return { st, low, terrace, cliff, hayashi, mori, echo, bench: seat, secret, pits, stumps, ghosts: ghosts(ctx, wave), stairs: way.piece, upper: terrace.nav!, top: cliff.nav! };
+}
+
+/** The great cedars: too tall for the picture. Only their trunks are in it, and the last low boughs at the upper edge. */
+function giants(n: Nature, r: ReturnType<typeof rng>): void {
+  const trunk = (x: number, y: number, z: number, R: number, lean = 0, ink = 0.85) => {
+    const id = n.g.newId();
+    limb(n, [[x, y - 0.4, z], [x + lean * 0.3, y + 4, z], [x + lean * 0.7, y + 10, z - 0.2], [x + lean, y + 19, z - 0.3]], R, R * 0.72, { sides: 13, seg: 12, flare: 0.55, id, color: '#6a4338', ink });
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + r() * 0.6, l = R * r.range(1.9, 2.9); limb(n, [[x + Math.cos(a) * R * 0.5, y + R * 1.3, z + Math.sin(a) * R * 0.5], [x + Math.cos(a) * R * 1.3, y + R * 0.35, z + Math.sin(a) * R * 1.3], [x + Math.cos(a) * l, y - 0.12, z + Math.sin(a) * l]], R * 0.42, R * 0.12, { sides: 6, id, color: '#6a4338', ink: 0, seg: 5 }); }
+    // bark: long strips
+    for (let i = 0; i < 26; i++) { const a = r.range(-1.3, 1.4), y0 = y + r.range(0.2, 13), q = R * (1.04 - 0.012 * (y0 - y)), k = r.range(0.7, 2.2); n.ink.line([[x + Math.sin(a) * q + lean * (y0 - y) / 19, y0, z + Math.cos(a) * q], [x + Math.sin(a + 0.05) * q + lean * (y0 + k * 0.5 - y) / 19, y0 + k * 0.5, z + Math.cos(a) * q], [x + Math.sin(a - 0.03) * q * 0.99 + lean * (y0 + k - y) / 19, y0 + k, z + Math.cos(a) * q * 0.99]], R * 0.10, { dark: r.range(0.35, 0.75), dry: 0.6, taper0: 0.2, taper1: 0.6, word: n.word }); }
+  };
+  trunk(-12.6, Y.shoulder, -1.6, 1.02, -0.4); trunk(-9.9, Y.shoulder, -5.6, 0.70, 0.3); trunk(-15.4, Y.shoulder, 2.6, 0.80, 0.2);
+  trunk(AT.cedar[0], AT.cedar[1], AT.cedar[2], 1.05, 0.5); trunk(14.8, Y.terrace, -8.4, 0.75, -0.2);
+  shimenawa(n.g, [AT.cedar[0] - 1.12, Y.terrace + 3.2, AT.cedar[2] + 0.2], [AT.cedar[0] + 1.14, Y.terrace + 3.15, AT.cedar[2] + 0.2], { r: 0.13, sag: 0.24, paper: 3, size: 0.62 }).warp((p) => { const dx = p[0] - AT.cedar[0] - 0.08, k = Math.max(0, 1.13 * 1.13 - dx * dx); p[2] += Math.sqrt(k) - 0.15; });
+}
+
+/** The wood behind, standing in mist: every trunk one stroke. What is left of trees that have lost their name. */
+function ghosts(ctx: SceneCtx, wave: IUniform): InstancedMesh {
+  const g = new Geo(44), far = rng(21), list: Placement[] = [];
+  g.tube(curve([[0, -6, 0], [0.12, 4, 0], [-0.08, 14, 0], [0.1, 26, 0]], 6), (t) => 0.55 * (1.2 - 0.3 * t), { sides: 7, color: '#7d5a4c', kind: 'wood', caps: false, line: 'thin' });
+  for (let i = 0; i < 64; i++) {
+    const z = -16 - Math.pow(far(), 0.8) * 46, x = far.range(-34, 34) * (1 + (-z - 16) * 0.012); if ((x > 1.5 && x < 20 && z > -25) || (Math.abs(x) < 3 && z > -22)) continue;
+    const k = far.range(0.62, 1.4); list.push({ at: [x, 0, z], scale: [k, 1, k], yaw: far() * TAU, tilt: [far.range(-0.02, 0.02), far.range(-0.03, 0.03)], bright: far.range(0.9, 1.1) });
+  }
+  const o = { inst: true, uniforms: { uWave: wave }, head: 'uniform vec4 uWave;', vert: `{ float g = clamp((uWave.z - distance(instanceMatrix[3].xz, uWave.xy)) / 9., 0., 1.); wp.y = mix(wp.y, -7. + (wp.y + 7.) * .30, g * g * (3. - 2. * g)); }` };
+  const m = ctx.instances(g, list, { material: ctx.own(worldMaterial(o)), depth: ctx.own(depthMaterial(o)), shadow: false });
+  m.frustumCulled = false; return m;
+}
