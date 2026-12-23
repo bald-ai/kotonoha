@@ -162,7 +162,6 @@ node tools/shot.mjs --scene a1s1 --cam '{"yaw":60,"frame":[6,3.4]}' --at 3,-2   
 node tools/shot.mjs --scene a1s1 --flood 木 --strip 9 --every 0.4                    # film strip of a flood
 node tools/shot.mjs --scene a1s1 --click bell --t 1 --ui                             # use something first, show buttons
 node tools/shot.mjs --script shots.json                                              # many pictures in one browser: much faster
-node tools/shot.mjs --scene a1s1 --times                                             # where the time went
 ```
 It builds first, waits for a browser slot, never runs the loop. Look at the picture with the Read tool. Slots are scarce: one `--script` with ten pictures needs a fraction of the time of ten runs, and pictures of the same scene, state and size reuse the running game.
 
@@ -175,6 +174,7 @@ node tools/soak.mjs --scene a1s1 --minutes 2 --seed 3     # a cat on the keyboar
 Address switches (`src/core/params.ts`): `#scene=a1s2&state=ink&t=12`, `&spawn=gate`, `&flags=a,b=2`, `&fresh`, `&cut`, `&blind=7`, `&manual`.
 In the console or a bot: `__k.state()`, `await __k.goto('a1s2')`, `await __k.click('bell')`, `await __k.walk([3, 0, 1])`, `await __k.name('木')`, `await __k.step(2)`, `__k.stop()`, `__k.perf()`, `__k.app.times` (what happened when during start-up). `tools/chrome.mjs` opens the game for your own scripts.
 Unit tests: `test/*.test.mjs` with `const { X } = await load('src/...ts')` from `./_load.mjs`.
+**Without a browser**: `test/_stage.mjs` runs the whole engine in Node on a stand-in WebGL 2. `const s = await stage(); await s.go('example'); s.click(x, y); await s.walk(2)`, then look at `s.app.state()` or at `s.gl.n` (draw calls, uploads, uniforms sent). No picture, but everything else is real, and it needs no slot. `test/core-app.test.mjs` shows how. With `s.gl.check = true` every draw call checks that the program knows the present value of every shared uniform.
 
 ## 9. The look: "Living ink"
 
