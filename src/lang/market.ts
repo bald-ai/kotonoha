@@ -88,7 +88,7 @@ export function marketSet(name: string, build: 'spine' | 'full' = 'full', pool: 
   const fillers = MARKET_FILLERS.map((k) => pool.find((w) => w.kata === k)).filter((w): w is Loanword => w !== undefined);
   const standing = signsOf([...MARKET_FIXED[build], ...fillers.slice(0, 2).map((w) => w.kata)]);
   const need = katakanaIn(toKata(name)).filter((c) => !standing.has(c));
-  const taken = new Set<string>([...MARKET_FIXED[build], ...MARKET_FILLERS]);
+  const taken = new Set<string>([...MARKET_FIXED[build], ...fillers.slice(0, 2).map((w) => w.kata)]);
   const goods = pool.filter((w) => !taken.has(w.kata) && need.some((c) => w.kata.includes(c)));
   const missing = need.filter((c) => !goods.some((w) => w.kata.includes(c)));
   const cost = (w: Loanword): number => 1 + 0.15 * (w.ease - 1) + (/[イラ]/.test(w.kata) ? 0.3 : 0) + 0.01 * w.kata.length - (w.tags.includes('market') ? 0.05 : 0) + (NOT_FOR_SALE.has(w.id) ? 0.4 : 0);
@@ -96,7 +96,7 @@ export function marketSet(name: string, build: 'spine' | 'full' = 'full', pool: 
   let best: { cost: number; words: Loanword[]; cover: number } | undefined;
   const complete = (cover: readonly Loanword[]): Loanword[] => {
     const words = [...cover];
-    for (const f of fillers) if (words.length < Math.max(4, cover.length + 2)) words.push(f);
+    for (const f of fillers) if (words.length < Math.max(4, cover.length + 2) && !words.includes(f)) words.push(f);
     return words;
   };
   const search = (left: readonly string[], chosen: readonly Loanword[], sum: number, strict: boolean): void => {
