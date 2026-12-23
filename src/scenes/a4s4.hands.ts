@@ -63,6 +63,8 @@ export class Hands {
   hold: { half: number; y: number; on: Object3D } | null = null;
   /** How far both hands have let go sideways, metres. */
   away = 0;
+  /** 0..1: the left thumb makes room and lies along the hand. */
+  aside = 0;
   private clock = 0;
   private readonly p = new Vector3(); private readonly q = new Quaternion(); private readonly e = new Euler(); private readonly o = new Object3D();
   constructor(readonly ctx: SceneCtx, readonly page: LetterPage, look: { coat: Col }) {
@@ -96,8 +98,9 @@ export class Hands {
       arm.position.copy(p); arm.quaternion.copy(q);
       const f = this.lift[i], sq = this.squeeze[i];
       this.o.position.copy(p); this.o.quaternion.copy(q); this.o.updateMatrix();
-      p.set(s * (-0.10 + 0.30 * f), 0.42 - 0.35 * f, 0.36 + 0.30 * f).applyMatrix4(this.o.matrix); th.position.copy(p);
-      e.set(-0.16 + 0.10 * (1 - sq) + 0.35 * f, 0, s * (0.10 - 0.95 * f)); th.quaternion.setFromEuler(e).premultiply(this.o.quaternion);
+      const w = i ? 0 : this.aside;      // the left thumb lies along the hand instead of on the paper
+      p.set(s * (-0.10 + 0.30 * f + 0.17 * w), 0.42 - 0.35 * f - 0.10 * w, 0.36 + 0.30 * f - 0.07 * w).applyMatrix4(this.o.matrix); th.position.copy(p);
+      e.set(-0.16 + 0.10 * (1 - sq) + 0.35 * f, 0, s * (0.10 - 0.95 * f - 0.36 * w * (1 - f))); th.quaternion.setFromEuler(e).premultiply(this.o.quaternion);
     }
   }
 }

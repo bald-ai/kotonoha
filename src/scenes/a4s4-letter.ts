@@ -26,8 +26,8 @@ import { here, jump, last } from './a4s4.state';
 import { Overlay, calm, englishOnTap } from './a4s4.ui';
 import { herWords } from './a4s4.words';
 
-/** The page as she holds it while she reads: middle, lean. ASIDE: how far her thumb makes room for his name. */
-const ASIDE = 0.8, REST: V3 = [0, -0.95, 0], HOLD: V3 = [0, -0.55, 0], LEAN = -0.10, SCALE = 0.37, LONG_AGO = -1000;
+/** The page as she holds it while she reads: middle, lean. */
+const REST: V3 = [0, -0.95, 0], HOLD: V3 = [0, -0.55, 0], LEAN = -0.10, SCALE = 0.37, LONG_AGO = -1000;
 
 const CUP = { koohii: 'mug', kokoa: 'mug', ocha: 'bowl', wain: 'wine', biiru: 'beer' } as const;
 /** What lights the page: the night (red, green, blue), the lantern below on the left, the leaves above. */
@@ -273,12 +273,12 @@ class Reading {
   private async back(): Promise<void> {
     const { ctx, r } = this, { page, hands } = this.s, f = page.layout.foot;
     if (page.name < 0.5) { // her thumb moves, and there is his name
-      await ctx.tween(0.5, (k) => hands.thumb(0, k)); audio.sfx('page'); audio.read('from'); await ctx.tween(0.9, (k) => { page.name = k; }, ease.inOut); await ctx.tween(0.4, (k) => hands.thumb(0, 1 - (1 - ASIDE) * k));
+      await ctx.tween(0.5, (k) => hands.thumb(0, k)); audio.sfx('page'); audio.read('from'); await ctx.tween(0.9, (k) => { page.name = k; }, ease.inOut); await ctx.tween(0.4, (k) => { hands.thumb(0, 1 - k); hands.aside = k; });
       this.over.caption(f.english.length > 1 ? [f.english[0], f.english[1]] : f.english[0]); await ctx.wait(1.4);
     }
     r.next = null; await this.anyTouch(); this.over.caption(null); r.hide(); r.cards = false;
     // over
-    audio.sfx('page'); page.backShown = 1; void ctx.tween(0.35, (k) => { hands.away = k * 0.7; hands.thumb(0, ASIDE + (1 - ASIDE) * k); hands.thumb(1, k); });
+    audio.sfx('page'); page.backShown = 1; void ctx.tween(0.35, (k) => { hands.away = k * 0.7; hands.thumb(0, k); hands.thumb(1, k); hands.aside = 1 - k; });
     await ctx.tween(1.1, (k) => { page.at.rotation.y = Math.PI * k; page.at.position.z = Math.sin(k * Math.PI) * 1.2; page.belly = 0.9 * (1 - 2 * k); }, ease.inOut);
     await ctx.tween(0.35, (k) => { hands.away = 0.7 * (1 - k); hands.thumb(0, 1 - k); hands.thumb(1, 1 - k); }); await ctx.wait(1.2);
     last.d.times++; last.touch();
