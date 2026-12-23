@@ -9,7 +9,7 @@
 //   node tools/sketch.mjs a1s1 --named 木,川               only these words are named
 //   node tools/sketch.mjs a1s1 --at 3,-2 --yaw 90          the courier somewhere else (default: the first spawn)
 //   node tools/sketch.mjs a1s1 --mood moonNight            or --mood '{"night":1}'
-//   --out f.png   --t 1 (seconds of life before the picture)   --stamp (the small picture also below 900 px)   --flags a,b=3   --back (paint back faces magenta: finds parts turned inside out)
+//   --out f.png   --t 1 (seconds of life before the picture)   --stamp (the small picture also below 900 px)   --root dir (another worktree)   --flags a,b=3   --back (paint back faces magenta: finds parts turned inside out)
 // It prints the share of paper, light wash and dark ink in the white picture (docs/ART.md §2 wants 45..65 / 20..35 / 8..15 %), triangles and draw calls.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,9 +18,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import { workerPlugin } from './worker-plugin.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), argv = process.argv.slice(2), o = {}, rest = [];
+const argv = process.argv.slice(2), o = {}, rest = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) { const k = argv[i].slice(2); o[k] = argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[++i] : true; } else rest.push(argv[i]);
-const id = rest[0]; if (!id) { console.error('which scene? node tools/sketch.mjs a1s1'); process.exit(2); }
+const root = typeof o.root === 'string' ? path.resolve(o.root) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), id = rest[0]; if (!id) { console.error('which scene? node tools/sketch.mjs a1s1'); process.exit(2); }
 const sharp = createRequire('/opt/npm-tools/node_modules/')('sharp'), [W, H] = String(o.size ?? '960x540').split('x').map(Number), t0 = performance.now();
 
 // ---------------------------------------------------------------- a world without a browser
