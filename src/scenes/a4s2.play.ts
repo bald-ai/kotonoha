@@ -9,7 +9,7 @@ import { Vector3 } from 'three';
 import type { Mesh } from 'three';
 import { audio } from '../audio/index.ts';
 import type { Actor } from '../core/actor';
-import { ease } from '../core/ease';
+import { ease, type Ease } from '../core/ease';
 import type { InteractDef } from '../core/interact';
 import { U } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
@@ -22,16 +22,17 @@ import type { Stage } from '../game';
 import { hasEntry } from '../game/dict';
 import { GROUP, type Lamp } from './a4s2.light';
 import { advice, apply, FULL, goal, idOf, keyOf, line, moonOnTop, moonSet, reach, sentence, sizeOf, small, start, sunStone, sunUp, trayOf, wordOf, type Slot, type State, type Stone } from './a4s2.model';
-import { DAY, NIGHT, TINY } from './a4s2.mood';
+import { DAY, HAZE, NIGHT, TINY } from './a4s2.mood';
 import type { Ways } from './a4s2.nav';
-import { FIR, FOX, FOX_EAST, HILL, KID, LEDGE, NEEDLE, riverX, SEAT, STONES, TARN, type StoneId } from './a4s2.plan';
+import { FIR, FOX, FOX_EAST, HILL, KID, LEDGE, NEEDLE, riverX, SEAT, SPAWN, STONES, TARN, type StoneId } from './a4s2.plan';
 import type { Gust, Loose } from './a4s2.props';
 import type { Small } from './a4s2.small';
 import type { StoneSet } from './a4s2.stones';
+import { SKY } from './a4s2.sky';
 import type { World } from './a4s2.world';
 
 /** Everything that moves by hand. */
-export interface Things { tag: Mesh; rope: Mesh; takai: Loose; naka: Loose; ki: Loose; bell: Mesh; fish: Mesh; drop: Mesh; ducks: Mesh; sparrows: Mesh; boat: Mesh }
+export interface Things { tag: Mesh; rope: Mesh; takai: Loose; naka: Loose; ki: Loose; bell: Mesh; fish: Mesh; drop: Mesh; ducks: Mesh; sparrows: Mesh; ribbon: Mesh }
 interface Save { s: State; done: boolean; seen: Record<string, 1> }
 const save = (): Save => store.section('a4s2', () => ({ s: start(), done: false, seen: {} }) as Save);
 const ALL: readonly Stone[] = ['A', 'B', 'C', 'W', 'M', 'L', 'T'];
@@ -106,8 +107,8 @@ export class Play {
     const p = this.ctx.player.pos, app = this.ctx.app, l = this.spots; let best: Stone | null = null, d0 = 1e9;
     if (!this.done && !this.unlock) for (let i = 0; i < l.length; i++) {
       const q = l[i]; let ok = false; for (let k = 0; k < this.here.length; k++) if (stoneOf(this.here[k]) === q.st) ok = true; if (!ok) continue;
-      let d = Math.hypot(q.pos.x - p.x, q.pos.z - p.z) - q.near; if (q.st === this.near) d -= 0.25; if (q.st === this.clicked && (app.using || (d < 0 && Math.hypot(p.x - this.cx, p.z - this.cz) < 0.3))) d = -99;
-      if (d < 0 && d < d0) { d0 = d; best = q.st; }
+      let d = Math.hypot(q.stand[0] - p.x, q.stand[1] - p.z); if (d > q.near) d = 1e3; /* the stone she stands in front of, not the one that happens to be close */ if (q.st === this.near) d -= 0.25; if (q.st === this.clicked && (app.using || (d < 1e2 && Math.hypot(p.x - this.cx, p.z - this.cz) < 0.3))) d = -99;
+      if (d < 1e2 && d < d0) { d0 = d; best = q.st; }
     } else if (this.unlock && this.near && this.here.some((k) => stoneOf(k) === this.near)) best = this.near;
     if (app.using) { this.cx = p.x; this.cz = p.z; } else if (this.clicked && best !== this.clicked && !this.hopping) this.clicked = null;
     if (best !== this.near) this.turn(best);
@@ -199,7 +200,7 @@ export class Play {
       void ctx.reveal.flood(0, [ctx.player.pos.x, 0, ctx.player.pos.z], { seconds: 5.6, reach: 95 }); this.ctx.after(3.4, () => this.name('木', [FIR[0], 3, FIR[2]], { seconds: 3, reach: 60 }));
     }
     if (from === 'tiny') audio.cue('shrink'); else if (to === 'tiny') { audio.sfx('whoosh', { pitch: -6 }); audio.sfx('gong', { pitch: -9, gain: 0.5, delay: 0.4 }); } else audio.sfx('whoosh', { pitch: to === 'giant' ? 7 : -3 });
-    void ctx.cam.play(this.shot(), sec, ease.soft); this.light(sec); this.kidFor(was); this.foxFor(sec); this.river(false);
+    if (first) this.wide = ctx.time + sec + 5.5; this.where(); void this.frame(sec); this.light(sec); this.kidFor(was); this.foxFor(sec); this.river(false);
     void her.play(from === 'tiny' ? 'around' : 'surprise').catch(quiet);
     const job = ++this.job; void ctx.until(() => job !== this.job || !w.size.moving).then(() => { if (job !== this.job) return; this.lock(false); this.ways.set(this.s, !w.width.moving); this.place(); void this.finish(); });
   }
@@ -224,8 +225,8 @@ export class Play {
     this.g.confirm(up ? '高い' : was.M === '低' || s.M === '低' ? '低い' : FULL[s.M] ?? '山', 'mountain', { quiet: !(up || was.M === '低') });
     w.apply(s, true); w.snoring = s.M === '大'; this.snore(); this.ways.set(s, !w.width.moving); this.tagging(); this.light(2.4); this.river(false);
     if (up && s.N === '山' && s.L === '中' && this.see('lantern')) { // the whole mountain stands in the night, light in every cave, a red dot on top
-      void ctx.cam.play('far', 3.0, ease.inOut); await ctx.wait(5.7); if (!alive()) return; void ctx.cam.play(this.shot(), 2.2);
-    } else void ctx.cam.play(this.shot(), up || down ? 2.4 : 1.4);
+      this.film = true; void ctx.cam.play('far', 3.0, ease.inOut); await ctx.wait(7.2); this.film = false; if (!alive()) return; void this.frame(2.4);
+    } else { this.where(); void this.frame(up || down ? 2.4 : 1.4); }
     const j2 = ++this.job; await ctx.until(() => j2 !== this.job || !(w.hk.moving || w.hy.moving || w.lift.moving)); if (j2 !== this.job || !alive()) return;
     if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) void this.g.fox.do('scratch'); } if (down) { audio.sfx('land'); this.splash(); } void this.finish();
   }
@@ -241,15 +242,15 @@ export class Play {
     if (to !== 'dawn') {
       w.fire(to === 'fire', to === 'disc', d); w.day.to(0, live ? 2.2 : 0, ease.soft); w.sleep(); this.stones.hours(false, live); this.light(live ? 2 : 0); scarf.mood = 'free'; if (live) audio.hush(1, 1);
       if (live && to === 'fire') { audio.sfx('fire'); audio.sfx('pof', { pitch: -7, delay: 0.5 }); void this.hotFeet(j); } if (live && to === 'disc') { audio.sfx('gong', { pitch: -4 }); void this.her.play('surprise').catch(quiet); } if (live && was === 'dawn') audio.sfx('snuff');
-      if (live && this.s.at === 'top') void ctx.cam.play('top', 2.4); return;
+      if (live && this.s.at === 'top') void this.frame(2.4); return;
     }
     if (!live) { w.fire(false, false, 0); w.day.jump(3); w.wake(false); this.stones.hours(true, false); this.light(0); return; }
     // all sound stops. One stroke on the big bell. Then the sky is wiped in three pulls
-    const first = this.see('dawn'); this.lock(true); this.near = null; this.show(); audio.hush(0, 0.4); audio.cue('sunrise'); w.fire(false, false, 1); void ctx.cam.play(this.s.at === 'top' ? 'dawn' : this.shot(), 4.5, ease.inOut);
-    await ctx.wait(0.8); if (!on()) return; w.day.to(3, 6.4, ease.linear); this.light(5.4); w.wake(true);
+    const first = this.see('dawn'); this.lock(true); this.near = null; this.show(); audio.hush(0, 0.4); audio.cue('sunrise'); w.fire(false, false, 1); this.film = true; void ctx.cam.play(this.s.at === 'top' ? 'dawn' : this.shot(), 4.5, ease.inOut);
+    await ctx.wait(0.8); if (!on()) { this.film = false; return; } w.day.to(3, 6.4, ease.linear); this.light(5.4); w.wake(true);
     await ctx.wait(1.6); if (!on()) return; this.stones.hours(true); scarf.mood = 'dance'; void this.g.fox.do('joy');
     await ctx.wait(first ? 4.0 : 2.0); if (!on()) return; this.lock(false); this.place(); audio.hush(1, 2);
-    await ctx.wait(first ? 2.4 : 0.4); if (!on()) return; scarf.mood = 'free'; void ctx.cam.play(this.shot(), 3); void this.finish();
+    await ctx.wait(first ? 2.4 : 0.4); this.film = false; if (!on()) return; scarf.mood = 'free'; void this.frame(3); void this.finish();
   }
   /** Red cracks under her boots. Harmless, but warm. */
   private async hotFeet(j: number): Promise<void> { for (let i = 0; i < 9 && j === this.sj && !this.ctx.gone; i++) { this.her.hop(0.17); if (this.g.fox.here) this.g.fox.body.hop(0.22); await this.ctx.wait(0.40 + (i % 3) * 0.09); } }
@@ -257,7 +258,7 @@ export class Play {
   /** The last picture: both sentences are true, letter for letter the lines she will read later in another hand. */
   private async finish(): Promise<void> {
     if (!goal(this.s) || this.done || this.world.busy || this.unlock || this.skyNow !== 'dawn') return;
-    const ctx = this.ctx; save().done = true; store.touch(); this.turn(null); this.g.mark('open'); audio.cue('solved'); this.afloat = true; void this.g.fox.do('proud');
+    const ctx = this.ctx; save().done = true; store.touch(); this.turn(null); this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud');
     await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.g.goal(null);
     await ctx.wait(9); game.ui.caption(null);
   }
@@ -266,10 +267,20 @@ export class Play {
 
   // ───────────────────────────────────────── light, camera, water
 
-  shot(): string { const s = this.s; return s.at === 'top' ? 'top' : s.B === '小' ? 'tiny' : s.B === '大' ? 'giant' : 'plateau'; }
+  shot(): string {
+    const s = this.s; if (s.at === 'top') return moonOnTop(s) ? 'topmoon' : 'top'; if (s.B === '小') return 'tiny'; if (s.B === '大') return 'giant';
+    return this.ctx.time < this.wide ? 'plateau' : s.A === '大' && this.zone === 'corner' ? 'minute' : this.zone;
+  }
+  /** Which part of the plateau she is in: each has its own picture. Until `wide` it is all of it, for a look round. */
+  private zone: 'corner' | 'hill' | 'tarn' = 'corner'; private wide = 0;
+  /** The picture that is asked for now, and whether a film is running that must not be cut short. */
+  private framed = ''; private film = false;
+  private frame(sec: number, e: Ease = ease.soft): Promise<void> { this.framed = this.shot(); return this.ctx.cam.play(this.framed, sec, e); }
+  private where(): void { const l = this.local(), x = l[0], z = l[1], q = this.zone; this.zone = q === 'corner' ? (x > -5.0 ? 'hill' : q) : q === 'hill' ? (x < -6.4 ? 'corner' : x > 10.9 && z > 1.6 ? 'tarn' : q) : x < 9.4 || z < 0.2 ? (x < -6.4 ? 'corner' : 'hill') : q; }
+  private follow(): void { if (this.film || this.hold) return; this.where(); if (this.shot() !== this.framed) void this.frame(this.zone === 'corner' && this.s.A === '大' ? 2.6 : 2.0); }
   /** The air of the state she is in. While it changes nobody else touches it. */
   moodFree = 0;
-  private light(sec: number): void { this.moodFree = this.ctx.time + sec + 0.1; const sky = this.sky(), base = sky === 'dawn' ? DAY : this.s.B === '小' ? TINY : NIGHT, m = sky === 'disc' ? { ...base, light: '#a8503c', shade: '#3a1420' } : sky === 'fire' ? { ...base, light: '#7a5a78' } : base; if (sec > 0) void this.ctx.mood.to(m, sec); else this.ctx.mood.set(m); }
+  private light(sec: number): void { this.moodFree = this.ctx.time + sec + 0.1; const sky = this.sky(), base = sky === 'dawn' ? DAY : this.s.B === '小' ? (this.seen('night') ? TINY : HAZE) : NIGHT, m = sky === 'disc' ? { ...base, light: '#a8503c', shade: '#3a1420' } : sky === 'fire' ? { ...base, light: '#7a5a78' } : base; if (sec > 0) void this.ctx.mood.to(m, sec); else this.ctx.mood.set(m); }
   /** The river as she hears it, and what its word does when it changes. */
   private river(live = true): void {
     const s = this.s, near = s.at !== 'top'; audio.loop('river', !near ? 0 : s.C === '大' ? 0.7 : s.C === '小' ? 0.06 : s.C === '低' ? 0.16 : 0.24); audio.loop('wind', s.at === 'top' ? 0.55 : 0.22); if (!live) return;
@@ -389,9 +400,13 @@ export class Play {
     const d = this.t.ducks, w = this.world, ctx = this.ctx, z = 5.0, j = (this.tj.ducks = (this.tj.ducks ?? 0) + 1), ok = () => j === this.tj.ducks && this.s.C === '高'; for (let i = 0; i < 4; i++) audio.sfx('quack', { delay: 1.5 + i * 0.32, pitch: [0, 3, -2, 5][i], gain: 0.7 }); const put = (x: number, yaw: number, y = 0) => { w.at(riverX(z) + x, y, z, GROUP.east, d.position); d.scale.setScalar(1.15 * w.s); d.rotation.y = yaw; }; d.visible = !small(this.s); if (!d.visible) return;
     await ctx.tween(2.0, (k) => put(4.6 - 3.1 * k, Math.PI, 0.05 * Math.abs(Math.sin(k * 22))), ease.out); await ctx.wait(1.0); if (ok()) await ctx.tween(0.4, (k) => put(1.5, Math.PI * (1 - k)), ease.inOut); await ctx.tween(2.8, (k) => put(1.5 + 7 * k, 0, 0.05 * Math.abs(Math.sin(k * 40))), ease.in); if (j === this.tj.ducks) d.visible = false;
   }
-  /** Far below on dry sand: a boat with a haystack in it, waiting for a river. */
-  private afloat = false; private boatT = 0;
-  private boat(dt: number): void { const b = this.t.boat; b.visible = this.s.at === 'top' && this.world.tri[1].v > 0.3; if (!b.visible) return; const wet = this.s.C === '大' ? 1 : 0; this.boatT += dt * (this.afloat || wet ? 1 : 0); const t = this.ctx.time; b.position.set(-1.6 + Math.min(9, this.boatT * 0.35), 23.4 + wet * 0.12 * Math.sin(t * 1.7), -40.8); b.rotation.set(0, 0, wet ? 0.04 * Math.sin(t * 1.3) : 0.14 + 0.05 * Math.max(0, Math.sin(t * 2.2)) ** 8); b.scale.setScalar(1.7); }
+  /** Far below, in the river country: a boat with a haystack in it stands on dry sand. When the river is big again it floats, and somebody rows. */
+  private wet = -1; private boatT = 0;
+  private vale(dt: number): void {
+    const on = this.s.C === '大' ? 1 : 0, top = this.s.at === 'top'; if (this.wet < 0) this.wet = on; this.wet += (on - this.wet) * (1 - Math.exp(-dt * (top ? 0.9 : 9))); if (on && top) this.boatT = Math.min(1, this.boatT + dt / 30); SKY.uVale.value.x = this.wet; SKY.uVale.value.y = this.boatT;
+    // seen from very far she is one red stroke
+    const r = this.t.ribbon, k = Math.min(1, Math.max(0, (this.ctx.cam.dist - 45) / 70)); r.visible = top && k > 0.01; if (r.visible) { const p = this.ctx.player.pos; r.position.set(p.x + 0.1, p.y + 0.78, p.z + 0.5); r.scale.setScalar(k); r.rotation.set(0, 0, 0.10 + 0.05 * Math.sin(this.ctx.time * 2.1)); }
+  }
 
   // ───────────────────────────────────────── the fox
 
@@ -456,12 +471,12 @@ export class Play {
     w.apply(s, false); w.snoring = s.M === '大'; this.stones.show(s); this.stones.sync(s); w.tarn(s.W, false); this.skyNow = 'night'; w.fire(false, false, 0); w.day.jump(0); w.sleep(); this.light(0); void this.sun(false); if (this.skyNow === 'night') { this.stones.hours(false, false); this.day = false; } if (this.skyNow === 'fire' || this.skyNow === 'disc') w.fire(this.skyNow === 'fire', this.skyNow === 'disc', 0);
     this.tagging(); this.press(); this.low = this.lowTo; k.flatten(s.A === '低'); k.body.flat = s.A === '低' ? 1 : 0; k.settle(); k.group = GROUP.west; this.tree = !s.fir; this.t.takai.visible = this.t.naka.visible = this.t.ki.visible = false;
     if (s.A === '大') this.sit(false); else { const i = small(s) ? (s.k ? 3 : 0) : s.k === 0 ? 3 : 3; this.kidAt(i, 0.6); k.body.pose(s.A === '高' ? 'proud' : s.k === 0 && small(s) ? 'arms' : 'stand'); }
-    this.ways.set(s); this.afloat = this.done; if (this.done) this.path?.(false);
+    this.ways.set(s); if (this.done) this.path?.(false);
   }
   /** False until she stands where the state says. The engine rehearses frames before that, with her at the entrance: where she is then means nothing. */
   private awake = false;
   /** She and the fox are on their feet: life begins. */
-  begin(): void { this.awake = true; const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.ctx.cam.cut(this.shot()); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
+  begin(): void { this.awake = true; const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
 
   update(dt: number): void {
     const w = this.world, p = this.ctx.player, st = this.stones, still = w.width.moving; w.update(dt); const S = w.s;
@@ -478,13 +493,14 @@ export class Play {
     this.kid.live(dt); this.kid.update(dt);
     st.ride(); if (w.busy) st.moved();
     // clickable things follow the world
-    for (let i = 0; i < this.spots.length; i++) { const q = this.spots[i], a = STONES[q.id], grp = GROUPS[q.id]; w.at(a.at[0], a.h * 0.5, a.at[1] + 0.1, grp, q.pos); q.def.r = Math.max(0.34, a.h * 0.52 * S); q.near = 1.6 + a.w * 0.9 * S; w.at(a.at[0], 0, a.at[1], grp, v); q.stand[0] = v.x + (q.id === 'M' ? -0.75 : q.id === 'T' ? -0.05 : 0.08); q.stand[1] = v.z + (q.id === 'T' ? 2.0 : Math.max(0.62, 0.35 + a.w * 0.9 * S)); }
+    for (let i = 0; i < this.spots.length; i++) { const q = this.spots[i], a = STONES[q.id], grp = GROUPS[q.id]; w.at(a.at[0], a.h * 0.5, a.at[1] + 0.1, grp, q.pos); q.def.r = Math.max(0.34, a.h * 0.52 * S); q.near = 1.2 + a.w * 0.36 * S; w.at(a.at[0], 0, a.at[1], grp, v); q.stand[0] = v.x + (q.id === 'M' ? -0.75 : q.id === 'T' ? -0.05 : 0.08); q.stand[1] = v.z + (q.id === 'T' ? 2.0 : Math.max(0.62, 0.35 + a.w * 0.9 * S)); }
     // 人は 低い
     if (this.low !== this.lowTo) { this.low += (this.lowTo - this.low) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.low - this.lowTo) < 0.004) { this.low = this.lowTo; if (!this.low) this.soft[3] = 0; } }
     if (this.low > 0) { const u = this.soft; u.fill(0); u[0] = p.pos.x; u[1] = p.pos.y; u[2] = p.pos.z; u[3] = 0.62; u[4] = 1.15; u[5] = 0.95; u[6] = -1; u[7] = 1; u[8] = 1 + 0.32 * this.low; u[9] = 1 - 0.50 * this.low; u[10] = 1 + 0.32 * this.low; u[20] = 1; }
     else if (w.shiver > 0) { const u = this.soft, k = (w.shiver = Math.max(0, w.shiver - dt * 0.9)); u.fill(0); if (k > 0 && !small(this.s)) { w.at(FIR[0], 0, FIR[2], GROUP.east, v); u[0] = v.x; u[1] = v.y; u[2] = v.z; u[3] = 2.1 * S; u[4] = FIR[1] * S; u[5] = 2.8 * S; u[6] = -1; u[8] = u[9] = u[10] = 1; u[16] = 0.09 * k * Math.sin(this.ctx.time * 19); u[20] = 1; } }
-    this.hang(dt); w.pets(dt, this.t, this.s); this.boat(dt); this.loose();
+    this.hang(dt); w.pets(dt, this.t, this.s); this.vale(dt); this.loose();
     if (this.ctx.time > 0.2) this.watch();
+    if (this.awake) this.follow();
   }
   /** Two words that wait where nobody can reach them: one flutters on the tip of the needle, one is stuck in the snow of the fir. */
   private loose(): void {
@@ -511,7 +527,7 @@ export class Play {
   }
   jump(ops: readonly string[]): void { let s = start(); for (const op of ops) { const n = apply(s, op); if (!n) throw new Error(`a4s2: cannot do ${op}`); s = n; } this.set(s); }
   /** Somewhere sensible for the state she is in: the entrance of this place depends on what the stones say. */
-  feet(): void { const s = this.s, p = this.ctx.player, at: readonly [number, number] = s.at === 'top' ? [6.7, -0.75] : s.at === 'west' ? [-11.2, 3.42] : small(s) ? [-7.7, 3.05] : s.B === '大' ? [-6.9, 3.6] : [-7.3, 3.4]; this.world.at(at[0], s.at === 'top' ? LEDGE.y : 0, at[1], s.at === 'west' ? GROUP.west : GROUP.east, v); this.ctx.nav.snap(v); p.nav = this.ctx.nav; p.place([v.x, v.y, v.z], s.at === 'west' ? 2.1 : 0.5); }
+  feet(): void { const s = this.s, p = this.ctx.player, at: readonly [number, number] = s.at === 'top' ? [6.7, -0.75] : s.at === 'west' ? SPAWN : small(s) ? [-7.7, 3.05] : s.B === '大' ? [-6.9, 3.6] : [-7.3, 3.4]; this.world.at(at[0], s.at === 'top' ? LEDGE.y : 0, at[1], s.at === 'west' ? GROUP.west : GROUP.east, v); this.ctx.nav.snap(v); p.nav = this.ctx.nav; p.place([v.x, v.y, v.z], s.at === 'west' ? 2.1 : 0.5); }
   /** Is she where the state says she is? (A save from another moment, an entrance that belongs to another size.) */
   lost(): boolean { const s = this.s, y = this.ctx.player.pos.y; if ((s.at === 'top') !== y > 15) return true; if (s.at === 'top') return false; const l = this.local(); return (l[0] < riverX(l[1]) ? 'west' : 'east') !== s.at || (small(s) && (Math.abs(l[0] + 9.8) > 3.4 || Math.abs(l[1] - 2.6) > 1.9)); }
 }

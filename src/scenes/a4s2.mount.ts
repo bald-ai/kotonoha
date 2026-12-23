@@ -1,16 +1,16 @@
 /**
- * IV-2, the hill that is the mountain. One mesh with two shapes: a molehill with three humps (the sign 山, lying about) and the real thing, thirty-two metres,
- * three summits. uHill blends them, so every word of the stone is only four numbers. The moon can sit inside: light comes out of every crack and cave.
+ * IV-2, the hill that is the mountain. Two shapes: a molehill with three humps (the sign 山, lying about), one mesh whose size is four numbers, and the real
+ * thing, forty metres, three summits, that comes up through it and carries whoever stands there. The moon can sit inside either of them: light comes out of
+ * every crack and cave.
  */
 import { BufferAttribute, BufferGeometry, Vector4, type IUniform } from 'three';
-import { KIND, LINE, TAU, clamp, curve, fbm2, lerp, mix, noise2, noise3, rgb, rng, smoothstep, type V3 } from '../kit/geo';
+import { KIND, LINE, TAU, clamp, curve, lerp, mix, noise2, noise3, rgb, rng, smoothstep, type V2, type V3 } from '../kit/geo';
 import { PIGMENT as P } from '../core/look-palette';
-import type { Nature } from '../kit/nature';
 import { GROUP, LGeo, lampMaterial } from './a4s2.light';
-import { HILL, LEDGE, MOUNT, PEAK } from './a4s2.plan';
+import { HILL, LEDGE, MOUNT, PEAK, STONES, T_UP } from './a4s2.plan';
 
 export const M = {
-  /** width, height, depth of the low shape, and how far it has become the mountain (0..1) */
+  /** width, height, depth of the hill, and how far the mountain has come up (0..1) */
   uHill: { value: new Vector4(MOUNT['低'].rx, MOUNT['低'].h, MOUNT['低'].rz, 0) },
   /** x: lifted by this much (hat on a ball) y: light from inside 0..1  z: volcano 0..1  w: snores */
   uInner: { value: new Vector4(0, 0, 0, 0) },
@@ -19,78 +19,144 @@ export const M = {
 /** Height of the low shape, 0..1, at x, z in -1..1: three humps, the middle one highest. */
 export const humps = (x: number, z: number): number => {
   const r2 = x * x + z * z, rim = Math.max(0, 1 - r2 * r2), q = (c: number, w: number, d: number) => Math.exp(-(((x - c) / w) ** 2) - (z / d) ** 2);
-  return rim * Math.min(1.02, 0.42 * (1 - r2) + 0.60 * q(0, 0.23, 0.55) + 0.40 * q(-0.58, 0.16, 0.42) + 0.42 * q(0.57, 0.17, 0.42));
+  return rim * Math.min(1.02, 0.24 * (1 - r2) + 0.78 * q(0, 0.19, 0.62) + 0.54 * q(-0.58, 0.145, 0.46) + 0.57 * q(0.57, 0.15, 0.46));
 };
-const FOOT = (a: number): number => { const c = Math.cos(a), s = Math.sin(a), rx = c > 0 ? 12 : 10.5, rz = s > 0 ? 6.4 : 15; return 1 / Math.hypot(c / rx, s / rz); };
-const BROW = (a: number): number => { const c = Math.cos(a), s = Math.sin(a), rx = c > 0 ? 4.5 : 2.0, rz = s > 0 ? 4.1 : 1.3; return 1 / Math.pow(Math.pow(Math.abs(c) / rx, 3) + Math.pow(Math.abs(s) / rz, 3), 1 / 3); };
-const PEAKS: readonly (readonly [number, number, number, number])[] = [[-5.9, 1.6, 15.2, 4.6], [6.9, 1.9, 18.0, 4.9], [-3.4, 2.9, 7.5, 3.2], [3.6, 4.2, 9.5, 3.0]];
-/** The mountain itself, metres from the middle of the hill. t 0 = summit .. 1 = foot, a = angle (0 right, PI / 2 towards the viewer). */
-export function peakAt(t: number, a: number): V3 {
-  const B = BROW(a), F = FOOT(a), k = 0.16; let rho: number, y: number;
-  if (t < k) { rho = (B * t) / k; y = PEAK - 1; } else {
-    const u = (t - k) / (1 - k), rib = 0.10 * Math.sin(a * 5 + 1) + 0.11 * Math.sin(a * 9 + 3 + u * 2) + 0.05 * Math.sin(a * 17 + u * 3);
-    rho = B + (F - B) * Math.pow(u, 1.08) * (1 + rib * smoothstep(0, 0.25, u) * (1 - 0.6 * u)); y = (PEAK - 1) * Math.pow(1 - u, 1.42) * (1 + 0.05 * Math.sin(a * 7 + u * 9) * (1 - u));
-  }
-  const x = Math.cos(a) * rho, z = Math.sin(a) * rho;
-  for (const [px, pz, h, w] of PEAKS) { const d = Math.hypot((x - px) / w, (z - pz) / (w * 0.8)), q = h * Math.pow(Math.max(0, 1 - d), 1.25) * (1 + 0.08 * Math.sin(a * 23)); if (q > y) y = q; }
-  return [x, y + (t > k && t < 0.98 ? 0.55 * noise3(x * 0.55, y * 0.3, z * 0.55, 5) : 0), z];
-}
 /** Local height of the ground she stands on while the hill has these numbers. */
 export function hillY(x: number, z: number, h: { rx: number; h: number; rz: number; k: number }): number {
   const dx = x - HILL[0], dz = z - HILL[1], lo = Math.hypot(dx / h.rx, dz / h.rz) < 1 ? h.h * humps(dx / h.rx, dz / h.rz) : 0;
-  const on = x > LEDGE.x0 - 0.6 && x < LEDGE.x1 + 0.6 && z > LEDGE.z0 - 0.8 && z < LEDGE.z1 + 0.5 ? LEDGE.y : (PEAK - 1) * Math.pow(Math.max(0, 1 - Math.hypot(dx / (dx > 0 ? 12 : 10.5), dz / 6.4)), 1.42);
+  const on = x > LEDGE.x0 - 0.6 && x < LEDGE.x1 + 0.6 && z > LEDGE.z0 - 0.8 && z < LEDGE.z1 + 0.5 ? LEDGE.y : 0;
   return lerp(lo, on, h.k);
 }
 
-export function mountainGeometry(ch: number): BufferGeometry {
-  const R = 40, N = 104, n = (R + 1) * (N + 1), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), hi = new Float32Array(n * 4), hn = new Float32Array(n * 3), col = new Uint8Array(n * 4), aux = new Uint8Array(n * 4), uv = new Float32Array(n * 2), at = new Float32Array(n * 4), idx: number[] = [];
+export function hillGeometry(ch: number): BufferGeometry {
+  const R = 26, N = 84, n = (R + 1) * (N + 1), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Uint8Array(n * 4), aux = new Uint8Array(n * 4), uv = new Float32Array(n * 2), at = new Float32Array(n * 4), idx: number[] = [];
   const lowP = (t: number, a: number): V3 => { const x = Math.cos(a) * t, z = Math.sin(a) * t; return [x, humps(x, z), z]; };
-  const normal = (f: (t: number, a: number) => V3, t: number, a: number, s: V3): V3 => { const e = 0.006, p = f(Math.min(1, t + e), a), q = f(Math.max(0, t - e), a), r = f(Math.max(0.02, t), a + 0.02), u = f(Math.max(0.02, t), a - 0.02); const A: V3 = [(p[0] - q[0]) * s[0], (p[1] - q[1]) * s[1], (p[2] - q[2]) * s[2]], B: V3 = [(r[0] - u[0]) * s[0], (r[1] - u[1]) * s[1], (r[2] - u[2]) * s[2]]; const c: V3 = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]], l = Math.hypot(...c) || 1, w = c[1] < 0 ? -1 : 1; return [(c[0] / l) * w, (c[1] / l) * w, (c[2] / l) * w]; };
-  const rock = rgb('#6f8fa0'), deep = rgb('#33538a'), moss = rgb('#7f9f8d');
+  const normal = (t: number, a: number): V3 => { const x = Math.cos(a) * t, z = Math.sin(a) * t, e = 0.012, dx = (humps(x + e, z) - humps(x - e, z)) / (2 * e) * (1.6 / 5.0), dz = (humps(x, z + e) - humps(x, z - e)) / (2 * e) * (1.6 / 3.3), l = Math.hypot(dx, 1, dz); return [-dx / l, 1 / l, -dz / l]; };
+  const rock = rgb('#5d6f78'), moss = rgb('#4b6656');
   for (let i = 0; i <= R; i++) for (let j = 0; j <= N; j++) {
-    const v = i * (N + 1) + j, t = Math.pow(i / R, 0.86), a = (j / N) * TAU, p = lowP(t, a), h = peakAt(t, a), m = normal(lowP, t, a, [5.2, 1.2, 2.7]), q = normal(peakAt, t, a, [1, 1, 1]);
-    pos.set(p, v * 3); nor.set(m, v * 3); hi.set([...h, t], v * 4); hn.set(q, v * 3); uv.set([j / N, h[1] / PEAK], v * 2);
-    const side = q[0] > 0 ? 1 : 0, c = mix(mix(moss, rock, smoothstep(2, 12, h[1])), deep, 0.35 + 0.4 * side * smoothstep(3, 14, h[1])); col.set([c[0] * 255, c[1] * 255, c[2] * 255, 255 * lerp(0.62, 1, smoothstep(0, 0.10, 1 - t))], v * 4);
+    const v = i * (N + 1) + j, t = Math.pow(i / R, 0.9), a = (j / N) * TAU, p = lowP(t, a); pos.set(p, v * 3); nor.set(normal(t, a), v * 3); uv.set([t, 0], v * 2);
+    const c = mix(moss, rock, clamp(p[1] * 1.2, 0, 1)); col.set([c[0] * 255, c[1] * 255, c[2] * 255, 255 * lerp(0.55, 1, smoothstep(0, 0.4, p[1]))], v * 4);
     aux.set([ch + (LINE.normal << 6), 0, KIND.rock, 200], v * 4); at.set([0, 0, 0, GROUP.east], v * 4);
     if (i < R && j < N) { const b = v + N + 1; idx.push(v, v + 1, b, v + 1, b + 1, b); }
   }
-  const g = new BufferGeometry(); const put = (name: string, x: Float32Array | Uint8Array, k: number, norm = false) => g.setAttribute(name, new BufferAttribute(x, k, norm));
-  put('position', pos, 3); put('normal', nor, 3); put('color', col, 4, true); put('aux', aux, 4); put('uv', uv, 2); put('aT', at, 4); put('aHi', hi, 4); put('aHn', hn, 3);
-  g.setIndex(new BufferAttribute(new Uint16Array(idx), 1));
+  const g = new BufferGeometry(), put = (name: string, x: Float32Array | Uint8Array, k: number, norm = false) => g.setAttribute(name, new BufferAttribute(x, k, norm));
+  put('position', pos, 3); put('normal', nor, 3); put('color', col, 4, true); put('aux', aux, 4); put('uv', uv, 2); put('aT', at, 4); g.setIndex(new BufferAttribute(new Uint16Array(idx), 1));
   return g;
 }
-/** Caves and cracks, given on the face of the mountain (metres from its middle): x, y, half width. */
-const HOLES: readonly V3[] = [[0.6, 24.6, 0.55], [-1.9, 19.4, 0.8], [2.4, 17.2, 0.62], [-0.2, 12.9, 1.05], [5.6, 11.2, 0.7], [-5.4, 9.4, 0.75], [2.9, 7.0, 0.9], [-3.0, 4.6, 0.85], [7.6, 5.2, 0.7], [-7.6, 3.0, 0.55], [0.4, 2.6, 0.8], [9.6, 2.1, 0.45]];
+
+// ───────────────────────────────────────── light in the cracks
+
+/** One crack: x, y, half width, and on. */
+type Crack = readonly (readonly [number, number, number])[];
+/** Cracks and caves of the mountain, metres from its middle, seen from the front. Left peak, right peak, upper and lower half of the middle. */
+const LEFT: readonly Crack[] = [[[-23.6, 18.8, 0.03], [-24.3, 15.8, 0.16], [-22.8, 13.0, 0.20], [-23.9, 10.0, 0.52], [-22.2, 6.8, 0.18], [-23.4, 2.6, 0.36]], [[-19.4, 11.8, 0.03], [-20.2, 9.0, 0.18], [-18.9, 6.0, 0.10]], [[-28.6, 7.0, 0.03], [-27.4, 4.6, 0.20], [-28.8, 1.6, 0.08]]];
+const RIGHT: readonly Crack[] = [[[25.0, 24.0, 0.03], [24.2, 20.8, 0.16], [25.8, 17.4, 0.21], [24.5, 13.8, 0.56], [26.4, 10.4, 0.18], [24.8, 6.0, 0.42]], [[19.6, 13.0, 0.03], [18.7, 10.0, 0.20], [19.9, 6.6, 0.10]], [[30.2, 10.0, 0.03], [29.3, 7.0, 0.20], [30.8, 3.8, 0.08]]];
+const HIGH: readonly Crack[] = [[[1.7, 37.4, 0.02], [0.4, 34.8, 0.12], [2.1, 32.0, 0.17], [0.5, 28.8, 0.26], [2.7, 25.8, 0.28], [1.2, 22.4, 0.92], [3.3, 19.0, 0.22], [1.8, 15.4, 0.15]], [[0.5, 28.8, 0.15], [-2.4, 26.8, 0.14], [-3.8, 23.6, 0.42], [-6.4, 21.0, 0.15], [-7.2, 17.6, 0.04]], [[2.7, 25.8, 0.16], [5.8, 23.8, 0.16], [6.9, 20.6, 0.46], [9.6, 18.0, 0.12], [10.2, 15.0, 0.03]], [[-3.8, 23.6, 0.14], [-3.0, 20.2, 0.12], [-4.2, 17.0, 0.04]]];
+const LOW: readonly Crack[] = [[[1.8, 15.4, 0.15], [0.0, 13.0, 0.22], [1.2, 9.4, 1.04], [-1.2, 6.0, 0.22], [0.6, 2.4, 0.60]], [[-6.8, 14.6, 0.03], [-8.6, 11.6, 0.20], [-7.2, 8.4, 0.70], [-10.2, 5.2, 0.18], [-9.0, 1.8, 0.50]], [[8.6, 13.4, 0.03], [7.4, 10.2, 0.52], [10.2, 7.0, 0.18], [8.8, 3.2, 0.66], [11.4, 0.6, 0.15]], [[-14.8, 10.4, 0.03], [-13.8, 7.0, 0.24], [-15.4, 3.6, 0.10]], [[15.0, 13.8, 0.03], [14.1, 10.4, 0.18], [15.7, 7.0, 0.30], [14.5, 3.0, 0.10]]];
+/** The same in the hill, seen from above (-1..1 across, 0..1 towards the viewer). */
+const SMALL: readonly Crack[] = [[[0.0, 0.08, 0.004], [-0.05, 0.28, 0.022], [0.04, 0.46, 0.030], [-0.02, 0.70, 0.044], [0.05, 0.90, 0.008]], [[-0.59, 0.06, 0.004], [-0.65, 0.26, 0.022], [-0.54, 0.46, 0.034], [-0.60, 0.66, 0.010]], [[0.57, 0.06, 0.004], [0.51, 0.28, 0.022], [0.62, 0.48, 0.034], [0.55, 0.68, 0.010]], [[-0.30, 0.22, 0.006], [-0.26, 0.46, 0.028], [-0.35, 0.74, 0.010]], [[0.29, 0.20, 0.006], [0.33, 0.44, 0.026], [0.23, 0.74, 0.012]], [[-0.04, 0.46, 0.012], [-0.16, 0.60, 0.020], [-0.14, 0.80, 0.006]]];
+const f2 = (x: number): string => x.toFixed(3);
+const cracks = (l: readonly Crack[]): string => l.map((c) => c.slice(1).map((b, i) => { const a = c[i]; return `d = min(d, sg(p, vec4(${f2(a[0])}, ${f2(a[1])}, ${f2(b[0])}, ${f2(b[1])}), vec2(${f2(a[2])}, ${f2(b[2])})));`; }).join(' ')).join('\n    ');
+const SEG = 'float sg(vec2 p, vec4 s, vec2 w) { vec2 d = s.zw - s.xy; float t = clamp(dot(p - s.xy, d) / dot(d, d), 0., 1.); return length(p - s.xy - d * t) - mix(w.x, w.y, t); }';
+/** Light that comes out: d = distance to the edge of the crack (negative inside), k = how wide one unit is. */
+const GLOW = /* glsl */ `
+vec3 inside(float d, float red) { float c = smoothstep(.0, -.55, d); return mix(mix(vec3(1., .69, .30), vec3(1., .95, .76), c), mix(vec3(.96, .18, .04), vec3(1., .72, .26), c * .9), red); }`;
+
 const HILL_AT = `vec3(${HILL[0].toFixed(3)}, 0., ${HILL[1].toFixed(3)})`;
-export const mountainMaterial = () => lampMaterial({
-  uniforms: M, head: 'uniform vec4 uHill; uniform vec4 uInner;', vhead: 'in vec4 aHi; in vec3 aHn; out vec4 vHi;', fhead: 'in vec4 vHi;\n' + /* glsl */ `
-float holes(vec2 p) { float d = 9.; ${HOLES.map(([x, y, r]) => `{ vec2 q = (p - vec2(${x.toFixed(2)}, ${y.toFixed(2)})) / vec2(${r.toFixed(2)}, ${(r * 1.45).toFixed(2)}); q.y *= q.y > 0. ? 1. : .62; d = min(d, (length(q) - 1.) * ${r.toFixed(2)}); }`).join(' ')} return d; }`,
+export const hillMaterial = () => lampMaterial({
+  uniforms: M, head: 'uniform vec4 uHill; uniform vec4 uInner;', vhead: 'out vec4 vHi;', fhead: `in vec4 vHi; ${SEG} ${GLOW}`,
   vert: /* glsl */ `
-  { float k = uHill.w, br = 1. + .035 * sin(uInner.w) * step(.001, uInner.w); vec3 lo = position * vec3(uHill.x, uHill.y * br, uHill.z), hi = aHi.xyz, lp = mix(lo, hi, k) + vec3(0., uInner.x, 0.) + ${HILL_AT};
-    wp = (modelMatrix * vec4(lp, 1.)).xyz; vec3 nl = normalize(normal * vec3(5.2, 1.2, 2.7) / max(vec3(uHill.x, uHill.y, uHill.z), .01)); n = normalize(mat3(modelMatrix) * normalize(mix(nl, aHn, k))); vHi = vec4(aHi.xyz, k); }`,
+  { float br = 1. + .035 * sin(uInner.w) * step(.001, uInner.w); vec3 lp = position * vec3(uHill.x, uHill.y * br, uHill.z) + vec3(0., uInner.x, 0.) + ${HILL_AT};
+    wp = (modelMatrix * vec4(lp, 1.)).xyz; n = normalize(mat3(modelMatrix) * normalize(normal * vec3(5.0, 1.6, 3.3) / max(vec3(uHill.x, uHill.y, uHill.z), .01))); vHi = vec4(position, uHill.w); }`,
   surface: /* glsl */ `
-  float inHole = 0., crack = 0., rimH = 0.;
-  { float k = vHi.w; vec4 cn = texture(uNoise, vHi.xy * vec2(.060, .034) + vHi.z * .021 + .4), c2 = texture(uNoise, vHi.xy * vec2(.16, .085) + .13); float w = abs(cn.r + .35 * (c2.g - .5) - .5);
-    crack = smoothstep(mix(.030, .020, k), .004, w) * smoothstep(.36, .56, c2.r) * smoothstep(1.2, 4., vHi.y); float d = holes(vHi.xy + (c2.rg - .5) * vec2(.8, .6)); inHole = vHi.z > 0. ? smoothstep(.07, -.05, d) : 0.; rimH = vHi.z > 0. ? smoothstep(.5, .0, d) * (1. - inHole) : 0.;
-    float white = smoothstep(.50, .72, vHi.y / 32. + (cn.g - .5) * .5 + .22 * N.y) * smoothstep(.02, .30, N.y + .2 * (c2.b - .3)) * k; C = mix(C, vec3(.95, .97, 1.), white * .85); C = mix(C, C * vec3(.55, .58, .66), max(inHole, crack * .6)); ao *= 1. - .5 * max(inHole, crack * .8); }`,
+  float white, rimW, seam = 9.; vec3 bare;
+  { float h = vHi.y, r = vUv.x; vec2 p = vHi.xz + (nf.rg - .5) * .07 + (nz.rg - .5) * .05; if (uInner.y + uInner.z > 0. && vHi.z > -.1) { float d = 9.; ${cracks(SMALL)}
+    seam = d * 5.; }
+    rimW = smoothstep(.80, .97, r + (nf.g - .5) * .16 + (nz.r - .5) * .10); white = max(rimW, smoothstep(.60, .74, h + (nf.g - .5) * .22 + (nz.g - .5) * .14)); white = max(white, smoothstep(.62, .80, N.y + (nf.r - .5) * .5) * smoothstep(.30, .48, h) * .6);
+    C *= .92 + .22 * nz.g; bare = C; }`,
   frag: /* glsl */ `
-  { float open = max(inHole, crack * .85), g = uInner.y, breath = .92 + .08 * sin(uTime * .9 + vHi.y * .3); vec3 kl = max(mix(uKey, uAmb, shadeOf), vec3(.06));
-    float halo = rimH * .55 + smoothstep(.12, .0, abs(crack - .5)) * .10; vec3 warm = mix(vec3(1., .93, .74), vec3(1., .30, .08), uInner.z);
-    C = mix(C, warm * mix(2.6, 1., uBeam.y) / kl, clamp((open + halo * .5) * max(g, uInner.z) * breath, 0., 1.)); tone *= 1. - .9 * open * max(g, uInner.z);
-    C += warm * (.10 + .20 * nz.g) * max(g, uInner.z) * (1. - uBeam.y) * smoothstep(.2, .9, nf.r) / max(kl.b, .1) * .5; }`,
+  { float open = smoothstep(.10, -.08, seam), g = max(uInner.y, uInner.z), breath = .94 + .06 * sin(uTime * .9 + vHi.x * 3.); vec3 kl = max(mix(uKey, uAmb, max(shadeOf, 0.)), vec3(.06));
+    C = mix(bare * mix(1., .80, uBeam.y), vec3(.98, .99, 1.), white); tone = mix(max(tone, .50 + .20 * nz.r), tone * .55, white); line *= 1. - rimW;
+    C += bare * inside(seam, uInner.z) * exp(-max(seam, 0.) * 1.7) * g * (1. - uBeam.y) * 2.2 / kl * .5;
+    C = mix(C, inside(seam, uInner.z) * mix(2.3, 1., uBeam.y) * breath / kl, open * g); tone *= 1. - .92 * open * g; lampK *= 1. - open * g; }`,
+});
+
+// ───────────────────────────────────────── the mountain
+
+/** Its outline against the sky: metres from the middle, height. The sign 山, drawn by somebody who has looked at mountains for a long time. */
+const RIDGE: readonly V2[] = [[-46, -9], [-39, -2], [-34, 2.4], [-30, 6.8], [-27.4, 12.0], [-25.4, 17.2], [-24.0, 20.8], [-22.9, 20.0], [-21.2, 16.6], [-19.2, 13.8], [-17.2, 12.8], [-15.0, 14.6], [-12.6, 18.2], [-10.2, 22.6], [-8.0, 27.2], [-6.1, 31.2], [-4.6, 34.3], [-3.3, 36.6], [-2.2, 37.7], [-1.4, 38.3], [4.3, 38.3], [5.2, 37.7], [6.4, 36.4], [7.8, 33.6], [9.5, 29.7], [11.6, 24.9], [13.8, 20.3], [16.2, 16.6], [18.4, 15.0], [20.2, 16.4], [22.0, 20.2], [23.7, 24.6], [24.8, 26.6], [25.7, 26.0], [27.4, 22.0], [29.8, 15.6], [32.6, 9.6], [36.4, 4.6], [41, 0], [48, -9]];
+const along = (l: readonly V2[], x: number): number => { let i = 0; while (i + 2 < l.length && x > l[i + 1][0]) i++; const a = l[i], b = l[i + 1]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); };
+const outlineY = (x: number): number => { const y = along(RIDGE, x), calm = smoothstep(3.6, 6.0, Math.abs(x - 1.45)); return y + calm * (0.75 * noise2(x * 0.62, 3, 4) + 0.42 * noise2(x * 1.55, 8, 4) + 0.20 * noise2(x * 3.7, 1, 4)); };
+/** Where its foot stands (z), and how far back its edge against the sky lies: never in the way of what stands on the plateau. */
+const FOOT: readonly V2[] = [[-46, -16], [-13, -13], [-9.6, -7.6], [-6.6, -2.4], [-4.2, 0.6], [-1.6, 2.0], [4.4, 2.0], [6.4, 0.4], [8.8, -2.2], [12, -9], [15, -13], [48, -17]], BACK: readonly V2[] = [[-46, -21], [-14, -17], [-5.4, -5.0], [-2.4, 0.3], [-1.4, 0.72], [4.3, 0.72], [5.4, 0.2], [8.4, -4.0], [16, -15], [48, -22]];
+/** Ribs that run down from the summits: 1 = on a rib, 0 = in the gully beside it. */
+const rib = (x: number, y: number): number => { const sway = 1.7 * noise2(y * 0.10, 5, 2) + 0.7 * noise2(y * 0.27, 9, 2), q = Math.abs(noise2((x + sway) * 0.27, y * 0.045 + 3, 6)), q2 = Math.abs(noise2((x - sway) * 0.66, y * 0.10 + 7, 8)); return (1 - Math.min(1, q * 2.2)) * 0.72 + (1 - Math.min(1, q2 * 2.4)) * 0.28; };
+export function mountainGeometry(g: LGeo, ch: number): void {
+  const NU = 190, NV = 42, X = (u: number) => { const q = (u - 0.5) * 2; return 1.2 + 46 * (0.62 * q + 0.38 * q * Math.abs(q)); };
+  g.on(GROUP.cap, () => {
+    g.sheet(NU, NV, (u, v) => {
+      const x = X(u), top = outlineY(x), low = -9, k = 1 - (1 - v) ** 1.45, y = low + (top - low) * k, zf = along(FOOT, x), zb = along(BACK, x), on = Math.sin(Math.PI * clamp(k * 1.02, 0, 1)) ** 0.6;
+      return [HILL[0] + x, y, lerp(zf, zb, k * k) + (rib(x, y) - 0.5) * 3.4 * on + 0.5 * noise3(x * 0.8, y * 0.5, 2, 5) * on];
+    }, { color: '#3c5686', kind: 'rock', word: ch, line: 'bold' }).tint((x, y) => mix(mix('#4a6a76', '#3d5a92', smoothstep(2, 20, y)), '#6a7fb0', 0.35 * smoothstep(24, 40, y) + 0.12 * noise2(x * 0.4, y * 0.3, 3)));
+  });
+}
+/** Clouds in front of its feet, lit from inside like paper. They hide the plateau and leave only the tips of what is highest there. */
+export function cloudGeometry(g: LGeo): void {
+  const row = (x0: number, x1: number, z: number, y: number, amp: number, f: number, seed: number, n: number) => g.on(GROUP.cap, () => {
+    const crest = (x: number) => { const w = x * f + 2.2 * noise2(x * f * 0.31, seed, 3); return y + amp * (0.78 * Math.abs(Math.sin(w)) ** 0.8 + 0.42 * Math.abs(Math.sin(w * 2.3 + seed))) + 1.1 * amp * noise2(x * 0.07, seed + 4, 3); };
+    g.sheet(n, 4, (u, v) => { const x = x0 + (x1 - x0) * u, c = crest(x); return [HILL[0] + x, v > 0.99 ? c : c - (1 - v) * (v < 0.01 ? 26 : 5.5), z]; }, { color: '#aebfe0', kind: 'matte', word: 0, line: 'thin', id: g.newId() });
+  });
+  row(-66, -6, -12.4, 4.4, 2.0, 0.34, 2, 90); row(7, 68, -12.4, 5.0, 2.1, 0.31, 7, 90); row(-68, 68, 14.2, 1.9, 1.7, 0.27, 4, 160); row(-66, 66, 15.6, -3.2, 2.2, 0.21, 9, 130);
+}
+export const mountainMaterial = () => lampMaterial({
+  uniforms: M, head: 'uniform vec4 uHill; uniform vec4 uInner;', vhead: 'out vec4 vHi;', fhead: `in vec4 vHi; ${SEG} ${GLOW}`,
+  vert: `vHi = vec4(position - ${HILL_AT}, uHill.w);`,
+  surface: /* glsl */ `
+  float seam = 9., snowed = 0.; bool rock = kind == 16;
+  { vec3 sky = normalize(mix(vec3(-.60, .52, .60), vec3(.80, .40, .44), uBeam.y)); lampL = sky; lampS = 0.; lampK *= 1. - uInner.y; }
+  if (rock) {
+    vec2 p = vHi.xy + (nf.rg - .5) * 1.1 + (nz.rg - .5) * 1.9; vec4 cn = texture(uNoise, vHi.xy * vec2(.052, .021) + .4), c2 = texture(uNoise, vHi.xy * vec2(.15, .055) + .13);
+    if (uInner.y + uInner.z > 0.) { float d = 9.;
+      if (vHi.x < -16.8) { ${cracks(LEFT)} } else if (vHi.x > 17.2) { ${cracks(RIGHT)} } else if (vHi.y > 15.2) { ${cracks(HIGH)} } else { ${cracks(LOW)} }
+      seam = d; }
+    float h = vHi.y / ${PEAK.toFixed(1)}, side = dot(N, lampL);
+    snowed = smoothstep(.46, .58, h * .92 + (cn.r - .5) * .62 + (c2.g - .5) * .40 + .16 * side) * smoothstep(-.30, .20, side + (c2.r - .5) * .7);
+    C = mix(C, C * .74, smoothstep(.1, -.5, side) * .6); C = mix(C, vec3(.93, .96, 1.), snowed * .92); N.y = min(N.y, .45); }`,
+  frag: /* glsl */ `
+  { float g = max(uInner.y, uInner.z), dayK = uBeam.y; vec3 kl = max(mix(uKey, uAmb, max(shadeOf, 0.)), vec3(.06));
+    if (rock) {
+      float open = smoothstep(.07, -.07, seam), breath = .93 + .07 * sin(uTime * .8 + vHi.y * .35 + vHi.x * .2); vec3 li = inside(seam, uInner.z);
+      C += (C * .8 + .05) * li * (exp(-max(seam, 0.) * 1.0) * 1.9 + exp(-max(seam, 0.) * .30) * .55) * g * (1. - dayK) / kl * .55;
+      g *= 1. - .65 * dayK; C = mix(C, li * mix(2.5, 1., dayK) * breath / kl, open * g); tone *= 1. - .94 * open * g; line *= 1. - .6 * open * g;
+      float foot = smoothstep(9., -2., vHi.y + (nz.g - .5) * 6.); C = mix(C, mix(vec3(.50, .60, .82), vec3(1., .78, .66), dayK) / mix(1., 1.2, dayK), foot * .55); tone *= 1. - .5 * foot;
+    } else {
+      float up = vUv.y, crest = smoothstep(.55, 1., up), d = length((vHi.xy - vec2(1., 5.)) * vec2(.034, .075)); vec3 lo = mix(vec3(.34, .44, .70), vec3(.93, .70, .70), dayK), hi = mix(vec3(.74, .83, .98), vec3(1., .91, .82), dayK);
+      C = mix(lo, hi, crest * (.55 + .45 * nz.r)) / kl / mix(1.35, 1., dayK); C += vec3(1., .72, .36) * exp(-d * d) * g * (1. - dayK) * (.35 + 1.1 * crest) * (.7 + .5 * nz.g) / kl * .75; tone = .03 + .05 * (1. - crest); line *= .9; } }`,
 });
 
 /** The shoulder under the summit: rock, old snow, a pine that has held on for a long time, and the place where the last stone stands. */
-export function buildSummit(g: LGeo, n: Nature, ch: { stone: number; ground: number; tree: number }): void {
-  const y = LEDGE.y, r = rng(17), cx = (LEDGE.x0 + LEDGE.x1) / 2, cz = (LEDGE.z0 + LEDGE.z1) / 2, w = (LEDGE.x1 - LEDGE.x0) / 2 + 0.55, d = (LEDGE.z1 - LEDGE.z0) / 2 + 0.5;
+export function buildSummit(g: LGeo, ch: { stone: number; ground: number; tree: number }): void {
+  const y = LEDGE.y, r = rng(17), cx = (LEDGE.x0 + LEDGE.x1) / 2, cz = (LEDGE.z0 + LEDGE.z1) / 2, w = (LEDGE.x1 - LEDGE.x0) / 2 + 0.5, d = (LEDGE.z1 - LEDGE.z0) / 2 + 0.66, tx = STONES.T.at[0], tz = STONES.T.at[1];
+  const crag = (x: number, y0: number, z: number, s: number, h: number, seed: number, yaw = 0, sz = 0.85) => g.lathe([[s * 0.72, -h], [s * 0.96, -h * 0.55], [s, -h * 0.18], [s * 0.86, -h * 0.03], [s * 0.4, 0.02], [0, 0.04]], { sides: 8, color: mix('#5d6673', '#465062', r()), kind: 'rock', word: ch.stone, crease: 22 }).scale(1.1, 1, sz).noise(0.17 * s, 1.4 / s, seed).smooth(22).rotY(yaw).move(x, y0, z).shade(0.45, 1);
   g.on(GROUP.cap, () => {
-    // blocks of rock that carry the snow
-    for (let i = 0; i < 17; i++) { const a = -0.35 + (i / 16) * (Math.PI + 0.7), x = cx + Math.cos(a) * w * (0.98 + 0.08 * r()), z = cz + Math.sin(a) * d * (0.96 + 0.10 * r()), s = r.range(0.55, 0.95), h = r.range(1.6, 3.4); g.lathe([[s * 0.55, -h], [s * 0.95, -h * 0.55], [s, -0.35], [s * 0.86, -0.04], [0, 0.0]], { sides: 7, color: mix('#5d6673', '#3f4754', r()), kind: 'rock', word: ch.stone }).scale(1.1, 1, 0.85).noise(0.2, 1.3, i).smooth(24).rotY(r() * 3).move(x, y - 0.02 - 0.10 * r(), z).shade(0.5, 1); }
-    g.sheet(26, 14, (u, v) => { const x = (u - 0.5) * 2, z = (v - 0.5) * 2, q = Math.pow(Math.min(1, Math.pow(Math.abs(x), 4) + Math.pow(Math.abs(z), 4)), 0.25), e = smoothstep(0.80, 1, q), a = Math.atan2(z, x), wob = 1 + 0.07 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 11); return [cx + x * w * wob, y + 0.06 + 0.05 * noise2(x * 3 + 4, z * 2) - 0.42 * e * e + 0.03 * Math.sin(x * 7), cz + z * d * wob]; }, { color: '#f1f4f8', kind: 'snow', word: ch.ground, line: 'normal' }).flip();
-    // the tip: where the last stone grows out of the mountain
-    g.group(() => { for (const [dx, dz, s, h] of [[0, 0, 1.15, 1.15], [-0.95, 0.1, 0.8, 0.62], [0.85, -0.2, 0.75, 0.5], [0.2, 0.62, 0.7, 0.28], [-1.5, 0.4, 0.55, 0.34]] as const) g.lathe([[s, -0.8], [s * 0.98, h * 0.3], [s * 0.72, h * 0.8], [s * 0.4, h], [0, h]], { sides: 8, color: '#56606d', kind: 'rock', word: ch.stone }).noise(0.16, 1.5, dx * 9).smooth(24).move(HILL[0] + dx, y, HILL[1] - 0.75 + dz).shade(0.6, 1); }, { oneId: true });
+    // rocks that look out of the snow at both ends, each a little lower. In between the mountain itself is the edge
+    for (const [x, dy, z, s, h] of [[2.75, -0.30, 0.05, 0.62, 1.3], [2.35, -0.70, -0.8, 0.7, 1.5], [9.15, -0.34, -0.05, 0.66, 1.4], [9.55, -0.85, -1.2, 0.7, 1.6]] as const) crag(x, y + dy, z, s, h, x * 7, x);
+    g.sheet(30, 14, (u, v) => { const x = (u - 0.5) * 2, z = (v - 0.5) * 2, q = Math.pow(Math.min(1, Math.pow(Math.abs(x), 4) + Math.pow(Math.abs(z), 4)), 0.25), e = smoothstep(0.80, 1, q), a = Math.atan2(z, x), wob = 1 + 0.07 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 11); return [cx + x * w * wob, y + 0.06 + 0.05 * noise2(x * 3 + 4, z * 2) - 0.42 * e * e - 1.1 * smoothstep(0.93, 1, q) + 0.03 * Math.sin(x * 7), cz + z * d * wob]; }, { color: '#f1f4f8', kind: 'snow', word: ch.ground, line: 'normal' }).flip();
+    // the tip: the last stone grows out of the mountain
+    g.group(() => { for (const [dx, dz, s, h] of [[0, 0, 1.35, T_UP + 0.05], [-1.15, 0.05, 0.85, 0.70], [1.12, -0.1, 0.85, 0.62], [0.35, 0.72, 0.80, 0.34], [-1.85, 0.25, 0.55, 0.30], [1.75, 0.2, 0.5, 0.26]] as const) g.lathe([[s, -0.8], [s * 0.98, h * 0.35], [s * 0.80, h * 0.82], [s * 0.52, h], [0, h + 0.02]], { sides: 9, color: '#566070', kind: 'rock', word: ch.stone, crease: 22 }).noise(0.13, 1.6, dx * 9).smooth(22).move(tx + dx, y, tz + 0.1 + dz).shade(0.5, 1); }, { oneId: true });
+    pine(g, [LEDGE.x0 + 0.25, y - 0.05, -1.5], ch.tree, ch.ground);
+    // a cairn: everybody who ever came up has put one stone on it
+    let cy = y + 0.05; for (const [s, dx] of [[0.17, 0], [0.13, 0.02], [0.105, -0.02], [0.075, 0.015], [0.05, 0]] as const) { g.ico(s, 1, { color: mix('#8d9099', '#b9b4a6', r()), kind: 'stone', word: ch.stone }).noise(s * 0.2, 2 / s, s * 90).scale(1.15, 0.55, 1).move(8.55 + dx, cy + s * 0.5, -0.35); cy += s * 0.98; }
   });
-  void n; void fbm2; void curve; void clamp; void P; void ch.tree;
+}
+/** A small pine that the wind has bent out over the edge. Solid, so that it rides with the summit. */
+function pine(g: LGeo, at: V3, tree: number, ground: number): void {
+  g.group(() => {
+    const trunk = curve([[0, -0.25, 0], [-0.10, 0.35, 0.02], [0.08, 0.75, 0], [-0.22, 1.18, 0.04], [-0.62, 1.50, 0], [-1.05, 1.62, 0.02]], 18), limb = curve([[-0.02, 0.80, 0], [0.30, 1.05, 0.05], [0.52, 1.42, 0.02]], 8);
+    g.tube(trunk, (t) => 0.095 * (1 - 0.72 * t), { sides: 7, color: P.barkDeep, kind: 'wood', word: tree, line: 'normal' }); g.tube(limb, (t) => 0.045 * (1 - 0.6 * t), { sides: 6, color: P.barkDeep, kind: 'wood', word: tree }); g.tube(curve([[-0.18, 1.12, 0], [-0.52, 1.08, 0.12], [-0.86, 1.16, 0.10]], 8), (t) => 0.035 * (1 - 0.6 * t), { sides: 5, color: P.barkDeep, kind: 'wood', word: tree });
+    const pad = (x: number, y: number, z: number, w: number, i: number) => { g.sphere(1, { seg: 12, color: '#2f6a58', kind: 'foliage', word: tree, id: 4 }).scale(w, w * 0.30, w * 0.62).noise(w * 0.12, 3.2 / w, i).move(x, y, z).shade(0.35, 1); g.sphere(1, { seg: 11, color: '#f1f4f8', kind: 'snow', word: ground, id: 8 }).scale(w * 0.86, w * 0.17, w * 0.50).noise(w * 0.06, 3 / w, i + 4).move(x + 0.02, y + w * 0.20, z + 0.02); };
+    pad(-1.12, 1.74, 0.02, 0.46, 1); pad(-0.58, 1.72, -0.06, 0.40, 2); pad(-0.92, 1.24, 0.14, 0.30, 3); pad(0.56, 1.54, 0.02, 0.40, 4); pad(0.26, 1.18, 0.10, 0.24, 5);
+  }).scale(1.42).rotY(0.1).at(at);
 }
 /** The way on: flat stones that come up out of the clouds when both sentences are true. The last one carries a little post with an arrow of cloth. */
 export const PATH: readonly V3[] = [[10.15, LEDGE.y - 0.06, -0.85], [11.35, LEDGE.y - 0.12, -1.15], [12.6, LEDGE.y - 0.05, -0.75], [13.9, LEDGE.y + 0.02, -1.25], [15.2, LEDGE.y + 0.12, -0.9]];

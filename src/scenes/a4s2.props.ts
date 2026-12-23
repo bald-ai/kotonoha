@@ -1,6 +1,6 @@
 /**
  * IV-2, small things with a job: the price tag (one for the whole place, because there is one 高い), loose word tiles, the wind bell, the fish, the ducks,
- * three sparrows, snow crystals as big as umbrellas, a gust, and Nagi's boat far below.
+ * three sparrows, snow crystals as big as umbrellas, a gust, and her scarf as it is seen from very far.
  */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector4, type IUniform, type Vector3 } from 'three';
 import { fxMaterial, U } from '../core/materials';
@@ -71,15 +71,6 @@ export function sparrowsProp(): LGeo {
   }, { word: 63, line: 'thin' }); part.rotY(-Math.atan2(x, z) + Math.PI + a * 0.3).move(x, 0, z); }
   return g;
 }
-/** A boat with a haystack in it, seen from very far: Nagi, poling on dry sand. */
-export function boatProp(): LGeo {
-  const g = new LGeo(67);
-  g.group(() => {
-    g.plate([[-1.0, 0.18], [-0.7, 0], [0.75, 0], [1.15, 0.26], [0.95, 0.24], [0.6, 0.16], [-0.6, 0.16]], 0.5, { bevel: 0.05, color: P.woodDeep, kind: 'wood' }); g.cone(0.42, 0.62, { sides: 9, rings: 3, color: P.straw, kind: 'straw' }).noise(0.05, 5).move(-0.25, 0.14, 0); g.cone(0.30, 0.20, { sides: 9, color: '#caa45a', kind: 'straw' }).move(-0.25, 0.72, 0); g.rod([-0.05, 0.1, 0.1], [0.35, 1.9, 0.15], 0.025, { color: P.barkDeep });
-  }, { word: 63, line: 'normal' });
-  return g;
-}
-
 // ───────────────────────────────────────── snow crystals as big as umbrellas
 
 /** Drifting six-pointed crystals, drawn by the shader, each different. One draw call. Local metres; only shown while the world is big. */
@@ -162,3 +153,7 @@ export const dropMaterial = () => lampMaterial({
   surface: /* glsl */ `
   float fc; { vec3 V = normalize(uEye - W); fc = dot(normalize(vN), V); if (gl_FrontFacing ? fc > .46 + .05 * sin(uTime * 2. + W.y * 3.) : false) { vec3 H = normalize(V + normalize(vec3(-.6, .9, .5))); if (dot(normalize(vN), H) < .975) discard; C = vec3(1.4); } else C = gl_FrontFacing ? mix(C * .8, C * 1.4, smoothstep(.46, .0, fc)) : mix(vec3(.62, .78, .95), vec3(.80, .90, 1.), .5 + .5 * nz.r); ao = 1.; }`,
 });
+/** Her scarf as it is seen from very far: one red stroke on top of the mountain. Streams along +X, metres. */
+export function ribbonProp(): LGeo {
+  const g = new LGeo(70); g.sheet(26, 2, (u, v) => { const w = 0.85 * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.1))) * (1 - 0.35 * u); return [u * 5.4, 0.34 * Math.sin(u * 7.4 + 0.4) * u + 0.42 * u * (1 - u) + (v - 0.5) * w, 0.25 * Math.sin(u * 9) * u]; }, { double: true, color: INK.scarf, kind: 'paper', word: 63, line: 'thin' }); return g;
+}

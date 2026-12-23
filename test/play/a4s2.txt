@@ -1,6 +1,50 @@
-# IV-2 Careful What You Write. The mountain has many ways up; test/a4s2.test.mjs proves that none is a dead end.
-# The fox knows one of them: every hint until nothing is left, then on.
-fox
-use on
+# IV-2 · Careful What You Write, the way a player goes (docs/acts/act4.md §2.4). The mountain has many ways up; test/a4s2.test.mjs proves that none is a
+# dead end, and dry.mjs --help-only goes the way the fox knows.
+wait 14                    # P1: everything is much too big, and the small stone throws up both arms
+use stone:A
+slot 2                     # 石は 小さい: true with the word or without it, so the word costs nothing
+wait 3
+use stone:C1
+slot 2                     # a brook, still as wide as a street
+wait 2
+tile chiisai               # the other shore comes sailing in
+wait 4
+use stone:B                # P2: over the thread. 人は 小さい, and nobody else is here
+slot 2                     # she grows
+wait 18
+use stone:A                # P3: back over the thread, to the one who is waiting there
+tile ookii                 # his minute
+wait 36
+slot 2                     # enough. 中 was in his fist
+wait 8
+use stone:M                # P4 and P5: three humps, and a full moon on them
+slot 2                     # oh. It carries her
+wait 2
+tile takai                 # up
 wait 6
+slot 2                     # the moon came along: down again
+wait 4
+use stone:L
+slot 2                     # nobody says where the moon is, so it does not know either
+wait 2
+tile naka                  # it sinks into the hill
+wait 3
+use stone:M
+tile takai                 # the lantern mountain
+wait 9
+use stone:T                # P6: 山の 下に 日が ある. So that is why
+slot 2
+tile ue                    # the sunrise
+wait 14
+use stone:M                # P7: the valley is dry
+slot 2
+wait 3
+use stone:C2
+slot 2
+tile ookii                 # the river comes back
+wait 4
+use stone:M
+tile takai
+wait 14                    # both sentences are true, and the way on comes up out of the clouds
+use on
 expect left

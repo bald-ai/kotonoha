@@ -23,16 +23,20 @@ export const TILE: Readonly<Record<string, number>> = { A: 0, C1: 1, C2: 2, B: 3
 const D: Readonly<Record<StoneId, number>> = { A: 0.15, B: 0.15, C1: 0.13, C2: 0.13, L: 0.46, M: 0.42, W: 0.44, T: 0.44 };
 
 interface Cell { part: number; /** middle of the first and last sign */ y: number; n: number; tile: number; x: number }
+/** Long sentences stand in two columns, the first one on the right, as on every old stone: the word that begins the second one, and how far apart they are. */
+const SECOND = 4, COLUMN: Readonly<Partial<Record<Stone, readonly [number, number]>>> = { L: [0.40, -0.40], T: [0.52, -0.04] };
+/** The hour stands in a third column on the last stone. */
+const HOUR = { x: -0.56, c: 0.24 };
 /** Where every word stands on its stone, from top to bottom. The parts are the same in every state, only recesses change. */
 function layout(st: Stone, id: StoneId, s: State): { cells: Cell[]; top: number } {
-  const { h, c } = STONES[id], parts = line(s, st), cells: Cell[] = []; let y = 0;
+  const { h, c } = STONES[id], parts = line(s, st), cells: Cell[] = [], col = COLUMN[st]; let y = 0, total = 0;
   parts.forEach((p, i) => {
-    const slot = p.kind !== 'cut', n = p.shape === 'how' ? 3 : slot ? 1 : [...p.text].length;
-    if (i) y += slot || parts[i - 1].kind !== 'cut' ? 0.20 : 0; if (i && !slot && parts[i - 1].kind === 'cut') y += 0.10;
+    const slot = p.kind !== 'cut', n = p.shape === 'how' ? 3 : slot ? 1 : [...p.text].length, two = !!col && i >= SECOND; if (two && i === SECOND) y = 0;
+    else if (i) { if (slot || parts[i - 1].kind !== 'cut') y += 0.20; if (!slot && parts[i - 1].kind === 'cut') y += 0.10; }
     const tile = p.kind === 'slot' ? TILE[p.slot === 'C' ? id : p.slot!] : p.kind === 'roll' ? (i === 0 ? TILE.roll0 : TILE.roll1) : -1;
-    cells.push({ part: i, y: y + 0.5, n, tile, x: st === 'T' ? 0.19 : 0 }); y += n;
+    cells.push({ part: i, y: y + 0.5, n, tile, x: col ? col[two ? 1 : 0] : 0 }); y += n; total = Math.max(total, y);
   });
-  const total = y * c, top = h * 0.5 + total / 2 + h * (st === 'T' || st === 'L' ? 0.0 : 0.012);
+  const top = h * 0.5 + (total * c) / 2 + h * (col ? 0.03 : 0.015);
   for (const q of cells) q.y = top - q.y * c;
   return { cells, top };
 }
@@ -88,7 +92,7 @@ export class StoneSet {
       this.at.set(id, { cells, first, z, c }); this.clear.set(id, 1);
     }
     // the second line of the last stone: 今は 夜です。
-    for (const ch2 of '今は夜です') this.hour.push(this.glyphs.add(ch2, { position: [0, -90, 0], size: 0.15, style: 'paint', color: [GOLD[0], GOLD[1], GOLD[2]], opacity: 1 }));
+    for (const ch2 of '今は夜です') this.hour.push(this.glyphs.add(ch2, { position: [0, -90, 0], size: HOUR.c, style: 'paint', color: [GOLD[0], GOLD[1], GOLD[2]], opacity: 1 }));
     for (const x of '石人川水山木月日の上中下にがあるは小さい大きい低い高い今夜朝です') ink.atlas.slot(x);
   }
   /** Writes what the state says. Call it as often as you like, it only touches what changed. */
@@ -119,8 +123,8 @@ export class StoneSet {
         for (let i = 0; i < q.n; i++) { const y = q.y - pad - i * a.c, mid = q.y - ((q.n - 1) / 2) * a.c; this.glyphs.setOpacity(a.first[k] + i, i < n && out < 0.98 ? vis : 0); this.glyphs.place(a.first[k] + i, [at[0] + q.x + dx + sh[g], (out > 0 ? mid + (y - mid) * (1 - out) : y) + dy + sh[g + 1], a.z + dz + sh[g + 2] + (q.tile < 0 ? 0 : a.c * 0.05)], undefined, Math.max(0.001, c * 0.94)); }
       });
     }
-    const t = this.at.get('T')!, y0 = t.cells[0].y - 0.12, g = GROUP.T * 4, v = this.clear.get('T')!;
-    this.hour.forEach((i, k) => { this.glyphs.place(i, [STONES.T.at[0] - 0.24 + sh[g], y0 - k * 0.165 - (k > 1 ? 0.05 : 0) - (k === 2 ? 0.10 * (1 - this.hourK) : 0) + sh[g + 1], t.z + sh[g + 2]], undefined, k === 2 ? 0.155 * (0.6 + 0.4 * this.hourK) : 0.155); this.glyphs.setOpacity(i, k === 2 ? v * this.hourK : v); });
+    const t = this.at.get('T')!, y0 = t.cells[0].y + 0.02, g = GROUP.T * 4, v = this.clear.get('T')!, c = HOUR.c;
+    this.hour.forEach((i, k) => { this.glyphs.place(i, [STONES.T.at[0] + HOUR.x + sh[g], y0 - k * c * 1.06 - (k > 1 ? 0.06 : 0) - (k === 2 ? 0.10 * (1 - this.hourK) : 0) + sh[g + 1], t.z + sh[g + 2]], undefined, k === 2 ? c * (0.6 + 0.4 * this.hourK) : c); this.glyphs.setOpacity(i, k === 2 ? v * this.hourK : v); });
   }
   /** Tiles sit where the state says, at once. */
   sync(s: State): void { for (const slot of ['A', 'B', 'C', 'W', 'M', 'N', 'L', 'T'] as const) for (const t of this.tilesOf(slot)) this.setTile(t, 0, 0, 0, s[slot] ? 0 : 1); this.moved(); }
@@ -137,8 +141,8 @@ export class StoneSet {
   }
   /** The two round stones roll round each other and change places. */
   async roll(swap: () => void): Promise<void> {
-    const a = this.at.get('T')!, d = a.cells[0].y - a.cells[4].y, c = a.c;
-    await this.ctx.tween(0.7, (k) => { const an = k * Math.PI, dy = (1 - Math.cos(an)) * d * 0.5, dx = Math.sin(an) * c * 2.1; this.setTile('roll0', dx, -dy, c * 0.2, 0); this.setTile('roll1', -dx, dy, c * 0.35, 0); this.moved(); }, ease.inOut);
+    const a = this.at.get('T')!, p = a.cells[0], q = a.cells[SECOND], c = a.c, rx = (p.x - q.x) / 2, ry = (p.y - q.y) / 2;
+    await this.ctx.tween(0.8, (k) => { const an = k * Math.PI, cs = Math.cos(an), sn = Math.sin(an), dx = rx * cs - ry * sn - rx, dy = rx * sn + ry * cs - ry; this.setTile('roll0', dx, dy * 0.72, c * 0.2, 0); this.setTile('roll1', -dx, -dy * 0.72, c * 0.35, 0); this.moved(); }, ease.inOut);
     swap(); this.setTile('roll0', 0, 0, 0, 0); this.setTile('roll1', 0, 0, 0, 0); this.seen = '';
   }
 }

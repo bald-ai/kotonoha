@@ -42,6 +42,11 @@ export const L = {
   uCast: { value: new Float32Array(CASTS * 8) },
   uCasts: { value: 0 },
   uShift: { value: new Float32Array(8 * 4) },
+  /** The haze round somebody very small: x how much of it, y and z where it begins and where nothing is left (metres behind the look plane), w: how much of the lamp's warmth is left */
+  uHaze: { value: new Vector4(0, 10, 40, 1) },
+  uHazeC: { value: new Vector4(1, 1, 1, 1) },
+  /** The foot of the hill: middle x, z, one over its half widths. The snow draws no line there. */
+  uHillE: { value: new Vector4(0, 0, 1, 1) },
   /** Every loose word: shifted by xyz (local metres), w: 0 = it sits in its recess, 1 = it is out */
   uTile: { value: new Float32Array(TILES * 4) },
 } satisfies Record<string, IUniform>;
@@ -56,7 +61,7 @@ const VERT = /* glsl */ `
     vec4 sf = uShift[grp]; wp += mm * sf.xyz; }
 `;
 const FHEAD = /* glsl */ `
-uniform vec4 uMoon; uniform vec4 uGlow; uniform vec4 uBeam; uniform vec4 uCast[${CASTS * 2}]; uniform int uCasts;
+uniform vec4 uMoon; uniform vec4 uGlow; uniform vec4 uBeam; uniform vec4 uHaze; uniform vec4 uHazeC; uniform vec4 uHillE; uniform vec4 uCast[${CASTS * 2}]; uniform int uCasts;
 vec3 lampL = vec3(0., 1., 0.); float lampS = 0., lampK = 0., lampD = 1.;
 float castAt(vec3 W) {
   vec2 M = uMoon.xz, d = W.xz - M; float D = length(d), s = 0.; if (D < .001) return 0.; vec2 r = d / D;
@@ -77,7 +82,10 @@ const SURFACE = /* glsl */ `
     lampL *= 1. - lampS * .97; }
 `;
 const FRAG = /* glsl */ `
-  { float up = max(dot(N, normalize(uMoon.xyz - W)), 0.), k = lampK * (1. - lampS) * (.26 + .74 * up); C *= 1. + uGlow.rgb * k * (1. - uBeam.y); if (kind == 4) C = min(C * (1. + 1.5 * uNight.x), vec3(3.2, 2.7, 1.9)); }
+  { C *= mix(vec3(1.), vec3(.61, .70, .82), uNight.x);                             // the mood's moonlight is made for her and the fox: they have to be found. The land lies deeper in the night
+    if (kind == 9) line *= smoothstep(1.0, 1.16, length((W.xz - uHillE.xy) * uHillE.zw));
+    float up = max(dot(N, normalize(uMoon.xyz - W)), 0.), k = lampK * (1. - lampS) * (.26 + .74 * up) * uHaze.w; C *= 1. + uGlow.rgb * k * (1. - uBeam.y); if (kind == 4) { C = min(C * (1. + 1.5 * uNight.x), vec3(3.2, 2.7, 1.9)); tone *= .35; }
+    if (uHaze.x > 0.) { float hz = uHaze.x * smoothstep(uHaze.y, uHaze.z, dep - uLook + (nz.r - .5) * 9.); tone *= 1. - hz; line *= 1. - hz; C = mix(C, uHazeC.rgb / max(mix(uKey, uAmb, max(shadeOf, 0.)), vec3(.05)), hz); } }
 `;
 export interface LampOptions { head?: string; vhead?: string; fhead?: string; vert?: string; surface?: string; frag?: string; uniforms?: Record<string, IUniform>; double?: boolean }
 const once = (src: string, mark: string, text: string): string => { if (!src.includes(mark)) throw new Error(`a4s2: ${mark} is gone from core/look.ts`); return src.replace(mark, () => text); };
@@ -103,7 +111,7 @@ export class Lamp {
   s = 1; ox = 0; oz = 0;
   readonly shift = L.uShift.value;
   private readonly riders: Mesh[] = [];
-  constructor() { L.uTile.value.fill(0); L.uShift.value.fill(0); L.uBeam.value.set(0, 0, 0, 1); L.uCasts.value = 0; }
+  constructor() { L.uTile.value.fill(0); L.uShift.value.fill(0); L.uBeam.value.set(0, 0, 0, 1); L.uHaze.value.set(0, 10, 40, 1); L.uCasts.value = 0; }
   add(c: Caster): Caster { if (this.casts.length >= CASTS) throw new Error('a4s2: too many shadows'); this.casts.push(c); return c; }
   /** Meshes made with ctx.add that must follow the size of the world. */
   ride<M extends Mesh>(m: M): M { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = true; m.frustumCulled = false; this.riders.push(m); return m; }

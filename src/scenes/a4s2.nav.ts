@@ -22,9 +22,9 @@ export class Ways {
     // ── normal size
     const shore = (k: 1 | -1, a: number, b: number, n: number) => range(a, b, n).map((z): V2 => [riverX(z) + k * EDGE, z]);
     put('west', nav.area([[-15, -6.6], ...shore(-1, -6.6, 8.6, 38), [-15, 8.6]], ground));
-    put('east', nav.area([...shore(1, 8.6, -9.6, 44), [-1, -10.4], [6, -10], [12, -10.6], [16, -8], [17.4, -3], [16.4, 0.6], [12.5, 0.75], [9, 1.3], [7.55, 2.4], [7.3, 4.4], [7.7, 6.1], [9.4, 7.2], [13, 7.6], [15.6, 7.6], [14.6, 9], [8, 9.6], [-1, 9.2]], ground));
+    put('east', nav.area([...shore(1, 8.6, -9.6, 44), [-1, -10.4], [6, -10], [12, -10.0], [16, -7.6], [20.4, -4.2], [21.6, 0.3], [17.0, 0.4], [13.8, 1.0], [12.3, 2.5], [12.0, 4.4], [12.4, 6.0], [14.2, 7.1], [18, 7.4], [20.4, 7.4], [19.0, 9.2], [9, 9.6], [-1, 9.2]], ground));
     const both = (p: V2, r: number, y?: readonly [number, number]) => nav.block({ x: p[0], z: p[1], r }, y ? { y } : {});
-    put('normal', both(STONES.A.at, 0.12), both(STONES.C1.at, 0.08), both(STONES.C2.at, 0.08), both(STONES.B.at, 0.12), both(STONES.L.at, 0.42), both(STONES.W.at, 0.42), both([NEEDLE[0], NEEDLE[2]], 1.25), both([FIR[0], FIR[2]], 0.8), both(BELL, 0.12), both([-13.2, -4.6], 0.5), both([-6.9, 6.4], 0.3), both([-14.4, 7.8], 0.9), both([-6.6, 8.9], 0.8), both([-0.6, -11.6], 0.5), both([3.4, 9.2], 0.9));
+    put('normal', both(STONES.A.at, 0.15), both(STONES.C1.at, 0.10), both(STONES.C2.at, 0.10), both(STONES.B.at, 0.15), nav.block([[STONES.L.at[0] - 1.05, STONES.L.at[1] - 0.45], [STONES.L.at[0] + 1.05, STONES.L.at[1] - 0.45], [STONES.L.at[0] + 1.05, STONES.L.at[1] + 0.45], [STONES.L.at[0] - 1.05, STONES.L.at[1] + 0.45]]), both(STONES.W.at, 0.45), both([NEEDLE[0], NEEDLE[2]], 1.5), both([FIR[0], FIR[2]], 0.8), both(BELL, 0.12), both([-15.4, 6.4], 0.9), both([6.2, 8.4], 0.9), both([14.2, 0.6], 0.6));
     put('M', both(STONES.M.at, 0.42)); put('normal', nav.block(ellipse(TARN.at, TARN.rx, TARN.rz)));
     // ── the hill, once for every height it can have
     for (const [k, w] of [['low', '低'], ['mid', ''], ['big', '大']] as const) { const m = MOUNT[w], el = ellipse(HILL, m.rx * 0.985, m.rz * 0.985, 36); const on = { ...m, k: 0 }; put(`hill:${k}`, nav.area(ellipse(HILL, m.rx + 0.5, m.rz + 0.5, 40), (x, z) => Math.max(0.021, hillY(x, z, on))), nav.block(el, { y: [-2, 0.02] })); }
@@ -36,8 +36,8 @@ export class Ways {
     put('bigWest', nav.area(big(bank(-1, -12.75, BED / 2 + 0.015)), 0)); put('bigEast', nav.area(big(bank(1, -6.75, BED / 2 + 0.015)), 0));
     put('bigBed', nav.area(big([...range(0.95, 4.2, 6).map((z): V2 => [riverX(z) - BED / 2 - 0.03, z]), ...range(4.2, 0.95, 6).map((z): V2 => [riverX(z) - 0.10, z])]), -0.26), nav.area(big([...range(0.95, 4.2, 6).map((z): V2 => [riverX(z) + 0.10, z]), ...range(4.2, 0.95, 6).map((z): V2 => [riverX(z) + BED / 2 + 0.03, z])]), -0.26));
     const fat = (p: V2, r: number) => nav.block({ x: wx(p[0], S_TINY), z: wz(p[1], S_TINY), r });
-    put('big', fat(STONES.A.at, 1.75), fat(STONES.C1.at, 1.35), fat(STONES.C2.at, 1.35), fat(STONES.B.at, 1.75), fat([-11.62, 1.45], 1.7), fat([-12.45, 1.9], 2.0), fat([-10.35, 1.75], 1.2), fat([-8.2, 1.5], 1.3), fat([-7.3, 1.55], 2.0));
-    put('bigWestOnly', fat([FOX[0], FOX[1]], 3.6)); put('bigEastOnly', fat(FOX_EAST, 3.0));
+    put('big', fat(STONES.A.at, 2.2), fat(STONES.C1.at, 1.8), fat(STONES.C2.at, 1.8), fat(STONES.B.at, 2.2), fat([-11.95, 1.40], 1.9), fat([-10.30, 1.55], 1.4), fat([-8.35, 1.42], 1.4), fat([-7.15, 1.40], 2.0), fat([-6.75, 3.55], 1.2));
+    put('bigWestOnly', fat([FOX[0], FOX[1]], 3.4)); put('bigEastOnly', fat(FOX_EAST, 3.2));
     KID.forEach((p, i) => { put(`kid${i}`, both(p, 0.16)); put(`bigKid${i}`, fat(p, 1.9)); }); put('seat', both(SEAT, 3.0));
     // ── the tray garden
     put('tray', nav.area(little([[-8.4, 1.2], [1.5, 2.6], [3, 8], [-8.4, 8]]), 0));

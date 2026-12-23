@@ -17,15 +17,48 @@ export const SKY = {
   uSunP: { value: new Vector4(0.9, 0.3, 0.06, 0) },
   /** the three countries wake up: forest, river, lanterns; w: the whole sky is one red disc */
   uTri: { value: new Vector4(0, 0, 0, 0) },
+  /** the river country: how much water is in the river, how far the boat has come */
+  uVale: { value: new Vector4(0, 0, 0, 0) },
+  /** light from inside the mountain on the clouds: x, y on the sheet, strength, red (volcano) */
+  uLit: { value: new Vector4(0, 0, 0, 0) },
 } satisfies Record<string, IUniform>;
 
 const VERT = GLOBALS + /* glsl */ `in vec3 position; out vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, .99999, 1.); }`;
 const FRAG = GLOBALS + `uniform vec4 uRev[64]; uniform vec4 uRevX[32];` + PIGMENT + /* glsl */ `
-in vec2 vUv; uniform vec4 uHour; uniform vec4 uSunP; uniform vec4 uTri; uniform vec4 uPan; uniform float uAspect; uniform vec4 uMoon;
+in vec2 vUv; uniform vec4 uHour; uniform vec4 uSunP; uniform vec4 uTri; uniform vec4 uVale; uniform vec4 uLit; uniform vec4 uPan; uniform float uAspect; uniform vec4 uMoon; uniform vec4 uHaze; uniform vec4 uHazeC;
 float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec4 nz, n2, pp;
 float crest(float x, float y0, float f, float s) { float n = texture(uNoise, vec2(x * .31 + s, s * .71)).r - .5, a = abs(sin(x * f + n * 5. + s * 9.)), b = abs(sin(x * f * 2.3 + n * 7. + s * 4.)); return y0 + a * .015 + b * .006 + n * .085; }
 void put(inout vec4 S, vec3 c, float t, float k) { S = mix(S, vec4(c, t), k); }
+// ── what lies under the clouds: small prints in windows of cloud, as on old screens. q = -1..1 inside the window
+vec3 forest(vec2 q) {
+  vec3 c = mix(vec3(1., .86, .68), vec3(.98, .72, .56), q.y * .5 + .5);
+  for (int j = 0; j < 5; j++) { float f = float(j), x = q.x * (5.6 - f * .75) + f * 1.7, i = floor(x), u = x - i - .5, h = fract(sin(i * 41.3 + f * 17.) * 437.5), d = .60 - f * .34 + (.27 + .13 * h) * sqrt(max(0., 1. - u * u * 3.4)) - q.y; if (d <= 0.) continue;
+    vec3 t = h < .15 ? vec3(.22, .47, .40) : mix(vec3(.78, .25, .14), vec3(.97, .67, .29), fract(h * 7.3)); t *= mix(.70, 1.10, smoothstep(.34, .0, d)); c = mix(t, vec3(1., .84, .68), .50 - f * .12); c = mix(c, vec3(.30, .11, .12), smoothstep(.045, .012, d) * (.25 + .1 * f));
+    if (j == 2) { vec2 g = q - vec2(.16, -.18); float a = min(max(abs(abs(g.x) - .17) - .026, abs(g.y - .14) - .22), min(max(abs(g.x) - .29, abs(g.y - .37) - .030), max(abs(g.x) - .22, abs(g.y - .24) - .022))); c = mix(c, vec3(.83, .24, .12), smoothstep(.015, -.01, a)); } }
+  return c;
+}
+vec3 vale(vec2 q) {
+  float cx = .40 * sin(q.y * 2.9 + .5) - .06, w = mix(.40, .07, smoothstep(-1., .85, q.y)), d = abs(q.x - cx) - w, n = nz.g - .5; vec3 c = mix(vec3(.50, .70, .50), vec3(.90, .88, .64), smoothstep(-.7, .9, q.y + n * .7));
+  for (int j = 0; j < 3; j++) { float f = float(j), x = q.x * 3.1 + f * 1.37, i = floor(x), u = x - i - .5, h = fract(sin(i * 23.7 + f * 9.) * 437.5), y0 = .40 - f * .52, t = y0 + .24 * sqrt(max(0., 1. - u * u * 5.)) - q.y; if (t > 0. && t < .34 && abs(((i + .5 - f * 1.37) / 3.1) - (.40 * sin(y0 * 2.9 + .5) - .06)) > w + .22 && h > .28) { c = mix(vec3(.36, .57, .38), vec3(.68, .78, .44), smoothstep(.30, .0, t)); c = mix(c, vec3(.16, .26, .22), smoothstep(.04, .01, t) * .4); } }
+  vec3 dry = mix(vec3(.96, .89, .74), vec3(.88, .77, .60), smoothstep(.35, .65, nz.r)), wet = mix(vec3(.30, .55, .78), vec3(.98, .97, .88), smoothstep(.72, .90, sin(q.y * 34. + n * 9. - uTime * 1.1) * .5 + .5 + n * .5));
+  c = mix(c, mix(dry, wet, smoothstep(uVale.x * 2.6 - 1.4 + .2, uVale.x * 2.6 - 1.4 - .2, -q.y)), smoothstep(.03, -.02, d)); c = mix(c, vec3(.22, .24, .30), smoothstep(.035, .008, abs(d)) * .45);
+  float by = mix(-.42, .10, uVale.y), bx = .40 * sin(by * 2.9 + .5) - .06, k = 1. - .35 * (by + .42); vec2 b = (q - vec2(bx, by + .02 * uVale.x * sin(uTime * 1.6))) / k; b = mat2(cos(.10), -sin(.10), sin(.10), cos(.10)) * b;      // somebody small under a lot of straw, poling
+  float hull = max(abs(b.x) - .26 + max(0., -b.y) * 1.2, abs(b.y) - .055), hay = max(abs(b.x + .03) - .15 + (b.y - .05) * .62, abs(b.y - .17) - .13), pole = max(abs(b.x - .15 + (b.y - .1) * .22) - .010, abs(b.y - .16) - .27);
+  c = mix(c, vec3(.28, .18, .15), smoothstep(.02, -.01, min(hull, pole))); c = mix(c, vec3(.88, .69, .36), smoothstep(.02, -.01, hay)); return c;
+}
+vec3 town(vec2 q) {
+  vec3 c = mix(vec3(.66, .57, .78), vec3(1., .82, .76), q.y * .5 + .5);
+  for (int j = 0; j < 4; j++) { float f = float(j), x = q.x * (3.5 - f * .42) + f * .63 + .2, i = floor(x), u = x - i - .5, h = fract(sin(i * 31.7 + f * 13.) * 437.5), wd = .34 + .10 * h, roof = .30 - f * .40 + .22 * h, au = abs(u); if (au > wd + .06) continue;      // houses with snow on their roofs and a lamp in every window
+    float slope = .26 + .12 * h, eave = roof + max(0., wd + .06 - au) * slope / (wd + .06), d = eave - q.y; if (d <= 0.) continue; float wall = roof - q.y;
+    if (wall < .0) c = mix(vec3(.96, .95, 1.), vec3(.56, .58, .78), smoothstep(.06, .13, d)); else if (au < wd) { c = mix(vec3(.38, .31, .46), vec3(.56, .42, .46), h);
+      vec2 g = vec2(au - wd * .48, wall - .15); float pane = max(abs(g.x) - .085, abs(g.y) - .080), lit = step(.12, fract(h * 11.3 + i * .37)); c += vec3(.42, .24, .07) * exp(-max(pane, 0.) * 8.) * lit; c = mix(c, mix(vec3(1., .78, .36), vec3(1., .92, .66), .5 + .5 * sin(uTime * 2. + h * 40.)), smoothstep(.02, -.01, pane) * lit); }
+    c = mix(c, vec3(.17, .13, .22), smoothstep(.045, .012, d) * .55);
+    if (j == 1) { vec2 t = q - vec2(.04, -.16); float tr = max(abs(t.x) - (.66 - t.y) * .32 * (.78 + .22 * fract(t.y * 4.5)), max(-t.y, t.y - .66)); if (tr < 0.) { c = mix(vec3(.12, .33, .29), vec3(.26, .52, .42), smoothstep(-.14, .0, tr)); vec2 l = t * 9., li = floor(l); float lh = fract(sin(dot(li, vec2(12.9, 78.2))) * 437.5); c = mix(c, vec3(1., .85, .45), smoothstep(.32, .14, length(fract(l) - .5)) * step(.50, lh)); } c = mix(c, vec3(1., .92, .55), smoothstep(.10, .04, length(t - vec2(0., .70)))); } }
+  return c;
+}
+// a hole in the clouds: their edge bulges into it. x = where we are (below 1 = inside)
+float hole(vec2 p, vec2 c, vec2 r, float k, out vec2 q) { q = (p - c) / r; float a = atan(q.y, q.x); return length(q) / max(k * (1. - .13 * abs(sin(a * 3.5 + c.x * 7.)) - .05 * abs(sin(a * 8. + c.y * 9.)) + (nz.g - .5) * .06), .001); }
 void main() {
   vec2 p = vec2(vUv.x * uAspect, vUv.y), a = p + uPan.xy * .10; float hz = uHour.w, day = clamp(uHour.x, 0., 1.), px = 1. / 900.;
   nz = texture(uNoise, a * vec2(.45, .9) + .13); n2 = texture(uNoise, a * vec2(.23, 1.3) + vec2(uTime * .0016, .4)); pp = texture(uPaperT, a * vec2(.55, 1.6));
@@ -42,7 +75,8 @@ void main() {
   // one enormous disc
   if (uTri.w > 0.) { float d = length(p - vec2(uAspect * .5, .47)) + (nz.g - .5) * .012, R = .44 * uTri.w; put(S, mix(vec3(.93, .30, .14), vec3(.80, .16, .09), smoothstep(.35, -.4, p.y - .47)), .04, smoothstep(R + .003, R - .003, d)); }
   // the sun
-  if (uSunP.w > 0.) { vec2 s = p - uSunP.xy; float w = (nz.g - .5) * .03, d = length(s) / uSunP.z; S.rgb = mix(S.rgb, vec3(1., .82, .50), .75 * uSunP.w * exp(-max(d - 1., 0.) * .95)); float o = smoothstep(1.006, .990, d + w) * step(.001, uSunP.w); S.rgb = mix(S.rgb, mix(vec3(.90, .27, .12), vec3(.98, .52, .20), smoothstep(-.9, .7, s.y / uSunP.z + (nz.r - .5) * .8)), o); S.a = mix(S.a, .02, o); }
+  if (uSunP.w > 0.) { vec2 s = p - uSunP.xy; float w = (nz.g - .5) * .03, d = length(s) / uSunP.z; S.rgb = mix(S.rgb, vec3(1., .82, .50), .75 * uSunP.w * exp(-max(d - 1., 0.) * .95)); float o = smoothstep(1.006, .990, d + w) * step(.001, uSunP.w); S.rgb = mix(S.rgb, mix(vec3(.90, .27, .12), vec3(.98, .52, .20), smoothstep(-.9, .7, s.y / uSunP.z + (nz.r - .5) * .8)), o); S.a = mix(S.a, .02, o); S.rgb = mix(S.rgb, vec3(1., .93, .78), smoothstep(.045, .02, abs(d + w * .5 - 1.045)) * step(.001, uSunP.w) * .85);
+    for (int i = 0; i < 2; i++) { vec2 b = p - uSunP.xy - (i == 0 ? vec2(uSunP.z * .75, -uSunP.z * .22) : vec2(-uSunP.z * .85, -uSunP.z * .56)); b.x -= clamp(b.x, -uSunP.z * (i == 0 ? .95 : .70), uSunP.z * (i == 0 ? .95 : .70)); float bd = length(b) - uSunP.z * .055 + (nz.g - .5) * .004; S.rgb = mix(S.rgb, vec3(1., .90, .78), smoothstep(.0015, -.0015, bd) * uSunP.w * .94); S.a += smoothstep(.0035, .0008, abs(bd)) * .22 * uSunP.w; } }
   float dk = 1. - day;
   // far peaks standing in the cloud
   for (int i = 0; i < 5; i++) {
@@ -56,9 +90,16 @@ void main() {
     float f = float(i), step_ = mix(.034, .052, uHour.y), y0 = hz - .012 - f * step_ * (1. + f * .13), h = crest(a.x * (1. - f * .05) + uTime * .0013 * (1. + f), y0, 17. - f * 2.1, f * 2.7 + .4), d = h - p.y, in_ = smoothstep(0., .0024, d); if (in_ <= 0.) continue;
     float lit = exp(-max(d, 0.) * 26.), g = clamp(d * 9. + (nz.g - .5) * .5, 0., 1.);
     vec3 top = mix(vec3(.66, .76, .93), vec3(1., .90, .80), day), low = mix(vec3(.22, .31, .56), vec3(.93, .69, .70), day); if (day > 0.) { float w = exp(-abs(p.x - uSunP.x) * 1.7); top = mix(top, vec3(1., .86, .56), w * day * .8); low = mix(low, vec3(.98, .66, .44), w * day * .6); }
-    vec3 c = mix(low, top, lit * (.45 + .55 * nz.r) + .10 * (1. - g)) * (1. - .34 * uHour.z * dk);
+    vec3 c = mix(low, top, lit * (.45 + .55 * nz.r) + .10 * (1. - g)) * (1. - .34 * uHour.z * dk); if (uLit.z > .01) { vec2 w = (p - uLit.xy) * vec2(1., 1.25); c += mix(vec3(1., .66, .30), vec3(1., .22, .06), uLit.w) * uLit.z * dk * exp(-dot(w, w) * 5.) * (.22 + .95 * lit) * (.6 + .8 * nz.g); }
     put(S, c, .02 + .05 * g, in_); S.a += smoothstep(.0042, .0008, abs(d - .001)) * (.32 + .20 * n2.g);
   }
+  // the clouds open in three places
+  for (int i = 0; i < 3; i++) {
+    float k = i == 0 ? uTri.x : i == 1 ? uTri.y : uTri.z; if (k < .01 || uHour.y < .5) continue; vec2 c = (i == 0 ? vec2(.215, .335) : i == 1 ? vec2(uAspect - .215, .345) : vec2(.205, .125)) - uPan.xy * .10, r = i == 1 ? vec2(.200, .125) : vec2(.185, .108); if (abs(p.x - c.x) > r.x * 1.25 || abs(p.y - c.y) > r.y * 1.25) continue;
+    vec2 q; float e = hole(p, c, r, k, q); if (e < 1.) { vec3 v = i == 0 ? forest(q) : i == 1 ? vale(q) : town(q); S = vec4(mix(v, vec3(1., .88, .74), smoothstep(.62, 1., e) * .55 + .12 * (1. - k)), .03 + .05 * nz.r); }
+    S.rgb = mix(S.rgb, vec3(1., .95, .82), smoothstep(1.16, 1.02, e) * step(1., e) * .75); S.a += smoothstep(.030, .006, abs(e - 1.)) * .42;
+  }
+  S.rgb = mix(S.rgb, uHazeC.rgb, uHaze.x); S.a *= 1. - uHaze.x;
   vec4 rv = uRev[0]; float st = uRevX[0].x; vec3 far = uEye + uFwd * (uLook + 22.);
   vec3 col = mix(vec3(1.), S.rgb, abs(st));
   if (uNight.x > 0.) col += max(vec3(0.), vec3(0.));
@@ -67,11 +108,13 @@ void main() {
 
 export function buildSky(ctx: SceneCtx): Mesh {
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); g.setIndex(new BufferAttribute(new Uint16Array([0, 1, 2]), 1)); g.boundingSphere = new Sphere(new Vector3(0, 0, -1e5), 1);
-  const m = ctx.own(new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, ...SKY, uMoon: L.uMoon }, blending: NoBlending, depthTest: true, depthWrite: true }));
+  const m = ctx.own(new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, ...SKY, uMoon: L.uMoon, uHaze: L.uHaze, uHazeC: L.uHazeC }, blending: NoBlending, depthTest: true, depthWrite: true }));
   const mesh = new Mesh(g, m); mesh.frustumCulled = false; ctx.mesh(mesh, 'world');
   return mesh;
 }
 /** Where the horizon lies on the sheet for this camera: not where geometry puts it (it would be above the picture) but where a printmaker would. */
+/** Where a point of the world is on the sheet: heights of the picture from the lower left. */
+export function onSheet(cam: CameraRig, x: number, y: number, z: number, out: Vector4): void { const c = cam.cam, dx = x - c.position.x, dy = y - c.position.y, dz = z - c.position.z, f = cam.fwd, d = Math.max(1, dx * f.x + dy * f.y + dz * f.z), k = 0.5 / (d * Math.tan((c.fov * Math.PI) / 360)), r = cam.right, u = cam.up; out.x = c.aspect * 0.5 + (dx * r.x + dy * r.y + dz * r.z) * k; out.y = 0.5 + (dx * u.x + dy * u.y + dz * u.z) * k; }
 export const horizonOf = (cam: CameraRig): number => { const f = cam.fwd, pitch = Math.asin(Math.max(-1, Math.min(1, -f.y))), t = Math.tan((cam.cam.fov * Math.PI) / 360); return 0.5 + 0.17 * (Math.tan(pitch) / t / 2) + 0.02; };
 
 // ───────────────────────────────────────── the moon as a thing

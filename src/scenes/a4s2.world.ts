@@ -11,7 +11,7 @@ import { clamp, lerp, smoothstep } from '../kit/geo';
 import { GROUP, L, type Lamp, type Caster } from './a4s2.light';
 import { sizeOf, small, type State } from './a4s2.model';
 import { hillY, M } from './a4s2.mount';
-import { BELL, FIR, HILL, LEDGE, MOON_R, MOUNT, PEAK, PIVOT, S_GIANT, S_TINY, STONES, TARN, WIDTH } from './a4s2.plan';
+import { BELL, FIR, HILL, LEDGE, M_TOP, MOON_R, MOUNT, PIVOT, S_GIANT, S_TINY, STONES, T_UP, TARN, WIDTH } from './a4s2.plan';
 import { HALO, MOONK, SKY } from './a4s2.sky';
 import { W } from './a4s2.water';
 
@@ -29,7 +29,7 @@ export class Glide {
 }
 export interface Hill { rx: number; h: number; rz: number; k: number }
 
-const v = new Vector3();
+const v = new Vector3(), HAZE_RGB = { r: 1, g: 1, b: 1, setRGB(r: number, g: number, b: number) { this.r = r; this.g = g; this.b = b; return this; } };
 export class World {
   /** log10 of the size of the world: 1 = she is tiny, 0 = as usual, -0.9 = she is a giant */
   readonly size = new Glide(1);
@@ -71,7 +71,7 @@ export class World {
     this.size.to(sz === 'tiny' ? Math.log10(S_TINY) : sz === 'giant' ? Math.log10(S_GIANT) : 0, T(sz === 'tiny' ? 3.6 : 5), ease.soft);
     this.width.to(WIDTH[s.C], T(s.C === '小' ? 3.2 : s.C === '大' ? 3 : 1.8)); this.bed.to(s.C === '低' ? -5.3 : s.C === '小' ? -0.026 : -0.24, T(s.C === '低' ? 1.6 : 2.2), ease.inOut);
     const m = MOUNT[s.M], up = s.M === '高' ? 1 : 0, was = this.hk.goal, ride = up !== was ? 2.4 : 1.4;
-    this.hx.to(m.rx, T(ride)); this.hz.to(up ? MOUNT[''].rz : m.rz, T(ride)); this.hy.to(up ? MOUNT[''].h : m.h, T(ride)); this.hk.to(up, T(ride));
+    const lo = up ? MOUNT[''] : m; this.hx.to(lo.rx, T(ride)); this.hz.to(lo.rz, T(ride)); this.hy.to(lo.h, T(ride)); this.hk.to(up, T(ride));
     this.lift.to(s.N === '山' && s.L === '下' ? MOON_R * 1.72 : 0, T(1.2), ease.back);
     this.placeMoon(s, live);
     this.koishi.to(s.A === '大' ? 8 : s.A === '低' ? 0.42 : 0.42, T(2.6));
@@ -79,11 +79,11 @@ export class World {
   }
   placeMoon(s: State, live: boolean): void {
     const T = (sec: number) => (live ? sec : 0), up = s.M === '高', R = MOON_R; let x = HILL[0], y = 0, z = HILL[1], r = R, veil = 0, glow = 1, reach = 8.5, warm = 0, bars = 0, inner = 0;
-    const top = up ? PEAK + 2.95 : MOUNT[s.M].h;
+    const top = up ? LEDGE.y + T_UP + STONES.T.h - 0.05 : MOUNT[s.M].h;
     if (!s.N || !s.L) { x = -5; y = 15.5; z = -17; veil = 1; glow = 0.12; reach = 26; }
     else if (s.N === '山') {
-      if (s.L === '上') { y = top + R * 0.93; if (up) z -= 0.75; reach = up ? 7 : 8.5; }
-      else if (s.L === '中') { y = up ? 13 : Math.max(0.2, MOUNT[s.M].h * 0.30); r = up ? 1.75 : Math.min(R, MOUNT[s.M].h * 0.42); inner = 1; warm = 1; glow = up ? 1.1 : 0.85; reach = up ? 30 : 5.5; }
+      if (s.L === '上') { y = top + R * 0.93; if (up) { x = STONES.T.at[0]; z = STONES.T.at[1]; } reach = up ? 7 : 8.5; }
+      else if (s.L === '中') { y = up ? 16 : Math.max(0.2, MOUNT[s.M].h * 0.30); r = up ? 1.75 : Math.min(R, MOUNT[s.M].h * 0.42); inner = 1; warm = 1; glow = up ? 1.1 : 0.85; reach = up ? 30 : 5.5; }
       else { y = R * 0.92; reach = 7.5; }
     } else { x = FIR[0]; z = FIR[2]; if (s.L === '上') { y = FIR[1] + R * 0.90; reach = 11; } else if (s.L === '中') { y = FIR[1] * 0.46; z += 0.25; r = R * 0.94; bars = 1; reach = 10; } else { y = R * 0.93; x += 0.5; z += 1.75; reach = 8; } }
     const d = T(1.7);
@@ -97,17 +97,20 @@ export class World {
     const p = this.lamp, S = this.s, drift = this.drift, H = this.hill;
     H.rx = this.hx.v; H.h = this.hy.v; H.rz = this.hz.v; H.k = smoothstep(0, 1, this.hk.v);
     p.s = S; p.ox = PIVOT[0] * (1 - S) + (this.anchorWest ? drift * S : 0); p.oz = PIVOT[1] * (1 - S);
-    p.setShift(GROUP.west, -drift, 0); p.setShift(GROUP.M, 0, this.groundOnHill(STONES.M.at[0], STONES.M.at[1] + 0.2) - 0.04); p.setShift(GROUP.cap, 0, (H.k - 1) * (LEDGE.y + 5)); p.setShift(GROUP.T, 0, lerp(H.h * 0.95 - STONES.T.h + 0.32 + this.lift.v, LEDGE.y + 0.95, H.k));
+    p.setShift(GROUP.west, -drift, 0); p.setShift(GROUP.M, (M_TOP[0] - STONES.M.at[0]) * H.k, lerp(this.groundOnHill(STONES.M.at[0], STONES.M.at[1] + 0.2), LEDGE.y, H.k) - 0.04, (M_TOP[1] - STONES.M.at[1]) * H.k); p.setShift(GROUP.cap, 0, (H.k - 1) * (LEDGE.y + 9)); p.setShift(GROUP.T, 0, LEDGE.y + T_UP + (H.k - 1) * (LEDGE.y + 9)); L.uHillE.value.set(p.ox + S * HILL[0], p.oz + S * HILL[1], 1 / Math.max(0.01, H.rx * S), 1 / Math.max(0.01, H.rz * S));
     const q = M.uHill.value; q.set(H.rx, H.h, H.rz, H.k); M.uInner.value.x = this.lift.v; M.uInner.value.y = this.inner.v;
     const w = W.uRiver.value; w.x = this.width.v; w.y = drift; w.z = this.bed.v; w.w += dt * 0.9;
     // the lamp
     const D = clamp(this.day.v, 0, 1); p.point(this.mx.v, this.my.v, this.mz.v, GROUP.east, this.moonPos); this.moon.position.copy(this.moonPos); this.moon.scale.setScalar(Math.max(0.001, this.mr.v * S)); this.moon.visible = this.inner.v < 0.98 || this.hk.v < 0.02 ? this.inner.v < 0.96 : false;
     const u = L.uMoon.value; if (D >= 1) { v.set(0.72, 0.30, -0.62).normalize().multiplyScalar(900); u.set(v.x, v.y, v.z, this.mr.v * S); } else u.set(this.moonPos.x, this.moonPos.y + (this.inner.v > 0.5 ? 0.4 * S : 0), this.moonPos.z, this.mr.v * S);
+    // while she is tiny the light comes from the left like on a desk, and everything beyond a stone's throw is haze
+    const tiny = smoothstep(0.5, 0.96, this.size.v); if (tiny > 0) { u.x += (PIVOT[0] - 74 - u.x) * tiny; u.y += (54 - u.y) * tiny; u.z += (PIVOT[1] + 46 - u.z) * tiny; }
+    const hz = L.uHaze.value; hz.set(tiny, 16, 52, 1 - tiny); this.ctx.mood.col('fog', HAZE_RGB); L.uHazeC.value.set(HAZE_RGB.r, HAZE_RGB.g, HAZE_RGB.b, 1);
     const g = L.uGlow.value, k = this.glow.v, wm = this.warm.v; g.set(1.75 * k, lerp(1.28, 1.02, wm) * k, lerp(0.50, 0.22, wm) * k, this.reach.v * S); L.uBeam.value.x = this.bars.v; L.uBeam.value.y = D; L.uBeam.value.z += dt;
     MOONK.value.y = this.veil.v; HALO.value.x = (1 - 0.8 * this.veil.v) * (1 - D) * (1 - this.inner.v * 0.8) * 0.9; HALO.value.y = 5;
     const h = SKY.uHour.value; h.x = this.day.v; h.z = this.veil.v * (1 - D); h.y = H.k;
     // the sun on the sheet: its rim comes over the clouds, then it climbs
-    const up = this.day.v, sp = SKY.uSunP.value, rise = smoothstep(0, 2.6, up); sp.set(lerp(1.02, 1.20, 1 - H.k), h.w - 0.075 + 0.20 * rise, 0.066, smoothstep(0, 0.12, up));
+    const up = this.day.v, sp = SKY.uSunP.value, rise = smoothstep(0, 2.6, up); const R = lerp(0.088, 0.148, H.k); sp.set(lerp(1.24, 0.50, H.k), h.w - R * 1.15 + (R * 1.15 + lerp(0.21, 0.175, H.k)) * rise, R, smoothstep(0, 0.12, up));
     const tr = SKY.uTri.value; tr.set(this.tri[0].v, this.tri[1].v, this.tri[2].v, this.disc.v); M.uInner.value.z = this.red.v; M.uInner.value.w = this.snoring ? (M.uInner.value.w + dt * 1.5) % 6.2832 : 0;
     const t = W.uTarn.value; t.set(this.tSurf.v, this.tSize.v, this.tDome.v, this.tSize.v > 0.06 ? 1 : 0);
     this.casts.M.h = STONES.M.h; p.update();
@@ -126,7 +129,7 @@ export class World {
   fire(on: boolean, disc: boolean, d: number): void { this.red.to(on ? 1 : 0, 1.3 * d); this.disc.to(disc ? 1 : 0, 1.8 * d, disc ? ease.back : ease.soft); }
   private wakes = 0;
   /** One after another the three countries below get their light. */
-  wake(live: boolean): void { const j = ++this.wakes, at = [3.0, 5.0, 8.1]; for (let i = 0; i < 3; i++) if (live) this.ctx.after(at[i], () => { if (j === this.wakes) this.tri[i].to(1, 1.5); }); else this.tri[i].jump(1); }
+  wake(live: boolean): void { const j = ++this.wakes, at = [2.6, 4.3, 6.0]; for (let i = 0; i < 3; i++) if (live) this.ctx.after(at[i], () => { if (j === this.wakes) this.tri[i].to(1, 1.5); }); else this.tri[i].jump(1); }
   sleep(): void { this.wakes++; for (const t of this.tri) t.to(0, 0.8); }
   private swim = 0; private flap = 0;
   /** What lives here moves, whatever the stones say. */

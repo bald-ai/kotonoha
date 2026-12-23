@@ -13,15 +13,15 @@ import type { About } from '../game/diary';
 import { stage } from '../game';
 import type { Stage, Where } from '../game';
 import { buildCorner, buildLand, buildScenery } from './a4s2.land';
-import { caster, GROUP, Lamp, lampMaterial, LGeo } from './a4s2.light';
+import { caster, GROUP, L, Lamp, lampMaterial, LGeo } from './a4s2.light';
 import { apply, moonOnTop, sizeOf, small, start, sunStone, type Stone } from './a4s2.model';
 import { NIGHT } from './a4s2.mood';
-import { buildPath, buildSummit, mountainGeometry, mountainMaterial, PATH } from './a4s2.mount';
+import { buildPath, buildSummit, cloudGeometry, hillGeometry, hillMaterial, mountainGeometry, mountainMaterial, PATH } from './a4s2.mount';
 import { Ways } from './a4s2.nav';
 import { BELL, FIR, HILL, LEDGE, NEEDLE, SHOTS, SPAWN, STONES, TARN, wx, wz, type StoneId } from './a4s2.plan';
 import { Play } from './a4s2.play';
-import { bellProp, boatProp, Crystals, dropMaterial, dropProp, ducksProp, fishProp, Gust, lampProp, Loose, looseTile, priceTag, ropeProp, sparrowsProp } from './a4s2.props';
-import { buildSky, horizonOf, moonHalo, moonMesh, SKY } from './a4s2.sky';
+import { bellProp, Crystals, dropMaterial, dropProp, ducksProp, fishProp, Gust, lampProp, Loose, looseTile, priceTag, ribbonProp, ropeProp, sparrowsProp } from './a4s2.props';
+import { buildSky, horizonOf, moonHalo, moonMesh, onSheet, SKY } from './a4s2.sky';
 import { Small } from './a4s2.small';
 import { StoneSet } from './a4s2.stones';
 import { waterGeometry, waterMaterial } from './a4s2.water';
@@ -44,16 +44,17 @@ export default defineScene({
     buildSky(ctx);
     const a = new LGeo(3); buildLand(a, own); await ctx.breathe();
     lamp.ride(ctx.add(a.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
-    const b = new LGeo(5), n = buildScenery(ctx, b, own); await ctx.breathe(); buildSummit(b, n, own); buildPath(b, own); await ctx.breathe(); stones.model(b, { stone: own.stone });
+    const b = new LGeo(5), n = buildScenery(ctx, b, own); await ctx.breathe(); buildSummit(b, own); buildPath(b, own); await ctx.breathe(); stones.model(b, { stone: own.stone });
     lamp.ride(ctx.add(b.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
-    const c = new LGeo(8); buildCorner(c, n, own); const corner = lamp.ride(ctx.add(c.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
+    const c = new LGeo(8); buildCorner(c, own); const corner = lamp.ride(ctx.add(c.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
     const strokes = n.ink.mesh(ctx); if (strokes) lamp.ride(strokes);
-    lamp.ride(ctx.add(mountainGeometry(ctx.ch('山')), { shadow: false, material: ctx.own(mountainMaterial()) })); await ctx.breathe();
+    lamp.ride(ctx.add(hillGeometry(ctx.ch('山')), { shadow: false, material: ctx.own(hillMaterial()) })); await ctx.breathe();
+    const mt = new LGeo(7); mountainGeometry(mt, ctx.ch('山')); cloudGeometry(mt); const mountain = lamp.ride(ctx.add(mt.bakeL(), { shadow: false, material: ctx.own(mountainMaterial()) })); await ctx.breathe();
     const w = new LGeo(9); waterGeometry(w, own); lamp.ride(ctx.add(w.bakeL(), { shadow: false, material: ctx.own(waterMaterial()) }));
     const moon = moonMesh(ctx); moonHalo(ctx); const crystals = new Crystals(ctx); lamp.ride(crystals.mesh); await ctx.breathe();
     // small things
     const prop = (x: LGeo) => { const m = lampProp(ctx, x, solid); m.visible = false; return m; }, how = looseTile('how2');
-    const t = { tag: prop(priceTag()), rope: prop(ropeProp()), takai: new Loose(ctx, prop(how), '高い'), naka: new Loose(ctx, prop(looseTile('where')), '中'), ki: new Loose(ctx, prop(looseTile('thing')), '木'), bell: prop(bellProp()), fish: prop(fishProp()), drop: lampProp(ctx, dropProp(), ctx.own(dropMaterial())), ducks: prop(ducksProp()), sparrows: prop(sparrowsProp()), boat: prop(boatProp()) };
+    const t = { tag: prop(priceTag()), rope: prop(ropeProp()), takai: new Loose(ctx, prop(how), '高い'), naka: new Loose(ctx, prop(looseTile('where')), '中'), ki: new Loose(ctx, prop(looseTile('thing')), '木'), bell: prop(bellProp()), fish: prop(fishProp()), drop: lampProp(ctx, dropProp(), ctx.own(dropMaterial())), ducks: prop(ducksProp()), sparrows: prop(sparrowsProp()), ribbon: prop(ribbonProp()) };
     t.drop.visible = false; await ctx.breathe();
     // what throws a shadow
     const st = (id: StoneId, group: number) => lamp.add(caster(STONES[id].at, STONES[id].w * 0.54, STONES[id].h, { group, top: 0.55, pow: 5 }));
@@ -87,10 +88,11 @@ export default defineScene({
     ctx.expose('__steles', { play, world, stones, kid, g, get s() { return play.s; }, jump: (o: string[]) => { play.jump(o); this.shots.main = this.shots[play.shot()]; } });
 
     ctx.onUpdate((dt) => {
-      play.update(dt); corner.visible = world.s > 2.2; crystals.mesh.visible = world.s > 1.6 && world.day.v < 0.5;
+      play.update(dt); corner.visible = world.s > 2.2; mountain.visible = world.hk.v > 0.001; crystals.mesh.visible = world.s > 1.6 && world.day.v < 0.5;
       SKY.uHour.value.w = horizonOf(ctx.cam);
+      const lit = SKY.uLit.value; lit.z = world.hk.v * Math.max(world.inner.v, world.red.v); lit.w = world.red.v; if (lit.z > 0.01) onSheet(ctx.cam, HILL[0] + 1, Math.max(14, ctx.cam.cam.position.y - 9), HILL[1], lit);
       // everybody who walks here is lit from where the lamp is
-      if (ctx.time < play.moodFree) return; const p = ctx.player.pos, m = world.day.v > 0.5 ? null : world.moonPos, dx = m ? m.x - p.x : 0.72, dy = m ? m.y - p.y - 0.5 : 0.42, dz = m ? m.z - p.z : -0.62;
+      if (ctx.time < play.moodFree) return; const p = ctx.player.pos, m = L.uMoon.value, dx = m.x - p.x, dy = m.y - p.y - 0.5, dz = m.z - p.z;
       let yaw = (Math.atan2(dx, dz) * 180) / Math.PI; if (yaw < 0) yaw += 360; const pitch = Math.max(14, Math.min(60, (Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI));
       if (Math.abs(ctx.mood.num('sunYaw') - yaw) > 2 || Math.abs(ctx.mood.num('sunPitch') - pitch) > 2) { sunAt.sunYaw = yaw; sunAt.sunPitch = pitch; ctx.mood.set(sunAt); }
     });
