@@ -192,6 +192,43 @@ export function cup(g: Geo, word: number, color: string, scale = 1): Part {
   return g.group(() => { g.lathe([[0, 0], [0.050, 0], [0.052, 0.014], [0.088, 0.040], [0.104, 0.085], [0.106, 0.128], [0.097, 0.128], [0.094, 0.085], [0, 0.066]], { sides: 18, crease: 40, color, kind: 'stone' }).jitter(0.0015, 3); g.cyl(0.095, 0.095, 0.004, { sides: 18, color: '#9db45f', kind: 'matte' }).move(0, 0.098, 0); }, { word }).scale(scale);
 }
 
+// ───────────────────────────────────────────────────────────── what the small stone brought
+
+/** One of his big chopsticks: thick end at the origin, along +X. Lacquer, a ring of gold, and the end that goes into the food is dark. */
+export const HASHI = { long: 0.66, thick: 0.019, card: { w: 0.25, h: 0.235, lean: 0.24 }, caddy: { r: 0.118, h: 0.225 } } as const;
+export function chopstick(g: Geo, word: number): Part {
+  const L = HASHI.long, r = (x: number): number => lerp(HASHI.thick, 0.0075, x / L), bit = (a: number, b: number, more: number, color: string, kind: 'letter' | 'metal') => g.rod([a, 0, 0], [b, 0, 0], r(a) + more, { r1: r(b) + more, sides: 7, color, kind });
+  return g.group(() => { bit(0, 0.205, 0, P.vermilion, 'letter'); bit(0.200, 0.222, 0.003, P.goldLeaf, 'metal'); bit(0.220, L, 0, '#3a2422', 'letter'); /* 'letter': no snow lies on lacquer */ }, { word, line: 'use' });
+}
+/**
+ * His corner of the bench: a pebble for the chopsticks to rest on, a card behind them as in a museum (箸), a tin of tea with a leaf on its lid (葉).
+ * Origin on the bench, between the two; the signs are written by the place.
+ */
+export function table(g: Geo, word: number): Part {
+  const { card: c, caddy: t } = HASHI;
+  return g.group(() => {
+    g.ico(0.050, 1, { color: '#aeb4b0', kind: 'stone' }).noise(0.02, 5, 2).scale(1.25, 0.72, 1.7).smooth(40).move(0.13, 0.030, 0.10);
+    g.group(() => { for (const k of [1, -1]) g.plate([[-c.w / 2, 0], [c.w / 2, 0], [c.w / 2, c.h], [-c.w / 2, c.h]], 0.007, { color: '#f8efd9', kind: 'letter' }).rotX(-k * c.lean).move(0, 0, k * Math.sin(c.lean) * c.h); }, { line: 'normal' }).move(-0.14, 0, -0.13);
+    g.group(() => {
+      g.cyl(t.r, t.r, t.h, { sides: 16, bevel: 0.010, color: '#4f7f5c', kind: 'pattern' }); g.cyl(t.r + 0.005, t.r + 0.005, 0.062, { sides: 16, bevel: 0.012, color: '#33584a', kind: 'metal' }).move(0, t.h - 0.006, 0);
+      g.plate([[-0.085, 0], [0.085, 0], [0.085, 0.165], [-0.085, 0.165]], 0.012, { bevel: 0.004, color: '#f8efd9', kind: 'letter', line: 'thin' }).move(0, 0.032, t.r + 0.001);
+      // a leaf for a handle
+      const w = (v: number): number => 0.062 * Math.pow(Math.sin(Math.min(1, v * 0.95 + 0.05) * Math.PI), 0.7);
+      g.sheet(4, 6, (u, v) => { const x = (u - 0.5) * 2; return [x * w(v) + 0.020 * v, v * 0.165, Math.abs(x) * 0.014 + 0.02 * Math.sin(v * 3)]; }, { double: true, color: '#7fb35a', kind: 'matte' }).move(0, t.h + 0.052, 0);
+    }).move(0.42, 0, -0.02);
+  }, { word });
+}
+/** Beru has bought his supper at a station: a box in a cloth, and leaning on it the paper sleeve with the chopsticks, which he cannot read (箸). Origin on the snow, looks along +Z. */
+export const EKIBEN = { sleeve: [0.255, 0.30, 0.245] as V3, lean: 0.20 } as const;
+export function ekiben(g: Geo, word: number): Part {
+  return g.group(() => {
+    g.box(0.50, 0.15, 0.34, { bevel: 0.012, color: '#9a7247', kind: 'wood' }).cuts(3, 'x').jitter(0.004, 6);
+    g.box(0.34, 0.125, 0.25, { bevel: 0.018, color: '#33508a', kind: 'pattern' }).move(-0.03, 0.15, 0); g.box(0.348, 0.030, 0.070, { bevel: 0.008, color: '#f3e6c6', kind: 'cloth' }).move(-0.03, 0.262, 0);
+    for (const s of [-1, 1]) g.sphere(0.046, { seg: 8, color: '#f3e6c6', kind: 'cloth' }).scale(1.5, 0.55, 0.8).rotZ(s * 0.55).move(-0.03 + s * 0.055, 0.312, 0);
+    g.group(() => { g.plate([[-0.082, 0], [0.082, 0], [0.082, 0.36], [0.040, 0.395], [-0.040, 0.395], [-0.082, 0.36]], 0.016, { bevel: 0.004, color: '#f8efd9', kind: 'letter' }); g.box(0.164, 0.026, 0.020, { color: P.vermilion, kind: 'paper' }).move(0, 0.045, 0); for (const s of [-1, 1]) g.rod([s * 0.016, 0.36, 0], [s * 0.020, 0.47, 0], 0.0085, { sides: 5, color: '#e6c78f', kind: 'wood' }); }).rotX(-EKIBEN.lean).move(EKIBEN.sleeve[0], 0, EKIBEN.sleeve[2]);
+  }, { word });
+}
+
 // ───────────────────────────────────────────────────────────── the presents
 
 export const TIN = {

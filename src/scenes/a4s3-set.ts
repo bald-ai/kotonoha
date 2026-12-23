@@ -14,7 +14,7 @@ import { ease } from '../core/ease';
 import type { Actor } from '../core/actor';
 import { lerp, type V3 } from '../kit/geo';
 import { Elders } from './a4s3-cast';
-import { bill, cup, Fire, mittens, pole, POLE, tent, TENT, track, fitting, kettle, lid, mother, onSignal, plank, rack, Rider, sack, signal, Steam, sweets, TIN, tin, towel, type TinName } from './a4s3-things';
+import { bill, chopstick, cup, EKIBEN, ekiben, Fire, HASHI, mittens, pole, POLE, tent, TENT, track, fitting, kettle, lid, mother, onSignal, plank, rack, Rider, sack, signal, Steam, sweets, table, TIN, tin, towel, type TinName } from './a4s3-things';
 import { HEARTH, land, PLANK, polar, POST, RACK, RING, SPRING, summitPlace, type Place } from './a4s3-place';
 import { Pieces, type PieceDef, type Pose, type Stuff } from './a4s3-pieces';
 
@@ -52,6 +52,9 @@ export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, R
 /** Beru's tent on his side of the fire, Nagi's pole on hers. Both labels have lost a sign: this can wait. */
 export const TENT_AT = { at: [-5.75, 0, -2.75] as V3, yaw: 0.30 } as const;
 export const POLE_AT: V3 = [4.55, 0, -3.75];
+/** The small stone's corner of the bench: big chopsticks, tea. And Beru's supper, bought at a station, in front of his tent. */
+export const TABLE_AT: V3 = [0.02, RING.h, 1.98];
+export const EKIBEN_AT = { at: [-4.95, 0, -1.69] as V3, yaw: 0.20 } as const;
 /** The sack stands behind the stand, where he thinks nobody looks. */
 export const SACK: V3 = [-4.05, 0, 1.55];
 /** Where cups stand: on the rim of the hearth, one in front of each, and hers on the flat stone by the stand. */
@@ -82,12 +85,13 @@ export class Fireside {
     const g = c.geo(71); rack(g, fire); sack(g, CHAN.koishi).rotY(0.4).move(SACK[0], land(SACK[0], SACK[2]), SACK[2]); signal(g, CHAN.beru).move(POST.at[0], land(POST.at[0], POST.at[2]) - 0.05, POST.at[2]).rotY(0);
     g.ico(0.36, 2, { color: P.stone, kind: 'stone', word: fire }).noise(0.05, 2.4, 3).scale(1.15, 0.46, 0.90).warp((p) => { if (p[1] > 0.13) p[1] = 0.13 + (p[1] - 0.13) * 0.08; }).smooth(40).move(CUPS[3][0], 0.16, CUPS[3][2]);
     const ty = land(TENT_AT.at[0], TENT_AT.at[2]) - 0.02, py = land(POLE_AT[0], POLE_AT[2]);
+    const ey = land(EKIBEN_AT.at[0], EKIBEN_AT.at[2]) - 0.02; ekiben(g, CHAN.beru).rotY(EKIBEN_AT.yaw).move(EKIBEN_AT.at[0], ey, EKIBEN_AT.at[2]);
     tent(g, CHAN.beru).rotY(TENT_AT.yaw).move(TENT_AT.at[0], ty, TENT_AT.at[2]); pole(g, CHAN.nagi).move(POLE_AT[0], py, POLE_AT[2]);
     c.add(g); await rest();
     { const m = c.geo(98); mittens(m, CHAN.nagi); this.mitts = c.prop(m); this.mitts.position.set(POLE_AT[0] + 0.048, py + POLE.hook, POLE_AT[2] + 0.02); }
     this.labels = { tent: this.label(TENT_AT.at, TENT_AT.yaw, ty, TENT.board, 0, 'テント', 0.24, [0.38, 0.13, 0.10]), pole: this.label(POLE_AT, 0, py, POLE.board, 0.03, 'てぶくろ', 0.195, [0.12, 0.20, 0.30]) };
     // two ways up here that did not meet: a pebble with a sack, and somebody whose steps are all of one length
-    { const p2 = c.geo(99); p2.cyl(0.5, 0.5, 0.012, { sides: 9, color: '#a5b0dc', kind: 'cloth', word: 0, line: 'thin', id: this.place.snowId }).scale(0.62, 1, 1); const w = [...track([[-9.6, 3.4], [-6.0, 3.0], [-3.4, 3.55], [-1.5, 2.95]], 0.26, 0.105, 0.07, 1), ...track([[-10.4, -0.9], [-7.2, -0.9], [-5.2, -1.2], [-3.2, -1.5]], 0.42, 0.21, 0.10, 3)]; c.instances(p2, w.map((q) => ({ at: [q.x, land(q.x, q.z) + 0.004, q.z] as V3, yaw: q.yaw, scale: [q.s, 1, q.s * 1.5] as V3 })), { shadow: false }); }
+    { const p2 = c.geo(99); p2.cyl(0.5, 0.5, 0.003, { sides: 9, color: '#a5b0dc', kind: 'cloth', word: 0, line: 'thin', id: this.place.snowId }).scale(0.62, 1, 1); const w = [...track([[-9.6, 3.4], [-6.0, 3.0], [-3.4, 3.55], [-1.5, 2.95]], 0.26, 0.105, 0.07, 1), ...track([[-10.4, -0.9], [-7.2, -0.9], [-5.2, -1.2], [-3.2, -1.5]], 0.42, 0.21, 0.10, 3)]; c.instances(p2, w.map((q) => ({ at: [q.x, land(q.x, q.z) + 0.009, q.z] as V3, yaw: q.yaw, scale: [q.s, 1, q.s * 1.5] as V3 })), { shadow: false }); }
     await rest(); this.fire = new Fire(c, this.place.glow); c.light([0, 1.0, 0], { r: 3.0, color: '#ffa852', word: fire }); c.light([RACK.at[0] + 0.06, 1.30, RACK.at[2] + 0.62], { r: 1.5, color: '#ffc26a', word: CHAN.lit }); c.light([TENT_AT.at[0] - 0.1, 0.65, TENT_AT.at[2] + 0.75], { r: 1.5, color: '#ffbe62', word: CHAN.tent });
     await rest();
     // ── the kettle and four cups
@@ -107,6 +111,15 @@ export class Fireside {
       return { box: B, lid: L, inside: S, at, yaw, stain: w.add(B, 'メ', [x1, y1, z], s1, { color: ghost, opacity: 0.55 }), gap: w.add(B, 'メ', [x1, y1, z + 0.002], s1, { color: col, opacity: 0 }), open: 0 };
     };
     const tn = box('nagi'); await rest(); this.tins = { nagi: tn, beru: box('beru') }; await rest();
+    // ── what the small stone brought: his best thing, with a card as in a museum, and tea. Beru's supper has a paper sleeve that he cannot read
+    { const tg2 = c.geo(102), k = HASHI.card, dark: V3 = [0.10, 0.09, 0.10]; table(tg2, CHAN.koishi); const T2 = c.prop(tg2); T2.position.set(...TABLE_AT); this.corner.push(T2);
+      const card: V3 = [-0.14, k.h * 0.5 * Math.cos(k.lean) + 0.004, -0.13 + Math.sin(k.lean) * k.h * 0.5 + 0.016], tea: V3 = [0.42, 0.032 + 0.084, -0.02 + HASHI.caddy.r + 0.022];
+      this.writing.add(T2, '箸', card, 0.185, { lean: k.lean, color: dark }); this.writing.add(T2, '葉', tea, 0.142, { color: dark, hand: 1 });
+      for (let i = 0; i < 2; i++) { const sg = c.geo(103 + i); chopstick(sg, CHAN.koishi); this.corner.push(c.prop(sg)); } this.beak(0, 0);
+      const y = EKIBEN_AT.yaw, cy = Math.cos(y), sy = Math.sin(y), l = EKIBEN.lean, up = 0.235, lx = EKIBEN.sleeve[0], ly = up * Math.cos(l) + 0.020 * Math.sin(l), lz = EKIBEN.sleeve[2] - up * Math.sin(l) + 0.022 * Math.cos(l), q3 = new Quaternion().setFromEuler(new Euler(-l, y, 0, 'YXZ')), at: V3 = [EKIBEN_AT.at[0] + lx * cy + lz * sy, ey + ly, EKIBEN_AT.at[2] - lx * sy + lz * cy];
+      signs.add('箸', { position: at, rotation: [q3.x, q3.y, q3.z, q3.w], size: 0.150, color: [0.12, 0.10, 0.11], wet: 0.3, hand: 1 });
+      this.clues = { hashi: [TABLE_AT[0] + card[0], TABLE_AT[1] + card[1], TABLE_AT[2] + card[2]], caddy: [TABLE_AT[0] + tea[0], TABLE_AT[1] + tea[1], TABLE_AT[2] + tea[2]], ekiben: at }; }
+    await rest();
     // ── his mother
     const mg = c.geo(84), m = mother(mg, c.ch('女')), M = c.prop(mg, { shadow: 'live' }), tg = c.geo(85); towel(tg); const T = c.prop(tg); T.visible = false;
     const q = new Quaternion(), v = new Vector3(), e = new Euler(0, 0, 0, 'YXZ');
@@ -144,6 +157,14 @@ export class Fireside {
     [...text].forEach((ch, i) => { if (i) s.add(ch, { position: pos(i, b.z + 0.020), rotation: rot, size, color, wet: 0.3 }); });
     return { stain: s.add(text[0], { position: pos(0, b.z + 0.020), rotation: rot, size, color: [0.72, 0.66, 0.55], opacity: 0.55 }), gap: s.add(text[0], { position: pos(0, b.z + 0.022), rotation: rot, size, color, opacity: 0, wet: 0.3 }), at: pos(0, b.z), yaw };
   }
+  /** The corner of the bench: [card, pebble and tea, one chopstick, the other]. */
+  private readonly corner: Mesh[] = [];
+  /** Middle of the signs on it, for the puzzle side: they are clues. */
+  clues!: Record<'hashi' | 'caddy' | 'ekiben', V3>;
+  /** The chopsticks: 0 = lying on their pebble; open (radians) and up (metres) make them snap like a beak. */
+  beak(open: number, up: number): void { for (const i of [1, 2] as const) { const m = this.corner[i], s = i === 1 ? -1 : 1; m.position.set(TABLE_AT[0] - 0.36, TABLE_AT[1] + 0.020 + up, TABLE_AT[2] + 0.095 + s * 0.029); m.rotation.set(0, -s * open, 0.124 + up * 0.8, 'YXZ'); } }
+  /** At nightfall he packs his things: 0 = everything lies there, 1 = gone. */
+  packed(k: number): void { for (const m of this.corner) { m.visible = k < 0.999; m.scale.setScalar(Math.max(0.001, 1 - k)); } }
   /** The lost sign is back. */
   mended(k: 'tent' | 'pole'): void { const l = this.labels[k]; this.writing.signs.setOpacity(l.gap, 1); this.writing.signs.setOpacity(l.stain, 0); }
   private holder: Actor | null = null;
@@ -193,7 +214,7 @@ export function endState(f: Fireside): void {
   const { ctx, three, pieces } = f;
   f.place.sky.at(5); f.place.sky.wet(1); f.place.melt.value = 4.6; three.turn = 180; f.fire.set(1);
   for (const ch of [0, ctx.ch('火'), ctx.ch('女'), ctx.ch('橋'), ctx.ch('葉'), CHAN.koishi, CHAN.nagi, CHAN.beru]) ctx.reveal.set(ch, 1);
-  f.presentsOpen(); f.layPlank(); f.board.visible = true; for (const c of f.cups) c.visible = true; for (let i = 3; i < 7; i++) f.steam.on[i] = 0.6; f.steam.on[2] = 0.7;
+  f.presentsOpen(); f.packed(1); f.layPlank(); f.board.visible = true; for (const c of f.cups) c.visible = true; for (let i = 3; i < 7; i++) f.steam.on[i] = 0.6; f.steam.on[2] = 0.7;
   f.hideAll(pieces.list.map((p) => p.id));
   const st = pieces.get('chop'), br = pieces.get('bridge'); st.show = br.show = 1; const other = store.is('a4s3.swap'); st.set(hollow(other ? 'b' : 'a')); br.set(hollow(other ? 'a' : 'b')); st.where = br.where = 'plank';
   for (const k of ['tent', 'pole'] as const) if (store.is(`a4s3.mend.${k}`)) { f.mended(k); if (k === 'pole') f.mitts.visible = false; else ctx.reveal.set(CHAN.tent, 1); }

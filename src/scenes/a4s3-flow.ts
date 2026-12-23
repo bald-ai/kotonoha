@@ -130,6 +130,8 @@ export class Evening {
     ctx.interact({ id: 'kettle', at: [KETTLE[0], KETTLE[1] - 0.40, KETTLE[2]], r: 0.42, stand: STAND.kettle, priority: 0.4, when: () => this.free && this.part === 4 && this.sung && !this.is('tea'), use: () => this.tea() });
     for (const [k, r, text] of [['tent', 0.62, 'ント'], ['pole', 0.55, 'ぶくろ']] as const) { const l = f.labels[k]; ctx.interact({ id: `label:${k}`, at: [l.at[0] + 0.3, l.at[1], l.at[2]], r, near: 1.5, priority: 0.05, sign: text, when: () => this.free && this.part > 0 && this.part < 5 && !this.is(`mend.${k}`), use: () => this.mend(k) }); }
     ctx.interact({ id: 'sack', at: [SACK[0], 0.25, SACK[2]], r: 0.34, near: 1.0, priority: 0.15, when: () => this.free && this.part >= 3 && this.part < 5, use: () => this.dig() });
+    // what lies about with a sign on it: his chopsticks snap when she tries them, the tea and the supper are only there to be read
+    const g = this.g, lies = (): boolean => this.part > 0 && this.part < 5; g.sign({ id: 'hashi', text: '箸', at: f.clues.hashi, size: 0.185, drawn: false, notice: 4.5, when: lies, use: () => this.clack() }); g.sign({ id: 'caddy', text: '葉', at: f.clues.caddy, size: 0.142, drawn: false, notice: 4, when: lies }); g.sign({ id: 'ekiben', text: '箸', at: f.clues.ekiben, size: 0.15, drawn: false, notice: 5, when: lies });
     ctx.interact({ id: 'icicle', at: f.icicle, lift: -0.12, r: 0.34, stand: [RACK_STAND[0], RACK_STAND[2]], priority: 0.6, when: () => this.free && this.is('words') && !this.is('kotoba'), use: () => this.drip() });
     ctx.interact({ id: 'drops', at: P.get('ga'), lift: 0.24, r: 0.24, stand: [RACK_STAND[0], RACK_STAND[2]], priority: 0.7, when: () => this.free && this.part === 5 && !this.is('drops') && !this.held, use: () => this.shake() });
   }
@@ -187,6 +189,16 @@ export class Evening {
     e.lookAt(null);
   }
 
+  /** The best thing the small stone owns. They snap twice, like the beak of a heron, and he tells everybody what they are. */
+  private async clack(): Promise<void> {
+    const { ctx, f, g, her } = this, t = f.three.koishi; if (!this.free || this.part < 2 || this.held || this.carrying) return;
+    await this.show(async () => {
+      await her.walkTo([1.05, 2.28], { face: [0, 0, 1.95] }); void her.play('reach'); await ctx.wait(0.25); t.lookAt(her); audio.sfx('pop', { gain: 0.3 }); await ctx.tween(0.35, (k) => f.beak(0, k * 0.36), ease.back);
+      for (let i = 0; i < 2; i++) { await ctx.tween(0.17, (k) => f.beak(k * 0.40, 0.36), ease.out); await ctx.tween(0.07, (k) => f.beak((1 - k) * 0.40, 0.36), ease.linear); audio.sfx('clap', { pitch: 9, gain: 0.6 }); if (!i) void g.fox.do('tilt'); }
+      void t.play('proud'); void this.cuts.say('箸'); await ctx.wait(0.7); await ctx.tween(0.4, (k) => f.beak(0, (1 - k) * 0.36), ease.inOut); f.beak(0, 0); audio.sfx('tok', { gain: 0.3 }); await ctx.wait(1.0); this.cuts.clear(); t.lookAt(null);
+    });
+  }
+
   // ─────────────────────────────────────────────────────────── from the flags to a picture
 
   /** Everything as it must be at this moment. No animation. */
@@ -208,6 +220,7 @@ export class Evening {
     if (n === 4) { this.stand('say', 'stone', 0, 1); this.sung = true; if (this.is('tea')) { this.cupsOut(); this.leafInCup(); } if (this.is('words')) { this.stand('say', 'stone', 0, 2); this.stand('leaf', 'stone', 1, 2); this.wordSlats(); f.icicle.visible = true; } }
     if (n >= 5) { this.cupsOut(); f.board.visible = true; for (const [i, id] of (['te', 'ga', 'mi3'] as const).entries()) f.fit(id, 'slat', i, 3); for (const [i, id] of (['te2', 'ga2', 'mi4'] as const).entries()) f.fit(id, 'lamp', i, 3); r.set(CHAN.lit, 1); if (this.is('drops')) { P.write(P.get('ga'), 'か'); this.apart(1); } }
     if (n === 6) tagFull(f);
+    f.packed(n >= 5 ? 1 : 0);
     for (const k of ['tent', 'pole'] as const) if (this.is(`mend.${k}`)) { f.mended(k); if (k === 'pole') f.mitts.visible = false; else r.set(CHAN.tent, 1); }
     // what she was carrying, and what already stood somewhere
     for (const s of String(store.get('a4s3.at') ?? '').split(' ')) {
@@ -569,7 +582,7 @@ export class Evening {
   private async evening(): Promise<void> {
     const { ctx, f, g } = this, P = f.pieces, b = f.board, y = b.position.y; this.cuts.clear(); b.visible = true; f.leafLine(0); audio.sfx('clap', { pitch: -8 }); await ctx.tween(0.4, (k) => { b.position.y = y + (1 - k) * 0.6; }, ease.back); void this.say.nagi.say('n.leaf', { hold: 3.2 }); await ctx.tween(2.2, (k) => f.leafLine(k), ease.linear); g.confirm(['言葉', '葉', '小'], 'board', { quiet: true });
     for (const id of ['say', 'leaf', 'ko', 'to', 'ha']) void P.grow(P.get(id), 0, 0.5); f.icicle.visible = false;
-    void this.cam('main', 4); this.tunes(); void g.fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' }); await f.place.sky.go(5, 7.0); f.steam.on[2] = 0.3; this.warmer();
+    void this.cam('main', 4); this.tunes(); ctx.after(1.8, () => { void ctx.tween(0.5, (k) => f.packed(k), ease.inOut); }); void g.fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' }); await f.place.sky.go(5, 7.0); f.packed(1); f.steam.on[2] = 0.3; this.warmer();
     void this.cam('ring', 2.6); await this.nameless();
   }
 
