@@ -30,7 +30,7 @@ export interface Build {
   off?: number;
   /** Left hip joint and ankle. */
   leg?: readonly [V3, V3];
-  extra?: readonly (readonly [parent: FJ, at: V3])[];
+  extra?: readonly (readonly [parent: FJ | null, at: V3])[];
   /** How far the arms stand off when they hang, radians. */
   hang?: number;
   /** Where both hands meet when something is held: usually just in front of the belly. */

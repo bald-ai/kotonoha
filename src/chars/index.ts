@@ -8,7 +8,7 @@ export { Cat, type CatAct } from './cat';
 export { FoxSheet, PAGE_RATIO } from './sheet';
 export { Folk, folkRig, type Build, type FJ, type FolkAct, type FolkOptions } from './folk';
 export { Frog, Gama, Kachi, Nagi, POLE, type FrogAct, type FrogSign, type GamaAct, type KachiAct, type NagiAct } from './river';
-export { Child, DayKeeper, NightKeeper, SmallStone, type ChildAct, type KeeperAct, type SmallStoneAct } from './stone';
+export { Child, DayKeeper, Gardener, NightKeeper, SmallStone, type ChildAct, type KeeperAct, type SmallStoneAct } from './stone';
 
 import type { App } from '../core/app';
 import { bus } from '../core/events';

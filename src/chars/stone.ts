@@ -10,7 +10,7 @@
  */
 import { Geo, curve, type Part, type V3 } from '../kit/geo';
 import type { Rig } from '../core/puppet';
-import { Skin, P, face, feet, mop, pebbleArm, sprout } from './clay';
+import { PAPER as INK_PAPER, Skin, P, face, feet, mop, pebbleArm, sprout } from './clay';
 import { Folk, bump, hold, pose, ramp, wave, type Build, type FJ, type FolkOptions } from './folk';
 import type { Clips } from './perform';
 
@@ -155,4 +155,58 @@ const CHILD_ACTS: Clips<never, ChildAct> = {
   legs: { d: 1.4, f: (p: C, t) => { const k = bump(t, 0.1, 0.65), q = bump(t, 0.65, 1.3); p.g.hips.rz += 0.10 * k - 0.10 * q; p.g.legL.y = 0.05 * k; p.g.legR.y = 0.05 * q; p.g.hips.y += 0.012 * (k + q); }, walk: true },
 };
 Object.assign(CHILD_ACTS, { hug: pose<ChildAct>((p, t) => cuddle(p as C, t, 1), { eyes: false }) });
-export type StoneV3 = V3;
+
+// ───────────────────────────────────────────────────────────── the gardener
+const NIWASHI: Build = { h: 0.98, hips: [0, 0.04, 0], chest: [0, 0.28, 0], head: [0, 0.50, 0], eye: [0.098, 0.610, 0.3], mouth: [0, 0.505, 0.33], hat: [0, 0.74, 0], arm: [[0.295, 0.480, 0.110], 0.175, 0.185], leg: [[0.13, 0.09, 0.14], [0.13, 0, 0.22]], lap: [0, 0.36, 0.42], hang: 0.30, extra: [['hat', [0.10, 0.90, -0.05]], [null, [-0.295, 0, 0.13]]], walk: 'shuffle' };
+export type GardenerAct = 'asleep' | 'rest' | 'sweep' | 'seek' | 'dig' | 'shrug' | 'kneel' | 'snip' | 'corners';
+function gardener(rig: Rig<FJ>, w?: number): Geo {
+  const g = new Geo(81).paint({ line: 'bold' }), j = rig.id, id = g.newId(), skin = P.stone;
+  const body = spine(g.lathe([[0, 0], [0.24, 0], [0.335, 0.035], [0.385, 0.15], [0.392, 0.30], [0.350, 0.48], [0.285, 0.64], [0.195, 0.765], [0.09, 0.825], [0, 0.835]], { sides: 20, color: skin, kind: 'stone', word: w, id }).scale(1, 1, 0.93), j, 0.05, 0.28, 0.54).shade(0.7, 1);
+  const s = new Skin(g, body); face(g, s, NIWASHI, j, { rx: 0.025, ry: 0.034, m: 0.042, word: w, id, cheeks: [0.180, 0.520, 0.040, 0.028], cheek: P.persimmon });
+  // a towel round his head, knotted in front, moss coming out at the top
+  g.group(() => { g.lathe([[0.262, 0.690], [0.272, 0.705], [0.262, 0.745], [0.222, 0.795], [0.206, 0.800]], { sides: 20 }).scale(1, 1, 0.93); for (const k of [1, -1]) g.sphere(1, { seg: 7 }).scale(0.055, 0.026, 0.022).rotZ(k * 0.55).move(k * 0.060, 0.755, 0.238); g.sphere(0.026, { seg: 7 }).move(0, 0.742, 0.250); }, { color: INK_PAPER, kind: 'cloth', word: w, joint: j.hat, oneId: true }).tint((x, y) => (Math.abs(((x * 9 + y * 4) % 1 + 1) % 1 - 0.5) < 0.16 && y < 0.79 ? P.azurite : undefined));
+  g.group(() => { for (const [x, y, z, r] of [[0, 0.785, 0, 0.212], [0.10, 0.83, -0.05, 0.11], [-0.10, 0.82, -0.02, 0.11], [0, 0.85, 0.05, 0.10]] as const) g.sphere(r, { seg: 9 }).scale(1, 0.62, 1).noise(0.02, 9).move(x, y, z); }, { color: P.moss, kind: 'cloth', word: w, joint: j.hat, oneId: true });
+  sprout(g, [0.10, 0.88, -0.05], 0.13, j.x1, { word: w, color: P.willow, leaves: 3 });
+  for (const k of [1, -1] as const) pebbleArm(g, NIWASHI, j, k, 0.060, { color: skin, kind: 'stone', word: w, fist: 1.2 });
+  feet(g, NIWASHI, j, [0.10, 0.072, 0.145], { color: P.clay, kind: 'stone', word: w });
+  // the broom: a stick and a whole bush
+  g.group(() => { g.rod([-0.295, 0.20, 0.13], [-0.295, 1.12, 0.13], 0.014, { sides: 6, color: P.bamboo, kind: 'wood' }); g.cyl(0.105, 0.026, 0.26, { sides: 9, color: P.straw, kind: 'straw', rings: 2 }).jitter(0.016).move(-0.295, 0.0, 0.13); g.cyl(0.036, 0.034, 0.03, { sides: 8, color: P.vermilionDeep, kind: 'cloth' }).move(-0.295, 0.225, 0.13); }, { word: w, joint: j.x2 });
+  return g;
+}
+export class Gardener extends Folk<GardenerAct> {
+  /** The broom is in his hand. */
+  broom = true;
+  constructor(o: FolkOptions = {}) { super('gardener', NIWASHI, (r) => gardener(r, o.word).bake(), GARDENER_ACTS); this.scale = o.scale ?? 1; heavy(this as unknown as Folk<never>); this.spring(22, 0.9, 'x2'); this.speed = 0.8; this.stride = 0.22; }
+  /** Where the bristles are on the ground: sideways and forwards from under his hand. */
+  readonly tip: [number, number] = [0, 0];
+  // the bristles stay on the ground, and the stick goes through his right hand wherever that is
+  protected override after(dt: number): void {
+    super.after(dt); const q = this.body.j.x2, h = this.hand.position, on = this.broom && this.base !== 'asleep' && this.base !== 'kneel' && this.act !== 'snip' ? 1 : 0.0001, x = h.x + this.tip[0], z = h.z + this.tip[1], dx = h.x - x, dy = Math.max(0.1, h.y), dz = h.z - z, l = Math.hypot(dx, dy, dz);
+    q.x = x + 0.295; q.z = z - 0.13; q.y = 0; q.rz = -Math.asin(dx / l); q.rx = Math.atan2(dz, dy); q.ry = 0; q.sx = q.sy = q.sz = on; this.tip[0] = this.tip[1] = 0;
+  }
+}
+type N = Gardener;
+const GARDENER_ACTS: Clips<never, GardenerAct> = {
+  // just a stone
+  asleep: { d: 0, f: (p: N, t) => { p.g.hips.y = -0.03; p.g.chest.rx = 0.05; p.g.head.rx = 0.10; p.breathe(wave(t, 0.14), 0.6); p.reach(1, 0.20, 0.24, 0.24); p.reach(-1, -0.20, 0.24, 0.24); p.lids(0); p.lips(0.5); p.g.legL.z = p.g.legR.z = -0.10; }, eyes: false },
+  // in the shade, feet out
+  rest: { d: 0, f: (p: N, t) => { const b = wave(t, 0.2); p.breathe(b, 1.6); p.hang(0.1); p.g.hips.rx = -0.24; p.g.hips.y = -0.01; p.g.legL.rx = p.g.legR.rx = -0.5; p.g.head.rx = 0.05; p.lids(0.35 + 0.1 * b); p.lips(1.2); } },
+  sweep: { d: 1.7, loop: true, f: (p: N, t) => { const a = Math.sin((t / 1.7) * Math.PI * 2), l = Math.max(0, Math.cos((t / 1.7) * Math.PI * 2)); p.reach(-1, -0.16 + 0.12 * a, 0.42, 0.40); p.reach(1, -0.04 + 0.05 * a, 0.62, 0.34); p.g.chest.ry = 0.26 * a; p.g.hips.rz = -0.05 * a; p.g.chest.rx = 0.14; p.g.head.rx = 0.18; p.g.head.ry = -0.10 * a; p.tip[0] = 0.26 * a; p.tip[1] = 0.26 - 0.05 * l; p.lids(0.75); p.lips(1.1); }, k: 1.4, eyes: false },
+  // is there really nothing left to sweep?
+  seek: { d: 3.6, f: (p: N, t) => { const a = hold(t, 0.1, 0.4, 1.2, 1.5) - hold(t, 1.6, 1.95, 2.8, 3.2), l = hold(t, 0.6, 0.75, 1.1, 1.2) + hold(t, 2.1, 2.25, 2.7, 2.8); p.hang(); p.reach(-1, -0.40, 0.46, 0.22); p.g.hips.rz = -a * 0.14; p.g.chest.ry = a * 0.55; p.g.head.ry = a * 0.55; p.g.chest.rx = 0.12; p.g.head.rx = 0.10 + 0.22 * l; p.reach(1, 0.10 + 0.05 * a, 0.66, 0.36, Math.abs(a) * 0.9); p.lips(0.6); }, k: 1.3, eyes: false },
+  // there is always something in the moss. It is yours from 2.0 s on
+  dig: { d: 4.0, f: (p: N, t) => { const k = hold(t, 0.1, 0.45, 1.3, 1.7), s = wave(t, 3.4) * 0.035 * hold(t, 0.45, 0.55, 1.2, 1.3), g = hold(t, 1.7, 2.1, 3.3, 3.8); p.hang(); grip(p); p.reach(1, 0.12 + s, 0.93, 0.02 + s, k); p.reach(1, 0.10, 0.46, 0.50, g); p.g.head.rz = 0.14 * k; p.g.head.rx = 0.08 * k + 0.10 * g; p.g.hat.rz = s * 3; p.g.chest.rx = 0.14 * g; p.lids(1 - 0.55 * k); p.g.eyeL.y = p.g.eyeR.y = 0.006 * k; p.lips(0.7 + 0.7 * g); }, k: 1.3, eyes: false },
+  shrug: { d: 2.0, f: (p: N, t) => { const k = hold(t, 0.1, 0.3, 1.3, 1.8); p.hang(); p.reach(1, 0.46, 0.50, 0.24, k); grip(p); p.g.armR.rz -= 0.12 * k; p.g.chest.y = 0.018 * k; p.g.head.rz = 0.14 * k; p.g.head.y = -0.012 * k; p.lids(1 - 0.4 * k); p.lips(0.6); }, k: 1.6 },
+  // down to the ground: something is coming up here
+  kneel: { d: 0, f: (p: N, t) => { const b = wave(t, 0.23); p.breathe(b); p.g.hips.y = -0.02; p.g.hips.rx = 0.34; p.g.chest.rx = 0.34; p.g.head.rx = 0.10; p.g.head.rz = 0.10 + b * 0.02; p.reach(1, 0.16, 0.10, 0.40); p.reach(-1, -0.18, 0.20, 0.34); p.g.legL.z = p.g.legR.z = -0.12; p.lids(1.05); p.lips(1.2); }, eyes: false },
+  // two fingers make a pair of scissors
+  snip: { d: 1.8, f: (p: N, t) => { const k = hold(t, 0.05, 0.3, 1.4, 1.75), s = Math.max(0, wave(t, 2.8)) * hold(t, 0.4, 0.45, 1.3, 1.35); p.hang(); p.reach(1, 0.06, 0.60, 0.46, k); p.reach(-1, -0.06, 0.50, 0.46, k); p.g.handL.rz = (0.10 - 0.25 * s) * k; p.g.handR.rz = (-0.10 + 0.25 * s) * k; p.g.chest.rx = 0.10 * k; p.g.head.rx = 0.08 * k; p.lids(1 - 0.35 * s); p.lips(0.7); }, k: 1.9, eyes: false },
+  // four corners, and in every one it is another time of the year
+  corners: { d: 5.0, f: (p: N, t) => { const at = (a: number, y: number, x: number) => { const k = hold(t, a, a + 0.22, a + 0.95, a + 1.15); p.g.head.ry += y * k; p.g.chest.ry += y * 0.45 * k; p.g.head.rx += x * k; }; p.hang(); grip(p); at(0.1, 0.65, -0.12); at(1.25, -0.65, -0.12); at(2.4, -0.55, 0.12); at(3.55, 0.6, 0.12); p.wide(0.14); p.lips(0, 0.6); }, k: 1.5, eyes: false },
+};
+/** Whatever else he does, his right hand keeps the broom. */
+const grip = (p: N, k = 1): void => { if (p.broom) p.reach(-1, -0.42, 0.46, 0.20, 0.92 * k); };
+Object.assign(GARDENER_ACTS, {
+  stand: pose<GardenerAct>((p, t) => { p.breathe(wave(t, 0.27)); p.hang(wave(t, 0.27) * 0.02); grip(p as N); p.g.hips.rz = wave(t, 0.06) * 0.012; p.lips(1); }),
+  rest: pose<GardenerAct>((p, t) => { const b = wave(t, 0.2); p.breathe(b, 1.6); p.hang(0.1); grip(p as N); p.g.hips.rx = -0.24; p.g.hips.y = -0.01; p.g.legL.rx = p.g.legR.rx = -0.5; p.g.head.rx = 0.05; p.lids(0.35 + 0.1 * b); p.lips(1.2); }),
+});

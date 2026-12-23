@@ -5,6 +5,7 @@
 //   node tools/pose.mjs "fox:sit,sneeze@1.3;koishi:山,川"            one tile per act (@ = seconds into it, default 1.2)
 //   node tools/pose.mjs "cat:wash" --strip 10 --every 0.2            film strip
 //   node tools/pose.mjs "courier:walk"                               walk and run work for everybody
+//   node tools/pose.mjs "courier+fox+koishi:bow+sit+stand" --gap 0.8 a group in one picture
 //   options: --yaw 25 --pitch 14 --state ink|colour --tile 320 --cols 6 --zoom 1.2 --small (60 px tall) --out file.png
 import path from 'node:path';
 import fs from 'node:fs';
@@ -48,7 +49,8 @@ function draw(meshes, cam) {
     for (let i = 0; i < m.idx.length; i += 3) {
       const a = m.idx[i], b = m.idx[i + 1], c = m.idx[i + 2]; project(m.pos[a * 3], m.pos[a * 3 + 1], m.pos[a * 3 + 2], P[0]); project(m.pos[b * 3], m.pos[b * 3 + 1], m.pos[b * 3 + 2], P[1]); project(m.pos[c * 3], m.pos[c * 3 + 1], m.pos[c * 3 + 2], P[2]);
       const id = mi * 256 + m.aux[a * 4 + 3], glow = m.aux[a * 4 + 2] === 3, ink = m.aux[a * 4 + 2] === 11;
-      tri(P[0], P[1], P[2], (j, z, w0, w1, w2) => { Z[j] = z; ID[j] = id; const s = w0 * S[a] + w1 * S[b] + w2 * S[c], t = glow || ink ? 1 : s > 0.16 ? 1 : s > -0.08 ? 0.84 : 0.70; for (let k = 0; k < 3; k++) C[j * 3 + k] = (w0 * R[a * 3 + k] + w1 * R[b * 3 + k] + w2 * R[c * 3 + k]) * (t < 1 && k === 2 ? t * 1.06 : t); });
+      const ya = m.pos[a * 3 + 1], yb = m.pos[b * 3 + 1], yc = m.pos[c * 3 + 1];
+      tri(P[0], P[1], P[2], (j, z, w0, w1, w2) => { if (w0 * ya + w1 * yb + w2 * yc < ground - 0.004) return; Z[j] = z; ID[j] = id; const s = w0 * S[a] + w1 * S[b] + w2 * S[c], t = glow || ink ? 1 : s > 0.16 ? 1 : s > -0.08 ? 0.84 : 0.70; for (let k = 0; k < 3; k++) C[j * 3 + k] = (w0 * R[a * 3 + k] + w1 * R[b * 3 + k] + w2 * R[c * 3 + k]) * (t < 1 && k === 2 ? t * 1.06 : t); });
     }
   }
   // lines: thing against thing, part against part, near against far
@@ -68,20 +70,24 @@ function skin(a) {
 }
 const tiles = [];
 for (const part of String(o._[0]).split(';')) {
-  const [who, acts] = part.split(':'), c = CAST[who]; if (!c) throw new Error(`no "${who}": ${Object.keys(CAST).join(' ')}`);
+  const [who, acts] = part.split(':'), names = who.split('+'), casts = names.map((n) => { const c = CAST[n]; if (!c) throw new Error(`no "${n}": ${Object.keys(CAST).join(' ')}`); return c; }), gap = Number(o.gap ?? 0.8), mid = (names.length - 1) / 2;
   for (const w of (acts ?? 'stand').split(',')) {
-    const [act, at] = w.split('@'), a = c.make(W), yaw = Number(o.yaw ?? 25) * deg, h = c.h, t = at === undefined ? 1.2 : Number(at), strip = o.strip ? Number(o.strip) : 1, every = Number(o.every ?? 0.15);
-    a.settle?.('stand'); a.place([0, 0, 0], yaw); a.t = 0.4; if (o.set) for (const kv of String(o.set).split(',')) { const [k, v] = kv.split('='); a[k] = Number.isNaN(Number(v)) ? v : Number(v); }
-    const run = act === 'run', walk = run || act === 'walk'; let from = 0;
-    if (walk) { if ('running' in a) a.running = run; a.yaw = yaw; void a.walkTo([Math.sin(yaw) * 60, 0, Math.cos(yaw) * 60], { free: true, speed: a.speed * (run ? 1.6 : 1) }); from = 1.1; } else { if (!a.acts.includes(act)) throw new Error(`${who} cannot "${act}": ${a.acts.join(' ')}`); const d = a.clips[act].d; if (!(d > 0)) a.settle(act); void a.play(act); }
-    let now = 0; const go = (to) => { while (now < to - 1e-6) { const dt = Math.min(1 / 60, to - now); a.update(dt); now += dt; } };
+    const [name, at] = w.split('@'), each = name.split('+'), yaw = Number(o.yaw ?? 25) * deg, h = Math.max(...casts.map((c) => c.h)), t = at === undefined ? 1.2 : Number(at), strip = o.strip ? Number(o.strip) : 1, every = Number(o.every ?? 0.15);
+    let from = 0, walk = false;
+    const people = casts.map((c, i) => {
+      const a = c.make(W), act = each[Math.min(i, each.length - 1)]; a.settle?.('stand'); a.place([(i - mid) * gap, 0, 0], yaw); a.t = 0.4; if (o.set) for (const kv of String(o.set).split(',')) { const [k, v] = kv.split('='); a[k] = Number.isNaN(Number(v)) ? v : Number(v); }
+      if (o.scale) a.scale = Number(o.scale);
+      const run = act === 'run'; if (run || act === 'walk') { walk = true; if ('running' in a) a.running = run; a.yaw = yaw; void a.walkTo([a.pos.x + Math.sin(yaw) * 60, 0, Math.cos(yaw) * 60], { free: true, speed: a.speed * (run ? 1.6 : 1) }); from = 1.1; } else { if (!a.acts.includes(act)) throw new Error(`${names[i]} cannot "${act}": ${a.acts.join(' ')}`); const d = a.clips[act].d; if (!(d > 0)) a.settle(act); void a.play(act); }
+      return a;
+    });
+    let now = 0; const go = (to) => { while (now < to - 1e-6) { const dt = Math.min(1 / 60, to - now); for (const a of people) a.update(dt); now += dt; } };
     for (let i = 0; i < strip; i++) {
       go(from + (strip > 1 ? i * every : walk ? 0.2 : t));
-      const frame = o.small ? (T / 60) * h : (h * 1.38) / Number(o.zoom ?? 1);
-      const buf = await draw(skin(a), { look: [a.pos.x, h * (o.small ? 0.5 : 0.46) + Number(o.up ?? 0), a.pos.z], yaw: 0, pitch: Number(o.pitch ?? (o.small ? 24 : 14)) * deg, frame });
-      tiles.push([buf, `${who} ${act}${strip > 1 ? ` ${(i * every).toFixed(2)}` : at ? `@${at}` : ''}`]);
+      const wide = Math.max(h, (names.length - 1) * gap + 0.7 * h), frame = Number(o.frame ?? (o.small ? (T / 60) * h : (wide * 1.38) / Number(o.zoom ?? 1))), x = names.length > 1 ? 0 : people[0].pos.x;
+      const buf = await draw(people.flatMap(skin), { look: [walk ? people[0].pos.x : x, h * (o.small ? 0.5 : 0.46) + Number(o.up ?? 0), walk ? people[0].pos.z : 0], yaw: 0, pitch: Number(o.pitch ?? (o.small ? 24 : 14)) * deg, frame });
+      tiles.push([buf, `${who} ${name}${strip > 1 ? ` ${(i * every).toFixed(2)}` : at ? `@${at}` : ''}`]);
     }
-    a.dispose();
+    for (const a of people) a.dispose();
   }
 }
 const cols = Number(o.cols ?? Math.min(tiles.length, Math.max(1, Math.round(Math.sqrt(tiles.length * 1.7))))), rows = Math.ceil(tiles.length / cols), label = (t) => Buffer.from(`<svg width="${T}" height="22"><text x="5" y="15" font-family="sans-serif" font-size="13" fill="#a33">${t.replace(/[<&]/g, '')}</text></svg>`);

@@ -47,7 +47,9 @@ class Fold {
 
 function model(): Geo {
   const g = new Geo(77); g.paint({ color: PAPER, kind: 'paper', word: CH.fox, line: 'bold' });
-  const part = (joint: number, c: V3, o: FaceOpts = {}) => new Fold(g, { joint, id: g.newId(), ...o }, c);
+  // one animal, one bold outline: body, head, legs and tail are parts of it, with fainter lines between them
+  const ID = g.newId(), of = (joint: number) => ID + (joint === j.head || joint === j.jaw || joint === j.earL || joint === j.earR || joint === j.eyes ? 1 : joint >= j.foreL && joint <= j.footR ? 2 : joint >= j.t1 ? 3 : 0);
+  const part = (joint: number, c: V3, o: FaceOpts = {}) => new Fold(g, { joint, id: of(joint), ...o }, c);
   // ── body: two rigid halves and a waist that bends
   const T: V3[] = [[0, 0.232, 0.112], [0, 0.262, 0.050], [0, 0.236, -0.028], [0, 0.254, -0.100], [0, 0.218, -0.156]];
   const S: V3[] = [[0.036, 0.200, 0.106], [0.062, 0.198, 0.052], [0.044, 0.196, -0.024], [0.060, 0.196, -0.098], [0.026, 0.190, -0.154]];
@@ -107,17 +109,18 @@ function model(): Geo {
     // eye: one drop of ink, big enough to be seen from far away
     const q2 = (p: V3) => m(p), n0 = unit(cross(sub(q2(ck), stop), sub(q2(e2), stop))), n: V3 = n0[2] < 0 ? [-n0[0], -n0[1], -n0[2]] : n0, ec = add(L3(stop, q2(ck), q2(e2), 0.43, 0.29, 0.28), n, 0.0022), T2 = unit(cross([s * -0.2, 1, 0], n)), B2 = cross(n, T2);
     const disc = (cc: V3, rx: number, ry: number, k: number, op: FaceOpts) => { const pts: V3[] = []; for (let i = 0; i < k; i++) { const an = (i / k) * TAU; pts.push(add(add(cc, T2, Math.cos(an) * rx), B2, Math.sin(an) * ry)); } g.poly(pts, op); };
-    const id = g.newId(); disc(ec, 0.0165, 0.0235, 14, { color: INK, kind: 'ink', word: CH_ALWAYS, joint: j.eyes, id }); disc(add(add(ec, n, 0.0012), [0.0042, 0.0085, 0]), 0.0050, 0.0062, 8, { color: '#fffdf6', kind: 'ink', word: CH_ALWAYS, joint: j.eyes, id });
+    const id = ID + 1; disc(ec, 0.0185, 0.0262, 14, { color: INK, kind: 'ink', word: CH_ALWAYS, joint: j.eyes, id }); disc(add(add(ec, n, 0.0012), [0.0046, 0.0094, 0]), 0.0056, 0.0070, 8, { color: '#fffdf6', kind: 'ink', word: CH_ALWAYS, joint: j.eyes, id });
   }
   const no = part(j.head, at(0, -0.06, 0.28), { color: INK, kind: 'ink', word: CH_ALWAYS }), nt = add(nose, [0, 0.0015, 0.007]), n1 = at(0.030, -0.046, 0.292), n2 = at(0, -0.030, 0.290), n3 = at(0, -0.092, 0.296); no.ff(nt, n1, n2); no.ff(nt, n3, n1);
   // ── the blank tag on its thread, at the root of the tail
-  g.rod([0, 0.196, -0.160], [0, 0.148, -0.160], 0.0016, { sides: 3, color: '#8a8078', kind: 'ink', joint: j.tag });
+  g.rod([0, 0.196, -0.160], [0, 0.148, -0.160], 0.0016, { sides: 3, color: INKS.grey, kind: 'ink', joint: j.tag, line: 'thin' });
   g.plate([[-0.017, -0.058], [0.017, -0.058], [0.017, -0.010], [0.008, 0], [-0.008, 0], [-0.017, -0.010]], 0.0035, { joint: j.tag, color: PAPER }).rotY(Math.PI / 2).move(0, 0.150, -0.160);
   return g;
 }
 const dist2 = (a: V3, b: V3) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
-export type FoxAct = 'stand' | 'sit' | 'lie' | 'sleep' | 'sulk' | 'innocent' | 'flat' | 'sniff' | 'tilt' | 'sneeze' | 'cough' | 'point' | 'eat' | 'shiver' | 'shake' | 'joy' | 'proud' | 'leap' | 'push' | 'paw' | 'offended' | 'listen' | 'yawn' | 'bow' | 'scratch' | 'back' | 'nod' | 'look';
+export type FoxAct = 'stand' | 'sit' | 'lie' | 'sleep' | 'sulk' | 'innocent' | 'flat' | 'sniff' | 'tilt' | 'sneeze' | 'cough' | 'point' | 'eat' | 'shiver' | 'shake' | 'joy' | 'proud' | 'leap' | 'push' | 'paw' | 'offended' | 'listen' | 'yawn' | 'bow' | 'scratch' | 'back' | 'nod' | 'look'
+  | 'wary' | 'palm' | 'paws' | 'draw' | 'small' | 'peep';
 
 const v = new Vector3();
 
@@ -128,7 +131,7 @@ export class Fox extends Performer<J, FoxAct> {
 
   constructor() {
     super('fox', RIG, model().bake(), 'sit');
-    this.speed = 2.7; this.stride = 0.30;
+    this.scale = 1.35; this.eyeLevel = 0.44; this.speed = 2.7; this.stride = 0.40;
     this.spring(30, 0.42, 'earL', 'earR'); this.spring(10, 0.55, 't1', 'tag'); this.spring(9, 0.5, 't2'); this.spring(8.4, 0.46, 't3'); this.spring(8, 0.42, 't4'); this.spring(24, 0.9, 'eyes', 'jaw'); this.spring(22, 0.85, 'pawL', 'pawR', 'footL', 'footR');
   }
   // ── poses are built from a few words of body language
@@ -186,6 +189,18 @@ export class Fox extends Performer<J, FoxAct> {
     scratch: { d: 1.9, f: (p, t) => { p.seat(1); const g = p.g, k = hold(t, 0.1, 0.35, 1.45, 1.8), s = wave(t, 7.5) * k; g.thighL.rx = -0.62 - 1.35 * k + s * 0.22; g.footL.rx = 1.42 - 0.5 * k - s * 0.3; g.thighL.rz = 0.16 + 0.5 * k; g.head.rz = 0.42 * k; g.head.rx = 0.34 + 0.12 * k; g.chest.rz = 0.14 * k; g.earL.rz = -0.3 * k + s * 0.2; p.eyelid(1 - 0.92 * k); }, k: 1.5, eyes: false },
     // steps back from a hand: freeze, then it is suddenly somewhere else
     back: { d: 1.2, begin: (p) => { p.hopAt = 0.42; p.hopH = 0.16; }, f: (p, t) => { const g = p.g, fr = hold(t, 0, 0.03, 0.40, 0.44), a = hold(t, 0.42, 0.50, 0.66, 0.80), l = bump(t, 0.74, 1.05); g.neck.rx += -0.14 * fr - 0.35 * a; g.head.rx += 0.16 * fr; g.foreL.rx = g.foreR.rx = 0.55 * a - 0.35 * l; g.thighL.rx = g.thighR.rx = -0.50 * a - 0.3 * l; g.hips.y = -0.028 * l; g.earL.rx = -0.85 * hold(t, 0.14, 0.18, 0.95, 1.15); g.earR.rx = -0.85 * hold(t, 0.40, 0.43, 0.95, 1.15); p.tail(0.12 + 0.5 * a, 0.1, 0); g.eyes.sx = g.eyes.sy = 1 + 0.12 * fr; }, k: 2.2, eyes: false },
+    // comes nearer, against its better judgement: low, neck long, ears not sure. Walk it slowly (speed 0.35)
+    wary: { d: 0, f: (p, t) => { const g = p.g, b = wave(t, 0.7); g.hips.y = -0.030; g.chest.y = -0.020; g.chest.rx = 0.10; g.foreL.rx = g.foreR.rx = -0.22; g.thighL.rx = g.thighR.rx = -0.30; g.footL.rx = g.footR.rx = 0.50; g.neck.rx = 0.52; g.neck.z = 0.012; g.head.rx = -0.34 + b * 0.02; g.head.z = 0.016; p.ears(0.55, 0.16); g.earL.rx = -0.18 + 0.12 * b; p.tail(-0.38, 0.06, wave(t, 0.4) * 0.12); }, walk: true, k: 1.1, eyes: false },
+    // its forehead in her hand. Everything lets go at once, from the ears to the tail
+    palm: { d: 0, f: (p, t) => { p.seat(0.72); const g = p.g, b = wave(t, 0.17); g.chest.rx += 0.14; g.neck.rx = 0.86 + b * 0.012; g.neck.z = 0.020; g.head.rx = 0.30 + b * 0.02; g.head.rz = 0.10; g.head.z = 0.012; p.ears(0.92 + b * 0.05, 0.40); p.eyelid(0); g.chest.sy = 1 + b * 0.02; p.tail(0.30, 0.06, 0.45 + wave(t, 0.22) * 0.22); }, k: 0.7, eyes: false },
+    // one paw. The other paw. There are words on them
+    paws: { d: 4.6, f: (p, t) => { p.seat(1); const g = p.g, a = hold(t, 0.3, 0.75, 1.75, 2.1), b = hold(t, 2.3, 2.75, 3.75, 4.2), w = 0.18 * (hold(t, 0.8, 0.95, 1.6, 1.8) + hold(t, 2.8, 2.95, 3.6, 3.8)); g.foreL.rx = 0.80 - 1.62 * a; g.pawL.rx = 0.55 * a; g.foreR.rx = 0.80 - 1.62 * b; g.pawR.rx = 0.55 * b; g.head.rx = 0.34 + 0.34 * Math.max(a, b); g.head.ry = 0.30 * a - 0.30 * b; g.head.rz = -0.14 * a + 0.14 * b; g.neck.rx += 0.10 * Math.max(a, b); g.eyes.sx = g.eyes.sy = 1 + w; p.ears(-0.12, 0.04); }, k: 1.1, eyes: false },
+    // writes on the ground with the wet tip of its tail and watches over its shoulder, as if somebody else were doing it
+    draw: { d: 3.4, f: (p, t) => { const g = p.g, k = hold(t, 0.1, 0.45, 2.9, 3.3), a = wave(t, 0.85, -0.1) * hold(t, 0.5, 0.6, 2.8, 2.9), d = Math.abs(wave(t, 0.85, 0.15)) * hold(t, 0.5, 0.6, 2.8, 2.9); g.hips.rx = -0.16 * k; g.hips.y = -0.014 * k; g.t1.rx = 0.12 - 1.22 * k; g.t2.rx = 0.05 - (0.40 + 0.05 * d) * k; g.t3.rx = 0.05 - (0.16 - 0.10 * d) * k; g.t4.rx = 0.05 + (0.34 - 0.30 * d) * k; g.t1.ry = 0.42 * a; g.t2.ry = 0.36 * a; g.t3.ry = 0.30 * a; g.t4.ry = 0.25 * a; g.hips.ry = -0.10 * a; g.head.ry = 1.05 * k; g.neck.ry = 0.55 * k; g.chest.ry = 0.22 * k; g.head.rx = 0.12 * k; p.ears(0.10, 0.02); g.earL.ry = 0.5 * k; }, k: 1.5, eyes: false },
+    // folds itself up to the size of an envelope
+    small: { d: 0, f: (p) => { p.clips.sleep.f(p, 0, 1); const g = p.g; g.hips.sx = 0.82; g.hips.sy = 0.62; p.ears(1.5, 0.05); p.eyelid(0.9); }, k: 1.6, eyes: false },
+    // the head comes out of the envelope, looks left, looks right, sees her
+    peep: { d: 3.0, f: (p, t) => { p.clips.sleep.f(p, 0, 1); const g = p.g, k = ramp(t, 0.2, 0.55), a = hold(t, 0.8, 0.95, 1.4, 1.55) - hold(t, 1.6, 1.8, 2.3, 2.45); g.neck.rx = 0.78 - 1.0 * k; g.neck.ry *= 1 - k; g.chest.ry *= 1 - 0.7 * k; g.head.rx = -0.60 + 0.75 * k; g.head.ry = 0.35 * (1 - k) + 0.75 * a; p.ears(1.15 * (1 - k) - 0.1 * k, 0.05); p.eyelid(k); }, k: 1.6, eyes: false },
     nod: { d: 0.9, f: (p, t) => { p.g.head.rx += 0.32 * (bump(t, 0.05, 0.36) + 0.7 * bump(t, 0.4, 0.72)); } },
     look: { d: 2.6, f: (p, t) => { const a = hold(t, 0.12, 0.3, 1.0, 1.2) * 0.75 - hold(t, 1.25, 1.45, 2.1, 2.4) * 0.8; p.g.head.ry += a; p.g.neck.ry += a * 0.25; p.g.earL.ry = -0.4 * hold(t, 0.02, 0.1, 0.9, 1.1); p.g.earR.ry = 0.4 * hold(t, 1.15, 1.23, 2.1, 2.3); }, eyes: false },
   };
@@ -200,10 +215,26 @@ export class Fox extends Performer<J, FoxAct> {
     this.slide = null;
   }
   private slide: ((dt: number) => void) | null = null;
+  private size = 0;
+  /** Into the envelope (or her bag) at this place: a hop, and it is as small as a folded sheet. Then it is hidden. `rest` 1 = stays visible, asleep. */
+  async into(x: number, y: number, z: number, o: { small?: number; rest?: boolean } = {}): Promise<void> {
+    this.size ||= this.scale; const s0 = this.scale, s1 = this.size * (o.small ?? 0.42), x0 = this.pos.x, y0 = this.pos.y, z0 = this.pos.z; this.settle('stand'); await this.play('sniff', { speed: 1.4 });
+    this.settle('small'); this.hop(0.30 * this.size); let u = 0;
+    await new Promise<void>((done) => { this.slide = (dt) => { u = Math.min(1, u + dt / 0.40); const k = u * u * (3 - 2 * u); this.pos.set(x0 + (x - x0) * k, y0 + (y - y0) * k, z0 + (z - z0) * k); this.scale = s0 + (s1 - s0) * k; if (u >= 1) { this.slide = null; done(); } }; });
+    if (o.rest) { this.settle('sleep'); return; } this.visible = false;
+  }
+  /** Out again: the head first, then all of it at once, offended. */
+  async outOf(x: number, y: number, z: number, o: { peep?: boolean } = {}): Promise<void> {
+    const s1 = this.size || this.scale, s0 = this.scale, x0 = this.pos.x, y0 = this.pos.y, z0 = this.pos.z; this.visible = true; if (o.peep !== false) await this.play('peep');
+    this.settle('stand'); this.hop(0.34 * s1); let u = 0;
+    await new Promise<void>((done) => { this.slide = (dt) => { u = Math.min(1, u + dt / 0.42); const k = u * u * (3 - 2 * u); this.pos.set(x0 + (x - x0) * k, y0 + (y - y0) * k, z0 + (z - z0) * k); this.scale = s0 + (s1 - s0) * Math.min(1, k * 1.3); if (u >= 1) { this.slide = null; this.scale = s1; done(); } }; });
+    await this.play('shake'); await this.play('offended');
+  }
 
   protected legs(w: number): void {
     const g = this.g, s = (this.walked / this.stride) * Math.PI, a = Math.sin(s), c = Math.cos(s), A = 0.80;
-    if (this.base !== 'stand' && this.base !== 'proud') { if (w > 0.04) this.settle('stand'); }
+    if (this.base !== 'stand' && this.base !== 'proud' && this.base !== 'wary') { if (w > 0.04) this.settle('stand'); }
+    if (this.base === 'wary') { const q = Math.min(1, w * 3); g.foreL.rx += a * 0.42 * q; g.pawL.rx = Math.max(0, -c) * 0.9 * q; g.foreR.rx -= a * 0.42 * q; g.pawR.rx = Math.max(0, c) * 0.9 * q; g.thighR.rx += a * 0.40 * q; g.thighL.rx -= a * 0.40 * q; return; }
     // Trot: opposite legs together, light, all four off the ground for a moment.
     const lift = (x: number) => Math.max(0, x);
     g.foreL.rx = a * A * w; g.pawL.rx = lift(-c) * 1.05 * w; g.foreR.rx = -a * A * w; g.pawR.rx = lift(c) * 1.05 * w;
@@ -241,4 +272,6 @@ export class Fox extends Performer<J, FoxAct> {
   private readonly write = { value: 0 };
   /** Where its nose is: for a leaf in its mouth, a drop on its nose. */
   noseAt(out: Vector3 = v): Vector3 { return this.body.point('head', [0, 0.284, 0.285], out); }
+  /** The wet tip of its tail: where 'draw' leaves a line. It is on the ground from 0.5 s to 2.9 s. */
+  tipAt(out: Vector3 = v): Vector3 { return this.body.point('t4', [0, 0.530, -0.346], out); }
 }
