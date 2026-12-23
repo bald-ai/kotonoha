@@ -155,6 +155,8 @@ export function steps(b, { film = false, touch = false } = {}) {
 /** A place whose story has no list of steps plays itself: test/play/<scene>.mjs with play(b, o). */
 const ownPlay = (id) => path.join(root, 'test/play', `${id}.mjs`);
 export const playable = (id) => fs.existsSync(playFile(id)) || fs.existsSync(ownPlay(id));
+/** Two different signs that lie on each other (tools/doubles.mjs), each pair once. */
+const pairs = new Map();
 /** Plays a whole file. o: until (stop after step n), do ('step; step' instead of the file, or after step n of it), reload (F5 after every step), say (a line per step). */
 export async function play(b, id, o = {}) {
   let n = 0; b.from = id;
@@ -168,6 +170,7 @@ export async function play(b, id, o = {}) {
     try { await b.do(line); } catch (e) { await b.shot(`${id}-STUCK-${line}`); if (!(e instanceof Stuck) && !/unknown step/.test(e.message)) throw e; throw new Stuck(`${id}, step ${n} "${line}": ${e.message.split('\n')[0]}`); }
     o.say?.(`  ${String(n).padStart(2)} ${line}  (${Date.now() - t0} ms)`);
     if (errors(b).length) throw new Stuck(`${id}, step ${n} "${line}": ${errors(b)[0]}`);
+    if (b.doubles) for (const x of await b.doubles()) { const key = `${id}: ${x.replace(/ at .*/, '')}`; if (!pairs.has(key)) pairs.set(key, `${id}, step ${n} "${line}": ${x}`); }
     await b.shot(`${id}-${line}`);
     if (o.reload && l === line && !/^(wait|expect|until|look|leave)/.test(line) && !midway(await b.st())) {
       try { await reload(b); } catch (e) { throw e instanceof Stuck ? new Stuck(`${id}, after step ${n} "${line}": ${e.message}`) : e; } }
@@ -284,6 +287,7 @@ export async function command(o, { name, session, sets, say = (...a) => console.
       }
     }
   } catch (e) { say(e instanceof Stuck ? `STUCK  ${e.message}` : e.stack); code = 1; }
+  for (const x of pairs.values()) say(`TWO SIGNS IN ONE PLACE  ${x}`);
   if (o.json) fs.writeFileSync(o.json, JSON.stringify(result, null, 1));
   return code;
 }

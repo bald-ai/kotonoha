@@ -68,6 +68,7 @@ async function page() {
       switch (name) { case 'join': return game.join(a); case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
     },
     close: () => { at.fire(at.window, 'pagehide'); return [...at.saved]; },
+    doubles: async () => (await import('./doubles.mjs')).doubles({ app, stage: game.stage, ink: g.ink() }),
     leaks: async () => (await import('./leaks.mjs')).whoHolds(),
     /** What is still held after the rubbish has been taken out: script objects and typed arrays in MB, things on the graphics card. */
     heap: async () => {
@@ -124,7 +125,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       call: (name, a) => ask('call', name, a),
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start(['cover&manual&cut', ...(String(scene ?? '').match(/(?:name|kana)=[^&]*/g) ?? [])].join('&'), saved); }, // F5 keeps the address, and with it her name
       close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
-      buttons: () => ask('buttons'), heap: () => ask('heap'), leaks: () => ask('leaks'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
+      buttons: () => ask('buttons'), heap: () => ask('heap'), doubles: () => ask('doubles'), leaks: () => ask('leaks'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
     };
     steps(b); void verbose;
     if (!scene) await b.enter();

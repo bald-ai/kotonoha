@@ -44,5 +44,5 @@ async function main(): Promise<void> {
 }
 const ready = main();
 installDebug(app, ready); wake();
-Object.defineProperty((window as unknown as { __k: object }).__k, 'game', { get: () => theGame }); // for bots: tools/bot.mjs
+Object.defineProperties((window as unknown as { __k: object }).__k, { game: { get: () => theGame }, ink: { get: () => ink } }); // for bots: tools/bot.mjs
 ready.catch((e) => console.error('start-up failed', e));

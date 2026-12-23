@@ -57,6 +57,7 @@ const LEN = SAMPLES * STRIDE;
 const MAX = 34;            // strokes
 const ARRIVE = 1.25, FINISH = 1.25, LEAVE = 1.25, SETTLE = 0.34;
 const KEEP = 0.24;         // how much of her own line stays
+const MERCY = [26, 7];     // seconds without a touch until the brush writes the stroke by itself: at first, and once it has begun to (nobody gets stuck here)
 const PONDER = 9;          // seconds without a stroke until the guide comes back, when she writes from memory
 
 const enum Phase { Off, Arrive, Write, Finish, Hold, Leave }
@@ -126,6 +127,7 @@ export class WritePad {
 
   // clocks
   private phase = Phase.Off; private t = 0; private clock = 0; private total = 0; private idle = 0; private hint = 0;
+  private untouched = 0; private kind = false;
   private auto = 0; private front = 0; private holding = false; private rush = false; private gap = 0;
   private options: WriteOptions = {};
   private done: ((r: WriteResult) => void) | null = null;
@@ -191,7 +193,7 @@ export class WritePad {
     const def = glyph(char), ideal = this.ideal = shapeGlyph(def, { seed: (char.codePointAt(0)! % 89) + 3, thirst: 0.5 });
     this.count = Math.min(MAX, ideal.strokes); this.current = 0; this.patience = 1; this.misses = 0; this.taps = 0; this.offer = false; this.shownFor = -1; this.helped = this.skipped = false;
     this.live.data.fill(0); this.live.seed = this.lost.seed = ideal.seed; this.settleT.fill(-1); this.wild = -1; this.pen.n = 0; this.drawing = false; this.front = 0;
-    this.clock = 0; this.total = 0; this.idle = 0; this.hint = 0; this.auto = 0; this.holding = false; this.rush = false; this.gap = 0; this.shown = 0; this.lift = 1; this.press = 0;
+    this.clock = 0; this.total = 0; this.idle = 0; this.untouched = 0; this.kind = false; this.hint = 0; this.auto = 0; this.holding = false; this.rush = false; this.gap = 0; this.shown = 0; this.lift = 1; this.press = 0;
     this.painter.paint(ideal, this.guide!, null, { pad: PAD });
     this.painter.clear(this.ink!); this.gpu.mips(this.ink!);
     const given = Math.max(0, Math.min(options.given ?? 0, this.count - 1));
@@ -358,8 +360,11 @@ export class WritePad {
       if (!this.hovering && this.showing) this.showWay(k, at < 0 ? t0 * ideal.duration : at * ideal.duration);
     } else if (g.z !== -1) { g.z = -1; this.dirty = true; }
 
+    // Somebody who has no idea what is wanted here sees it done, one stroke after the other. Writing from memory she may take her time.
+    if (this.drawing || this.holding || this.rush) { this.untouched = 0; this.kind = false; } else if (this.auto === 0) this.untouched += dt;
+    const mercy = this.auto === 0 && this.untouched > MERCY[this.kind ? 1 : 0] * (this.free ? 3 : 1); if (mercy) { this.untouched = 0; this.kind = true; this.gap = 0; }
     if (this.drawing) this.drawLive(dt);
-    else if (this.holding || this.rush || this.offer || this.auto > 0) this.writeForHer(dt);
+    else if (this.holding || this.rush || this.offer || this.auto > 0 || mercy) this.writeForHer(dt);
   }
 
   /** Nobody is holding the brush: it shows in the air how the stroke goes. */

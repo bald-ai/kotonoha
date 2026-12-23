@@ -8,7 +8,7 @@ import { installChars } from '../src/chars';
 import { installFx } from '../src/fx';
 import { front } from '../src/game/front';
 import { game, installGame } from '../src/game/game';
-import { installInk } from '../src/ink/app';
+import { ink, installInk } from '../src/ink/app';
 import { Hands } from './_hands';
 
 export { guessTries } from '../src/game/sets';
@@ -26,6 +26,6 @@ export function begin(canvas: HTMLCanvasElement, ui: HTMLElement) {
     if (!params.scene) return front(app, g, hands);
     await app.go(params.scene, params.spawn ?? undefined); void front(app, g, hands, true);
   })();
-  return { app, game: g, hands, ready, save: () => store.save() };
+  return { app, game: g, hands, ready, save: () => store.save(), ink: () => ink };
 }
 void game;

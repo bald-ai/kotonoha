@@ -58,3 +58,13 @@ test('free: three taps bring the guide, not the stroke', async () => {
   await tap(); await tap(); assert.equal(guide(), 0); await tap(); assert.ok(guide() > 0.9); await run(2); assert.equal(pad.current, 0);
   pad.skip(); await run(3); void pad.close(); await run(1.5); pad.free = false;
 });
+test('nobody touches it: after a while it is written for her, stroke by stroke, and she can still take over', async () => {
+  pad.free = false; const done = pad.write('木', { leave: false }); await run(24); assert.equal(pad.current, 0, 'not yet');
+  await run(5); assert.equal(pad.current, 1, 'the first stroke'); await run(9); assert.equal(pad.current, 2, 'the next one comes sooner');
+  await draw('木', 2); assert.equal(pad.current, 3); await run(15); assert.equal(pad.current, 3, 'she has begun: patience again');
+  await draw('木', 3); await run(2); const r = await done; void pad.close(); await run(1.5); assert.equal(r.helped, true); assert.equal(r.skipped, false);
+});
+test('from memory the patience is three times as long', async () => {
+  pad.free = true; const done = pad.write('木', { leave: false }); await run(60); assert.equal(pad.current, 0); await run(25); assert.ok(pad.current >= 1);
+  pad.skip(); await run(6); await done; void pad.close(); await run(1.5);
+});

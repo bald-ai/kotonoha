@@ -85,13 +85,14 @@ void main() { if (abs(vI - uK.x) > .5) discard; float L = vI > .5 ? ${L[1].toFix
     try {
       for (let n = 0; n < 2; n++) {
         nth = n; far1 = 0;
-        let k = 0, v = 0, idle = 0, sound = 0; const L = this.len[n], u = this.k[n], m = this.meshes[n]; u.value = 0; m.visible = true; F[0] = n; F[1] = 0; this.guide.visible = true; h.begun?.(n); h.move(n, 0, 0);
+        let k = 0, v = 0, idle = 0, sound = 0, kind = false; /* kind: nobody has touched it for a long time, so it is done for her (like the writing leaf, src/ink/pad.ts) */ const L = this.len[n], u = this.k[n], m = this.meshes[n]; u.value = 0; m.visible = true; F[0] = n; F[1] = 0; this.guide.visible = true; h.begun?.(n); h.move(n, 0, 0);
         const off = ctx.onUpdate((dt) => {
           if (dt <= 0 || k >= 1) return;
-          let goal = k; if (auto || rush) goal = 1; else if (down) { const t = this.under(n, px, py); if (t > k - 0.12) goal = Math.max(k, t); }
-          idle = goal > k ? 0 : idle + dt; const far = (goal - k) * L, want = rush ? 40 : Math.min(auto ? 6.5 : 11, far * 9); v += (want - v) * Math.min(1, dt * (want > v ? 7 : 12));
+          if (down) kind = false; else if (idle > 26) kind = true;
+          let goal = k; if (auto || rush || kind) goal = 1; else if (down) { const t = this.under(n, px, py); if (t > k - 0.12) goal = Math.max(k, t); }
+          idle = goal > k ? 0 : idle + dt; const far = (goal - k) * L, want = rush ? 40 : Math.min(auto || kind ? 6.5 : 11, far * 9); v += (want - v) * Math.min(1, dt * (want > v ? 7 : 12));
           k = Math.min(1, k + (v * dt) / L); if (k > 0.94 && (down || auto || rush || idle > 0.3)) k = Math.min(1, k + dt * 0.5);
-          if (auto || rush) this.at(n, k, tip); far1 = k;
+          if (auto || rush || kind) this.at(n, k, tip); far1 = k;
           u.value = k * 1.0001; F[1] = k; F[2] += ((idle > 0.25 || k < 0.01 ? 1 : 0.55) - F[2]) * Math.min(1, dt * 6); h.move(n, k, v);
           audio.brush(Math.min(1, v / 9), (px / Math.max(1, app.width) - 0.5) * 0.6); sound -= v * dt; if (sound < 0 && v > 0.6) { sound = 1.1; audio.sfx('dig', { gain: 0.32, pitch: -3 + (k * 10) % 5 }); }
         });

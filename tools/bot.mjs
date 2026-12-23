@@ -23,6 +23,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args, boot, open } from './chrome.mjs';
 import { build, root } from './build.mjs';
+import { doubles } from './doubles.mjs';
 import { command, errors, playFile, reload, steps, stepsOf, Stuck } from './player.mjs';
 
 export { errors, playFile, reload, stepsOf, Stuck };
@@ -83,6 +84,7 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
       await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move((x + p.x) / 2, (y + p.y) / 2, { steps: 4 }); await page.mouse.move(p.x, p.y, { steps: 4 }); await page.mouse.up();
     },
     heap: async () => { const c = (b.cdp ??= await page.context().newCDPSession(page)); await c.send('HeapProfiler.enable'); await c.send('HeapProfiler.collectGarbage'); const h = await c.send('Runtime.getHeapUsage'), l = await page.evaluate(() => window.__k.app.pipe.lean.alive); return `heap ${(h.usedSize / 1e6).toFixed(0)} MB, arrays ${((h.backingStorageSize ?? 0) / 1e6).toFixed(0)} MB, ${l.geometries} shapes, ${l.textures} textures, ${l.programs} programs`; },
+    doubles: () => page.evaluate(`(${doubles})({ app: __k.app, stage: __k.game?.stage, ink: __k.ink })`),
     call: (name, a) => page.evaluate(([n, x]) => {
       const k = window.__k, g = k.game;
       switch (n) { case 'join': return g.join(x); case 'walk': void k.app.player.walkTo(x); return null; case 'knows': return g.lex.knows(x); case 'save': k.store.save(); return null; case 'ground': { const a = k.app, y = a.ctx.nav.level(x[0], x[1], a.player.pos.y), s = { x: 0, y: 0 }; a.cam.project(x[0], Number.isNaN(y) ? a.player.pos.y : y, x[1], s); return s; } case 'signs': return g.lex.ledger(); case 'rows': return g.diary.rows(); default: throw new Error(n); }
