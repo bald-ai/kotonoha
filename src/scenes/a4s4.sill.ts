@@ -63,6 +63,10 @@ function room(ctx: SceneCtx, material: RawShaderMaterial): void {
   for (const x of [-7.0, 6.9]) g.box(2.7, 0.20, 0.36, { color: DARK, kind: 'wood', bevel: 0.05 }).move(x, 4.55, -2.35);
   g.box(18, 0.9, 1.0, { color: DARK, kind: 'wood', bevel: 0.08 }).move(0, 7.32, -2.35); g.box(18, 0.40, 0.9, { color: DARK, kind: 'wood', bevel: 0.06 }).move(0, -0.06, -2.35);
   ctx.add(g, { material });
+  // the wall around the window: only to be seen when the screen has another shape than the picture (a phone held upright, a very wide screen)
+  const w = ctx.geo(13), WALL = '#54423f'; w.box(70, 40, 0.3, { color: WALL, kind: 'matte' }).move(0, 8.16, -2.32); w.box(70, 34, 0.3, { color: '#3b2822', kind: 'wood', shade: 0.6 }).move(0, -35.0, EDGE - 0.72);
+  for (const x of [-1, 1]) { w.box(26, 10, 0.3, { color: WALL, kind: 'matte' }).move(x * 22.05, -1, -2.32); w.box(24, 0.60, 1.90, { color: WOOD, kind: 'wood', bevel: 0.05 }).move(x * 22.5, -0.60, -1.15); w.box(24, 0.62, 2.36, { color: '#a06c45', kind: 'wood', bevel: 0.15 }).move(x * 22.5, -0.62, EDGE - 1.18); w.box(24, 0.30, 0.4, { color: DARK, kind: 'wood', bevel: 0.05 }).move(x * 22.5, -0.94, EDGE - 0.45); }
+  ctx.add(w, { material, shadow: false });
   // snow against the glass outside, higher in the corners
   const s = ctx.geo(12);
   s.sheet(72, 8, (u, v) => { const x = lerp(-9, 9, u), c = Math.pow(Math.abs(x) / 9, 3.2), h = 0.22 + 0.95 * c + 0.13 * noise2(x * 0.7, 1, 4) + 0.07 * noise2(x * 2.1, 5, 4); return [x, 0.1 + h * Math.sin(Math.min(1, v * 1.25) * Math.PI * 0.5), -2.75 - v * 1.4]; }, { kind: 'snow', color: SNOW });

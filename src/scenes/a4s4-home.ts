@@ -229,9 +229,10 @@ export default defineScene({
   id: 'a4s4-home', base: 'manual',
   mood: { ...MOODS.snowNight, snow: 0, snowfall: 0, disc: 0, fogNear: 90, fogFar: 420, mist: 0, wind: 0.12, sunYaw: -62, sunPitch: 27, margin: 9 },
   shots: {
-    main: { look: [0, 2.95, 0], yaw: 0, pitch: 5.5, fov: 25, frame: [16, 9], parallax: 0.25 },
-    near: { look: [-0.2, 1.7, 0], yaw: 0, pitch: 9, fov: 25, frame: [11, 6.19], parallax: 0.25 },
-    fox: { look: [3.7, 1.0, 0.4], yaw: 0, pitch: 12, fov: 25, frame: [6.4, 3.6], parallax: 0.2 },
+    // the eye never moves: in a window of another shape there is more wall around it, and the mountain stays behind the glass where it belongs
+    main: { eye: [0, 4.895, 20.196], look: [0, 2.95, 0], fov: 25, parallax: 0.25 },
+    near: { eye: [-0.2, 3.884, 13.79], look: [-0.2, 1.7, 0], fov: 25, parallax: 0.25 },
+    fox: { eye: [3.7, 2.688, 8.34], look: [3.7, 1.0, 0.4], fov: 25, parallax: 0.2 },
     tree: { eye: [0, 4.89, 20.2], look: [TOP[0], TOP[1] + 5.9, TOP[2]], fov: 4.9, parallax: 0 },
   },
   spawns: { sill: { at: [0, -60, 0] } },
