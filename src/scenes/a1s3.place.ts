@@ -32,15 +32,15 @@ export interface Place {
 }
 
 /** A round piece of ground laid over the big one: here the colour of a tree runs out over the paper and stops. */
-function puddle(g: Geo, land: Land, c: V3, r: number, color: string, color2: string): void {
-  const n = 28, m = 7;
-  g.sheet(n, m, (u, v) => { const a = u * TAU, q = r * v * (1 + 0.10 * Math.sin(a * 3 + c[0]) + 0.05 * Math.sin(a * 7)), x = c[0] + Math.cos(a) * q, z = c[2] - Math.sin(a) * q; return [x, land.height(x, z) + 0.05, z]; }, { closedU: true, color, kind: 'ground', word: CH_ALWAYS, id: land.id, line: 'thin' }).flip()
+function puddle(g: Geo, land: Land, c: V3, r: number, color: string, color2: string, which: number): void {
+  const n = 28, m = 7, p = g.sheet(n, m, (u, v) => { const a = u * TAU, q = r * v * (1 + 0.10 * Math.sin(a * 3 + c[0]) + 0.05 * Math.sin(a * 7)), x = c[0] + Math.cos(a) * q, z = c[2] - Math.sin(a) * q; return [x, land.height(x, z) + 0.045 + which * 0.003, z]; }, { closedU: true, color, kind: 'ground', word: CH_ALWAYS, id: land.id, line: 'thin' }).flip()
     .tint((x, _y, z) => mix(color, color2, smoothstep(-0.22, 0.30, noise3(x * 0.62, 1.5, z * 0.62, 3))));
+  for (let v = p.v0; v < p.v1; v++) g.uvs[v * 2] += which * 2; // which pool it belongs to
 }
 /** Five pools: x and z of the middle, how far the water has run. The edge is where pigment gathers when it dries; a few drops ran ahead. */
 const POOL = { head: 'uniform vec4 uPool[5];', surface: /* glsl */ `
   { vec4 n1 = textureLod(uNoise, W.xz * .083, 0.), n2 = textureLod(uNoise, W.xz * .30 + .37, 0.), n3 = textureLod(uNoise, W.xz * 1.10 + .11, 0.), k = textureLod(uNoise, W.xz * .27 + .5, 0.);
-    float d = -9.; for (int i = 0; i < 5; i++) { vec4 q = uPool[i]; if (q.z > .02) d = max(d, q.z - distance(W.xz, q.xy) + min(1., q.z * .5) * ((n1.r - .5) * 1.7 + (n2.r - .5) * .9)); }
+    vec4 q = uPool[int(uv.x * .5)]; float d = q.z < .02 ? -9. : q.z - distance(W.xz, q.xy) + min(1., q.z * .5) * ((n1.r - .5) * 1.7 + (n2.r - .5) * .9);
     d += (n3.r - .5) * .30; float drop = step(k.b, .075 * smoothstep(-1.5, -.1, d)) * step(.5, k.a) * step(-8., d);
     if (d < 0. && drop < .5) discard;
     float rim = exp(-max(d, 0.) * 11.), band = exp(-max(d, 0.) * 1.6); C = mix(C, C * vec3(1.02, 1.0, .96) + .05, band * .6); C = mix(C, C * vec3(.62, .44, .36), max(rim * .85, drop * step(d, 0.) * .4)); }` };
@@ -61,8 +61,8 @@ export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promi
   await ctx.breathe();
   const pools = new Float32Array(20), wet = ctx.geo(12);
   for (const [i, p] of [AT.ringG, AT.hill, AT.r1, AT.r2, AT.r3].entries()) pools.set([p[0], p[2], 0, 0], i * 4);
-  puddle(wet, low, AT.ringG, 6.4, '#e2a266', '#d8bf78'); puddle(wet, terrace, AT.hill, 6.0, P.ground, '#8fbf8e');
-  puddle(wet, terrace, AT.r1, 5.0, '#e2a266', '#cfc27c'); puddle(wet, terrace, AT.r2, 5.0, '#e2a266', '#cfc27c'); puddle(wet, ledge, AT.r3, 4.0, '#e2a266', '#cfc27c');
+  puddle(wet, low, AT.ringG, 6.4, '#e2a266', '#d8bf78', 0); puddle(wet, terrace, AT.hill, 6.0, P.ground, '#8fbf8e', 1);
+  puddle(wet, terrace, AT.r1, 5.0, '#e2a266', '#cfc27c', 2); puddle(wet, terrace, AT.r2, 5.0, '#e2a266', '#cfc27c', 3); puddle(wet, ledge, AT.r3, 4.0, '#e2a266', '#cfc27c', 4);
   ctx.add(wet, { material: ctx.own(worldMaterial({ ...POOL, uniforms: { uPool: { value: pools } } })), shadow: false });
   await ctx.breathe();
 
@@ -101,7 +101,11 @@ export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promi
   giants(n, r); await ctx.breathe();
   n.done();
   await ctx.breathe();
-  await st.finish();
+  // While the place has no colour the light falls where one should look: the rock behind the guard and behind the hill is bare paper, and so is the ground.
+  const pale = ctx.own(worldMaterial({ surface: /* glsl */ `
+    { float open_ = vRev.w - distance(W, vRev.xyz) > 0. ? abs(vRevX.x) : 0., blank = 1. - smoothstep(.25, .9, open_), mid = exp(-(W.x + .3) * (W.x + .3) / 64.);
+      ao += blank * (kind == 9 ? .75 : 1.55 * mid); }` }));
+  await st.finish({ ground: { material: pale }, built: { material: pale } });
   void shoulder;
   return { st, low, terrace, cliff, hayashi, mori, echo, bench: seat, secret, pits, stumps, pools, ghosts: ghosts(ctx, wave), stairs: way.piece, upper, top };
 }

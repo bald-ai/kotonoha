@@ -151,7 +151,7 @@ export class Guard extends Performer<J, GuardAct> {
   private thudAt = -1; private thudIs: 'foot' | 'staff' = 'foot';
 
   constructor(o: { word?: number } = {}) {
-    super('guard', RIG, shape(o.word ?? 0), 'stand', { surface: 'N = normalize(N + uSun * .55);' }); // he stands with his back to the light, but he is who one looks at
+    super('guard', RIG, shape(o.word ?? 0), 'stand', { surface: 'if (vRev.w - distance(W, vRev.xyz) > 0.) ao += .75; else ao -= .30;' }); // the dark shape in front of the paper; once he has his colour he is old, pale stone, although his back is to the sun
     this.speed = 1.5; this.stride = 0.30;
     this.spring(15, 0.75, 'hips', 'mid'); this.spring(16, 0.7, 'top'); this.spring(14, 0.6, 'cap', 'staff'); this.spring(26, 0.95, 'lidL', 'lidR', 'eyes', 'mouth', 'line'); this.spring(20, 0.75, 'browL', 'browR'); this.spring(17, 0.72, 'foreL', 'foreR');
   }

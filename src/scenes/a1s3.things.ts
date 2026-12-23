@@ -35,7 +35,7 @@ export class Lift {
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * TAU, c: V3 = [Math.cos(a) * 1.34, -0.50 - (i % 3) * 0.10, Math.sin(a) * 1.34], R = 0.62 + 0.12 * r();
       pad({ g } as Nature, c, R, 0.34, R * 0.94, { color: heart[i % 3], id: crown, lobes: 5, seed: i, sway: 0.06, low: 0.42, nu: 9 });
-      for (let k = 0; k < 9; k++) { const b = r() * TAU, v = r.range(0, 1), e = Math.sqrt(1 - v * v), x = Math.cos(b) * e, z = Math.sin(b) * e; l.add([c[0] + x * R, c[1] + v * 0.35, c[2] + z * R], r.range(0.16, 0.28), { shape: 'maple', color: C[Math.floor(clamp(v * 0.7 + r() * 0.3, 0, 0.99) * C.length)], rot: r() * TAU, thin: r() * 0.3, normal: [x, v + 0.4, z], sway: 0.1, word }); }
+      for (let k = 0; k < 13; k++) { const b = r() * TAU, v = r.range(-0.3, 0.9), e = Math.sqrt(1 - v * v), x = Math.cos(b) * e, z = Math.sin(b) * e; l.add([c[0] + x * R, c[1] + v * 0.35, c[2] + z * R], r.range(0.11, 0.18), { shape: 'maple', color: C[Math.floor(clamp(v * 0.7 + r() * 0.3, 0, 0.99) * C.length)], rot: r() * TAU, thin: r() * 0.3, normal: [x, v + 0.4, z], sway: 0.1, word }); }
     }
     const crownPaint = ctx.own(leafMaterial());
     this.parts = [ctx.prop(g), ctx.prop(l.bake(), { material: crownPaint, shadow: false })];

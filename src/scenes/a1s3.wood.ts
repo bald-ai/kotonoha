@@ -22,6 +22,10 @@ const TREE = /* glsl */ `
     if (aux.y > 20.) { float s = g < .30 ? 0. : over((g - .30) / .55); vec3 C = vec3(0., .80, 0.); q = C + (q - C) * s; q.y += (up - 1.) * .80; } else { q.y *= up; q.xz *= mix(.3, 1., clamp(g * 1.4, 0., 1.)); }
     if (g <= 0.) q *= 0.;
     wp += (instanceMatrix * vec4(q, 1.)).xyz - old; }`;
+/** The lower edge of a cushion is leaves, not a line: whole leaves of the painted pattern are left out there. */
+const EDGE = /* glsl */ `
+  if (kind == 1 && vAux.y > .04) { float near = smoothstep(9., 26., 900. / dep), e = smoothstep(.40, .84, uv.y) * near; vec4 lf = textureLod(uNoise, vec2(dot(W.xz, vec2(-uFwd.z, uFwd.x)), W.y) * 1.05 + nf.rg * .05, 0.);
+    if (lf.a < e * .96) discard; ao -= .18 * smoothstep(.45, .8, uv.y); }`;
 const CARD = /* glsl */ `{ float g = (uWood.z - distance(iPos.xz, uWood.xy)) / uWood.w - .42 - iRot.z * .35, s = g <= 0. ? 0. : over(g / .42); c += normalize(iNor.xyz - 128.) * (s - 1.) * .7; gr *= s; }`;
 
 type Tone = 0 | 1 | 2 | 3;
@@ -54,7 +58,7 @@ export class Wood {
   static waveUniform(): { value: Vector4 } { return { value: new Vector4(AT.lift[0], AT.lift[2], 0, 11) }; }
   constructor(private readonly ctx: SceneCtx, private readonly o: { word: number; height: (x: number, z: number) => number; wave: { value: Vector4 } }) {
     this.u = { uWood: o.wave };
-    this.mats = [this.u, this.v].map((u) => ({ mat: ctx.own(worldMaterial({ inst: true, uniforms: u, head: HEAD, vert: TREE })), dep: ctx.own(depthMaterial({ inst: true, uniforms: u, head: HEAD, vert: TREE })), card: ctx.own(leafMaterial({ uniforms: u, head: HEAD, leaf: CARD })) }));
+    this.mats = [this.u, this.v].map((u) => ({ mat: ctx.own(worldMaterial({ inst: true, uniforms: u, head: HEAD, vert: TREE, surface: EDGE })), dep: ctx.own(depthMaterial({ inst: true, uniforms: u, head: HEAD, vert: TREE })), card: ctx.own(leafMaterial({ uniforms: u, head: HEAD, leaf: CARD })) }));
   }
 
   /** Builds everything. A few breaths. */
@@ -105,11 +109,11 @@ export class Wood {
     }
     const l = new Leaves();
     for (const t of list) {
-      const C = TONES[t.tone].leaf, cs = Math.cos(t.yaw), sn = Math.sin(t.yaw), P = t.far ? FAR : FULL, m = t.far ? 24 : 46;
-      for (let i = 0; i < m; i++) {
-        const c = P[i % P.length], a = r() * TAU, v = r.range(-0.12, 1), e = Math.sqrt(Math.max(0, 1 - v * v)), q = r.chance(0.2) ? r.range(1.03, 1.25) : 1.0, x = Math.cos(a) * e, z = Math.sin(a) * e;
-        const px = (c[0] + x * c[3] * q) * t.r, pz = (c[2] + z * c[3] * 0.94 * q) * t.r, hi = clamp(v * 0.60 + 0.34 + (c[1] - 0.75) * 0.8 + r.bell() * 0.24, 0, 0.999), nx = x * cs + z * sn, nz = z * cs - x * sn;
-        l.add([t.x + px * cs + pz * sn, t.y + (c[1] + v * c[4] * q * 1.04) * t.h, t.z + pz * cs - px * sn], r.range(0.17, 0.32), { shape: 'maple', color: C[Math.floor(hi * C.length)], shade: clamp(0.35 + v * 0.55 + (c[1] - 0.75), 0.1, 1), rot: r() * TAU, thin: r() * 0.4, normal: [nx * 0.9, v * 0.8 + 0.4, nz * 0.7 + 0.2], sway: 0.3, word: this.o.word, id: 0 });
+      const C = TONES[t.tone].leaf, cs = Math.cos(t.yaw), sn = Math.sin(t.yaw), P = t.far ? FAR : FULL, m = t.far ? 22 : 62;
+      for (let i = 0; i < m; i++) { // most of them along the lower edges, where a cushion ends in leaves
+        const c = P[i % P.length], a = r() * TAU, v = r.chance(0.7) ? r.range(-0.30, 0.22) : r.range(0.2, 0.95), e = Math.sqrt(Math.max(0, 1 - v * v)), q = r.range(0.97, 1.16), x = Math.cos(a) * e, z = Math.sin(a) * e;
+        const px = (c[0] + x * c[3] * q) * t.r, pz = (c[2] + z * c[3] * 0.94 * q) * t.r, hi = clamp(v * 0.45 + 0.40 + (c[1] - 0.75) * 0.7 + r.bell() * 0.26, 0, 0.999), nx = x * cs + z * sn, nz = z * cs - x * sn;
+        l.add([t.x + px * cs + pz * sn, t.y + (c[1] + v * c[4] * q * 1.04) * t.h, t.z + pz * cs - px * sn], r.range(0.105, 0.175), { shape: 'maple', color: C[Math.floor(hi * C.length)], shade: clamp(0.42 + v * 0.5 + (c[1] - 0.75), 0.1, 1), rot: r() * TAU, thin: r() * 0.4, normal: [nx * 0.9, v * 0.8 + 0.4, nz * 0.7 + 0.2], sway: 0.3, word: this.o.word, id: 0 });
       }
     }
     to.push(ctx.add(l.bake(), { material: M.card, shadow: false }));
