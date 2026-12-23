@@ -30,3 +30,4 @@
 /* a window too small for anything */
 .tiny{display:none;position:absolute;inset:0;z-index:99;background:#1a2036;color:#efe6d2;font-size:16px;font-style:italic;text-align:center;place-items:center;padding:1rem;pointer-events:auto}
 @media (max-width:279px),(max-height:219px){.tiny{display:grid}}
+@media (max-height:480px){.cover-title{top:calc(1.7rem + env(safe-area-inset-top));right:calc(5.4rem + env(safe-area-inset-right));gap:.2rem}.cover-latin{font-size:1.7rem}.cover-seal{width:2.2rem;height:2.2rem;padding:.2rem;left:-1.5rem}.cover-seal .ink-glyph{scale:.72}.cover-menu{bottom:calc(1.4rem + env(safe-area-inset-bottom))}.cover-menu.paper{bottom:calc(.8rem + env(safe-area-inset-bottom));padding:.4rem 2rem .5rem}}

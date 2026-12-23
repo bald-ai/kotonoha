@@ -23,7 +23,7 @@ export class Cover {
 
   /** Shows the cover and waits for her choice. It fades as soon as she has chosen; what happens then is the caller's business. */
   show(o: { extras?: boolean } = {}): Promise<CoverChoice> {
-    const d = this.desk, state = this.game.climb(), day = d.stage.mood.num('night') < 0.5, root = el('div', `cover ${state}${day ? ' day' : ''}`), name = el('h1', 'cover-name'), brush = el('canvas', 'cover-brush'), px = rem() * 8.2, k = Math.min(3, Math.max(1, devicePixelRatio || 1));
+    const d = this.desk, state = this.game.climb(), day = d.stage.mood.num('night') < 0.5, root = el('div', `cover ${state}${day ? ' day' : ''}`), name = el('h1', 'cover-name'), brush = el('canvas', 'cover-brush'), px = Math.min(rem() * 8.2, d.stage.height * 0.205), k = Math.min(3, Math.max(1, devicePixelRatio || 1));
     this.root = root;
     brush.width = Math.round(px * 1.3 * k); brush.height = Math.round(px * 3.15 * k); brush.style.width = `${px * 1.3}px`; brush.style.height = `${px * 3.15}px`; brush.setAttribute('aria-hidden', 'true');
     const seal = el('div', 'cover-seal seal', svg('0 0 100 100', `<path d="${sealPath(8, 10, 1.6)}" fill="var(--shu)"/>`)); for (const c of 'ことのは') seal.append(inkGlyph(c, rem() * 1.12, { color: '#fff4e0', weight: 1.5, hairs: false }));

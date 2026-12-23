@@ -107,3 +107,4 @@
 .calm #ui *,.calm #ui *::before,.calm #ui *::after{animation-duration:.01s!important;transition-delay:0s!important}
 .calm .narr-strip,.calm .act-sheet,.calm .end-sheet,.calm .sc-sign,.calm .sc-name{transform:none!important}
 @media (max-width:640px){.act-sheet{flex-direction:column;gap:1.1rem;padding:1.7rem 1.6rem 1.8rem;text-align:center}.narr{bottom:calc(5.4rem + env(safe-area-inset-bottom))}.narr-strip{padding-inline:1.1rem}.nudge.free{bottom:calc(10rem + env(safe-area-inset-bottom));width:88vw}}
+@media (max-height:480px){.end-draw{max-height:5rem;margin-bottom:.4rem}.end-sheet{padding:1.3rem 2.4rem 1rem}.end-row{margin-top:.5rem}.end-small{margin-top:.4rem}}
