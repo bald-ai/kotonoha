@@ -70,7 +70,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   book: { look: [P.drawers.note + 1.3, P.liftTop + 1.3, P.shed.z1 - 0.5], yaw: -3, pitch: 5, fov: 20, frame: [5.4, 3.04], tall: { frame: [3.9, 5.8] } },
   heart: { look: [rx + 0.1, 3.35 * S, rz + 1.6], yaw: 4, pitch: 5, fov: 20, frame: [12.2, 6.86], tall: { frame: [7.8, 11.7] } },
   /** Eight metres of him, on his feet. */
-  stand: { look: [rx + 0.2, 4.35, rz + 2.4], yaw: 5, pitch: 5, fov: 20, frame: [21.8, 12.26], tall: { frame: [12.5, 18.7] } },
+  stand: { look: [rx + 0.2, 3.95, rz + 2.4], yaw: 5, pitch: 5, fov: 20, frame: [21.8, 12.26], tall: { frame: [12.5, 18.7] } },
   /** He does his job: at the teapot; at the snowman. */
   job: { look: [-1.4, 4.4, 0.4], yaw: 4, pitch: 7, fov: 20, frame: [20.2, 11.4], tall: { frame: [12.4, 18.6] } },
   job2: { look: [4.6, 4.4, -1.0], yaw: 3, pitch: 7, fov: 20, frame: [20.2, 11.4], tall: { frame: [12.4, 18.6] } },

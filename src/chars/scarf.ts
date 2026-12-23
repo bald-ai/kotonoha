@@ -15,7 +15,7 @@ const LONG = 15, SHORT = 9, N = LONG + SHORT; // 24 joints: the most a puppet ca
 export const RED = INK.scarf, RED_DEEP = mix(INK.scarf, INK.sumi, 0.2);
 /** Thin wool: the light comes through, so its red stays red on the side that is turned away from the sun. */
 // And the one red that is never lost: far away the band is five pixels wide, and a contour on both sides would leave nothing of it. The narrower it is in the picture, the lighter the brush.
-const THIN = 'shadeOf *= .55; tone *= .60; line *= mix(.36, 1., smoothstep(5., 16., .16 / (dep * uMpp)));';
+const THIN = 'shadeOf *= .55; tone *= .60; line *= mix(.36, 1., smoothstep(6., 21., .16 / (dep * uMpp)));';
 export type ScarfMood = 'free' | 'up' | 'shy' | 'sad' | 'dance' | 'flag';
 
 export interface ScarfSize { long: number; short: number; width: number }
@@ -149,7 +149,7 @@ export class Scarf extends Puppet<string> {
   private pose(s: number): void {
     const { p, data } = this, rest = this.rig.rest, flag = this.mood === 'flag';
     // Her scarf is the one red that is never lost, also when she is as small as a thumb. Far away the band turns its broad side to us and is drawn wider, never under nine pixels of the paper, like the leaves; close by nothing changes.
-    const e = U.uEye.value, ex = p[0] - e.x, ey = p[1] - e.y, ez = p[2] - e.z, band = (this.size.width * 0.95 * s * 900) / Math.max(1e-6, U.uMpp.value * Math.sqrt(ex * ex + ey * ey + ez * ez) * U.uRes.value.w), far = Math.max(0, Math.min(1, (15 - band) / 7)), wide = s * Math.min(1.9, Math.max(1, 9 / band)), turn = flag ? 0.55 : far * 0.42;
+    const e = U.uEye.value, ex = p[0] - e.x, ey = p[1] - e.y, ez = p[2] - e.z, band = (this.size.width * 0.95 * s * 900) / Math.max(1e-6, U.uMpp.value * Math.sqrt(ex * ex + ey * ey + ez * ez) * U.uRes.value.w), far = Math.max(0, Math.min(1, (24 - band) / 11)), wide = s * Math.min(1.9, Math.max(1, 9 / band)), turn = flag ? 0.55 : far * 0.50;
     for (let c = 0; c < 2; c++) {
       const i0 = c ? LONG : 0, n = c ? SHORT : LONG;
       // Start: the cloth stands on edge, so it is seen from the side.
