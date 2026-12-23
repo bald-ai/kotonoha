@@ -11,7 +11,9 @@ import { bus } from './events';
 
 export type Flag = boolean | number | string;
 export const SAVE_VERSION = 1;
-const KEY = 'kotonoha.save';
+/** Her own copy (src/ui/copy.ts writes a gift with an id into the page) has a drawer of its own: the giver may have tried the game in the same browser, and her present must still begin with the envelope. */
+function drawer(): string { try { const g = JSON.parse(globalThis.document?.getElementById('gift')?.textContent || 'null') as { id?: unknown } | null; return g ? `kotonoha.her.${String(g.id ?? '').slice(0, 24)}` : 'kotonoha.save'; } catch { return 'kotonoha.save'; } }
+const KEY = drawer();
 
 interface SaveFile { v: number; scene: string; spawn: string; flags: Record<string, Flag>; sec: Record<string, unknown> }
 const blank = (): SaveFile => ({ v: SAVE_VERSION, scene: '', spawn: '', flags: {}, sec: {} });

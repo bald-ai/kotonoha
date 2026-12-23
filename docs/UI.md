@@ -58,9 +58,10 @@ B or J opens the notebook, H calls the fox, Esc the rest page. In the spelling b
 A page for the person who gives the game: her name (with our guesses how it is written in katakana, correctable), her hair and coat, his name, a note typed or written by hand,
 the drink in line 11, the whole letter behind a spoiler door, and her own copy of the file.
 **Ways in** (none of them is visible anywhere in the game): `#giver` at the end of the address; the word `giver` typed on the cover; a finger held on the red seal of the cover for four seconds.
-A door comes first and asks the wrong person to turn back; its first button is "Turn back".
+A door comes first and asks the wrong person to turn back; its first button is "Turn back". In her own copy only `#giver` is left.
 
 The copy is the same single file with the settings inside `<script id="gift" type="application/json">`. In a preview or a sandbox the browser gives out no files; the page then says what to do.
+Every copy carries an `id` and keeps its climb in a drawer of its own (`kotonoha.her.<id>`, `src/core/store.ts`): whatever he has tried in the same browser, her present begins with the envelope.
 What he types is also kept in this browser (`localStorage` `kotonoha.gift`). Tests: `#name=テレザ&hair=%23d2a75c&coat=…&from=…&note=…`.
 
 ## 5. Fonts
@@ -152,5 +153,6 @@ gp.drink | What the letter invites her to
 gp.undo | One stroke back
 gp.clear | A clean sheet
 gp.how | How to give it
+gp.again | If you open it to try it, make a fresh one for her afterwards. Every new copy begins with the closed envelope.
 gp.web | This page sits inside another page and cannot make a file. Open the downloaded game on your computer, and come back to this page there.
 ```

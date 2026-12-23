@@ -11,6 +11,7 @@ import { sealPath } from './cut';
 import { onKeys, type Desk } from './desk';
 import { button, el, ja, leave, rem, svg, words } from './dom';
 import { step } from './hand';
+import { isPersonal } from './gift';
 import { settings } from './settings';
 
 export type CoverChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string };
@@ -50,11 +51,12 @@ export class Cover {
       sound.dataset.k = 'mute'; paint(); foot.append(sound); root.append(foot);
       const mark = button('mark mark-menu cover-rest', str('hud.menu'), () => this.rest(), svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/>')); mark.dataset.k = 'menu'; mark.append(el('span', 'mn-sign', svg('0 0 40 40', '<path d="M8 11h24M8 20h24M8 29h24" fill="none" stroke="var(--sumi)" stroke-width="3.600" stroke-linecap="round"/><circle cx="15" cy="11" r="4" fill="var(--shu)"/><circle cx="25" cy="20" r="4" fill="var(--shu)"/><circle cx="13" cy="29" r="4" fill="var(--shu)"/>'))); root.append(mark);
       // The giver's way in, which nobody finds by accident: the word "giver" typed here, or a finger held on the red seal for four seconds.
+      // In her own copy only #giver is left.
       let typed = '', held = 0; const letGo = () => { clearTimeout(held); };
-      seal.addEventListener('pointerdown', () => { letGo(); held = setTimeout(() => this.giver(), 4000) as unknown as number; }); for (const t of ['pointerup', 'pointerleave', 'pointercancel']) seal.addEventListener(t, letGo);
+      if (!isPersonal()) seal.addEventListener('pointerdown', () => { letGo(); held = setTimeout(() => this.giver(), 4000) as unknown as number; }); for (const t of ['pointerup', 'pointerleave', 'pointercancel']) seal.addEventListener(t, letGo);
       const off = onKeys((e) => {
         if (d.full.lastElementChild !== root) return false;
-        if (/^[a-z]$/i.test(e.key)) { typed = (typed + e.key.toLowerCase()).slice(-5); if (typed === 'giver') { typed = ''; this.giver(); return true; } }
+        if (/^[a-z]$/i.test(e.key)) { typed = (typed + e.key.toLowerCase()).slice(-5); if (typed === 'giver' && !isPersonal()) { typed = ''; this.giver(); return true; } }
         if (e.code === 'Escape') { this.rest(); return true; }
         if ((e.code === 'Enter' || e.code === 'Space') && !(document.activeElement instanceof HTMLButtonElement)) { menu.querySelector<HTMLElement>('.first')?.click(); return true; }
         if (e.code.startsWith('Arrow')) return step(e, [...root.querySelectorAll('button')]);

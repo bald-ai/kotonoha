@@ -10,7 +10,7 @@ const HEAD = typeof document === 'undefined' ? [] : [...document.head.childNodes
 
 export function giftJson(g: Gift): string {
   const { set: _set, ...rest } = g;
-  return JSON.stringify(rest).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  return JSON.stringify({ id: Date.now().toString(36), ...rest }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
 const text = (n: Node): string => (n instanceof Element ? n.outerHTML : n.nodeType === Node.COMMENT_NODE ? `<!--${(n as Comment).data}-->` : (n.textContent ?? ''));
 export function personalFile(g: Gift): string {
