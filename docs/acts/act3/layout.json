@@ -1,64 +1,19 @@
 {
- "_": "Act III layout. Metres, +x right, +z towards the viewer, y up. Shots in the format of src/core/camera.ts (fov 20). Same numbers as docs/acts/act3.md; pictures s1..s4.png were projected from them.",
+ "_": "Act III layout. Metres, +x right, +z towards the viewer, y up. Shots in the format of src/core/camera.ts (fov 20). Same numbers as docs/acts/act3.md; pictures s1..s4.png were projected from them. `main` is the postcard (she is about 40 px small in it), she plays in `walk` or closer. `blocked`: floor she cannot enter, [x0, z0, x1, z1]; outside it nothing wider than a post hides her from the play camera.",
  "a3s1": {
   "shots": {
-   "main": {
-    "look": [-11, 2.4, 3],
-    "frame": [22, 12.4],
-    "yaw": -10,
-    "pitch": 16
-   },
-   "cabin": {
-    "look": [-8.6, 1.5, 4.2],
-    "frame": [6.6, 3.7],
-    "yaw": 0,
-    "pitch": 7
-   },
-   "night": {
-    "look": [3, 5, -3],
-    "frame": [46, 26],
-    "yaw": -6,
-    "pitch": 10
-   },
-   "moon": {
-    "look": [9.6, 8.2, -1.4],
-    "frame": [18, 10.1],
-    "yaw": 0,
-    "pitch": 11
-   },
-   "machine": {
-    "look": [9.7, 7.2, -3.4],
-    "frame": [5.4, 3],
-    "yaw": 0,
-    "pitch": 4
-   },
-   "up": {
-    "look": [23, 12, -14],
-    "frame": [46, 26],
-    "yaw": -10,
-    "pitch": 5
-   },
-   "ride": {
-    "look": "car + [1.5, 1.6, 0]",
-    "frame": [20, 11.2],
-    "yaw": -10,
-    "pitch": 12,
-    "follow": 1
-   }
+   "main": {"look": [-11, 2.4, 3], "frame": [22, 12.4], "yaw": -10, "pitch": 16},
+   "cabin": {"look": [-8.6, 1.5, 4.2], "frame": [6.6, 3.7], "yaw": 0, "pitch": 7},
+   "night": {"look": [3, 5, -3], "frame": [46, 26], "yaw": -6, "pitch": 10},
+   "moon": {"look": [9.6, 8.2, -1.4], "frame": [18, 10.1], "yaw": 0, "pitch": 11},
+   "machine": {"look": [9.7, 7.2, -3.4], "frame": [5.4, 3], "yaw": 0, "pitch": 4},
+   "up": {"look": [23, 12, -14], "frame": [46, 26], "yaw": -10, "pitch": 5},
+   "ride": {"look": "car + [1.5, 1.6, 0]", "frame": [20, 11.2], "yaw": -10, "pitch": 12, "follow": 1}
   },
-  "spawns": {
-   "start": [-18.6, 0, 5.4],
-   "moon": [4.6, 6, 1.2]
-  },
+  "spawns": {"start": [-18.6, 0, 5.4], "moon": [4.6, 6, 1.2]},
   "floors": {
-   "lower": {
-    "y": 0,
-    "outline": [[-19.5, 1], [-11, 1], [-11, 8], [-19.5, 8]]
-   },
-   "moon": {
-    "y": 6,
-    "outline": [[3.4, -5], [14.5, -5], [14.5, 2.5], [3.4, 2.5]]
-   }
+   "lower": {"y": 0, "outline": [[-19.5, 1], [-11, 1], [-11, 8], [-19.5, 8]]},
+   "moon": {"y": 6, "outline": [[3.4, -5], [14.5, -5], [14.5, 2.5], [3.4, 2.5]]}
   },
   "objects": {
    "sign1": [-16.5, 0, 2],
@@ -84,53 +39,21 @@
   },
   "moonRadius": 6.4,
   "rideSeconds": 24,
-  "finalRideSeconds": 16
+  "finalRideSeconds": 16,
+  "blocked": {"vending machine": [8.6, -5, 11, -3.3]}
  },
  "a3s2": {
   "shots": {
-   "main": {
-    "look": [-1, 3.2, 0.5],
-    "frame": [41, 23],
-    "yaw": -12,
-    "pitch": 20
-   },
-   "lower": {
-    "look": [-12.4, 1.9, 1.4],
-    "frame": [18, 10.1],
-    "yaw": -6,
-    "pitch": 14
-   },
-   "upper": {
-    "look": [5.6, 4, 0.6],
-    "frame": [18.5, 10.4],
-    "yaw": -6,
-    "pitch": 14
-   },
-   "gate": {
-    "look": [13.4, 4, 0.6],
-    "frame": [16, 9],
-    "yaw": -6,
-    "pitch": 12
-   }
+   "main": {"look": [-1, 3.2, 0.5], "frame": [41, 23], "yaw": -12, "pitch": 20},
+   "lower": {"look": [-12.4, 1.9, 1.4], "frame": [18, 10.1], "yaw": -6, "pitch": 14},
+   "upper": {"look": [5.6, 4, 0.6], "frame": [18.5, 10.4], "yaw": -6, "pitch": 14},
+   "gate": {"look": [13.4, 4, 0.6], "frame": [16, 9], "yaw": -6, "pitch": 12}
   },
-  "spawns": {
-   "station": [-18.5, 0, 6.6],
-   "gate": [15.5, 2, 1]
-  },
+  "spawns": {"station": [-18.5, 0, 6.6], "gate": [15.5, 2, 1]},
   "floors": {
-   "lower": {
-    "y": 0,
-    "outline": [[-20, 0.5], [-5, 0.5], [-5, 7], [-20, 7]]
-   },
-   "upper": {
-    "y": 2,
-    "outline": [[-1.5, -0.5], [19, -0.5], [19, 6], [-1.5, 6]]
-   },
-   "stairs": {
-    "from": [-5, 0, 3.4],
-    "to": [-1.5, 2, 3.4],
-    "width": 5
-   }
+   "lower": {"y": 0, "outline": [[-20, 0.5], [-5, 0.5], [-5, 7], [-20, 7]]},
+   "upper": {"y": 2, "outline": [[-1.5, -0.5], [19, -0.5], [19, 6], [-1.5, 6]]},
+   "stairs": {"from": [-5, 0, 3.4], "to": [-1.5, 2, 3.4], "width": 5}
   },
   "objects": {
    "F1": [-17.8, 0, -0.5],
@@ -155,54 +78,25 @@
    "hut": [17.6, 2, 3.4],
    "postbox": [-2.2, 1.5, 5.9],
    "look": [-3.4, 0.9, 6.5],
-   "fir": [9.5, 2, -3]
-  }
+   "fir": [9.5, 2, -3],
+   "gateOpening": {"x": [14.8, 16.6], "z": -0.8}
+  },
+  "playShotByX": {"lower": [-20, -4], "upper": [-4, 10.5], "gate": [10.5, 19]},
+  "blocked": {"behind the hut and the right half of the gate": [16.8, -0.6, 19, 4.2]}
  },
  "a3s3": {
   "shots": {
-   "main": {
-    "look": [1, 4, -2.5],
-    "frame": [37, 21],
-    "yaw": 8,
-    "pitch": 13
-   },
-   "board": {
-    "look": [2, 2.2, -1.4],
-    "frame": [6.8, 3.8],
-    "yaw": 0,
-    "pitch": 5
-   },
-   "shed": {
-    "look": [12.8, 3.2, -6],
-    "frame": [15.5, 8.7],
-    "yaw": 0,
-    "pitch": 8
-   },
-   "heart": {
-    "look": [2, 3.0, -1],
-    "frame": [11, 6.2],
-    "yaw": 4,
-    "pitch": 6
-   },
-   "face": {
-    "look": [2.2, 4.5, -1],
-    "frame": [7.4, 4.2],
-    "yaw": 8,
-    "pitch": 3
-   }
+   "main": {"look": [1, 4, -2.5], "frame": [37, 21], "yaw": 8, "pitch": 13},
+   "walk": {"look": [1, 3, -1], "frame": [21.3, 12], "yaw": 6, "pitch": 14, "follow": 1, "limit": [-9, -4, 9, 1]},
+   "board": {"look": [2, 2.2, -1.4], "frame": [6.8, 3.8], "yaw": 0, "pitch": 5},
+   "shed": {"look": [12.8, 3.2, -6], "frame": [15.5, 8.7], "yaw": 0, "pitch": 8},
+   "heart": {"look": [2, 3.0, -1], "frame": [11, 6.2], "yaw": 4, "pitch": 6},
+   "face": {"look": [2.2, 4.5, -1], "frame": [7.4, 4.2], "yaw": 8, "pitch": 3}
   },
-  "spawns": {
-   "gate": [-18, 0, 6.5]
-  },
+  "spawns": {"gate": [-18, 0, 6.5]},
   "floors": {
-   "yard": {
-    "y": 0,
-    "outline": [[-19, -6], [8.6, -6], [8.6, -3.4], [19, -3.4], [19, 8], [-19, 8]]
-   },
-   "shed (after the heap)": {
-    "y": 0,
-    "outline": [[9.4, -9], [17.2, -9], [17.2, -3.4], [9.4, -3.4]]
-   }
+   "yard": {"y": 0, "outline": [[-19, -6], [3, -6], [3, -5.4], [8.6, -5.4], [8.6, -3.4], [18, -3.4], [18, 8], [-18, 8], [-19, 2]]},
+   "shed (after the heap)": {"y": 0, "outline": [[9.4, -9], [17.2, -9], [17.2, -3.4], [9.4, -3.4]]}
   },
   "objects": {
    "robot": [2, 0, -3.5],
@@ -212,7 +106,7 @@
    "forehead": [2, 5.4, -2.9],
    "step": [2, 0.8, 0.5],
    "hand": [7, 0, -1.3],
-   "plan": [-2.8, 0, 2.2],
+   "plan": [-2, 0, -5],
    "taro": [-8, 0, 3],
    "barrel": [-13, 0, -3],
    "wheel": [-4.8, 0, -6.4],
@@ -224,88 +118,36 @@
    "note": [11.4, 5.8, -9.2],
    "coat": [13.3, 5.8, -9.2],
    "heart": [15.2, 5.8, -9.2],
-   "shiin": [[-5.2, 10.6, -9], [0.6, 10.6, -9], [6.4, 10.6, -9]],
+   "shiin": [[-5.2, 8.2, -9], [0.6, 8.2, -9], [6.4, 8.2, -9]],
    "teapot": [-3.4, 0, 4.8],
    "exit": [18.4, 0, 6]
+  },
+  "blocked": {
+   "robot": [0.2, -6, 4.2, -1.2],
+   "snow step (walk up from the front)": [1, -0.2, 3, 0.6],
+   "plan": [-2.9, -6, -1.1, -4.7],
+   "barrel": [-14, -5.2, -12.2, -2.2],
+   "heap, until it is rolled away": [8.7, -3.9, 13.6, 0.4]
   }
  },
  "a3s4": {
   "shots": {
-   "main": {
-    "look": [0, 3.4, -1],
-    "frame": [42, 23.6],
-    "yaw": 0,
-    "pitch": 21
-   },
-   "arch": {
-    "look": [-13.6, 2.7, 9.5],
-    "frame": [14, 7.9],
-    "yaw": -8,
-    "pitch": 10
-   },
-   "stall": {
-    "look": [-11.4, 1.95, -4.4],
-    "frame": [12.8, 7.2],
-    "yaw": 13,
-    "pitch": 8
-   },
-   "words": {
-    "look": [11.6, 2.2, -3],
-    "frame": [11, 6.2],
-    "yaw": 0,
-    "pitch": 8
-   },
-   "tree": {
-    "look": [0, 6.2, -4],
-    "frame": [26, 14.6],
-    "yaw": 0,
-    "pitch": 6
-   },
-   "foot": {
-    "look": [1.4, 1.2, -1],
-    "frame": [9, 5],
-    "yaw": 0,
-    "pitch": 10
-   },
-   "crane": {
-    "look": [0, 8, -8],
-    "frame": [60, 34],
-    "yaw": 0,
-    "pitch": 3
-   },
-   "warm": {
-    "look": [2.4, 1.35, 1],
-    "frame": [2.6, 1.46],
-    "yaw": 0,
-    "pitch": 2
-   },
-   "sky": {
-    "look": [0, 13, -12],
-    "frame": [52, 29],
-    "yaw": 0,
-    "pitch": -4
-   },
-   "stairs": {
-    "look": [14, 2, -9],
-    "frame": [14, 7.9],
-    "yaw": 14,
-    "pitch": 10
-   }
+   "main": {"look": [0, 3.4, -1], "frame": [42, 23.6], "yaw": 0, "pitch": 21},
+   "walk": {"look": [0, 2.4, 1.5], "frame": [21.3, 12], "yaw": 0, "pitch": 18, "follow": 1, "limit": [-9, -4, 9, 7]},
+   "arch": {"look": [-13.6, 2.7, 9.5], "frame": [14, 7.9], "yaw": -8, "pitch": 10},
+   "stall": {"look": [-11.4, 1.95, -4.4], "frame": [12.8, 7.2], "yaw": 13, "pitch": 8},
+   "words": {"look": [11.6, 2.2, -3], "frame": [11, 6.2], "yaw": 0, "pitch": 8},
+   "tree": {"look": [0, 6.2, -4], "frame": [26, 14.6], "yaw": 0, "pitch": 6},
+   "foot": {"look": [1.4, 1.2, -1], "frame": [9, 5], "yaw": 0, "pitch": 10},
+   "crane": {"look": [0, 8, -8], "frame": [60, 34], "yaw": 0, "pitch": 3},
+   "warm": {"look": [2.4, 1.35, 1], "frame": [2.6, 1.46], "yaw": 0, "pitch": 2},
+   "sky": {"look": [0, 13, -12], "frame": [52, 29], "yaw": 0, "pitch": -4},
+   "stairs": {"look": [13.8, 5.4, -10.6], "frame": [23, 13], "yaw": -35, "pitch": 4}
   },
-  "spawns": {
-   "arch": [-14.6, 0, 13.4],
-   "summit": [15.4, 0, -9.6]
-  },
+  "spawns": {"arch": [-14.6, 0, 13.4], "summit": [15.4, 0, -9.6]},
   "floors": {
-   "square": {
-    "y": 0,
-    "outline": [[-18.5, -11.8], [18.5, -11.8], [18.5, 13.6], [-18.5, 13.6]]
-   },
-   "summit stairs (at the end)": {
-    "from": [15.6, 0, -11],
-    "to": [16.6, 2.2, -13.4],
-    "width": 2.6
-   }
+   "square": {"y": 0, "outline": [[-17.8, -11.8], [17.8, -11.8], [17.8, 13.6], [-17.8, 13.6]]},
+   "summit stairs (at the end)": {"from": [14.6, 0, -11], "to": [15.8, 2.2, -13.4], "width": 2.6}
   },
   "objects": {
    "arch": [-14.6, 0, 11.2],
@@ -313,10 +155,7 @@
    "tree": [0, 0, -4],
    "treeHeight": 13,
    "treeRadius": 4.2,
-   "garland": {
-    "メリー": 8.1,
-    "クリスマス": 4.5
-   },
+   "garland": {"メリー": 8.1, "クリスマス": 4.5},
    "switch": [0, 0, 0.8],
    "plate": [-4.6, 0, -0.6],
    "moka": [-14.4, 0, -3.4],
@@ -325,7 +164,7 @@
    "orders": [-7.7, 0, -3],
    "tableA": [-8.4, 0, 3.6],
    "tableB": [-3.2, 0, 8.4],
-   "tableC": [6.8, 0, 7.6],
+   "tableC": [4.2, 0, 10.6],
    "tableD": [11.4, 0, 10.2],
    "words": [12.9, 0, -3.2],
    "frame": [12.9, 3.4, -3.1],
@@ -339,10 +178,60 @@
    "M6": [16.6, 0, 6.6],
    "noel": [3.6, 0, -2],
    "hut": [17, 0, -7.4],
-   "stairs": [16.2, 0, -12],
+   "stairs": [15.4, 0, -12.6],
    "look": [0, 0, 12.6],
    "signHeap": [5.6, 0, 1.2],
-   "karel": [-4.8, 0, -7.5]
+   "karel": [12.2, -3.6, -14.9],
+   "ordersTop": 2.2,
+   "lampsToSummit": [[16.4, 3.2, -16], [15.2, 4.6, -20], [17.2, 6.2, -25], [15.6, 8, -30], [17.8, 10.2, -36], [16.2, 12.8, -43], [18.6, 15.8, -51], [17.4, 19.4, -60]],
+   "fox at the end": [15.4, 1.4, -12.4],
+   "enormousManLeans": {"when she is in": [3.2, 2, 5.8, 8.5]}
+  },
+  "blocked": {
+   "moka": [-18.5, -11.8, -10.9, -2.7],
+   "orders": [-10.8, -7.4, -5.6, -2.7],
+   "behind the tree": [-4.6, -11.8, 4.6, -4],
+   "tree ring (circle)": {"at": [0, -4], "r": 4.35},
+   "word stall": [10.3, -5.4, 15.4, -2.6],
+   "behind the word stall, until M9": [11.5, -11.8, 18.5, -8.3],
+   "hut": [16, -8.3, 18.5, -6.5],
+   "fire": [8.6, -1.9, 9.4, -0.9],
+   "M1": [-11.2, -11.8, -8, -9.6],
+   "M2": [-7.6, -11.8, -4.4, -10.6],
+   "M3": [4.4, -11.8, 7.6, -10.6],
+   "M4": [8, -11.8, 11.5, -9.6],
+   "M5": [15.7, 0.4, 18.5, 2.8],
+   "M6": [15.1, 5.4, 18.5, 7.8],
+   "A": [-9.8, 2.9, -7, 4.3],
+   "B": [-4.7, 7.7, -1.7, 9.5],
+   "C": [3.3, 8.5, 5.1, 11.2],
+   "D": [10.6, 8.4, 12.2, 10.8],
+   "switch": [-0.7, 0.4, 0.7, 1.2],
+   "plate": [-5.9, -0.8, -3.3, -0.4]
+  },
+  "stand": {
+   "arch": [-14.6, 12.4],
+   "moka": [-14.4, -2.1],
+   "orders": [-7.7, -1.8],
+   "tableA": [-6.4, 4.6],
+   "tableB": [-1.2, 9.7],
+   "tableC": [2.4, 11.4],
+   "tableD": [9.8, 10.8],
+   "switch": [1.2, 1.6],
+   "plate": [-4.6, 0.5],
+   "M1": [-9.6, -8.9],
+   "M2": [-6, -9.9],
+   "M3": [6, -9.9],
+   "M4": [9.6, -8.9],
+   "M5": [15.2, 1.6],
+   "M6": [14.6, 6.6],
+   "words": [12.9, -1.9],
+   "fire": [8.2, -0.5],
+   "noel": [2.9, -0.7],
+   "hut": [15.4, -6.4],
+   "signHeap": [5.6, 2.2],
+   "karel": [10.6, -7],
+   "look": [0, 12.6]
   }
  }
 }
