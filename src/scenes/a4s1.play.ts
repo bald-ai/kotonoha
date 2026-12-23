@@ -20,7 +20,7 @@ import { clamp, curve, Geo, inPoly, lerp, smoothstep, type V3 } from '../kit/geo
 import { AT, LEDGE, POND, QUARTERS, TOP, WATER, inPond, isle, land, quarterOf, shore, type Quarter } from './a4s1.data';
 import type { Land } from './a4s1.land';
 import { apply, ice, present, seasonOf, seasonsOf, sentence, solved, start, TREES, ways, YEAR, type Garden, type Move, type PlaceId, type Sign } from './a4s1.model';
-import { PLATE } from './a4s1.plants';
+import { plateOf } from './a4s1.plants';
 import { NONE, type SeaMats, type Seasons, type States } from './a4s1.season';
 import { FUSED, HALF, PAPER_INK, Plates, SUMI, Writing, type Block } from './a4s1.signs';
 import { GOLD } from './a4s1.sky';
@@ -30,7 +30,7 @@ import { SGeo } from './a4s1.season';
 const P = (x: number, y: number, z: number): V3 => [x, y, z];
 /** Where the foot of a season tree is. */
 export const foot = (q: Quarter): V3 => { const p = AT[q]; return [p[0], q === 'N' ? LEDGE : land(p[0], p[2]), p[2]]; };
-const plateAt = (q: Quarter): V3 => { const f = foot(q); return [f[0] + PLATE[0], f[1] + PLATE[1], f[2] + PLATE[2] + 0.075]; };
+const plateAt = (q: Quarter): V3 => { const f = foot(q), p = plateOf(q); return [f[0] + p[0], f[1] + p[1], f[2] + p[2] + 0.075]; };
 /** She stands beside the plate, never in front of it. */
 const STAND: Readonly<Record<Quarter, V3>> = { S: [0.75, 0, 8.35], E: [9.75, 0, 5.75], W: [-11.85, 0, 7.45], N: [3.55, LEDGE, -5.45] };
 const HOME: Readonly<Record<Quarter, PlaceId>> = { S: 'A', E: 'A', W: 'W', N: 'N' };
@@ -285,7 +285,7 @@ export class Play {
     await b.write('たねが\n木に なる。', 1.8, () => audio.sfx('brushdown', { gain: 0.4 })); this.wrote('たねが 木に なる。', 'board'); await c.wait(2.4); if (c.gone) return;
     this.g.confirm('なる', 'board', { quiet: true });
     await b.write('木は\n高い。', 1.3, () => audio.sfx('brushdown', { gain: 0.4 })); this.wrote('木は 高い。', 'board2'); await c.wait(0.6); if (c.gone) return;
-    this.g.confirm('高', 'board', { at: [AT.board[0], 2.2, AT.board[2]] }); this.g.mark('board'); // told to the end: only now is it over
+    this.g.confirm('高', 'board', { at: [AT.board[0], 1.68, AT.board[2]] }); this.g.mark('board'); // told to the end: only now is it over
   }
 
   /** Sky, light and music belong to the quarter she stands in. */

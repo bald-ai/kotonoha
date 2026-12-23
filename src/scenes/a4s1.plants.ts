@@ -2,7 +2,7 @@
 import { clamp, curve, lerp, noise2, rng, scatter, smoothstep, TAU, type Rng, type V2, type V3 } from '../kit/geo';
 import type { Nature } from '../kit/nature';
 import { limb, pad } from '../kit/nature/trees';
-import { AT, LEDGE, TOP, WATER, inPond, isle, land, shore, wear } from './a4s1.data';
+import { AT, LEDGE, TOP, WATER, inPond, isle, land, shore, wear, type Quarter } from './a4s1.data';
 import { HALF_L, HALF_R, PAPER_L, PAPER_R, type Cards, type S4, type SeaShape as Shape, type SGeo, type SStrokes, type Zone } from './a4s1.season';
 import { HALF } from './a4s1.signs';
 
@@ -70,7 +70,9 @@ export function tree(k: Kit, at: V3, o: TreeOpts): void {
 // ---------------------------------------------------------------- the four season trees
 
 /** Where the plate hangs, seen from the foot of the tree. */
-export const PLATE: V3 = [0, 1.32, 0.62];
+const PLATE: V3 = [0, 1.32, 0.62];
+/** Where the plate hangs, from the foot of its tree. The one in the west hangs a little higher: below it lie the buttons of the game. */
+export const plateOf = (q: Quarter): V3 => [PLATE[0], PLATE[1] + (q === 'W' ? 0.22 : 0), PLATE[2]];
 /** Always there: a small bare tree with a straw rope, and a plate cut in two halves (drawn by the puzzle). */
 export function seasonTree(k: Kit, at: V3, zone: 'S' | 'E' | 'W' | 'N', seed: number): void {
   const { g, s, c, n } = k, r = rng(seed * 77 + 3), h = 2.75, crownZone = ('crown' + zone) as Zone, id = g.newId(), R = 0.115;
@@ -87,7 +89,7 @@ export function seasonTree(k: Kit, at: V3, zone: 'S' | 'E' | 'W' | 'N', seed: nu
   rope.at(at); g.sea(rope, {});
   // two halves of a plate: 木 on the left one, nothing on the right one yet
   for (const sd of [-1, 1]) {
-    let pv = 0, pw = 0; const cx = (sd * HALF.w) / 2, y0 = PLATE[1] - HALF.h / 2, half = g.group(() => {
+    let pv = 0, pw = 0; const cx = (sd * HALF.w) / 2, y0 = plateOf(zone)[1] - HALF.h / 2, half = g.group(() => {
       g.box(HALF.w, HALF.h, 0.045, { kind: 'matte', color: '#5b3b2c' }).move(cx, y0, PLATE[2]); const q = g.box(HALF.w - 0.045, HALF.h - 0.10, 0.02, { kind: 'matte', color: '#fbf3de' }).move(cx - sd * 0.0225, y0 + 0.05, PLATE[2] + 0.022); pv = q.v0; pw = q.v1;
       g.rod(P(cx + sd * 0.08, y0 + HALF.h, PLATE[2]), P(cx + sd * 0.22, 2.28, 0.16), 0.014, { sides: 4, kind: 'matte', color: '#8a5a3c' });
     }, { line: 'normal' });
