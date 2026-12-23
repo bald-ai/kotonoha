@@ -39,6 +39,7 @@ export function steps(b, { film = false, touch = false } = {}) {
       await step(0.25); s0 = await st(); if (film && t % 1 === 0.5) await b.shot('film');
       const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.some((x) => x !== 'ui') || s0.busy || s0.heard?.busy || g.flying > 0 || [...(g.sets ?? []), ...(g.stones ?? [])].some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
       calm = busy ? 0 : calm + 1; if (calm >= 3) return s0;
+      if (t > 20 && b.from && s0.scene !== b.from) return s0; // the story has gone on: what keeps the next place busy (IV-4 is one long locked scene) is not ours
       const w = s0.locked.includes('write'); if (brush && (!w || t % 3 === 0)) { await b.key('Space', 'up'); brush = false; } if (w && !brush) { await b.key('Space', 'down'); brush = true; }
     }
     throw new Stuck(`still busy after ${limit} s: ${JSON.stringify({ walking: s0.player.walking, using: s0.using, locked: s0.locked, busy: s0.busy, sets: s0.game?.sets?.map((x) => [x.id, x.busy]) })}`);
@@ -96,7 +97,7 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'press': await b.key(a[0]); break;
       case 'help': await b.key('h'); await step(3); break;
       case 'wait': await step(Number(a[0])); return st();
-      case 'until': { for (let t = 0; t < 60; t += 0.5) { const s0 = await st(); if (s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`]) return s0; await step(0.5); } throw new Stuck(`"${a[0]}" never happened`); }
+      case 'until': { for (let t = 0; t < 60; t += 0.5) { const s0 = await st(); if (s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`] || s0.flags[`${b.from}.${a[0]}`]) return s0; await step(0.5); } throw new Stuck(`"${a[0]}" never happened`); }
       case 'expect': {
         const s0 = await st(), [k, v] = a[0].split(/:(.*)/), g = s0.game ?? {};
         const ok = k === 'set' ? g.sets?.find((x) => x.id === v)?.done : k === 'ring' ? (() => { const [id, val] = v.split('='), r = g.rings?.find((x) => x.id === id); return val ? r?.value === val || r?.made.includes(val) : r?.made.length > 0; })() : k === 'left' ? s0.scene !== b.from : k === 'scene' ? s0.scene === v : k === 'known' ? await b.call('knows', v) : s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`];
