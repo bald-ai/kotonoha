@@ -81,7 +81,7 @@ Japanese editor, 23 Dec, 08:15 to 08:50. **Contains the ending.** Read: LEDGER.m
 1. **Laying chopsticks across a bowl like a bridge has a name, 渡し箸, and is bad manners.** So the whole はし joke has a third floor. A line for II-2 when she crosses: *At table it is rude to lay them across like a bridge. Nobody said anything about rivers.*
 2. **小石 is also 恋し**, the old word for longing for somebody. Nobody needs to say it. It could be the name of his tune.
 3. ねこが あなたを かく: in kana かく is also "to scratch". The cat may do both.
-4. `gp.name`: *Her name* → *Her name, the way you call her*. On an envelope the surname is cold, and it makes twelve signs.
+4. `gp.name`: *Her name* → *Her name, the way you call her*. On an envelope the surname is cold, and it makes twelve signs. (Adopted by the interface.)
 5. `re.moon`: *Many people in Japan hear a shy "I love you" in this.* A little more exact than "is also a shy way to say".
 6. **Lanterns drifting down a river at night are 灯籠流し, the farewell to the dead.** `afloat()` in the nature kit does exactly that. On boats, on strings, in hands: fine. A silent crowd of them on black water next to a love story: better not.
 7. **Kimonos close left over right** as seen by the wearer (in the picture the collar forms a small y). The other way round is how the dead are dressed. For the kimono in the pool, the rack in II-4 and the samurai.
