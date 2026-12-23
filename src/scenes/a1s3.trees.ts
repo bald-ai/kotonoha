@@ -2,12 +2,12 @@
  * Trees that grow while you watch. A tree of the nature kit (the one that stands like 木) whose vertices know when they are born:
  * the trunk shoots up, the boughs reach out from it, then the leaf clouds burst open, one after the other, and overshoot.
  *
- *   const t = new GrowTree(ctx, AT.r1, { h: 5.2, word: w.one, seed: 4 });
+ *   const t = new GrowTree(ctx, AT.r1, treeModel(ctx, { h: 5.2, seed: 4 }), { yaw: Math.PI });
  *   await t.grow(1.5);      t.k = 0.4;      await t.burn();      t.set(1);
  *
  * Everything happens in the vertex shader from two numbers. The still shadow map is redrawn only while something moves.
  */
-import { Vector4, type Mesh, type RawShaderMaterial } from 'three';
+import { Mesh, Vector4, type BufferGeometry, type RawShaderMaterial } from 'three';
 import type { SceneCtx } from '../core/scene';
 import { depthMaterial, worldMaterial } from '../core/materials';
 import { ease } from '../core/ease';
@@ -37,30 +37,41 @@ const LEAF = /* glsl */ `
     float w = uGrow.w * q.y * q.y; c.x += w * H; gr *= s * (1. - smoothstep(iRot.z * .55, iRot.z * .55 + .35, uGrow.y)); }`;
 const CHAR = /* glsl */ `C = mix(C, vec3(.10, .085, .095), smoothstep(.0, .5, uGrow.y));`;
 
+export interface ModelOpts { h: number; seed: number; word?: number; leafy?: number }
+/** One tree, standing on the origin. Several GrowTrees may wear the same one: turned round it is another tree. */
+export interface TreeModel { h: number; wood: BufferGeometry; leaf: BufferGeometry; strokes: Mesh | null; taken: boolean }
 /** A tree that comes out of the word 木 has its colour from the start: she knows that word. */
-export interface GrowOpts { h: number; word?: number; seed: number; tint?: 'red' | 'gold'; width?: number; dot?: boolean; leafy?: number; /** which way the crossing bough runs, radians */ yaw?: number }
+export function treeModel(ctx: SceneCtx, o: ModelOpts): TreeModel {
+  const n = new Nature(ctx, { word: o.word ?? CH_ALWAYS, seed: o.seed }), r = rng(o.seed * 7 + 3), H = o.h;
+  n.ki([0, 0, 0], { h: H, seed: o.seed, tint: 'red', leafy: o.leafy ?? 1.5 });
+  // more leaves than the tree in the kit has, but only where the four strokes end: it stays the sign
+  n.g.group(() => {
+    for (const [x, y, z, q] of [[0.005, 1.00, 0, 0.135], [-0.075, 0.93, 0.03, 0.095], [0.085, 0.925, -0.02, 0.10], [-0.425, 0.695, 0, 0.115], [-0.33, 0.725, 0.03, 0.07], [0.445, 0.735, 0, 0.12], [0.34, 0.755, 0.03, 0.075], [-0.435, 0.295, 0.03, 0.10], [0.455, 0.305, 0.03, 0.105]] as const)
+      clump(n as never, r, [x * H, y * H, z * H], q * 1.25 * H, q * 0.62 * H, q * 0.95 * H, { colors: PAL.maple.autumn, shape: 'maple', size: H * 0.021, count: Math.round(480 * q), id: 0, sway: 0.35, loose: 0.22 });
+  }).paint({ word: n.word });
+  const strokes = n.ink.mesh(ctx); if (strokes) strokes.visible = false;
+  return { h: H, wood: n.g.bake(), leaf: n.leaf.bake(), strokes, taken: false };
+}
 
 export class GrowTree {
   private readonly u = { uFoot: { value: new Vector4() }, uGrow: { value: new Vector4(0, 0, 0, 0) } };
   private readonly parts: Mesh[] = [];
-  private readonly strokes: Mesh | null;
+  private readonly strokes: Mesh | null = null;
+  /** Height in metres. */ readonly h: number;
   /** 0 nothing there .. 1 full grown. */
   get k(): number { return this.u.uGrow.value.x; }
   set k(v: number) { this.u.uGrow.value.x = v; this.show(); }
-  constructor(private readonly ctx: SceneCtx, readonly foot: V3, readonly o: GrowOpts) {
-    const n = new Nature(ctx, { word: o.word ?? CH_ALWAYS, seed: o.seed });
-    n.ki([...foot], { h: o.h, seed: o.seed, tint: o.tint ?? 'red', width: o.width ?? 1, dot: o.dot ?? false, leafy: o.leafy ?? 1.7, ...(o.yaw ? { yaw: o.yaw } : {}) });
-    // more leaves than the tree in the kit has, but only where the four strokes end: it stays the sign
-    const r = rng(o.seed * 7 + 3), H = o.h, W = o.width ?? 1, cs = Math.cos(o.yaw ?? 0), sn = Math.sin(o.yaw ?? 0);
-    n.g.group(() => {
-      for (const [x, y, z, q] of [[0.005, 1.00, 0, 0.135], [-0.075, 0.93, 0.03, 0.095], [0.085, 0.925, -0.02, 0.10], [-0.425 * W, 0.695, 0, 0.115], [-0.33 * W, 0.725, 0.03, 0.07], [0.445 * W, 0.735, 0, 0.12], [0.34 * W, 0.755, 0.03, 0.075], [-0.435 * W, 0.295, 0.03, 0.10], [0.455 * W, 0.305, 0.03, 0.105]] as const)
-        clump(n as never, r, [foot[0] + (x * cs + z * sn) * H, foot[1] + y * H, foot[2] + (z * cs - x * sn) * H], q * 1.25 * H, q * 0.62 * H, q * 0.95 * H, { colors: (o.tint === 'gold' ? PAL.gold : PAL.maple).autumn, shape: 'maple', size: H * 0.021, count: Math.round(560 * q), id: 0, sway: 0.35, loose: 0.22 });
-    }).paint({ word: n.word });
-    this.u.uFoot.value.set(foot[0], foot[1], foot[2], o.h);
+  /** `yaw`: PI = the same tree from behind, which nobody notices. */
+  constructor(private readonly ctx: SceneCtx, readonly foot: V3, model: TreeModel, o: { scale?: number; yaw?: number } = {}) {
+    const k = o.scale ?? 1; this.h = model.h * k;
+    this.u.uFoot.value.set(foot[0], foot[1], foot[2], this.h);
     const m: RawShaderMaterial = worldMaterial({ uniforms: this.u, head: HEAD, vert: WOOD, surface: CHAR }), d = depthMaterial({ uniforms: this.u, head: HEAD, vert: WOOD }), l = leafMaterial({ uniforms: this.u, head: HEAD, leaf: LEAF, surface: CHAR });
     ctx.own(m); ctx.own(d); ctx.own(l);
-    this.parts.push(ctx.add(n.g, { material: m, depth: d }), ctx.add(n.leaf.bake(), { material: l, shadow: false }));
-    this.strokes = n.ink.mesh(ctx);
+    this.parts.push(ctx.prop(model.wood, { material: m, depth: d }), ctx.prop(model.leaf, { material: l, shadow: false }));
+    if (model.strokes) { const s = model.taken ? new Mesh(model.strokes.geometry, model.strokes.material) : model.strokes; s.frustumCulled = false; s.matrixAutoUpdate = s.matrixWorldAutoUpdate = false; if (model.taken) ctx.paint.add(s); this.strokes = s; }
+    model.taken = true;
+    for (const p of [...this.parts, ...(this.strokes ? [this.strokes] : [])]) { p.position.set(foot[0], foot[1], foot[2]); p.rotation.y = o.yaw ?? 0; p.scale.setScalar(k); }
+    if (this.strokes) { this.strokes.updateMatrix(); this.strokes.matrixWorld.copy(this.strokes.matrix); }
     this.show();
   }
   private show(): void {

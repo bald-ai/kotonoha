@@ -64,9 +64,11 @@ export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promi
   // ── planting rings, looking stones, stones with one sign each, the bench
   const pit = (p: V3, word: number, seed: number, kerb = true) => st.put(plantingRing, { r: 0.8, word, seed, kerb, line: 'use' }, [p[0], p[2]], 0, { into: 'use', block: true });
   const pits = [pit(AT.ringG, w.rest, 3, false), pit(AT.r1, w.one, 4), pit(AT.r2, w.two, 5), pit(AT.r3, w.three, 6)] as const;
+  await ctx.breathe();
   const hayashi = st.put(signStone, { shape: 'slab', height: 1.15, width: 0.88, seed: 4 }, [AT.hayashi[0], AT.hayashi[2]], 0.05);
   const mori = st.put(signStone, { shape: 'slab', height: 1.3, width: 1.0, seed: 7, lean: -0.08 }, [AT.mori[0], AT.mori[2]], 0);
   const echo = st.put(milestone, { old: true, height: 2.05, width: 0.86 }, [AT.echo[0], AT.echo[2]], -0.08);
+  await ctx.breathe();
   const secret = st.put(lookingStone, { mossy: true, r: 0.5, line: 'use' }, [AT.secret[0], AT.secret[2]], 0, { into: 'use' });
   const seat = st.put(bench, { word: w.rest, line: 'use' }, [AT.bench[0], AT.bench[2]], 0.32, { into: 'use' });
   await ctx.breathe();
@@ -76,10 +78,13 @@ export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promi
   const stumps: V3[] = [];
   for (const [x, z, R] of [[-3.6, 1.6, 0.34], [10.6, 6.9, 0.40], [-1.9, 7.2, 0.30], [9.6, 2.6, 0.36], [5.2, 8.9, 0.30], [-3.9, -3.2, 0.36], [3.3, -2.6, 0.30], [8.6, -2.0, 0.40], [-8.3, 7.7, 0.40], [3.2, -9.8, 0.26], [9.2, -8.2, 0.36], [-6.8, -8.6, 0.34], [12.3, 4.9, 0.5]] as const) { const h = R * r.range(0.9, 1.4); n.stump([x, z], { r: R, h, seed: Math.round(x * 3 + 40) }); if (z > -4 && Math.abs(x) < 10) stumps.push([x, st.height(x, z) + h * 0.86, z]); }
   for (const [x, z, R, form] of [[-7.4, 1.9, 0.5, 'boulder'], [-12.4, 5.2, 0.9, 'boulder'], [6.6, 1.0, 0.45, 'boulder'], [10.4, 1.6, 0.7, 'boulder'], [-3.2, 0.9, 0.35, 'boulder'], [13.6, 3.6, 1.0, 'crag'], [1.9, -13.2, 0.6, 'boulder'], [10.4, -15.0, 0.6, 'boulder'], [2.2, 1.0, 0.3, 'boulder']] as const) n.rock([x, z], { r: R, form, seed: Math.round(x * 5 + 90) });
+  await ctx.breathe();
   n.meadow([[-9, 9.5], [12, 10], [12, 1.6], [2.4, 1.4], [-6.4, 1.6]], 46, { h: 0.34, where: (x, z) => (Math.hypot(x, z - 3.6) < 2.2 ? 0 : 0.8) });
+  await ctx.breathe();
   n.meadow([[-8, -0.6], [10, -0.8], [11, -9], [-8, -9]], 40, { h: 0.30, where: (x, z) => (Math.hypot(x, z + 6.6) < 3.4 || Math.hypot(x, z + 2) < 1.6 ? 0 : 0.7) });
   n.meadow([[4, -14], [12, -13.4], [12, -19], [4, -19]], 26, { h: 0.34 });
-  giants(n, r);
+  await ctx.breathe();
+  giants(n, r); await ctx.breathe();
   n.done();
   await ctx.breathe();
   st.done();

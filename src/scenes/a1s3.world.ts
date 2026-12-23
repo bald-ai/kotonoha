@@ -8,7 +8,7 @@ import { buildPlace, type Place, type Words } from './a1s3.place';
 import { AT, Y } from './a1s3.plan';
 import { Guard, LEAN } from './a1s3.guard';
 import { Hill, TIPS } from './a1s3.hill';
-import { carpets, GrowTree } from './a1s3.trees';
+import { carpets, GrowTree, treeModel } from './a1s3.trees';
 import { Wood } from './a1s3.wood';
 import { Breath, Bursts, Flock, Shafts } from './a1s3.fx';
 import { Lift, Moss, Mouse, Snores, Soot, Sprouts, Staff } from './a1s3.things';
@@ -49,8 +49,9 @@ export class Grove {
     this.clay = ctx.actor(new Guard({ word: CH_ALWAYS }), [AT.ringG[0], 0.06, AT.ringG[2]], 0); this.clay.scale = 0.40; this.clay.visible = false; await ctx.breathe();
     for (const a of [this.guard, this.hill, this.clay]) a.nav = null; // they stand where we say, floor or no floor
     const wave = Wood.waveUniform(); this.place = await buildPlace(ctx, w, wave); await ctx.breathe();
-    this.his = new GrowTree(ctx, [...AT.ringG], { h: 5.1, seed: 2 }); await ctx.breathe();
-    this.trees = [new GrowTree(ctx, [...AT.r1], { h: 5.3, seed: 4 }), new GrowTree(ctx, [...AT.r2], { h: 5.4, seed: 5 }), new GrowTree(ctx, [...AT.r3], { h: 5.6, seed: 6 })]; await ctx.breathe();
+    const tree = treeModel(ctx, { h: 5.2, seed: 4 }); await ctx.breathe();
+    this.his = new GrowTree(ctx, [...AT.ringG], tree, { scale: 0.98 });
+    this.trees = [new GrowTree(ctx, [...AT.r1], tree, { scale: 1.02 }), new GrowTree(ctx, [...AT.r2], tree, { scale: 1.04, yaw: Math.PI }), new GrowTree(ctx, [...AT.r3], tree, { scale: 1.08, yaw: 0.08 })]; await ctx.breathe();
     const { low, terrace, st } = this.place, up = (x: number, z: number) => st.height(x, z);
     carpets(ctx, [{ at: [...AT.ringG], r: 4.4, count: 90, word: w.rest, height: low.height }, { at: [...AT.r1], r: 3.3, count: 60, word: w.one, height: terrace.height }, { at: [...AT.r2], r: 3.3, count: 60, word: w.two, height: terrace.height }, { at: [...AT.r3], r: 2.8, count: 40, word: w.three, height: up }]);
     this.wood = await new Wood(ctx, { word: w.wood, height: up, wave }).build(); await ctx.breathe();

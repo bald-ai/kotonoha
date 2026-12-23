@@ -61,7 +61,11 @@ export class Wood {
   async build(): Promise<this> {
     const { ctx } = this, r = rng(77), trees: Tree[] = [], front: Tree[] = [];
     const taken: [number, number, number][] = [[AT.ringG[0], AT.ringG[2], 2.4], [0, 3, 1.8], [AT.r1[0], AT.r1[2], 2.6], [AT.r2[0], AT.r2[2], 2.6], [AT.r3[0], AT.r3[2], 3.0], [AT.lift[0], AT.lift[2], 1.9], [AT.cedar[0], AT.cedar[2], 1.8], [AT.echo[0], AT.echo[2], 3.4], [AT.mori[0], AT.mori[2], 2.2], [AT.exit[0], AT.exit[2], 4.2], [AT.bench[0], AT.bench[2], 1.6], [AT.tunnel[0], AT.tunnel[2] + 1.6, 2.6]];
-    const free = (x: number, z: number, d: number) => taken.every(([a, b, q]) => Math.hypot(a - x, b - z) > q) && [...trees, ...front].every((t) => Math.hypot(t.x - x, t.z - z) > d);
+    const free = (x: number, z: number, d: number): boolean => {
+      for (const [a, b, q] of taken) if ((a - x) * (a - x) + (b - z) * (b - z) < q * q) return false;
+      for (const l of [trees, front]) for (const t of l) if ((t.x - x) * (t.x - x) + (t.z - z) * (t.z - z) < d * d) return false;
+      return true;
+    };
     const strew = (to: Tree[], n: number, d: number, box: readonly [number, number, number, number], y: (x: number, z: number) => number, top: number, ok: (x: number, z: number) => boolean = () => true, far = false) => {
       for (let k = 0, t = 0; k < n && t < n * 30; t++) { const x = r.range(box[0], box[2]), z = r.range(box[1], box[3]); if (!ok(x, z) || !free(x, z, d)) continue; const g = y(x, z), h = Math.max(3.2, top - g + r.range(-0.9, 0.7)), q = r(); to.push({ x, z, y: g, h, r: r.range(1.45, 2.1) * (0.85 + h * 0.02), tone: q < 0.42 ? 0 : q < 0.74 ? 1 : q < 0.90 ? 2 : 3, yaw: r() * TAU, far }); k++; }
     };
@@ -76,7 +80,7 @@ export class Wood {
     strew(front, 52, 2.35, [-19, 2.6, 23, 25], H, 8.3);
     for (const t of trees) if (t.x > -11 && t.x < 13 && t.z > -9 && t.z < 0.2) this.trunks.push([t.x, t.z]);
     await ctx.breathe();
-    this.plant(trees, r, this.all); await ctx.breathe(); this.plant(front, r, this.near); this.all.push(...this.near); await ctx.breathe();
+    await this.plant(trees, r, this.all); await this.plant(front, r, this.near); this.all.push(...this.near); await ctx.breathe();
     this.sea(r); await ctx.breathe();
     // the floor of the wood behind: dark, so that the gaps between the trunks have a depth
     const f = new Geo(9); f.sheet(10, 9, (u, v) => { const x = -52 + u * 57, z = -13.2 - v * 74; return [x, 0.5 + 0.5 * Math.sin(x * 0.4) * Math.sin(z * 0.3), z]; }, { color: '#6e3626', kind: 'ground', word: this.o.word, line: 'thin' }).shade(0.7, 1); this.all.push(ctx.add(f, { shadow: false }));
@@ -88,7 +92,7 @@ export class Wood {
   /** Middle of the way over the crowns, from the stone to the cliff. */
   readonly path: readonly V2[] = [[0.25, -4.1], [0.75, -6.0], [1.35, -7.9], [2.05, -9.8], [2.75, -11.6]];
 
-  private plant(list: readonly Tree[], r: Rng, to: Mesh[]): void {
+  private async plant(list: readonly Tree[], r: Rng, to: Mesh[]): Promise<void> {
     const { ctx } = this, M = this.mats[to === this.near ? 1 : 0];
     for (const far of [false, true]) for (let tone = 0; tone < 4; tone++) {
       const mine = list.filter((t) => t.tone === tone && !!t.far === far); if (!mine.length) continue;
@@ -97,7 +101,7 @@ export class Wood {
       if (!far) for (const s of [1, -1]) g.tube([[0, 0.56, 0], [s * 0.36, 0.63, 0.05], [s * 0.72, 0.70, 0.10]], (t) => 0.062 * (1 - 0.6 * t), { sides: 4, color: '#6a4338', kind: 'wood', id: wood, caps: false, line: 'thin' });
       (far ? FAR : FULL).forEach((c, i) => pad({ g } as Nature, [c[0], c[1], c[2]], c[3], c[4], c[3] * 0.94, { color: C.heart, id, seed: i + tone * 3, sway: 0.16, low: 0.42, nu: 7, amp: 0.12, lobes: far ? 4 : 5 }));
       g.all().paint({ word: this.o.word });
-      to.push(ctx.instances(g, mine.map((t): Placement => ({ at: [t.x, t.y, t.z], yaw: t.yaw, scale: [t.r, t.h, t.r], bright: r.range(0.92, 1.1) })), { material: M.mat, depth: M.dep }));
+      to.push(ctx.instances(g, mine.map((t): Placement => ({ at: [t.x, t.y, t.z], yaw: t.yaw, scale: [t.r, t.h, t.r], bright: r.range(0.92, 1.1) })), { material: M.mat, depth: M.dep })); await ctx.breathe();
     }
     const l = new Leaves();
     for (const t of list) {

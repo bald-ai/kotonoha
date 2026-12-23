@@ -282,8 +282,8 @@ export class Play {
       id: 'hill', when: () => g.is('rest'), knownMayWait: true, confirms: ['火山'],
       about: { verb: 'name', needs: '火 山', kanji: '火山 is a mountain, 山火 is a fire: the last sign says what it is', funny: 'the grass on it burns, or it poses as a painting' },
       tags: [
-        { id: 'left', is: '火', word: null, at: { pos: v.rope[0] }, cord: 0.14, size: 0.60, thing: 'smoke', clue: { at: { pos: v.breath.at }, name: 'smoke' }, stand: [-0.5, -2.9] },
-        { id: 'right', is: '山', word: null, at: { pos: v.rope[1] }, cord: 0.14, size: 0.60, thing: 'shape of the hill', clue: { at: [1.5, 4.2, -5.6], name: 'slope' }, stand: [0.6, -2.9] },
+        { id: 'left', is: '火', word: null, at: { pos: v.rope[0] }, cord: 0.14, size: 0.60, thing: 'smoke', clue: { at: { pos: v.breath.at }, name: 'smoke' }, stand: [-1.45, -3.0] },
+        { id: 'right', is: '山', word: null, at: { pos: v.rope[1] }, cord: 0.14, size: 0.60, thing: 'shape of the hill', clue: { at: [1.5, 4.2, -5.6], name: 'slope' }, stand: [1.45, -3.0] },
       ],
       reads: async (texts, s) => {
         const t = texts.join(''); await this.free();
@@ -340,7 +340,7 @@ export class Play {
     const { ctx, g, v } = this, h = v.hill;
     const act = (fn: () => Promise<void>) => async () => { await this.free(); this.show++; void ctx.cam.play('hill', 0.7); try { await fn(); } finally { this.show--; h.settle('proud'); } };
     g.ring({
-      id: 'hill', at: { pos: v.rope[2] }, r: 0.36, stand: [-0.9, -2.75], thing: 'ring on the rope', clue: { at: { pos: v.guard.pos, lift: 1.2 }, name: 'guard' },
+      id: 'hill', at: { pos: v.rope[2] }, r: 0.36, stand: [-0.75, -2.7], thing: 'ring on the rope', clue: { at: { pos: v.guard.pos, lift: 1.2 }, name: 'guard' },
       when: () => ctx.named('火山') && !ctx.named('休火山'), wants: ['休'],
       about: { verb: 'put to rest', needs: '休', kanji: '休 in front of 火山: 休火山, a sleeping volcano', funny: 'it sneezes the water back out' },
       signs: {
@@ -432,7 +432,7 @@ export class Play {
         v.fx.one('spark', [c.x, c.y, c.z], { v: [(top[0] - c.x) / T, (top[1] - c.y) / T + 0.5 * g0 * T, (top[2] - c.z) / T], g: g0, life: T + 0.05, size: 0.13, color: '#ffa53f' }); v.fx.many('soot', 3, [c.x, c.y, c.z], { v: [0, 1.2, 0], life: 1.1, size: 0.34 }); ctx.after(T, () => hit());
       };
       void h.play('spit'); await Promise.race([flown, ctx.wait(3)]);
-      audio.sfx('light'); audio.loop('fire', 0.6); const H = t.o.h, ends = [[0, 0.97], [-0.40, 0.69], [0.42, 0.73], [-0.22, 0.45], [0.22, 0.45], [0, 0.68]] as const;
+      audio.sfx('light'); audio.loop('fire', 0.6); const H = t.h, ends = [[0, 0.97], [-0.40, 0.69], [0.42, 0.73], [-0.22, 0.45], [0.22, 0.45], [0, 0.68]] as const;
       for (let k = 0; k < 9; k++) for (const [x, y] of ends) v.fx.many('flame', 1, [P[0] + x * H, P[1] + y * H, P[2] + 0.35], { v: [0, 0.9, 0], kick: 0.25, spread: 0.42, life: 0.62, size: 0.62, delay: k * 0.11 + 0.10 * Math.abs(x) }); v.fx.many('soot', 12, [P[0], P[1] + 4.6, P[2]], { v: [0, 1.6, 0], kick: 0.5, life: 1.9, size: 0.62, spread: 0.9, over: 0.9, delay: 0.3 });
       await t.char(0.95); audio.loop('fire', 0); h.lookAt(null); h.settle(flood ? 'proud' : 'stand'); await ctx.wait(0.55);
       audio.sfx('crack'); await t.crumble(0.4); audio.sfx('pof'); v.fx.many('ash', 16, [P[0], P[1] + 0.3, P[2]], { v: [0, 0.5, 0.2], kick: 1.0, size: 0.34, life: 1.4, color: '#77716f', spread: 0.6 });
