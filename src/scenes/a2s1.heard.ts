@@ -76,11 +76,11 @@ void main() { float r = length(vP), a = max(0., 1. - r); if (a <= 0. || hiddenAt
 
 /** One paper light. Moves like something hanging on a string. */
 class Light {
-  x = 0; y = -60; z = 0; vx = 0; vy = 0; vz = 0; tx = 0; ty = 0; tz = 0;
-  size = 0; sizeTo = 0; lit = 0; litTo = 0.75; hue = 0; hueTo = 0; tile = -1; cord = 0; swing = 0; knock = 0; delay = 0; stiff = 1;
+  x = -0; y = -60.5; z = -0; vx = -0; vy = -0; vz = -0; tx = -0; ty = -0; tz = -0;                                    // -0: a fraction from the start, so that the browser never has to change its mind
+  size = -0; sizeTo = -0; lit = -0; litTo = 0.75; hue = -0; hueTo = -0; tile = -1; cord = -0; swing = -0; knock = 0; delay = -0; stiff = 1.0001;
   next: Light | null = null; link = 0;
   /** The hook it hangs from; boards may move, so the way there is worked out every frame. */
-  hook: Slot | null = null; hs = 0; hx = 0;
+  hook: Slot | null = null; hs = -0; hx = -0;
   constructor(readonly i: number, readonly phase: number) {}
   to(x: number, y: number, z: number): void { this.tx = x; this.ty = y; this.tz = z; }
   jump(): void { this.x = this.tx; this.y = this.ty; this.z = this.tz; this.vx = this.vy = this.vz = 0; this.size = this.sizeTo; this.lit = this.litTo; this.hue = this.hueTo; }
@@ -142,7 +142,7 @@ export class Board {
   get lightSize(): number { return this.def.size * (this.def.light ?? 0.74); }
 }
 export class Word {
-  readonly lights: Light[] = []; readonly signs: string[]; readonly sounds: string[]; readonly pos = new Vector3(); board: Board | null = null; there = false; pulse = 0;
+  readonly lights: Light[] = []; readonly signs: string[]; readonly sounds: string[]; readonly pos = new Vector3(); board: Board | null = null; there = false; pulse = -0; set: HeardSet | null = null;
   constructor(readonly def: WordDef) { this.signs = beats(def.text); this.sounds = toBeatRomaji(def.text).split('-'); }
 }
 export class HeardSet {
@@ -163,7 +163,7 @@ export class HeardSet {
 const tmp = new Vector3(), dir = new Vector3(), org = new Vector3(), Q0: [number, number, number, number] = [0, 0, 0, 1], P0: [number, number, number] = [0, 0, 0];
 
 export class Heard {
-  readonly boards = new Map<string, Board>(); readonly words = new Map<string, Word>(); readonly sets: HeardSet[] = [];
+  readonly boards = new Map<string, Board>(); readonly words = new Map<string, Word>(); readonly sets: HeardSet[] = []; private readonly all: Word[] = [];
   /** The string in her hand. */
   held: Word | null = null;
   /** She tapped a board first. */
@@ -251,16 +251,16 @@ export class Heard {
   /** How much of a board's writing is there, 0..1. */
   show(b: Board, k: number): void { const on = b.shown > 0.5; b.shown = k; if (on !== k > 0.5) this.refresh(); for (let i = 0; i < b.slots.length; i++) this.signs.setOpacity(b.first + i, k); }
   word(d: WordDef): Word {
-    const w = new Word(d); this.words.set(d.id, w);
+    const w = new Word(d); this.words.set(d.id, w); this.all.push(w);
     for (const s of w.sounds) { const l = this.light(); l.tile = this.tile(s); l.sizeTo = 0; w.lights.push(l); }
     for (let i = 0; i + 1 < w.lights.length; i++) w.lights[i].next = w.lights[i + 1];
     this.ctx.interact({ id: `word:${d.id}`, at: { pos: w.pos }, lift: 0, r: d.r ?? 0.95, remote: true, priority: 0.25, when: () => !w.board && this.setOf(w)?.open === true && this.here(w), use: () => this.tapWord(w) });
     return w;
   }
-  set(d: HeardSetDef): HeardSet { const s = new HeardSet(this, d); this.sets.push(s); for (const w of d.words) { const b = s.boardOf(w); if (b) { const W = this.words.get(w)!, B = this.boards.get(b); if (B) { W.board = B; B.word = W; } } } return s; }
-  setOf(w: Word): HeardSet | null { for (const s of this.sets) if (s.def.words.includes(w.def.id)) return s; return null; }
+  set(d: HeardSetDef): HeardSet { const s = new HeardSet(this, d); this.sets.push(s); for (const w of d.words) { const b = s.boardOf(w), W = this.words.get(w)!; W.set = s; if (b) { const B = this.boards.get(b); if (B) { W.board = B; B.word = W; } } } return s; }
+  setOf(w: Word): HeardSet | null { return w.set; }
   private here(w: Word): boolean { return w.def.when?.() ?? true; }
-  private openSet(b: Board): HeardSet | null { for (const s of this.sets) if (s.open && s.def.boards.includes(b.def.id)) return s; return null; }
+  private openSet(b: Board): HeardSet | null { for (let i = 0; i < this.sets.length; i++) { const s = this.sets[i]; if (s.def.boards.includes(b.def.id) && s.open) return s; } return null; }
   private live(b: Board): boolean { return b.shown > 0.5 && (b.def.when?.() ?? true) && (!!this.openSet(b) || !!b.def.tap); }
   sound(sign: string): string { return toBeatRomaji(sign); }
 
@@ -406,8 +406,9 @@ export class Heard {
     this.t += dt; const { t } = this, inp = this.ctx.app.input, cam = this.ctx.cam;
     if (this.bright > 0) { this.bright -= dt; if (this.bright <= 0) this.refresh(); }
     // she came back while the wind was still on its way: it reads now
-    for (const s of this.sets) { if (this.flying || !s.open || !s.rules.unread) { s.idle = 0; continue; } s.idle += dt; if (s.idle > 1.4) { s.idle = 0; void this.judge(s, s.now); } }
-    for (const w of this.words.values()) {
+    for (let k = 0; k < this.sets.length; k++) { const s = this.sets[k]; if (this.flying || !s.open || !s.rules.unread) { s.idle = 0; continue; } s.idle += dt; if (s.idle > 1.4) { s.idle = 0; void this.judge(s, s.now); } }
+    for (let k = 0; k < this.all.length; k++) {
+      const w = this.all[k];
       const s = this.setOf(w), on = !w.board && this.here(w) && !!s && !s.done && (s.busy || s.open), p = w.def.at(), n = w.lights.length, size = w.def.size ?? 0.68, gap = size * 1.08; w.there = on;
       const who = w.def.who?.() ?? p; w.pos.set((p[0] + who[0]) / 2, (p[1] + who[1]) / 2, (p[2] + who[2]) / 2);
       w.pulse = damp(w.pulse, 0, 1.6, dt);

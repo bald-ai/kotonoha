@@ -82,7 +82,7 @@ export class Boat {
   /** Height of the water under it: the turtle lifts this. */
   lift = 0; pitch = 0; roll = 0;
   readonly hull: Mesh; readonly cloth: Mesh; readonly mast: Mesh; private up = 0;
-  private readonly riders = new Map<SeatId, Actor>();
+  private readonly riders = new Map<SeatId, Actor>(); private readonly crew: { who: Actor; seat: { readonly at: V3; readonly yaw: number } }[] = [];
   private readonly letters: InkGlyphs; private readonly n0: number; private k = 0;
   private t = 0; private rock = 0; private rockV = 0; private dip = 0; private dipV = 0;
   readonly quat = new Quaternion(); private readonly light: Light; readonly lamp = new Vector3();
@@ -108,8 +108,9 @@ export class Boat {
     ctx.onUpdate((dt) => this.update(dt));
   }
   moor(at: V3, yaw: number): void { this.stop(); this.pos.set(at[0], at[1], at[2]); this.yaw = yaw; this.speed = 0; }
-  seat(a: Actor, id: SeatId): void { this.riders.set(id, a); a.nav = null; a.stop(); }
-  unseat(id: SeatId): Actor | null { const a = this.riders.get(id) ?? null; this.riders.delete(id); return a; }
+  seat(a: Actor, id: SeatId): void { this.riders.set(id, a); this.muster(); a.nav = null; a.stop(); }
+  unseat(id: SeatId): Actor | null { const a = this.riders.get(id) ?? null; this.riders.delete(id); this.muster(); return a; }
+  private muster(): void { this.crew.length = 0; for (const [id, who] of this.riders) this.crew.push({ who, seat: SEATS[id] }); }
   who(id: SeatId): Actor | null { return this.riders.get(id) ?? null; }
   /** World position of a point given in the boat's metres. */
   point(x: number, y: number, z: number, out: Vector3): Vector3 { return out.set(x, y, z).applyQuaternion(this.quat).add(this.hull.position); }
@@ -150,7 +151,7 @@ export class Boat {
     const on = this.up > 0.01; this.mast.visible = this.cloth.visible = on; if (on) { const m = this.mast; this.point(0, 0.05, 0.86, m.position); m.rotation.copy(h.rotation); m.scale.y = Math.max(0.02, this.up); }
     const s = this.cloth, roll = 1 - this.k; this.point(0.07, 0.05 + 4.65 * this.up, 0, s.position); s.rotation.copy(h.rotation); s.scale.set(1 + roll * 0.25, Math.max(0.055, this.k), 1);
     this.write();
-    for (const [id, a] of this.riders) { const q = SEATS[id]; this.point(q.at[0], q.at[1], q.at[2], v); a.pos.copy(v); a.yaw = this.yaw + q.yaw; }
+    for (let i = 0; i < this.crew.length; i++) { const r = this.crew[i], q = r.seat; this.point(q.at[0], q.at[1], q.at[2], v); r.who.pos.copy(v); r.who.yaw = this.yaw + q.yaw; }
   }
   /** The letters move with the cloth. They face -X of the boat, that is the viewer when it heads to the right. */
   private write(): void {

@@ -27,11 +27,15 @@ class Pieces extends Actor {
   }
   j(n: string): Joint { return (this.body.j as Record<string, Joint>)[n]; }
 }
+/** Never walks, never looks at anybody: only its joints move, and nothing at all while it is hidden. */
+class Still extends Pieces {
+  override update(dt: number): void { this.t += dt; const r = this.root; if (!r.visible) return; this.animate(dt); r.position.set(this.pos.x, this.pos.y + this.air, this.pos.z); r.rotation.y = this.yaw; this.body.place(r.position, this.yaw, 1); }
+}
 
 // ─────────────────────────────────────────────────────────── umbrellas
 export interface UmbrellaAt { at: V3; r: number; tilt: readonly [number, number]; yaw: number; color: string; ring: string }
 /** Paper on bamboo. Closed it is a thin cone, open a wide one: the same cone, pulled at two ends. */
-export class Umbrellas extends Pieces {
+export class Umbrellas extends Still {
   readonly open: number[]; private readonly v: number[]; private readonly k: number[];
   constructor(readonly list: readonly UmbrellaAt[], word: number) {
     super('umbrellas', list.flatMap((u, i): JointDef[] => [[`u${i}`, null, u.at]]), (g, id) => {
@@ -50,7 +54,7 @@ export class Umbrellas extends Pieces {
   protected override animate(dt: number): void {
     const { t } = this;
     for (let i = 0; i < this.list.length; i++) {
-      const u = this.list[i], q = this.j(`u${i}`); this.v[i] += ((this.open[i] - this.k[i]) * 190 - this.v[i] * 15) * dt; this.k[i] += this.v[i] * dt; const k = Math.max(0, this.k[i]);
+      const u = this.list[i], q = this.body.list[i]; this.v[i] += ((this.open[i] - this.k[i]) * 190 - this.v[i] * 15) * dt; this.k[i] += this.v[i] * dt; const k = Math.max(0, this.k[i]);
       q.sx = q.sz = 0.13 + 0.87 * k; q.sy = 2.3 - 1.3 * k; q.ry = u.yaw + Math.sin(t * 0.4 + i) * 0.05 * k; q.rx = u.tilt[0] * (0.4 + 0.6 * k) + Math.sin(t * 0.7 + i * 1.7) * 0.02; q.rz = u.tilt[1] * (0.4 + 0.6 * k) + Math.sin(t * 0.55 + i * 2.3) * 0.02;
     }
   }
@@ -82,25 +86,23 @@ export class Crab extends Pieces {
   }
 }
 /** The family: seven of them, waiting. */
-export class Crabs extends Pieces {
+export class Crabs extends Still {
   cheer = 0; private c = 0; private readonly n: number;
   constructor(private readonly spots: readonly (readonly [V3, number, number])[], word: number) {
     super('crabs', spots.flatMap((_, i) => crabRig(`${i}`, [0, 0, 0])), (g, id) => spots.forEach((_, i) => crabParts(g, id, `${i}`, word, [P.vermilion, P.persimmon, '#c9502f', '#e08a45'][i % 4])), 64); this.n = spots.length;
-    this.names = spots.map((_, i) => [`${i}b`, `${i}l`, `${i}r`] as const);
   }
-  private readonly names: (readonly [string, string, string])[];
   protected override animate(dt: number): void {
     this.c = damp(this.c, this.cheer, 5, dt); const { t, c } = this;
-    for (let i = 0; i < this.n; i++) { const [p, yaw, s] = this.spots[i], [B, L, R] = this.names[i], b = this.j(B), l = this.j(L), r = this.j(R), f = i * 1.93, k = c * (0.5 + 0.5 * Math.sin(t * 13 + f)), h = Math.abs(Math.sin(t * 4.2 + f)); b.x = p[0]; b.y = p[1] + h * 0.16 * c; b.z = p[2]; b.ry = yaw; b.sx = b.sy = b.sz = s; b.rz = Math.sin(t * 8.4 + f) * 0.08 * c; l.rx = -0.95 * c + Math.sin(t * 1.7 + f) * 0.14; r.rx = -0.95 * c + Math.sin(t * 1.9 + f) * 0.14; l.ry = -0.75 * k; r.ry = 0.75 * k; l.rz = -0.35 * k; r.rz = 0.35 * k; }
+    for (let i = 0; i < this.n; i++) { const o = this.spots[i], p = o[0], s = o[2], J = this.body.list, b = J[i * 3], l = J[i * 3 + 1], r = J[i * 3 + 2], f = i * 1.93, k = c * (0.5 + 0.5 * Math.sin(t * 13 + f)), h = Math.abs(Math.sin(t * 4.2 + f)); b.x = p[0]; b.y = p[1] + h * 0.16 * c; b.z = p[2]; b.ry = o[1]; b.sx = b.sy = b.sz = s; b.rz = Math.sin(t * 8.4 + f) * 0.08 * c; l.rx = -0.95 * c + Math.sin(t * 1.7 + f) * 0.14; r.rx = -0.95 * c + Math.sin(t * 1.9 + f) * 0.14; l.ry = -0.75 * k; r.ry = 0.75 * k; l.rz = -0.35 * k; r.rz = 0.35 * k; }
   }
 }
 
 // ─────────────────────────────────────────────────────────── four logs
 export interface CrocAt { x: number; z: number; yaw: number }
 /** Logs, until somebody says what they are. */
-export class Crocs extends Pieces {
+export class Crocs extends Still {
   /** Eyes 0..1; bowing 0..1; out of the water 0..1. */
-  awake = 0; bow = 0; up = 0; readonly logs: CrocAt[]; readonly to: CrocAt[]; private e = 0; private b = 0; private u = 0; private readonly names: (readonly [string, string, string, string])[];
+  awake = 0; bow = 0; up = 0; readonly logs: CrocAt[]; readonly to: CrocAt[]; private e = 0; private b = 0; private u = 0;
   /** Metres per second it swims towards `to`. */
   pace = 1.6;
   constructor(at: readonly CrocAt[], word: number) {
@@ -115,7 +117,7 @@ export class Crocs extends Pieces {
       for (const s of [-1, 1]) { for (let k = 0; k < 5; k++) g.cone(0.022, 0.060, { kind: 'skin', word, sides: 4, color: '#fffaf0', joint: H, line: 'thin' }).rotX(Math.PI).move(s * (0.175 - 0.012 * k), -0.005, 1.10 + k * 0.145); g.sphere(1, { ...b, seg: 10, color: skin, joint: H }).scale(0.105, 0.115, 0.125).move(s * 0.125, 0.170, 0.84); }
       for (const s of [-1, 1]) { g.sphere(0.092, { kind: 'emissive', word: CH_ALWAYS, seg: 12, color: '#ffe48a', joint: E }).scale(0.8, 1, 0.9).move(s * 0.165, 0.222, 0.885); g.sphere(1, { kind: 'ink', word: CH_ALWAYS, seg: 8, color: INK.sumi, joint: E, id: 0 }).scale(0.020, 0.066, 0.020).move(s * 0.228, 0.222, 0.925); }
     }), 65);
-    this.logs = at.map((a) => ({ ...a })); this.to = at.map((a) => ({ ...a })); this.names = at.map((_, i) => [`${i}b`, `${i}h`, `${i}e`, `${i}t`] as const);
+    this.logs = at.map((a) => ({ ...a })); this.to = at.map((a) => ({ ...a })); 
   }
   snap(): void { this.to.forEach((q, i) => Object.assign(this.logs[i], q)); this.e = this.awake; this.u = this.up; }
   /** Everybody where they want to be? */
@@ -124,9 +126,9 @@ export class Crocs extends Pieces {
   protected override animate(dt: number): void {
     const { t } = this; this.e = damp(this.e, this.awake, 6, dt); this.b = damp(this.b, this.bow, 4, dt); this.u = damp(this.u, this.up, 2, dt); this.ringT -= dt; let moving = -1;
     for (let i = 0; i < this.logs.length; i++) {
-      const a = this.logs[i], q = this.to[i], dx = q.x - a.x, dz = q.z - a.z, d = Math.hypot(dx, dz), go = Math.min(1, d * 1.6); a.x += (dx / (d || 1)) * Math.min(d, this.pace * go * dt); a.z += (dz / (d || 1)) * Math.min(d, this.pace * go * dt);
+      const a = this.logs[i], q = this.to[i], dx = q.x - a.x, dz = q.z - a.z, d = Math.sqrt(dx * dx + dz * dz), go = Math.min(1, d * 1.6); a.x += (dx / (d || 1)) * Math.min(d, this.pace * go * dt); a.z += (dz / (d || 1)) * Math.min(d, this.pace * go * dt);
       let y = (d > 0.5 ? Math.atan2(dx, dz) : q.yaw) - a.yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); a.yaw += y * (1 - Math.exp(-2.4 * dt)); if (d > 0.5 && this.ringT < 0) moving = i;
-      const [B, H, E, T] = this.names[i], b = this.j(B), h = this.j(H), e = this.j(E), l = this.j(T), f = i * 1.7, awake = this.e, s = Math.sin(t * 3.4 + f);
+      const J = this.body.list, b = J[i * 4], h = J[i * 4 + 1], e = J[i * 4 + 2], l = J[i * 4 + 3], f = i * 1.7, awake = this.e, s = Math.sin(t * 3.4 + f);
       b.x = a.x; b.z = a.z; b.ry = a.yaw + s * 0.05 * go; b.sx = b.sy = b.sz = 1.22; b.y = -0.085 + 0.19 * this.u + Math.sin(t * 0.9 + f) * 0.022; b.rx = Math.sin(t * 0.7 + f) * 0.012 + 0.10 * this.b; b.rz = Math.sin(t * 0.8 + f * 2) * 0.03 * (1 - awake * 0.5);
       h.rx = -0.20 * this.u + 0.62 * this.b; h.y = 0.035 * awake; e.sy = Math.max(0.001, awake * (Math.sin(t * 0.83 + f * 3) > 0.985 ? 0.08 : 1)); e.sx = e.sz = awake > 0.05 ? 1 : 0.001; l.ry = Math.sin(t * (1.1 + 2.3 * go) + f) * (0.08 + 0.30 * go);
     }
@@ -136,7 +138,7 @@ export class Crocs extends Pieces {
 
 // ─────────────────────────────────────────────────────────── the heron
 /** Has seen everything. */
-export class Heron extends Pieces {
+export class Heron extends Still {
   /** 'stand' on one leg · 'row' has the pole · 'tuck' hides its face. */
   pose: 'stand' | 'row' | 'tuck' = 'stand'; private k = 0; private r = 0; stroke = 0;
   constructor(word: number) {
@@ -162,8 +164,8 @@ export class Heron extends Pieces {
 }
 
 // ─────────────────────────────────────────────────────────── the woodpecker's front door
-export class Door extends Pieces {
-  open = 0; private o = 0; /** Knocks still to come. */ peck = 0; private n = 0; onPeck: (() => void) | null = null;
+export class Door extends Still {
+  open = 0; private o = 0; /** Knocks still to come. */ peck = 0; private n = 0; onPeck: ((left: number) => void) | null = null;
   constructor(word: number) {
     super('door', [['d', null, [-0.16, 0, 0]], ['bird', null, [0, 0.10, -0.12]], ['head', 'bird', [0, 0.23, -0.06]]], (g, id) => {
       g.plate([[-0.15, -0.02], [0.15, -0.02], [0.15, 0.32], [0.09, 0.43], [0, 0.465], [-0.09, 0.43], [-0.15, 0.32]], 0.035, { color: P.vermilionDeep, kind: 'wood', word, bevel: 0.01, joint: id.d }); g.sphere(0.018, { color: P.goldLeaf, kind: 'metal', word, seg: 7, joint: id.d }).move(0.10, 0.18, 0.03); for (const y of [0.10, 0.28]) g.box(0.27, 0.022, 0.05, { color: '#5b2a22', kind: 'wood', word, joint: id.d }).move(0, y, 0);
@@ -173,13 +175,15 @@ export class Door extends Pieces {
   snap(): void { this.o = this.open; }
   protected override animate(dt: number): void {
     this.o = damp(this.o, this.open, 7, dt); const d = this.j('d'), b = this.j('bird'), h = this.j('head'); d.ry = -1.9 * this.o; b.z = -0.14 + 0.24 * smoothstep(0.4, 1, this.o); b.sx = b.sy = b.sz = this.o > 0.05 ? 1 : 0.001;
-    if (this.peck > 0) { this.n += dt * 7.5; const u = this.n % 1; h.rx = u < 0.4 ? 0.55 * (u / 0.4) : 0.55 * (1 - (u - 0.4) / 0.6); h.z = u < 0.4 ? 0.06 * (u / 0.4) : 0.06 * (1 - (u - 0.4) / 0.6); if (Math.floor(this.n) !== Math.floor(this.n - dt * 7.5)) { this.peck--; this.onPeck?.(); } } else { this.n = 0; h.rx = damp(h.rx, 0, 9, dt); h.z = damp(h.z, 0, 9, dt); h.ry = Math.sin(this.t * 1.1) * 0.5; }
+    if (this.peck > 0) { this.n += dt * PECKS; const u = this.n % 1; h.rx = u < 0.4 ? 0.55 * (u / 0.4) : 0.55 * (1 - (u - 0.4) / 0.6); h.z = u < 0.4 ? 0.06 * (u / 0.4) : 0.06 * (1 - (u - 0.4) / 0.6); if (Math.floor(this.n + 0.6) !== Math.floor(this.n + 0.6 - dt * PECKS)) { this.peck--; this.onPeck?.(this.peck); } } else { this.n = 0; h.rx = damp(h.rx, 0, 9, dt); h.z = damp(h.z, 0, 9, dt); h.ry = Math.sin(this.t * 1.1) * 0.5; }
   }
 }
 
 // ─────────────────────────────────────────────────────────── drops
 const DROPS = 72;
 interface Drop { x: number; y: number; z: number; vx: number; vy: number; vz: number; s: number; floor: number; on: boolean }
+/** A woodpecker knocks its own name: one knock for each beat of き つ つ き. */
+const PECKS = 4.4;
 /** Water in the air. One draw call. */
 export class Drops {
   private readonly d: Drop[] = Array.from({ length: DROPS }, () => ({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, s: 0, floor: 0, on: false })); private n = 0; private readonly mesh: InstancedMesh; private live = 0; private readonly m = new Matrix4(); private readonly q = new Quaternion(); private readonly v = new Vector3(); private readonly sc = new Vector3(); private readonly up = new Vector3(0, 1, 0); private readonly p = new Vector3();
@@ -209,9 +213,10 @@ export class Rope {
   constructor(ctx: SceneCtx, word: number) { const g = new Geo(69); g.cyl(0.035, 0.035, 1, { sides: 5, color: '#c9a25c', kind: 'straw', word, line: 'thin' }); this.mesh = ctx.instances(g, Array.from({ length: this.n }, () => ({ at: [0, -50, 0] as V3 })), { shadow: false }); this.mesh.frustumCulled = false; }
   get visible(): boolean { return this.mesh.visible; } set visible(v: boolean) { this.mesh.visible = v; }
   update(dt: number, t: number): void {
-    this.k = damp(this.k, this.slack, 7, dt); const { from, to, n, a, b, q, m, s, up } = this, L = from.distanceTo(to), sag = this.k * L * 0.26, hum = (1 - this.k) * Math.sin(t * 46) * 0.012;
-    const at = (u: number, o: Vector3) => { o.lerpVectors(from, to, u); o.y -= sag * 4 * u * (1 - u) - hum * Math.sin(u * 9.4); };
-    for (let i = 0; i < n; i++) { at(i / n, a); at((i + 1) / n, b); s.subVectors(b, a); const l = s.length() || 1; q.setFromUnitVectors(up, s.divideScalar(l)); m.compose(a, q, s.set(1, l * 1.02, 1)); m.toArray(this.mesh.instanceMatrix.array as Float32Array, i * 16); }
+    this.k = damp(this.k, this.slack, 7, dt); if (!this.mesh.visible) return;
+    const { from, to, n, a, b, q, m, s, up } = this, L = from.distanceTo(to), sag = this.k * L * 0.26, hum = (1 - this.k) * Math.sin(t * 46) * 0.012;
+    b.copy(from);
+    for (let i = 0; i < n; i++) { const u = (i + 1) / n; a.copy(b); b.lerpVectors(from, to, u); b.y -= sag * 4 * u * (1 - u) - hum * Math.sin(u * 9.4); s.subVectors(b, a); const l = s.length() || 1; q.setFromUnitVectors(up, s.divideScalar(l)); m.compose(a, q, s.set(1, l * 1.02, 1)); m.toArray(this.mesh.instanceMatrix.array as Float32Array, i * 16); }
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 }

@@ -185,7 +185,7 @@ export class Lagoon {
   /** The boat makes a wake: where, which way (radians, 0 = towards the viewer), how fast 0..1. */
   wake(x: number, z: number, yaw: number, speed: number): void { this.boat.set(x, z, Math.sin(yaw), Math.cos(yaw)); this.run.y = speed; }
   ring(x: number, z: number, strength = 1): void { const i = MARKS + this.next; this.next = (this.next + 1) % RINGS; this.a.setXYZW(i, x, 0, z, strength); this.b.setXYZW(i, 0, U.uTime.value, 0, 1); this.dirty = true; }
-  shine(i: number, x: number, y: number, z: number, k: number, size = 0.4): void { this.a.setXYZW(i, x, y, z, k); this.b.setXYZW(i, size, 0, 0, 0); this.dirty = true; }
+  shine(i: number, x: number, y: number, z: number, k: number, size = 0.4): void { const A = this.a.array as Float32Array, B = this.b.array as Float32Array, o = i * 4; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = k; B[o] = size; B[o + 1] = B[o + 2] = B[o + 3] = 0; this.dirty = true; }
 
   private readonly mats = new Map<string, RawShaderMaterial>();
   private material(kind: 'plain' | 'inst'): RawShaderMaterial {

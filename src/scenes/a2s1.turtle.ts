@@ -14,7 +14,7 @@ import { Euler, Quaternion, Vector3 } from 'three';
 import { Actor } from '../core/actor';
 import { damp } from '../core/ease';
 import { PIGMENT, INK } from '../core/look-palette';
-import { Puppet, Rig } from '../core/puppet';
+import { Puppet, Rig, type Joint } from '../core/puppet';
 import { Geo, clamp, curve, lerp, mix, noise2, noise3, rng, smoothstep, TAU, type Part, type V2, type V3 } from '../kit/geo';
 import { board } from './a2s1.land';
 
@@ -128,6 +128,15 @@ function build(word: number): Geo {
 /** Its board, in its own coordinates. */
 export const BOARD = { at: [2.55, 3.30, -3.35] as V3, yaw: 1.10, size: 1.0 } as const;
 
+/** One flipper. */
+function paddle(q: Joint, sg: number, p: number, a: number, sw: number): void { q.rz = sg * (0.10 + Math.sin(p) * 0.34 * a) * sw - sg * 0.16 * (1 - sw); q.ry = sg * Math.cos(p) * 0.36 * a * sw; q.rx = Math.cos(p) * 0.16 * sw; }
+/** One of the two birds: 0 asleep .. 1 gone. */
+function flutter(q: Joint, i: number, b: number, t: number): void {
+  const k = clamp(b * 1.25 - i * 0.2, 0, 1), up = smoothstep(0, 1, k); q.x = -9 * up * k - 0.4 * Math.sin(k * 9); q.y = 0.5 * Math.min(1, k * 8) + 4.4 * up + Math.abs(Math.sin(t * 19 + i)) * 0.16 * Math.min(1, k * 12) * (1 - k * 0.5); q.z = -3 * k; q.sx = 1 + 0.9 * Math.abs(Math.sin(t * 19 + i * 2)) * Math.min(1, k * 9); q.ry = -0.6 * Math.min(1, k * 4);
+  if (k >= 1) q.sy = q.sx = q.sz = 0.001; else q.sy = q.sz = 1;
+}
+const A3: [number, number, number] = [0, 0, 0];
+
 const v = new Vector3(), qa = new Quaternion(), Y = new Vector3(0, 1, 0);
 
 export class Turtle extends Actor {
@@ -158,23 +167,24 @@ export class Turtle extends Actor {
     j.neckA.rx = -0.52 * n + Math.sin(t * 0.72) * 0.02 * n; j.neckB.rx = -0.46 * n; j.neckA.ry = this.tu * 0.35; j.neckB.ry = this.tu * 0.35; j.head.ry = this.tu * 0.30; j.head.rx = 0.84 * n + Math.sin(t * 0.72 - 0.6) * 0.03 * n; j.head.rz = this.ti; j.head.z = 0.1 * n;
     const bl = Math.max(this.blink, 0), o = Math.max(0, this.l * (1 - bl)); j.lidT.rz = 1.18 * o; j.lidB.rz = -0.86 * o; j.lidT2.rz = -1.18 * o; j.lidB2.rz = 0.86 * o;
     if (this.l > 0.9) { this.blinkT -= dt; if (this.blinkT < 0) this.blinkT = 4 + ((t * 7) % 3); this.blink = this.blinkT < 0.34 ? Math.sin((this.blinkT / 0.34) * Math.PI) : 0; }
-    const p = t * 1.05; for (const [q, sg, f, a] of [[j.fl, 1, 0, 1], [j.fr, -1, 0, 1], [j.bl, 1, 2.2, 0.6], [j.br, -1, 2.2, 0.6]] as const) { q.rz = sg * (0.10 + Math.sin(p + f) * 0.34 * a) * sw - sg * 0.16 * (1 - sw); q.ry = sg * Math.cos(p + f) * 0.36 * a * sw; q.rx = Math.cos(p + f) * 0.16 * sw; }
+    const p = t * 1.05; paddle(j.fl, 1, p, 1, sw); paddle(j.fr, -1, p, 1, sw); paddle(j.bl, 1, p + 2.2, 0.6, sw); paddle(j.br, -1, p + 2.2, 0.6, sw);
     j.tail.ry = Math.sin(t * 1.4) * 0.25 * n; j.pine.rz = Math.sin(t * 3.1) * 0.05 * Math.min(1, Math.abs(this.rv) * 2) ; j.pine.rx = Math.cos(t * 2.3) * 0.03 * Math.min(1, Math.abs(this.rv) * 2);
     const st = this.stone; j.stone.rx = 0.9 * smoothstep(0, 0.35, st); j.stone.z = 3.2 * smoothstep(0.15, 0.8, st) ** 1.5; j.stone.x = 2.2 * smoothstep(0.15, 0.8, st) ** 1.5; j.stone.y = -5.2 * smoothstep(0.3, 1, st) ** 2;
-    const b = this.birds; for (const [q, i] of [[j.birdA, 0], [j.birdB, 1]] as const) { const k = clamp(b * 1.25 - i * 0.2, 0, 1), up = smoothstep(0, 1, k); q.x = -9 * up * k - 0.4 * Math.sin(k * 9); q.y = 0.5 * Math.min(1, k * 8) + 4.4 * up + Math.abs(Math.sin(t * 19 + i)) * 0.16 * Math.min(1, k * 12) * (1 - k * 0.5); q.z = -3 * k; q.sx = 1 + 0.9 * Math.abs(Math.sin(t * 19 + i * 2)) * Math.min(1, k * 9); q.ry = -0.6 * Math.min(1, k * 4); if (k >= 1) q.sy = q.sx = q.sz = 0.001; else { q.sy = q.sz = 1; } }
+    flutter(j.birdA, 0, this.birds, t); flutter(j.birdB, 1, this.birds, t);
     this.drip = damp(this.drip, 0, 0.5, dt); j.drip.sy = 0.02 + Math.min(1, this.drip) * (0.55 + 0.45 * this.r); j.drip.sx = j.drip.sz = this.drip > 0.02 ? 1 : 0.6; j.drip.y = this.drip > 0.02 ? 0 : -3;
-    this.root.position.y = 0;
   }
+  /** It never walks: only its joints move. */
+  override update(dt: number): void { this.t += dt; this.animate(dt); const r = this.root; r.position.set(this.pos.x, this.pos.y, this.pos.z); r.rotation.y = this.yaw; this.body.place(r.position, this.yaw, 1); }
   private blinkT = 3;
   /** A point of its own coordinates (standing on the body) in the world. */
   spot(p: V3, out: Vector3): Vector3 { return this.body.point('body', p, out); }
   /** A point on the face of the old stone 島: x to the right, y up from its middle. */
-  isle(x: number, y: number, out: Vector3): Vector3 { const c = Math.cos(1.05), s = Math.sin(1.05), z = 0.205, X = x * c + z * s, Z = -x * s + z * c, Y = 0.62 + y, a = Math.cos(0.16), b = Math.sin(0.16); return this.body.point('stone', [X * a - Y * b + 1.5, X * b + Y * a + 2.15, Z + 2.0], out); }
-  eye(out: Vector3): Vector3 { return this.body.point('head', [EYE[0] + ER, EYE[1], EYE[2]], out); }
+  isle(x: number, y: number, out: Vector3): Vector3 { const c = Math.cos(1.05), s = Math.sin(1.05), z = 0.205, X = x * c + z * s, Z = -x * s + z * c, Y = 0.62 + y, a = Math.cos(0.16), b = Math.sin(0.16); A3[0] = X * a - Y * b + 1.5; A3[1] = X * b + Y * a + 2.15; A3[2] = Z + 2.0; return this.body.point('stone', A3, out); }
+  eye(out: Vector3): Vector3 { return this.body.point('head', EYE_AT, out); }
   /** Turn of the shell in the world, for writing on it. */
   shellQuat(out: Quaternion): Quaternion { const b = this.body.j.body; e.set(b.rx, this.yaw, b.rz); return out.setFromEuler(e); }
   /** Where the ferry sits. */
-  saddle(out: Vector3): Vector3 { return this.spot([0.42, 2.86, 0.75], out); }
+  saddle(out: Vector3): Vector3 { return this.spot(SADDLE, out); }
 }
-const e = new Euler(0, 0, 0, 'YXZ');
+const e = new Euler(0, 0, 0, 'YXZ'), SADDLE: V3 = [0.42, 2.86, 0.75], EYE_AT: V3 = [EYE[0] + ER, EYE[1], EYE[2]];
 void v; void qa; void Y;

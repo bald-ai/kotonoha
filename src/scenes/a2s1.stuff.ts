@@ -37,7 +37,7 @@ export class Crank {
   set(k: number): void { this.k = k; }
   update(dt: number, t: number): void {
     const k = this.k; if (k !== this.seen) { this.seen = k; this.lever.rotation.z = Math.PI * (1 - k) + 0.06; }
-    const [dx, dy, dz] = AT.davit, y = -1.9 + 2.75 * k, sw = Math.sin(t * 1.4) * 0.05 * k; this.iron.position.set(dx + sw, y, dz); this.iron.rotation.set(0, t * 0.25 * k + 0.4, sw * 0.6); this.line.scale.y = Math.max(0.05, dy - 0.2 - y - 0.86); this.line.rotation.z = sw * 0.35; this.hook.set(dx + sw, y + 0.34, dz + 0.12); this.rope.update(dt, t);
+    const dx = AT.davit[0], dy = AT.davit[1], dz = AT.davit[2], y = -1.9 + 2.75 * k, sw = Math.sin(t * 1.4) * 0.05 * k; this.iron.position.set(dx + sw, y, dz); this.iron.rotation.set(0, t * 0.25 * k + 0.4, sw * 0.6); this.line.scale.y = Math.max(0.05, dy - 0.2 - y - 0.86); this.line.rotation.z = sw * 0.35; this.hook.set(dx + sw, y + 0.34, dz + 0.12); this.rope.update(dt, t);
   }
 }
 
