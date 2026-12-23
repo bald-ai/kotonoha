@@ -223,8 +223,6 @@ export class Game implements GamePort {
     if (c && !placeDef(c.id)) l.push({ place: this.placeId(c), title: c.def.title ?? c.id, act: 1 });
     return this.lex.book(l);
   }
-  tree() { return { leaves: this.lex.leaves, of: this.wordsInBuild }; }
-  private get wordsInBuild(): number { return Math.max(this.lex.leaves, climbOf(this.have).length * 5); }
   pictures() { return this.shots; }
   /** Small prints for the book: game.shots.push({ id, caption }). */
   readonly shots: { id: string; caption: string; was?: string }[] = [];

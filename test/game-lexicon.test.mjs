@@ -38,7 +38,7 @@ test('Act I: seen, guessed, known; no sound for a kanji before the River', () =>
   const v = lex.lookup('山');
   assert.equal(v.state, 'known'); assert.equal(v.meaning, 'mountain'); assert.equal(v.sound, undefined); assert.ok(v.story);
   assert.equal(lex.confirm(['山'], 'a1.trailhead:valley').length, 0, 'nothing new the second time');
-  assert.equal(lex.leaves, 1);
+  assert.equal(lex.book(PLACES).flatMap((p) => p.words).filter((w) => w.state === 'known').length, 1, 'one leaf on the tree');
   assert.ok(changes() >= 3);
 });
 
@@ -58,8 +58,7 @@ test('two faces: hearing "yama" gives nothing away, linking them joins the pages
   assert.equal(got[0].kanji, '山'); assert.equal(got[0].kana, 'やま'); assert.equal(got[0].romaji, 'yama');
   assert.equal(lex.lookup('山').sound, 'yama');
   assert.deepEqual(lex.lookup('やま').links, ['山']);
-  assert.equal(lex.book(PLACES).flatMap((p) => p.words).length, 1);
-  assert.equal(lex.leaves, 1, 'still one leaf on the tree');
+  assert.equal(lex.book(PLACES).flatMap((p) => p.words).length, 1, 'still one leaf on the tree');
 });
 
 test('kana: a confirmed word teaches the sound of each sign, but a loose sign is no word', () => {

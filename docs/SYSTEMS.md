@@ -162,7 +162,7 @@ node tools/bot.mjs a1s1 --shots /tmp/x     # the same in a real browser with the
 It also fails when something gives a meaning away before she knows it. State for your own checks: `__k.state().game`.
 
 ## 5. For the interface lead
-`src/game/ports.ts` is the border; its header has the rules. main.ts does `game.attach(installUI(app, game))`. `#devui` in the address swaps in plain buttons (`devui.ts`), to tell a fault in the puzzles from one in the interface.
+`src/game/ports.ts` is the border; its header has the rules. main.ts does `game.attach(installUI(app, game))`. `test/_hands.ts` is the same interface without a screen, for playing in Node.
 `src/game/front.ts` runs the cover: it opens over the place where she stopped, exactly as she left it. `bus.emit('cover:wanted')` brings it back at any time; if that place is on stage already, nothing is built again. "Walk up again" keeps the settings and the giver's words (store sections `settings`, `gift`).
 main.ts passes two settings on: `help` (how patient the fox is) and `brush` (`skip`: the brush writes by itself).
 A question (`chooseLeaf`, `spell`, `choose`) may be withdrawn at any time with `dismiss()`: resolve with null.

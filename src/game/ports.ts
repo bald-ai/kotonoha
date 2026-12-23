@@ -287,8 +287,6 @@ export interface GamePort {
   setGuess(key: string, text: string): void;
   /** The sounds she knows. */
   kana(): { readonly hira: ReadonlySet<string>; readonly kata: ReadonlySet<string> };
-  /** One leaf on the tree for every word that has come back. */
-  tree(): { readonly leaves: number; readonly of: number };
   /** Small prints with captions in her hand; `was` = the caption that has been crossed out. */
   pictures(): readonly { readonly id: string; readonly caption: string; readonly was?: string }[];
   /** '' while it is still blank. */

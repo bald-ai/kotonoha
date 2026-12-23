@@ -7,7 +7,6 @@ import { bus } from './core/events';
 import { params } from './core/params';
 import { store } from './core/store';
 import { installChars } from './chars';
-import { DevUi } from './game/devui';
 import { installFx } from './fx';
 import { front } from './game/front';
 import { game as theGame, installGame } from './game/game';
@@ -28,7 +27,7 @@ async function main(): Promise<void> {
   installInk(app);
   const game = installGame(app), ui = installUI(app, game);
   installFx(app, game);
-  game.attach(params.has('devui') ? new DevUi(app, game) : ui); // #devui: plain buttons, to tell a fault in the puzzles from one in the interface
+  game.attach(ui);
   const wishes = () => { const s = settings.get(); game.prefs.help = s.help; game.prefs.brush = s.brush; ink.pad.reducedMotion = settings.calm; };
   wishes(); bus.on('settings', wishes);
   installPostcard(app, () => ui.menu.show('postcard'));

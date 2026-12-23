@@ -240,15 +240,6 @@ export class Lexicon {
     rows.sort((a, b) => a.n - b.n);
     return list.map((p) => ({ place: p.place, title: p.title, act: p.act, words: rows.filter((r) => r.place === p.place).map((r) => r.w) })).filter((p) => p.words.length > 0);
   }
-  /** How many words have come back. */
-  get leaves(): number {
-    const { words, signs } = this.d;
-    let n = 0;
-    for (const id in words) if ((words[id].k || words[id].m) && !entry(id).small) n++;
-    for (const c in signs) if (signs[c].ok && scriptOf(c) === 'kanji' && !entryOf(c)) n++;
-    return n;
-  }
-
   // ───────────────────────────────────────── the ledger (docs/GATE.md §5)
 
   /** Every sign she has met, with its history in this playthrough. */
