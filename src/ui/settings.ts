@@ -10,10 +10,12 @@ export interface Settings {
   /** auto = the governor decides; the others pin the picture. */ picture: 'auto' | 'light' | 'fine' | 'full';
   /** How the writing moment works. */ brush: 'guided' | 'free' | 'skip';
   /** The fox may help: a little, a lot, it cannot keep a secret. */ help: 1 | 2 | 3;
+  /** Small kana above the kanji of the letter: only when she touches a word, or always. */ furigana: boolean;
+  /** The English of the letter: after each line, or only when she asks for it. */ english: 'line' | 'tap';
 }
 declare module '../core/events' { interface Events { /** Something on the settings page was changed. */ settings: Settings } }
 
-const init = (): Settings => ({ music: 0.8, sfx: 0.9, muted: false, text: 0, calm: null, picture: 'auto', brush: 'guided', help: 2 });
+const init = (): Settings => ({ music: 0.8, sfx: 0.9, muted: false, text: 0, calm: null, picture: 'auto', brush: 'guided', help: 2, furigana: false, english: 'line' });
 const media = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)');
 
 export const settings = {
