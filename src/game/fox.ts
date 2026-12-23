@@ -54,6 +54,8 @@ export class FoxMind {
   async sit(at: Spot, o: { pose?: FoxAct; look?: Spot | null; speed?: number } = {}): Promise<void> {
     const job = this.start('stay');
     if (!(await this.go(at, job, o.speed))) return;
+    // its legs are still moving: a pose given now would be thrown away by the next step
+    await this.ctx!.until(() => this.body.gait < 0.03 || job !== this.job); if (job !== this.job) return;
     this.settle(o.pose ?? 'sit'); this.body.lookAt(o.look === undefined ? this.her : o.look);
   }
   look(at: Spot | null): void { if (this.here) this.body.lookAt(at); }

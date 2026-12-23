@@ -31,6 +31,7 @@ uniform vec4 uOrb;       // sun: x, y, radius, strength
 uniform vec4 uMoon;      // moon: x, y, radius, strength
 uniform vec4 uHour;      // stars, lamps in the valley, warm rim on the clouds, blue of the shadows
 uniform vec4 uFront;     // wet front: x, y, radius, tint
+uniform float uPeep;     // 1 = the sun has eyes, and they look into the bowl
 uniform vec3 uS0; uniform vec3 uS1; uniform vec3 uS2; uniform vec3 uS3;   // sky from the clouds upwards
 uniform vec3 uC0; uniform vec3 uC1; uniform vec3 uC2;                      // clouds: lit crown, body, foot
 uniform vec3 uR0; uniform vec3 uR1;                                        // ridges: far, near
@@ -63,6 +64,8 @@ void main() {
     halo = exp(-max(d - 1., 0.) * 1.35) * uOrb.w; C = mix(C, mix(C, vec3(1., .86, .58), .75), halo * .8); tone += (1. - uOrb.w * .3) * exp(-max(d - 1., 0.) * 1.6) * .10 * smoothstep(1., 1.06, d + e) * uOrb.w;
     C = mix(C, vec3(1., .97, .88), smoothstep(1.052, 1.030, d + e) * .9 * uOrb.w);
     float o = smoothstep(1.004, .992, d + e) * uOrb.w; C = mix(C, mix(vec3(.995, .74, .34), vec3(.885, .27, .13), smoothstep(-.85, .75, s.y / R + n * .7)), o); tone = mix(tone, .0, o); line += .5 * smoothstep(.016, .004, abs(d + e - 1.)) * uOrb.w;
+    if (uPeep > .01) { vec2 r = s / R; float k = 0.; for (int i = -1; i <= 1; i += 2) { vec2 z = r - vec2(float(i) * .27 - .16, -.02); k = max(k, smoothstep(1.12, .95, length(z / vec2(.074, .125 * uPeep)))); vec2 bl = r - vec2(float(i) * .47 - .15, -.25); C = mix(C, vec3(1., .62, .42), smoothstep(1.2, .4, length(bl / vec2(.13, .075))) * .6 * uPeep); }
+      vec2 mo = r - vec2(-.16, -.20); k = max(k, smoothstep(.028, .012, abs(mo.y - mo.x * mo.x * 3.2)) * smoothstep(.115, .095, abs(mo.x)) * uPeep); C = mix(C, vec3(.13, .09, .10), k * smoothstep(0., .25, uPeep)); }
   }
   // the moon: old silver, with the hare that lives in it hardly to be seen
   if (uMoon.w > 0.) {
@@ -143,7 +146,7 @@ export class Sky {
 
   constructor(readonly ctx: SceneCtx) {
     const v4 = () => ({ value: new Vector4() }), v3 = () => ({ value: new Vector3() });
-    this.u = { ...U, uView: { value: this.view }, uOrb: v4(), uMoon: v4(), uHour: v4(), uFront: { value: new Vector4(0, 0.05, 9, 1) }, uS0: v3(), uS1: v3(), uS2: v3(), uS3: v3(), uC0: v3(), uC1: v3(), uC2: v3(), uR0: v3(), uR1: v3() };
+    this.u = { ...U, uView: { value: this.view }, uOrb: v4(), uMoon: v4(), uHour: v4(), uFront: { value: new Vector4(0, 0.05, 9, 1) }, uPeep: { value: 0 }, uS0: v3(), uS1: v3(), uS2: v3(), uS3: v3(), uC0: v3(), uC1: v3(), uC2: v3(), uR0: v3(), uR1: v3() };
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); g.setIndex([0, 1, 2]);
     const m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, blending: NoBlending, side: 2 });
     this.mesh = new Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 99;
@@ -161,6 +164,8 @@ export class Sky {
   };
   /** Paint the front: 0 = ink drawing, 1 = everything has its colour. */
   wet(k: number, tint = 1): void { const f = this.u.uFront.value as Vector4; f.z = k >= 1 ? 9 : k <= 0 ? -3 : k * 2.6 - 0.02; f.w = tint; }
+  /** The sun looks round the corner (0..1): two eyes, a small smile. */
+  peep(k: number): void { this.u.uPeep.value = Math.max(0, Math.min(1.15, k)); }
   /** Be this hour now. Whole numbers are the painted ones, the rest is mixed. */
   at(hour: number, light = true): void {
     this.hour = hour;

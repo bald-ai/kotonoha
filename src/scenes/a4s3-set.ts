@@ -85,8 +85,8 @@ export class Fireside {
     c.add(g); await rest();
     { const m = c.geo(98); mittens(m, CHAN.nagi); this.mitts = c.prop(m); this.mitts.position.set(POLE_AT[0] + 0.048, py + POLE.hook, POLE_AT[2] + 0.02); }
     this.labels = { tent: this.label(TENT_AT.at, TENT_AT.yaw, ty, TENT.board, 0, 'テント', 0.24, [0.38, 0.13, 0.10]), pole: this.label(POLE_AT, 0, py, POLE.board, 0.03, 'てぶくろ', 0.195, [0.12, 0.20, 0.30]) };
-    // three ways up here, and none of them met: a pebble with a sack, an otter, and somebody whose steps are all of one length
-    { const p2 = c.geo(99); p2.cyl(0.5, 0.5, 0.012, { sides: 9, color: '#bccbe4', kind: 'snow', word: 0, line: 'thin' }).scale(0.62, 1, 1); const w = [...track([[-9.6, 3.4], [-6.0, 3.0], [-3.4, 3.55], [-1.5, 2.95]], 0.26, 0.105, 0.07, 1), ...track([[4.35, -3.3], [3.5, -1.4], [2.75, -0.2]], 0.34, 0.17, 0.10, 2), ...track([[-10.4, -0.9], [-7.2, -0.9], [-5.2, -1.2], [-3.2, -1.5]], 0.42, 0.21, 0.10, 3)]; c.instances(p2, w.map((q) => ({ at: [q.x, land(q.x, q.z) + 0.004, q.z] as V3, yaw: q.yaw, scale: [q.s, 1, q.s * 1.5] as V3 })), { shadow: false }); }
+    // two ways up here that did not meet: a pebble with a sack, and somebody whose steps are all of one length
+    { const p2 = c.geo(99); p2.cyl(0.5, 0.5, 0.012, { sides: 9, color: '#bccbe4', kind: 'snow', word: 0, line: 'thin' }).scale(0.62, 1, 1); const w = [...track([[-9.6, 3.4], [-6.0, 3.0], [-3.4, 3.55], [-1.5, 2.95]], 0.26, 0.105, 0.07, 1), ...track([[-10.4, -0.9], [-7.2, -0.9], [-5.2, -1.2], [-3.2, -1.5]], 0.42, 0.21, 0.10, 3)]; c.instances(p2, w.map((q) => ({ at: [q.x, land(q.x, q.z) + 0.004, q.z] as V3, yaw: q.yaw, scale: [q.s, 1, q.s * 1.5] as V3 })), { shadow: false }); }
     await rest(); this.fire = new Fire(c, this.place.glow); c.light([0, 1.0, 0], { r: 3.0, color: '#ffa852', word: fire }); c.light([RACK.at[0] + 0.06, 1.30, RACK.at[2] + 0.62], { r: 1.5, color: '#ffc26a', word: CHAN.lit }); c.light([TENT_AT.at[0] - 0.1, 0.65, TENT_AT.at[2] + 0.75], { r: 1.5, color: '#ffbe62', word: CHAN.tent });
     await rest();
     // ── the kettle and four cups
