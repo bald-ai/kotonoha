@@ -57,9 +57,9 @@ export class Gags {
   /** Everything that will ever be drawn is made here, a little per frame. */
   *warm(): Generator<void> {
     const lean = this.app.pipe.lean, m = this.m;
-    for (const x of [m.blobs.mesh, m.flakes.mesh, m.marks.mesh, this.act.face.mesh, this.event.face.mesh]) { lean.compileMaterial(x.material as never); yield; }
+    for (const x of [m.blobs.mesh, m.flakes.mesh, m.marks.mesh, m.winds.mesh, this.act.face.mesh, this.event.face.mesh]) { lean.compileMaterial(x.material as never); yield; }
     while (!lean.compiled()) yield;
-    for (const x of [m.blobs.mesh, m.flakes.mesh, m.marks.mesh, this.act.face.mesh, this.event.face.mesh]) lean.upload1(x); yield;
+    for (const x of [m.blobs.mesh, m.flakes.mesh, m.marks.mesh, m.winds.mesh, this.act.face.mesh, this.event.face.mesh]) lean.upload1(x); yield;
     for (const [set, a] of [[GAGS, this.act], [EXTRAS, this.event]] as const) for (const d of set.values()) { if (this.made.has(d)) continue; const r = this.ready(d, a); if (r.mesh) { lean.upload1(r.mesh); const s = r.mesh.userData.shadow; if (s) lean.upload1(s as never); } yield; }
   }
 }
@@ -75,7 +75,7 @@ export function installFx(app: App, game?: { gag: unknown; extra: unknown }): Ga
   bus.on('scene:enter', () => attach()); bus.on('scene:backdrop', () => attach());
   const attach = (): void => {
     const c = app.ctx; if (!c) return; m.ctx = c; if (!m.signs) m.signs = new FloatingSigns(app);
-    for (const x of [m.blobs.mesh, m.flakes.mesh]) c.scene.add(x); c.fx.add(m.marks.mesh);
+    for (const x of [m.blobs.mesh, m.flakes.mesh]) c.scene.add(x); c.fx.add(m.marks.mesh, m.winds.mesh);
   };
   bus.on('scene:leave', () => { g.stop(); });
   bus.on('step', (e) => m.step(e.who, e.surface, e.x, e.z));

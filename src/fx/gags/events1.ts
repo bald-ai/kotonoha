@@ -84,7 +84,7 @@ extra('杲', {
   fx: [[1.32, (a, m) => { m.leaves(a.at(0, 1.1, 0.1), { size: 0.6, n: 10, quiet: true, floor: a.thing.y }); m.rays(a.at(0, 1.62, 0), { size: 0.7, n: 16, color: '#d79b2c' }); }], her(1.5, 'surprise'), [2.5, (a, m) => m.rays(a.at(0, 1.62, 0), { size: 0.75, n: 16, color: '#d79b2c' })], her(2.7, 'peek')],
   act(a, t) {
     // The sun sits down on a tree like a hen on an egg. It could not possibly be any brighter.
-    const k = stay(t, 0.08, 4.62), d = plop(t, 0.78, 1.30, 0.14), press = 0.16 * hit(t, 1.30, 1, 2.6, 4) + 0.07 * hold(t, 1.4, 1.7, 4.2, 4.3), off = fall(t, 4.28, 4.66), y = 1.32 - 0.9 * press + 2.4 * d + 3.0 * off; a.size(1 + press * 0.5, 1 - press).foot(0, 0, 0, 0, k * 1.3); a.size(1 + 0.6 * press, 1 - 0.6 * press).foot(1, 0, y + 0.22, 0.05, pop(t, 0.76, 2) * 1.42 * (1 - ramp(t, 4.5, 4.7)), 0.10 * wave(t, 0.4)); const f = face(a, t, 0, y + 0.22, 0.14, 0.62, 1.32, 4.30); f.mouth = 'smile'; f.mw = 1.1; f.blush = 0.7; f.happy = true; f.eyes(t > 1.7 ? 0 : 1); const g = pop(t, 2.18) * (1 - ramp(t, 4.24, 4.36)); if (g > 0.01) a.foot(2, 0, y + 0.23 + 0.35 * (1 - Math.min(1, g)), 0.16, 0.66 * g);
+    const k = stay(t, 0.08, 4.62), d = plop(t, 0.78, 1.30, 0.14), press = 0.16 * hit(t, 1.30, 1, 2.6, 4) + 0.07 * hold(t, 1.4, 1.7, 4.2, 4.3), off = fall(t, 4.28, 4.66), y = 1.42 - 0.9 * press + 2.4 * d + 3.0 * off; a.size(1 + press * 0.5, 1 - press).foot(0, 0, 0, 0, k * 1.3); a.size(1 + 0.6 * press, 1 - 0.6 * press).foot(1, 0, y + 0.22, 0.05, pop(t, 0.76, 2) * 1.42 * (1 - ramp(t, 4.5, 4.7)), 0.10 * wave(t, 0.4)); const f = face(a, t, 0, y + 0.22, 0.14, 0.62, 1.32, 4.30); f.mouth = 'smile'; f.mw = 1.1; f.blush = 0.7; f.happy = true; f.eyes(t > 1.7 ? 0 : 1); const g = pop(t, 2.18) * (1 - ramp(t, 4.24, 4.36)); if (g > 0.01) a.foot(2, 0, y + 0.23 + 0.35 * (1 - Math.min(1, g)), 0.16, 0.66 * g);
   },
 });
 extra('杳', {
@@ -93,8 +93,8 @@ extra('杳', {
   fx: [her(1.7, 'think'), [3.2, (a) => a.sign('休', 0.10, -0.45, { size: 0.20, up: 0.4, right: 0.2, life: 1.2 })]],
   act(a, t) {
     // The sun goes to bed under a tree, and it gets dark around there. Good night.
-    const k = stay(t, 0.08, 4.62), dn = ramp(t, 0.70, 1.66), wk = ramp(t, 4.24, 4.5), y = mix(1.55, 0.10, dn), dk = pop(t, 1.92, 0.6) * (1 - ramp(t, 4.30, 4.52)); if (dk > 0.01) a.size(1.5, 1.15).foot(4, 0, 0.62, -0.42, dk * 1.0); a.foot(0, 0, 0, 0, k * 1.35); const s = pop(t, 0.42) * (1 - wk); a.foot(1, 0.03, y, 0.30, s * 0.88, t * 0.25 * (1 - dn)); a.foot(2, 0.02, y + 0.15 + 0.6 * (1 - ramp(t, 1.05, 1.4)), 0.36, pop(t, 1.05) * (1 - wk) * 0.66, 0.12); a.size(1.25, 0.9).foot(3, 0, -0.06, 0.42, pop(t, 1.55) * (1 - ramp(t, 4.4, 4.7)) * 0.62); [[-0.55, 1.05], [0.5, 1.22], [0.64, 0.66]].forEach(([x, q], i) => a.foot(5 + i, x, q, 0.05, pop(t, 2.30 + i * 0.25) * (1 - ramp(t, 4.2, 4.4)) * 1.3, 0.3 * wave(t, 0.5, i * 0.3)));
-    const f = face(a, t, 0.03, y - 0.02, 0.46, 0.36, 0.60, 4.24); f.mouth = t > 1.0 && t < 1.5 ? 'oh' : 'smile'; f.heavy = 0.8 * ramp(t, 0.8, 1.4); f.eyes(t > 1.6 ? 0 : 1); f.my = 0.03;
+    const k = stay(t, 0.08, 4.62), dn = ramp(t, 0.70, 1.66), wk = ramp(t, 4.24, 4.5), y = mix(1.55, 0.21, dn), dk = pop(t, 1.92, 0.6) * (1 - ramp(t, 4.30, 4.52)); if (dk > 0.01) a.size(1.5, 1.15).foot(4, 0, 0.62, -0.42, dk * 1.0); a.foot(0, 0, 0, 0, k * 1.35); const s = pop(t, 0.42) * (1 - wk); a.foot(1, 0.03, y, 0.30, s * 0.88, t * 0.25 * (1 - dn)); a.foot(2, 0.02, y + 0.20 + 0.6 * (1 - ramp(t, 1.05, 1.4)), 0.32, pop(t, 1.05) * (1 - wk) * 0.66, 0.12); a.size(1.25, 0.9).foot(3, 0, -0.06, 0.42, pop(t, 1.55) * (1 - ramp(t, 4.4, 4.7)) * 0.62); [[-0.55, 1.05], [0.5, 1.22], [0.64, 0.66]].forEach(([x, q], i) => a.foot(5 + i, x, q, 0.05, pop(t, 2.30 + i * 0.25) * (1 - ramp(t, 4.2, 4.4)) * 1.3, 0.3 * wave(t, 0.5, i * 0.3)));
+    const f = face(a, t, 0.03, y - 0.03, 0.50, 0.40, 0.60, 4.24); f.mouth = t > 1.0 && t < 1.5 ? 'oh' : 'smile'; f.heavy = 0.8 * ramp(t, 0.8, 1.4); f.eyes(t > 1.6 ? 0 : 1); f.my = 0.03;
   },
 });
 extra('晶', {

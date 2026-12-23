@@ -36,7 +36,7 @@ gag('山火', {
   },
 });
 gag('休日', {
-  props: [free(R.umbrella), front(T.sunglasses), free(Q.teacup), P.sun], her: 'shy',
+  props: [free(R.umbrella), front(T.sunglasses), free(Q.teacup), free(P.sun)], her: 'shy',
   cues: [[0.12, 'pof', { gain: 0.5 }], [0.30, 'boing', { gain: 0.6, pitch: 3 }], [0.50, 'pon', { gain: 0.5, pitch: 6 }], [0.70, 'splash', { gain: 0.2, pitch: -6 }], [1.10, 'splash', { gain: 0.2, pitch: -4 }], [1.52, 'splash', { gain: 0.2, pitch: -6 }]],
   act(a, t) {
     // Today it is closed.
@@ -79,7 +79,7 @@ gag('女手', {
   fx: [[0.36, (a, m) => { const p = a.at(0.05 * a.S, a.H + 0.52 * a.S, 0.1); m.signs.add('女', p[0], p[1], p[2], { size: 0.52 * a.S, up: 0, sway: 0, life: 0.86, color: m.ink(p) }); }], [1.02, (a, m) => { const p = a.at(0.05 * a.S, a.H + 0.52 * a.S, 0.1); m.signs.add('め', p[0], p[1], p[2], { size: 0.56 * a.S, up: 0, sway: 0, life: 0.96, color: m.ink(p) }); }], [1.34, (a, m) => m.sparkle(a.above(0.52, 0.05), { size: 0.5 * a.S, n: 5, quiet: true })]],
   act(a, t) {
     // "Women's hand": what people called the round letters that women wrote 女 with, faster and faster, until it was め.
-    const k = pop(t, 0.10) * gone(t, 1.88, 0.08), w1 = hold(t, 0.34, 0.38, 0.76, 0.82), w2 = hold(t, 0.98, 1.02, 1.28, 1.34), q = t * 16, x = 0.05 + 0.24 * Math.sin(q) * (w1 + w2) + 0.10, y = 0.42 + 0.20 * Math.cos(q * 1.3) * (w1 + w2); a.top(0, x, y, 0.24, k * 0.95, -0.42 + 0.10 * Math.sin(q)); a.top(1, x + 0.24, y + 0.38, 0.30, k * 0.62, 0.9, 0, 0.2); a.soft.lean = 0.05 * Math.sin(q) * (w1 + w2); const f = a.face; here(a, t); f.ly = 1.15; f.lx = 0.5 * Math.sin(q) * (w1 + w2); f.mouth = t > 1.34 ? 'smile' : w1 + w2 > 0.1 ? 'flat' : 'oh'; f.mw = 0.8; f.blush = ramp(t, 1.3, 1.45); f.brows = 1; f.up = 0.4; if (t > 1.5) bliss(a, t, 1.5, 1.8);
+    const k = pop(t, 0.10) * gone(t, 1.88, 0.08), w1 = hold(t, 0.34, 0.38, 0.76, 0.82), w2 = hold(t, 0.98, 1.02, 1.28, 1.34), q = t * 16, x = 0.05 + 0.24 * Math.sin(q) * (w1 + w2) + 0.10 + 0.22 * (1 - Math.min(1, w1 + w2)), y = 0.42 + 0.20 * Math.cos(q * 1.3) * (w1 + w2); a.top(0, x, y, 0.24, k * 0.95, -0.42 + 0.10 * Math.sin(q)); a.top(1, x + 0.24, y + 0.38, 0.30, k * 0.62, 0.9, 0, 0.2); a.soft.lean = 0.05 * Math.sin(q) * (w1 + w2); const f = a.face; here(a, t); f.ly = 1.15; f.lx = 0.5 * Math.sin(q) * (w1 + w2); f.mouth = t > 1.34 ? 'smile' : w1 + w2 > 0.1 ? 'flat' : 'oh'; f.mw = 0.8; f.blush = ramp(t, 1.3, 1.45); f.brows = 1; f.up = 0.4; if (t > 1.5) bliss(a, t, 1.5, 1.8);
   },
 });
 gag('日本', {
@@ -105,10 +105,10 @@ gag('火花', {
 gag('花火', {
   props: [free(R.rocket), P.flame], her: 'look',
   cues: [[0.10, 'thud', { gain: 0.4, pitch: 7 }], [0.24, 'fire', { gain: 0.5, pitch: 6 }], [0.58, 'rocket'], [1.02, 'drum', { pitch: -4 }], [1.06, 'sparkle', { gain: 0.9 }], [1.36, 'sparkle', { gain: 0.5, pitch: 5 }]],
-  fx: [[0.60, (a, m) => m.puff(a.above(0.1), { size: 0.45 * a.S, n: 8, quiet: true })], [1.02, (a, m) => { const p = a.above(1.45); m.rays(p, { size: 0.95 * a.S, n: 20, from: 0.45, color: '#cf4c28' }); m.rays(p, { size: 0.6 * a.S, n: 14, from: 0.45, color: '#d79b2c' }); m.gold(p, { size: 1.2 * a.S, n: 22, quiet: true, floor: a.thing.y }); for (let i = 0; i < 16; i++) { const q = i / 16 * 6.283, v = (i % 2 ? 2.6 : 3.6) * a.S; m.bit(false, p[0], p[1], p[2], Math.cos(q) * v, Math.sin(q) * v + 0.4, 0, { shape: 'petal', kind: 'matte', color: i % 2 ? '#e67c35' : '#df6138', size: 0.10 * a.S, pull: 2.2, drag: 2.4, spin: 3, life: 1.0, from: 1, to: 0 }); } }], [1.20, (a, m) => m.sparkle(a.above(1.45), { size: 1.1 * a.S, n: 9, quiet: true })]],
+  fx: [[0.60, (a, m) => m.puff(a.above(0.1), { size: 0.45 * a.S, n: 8, quiet: true })], [1.02, (a, m) => { const p = a.above(1.18); m.rays(p, { size: 0.95 * a.S, n: 20, from: 0.45, color: '#cf4c28' }); m.rays(p, { size: 0.6 * a.S, n: 14, from: 0.45, color: '#d79b2c' }); m.gold(p, { size: 1.2 * a.S, n: 22, quiet: true, floor: a.thing.y }); for (let i = 0; i < 16; i++) { const q = i / 16 * 6.283, v = (i % 2 ? 2.6 : 3.6) * a.S; m.bit(false, p[0], p[1], p[2], Math.cos(q) * v, Math.sin(q) * v + 0.4, 0, { shape: 'petal', kind: 'matte', color: i % 2 ? '#e67c35' : '#df6138', size: 0.10 * a.S, pull: 2.2, drag: 2.4, spin: 3, life: 1.0, from: 1, to: 0 }); } }], [1.20, (a, m) => m.sparkle(a.above(1.18), { size: 1.1 * a.S, n: 9, quiet: true })]],
   act(a, t) {
     // Flower and fire. Please step back.
-    const u = fall(t, 0.58, 1.02), k = pop(t, 0.08), w = Math.max(0.8, a.W / a.S); if (t < 1.02) a.top(0, 0.02 * shake(t, 17) * ramp(t, 0.3, 0.58) + 0.06 * Math.sin(u * 12), -0.02 + 1.45 * u, 0, k * w * 1.05, 0.03 * shake(t, 13)); if (t > 0.22 && t < 1.02) a.size(0.8, -(0.55 + 0.2 * wave(t, 9)) * (0.4 + ramp(t, 0.5, 0.62))).top(1, 0.10, -0.32 * w + 0.34 + 1.45 * u, 0.06, 0.62 * w); a.soft.squash(0.12 * hold(t, 0.34, 0.5, 0.56, 0.6) - 0.10 * hit(t, 0.58, 1) + hit(t, 1.02, 0.05)); const f = a.face; here(a, t); f.ly = 1.2 * hold(t, 0.08, 0.14, 1.9, 2); f.mouth = t < 0.5 ? 'wavy' : t < 1.1 ? 'oh' : 'smile'; f.brows = 1; f.up = 0.8 * hold(t, 0.56, 0.62, 1.7, 1.8); f.frown = -0.7 * hold(t, 0.2, 0.3, 0.56, 0.6); ouch(a, t, 0.32, 0.56); startled(a, t, 0.98, 1.4); f.blush = ramp(t, 1.05, 1.2); if (t > 1.45) f.mw = 1.2;
+    const u = fall(t, 0.58, 1.02), k = pop(t, 0.08), w = Math.max(0.8, a.W / a.S); if (t < 1.02) a.top(0, 0.02 * shake(t, 17) * ramp(t, 0.3, 0.58) + 0.06 * Math.sin(u * 12), -0.02 + 1.18 * u, 0, k * w * 1.05, 0.03 * shake(t, 13)); if (t > 0.22 && t < 1.02) a.size(0.8, -(0.55 + 0.2 * wave(t, 9)) * (0.4 + ramp(t, 0.5, 0.62))).top(1, 0.10, -0.32 * w + 0.34 + 1.18 * u, 0.06, 0.62 * w); a.soft.squash(0.12 * hold(t, 0.34, 0.5, 0.56, 0.6) - 0.10 * hit(t, 0.58, 1) + hit(t, 1.02, 0.05)); const f = a.face; here(a, t); f.ly = 1.2 * hold(t, 0.08, 0.14, 1.9, 2); f.mouth = t < 0.5 ? 'wavy' : t < 1.1 ? 'oh' : 'smile'; f.brows = 1; f.up = 0.8 * hold(t, 0.56, 0.62, 1.7, 1.8); f.frown = -0.7 * hold(t, 0.2, 0.3, 0.56, 0.6); ouch(a, t, 0.32, 0.56); startled(a, t, 0.98, 1.4); f.blush = ramp(t, 1.05, 1.2); if (t > 1.45) f.mw = 1.2;
   },
 });
 const landing = (two: boolean): ActDef => ({
@@ -124,13 +124,13 @@ const landing = (two: boolean): ActDef => ({
 });
 gag('一羽', landing(false)); gag('二羽', landing(true));
 const stream = (up: boolean): ActDef => ({
-  props: [free(R.sea), front(P.armStick), front(P.armStick)],
+  props: [free(R.sea), P.armStick, P.armStick],
   cues: up ? [[0.10, 'pool', { gain: 0.6 }], [0.34, 'splash', { gain: 0.5, pitch: 4 }], [0.56, 'splash', { gain: 0.5, pitch: 5 }], [0.78, 'splash', { gain: 0.5, pitch: 6 }], [1.00, 'splash', { gain: 0.5, pitch: 7 }], [1.30, 'cough', { gain: 0.5 }], [1.40, 'whoosh', { gain: 0.5, pitch: -4 }]] : [[0.10, 'pool', { gain: 0.6 }], [0.40, 'whoosh', { gain: 0.5 }], [1.24, 'splash', { gain: 0.6 }]],
   fx: Array.from({ length: 12 }, (_, i) => [0.14 + i * 0.12, (a: Act, m: import('../magic').Magic) => { const p = a.ground(-1.4 + m.rnd() * 1.2, 0.5 + m.rnd() * 0.5), r = a.app.cam.right; m.mark('streak', p[0], p[1] + 0.05, p[2], r.x * 3.4 * a.S, 0, r.z * 3.4 * a.S, { size: 0.09 * a.S, stretch: 3.2, lie: 'flight', life: 0.5, color: '#5d93b8', alpha: 0.85 }); }] as const),
   act(a, t) {
     // Down the river goes by itself. Up the river is work.
     const w = Math.max(1.35, a.W / a.S * 1.3), k = pop(t, 0.08) * (1 - ramp(t, 1.80, 1.93)), s = a.soft; a.size(w * k * 1.25, 1, w * k * 0.7).foot(0, 0, 0.01, 0.06, k > 0.02 ? 1 : 0); s.y = 0.03 * a.S * wave(t, 1.5); const f = a.face; here(a, t);
-    if (up) { const st = hold(t, 0.26, 0.34, 1.16, 1.24), q = (t - 0.3) * 4.5 * PI * 2 * 0.5; s.x = a.S * (-0.42 * ramp(t, 0.30, 1.16) + 0.62 * ramp(t, 1.30, 1.66)) * (1 - ramp(t, 1.8, 1.95)); s.lean = -0.14 * st + 0.18 * hold(t, 1.32, 1.4, 1.64, 1.7); for (const d of [-1, 1]) { const th = Math.sin(q + (d > 0 ? PI : 0)); a.size(0.8, 0.52 * st).foot(d < 0 ? 1 : 2, d * 0.30 * a.W / a.S - 0.1, 0.42 * a.H / a.S, 0.05, st > 0.02 ? 1 : 0, 0.9 + 0.8 * th); } f.lx = -1.0 * st; f.mouth = t < 1.2 ? 'wavy' : 'oh'; f.brows = 1; f.frown = 0.9 * st - 0.6 * ramp(t, 1.24, 1.32); f.blush = ramp(t, 0.4, 1.0) * (1 - ramp(t, 1.7, 1.8)); f.sweat = hold(t, 0.6, 0.7, 1.6, 1.7); ouch(a, t, 0.62, 1.12); }
+    if (up) { const st = hold(t, 0.26, 0.34, 1.16, 1.24), q = (t - 0.3) * 4.5 * PI * 2 * 0.5; s.x = a.S * (-0.42 * ramp(t, 0.30, 1.16) + 0.62 * ramp(t, 1.30, 1.66)) * (1 - ramp(t, 1.8, 1.95)); s.lean = -0.14 * st + 0.18 * hold(t, 1.32, 1.4, 1.64, 1.7); for (const d of [-1, 1]) { a.size(0.85, 0.50 * st).foot(d < 0 ? 1 : 2, d * 0.44 * a.W / a.S, 0.52 * a.H / a.S, 0.16, st > 0.02 ? 1 : 0, q * 1.6 + (d > 0 ? PI : 0)); } f.lx = -1.0 * st; f.mouth = t < 1.2 ? 'wavy' : 'oh'; f.brows = 1; f.frown = 0.9 * st - 0.6 * ramp(t, 1.24, 1.32); f.blush = ramp(t, 0.4, 1.0) * (1 - ramp(t, 1.7, 1.8)); f.sweat = hold(t, 0.6, 0.7, 1.6, 1.7); ouch(a, t, 0.62, 1.12); }
     else { s.x = a.S * 0.75 * ramp(t, 0.30, 1.24) * (1 - ramp(t, 1.66, 1.92)); s.lean = 0.10 * wave(t, 1.1) * k + 0.12 * hold(t, 0.3, 0.4, 1.1, 1.2); s.squash(hit(t, 1.24, 0.08)); f.lx = 0.5; f.mouth = 'smile'; f.mw = 1.1; f.blush = 0.8 * ramp(t, 0.3, 0.6); bliss(a, t, 0.44, 1.20); if (t > 1.24) { f.lx = -1; } }
   },
 });

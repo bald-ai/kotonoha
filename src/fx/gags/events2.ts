@@ -74,12 +74,12 @@ extra('灯', {
   },
 });
 extra('兄', {
-  props: [N.runner, T.kid, Q.fan],
+  props: [N.runner, N.runner],
   cues: [...[0.15, 0.32, 0.49, 0.66, 0.83].map((s, i) => [s, 'step', { on: 'grass' as const, gain: 0.5, pitch: i % 2 ? 2 : 0 }] as const), [1.40, 'say', { who: 'child', pitch: 10, gain: 0.7 }], [2.05, 'pon', { pitch: 4 }], [2.45, 'say', { who: 'child', pitch: 14, gain: 0.7 }], ...[3.20, 3.37, 3.54, 3.71, 3.88, 4.05, 4.22].map((s, i) => [s, 'step', { on: 'grass' as const, gain: 0.5, pitch: i % 2 ? 2 : 0 }] as const)],
   fx: [her(1.0, 'look'), her(2.5, 'delight'), [2.06, (a, m) => m.sparkle(a.at(0, 0.95, 0.1), { size: 0.4, n: 4, quiet: true })], her(3.6, 'wave')],
   act(a, t) {
     // The big one stops. The small one cannot see anything from down there. Now it can.
-    const sd = away(a), inn = ramp(t, 0.04, 0.92), out = ramp(t, 3.1, 4.6), run = (inn > 0 && inn < 1) || (out > 0 && out < 1) ? 1 : 0, x = sd * (mix(1.9, 0, inn) + 2.1 * out), y = 0.07 * Math.abs(Math.sin(t * 18.5)) * run, k = pop(t, 0.02, 1.5) * (1 - ramp(t, 4.45, 4.65)), up = line(t, 1.80, 2.06), crouch = hold(t, 1.55, 1.70, 1.80, 1.86); a.size(1 + 0.1 * crouch, 1 - 0.18 * crouch - 0.08 * hit(t, 2.06, 1)).foot(0, x, y, 0, k * 1.55, 0.05 * Math.sin(t * 18.5) * run, -sd * 0.5 * (1 - out) + sd * 0.8 * out); const kx = x + sd * mix(0.42, 0, up) * (1 + 0.15 * (1 - inn)), ky = up >= 1 ? 0.66 + y * 1.3 + 0.02 * wave(t, 2) : mix(0, 0.66, ramp(up, 0, 0.9)) + 0.35 * toss(up, 0, 1) + (up > 0 ? 0 : 0.12 * Math.abs(Math.sin(t * 16 + 1)) * run + 0.10 * Math.abs(wave(t, 2)) * hold(t, 1.2, 1.25, 1.6, 1.7)); a.foot(1, kx, ky, up > 0 ? 0.02 : 0.12, k * 0.95, 0, -sd * 0.4 * (1 - out) + sd * 0.7 * out); void Q.fan;
+    const sd = away(a), inn = ramp(t, 0.04, 0.92), out = ramp(t, 3.1, 4.6), run = (inn > 0 && inn < 1) || (out > 0 && out < 1) ? 1 : 0, x = sd * (mix(1.9, 0, inn) + 2.1 * out), y = 0.07 * Math.abs(Math.sin(t * 18.5)) * run, k = pop(t, 0.02, 1.5) * (1 - ramp(t, 4.45, 4.65)), up = line(t, 1.80, 2.06), crouch = hold(t, 1.55, 1.70, 1.80, 1.86); a.size(1 + 0.1 * crouch, 1 - 0.18 * crouch - 0.08 * hit(t, 2.06, 1)).foot(0, x, y, 0, k * 1.55, 0.05 * Math.sin(t * 18.5) * run, -sd * 0.5 * (1 - out) + sd * 0.8 * out); const kx = x + sd * mix(0.42, 0, up) * (1 + 0.15 * (1 - inn)), ky = up >= 1 ? 0.66 + y * 1.3 + 0.02 * wave(t, 2) : mix(0, 0.66, ramp(up, 0, 0.9)) + 0.35 * toss(up, 0, 1) + (up > 0 ? 0 : 0.12 * Math.abs(Math.sin(t * 16 + 1)) * run + 0.10 * Math.abs(wave(t, 2)) * hold(t, 1.2, 1.25, 1.6, 1.7)); a.foot(1, kx, ky, up > 0 ? 0.02 : 0.12, k * 0.86, 0, -sd * 0.4 * (1 - out) + sd * 0.7 * out);
   },
 });
 extra('星', {

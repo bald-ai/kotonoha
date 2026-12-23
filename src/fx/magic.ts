@@ -17,6 +17,7 @@ import { Bits, type BitStyle } from './bits';
 import { dice } from './curves';
 import { Marks, type MarkStyle } from './marks';
 import type { FloatingSigns } from './signs';
+import { WindBrush, type WindOpts } from './windline';
 
 const SUMI = '#1b191d', PALE = '#eef1f6', PAPER = '#fbf7ee';
 const LEAVES = ['#cf4c28', '#dd612f', '#e67c35', '#e5ae41', '#b93a22'], PETALS = ['#f6cdd3', '#fae3e4', '#eab0bb'], GOLD = ['#e3b653', '#f0cf7c', '#c9973a'], GREEN = ['#74b088', '#9bb062', '#4f9d7e'];
@@ -27,6 +28,7 @@ export class Magic {
   readonly blobs = new Bits(true, 96);
   readonly flakes = new Bits(false, 160);
   readonly marks = new Marks(176, 64);
+  readonly winds = new WindBrush();
   signs!: FloatingSigns;
   ctx: SceneCtx | null = null;
   private seed = 1;
@@ -61,7 +63,19 @@ export class Magic {
   /** Rings on water. */
   ring(at: V3, o: FxOpts = {}): void { const s = o.size ?? 0.45, c = o.color ?? this.ink(at); for (let i = 0; i < (o.n ?? 2); i++) this.mark('ring', at[0], at[1] + 0.02, at[2], 0, 0, 0, { size: s * (1 - i * 0.3), lie: 'ground', life: 1.1 + i * 0.2, color: c, alpha: 0.7, from: 0.12 }, (o.delay ?? 0) + i * 0.16); if (!o.quiet) this.sound('plip', at, { gain: 0.6 }); }
 
+  /** A vermilion seal comes down with a thump: red ground, paper-white sign, as in the corner of a painting. lie: 'ground' puts it flat on the floor. */
+  stamp(at: V3, sign: string, o: FxOpts & { seconds?: number; lie?: 'eye' | 'ground'; turn?: number } = {}): void {
+    const s = o.size ?? 0.5, L = o.seconds ?? 2.4, d = o.delay ?? 0, lie = o.lie ?? 'eye', turn = o.turn ?? this.r(-0.06, 0.06); this.mark('seal', at[0], at[1], at[2], 0, 0, 0, { size: s / 1.72, life: L, color: o.color ?? '#c8472e', alpha: 0.96, from: 1.8, lie, turn }, d);
+    this.signs.add(sign, at[0], at[1], at[2], { size: s * 0.80, up: 0, right: 0, sway: 0, slam: 1.8, life: L, turn, lie, delay: d, color: PAPER }); this.gold(at, { size: s * 0.8, n: 5, quiet: true, delay: d + 0.12, floor: at[1] - s }); if (!o.quiet) this.sound('stamp', at, { delay: d + 0.06 });
+  }
+
   // ───────────────────────────────────────── air
+  /** Wind runs from here to there: a line from a nearly dry brush, and a leaf or two that ride on it. Resolves when its head arrives. */
+  async wind(from: V3, to: V3, o: WindOpts = {}): Promise<void> {
+    const d = o.seconds ?? 1.1, t0 = o.delay ?? 0, mid: V3 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2], up = this.winds.add(from, to, o, this.rnd(), this.ink(mid)); if (!o.quiet) this.sound('whoosh', mid, { gain: 0.35, pitch: 3, delay: t0 });
+    for (let i = 0, n = o.leaves ?? 2; i < n; i++) this.flakes.add(from[0], from[1] + this.r(-0.1, 0.1), from[2], (to[0] - from[0]) / d, (to[1] - from[1]) / d + (2 * up[1]) / d, (to[2] - from[2]) / d, { ...LEAFBIT[i % 3], size: 0.055, pull: (4 * up[1]) / (d * d), drag: 0, flutter: 0.14, spin: 7, life: d * 0.98, from: 0.8, to: 0.2, floor: -99 }, this.rnd(), t0 + 0.05 + i * 0.09 * d);
+    await this.ctx?.wait(t0 + d * 0.72);
+  }
   /** A puff: one cloud of paper that swells and is gone. */
   puff(at: V3, o: FxOpts & { up?: number } = {}): void {
     const s = o.size ?? 0.5, n = o.n ?? 8, id = 4 * (1 + (++this.seed % 60)); for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + this.r(0, 0.5), v = s * this.r(1.3, 2.1); this.bit(true, at[0], at[1], at[2], Math.cos(a) * v, Math.sin(a) * v * 0.75 + (o.up ?? 0.25) * s, this.r(-0.2, 0.5) * s, { color: o.color ?? PAPER, kind: 'paper', size: s * this.r(0.26, 0.42), drag: 5.5, life: this.r(0.45, 0.72), from: 0.35, to: 0.05, id }, o.delay); }
@@ -120,8 +134,8 @@ export class Magic {
   }
 
   // ───────────────────────────────────────── engine side
-  update(dt: number): void { this.follow(dt); this.blobs.update(); this.flakes.update(); this.marks.update(); this.signs?.update(); }
-  clear(): void { this.blobs.clear(); this.flakes.clear(); this.marks.clear(); for (const r of this.runs) { r.pos = null; r.left = 0; } }
+  update(dt: number): void { this.follow(dt); this.blobs.update(); this.flakes.update(); this.marks.update(); this.winds.update(); this.signs?.update(); }
+  clear(): void { this.blobs.clear(); this.flakes.clear(); this.marks.clear(); this.winds.clear(); for (const r of this.runs) { r.pos = null; r.left = 0; } }
 }
 interface Run { pos: Vector3 | null; x: number; y: number; z: number; left: number; kind: string; gap: number; i: number }
 const P2 = { x: 0, y: 0 }, D3: [number, number, number] = [0, 0, 0];
