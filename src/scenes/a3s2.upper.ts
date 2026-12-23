@@ -1,0 +1,114 @@
+/**
+ * III-2, the upper street (docs/acts/act3.md §4.4, T2): the same game the other way round. The signs of her name's set hang over dark, empty windows;
+ * what belongs there is on the sled, wrapped, with nothing but a picture on it. And from here on a lit street is a toy: signs change places, and
+ * two keepers find out what they sell now.
+ */
+import { audio } from '../audio/index.ts';
+import { ease } from '../core/ease';
+import { store } from '../core/store';
+import { fx } from '../fx';
+import { newSet, WordSet } from '../game/sets';
+import { rng, type V2, type V3 } from '../kit/geo';
+import type { Town } from './a3s2.crew';
+import { markOf } from './a3s2.cuts';
+import type { Parcel } from './a3s2.goods';
+import { makeKnife, saves, type Lower } from './a3s2.lower';
+import { C, onShop, P, SHOPS, UP } from './a3s2.plan';
+import type { Sign, Signs } from './a3s2.signs';
+
+const DECK: readonly V3[] = [[-1.12, 0.315, 0.02], [-0.38, 0.315, 0.04], [0.36, 0.315, 0.0], [1.1, 0.315, 0.03], [-0.72, 0.815, 0], [0.7, 0.815, 0.02]];
+/** Her name decides which sign hangs where, and it stays like that for good. */
+export function shuffled(n: number, name: string, salt: number): number[] { const r = rng([...name].reduce((a, c) => (a * 31 + (c.codePointAt(0) ?? 0)) | 0, 7 + salt)), o = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; }
+
+export class Upper {
+  readonly set: WordSet; readonly n: number; readonly signs: Sign[] = []; readonly boxes: { p: Parcel; id: string; word: string; where: number | 'sled' | 'hand' | 'air' }[] = [];
+  private lever!: (k: number) => void; private from = -1; private moving = false;
+  /** Everything up here shines. */ done: () => void = () => { /* set by the scene */ };
+  /** order[k]: which word of the set hangs over shop 4 + k. */ readonly order: number[];
+  constructor(readonly t: Town, readonly s: Signs, readonly low: Lower) {
+    const w = t.goodsOf.words; this.n = Math.min(6, w.length); this.order = shuffled(this.n, t.env.name, 3); const all = saves(), key = `a3s2/upper/${this.order.map((i) => w[i].kata).join('')}`; all[key] ??= newSet();
+    this.set = new WordSet(this.order.map((i, k) => ({ id: String(4 + k), is: [w[i].kata] })), (l) => l, all[key], () => store.touch());
+  }
+  get solved(): boolean { return this.t.is('upper'); }
+  private get open(): boolean { return this.t.is('sled') && !this.solved; }
+  /** In front of this shop. */ private door(i: number): V3 { const p = SHOPS[i]; return p.cart ? onShop(i, 0.0, 0, 0.42) : onShop(i, p.door * 0.86, 0, 0.98); }
+  private stand(i: number): V2 { const p = SHOPS[i]; return p.cart ? [p.at[0] + 1.42, 5.2] : [p.at[0] + p.door * 0.4, p.at[2] + 2.05]; }
+
+  build(): void {
+    const { t, s } = this, { ctx } = t, w = t.goodsOf.words; this.lever = makeKnife(t, P.switch2, 0.1);
+    this.order.forEach((k, i) => { const cs = [...w[k].kata].length, p = SHOPS[4 + i], room = (p.cart ? 2.1 : 2.66) - 0.2, size = Math.min(p.cart ? 0.44 : 0.52, room / (cs * 1.04 + 0.92)); const b = s.make(w[k].kata, size, p.word, { at: s.hook(4 + i).at }, { mark: markOf(w[k].tags), hue: ['#ffb45e', '#ff9ab4', '#ffc46a', '#f7a0c8', '#ffb45e', '#ff9ab4'][i] }); b.where = 4 + i; this.signs.push(b); });
+    // the parcels in another order: nobody carries them past in the right one
+    const pack = shuffled(this.n, t.env.name, 11); pack.forEach((k, i) => { const p = t.goods.parcel(w[k].kata, w[k].id, false, { w: 0.62, h: 0.5, d: 0.5 }); this.boxes.push({ p, id: w[k].id, word: w[k].kata, where: 'sled' }); this.low.load.push({ p, at: DECK[i] }); });
+    this.low.loaded = (p) => this.boxes.find((b) => b.p === p)?.where === 'sled';
+    for (const b of this.boxes) ctx.interact({ id: `parcel:${b.id}`, at: { pos: b.p.pos }, lift: 0.26, r: 0.38, near: 1.2, priority: 0.25, when: () => this.open && b.where !== 'hand' && b.where !== 'air' && !t.busy, use: () => this.lift(b) });
+    this.signs.forEach((_, k) => { const i = 4 + k, p = SHOPS[i]; ctx.interact({ id: `shop:${w[this.order[k]].id}`, at: onShop(i, p.win.x * 0.4, p.cart ? 1.2 : 1.4, 0.2), r: p.cart ? 0.8 : 0.95, stand: this.stand(i), when: () => !t.busy && t.hand?.kind !== 'lamp' && (this.solved ? t.hand?.kind !== 'parcel' : this.open && t.hand?.kind !== 'board'), use: () => (this.solved ? this.toy(i) : this.at(i)) }); });
+    ctx.interact({ id: 'switch2', at: [P.switch2[0], UP + 1.2, P.switch2[2] + 0.15], r: 0.5, stand: [P.switch2[0] + 0.5, P.switch2[2] + 0.8], when: () => this.open && !t.busy, use: () => this.judge() }); this.low.toy = (i) => this.toy(i);
+    t.g.hint({ id: 'upper', about: { verb: 'give a thing to its word', needs: 'two signs she can read completely; a trade mark on each; a picture on each parcel; the little advertisements of the cable car', funny: 'somebody wears his tomatoes' }, open: () => this.open && !t.busy,
+      look: () => { const b = this.missing(); return b ? { at: { pos: b.p.pos, lift: 0.3 }, thing: 'parcel with a picture' } : { at: [P.switch2[0], UP + 1.2, P.switch2[2]], thing: 'big switch' }; },
+      think: () => { const b = this.missing(); if (!b) return null; const i = this.shopOf(b.word); return { a: { pos: b.p.pos, lift: 0.3 }, aName: 'parcel', b: onShop(i, 0, 1.4, 0.4), bName: 'empty window' }; },
+      show: async () => { const b = this.missing(); if (!b) { await t.goTo([P.switch2[0] + 0.5, P.switch2[2] + 0.8]); await this.judge(); return; } const i = this.shopOf(b.word); if (t.hand?.id !== b.word) { if (t.hand) t.back(); await this.lift(b); } await t.goTo(this.stand(i)); await this.at(i); } });
+  }
+  private shopOf(word: string): number { return 4 + this.signs.findIndex((x) => x.word === word); }
+  private missing(): (typeof this.boxes)[number] | null { for (let k = 0; k < this.n; k++) if (!this.set.isRight(String(4 + k))) return this.boxes.find((b) => b.word === this.signs[k].word) ?? null; return null; }
+
+  // ───────────────────────────────────────── a parcel for every door
+
+  private async fly(p: Parcel, to: V3, yaw: number, seconds: number, up: number): Promise<void> { const a = p.pos.clone(), y = p.yaw, r = p.roll; await this.t.ctx.tween(seconds, (k) => { p.pos.set(a.x + (to[0] - a.x) * k, a.y + (to[1] - a.y) * k + Math.sin(k * Math.PI) * up, a.z + (to[2] - a.z) * k); p.yaw = y + (yaw - y) * k; p.roll = r * (1 - k); p.show(); }); }
+  private async lift(b: (typeof this.boxes)[number]): Promise<void> {
+    const { t } = this; if (t.hand) t.back(); if (typeof b.where === 'number') this.set.take(String(b.where)); b.where = 'air'; audio.sfx('tray', { gain: 0.6 }); void t.her.play('reach'); const h = t.her.pos; await this.fly(b.p, [h.x, h.y + 0.5, h.z + 0.36], 0, 0.36, 0.25);
+    b.where = 'hand'; t.carry({ kind: 'parcel', id: b.word, up: 0.46, ahead: 0.42, back: () => this.away(b), follow: (x, y, z, a) => { if (b.where !== 'hand') return; b.p.pos.set(x, y, z); b.p.yaw = a; b.p.roll = 0; b.p.show(); } }); t.g.progress();
+  }
+  private away(b: (typeof this.boxes)[number]): void { b.where = 'air'; const i = this.boxes.indexOf(b), d = DECK[i]; void this.fly(b.p, [P.sled2[0] + d[0], UP + d[1], P.sled2[2] + d[2]], 0, 0.7, 0.9).then(() => { if (b.where === 'air') { b.where = 'sled'; audio.sfx('tray', { gain: 0.4 }); } }); }
+  private async at(i: number): Promise<void> {
+    const { t } = this, h = t.hand, here = this.boxes.find((b) => b.where === i); if (!h) { if (here) { await this.lift(here); return; } audio.sfx('knock', { pan: t.pan(SHOPS[i].at[0]) }); void t.her.play('knock'); await t.ctx.wait(0.7); return; }
+    const b = this.boxes.find((x) => x.word === h.id); if (!b) return; t.drop(); if (here) { this.set.take(String(i)); this.away(here); }
+    this.set.put(String(i), b.word); b.where = i; void t.her.play('give'); await this.fly(b.p, this.door(i), 0, 0.5, 0.35); audio.sfx('thud', { gain: 0.35, pan: t.pan(SHOPS[i].at[0]) }); fx.puff(this.door(i), { quiet: true, size: 0.5 }); void this.s.read(this.signs[i - 4], 'over'); t.g.progress(); if (this.set.full) void this.ready();
+  }
+  private async ready(): Promise<void> { const { t } = this, c = t.chika; if (t.busy) return; await c.walkTo([P.switch2[0] + 0.72, UP, P.switch2[2] + 0.5], { speed: 3 }); if (t.busy) return; await c.turnTo([P.switch2[0], P.switch2[2]] as never); void c.play('reach'); await t.ctx.wait(0.8); c.lookAt(t.her); }
+
+  // ───────────────────────────────────────── the switch
+
+  private async judge(): Promise<void> {
+    const { t, s } = this, { ctx } = t, w = t.windows; if (t.busy || this.solved) return; void t.her.play('reach'); audio.sfx('switch', { pan: -0.4 });
+    if (!this.set.full) { await ctx.tween(0.35, (k) => this.lever(1 - 0.35 * Math.sin(k * Math.PI))); audio.sfx('clank', { gain: 0.35 }); void t.chika.play('shake'); await ctx.wait(0.8); return; }
+    t.busy = true; try {
+      await ctx.cutscene(async () => {
+        const all = (k: number): void => { this.signs.forEach((b, i) => { t.lit(b.lamps, k); w.light(4 + i, k * 0.75, 0); w.sign(4 + i, k); }); };
+        await ctx.tween(0.2, (k) => this.lever(1 - k)); audio.sfx('relay'); const v = this.set.judge(); store.save(); void ctx.cam.play('upper', 1.0); await ctx.wait(0.25); for (const k of [0.8, 0.15, 0.6, 0.05, 0.9, 0]) { all(k); await ctx.wait(0.075); }
+        if (v.right) { await this.right(); return; }
+        audio.sfx('snuff'); audio.sfx('buzz', { gain: 0.5 }); await ctx.tween(0.3, (k) => this.lever(k)); audio.sfx('clank', { gain: 0.4 }); void t.say('chika', 'アレ？', { act: 'huh' }); await ctx.wait(1.4);
+        if (v.drop !== null) { // what he has been given, and what his sign tells him to do with it
+          const i = Number(v.drop), box = this.boxes.find((b) => b.where === i)!, p = SHOPS[i]; void t.chika.walkTo([p.at[0] + 1.5, UP, p.at[2] + 2.5], { speed: 3.6 }); await ctx.cam.play({ ...ctx.cam.shots.row2, look: [p.at[0] + 0.3, UP + 1.8, p.at[2] + 0.8] }, 1.3); await t.chika.turnTo([p.at[0], p.at[2]] as never);
+          const shop = s.shops[i], own = shop.it; shop.it = box.id; shop.open = true; w.thing(i, box.id); t.lit(this.signs[i - 4].lamps, 0.9); audio.sfx('light'); s.obey(i); void t.say('chika', 'ダメ…', { act: 'shake', romaji: 'dame…' }); await ctx.wait(4.2);
+          shop.open = false; shop.it = own; w.act(i, 'gone'); w.light(i, 0, 0.3); w.sign(i, 0); await ctx.wait(0.35); w.thing(i, ''); t.lit(this.signs[i - 4].lamps, 0); audio.sfx('knock', { pitch: -5 }); this.set.take(String(i)); void ctx.cam.play('upper', 1.4); this.away(box); await ctx.wait(0.9);
+        }
+      });
+    } finally { t.busy = false; } t.g.progress();
+  }
+  private async right(): Promise<void> {
+    const { t, s } = this, { ctx } = t, c = t.chika, w = t.windows, cam = ctx.cam; t.mark('upper');
+    for (let k = 0; k < this.n; k++) {
+      const i = 4 + k, p = SHOPS[i], b = this.signs[k], box = this.boxes.find((x) => x.where === i)!, at = onShop(i, p.win.x, 1.4, 0.1), x = p.at[0];
+      void cam.play({ ...cam.shots.row2, look: [Math.max(1.8, Math.min(11.4, x + 0.9)), UP + 1.95, p.cart ? 1.0 : -0.4] }, k ? 1.6 : 1.3, k ? ease.inOut : ease.soft); await c.walkTo(p.cart ? [x + 1.6, UP, 5.4] : [x + (p.door > 0 ? -1.2 : 1.35), UP, 1.0], { speed: 4.4 });
+      audio.sfx('light', { pan: t.pan(at[0]) }); audio.cue('word'); fx.puff([box.p.pos.x, UP + 0.3, box.p.pos.z], { quiet: true, size: 0.7 }); void ctx.tween(0.25, (q) => { box.p.grow = 1 - q; box.p.show(); }); b.on = true; w.named(i, 1); w.thing(i, box.id, true); w.act(i, 'wake'); w.light(i, 1, 0.45); w.sign(i, 1); if (k === 0) void t.give('トマト', at, { seconds: 1.7, reach: 8 }); void t.flood(p.word, at, 1.7, 8); t.lamp(C.lit + i, true, at); fx.sparkle([at[0], at[1] + 0.2, at[2] + 0.3], { size: 1.2, quiet: true }); void ctx.wait(1.6).then(() => { s.open(i); s.obey(i, true); });
+      await t.call(at, b.word, { yoshi: true, quick: true, lamps: b.lamps });
+    }
+    audio.cue('solved'); this.set.told(); t.g.confirm(this.signs.map((b) => b.word), 'upper', { quiet: true }); await ctx.wait(0.4); await cam.play('main', 2.6); await ctx.wait(1.9); void cam.play('upper', 2.0); this.done();
+  }
+
+  // ───────────────────────────────────────── the toy
+
+  /** Take a sign down and hang it over another door: the two change places, and both keepers obey. */
+  private async toy(i: number): Promise<void> {
+    const { t, s } = this, h = t.hand, here = s.at(i); if (this.moving || !s.shops[i].open) return;
+    if (!h) { if (!here) return; this.moving = true; try { this.from = i; here.where = 'air'; audio.sfx('unhang', { pan: t.pan(SHOPS[i].at[0]) }); void t.her.play('reach'); s.obey(i); const p = t.her.pos; await s.move(here, { at: [p.x, p.y + 1.66, p.z] }, 0.45, 0.2, 0); s.carry(here, () => { void this.hang(here, this.from); }); } finally { this.moving = false; } return; }
+    const b = s.list.find((x) => x.word === h.id && x.where === 'hand'); if (!b) return; this.moving = true; try { t.drop(); void t.her.play('hang'); const other = here && this.from !== i ? this.hang(here, this.from) : null; await this.hang(b, i); await other; } finally { this.moving = false; } t.g.mark('swaps', t.g.num('swaps') + 1);
+  }
+  private async hang(b: Sign, i: number): Promise<void> { const { t, s } = this; b.where = 'air'; await s.move(b, s.hook(i), 0.7, 0.5, 0.1); b.where = i; audio.sfx('hang', { pan: t.pan(SHOPS[i].at[0]) }); void this.low.swing(b); s.obey(i); }
+
+  restore(): void {
+    const { t, s } = this, w = t.windows; this.signs.forEach((b, k) => { s.lay(b, s.hook(4 + k)); });
+    if (!this.solved) { for (const b of this.boxes) { const i = this.set.tagOf(b.word); if (i !== null) { b.where = Number(i); b.p.pos.set(...this.door(b.where)); b.p.yaw = b.p.roll = 0; b.p.show(); } } if (this.open && this.set.full) void t.ctx.opened.then(() => this.ready()); return; }
+    this.lever(0); for (const b of this.boxes) { b.where = 'air'; b.p.grow = 0; b.p.show(); } this.signs.forEach((b, k) => { const i = 4 + k; b.on = true; t.lit(b.lamps, 1); w.thing(i, s.shops[i].it); w.named(i, 1); w.light(i, 1, 0); w.sign(i, 1); t.ctx.reveal.set(SHOPS[i].word, 1); t.lamp(C.lit + i, true); s.open(i); s.obey(i, true); });
+  }
+}
