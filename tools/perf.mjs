@@ -3,12 +3,17 @@
 //
 //   node tools/perf.mjs                     all scenes (except those starting with _), both colour states
 //   node tools/perf.mjs a1s1 a1s2           only these
+//   node tools/perf.mjs --quick             the graphics card does nothing: pictures come as quickly as on a computer that keeps up, so the code gets as warm
+//                                           as it does there, and a scene takes one minute instead of four. Everything is counted all the same
+//   node tools/perf.mjs --climb --quick     all places one after the other in ONE game, as she meets them: work and longest block of every change, heap and buffers after it
 //   node tools/perf.mjs a1s1 --who          where the allocated bytes come from (uses a readable build)
-//   node tools/perf.mjs --md docs/PERF.md   also write the table as Markdown
+//   node tools/perf.mjs --md docs/PERF.md   also write the table as Markdown (if the file has the two marks, only what stands between them)
 //   options: --frames 300  --warm 5000  --no-build  --file other.html
 //
 // Software rendering says nothing about real frame rates, so this counts work: draw calls, triangles, passes, uploads, bytes allocated
-// per frame, JavaScript time at 320x180 (where drawing is cheap), style and layout work, build time, leaks.
+// per frame, JavaScript time at 320x180 (where drawing is cheap), style and layout work, work and blocks of a change of place, leaks.
+// Times are PROCESSOR time of the page's own thread (from Chrome's trace): the other people on this machine do not change them. The sound worker runs, too.
+// Measuring begins when the game has nothing left to prepare (App.quiet); on a computer of its own that is within the first seconds.
 // Every scene waits for its own browser slot, so a long list doesn't block everybody else.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -21,13 +26,18 @@ import { build, root } from './build.mjs';
 const o = args();
 const LIMIT = { calls: 80, tris: 300000, passes: 3, js50: 1, js95: 2, alloc: 4096, uploads: 0, links: 0, sync: 0, layouts: 0.1, build: 400, block: 50, size: 8 * 1048576 };
 const file = o.file ? path.resolve(o.file) : path.join(root, o.who ? 'dist/perf-dev.html' : 'dist/index.html');
-const N = Number(o.frames ?? 300), WARM = Number(o.warm ?? 5000);
+const N = Number(o.frames ?? 300), WARM = Number(o.warm ?? 5000), me = fileURLToPath(import.meta.url);
+const sorted = (a) => [...a].sort((x, y) => x - y), pct = (a, f) => (a.length ? sorted(a)[Math.min(a.length - 1, Math.floor(a.length * f))] : 0), med = (a) => pct(a, 0.5);
+/** The places in the order of the climb. */
+const CLIMB = ['prologue', 'a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1', 'a2s2', 'a2s3', 'a2s4', 'a2f', 'a3s1', 'a3s2', 'a3s3', 'a3s4', 'a4s1', 'a4s2', 'a4s3', 'a4s4', 'a4s4-bend', 'a4s4-letter', 'a4s4-home'];
 
-if (process.env.KOTONOHA_SLOT) await part(); else await main();
+if (process.env.KOTONOHA_SLOT) await (o.climb ? climb() : part()); else await main();
 
 /** Outside: one slot per scene, then the table. */
 async function main() {
   if (!o['no-build'] && !o.file) await build({ quiet: true, dev: !!o.who, out: file });
+  const slot = (ids, more = []) => spawnSync(path.join(root, 'tools/slot.sh'), [process.execPath, me, ...ids, ...process.argv.slice(2).filter((a) => !o._.includes(a)), ...more], { stdio: 'inherit', env: { ...process.env, KOTONOHA_SLOT: '1' } });
+  if (o.climb) process.exit(slot(o._).status ?? 1);
   let ids = o._;
   if (!ids.length) {
     const dir = path.join(root, 'src/scenes');
@@ -35,11 +45,10 @@ async function main() {
     if (!ids.length) ids = ['example'];
   }
   const out = path.join(root, `dist/perf-${process.pid}.json`), rows = [];
-  const flags = process.argv.slice(2).filter((a) => !o._.includes(a));
   for (const id of ids) {
-    fs.rmSync(out, { force: true });
-    spawnSync(path.join(root, 'tools/slot.sh'), [process.execPath, fileURLToPath(import.meta.url), id, ...flags, '--out', out], { stdio: 'inherit', env: { ...process.env, KOTONOHA_SLOT: '1' } });
+    fs.rmSync(out, { force: true }); slot([id], ['--out', out]);
     rows.push(fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : { id, fail: [`${id}: could not be measured (see above)`], hints: [], load: 0 });
+    if (rows[rows.length - 1].row) console.log(`${id} done`);
   }
   fs.rmSync(out, { force: true });
   process.exit(report(rows));
@@ -50,9 +59,10 @@ async function part() {
   for (const id of o._) { const r = await scene(id); if (o.out) fs.writeFileSync(String(o.out), JSON.stringify(r)); else report([r]); }
 }
 
-/** Runs inside the page before anything else: counts WebGL work per frame. */
-function hook() {
+/** Runs inside the page before anything else: counts WebGL work per frame. idle: the card gets nothing to draw. */
+function hook(idle) {
   const S = (globalThis.__pf = { calls: 0, tris: 0, full: 0, fbo: 0, tex: 0, buf: 0, links: 0, sync: 0, uni: 0, rows: [], on: false });
+  if (idle) for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'clear', 'blitFramebuffer', 'generateMipmap']) WebGL2RenderingContext.prototype[n] = function () {};
   const P = WebGL2RenderingContext.prototype, w = (n, f) => { const g = P[n]; P[n] = function (...x) { f(x); return g.apply(this, x); }; };
   const tri = (m, c, i = 1) => { S.calls++; if (m === 4) S.tris += (c / 3) * i; };
   // Full-screen passes by area: a quarter-size pass counts 1/16; the sky is depth tested and only fills what nothing covers, so it doesn't count.
@@ -76,92 +86,123 @@ function hook() {
   S.start = (n) => { S.rows = Array.from({ length: n }, () => new Float64Array(10)); S.k = 0; S.on = true; };
 }
 
-async function measure(page, cdp, frames, act) {
-  await cdp.send('HeapProfiler.collectGarbage');
-  const cost = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
-  const still = await page.evaluate((n) => { __pf.start(n); return __k.app.shadows.redraws; }, frames), c0 = await cost();
-  await cdp.send('HeapProfiler.startSampling', { samplingInterval: 1024, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
-  if (act) await page.evaluate(act);
-  await page.waitForFunction(() => __pf.k >= __pf.rows.length, null, { timeout: 0, polling: 300 });
-  const { profile } = await cdp.send('HeapProfiler.stopSampling'), c1 = await cost();
-  const [rows, redraws] = await page.evaluate((r0) => { __pf.on = false; return [__pf.rows.map((r) => [...r]), __k.app.shadows.redraws - r0]; }, still);
-  const by = new Map(); let bytes = 0;
-  const walk = (n, up) => {
-    const f = n.callFrame, name = `${f.functionName || '(anonymous)'}:${f.lineNumber + 1}`, tool = f.url.includes('pptr') || f.url.includes('playwright');
-    if (!tool && n.selfSize) { bytes += n.selfSize; const k = `${name}  <  ${up}`; by.set(k, (by.get(k) ?? 0) + n.selfSize); }
-    n.children.forEach((c) => walk(c, f.functionName || '(anonymous)'));
-  };
-  walk(profile.head, '');
-  const col = (i) => rows.map((r) => r[i]), sorted = (a) => [...a].sort((x, y) => x - y), med = (a) => sorted(a)[a.length >> 1], pct = (a, f) => sorted(a)[Math.min(a.length - 1, Math.floor(a.length * f))], per = (k) => (c1[k] - c0[k]) / frames;
-  return {
-    calls: Math.max(...col(0)), tris: Math.max(...col(1)), passes: Math.max(...col(2)), uploads: Math.max(...col(4)) + Math.max(...col(5)), links: Math.max(...col(6)), sync: Math.max(...col(7)), uniforms: med(col(8)),
-    js50: med(col(9)), js95: pct(col(9), 0.95), cpu: per('ScriptDuration') * 1000, layouts: per('LayoutCount'), style: (per('LayoutDuration') + per('RecalcStyleDuration')) * 1000,
-    shadow: redraws / frames, alloc: bytes / frames, who: [...by].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => [k, Math.round(v / frames)]),
+/** Chrome's own diary of the page's thread: every task with the processor time it took. */
+async function diary(browser) {
+  const root = await browser.newBrowserCDPSession(), events = []; root.on('Tracing.dataCollected', (e) => { for (const x of e.value) events.push(x); });
+  await root.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['devtools.timeline', 'toplevel'], excludedCategories: ['*'] } });
+  return async () => {
+    const done = new Promise((r) => { root.once('Tracing.tracingComplete', r); }); await root.send('Tracing.end'); await done; await root.detach();
+    const pages = new Set(events.filter((e) => e.name === 'thread_name' && e.args.name === 'CrRendererMain').map((e) => `${e.pid}/${e.tid}`)), sum = new Map();
+    for (const e of events) { const k = `${e.pid}/${e.tid}`; if (e.ph === 'X' && e.tdur && pages.has(k)) sum.set(k, (sum.get(k) ?? 0) + e.tdur); }
+    const page = [...sum].sort((a, b) => b[1] - a[1])[0]?.[0], mine = events.filter((e) => e.ph === 'X' && e.tdur !== undefined && `${e.pid}/${e.tid}` === page).sort((a, b) => a.ts - b.ts || b.dur - a.dur), tasks = []; let end = -1;
+    for (const e of mine) if (e.ts >= end) { tasks.push(e.tdur / 1000); end = e.ts + e.dur; }
+    return { tasks, frames: mine.filter((e) => e.name === 'FireAnimationFrame').map((e) => e.tdur / 1000) };
   };
 }
 
-async function scene(id) {
-  const s = await open({ file, hash: `scene=${id}&cut&fresh&state=ink`, w: 320, h: 180, manual: false, init: hook });
-  const { page } = s, cdp = await s.ctx.newCDPSession(page), fail = [], hints = [];
+async function measure(page, cdp, frames, act) {
+  // First the time of every picture, without the sampler, which costs time itself; then the bytes.
+  const begin = () => page.evaluate((n) => { __pf.start(n); return __k.app.shadows.redraws; }, frames), over = () => page.waitForFunction(() => __pf.k >= __pf.rows.length, null, { timeout: 0, polling: 200 });
+  const cost = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value])), read = () => page.evaluate(() => { __pf.on = false; return [__pf.rows.map((r) => [...r]), __k.app.shadows.redraws]; });
+  await cdp.send('HeapProfiler.collectGarbage'); const close = await diary(page.context().browser()), c0 = await cost(); let still = await begin(); if (act) await page.evaluate(act); await over(); const c1 = await cost(), first = await read(), day = await close();
+  await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 1024, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); const still2 = await begin(); await over(); const { profile } = await cdp.send('HeapProfiler.stopSampling'), second = await read();
+  const by = new Map(); let bytes = 0, tools = 0;
+  const walk = (n, up) => {
+    const f = n.callFrame, name = `${f.functionName || '(anonymous)'}:${f.lineNumber + 1}`, tool = f.url.includes('pptr') || f.url.includes('playwright');
+    if (!tool && n.selfSize) { if (!f.url && !/^\(/.test(f.functionName)) tools += n.selfSize; bytes += n.selfSize; const k = `${name}  <  ${up}`; by.set(k, (by.get(k) ?? 0) + n.selfSize); }
+    n.children.forEach((c) => walk(c, f.functionName || '(anonymous)'));
+  };
+  walk(profile.head, '');
+  const rows = [...first[0], ...second[0]], col = (i) => rows.map((r) => r[i]), per = (k) => (c1[k] - c0[k]) / frames; still = (first[1] - still + second[1] - still2) / (2 * frames);
+  return {
+    calls: Math.max(...col(0)), tris: Math.max(...col(1)), passes: Math.max(...col(2)), uploads: Math.max(...col(4)) + Math.max(...col(5)), links: Math.max(...col(6)), sync: Math.max(...col(7)), uniforms: med(col(8)),
+    js50: med(day.frames), js95: pct(day.frames, 0.95), cpu: per('ScriptDuration') * 1000, layouts: per('LayoutCount'), style: (per('LayoutDuration') + per('RecalcStyleDuration')) * 1000,
+    shadow: still, alloc: bytes / frames, tools: tools / frames, who: [...by].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => [k, Math.round(v / frames)]),
+  };
+}
+
+/** Opens the game at a place, with sound (a key counts as her first touch), and waits until nothing is left to prepare. */
+async function start(id, state, hints) {
+  const s = await open({ file, hash: `scene=${id}&cut&fresh${state ? `&state=${state}` : ''}&scale=1`, w: 320, h: 180, manual: false, init: `(${hook})(${!!o.quick})` }), { page } = s, cdp = await s.ctx.newCDPSession(page);
   await cdp.send('HeapProfiler.enable'); await cdp.send('Performance.enable', { timeDomain: 'threadTicks' });
-  await page.waitForFunction(() => window.__k); await page.evaluate(() => __k.ready.then(() => 1));
-  await page.waitForTimeout(WARM);
+  await page.waitForFunction(() => window.__k, null, { timeout: 120000 }); await page.evaluate(() => __k.ready.then(() => 1)); await page.waitForTimeout(500); await page.keyboard.press('q'); await page.waitForTimeout(WARM); await page.keyboard.press('q');
+  await page.waitForFunction(() => __k.app.quiet ?? true, null, { timeout: Number(o.patience ?? 90000), polling: 500 }).catch(() => { hints.push(`${id}: the game was still preparing jokes in its pauses when measuring began (no pauses on a busy machine): compiles, uploads and read-backs can come from there`); });
+  return { ...s, cdp };
+}
+
+async function scene(id) {
+  const fail = [], hints = [], s = await start(id, 'ink', hints), { page, cdp } = s;
   const ink = await measure(page, cdp, Math.round(N / 2));
   // A colour flood must not upload, compile or allocate.
   const flood = await measure(page, cdp, 120, () => { const a = __k.app, w = (a.ctx.def.words ?? [])[0]; if (w) void a.ctx.name(w); else void a.ctx.reveal.flood(0, [0, 0, 0]); });
   await page.evaluate(() => __k.reveal('all'));
   const col = await measure(page, cdp, N);
-  const p = await page.evaluate(() => __k.perf());
   // Come and go three times: everything a scene made must disappear again.
   const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; }, alive = () => page.evaluate(() => { const m = __k.app.pipe.lean.alive; return [m.geometries, m.textures]; });
-  const h0 = await heap(), m0 = await alive();
-  for (let i = 0; i < 3; i++) await page.evaluate((id) => __k.goto(id), id);
+  const h0 = await heap(), m0 = await alive(), trips = [];
+  for (let i = 0; i < 3; i++) { const close = await diary(s.browser); await page.evaluate((id) => __k.goto(id), id); const { tasks } = await close(); trips.push([tasks.reduce((a, b) => a + b, 0), Math.max(0, ...tasks)]); }
   await page.waitForTimeout(300);
-  const h1 = await heap(), m1 = await alive(), again = await page.evaluate(() => __k.perf().build);
-  const best = again.longest < p.build.longest ? again : p.build, worst = (k) => Math.max(ink[k], flood[k], col[k]), slow = (k) => Math.max(ink[k], col[k]), load = os.loadavg()[0];
+  const h1 = await heap(), m1 = await alive(), blocks = await page.evaluate(() => __k.perf().build.blocks);
+  const worst = (k) => Math.max(ink[k], flood[k], col[k]), slow = (k) => Math.max(ink[k], col[k]), load = os.loadavg()[0];
   const row = {
-    id, calls: worst('calls'), tris: worst('tris'), passes: worst('passes'), js50: slow('js50'), js95: slow('js95'), cpu: slow('cpu'), alloc: slow('alloc'), uniforms: slow('uniforms'), layouts: slow('layouts'), style: slow('style'),
-    uploads: worst('uploads'), links: worst('links'), sync: worst('sync'), build: Math.min(p.build.total, again.total), block: best.longest, leak: (h1 - h0) / 3 / 1024, geo: m1[0] - m0[0], tex: m1[1] - m0[1],
+    id, calls: worst('calls'), tris: worst('tris'), passes: worst('passes'), js50: slow('js50'), js95: worst('js95'), cpu: slow('cpu'), alloc: slow('alloc'), tools: slow('tools'), uniforms: slow('uniforms'), layouts: slow('layouts'), style: slow('style'),
+    uploads: worst('uploads'), links: worst('links'), sync: worst('sync'), build: trips[0][0], block: trips[0][1], leak: (h1 - h0) / 3 / 1024, geo: m1[0] - m0[0], tex: m1[1] - m0[1],
   };
   const check = (what, v, lim) => { if (v > lim) fail.push(`${id}: ${what} ${v < 10 ? v.toFixed(2) : Math.round(v)} is over ${lim}`); };
   check('draw calls', row.calls, LIMIT.calls); check('triangles', row.tris, LIMIT.tris); check('full-screen passes', row.passes, LIMIT.passes); check('bytes per frame', row.alloc, LIMIT.alloc); check('uploads during play', row.uploads, LIMIT.uploads);
-  check('shaders compiled during play', row.links, LIMIT.links); check('read-backs during play', row.sync, LIMIT.sync); check('page layouts per frame', row.layouts, LIMIT.layouts); check('JavaScript ms (median)', Math.min(row.js50, row.cpu), LIMIT.js50);
-  if (load < 3) check('JavaScript ms (95%)', row.js95, LIMIT.js95);
-  check('ms to build', row.build, LIMIT.build); if (row.block > LIMIT.block) fail.push(`${id}: a block of ${Math.round(row.block)} ms while building (limit ${LIMIT.block}). Blocks between two breathe(): ${best.blocks.join(', ')} ms${load > 3 ? ' on a busy machine' : ''}`);
+  check('shaders compiled during play', row.links, LIMIT.links); check('read-backs during play', row.sync, LIMIT.sync); check('page layouts per frame', row.layouts, LIMIT.layouts); check('JavaScript ms (median)', row.js50, LIMIT.js50); check('JavaScript ms (95%)', row.js95, LIMIT.js95);
+  check('ms of work for a change of place', row.build, LIMIT.build); if (row.block > LIMIT.block) fail.push(`${id}: a block of ${Math.round(row.block)} ms while the place changes (limit ${LIMIT.block}). By the clock, between two breathe(): ${blocks.join(', ')} ms`);
   if (row.geo > 0 || row.tex > 0) fail.push(`${id}: leaks ${row.geo} geometries and ${row.tex} textures in three visits`); check('KB of heap kept per visit', row.leak, 300);
   if (page.problems.length) fail.push(`${id}: console errors: ${page.problems.slice(0, 3).join(' | ').slice(0, 400)}`);
   const redrawn = Math.max(ink.shadow, col.shadow); if (redrawn > 0.3) hints.push(`${id}: the still shadow map is drawn again in ${Math.round(redrawn * 100)}% of the frames. A prop that keeps moving wants shadow: 'live' or false`);
-  if (o.who) for (const [t, m] of [['first seconds, ink state', ink], ['later, colour state', col]]) { console.log(`\n${id}: ${Math.round(m.alloc)} bytes per frame by function (${t})`); for (const [k, v] of m.who) console.log(String(v).padStart(7) + '  ' + k); }
+  if (o.who) for (const [t, m] of [['first seconds, ink state', ink], ['later, colour state', col]]) { console.log(`\n${id}: ${Math.round(m.alloc)} bytes per frame by function (${t}), ${Math.round(m.tools)} of them made by this tool`); for (const [k, v] of m.who) console.log(String(v).padStart(7) + '  ' + k); }
   await s.close();
   return { id, row, fail, hints, load };
+}
+
+/** One game through all places. */
+async function climb() {
+  const hints = [], ids = o._.length ? o._ : CLIMB, s = await start(ids[0], null, hints), { page, cdp } = s, has = await page.evaluate(() => __k.app.sceneIds), all = [];
+  const living = async () => { const { result } = await cdp.send('Runtime.evaluate', { expression: 'Object.getPrototypeOf(__k.app.ctx)' }), { objects } = await cdp.send('Runtime.queryObjects', { prototypeObjectId: result.objectId }), { result: n } = await cdp.send('Runtime.callFunctionOn', { objectId: objects.objectId, functionDeclaration: 'function () { return this.length; }', returnByValue: true }); await cdp.send('Runtime.releaseObject', { objectId: objects.objectId }); return n.value; };
+  const memory = async () => { await cdp.send('HeapProfiler.collectGarbage'); const u = await cdp.send('Runtime.getHeapUsage'); return [u.usedSize / 1048576, (u.backingStorageSize ?? 0) / 1048576]; };
+  const row = async (id, work, longest, over) => { const [h, b] = await memory(), r = [id, work, longest, over, h.toFixed(1), b.toFixed(1), await living()]; all.push(r); console.log(`${String(r[0]).padEnd(12)} work ${String(r[1]).padStart(5)} ms, longest block ${String(r[2]).padStart(4)} ms, over 50: ${(r[3] || '-').padEnd(18)} heap ${r[4].padStart(5)} MB, buffers ${r[5].padStart(5)} MB, ${r[6]} place${r[6] > 1 ? 's' : ''} in memory`); };
+  await row(ids[0], '', '', '');
+  for (const id of ids.slice(1)) { if (!has.includes(id)) continue; const close = await diary(s.browser); await page.evaluate((id) => __k.goto(id), id); const { tasks } = await close(); await page.waitForTimeout(Number(o.stay ?? 3000)); await row(id, Math.round(tasks.reduce((a, b) => a + b, 0)), Math.round(Math.max(0, ...tasks)), sorted(tasks.filter((t) => t > 50)).reverse().map(Math.round).join(' ')); }
+  if (page.problems.length) console.log('console: ' + [...new Set(page.problems)].slice(0, 5).join(' | ').slice(0, 800)); for (const h of hints) console.log(h);
+  if (o.md) mark(String(o.md), 'climb', `| place | work of the change, ms | longest block, ms | blocks over 50 ms | heap, MB | buffers, MB | places in memory |\n|---|---|---|---|---|---|---|\n${all.map((r) => `| ${r.join(' | ')} |`).join('\n')}`);
+  await s.close(); process.exit(page.problems.length ? 1 : 0);
+}
+/** Puts text between <!-- name --> and <!-- /name --> of a document. Returns false when there are no such marks. */
+function mark(to, name, text) {
+  const f = path.resolve(to), old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '', a = `<!-- ${name} -->`, b = `<!-- /${name} -->`, i = old.indexOf(a), j = old.indexOf(b); if (i < 0 || j < i) return false;
+  fs.writeFileSync(f, old.slice(0, i + a.length) + '\n' + text + '\n' + old.slice(j)); return true;
 }
 
 /** Table on the screen, and as Markdown with --md. Returns the exit code. */
 function report(parts) {
   const size = fs.statSync(file).size, fail = parts.flatMap((p) => p.fail), hints = parts.flatMap((p) => p.hints), load = Math.max(...parts.map((p) => p.load)), cores = os.cpus().length;
   if (size > LIMIT.size) fail.push(`the file has ${(size / 1048576).toFixed(1)} MB`);
-  const head = ['scene', 'draw calls', 'triangles', 'full-screen passes', 'JS median ms', 'JS 95% ms', 'JS CPU ms', 'bytes/frame', 'uniforms sent', 'style+layout ms', 'uploads', 'compiles', 'read-backs', 'build ms', 'longest block ms', 'leak KB/visit'];
-  const rows = parts.filter((p) => p.row).map(({ row: r }) => [r.id, r.calls, r.tris.toLocaleString('en'), r.passes.toFixed(2), r.js50.toFixed(2), r.js95.toFixed(2), r.cpu.toFixed(2), Math.round(r.alloc), r.uniforms, r.style.toFixed(2), r.uploads, r.links, r.sync, Math.round(r.build), Math.round(r.block), Math.max(0, Math.round(r.leak))].map(String));
+  const head = ['scene', 'draw calls', 'triangles', 'full-screen passes', 'JS median ms', 'JS 95% ms', 'JS mean ms', 'bytes/frame', 'of them this tool', 'uniforms sent', 'style+layout ms', 'uploads', 'compiles', 'read-backs', 'change ms', 'longest block ms', 'leak KB/visit'];
+  const rows = parts.filter((p) => p.row).map(({ row: r }) => [r.id, r.calls, r.tris.toLocaleString('en'), r.passes.toFixed(2), r.js50.toFixed(2), r.js95.toFixed(2), r.cpu.toFixed(2), Math.round(r.alloc), Math.round(r.tools), r.uniforms, r.style.toFixed(2), r.uploads, r.links, r.sync, Math.round(r.build), Math.round(r.block), Math.max(0, Math.round(r.leak))].map(String));
   const wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length))), line = (r) => r.map((c, i) => (i ? c.padStart(wide[i]) : c.padEnd(wide[i]))).join('  ');
   console.log('\n' + line(head)); for (const r of rows) console.log(line(r));
   console.log(`\nfile ${(size / 1024).toFixed(0)} KB (target 4096, cap 8192)`);
-  const busy = load > cores ? `The machine was busy (load up to ${load.toFixed(1)} on ${cores} cores): median, 95% and build times are too high; counts, bytes and CPU time are right.` : '';
+  const busy = load > cores ? `The machine was busy (load up to ${load.toFixed(1)} on ${cores} cores); times are processor time.` : '';
   if (busy) console.log(busy);
   if (hints.length) console.log('\nHINTS\n  ' + hints.join('\n  '));
   if (fail.length) console.log('\nOVER BUDGET\n  ' + fail.join('\n  ')); else console.log('\nall within budget');
   if (o.md) {
     const commit = spawnSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() ?? '';
-    fs.writeFileSync(path.resolve(String(o.md)), `# Performance, measured ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC at ${commit}
-
-Command: \`node tools/perf.mjs --md ${o.md}\`. Work per frame in the worst of three states (ink, during a colour flood, everything named), counted on a machine without a graphics card; JavaScript time at 320x180. ${busy}
-Limits (docs/GATE.md B8): 80 draw calls, 300,000 triangles, 3 full-screen passes, JavaScript 1 ms (median) and 2 ms (95%), 4096 bytes, 0 uploads, 0 compiles, 0 read-backs, 400 ms to build, no block over 50 ms.
+    const table = `Measured ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC at ${commit}${o.file ? `, file ${path.basename(file)}` : ''}: \`node tools/perf.mjs ${process.argv.slice(2).join(' ')}\`. Work per frame in the worst of three states (ink, during a colour flood, everything named), counted on a machine without a graphics card${o.quick ? ', with a card that does nothing (--quick)' : ''}; JavaScript at 320x180, processor time of the page's thread, sound worker running. ${busy}
+Limits (docs/GATE.md B8): 80 draw calls, 300,000 triangles, 3 full-screen passes, JavaScript 1 ms (median) and 2 ms (95%), 4096 bytes, 0 uploads, 0 compiles, 0 read-backs, 400 ms of work for a change of place, no block over 50 ms.
 
 | ${head.join(' | ')} |
 |${head.map(() => '---').join('|')}|
 ${rows.map((r) => `| ${r.join(' | ')} |`).join('\n')}
 
 File: ${(size / 1024).toFixed(0)} KB (limit 8192). ${fail.length ? 'Over budget:\n\n' + fail.map((f) => '- ' + f).join('\n') : 'Everything within budget.'}
-${hints.length ? '\nHints:\n\n' + hints.map((f) => '- ' + f).join('\n') + '\n' : ''}`);
+${hints.length ? '\nHints:\n\n' + hints.map((f) => '- ' + f).join('\n') + '\n' : ''}`;
+    if (!mark(String(o.md), 'perf', table)) fs.writeFileSync(path.resolve(String(o.md)), `# Performance\n\n${table}`);
   }
   return fail.length ? 1 : 0;
 }

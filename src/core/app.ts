@@ -620,6 +620,8 @@ export class App {
       }
     } finally { lean.dry = false; }
   }
+  /** Nothing is left to prepare: no rehearsals, no jokes, nothing behind the title. For tools that measure what play itself costs. */
+  get quiet(): boolean { return this.through && !this.going && this.practice <= 0 && !this.jobs.length; }
   private asked = false;
   private rehearse(now: number): void {
     if (now > this.practiceEnd) this.practice = 0;
