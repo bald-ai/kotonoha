@@ -66,9 +66,10 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   /** where she reads alone: lever, machine, Beru, hut */
   stage: { look: [11.0, 7.32, -1.6], yaw: 2, pitch: 8, fov: 20, frame: [7.1, 4.0], follow: 0.22, limit: [10.6, -1.9, 11.5, -1.2], tall: { frame: [4.6, 6.8], follow: 0.9, limit: [9.2, -2, 12.6, -1] } },
   /** the second car and the man with the hammer */
-  east: { look: [14.9, 7.75, -1.2], yaw: -4, pitch: 8, fov: 20, frame: [9.6, 5.4], tall: { frame: [6.2, 9.2] } },
+  east: { look: [14.3, 7.8, -1.2], yaw: -4, pitch: 8, fov: 20, frame: [10.9, 6.13], tall: { frame: [6.2, 9.2] } },
   machine: { look: [9.8, 7.3, -3.3], yaw: 0, pitch: 5, fov: 20, frame: [6.0, 3.375], tall: { frame: [4.2, 6.2] } },
   beru: { look: [11.75, 6.98, -0.6], yaw: 3, pitch: 7, fov: 20, frame: [5.5, 3.1], tall: { frame: [3.6, 5.3] } },
+  tally: { look: [11.72, 6.98, -0.6], yaw: 3, pitch: 5, fov: 20, frame: [3.5, 1.97], tall: { frame: [2.7, 4.0] } },
   cabin2: { look: [DOCK2.at[0], DOCK2.at[1] + 1.58, DOCK2.at[2]], ...INSIDE },
   /** two faces at the front window, on the way up */
   faces: { look: [DOCK2.at[0], DOCK2.at[1] + 1.42, DOCK2.at[2] + 0.1], yaw: 72, pitch: 3, fov: 20, frame: [2.4, 1.35], follow: 1, dead: [0, 0], parallax: 0.4, tall: { frame: [2.0, 2.9] } },

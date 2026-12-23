@@ -147,7 +147,7 @@ export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>, own: Stro
 }
 
 /** The stationmaster's hut: a little wooden house with one window. What hangs beside the window is an unpaid bill. */
-export const HUT = { bill: [12.29, 7.35, -3.30] as V3, window: [13.25, 7.3, -3.3] as V3 };
+export const HUT = { bill: [12.29, 7.62, -3.30] as V3, window: [13.25, 7.3, -3.3] as V3 };
 function hut(g: Geo): void {
   const [x, y, z] = P.hut, W = 2.5, D = 1.7, H = 2.15, zf = D / 2; g.paint({ word: C.beruHut });
   g.group(() => {
@@ -156,7 +156,7 @@ function hut(g: Geo): void {
     for (const s of [-1, 1]) { g.box(0.09, H, D, { color: TIMBER2, kind: 'wood' }).move(s * (W / 2 - 0.045), 0.12, 0); g.box(0.12, H + 0.05, 0.12, { color: TIMBER2, kind: 'wood', bevel: 0.015 }).move(s * (W / 2 - 0.02), 0.1, zf - 0.02); }
     const wx = 0.1; g.box(0.96, 0.84, 0.05, { color: TIMBER2, kind: 'wood', bevel: 0.012 }).move(wx, 0.92, zf); g.box(0.8, 0.68, 0.03, { color: Q.lantern, kind: 'emissive', word: C.beruHut }).move(wx, 1.0, zf + 0.03); g.box(0.035, 0.7, 0.04, { color: TIMBER2, kind: 'wood', line: 'thin' }).move(wx, 0.99, zf + 0.045); g.box(0.82, 0.035, 0.04, { color: TIMBER2, kind: 'wood', line: 'thin' }).move(wx, 1.32, zf + 0.045); snowSlab(g, 1.02, 0.17, 0.07, { seed: 5, sag: 0.03, round: 0.05 }).move(wx, 0.92, zf + 0.08);
     // the frame for the bill
-    g.box(0.40, 0.54, 0.035, { color: Q.goldLeaf, kind: 'metal', bevel: 0.012 }).move(-0.86, 1.02, zf + 0.0); g.box(0.32, 0.46, 0.02, { color: Q.gofun, kind: 'paper', line: 'thin' }).move(-0.86, 1.06, zf + 0.025);
+    g.box(0.40, 0.54, 0.035, { color: Q.goldLeaf, kind: 'metal', bevel: 0.012 }).move(-0.86, 1.29, zf + 0.0); g.box(0.32, 0.46, 0.02, { color: Q.gofun, kind: 'paper', line: 'thin' }).move(-0.86, 1.33, zf + 0.025);
     // a roof that is mostly snow, a stovepipe with a hat
     for (const s of [-1, 1]) g.box(W * 0.62, 0.07, D + 0.7, { color: TIMBER2, kind: 'wood', bevel: 0.01 }).rotZ(-s * 0.42).move(s * W * 0.27, H + 0.42, 0.08);
     g.plate([[-W / 2, H], [W / 2, H], [0, H + 0.62]], 0.08, { color: TIMBER, kind: 'wood' }).move(0, 0.05, zf - 0.08);

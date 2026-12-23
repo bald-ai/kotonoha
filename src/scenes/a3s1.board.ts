@@ -68,6 +68,9 @@ export class Board {
   }
   /** The knife switch stays where it was put. */
   knife(on: boolean, s = 0.2): void { audio.sfx('switch', { pitch: on ? 0 : -3 }); void this.m.ctx.tween(s, (q) => this.car.press('light', on ? q : 1 - q)); }
+  /** She stands in front of it and it is as large as a page: she has seen it. The advertisements are for the ride: never more unknown letters at once than she can carry. */
+  seen(): void { const g = this.m.g; for (const k of this.car.order) g.saw(LABEL[k], `panel.${k}`); }
+  seenAds(): void { const g = this.m.g; this.m.goods.words.forEach((w, i) => g.saw(w.kata, `ad.${i}`)); g.saw('クリス', 'poster'); }
   /** All writing of this car, there or not. */
   show(on: boolean): void { this.marks.mesh.visible = on; for (const l of Object.values(this.lamps).flat()) if (on) l.show(); else l.hide(); }
   /** The gold in the old mark over the front: 0 worn .. 1 as new. */

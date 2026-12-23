@@ -30,7 +30,7 @@ export class Crew {
   private voices: Partial<Record<Who, Voice>> = {};
   constructor(readonly ctx: SceneCtx) {
     const me = gift(); this.env = envelope(me.name, { override: me.kana }); this.goods = marketSet(this.env.name, 'full');
-    this.g = stage(ctx, { card: 'later', fox: 'later', sheets: 16, signs: 60, warm: '光火人水木山口休仙兄川月開閉' });
+    this.g = stage(ctx, { card: 'later', fox: 'later', sheets: 16, signs: 60, warm: '光火人水木山口休仙兄川月開閉ワン' });
   }
   get her(): Courier { return this.ctx.player as Courier; }
   is(k: string): boolean { return this.g.is(k); }
@@ -68,7 +68,8 @@ export class Crew {
   lamp(ch: number, on: boolean, at?: V3): void { const r = this.ctx.reveal; if (!on) r.set(ch, 0); else if (at) void r.flood(ch, at, { seconds: 1.2, reach: 26 }); else r.set(ch, 1); }
   flood(ch: number, at: V3, seconds = 2.4, reach = 8): Promise<void> { return this.ctx.reveal.flood(ch, at, { seconds, reach }); }
   give(word: string, at: V3, o: { seconds?: number; reach?: number } = {}): Promise<void> { return this.ctx.name(word, at, o); }
-  confirm(w: string, where = 'car'): void { this.g.confirm(w, where, { quiet: true }); }
+  /** The thing itself has answered: a different situation from the writing on it and from her voice. */
+  confirm(w: string, where = `works.${w}`): void { this.g.confirm(w, where, { quiet: true }); }
   print(id: string, caption: string): void { game.keep(id, caption); }
 
   // ───────────────────────────────────────── travelling

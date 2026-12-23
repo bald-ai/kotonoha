@@ -46,7 +46,7 @@ export class Cabin {
 
   build(): void {
     const { m } = this, { ctx } = m, car = m.car, prop = (fn: (g: Geo) => void, word: number = C.chika): Mesh => { const g = new Geo(120); g.paint({ word }); fn(g); return ctx.prop(g, { shadow: false }); };
-    this.ride.build(); this.ride.bumped = (n) => { if (m.is('out')) return; if (n === 1) m.mark('u', 1); m.chika.hop(0.07); m.her.hop(0.05); if (n === 1) void m.chika.play('surprise'); };
+    this.ride.build(); this.ride.bumped = (n) => { if (m.is('out')) return; if (n === 1) { m.mark('u', 1); void ctx.wait(0.5).then(() => { if (this.need === 'stop') void this.wants('stop'); }); } m.chika.hop(0.07); m.her.hop(0.05); if (n === 1) void m.chika.play('surprise'); };
     this.cap = prop((g) => { snowCap(g, 0.27, 0.17).paint({ word: C.chika }); }); this.pine = prop((g) => { for (let i = 0; i < 4; i++) g.cone(0.34 - i * 0.07, 0.36, { sides: 10, color: Q.pine, kind: 'foliage' }).move(0, 0.12 + i * 0.2, 0); g.cyl(0.04, 0.05, 0.16, { sides: 6, color: Q.bark, kind: 'wood' }); }, C.ground); this.pine.visible = false;
     this.beard = prop((g) => { g.sheet(8, 5, (u, v) => { const w = 0.115 * (1 - v * 0.8); return [(u - 0.5) * 2 * w + Math.sin(v * 5) * 0.012, 0.80 - v * 0.46, 0.215 - v * 0.03 - Math.abs(u - 0.5) * 0.12]; }, { color: '#fbfbf6', kind: 'paper', double: true }); }, 63); this.beard.visible = false;
     this.lump = prop((g) => { g.ico(0.42, 2, { color: SNOW, kind: 'snow' }).noise(0.14, 2).scale(1.15, 0.62, 0.95); }, C.ground); this.lump.visible = false;
@@ -233,15 +233,18 @@ export class Cabin {
     void this.foxTo(car.to3([-1.05, FLOORY, 0.50])); await ctx.wait(0.5); await c.turnTo([f.at.x, f.at.z]); void c.play('point'); audio.cue('tegami'); await m.say('chika', 'ch.fox', { hold: 0.7 }); void f.do('nod'); void ctx.wait(0.5).then(() => m.print('a3s1.chika', str('pic.chika.a'))); void c.play('yoshi'); await m.say('chika', 'ch.tegami', { hold: 0.6 });
     await c.turnTo(her); void c.play('point'); await m.say('chika', { text: 'アナタ…' }.text, { romaji: 'anata…', hold: 0.8 }); await c.play('huh');
     const p = her.pos, q = car.to3([1.0, FLOORY, 0.42]), sx = Math.sign(c.pos.x - p.x) || 1; await c.walkTo([p.x + sx * 0.52, p.y, p.z + 0.02], { near: 0.05 }); void c.play('reach'); audio.sfx('stamp', { gain: 0.5 }); her.scarf.mood = 'up'; await ctx.wait(0.85); her.scarf.mood = 'free'; her.badge = true; m.mark('badge');
-    await c.walkTo(q); await c.turnTo(her); void c.play('yoshi'); await m.say('chika', 'ch.you', { hold: 0.8 }); void m.g.tell('s31.badge');
+    await c.walkTo(q); await c.turnTo(her); void c.play('yoshi'); await m.say('chika', 'ch.you', { hold: 0.8 }); this.greeted(); void m.g.tell('s31.badge');
     // and to work. In the middle of the paper, as always. Nothing. While she shakes the board, somebody walks over the ledge
     await c.walkTo(car.to3([car.x.door + 0.35, FLOORY, -0.36])); await c.turnTo(car.to3([-2.4, 0, 0.1]) as never); void c.play('point'); await m.say('chika', 'ドア！', { hold: 0.5 }); await c.turnTo(Math.PI);
     void this.pawOnBell(); for (let i = 0; i < 3; i++) { void c.play('reach'); audio.sfx('switch', { pitch: -6, gain: 0.5 }); void ctx.tween(0.3, (k) => car.press('door', Math.sin(k * Math.PI))); await ctx.wait(0.55); }
     await ctx.until(() => m.is('bell')); await ctx.wait(1.5);
   }
+  /** Said twice, and pointed at: these three she knows from the river, only the letters were round there. */
+  private greeted(): void { if (this.met) return; this.met = true; for (const w of ['テガミ', 'アナタ', 'ヨシ']) this.m.confirm(w, 'round'); }
+  private met = false;
   /** Whatever was skipped: how things are after the round. */
   private settleRound(): void {
-    const { m } = this, { chika: c, car, her } = m, f = m.g.fox; c.stop(); c.settle('stand'); c.flame = 1; this.cap.visible = false; this.veil.visible = false; this.veilU.uK.value = 0; this.board.gild(1); her.badge = true; her.scarf.mood = 'free'; m.mark('badge'); m.ctx.reveal.set(C.desk, 1); m.lamp(C.litChika, true);
+    const { m } = this, { chika: c, car, her } = m, f = m.g.fox; c.stop(); c.settle('stand'); c.flame = 1; this.cap.visible = false; this.veil.visible = false; this.veilU.uK.value = 0; this.board.gild(1); her.badge = true; her.scarf.mood = 'free'; m.mark('badge'); m.ctx.reveal.set(C.desk, 1); m.lamp(C.litChika, true); this.greeted(); this.board.seen();
     for (const l of Object.values(this.board.lamps).flat()) if (l.lit < 0.5) { l.lit = 0.7; l.touch(); }
     if (!m.is('bell')) { m.mark('bell'); m.confirm('ベル'); void m.give('ベル', car.to3([car.x.bell, 1.5, -0.9]), { seconds: 1.4, reach: 4 }); }
     f.body.nav = m.ctx.nav; f.show(car.to3([-1.05, FLOORY, 0.50])); f.follow(); void c.walkTo(car.to3([CHIKA[0], FLOORY, 0.12])).then(() => c.turnTo(-0.7)).then(() => { this.calling = CALL - 1.2; }); if (m.ctx.cam.shot !== m.ctx.cam.shots.cabin && !m.is('go')) void m.ctx.cam.play('cabin', 1.2);
@@ -251,7 +254,7 @@ export class Cabin {
   private async pawOnBell(): Promise<void> {
     const { m } = this, { ctx, car } = m, f = m.g.fox, y = CAR.board.ledge; f.body.nav = null;
     for (const p of [[1.25, CAR.bench[1] + 0.5, -0.70], [1.42, y, -0.86], [car.x.start, y, -0.86], [car.x.bell + 0.20, y, -0.84]] as V3[]) { audio.sfx('foxhop', { gain: 0.4 }); await f.sit(car.to3(p), { speed: 2.4, pose: 'stand' }); if (m.is('bell')) return; }
-    void f.do('push'); await ctx.wait(0.35); this.board.move('bell'); m.mark('bell'); void m.spell(this.board.lamps.bell); void m.say('chika', 'ベル！', { act: 'surprise' }); m.confirm('ベル'); void m.give('ベル', car.to3([car.x.bell, 1.5, -0.9]), { seconds: 1.4, reach: 4 }); f.settle('innocent'); void m.g.tell('acc.3');
+    void f.do('push'); await ctx.wait(0.35); this.board.move('bell'); m.mark('bell'); m.g.saw('ベル', 'panel.bell'); void m.spell(this.board.lamps.bell); void m.say('chika', 'ベル！', { act: 'surprise' }); m.confirm('ベル'); void m.give('ベル', car.to3([car.x.bell, 1.5, -0.9]), { seconds: 1.4, reach: 4 }); f.settle('innocent'); void m.g.tell('acc.3');
   }
 
   // ───────────────────────────────────────── the night, the wow
@@ -320,7 +323,7 @@ export class Cabin {
     if (!m.is('yama')) {
       await by(0.62); m.mark('u', 0.64); if (free()) void ctx.cam.play('yama', 2.6); await ctx.wait(1.6); await m.call([P.mount[0], 14, P.mount[2]], 'ヤマ…', { quick: true, hold: 1.4 }); m.confirm('ヤマ', 'ride'); void m.flood(C.sign2, P.sign2, 1, 4); m.mark('yama'); await ctx.wait(1.8);
     }
-    m.mark('u', Math.max(0.7, r.u)); if (free() && this.lamp) await this.along('cabinGo', 2.6); if (this.lamp) void m.g.tell('fox.light');
+    this.board.seenAds(); m.mark('u', Math.max(0.7, r.u)); if (free() && this.lamp) await this.along('cabinGo', 2.6); if (this.lamp) void m.g.tell('fox.light');
   }
 
   private async halt(): Promise<void> {

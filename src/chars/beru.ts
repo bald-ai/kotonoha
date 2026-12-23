@@ -16,7 +16,7 @@ const BERU: Build = {
   h: 1.55, hips: [0, 0.17, 0], chest: [0, 0.52, 0], head: [0, 0.985, 0], eye: [0.070, 1.225, 0.18], mouth: [0, 1.118, 0.18], hat: [0, 1.385, 0], arm: [[0.205, 0.880, 0.015], 0.225, 0.225],
   leg: [[0.115, 0.17, 0.03], [0.115, 0.03, 0.05]], lap: [0, 0.62, 0.36], hang: 0.30, extra: [['head', [0, 1.40, 0]], ['chest', [0, 0.70, 0.27]], ['handR', [-0.205, 0.40, 0.05]]], walk: 'shuffle',
 };
-export type BeruAct = 'feed' | 'tock' | 'proudly' | 'iced';
+export type BeruAct = 'feed' | 'tock' | 'proudly' | 'iced' | 'tally';
 
 function model(rig: Rig<FJ>, w?: number): Geo {
   const g = new Geo(61), j = rig.id, NAVY = P.azurite, DARK = P.indigo, GOLD = P.goldLeaf;
@@ -103,6 +103,8 @@ const ACTS: Clips<never, BeruAct> = {
   tock: { d: 2.0, begin: (p: B) => { p.hammer = true; }, f: (p: B, t) => { const k = hold(t, 0.05, 0.35, 1.45, 1.9), n = Math.max(0, wave(t - 0.25, 3.33)) * hold(t, 0.4, 0.5, 1.2, 1.3), h = p.m.h; p.hang(); p.reach(-1, -0.20, 0.86 - 0.20 * n, 0.32 + 0.06 * n, k); p.g.x3.rx = (-0.6 + 0.75 * n) * k; p.g.chest.rx = 0.08 * k + 0.05 * n; p.g.head.rx = 0.18 * k; p.g.head.rz = 0.10 * k; p.lids(0.8); p.lips(1.1); void h; }, k: 1.8, eyes: false },
   // frozen in the middle of a salute, a counter in the other hand. Only the teeth move
   iced: { d: 0, f: (p: B, t) => { const e = p.m.eye, h = p.m.h, s = wave(t, 9.5) * hold(t % 3.1, 0.4, 0.55, 1.5, 1.7); p.hang(); p.reach(-1, e[0] * -1 - h * 0.06, e[1] + h * 0.09, e[2] + h * 0.02); p.reach(1, 0.16, 0.72, 0.30); p.g.head.rz = s * 0.02; p.g.head.rx = -0.03; p.lids(0.7); p.lips(0.8, 0.25 + 0.2 * Math.abs(s)); }, eyes: false },
+  // his counter in both hands: looks at it, at somebody on his right, at it, at somebody … and presses (at 2.95 s)
+  tally: { d: 3.9, f: (p: B, t) => { const h = p.m.h, k = hold(t, 0.05, 0.42, 3.35, 3.85), down = hold(t, 0.35, 0.55, 1.10, 1.28) + hold(t, 2.00, 2.16, 2.50, 2.66), push = bump(t, 2.86, 3.14); p.hang(); p.reach(1, 0.13, h * 0.55 - 0.04 * push, 0.38, k); p.reach(-1, 0.0, h * 0.57 + 0.08 - 0.08 * push, 0.40, k); p.g.head.rx = 0.26 * down - 0.04; p.g.head.ry = -0.62 * k * (1 - down); p.g.chest.rx = 0.05 * push; p.lids(0.85 + 0.3 * push); p.lips(0.9 + 0.3 * push); }, eyes: false },
   // the bill, held up for everybody to see
   proudly: { d: 0, f: (p: B, t) => { const h = p.m.h; p.breathe(wave(t, 0.25)); p.both(0, h * 0.66, 0.42, 0.34); p.g.chest.rx = -0.06; p.g.head.rx = -0.10; p.g.head.ry = 0.28 * hold(t % 5, 1.2, 1.6, 3.2, 3.6); p.lids(0.72); p.lips(0.9); }, eyes: false },
 };
