@@ -101,6 +101,7 @@ export const PIGMENT = /* glsl */ `
 uniform sampler2D uNoise;    // r soft noise, g marbled noise, b cell distance, a cell id
 uniform sampler2D uPaperT;   // r grain, g fibres, b mottling, a bristle streaks along x
 uniform vec4 uNight;         // x = night 0..1, y = snow cover, z = halo strength, w = lantern count
+uniform vec4 uDay2;         // x = strength of cast shadows, y = night on the right half of the world only
 uniform vec3 uAmb; uniform vec3 uKey;         // night light: from the sky, from the moon
 uniform vec4 uLan[16];       // lanterns: xyz, strength
 uniform vec4 uFog;           // mist colour (named world), a = strength at full distance
@@ -124,7 +125,7 @@ vec3 lanterns(vec3 W, vec3 N) {
   return s * vec3(1.9, 1.02, .36);
 }
 void pigment(vec3 C, float tone, vec3 W, vec3 N, float dep, float fog, float id, float line, float flood, float strength, float lum) {
-  float nt = uNight.x;
+  float nt = mix(uNight.x, smoothstep(-.35, .35, W.x), uDay2.y);
   C = mix(vec3(1.), C, abs(strength));                                            // a faint tint while only some words are found
   if (nt > 0.) {
     vec3 lit = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.);
@@ -165,6 +166,7 @@ void main() {
   vec3 so = (nf.rgb - .5) * vec3(.0022, .0022, 0.);
   float sh = texture(uShadowS, clamp(vS + so, 0., 1.));
   if (abs(vD.x - .5) < .5 && abs(vD.y - .5) < .5 && vD.z < 1.) sh = min(sh, texture(uShadowD, vD));
+  sh = mix(1., sh, uDay2.x);
   float nl = max(dot(N, uSun), 0.);
   float t = 1. - (.62 * nl * sh + .38 * (.5 + .5 * N.y)); t += (nf.r - .5) * .20 + (nz.g - .5) * .12 + (1. - ao) * .34;
 

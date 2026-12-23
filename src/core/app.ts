@@ -212,7 +212,7 @@ export class App {
     const y = m.num('sunYaw') * DEG, p = m.num('sunPitch') * DEG, nt = m.num('night'), n = U.uNight.value;
     sun.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
     U.uSun.value.copy(sun); this.pipe.shadows.aim(sun);
-    n.x = nt; n.y = m.num('snow'); n.z = m.num('glow');
+    n.x = nt; n.y = m.num('snow'); n.z = m.num('glow'); U.uDay2.value.x = m.num('cast'); U.uDay2.value.y = m.num('split');
     m.col('ambient', U.uAmb.value); m.col('key', U.uKey.value); m.col('paper', U.uPaper.value); m.col('ink', U.uInk.value);
     m.col('skyLow', U.uLowC.value); m.col('skyHigh', U.uTop.value);
     m.col('fog', o); U.uFog.value.set(o.x, o.y, o.z, 1);

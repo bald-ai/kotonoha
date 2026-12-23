@@ -19,6 +19,10 @@ export interface MoodSpec {
   mist: number; mistTop: number;
   /** Where the light comes from, degrees. yaw 0 = from the viewer's side (+Z), 90 = from the right (+X). */
   sunYaw: number; sunPitch: number;
+  /** Strength of cast shadows, 0..1. */
+  cast: number;
+  /** 1 = night on the right half of the world (x > 0), day on the left. Uses ambient and key; keep `night` at 0. */
+  split: number;
   /** Night light on the pigment: from the whole sky, and from the moon. Only counts when night > 0. */
   ambient: Col; key: Col;
   /** Sun or moon, left as bare paper in the sky: on 0..1, place in picture heights from the bottom left, radius. */
@@ -48,7 +52,7 @@ type ColKey = Exclude<keyof MoodSpec, NumKey>;
 
 const BASE: MoodSpec = {
   skyLow: '#ffd694', skyHigh: '#3d70b0', fog: '#dbe6e2', fogNear: 14, fogFar: 80, mist: 0, mistTop: 0,
-  sunYaw: -42, sunPitch: 41, ambient: '#21324e', key: '#3d4f69', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, margin: 9,
+  sunYaw: -42, sunPitch: 41, cast: 1, split: 0, ambient: '#21324e', key: '#3d4f69', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, margin: 9,
   night: 0, glow: 0.8, wind: 0.35, windYaw: 80,
   leaf: '#c8452c', leafMix: 0, snow: 0, snowfall: 0, rain: 0, petals: 0, leaves: 0, sparks: 0, paper: '#fbf7ed', ink: '#1b191d',
 };

@@ -38,6 +38,8 @@ export const U = {
   uPaperT: { value: null as Tex },
   uSheet: { value: null as Tex },
   uNight: { value: new Vector4() },
+  /** x = strength of cast shadows, y = the right half of the world (x > 0) is in moonlight while the left has day (scene a1s2, 明) */
+  uDay2: { value: new Vector4(1, 0, 0, 0) },
   uAmb: { value: new Vector3(1, 1, 1) },
   uKey: { value: new Vector3() },
   uLan: { value: new Float32Array(64) },
