@@ -32,7 +32,7 @@ export const PIECES: readonly PieceDef[] = [
   def('fire', '火', 'stone', spot(-0.22, 3.28, -3)), def('sun', '日', 'stone', spot(0.36, 3.42, 2)), def('water', '水', 'stone', spot(0.93, 3.22, -2)),
   def('hi', 'ひ', 'slat', ground(75, 2.98, 8)), def('mi', 'み', 'slat', ground(83, 3.42, 3)), def('hi2', 'ヒ', 'lamp', lampAt(0)), def('mi2', 'ミ', 'lamp', lampAt(1)),
   // his mother's two children
-  def('me', 'め', 'slat', { at: [4.55, land(4.35, 1.9), 1.9], yaw: -0.2, lean: -0.1 }, true), def('me2', 'メ', 'lamp', { at: [-4.15, land(-4.15, -0.35), -0.35], yaw: 0.1 }, true),
+  def('me', 'め', 'slat', { at: [3.30, land(3.30, 2.25), 2.25], yaw: -0.1, lean: -0.1 }, true), def('me2', 'メ', 'lamp', { at: [-4.15, land(-4.15, -0.35), -0.35], yaw: 0.1 }, true),
   // two ends of a bridge
   def('chop', '箸', 'stone', spot(0.10, 3.35, 1), true), def('bridge', '橋', 'stone', spot(1.35, 3.85, 3), true),
   // the word for words
@@ -43,7 +43,7 @@ export const PIECES: readonly PieceDef[] = [
   def('te2', 'テ', 'lamp', lampAt(0), true), def('ga2', 'ガ', 'lamp', lampAt(0), true), def('mi4', 'ミ', 'lamp', lampAt(1), true),
   ...([['dog', '犬', -3.62, 2.75], ['paper', '紙', -3.02, 3.40], ['flower', '花', -2.38, 3.02], ['water2', '水', -1.72, 3.62], ['hand', '手', -1.06, 3.18], ['heart', '心', -0.36, 3.74], ['fire2', '火', 0.34, 3.34]] as const).map(([id, gl, x, z], i) => def(id, gl, 'stone', { at: [x, land(x, z) - 0.02, z], yaw: (i - 3) * -0.03, lean: -0.1 }, true)),
   // whatever else goes into the spring
-  def('toy', '天', 'stone', { at: [-4.15, land(-4.15, 2.25) - 0.02, 2.25], yaw: 0.12, lean: -0.1 }, true), def('toy1', 'て', 'slat', { at: [4.55, land(4.35, 1.9), 1.9], yaw: -0.2, lean: -0.1 }, true), def('toy2', 'テ', 'lamp', { at: [-4.45, land(-4.45, 0.15), 0.15], yaw: 0.1 }, true),
+  def('toy', '天', 'stone', { at: [-4.15, land(-4.15, 2.25) - 0.02, 2.25], yaw: 0.12, lean: -0.1 }, true), def('toy1', 'て', 'slat', { at: [3.30, land(3.30, 2.25), 2.25], yaw: -0.1, lean: -0.1 }, true), def('toy2', 'テ', 'lamp', { at: [-4.45, land(-4.45, 0.15), 0.15], yaw: 0.1 }, true),
 ];
 
 export interface Tin { box: Mesh; lid: Mesh; inside: Mesh; at: V3; yaw: number; /** ink numbers in f.writing.signs; the first is the gap (never filled by itself) */ gap: number; stain: number; open: number }

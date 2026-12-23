@@ -31,6 +31,8 @@ use piece:chop
 use hollow:b
 use plank
 until bridge
+# they try to begin, three times; then the kettle sings
+wait 13
 use kettle
 until tea
 use piece:leaf
