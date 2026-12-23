@@ -60,6 +60,8 @@ const VERBS: Record<Verb, (o: Pose, t: number, it: string) => void> = {
   read: (o, t) => { const u = t % 4.2; o.at(0.45, 1.06, -0.10); o.ht = -0.34 * hold(u, 0.2, 0.6, 1.8, 2.2) + 0.30 * hold(u, 2.2, 2.5, 3.6, 4.0); o.rx = 0.62; o.ry = u > 2.2 ? 1.20 + 0.02 * s(t * 14) : 0.33; o.key = 2.3; },
 };
 
+/** A number on its way to where it should be. (A function of its own: one made anew for every window in every frame is rubbish.) */
+const near = (P: Float32Array, i: number, v: number, k: number): void => { P[i] += (v - P[i]) * k; };
 interface Win { verb: Verb; t: number; it: string; cell: number; /** of the light: now, wanted, seconds to get there */ on: number; want: number; pace: number; named: number; sign: number; show: number; flips: number; next: string | null; loops: number }
 const o = new Pose();
 
@@ -103,14 +105,14 @@ export class Windows {
       const to = w.verb === 'gone' ? 0 : 1; w.show += clamp(to - w.show, -dt * 2.4, dt * 2.4);
       if (w.on < 0.004 && w.named < 0.01 && !this.fresh[i] && P[q] === w.on) { continue; } // asleep: nothing to work out
       o.rest(); if (w.on > 0.004) { const before = w.t - dt; VERBS[w.verb](o, w.t, w.it); const loop = LOOP[w.verb]; if (loop && dt > 0 && Math.floor((before - o.key) / loop) !== Math.floor((w.t - o.key) / loop) && w.t >= o.key) { w.loops++; this.key(i, w.verb, w.it); } } else o.show = 0; if (w.named < 0.5 && (w.on <= 0.004 || w.verb === 'gone')) { o.tx = 0; o.ty = 0.80; o.ts = 1.42; }
-      const k = this.fresh[i] ? 1 : 1 - Math.exp(-dt * 11), e = (n: number, v: number): void => { P[q + n] += (v - P[q + n]) * k; }; this.fresh[i] = 0;
+      const k = this.fresh[i] ? 1 : 1 - Math.exp(-dt * 11); this.fresh[i] = 0;
       const flip = c(w.flips * Math.PI * 2) * 0.5 + 0.5, sx = w.flips < 1 ? Math.max(0.04, abs(c(w.flips * Math.PI))) : 1; void flip;
-      P[q] = w.on * (1 + 0.9 * o.flash); P[q + 1] = w.cell; P[q + 2] = w.named; e(3, o.dim);
-      e(4, o.hx); e(5, o.hy); e(6, o.ht); P[q + 7] = o.gape;
-      e(8, o.cx); e(9, o.cy); e(10, o.px); e(11, o.py);
+      P[q] = w.on * (1 + 0.9 * o.flash); P[q + 1] = w.cell; P[q + 2] = w.named; near(P, q + 3, o.dim, k);
+      near(P, q + 4, o.hx, k); near(P, q + 5, o.hy, k); near(P, q + 6, o.ht, k); P[q + 7] = o.gape;
+      near(P, q + 8, o.cx, k); near(P, q + 9, o.cy, k); near(P, q + 10, o.px, k); near(P, q + 11, o.py, k);
       this.reach(P, q + 12, o.cx - 0.12, o.cy + 0.05, o.lx, o.ly, -1, k); this.reach(P, q + 16, o.cx + 0.12, o.cy + 0.05, o.rx, o.ry, 1, k);
-      if (w.verb === 'throw' || w.verb === 'ride') { P[q + 20] = o.tx; P[q + 21] = o.ty; P[q + 22] = o.tr; e(23, o.ts); } else { e(20, o.tx); e(21, o.ty); e(22, o.tr); e(23, o.ts); }
-      e(24, o.sq); P[q + 24] = P[q + 24]; P[q + 25] = Math.max(o.shut, (w.t + i * 1.7) % 4.1 < 0.13 ? 1 : 0); P[q + 26] = w.show * o.show; P[q + 27] = sx;
+      if (w.verb === 'throw' || w.verb === 'ride') { P[q + 20] = o.tx; P[q + 21] = o.ty; P[q + 22] = o.tr; near(P, q + 23, o.ts, k); } else { near(P, q + 20, o.tx, k); near(P, q + 21, o.ty, k); near(P, q + 22, o.tr, k); near(P, q + 23, o.ts, k); }
+      near(P, q + 24, o.sq, k); P[q + 24] = P[q + 24]; P[q + 25] = Math.max(o.shut, (w.t + i * 1.7) % 4.1 < 0.13 ? 1 : 0); P[q + 26] = w.show * o.show; P[q + 27] = sx;
     }
   }
   /** Elbow between a shoulder and a hand, on the side that looks natural. */

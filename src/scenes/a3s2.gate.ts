@@ -33,14 +33,14 @@ export class Urgent extends LanternOne {
 }
 
 export class Gate {
-  sign!: Sign; hut!: Sign; plate!: Sign; private kame!: Turtle; private grow!: (k: number) => void; private lumps!: Lumps; private tree!: WrittenSign; private pass!: NavPiece; private cork!: NavPiece; private sleeper!: LanternOne; private wall!: NavPiece;
+  sign!: Sign; hut!: Sign; plate!: Sign; kame!: Turtle; private grow!: (k: number) => void; private lumps!: Lumps; private tree!: WrittenSign; private pass!: NavPiece; private cork!: NavPiece; private sleeper!: LanternOne; private wall!: NavPiece;
   private calling = 4; private slow = 0; private where = 0; private sway = 0; private readonly v = new Vector3(); private going = false; private heart = 0;
   constructor(readonly t: Town, readonly s: Signs, readonly st: Street, readonly rest: Rest) {}
   private get man(): Urgent { return this.t.cast.keeper as Urgent; }
   private get ready(): boolean { return this.t.is('upper'); }
   get la(): boolean { return this.s.text(this.sign) === 'スライド'; }
 
-  build(): void {
+  async build(): Promise<void> {
     const { t, s } = this, { ctx, g } = t, L = t.L;
     // ── two signs with a hole in each; their letters are frozen
     this.sign = s.make('スライド', 0.60, C.gate, { at: P.gateSign }, { gaps: [1], fixed: true, hue: '#8fe6da' }); this.hut = s.make('トイレ', 0.44, C.hut, { at: onHut(0, 2.36, 1.02), yaw: HUT_YAW }, { gaps: [1], fixed: true, hue: '#ffe08a' });
@@ -49,12 +49,13 @@ export class Gate {
     this.tree = g.sign({ id: 'plate', text: '木', at: [x + 0.24, y, z + 0.065], size: 0.80, style: 'paint', color: '#f0c65c', notice: 7, touch: false });
     const lamp = t.letters.add('イ', { at: [x - 0.42, y - 0.02, z + 0.11], size: 0.66, word: C.rest, color: '#ffd27a', lit: 0, tag: 'イ' }), nail = Object.assign(new Thing(), { width: 0 }); this.plate = { word: 'イ', size: 0.66 / 0.95, lead: 0, lamps: [lamp as Lamp | null], board: nail, where: 'fixed', home: { at: [x - 0.42, y - 0.02, z + 0.035] }, on: false }; s.list.push(this.plate); s.lay(this.plate, this.plate.home);
     // ── who is there
-    this.kame = ctx.actor(new Turtle(C.camera), [0, -40, 0]); this.kame.visible = false; this.sleeper = t.cast.sleeper; this.man.place(P.keeper, -0.35); this.man.urge = 1; this.grow = fir(ctx); this.lumps = new Lumps(ctx); this.lumps.landed = (a, b, c, n) => { if (n % 2 === 0) fx.puff([a, b + 0.1, c], { quiet: true, size: 0.9 }); if (n % 3 === 0) audio.sfx('chime', { gain: 0.35, pitch: 12 - (n % 12), pan: t.pan(a) }); audio.sfx('pof', { gain: 0.3, pan: t.pan(a), pitch: -(n % 5) }); };
+    this.kame = ctx.actor(new Turtle(C.camera), [0, -40, 0]); this.kame.visible = false; this.sleeper = t.cast.sleeper; this.man.place(P.keeper, -0.35); this.man.urge = 1; await ctx.breathe(); this.grow = fir(ctx); await ctx.breathe(); this.lumps = new Lumps(ctx); this.lumps.landed = (a, b, c, n) => { if (n % 2 === 0) fx.puff([a, b + 0.1, c], { quiet: true, size: 0.9 }); if (n % 3 === 0) audio.sfx('chime', { gain: 0.35, pitch: 12 - (n % 12), pan: t.pan(a) }); audio.sfx('pof', { gain: 0.3, pan: t.pan(a), pitch: -(n % 5) }); };
     // the large one: knee high, 大 on it, empty
     const c = ctx.geo(102), [cx, cy, cz] = P.cup; c.paint({ word: C.hut }); c.group(() => { c.lathe([[0.2, 0], [0.42, 0.02], [0.46, 0.045], [0.24, 0.05]], { sides: 18, color: '#f4eee2' }); c.lathe([[0.17, 0.05], [0.26, 0.12], [0.31, 0.36], [0.315, 0.62], [0.292, 0.62], [0.28, 0.36], [0, 0.16]], { sides: 18, color: '#f7f2e8', line: 'bold' }); c.lathe([[0.312, 0.46], [0.318, 0.46], [0.318, 0.52], [0.313, 0.52]], { sides: 18, color: '#33538a' }); c.tube(curve([[0.30, 0.52, 0], [0.47, 0.49, 0], [0.47, 0.27, 0], [0.285, 0.23, 0]], 9), 0.036, { sides: 7, color: '#f7f2e8' }); }).move(cx, cy, cz); ctx.add(c); g.sign({ id: 'cup', text: '大', at: [cx, cy + 0.30, cz + 0.318], size: 0.30, style: 'ink', color: '#3a2620', notice: 4 });
     // the heart in the door, and light behind it
     const w = L.paper, h: V2[] = Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * TAU; return [0.0079 * 16 * Math.sin(a) ** 3, 0.0079 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))] as const; }).reverse(); w.paint({ kind: 'paper', word: 63, line: 'thin' }); L.mark(w.plate(h, 0.012, { color: '#ffc24a', kind: 'paper' }).rotY(HUT_YAW), G.heart).move(...onHut(0, 1.42, 0.72)); L.glow(onHut(0, 1.42, 0.95), 1.15, '#ffb040', G.heart); ctx.light(onHut(0, 1.4, 1.2), { r: 1.4, color: '#ffc05a', word: C.litHut });
     ctx.light([P.gate[0] - 1.05, UP + 2.55, P.gate[2] - 0.75], { r: 0.8, color: '#ffe2a8', word: C.litGate }); for (const [a, b, c, q] of [[0, 1.8, 1.2, 2.0], [-1.7, 3.9, 0.5, 1.5], [1.5, 5.3, 0.1, 1.3], [-0.5, 7.3, -0.5, 1.1]] as const) ctx.light([P.fir[0] + a, UP + b, P.rest[2] + c], { r: q, color: '#ffbf66', word: C.litFir });
+    await ctx.breathe();
     // ── hands on
     const near = (): boolean => this.ready && !t.busy; for (const sg of s.list) sg.lamps.forEach((l, i) => { if (!l || sg === this.plate) return; ctx.interact({ id: `lamp:${sg.word}:${i}`, at: { pos: l.pos }, lift: 0, r: 0.27, near: 1.7, stand: undefined, sign: sg.word, priority: 0.35, when: () => l.visible && t.is('cup') && this.lies(l) !== null && s.free(this.lies(l)!.s, this.lies(l)!.i) && t.hand?.kind !== 'board' && t.hand?.kind !== 'parcel', use: () => { const q = this.lies(l); return q ? s.take(q.s, q.i) : undefined; } }); });
     ctx.interact({ id: 'lamp:イ', at: { pos: lamp.pos }, lift: 0, r: 0.3, near: 1.7, priority: 0.35, when: () => { const q = this.lies(lamp); return q !== null && q.s !== this.plate && s.free(q.s, q.i) && !(q.s === this.hut && t.is('relief')) && t.hand?.kind !== 'board' && t.hand?.kind !== 'parcel'; }, use: () => { const q = this.lies(lamp); return q ? s.take(q.s, q.i) : undefined; } });
@@ -79,7 +80,10 @@ export class Gate {
     g.hint({ id: 'out', open: () => t.is('out') && !this.going, look: () => ({ at: [P.gate[0], UP + 1, P.gate[2]], thing: 'open gate' }), show: () => { void t.goTo([P.gate[0], P.gate[2] - 2.4]); } });
   }
   /** Where is this lamp now? */
-  private lies(l: Lamp): { s: Sign; i: number } | null { for (const s of this.s.list) { const i = s.lamps.indexOf(l); if (i >= 0) { HERE.s = s; HERE.i = i; return HERE; } } return null; }
+  private lies(l: Lamp): { s: Sign; i: number } | null { // asked by every lamp in every frame: looked up once after each change
+    if (this.seen !== this.s.rev) { this.seen = this.s.rev; this.spot.fill(-1); this.s.list.forEach((s, k) => { s.lamps.forEach((x, i) => { if (x) this.spot[x.index] = k * 16 + i; }); }); } const q = this.spot[l.index]; if (q < 0) return null; HERE.s = this.s.list[q >> 4]; HERE.i = q & 15; return HERE;
+  }
+  private readonly spot = new Int16Array(64).fill(-1); private seen = -1;
   private ra(): Lamp | null { for (const s of this.s.list) for (const l of s.lamps) if (l?.char === 'ラ' && s !== this.sign) return l; return null; }
 
   // ───────────────────────────────────────── the man, his cup, his hut
@@ -198,15 +202,15 @@ export class Gate {
 
   private puff = 1; private stack = 0;
   update(dt: number): void {
-    const { t } = this, m = this.man; this.lumps.update(dt); this.puff -= dt; if (this.puff < 0) { this.puff = 0.85; const [i, x, y] = STACKS[(this.stack = (this.stack + 1) % STACKS.length)], p = SHOPS[i].at; if (this.s.shops[i].open && Math.abs(p[0] - t.her.pos.x) < 14) fx.smoke([p[0] + x + 0.05, p[1] + y, p[2] - 1.35], { size: 0.62, n: 2, quiet: true, color: '#b9c3d8' }); } if (this.plate.lamps[0] && !t.busy) { this.sway += dt; const l = this.plate.lamps[0], a = 0.055 + 0.05 * Math.sin(this.sway * 1.9) * (0.6 + 0.4 * Math.sin(this.sway * 0.53)); l.roll = a + this.jolt; l.touch(); }
+    const { t } = this, m = this.man; this.lumps.update(dt); this.puff -= dt; if (this.puff < 0) { this.puff = 0.85; const [i, x, y] = STACKS[(this.stack = (this.stack + 1) % STACKS.length)], p = SHOPS[i].at; if (this.s.shops[i].open && Math.abs(p[0] - t.her.pos.x) < 14) fx.smoke([p[0] + x + 0.05, p[1] + y, p[2] - 1.35], { size: 0.62, n: 2, quiet: true, color: '#b9c3d8' }); } if (this.plate.lamps[0] && !t.busy && (t.her.pos.x > 1 || this.jolt)) { this.sway += dt; const l = this.plate.lamps[0], a = 0.055 + 0.05 * Math.sin(this.sway * 1.9) * (0.6 + 0.4 * Math.sin(this.sway * 0.53)); l.roll = a + this.jolt; l.touch(); }
     if (this.ready && !t.is('relief') && !t.busy && !t.ctx.app.input.locked) { this.calling -= dt; if (this.calling < 0 && t.her.pos.x > 7.5 && t.her.pos.y > 1.5) { this.calling = 8.5; void t.say('keeper', 'l.toilet', { act: this.calling > 0 ? 'panic' : undefined }); } }
     if (this.kame.visible && !t.busy && !this.kame.walking) { this.slow -= dt; if (this.slow < 0) { this.slow = 11; const k = this.kame, low = k.pos.y < 1, z = k.pos.z > 3.2 ? k.pos.z - 0.6 : k.pos.z + 0.5; if (low && k.pos.x < -6.6) { k.settle('stand'); void k.walkTo([k.pos.x + 1.5, 0, z], { free: true }).then(() => k.settle('sit')); } } }
     void m; void this.where; void this.heart;
   }
   restore(): void {
-    const { t, s } = this, m = this.man; if (t.is('la') || t.is('open')) { const cam = s.list[0], l = cam.lamps[2]; if (l?.char === 'ラ') { cam.lamps[2] = null; this.sign.lamps[1] = l; s.show(this.sign); if (typeof cam.where === 'number') s.obey(cam.where, true); } t.lit(this.sign.lamps, 1); t.ctx.reveal.set(C.gate, 1); }
+    const { t, s } = this, m = this.man; if (t.is('la') || t.is('open')) { const cam = s.list[0], l = cam.lamps[2]; if (l?.char === 'ラ') { cam.lamps[2] = null; this.sign.lamps[1] = l; s.rev++; s.show(this.sign); if (typeof cam.where === 'number') s.obey(cam.where, true); } t.lit(this.sign.lamps, 1); t.ctx.reveal.set(C.gate, 1); }
     if (t.is('kame')) this.out(t.g.num('kame.at'));
-    if (t.is('fir')) this.grown(); if (t.is('relief')) { const l = this.plate.lamps[0]; if (l) { this.plate.lamps[0] = null; this.hut.lamps[1] = l; s.show(this.hut); } t.lit(this.hut.lamps, 1); this.eased(); }
+    if (t.is('fir')) this.grown(); if (t.is('relief')) { const l = this.plate.lamps[0]; if (l) { this.plate.lamps[0] = null; this.hut.lamps[1] = l; s.rev++; s.show(this.hut); } t.lit(this.hut.lamps, 1); this.eased(); }
     if (t.is('open')) this.opened(); else if (t.is('relief') && t.is('la')) void t.ctx.opened.then(() => this.open());
     if (this.ready) t.chika.place(t.is('open') ? [P.gate[0] - 0.6, UP, P.gate[2] + 1.3] : P.chika3, -0.4); void m;
   }

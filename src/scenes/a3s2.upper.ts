@@ -54,7 +54,7 @@ export class Upper {
 
   // ───────────────────────────────────────── a parcel for every door
 
-  private async fly(p: Parcel, to: V3, yaw: number, seconds: number, up: number): Promise<void> { const a = p.pos.clone(), y = p.yaw, r = p.roll; await this.t.ctx.tween(seconds, (k) => { p.pos.set(a.x + (to[0] - a.x) * k, a.y + (to[1] - a.y) * k + Math.sin(k * Math.PI) * up, a.z + (to[2] - a.z) * k); p.yaw = y + (yaw - y) * k; p.roll = r * (1 - k); p.show(); }); }
+  private async fly(p: Parcel, to: V3, yaw: number, seconds: number, up: number): Promise<void> { const a = p.pos.clone(), y = p.yaw, r = p.roll; await this.t.ctx.tween(seconds, (k) => { p.pos.set(a.x + (to[0] - a.x) * k, a.y + (to[1] - a.y) * k + Math.sin(k * Math.PI) * up, a.z + (to[2] - a.z) * k); p.yaw = y + (yaw - y) * k; p.roll = r * (1 - k); p.show(); }); this.t.ctx.app.shadows.dirty = true; }
   private async lift(b: (typeof this.boxes)[number]): Promise<void> {
     const { t } = this; if (t.hand) t.back(); if (typeof b.where === 'number') this.set.take(String(b.where)); b.where = 'air'; audio.sfx('tray', { gain: 0.6 }); void t.her.play('reach'); const h = t.her.pos; await this.fly(b.p, [h.x, h.y + 0.5, h.z + 0.36], 0, 0.36, 0.25);
     b.where = 'hand'; t.carry({ kind: 'parcel', id: b.word, up: 0.46, ahead: 0.42, back: () => this.away(b), follow: (x, y, z, a) => { if (b.where !== 'hand') return; b.p.pos.set(x, y, z); b.p.yaw = a; b.p.roll = 0; b.p.show(); } }); t.g.progress();

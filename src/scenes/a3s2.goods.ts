@@ -13,6 +13,7 @@ import { perStage } from '../kit/shine';
 import { CUT_GLSL, type Sheet } from './a3s2.cuts';
 
 const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(0, 0, 0, 'YXZ'), p = new Vector3(), v = new Vector3(), sv = new Vector3();
+const AT: [number, number, number] = [0, 0, 0], TURN: [number, number, number, number] = [0, 0, 0, 1];
 /** Many copies of one model, each with its own place. */
 class Many {
   readonly mesh: InstancedMesh; n = 0;
@@ -62,7 +63,7 @@ export class Goods {
     const t: Parcel = Object.assign(new Thing(), { word, label, ...o }), i = this.boxes.add(), s = this.print(stamp, false, 63), cs = label ? [...word] : [], S = Math.min(0.165, (o.w * 0.76) / Math.max(3, cs.length)), first = cs.map((c) => this.text.add(c, { position: [0, -50, 0], size: S, style: 'ink', wet: 0 })), size = label ? o.h * 0.38 : o.h * 0.64; this.boxes.word(i, 63);
     t.show = () => {
       const f = o.d / 2 + 0.018; t.on(0, o.h / 2, 0, v); this.boxes.put(i, v.x, v.y, v.z, t.yaw, t.lean, t.roll, o.w * t.grow, o.h * t.grow, o.d * t.grow); t.on(o.w * 0.05, label ? o.h * 0.285 : o.h * 0.41, f, v); this.place(s, v, t, size);
-      e.set(-t.lean, t.yaw, t.roll); const r = q.setFromEuler(e).clone(), rot = [r.x, r.y, r.z, r.w] as const; first.forEach((g, k) => { t.on(o.w * 0.05 + (k - (cs.length - 1) / 2) * S * 1.02, o.h * 0.61, f + 0.004, v); this.text.place(g, [v.x, v.y, v.z], rot, S * t.grow); this.text.setOpacity(g, t.grow > 0.05 ? 1 : 0); });
+      if (!first.length) return; e.set(-t.lean, t.yaw, t.roll); q.setFromEuler(e); TURN[0] = q.x; TURN[1] = q.y; TURN[2] = q.z; TURN[3] = q.w; for (let k = 0; k < first.length; k++) { t.on(o.w * 0.05 + (k - (first.length - 1) / 2) * S * 1.02, o.h * 0.61, f + 0.004, v); AT[0] = v.x; AT[1] = v.y; AT[2] = v.z; this.text.place(first[k], AT, TURN, S * t.grow); this.text.setOpacity(first[k], t.grow > 0.05 ? 1 : 0); }
     }; return t;
   }
 }

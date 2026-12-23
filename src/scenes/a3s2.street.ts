@@ -62,14 +62,14 @@ export function land(x: number, z: number): number {
   const s = P.stairs; if (x < s.x0) return noise2(x * 0.35, z * 0.35, 3) * 0.03; if (x > s.x1) return UP + noise2(x * 0.35, z * 0.35, 5) * 0.03;
   return lerp(0, UP, Math.min(1, Math.max(0, (x - s.x0) / (s.x1 - s.x0))));
 }
-export function ground(ctx: SceneCtx): void {
+export async function ground(ctx: SceneCtx): Promise<void> {
   const g = ctx.geo(3); g.paint({ kind: 'snow', color: SNOW, word: C.ground, line: 'thin' });
   const trod = (x: number, z: number, mid: number): number => Math.exp(-(((z - mid + Math.sin(x * 0.6) * 0.35) / 1.7) ** 2)), tint = (mid: number) => (x: number, z: number): Col => { const k = trod(x, z, mid) * (0.6 + 0.4 * noise2(x * 0.9, z * 1.6, 8)); return [lerp(0.97, 0.80, k), lerp(0.975, 0.84, k), lerp(0.97, 0.90, k)]; };
-  g.terrain(25.4, 9.6, 50, 20, (x, z) => land(Math.min(x - 17.7, -5.001), z + 2.9), { tint: (x, z) => tint(3.0)(x - 17.7, z + 2.9) }).move(-17.7, 0, 2.9);
-  g.terrain(23.6, 8.9, 48, 18, (x, z) => land(Math.max(x + 10.3, -1.49), z + 2.0), { tint: (x, z) => tint(2.3)(x + 10.3, z + 2.0) }).move(10.3, 0, 2.0);
+  g.terrain(25.4, 9.6, 50, 20, (x, z) => land(Math.min(x - 17.7, -5.001), z + 2.9), { tint: (x, z) => tint(3.0)(x - 17.7, z + 2.9) }).move(-17.7, 0, 2.9); await ctx.breathe();
+  g.terrain(23.6, 8.9, 48, 18, (x, z) => land(Math.max(x + 10.3, -1.49), z + 2.0), { tint: (x, z) => tint(2.3)(x + 10.3, z + 2.0) }).move(10.3, 0, 2.0); await ctx.breathe();
   // the yard behind the gate: nobody has walked there for a hundred years
   g.terrain(15, 17, 20, 18, (x, z) => UP + 0.06 + noise2(x * 0.3, z * 0.3, 9) * 0.12 + smoothstep(-2, -8, z) * 0.25).move(16.5, 0, -10.9);
-  ctx.add(g, { material: groundMaterial(ctx) });
+  ctx.add(g, { material: groundMaterial(ctx) }); await ctx.breathe();
 
   const s = ctx.geo(4); s.paint({ word: C.ground });
   // stairs: ten treads, the middle of each trodden dark, snow on both sides
@@ -78,6 +78,7 @@ export function ground(ctx: SceneCtx): void {
     const x = x0 + i * dx, y = (i + 1) * dy; s.box(dx * 1.04, y + 1.2, z1 - z0, { color: Q.stoneDeep, kind: 'stone', bevel: 0.018, line: 'thin' }).move(x + dx / 2, -1.2, (z0 + z1) / 2);
     for (const [a, b] of [[z0 + 0.05, z0 + 1.15 + 0.3 * noise2(i, 1)], [z1 - 1.25 - 0.3 * noise2(i, 4), z1 - 0.04]] as const) snowSlab(s, dx * 1.1, b - a, 0.11, { seed: i, sag: 0.05 }).move(x + dx / 2, y - 0.015, (a + b) / 2);
   }
+  await ctx.breathe();
   // walls that hold the street, with a lip of snow
   const r = rng(5), wall = (ax: number, bx: number, top: number, z: number, down: number): void => {
     // most stones share one outline; one in three keeps its own: a line that gets lost and is found again
@@ -89,7 +90,7 @@ export function ground(ctx: SceneCtx): void {
     snowSlab(s, bx - ax + 0.2, 0.62, 0.24, { seed: Math.round(ax + 40), sag: 0.14, round: 0.08 }).move((ax + bx) / 2, top - 0.05, z + 0.03);
     for (let i = 0; i < (bx - ax) * 0.55; i++) s.cone(r.range(0.025, 0.05), r.range(0.18, 0.62), { sides: 5, color: '#dff1f6', kind: 'glass', line: 'thin' }).rotX(Math.PI).move(r.range(ax, bx), top - 0.02, z + 0.27);
   };
-  wall(x1 - 0.05, 22.1, UP, 6.42, 4.4); wall(-30.4, x0 + 0.1, 0, 7.66, 3.2);
+  wall(x1 - 0.05, 22.1, UP, 6.42, 4.4); await ctx.breathe(); wall(-30.4, x0 + 0.1, 0, 7.66, 3.2); await ctx.breathe();
   s.box(0.4, UP + 0.05, z0 + 2.6, { color: Q.stoneDeep, kind: 'stone', bevel: 0.03 }).move(x1 + 0.12, 0, z0 / 2 - 1.3); snowSlab(s, 0.7, z0 + 2.7, 0.16, { seed: 7 }).move(x1 + 0.12, UP + 0.02, z0 / 2 - 1.3);
   // a parapet of posts and iron along the edge of the upper street
   for (let x = x1 + 0.35; x < 21.6; x += 2.05) { s.box(0.22, 0.62, 0.22, { color: Q.stoneDeep, kind: 'stone', bevel: 0.03, line: 'thin' }).move(x, UP, 6.42); snowCap(s, 0.18, 0.13).move(x, UP + 0.62, 6.42); }
@@ -183,8 +184,8 @@ function stall(g: Geo, s: ShopPlan, cloth: Col, seed: number): void {
 }
 
 export async function shops(ctx: SceneCtx, carts: number): Promise<void> {
-  const a = ctx.geo(11); for (let i = 0; i < 4; i++) { const p = SHOPS[i].at; a.group(() => shop(a, SHOPS[i], LOOKS[i], i + 1)).move(p[0], p[1], p[2]); if (i === 1) await ctx.breathe(); } ctx.add(a, { material: paperHouse(ctx) }); await ctx.breathe();
-  const b = ctx.geo(12); for (let i = 4; i < 8; i++) { const p = SHOPS[i].at; b.group(() => shop(b, SHOPS[i], LOOKS[i], i + 1)).move(p[0], p[1], p[2]); if (i === 5) await ctx.breathe(); }
+  const a = ctx.geo(11); for (let i = 0; i < 4; i++) { const p = SHOPS[i].at; a.group(() => shop(a, SHOPS[i], LOOKS[i], i + 1)).move(p[0], p[1], p[2]); await ctx.breathe(); } ctx.add(a, { material: paperHouse(ctx) }); await ctx.breathe();
+  const b = ctx.geo(12); for (let i = 4; i < 8; i++) { const p = SHOPS[i].at; b.group(() => shop(b, SHOPS[i], LOOKS[i], i + 1)).move(p[0], p[1], p[2]); await ctx.breathe(); }
   for (let i = 8; i < 8 + carts; i++) { const p = SHOPS[i].at; b.group(() => stall(b, SHOPS[i], i % 2 ? Q.pine : Q.bengara, i)).move(p[0], p[1], p[2]); } ctx.add(b, { material: paperHouse(ctx) }); await ctx.breathe();
 }
 
@@ -266,11 +267,12 @@ function farHouse(g: Geo, L: Lights, x: number, y: number, z: number, w: number,
   const n = w > 3.7 ? 3 : 2, warm = (): Col => r.pick(['#ffbe62', '#ffad52', '#ffcf86', '#ff9f63']); for (let i = 0; i < n; i++) { if (r() < 0.16) continue; pane((i - (n - 1) / 2) * (w / n) * 0.86, h - 1.25, 0.62, 0.82, warm()); } if (h > 3.4) for (let i = 0; i < n; i++) if (r() > 0.45) pane((i - (n - 1) / 2) * (w / n) * 0.86, h - 2.75, 0.62, 0.86, warm()); if (gable) pane(0, h + H * 0.18, 0.5, 0.56, warm());
 }
 /** Dark roofs behind and below, and one big yard with something under the snow. */
-export function far(ctx: SceneCtx, L: Lights, group: number): void {
+export async function far(ctx: SceneCtx, L: Lights, group: number): Promise<void> {
   const g = ctx.geo(41), r = rng(77); g.paint({ word: C.ground });
   // three streets of the hill, each higher and further away. The wave of light starts far up at the right and runs down to the left
   for (const [n, x0, x1, y0, y1, z] of [[6, -23.5, 3.5, 3.4, 7.2, -21.5], [7, -26.5, -1.5, 1.7, 4.6, -15.5], [6, -27.5, -6.2, -0.4, 1.7, -10.2], [3, -1.2, 5.6, 4.1, 2.6, -13.6], [3, 2.2, 8.6, 5.6, 2.4, -21]] as const) for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k) + (r() - 0.5) * 0.7, y = lerp(y0, y1, k) + (r() - 0.5) * 0.7; farHouse(g, L, x, y, z + (r() - 0.5) * 1.4, 2.9 + r() * 1.5, 2.7 + r() * 1.7, r() > 0.5, Math.min(0.98, Math.max(0.01, 0.62 - (x + z * 0.35 + 3) / 46)), Math.round(x * 13 + z * 7), group); }
   ctx.add(g, { shadow: false, material: ctx.own(perStage(worldMaterial({ head: '//HILL', uniforms: L.u, frag: `if (vUv.x > 1.5) { float a = uOn[${group}] * smoothstep(-.012, .012, uRun[${group}] - (vUv.x - 2.) + .013) * (.94 + .06 * sin(uTime * 2.3 + W.x * 5.)); C = mix(vec3(.17, .22, .34), shine(C * (.80 + .16 * nf.g), N, W), a); tone = mix(tone, .1, a); fog *= 1. - .85 * a; line *= 1. - .5 * a; }` }), '//HILL', '', 'uniform float uOn[24]; uniform float uRun[24];')) });
+  await ctx.breathe();
   // below us: the next street down the hill. Its roofs frame the picture
   const f = ctx.geo(42); f.paint({ word: C.ground });
   for (const [x, y, z, w, s] of [[-21.5, -2.7, 11.4, 6.2, 1], [-14.4, -3.3, 12.2, 5.4, 2], [-8.2, -2.9, 11.6, 5.0, 3], [-1.9, -2.2, 11.9, 6.0, 4], [5.4, -1.3, 11.2, 5.6, 5], [11.9, -1.8, 11.9, 5.2, 6], [18.4, -1.1, 11.3, 6.4, 7]] as const) {
@@ -278,7 +280,7 @@ export function far(ctx: SceneCtx, L: Lights, group: number): void {
     snowOn(f, (u, v) => { const t = v * 2 - 1; return [x + (u - 0.5) * (w + 0.2), y + H * (1 - Math.abs(t) ** 1.15), z - (D + 0.12) * t]; }, [0, 1, 0], 0.3, { nu: 10, nv: 7, word: C.ground, seed: s });
     if (s % 2) { f.box(0.5, 1.5, 0.5, { color: Q.barkDeep, kind: 'stone', bevel: 0.03 }).move(x + w * 0.22, y + 0.7, z - 0.4); snowCap(f, 0.3, 0.16).move(x + w * 0.22, y + 2.2, z - 0.4); }
   }
-  ctx.add(f, { shadow: false });
+  ctx.add(f, { shadow: false }); await ctx.breathe();
   // in the yard: somebody has sat there for a hundred years. Through the open gate one sees a belly like a boiler; its head stands before the moon
   const k = ctx.geo(43), iron: Col = '#46526c', pale: Col = '#6f7c96', snowy = { color: SNOW, kind: 'snow' as const, line: 'normal' as const }; k.paint({ word: C.ground, kind: 'matte', color: iron, line: 'normal' }); k.group(() => {
     k.lathe([[0, 0.1], [1.35, 0.1], [1.52, 0.5], [1.58, 1.6], [1.46, 2.65], [1.02, 3.02], [0, 3.06]], { sides: 20 }); for (const y of [0.62, 1.72, 2.62]) k.lathe([[1.55, y], [1.63, y], [1.63, y + 0.1], [1.5, y + 0.1]], { sides: 20, color: pale, line: 'thin' });

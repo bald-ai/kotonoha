@@ -38,16 +38,18 @@ export class Lower {
   constructor(readonly t: Town, readonly s: Signs) { const all = saves(), key = 'a3s2/lower'; all[key] ??= newSet(); this.set = new WordSet(LOWER.map((w, i) => ({ id: String(i), is: [w] })), (l) => l, all[key], () => store.touch()); }
   get solved(): boolean { return this.t.is('lower'); }
 
-  build(): void {
+  async build(): Promise<void> {
     const { t, s } = this, { ctx } = t;
     LOWER.forEach((w, i) => { const h = HEAP.find((x) => x.word === i)!; this.signs.push(s.make(w, w.length > 3 ? 0.56 : 0.60, SHOPS[i].word, { at: h.at, yaw: h.yaw, lean: h.lean, roll: h.roll })); });
     this.lever = makeKnife(t, P.switch1, 0.35);
-    const g = new Geo(72); sled(g, { length: 3.3, word: 63, pal: PAL.shops }); this.sled = ctx.prop(g); this.putSled(P.sled1);
+    const g = new Geo(72); sled(g, { length: 3.3, word: 63, pal: PAL.shops }); this.sled = ctx.prop(g, { shadow: 'live' }); this.putSled(P.sled1);
     LOWER.forEach((w, i) => { const p = t.goods.parcel(w, STAMP[i], true, { w: 0.76, h: 0.54, d: 0.54 }); this.labels.push(p); });
+    await ctx.breathe();
     // his cup, and the envelope with nothing on it
     const c = new Geo(73); c.paint({ word: 63 }); c.lathe([[0, 0], [0.12, 0], [0.13, 0.015], [0.06, 0.02], [0.085, 0.05], [0.105, 0.12], [0.11, 0.2], [0.098, 0.2], [0.092, 0.165], [0, 0.165]], { sides: 14, color: '#f7f2e8' }); c.lathe([[0.094, 0.17], [0, 0.171]], { sides: 12, color: '#3a2016' }); c.tube(curve([[0.1, 0.17, 0], [0.16, 0.16, 0], [0.16, 0.08, 0], [0.095, 0.07, 0]], 8), 0.013, { sides: 6, color: '#f7f2e8' }); this.cup = ctx.prop(c, { shadow: false }); this.cup.visible = false;
     const e = new Geo(74); e.paint({ word: 63 }); e.box(0.44, 0.30, 0.022, { color: '#fbf4e4', kind: 'paper', bevel: 0.006, line: 'bold' }).move(0, -0.15, 0); e.plate([[-0.21, 0.145], [0, -0.01], [0.21, 0.145]], 0.006, { color: '#f0e4ca', kind: 'paper', line: 'thin' }).move(0, 0, 0.014); e.cyl(0.024, 0.026, 0.01, { sides: 10, color: Q.bengara }).rotX(Math.PI / 2).move(0, -0.01, 0.018); this.letter = ctx.prop(e, { shadow: false }); this.letter.visible = false;
     void circle; const w = new Geo(75); w.paint({ word: 63, kind: 'metal', color: '#c9d2dc' }); w.box(0.05, 0.46, 0.03, { bevel: 0.01 }).move(0, 0, 0); for (const e of [-1, 1]) w.box(0.05, 0.13, 0.035, { bevel: 0.01 }).rotZ(-e * 0.35).move(e * 0.055, 0.42, 0); this.tool = ctx.prop(w, { shadow: false }); this.tool.visible = false;
+    await ctx.breathe();
     // three sizes on Moka's window sill, each with a gold sign under it
     const k = ctx.geo(76), m = SHOPS[2], sx = m.at[0] + m.win.x, sy = m.win.y, sz = m.at[2] + 0.19; k.paint({ word: C.coffee }); for (const [i, x, h] of [[0, -0.70, 0.30], [1, 0.0, 0.22], [2, 0.62, 0.15]] as const) {
       const r = h * 0.46; k.group(() => { k.lathe([[0, 0], [r * 0.62, 0], [r * 0.98, h * 0.42], [r, h], [r * 0.90, h], [r * 0.86, h * 0.45], [0, h * 0.2]], { sides: 14, color: '#fbf6ea', kind: 'paper', line: 'bold' }); k.lathe([[r * 1.005, h * 0.62], [r * 1.02, h * 0.62], [r * 1.02, h * 0.76], [r * 1.005, h * 0.76]], { sides: 14, color: Q.pine }); k.tube(curve([[r * 0.95, h * 0.82, 0], [r * 1.6, h * 0.76, 0], [r * 1.6, h * 0.34, 0], [r * 0.9, h * 0.28, 0]], 7), h * 0.055, { sides: 5, color: '#fbf6ea', kind: 'paper' }); }).move(sx + x, sy + 0.02, sz);
@@ -79,7 +81,7 @@ export class Lower {
   async haul(): Promise<void> {
     const { t } = this, { ctx } = t, c = t.chika, way: V3[] = [[-13.6, 0, 3.4], [-6.4, 0, 3.4], [-4.9, 0, 3.4], [-1.4, P.sled2[1], 3.4], [3.0, P.sled2[1], 3.9], [P.sled2[0] + 2.35, P.sled2[1], P.sled2[2]]];
     await this.wrench(); const pos = this.sled.position, off = ctx.onUpdate(() => { const p = c.pos, dx = p.x - pos.x, dz = p.z - pos.z, d = Math.sqrt(dx * dx + dz * dz), L = 2.35; if (d <= L) return; const k = (d - L) / d, x = pos.x + dx * k, z = pos.z + dz * k, a = this.high(x - 1.4), b = this.high(x + 1.4); this.putSled([x, (a + b) / 2, z], Math.atan2(b - a, 2.8)); });
-    c.settle('aim'); audio.sfx('sweep', { gain: 0.4 }); for (const p of way) { await c.walkTo(p, { speed: 2.7 }); } off(); c.settle('stand'); t.mark('sled'); await ctx.tween(0.4, (k) => { this.putSled([lerp(pos.x, P.sled2[0], k), P.sled2[1], lerp(pos.z, P.sled2[2], k)]); }); audio.sfx('thud', { gain: 0.3 }); void c.play('sigh'); this.done();
+    c.settle('aim'); audio.sfx('sweep', { gain: 0.4 }); for (const p of way) { await c.walkTo(p, { speed: 2.7 }); } off(); c.settle('stand'); t.mark('sled'); await ctx.tween(0.4, (k) => { this.putSled([lerp(pos.x, P.sled2[0], k), P.sled2[1], lerp(pos.z, P.sled2[2], k)]); }); audio.sfx('thud', { gain: 0.3 }); ctx.app.shadows.dirty = true; void c.play('sigh'); this.done();
   }
   private high(x: number): number { const s = P.stairs; return lerp(0, P.sled2[1], Math.min(1, Math.max(0, (x - s.x0) / (s.x1 - s.x0)))); }
 
@@ -203,7 +205,7 @@ export class Lower {
   async arrive(): Promise<void> {
     const { t } = this, { ctx } = t, c = t.chika; if (t.is('arrived')) return; const at = P.chika1, unlock = ctx.app.input.lock('arrive'); c.place([-19.2, 0, 5.9], Math.PI / 2); c.settle('aim'); this.putSled([-21.5, 0, 5.8]);
     try {
-      void ctx.wait(0.4).then(() => t.g.tell('s32.arrive')); const pull = c.walkTo([at[0] + 0.25, 0, at[2] + 0.2], { speed: 1.75 }), off = ctx.onUpdate(() => { this.putSled([Math.min(P.sled1[0], c.pos.x - 2.35), 0, lerp(5.8, P.sled1[2], Math.min(1, Math.max(0, (c.pos.x + 19) / 4)))]); }); void ctx.wait(1.9).then(() => ctx.cam.play('lower', 3.0)); await pull; off(); this.putSled(P.sled1); c.settle('stand'); audio.sfx('thud', { gain: 0.3 });
+      void ctx.wait(0.4).then(() => t.g.tell('s32.arrive')); const pull = c.walkTo([at[0] + 0.25, 0, at[2] + 0.2], { speed: 1.75 }), off = ctx.onUpdate(() => { this.putSled([Math.min(P.sled1[0], c.pos.x - 2.35), 0, lerp(5.8, P.sled1[2], Math.min(1, Math.max(0, (c.pos.x + 19) / 4)))]); }); void ctx.wait(1.9).then(() => ctx.cam.play('lower', 3.0)); await pull; off(); this.putSled(P.sled1); ctx.app.shadows.dirty = true; c.settle('stand'); audio.sfx('thud', { gain: 0.3 });
       await c.turnTo([P.sled1[0], P.sled1[2]] as never); void c.play('reach'); await ctx.wait(0.35); const p = this.labels[1]; await ctx.tween(0.3, (k) => { p.grow = 1 + 0.12 * Math.sin(k * Math.PI); p.show(); }); await t.say('chika', 'ピアノ…', { romaji: 'piano…', hold: 0.5, words: [] }); t.g.saw('ピアノ', 'label.1');
       await c.turnTo([-13.6, -0.5] as never); void c.play('point'); await ctx.wait(0.7); await ctx.tween(0.3, (k) => { c.blank = k; }); void c.play('huh'); await ctx.wait(1.4); c.settle('droop'); void ctx.tween(0.5, (k) => { c.blank = 1 - k; }); await ctx.wait(0.8);
     } finally { unlock(); }

@@ -46,6 +46,7 @@ export class Signs {
   /** The turtle has gone for a walk: カメ finds an empty window. */ strolled = false;
   /** Somebody waits for a change of this sign (gate, hut, plate). */ readonly watch = new Map<Sign, () => void | Promise<void>>();
   /** A shop has changed what it does. */ changed: (i: number, text: string) => void = () => { /* set by the scene */ };
+  /** Goes up whenever a lamp has changed its socket. */ rev = 0;
   private flick = 0; private wobble = 0;
   constructor(readonly t: Town, readonly own: readonly { own: string; it: string }[]) { this.shops = own.map((o) => ({ ...o, verb: verbOf(o.own), open: false, next: 0, mood: 'nap', quiet: 0 })); }
 
@@ -58,7 +59,7 @@ export class Signs {
   make(word: string, size: number, word63: number, home: Place, k: { mark?: string; gaps?: readonly number[]; fixed?: boolean; hue?: string } = {}): Sign {
     const { t } = this, cs = [...word], board = t.goods.board(cs.length, size, word63, k.mark), n = this.list.length;
     const s: Sign = { word, size, lead: k.mark ? size * 0.92 : 0, board, where: k.fixed ? 'fixed' : 'home', home, on: false, lamps: cs.map((c, i) => (k.gaps?.includes(i) ? null : t.letters.add(c, { at: home.at, size: size * 0.95, word: word63, color: k.hue ?? HUES[n % HUES.length], lit: 0, tag: word }))) };
-    this.list.push(s); this.lay(s, home); return s;
+    this.list.push(s); this.rev++; this.lay(s, home); return s;
   }
   /** Middle of a socket in the world. */
   socket(s: Sign, i: number, out: Vector3): Vector3 { return s.board.on(s.lead / 2 + (i - (s.lamps.length - 1) / 2) * s.size * 1.04, 0, 0.075, out); }
@@ -68,7 +69,7 @@ export class Signs {
   /** Flies in an arc; ends exactly there. */
   async move(s: Sign, to: Place, seconds = 0.7, up = 0.8, spin = 0.2): Promise<void> {
     const b = s.board, a = b.pos.clone(), y = b.yaw, l = b.lean, r = b.roll, y1 = to.yaw ?? 0, l1 = to.lean ?? 0, r1 = to.roll ?? 0;
-    await this.t.ctx.tween(seconds, (k) => { b.pos.set(a.x + (to.at[0] - a.x) * k, a.y + (to.at[1] - a.y) * k + Math.sin(k * Math.PI) * up, a.z + (to.at[2] - a.z) * k); b.yaw = y + (y1 - y) * k + Math.sin(k * Math.PI) * spin; b.lean = l + (l1 - l) * k; b.roll = r + (r1 - r) * k; this.show(s); });
+    await this.t.ctx.tween(seconds, (k) => { b.pos.set(a.x + (to.at[0] - a.x) * k, a.y + (to.at[1] - a.y) * k + Math.sin(k * Math.PI) * up, a.z + (to.at[2] - a.z) * k); b.yaw = y + (y1 - y) * k + Math.sin(k * Math.PI) * spin; b.lean = l + (l1 - l) * k; b.roll = r + (r1 - r) * k; this.show(s); }); this.t.ctx.app.shadows.dirty = true; // its shadow comes along when it hangs still
   }
   /** Over her head. */
   carry(s: Sign, back: () => void): void { s.where = 'hand'; this.t.carry({ kind: 'board', id: s.word, up: 1.66, ahead: 0.02, back, follow: (x, y, z) => { if (s.where !== 'hand') return; s.board.pos.set(x, y, z); s.board.yaw = s.board.lean = s.board.roll = 0; this.show(s); } }); }
@@ -113,7 +114,7 @@ export class Signs {
   stand(s: Sign): V2 { const p = s.board.pos; return p.y > UP + 0.6 && s.where !== 'fixed' ? [p.x, p.z + 1.25] : [p.x, p.z + 1.5]; }
   async take(s: Sign, i: number): Promise<void> {
     const { t } = this, l = s.lamps[i]; if (!l || !this.free(s, i)) return; if (t.hand) t.back(); const { her } = t;
-    s.lamps[i] = null; if (!this.away) this.away = { lamp: l, from: this.homeOf(l) ?? s, i: this.homeOf(l) ? this.slotOf(l) : i }; void her.play('grab'); audio.sfx('screw', { pan: t.pan(l.pos.x) }); audio.beat(l.char, 0.7); l.roll = 0; t.busy = true; const j = this.after(s);
+    s.lamps[i] = null; this.rev++; if (!this.away) this.away = { lamp: l, from: this.homeOf(l) ?? s, i: this.homeOf(l) ? this.slotOf(l) : i }; void her.play('grab'); audio.sfx('screw', { pan: t.pan(l.pos.x) }); audio.beat(l.char, 0.7); l.roll = 0; t.busy = true; const j = this.after(s);
     try { await t.ctx.wait(0.22); void t.glow(l, 0.55, 0.3); await l.fly({ at: [her.pos.x, her.pos.y + 0.72, her.pos.z + 0.34], yaw: 0, lean: 0, size: 0.42 }, 0.6, 0.5); } finally { t.busy = false; }
     t.carry({ kind: 'lamp', id: l.char, up: 0.72, ahead: 0.36, back: () => { void this.home(l); }, follow: (x, y, z) => { l.pos.set(x, y, z); l.yaw = 0; l.size = 0.42; l.touch(); } }); t.g.saw(l.char, 'lamp'); await j; t.g.progress();
   }
@@ -124,14 +125,14 @@ export class Signs {
   private slotOf(l: Lamp): number { return this.born.get(l)?.i ?? 0; }
   /** The lamp in her hand goes into this socket. What was there flies home. */
   async put(s: Sign, i: number): Promise<void> {
-    const { t } = this, a = this.away; if (!a || t.hand?.kind !== 'lamp') return; const l = a.lamp, old = s.lamps[i]; t.drop(); this.away = null; if (old) { s.lamps[i] = null; void this.home(old); }
-    t.busy = true; try { void t.her.play('hang'); this.socket(s, i, v); await l.fly({ at: [v.x, v.y, v.z], yaw: s.board.yaw, lean: s.board.lean, size: s.size * 0.95 }, 0.6, 0.4); s.lamps[i] = l; this.show(s); audio.sfx('screw', { pan: t.pan(v.x) }); audio.beat(l.char, 0.7); await t.ctx.wait(0.2); } finally { t.busy = false; }
+    const { t } = this, a = this.away; if (!a || t.hand?.kind !== 'lamp') return; const l = a.lamp, old = s.lamps[i]; t.drop(); this.away = null; this.rev++; if (old) { s.lamps[i] = null; void this.home(old); }
+    t.busy = true; try { void t.her.play('hang'); this.socket(s, i, v); await l.fly({ at: [v.x, v.y, v.z], yaw: s.board.yaw, lean: s.board.lean, size: s.size * 0.95 }, 0.6, 0.4); s.lamps[i] = l; this.rev++; this.show(s); audio.sfx('screw', { pan: t.pan(v.x) }); audio.beat(l.char, 0.7); await t.ctx.wait(0.2); } finally { t.busy = false; }
     await this.after(s); t.g.progress();
   }
   /** Back to the sign it was made for. */
   async home(l: Lamp): Promise<void> {
-    const { t } = this, b = this.born.get(l); if (!b) return; if (this.away?.lamp === l) this.away = null; const wild = b.s.lamps[b.i]; if (wild && wild !== l) { b.s.lamps[b.i] = null; void this.home(wild); }
-    this.socket(b.s, b.i, v); await l.fly({ at: [v.x, v.y, v.z], yaw: b.s.board.yaw, lean: b.s.board.lean, size: b.s.size * 0.95 }, 0.8, 1.0); b.s.lamps[b.i] = l; this.show(b.s); audio.sfx('screw', { gain: 0.6, pan: t.pan(v.x) }); await this.after(b.s);
+    const { t } = this, b = this.born.get(l); if (!b) return; if (this.away?.lamp === l) this.away = null; const wild = b.s.lamps[b.i]; this.rev++; if (wild && wild !== l) { b.s.lamps[b.i] = null; void this.home(wild); }
+    this.socket(b.s, b.i, v); await l.fly({ at: [v.x, v.y, v.z], yaw: b.s.board.yaw, lean: b.s.board.lean, size: b.s.size * 0.95 }, 0.8, 1.0); b.s.lamps[b.i] = l; this.rev++; this.show(b.s); audio.sfx('screw', { gain: 0.6, pan: t.pan(v.x) }); await this.after(b.s);
   }
   /** A sign says something else now. */
   private async after(s: Sign): Promise<void> { const f = this.watch.get(s); if (f) { await f(); return; } if (typeof s.where === 'number') { const x = this.text(s); if (x.length > 1) this.t.g.saw(x, `over.${s.where}`); this.obey(s.where); } }

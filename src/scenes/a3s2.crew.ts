@@ -6,14 +6,13 @@ import { audio } from '../audio/index.ts';
 import type { Courier } from '../chars';
 import { LanternOne, LOOKS, type LanternAct, type LanternLook } from '../chars/lantern';
 import { Vector3 } from 'three';
-import { spotOf, type Spot } from '../core/actor';
+import { spotOf, type Actor, type Spot } from '../core/actor';
 import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import { stage, type Stage, type Voice } from '../game';
 import type { Lamp, LampLetters, Lights } from '../game/lamps';
 import type { V2, V3 } from '../kit/geo';
-import { envelope, marketSet, toRomaji, type Envelope, type MarketSet } from '../lang';
-import { gift } from '../ui/gift';
+import { toRomaji, type Envelope, type MarketSet } from '../lang';
 import type { Goods } from './a3s2.goods';
 import { C } from './a3s2.plan';
 import type { Windows } from './a3s2.windows';
@@ -34,21 +33,25 @@ const PITCH: Record<Who, number> = { chika: 4, moka: -7, keeper: -2, photo: 1, p
 export interface Held { kind: 'board' | 'parcel' | 'lamp'; id: string; /** metres above her feet, metres ahead */ up: number; ahead: number; follow(x: number, y: number, z: number, yaw: number): void; /** it goes back where it came from */ back(): void }
 
 export class Town {
-  readonly g: Stage; readonly env: Envelope; readonly goodsOf: MarketSet;
+  readonly g: Stage;
   L!: Lights; letters!: LampLetters; goods!: Goods; windows!: Windows;
   readonly cast = {} as Record<Who, LanternOne>;
   /** A show is on: nobody hangs or takes anything now. */ busy = false;
   hand: Held | null = null;
   private readonly voices: Partial<Record<Who, Voice>> = {};
-  constructor(readonly ctx: SceneCtx) {
-    const me = gift(); this.env = envelope(me.name, { override: me.kana }); this.goodsOf = marketSet(this.env.name, 'full');
+  constructor(readonly ctx: SceneCtx, readonly env: Envelope, readonly goodsOf: MarketSet) {
     this.g = stage(ctx, { card: 'later', sheets: 14, signs: 40, ground: 'snow', warm: '休木人大中小夜' });
   }
-  people(): void {
+  async people(): Promise<void> {
     const { ctx } = this, add = (id: Who, look: LanternLook): void => { const a = new LanternOne(look, id); ctx.actor(a, [0, -40, 0]); this.cast[id] = a; };
-    add('chika', LOOKS.chika); add('moka', { ...LOOKS.moka, word: C.coffee }); for (const id of Object.keys(OWN) as (keyof typeof OWN)[]) add(id, OWN[id]);
+    add('chika', LOOKS.chika); add('moka', { ...LOOKS.moka, word: C.coffee }); for (const id of Object.keys(OWN) as (keyof typeof OWN)[]) { await ctx.breathe(); add(id, OWN[id]); }
     for (const id of ['photo', 'pianist', 'host', 'sleeper'] as const) this.cast[id].visible = false;
   }
+  /** Nobody works for people who are not there: whoever is hidden is left out of the round until he comes back. */
+  present(): void { const l = this.ctx.actors; for (let i = 0; i < this.shy.length; i++) { const a = this.shy[i], k = l.indexOf(a); if (a.visible ? k < 0 : k >= 0) { if (k < 0) l.push(a); else l.splice(k, 1); } } }
+  /** Who comes and goes. */ readonly shy: Actor[] = [];
+  /** Leaving: the scene looks after those in its list, the hidden ones are ours. */
+  watch(...a: Actor[]): void { if (!this.shy.length) this.ctx.own({ dispose: () => { for (const x of this.shy) if (!this.ctx.actors.includes(x)) x.dispose(); } }); this.shy.push(...a); }
   get her(): Courier { return this.ctx.player as Courier; }
   get chika(): LanternOne { return this.cast.chika; }
   is(k: string): boolean { return this.g.is(k); }

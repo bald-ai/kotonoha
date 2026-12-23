@@ -5,6 +5,8 @@ import type { NavPiece } from '../core/nav';
 import { defineScene, type SceneCtx } from '../core/scene';
 import { LampLetters, Lights } from '../game/lamps';
 import type { V2, V3 } from '../kit/geo';
+import { envelope, marketSet } from '../lang';
+import { gift } from '../ui/gift';
 import { Town } from './a3s2.crew';
 import { markOf, Sheet } from './a3s2.cuts';
 import { Gate, Urgent } from './a3s2.gate';
@@ -24,14 +26,14 @@ const here = new WeakMap<SceneCtx, Here>();
 export default defineScene({
   id: 'a3s2', title: 'Strong Coffee', words: WORDS, base: 'manual', mood: NIGHT, shots, spawns, next: ['a3s3', 'a3s4'],
   async build(ctx) {
-    const t = new Town(ctx), words = t.goodsOf.words, n = Math.min(6, words.length), L = (t.L = new Lights(ctx));
-    street.ground(ctx); await ctx.breathe(); await street.shops(ctx, Math.max(0, n - 4)); const rest = street.rest(ctx); await ctx.breathe(); const st = street.things(ctx); await ctx.breathe(); street.far(ctx, L, G.far); await ctx.breathe(); street.lanterns(ctx, L, G.low, G.posts); await ctx.breathe();
+    const who = envelope(gift().name, { override: gift().kana }), set = marketSet(who.name, 'full'); await ctx.breathe(); const t = new Town(ctx, who, set), words = set.words, n = Math.min(6, words.length), L = (t.L = new Lights(ctx)); await ctx.breathe();
+    await street.ground(ctx); await ctx.breathe(); await street.shops(ctx, Math.max(0, n - 4)); const rest = street.rest(ctx); await ctx.breathe(); const st = street.things(ctx); await ctx.breathe(); await street.far(ctx, L, G.far); await ctx.breathe(); street.lanterns(ctx, L, G.low, G.posts); await ctx.breathe();
     // pictures, windows, lamps, parcels
     const sheet = new Sheet(['camera', 'piano', 'coffee', 'bed', 'turtle', 'target', 'heart', 'loaf', 'film', 'notes', 'bean', 'pillow', ...words.map((w) => w.id), ...words.map((w) => markOf(w.tags))]); ctx.own(sheet.tex); await ctx.breathe();
     t.goods = new Goods(ctx, sheet); t.windows = new Windows(ctx, sheet, 4 + n); t.windows.build(); t.letters = new LampLetters(ctx, 64); await ctx.breathe();
-    t.people(); const old = t.cast.keeper; ctx.dismiss(old); t.cast.keeper = ctx.actor(new Urgent(old.look, 'keeper'), P.keeper, -0.35); old.dispose(); await ctx.breathe();
-    const own = LOWER.map((w, i) => ({ own: w as string, it: ['camera', 'piano', 'coffee', 'bed'][i] })), s = new Signs(t, own), low = new Lower(t, s); low.build(); const up = new Upper(t, s, low); up.build(); for (const b of up.signs) s.add(b.word, words.find((w) => w.kata === b.word)!.id); await ctx.breathe();
-    const gate = new Gate(t, s, st, rest); gate.build(); s.remember(); s.changed = (i, text) => gate.shop(i, text); t.windows.key = (i, verb) => s.key(i, verb); await ctx.breathe();
+    await t.people(); const old = t.cast.keeper; ctx.dismiss(old); t.cast.keeper = ctx.actor(new Urgent(old.look, 'keeper'), P.keeper, -0.35); old.dispose(); await ctx.breathe();
+    const own = LOWER.map((w, i) => ({ own: w as string, it: ['camera', 'piano', 'coffee', 'bed'][i] })), s = new Signs(t, own), low = new Lower(t, s); await low.build(); await ctx.breathe(); const up = new Upper(t, s, low); up.build(); for (const b of up.signs) s.add(b.word, words.find((w) => w.kata === b.word)!.id); await ctx.breathe();
+    const gate = new Gate(t, s, st, rest); await gate.build(); t.watch(t.cast.photo, t.cast.pianist, t.cast.host, t.cast.sleeper, t.cast.moka, gate.kame); s.remember(); s.changed = (i, text) => gate.shop(i, text); t.windows.key = (i, verb) => s.key(i, verb); await ctx.breathe();
     for (let i = 0; i < 4 + n; i++) { const p = SHOPS[i]; ctx.light(onShop(i, p.win.x, 1.5, p.cart ? 0.5 : 1.05), { r: p.cart ? 1.5 : 2.3, color: '#ffb35a', word: C.lit + i }); }
     L.glow([P.moon[0], P.moon[1], P.moon[2] - 0.9], P.moonR * 3.6, '#b9c4dc', G.moon); L.glow([P.gate[0] - 0.9, UP + 0.5, P.gate[2] - 1.9], 1.3, '#ffdca0', G.yard); L.build();
     // where feet may go
@@ -50,7 +52,7 @@ export default defineScene({
     await ctx.opened; if (!t.is('card')) { t.mark('card'); void t.g.card(); } if (!t.is('arrived')) await low.arrive();
   },
   update(dt, ctx) {
-    const h = here.get(ctx); if (!h) return; const { t, s, low, gate } = h; t.windows.update(dt); s.update(dt); gate.update(dt); t.place(); const up = t.is('sled'); if (h.block1.on === up) h.block1.on = !up; if (h.block2.on !== up) h.block2.on = up;
+    const h = here.get(ctx); if (!h) return; const { t, s, low, gate } = h; t.present(); t.windows.update(dt); s.update(dt); gate.update(dt); t.place(); const up = t.is('sled'); if (h.block1.on === up) h.block1.on = !up; if (h.block2.on !== up) h.block2.on = up;
     if (!t.is('arrived') || t.busy || ctx.app.input.locked || t.g.looking) return; const p = t.her.pos; if (low.near && Math.abs(p.x - P.sled1[0]) < 2.3 && p.z > 4.6 && p.y < 1) return;
     const z = zone(p); if (z !== h.now || low.near) { h.now = z; low.near = false; void ctx.cam.play(z, 1.9); }
   },
