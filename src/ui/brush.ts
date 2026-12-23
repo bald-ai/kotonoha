@@ -162,6 +162,13 @@ export function inkGlyph(char: string, size: number, o: BrushOptions = {}): HTML
 /** Throw drawings away (after the blindfold swap or a change of screen sharpness). */
 export function forgetInk(): void { shapes.clear(); pictures.clear(); }
 
+/** One free stroke (pad.ts): SAMPLES samples in units of `size`. `px` = how wide the line is on the canvas. */
+export function paintStroke(ctx: CanvasRenderingContext2D, d: Float32Array, x: number, y: number, size: number, color: string, seed: number, px: number): void {
+  ctx.fillStyle = color; enter(ctx, x, y, size); body(ctx, d, 0, 0, SAMPLES - 1, seed * 17, 1); ctx.restore();
+  if (px < 5) return;
+  // The hairs may only scratch this stroke, not what lies under it: paper-coloured streaks would need a sheet of their own, so thin gaps are enough here.
+}
+
 /** Draws a moving character (FuseMotion in src/ink/fuse.ts) onto a canvas: call every frame of the animation with the samples it hands out. */
 export function drawSamples(ctx: CanvasRenderingContext2D, data: Float32Array, strokes: number, x: number, y: number, size: number, color: string): void {
   ctx.fillStyle = color; enter(ctx, x, y, size);

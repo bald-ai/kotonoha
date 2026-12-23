@@ -18,11 +18,15 @@ import { StripView } from '../strip';
 import { Menu } from '../menu';
 import { Cover } from '../cover';
 import { Book } from '../book';
+import { Giver } from '../giver';
+import { LetterPage } from '../letter';
+import { NO_GIFT, saveDraft } from '../gift';
 import { KANA } from '../../lang';
 import type { LeafView, SignView } from '../../game/ports';
 import type { Anchor } from '../../game/ports';
 
 const q = new Map(location.hash.slice(1).split('&').map((p) => { const i = p.indexOf('='); return [p.slice(0, i), decodeURIComponent(p.slice(i + 1))] as const; }));
+document.getElementById('wait')?.remove();
 const ui = document.getElementById('ui')!, view = document.getElementById('view')!;
 view.style.display = 'none';
 const bg = q.get('bg'); if (bg) document.body.style.background = `center/cover url("${bg}")`;
@@ -64,6 +68,8 @@ Object.assign(window, { hand, marks, strip, desk, speech, tell, game, settings, 
 const pages: Record<string, () => void | Promise<void>> = {
   materials,
   fan: () => { marks.show(true); void hand.chooseLeaf({ leaves: game.leaves(), at: P(0.7, 0.3), current: 'leaf.木', purpose: 'hang' }).then((a) => console.log('chose', JSON.stringify(a))); },
+  giver: () => { saveDraft({ ...NO_GIFT, name: q.get('name') ?? 'Tereza', kana: 'テレザ', from: 'Martin', fromKana: 'マルティン', note: 'Merry Christmas, lásko.', drawing: [] }); void new Giver(desk, game).show(); },
+  letter: () => { const p = new LetterPage({ gift: { ...NO_GIFT, from: 'Martin', fromKana: 'マルティン' }, fold: (q.get('fold') as 'shut') ?? 'shut', furigana: q.has('furi'), size: 31, word: (t, _l, b) => { const r = b.getBoundingClientRect(); tell.readCard({ at: { x: r.left + r.width / 2, y: r.top }, base: t.text, kana: t.kana, romaji: t.romaji, meaning: t.gloss }); } }); p.root.style.cssText = 'position:absolute;inset:0'; ui.append(p.root); },
   book: () => { const b = new Book(desk, game); Object.assign(window, { book: b }); b.show((q.get('tab') as 'words') ?? undefined); },
   cover: () => { game.climb = () => (q.get('climb') as 'new') ?? 'new'; void new Cover(desk, game, () => menu.show(undefined, { fromCover: true })).show().then((c) => console.log(JSON.stringify(c))); },
   menu: () => { menu.show(); },
@@ -76,6 +82,9 @@ const pages: Record<string, () => void | Promise<void>> = {
   many: () => { const more: LeafView[] = [...'山川木人日月火水明林森休本田力男女子好門口耳手'].map((g, i) => ({ id: `x${g}`, kind: 'leaf', glyph: g, script: 'kanji', here: i > 19 })); void hand.chooseLeaf({ leaves: more, purpose: 'hang' }); },
   kinds: () => { const list: LeafView[] = [{ id: 'a', kind: 'leaf', glyph: 'かわ', script: 'hira' }, { id: 'b', kind: 'lamp', glyph: 'カ', script: 'kata' }, { id: 'c', kind: 'lamp', glyph: 'ピ', script: 'kata', isNew: true }, { id: 'd', kind: 'tile', glyph: 'ねこ', script: 'hira' }, { id: 'e', kind: 'thing', glyph: '', script: 'hira', pic: 'soup', label: 'hot soup' }, { id: 'f', kind: 'thing', glyph: '', script: 'hira', pic: 'toast', label: 'toast' }, { id: 'g', kind: 'thing', glyph: '', script: 'hira', pic: 'cake', label: 'cake' }, { id: 'h', kind: 'thing', glyph: '', script: 'hira', pic: 'coffee', label: 'coffee' }, { id: 'i', kind: 'thing', glyph: '', script: 'hira', pic: 'whistle', label: 'a whistle' }]; void hand.chooseLeaf({ leaves: list, purpose: 'give' }); },
   spell: () => { const signs = KANA.filter((k) => k.script === 'hira' && (k.mark === 'plain')).map((k): SignView => ({ glyph: k.char, script: 'hira', state: 'known', sound: k.romaji })); void hand.spell({ signs, marks: ['rain', 'bubble'], max: 5, changed: () => {} }); },
+  spell2: () => { const signs = KANA.filter((k) => k.script === 'hira' && k.mark === 'plain').map((k): SignView => ({ glyph: k.char, script: 'hira', state: 'known', sound: k.romaji })); void hand.spell({ signs, marks: ['rain', 'bubble'], max: 8, bare: true, leaves: game.leaves().slice(0, 7), rings: (l) => (l ? 2 : 8), changed: (t, l, f) => console.log('changed', t, l, JSON.stringify(f)) }).then((r) => console.log('spelled', JSON.stringify(r))); },
+  read: () => { tell.readCard({ at: P(0.3, 0.5), base: '手紙', kana: 'てがみ', romaji: 'tegami', meaning: 'letter', giver: 'from the small stone, Nagi and Beru' }); tell.caption(['From someone who loves you', 'From someone you love']); },
+  plate: () => { const mk = (turn: number) => ({ id: 'last', parts: [{ text: '手紙', kind: 'cut' as const }, { text: 'が', kind: 'cut' as const }, { text: 'ある', back: 'いる', kind: 'plate' as const, turn }], tray: [], slot: () => {}, tile: () => {} }); strip.set(mk(0)); setTimeout(() => strip.set(mk(0.3)), 500); },
   choose: () => { void hand.choose({ at: P(0.5, 0.5), text: 'She holds out a cup.', options: [{ id: 'a', text: 'Take it' }, { id: 'b', text: 'Not yet' }] }); },
   strip: () => { const S = (g: string, m?: string, s2?: string): SignView => ({ glyph: g, script: 'kanji', state: m ? 'known' : 'seen', ...(m ? { meaning: m } : {}), ...(s2 ? { sound: s2 } : {}) }); strip.set({ id: 'stele', parts: [{ text: '川', kind: 'slot', shape: 'thing', sign: S('川', 'river') }, { text: 'は', kind: 'cut', sign: S('は', undefined, 'wa') }, { text: '大きい', kind: 'slot', shape: 'how', sign: S('大きい', 'big') }, { text: 'ある', kind: 'plate', sign: S('ある') }, { text: '', kind: 'slot', shape: 'little' }], tray: [{ id: 't1', kind: 'tile', glyph: '小さい', script: 'hira', shape: 'how' }, { id: 't2', kind: 'tile', glyph: '山', script: 'kanji', shape: 'thing' }, { id: 't3', kind: 'tile', glyph: 'が', script: 'hira', shape: 'little', isNew: true }, { id: 't4', kind: 'tile', glyph: '高い', script: 'kanji', shape: 'how' }], slot: (n) => console.log('slot', n), tile: (id, n) => console.log('tile', id, n) }); },
   talk: () => {

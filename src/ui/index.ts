@@ -5,12 +5,13 @@
 import type { App } from '../core/app';
 import { bus } from '../core/events';
 import { postcardLine } from '../core/postcard';
-import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GamePort, HoverCard, LeafView, Nudge, Said, SayLine, SpellAsk, Strip, UiPort, WordLabel } from '../game/ports';
+import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GamePort, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../game/ports';
 import { Book } from './book';
 import { card } from './cards';
 import { Cover, type CoverChoice } from './cover';
 import { Desk } from './desk';
 import { loadFonts } from './fonts';
+import { Giver } from './giver';
 import { Hand } from './hand';
 import { Marks } from './marks';
 import { applyQuality, Menu } from './menu';
@@ -34,6 +35,8 @@ export class Ui implements UiPort {
   readonly menu: Menu;
   readonly book: Book;
   private readonly front: Cover;
+  /** The giver's page: #giver, the word "giver" typed on the cover, or a finger held on its seal. */
+  readonly giver: Giver;
   /** Fonts and paper are ready. Wait for it before the first cover. */
   readonly ready: Promise<void>;
   private playing = false;
@@ -46,7 +49,8 @@ export class Ui implements UiPort {
     this.book = new Book(this.desk, game); installSnaps(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => this.menu.show() });
-    this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }));
+    this.giver = new Giver(this.desk, game);
+    this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }), () => { void this.giver.show(); });
     if (settings.get().picture !== 'auto') applyQuality(app, settings.get().picture);
     // Clicks on buttons never reach the canvas, so the page tells the sound module itself.
     app.ui.addEventListener('pointerdown', () => { if (!this.woke) { this.woke = true; bus.emit('gesture'); } }, { capture: true });
@@ -64,7 +68,7 @@ export class Ui implements UiPort {
 
   // ───────────────────────────────────────── what the game asks for (src/game/ports.ts)
   chooseLeaf(a: FanAsk): Promise<FanAnswer> { return this.hand.chooseLeaf(a); }
-  spell(a: SpellAsk): Promise<string | null> { return this.hand.spell(a); }
+  spell(a: SpellAsk): Promise<SpellAnswer | null> { return this.hand.spell(a); }
   choose(a: ChooseAsk): Promise<string | null> { return this.hand.choose(a); }
   dismiss(): void { this.hand.dismiss(); }
   say(at: Anchor, line: SayLine): Said { return this.speech.say(at, line); }
@@ -78,10 +82,13 @@ export class Ui implements UiPort {
   goal(_text: string | null): void { /* the rest page and the notebook ask game.goal() when they open */ }
   strip(s: Strip | null): void { this.sentence.set(s); }
   card(c: Card): Promise<string | void> { return card(this.desk, c, (p) => this.menu.show(p)); }
+  readCard(c: ReadCard | null): void { this.teller.readCard(c); }
+  caption(text: string | readonly [string, string] | null): void { this.teller.caption(text); }
 
   // ───────────────────────────────────────── for main.ts
   /** Shows the cover over whatever scene is on stage and resolves with what she chose. */
-  async cover(o?: { extras?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); return this.front.show(o); }
+  async cover(o?: { extras?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); const c = this.front.show(o); if (this.app.params.has('giver') && !this.asked) { this.asked = true; void this.giver.show(); } return c; }
+  private asked = false;
   private async toCover(): Promise<void> { bus.emit('cover:wanted'); }
   /** Opens the notebook: where she left it, where something new has been written, or at a tab or word. */
   openBook(where?: Parameters<Book['show']>[0]): void { if (this.busy) return; this.hand.dismiss(); this.marks.read(); this.book.show(where); }

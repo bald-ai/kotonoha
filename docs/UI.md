@@ -50,4 +50,14 @@ book.next | Next page
 book.prev | Page before
 book.back | All the words
 book.close | Close the notebook
+gp.gate | This page is for the person who gives the game. If somebody gave it to you, please turn back. It spoils the best part.
+gp.gate.yes | Come in
+gp.gate.no | Turn back
+gp.name.none | Without a name, the envelope says "To you".
+gp.from.none | Without a name, the letter ends with "from someone who loves you".
+gp.drink | What the letter invites her to
+gp.undo | One stroke back
+gp.clear | A clean sheet
+gp.how | How to give it
+gp.web | This page sits inside another page and cannot make a file. Open the downloaded game on your computer, and come back to this page there.
 ```

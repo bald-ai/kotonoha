@@ -16,6 +16,7 @@ import { onKeys, typing, type Desk } from './desk';
 import { button, el, ja, leave, svg, words } from './dom';
 import { forgetLater, inkLater, inkWord } from './later';
 import { snaps } from './snaps';
+import { verticalForm } from '../lang/kana';
 import { settings } from './settings';
 import { signGloss } from './tell';
 import { growTree, paintLeaf, paintTree, type TreeShape } from './tree';
@@ -267,7 +268,7 @@ export class Book {
   /** Japanese envelopes stand upright and are written from top to bottom. */
   private envelope(): HTMLElement {
     const n = this.game.envelope(), box = el('div', 'nb-in nb-env'), e = el('div', 'nb-letter paper v', el('i', 'shade')), col = el('div', 'nb-to'); e.append(svg('0 0 100 220', '<path d="M4 26L50 44 96 26M4 6h92"/><path d="M50 44v174" class="seam"/>', 'nb-flap'));
-    if (n) { const px = Math.min(this.em * 4, (this.em * 24) / [...n].length); for (const [i, c] of [...n].entries()) { const g = inkLater(c, px, { color: '#7a4a22', seed: i + 3, thirst: 0.6 }); if (c === 'ー') g.classList.add('up'); col.append(g); } }
+    if (n) { const px = Math.min(this.em * 4, (this.em * 24) / [...n].length); for (const [i, c] of [...n].entries()) { const g = inkLater(c, px, { color: '#7a4a22', seed: i + 3, thirst: 0.6 }); const v = verticalForm(c); if (v !== 'plain') g.classList.add(`v-${v}`); col.append(g); } }
     e.append(col); box.append(e); return box;
   }
 }

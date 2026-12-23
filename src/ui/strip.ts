@@ -26,19 +26,24 @@ export class StripView {
     if (first && this.root) this.root.remove();
     this.now = s;
     if (first) { this.root = el('div', 'strip', el('div', 'strip-stone'), el('div', 'strip-tray')); this.root.dataset.id = s.id; this.desk.play.append(this.root); this.desk.play.classList.add('stripped'); this.desk.show(this.root); this.offKeys?.(); this.offKeys = onKeys((e) => (!typing(e) && e.code.startsWith('Arrow') && !!this.root ? (this.root.contains(document.activeElement) ? step(e, [...this.root.querySelectorAll('button')]) : false) : false)); }
-    const look = JSON.stringify([s.parts, s.tray]); if (look === this.seen) return; this.seen = look;
+    const turn = () => { s.parts.forEach((p, n) => { if (p.kind === 'plate') this.root?.querySelector<HTMLElement>(`[data-k="slot:${n}"]`)?.style.setProperty('--turn', String(p.turn ?? 0)); }); };
+    // A plate that only turns keeps its element, so that it can be seen turning.
+    const look = JSON.stringify([s.parts.map((p) => ({ ...p, turn: 0 })), s.tray]); if (look === this.seen) { turn(); return; } this.seen = look;
     const focus = (document.activeElement as HTMLElement | null)?.dataset?.k;
     const stone = this.root!.querySelector('.strip-stone')!, tray = this.root!.querySelector('.strip-tray')!;
     const total = s.parts.reduce((n, p) => n + Math.max(1.4, [...p.text].length), 0) + s.parts.length * 0.35, px = Math.min(rem() * 3.4, (this.desk.stage.width - rem() * 9) / total);
     stone.replaceChildren(el('i', 'strip-plate'), ...s.parts.map((p, n) => this.part(p, n, px)));
     tray.replaceChildren(...s.tray.map((t) => this.tile(t, Math.min(rem() * 2.3, px * 0.9))));
-    if (focus) this.root!.querySelector<HTMLElement>(`[data-k="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+    turn(); if (focus) this.root!.querySelector<HTMLElement>(`[data-k="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   }
   private glyphs(text: string, px: number, color?: string): HTMLElement { const g = el('span', 'strip-glyphs'); let i = 0; for (const c of text) g.append(inkGlyph(c, px, { seed: ++i, ...(color ? { color } : {}), thirst: 0.2 })); return g; }
   private part(p: StripPart, n: number, px: number): HTMLElement {
     if (p.kind === 'cut') { const e = el('span', 'strip-cut', this.glyphs(p.text, px, '#f3ead3')); this.help(e, p, px); return e; }
     const b = button(`strip-slot sh-${p.shape ?? 'thing'} ${p.kind}${p.text ? ' full' : ''}`, p.text || '…', () => { this.desk.sfx(p.kind === 'plate' ? 'switch' : 'click'); this.now?.slot(n); }, el('i', 'sh-hole'));
     b.dataset.k = `slot:${n}`; b.dataset.slot = String(n); b.style.setProperty('--h', `${px * 1.42}px`);
+    if (p.kind === 'plate') { // hangs on a pin and turns over
+      const face = (t: string, cls: string) => el('span', `plate-face ${cls}`, el('i', 'sh-hole'), el('i', 'sh-tile'), this.glyphs(t, px * 0.94)); b.classList.add('pinned'); b.replaceChildren(el('span', 'plate-body', face(p.text, 'front'), face(p.back ?? p.text, 'back')), el('i', 'plate-pin')); b.style.minWidth = `${Math.max([...p.text].length, [...(p.back ?? '')].length) * px * 0.94 + px * 0.6}px`; this.help(b, p, px); return b;
+    }
     if (p.text) { b.append(el('i', 'sh-tile'), this.glyphs(p.text, px * 0.94)); this.help(b, p, px); }
     return b;
   }

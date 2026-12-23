@@ -37,6 +37,12 @@
 .gloss{display:inline-grid;justify-items:center;align-content:start;min-width:2.4rem} .gloss-sign{display:flex}
 .gloss-text{display:grid;justify-items:center;font-size:var(--t1);line-height:1.12;margin-top:.12rem;max-width:9rem;text-align:center} .gloss-sound{color:var(--sumi-2)} .gloss-guess{font-size:.96em} .gloss-none{width:1.9rem;height:.8rem;border-bottom:.09rem dashed var(--sumi-3)}
 
+.cap-pair{display:grid} .cap-pair>*{grid-area:1/1;transition:opacity .9s} .cap-pair .b,.second .cap-pair .a{opacity:0} .second .cap-pair .b{opacity:1}
+/* ── one word of the page she is reading ── */
+.read{display:flex;align-items:center;gap:1.1rem;padding:.7rem 1.4rem .8rem 1.2rem;opacity:0;transition:opacity .22s} .read.on{opacity:1} .read.out{opacity:0}
+.read-word{display:flex;gap:.12rem;align-items:center} .read-sign{display:flex;flex-direction:column;align-items:center;gap:.08rem} .read-kana{writing-mode:vertical-rl;font-size:1.06rem;letter-spacing:.14em;color:var(--sumi-2)} .read-sign{--px:2rem} .read-sign .v-bar{rotate:90deg}
+.read-text{display:grid;gap:.12rem} .read-sound{font-size:var(--t2);color:var(--sumi-2);line-height:1.1} .read-mean{font-size:var(--t3);line-height:1.12;max-width:16rem} .read-giver{font-size:var(--t1);color:var(--shu-deep);line-height:1.15}
+
 /* ── speech ── */
 .say{opacity:0;transition:opacity .25s;padding:.2rem}
 .say.on{opacity:1} .say.out{opacity:0;transition-duration:.5s}

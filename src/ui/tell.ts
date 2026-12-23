@@ -2,11 +2,12 @@
  * The quiet voices: the narrator's line, nudges with a small ink drawing, what the fox is up to, the label of a word that has come back,
  * and the slip that appears next to whatever the pointer is on. None of them ever blocks her.
  */
-import type { Anchor, HoverCard, Nudge, SignView, WordLabel } from '../game/ports';
+import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '../game/ports';
 import { inkGlyph } from './brush';
 import { readingTime, type Desk } from './desk';
 import { el, ja, leave, svg, words } from './dom';
 import type { Pin } from './pins';
+import { verticalForm } from '../lang/kana';
 import { settings } from './settings';
 
 const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -99,6 +100,32 @@ export class Teller {
     if (c.label || c.action) { const t = el('div', 'slip-text'); if (c.label) t.append(words(c.label, 'slip-label')); if (c.action) { const a = el('span', 'slip-act it'); if (!this.desk.stage.input.touch) a.append(svg('0 0 20 20', '<path d="M4 3l11 8-5 .8 2.700 5-2.300 1.200L7.800 13 4 16z"/>', 'slip-hand')); a.append(c.action); t.append(a); } e.append(t); }
     this.slip = e; this.slipPin = this.desk.pins.add(e, c.at, { dy: -1.1, keep: 0.8 });
     this.desk.show(e);
+  }
+  // ───────────────────────── reading the letter
+  private word: HTMLElement | null = null;
+  private wordPin: Pin | null = null;
+  /** One word of the page: upright as it stands there, its small kana beside it, then sound, meaning, and who gave it to her. */
+  readCard(c: ReadCard | null): void {
+    if (this.word) { this.word.classList.remove('on'); leave(this.word, 'out', 260); if (this.wordPin) this.desk.pins.free(this.wordPin); this.word = this.wordPin = null; }
+    if (!c) return;
+    const n = [...c.base].length, px = rem() * (n < 3 ? 2.7 : n < 5 ? 1.9 : 1.45), e = el('div', 'read paper t', el('i', 'shade')), col = el('span', 'read-word'), sign = el('span', 'read-sign');
+    let i = 0; for (const g of c.base) { const k = inkGlyph(g, px, { seed: ++i }); const v = verticalForm(g); if (v !== 'plain') k.classList.add(`v-${v}`); sign.append(k); }
+    col.append(sign); if (c.kana && c.kana !== c.base) col.append(ja(c.kana, 'read-kana'));
+    const t = el('span', 'read-text'); if (c.romaji) t.append(el('span', 'read-sound it', c.romaji)); t.append(words(c.meaning, 'read-mean')); if (c.giver) t.append(words(c.giver, 'read-giver it'));
+    e.append(col, t); this.word = e;
+    if ('x' in c.at) { const { x, y } = c.at; e.classList.add('pin'); this.desk.world.append(e); const r = rem(), w = this.desk.stage.width; void this.desk.wait(0).then(() => { const b = e.getBoundingClientRect(); e.style.transform = `translate(${Math.max(r, Math.min(w - b.width - r, x - b.width / 2)).toFixed(1)}px,${Math.max(r, y - b.height - r * 0.8).toFixed(1)}px)`; }); } else this.wordPin = this.desk.pins.add(e, c.at, { dy: -0.8 });
+    this.desk.show(e);
+    if (c.seconds) { const me = e; this.desk.after(c.seconds, () => { if (this.word === me) this.readCard(null); }); }
+  }
+  private held: HTMLElement | null = null;
+  /** A line that stays. */
+  caption(text: string | readonly [string, string] | null): void {
+    const old = this.held; this.held = null; if (old) { old.classList.remove('on'); leave(old, 'out', 700); }
+    if (!text) return;
+    this.stop?.();
+    const e = el('div', 'narr-strip paper s stay', el('i', 'shade')), pair = typeof text === 'string' ? [text] : text, box = el('span', 'cap-pair'); pair.forEach((t, i) => box.append(words(t, i ? 'b' : 'a'))); e.append(box);
+    this.held = e; this.line.append(e); this.desk.show(e);
+    if (pair.length > 1) this.desk.after(3.2, () => e.classList.add('second'));
   }
   get calm(): boolean { return settings.calm; }
 }

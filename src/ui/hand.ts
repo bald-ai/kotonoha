@@ -8,7 +8,7 @@
  *   keys   left / right, Enter, Backspace takes the hanging leaf back, Esc closes or puts the leaf away
  */
 import { bus } from '../core/events';
-import type { Anchor, ChooseAsk, FanAnswer, FanAsk, GamePort, JoinAnswer, LeafView, SignView, SpellAsk } from '../game/ports';
+import type { Anchor, ChooseAsk, FanAnswer, FanAsk, GamePort, JoinAnswer, LeafView, SignView, SpellAnswer, SpellAsk } from '../game/ports';
 import { str } from '../game/strings';
 import { FuseMotion, planFuse } from '../ink/fuse';
 import { hasGlyph } from '../ink';
@@ -158,44 +158,61 @@ export class Hand {
 
   // ───────────────────────────────────────── sounds on the water
 
-  spell(a: SpellAsk): Promise<string | null> {
+  spell(a: SpellAsk): Promise<SpellAnswer | null> {
     return new Promise((done) => {
-      const d = this.desk, root = el('div', 'spell'), pool = el('div', 'spell-pool'), written = el('div', 'spell-text'), sound = el('div', 'spell-sound it'), board = el('div', 'spell-board paper m', el('i', 'shade')), rows = el('div', 'spell-rows');
-      let text = '', over = false;
-      const MARK = { rain: 'dakuten', bubble: 'handakuten' } as const;
-      const marked = (c: string, m: 'rain' | 'bubble'): string => { const k = kanaOf(c); if (!k) return ''; const base = k.base; if (k.mark === MARK[m]) return base; return KANA.find((x) => x.base === base && x.script === k.script && x.mark === MARK[m])?.char ?? ''; };
-      const end = (x: string | null) => { if (over) return; over = true; offKeys(); this.answered(q); root.classList.remove('on'); leave(root, 'out', 420); done(x); };
-      const q: Question = { close: () => end(null) };
-      const last = () => [...text].pop() ?? '';
-      const set = (t: string) => {
-        text = t; written.replaceChildren(); let i = 0;
-        for (const b of beats(text)) { const r = el('span', 'spell-ring'); for (const c of b) r.append(inkGlyph(c, rem() * 3, { seed: ++i, color: '#fdf8ea', weight: 1.1, thirst: 0.15 })); written.append(r); }
-        for (let k = i; k < a.max; k++) written.append(el('span', 'spell-ring empty'));
-        sound.replaceChildren(...(text ? [toRomaji(text)] : [])); go.disabled = !text; undo.disabled = !text;
-        for (const [m, b] of marks) b.disabled = !marked(last(), m);
-        a.changed(text);
+      const d = this.desk, root = el('div', `spell${a.bare ? ' bare' : ''}`), pool = el('div', 'spell-pool'), written = el('div', 'spell-text'), sound = el('div', 'spell-sound it paper t'), board = el('div', 'spell-board paper m', el('i', 'shade')), rows = el('div', 'spell-rows');
+      let text = '', leaf: string | null = null, over = false, typed = '';
+      const MARK = { rain: 'dakuten', bubble: 'handakuten' } as const, own = new Set(a.signs.map((s) => s.glyph));
+      const marked = (c: string, m: 'rain' | 'bubble'): string => { const k = kanaOf(c); if (!k) return ''; if (k.mark === MARK[m]) return k.base; return KANA.find((x) => x.base === k.base && x.script === k.script && x.mark === MARK[m])?.char ?? ''; };
+      const end = (x: SpellAnswer | null) => { if (over) return; over = true; offKeys(); this.answered(q); root.classList.remove('on'); leave(root, 'out', 420); done(x); };
+      const q: Question = { close: () => end(null) }, last = () => [...text].pop() ?? '';
+      const set = (t: string, l: string | null, from?: { x: number; y: number }) => {
+        text = t; leaf = l; const open = Math.max(beats(text).length, Math.min(a.max, a.rings?.(leaf) ?? a.max));
+        if (!a.bare) {
+          let i = 0; written.replaceChildren();
+          for (const b of beats(text)) { const r = el('span', 'spell-ring'); for (const c of b) r.append(inkGlyph(c, rem() * 3, { seed: ++i, color: '#fdf8ea', weight: 1.1, thirst: 0.15 })); written.append(r); }
+          for (let k = beats(text).length; k < open; k++) written.append(el('span', 'spell-ring empty'));
+          const lv = leaf ? a.leaves?.find((x) => x.id === leaf) : undefined; if (lv) written.append(el('span', 'spell-leaf', leafFace(lv, this.game.lookup(lv.glyph), rem() * 4.4)));
+          sound.replaceChildren(...(text ? [toRomaji(text)] : []));
+        }
+        go.disabled = !text; undo.disabled = !text && !leaf; for (const [m, b] of marks) b.disabled = !marked(last(), m);
+        for (const b of board.querySelectorAll<HTMLElement>('.spell-pic')) b.classList.toggle('taken', b.dataset.k === `leaf:${leaf}`);
+        a.changed(text, leaf, from);
       };
-      const add = (c: string) => { if (beats(text + c).length > a.max) return; d.sfx('plip', { pitch: beats(text).length * 2 }); set(text + c); };
-      const own = new Set(a.signs.map((s) => s.glyph)), px = rem() * 1.75;
-      const key = (c: string, cls = '') => { const know = a.signs.find((s) => s.glyph === c), b = button(`spell-key ${cls}`, know?.sound || c, () => add(c), inkGlyph(c, px, { weight: 1.1 }), el('span', 'spell-key-sound it', know?.sound ?? '')); b.dataset.k = `spell:${c}`; return b; };
-      for (const r of CHART_ROWS) for (const set2 of [r.hira, r.kata]) { const have = set2.filter((c) => c && own.has(c)); if (!have.length) continue; const line = el('span', 'spell-row'); for (const c of have) line.append(key(c)); rows.append(line); }
-      const small = a.signs.filter((s) => !CHART_ROWS.some((r) => r.hira.includes(s.glyph) || r.kata.includes(s.glyph)) && kanaOf(s.glyph)?.mark !== 'dakuten' && kanaOf(s.glyph)?.mark !== 'handakuten');
-      if (small.length) { const line = el('span', 'spell-row'); for (const s of small) line.append(key(s.glyph, 'small')); rows.append(line); }
-      const marks: ['rain' | 'bubble', HTMLButtonElement][] = a.marks.map((m) => { const name = str(m === 'rain' ? 'spell.rain' : 'spell.bubble'), b = button('spell-mark', name, () => { const x = marked(last(), m); if (x) { d.sfx('inkdrop'); set(text.slice(0, -1) + x); } }, svg('0 0 32 32', m === 'rain' ? '<path d="M11 7c4 6 5 9 5 11a4.500 4.500 0 0 1-9 0c0-2 1-5 4-11zM23 11c3.500 5 4 7 4 9a4 4 0 0 1-8 0c0-2 1-4 4-9z"/>' : '<circle cx="16" cy="16" r="7.500"/><path d="M12.500 13.500a5 5 0 0 1 3.500-2.500"/>', `mark-${m}`)); b.dataset.k = `option:${m}`; return [m, b]; });
-      const undo = button('spell-undo', str('spell.undo'), () => { d.sfx('unhang'); set([...text].slice(0, -1).join('')); }, svg('0 0 32 32', '<path d="M12 9l-6 6 6 6M7 15h12a7 7 0 0 1 0 13h-3"/>')); undo.dataset.k = 'back';
-      const go = button('btn', str('spell.go'), () => { d.sfx('pool'); end(text); }, str('spell.go')); go.dataset.k = 'spell:go';
-      board.append(rows); sound.classList.add('paper', 't');
-      pool.append(sound, written); root.append(el('div', 'spell-top', pool, el('div', 'spell-tools paper s', el('i', 'shade'), undo, ...marks.map((m) => m[1]), go)), board); d.play.append(root); this.ask(q); d.show(root); d.sfx('open');
+      const middle = (b: Element | null | undefined) => { if (!b) return undefined; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+      const add = (c: string, b?: Element | null) => { if (beats(text + c).length > Math.min(a.max, a.rings?.(leaf) ?? a.max)) return; d.sfx('plip', { pitch: beats(text).length * 2 }); set(text + c, leaf, middle(b)); };
+      const px = rem() * 1.75, key = (c: string, cls = '') => { const know = a.signs.find((s) => s.glyph === c), b = button(`spell-key ${cls}`, know?.sound || c, () => { typed = ''; add(c, b); }, inkGlyph(c, px, { weight: 1.1 }), el('span', 'spell-key-sound it', know?.sound ?? '')); b.dataset.k = `spell:${c}`; return b; };
+      for (const r of CHART_ROWS) for (const list of [r.hira, r.kata]) { const have = list.filter((c) => c && own.has(c)); if (have.length) rows.append(el('span', 'spell-row', ...have.map((c) => key(c)))); }
+      const charted = (g: string) => CHART_ROWS.some((r) => r.hira.includes(g) || r.kata.includes(g)), small = a.signs.filter((s) => !charted(s.glyph) && !(a.marks.length && /dakuten/.test(kanaOf(s.glyph)?.mark ?? '')));
+      if (small.length) rows.append(el('span', 'spell-row', ...small.map((s) => key(s.glyph, 'small'))));
+      if (a.leaves?.length) rows.append(el('span', 'spell-row pics', ...a.leaves.map((l) => { const b = button('spell-pic', l.glyph, () => { d.sfx('leaf'); set(text, leaf === l.id ? null : l.id, middle(b)); }, leafFace(l, this.game.lookup(l.glyph), rem() * 3.7)); b.dataset.k = `leaf:${l.id}`; return b; })));
+      const marks: ['rain' | 'bubble', HTMLButtonElement][] = a.marks.map((m) => { const b = button('spell-mark', str(m === 'rain' ? 'spell.rain' : 'spell.bubble'), () => { const x = marked(last(), m); if (x) { d.sfx('inkdrop'); set(text.slice(0, -1) + x, leaf, middle(b)); } }, svg('0 0 32 32', m === 'rain' ? '<path d="M11 7c4 6 5 9 5 11a4.500 4.500 0 0 1-9 0c0-2 1-5 4-11zM23 11c3.500 5 4 7 4 9a4 4 0 0 1-8 0c0-2 1-4 4-9z"/>' : '<circle cx="16" cy="16" r="7.500"/><path d="M12.500 13.500a5 5 0 0 1 3.500-2.500"/>', `mark-${m}`)); b.dataset.k = `option:${m}`; return [m, b]; });
+      const undo = button('spell-undo', str('spell.undo'), () => { typed = ''; d.sfx('unhang'); if (text) set([...text].slice(0, -1).join(''), leaf); else set(text, null); }, svg('0 0 32 32', '<path d="M12 9l-6 6 6 6M7 15h12a7 7 0 0 1 0 13h-3"/>')); undo.dataset.k = 'back';
+      const go = button('btn', str('spell.go'), () => { d.sfx('pool'); end({ text, leaf }); }, str('spell.go')); go.dataset.k = 'spell:go';
+      rows.append(el('span', 'spell-tools', undo, ...marks.map((m) => m[1]), go)); board.append(rows);
+      if (!a.bare) { pool.append(sound, written); root.append(pool); } root.append(board); d.play.append(root); this.ask(q); d.show(root); d.sfx('open');
+      // Typing romaji picks the sounds: k-a, s-h-i. か with rain on it is typed g-a.
+      const spelled = new Map<string, string>(); const learn = (r: string, c: string) => { if (r && !spelled.has(r)) spelled.set(r, c); };
+      for (const s of a.signs) { const k = kanaOf(s.glyph); if (!k || k.mark === 'small') continue; learn(k.romaji, s.glyph); for (const m of a.marks) { const x = marked(s.glyph, m); if (x && kanaOf(x)?.mark === MARK[m]) learn(kanaOf(x)!.romaji, x); } }
+      for (const [r, o] of [['si', 'shi'], ['ti', 'chi'], ['tu', 'tsu'], ['hu', 'fu'], ['zi', 'ji'], ['wo', 'o']]) { const c = o === 'o' ? (own.has('を') ? 'を' : '') : spelled.get(o); if (c) learn(r, c); }
+      const press = (c: string) => add(c, rows.querySelector(`[data-k="spell:${CSS.escape(kanaOf(c) && !own.has(c) ? kanaOf(c)!.base : c)}"]`));
+      const letter = (ch: string): boolean => {
+        if (typed === 'n' && !/[aiueoy]/.test(ch) && spelled.has('n')) { press(spelled.get('n')!); typed = ch === 'n' ? '' : ''; if (ch === 'n') return true; }
+        typed += ch; if (typed.length > 3) typed = typed.slice(-3);
+        for (let i = 0; i < typed.length; i++) { const c = spelled.get(typed.slice(i)); if (c && typed.slice(i) !== 'n') { press(c); typed = ''; break; } }
+        return true;
+      };
       const offKeys = onKeys((e) => {
         if (typing(e)) return false;
         if (e.code === 'Escape') { end(null); return true; }
         if (e.code === 'Backspace') { undo.click(); return true; }
-        if (e.code === 'Enter' && !(document.activeElement instanceof HTMLButtonElement)) { if (text) go.click(); return true; }
-        if (e.code.startsWith('Arrow') && root.contains(document.activeElement)) return step(e, [...root.querySelectorAll('button')]);
-        if (e.code.startsWith('Arrow')) { rows.querySelector('button')?.focus(); return true; }
+        if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !(document.activeElement instanceof HTMLButtonElement)) { if (typed === 'n' && spelled.has('n')) { press(spelled.get('n')!); typed = ''; } if (text) go.click(); return true; }
+        if (e.code.startsWith('Arrow')) { if (root.contains(document.activeElement)) return step(e, [...root.querySelectorAll('button')]); rows.querySelector('button')?.focus(); return true; }
+        if (/^[1-9]$/.test(e.key)) { const b = board.querySelectorAll<HTMLElement>('.spell-pic')[Number(e.key) - 1]; if (b) { b.click(); return true; } }
+        if (/^[a-z]$/i.test(e.key)) return letter(e.key.toLowerCase());
         return false;
       });
-      set('');
+      set(a.start?.text ?? '', a.start?.leaf ?? null);
     });
   }
 

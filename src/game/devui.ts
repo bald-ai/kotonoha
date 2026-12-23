@@ -4,7 +4,7 @@
  */
 import type { App } from '../core/app';
 import { shownText } from '../core/blind';
-import { gloss, type Anchor, type Card, type ChooseAsk, type FanAnswer, type FanAsk, type GamePort, type HoverCard, type LeafView, type Nudge, type Said, type SayLine, type SpellAsk, type Strip, type UiPort, type WordLabel, type BookWord } from './ports';
+import { gloss, type Anchor, type Card, type ChooseAsk, type FanAnswer, type FanAsk, type GamePort, type HoverCard, type LeafView, type Nudge, type Said, type SayLine, type ReadCard, type SpellAnswer, type SpellAsk, type Strip, type UiPort, type WordLabel, type BookWord } from './ports';
 import { toRomaji } from '../lang';
 
 const el = (tag: string, css: string, text = '', k = ''): HTMLElement => { const e = document.createElement(tag); e.style.cssText = css; e.textContent = text; if (k) e.dataset.k = k; return e; };
@@ -43,11 +43,11 @@ export class DevUi implements UiPort {
       const x = el('button', BTN + 'font-size:16px', '×', 'close'); x.onclick = () => end(null); box.append(x);
     });
   }
-  spell(a: SpellAsk): Promise<string | null> {
+  spell(a: SpellAsk): Promise<SpellAnswer | null> {
     this.dismiss();
     return new Promise((res) => {
       const box = el('div', BOX + 'pointer-events:auto;white-space:normal;max-width:460px'), off = this.pin(box, a.at ?? [0, 0, 0]), t = el('div', 'font:30px serif;min-height:36px'); let s = '';
-      const end = (r: string | null) => { if (this.fan?.el !== box) return; this.fan = null; off(); res(r); }, put = (x: string) => { s = x; t.textContent = shownText(s); a.changed(s); };
+      const end = (r: string | null) => { if (this.fan?.el !== box) return; this.fan = null; off(); res(r ? { text: r, leaf: null } : null); }, put = (x: string) => { s = x; t.textContent = shownText(s); a.changed(s, null); };
       this.fan = { el: box, done: () => end(null) }; box.append(t);
       for (const g of a.signs) { const b = el('button', BTN, shownText(g.glyph), `spell:${g.glyph}`); b.onclick = () => { if ([...s].length < a.max) put(s + g.glyph); }; box.append(b); }
       const go = el('button', BTN + 'font-size:16px', 'let go', 'spell:go'); go.onclick = () => end(s || null); box.append(go);
@@ -88,6 +88,8 @@ export class DevUi implements UiPort {
     for (const t of s.tray) { const b = el('button', BTN, shownText(t.glyph), `tile:${t.id}`); b.onclick = () => s.tile(t.id); tray.append(b); }
     this.strip_.append(row, tray);
   }
+  readCard(c: ReadCard | null): void { if (c) void this.narrate(`${shownText(c.base)} ${c.kana ?? ''} ${c.meaning} ${c.giver ?? ''}`); }
+  caption(t: string | readonly [string, string] | null): void { this.line.style.display = t ? 'block' : 'none'; if (t) this.line.textContent = typeof t === 'string' ? t : t[0]; }
   async card(c: Card): Promise<string | void> {
     const box = el('div', BOX + 'left:50%;top:30%;transform:translate(-50%,-50%);font-size:24px;text-align:center', [shownText(c.sign ?? ''), c.title, c.line].filter(Boolean).join('\n')); this.root.append(box);
     if (c.options?.length) return new Promise((res) => { for (const o of c.options!) { const b = el('button', BTN + 'font-size:16px', o.text, `option:${o.id}`); b.onclick = () => { box.remove(); res(o.id); }; box.append(b); } });

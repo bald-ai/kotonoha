@@ -18,7 +18,7 @@ export type CoverChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visi
 
 export class Cover {
   private root: HTMLElement | null = null;
-  constructor(private readonly desk: Desk, private readonly game: GamePort, private readonly rest: () => void) {}
+  constructor(private readonly desk: Desk, private readonly game: GamePort, private readonly rest: () => void, private readonly giver: () => void = () => {}) {}
   get open(): boolean { return this.root !== null; }
 
   /** Shows the cover and waits for her choice. It fades as soon as she has chosen; what happens then is the caller's business. */
@@ -49,8 +49,12 @@ export class Cover {
       const foot = el('div', 'cover-foot'), sound = button('cover-sound', str('set.mute'), () => { settings.set({ muted: !settings.get().muted }); paint(); }, svg('0 0 40 24', '<path class="bell" d="M4 9h5l7-6v18l-7-6H4z"/><path class="wave" d="M21 8c2 2 2 6 0 8M26 5c4 4 4 10 0 14M31 2c6 6 6 14 0 20"/><path class="x" d="M22 7l9 10M31 7l-9 10"/>'), words(str('cover.sound'), 'cover-hint')), paint = () => sound.setAttribute('aria-pressed', String(settings.get().muted));
       sound.dataset.k = 'mute'; paint(); foot.append(sound); root.append(foot);
       const mark = button('mark mark-menu cover-rest', str('hud.menu'), () => this.rest(), svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/>')); mark.dataset.k = 'menu'; mark.append(el('span', 'mn-sign', svg('0 0 40 40', '<path d="M8 11h24M8 20h24M8 29h24" fill="none" stroke="var(--sumi)" stroke-width="3.600" stroke-linecap="round"/><circle cx="15" cy="11" r="4" fill="var(--shu)"/><circle cx="25" cy="20" r="4" fill="var(--shu)"/><circle cx="13" cy="29" r="4" fill="var(--shu)"/>'))); root.append(mark);
+      // The giver's way in, which nobody finds by accident: the word "giver" typed here, or a finger held on the red seal for four seconds.
+      let typed = '', held = 0; const letGo = () => { clearTimeout(held); };
+      seal.addEventListener('pointerdown', () => { letGo(); held = setTimeout(() => this.giver(), 4000) as unknown as number; }); for (const t of ['pointerup', 'pointerleave', 'pointercancel']) seal.addEventListener(t, letGo);
       const off = onKeys((e) => {
         if (d.full.lastElementChild !== root) return false;
+        if (/^[a-z]$/i.test(e.key)) { typed = (typed + e.key.toLowerCase()).slice(-5); if (typed === 'giver') { typed = ''; this.giver(); return true; } }
         if (e.code === 'Escape') { this.rest(); return true; }
         if ((e.code === 'Enter' || e.code === 'Space') && !(document.activeElement instanceof HTMLButtonElement)) { menu.querySelector<HTMLElement>('.first')?.click(); return true; }
         if (e.code.startsWith('Arrow')) return step(e, [...root.querySelectorAll('button')]);

@@ -96,6 +96,9 @@ export interface StripPart {
   /** Shape of the recess: only tiles of the same shape fit. */
   readonly shape?: 'thing' | 'how' | 'where' | 'little' | 'does';
   readonly sign?: SignView;
+  /** plate: what is on its back, and how far it is turned right now: 0 = front, 1 = back, anything between = it hangs there. The interface eases to it. */
+  readonly back?: string;
+  readonly turn?: number;
 }
 export interface Strip {
   readonly id: string;
@@ -106,6 +109,7 @@ export interface Strip {
   /** A tile was clicked, or dropped on a recess. */
   tile(id: string, slot?: number): void;
 }
+export interface SpellAnswer { readonly text: string; /** The picture leaf she laid beside the word. */ readonly leaf: string | null }
 export interface SpellAsk {
   readonly at?: Anchor;
   /** The sounds she owns. Each may be used as often as she likes. */
@@ -113,8 +117,15 @@ export interface SpellAsk {
   /** rain = ゛, bubble = ゜, once she has them. */
   readonly marks: readonly ('rain' | 'bubble')[];
   readonly max: number;
-  /** Call it on every change, so that the water can answer. */
-  changed(text: string): void;
+  /** Picture leaves lying beside the sounds: one may be put next to the word, to say which one she means. */
+  readonly leaves?: readonly LeafView[];
+  /** How many rings stand open while this leaf lies there (= sounds of the word it stands for). Default: max. */
+  rings?(leaf: string | null): number;
+  readonly start?: SpellAnswer;
+  /** The scene shows the word in its own water: don't draw it on the page. */
+  readonly bare?: boolean;
+  /** Call it on every change, so that the water can answer. `from` = middle of the key she pressed, in CSS pixels. */
+  changed(text: string, leaf: string | null, from?: { readonly x: number; readonly y: number }): void;
 }
 export interface ChooseAsk {
   readonly at?: Anchor;
@@ -176,11 +187,24 @@ export interface Card {
   readonly small?: string;
 }
 
+/** One word of the page she is reading (the last scene). */
+export interface ReadCard {
+  readonly at: Anchor | { readonly x: number; readonly y: number };
+  /** As it stands on the page. */
+  readonly base: string;
+  readonly kana?: string;
+  readonly romaji?: string;
+  readonly meaning: string;
+  /** 'from Nagi' */
+  readonly giver?: string;
+  readonly seconds?: number;
+}
+
 export interface UiPort {
   // ── questions
   chooseLeaf(a: FanAsk): Promise<FanAnswer>;
-  /** Echo Pools. Resolves with the text when she lets it go into the water. */
-  spell(a: SpellAsk): Promise<string | null>;
+  /** Echo Pools. Resolves when she lets the word go into the water. */
+  spell(a: SpellAsk): Promise<SpellAnswer | null>;
   choose(a: ChooseAsk): Promise<string | null>;
   /** Close every open question now; they resolve with null. */
   dismiss(): void;
@@ -204,6 +228,10 @@ export interface UiPort {
   strip(s: Strip | null): void;
   /** Resolves when it has left; for 'end' with the id of the option. */
   card(c: Card): Promise<string | void>;
+  /** The slip for one word of the page. A new one replaces the old one; null closes it. */
+  readCard(c: ReadCard | null): void;
+  /** A line at the lower edge that STAYS until it is replaced or taken away (null). Two texts: the second takes the place of the first after a moment. */
+  caption(text: string | readonly [string, string] | null): void;
 }
 // Not here: the writing sheet. It belongs to the ink team (ink.write) and draws itself over the picture.
 
@@ -293,7 +321,7 @@ declare module '../core/events' {
 /** Does nothing, politely. For tests and bots, and until the real interface is attached. */
 export class NullUi implements UiPort {
   chooseLeaf(_a: FanAsk): Promise<FanAnswer> { return Promise.resolve(null); }
-  spell(_a: SpellAsk): Promise<string | null> { return Promise.resolve(null); }
+  spell(_a: SpellAsk): Promise<SpellAnswer | null> { return Promise.resolve(null); }
   choose(a: ChooseAsk): Promise<string | null> { return Promise.resolve(a.options[0]?.id ?? null); }
   dismiss(): void { /* nothing is open */ }
   say(_at: Anchor, _line: SayLine): Said { return { done: Promise.resolve(), close() { /* already gone */ } }; }
@@ -307,4 +335,6 @@ export class NullUi implements UiPort {
   goal(_t: string | null): void { /* nothing */ }
   strip(_s: Strip | null): void { /* nothing */ }
   card(c: Card): Promise<string | void> { return Promise.resolve(c.options?.[0]?.id); }
+  readCard(_c: ReadCard | null): void { /* nothing */ }
+  caption(_t: string | readonly [string, string] | null): void { /* nothing */ }
 }
