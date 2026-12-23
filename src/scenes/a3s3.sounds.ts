@@ -39,7 +39,7 @@ export class Sounds {
   /** Everything that is heard pushes the silence up: metres a second for this frame. */ push = 0;
   /** Where the ball of snow is while the hand rolls it. */ readonly ball = new Vector3(0, -50, 0); ballR = 0;
   /** Where a shadow barks. */ muzzle: V3 = [12.55, 3.62, -2.25];
-  /** Heard too long is too much: how loud what goes on is, 0..1. */ loud = 1;
+  /** Heard too long is too much: full for five seconds after it was put in, then it steps back behind the music. The letters go on flying. */ private loud(where: Socket): number { return 0.12 + 0.88 * Math.exp(-Math.max(0, this.clock[where] - 5) / 4); }
   private clock: Record<Where, number> = { 手: 0, 目: 0, 口: 0, 心: 0 }; private rat = 0;
   constructor(readonly ctx: SceneCtx, readonly L: Letters, readonly m: Machine) {}
   private get k(): Karel { return this.m.k; }
@@ -123,7 +123,7 @@ export class Sounds {
   update(dt: number): void {
     const { ctx, L } = this, cam = ctx.cam; this.push *= Math.exp(-dt * 3);
     // what runs, runs
-    for (let j = 0; j < 3; j++) { const s = SOCK3[j], w = this.plug[s]; if (!w || w.s === 'ドキ' || !this.k.hears(s)) continue; const a = this.clock[s], P = Sounds.PACE[w.s], n0 = Math.floor(a / P); this.clock[s] = a + dt; const n = Math.floor((a + dt) / P); if (n !== n0 && (w.s !== 'ワン' || n % 3 !== 2)) this.beat(s, w.s, w.s === 'ワン' ? n - Math.floor(n / 3) : n, this.loud); }
+    for (let j = 0; j < 3; j++) { const s = SOCK3[j], w = this.plug[s]; if (!w || w.s === 'ドキ' || !this.k.hears(s)) continue; const a = this.clock[s], P = Sounds.PACE[w.s], n0 = Math.floor(a / P); this.clock[s] = a + dt; const n = Math.floor((a + dt) / P); if (n !== n0 && (w.s !== 'ワン' || n % 3 !== 2)) this.beat(s, w.s, w.s === 'ワン' ? n - Math.floor(n / 3) : n, this.loud(s)); }
     if (this.k.rattle > 0.05 && dt > 0) { this.rat -= dt; if (this.rat <= 0) { this.rat = 0.55 / this.k.rattle; const o = this.m.at.mouth, i = (this.next & 1); this.letter(i ? 'ガ' : 'タ', 'ガタ', 'rattle', [o.x + (i ? -1.25 : 1.25), o.y + 0.15 + 0.3 * Math.sin(this.next * 1.7), o.z - 0.2], { size: 0.32, life: 0.7, of: 'jaw' }); if (this.next % 3 === 0) audio.sfx('clank', { gain: 0.10, pitch: 5 }); } }
     L.begin(); q.setFromRotationMatrix(cam.cam.matrixWorld);
     for (let j = 0; j < this.words.length; j++) { const w = this.words[j];

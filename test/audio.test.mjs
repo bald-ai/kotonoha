@@ -63,7 +63,7 @@ test('themes render: no gaps in the numbers, no clipping, no standing current', 
 test('every effect, loop and cue exists and is sane', () => {
   const sr = 8000, fine = (ch, what) => { let p = 0; for (const c of ch) for (const x of c) { assert.ok(Number.isFinite(x), what); p = Math.max(p, Math.abs(x)); } assert.ok(p > 0.0005 && p < 0.8, `${what}: peak ${p}`); };
   for (const n of SFX) { const keys = ['step', 'land', 'say'].includes(n) ? Object.keys(SOUNDS).filter((k) => k.startsWith(n + ':')) : [n]; assert.ok(keys.length && keys.every((k) => SOUNDS[k]), `no recipe for ${n}`); for (const k of keys) { const s = SOUNDS[k].make(sr, 0); fine([s.l], k); } }
-  for (const n of LOOPS) { assert.ok(LOOP_SOUNDS[n], n); } fine(LOOP_SOUNDS.river(sr), 'river');
+  for (const n of LOOPS) { assert.ok(LOOP_SOUNDS[n], n); fine(LOOP_SOUNDS[n](sr), `loop ${n}`); }
   const rack = new Rack(sr); for (const k of [...CUES.map((n) => `cue/${n}/river/1`), 'beat/か/river', 'beat/が/lantern', 'beat/っ/stone', 'tune/アナタへ/lantern/box', 'tune/キャロルへ/lantern/all', 'read/0/stone', 'read/dai/stone']) { const g = piece(k, sr, rack), whole = !k.startsWith('cue/') || /word|found|tegami/.test(k); let r, n = 0; do r = g.next(); while (!r.done && (whole || n++ < 2)); if (r.done && k !== 'beat/っ/stone') fine(r.value, k); }
 });
 

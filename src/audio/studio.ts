@@ -9,7 +9,7 @@ import { Biquad, Rng, Svf, TAU, clamp, db, smooth } from './dsp.ts';
 export type Fn = (t: number) => number;
 export type Env = Fn | [number, number] | [number, number, number];
 const env = (e: Env): Fn => {
-  if (typeof e === 'function') return e;
+  if (typeof e === 'function') return (t) => { const v = e(t); return v === v ? v : 0; }; // (a root of a sine that is just over is not a number)
   if (e.length === 2) { const [a, d] = e, k = -6.9078 / d; return (t) => (t < a ? smooth(t / a) : Math.exp((t - a) * k)); }
   const [a, h, r] = e; return (t) => (t < a ? smooth(t / a) : t < a + h ? 1 : 1 - smooth((t - a - h) / r));
 };

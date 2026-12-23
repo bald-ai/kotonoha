@@ -193,7 +193,7 @@ export class Moon {
     const { m } = this, { ctx, beru, chika } = m; m.mark('soup'); m.busy = true;
     try {
       await ctx.cutscene(async () => {
-        this.now = 'beru'; void ctx.cam.play('beru', 1.6); beru.settle('stand'); void beru.play('sip'); audio.hush(1.6, 0.6); await ctx.wait(1.5); beru.flame = 0.45; audio.sfx('light', { pitch: -7 }); await ctx.wait(0.5);
+        this.now = 'beru'; void ctx.cam.play('beru', 1.6); beru.settle('stand'); void beru.play('sip'); fx.hush(1.6); await ctx.wait(1.5); beru.flame = 0.45; audio.sfx('light', { pitch: -7 }); await ctx.wait(0.5);
         for (let i = 0; i < 5; i++) { audio.sfx('glass', { pitch: i * 3, gain: 0.5 }); ctx.cam.shake(0.03, 0.12); await ctx.wait(0.17); } audio.sfx('crack'); await ctx.wait(0.35); audio.sfx('crack', { pitch: 4 }); await ctx.wait(0.22);
         this.burst = 0; void m.flood(C.ice, [BY[0], BY[1] + 0.4, BY[2]], 0.35, 5); audio.sfx('pof'); audio.sfx('glass', { pitch: -5 }); ctx.cam.shake(0.10, 0.4); beru.flame = 1.35; audio.sfx('fire'); audio.cue('word'); this.icicle.visible = false; void beru.play('joy'); void chika.play('fall');
         void m.give('スープ', [BY[0], BY[1] + 0.8, BY[2]], { seconds: 1.8, reach: 9 }); m.lamp(C.litFire, true, [BY[0], BY[1] + 1.4, BY[2]]); void m.flood(C.beruHut, P.hut, 1.8, 7); m.lamp(C.litHut, true); m.confirm('スープ', 'beru'); await ctx.wait(1.9);
@@ -268,7 +268,7 @@ export class Moon {
       this.ride.start(); audio.sfx('clank'); audio.loop('cablecar', 0.5); audio.loop('wind', 0.4); this.floor2.on = false; m.beru.play('salute' as never).catch(() => { /* he stays */ }); void ctx.cam.play('up', 3.4); await ctx.wait(9.5);
       ctx.cam.floorY = 0; const p = c.pos, far: V3 = [p.x + 30, p.y + 8, p.z - 4]; // three faces at a lit window, seen from out here in the dark. They stand on something
       m.lean = 0.3; for (const [a, x, z, up] of [[her, 1.90, 0.235, 0.40], [chika, 1.70, -0.235, 0.40], [f.body, 1.80, -0.02, 0.58]] as const) { a.stop(); a.pos.copy(c.to([x, FLOORY, z], v4)); a.yaw = Math.PI / 2; a.air = up; } f.settle('stand'); this.box.visible = true; ctx.cam.cut(this.ride.shot(ctx.cam.shots.faces, 0, 2.1));
-      void chika.play('eat'); her.lookAt(far); await ctx.wait(2.7); chika.settle('stand'); chika.lookAt(far); chika.gape = 0.5; audio.hush(1.8, 0.5); await ctx.wait(3.6); 
+      void chika.play('eat'); her.lookAt(far); await ctx.wait(2.7); chika.settle('stand'); chika.lookAt(far); chika.gape = 0.5; fx.hush(1.8); await ctx.wait(3.6); 
     }, { skip: true });
     audio.loop('cablecar', 0); await m.g.next(); // (they stay at the window until the ink has closed)
   }

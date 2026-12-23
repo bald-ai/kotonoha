@@ -47,7 +47,7 @@ const night: Record<string, Section> = {
   P1: { ch: 'B9 | G | A6 | D9 | G | A6 | Fs | Bm |', p: { box: 'mp -:3 | D5 A5 B5 | C#6:2 A5 | F#5:3 | D5 A5 B5 | C#6:2 E6 | D6 C#6 B5 | B5:3 |', mel: 'mp (F#4:2 B4) | D5%:3 | (E5:2 C#5) | A4%:3 | (B4:2 D5) | (E5:2 F#5) | (B4:2 C#5) | D5%:3 |', pad: '@pad', air: '@pad', koto: '@drop', bass: '@b_w', suzu: 'o..... / ......' } },
 };
 export const title: Theme = { bpm: 66, beats: 3, key: 'B minor / D major', scale: 'B C# D F# G', space: 'snow', gain: 0, chords, pats, parts, wind, sec: night, form: 'T0 T1 T2 T1 T3 TS', void: 'VP VQ' };
-export const prologue: Theme = { ...title, bpm: 60, form: 'P0 P1 P0 T2' };
+export const prologue: Theme = { steady: true, ...title, bpm: 60, form: 'P0 P1 P0 T2' };
 
 // ---- the letter ----
 const BOX = 'mp -:2 D5 | A5:2 B5 | F#5:2 E5 | B4:2 D5 | E5:2 D5 | A5:2 B5 | D6:2 B5 | A5 F#5 E5 | F#5:3 | F#6:2 E6 | D6:2 C#6 | B5:2 A5 | F#5:2 D5 | G5:2 F#5 | E5:2 D5 | A5:2 B5 | F#5:2 E5 | D5:3 | -:3 |';
@@ -63,7 +63,7 @@ const word: Record<string, Section> = {
   // te-ga-mi, te-ga-mi, te-ga-mi — and at last the note that was always missing
   LC: { ch: 'G | DF | Et | As | G9 | Gm | D | D9 | G9 | Gm | D9 | D9 |', tempo: 0.9, rit: 0.2, p: { box: 'mp D5 A5 B5 | F#5:3 | D5 A5 B5 | E5:3 | D5 A5 B5 | D6:3 | -:3 | -:3 | D5 A5 B5 | D6:3 | A5 D6 F#6 | -:3 |', mel: 'p -:3 | (F#4:2 A4) | -:3 | (B4:2 A4) | -:3 | (Bb4:2 A4) | F#4%:3 | -:3 | -:3 | (D5:2 E5) | D5%:3 | -:3 |', pad: '@pad', bow: '@pad p', koto: '@drop p', bass: '@b_w', rin: 'p -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | D6:3 | -:3 | -:3 | -:3 | D6:3 | -:3 |' } },
 };
-export const letter: Theme = { bpm: 64, beats: 3, key: 'D major', scale: 'D E F# A B', space: 'hall', gain: 0, chords, pats, parts, wind: { ...wind, tune: [62, 69], void: 0.3, full: 0.1 }, sec: word, form: 'LB LC LA LC', void: 'LV', };
+export const letter: Theme = { steady: true, bpm: 64, beats: 3, key: 'D major', scale: 'D E F# A B', space: 'hall', gain: 0, chords, pats, parts, wind: { ...wind, tune: [62, 69], void: 0.3, full: 0.1 }, sec: word, form: 'LB LC LA LC', void: 'LV', };
 word.LV = { p: { void: 'p D5 A5 B5 | -:3 | -:3 | -:3 |' } };
 
 // ---- credits: one player, the letter once more ----

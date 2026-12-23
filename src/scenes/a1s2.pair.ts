@@ -57,7 +57,7 @@ export class Pair {
   private readonly asked = new Map<string, number>();
   /** The cup stands on its foot, full to the brim. Otherwise it stands upside down: nothing in it. */
   full = false;
-  private drip = 1;
+  private drip = 1; private drops = 0; // one drop in three is heard: she stays here for a while
 
   constructor(private readonly ctx: SceneCtx, private readonly g: Stage, private readonly place: Place, who: Cast) {
     this.keeper = { day: ctx.actor(who.day, seatOf('day'), 0), night: ctx.actor(who.night, seatOf('night'), 0) };
@@ -66,7 +66,7 @@ export class Pair {
     ctx.onUpdate((dt) => { // a cup that is really full drips
       if (!this.full || (this.drip -= dt) > 0) return; this.drip = 2.4;
       const c = place.cup; if (c.position.y > CUP[1] + 0.05 || Math.abs(c.position.x - CUP[0]) > 0.05) return;
-      fx?.drip([CUP[0] + 0.40, CUP[1] + RIM, CUP[2] + 0.26], { floor: TERRACE + 0.02, size: 0.09, color: '#4f8fc4' });
+      fx?.drip([CUP[0] + 0.40, CUP[1] + RIM, CUP[2] + 0.26], { floor: TERRACE + 0.02, size: 0.09, color: '#4f8fc4', quiet: this.drops++ % 3 > 0, gain: 0.3 });
     });
   }
 

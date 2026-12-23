@@ -15,7 +15,7 @@ import { Wind, type WindTone } from './wind.ts';
 
 export const BLOCK = 128;
 /** Louder than this no sample of the music gets (before the page's faders). */
-const PEAK = 0.5;
+const PEAK = 0.44;
 export type PartIn = keyof typeof TONES | keyof typeof FLUTES | BellName | PadKind | `drum:${string}`;
 export interface PartDef {
   in: PartIn;
@@ -47,6 +47,7 @@ export interface Theme {
   void?: string;                     // what is played while no word has come back (themes/white.ts)
   moods?: Record<string, string>;    // other forms that a scene can ask for (day/night)
   stages?: [layers: number, form: string][]; // the form itself may change with what has come back; ascending
+  steady?: boolean;                  // always everybody, always in this order: pieces that tell something from beginning to end
   swing?: number;                    // 0 straight … 0.33 triplets: how late the off-beat half comes
   human?: number;                    // 1 people, 0 machines
 }
@@ -61,20 +62,19 @@ export class Rack {
   }
 }
 
-/** Two slightly different sets of body resonances, left and right: one string in, a wide wooden instrument out. */
+/** The resonances of the body, each a little more to the left or to the right: one string in, a wide wooden instrument out. */
 class Body {
-  private a: Biquad[]; private b: Biquad[]; private g: number[]; private e: Biquad[]; private dry: number; private kick = 0; private kp = 0; private kn: number; private x = new Float32Array(BLOCK); private t = new Float32Array(BLOCK);
+  private a: Biquad[]; private gl: number[]; private gr: number[]; private e: Biquad[]; private dry: number; private kick = 0; private kp = 0; private kn: number; private x = new Float32Array(BLOCK); private t = new Float32Array(BLOCK);
   constructor(t: PluckTone, sr: number) {
-    this.a = t.body.map(([f, q], i) => new Biquad('bp', f * (1 + (i % 3 - 1) * 0.022), q, sr)); this.b = t.body.map(([f, q], i) => new Biquad('bp', f * (1 - (i % 3 - 1) * 0.022 + (i & 1 ? 0.012 : -0.012)), q, sr));
-    this.g = t.body.map((x) => db(x[2]) * 0.5); this.dry = t.dry; this.kn = Math.round(0.0016 * sr); this.kp = this.kn;
-    this.e = [new Biquad('hp', t.hp, 0.7, sr), new Biquad('lp', t.lp, 0.6, sr), new Biquad('hp', t.hp, 0.7, sr), new Biquad('lp', t.lp, 0.6, sr)];
+    this.a = t.body.map(([f, q]) => new Biquad('bp', f, q, sr)); this.dry = t.dry; this.kn = Math.round(0.0016 * sr); this.kp = this.kn;
+    const side = (i: number): number => (Math.PI / 4) * (1 + [0.62, -0.62, -0.3, 0.45][i % 4]); this.gl = t.body.map((x, i) => db(x[2]) * 0.707 * Math.cos(side(i))); this.gr = t.body.map((x, i) => db(x[2]) * 0.707 * Math.sin(side(i)));
+    this.e = [new Biquad('hp', t.hp, 0.7, sr), new Biquad('lp', t.lp, 0.6, sr)];
   }
   hit(x: number): void { this.kick = x; this.kp = 0; }
   run(m: Float32Array, l: Float32Array, r: Float32Array, n: number): void {
     const { x, t } = this; x.set(m); for (let i = 0; i < n && this.kp < this.kn; i++) x[i] += this.kick * 0.5 * Math.sin((Math.PI * this.kp++) / this.kn);
-    for (let i = 0; i < n; i++) l[i] = r[i] = m[i] * this.dry;
-    for (let k = 0; k < this.a.length; k++) { const g = this.g[k]; t.set(x); this.a[k].run(t, 0, n); for (let i = 0; i < n; i++) l[i] += t[i] * g; t.set(x); this.b[k].run(t, 0, n); for (let i = 0; i < n; i++) r[i] += t[i] * g; }
-    this.e[0].run(l, 0, n); this.e[1].run(l, 0, n); this.e[2].run(r, 0, n); this.e[3].run(r, 0, n);
+    this.e[0].run(x, 0, n); this.e[1].run(x, 0, n); for (let i = 0; i < n; i++) l[i] = r[i] = x[i] * this.dry; // (the kick is so short that it may be heard directly, too)
+    for (let k = 0; k < this.a.length; k++) { const p = this.gl[k], q = this.gr[k]; t.set(x); this.a[k].run(t, 0, n); for (let i = 0; i < n; i++) { const y = t[i]; l[i] += y * p; r[i] += y * q; } }
   }
 }
 
@@ -89,9 +89,9 @@ interface Go { t: number; s: Strip; m: number; v: number; d: number; a: string; 
 
 class Strip {
   on = false; level = 0; readonly kind: 'pluck' | 'flute' | 'bell' | 'pad' | 'drum';
-  private pv: PluckVoice[] = []; private bv: ModalVoice[] = []; private fl?: Flute; private pd?: Pad; private shots: Shot[] = []; private take = 0; private body?: Body;
+  private pv: PluckVoice[] = []; private bv: ModalVoice[] = []; private fl?: Flute; private pd?: Pad; private shots: Shot[] = []; private take = 0; private body?: Body; readonly name: string;
   private m = new Float32Array(BLOCK); private l = new Float32Array(BLOCK); private r = new Float32Array(BLOCK); private gl: number; private gr: number; private sd: number; private base: number; private idle = 9e9;
-  readonly def: PartDef; private sr: number; private rng: Rng; private rack: Rack; private name: string; heat = 1; private now = 1; private hpL: Biquad; private hpR: Biquad;
+  readonly def: PartDef; private sr: number; private rng: Rng; private rack: Rack; heat = 1; private now = 1; private hpL: Biquad; private hpR: Biquad;
   constructor(def: PartDef, sr: number, rng: Rng, rack: Rack) {
     this.def = def; this.sr = sr; this.rng = new Rng(rng.i(1e9)); this.rack = rack; const id = def.in; this.name = id;
     this.kind = id.startsWith('drum:') ? 'drum' : id in TONES ? 'pluck' : id in FLUTES ? 'flute' : id in BELLS ? 'bell' : 'pad';
@@ -150,7 +150,8 @@ export class Orchestra {
   log?: (t: number, what: string) => void;
   onNote?: (t: number, part: string, m: number, d: number, v: number) => void;
 
-  constructor(theme: Theme, sr: number, rack: Rack, o: { seed?: number; layers?: number; mood?: string; start?: number; folk?: number } = {}) {
+  constructor(theme: Theme, sr: number, rack: Rack, o: { seed?: number; layers?: number; mood?: string; start?: number; folk?: number; /** never more players than this at a time */ most?: number } = {}) {
+    this.most = o.most ?? 99;
     this.theme = theme; this.sr = sr; this.rng = new Rng((o.seed ?? 1) * 7919 + 17); this.nLay = o.layers ?? 99; this.mood(o.mood ?? ''); this.nFolk = o.folk ?? 8;
     this.scale = theme.scale.split(' ').map((x) => pitch(x + '4')[0] % 12);
     for (const [k, v] of Object.entries(theme.chords)) this.chords[k] = chord(v);
@@ -158,7 +159,7 @@ export class Orchestra {
     this.wind = new Wind(sr, 11, theme.wind); this.secStart = Math.round((o.start ?? 0.05) * sr); this.begin();
   }
 
-  layers(n: number): void { this.nLay = n; }
+  layers(n: number): void { if (n > this.nLay) this.fresh = true; this.nLay = n; }
   /** One mood, or several joined with +, each with a loudness if you like: 'winter:1+spring:0.25'. near: the one the player stands closest to; the others move into the background. */
   mood(m: string, near = ''): void { this.want = m; this.near = near; this.tags = new Map(m === 'all' ? [] : m.split('+').filter(Boolean).map((x) => { const [k, v] = x.split(':'); return [k, v === undefined ? 1 : +v]; })); this.trim(); }
   /** How many people have given their note to the tune of the act (0..8). */
@@ -166,15 +167,33 @@ export class Orchestra {
   intensity(x: number): void { this.heat = clamp(x, 0, 1); this.trim(); }
   private plan(): string { const { theme: t, nLay: n } = this; if (n <= 0 && t.void) return '~void'; if (this.want && t.moods?.[this.want]) return this.want; let k = -1; t.stages?.forEach(([min], i) => { if (n >= min) k = i; }); return k < 0 ? '' : '~' + k; }
   private formOf(plan: string): string { const t = this.theme; return plan === '~void' ? t.void! : plan === '' ? t.form : plan[0] === '~' ? t.stages![+plan.slice(1)][1] : t.moods![plan]; }
-  private active(d: PartDef): boolean { return this.nLay >= d.lay && this.nLay <= (d.until ?? 999) && (!d.tag || !this.tags.size || this.tags.has(d.tag)); }
+  private active(d: PartDef, name = ''): boolean { return !this.rest.has(name) && this.nLay >= d.lay && (this.nLay <= (d.until ?? 999) || name === this.sings) && (!d.tag || !this.tags.size || this.tags.has(d.tag)); }
+  /**
+   * Who keeps still for one section. A place is played for ten minutes and its tunes last two or three, so the same tune comes in other clothes every time:
+   * 0 everybody · 1 no drums · 2 the koto has the tune and the flute listens · 3 the flute over held chords · 4 a rest: one string, one chord, air.
+   * The first section after something has come back is always 0: that is the reward. The more excited it is, the more often everybody plays.
+   */
+  private dress(sec: Section): void {
+    const { rest, rng, heat } = this, was = this.look; rest.clear(); this.sings = ''; this.look = 0;
+    if (this.fresh || this.theme.steady || this.nLay < 3 || this.form.length < 3 || heat > 0.85) { this.fresh = false; return; }
+    let k: number; do k = rng.pick(heat > 0.6 ? [0, 0, 1, 2] : heat < 0.3 ? [1, 2, 3, 4, 4] : [0, 0, 1, 2, 3, 4]); while (k === was && k > 0); this.look = k; if (!k) return;
+    const solo = !!sec.p.solo && !!sec.p.mel;
+    for (const p of Object.keys(sec.p)) {
+      const drum = this.strips[p].kind === 'drum' && p !== 'heart', extra = p === 'hi' || p === 'bue' || p === 'cel' || p === 'chime' || p === 'low' || p === 'tree3' || p === 'tin';
+      if (drum || (k === 2 && solo && p === 'mel') || (k === 3 && (p === 'koto' || p === 'shami' || extra)) || (k === 4 && (p === 'koto' || p === 'shami' || p === 'bass' || extra || (solo && p === 'mel')))) rest.add(p);
+    }
+    if (solo && (k === 2 || k === 4)) this.sings = 'solo';
+  }
+  private most: number; private rest = new Set<string>(); private sings = ''; private look = 0; private fresh = true;
 
   /** Compile the section that starts at secStart into timed notes. */
   private begin(): void {
     const { theme: th, sr, rng } = this, plan = this.plan();
     if (this.fi < 0 || plan !== this.mode) { this.mode = plan; this.form = this.formOf(plan).trim().split(/\s+/); this.lot = this.form[0] === '?'; if (this.lot) this.form.shift(); this.fi = 0; this.been = []; }
+    else if (!this.lot && this.fi === this.form.length - 1 && !th.steady && new Set(this.form).size > 2) { this.form = [...new Set(this.form)]; this.lot = true; this.been = []; this.fi = rng.i(this.form.length - 1); } // once in the order in which it was written, then by lot
     else if (this.lot) do this.fi = rng.i(this.form.length); while (this.been.includes(this.fi)); else this.fi = (this.fi + 1) % this.form.length;
     if (this.lot) { this.been.push(this.fi); if (this.been.length > this.form.length >> 1) this.been.shift(); }
-    const name = this.form[this.fi], sec = th.sec[name]; if (!sec) throw new Error(`no section ${name}`); this.secName = name;
+    const name = this.form[this.fi], sec = th.sec[name]; if (!sec) throw new Error(`no section ${name}`); this.secName = name; this.dress(sec);
     const pass = (this.passes[name] = (this.passes[name] ?? 0) + 1), B = th.beats, scored = Object.values(sec.p).filter((t) => t[0] !== '@' && t.includes('|') && !/^[Xxo,.\s|/]+$/.test(t)), bars = sec.bars ?? (sec.ch ? length(sec.ch) : length(scored[0]));
     const spb = 60 / (th.bpm * (sec.tempo ?? 1)), T = bars * B, rit = sec.rit ?? 0.05, rb = Math.min(T, B * 1.5), human = th.human ?? 1, sw = th.swing ?? 0;
     const at = (b: number): number => { // beats -> seconds: a little rubato in every four bars, a little slower at the end
@@ -215,9 +234,9 @@ export class Orchestra {
   private atBar(): void {
     const end = this.bar === this.bars.length - 1;
     if (end || (this.bar > 0 && this.plan() !== this.mode)) { const t = this.bars[this.bar]; this.q = this.q.slice(this.qi).filter((e) => e.t < t); this.qi = 0; this.secStart = t; this.begin(); }
-    const now = this.bars[this.bar]; this.trim();
+    const now = this.bars[this.bar]; this.trim(); let n = 0; const tune = this.theme.sec[this.secName].p;
     for (const k in this.strips) {
-      const s = this.strips[k], a = this.active(s.def);
+      const s = this.strips[k], a = this.active(s.def, k) && (this.most > 90 || (k in tune && s.kind !== 'pad' ? n++ < this.most : s.name === 'warm'));
       if (a && !s.on && s.kind === 'pad') for (const e of this.q) if (e.s === s && e.t < now && e.t + e.d * this.sr > now + this.sr) { const c = { ...e, t: now, d: e.d - (now - e.t) / this.sr }; s.play(c, 0); }
       if (!a && s.on) s.leave(); s.on = a;
     }

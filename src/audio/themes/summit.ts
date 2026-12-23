@@ -83,10 +83,19 @@ export const three = {
   water: 'mf (F#5:2 E5 F#5) | (A5:2 F#5:2) | (E5:2 D5 E5) | B4%:3 - | (D5:1.5 E5:.5 F#5 A5) | (B5:2 A5:2) | (F#5:2 E5 D5) | B4%:3 - |',
   lamp: 'mf F#5 A5:.5 D6:.5 - B5:.5 A5:.5 | F#5:.5 E5:.5 F#5 -:2 | G5 B5:.5 E6:.5 - D6:.5 B5:.5 | A5:.5 G5:.5 A5 -:2 | F#6:.5 E6:.5 D6 E6:.5 D6:.5 B5 | D6:.5 B5:.5 A5 B5:.5 A5:.5 F#5 | E5 F#5:.5 G5:.5 G#5:.5 A5:.5 B5 | D6:2 -:2 |',
 };
-export const elders: Theme = { ...summit, gain: -2.5, bpm: 70, form: 'E3 E2 E3 E1', stages: [[1, 'EA'], [3, 'EB'], [6, 'E3 E2 E3 E1']], moods: { apart: 'EA', nearer: 'EB', together: 'E3 E2 E3 E1' }, sec: { ...sec,
+const APART = '? EA EA2 EA3 EA4', NEARER = '? EB EB2 EB3 EB4';
+export const elders: Theme = { ...summit, gain: -2.5, bpm: 70, form: 'E3 E2 E3 E1', stages: [[1, APART], [3, NEARER], [6, 'E3 E2 E3 E1']], moods: { apart: APART, nearer: NEARER, together: 'E3 E2 E3 E1' }, sec: { ...sec,
   // three people who are not speaking: each plays their own tune, in their own time, and pretends not to hear the others
   EA: { ch: 'A | A | A | A | A | A | A | A |', p: { stone: three.stone, water: three.water, lamp: three.lamp.replace(/G#?/g, 'A'), pad: '@pad p' }, own: { water: [2.5, 1.09], lamp: [5.25, 0.92] } },
+  // (one of them has had enough for a while, and the other two do not even notice)
+  EA2: { ch: 'A | A | A | A | A | A | A | A |', p: { stone: three.stone, water: three.water, pad: '@pad p' }, own: { water: [6.5, 0.94] } },
+  EA3: { ch: 'A | A | A | A | A | A | A | A |', p: { stone: three.stone, lamp: three.lamp.replace(/G#?/g, 'A'), pad: '@pad p' }, own: { stone: [2, 1.05], lamp: [3.25, 0.96] } },
+  EA4: { ch: 'A | A | A | A | A | A | A | A |', p: { water: three.water, lamp: three.lamp.replace(/G#?/g, 'A'), stone: 'p -:4 | -:4 | -:2 A3 A3 | -:4 | -:4 | -:4 | E4:1.5 E4:.5 -:2 | -:4 |', pad: '@pad p' }, own: { water: [0.5, 1.07], lamp: [9, 0.93] } },
   EB: { ch: Q, p: { stone: three.stone, water: three.water, lamp: three.lamp, pad: '@pad', sho: '@pad p', stoneB: 'x.......o.......' }, own: { water: [1, 1], lamp: [2, 1] } },
+  // two of them fit already, and the third comes in where it should not
+  EB2: { ch: Q, p: { stone: three.stone, water: three.water, pad: '@pad', sho: '@pad p', stoneB: 'x.......o.......', lamp: "p -:4 | -:4 | -:4 | -:1 A5':.5 G5':.5 A5' - | -:4 | -:4 | -:4 | -:1 F#5' A5' - |" } },
+  EB3: { ch: Q, p: { water: three.water, lamp: three.lamp, pad: '@pad', sho: '@pad p', stone: "p -:4 | -:4 | -:4 | -:2.5 A3' A3':.5 | -:4 | -:4 | -:4 | -:2.5 A3' E4':.5 |" }, own: { lamp: [1, 1] } },
+  EB4: { ch: Q, p: { stone: three.stone, lamp: three.lamp, pad: '@pad', sho: '@pad p', stoneB: 'x...,...o...,...', water: 'p -:4 | -:4 | (E5:2 D5 E5) | B4%:3 - | -:4 | -:4 | (F#5:2 E5 D5) | B4%:3 - |' }, own: { water: [1.5, 1] } },
   E1: { ch: Q, p: { stone: three.stone, stoneB: 'x...,...o...,...', pad: '@pad', sho: '@pad p', bass: '@b_long', water: 'p -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:2 (E5 F#5) |', solo: 'p -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 |' } },
   E2: { ch: Q, p: { water: three.water, waterD: '....o... / ........ / ......o. / ........', koto: '@walk p', pad: '@pad', sho: '@pad p', bass: '@b_step', stone: "p -:4 | -:4 | -:4 | -:2 A3' A3' | -:4 | -:4 | -:4 | -:2 A3' E4' |", lamp: "p -:4 | -:4 | -:4 | -:2 A5':.5 G5':.5 A5' | -:4 | -:4 | -:4 | -:2 F#5' A5' |" } },
   E3: { ch: Q, tempo: 1.03, rit: 0.08, p: { stone: three.stone, water: three.water, lamp: three.lamp, stoneB: 'x...,...o...,...', waterD: '....o... / ........ / ......o. / ........', lampS: 'o...x...o...x...', shami: '@bon', koto: '@walk p', pad: '@pad', sho: '@pad p', bow: '@pad p', bass: '@b_step', letter: 'mp D4:4 | A4:4 | B4:4 | F#4:4 | E4:4 | -:4 | -:4 | -:4 |' } } },

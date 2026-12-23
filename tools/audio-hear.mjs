@@ -47,7 +47,7 @@ const sha = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 16
 function recipes() {
   const sfx = read('sfx.ts'), base = ['dsp.ts', 'studio.ts', 'modal.ts', 'pluck.ts', 'perc.ts'].map(read).join(''), i = sfx.indexOf('export const SOUNDS'), j = sfx.indexOf('// ---- things that go on'), by = new Map(), kit = sha(base + sfx.slice(0, i) + sfx.slice(i, sfx.indexOf('// ---- paper and fox')));
   for (const part of [sfx.slice(i, j), sfx.slice(j)]) { let key = ''; for (const l of part.split('\n')) { const m = /^ {2}(\w+): /.exec(l); if (m) key = m[1]; if (key) by.set(key + (part[0] === '/' ? '~' : ''), (by.get(key + (part[0] === '/' ? '~' : '')) ?? '') + l); if (/^\}/.test(l)) key = ''; } }
-  const tunes = sha(base + ['orchestra.ts', 'flute.ts', 'pad.ts', 'score.ts', 'kana.ts', 'read.ts', 'wind.ts'].map(read).join('')), cues = read('cues.ts'), space = sha(read('space.ts') + read('dsp.ts'));
+  const tunes = sha(base + ['orchestra.ts', 'flute.ts', 'pad.ts', 'score.ts', 'kana.ts', 'read.ts', 'wind.ts'].map(read).join('')), cues = read('cues.ts'), space = sha(read('space.ts') + read('dsp.ts') + read('core.ts'));
   return (q) => { const k = q.key ?? q.name ?? q.space; if (q.t === 'room') return space + k; if (q.t === 'sound') return kit + sha(by.get(k.split(':')[0]) ?? '') + k + q.take; if (q.t === 'loop') return kit + sha(by.get(`${k}~`) ?? '') + k; const [kind, name] = k.split('/'); return tunes + (kind === 'cue' ? sha(cues.slice(0, cues.indexOf('export function* cueSound')) + (cues.match(new RegExp(`name === '${name}'[\\s\\S]*?\\n(?=  if \\(name|  \\/\\/|  return)`))?.[0] ?? cues)) : sha(cues)) + k; };
 }
 const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };
@@ -80,10 +80,11 @@ async function hear({ id, log, bad }) {
   for (const k of Object.keys(sums)) K[k] = { f: [kf(), kf()], e: 0 };
   const fd = fs.openSync(path.join(dir, `${id}.dry.f32`), 'w'), rooms = new Map(), chunkOf = () => ({ b: new Float32Array(Q * 2 * 512), n: 0 }), D = chunkOf(), put = (f, d, l, r, g) => { for (let i = 0; i < Q; i++) { d.b[d.n++] = l ? l[i] * g : 0; d.b[d.n++] = l ? (r ?? l)[i] * g : 0; } if (d.n === d.b.length) { fs.writeSync(f, Buffer.from(d.b.buffer)); d.n = 0; } }, flush = (f, d) => { fs.writeSync(f, Buffer.from(d.b.buffer, 0, d.n * 4)); fs.closeSync(f); };
   const end = log[log.length - 1][0] + 8, from = Number(o.from ?? -1e9), to = Math.min(end, Number(o.to ?? 1e9)), tick = Math.round((0.1 * sr) / Q); let k = 0, blocks = 0, frames = 0; const dt = Q / sr, t0 = Date.now(), c0 = cpu();
+  const first = log.find((x) => x[2] === 'scene' && x[3]); let early = false;
   clock = 0; audio.settings({ music: 0.8, sfx: 0.9, muted: false }); audio.init();
   while (clock - HEAD < to) {
     const t = clock - HEAD; if (!audio.ctx && t >= -11) { P.fire('pointerdown'); await null; await null; wired(); }
-    let told = false; P.run(); W?.turn();
+    let told = false; P.run(); W?.turn(); if (!early && first && t >= first[0] - 2) { early = true; audio.soon?.(first[3]); } // the engine says two seconds ahead, while the ink is closed, which place comes next
     while (k < log.length && log[k][0] <= t) {
       told = true; const [at, place, f, ...a] = log[k++]; if (f === 'place' || f === 'step') continue; if (f === 'deaf') { audio.deaf = a[0]; continue; }
       if (['sfx', 'cue', 'beat', 'tune', 'read'].includes(f)) {

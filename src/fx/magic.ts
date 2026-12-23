@@ -22,7 +22,7 @@ import { WindBrush, type WindOpts } from './windline';
 const SUMI = '#1b191d', PALE = '#eef1f6', PAPER = '#fbf7ee';
 const LEAVES = ['#cf4c28', '#dd612f', '#e67c35', '#e5ae41', '#b93a22'], PETALS = ['#f6cdd3', '#fae3e4', '#eab0bb'], GOLD = ['#e3b653', '#f0cf7c', '#c9973a'], GREEN = ['#74b088', '#9bb062', '#4f9d7e'];
 
-export interface FxOpts { size?: number; n?: number; color?: Col; /** height where things land; default: a little below */ floor?: number; quiet?: boolean; delay?: number }
+export interface FxOpts { size?: number; n?: number; color?: Col; /** height where things land; default: a little below */ floor?: number; quiet?: boolean; delay?: number; /** how loud its sound is, on top of what is usual */ gain?: number }
 
 export class Magic {
   readonly blobs = new Bits(true, 96);
@@ -57,7 +57,7 @@ export class Magic {
   }
   private land(drop: number, up: number, pull: number): number { return Math.max(0.12, (up + Math.sqrt(Math.max(0, up * up + 2 * pull * Math.max(0.02, drop)))) / pull); }
   /** One drop falls and leaves a dot. */
-  drip(at: V3, o: FxOpts = {}): void { const s = o.size ?? 0.06, f = o.floor ?? at[1] - 0.8, T = this.land(at[1] - f, 0, 9), c = o.color ?? this.ink(at); this.mark('drop', at[0], at[1], at[2], 0, 0, 0, { size: s, stretch: 1.5, pull: 9, life: T, color: c, from: 1 }, o.delay); this.mark('blot', at[0], f + 0.02, at[2], 0, 0, 0, { size: s * 2.6, lie: 'ground', life: 2.4, color: c, alpha: 0.8 }, (o.delay ?? 0) + T); if (!o.quiet) this.sound('inkdrop', at, { gain: 0.5, delay: (o.delay ?? 0) + T }); }
+  drip(at: V3, o: FxOpts = {}): void { const s = o.size ?? 0.06, f = o.floor ?? at[1] - 0.8, T = this.land(at[1] - f, 0, 9), c = o.color ?? this.ink(at); this.mark('drop', at[0], at[1], at[2], 0, 0, 0, { size: s, stretch: 1.5, pull: 9, life: T, color: c, from: 1 }, o.delay); this.mark('blot', at[0], f + 0.02, at[2], 0, 0, 0, { size: s * 2.6, lie: 'ground', life: 2.4, color: c, alpha: 0.8 }, (o.delay ?? 0) + T); if (!o.quiet) this.sound('inkdrop', at, { gain: 0.5 * (o.gain ?? 1), delay: (o.delay ?? 0) + T }); }
   /** Water, not ink: a crown of real drops. */
   water(at: V3, o: FxOpts = {}): void { const s = o.size ?? 0.5, f = o.floor ?? at[1] - s, n = o.n ?? 12; for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + this.r(-0.2, 0.2), v = s * this.r(1.6, 3.2); this.bit(true, at[0], at[1], at[2], Math.cos(a) * v, s * this.r(2.6, 5), Math.sin(a) * v * 0.7, { color: i % 3 ? '#8fc4dc' : '#dff0f5', kind: 'matte', size: s * this.r(0.05, 0.12), pull: 9.5, life: this.r(0.6, 0.95), from: 1, to: 0.4, floor: f }, o.delay); } if (!o.quiet) this.sound('splash', at, { gain: 0.7 }); }
   /** Rings on water. */

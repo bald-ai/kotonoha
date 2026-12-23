@@ -234,7 +234,7 @@ export class Cabin {
     try {
       await ctx.cutscene(async () => {
         const at = (): V3 => [chika.pos.x, chika.pos.y + 0.95, chika.pos.z], x = chika.pos.x, y = chika.pos.y, z = chika.pos.z;
-        void ctx.cam.play('chika', 1.3); void this.foxTo(car.to3([-1.15, FLOORY, 0.5])).then(() => m.g.fox.look([x, y + 1, z])); void m.her.walkTo(car.to3([0.02, FLOORY, 0.36]), { speed: 1.2, face: chika }); audio.hush(1.2, 0.8); audio.sfx('fire', { gain: 0.6 }); await ctx.wait(0.35);
+        void ctx.cam.play('chika', 1.3); void this.foxTo(car.to3([-1.15, FLOORY, 0.5])).then(() => m.g.fox.look([x, y + 1, z])); void m.her.walkTo(car.to3([0.02, FLOORY, 0.36]), { speed: 1.2, face: chika }); fx.hush(1.2); audio.sfx('fire', { gain: 0.6 }); await ctx.wait(0.35);
         chika.flame = 0.5; await ctx.wait(0.3); chika.flame = 0.08; await ctx.wait(0.45); chika.flame = 0.7; await ctx.wait(0.18); chika.flame = 0.25; await ctx.wait(0.3);
         // now she is the sign: her fire on top, her legs apart below, and behind her on the white the strokes settle
         audio.sfx('light'); audio.cue('word'); chika.flame = 1.9; chika.settle('stand'); void chika.turnTo(0); void chika.play('hikari');
@@ -287,7 +287,7 @@ export class Cabin {
     const from = new Vector3(), dir: V3 = [0.952, 0.306, 0], head = (): Vector3 => from.set(c.pos.x + 0.3, c.pos.y + 0.86, c.pos.z);
     try {
       await ctx.cutscene(async () => {
-        void c.walkTo(car.to3([1.52, FLOORY, 0.12])).then(() => c.turnTo(Math.PI / 2)); await ctx.cam.play('night', 2.7); audio.hush(1.4, 0.5); c.settle('peer');
+        void c.walkTo(car.to3([1.52, FLOORY, 0.12])).then(() => c.turnTo(Math.PI / 2)); await ctx.cam.play('night', 2.7); fx.hush(1.4); c.settle('peer');
         audio.sfx('relay'); c.flame = 0.1; await ctx.wait(0.62);                             // half a second of nothing
         audio.sfx('light', { pitch: -5 }); audio.sfx('whirr', { gain: 0.4 }); c.flame = 2.6; void ctx.mood.to(NIGHT_AIR, 3.2); night.aim(head(), dir); ctx.cam.shake(0.12, 0.3);
         void ctx.tween(0.5, (k) => { car.lamp = k; }); m.lamp(C.litCar, true, car.to3([1.5, 2, 0])); void m.give('ライト', car.to3([1.2, 1, 0]), { seconds: 2.0, reach: 9 });

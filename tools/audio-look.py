@@ -74,6 +74,7 @@ if wav: wav.close()
 E = E[:N // hop]; T = t0 + (np.arange(len(E)) + 0.5) * hs; k0 = np.searchsorted(T, 0) # the head start does not count
 conv = lambda e, s: np.convolve(e, np.ones(max(1, round(s / hs))) / max(1, round(s / hs)), 'same')
 M = conv(E, 0.4); S = conv(E, 3); mus = np.array(J['sums']['music'][:len(E)]); mus = np.pad(mus, (0, len(E) - len(mus))); Smus = conv(mus, 3)
+al, fxe = [np.pad(np.array(J['sums'][k][:len(E)]), (0, max(0, len(E) - len(J['sums'][k])))) for k in ('all', 'fx')]; bed = np.maximum(conv(np.maximum(al - fxe, 0), 3), 10 ** ((-42 + 0.691) / 10)) # music and cues together; in silence the ear compares with the room
 def gated(e):
     m = conv(e, 0.4); m = m[L(m) > -70]
     if not len(m): return -99
@@ -86,7 +87,7 @@ ft = np.array([p['t'] for p in fx if p['t'] >= 0]); per10 = len(ft) / max(1, sec
 by = {}
 for p in fx:
     q = by.setdefault(name(p), dict(n=0, d=[], l=[], same=0, takes={}, lastk=None)); q['n'] += 1; i = min(len(E) - 1, max(0, int((p['t'] - t0) / hs)))
-    q['l'].append(float(L(p['max']))); q['d'].append(float(L(p['max']) - L(max(Smus[i], 1e-9)))); k = p['tag']; q['same'] += k == q['lastk']; q['lastk'] = k; q['takes'][k] = q['takes'].get(k, 0) + 1
+    q['l'].append(float(L(p['max']))); q['d'].append(float(L(p['max']) - L(bed[i]))); k = p['tag']; q['same'] += k == q['lastk']; q['lastk'] = k; q['takes'][k] = q['takes'].get(k, 0) + 1
 loudest = max(((n, q['n'] / secs * 60) for n, q in by.items() if not n.startswith('step') and n != 'foxstep'), key=lambda x: x[1], default=('', 0))
 # silence
 quiet = L(M) < -58; best = run = 0; where = 0
@@ -139,7 +140,7 @@ for x in J['log']:
 b = ax[1]; names = [n for n, q in sorted(by.items(), key=lambda x: -x[1]['n'])][:44]; row = {n: i for i, n in enumerate(names)}
 for p in fx:
     n = name(p)
-    if n in row: q = float(L(p['max'])); i = min(len(E) - 1, max(0, int((p['t'] - t0) / hs))); over = q - float(L(max(Smus[i], 1e-9))); b.scatter(p['t'], row[n], s=max(1, (q + 52) * 1.1), color='#a23b52' if over > 3 else '#c58b2a' if over > -4 else '#7892a8', lw=0, alpha=0.8)
+    if n in row: q = float(L(p['max'])); i = min(len(E) - 1, max(0, int((p['t'] - t0) / hs))); over = q - float(L(bed[i])); b.scatter(p['t'], row[n], s=max(1, (q + 52) * 1.1), color='#a23b52' if over > 3 else '#c58b2a' if over > -4 else '#7892a8', lw=0, alpha=0.8)
 b.set_yticks(range(len(names)), [f'{n} {by[n]["n"]}' for n in names], fontsize=5.6); b.set_ylim(len(names), -1); b.grid(axis='y', lw=0.2); b.set_ylabel('effects: red = louder than the music')
 for x in J['log']:
     if x[2] == 'step': b.axvline(x[0], color='#bbb', lw=0.4); b.text(x[0], len(names) - 0.2, x[3], rotation=90, fontsize=5, va='bottom', color='#555')

@@ -142,6 +142,6 @@ export class PluckVoice {
       }
     }
     this.w = w; this.la = la; this.lb = lb; this.xa = xa; this.ya = ya; this.xb = xb; this.yb = yb; this.ck = ck; this.n1 = n1; this.env = env; this.last = o;
-    if (this.wait <= 0) { this.level = this.age < 0.03 * sr ? Math.max(peak, 0.01) : peak; if (this.age > 0.03 * sr && peak < 2e-5) { this.on = false; this.level = 0; } }
+    if (this.wait <= 0) { this.level = this.age < 0.03 * sr ? Math.max(peak, 0.01) : peak; if (this.age > 0.03 * sr && peak < 1.2e-4 /* 60 dB below its stroke */) { this.on = false; this.level = 0; } }
   }
 }

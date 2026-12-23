@@ -777,7 +777,7 @@ UL  D | Bm | Em | Em | D | Bm | Ea | A   (pace x0.95)
 
 **elders** · 4 beats at 70 · D major pentatonic over A · room: summit
 
-order E3 E2 E3 E1; white world ? VU VW VS VT VV; apart: EA, nearer: EB, together: E3 E2 E3 E1; from layer 1: EA, 3: EB, 6: E3 E2 E3 E1  
+order E3 E2 E3 E1; white world ? VU VW VS VT VV; apart: ? EA EA2 EA3 EA4, nearer: ? EB EB2 EB3 EB4, together: E3 E2 E3 E1; from layer 1: ? EA EA2 EA3 EA4, 3: ? EB EB2 EB3 EB4, 6: E3 E2 E3 E1  
 1: stone (koto), water (shaku), lamp (box) · 2: pad (warm), sho (sho), stoneB · 4: waterD · 5: koto (finger), bass (bass) · 6: lampS, shami (shami) · 7: letter (rin), bow (bow)
 
 ```
@@ -806,10 +806,38 @@ EA  A | A | A | A | A | A | A | A
     water     mf (F#5:2 E5 F#5) | (A5:2 F#5:2) | (E5:2 D5 E5) | B4%:3 - | (D5:1.5 E5:.5 F#5 A5) | (B5:2 A5:2) | (F#5:2 E5 D5) | B4%:3 -
     lamp      mf F#5 A5:.5 D6:.5 - B5:.5 A5:.5 | F#5:.5 E5:.5 F#5 -:2 | A5 B5:.5 E6:.5 - D6:.5 B5:.5 | A5:.5 A5:.5 A5 -:2 | F#6:.5 E6:.5 D6 E6:.5 D6:.5 B5 | D6:.5 B5:.5 A5 B5:.5 A5:.5 F#5 | E5 F#5:.5 A5:.5 A5:.5 A5:.5 B5 | D6:2 -:2
     with pad @pad p
+EA2 A | A | A | A | A | A | A | A
+    stone     mf E4:1.5 E4:.5 F#4 E4 | D4 B3:3 | D4:1.5 D4:.5 E4 D4 | B3 A3:3 | A3 D4 E4 F#4 | A4:2 F#4 E4 | D4 E4:.5 D4:.5 B3:2 | A3:4
+    water     mf (F#5:2 E5 F#5) | (A5:2 F#5:2) | (E5:2 D5 E5) | B4%:3 - | (D5:1.5 E5:.5 F#5 A5) | (B5:2 A5:2) | (F#5:2 E5 D5) | B4%:3 -
+    with pad @pad p
+EA3 A | A | A | A | A | A | A | A
+    stone     mf E4:1.5 E4:.5 F#4 E4 | D4 B3:3 | D4:1.5 D4:.5 E4 D4 | B3 A3:3 | A3 D4 E4 F#4 | A4:2 F#4 E4 | D4 E4:.5 D4:.5 B3:2 | A3:4
+    lamp      mf F#5 A5:.5 D6:.5 - B5:.5 A5:.5 | F#5:.5 E5:.5 F#5 -:2 | A5 B5:.5 E6:.5 - D6:.5 B5:.5 | A5:.5 A5:.5 A5 -:2 | F#6:.5 E6:.5 D6 E6:.5 D6:.5 B5 | D6:.5 B5:.5 A5 B5:.5 A5:.5 F#5 | E5 F#5:.5 A5:.5 A5:.5 A5:.5 B5 | D6:2 -:2
+    with pad @pad p
+EA4 A | A | A | A | A | A | A | A
+    water     mf (F#5:2 E5 F#5) | (A5:2 F#5:2) | (E5:2 D5 E5) | B4%:3 - | (D5:1.5 E5:.5 F#5 A5) | (B5:2 A5:2) | (F#5:2 E5 D5) | B4%:3 -
+    lamp      mf F#5 A5:.5 D6:.5 - B5:.5 A5:.5 | F#5:.5 E5:.5 F#5 -:2 | A5 B5:.5 E6:.5 - D6:.5 B5:.5 | A5:.5 A5:.5 A5 -:2 | F#6:.5 E6:.5 D6 E6:.5 D6:.5 B5 | D6:.5 B5:.5 A5 B5:.5 A5:.5 F#5 | E5 F#5:.5 A5:.5 A5:.5 A5:.5 B5 | D6:2 -:2
+    stone     p · | · | -:2 A3 A3 | · | · | · | E4:1.5 E4:.5 -:2
+    with pad @pad p
 EB  D | Bm | G | A | D | Bm | Ea | D
     stone     mf E4:1.5 E4:.5 F#4 E4 | D4 B3:3 | D4:1.5 D4:.5 E4 D4 | B3 A3:3 | A3 D4 E4 F#4 | A4:2 F#4 E4 | D4 E4:.5 D4:.5 B3:2 | A3:4
     water     mf (F#5:2 E5 F#5) | (A5:2 F#5:2) | (E5:2 D5 E5) | B4%:3 - | (D5:1.5 E5:.5 F#5 A5) | (B5:2 A5:2) | (F#5:2 E5 D5) | B4%:3 -
     lamp      mf F#5 A5:.5 D6:.5 - B5:.5 A5:.5 | F#5:.5 E5:.5 F#5 -:2 | G5 B5:.5 E6:.5 - D6:.5 B5:.5 | A5:.5 G5:.5 A5 -:2 | F#6:.5 E6:.5 D6 E6:.5 D6:.5 B5 | D6:.5 B5:.5 A5 B5:.5 A5:.5 F#5 | E5 F#5:.5 G5:.5 G#5:.5 A5:.5 B5 | D6:2 -:2
+    with pad @pad, sho @pad p, stoneB
+EB2 D | Bm | G | A | D | Bm | Ea | D
+    stone     mf E4:1.5 E4:.5 F#4 E4 | D4 B3:3 | D4:1.5 D4:.5 E4 D4 | B3 A3:3 | A3 D4 E4 F#4 | A4:2 F#4 E4 | D4 E4:.5 D4:.5 B3:2 | A3:4
+    water     mf (F#5:2 E5 F#5) | (A5:2 F#5:2) | (E5:2 D5 E5) | B4%:3 - | (D5:1.5 E5:.5 F#5 A5) | (B5:2 A5:2) | (F#5:2 E5 D5) | B4%:3 -
+    lamp      p · | · | · | -:1 A5':.5 G5':.5 A5' - | · | · | · | -:1 F#5' A5' -
+    with pad @pad, sho @pad p, stoneB
+EB3 D | Bm | G | A | D | Bm | Ea | D
+    water     mf (F#5:2 E5 F#5) | (A5:2 F#5:2) | (E5:2 D5 E5) | B4%:3 - | (D5:1.5 E5:.5 F#5 A5) | (B5:2 A5:2) | (F#5:2 E5 D5) | B4%:3 -
+    lamp      mf F#5 A5:.5 D6:.5 - B5:.5 A5:.5 | F#5:.5 E5:.5 F#5 -:2 | G5 B5:.5 E6:.5 - D6:.5 B5:.5 | A5:.5 G5:.5 A5 -:2 | F#6:.5 E6:.5 D6 E6:.5 D6:.5 B5 | D6:.5 B5:.5 A5 B5:.5 A5:.5 F#5 | E5 F#5:.5 G5:.5 G#5:.5 A5:.5 B5 | D6:2 -:2
+    stone     p · | · | · | -:2.5 A3' A3':.5 | · | · | · | -:2.5 A3' E4':.5
+    with pad @pad, sho @pad p
+EB4 D | Bm | G | A | D | Bm | Ea | D
+    stone     mf E4:1.5 E4:.5 F#4 E4 | D4 B3:3 | D4:1.5 D4:.5 E4 D4 | B3 A3:3 | A3 D4 E4 F#4 | A4:2 F#4 E4 | D4 E4:.5 D4:.5 B3:2 | A3:4
+    lamp      mf F#5 A5:.5 D6:.5 - B5:.5 A5:.5 | F#5:.5 E5:.5 F#5 -:2 | G5 B5:.5 E6:.5 - D6:.5 B5:.5 | A5:.5 G5:.5 A5 -:2 | F#6:.5 E6:.5 D6 E6:.5 D6:.5 B5 | D6:.5 B5:.5 A5 B5:.5 A5:.5 F#5 | E5 F#5:.5 G5:.5 G#5:.5 A5:.5 B5 | D6:2 -:2
+    water     p · | · | (E5:2 D5 E5) | B4%:3 - | · | · | (F#5:2 E5 D5) | B4%:3 -
     with pad @pad, sho @pad p, stoneB
 ```
 

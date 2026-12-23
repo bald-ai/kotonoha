@@ -364,7 +364,7 @@ export class Play {
       audio.sfx('cork'); void plug.fly([7.4, 0.1, -3.2], 1.15).then(() => { audio.sfx('thud', { gain: 0.6 }); fx.dust([7.4, 0.1, -3.2], 'ground', { n: 6 }); }); void ctx.cam.play(this.shot({ look: [5.6, 2.9, -7.6], yaw: -8, pitch: 19, frame: [21, 11.8] }), 1.5); await ctx.wait(0.35);
       // 1.0 the water leaps, over the ledge, past the tub, down two terraces
       audio.loop('waterfall', 0.7, 0.3); audio.sfx('rise'); void mother.play('surprise'); void ctx.tween(1.5, (k) => { water.wet(0, water.length * k); }, ease.linear).then(() => { v.sound([6, 0.3, -6.8], 'splash'); fx.water([6.1, 0.35, -6.8], { size: 0.8, n: 14, floor: 0.2 }); }); ctx.after(0.55, () => { v.sound([9.2, 2.6, -8.6], 'splash'); fx.water([8.9, 2.7, -8.7], { size: 0.7, n: 12, floor: 2.5 }); v.rock = 0.7; });
-      const foam = ctx.every(0.16, () => { if (!water.falls.visible) return; fx.water([8.85, Y.low + 0.12, -8.75], { size: 0.42, n: 4, floor: Y.low }); fx.water([6.2, Y.water + 0.05, -6.85], { size: 0.5, n: 5, floor: Y.mud }); });
+      const foam = ctx.every(0.16, () => { if (!water.falls.visible) return; fx.water([8.85, Y.low + 0.12, -8.75], { size: 0.42, n: 4, floor: Y.low, quiet: true }); fx.water([6.2, Y.water + 0.05, -6.85], { size: 0.5, n: 5, floor: Y.mud, quiet: true }); }); // (what one hears of it is the waterfall)
       await ctx.wait(1.5);
       // 2.5 four squares, four rising notes, each of them a piece of evening sky
       water.mirror(true); void ctx.cam.play(this.shot({ look: [1.2, 0.8, -5.0], pitch: 24, frame: [17.6, 9.9] }), 2.4); v.v.things.bucket.position.set(...AT.bucket); v.keepBucket = false;
