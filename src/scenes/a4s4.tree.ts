@@ -27,6 +27,12 @@ const LIMBS: { p: V3[]; w: V2; from: number }[] = [
   { p: [[-4.4, 4.9, 0.7], [-6.5, 6.6, 1.0], [-9.1, 7.7, 1.2]], w: [0.40, 0.08], from: 1 },
   { p: [[5.2, 5.3, -0.6], [7.2, 6.9, -0.9], [9.6, 8.0, -1.1]], w: [0.40, 0.08], from: 2 },
 ];
+/** What holds it in the snow. */
+const ROOTS: { p: V3[]; w: V2 }[] = [
+  { p: [[0.55, -5.5, 0.32], [-0.35, -6.6, 0.4], [-1.7, -7.05, 0.5], [-3.5, -7.2, 0.7]], w: [0.95, 0.07] },
+  { p: [[0.75, -5.6, 0.32], [1.75, -6.65, 0.4], [3.0, -7.05, 0.5], [4.9, -7.2, 0.7]], w: [0.90, 0.07] },
+  { p: [[0.70, -6.1, 0.34], [0.10, -7.0, 0.6], [-0.9, -7.45, 0.9]], w: [0.70, 0.06] },
+];
 
 export function plantTree(count = 180, seed = 7): Plan {
   const r = rng(seed), strokes: Stroke[] = [], pts: { x: number; y: number; z: number; t: number }[] = [];
@@ -40,6 +46,7 @@ export function plantTree(count = 180, seed = 7): Plan {
   };
   const nearest = (x: number, y: number, bias = 0) => { let b = 0, d = 1e9; for (let i = 0; i < pts.length; i++) { const p = pts[i], u = p.x - x, v = (p.y - y) * 0.9; let e = Math.sqrt(u * u + v * v); if (bias && y > p.y) e += (y - p.y) * bias; if (e < d) { d = e; b = i; } } return { p: pts[b], d }; };
   LIMBS.forEach((l, i) => { const m0 = i === 0 ? 0 : nearest(l.p[0][0], l.p[0][1]).p.t; times.push(m0); add(curve(l.p.map((q, k): V3 => (k === 0 || k === l.p.length - 1 ? q : [q[0] + (r() - 0.5) * 0.5, q[1] + (r() - 0.5) * 0.7, q[2]])), i === 0 ? 34 : 22), l.w[0], l.w[1], m0, i === 0 ? 0.12 : 0.24); });
+  ROOTS.forEach((l) => add(curve(l.p, 12), l.w[0], l.w[1], 0, 0.3)); pts.length -= ROOTS.length * curve(ROOTS[0].p, 12).length;      // no twig grows from a root
   // Where leaves hang: chance only.
   const spots = scatter(CROWN, count, 0.90, r).map(([x, y]) => ({ x, y: y, z: lerp(-1.8, 1.8, r()), r: r() }));
   // Nearest first, and every new twig is a branch for the next one: so they grow like wood.

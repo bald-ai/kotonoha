@@ -69,7 +69,7 @@ void main() {
   // branch by branch: the feast runs along the brush
   float lit = smoothstep(iD.z * .8 + r * .06, iD.z * .8 + r * .06 + .10, uN1.w), tw = .94 + .06 * sin(uTime * (1.1 + r * 1.6) + r * 50.);
   vC = iC; vL = vec4(L, Wd, n, iB.w); vM = vec4((.95 + .20 * lit + .45 * exp(-pow((age - 2.2) * 1.3, 2.)) + .45 * (1. - hung)) * tw * uN2.y * (1. - uAlone.x), bloom, r, lit);
-  vT = iD.x < 1.5 ? vec3(1., .50, .36) : iD.x < 2.5 ? vec3(.46, .74, 1.) : vec3(1., .73, .28);
+  vT = iD.x < 1.5 ? vec3(1., .54, .38) : iD.x < 2.5 ? vec3(.50, .80, 1.) : vec3(1., .76, .28);
 }`;
 const LEAF_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + NOISE + INK_READ + INK_TILE + /* glsl */ `
 in vec2 vQ; flat in vec4 vC; flat in vec4 vL; flat in vec4 vM; flat in vec3 vT; out vec4 o;
@@ -87,12 +87,13 @@ void main() {
   float in_ = smoothstep(px, -px, d);
   glow = exp(-max(d, 0.) / (.09 * S)) * .24 + exp(-max(d, 0.) / (.30 * S)) * (.13 + .05 * vM.w); glow *= smoothstep(.62 * S, .30 * S, max(d, 0.));
   float vein = smoothstep(px * 1.4, 0., abs(p.x + .02 * sin(p.y * 9.))) * .22, f = texture(uPaperT, p * .35 + vM.z).g;
-  C = mix(vec3(1., .945, .82), T, .16 + .34 * smoothstep(.10, .52, abs(p.x) / W + .10 * abs(p.y) / L)) * (.90 + .16 * smoothstep(W * .5, 0., abs(p.x)) + f * .12 - vein * .7 * (1. - fl));
+  C = 1.06 * mix(vec3(1., .955, .85), T, .13 + .37 * smoothstep(.10, .52, abs(p.x) / W + .10 * abs(p.y) / L)) * (.90 + .16 * smoothstep(W * .5, 0., abs(p.x)) + f * .12 - vein * .7 * (1. - fl));
   if (fl > 0.) { float r = length(p) / (.6 * S); vec3 F = mix(vec3(1., .80, .84), vec3(1., .985, .96), smoothstep(.12, .62, r)); F = mix(F, vec3(1., .82, .46), smoothstep(.20, .12, r)); C = mix(C, F * 1.06, smoothstep(.1, .8, fl)); T = mix(T, vec3(1., .86, .80), fl); }
   // the word it carries
   float n = vL.z; if (n > .5 && fl < .95) {
     float gs = (n < 1.5 ? .58 : n < 2.5 ? .46 : .385) * S, st = gs * .98, i = floor((n * st * .5 - p.y) / st);
-    if (i >= 0. && i < n) { float slot = i < .5 ? vC.x : i < 1.5 ? vC.y : i < 2.5 ? vC.z : vC.w; vec2 b = vec2(p.x / gs + .5, fract((n * st * .5 - p.y) / st) * (st / gs) + (1. - st / gs) * .5);
+    if (i >= 0. && i < n) { float v = i < 2. ? vC.x : i < 4. ? vC.y : i < 6. ? vC.z : vC.w, m = mod(i, 2.) < .5 ? mod(v, 1024.) : floor(v / 1024.), form = floor(m / 256.), slot = m - form * 256.;
+      vec2 b = vec2(p.x / gs + .5, fract((n * st * .5 - p.y) / st) * (st / gs) + (1. - st / gs) * .5); b = form < .5 ? b : form < 1.5 ? vec2(b.y, 1. - b.x) : b + vec2(-.13, .10);      // written downwards: the long mark stands up, small signs move to the upper right
       vec4 g = texture(tInk, inkUv(b, slot), -.7); float bx = px / gs; Ink k = readInk(g, bx, 1., .5, .0); C = mix(C, mix(vec3(.16, .10, .13), vT * vec3(.34, .22, .20), .55), k.cover * smoothstep(.02, .5, k.load) * .92 * (1. - fl)); }
   }
   a = in_ * .94; vec3 col = C * a * min(on, 1.25) + T * glow * (1. - in_) * on * .85 + T * in_ * max(on - 1., 0.) * .25;
@@ -250,7 +251,7 @@ void main() {
     float t = clamp((-vW.z - 9.) / 61., 0., 1.), w = .60 + 1.05 * (1. - t), cx = 11.6 + 17.6 * t + 2.1 * sin(t * 10.5 + .4) * (.40 + t * .7), q = (vW.x - cx + (m.r - .5) * .9) / w, here = smoothstep(1. - uN0.z * 1.12, 1.06 - uN0.z * 1.12, t);
     float f = texture(uNoise, vec2(q * .10 + .3, vW.z * .030 - uTime * .050)).g, fine = texture(uNoise, vec2(q * .35, vW.z * .11 - uTime * .13)).r, body = smoothstep(1.02, .72, abs(q) + (f - .5) * .45);
     C = mix(C, vec3(.105, .190, .420), body * here * .92); C += (vec3(.52, .76, 1.) * (.16 + .95 * smoothstep(.47, .72, f) * smoothstep(.30, .66, fine)) + vec3(1., .92, .72) * uMoon.x * .55 * smoothstep(.60, .74, fine) + vec3(.75, .85, 1.) * exp(-pow((1. - t - uN0.z * 1.06) * 13., 2.))) * body * here;
-    C += vec3(.42, .56, .86) * smoothstep(.20, 0., abs(abs(q) - 1.02)) * here * .42; }
+    C += vec3(.42, .56, .86) * smoothstep(.22, 0., abs(abs(q) - 1.02)) * here * .26; }
   C += step(.965, g.r) * smoothstep(.5, .9, m.b) * (.25 + .75 * dot(L, vec3(.33))) * .8;
   C *= uN2.y * .75 + .25; float dep = vDep; oA = vec4(C, .04 + .10 * (1. - fold)); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oB = vec4(iz, 40., 900., floor(.30 * .5 * 31. + .5) + min(sl * 12., .96));
 }`;
@@ -423,9 +424,9 @@ export class Night {
   /** One more leaf goes up. `t` = game time of its birth, or a time long ago to have it hang there already. */
   rise(text: string, from: V3, t: number, size = 1): number {
     if (this.used >= Math.min(this.capacity, this.order.length)) return -1;
-    const i = this.used++, k = this.order[i], s = this.plan.slots[k], chars = [...text].filter((c) => !'、。 '.includes(c)).slice(0, 4), at = this.at;
+    const i = this.used++, k = this.order[i], s = this.plan.slots[k], chars = [...text].filter((c) => !'、。 '.includes(c)).slice(0, 8), at = this.at, sign = (j: number): number => (chars[j] ? this.atlas.slot(chars[j]) + 256 * FORM[verticalForm(chars[j])] : 0);
     this.iA.setXYZW(i, from[0], from[1], from[2], t); this.iB.setXYZW(i, at[0] + s.x * this.size, at[1] + s.y * this.size, at[2] + s.z * this.size, size * this.size * (0.92 + 0.16 * s.r));
-    this.iC.setXYZW(i, chars[0] ? this.atlas.slot(chars[0]) : 0, chars[1] ? this.atlas.slot(chars[1]) : 0, chars[2] ? this.atlas.slot(chars[2]) : 0, chars[3] ? this.atlas.slot(chars[3]) : 0);
+    this.iC.setXYZW(i, sign(0) + 1024 * sign(1), sign(2) + 1024 * sign(3), sign(4) + 1024 * sign(5), sign(6) + 1024 * sign(7));
     this.iD.setXYZW(i, chars[0] ? handOf(chars[0]) : 3, s.r, s.t, chars.length);
     this.atlas.flush(); this.one(this.iA, i); this.one(this.iB, i); this.one(this.iC, i); this.one(this.iD, i);
     return i;
@@ -468,6 +469,7 @@ export class Night {
     this.moonV.set(s.moon, 0, 0, 0); this.mist.set(s.breath, s.steam, 0, 0); this.dotU.value = s.dot; this.label?.show(s.name * Math.max(s.light, this.alone.x)); this.tick();
   }
 }
+const FORM = { plain: 0, bar: 1, small: 2, corner: 2 } as const;
 interface Tree { x: number; y: number; z: number; s: number; mirror: number; when: number; bright: number; kind: number; start: number }
 function plane(w: number, h: number, c: V3, _n: number): BufferGeometry {
   const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([c[0] - w / 2, c[1] - h / 2, c[2], c[0] + w / 2, c[1] - h / 2, c[2], c[0] + w / 2, c[1] + h / 2, c[2], c[0] - w / 2, c[1] + h / 2, c[2]]), 3));
