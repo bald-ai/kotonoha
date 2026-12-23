@@ -108,12 +108,12 @@ export const track = (way: readonly (readonly [number, number])[], step: number,
 };
 /** A twig of pine right in front of the lens, with snow on it: only the arrival sees it. */
 export function twig(g: Geo): Part {
-  const r = rng(5), way: V3[] = curve([[-1.6, 0.75, 0.1], [-0.9, 0.42, 0.05], [-0.2, 0.22, 0], [0.55, 0.13, 0.04], [1.25, -0.10, 0]], 22), dark = '#22302c';
+  const r = rng(5), way: V3[] = curve([[-1.6, 0.75, 0.1], [-0.9, 0.42, 0.05], [-0.2, 0.22, 0], [0.55, 0.13, 0.04], [1.25, -0.10, 0]], 22), dark = '#2f5a45';
   return g.group(() => {
-    g.tube(way, (t) => 0.050 * (1 - t) + 0.012, { sides: 6, color: '#2a221f', kind: 'wood' });
-    const tuft = (p: V3, n: number, len: number, dir: number) => { for (let i = 0; i < n; i++) { const a = dir + r.bell() * 1.25, b = r.bell() * 0.7, l = len * r.range(0.75, 1.1), t: V3 = [p[0] + Math.cos(a) * Math.cos(b) * l, p[1] + Math.sin(a) * l * 0.9 - 0.10 * l, p[2] + Math.sin(b) * l * 0.6]; g.rod(p, t, 0.0050, { sides: 3, color: i % 3 ? dark : '#31453c', kind: 'matte', line: 'thin' }); } };
+    g.tube(way, (t) => 0.050 * (1 - t) + 0.012, { sides: 6, color: '#4a352b', kind: 'wood' });
+    const tuft = (p: V3, n: number, len: number, dir: number) => { for (let i = 0; i < n; i++) { const a = dir + r.bell() * 1.25, b = r.bell() * 0.7, l = len * r.range(0.75, 1.1), t: V3 = [p[0] + Math.cos(a) * Math.cos(b) * l, p[1] + Math.sin(a) * l * 0.9 - 0.10 * l, p[2] + Math.sin(b) * l * 0.6]; g.rod(p, t, 0.0050, { sides: 3, color: i % 3 ? dark : '#467a58', kind: 'matte', line: 'thin' }); } };
     for (const [i, n, l, d] of [[3, 26, 0.40, 1.9], [6, 28, 0.42, 0.9], [9, 30, 0.44, 1.7], [12, 28, 0.42, 0.4], [15, 30, 0.42, 1.5], [18, 28, 0.40, 0.2], [21, 34, 0.42, -0.1], [8, 20, 0.36, -1.3], [14, 20, 0.36, -1.5], [19, 20, 0.34, -1.1]] as const) tuft(way[i], n, l, d);
-    for (const [i, w] of [[4, 0.20], [8, 0.26], [11, 0.17], [16, 0.24], [20, 0.18]] as const) g.sphere(w, { seg: 10, color: P.gofun, kind: 'cloud' }).scale(1.25, 0.34, 0.7).noise(0.02, 6, i).move(way[i][0], way[i][1] + 0.12, way[i][2]);
+    for (const [i, w] of [[4, 0.20], [8, 0.26], [11, 0.17], [16, 0.24], [20, 0.18]] as const) g.sphere(w, { seg: 10, color: P.gofun, kind: 'letter' }).scale(1.25, 0.34, 0.7).noise(0.02, 6, i).move(way[i][0], way[i][1] + 0.12, way[i][2]);
   }, { word: 0 });
 }
 

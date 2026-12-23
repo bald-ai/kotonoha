@@ -8,7 +8,7 @@
  * Everything that has happened is a flag (a4s3.fire ...). restore() builds the evening from the flags alone, so any reload fits.
  * Pieces are carried over the head: click a piece = up, click the stand = down. Nothing can be lost: what is put down elsewhere goes home.
  */
-import { Vector3 } from 'three';
+import { Vector3, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
 import { CH, type Courier } from '../chars';
 import type { Actor } from '../core/actor';
@@ -48,6 +48,13 @@ export class Evening {
   private readonly her: Courier;
   private misses = 0;
   private shot = '';
+  /** A twig right before the lens. Only the arrival has it. */
+  twig: Mesh | null = null;
+  /** Into the upper left corner of the picture as it is now, whatever shape the window has. */
+  private hangTwig(): void {
+    const t = this.twig, c = this.ctx.cam, { width: w, height: h } = this.ctx.app, tall = w < h * 0.85; if (!t) return;
+    const d = tall ? 14 : 5.96, up = Math.tan((c.cam.fov / 2) * D) * d, half = (up * w) / h; t.position.copy(c.cam.position).addScaledVector(c.fwd, d).addScaledVector(c.right, -half + (tall ? 0.6 : 0.27)).addScaledVector(c.up, up * (tall ? 0.80 : 0.77)); t.visible = true;
+  }
   private plankUp: ReturnType<SceneCtx['nav']['area']>;
 
   constructor(readonly ctx: SceneCtx, readonly f: Fireside) {
@@ -82,7 +89,7 @@ export class Evening {
     if ((p.x > 5.0 && p.z < 0.2) || (p.x > 3.4 && p.z < -1.4)) return 'spring';
     if (this.part === 3 && p.x > 1.9 && p.z > 1.7) return 'plank';
     if (this.carrying && p.x > -1.2) return 'main';   // so that she sees the warm water from the fire
-    if (Math.hypot(p.x + 0.4, p.z - 1) < 5.4) return 'ring';
+    if (Math.hypot(p.x + 0.4, p.z - 1) < (this.ctx.app.width < this.ctx.app.height * 0.85 ? 4.2 : 5.4)) return 'ring';   // an upright picture is narrower, and she must not walk out of it
     return 'main';
   }
   private quietCam = false;
@@ -240,7 +247,7 @@ export class Evening {
     void spawn; const { ctx } = this;
     this.dressed(); this.restore();
     const n = this.part; this.tunes(); ctx.after(0.3, () => this.tunes()); this.sounds();
-    if (n === 0) { ctx.cam.cut('vista'); this.shot = 'vista'; await this.arrive(); } else { const cut = (): void => { this.shot = this.frame(); ctx.cam.cut(this.shot as never); }; cut(); ctx.after(0.06, cut); void this.g.card(); if (n === 6) void this.leave(); }
+    if (n === 0) { ctx.cam.cut('vista'); this.shot = 'vista'; this.hangTwig(); await this.arrive(); } else { const cut = (): void => { this.shot = this.frame(); ctx.cam.cut(this.shot as never); }; cut(); ctx.after(0.06, cut); void this.g.card(); if (n === 6) void this.leave(); }
     this.life();
   }
   /** Opened straight from the address she still has her face, her hair and her coat. */
@@ -282,7 +289,7 @@ export class Evening {
       if (dark) { audio.cue('colour'); void sky.go(1, 6.5); void ctx.tween(6.0, (k) => sky.wet(k), ease.inOut); } if (dark) ctx.after(1.6, () => { void r.flood(0, [2.4, 2.0, -9], { seconds: 6.2, reach: 34 }); audio.sfx('flood', { gain: 0.5 }); });
       ctx.after(dark ? 3.6 : 0.4, () => { void g.tell('s43.arrive'); });
       await ctx.wait(dark ? 7.6 : 4.2);
-      void her.walkTo([-2.55, 3.45], { speed: 1.7, face: [-0.2, 0] }); void sky.go(1.1, 9); await this.cam('gag', 3.4);
+      void her.walkTo([-2.55, 3.45], { speed: 1.7, face: [-0.2, 0] }); void sky.go(1.1, 9); await this.cam('gag', 3.4); if (this.twig) this.twig.visible = false;
       // the smallest one sees her first
       const ch = [CHAN.koishi, CHAN.beru, CHAN.nagi], who: Elder[] = [koishi, beru, nagi], voice = ['stone', 'lantern', 'river'] as const;
       for (const [i, e] of who.entries()) { e.lookAt(her); void r.flood(ch[i], at(e), { seconds: 0.7, reach: 2.4 }); e.settle('hello'); audio.sfx('say', { who: voice[i], pitch: 5 }); if (i === 0) void her.play('wave'); await ctx.wait(0.62); }
