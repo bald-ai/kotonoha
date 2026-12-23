@@ -71,7 +71,7 @@ async function session(scene, { hash = '', fresh = false } = {}) {
       if (i.onScreen) {
         for (const [dx, dy] of [[0, 0], [0, -9], [9, 0], [-9, 0], [0, 9], [15, -12], [-15, -12], [15, 12], [-15, 12], [22, 0], [-22, 0], [0, 22], [0, -22]]) {
           const x = Math.max(2, Math.min(W - 2, i.x + dx)), y = Math.max(2, Math.min(H - 2, i.y + dy));
-          const hit = await page.evaluate(([x2, y2, t]) => { const a = window.__k.app, top = document.elementFromPoint(x2, y2); return { id: a.ctx.items.pick(x2, y2, a.cam, t)?.id ?? null, dom: top && top !== a.canvas ? (top.dataset?.k ?? top.className ?? top.tagName) : null }; }, [x, y, touch]);
+          const hit = await page.evaluate(([x2, y2, t]) => { const a = window.__k.app, top = document.elementFromPoint(x2, y2); return { id: a.ctx.items.pick(x2, y2, a.cam, t)?.id ?? null, dom: top === a.canvas ? null : ((top?.dataset?.k ?? top?.className) || top?.tagName || 'nothing') }; }, [x, y, touch]);
           if (hit.id === id && !hit.dom) return { x, y };
         }
         throw new Stuck(`"${id}" is at ${i.x},${i.y} but something else is in front of it`);

@@ -41,6 +41,7 @@ export async function boot(page, limit = 60000) {
     const t0 = performance.now();
     while (!done) { if (k.app.params.manual) k.app.frame(1 / 30, false); await new Promise((r) => setTimeout(r, 0)); if (performance.now() - t0 > limit) throw new Error('the game did not start: ' + JSON.stringify(k.state())); }
     if (err) throw err;
+    if (k.app.params.manual) k.app.frame(1 / 30, true); // the canvas takes clicks from its first picture on
   }, limit);
 }
 export const args = (argv = process.argv.slice(2)) => {
