@@ -204,6 +204,7 @@ export class Play {
     this.text.writer.set(sentence(s.t)); this.text.tag.set(s.mark ? '氷' : '水');
     this.text.board.set(s.planted && s.got.includes('秋') ? '木は\n高い。' : '');
     this.follow(s, false, null);
+    if (s.planted && s.got.includes('夏') && this.now.E !== '春' && !this.g.is('board')) void this.ctx.opened.then(() => this.tellBoard()); // the page was closed in the middle of it
     this.weather(0); this.opened = true; this.at_ = this.place();
   }
 
@@ -244,7 +245,7 @@ export class Play {
       c.after(0.75, () => { if (n !== this.run) return; void this.text.writer.write(t, 0.5 + t.length * 0.16, () => audio.sfx('scrape', { gain: 0.25 })); this.wrote(t.replace('\n', ' '), `writer${this.ever.length}${present(s.t).length}`); });
       const fresh = present(s.t).filter((w) => !present(was.t).includes(w) && !this.g.knows(w));
       for (const w of fresh) { const q = QUARTERS.find((k) => s.t[k] === w); if (q) c.after(1.9, () => this.g.confirm(w, 'tree', { at: [foot(q)[0], foot(q)[1] + 3.6, foot(q)[2]] })); }
-      if (s.planted && E === '夏' && !this.g.is('board')) { this.g.mark('board'); void this.tellBoard(); }
+      if (s.planted && E === '夏' && !this.g.is('board')) void this.tellBoard();
       if (!c.named(present(s.t)[0] ?? '') || fresh.length) for (const w of fresh) if (!c.named(w)) void c.name(w, from ?? c.player);
     }
     if (live && this.ever.length === 4 && !this.g.is('four')) { this.g.mark('four'); c.after(4, () => { audio.cue('secret'); this.g.confirm(YEAR.map((w) => FUSED[w]), 'plates', { quiet: true }); }); } // four real trees: a page for the book
@@ -254,12 +255,14 @@ export class Play {
   }
   /** A sentence has been in front of her. */
   private wrote(text: string, where: string): void { this.g.saw(text, where); this.g.saidHere.push({ at: this.p.faces.writer.at, line: { who: 'summit', text, romaji: '' } }); }
+  private telling = false;
   private async tellBoard(): Promise<void> {
+    if (this.telling) return; this.telling = true;
     const c = this.ctx, b = this.text.board; await c.wait(1.2); if (c.gone) return;
     await b.write('たねが\n木に なる。', 1.8, () => audio.sfx('brushdown', { gain: 0.4 })); this.wrote('たねが 木に なる。', 'board'); await c.wait(2.4); if (c.gone) return;
     this.g.confirm('なる', 'board', { quiet: true });
     await b.write('木は\n高い。', 1.3, () => audio.sfx('brushdown', { gain: 0.4 })); this.wrote('木は 高い。', 'board2'); await c.wait(0.6); if (c.gone) return;
-    this.g.confirm('高', 'board', { at: [AT.board[0], 2.2, AT.board[2]] });
+    this.g.confirm('高', 'board', { at: [AT.board[0], 2.2, AT.board[2]] }); this.g.mark('board'); // told to the end: only now is it over
   }
 
   /** Sky, light and music belong to the quarter she stands in. */

@@ -10,7 +10,7 @@ wait 3
 take 春                    # over the ice, from the one blossom
 put 春 E                   # two seasons at once
 wait 3
-use read:box               # 中に たねが ある。
+use read:box &               # 中に たねが ある。
 use bed
 wait 3
 take 夏                    # the third leaf of the sprout
