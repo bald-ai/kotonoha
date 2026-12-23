@@ -14,7 +14,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { args, open } from './chrome.mjs';
+import { args, ear, heard, open } from './chrome.mjs';
 import { build, root } from './build.mjs';
 
 const o = args(), OUT = '/home/claude/releases', me = fileURLToPath(import.meta.url);
@@ -75,6 +75,16 @@ async function silent(file) {
   let r; try { await title(s.page); r = [!s.page.problems.length, `starts without any sound system; ${s.page.problems.length} console errors${s.page.problems.length ? `: ${s.page.problems[0].slice(0, 200)}` : ''}`]; } catch (e) { r = [false, e.message.split('\n')[0]]; }
   await s.close(); return r;
 }
+/** Nothing before the first click, then music that really reaches the loudspeaker, below the ceiling. */
+async function sounds(file) {
+  const s = await open({ file, w: 960, h: 540, manual: false, hash: 'scale=0.5', init: ear, args: ['--autoplay-policy=user-gesture-required'] }); let r;
+  try {
+    await s.page.waitForSelector('[data-k="option:begin"]:visible', { timeout: 90000 }); await s.page.waitForTimeout(1500); const before = await heard(s.page);
+    await title(s.page); let rms = 0, peak = 0, loud = 0; const n = 20; for (let i = 0; i < n; i++) { await s.page.waitForTimeout(1000); const h = await heard(s.page); rms = Math.max(rms, h.rms); peak = Math.max(peak, h.peak); if (h.rms > 0.004) loud++; }
+    r = [!before.on && loud >= n / 2 && peak < 1 && !s.page.problems.length, `${before.on ? 'SOUND' : 'no sound'} before the first click; then ${loud} of ${n} seconds are heard, loudest second rms ${rms}, peak ${peak}; ${s.page.problems.length} errors`];
+  } catch (e) { r = [false, e.message.split('\n')[0]]; }
+  await s.close(); return r;
+}
 /** The closing card stands at the end of the last place, its postcard opens, and the way back to the cover works. */
 async function ends(file, scenes, dir) {
   const s = await open({ file, w: 1280, h: 720, hash: `scene=${scenes[scenes.length - 1]}&cut&fresh` }), { page } = s, step = (sec) => page.evaluate((x) => __k.step(x, { dt: 1 / 30 }), sec);
@@ -91,7 +101,7 @@ async function ends(file, scenes, dir) {
 
 async function check(file, scenes, dir) {
   const rows = [], add = async (name, f) => { let r; try { r = await f(); } catch (e) { r = [false, e.message.split('\n')[0]]; } rows.push([name, ...r]); console.log(`${r[0] ? 'ok  ' : 'FAIL'}  ${name}: ${r[1]}`); };
-  await add('size', () => size(file)); await add('one file', () => looksInside(file)); await add('file://, no network', () => opens(file)); await add('sandboxed frame', () => sandboxed(file)); await add('no sound system', () => silent(file));
+  await add('size', () => size(file)); await add('one file', () => looksInside(file)); await add('file://, no network', () => opens(file)); await add('sandboxed frame', () => sandboxed(file)); await add('no sound system', () => silent(file)); await add('sound', () => sounds(file));
   if (scenes) await add('closing card', () => ends(file, scenes, dir));
   return rows;
 }

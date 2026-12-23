@@ -49,3 +49,21 @@ export const args = (argv = process.argv.slice(2)) => {
   for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (!a.startsWith('--')) { o._.push(a); continue; } const k = a.slice(2), n = argv[i + 1]; if (n === undefined || n.startsWith('--')) o[k] = true; else { o[k] = n; i++; } }
   return o;
 };
+
+/**
+ * Give this to open({ init: ear }) and the page can tell what reaches the loudspeaker: `await heard(page)` = { on, rms, peak, gaps } of the last second.
+ * (Six release candidates were silent and nobody had noticed: all tools look, none listened.)
+ */
+export const ear = () => {
+  const S = (globalThis.__snd = { taps: [] }), C = globalThis.AudioNode?.prototype.connect; if (!C) return; const seen = new WeakSet();
+  AudioNode.prototype.connect = function (d, ...r) {
+    const out = C.call(this, d, ...r);
+    if (d === this.context.destination && !(this.context instanceof OfflineAudioContext) && !seen.has(this)) { seen.add(this); const a = new AnalyserNode(this.context, { fftSize: 32768 }); C.call(this, a); S.taps.push(a); }
+    return out;
+  };
+};
+export const heard = (page) => page.evaluate(() => {
+  let rms = 0, peak = 0; const taps = globalThis.__snd?.taps ?? [];
+  for (const a of taps) { const x = new Float32Array(a.fftSize); a.getFloatTimeDomainData(x); let s = 0; for (const v of x) { s += v * v; peak = Math.max(peak, Math.abs(v)); } rms = Math.max(rms, Math.sqrt(s / x.length)); }
+  return { on: taps.some((a) => a.context.state === 'running'), rms: +rms.toFixed(4), peak: +peak.toFixed(3) };
+});
