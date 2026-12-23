@@ -82,7 +82,7 @@ export class Gifts {
   }
 
   private async take(t: Gift): Promise<void> {
-    const m = this.m, { ctx } = m; if (m.hand?.kind === 'gift') this.lay(); if (m.hand) return; void m.her.play('grab'); audio.sfx('dig', { gain: 0.5 }); const p = m.her.pos; m.g.saw(t.d.tag, 'tag'); void m.g.tell('fuse.extra' as never).catch(() => 0);
+    const m = this.m, { ctx } = m; if (m.hand?.kind === 'gift') this.lay(); if (m.hand) return; void m.her.play('grab'); audio.sfx('dig', { gain: 0.5 }); const p = m.her.pos; m.g.saw(t.d.tag, 'tag');
     await t.item.hop([p.x, p.y + 0.55, p.z + 0.32], 0.4, 0.3); for (const [i, c] of [...t.d.tag].entries()) audio.beat(c, 0.6, 0, i * 0.16);
     const s = t.d.size, dz = 0.21 * s * (t.d.box === 'box3' ? 0.72 : 1);
     m.carry({ kind: 'gift', id: t.d.who, up: 0.50, ahead: 0.34, follow: (x, y, z) => { t.item.pos.set(x, y, z); t.item.yaw = 0; t.item.touch(); t.pos.set(x, y, z); this.write(t, x, y + 0.13, z + dz + 0.05); } }); await ctx.wait(0.3); m.g.progress();

@@ -80,7 +80,7 @@ export class Orders {
     this.plate = this.goods.add('tray', [0, 0, 0], { hidden: true });
     for (let i = 0; i < 6; i++) { const pos = new Vector3(); this.slots.push(pos); ctx.interact({ id: `tray:${i}`, at: { pos }, lift: 0.06, r: 0.16, remote: true, priority: 0.5, when: () => this.close && !this.busy && i < this.tray.length, use: () => this.back(i) }); }
     ctx.interact({ id: 'moka', at: onMoka([MOKA.keeper[0], 1.75, 0.2]), r: 0.6, stand: this.stand, label: undefined, when: () => m.is('arch') && !this.busy, use: () => this.ask() });
-    ctx.interact({ id: 'stand', at: onMoka([-0.6, 1.0, 1.0]), r: 1.6, stand: this.stand, priority: -0.3, when: () => m.is('arch') && !this.close && !this.done, use: () => { /* she walks up to the counter, that is all */ } });
+    ctx.interact({ id: 'stand', at: onMoka([-0.6, 1.0, 1.0]), r: 1.6, stand: this.stand, priority: -0.3, when: () => m.is('arch') && !this.close && !(this.done && this.ok('D')), use: () => { /* she walks up to the counter, that is all */ } });
     const q = (x: number, z: number): V2 => { const p = onMoka([x, 0, z]); return [p[0], p[2]]; };
     ctx.zone([q(-2.9, 1.2), q(3.2, 1.2), q(3.2, 2.9), q(-2.9, 2.9)], { enter: () => { if (!m.is('arch')) return; this.close = true; if (!ctx.app.input.locked) void ctx.cam.play('stall', 1.5); void this.arrive(); }, leave: () => { if (!this.close) return; this.close = false; if (!ctx.app.input.locked) void ctx.cam.play('walk', 1.5); } });
     ctx.onUpdate(() => { if (m.carries('tray')) m.place(); this.lean(); });

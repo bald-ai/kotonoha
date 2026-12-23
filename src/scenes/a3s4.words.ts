@@ -147,7 +147,7 @@ export class Words {
   private async lucky(): Promise<void> {
     const m = this.m, { ctx } = m; if (this.done) return; this.busy = true; m.drop(); if (this.given) { this.goods.free(this.given); this.given = null; }
     await this.warm?.('ラッキー');
-    m.mark('words'); audio.cue('secret'); void m.her.play('delight'); void m.g.tell('fuse.extra' as never).catch(() => 0); this.busy = false; void m.give('読', [P.fire[0], 1, P.fire[2]], { seconds: 2.0, reach: 6 }); m.L.set(G.words, 1); this.strung?.(2);
+    m.mark('words'); audio.cue('secret'); void m.her.play('delight'); this.busy = false; void m.give('読', [P.fire[0], 1, P.fire[2]], { seconds: 2.0, reach: 6 }); m.L.set(G.words, 1); this.strung?.(2);
   }
   /** The close-up, played by a3s4.name.ts. */
   warm: ((word: string) => Promise<void>) | null = null;
