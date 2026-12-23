@@ -81,7 +81,7 @@ export class Scarf extends Puppet<string> {
     void at; void yaw;
     if (this.fresh || Math.abs(this.p[0] - this.root[0]) + Math.abs(this.p[2] - this.root[2]) > 1.2 * scale) this.lay(scale);
     let left = Math.min(this.dt, 0.05); this.dt = 0;
-    while (left > 1e-5) { const h = Math.min(left, 1 / 90); this.sim(h, scale); left -= h; }
+    while (left > 1e-5) { const h = Math.min(left, 1 / 58); this.sim(h, scale); left -= h; }
     this.pose(scale);
   }
   private lay(s: number, settle = 90): void {
