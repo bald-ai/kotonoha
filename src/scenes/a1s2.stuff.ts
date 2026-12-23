@@ -73,6 +73,22 @@ export const flameMaterial = (): RawShaderMaterial => worldMaterial({
     C = T * mix(1., 1.45, nt_) / max(k_, vec3(.05)); lum = 0.; shadeOf = 0.; tone = .02 + .16 * smoothstep(.3, 1., hot); }`,
 });
 
+/**
+ * One leaf after the other lets go of the golden tree, swings down, lies there for a while and is gone. Everything happens in here:
+ * nothing to compute, nothing to send. x, y, z of `box` = where they start, w = how wide the crown is.
+ */
+export const fallingMaterial = (x: number, y: number, z: number, wide: number): RawShaderMaterial => worldMaterial({
+  inst: true, double: true,
+  vert: /* glsl */ `
+  { float i_ = float(gl_InstanceID), q_ = uTime * (.052 + .010 * fract(i_ * .37)) + i_ * .391, k_ = floor(q_), t_ = fract(q_), a_ = fract(sin(k_ * 12.99 + i_ * 7.13) * 437.7), b_ = fract(sin(k_ * 4.17 + i_ * 3.31) * 173.3);
+    float f_ = clamp(t_ / .74, 0., 1.), down = f_ * (1.12 - .12 * f_), w_ = f_ * (17. + 5. * b_) + a_ * 6.3, sway = sin(w_) * (1. - f_ * f_), y0 = ${f(y)} + b_ * 3.4;
+    vec3 at_ = vec3(${f(x)} + ${f(wide)} * a_ + sway * .62 - f_ * 1.3, mix(y0, .07, down) + abs(cos(w_)) * .10 * (1. - f_), ${f(z)} + .9 * b_ + cos(w_ * .7) * .25);
+    float r_ = sway * 1.05, l_ = 1. - smoothstep(.93, 1., f_), y_ = a_ * 6.3 + f_ * 2.2; vec3 q3 = position * (smoothstep(0., .03, t_) * smoothstep(1., .95, t_));
+    // it hangs from its own swing, and at last it lies down
+    vec3 X = vec3(cos(r_), sin(r_), 0.), Y = mix(vec3(0., .12, 1.), vec3(-sin(r_), cos(r_), .55), l_), Z = normalize(cross(X, Y)); X = vec3(X.x * cos(y_) - X.z * sin(y_), X.y, X.x * sin(y_) + X.z * cos(y_)) * .5 + X * .5; Y = normalize(Y);
+    wp = at_ + X * q3.x + Y * q3.y + Z * q3.z; n = Z * (Z.y < 0. ? -1. : 1.); }`,
+});
+
 /** Water that arrives: 0..1 along its bed. */
 export const runU = { ring: { value: 0 }, spill: { value: 0 } };
 export const waterMaterial = (which: 'ring' | 'spill'): RawShaderMaterial => worldMaterial({

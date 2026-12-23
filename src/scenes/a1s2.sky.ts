@@ -96,6 +96,10 @@ vec4 nightAt(vec2 p, float milky) {
     float st = smoothstep(sz * 1.5, sz * .6, max(d.x, d.y) + min(d.x, d.y) * .5) + .5 * smoothstep(sz * 3.4, 0., d.x + d.y) * step(.55, r3);
     C += lit * st * mix(vec3(1., .90, .62), vec3(.86, .93, 1.), r3) * (.70 + .30 * sin(uTime * (1. + r2 * 2.4) + r * 60.));
   }
+  // now and then one of them falls
+  { float q = uTime / 16. + .43, id = floor(q), t = fract(q) * 16.; if (t < 1.4) {
+    vec2 a = vec2(mix(.60, 1.25, h1(vec2(id, 3.))), mix(.90, .985, h1(vec2(id, 8.)))), v = normalize(vec2(h1(vec2(id, 5.)) < .55 ? -1. : .9, -.44)), d = p - a; float s = t * .50, L = .17 * smoothstep(0., .4, t), u = dot(d, v), w = abs(dot(d, vec2(-v.y, v.x))), g = clamp((u - s + L) / max(L, .001), 0., 1.) * step(u, s);
+    C += vec3(1., .95, .80) * smoothstep(0., .12, t) * smoothstep(1.4, .75, t) * (g * g * smoothstep(.0024, .0004, w) + smoothstep(.007, .0005, length(d - v * s))); } }
   float tone = 0.;
   float e0, e1, r0 = ridge(p, 0., e0), r1 = ridge(p, 1., e1);
   C = mix(mix(C, vec3(.50, .63, .84), e0 * .55), vec3(.15, .24, .46), r0 * .85); C = mix(mix(C, vec3(.55, .68, .88), e1 * .55), vec3(.085, .14, .31), r1 * .92);

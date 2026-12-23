@@ -10,7 +10,7 @@ import { place, shimenawa, stoneLantern } from '../kit/arch';
 import { Nature, Strokes } from '../kit/nature';
 import { clump, limb } from '../kit/nature/trees';
 import { AT, BACK, PEBBLES, REST, SAND, STAKES, TERRACE, rim } from './a1s2.data';
-import { cornerMaterial, discMaterial, flameMaterial, lightMaterial, rayMaterial, sandMaterial, waterMaterial } from './a1s2.stuff';
+import { cornerMaterial, discMaterial, fallingMaterial, flameMaterial, lightMaterial, rayMaterial, sandMaterial, waterMaterial } from './a1s2.stuff';
 
 const C = PALETTE.sunMoon, NAVY = '#263a5e', NIGHTBLUE = '#1b2743';
 
@@ -300,6 +300,8 @@ async function plants(ctx: SceneCtx): Promise<void> {
   goldenFloor(big, [18.6, -6.4], 12.4, 6);
   await ctx.breathe();
   big.done({ shadow: false });
+  const lf = ctx.geo(70); lf.plate([[0.011, -0.15], [0.02, -0.03], [0.15, 0.04], [0.165, 0.10], [0.11, 0.155], [0.035, 0.165], [0, 0.10], [-0.035, 0.165], [-0.11, 0.155], [-0.165, 0.10], [-0.15, 0.04], [-0.02, -0.03], [-0.011, -0.15]], 0.004, { color: '#f2b52f', kind: 'matte', line: 'thin', id: 0 }).scale(1.25);
+  ctx.instances(lf, Array.from({ length: 9 }, (_, i) => ({ at: [0, 0, 0] as const, bright: 0.86 + 0.03 * i })), { shadow: false, material: ctx.own(fallingMaterial(12.6, 5.6, -6.9, 6.6)) }).frustumCulled = false;
   await ctx.breathe();
   const n = new Nature(ctx, { seed: 9, ground });
   for (const [x, z, o] of [[-13.1, 9.9, { r: 1.25, seed: 3, moss: 0.8 }], [-11.2, 10.7, { r: 0.6, seed: 5 }], [13.3, 9.7, { r: 1.35, seed: 8, moss: 0.7 }], [11.5, 10.6, { r: 0.55, seed: 9 }], [-15.3, -4.6, { r: 0.95, seed: 12, moss: 0.9 }], [14.7, -4.4, { r: 0.8, seed: 14 }], [15.9, -3.9, { r: 0.42, seed: 15 }]] as const) { n.rock([x, z], o); await ctx.breathe(); }

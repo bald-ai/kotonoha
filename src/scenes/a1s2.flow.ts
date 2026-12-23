@@ -30,6 +30,8 @@ const STAND: [number, number] = [-1, 8.6];
 const DOORSTEP = 1.45;
 /** Behind this line (z) she is at the step, not on the sand. */
 export const PORCH = -2.4;
+/** In the end cup and fire stand in front of the other one, and between them there is a way into the light. */
+const GIFT = { cup: [0.98, TERRACE, BACK + 3.42] as V3, bowl: [-0.98, TERRACE, BACK + 3.42] as V3 };
 const CAT = { seat: AT.cat as V3, rock: [AT.rock[0] - 0.1, 0.62, AT.rock[2]] as V3, wall: [-11.2, 3.66, BACK - 0.5] as V3 };
 
 /** Light, shade, mist and ink of each sky. `dusk` is only passed through, on the way from one to the other. */
@@ -68,6 +70,8 @@ export class Shrine {
   private readonly did = { sun: false, moon: false, named: false, apart: false, met: false };
   private readonly m: Partial<MoodSpec> = { sunYaw: 0, sunPitch: 58, cast: 0, night: 0, split: 0 };
   private readonly tint = { light: [0, 0, 0] as RGB, shade: [0, 0, 0] as RGB, fog: [0, 0, 0] as RGB, ink: [0, 0, 0] as RGB };
+  /** The four that sit in the light at the end: nobody walks through them. */
+  private readonly sitting: { on: boolean }[] = [];
   /** Set by the scene: the floor behind the door; koi for the time when the sky is the sea. */
   way: { on: boolean } = { on: false };
   fish: ((on: boolean) => void) | null = null;
@@ -77,6 +81,7 @@ export class Shrine {
     this.pair = new Pair(ctx, g, place, who);
     this.cat = ctx.actor(who.cat, CAT.seat, 0.6);
     this.over = ink.signs(ctx, 2, { big: true }); this.vast = ink.signs(ctx, 1, { big: true, layer: 'fx' });
+    for (const e of [-1, 1]) this.sitting.push(ctx.nav.block({ x: e * 1.8, z: BACK + 2.45, r: 0.6 }, { on: false }), ctx.nav.block({ x: e * GIFT.cup[0], z: GIFT.cup[2], r: 0.4 }, { on: false }));
     this.recall();
     this.puzzles();
     this.toys();
@@ -172,9 +177,16 @@ export class Shrine {
 
     // [13] on
     ctx.interact({ id: 'exit', at: [0, SILL + 1.5, BACK - 0.2], r: 1.7, stand: [0, BACK - 2.4], when: () => this.did.met && !this.busy, use: () => { this.leave(); } });
+    ctx.zone([[-3.4, BACK + 6.4], [3.4, BACK + 6.4], [3.4, BACK + 3], [-3.4, BACK + 3]], { enter: () => { void this.farewell(); } });
     ctx.zone([[-1.5, BACK - 1.6], [1.5, BACK - 1.6], [1.5, BACK - 4], [-1.5, BACK - 4]], { enter: () => { if (this.did.met) this.leave(); } });
   }
 
+  /** She goes: both look up, he waves, she bows. And then they have eyes only for each other again. */
+  private waved = -1;
+  private async farewell(): Promise<void> {
+    const { ctx, keeper: { day, night } } = this; if (!this.did.met || this.busy || ctx.time < this.waved) return; this.waved = ctx.time + 14;
+    day.lookAt(ctx.player); night.lookAt(ctx.player); await ctx.wait(0.3); void day.play('wave'); await ctx.wait(0.35); void night.play('bow'); await ctx.wait(2.8); day.lookAt(night); night.lookAt(day);
+  }
   private gone = false;
   private leave(): void { if (this.gone) return; this.gone = true; audio.sfx('gate'); void this.g.next(); }
 
@@ -452,7 +464,7 @@ export class Shrine {
       void g.tell('s12.meet');
       await ctx.wait(1.3);
       // each puts it down in front of the other, and then both bow, too deep
-      this.put(place.cup, [0.42, TERRACE, BACK + 3.2]); this.put(place.bowl, [-0.42, TERRACE, BACK + 3.2]); day.settle('stand'); night.settle('stand');
+      this.put(place.cup, GIFT.cup); this.put(place.bowl, GIFT.bowl); day.settle('stand'); night.settle('stand');
       await ctx.wait(0.5);
       void day.play('bow'); void night.play('bow'); await ctx.wait(0.46);
       audio.sfx('knock'); ctx.cam.shake(0.18, 0.25); day.hop(0.05); night.hop(0.05); void this.person(); await ctx.wait(1.6);
@@ -483,7 +495,7 @@ export class Shrine {
   /** The door swings back and light falls out. */
   private async doors(live: boolean): Promise<void> {
     const { doors: [a, b], light, rays } = this.place, set = (k: number) => { a.rotation.y = -1.45 * k; b.rotation.y = 1.45 * k; rayU.value = k; };
-    light.visible = rays.visible = true; this.way.on = true;
+    light.visible = rays.visible = true; this.way.on = true; for (const b of this.sitting) b.on = true;
     for (const id of ['door.left', 'door.right']) this.g.signs.entry(`sign:${id}`)?.opacity(0);
     if (live) await this.ctx.tween(2.6, set, ease.inOut); else set(1);
   }
@@ -577,7 +589,7 @@ export class Shrine {
     if (this.real === 'none') this.catAt('seat'); else this.catAt(this.real === 'night' ? 'wall' : 'rock');
     rayU.value = 0; this.way.on = false;
     if (met) {
-      this.put(place.cup, [0.42, TERRACE, BACK + 3.2]); this.put(place.bowl, [-0.42, TERRACE, BACK + 3.2]);
+      this.put(place.cup, GIFT.cup); this.put(place.bowl, GIFT.bowl);
       for (const w of ['day', 'night'] as const) { const e = sideOf(w), k = keeper[w]; pair.stand(k, [e * 1.8, TERRACE, BACK + 2.45], -e * 0.32); k.lookAt(keeper[other(w)]); }
       void this.doors(false);
     }

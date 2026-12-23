@@ -1,4 +1,5 @@
 # I-2, the shrine of sun and moon
+wait 11                    # the card of the act, when the place is opened directly
 take 日
 put 日 sky                 # the first sunrise, brushed; the round stone wakes up
 expect sun
