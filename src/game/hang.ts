@@ -17,6 +17,7 @@ import { audio } from '../audio/index.ts';
 import { store } from '../core/store';
 import type { V2, V3 } from '../kit/geo';
 import { game } from './game';
+import type { About } from './diary';
 import type { StrId } from './strings';
 import { newSet, WordSet, type SetSave } from './sets';
 import type { Sheet } from './sheets';
@@ -63,6 +64,8 @@ export interface SetDef {
   confirms?: readonly string[];
   /** false: the narrator says nothing about misses. */
   voice?: boolean;
+  /** For the puzzle ledger (docs/GATE.md §5). */
+  about?: About;
   flood?: { seconds?: number; reach?: number };
 }
 const SIZE = 0.62, CORD = 0.3;
@@ -243,5 +246,6 @@ export class TagSet implements Puzzle {
     if (leaf) await this.stage.bring(t, leaf);
   }
   readonly lines?: readonly (StrId | null)[];
+  get about(): About | undefined { return this.def.about; }
   report(): unknown { return { id: this.def.id, done: this.set.done, busy: this.busy || this.still, open: this.usable, misses: this.set.save.misses, tries: this.set.save.tries, on: { ...this.set.save.on }, tags: this.def.tags.map((t) => ({ id: t.id, is: ([] as string[]).concat(t.is as string | string[]) })) }; }
 }

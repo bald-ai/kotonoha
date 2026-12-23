@@ -10,7 +10,7 @@
 //   node tools/bot.mjs a1s1 --help-only     never thinks: calls the fox until everything is solved (hints must lead to the end)
 //   node tools/bot.mjs a1s1 --wild 120      120 seconds of random clicks, keys and drags: errors? stuck?
 //   node tools/bot.mjs --all                the whole climb in one save, place after place, then both ledgers (docs/GATE.md §5)
-//   --ledger   print the ledger of signs at the end        --json file   write the full result
+//   --ledger   print both ledgers at the end        --json file   write the full result
 //   --no-build --file x.html --keep (print state at the end) --until n (stop after step n) --verbose
 //
 // A play file has one step per line, # starts a comment:
@@ -30,6 +30,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args, boot, open } from './chrome.mjs';
 import { build, root } from './build.mjs';
+import { load } from '../test/_load.mjs';
 
 const o = args();
 if (!process.env.KOTONOHA_SLOT) {
@@ -142,7 +143,8 @@ async function reload(b) {
   const pick = (s) => ({ scene: s.scene, bag: s.game?.bag, sets: s.game?.sets?.map((x) => [x.id, x.done, x.on, x.misses]), known: s.game?.known, words: s.words, flags: s.flags });
   await b.page.evaluate(() => window.__k.store.save());
   const before = pick(await b.st());
-  const hash = await b.page.evaluate(() => { const h = location.hash.replace(/(^#|&)scene=[^&]*/, '').replace(/^&/, ''); history.replaceState(null, '', '#' + h); return h; }); void hash;
+  // Like a player: the address says nothing about the scene, the save does.
+  await b.page.evaluate(() => { history.replaceState(null, '', location.pathname + '#manual&cut'); });
   await b.page.reload(); await boot(b.page); await b.settle();
   const after = pick(await b.st());
   for (const k of Object.keys(before)) if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) { if (k === 'flags') { const lost = Object.keys(before.flags).filter((f) => before.flags[f] !== after.flags[f] && !/^(n\.|nud|told)/.test(f)); if (!lost.length) continue; throw new Stuck(`reload lost flags ${lost.join(', ')}`); } throw new Stuck(`reload changed ${k}: ${JSON.stringify(before[k])} -> ${JSON.stringify(after[k])}`); }
@@ -151,7 +153,12 @@ const table = (rows, cols) => { const w = cols.map((c) => Math.max(c.length, ...
 async function ledger(b) {
   const L = await b.page.evaluate(() => window.__k.game.lex.ledger());
   say('\nSIGNS'); table(L.map((r) => ({ sign: r.sign, means: r.meaning, first: r.first, 'other clues': r.others.join(' '), confirmed: r.confirmed, 'used later': r.usedLater.join(' '), problem: r.problems.join('; ') })), ['sign', 'means', 'first', 'other clues', 'confirmed', 'used later', 'problem']);
-  return L;
+  const P = await b.page.evaluate(() => window.__k.game.diary.rows()), { guessTries } = await load('src/game/sets.ts');
+  const guess = (r) => { if (!r.tags) return ''; const pool = [...new Set(r.tags.flatMap((t) => t.is.slice(0, 1)))]; try { return guessTries(r.tags, pool, 400).toFixed(1); } catch { return '> 60000'; } };
+  say('\nPUZZLES'); table(P.map((r) => ({ puzzle: r.id, verb: r.about?.verb ?? '?', needs: r.about?.needs ?? '', 'what the kanji does': r.about?.kanji ?? '-', 'funny wrong answer': r.about?.funny ?? '-', solved: r.solved ? 'yes' : 'no', sec: r.seconds, tries: r.tries ?? '', 'blind guesser': guess(r), help: r.hints })), ['puzzle', 'verb', 'needs', 'what the kanji does', 'funny wrong answer', 'solved', 'sec', 'tries', 'blind guesser', 'help']);
+  const n = P.length, k = P.filter((r) => r.about?.kanji).length, no = P.filter((r) => !r.about).map((r) => r.id);
+  say(`\n${n} puzzles, ${k} turn on a kanji (${n ? Math.round((100 * k) / n) : 0} %, GATE B6 wants 60).${no.length ? ` Without \`about\`: ${no.join(', ')}` : ''}`);
+  return { signs: L, puzzles: P };
 }
 
 let code = 0; const result = {};
@@ -163,7 +170,7 @@ try {
       const t0 = Date.now(); total += await play(b, s.scene); say(`${s.scene}  done  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
       if ((await b.st()).scene === s.scene) break;
     }
-    result.signs = await ledger(b); result.steps = total; await b.close();
+    result.ledger = await ledger(b); result.steps = total; await b.close();
   } else {
     const id = o._[0]; if (!id) { console.error('which scene? node tools/bot.mjs a1s1'); process.exit(2); }
     if (o.random) {
@@ -196,7 +203,7 @@ try {
       const s = await b.st(); say(`${id}: only the fox, ${n} calls, left over: ${s.game.puzzle ?? 'nothing'}`); if (s.game.puzzle) code = 1; await b.close();
     } else {
       const b = await session(id); const n = await play(b, id), s = await b.st(); say(`${id}: ${n} steps, ${b.clicks} clicks, ${s.sceneTime} s of play${o.reload ? ', reloaded after every step' : ''}. OK`);
-      if (o.ledger) result.signs = await ledger(b); if (o.keep) say(JSON.stringify(s.game, null, 1)); await b.close();
+      if (o.ledger) result.ledger = await ledger(b); if (o.keep) say(JSON.stringify(s.game, null, 1)); await b.close();
     }
   }
 } catch (e) { say(e instanceof Stuck ? `STUCK  ${e.message}` : e.stack); code = 1; }

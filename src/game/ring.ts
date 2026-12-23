@@ -20,6 +20,7 @@ import { store } from '../core/store';
 import { ink } from '../ink/app';
 import { CH_ALWAYS, circle, type V2, type V3 } from '../kit/geo';
 import type { Layout } from '../lang/types';
+import type { About } from './diary';
 import { game } from './game';
 import { Hollows, newHollow, type HollowSave } from './hollows';
 import type { Sheet } from './sheets';
@@ -68,6 +69,8 @@ export interface RingDef {
   stand?: V2;
   /** Radians around the vertical axis for the drawn ring. */
   yaw?: number;
+  /** For the puzzle ledger (docs/GATE.md §5). */
+  about?: About;
 }
 const saves = () => store.section('hollows', () => ({}) as Record<string, HollowSave>);
 const tmp = new Vector3();
@@ -215,6 +218,7 @@ export class Ring implements Puzzle {
   look() { return { at: this.slots[0].at, thing: this.def.thing ?? 'ring' }; }
   think() { return this.def.clue ? { a: this.def.clue.at, aName: this.def.clue.name, b: this.slots[0].at, bName: this.def.thing ?? 'ring' } : null; }
   async show(): Promise<void> { const w = this.wants(); if (!w) return; for (let i = 0; i < w.length; i++) if (this.hollows.save.in[i] !== w[i] && game.bag.has(w[i])) { await this.stage.bring(this.slots[i], w[i]); return; } }
+  get about(): About | undefined { return this.def.about; }
   /** The puzzle is over: the fox stops caring about it. */
   solved(): void { this.stage.mark(`${this.def.id}.solved`); }
   report(): unknown { return { id: this.def.id, open: this.open(), usable: this.usable, in: [...this.hollows.save.in], made: [...this.hollows.save.made], value: this.value, wants: this.wants() }; }

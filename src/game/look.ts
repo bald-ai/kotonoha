@@ -19,6 +19,7 @@ import { bus } from '../core/events';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import { circle, type V3 } from '../kit/geo';
+import type { About } from './diary';
 import { game } from './game';
 import type { Puzzle, Stage, Target, Where } from './stage';
 
@@ -48,6 +49,8 @@ export interface LookDef {
   seconds?: number;
   /** For the fox: is finding this view a puzzle of its own? Default: yes, if it spells something. */
   thing?: string;
+  /** For the puzzle ledger (docs/GATE.md §5). */
+  about?: About;
 }
 const Q = new Quaternion(), v = new Vector3();
 
@@ -70,6 +73,7 @@ export class Look implements Puzzle {
     c.on('action', (e) => { if (e.name === 'menu' && stage.looking === this) void this.leave(); });
   }
   get id(): string { return `look:${this.def.id}`; }
+  get about(): About | undefined { return this.def.about; }
   get asks(): boolean { return !!this.def.spells; }
   get tag(): Target | undefined { return this.def.tag; }
   get seen(): boolean { return this.stage.is(`look.${this.def.id}`); }

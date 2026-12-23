@@ -13,7 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(root, 'src/game/strings.data.ts');
 
 export function collect() {
-  const docs = [path.join(root, 'docs/STORY.md'), path.join(root, 'docs/UI.md')], acts = path.join(root, 'docs/acts');
+  const docs = [path.join(root, 'docs/STORY.md'), path.join(root, 'docs/UI.md'), path.join(root, 'docs/SYSTEMS.md')], acts = path.join(root, 'docs/acts');
   if (fs.existsSync(acts)) for (const f of fs.readdirSync(acts).sort()) if (f.endsWith('.md')) docs.push(path.join(acts, f));
   const out = new Map(), problems = [];
   for (const d of docs) {

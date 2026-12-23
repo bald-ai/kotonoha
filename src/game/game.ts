@@ -8,11 +8,12 @@ import { bus } from '../core/events';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
 import { ink, tintOf } from '../ink/app';
-import { fuse, joinKanji } from '../lang';
+import { fuse, joinKanji, kanji, newIn } from '../lang';
 import type { SceneId } from '../lang/types';
 import { Bag, type Item } from './bag';
-import { climbOf, nextPlace, opensAct, placeDef, placeTitle, type PlaceDef } from './climb';
+import { CLIMB, climbOf, nextPlace, opensAct, placeDef, placeTitle, type PlaceDef } from './climb';
 import { entry, entryOf, signsIn } from './dict';
+import { Diary } from './diary';
 import { Lexicon } from './lexicon';
 import { NullUi, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type SignView, type UiPort } from './ports';
 import { hasStr, str, strs, type StrId } from './strings';
@@ -31,6 +32,8 @@ export class Game implements GamePort {
   ui: UiPort = new NullUi();
   readonly lex: Lexicon;
   readonly bag: Bag;
+  /** Time, tries and help at every puzzle. */
+  readonly diary = new Diary(store);
   readonly foxMind = new FoxMind();
   gag: Gag | null = null;
   extra: Extra | null = null;
@@ -108,7 +111,24 @@ export class Game implements GamePort {
     if (n) { this.here.x = this.here.z = 0; await this.app.go(n.id, spawn); return; }
     if (placeDef(c.id)?.secret) this.here.done = true;
     store.touch();
-    await this.ui.card({ kind: 'end', title: 'KOTONOHA', line: 'The path goes on. It is still being drawn.', options: [{ id: 'cover', text: str('pause.cover') }] });
+    await this.ui.card({ kind: 'end', title: str('cover.title'), line: str('sys.more'), options: [{ id: 'cover', text: str('pause.cover') }] });
+  }
+
+  /**
+   * A place opened straight from the address (#scene=a1s3, tests, pictures) starts as if she had walked there: she carries and knows the core signs of
+   * every place before it that exists or not. #bare switches it off. Does nothing when there is a save.
+   */
+  prepare(id: string): void {
+    const i = CLIMB.findIndex((p) => p.id === id);
+    if (i <= 0 || this.here.been.length || this.app.params.has('bare')) return;
+    for (const p of CLIMB.slice(0, i)) {
+      const n = newIn(p.place), signs = n.kanji.filter((c) => kanji(c)?.tier === 'core');
+      for (const c of signs) { this.lex.see(c, `${p.place}:a`); this.lex.see(c, `${p.place}:b`); this.bag.add(c, p.place); this.bag.look(c); }
+      this.lex.confirm(signs, `${p.place}:earlier`);
+      this.lex.confirm(n.signs, `${p.place}:earlier`);
+      for (const w of n.words) if (w.tier === 'core' && w.id !== 'tegami' && w.id !== 'daisuki') this.lex.tell(w.id, `${p.place}:earlier`);
+    }
+    if (i > CLIMB.findIndex((p) => p.id === 'a1s3')) this.openJoining();
   }
 
   // ───────────────────────────────────────── the voice
@@ -251,4 +271,9 @@ export class Game implements GamePort {
 
 /** Set by installGame(), before the first scene is built. */
 export let game!: Game;
-export function installGame(app: App): Game { game = new Game(app); app.report('game', () => game.report()); return game; }
+export function installGame(app: App): Game {
+  game = new Game(app);
+  app.report('game', () => game.report());
+  if (app.params.scene && !store.scene) game.prepare(app.params.scene);
+  return game;
+}

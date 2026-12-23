@@ -57,14 +57,15 @@ export default defineScene({
       ],
       wrong: () => { ctx.mood.to({ leaves: 1 }, 0.3).then(() => ctx.mood.to({ leaves: 0.35 }, 1.5)); },
       done: () => { game.openJoining(); g.mark('named'); },
+      about: { verb: 'hang', needs: 'the signpost and the things it points at; one tag is on herself', kanji: 'its shape is the thing', funny: 'she calls the brook a tree' },
     });
 
     // --- a looking stone: from here the three peaks are the sign
-    g.look({ id: 'peak', at: [-4, 0, 4.5], shot: ctx.def.shots.peak, spells: '山', fit: { at: [-4.2, 3, -11], size: 7.4 }, tag: set.tag('peak'), thing: 'flat stone' });
+    g.look({ id: 'peak', at: [-4, 0, 4.5], shot: ctx.def.shots.peak, spells: '山', fit: { at: [-4.2, 3, -11], size: 7.4 }, tag: set.tag('peak'), thing: 'flat stone', about: { verb: 'look', needs: 'three peaks and three strokes', kanji: 'the mountain is the sign' } });
 
     // --- a ring: person + tree
     g.ring({
-      id: 'rest', slots: [[-8.1, 1.4, 1.6], [-7.0, 1.4, 1.6]], when: () => set.done, wants: ['人', '木'], thing: 'stone bench',
+      id: 'rest', slots: [[-8.1, 1.4, 1.6], [-7.0, 1.4, 1.6]], when: () => set.done, wants: ['人', '木'], thing: 'stone bench', about: { verb: 'join', needs: 'a person, a tree and a bench', kanji: '人 + 木 = 休', funny: 'two trees on a bench' },
       makes: { 休: async (a) => { if (a.live) await ctx.name('休', [-7.6, 0.4, 1.5]); a.ring.solved(); g.mark('rested'); } },
     });
     ctx.interact({ id: 'exit', at: [8.4, 0.8, 4], r: 0.8, label: 'On', when: () => g.is('rested'), use: () => g.next() });

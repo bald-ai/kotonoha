@@ -26,6 +26,8 @@ export default defineScene({
 });
 ```
 
+Opened straight from the address (`#scene=a1s3`) a place starts as if she had walked there: she has the core signs of every place before it. `#bare` switches that off.
+
 Then write `test/play/a1s1.txt` (one step per line) and run `node tools/bot.mjs a1s1 --shots /tmp/a1s1`. A scene counts as playable when `--reload` passes too.
 
 **Everything here saves itself**: found leaves, what hangs where, misses, rings, given words, where she stands. For your own facts use `g.mark('river')` / `g.is('river')`.
@@ -42,6 +44,7 @@ Then write `test/play/a1s1.txt` (one step per line) and run `node tools/bot.mjs 
 | Somebody takes it | `g.receiver({ id, at, take })` | 火 for the lantern girl, soup for the stationmaster |
 | Looking stone | `g.look({ id, at, shot, spells?, fit?, tag? })` | From here the world spells a sign |
 | One slip you judge | `g.slip({ id, at, when?, hung: (sign, slip) => … })` | The gate's question. `slip.blow([x, y, z])` blows the leaf off, it goes home by itself |
+| Sentence stones | `g.steles({ tray, stones: { M: { line: ['yama', 'wa', { how: 'hikui' }], at, says: (w, live) => … } } })` | Change a word and the world obeys. Recess and tile shapes, one tray, the strip at the lower edge: all done. `st.gain('takai')`, `st.reset()` |
 | Plate | `g.plate({ id, at, sides: ['ある', 'いる'], turned: (word, live) => … })` | A word on a pin, a click turns it over |
 | Speech | `g.speaker({ id, name, folk, at }).say('n.first')` | Stone: cut into the ground. River, Lantern: bubble, beat by beat |
 | Brush | `await g.brush('山', { at, stroke: (i, last) => … })` | The writing moment. `stroke` runs as each stroke comes to rest |
@@ -128,6 +131,9 @@ Give tags and rings a `clue: { at, name }` for the second step. `thing` and `nam
 ### 2.7 What is saved, and where (don't save it twice)
 Store sections `lexicon`, `bag`, `sets`, `hollows`, `slips`, `here`; flags `named.<scene>.<word>` (engine), `<scene>.look.<id>`, `<scene>.<ring>.solved`, `<scene>.plate.<id>`, `told.<line>`, `nud.<line>`. Everything of your own: `g.mark()`.
 
+### 2.8 The ledgers
+Give every set, ring, look and `g.hint()` an `about: { verb, needs, kanji, funny }` (docs/GATE.md §5). `node tools/bot.mjs a1s1 --ledger` prints both ledgers: signs with their situations, puzzles with seconds, tries, help, and how many tries a blind guesser needs. Leave `kanji` out only if the puzzle would exist without kanji.
+
 ## 3. Rules that keep it a game
 1. A meaning is never shown before she has worked it out: no English name on a tag, no `label` that gives it away.
 2. A sign with a tag in the scene is confirmed only by the wind; one without a tag by the first real thing it does in a ring.
@@ -161,3 +167,8 @@ The fox's mind is `src/game/fox.ts`; it plays the acts of `src/chars/fox.ts`: `s
 | `sheets.ts` | all paper in one draw call; the sign is in the paper's shader. Never smaller than 50 px on the screen |
 | `strings.ts` | every English line, from the ```` ```strings ```` blocks of the documents: `node tools/strings.mjs` after changing one |
 | `game.ts` | what holds it together, and the interface's view of it |
+
+## 8. Lines that belong to the systems
+```strings
+sys.more | The path goes on from here. It is still being drawn.   # end of a test build
+```

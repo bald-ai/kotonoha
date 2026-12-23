@@ -308,4 +308,5 @@ export const STRINGS = {
   "cover.places": "Places you know",
   "cover.sound": "Better with sound. It works without.",
   "cover.home.en": "Welcome home.",
+  "sys.more": "The path goes on from here. It is still being drawn.",
 } as const;

@@ -21,6 +21,7 @@ import type { V2, V3 } from '../kit/geo';
 import { ink } from '../ink/app';
 import type { InkWrite } from '../ink/app';
 import type { Item } from './bag';
+import type { About } from './diary';
 import type { FoxMind } from './fox';
 import { game } from './game';
 import { TagSet, type SetDef } from './hang';
@@ -32,6 +33,7 @@ import { Sheets, type Sheet } from './sheets';
 import { Signs, type SignDef, type WrittenSign } from './signs';
 import { Plate, Slip, type PlateDef, type SlipDef } from './slips';
 import { Voice, type SpeakerDef } from './speech';
+import { Steles, type StelesDef } from './stele';
 import { fill, hasStr, str, strs, type StrId } from './strings';
 import { WindLines } from './windlines';
 
@@ -86,6 +88,8 @@ export interface Puzzle {
   act?(step: 1 | 2): boolean | void | Promise<boolean | void>;
   /** Own lines instead of the usual ones, one for each step: ids of strings. */
   readonly lines?: readonly (StrId | null)[];
+  /** For the puzzle ledger (docs/GATE.md §5). */
+  readonly about?: About | undefined;
 }
 export interface LeafDef {
   sign: string;
@@ -187,11 +191,11 @@ export class Stage {
   get signs(): Signs { return (this.written ??= new Signs(this, this.o.signs ?? 80)); }
 
   /** Tags that ask "what is this?". Judged together, in silence, by the wind. */
-  set(d: SetDef): TagSet { const s = new TagSet(this, d); this.sets.push(s); this.puzzles.push(s); return s; }
+  set(d: SetDef): TagSet { const s = new TagSet(this, d); this.sets.push(s); this.enlist(s); return s; }
   /** A gold ring that asks "what should this be?". The world obeys at once. */
-  ring(d: RingDef): Ring { const r = new Ring(this, d); this.rings.push(r); this.puzzles.push(r); return r; }
+  ring(d: RingDef): Ring { const r = new Ring(this, d); this.rings.push(r); this.enlist(r); return r; }
   /** A looking stone: from here the world spells something. */
-  look(d: LookDef): Look { const l = new Look(this, d); this.looks.push(l); if (l.asks) this.puzzles.push(l); return l; }
+  look(d: LookDef): Look { const l = new Look(this, d); this.looks.push(l); if (l.asks) this.enlist(l); return l; }
   /** Somebody who says something. */
   speaker(d: SpeakerDef): Voice { const v = new Voice(this, d); this.voices.push(v); return v; }
 
@@ -208,6 +212,10 @@ export class Stage {
   slip(d: SlipDef): Slip { return new Slip(this, d); }
   /** A word on a pin that turns over when she clicks it: ある / いる. Pointing at it shows the card like any other sign. */
   plate(d: PlateDef): Plate { return new Plate(this, d); }
+
+  /** Sentence stones: change a word and the world obeys. One tray for all stones of the place. */
+  steles(d: StelesDef): Steles { const s = new Steles(this, d); this.stones.push(s); return s; }
+  readonly stones: Steles[] = [];
 
   /** She has understood it, outside a set: the thing itself has shown her. '木', 'かわ', 'か'. `at` shows the label there; quiet = no stamp, no label. */
   confirm(texts: string | readonly string[], where: string, o: { at?: V3; quiet?: boolean } = {}): void { game.confirm(typeof texts === 'string' ? [texts] : texts, `${this.place}:${where}`, o.at, o.quiet); this.progress(); }
@@ -349,7 +357,20 @@ export class Stage {
   /** Something useful happened: hints start from the beginning, and the game remembers where she is. */
   progress(): void { this.ladder.progress(); this.helpNow = null; game.checkpoint(); }
   /** Your own puzzle for the fox. The first open one in the order they were made is the one it helps with. */
-  hint(p: Puzzle): void { this.puzzles.push(p); }
+  hint(p: Puzzle): void { this.enlist(p); }
+  private enlist(p: Puzzle): void {
+    this.puzzles.push(p);
+    if (p.id.startsWith('leaf:')) return;
+    const set = p instanceof TagSet ? p : null;
+    game.diary.register(`${this.ctx.id}/${p.id}`, p.about ?? null, () => (set ? set.set.save.tries : null), set ? set.set.tags.map((t) => ({ id: t.id, is: t.is })) : null);
+  }
+  private wasOpen = new Set<string>();
+  /** Keeps the diary: time at the open puzzle, and which ones have closed. */
+  private note(dt: number): void {
+    const now = this.current(), id = now && !now.id.startsWith('leaf:') ? `${this.ctx.id}/${now.id}` : null;
+    game.diary.spend(id, dt);
+    for (const p of this.puzzles) { if (p.id.startsWith('leaf:')) continue; if (p.open()) this.wasOpen.add(p.id); else if (this.wasOpen.delete(p.id)) game.diary.solved(`${this.ctx.id}/${p.id}`); }
+  }
   /** The one she should be working on. */
   current(): Puzzle | null { for (const p of this.puzzles) if (p.open()) return p; return null; }
   askHelp(): void { if (this.ctx.app.input.locked) return; void this.help(this.ladder.ask()); }
@@ -361,7 +382,7 @@ export class Stage {
     const l = p.look(), th = p.think?.() ?? null, own = p.lines?.[step - 1], thing = l?.thing ?? '';
     const line = (prefix: string, vars?: Record<string, string>) => { const a = strs(prefix); return fill(a[store.add(`n.${prefix}`) % a.length], vars); };
     const say = (text: string) => { this.helpNow = { step, text }; game.ui.hint(text, step); };
-    store.add('hints'); store.add(`hints.${this.ctx.id}.${p.id}`);
+    game.diary.hint(`${this.ctx.id}/${p.id}`);
     if (step === 1) { if (!l) return; say(own ? str(own) : line('hint.look', { thing })); if (!p.act || (await p.act(1)) === false) await this.fox.pointAt(whereTo(l.at, t1)); return; }
     if (step === 2) {
       if (p.act && l) { say(own ? str(own) : th ? (th.line ?? str('hint.sit3', { a: th.aName, b: th.bName })) : str('hint.sit1', { thing })); if ((await p.act(2)) !== false) return; }
@@ -386,14 +407,20 @@ export class Stage {
     if (!a.input.locked && !a.input.axis.x && !a.input.axis.y && c.time > 2) { const s = this.ladder.tick(dt); if (s) void this.help(s); }
     if (this.looking) this.looking.update(dt);
     this.seeT -= dt;
-    if (this.seeT <= 0) { this.seeT = 0.4; this.written?.watch(); }
+    if (this.seeT <= 0) { this.note(0.4 - this.seeT); this.seeT = 0.4; this.written?.watch(); }
   }
   /** Called once when the place opens. */
-  open(): void { void this.fox; for (const s of this.sets) s.opened(); bus.emit('book:changed'); }
+  open(): void {
+    void this.fox;
+    // Everything she may hang here is painted now, behind the ink, not in the middle of play.
+    for (const l of game.leaves()) if (l.glyph) ink.atlas.slot([...l.glyph][0]);
+    for (const s of this.sets) s.opened();
+    ink.atlas.flush(); bus.emit('book:changed');
+  }
   /** Everybody who is standing around: for jokes and gags. */
   get people(): readonly Actor[] { return this.ctx.actors; }
   report(): Record<string, unknown> {
     const p = this.current();
-    return { looking: this.looking?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), puzzle: p?.id ?? null, idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
+    return { looking: this.looking?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), puzzle: p?.id ?? null, idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
   }
 }
