@@ -77,7 +77,9 @@ export async function playground(scene, o = {}) {
         for (let j = 0; j < 20 && app.cam.moving; j++) await p.step(0.2); if (!i.active) throw new Error(`"${id}" went away on the way there`);
         app.cam.project(i.pos.x, i.pos.y, i.pos.z, at); const inside = at.x > 8 && at.x < W - 8 && at.y > 8 && at.y < H - 8;
         if (inside) { let front = null; for (const [dx, dy] of [[0, 0], [0, -9], [9, 0], [-9, 0], [0, 9], [15, -12], [-15, -12], [15, 12], [-15, 12], [22, 0], [-22, 0], [0, 22], [0, -22]]) { const hit = ctx().items.pick(at.x + dx, at.y + dy, app.cam, !!o2.touch); if (hit?.id === id) { p.pointer('down', (at.x + dx) / W, (at.y + dy) / H, o2.touch ? 'touch' : 'mouse'); p.pointer('up', (at.x + dx) / W, (at.y + dy) / H, o2.touch ? 'touch' : 'mouse'); await p.step(0.1); if (o2.calm !== false) await p.calm(o2.limit); return; } front ??= hit?.id; } throw new Error(`"${id}" is at ${Math.round(at.x)},${Math.round(at.y)} but ${front ?? 'nothing'} is there`); }
-        let x = Math.max(60, Math.min(W - 60, at.x)), y = Math.max(80, Math.min(H - 60, at.y)); for (let j = 0; j < 12 && ctx().items.pick(x, y, app.cam, false); j++) { x += j % 2 ? -70 * (j + 1) : 70 * (j + 1); if (x < 40 || x > W - 40) { x = Math.max(60, Math.min(W - 60, at.x)); y -= 40; } } p.pointer('down', x / W, y / H); p.pointer('up', x / W, y / H); await p.step(1.2);
+        // not in the picture: a click on the ground in that direction, every time a little nearer to the middle (as in tools/player.mjs)
+        const x0 = Math.max(60, Math.min(W - 60, at.x)), y0 = Math.max(80, Math.min(H - 60, at.y)); let x = x0, y = y0; for (let q = (k % 4) * 0.12; q < 1; q += 0.12) { x = x0 + (W / 2 - x0) * q; y = y0 + (H * 0.7 - y0) * q; if (!ctx().items.pick(x, y, app.cam, false)) break; }
+        if (process.env.CLICKS) console.log(`   ${id} at ${Math.round(at.x)},${Math.round(at.y)}: she clicks on the ground ${Math.round(x)},${Math.round(y)}, stands at ${app.player.pos.x.toFixed(1)},${app.player.pos.z.toFixed(1)}`); p.pointer('down', x / W, y / H); p.pointer('up', x / W, y / H); await p.step(1.2);
       }
       throw new Error(`"${id}" never comes into the picture`);
     },
