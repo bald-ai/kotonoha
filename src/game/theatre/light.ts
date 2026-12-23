@@ -1,0 +1,23 @@
+/**
+ * Stage light. What stands on the stage is lit by the stage, not by the night: it keeps its own colours. The night light of the look is divided
+ * out again and a warm white put in its place. All stage surfaces share these numbers, so the whole stage dims with one call.
+ */
+import { Vector3, Vector4 } from 'three';
+import type { WorldMaterialOptions } from '../../core/materials';
+
+export const STAGE = {
+  /** Colour and strength of the stage light at night. */
+  uStage: { value: new Vector3(1.28, 1.16, 0.95) },
+  /** x = height of the floor, y = height of the opening, z = how much stronger it is at the foot, w = strength of the pool of light under the lamp. */
+  uFoot: { value: new Vector4(1.72, 4.2, 0.35, 0) },
+  /** The lamp over the one who does it: x, half width, _ , _ */
+  uLamp: { value: new Vector4(0, 1.1, 0, 0) },
+};
+const HEAD = /* glsl */ `uniform vec3 uStage; uniform vec4 uFoot; uniform vec4 uLamp;`;
+const FRAG = /* glsl */ `
+  { float nt = uNight.x, h = sat((W.y - uFoot.x) / uFoot.y), pool = exp(-pow((W.x - uLamp.x) / uLamp.y, 2.)) * uFoot.w;
+    vec3 want = uStage * (1. + uFoot.z * (.55 - h) + pool * .55);
+    vec3 got = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.) + lanterns(W, N);
+    C *= mix(vec3(1. + pool * .12), want / max(got, vec3(.02)), nt); tone *= 1. - .62 * nt; }`;
+/** For paper that stands on the stage. `frag` runs before the light, `surface` before the washes. */
+export const stageLit = (o: WorldMaterialOptions = {}): WorldMaterialOptions => ({ ...o, head: HEAD + (o.head ?? ''), frag: (o.frag ?? '') + FRAG, uniforms: { ...o.uniforms, ...STAGE } });

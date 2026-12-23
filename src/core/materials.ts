@@ -128,11 +128,11 @@ export function inkMaterial(vertexShader: string, fragmentShader: string, unifor
 
 /** A puppet's own pair of materials: same program as every other puppet, own joints. */
 export function puppetMaterials(joints: Float32Array, o: PuppetOptions = {}): [RawShaderMaterial, RawShaderMaterial] {
-  const p = { defines: { PUPPET: 1, JOINTS: JOINTS_MAX }, uniforms: { uJ: { value: joints }, ...o.uniforms } };
-  return [worldMaterial({ ...o, ...p }), depthMaterial(p)];
+  const defines = { PUPPET: 1, JOINTS: JOINTS_MAX }, uJ = { value: joints };
+  return [worldMaterial({ ...o, defines: { ...o.defines, ...defines }, uniforms: { ...o.uniforms, uJ } }), depthMaterial({ defines, uniforms: { uJ, ...o.uniforms } })];
 }
 /** Hooks as in worldMaterial(), for characters with a special skin. */
-export type PuppetOptions = Pick<WorldMaterialOptions, 'surface' | 'head' | 'frag' | 'uniforms'>;
+export type PuppetOptions = WorldMaterialOptions;
 
 /** The shared ones. Never dispose these. */
 export const MAT = {
