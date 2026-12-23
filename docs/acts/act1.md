@@ -1,6 +1,6 @@
 # ACT I · STONE: the Prologue and scenes 1-1 to 1-5
 
-Owner: Act I designer. Wed 23 Dec 2026, 07:22. In step with VISION v2.1, STORY v1.4, LANGUAGE v2, ART-DECISION, GATE B4 B5 B6 B11 B19.
+Owner: Act I designer. Wed 23 Dec 2026, 07:24. In step with VISION v2.1, STORY v1.4, LANGUAGE v2, ART-DECISION, GATE B4 B5 B6 B11 B19.
 Coordinates, cameras, walkable areas, timbers and pebbles are also in [`act1/layout.json`](act1/layout.json). Import them, don't retype.
 Every perspective trick was projected from its real camera before it went in here. Grey-box pictures: [1-1](act1/s1.png) · [1-2](act1/s2.png) · [1-3](act1/s3.png) · [1-4](act1/s4.png) · [1-5](act1/s5.png). `s11.arrive` and the like are line ids in STORY §3.
 
@@ -45,7 +45,7 @@ It is also the first clue for 人: *a person stands here*. It can mark "look fro
 
 ### 0.4 How stone people talk
 One sign at a time, cut into the ground in front of them, *tok*. It stays there for good. **A word the wind has taken leaves an empty square instead.** They stamp it, look at it, are sad. When she confirms the word, every empty square of that word in the scene fills with its sign at once. So she gives them their speech back, and at the end the ground is written full.
-The wind takes only words that nobody is holding. Whoever held on tight still has one, and it is the only spot of colour in a white scene (大 in 1-1, 力 and 好 in 1-4, 好 in 1-5).
+The wind takes only words that nobody is holding. Whoever held on tight still has one, and it is the only spot of colour in a white scene (力 and 好 in 1-4, 好 in 1-5). The small stone never lost 大: he uses both arms for it.
 No sounds in this act, no readings, no names. On waking, each of them makes the same gesture: one arm to the fox, then to her. She waves at the fox.
 
 ### 0.5 The brush: six times in this act
@@ -131,6 +131,7 @@ z\x  -17     -12     -7      -2      3       8       13
 | PI | `pine` | 11.4, 0, -5.4 | old pine under snow |
 
 **Shots.** `cover`: close on two mittens and a blank envelope, snow, lantern light. `main` `{ look: [0, 5.2, -4], yaw: 0.0, pitch: 3.4, fov: 30, frame: [27.1, 15.2] }`: she stands small in the middle, seen from behind, hood up; the mountain fills the sky behind the roofs; the lantern path zigzags up it; one window is lit. **Must hold:** all 14 lanterns, the window and she are in one picture.
+**Paths.** The street, left and right; the mountain path refuses her until P7.
 **Words.** None. The page is unreadable. The signs in the street use only words she will learn: 山 水 ようこそ コーヒー. *Idea for the credits:* this street again. She can read all of it.
 
 ### Flow
@@ -211,6 +212,8 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 **Shots.** `main` `{ look: [0, 4.6, -6], yaw: 0.0, pitch: 8.7, fov: 31, frame: [41.9, 23.6] }` · `falls` `{ look: [3, 2.6, -12], yaw: 0, pitch: 4, frame: [15, 8.4] }`
 look A: eye (-10.5, 1.45, 6) → (-11, 14.9, -194), fov 13 · look B: eye (2.2, 2.85, 3) → (3, 2.6, -12), fov 34 · look C: eye (-7.5, 1.45, -3.5) → (2.5, 3.85, -3.5), fov 34
 
+**Paths.** The left bank, up to x -5 until 山 is back; the broken bridge; a side path to look C. The right bank only over the mended bridge (木).
+
 **The three pictures**
 - **山:** the far mountain has three peaks at (-27, 18), (-11.4, 34), (7.2, 20), all at z -194. In front, on a boulder, the small stone: head and two arms, three points as well. *Must hold:* the whole mountain is visible in `main`, too; the cliff stays under 0.8 m left of x -7, or it hides the right peak from look A.
 - **川:** three notches in the cliff (z -11.8, lip y 5.5), shaped by the strokes of 川: left fall (1.0, 4.7) → (0.2, 0.3), middle (3.1, 4.9) → (3.2, 0.9), right (5.6, 5.5) → (5.8, -0.5). The middle one is dry: the small stone sits in the notch like a plug in a bath, enjoying the view.
@@ -223,7 +226,7 @@ look A: eye (-10.5, 1.45, 6) → (-11, 14.9, -194), fov 13 · look B: eye (2.2, 
 | T3 | 3 left root | 14.5 | x 7, y 5.1 → 2.1, z -3.7 → -6.2, a drifted mast on a gravel bar | 0.64 | a leaning pole |
 | T4 | 4 right root | 3.4 | x -4.1, y 2.3 → 1.6, z -3.5 → -2.8, across a white rock | 0.15 | a twig |
 
-*Must hold:* nothing white in front of a timber as seen from look C; T1, T3 and T4 stay out of look B.
+*Must hold:* nothing white in front of a timber as seen from look C; in look B the timbers may touch the edge of the picture but never cover a fall.
 
 ### Words
 | Word | Situation 1 | Situation 2 | Confirmed |
@@ -240,7 +243,7 @@ look A: eye (-10.5, 1.45, 6) → (-11, 14.9, -194), fov 13 · look B: eye (2.2, 
 |---|---|---|
 | 1 arrive | scene opens | She walks in to (-14.6, 9). Paper, ink lines, one red scarf (`act1.open`). Milestone 一. At the first bend, on a flat stone, sits a paper fox and looks at her as if she were late (`fox.meet`). East of x -5 no path is drawn yet: her staff pokes into blank white and she stops. |
 | 2 two leaves | she is within 6 m of the fox | A leaf comes down between them. It has **two** signs; it turns, we never see which. She reaches for it. The fox snaps it out of the air and eats it (`fox.leaf`). Pause. With its nose it pushes another leaf across to her boots and looks away (`acc.1`): **山**. |
-| 3 look A | click leaf or stone | She steps onto the looking stone, picks it up. The mountain fills the view. On a boulder in front of it sits something small and mossy (`s11.arrive`). She bows; it opens one eye (`s11.bow`), looks up at the mountain, lifts its two arms: three points. It stamps, *tok*: an empty square. It looks at the square. A blank tag flutters on a stake (`nud.tag`, `nud.hang`). |
+| 3 look A | click leaf or stone | The fox makes room. She steps onto the looking stone, picks the leaf up. The mountain fills the view. On a boulder in front of it sits something small and mossy (`s11.arrive`). She bows; it opens one eye (`s11.bow`), looks up at the mountain, lifts its two arms: three points. It stamps, *tok*: an empty square. It looks at the square. A blank tag flutters on a stake (`nud.tag`, `nud.hang`). |
 | 4 hang | 山 dropped anywhere | One tag, one leaf: the wind comes, content. |
 | 5 brush 山 | at once | Three strokes on the washi leaf, right over the peaks. The last one lets go of the colour: `name 山` from the middle summit. The ground is drawn, an ochre path runs to the bridge, a thin one to look C. |
 | 6 he has it back | flood done | The empty square fills: 山. He opens the second eye. *Tok*: 山. *Tok*: 山. He is beside himself. One arm to the fox, one to her. Then he wants to cut what the fox *is*: lifts his arm, stops, looks under every leaf, has nothing. She shows him the envelope: he turns it over twice and gives it back upside down. Act card (idea: number the acts 一 二 三 四; she can already read three). |
@@ -321,6 +324,8 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 
 **Shots.** `main` `{ look: [0, 4.4, -5], yaw: 0.0, pitch: 11.3, fov: 31, frame: [43.2, 24.3] }` · `crane` `{ look: [0, 0, 4], yaw: 0, pitch: 46, fov: 30, frame: [31.6, 17.8] }` · `mirror` `{ look: [0, 8.6, -12.6], yaw: 0, pitch: 2, frame: [16, 9] }` · `step` `{ look: [0, 3, -11], yaw: 34, pitch: 9, frame: [22, 12.4] }` (from the side, past the pebbles)
 **Must hold:** at least a quarter of `main` is sky; both keepers, cup, fire, door, mirror and cat are visible in it; the sun rises top left, the moon top right, the order in 明.
+
+**Paths.** The whole court, sand included (footprints stay); steps and terrace; the passage behind the door at 明.
 
 **The floating pebbles.** 59 flat pebbles (radius 0.36, thickness 0.14, one instanced mesh, still) hang in the air over the raked sand. They look like nothing. Under the sun their shadows lie on the sand as **火**. Under the moon the same pebbles write **水**. This is real geometry with one shadow-casting light, not a decal. It was calculated, and checked from `main` and `crane`. Positions are in `layout.json`.
 Light: `sunPitch` 38 for both; `sunYaw` -134 for the sun, +134 for the moon. At any other angle the shadows are a loose swarm. *Must hold:* the sand is flat from x -8 to 8, z 0 to 11, with at least one shadow texel per 3 cm there.
@@ -429,6 +434,7 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 
 **Shots.** `main` `{ look: [0, 4.4, -4.5], yaw: 0.0, pitch: 21.1, fov: 31, frame: [42.8, 24.1] }` · `guard` `{ look: [1.8, 2, 3], yaw: 0, pitch: 12, frame: [14, 7.9] }` · `hill` `{ look: [0, 4, -5], yaw: 0, pitch: 18, frame: [22, 12.4] }` · `canopy` `{ look: [0, 12, -6], yaw: 18, pitch: 13, frame: [26, 14.6] }` · `top` `{ look: [5, 12, -17.5], yaw: 0, pitch: 13, frame: [21, 11.8] }`
 **Must hold:** from `main`, the guard leaning on his tree reads as 休, and the three grown trees stand as in 森, one behind and above two. The back clearing is a terrace (y 2.4) so that nothing hides behind the rock step.
+**Paths.** The front clearing; the stairs once the guard sleeps; the terrace; treetops and cliff after 森.
 **All trees in this act are built on the character 木:** one trunk, one strong crossing bough, two spreading roots, then the crown.
 
 ### Words
@@ -454,9 +460,9 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 | 7 the hill | up the stairs | Three planting rings, 一 二 三, and among them a hill no taller than two people, smoking. It is paper like everything, but its embers are orange: fire already has its name. Plant 木: the tree grows, the hill swells, two cracks open and look at it, *pff*, one spark: tree, burnt match, ash. The hill whistles and studies the sky. |
 | 8 its name | tag with **two** slips | 火, 山: right. It turns red-brown and very proud, one great *HRRUMPF*, soot all over her face, the guard waves the smoke away in his sleep. **山 火** would be a wildfire. The grass on its slopes burns, it hops about putting itself out, the slips turn over again. (In Japanese the last word says what the thing *is*.) Then a ring swings out in front of the two slips. |
 | 9 休火山 | **休** in that ring | It yawns, and the crater is the mouth. It settles like a hen. The cracks close. Smoke rings, each smaller than the last. 休火山, resting fire mountain: an old word for a sleeping volcano, and a real one. Others: **水** hiss, steam, it lights itself again, angrier · **月** it looks up, sighs, goes on smoking, almost · **木** wears a tree, burns it. |
-| 10 three trees | 木 in the rings, any order | One: it stays! A puddle of red round it. Two: they lean toward each other, 木 + 木, `林`, moss and mushrooms run between them. Three: the wow. (A leaf 林 planted in one ring counts as two trees.) |
+| 10 three trees | 木 in the rings, any order | All three rings are served from the looking stone at the top of the stairs: she walks there and lets the leaf sail across. (So she stands on the lift when it goes up.) One: it stays! A puddle of red round it. Two: they lean toward each other, 木 + 木, `林`, moss and mushrooms run between them. Three: the wow. (A leaf 林 planted in one ring counts as two trees.) |
 | 11 over the top | | She walks over the treetops, twelve metres of red leaves under her feet, to the cliff. Shot `top`. |
-| 12 the old stone | walk up to it | A mossy milestone from the days when everyone wrote together: **木が 林に、林が 森に なる。** She can read 木 … 林 … 林 … 森. It says what she has just done (`s13.echo`). Between the pictures sit small curly signs she has never seen. The fox sits up very straight beside it. *(The letter's line for Act I. The game does not say whose it is.)* |
+| 12 the old stone | walk up to it | A mossy milestone from the days when everyone wrote together: **木が林に、林が森になる。** (`src/lang/letter.ts`, the line with `echo.act` 1, in the letter's own handwriting.) She can read 木 … 林 … 林 … 森. It says what she has just done (`s13.echo`). Between the pictures sit small curly signs she has never seen. The fox sits up very straight beside it. *(The letter's line for Act I. The game does not say whose it is.)* |
 | 13 on | | → 1-4; while that is not built → 1-5 |
 
 **Wow (state 10, third tree).** 0.0 everything holds its breath, even the hill's smoke. 0.5 three 木 rise from the three crowns and slide together, two below, one above. 1.2 a stamp the size of the clearing: **森**. 1.3 the forest: about 240 trees shoot out of the ground in a ring that runs outward from the middle (instances, height in the vertex shader, delay = distance / 20 m/s). 1.5 the looking stone under her feet goes up with them; the camera goes up with her, trunks rushing down past the lens. 4.2 through the leaves: red to the horizon, low sun, a flock of birds. The hill has gone up, too: it lies asleep in a crown with a bird on its rim, and its little rings come up through the leaves. **Sound:** 0.0 silence; 0.5 three struck notes; 1.2 the biggest drum of the act, then every string there is, climbing; 4.2 it opens into one long chord and wind.
@@ -535,6 +541,7 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 **Shots.** `main` `{ look: [0.5, 3, -3], yaw: -4.9, pitch: 21.2, fov: 31, frame: [43.5, 24.5] }` · `wall` `{ look: [12, 5.8, -12], yaw: -30, pitch: 12, frame: [16, 9] }` · `glide` `{ look: [0, 0.8, -4.5], yaw: -20, pitch: 9, frame: [18, 10] }`
 look.mother: eye (10.6, 6.5, -11.8) → the child (-12, 1, 5), fov 4.6 · look.father: eye (2.0, 1.6, -4.6) → the mother (11.1, 5.95, -12.2), fov 12 · look.child: first up at the kite, then eye (0.8, 42, 1.2) straight down, fov 30, screen-up = -z
 **Must hold:** from the kite, field and rope are the strokes of **男** (`glyph('男')`, 0.228 m per KanjiVG unit, left edge x -6.9, top z -9.2). The field is 田 without strokes 3 and 4, and the father sits where they will cross. The straw rope is 力. From `main` it is only a muddy field and a rope. The two long views are free of obstacles. The mother stands where the round dam faces the father, on a ledge only 0.8 m wide, so that he sees her from head to foot and her spread arms are the crossbar of 女. The lower terrace stays right of x 9.2, or it covers a corner of the field in the kite's view.
+**Paths.** Everything is open from the start except the way out: it runs along the ledge behind the mother, and she fills the ledge.
 
 ### Words
 | Word | Situation 1 | Situation 2 | Confirmed |
@@ -559,7 +566,7 @@ look.mother: eye (10.6, 6.5, -11.8) → the child (-12, 1, 5), fov 4.6 · look.f
 | 8 given back | right | They look at each other for the first time in a long while. The child jumps up and down on the spot. The father wades up to the wall: ten minutes. She hands it over the way one hands over a baby. |
 | 9 water | 2 s later | One stone pops out next to his ear. The wow. |
 | 10 好 | the tub stops 2 m short | In her hand 女 and 子 lean toward each other, trembling. Drop one on the other, then **brush** the last stroke: the child's two arms. The tub comes the last two metres by itself. It is the sign the child has been saying all along: **好**. |
-| 11 all | | The father holds the dam with his back, his hands, one bare foot. The child hugs the mother, the tub, the courier's boot, and then the fox (`s14.hug`). Round the far side of the pond lies the path. → 1-5 |
+| 11 all | | The father holds the dam with his back, his hands, one bare foot. The child hugs the mother, the tub, the courier's boot, and then the fox (`s14.hug`). He breathes in, she squeezes past him along the ledge, round the pond. → 1-5 |
 
 **Wow (state 9).** 0.0 the stone flies. 1.0 water leaps over the ledge and down two terraces, right past the washtub. 2.5–4.5 the four squares of the field fill, one after another, and each one is a piece of evening sky. 5.0 the mother looks down at the tub. At the child. At the tub. 6.0 she jumps, *boing*, it bobs, it tips over the edge of the terrace, *boing*, 8.5 and it is out on the field. All noise stops. The tub turns slowly over pink clouds. It gets slower. Two metres from the edge it stands still. The child stretches out its arms. She does, too. It isn't enough. **Sound:** four rising notes for the four squares, drums for the ride, and then only one flute and small water. The tune stops one note before its end. The last note is 好.
 
@@ -596,7 +603,7 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
   -6 |                              ..LG.
   -4 |                              .....
   -2 |                              .....
-  -1 |                              .....
+  -1 |                              .....    CA
    0 |               G1             .....              G2
    2 |                              .....
    4 |                              .....
@@ -604,8 +611,8 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
    6 |                              .....
    8 |                        h1    .....     h2
   10 |                              .....
-  11 |           WE                 ..LR.         CA
-  12 |                           SP .....                SE
+  11 |           WE                 ..LR.
+  12 |                           SP .....
   14 |                              ..IN.
 ```
 | | id | x, y, z | what |
@@ -623,13 +630,13 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 | H2 | `hand.R` | 13.6, 0, 5 | its pair; the tag hangs here |
 | h1 | `horn.mouth` | -5, 0, 7.6 | stone horn, 口 carved in it |
 | h2 | `horn.ear` | 5, 0, 7.6 | stone horn, 耳 carved in it; a pipe joins the two |
-| CA | `cat` | 7.6, 0, 11 | the cat, asleep on the warm road |
+| CA | `cat` | 4.6, 0, -1.6 | the cat, asleep on the warm road, exactly where a gate would put its foot |
 | WE | `week` | -13, 0, 11.6 | seven small stones in a row (optional) |
-| SE | `secret` | 12, 0, 12.6 | mossy looking stone: the moon in the open gate |
 
 **Shots.** `main` `{ look: [0, 7.6, -8], yaw: 0.0, pitch: 1.6, fov: 32, frame: [51.0, 28.7] }` · `face` `{ look: [0, 8, -8], yaw: 0, pitch: -4, frame: [24, 13.5] }` · `valley` `{ look: [0, 7, -30], yaw: 0, pitch: 6, frame: [60, 34] }`
 look.road: eye (0, 1.6, 10.4) → (0, 7.6, -8), fov 52 · look.gap: eye (0 ± 0.42, 1.7, -5.6), looking straight along -z, fov 40
-**Must hold:** from `main` and look.road the gate *is* the sign 門, 16 m high, and has a face. Behind it lies the real night valley with one river in three arms, shaped like 川, at z -57 (about 14 m wide, 11 m high as seen from the crack), and a moon.
+**Must hold:** from `main` and look.road the gate *is* the sign 門, 16 m high, and has a face. Behind it lies the real night valley with one river in three arms, shaped like 川, at z -57 (about 14 m wide, 11 m high as seen from the crack), and a moon at (0, 30, -60), 6 m across: above the crack view, but exactly in the open gate from look.road afterwards. Free ground in front of the gate, 11.5 m all round (0, 0, -1), or it cannot turn.
+**Paths.** Road and meadow in front of the gate. Beyond it only after the turn.
 
 ### Words
 | Word | Situation 1 | Situation 2 | Confirmed |
@@ -637,7 +644,7 @@ look.road: eye (0, 1.6, 10.4) → (0, 7.6, -8), fov 52 · look.gap: eye (0 ± 0.
 | 門 | signpost with an arm up the road | look.road: the sign lies exactly on the gate | set |
 | 口 | door stone with its square mouth wide open | carved in the stone horn you shout into | set |
 | 耳 | door stone with a hand behind its ear | carved in the horn where it comes out | set |
-| 手 | two giant hands in the grass, five fingers each: tip, two, two | palm prints of travellers on the gateposts, 手 carved beside them | set |
+| 手 | two giant hands in the grass, fingers spread; the sign has the tallest finger on top and two more on each crossbar | palm prints of travellers on the gateposts, 手 carved beside them | set |
 | 問 | 口 in the gate: it asks 人？ 人？ 人？ | it asks again, 水？ | by its effect |
 | 聞 | 耳 in the gate: silence, it listens | it repeats what it hears | by its effect |
 | 間 | 日 (or 月, the old way) in the gate: light through the crack | she looks through the gap | by its effect |
@@ -679,7 +686,7 @@ The name board always shows what the gate is at the moment. `asked` = none · �
 | 11 rain | | First drops. The fox steps out under the open doors, gets one on the nose, comes straight back (`act1.close1`), climbs into her bag, into the empty envelope (`act1.close2`). |
 | 12 through | walk | She goes in under the gate. The moon stands in the doorway: the board reads 間. She is a 人. **人間**, *human being*: a person, and what is between people (notebook, extra). → Act II |
 
-**Wow (state 10).** 0.0 the hands take hold of it like two movers with a wardrobe. 0.8 the left post lifts out of the ground, earth falls, **boom**. 2.0 the right one, **boom**. The child is still hugging its leg and goes along for the ride. Six steps, each half as loud as the one before. The cat does not get up; the gate steps over it. 8.0 it sits down with its back to us. On that back sticks a white sheet. *Her letter?* She runs: it is a very old drawing of the gate, asleep, tongue out. 11.0 silence. The doors swing open. Night comes through, cool and blue: a valley, a river in three silver arms, and far below on the water one small light, moving. The gate looks. It has asked 人？ for a hundred years into the wrong direction. **人.** Then, after a long time, the child's word: **好.** **Sound:** the steps carry the music; all stone people of the act have come up the road and hop in time, each with their one note, and the tune is whole for the first time; at 11.0 it stops, and there is only water, and the first three notes of Act II.
+**Wow (state 10).** 0.0 the hands take hold of it like two movers with a wardrobe. 0.8 the left post lifts out of the ground, earth falls, **boom**. 2.0 the right one, **boom**: two steps toward us, out of its hole in the rock. The door stones hop aside. The child is still hugging its leg and goes along for the ride. Four more steps, turning, each softer than the one before. The cat does not get up; the gate steps over it. 8.0 it sits down where it is (z -3), with its back to us. On that back sticks a white sheet. *Her letter?* She runs: it is a very old drawing of the gate, asleep, tongue out. 11.0 silence. The doors swing open. Night comes through, cool and blue: a valley, a river in three silver arms, and far below on the water one small light, moving. The gate looks. It has asked 人？ for a hundred years into the wrong direction. **人.** Then, after a long time, the child's word: **好.** It comes loose from the road and is a leaf in her hand. **Sound:** the steps carry the music; all stone people of the act have come up the road and hop in time, each with their one note, and the tune is whole for the first time; at 11.0 it stops, and there is only water, and the first three notes of Act II.
 **Laugh:** it talks and never listens; two hands moving a gate. **Tender:** 人.
 
 **What she thinks.** "It has a *face*. — That one shouts with a leaf in his mouth. — Mouth goes … in the gate? It asks! *Is anybody there?* Me! Here! … it doesn't listen. It can't. It has no ears. Give it ears! — 人. I'm a person. Look how it looks at me. — Water? What water? Behind you? You've never looked *behind* you? — The gap. One line. Another one. Three … I know this one. That was the first day."
@@ -696,7 +703,7 @@ The name board always shows what the gate is at the moment. `asked` = none · �
 
 **New:** a word inside a word. Taught by a hole that is exactly where a mouth would be. **Twist:** it can ask or listen, but not both at once; so the answer has to be found with a third part. **And the last one:** it doesn't open. It turns round.
 **Colour.** Paper → red gate, moss, deep orange dusk → through the doors: indigo, silver, one amber light. The first picture of Act II comes through the last one of Act I.
-**Secrets.** Mossy stone at (12, 12.6), at the end: the moon stands exactly in the open gate, the old way to write 間. All six extra settings of the gate. *Optional:* seven small stones in a row, 月 火 水 木 金 土 日, the week in Japanese: moon day, fire day, water day, tree day, gold day, earth day, sun day. The stone of today's real weekday hops. (24 December 2026 is a Thursday: tree day.)
+**Secrets.** After the turn, step once more on the looking stone in the road: the moon stands exactly in the open gate, 月 in 門, the old way to write 間. All six extra settings of the gate. *Optional:* seven small stones in a row, 月 火 水 木 金 土 日, the week in Japanese: moon day, fire day, water day, tree day, gold day, earth day, sun day. The stone of today's real weekday hops. (24 December 2026 is a Thursday: tree day.)
 
 ---
 
@@ -749,7 +756,7 @@ Shape alone decides only 1-1 (first scene, exempt) and look.road. Everything els
 | | New signs | Unknown at once | Largest set | Ideas to combine | Tries a thinker needs | Minutes |
 |---|---|---|---|---|---|---|
 | P | 0 | – | – | 0 | – | 2 |
-| 1-1 | 4 + 一二三 | 3 | 3 | 1 | 1–2 | 7 |
+| 1-1 | 4 + 一二三, 大 | 3 | 3 | 1 | 1–2 | 7 |
 | 1-2 | 5 | 4 | 4 | 2 | 1–2 | 9 |
 | 1-3 | 3 + 2 compounds | 1 | – (rings) | 2 | 2–4 playful ones | 9 |
 | 1-4 | 6 | 4 | 3 | 3 | 1–3 | 11 |
@@ -795,7 +802,7 @@ It climbs by *ideas*, not by number of signs. 1-3 is a breather full of jokes be
 **Props used in more than one scene:** looking stone, tag + stake, gold ring, milestone and signpost, stone stairs, white boulders, planting ring, the 木-shaped tree in four sizes, stumps, lantern, torii, moss, reeds, floating leaves.
 **Props for one scene:** P street, page and envelope, 14 lanterns · 1-1 bridge, cliff with three notches, timbers, mountain · 1-2 pebbles, raked sand, mirror, door, cup, fire bowl · 1-3 bench, echo stone · 1-4 field, rope, plough, kite, wall, tub, height post, bath house, scarecrow · 1-5 horns and pipe, beam, name board, drawing, valley.
 
-**If time runs short, drop in this order:** the week stones · cat in 1-5 · sky of fire and sea · needless joins (§0.6) · bath house · horns · heron · secrets. **Never drop:** the three pictures of 1-1, the pebbles, cup and fire, the hill, the gate that turns round.
+**If time runs short, drop in this order:** the week stones · sky of fire and sea · needless joins (§0.6) · bath house · horns · heron · secrets. **Never drop:** the three pictures of 1-1, the pebbles, cup and fire, the hill, the gate that turns round.
 
 ---
 
@@ -806,6 +813,7 @@ It climbs by *ideas*, not by number of signs. 1-3 is a breather full of jokes be
 - **Story, lines you may want** (at most one each): the hill ("A very small mountain with a very short temper."), the gate's 水？ ("It hears water. There is no water here."), the turn ("It has never looked the other way."). `s14.plough` assumes that she pulls the plough; here the courier pulls it with *her* 力. `act1.close*` fit as they are. The cat that sits on paper is a new seed.
 - **Audio:** day and night tune of `shrine` as one counterpoint · one struck note per stone person, tune complete at the gate · sounds that `names.ts` does not have yet: snore, giant step, purr, pebble swarm, cork.
 - **Characters:** the child is needed on the spine (1-5) before its parents.
+- **Act IV:** while 1-4 is missing, 女 and 子 are met only as the two halves on the notebook page of 好. If 女 → め → メ is wanted in IV-3 on the spine, it needs one more meeting.
 
 ## 11. My open worries
 1. **1-5 is long and full.** If playtests drag, cut the horns first, then let 耳 be confirmed by the ring instead of a tag.
