@@ -82,7 +82,7 @@ in vec2 vS; in vec3 vN; in vec4 vWp;
 uniform vec4 uPg; uniform vec4 uBend; uniform vec4 uBend2;
 uniform vec4 uGlow; uniform vec4 uGlowK;      // the reading light: middle, half size · strength, colour warmth, seal of light over the whole page (x of the walking light), its strength
 uniform vec3 uSkyL; uniform vec4 uLampP; uniform vec3 uLampC; uniform vec4 uTreeL;   // light: from the night, from the lantern (place, reach), from the leaves above
-uniform sampler2D tCrease; uniform vec2 uCrease;
+uniform sampler2D tCrease; uniform vec2 uCrease; uniform float uExact;
 void main() {
   vec2 p = vS, z = uPg.xy; float e = washiEdge(p, z); if (e < .10) discard;
   vec3 W = vWp.xyz, N = normalize(vN); bool back = dot(N, normalize(uEye - W)) < 0.; if (back) N = -N;
@@ -101,6 +101,7 @@ void main() {
   vec2 g = (p - uGlow.xy) / (uGlow.zw + 1.15); float gl = exp(-pow(dot(g, g), 1.4) * 1.1) * uGlowK.x; light += vec3(.17, .11, .03) * gl;
   float wk = exp(-pow((p.x - uGlowK.z) / 1.6, 2.)) * uGlowK.w; light += vec3(.17, .12, .04) * wk;
   C *= light; C *= 1. - line;
+  if (uExact > .5) { C /= max(1., max(max(C.r, C.g), C.b) * 1.02); vec3 am = vec3(.90, .54, .234) * uNight.x; C = mix(C, (C + .5 * am) / (1. + am), step(.5, C)); }   // the print adds amber to what is bright at night (core/look.ts): here the colour is meant as it is written
   float dep = vWp.w; oA = vec4(C, .06 + line * .3); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz;
   oB = vec4(iz, 200., 900., floor(sat(.42) * 31. + .5) + min(sl * 12., .96));
 }`;
@@ -220,7 +221,9 @@ export class LetterPage {
   private readonly when = new Float32Array(76).fill(1e9);
   readonly tint = new Float32Array(16);
   readonly u: Record<string, IUniform>;
-  private readonly half: number;
+  private readonly half: number; private readonly exactU = { value: 0 };
+  /** The colours of the paper come out as they are lit, also when they are bright: white stays white, and nothing burns out. */
+  set exact(on: boolean) { this.exactU.value = on ? 1 : 0; }
 
   constructor(readonly ctx: SceneCtx, o: PageOptions) {
     const L = this.layout = o.layout; this.half = L.wide / 2;
@@ -230,7 +233,7 @@ export class LetterPage {
     this.u = {
       ...U, ...shape, ...light,
       uSkyL: { value: new Vector3(0.30, 0.34, 0.46) }, uLampP: { value: new Vector4(-4, 1, 5, 7) }, uLampC: { value: new Vector3(0.62, 0.42, 0.20) }, uTreeL: { value: new Vector4(1, 0.86, 0.58, 0) },
-      tCrease: { value: null }, uCrease: { value: new Vector2(0, 0) },
+      tCrease: { value: null }, uCrease: { value: new Vector2(0, 0) }, uExact: this.exactU,
     };
     const geo = pageGrid(L), pipe = ctx.app.pipe, app = ctx.app, at = this.at;
     this.paper = new Mesh(geo, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAPER_VERT, fragmentShader: PAPER_FRAG, uniforms: this.u, side: DoubleSide, blending: NoBlending }));

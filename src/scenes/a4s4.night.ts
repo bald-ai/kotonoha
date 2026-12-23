@@ -213,10 +213,11 @@ void main() { vW = position; vG = uv; vDep = dot(position - uEye, uFwd); gl_Posi
 const GROUND_FRAG = GLOBALS + PIGMENT + /* glsl */ `
 in vec3 vW; in float vDep; in vec2 vG; uniform vec4 uPool[10]; uniform vec4 uN0; uniform vec4 uN1; uniform vec4 uN2; uniform vec4 uMoon;
 void main() {
-  vec4 n = texture(uNoise, vW.xz * vec2(.021, .034)), m = texture(uNoise, vW.xz * vec2(.075, .13)), g = texture(uPaperT, vW.xz * .13);
-  float far = smoothstep(-8., -78., vW.z + (n.r - .5) * 26.), fold = vG.x;
-  vec3 C = mix(vec3(.125, .175, .345), vec3(.33, .43, .68), far * .85 + (n.g - .5) * .16); C *= 1. + (fold - .5) * .55 + (m.r - .5) * .16;
-  C += vec3(.10, .13, .19) * smoothstep(.56, .72, m.g + (fold - .5) * .3) * (.4 + .6 * far);
+  // soft drifts: long in depth, so that they are round in the picture and never look like waves
+  vec4 n = texture(uNoise, vW.xz * vec2(.015, .0062) + .17), m = texture(uNoise, vW.xz * vec2(.043, .019) + n.rg * .09), g = texture(uPaperT, vW.xz * vec2(.13, .06));
+  float far = smoothstep(-10., -84., vW.z + (n.r - .5) * 18.), fold = vG.x, lit = fold * .95 + (n.r - .5) * .62 + (m.g - .5) * .24, up = smoothstep(.34, .74, lit);
+  vec3 C = mix(vec3(.165, .225, .455), vec3(.415, .505, .780), up * .80 + far * .22); C *= .96 + (m.b - .5) * .06 + (g.b - .5) * .05;
+  C -= vec3(.050, .044, .030) * smoothstep(.045, 0., abs(up - .42)) * (1. - far * .6);   // the edge a wash leaves when it dries
   vec3 L = vec3(0.); for (int i = 0; i < 10; i++) { vec4 p = uPool[i]; if (p.w <= 0.) continue; vec2 d = (vW.xz - p.xy) * vec2(1., .75); float q = dot(d, d) / (p.z * p.z); L += p.w / (1. + q * 2.2 + q * q * 1.6); }
   vec3 warm = mix(vec3(1., .66, .30), vec3(1., .90, .84), uN2.x); C += warm * L * (.30 + .16 * (m.r - .5) + .14 * (fold - .5)) * (.75 + .5 * m.g);
   C += vec3(.42, .50, .66) * uMoon.x * exp(-pow((vW.x - 13. - vW.z * -.09) / (5. + far * 9.), 2.)) * (.10 + .30 * smoothstep(.45, .75, m.r));
@@ -224,7 +225,7 @@ void main() {
   C *= uN2.y * .75 + .25; float dep = vDep; oA = vec4(C, .04 + .10 * (1. - fold)); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oB = vec4(iz, 40., 900., floor(.30 * .5 * 31. + .5) + min(sl * 12., .96));
 }`;
 /** Height of the snow under the trees. */
-export const snowAt = (x: number, z: number): number => { const k = Math.min(1, Math.max(0, (-z - 12) / 66)); return -8.9 + 4.6 * k * k * (3 - 2 * k) * 0.9 + 1.25 * fbm2(x * 0.045 + 3, z * 0.06, 3, 5) * (0.5 + k) + 0.22 * fbm2(x * 0.21, z * 0.3, 2, 9); };
+export const snowAt = (x: number, z: number): number => { const k = Math.min(1, Math.max(0, (-z - 12) / 66)); return -8.9 + 4.6 * k * k * (3 - 2 * k) * 0.9 + 3.4 * k * k * fbm2(x * 0.020 + 11, z * 0.012, 3, 12) + 1.45 * fbm2(x * 0.045 + 3, z * 0.05, 3, 5) * (0.5 + k) + 0.22 * fbm2(x * 0.21, z * 0.3, 2, 9); };
 function groundGeometry(): BufferGeometry {
   const nu = 72, nv = 40, pos: number[] = [], uv: number[] = [], idx: number[] = [], e = 0.6;
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {

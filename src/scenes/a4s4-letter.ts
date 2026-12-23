@@ -50,7 +50,7 @@ export default defineScene({
     const snow = new Snow(ctx, { from: [-17, -9, -36], to: [17, 13, -2], n: 460 });
     const page = new LetterPage(ctx, { layout, scale: SCALE });
     await page.paint();
-    page.at.position.set(...REST); page.at.rotation.x = LEAN; page.lamp([-6, -3, 5], 9, [0.26, 0.19, 0.07]); page.sky(0.68, 0.70, 0.76);
+    page.at.position.set(...REST); page.at.rotation.x = LEAN; page.lamp([-6, -3, 5], 9, [0.26, 0.19, 0.07]); page.exact = true; page.sky(0.80, 0.80, 0.82);
     const hands = new Hands(ctx, page, { coat: g.coat ?? DEFAULT_LOOK.coat });
     await ctx.breathe();
     const cover = new Cover(ctx, toHer(g).glyphs.map((q) => q.char), HOLD); await ctx.breathe();
@@ -115,7 +115,7 @@ class Reading {
     audio.sfx('open'); await ctx.tween(0.7, (k) => { cover.lift = k; }, ease.back); cover.lift = 1;
     // the same page slides out, the same fold in the middle
     page.visible = true; page.book = 1; page.open = 0; page.belly = 0; page.curl = 0; const small = 0.262, on = (y: number, z: number): void => { page.at.position.set(0, y, z).applyQuaternion(cover.root.quaternion).add(cover.root.position); page.at.quaternion.copy(cover.root.quaternion); }; page.at.scale.setScalar(small); audio.sfx('page');
-    await ctx.tween(1.2, (k) => on(-0.1 + k * 4.9, 0.02), ease.inOut);
+    await ctx.tween(1.2, (k) => on(-0.1 + k * 4.9, -0.034), ease.inOut);
     // the lens looks up, the painted night dissolves, and the page opens on the way to its place
     audio.sfx('flutter'); this.cam('main', 2.3); void ctx.tween(1.1, (k) => { cover.drop = k * 9.5; cover.scarf = k; }, ease.in); const p0 = cover.pitch, q0 = page.at.quaternion.clone(), v0 = page.at.position.clone(), rest = new Vector3(...REST), q1 = new Quaternion().setFromEuler(new Euler(LEAN, 0, 0));
     await ctx.tween(2.3, (k) => {

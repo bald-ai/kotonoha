@@ -30,8 +30,8 @@ export const last = {
   touch(): void { store.touch(); },
 };
 let jumped = false;
-/** For tests and films: #at=open begins at that moment. Call it first thing in build(). Only once, so that the chapter goes on by itself from there. */
-export function jump(mine: string): void { const at = params.get('at') as Phase | null; if (jumped || !at || STAGE_OF[at] !== mine) return; jumped = true; last.phase = at; }
+/** For tests and films: #at=open begins at that moment, #at=read&words=34 after so many words. Call it first thing in build(). Only once, so that the chapter goes on by itself from there. */
+export function jump(mine: string): void { const at = params.get('at') as Phase | null; if (jumped || !at || STAGE_OF[at] !== mine) return; jumped = true; last.phase = at; const n = Number(params.get('words')); if (n > 0) last.words = n; }
 /** Is this the stage for where she is? If not (an old save, a jump from the outside), go to the right one. Returns false when it has left. */
 export function here(ctx: SceneCtx, mine: string, fresh: Phase): boolean {
   if (STAGE_OF[last.phase] === mine) return true;
