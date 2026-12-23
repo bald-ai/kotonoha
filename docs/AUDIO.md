@@ -162,14 +162,14 @@ V1  Dv | Dv | Gv | Gv | Ev | Ev | Ev | Dv | Dv   (pace x0.85)
     void      mp A4:2 -:2 | · | B4 A4%:3 | · | G4 E4%:3 | · | · | D4%:4
     with vpad @pad
 V2  Gv | Gv | Dv | Dv | Dv | Ev | Ev | Dv | Dv   (pace x0.85)
-    void      mp · | D4 G4 A4%:2 | · | -:2 B4:.5 A4:1.5 | · | E4%:4 | · | [D3 A3]:4
+    void      mp · | D4 G4 A4%:2 | · | -:2 B4:.5 A4:1.5 | · | E4%:4 | · | p [D3 A3]:4
     with vpad @pad
 V3  Dv | Gv | Gv | Ev | Ev | Ev | Av | Dv | Dv   (pace x0.85)
     far       mp (A4:3 B4) | D5%:4 | · | (B4:2 A4:2) | G4%:4 | · | (E4:3 G4) | A4%:4
     void      mp · | · | -:1 D4 A4:2 | · | · | -:1 E4 B4:2 | · | · | -:1 D4 A3:2
     with vpad @pad
 V4  Gv | Gv | Av | Av | Gv | Gv | Ev | Dv | Gv | Gv   (pace x0.85)
-    void      mp D4 E4 G4:2 | · | A4:1.5 G4:.5 E4:2 | · | G4 A4 B4:2 | -:2 D5*:2 | B4:1.5 A4:.5 G4:2 | · | [G3 D4]:4
+    void      mp D4 E4 G4:2 | · | A4:1.5 G4:.5 E4:2 | · | G4 A4 B4:2 | -:2 D5*:2 | B4:1.5 A4:.5 G4:2 | · | p [G3 D4]:4
     vrin      p · | D5:4 | · | · | · | · | · | A5:4
     with vpad @pad
 V5  Dv | Gv | Gv | Ev | Ev | Ev | Dv | Dv   (pace x0.85)
@@ -215,7 +215,7 @@ C   Em | F | C | Bm | Em | F | Am | Ds
 
 **shrine** · 4 beats at 60 · G major pentatonic / D yo · room: valley
 
-order S M SM A2 S M B SM; white world ? V1 V2 V3 V4 V5 V6; day: S A2, night: M C, both: SM B  
+order S M SM A2 S2 M2 B SM; white world ? V1 V2 V3 V4 V5 V6; day: S S2 A2, night: M M2 C, both: SM B  
 1: pad (paper), rin (rin), letter (ishi), day (bue), night (koto) · 2: koto (finger) · 3: bass (bass) · 4: mel (shaku) · 5: moku, taiko, suzu · 6: hi (koto)
 
 ```
@@ -243,6 +243,16 @@ SM  G | Em | C | D | Em | C | Am:2 Ds:2 | G   (pace x1.04)
     rin       mp D5:4 | · | · | A5:4 | · | · | · | G5:4
     with pad @pad, koto @walk, bass @b_step, taiko, moku, suzu
 A2  as in trailhead A2
+S2  Em | Em | C | G | Am | C | Ds | G
+    letter    mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4
+    day       mf (B5:2 D6 E6) | D6%:3 - | (E6 D6 B5:2) | (A5:2 B5 A5) | (E5 G5 A5 B5) | (A5:2 G5:2) | (D5 E5 G5 A5) | G5%:3 -
+    rin       p B5:4 | · | · | D5:4 | · | · | · | G5:4
+    with pad @pad, koto @wide, bass @b_long, taiko, suzu
+M2  Al | Fl | Al | E | Fl | Al | Fl | E   (pace x0.94)
+    letter    mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4
+    night     mf E5:2 C5 B4 | C5%:3 A4 | A4 B4 E5:2 | B4%:4 | C5:2 B4 A4 | E4%:3 - | F4:2 E4 C4 | E4%:4
+    rin       p A5:4 | · | · | E5:4 | · | · | · | B4:4
+    with pad @pad, koto @still p, bass @b_long, taiko
 B   as in trailhead B
 C   as in trailhead C
 ```
@@ -422,8 +432,8 @@ E3  C | C | G | G | Am | Am | B | E5l
 
 **theatre** · 4 beats at 108 · E dorian · room: room
 
-order O K1 K2 K1 K3 K2; white world ? VT2 VT VT3 VT4  
-1: koto (finger), pad (paper) · 2: clap · 3: bass (bass) · 4: shami (shami) · 5: frog, pon, block, shime · 6: bue (bue)
+order O K1 K2 K4 K1 K3 K5 K2; white world ? VT2 VT VT3 VT4  
+1: koto (finger), pad (paper), clap · 3: bass (bass) · 4: shami (shami) · 5: frog, pon, block, shime · 6: bue (bue)
 
 ```
 VT2 Ev | Ev | Ev | Ev | Bv | Bv | Av | Ev | Ev   (pace x0.8)
@@ -453,15 +463,24 @@ K2  Am | Em | Am | Em | Cp | G | B | E5l
     solo+shami mf C5 B4:.5 A4:.5 C5 E5 | D5 B4 - B4:.5 D5:.5 | E5 D5:.5 C5:.5 A4 C5 | B4:2 -:2 | G4 E4:.5 G4:.5 C5 E5 | D5 B4 A4 G4 | F#4 A4 B4 D#5 | E5:2 -:2
     bue       mp (E5:2 A5 G5) | F#5%:3 - | (E5:2 D5 E5) | (E5%:2 F#5 G5) | (E5:2 G5 A5) | (B5:2 A5 G5) | (F#5:2 A5 B5) | E5' - E6' -
     with pad @pad p, koto @wave, bass @b_walk, pon, block, shime
+K4  Am | D | G | C | Fp | Cp | B | Em   (pace x0.9)
+    solo+shami mp E5:2 D5:.5 C5:.5 A4 | F#4:1.5 A4:.5 D5:2 | B4:2 A4:.5 B4:.5 G4 | E4:1.5 G4:.5 C5:2 | A4:2 C5:.5 A4:.5 F4 | E4:1.5 G4:.5 C5:2 | B4 A4:.5 F#4:.5 D#4 F#4 | E4:2 -:2
+    bue       mp · | (A5:2 F#5:2) | · | (G5:2 E5:2) | · | (E5:2 G5:2) | (F#5:3 D#5) | E5%:3 -
+    with pad @pad, koto @wave p, bass @b_long, pon
 K3  E5l | Fl | E5l | Fl | Am | C | B | B   (pace x0.9)
     solo+shami mp E3 -:.5 F3:.5 E3 - | · | E3 -:.5 F3:.5 A3 - | · | A3:.5 B3:.5 C4 E4 - | G3:.5 B3:.5 D4 E4 - | F#4 -:.5 D#4:.5 B3 - | -:2 B3:.5 D#4:.5 F#4
     bue       p · | · | · | · | -:3 (E5:.5 F5:.5) | E5%:3 -
     with pad @pad p, bass @b_long, pon, block
+K5  Em | Em | Am | Em | C | G | B | E5l   (pace x1.06)
+    solo      mf E4' E4' G4:.5 A4:.5 B4 | p E5' E5' G5:.5 A5:.5 B5 | mf A4' A4' C5:.5 B4:.5 A4 | p B5' B5' A5:.5 G5:.5 E5 | mf E4:.5 G4:.5 C5 B4:.5 A4:.5 G4 | D4:.5 G4:.5 B4 A4:.5 G4:.5 D4 | D#4:.5 F#4:.5 A4 B4:.5 A4:.5 F#4 | E4' - E4' -
+    shami     mf E4' E4' G4:.5 A4:.5 B4 | · | A4' A4' C5:.5 B4:.5 A4 | · | E4:.5 G4:.5 C5 B4:.5 A4:.5 G4 | D4:.5 G4:.5 B4 A4:.5 G4:.5 D4 | D#4:.5 F#4:.5 A4 B4:.5 A4:.5 F#4 | E4' - E4' -
+    bue       mf · | E5' E5' G5:.5 A5:.5 B5 | · | B5' B5' A5:.5 G5:.5 E5 | · | · | · | - E6' - E6'
+    with pad @pad p, koto @wave, bass @b_walk, pon, block, shime
 ```
 
 **garden** · 13 beats at 208 · G major pentatonic · room: water
 
-order N1 N2 N4 N1 N3 N2 N4; white world ? VG VG2 VG3 VG4  
+order N1 N2 N4 N5 N3 N6 N1 N2; white world ? VG VG2 VG3 VG4  
 1: koto (finger), pad (paper), riff (shami) · 3: bass (bass) · 4: mel (shaku), cluck · 5: pon, block, shime · 6: hi (koto), bue (bue), low (bass)
 
 ```
@@ -499,12 +518,22 @@ N4  Co | Go | Em | Do
     bue       p -:11 (D6 B5) | -:11 (A5 B5) | -:11 (D6 E6)
     hi        p -:6 B4:.5 D5:.5 G5 B5:3 -:2 | · | -:6 B4:.5 E5:.5 G5 B5:3 -:2
     with pad @pad, koto @peck p, bass @b_cut, block, cluck
+N5  Em | Co | Go | Do | Em | Bo | Co | Do
+    riff      p D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 | D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 | D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 | D5 G4 D5 G4 E5' G4 D5 G4 G4' D5 A4 B4' A4 | D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 | D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 | D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 | D5 G4 D5 G4 E5' G4 D5 G4 G4' D5 A4 B4' A4
+    mel       mf (B4:4 D5:2) (E5:5) -:2 | (G5:4 E5:2) (D5:5) -:2 | (B4:4 A4:2) (G4:5) -:2 | (A4:4 B4:2) (D5%:5) -:2 | (E5:4 D5:2) (B4:5) -:2 | (D5:4 B4:2) (G4:5) -:2 | (A4:4 B4:2) (C5:3 B4:2) A4:2 | (B4:4 A4:2) A4%:5 -:2
+    hi        p · | -:6 B4:.5 D5:.5 G5 B5:3 -:2 | · | · | · | -:6 B4:.5 D5:.5 G5 D6:3 -:2
+    bue       p · | · | -:11 (B5 D6) | E6:2 D6:2 -:9 | · | · | · | -:11 (D6 B5)
+    with pad @pad, koto @peck, bass @b_cut, block, pon, cluck
 N3  Go | Em | Co | Go
     riff      p D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 | D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 | D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 | D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4
     mel       mf (D5:2 G4:2 D5:2 G4%:3) -:4 | (D5:3 G4%:4) -:6 | (D5:2 G4:2 G4:2 D5:3 A4%:3) - | (B4:4 G4%:6) -:3
     low       mf (D3:2 G2:2 D3:2 G2:3) -:4 | D3:3 G2:4 -:6 | D3:2 G2:2 G2:2 D3:3 A2:3 - | B2:4 G2:6 -:3
     hi        mp -:10 D5 G5 B5 | -:8 G5:.5 A5:.5 B5 D6 E6:2 | · | -:9 {G4..G5}:2 -:2
     with pad @pad, koto @peck p, block, cluck
+N6  Co | Go | Co | Do | Em | Bo | Co | Do
+    riff      mp D5 G4 D5 G4 -:9 | · | D5 G4 D5 G4 D5' G4 -:7 | · | D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 -:2 | · | D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4
+    mel       mp (E4:4 G4:2) (A4:5) -:2 | (B4:4 A4:2) (G4:5) -:2 | (E4:4 G4:2) (C5:5) -:2 | (B4:4 G4:2) (A4%:5) -:2 | (G4:4 B4:2) (E5:5) -:2 | (D5:4 B4:2) (G4:5) -:2 | (A4:4 G4:2) (E4:3 G4:2) A4:2 | (B4:4 A4:2) A4%:5 -:2
+    with pad @pad, koto @peck p, bass @b_cut p, block, cluck
 ```
 
 **finale** · 6 beats at 162 · E dorian · room: water
@@ -554,7 +583,7 @@ Chords (bass : pad): Ev = E3 : E3 B3 · Gv = G2 : G3 D4 · Dv = D3 : D3 A3 · Av
 
 **cablecar** · 4 beats at 116 · A major pentatonic · room: snow
 
-order C1 C1 C2 C3 C1 C2; white world ? VL VM VN VO VP  
+order C1 C4 C2 C3 C1 C5 C6 C2; white world ? VL VM VN VO VP  
 1: pad (warm) · 2: bass (bass) · 3: box (box), shami (shami) · 4: koto (finger) · 5: suzu, block, brush, taiko, tin (kane) · 6: mel (shaku) · 7: letter (celesta)
 
 ```
@@ -582,6 +611,11 @@ C1  A | Bm | AC | D | E | Fm | EG | A5
     mel       mp (E4:3 F#4) | (B4:3 A4) | (C#5:3 E5) | D5%:3 - | (B4:3 C#5) | (E5:3 C#5) | (E5:2 G#5:2) | A5%:3 -
     tin       p · | · | · | E6:4 | · | · | · | A5:4
     with shami @gear, pad @pad, bass @b_gear, block, brush, taiko
+C4  A5 | EG | FG | E | D | AC | Bm | Es:2 E:2
+    solo+box  mf E5:1.5 A5:.5 C#6:2 | B5:1.5 G#5:.5 E5:2 | A5:1.5 C#6:.5 E6:2 | D6:1.5 B5:.5 G#5:2 | F#5:1.5 A5:.5 D6:2 | C#6:1.5 A5:.5 E5:2 | D5:1.5 F#5:.5 B5:2 | A5:2 G#5:2
+    mel       mp (C#5:2 E5:2) | (B4:3 D5) | C#5%:3 - | (B4:2 G#4:2) | (A4:3 D5) | E5%:3 - | (D5:2 B4:2) | B4%:3 -
+    tin       p A5:4 | · | · | B5:4
+    with shami @gear, pad @pad, bass @b_gear, block, brush, taiko
 C2  Fm | Es | D | Ax | Bm | B7 | Es | E
     solo      mp C#6:2 A5:2 | B5:2 F#5:2 | A5:2 F#5:2 | E5:3 - | D5:2 F#5:2 | F#5:2 A5:2 | B5:2 A5 F#5 | G#5:3 -
     box       mf C#6:2 A5:2 | B5:2 F#5:2 | A5:2 F#5:2 | E5:3 - | D5:2 F#5:2 | F#5:2 A5:2 | B5:2 A5 F#5 | G#5:3 -
@@ -592,6 +626,16 @@ C3  D | D | AC | AC | D | D | Dm | E
     solo+box  mp F#5:4 | A5:3 C#6 | E5:4 | A5:3 B5 | F#5:4 | A5:2 D6 C#6 | B5:2 A5 F5 | E5:4
     mel       mp (D5:3 E5) | F#5%:3 - | (C#5:3 B4) | A4%:3 - | (D5:3 E5) | (F#5:2 A5:2) | (F5%:3 D5) | B4%:3 -
     with koto @pah, pad @pad, bass @b_long, suzu
+C5  DM | FG | Bm | Es | DM | Dd | EG | A5
+    solo+box  mp F#5:2 C#6:2 | A5:2 E5:2 | D5:2 B5:2 | A5:3 F#5 | F#5:2 A5:2 | A5:2 C6:2 | B5:2 D6:2 | C#6:3 -
+    mel       mp (A4:3 C#5) | (E5%:3 C#5) | (F#4:2 B4:2) | D5%:3 - | (C#5:2 F#5:2) | (F#5:2 D#5:2) | (E5:2 B4:2) | A4%:3 -
+    letter    p · | · | · | -:2 E6:2 | · | · | -:2 G#6:2 | E6:2 A6:2
+    with koto @lace, pad @pad, bass @b_long, suzu
+C6  A | A5 | D | DM | A | FG | Es | E
+    solo+box  mf E6' C#6' A5' E5' | F#5' A5' B5' A5' | D6' A5' F#5' A5' | C#6' A5' F#5' E5' | E6' C#6' A5' E5' | F#5' A5' C#6' E6' | D6' B5' A5' F#5' | G#5' B5' E6':2
+    mel       p · | (A4:3 E5) | D5%:4 | (C#5:3 F#4) | A4%:4 | · | (D5:2 B4:2) | B4%:3 -
+    tin       p · | E6:4 | · | · | · | · | · | B5:4
+    with shami @gear, pad @pad p, bass @b_gear, block
 ```
 
 **shops** · 4 beats at 96 · A major pentatonic · room: snow
@@ -655,8 +699,8 @@ R3  A5 | FG | A5 | FG | D | B7 | Es | E
 
 **market** · 3 beats at 112 · A major pentatonic · room: snow
 
-order X1 X2 X1 X3 X2; white world ? VX VX2 VX3 VX4  
-1: pad (warm) · 2: bass (bass) · 3: box (box) · 4: koto (finger) · 5: suzu, brush, taiko · 6: mel (shaku) · 7: letter (celesta), bow (bow)
+order X1 X2 X4 X5 X1 X3 X2 X6; white world ? VX VX2 VX3 VX4  
+1: pad (warm) · 2: bass (bass) · 3: box (box) · 4: koto (finger) · 5: suzu, brush, taiko · 6: mel (shaku), bue (bue) · 7: letter (celesta), bow (bow)
 
 ```
 VX  Aw | Ew | Ew | Ew | Fw | Fw | Fw | Fw | Dw | Aw | Aw | Aw   (pace x0.75)
@@ -683,13 +727,27 @@ X2  DM | Ax | Bm | Fm | Bm | E | A | A | DM | Ax | Bm | Fm | Bm | Dm | A | Es
     letter    mf F#6:2 E6 | D6:2 C#6 | B5:2 A5 | F#5:3 | · | · | · | · | F#6:2 E6 | D6:2 C#6 | B5:2 A5 | F#5:3 | · | · | · | E6 A6 B6
     mel       mp (A4:2 C#5) | (E5%:2 A4) | (F#4:2 D5) | C#5%:3 | (F#4:2 B4) | (B4:2 D5) | (C#5:2 B4) | A4%:2 - | (A4:2 F#4) | (E5:2 A4) | (D5:2 F#4) | A4%:3 | (F#4:2 B4) | (A4:2 B4) | C#5%:3 | B4%:2 -
     with pad @pad, bow @pad, koto @lace, bass @b_w, suzu, brush, taiko
+X4  D | D | AC | AC | Bm | E | A | A | D | Dm | AC | Fm | Bm | Es | E | A
+    solo+box  mf F#5 A5:2 | D6 A5:2 | E5 A5:2 | C#6 B5 A5 | D5 F#5:2 | B5 A5 G#5 | A5:2 E5 | C#5:3 | F#5 A5:2 | F5 A5:2 | E5 C#6:2 | B5 A5 F#5 | D5 F#5:2 | E5 F#5 A5 | G#5 B5:2 | A5:2 -
+    mel       mp · | · | · | (E4 A4 C#5) | D5%:3 | (B4:2 D5) | C#5%:3 | · | (A4:2 F#4) | (A4:2 B4) | (A4:2 C#5) | C#5%:3 | (B4:2 D5) | (D5:2 B4) | (B4:2 D5) | C#5%:2 -
+    bue       p · | · | · | · | · | · | -:1 (A5:.5 B5:.5) C#6' | -:1 (E6:.5 C#6:.5) A5' | · | · | · | · | · | · | · | -:1 (E6:.5 F#6:.5) A6'
+    with pad @pad, bow @pad p, koto @waltz, bass @b_w, suzu, brush, taiko
+X5  Fm | Fm | D | D | Bm | Bm | Cs | Cs | Fm | AC | D | Dm | AC | B7 | Es | E
+    solo+box  mp C#5:2 F#5 | A5:2 G#5 | F#5:3 | A5 F#5 D5 | B4:2 D5 | F#5:2 E5 | F5:3 | C#5:2 - | C#5:2 F#5 | A5:2 B5 | A5:2 F#5 | F5:2 D5 | E5:2 A5 | D#5:2 F#5 | E5 F#5 A5 | G#5:3
+    mel       p · | · | (A4:2 D5) | F#4%:3 | (F#4:2 B4) | D5%:3 | (C#5:2 B4) | G#4%:2 - | (A4:2 C#5) | (C#5:2 E5) | (D5:2 A4) | (A4:2 B4) | (C#5:2 E5) | (B4:2 A4) | (B4:2 D5) | B4%:3
+    letter    p · | · | · | · | · | · | · | G#5 B5 C#6 | · | · | · | · | · | · | · | E6 B5 G#5
+    with pad @pad, bow @pad, koto @lace, bass @b_w, suzu
 X3  Fm | Cs | Fm | B7 | D | A | Bm | Es:1 E:2
-    solo+box  mp A5:2 F#5 | G#5:2 F5 | F#5:2 C#5 | D#5:3 | F#5:2 A5 | C#6:2 A5 | B5:2 F#5 | G#5:3
+    solo+box  mp A5:2 F#5 | G#5:2 F5 | F#5:2 C#5 | D#5:3 | F#5:2 A5 | C#6:2 A5 | B5:2 F#5 | A5 G#5:2
     mel       mp (C#5:2 A4) | (B4:2 G#4) | (A4:2 C#5) | (B4:2 A4) | (A4:2 C#5) | (E5:2 C#5) | (D5:2 B4) | (A4 G#4%:2)
     with pad @pad, koto @waltz, bass @b_w, suzu, taiko
+X6  A5 | FG | D | DM | AC | B7 | Es | E | A | Dm | A | A   (pace x0.84)
+    solo+box  mf E5 A5 B5 | C#6:2 A5 | F#5 A5 B5 | A5:3 | E5 A5 B5 | A5:2 F#5 | E5 F#5 A5 | B5:3 | C#6 B5 A5 | A5:2 F5 | E5:2 C#5 | A4:3
+    mel       p · | · | (A4:2 D5) | C#5%:3 | · | (D#5:2 B4) | (B4:2 D5) | (D5:2 G#4) | (A4:2 E5) | (D5:2 B4) | (C#5:2 A4) | E4%:3
+    with pad @pad, bow @pad p, bass @b_w p, suzu
 ```
 
-Chords (bass : pad): Aw = A2 : A3 E4 · Dw = D3 : D3 A3 · Bw = B2 : F#3 B3 · Ew = E3 : E3 B3 · Fw = F#2 : F#3 C#4 · A = A2 : C#4 E4 F#4 B4 · Bm = B2 : A3 D4 F#4 · AC = C#3 : A3 C#4 E4 · D = D3 : A3 D4 F#4 · E = E2 : G#3 D4 F#4 · Fm = F#2 : A3 C#4 E4 · EG = G#2 : B3 D4 E4 · A5 = A2 : A3 E4 B4 · Es = E2 : A3 D4 F#4 · Ax = A2 : A3 B3 E4 · B7 = B2 : A3 D#4 F#4 · Dm = D3 : B3 D4 F4 · DM = D3 : A3 C#4 F#4 · Cs = C#3 : G#3 B3 F4 · FG = F#2 : A3 E4
+Chords (bass : pad): Aw = A2 : A3 E4 · Dw = D3 : D3 A3 · Bw = B2 : F#3 B3 · Ew = E3 : E3 B3 · Fw = F#2 : F#3 C#4 · A = A2 : C#4 E4 F#4 B4 · Bm = B2 : A3 D4 F#4 · AC = C#3 : A3 C#4 E4 · D = D3 : A3 D4 F#4 · E = E2 : G#3 D4 F#4 · Fm = F#2 : A3 C#4 E4 · EG = G#2 : B3 D4 E4 · A5 = A2 : A3 E4 B4 · FG = F#2 : A3 E4 · Es = E2 : A3 D4 F#4 · Ax = A2 : A3 B3 E4 · B7 = B2 : A3 D#4 F#4 · Dm = D3 : B3 D4 F4 · DM = D3 : A3 C#4 F#4 · Dd = D#3 : A3 C4 F#4 · Cs = C#3 : G#3 B3 F4
 
 ### Act IV, Summit
 

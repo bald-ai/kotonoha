@@ -17,9 +17,9 @@ export const stone: White = {
   parts: { void: only({ in: 'koto', vol: 0, pan: -0.1, send: -5 }), far: only({ in: 'shaku', vol: -6, pan: 0.35, send: -1 }), vrin: only({ in: 'rin', vol: -10, pan: 0.3, send: -4 }), vpad: only({ in: 'paper', vol: -8, send: -7, swell: 3.2 }) },
   sec: {
     V1: { tempo: 0.85, ch: 'Dv | Dv | Gv | Gv | Ev | Ev | Ev | Dv | Dv |', p: { vpad: pad, void: 'mp A4:2 -:2 | -:4 | B4 A4%:3 | -:4 | G4 E4%:3 | -:4 | -:4 | D4%:4 | -:4 |' } },
-    V2: { tempo: 0.85, ch: 'Gv | Gv | Dv | Dv | Dv | Ev | Ev | Dv | Dv |', p: { vpad: pad, void: 'mp -:4 | D4 G4 A4%:2 | -:4 | -:2 B4:.5 A4:1.5 | -:4 | E4%:4 | -:4 | [D3 A3]:4 | -:4 |' } },
+    V2: { tempo: 0.85, ch: 'Gv | Gv | Dv | Dv | Dv | Ev | Ev | Dv | Dv |', p: { vpad: pad, void: 'mp -:4 | D4 G4 A4%:2 | -:4 | -:2 B4:.5 A4:1.5 | -:4 | E4%:4 | -:4 | p [D3 A3]:4 | -:4 |' } },
     V3: { tempo: 0.85, ch: 'Dv | Gv | Gv | Ev | Ev | Ev | Av | Dv | Dv |', p: { vpad: pad, far: 'mp (A4:3 B4) | D5%:4 | -:4 | (B4:2 A4:2) | G4%:4 | -:4 | (E4:3 G4) | A4%:4 | -:4 |', void: 'mp -:4 | -:4 | -:1 D4 A4:2 | -:4 | -:4 | -:1 E4 B4:2 | -:4 | -:4 | -:1 D4 A3:2 |' } },
-    V4: { tempo: 0.85, ch: 'Gv | Gv | Av | Av | Gv | Gv | Ev | Dv | Gv | Gv |', p: { vpad: pad, void: 'mp D4 E4 G4:2 | -:4 | A4:1.5 G4:.5 E4:2 | -:4 | G4 A4 B4:2 | -:2 D5*:2 | B4:1.5 A4:.5 G4:2 | -:4 | [G3 D4]:4 | -:4 |', vrin: 'p -:4 | D5:4 | -:4 | -:4 | -:4 | -:4 | -:4 | A5:4 | -:4 | -:4 |' } },
+    V4: { tempo: 0.85, ch: 'Gv | Gv | Av | Av | Gv | Gv | Ev | Dv | Gv | Gv |', p: { vpad: pad, void: 'mp D4 E4 G4:2 | -:4 | A4:1.5 G4:.5 E4:2 | -:4 | G4 A4 B4:2 | -:2 D5*:2 | B4:1.5 A4:.5 G4:2 | -:4 | p [G3 D4]:4 | -:4 |', vrin: 'p -:4 | D5:4 | -:4 | -:4 | -:4 | -:4 | -:4 | A5:4 | -:4 | -:4 |' } },
     V5: { tempo: 0.85, ch: 'Dv | Gv | Gv | Ev | Ev | Ev | Dv | Dv |', p: { vpad: pad, void: 'mp A4*:2 D5*:2 | -:4 | -:4 | B4*:2 E5*:2 | -:4 | -:2 G4:2 | A4%:4 | -:4 |', far: 'mp -:4 | (D4:2 E4) - | G4%:3 - | -:4 | (E4:2 D4) - | B3%:3 - | -:4 | -:4 |' } },
     V6: { tempo: 0.85, ch: 'Dv | Dv | Dv | Dv | Ev | Ev | Gv | Gv | Dv | Dv |', p: { vpad: pad, void: 'mp D3 A3 D4:2 | -:2 E4 G4 | A4%:4 | -:4 | E3 B3 E4:2 | -:2 D4 E4 | G4%:4 | -:4 | D3 A3 E4:2 | -:4 |', vrin: 'p -:4 | -:4 | -:4 | B4:4 | -:4 | -:4 | -:4 | D5:4 | -:4 | -:4 |' } },
   },

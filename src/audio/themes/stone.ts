@@ -64,6 +64,13 @@ const sec: Record<string, Section> = {
   M: { ch: 'Al | Fl | E | E | Fl | Fl | Al | E |', tempo: 0.94, p: {
     letter: 'mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4 |', night: 'mf B4:2 C5 B4 | A4%:3 F4 | E4%:4 | -:2 {E4..B4}:1 - | A4:2 B4 A4 | F4:3 E4 | C4:2 B3 C4 | E4%:4 |',
     pad: '@pad', koto: '@still p', bass: '@b_long', taiko: ',.......', rin: 'p E5:4 | -:4 | -:4 | B4:4 | -:4 | -:4 | -:4 | E5:4 |' } },
+  // each of them has a second verse, too
+  S2: { ch: 'Em | Em | C | G | Am | C | Ds | G |', p: {
+    letter: 'mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4 |', day: 'mf (B5:2 D6 E6) | D6%:3 - | (E6 D6 B5:2) | (A5:2 B5 A5) | (E5 G5 A5 B5) | (A5:2 G5:2) | (D5 E5 G5 A5) | G5%:3 - |',
+    pad: '@pad', koto: '@wide', bass: '@b_long', taiko: ',.......', rin: 'p B5:4 | -:4 | -:4 | D5:4 | -:4 | -:4 | -:4 | G5:4 |', suzu: '................ / ........o.......' } },
+  M2: { ch: 'Al | Fl | Al | E | Fl | Al | Fl | E |', tempo: 0.94, p: {
+    letter: 'mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4 |', night: 'mf E5:2 C5 B4 | C5%:3 A4 | A4 B4 E5:2 | B4%:4 | C5:2 B4 A4 | E4%:3 - | F4:2 E4 C4 | E4%:4 |',
+    pad: '@pad', koto: '@still p', bass: '@b_long', taiko: ',.......', rin: 'p A5:4 | -:4 | -:4 | E5:4 | -:4 | -:4 | -:4 | B4:4 |' } },
   SM: { ch: 'G | Em | C | D | Em | C | Am:2 Ds:2 | G |', tempo: 1.04, p: {
     letter: 'mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4 |', day: 'mf (D5 G5 A5 B5) | D6%:3 B5 | (A5 B5 G5:2) | F#5%:3 - | (G5 A5 B5 D6) | (E6:3 D6) | (B5:2 A5 G5) | D6%:3 - |',
     night: 'mf -:4 | B4:2 D5 B4 | A4:3 G4 | E4:2 F#4:2 | -:4 | G4:2 A4 B4 | E4:3 D4 | [G3 D4 G4]%:4 |', hi: 'p -:4 | -:4 | -:4 | -:2 D5:.5 F#5:.5 A5:.5 -:.5 | -:4 | -:4 | -:4 | {G4..G6}:2 -:2 |',

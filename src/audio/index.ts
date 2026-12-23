@@ -182,7 +182,9 @@ class Engine {
     };
     if (this.pieces.has(k)) go(); else { this.late.set(k, go); this.asked.delete(k); this.prepare(k, true); }
   }
+  private told = { name: '', at: -9 };
   cue(name: Cue): void {
+    const now = this.ctx?.currentTime ?? 0; if (name === this.told.name && now - this.told.at < (name === 'word' ? 0.4 : 1.5)) return; this.told = { name, at: now }; // three finds in the same moment are one find
     const step = name === 'word' ? Math.min(7, this.step++) : 0; if (name === 'solved') this.step = 0;
     this.perform(`cue/${name}/${this.here()}/${step}`, { room: 0.34, patience: 2.5, music: true, solo: name !== 'word' && name !== 'found' && name !== 'fox', then: (b, at) => { const [lv, sec] = DUCK[name], p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(lv, at, 0.06); p.setTargetAtTime(1, at + Math.min(sec, b.duration), 0.6); } });
   }

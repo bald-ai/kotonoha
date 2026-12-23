@@ -53,7 +53,7 @@ const wind = { low: 0.3, howl: 0.36, air: 0.05, tune: [64, 69] as [number, numbe
 export const lantern: Theme = { bpm: 96, beats: 4, swing: 0.26, key: 'A major pentatonic', scale: 'A B C# E F#', space: 'snow', gain: 0, chords: { ...chords, ...white.lantern.chords }, pats, sec, wind, parts, form: 'L1 L2 L1 LX LK L1 L2 LX', void: '? VL VM VN VO VP' };
 
 // The cable car: a bass that climbs a whole octave, one step a bar, and then finds itself at the bottom again
-export const cablecar: Theme = { ...lantern, gain: -0.7, bpm: 116, swing: 0, human: 0.6, form: 'C1 C1 C2 C3 C1 C2', sec: { ...sec,
+export const cablecar: Theme = { ...lantern, gain: -0.7, bpm: 116, swing: 0, human: 0.6, form: 'C1 C4 C2 C3 C1 C5 C6 C2', sec: { ...sec,
   C1: { ch: 'A | Bm | AC | D | E | Fm | EG | A5 |', rit: 0.02, p: {
     solo: 'mf C#5:2 E5:2 | D5:2 F#5:2 | E5:2 A5:2 | F#5:2 A5 B5 | G#5:2 B5:2 | A5:2 C#6 B5 | B5:2 E6:2 | C#6:3 - |', box: 'mf C#5:2 E5:2 | D5:2 F#5:2 | E5:2 A5:2 | F#5:2 A5 B5 | G#5:2 B5:2 | A5:2 C#6 B5 | B5:2 E6:2 | C#6:3 - |',
     shami: "@gear", mel: 'mp (E4:3 F#4) | (B4:3 A4) | (C#5:3 E5) | D5%:3 - | (B4:3 C#5) | (E5:3 C#5) | (E5:2 G#5:2) | A5%:3 - |', pad: '@pad', bass: '@b_gear', block: 'o.,.o.,.o.,.o.,.', brush: '..x...x...x...x.', taiko: 'x.......o.......', tin: '=p -:4 | -:4 | -:4 | E6:4 | -:4 | -:4 | -:4 | A5:4 |' } },
@@ -61,7 +61,19 @@ export const cablecar: Theme = { ...lantern, gain: -0.7, bpm: 116, swing: 0, hum
     solo: 'mp C#6:2 A5:2 | B5:2 F#5:2 | A5:2 F#5:2 | E5:3 - | D5:2 F#5:2 | F#5:2 A5:2 | B5:2 A5 F#5 | G#5:3 - |', box: 'mf C#6:2 A5:2 | B5:2 F#5:2 | A5:2 F#5:2 | E5:3 - | D5:2 F#5:2 | F#5:2 A5:2 | B5:2 A5 F#5 | G#5:3 - |',
     mel: 'mp (A4:2 C#5 E5) | (D5:3 B4) | (C#5:2 A4 F#4) | (A4:3 C#5) | (B4 D5 F#5 A5) | (F#5:3 D#5) | (E5:3 F#5) | E5%:3 - |', shami: '@gear', pad: '@pad', bass: '@b_gear', block: 'o.,.o.,.o.,.o.,.', brush: '..x...x...x...x.', taiko: 'x.......o.o.....', letter: 'mp -:4 | -:4 | F#6:2 E6:2 | D6:2 C#6:2 | B5:2 A5:2 | F#5:4 | -:4 | -:4 |' } },
   C3: { ch: 'D | D | AC | AC | D | D | Dm | E |', p: {
-    solo: 'mp F#5:4 | A5:3 C#6 | E5:4 | A5:3 B5 | F#5:4 | A5:2 D6 C#6 | B5:2 A5 F5 | E5:4 |', box: 'mp F#5:4 | A5:3 C#6 | E5:4 | A5:3 B5 | F#5:4 | A5:2 D6 C#6 | B5:2 A5 F5 | E5:4 |', mel: 'mp (D5:3 E5) | F#5%:3 - | (C#5:3 B4) | A4%:3 - | (D5:3 E5) | (F#5:2 A5:2) | (F5%:3 D5) | B4%:3 - |', koto: '@pah', pad: '@pad', bass: '@b_long', suzu: '....o.......o...' } } } };
+    solo: 'mp F#5:4 | A5:3 C#6 | E5:4 | A5:3 B5 | F#5:4 | A5:2 D6 C#6 | B5:2 A5 F5 | E5:4 |', box: 'mp F#5:4 | A5:3 C#6 | E5:4 | A5:3 B5 | F#5:4 | A5:2 D6 C#6 | B5:2 A5 F5 | E5:4 |', mel: 'mp (D5:3 E5) | F#5%:3 - | (C#5:3 B4) | A4%:3 - | (D5:3 E5) | (F#5:2 A5:2) | (F5%:3 D5) | B4%:3 - |', koto: '@pah', pad: '@pad', bass: '@b_long', suzu: '....o.......o...' } },
+  // the other car comes down while this one goes up
+  C4: { ch: 'A5 | EG | FG | E | D | AC | Bm | Es:2 E:2 |', rit: 0.02, p: {
+    solo: 'mf E5:1.5 A5:.5 C#6:2 | B5:1.5 G#5:.5 E5:2 | A5:1.5 C#6:.5 E6:2 | D6:1.5 B5:.5 G#5:2 | F#5:1.5 A5:.5 D6:2 | C#6:1.5 A5:.5 E5:2 | D5:1.5 F#5:.5 B5:2 | A5:2 G#5:2 |', box: 'mf E5:1.5 A5:.5 C#6:2 | B5:1.5 G#5:.5 E5:2 | A5:1.5 C#6:.5 E6:2 | D6:1.5 B5:.5 G#5:2 | F#5:1.5 A5:.5 D6:2 | C#6:1.5 A5:.5 E5:2 | D5:1.5 F#5:.5 B5:2 | A5:2 G#5:2 |',
+    mel: 'mp (C#5:2 E5:2) | (B4:3 D5) | C#5%:3 - | (B4:2 G#4:2) | (A4:3 D5) | E5%:3 - | (D5:2 B4:2) | B4%:3 - |', shami: '@gear', pad: '@pad', bass: '@b_gear', block: 'o.,.o.,.o.,.o.,.', brush: '..x...x...x...x.', taiko: 'x.......o.......', tin: '=p A5:4 | -:4 | -:4 | B5:4 | -:4 | -:4 | -:4 | -:4 |' } },
+  // over the trees: the gears are far away, and the whole valley is there
+  C5: { ch: 'DM | FG | Bm | Es | DM | Dd | EG | A5 |', rit: 0.06, p: {
+    solo: 'mp F#5:2 C#6:2 | A5:2 E5:2 | D5:2 B5:2 | A5:3 F#5 | F#5:2 A5:2 | A5:2 C6:2 | B5:2 D6:2 | C#6:3 - |', box: 'mp F#5:2 C#6:2 | A5:2 E5:2 | D5:2 B5:2 | A5:3 F#5 | F#5:2 A5:2 | A5:2 C6:2 | B5:2 D6:2 | C#6:3 - |',
+    mel: 'mp (A4:3 C#5) | (E5%:3 C#5) | (F#4:2 B4:2) | D5%:3 - | (C#5:2 F#5:2) | (F#5:2 D#5:2) | (E5:2 B4:2) | A4%:3 - |', letter: 'p -:4 | -:4 | -:4 | -:2 E6:2 | -:4 | -:4 | -:2 G#6:2 | E6:2 A6:2 |', koto: '@lace', pad: '@pad', bass: '@b_long', suzu: '....o.......o...' } },
+  // and the gears alone
+  C6: { ch: 'A | A5 | D | DM | A | FG | Es | E |', rit: 0.02, p: {
+    solo: "mf E6' C#6' A5' E5' | F#5' A5' B5' A5' | D6' A5' F#5' A5' | C#6' A5' F#5' E5' | E6' C#6' A5' E5' | F#5' A5' C#6' E6' | D6' B5' A5' F#5' | G#5' B5' E6':2 |", box: "mf E6' C#6' A5' E5' | F#5' A5' B5' A5' | D6' A5' F#5' A5' | C#6' A5' F#5' E5' | E6' C#6' A5' E5' | F#5' A5' C#6' E6' | D6' B5' A5' F#5' | G#5' B5' E6':2 |",
+    mel: 'p -:4 | (A4:3 E5) | D5%:4 | (C#5:3 F#4) | A4%:4 | -:4 | (D5:2 B4:2) | B4%:3 - |', shami: '@gear', pad: '@pad p', bass: '@b_gear', block: 'o.,.o.,.o.,.o.,.', tin: '=p -:4 | E6:4 | -:4 | -:4 | -:4 | -:4 | -:4 | B5:4 |' } } } };
 
 // The robot: ro-bo-(t)-to is said in four beats and the third one is silent, so everything here goes two notes, a hole, one note. In the white state there is no
 // sound at all. Then a heart starts, do-ki do-ki, and it is the drum of the piece; the machine plays exactly on the beat, the people do not, and it learns to sing
@@ -79,7 +91,7 @@ export const robot: Theme = { ...lantern, bpm: 76, swing: 0, human: 0.12, space:
   parts: { ...parts, heart: { in: 'drum:heart', lay: 1, vol: -2, send: -18 }, wood: { ...parts.wood, lay: 2 }, box: { ...parts.box, lay: 3 }, pad: { ...parts.pad, lay: 2 } } };
 
 // The Christmas market: a waltz on a bass that comes down the stairs, bells in the snow, and at the turn the letter's third line, almost in the open
-export const market: Theme = { ...lantern, gain: -1, bpm: 112, beats: 3, swing: 0, form: 'X1 X2 X1 X3 X2', void: '? VX VX2 VX3 VX4', sec: {
+export const market: Theme = { ...lantern, gain: -1, bpm: 112, beats: 3, swing: 0, form: 'X1 X2 X4 X5 X1 X3 X2 X6', void: '? VX VX2 VX3 VX4', sec: {
   X1: { ch: 'A | EG | Fm | AC | D | AC | Bm | E | A | EG | Fm | Cs | D | Dm | AC | E |', rit: 0.08, p: {
     solo: 'mf E5:2 C#5 | B4:2 E5 | A4:2 C#5 | E5:3 | F#5:2 D5 | E5:2 C#5 | D5 C#5 B4 | G#4:2 B4 | E5:2 C#5 | B4:2 E5 | C#5:2 A5 | G#5:3 | F#5:2 A5 | F5:2 A5 | E5:2 C#5 | B4:3 |', box: 'mf E5:2 C#5 | B4:2 E5 | A4:2 C#5 | E5:3 | F#5:2 D5 | E5:2 C#5 | D5 C#5 B4 | G#4:2 B4 | E5:2 C#5 | B4:2 E5 | C#5:2 A5 | G#5:3 | F#5:2 A5 | F5:2 A5 | E5:2 C#5 | B4:3 |',
     mel: 'mp -:3 | -:3 | -:3 | (E4 A4 C#5) | (D5:2 A4) | (C#5:2 A4) | (F#4:2 A4) | G#4%:2 - | -:3 | (B4:2 G#4) | (A4:2 C#5) | F5%:3 | (A5:2 F#5) | (A5:2 F5) | (E5:2 A4) | G#4%:2 - |', pad: '@pad', bow: '@pad p', koto: '@waltz', bass: '@b_w', suzu: 'x.o.o. / x.o.o,', brush: '..o.o.', taiko: 'x..... / o.....' } },
@@ -87,6 +99,20 @@ export const market: Theme = { ...lantern, gain: -1, bpm: 112, beats: 3, swing: 
     solo: 'mf F#5:2 E5 | D5:2 C#5 | B4:2 A4 | F#4:3 | B4 C#5 D5 | E5:2 G#5 | A5:3 | -:3 | F#5:2 E5 | D5:2 C#5 | B4:2 A4 | C#5:3 | D5 E5 F#5 | F5:2 D5 | E5:3 | -:3 |', letter: 'mf F#6:2 E6 | D6:2 C#6 | B5:2 A5 | F#5:3 | -:3 | -:3 | -:3 | -:3 | F#6:2 E6 | D6:2 C#6 | B5:2 A5 | F#5:3 | -:3 | -:3 | -:3 | E6 A6 B6 |',
     box: 'mf F#5:2 E5 | D5:2 C#5 | B4:2 A4 | F#4:3 | B4 C#5 D5 | E5:2 G#5 | A5:3 | -:3 | F#5:2 E5 | D5:2 C#5 | B4:2 A4 | C#5:3 | D5 E5 F#5 | F5:2 D5 | E5:3 | -:3 |', mel: 'mp (A4:2 C#5) | (E5%:2 A4) | (F#4:2 D5) | C#5%:3 | (F#4:2 B4) | (B4:2 D5) | (C#5:2 B4) | A4%:2 - | (A4:2 F#4) | (E5:2 A4) | (D5:2 F#4) | A4%:3 | (F#4:2 B4) | (A4:2 B4) | C#5%:3 | B4%:2 - |',
     pad: '@pad', bow: '@pad', koto: '@lace', bass: '@b_w', suzu: 'x.o.o. / x.oooo', brush: '..o.o.', taiko: 'x..... / x...o.' } },
-  X3: { ch: 'Fm | Cs | Fm | B7 | D | A | Bm | Es:1 E:2 |', p: { solo: 'mp A5:2 F#5 | G#5:2 F5 | F#5:2 C#5 | D#5:3 | F#5:2 A5 | C#6:2 A5 | B5:2 F#5 | G#5:3 |', box: 'mp A5:2 F#5 | G#5:2 F5 | F#5:2 C#5 | D#5:3 | F#5:2 A5 | C#6:2 A5 | B5:2 F#5 | G#5:3 |', mel: 'mp (C#5:2 A4) | (B4:2 G#4) | (A4:2 C#5) | (B4:2 A4) | (A4:2 C#5) | (E5:2 C#5) | (D5:2 B4) | (A4 G#4%:2) |',
+  X3: { ch: 'Fm | Cs | Fm | B7 | D | A | Bm | Es:1 E:2 |', p: { solo: 'mp A5:2 F#5 | G#5:2 F5 | F#5:2 C#5 | D#5:3 | F#5:2 A5 | C#6:2 A5 | B5:2 F#5 | A5 G#5:2 |', box: 'mp A5:2 F#5 | G#5:2 F5 | F#5:2 C#5 | D#5:3 | F#5:2 A5 | C#6:2 A5 | B5:2 F#5 | A5 G#5:2 |', mel: 'mp (C#5:2 A4) | (B4:2 G#4) | (A4:2 C#5) | (B4:2 A4) | (A4:2 C#5) | (E5:2 C#5) | (D5:2 B4) | (A4 G#4%:2) |',
     pad: '@pad', koto: '@waltz', bass: '@b_w', suzu: 'o..... / ..o...', taiko: 'o.....' } },
+  // the chestnut stall: short, long, short, long, a step that people dance in thick boots
+  X4: { ch: 'D | D | AC | AC | Bm | E | A | A | D | Dm | AC | Fm | Bm | Es | E | A |', rit: 0.08, p: {
+    solo: 'mf F#5 A5:2 | D6 A5:2 | E5 A5:2 | C#6 B5 A5 | D5 F#5:2 | B5 A5 G#5 | A5:2 E5 | C#5:3 | F#5 A5:2 | F5 A5:2 | E5 C#6:2 | B5 A5 F#5 | D5 F#5:2 | E5 F#5 A5 | G#5 B5:2 | A5:2 - |', box: 'mf F#5 A5:2 | D6 A5:2 | E5 A5:2 | C#6 B5 A5 | D5 F#5:2 | B5 A5 G#5 | A5:2 E5 | C#5:3 | F#5 A5:2 | F5 A5:2 | E5 C#6:2 | B5 A5 F#5 | D5 F#5:2 | E5 F#5 A5 | G#5 B5:2 | A5:2 - |',
+    mel: 'mp -:3 | -:3 | -:3 | (E4 A4 C#5) | D5%:3 | (B4:2 D5) | C#5%:3 | -:3 | (A4:2 F#4) | (A4:2 B4) | (A4:2 C#5) | C#5%:3 | (B4:2 D5) | (D5:2 B4) | (B4:2 D5) | C#5%:2 - |', bue: "p -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:1 (A5:.5 B5:.5) C#6' | -:1 (E6:.5 C#6:.5) A5' | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:1 (E6:.5 F#6:.5) A6' |",
+    pad: '@pad', bow: '@pad p', koto: '@waltz', bass: '@b_w', suzu: 'x.o.o. / x.o.o,', brush: '..o.o.', taiko: 'x..... / o.....' } },
+  // snow falls behind the stalls, where the lamps do not reach
+  X5: { ch: 'Fm | Fm | D | D | Bm | Bm | Cs | Cs | Fm | AC | D | Dm | AC | B7 | Es | E |', rit: 0.1, p: {
+    solo: 'mp C#5:2 F#5 | A5:2 G#5 | F#5:3 | A5 F#5 D5 | B4:2 D5 | F#5:2 E5 | F5:3 | C#5:2 - | C#5:2 F#5 | A5:2 B5 | A5:2 F#5 | F5:2 D5 | E5:2 A5 | D#5:2 F#5 | E5 F#5 A5 | G#5:3 |', box: 'mp C#5:2 F#5 | A5:2 G#5 | F#5:3 | A5 F#5 D5 | B4:2 D5 | F#5:2 E5 | F5:3 | C#5:2 - | C#5:2 F#5 | A5:2 B5 | A5:2 F#5 | F5:2 D5 | E5:2 A5 | D#5:2 F#5 | E5 F#5 A5 | G#5:3 |',
+    mel: 'p -:3 | -:3 | (A4:2 D5) | F#4%:3 | (F#4:2 B4) | D5%:3 | (C#5:2 B4) | G#4%:2 - | (A4:2 C#5) | (C#5:2 E5) | (D5:2 A4) | (A4:2 B4) | (C#5:2 E5) | (B4:2 A4) | (B4:2 D5) | B4%:3 |', letter: 'p -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | G#5 B5 C#6 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | E6 B5 G#5 |',
+    pad: '@pad', bow: '@pad', koto: '@lace', bass: '@b_w', suzu: 'o..... / ..o...' } },
+  // the box on its own; somebody has stopped to listen
+  X6: { ch: 'A5 | FG | D | DM | AC | B7 | Es | E | A | Dm | A | A |', tempo: 0.84, rit: 0.16, p: {
+    solo: 'mf E5 A5 B5 | C#6:2 A5 | F#5 A5 B5 | A5:3 | E5 A5 B5 | A5:2 F#5 | E5 F#5 A5 | B5:3 | C#6 B5 A5 | A5:2 F5 | E5:2 C#5 | A4:3 |', box: 'mf E5 A5 B5 | C#6:2 A5 | F#5 A5 B5 | A5:3 | E5 A5 B5 | A5:2 F#5 | E5 F#5 A5 | B5:3 | C#6 B5 A5 | A5:2 F5 | E5:2 C#5 | A4:3 |',
+    mel: 'p -:3 | -:3 | (A4:2 D5) | C#5%:3 | -:3 | (D#5:2 B4) | (B4:2 D5) | (D5:2 G#4) | (A4:2 E5) | (D5:2 B4) | (C#5:2 A4) | E4%:3 |', pad: '@pad', bow: '@pad p', bass: '@b_w p', suzu: '...... / ....o.' } },
   ...white.market } };
