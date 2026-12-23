@@ -101,7 +101,16 @@ test('a twin that has her shape goes with its place, and she is still there afte
 test('leaving a scene gives everything back', async () => {
   await s.go('small'); const a = { ...gl.alive }, m = { ...app.pipe.lean.alive };
   for (let i = 0; i < 3; i++) { await s.go('example'); await s.go('small'); }
-  assert.deepEqual({ ...app.pipe.lean.alive }, m); assert.deepEqual({ ...gl.alive }, a); assert.equal(said('scene:leave').at(-1).to, 'small');
+  const now = { ...app.pipe.lean.alive }, there = { ...gl.alive }; assert.ok(now.programs <= m.programs && there.programs <= a.programs, 'programs are kept for a while, never more of them'); m.programs = now.programs; a.programs = there.programs;
+  assert.deepEqual(now, m); assert.deepEqual(there, a); assert.equal(said('scene:leave').at(-1).to, 'small');
+});
+
+test('programs that nobody uses are given back after some places, the others stay', async () => {
+  const lean = app.pipe.lean, { RawShaderMaterial, Mesh, BufferGeometry, BufferAttribute, GLSL3 } = await import('three');
+  const make = (n) => { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(9), 3)); g.setIndex([0, 1, 2]); const m = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: `in vec3 position; void main() { gl_Position = vec4(position, ${n}.); }`, fragmentShader: 'precision highp float; out vec4 o; void main() { o = vec4(1.); }' })); m.frustumCulled = false; return m; };
+  await s.go('small'); const mine = make(1), kept = make(2); app.ctx.scene.add(mine); app.ctx.own(mine.material); s.run(0.1); const n0 = lean.alive.programs; kept.material.dispatchEvent; lean.compile(kept); assert.equal(lean.alive.programs, n0 + 1);
+  await s.go('example'); await s.go('small'); assert.equal(lean.alive.programs, n0 + 1, 'she may go back'); for (let i = 0; i < 4; i++) { await s.go('example'); await s.go('small'); }
+  assert.equal(lean.alive.programs, n0, 'only the one that is over has gone'); kept.material.dispose(); gl.ghosts.length = 0; await s.walk(0.2); assert.deepEqual(gl.ghosts, []);
 });
 
 test('a cutscene locks the clicks, and can be skipped with the same result', async () => {

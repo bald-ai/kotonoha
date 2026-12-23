@@ -34,6 +34,8 @@ interface Prog {
   /** What this program was told last: the view, and each shared uniform's version. */
   view_: View | null; viewVer: number; told: Int32Array;
   frame: number; mat: Mat | null; still: boolean;
+  /** Materials that use it now, and the place (counted) in which somebody wanted it last. */
+  users: number; era: number;
 }
 interface Mat { prog: Prog; shared: Uni[]; own: Uni[]; tex: Uni[]; frame: number }
 interface Buf { b: WebGLBuffer; v: number }
@@ -65,6 +67,9 @@ const plane = (m: Float32Array, o: Float32Array, i: number): void => {
 };
 /** Is a ball completely outside? */
 const beyond = (p: Float32Array, x: number, y: number, z: number, r: number): boolean => { for (let i = 0; i < 24; i += 4) if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < -r) return true; return false; };
+
+/** Four numbers that stand for a text. The renderer remembers which shaders it has; the texts themselves (25 KB each, hundreds of them) need not stay in memory. */
+const mark = (s: string): string => { let a = -559038737, b = 1103547991, c = -1640531527, d = -2048144789; for (let i = 0; i < s.length; i++) { const x = s.charCodeAt(i); a = Math.imul(a ^ x, -1640531535); b = Math.imul(b ^ x, 1597334677); c = Math.imul(c ^ x, -1028477379); d = Math.imul(d ^ x, 668265263); a ^= a >>> 15; b ^= b >>> 13; } return `${s.length} ${a} ${b} ${c} ${d}`; };
 
 export class Lean {
   /** Counted since begin(). */
@@ -280,9 +285,15 @@ export class Lean {
     // Left to themselves, fragment shaders may count with 16 bits and read textures with 8 (phones do): numbers from half-float textures and hashes would break there.
     return '#version 300 es\nprecision highp int; precision highp sampler2D;\n' + d + (frag ? m.fragmentShader : m.vertexShader);
   }
+  private era = 0;
+  /** A place is over. Programs that nothing uses any more, and that no place has wanted for a while, are given back. (She may go back a place or two: then they are still there.) */
+  sweep(keep = 4): void {
+    this.era++;
+    for (const [k, p] of this.progs) if (p.users <= 0 && this.era - p.era > keep) { this.gl.deleteProgram(p.p); this.progs.delete(k); this.alive.programs--; if (this.prog === p) this.prog = null; }
+  }
   /** Find or start compiling the program for a material. */
   private material(m: RawShaderMaterial): Mat {
-    const gl = this.gl, vs = this.source(m, false), fs = this.source(m, true), key = vs + '\u0000' + fs;
+    const gl = this.gl, vs = this.source(m, false), fs = this.source(m, true), key = `${mark(vs)}/${mark(fs)}`;
     let p = this.progs.get(key);
     if (!p) {
       const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -290,10 +301,11 @@ export class Lean {
       gl.attachShader(prog, a); gl.attachShader(prog, b);
       for (const n in SLOTS) gl.bindAttribLocation(prog, SLOTS[n], n);
       gl.linkProgram(prog);
-      p = { p: prog, vs: a, fs: b, linked: false, name: m.name || m.type, infos: [], attribs: [], sig: '', model: null, view: null, proj: null, view_: null, viewVer: -1, told: NOTHING, frame: -1, mat: null, still: false };
+      p = { p: prog, vs: a, fs: b, linked: false, name: m.name || m.type, infos: [], attribs: [], sig: '', model: null, view: null, proj: null, view_: null, viewVer: -1, told: NOTHING, frame: -1, mat: null, still: false, users: 0, era: 0 };
       this.progs.set(key, p); this.alive.programs++;
     }
-    const mat = { prog: p, shared: null, own: null, tex: null, frame: -1 } as unknown as Mat;
+    const mat = { prog: p, shared: null, own: null, tex: null, frame: -1 } as unknown as Mat, used = p, over = () => { m.removeEventListener('dispose', over); if (this.mats.get(m) === mat) this.mats.delete(m); used.users--; used.era = this.era; };
+    p.users++; p.era = this.era; m.addEventListener('dispose', over);
     this.mats.set(m, mat);
     return mat;
   }
@@ -334,7 +346,6 @@ export class Lean {
       const u: Uni = { loc: i.loc, type: i.type, array: i.array, unit: i.unit, box, host: this.global.has(box), k, src: this.shared.get(box) ?? null };
       if (i.unit >= 0) mat.tex.push(u); else if (this.global.has(box)) mat.shared.push(u); else mat.own.push(u);
     }
-    m.addEventListener('dispose', () => { this.mats.delete(m); });
   }
 
   // ---------------------------------------------------------------- geometry

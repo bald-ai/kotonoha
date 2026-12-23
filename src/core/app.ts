@@ -467,6 +467,7 @@ export class App {
       const old = this.ctx; this.ctx = null;
       this.drops.mesh.removeFromParent(); // ours, not the scene's
       if (old) old.dispose();
+      this.pipe.lean.sweep();
       this.input.newPlace();
       if (this.skipping) { this.skipping = null; bus.emit('cutscene', { on: false }); } // it belonged to the place that is gone: "skip" must not run the new one
       this.adopt(next, spawn, !from || how.backdrop ? (this.where?.(id, spawn) ?? null) : null);
