@@ -16,6 +16,8 @@ export const G = 0.55;
 export const SHOTS = {
   main: { look: [0.2, 2.75, -0.6], yaw: 0, pitch: 13, fov: 24, frame: [22.6, 12.7], parallax: 0.6, tall: { look: [0.2, 4.2, -0.6], frame: [19, 26] } },
   gate: { look: [-4.3, 2.95, 9.6], yaw: 0, pitch: 6.5, fov: 24, frame: [17.4, 9.8], parallax: 0.6, tall: { look: [-4.3, 4.0, 9.6], frame: [16.4, 22] } },
+  /** The greengrocer's own ribbon. */
+  stall: { look: [1.95, 1.85, 10.4], yaw: 3, pitch: 6, fov: 24, frame: [6.2, 3.49], parallax: 0.3 },
   /** Gama speaks. */
   gama: { look: [-3.7, 2.0, 0.8], yaw: 9, pitch: 9, fov: 24, frame: [11, 6.2], parallax: 0.5 },
   /** Two nests, and what lies in them. */
@@ -36,6 +38,7 @@ export const AT = {
   /** Who waits, from the left. */
   guests: { ka: [-9.35, G, 11.75], e: [-8.1, G, 11.45], ru: [-7.05, G, 11.8], kachi: [-2.6, G, 11.7], god: [-1.55, G, 12.1] } as const satisfies Record<string, V3>,
   her: [-5.0, G, 13.4] as V3,
+  /** Outside, right of the shoe shelf: x, z */ stall: [2.05, 10.5] as V2,
   pine: [-8.6, G, -3.9] as V3, pole: [9.0, G, -4.0] as V3,
   ribbonA: [-7.35, 5.15, -3.4] as V3, ribbonB: [8.55, 4.95, -3.5] as V3,
   lantern: [-6.15, 3.55, -1.9] as V3,

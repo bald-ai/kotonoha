@@ -28,7 +28,7 @@ function tube(g: Geo, word: number): void {
     for (const a of [2.5, 3.9, 5.3]) g.rod([Math.cos(a) * 0.52, 1.15, Math.sin(a) * 0.52], [Math.cos(a) * 1.25, 0, Math.sin(a) * 1.05], 0.07, { color: DARK, kind: 'wood', sides: 6 });
     // the board
     const z = 0.60; g.group(() => {
-      for (let i = 0; i < 3; i++) g.box(0.70, 1.92 + (i === 1 ? 0.10 : 0), 0.09, { color: [LIGHT, '#d4b487', '#c39c6d'][i], kind: 'wood', bevel: 0.02, line: 'normal' }).move((i - 1) * 0.705, 0.72 - (i === 1 ? 0.05 : 0), 0); for (const y of [0.90, 2.50]) g.box(2.20, 0.09, 0.05, { color: DARK, kind: 'wood', bevel: 0.01 }).move(0, y, -0.06);
+      for (let i = 0; i < 3; i++) g.box(0.70, 1.92 + (i === 1 ? 0.10 : 0), 0.09, { color: ['#e6c898', '#edd3a6', '#dfbd8b'][i], kind: 'wood', bevel: 0.02, line: 'normal' }).move((i - 1) * 0.705, 0.72 - (i === 1 ? 0.05 : 0), 0); for (const y of [0.90, 2.50]) g.box(2.20, 0.09, 0.05, { color: DARK, kind: 'wood', bevel: 0.01 }).move(0, y, -0.06);
       const frame = (x: number, y: number, h: number) => { for (const [dx, dy, w, k] of [[0, h, h * 2 + 0.09, 0.09], [0, -h, h * 2 + 0.09, 0.09], [h, 0, 0.09, h * 2], [-h, 0, 0.09, h * 2]] as const) g.box(w, k, 0.10, { color: '#2e2623', kind: 'wood', bevel: 0.012, line: 'normal' }).move(x + dx, y + dy - k / 2, 0.085); g.box(h * 2, h * 2, 0.02, { color: '#efe4cb', kind: 'paper', line: 'thin' }).move(x, y - h, 0.045); };
       frame(-0.45, 2.02, 0.37); frame(0.45, 2.02, 0.37);
       for (const x of KX) { g.lathe([[0.175, -0.03], [0.255, -0.03], [0.262, 0.05], [0.235, 0.075], [0.19, 0.06]], { sides: 22, color: '#2e2623', kind: 'wood', line: 'normal' }).rotX(Math.PI / 2).move(x, 1.12, 0.055); g.cyl(0.20, 0.20, 0.02, { sides: 18, color: '#efe4cb', kind: 'paper', line: 'thin' }).rotX(Math.PI / 2).move(x, 1.12, 0.05); }
@@ -59,7 +59,9 @@ function match(g: Geo, word: number): void { g.group(() => { g.rod([-1.15, 0, 0]
 /** What comes out of the tube when the word is not finished: a flower of paper on a wire. */
 function paperFlower(g: Geo, part: 'wire' | 'head'): void {
   if (part === 'wire') { g.group(() => { g.tube([[0, -0.9, 0], [0.01, 0, 0], [0, 0.55, 0]], 0.022, { sides: 5, color: '#5d6b4a', kind: 'metal' }); }, { word: CH_ALWAYS }); return; }
-  g.group(() => { g.tube([[0, 0, 0], [0.02, 0.25, 0], [0, 0.42, 0]], 0.020, { sides: 5, color: '#5d6b4a' }); for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; g.sheet(3, 3, (u, v) => { const w = (0.10 + 0.17 * Math.sin(v * Math.PI * 0.85)) * (u - 0.5) * 2, l = 0.06 + v * 0.36; return [Math.cos(a) * l - Math.sin(a) * w, 0.46 + 0.10 * v - 0.05 * Math.abs(u - 0.5), Math.sin(a) * l + Math.cos(a) * w]; }, { double: true, color: i % 2 ? '#e2839a' : '#f0a9b4', kind: 'paper', line: 'normal' }); } g.sphere(0.085, { seg: 8, color: '#f0c33f' }).move(0, 0.52, 0); for (const s of [-1, 1]) g.sheet(3, 2, (u, v) => [s * (0.02 + 0.26 * u), 0.14 + 0.10 * Math.sin(u * 3) + (v - 0.5) * 0.12 * Math.sin(u * 3), 0.02], { double: true, color: '#7d9a55', kind: 'paper', line: 'thin' }); }, { word: CH_ALWAYS });
+  g.group(() => { // it is cut out of paper and shows us its face, also when it hangs
+    g.tube([[0, 0, 0], [0.02, 0.25, 0], [0, 0.46, 0]], 0.020, { sides: 5, color: '#5d6b4a' }); for (const [n, l0, w0, z, turn] of [[8, 0.42, 0.155, 0.02, 0], [8, 0.27, 0.11, 0.05, 0.39]] as const) for (let i = 0; i < n; i++) { const a = (i / n) * TAU + turn, c = Math.cos(a), q = Math.sin(a); g.sheet(3, 3, (u, v) => { const w = (0.02 + w0 * Math.sin(Math.min(1, v * 0.86 + 0.12) * Math.PI)) * (u - 0.5) * 2, l = 0.05 + v * l0; return [c * l - q * w, 0.52 + q * l + c * w, z + 0.05 * v - 0.03 * Math.abs(u - 0.5)]; }, { double: true, color: (i + (turn ? 1 : 0)) % 2 ? '#e2839a' : '#f3b0ba', kind: 'paper', line: 'normal' }); }
+    g.sphere(0.075, { seg: 9, color: '#f0c33f', kind: 'paper' }).scale(1, 1, 0.5).move(0, 0.52, 0.09); for (const s of [-1, 1]) g.sheet(3, 2, (u, v) => [s * (0.02 + 0.26 * u), 0.14 + 0.10 * Math.sin(u * 3) + (v - 0.5) * 0.14 * Math.sin(u * 3), 0.02], { double: true, color: '#7d9a55', kind: 'paper', line: 'thin' }); }, { word: CH_ALWAYS });
 }
 
 /** The raft and all that belongs to the big one. */
@@ -87,12 +89,14 @@ export class Tube {
 
 // ---------------------------------------------------------------- five sounds on the water
 
+/** The glyph sheet's places, written directly. */
+interface Attr { pos: { array: Float32Array; needsUpdate: boolean } }
 /** Round paper lanterns with one sign on each. They drift beside the raft, and hop into a hole when she wants them there. */
 export class Sounds {
   readonly at: Vector3[] = []; private readonly from: Vector3[] = []; private readonly home: Vector3[] = []; private readonly k: Float32Array; private readonly on: (number | null)[]; readonly lit: Float32Array; private readonly litN: Float32Array; readonly mesh: InstancedMesh; private t = 0; private readonly first: number;
   /** Which hole each one sits in, or null. */
   constructor(private readonly ctx: SceneCtx, readonly text: string, private readonly signs: InkGlyphs, homes: readonly V3[], private readonly holes: readonly V3[], private readonly shine: (i: number, x: number, y: number, z: number, k: number) => void) {
-    const g = ctx.geo(86), n = [...text].length; g.group(() => { g.lathe([[0.05, -0.27], [0.13, -0.26], [0.225, -0.16], [0.255, 0], [0.225, 0.16], [0.13, 0.26], [0.05, 0.27]], { sides: 16, color: '#ffdf9e', kind: 'paper', line: 'normal' }).scale(1, 1, 0.62); for (const s of [-1, 1]) g.cyl(0.10, 0.10, 0.045, { sides: 12, color: '#2a2024', kind: 'wood', line: 'thin' }).scale(1, 1, 0.7).move(0, s * 0.275 - 0.022, 0); }, { word: CH_ALWAYS });
+    const g = ctx.geo(86), n = [...text].length; g.group(() => { g.lathe([[0.05, -0.27], [0.13, -0.26], [0.225, -0.16], [0.255, 0], [0.225, 0.16], [0.13, 0.26], [0.05, 0.27]], { sides: 16, color: '#ffd68c', kind: 'emissive', line: 'normal' }).scale(1, 1, 0.62); for (const s of [-1, 1]) g.cyl(0.10, 0.10, 0.045, { sides: 12, color: '#2a2024', kind: 'wood', line: 'thin' }).scale(1, 1, 0.7).move(0, s * 0.275 - 0.022, 0); }, { word: CH_ALWAYS });
     this.mesh = ctx.instances(g, Array.from({ length: n }, () => ({ at: [0, -80, 0] as V3 })), { shadow: false }); this.mesh.frustumCulled = false; this.k = new Float32Array(n).fill(1); this.lit = new Float32Array(n).fill(0.6); this.litN = new Float32Array(n); this.on = Array.from({ length: n }, () => null); this.first = signs.count;
     [...text].forEach((c, i) => { this.home.push(new Vector3(...homes[i])); this.at.push(new Vector3(...homes[i])); this.from.push(new Vector3()); signs.add(c, { position: homes[i], size: 0.37, style: 'ink', wet: 0.2 }); }); ctx.onUpdate((dt) => this.update(dt));
   }
@@ -102,17 +106,16 @@ export class Sounds {
   put(i: number, h: number | null, now = false): void { this.on[i] = h; this.from[i].copy(this.at[i]); this.k[i] = now ? 1 : 0; }
   /** Two drops, and it is another sound. */
   change(i: number, c: string): void { this.signs.setChar(this.first + i, c); }
-  size = 1;
-  private readonly P: [number, number, number] = [0, 0, 0];
+  size = 1; private turn = 0;
   private update(dt: number): void {
-    this.t += dt; const m = this.mesh.instanceMatrix.array as Float32Array, t = this.t;
-    for (let i = 0; i < this.at.length; i++) {
-      const h = this.on[i], a = this.at[i]; this.k[i] = Math.min(1, this.k[i] + dt / 0.62); this.litN[i] = damp(this.litN[i], this.lit[i], 5, dt); const u = this.k[i], e = u * u * (3 - 2 * u); let x: number, y: number, z: number, s = 1;
-      if (h === null) { const q = this.home[i]; x = q.x + 0.12 * Math.sin(t * 0.4 + i * 2); y = q.y + 0.045 * Math.sin(t * 1.3 + i * 1.7); z = q.z + 0.06 * Math.sin(t * 0.5 + i); } else { const q = this.holes[h]; x = q[0]; y = q[1]; z = q[2]; s = 0.86; }
-      if (u < 1) { const f = this.from[i]; x = f.x + (x - f.x) * e; y = f.y + (y - f.y) * e + Math.sin(u * Math.PI) * 0.75; z = f.z + (z - f.z) * e + Math.sin(u * Math.PI) * 0.25; } a.set(x, y, z); s *= this.size; const o = i * 16; m[o] = m[o + 5] = m[o + 10] = Math.max(0.001, s); m[o + 12] = x; m[o + 13] = s > 0.02 ? y : -80; m[o + 14] = z;
-      const { P } = this; P[0] = x; P[1] = y; P[2] = z + 0.185 * s; this.signs.place(this.first + i, P, undefined, 0.36 * s); this.signs.setOpacity(this.first + i, s > 0.1 ? 1 : 0); this.shine(i, x, y, z, s > 0.1 ? this.litN[i] * (h === null || u < 0.5 ? 1 : 0.001) : 0);
+    this.t += dt; const m = this.mesh.instanceMatrix.array as Float32Array, t = this.t, G = this.signs as unknown as Attr, gp = G.pos.array, soft = 1 - Math.exp(-5 * dt), n = this.at.length; this.turn = (this.turn + 1) % n;
+    for (let i = 0; i < n; i++) {
+      const h = this.on[i], a = this.at[i]; this.k[i] = Math.min(1, this.k[i] + dt / 0.62); this.litN[i] += (this.lit[i] - this.litN[i]) * soft; const u = this.k[i], e = u * u * (3 - 2 * u), q = this.home[i]; let x = q.x + 0.12 * Math.sin(t * 0.4 + i * 2), y = q.y + 0.045 * Math.sin(t * 1.3 + i * 1.7), z = q.z + 0.06 * Math.sin(t * 0.5 + i), s = 1;
+      if (h !== null) { const p = this.holes[h]; x = p[0]; y = p[1]; z = p[2]; s = 0.86; }
+      if (u < 1) { const f = this.from[i]; x = f.x + (x - f.x) * e; y = f.y + (y - f.y) * e + Math.sin(u * Math.PI) * 0.75; z = f.z + (z - f.z) * e + Math.sin(u * Math.PI) * 0.25; } a.x = x; a.y = y; a.z = z; s *= this.size; const o = i * 16, g = (this.first + i) * 4; m[o] = m[o + 5] = m[o + 10] = Math.max(0.001, s); m[o + 12] = x; m[o + 13] = s > 0.02 ? y : -80; m[o + 14] = z;
+      gp[g] = x; gp[g + 1] = s > 0.1 ? y : -80; gp[g + 2] = z + 0.185 * s; gp[g + 3] = 0.36 * s; if (u < 1 || i === this.turn) this.shine(i, x, y, z, s > 0.1 ? this.litN[i] * (h === null || u < 0.5 ? 1 : 0.001) : 0); // one light a frame is enough while they only bob
     }
-    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.instanceMatrix.needsUpdate = G.pos.needsUpdate = true;
   }
 }
 

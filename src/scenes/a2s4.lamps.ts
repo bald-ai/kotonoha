@@ -42,7 +42,7 @@ void main() { float k = iLit.y * abs(iLit.z), f = .95 + .05 * sin(uTime * 6. + i
   vec4 p = viewMatrix * vec4(iAt.xyz, 1.); vDep = -p.z - iAt.w * .7; p.xy += position.xy * iAt.w * 2.6 * step(.01, k); gl_Position = projectionMatrix * p; }`;
 const G_FRAG = 'precision highp float;' + FX_HIDE + /* glsl */ `
 in vec2 vP; in vec3 vC; in float vDep; uniform vec4 uNight; layout(location = 0) out vec4 o;
-void main() { float r = length(vP), a = max(0., 1. - r); if (a <= 0. || hiddenAt(vDep)) discard; a = a * a * (.22 + .78 * a * a); o = vec4(vC * a * uNight.x, 0.); }`;
+void main() { float r = length(vP), a = max(0., 1. - r); if (a <= 0. || hiddenAt(vDep)) discard; a = a * a * (.22 + .78 * a * a) * mix(.30, 1., smoothstep(.09, .22, r)); o = vec4(vC * a * uNight.x, 0.); } // the paper itself stays legible`;
 
 export class Lamp {
   x = 0.5; y = -60.5; z = 0.5; vx = 0.5; vy = 0.5; vz = 0.5; hx = 0.5; hy = -60.5; hz = 0.5;

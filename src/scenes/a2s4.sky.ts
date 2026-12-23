@@ -105,7 +105,7 @@ ${finale ? /* glsl */ `
     vec3 cl = mix(vec3(.105, .165, .335), vec3(.30, .40, .60), smoothstep(.50, .74, b)); C = mix(C, cl, dens * .78); C += vec3(.62, .70, .80) * rim * (.10 + .75 * uAct.z * exp(-max(d - 1., 0.) * .42)); tone = mix(tone, .055 + .05 * smoothstep(.55, .8, a), dens * .75); }
   // three thin bars, left as paper
   { vec2 q = p; q.x -= uTime * .0011; q.y += n * .010; float b = length(vec2(q.x - clamp(q.x, .62, 1.02), q.y - (H + .205))) - .0085; b = min(b, length(vec2(q.x - clamp(q.x, .80, 1.30), q.y - (H + .182))) - .0085); b = min(b, length(vec2(q.x - clamp(q.x, 1.44, 1.84), q.y - (H + .232))) - .0095); b = min(b, length(vec2(q.x - clamp(q.x, -.06, .20), q.y - (H + .150))) - .008);
-    float inb = smoothstep(.0014, -.0014, b); C = mix(C, mix(vec3(.46, .58, .76), vec3(.72, .81, .91), smoothstep(-.012, .0, b)) * (1. + .22 * uAct.z * exp(-abs(p.x - uMoon.x) * 2.)), inb * .84); C = mix(C, vec3(.84, .90, .97), smoothstep(.0026, .0006, abs(b)) * .5); tone = mix(tone, 0., inb) + smoothstep(.0026, .0008, abs(b)) * .38; }`}
+    float inb = smoothstep(.0014, -.0014, b); C = mix(C, mix(vec3(.46, .58, .76), vec3(.72, .81, .91), smoothstep(-.012, .0, b)) * (1. + .22 * uAct.z * exp(-abs(p.x - uMoon.x) * 2.)), inb * .60); C = mix(C, vec3(.84, .90, .97), smoothstep(.0026, .0006, abs(b)) * .34); tone = mix(tone, 0., inb) + smoothstep(.0026, .0008, abs(b)) * .38; }`}
   // ---- mist on the water
   float mist = smoothstep(.17, -.06, Y + n * .16 + m * .10); C = mix(C, ${finale ? 'vec3(.20, .29, .47) + wide * .10' : 'vec3(.55, .67, .80)'}, mist * .80); tone *= 1. - mist * .9;
   float f = uAct.x, flood = f <= 0. ? -900. : f >= 1. ? 900. : (f * 1.75 - .28 - Y - m * .35 - abs(p.x - .65) * .22) * 460.;

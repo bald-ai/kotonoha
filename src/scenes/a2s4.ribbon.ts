@@ -9,8 +9,7 @@
  *   r.lie(k, path)                  // the evening wind lays it on the water
  *   r.gap(i, out), r.mid(i, n, out) // where a gap is, where the middle of n cloths is
  */
-import { Matrix4, Quaternion, Vector3, Vector4, type InstancedMesh, type Mesh } from 'three';
-import { damp } from '../core/ease';
+import { Vector3, Vector4, type InstancedMesh, type Mesh } from 'three';
 import { worldMaterial, type WorldMaterialOptions } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import type { InkGlyphs } from '../ink';
@@ -19,7 +18,7 @@ import type { Lamp, Lamps } from './a2s4.lamps';
 
 const HEAD = (n: number) => /* glsl */ `
 uniform vec4 uL[${n}]; uniform vec4 uR[${n}]; uniform vec4 uC[${n}];   // left and right end of every cloth (w = knot there) · lies 0..1, limp, lit, how much of it is there
-uniform vec4 uClo;                                                    // half height, wind, unused, unused
+uniform vec4 uClo;                                                    // half height, wind, how large the cloths are (1 = as in the garden), unused
 RIBBON_IO vec4 vClo;`;
 const VERT = (n: number) => /* glsl */ `
 { int i = int(uv.x + .5); float u = position.x, v = position.y; vec4 L = uL[i], R = uR[i], S = uC[i]; vec3 P, a; float hf = uClo.x, pin, k;
@@ -27,9 +26,9 @@ const VERT = (n: number) => /* glsl */ `
   else { int j = min(i + 1, ${n - 1}); vec4 Q = uL[j]; P = mix(R.xyz, Q.xyz, u); a = uR[j].xyz - L.xyz; pin = R.w; S.w = min(S.w, uC[j].w); S.yz = mix(S.yz, uC[j].yz, u); }
   a = normalize(a + vec3(1e-4, 0., 0.)); vec3 U = normalize(mix(vec3(0., 1., 0.), vec3(0., .06, -1.), S.x)); U = normalize(U - a * dot(U, a)); vec3 M = cross(a, U);
   float h = hf * (1. - .80 * pin) * S.w * (1. - .10 * S.y), id = float(i) + u, t = uTime;
-  float fl = (sin(t * 2.3 + id * 1.9) * .55 + sin(t * 3.7 - id * 2.7 + v * 1.4) * .45) * (.030 + .075 * uClo.y) * (1. - pin) * (1. - S.x);
-  P += U * v * h + M * (fl * (.6 - .5 * v) + pin * .055 * sin(v * 8. + float(i)));
-  P.y -= S.y * .13 * sin(u * 3.1416) * (1. - .3 * v) + S.x * .0; P += U * S.y * -.05 * v;
+  float fl = (sin(t * 2.3 + id * 1.9) * .55 + sin(t * 3.7 - id * 2.7 + v * 1.4) * .45) * (.030 + .075 * uClo.y) * uClo.z * (1. - pin) * (1. - S.x);
+  P += U * v * h + M * (fl * (.6 - .5 * v) + pin * .055 * uClo.z * sin(v * 8. + float(i)));
+  P.y -= S.y * .13 * uClo.z * sin(u * 3.1416) * (1. - .3 * v) + S.x * .0; P += U * S.y * -.05 * v;
   P.y += S.x * (.020 * sin(t * 1.7 + id * 2.1) + .015 * sin(t * 2.6 + P.x * 1.4 + P.z));
   wp = P; n = normalize(M + a * (fl * 3.5) * -1. + U * fl * 1.2); vClo = vec4(u, v, S.z, S.y + pin * 4.); if (S.w < .02) wp = vec3(0., -80., 0.); }`;
 const SURF = /* glsl */ `
@@ -42,7 +41,19 @@ export interface RibbonOpts {
   text: string; word: number; /** width of one cloth, metres */ cell: number; /** half height */ half?: number; /** from here to there, along the middle of the cloth */ a: V3; b: V3; sag: number;
   signs: InkGlyphs; /** edge of a sign */ size?: number; lamps: Lamps; sounds: readonly string[]; /** size of a lamp */ lamp?: number; /** extra length of a knot, metres */ slack?: number; color?: string;
 }
-const A = new Vector3(), B = new Vector3(), N = new Vector3(), M4 = new Matrix4(), Q = new Quaternion(), P0: [number, number, number] = [0, 0, 0], Q0: [number, number, number, number] = [0, 0, 0, 1], S1 = new Vector3(), O = new Vector3();
+/** What the glyph sheet keeps: written directly, a call per sign and frame would make garbage. */
+interface Attr { pos: { array: Float32Array; needsUpdate: boolean }; rot: { array: Float32Array; needsUpdate: boolean } }
+/** 0-2 right, 3-5 up, 6-8 front of a cloth · 9-11 along it (not of length 1), 12 how far it lies, 13 its length · 14-22 used by at() · 23-26 the same as a turn */
+const F = new Float64Array(28);
+function lay(): void {
+  let ax = F[9], ay = F[10], az = F[11]; const l = Math.sqrt(ax * ax + ay * ay + az * az) || 1, w = F[12]; ax /= l; ay /= l; az /= l; F[13] = l;
+  let bx = 0, by = 1 - w + 0.06 * w, bz = -w, q = Math.sqrt(by * by + bz * bz) || 1; by /= q; bz /= q; const d = by * ay + bz * az; bx -= ax * d; by -= ay * d; bz -= az * d; q = Math.sqrt(bx * bx + by * by + bz * bz) || 1; bx /= q; by /= q; bz /= q;
+  const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, t = ax + by + nz; F[0] = ax; F[1] = ay; F[2] = az; F[3] = bx; F[4] = by; F[5] = bz; F[6] = nx; F[7] = ny; F[8] = nz;
+  if (t > 0) { const s = 0.5 / Math.sqrt(t + 1); F[26] = 0.25 / s; F[23] = (bz - ny) * s; F[24] = (nx - az) * s; F[25] = (ay - bx) * s; }
+  else if (ax > by && ax > nz) { const s = 2 * Math.sqrt(1 + ax - by - nz); F[26] = (bz - ny) / s; F[23] = 0.25 * s; F[24] = (bx + ay) / s; F[25] = (nx + az) / s; }
+  else if (by > nz) { const s = 2 * Math.sqrt(1 + by - ax - nz); F[26] = (nx - az) / s; F[23] = (bx + ay) / s; F[24] = 0.25 * s; F[25] = (ny + bz) / s; }
+  else { const s = 2 * Math.sqrt(1 + nz - ax - by); F[26] = (ay - bx) / s; F[23] = (nx + az) / s; F[24] = (ny + bz) / s; F[25] = 0.25 * s; }
+}
 
 export class Ribbon {
   readonly n: number; readonly text: readonly string[]; readonly mesh: Mesh; readonly knots: InstancedMesh; readonly slabs: InstancedMesh; readonly lamps: Lamp[] = []; readonly first: number; readonly firstStone: number;
@@ -59,12 +70,12 @@ export class Ribbon {
   private readonly L: Float32Array; private readonly R: Float32Array; private readonly vL: Float32Array; private readonly vR: Float32Array;
   private readonly uL: Float32Array; private readonly uR: Float32Array; private readonly uC: Float32Array; private readonly clo: Vector4;
   private t = 0; private out = 1; private readonly mouth = new Vector3(); private path: V3[] | null = null; private layK = 0;
-  readonly half: number; readonly size: number; private readonly slack: number;
+  readonly half: number; readonly size: number; private readonly slack: number; private readonly sc: number;
 
   constructor(readonly ctx: SceneCtx, readonly o: RibbonOpts) {
     const n = (this.n = [...o.text].length), half = (this.half = o.half ?? o.cell * 0.5); this.text = [...o.text]; this.size = o.size ?? o.cell * 0.82; this.slack = o.slack ?? 0.30;
     this.want = new Float32Array(n + 1); this.k = new Float32Array(n + 1); this.lit = new Float32Array(n); this.limp = new Float32Array(n); this.here = new Float32Array(n).fill(1); this.lies = new Float32Array(n);
-    this.L = new Float32Array(n * 3); this.R = new Float32Array(n * 3); this.vL = new Float32Array(n * 3); this.vR = new Float32Array(n * 3); this.uL = new Float32Array(n * 4); this.uR = new Float32Array(n * 4); this.uC = new Float32Array(n * 4); this.clo = new Vector4(half, 0.2, 0, 0);
+    this.L = new Float32Array(n * 3); this.R = new Float32Array(n * 3); this.vL = new Float32Array(n * 3); this.vR = new Float32Array(n * 3); this.uL = new Float32Array(n * 4); this.uR = new Float32Array(n * 4); this.uC = new Float32Array(n * 4); this.sc = Math.min(1, o.cell); this.clo = new Vector4(half, 0.2, this.sc, 0);
     // cloths, and the short bridges between them
     const g = ctx.geo(41); g.paint({ kind: 'paper', color: o.color ?? '#efe6d2', word: o.word, line: 'normal' });
     { const s = g.begin(), id = g.newId(); void id; const NU = 8, NV = 4; for (let i = 0; i < n; i++) { const grid = (nu: number, flag: number) => { const v0 = g.nv; for (let a = 0; a <= nu; a++) for (let b = 0; b <= NV; b++) g.v(a / nu, (b / NV) * 2 - 1, flag, i, 0); for (let a = 0; a < nu; a++) for (let b = 0; b < NV; b++) { const q = v0 + a * (NV + 1) + b; g.q(q, q + NV + 1, q + NV + 2, q + 1); } }; grid(NU, 0); if (i < n - 1) grid(2, 1); } g.end(s); }
@@ -79,7 +90,7 @@ export class Ribbon {
     this.slabs = ctx.instances(z, Array.from({ length: 5 }, () => ({ at: [0, -80, 0] as V3 })), { shadow: false }); this.slabs.frustumCulled = false; this.slabs.name = 'rubbings';
     this.first = o.signs.count; this.text.forEach((c, i) => o.signs.add(c, { position: [0, -80, 0], size: this.size, style: 'ink', hand: this.text.indexOf(c) < i ? 1 : 0, wet: 0.15 }));
     this.firstStone = o.signs.count; for (let i = 0; i < 5; i++) o.signs.add('庭', { position: [0, -80, 0], size: 0.9, style: 'paint', color: [0.97, 0.93, 0.83], opacity: 0 });
-    for (let i = 0; i < n; i++) { const l = o.lamps.add(o.sounds[i]); l.cord = 0.10; this.lamps.push(l); }
+    for (let i = 0; i < n; i++) { const l = o.lamps.add(o.sounds[i]); l.cord = 0.10 * this.sc; this.lamps.push(l); }
     this.settle(); ctx.onUpdate((dt) => this.update(dt));
   }
 
@@ -97,64 +108,65 @@ export class Ribbon {
   /** 0 = hangs .. 1 = lies along these points. */
   lie(k: number, path: readonly V3[] | null): void { this.layK = k; if (path && !this.path) this.path = curve(path, 60); if (!path) this.path = null; }
   get hidden(): boolean { return !this.mesh.visible; } set hidden(v: boolean) { this.mesh.visible = !v; }
-  gap(i: number, out: Vector3): Vector3 { const r = (i - 1) * 3, l = i * 3; return out.set((this.R[r] + this.L[l]) / 2, (this.R[r + 1] + this.L[l + 1]) / 2, (this.R[r + 2] + this.L[l + 2]) / 2); }
-  mid(i: number, n: number, out: Vector3): Vector3 { const a = i * 3, b = (i + n - 1) * 3; return out.set((this.L[a] + this.R[b]) / 2, (this.L[a + 1] + this.R[b + 1]) / 2, (this.L[a + 2] + this.R[b + 2]) / 2); }
+  gap(i: number, out: Vector3): Vector3 { const { L, R } = this, r = (i - 1) * 3, l = i * 3; out.x = (R[r] + L[l]) / 2; out.y = (R[r + 1] + L[l + 1]) / 2; out.z = (R[r + 2] + L[l + 2]) / 2; return out; }
+  mid(i: number, n: number, out: Vector3): Vector3 { const { L, R } = this, a = i * 3, b = (i + n - 1) * 3; out.x = (L[a] + R[b]) / 2; out.y = (L[a + 1] + R[b + 1]) / 2; out.z = (L[a + 2] + R[b + 2]) / 2; return out; }
 
   // ---------------------------------------------------------------- where everything hangs
   private total(): number { let s = this.n * this.o.cell; for (let i = 1; i < this.n; i++) s += this.k[i] * this.slack; return s; }
-  /** Point at length s of the whole, hanging or lying. */
-  private at(s: number, S: number, w: number, out: Vector3): Vector3 {
-    const { a, b, sag } = this.o, u = s / S; out.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u);
-    if (w > 0 && this.path) { const p = this.path, f = u * (p.length - 1), i = Math.min(p.length - 2, Math.floor(f)), e = f - i, q = p[i], r = p[i + 1]; O.set(q[0] + (r[0] - q[0]) * e, q[1] + (r[1] - q[1]) * e, q[2] + (r[2] - q[2]) * e); out.lerp(O, w); out.y += Math.sin(w * Math.PI) * 1.6; }
-    return out;
+  /** Point at length F[20] of F[21], hanging or lying (F[22]): into F[k .. k + 2]. Numbers travel in F, so that nothing is made while it hangs there. */
+  private at(k: number): void {
+    const { a, b, sag } = this.o, u = F[20] / F[21], w = F[22]; let x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), z = a[2] + (b[2] - a[2]) * u;
+    if (w > 0 && this.path) { const p = this.path, f = u * (p.length - 1), i = Math.min(p.length - 2, Math.floor(f)), e = f - i, q = p[i], r = p[i + 1]; x += (q[0] + (r[0] - q[0]) * e - x) * w; y += (q[1] + (r[1] - q[1]) * e - y) * w + Math.sin(w * Math.PI) * 1.6; z += (q[2] + (r[2] - q[2]) * e - z) * w; }
+    F[k] = x; F[k + 1] = y; F[k + 2] = z;
   }
   /** Springs have come to rest. */
   settle(): void { for (let i = 1; i < this.n; i++) this.k[i] = this.want[i]; for (const s of this.stones) s.k = s.on ? 1 : 0; this.step(0, true); for (const l of this.lamps) l.jump(); }
-  private readonly run = new Float32Array(32);
   private step(dt: number, now = false): void {
-    const { n, L, R, vL, vR, k } = this, S = this.total(), cell = this.o.cell, h = Math.min(dt, 0.05), sub = Math.max(1, Math.ceil(h * 120)), e = h / sub, t = this.t; let s = 0;
+    const { n, L, R, vL, vR, k, want } = this, S = this.total(), cell = this.o.cell, h = Math.min(dt, 0.05), sub = Math.max(1, Math.ceil(h * 120)), e = h / sub, t = this.t, back = 1 - Math.exp(-14 * (now ? 1 : dt)), seen = this.mesh.visible ? 1 : 0; let s = 0; F[21] = S;
     for (let i = 0; i < n; i++) {
       const w = this.lies[i], out = this.out >= 1 ? 1 : Math.max(0, Math.min(1, (this.out * (n + 5) - i) / 5)), y = out * out * (3 - 2 * out);
       // between two knots every word hangs in its own small bow
-      let g0 = i; while (g0 > 0 && this.want[g0] < 0.5) g0--; let g1 = i + 1; while (g1 < n && this.want[g1] < 0.5) g1++; const m = g1 - g0, bow = m < n ? Math.min(0.30, 0.045 * m * m) * Math.min(1, (g0 > 0 ? k[g0] : 1) * (g1 < n ? k[g1] : 1)) * (1 - w) : 0;
-      this.at(s, S, w, A); this.at(s + cell, S, w, B); const u0 = (i - g0) / m, u1 = (i + 1 - g0) / m; A.y -= bow * 4 * u0 * (1 - u0); B.y -= bow * 4 * u1 * (1 - u1);
-      const sway = (1 - w) * (0.018 + 0.05 * this.wind + 0.20 * this.gust); A.y += Math.sin(t * 1.25 + i * 0.55) * sway; B.y += Math.sin(t * 1.25 + (i + 1) * 0.55) * sway; A.z += Math.sin(t * 0.9 + i * 0.4) * sway * 1.6; B.z += Math.sin(t * 0.9 + (i + 1) * 0.4) * sway * 1.6;
-      if (y < 1) { const c = this.mouth, arc = Math.sin(y * Math.PI) * 1.5; A.set(c.x + (A.x - c.x) * y, c.y + (A.y - c.y) * y + arc, c.z + (A.z - c.z) * y); B.set(c.x + (B.x - c.x) * y, c.y + (B.y - c.y) * y + arc, c.z + (B.z - c.z) * y); }
+      let g0 = i; while (g0 > 0 && want[g0] < 0.5) g0--; let g1 = i + 1; while (g1 < n && want[g1] < 0.5) g1++; const m = g1 - g0, bow = m < n ? this.sc * Math.min(0.30, 0.045 * m * m) * Math.min(1, (g0 > 0 ? k[g0] : 1) * (g1 < n ? k[g1] : 1)) * (1 - w) : 0;
+      F[22] = w; F[20] = s; this.at(14); F[20] = s + cell; this.at(17); const u0 = (i - g0) / m, u1 = (i + 1 - g0) / m, sway = this.sc * (1 - w) * (0.018 + 0.05 * this.wind + 0.20 * this.gust);
+      let ax = F[14], ay = F[15] - bow * 4 * u0 * (1 - u0) + Math.sin(t * 1.25 + i * 0.55) * sway, az = F[16] + Math.sin(t * 0.9 + i * 0.4) * sway * 1.6, bx = F[17], by = F[18] - bow * 4 * u1 * (1 - u1) + Math.sin(t * 1.25 + (i + 1) * 0.55) * sway, bz = F[19] + Math.sin(t * 0.9 + (i + 1) * 0.4) * sway * 1.6;
+      if (y < 1) { const c = this.mouth, arc = Math.sin(y * Math.PI) * 1.5; ax = c.x + (ax - c.x) * y; ay = c.y + (ay - c.y) * y + arc; az = c.z + (az - c.z) * y; bx = c.x + (bx - c.x) * y; by = c.y + (by - c.y) * y + arc; bz = c.z + (bz - c.z) * y; }
       const i3 = i * 3;
-      if (now || y < 1) { L[i3] = A.x; L[i3 + 1] = A.y; L[i3 + 2] = A.z; R[i3] = B.x; R[i3 + 1] = B.y; R[i3 + 2] = B.z; vL[i3] = vL[i3 + 1] = vL[i3 + 2] = vR[i3] = vR[i3 + 1] = vR[i3 + 2] = 0; } else for (let q = 0; q < sub; q++) {
-        const K = 95, D = 8.5; vL[i3] += ((A.x - L[i3]) * K - vL[i3] * D) * e; vL[i3 + 1] += ((A.y - L[i3 + 1]) * K - vL[i3 + 1] * D) * e; vL[i3 + 2] += ((A.z - L[i3 + 2]) * K - vL[i3 + 2] * D) * e; vR[i3] += ((B.x - R[i3]) * K - vR[i3] * D) * e; vR[i3 + 1] += ((B.y - R[i3 + 1]) * K - vR[i3 + 1] * D) * e; vR[i3 + 2] += ((B.z - R[i3 + 2]) * K - vR[i3 + 2] * D) * e;
+      if (now || y < 1) { L[i3] = ax; L[i3 + 1] = ay; L[i3 + 2] = az; R[i3] = bx; R[i3 + 1] = by; R[i3 + 2] = bz; vL[i3] = vL[i3 + 1] = vL[i3 + 2] = vR[i3] = vR[i3 + 1] = vR[i3 + 2] = 0; } else for (let q = 0; q < sub; q++) {
+        const K = 95, D = 8.5; vL[i3] += ((ax - L[i3]) * K - vL[i3] * D) * e; vL[i3 + 1] += ((ay - L[i3 + 1]) * K - vL[i3 + 1] * D) * e; vL[i3 + 2] += ((az - L[i3 + 2]) * K - vL[i3 + 2] * D) * e; vR[i3] += ((bx - R[i3]) * K - vR[i3] * D) * e; vR[i3 + 1] += ((by - R[i3 + 1]) * K - vR[i3 + 1] * D) * e; vR[i3 + 2] += ((bz - R[i3 + 2]) * K - vR[i3 + 2] * D) * e;
         for (let c = 0; c < 3; c++) { L[i3 + c] += vL[i3 + c] * e; R[i3 + c] += vR[i3 + c] * e; }
       }
-      this.here[i] = this.out >= 1 ? damp(this.here[i], this.mesh.visible ? 1 : 0, 14, now ? 1 : dt) : Math.min(1, y * 1.6);
+      this.here[i] = this.out >= 1 ? this.here[i] + (seen - this.here[i]) * back : Math.min(1, y * 1.6);
       s += cell + (i < n - 1 ? k[i + 1] * this.slack : 0);
     }
   }
   private readonly litNow = new Float32Array(16); private readonly limpNow = new Float32Array(16);
+  private quiet = false; private readonly shown = new Float32Array(32).fill(-1);
   private update(dt: number): void {
-    this.t += dt; const { n, k, want, L, R, o } = this, on = this.mesh.visible, G = o.signs, kM = this.knots.instanceMatrix.array as Float32Array, zM = this.slabs.instanceMatrix.array as Float32Array; void this.run;
+    const on = this.mesh.visible; if (!on && this.quiet) return; this.quiet = !on; // nobody sees it
+    this.t += dt; const { n, k, want, L, R, o, stones } = this, G = o.signs as unknown as Attr, gp = G.pos.array, gr = G.rot.array, kM = this.knots.instanceMatrix.array as Float32Array, zM = this.slabs.instanceMatrix.array as Float32Array, up = 1 - Math.exp(-15 * dt), down = 1 - Math.exp(-10 * dt), lit = 1 - Math.exp(-7 * dt), lim = 1 - Math.exp(-5 * dt), { uL, uR, uC, half, first } = this;
     this.knots.visible = this.slabs.visible = on;
-    for (let i = 1; i < n; i++) { const w = want[i] > 0.5 ? 1 : this.hover === i ? 0.30 : 0; k[i] = damp(k[i], w, w > k[i] ? 15 : 10, dt); if (k[i] < 0.004) k[i] = 0; }
+    for (let i = 1; i < n; i++) { const w = want[i] > 0.5 ? 1 : this.hover === i ? 0.30 : 0; k[i] += (w - k[i]) * (w > k[i] ? up : down); if (k[i] < 0.004) k[i] = 0; }
     for (let i = 0; i < n; i++) this.lies[i] = Math.max(0, Math.min(1, this.layK * 2.2 - (i / n) * 1.2));
     this.clo.y = this.wind + this.gust * 2; this.step(dt);
-    for (const s of this.stones) s.k = damp(s.k, s.on ? 1 : 0, s.on ? 12 : 16, dt);
+    for (let i = 0; i < stones.length; i++) { const s = stones[i]; s.k += ((s.on ? 1 : 0) - s.k) * (1 - Math.exp(-(s.on ? 12 : 16) * dt)); }
     for (let i = 0; i < n; i++) {
-      const a = i * 3, h = this.here[i], w = this.lies[i]; this.litNow[i] = damp(this.litNow[i], this.lit[i], 7, dt); this.limpNow[i] = damp(this.limpNow[i], this.limp[i], 5, dt);
-      const j = i * 4, { uL, uR, uC } = this; uL[j] = L[a]; uL[j + 1] = L[a + 1]; uL[j + 2] = L[a + 2]; uL[j + 3] = i > 0 ? k[i] : 0; uR[j] = R[a]; uR[j + 1] = R[a + 1]; uR[j + 2] = R[a + 2]; uR[j + 3] = i < n - 1 ? k[i + 1] : 0; uC[j] = w; uC[j + 1] = this.limpNow[i]; uC[j + 2] = this.litNow[i]; uC[j + 3] = on ? h : 0;
+      const a = i * 3, h = this.here[i], w = this.lies[i]; this.litNow[i] += (this.lit[i] - this.litNow[i]) * lit; this.limpNow[i] += (this.limp[i] - this.limpNow[i]) * lim; const limp = this.limpNow[i];
+      const j = i * 4; uL[j] = L[a]; uL[j + 1] = L[a + 1]; uL[j + 2] = L[a + 2]; uL[j + 3] = i > 0 ? k[i] : 0; uR[j] = R[a]; uR[j + 1] = R[a + 1]; uR[j + 2] = R[a + 2]; uR[j + 3] = i < n - 1 ? k[i + 1] : 0; uC[j] = w; uC[j + 1] = limp; uC[j + 2] = this.litNow[i]; uC[j + 3] = on ? h : 0;
       // the sign lies on the cloth
-      A.set(R[a] - L[a], R[a + 1] - L[a + 1], R[a + 2] - L[a + 2]).normalize(); B.set(0, 1 - w, 0).addScaledVector(S1.set(0, 0.06, -1), w).normalize(); B.addScaledVector(A, -A.dot(B)).normalize(); N.crossVectors(A, B); M4.makeBasis(A, B, N); Q.setFromRotationMatrix(M4); Q0[0] = Q.x; Q0[1] = Q.y; Q0[2] = Q.z; Q0[3] = Q.w;
-      const x = (L[a] + R[a]) / 2, y = (L[a + 1] + R[a + 1]) / 2 - this.limpNow[i] * 0.13, z = (L[a + 2] + R[a + 2]) / 2, off = 0.05 + 0.02 * w; let hid = 0; for (const s of this.stones) if (i >= s.at && i < s.at + s.len) hid = Math.max(hid, s.k);
-      P0[0] = x + N.x * off; P0[1] = y + N.y * off + w * 0.04; P0[2] = z + N.z * off; G.place(this.first + i, P0, Q0, this.size * Math.max(0.05, h)); G.setOpacity(this.first + i, on ? h * (1 - hid) * (1 - 0.35 * this.limpNow[i]) : 0);
-      const l = this.lamps[i]; l.hook(x - B.x * this.half * 0.98, y - B.y * this.half * 0.98 * h, z - B.z * this.half * 0.98 + 0.04); l.sizeTo = on && h > 0.6 && w < 0.1 ? (o.lamp ?? 0.6) : 0;
-      if (i < n - 1) { const kn = k[i + 1] * (on ? h : 0), q = i * 16, v = kn < 0.35 ? 0 : (kn - 0.35) / 0.65; this.gap(i + 1, O); const s = v * (this.half / 0.55); kM[q] = A.x * s; kM[q + 1] = A.y * s; kM[q + 2] = A.z * s; kM[q + 4] = B.x * s; kM[q + 5] = B.y * s; kM[q + 6] = B.z * s; kM[q + 8] = N.x * s; kM[q + 9] = N.y * s; kM[q + 10] = N.z * s; kM[q + 12] = O.x + N.x * 0.04; kM[q + 13] = v ? O.y : -80; kM[q + 14] = O.z + N.z * 0.04; }
+      F[9] = R[a] - L[a]; F[10] = R[a + 1] - L[a + 1]; F[11] = R[a + 2] - L[a + 2]; F[12] = w; lay(); let hid = 0; for (let q = 0; q < stones.length; q++) { const s = stones[q]; if (i >= s.at && i < s.at + s.len && s.k > hid) hid = s.k; }
+      const x = (L[a] + R[a]) / 2, y = (L[a + 1] + R[a + 1]) / 2 - limp * 0.13 * this.sc, z = (L[a + 2] + R[a + 2]) / 2, off = 0.05 * this.sc + 0.02 * w, g = (first + i) * 4;
+      gp[g] = x + F[6] * off; gp[g + 1] = y + F[7] * off + w * 0.04; gp[g + 2] = z + F[8] * off; gp[g + 3] = this.size * Math.max(0.05, h); gr[g] = F[23]; gr[g + 1] = F[24]; gr[g + 2] = F[25]; gr[g + 3] = F[26]; const see = on ? h * (1 - hid) * (1 - 0.35 * limp) : 0; if (Math.abs(see - this.shown[i]) > 0.002) { this.shown[i] = see; o.signs.setOpacity(first + i, see); }
+      const l = this.lamps[i]; l.hx = x - F[3] * half * 0.98; l.hy = y - F[4] * half * 0.98 * h; l.hz = z - F[5] * half * 0.98 + 0.04 * this.sc; l.sizeTo = on && h > 0.6 && w < 0.1 ? (o.lamp ?? 0.6) : 0;
+      if (i < n - 1) { const kn = k[i + 1] * (on ? h : 0), q = i * 16, v = kn < 0.35 ? 0 : (kn - 0.35) / 0.65, s = v * (half / 0.55), r = a, e = a + 3; kM[q] = F[0] * s; kM[q + 1] = F[1] * s; kM[q + 2] = F[2] * s; kM[q + 4] = F[3] * s; kM[q + 5] = F[4] * s; kM[q + 6] = F[5] * s; kM[q + 8] = F[6] * s; kM[q + 9] = F[7] * s; kM[q + 10] = F[8] * s; kM[q + 12] = (R[r] + L[e]) / 2 + F[6] * 0.04 * this.sc; kM[q + 13] = v ? (R[r + 1] + L[e + 1]) / 2 + F[7] * 0.04 * this.sc : -80; kM[q + 14] = (R[r + 2] + L[e + 2]) / 2 + F[8] * 0.04 * this.sc; }
     }
     for (let i = 0; i < 5; i++) {
-      const s = this.stones[i], q = i * 16, v = s && on ? s.k * this.here[s.at] : 0; if (!s || v < 0.02) { zM[q + 13] = -80; zM[q] = zM[q + 5] = zM[q + 10] = 0.001; G.setOpacity(this.firstStone + i, 0); continue; }
-      const a = s.at * 3, b = (s.at + s.len - 1) * 3, w = this.lies[s.at]; A.set(R[b] - L[a], R[b + 1] - L[a + 1], R[b + 2] - L[a + 2]); const len = A.length(); A.divideScalar(len || 1); B.set(0, 1 - w, 0).addScaledVector(S1.set(0, 0.06, -1), w).normalize(); B.addScaledVector(A, -A.dot(B)).normalize(); N.crossVectors(A, B); this.mid(s.at, s.len, O);
-      const pop = 1 + 0.10 * Math.sin(Math.min(1, v) * Math.PI), sx = (len + 0.06) * pop, sy = this.half * 2 * 1.10 * pop, off = 0.085 + w * 0.05 + (1 - Math.min(1, v)) * 0.8;
-      zM[q] = A.x * sx; zM[q + 1] = A.y * sx; zM[q + 2] = A.z * sx; zM[q + 4] = B.x * sy; zM[q + 5] = B.y * sy; zM[q + 6] = B.z * sy; zM[q + 8] = N.x; zM[q + 9] = N.y; zM[q + 10] = N.z; zM[q + 12] = O.x + N.x * off; zM[q + 13] = O.y + N.y * off + w * 0.06; zM[q + 14] = O.z + N.z * off;
-      M4.makeBasis(A, B, N); Q.setFromRotationMatrix(M4); Q0[0] = Q.x; Q0[1] = Q.y; Q0[2] = Q.z; Q0[3] = Q.w; P0[0] = O.x + N.x * (off + 0.045); P0[1] = O.y + N.y * (off + 0.045) + w * 0.06; P0[2] = O.z + N.z * (off + 0.045); G.place(this.firstStone + i, P0, Q0, this.half * 1.86 * pop); G.setOpacity(this.firstStone + i, Math.min(1, v));
+      const s = stones[i], q = i * 16, g = (this.firstStone + i) * 4, v = s && on ? s.k * this.here[s.at] : 0; if (!s || v < 0.02) { zM[q + 13] = -80; zM[q] = zM[q + 5] = zM[q + 10] = 0.001; if (this.shown[16 + i] !== 0) { this.shown[16 + i] = 0; o.signs.setOpacity(this.firstStone + i, 0); } continue; }
+      const a = s.at * 3, b = (s.at + s.len - 1) * 3, w = this.lies[s.at]; F[9] = R[b] - L[a]; F[10] = R[b + 1] - L[a + 1]; F[11] = R[b + 2] - L[a + 2]; F[12] = w; lay(); const len = F[13], X = (L[a] + R[b]) / 2, Y = (L[a + 1] + R[b + 1]) / 2, Z = (L[a + 2] + R[b + 2]) / 2;
+      const pop = 1 + 0.10 * Math.sin(Math.min(1, v) * Math.PI), sx = (len + 0.06) * pop, sy = half * 2 * 1.10 * pop, off = 0.085 + w * 0.05 + (1 - Math.min(1, v)) * 0.8;
+      zM[q] = F[0] * sx; zM[q + 1] = F[1] * sx; zM[q + 2] = F[2] * sx; zM[q + 4] = F[3] * sy; zM[q + 5] = F[4] * sy; zM[q + 6] = F[5] * sy; zM[q + 8] = F[6]; zM[q + 9] = F[7]; zM[q + 10] = F[8]; zM[q + 12] = X + F[6] * off; zM[q + 13] = Y + F[7] * off + w * 0.06; zM[q + 14] = Z + F[8] * off;
+      gp[g] = X + F[6] * (off + 0.045); gp[g + 1] = Y + F[7] * (off + 0.045) + w * 0.06; gp[g + 2] = Z + F[8] * (off + 0.045); gp[g + 3] = half * 1.86 * pop; gr[g] = F[23]; gr[g + 1] = F[24]; gr[g + 2] = F[25]; gr[g + 3] = F[26]; const see = Math.min(1, v); if (Math.abs(see - this.shown[16 + i]) > 0.002) { this.shown[16 + i] = see; o.signs.setOpacity(this.firstStone + i, see); }
     }
-    if (on || this.was) { this.knots.instanceMatrix.needsUpdate = this.slabs.instanceMatrix.needsUpdate = true; } this.was = on;
+    G.pos.needsUpdate = G.rot.needsUpdate = true; if (on || this.was) { this.knots.instanceMatrix.needsUpdate = this.slabs.instanceMatrix.needsUpdate = true; } this.was = on;
   }
   private was = true;
 }

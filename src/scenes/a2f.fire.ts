@@ -65,7 +65,7 @@ void main() {
   if (k < .5) { float w = mix(.16, 1., smoothstep(0., .85, y)) * smoothstep(1.02, .90, y); s = smoothstep(1., .30, x / max(w, .02)) * smoothstep(.0, .25, y) * mix(1., smoothstep(.30, .62, hair + y * .35), .65); float old = clamp(vK.z / 4.5, 0., 1.); vec3 c = mix(uHue[5] * vec3(.95, .55, .40), hue, smoothstep(.15, .8, y) * (1. - old * .7)); c = mix(c, vec3(1., .97, .88), smoothstep(.78, .98, y) * (1. - old)); o = vec4(c * s * a, s * a * .10); }
   else if (k < 1.5) { s = smoothstep(1., .35, x) * smoothstep(1.05, .75, abs(vP.y)); s *= mix(1., smoothstep(.26, .55, hair), .45); vec3 c = mix(hue, vec3(1., .96, .84), .22 * smoothstep(.6, .0, x)); o = vec4(c * s * a, s * a * .25); }
   else { s = smoothstep(1., .2, x) * smoothstep(0., .5, y); o = vec4(mix(uHue[5], vec3(1., .95, .8), y) * s * a, 0.); }
-  if (uShow.y > .5) { float q = vW.z * 1.9 + sin(vW.x * .8 + uTime * .7) * .5, f = abs(fract(q) - .5) * 2.; o *= smoothstep(.18, .55, f) * .85; o.a = 0.; }
+  if (uShow.y > .5) { float q = vW.z * 1.9 + sin(vW.x * .8 + uTime * .7) * .5, f = abs(fract(q) - .5) * 2.; o *= smoothstep(.18, .55, f) * (k > .5 && k < 1.5 ? .38 : .85); o.a = 0.; }
 }`;
 
 /** Sixteen small letters, one line wide: enough to say every sound of the table. */

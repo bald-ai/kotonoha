@@ -5,6 +5,7 @@
  * lets something come up out of it, `gravel.steps(k)` shows that somebody has run over it, `gravel.rake(k)` draws the lines afresh.
  */
 import { Vector4, type Mesh } from 'three';
+import type { Light } from '../core/fx';
 import { INK, PIGMENT as P } from '../core/look-palette';
 import { depthMaterial, worldMaterial, type WorldMaterialOptions } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
@@ -73,7 +74,7 @@ function henPicture(g: Geo, x: number, y: number, z: number, s: number, dir: 1 |
 }
 
 // ---------------------------------------------------------------- everything
-export interface Garden { gravel: Gravel; front: Mesh; leaves: readonly [Mesh, Mesh]; lantern: Mesh; solids: Mesh[]; /** middle of the board on the henhouse */ board: V3; shelf: readonly V3[]; leafAt: readonly [V3, V3] }
+export interface Garden { gravel: Gravel; front: Mesh; leaves: readonly [Mesh, Mesh]; lantern: Mesh; solids: Mesh[]; /** the two lanterns outside: out of sight, they must not shine */ gateLights: readonly Light[]; /** middle of the board on the henhouse */ board: V3; shelf: readonly V3[]; leafAt: readonly [V3, V3] }
 
 export async function buildGarden(ctx: SceneCtx, W: { gate: number; niwa: number; tori: number; hen: number; light: number }): Promise<Garden> {
   const solids: Mesh[] = [], r = rng(11);
@@ -83,7 +84,7 @@ export async function buildGarden(ctx: SceneCtx, W: { gate: number; niwa: number
     for (let k = 0; k <= nz; k++) { const z = Z0 + ((Z1 - Z0) * k) / nz; rows.push(Array.from({ length: nx + 1 }, (_, i) => { const x = X0 + ((X1 - X0) * i) / nx; return g.v(x, land(x, z), z, x, z); })); } for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) g.q(rows[k + 1][i], rows[k + 1][i + 1], rows[k][i + 1], rows[k][i]);
     g.end(s).tint((x, y, z) => { const n = fbm2(x * 0.6, z * 0.6, 3, 8); if (z > 8.9) return mix('#d9cdb0', '#a9bf8a', smoothstep(0.1, 0.5, n + (z > 14.4 ? 0.4 : 0))); if (y < G - 0.25) return '#8a8f7c'; return mix(mix('#7fa67c', '#a7bb7f', smoothstep(-0.2, 0.5, n)), '#5f8f74', smoothstep(0.1, 0.6, -n)); }).shade(0.7, 1); }
   // the street outside belongs to the gate, not to the garden
-  for (let i = 0; i < g.nv; i++) if (g.pos[i * 3 + 2] > 8.9) g.aux[i * 4] = (g.aux[i * 4] & 0xc0) | W.gate;
+  for (let i = 0; i < g.nv; i++) if (g.pos[i * 3 + 2] > 9.3) g.aux[i * 4] = (g.aux[i * 4] & 0xc0) | W.gate;
   const stones = (list: readonly (readonly [number, number, number, number])[], word: number) => { for (const [x, z, a, b] of list) g.group(() => { g.lathe([[0, -0.05], [1.0, -0.05], [1.02, 0.03], [0.90, 0.075], [0, 0.085]], { sides: 11, crease: 60, kind: 'stone', color: r.pick(['#aab3b4', '#98a4aa', '#b7bbb2']) }).scale(a, 1, b).noise(0.05, 1.5, x * 7).rotY(x * 3); }, { word, line: 'normal' }).move(x, land(x, z), z); };
   stones([[-4.7, 7.9, 0.62, 0.42], [-4.0, 6.75, 0.60, 0.40], [-2.75, 6.1, 0.66, 0.42], [-1.35, 6.25, 0.55, 0.38], [-0.1, 5.9, 0.64, 0.43], [1.3, 6.2, 0.56, 0.38], [2.6, 5.85, 0.66, 0.42], [4.0, 6.15, 0.58, 0.40], [5.35, 5.8, 0.62, 0.42], [6.7, 5.4, 0.56, 0.40], [7.7, 4.35, 0.60, 0.42], [8.2, 3.0, 0.52, 0.40], [8.75, 1.8, 0.62, 0.44], [-6.1, 6.0, 0.58, 0.40], [-7.3, 5.2, 0.55, 0.40], [-7.9, 3.9, 0.52, 0.38]], W.niwa);
   stones([[-4.75, 10.2, 0.62, 0.40], [-4.45, 11.3, 0.60, 0.40], [-4.95, 12.45, 0.66, 0.42], [-4.6, 13.6, 0.6, 0.4]], W.gate);
@@ -112,6 +113,8 @@ export async function buildGarden(ctx: SceneCtx, W: { gate: number; niwa: number
   { const h = place(henhouse(b, { word: W.hen, pal }), AT.house, -0.10, 1.72); void h;
     // its board, on the ridge: にわとりの いえ, and the two of them, painted long ago
     const [x, y, z] = AT.house; b.group(() => { b.box(4.05, 0.74, 0.09, { kind: 'wood', color: '#dccdaa', bevel: 0.02, line: 'normal' }); for (const s of [-1, 1]) b.beam([s * 1.6, -0.75, -0.06], [s * 1.6, 0.86, -0.06], 0.11, 0.09, { kind: 'wood', color: '#7a5a42' }); for (const q of [0, 0.70]) b.box(4.1, 0.05, 0.12, { kind: 'wood', color: '#7a5a42', line: 'thin' }).move(0, q, 0); henPicture(b, -1.42, 0.115, 0.058, 0.66, 1, P.gofun, W.hen); henPicture(b, 1.40, 0.115, 0.058, 0.66, -1, '#b0784a', W.hen); }, { word: W.hen }).rotZ(-0.012).rotY(-0.10).move(x - 0.05, y + 3.18, z + 0.42); }
+  // a light over the two nests: it burns as soon as somebody lives there
+  { const p: V3 = [6.45, G + 2.62, -3.72]; b.rod([p[0], p[1] + 0.12, -5.1], [p[0], p[1] + 0.12, p[2] - 0.05], 0.035, { sides: 5, kind: 'wood', color: '#7a5a42', word: W.hen }); const l = place(paperLantern(b, { r: 0.21, shape: 'tall', word: W.hen, lit: true, cord: 0.1, pal }), p); for (const h of l.lights) ctx.light([h.at[0], h.at[1], h.at[2] + 0.15], { r: 2.1, word: W.hen }); }
   for (const p of [AT.nest1, AT.nest2]) place(nest(b, { word: W.hen, r: 0.74, seed: p[0] }), p, 0.3);
   for (const [p, dx] of [[AT.nest1, -0.98], [AT.nest2, -1.0]] as const) b.group(() => { b.plate([[-0.30, -0.2], [0.30, -0.2], [0.31, 0.52], [0.20, 0.72], [-0.18, 0.74], [-0.31, 0.55]], 0.20, { kind: 'stone', color: '#3a4048', bevel: 0.035 }).noise(0.012, 3, p[0]); }, { word: W.hen }).rotY(0.12).move(p[0] + dx, G, p[2] + 0.42);
   oldStone(b, AT.stoneNiwa, 1.72, 4, W.niwa, 0.05, 0.10); oldStone(b, AT.stoneWa, 1.50, 7, W.tori, -0.05, -0.02); oldStone(b, AT.stoneTori, 1.58, 11, W.tori, 0.04, -0.14);
@@ -121,19 +124,20 @@ export async function buildGarden(ctx: SceneCtx, W: { gate: number; niwa: number
   { const l = place(stoneLantern(b, { kind: 'yukimi', height: 1.45, word: W.niwa, pal }), AT.yukimi, 0.3); for (const q of l.lights) ctx.light(q.at, { r: 1.9, word: W.niwa }); for (const q of l.block) ctx.nav.block(q); }
   solids.push(ctx.add(b)); await ctx.breathe();
   // the big lantern over the garden: は
-  const la = ctx.geo(23); place(paperLantern(la, { r: 0.62, word: W.light, lit: true, cord: 0.35, pal }), [0, 0, 0]); const lantern = ctx.prop(la, { shadow: false }); lantern.position.set(AT.lantern[0], AT.lantern[1] + 1.7, AT.lantern[2]); lantern.name = 'big lantern';
+  const la = ctx.geo(23); place(paperLantern(la, { r: 0.62, word: W.light, lit: false, color: '#ffb650', cord: 0.35, pal, line: 'bold' }), [0, 0, 0]); const lantern = ctx.prop(la, { shadow: false }); lantern.position.set(AT.lantern[0], AT.lantern[1] + 1.7, AT.lantern[2]); lantern.name = 'big lantern';
 
   // ---- the front wall. It is one piece: once she is inside, it folds away like the page of a picture book
   const f = ctx.geo(24), gx = AT.gate[0], O: V3 = [0, 0, 0]; void O;
   tiledWall(f, { path: [[-17.5, 9], [gx - 1.55, 9]], height: 1.72, word: W.gate, pal }); tiledWall(f, { path: [[gx + 1.55, 9], [9.8, 9]], height: 1.72, word: W.gate, pal });
   const gate = place(gardenGate(f, { width: 2.7, height: 2.62, cover: 'bark', word: W.gate, pal }), [gx, 0, 9]);
   for (const s of [AT.signA, AT.signB]) { f.cyl(0.095, 0.07, s[1] - G + 0.35, { sides: 9, rings: 4, kind: 'wood', color: '#a9bf6a', word: W.gate }).bend(s[0] < 0 ? -0.03 : 0.03, 0).move(s[0] + (s[0] < 0 ? -0.25 : 0.25), 0, s[2] - 0.12); for (let i = 1; i < 5; i++) f.cyl(0.102, 0.102, 0.03, { sides: 9, kind: 'wood', color: '#7e9a4e', word: W.gate, line: 'thin' }).move(s[0] + (s[0] < 0 ? -0.25 : 0.25), i * 0.95, s[2] - 0.12); }
+  const gateLights: Light[] = [];
   { const q = place(shoeShelf(f, { word: W.gate, pal }), [AT.shelf[0], 0, AT.shelf[2]], 0, 1.15); const slots = Array.from({ length: 9 }, (_, i): V3 => { const p = q.at['s' + i]; return [p[0], p[1] + G, p[2]]; });
     place(rack(f, { width: 3.5, height: 1.95, word: W.gate, pal }), [AT.rack[0], 0, AT.rack[2]]);
-    for (const x of [gx - 2.25, gx + 2.25]) { const l = place(paperLantern(f, { r: 0.24, shape: 'tall', word: W.gate, lit: true, cord: 0.1, pal }), [x, 2.05, 9.42]); for (const h of l.lights) ctx.light([h.at[0], h.at[1] + G, h.at[2]], { r: 1.35, word: W.gate }); f.beam([x, 1.62, 9.18], [x, 2.05, 9.42], 0.05, 0.05, { kind: 'wood', color: '#5f3d2c', word: W.gate }); }
+    for (const x of [gx - 2.25, gx + 2.25]) { const l = place(paperLantern(f, { r: 0.24, shape: 'tall', word: W.gate, lit: true, cord: 0.1, pal }), [x, 2.05, 9.42]); for (const h of l.lights) gateLights.push(ctx.light([h.at[0], h.at[1] + G, h.at[2]], { r: 1.35, word: W.gate })); f.beam([x, 1.62, 9.18], [x, 2.05, 9.42], 0.05, 0.05, { kind: 'wood', color: '#5f3d2c', word: W.gate }); }
     f.all().move(0, 0, -9); const front = ctx.prop(f); front.position.set(0, G, 9); front.name = 'front wall'; await ctx.breathe();
     const hinge = (s: 1 | -1): Mesh => { const q2 = ctx.geo(25 + s); gateLeaf(q2, { width: 1.27, height: 2.02, side: s, word: W.gate, pal }); const m = ctx.prop(q2); m.position.set(gate.at[s > 0 ? 'hingeL' : 'hingeR'][0], G + 0.1, 9.02); m.name = `gate leaf ${s}`; return m; };
     const leaves = [hinge(1), hinge(-1)] as const; await ctx.breathe();
-    return { gravel, front, leaves, lantern, solids, board: [AT.house[0] - 0.05, G + 3.18 + 0.36, AT.house[2] + 0.50], shelf: slots, leafAt: [[gx - 1.25, G + 0.1, 9], [gx + 1.25, G + 0.1, 9]] }; }
+    return { gravel, front, leaves, lantern, solids, gateLights, board: [AT.house[0] - 0.05, G + 3.18 + 0.36, AT.house[2] + 0.50], shelf: slots, leafAt: [[gx - 1.25, G + 0.1, 9], [gx + 1.25, G + 0.1, 9]] }; }
 }
 void INK; void CH_ALWAYS; void circle;
