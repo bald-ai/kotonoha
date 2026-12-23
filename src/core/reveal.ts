@@ -26,6 +26,7 @@ export class Reveal {
   private t = new Float32Array(CHANNELS).fill(-1);
   private dur = new Float32Array(CHANNELS);
   private reach = new Float32Array(CHANNELS);
+  private r0 = new Float32Array(CHANNELS);
   private lift = new Float32Array(CHANNELS);
   private glowNow = new Float32Array(CHANNELS);
   private glowTo = new Float32Array(CHANNELS);
@@ -69,9 +70,10 @@ export class Reveal {
   drain(ch: number, at: V3, o: { seconds?: number; reach?: number } = {}): Promise<void> { return this.run(ch, at, o.seconds ?? 3, o.reach ?? 45, -Math.abs(this.b[ch * 2])); }
 
   private run(ch: number, at: V3, seconds: number, reach: number, strength: number): Promise<void> {
-    const i = ch * 4;
+    const i = ch * 4, soaked = this.a[i + 3];
+    this.r0[ch] = this.t[ch] < 0 && strength > 0 && this.b[ch * 2] > 0 && soaked > 0 && soaked < FAR ? soaked : 0;      // a scene let some colour soak in by hand: go on from there
     this.finish(ch);
-    this.a[i] = at[0]; this.a[i + 1] = at[1]; this.a[i + 2] = at[2]; this.a[i + 3] = 0;
+    this.a[i] = at[0]; this.a[i + 1] = at[1]; this.a[i + 2] = at[2]; this.a[i + 3] = this.r0[ch];
     this.b[ch * 2] = strength; this.lift[ch] = 1;
     this.t[ch] = 0; this.dur[ch] = seconds; this.reach[ch] = reach;
     this.pack(ch);
@@ -107,7 +109,7 @@ export class Reveal {
       }
       // A quick splash, then the long flow outwards.
       const splash = 1 - Math.pow(1 - Math.min(1, u * 5), 3);
-      a[i + 3] = this.reach[c] * (0.045 * splash + 0.955 * u * u * (0.6 + 0.4 * u));
+      a[i + 3] = Math.max(this.r0[c], this.reach[c] * (0.045 * splash + 0.955 * u * u * (0.6 + 0.4 * u)));
       this.lift[c] = Math.min(1, u * 12) * (1 - u);
       this.pack(c);
     }

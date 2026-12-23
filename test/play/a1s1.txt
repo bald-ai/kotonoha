@@ -1,0 +1,26 @@
+# 1-1 The Smallest Stone
+until met
+take 山                       # she steps on the looking stone: look A
+use tag:mountain/peak          # the leaf is in her hand already: one click
+write
+until path
+take 川
+take 木
+take 人
+look B
+hang 川 valley/falls
+leave
+look C
+hang 木 valley/tree
+leave
+hang 人 valley/me
+write
+until whole
+expect set:valley
+walk 9.6,3.2                  # over the root; the heron
+wait 2
+walk 12.6,3.6                 # 大
+wait 5
+take 大
+walk 15.6,-5.4
+expect scene:a1s2

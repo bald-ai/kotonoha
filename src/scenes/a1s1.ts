@@ -6,7 +6,10 @@
 import { MOODS } from '../core/mood';
 import { defineScene, type SceneCtx } from '../core/scene';
 import { Nature } from '../kit/nature';
-import { stage } from '../game';
+import type { Mesh } from 'three';
+import { audio } from '../audio/index.ts';
+import { stage, type Stage } from '../game';
+import type { V2, V3 } from '../kit/geo';
 import { FALL, Trailhead } from './a1s1.flow';
 import { cliff, distance, falls, floor, ground, plants, river, terrain } from './a1s1.land';
 import { Beetle, blank, drops, eatenLeaf, Heron, hush, ring } from './a1s1.life';
@@ -73,7 +76,7 @@ export default defineScene({
     ctx.zone([[11.6, 9], [16, 9], [16, 1.4], [11.6, 1.4]], { enter: () => { void t.big(); } });
     ctx.zone([[13.6, -4.6], [18.2, -4.6], [18.2, -8], [13.6, -8]], { enter: () => { if (t.valley.done) void g.next(); } });
     ctx.zone([[-5.9, 13], [-5.0, 13], [-5.0, -11], [-5.9, -11]], { enter: () => { if (!ctx.named('山')) { ctx.player.stop(); void (ctx.player as import('../chars').Courier).play('peek'); } } });
-    miles(ctx, g);
+    miles(ctx, g, made.pebbles);
   },
 
   async start(ctx) {
@@ -87,7 +90,17 @@ export default defineScene({
   },
 });
 
-/** 一, 二, 三: one pebble, two, three. She has understood it when she has passed the second. */
-function miles(ctx: SceneCtx, g: ReturnType<typeof stage>): void {
-  void ctx; void g;
+/** 一, 二, 三: one pebble, two, three. Passing the second one makes the first two clear, the third explains itself. Touched, the pebbles hop: tok, tok. */
+function miles(ctx: SceneCtx, g: Stage, stones: Mesh[][]): void {
+  const at = [AT.mile1, AT.mile2, AT.mile3], sign = ['一', '二', '三'], top = (i: number): V3 => [at[i][0], ground(at[i][0], at[i][2]) + 1.5, at[i][2]];
+  const hop = async (i: number): Promise<void> => { for (const [k, m] of stones[i].entries()) { audio.sfx('pebbles', { pitch: k * 4 }); const y = m.position.y; await ctx.tween(0.26, (t) => { m.position.y = y + Math.sin(t * Math.PI) * 0.16; m.rotation.y = t * 2.4 + k; }, (t) => t); m.position.y = y; } };
+  const know = async (list: number[]): Promise<void> => {
+    if (g.is(`mile${list[list.length - 1]}`)) return;
+    g.mark(`mile${list[list.length - 1]}`);
+    for (const i of list) { void hop(i); g.confirm(sign[i], 'mile', { at: top(i) }); await ctx.wait(1.3); }
+  };
+  at.forEach((p, i) => ctx.interact({ id: `mile${i + 1}`, at: [p[0], ground(p[0], p[2]) + 0.6, p[2]], r: 0.55, near: 2.2, label: 'A milestone', priority: -0.3, when: () => g.is('met') && g.looking === null, use: () => hop(i) }));
+  const near = (x: number, z: number, r: number): V2[] => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
+  ctx.zone(near(AT.mile2[0], AT.mile2[2], 1.7), { enter: () => { if (ctx.named('山')) void know([0, 1]); } });
+  ctx.zone(near(AT.mile3[0], AT.mile3[2], 1.9), { enter: () => { void know([2]); } });
 }

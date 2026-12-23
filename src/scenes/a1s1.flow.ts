@@ -109,6 +109,7 @@ export class Trailhead {
     if (state === 'end') {
       p.tree.whole(true); p.tree.awake(1); p.tree.crown(true); p.root.grow(1);
       for (const c of FALL) ctx.reveal.set(c, 1);
+      ctx.reveal.set(0, 1);
       this.put('mile', -0.55); small.settle('stand');
       if (this.g.is('heron')) p.heron.visible = false;
       audio.loop('waterfall', 0.22); audio.loop('river', 0.5); audio.folk(1);
@@ -149,10 +150,10 @@ export class Trailhead {
       const push = f.do('push');
       await ctx.wait(0.45);
       await ctx.tween(0.75, (k) => { leaf.pos.set(lerp(A.x - 0.12, L[0], k), lerp(A.y + 0.06, sy + 0.05, k), lerp(A.z - 0.02, L[2] + 0.02, k)); leaf.lean = lerp(1.35, 1.05, k); leaf.yaw = 0.4 * (1 - k); leaf.touch(); }, ease.out);
-      g.mark('met'); leaf.free();
       await push;
       f.settle('innocent');
       her.lookAt(null);
+      g.mark('met'); leaf.free();
     });
     f.mode = 'stay';
     g.goal('Someone here is waiting for something.');
@@ -384,10 +385,10 @@ export class Trailhead {
     void gain(ctx.reveal, 'skin', [P.x + 0.3, P.y + 0.75, P.z + 0.3], 2.4);
     await ctx.wait(1.2);
     void s.give('me');
-    her.lookAt(null); void her.play('hands' as never).catch?.(() => undefined);
-    await ctx.wait(0.8);
+    her.lookAt(null); void her.play('mitten');                         // one mitten off: a warm hand
+    await ctx.wait(1.3);
     void g.tell('name.1');
-    await ctx.wait(1.6);
+    await ctx.wait(1.9);
     void her.play('delight'); void g.fox.do('joy');
     await round;
     void ctx.mood.to({ windYaw: 80, leaves: 0.35, wind: 0.45 }, 3);

@@ -1,4 +1,5 @@
 /** 1-1: the things she meets on the way. Bridge, looking stones, signpost, milestones, rocks that hold the dead wood, steps and gate. */
+import type { Mesh } from 'three';
 import { circle, clamp, curve, hash3, lerp, mix, rng, TAU, type Geo, type V3 } from '../kit/geo';
 import type { SceneCtx } from '../core/scene';
 import { bar, milestone, place, stoneLantern, torii, type Footprint } from '../kit/arch';
@@ -13,16 +14,19 @@ export const GOLD = '#edbd57';
 /** Height of the bridge deck at x: the left half of an arch. */
 export const deck = (x: number): number => { const t = clamp((x + 1.75) / 10.1, 0, 1); return 1.42 * Math.pow(Math.sin(Math.PI * t), 0.86); };
 
-export interface Made { pebbles: V3[][]; block: Footprint[]; steps: Way }
+export interface Made { pebbles: Mesh[][]; block: Footprint[]; steps: Way }
 export function props(ctx: SceneCtx, W: { yama: number; kawa: number; ki: number }): Made {
-  const g = ctx.geo(51), S = stage(ctx), pebbles: V3[][] = [], block: Footprint[] = [];
+  const g = ctx.geo(51), S = stage(ctx), pebbles: Mesh[][] = [], block: Footprint[] = [];
   // ── milestones 一 二 三, each with as many pebbles on its head
   for (const [i, p] of [AT.mile1, AT.mile2, AT.mile3].entries()) {
     const at: V3 = [p[0], ground(p[0], p[2]), p[2]], yaw = [0.18, -0.1, -0.22][i], m = place(milestone(g, { height: 1.12, width: 0.40, seed: 3 + i, word: W.yama }), at, yaw), f = m.faces.front;
     S.sign({ id: `mile.${i + 1}`, text: '一二三'[i], at: [f.at[0] + f.normal[0] * 0.006, f.at[1], f.at[2] + f.normal[2] * 0.006], size: Math.min(f.w, f.h) * 0.98, yaw, style: 'paint', color: GOLD, notice: 4 });
     block.push(...m.block);
-    const top = at[1] + 1.1, list: V3[] = [];
-    for (let k = 0; k <= i; k++) { const x = at[0] + (k - i / 2) * 0.13, z = at[2] + (k % 2) * 0.05; g.ico(0.062, 2, { color: ['#efe8d8', '#d8cfba', '#c9c2b0'][k], kind: 'stone', word: W.yama, line: 'normal' }).scale(1.1, 0.72, 1).move(x, top + 0.03, z); list.push([x, top + 0.05, z]); }
+    const top = at[1] + 1.13, list: Mesh[] = [];
+    for (let k = 0; k <= i; k++) {      // each pebble is a thing of its own: they hop
+      const q = ctx.geo(70 + i * 4 + k); q.ico(0.064, 2, { color: ['#efe8d8', '#d8cfba', '#c9c2b0'][k], kind: 'stone', word: W.yama, line: 'normal' }).scale(1.1, 0.72, 1);
+      const m = ctx.prop(q, { shadow: 'live' }); m.position.set(at[0] + (k - i / 2) * 0.13, top, at[2] + (k % 2) * 0.05); list.push(m);
+    }
     pebbles.push(list);
   }
   signpost(S, g, W.yama); block.push({ x: AT.signpost[0], z: AT.signpost[2], r: 0.35 });

@@ -114,7 +114,7 @@ export function cliff(n: Nature, word: number): void {
   const g = n.g, r = rng(41), id = g.newId(), X = (u: number) => lerp(-5.15, 27, Math.pow(u, 1.12)), low = WATER - 0.5;
   g.sheet(150, 15, (u, v) => { const x = X(u); return cliffAt(x, lerp(low, brow(x), v)); }, { kind: 'stone', color: '#7f8f92', word, id }).shade(0.5, 1)
     .tint((x, y) => { const t = y / Math.max(0.5, brow(x)); return t > 0.93 + 0.08 * noise2(x * 1.9, 6) ? PAL.moss[1] : t < 0.10 + 0.08 * noise2(x * 2.3, 3) ? PAL.moss[0] : undefined; });
-  g.sheet(80, 5, (u, v) => { const x = X(u), y = brow(x), p = cliffAt(x, y); return [x, y + 0.22 * Math.sin(v * Math.PI * 0.5) + 0.12 * noise2(x * 0.8, v * 4) * v, lerp(p[2], -21, v * v)]; }, { kind: 'ground', color: PAL.moss[1], word, id });
+  g.sheet(80, 5, (u, v) => { const x = X(u), y = brow(x), p = cliffAt(x, y); return [x, y + 0.22 * Math.sin(v * Math.PI * 0.5) + 0.12 * noise2(x * 0.8, v * 4) * v, lerp(p[2], lerp(-13.9, -21, smoothstep(-4, 1, x)), v * v)]; }, { kind: 'ground', color: PAL.moss[1], word, id });
   // brush: hemp-fibre strokes down the ribs
   for (let i = 0; i < 74; i++) {
     const x = X(r()), top = brow(x); if (top < 0.8 || [0, 1, 2].some((k) => Math.abs(x - fallX(k as 0, top * 0.6)) < 0.85)) continue;
@@ -153,7 +153,7 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   // the frame on the left: old pines, dark, leaning in
   n.pine([-20.2, G(-20.2, 0.6), 0.6], { seed: 7, h: 12.5, lean: 0.1, yaw: 3.0, word: W.ki });
   n.pine([-23, G(-23, -7), -7], { seed: 3, h: 9, word: W.ki, lean: 0.1 });
-  n.pine([-17.4, G(-17.4, -11.5), -11.5], { seed: 9, h: 6.4, word: W.ki, lean: -0.1 });
+  n.pine([-18.6, G(-18.6, -11.0), -11.0], { seed: 9, h: 3.7, word: W.ki, lean: -0.1 });
   await ctx.breathe();
   // on the brow of the cliff
   for (const [x, z, h] of [[-2.6, -13.4, 3.6], [-1.3, -14.6, 4.6], [7.6, -13.6, 3.4], [8.9, -14.8, 5.0], [10.2, -13.9, 3.9], [14.5, -15, 5.2], [16.2, -14, 4.2], [18.6, -15.4, 5.6]] as const) n.cedar([x, brow(x) - 0.1, z], { h, word: W.ki, far: true, seed: Math.round(x * 7 + 60) });
