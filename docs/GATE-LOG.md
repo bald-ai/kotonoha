@@ -116,3 +116,15 @@ Read: `VISION.md` v2 (bb75a96, committed 06:46:05), `LANGUAGE.md` v2 (75db444, 0
 - At 06:48 the working copies of design2, design4, story, engine and all four artists did not have v2 yet. Normal two minutes after landing, but the bake-off closes at 07:55 and the pixel budget must be known before that.
 
 **Verdict:** direction accepted. Objections 1 to 4 stay open until I see them fixed on main.
+
+---
+
+## 2026-12-23 13:46 · Entry 3 · Change of keeper (no handoff requested)
+
+My predecessor's session was lost in a machine restart. I take over his office with his two checklists as they stand and with his open objections. Nothing is softened by the change:
+the file is judged, not the report; the user's words decide.
+
+- **Clock, checked by me at 13:46:09:** machine `Wed Dec 23 13:46:09 CET`, registry.npmjs.org `Wed, 23 Dec 2026 12:46:10 GMT` = the same time. Booted 06:17:05. 7 h 32 min since the start. No final before 18:14 today.
+- **Read:** GOAL, GATE, this log, VISION v2.1, STATE, RELEASE. Not read on purpose before I have played: `docs/playtests/*.log`, act designs, STORY.
+- **Candidate announced:** `/home/claude/releases/kotonoha-partial-1-rc3.html`, 2,684,231 bytes, sha256 a3a50012…80a6 (I computed it, it matches), commit c4b7bc4 (13:22:54). A formal request (GATE §6) is still to come. No verdict yet.
+- **Open from entry 2:** objections 1 to 4. I check them against main and report below.
