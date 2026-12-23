@@ -46,7 +46,7 @@ const night: Record<string, Section> = {
   P0: { ch: 'B9 | B9 | G | G | Et | Et | Fs | F7 |', p: { box: 'mp D5 A5 B5 | -:3 | D5 A5 B5 | F#5:3 | D5 A5 B5 | G5:2 F#5 | -:3 | C#5:3 |', pad: '@pad', air: '@pad', koto: 'mp -:3 | -:1 F#4 B4 | -:3 | -:1 D5 B4 | -:3 | -:1 B4 G4 | E5:2 C#5 | A#4%:3 |', bass: '@b_long', rin: 'p B5:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 |' } },
   P1: { ch: 'B9 | G | A6 | D9 | G | A6 | Fs | Bm |', p: { box: 'mp -:3 | D5 A5 B5 | C#6:2 A5 | F#5:3 | D5 A5 B5 | C#6:2 E6 | D6 C#6 B5 | B5:3 |', mel: 'mp (F#4:2 B4) | D5%:3 | (E5:2 C#5) | A4%:3 | (B4:2 D5) | (E5:2 F#5) | (B4:2 C#5) | D5%:3 |', pad: '@pad', air: '@pad', koto: '@drop', bass: '@b_w', suzu: 'o..... / ......' } },
 };
-export const title: Theme = { bpm: 66, beats: 3, key: 'B minor / D major', scale: 'B C# D F# G', space: 'snow', gain: 0, chords, pats, parts, wind, sec: night, form: 'T0 T1 T2 T1 T3 TS', void: 'VP VQ' };
+export const title: Theme = { bpm: 66, beats: 3, key: 'B minor / D major', scale: 'B C# D F# G', space: 'snow', gain: -2, chords, pats, parts, wind, sec: night, form: 'T0 T1 T2 T1 T3 TS', void: 'VP VQ' };
 export const prologue: Theme = { steady: true, ...title, bpm: 60, form: 'P0 P1 P0 T2' };
 
 // ---- the letter ----

@@ -389,7 +389,7 @@ export class Evening {
   }
   /** The lost sign is back on the label, and the lid flies open. */
   private async fill(who: TinName, p: Piece): Promise<void> {
-    const { ctx, f, g } = this, t = f.tins[who], e = f.three[who];
+    const { ctx, f, g } = this, t = f.tins[who], e = f.three[who]; if (who === 'nagi') audio.learn('あめ'); else audio.learn('メリークリスマス', 'all'); // (sung by everybody in a moment)
     await this.show(async () => {
       const z = TIN[who].d / 2 + 0.03, x = who === 'nagi' ? 0.115 : -0.27, y = (who === 'nagi' ? 0.185 : 0.305) - 0.12, c = Math.cos(t.yaw), s = Math.sin(t.yaw);
       await f.pieces.put(p, { at: [t.at[0] + x * c + z * s, t.at[1] + y, t.at[2] - x * s + z * c], yaw: t.yaw, size: 0.62 }, 'busy'); await ctx.wait(0.25);
@@ -573,7 +573,7 @@ export class Evening {
   private dripping = false;
   private drop(): void { if (this.dripping) return; this.dripping = true; const { ctx, f } = this, stop = ctx.every(2.6, () => { if (this.part !== 4) { stop(); return; } if (!this.free) return; audio.sfx('plip', { gain: 0.35 }); void f.fall(ctx, 0.35); }); }
   private async drip(): Promise<void> {
-    const { ctx, f, g } = this, P = f.pieces, t = f.three;
+    const { ctx, f, g } = this, P = f.pieces, t = f.three; audio.learn('ことば', 'all');
     await this.show(async () => {
       void this.her.play('reach'); audio.sfx('glass', { gain: 0.5 }); void ctx.tween(0.5, (k) => { f.icicle.rotation.z = Math.sin(k * 20) * 0.10 * (1 - k); }, ease.linear); await ctx.wait(0.2); await f.fall(ctx, 0.32, true); audio.sfx('plip'); audio.sfx('plip', { delay: 0.12, pitch: 4 });
       P.write(P.get('ha'), 'ば'); void P.shiver([P.get('ha')], 0.4); await ctx.wait(0.5); void t.nagi.play('surprise'); g.mark('kotoba'); audio.tune('ことば', 'all'); g.confirm(['言葉'], 'stand', { at: [RACK.at[0], 1.9, RACK.at[2]] }); g.confirm(['葉'], 'cup', { quiet: true }); await this.say.nagi.say({ text: 'ことば！', romaji: 'kotoba!' }, { hold: 1.2 });

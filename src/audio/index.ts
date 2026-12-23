@@ -97,10 +97,16 @@ class Engine {
     const key = a.key, b = this.buffer(a.ch); if (a.t === 'piece') { const was = this.pieces.get(key); this.pieces.set(key, b); this.heap += b.length * b.numberOfChannels * 4 - (was ? was.length * was.numberOfChannels * 4 : 0); this.trim(key); } else { const s = this.shelfOf(a.key); s.a[a.take] = b; s.bytes += b.length * b.numberOfChannels * 4; this.bytes += b.length * b.numberOfChannels * 4; this.tidy(); }
     const l = this.late.get(key); if (l) { this.late.delete(key); l(); }
   }
-  /** Too much in memory: first goes what has been played and will hardly come again (the cue of one moment, a tune, a word of the letter), then the notes of signs, the one that was not used for longest first. */
+  /**
+   * Too much in memory, the one that was not used for longest goes first: what has been played and will hardly come again (the cue of one moment, a tune, a word of the
+   * letter) and what belongs to another act; then the notes of signs; and only then cues of another act that nobody has heard yet.
+   */
   private trim(key: string): void {
-    const once = (k: string): boolean => { const [a, b] = k.split('/'); return a !== 'beat' && !(a === 'cue' && (b === 'word' || BASIC.includes(b as Cue))); };
-    for (const pass of [0, 1]) for (const [k, x] of this.pieces) { if (this.heap < PIECES_MB * 1048576) return; if (k === key || (pass ? k.startsWith('cue/') : !once(k) || !this.played.has(k))) continue; this.pieces.delete(k); this.asked.delete(k); this.played.delete(k); this.heap -= x.length * x.numberOfChannels * 4; }
+    const goes = (k: string, pass: number): boolean => {
+      const [kind, name, act] = k.split('/'), own = kind === 'cue' && name !== 'word' && !BASIC.includes(name as Cue), away = kind !== 'read' && act !== this.act;
+      return pass === 0 ? (own || kind === 'tune' || kind === 'read' ? this.played.has(k) : away) : pass === 1 ? kind !== 'cue' : own && away;
+    };
+    for (const pass of [0, 1, 2]) for (const [k, x] of this.pieces) { if (this.heap < PIECES_MB * 1048576) return; if (k === key || !goes(k, pass)) continue; this.pieces.delete(k); this.asked.delete(k); this.played.delete(k); this.heap -= x.length * x.numberOfChannels * 4; }
   }
   private played = new Set<string>();
   private buffer(ch: Float32Array<ArrayBuffer>[]): AudioBuffer { const b = new AudioBuffer({ length: ch[0].length, numberOfChannels: ch.length, sampleRate: this.rate }); ch.forEach((c, i) => b.copyToChannel(c, i)); return b; }
@@ -140,7 +146,7 @@ class Engine {
     if (name === this.want.scene && this.deck) { if (o.layers !== undefined) this.layers(o.layers, o.of); if (o.mood !== undefined) this.mood(o.mood); return; }
     this.want.scene = name; this.want.layers = o.layers === undefined ? 99 : share(o.layers, o.of); if (o.mood !== undefined || !knows(name, this.want.mood)) { this.want.mood = o.mood ?? ''; this.want.near = ''; } this.step = 0; if (!this.on) return;
     if (this.ctx) { this.enter(this.space()); this.play(o.fade); this.level(); } else if (name) this.post!({ t: 'room', space: this.space() });
-    if (name) { const act = actOf(name); if (act !== this.act) { this.act = act; for (const k of this.pieces.keys()) if (!k.includes('/' + act)) { const x = this.pieces.get(k)!; this.heap -= x.length * x.numberOfChannels * 4; this.pieces.delete(k); this.asked.delete(k); } } this.soon(name, false); }
+    if (name) { this.act = actOf(name); this.soon(name, false); }
   }
   /** The place that comes next: its room, one take of every sound it uses (needs.ts) and its cues are made while the picture is still being built. */
   soon(name: SceneMusic | null | undefined, busy = true): void {
