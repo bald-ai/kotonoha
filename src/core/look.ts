@@ -45,7 +45,26 @@ uniform vec4 uRev[64]; uniform vec4 uRevX[32];
 vec2 revX(int ch) { vec4 r = uRevX[ch >> 1]; return (ch & 1) == 0 ? r.xy : r.zw; }
 `;
 
-export const WORLD_VERT = GLOBALS + WIND + REVEAL + /* glsl */ `
+/**
+ * SOFT — for two seconds one thing in the world can act: squash, sag, lean, hop, swell, twist, split, open like a lid (word gags, src/fx/soft.ts drives it).
+ * uSoft[0] foot xyz, radius (0 = nobody is acting) · [1] height, outer radius, outline block it is limited to (-1 = all), 1 = a character
+ * [2] stretch right, up, towards the viewer, twist · [3] shift xyz, belly · [4] lean right, lean to the viewer, split, lid · [5] right xz, wave, its phase
+ */
+export const SOFT = /* glsl */ `
+uniform vec4 uSoft[6];
+vec3 soft(vec3 p) {
+  vec4 a = uSoft[0], b = uSoft[1], s = uSoft[2], l = uSoft[4], w = uSoft[5]; vec3 d = p - a.xyz; float far = length(d.xz), h = d.y, u = clamp(h / b.x, 0., 1.6);
+  float k = (1. - smoothstep(a.w, b.y, far)) * (1. - smoothstep(1.7, 2.4, h / b.x)); if (k <= 0.) return p;
+  vec2 R = w.xy, N = vec2(-R.y, R.x); float r = dot(d.xz, R), n = dot(d.xz, N), belly = 1. + uSoft[3].w * exp(-9. * (u - .5) * (u - .5));
+  if (l.w != 0. && u > .6) { float g = l.w * smoothstep(.6, .64, u), y = h - .6 * b.x, z = n + a.w * .8; h = .6 * b.x + y * cos(g) + z * sin(g); n = z * cos(g) - y * sin(g) - a.w * .8; }
+  r += sign(r) * l.z * smoothstep(0., .03, abs(r));
+  r *= s.x * belly; n *= s.z * belly; h *= s.y;
+  float t = s.w * u, c = cos(t), i = sin(t); vec2 q = vec2(r * c - n * i, r * i + n * c);
+  q += l.xy * b.x * u * u * .5 + vec2(w.z * sin(u * 7. - w.w) * u, 0.); h -= dot(l.xy, l.xy) * b.x * u * u * .17;
+  return mix(p, a.xyz + uSoft[3].xyz + vec3(R.x * q.x + N.x * q.y, h, R.y * q.x + N.y * q.y), k);
+}`;
+
+export const WORLD_VERT = GLOBALS + WIND + REVEAL + SOFT + /* glsl */ `
 in vec3 position; in vec3 normal; in vec4 color; in vec4 aux; in vec2 uv;
 #ifdef INST
 in mat4 instanceMatrix; in vec4 iaux;   // iaux: word channel (255 = keep), phase, brightness (128 = 1), id shift
@@ -89,6 +108,13 @@ void main() {
   float weight = rank < .5 ? .52 : rank < 1.5 ? .72 : .95;
   if (rank > 2.5) { float near = 0.; for (int i = 0; i < 16; i++) { float w = uUsable[i].w; if (w > 0.) near = max(near, fract(w) * 1.02 * step(distance(wp, uUsable[i].xyz), floor(w) * .01)); } vRevX.w = near; weight = mix(.72, 1.75, near); }
 //#VERT
+#ifndef OWN_SOFT
+#ifdef PUPPET
+  if (uSoft[0].w > 0. && uSoft[1].w > .5) wp = soft(wp);
+#else
+  if (uSoft[0].w > 0. && uSoft[1].w < .5 && ax.z != 2. && ax.z != 8. && ax.z != 9. && ax.z != 14. && ax.z != 15. && ax.z != 19. && (uSoft[1].z < 0. || ax.z == 1. || floor(ax.w * .25) == uSoft[1].z)) wp = soft(wp);
+#endif
+#endif
   vCol = col; vN = n; vAux = vec4(ax.w, sw, ax.z, weight); vUv = uv;
   vWp = vec4(wp, dot(wp - uEye, uFwd));
   vec4 so = vec4(wp + n * .06, 1.);
