@@ -124,7 +124,7 @@ function fir(g: Geo, ink: Strokes): void {
 export interface Yard { /** where the fir lies, and what it is made of */ fir: { position: Vector3 }; firs: { tree: Mesh; ink: Mesh | null }; roof: V3; /** flames of the lamps along the way out */ lane: V3[]; /** and of the others in the yard, left to right */ lamps: V3[] }
 export async function yard(ctx: SceneCtx, L: Lights, shed: Shed): Promise<Yard> {
   const out: Partial<Yard> = {}, ink = new Strokes();
-  { const g = ctx.geo(3); g.paint({ kind: 'snow', word: C.ground, line: 'thin' }); g.terrain(62, 34, 92, 54, (x, z) => land(x + 1, z - 1), { tint: (x, z) => { const k = trod(x + 1, z - 1); return [lerp(0.975, 0.80, k), lerp(0.975, 0.85, k), lerp(0.96, 0.92, k)]; }, keep: (_x, z) => z - 1 > -14.5 }).move(1, 0, -1); ctx.add(g); }
+  { const g = ctx.geo(3); g.paint({ kind: 'snow', word: C.ground, line: 'thin' }); g.terrain(82, 34, 116, 52, (x, z) => land(x + 10, z - 1), { tint: (x, z) => { const k = trod(x + 10, z - 1); return [lerp(0.975, 0.80, k), lerp(0.975, 0.85, k), lerp(0.96, 0.92, k)]; }, keep: (_x, z) => z - 1 > -14.5 }).move(10, 0, -1); ctx.add(g); }
   await ctx.breathe();
   { const g = ctx.geo(5); g.paint({ word: C.yard });
     // a wall of field stones with snow on it closes the back; at two places it has fallen down
@@ -152,7 +152,7 @@ export async function yard(ctx: SceneCtx, L: Lights, shed: Shed): Promise<Yard> 
     const s = ctx.geo(45); for (const t of [0.16, 0.66]) place(sled(s, { length: 1.9, word: C.fir }), [x - 3.6 + t * FIR.L, land(x, z), z], 0.05); ctx.add(s); }
   await ctx.breathe();
   // firs that frame the picture, the town far below
-  { const n = new Nature(ctx, { season: 'winter', seed: 6, word: C.yard }); for (const [x, z, h, s] of [[-21.6, -5.6, 7.2, 1], [-23.4, -1.8, 5.6, 2], [20.6, -5.4, 6.6, 3], [23.4, -2.2, 5.2, 5], [18.9, -8.6, 5.0, 7]] as const) n.fir([x, land(x, z) - 0.15, z], { h, seed: s, snow: 0.9 }); n.done(); }
+  { const n = new Nature(ctx, { season: 'winter', seed: 6, word: C.yard }); for (const [x, z, h, s] of [[-21.6, -5.6, 7.2, 1], [-23.4, -1.8, 5.6, 2], [20.6, -5.4, 6.6, 3], [23.4, -2.2, 5.2, 5], [18.9, -8.6, 5.0, 7], [28.6, -3.6, 6.4, 9], [31.8, -1.4, 5.0, 4], [35.4, -4.6, 7.4, 6], [38.6, -0.4, 5.4, 2]] as const) n.fir([x, land(x, z) - 0.15, z], { h, seed: s, snow: 0.9 }); n.done(); }
   await ctx.breathe();
   { const g = ctx.geo(12); for (const [x, n, w, seed, tower] of [[-19.5, 14, 25, 11, true], [17.5, 7, 13, 4, false]] as const) farTown(g, { n, width: w, rows: 3, rise: 1.5, gap: 5, lit: 0, snow: true, word: C.town, seed, tower }).part.move(x, -11.4, -34); ctx.add(g, { shadow: false }); // open behind the machine: nothing but sky at its shoulders
     const r = rng(3); for (let i = 0; i < 30; i++) { const x = (i < 21 ? -31 + i * 1.15 : 12 + (i - 21) * 1.35) + r.range(-0.4, 0.4), k = r.int(0, 2); L.bulb([x, -9.9 + k * 1.5 + r.range(0, 1.0), -33.6 - k * 4.6], GL.town, { t: r(), size: 0.13, color: r.pick(['#ffcf7a', '#ffb455', '#ffd98c']), word: C.town, glow: 0.8 }); } }

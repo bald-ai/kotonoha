@@ -57,7 +57,7 @@ export class Letters {
     const { ctx, capacity } = this, mat: RawShaderMaterial = ctx.own(perStage(worldMaterial({ inst: true, head: '//WOOD', vert: 'vT = iTint; vF = normal.z;', frag: FRAG }), '//WOOD', 'in vec4 iTint; out vec4 vT; out float vF;', 'in vec4 vT; in float vF;'));
     void U;
     for (const c of SIGNS) {
-      const g = new Geo(300); g.paint({ word: 63, color: '#ffffff', kind: 'matte', line: 'bold' }); solid(g, c, { depth: 0.26, even: 'ガゴグド'.includes(c) ? 0.074 : c === 'ッ' ? 0.095 : 0.088 });
+      const g = new Geo(300); g.paint({ word: 63, color: '#ffffff', kind: 'matte', line: 'bold' }); solid(g, c, { depth: 0.26, even: 'ガゴグド'.includes(c) ? 0.080 : c === 'ッ' ? 0.110 : 0.100 });
       const mesh = ctx.instances(g, Array.from({ length: capacity }, () => ({ at: [0, -60, 0] as V3 })), { shadow: false, material: mat }); mesh.frustumCulled = false; mesh.boundingSphere = new Sphere(new Vector3(), 1e4); mesh.count = 0; mesh.visible = false;
       const tint = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4); mesh.geometry.setAttribute('iTint', tint); this.glyphs.set(c, { mesh, tint, n: 0, was: 0 }); await ctx.breathe();
     }

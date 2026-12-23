@@ -37,7 +37,7 @@ export const P = {
   /** The three drawers on the back wall: x, and how high. */
   drawers: { note: 11.35, coat: 13.45, heart: 15.55, y: 4.95, z: -7.55 },
   shiin: { x: [-5.1, 1.9, 8.8] as V3, y: 10.75, z: -5.6, size: 5.6 },
-  sled: [-4.4, 0, 3.6] as V3, fir: [13.6, 0, 6.2] as V3,
+  sled: [-3.2, 0, 4.5] as V3, fir: [13.6, 0, 6.2] as V3,
   exit: [25.5, 0, 5.4] as V3,
   /** Street lamps along the way out: x, z. */
   lane: [[19.4, 2.4], [23.0, 2.7], [26.6, 3.0]] as V2[],
@@ -50,7 +50,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   /** The tin dog, and two words side by side in the snow: they must be easy to read here, because here the rule is learned. */
   dog: { look: [-5.5, 1.75, 1.0], yaw: 4, pitch: 10, fov: 20, frame: [11.6, 6.55], tall: { frame: [7.6, 11.4] } },
   /** The whole machine, sockets and face. */
-  robot: { look: [rx + 0.85, 3.72, rz + 1.7], yaw: 3, pitch: 6.5, fov: 20, frame: [15, 8.45], tall: { frame: [8.4, 12.5], look: [rx + 0.4, 3.8, rz + 1.7] } },
+  robot: { look: [rx + 0.85, 3.42, rz + 1.7], yaw: 3, pitch: 6.5, fov: 20, frame: [16, 9], tall: { frame: [8.4, 12.5], look: [rx + 0.4, 3.8, rz + 1.7] } },
   board: { look: [rx, 2.35 * S, rz + 1.6 * S], yaw: 0, pitch: 6, fov: 20, frame: [7.6, 4.28], tall: { frame: [5.2, 7.8] } },
   arm: { look: [6.9, 2.7, -2.6], yaw: 4, pitch: 10, fov: 20, frame: [16.4, 9.25], tall: { frame: [10, 15] } },
   /** Its eye and the black shed in one picture. */
@@ -69,6 +69,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   job2: { look: [4.6, 4.4, -1.0], yaw: 3, pitch: 7, fov: 20, frame: [20.2, 11.4], tall: { frame: [12.4, 18.6] } },
   /** A pole with a flame on it, a small person, and somebody even smaller in front of her boots. */
   fox: { look: [rx - 1.4, 1.9, rz + 5.0], yaw: 16, pitch: 9, fov: 20, frame: [10.2, 5.75], tall: { frame: [6.6, 10] } },
+  /** A hand as big as she is, on her hat. */
+  pat: { look: [rx - 0.55, 1.95, rz + 5.7], yaw: 14, pitch: 8, fov: 20, frame: [8.4, 4.73], tall: { frame: [5.6, 8.4] } },
   /** Bent over her: the stone on its forehead. */
   brow: { look: [rx + 0.2, 3.7, rz + 2.7], yaw: 8, pitch: 6, fov: 20, frame: [14.8, 8.3], tall: { frame: [9, 13.5] } },
   seen: { look: [rx + 0.1, 4.75 * S, rz + 1.8], yaw: 8, pitch: 2, fov: 20, frame: [8.6, 4.84], tall: { frame: [6.8, 10.2] } },

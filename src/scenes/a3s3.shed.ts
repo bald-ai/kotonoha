@@ -52,7 +52,7 @@ export class Shed {
     g.box(W + 0.7, 0.36, 0.36, { ...T, line: 'bold' }).move(cx, H - 0.1, S.z1 - 0.05); for (const z of [S.z0 + 0.15, cz]) g.box(W, 0.24, 0.24, T).move(cx, H - 0.1, z); g.box(0.2, 0.2, D, T).move(S.x0 + 0.1, H - 0.1, cz);
     for (const s of [-1, 1]) { const x = s < 0 ? S.x0 : S.x1; g.beam([x - s * 0.05, H - 1.35, S.z1 - 0.05], [x - s * 1.25, H - 0.05, S.z1 - 0.05], 0.2, 0.2, T); }
     // half a front: boards up to the hip on the right, so that there is only one way in
-    boards(13.2, S.z1 - 0.1, S.x1 - 0.1, S.z1 - 0.1, 10, (i) => 1.15 + 0.12 * Math.sin(i * 1.9)); g.box(S.x1 - 13.1, 0.14, 0.12, T).move((S.x1 + 13.1) / 2, 0.86, S.z1 - 0.02); g.box(0.2, 1.5, 0.2, T).move(13.15, 0, S.z1 - 0.08);
+    boards(14.8, S.z1 - 0.1, S.x1 - 0.1, S.z1 - 0.1, 6, (i) => 1.15 + 0.12 * Math.sin(i * 1.9)); g.box(S.x1 - 14.7, 0.14, 0.12, T).move((S.x1 + 14.7) / 2, 0.86, S.z1 - 0.02); g.box(0.2, 1.5, 0.2, T).move(14.75, 0, S.z1 - 0.08);
     // the gable, a round hole in it, and a roof that is mostly snow
     const peak = H + 1.95; g.plate([[-W / 2 - 0.05, H + 0.2], [W / 2 + 0.05, H + 0.2], [0, peak + 0.05]], 0.08, { color: BOARD, holes: [circle(0.36, 14).map((p) => [p[0], H + 0.95 + p[1]] as V2)] }).move(cx, 0, S.z1 - 0.22);
     for (let i = 1; i < 14; i++) { const x = -W / 2 + (i * W) / 14, h = (1 - Math.abs(x) / (W / 2)) * (peak - H - 0.25); if (h > 0.12 && Math.abs(x) > 0.45) g.box(0.02, h, 0.03, { color: TIMBER2, line: 'thin' }).move(cx + x, H + 0.22, S.z1 - 0.165); }

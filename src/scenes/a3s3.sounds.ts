@@ -38,6 +38,7 @@ export class Sounds {
   private next = 0;
   /** Everything that is heard pushes the silence up: metres a second for this frame. */ push = 0;
   /** Where the ball of snow is while the hand rolls it. */ readonly ball = new Vector3(0, -50, 0); ballR = 0;
+  /** Where a shadow barks. */ muzzle: V3 = [12.55, 3.62, -2.25];
   /** Heard too long is too much: how loud what goes on is, 0..1. */ loud = 1;
   private clock: Record<Where, number> = { 手: 0, 目: 0, 口: 0, 心: 0 }; private rat = 0;
   constructor(readonly ctx: SceneCtx, readonly L: Letters, readonly m: Machine) {}
@@ -102,8 +103,8 @@ export class Sounds {
   beat(where: Socket, s: Four, n: number, gain = 1): void {
     const { at } = this.m, i = n % 2, c = s[i], left = n % 4 < 2 ? 1 : -1, o = where === '口' ? at.mouth : where === '目' ? at.eye : at.hand, own = { of: where } as const; this.push += 0.9;
     if (s === 'ワン') {
-      if (where === '口') { audio.sfx('bark', { pitch: -13, gain }); this.letter(c, s, 'toss', o, { vx: left * (1.0 + (n % 3) * 0.5), vy: 2.6, vz: 2.4, size: 0.78, life: 1.9, spin: left * -1.6, ...own }); this.ctx.cam.shake(0.03, 0.12); }
-      else if (where === '手') { audio.sfx('bark', { pitch: 3, gain: gain * 0.5 }); this.letter(c, s, 'rise', [this.m.at.hand.x - 2.6 + i * 0.5, 0.5, this.m.at.hand.z + 1.6], { vy: 0.9, size: 0.36, life: 1.1, ...own }); }
+      if (where === '口') { audio.sfx('bark', { pitch: -13, gain }); this.letter(c, s, 'toss', o, { vx: left * (1.0 + (n % 3) * 0.5), vy: 2.6, vz: 2.4, size: 0.84, life: 1.9, spin: left * -0.55, ...own }); this.ctx.cam.shake(0.03, 0.12); }
+      else if (where === '手') { audio.sfx('bark', { pitch: 3, gain: gain * 0.5 }); this.letter(c, s, 'rise', [this.muzzle[0] + 0.25 + i * 0.42, this.muzzle[1] - 0.1 + i * 0.12, this.muzzle[2]], { vy: 0.55, size: 0.50, life: 1.2, ...own }); }
       else { audio.sfx('bark', { pitch: 12, gain: gain * 0.35 }); this.letter(c, s, 'rise', [o.x + left * 0.7, o.y + 0.2, o.z + 0.3], { vy: 0.5, size: 0.38, life: 1.3, ...own }); }
     } else if (s === 'ゴロ') {
       if (n % 4 === 0) audio.sfx('roll', { gain: gain * (where === '目' ? 0.4 : 0.9), pitch: where === '目' ? 14 : where === '口' ? -3 : 0 });

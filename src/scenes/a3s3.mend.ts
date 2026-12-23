@@ -22,15 +22,16 @@ import { BRASS } from './a3s3.shed';
 const T = 60 / 76, UP = new Vector3(0, 1, 0), X1 = new Vector3(1, 0, 0), v = new Vector3(), w = new Vector3(), q = new Quaternion();
 const flat = (x: number, z: number): V2 => [x, z];
 /** Everything that takes its colour from the heart, and with which beat. */
-const RINGS: readonly (readonly number[])[] = [[C.robot, C.stencil], [C.plan, C.chika, C.taro], [C.wheel, C.barrel, C.ice], [C.yard, C.heap], [C.shed, C.lift], [C.town, C.fir]];
+const RINGS: readonly (readonly number[])[] = [[C.robot, C.stencil], [C.plan, C.chika, C.taro], [C.wheel, C.barrel, C.ice], [C.yard, C.heap], [C.shed, C.lift], [C.fir]];
 
 export class Mend {
   private pole!: Mesh; private readonly tip = new Vector3(); private readonly aimAt = new Vector3(); poleOn = 0; private poleLit = 0; private poleLight: Light; private readonly heartLight: Light; private readonly eyeLight: Light;
   private rings: { age: Float32Array; at: Vector3 } = { age: new Float32Array(6).fill(-1), at: new Vector3() }; private nextRing = 0; private beatIn = -1; private n = 0;
   ring!: Ring; private riding = false; private readonly fire = { nose: 0, tail: 0, tea: 0 }; private noseLight: Light; private tailLight: Light; private teaLight: Light; private steamT = 0;
+  /** Where the snow on his badge was when it was made: it goes where he goes. */ private readonly lump = new Vector3();
   /** The giant fir: 0 = on its sleds, 1 = over his shoulder. */ private firUp = 0; private readonly firAt = new Vector3(); private readonly dir = new Vector3(); private readonly qb = new Quaternion();
   constructor(readonly p: Parts, readonly play: Play, readonly yd: Yard) {
-    this.firAt.copy(yd.fir.position);
+    this.firAt.copy(yd.fir.position); this.lump.copy(p.m.at.badge);
     const { ctx } = p; this.poleLight = ctx.light([0, -50, 0], { r: 0.01, color: '#ffb455', word: C.litPole }); this.heartLight = ctx.light([0, -50, 0], { r: 2.6, color: '#ff5a48', word: C.litHeart }); this.eyeLight = ctx.light([0, -50, 0], { r: 2.2, color: '#ffd98c', word: C.litEye });
     this.noseLight = ctx.light([0, -50, 0], { r: 1.1, color: '#ffb455', word: C.litPole }); this.tailLight = ctx.light([0, -50, 0], { r: 0.9, color: '#ffb455', word: C.litPole }); this.teaLight = ctx.light([P.sled[0] + 0.1, 0.75, P.sled[2] + 0.1], { r: 1.0, color: '#ffb455', word: C.litTea }); this.noseLight.power = this.tailLight.power = this.teaLight.power = this.poleLight.power = this.heartLight.power = this.eyeLight.power = 0.0001;
   }
@@ -58,10 +59,10 @@ void main() { float r = vA * 8.5, d = length(vP), w = .16 + r * .035, e = d - r,
     const { ctx, g, so, m, k, F, chika, taro } = this.p, pl = this.play; pl.busy = true; pl.own = false;
     try {
       await ctx.cutscene(async () => {
-        void ctx.cam.play('heart', 1.2); const c = m.at.心, a = so.make('ドキ', false, c, 0.12), b = so.make('ドキ', false, [c.x + 1.6, c.y + 0.2, c.z + 1.2], 0.42); void k.play('jerk'); audio.sfx('heart', { pitch: -5 });
-        await ctx.tween(0.55, (t) => { a.pos.set(c.x - 1.05 * t, c.y + 0.95 * t, c.z + 0.6); a.size = 0.12 + 0.32 * t; b.pos.set(c.x + 1.6 - 0.55 * t, c.y + 0.2 + 0.75 * t, c.z + 1.2 - 0.6 * t); }, ease.back); a.shake = b.shake = 1; audio.sfx('buzz', { gain: 0.2, pitch: 9 }); await ctx.wait(0.75); a.shake = b.shake = 0;
-        await ctx.tween(0.12, (t) => { const u = 1.05 * (1 - t * t) + 0.02; a.pos.x = c.x - u; b.pos.x = c.x + u; a.hook = b.hook = 1 - t; }, ease.linear); so.free(b); a.two = true; a.pos.set(c.x, c.y + 0.95, c.z + 0.6); a.squash = 1; audio.sfx('tok', { pitch: -3 }); audio.sfx('fuse'); g.confirm('ドキ', 'heart', { quiet: true });
-        await ctx.wait(0.55); await ctx.tween(0.35, (t) => { a.pos.y = c.y + 0.95 * (1 - t); a.size = 0.44 * (1 - 0.8 * t); }); so.free(a);
+        void ctx.cam.play('heart', 1.2); const c = m.at.心, a = so.make('ドキ', false, c, 0.12), b = so.make('ドキ', false, [c.x + 1.8, c.y + 0.1, c.z + 1.3], 0.44); void k.play('jerk'); audio.sfx('heart', { pitch: -5 });
+        await ctx.tween(0.55, (t) => { a.pos.set(c.x - 1.42 * t, c.y + 0.98 * t, c.z + 0.7); a.size = 0.12 + 0.50 * t; b.size = 0.44 + 0.18 * t; b.pos.set(c.x + 1.8 - 0.38 * t, c.y + 0.1 + 0.88 * t, c.z + 1.3 - 0.6 * t); }, ease.back); a.shake = b.shake = 1; audio.sfx('buzz', { gain: 0.2, pitch: 9 }); await ctx.wait(0.75); a.shake = b.shake = 0;
+        await ctx.tween(0.12, (t) => { const u = 1.42 * (1 - t * t) + 0.02; a.pos.x = c.x - u; b.pos.x = c.x + u; a.hook = b.hook = 1 - t; }, ease.linear); so.free(b); a.two = true; a.pos.set(c.x, c.y + 0.98, c.z + 0.7); a.squash = 1; audio.sfx('tok', { pitch: -3 }); audio.sfx('fuse'); g.confirm('ドキ', 'heart', { quiet: true });
+        await ctx.wait(0.55); await ctx.tween(0.35, (t) => { a.pos.y = c.y + 0.98 * (1 - t); a.size = 0.62 * (1 - 0.8 * t); }); so.free(a);
         // one ring for every beat, and every ring leaves colour behind
         ctx.reveal.set(C.litHeart, 1); this.heartLight.power = 1; this.beatIn = -1; pl.sunk = 0;
         for (let i = 0; i < 6; i++) {
@@ -92,7 +93,7 @@ void main() { float r = vA * 8.5, d = length(vP), w = .16 + r * .035, e = d - r,
         k.pole = false; this.pole.visible = true; this.aimAt.set(home[0] + 1.6, 8.2, home[2] + 3.4); void ctx.tween(0.5, (t) => { this.poleOn = t; }); audio.sfx('pole'); void k.play('lamp'); await ctx.wait(1.55); await this.light(true); await ctx.wait(1.2); k.settle('poke');
         // it lights the teapot. The teapot whistles
         const go = async (x: number, z: number, face: V3): Promise<void> => { const a = Math.atan2(face[0] - x, face[2] - z); await k.walkTo([x, 0, z], { free: true, face: a }); this.aim(face); };
-        const tea: V3 = [P.sled[0] + 0.1, 0.62, P.sled[2]]; void ctx.cam.play('job', 2.4); this.aim([tea[0] + 1, 1.8, tea[2] - 1]); await go(P.sled[0] + 1.2, P.sled[2] - 4.7, tea); await this.touch(tea); this.fire.tea = 1; ctx.reveal.set(C.litTea, 1); audio.sfx('light'); await ctx.wait(0.5); audio.sfx('whistle', { gain: 0.8, pitch: 5 }); for (let i = 0; i < 4; i++) { fx.smoke([tea[0] + 0.35, 0.75, tea[2]], { size: 0.8, quiet: true }); await ctx.wait(0.28); } void her.play('peek');
+        const tea: V3 = [P.sled[0] + 0.1, 0.62, P.sled[2]]; void ctx.cam.play('job', 2.4); this.aim([tea[0] + 1, 1.8, tea[2] - 1]); await go(P.sled[0] + 0.6, P.sled[2] - 4.8, tea); await this.touch(tea); this.fire.tea = 1; ctx.reveal.set(C.litTea, 1); audio.sfx('light'); await ctx.wait(0.5); audio.sfx('whistle', { gain: 0.8, pitch: 5 }); for (let i = 0; i < 4; i++) { fx.smoke([tea[0] + 0.35, 0.75, tea[2]], { size: 0.8, quiet: true }); await ctx.wait(0.28); } void her.play('peek');
         // the nose of the snowman
         const nose: V3 = [P.ball[0] + 0.02, 1.68, P.ball[2] + 0.42]; void ctx.cam.play('job2', 2.6); this.aim([nose[0] - 1, 3, nose[2] - 1.4]); await go(P.ball[0] - 2.0, P.ball[2] - 3.9, nose); await this.touch(nose); this.fire.nose = 1; ctx.reveal.set(C.litPole, 1); audio.sfx('light', { pitch: 3 }); void pr.snow.play('surprise'); await ctx.wait(0.9); pr.snow.settle('peer'); await ctx.wait(0.4);
         // Taro's tail
@@ -100,7 +101,7 @@ void main() { float r = vA * 8.5, d = length(vP), w = .16 + r * .035, e = d - r,
         // and then it comes towards you
         void ctx.cam.play('fox', 2.6); const h: V3 = [her.pos.x, 1.0, her.pos.z]; void her.turnTo(k); this.aim([h[0] + 0.8, 2.2, h[2] - 1.6]); await go(h[0] + 2.0 * P.robotS, h[2] - 4.2 * P.robotS, [h[0], 1, h[2]]); this.aim([h[0] + 0.5, 0.9, h[2] - 1.1]); void g.fox.sit([h[0] + 0.32, 0, h[2] - 0.55], { pose: 'sit', look: k, speed: 3.4 }); audio.hush(0.25, 0.8); await ctx.wait(1.3); void g.fox.do('shiver'); her.lookAt(this.tipOf()); await ctx.wait(0.5); void g.tell('s33.fox'); await ctx.tween(1.6, (t) => { this.aimAt.set(h[0] + 0.5, 0.9, h[2] - 1.1 + 0.45 * t); }, ease.inOut); await ctx.wait(1.5);
         // it feels the air, finds a head, pats it
-        void this.light(false); audio.sfx('snuff', { gain: 0.5 }); void ctx.tween(0.6, (t) => { this.poleOn = 1 - t; }).then(() => { this.pole.visible = false; k.pole = true; }); audio.hush(1, 1.6); k.settle('stand'); void k.play('pat'); her.lookAt(k); await ctx.wait(2.45); for (let i = 0; i < 3; i++) { void her.play('nod'); audio.sfx('tok', { pitch: -10, gain: 0.5 - i * 0.12 }); await ctx.wait(0.55); } await ctx.wait(1.2); g.fox.follow();
+        void this.light(false); audio.sfx('snuff', { gain: 0.5 }); void ctx.tween(0.6, (t) => { this.poleOn = 1 - t; }).then(() => { this.pole.visible = false; k.pole = true; }); audio.hush(1, 1.6); k.settle('stand'); void k.play('pat'); void ctx.cam.play('pat', 2.4); her.lookAt(k); await ctx.wait(2.45); for (let i = 0; i < 3; i++) { void her.play('nod'); audio.sfx('tok', { pitch: -10, gain: 0.5 - i * 0.12 }); await ctx.wait(0.55); } await ctx.wait(1.2); g.fox.follow();
       }, { skip: true });
     } finally { off(); this.mended(); pl.busy = false; }
     // on its forehead a stone has lit up
@@ -143,10 +144,10 @@ void main() { float r = vA * 8.5, d = length(vP), w = .16 + r * .035, e = d - r,
   }
   /** Under the snow on its chest: 名, and three letters. Its door says them after her. */
   private async name(): Promise<void> {
-    const { ctx, g, k, m, F, chika, taro, L } = this.p, pl = this.play; pl.busy = true; void pl.her.play('reach'); await ctx.wait(0.4); F.start(FG.badge); audio.sfx('snowfall', { gain: 0.6 }); void ctx.cam.play('badge', 1.6); await ctx.wait(0.7); m.show(m.id.na, 1); for (const i of m.id.name) m.show(i, 1); audio.sfx('sparkle', { gain: 0.4 }); await ctx.wait(1.7);
+    const { ctx, g, k, m, F, chika, taro, L } = this.p, pl = this.play; pl.busy = true; void pl.her.play('reach'); await ctx.wait(0.4); F.start(FG.badge); audio.sfx('snowfall', { gain: 0.6 }); void ctx.cam.play('badge', 1.6); await ctx.wait(0.7); m.show(m.id.na, 1); for (const i of m.id.name) m.show(i, 1); audio.sfx('sparkle', { gain: 0.4 }); await ctx.wait(2.6);
     try {
       await ctx.cutscene(async () => {
-        void ctx.cam.play('face', 1.6); await ctx.wait(1.0); void k.play('spell'); for (const [i, c] of [...'カレル'].entries()) { await ctx.wait(i ? 0.72 : 0.2); audio.beat(c, 1); audio.sfx('say', { who: 'robot', pitch: -6 + i * 2 }); this.p.so.letter(c === 'カ' ? 'カ' : c === 'ル' ? 'ル' : 'レ', 'ピカ', 'rise', [m.at.mouth.x - 1.2 + i * 1.2, m.at.mouth.y + 0.1, m.at.mouth.z + 0.4], { vy: 0.35, size: 0.62, life: 3.0 - i * 0.6 }); }
+        void ctx.cam.play('face', 1.6); await ctx.wait(1.0); void k.play('spell'); for (const [i, c] of [...'カレル'].entries()) { await ctx.wait(i ? 0.72 : 0.2); audio.beat(c, 1); audio.sfx('say', { who: 'robot', pitch: -6 + i * 2 }); this.p.so.letter(c === 'カ' ? 'カ' : c === 'ル' ? 'ル' : 'レ', 'ピカ', 'rise', [m.at.mouth.x - 1.2 + i * 1.2, m.at.mouth.y + 0.1, m.at.mouth.z + 0.4], { vy: 0.22, size: 0.70, life: 3.8 - i * 0.72 }); }
         await ctx.wait(1.0); audio.hush(0.1, 0.2); await ctx.wait(0.9); audio.hush(1, 0.4); k.rattle = 0; void ctx.cam.play('stand', 1.4); k.settle('stand'); void k.play('happy'); audio.cue('solved'); void pl.karel.say('kr.name', { now: true, hold: 1.6 }); g.confirm('カレル', 'says', { quiet: true }); void ctx.name('カレル', [m.at.badge.x, m.at.badge.y, m.at.badge.z], { seconds: 3, reach: 45 }); pl.mark('name'); taro.play('jump').catch(() => { /* he is somewhere else */ }); chika.settle('cheer'); await ctx.wait(1.2); void g.tell('s33.plate'); this.shine(); await ctx.wait(1.6);
         // the lamps of the yard remember, too
         void ctx.cam.play('main', 3.4); await ctx.wait(1.2); this.reach([P.robot[0] + 2.2, 7.5, P.robot[2] + 3.4]); void k.play('lamp'); await this.light(true); ctx.reveal.set(C.litYard, 1); void L.fade(GL.yard, 1, 2.6, 'climb'); for (let i = 0; i < 6; i++) { audio.sfx('light', { pitch: i * 2, gain: 0.7 }); audio.beat('アイウエオカ'[i], 0.5); await ctx.wait(0.42); } ctx.reveal.set(C.litRoof, 1); void L.fade(GL.roof, 1, 1.4); audio.sfx('light', { pitch: -7 }); audio.cue('word'); void L.fade(GL.town, 1, 3.4, 'climb'); ctx.reveal.set(C.litTown, 1); await ctx.wait(3.2); chika.settle('stand');
@@ -176,7 +177,7 @@ void main() { float r = vA * 8.5, d = length(vP), w = .16 + r * .035, e = d - r,
       void this.light(false); void ctx.tween(0.35, (t) => { this.poleOn = 1 - t; }).then(() => { this.pole.visible = false; k.pole = true; }); k.settle('bend'); await ctx.wait(1.25); audio.sfx('creak', { pitch: -7 }); k.settle('stand'); audio.sfx('snowfall'); for (let i = 0; i < 4; i++) fx.puff([f.x - 2.4 + i * 1.7, 0.9, f.z + 0.4], { size: 1.3, n: 6, quiet: true }); void chika.play('surprise'); await ctx.tween(1.6, (t) => { this.firUp = t; }, ease.inOut); audio.sfx('thud', { gain: 0.6 }); ctx.cam.shake(0.05, 0.2); fx.puff([k.pos.x + 1.6, 6.6, k.pos.z], { size: 1.6, n: 7, quiet: true }); void chika.play('clap'); await ctx.wait(0.7); k.settle('ride'); this.reach([k.pos.x + 3, 7.0, k.pos.z + 3]); await this.light(true); void chika.walkTo([27.0, 6.6] as unknown as V2, { speed: 2.6 }); void taro.walkTo([27.2, 5.6] as unknown as V2, { speed: 3 });
       const names = ['カメラ', 'ピアノ', 'モカ'] as const; for (const [i, [x, z]] of P.lane.entries()) { const px = x - 3.1, pz = z + 1.9; this.aim([px + 2.4, 6.4, pz + 1.2]); await k.walkTo([px, land(px, pz), pz], { free: true }); this.aim([x, 4.75, z]); await ctx.wait(0.75); ctx.reveal.set([C.litLane1, C.litLane2, C.litLane3][i], 1); void L.fade([GL.lane1, GL.lane2, GL.lane3][i], 1, 0.6); audio.sfx('light', { pitch: i * 3 }); void pl.karel.say({ text: `${names[i]}…` }, { now: true, hold: 0.9 }); await ctx.wait(i === 2 ? 1.6 : 0.9); }
       this.aim([k.pos.x + 4, 7.2, k.pos.z + 2]); void k.walkTo([P.exit[0] + 8, 0, P.exit[2] + 1.4], { free: true }); await ctx.wait(1.5);
-    }); off(); pl.mark('out'); her.nav = ctx.nav; this.seat = null; her.settle('stand'); her.nose = 0; await g.next();
+    }); off(); pl.mark('out'); await g.next(); // (she stays where she sits until the brush has covered it)
   }
   private seat: 'hand' | 'shoulder' | null = null;
   private palm(out: Vector3): Vector3 { const { m, k } = this.p; void k; return out.copy(m.at.hand).add(w.set(0, 0.30, 0.1)); }
@@ -191,6 +192,7 @@ void main() { float r = vA * 8.5, d = length(vP), w = .16 + r * .035, e = d - r,
     if (this.poleOn > 0) { const h = m.at.hand; v.copy(this.aimAt).sub(h); const d = v.length() || 1; v.multiplyScalar(1 / d); q.setFromUnitVectors(UP, v); const out = Math.min(0, d - 3.35); this.pole.position.set(h.x + v.x * out, h.y + v.y * out, h.z + v.z * out); this.pole.quaternion.copy(q); this.pole.scale.setScalar(this.poleOn); this.tip.set(this.pole.position.x + v.x * 3.3, this.pole.position.y + v.y * 3.3, this.pole.position.z + v.z * 3.3); this.poleLight.move(this.tip.x, this.tip.y, this.tip.z); this.poleLight.power = Math.max(0.0001, this.poleLit * (2.6 + 0.25 * Math.sin(ctx.time * 9) * Math.sin(ctx.time * 5.3)) * 100); } else this.poleLight.power = 0.0001;
     if (this.fire.nose > 0) { this.noseLight.power = 0.9 + 0.1 * Math.sin(ctx.time * 7); this.noseLight.move(pr.snow.pos.x - 0.1, 1.68, pr.snow.pos.z + 0.62); } this.tailLight.power = this.fire.tail > 0 ? 1 : 0.0001; if (this.fire.tail > 0) this.tailLight.move(taro.pos.x - Math.sin(taro.yaw) * 0.3, 0.6, taro.pos.z - Math.cos(taro.yaw) * 0.3); this.teaLight.power = this.fire.tea > 0 ? 0.9 + 0.1 * Math.sin(ctx.time * 6) : 0.0001;
     if (this.fire.tea > 0 && dt > 0) { this.steamT -= dt; if (this.steamT < 0) { this.steamT = 1.7; fx.smoke([P.sled[0] + 0.45, 0.75, P.sled[2]], { size: 0.5, quiet: true }); } }
+    if (this.p.F.go[FG.badge] < 60) this.p.F.shift(FG.badge, m.at.badge.x - this.lump.x, m.at.badge.y - this.lump.y, m.at.badge.z - this.lump.z);
     if (this.firUp > 0) { const { tree, ink } = this.yd.firs, u = this.firUp; m.point('chest', [2.05, 6.2, -0.2], v); m.point('chest', [2.05, 6.5, -1.2], w); this.dir.copy(w).sub(v).normalize(); this.qb.setFromUnitVectors(X1, this.dir); tree.quaternion.identity().slerp(this.qb, u); tree.position.lerpVectors(this.firAt, v, u); tree.position.y += Math.sin(u * Math.PI) * 0.9; if (ink) { tree.updateMatrix(); ink.matrix.copy(tree.matrix); ink.matrixWorld.copy(tree.matrix); } }
     if (this.seat) { const h = this.play.her; if (this.seat === 'hand') this.palm(h.pos); else this.shoulder(h.pos); }
   }
