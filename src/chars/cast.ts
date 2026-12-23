@@ -1,5 +1,6 @@
 /** Everybody, by a short name: for the gallery, the pose tools and the tests. `w` = the reveal channel that gives them their colours. */
 import type { Actor } from '../core/actor';
+import { Beru } from './beru';
 import { Crow, Duck, Hen, Heron, Sparrow } from './birds';
 import { Cat } from './cat';
 import { Courier } from './courier';
@@ -37,6 +38,7 @@ export const CAST: Record<string, { make: (w: number) => Actor; h: number; tris:
   ka: { make: (word) => new Frog('か', { word }), h: 0.6, tris: 5200 },
   e: { make: (word) => new Frog('え', { word }), h: 0.75, tris: 5200 },
   ru: { make: (word) => new Frog('る', { word }), h: 1.0, tris: 5200 },
+  beru: { make: (word) => new Beru({ word }), h: 1.55, tris: 9000 },
   kachi: { make: (word) => new Kachi({ word }), h: 1.55, tris: 5200 },
   gama: { make: (word) => new Gama({ word }), h: 0.8, tris: 5200 },
 };

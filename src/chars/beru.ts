@@ -7,9 +7,9 @@
  */
 import { Geo, TAU, curve, type V3 } from '../kit/geo';
 import type { Rig } from '../core/puppet';
-import { P, Skin, face, mitten, sleeve, SUMI } from '../chars/clay';
-import { Folk, bump, hold, ramp, wave, type Build, type FJ, type FolkOptions } from '../chars/folk';
-import type { Clips } from '../chars/perform';
+import { P, Skin, face, mitten, sleeve, SUMI } from './clay';
+import { Folk, bump, hold, ramp, wave, type Build, type FJ, type FolkOptions } from './folk';
+import type { Clips } from './perform';
 import { CH_ALWAYS } from '../kit/geo';
 
 const BERU: Build = {

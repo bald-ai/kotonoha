@@ -9,7 +9,7 @@ import type { SceneCtx } from '../core/scene';
 import type { Clip } from '../chars/perform';
 import { Folk, bump, hold, ramp, wave } from '../chars/folk';
 import { SmallStone } from '../chars/stone';
-import { Beru } from './a4s3-beru';
+import { Beru } from '../chars/beru';
 import { Nagi } from '../chars/river';
 import { RING, SEATS, polar, type Who } from './a4s3-place';
 
