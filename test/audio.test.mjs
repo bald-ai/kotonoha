@@ -8,6 +8,7 @@ const { SCENES, CUES, SFX, LOOPS } = await load('src/audio/names.ts');
 const { SOUNDS, LOOP_SOUNDS } = await load('src/audio/sfx.ts');
 const { piece } = await load('src/audio/cues.ts');
 const { READ } = await load('src/audio/read.ts');
+const { Biquad } = await load('src/audio/dsp.ts');
 const { beatsOf, tuneLine } = await load('src/audio/kana.ts');
 const { LETTER } = await load('src/lang/letter.ts');
 
@@ -65,6 +66,10 @@ test('every effect, loop and cue exists and is sane', () => {
   for (const n of SFX) { const keys = ['step', 'land', 'say'].includes(n) ? Object.keys(SOUNDS).filter((k) => k.startsWith(n + ':')) : [n]; assert.ok(keys.length && keys.every((k) => SOUNDS[k]), `no recipe for ${n}`); for (const k of keys) { const s = SOUNDS[k].make(sr, 0); fine([s.l], k); } }
   for (const n of LOOPS) { assert.ok(LOOP_SOUNDS[n], n); fine(LOOP_SOUNDS[n](sr), `loop ${n}`); }
   const rack = new Rack(sr); for (const k of [...CUES.map((n) => `cue/${n}/river/1`), 'beat/か/river', 'beat/が/lantern', 'beat/っ/stone', 'tune/アナタへ/lantern/box', 'tune/キャロルへ/lantern/all', 'read/0/stone', 'read/dai/stone']) { const g = piece(k, sr, rack), whole = !k.startsWith('cue/') || /word|found|tegami/.test(k); let r, n = 0; do r = g.next(); while (!r.done && (whole || n++ < 2)); if (r.done && k !== 'beat/っ/stone') fine(r.value, k); }
+});
+
+test('a laptop, which plays nothing below 180 Hz, still has the heart, the gate and the drums', () => {
+  const sr = 8000; for (const k of ['heart', 'drum', 'gong', 'gate', 'say:gate', 'giantstep', 'thud', 'roll']) { const { l } = SOUNDS[k].make(sr, 0), a = new Biquad('hp', 180, 0.541, sr), b = new Biquad('hp', 180, 1.307, sr); let all = 0, high = 0; for (const x of l) { const y = b.tick(a.tick(x)); all += x * x; high += y * y; } assert.ok(high > all * 0.12, `${k}: only ${(10 * Math.log10(high / all)).toFixed(1)} dB are left`); }
 });
 
 test('one word of the letter, one note: the melody and the text agree', () => {

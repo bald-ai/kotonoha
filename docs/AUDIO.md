@@ -841,7 +841,7 @@ UL  D | Bm | Em | Em | D | Bm | Ea | A   (pace x0.95)
 
 **elders** · 4 beats at 70 · D major pentatonic over A · room: summit
 
-order E3 E2 E3 E1; white world ? VU VW VS VT VV; apart: ? EA EA2 EA3 EA4, nearer: ? EB EB2 EB3 EB4, together: E3 E2 E3 E1; from layer 1: ? EA EA2 EA3 EA4, 3: ? EB EB2 EB3 EB4, 6: E3 E2 E3 E1  
+order E3 E4 E2 E1 E3; white world ? VU VW VS VT VV; apart: ? EA EA2 EA3 EA4, nearer: ? EB EB2 EB3 EB4, together: E3 E4 E2 E1 E3; from layer 1: ? EA EA2 EA3 EA4, 3: ? EB EB2 EB3 EB4, 6: E3 E4 E2 E1 E3  
 1: pad (warm), stone (koto), water (shaku), lamp (box) · 2: sho (sho), stoneB · 4: waterD · 5: koto (finger), bass (bass) · 6: lampS, shami (shami) · 7: letter (rin), bow (bow)
 
 ```
@@ -856,6 +856,11 @@ E3  D | Bm | G | A | D | Bm | Ea | D   (pace x1.03)
     lamp      mf F#5 A5:.5 D6:.5 - B5:.5 A5:.5 | F#5:.5 E5:.5 F#5 -:2 | G5 B5:.5 E6:.5 - D6:.5 B5:.5 | A5:.5 G5:.5 A5 -:2 | F#6:.5 E6:.5 D6 E6:.5 D6:.5 B5 | D6:.5 B5:.5 A5 B5:.5 A5:.5 F#5 | E5 F#5:.5 G5:.5 G#5:.5 A5:.5 B5 | D6:2 -:2
     letter    mp D4:4 | A4:4 | B4:4 | F#4:4 | E4:4
     with stoneB, waterD, lampS, shami @bon, koto @walk p, pad @pad, sho @pad p, bow @pad p, bass @b_step
+E4  Em | D | G | Bm | Em | D | Ea | A   (pace x0.96)
+    stone     mf E4:1.5 E4:.5 G4 E4 | D4 A3:3 | · | -:3 B3 | · | · | D4 E4:.5 D4:.5 B3:2 | A3:4
+    water     mp · | · | (B4:2 D5 E5) | F#5%:3 - | · | · | (F#5:2 E5 D5) | E5%:3 -
+    lamp      mp · | -:3 A5':.5 F#5':.5 | · | · | G5 B5:.5 E6:.5 - D6:.5 B5:.5 | A5:.5 F#5:.5 A5 -:2 | B4 D5:.5 E5:.5 F#5:.5 A5:.5 B5 | A5:2 -:2
+    with stoneB, koto @walk p, pad @pad, sho @pad p, bow @pad p, bass @b_step, waterD
 E2  D | Bm | G | A | D | Bm | Ea | D
     water     mf (F#5:2 E5 F#5) | (A5:2 F#5:2) | (E5:2 D5 E5) | B4%:3 - | (D5:1.5 E5:.5 F#5 A5) | (B5:2 A5:2) | (F#5:2 E5 D5) | B4%:3 -
     stone     p · | · | · | -:2 A3' A3' | · | · | · | -:2 A3' E4'

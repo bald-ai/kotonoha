@@ -89,9 +89,17 @@ export class Studio {
   private peak(): number { let p = 1e-9; for (const c of [this.l, this.r]) for (let i = 0; i < this.n; i++) { const a = Math.abs(c[i]); if (a > p) p = a; } return p; }
   /** Normalise to a peak in dB. */
   done(peak: number, tidy = true): this { this.eq('hp', 26, 0.6); const p = this.peak(); return this.finish(db(peak) / p, p, tidy); }
+  /** Laptops and phones play nothing below about 180 Hz, and there a heart, a gong or the voice of a gate would be gone. A deep sound gets the overtones that every real drum has, until no more than 6 dB of it is lost on a small speaker. */
+  private overtones(): void {
+    const { sr } = this, all = this.stereo ? [this.l, this.r] : [this.l], up = (): Biquad[] => [new Biquad('hp', 180, 0.541, sr), new Biquad('hp', 180, 1.307, sr)]; let whole = 0, high = 0;
+    for (const c of all) { const [a, b] = up(); for (let i = 0; i < this.n; i++) { const y = b.tick(a.tick(c[i])); whole += c[i] * c[i]; high += y * y; } } if (high > whole * 0.25) return;
+    const made = all.map((c) => { const x = c.slice(0, this.n); new Biquad('lp', 160, 0.6, sr).run(x); let p = 1e-9; for (const v of x) p = Math.max(p, Math.abs(v)); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(2.4 * (x[i] / p + 0.3)) - 0.6169; for (const f of [...up(), new Biquad('lp', 700, 0.6, sr)]) f.run(x); return x; });
+    let e = 1e-12; for (const x of made) for (const v of x) e += v * v; const k = Math.sqrt((whole * 0.25 - high) / e); made.forEach((x, j) => { for (let i = 0; i < x.length; i++) all[j][i] += x[i] * k; });
+  }
   /** Normalise to a loudness: the loudest 0.4 s (K-weighted, as in broadcast) gets `lufs`, unless the peak would pass -4 dB. This is how all effects stay in proportion. */
   level(lufs: number, tidy = true): this {
     this.eq('hp', 30, 0.6); // nothing below hearing: it only eats headroom
+    this.overtones();
     const { sr } = this, p = this.peak(), w = Math.round(0.4 * sr), hop = Math.round(0.05 * sr), e = new Float64Array(Math.ceil(this.n / hop) + 9); let best = 1e-15;
     for (const c of this.stereo ? [this.l, this.r] : [this.l]) { const a = new Biquad('hs', 1500, 0.707, sr, 4), b = new Biquad('hp', 38, 0.5, sr); for (let i = 0; i < this.n; i++) { const y = b.tick(a.tick(c[i])); e[Math.floor(i / hop)] += y * y; } }
     for (let i = 0; i + 8 <= e.length; i++) { let s = 0; for (let k = 0; k < 8; k++) s += e[i + k]; if (s / w > best) best = s / w; }

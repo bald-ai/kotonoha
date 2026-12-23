@@ -186,7 +186,8 @@ class Engine {
   cue(name: Cue): void {
     const now = this.ctx?.currentTime ?? 0; if (name === this.told.name && now - this.told.at < (name === 'word' ? 0.4 : 1.5)) return; this.told = { name, at: now }; // three finds in the same moment are one find
     const step = name === 'word' ? Math.min(7, this.step++) : 0; if (name === 'solved') this.step = 0;
-    this.perform(`cue/${name}/${this.here()}/${step}`, { room: 0.34, patience: 2.5, music: true, solo: name !== 'word' && name !== 'found' && name !== 'fox', then: (b, at) => { const [lv, sec] = DUCK[name], p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(lv, at, 0.06); p.setTargetAtTime(1, at + Math.min(sec, b.duration), 0.6); } });
+    const alone = (!this.want.scene || (this.want.scene === 'robot' && !this.want.layers)) && ['found', 'word', 'secret', 'fox'].includes(name); // a small reward in a place without music is not a fanfare
+    this.perform(`cue/${name}/${this.here()}/${step}`, { gain: alone ? 0.6 : 1, room: 0.34, patience: 2.5, music: true, solo: name !== 'word' && name !== 'found' && name !== 'fox', then: (b, at) => { const [lv, sec] = DUCK[name], p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(lv, at, 0.06); p.setTargetAtTime(1, at + Math.min(sec, b.duration), 0.6); } });
   }
   beat(kana: string, gain = 1, pan = 0, delay = 0): void { if (kana) this.perform(`beat/${flat(kana)}/${this.here()}`, { gain, pan, delay, room: 0.3, patience: 0.25 + delay, music: false }); }
   tune(text: string, how: 'box' | 'all' = 'box'): void { this.perform(`tune/${text}/${this.here()}/${how}`, { room: 0.36, patience: 3, music: true, solo: true, then: (b, at) => { const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(how === 'all' ? 0 : 0.2, at, 0.1); p.setTargetAtTime(1, at + b.duration - 1.5, 0.8); } }); }

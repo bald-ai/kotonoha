@@ -10,7 +10,7 @@ export const HITS: Record<string, [sec: number, takes: number, make: Hit]> = {
   taiko: [1.5, 3, (s) => { const f = 66 * s.rng.r(0.985, 1.015); return s.modes(0, f, SKIN, 0.9, 0, 5, 0.3, 0.03).noise(0, 0.05, 'lp', 700, 0.8, 0.5, [0.001, 0.03]).modes(0, 172, [[1, 0, 0.16], [1.9, -5, 0.09]], 0.16, 0, 2).done(-6); }],
   taikoSoft: [1.2, 3, (s) => { const f = 71 * s.rng.r(0.985, 1.015); return s.modes(0, f, SKIN.map(([a, b, c]) => [a, b * 1.35, c * 0.8]), 0.8, 0, 9, 0.18, 0.03).noise(0, 0.04, 'lp', 380, 0.8, 0.3, [0.002, 0.03]).done(-9); }],
   // a heart under a coat: two soft thumps in one, felt more than heard
-  heart: [0.7, 2, (s) => { for (const [t, f, g] of [[0, 58, 1]]) s.tone(t, 0.4, (u) => f * (1 + 0.5 * Math.exp(-u / 0.018)), 0.9 * g, [0.004, 0.24], 0, [-9, -20]).noise(t, 0.06, 'lp', 220, 0.8, 0.35 * g, [0.004, 0.045]); return s.done(-8); }],
+  heart: [0.7, 2, (s) => { for (const [t, f, g] of [[0, 66, 1]]) s.tone(t, 0.4, (u) => f * (1 + 0.5 * Math.exp(-u / 0.018)), 0.8 * g, [0.004, 0.2], 0, [-5, -9, -15, -21]).noise(t, 0.06, 'lp', 420, 0.8, 0.35 * g, [0.004, 0.045]); return s.done(-10); }],
   rim: [0.25, 3, (s) => s.modes(0, 905 * s.rng.r(0.97, 1.03), [[1, 0, 0.07], [1.71, -3, 0.05], [2.63, -8, 0.03]], 0.7).modes(0, 210, [[1, 0, 0.09]], 0.3, 0, 1).noise(0, 0.01, 'hp', 2500, 0.7, 0.3, [0.0004, 0.006]).done(-9)],
   shime: [0.35, 4, (s) => { const f = 372 * s.rng.r(0.985, 1.015); return s.modes(0, f, SKIN.map(([a, b, c]) => [a, b * 0.7, c * 0.17 + 0.02]), 0.7, 0, 0.35, 0.05, 0.02).noise(0, 0.03, 'bp', 2900, 0.8, 0.5, [0.0005, 0.018]).done(-9); }],
   // small hourglass drum: the player squeezes the ropes after the stroke, so it says "pon" with a question mark
