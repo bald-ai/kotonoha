@@ -25,13 +25,14 @@ function round(m: Mesh): void {
   }
 }
 /** Returns grow(0..1). */
-export function fir(ctx: SceneCtx): (k: number) => void {
+export async function fir(ctx: SceneCtx): Promise<(k: number) => void> {
   const n = new Nature(ctx, { word: C.fir, season: 'winter' }), g = n.g, r = rng(41);
-  n.stand(P.fir, { word: C.fir, seed: 9 }, () => {
-    g.tube(curve([[0, 0.0, 0], [0.05, 2, 0], [0.02, 6, 0], [0, H - 0.4, 0]], 10), (t) => lerp(0.32, 0.05, t), { sides: 8, color: '#5a3a2c', kind: 'wood' });
-    // twelve skirts, and half steps between the upper ones: they are short up there and would show the trunk
-    const tiers = 12, ks: number[] = []; for (let i = 0; i < tiers; i++) { ks.push(i / (tiers - 1)); if (i > 6 && i < tiers - 1) ks.push((i + 0.5) / (tiers - 1)); }
-    for (let i = 0; i < ks.length; i++) {
+  // twelve skirts, and half steps between the upper ones: they are short up there and would show the trunk
+  const tiers = 12, ks: number[] = []; for (let i = 0; i < tiers; i++) { ks.push(i / (tiers - 1)); if (i > 6 && i < tiers - 1) ks.push((i + 0.5) / (tiers - 1)); }
+  // in three pieces, each short enough not to be felt while the place is being built
+  for (const [from, to] of [[0, 4], [4, 8], [8, ks.length]] as const) { n.stand(P.fir, { word: C.fir, seed: 9 }, () => {
+    if (!from) g.tube(curve([[0, 0.0, 0], [0.05, 2, 0], [0.02, 6, 0], [0, H - 0.4, 0]], 10), (t) => lerp(0.32, 0.05, t), { sides: 8, color: '#5a3a2c', kind: 'wood' });
+    for (let i = from; i < to; i++) {
       const k = ks[i], y = lerp(Y0 + 0.55, H - 0.95, 1 - Math.pow(1 - k, 1.12)), len = skirt(y - 0.35), m = Math.max(5, Math.round(lerp(14, 6, k))), id = g.newId();
       for (let j = 0; j < m; j++) {
         const a = ((j + (i % 2) * 0.5 + r.range(-0.16, 0.16)) / m) * TAU, front = Math.cos(a) > -0.3; if (!front && j % 2) continue; const l = len * r.range(0.9, 1.1), w = (TAU * len) / m * r.range(1.15, 1.4) + 0.12, droop = lerp(0.62, 0.30, k) * l, lift = r.range(0, 0.1);
@@ -44,8 +45,8 @@ export function fir(ctx: SceneCtx): (k: number) => void {
         if (j % 2 === 0) n.ink.line([at(0.5, 0.25, 0.05), at(0.5 + r.bell() * 0.06, 0.6, 0.05), at(0.5 + r.bell() * 0.1, 0.96, 0.05)], 0.05, { dark: 0.6, dry: 0.7, taper0: 0.15, taper1: 0.6, word: C.fir });
       }
     }
-    g.cone(0.13, 0.9, { sides: 7, color: '#2a6a56', kind: 'foliage' }).move(0, H - 0.95, 0);
-  });
+    if (to === ks.length) g.cone(0.13, 0.9, { sides: 7, color: '#2a6a56', kind: 'foliage' }).move(0, H - 0.95, 0);
+  }); await ctx.breathe(); }
   const p = n.done({ grow: [P.fir[0], P.fir[1] - 0.4, P.fir[2]] }); round(p.solid!); p.grow(0); return p.grow;
 }
 

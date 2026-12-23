@@ -14,7 +14,7 @@ import { fx } from '../fx';
 import type { Lamp } from '../game/lamps';
 import type { WrittenSign } from '../game/signs';
 import { fireflies } from '../kit/nature';
-import { circle, curve, Geo, lerp, TAU, type V2, type V3 } from '../kit/geo';
+import { curve, Geo, lerp, TAU, type V2, type V3 } from '../kit/geo';
 import type { Town } from './a3s2.crew';
 import { fir, Lumps } from './a3s2.fir';
 import { Thing } from './a3s2.goods';
@@ -36,8 +36,8 @@ export class Urgent extends LanternOne {
 }
 
 export class Gate {
-  sign!: Sign; hut!: Sign; plate!: Sign; kame!: Turtle; private grow!: (k: number) => void; private lumps!: Lumps; private tree!: WrittenSign; private pass!: NavPiece; private cork!: NavPiece; private sleeper!: LanternOne; private wall!: NavPiece;
-  private calling = 4; private slow = 0; private where = 0; private sway = 0; private readonly v = new Vector3(); private going = false; private heart = 0;
+  sign!: Sign; hut!: Sign; plate!: Sign; kame!: Turtle; private grow!: (k: number) => void; private lumps!: Lumps; private tree!: WrittenSign; private pass!: NavPiece; private cork!: NavPiece; private sleeper!: LanternOne;
+  private calling = 4; private slow = 0; private sway = 0; private readonly v = new Vector3(); private going = false;
   constructor(readonly t: Town, readonly s: Signs, readonly st: Street, readonly rest: Rest) {}
   private get man(): Urgent { return this.t.cast.keeper as Urgent; }
   private get ready(): boolean { return this.t.is('upper'); }
@@ -52,7 +52,7 @@ export class Gate {
     this.tree = g.sign({ id: 'plate', text: '木', at: [x + 0.24, y, z + 0.065], size: 0.80, style: 'paint', color: '#f0c65c', notice: 7, touch: false });
     const lamp = t.letters.add('イ', { at: [x - 0.42, y - 0.02, z + 0.11], size: 0.66, word: C.rest, color: '#ffd27a', lit: 0, tag: 'イ' }), nail = Object.assign(new Thing(), { width: 0 }); this.plate = { word: 'イ', size: 0.66 / 0.95, lead: 0, lamps: [lamp as Lamp | null], spots: [new Vector3()], board: nail, where: 'fixed', home: { at: [x - 0.42, y - 0.02, z + 0.035] }, on: false }; s.list.push(this.plate); s.lay(this.plate, this.plate.home);
     // ── who is there
-    this.kame = ctx.actor(new Turtle(C.camera), [0, -40, 0]); this.kame.visible = false; this.sleeper = t.cast.sleeper; this.man.place(P.keeper, -0.35); this.man.urge = 1; await ctx.breathe(); this.grow = fir(ctx); await ctx.breathe(); this.lumps = new Lumps(ctx); this.lumps.landed = (a, b, c, n) => { if (n % 2 === 0) fx.puff([a, b + 0.1, c], { quiet: true, size: 0.9 }); if (n % 3 === 0) audio.sfx('chime', { gain: 0.35, pitch: 12 - (n % 12), pan: t.pan(a) }); audio.sfx('pof', { gain: 0.3, pan: t.pan(a), pitch: -(n % 5) }); };
+    this.kame = ctx.actor(new Turtle(C.camera), [0, -40, 0]); this.kame.visible = false; this.sleeper = t.cast.sleeper; this.man.place(P.keeper, -0.35); this.man.urge = 1; await ctx.breathe(); this.grow = await fir(ctx); await ctx.breathe(); this.lumps = new Lumps(ctx); this.lumps.landed = (a, b, c, n) => { if (n % 2 === 0) fx.puff([a, b + 0.1, c], { quiet: true, size: 0.9 }); if (n % 3 === 0) audio.sfx('chime', { gain: 0.35, pitch: 12 - (n % 12), pan: t.pan(a) }); audio.sfx('pof', { gain: 0.3, pan: t.pan(a), pitch: -(n % 5) }); };
     // the large one: knee high, 大 on it, empty
     const c = ctx.geo(102), [cx, cy, cz] = P.cup; c.paint({ word: C.hut }); c.group(() => { c.lathe([[0.2, 0], [0.42, 0.02], [0.46, 0.045], [0.24, 0.05]], { sides: 18, color: '#f4eee2' }); c.lathe([[0.17, 0.05], [0.26, 0.12], [0.31, 0.36], [0.315, 0.62], [0.292, 0.62], [0.28, 0.36], [0, 0.16]], { sides: 18, color: '#f7f2e8', line: 'bold' }); c.lathe([[0.312, 0.46], [0.318, 0.46], [0.318, 0.52], [0.313, 0.52]], { sides: 18, color: '#33538a' }); c.tube(curve([[0.30, 0.52, 0], [0.47, 0.49, 0], [0.47, 0.27, 0], [0.285, 0.23, 0]], 9), 0.036, { sides: 7, color: '#f7f2e8' }); }).move(cx, cy, cz); ctx.add(c); g.sign({ id: 'cup', text: '大', at: [cx, cy + 0.30, cz + 0.318], size: 0.30, style: 'ink', color: '#3a2620', notice: 4 });
     // the heart in the door, and light behind it
@@ -73,7 +73,7 @@ export class Gate {
     ctx.interact({ id: 'post', at: [P.post[0], P.post[1] + 0.9, P.post[2]], r: 0.5, stand: [P.post[0] - 0.05, P.post[2] - 1.15], quiet: true, when: () => !t.busy, use: () => this.bow() });
     s.watch.set(this.sign, () => this.slide()); s.watch.set(this.hut, () => this.toilet()); s.watch.set(this.plate, () => { this.tree.opacity(1); });
     // ── floors: the way through opens with the gate; a tree stands where a shop was
-    const nav = ctx.nav; this.pass = nav.area([[P.gate[0] - 0.8, P.gate[2] - 3.2], [P.gate[0] + 0.8, P.gate[2] - 3.2], [P.gate[0] + 0.8, P.gate[2] + 0.3], [P.gate[0] - 0.8, P.gate[2] + 0.3]], UP, { on: false }) as NavPiece; this.cork = nav.block({ x: P.keeper[0], z: P.keeper[2], r: 0.34 }); nav.block({ x: P.cup[0], z: P.cup[2], r: 0.45 }); void this.wall; void circle;
+    const nav = ctx.nav; this.pass = nav.area([[P.gate[0] - 0.8, P.gate[2] - 3.2], [P.gate[0] + 0.8, P.gate[2] - 3.2], [P.gate[0] + 0.8, P.gate[2] + 0.3], [P.gate[0] - 0.8, P.gate[2] + 0.3]], UP, { on: false }) as NavPiece; this.cork = nav.block({ x: P.keeper[0], z: P.keeper[2], r: 0.34 }); nav.block({ x: P.cup[0], z: P.cup[2], r: 0.45 });
     ctx.zone([[P.gate[0] - 0.85, P.gate[2] - 3.3], [P.gate[0] + 0.85, P.gate[2] - 3.3], [P.gate[0] + 0.85, P.gate[2] - 0.9], [P.gate[0] - 0.85, P.gate[2] - 0.9]], { enter: () => { if (t.is('out')) void this.leave(); } });
     if (s.list.some((x) => x.lamps.some((l) => l?.char === 'タ'))) this.flies = fireflies(ctx, { at: [-4, 2.4, 2.6], size: [32, 3.4, 5.4], count: 230, word: C.flies, radius: 0.46, color: '#dcff7a' });
     // ── what helps
@@ -111,7 +111,7 @@ export class Gate {
     const { t } = this, { ctx } = t, m = this.man; t.busy = true; try {
       await ctx.cutscene(async () => {
         void ctx.cam.play('relief', 1.3); m.stop(); m.lookAt(null); void t.spell(this.hut.lamps, { step: 0.34, gain: 1 }); audio.sfx('bolt'); await ctx.wait(0.3); void m.play('surprise'); this.cork.on = false; m.nav = null; await ctx.wait(0.25); audio.sfx('whoosh', { gain: 0.6 }); fx.puff([m.pos.x, UP + 0.2, m.pos.z], { quiet: true }); await m.walkTo(DOOR, { speed: 8.5 }); m.visible = false; m.urge = 0; audio.sfx('gate', { pitch: 7, gain: 0.7 }); ctx.cam.shake(0.05, 0.2); void t.give('トイレ', onHut(0, 1.4, 0.6), { seconds: 1.8, reach: 7 }); audio.cue('word');
-        t.L.on[G.heart] = 0.25; await ctx.wait(0.9); audio.hush(0.2, 0.5); audio.loop('river', 0.5); t.lamp(C.litHut, true, onHut(0, 1.4, 1)); await ctx.tween(2.6, (k) => { t.L.on[G.heart] = 0.25 + 1.0 * k; }); audio.loop('river', 0); this.heart = 1; void this.sigh(); await ctx.wait(1.6); audio.hush(1, 0.8); t.g.confirm('トイレ', 'hut', { quiet: true });
+        t.L.on[G.heart] = 0.25; await ctx.wait(0.9); audio.hush(0.2, 0.5); audio.loop('river', 0.5); t.lamp(C.litHut, true, onHut(0, 1.4, 1)); await ctx.tween(2.6, (k) => { t.L.on[G.heart] = 0.25 + 1.0 * k; }); audio.loop('river', 0); void this.sigh(); await ctx.wait(1.6); audio.hush(1, 0.8); t.g.confirm('トイレ', 'hut', { quiet: true });
         audio.sfx('bolt', { pitch: 3 }); m.place(DOOR, HUT_YAW); m.visible = true; m.flame = 1.25; await ctx.wait(0.3); void m.play('bow'); await ctx.wait(1.6);
       }, { skip: true });
     } finally { audio.loop('river', 0); t.mark('relief'); this.eased(); t.busy = false; } if (this.la) await this.open(); else void ctx.cam.play('gate', 1.6);
@@ -197,7 +197,7 @@ export class Gate {
       }, { skip: true });
     } finally { this.out(i); t.g.fox.follow(); t.busy = false; } void ctx.cam.play(y > 1 ? 'upper' : 'lower', 1.8);
   }
-  private out(i: number): void { const { t } = this, k = this.kame, d = onShop(i, SHOPS[i].door, 0, 0.55); k.stop(); k.nav = null; k.place([d[0] - 0.12, SHOPS[i].at[1], d[2] + 1.6], -0.35); k.visible = true; this.empty(i); k.settle('sit'); this.where = i; this.slow = 6; t.mark('kame.at', i); }
+  private out(i: number): void { const { t } = this, k = this.kame, d = onShop(i, SHOPS[i].door, 0, 0.55); k.stop(); k.nav = null; k.place([d[0] - 0.12, SHOPS[i].at[1], d[2] + 1.6], -0.35); k.visible = true; this.empty(i); k.settle('sit'); this.slow = 6; t.mark('kame.at', i); }
   /** The photographer has not seen it leave. Now he looks for it everywhere. */
   private empty(i: number): void { const { s, t } = this; if (s.strolled) return; s.strolled = true; const x = s.at(i); if (x && s.text(x) === 'カメ') { t.windows.thing(i, ''); s.obey(i, true); } }
   /** It is still good for one picture. */
@@ -209,17 +209,16 @@ export class Gate {
 
   private puff = 1; private stack = 0;
   update(dt: number): void {
-    const { t } = this, m = this.man; this.lumps.update(dt); this.puff -= dt; if (this.puff < 0) { this.puff = 0.85; const [i, x, y] = STACKS[(this.stack = (this.stack + 1) % STACKS.length)], p = SHOPS[i].at; if (this.s.shops[i].open && Math.abs(p[0] - t.her.pos.x) < 14) fx.smoke([p[0] + x + 0.05, p[1] + y, p[2] - 1.35], { size: 0.62, n: 2, quiet: true, color: '#b9c3d8' }); } if (this.plate.lamps[0] && !t.busy && (t.her.pos.x > 1 || this.jolt)) { this.sway += dt; const l = this.plate.lamps[0], a = 0.055 + 0.05 * Math.sin(this.sway * 1.9) * (0.6 + 0.4 * Math.sin(this.sway * 0.53)); l.roll = a + this.jolt; l.touch(); this.wind -= dt; if (this.wind < 0) { this.wind = 5.2 + 2 * Math.sin(this.sway); if (Math.abs(t.her.pos.x - P.plate[0]) < 6 && t.her.pos.y > 1) { audio.sfx('creak', { gain: 0.09, pitch: 9, pan: t.pan(l.pos.x) }); if (!t.is('fir') && this.sway % 3 < 1.2) audio.sfx('snore', { gain: 0.07, pitch: -3, delay: 1.1, pan: t.pan(P.rest[0]) }); } } }
+    const { t } = this; this.lumps.update(dt); this.puff -= dt; if (this.puff < 0) { this.puff = 0.85; const [i, x, y] = STACKS[(this.stack = (this.stack + 1) % STACKS.length)], p = SHOPS[i].at; if (this.s.shops[i].open && Math.abs(p[0] - t.her.pos.x) < 14) fx.smoke([p[0] + x + 0.05, p[1] + y, p[2] - 1.35], { size: 0.62, n: 2, quiet: true, color: '#b9c3d8' }); } if (this.plate.lamps[0] && !t.busy && (t.her.pos.x > 1 || this.jolt)) { this.sway += dt; const l = this.plate.lamps[0], a = 0.055 + 0.05 * Math.sin(this.sway * 1.9) * (0.6 + 0.4 * Math.sin(this.sway * 0.53)); l.roll = a + this.jolt; l.touch(); this.wind -= dt; if (this.wind < 0) { this.wind = 5.2 + 2 * Math.sin(this.sway); if (Math.abs(t.her.pos.x - P.plate[0]) < 6 && t.her.pos.y > 1) { audio.sfx('creak', { gain: 0.09, pitch: 9, pan: t.pan(l.pos.x) }); if (!t.is('fir') && this.sway % 3 < 1.2) audio.sfx('snore', { gain: 0.07, pitch: -3, delay: 1.1, pan: t.pan(P.rest[0]) }); } } }
     if (this.ready && !t.is('relief') && !t.busy && !t.ctx.app.input.locked) { this.calling -= dt; if (this.calling < 0 && t.her.pos.x > 7.5 && t.her.pos.y > 1.5) { this.calling = 8.5; if (!this.read) { this.read = true; t.g.saw(this.s.text(this.hut), 'hut.sign'); t.g.saw(this.s.text(this.sign), 'gate.sign'); } void t.say('keeper', 'l.toilet', { act: this.calling > 0 ? 'panic' : undefined }); } }
     if (this.kame.visible && !t.busy && !this.kame.walking) { this.slow -= dt; if (this.slow < 0) { this.slow = 11; const k = this.kame, low = k.pos.y < 1, z = k.pos.z > 3.2 ? k.pos.z - 0.6 : k.pos.z + 0.5; if (low && k.pos.x < -6.6) { k.settle('stand'); void k.walkTo([k.pos.x + 1.5, 0, z], { free: true }).then(() => k.settle('sit')); } } }
-    void m; void this.where; void this.heart;
   }
   restore(): void {
     const { t, s } = this, m = this.man; if (t.is('la') || t.is('open')) { const cam = s.list[0], l = cam.lamps[2]; if (l?.char === 'ラ') { cam.lamps[2] = null; this.sign.lamps[1] = l; s.rev++; s.show(this.sign); if (typeof cam.where === 'number') s.obey(cam.where, true); } t.lit(this.sign.lamps, 1); t.ctx.reveal.set(C.gate, 1); }
     if (t.is('kame')) this.out(t.g.num('kame.at'));
     if (t.is('fir')) this.grown(); if (t.is('relief')) { const l = this.plate.lamps[0]; if (l) { this.plate.lamps[0] = null; this.hut.lamps[1] = l; s.rev++; s.show(this.hut); } t.lit(this.hut.lamps, 1); this.eased(); }
     if (t.is('open')) this.opened(); else if (t.is('relief') && t.is('la')) void t.ctx.opened.then(() => this.open());
-    if (this.ready) t.chika.place(t.is('open') ? [P.gate[0] - 0.6, UP, P.gate[2] + 1.3] : P.chika3, -0.4); void m;
+    if (this.ready) t.chika.place(t.is('open') ? [P.gate[0] - 0.6, UP, P.gate[2] + 1.3] : P.chika3, -0.4);
   }
 }
 /** Shop, x of its chimney, height of its mouth. */

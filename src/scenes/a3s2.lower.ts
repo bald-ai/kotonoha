@@ -11,7 +11,7 @@ import { PIGMENT as Q } from '../core/look-palette';
 import { fx } from '../fx';
 import { game } from '../game/game';
 import { newSet, WordSet, type SetSave } from '../game/sets';
-import { circle, curve, Geo, lerp, type V2, type V3 } from '../kit/geo';
+import { curve, Geo, lerp, type V2, type V3 } from '../kit/geo';
 import { knife, sled } from '../kit/arch';
 import { PAL } from '../kit/stage/palette';
 import type { Town, Who } from './a3s2.crew';
@@ -49,7 +49,7 @@ export class Lower {
     // his cup, and the envelope with nothing on it
     const c = new Geo(73); c.paint({ word: 63 }); c.lathe([[0, 0], [0.12, 0], [0.13, 0.015], [0.06, 0.02], [0.085, 0.05], [0.105, 0.12], [0.11, 0.2], [0.098, 0.2], [0.092, 0.165], [0, 0.165]], { sides: 14, color: '#f7f2e8' }); c.lathe([[0.094, 0.17], [0, 0.171]], { sides: 12, color: '#3a2016' }); c.tube(curve([[0.1, 0.17, 0], [0.16, 0.16, 0], [0.16, 0.08, 0], [0.095, 0.07, 0]], 8), 0.013, { sides: 6, color: '#f7f2e8' }); this.cup = ctx.prop(c, { shadow: false }); this.cup.visible = false;
     const e = new Geo(74); e.paint({ word: 63 }); e.box(0.44, 0.30, 0.022, { color: '#fbf4e4', kind: 'paper', bevel: 0.006, line: 'bold' }).move(0, -0.15, 0); e.plate([[-0.21, 0.145], [0, -0.01], [0.21, 0.145]], 0.006, { color: '#f0e4ca', kind: 'paper', line: 'thin' }).move(0, 0, 0.014); e.cyl(0.024, 0.026, 0.01, { sides: 10, color: Q.bengara }).rotX(Math.PI / 2).move(0, -0.01, 0.018); this.letter = ctx.prop(e, { shadow: false }); this.letter.visible = false;
-    void circle; const w = new Geo(75); w.paint({ word: 63, kind: 'metal', color: '#c9d2dc' }); w.box(0.05, 0.46, 0.03, { bevel: 0.01 }).move(0, 0, 0); for (const e of [-1, 1]) w.box(0.05, 0.13, 0.035, { bevel: 0.01 }).rotZ(-e * 0.35).move(e * 0.055, 0.42, 0); this.tool = ctx.prop(w, { shadow: false }); this.tool.visible = false;
+    const w = new Geo(75); w.paint({ word: 63, kind: 'metal', color: '#c9d2dc' }); w.box(0.05, 0.46, 0.03, { bevel: 0.01 }).move(0, 0, 0); for (const e of [-1, 1]) w.box(0.05, 0.13, 0.035, { bevel: 0.01 }).rotZ(-e * 0.35).move(e * 0.055, 0.42, 0); this.tool = ctx.prop(w, { shadow: false }); this.tool.visible = false;
     await ctx.breathe();
     // three sizes on Moka's window sill, each with a gold sign under it
     const k = ctx.geo(76), m = SHOPS[2], sx = m.at[0] + m.win.x, sy = m.win.y, sz = m.at[2] + 0.19; k.paint({ word: C.coffee }); for (const [i, x, h] of [[0, -0.70, 0.30], [1, 0.0, 0.22], [2, 0.62, 0.15]] as const) {

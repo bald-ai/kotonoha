@@ -106,13 +106,13 @@ export class Windows {
       if (w.on < 0.004 && w.named < 0.01 && !this.fresh[i] && P[q] === w.on) { continue; } // asleep: nothing to work out
       o.rest(); if (w.on > 0.004) { const before = w.t - dt; VERBS[w.verb](o, w.t, w.it); const loop = LOOP[w.verb]; if (loop && dt > 0 && Math.floor((before - o.key) / loop) !== Math.floor((w.t - o.key) / loop) && w.t >= o.key) { w.loops++; this.key(i, w.verb, w.it); } } else o.show = 0; if (w.named < 0.5 && (w.on <= 0.004 || w.verb === 'gone')) { o.tx = 0; o.ty = 0.80; o.ts = 1.42; }
       const k = this.fresh[i] ? 1 : 1 - Math.exp(-dt * 11); this.fresh[i] = 0;
-      const flip = c(w.flips * Math.PI * 2) * 0.5 + 0.5, sx = w.flips < 1 ? Math.max(0.04, abs(c(w.flips * Math.PI))) : 1; void flip;
+      const sx = w.flips < 1 ? Math.max(0.04, abs(c(w.flips * Math.PI))) : 1;
       P[q] = w.on * (1 + 0.9 * o.flash); P[q + 1] = w.cell; P[q + 2] = w.named; near(P, q + 3, o.dim, k);
       near(P, q + 4, o.hx, k); near(P, q + 5, o.hy, k); near(P, q + 6, o.ht, k); P[q + 7] = o.gape;
       near(P, q + 8, o.cx, k); near(P, q + 9, o.cy, k); near(P, q + 10, o.px, k); near(P, q + 11, o.py, k);
       this.reach(P, q + 12, o.cx - 0.12, o.cy + 0.05, o.lx, o.ly, -1, k); this.reach(P, q + 16, o.cx + 0.12, o.cy + 0.05, o.rx, o.ry, 1, k);
       if (w.verb === 'throw' || w.verb === 'ride') { P[q + 20] = o.tx; P[q + 21] = o.ty; P[q + 22] = o.tr; near(P, q + 23, o.ts, k); } else { near(P, q + 20, o.tx, k); near(P, q + 21, o.ty, k); near(P, q + 22, o.tr, k); near(P, q + 23, o.ts, k); }
-      near(P, q + 24, o.sq, k); P[q + 24] = P[q + 24]; P[q + 25] = Math.max(o.shut, (w.t + i * 1.7) % 4.1 < 0.13 ? 1 : 0); P[q + 26] = w.show * o.show; P[q + 27] = sx;
+      near(P, q + 24, o.sq, k); P[q + 25] = Math.max(o.shut, (w.t + i * 1.7) % 4.1 < 0.13 ? 1 : 0); P[q + 26] = w.show * o.show; P[q + 27] = sx;
     }
   }
   /** Elbow between a shoulder and a hand, on the side that looks natural. */

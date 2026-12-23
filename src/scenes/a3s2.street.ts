@@ -9,7 +9,7 @@ import type { Mesh, RawShaderMaterial } from 'three';
 import type { SceneCtx } from '../core/scene';
 import { worldMaterial } from '../core/materials';
 import { INK, PIGMENT as Q } from '../core/look-palette';
-import { circle, curve, Geo, lerp, mix, noise2, rng, smoothstep, TAU, type Col, type V2, type V3 } from '../kit/geo';
+import { circle, curve, Geo, lerp, mix, noise2, rng, smoothstep, type Col, type V2, type V3 } from '../kit/geo';
 import { knifeSwitch, outhouse, place, postBox, slideGate, slideLeaf, snowOn, sweptRoof, type Built } from '../kit/arch';
 import { PAL } from '../kit/stage/palette';
 import { perStage } from '../kit/shine';
@@ -18,7 +18,6 @@ import { IRON, SNOW, snowCap, snowSlab } from './a3s4.town';
 import { C, P, SHOPS, UP, type ShopPlan } from './a3s2.plan';
 
 const pal = PAL.shops, wood = (color: Col) => ({ color, kind: 'wood' as const });
-const hyp = (a: number, b: number): number => Math.sqrt(a * a + b * b);
 
 // ───────────────────────────────────────────────────────────── the light that lies in the snow
 
@@ -294,5 +293,4 @@ export async function far(ctx: SceneCtx, L: Lights, group: number): Promise<void
   // the moon stands behind the gate: a disc of bare paper
   const m = ctx.geo(44), [x, y, z] = P.moon; m.paint({ word: 63, kind: 'paper', line: 'thin', color: '#fff8e6' }); const R = P.moonR, s = m.begin(), c0 = m.v(0, 0, 0, 0.5, 0.5), ring = circle(R, 48).map(([a, b]) => m.v(a, b, 0, 0.5 + (a / R) * 0.5, 0.5 + (b / R) * 0.5)); ring.forEach((v, i) => m.t(c0, v, ring[(i + 1) % ring.length])); m.end(s).move(x, y, z);
   ctx.add(m, { material: ctx.own(perStage(worldMaterial({ head: '//MOON', frag: MOON }), '//MOON', '', '')), shadow: false }).frustumCulled = false;
-  void TAU; void hyp;
 }
