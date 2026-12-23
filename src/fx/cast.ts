@@ -16,6 +16,9 @@ export interface PropUse { p: Prop; /** does not move with the soft body (a buck
 const VERT = /* glsl */ `
   { float q = floor(bone.w + .5); if (mod(q, 2.) < .5 && uStill < .5 && uSoft[0].w > 0.) wp = soft(wp); if (q > 1.5) { vec3 e = wp - uEye; wp = uEye + e * (1. - uPull / max(length(e), 1.)); } }`;
 
+/** Belongs to the whole game: a scene that ends must not take it along. (Out here: written inside bakeProps() it would keep the builder with all its arrays in memory, twice the size of the shape itself.) */
+const stays = (): void => {};
+
 /** One geometry for a list of props; prop i hangs on joint i. */
 export function bakeProps(list: readonly (Prop | PropUse)[], seed = 1): BufferGeometry {
   if (list.length > JOINTS_MAX) throw new Error(`a joke can have at most ${JOINTS_MAX} props`);
@@ -26,7 +29,7 @@ export function bakeProps(list: readonly (Prop | PropUse)[], seed = 1): BufferGe
     const f = (use.free ? 1 : 0) + (use.front ? 2 : 0); for (let v = v0; v < g.nv; v++) { g.bon[v * 4] = g.bon[v * 4 + 1] = i; g.bon[v * 4 + 2] = 0; g.bon[v * 4 + 3] = f; }
   });
   const geo = g.bake({ noBounds: true });
-  geo.dispose = () => { /* belongs to the whole game: a scene that ends must not take it along */ };
+  geo.dispose = stays;
   return geo;
 }
 

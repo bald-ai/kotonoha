@@ -24,14 +24,16 @@ export interface Stage {
 type KeyFn = (e: KeyboardEvent) => boolean | void;
 const keys: KeyFn[] = [];
 let listening = false;
+/** (A function of its own: what listens to the window for ever keeps everything in memory that stands beside it, here the first handler.) */
+function listen(): void {
+  if (listening) return; listening = true;
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    for (let i = keys.length - 1; i >= 0; i--) if (keys[i](e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  }, true);
+}
 export function onKeys(fn: KeyFn): () => void {
-  if (!listening) {
-    listening = true;
-    window.addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      for (let i = keys.length - 1; i >= 0; i--) if (keys[i](e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    }, true);
-  }
+  listen();
   keys.push(fn);
   return () => { const i = keys.indexOf(fn); if (i >= 0) keys.splice(i, 1); };
 }
