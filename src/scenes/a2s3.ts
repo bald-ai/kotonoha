@@ -4,12 +4,14 @@
  * The theatre as a machine: src/game/theatre
  */
 import { Frog, Kachi, Nagi } from '../chars';
+import { worldMaterial } from '../core/materials';
 import { defineScene } from '../core/scene';
 import { stage } from '../game';
-import { buildDeck, FRAME, Theatre } from '../game/theatre';
+import { buildDeck, FRAME, houseLit, LAMPS, Theatre } from '../game/theatre';
 import { River } from '../game/theatre/river';
 import { Hand } from '../game/pool/hand';
 import { ink } from '../ink/app';
+import { paperLantern } from '../kit/arch';
 import { Crowd, Glows } from './a2s3.crowd';
 import { AT, SHOTS, WATER } from './a2s3.plan';
 import { buildPlace, ISLETS, land } from './a2s3.place';
@@ -47,6 +49,11 @@ export default defineScene({
       out: { sfx: (n, o) => late.story?.out.sfx?.(n, o), crowd: (r, k) => late.story?.out.crowd?.(r, k), bites: (n) => late.story?.out.bites?.(n), shake: (k) => late.story?.out.shake?.(k), night: () => late.story?.out.night?.() ?? true, snow: () => late.story?.out.snow?.() ?? false, marked: (c, f) => late.story?.out.marked?.(c, f), tongue: async (c, s) => { await late.story?.out.tongue?.(c, s); } },
     });
     await t.company();
+    { // the lantern on the last post, beside her place. It belongs to the house and goes out with it
+      const l = ctx.geo(9), [x, y, z] = AT.corner; l.paint({ word: night, kind: 'wood', color: '#5f3d2c' });
+      l.tube([[x + 0.32, 0.5, z], [x + 0.32, y + 0.2, z], [x + 0.28, y + 0.48, z], [x + 0.12, y + 0.60, z], [x, y + 0.50, z]], 0.034, { sides: 6 }); l.group(() => { paperLantern(l, { r: 0.25, word: night, lit: true, cord: 0.12 }); }).at([x, y + 0.50, z]);
+      ctx.prop(l, { shadow: false, material: ctx.own(worldMaterial(houseLit(t.box.house))) }); ctx.light([x, y + 0.12, z], { r: 1.7, word: LAMPS });
+    }
     river.house = t.box.house; river.mirrorPuppet(t.box.puppet); river.mirror(t.box.screen.mesh, t.box.screen.paint, 1);
     // people
     const kachi = ctx.actor(new Kachi({ word: night, scale: 1.3 }), [...AT.kachi], 0.5); kachi.cupboard = false; await ctx.breathe();

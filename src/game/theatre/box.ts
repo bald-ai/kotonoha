@@ -34,6 +34,8 @@ function cloud(g: Geo, x: number, y: number, z: number, s: number, flip: 1 | -1,
 }
 export interface Box { puppet: Puppet; mesh: Mesh; /** 0 = a cupboard on two thin legs … 1 = a theatre */ unfold(k: number): void; dance(b: number, k: number): void; curtain: { open: { value: number }; mesh: Mesh }; screen: Screen; /** How bright the lit paper of the house is, 0..1. */ house: { value: number } }
 
+/** Lit paper that goes out together with the house. */
+export const houseLit = (house: { value: number }): WorldMaterialOptions => ({ head: 'uniform float uHouse;', uniforms: { uHouse: house }, frag: 'if (kind == 3) { lum *= uHouse; C *= mix(vec3(.20, .24, .40), vec3(1.), mix(1., uHouse, uNight.x)); }' });
 export async function buildBox(ctx: SceneCtx, word: number): Promise<Box> {
   const g = new Geo(21), r = rng(4);
   g.paint({ word, kind: 'wood', color: RED });
@@ -101,7 +103,7 @@ export async function buildBox(ctx: SceneCtx, word: number): Promise<Box> {
   });
   void r; void circle; await ctx.breathe();
   const house = { value: 1 };
-  const p = new Puppet(RIG, g.bake(), { head: 'uniform float uHouse;', uniforms: { uHouse: house }, frag: 'if (kind == 3) { lum *= uHouse; C *= mix(vec3(.20, .24, .40), vec3(1.), mix(1., uHouse, uNight.x)); }' });
+  const p = new Puppet(RIG, g.bake(), houseLit(house));
   ctx.scene.add(p.mesh); p.mesh.frustumCulled = false; ctx.castStill.add(p.shadow); ctx.own(p);
   const at = { x: 0, y: 0, z: 0 }; await ctx.breathe();
   const screen = new Screen(ctx, word); await ctx.breathe();
