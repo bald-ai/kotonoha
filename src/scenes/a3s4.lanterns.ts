@@ -30,7 +30,7 @@ export function lanterns(ctx: SceneCtx, L: Lights, n: number, rank: readonly num
   const hues = ['#ffb45c', '#ffd28a', '#ff9a6a', '#ffc46a', '#ffd9a0', '#ff9f8a'];
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) lantern(g, L, onStall(i, [s * 1.12, 1.98, 1.22]), 0.125, 0.30, hues[(i + (s > 0 ? 3 : 0)) % 6], G.stalls, rank[i] / Math.max(1, n), C.stalls);
   // ── Moka: four under the eaves, one in the kitchen
-  for (const [i, x] of [-2.75, -1.35, 0.05, 1.45, 2.75].entries()) lantern(g, L, onMoka([x, 2.52, 1.70]), 0.15, 0.36, i % 2 ? '#ffd28a' : '#ff9e5c', G.moka, i / 5, C.moka);
+  for (const [i, x] of [-2.95, 1.05, 2.0, 2.95].entries()) lantern(g, L, onMoka([x, 2.52, 1.70]), 0.15, 0.36, i % 2 ? '#ffd28a' : '#ff9e5c', G.moka, i / 4, C.moka);
   // ── the word stall: long narrow ones, like scrolls
   for (const [i, x] of [-1.98, 1.98].entries()) lantern(g, L, onWords([x, 2.24, 1.46]), 0.105, 0.62, i ? '#ffd9a0' : '#ffb870', G.words, i / 2, C.words, { box: true });
   // ── a candle in a glass on every table
@@ -60,14 +60,14 @@ export function lanterns(ctx: SceneCtx, L: Lights, n: number, rank: readonly num
 export function strings(ctx: SceneCtx, L: Lights): void {
   const g = ctx.geo(85), foot = (a: number, y: number): V3 => { const q = skirt(y) - 0.05; return [P.tree[0] + Math.sin(a) * q, y, P.tree[2] + Math.cos(a) * q]; }, hues = ['#ffcf7a', '#ff9e63', '#ffe0a0', '#ffb455'];
   const hang = (pts: readonly V3[], sag: number, n: number, group: number, word: number, t0 = 0): void => {
-    const line: V3[] = []; for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = Math.max(4, Math.round(len * 2.2)), sg = sag * Math.min(1, len / 5); for (let k = i ? 1 : 0; k <= m; k++) { const u = k / m; line.push([lerp(a[0], b[0], u), lerp(a[1], b[1], u) - Math.sin(u * Math.PI) * sg, lerp(a[2], b[2], u)]); } }
+    const line: V3[] = []; for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], last = i + 2 === pts.length, len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = Math.max(4, Math.round(len * 2.2)), sg = last ? sag * Math.min(1, len / 5) : 0.12; for (let k = i ? 1 : 0; k <= m; k++) { const u = k / m; line.push([lerp(a[0], b[0], u), lerp(a[1], b[1], u) - Math.sin(u * Math.PI) * sg, lerp(a[2], b[2], u)]); } }
     g.tube(line, 0.017, { sides: 4, color: '#3d3f4a', word, line: 'thin' });
     const at: number[] = [0]; for (let i = 1; i < line.length; i++) at.push(at[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1], line[i][2] - line[i - 1][2])); const total = at[at.length - 1];
     for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n) * total; let j = 1; while (at[j] < d) j++; const u = (d - at[j - 1]) / (at[j] - at[j - 1]), p: V3 = [lerp(line[j - 1][0], line[j][0], u), lerp(line[j - 1][1], line[j][1], u) - 0.115, lerp(line[j - 1][2], line[j][2], u)]; L.bulb(p, group, { t: t0 + ((i + 0.5) / n) * (1 - t0), size: 0.105, color: hues[i % 4], word, glow: 0.62 }); }
   };
   for (const s of [-1, 1]) hang([[s * 10.3, P.terrace + 3.45, -7.2], [s * 7.25, P.terrace + 3.62, -7.35], [s * 4.9, P.terrace + 3.62, -7.4], foot(s * 1.35, 4.75)], 0.55, 14, G.strStalls, C.stalls);
-  hang([onMoka([-2.9, 3.05, 1.92]), onMoka([2.95, 3.05, 1.92]), foot(-0.78, 3.15)], 0.62, 18, G.strMoka, C.moka);
-  hang([onWords([2.0, 2.92, 1.52]), onWords([-1.95, 2.92, 1.52]), foot(0.78, 3.15)], 0.55, 14, G.strWords, C.words);
+  hang([onMoka([-3.0, 3.52, 1.72]), onMoka([3.0, 3.52, 1.72]), foot(-0.78, 3.15)], 0.62, 18, G.strMoka, C.moka);
+  hang([onWords([2.05, 3.22, 1.5]), onWords([-2.0, 3.22, 1.5]), foot(0.78, 3.15)], 0.55, 14, G.strWords, C.words);
   ctx.add(g, { shadow: false });
 }
 void curve; void TAU; void byArch; void stallYaw;

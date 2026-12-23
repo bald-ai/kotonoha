@@ -206,7 +206,9 @@ export class Orders {
   private finish(): void { const m = this.m; if (m.is('orders')) return; m.mark('orders'); void (async () => { m.lamp(C.litMoka, true, onMoka([0, 1.8, 0.5])); m.L.set(G.moka, 1); void m.flood(C.moka, onMoka([0, 1, 0]), { seconds: 2.6, reach: 9 }); void m.give('三', onMoka([0, 1, 0]), { seconds: 2.4, reach: 8 }); void m.say('moka', 'コーヒー、ヨシ…', { act: 'yawn', hold: 0.8 }); this.strung?.(1); })(); }
   strung: ((n: 0 | 1 | 2) => void) | null = null;
   /** The third help: the shelf hands out what the next open row asks for. */
-  private async helpOut(): Promise<void> { const t = this.next(), m = this.m; if (!t) return; if (this.tray.length) this.empty(); await m.goTo(this.stand); const row = ROWS.find((r) => r.table === t)!; for (const [k, n] of Object.entries(row.want)) for (let i = 0; i < n; i++) { const size = /[大中小]/.exec(k)?.[0] as Size | undefined, kind = k.replace(/[大中小]/, '') as Good; this.take({ kind, ...(size ? { size } : {}) }, onMoka([-0.7, 1.7, -0.5])); await m.ctx.wait(0.35); } }
+  private async helpOut(): Promise<void> { const t = this.next(), m = this.m; if (!t) return; const want = ROWS.find((r) => r.table === t)!.want, have = this.count();
+    if (Object.keys(want).length === Object.keys(have).length && Object.entries(want).every(([k, n]) => have[k] === n)) { const i = m.ctx.items.get(`table:${t}`)!; await m.goTo(i.def.stand as V2); await this.serve(t); return; } // the tray is right, it only has to be carried over
+    if (this.tray.length) this.empty(); await m.goTo(this.stand); for (const [k, n] of Object.entries(want)) for (let i = 0; i < n; i++) { const size = /[大中小]/.exec(k)?.[0] as Size | undefined, kind = k.replace(/[大中小]/, '') as Good; this.take({ kind, ...(size ? { size } : {}) }, onMoka([-0.7, 1.7, -0.5])); await m.ctx.wait(0.35); } }
 
   restore(): void {
     const m = this.m; this.met = m.is('moka.met');

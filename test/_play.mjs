@@ -69,6 +69,17 @@ export async function playground(scene, o = {}) {
     items: () => ctx().items.list?.filter?.((i) => i.active).map((i) => i.id) ?? [],
     get: (id) => ctx().items.get(id), has: (id) => !!ctx().items.get(id)?.active,
     async use(id, o2 = {}) { const i = ctx().items.get(id); if (!i) throw new Error(`there is no "${id}"`); for (let k = 0; k < 40 && !i.active; k++) await p.step(0.5); if (!i.active) throw new Error(`"${id}" is not active. Usable: ${p.items().join(' ')}`); if (app.input.locked) await p.calm(); void app.use(i); await p.step(0.1); if (o2.calm !== false) await p.calm(o2.limit); },
+    /** A real click: where the thing is on the screen, on whatever lies in front there. Walks towards it when it is out of the picture. */
+    async click(id, o2 = {}) {
+      const i = ctx().items.get(id), W = G.innerWidth, H = G.innerHeight, at = { x: 0, y: 0 }; if (!i) throw new Error(`there is no "${id}"`); for (let k = 0; k < 40 && !i.active; k++) await p.step(0.5); if (!i.active) throw new Error(`"${id}" is not active. Usable: ${p.items().join(' ')}`); if (app.input.locked) await p.calm();
+      for (let k = 0; k < 14; k++) {
+        for (let j = 0; j < 20 && app.cam.moving; j++) await p.step(0.2); if (!i.active) throw new Error(`"${id}" went away on the way there`);
+        app.cam.project(i.pos.x, i.pos.y, i.pos.z, at); const inside = at.x > 8 && at.x < W - 8 && at.y > 8 && at.y < H - 8;
+        if (inside) { let front = null; for (const [dx, dy] of [[0, 0], [0, -9], [9, 0], [-9, 0], [0, 9], [15, -12], [-15, -12], [15, 12], [-15, 12], [22, 0], [-22, 0], [0, 22], [0, -22]]) { const hit = ctx().items.pick(at.x + dx, at.y + dy, app.cam, !!o2.touch); if (hit?.id === id) { p.pointer('down', (at.x + dx) / W, (at.y + dy) / H, o2.touch ? 'touch' : 'mouse'); p.pointer('up', (at.x + dx) / W, (at.y + dy) / H, o2.touch ? 'touch' : 'mouse'); await p.step(0.1); if (o2.calm !== false) await p.calm(o2.limit); return; } front ??= hit?.id; } throw new Error(`"${id}" is at ${Math.round(at.x)},${Math.round(at.y)} but ${front ?? 'nothing'} is there`); }
+        let x = Math.max(60, Math.min(W - 60, at.x)), y = Math.max(80, Math.min(H - 60, at.y)); for (let j = 0; j < 12 && ctx().items.pick(x, y, app.cam, false); j++) { x += j % 2 ? -70 * (j + 1) : 70 * (j + 1); if (x < 40 || x > W - 40) { x = Math.max(60, Math.min(W - 60, at.x)); y -= 40; } } p.pointer('down', x / W, y / H); p.pointer('up', x / W, y / H); await p.step(1.2);
+      }
+      throw new Error(`"${id}" never comes into the picture`);
+    },
     /** Put a leaf where it is asked for: ring, tag, somebody. */
     async put(sign, id) { const t = p.stage.targets.find((x) => x.id === id || x.id === `ring:${id}` || x.id.endsWith(`/${id}`)); if (!t) throw new Error(`no target "${id}": ${p.stage.targets.map((x) => x.id).join(' ')}`); if (!t.active()) throw new Error(`target "${id}" is not active`); want = sign; void p.stage.touch(t); await p.step(0.1); await p.calm(); },
     /** Finger on the glass: x, y = 0..1 of the window. */
