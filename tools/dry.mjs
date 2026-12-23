@@ -18,6 +18,14 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 
+// Memory of this machine is short: at most two dry runs at a time (a queue of its own).
+if (isMainThread && !process.env.KOTONOHA_DRY && !process.env.KOTONOHA_NO_QUEUE) {
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'slot.sh'), [process.execPath, ...process.execArgv, fileURLToPath(import.meta.url), ...process.argv.slice(2)],
+    { stdio: 'inherit', env: { ...process.env, KOTONOHA_DRY: '1', KOTONOHA_QUEUE: '/tmp/kotonoha.dry.queue', KOTONOHA_SLOTS: '/tmp/kotonoha.dry.slot' } });
+  process.exit(r.status ?? 1);
+}
+
 const me = fileURLToPath(import.meta.url), root = path.resolve(path.dirname(me), '..');
 if (isMainThread) { if (process.argv[1] && path.resolve(process.argv[1]) === me) process.exit(await main()); } else await page();
 
