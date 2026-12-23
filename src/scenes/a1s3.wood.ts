@@ -69,15 +69,16 @@ export class Wood {
     const taken: [number, number, number][] = [[AT.ringG[0], AT.ringG[2], 2.4], [0, 3, 1.8], [AT.r1[0], AT.r1[2], 2.6], [AT.r2[0], AT.r2[2], 2.6], [AT.r3[0], AT.r3[2], 3.0], [AT.lift[0], AT.lift[2], 1.9], [AT.cedar[0], AT.cedar[2], 1.8], [AT.echo[0], AT.echo[2], 3.4], [AT.mori[0], AT.mori[2], 2.2], [AT.exit[0], AT.exit[2], 4.2], [AT.bench[0], AT.bench[2], 1.6], [AT.tunnel[0], AT.tunnel[2] + 1.6, 2.6]];
     const free = (x: number, z: number, d: number): boolean => {
       for (const [a, b, q] of taken) if ((a - x) * (a - x) + (b - z) * (b - z) < q * q) return false;
-      for (const l of [trees, front]) for (const t of l) if ((t.x - x) * (t.x - x) + (t.z - z) * (t.z - z) < d * d) return false;
+      for (let i = 0; i < n; i++) { const p = xs[i] - x, q = zs[i] - z; if (p * p + q * q < d * d) return false; }
       return true;
     };
-    const strew = (to: Tree[], n: number, d: number, box: readonly [number, number, number, number], y: (x: number, z: number) => number, top: number, ok: (x: number, z: number) => boolean = () => true, far = false) => {
-      for (let k = 0, t = 0; k < n && t < n * 30; t++) { const x = r.range(box[0], box[2]), z = r.range(box[1], box[3]); if (!ok(x, z) || !free(x, z, d)) continue; const g = y(x, z), h = Math.max(3.2, top - g + r.range(-0.9, 0.7)), q = r(); to.push({ x, z, y: g, h, r: r.range(1.45, 2.1) * (0.85 + h * 0.02), tone: q < 0.42 ? 0 : q < 0.74 ? 1 : q < 0.90 ? 2 : 3, yaw: r() * TAU, far }); k++; }
+    const xs = new Float64Array(400), zs = new Float64Array(400), put = (to: Tree[], t: Tree): void => { xs[n] = t.x; zs[n++] = t.z; to.push(t); }; let n = 0; // feet of all trees so far
+    const strew = (to: Tree[], count: number, d: number, box: readonly [number, number, number, number], y: (x: number, z: number) => number, top: number, ok: (x: number, z: number) => boolean = () => true, far = false) => {
+      for (let k = 0, t = 0; k < count && t < count * 30; t++) { const x = r.range(box[0], box[2]), z = r.range(box[1], box[3]); if (!ok(x, z) || !free(x, z, d)) continue; const g = y(x, z), h = Math.max(3.2, top - g + r.range(-0.9, 0.7)), q = r(); put(to, { x, z, y: g, h, r: r.range(1.45, 2.1) * (0.85 + h * 0.02), tone: q < 0.42 ? 0 : q < 0.74 ? 1 : q < 0.90 ? 2 : 3, yaw: r() * TAU, far }); k++; }
     };
     const H = this.o.height, deep = () => 0.4;
     // The crowns she walks on, from the stone to the cliff: flat ones, close together.
-    this.path.forEach(([x, z], i) => { trees.push({ x, z, y: H(x, z), h: Y.top - 0.16 - H(x, z), r: 1.75, tone: (i % 2) as Tone, yaw: i * 2.1 }); });
+    this.path.forEach(([x, z], i) => { put(trees, { x, z, y: H(x, z), h: Y.top - 0.16 - H(x, z), r: 1.75, tone: (i % 2) as Tone, yaw: i * 2.1 }); });
     strew(trees, 34, 2.5, [-9.5, -13, 10.5, -0.5], H, 8.2, (x, z) => Math.abs(x) > 3.2 || z < -8.5);
     strew(trees, 26, 2.6, [-21, -9.5, -9, 4.6], H, 9.6, (x, z) => x < -10.5 || z < -2);
     strew(trees, 22, 2.7, [12, -12, 25, 3], H, 9.2);
