@@ -104,6 +104,14 @@ function plan(g: Geo, ink: Strokes): void {
 /** The marks on the plan: sign, x, y on the sheet, size. The one of the chest is too worn to read. */
 export const PLAN_MARKS = [['目', 0.76, 1.00, 0.34], ['口', -0.76, 0.74, 0.34], ['手', 0.78, -0.02, 0.34], ['足', -0.78, -0.60, 0.34], ['心', -0.80, -0.02, 0.30]] as const;
 
+/** The biggest fir of the mountain, tied up for the market, on two sleds. Nobody can lift it. */
+function fir(g: Geo, ink: Strokes, x: number, z: number): void {
+  const r = rng(44), L = 8.2, X = (t: number): number => x - 3.6 + t * L, Y = 0.95; for (const t of [0.16, 0.66]) { const b = place(sled(g, { length: 1.9, word: C.fir }), [X(t), land(X(t), z), z], 0.05); void b; }
+  g.rod([X(-0.07), Y, z], [X(0.9), Y + 0.15, z], 0.17, { r1: 0.04, sides: 9, color: '#5a3a2c', kind: 'wood', word: C.fir }); g.cyl(0.175, 0.175, 0.03, { sides: 12, color: '#c99a63', kind: 'wood', word: C.fir }).rotZ(Math.PI / 2).move(X(-0.07), Y, z);
+  for (let i = 0; i < 9; i++) { const t = 0.05 + i * 0.105, R = 0.98 * Math.pow(1 - t, 0.75) + 0.10, m = Math.max(6, 11 - i), id = g.newId(); for (let j = 0; j < m; j++) { const a = ((j + (i % 2) * 0.5 + r() * 0.3) / m) * TAU, l = 1.25 - t * 0.5, w = (TAU * R) / m * 1.25, ca = Math.cos(a), sa = Math.sin(a); g.sheet(4, 4, (u, v) => { const s = u * 2 - 1, q = R * (0.35 + 0.65 * v) * (1 - 0.12 * s * s), wide = w * 0.5 * Math.sin(Math.min(1, v + 0.12) * 2.2); return [X(t) + 0.55 - v * l + Math.abs(s) * 0.12 * v, Y + 0.05 + ca * q - sa * s * wide, z + sa * q + ca * s * wide]; }, { double: true, id: id + (j & 3), color: '#1f5145', kind: 'foliage', word: C.fir }).gradient('#2a6a56', '#143830', 'x', 0, 1); if (ca > 0.35 && j % 2) g.ico(0.5, 1, { color: SNOW, kind: 'snow', line: 'thin', word: C.ground }).noise(0.12, 3, i * 3 + j).scale(0.75, 0.24, 0.42).move(X(t) - 0.2, Y + ca * R * 0.98, z + sa * R * 0.8); if (sa > 0.1 && j % 2 === 0) ink.line([0.2, 0.6, 1].map((v): V3 => { const q = R * (0.35 + 0.65 * v) + 0.03; return [X(t) + 0.55 - v * l, Y + 0.05 + ca * q, z + sa * q]; }), 0.05, { dark: 0.6, dry: 0.7, word: C.fir }); } }
+  for (const t of [0.10, 0.36, 0.62]) g.tube(circle(0.86 * Math.pow(1 - t, 0.75) + 0.12, 16).map((p) => [X(t) + 0.02 * p[0], Y + p[0], z + p[1]] as V3), 0.035, { closed: true, sides: 5, color: '#a08a62', kind: 'cloth', word: C.fir });
+}
+
 // ───────────────────────────────────────────────────────────── all of it
 
 export interface Yard { roof: V3; /** flames of the lamps along the way out */ lane: V3[]; /** and of the others in the yard, left to right */ lamps: V3[] }
@@ -121,6 +129,7 @@ export async function yard(ctx: SceneCtx, L: Lights, shed: Shed): Promise<Yard> 
       ...streetLamp(g, L, -8.0, -7.9, 3.4, 'globe', { group: GL.yard, t: 0.34, word: C.yard, lean: [0.05, 0.02] }), ...streetLamp(g, L, -1.0, -7.8, 4.4, 'twin', { group: GL.yard, t: 0.52, word: C.yard, lean: [-0.02, 0], yaw: 0.15 }),
       ...streetLamp(g, L, 7.4, -7.9, 4.9, 'crook', { group: GL.yard, t: 0.80, word: C.yard, lean: [0.05, 0], yaw: Math.PI }),
     ];
+    streetLamp(g, L, -13.4, 8.6, 5.6, 'crook', { group: GL.yard, t: 0.06, word: C.yard, lean: [0.10, 0.03], line: 'bold' });
     // one has fallen on its nose
     { const [x, z] = [-16.2, 3.6] as const, y = land(x, z); g.group(() => { g.rod([0, 0.14, 0], [2.5, 0.10, 0.35], 0.055, { ...IR, sides: 8 }); g.lathe([[0.24, 0], [0.25, 0.10], [0.15, 0.20], [0.11, 0.46]], { sides: 9, ...IR }).rotZ(-Math.PI / 2 - 0.05).move(-0.45, 0.16, -0.05); }, { word: C.yard }).move(x, y, z); void y; }
     await ctx.breathe();
@@ -132,10 +141,12 @@ export async function yard(ctx: SceneCtx, L: Lights, shed: Shed): Promise<Yard> 
   { const g = ctx.geo(9); g.paint({ word: C.plan }); plan(g, ink); place(sled(g, { length: 2.1, word: C.chika }), [P.sled[0], land(P.sled[0], P.sled[2]), P.sled[2]], 0.15); ctx.add(g); }
   await ctx.breathe();
   out.roof = shed.build(L).lamp; shed.props(); await ctx.breathe();
+  { const n = new Nature(ctx, { season: 'winter', seed: 12, word: C.fir }), [x, , z] = P.fir; fir(n.g, n.ink, x, z); const g = n.g; g.paint({ word: C.fir }); ctx.add(g); n.ink.mesh(ctx); }
+  await ctx.breathe();
   // firs that frame the picture, the town far below
   { const n = new Nature(ctx, { season: 'winter', seed: 6, word: C.ground }); for (const [x, z, h, s] of [[-21.6, -5.6, 7.2, 1], [-23.4, -1.8, 5.6, 2], [20.6, -5.4, 6.6, 3], [23.4, -2.2, 5.2, 5], [18.9, -8.6, 5.0, 7]] as const) n.fir([x, land(x, z) - 0.15, z], { h, seed: s, snow: 0.9 }); n.done(); }
   await ctx.breathe();
-  { const g = ctx.geo(12); const t = farTown(g, { n: 22, width: 50, rows: 3, rise: 1.5, gap: 5, lit: 0, snow: true, word: C.town, seed: 11, tower: true }); t.part.move(-4, -11.4, -34); ctx.add(g, { shadow: false });
-    const r = rng(3); for (let i = 0; i < 34; i++) { const x = -27 + i * 1.45 + r.range(-0.4, 0.4), k = r.int(0, 2); L.bulb([x, -9.9 + k * 1.5 + r.range(0, 1.0), -33.6 - k * 4.6], GL.town, { t: r(), size: 0.13, color: r.pick(['#ffcf7a', '#ffb455', '#ffd98c']), word: C.town, glow: 0.8 }); } }
+  { const g = ctx.geo(12); for (const [x, n, w, seed, tower] of [[-19.5, 14, 25, 11, true], [17.5, 7, 13, 4, false]] as const) farTown(g, { n, width: w, rows: 3, rise: 1.5, gap: 5, lit: 0, snow: true, word: C.town, seed, tower }).part.move(x, -11.4, -34); ctx.add(g, { shadow: false }); // open behind the machine: nothing but sky at its shoulders
+    const r = rng(3); for (let i = 0; i < 30; i++) { const x = (i < 21 ? -31 + i * 1.15 : 12 + (i - 21) * 1.35) + r.range(-0.4, 0.4), k = r.int(0, 2); L.bulb([x, -9.9 + k * 1.5 + r.range(0, 1.0), -33.6 - k * 4.6], GL.town, { t: r(), size: 0.13, color: r.pick(['#ffcf7a', '#ffb455', '#ffd98c']), word: C.town, glow: 0.8 }); } }
   ink.mesh(ctx); return out as Yard;
 }

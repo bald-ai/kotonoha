@@ -39,7 +39,7 @@ export class Machine {
     { const m = MARKS.心; this.id.heart = add('chest', '心', m.at, m.yaw, m.tilt, 0.33, GOLD, 0.26); }
     { const m = MARKS.名, cy = Math.cos(m.yaw), sy = Math.sin(m.yaw), at = (x: number, y: number): V3 => [m.at[0] + x * cy, m.at[1] + y, m.at[2] - x * sy]; this.id.na = add('chest', '名', at(-0.155, 0.0), m.yaw, m.tilt, 0.17, [0.20, 0.14, 0.10], 0); this.id.name = [...'カレル'].map((ch, i) => add('chest', ch, at(-0.015 + i * 0.105, -0.005), m.yaw, m.tilt, 0.115, [0.20, 0.14, 0.10], 0)); }
     this.id.stencil = [...'ロボット'].map((ch, i) => add('armB', ch, [STENCIL.x, STENCIL.y0 - i * STENCIL.step, STENCIL.z], 0, 0, 0.36, CREAM, 0, true));
-    this.id.legs = add('head', '儿', [BROW[0], BROW[1] - 0.12, BROW[2]], 0, 0.12, 0.30, GOLD, 0); this.id.eye = add('head', '見', [BROW[0], BROW[1], BROW[2]], 0, 0.12, 0.50, GOLD, 0);
+    this.id.legs = add('head', '儿', [BROW[0], BROW[1] - 0.11, BROW[2]], 0, 0.10, 0.27, GOLD, 0); this.id.eye = add('head', '見', [BROW[0], BROW[1], BROW[2]], 0, 0.10, 0.44, GOLD, 0);
     this.id.foot = add('footR', '足', [-0.58, -0.055, 0.22], 0, 0, 0.42, GOLD, 0); // (turned by hand below: it is written on the sole)
     { const m = this.list[this.list.length - 1]; m.x = [m.at[0] - 1, m.at[1], m.at[2]]; m.y = [m.at[0], m.at[1], m.at[2] + 1]; m.x = [m.at[0] + 1, m.at[1], m.at[2]]; }
     // the light of its eye: a soft wedge with the snow that falls through it

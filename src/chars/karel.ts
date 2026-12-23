@@ -32,7 +32,7 @@ export const MARKS = { 手: onChest(-0.52, 3.90, 1.27), 目: onChest(0, 3.90, 1.
 /** Middle of the three sockets and of the hollow for the heart, in the standing model. */
 export const SOCKETS = { 手: onChest(-0.52, 3.46, 1.30), 目: onChest(0, 3.46, 1.30), 口: onChest(0.52, 3.46, 1.30), 心: onChest(0, 4.66, 1.24, 0.10) } as const;
 /** The stone on its forehead, and the word on its long arm. */
-export const BROW: V3 = [0, 7.565, 0.985];
+export const BROW: V3 = [0, 7.71, 0.945];
 export const STENCIL = { x: SH[0] - 0.235, z: SH[2], y0: SH[1] - UP - 0.62, step: 0.46 } as const;
 function model(w?: number): Geo {
   const g = new Geo(121).paint({ line: 'bold', kind: 'metal', word: w }), iron = P.roof, rust = mix(P.bengara, P.roof, 0.35), brass = P.goldLeaf, dark = mix(P.roof, INK.sumi, 0.55), ink: Brush = { color: INK.sumi, kind: 'ink', word: CH_ALWAYS };
@@ -52,7 +52,7 @@ function model(w?: number): Geo {
   // its hat: a stove pipe with a tin lid
   g.group(() => { g.cyl(0.24, 0.24, 0.52, { sides: 12, color: dark }).move(0.22, 7.56, -0.10); g.cyl(0.29, 0.29, 0.07, { sides: 12, color: brass }).move(0.22, 7.80, -0.10); g.cone(0.42, 0.24, { sides: 12, color: rust }).move(0.22, 8.12, -0.10); for (const a of [0.5, 2.6, 4.7]) g.rod([0.22 + Math.sin(a) * 0.2, 8.04, -0.10 + Math.cos(a) * 0.2], [0.22 + Math.sin(a) * 0.24, 8.16, -0.10 + Math.cos(a) * 0.24], 0.022, { sides: 4, color: dark }); }, { joint: j.cap });
   // the plate on its forehead: empty until somebody is in there
-  g.plate([[-0.30, -0.27], [0.30, -0.27], [0.31, 0.20], [0.20, 0.30], [-0.20, 0.30], [-0.31, 0.20]], 0.07, { color: INK.slate, kind: 'stone', joint: j.head, bevel: 0.025, line: 'normal' }).rotX(-0.12).move(0, 7.56, 0.93); for (const x of [-0.24, 0.24]) g.sphere(0.03, { seg: 5, color: brass, joint: j.head, line: 'thin' }).move(x, 7.35, 0.99);
+  g.plate([[-0.27, -0.24], [0.27, -0.24], [0.29, 0.14], [0.17, 0.27], [-0.17, 0.27], [-0.29, 0.14]], 0.07, { color: INK.slate, kind: 'stone', joint: j.head, bevel: 0.025, line: 'normal' }).rotX(-0.10).move(0, 7.70, 0.90); for (const x of [-0.21, 0.21]) g.sphere(0.026, { seg: 5, color: brass, joint: j.head, line: 'thin' }).move(x, 7.51, 0.955);
   // the stove door is the mouth: hinge at the bottom, slits for teeth
   g.box(1.12, 0.62, 0.07, { color: INK.sumi, joint: j.head, line: 'thin' }).move(0, 5.80, 0.80);
   g.group(() => { g.box(1.06, 0.56, 0.10, { color: dark, bevel: 0.05 }).move(0, 5.84, 0.90); for (let i = 0; i < 5; i++) g.box(0.09, 0.34, 0.03, { color: P.ember, kind: 'emissive', line: 'thin' }).move(-0.36 + i * 0.18, 5.95, 0.955); g.sphere(0.07, { seg: 7, color: brass }).move(0.0, 6.345, 0.98); }, { joint: j.jaw });

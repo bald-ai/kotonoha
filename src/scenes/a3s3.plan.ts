@@ -35,7 +35,7 @@ export const P = {
   /** The three drawers on the back wall: x, and how high. */
   drawers: { note: 11.35, coat: 13.45, heart: 15.55, y: 4.95, z: -7.55 },
   shiin: { x: [-4.4, 2.5, 9.2] as V3, y: 10.1, z: -5.6, size: 5.2 },
-  sled: [-4.4, 0, 3.6] as V3, fir: [13.4, 0, 4.6] as V3,
+  sled: [-4.4, 0, 3.6] as V3, fir: [13.6, 0, 6.2] as V3,
   exit: [25.5, 0, 5.4] as V3,
   /** Street lamps along the way out: x, z. */
   lane: [[19.4, 2.4], [23.0, 2.7], [26.6, 3.0]] as V2[],
