@@ -21,11 +21,19 @@ import type { App } from '../core/app';
 import { bus } from '../core/events';
 import { CH, dress as dressUp, has } from './channels';
 import { Courier as C } from './courier';
+import { Fox as F } from './fox';
 
-/** Nobody ever sees her double: the engine lets it rehearse (stand, walk, stand) while nothing else is going on, so that the browser has made her code fast before she needs it. */
+/**
+ * Nobody ever sees her double: the engine lets it rehearse while nothing else is going on, so that the browser has made her code fast before
+ * she needs it. It walks, stands, goes through every mood of the scarf and the acts of an ordinary day; a second fox does the same beside it.
+ */
 function double(her: C): { update(dt: number): void } {
-  const d = new C({ like: her }); d.stride = 1e6; let n = 0; // (no step, no sound)
-  return { update: (dt) => { if (n++ % 90 === 0) { d.place([0, 0, 0]); d.steer(0, n % 180 < 90 ? 0 : 1); } d.update(dt); } };
+  const d = new C({ like: her }), f = new F(), moods = ['free', 'up', 'sad', 'dance', 'shy', 'flag'] as const, acts = ['bow', 'reach', 'hang', 'delight', 'surprise', 'give', 'look', 'nod'] as const, tricks = ['sniff', 'tilt', 'look', 'joy', 'point', 'sneeze', 'sit', 'yawn'] as const;
+  d.stride = f.stride = 1e6; let n = 0; // (no step, no sound)
+  return { update: (dt) => {
+    if (n % 90 === 0) { const k = n / 90, go = k % 2; d.place([0, 0, 0]); f.place([1, 0, 0]); d.steer(0, go); f.steer(0, go); if (!go) { void d.play(acts[(k / 2) % acts.length]); void f.play(tricks[(k / 2) % tricks.length]); } d.scarf.mood = moods[k % moods.length]; }
+    d.update(dt); if (n++ % 3 === 0) f.update(dt * 3);
+  } };
 }
 
 /** Puts the courier into the game and keeps her (and the fox's) colours in step with the story on every scene change. */
