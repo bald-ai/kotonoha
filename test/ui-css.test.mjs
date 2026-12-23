@@ -20,3 +20,8 @@ test('nothing in the interface looks like a web app: no rounded cards, no glass,
 test('every font file is small enough: 450 KB for all', () => {
   const fonts = new URL('../assets/fonts/', import.meta.url), kb = fs.readdirSync(fonts).filter((f) => f.endsWith('.woff2')).reduce((n, f) => n + fs.statSync(new URL(f, fonts)).size, 0) / 1024; assert.ok(kb < 450, `${kb.toFixed(0)} KB`);
 });
+test('no look-behind in the game: one such pattern and an older Safari refuses the whole file', () => {
+  const root = new URL('../src/', import.meta.url), walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(new URL(`${e.name}/`, d)) : [new URL(e.name, d)]));
+  const bad = walk(root).filter((f) => f.pathname.endsWith('.ts') && /\/[^/\n]*\(\?<[=!][^/\n]*\//.test(fs.readFileSync(f, 'utf8'))).map((f) => f.pathname.split('/src/')[1]);
+  assert.deepEqual(bad, []);
+});

@@ -282,7 +282,7 @@ const RULES: Readonly<Record<NameLang, (n: string) => string>> = {
       [/ß/g, 's'], [/x(?=[aeiou])/g, 'ks'], [/x/g, 'qks'], [/(^|[aeiouäöü])s(?=[aeiouäöü])/g, '$1Q'], [/z/g, 'c'], [/Q/g, 'z'], [/^v(?=o)/g, 'f'], [/w/g, 'v'], [/d$/g, 't'],
       [/ei|ai|ey|ay/g, 'aI'], [/ie(?=[^aeiou]|$)/g, 'i:'], [/eu|äu/g, 'oI'], [/([aeiou])h(?=[^aeiouy]|$)/g, '$1'], [/er$/g, 'a:'], [/ar$/g, 'a:'],
       [/nj/g, 'N'], [/tj/g, 'C'], [/lj/g, 'L'], [/jü/g, 'yu'], [/j/g, 'y'], [/y$/g, 'i:'], [/y(?![aeiou])/g, 'i'],
-      [/(?<=[^aeiouäöü:])([aeiouäöü])(?!k)([^aeiouäöü:q])([ae])$/g, '$1:$2$3'], [/I/g, 'i'],
+      [/([^aeiouäöü:])([aeiouäöü])(?!k)([^aeiouäöü:q])([ae])$/g, '$1$2:$3$4'], [/I/g, 'i'],
       [/ä/g, 'e'], [/ö/g, 'e'], [/ü/g, 'yu'], ...LONG, ...DOUBLED, [/l/g, 'r'],
     ]),
   es: (n) =>

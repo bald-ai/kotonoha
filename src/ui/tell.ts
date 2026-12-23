@@ -6,7 +6,7 @@ import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '..
 import { str } from '../game/strings';
 import { inkGlyph } from './brush';
 import { readingTime, type Desk } from './desk';
-import { el, ja, leave, rem, SENTENCE, sentences, svg, words } from './dom';
+import { el, ja, leave, rem, sentences, sentencesOf, svg, words } from './dom';
 import type { Pin } from './pins';
 import { verticalForm } from '../lang/kana';
 import { verbSign } from './learn';
@@ -57,7 +57,7 @@ export class Teller {
     if (o.draw) strip.append(picture(o.draw));
     // Word after word, as somebody says it.
     let i = 0;
-    for (const line of text.split(SENTENCE)) {
+    for (const line of sentencesOf(text)) {
       const one = el('span', 'sent'); if (i) t.append(' '); t.append(one);
       for (const w of words(line).childNodes) {
         const parts = w.nodeType === Node.TEXT_NODE ? (w.textContent ?? '').split(/(\s+)/) : [w as HTMLElement];
