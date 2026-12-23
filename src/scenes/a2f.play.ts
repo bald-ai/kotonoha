@@ -176,7 +176,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ 1: three sounds, two drops
   private async sounding(): Promise<void> {
-    const { ctx, g } = this; this.tug = this.tug || 1; for (const f of this.frogs) f.settle('hangOn'); this.gama.settle('sit'); void ctx.cam.play('tube', 1.6); this.hands = true; this.busy = false; g.goal('Tell the tube how it is said.'); if (g.is('wilted')) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.tube.out = this.tube.droop = 1; this.wetNow(); }
+    const { ctx, g } = this; this.tug = this.tug || 1; for (const f of this.frogs) f.settle('hangOn'); this.gama.settle('sit'); void ctx.cam.play('tube', 1.6); this.hands = true; this.busy = false; g.goal('Tell the tube how to say it.'); if (g.is('wilted')) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.tube.out = this.tube.droop = 1; this.wetNow(); }
     else g.nudge('nud.hear', { draw: 'click', at: { pos: this.sounds.at[4] }, until: () => this.word().some(Boolean) || this.state !== 1, after: 6 }); if (this.word().every(Boolean)) await this.reads();
   }
   /** From the water into the first free hole, or out of its hole again. */

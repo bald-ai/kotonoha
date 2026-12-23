@@ -54,7 +54,7 @@ The hint lines are built from a sentence and a name: "The fox is looking at the 
 | III-2 | old plate | old sign |
 | III-3 | square peg · first, third socket, socket in the middle · hollow in the chest · its forehead, its chest | square thing · first, third, middle hole in the robot’s chest · hole where a heart would be · the robot’s forehead, the robot’s chest |
 | III-4 | way in · mouth of the old man · last socket · empty half of the mark on your badge | entrance · old man’s mouth · empty place for a lamp · empty half of your badge |
-| IV-1 | dry vine | dry plant on the rock |
+| IV-1 | dry vine · picture in the notebook: "What time of year is it? Yes." | dry plant on the rock · "What time of year is it? All of them." (the old one works only for native speakers) |
 | IV-2 | stone at the left · other bank · word on the needle · glow | stone on the left · other side of the water · word on the high rock · light |
 | IV-3 | the what they are muttering · wet slat · pale stain · empty hollow · long plank | three open mouths · wet piece of wood · pale mark · empty hole beside the water · long board |
 

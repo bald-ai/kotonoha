@@ -394,9 +394,9 @@ export class Play {
     const n = this.state, { ctx, g } = this; this.busy = true; this.place(n); audio.loop('river', 0.16); audio.loop('insects', ctx.named('にわ') ? 0.30 : 0.05); ctx.own({ dispose: () => { audio.loop('river', 0); audio.loop('insects', 0); audio.hush(1, 0.1); } }); /* a garden at night, water all round it; before it has its name there is hardly a sound */ this.her.nose = 0.6; await ctx.opened;
     if (n === 0 && g.num('signknot') === GATE_SIGN.right) { await this.dressed(); return; } // the page was closed while they were getting dressed
     if (n === 0) {
-      this.busy = false; g.goal('Find out why everybody is in towels.'); for (const a of [this.ka, this.e, this.ru, this.kachi]) void (a as Kachi).play('shiver');
+      this.busy = false; g.goal('Find out why they are all wearing towels.'); for (const a of [this.ka, this.e, this.ru, this.kachi]) void (a as Kachi).play('shiver');
       if (!g.is('called')) { await ctx.wait(1.2); if (this.state !== 0) return; void this.shout(); await ctx.wait(4.2); if (this.state !== 0) return; if (!this.busy) { void this.says.kachi.say('ga.kimono'); void this.kachi.play('nod'); } g.mark('called'); }
-      g.nudge('nud.cut', { draw: 'click', at: { pos: this.signGaps[4] }, until: () => this.state !== 0 || g.num('signknot') > 0, after: 3 }); return;
+      g.nudge('nud.knot', { draw: 'click', at: { pos: this.signGaps[4] }, until: () => this.state !== 0 || g.num('signknot') > 0, after: 3 }); return;
     }
     if (n === 1) { await this.run1(); return; } if (n === 2) { this.busy = false; await this.solve(); return; } if (n === 3) { await this.eggs(); return; } await this.water4(g.is('afloat') ? false : true);
   }
