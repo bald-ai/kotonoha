@@ -1,0 +1,74 @@
+/**
+ * III-3: the machine itself, as the scene sees it: what is written on it, where its sockets are, what its eye throws light on. It knows nothing about the story.
+ * Everything written sits on a joint and goes along with it.
+ */
+import { BufferAttribute, BufferGeometry, Matrix4, Mesh, Quaternion, Vector3, Vector4 } from 'three';
+import { BROW, Karel, MARKS, SOCKETS, STENCIL, type Socket } from '../chars/karel';
+import { FX_HIDE } from '../core/look';
+import { fxMaterial, U } from '../core/materials';
+import type { SceneCtx } from '../core/scene';
+import { ink } from '../ink/app';
+import type { InkGlyphs } from '../ink';
+import type { V3 } from '../kit/geo';
+import type { Shed } from './a3s3.shed';
+
+type Joint = 'chest' | 'head' | 'armB' | 'footR';
+interface Mark { joint: Joint; at: V3; x: V3; y: V3; size: number; i: number; g: InkGlyphs }
+const m4 = new Matrix4(), q = new Quaternion(), a = new Vector3(), b = new Vector3(), c = new Vector3(), n = new Vector3(), P3: [number, number, number] = [0, 0, 0], Q4: [number, number, number, number] = [0, 0, 0, 1];
+export const GOLD: V3 = [0.96, 0.79, 0.42], CREAM: V3 = [0.95, 0.90, 0.78];
+
+export class Machine {
+  readonly marks: InkGlyphs;
+  private readonly list: Mark[] = [];
+  private readonly last = new Float32Array(9).fill(99);
+  /** Index of the glyphs that change: forehead (below and above), 名 and the letters of its name, the stencil, the worn heart mark. */
+  readonly id = { legs: 0, eye: 0, na: 0, name: [] as number[], stencil: [] as number[], heart: 0, foot: 0 };
+  /** Live places, for things that follow them: the upper half of the forehead, the four sockets, mouth, eye, middle of the badge. */
+  readonly at = { brow: new Vector3(), browUp: new Vector3(), 手: new Vector3(), 目: new Vector3(), 口: new Vector3(), 心: new Vector3(), mouth: new Vector3(), eye: new Vector3(), badge: new Vector3(), hand: new Vector3(), foot: new Vector3() };
+  /** How it is turned: a sign laid on its chest has this rotation. */ readonly chest = new Quaternion();
+  private readonly beam: Mesh; private readonly ray = { a: { value: new Vector4() }, d: { value: new Vector4(1, 0, 0, 16) } };
+  private readonly dir = new Vector3(1, 0, 0);
+  constructor(readonly ctx: SceneCtx, readonly k: Karel, readonly shed: Shed) {
+    const G = (this.marks = ink.signs(ctx, 24));
+    const add = (joint: Joint, char: string, at: V3, yaw: number, tilt: number, size: number, color: V3, opacity = 1, side = false): number => {
+      const i = G.add(char, { position: [0, -60, 0], size, style: 'paint', color, wet: 0, opacity }), cy = Math.cos(yaw), sy = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt), out = 0.052;
+      const N: V3 = side ? [-1, 0, 0] : [sy * ct, st, cy * ct], p: V3 = [at[0] + N[0] * (side ? 0 : out), at[1] + N[1] * out, at[2] + N[2] * (side ? 0 : out)], X: V3 = side ? [0, -1, 0] : [cy, 0, -sy], Y: V3 = side ? [0, 0, 1] : [-sy * st, ct, -cy * st];
+      this.list.push({ joint, at: p, x: [p[0] + X[0], p[1] + X[1], p[2] + X[2]], y: [p[0] + Y[0], p[1] + Y[1], p[2] + Y[2]], size, i, g: G }); return i;
+    };
+    for (const s of ['手', '目', '口'] as const) { const m = MARKS[s]; add('chest', s, m.at, m.yaw, m.tilt, 0.40, GOLD); }
+    { const m = MARKS.心; this.id.heart = add('chest', '心', m.at, m.yaw, m.tilt, 0.33, GOLD, 0.26); }
+    { const m = MARKS.名, cy = Math.cos(m.yaw), sy = Math.sin(m.yaw), at = (x: number, y: number): V3 => [m.at[0] + x * cy, m.at[1] + y, m.at[2] - x * sy]; this.id.na = add('chest', '名', at(-0.155, 0.0), m.yaw, m.tilt, 0.17, [0.20, 0.14, 0.10], 0); this.id.name = [...'カレル'].map((ch, i) => add('chest', ch, at(-0.015 + i * 0.105, -0.005), m.yaw, m.tilt, 0.115, [0.20, 0.14, 0.10], 0)); }
+    this.id.stencil = [...'ロボット'].map((ch, i) => add('armB', ch, [STENCIL.x, STENCIL.y0 - i * STENCIL.step, STENCIL.z], 0, 0, 0.36, CREAM, 0, true));
+    this.id.legs = add('head', '儿', [BROW[0], BROW[1] - 0.12, BROW[2]], 0, 0.12, 0.30, GOLD, 0); this.id.eye = add('head', '見', [BROW[0], BROW[1], BROW[2]], 0, 0.12, 0.50, GOLD, 0);
+    this.id.foot = add('footR', '足', [-0.58, -0.055, 0.22], 0, 0, 0.42, GOLD, 0); // (turned by hand below: it is written on the sole)
+    { const m = this.list[this.list.length - 1]; m.x = [m.at[0] - 1, m.at[1], m.at[2]]; m.y = [m.at[0], m.at[1], m.at[2] + 1]; m.x = [m.at[0] + 1, m.at[1], m.at[2]]; }
+    // the light of its eye: a soft wedge with the snow that falls through it
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.beam = ctx.mesh(new Mesh(g, ctx.own(fxMaterial(/* glsl */ `precision highp float; in vec3 position; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform vec4 uRayA; uniform vec4 uRayD; uniform vec3 uEye; out vec2 vP; out float vDep;
+void main() { vec3 p = uRayA.xyz + uRayD.xyz * (position.x * uRayD.w), s = normalize(cross(uRayD.xyz, uEye - uRayA.xyz)); p += s * position.y * (.34 + position.x * uRayD.w * .20); vP = position.xy; vec4 e = viewMatrix * vec4(p, 1.); vDep = -e.z - .8; gl_Position = projectionMatrix * e; if (uRayA.w < .004) gl_Position = vec4(2., 2., 2., 1.); }`,
+      `precision highp float;${FX_HIDE}` + /* glsl */ `in vec2 vP; in float vDep; uniform vec4 uRayA; uniform vec4 uRayD; uniform float uTime; layout(location = 0) out vec4 o;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+void main() {
+  if (hiddenAt(vDep)) discard; float l = vP.x * uRayD.w, e = abs(vP.y), a = smoothstep(1., .45, e) * exp(-l * .085) * smoothstep(1., .72, vP.x) * (.78 + .22 * smoothstep(.9, 0., e)), w = .34 + l * .20; if (a < .003) discard;
+  vec2 q = vec2(l, vP.y * w) * 2.6 + vec2(uTime * -.10, uTime * .9), c = floor(q), f = fract(q) - .5; float h = h2(c); vec2 k = f - (vec2(h2(c + 3.1), h2(c + 9.7)) - .5) * .6; float s = smoothstep(.15, .04, length(k)) * step(.72, h);
+  vec3 C = vec3(1., .88, .60) * a * .52 + vec3(1.) * s * a * .8; C *= uRayA.w; o = vec4(C, a * uRayA.w * .16); }`, { uRayA: this.ray.a, uRayD: this.ray.d, uEye: U.uEye, uTime: U.uTime, ...ctx.app.pipe.fxUniforms }))), 'fx');
+    this.beam.frustumCulled = false;
+  }
+  /** Where a point of the standing model is now. */
+  point(joint: 'chest' | 'head' | 'armB' | 'hand' | 'jaw' | 'footR' | 'footL' | 'legL' | 'hips' | 'armA' | 'armS', at: V3, out: Vector3): Vector3 { return this.k.body.point(joint, at, out); }
+  show(i: number, k: number): void { this.marks.setOpacity(i, k); }
+  /** Every frame, after it has moved. */
+  update(): void {
+    const { k, at, last } = this, o = this.point('chest', MARKS.目.at, a), h = this.point('head', BROW, b), r = this.point('armB', [STENCIL.x, STENCIL.y0, STENCIL.z], c), f = this.point('footR', [-0.58, 0, 0.2], n), sum = f.y + f.z;
+    if (Math.abs(o.x - last[0]) + Math.abs(o.y - last[1]) + Math.abs(o.z - last[2]) + Math.abs(h.x - last[3]) + Math.abs(h.y - last[4]) + Math.abs(h.z - last[5]) + Math.abs(r.x - last[6]) + Math.abs(r.y - last[7]) + Math.abs(sum - last[8]) > 0.0004) {
+      last[0] = o.x; last[1] = o.y; last[2] = o.z; last[3] = h.x; last[4] = h.y; last[5] = h.z; last[6] = r.x; last[7] = r.y; last[8] = sum;
+      for (let i = 0; i < this.list.length; i++) { const m = this.list[i], p = this.point(m.joint, m.at, a), x = this.point(m.joint, m.x, b).sub(p).normalize(), y = this.point(m.joint, m.y, c).sub(p).normalize(); n.crossVectors(x, y); q.setFromRotationMatrix(m4.makeBasis(x, y, n)); P3[0] = p.x; P3[1] = p.y; P3[2] = p.z; Q4[0] = q.x; Q4[1] = q.y; Q4[2] = q.z; Q4[3] = q.w; m.g.place(m.i, P3, Q4, m.size); if (i === 1) this.chest.copy(q); }
+    }
+    for (const s of ['手', '目', '口', '心'] as const) this.point('chest', SOCKETS[s].at, at[s]);
+    this.point('head', BROW, at.brow); this.point('head', UP, at.browUp); this.point('jaw', MOUTH, at.mouth); k.eyeAt(at.eye); this.point('chest', MARKS.名.at, at.badge); this.point('hand', HAND, at.hand); this.point('footR', SOLE, at.foot);
+    // where it looks
+    this.point('head', LOOK, this.dir).sub(at.eye).normalize(); const p = Math.max(0, (k.beam - 0.45) / 0.55); this.shed.beam(at.eye, this.dir, p); this.ray.a.value.set(at.eye.x, at.eye.y, at.eye.z, p); this.ray.d.value.set(this.dir.x, this.dir.y, this.dir.z, 15);
+  }
+}
+const UP: V3 = [0, BROW[1] + 0.13, BROW[2] + 0.02], MOUTH: V3 = [0, 6.0, 1.35], HAND: V3 = [1.42, -1.1, 0.05], LOOK: V3 = [0, 6.92, 1.95], SOLE: V3 = [-0.58, -0.08, 0.22];
+export type { Socket };

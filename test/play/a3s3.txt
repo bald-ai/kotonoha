@@ -1,0 +1,36 @@
+# III-3 It Used to Know Everybody: a bark, a heap, a light, a lift, a heart, the second beat, an eye, a name
+use taro
+use bit:0 &
+use bit:1 &
+use sock:口
+until dug
+use barrel &
+use barrel &
+use sock:手
+until heap
+use handle
+use crank
+use ice &
+use ice &
+use sock:目
+use wheel &
+use wheel &
+use sock:手
+use lift &
+use drawer:note &
+use drawer:coat &
+use drawer:heart
+use lift
+use hollow
+until hollow
+wait 4
+use me &
+use hollow
+until mended
+put 目 brow
+until see
+use badge
+until name
+use shoulder
+wait 20
+expect left

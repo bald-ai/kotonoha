@@ -128,7 +128,7 @@ const ROWS: readonly Row[] = [
   ['mo.cold', 'Moka', 'a3.street', 'サムイ？ コーヒー、ノム？', 'samui? koohii, nomu?', 'Cold? Want some coffee?'],
   ['kr.bad', 'Karel', 'a3.robot', 'ガタガタ', 'gatagata', 'rattle, rattle'],
   ['kr.good', 'Karel', 'a3.robot', 'ピカピカ', 'pikapika', 'shining, good as new'],
-  ['kr.iam', 'Karel', 'a3.robot', 'ワタシハ ロボット。', 'watashi wa robotto.', 'I am a robot.'],
+  ['kr.iam', 'Karel', 'a3.robot', 'ロボット デス。', 'robotto desu.', 'A robot.'], // (reviewer's wish: no ワタシ before the Letter; a Japanese robot would drop it anyway)
   ['kr.name', 'Karel', 'a3.robot', 'カレル！', 'kareru!', 'Karel!'],
   ['kr.you', 'Karel', 'a3.robot', 'アナタハ？', 'anata wa?', 'And you?'],
   ['ch.name', 'Chika', 'a3.market', 'ナマエ！', 'namae!', 'The name!'],

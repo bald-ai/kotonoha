@@ -1,0 +1,104 @@
+/**
+ * III-3: small things with a part of their own. The crank handle a dog digs up, a ball of snow that becomes somebody, a heart of red paper, a notebook with
+ * three drawings, a coat that walks about, a thunder cloud that is embarrassed, a shadow that barks.
+ */
+import { BufferAttribute, BufferGeometry, Mesh, Vector3 } from 'three';
+import { audio } from '../audio/index.ts';
+import type { Courier } from '../chars';
+import { LanternOne, LOOKS } from '../chars/lantern';
+import type { Actor } from '../core/actor';
+import { ease } from '../core/ease';
+import { FX_HIDE } from '../core/look';
+import { INK, PIGMENT as Q } from '../core/look-palette';
+import { fxMaterial } from '../core/materials';
+import type { SceneCtx } from '../core/scene';
+import { fx } from '../fx';
+import { circle, Geo, lerp, TAU, type V2, type V3 } from '../kit/geo';
+import { C, P } from './a3s3.plan';
+import type { Shed } from './a3s3.shed';
+import { BRASS, IR, TIMBER } from './a3s3.shed';
+
+const heartShape = (r: number, n = 26): V2[] => Array.from({ length: n }, (_, i) => { const t = (i / n) * TAU; return [r * 1.05 * Math.sin(t) ** 3, r * (0.8125 * Math.cos(t) - 0.3125 * Math.cos(2 * t) - 0.125 * Math.cos(3 * t) - 0.0625 * Math.cos(4 * t))]; });
+const v = new Vector3();
+
+export class Props {
+  readonly handleAt = new Vector3(0, -50, 0);
+  handle!: Mesh; ball!: Mesh; heart!: Mesh; private book!: Mesh; private pages: Mesh[] = []; private cloak!: Mesh; private cloud!: Mesh; private dog!: Mesh; private jaw!: Mesh; snow!: LanternOne; kettle!: Mesh;
+  constructor(readonly ctx: SceneCtx, readonly shed: Shed) {}
+  build(): void {
+    const { ctx } = this, mk = (seed: number, word: number, f: (g: Geo) => void, o: { shadow?: 'still' | 'live' | false } = {}): Mesh => { const g = ctx.geo(seed); g.paint({ word }); f(g); const m = ctx.prop(g, { shadow: o.shadow ?? false }); m.visible = false; return m; };
+    this.handle = mk(51, 63, (g) => { g.group(() => { g.box(0.17, 0.17, 0.13, { ...BRASS, bevel: 0.015 }).move(0, -0.085, 0); g.beam([0, 0, 0.02], [0, 0.62, 0.02], 0.085, 0.06, { ...IR }); g.cyl(0.055, 0.055, 0.30, { sides: 9, color: '#b5452a', kind: 'wood', bevel: 0.01 }).rotX(Math.PI / 2).move(0, 0.60, 0.0); }, { line: 'use' }); });
+    this.ball = mk(52, C.ground, (g) => { g.ico(1, 3, { color: '#f7f8f4', kind: 'snow', line: 'bold' }).noise(0.09, 1.7).smooth(70); }, { shadow: 'live' });
+    this.heart = mk(53, 63, (g) => { g.group(() => { g.plate(heartShape(0.30), 0.20, { color: INK.scarf, kind: 'paper', bevel: 0.055, crease: 60, line: 'bold' }); g.tube(heartShape(0.315, 22).map((p) => [p[0], p[1], 0] as V3), 0.026, { closed: true, sides: 5, ...BRASS }); g.cyl(0.05, 0.05, 0.05, { sides: 8, ...BRASS }).move(0, 0.10, 0); g.rod([0, 0.15, 0], [0, 0.28, 0], 0.018, { ...BRASS }); for (const s of [-1, 1]) g.sphere(0.022, { seg: 6, ...BRASS }).move(s * 0.12, 0.02, 0.105); }, { oneId: false }); });
+    this.kettle = mk(54, C.chika, (g) => { g.group(() => { g.lathe([[0.13, 0], [0.21, 0.05], [0.23, 0.14], [0.18, 0.24], [0.09, 0.28], [0, 0.28]], { sides: 16, color: '#5f7f86', kind: 'metal', crease: 50 }); g.sphere(0.03, { seg: 6, ...BRASS }).move(0, 0.30, 0); g.tube([[0.20, 0.10, 0], [0.30, 0.17, 0], [0.35, 0.27, 0]], (t) => 0.036 - 0.014 * t, { sides: 7, color: '#5f7f86', kind: 'metal' }); g.tube(Array.from({ length: 9 }, (_, i) => { const a = lerp(0.35, Math.PI - 0.35, i / 8); return [Math.cos(a) * 0.17, 0.24 + Math.sin(a) * 0.17, 0] as V3; }), 0.014, { sides: 5, ...IR }); }, { line: 'normal' }); }); this.kettle.visible = true; this.kettle.position.set(P.sled[0] + 0.1, 0.36, P.sled[2]); this.kettle.rotation.y = -0.5;
+    this.snow = ctx.actor(new LanternOne({ ...LOOKS.snowman, size: 2.1, word: C.heap }, 'snowman'), [P.ball[0], 0, P.ball[2]], -0.25); this.snow.visible = false;
+    // the notebook: three spreads, everything on them cut out of paper
+    const paper = '#f4ead2', W = 1.55, H = 1.12, sheet = (g: Geo): void => { g.sheet(12, 5, (a, b) => { const x = (a - 0.5) * 2 * W, e = Math.abs(a - 0.5) * 2; return [x, (b - 0.5) * 2 * H, 0.03 - 0.10 * Math.exp(-((e / 0.10) ** 2)) + 0.05 * Math.sin(e * 3)]; }, { color: paper, kind: 'paper', line: 'bold', double: true }); };
+    this.book = mk(55, 63, (g) => { g.box(2 * W + 0.16, 2 * H + 0.16, 0.05, { color: '#6d3a2c', kind: 'cloth', bevel: 0.02, line: 'bold' }).move(0, -H - 0.08, -0.12); sheet(g); g.box(0.05, 0.9, 0.02, { color: INK.scarf, kind: 'cloth', line: 'thin' }).move(0.35, -H - 0.75, -0.05); });
+    const machine = (g: Geo, x: number, y: number, s: number, arm = 0): void => { g.group(() => { g.plate([[-0.20, 0], [0.20, 0], [0.24, 0.30], [0.16, 0.42], [-0.16, 0.42], [-0.24, 0.30]], 0.02, { color: '#4d6f86' }); g.plate([[-0.15, 0.44], [0.15, 0.44], [0.16, 0.70], [0.10, 0.78], [-0.10, 0.78], [-0.16, 0.70]], 0.02, { color: '#5c8098' }); g.plate(circle(0.065, 12).map((p) => [p[0], 0.63 + p[1]] as V2), 0.03, { color: '#ffd98c', line: 'thin' }); for (const e of [-1, 1]) g.plate([[e * 0.12 - 0.05, -0.24], [e * 0.12 + 0.05, -0.24], [e * 0.12 + 0.05, 0.02], [e * 0.12 - 0.05, 0.02]], 0.015, { color: '#3f5a6c' }); g.beam([0.22, 0.34, 0], [0.42, 0.34 + arm * 0.5, 0], 0.05, 0.02, { color: '#8a4a30' }); g.beam([0.42, 0.34 + arm * 0.5, 0], [0.46 + 0.1 * arm, 0.05 + arm * 1.0, 0], 0.045, 0.02, { color: '#8a4a30' }); }).scale(s).move(x, y, 0.05); };
+    const lampPost = (g: Geo, x: number, y: number, h: number, on: boolean): void => { g.plate([[x - 0.02, y], [x + 0.02, y], [x + 0.02, y + h], [x - 0.02, y + h]], 0.012, { color: '#2b2430', line: 'thin' }).move(0, 0, 0.045); g.plate([[x - 0.055, y + h], [x + 0.055, y + h], [x + 0.08, y + h + 0.15], [x - 0.08, y + h + 0.15]], 0.02, { color: on ? '#ffcf7a' : '#9aa4b0', line: 'thin' }).move(0, 0, 0.05); };
+    const page = (f: (g: Geo) => void): void => { this.pages.push(mk(56 + this.pages.length, 63, (g) => { g.paint({ kind: 'matte', line: 'normal' }); f(g); })); };
+    page((g) => { // a stone, an otter and a lantern build somebody big
+      machine(g, 0.42, -0.42, 1.35, 0.1); g.plate([[-1.32, -0.62], [-0.98, -0.62], [-0.94, -0.42], [-1.02, -0.20], [-1.18, -0.14], [-1.32, -0.26], [-1.38, -0.44]], 0.02, { color: '#9aa39a' }).move(0, 0, 0.05); g.plate([[-1.30, -0.21], [-1.15, -0.11], [-1.00, -0.22], [-1.1, -0.16]], 0.02, { color: '#74b088', line: 'thin' }).move(0, 0.03, 0.06);
+      g.plate([[-0.82, -0.62], [-0.50, -0.62], [-0.54, -0.30], [-0.60, -0.05], [-0.72, -0.05], [-0.80, -0.30]], 0.02, { color: '#dba14a' }).move(0, 0, 0.05); g.plate([[-0.80, -0.02], [-0.66, 0.12], [-0.52, -0.02]], 0.02, { color: '#8a6a4c' }).move(0, 0, 0.06); g.plate([[-0.34, -0.62], [-0.10, -0.62], [-0.14, -0.36], [-0.30, -0.36]], 0.02, { color: '#33538a' }).move(0, 0, 0.05); g.plate(circle(0.12, 14).map((p) => [-0.22 + p[0], -0.24 + p[1]] as V2), 0.02, { color: '#ffcf7a' }).move(0, 0, 0.06); g.beam([-0.55, 0.0, 0.05], [0.12, 0.42, 0.05], 0.035, 0.015, { color: TIMBER }); g.beam([-0.18, -0.4, 0.06], [0.1, -0.1, 0.06], 0.03, 0.015, { color: TIMBER });
+    });
+    page((g) => { machine(g, -0.15, -0.36, 1.05, 0.9); for (const [x, h, on] of [[-1.30, 0.75, true], [-0.88, 0.6, true], [0.62, 0.72, true], [1.05, 0.62, false], [1.38, 0.78, false]] as const) lampPost(g, x, -0.66, h, on); for (const [x, c] of [[-1.08, '#cf4c28'], [-0.62, '#2f7d68'], [0.85, '#dba14a']] as const) { g.plate([[x - 0.07, -0.66], [x + 0.07, -0.66], [x + 0.05, -0.50], [x - 0.05, -0.50]], 0.015, { color: c, line: 'thin' }).move(0, 0, 0.05); g.plate(circle(0.065, 10).map((p) => [x + p[0], -0.43 + p[1]] as V2), 0.015, { color: '#ffd98c', line: 'thin' }).move(0, 0, 0.05); g.beam([x + 0.05, -0.54, 0.05], [x + 0.13, -0.40, 0.05], 0.02, 0.01, { color: c, line: 'thin' }); } });
+    page((g) => { // two hearts side by side, one of a machine, one of a person
+      machine(g, -0.92, -0.62, 0.95, 0.05); for (const [x, c] of [[-0.40, '#b5452a'], [0.42, INK.scarf]] as const) g.plate(heartShape(0.30), 0.03, { color: c, bevel: 0.008 }).move(x, 0.16, 0.055); g.tube(heartShape(0.315, 20).map((p) => [p[0] - 0.40, p[1] + 0.16, 0.075] as V3), 0.02, { closed: true, sides: 4, ...BRASS, line: 'thin' });
+      g.plate([[0.78, -0.88], [1.12, -0.88], [1.05, -0.52], [0.85, -0.52]], 0.02, { color: '#e9e2cf' }).move(0, 0, 0.05); g.plate(circle(0.13, 14).map((p) => [0.95 + p[0], -0.40 + p[1]] as V2), 0.02, { color: '#fbf7ee' }).move(0, 0, 0.055); g.plate([[0.70, -0.36], [0.95, -0.16], [1.20, -0.36]], 0.02, { color: '#d9c79a' }).move(0, 0, 0.065); g.plate([[0.82, -0.56], [1.08, -0.56], [1.08, -0.50], [0.82, -0.50]], 0.02, { color: INK.scarf, line: 'thin' }).move(0, 0, 0.07); g.plate([[1.06, -0.56], [1.42, -0.66], [1.40, -0.58], [1.08, -0.50]], 0.015, { color: INK.scarf, line: 'thin' }).move(0, 0, 0.07);
+    });
+    // a coat for somebody eight metres tall
+    this.cloak = mk(60, 63, (g) => { g.group(() => { g.lathe([[0.98, 0], [1.02, 0.05], [0.86, 0.6], [0.62, 1.15], [0.40, 1.42], [0.22, 1.50], [0, 1.52]], { sides: 18, color: '#2c4672', kind: 'cloth', crease: 60 }).noise(0.06, 1.4); g.lathe([[0.99, 0.0], [1.05, 0.02], [1.02, 0.12], [0.96, 0.13]], { sides: 18, color: '#b9862f', kind: 'cloth' }); for (const y of [0.35, 0.68, 1.0]) for (const s of [-1, 1]) g.sphere(0.06, { seg: 7, ...BRASS }).move(s * 0.14, y, 0.95 - y * 0.42); for (const s of [-1, 1]) g.tube([[s * 0.36, 1.25, 0.05], [s * 0.78, 0.92, 0.12], [s * 0.98, 0.42, 0.22], [s * 1.06, 0.06, 0.32]], (t) => 0.17 + 0.05 * t, { sides: 9, color: '#2c4672', kind: 'cloth' }); g.tube(circle(0.30, 14).map((p) => [p[0], 1.44 + p[1] * 0.1, p[1]] as V3), 0.11, { closed: true, sides: 7, color: '#b9862f', kind: 'cloth' }); }, { line: 'bold' }); });
+    // a thunder cloud, about as big as a cushion. It is sorry
+    this.cloud = mk(61, 63, (g) => { g.group(() => { for (const [x, y, r] of [[0, 0, 0.42], [-0.42, -0.06, 0.32], [0.44, -0.05, 0.34], [-0.2, 0.22, 0.30], [0.22, 0.24, 0.28]] as const) g.ico(r, 2, { color: '#7e8aa8', kind: 'matte' }).noise(0.05, 3).move(x, y, 0); }, { oneId: true, line: 'bold' }); for (const s of [-1, 1]) g.sphere(1, { seg: 7, color: INK.sumi, kind: 'ink' }).scale(0.035, 0.06, 0.02).move(s * 0.13, 0.02, 0.40); for (const s of [-1, 1]) g.sphere(1, { seg: 7, color: '#e08a94', line: 'thin' }).scale(0.07, 0.04, 0.015).move(s * 0.25, -0.08, 0.385); g.tube([[-0.04, -0.09, 0.41], [0, -0.075, 0.415], [0.04, -0.09, 0.41]], 0.010, { sides: 4, color: INK.sumi, kind: 'ink' }); });
+    // the shadow of a hand that looks like a dog. It lies on the snow
+    const flat = (pts: readonly V2[], tris: readonly (readonly [number, number, number])[]): Mesh => { const g = new BufferGeometry(), a = new Float32Array(pts.length * 3); pts.forEach((p, i) => { a[i * 3] = p[0]; a[i * 3 + 1] = 0; a[i * 3 + 2] = -p[1]; }); g.setAttribute('position', new BufferAttribute(a, 3)); g.setIndex(tris.flat() as number[]); const m = ctx.mesh(new Mesh(g, ctx.own(fxMaterial(`precision highp float; in vec3 position; uniform mat4 modelMatrix; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; out float vDep; void main() { vec4 e = viewMatrix * modelMatrix * vec4(position, 1.); vDep = -e.z - .06; gl_Position = projectionMatrix * e; }`, `precision highp float;${FX_HIDE} in float vDep; uniform float uK; layout(location = 0) out vec4 o; void main() { if (hiddenAt(vDep)) discard; o = vec4(vec3(.012, .02, .07) * uK, .62 * uK); }`, { uK: { value: 0 }, ...ctx.app.pipe.fxUniforms }))), 'fx'); m.frustumCulled = false; m.visible = false; return m; };
+    this.dog = flat([[-1.5, 0.2], [-0.4, 0.0], [0.4, 0.25], [1.25, 0.30], [1.40, 0.52], [1.2, 0.72], [0.55, 0.86], [0.25, 1.15], [-0.05, 1.75], [-0.30, 1.20], [-0.55, 1.70], [-0.70, 1.05], [-1.5, 0.9]], [[0, 1, 12], [1, 11, 12], [1, 2, 11], [2, 7, 11], [7, 9, 11], [9, 10, 11], [7, 8, 9], [2, 6, 7], [2, 3, 6], [3, 5, 6], [3, 4, 5]]); this.jaw = flat([[-0.1, 0.10], [0.35, 0.16], [1.1, 0.20], [1.0, 0.04], [0.4, -0.08], [-0.1, -0.05]], [[0, 5, 1], [5, 4, 1], [1, 4, 2], [4, 3, 2]]);
+  }
+
+  // ───────────────────────────────────────── the handle
+
+  async handleOut(at: V3, to: Vector3): Promise<void> { const { ctx, handle: h } = this, x = at[0] + (to.x - at[0]) * 0.35, z = at[2] + (to.z - at[2]) * 0.35 + 0.35; h.visible = true; audio.sfx('clank', { pitch: 6 }); await ctx.tween(0.6, (t) => { h.position.set(lerp(at[0], x, t), 0.1 + Math.sin(t * Math.PI) * 1.0, lerp(at[2], z, t)); h.rotation.set(-1.35, 0, t * 7); }, ease.linear); audio.sfx('clank'); fx.puff([x, 0.1, z], { size: 0.5, quiet: true }); this.handleRest([x, 0.12, z]); }
+  handleRest(at: V3 | 'peg' | null): void { const h = this.handle; if (at === null) { h.visible = false; this.handleAt.set(0, -50, 0); return; } h.visible = true; if (at === 'peg') { h.position.set(P.crank[0], P.crank[1], P.crank[2] + 0.20); h.rotation.set(0, 0, 0.4); this.handleAt.set(0, -50, 0); return; } h.position.set(...at); h.rotation.set(-1.35, 0, 0.7); this.handleAt.set(at[0], at[1] + 0.1, at[2]); }
+  async handleTo(her: Vector3): Promise<void> { const h = this.handle, a = h.position.clone(); await this.ctx.tween(0.45, (t) => { h.position.set(lerp(a.x, her.x, t), lerp(a.y, her.y + 0.7, t) + Math.sin(t * Math.PI) * 0.4, lerp(a.z, her.z, t)); h.scale.setScalar(1 - 0.75 * t); }); h.scale.setScalar(1); this.handleRest(null); }
+  async handlePeg(): Promise<void> { const h = this.handle, p = this.ctx.player.pos, a = new Vector3(p.x, p.y + 0.8, p.z); h.visible = true; await this.ctx.tween(0.55, (t) => { h.position.set(lerp(a.x, P.crank[0], t), lerp(a.y, P.crank[1], t) + Math.sin(t * Math.PI) * 0.3, lerp(a.z, P.crank[2] + 0.20, t)); h.rotation.set(0, 0, 0.4 + (1 - t) * 4); }); this.handleRest('peg'); }
+  turnHandle(a: number): void { this.handle.rotation.z = a; }
+
+  // ───────────────────────────────────────── somebody made of snow
+
+  snowman(live: boolean): void { this.ball.visible = false; this.snow.visible = true; this.snow.settle('stand'); if (live) void this.snow.play('surprise'); }
+
+  // ───────────────────────────────────────── the notebook
+
+  async notebook(again: boolean): Promise<void> {
+    const { ctx, book, pages } = this, cam = ctx.cam.cam, at = new Vector3(P.drawers.note + 1.3, P.liftTop + 1.35, P.shed.z1 - 0.5), from = new Vector3(P.drawers.note, P.drawers.y + 0.4, P.drawers.z + 0.6); void cam; audio.sfx('page');
+    const put = (m: Mesh, t: number): void => { m.position.lerpVectors(from, at, t); m.position.y += Math.sin(t * Math.PI) * 0.4; m.scale.setScalar(0.15 + 0.85 * t); m.rotation.set(-0.10, -0.05, (1 - t) * 1.6); };
+    book.visible = true; void ctx.cam.play('book', 1.2); await ctx.tween(0.8, (t) => put(book, t)); let i = 0;
+    for (const m of pages) { m.visible = true; m.position.copy(book.position); m.rotation.copy(book.rotation); m.scale.set(0.02, 1, 1); await ctx.tween(0.35, (t) => m.scale.set(0.02 + 0.98 * t, 1, 1)); if (i === 1 && !again) this.told(); await ctx.wait(i === 2 ? 0.6 : again ? 1.2 : 2.6); if (i === 2) { await this.hearts(); await ctx.wait(again ? 0.6 : 1.8); } audio.sfx('page', { pitch: i * 2 }); await ctx.tween(0.25, (t) => m.scale.set(1 - 0.98 * t, 1, 1)); m.visible = false; i++; }
+    await ctx.tween(0.5, (t) => put(book, 1 - t)); book.visible = false; void ctx.cam.play('high', 1.3);
+  }
+  told: () => void = () => { /* the line of the narrator */ };
+  /** The two hearts on the last page each say their word. */ hearts: () => Promise<void> = async () => { /* set by the scene */ };
+  /** Middle of the open book. */ get bookAt(): Vector3 { return this.book.position; }
+
+  // ───────────────────────────────────────── the coat
+
+  async coat(her: Courier, fox: Actor): Promise<void> {
+    const { ctx, cloak: c } = this, y = her.pos.y, x0 = her.pos.x, z0 = her.pos.z; c.visible = true; c.scale.setScalar(1); await ctx.tween(0.55, (t) => { c.position.set(x0, y + 2.6 * (1 - t * t), z0 + 0.05); c.rotation.set(0.2 * (1 - t), 0, 0.2 * Math.sin(t * 5)); }, ease.linear); audio.sfx('pof'); audio.sfx('leaves', { gain: 0.4 }); her.visible = false; void fox;
+    const dir = x0 < P.lift[0] - 1 ? 1 : -1; await ctx.wait(0.5); for (const [d, s] of [[0.9, 0.8], [-0.5, 0.6], [0.2, 0.5]] as const) { const a = c.position.x, b = x0 + d * dir; await ctx.tween(s, (t) => { c.position.x = lerp(a, b, t); c.position.y = y + Math.abs(Math.sin(t * Math.PI * 3)) * 0.05; c.rotation.z = Math.sin(t * Math.PI * 4) * 0.09; }); audio.sfx('step', { on: 'wood', gain: 0.5 }); await ctx.wait(0.12); }
+    audio.sfx('sneeze', { pitch: 3 }); await ctx.tween(0.2, (t) => { c.scale.set(1 + 0.1 * Math.sin(t * Math.PI), 1 - 0.12 * Math.sin(t * Math.PI), 1); }); await ctx.wait(0.35); her.visible = true; her.pos.x = c.position.x; void her.play('shake'); const a = c.position.x, b = P.drawers.coat; await ctx.tween(0.7, (t) => { c.position.set(lerp(a, b, t), y + 0.2 + 1.5 * t + Math.sin(t * Math.PI) * 0.5, lerp(z0, P.drawers.z + 0.4, t)); c.scale.setScalar(1 - 0.75 * t); c.rotation.y = t * 3; }); c.visible = false; audio.sfx('pof', { gain: 0.4 });
+  }
+
+  // ───────────────────────────────────────── weather in a mouth, a shadow that barks
+
+  async thunder(mouth: Vector3, on: () => boolean): Promise<void> {
+    const { ctx, cloud: c } = this; if (c.visible) return; c.visible = true; const x = mouth.x - 1.5, y = mouth.y + 1.2, z = mouth.z + 0.8, a = mouth.clone(); audio.sfx('pof', { pitch: -5 }); await ctx.tween(1.1, (t) => { c.position.set(lerp(a.x, x, t), lerp(a.y, y, t), lerp(a.z, z, t)); c.scale.setScalar(0.15 + 0.85 * t); }, ease.back);
+    let t = 0; const stop = ctx.onUpdate((dt) => { t += dt; c.position.set(x + Math.sin(t * 0.8) * 0.25, y + Math.sin(t * 1.3) * 0.08, z); c.rotation.z = Math.sin(t * 1.7) * 0.06; c.rotation.y = 0.35 * Math.sin(t * 0.7); if (dt > 0 && Math.floor(t / 1.6) !== Math.floor((t - dt) / 1.6)) fx.drip([c.position.x, c.position.y - 0.3, c.position.z]); }); await ctx.until(() => !on()); stop(); await ctx.tween(0.6, (k) => { c.position.lerp(mouth, k); c.scale.setScalar(1 - 0.95 * k); }); c.visible = false;
+  }
+  async shadowDog(on: () => boolean): Promise<void> {
+    const { ctx, dog: d, jaw: j } = this; if (d.visible) return; const uk = [d, j].map((m) => (m.material as unknown as { uniforms: { uK: { value: number } } }).uniforms.uK), x = 4.9, z = -0.6; for (const m of [d, j]) { m.visible = true; m.matrixAutoUpdate = false; } let t = 0, k = 0, off = false;
+    const lay = (m: Mesh, r: number): void => { m.position.set(x, 0.05, z); m.rotation.set(0, r, 0); m.scale.setScalar(1.15); m.updateMatrix(); m.matrixWorld.copy(m.matrix); };
+    await new Promise<void>((done) => { const stop = ctx.onUpdate((dt) => { t += dt; k += ((off ? 0 : 1) - k) * (1 - Math.exp(-dt * 6)); const c = t % 0.99, o = Math.max(0, Math.sin(Math.min(1, c / 0.25) * Math.PI)) + Math.max(0, Math.sin(Math.max(0, Math.min(1, (c - 0.33) / 0.25)) * Math.PI)); lay(d, 0.05 * o); lay(j, -0.35 * o); for (const u of uk) u.value = k; if (!on()) off = true; if (off && k < 0.03) { stop(); done(); } }); }); d.visible = j.visible = false; void v;
+  }
+}
+export { Q };

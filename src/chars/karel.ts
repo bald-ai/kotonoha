@@ -26,15 +26,24 @@ const RIG = new Rig([
 type J = (typeof RIG.names)[number];
 const j = RIG.id;
 
+/** Old marks on its body, in the standing model: a place 4 cm in front of the plate, how it is turned and leans back. Whoever draws them: src/scenes/a3s3.machine.ts */
+const onChest = (x: number, y: number, r: number, tilt = 0): { at: V3; yaw: number; tilt: number } => { const a = Math.asin(x / (r * 1.06)); return { at: [Math.sin(a) * r * 1.06, y, Math.cos(a) * r * 0.92 + 0.01], yaw: a * 0.92, tilt }; };
+export const MARKS = { 手: onChest(-0.52, 3.90, 1.27), 目: onChest(0, 3.90, 1.27), 口: onChest(0.52, 3.90, 1.27), 心: onChest(0.70, 4.66, 1.22, 0.10), 名: onChest(-0.72, 4.64, 1.22, 0.10) } as const;
+/** Middle of the three sockets and of the hollow for the heart, in the standing model. */
+export const SOCKETS = { 手: onChest(-0.52, 3.46, 1.30), 目: onChest(0, 3.46, 1.30), 口: onChest(0.52, 3.46, 1.30), 心: onChest(0, 4.66, 1.24, 0.10) } as const;
+/** The stone on its forehead, and the word on its long arm. */
+export const BROW: V3 = [0, 7.565, 0.985];
+export const STENCIL = { x: SH[0] - 0.235, z: SH[2], y0: SH[1] - UP - 0.62, step: 0.46 } as const;
 function model(w?: number): Geo {
   const g = new Geo(121).paint({ line: 'bold', kind: 'metal', word: w }), iron = P.roof, rust = mix(P.bengara, P.roof, 0.35), brass = P.goldLeaf, dark = mix(P.roof, INK.sumi, 0.55), ink: Brush = { color: INK.sumi, kind: 'ink', word: CH_ALWAYS };
   const rivets = (y: number, r: number, n: number, joint: number, z = 1, s = 0.055) => { g.group(() => { for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * TAU; g.sphere(s, { seg: 5 }).move(Math.sin(a) * r, y, Math.cos(a) * r * z); } }, { color: brass, joint, oneId: true, line: 'thin' }); };
   // body: a boiler with three hoops
   const body = g.lathe([[0, 2.30], [0.62, 2.32], [0.98, 2.52], [1.16, 2.86], [1.24, 3.40], [1.26, 4.00], [1.22, 4.60], [1.10, 5.06], [0.86, 5.36], [0.52, 5.50], [0, 5.52]], { sides: 22, color: iron, joint: j.chest, crease: 50 }).scale(1.06, 1, 0.92);
   body.tint((x, y, z) => (Math.sin(x * 2.3 + y * 1.1) + Math.sin(z * 2.9 - y * 1.7 + 1) > 1.15 ? rust : undefined));
-  for (const [y, r] of [[2.72, 1.12], [3.94, 1.295], [5.10, 1.09]] as const) { g.lathe([[r, y - 0.075], [r + 0.055, y - 0.06], [r + 0.055, y + 0.06], [r, y + 0.075]], { sides: 22, color: dark, joint: j.chest }).scale(1.06, 1, 0.92); rivets(y, (r + 0.05) * 1.02, 14, j.chest, 0.90); }
+  for (const [y, r] of [[2.72, 1.12], [4.20, 1.29], [5.10, 1.09]] as const) { g.lathe([[r, y - 0.075], [r + 0.055, y - 0.06], [r + 0.055, y + 0.06], [r, y + 0.075]], { sides: 22, color: dark, joint: j.chest }).scale(1.06, 1, 0.92); rivets(y, (r + 0.05) * 1.02, 14, j.chest, 0.90); }
   // the board: three round sockets, and above them a hollow for something else
   for (const x of [-0.52, 0, 0.52]) { const a = Math.asin(x / 1.30), z = Math.cos(a) * 1.19; g.lathe([[0.17, 0], [0.225, 0], [0.225, 0.075], [0.17, 0.075]], { sides: 16, color: brass, joint: j.chest }).rotX(Math.PI / 2).rotY(a).move(Math.sin(a) * 1.31, 3.46, z - 0.03); g.cyl(0.18, 0.18, 0.03, { sides: 14, color: INK.sumi, joint: j.chest }).rotX(Math.PI / 2).rotY(a).move(Math.sin(a) * 1.305, 3.46, z - 0.02); }
+  for (const k of ['手', '目', '口', '心', '名'] as const) { const m = MARKS[k], w = k === '名' ? 0.27 : k === '心' ? 0.19 : 0.215, h = k === '名' ? 0.20 : w; g.plate([[-w, -h], [w, -h], [w, h], [-w, h]], 0.045, { color: k === '名' ? brass : INK.slate, kind: k === '名' ? 'metal' : 'stone', bevel: 0.015, joint: j.chest, line: 'normal' }).rotX(-m.tilt).rotY(m.yaw).move(m.at[0], m.at[1], m.at[2]); }
   const heart = (r: number, n = 22): [number, number][] => Array.from({ length: n }, (_, i) => { const t = (i / n) * TAU; return [r * 1.05 * Math.sin(t) ** 3, r * (0.8125 * Math.cos(t) - 0.3125 * Math.cos(2 * t) - 0.125 * Math.cos(3 * t) - 0.0625 * Math.cos(4 * t))]; });
   g.plate(heart(0.36), 0.05, { color: INK.sumi, joint: j.chest }).rotX(-0.10).move(0, 4.66, 1.105); g.plate(heart(0.30), 0.16, { color: INK.scarf, kind: 'paper', word: CH_ALWAYS, joint: j.heart, bevel: 0.04 }).rotX(-0.10).move(0, 4.66, 1.16);
   // head: a little stove
@@ -43,7 +52,7 @@ function model(w?: number): Geo {
   // its hat: a stove pipe with a tin lid
   g.group(() => { g.cyl(0.24, 0.24, 0.52, { sides: 12, color: dark }).move(0.22, 7.56, -0.10); g.cyl(0.29, 0.29, 0.07, { sides: 12, color: brass }).move(0.22, 7.80, -0.10); g.cone(0.42, 0.24, { sides: 12, color: rust }).move(0.22, 8.12, -0.10); for (const a of [0.5, 2.6, 4.7]) g.rod([0.22 + Math.sin(a) * 0.2, 8.04, -0.10 + Math.cos(a) * 0.2], [0.22 + Math.sin(a) * 0.24, 8.16, -0.10 + Math.cos(a) * 0.24], 0.022, { sides: 4, color: dark }); }, { joint: j.cap });
   // the plate on its forehead: empty until somebody is in there
-  g.plate([[-0.25, -0.15], [0.25, -0.15], [0.25, 0.15], [-0.25, 0.15]], 0.06, { color: INK.slate, kind: 'stone', joint: j.head, bevel: 0.02 }).rotX(-0.12).move(0, 7.50, 0.86);
+  g.plate([[-0.30, -0.27], [0.30, -0.27], [0.31, 0.20], [0.20, 0.30], [-0.20, 0.30], [-0.31, 0.20]], 0.07, { color: INK.slate, kind: 'stone', joint: j.head, bevel: 0.025, line: 'normal' }).rotX(-0.12).move(0, 7.56, 0.93); for (const x of [-0.24, 0.24]) g.sphere(0.03, { seg: 5, color: brass, joint: j.head, line: 'thin' }).move(x, 7.35, 0.99);
   // the stove door is the mouth: hinge at the bottom, slits for teeth
   g.box(1.12, 0.62, 0.07, { color: INK.sumi, joint: j.head, line: 'thin' }).move(0, 5.80, 0.80);
   g.group(() => { g.box(1.06, 0.56, 0.10, { color: dark, bevel: 0.05 }).move(0, 5.84, 0.90); for (let i = 0; i < 5; i++) g.box(0.09, 0.34, 0.03, { color: P.ember, kind: 'emissive', line: 'thin' }).move(-0.36 + i * 0.18, 5.95, 0.955); g.sphere(0.07, { seg: 7, color: brass }).move(0.0, 6.345, 0.98); }, { joint: j.jaw });
@@ -64,7 +73,7 @@ function model(w?: number): Geo {
   g.rod([-0.95, 1.5, -1.32], [-0.10, 8.6, -1.32], 0.055, { sides: 6, color: P.wood, kind: 'wood', joint: j.pole }); g.group(() => { g.cyl(0.10, 0.07, 0.22, { sides: 8, color: brass }).move(-0.10, 8.52, -1.32); g.sphere(0.11, { seg: 8, color: P.ember, kind: 'emissive' }).scale(0.8, 1.5, 0.8).move(-0.09, 8.88, -1.32); }, { joint: j.pole });
   return g;
 }
-export type KarelAct = 'off' | 'sit' | 'stand' | 'getUp' | 'jerk' | 'snow' | 'pat' | 'lamp' | 'spell' | 'me' | 'you' | 'bend' | 'wag' | 'wave' | 'nod' | 'happy';
+export type KarelAct = 'kick' | 'dig' | 'poke' | 'offer' | 'raise' | 'ride' | 'off' | 'sit' | 'stand' | 'getUp' | 'jerk' | 'snow' | 'pat' | 'lamp' | 'spell' | 'me' | 'you' | 'bend' | 'wag' | 'wave' | 'nod' | 'happy';
 export type Socket = '口' | '手' | '目';
 export type Sound = 'ワン' | 'ゴロ' | 'グル' | 'キラ';
 const v = new Vector3();
@@ -74,6 +83,10 @@ export class Karel extends Performer<J, KarelAct> {
   /** ガタガタ: how much the door rattles, 0..1 */ rattle = 0;
   /** How bright the eye is, 0..1. */ beam = 0.12;
   /** The pole is on its back. */ pole = true;
+  /** キラ in the eye: how far it turns its head to shine somewhere, radians, + = towards its long arm. */ aim = 0;
+  /** グル in the hand: the middle of the circle it turns, in the standing model; null = in the air. */ crank: V3 | null = null;
+  /** Its eye is dark: it hears, it feels, it does not see. 0..1 */ blind = 0; /** The lid, when the scene wants to say something with it: -1 = as it likes, 0 open .. 1 shut. */ squint = -1;
+  /** How far it leans over to its long arm to reach something, 0..1. */ lean = 0;
   /** In the long hand. */ readonly grip = new Object3D();
   private readonly on: Record<Socket, { s: Sound | null; t: number; once: ((ok: boolean) => void) | null }> = { '口': { s: null, t: 0, once: null }, '手': { s: null, t: 0, once: null }, '目': { s: null, t: 0, once: null } };
   private beatT = 9; private blinkAt = 3; private hopAt = -1; private hopH = 0;
@@ -88,6 +101,8 @@ export class Karel extends Performer<J, KarelAct> {
   beat(): void { this.beatT = 0; }
   /** The long hand goes to a point of the standing model. */
   private to(x: number, y: number, z: number, k = 1): void { const g = this.g, dx = x - SH[0], dy = y - SH[1], dz = z - SH[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.01, r = Math.max(0.5, Math.min((UP + LO) * 0.995, d)), e = Math.acos(Math.max(-1, Math.min(1, (r * r - UP * UP - LO * LO) / (2 * UP * LO)))), up = Math.acos(Math.max(-1, Math.min(1, -dy / d))) - Math.atan2(LO * Math.sin(e), UP + LO * Math.cos(e)); g.armA.rx += (-up - g.armA.rx) * k; g.armA.ry += (Math.atan2(dx, dz) - g.armA.ry) * k; g.armA.rz *= 1 - k; g.armB.rx += (-e - g.armB.rx) * k; }
+  /** The long hand to a point over the ground, whatever the back is doing: x right, y up from the snow, z in front. */
+  private toGround(x: number, y: number, z: number, k = 1): void { const g = this.g; let Y = y - g.hips.y - 2.55, Z = z, c = Math.cos(-g.hips.rx), s = Math.sin(-g.hips.rx), t = Y * c - Z * s; Z = Y * s + Z * c; Y = t + 2.55 - 3.0; c = Math.cos(-g.chest.rx); s = Math.sin(-g.chest.rx); t = Y * c - Z * s; Z = Y * s + Z * c; this.to(x, t + 3.0, Z, k); }
   private claw(open: number): void { const g = this.g; g.f1.rx = -0.75 * open; g.f2.rx = g.f3.rx = 0.75 * open; g.f2.rz = 0.25 * open; g.f3.rz = -0.25 * open; }
   private shut(k: number): void { this.g.lid.sy = Math.max(0.02, k); }
   private seat(k: number): void { const g = this.g; g.hips.y = -1.80 * k; g.legL.rx = g.legR.rx = -1.42 * k; g.legL.ry = 0.16 * k; g.legR.ry = -0.16 * k; g.shinL.rx = 0.06 * k; g.shinR.rx = 0.12 * k; g.footL.rx = 0.05 * k; }
@@ -95,6 +110,16 @@ export class Karel extends Performer<J, KarelAct> {
   protected readonly clips: Clips<Karel, KarelAct> = {
     // a machine somebody left out in the snow
     off: { d: 0, f: (p) => { p.seat(1); const g = p.g; g.chest.rx = 0.10; g.head.rx = 0.30; g.head.rz = 0.10; p.to(3.6, 2.35, 2.35); g.hand.rx = -0.6; p.claw(0.2); g.armS.rx = -0.25; g.handS.rx = -0.3; p.shut(0.80); g.jaw.rx = 0.10; }, eyes: false },
+    // somebody has knocked under the knee: the leg flies up. Nobody is in, and it still works
+    kick: { d: 1.25, f: (p, t) => { p.clips[p.base === 'off' ? 'off' : 'sit'].f(p, 0, 1); const g = p.g, k = hold(t, 0.06, 0.16, 0.24, 0.75), b = bump(t, 0.75, 1.0); g.legR.rx -= 0.30 * k; g.shinR.rx = 0.12 - 0.95 * k + 0.10 * b; g.footR.rx = 0.25 * k; g.chest.rz += 0.03 * k; g.head.rz += 0.05 * k; g.cap.rx = 0.10 * b; }, k: 2.4, eyes: false },
+    // holds the pole out in front of it, low. It cannot see what is there
+    poke: { d: 0, f: (p, t) => { const g = p.g, b = wave(t, 0.22); g.chest.rx = 0.16; g.hips.rx = 0.05; p.to(1.5 + 0.12 * b, 3.3 + 0.10 * wave(t, 0.31), 3.5); g.hand.rx = -0.4; p.claw(-0.1); g.armS.rx = -0.5; g.handS.rx = -0.7; g.head.rz = 0.09 * b; g.head.rx = 0.14; }, k: 0.8, walk: true },
+    // the long hand lies on the ground like a step, palm up; then it comes up to the chest; then somebody sits on the other shoulder
+    offer: { d: 0, f: (p, t) => { const g = p.g, b = wave(t, 0.2) * 0.01; g.hips.y = -0.70; g.legL.rx = g.legR.rx = -1.12; g.legL.ry = 0.30; g.legR.ry = -0.30; g.shinL.rx = g.shinR.rx = 1.42; g.footL.rx = g.footR.rx = -0.30; g.hips.z = 0.35; g.hips.rx = 0.12; g.chest.rx = 0.16 + b; g.head.rx = 0.14; g.head.rz = 0.10; p.toGround(2.35, 0.42, 3.1); g.hand.rx = -1.35; p.claw(0.9); g.armS.rx = -0.5; g.handS.rx = -0.6; p.shut(0.14); }, k: 0.8 },
+    raise: { d: 0, f: (p, t) => { const g = p.g, b = wave(t, 0.2) * 0.02; g.chest.rx = 0.06; g.head.rx = 0.34; g.head.ry = 0.12; p.to(0.7, 4.0 + b, 2.7); g.hand.rx = -1.35; p.claw(0.9); g.armS.rx = -0.3; p.shut(0.12); }, k: 0.55 },
+    ride: { d: 0, f: (p, t) => { const g = p.g, b = wave(t, 0.14); g.chest.y = b * 0.02; g.head.rz = -0.07; g.head.rx = 0.08; p.to(2.2, 2.6, 1.6); g.hand.rx = -0.4; p.claw(-0.1); g.armS.rx = -1.0; g.armS.rz = -0.3; g.handS.rx = -1.1; p.shut(0.15); }, k: 0.8, walk: true },
+    // rakes something towards itself with the long hand
+    dig: { d: 2.4, f: (p, t) => { const g = p.g, k = hold(t, 0.1, 0.6, 1.9, 2.3), s = 0.5 - 0.5 * Math.cos(t * 5.2); p.to(4.6 - 1.1 * s, 2.0 + 0.5 * bump(t % 1.2, 0, 0.5), 2.8, k); g.hand.rx = -0.8 * k; p.claw(0.7); g.chest.rz = -0.12 * k; }, k: 1.2, walk: true },
     sit: { d: 0, f: (p, t) => { p.seat(1); const g = p.g, b = wave(t, 0.16); g.chest.rx = 0.03; g.chest.y = b * 0.02; g.head.rx = 0.06 + b * 0.012; p.to(3.3, 2.35, 2.45); g.hand.rx = -0.6; p.claw(0.3); g.armS.rx = -0.35; g.handS.rx = -0.5; p.shut(0.25); } },
     stand: { d: 0, f: (p, t) => { const g = p.g, b = wave(t, 0.14); g.chest.y = b * 0.02; g.head.rx = 0.12; p.to(2.35, 1.35, 1.0); g.hand.rx = 0.1; p.claw(0.3); g.armS.rx = -0.2; g.handS.rx = -0.45; p.shut(0.2); } },
     // very slowly, and the snow comes off
@@ -124,19 +149,21 @@ export class Karel extends Performer<J, KarelAct> {
     const g = this.g, m = this.on['口'], h = this.on['手'], e = this.on['目']; let light = this.act ? this.beam : 0.12 + 0.25 * this.heart;
     for (const c of [m, h, e]) if (c.s) { c.t += dt; if (c.once && c.t >= 1.4) { const f = c.once; c.once = null; c.s = null; f(true); } }
     { const t = m.t; if (m.s === 'ワン') { const o = bump(t % 0.95, 0.05, 0.25) + bump(t % 0.95, 0.38, 0.60); g.jaw.rx = 0.80 * o; g.head.rx -= 0.16 * o; g.head.z += 0.22 * o; g.chest.y += 0.05 * o; g.cap.y += 0.10 * o; } else if (m.s === 'ゴロ') { g.jaw.rx = 0.42 + 0.10 * wave(t, 7.3); g.head.rz += 0.05 * wave(t, 5.1); g.chest.x += 0.03 * wave(t, 9.1); g.head.rx += 0.06; } else if (m.s === 'グル') { const a = t * 5.2; g.jaw.rx = 0.26 + 0.20 * Math.sin(a); g.jaw.x = 0.14 * Math.cos(a); g.jaw.rz = 0.10 * Math.cos(a); g.head.ry += 0.05 * Math.cos(a); } else if (m.s === 'キラ') { const k = hold(t % 2.4, 0.1, 0.3, 1.9, 2.1); g.jaw.rx = 0.20 * k; g.jaw.sx = 1 + 0.12 * k; g.head.rz += 0.16 * k; g.head.ry += 0.25 * wave(t, 0.42) * k; } }
-    { const t = h.t; if (h.s === 'ワン') { this.to(2.3, 6.6 + 0.12 * wave(t, 1.05), 2.8); const o = Math.max(bump(t % 0.95, 0.05, 0.25), bump(t % 0.95, 0.38, 0.6)); g.hand.rx = -1.45 - 0.12 * o; g.f1.rx = 0.25 - 0.70 * o; g.f2.rx = -0.30; g.f3.rx = -0.15; } else if (h.s === 'ゴロ') { const a = t * 2.1, seated = g.hips.y < -1 ? 1.8 : 0; this.to(3.4 + 0.5 * Math.cos(a), 0.75 + seated + 0.22 * Math.sin(a), 2.7 + 0.75 * Math.sin(a)); g.hand.rx = -0.9; this.claw(0.9); } else if (h.s === 'グル') { const a = t * 3.6; this.to(3.0 + 0.72 * Math.cos(a), 4.6 + 0.72 * Math.sin(a), 2.2); g.hand.rx = -0.8; this.claw(-0.1); g.chest.rz += 0.02 * Math.cos(a); } else if (h.s === 'キラ') { this.to(2.7, 7.4, 1.7); g.hand.rx = -2.2; g.hand.ry = wave(t, 4.6) * 0.55; this.claw(0.95 + 0.15 * wave(t, 4.6)); } }
-    { const t = e.t; if (e.s === 'ワン') { const b = hold(t % 3.2, 2.6, 2.7, 2.78, 2.9); g.eye.sx = g.eye.sy = 1.42; g.eye.y = 0.05; this.shut(0.16 + 0.8 * b); g.head.rx += 0.14; g.head.rz += 0.20; light = Math.max(light, 0.35); } else if (e.s === 'ゴロ') { const a = t * 4.4 + Math.sin(t * 2.3) * 1.6; g.eye.x = Math.cos(a) * 0.19; g.eye.y = -Math.abs(Math.sin(a * 0.5)) * 0.10 + Math.sin(a) * 0.10; g.head.rz += Math.cos(a) * 0.05; this.shut(0.05); } else if (e.s === 'グル') { const c = t % 6, a = t * 11, d = hold(c, 1.2, 2.6, 4.4, 5.2), f = ramp(c, 3.0, 3.6) * (1 - ramp(c, 4.6, 5.6)); g.eye.x = Math.cos(a) * 0.18; g.eye.y = Math.sin(a) * 0.18; g.head.rz += 0.16 * d * wave(t, 0.8); g.head.rx += 0.10 * d * wave(t, 0.8, 0.25); g.chest.rz += -0.20 * f; g.hips.rz += -0.16 * f; this.shut(0.05); } else if (e.s === 'キラ') { light = 0.92 + 0.08 * wave(t, 6); this.shut(0); g.eye.sx = g.eye.sy = 0.55; g.head.rx += 0.02; } }
+    { const t = h.t; if (h.s === 'ワン') { this.to(2.3, 6.6 + 0.12 * wave(t, 1.05), 2.8); const o = Math.max(bump(t % 0.95, 0.05, 0.25), bump(t % 0.95, 0.38, 0.6)); g.hand.rx = -1.45 - 0.12 * o; g.f1.rx = 0.25 - 0.70 * o; g.f2.rx = -0.30; g.f3.rx = -0.15; } else if (h.s === 'ゴロ') { const a = t * 2.1, seated = g.hips.y < -1 ? 1.8 : 0, L = this.lean; g.chest.rz -= 0.16 * L; g.hips.rz -= 0.06 * L; this.to(3.4 + 1.0 * L + 0.5 * Math.cos(a), 0.75 + seated + 0.22 * Math.sin(a), 2.7 + 0.6 * L + 0.75 * Math.sin(a)); g.hand.rx = -0.9; this.claw(0.9); } else if (h.s === 'グル') { const a = t * 3.6, c = this.crank; if (c) { g.chest.rz -= 0.17 + 0.02 * Math.cos(a); g.hips.rz -= 0.06; g.chest.ry += 0.12; this.to(c[0] + 0.30 * Math.cos(a), c[1] + 0.30 * Math.sin(a), c[2]); g.hand.rx = -0.3; this.claw(-0.15); } else { this.to(3.0 + 0.72 * Math.cos(a), 4.6 + 0.72 * Math.sin(a), 2.2); g.hand.rx = -0.8; this.claw(-0.1); g.chest.rz += 0.02 * Math.cos(a); } } else if (h.s === 'キラ') { this.to(2.7, 7.4, 1.7); g.hand.rx = -2.2; g.hand.ry = wave(t, 4.6) * 0.55; this.claw(0.95 + 0.15 * wave(t, 4.6)); } }
+    { const t = e.t; if (e.s === 'ワン') { const b = hold(t % 3.2, 2.6, 2.7, 2.78, 2.9); g.eye.sx = g.eye.sy = 1.42; g.eye.y = 0.05; this.shut(0.16 + 0.8 * b); g.head.rx += 0.14; g.head.rz += 0.20; light = Math.max(light, 0.35); } else if (e.s === 'ゴロ') { const a = t * 4.4 + Math.sin(t * 2.3) * 1.6; g.eye.x = Math.cos(a) * 0.19; g.eye.y = -Math.abs(Math.sin(a * 0.5)) * 0.10 + Math.sin(a) * 0.10; g.head.rz += Math.cos(a) * 0.05; this.shut(0.05); } else if (e.s === 'グル') { const c = t % 6, a = t * 11, d = hold(c, 1.2, 2.6, 4.4, 5.2), f = ramp(c, 3.0, 3.6) * (1 - ramp(c, 4.6, 5.6)); g.eye.x = Math.cos(a) * 0.18; g.eye.y = Math.sin(a) * 0.18; g.head.rz += 0.16 * d * wave(t, 0.8); g.head.rx += 0.10 * d * wave(t, 0.8, 0.25); g.chest.rz += -0.20 * f; g.hips.rz += -0.16 * f; this.shut(0.05); } else if (e.s === 'キラ') { light = 0.92 + 0.08 * wave(t, 6); this.shut(0); g.eye.sx = g.eye.sy = 0.55; const k = ramp(t, 0.15, 0.9), a = this.aim * k; g.head.rx += 0.02 - 0.20 * k * Math.min(1, Math.abs(this.aim)); g.head.ry += a * 0.78; g.chest.ry += a * 0.22; g.head.rz *= 1 - k; } }
     this.beam += (light - this.beam) * Math.min(1, dt * 14);
   }
   protected legs(w: number): void {
     // every step is an event
-    const g = this.g, s = (this.walked / this.stride) * Math.PI, sn = Math.sin(s), cs = Math.cos(s), up = Math.max(0, cs), dn = Math.max(0, -cs); if (this.base === 'off' || this.base === 'sit' || this.base === 'bend') { if (w > 0.03) this.settle('stand'); }
+    const g = this.g, s = (this.walked / this.stride) * Math.PI, sn = Math.sin(s), cs = Math.cos(s), up = Math.max(0, cs), dn = Math.max(0, -cs); if (this.base === 'off' || this.base === 'sit' || this.base === 'bend' || this.base === 'offer') { if (w > 0.03) this.settle('stand'); }
     g.legL.rx += (sn * 0.42 - 0.35 * dn) * w; g.legR.rx += (-sn * 0.42 - 0.35 * up) * w; g.shinL.rx += 0.75 * dn * w; g.shinR.rx += 0.75 * up * w; g.footL.rx += (-sn * 0.2 - 0.3 * dn) * w; g.footR.rx += (sn * 0.2 - 0.3 * up) * w;
     g.hips.y += (Math.abs(cs) * 0.14 - 0.10) * w; g.hips.rz += -sn * 0.05 * w; g.chest.rz += sn * 0.06 * w; g.chest.ry += -sn * 0.12 * w; g.head.rz += -sn * 0.05 * w; g.cap.rx += Math.sin(s * 2) * 0.10 * w; g.jaw.rx += Math.abs(Math.sin(s * 2)) * 0.05 * w;
   }
   protected face(dt: number): void {
     const g = this.g; this.layers(dt); this.beatT += dt;
-    if (this.eyesOn && !this.on['目'].s) { g.head.ry += this.lookYaw * 0.65; g.chest.ry += this.lookYaw * 0.20; g.head.rx += this.lookPitch * 0.7; g.eye.x += this.lookYaw * 0.16; g.eye.y += -this.lookPitch * 0.16; this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 2.5 + dice(++this.count) * 4; if (this.blinkAt < 0.14) this.shut(0.98); }
+    if (this.blind > 0 && !this.on['目'].s) { g.eye.sx = g.eye.sy = Math.max(0.001, 1 - this.blind); this.beam *= 1 - 0.9 * this.blind; this.shut(0.42 + 0.10 * Math.abs(wave(this.t, 0.23))); }
+    else if (this.eyesOn && !this.on['目'].s) { g.head.ry += this.lookYaw * 0.65; g.chest.ry += this.lookYaw * 0.20; g.head.rx += this.lookPitch * 0.7; g.eye.x += this.lookYaw * 0.16; g.eye.y += -this.lookPitch * 0.16; this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 2.5 + dice(++this.count) * 4; if (this.blinkAt < 0.14) this.shut(0.98); }
+    if (this.squint >= 0) this.shut(this.squint);
     if (this.rattle > 0) { const t = this.t, r = this.rattle * (0.5 + 0.5 * Math.max(0, wave(t, 0.9))); g.jaw.rx += (0.05 + 0.05 * wave(t, 12.7)) * r; g.jaw.x += 0.015 * wave(t, 10.3) * r; g.cap.y += 0.03 * Math.abs(wave(t, 8.9)) * r; g.chest.x += 0.008 * wave(t, 13.9) * r; }
     const b = this.beatT < 0.5 ? Math.exp(-this.beatT * 9) : 0, q = Math.max(0.0001, this.heart); g.heart.sx = g.heart.sy = g.heart.sz = q * (1 + 0.32 * b); g.chest.sx += 0.012 * b; g.chest.sz += 0.02 * b;
     g.pole.sx = g.pole.sy = g.pole.sz = this.pole ? 1 : 0.0001; if (this.hopAt >= 0) { this.hopAt -= dt; if (this.hopAt < 0) this.hop(this.hopH); }
