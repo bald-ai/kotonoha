@@ -102,10 +102,13 @@ export class Shrine {
     this.puzzles();
     this.toys();
     ctx.onUpdate((dt) => this.life(dt));
+    ctx.on('scene:leave', () => audio.loop('river', 0, 1));       // a loop would follow her to the next place
   }
   /** The picture for where she is: near the step the camera comes closer, the sand needs room. */
   home(seconds = 1.7): Promise<void> { return this.ctx.cam.play(this.ctx.player.pos.z < PORCH ? 'porch' : 'main', seconds); }
-  private mark(name: string, value: string | boolean = true): void { this.g.mark(name, value); this.recall(); }
+  private mark(name: string, value: string | boolean = true): void { this.g.mark(name, value); this.recall(); this.goal_(); }
+  /** One line for the book. It says what she sees, never what a sign means. */
+  private goal_(): void { const d = this.did; this.g.goal(d.met ? 'The way is open.' : d.apart ? 'Two mirrors, side by side.' : d.named ? 'The door is too heavy for one.' : d.sun && d.moon ? 'Four tags on the step are blank.' : d.sun || d.moon ? 'One of the two has woken up. The other one has not.' : 'Two stones sleep in front of a shut door.'); }
   private recall(): void { const d = this.did, { g } = this; d.sun = g.is('sun'); d.moon = g.is('moon'); d.named = g.is('named'); d.apart = g.is('apart'); d.met = g.is('met'); }
   private voice(w: Who) { return this.g.voices[w === 'day' ? 0 : 1]; }
   /** The stones hang in the air while the sand still has something to tell. */
@@ -611,6 +614,7 @@ export class Shrine {
     }
     // what they have said stays in the ground
     for (const w of ['day', 'night'] as const) if (g.is(w === 'day' ? 'sun' : 'moon')) { for (const t of ['人？', ...NAMES[w]]) void this.voice(w).say(t, { now: true }); this.ask(w, 0, false); }
+    this.goal_();
     if (named && !met) void this.tryDoor();
   }
 }
