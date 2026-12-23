@@ -19,14 +19,14 @@ export const SHOTS = {
   ring: { look: [-0.35, 1.0, 0.2], yaw: 0, pitch: 16, fov: 27, frame: [10.4, 5.85], parallax: 0.5 },
   /** The three, close enough for a look over the shoulder. */
   gag: { look: [-0.40, 1.02, 0.35], yaw: 0, pitch: 13, fov: 26, frame: [8.3, 4.67], parallax: 0.5 },
-  three: { look: [0.12, 1.06, 0.1], yaw: 0, pitch: 11, fov: 26, frame: [6.5, 3.66], parallax: 0.5 },
+  three: { look: [0.42, 1.06, 0.1], yaw: 0, pitch: 11, fov: 26, frame: [6.5, 3.66], parallax: 0.5 },
   beru: { look: [-1.30, 1.52, -1.3], yaw: -6, pitch: 5, fov: 26, frame: [3.5, 1.97], parallax: 0.4 },
   /** The stand, the fire behind it. IV-4 opens on this one. */
   rack: { look: [-2.35, 0.98, 1.2], yaw: -14, pitch: 9, fov: 26, frame: [5.4, 3.04], parallax: 0.4 },
   plank: { look: [4.4, 0.6, 2.9], yaw: 8, pitch: 25, fov: 27, frame: [8.0, 4.5], parallax: 0.5 },
   spring: { look: [7.5, 1.15, -3.3], yaw: 12, pitch: 14, fov: 27, frame: [8.0, 4.5], parallax: 0.5 },
   bath: { look: [7.45, 0.62, -3.35], yaw: 6, pitch: 13, fov: 26, frame: [3.7, 2.08], parallax: 0.4 },
-  cup: { look: [2.02, 0.90, 2.24], yaw: -62, pitch: 8, fov: 26, frame: [3.5, 1.97], parallax: 0.4 },
+  cup: { look: [2.14, 0.90, 2.46], yaw: -62, pitch: 8, fov: 26, frame: [3.5, 1.97], parallax: 0.4 },
   /** Beru taps; the stand is out of the way on the right. */
   hammer: { look: [-2.0, 0.92, -1.45], yaw: -58, pitch: 10, fov: 26, frame: [5.0, 2.8], parallax: 0.4 },
   /** Two faces, close. */

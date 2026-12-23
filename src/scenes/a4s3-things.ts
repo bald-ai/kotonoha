@@ -160,7 +160,7 @@ void main() {
 }`;
 const STEAM_F = `precision highp float;` + FX_HIDE + /* glsl */ `
 in vec2 vP; in float vK; in float vDep; in float vS; uniform sampler2D uNoise; uniform vec4 uNight; uniform float uTime; layout(location = 0) out vec4 o;
-void main() { float r = length(vP); if (r > 1. || hiddenAt(vDep)) discard; vec4 n = texture(uNoise, vP * .16 + vS * 3.7 + vec2(0., -uTime * .03)); float a = smoothstep(1., .15, r + (n.r - .5) * 1.3) * smoothstep(.30, .62, n.g + .22 * (1. - r)) * vK * .50; vec3 c = mix(vec3(.985, .975, .95), vec3(.62, .70, .90), uNight.x * .6); o = vec4(c * a, a); }`;
+void main() { float r = length(vP); if (r > 1. || hiddenAt(vDep)) discard; vec4 n = texture(uNoise, vP * .16 + vS * 3.7 + vec2(0., -uTime * .03)); float a = smoothstep(1., .15, r + (n.r - .5) * 1.3) * smoothstep(1., .58, r) * smoothstep(.30, .62, n.g + .22 * (1. - r)) * vK * .56;   /* the second term: no puff may end in the rim of its disc */ vec3 c = mix(vec3(.985, .975, .95), vec3(.62, .70, .90), uNight.x * .6); o = vec4(c * a, a); }`;
 
 /** Up to eight sources, each with its own strength. */
 export class Steam {
