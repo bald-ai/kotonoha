@@ -35,7 +35,7 @@ Japanese in this file is *intention + draft*. The language lead has the last wor
 
 **Rules that protect it**
 1. The fox never unfolds before IV-4, and **it cannot be stroked**. It shies away from every hand. The first touch *is* the reveal.
-2. The fox carries a **blank tag** and stays **white**, like her. Two white things walk through a coloured world. From III-4 on there is only one. Nobody mentions it.
+2. The fox carries a **blank tag** and stays **white** (only the tip of its tail is inky), like her. Two white things walk through a coloured world. From III-4 on there is only one. Nobody mentions it.
 3. "Tegami", capital T, is a name in every English line. No line, label, menu or page title before IV-3 connects it with a letter or with post. 手 and 紙 never stand side by side.
 4. **The voice never says "I", "me" or "my".** The first "I" in the whole game is in the Letter: *So I will say it.* (The Japanese has none at all. Japanese lets a shy person leave it out.)
 5. When she comes close to a secret, nobody explains anything. The fox looks at the sky.
@@ -187,7 +187,7 @@ Nobody here is old and wise. The oldest are the most childish.
 ### The fox, "Tegami"
 Second reading: a letter that nobody could read, so it went and taught the one it was for. **It wants to be read. It is afraid of being read, because then it is over.** Everything it does comes from those two sentences. The game never says them. In IV-1 it comes close, in disguise (`s41.touch1`, `s41.touch2`).
 
-- **Shape:** two sharp ears, a sharp nose, a tail like a paper dart, no curves anywhere. Fits in two hands. White. A blank tag on a thread at the root of the tail, on the side it does not show you.
+- **Shape:** two sharp ears, a sharp nose, a tail like a paper dart, no curves anywhere. Fits in two hands. White paper, one big dark eye, and the tip of the tail dipped in ink like a brush (ART-DECISION). A blank tag on a thread at the root of the tail, on the side it does not show you.
 - **Sound:** paper. Rustle for walking, snap for ears, a dry cough. It sneezes when it comes alive, the first time and the last.
 - **Habits:** sits on whatever you are trying to read. Watches the brush from two centimetres away and gets ink on its nose. Turns three times before lying down. Collects one useless thing per act and drops it in the bag (a pebble, a wet flower, a teaspoon).
 - **Moods:** *proud* (chest out, walks past you twice), *offended* (sits with its back to you, one ear left behind to listen), *frightened* (folds itself up small and flat and plays dead), *curious* (nose first, body later), *shy* (Act IV: walks behind her legs).
@@ -228,7 +228,7 @@ Act III belongs to its designer (`docs/acts/act3.md`). What the story needs:
 | **Moka** モカ, café | a very tall thin lantern. The sleepier, the more he leans | to close his eyes | drinks his own coffee to stay lit. Falls asleep inside long sounds: the ー in コーヒー is him nodding off. Can read half of his own order board | コーーー… ヒー。 サムイ？ コーヒー、ノム？ |
 | **Karel** カレル, lamplighter, robot | one arm long enough for a street lamp, one very short, a face like a stove door | to remember | lit everyone in town every evening, one by one, by name. Then it forgot the names. ロボット is stencilled on him, カレル stands on the plate under the snow: what he is, then who he is. (*Robot* comes from a Czech play, 1920. Its author was called Karel. Nobody explains the plate) | ガタガタ, then ピカピカ |
 | **Noel** ノエル, the smallest lamp | round, grey, mended with tape, boots too big | to be switched on. Is sure that it is broken | there is a present for ノエル under the tree, and nobody knows any Noel. Nobody ever read that tag. Its flame is so small that it is the only one gentle enough for one envelope | ダメ… and then ノエル！ |
-| **The two lamp children** | same size, same boots, never quite next to each other | the obvious | a secret note in orange juice. She holds it over her own flame: スキ. She turns pink. He stands behind the paper and reads it from the other side: キス. He falls over backwards into the snow | スキ |
+| **The two lamp children** | same size, same boots, never quite next to each other | the obvious | a secret note in orange juice. She holds it over her own flame: スキ. She turns pink. He stands behind the paper and reads it from the other side: on his own lit face appears キス？ He falls over backwards into the snow. (We stay on her side of the paper, so no mirrored writing is ever on screen) | スキ · キス？ |
 | **Taro** タロ, tin dog | tin, wheels, one of them square | whatever you are holding | brings back things you did not throw | ワン！ (which is also "one", and annoys Beru) |
 
 A name changes the pronoun: Karel is "it" in every line until she has read the plate. After that, "he".
@@ -647,7 +647,7 @@ Speech is shown, never a voice. Stone: one sign at a time. River and Lantern: wh
 | Karel | half mended, then well | ガタガタ → ピカピカ | gatagata → pikapika | sound words as a health meter |
 | presents under the tree | name tags | チカへ · タロへ · テガミへ · ノエルへ | …e | へ *to*, with names: the envelope is prepared |
 | Noel | before, after | ダメ… · ノエル！ | dame… · noeru! | the smallest lamp |
-| two lamp children | a blank paper over her own flame, brown signs rise. From behind they read the other way round | スキ · キス | suki · kisu | **the trick**, すき again, and ink that shows through paper |
+| two lamp children | a blank paper over her own flame, brown signs rise. He reads them from behind, the other way round, and his face says so | スキ · キス？ | suki · kisu | **the trick**, すき again, and ink that shows through paper |
 | everyone | the tree lights up; banner over the square | メリークリスマス！ | merii kurisumasu! | Letter |
 | Chika | points at her, reads the badge | {NAME}、ヨシ！ | | her name, called out loud for the first time |
 | Chika | at the stairs | いってらっしゃい。 | itterasshai | *go, and come back* |
@@ -707,7 +707,7 @@ After line 9, two seconds of nothing. After line 10, four. Then the light walks 
 - True for any couple. It names no facts, promises nothing, proposes nothing. The worst it commits him to is coffee.
 
 ### How it looks
-One landscape page, brush, vertical, read from right to left, no gaps between words (the kanji show where words begin; that is their job). The light walks down the columns, so nobody has to explain the direction. Words glow in the colour of the people who gave them to her and make that person's sound: 山 川 木 月 大 in Stone red, the soft words in River blue, コーヒー and メリークリスマス in Lantern amber. **The page is the three peoples woven together. That is simply what Japanese looks like.** The English appears at the bottom of the picture, one line at a time, only after she has touched the words of a column, or when she taps the margin. Nothing is timed except the two silences. In the picture behind it there is snow on the ground, a moon, and a tree in blossom with words: 雪月花, the old code for *now I think of you most*. Nobody explains it.
+One landscape page, brush, vertical, read from right to left, no gaps between words (the kanji show where words begin; that is their job). The light walks down the columns, so nobody has to explain the direction. Words glow in the colour of the people who gave them to her and make that person's sound: 山 川 木 月 大 in Stone red, the soft words in River blue, コーヒー and メリークリスマス in Lantern amber. **The page is the three peoples woven together. That is simply what Japanese looks like.** The English appears at the bottom of the picture, one line at a time, only after she has touched the words of a column, or when she taps the margin. Nothing is timed except the two silences. In the picture behind it there is snow on the ground, a moon, and a tree in blossom with words: 雪月花, the old code for *now I think of you most*. Nobody explains it. The page has the same torn edge as the sheet that the whole world is painted on. Nobody mentions that either.
 
 ### Every word has a giver, and a home on the 12-place spine
 | Words | From whom | Home (on the spine) |
@@ -818,16 +818,8 @@ gp.done | Done. This is the file for her. Keep this page to yourself.
 - **New for the Letter:** でも · 来ました · きれい · ね · だから · 言います · さむい · のみましょう (ましょう first in いきましょう, はじめましょう) · 大好き (never taught, never listed: she finds it) · より · あなたが好きな人より (both readings are attested; please confirm the wording).
 - **For the characters:** ください · ない · いいえ · いきましょう · はじめましょう · おわり · いっしょに · そうですね · よみましたか · ヨシ · ゼロ ワン · サムイ ノム · ダメ · スキ キス · いってらっしゃい (in Lantern letters).
 - **No longer needed:** 思う. 花 and 雪 are in the picture, not in the text.
-- **Homes to change in `words.ts`,** so that the test "letter ⊆ taught" passes on the 12-place spine. Checked against main at 07:08: these have no entry there yet, or live in a place that is off the spine.
-  - `a2.ferry`: が の いる あなた (Nagi's first words) · へ (やまへ) · ひとつ (she counts lamps) · は たかい おおきい (the old sail)
-  - `a2.pools`: です (かみです) · おおきい again · ちいさい · さむい
-  - `a2.theatre`: でも · きました · だから · また
-  - `a2.finale` (`a2.theatre` until it exists): きれい · ね · よみましたか
-  - `a3.market`: コーヒー · のむ (Moka's stall)
-  - `a4.seasons`, first stele: 中 · ある · なる
-  - `a4.elders`: 言います
-  - `a1.gate` until I-4 exists: 好
-  - 大好き is the one exception: it must *not* have a home. 大 + 好き do.
+- **Checked against the data** (language lead's working copy, 07:13): all 12 lines match `letter.ts`. `letterProof()` passes for all 69 words on the 12-place spine and for the full game. The only word she meets for the first time on the last page is 大好き, on purpose: it must *not* get a home anywhere else.
+- If a scene drops one of the lines in §4 that are marked "Letter", that proof breaks. Move the word, don't lose it.
 - The English of line 1 avoids "I" on purpose.
 - Checked: the moon line is widely known in Japan as a shy *I love you*; the story behind it is doubtful, so we do not tell it. I could not confirm that writing in orange juice is a *winter* custom, so no line says so.
 
