@@ -95,10 +95,11 @@ function model(look: CourierLook, dark: boolean): Geo {
     // a few locks, so the fringe is not a helmet
     for (const [a, w, l] of [[-0.80, 0.24, 0.045], [-0.42, 0.26, 0.030], [-0.05, 0.24, 0.022], [0.34, 0.26, 0.032], [0.74, 0.26, 0.047]] as const) { const y0 = deg(26), p0 = hp(a - w / 2, y0, Rr + 0.005), p1 = hp(a + w / 2, y0, Rr + 0.005), p2 = hp(a + 0.05, y0 - l / Rr - 0.10, Rr + 0.004); g.tri(p0, p2, p1, { double: true, color: col, word: W, joint: j.head, id: h }); }
     // hat: straw, pushed back so that we can see who it is
+    const straw = g.newId(); // the ring round its crown shares it: a line of its own breaks into two dots when she is small, and they look like eyes
     g.group(() => {
       g.lathe([[0.285, 0], [0.281, 0.011], [0.20, 0.062], [0.11, 0.122], [0.035, 0.170], [0, 0.182]], { sides: 24, crease: 60 }); g.lathe([[0.283, 0.001], [0.19, 0.052], [0.10, 0.108], [0, 0.150]], { sides: 24, crease: 60, shade: 0.55 }).flip();
-    }, { color: P.straw, kind: 'straw', word: W, joint: j.hat, oneId: true }).move(0, 0.885, -0.02);
-    g.tube(Array.from({ length: 20 }, (_, i): V3 => { const a = (i / 20) * TAU; return [Math.sin(a) * 0.121, 1.0025, Math.cos(a) * 0.121 - 0.02]; }), 0.0042, { closed: true, sides: 4, color: P.wood, kind: 'wood', word: W, joint: j.hat, line: 'thin' });
+    }, { color: P.straw, kind: 'straw', word: W, joint: j.hat, id: straw }).move(0, 0.885, -0.02);
+    g.tube(Array.from({ length: 20 }, (_, i): V3 => { const a = (i / 20) * TAU; return [Math.sin(a) * 0.121, 1.0025, Math.cos(a) * 0.121 - 0.02]; }), 0.0046, { closed: true, sides: 4, color: mix(P.straw, P.wood, 0.5), kind: 'straw', word: W, joint: j.hat, id: straw });
   }
   {
     // the hood: up in the prologue, seen from behind. Nobody is meant to know yet.

@@ -6,7 +6,7 @@
 //   node tools/pose.mjs "cat:wash" --strip 10 --every 0.2            film strip
 //   node tools/pose.mjs "courier:walk"                               walk and run work for everybody
 //   node tools/pose.mjs "courier+fox+koishi:bow+sit+stand" --gap 0.8 a group in one picture
-//   options: --yaw 25 --pitch 14 --state ink|colour --tile 320 --cols 6 --zoom 1.2 --small (60 px tall) --lift 0.8 --places "x,z,yaw;x,z,yaw" --eval "a.heart = 1" --cast src/other/cast.ts --out file.png
+//   options: --yaw 25 --pitch 14 --state ink|colour --tile 320 --cols 6 --zoom 1.2 --small (60 px tall) --ss 1 (hard one-pixel lines, like the game) --wind 0.8,90 (strength, yaw) --pan 0.5 --lift 0.8 --places "x,z,yaw;x,z,yaw" --eval "a.heart = 1" --cast src/other/cast.ts --out file.png
 import path from 'node:path';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -16,8 +16,9 @@ import { load } from '../test/_load.mjs';
 const o = { _: [] }; for (let a = process.argv.slice(2), i = 0; i < a.length; i++) if (a[i].startsWith('--')) { const k = a[i].slice(2); o[k] = a[i + 1] === undefined || a[i + 1].startsWith('--') ? true : a[++i]; } else o._.push(a[i]);
 const sharp = createRequire('/opt/npm-tools/node_modules/')('sharp'), root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 globalThis.location ??= { hash: '' };
-const { CAST } = await load(o.cast ?? 'src/chars/cast.ts');
-const T = Number(o.tile ?? 320), SS = 2, N = T * SS, colour = (o.state ?? 'colour') === 'colour', W = 1, ALWAYS = 63;
+const { CAST, U } = await load(o.cast ?? 'src/chars/cast.ts');
+if (o.wind && U) { const [y, yaw = 90] = String(o.wind).split(',').map(Number), a = (yaw * Math.PI) / 180; U.uWind.value.set(Math.sin(a), y, Math.cos(a), 0); }
+const T = Number(o.tile ?? 320), SS = Number(o.ss ?? 2), N = T * SS, colour = (o.state ?? 'colour') === 'colour', W = 1, ALWAYS = 63;
 const deg = Math.PI / 180, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const PAPER = [251, 247, 237], INK = [27, 25, 29], SUN = (() => { const y = -55 * deg, p = 42 * deg; return [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)]; })();
 
@@ -83,8 +84,8 @@ for (const part of String(o._[0]).split(';')) {
     let now = 0; const go = (to) => { while (now < to - 1e-6) { const dt = Math.min(1 / 60, to - now); for (const a of people) a.update(dt); now += dt; } };
     for (let i = 0; i < strip; i++) {
       go(from + (strip > 1 ? i * every : walk ? 0.2 : t));
-      const wide = Math.max(h, (names.length - 1) * gap + 0.7 * h), frame = Number(o.frame ?? (o.small ? (T / 60) * h : (wide * 1.38) / Number(o.zoom ?? 1))), x = names.length > 1 ? 0 : people[0].pos.x;
-      const buf = await draw(people.flatMap(skin), { look: [walk ? people[0].pos.x : x, h * (o.small ? 0.5 : 0.46) + Number(o.up ?? 0) + Number(o.lift ?? 0), walk ? people[0].pos.z : 0], yaw: 0, pitch: Number(o.pitch ?? (o.small ? 24 : 14)) * deg, frame });
+      const wide = Math.max(h, (names.length - 1) * gap + 0.7 * h), frame = Number(o.frame ?? (o.small ? (T / 60) * h : (wide * 1.38) / Number(o.zoom ?? 1))), x = (names.length > 1 ? 0 : people[0].pos.x) + Number(o.pan ?? 0);
+      const buf = await draw(people.flatMap(skin), { look: [walk ? people[0].pos.x + Number(o.pan ?? 0) : x, h * (o.small ? 0.5 : 0.46) + Number(o.up ?? 0) + Number(o.lift ?? 0), walk ? people[0].pos.z : 0], yaw: 0, pitch: Number(o.pitch ?? (o.small ? 24 : 14)) * deg, frame });
       tiles.push([buf, `${who} ${name}${strip > 1 ? ` ${(i * every).toFixed(2)}` : at ? `@${at}` : ''}`]);
     }
     for (const a of people) a.dispose();

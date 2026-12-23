@@ -1,4 +1,5 @@
 /** Everybody, by a short name: for the gallery, the pose tools and the tests. `w` = the reveal channel that gives them their colours. */
+export { U } from '../core/materials'; // the wind, for tools/pose.mjs
 import type { Actor } from '../core/actor';
 import { Beru } from './beru';
 import { Crow, Duck, Hen, Heron, Sparrow } from './birds';

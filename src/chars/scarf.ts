@@ -85,15 +85,16 @@ export class Scarf extends Puppet<string> {
     const { p, q, root, out, pull } = this, W = U.uWind.value, m = this.mood; this.clock += h;
     const t = this.clock, wantWrap = m === 'shy' ? 1 : this.wrapped; this.wrapNow += (wantWrap - this.wrapNow) * Math.min(1, h * 5);
     const sl = (this.size.long / (LONG - 1)) * s * (1 - 0.55 * this.wrapNow), ss = (this.size.short / (SHORT - 1)) * s * (1 - 0.4 * this.wrapNow);
-    // Wind: a base stream, a slow gust and a ripple that travels down the cloth.
-    const still = m === 'sad' ? 0.05 : m === 'shy' ? 0.35 : 1, wy = 0.35 + W.y * 1.25, gust = (0.62 + 0.38 * Math.sin(t * 0.9 + Math.sin(t * 0.37) * 2)) * wy * still * 9 * s;
+    // Wind: a base stream, slow gusts and a ripple. All of them travel down the cloth: where every point is pulled the same way it hangs straight as a rod.
+    const still = m === 'sad' ? 0.05 : m === 'shy' ? 0.35 : 1, wy = 0.35 + W.y * 1.25, blow = wy * still * 9 * s, gp = t * 0.9 + Math.sin(t * 0.37) * 2;
     const grav = (m === 'sad' ? -9 : m === 'up' ? 22 : m === 'dance' ? -1.5 : -4.6) * s;
     const drag = Math.exp(-h * (m === 'up' ? 5 : 2.6)), hh = h * h;
     for (let i = 0; i < N; i++) {
       const o = i * 3, long = i < LONG, k = long ? i / (LONG - 1) : (i - LONG) / (SHORT - 1);
       if (i === 0 || i === LONG) { p[o] = root[0]; p[o + 1] = root[1] - (long ? 0 : 0.02 * s); p[o + 2] = root[2]; q[o] = p[o]; q[o + 1] = p[o + 1]; q[o + 2] = p[o + 2]; continue; }
       const ph = t * 5.2 - k * (long ? 9.5 : 5) + (long ? 0 : 1.9), rip = Math.sin(ph) * (0.35 + 0.65 * k), rip2 = Math.sin(ph * 0.63 + 1.3) * k;
-      let ax = W.x * gust, az = W.z * gust, ay = grav + rip * 5.5 * wy * still * s + gust * (0.30 + 0.12 * rip2);
+      const gust = (0.62 + 0.38 * Math.sin(gp - k * 1.7)) * blow, roll = Math.sin(t * 2.9 - k * (long ? 6.0 : 3) + (long ? 0 : 1.1)) * (0.3 + 0.7 * k);
+      let ax = W.x * gust, az = W.z * gust, ay = grav + rip * 5.5 * wy * still * s + gust * (0.42 + 0.12 * rip2) + roll * 0.62 * blow;
       ax += -W.z * rip2 * 4.2 * wy * still * s; az += W.x * rip2 * 4.2 * wy * still * s;
       if (m === 'dance') { const d = t * 9 + (long ? 0 : Math.PI); ay += (9 + Math.sin(d - k * 5) * 26) * s * (0.3 + k); ax += Math.cos(d * 0.5) * 9 * s * k; }
       if (m === 'flag') { ax += pull[0] * 26 * s; ay += pull[1] * 26 * s; az += pull[2] * 26 * s; }
@@ -111,6 +112,12 @@ export class Scarf extends Puppet<string> {
         const a = (i - 1) * 3, b = i * 3, L = i < LONG ? sl : ss, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, e = (d - L) / d;
         const pin = i === 1 || i === LONG + 1, ka = pin ? 0 : 0.5, kb = pin ? 1 : 0.5;
         p[a] += dx * e * ka; p[a + 1] += dy * e * ka; p[a + 2] += dz * e * ka; p[b] -= dx * e * kb; p[b + 1] -= dy * e * kb; p[b + 2] -= dz * e * kb;
+      }
+      // Cloth bends, it does not fold: two steps along it are never much shorter than two steps. The free end gives way more than what hangs on her neck.
+      for (let i = 3; i < N; i++) {
+        if (i >= LONG && i < LONG + 3) continue;
+        const a = (i - 2) * 3, b = i * 3, L = (i < LONG ? sl : ss) * 1.82, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6; if (d >= L) continue;
+        const e = (d - L) / d * 0.30, f = e * 0.4; p[a] += dx * f; p[a + 1] += dy * f; p[a + 2] += dz * f; p[b] -= dx * e; p[b + 1] -= dy * e; p[b + 2] -= dz * e;
       }
       for (let i = 1; i < N; i++) {
         if (i === LONG) continue;
