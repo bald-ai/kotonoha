@@ -9,3 +9,4 @@
 7. No network at runtime. No external assets beyond those listed in the vision. Original work only.
 8. Final report to the lead: at most 200 words, plain facts: what works, what doesn't, where it is, what you'd do next. Details belong in files under `docs/`. Never claim something you did not verify.
 9. Time is real: check `date`. Don't pad, don't fake.
+10. **Mail.** Agents cannot message each other directly. To tell a colleague something, append one or two lines to `/home/claude/mail/<name>.md` (names: engine look stage nature chars ink audio lang story systems ui design1..4, and scene builders by scene id). Read your own file every time you land and before you finish. Copy times from `date`.
