@@ -64,3 +64,10 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - a4s3 (ae934b7bbbf0b234d): art rounds (stage: too empty), browser bot, perf; needs a4s4 spawn `word`; engine {cut:true}.
 - a4s4 (abea24ce6e5f9d176): credits, quiet screen, writing back, pull-back; gift configurations; art; envelope like the prologue's cover.
 - a4s2 (a0373c7f4846078ef): playable; pictures not finished.
+
+## 13:22 back after an interruption (session down ~09:50 to 13:20; agents worked until ~13:18 on their own)
+- Whole game plays from cover to window by bot without a browser: `node tools/dry.mjs --all`. 99 puzzles, 79 % turn on a kanji.
+- DONE by their builders: prologue, a1s1, a1s2, a1s3 (finished), a1s4 (a2489de36ff9c72ab) and a3s1 (a571e91bd8546e055) finished except browser checks. look, chars, ui, fx reported done. systems (a5508337dca02eb79) still running.
+- PARTIAL 1 rc2 existed at 11:01; 13:23 release lead woken to build rc3 from main -> playtesters -> keeper -> user.
+- tools/photo.mjs = true pictures without a browser.
+- NOT started: a2s4 (+a2f), a3s2, a3s3 builders.
