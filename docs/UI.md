@@ -16,7 +16,10 @@ The interface is cut from the same paper as the world. Three voices, and no four
 - **Vermilion** (`--shu`) only for the seal, the thread and what is chosen. Never for decoration.
 - Two materials: `.paper` (torn washi: pale fibres outside, the sheet inside) and `.block` (a printed field with a carved key line). No rounded boxes, no glass, no borders.
 - A button is a **word with a brush line under it** (`.btn`). The line grows when she points at it. A choice among several is **circled**, as on a Japanese form (`circled()` in `menu.ts`).
-- Quiet: while she plays there are three marks on the picture (notebook seal, bag, a rest). They step back for cutscenes, the brush and any question.
+- Quiet: while she plays there are three marks on the picture (notebook seal, bag, a rest). They step back for cutscenes, the brush and any question. Bag and
+  notebook only appear with the first leaf and the first word. Something new in one of them: a small golden leaf has landed on it.
+- The mouse pointer is cut from the same paper (`--cur-default`), and vermilion over something she can use (`--cur-pointer`). The canvas uses the same two.
+- Lines break between sentences first (`verse()`, `sentences()` in `dom.ts`), and the paper is as wide as the longest line.
 - **It learns with her** (`learn.ts`): once she knows 休 the rest mark carries it, 閉 closes the notebook, 上 下 turn its pages, 小 中 大 are the sizes of the text, 見 読 書 開 聞 stand beside what a click will do.
 - Everything scales like a print: `1rem` = 16 px at 1280 x 720, 24 px at 1080p, 48 px at 4K. Text is never under 16 px, targets never under 44 px. "Bigger text" multiplies `--t1 --t2 --t3`.
 
@@ -40,6 +43,8 @@ bus.emit('picture', { id: 'nagi' })                           // keeps a small p
 - Anchors are a point `[x, y, z]` or `{ pos: Vector3, lift }`; pins follow them once per frame without reading layout. They stay inside the picture, clear of the
   marks, of whatever lies along the lower edge (narrator, fan, sentence strip) and of each other: the one that was there first stays, the newer one goes above it.
 - She can point at (or tap) every word somebody says and sees what she knows about it: the meaning, her own pencil note, or an empty line.
+- When she walks with the keys, the slip next to a thing also shows the key that uses it (E).
+- A known word in the notebook shows its little brush picture (`src/game/doodles.ts`), what it is made of and what it has made with others (人 + 木 = 休, only signs she knows).
 - The marks hide by themselves while an input lock named `cutscene`, `scene`, `ink`, `write` or `title` is held.
 - `settings.get()` (`src/ui/settings.ts`) can be read by everybody: `help`, `brush`, `furigana`, `english`, `picture`; `settings.calm` = less movement (her choice or the computer's). Event `settings` when something changed.
 - `gift()` (`src/ui/gift.ts`) is what the giver filled in; plain data, no DOM.
