@@ -42,7 +42,7 @@ export class Hands implements UiPort {
   spell(a: SpellAsk): Promise<SpellAnswer | null> {
     let text = a.start?.text ?? '', leaf = a.start?.leaf ?? null, end!: (x: SpellAnswer | null) => void;
     const set = (t: string, l: string | null) => { text = t; leaf = l; a.changed(text, leaf, { x: 400, y: 400 }); }, go = () => end({ text, leaf });
-    const p = this.ask<SpellAnswer>('spell', (done) => { end = done; return { ...Object.fromEntries(a.signs.map((s) => [`spell:${s.glyph}`, () => { if ([...text].length < a.max) set(text + s.glyph, leaf); }])), ...Object.fromEntries((a.leaves ?? []).map((l) => [`leaf:${l.id}`, () => set(text, leaf === l.id ? null : l.id)])), ...Object.fromEntries(a.marks.map((m) => [`spell:${m}`, () => set(text + (m === 'rain' ? '゛' : '゜'), leaf)])), 'spell:back': () => set([...text].slice(0, -1).join(''), leaf), 'spell:go': go }; });
+    const p = this.ask<SpellAnswer>('spell', (done) => { end = done; return { ...Object.fromEntries(a.signs.map((s) => [`spell:${s.glyph}`, () => { if ([...text].length < a.max) set(text + s.glyph, leaf); }])), ...Object.fromEntries((a.leaves ?? []).map((l) => [`leaf:${l.id}`, () => set(text, leaf === l.id ? null : l.id)])), ...Object.fromEntries(a.marks.map((m) => [`option:${m}`, () => { const w = [...text], l = w.pop(), x = l && (l + (m === 'rain' ? '\u3099' : '\u309a')).normalize('NFC'); if (x && [...x].length === 1) set(w.join('') + x, leaf); }])), back: () => set([...text].slice(0, -1).join(''), leaf), 'spell:go': go }; });
     a.control?.({ set, go });
     return p;
   }

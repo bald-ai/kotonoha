@@ -62,6 +62,8 @@ export interface Target {
   readonly stand?: V2;
   readonly only?: readonly string[];
   readonly purpose: 'hang' | 'set' | 'give' | 'change';
+  /** The puzzle it belongs to is solved. */
+  readonly over?: boolean;
   active(): boolean;
   /** What is written on it now. */
   text(): string;
@@ -395,7 +397,11 @@ export class Stage {
       say(own ? str(own) : th ? (th.line ?? str('hint.sit3', { a: th.aName, b: th.bName })) : str('hint.sit1', { thing }));
       if (!p.act || (await p.act(2)) === false) { if (th) await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2)); else await this.fox.sit(this.near(whereTo(l.at, t1)), { look: v3(whereTo(l.at, t2)) }); }
       const sign = p.sign?.();
-      if (sign && p.open()) { if (this.fox.here) void this.fox.do('scratch'); await this.picture(sign, this.fox.here ? [this.fox.at.x, this.fox.at.y, this.fox.at.z] : v3(whereTo(l.at, t1))); }
+      if (sign && p.open()) {
+        const f = this.fox, here = f.here; // its tail is a brush: the tip is on the ground from 0.5 to 2.9 s
+        if (here) { void f.do('draw'); await this.ctx.wait(0.5); }
+        await this.picture(sign, here ? v3(f.at) : v3(whereTo(l.at, t1)), here ? 2.3 : 1.4);
+      }
       return;
     }
     say(own ? str(own) : line('hint.do'));
@@ -404,14 +410,14 @@ export class Stage {
     this.ladder.progress();
   }
   /** With the inky tip of its tail: a small picture in the air above `at`, and the picture turns into the sign. */
-  async picture(sign: string, at: V3): Promise<void> {
+  async picture(sign: string, at: V3, seconds = 1.4): Promise<void> {
     const c = this.ctx, p = pictureOf(sign), cam = c.cam, ppm = cam.pixelsPerMetre(at[0], at[1], at[2]), size = Math.max(0.9, 120 / ppm);
     if (!p) return;
     const q = cam.cam.quaternion.setFromRotationMatrix(cam.cam.matrixWorld), rotation = [q.x, q.y, q.z, q.w] as const, position: V3 = [at[0], at[1] + 0.55 + size * 0.62, at[2]];
     const g = (this.drawing ??= ink.signs(c, 1)); if (!g.count) g.add(p, { position, size, rotation, progress: 0 });
     g.setChar(0, p); g.place(0, position, rotation, size); g.setProgress(0, 0.001); g.setOpacity(0, 1);
     audio.sfx('brushdown');
-    await c.tween(1.4, (k) => g.setProgress(0, Math.max(0.001, k)), ease.linear);
+    await c.tween(seconds, (k) => g.setProgress(0, Math.max(0.001, k)), ease.linear);
     await c.wait(0.55);
     g.setOpacity(0, 0);
     const show = await ink.fuse(c, { parts: [p], result: sign, place: { position, size, rotation }, seats: [{ x: 0.5, y: 0.5, size: 1 }] });

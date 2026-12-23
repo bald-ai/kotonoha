@@ -95,6 +95,7 @@ class Tag implements Target {
   get right(): readonly string[] { return ([] as string[]).concat(this.def.is as string | string[]); }
   knot = (): V3 => v3(this.sheet.pos);
   active(): boolean { return this.owner.usable; }
+  get over(): boolean { return this.owner.done; }
   text(): string { const l = this.current(); return l ? game.bag.glyph(l) || l.replace(/^\*/, '') : ''; }
   current(): string | null { return this.owner.set.leafOn(this.def.id); }
   take(item: string, s: Sheet): Promise<void> { return this.owner.hang(this, item, s); }

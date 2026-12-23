@@ -8,7 +8,8 @@
 //   look A   leave          onto a looking stone, and back                 use bell          click a thing and wait until it is done
 //   walk 3,-2               go there                                       write             wait for the brush (it is written by itself after every step)
 //   say                     click the speech bubble                        option yes        press an answer
-//   spell かわ              put sounds in the water                         slot 2  tile ある  the sentence strip
+//   spell かわ              put sounds in the water                         spell はし+橋     with a picture beside them
+//   slot 2  tile ある        the sentence strip                             hang 人 slip:answer  any target by its full id
 //   wait 2                  seconds                                        until named       until the flag <scene>.named is set (or a full flag)
 //   help                    call the fox                                   press Enter       a key
 //   expect set:valley | ring:rest=休 | flag | scene:a1s2 | known:山
@@ -65,7 +66,7 @@ export function steps(b, { film = false, touch = false } = {}) {
   b.click = async (id) => { const p = await b.spot(id); await b.tap(p.x, p.y); };
   const names = (name) => { const [a, n] = name.split('/'); return { tag: `tag:${name}`, slip: `slip:${name}`, ring: `ring:${n === undefined ? a : `${a}/${n}`}`, give: `give:${name}` }; };
   /** The thing this name means here: a tag or a slip for `hang`, a ring for `put`, somebody for `give`. */
-  b.find = async (name, kinds) => { const t = names(name), s0 = await st(); return kinds.map((k) => t[k]).find((x) => s0.items.some((i) => i.id === x)) ?? t[kinds[0]]; };
+  b.find = async (name, kinds) => { if (name.includes(':')) return name; const t = names(name), s0 = await st(); return kinds.map((k) => t[k]).find((x) => s0.items.some((i) => i.id === x)) ?? t[kinds[0]]; };
   b.do = async (line) => {
     const [verb, ...a] = line.split(/\s+/);
     switch (verb) {
@@ -81,7 +82,11 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'write': await step(1); break; // settle() writes
       case 'say': await b.dom('say'); break;
       case 'option': await b.dom(`option:${a[0]}`); break;
-      case 'spell': for (const c of a[0]) { await b.dom(`spell:${c}`); await step(0.1); } await b.dom('spell:go'); break;
+      case 'spell': { // the board may need a while to come back: a thing rises out of the water first
+        const [word, pic] = a[0].split('+'); if (pic) await b.dom(`leaf:${pic}`, 40);
+        for (const c of word) { const [base, mark] = c.normalize('NFD'); await b.dom(`spell:${base}`, 40); await step(0.1); if (mark) { await b.dom(`option:${mark === '\u3099' ? 'rain' : 'bubble'}`); await step(0.1); } }
+        await b.dom('spell:go'); break;
+      }
       case 'slot': await b.dom(`slot:${a[0]}`); break;
       case 'tile': await b.dom(`tile:${a[0]}`); break;
       case 'press': await b.key(a[0]); break;
