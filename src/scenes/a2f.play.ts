@@ -24,14 +24,13 @@ import type { InkGlyphs } from '../ink';
 import { ink } from '../ink/app';
 import type { V3 } from '../kit/geo';
 import { afloat } from '../kit/nature';
-import { toRomaji } from '../lang/romaji';
 import { settings } from '../ui/settings';
 import { BOARD, dome, Turtle } from './a2s1.turtle';
 import { Lagoon } from './a2s1.water';
 import { Glows } from './a2s3.crowd';
 import { Sky } from './a2s4.sky';
 import { easy } from './a2s4.things';
-import { evening, HUES, Show, STEP, type Hue } from './a2f.fire';
+import { evening, HUES, Show, type Hue } from './a2f.fire';
 import { AT, BANK, BOATS, DECK, SHOTS, SKY, TABLE, WALK } from './a2f.plan';
 import { bankY, buildBank, CRATE, crateFace, Everybody, KX, lanternFace, PICNIC, Sounds, Tube } from './a2f.things';
 
@@ -144,7 +143,8 @@ export class Play {
   }
   /** The frogs sing it, each on its own note. */
   private sing(c: string, row: number, i: number, at: V3): void { audio.beat(c, 1, at[0] / 26); audio.beat(c, 0.5, at[0] / 26, 0.03); const f = this.frogs[(row + i) % 3]; f.voice = 1; void f.play('sing', { speed: 1.4 }); audio.sfx('pop', { gain: 0.35, pitch: i * 2, pan: at[0] / 26 }); this.sky.flash(at[0], at[1], at[2], 0.22, 0.20, 1, 0.85, 0.55); this.burstK = Math.max(this.burstK, settings.calm ? 0.1 : 0.30); this.sky.veil = Math.min(0.92, this.sky.veil + 0.004); }
-  private row(n: number): void { this.plate[n] = 1; const text = TABLE[n].replace(/\s+/g, ''); if (this.fast <= 0) void this.says.frogs.say({ text, romaji: [...text].map(toRomaji).join(' ') }, { now: true, hold: Math.max(0.4, 5 * STEP - 1) }); }
+  /** A row begins. The sky says it: a ribbon with the same signs would only lie over the lowest ones. */
+  private row(n: number): void { this.plate[n] = 1; this.g.saw(TABLE[n].replace(/\s+/g, ''), 'sky', { words: [] }); }
   private whole(): void { this.all.joy = 1; for (const f of this.frogs) { f.voice = 1; f.settle('cheer'); } audio.cue('solved'); [...'あかさたなはまやらわ'].forEach((c, i) => audio.beat(c, 0.7, 0.8 - i * 0.16, i * 0.13)); const soft = settings.calm ? 0.35 : 1; this.burstK = soft; this.sky.flash(0, 12, -24, soft, 0.9, 1, 0.8, 0.45); this.ctx.after(3.5, () => { this.all.joy = 0.35; }); }
 
   // ═══════════════════════════════════════════════════════════════ begin, or go on
@@ -233,8 +233,10 @@ export class Play {
     try { await ctx.cutscene(async () => {
       show.start(0); tube.shake(0.05); fx?.smoke([AT.muzzle[0], AT.muzzle[1] + 0.2, AT.muzzle[2]], { size: 1.6 } as never); ctx.cam.shake(0.08); await ctx.until(() => show.clock > 3.5); void this.says.boats.say('boats', { now: true }); await ctx.until(() => show.clock > show.end - 0.05);
     }, { skip: true }); } finally { off(); }
-    g.confirm([...ALL], 'fireworks', { quiet: true, gift: true }); g.mark('shown'); show.stop(); this.after(); this.busy = false; await ctx.wait(1.3); await this.quiet();
+    g.confirm([...ALL], 'fireworks', { quiet: true, gift: true }); g.mark('shown'); show.stop(); this.after(); this.busy = false; await this.seen(); await this.quiet();
   }
+  /** A test that turns the clock by hand looks at every state for a moment. For a player one scene follows the other at once: her buttons would blink into the silence. */
+  private seen(): Promise<void> { return this.ctx.app.params.manual ? this.ctx.wait(1.3) : Promise.resolve(); }
   /** Everything as it is when the noise is over. */
   private after(): void {
     const { nagi, gama, her, tube, sky } = this; for (const a of this.far) a.on = true; this.tug = 0; this.flame = 0; this.spark = -1; tube.match.visible = false; tube.hum = 0; this.plate.fill(1); this.inWater = 1; for (const f of this.frogs) f.settle('stand'); this.dive(true); nagi.place([AT.nagi[0], BANK, AT.nagi[2]], Math.PI - 0.8); nagi.settle('sit'); gama.place(AT.gama, Math.PI + 1.5); gama.settle('sit'); her.place([AT.seat[0], BANK, AT.seat[2]], Math.PI); her.settle('sit'); her.nose = 0.6; this.ctx.app.rooted = true; this.all.joy = 0; this.all.awe = 0; sky.veil = 0.92; this.sky.moon = 1; if (this.g.is('quiet')) { sky.veil = 0; this.water.moon = 1; }
@@ -249,7 +251,7 @@ export class Play {
       // and then, with her chin, at the fox
       nagi.lookAt(her); void nagi.play('toFox'); her.nose = 1; await ctx.wait(1.2); await this.says.nagi.say('n.read'); void ctx.cam.play('fox', 2.6); await ctx.wait(1.0); this.foxOut(); audio.sfx('foxhop', { gain: 0.5 }); await g.tell('s2f.ask'); await ctx.wait(1.6); nagi.lookAt(null);
     }, { skip: true });
-    sky.veil = 0; water.moon = 1; g.mark('quiet'); this.busy = false; await ctx.wait(1.3); await this.snow();
+    sky.veil = 0; water.moon = 1; g.mark('quiet'); this.busy = false; await this.seen(); await this.snow();
   }
 
   /** Out of the bag, and very interested in the sky. */
