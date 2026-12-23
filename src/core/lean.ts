@@ -30,6 +30,8 @@ interface Prog {
   p: WebGLProgram; vs: WebGLShader; fs: WebGLShader; linked: boolean; name: string;
   infos: { name: string; loc: WebGLUniformLocation; type: number; array: boolean; unit: number }[];
   attribs: { name: string; loc: number; type: number }[];
+  /** See live(): instanced numbers that this program takes from uniforms, `chunk` instances at a time. */
+  rows: { name: string; loc: WebGLUniformLocation; type: number }[]; chunk: number;
   sig: string; model: WebGLUniformLocation | null; view: WebGLUniformLocation | null; proj: WebGLUniformLocation | null;
   /** What this program was told last: the view, and each shared uniform's version. */
   view_: View | null; viewVer: number; told: Int32Array;
@@ -39,7 +41,7 @@ interface Prog {
 }
 interface Mat { prog: Prog; shared: Uni[]; own: Uni[]; tex: Uni[]; frame: number }
 interface Buf { b: WebGLBuffer; v: number }
-interface Rec { /** for still meshes: the view they were last tested against, and the answer */ view: View | null; viewVer: number; out: boolean; geo: BufferGeometry; sig: string; vao: WebGLVertexArrayObject; attrs: (BufferAttribute | InterleavedBuffer)[]; bufs: Buf[]; index: BufferAttribute; ib: Buf; itype: number; isize: number; still: boolean; inst: boolean; /** what the geometry has on the GPU */ own: GeoRec }
+interface Rec { /** for still meshes: the view they were last tested against, and the answer */ view: View | null; viewVer: number; out: boolean; geo: BufferGeometry; sig: string; vao: WebGLVertexArrayObject; attrs: (BufferAttribute | InterleavedBuffer)[]; bufs: Buf[]; index: BufferAttribute; ib: Buf; itype: number; isize: number; still: boolean; inst: boolean; /** numbers for Prog.rows */ rows: Float32Array[]; /** what the geometry has on the GPU */ own: GeoRec }
 interface GeoRec { vaos: WebGLVertexArrayObject[]; bufs: WebGLBuffer[]; dead: boolean }
 
 /** Somewhere to look from: two matrices and the planes around what is seen. */
@@ -67,6 +69,16 @@ const plane = (m: Float32Array, o: Float32Array, i: number): void => {
 };
 /** Is a ball completely outside? */
 const beyond = (p: Float32Array, x: number, y: number, z: number, r: number): boolean => { for (let i = 0; i < 24; i += 4) if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < -r) return true; return false; };
+
+/** Which of its instanced attributes a material takes from uniforms, and how many instances fit. */
+export interface LiveRows { readonly names: readonly string[]; readonly chunk: number }
+/** `in vec4 iLit;` becomes a list of uniforms under the same name. */
+function rows(vertex: string, live: LiveRows | undefined): string {
+  if (live) for (const n of live.names) vertex = vertex.replace(new RegExp(`\\bin\\s+(?:highp\\s+)?(mat4|vec4|vec3|float)\\s+${n}\\s*;`), (_, type: string) => `uniform highp ${type} ${n}_row[${live.chunk}];\n#define ${n} ${n}_row[gl_InstanceID]\n`);
+  return vertex;
+}
+/** The numbers of an attribute as the shader sees them. Fractions are used where they are (and may change), bytes are copied once. */
+const floats = (a: BufferAttribute): Float32Array => (a.array instanceof Float32Array ? a.array : Float32Array.from(a.array as Uint8Array, a.normalized ? (x) => x / 255 : undefined));
 
 /** Four numbers that stand for a text. The renderer remembers which shaders it has; the texts themselves (25 KB each, hundreds of them) need not stay in memory. */
 const mark = (s: string): string => { let a = -559038737, b = 1103547991, c = -1640531527, d = -2048144789; for (let i = 0; i < s.length; i++) { const x = s.charCodeAt(i); a = Math.imul(a ^ x, -1640531535); b = Math.imul(b ^ x, 1597334677); c = Math.imul(c ^ x, -1028477379); d = Math.imul(d ^ x, 668265263); a ^= a >>> 15; b ^= b >>> 13; } return `${s.length} ${a} ${b} ${c} ${d}`; };
@@ -193,11 +205,21 @@ export class Lean {
       if (rec.still) this.setFront(1);
     } else this.setFront(1); // people have no model matrix, and may follow something mirrored
     if (this.vao !== rec.vao) { gl.bindVertexArray(rec.vao); this.vao = rec.vao; }
-    for (let i = 0; i < rec.attrs.length; i++) if (rec.bufs[i].v !== rec.attrs[i].version) this.fill(rec.attrs[i], rec.bufs[i], gl.ARRAY_BUFFER);
-    if (rec.ib.v !== rec.index.version) { this.fill(rec.index, rec.ib, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(rec.vao); this.vao = rec.vao; }
+    if (!this.dry) for (let i = 0; i < rec.attrs.length; i++) if (rec.bufs[i].v !== rec.attrs[i].version) this.fill(rec.attrs[i], rec.bufs[i], gl.ARRAY_BUFFER); // (a rehearsal sends nothing)
+    if (rec.ib.v !== rec.index.version && !this.dry) { this.fill(rec.index, rec.ib, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(rec.vao); this.vao = rec.vao; }
     this.calls++; this.tris += (n / 3) * inst;
+    if (rec.rows.length) { this.chunks(rec, pr, n, inst, geo.drawRange.start * rec.isize); return; }
     if (this.dry) return;
     if (rec.inst) gl.drawElementsInstanced(gl.TRIANGLES, n, rec.itype, geo.drawRange.start * rec.isize, inst); else gl.drawElements(gl.TRIANGLES, n, rec.itype, geo.drawRange.start * rec.isize);
+  }
+  /** Live instances: their numbers go along as uniforms, as many at a time as there is room for. */
+  private chunks(rec: Rec, p: Prog, n: number, inst: number, from: number): void {
+    const gl = this.gl;
+    for (let s = 0; s < inst; s += p.chunk) {
+      const k = Math.min(p.chunk, inst - s); if (s) this.calls++;
+      for (let j = 0; j < p.rows.length; j++) { const r = p.rows[j], a = rec.rows[j]; if (r.type === 0x8b5c) gl.uniformMatrix4fv(r.loc, false, a, s * 16, k * 16); else if (r.type === 0x8b52) gl.uniform4fv(r.loc, a, s * 4, k * 4); else if (r.type === 0x8b51) gl.uniform3fv(r.loc, a, s * 3, k * 3); else gl.uniform1fv(r.loc, a, s, k); }
+      if (!this.dry) gl.drawElementsInstanced(gl.TRIANGLES, n, rec.itype, from, k);
+    }
   }
   private setFront(f: number): void { if (this.front !== f) { this.front = f; this.gl.frontFace(f < 0 ? this.gl.CW : this.gl.CCW); } }
 
@@ -283,7 +305,7 @@ export class Lean {
     let d = '';
     for (const k in m.defines) { const v = m.defines[k]; if (v !== false) d += `#define ${k} ${v}\n`; }
     // Left to themselves, fragment shaders may count with 16 bits and read textures with 8 (phones do): numbers from half-float textures and hashes would break there.
-    return '#version 300 es\nprecision highp int; precision highp sampler2D;\n' + d + (frag ? m.fragmentShader : m.vertexShader);
+    return '#version 300 es\nprecision highp int; precision highp sampler2D;\n' + d + (frag ? m.fragmentShader : rows(m.vertexShader, m.userData.live as LiveRows | undefined));
   }
   private era = 0;
   /** A place is over. Programs that nothing uses any more, and that no place has wanted for a while, are given back. (She may go back a place or two: then they are still there.) */
@@ -301,7 +323,7 @@ export class Lean {
       gl.attachShader(prog, a); gl.attachShader(prog, b);
       for (const n in SLOTS) gl.bindAttribLocation(prog, SLOTS[n], n);
       gl.linkProgram(prog);
-      p = { p: prog, vs: a, fs: b, linked: false, name: m.name || m.type, infos: [], attribs: [], sig: '', model: null, view: null, proj: null, view_: null, viewVer: -1, told: NOTHING, frame: -1, mat: null, still: false, users: 0, era: 0 };
+      p = { p: prog, vs: a, fs: b, linked: false, name: m.name || m.type, infos: [], attribs: [], rows: [], chunk: (m.userData.live as LiveRows | undefined)?.chunk ?? 0, sig: '', model: null, view: null, proj: null, view_: null, viewVer: -1, told: NOTHING, frame: -1, mat: null, still: false, users: 0, era: 0 };
       this.progs.set(key, p); this.alive.programs++;
     }
     const mat = { prog: p, shared: null, own: null, tex: null, frame: -1 } as unknown as Mat, used = p, over = () => { m.removeEventListener('dispose', over); if (this.mats.get(m) === mat) this.mats.delete(m); used.users--; used.era = this.era; };
@@ -324,6 +346,7 @@ export class Lean {
       const a = gl.getActiveUniform(p.p, i)!, name = a.name.replace(/\[0\]$/, ''), loc = gl.getUniformLocation(p.p, a.name);
       if (!loc) continue;
       if (name === 'modelMatrix') p.model = loc; else if (name === 'viewMatrix') p.view = loc; else if (name === 'projectionMatrix') p.proj = loc; else {
+        if (name.endsWith('_row')) { p.rows.push({ name: name.slice(0, -4), loc, type: a.type }); continue; }
         const sampler = a.type === gl.SAMPLER_2D || a.type === gl.SAMPLER_2D_SHADOW; let u = -1;
         if (sampler) { u = UNITS[name] ?? unit++; gl.uniform1i(loc, u); }
         p.infos.push({ name, loc, type: a.type, array: a.name.endsWith(']'), unit: u });
@@ -332,7 +355,7 @@ export class Lean {
     for (let i = 0, n = gl.getProgramParameter(p.p, gl.ACTIVE_ATTRIBUTES) as number; i < n; i++) { const a = gl.getActiveAttrib(p.p, i)!, loc = gl.getAttribLocation(p.p, a.name); if (loc >= 0) p.attribs.push({ name: a.name, loc, type: a.type }); }
     // Programs that only use the fixed slots share vertex arrays.
     const odd = p.attribs.filter((a) => SLOTS[a.name] !== a.loc);
-    p.sig = odd.length ? odd.map((a) => a.name + a.loc).sort().join() : 'std';
+    p.sig = odd.length || p.rows.length ? odd.map((a) => a.name + a.loc).sort().join() + (p.rows.length ? '|' + p.rows.map((r) => r.name).join() : '') : 'std';
     gl.deleteShader(p.vs); gl.deleteShader(p.fs);
     p.told = new Int32Array(p.infos.length);
     p.linked = true;
@@ -384,7 +407,7 @@ export class Lean {
     }
     const ib = this.buffer(index, gl.ELEMENT_ARRAY_BUFFER, owner), attrs: (BufferAttribute | InterleavedBuffer)[] = [], bufs: Buf[] = [];
     const vao = gl.createVertexArray()!; owner.vaos.push(vao);
-    let inst = (m as InstancedMesh).isInstancedMesh === true;
+    let inst = (m as InstancedMesh).isInstancedMesh === true || p.rows.length > 0;
     const todo: { loc: number; a: BufferAttribute | InterleavedBufferAttribute; b: Buf; mat: boolean }[] = [];
     for (const t of p.sig === 'std' ? STD : p.attribs) {
       const mat = t.name === 'instanceMatrix', a = (mat ? (m as InstancedMesh).instanceMatrix : geo.getAttribute(t.name)) as BufferAttribute | InterleavedBufferAttribute | undefined;
@@ -400,7 +423,7 @@ export class Lean {
       const il = (a as InterleavedBufferAttribute).isInterleavedBufferAttribute ? (a as InterleavedBufferAttribute) : null, src = il ? il.data : (a as BufferAttribute), arr = src.array, bytes = arr.BYTES_PER_ELEMENT;
       const type = arr instanceof Float32Array ? gl.FLOAT : arr instanceof Uint8Array || arr instanceof Uint8ClampedArray ? gl.UNSIGNED_BYTE : arr instanceof Int8Array ? gl.BYTE : arr instanceof Uint16Array ? gl.UNSIGNED_SHORT : arr instanceof Int16Array ? gl.SHORT : arr instanceof Uint32Array ? gl.UNSIGNED_INT : gl.INT;
       const div = (a as { isInstancedBufferAttribute?: boolean }).isInstancedBufferAttribute ? (a as unknown as { meshPerAttribute: number }).meshPerAttribute : il && (il.data as unknown as { isInstancedInterleavedBuffer?: boolean }).isInstancedInterleavedBuffer ? (il.data as unknown as { meshPerAttribute: number }).meshPerAttribute : 0;
-      if (div) inst = true;
+      if (div) { inst = true; if (p.rows.length && ((m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).count : (geo as InstancedBufferGeometry).instanceCount) > p.chunk) throw new Error(`Mesh "${m.name}": more than ${p.chunk} live instances, so everything each of them has must be live`); }
       if (mat) for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(loc + i); gl.vertexAttribPointer(loc + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(loc + i, 1); }
       else { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, a.itemSize, type, a.normalized, il ? il.data.stride * bytes : 0, il ? il.offset * bytes : 0); gl.vertexAttribDivisor(loc, div); }
     }
@@ -409,7 +432,7 @@ export class Lean {
     const e = m.matrixWorld.elements; let still = !m.matrixWorldAutoUpdate;
     for (let i = 0; i < 16; i++) if (e[i] !== IDENTITY[i]) still = false;
     const wide = index.array instanceof Uint32Array;
-    const rec: Rec = { geo, sig: p.sig, vao, attrs, bufs, index, ib, itype: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, isize: wide ? 4 : 2, still, inst, view: null, viewVer: -1, out: false, own: owner };
+    const rec: Rec = { geo, sig: p.sig, vao, attrs, bufs, index, ib, rows: p.rows.map((r) => floats((r.name === 'instanceMatrix' ? (m as InstancedMesh).instanceMatrix : geo.getAttribute(r.name)) as BufferAttribute)), itype: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, isize: wide ? 4 : 2, still, inst, view: null, viewVer: -1, out: false, own: owner };
     this.meshes.set(m, rec);
     return rec;
   }

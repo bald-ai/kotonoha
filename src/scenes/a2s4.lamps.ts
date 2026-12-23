@@ -8,7 +8,7 @@
  */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, type InstancedMesh, type IUniform, type RawShaderMaterial } from 'three';
 import { FX_HIDE } from '../core/look';
-import { fxMaterial, U, worldMaterial } from '../core/materials';
+import { fxMaterial, live, U, worldMaterial } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { CH_ALWAYS, type V3 } from '../kit/geo';
 
@@ -69,10 +69,10 @@ export class Lamps {
     });
     { const s = k.begin({ kind: 'matte', color: '#fff', line: 'thin' }), a = k.v(-1, 0, 10), b = k.v(1, 0, 10), d = k.v(1, 1, 10), e = k.v(-1, 1, 10); k.q(a, b, d, e); k.end(s); }
     const geo = k.bake(), zero = () => new InstancedBufferAttribute(new Float32Array(max * 4), 4); this.lit = zero(); this.at = zero(); geo.setAttribute('iLit', this.lit);
-    const m = worldMaterial({ inst: true, double: true, head: 'LIGHT_HEAD', vert: V_BODY, surface: F_BODY, uniforms: { uSyl: this.tex as IUniform } }); m.vertexShader = m.vertexShader.replace('LIGHT_HEAD', V_HEAD); m.fragmentShader = m.fragmentShader.replace('LIGHT_HEAD', F_HEAD);
+    const m = worldMaterial({ inst: true, double: true, head: 'LIGHT_HEAD', vert: V_BODY, surface: F_BODY, uniforms: { uSyl: this.tex as IUniform } }); m.vertexShader = m.vertexShader.replace('LIGHT_HEAD', V_HEAD); m.fragmentShader = m.fragmentShader.replace('LIGHT_HEAD', F_HEAD); live(m, ['instanceMatrix', 'iaux', 'iLit']); // they always move: uniforms, no buffers
     this.mesh = ctx.instances(geo, Array.from({ length: max }, () => ({ at: [0, -60, 0] as V3 })), { material: ctx.own(m), shadow: false }); this.mesh.frustumCulled = false; this.mesh.name = 'sound lamps';
     const q = new InstancedBufferGeometry(); q.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('iAt', this.at); q.setAttribute('iLit', this.lit); q.instanceCount = max;
-    this.glow = new Mesh(q, ctx.own(fxMaterial(G_VERT, G_FRAG, { uTime: U.uTime, uNight: U.uNight, ...ctx.app.pipe.fxUniforms }) as RawShaderMaterial)); this.glow.frustumCulled = false; ctx.mesh(this.glow, 'fx');
+    this.glow = new Mesh(q, ctx.own(live(fxMaterial(G_VERT, G_FRAG, { uTime: U.uTime, uNight: U.uNight, ...ctx.app.pipe.fxUniforms }), ['iAt', 'iLit'], 200))); this.glow.frustumCulled = false; ctx.mesh(this.glow, 'fx');
     const back = () => this.upload(); ctx.app.canvas.addEventListener('webglcontextrestored', back);
     ctx.own({ dispose: () => { ctx.app.canvas.removeEventListener('webglcontextrestored', back); if (this.tex.value) ctx.app.pipe.gl.deleteTexture(this.tex.value); } });
     ctx.onUpdate((dt) => this.update(dt));
@@ -93,9 +93,8 @@ export class Lamps {
     this.ctx.app.pipe.lean.unit15();
   }
   jump(): void { for (const l of this.list) l.jump(); }
-  private on = true;
   private update(dt: number): void {
-    this.t += dt; const { t, list } = this, M = this.mesh.instanceMatrix.array as Float32Array, a = this.lit.array as Float32Array, g = this.at.array as Float32Array, h = Math.min(dt, 0.05), kS = 1 - Math.exp(-9 * dt), kL = 1 - Math.exp(-5 * dt), kH = 1 - Math.exp(-6 * dt); let any = false, glow = false;
+    this.t += dt; const { t, list } = this, M = this.mesh.instanceMatrix.array as Float32Array, a = this.lit.array as Float32Array, g = this.at.array as Float32Array, h = Math.min(dt, 0.05), kS = 1 - Math.exp(-9 * dt), kL = 1 - Math.exp(-5 * dt), kH = 1 - Math.exp(-6 * dt); let any = false;
     for (let i = 0; i < list.length; i++) {
       const l = list[i], o = i * 16, q = i * 4; if (l.sizeTo < 0.002 && l.size < 0.012 && M[o + 13] === -60) continue; // folded away: nothing moves
       l.size += (l.sizeTo - l.size) * kS; l.lit += (l.litTo - l.lit) * kL; l.hue += (l.hueTo - l.hue) * kH;
@@ -107,9 +106,9 @@ export class Lamps {
       const rz = Math.max(-0.5, Math.min(0.5, (l.hx - l.x) * 1.1)), cr = Math.cos(rz), sr = Math.sin(rz), cy = Math.cos(ry), sy = Math.sin(ry);
       // the point where the thread is tied travels in the row of the matrix that nobody needs
       M[o] = cr * cy * S; M[o + 1] = sr * cy * S; M[o + 2] = -sy * S; M[o + 3] = l.hx; M[o + 4] = -sr * S; M[o + 5] = cr * S; M[o + 6] = 0; M[o + 7] = l.hy; M[o + 8] = cr * sy * S; M[o + 9] = sr * sy * S; M[o + 10] = cy * S; M[o + 11] = l.hz; M[o + 12] = l.x; M[o + 13] = S ? l.y : -60; M[o + 14] = l.z;
-      if (a[q] !== l.tile || Math.abs(a[q + 1] - l.lit) > 0.004 || Math.abs(a[q + 2] - l.hue) > 0.004 || Math.abs(a[q + 3] - l.size) > 0.002) { a[q] = l.tile; a[q + 1] = l.lit; a[q + 2] = l.hue; a[q + 3] = l.size; glow = true; }
+      if (a[q] !== l.tile || Math.abs(a[q + 1] - l.lit) > 0.004 || Math.abs(a[q + 2] - l.hue) > 0.004 || Math.abs(a[q + 3] - l.size) > 0.002) { a[q] = l.tile; a[q + 1] = l.lit; a[q + 2] = l.hue; a[q + 3] = l.size; }
       g[q] = l.x; g[q + 1] = S ? l.y : -60; g[q + 2] = l.z; g[q + 3] = l.size;
     }
-    this.mesh.visible = this.glow.visible = any; if (any || this.on) this.mesh.instanceMatrix.needsUpdate = this.at.needsUpdate = true; if (glow) this.lit.needsUpdate = true; this.on = any;
+    this.mesh.visible = this.glow.visible = any;
   }
 }

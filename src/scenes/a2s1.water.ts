@@ -15,7 +15,7 @@ import {
   BackSide, BufferAttribute, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Mesh, RawShaderMaterial, Vector2, Vector3, Vector4, type IUniform,
 } from 'three';
 import type { Shot } from '../core/camera';
-import { JOINTS_MAX, paintMaterial, U, worldMaterial } from '../core/materials';
+import { JOINTS_MAX, live, paintMaterial, U, worldMaterial } from '../core/materials';
 import type { Puppet } from '../core/puppet';
 import type { SceneCtx } from '../core/scene';
 import { fbm2 } from '../kit/geo';
@@ -145,7 +145,6 @@ export class Lagoon {
   private readonly isl: Float32Array;
   /** Something that stood in the water has moved (k = 0: has gone). */
   islet(i: number, x: number, z: number, rx: number, rz: number): void { this.isl[i * 4] = x; this.isl[i * 4 + 1] = z; this.isl[i * 4 + 2] = 1 / Math.max(0.01, rx); this.isl[i * 4 + 3] = 1 / Math.max(0.01, rz); }
-  private dirty = true;
   /** How fast the current runs: 0 before the river has its name. */
   speed = 0;
 
@@ -168,7 +167,7 @@ export class Lagoon {
     this.a = new InstancedBufferAttribute(new Float32Array((MARKS + RINGS) * 4), 4); this.b = new InstancedBufferAttribute(new Float32Array((MARKS + RINGS) * 4), 4);
     for (let i = MARKS; i < MARKS + RINGS; i++) this.b.setXYZW(i, 0, -99, 0, 1);
     q.setAttribute('iA', this.a); q.setAttribute('iB', this.b); q.instanceCount = MARKS + RINGS;
-    const m = ctx.own(paintMaterial(MARK_VERT, MARK_FRAG.replace('uniform vec4 uMain;', 'uniform vec4 uMain; uniform float uWCh;'), { ...U, ...this.uni }));
+    const m = ctx.own(live(paintMaterial(MARK_VERT, MARK_FRAG.replace('uniform vec4 uMain;', 'uniform vec4 uMain; uniform float uWCh;'), { ...U, ...this.uni }), ['iA', 'iB'], 200));
     const marks = new Mesh(q, m); marks.frustumCulled = false; ctx.mesh(marks, 'paint');
     ctx.onUpdate((dt) => this.update(dt));
   }
@@ -176,7 +175,6 @@ export class Lagoon {
     this.run.x += dt * this.speed;
     const r = this.ctx.reveal, i = this.word * 4;
     this.wrev.set(r.a[i], r.a[i + 1], r.a[i + 2], r.a[i + 3]); this.wrevx.set(r.b[this.word * 2], 0);
-    if (this.dirty) { this.dirty = false; this.a.needsUpdate = this.b.needsUpdate = true; }
   }
   get moon(): number { return this.path.z; }
   set moon(k: number) { this.path.z = k; }
@@ -184,13 +182,13 @@ export class Lagoon {
   set mist(k: number) { this.path.w = k; }
   /** The boat makes a wake: where, which way (radians, 0 = towards the viewer), how fast 0..1. */
   wake(x: number, z: number, yaw: number, speed: number): void { this.boat.set(x, z, Math.sin(yaw), Math.cos(yaw)); this.run.y = speed; }
-  ring(x: number, z: number, strength = 1): void { const i = MARKS + this.next; this.next = (this.next + 1) % RINGS; this.a.setXYZW(i, x, 0, z, strength); this.b.setXYZW(i, 0, U.uTime.value, 0, 1); this.dirty = true; }
-  shine(i: number, x: number, y: number, z: number, k: number, size = 0.4): void { const A = this.a.array as Float32Array, B = this.b.array as Float32Array, o = i * 4; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = k; B[o] = size; B[o + 1] = B[o + 2] = B[o + 3] = 0; this.dirty = true; }
+  ring(x: number, z: number, strength = 1): void { const i = MARKS + this.next; this.next = (this.next + 1) % RINGS; this.a.setXYZW(i, x, 0, z, strength); this.b.setXYZW(i, 0, U.uTime.value, 0, 1); }
+  shine(i: number, x: number, y: number, z: number, k: number, size = 0.4): void { const A = this.a.array as Float32Array, B = this.b.array as Float32Array, o = i * 4; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = k; B[o] = size; B[o + 1] = B[o + 2] = B[o + 3] = 0; }
 
   private readonly mats = new Map<string, RawShaderMaterial>();
-  private material(kind: 'plain' | 'inst'): RawShaderMaterial {
+  private material(kind: 'plain' | 'inst' | 'live'): RawShaderMaterial {
     let m = this.mats.get(kind);
-    if (!m) { m = this.make({ ...(kind === 'inst' ? { inst: true } : {}) }); this.mats.set(kind, m); }
+    if (!m) { m = this.make({ ...(kind === 'plain' ? {} : { inst: true }) }); if (kind === 'live') live(m, ['instanceMatrix', 'iaux']); this.mats.set(kind, m); }
     return m;
   }
   private make(o: Parameters<typeof worldMaterial>[0]): RawShaderMaterial {
@@ -201,7 +199,7 @@ export class Lagoon {
   }
   /** One more drawing of a mesh, upside down. It follows the original when that moves or hides. */
   mirror(m: Mesh): Mesh {
-    const inst = (m as InstancedMesh).isInstancedMesh, c = inst ? new InstancedMesh(m.geometry, this.material('inst'), (m as InstancedMesh).count) : new Mesh(m.geometry, this.material('plain'));
+    const inst = (m as InstancedMesh).isInstancedMesh, c = inst ? new InstancedMesh(m.geometry, this.material((m.material as RawShaderMaterial).userData.live ? 'live' : 'inst'), (m as InstancedMesh).count) : new Mesh(m.geometry, this.material('plain'));
     if (inst) (c as unknown as InstancedMesh).instanceMatrix = (m as InstancedMesh).instanceMatrix;
     return this.follow(c, m);
   }

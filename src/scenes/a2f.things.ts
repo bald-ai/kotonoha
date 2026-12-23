@@ -95,14 +95,15 @@ export class Tube {
 // ---------------------------------------------------------------- five sounds on the water
 
 /** The glyph sheet's places, written directly. */
-interface Attr { pos: { array: Float32Array; needsUpdate: boolean } }
+/** Where a sign goes: x, y, z, size, and no turn. */
+const SPOT = new Float32Array([0, 0, 0, 0, 0, 0, 0, 1]);
 /** Round paper lanterns with one sign on each. They drift beside the raft, and hop into a hole when she wants them there. */
 export class Sounds {
   readonly at: Vector3[] = []; private readonly from: Vector3[] = []; private readonly home: Vector3[] = []; private readonly k: Float32Array; private readonly on: (number | null)[]; readonly lit: Float32Array; private readonly litN: Float32Array; readonly mesh: InstancedMesh; private t = 0; private readonly first: number;
   /** Which hole each one sits in, or null. */
   constructor(private readonly ctx: SceneCtx, readonly text: string, private readonly signs: InkGlyphs, homes: readonly V3[], private readonly holes: readonly V3[], private readonly shine: (i: number, x: number, y: number, z: number, k: number) => void) {
     const g = ctx.geo(86), n = [...text].length; g.group(() => { g.lathe([[0.05, -0.27], [0.13, -0.26], [0.225, -0.16], [0.255, 0], [0.225, 0.16], [0.13, 0.26], [0.05, 0.27]], { sides: 16, color: '#ffd68c', kind: 'emissive', line: 'normal' }).scale(1, 1, 0.62); for (const s of [-1, 1]) g.cyl(0.10, 0.10, 0.045, { sides: 12, color: '#2a2024', kind: 'wood', line: 'thin' }).scale(1, 1, 0.7).move(0, s * 0.275 - 0.022, 0); }, { word: CH_ALWAYS });
-    this.mesh = ctx.instances(g, Array.from({ length: n }, () => ({ at: [0, -80, 0] as V3 })), { shadow: false }); this.mesh.frustumCulled = false; this.k = new Float32Array(n).fill(1); this.lit = new Float32Array(n).fill(0.6); this.litN = new Float32Array(n); this.on = Array.from({ length: n }, () => null); this.first = signs.count;
+    this.mesh = ctx.instances(g, Array.from({ length: n }, () => ({ at: [0, -80, 0] as V3 })), { shadow: false, live: true }); this.mesh.frustumCulled = false; this.k = new Float32Array(n).fill(1); this.lit = new Float32Array(n).fill(0.6); this.litN = new Float32Array(n); this.on = Array.from({ length: n }, () => null); this.first = signs.count;
     [...text].forEach((c, i) => { this.home.push(new Vector3(...homes[i])); this.at.push(new Vector3(...homes[i])); this.from.push(new Vector3()); signs.add(c, { position: homes[i], size: 0.37, style: 'ink', wet: 0.2 }); }); ctx.onUpdate((dt) => this.update(dt));
   }
   hole(i: number): number | null { return this.on[i]; }
@@ -113,14 +114,13 @@ export class Sounds {
   change(i: number, c: string): void { this.signs.setChar(this.first + i, c); }
   size = 1; private turn = 0;
   private update(dt: number): void {
-    this.t += dt; const m = this.mesh.instanceMatrix.array as Float32Array, t = this.t, G = this.signs as unknown as Attr, gp = G.pos.array, soft = 1 - Math.exp(-5 * dt), n = this.at.length; this.turn = (this.turn + 1) % n;
+    this.t += dt; const m = this.mesh.instanceMatrix.array as Float32Array, t = this.t, soft = 1 - Math.exp(-5 * dt), n = this.at.length; this.turn = (this.turn + 1) % n;
     for (let i = 0; i < n; i++) {
       const h = this.on[i], a = this.at[i]; this.k[i] = Math.min(1, this.k[i] + dt / 0.62); this.litN[i] += (this.lit[i] - this.litN[i]) * soft; const u = this.k[i], e = u * u * (3 - 2 * u), q = this.home[i]; let x = q.x + 0.12 * Math.sin(t * 0.4 + i * 2), y = q.y + 0.045 * Math.sin(t * 1.3 + i * 1.7), z = q.z + 0.06 * Math.sin(t * 0.5 + i), s = 1;
       if (h !== null) { const p = this.holes[h]; x = p[0]; y = p[1]; z = p[2]; s = 0.86; }
-      if (u < 1) { const f = this.from[i]; x = f.x + (x - f.x) * e; y = f.y + (y - f.y) * e + Math.sin(u * Math.PI) * 0.75; z = f.z + (z - f.z) * e + Math.sin(u * Math.PI) * 0.25; } a.x = x; a.y = y; a.z = z; s *= this.size; const o = i * 16, g = (this.first + i) * 4; m[o] = m[o + 5] = m[o + 10] = Math.max(0.001, s); m[o + 12] = x; m[o + 13] = s > 0.02 ? y : -80; m[o + 14] = z;
-      gp[g] = x; gp[g + 1] = s > 0.1 ? y : -80; gp[g + 2] = z + 0.185 * s; gp[g + 3] = 0.36 * s; if (u < 1 || i === this.turn) this.shine(i, x, y, z, s > 0.1 ? this.litN[i] * (h === null || u < 0.5 ? 1 : 0.001) : 0); // one light a frame is enough while they only bob
+      if (u < 1) { const f = this.from[i]; x = f.x + (x - f.x) * e; y = f.y + (y - f.y) * e + Math.sin(u * Math.PI) * 0.75; z = f.z + (z - f.z) * e + Math.sin(u * Math.PI) * 0.25; } a.x = x; a.y = y; a.z = z; s *= this.size; const o = i * 16; m[o] = m[o + 5] = m[o + 10] = Math.max(0.001, s); m[o + 12] = x; m[o + 13] = s > 0.02 ? y : -80; m[o + 14] = z;
+      SPOT[0] = x; SPOT[1] = s > 0.1 ? y : -80; SPOT[2] = z + 0.185 * s; SPOT[3] = 0.36 * s; this.signs.put(this.first + i, SPOT); if (u < 1 || i === this.turn) this.shine(i, x, y, z, s > 0.1 ? this.litN[i] * (h === null || u < 0.5 ? 1 : 0.001) : 0); // one light a frame is enough while they only bob
     }
-    this.mesh.instanceMatrix.needsUpdate = G.pos.needsUpdate = true;
   }
 }
 

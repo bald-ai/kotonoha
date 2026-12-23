@@ -3,6 +3,7 @@
 // character is just a number going from 0 to 1 per instance.
 import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Vector4, ZeroFactor } from 'three';
 import type { IUniform } from 'three';
+import { Live } from '../core/live.ts';
 import { verticalForm } from '../lang/kana.ts';
 import type { InkTarget } from './gpu.ts';
 import { INK_READ, INK_TILE, NOISE, TILE_PAD } from './glsl.ts';
@@ -112,23 +113,28 @@ export class InkAtlas implements InkSource {
 export type InkStyle = 'ink' | 'paint' | 'carved';
 const STYLES: Record<InkStyle, number> = { ink: 0, paint: 1, carved: 2 };
 
+/** So many signs of one drawing can move at the same time without a buffer being sent (src/core/live.ts). */
+const LIVE = 40;
 const VERT = /* glsl */ `
 precision highp float;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
 uniform vec4 uInkGrid;
+uniform vec4 uLive[${LIVE * 4}]; // signs that move: the four lines below, one after the other
 in vec2 corner;
-in vec4 iPos;   // xyz, size
+in vec4 iPos;   // xyz, size; or number in uLive, -, -, -1
 in vec4 iRot;   // quaternion
 in vec4 iInk;   // slot, progress, opacity, style
 in vec4 iCol;   // colour, wetness
 out vec2 vBox; flat out vec4 vInk; flat out vec4 vCol;
 void main() {
+  vec4 P = iPos, R = iRot, K = iInk, C = iCol;
+  if (P.w < 0.0) { int k = int(P.x + 0.5); P = uLive[k]; R = uLive[k + 1]; K = uLive[k + 2]; C = uLive[k + 3]; }
   float span = 1.0 + 2.0 * uInkGrid.z;
   vBox = corner * span + 0.5;
-  vec3 p = vec3(corner.x, -corner.y, 0.0) * span * iPos.w;
-  p += 2.0 * cross(iRot.xyz, cross(iRot.xyz, p) + iRot.w * p);
-  vInk = iInk; vCol = iCol;
-  gl_Position = iInk.z <= 0.0 || iInk.y <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * modelMatrix * vec4(p + iPos.xyz, 1.0);
+  vec3 p = vec3(corner.x, -corner.y, 0.0) * span * P.w;
+  p += 2.0 * cross(R.xyz, cross(R.xyz, p) + R.w * p);
+  vInk = K; vCol = C;
+  gl_Position = K.z <= 0.0 || K.y <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * modelMatrix * vec4(p + P.xyz, 1.0);
 }`;
 
 const FRAG = /* glsl */ `
@@ -208,6 +214,9 @@ export class InkGlyphs {
   private rot: InstancedBufferAttribute;
   private ink: InstancedBufferAttribute;
   private col: InstancedBufferAttribute;
+  private readonly live = new Live(LIVE, 4,
+    (i, o) => { const a = this.live.all; [this.pos, this.rot, this.ink, this.col].forEach((b, k) => { for (let c = 0; c < 4; c++) a[o + k * 4 + c] = (b.array as Float32Array)[i * 4 + c]; }); this.pos.setXYZW(i, o / 4, 0, 0, -1); this.pos.needsUpdate = true; },
+    (i, o) => { const a = this.live.all; [this.pos, this.rot, this.ink, this.col].forEach((b, k) => { b.setXYZW(i, a[o + k * 4], a[o + k * 4 + 1], a[o + k * 4 + 2], a[o + k * 4 + 3]); b.needsUpdate = true; }); });
 
   constructor(readonly atlas: InkSource, public capacity = 256, options: { glow?: boolean; depth?: Record<string, IUniform> } = {}) {
     const g = new InstancedBufferGeometry(), at = (n: number) => { const a = new InstancedBufferAttribute(new Float32Array(capacity * n), n); a.setUsage(DynamicDrawUsage); return a; };
@@ -218,7 +227,7 @@ export class InkGlyphs {
     g.instanceCount = 0;
     this.mesh = new Mesh(g, new RawShaderMaterial({
       glslVersion: GLSL3, defines: { ...(options.glow ? { GLOW: 1 } : {}), ...(options.depth ? { DEPTH: 1 } : {}) }, vertexShader: VERT, fragmentShader: FRAG,
-      uniforms: options.depth ? { ...atlas.uniforms, ...options.depth } : atlas.uniforms, transparent: true, depthWrite: false, side: DoubleSide,
+      uniforms: { ...atlas.uniforms, ...options.depth, uLive: this.live.box }, transparent: true, depthWrite: false, side: DoubleSide,
       blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, 
       blendSrcAlpha: options.glow ? OneFactor : ZeroFactor, blendDstAlpha: options.glow ? OneMinusSrcAlphaFactor : OneFactor,
     }));
@@ -245,10 +254,11 @@ export class InkGlyphs {
     const i = this.count++;
     this.mesh.geometry.instanceCount = this.count;
     this.place(i, p.position, p.rotation, p.size);
-    this.ink.setXYZW(i, this.atlas.slot(char, p.hand), p.progress ?? 1, p.opacity ?? 1, STYLES[p.style ?? 'ink']);
-    const c = p.color ?? INK_BLACK;
-    this.col.setXYZW(i, c[0], c[1], c[2], p.wet ?? 0.6);
-    this.ink.needsUpdate = this.col.needsUpdate = true;
+    const c = p.color ?? INK_BLACK, tile = this.atlas.slot(char, p.hand), style = STYLES[p.style ?? 'ink'], o = this.live.has(i);
+    if (o >= 0) this.live.all.set([tile, p.progress ?? 1, p.opacity ?? 1, style, c[0], c[1], c[2], p.wet ?? 0.6], o + 8); else {
+      this.ink.setXYZW(i, tile, p.progress ?? 1, p.opacity ?? 1, style); this.col.setXYZW(i, c[0], c[1], c[2], p.wet ?? 0.6);
+      this.ink.needsUpdate = this.col.needsUpdate = true;
+    }
     return i;
   }
   /** Writes a line of text, characters side by side, centred on `position` unless align is 'left'. Returns the index of the first one. */
@@ -274,15 +284,27 @@ export class InkGlyphs {
   }
 
   place(i: number, position: XYZ, rotation: Quat | undefined, size: number): void {
+    const o = this.live.at(i);
+    if (o >= 0) { const a = this.live.all; a[o] = position[0]; a[o + 1] = position[1]; a[o + 2] = position[2]; a[o + 3] = size; if (rotation) { a[o + 4] = rotation[0]; a[o + 5] = rotation[1]; a[o + 6] = rotation[2]; a[o + 7] = rotation[3]; } else { a[o + 4] = a[o + 5] = a[o + 6] = 0; a[o + 7] = 1; } return; }
     this.pos.setXYZW(i, position[0], position[1], position[2], size);
     if (rotation) this.rot.setXYZW(i, rotation[0], rotation[1], rotation[2], rotation[3]); else this.rot.setXYZW(i, 0, 0, 0, 1);
     this.pos.needsUpdate = this.rot.needsUpdate = true;
   }
-  setChar(i: number, char: string, hand = 0): void { this.ink.setX(i, this.atlas.slot(char, hand)); this.ink.needsUpdate = true; }
+  /** place() for signs that move in every frame, with numbers from a list so that nothing is made on the way: x, y, z, size, and the four of a quaternion. */
+  put(i: number, from: Float32Array, k = 0): void {
+    const o = this.live.at(i); if (o >= 0) { const a = this.live.all; for (let c = 0; c < 8; c++) a[o + c] = from[k + c]; return; }
+    this.pos.setXYZW(i, from[k], from[k + 1], from[k + 2], from[k + 3]); this.rot.setXYZW(i, from[k + 4], from[k + 5], from[k + 6], from[k + 7]); this.pos.needsUpdate = this.rot.needsUpdate = true;
+  }
+  /** One of the numbers of sign i in iInk. */
+  private tell(i: number, n: number, v: number): void {
+    const was = this.live.has(i), b = this.ink.array as Float32Array; if ((was >= 0 ? this.live.all[was + 8 + n] : b[i * 4 + n]) === Math.fround(v)) return;
+    const o = this.live.at(i); if (o >= 0) this.live.all[o + 8 + n] = v; else { b[i * 4 + n] = v; this.ink.needsUpdate = true; }
+  }
+  setChar(i: number, char: string, hand = 0): void { this.tell(i, 0, this.atlas.slot(char, hand)); }
   /** 0..1: how much of the character is written. */
-  setProgress(i: number, v: number): void { if (this.ink.getY(i) !== v) { this.ink.setY(i, v); this.ink.needsUpdate = true; } }
-  setOpacity(i: number, v: number): void { if (this.ink.getZ(i) !== v) { this.ink.setZ(i, v); this.ink.needsUpdate = true; } }
-  setColor(i: number, r: number, g: number, b: number): void { this.col.setXYZ(i, r, g, b); this.col.needsUpdate = true; }
-  clear(): void { this.count = 0; this.mesh.geometry.instanceCount = 0; }
+  setProgress(i: number, v: number): void { this.tell(i, 1, v); }
+  setOpacity(i: number, v: number): void { this.tell(i, 2, v); }
+  setColor(i: number, r: number, g: number, b: number): void { const o = this.live.at(i); if (o >= 0) { const a = this.live.all; a[o + 12] = r; a[o + 13] = g; a[o + 14] = b; } else { this.col.setXYZ(i, r, g, b); this.col.needsUpdate = true; } }
+  clear(): void { this.count = 0; this.mesh.geometry.instanceCount = 0; this.live.clear(); }
   dispose(): void { this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }

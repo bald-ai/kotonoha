@@ -87,7 +87,7 @@ export class Sparrows {
     b.group(() => { b.sphere(0.085, { seg: 10, ...B, color: '#a9744a' }).scale(0.9, 0.92, 1.25).tint((_x, y) => (y < -0.015 ? '#f3e8d2' : undefined)); b.sphere(0.062, { seg: 10, ...B, color: '#8a4f33' }).move(0, 0.075, 0.075).tint((_x, y) => (y < 0.055 ? '#f6eddb' : undefined)); b.poly([P(-0.022, 0.015, -0.09), P(0.022, 0.015, -0.09), P(0.034, 0.03, -0.21), P(-0.034, 0.03, -0.21)].reverse(), { ...B, color: '#6b4431', double: true }); }, { oneId: true });
     b.cone(0.018, 0.045, { sides: 4, ...B, color: '#3a2d33' }).rotX(Math.PI / 2).move(0, 0.07, 0.13); for (const s of [-1, 1]) { b.sphere(0.010, { seg: 6, kind: 'ink', color: '#241f26', word: 63 }).move(s * 0.048, 0.09, 0.105); b.rod(P(s * 0.025, -0.07, 0.0), P(s * 0.028, -0.125, 0.02), 0.006, { sides: 3, kind: 'ink', color: '#4a3a36', word: 63 }); }
     for (const s of [-1, 1]) w.poly((s > 0 ? [P(0.05, 0.02, 0.05), P(0.05, 0.02, -0.07), P(0.17, 0.12, -0.10), P(0.24, 0.17, -0.02), P(0.17, 0.13, 0.05)] : [P(-0.05, 0.02, -0.07), P(-0.05, 0.02, 0.05), P(-0.17, 0.13, 0.05), P(-0.24, 0.17, -0.02), P(-0.17, 0.12, -0.10)]), { ...B, color: '#7c4a30', double: true });
-    const at = Array.from({ length: 5 }, () => ({ at: [0, -60, 0] as V3 })); this.body = ctx.instances(b, at, { shadow: false }); this.wing = ctx.instances(w, at, { shadow: false }); this.body.frustumCulled = this.wing.frustumCulled = false;
+    const at = Array.from({ length: 5 }, () => ({ at: [0, -60, 0] as V3 })); this.body = ctx.instances(b, at, { shadow: false, live: true }); this.wing = ctx.instances(w, at, { shadow: false, live: true }); this.body.frustumCulled = this.wing.frustumCulled = false;
     for (let i = 0; i < 5; i++) this.list.push({ a: [0, 0, 0], b: [0, 0, 0], t: 1, d: 1, yaw: this.r() * TAU, hop: this.r() * 3, peck: 0, up: 0 });
     this.flock(2, true); ctx.onUpdate((dt) => this.update(dt));
   }
@@ -112,7 +112,6 @@ export class Sparrows {
       for (const [m, fy] of [[B, 1], [W, flap]] as const) { m[o] = cy * G; m[o + 1] = 0; m[o + 2] = -sy * G; m[o + 4] = sy * sp * G * fy; m[o + 5] = cp * G * fy; m[o + 6] = cy * sp * G * fy; m[o + 8] = sy * cp * G; m[o + 9] = -sp * G; m[o + 10] = cy * cp * G; m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1; }
       dirty = true;
     }
-    if (dirty) this.body.instanceMatrix.needsUpdate = this.wing.instanceMatrix.needsUpdate = true;
     if (near) { let k = this.n; while (k === this.n || (Sparrows.SPOTS[k][0] - p.x) ** 2 + (Sparrows.SPOTS[k][2] - p.z) ** 2 < 9) k = (k + 1 + Math.floor(this.r() * 3)) % Sparrows.SPOTS.length; this.flock(k); audio.sfx('wings', { gain: 0.5 }); }
   }
 }

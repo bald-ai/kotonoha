@@ -4,7 +4,7 @@
  */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh } from 'three';
 import { FX_HIDE } from '../core/look';
-import { fxMaterial, U } from '../core/materials';
+import { fxMaterial, live, U } from '../core/materials';
 import { rgb, type Col } from '../kit/geo';
 
 export const MARK = { blot: 0, streak: 1, ring: 2, drop: 3, glint: 4, note: 5, swirl: 6, seal: 7, boot: 8, paw: 9, arc: 10, dot: 11, smoke: 12, crack: 13 } as const;
@@ -12,7 +12,7 @@ export type MarkShape = keyof typeof MARK;
 
 const VERT = /* glsl */ `
 precision highp float;
-in vec3 position; in vec4 mA, mB, mC, mD, mE;   // A start, birth · B speed, life · C size, stretch, turn, pull down · D colour, strength · E shape, seed, how it lies (0 faces you, 1 on the ground, 2 along its flight), size at birth
+in vec3 position; in vec4 mA; in vec4 mB; in vec4 mC; in vec4 mD; in vec4 mE;   // A start, birth · B speed, life · C size, stretch, turn, pull down · D colour, strength · E shape, seed, how it lies (0 faces you, 1 on the ground, 2 along its flight), size at birth
 uniform mat4 viewMatrix, projectionMatrix; uniform float uTime; uniform vec3 uFwd;
 out vec2 vP; flat out vec4 vI; out vec4 vC; out float vDep; flat out float vAge;
 void main() {
@@ -73,15 +73,14 @@ export class Marks {
     const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.at = ['mA', 'mB', 'mC', 'mD', 'mE'].map((x) => { const a = new InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute(x, a); return a; }); this.at[0].array.fill(-99); this.at[1].array.fill(0.001);
     g.instanceCount = 0; g.dispose = () => { /* lives as long as the game */ };
-    this.mesh = new Mesh(g, fxMaterial(VERT, FRAG, { uTime: U.uTime, uFwd: U.uFwd, uNoise: U.uNoise, uPaperT: U.uPaperT, tB: U.tB, uUse: U.uUse, uOut: U.uOut })); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; this.mesh.visible = false; this.mesh.name = 'fx marks'; this.mesh.userData.fx = true; this.next = kept;
+    this.mesh = new Mesh(g, live(fxMaterial(VERT, FRAG, { uTime: U.uTime, uFwd: U.uFwd, uNoise: U.uNoise, uPaperT: U.uPaperT, tB: U.tB, uUse: U.uUse, uOut: U.uOut }), ['mA', 'mB', 'mC', 'mD', 'mE'], 200)); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; this.mesh.visible = false; this.mesh.name = 'fx marks'; this.mesh.userData.fx = true; this.next = kept;
   }
   add(shape: MarkShape, x: number, y: number, z: number, vx: number, vy: number, vz: number, o: MarkStyle, seed: number, delay = 0, keep = false): void {
     let i: number; if (keep) { i = this.keep; this.keep = (i + 1) % this.kept; } else { i = this.next; this.next = i + 1 >= this.n ? this.kept : i + 1; }
     const t = U.uTime.value + delay, L = o.life ?? 0.8, [A, B, C, D, E] = this.at, c = rgb(o.color ?? '#1b191d');
     A.setXYZW(i, x, y, z, t); B.setXYZW(i, vx, vy, vz, L); C.setXYZW(i, o.size ?? 0.2, o.stretch ?? 1, o.turn ?? 0, o.pull ?? 0); D.setXYZW(i, c[0], c[1], c[2], o.alpha ?? 0.9); E.setXYZW(i, MARK[shape], seed, o.lie === 'ground' ? 1 : o.lie === 'flight' ? 2 : 0, o.from ?? 0.3);
-    for (const a of this.at) a.needsUpdate = true;
     this.high = Math.max(this.high, i + 1); (this.mesh.geometry as InstancedBufferGeometry).instanceCount = this.high; this.until = Math.max(this.until, t + L); this.mesh.visible = true;
   }
   update(): void { if (this.mesh.visible && U.uTime.value > this.until) { this.mesh.visible = false; this.high = this.keep = 0; this.next = this.kept; } }
-  clear(): void { this.at[0].array.fill(-99); this.at[0].needsUpdate = true; this.until = -1; this.mesh.visible = false; this.high = this.keep = 0; this.next = this.kept; }
+  clear(): void { this.at[0].array.fill(-99); this.until = -1; this.mesh.visible = false; this.high = this.keep = 0; this.next = this.kept; }
 }

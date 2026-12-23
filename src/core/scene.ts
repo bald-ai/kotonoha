@@ -54,6 +54,8 @@ export interface AddOptions {
   /** A surface from worldMaterial(); `depth` from depthMaterial() if it moves vertices. */
   material?: RawShaderMaterial;
   depth?: RawShaderMaterial;
+  /** ctx.instances: they move all the time (27 at most). Write into instanceMatrix.array; nothing has to be marked and nothing is sent as a buffer. With a material of your own: live() in core/materials. */
+  live?: boolean;
 }
 export interface PropOptions {
   /** 'still' (default): shadow map is redrawn only when the prop moves. 'live': always moving (a swinging lantern). false: none. */
@@ -194,7 +196,7 @@ export class SceneCtx {
   }
   /** Many copies of one shape in one draw call: grass, stones, trees, fence posts. */
   instances(g: Geo | BufferGeometry, list: readonly Placement[], o: AddOptions = {}): InstancedMesh {
-    const geometry = g instanceof Geo ? g.bake() : g, n = list.length, m = new InstancedMesh(geometry, o.material ?? MAT.inst, n), x = new Uint8Array(n * 4);
+    const geometry = g instanceof Geo ? g.bake() : g, n = list.length, m = new InstancedMesh(geometry, o.material ?? (o.live ? MAT.instLive : MAT.inst), n), x = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) {
       const p = list[i], s = p.scale ?? 1;
       e.set(p.tilt?.[0] ?? 0, p.yaw ?? 0, p.tilt?.[1] ?? 0);
@@ -207,7 +209,7 @@ export class SceneCtx {
     m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
     this.scene.add(m); if (o.shadow !== false) this.grow(null, m);
     if (o.shadow !== false) {
-      const c = new InstancedMesh(geometry, o.depth ?? MAT.instDepth, n);
+      const c = new InstancedMesh(geometry, o.depth ?? (o.live ? MAT.instLiveDepth : MAT.instDepth), n);
       c.instanceMatrix = m.instanceMatrix; c.boundingSphere = m.boundingSphere; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false;
       this.castStill.add(c); this.app.shadows.dirty = true;
     }

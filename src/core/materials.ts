@@ -103,6 +103,17 @@ export function worldMaterial(o: WorldMaterialOptions = {}): RawShaderMaterial {
   });
 }
 
+/**
+ * For instances that never stand still: these of their attributes are told to the shader as uniforms, as many instances at a time as fit
+ * (src/core/lean.ts), and no buffer is sent while one plays. Write into the attribute's array and forget needsUpdate. When there are more instances
+ * than fit into one go, name everything that is different from one to the next, 'iaux' too. room: vec4 that the shader can still take (of 256).
+ *   live(worldMaterial({ inst: true, … }), ['instanceMatrix', 'iLit'])           ctx.instances(g, list, { live: true }) does it for the common material
+ */
+export function live(m: RawShaderMaterial, names: readonly string[], room = 108): RawShaderMaterial {
+  let wide = 0; for (const n of names) wide += n === 'instanceMatrix' ? 4 : 1;
+  m.userData.live = { names, chunk: Math.floor(room / wide) }; return m;
+}
+
 /** Same vertex work, no colour: used to draw shadow maps. */
 export function depthMaterial(o: WorldMaterialOptions = {}): RawShaderMaterial {
   const uniforms: Record<string, IUniform> = { ...o.uniforms };
@@ -143,5 +154,7 @@ export const MAT = {
   world: worldMaterial(), inst: worldMaterial({ inst: true }), worldDepth: depthMaterial(), instDepth: depthMaterial({ inst: true }),
   /** Keeps the puppet programs alive when no puppet is around. */
   puppet: puppetMaterials(new Float32Array(JOINTS_MAX * 12)),
+  /** For ctx.instances(…, { live: true }): up to 27 things that move all the time. */
+  instLive: live(worldMaterial({ inst: true }), ['instanceMatrix']), instLiveDepth: live(depthMaterial({ inst: true }), ['instanceMatrix']),
 };
 export const tmp = { v2: new Vector2(), v3: new Vector3() };

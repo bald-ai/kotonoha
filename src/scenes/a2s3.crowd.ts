@@ -6,7 +6,7 @@
  */
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh } from 'three';
 import { FX_HIDE } from '../core/look';
-import { fxMaterial, U, worldMaterial } from '../core/materials';
+import { fxMaterial, live, U, worldMaterial } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import type { River } from '../game/theatre/river';
 import type { Reaction } from '../game/theatre/show';
@@ -62,10 +62,10 @@ export class Glows {
   constructor(ctx: SceneCtx, max: number) {
     const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.p = new InstancedBufferAttribute(new Float32Array(max * 4), 4); this.c = new InstancedBufferAttribute(new Float32Array(max * 4), 4); this.p.setUsage(DynamicDrawUsage); this.c.setUsage(DynamicDrawUsage); g.setAttribute('iP', this.p); g.setAttribute('iC', this.c); g.instanceCount = max;
-    const m = new Mesh(g, ctx.own(fxMaterial(GLOW_V, GLOW_F, { uNight: U.uNight, tB: U.tB, uUse: U.uUse, uOut: U.uOut }))); m.frustumCulled = false; ctx.mesh(m, 'fx');
+    const m = new Mesh(g, ctx.own(live(fxMaterial(GLOW_V, GLOW_F, { uNight: U.uNight, tB: U.tB, uUse: U.uUse, uOut: U.uOut }), ['iP', 'iC'], 200))); m.frustumCulled = false; ctx.mesh(m, 'fx');
   }
   add(): number { return this.n++; }
-  set(i: number, x: number, y: number, z: number, r: number, k: number, red = 1, green = 0.68, blue = 0.32): void { this.p.setXYZW(i, x, y, z, r); this.c.setXYZW(i, red, green, blue, k); this.p.needsUpdate = this.c.needsUpdate = true; }
+  set(i: number, x: number, y: number, z: number, r: number, k: number, red = 1, green = 0.68, blue = 0.32): void { this.p.setXYZW(i, x, y, z, r); this.c.setXYZW(i, red, green, blue, k); }
 }
 
 interface Guest { x: number; z: number; x0: number; z0: number; yaw: number; size: number; g: Float32Array; v: Float32Array; n: Float32Array; ph: number; light: number; gone: boolean; asleep: boolean; swim: number }

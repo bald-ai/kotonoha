@@ -17,6 +17,8 @@
 //   … --dir /tmp/x                                          every picture as a file of its own as well (000-start.png …)
 //   _kit_sheet --id sheet     a test scene whose file has another name than the scene
 //   --eval "js"  runs before the picture: app, ctx, game, step   --film 9 --each "js"  runs before every picture of a film (also b = the hand, i)      --thumb  adds the 240 px stamp      --root dir  another worktree
+//   --steady  loading takes no frames at all (to compare two versions of the engine: every clock in the place shows the same time)
+//   --clock   lets the game see the real clock while it loads (pictures of the same sources may then differ a little)
 // Be kind to the machine: it runs with low priority and paints with one thread; ask for small pictures.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -42,7 +44,8 @@ const [W, H] = String(o.size ?? '960x540').split('x').map(Number), json = (v) =>
 const { world } = await import(pathToFileURL(path.join(root, 'test/_stage.mjs')).href), { mesa } = await import('./mesa.mjs'), { steps, stepsOf } = await import(pathToFileURL(path.join(root, 'tools/player.mjs')).href);
 const { allScenes, glslMin } = await import(pathToFileURL(path.join(root, 'tools/build.mjs')).href), { workerPlugin } = await import(pathToFileURL(path.join(root, 'tools/worker-plugin.mjs')).href), esbuild = await import('esbuild');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kotonoha-photo-')), file = path.join(dir, 'game.mjs'); process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
-await esbuild.build({ entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes([id]), ...(glslMin ? [glslMin] : [])], alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"photo"', __RELEASE__: 'null' } });
+const steady = { name: 'steady', setup: (b) => b.onLoad({ filter: /core\/app\.ts$/ }, (x) => ({ loader: 'ts', contents: fs.readFileSync(x.path, 'utf8').replace(/  private async warm\([\s\S]*?\n  }\n/, (w) => w.replaceAll('this.nextFrame()', 'macro()').replaceAll('this.turn()', 'macro()')) })) };
+await esbuild.build({ entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes([id]), ...(glslMin ? [glslMin] : []), ...(o.steady ? [steady] : [])], alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"photo"', __RELEASE__: 'null' } });
 await esbuild.stop();
 const hash = [`scene=${o.id ?? id}`, 'manual', 'cut', 'fresh', o.spawn ? `spawn=${o.spawn}` : '', o.flags ? `flags=${encodeURIComponent(o.flags)}` : '', o.hash ?? ''].filter(Boolean).join('&'), at = world({ hash, w: W, h: H }), problems = [];
 { // canvases that can really be drawn on
@@ -52,11 +55,13 @@ const hash = [`scene=${o.id ?? id}`, 'manual', 'cut', 'fresh', o.spawn ? `spawn=
     return this.real.getContext('2d');
   };
 }
+// The clock stands still for the game: how many breaths a build takes would depend on how busy the machine is, and with it how many frames pass before the picture. So the same sources give the same picture, to the last pixel.
+const clock = performance.now.bind(performance); if (!o.clock) { const still = clock(); Object.defineProperty(performance, 'now', { value: () => still, configurable: true, writable: true }); }
 const said = (x) => (x instanceof Error ? x.stack.split('\n').slice(0, 5).join('\n') : typeof x === 'string' ? x : JSON.stringify(x)), log = console.log; for (const k of ['error', 'warn']) console[k] = (...a) => problems.push(`${k}: ${a.map(said).join(' ')}`); process.on('unhandledRejection', (e) => problems.push('uncaught: ' + said(e)));
 const { app, game, hands, ready, store } = { ...(await import(pathToFileURL(file).href)).begin(at.canvas, at.ui), store: (await import(pathToFileURL(file).href)).store }; let up = false; ready.then(() => { up = true; }, (e) => { up = true; problems.push('start-up: ' + said(e)); });
-for (let t = 0; !up && t < 20000; t++) { app.frame(1 / 30, false); await at.settle(0); }
+for (let t = 0; !up && t < 20000; t++) { app.frame(1 / 30, false); await at.settle(o.steady ? 400 : 0); }
 if (!app.ctx) { log(`${id} did not start\n  ${[...new Set(problems)].join('\n  ') || 'no message'}`); process.exit(1); }
-const built = performance.now(), step = (s) => app.step(s, { dt: 1 / 30, draw: !!o.count }), CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' }, shots = [];
+const built = clock(), step = (s) => app.step(s, { dt: 1 / 30, draw: !!o.count }), CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' }, shots = [];
 const point = (x, y) => ({ clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0 }), key = (type, k) => at.fire(at.window, type, { code: CODE[k] ?? k, key: k === 'Space' ? ' ' : k, repeat: false, ctrlKey: false, metaKey: false, altKey: false });
 const snap = async (name) => { app.draw(); if (app.pipe.lean.calls > 80 || app.pipe.lean.tris > 300000) app.draw(); /* the first frame may have drawn the shadow map again */ const { gl } = at.canvas, e = gl.getError(); if (e) problems.push(`GL error 0x${e.toString(16)} at ${name}`); shots.push({ name, calls: app.pipe.lean.calls, tris: app.pipe.lean.tris, ...gl.picture() }); };
 const b = { size: [W, H], clicks: 0, problems: () => problems.concat(hands.problems), st: async () => JSON.parse(JSON.stringify(app.state())), step, top: async (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, false)?.id ?? null, dom: null }), key: async (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
@@ -97,6 +102,6 @@ const tiles = []; for (let i = 0; i < n; i++) { const s = shots[i], raw = { raw:
 let img = sharp({ create: { width: cols * tw + (cols - 1) * 6, height: rows * th + (rows - 1) * 6, channels: 3, background: '#111' } }).composite(tiles);
 if (o.crop) { const [x, y, cw, ch] = String(o.crop).split(',').map(Number); img = sharp(await img.png().toBuffer()).extract({ left: x, top: y, width: cw, height: ch }); if (o.zoom) img = sharp(await img.png().toBuffer()).resize(Math.round(cw * Number(o.zoom)), null, { kernel: 'nearest' }); }
 await img.png().toFile(out); const l = app.pipe.lean, most = (k) => shots.reduce((a, b) => (b[k] > a[k] ? b : a)), over = shots.filter((s) => s.calls > 80 || s.tris > 300000);
-log(`${out}  ${n} pictures, ${l.calls} draw calls, ${Math.round(l.tris / 1000)}k triangles, started in ${((built - t0) / 1000).toFixed(1)} s, all in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+log(`${out}  ${n} pictures, ${l.calls} draw calls, ${Math.round(l.tris / 1000)}k triangles, started in ${((built - t0) / 1000).toFixed(1)} s, all in ${((clock() - t0) / 1000).toFixed(1)} s`);
 if (n > 1) log(`  most: ${most('calls').calls} draw calls (${most('calls').name}), ${Math.round(most('tris').tris / 1000)}k triangles (${most('tris').name})${over.length ? `   OVER THE BUDGET (80, 300k): ${over.map((s) => `${s.name} ${s.calls}/${Math.round(s.tris / 1000)}k`).join(' · ')}` : ''}`);
 const all = [...new Set(b.problems())]; if (all.length) log('PROBLEMS\n  ' + all.slice(0, 10).join('\n  ')); process.exit(all.some((x) => !/^warn/.test(x)) ? 1 : 0);

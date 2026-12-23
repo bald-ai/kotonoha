@@ -15,7 +15,8 @@
  *   a sign she knows carries its amber light for ever, on every board in the place
  * Keys: the nearest speaker with E / Enter, then left and right choose a board, Enter hangs, Esc puts the string back.
  *
- * All lights are one draw call (plus one for their glow); nothing is made during play.
+ * All lights are four draw calls (plus one for their glow); nothing is made during play, and nothing is sent as a buffer: they always move, so
+ * their numbers are uniforms (live() in core/materials).
  */
 import {
   BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Quaternion, Vector3, type InstancedMesh, type IUniform, type RawShaderMaterial,
@@ -24,7 +25,7 @@ import { audio } from '../audio/index.ts';
 import { damp, ease } from '../core/ease';
 import { bus } from '../core/events';
 import { FX_HIDE } from '../core/look';
-import { fxMaterial, U, worldMaterial } from '../core/materials';
+import { fxMaterial, live, U, worldMaterial } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
 import { game } from '../game/game';
@@ -197,11 +198,11 @@ export class Heard {
     this.lit = zero(); this.cord = zero(); this.at = zero();
     geo.setAttribute('iLit', this.lit); geo.setAttribute('iCord', this.cord);
     const m = worldMaterial({ inst: true, double: true, head: 'LIGHT_HEAD', vert: V_BODY, surface: F_BODY, uniforms: { uSyl: this.tex as IUniform } });
-    m.vertexShader = m.vertexShader.replace('LIGHT_HEAD', V_HEAD); m.fragmentShader = m.fragmentShader.replace('LIGHT_HEAD', F_HEAD);
+    m.vertexShader = m.vertexShader.replace('LIGHT_HEAD', V_HEAD); m.fragmentShader = m.fragmentShader.replace('LIGHT_HEAD', F_HEAD); live(m, ['instanceMatrix', 'iaux', 'iLit', 'iCord']);
     // where a light hangs, and nothing else, is what the mirror and the shadow need
     this.mesh = ctx.instances(geo, Array.from({ length: MAX }, () => ({ at: [0, -60, 0] as V3 })), { material: ctx.own(m), shadow: false }); this.mesh.frustumCulled = false; this.mesh.name = 'lights';
     const q = new InstancedBufferGeometry(); q.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('iAt', this.at); q.setAttribute('iLit', this.lit); q.instanceCount = MAX;
-    this.glow = new Mesh(q, ctx.own(fxMaterial(G_VERT, G_FRAG, { uTime: U.uTime, uNight: U.uNight, ...ctx.app.pipe.fxUniforms }) as RawShaderMaterial)); this.glow.frustumCulled = false; ctx.mesh(this.glow, 'fx');
+    this.glow = new Mesh(q, ctx.own(live(fxMaterial(G_VERT, G_FRAG, { uTime: U.uTime, uNight: U.uNight, ...ctx.app.pipe.fxUniforms }), ['iAt', 'iLit'], 200))); this.glow.frustumCulled = false; ctx.mesh(this.glow, 'fx');
     for (let i = 0; i < MAX; i++) this.lights.push(new Light(i, i * 2.399));
     ctx.onUpdate((dt) => this.update(dt));
     ctx.on('walk:click', () => { this.release(); this.wants = null; });
@@ -454,7 +455,6 @@ export class Heard {
       if (this.water) this.water.shine(i, px, near ? py : 0, pz, near && py > 0 ? l.lit * (l.hue > 0 ? l.hue : l.hue * 0.8) : 0, l.size * 0.42);
       if (l.knock && near && Math.sin(t * 1.35) > 0.2 && (l.i & 1) === 0) { const k = Math.floor((t * 8.6) / Math.PI); if (k !== this.knocked) { this.knocked = k; audio.sfx('tok', { gain: 0.4, pan: this.pan(px, py, pz) }); } }
     }
-    this.mesh.instanceMatrix.needsUpdate = this.lit.needsUpdate = this.cord.needsUpdate = this.at.needsUpdate = true;
   }
   private knocked = 0;
 

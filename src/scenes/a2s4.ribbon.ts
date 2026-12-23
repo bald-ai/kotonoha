@@ -42,7 +42,8 @@ export interface RibbonOpts {
   signs: InkGlyphs; /** edge of a sign */ size?: number; lamps: Lamps; sounds: readonly string[]; /** size of a lamp */ lamp?: number; /** extra length of a knot, metres */ slack?: number; color?: string;
 }
 /** What the glyph sheet keeps: written directly, a call per sign and frame would make garbage. */
-interface Attr { pos: { array: Float32Array; needsUpdate: boolean }; rot: { array: Float32Array; needsUpdate: boolean } }
+/** Where a sign goes: x, y, z, size, and how it is turned. */
+const SPOT = new Float32Array(8);
 /** 0-2 right, 3-5 up, 6-8 front of a cloth · 9-11 along it (not of length 1), 12 how far it lies, 13 its length · 14-22 used by at() · 23-26 the same as a turn */
 const F = new Float64Array(28);
 function lay(): void {
@@ -84,10 +85,10 @@ export class Ribbon {
     this.mesh = ctx.prop(g, { material: ctx.own(m), shadow: false }); this.mesh.frustumCulled = false; this.mesh.name = 'ribbon';
     // knots: the cloth tied to itself, two ears
     const q = ctx.geo(42); q.group(() => { q.sphere(1, { seg: 10 }).scale(0.105, 0.135, 0.10); for (const s of [-1, 1]) q.sheet(4, 2, (u, v) => { const w = 0.055 + 0.085 * u; return [s * (0.05 + 0.13 * u) + (v - 0.5) * 0.02, 0.10 + 0.24 * u + (v - 0.5) * w * s * 0.9, 0.05 + 0.05 * Math.sin(u * 3)]; }, { double: true }); }, { kind: 'paper', color: '#f3ead6', word: o.word, line: 'normal', oneId: true });
-    this.knots = ctx.instances(q, Array.from({ length: n - 1 }, () => ({ at: [0, -80, 0] as V3 })), { shadow: false }); this.knots.frustumCulled = false; this.knots.name = 'knots';
+    this.knots = ctx.instances(q, Array.from({ length: n - 1 }, () => ({ at: [0, -80, 0] as V3 })), { shadow: false, live: true }); this.knots.frustumCulled = false; this.knots.name = 'knots';
     // rubbings of the old stones: slate, a little larger than what they cover
     const z = ctx.geo(43); z.group(() => { z.box(1, 1, 0.05, { bevel: 0.02 }).move(0, -0.5, 0); }, { kind: 'stone', color: '#2c2f35', word: CH_ALWAYS, line: 'bold' });
-    this.slabs = ctx.instances(z, Array.from({ length: 5 }, () => ({ at: [0, -80, 0] as V3 })), { shadow: false }); this.slabs.frustumCulled = false; this.slabs.name = 'rubbings';
+    this.slabs = ctx.instances(z, Array.from({ length: 5 }, () => ({ at: [0, -80, 0] as V3 })), { shadow: false, live: true }); this.slabs.frustumCulled = false; this.slabs.name = 'rubbings';
     this.first = o.signs.count; this.text.forEach((c, i) => o.signs.add(c, { position: [0, -80, 0], size: this.size, style: 'ink', hand: this.text.indexOf(c) < i ? 1 : 0, wet: 0.15 }));
     this.firstStone = o.signs.count; for (let i = 0; i < 5; i++) o.signs.add('庭', { position: [0, -80, 0], size: 0.9, style: 'paint', color: [0.97, 0.93, 0.83], opacity: 0 });
     for (let i = 0; i < n; i++) { const l = o.lamps.add(o.sounds[i]); l.cord = 0.10 * this.sc; this.lamps.push(l); }
@@ -143,7 +144,7 @@ export class Ribbon {
   private quiet = false; private readonly shown = new Float32Array(32).fill(-1);
   private update(dt: number): void {
     const on = this.mesh.visible; if (!on && this.quiet) return; this.quiet = !on; // nobody sees it
-    this.t += dt; const { n, k, want, L, R, o, stones } = this, G = o.signs as unknown as Attr, gp = G.pos.array, gr = G.rot.array, kM = this.knots.instanceMatrix.array as Float32Array, zM = this.slabs.instanceMatrix.array as Float32Array, up = 1 - Math.exp(-15 * dt), down = 1 - Math.exp(-10 * dt), lit = 1 - Math.exp(-7 * dt), lim = 1 - Math.exp(-5 * dt), { uL, uR, uC, half, first } = this;
+    this.t += dt; const { n, k, want, L, R, o, stones } = this, kM = this.knots.instanceMatrix.array as Float32Array, zM = this.slabs.instanceMatrix.array as Float32Array, up = 1 - Math.exp(-15 * dt), down = 1 - Math.exp(-10 * dt), lit = 1 - Math.exp(-7 * dt), lim = 1 - Math.exp(-5 * dt), { uL, uR, uC, half, first } = this;
     this.knots.visible = this.slabs.visible = on;
     for (let i = 1; i < n; i++) { const w = want[i] > 0.5 ? 1 : this.hover === i ? 0.30 : 0; k[i] += (w - k[i]) * (w > k[i] ? up : down); if (k[i] < 0.004) k[i] = 0; }
     for (let i = 0; i < n; i++) this.lies[i] = Math.max(0, Math.min(1, this.layK * 2.2 - (i / n) * 1.2));
@@ -154,19 +155,17 @@ export class Ribbon {
       const j = i * 4; uL[j] = L[a]; uL[j + 1] = L[a + 1]; uL[j + 2] = L[a + 2]; uL[j + 3] = i > 0 ? k[i] : 0; uR[j] = R[a]; uR[j + 1] = R[a + 1]; uR[j + 2] = R[a + 2]; uR[j + 3] = i < n - 1 ? k[i + 1] : 0; uC[j] = w; uC[j + 1] = limp; uC[j + 2] = this.litNow[i]; uC[j + 3] = on ? h : 0;
       // the sign lies on the cloth
       F[9] = R[a] - L[a]; F[10] = R[a + 1] - L[a + 1]; F[11] = R[a + 2] - L[a + 2]; F[12] = w; lay(); let hid = 0; for (let q = 0; q < stones.length; q++) { const s = stones[q]; if (i >= s.at && i < s.at + s.len && s.k > hid) hid = s.k; }
-      const x = (L[a] + R[a]) / 2, y = (L[a + 1] + R[a + 1]) / 2 - limp * 0.13 * this.sc, z = (L[a + 2] + R[a + 2]) / 2, off = 0.05 * this.sc + 0.02 * w, g = (first + i) * 4;
-      gp[g] = x + F[6] * off; gp[g + 1] = y + F[7] * off + w * 0.04; gp[g + 2] = z + F[8] * off; gp[g + 3] = this.size * Math.max(0.05, h); gr[g] = F[23]; gr[g + 1] = F[24]; gr[g + 2] = F[25]; gr[g + 3] = F[26]; const see = on ? h * (1 - hid) * (1 - 0.35 * limp) : 0; if (Math.abs(see - this.shown[i]) > 0.002) { this.shown[i] = see; o.signs.setOpacity(first + i, see); }
+      const x = (L[a] + R[a]) / 2, y = (L[a + 1] + R[a + 1]) / 2 - limp * 0.13 * this.sc, z = (L[a + 2] + R[a + 2]) / 2, off = 0.05 * this.sc + 0.02 * w;
+      SPOT[0] = x + F[6] * off; SPOT[1] = y + F[7] * off + w * 0.04; SPOT[2] = z + F[8] * off; SPOT[3] = this.size * Math.max(0.05, h); SPOT[4] = F[23]; SPOT[5] = F[24]; SPOT[6] = F[25]; SPOT[7] = F[26]; o.signs.put(first + i, SPOT); const see = on ? h * (1 - hid) * (1 - 0.35 * limp) : 0; if (Math.abs(see - this.shown[i]) > 0.002) { this.shown[i] = see; o.signs.setOpacity(first + i, see); }
       const l = this.lamps[i]; l.hx = x - F[3] * half * 0.98; l.hy = y - F[4] * half * 0.98 * h; l.hz = z - F[5] * half * 0.98 + 0.04 * this.sc; l.sizeTo = on && h > 0.6 && w < 0.1 ? (o.lamp ?? 0.6) : 0;
       if (i < n - 1) { const kn = k[i + 1] * (on ? h : 0), q = i * 16, v = kn < 0.35 ? 0 : (kn - 0.35) / 0.65, s = v * (half / 0.55), r = a, e = a + 3; kM[q] = F[0] * s; kM[q + 1] = F[1] * s; kM[q + 2] = F[2] * s; kM[q + 4] = F[3] * s; kM[q + 5] = F[4] * s; kM[q + 6] = F[5] * s; kM[q + 8] = F[6] * s; kM[q + 9] = F[7] * s; kM[q + 10] = F[8] * s; kM[q + 12] = (R[r] + L[e]) / 2 + F[6] * 0.04 * this.sc; kM[q + 13] = v ? (R[r + 1] + L[e + 1]) / 2 + F[7] * 0.04 * this.sc : -80; kM[q + 14] = (R[r + 2] + L[e + 2]) / 2 + F[8] * 0.04 * this.sc; }
     }
     for (let i = 0; i < 5; i++) {
-      const s = stones[i], q = i * 16, g = (this.firstStone + i) * 4, v = s && on ? s.k * this.here[s.at] : 0; if (!s || v < 0.02) { zM[q + 13] = -80; zM[q] = zM[q + 5] = zM[q + 10] = 0.001; if (this.shown[16 + i] !== 0) { this.shown[16 + i] = 0; o.signs.setOpacity(this.firstStone + i, 0); } continue; }
+      const s = stones[i], q = i * 16, v = s && on ? s.k * this.here[s.at] : 0; if (!s || v < 0.02) { zM[q + 13] = -80; zM[q] = zM[q + 5] = zM[q + 10] = 0.001; if (this.shown[16 + i] !== 0) { this.shown[16 + i] = 0; o.signs.setOpacity(this.firstStone + i, 0); } continue; }
       const a = s.at * 3, b = (s.at + s.len - 1) * 3, w = this.lies[s.at]; F[9] = R[b] - L[a]; F[10] = R[b + 1] - L[a + 1]; F[11] = R[b + 2] - L[a + 2]; F[12] = w; lay(); const len = F[13], X = (L[a] + R[b]) / 2, Y = (L[a + 1] + R[b + 1]) / 2, Z = (L[a + 2] + R[b + 2]) / 2;
       const pop = 1 + 0.10 * Math.sin(Math.min(1, v) * Math.PI), sx = (len + 0.06) * pop, sy = half * 2 * 1.10 * pop, off = 0.085 + w * 0.05 + (1 - Math.min(1, v)) * 0.8;
       zM[q] = F[0] * sx; zM[q + 1] = F[1] * sx; zM[q + 2] = F[2] * sx; zM[q + 4] = F[3] * sy; zM[q + 5] = F[4] * sy; zM[q + 6] = F[5] * sy; zM[q + 8] = F[6]; zM[q + 9] = F[7]; zM[q + 10] = F[8]; zM[q + 12] = X + F[6] * off; zM[q + 13] = Y + F[7] * off + w * 0.06; zM[q + 14] = Z + F[8] * off;
-      gp[g] = X + F[6] * (off + 0.045); gp[g + 1] = Y + F[7] * (off + 0.045) + w * 0.06; gp[g + 2] = Z + F[8] * (off + 0.045); gp[g + 3] = half * 1.86 * pop; gr[g] = F[23]; gr[g + 1] = F[24]; gr[g + 2] = F[25]; gr[g + 3] = F[26]; const see = Math.min(1, v); if (Math.abs(see - this.shown[16 + i]) > 0.002) { this.shown[16 + i] = see; o.signs.setOpacity(this.firstStone + i, see); }
+      SPOT[0] = X + F[6] * (off + 0.045); SPOT[1] = Y + F[7] * (off + 0.045) + w * 0.06; SPOT[2] = Z + F[8] * (off + 0.045); SPOT[3] = half * 1.86 * pop; SPOT[4] = F[23]; SPOT[5] = F[24]; SPOT[6] = F[25]; SPOT[7] = F[26]; o.signs.put(this.firstStone + i, SPOT); const see = Math.min(1, v); if (Math.abs(see - this.shown[16 + i]) > 0.002) { this.shown[16 + i] = see; o.signs.setOpacity(this.firstStone + i, see); }
     }
-    G.pos.needsUpdate = G.rot.needsUpdate = true; if (on || this.was) { this.knots.instanceMatrix.needsUpdate = this.slabs.instanceMatrix.needsUpdate = true; } this.was = on;
   }
-  private was = true;
 }

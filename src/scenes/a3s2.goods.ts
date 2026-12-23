@@ -4,7 +4,7 @@
  */
 import { Euler, InstancedBufferAttribute, Matrix4, Quaternion, Sphere, Vector3, type InstancedMesh, type RawShaderMaterial } from 'three';
 import type { SceneCtx } from '../core/scene';
-import { worldMaterial } from '../core/materials';
+import { live, worldMaterial } from '../core/materials';
 import { INK, PIGMENT as Q } from '../core/look-palette';
 import { circle, Geo, type V3 } from '../kit/geo';
 import { ink } from '../ink/app';
@@ -18,11 +18,11 @@ const AT: [number, number, number] = [0, 0, 0], TURN: [number, number, number, n
 class Many {
   readonly mesh: InstancedMesh; n = 0;
   constructor(ctx: SceneCtx, g: Geo, readonly cap: number, material?: RawShaderMaterial, shadow = true) {
-    this.mesh = ctx.instances(g, Array.from({ length: cap }, () => ({ at: [0, -60, 0] as V3 })), { shadow, ...(material ? { material } : {}) }); this.mesh.frustumCulled = false; this.mesh.boundingSphere = new Sphere(new Vector3(), 1e4);
+    this.mesh = ctx.instances(g, Array.from({ length: cap }, () => ({ at: [0, -60, 0] as V3 })), { shadow, live: true, ...(material ? { material: live(material, ['instanceMatrix']) } : {}) }); this.mesh.frustumCulled = false; this.mesh.boundingSphere = new Sphere(new Vector3(), 1e4);
     for (const c of ctx.castStill.children) if ((c as InstancedMesh).instanceMatrix === this.mesh.instanceMatrix) { c.frustumCulled = false; (c as InstancedMesh).boundingSphere = this.mesh.boundingSphere; }
   }
   add(): number { if (this.n >= this.cap) throw new Error('a3s2: too many things of one kind'); return this.n++; }
-  put(i: number, x: number, y: number, z: number, yaw: number, lean: number, roll: number, sx: number, sy: number, sz: number): void { e.set(-lean, yaw, roll); q.setFromEuler(e); m4.compose(p.set(x, y, z), q, sv.set(Math.max(1e-4, sx), Math.max(1e-4, sy), Math.max(1e-4, sz))); m4.toArray(this.mesh.instanceMatrix.array, i * 16); this.mesh.instanceMatrix.needsUpdate = true; }
+  put(i: number, x: number, y: number, z: number, yaw: number, lean: number, roll: number, sx: number, sy: number, sz: number): void { e.set(-lean, yaw, roll); q.setFromEuler(e); m4.compose(p.set(x, y, z), q, sv.set(Math.max(1e-4, sx), Math.max(1e-4, sy), Math.max(1e-4, sz))); m4.toArray(this.mesh.instanceMatrix.array, i * 16); }
   word(i: number, w: number): void { const a = this.mesh.geometry.getAttribute('iaux') as InstancedBufferAttribute; if (a.getX(i) !== w) { a.setX(i, w); a.needsUpdate = true; } }
 }
 

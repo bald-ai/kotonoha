@@ -39,7 +39,7 @@ export const WORDS = ['花火'] as const;
 const LIGHTS = 'ひかなては', WORD = ['は', 'な', 'ひ'];
 /** Every sign of the table. */
 const ALL = TABLE.join('').replace(/\s/g, '');
-const v = new Vector3(), w3 = new Vector3(), q0 = new Quaternion(), q1 = new Quaternion(), UP = new Vector3(0, 1, 0);
+const v = new Vector3(), w3 = new Vector3(), q0 = new Quaternion(), q1 = new Quaternion(), UP = new Vector3(0, 1, 0), SPOT = new Float32Array(8);
 /** Marks of light on the water: 0-4 the five sounds, then boats, and the last ones for what bursts. */
 const BURSTS = 74;
 
@@ -135,7 +135,7 @@ export class Play {
     this.fast = Math.max(0, this.fast - dt); if (this.show.running) this.show.pace = this.fast > 0 ? 3.6 : 1;
   }
   /** Sign i stands at v, turned like q0. Written directly: a call with numbers per sign and frame would make garbage. */
-  private glyph(i: number, size: number): void { const G = this.signs as unknown as { pos: { array: Float32Array; needsUpdate: boolean }; rot: { array: Float32Array; needsUpdate: boolean } }, p = G.pos.array, r = G.rot.array, k = i * 4; p[k] = v.x; p[k + 1] = v.y; p[k + 2] = v.z; p[k + 3] = size; r[k] = q0.x; r[k + 1] = q0.y; r[k + 2] = q0.z; r[k + 3] = q0.w; G.pos.needsUpdate = G.rot.needsUpdate = true; }
+  private glyph(i: number, size: number): void { const p = SPOT; p[0] = v.x; p[1] = v.y; p[2] = v.z; p[3] = size; p[4] = q0.x; p[5] = q0.y; p[6] = q0.z; p[7] = q0.w; this.signs.put(i, p); }
   /** Something bursts. */
   private burst(at: V3, r: number, hue: Hue): void {
     const soft = settings.calm ? 0.35 : 1, c = HUES[hue], k = Math.min(1, r / 11), i = this.next++ % 6, B = this.bursts, o = i * 5; this.sky.flash(at[0], at[1], at[2], (0.55 + 1.5 * k) * soft, 0.24 + 0.50 * k, c[0], c[1], c[2]); this.burstK = Math.max(this.burstK, (0.45 + 0.6 * k) * soft); B[o] = at[0]; B[o + 1] = 7; B[o + 2] = Math.max(-26, at[2]); B[o + 3] = (hue === 3 ? -1 : 1) * 0; B[o + 3] = 0.55 + 0.45 * k; B[o + 4] = 0.9 + 2.6 * k;

@@ -210,14 +210,13 @@ export class Rope {
   private readonly mesh: InstancedMesh; private readonly n = 14; private readonly m = new Matrix4(); private readonly q = new Quaternion(); private readonly a = new Vector3(); private readonly b = new Vector3(); private readonly s = new Vector3(); private readonly up = new Vector3(0, 1, 0);
   /** 0 tight as a string .. 1 slack. */
   slack = 0.6; private k = 0.6; readonly from = new Vector3(); readonly to = new Vector3();
-  constructor(ctx: SceneCtx, word: number) { const g = new Geo(69); g.cyl(0.035, 0.035, 1, { sides: 5, color: '#c9a25c', kind: 'straw', word, line: 'thin' }); this.mesh = ctx.instances(g, Array.from({ length: this.n }, () => ({ at: [0, -50, 0] as V3 })), { shadow: false }); this.mesh.frustumCulled = false; }
+  constructor(ctx: SceneCtx, word: number) { const g = new Geo(69); g.cyl(0.035, 0.035, 1, { sides: 5, color: '#c9a25c', kind: 'straw', word, line: 'thin' }); this.mesh = ctx.instances(g, Array.from({ length: this.n }, () => ({ at: [0, -50, 0] as V3 })), { shadow: false, live: true }); this.mesh.frustumCulled = false; }
   get visible(): boolean { return this.mesh.visible; } set visible(v: boolean) { this.mesh.visible = v; }
   update(dt: number, t: number): void {
     this.k = damp(this.k, this.slack, 7, dt); if (!this.mesh.visible) return;
     const { from, to, n, a, b, q, m, s, up } = this, L = from.distanceTo(to), sag = this.k * L * 0.26, hum = (1 - this.k) * Math.sin(t * 46) * 0.012;
     b.copy(from);
     for (let i = 0; i < n; i++) { const u = (i + 1) / n; a.copy(b); b.lerpVectors(from, to, u); b.y -= sag * 4 * u * (1 - u) - hum * Math.sin(u * 9.4); s.subVectors(b, a); const l = s.length() || 1; q.setFromUnitVectors(up, s.divideScalar(l)); m.compose(a, q, s.set(1, l * 1.02, 1)); m.toArray(this.mesh.instanceMatrix.array as Float32Array, i * 16); }
-    this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
 /** Four arms of iron. */
@@ -228,13 +227,13 @@ export class Seaweed {
   readonly mesh: InstancedMesh; private readonly who: { a: Actor; y: number; s: number }[] = []; k = 0; private c = 0; private readonly m = new Matrix4(); private readonly q = new Quaternion(); private readonly p = new Vector3(); private readonly s = new Vector3(); private readonly o = new Object3D();
   constructor(ctx: SceneCtx, n: number) {
     const g = new Geo(70); g.group(() => { for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283, L = 0.30 + ((i * 5) % 4) * 0.07, c = Math.cos(a), s = Math.sin(a), w = Math.sin(i * 2.1) * 0.06; g.ribbon([[c * 0.02, 0.10, s * 0.02], [c * 0.14, 0.12, s * 0.14], [c * 0.23 + w, 0.0, s * 0.23], [c * 0.25 - w, -L * 0.55, s * 0.25], [c * 0.24 + w, -L, s * 0.24]], (t) => 0.085 * (1 - 0.55 * t), { up: [c, 0.35, s], color: i % 3 ? '#4a7a4c' : '#6c9a4e' }); } g.sphere(0.13, { seg: 9, color: '#3f6b45' }).scale(1.25, 0.6, 1.2).move(0, 0.06, 0); g.poly(Array.from({ length: 10 }, (_, i): V3 => { const a = (i / 10) * 6.283, r = i % 2 ? 0.045 : 0.10; return [Math.cos(a) * r + 0.06, 0.15, Math.sin(a) * r + 0.06]; }), { color: P.persimmon, double: true }); }, { kind: 'foliage', word: CH_ALWAYS });
-    this.mesh = ctx.instances(g, Array.from({ length: n }, () => ({ at: [0, -50, 0] as V3 })), { shadow: false }); this.mesh.frustumCulled = false; this.mesh.visible = false;
+    this.mesh = ctx.instances(g, Array.from({ length: n }, () => ({ at: [0, -50, 0] as V3 })), { shadow: false, live: true }); this.mesh.frustumCulled = false; this.mesh.visible = false;
   }
   /** Who wears one: height of the crown over the feet, size. */
   wear(a: Actor, y: number, s: number): void { this.who.push({ a, y, s }); }
   update(dt: number, t: number): void {
     this.c = damp(this.c, this.k, 8, dt); const on = this.c > 0.02; this.mesh.visible = on; if (!on) return; void this.o;
-    this.who.forEach(({ a, y, s }, i) => { this.q.setFromAxisAngle(UP, a.yaw + i); this.m.compose(this.p.set(a.pos.x, a.pos.y + a.air + y + (1 - this.c) * 1.2, a.pos.z), this.q, this.s.setScalar(s * this.c * (1 + 0.03 * Math.sin(t * 3 + i)))); this.m.toArray(this.mesh.instanceMatrix.array as Float32Array, i * 16); }); this.mesh.instanceMatrix.needsUpdate = true;
+    this.who.forEach(({ a, y, s }, i) => { this.q.setFromAxisAngle(UP, a.yaw + i); this.m.compose(this.p.set(a.pos.x, a.pos.y + a.air + y + (1 - this.c) * 1.2, a.pos.z), this.q, this.s.setScalar(s * this.c * (1 + 0.03 * Math.sin(t * 3 + i)))); this.m.toArray(this.mesh.instanceMatrix.array as Float32Array, i * 16); });
   }
 }
 const UP = new Vector3(0, 1, 0);

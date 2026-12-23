@@ -3,6 +3,7 @@ import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mes
 import { rgb, rng, type Col, type V3 } from '../kit/geo';
 import { DRIFT_FRAG, DRIFT_VERT, DROP_FRAG, DROP_VERT, HALO_FRAG, HALO_VERT } from './look';
 import { fxMaterial, paintMaterial, U } from './materials';
+import { Live } from './live';
 import type { Reveal } from './reveal';
 import type { Mood } from './mood';
 
@@ -10,7 +11,8 @@ const quad = () => { const g = new InstancedBufferGeometry(); g.setAttribute('po
 const still = (m: Mesh) => { m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; return m; };
 
 const FX = { tB: U.tB, uUse: U.uUse, uOut: U.uOut };
-const haloMat = fxMaterial(HALO_VERT, HALO_FRAG, { uRev: U.uRev, uRevX: U.uRevX, uTime: U.uTime, uNight: U.uNight, ...FX });
+/** One per place: the lamps that move in it are told to the shader one by one (src/core/live.ts). */
+const haloMat = (uLive: { value: Float32Array }) => fxMaterial(HALO_VERT, HALO_FRAG, { uRev: U.uRev, uRevX: U.uRevX, uTime: U.uTime, uNight: U.uNight, uLive, ...FX });
 /** Lanterns that light their surroundings at the same time. */
 export const LANTERNS_MAX = 16;
 
@@ -43,16 +45,21 @@ export class Halos {
     return new Light(this, i, r);
   }
   /** Light: one of them has moved. */
-  put(i: number, x: number, y: number, z: number, r: number): void { const p = this.pos, o = i * 4; if (p[o] === x && p[o + 1] === y && p[o + 2] === z && p[o + 3] === r) return; p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = r; if (this.at) { this.at.setXYZW(i, x, y, z, r); this.at.needsUpdate = true; } }
+  put(i: number, x: number, y: number, z: number, r: number): void {
+    const p = this.pos, o = i * 4; if (p[o] === x && p[o + 1] === y && p[o + 2] === z && p[o + 3] === r) return;
+    p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = r; if (!this.at) return;
+    const k = this.live.at(i); if (k >= 0) { const a = this.live.all; a[k] = x; a[k + 1] = y; a[k + 2] = z; a[k + 3] = r; } else { this.at.setXYZW(i, x, y, z, r); this.at.needsUpdate = true; }
+  }
+  private readonly live = new Live(24, 1, (i, o) => { this.at!.setXYZW(i, o / 4, 0, 0, -1); this.at!.needsUpdate = true; }, (i) => { const p = this.pos, o = i * 4; this.at!.setXYZW(i, p[o], p[o + 1], p[o + 2], p[o + 3]); this.at!.needsUpdate = true; });
   reach(i: number, r: number): void { const p = this.pos, o = i * 4; this.put(i, p[o], p[o + 1], p[o + 2], r); }
   build(to: Scene): void {
     if (!this.n) return;
     const g = quad();
     g.setAttribute('iPos', (this.at = new InstancedBufferAttribute(new Float32Array(this.pos.subarray(0, this.n * 4)), 4))); g.setAttribute('iCol', new InstancedBufferAttribute(this.col.slice(0, this.n * 4), 4));
     g.instanceCount = this.n;
-    this.mesh = still(new Mesh(g, haloMat)); to.add(this.mesh);
+    this.mesh = still(new Mesh(g, haloMat(this.live.box))); to.add(this.mesh);
   }
-  dispose(): void { this.mesh?.geometry.dispose(); }
+  dispose(): void { this.mesh?.geometry.dispose(); (this.mesh?.material as RawShaderMaterial | undefined)?.dispose(); }
   private best = new Int16Array(LANTERNS_MAX);
   private dist = new Float32Array(LANTERNS_MAX);
   /** Hands the nearest lanterns to the shaders. Returns how many. */

@@ -4,14 +4,14 @@
  */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh } from 'three';
 import { FX_HIDE } from '../core/look';
-import { fxMaterial, U } from '../core/materials';
+import { fxMaterial, live, U } from '../core/materials';
 import { rgb, type Col, type V3 } from '../kit/geo';
 
 const SEG = 96, WINDS = 8, HAIRS = 3;
 const VERT = /* glsl */ `
 precision highp float;
 in vec2 position;                       // along 0..1, side -1..1
-in vec4 wA, wB, wC, wD, wE;             // from, start · to, seconds · bend, width in metres · colour, strength · hair, seed, curl, where the curl sits
+in vec4 wA; in vec4 wB; in vec4 wC; in vec4 wD; in vec4 wE;             // from, start · to, seconds · bend, width in metres · colour, strength · hair, seed, curl, where the curl sits
 uniform mat4 viewMatrix, projectionMatrix; uniform float uTime; uniform vec3 uEye, uFwd;
 out vec2 vP; out float vA, vDep; flat out vec3 vC; flat out float vG;
 vec3 path(float s) {
@@ -49,14 +49,14 @@ export class WindBrush {
   constructor() {
     const g = new InstancedBufferGeometry(), p = new Float32Array((SEG + 1) * 4), idx: number[] = []; for (let i = 0; i <= SEG; i++) { p.set([i / SEG, -1, i / SEG, 1], i * 4); if (i < SEG) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
     g.setAttribute('position', new BufferAttribute(p, 2)); g.setIndex(idx); this.at = ['wA', 'wB', 'wC', 'wD', 'wE'].map((x) => { const a = new InstancedBufferAttribute(new Float32Array(WINDS * HAIRS * 4), 4); g.setAttribute(x, a); return a; }); this.at[0].array.fill(-99); this.at[1].array.fill(0.001); g.instanceCount = WINDS * HAIRS; g.dispose = () => { /* lives as long as the game */ };
-    this.mesh = new Mesh(g, fxMaterial(VERT, FRAG, { uTime: U.uTime, uEye: U.uEye, uFwd: U.uFwd, uPaperT: U.uPaperT, tB: U.tB, uUse: U.uUse, uOut: U.uOut })); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; this.mesh.visible = false; this.mesh.name = 'fx wind'; this.mesh.userData.fx = true;
+    this.mesh = new Mesh(g, live(fxMaterial(VERT, FRAG, { uTime: U.uTime, uEye: U.uEye, uFwd: U.uFwd, uPaperT: U.uPaperT, tB: U.tB, uUse: U.uUse, uOut: U.uOut }), ['wA', 'wB', 'wC', 'wD', 'wE'], 200)); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; this.mesh.visible = false; this.mesh.name = 'fx wind'; this.mesh.userData.fx = true;
   }
   /** Starts one; returns how it bends, so that leaves can ride on it. */
   add(from: V3, to: V3, o: WindOpts, seed: number, color: Col): V3 {
     const L = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), d = o.seconds ?? 1.1, t = U.uTime.value + (o.delay ?? 0), up: V3 = o.bend ?? [0, 0.35 + L * 0.11, 0], c = rgb(o.color ?? color), w = this.next++ % WINDS, [A, B, C, D, E] = this.at;
     for (let h = 0; h < HAIRS; h++) { const i = w * HAIRS + h; A.setXYZW(i, from[0], from[1], from[2], t); B.setXYZW(i, to[0], to[1], to[2], d); C.setXYZW(i, up[0], up[1], up[2], o.width ?? 0.05); D.setXYZW(i, c[0], c[1], c[2], o.alpha ?? 0.85); E.setXYZW(i, h, seed, Math.min(0.5, L * 0.10), 0.36 + 0.14 * seed); }
-    for (const a of this.at) a.needsUpdate = true; this.until = Math.max(this.until, t + d * (1 + 0.07 * HAIRS)); this.mesh.visible = true; return up;
+    this.until = Math.max(this.until, t + d * (1 + 0.07 * HAIRS)); this.mesh.visible = true; return up;
   }
   update(): void { if (this.mesh.visible && U.uTime.value > this.until) this.mesh.visible = false; }
-  clear(): void { this.at[0].array.fill(-99); this.at[0].needsUpdate = true; this.until = -1; this.mesh.visible = false; }
+  clear(): void { this.at[0].array.fill(-99); this.until = -1; this.mesh.visible = false; }
 }

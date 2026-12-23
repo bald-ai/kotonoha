@@ -1,10 +1,11 @@
 /**
  * Bits: everything small and solid that flies about: puffs of smoke, drops, pebbles, leaves, petals, scraps of paper, gold leaf, feathers, snow.
  * Two meshes for the whole game (round things and flat things), one draw call each while something is in the air and none otherwise. All motion is
- * worked out on the graphics card from where, when and how fast a bit started; the processor only writes 20 numbers when one is thrown.
+ * worked out on the graphics card from where, when and how fast a bit started; the processor only writes 28 numbers when one is thrown, and they
+ * travel as uniforms (live() in core/materials): a flood throws petals, and no buffer may be sent then.
  */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RawShaderMaterial } from 'three';
-import { U, worldMaterial } from '../core/materials';
+import { live, U, worldMaterial } from '../core/materials';
 import { CH_ALWAYS, Geo, KIND, rgb, type Col, type Kind } from '../kit/geo';
 
 /** Shapes of flat bits. */
@@ -12,7 +13,7 @@ export const FLAKE = { leaf: 0, maple: 1, petal: 2, scrap: 3, gold: 4, feather: 
 export type Flake = keyof typeof FLAKE;
 
 const HEAD_V = /* glsl */ `
-in vec4 iA, iB, iC, iD, iE;   // A start, birth · B speed, life · C pull down, drag, size, spin · D floor, start size, end size, seed · E flutter, bounce, shape, blob id
+in vec4 iA; in vec4 iB; in vec4 iC; in vec4 iD; in vec4 iE;   // A start, birth · B speed, life · C pull down, drag, size, spin · D floor, start size, end size, seed · E flutter, bounce, shape, blob id
 out vec2 vBit; flat out vec3 vBs;
 vec3 bitAt(float t) {
   float e = iC.y > .001 ? (1. - exp(-iC.y * t)) / iC.y : t; vec3 c = iA.xyz + iB.xyz * e; c.y -= .5 * iC.x * t * t;
@@ -62,8 +63,11 @@ export interface BitStyle {
 /** Same materials for both stages, declarations filled in per stage. */
 function material(vert: string): RawShaderMaterial {
   const m = worldMaterial({ head: 'BIT_HEAD', vert, surface: SURF, defines: { OWN_SOFT: 1 }, double: true });
-  m.vertexShader = m.vertexShader.replace('BIT_HEAD', HEAD_V); m.fragmentShader = m.fragmentShader.replace('BIT_HEAD', HEAD_F); m.name = 'fx bits'; return m;
+  m.vertexShader = m.vertexShader.replace('BIT_HEAD', HEAD_V); m.fragmentShader = m.fragmentShader.replace('BIT_HEAD', HEAD_F); m.name = 'fx bits'; return live(m, ['iA', 'iB', 'iC', 'iD', 'iE', 'color', 'aux']);
 }
+
+/** Colours have 256 steps, as everywhere in the world. */
+const byte = (x: number): number => Math.round(x * 255) / 255;
 
 export class Bits {
   readonly mesh: Mesh;
@@ -78,7 +82,7 @@ export class Bits {
     const b = s.bake({ noBounds: true }); g.setAttribute('position', b.getAttribute('position')); g.setAttribute('normal', b.getAttribute('normal')); g.setAttribute('uv', b.getAttribute('uv')); g.setIndex(b.index!);
     const inst = (name: string, k = 4) => { const a = new InstancedBufferAttribute(new Float32Array(n * k), k); g.setAttribute(name, a); return a; };
     this.at = ['iA', 'iB', 'iC', 'iD', 'iE'].map((x) => inst(x)); this.at[0].array.fill(-99); this.at[1].array.fill(0.001);
-    this.col = new InstancedBufferAttribute(new Uint8Array(n * 4).fill(255), 4, true); this.aux = new InstancedBufferAttribute(new Uint8Array(n * 4), 4); g.setAttribute('color', this.col); g.setAttribute('aux', this.aux);
+    this.col = inst('color'); this.aux = inst('aux'); this.col.array.fill(1);
     g.instanceCount = 0; g.dispose = () => { /* lives as long as the game */ };
     void BufferAttribute;
     this.mesh = new Mesh(g, material(round ? ROUND : FLAT)); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; this.mesh.visible = false; this.mesh.userData.fx = true; this.mesh.name = round ? 'fx blobs' : 'fx flakes';
@@ -88,11 +92,10 @@ export class Bits {
   add(x: number, y: number, z: number, vx: number, vy: number, vz: number, o: BitStyle, seed: number, delay = 0): void {
     const i = this.next; this.next = (i + 1) % this.n; const t = U.uTime.value + delay, L = o.life ?? 1.4, [A, B, C, D, E] = this.at, c = rgb(o.color ?? '#ffffff');
     A.setXYZW(i, x, y, z, t); B.setXYZW(i, vx, vy, vz, L); C.setXYZW(i, o.pull ?? 0, o.drag ?? 0, o.size ?? 0.1, o.spin ?? 0); D.setXYZW(i, o.floor ?? y - 50, o.from ?? 0.2, o.to ?? 0, seed); E.setXYZW(i, o.flutter ?? 0, o.bounce ?? 0, FLAKE[o.shape ?? 'leaf'], o.id ?? 4 + ((i * 4) % 248));
-    this.col.setXYZW(i, c[0], c[1], c[2], 1); this.aux.setXYZW(i, (this.round && (o.kind ?? 'paper') === 'paper' ? 0 : CH_ALWAYS) + 64, 0, KIND[o.kind ?? 'paper'], 4);
-    for (const a of this.at) a.needsUpdate = true; this.col.needsUpdate = this.aux.needsUpdate = true;
+    this.col.setXYZW(i, byte(c[0]), byte(c[1]), byte(c[2]), 1); this.aux.setXYZW(i, (this.round && (o.kind ?? 'paper') === 'paper' ? 0 : CH_ALWAYS) + 64, 0, KIND[o.kind ?? 'paper'], 4);
     this.high = Math.max(this.high, i + 1); (this.mesh.geometry as InstancedBufferGeometry).instanceCount = this.high; this.until = Math.max(this.until, t + L); this.mesh.visible = true;
   }
   /** Nothing in the air: nothing to draw. */
   update(): void { if (this.mesh.visible && U.uTime.value > this.until) { this.mesh.visible = false; this.next = this.high = 0; } }
-  clear(): void { this.at[0].array.fill(-99); this.at[0].needsUpdate = true; this.until = -1; this.mesh.visible = false; this.next = this.high = 0; }
+  clear(): void { this.at[0].array.fill(-99); this.until = -1; this.mesh.visible = false; this.next = this.high = 0; }
 }

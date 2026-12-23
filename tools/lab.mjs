@@ -5,9 +5,11 @@
 //
 //   node tools/lab.mjs a2s1                       build, frame time, garbage and uploads, blank and in colour
 //   node tools/lab.mjs a2s1 --who                 which functions make the garbage
+//   node tools/lab.mjs a2s1 --up                  which buffers are sent to the graphics card in play, and who marks them (should be none)
 //   node tools/lab.mjs a2s1 --build               only the building: cold and warm, block by block
 //   node tools/lab.mjs --all                      a table of all places
 //   --warm 240   frames before measuring (default 240: four seconds, what the browser has seen when somebody starts to play)   --frames 300
+//   --v8=--trace-deopt --drill   why fast code is thrown away again, and when
 //   --walk       she walks about while it is measured     --state ink|colour     --prof   where the time goes
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,7 +19,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const me = fileURLToPath(import.meta.url), root = path.resolve(path.dirname(me), '..'), argv = process.argv.slice(2), o = { _: [] };
-for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) { const k = argv[i].slice(2), n = argv[i + 1]; if (n === undefined || n.startsWith('--')) o[k] = true; else { o[k] = n; i++; } } else o._.push(argv[i]);
+for (let i = 0; i < argv.length; i++) if (/^--\w+=/.test(argv[i])) { const q = argv[i].indexOf('='); o[argv[i].slice(2, q)] = argv[i].slice(q + 1); } else if (argv[i].startsWith('--')) { const k = argv[i].slice(2), n = argv[i + 1]; if (n === undefined || n.startsWith('--')) o[k] = true; else { o[k] = n; i++; } } else o._.push(argv[i]);
 const ids = () => { const dir = path.join(root, 'src/scenes'); return fs.readdirSync(dir).filter((f) => /^[^_].*\.ts$/.test(f)).map((f) => /^export default[\s\S]*?\bid:\s*['"]([^'"]+)['"]/m.exec(fs.readFileSync(path.join(dir, f), 'utf8'))?.[1]).filter(Boolean).sort((a, b) => (b === 'prologue') - (a === 'prologue') || (a < b ? -1 : 1)); };
 
 /** The game in one readable module. Made anew only when a source has changed. */
@@ -30,7 +32,7 @@ async function bundle() {
 if (!process.env.KOTONOHA_LAB) {
   const file = await bundle(), list = o.all ? ids() : o._, rows = [];
   for (const id of list) {
-    const r = spawnSync(process.execPath, ['--expose-gc', '--maglev', me, id, ...argv.filter((a) => a !== id && a !== '--all'), '--file', file], { encoding: 'utf8', env: { ...process.env, KOTONOHA_LAB: '1' }, maxBuffer: 1 << 26 });
+    const r = spawnSync(process.execPath, ['--expose-gc', ...(o.v8 ? String(o.v8).split(' ') : []), me, id, ...argv.filter((a) => a !== id && a !== '--all'), '--file', file], { encoding: 'utf8', env: { ...process.env, KOTONOHA_LAB: '1' }, maxBuffer: 1 << 26 });
     const line = /^ROW (.*)$/m.exec(r.stdout)?.[1]; if (line) { rows.push(JSON.parse(line)); if (list.length > 1 && !o.who) console.log(JSON.stringify(rows[rows.length - 1])); } process.stdout.write(r.stdout.replace(/^ROW .*\n/m, '')); if (r.status) process.stdout.write(r.stderr.slice(-1500));
   }
   if (rows.length) {
@@ -77,6 +79,18 @@ if (o.build) {
 if (o.state) app.ctx.reveal.all(o.state === 'colour');
 // who says that a buffer has changed? (needsUpdate of three's attributes, asked at the place where it is set)
 if (o.who) { let proto = null; app.ctx.scene.traverse((x) => { const a = x.geometry?.getAttribute?.('position'); if (a && !proto) { proto = a; while (!Object.getOwnPropertyDescriptor(proto, 'needsUpdate')) proto = Object.getPrototypeOf(proto); } }); const old = Object.getOwnPropertyDescriptor(proto, 'needsUpdate'); Object.defineProperty(proto, 'needsUpdate', { set(v) { if (globalThis.__trace && v) { const s = new Error().stack.split('\n').slice(2, 7).map((l) => { const q = /at (?:(\S+) )?.*?:(\d+):\d+\)?$/.exec(l.trim()); return q ? `${q[1] ?? ''} ${home(Number(q[2]))}` : ''; }).join(' < '); globalThis.__trace.set(s, (globalThis.__trace.get(s) ?? 0) + 1); } old.set.call(this, v); }, configurable: true }); }
+// --up: only who uploads, frame after frame: every buffer once, with the place that has marked it (much faster than --who)
+if (o.up) {
+  let proto = null, seen = null; app.ctx.scene.traverse((x) => { const a = x.geometry?.getAttribute?.('position'); if (a && !proto) { proto = a; while (!Object.getOwnPropertyDescriptor(proto, 'needsUpdate')) proto = Object.getPrototypeOf(proto); } });
+  const old = Object.getOwnPropertyDescriptor(proto, 'needsUpdate'), frames = Number(o.frames ?? 90); Object.defineProperty(proto, 'needsUpdate', { set(v) { if (seen && v) { const e = seen.get(this); if (e) e.n++; else { Error.stackTraceLimit = 9; seen.set(this, { n: 1, size: this.array.byteLength, s: new Error().stack.split('\n').slice(2, 6).map((l) => { const q = /at (?:(\S+) )?.*?:(\d+):\d+\)?$/.exec(l.trim()); return q ? `${q[1] ?? ''} ${home(Number(q[2])).replace('src/', '')}` : ''; }).join(' < ') }); } } old.set.call(this, v); }, configurable: true });
+  await turn(Number(o.warm ?? 120));
+  for (const name of ['first', 'in colour']) {
+    seen = new Map(); const u = gl.n.uploads; let most = 0; for (let i = 0; i < frames; i++) { const w = gl.n.uploads; await turn(1); most = Math.max(most, gl.n.uploads - w); } const by = new Map(); for (const e of seen.values()) { const x = by.get(e.s) ?? { n: 0, bufs: 0, size: 0 }; x.n += e.n; x.bufs++; x.size += e.size; by.set(e.s, x); }
+    console.log(`${id}, ${name}: ${((gl.n.uploads - u) / frames).toFixed(2)} uploads per frame, at most ${most}`); for (const [k, x] of [...by].sort((a, b) => b[1].n - a[1].n).slice(0, 16)) console.log(`   ${(x.n / frames).toFixed(2).padStart(6)} per frame, ${String(x.bufs).padStart(2)} buffers, ${String(Math.round(x.size / 1024)).padStart(4)} KB  ${k}`);
+    seen = null; app.ctx.reveal.all(true); await turn(40);
+  }
+  if (bad.length) console.log('  ' + [...new Set(bad)].slice(0, 4).join('\n  ')); process.exit(0);
+}
 const { Session } = await import('node:inspector/promises'), v = new Session(); v.connect(); await v.post('HeapProfiler.enable');
 async function measure(name, frames) {
   if (o.drill) console.log('MEASURE ' + name);
