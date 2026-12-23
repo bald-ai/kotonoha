@@ -13,6 +13,6 @@ export default defineScene({
   shots: SHOTS,
   spawns: { pier: { at: [-12.6, DECK, 8.9], yaw: 80 }, bank: { at: [-17, DECK, 7], yaw: 60 } },
   next: ['a2s2'],
-  async build(ctx) { const f = new Flow(ctx); flows.set(ctx, f); await f.build(); (globalThis as Record<string, unknown>).__a2 = f; },
+  async build(ctx) { const f = new Flow(ctx); flows.set(ctx, f); await f.build(); ctx.expose('__a2', f); },
   async start(ctx) { await flows.get(ctx)!.start(); },
 });

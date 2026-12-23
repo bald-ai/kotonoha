@@ -84,7 +84,7 @@ export default defineScene({
     play.restore(); this.shots.main = this.shots[play.shot()]; const ops = params.get('ops'); if (ops !== null) play.jump(ops.split(',').filter(Boolean));
     if (ops !== null) this.shots.main = this.shots[play.shot()];
     ctx.app.report('a4s2', () => plays.get(ctx) && !ctx.gone ? play.report() : null);
-    (globalThis as Record<string, unknown>).__steles = { play, world, stones, kid, g, get s() { return play.s; }, jump: (o: string[]) => { play.jump(o); this.shots.main = this.shots[play.shot()]; } };
+    ctx.expose('__steles', { play, world, stones, kid, g, get s() { return play.s; }, jump: (o: string[]) => { play.jump(o); this.shots.main = this.shots[play.shot()]; } });
 
     ctx.onUpdate((dt) => {
       play.update(dt); corner.visible = world.s > 2.2; crystals.mesh.visible = world.s > 1.6 && world.day.v < 0.5;

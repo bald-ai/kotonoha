@@ -78,7 +78,7 @@ export class Play {
     this.dry = [c.nav.area(circle(DRY_NEAR, 1.05), land, { on: false }), c.nav.area(circle(DRY_FAR, 0.95), land, { on: false })];
     this.leaves(); this.pools(); this.puzzles(); this.guard();
     c.onUpdate((dt) => this.update(dt));
-    (globalThis as unknown as { __play?: unknown }).__play = this; return this;
+    c.expose('__play', this); return this;
   }
   is(k: string): boolean { return this.g.is(k); }
   /** The mood of the place as it is now. On the far bank the moon hangs further to the left, so that no cliff cuts it. */

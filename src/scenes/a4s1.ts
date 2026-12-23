@@ -89,7 +89,7 @@ export default defineScene({
     help(play);
     cast = { play, bear, stone, fox, man };
     ctx.own({ dispose() { cast = null; } });
-    Object.assign(globalThis as Record<string, unknown>, { __sea: sea, __garden: cast });
+    ctx.expose('__sea', sea); ctx.expose('__garden', cast);
     ctx.app.report('garden', () => cast?.play.report() ?? null);
   },
 

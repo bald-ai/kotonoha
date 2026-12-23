@@ -57,7 +57,7 @@ export default defineScene({
     await night.warm([...layout.words.map((w) => w.text), ...words.map((w) => w.text)], () => ctx.breathe());
     page.note(await backOfPage(ctx, layout, g));
     sets.set(ctx, { page, hands, night, snow, envelope, words: words.map((w) => w.text) });
-    (window as unknown as Record<string, unknown>).__letter = sets.get(ctx);
+    ctx.expose('__letter', sets.get(ctx));
   },
   async start(ctx) {
     ctx.player.visible = false;
