@@ -1,7 +1,7 @@
 # LANGUAGE.md: what the game teaches, and what is true
 
 Owner: language lead. On anything Japanese this file and `src/lang` win over every other document.
-**v3.3, 08:45 on 23 Dec: read against the sources by a second pair of eyes, see `REVIEW-JA.md`** (v1 06:35, v2 06:43, v3 07:21, v3.2 07:43). In step with VISION v2.1 and STORY v1.4. New since v3: the four act designs are reviewed (§12), 来 has its scene (the card that calls the puppets, II-3), every kanji story has now been looked up (§10). Contains the ending.
+**v3.3, 08:45 on 23 Dec: read against the sources by a second pair of eyes, see `REVIEW-JA.md`; read once more in the evening, in the code and in the pictures: `REVIEW-JA-2.md`** (v1 06:35, v2 06:43, v3 07:21, v3.2 07:43). In step with VISION v2.1 and STORY v1.4. New since v3: the four act designs are reviewed (§12), 来 has its scene (the card that calls the puppets, II-3), every kanji story has now been looked up (§10). Contains the ending.
 
 Data: `src/lang` (map in §10). Every string on record with reading and meaning: `docs/LEDGER.md`.
 **Need a word, sign or sentence that is not there?** Write it in your act doc under "Japanese needed". `node tools/lang-list.mjs --check` finds every Japanese string in the project that nobody has checked.
@@ -275,6 +275,6 @@ Filled as they land. **Rule:** if this list and an act doc disagree, this list w
 
 **Act III (`act3.md`, read 07:18): the Japanese is right.** Notes:
 - Order board: 「スープ 大 一つと トースト 三つ」 is good slip style. Counting beyond nine is not needed, `orderSlip()` stops there on purpose.
-- ワタシハ ロボット。 in katakana is exactly how robots talk in Japanese comics.
+- ロボット デス。 in katakana is exactly how robots talk in Japanese comics. (It was ワタシハ ロボット。; no ワタシ before the Letter.)
 - イ out of 休 leaves 木: true (`LAMP_IN_KANJI`), and 仙 leaves 山.
 - ホテル → ホタル needs テ swapped for タ, both exist on the panel.

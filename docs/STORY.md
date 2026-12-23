@@ -197,7 +197,7 @@ Second reading: a letter that nobody could read, so it went and taught the one i
 - **Timing, for the animators:** the joke is in the pause. Freeze half a second *before* the reaction. One ear moves first. Never cute on purpose. Never looks into the camera.
 
 ### Stone Folk
-Roadside stones. No staff, no jewel, no lost children: not Jizō, who is nobody's joke.
+Roadside stones. No staff, no jewel, no lost children: not Jizō, who is nobody's joke. So never anything red round a stone neck or on a stone head: no bib, no cap, no shawl.
 
 | Who | Shape | Wants | Quirk | Says |
 |---|---|---|---|---|

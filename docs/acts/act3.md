@@ -483,7 +483,7 @@ Twelve answers, four of them useful, eight of them funny, none wrong.
 | 目 on the plate | **見**, *see*. The eye opens, narrows, widens. The first thing it sees is you | R5 |
 | 火 on the plate | 光. The head blazes like a lighthouse. Beautiful. It still walks into the tower | |
 | 口 on the plate | 兄, *big brother*. It straightens your scarf and wags a finger | |
-| **R5 the name** | it points at itself: ワタシハ ロボット。 It looks at the badge on its chest: snow. Click: 名, and カレル. Its stove door spells after you: カ… レ… ル… The eye goes wide: カレル！ (`s33.plate`; from now on *he*). ガタガタ stops, ピカピカ. He points at you: アナタハ？ You have a badge with empty sockets. He waits a little. Then he puts the pole over his shoulder | R6 |
+| **R5 the name** | it points at itself: ロボット デス。 It looks at the badge on its chest: snow. Click: 名, and カレル. Its stove door spells after you: カ… レ… ル… The eye goes wide: カレル！ (`s33.plate`; from now on *he*). ガタガタ stops, ピカピカ. He points at you: アナタハ？ You have a badge with empty sockets. He waits a little. Then he puts the pole over his shoulder | R6 |
 | **R6 out** | Chika shows him the fir. One hand is enough. You ride on his other shoulder through the street; he touches every lamp with his pole as he passes, and he knows every one: カメラ… ピアノ… モカ… | `a3s4` |
 
 ### 5.6 The wow
@@ -909,7 +909,7 @@ III-1: car 2's console → automatic ride; Chika's leaf reactions except 木 and
 4. Order board, four rows as in 6.4 (thin spaces, particle on the word before it). Please check スープ 大 一つと as board style.
 5. Station sign 川 かわ カワ · 月 つき ツキ · 山 やま ヤマ; Chika calls the stops on the ride: カワ… ツキ… ヤマ…. Stamp 月 ツキ + date.
 6. Plate 一つ、また 一つ. Banner メリークリスマス. Moka: コーーー… ヒー。 · サムイ？ コーヒー、ノム？ and コーヒー written downwards.
-7. Chika: {thing}、ヨシ！ (also チカ、ヨシ！ at herself) · アレ？ · ダメ！ · テガミ？ · アナタハ？ · ナマエ！ · イッテラッシャイ！ Beru: ゼロ。 ワン！ ハイ！ Karel: ワタシハ ロボット。 カレル！ アナタハ？ Others: ドウゾ！ トイレ！ ワッ！ Romaji of ハ as a particle is "wa" here too.
+7. Chika: {thing}、ヨシ！ (also チカ、ヨシ！ at herself) · アレ？ · ダメ！ · テガミ？ · アナタハ？ · ナマエ！ · イッテラッシャイ！ Beru: ゼロ。 ワン！ ハイ！ Karel: ロボット デス。 カレル！ アナタハ？ Others: ドウゾ！ トイレ！ ワッ！ Romaji of ハ as a particle is "wa" here too.
 8. Tags {name}へ for チカ タロ カレル テガミ ノエル; heard "chika e".
 9. `LAMP_IN_KANJI`: イ in 休 (truth: イ is the left side of 伊, the same 亻 as in 休; history).
 10. Not used by this act: ブレーキ, 日 + 生 = 星, and the sockets 耳 and 足. If 足 is needed later, the plan in III-3 can carry it.
