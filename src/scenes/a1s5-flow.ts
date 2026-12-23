@@ -209,7 +209,7 @@ export class Flow {
 
   /** The river, written into its eyes line by line. */
   private river3(seconds: number): Promise<void> {
-    const { gate } = this.p; return this.ctx.tween(seconds, (k) => { e.set(0, gate.yaw, 0); q.setFromEuler(e); at4(q); for (let i = 0; i < 2; i++) { gate.body.point(i ? 'irisR' : 'irisL', [i ? M.eye : -M.eye, 10.96, 0.44], v); this.eyes.place(i, xyz(v), Q4, 1.35); this.eyes.setProgress(i, Math.max(0.0001, k)); } }, ease.linear);
+    const { gate } = this.p; return this.ctx.tween(seconds, (k) => { e.set(0, gate.yaw, 0); q.setFromEuler(e); at4(q); for (let i = 0; i < 2; i++) { gate.body.point(i ? 'irisR' : 'irisL', [(i ? M.eye : -M.eye) + 0.1, 10.92, 0.44], v); this.eyes.place(i, xyz(v), Q4, 1.8); this.eyes.setProgress(i, Math.max(0.0001, k)); } }, ease.linear);
   }
   /** What stands on its two name boards, and big on its doors. */
   private say(board: string, door = '', now = false): void {
