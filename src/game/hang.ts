@@ -122,7 +122,7 @@ export class TagSet implements Puzzle {
     this.set = new WordSet(def.tags.map((t) => ({ id: t.id, is: ([] as string[]).concat(t.is as string | string[]) })), (l) => game.bag.glyph(l) || l, all[key], () => store.touch());
     this.tags = def.tags.map((t, i) => new Tag(this, t, i));
     for (const t of this.tags) stage.addTarget(t);
-    stage.ctx.onUpdate(() => { const on = this.there; for (const t of this.tags) { if (t.sheet.visible !== on) { t.sheet.grow = on ? 0.01 : 0; t.sheet.touch(); if (on) void t.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(t.sheet, t.pos); } });
+    stage.ctx.onUpdate(() => { const on = this.there; for (let i = 0; i < this.tags.length; i++) { const t = this.tags[i]; if (t.sheet.visible !== on) { t.sheet.grow = on ? 0.01 : 0; t.sheet.touch(); if (on) void t.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(t.sheet, t.pos); } });
   }
   get id(): string { return `set:${this.def.id}`; }
   get done(): boolean { return this.set.done; }

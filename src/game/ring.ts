@@ -122,7 +122,7 @@ export class Ring implements Puzzle {
     this.slots = at.map((w, i) => new Slot(this, w, i));
     for (const s of this.slots) stage.addTarget(s);
     if (def.drawn !== false) this.draw();
-    if (at.some((w) => 'pos' in w)) stage.ctx.onUpdate(() => { for (const s of this.slots) whereTo(s.at, s.pos); });
+    if (at.some((w) => 'pos' in w)) stage.ctx.onUpdate(() => { for (let i = 0; i < this.slots.length; i++) whereTo(this.slots[i].at, this.slots[i].pos); });
     void stage.ctx.opened.then(() => this.restore());
   }
   get id(): string { return `ring:${this.def.id}`; }

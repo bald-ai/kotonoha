@@ -29,7 +29,7 @@ export class Bag {
   constructor(private readonly store: Pick<Store, 'section' | 'touch'>, private readonly changed: () => void = () => { /* nobody listens */ }) {}
   private get list(): Rec[] { return this.store.section('bag', init).items; }
   private touch(): void { this.store.touch(); this.changed(); }
-  private rec(id: string): Rec | undefined { for (const r of this.list) if (r.i === id) return r; return undefined; }
+  private rec(id: string): Rec | undefined { const l = this.list; for (let k = 0; k < l.length; k++) if (l[k].i === id) return l[k]; return undefined; } // asked every frame
 
   /** '川' for a leaf, or a described item. Returns false when she has it already. */
   add(item: string | Item, place: SceneId): boolean {

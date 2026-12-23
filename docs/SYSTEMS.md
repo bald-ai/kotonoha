@@ -153,6 +153,7 @@ node tools/dry.mjs a1s1 --read             # also prints everything that is said
 node tools/dry.mjs a1s1 --help-only        # only the fox: must reach the end
 node tools/dry.mjs a1s1 --random 20        # blind guessing: tries per set. GATE B5 wants at least 3 times what a thinking player needs
 node tools/dry.mjs a1s1 --wild 600         # ten minutes of nonsense: no error, nothing stuck
+node tools/dry.mjs a1s1 --garbage          # who makes garbage while she stands still, by function and file (GATE B8: 4096 bytes per frame)
 node tools/dry.mjs --all --ledger          # the whole climb from the cover, then both ledgers
 
 node tools/bot.mjs a1s1 --shots /tmp/x     # the same in a real browser with the real interface; a picture after every step, --film: every second

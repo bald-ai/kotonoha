@@ -336,7 +336,9 @@ export class Stage {
 
   // ───────────────────────────────────────── story: flags, lines, goals
 
-  private key(name: string): string { return `${this.ctx.id}.${name}`; }
+  /** `when` functions ask for flags every frame: the long names are put together only once. */
+  private readonly keys = new Map<string, string>();
+  private key(name: string): string { let k = this.keys.get(name); if (k === undefined) this.keys.set(name, (k = `${this.ctx.id}.${name}`)); return k; }
   /** One-time facts of this place: g.mark('river'), g.is('river'). Marking counts as progress and saves. */
   mark(name: string, value: boolean | number | string = true): void { if (store.get(this.key(name)) === value) return; store.set(this.key(name), value); this.progress(); }
   is(name: string): boolean { return store.is(this.key(name)); }
