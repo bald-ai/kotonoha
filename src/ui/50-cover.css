@@ -26,7 +26,7 @@
 @media (max-width:760px),(orientation:portrait){.cover-title{right:auto;left:50%;translate:-50% 0;top:calc(3.4rem + env(safe-area-inset-top))}.places-sheet{padding:2rem 1.6rem 1.4rem 2rem}.places-hill{display:none}}
 /* an upright phone: it works, but the mountain is wide */
 .cover-small{display:none;position:absolute;left:50%;translate:-50% 0;bottom:calc(12.8rem + env(safe-area-inset-bottom));align-items:center;gap:.7rem;width:max-content;max-width:88vw;padding:.55rem 1.3rem .6rem .9rem;color:var(--sumi);text-shadow:none;font-size:var(--t2);line-height:1.2} .cover-small .tell-draw{flex:none;width:3.4rem;height:2.6rem}
-@media (max-width:560px) and (orientation:portrait){.cover-small{display:flex}}
+@media (max-width:560px) and (orientation:portrait){.cover-small{display:flex;bottom:calc(14.4rem + env(safe-area-inset-bottom))} .cover-menu.paper{bottom:calc(4.4rem + env(safe-area-inset-bottom))}}
 /* a window too small for anything */
 .tiny{display:none;position:absolute;inset:0;z-index:99;background:#1a2036;color:#efe6d2;font-size:16px;font-style:italic;text-align:center;place-items:center;padding:1rem;pointer-events:auto}
 @media (max-width:279px),(max-height:219px){.tiny{display:grid}}

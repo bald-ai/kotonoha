@@ -14,7 +14,7 @@ import { CHART_ROWS, FUSIONS, KANA, kana as kanaOf } from '../lang';
 import { InkWriter, inkGlyph } from './brush';
 import { sealPath } from './cut';
 import { onKeys, typing, type Desk } from './desk';
-import { asked, button, el, ja, leave, rem, sentences, svg, words } from './dom';
+import { asked, button, el, ja, leave, rem, sentences, svg, verse, words } from './dom';
 import { forgetLater, inkLater, inkWord } from './later';
 import { knows } from './learn';
 import { snaps } from './snaps';
@@ -252,7 +252,7 @@ export class Book {
     const line = (side: number) => { const p: string[] = []; for (let i = 0; i <= 20; i++) { const y = (i / 20) * rows.length, e = edge(y) + 0.34; p.push(`${(15.5 + side * e).toFixed(2)} ${(y0 + (i / 20) * H - bulge(e)).toFixed(2)}`); } return p; };
     const rim = `M${line(-1).join('L')}C12 ${y0 + H + 1.1} 19 ${y0 + H + 1.1} ${line(1).reverse().join('L')}C21 ${y0 - 1.9} 10 ${y0 - 1.9} ${line(-1)[0]}Z`;
     box.append(svg('0 0 31 39', '<path class="tu-limb" d="M5.200 8.600C2.600 6.200.8 6.800.9 9.400 1 12 3 13.400 4.800 13.800zM25.800 8.600c2.600-2.400 4.400-1.800 4.300.8-.1 2.600-2.100 4-3.900 4.400zM5.400 28.600C3 29.600 2 32.200 3.400 33.900c1.500 1.600 4-.2 5.200-2.200zM25.600 28.600c2.400 1 3.400 3.600 2 5.300-1.500 1.600-4-.2-5.200-2.200zM14.400 35.200c.4 1.400.8 2.300 1.100 3.100.3-.8.7-1.700 1.100-3.100z"/><path class="tu-limb" d="M12.600 4.400C11.700 1.500 13.200.3 15.500.3s3.800 1.200 2.900 4.100z"/>' + (own.size >= 46 ? '<path class="tu-open" d="M14.100 2.200v.01M16.900 2.200v.01"/>' : '<path class="tu-eye" d="M13.500 2.300c.4-.5 1-.5 1.300 0M16.200 2.300c.4-.5 1-.5 1.300 0"/>') + `<path class="tu-shell" d="${rim}"/>` + art.join(''), 'nb-turtle'), plates);
-    if (!own.size) box.append(el('p', 'nb-caption it paper s', el('i', 'shade'), sentences(str('emp.kana.river'))));
+    if (!own.size) box.append(el('p', 'nb-caption it paper s', el('i', 'shade'), verse(str('emp.kana.river'))));
     return box;
   }
   /** A house in the lantern town. A window lights up when its sound is known. */
@@ -266,7 +266,7 @@ export class Book {
     }));
     if (own.has('ー')) { art.push('<path class="win own" d="M13.200 36.100h4.600v2h-4.600z"/>'); plates.append(this.kanaCell('ー', 15.5, 37.1, 1.7)); }
     box.append(svg('0 0 31 39', '<path class="ho-sky" d="M.6.5h29.900v38H.5z"/><path class="ho-star" d="M4 3.200v.01M9 1.900v.01M24.500 2.500v.01M28 4.600v.01M2.600 6v.01M20 1.500v.01"/><path class="ho-wall" d="M2.600 6.200h25.800v32.300H2.600z"/><path class="ho-roof" d="M.7 6.500C5.200 5.700 9.200 4.600 11.900 2.700h7.200c2.700 1.900 6.700 3 11.200 3.800l-.4.95H1.100z"/><path class="ho-snow" d="M5.200 5.050C8 4.300 10.300 3.500 11.900 2.350c2.400-.35 4.800-.35 7.200 0 1.600 1.150 3.900 1.950 6.700 2.700-1.300.35-2.300-.25-3.500.05s-1.900.75-3.300.3-2.400.35-3.700.25-2.100-.6-3.500-.2-2.300-.1-3.300-.25-1.900.2-3.300-.15z"/><path class="ho-top" d="M12.300 2.300c1-.7 5.400-.7 6.400 0l-.2.5h-6z"/><path class="ho-smoke" d="M22.800 3.300c-.5-.7.6-1 .1-1.700s.5-1 .1-1.500"/><path class="ho-roof" d="M22 3.200h1.700v2.200H22z"/><path class="ho-snow" d="M21.800 3.300c.3-.5 1.800-.5 2.100 0z"/>' + art.join(''), 'nb-turtle'), plates);
-    if (!own.size) box.append(el('p', 'nb-caption it paper s', el('i', 'shade'), sentences(str('emp.kana.lantern'))));
+    if (!own.size) box.append(el('p', 'nb-caption it paper s', el('i', 'shade'), verse(str('emp.kana.lantern'))));
     return box;
   }
   private kanaCell(c: string, x: number, y: number, size: number): HTMLElement {
