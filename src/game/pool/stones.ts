@@ -13,6 +13,7 @@ import type { SceneCtx } from '../../core/scene';
 import { ink } from '../../ink/app';
 import { INK_READ, INK_TILE, NOISE } from '../../ink';
 import { CH_ALWAYS, type V3 } from '../../kit/geo';
+import { Dirty } from './dirty';
 import { OWN_HEAD, ownEnd } from './night';
 
 const N = 20, RINGS = 10;
@@ -36,17 +37,17 @@ class Stone { i = 0; sign = ''; x = 0; y = -99; z = 0; s = 0; roll = 0; float = 
 export class PoolStones {
   private readonly all: Stone[] = [];
   private readonly row: Stone[] = [];
-  private readonly mesh: InstancedMesh; private readonly sign: InstancedBufferAttribute;
+  private readonly mesh: InstancedMesh; private readonly sign: InstancedBufferAttribute; private readonly signs: Dirty; private readonly mats: Dirty;
   private readonly ringMesh: InstancedMesh; private ringsShown = 0;
   readonly size: number;
-  constructor(readonly ctx: SceneCtx, readonly o: { at: V3; r: number; /** more than this many in a row and it breaks into two */ line?: number; /** how high they float, in radii: seen from low down they have to lie further out of the water */ lift?: number }) {
+  constructor(readonly ctx: SceneCtx, readonly o: { at: V3; r: number; /** more than this many in a row and it breaks into two */ line?: number; /** how high they float, in radii: seen from low down they have to lie further out of the water */ lift?: number; /** the row lies this much further back, in radii: her spelling board covers the front of a big pool */ back?: number }) {
     this.size = o.r * 1.02;
     const g = ctx.geo(21); g.ico(1, 3, { kind: 'stone', color: '#e4dcc8', word: CH_ALWAYS, line: 'bold' }).noise(0.10, 1.3).scale(0.172, 0.135, 0.150);
     const mat = ctx.own(worldMaterial({ inst: true, uniforms: { ...ink.atlas.uniforms }, head: '//POOLHEAD', vert: V_BODY, surface: F_BODY, frag: F_FRAG }));
     // vertex and fragment stage need different declarations
     mat.vertexShader = mat.vertexShader.replace('//POOLHEAD', V_HEAD); mat.fragmentShader = mat.fragmentShader.replace('//POOLHEAD', () => F_HEAD);
     const geo = g.bake(); this.sign = new InstancedBufferAttribute(new Float32Array(N * 4).fill(-1), 4); this.sign.setUsage(DynamicDrawUsage); geo.setAttribute('iSign', this.sign as unknown as BufferAttribute);
-    this.mesh = ctx.instances(geo, Array.from({ length: N }, () => ({ at: [0, -99, 0] as V3 })), { shadow: false, material: mat }); this.mesh.frustumCulled = false; this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); this.mesh.visible = false;
+    this.mesh = ctx.instances(geo, Array.from({ length: N }, () => ({ at: [0, -99, 0] as V3 })), { shadow: false, material: mat }); this.mesh.frustumCulled = false; this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); this.mesh.visible = false; this.signs = new Dirty(this.sign, 4); this.mats = new Dirty(this.mesh.instanceMatrix, 16);
     for (let i = 0; i < N; i++) { const s = new Stone(); s.i = i; this.all.push(s); this.write(s); }
     const h = ctx.geo(22); h.tube(Array.from({ length: 28 }, (_, i): V3 => { const a = (i / 28) * Math.PI * 2; return [Math.cos(a) * 0.185, 0, Math.sin(a) * 0.150]; }), 0.0075, { sides: 4, closed: true, color: '#f6fbff', kind: 'letter', word: CH_ALWAYS, line: 'thin', id: 0 });
     this.ringMesh = ctx.instances(h, Array.from({ length: RINGS }, () => ({ at: [0, -99, 0] as V3 })), { shadow: false }); this.ringMesh.frustumCulled = false; this.ringMesh.instanceMatrix.setUsage(DynamicDrawUsage); this.ringMesh.visible = false;
@@ -54,7 +55,7 @@ export class PoolStones {
   /** Place n of a word of `len`: a gentle bow in the front half of the bowl, two rows when it is long. */
   spot(n: number, len: number, out = sv): Vector3 {
     const per = this.o.line ?? 5, rows = len > per ? 2 : 1, row = n < per ? 0 : 1, inRow = rows === 1 ? len : row === 0 ? per : len - per, k = n - row * per, R = this.o.r, step = Math.min(0.40, 1.86 / Math.max(inRow, 1)) * R, x = (k - (inRow - 1) / 2) * step;
-    return out.set(this.o.at[0] + x, this.o.at[1] + (this.o.lift ?? 0.03) * R, this.o.at[2] + R * (rows === 1 ? 0.42 : row === 0 ? 0.20 : 0.60) - (x / R) * (x / R) * 0.16 * R);
+    return out.set(this.o.at[0] + x, this.o.at[1] + (this.o.lift ?? 0.03) * R, this.o.at[2] + R * ((rows === 1 ? 0.42 : row === 0 ? 0.20 : 0.60) - (this.o.back ?? 0)) - (x / R) * (x / R) * 0.16 * R);
   }
   get text(): string { return this.row.map((s) => s.sign).join(''); }
   /** The row reads `text` from now on. What was there and fits stays where it is. */
@@ -78,8 +79,8 @@ export class PoolStones {
   }
   private glyph(s: Stone, c: string): void { s.sign = c; s.slot = ink.atlas.slot(c); ink.atlas.flush(); this.write(s); }
   private write(s: Stone): void {
-    const o = s.i * 4, a = this.sign.array as Float32Array; a[o] = s.slot; a[o + 1] = 0; a[o + 2] = 0; a[o + 3] = s.float; this.sign.addUpdateRange(o, 4); this.sign.needsUpdate = true;
-    q.setFromAxisAngle(Z, s.roll); m4.compose(sv.set(s.x, s.y, s.z), q, sv2.setScalar(Math.max(1e-4, s.s))); m4.toArray(this.mesh.instanceMatrix.array, s.i * 16); this.mesh.instanceMatrix.addUpdateRange(s.i * 16, 16); this.mesh.instanceMatrix.needsUpdate = true;
+    const o = s.i * 4, a = this.sign.array as Float32Array; a[o] = s.slot; a[o + 1] = 0; a[o + 2] = 0; a[o + 3] = s.float; this.signs.at(s.i);
+    q.setFromAxisAngle(Z, s.roll); m4.compose(sv.set(s.x, s.y, s.z), q, sv2.setScalar(Math.max(1e-4, s.s))); m4.toArray(this.mesh.instanceMatrix.array, s.i * 16); this.mats.at(s.i);
   }
   /** Called when a stone touches the water. */
   onPlip: (x: number, z: number, n: number, sign: string) => void = () => { /* nobody listens */ };

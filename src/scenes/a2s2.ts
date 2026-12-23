@@ -20,7 +20,7 @@ export default defineScene({
     wide: { look: [1, 2.2, 0], yaw: 7, pitch: 15, fov: 20, frame: [44, 24.7] },
     cup: { look: [-11.6, -0.30, 4.0], yaw: 7, pitch: 23, fov: 20, frame: [7.4, 4.16] }, // her spelling board covers the lower third: the bowl stands above it
     cupup: { look: [-11.55, 0.86, 3.8], yaw: 7, pitch: 21, fov: 20, frame: [6.1, 3.43] },
-    moonpool: { look: [1.8, -1.5, -1], yaw: 7, pitch: 16, fov: 20, frame: [25, 14] },
+    moonpool: { look: [1.8, -2.1, -1], yaw: 7, pitch: 16, fov: 20, frame: [25, 14] },
     hand: { look: [1.8, 1.9, -1], yaw: 7, pitch: 13, fov: 20, frame: [26, 14.6] },
     lanes: { look: [-2.5, 0.55, -2.9], yaw: 7, pitch: 31, fov: 20, frame: [14.6, 8.2] },
     lanes2: { look: [5.6, 0.55, -2.9], yaw: 7, pitch: 31, fov: 20, frame: [14.6, 8.2] },
@@ -32,9 +32,9 @@ export default defineScene({
   async build(ctx) {
     const W = { ame: ctx.ch('あめ'), rain: ctx.ch('雨'), kami: ctx.ch('かみ'), te: ctx.ch('て'), hashi: ctx.ch('はし'), ki: ctx.ch('木'), bridge: ctx.ch('橋'), kasa: ctx.ch('かさ'), ori: ctx.ch('おりがみ'), hana: ctx.ch('はな') };
     const g = stage(ctx, { fox: 'bag', warm: '雨紙花木喬橋手大あめてかみはしをくださいおり' });
-    await buildPlace(ctx, W); const d = await dress(ctx, g, W);
+    await ctx.breathe(); await buildPlace(ctx, W); const d = await dress(ctx, g, W); await ctx.breathe();
     const moon = new PoolWater(ctx, { at: [POOL.x, WATER, POOL.z], r: POOL.r * 1.02, word: W.te, moon: [0.40, -0.24, 0.17] }), cup = new PoolWater(ctx, { at: [CUP.x, CUP.y + 0.06, CUP.z], r: CUP.r, word: W.ame });
-    plays.set(ctx, await new Play(ctx, g, W, d, { cup, moon }).build());
+    await ctx.breathe(); plays.set(ctx, await new Play(ctx, g, W, d, { cup, moon }).build());
   },
   start(ctx) { plays.get(ctx)!.start(); },
 });

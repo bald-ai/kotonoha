@@ -13,7 +13,7 @@
 import { Vector3 } from 'three';
 import { audio } from '../../audio/index.ts';
 import { ease, type Ease } from '../../core/ease';
-import { U } from '../../core/materials';
+import { JOINTS_MAX, U } from '../../core/materials';
 import type { SceneCtx } from '../../core/scene';
 import type { V2, V3 } from '../../kit/geo';
 import { ECHO } from '../../lang/echo';
@@ -26,13 +26,18 @@ import { Crown, Drops, Sheets40 } from './fx';
 import { Hand, type HandAct } from './hand';
 import { Bank, type BankOptions, type Live } from './life';
 import { hasModel, type ModelId } from './models';
+import { paperFx, paperMaterial } from './paper';
 import { PoolStones } from './stones';
 import type { PoolWater } from './water';
 import { promising, reply, soundsOf, type Reply, type Way } from './words';
 import { World } from './world';
 
 export interface PoolTools { drops: Drops; crown: Crown; fall: Fall; sheets: Sheets40; world: World }
-export function poolTools(ctx: SceneCtx): PoolTools { const drops = new Drops(ctx), fall = new Fall(ctx); return { drops, crown: new Crown(ctx), fall, sheets: new Sheets40(ctx), world: new World(ctx, drops, fall) }; }
+export function poolTools(ctx: SceneCtx): PoolTools {
+  // the paper of the things is not in the scene yet when it is built: its program is made now all the same, not when the first thing comes up
+  ctx.app.pipe.lean.compileMaterial(ctx.own(paperMaterial(new Float32Array(JOINTS_MAX * 12), paperFx())));
+  const drops = new Drops(ctx), fall = new Fall(ctx); return { drops, crown: new Crown(ctx), fall, sheets: new Sheets40(ctx), world: new World(ctx, drops, fall) };
+}
 
 export interface PoolOptions {
   id: string;
@@ -85,7 +90,7 @@ export class EchoPool {
   private again: Asked | null = null; private goNow = false; private asking = false; private bub = 0; private leaving = false;
   constructor(readonly ctx: SceneCtx, readonly tools: PoolTools, readonly o: PoolOptions) {
     this.g = stage(ctx); const w = o.water, k = o.size;
-    this.stones = new PoolStones(ctx, { at: w.at, r: w.r, lift: w.r > 3 ? 0.072 : 0.036 });
+    this.stones = new PoolStones(ctx, { at: w.at, r: w.r, lift: w.r > 3 ? 0.072 : 0.036, back: w.r > 3 ? 0.40 : 0 });
     this.stones.onPlip = (x, z, n) => { w.ring(x, z, 0.8); audio.sfx('plip', { pitch: n * 2 - (k > 2 ? 9 : 0) }); tools.drops.splash(x, w.at[1], z, 0.10 * w.r, 7); };
     this.hand = ctx.actor(new Hand(o.hand), [w.at[0] + o.handAt[0], w.at[1], w.at[2] + o.handAt[1]]); this.hand.nav = null; this.hand.level = w.at[1]; this.hand.scale = o.handSize; this.hand.fx.uHandFx.value.z = 1; this.hand.pos.y = w.at[1] - 3 * o.handSize;
     this.bank = new Bank(ctx, { ...o.bank, water: w, drops: tools.drops, size: k, tapped: (l) => { void this.tapped(l); } });

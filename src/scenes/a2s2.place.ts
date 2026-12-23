@@ -80,24 +80,24 @@ export async function buildPlace(ctx: SceneCtx, W: Channels): Promise<void> {
     b.lathe([[0, 0], [0.62, 0], [0.74, 0.06], [0.80, 0.22], [1.0, 0.40], [CUP.r * 1.2, CUP.y - 0.04]], { sides: 28, kind: 'stone', color: PIGMENT.stone, crease: 50 }).noise(0.03, 2);
     b.group(() => lip(b, CUP.r, { word: W.ame, color: PIGMENT.stone, wide: 0.24 })).move(0, CUP.y, 0);
   }, { word: W.ame, line: 'bold' }).move(CUP.x, 0, CUP.z);
-  ctx.add(b);
+  ctx.add(b); await ctx.breathe();
 
   const n = new Nature(ctx, { word: W.rain, season: 'summer', ground: land, seed: 5 });
   // ── far: cliffs left and right of the gap, pines on them, the thread of a waterfall
   n.cliff([-14.4, -1.0, -21], { w: 20, h: 11, color: '#5f7a80', seed: 3, yaw: 0.25 });
-  await ctx.breathe(); n.cliff([22.5, -1.0, -22], { w: 22, h: 9, color: '#5f7a80', seed: 8, yaw: -0.3 });
+  await ctx.breathe(); n.cliff([22.5, -1.0, -22], { w: 22, h: 9, color: '#5f7a80', seed: 8, yaw: -0.3 }); await ctx.breathe();
   // the thread of a waterfall behind the pool, and the lower water that runs out of it towards the viewer
   const w = new Water(ctx, { word: W.te, color: '#3a6a9c', deep: '#1f3f74' });
   const f = ctx.geo(4); f.sheet(4, 14, (u, v) => { const t = 1 - v; return [-6.8 + (u - 0.5) * (0.36 + 0.34 * t) + 0.10 * Math.sin(t * 9), 7.4 - 9.3 * t, -18.2 + 0.5 * Math.pow(t, 0.6)]; }, { kind: 'waterfall', color: '#eef3ee', word: W.te, line: 'thin', double: true }); ctx.add(f, { shadow: false });
   w.river([[1.5, WATER - 0.05, 4.4], [1.5, WATER - 0.05, 9], [1.7, WATER - 0.05, 14], [2.2, WATER - 0.05, 24]], (t) => 8.6 + 6 * t, { speed: 0.5, steps: 26 }); w.done(); await ctx.breathe();
-  n.ridge([4, -16, -58], { w: 100, h: 13, seed: 2, trees: 30, color: '#6f94ae' });
+  n.ridge([4, -16, -58], { w: 100, h: 13, seed: 2, trees: 30, color: '#6f94ae' }); await ctx.breathe();
   for (const [x, z, h, s, a] of [[-16.8, -9.2, 9.0, 5, 0.5], [-10.4, -11.4, 3.5, 9, 0], [19.6, -9.4, 8.2, 7, -0.45], [14.4, -11.6, 3.6, 11, 0], [23.8, 1.0, 5.4, 13, 0]] as const) { n.pine([x, z], { h, seed: s, ...(a ? { arm: a } : {}) }); await ctx.breathe(); }
   n.willow([AT.willow[0], AT.willow[1]], { h: 5.2, lean: 0.35, seed: 3, word: W.ame });
   await ctx.breathe();
   // ── near: rocks along the edges
-  for (const [x, z, q, s] of [[-6.9, 2.2, 0.55, 1], [-4.4, 6.6, 0.7, 2], [-5.6, 11.6, 0.9, 3], [7.3, 5.9, 0.9, 4], [8.4, 11.4, 1.1, 5], [10.4, 0.8, 0.6, 6], [-15.8, 0.4, 0.9, 7], [-8.7, 7.6, 0.45, 8], [16.4, 3.6, 1.0, 9]] as const) n.rock([x, z], { r: q, seed: s, form: s % 3 ? 'boulder' : 'crag' });
+  for (const [x, z, q, s] of [[-6.9, 2.2, 0.55, 1], [-4.4, 6.6, 0.7, 2], [-5.6, 11.6, 0.9, 3], [7.3, 5.9, 0.9, 4], [8.4, 11.4, 1.1, 5], [10.4, 0.8, 0.6, 6], [-15.8, 0.4, 0.9, 7], [-8.7, 7.6, 0.45, 8], [16.4, 3.6, 1.0, 9]] as const) { n.rock([x, z], { r: q, seed: s, form: s % 3 ? 'boulder' : 'crag' }); await ctx.breathe(); }
   await ctx.breathe();
   n.meadow([[-20, -6], [-7, -6], [-6.5, 2], [-4.5, 7], [-8, 14], [-20, 14]], 60, { seed: 3, h: 0.36, where: (x, z) => (Math.hypot(x - CUP.x, z - CUP.z) < 2.4 ? 0 : 0.8) });
-  n.meadow([[10, -7], [21, -7], [21, 8], [9, 8]], 40, { seed: 6, h: 0.36 });
+  await ctx.breathe(); n.meadow([[10, -7], [21, -7], [21, 8], [9, 8]], 40, { seed: 6, h: 0.36 });
   await ctx.breathe(); n.done(); await ctx.breathe();
 }

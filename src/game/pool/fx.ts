@@ -2,11 +2,12 @@
  * Water that flies: drops, splashes, and forty sheets of paper that go up like a fountain. Everything moves in the shader; an event only
  * writes the few instances it uses.
  */
-import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector4, type RawShaderMaterial } from 'three';
+import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, Vector4, type RawShaderMaterial } from 'three';
 import { fxMaterial, U, worldMaterial, MAT } from '../../core/materials';
 import { FX_HIDE } from '../../core/look';
 import type { SceneCtx } from '../../core/scene';
 import { CH_ALWAYS, rgb, rng, type Col, type V3 } from '../../kit/geo';
+import { Dirty } from './dirty';
 import { OWN_HEAD, ownEnd } from './night';
 
 const MAX = 220, r = rng(77);
@@ -28,22 +29,22 @@ in vec2 vP; in vec4 vC; in float vDep; layout(location = 0) out vec4 o;
 void main() { if (vC.a < .5) discard; float d = length(vP * vec2(1., .92) + vec2(0., .1 * vP.y)); if (d > 1. || hiddenAt(vDep)) discard; float rim = smoothstep(.62, .92, d), sh = smoothstep(.25, .0, length(vP - vec2(-.3, .35))); vec3 c = mix(vC.rgb, vec3(.10, .16, .30), rim * .85); c = mix(c, vec3(1.), sh); o = vec4(c * smoothstep(1., .9, d), smoothstep(1., .9, d)); }`;
 
 export class Drops {
-  private readonly from: InstancedBufferAttribute; private readonly move: InstancedBufferAttribute; private readonly tint: InstancedBufferAttribute;
+  /** place, birth · speed, size · colour, floor: twelve numbers per drop, one buffer, one upload a frame however many fall. */
+  private readonly data = new Float32Array(MAX * 12); private readonly dirty: Dirty;
   private next = 0;
   constructor(ctx: SceneCtx) {
     const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = MAX;
-    const a = () => { const x = new InstancedBufferAttribute(new Float32Array(MAX * 4), 4); x.setUsage(DynamicDrawUsage); return x; };
-    this.from = a(); this.move = a(); this.tint = a(); (this.from.array as Float32Array).fill(-1e6);
-    g.setAttribute('iFrom', this.from); g.setAttribute('iMove', this.move); g.setAttribute('iTint', this.tint);
-    const p = ctx.app.pipe as unknown as { fxUniforms?: Record<string, { value: unknown }> };
-    const m = fxMaterial(VERT, FRAG, { uTime: U.uTime, uFwd: U.uFwd, uEye: U.uEye, tB: U.tB, uUse: U.uUse, uOut: U.uOut }); void p;
+    for (let i = 0; i < MAX; i++) this.data[i * 12 + 3] = -1e6;
+    const buf = new InstancedInterleavedBuffer(this.data, 12, 1); buf.setUsage(DynamicDrawUsage); this.dirty = new Dirty(buf, 12);
+    ['iFrom', 'iMove', 'iTint'].forEach((n, i) => { g.setAttribute(n, new InterleavedBufferAttribute(buf, 4, i * 4)); });
+    const m = fxMaterial(VERT, FRAG, { uTime: U.uTime, uFwd: U.uFwd, uEye: U.uEye, tB: U.tB, uUse: U.uUse, uOut: U.uOut });
     const mesh = new Mesh(g, ctx.own(m)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false; ctx.fx.add(mesh); ctx.own({ dispose: () => g.dispose() });
   }
   /** One drop: from, speed, size in metres; it is gone when it falls below `floor`. */
   drop(at: V3, v: V3, size: number, floor: number, color: Col = '#cfe6f2', late = 0): void {
-    const i = this.next; this.next = (i + 1) % MAX; const c = rgb(color), a = this.from.array as Float32Array, b = this.move.array as Float32Array, d = this.tint.array as Float32Array, o = i * 4;
-    a[o] = at[0]; a[o + 1] = at[1]; a[o + 2] = at[2]; a[o + 3] = U.uTime.value + late; b[o] = v[0]; b[o + 1] = v[1]; b[o + 2] = v[2]; b[o + 3] = size; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = floor;
-    for (const x of [this.from, this.move, this.tint]) { x.addUpdateRange(o, 4); x.needsUpdate = true; }
+    const i = this.next, d = this.data, o = i * 12, c = rgb(color); this.next = (i + 1) % MAX;
+    d[o] = at[0]; d[o + 1] = at[1]; d[o + 2] = at[2]; d[o + 3] = U.uTime.value + late; d[o + 4] = v[0]; d[o + 5] = v[1]; d[o + 6] = v[2]; d[o + 7] = size; d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = c[2]; d[o + 11] = floor;
+    this.dirty.at(i);
   }
   /** Something breaks through the surface: a ring of drops outwards and up. k = size of the event in metres. */
   splash(x: number, y: number, z: number, k: number, n = 26): void {
