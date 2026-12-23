@@ -103,7 +103,7 @@ export class Play {
     this.plates = new Plates(w, QUARTERS.map(plateAt), p.sea.uniforms.uGap);
     this.text.box.set('中に\nたねが ある。'); this.text.tag.set('水');
     this.panel = YEAR.map((s, i) => { const [r, c, b] = i === 3 ? [0.96, 0.95, 0.90] : SUMI; return w.g.add(s, { position: [0, 0, 0], size: 0.44, opacity: 0, style: 'paint', color: [r, c, b] }); }); this.paper = w.g; YEAR.forEach((_, i) => this.panelSign(i));
-    g.sign({ id: 'lid', text: '春', at: faces.lid.at, size: 0.5, drawn: false, touch: false, notice: 4 }); g.sign({ id: 'writer', text: '今は です。', at: faces.writer.at, size: 0.6, drawn: false, touch: false, notice: 9.5 });
+    g.sign({ id: 'lid', text: '春', at: faces.lid.at, size: 0.5, drawn: false, touch: false, notice: 4 }); g.sign({ id: 'writer', text: '今は です。', at: faces.writer.at, size: 0.6, drawn: false, touch: false, notice: 9.5, where: 'writer0', when: () => !present(this.s.t).length }); // as long as it is empty
     g.sign({ id: 'pole', text: '高', at: faces.pole.at, size: 0.46, style: 'ink', color: '#1b191d', notice: 7 });
     // the old stone at the gate: four lines from top to bottom, right to left. Somebody's handwriting
     ['言葉は', '小さい葉。', '一つ、', 'また一つ。'].forEach((line, i) => { const f = faces.old, S = 0.168, n = [...line].length; g.sign({ id: `old${i}`, text: line, at: [f.at[0] + (1.5 - i) * 0.205, f.at[1] + 0.40 - (n * S) / 2, f.at[2] + 0.008 - (1.5 - i) * 0.010], size: S, yaw: 0.05, vertical: true, style: 'paint', color: '#efe3c4', touch: false, where: 'old', notice: 5 }); });
@@ -155,7 +155,7 @@ export class Play {
     ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.at_ === 'T' && solved(this.s), use: () => this.leave() });
     ctx.onUpdate((dt) => this.update(dt));
     ctx.on('scene:enter', () => this.storey());
-    ctx.own({ dispose: () => { this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
+    ctx.own({ dispose: () => { for (const l of HUM) audio.loop(l, 0); this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
   }
   private readonly board: Mesh;
   private readonly panel: number[];
@@ -195,9 +195,19 @@ export class Play {
     this.s = n; if (same) return false;
     for (const x of present(n.t)) if (!this.ever.includes(x)) this.ever += x;
     this.save();
-    const me = ++this.run, go = () => { if (me !== this.run || this.ctx.gone) return; if (from) this.p.sea.run(from, { ...zones(this.s, this.ever, this.under), ...(solved(this.s) && !solved(was) ? { sky: num(seasonsOf(this.s.t)[this.under]) } : {}) }); this.follow(was, true, from); };
+    const me = ++this.run, go = () => { if (me !== this.run || this.ctx.gone) return; if (from) this.p.sea.run(from, { ...zones(this.s, this.ever, this.under), ...(solved(this.s) && !solved(was) ? { sky: num(seasonsOf(this.s.t)[this.under]) } : {}) }); this.follow(was, true, from); if (m.do === 'hang' || m.do === 'take') this.arrival(was, m.do === 'hang' ? m.on : m.from); };
     if (delay) void this.ctx.wait(delay).then(go); else go();
     return true;
+  }
+  /** What a season sounds like when it comes: from the tree, out over the garden. */
+  private arrival(was: Garden, q: Quarter): void {
+    const w = this.now[q], pan = clamp(foot(q)[0] / 16, -0.7, 0.7); if (w === seasonsOf(was.t)[q]) return;
+    if (!w) { audio.sfx('page', { pan }); audio.sfx('hush', { delay: 0.2, gain: 0.5 }); return; } // back to paper
+    audio.sfx('flood', { gain: 0.55, pan });
+    if (w === '冬') { audio.sfx('snowfall', { pan, delay: 0.1 }); audio.sfx('glass', { pan, delay: 0.5, gain: 0.4, pitch: 5 }); }
+    else if (w === '春') { audio.sfx('grow', { pan, delay: 0.1, gain: 0.7 }); audio.sfx('flutter', { pan, delay: 0.45, gain: 0.45 }); audio.sfx('sparkle', { delay: 0.9, gain: 0.3 }); }
+    else if (w === '夏') { audio.sfx('leaves', { pan, delay: 0.1, gain: 0.8 }); audio.sfx('grow', { pan, delay: 0.25, gain: 0.45, pitch: -4 }); audio.sfx('chime', { delay: 0.95, gain: 0.4 }); } // a wind bell: that is what summer sounds like
+    else { audio.sfx('whoosh', { pan, gain: 0.35 }); audio.sfx('leaves', { pan, delay: 0.2, gain: 0.9, pitch: -3 }); audio.sfx('rin', { delay: 1.0, gain: 0.3 }); }
   }
   /** After a reload, or when the place opens: the world as it was left. */
   open(): void {
@@ -284,6 +294,7 @@ export class Play {
     for (const w of present(s.t)) mix[names[YEAR.indexOf(w)]] = w === here ? 1 : 0.26;
     if (solved(s)) audio.mood('all'); else audio.mix(mix);
     audio.loop('cicadas', here === '夏' ? 0.5 : 0); audio.loop('crickets', here === '秋' ? 0.45 : 0); audio.loop('birds', here === '春' ? 0.4 : 0);
+    audio.loop('snow', here === '冬' ? 0.35 : 0); audio.loop('waterfall', q.N && q.N !== '冬' ? (this.under === 'N' ? 0.22 : 0.10) : 0); // in winter it hangs there as ice
     this.light?.(solved(s) ? 5 : n, seconds);
   }
   /** Set by the scene: light of the hour. */
@@ -590,6 +601,8 @@ export class Play {
   /** For the hints: where she would go next. */
   get treesHere(): string { return TREES[this.place()]; }
 }
+/** What hums in this garden. Nobody else turns it off when she goes. */
+const HUM = ['cicadas', 'crickets', 'birds', 'waterfall', 'snow'] as const;
 /** Slope, over the edge, round the islet, up the other bank to somebody's nose. */
 const ROLL: readonly V3[] = [[FRUIT[0], 0, FRUIT[2]], [5.7, 0, 0.55], [4.9, 0, 0.8], [3.6, 0, 1.35], [0.6, 0, 2.35], [-2.4, 0, 2.75], [-5.4, 0, 1.7], [-7.4, 0, -0.3], [-8.45, 0, -1.65]];
 /** The pond with a metre of shore all round, so that the ice joins the banks. */
