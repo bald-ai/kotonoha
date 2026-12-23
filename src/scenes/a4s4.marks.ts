@@ -39,7 +39,7 @@ const R = 5;
 const RING_VERT = /* glsl */ `precision highp float; in vec2 corner; in float iId; uniform mat4 viewMatrix, projectionMatrix; uniform vec4 uRing[${R}]; uniform vec4 uAt4; out vec2 vP; out float vA; out float vDep; out float vR;
 void main() { vec4 g = uRing[int(iId + .5)]; vR = .10 + 1.75 * (1. - pow(1. - clamp(g.x, 0., 1.), 1.7)); vA = g.y * smoothstep(0., .05, g.x) * pow(1. - clamp(g.x, 0., 1.), 1.5); vP = corner * (vR + .05); vec3 w = uAt4.xyz + vec3(vP.x, .014, vP.y); vec4 v = viewMatrix * vec4(w, 1.); vDep = -v.z; gl_Position = vA < .004 ? vec4(2., 2., 2., 1.) : projectionMatrix * v; }`;
 const RING_FRAG = `precision highp float;` + FX_HIDE + /* glsl */ `in vec2 vP; in float vA; in float vDep; in float vR; uniform sampler2D uNoise; layout(location = 0) out vec4 o;
-void main() { if (hiddenAt(vDep - .10)) discard; float r = length(vP), n = texture(uNoise, vP * .31 + vR).r - .5, d = abs(r - vR + n * .03), w = .0095 + .008 * n, a = (smoothstep(w, w * .25, d) + .16 * exp(-d * d * 900.)) * vA; if (a < .004) discard; o = vec4(vec3(.98, .23, .16) * a, a * .62); }`;
+void main() { if (hiddenAt(vDep - .10)) discard; float r = length(vP), n = texture(uNoise, vP * .31 + vR).r - .5, d = abs(r - vR + n * .03), w = .017 + .012 * n, a = (smoothstep(w, w * .25, d) + .30 * exp(-d * d * 420.)) * vA * 1.35; if (a < .004) discard; o = vec4(vec3(.98, .23, .16) * a, a * .62); }`;
 /** Her heart, seen: small red rings that run out over the snow. */
 export class Heart {
   private readonly ring = { value: new Float32Array(R * 4) }; private readonly at = new Vector4(); private i = 0;
