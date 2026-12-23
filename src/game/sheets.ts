@@ -159,6 +159,8 @@ export class Sheet {
   get follow(): { readonly pos: Vector3 } | null { return this.leader; }
   set follow(f: { readonly pos: Vector3 } | null) { if (f === this.leader) return; this.leader = f; this.owner.lead(this); }
   readonly offset = new Vector3();
+  /** Its middle as it was measured last (Sheets.middle), and for which picture of the camera; -1 = measure again. */
+  readonly mid = new Vector3(); midFor = -1;
   constructor(private readonly owner: Sheets, readonly index: number) {}
   get glyph(): string { return this.text; }
   set glyph(g: string) { if (g === this.text) return; this.text = g; this.slot = g ? this.owner.atlas.slot([...g][0]) : -1; this.owner.atlas.flush(); this.touch(); }
@@ -245,9 +247,9 @@ export class Sheets {
     if (s.follow && s.walk < 0) { s.walk = this.walkers.indexOf(null); if (s.walk >= 0) this.walkers[s.walk] = s; } else if (!s.follow && s.walk >= 0) { this.walkers[s.walk] = null; s.walk = -1; }
     s.touch();
   }
-  private step(s: Sheet): void { const k = s.walk * 4, w = this.walks, p = s.pos; w[k] = p.x; w[k + 1] = p.y; w[k + 2] = p.z; }
+  private step(s: Sheet): void { s.midFor = -1; const k = s.walk * 4, w = this.walks, p = s.pos; w[k] = p.x; w[k + 1] = p.y; w[k + 2] = p.z; }
   write(s: Sheet, slot: number): void {
-    const i = s.index;
+    const i = s.index; s.midFor = -1;
     qa.setFromAxisAngle(Y, s.yaw); qb.setFromAxisAngle(X, -s.lean); qc.setFromAxisAngle(Z, s.roll);
     m4.compose(s.pos, qa.multiply(qb).multiply(qc), sv.setScalar(Math.max(1e-4, s.grow)));
     m4.toArray(this.mesh.instanceMatrix.array, i * 16); this.mesh.instanceMatrix.needsUpdate = true;
@@ -271,12 +273,17 @@ export class Sheets {
     if (!nav.empty) { p1.copy(p); if (nav.snap(p1) && Math.hypot(p1.x - p.x, p1.z - p.z) < 2.5) room = Math.max(0, p.y - p1.y); }
     if (Math.abs(room - s.room) > 0.02) { s.room = room; s.touch(); }
   }
-  /** Middle of the paper, for clicks and labels. */
+  /** Middle of the paper, for clicks and labels. Cheap to ask in every frame: it is only worked out when the paper or the picture has moved. */
   middle(s: Sheet, out: Vector3): Vector3 {
+    const cam = this.ctx.app.cam;
+    if (s.midFor !== cam.version) { s.midFor = cam.version; this.locate(s); }
+    return out.copy(s.mid);
+  }
+  private locate(s: Sheet): void {
     const cam = this.ctx.app.cam, px = cam.pixelsPerMetre(s.pos.x, s.pos.y, s.pos.z), k = Math.max(1, this.minPx / Math.max(1, s.size * px));
     p1.set(0, -(s.cord + s.size * 0.5) * k, 0); qa.setFromAxisAngle(Y, s.yaw + (s.face ? Math.atan2(cam.cam.position.x - s.pos.x, cam.cam.position.z - s.pos.z) : 0)); qb.setFromAxisAngle(X, -s.lean); qc.setFromAxisAngle(Z, s.roll);
     const lift = s.room > 0.001 ? Math.max(0, Math.cos(s.lean) * Math.cos(s.roll) * (s.cord + s.size) * k * s.grow - s.room) : 0;
-    out.copy(p1.applyQuaternion(qa.multiply(qb).multiply(qc))).add(s.pos); out.y += lift; return out;
+    s.mid.copy(p1.applyQuaternion(qa.multiply(qb).multiply(qc))).add(s.pos); s.mid.y += lift;
   }
 }
 
