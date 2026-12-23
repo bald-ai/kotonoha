@@ -79,7 +79,7 @@ export class Evening {
   /** The picture that belongs to where she stands and to what is going on. */
   private frame(): string {
     const p = this.her.pos;
-    if (p.x > 5.0 && p.z < 0.2) return 'spring';
+    if ((p.x > 5.0 && p.z < 0.2) || (p.x > 3.4 && p.z < -1.4)) return 'spring';
     if (this.part === 3 && p.x > 1.9 && p.z > 1.7) return 'plank';
     if (Math.hypot(p.x + 0.4, p.z - 1) < 5.4) return 'ring';
     return 'main';
