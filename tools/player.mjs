@@ -33,7 +33,7 @@ export function steps(b, { film = false, touch = false } = {}) {
   const { st, step } = b, [W, H] = b.size;
   b.shots ??= 0; b.clicks ??= 0; b.shot ??= async () => { /* no pictures */ };
   /** Turn the clock until nothing is going on any more. A leaf that wants to be written on gets its strokes: Space held down. */
-  b.settle = async (limit = 45) => {
+  b.settle = async (limit = 120) => { // the longest set piece (the name, III-4) takes a good minute
     let calm = 0, t = 0, s0, brush = false;
     for (; t < limit; t += 0.25) {
       await step(0.25); s0 = await st(); if (film && t % 1 === 0.5) await b.shot('film');

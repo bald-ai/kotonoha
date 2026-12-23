@@ -86,7 +86,8 @@ export async function player({ size = [1280, 720], touch = false, verbose = null
       drag: async (leaf, to) => { const p = await to(); if (!(await ask('drop', leaf, p.x, p.y))) throw new Stuck(`${leaf} could not be dropped there`); },
       call: (name, a) => ask('call', name, a),
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); },
-      close: async () => { b.read.push(...(await ask('log'))); await ask.stop(); },
+      close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
+      buttons: () => ask('buttons'),
     };
     steps(b); void verbose;
     if (!scene) await b.enter();
@@ -98,6 +99,7 @@ async function main() {
   const make = await player({ size: String(o.size ?? '1280x720').split('x').map(Number), touch: !!o.touch }), all = [];
   const session = async (...a) => { const b = await make(...a); all.push(b); return b; };
   const code = await command(o, { name: 'dry', session, sets: async () => (await import('../test/_load.mjs')).load('src/game/sets.ts') });
+  for (const b of all) await b.close().catch(() => {});
   if (o.read) for (const b of all) for (const l of b.read) console.log(l);
   console.log(`(${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   return code;
