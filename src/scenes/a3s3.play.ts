@@ -76,7 +76,7 @@ export class Play {
     // her own heart
     I({ id: 'me', at: { pos: this.meAt }, lift: 0, r: 0.5, remote: true, priority: 0.4, when: () => this.free && this.own && so.held?.s !== 'ドキ', use: () => this.ownBeat() });
     // what is written on the plan and on the machine
-    for (const [c, x, y, size] of PLAN_MARKS) { const s = g.sign({ id: `plan.${c}`, text: c, at: onPlan(x, y, 0.09), size, yaw: P.planYaw, style: 'paint', color: c === '心' ? '#a58a5a' : '#8a5a1e' }); if (c === '心') s.opacity(0.34); this.marks.push(s); }
+    for (const [c, x, y, size] of PLAN_MARKS) { const s = g.sign({ id: `plan.${c}`, text: c, at: onPlan(x, y, 0.09), size, yaw: P.planYaw, style: 'paint', color: c === '心' ? '#a58a5a' : '#4a1a0c' }); if (c === '心') s.opacity(0.34); this.marks.push(s); }
     for (const c of ['手', '目', '口', '心'] as const) { const q = m.at[c]; g.sign({ id: `board.${c}`, text: c, at: [q.x, q.y + (c === '心' ? 0 : 0.44 * P.robotS), q.z], size: 0.45, drawn: false, touch: false }); }
     // floors: the shed opens when the heap has gone; the platform is a floor below or above
     const R = (x: number, z: number): V2 => [P.robot[0] + x * P.robotS, P.robot[2] + z * P.robotS]; nav.block({ x: P.robot[0], z: P.robot[2], r: 1.55 * P.robotS }); nav.block([R(-1.15, 0), R(1.35, 0), R(1.35, 2.75), R(-1.05, 2.75)]); nav.block([R(1.8, -0.4), R(4.9, 1.6), R(4.7, 2.5), R(4.0, 2.6), R(1.6, 1.0)]);

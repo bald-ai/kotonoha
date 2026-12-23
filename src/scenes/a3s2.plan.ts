@@ -76,7 +76,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   fir: { follow: 0, look: [9.6, UP + 4.7, -1.6], yaw: -6, pitch: 6, fov: 22, frame: [21, 11.8], tall: { frame: [13, 19] } },
   relief: { follow: 0, look: [16.2, UP + 1.5, 2.9], yaw: -8, pitch: 7, fov: 20, frame: [6.4, 3.6], tall: { frame: [4.6, 6.8] } },
   slide: { follow: 0, look: [15.9, UP + 2.0, 0.1], yaw: -4, pitch: 8, fov: 20, frame: [8.6, 4.84], tall: { frame: [5.6, 8.2] } },
-  yard: { follow: 0, look: [13.6, UP + 2.35, -1.4], yaw: -10, pitch: 7, fov: 20, frame: [12.6, 7.1], tall: { frame: [8, 11.8] } },
+  yard: { follow: 0, look: [13.9, UP + 1.75, -1.4], yaw: -10, pitch: 7, fov: 20, frame: [14.2, 8.0], tall: { frame: [8, 11.8], look: [13.6, UP + 2.35, -1.4] } },
 };
 export const spawns = { station: { at: [-18.9, 0, 4.0] as V3, yaw: 120 }, gate: { at: [15.4, UP, 1.0] as V3, yaw: 180 } };
 

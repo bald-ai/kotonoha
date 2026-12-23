@@ -46,7 +46,7 @@ export const AT = {
   /** He always falls the same way. Somebody has put a pillow there. */ pillow: [-6.72, G, 0.62] as V3, /** what the hens eat */ sack: [3.70, G, -3.0] as V3,
   house: [7.75, G, -5.7] as V3, nest1: [5.35, G, -2.55] as V3, nest2: [7.75, G, -2.2] as V3,
   stoneNiwa: [-8.55, G, 3.35] as V3, stoneWa: [2.75, G, -5.25] as V3, stoneTori: [10.05, G, -3.3] as V3,
-  rocks: [[-1.9, -2.6, 0.95], [-0.75, -3.35, 0.62], [2.9, 0.75, 0.80], [3.75, 1.25, 0.45], [-2.2, 3.35, 0.42]] as readonly (readonly [number, number, number])[],
+  rocks: [[-1.9, -2.6, 0.95], [-0.75, -3.35, 0.62], [2.9, 0.75, 0.80], [3.75, 1.25, 0.45], [0.35, 3.45, 0.42]] as readonly (readonly [number, number, number])[],
   yukimi: [8.35, G, 3.0] as V3,
   /** Where things come up out of the gravel. */
   croc: [0.75, 1.95] as V2, croc2: [2.3, -2.1] as V2, haniwa: [1.6, -1.15] as V2, door: [-0.4, -0.7] as V2, shell: [4.4, 2.9] as V2,

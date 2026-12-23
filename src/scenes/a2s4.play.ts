@@ -83,7 +83,10 @@ export class Play {
     for (const a of [this.crocs, this.clay, this.bird, this.hens[0], this.hens[1]]) a.nav = null; for (const h of this.hens) h.visible = false;
     this.small = new Small(ctx, { niwa: ch('にわ'), hen: ch('にわとり') }, { door: [AT.door[0], G + 0.02, AT.door[1]], shell: [AT.shell[0], G + 0.05, AT.shell[1]], nest1: AT.nest1, nest2: AT.nest2, ground: G }); await ctx.breathe(); this.wear = await new Wardrobe(ctx, ch('はきもの'), this.guests, AT.rack).sew();
     this.e.root.add(this.small.tash); ctx.own(this.small.tash.geometry); this.small.tash.position.set(0, 0.435, 0.285); this.small.tash.visible = true;
-    afloat(ctx, { path: [[33, 0.15, -15], [26, 0.15, -9.5], [19, 0.15, -8.2], [13.4, 0.15, -5.6], [14.6, 0.15, 0.6], [23, 0.15, 3.6]], word: ch('いる'), count: 17, seconds: 230, width: 2.6, size: 0.22 }); afloat(ctx, { path: [[-26, 0.15, -19], [-6, 0.15, -14.5], [8, 0.15, -15.5], [28, 0.15, -21]], word: ch('いる'), count: 20, seconds: 320, width: 3.2, size: 0.20, seed: 5 });
+    // people on their way to the fireworks. Not lanterns alone on the water: that would be a farewell to the dead
+    afloat(ctx, { boats: true, path: [[40, 0.15, -18], [27, 0.15, -13], [16, 0.15, -12.4], [2, 0.15, -14.5], [-15, 0.15, -18]], word: ch('いる'), count: 5, seconds: 460, width: 1.8, size: 0.40 });
+    afloat(ctx, { boats: true, path: [[-28, 0.15, -23], [-8, 0.15, -21], [10, 0.15, -22], [34, 0.15, -27]], word: ch('いる'), count: 5, seconds: 560, width: 2.2, size: 0.38, seed: 5 });
+    afloat(ctx, { boats: true, path: [[40, 0.15, 7.5], [30, 0.15, 5.6], [22.6, 0.15, 3.4]], word: ch('いる'), count: 2, seconds: 280, width: 0.8, size: 0.44, seed: 3 });
     fireflies(ctx, { at: [0, 1.6, -2], size: [20, 2.2, 9], count: 34, word: ch('いる') });
 
     // floors
@@ -111,7 +114,7 @@ export class Play {
     // the same three signs a second time, each on something that shows what it means
     for (const [i, q] of this.garden.gateFaces.entries()) { const at: V3 = [q[0], q[1] + G, q[2] + 9]; this.gateNames.push(this.signs.add('庭', { position: at, size: 0.40, style: 'ink', wet: 0.3, hand: i })); g.sign({ id: `gate.niwa${i}`, text: '庭', at, size: 0.40, drawn: false, where: 'lanterns at the gate', when: () => !this.inside }); }
     { const c = Math.cos(PILLOW.lean), k = Math.sin(PILLOW.lean), [x, y, z] = AT.pillow, f = PILLOW.face; g.sign({ id: 'pillow', text: '羽', at: [x + 0.18 * c * f, y + 0.50 + k * f - c * 0.13, z + c * f + k * 0.13], size: 0.56, style: 'ink', yaw: 0.18, lean: PILLOW.lean, where: 'pillow behind Gama', when: on }); g.sign({ id: 'sack', text: '鳥', at: [AT.sack[0], G + 0.33, AT.sack[2] + 0.325], size: 0.42, style: 'ink', where: 'sack beside the henhouse', when: on }); }
-    const b = this.garden.board; g.sign({ id: 'house', text: 'にわとりの いえ', at: [b[0], b[1], b[2] + 0.03], size: 0.36, style: 'ink', where: 'board on the henhouse', when: on });
+    const b = this.garden.board; g.sign({ id: 'house', text: 'にわとりの いえ', at: [b[0] - 0.12, b[1], b[2] + 0.03], size: 0.33, advance: 0.94, style: 'ink', where: 'board on the henhouse', when: on });
   }
 
   // ═══════════════════════════════════════════════════════════════ what can be touched

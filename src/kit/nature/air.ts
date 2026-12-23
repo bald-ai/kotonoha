@@ -55,8 +55,27 @@ void main() { float s = iA.w, t = uTime * (.25 + .2 * s); vec3 c = iA.xyz + vec3
   ctx.own(m); return ctx.mesh(put(new Mesh(g, m)), 'fx');
 }
 
-export interface AfloatOpts { /** the way they go, first to last; y = surface of the water (or of the air) */ path: readonly V3[]; count?: number; /** time from end to end */ seconds?: number; /** how far they stray to the sides, metres */ width?: number; /** half height of a lantern in metres */ size?: number; color?: Col; word?: number; /** rise in the air like sky lanterns: metres over the whole way */ rise?: number; seed?: number }
+export interface AfloatOpts { /** the way they go, first to last; y = surface of the water (or of the air) */ path: readonly V3[]; count?: number; /** time from end to end */ seconds?: number; /** how far they stray to the sides, metres */ width?: number; /** half height of a lantern in metres */ size?: number; color?: Col; word?: number; /** rise in the air like sky lanterns: metres over the whole way */ rise?: number; seed?: number;
+  /** Small boats instead, each with somebody in it and a lamp at the bow. Lanterns alone on black water are the farewell to the dead (灯籠流し): on water use boats. `size` is then a sixth of a boat. */ boats?: boolean }
 const KNOTS = 16;
+/** A flat boat from the side, bow to the right: hull, somebody in a straw hat, a lamp on a pole, its road on the water. Water line at y = -1. */
+const BOAT = /* glsl */ `
+#define IN(d) smoothstep(e, -e, d)
+vec4 boat(vec2 p) {
+  float e = max(fwidth(p.y), .02) * .8, s = p.x / 3.3, q = abs(s), top = -.60 + .46 * s * s + .24 * s * s * s, keel = -1.05 + .60 * q * q * q * q, d = max(max(p.y - top, keel - p.y), max(q - 1., -1.02 - p.y));
+  vec2 l = p - vec2(2.72, 1.02), h = p - vec2(-.80, .0); float warm = exp(-length(l) * .42) * uNight.x;
+  vec3 c = vec3(0.); float a = 0., k;
+  k = IN(length(h * vec2(1.05, .72)) - .50) * IN(-.7 - p.y); c = mix(c, mix(vec3(.15, .17, .32), vec3(.80, .42, .26), warm), k); a = max(a, k);           // whoever it is
+  k = IN(length(p - vec2(-.72, .66)) - .27); c = mix(c, mix(vec3(.42, .40, .46), vec3(1., .80, .58), warm), k); a = max(a, k);
+  k = IN(max(abs(p.x + .74) - (1.20 - p.y) * 1.30, max(.78 - p.y, p.y - 1.16))); c = mix(c, mix(vec3(.30, .28, .34), vec3(.95, .74, .42), warm), k); a = max(a, k);
+  k = IN(abs(p.x - 2.40 - .10 * p.y) - .06) * IN(max(-.5 - p.y, p.y - 1.62)); c = mix(c, vec3(.10, .08, .12), k); a = max(a, k);                          // pole
+  k = IN(d); c = mix(c, mix(vec3(.17, .13, .20), vec3(.55, .32, .20), warm * smoothstep(-1., -.3, p.y)) * mix(.45, 1., smoothstep(.02, .14, -d)), k); a = max(a, k);
+  k = IN(max(abs(l.x) - .36 + .10 * l.y * l.y, abs(l.y) - .46)); vec3 paper = mix(vec3(1., .92, .72), uGlow.rgb, .30 + .30 * smoothstep(-.5, .5, l.y)); paper *= 1. - .55 * smoothstep(.36, .44, abs(l.y)); c = mix(c, paper, k); a = max(a, k);
+  float r = length(l) / 2.2, halo = max(0., 1. - r); halo = halo * halo * halo * .62 * uNight.x;
+  float road = smoothstep(.62, .0, abs(l.x + .16 * sin(p.y * 7.))) * smoothstep(-4.4, -1.1, p.y) * step(p.y, -1.02) * (.38 + .36 * sin(p.y * 11.)) * uNight.x;
+  float under = smoothstep(-2.0, -1.05, p.y) * step(p.y, -1.02) * smoothstep(1., .82, abs(s + .03 * sin(p.y * 13.))) * .42; c = mix(c, vec3(.03, .04, .11), under * (1. - a)); a = max(a, under);
+  return vec4(c * a + uGlow.rgb * (halo * (1. - .6 * a) + max(road, 0.)), a);
+}`;
 /** Paper lanterns carried along a path, bobbing, with their light and its reflection. For rivers at night, or for the sky. */
 export function afloat(ctx: SceneCtx, o: AfloatOpts): Mesh {
   const C = curve(o.path, KNOTS - 1), pts = new Float32Array(KNOTS * 4), c = rgb(o.color ?? '#ffb866');
@@ -66,12 +85,14 @@ export function afloat(ctx: SceneCtx, o: AfloatOpts): Mesh {
 precision highp float; precision highp int; in vec3 position; in vec4 iA; uniform mat4 viewMatrix, projectionMatrix; uniform float uTime; uniform vec4 uNight, uWho, uGo, uPath[${KNOTS}]; ${REVEAL_GLSL} out vec2 vP; out float vA, vDep, vS;
 void main() { float t = fract(iA.x + uTime / uGo.x), f = t * ${KNOTS - 1}.; int i = int(min(floor(f), ${KNOTS - 2}.)); vec3 a = uPath[i].xyz, b = uPath[i + 1].xyz, c = mix(a, b, f - float(i)), e = normalize(b - a);
   c += vec3(-e.z, 0., e.x) * (iA.y + .25 * sin(uTime * .3 + iA.z * 30.)); c.y += uGo.y * (.9 + .10 * sin(uTime * 1.3 + iA.z * 40.)) + uGo.z * t * (.6 + .8 * iA.z);
-  vA = smoothstep(0., .05, t) * smoothstep(1., .94, t) * reveal(int(uWho.x + .5), c) * (.90 + .10 * sin(uTime * 6. + iA.z * 50.)); vS = uGo.y * iA.w; vec4 v = viewMatrix * vec4(c, 1.); vDep = -v.z - .35; vP = position.xy * 5.; v.xy += position.xy * 5. * vS; gl_Position = projectionMatrix * v; }`,
+  vA = smoothstep(0., .05, t) * smoothstep(1., .94, t) * reveal(int(uWho.x + .5), c) * (.90 + .10 * sin(uTime * 6. + iA.z * 50.)); vS = uGo.y * iA.w; vec4 v = viewMatrix * vec4(c, 1.); vDep = -v.z - .35; vP = position.xy * 5.; v.xy += position.xy * 5. * vS;
+  if (uGo.w > .5) { float q = .035 * sin(uTime * .8 + iA.z * 30.); vP += q * vec2(-vP.y, vP.x); vP.x *= sign((viewMatrix * vec4(e, 0.)).x + 1e-4); } gl_Position = projectionMatrix * v; }`,
   `precision highp float;${FX_HIDE}` + /* glsl */ `in vec2 vP; in float vA, vDep, vS; uniform vec4 uGlow, uNight, uGo; layout(location = 0) out vec4 o;
-void main() { if (hiddenAt(vDep)) discard; vec2 p = vP; float body = step(abs(p.x), .72 - .06 * p.y) * step(abs(p.y), 1.), rib = smoothstep(.10, .04, abs(abs(p.x) - .66 + .06 * p.y)) + smoothstep(.10, .04, abs(abs(p.y) - .94)) + smoothstep(.06, .02, abs(p.y - .05)) * .5;
+${BOAT}
+void main() { if (hiddenAt(vDep)) discard; vec2 p = vP; if (uGo.w > .5) { o = boat(p) * vA; if (o.a + o.r < .006) discard; return; } float body = step(abs(p.x), .72 - .06 * p.y) * step(abs(p.y), 1.), rib = smoothstep(.10, .04, abs(abs(p.x) - .66 + .06 * p.y)) + smoothstep(.10, .04, abs(abs(p.y) - .94)) + smoothstep(.06, .02, abs(p.y - .05)) * .5;
   vec3 paper = mix(vec3(1.0, .90, .68), uGlow.rgb, .35 + .4 * smoothstep(-1., 1.2, p.y)) * mix(.95, 1.15, uNight.x); paper = mix(paper, vec3(.22, .12, .08), clamp(rib, 0., 1.) * .8);
   float r = length(p * vec2(1., .9)) / 5., halo = max(0., 1. - r); halo = halo * halo * halo * .55 * uNight.x; float refl = (1. - step(.01, uGo.z)) * smoothstep(.55, .0, abs(p.x + .12 * sin(p.y * 7.))) * smoothstep(-4.6, -1.1, p.y) * step(p.y, -1.02) * (.35 + .35 * sin(p.y * 11.)) * uNight.x;
   float a = body * vA; o = vec4((paper * body + uGlow.rgb * (halo + max(refl, 0.)) * (1. - body)) * vA, a); if (a < .01 && halo + refl < .004) discard; }`,
-  { uTime: U.uTime, uNight: U.uNight, uRev: U.uRev, uRevX: U.uRevX, uGlow: { value: new Float32Array([...c, 1]) }, uWho: { value: new Float32Array([o.word ?? CH_ALWAYS, 0, 0, 0]) }, uGo: { value: new Float32Array([o.seconds ?? 90, o.size ?? 0.16, o.rise ?? 0, 0]) }, uPath: { value: pts }, ...ctx.app.pipe.fxUniforms });
+  { uTime: U.uTime, uNight: U.uNight, uRev: U.uRev, uRevX: U.uRevX, uGlow: { value: new Float32Array([...c, 1]) }, uWho: { value: new Float32Array([o.word ?? CH_ALWAYS, 0, 0, 0]) }, uGo: { value: new Float32Array([o.seconds ?? 90, o.size ?? 0.16, o.rise ?? 0, o.boats ? 1 : 0]) }, uPath: { value: pts }, ...ctx.app.pipe.fxUniforms });
   ctx.own(m); return ctx.mesh(put(new Mesh(g, m)), 'fx');
 }

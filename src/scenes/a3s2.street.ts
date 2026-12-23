@@ -241,8 +241,8 @@ export function lanterns(ctx: SceneCtx, L: Lights, low: number, high: number): v
     const X = x + side * 0.24, Y = top - 0.44, w = L.paper; w.paint({ kind: 'paper', word: 63, line: 'normal' }); L.mark(w.lathe([[0.05, 0], [0.105, 0.03], [0.128, 0.12], [0.128, 0.19], [0.105, 0.28], [0.05, 0.31]], { sides: 12, color: '#ffe0b0', kind: 'paper' }).move(X, Y, z), group, t);
     for (const e of [0, 0.3]) g.cyl(0.056, 0.056, 0.024, { sides: 10, color: INK.slate, kind: 'metal', line: 'thin' }).move(X, Y - 0.012 + e, z); snowCap(g, 0.085, 0.06).paint({ word: C.box }).move(X, Y + 0.315, z); L.glow([X, Y + 0.15, z + 0.05], 0.72, '#ffa648', group, t);
   };
-  // never in front of a sign in the snow, a parcel, the cup or the man beside it
-  one(-19.75, 0, 7.3, low, 0.1, true, 1); one(-5.35, 0, 7.3, low, 0.8, true, -1); ([[0, -1], [2, 1], [6, 1], [8, 1], [10, -1]] as const).forEach(([k, side], i) => one(P.stairs.x1 + 0.35 + k * 2.05, UP + 0.02, 6.42, high, 0.05 + i * 0.2, false, side));
+  // never in front of a sign in the snow, a parcel, the cup or the man beside it, nor of her when she stands at the little hut
+  one(-19.75, 0, 7.3, low, 0.1, true, 1); one(-5.35, 0, 7.3, low, 0.8, true, -1); ([[0, -1], [2, 1], [6, 1], [10, -1]] as const).forEach(([k, side], i) => one(P.stairs.x1 + 0.35 + k * 2.05, UP + 0.02, 6.42, high, 0.05 + i * 0.25, false, side));
   ctx.add(g);
 }
 

@@ -100,12 +100,13 @@ ${finale ? /* glsl */ `
     C = mix(C, sm, dens * .90); tone = max(tone, dens * .12);
   }` : /* glsl */ `
   // ---- the rain has gone: torn clouds, dark in the middle, silver where the moon is behind them
-  { vec2 q = p * vec2(.62, 1.55) + vec2(uTime * .0021, .07), k = texture(uNoise, q * .8 + 2.7).rg - .5; float a = texture(uNoise, q * .55 + k * .16 + .21).r, b = texture(uNoise, q * 1.7 + k * .30).g, body = a * .66 + b * .34 + (pp.a - .5) * .10;
-    float high = smoothstep(.10, .45, Y) * mix(1., smoothstep(1.0, 2.6, d), .75), dens = smoothstep(.60 - .16 * veil, .72 - .10 * veil, body) * high, rim = smoothstep(.0, .35, dens) * (1. - smoothstep(.35, .95, dens));
-    vec3 cl = mix(vec3(.105, .165, .335), vec3(.30, .40, .60), smoothstep(.50, .74, b)); C = mix(C, cl, dens * .78); C += vec3(.62, .70, .80) * rim * (.10 + .75 * uAct.z * exp(-max(d - 1., 0.) * .42)); tone = mix(tone, .055 + .05 * smoothstep(.55, .8, a), dens * .75); }
-  // three thin bars, left as paper
-  { vec2 q = p; q.x -= uTime * .0011; q.y += n * .010; float b = length(vec2(q.x - clamp(q.x, .62, 1.02), q.y - (H + .205))) - .0085; b = min(b, length(vec2(q.x - clamp(q.x, .80, 1.30), q.y - (H + .182))) - .0085); b = min(b, length(vec2(q.x - clamp(q.x, 1.44, 1.84), q.y - (H + .232))) - .0095); b = min(b, length(vec2(q.x - clamp(q.x, -.06, .20), q.y - (H + .150))) - .008);
-    float inb = smoothstep(.0014, -.0014, b); C = mix(C, mix(vec3(.46, .58, .76), vec3(.72, .81, .91), smoothstep(-.012, .0, b)) * (1. + .22 * uAct.z * exp(-abs(p.x - uMoon.x) * 2.)), inb * .60); C = mix(C, vec3(.84, .90, .97), smoothstep(.0026, .0006, abs(b)) * .34); tone = mix(tone, 0., inb) + smoothstep(.0026, .0008, abs(b)) * .38; }`}
+  { vec2 q = p * vec2(.40, 1.90) + vec2(uTime * .0017, .07), k = texture(uNoise, q * .8 + 2.7).rg - .5; float a = texture(uNoise, q * .50 + k * .12 + .21).r, b = texture(uNoise, q * 1.45 + k * .22).g, body = a * .66 + b * .34 + (pp.a - .5) * .10;
+    float high = smoothstep(.10, .45, Y) * mix(1., smoothstep(1.0, 2.6, d), .75), dens = smoothstep(.57 - .16 * veil, .76 - .10 * veil, body) * high * (1. - disc * clamp(1.5 - veil * 1.5, 0., 1.)), rim = smoothstep(.0, .35, dens) * (1. - smoothstep(.35, .95, dens));
+    vec3 cl = mix(vec3(.105, .165, .335), vec3(.30, .40, .60), smoothstep(.50, .74, b)); C = mix(C, cl, dens * .78); C += vec3(.62, .70, .80) * rim * (.10 + .52 * uAct.z * exp(-max(d - 1., 0.) * .42)); tone = mix(tone, .055 + .05 * smoothstep(.55, .8, a), dens * .75); }
+  // four bands of haze as printers pull them: hard along the top, wiped out downwards. Before the night they are bare paper with one line on them
+  { vec4 B[4] = vec4[4](vec4(.62, 1.02, .205, .0115), vec4(.80, 1.30, .182, .0100), vec4(1.44, 1.84, .232, .0120), vec4(-.06, .20, .150, .0105));
+    for (int i = 0; i < 4; i++) { vec4 r = B[i]; vec2 q = vec2(p.x - uTime * .0011, p.y + n * .010 - H - r.z); q.x -= clamp(q.x, r.x, r.y); float sd = length(q) - r.w, in_ = smoothstep(.0014, -.0014, sd), up = smoothstep(-r.w, r.w * .8, q.y);
+      C = mix(C, mix(vec3(.40, .52, .72), vec3(.76, .84, .93), up) * (1. + .22 * uAct.z * exp(-abs(p.x - uMoon.x) * 2.)), in_ * mix(.04, .74, up * up)); tone = mix(tone, 0., in_) + smoothstep(.0026, .0008, abs(sd)) * smoothstep(-.4, .6, q.y / r.w) * .38; } }`}
   // ---- mist on the water
   float mist = smoothstep(.17, -.06, Y + n * .16 + m * .10); C = mix(C, ${finale ? 'vec3(.20, .29, .47) + wide * .10' : 'vec3(.55, .67, .80)'}, mist * .80); tone *= 1. - mist * .9;
   float f = uAct.x, flood = f <= 0. ? -900. : f >= 1. ? 900. : (f * 1.75 - .28 - Y - m * .35 - abs(p.x - .65) * .22) * 460.;
