@@ -77,6 +77,7 @@ export const hillMaterial = () => lampMaterial({
   frag: /* glsl */ `
   { float open = smoothstep(.10, -.08, seam), g = max(uInner.y, uInner.z) * (1. - .88 * uBeam.y), breath = .94 + .06 * sin(uTime * .9 + vHi.x * 3.); vec3 kl = max(mix(uKey, uAmb, max(shadeOf, 0.)), vec3(.06));
     C = mix(bare * mix(vec3(1.), vec3(1.55, 1.40, 1.15), uBeam.y), vec3(.98, .99, 1.), white); tone = mix(max(tone, .50 + .20 * nz.r), tone * .55, white); line *= 1. - rimW;
+    { vec2 q = vec2(vHi.x * 1.75, (vHi.y - .30) * 1.6); float lant = min(1., exp(-dot(q, q)) * (.75 + .5 * nz.g)) * g * (1. - uBeam.y); C = mix(C, mix(vec3(1., .56, .34), vec3(1., .20, .08), uInner.z) * (.30 + 1.15 * dot(C, vec3(.3, .5, .2))) * breath / kl, lant * .64 * (1. - rimW)); tone *= 1. - .5 * lant; }      // a paper lantern, like the big one
     C += bare * inside(seam, uInner.z) * exp(-max(seam, 0.) * 1.7) * g * (1. - uBeam.y) * 2.2 / kl * .5;
     C = mix(C, inside(seam, uInner.z) * mix(2.3, 1., uBeam.y) * breath / kl, open * g); tone *= 1. - .92 * open * g; lampK *= 1. - open * g; }`,
 });
