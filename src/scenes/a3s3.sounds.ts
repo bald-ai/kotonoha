@@ -16,6 +16,8 @@ import type { Machine } from './a3s3.machine';
 import { layout, TINT, type Letters, type Sound } from './a3s3.shapes';
 
 export type S = Four | 'ドキ';
+/** Height of a letter that she carries. */
+export const HELD = 0.44;
 export type Where = Socket | '心';
 type State = 'off' | 'snow' | 'air' | 'hand' | 'plug';
 const v = new Vector3(), w3 = new Vector3(), q = new Quaternion(), qz = new Quaternion(), Z = new Vector3(0, 0, 1), L3: [number, number, number] = [0, 0, 1];
@@ -47,7 +49,7 @@ export class Sounds {
   make(s: S, two: boolean, at: V3 | Vector3, size = 0.3): Word { const w = this.words.find((x) => x.state === 'off') ?? this.words[0]; w.s = s; w.two = two; w.state = 'air'; w.slot = null; if (at instanceof Vector3) w.pos.copy(at); else w.pos.set(at[0], at[1], at[2]); w.size = size; w.roll = w.lean = w.plug = w.shake = w.squash = w.t = 0; w.hook = 1; w.glow = 1; w.yaw = 0; return w; }
   free(w: Word | null): void { if (!w) return; w.state = 'off'; if (this.held === w) this.held = null; }
   /** Where a held word is: over her head, on both hands, so that it can always be read. */
-  place(out: Vector3): Vector3 { const h = this.ctx.player; return out.set(h.pos.x, h.pos.y + h.air + 1.36, h.pos.z + 0.06); }
+  place(out: Vector3): Vector3 { const h = this.ctx.player; return out.set(h.pos.x, h.pos.y + h.air + 1.50, h.pos.z + 0.06); }
   /** Flies in an arc. `to` may move. */
   async go(w: Word, to: () => Vector3, o: { seconds?: number; up?: number; size?: number; spin?: number } = {}): Promise<void> {
     w.state = 'air'; const a = w.pos.clone(), s0 = w.size, s1 = o.size ?? s0, r0 = w.roll, p0 = w.plug, up = o.up ?? 0.9; w.shake = 0;
@@ -56,7 +58,7 @@ export class Sounds {
   }
   /** Into her arms. What she holds already decides what happens: the same single sound = they catch each other; anything else gets knocked out. */
   async catch(w: Word): Promise<'held' | 'joined' | 'swapped'> {
-    const h = this.held; await this.go(w, () => this.place(v), { seconds: 0.55, size: 0.32, up: 0.8 });
+    const h = this.held; await this.go(w, () => this.place(v), { seconds: 0.55, size: HELD, up: 0.8 });
     if (h && this.held === h && h.s === w.s && !h.two && !w.two) { await this.join(h, w); return 'joined'; }
     if (h && this.held === h) { audio.sfx('boing'); audio.sfx('tok', { pitch: -4 }); this.held = null; void this.drop(h); }
     this.take(w); audio.sfx('tok', { gain: 0.6 }); return h ? 'swapped' : 'held';
@@ -65,7 +67,7 @@ export class Sounds {
   let(): Word | null { const h = this.held; this.held = null; if (h) h.state = 'air'; const p = this.ctx.player as Courier; p.span = 0.085; if (p.base === 'aloft') p.settle('stand'); return h; }
   /** The two hooks reach for each other. */
   private async join(a: Word, b: Word): Promise<void> {
-    a.state = b.state = 'air'; this.held = null; const c = this.ctx, m = this.place(new Vector3()), d = 0.42;
+    a.state = b.state = 'air'; this.held = null; const c = this.ctx, m = this.place(new Vector3()), d = 0.60;
     void c.tween(0.22, (k) => { const u = d * k; a.pos.set(m.x - u * 1.3, m.y + 0.10, m.z + 0.1); b.pos.set(m.x + u * 1.3, m.y + 0.10, m.z + 0.1); }); await c.wait(0.34); a.shake = b.shake = 1; audio.sfx('buzz', { gain: 0.25, pitch: 7 }); await c.wait(0.28); a.shake = b.shake = 0;
     await c.tween(0.13, (k) => { const u = d * 1.3 * (1 - k * k) + 0.02; a.pos.x = m.x - u; b.pos.x = m.x + u; a.hook = b.hook = 1 - k; }, ease.linear);
     audio.sfx('tok', { gain: 1 }); audio.sfx('fuse', { gain: 0.6 }); fx.sparkle([m.x, m.y + 0.10, m.z + 0.3], { size: 0.8, quiet: true }); c.cam.shake(0.03, 0.15); this.free(b); a.two = true; a.pos.set(m.x, m.y + 0.10, m.z + 0.1); a.squash = 1; await c.wait(0.25); await c.tween(0.3, (k) => { const p = this.place(v); a.pos.lerp(p, k); }); this.take(a);
@@ -75,7 +77,7 @@ export class Sounds {
     const c = this.ctx, a = w.pos.clone(), x = a.x + dir * 1.1; w.state = 'air'; await c.tween(0.5, (k) => { w.pos.set(a.x + (x - a.x) * k, a.y * (1 - k) + 0.12 * k + Math.sin(k * Math.PI) * 0.7, a.z + 0.5 * k); w.roll = dir * -2.4 * k; }, ease.linear); audio.sfx('letters', { gain: 0.35 }); fx.puff([w.pos.x, 0.1, w.pos.z], { size: 0.6, quiet: true }); await c.tween(0.35, (k) => { w.size *= 1 - 0.12 * k; w.pos.y = 0.12 - 0.3 * k; }); this.free(w);
   }
   /** A word lies down in the snow, thunk, and stands there crooked. */
-  async land(w: Word, x: number, z: number, roll: number): Promise<void> { await this.go(w, () => v.set(x, 0.24, z), { seconds: 0.6, up: 1.1, size: 0.44, spin: 2.2 }); w.state = 'snow'; w.roll = roll; w.squash = 1; audio.sfx('letters', { gain: 0.6 }); audio.sfx('thud', { gain: 0.3, pitch: 5 }); fx.puff([x, 0.08, z + 0.1], { size: 0.7, quiet: true }); }
+  async land(w: Word, x: number, z: number, roll: number): Promise<void> { await this.go(w, () => v.set(x, 0.33, z), { seconds: 0.6, up: 1.1, size: 0.60, spin: 2.2 }); w.state = 'snow'; w.roll = roll; w.squash = 1; audio.sfx('letters', { gain: 0.6 }); audio.sfx('thud', { gain: 0.3, pitch: 5 }); fx.puff([x, 0.08, z + 0.1], { size: 0.7, quiet: true }); }
 
   // ───────────────────────────────────────── in the machine
 

@@ -2,7 +2,7 @@
  * III-3: small things with a part of their own. The crank handle a dog digs up, a ball of snow that becomes somebody, a heart of red paper, a notebook with
  * three drawings, a coat that walks about, a thunder cloud that is embarrassed, a shadow that barks.
  */
-import { BufferAttribute, BufferGeometry, Mesh, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Mesh, Vector3, type RawShaderMaterial } from 'three';
 import { audio } from '../audio/index.ts';
 import type { Courier } from '../chars';
 import { LanternOne, LOOKS } from '../chars/lantern';
@@ -10,23 +10,29 @@ import type { Actor } from '../core/actor';
 import { ease } from '../core/ease';
 import { FX_HIDE } from '../core/look';
 import { INK, PIGMENT as Q } from '../core/look-palette';
-import { fxMaterial } from '../core/materials';
+import { fxMaterial, worldMaterial } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { fx } from '../fx';
 import { circle, Geo, lerp, TAU, type V2, type V3 } from '../kit/geo';
+import { perStage } from '../kit/shine';
 import { C, P } from './a3s3.plan';
 import type { Shed } from './a3s3.shed';
 import { BRASS, IR, TIMBER } from './a3s3.shed';
 
 const heartShape = (r: number, n = 26): V2[] => Array.from({ length: n }, (_, i) => { const t = (i / n) * TAU; return [r * 1.05 * Math.sin(t) ** 3, r * (0.8125 * Math.cos(t) - 0.3125 * Math.cos(2 * t) - 0.125 * Math.cos(3 * t) - 0.0625 * Math.cos(4 * t))]; });
 const v = new Vector3();
+const LIT = /* glsl */ `{ vec3 own = vCol.rgb * (.90 + .16 * nz.g) * vec3(1.02, .985, .92); C = uNight.x < .02 ? own : shine(own, N, W); tone *= .30; shadeOf *= .2; lum = 0.; }`;
+/** Cloth in the beam that comes in from the left. */
+const WOOL = /* glsl */ `{ float k = .62 + .52 * max(dot(N, normalize(vec3(-.62, .46, .64))), 0.) + .10 * (nz.g - .5); vec3 own = vCol.rgb * k; C = uNight.x < .02 ? own : shine(own, N, W); tone *= .55; shadeOf *= .3; lum = 0.; }`;
 
 export class Props {
   readonly handleAt = new Vector3(0, -50, 0);
   handle!: Mesh; ball!: Mesh; heart!: Mesh; private book!: Mesh; private pages: Mesh[] = []; private cloak!: Mesh; private cloud!: Mesh; private dog!: Mesh; private jaw!: Mesh; snow!: LanternOne; kettle!: Mesh;
   constructor(readonly ctx: SceneCtx, readonly shed: Shed) {}
   build(): void {
-    const { ctx } = this, mk = (seed: number, word: number, f: (g: Geo) => void, o: { shadow?: 'still' | 'live' | false } = {}): Mesh => { const g = ctx.geo(seed); g.paint({ word }); f(g); const m = ctx.prop(g, { shadow: o.shadow ?? false }); m.visible = false; return m; };
+    // paper in the light of a lamp: it has its own colours, whatever the night does
+    const page0 = this.ctx.own(perStage(worldMaterial({ head: '//PAGE', frag: LIT }), '//PAGE', '', ''));
+    const { ctx } = this, mk = (seed: number, word: number, f: (g: Geo) => void, o: { shadow?: 'still' | 'live' | false; material?: RawShaderMaterial } = {}): Mesh => { const g = ctx.geo(seed); g.paint({ word }); f(g); const m = ctx.prop(g, { shadow: o.shadow ?? false, material: o.material }); m.visible = false; return m; };
     this.handle = mk(51, 63, (g) => { g.group(() => { g.box(0.17, 0.17, 0.13, { ...BRASS, bevel: 0.015 }).move(0, -0.085, 0); g.beam([0, 0, 0.02], [0, 0.62, 0.02], 0.085, 0.06, { ...IR }); g.cyl(0.055, 0.055, 0.30, { sides: 9, color: '#b5452a', kind: 'wood', bevel: 0.01 }).rotX(Math.PI / 2).move(0, 0.60, 0.0); }, { line: 'use' }); });
     this.ball = mk(52, C.ground, (g) => { g.ico(1, 3, { color: '#f7f8f4', kind: 'snow', line: 'bold' }).noise(0.09, 1.7).smooth(70); }, { shadow: 'live' });
     this.heart = mk(53, 63, (g) => { g.group(() => { g.plate(heartShape(0.30), 0.20, { color: INK.scarf, kind: 'paper', bevel: 0.055, crease: 60, line: 'bold' }); g.tube(heartShape(0.315, 22).map((p) => [p[0], p[1], 0] as V3), 0.026, { closed: true, sides: 5, ...BRASS }); g.cyl(0.05, 0.05, 0.05, { sides: 8, ...BRASS }).move(0, 0.10, 0); g.rod([0, 0.15, 0], [0, 0.28, 0], 0.018, { ...BRASS }); for (const s of [-1, 1]) g.sphere(0.022, { seg: 6, ...BRASS }).move(s * 0.12, 0.02, 0.105); }, { oneId: false }); });
@@ -34,10 +40,10 @@ export class Props {
     this.snow = ctx.actor(new LanternOne({ ...LOOKS.snowman, size: 2.1, word: C.heap }, 'snowman'), [P.ball[0], 0, P.ball[2]], -0.25); this.snow.visible = false;
     // the notebook: three spreads, everything on them cut out of paper
     const paper = '#f4ead2', W = 1.55, H = 1.12, sheet = (g: Geo): void => { g.sheet(12, 5, (a, b) => { const x = (a - 0.5) * 2 * W, e = Math.abs(a - 0.5) * 2; return [x, (b - 0.5) * 2 * H, 0.03 - 0.10 * Math.exp(-((e / 0.10) ** 2)) + 0.05 * Math.sin(e * 3)]; }, { color: paper, kind: 'paper', line: 'bold', double: true }); };
-    this.book = mk(55, 63, (g) => { g.box(2 * W + 0.16, 2 * H + 0.16, 0.05, { color: '#6d3a2c', kind: 'cloth', bevel: 0.02, line: 'bold' }).move(0, -H - 0.08, -0.12); sheet(g); g.box(0.05, 0.9, 0.02, { color: INK.scarf, kind: 'cloth', line: 'thin' }).move(0.35, -H - 0.75, -0.05); });
+    this.book = mk(55, 63, (g) => { g.box(2 * W + 0.16, 2 * H + 0.16, 0.05, { color: '#6d3a2c', kind: 'cloth', bevel: 0.02, line: 'bold' }).move(0, -H - 0.08, -0.12); sheet(g); g.box(0.05, 0.9, 0.02, { color: INK.scarf, kind: 'cloth', line: 'thin' }).move(0.35, -H - 0.75, -0.05); }, { material: page0 });
     const machine = (g: Geo, x: number, y: number, s: number, arm = 0): void => { g.group(() => { g.plate([[-0.20, 0], [0.20, 0], [0.24, 0.30], [0.16, 0.42], [-0.16, 0.42], [-0.24, 0.30]], 0.02, { color: '#4d6f86' }); g.plate([[-0.15, 0.44], [0.15, 0.44], [0.16, 0.70], [0.10, 0.78], [-0.10, 0.78], [-0.16, 0.70]], 0.02, { color: '#5c8098' }); g.plate(circle(0.065, 12).map((p) => [p[0], 0.63 + p[1]] as V2), 0.03, { color: '#ffd98c', line: 'thin' }); for (const e of [-1, 1]) g.plate([[e * 0.12 - 0.05, -0.24], [e * 0.12 + 0.05, -0.24], [e * 0.12 + 0.05, 0.02], [e * 0.12 - 0.05, 0.02]], 0.015, { color: '#3f5a6c' }); g.beam([0.22, 0.34, 0], [0.42, 0.34 + arm * 0.5, 0], 0.05, 0.02, { color: '#8a4a30' }); g.beam([0.42, 0.34 + arm * 0.5, 0], [0.46 + 0.1 * arm, 0.05 + arm * 1.0, 0], 0.045, 0.02, { color: '#8a4a30' }); }).scale(s).move(x, y, 0.05); };
     const lampPost = (g: Geo, x: number, y: number, h: number, on: boolean): void => { g.plate([[x - 0.02, y], [x + 0.02, y], [x + 0.02, y + h], [x - 0.02, y + h]], 0.012, { color: '#2b2430', line: 'thin' }).move(0, 0, 0.045); g.plate([[x - 0.055, y + h], [x + 0.055, y + h], [x + 0.08, y + h + 0.15], [x - 0.08, y + h + 0.15]], 0.02, { color: on ? '#ffcf7a' : '#9aa4b0', line: 'thin' }).move(0, 0, 0.05); };
-    const page = (f: (g: Geo) => void): void => { this.pages.push(mk(56 + this.pages.length, 63, (g) => { g.paint({ kind: 'matte', line: 'normal' }); f(g); })); };
+    const page = (f: (g: Geo) => void): void => { this.pages.push(mk(56 + this.pages.length, 63, (g) => { g.paint({ kind: 'matte', line: 'normal' }); g.group(() => f(g)).move(0, 0, 0.075); }, { material: page0 })); };
     page((g) => { // a stone, an otter and a lantern build somebody big
       machine(g, 0.42, -0.42, 1.35, 0.1); g.plate([[-1.32, -0.62], [-0.98, -0.62], [-0.94, -0.42], [-1.02, -0.20], [-1.18, -0.14], [-1.32, -0.26], [-1.38, -0.44]], 0.02, { color: '#9aa39a' }).move(0, 0, 0.05); g.plate([[-1.30, -0.21], [-1.15, -0.11], [-1.00, -0.22], [-1.1, -0.16]], 0.02, { color: '#74b088', line: 'thin' }).move(0, 0.03, 0.06);
       g.plate([[-0.82, -0.62], [-0.50, -0.62], [-0.54, -0.30], [-0.60, -0.05], [-0.72, -0.05], [-0.80, -0.30]], 0.02, { color: '#dba14a' }).move(0, 0, 0.05); g.plate([[-0.80, -0.02], [-0.66, 0.12], [-0.52, -0.02]], 0.02, { color: '#8a6a4c' }).move(0, 0, 0.06); g.plate([[-0.34, -0.62], [-0.10, -0.62], [-0.14, -0.36], [-0.30, -0.36]], 0.02, { color: '#33538a' }).move(0, 0, 0.05); g.plate(circle(0.12, 14).map((p) => [-0.22 + p[0], -0.24 + p[1]] as V2), 0.02, { color: '#ffcf7a' }).move(0, 0, 0.06); g.beam([-0.55, 0.0, 0.05], [0.12, 0.42, 0.05], 0.035, 0.015, { color: TIMBER }); g.beam([-0.18, -0.4, 0.06], [0.1, -0.1, 0.06], 0.03, 0.015, { color: TIMBER });
@@ -47,8 +53,17 @@ export class Props {
       machine(g, -0.92, -0.62, 0.95, 0.05); for (const [x, c] of [[-0.40, '#b5452a'], [0.42, INK.scarf]] as const) g.plate(heartShape(0.30), 0.03, { color: c, bevel: 0.008 }).move(x, 0.16, 0.055); g.tube(heartShape(0.315, 20).map((p) => [p[0] - 0.40, p[1] + 0.16, 0.075] as V3), 0.02, { closed: true, sides: 4, ...BRASS, line: 'thin' });
       g.plate([[0.78, -0.88], [1.12, -0.88], [1.05, -0.52], [0.85, -0.52]], 0.02, { color: '#e9e2cf' }).move(0, 0, 0.05); g.plate(circle(0.13, 14).map((p) => [0.95 + p[0], -0.40 + p[1]] as V2), 0.02, { color: '#fbf7ee' }).move(0, 0, 0.055); g.plate([[0.70, -0.36], [0.95, -0.16], [1.20, -0.36]], 0.02, { color: '#d9c79a' }).move(0, 0, 0.065); g.plate([[0.82, -0.56], [1.08, -0.56], [1.08, -0.50], [0.82, -0.50]], 0.02, { color: INK.scarf, line: 'thin' }).move(0, 0, 0.07); g.plate([[1.06, -0.56], [1.42, -0.66], [1.40, -0.58], [1.08, -0.50]], 0.015, { color: INK.scarf, line: 'thin' }).move(0, 0, 0.07);
     });
-    // a coat for somebody eight metres tall
-    this.cloak = mk(60, 63, (g) => { g.group(() => { g.lathe([[0.98, 0], [1.02, 0.05], [0.86, 0.6], [0.62, 1.15], [0.40, 1.42], [0.22, 1.50], [0, 1.52]], { sides: 18, color: '#2c4672', kind: 'cloth', crease: 60 }).noise(0.06, 1.4); g.lathe([[0.99, 0.0], [1.05, 0.02], [1.02, 0.12], [0.96, 0.13]], { sides: 18, color: '#b9862f', kind: 'cloth' }); for (const y of [0.35, 0.68, 1.0]) for (const s of [-1, 1]) g.sphere(0.06, { seg: 7, ...BRASS }).move(s * 0.14, y, 0.95 - y * 0.42); for (const s of [-1, 1]) g.tube([[s * 0.36, 1.25, 0.05], [s * 0.78, 0.92, 0.12], [s * 0.98, 0.42, 0.22], [s * 1.06, 0.06, 0.32]], (t) => 0.17 + 0.05 * t, { sides: 9, color: '#2c4672', kind: 'cloth' }); g.tube(circle(0.30, 14).map((p) => [p[0], 1.44 + p[1] * 0.1, p[1]] as V3), 0.11, { closed: true, sides: 7, color: '#b9862f', kind: 'cloth' }); }, { line: 'bold' }); });
+    // a coat for somebody eight metres tall. On her it is a house with sleeves: a hat's tip looks out above, a tail below
+    const wool = this.ctx.own(perStage(worldMaterial({ head: '//WOOL', frag: WOOL }), '//WOOL', '', '')), cut: readonly V2[] = [[0.90, 0], [0.93, 0.05], [0.84, 0.42], [0.63, 0.84], [0.55, 1.08], [0.47, 1.30], [0.30, 1.43], [0.20, 1.46]];
+    const wide = (y: number): number => { for (let i = 1; i < cut.length; i++) if (y <= cut[i][1]) { const p = cut[i - 1], q = cut[i]; return lerp(p[0], q[0], (y - p[1]) / (q[1] - p[1] || 1)); } return 0.2; }, front = (x: number, y: number, out = 0.02): V3 => { const r = wide(y) + out; return [x, y, Math.sqrt(Math.max(0, r * r - x * x)) * 0.86]; };
+    this.cloak = mk(60, 63, (g) => { const B = '#3d6298', D = '#22365c', GOLD = '#d59a35'; g.paint({ kind: 'cloth', line: 'normal' });
+      const folds = (p: [number, number, number]): void => { const a = Math.atan2(p[0], p[2]), f = 1 + 0.055 * Math.max(0, 1 - p[1] / 1.0) * Math.sin(a * 8 + 1.5); p[0] *= f; p[2] *= f * 0.86; };
+      g.lathe(cut, { sides: 32, color: B, crease: 60, line: 'bold' }).warp(folds); g.lathe([[0.915, 0.0], [0.955, 0.02], [0.935, 0.13], [0.895, 0.14]], { sides: 32, color: GOLD }).warp(folds); g.lathe([[0.60, 0.80], [0.665, 0.81], [0.645, 0.92], [0.59, 0.93]], { sides: 24, color: '#6b3f2a' }).warp((q) => { q[2] *= 0.86; }); g.box(0.17, 0.15, 0.03, { ...BRASS }).move(...front(0, 0.79, 0.045));
+      g.tube([0.12, 0.35, 0.6, 0.79].map((y) => front(0, y, 0.012)), 0.013, { sides: 4, color: D, line: 'thin' }); g.tube([0.94, 1.1, 1.25, 1.36].map((y) => front(0, y, 0.012)), 0.013, { sides: 4, color: D, line: 'thin' }); for (const y of [0.30, 0.52, 0.72, 1.00, 1.18]) for (const e of [-1, 1]) g.sphere(0.042, { seg: 8, ...BRASS, line: 'thin' }).move(...front(e * 0.15, y, 0.02));
+      for (const e of [-1, 1]) { g.tube([[e * 0.34, 1.27, 0.0], [e * 0.70, 1.10, 0.08], [e * 0.98, 0.66, 0.18], [e * 1.10, 0.14, 0.30]], (t) => 0.15 + 0.06 * t, { sides: 11, color: B, line: 'bold' }); g.tube([[e * 1.075, 0.27, 0.27], [e * 1.105, 0.10, 0.31]], 0.235, { sides: 11, color: GOLD }); g.sphere(1, { seg: 9, color: '#3a2a2a', kind: 'matte' }).scale(0.10, 0.07, 0.15).move(e * 0.17, 0.05, 0.80); }
+      g.lathe([[0.22, 1.40], [0.36, 1.43], [0.45, 1.66], [0.41, 1.68], [0.28, 1.47]], { sides: 18, color: GOLD }); g.cone(0.36, 0.27, { sides: 16, color: '#fbf7ee', kind: 'paper' }).move(0, 1.50, 0.02);
+      g.tube([[-0.60, 0.13, 0.42], [-1.00, 0.16, 0.52], [-1.32, 0.30, 0.50], [-1.48, 0.55, 0.44]], (t) => 0.05 + 0.13 * Math.sin(Math.min(1, t * 1.05) * Math.PI), { sides: 9, color: '#fbf9f4', kind: 'matte', line: 'bold' });
+    }, { material: wool });
     // a thunder cloud, about as big as a cushion. It is sorry
     this.cloud = mk(61, 63, (g) => { g.group(() => { for (const [x, y, r] of [[0, 0, 0.42], [-0.42, -0.06, 0.32], [0.44, -0.05, 0.34], [-0.2, 0.22, 0.30], [0.22, 0.24, 0.28]] as const) g.ico(r, 2, { color: '#7e8aa8', kind: 'matte' }).noise(0.05, 3).move(x, y, 0); }, { oneId: true, line: 'bold' }); for (const s of [-1, 1]) g.sphere(1, { seg: 7, color: INK.sumi, kind: 'ink' }).scale(0.035, 0.06, 0.02).move(s * 0.13, 0.02, 0.40); for (const s of [-1, 1]) g.sphere(1, { seg: 7, color: '#e08a94', line: 'thin' }).scale(0.07, 0.04, 0.015).move(s * 0.25, -0.08, 0.385); g.tube([[-0.04, -0.09, 0.41], [0, -0.075, 0.415], [0.04, -0.09, 0.41]], 0.010, { sides: 4, color: INK.sumi, kind: 'ink' }); });
     // the shadow of a hand that looks like a dog. It lies on the snow

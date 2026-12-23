@@ -32,7 +32,8 @@ export const P = {
   ball: [7.2, 0, 0.6] as V3,
   crank: [8.56, 1.85, -3.15] as V3,
   shed: { x0: 8.9, x1: 17.3, z0: -7.9, z1: -2.6, h: 6.4 },
-  lift: [14.4, 0, -5.4] as V3, liftTop: 3.55,
+  /** Its posts stand in the gaps between the drawers: nothing may cross a label. */
+  lift: [13.45, 0, -5.4] as V3, liftTop: 3.55,
   /** The three drawers on the back wall: x, and how high. */
   drawers: { note: 11.35, coat: 13.45, heart: 15.55, y: 4.95, z: -7.55 },
   shiin: { x: [-5.1, 1.9, 8.8] as V3, y: 10.75, z: -5.6, size: 5.6 },
@@ -45,9 +46,11 @@ export const P = {
 const [rx, , rz] = P.robot, S = P.robotS;
 export const shots: { main: Shot } & Record<string, Shot> = {
   main: { look: [2.7, 6.05, -3.2], yaw: 6, pitch: 5.5, fov: 20, frame: [28.4, 16], tall: { frame: [15.5, 24], look: [2.2, 5.4, -3.2] } },
-  walk: { look: [1, 3.0, -1.6], yaw: 6, pitch: 14, fov: 20, frame: [21.3, 12], follow: 1, limit: [-9.4, -3.8, 10.4, 0.6], tall: { frame: [11.5, 17], limit: [-13, -4, 15, 3] } },
+  walk: { look: [1, 2.55, -1.2], yaw: 6, pitch: 12, fov: 20, frame: [17.4, 9.8], follow: 1, limit: [-11.4, -3.8, 12.2, 1.4], tall: { frame: [10, 15], limit: [-14, -4, 16, 3] } },
+  /** The tin dog, and two words side by side in the snow: they must be easy to read here, because here the rule is learned. */
+  dog: { look: [-5.5, 1.75, 1.0], yaw: 4, pitch: 10, fov: 20, frame: [11.6, 6.55], tall: { frame: [7.6, 11.4] } },
   /** The whole machine, sockets and face. */
-  robot: { look: [rx + 0.85, 3.45, rz + 1.7], yaw: 3, pitch: 7, fov: 20, frame: [14.2, 8.0], tall: { frame: [8.4, 12.5], look: [rx + 0.4, 3.8, rz + 1.7] } },
+  robot: { look: [rx + 0.85, 3.72, rz + 1.7], yaw: 3, pitch: 6.5, fov: 20, frame: [15, 8.45], tall: { frame: [8.4, 12.5], look: [rx + 0.4, 3.8, rz + 1.7] } },
   board: { look: [rx, 2.35 * S, rz + 1.6 * S], yaw: 0, pitch: 6, fov: 20, frame: [7.6, 4.28], tall: { frame: [5.2, 7.8] } },
   arm: { look: [6.9, 2.7, -2.6], yaw: 4, pitch: 10, fov: 20, frame: [16.4, 9.25], tall: { frame: [10, 15] } },
   /** Its eye and the black shed in one picture. */

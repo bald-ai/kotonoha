@@ -38,7 +38,7 @@ export default defineScene({
     here.set(ctx, { p, play, mend }); Object.defineProperty(ctx, 'yard', { value: { ...p, play, mend }, configurable: true }); // for tests and pictures
   },
   async start(ctx) {
-    const { p, play, mend } = here.get(ctx)!, { g, chika, k } = p; ctx.reveal.set(C.ground, 1); play.restore(); mend.restore(); void k;
+    const { p, play, mend } = here.get(ctx)!, { g, chika, k } = p; ctx.reveal.set(C.ground, 1); ctx.reveal.set(C.town, 1); play.restore(); mend.restore(); void k;
     if (!play.is('beats')) { audio.hush(0, 0.6); ctx.cam.cut(play.is('hollow') ? 'hush' : play.is('card') ? 'walk' : 'main'); } else audio.hush(1, 0.5);
     if (play.is('card')) chika.place([P.robot[0] - 3.6, 0, P.robot[2] + 5.6], 0.4);
     await ctx.opened;

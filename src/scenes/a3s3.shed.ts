@@ -3,7 +3,7 @@
  * A lift that a very strong arm turns from outside, a gallery under the roof, three drawers. Writing is only there where there is light.
  */
 import { Vector3, Vector4, type Mesh, type RawShaderMaterial } from 'three';
-import { INK, PIGMENT as Q } from '../core/look-palette';
+import { PIGMENT as Q } from '../core/look-palette';
 import { worldMaterial } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import type { Lights } from '../game/lamps';
@@ -14,6 +14,8 @@ import { C, P } from './a3s3.plan';
 
 export const TIMBER = '#6b4f3e', TIMBER2 = '#4a372f', BOARD = '#6f5a4c', RUST2 = '#6b3a2b', BRASS = { color: Q.goldLeaf, kind: 'metal' as const }, IR = { color: IRON, kind: 'metal' as const }, ROPE = '#a08a62';
 const S = P.shed, W = S.x1 - S.x0, D = S.z1 - S.z0, cx = (S.x0 + S.x1) / 2, cz = (S.z0 + S.z1) / 2, H = S.h, zb = S.z0 + 0.12;
+/** Where its ropes run over their wheels, above the drawers. */
+const LIFT_TOP = 5.95;
 /** The gallery under the roof: where she walks when she is up. */
 export const GALLERY = { y: P.liftTop, z0: S.z0 + 0.35, z1: P.lift[2] - 0.72, x0: S.x0 + 0.5, x1: S.x1 - 0.5 };
 
@@ -61,27 +63,27 @@ export class Shed {
     g.group(() => { g.box(1.5, 0.5, 1.5, { color: TIMBER, kind: 'wood', bevel: 0.03 }).move(0, -0.25, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(0.10, 1.25, 0.10, { ...IR }).move(a * 0.54, 0.25, b * 0.54); g.box(1.28, 0.08, 1.28, { ...IR }).move(0, 1.46, 0); g.cyl(1.12, 0.10, 0.62, { sides: 4, flat: true, color: RUST2, kind: 'metal' }).rotY(Math.PI / 4).move(0, 1.52, 0); g.rod([0, 2.1, 0], [0, 2.85, 0], 0.028, { ...IR }); g.plate([[0, 0], [0.62, 0.10], [0.62, 0.24], [0, 0.16]], 0.03, { ...BRASS }).move(0.02, 2.55, 0); g.sphere(0.08, { seg: 7, ...BRASS }).move(0, 2.9, 0); for (const y of [0.55, 1.05]) for (const [x, z, a] of [[0, 0.55, 0], [0.55, 0, Math.PI / 2], [-0.55, 0, Math.PI / 2]] as const) g.box(1.05, 0.035, 0.035, { ...IR, line: 'thin' }).rotY(a).move(x, y, z); }, { word: C.shed, line: 'bold' }).move(lx, ly, lz);
     gl.paint({ kind: 'paper', line: 'normal', word: C.litRoof }); for (const [x, z, a] of [[0, 0.5, 0], [0.5, 0, Math.PI / 2], [-0.5, 0, -Math.PI / 2]] as const) L.mark(gl.quad([-0.5, 0, 0], [0.5, 0, 0], [0.5, 1.2, 0], [-0.5, 1.2, 0], { color: '#ffcb72', kind: 'paper', word: C.litRoof }).rotY(a).move(lx + x, ly + 0.26, lz + z), ROOF); const lamp: V3 = [lx, ly + 0.85, lz]; L.glow(lamp, 6.4, '#ffb455', ROOF); L.glow(lamp, 2.4, '#ffe0a0', ROOF); snowCap(g, 0.95, 0.40).move(lx, ly + 1.72, lz).paint({ word: C.ground });
     // the gallery, its posts and rail; shelves and what people keep in sheds
-    const G = GALLERY; g.box(G.x1 - G.x0 + 0.7, 0.10, G.z1 - G.z0 + 0.35, { color: TIMBER, bevel: 0.015 }).move(cx, G.y - 0.11, (G.z0 + G.z1) / 2 - 0.08); for (const x of [G.x0 - 0.05, 12.7, G.x1 + 0.05]) g.box(0.16, G.y, 0.16, T).move(x, 0, G.z1 - 0.02);
+    const G = GALLERY; g.box(G.x1 - G.x0 + 0.7, 0.10, G.z1 - G.z0 + 0.35, { color: TIMBER, bevel: 0.015 }).move(cx, G.y - 0.11, (G.z0 + G.z1) / 2 - 0.08); for (const x of [G.x0 - 0.05, 11.1, 15.8, G.x1 + 0.05]) g.box(0.16, G.y, 0.16, T).move(x, 0, G.z1 - 0.02);
     for (const [a, b] of [[G.x0 - 0.05, P.lift[0] - 1.05], [P.lift[0] + 1.05, G.x1 + 0.05]] as const) { g.box(b - a, 0.07, 0.07, T).move((a + b) / 2, G.y + 0.62, G.z1 + 0.02); for (let x = a; x <= b + 0.01; x += (b - a) / Math.max(1, Math.round((b - a) / 1.3))) g.box(0.07, 0.65, 0.07, T).move(x, G.y, G.z1 + 0.02); }
     g.box(7.6, 0.10, 0.62, { color: TIMBER, bevel: 0.015 }).move(cx + 0.35, P.drawers.y - 0.56, zb + 0.30);
     for (const [x, h] of [[9.75, 1.0], [10.3, 1.25], [10.85, 0.85], [11.6, 1.15], [12.2, 0.9]] as const) { g.rod([x, 2.72, zb + 0.06], [x, 2.72 - h, zb + 0.08], 0.03, { color: '#9a7a58', kind: 'wood' }); g.box(0.28, 0.13, 0.07, { ...IR }).move(x, 2.72 - h - 0.06, zb + 0.09); } g.box(3.3, 0.08, 0.08, T).move(10.95, 2.8, zb + 0.06);
     for (const [x, z, R] of [[9.75, -6.9, 0.42], [10.5, -7.2, 0.3]] as const) for (let i = 0; i < 4; i++) g.tube(circle(R - i * 0.01, 12).map((p) => [x + p[0], 0.12 + i * 0.13, z + p[1]] as V3), 0.065, { closed: true, sides: 6, color: ROPE, kind: 'cloth' });
     g.box(1.3, 0.8, 0.8, { color: '#7d684f', bevel: 0.02 }).move(11.8, 0.05, -7.1); for (const s of [-1, 1]) g.box(0.09, 0.84, 0.84, { color: TIMBER2 }).move(11.8 + s * 0.4, 0.04, -7.1); g.box(0.8, 0.6, 0.7, { color: '#8a745a', bevel: 0.02 }).rotY(0.2).move(12.1, 0.85, -7.15); g.lathe([[0.32, 0], [0.4, 0.3], [0.4, 0.6], [0.32, 0.9], [0, 0.9]], { sides: 14, color: '#6d5540' }).move(16.5, 0.05, -6.9);
     // the way of the lift: two rails, a beam with a wheel, the rope over a second wheel out through the wall to the drum
-    const [fx, , fz] = P.lift, top = P.liftTop + 2.05; for (const s of [-1, 1]) g.box(0.12, top, 0.12, { color: TIMBER2, line: 'normal' }).move(fx + s * 0.98, 0, fz - 0.1); g.box(2.2, 0.18, 0.2, T).move(fx, top - 0.02, fz - 0.1);
-    g.cyl(0.22, 0.22, 0.10, { sides: 14, ...BRASS, bevel: 0.02 }).rotX(Math.PI / 2).move(fx - 0.14, top - 0.18, fz + 0.02); g.rod([S.x0 - 0.18, top - 0.02, P.crank[2]], [fx - 0.14, top + 0.04, fz + 0.06], 0.018, { color: ROPE, line: 'thin' }); g.cyl(0.18, 0.18, 0.10, { sides: 12, ...BRASS, bevel: 0.02 }).rotX(Math.PI / 2).move(S.x0 - 0.02, top - 0.18, P.crank[2]); g.rod([S.x0 - 0.18, top - 0.10, P.crank[2] + 0.05], [S.x0 - 0.18, P.crank[1] + 0.1, P.crank[2] + 0.05], 0.018, { color: ROPE, line: 'thin' });
+    const [fx, , fz] = P.lift, top = LIFT_TOP; for (const s of [-1, 1]) g.box(0.12, top, 0.12, { color: TIMBER2, line: 'normal' }).move(fx + s * 1.05, 0, fz - 0.1); g.box(2.36, 0.18, 0.2, T).move(fx, top - 0.02, fz - 0.1);
+    for (const s of [-1, 1]) g.cyl(0.17, 0.17, 0.09, { sides: 14, ...BRASS, bevel: 0.02 }).rotX(Math.PI / 2).move(fx + s * 0.80, top - 0.04, fz + 0.03); g.rod([S.x0 - 0.18, top - 0.02, P.crank[2]], [fx - 0.86, top + 0.12, fz + 0.06], 0.018, { color: ROPE, line: 'thin' }); g.rod([fx - 0.80, top + 0.13, fz + 0.06], [fx + 0.80, top + 0.13, fz + 0.06], 0.018, { color: ROPE, line: 'thin' }); g.cyl(0.18, 0.18, 0.10, { sides: 12, ...BRASS, bevel: 0.02 }).rotX(Math.PI / 2).move(S.x0 - 0.02, top - 0.18, P.crank[2]); g.rod([S.x0 - 0.18, top - 0.10, P.crank[2] + 0.05], [S.x0 - 0.18, P.crank[1] + 0.1, P.crank[2] + 0.05], 0.018, { color: ROPE, line: 'thin' });
     g.paint({ word: C.ground }); ctx.add(g, { material: this.mat });
     return { lamp };
   }
   /** What moves: the platform, its rope, the drum outside, the drawers. */
   props(): void {
     const { ctx } = this, mk = (seed: number, f: (g: Geo) => void): Mesh => { const g = ctx.geo(seed); g.paint({ word: C.shed, kind: 'wood' }); f(g); return ctx.prop(g, { material: this.mat, shadow: false }); }, [fx, , fz] = P.lift;
-    this.lift = mk(41, (g) => { g.group(() => { for (let i = 0; i < 6; i++) g.box(0.29, 0.09, 1.25, { color: mix('#8a6a50', '#6b4f3e', (i * 0.37) % 1), bevel: 0.012, line: 'use' }).move(-0.76 + i * 0.305, 0, 0); for (const z of [-0.5, 0.5]) g.box(1.86, 0.10, 0.12, { color: TIMBER2 }).move(0, -0.08, z); for (const s of [-1, 1]) { g.rod([s * 0.86, 0.05, 0], [s * 0.04, 1.55, 0], 0.022, { color: ROPE, line: 'thin' }); } g.sphere(0.07, { seg: 7, ...BRASS }).move(0, 1.57, 0); }); }); this.lift.position.set(fx, 0.09, fz);
-    this.rope = mk(42, (g) => { g.rod([0, 0, 0], [0, 1, 0], 0.02, { color: ROPE, line: 'thin' }); }); this.rope.position.set(fx, 1.65, fz); this.setLift(0);
+    this.lift = mk(41, (g) => { g.group(() => { for (let i = 0; i < 6; i++) g.box(0.29, 0.09, 1.25, { color: mix('#8a6a50', '#6b4f3e', (i * 0.37) % 1), bevel: 0.012, line: 'use' }).move(-0.76 + i * 0.305, 0, 0); for (const z of [-0.5, 0.5]) g.box(1.86, 0.10, 0.12, { color: TIMBER2 }).move(0, -0.08, z); for (const s of [-1, 1]) { g.box(0.06, 0.62, 0.06, { ...IR }).move(s * 0.90, 0.0, 0); g.tube(circle(0.06, 9).map((p) => [s * 0.90 + p[0], 0.68 + p[1], 0] as V3), 0.014, { closed: true, sides: 4, ...IR, line: 'thin' }); } }); }); this.lift.position.set(fx, 0.09, fz);
+    this.rope = mk(42, (g) => { for (const s of [-1, 1]) g.rod([s * 0.90, 0, 0], [s * 0.90, 1, 0], 0.02, { color: ROPE, line: 'thin' }); }); this.rope.position.set(fx, 0.82, fz); this.setLift(0);
     this.drum = mk(43, (g) => { g.group(() => { g.cyl(0.36, 0.36, 0.09, { sides: 16, color: TIMBER2, bevel: 0.02 }).rotX(Math.PI / 2); g.cyl(0.21, 0.21, 0.16, { sides: 14, color: ROPE, kind: 'cloth' }).rotX(Math.PI / 2).move(0, 0, -0.14); g.box(0.12, 0.12, 0.22, { ...BRASS, line: 'use' }).move(0, -0.06, 0.12); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; g.box(0.06, 0.26, 0.03, { color: TIMBER }).move(0, 0.07, 0.05).rotZ(a); } }); }); this.drum.position.set(...P.crank);
-    for (const [k, n] of [['note', 3], ['coat', 3], ['heart', 3]] as const) { const m = mk(44, (g) => { g.group(() => { g.box(1.72, 0.92, 0.62, { color: '#7a5d48', bevel: 0.02 }); g.box(1.62, 0.82, 0.05, { color: '#8d6c52', bevel: 0.015, line: 'use' }).move(0, 0.05, 0.32); g.box(0.36 * n + 0.18, 0.48, 0.02, { color: INK.slate, bevel: 0.008, line: 'thin' }).move(0, 0.30, 0.352); g.sphere(0.055, { seg: 8, ...BRASS }).move(0, 0.16, 0.39); }); }); m.position.set(P.drawers[k], P.drawers.y - 0.46, zb + 0.32); this.drawers[k] = m; }
+    for (const [k, n] of [['note', 3], ['coat', 3], ['heart', 3]] as const) { const m = mk(44, (g) => { g.group(() => { g.box(1.72, 0.92, 0.62, { color: '#7a5d48', bevel: 0.02 }); g.box(1.62, 0.82, 0.05, { color: '#8d6c52', bevel: 0.015, line: 'use' }).move(0, 0.05, 0.32); g.box(0.36 * n + 0.20, 0.50, 0.02, { color: '#f4ecda', kind: 'stone', bevel: 0.008, line: 'normal' }).move(0, 0.28, 0.352); for (const e of [-1, 1]) g.sphere(0.022, { seg: 6, ...BRASS, line: 'thin' }).move(e * (0.18 * n + 0.04), 0.53, 0.372); g.sphere(0.055, { seg: 8, ...BRASS }).move(0, 0.16, 0.39); }); }); m.position.set(P.drawers[k], P.drawers.y - 0.46, zb + 0.32); this.drawers[k] = m; }
   }
-  setLift(k: number): void { const y = 0.09 + P.liftTop * k; this.lift.position.y = y; const top = P.liftTop + 2.0; this.rope.position.y = y + 1.57; this.rope.scale.y = Math.max(0.05, top - y - 1.57); }
+  setLift(k: number): void { const y = 0.09 + P.liftTop * k; this.lift.position.y = y; this.rope.position.y = y + 0.73; this.rope.scale.y = Math.max(0.05, LIFT_TOP - 0.05 - y - 0.73); }
 }
 /** The group of the roof lamp (see GL in a3s3.yard.ts; kept here to avoid a circle). */
 export const ROOF = 2;

@@ -30,7 +30,7 @@ export class Machine {
   private readonly dir = new Vector3(1, 0, 0);
   /** She holds something that fits: the three gold marks breathe, 0..1. */ breath = 0;
   constructor(readonly ctx: SceneCtx, readonly k: Karel, readonly shed: Shed) {
-    const G = (this.marks = ink.signs(ctx, 24));
+    const G = (this.marks = ink.signs(ctx, 36));
     const add = (joint: Joint, char: string, at: V3, yaw: number, tilt: number, size: number, color: V3, opacity = 1, side = false): number => {
       const i = G.add(char, { position: [0, -60, 0], size, style: 'paint', color, wet: 0, opacity }), cy = Math.cos(yaw), sy = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt), out = 0.052;
       const N: V3 = side ? [-1, 0, 0] : [sy * ct, st, cy * ct], p: V3 = [at[0] + N[0] * (side ? 0 : out), at[1] + N[1] * out, at[2] + N[2] * (side ? 0 : out)], X: V3 = side ? [0, -1, 0] : [cy, 0, -sy], Y: V3 = side ? [0, 0, 1] : [-sy * st, ct, -cy * st];

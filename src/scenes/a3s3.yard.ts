@@ -152,7 +152,7 @@ export async function yard(ctx: SceneCtx, L: Lights, shed: Shed): Promise<Yard> 
     const s = ctx.geo(45); for (const t of [0.16, 0.66]) place(sled(s, { length: 1.9, word: C.fir }), [x - 3.6 + t * FIR.L, land(x, z), z], 0.05); ctx.add(s); }
   await ctx.breathe();
   // firs that frame the picture, the town far below
-  { const n = new Nature(ctx, { season: 'winter', seed: 6, word: C.ground }); for (const [x, z, h, s] of [[-21.6, -5.6, 7.2, 1], [-23.4, -1.8, 5.6, 2], [20.6, -5.4, 6.6, 3], [23.4, -2.2, 5.2, 5], [18.9, -8.6, 5.0, 7]] as const) n.fir([x, land(x, z) - 0.15, z], { h, seed: s, snow: 0.9 }); n.done(); }
+  { const n = new Nature(ctx, { season: 'winter', seed: 6, word: C.yard }); for (const [x, z, h, s] of [[-21.6, -5.6, 7.2, 1], [-23.4, -1.8, 5.6, 2], [20.6, -5.4, 6.6, 3], [23.4, -2.2, 5.2, 5], [18.9, -8.6, 5.0, 7]] as const) n.fir([x, land(x, z) - 0.15, z], { h, seed: s, snow: 0.9 }); n.done(); }
   await ctx.breathe();
   { const g = ctx.geo(12); for (const [x, n, w, seed, tower] of [[-19.5, 14, 25, 11, true], [17.5, 7, 13, 4, false]] as const) farTown(g, { n, width: w, rows: 3, rise: 1.5, gap: 5, lit: 0, snow: true, word: C.town, seed, tower }).part.move(x, -11.4, -34); ctx.add(g, { shadow: false }); // open behind the machine: nothing but sky at its shoulders
     const r = rng(3); for (let i = 0; i < 30; i++) { const x = (i < 21 ? -31 + i * 1.15 : 12 + (i - 21) * 1.35) + r.range(-0.4, 0.4), k = r.int(0, 2); L.bulb([x, -9.9 + k * 1.5 + r.range(0, 1.0), -33.6 - k * 4.6], GL.town, { t: r(), size: 0.13, color: r.pick(['#ffcf7a', '#ffb455', '#ffd98c']), word: C.town, glow: 0.8 }); } }
