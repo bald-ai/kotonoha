@@ -374,6 +374,28 @@ uniform sampler2D tB; uniform vec2 uUse; uniform vec2 uOut;
 bool hiddenAt(float dep) { return 24. / dep < texture(tB, gl_FragCoord.xy / uOut * uUse).x * .996; }
 `;
 
+/** A drop of ink where the player clicked: rings run outwards on the ground, or around a thing. Goes into the pigment layer (paintMaterial). */
+export const DROP_VERT = /* glsl */ `
+precision highp float;
+in vec3 position; in float slot; uniform mat4 viewMatrix; uniform mat4 projectionMatrix;
+uniform vec4 uDrop[4];     // xyz, age 0..1 (>= 1: none)
+uniform vec4 uDropK[4];    // radius, 1 = facing the viewer instead of lying on the ground, seed
+out vec2 vP; out float vT; out float vSeed;
+void main() {
+  vec4 d = uDrop[int(slot + .5)], k = uDropK[int(slot + .5)]; vP = position.xy; vT = d.w; vSeed = k.z;
+  vec4 v = viewMatrix * vec4(d.xyz + (k.y > .5 ? vec3(0.) : vec3(position.x, 0., -position.y) * k.x), 1.); if (k.y > .5) v.xy += position.xy * k.x;
+  gl_Position = d.w >= 1. ? vec4(2., 2., 2., 1.) : projectionMatrix * vec4(v.xyz * (k.y > .5 ? .97 : .994), 1.);
+}`;
+export const DROP_FRAG = /* glsl */ `
+precision highp float;
+in vec2 vP; in float vT; in float vSeed; uniform vec3 uInk; layout(location = 0) out vec4 o;
+void main() {
+  float a = atan(vP.y, vP.x), r = length(vP) * (1. + .035 * sin(a * 3. + vSeed) + .02 * sin(a * 7. - vSeed * 2.)), t = 1. - (1. - vT) * (1. - vT) * (1. - vT), fade = 1. - vT * vT;
+  float R1 = .16 + .76 * t, R2 = .10 + .44 * t, w = .055 * (1. - vT) + .012, k = smoothstep(w, w * .25, abs(r - R1)) * .85 + smoothstep(w * .8, w * .2, abs(r - R2)) * .55 + smoothstep(.13, .06, r) * smoothstep(.45, .0, vT);
+  k *= fade * (.75 + .25 * sin(a * 2. + vSeed * 5.)); if (k < .02) discard; k = min(k, .92);
+  o = vec4(uInk * k, k);
+}`;
+
 /** Painted light: soft discs around lanterns and windows. Instanced quads, no texture. */
 export const HALO_VERT = /* glsl */ `
 precision highp float;

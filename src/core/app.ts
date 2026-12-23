@@ -9,7 +9,7 @@ import { Actor } from './actor';
 import { CameraRig } from './camera';
 import { ease } from './ease';
 import { bus } from './events';
-import { Weather } from './fx';
+import { Drops, Weather } from './fx';
 import { Governor, steadyDt } from './governor';
 import { Input } from './input';
 import type { Interactable } from './interact';
@@ -38,6 +38,7 @@ export class App {
   readonly script = new Script();
   readonly params: Params = params;
   private readonly weather = new Weather();
+  private readonly drops = new Drops();
   private readonly defs = new Map<string, SceneDef>();
   /** The courier. Replace with app.setPlayer() before the first scene. */
   player: Actor = new Actor('player');
@@ -119,7 +120,7 @@ export class App {
     }
     const dt = this.stopped ? 0 : clamp(steadyDt(iv, this.governor.period) / 1000, 0, 0.05);
     this.frame(dt, true, Math.min(iv / 1000, 0.25));
-    if (this.practice > 0 && this.cover <= 0 && !this.held.size && this.ctx) this.stretch();
+    if (this.practice > 0 && this.shown && !this.held.size && this.ctx) { this.practiceEnd ||= now + 2500; if (now < this.practiceEnd) this.stretch(); else this.practice = 0; }
   };
   private pause(): void { if (!this.running) return; cancelAnimationFrame(this.raf); this.running = false; this.wasRunning = true; store.save(); bus.emit('pause'); }
   private wasRunning = false;
@@ -158,7 +159,7 @@ export class App {
     this.cam.px = n.over || n.touch ? clamp(n.nx, -1, 1) : 0; this.cam.py = n.over || n.touch ? clamp(n.ny, -1, 1) : 0;
     this.cam.update(dt);
     if (this.ctx) this.ctx.reveal.update(dt);
-    this.mood.update(dt);
+    this.mood.update(dt); this.drops.update(dt);
     this.hovering();
     for (let i = 0; i < this.late.length; i++) this.late[i](dt);
   }
@@ -272,7 +273,7 @@ export class App {
     this.cam.ray(x, y, o, d);
     if (!c.nav.pick(o, d, this.player.pos, hit)) return;
     this.using = null;
-    if (tell) bus.emit('walk:click', { x: hit.x, y: hit.y, z: hit.z });
+    if (tell) { this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); bus.emit('walk:click', { x: hit.x, y: hit.y, z: hit.z }); }
     void this.player.walkTo(hit);
   }
   private useNearest(): void {
@@ -287,6 +288,7 @@ export class App {
     const f = i.def, p = this.player, c = this.ctx;
     if (!c || !i.active) return;
     this.using = i;
+    this.drops.add(i.pos.x, i.pos.y, i.pos.z, Math.max(0.35, (f.r ?? 0.7) * 1.1), true);
     bus.emit('use:start', { id: i.id });
     if (!f.remote) {
       const near = f.stand ? 0.05 : (f.near ?? (f.r ?? 0.7) + 0.5);
@@ -389,7 +391,8 @@ export class App {
       const next = await this.build(id, 14);
       this.mark(`${id} built`);
       const old = this.ctx; this.ctx = null;
-      if (old) { old.dispose(); }
+      this.drops.mesh.removeFromParent(); // ours, not the scene's
+      if (old) old.dispose();
       this.adopt(next, spawn);
       await this.warm(next);
       const door = spawn && next.def.spawns[spawn] ? spawn : Object.keys(next.def.spawns)[0];
@@ -423,7 +426,7 @@ export class App {
     this.cam.shots = f.shots; this.cam.target = this.player;
     c.restoreWords();
     if (params.state === 'ink') c.reveal.all(false); else if (params.state === 'colour') c.reveal.all(true);
-    this.weather.attach(c.fx);
+    this.weather.attach(c.fx); c.paint.add(this.drops.mesh);
     this.player.stop();
     c.actor(this.player, s.at, (s.yaw ?? 0) * DEG);
     const side = (s.yaw ?? 0) * DEG + 1.9;
@@ -451,11 +454,13 @@ export class App {
   }
   /**
    * Browsers run new code slowly and wastefully until it has been called about a thousand times. In the first seconds of play every frame
-   * therefore exercises the frame code a few more times, with a stopped clock and without drawing, as long as there is time left.
+   * therefore exercises the frame code a few more times, with a stopped clock and without drawing. Over after 2.5 seconds.
    */
   private practice = 900;
+  private practiceEnd = 0;
   private stretch(): void {
     const lean = this.pipe.lean, t = performance.now();
+    const w = this.pipe.P.uWipe.value, x = w.x; if (x >= 1) return;
     lean.dry = true;
     for (let i = 0; i < 12 && this.practice > 0 && performance.now() - t < 1.6; i++) { this.practice--; this.live(0); this.governor.practise(); if (this.practice % 3 === 0) this.draw(); }
     lean.dry = false;
@@ -464,11 +469,11 @@ export class App {
   /** Compile everything that every scene needs, once. */
   async boot(): Promise<void> {
     const all = new Scene();
-    for (const m of [...warmMeshes(), ...this.weather.meshes]) all.add(m);
+    for (const m of [...warmMeshes(), ...this.weather.meshes, this.drops.mesh]) all.add(m);
     this.pipe.compile(); this.pipe.lean.compile(all);
     while (!this.pipe.lean.compiled()) await this.nextFrame();
     this.mark('boot compiled');
-    for (const m of this.weather.meshes) { this.pipe.lean.upload1(m); m.removeFromParent(); }
+    for (const m of [...this.weather.meshes, this.drops.mesh]) { this.pipe.lean.upload1(m); m.removeFromParent(); }
   }
 
   // ---------------------------------------------------------------- for tests and tools

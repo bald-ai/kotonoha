@@ -1,8 +1,8 @@
 /** Light halos and weather: see-through things, one draw call per kind, all motion in the vertex shader. */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector2, Vector3, Vector4, type RawShaderMaterial, type Scene } from 'three';
 import { rgb, rng, type Col, type V3 } from '../kit/geo';
-import { DRIFT_FRAG, DRIFT_VERT, HALO_FRAG, HALO_VERT } from './look';
-import { fxMaterial, U } from './materials';
+import { DRIFT_FRAG, DRIFT_VERT, DROP_FRAG, DROP_VERT, HALO_FRAG, HALO_VERT } from './look';
+import { fxMaterial, paintMaterial, U } from './materials';
 import type { Reveal } from './reveal';
 import type { Mood } from './mood';
 
@@ -94,4 +94,31 @@ export class Weather {
     }
   }
   get meshes(): Mesh[] { return this.items.map((i) => i.mesh); }
+}
+
+/** The answer to every click, in the very next picture: a drop of ink. */
+export class Drops {
+  private readonly at = new Float32Array(16);
+  private readonly k = new Float32Array(16);
+  private next = 0;
+  private live = 0;
+  readonly mesh: Mesh;
+  constructor() {
+    const g = quad(); g.setAttribute('slot', new InstancedBufferAttribute(new Float32Array([0, 1, 2, 3]), 1)); g.instanceCount = 4;
+    this.mesh = still(new Mesh(g, paintMaterial(DROP_VERT, DROP_FRAG, { uDrop: { value: this.at }, uDropK: { value: this.k }, uInk: U.uInk })));
+    this.mesh.visible = false;
+    for (let i = 0; i < 4; i++) this.at[i * 4 + 3] = 1;
+  }
+  /** facing = a ring around a thing, towards the viewer; otherwise it lies on the ground. */
+  add(x: number, y: number, z: number, radius: number, facing: boolean): void {
+    const o = this.next * 4; this.next = (this.next + 1) & 3;
+    this.at[o] = x; this.at[o + 1] = y; this.at[o + 2] = z; this.at[o + 3] = 0.04; this.k[o] = radius; this.k[o + 1] = facing ? 1 : 0; this.k[o + 2] = (x * 7.3 + z * 3.1) % 6.28;
+    this.live = 0.7; this.mesh.visible = true;
+  }
+  update(dt: number): void {
+    if (this.live <= 0) return;
+    this.live -= dt;
+    for (let o = 3; o < 16; o += 4) if (this.at[o] < 1) this.at[o] = Math.min(1, this.at[o] + dt / 0.6);
+    if (this.live <= 0) this.mesh.visible = false;
+  }
 }
