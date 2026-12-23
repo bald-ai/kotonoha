@@ -89,6 +89,7 @@ export async function dress(ctx: SceneCtx, g: Stage, W: Channels): Promise<Dress
   place(punt(m, { word: W.te, pole: false }), [AT.boat[0], WATER + 0.12, AT.boat[1]], 1.35);
   ctx.add(m); await ctx.breathe();
   // ── far: the lights of Kachi's theatre between the trees; Nagi's boat below
-  const f = ctx.geo(33); place(farStage(f, { width: 7.5, word: W.bridge }), [25.5, 1.0, -12.5], -0.5); ctx.add(f, { shadow: false });
+  const f = ctx.geo(33); place(farStage(f, { width: 6.4, word: W.bridge }), [21.4, 1.15, -11.6], -0.42); ctx.add(f, { shadow: false });
+  ctx.light([21.0, 2.7, -10.6], { r: 3.4, word: W.bridge }); ctx.light([19.4, 1.7, -9.8], { r: 1.5, word: W.bridge }); // the way on is lit
   return out as Dressed;
 }

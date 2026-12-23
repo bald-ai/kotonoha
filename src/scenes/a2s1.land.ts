@@ -22,11 +22,11 @@ export const ISLETS: readonly Islet[] = [
 ];
 
 /** A notice board on two legs, with a little roof, as they stood at every crossing in old Japan. Two hooks under it for every sound. */
-export function board(g: Geo, at: V3, signs: number, size: number, o: { word?: number; yaw?: number; foot?: number; roof?: boolean; blue?: boolean } = {}): void {
+export function board(g: Geo, at: V3, signs: number, size: number, o: { word?: number; yaw?: number; foot?: number; roof?: boolean; blue?: boolean; /** Far away: the paper takes the colour of the night, so that the near boards count. */ far?: boolean } = {}): void {
   const w = signs * size * 1.02 + size * 0.30, h = size * 1.16, x = w / 2, foot = o.foot ?? -0.8, y = -h / 2;
   g.group(() => {
     for (const s of [-1, 1]) g.beam([s * (x + size * 0.03), foot - at[1], -size * 0.05], [s * (x + size * 0.03), h * 0.62, -size * 0.05], size * 0.10, size * 0.10, { color: WOOD_D, kind: 'wood', bevel: 0.01 });
-    g.box(w, h, size * 0.07, { color: PALE, kind: 'skin', bevel: size * 0.02, line: 'normal' }).move(0, y, 0);
+    g.box(w, h, size * 0.07, { color: o.far ? '#aab4c8' : PALE, kind: 'skin', bevel: size * 0.02, line: o.far ? 'thin' : 'normal' }).move(0, y, 0);
     for (const [yy, t] of [[y + size * 0.03, 0.055], [h / 2 - size * 0.03, 0.055]] as const) g.box(w * 1.005, size * t, size * 0.10, { color: o.blue === false ? WOOD_D : BLUE, kind: 'wood', line: 'thin' }).move(0, yy - (size * t) / 2, 0);
     if (o.roof !== false) { // two sloping boards and a ridge
       const e = size * 0.30, L = w + size * 0.52, r0 = h * 0.60;
@@ -102,11 +102,11 @@ export async function buildLand(ctx: SceneCtx): Promise<Land> {
   await ctx.breathe();
   const back = new Nature(ctx, { seed: 12, word: W.tsuki, season: 'summer' });
   const moon = islet(back, LAND.moon, W.tsuki, { top: P.moss, top2: '#9fb7a4', rocks: 12, seed: 41, r: 0.95 });
-  board(back.g, LAND.moon.board, 2, LAND.moon.sign, { word: W.tsuki });
+  board(back.g, LAND.moon.board, 2, LAND.moon.sign, { word: W.tsuki, far: true });
   oldStone(back, [AT.tsuki[0], moon(AT.tsuki[0], AT.tsuki[2]) - 0.1, AT.tsuki[2]], 2.5, 9, W.tsuki, 0.05);
   for (const [x, z, h] of [[-8.6, -13.7, 2.1], [-9.6, -13.2, 1.8], [-10.8, -13.6, 2.0], [-11.6, -12.9, 1.6], [-5.6, -13.7, 1.9], [-4.9, -13.2, 1.5]] as const) back.pampas([x, moon(x, z) - 0.05, z], { h, stems: 7, seed: Math.round(x * -7) });
   const garden = islet(back, LAND.garden, W.niwa, { top: P.gofun, top2: P.moss, rocks: 13, seed: 51, r: 0.8 });
-  board(back.g, LAND.garden.board, 2, LAND.garden.sign, { word: W.niwa });
+  board(back.g, LAND.garden.board, 2, LAND.garden.sign, { word: W.niwa, far: true });
   back.pine([12.2, garden(12.2, -13.4) - 0.05, -13.4], { h: 3.6, seed: 3, word: W.niwa, lean: 0.2, boughs: 5 });
   { const l = place(stoneLantern(back.g, { word: W.niwa, style: 'yukimi', height: 1.05 } as Parameters<typeof stoneLantern>[1]), [11.1, garden(11.1, -11.9) - 0.05, -11.9], 0.2); for (const q of l.lights) ctx.light(q.at, { r: 1.5, word: W.niwa }); }
   await ctx.breathe();

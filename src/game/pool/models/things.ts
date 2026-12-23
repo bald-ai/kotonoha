@@ -42,9 +42,14 @@ const hair = (id: string, kind: 'long' | 'bun' | 'topknot' | 'curls'): Model => 
   const lock = (j: string, x: number, z: number, y0: number, y1: number, w: number, c: Col, dx = 0) => f.on(j).paint(c).leaf([x - w, y0, z], [x + w, y0, z], [x + w * 1.05 + dx, (y0 + y1) / 2, z + 0.02], [x + w * 0.85 + dx * 1.3, y1, z + 0.01], [x - w * 0.85 + dx * 1.3, y1 + w * 0.35, z + 0.01], [x - w * 1.05 + dx, (y0 + y1) / 2, z + 0.02]);
   if (kind === 'topknot') { f.paint(K).limb('top', [0, 0.70, -0.06], [0, 0.84, -0.10], 0.05, 0.05).paint('#fbf6ea').limb('top', [0, 0.80, -0.09], [0, 0.835, -0.10], 0.056, 0.056, { same: true }).paint(K).limb('top', [0, 0.84, -0.10], [0, 0.80, 0.14], 0.045, 0.06, { same: true }); for (const s of [1, -1]) lock(s > 0 ? 'l' : 'r', s * 0.17, 0.05, 0.58, 0.34, 0.06, K); lock('back', 0, -0.20, 0.58, 0.30, 0.13, K); return; }
   if (kind === 'curls') { const L: [number, number][] = [[0.22, 0.50], [0.33, 0.58], [0.36, 0.72], [0.27, 0.88], [0.12, 0.96]]; const Q = L.map(([r, y], i) => ring(9, r, y, { t: (i % 2) * 0.5, z: -0.02 })); f.on('body', [0, 0.72, -0.02]); for (let i = 0; i < 4; i++) for (let q = 0; q < 9; q++) { const j = (q + 1) % 9, u = i % 2 ? [[Q[i][q], Q[i][j], Q[i + 1][j]], [Q[i][q], Q[i + 1][j], Q[i + 1][q]]] : [[Q[i][q], Q[i][j], Q[i + 1][q]], [Q[i][j], Q[i + 1][j], Q[i + 1][q]]]; f.paint((q + i) % 2 ? K : H).f(...(u[0] as V3[])).paint((q + i) % 2 ? H : K).f(...(u[1] as V3[])); } cap(f, Q[4], [0, 0.985, -0.02]); return; }
-  for (let i = 0; i < 5; i++) lock('fringe', -0.14 + i * 0.07, 0.19 - Math.abs(i - 2) * 0.018, 0.62, 0.44, 0.037, i % 2 ? H : K);
-  const len = kind === 'long' ? 0.02 : 0.34; for (const s of [1, -1]) { lock(s > 0 ? 'l' : 'r', s * 0.20, 0.08, 0.60, len + 0.02, 0.045, K, s * 0.03); lock(s > 0 ? 'l' : 'r', s * 0.21, -0.01, 0.60, len, 0.05, H, s * 0.04); lock(s > 0 ? 'l' : 'r', s * 0.18, -0.10, 0.60, len + 0.01, 0.055, K, s * 0.03); }
-  for (let i = 0; i < 3; i++) lock('back', -0.11 + i * 0.11, -0.20, 0.60, len, 0.06, i % 2 ? H : K);
+  for (let i = 0; i < 5; i++) lock('fringe', -0.14 + i * 0.07, 0.205 - Math.abs(i - 2) * 0.018, 0.63, 0.45, 0.046, i % 2 ? H : K);
+  // a curtain without gaps from one temple round the back to the other, cut in points: hair, and not the bars of a cage
+  const len = kind === 'long' ? 0.02 : 0.33, m = 9, at = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r * 1.05 - 0.02];
+  for (let i = 0, was = ''; i < m; i++) {
+    const a0 = 0.86 + (i / m) * 4.56, a1 = 0.86 + ((i + 1) / m) * 4.56, am = (a0 + a1) / 2, j = Math.abs(am - Math.PI) < 0.8 ? 'back' : Math.sin(am) > 0 ? 'l' : 'r', y1 = (0.60 + len) / 2, low = len + 0.05 * (i % 2);
+    if (j !== was) { f.on(j, [0, 0.42, -0.02]); was = j; }
+    f.paint(i % 2 ? H : K).f(at(a0, 0.262, y1), at(a1, 0.262, y1), at(a1, 0.215, 0.60), at(a0, 0.215, 0.60)); f.paint(i % 2 ? H : K).f(at(a0, 0.262, y1), at(a0, 0.248, low + 0.07), at(am, 0.250, low), at(a1, 0.248, low + 0.07), at(a1, 0.262, y1));
+  }
   if (kind === 'bun') { const c: V3 = [0, 0.80, -0.08], e = ring(6, 0.11, 0.80, { z: -0.08 }); f.on('top', c).paint(K); cap(f, e, [0, 0.90, -0.08], (i) => (i % 2 ? K : H)); cap(f, e, [0, 0.68, -0.08]); f.paint(GOLD).limb('top', [-0.22, 0.76, -0.04], [0.24, 0.86, -0.10], 0.014, 0.014, { same: true }).paint(RED); f.on('top', [0.26, 0.87, -0.1]); cap(f, face(5, 0.05, [0.26, 0.87, -0.09]), [0.26, 0.87, -0.05]); }
 }, { gait: 'hop', pose: 0.2 });
 

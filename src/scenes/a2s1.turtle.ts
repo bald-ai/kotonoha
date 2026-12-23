@@ -151,7 +151,7 @@ export class Turtle extends Actor {
   /** 0..1: the old stone slides off, the birds complain. */
   stone = 0; birds = 0;
   blink = 0;
-  constructor(word: number) { super('turtle'); this.body = new Puppet(RIG, build(word).bake()); this.wear(this.body); }
+  constructor(word: number) { super('turtle'); this.body = new Puppet(RIG, build(word).bake(), { frag: 'line *= mix(line < .56 ? .34 : .85, 1., smoothstep(-40., 20., flood));' }); this.wear(this.body); } // before it has its name it is one quiet white mass, not a net of lines
   /** Jump to a state. */
   set(o: { lid?: number; rise?: number; neck?: number; swim?: number; stone?: number; birds?: number }): void { Object.assign(this, o); this.l = this.lid; this.r = this.rise; this.n = this.neck; this.s = this.swim; this.rv = 0; }
   get up(): number { return this.r; }

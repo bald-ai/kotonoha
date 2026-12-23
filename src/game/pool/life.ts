@@ -23,6 +23,8 @@ const kanaOf = new Map<string, string>(); for (const e of ECHO) for (const r of 
 
 export type Where = 'hand' | 'bank' | 'pool' | 'air' | 'worn' | 'gone';
 let count = 0;
+/** From the neck of the courier to the crown of her head, metres. */
+const CROWN = 0.36;
 /** One thing that is out of the water. */
 export class Live {
   where: Where = 'hand';
@@ -33,6 +35,7 @@ export class Live {
   next = 0; born = 0; n = ++count;
   readonly met = new Set<Live>();
   item: Interactable | null = null;
+  /** What happens when nobody wears it any more. */ off: (() => void) | null = null;
   angle = 0; lane = 0.6;
   constructor(readonly thing: Thing, readonly id: string, readonly kana: string, readonly tags: readonly Tag[]) {}
   is(q: string): boolean { return q[0] === '#' ? this.tags.includes(q.slice(1) as Tag) : this.id === q; }
@@ -107,7 +110,7 @@ export class Bank {
   tidy(): void { const most = this.o.most ?? 8, here = this.list.filter((l) => l.where !== 'gone' && l.where !== 'hand'); for (let i = 0; i < here.length - most; i++) if (!here[i].busy) void this.home(here[i]); }
   /** Soggy, a bow, and back into the water. */
   async home(l: Live, o: { quick?: boolean } = {}): Promise<void> {
-    if (l.where === 'gone') return; const t = l.thing, p = this.o.water, was = l.where; l.busy = true; for (const x of this.list) if (x.on === l || x.on === t) { x.on = null; void this.home(x, { quick: true }); }
+    if (l.where === 'gone') return; const t = l.thing, p = this.o.water, was = l.where; l.busy = true; l.off?.(); l.off = null; for (const x of this.list) if (x.on === l || x.on === t) { x.on = null; void this.home(x, { quick: true }); }
     t.act = null; t.stop();
     if (was === 'pool') { l.where = 'gone'; const y0 = t.water ?? p.at[1]; p.ring(t.pos.x, t.pos.z, 1); audio.sfx('sink', { gain: 0.6 }); await this.ctx.tween(1.0, (k) => { t.water = y0 - k * k * t.h * this.o.size * 1.15; }, ease.linear); this.remove(l); return; }
     l.where = 'gone';
@@ -117,12 +120,13 @@ export class Bank {
   }
   /** Something falls into the water. */
   plunge(x: number, z: number, k: number): void { const p = this.o.water; p.ring(x, z, 1.2); this.o.drops.splash(x, p.at[1], z, Math.min(2.4, 0.4 + k * 0.6), 18); audio.sfx('splash', { gain: Math.min(1, 0.35 + k * 0.3), pitch: k > 1.5 ? -7 : 3 }); }
-  remove(l: Live): void { l.where = 'gone'; const i = this.list.indexOf(l); if (i >= 0) this.list.splice(i, 1); if (l.item) this.ctx.items.remove(l.item); this.ctx.dismiss(l.thing); (l.thing.body.mesh.material as { dispose(): void }).dispose(); }
+  remove(l: Live): void { l.off?.(); l.off = null; l.where = 'gone'; const i = this.list.indexOf(l); if (i >= 0) this.list.splice(i, 1); if (l.item) this.ctx.items.remove(l.item); this.ctx.dismiss(l.thing); (l.thing.body.mesh.material as { dispose(): void }).dispose(); }
   clear(): void { for (const l of this.list.slice()) if (l.where !== 'hand') this.remove(l); }
 
   // ─────────────────────────────────────────── on somebody's head, on somebody's back
   /** Top of a head, a back, the tip of an arm: where something sits on a thing or a person. */
-  private seat(who: Live | Actor, what: 'head' | 'back' | 'above'): Seat {
+  private seat(who: Live | Actor, what: 'head' | 'back' | 'above', wig = 0): Seat {
+    if (wig && !(who instanceof Live)) { const b = who.puppets[0], i = (b.rig.names as readonly string[]).indexOf('head'), at: V3 = [b.rig.rest[i * 3], b.rig.rest[i * 3 + 1] + CROWN - 0.56 * wig, b.rig.rest[i * 3 + 2]]; return (out) => { b.point('head', at, out); }; }
     if (who instanceof Live) {
       const t = who.thing, r = t.body.rig, j = what === 'head' && t.has('head') ? 'head' : 'body', i = r.id[j], z = what === 'back' ? -0.05 : r.rest[i * 3 + 2] + (j === 'head' ? 0.08 * t.tall : 0), y = what === 'back' ? (t.has('fl') ? 0.74 * Math.min(t.tall, 1.1) : 0.92 * t.tall) : t.tall * 0.95;
       return (out) => { t.body.place({ x: t.pos.x, y: t.pos.y + t.air, z: t.pos.z }, t.yaw, t.scale); t.body.point(j, [0, y, z], out); if (what === 'above') { out.y += 1.0 * this.o.size + Math.sin(this.t * 1.7) * 0.06; out.x += Math.sin(this.t * 0.9) * 0.12; } };
@@ -134,7 +138,8 @@ export class Bank {
   }
   /** Flies on to a head and stays there. A second hat sits on the first one. */
   async wear(l: Live, who: Live | Actor, what: 'head' | 'back' | 'above' = 'head', rate?: () => number): Promise<void> {
-    const seat = this.seat(who, what), t = l.thing, before = this.list.filter((x) => x.on === who && x !== l && x.where === 'worn'), under = before.length ? before.reduce((s, x) => s + x.thing.h * this.o.size * 0.35, 0) : 0; l.busy = true;
+    const hatted = !(who instanceof Live) && l.is('hair') ? (who as Actor & { wearing?: (h: 'back' | 'hat') => unknown }) : null, wig = hatted?.wearing ? l.thing.scale : 0; if (wig) { hatted!.wearing!('back'); l.off = () => hatted!.wearing!('hat'); }
+    const seat = this.seat(who, what, wig), t = l.thing, before = this.list.filter((x) => x.on === who && x !== l && x.where === 'worn'), under = before.length ? before.reduce((s, x) => s + x.thing.h * this.o.size * 0.35, 0) : 0; l.busy = true;
     for (let i = 0; i < before.length - 1; i++) void this.home(before[i], { quick: true });
     seat(v); const a = t.pos.clone(); t.follow = null; t.ground = null; t.water = null; t.poke(0.25); let k0 = 0;
     await this.ctx.tween(0.55 / (rate?.() ?? 1), (k) => { seat(v); k0 = k; t.pos.set(a.x + (v.x - a.x) * k, a.y + (v.y + under - a.y) * k + 4 * 0.45 * this.o.size * k * (1 - k), a.z + (v.z - a.z) * k); t.yaw = (1 - k) * 9; }, ease.linear); void k0;

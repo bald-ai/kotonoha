@@ -86,7 +86,7 @@ export class Play {
   private far = false; private moonFar = false;
   /** Channel 0, the sky and the air: paper at first, a breath of night when the Hand is awake, all of it with the rain. */
   private sky(now = false): void { const k = this.is('rain') ? 1 : this.is('hand') ? 0.24 : this.is('rain1') ? 0.08 : 0; if (now) this.ctx.reveal.set(0, k); else this.ctx.reveal.tint(0, k); }
-  private get boardAt(): V3 { const x = SPAN.x0 - 0.05, z = SPAN.z + 2.75; return [x, land(x, z), z]; }
+  private get boardAt(): V3 { const x = SPAN.x0 - 0.72, z = SPAN.z + 2.3; return [x, land(x, z), z]; }
   /** It pours, and she has nothing over her head. */
   get wetNow(): boolean { return this.is('rain') && !this.is('kasa'); }
   private nearDry(): V2 { return this.her.pos.x > POOL.x ? DRY_FAR : DRY_NEAR; }
@@ -272,7 +272,7 @@ export class Play {
     g.hint({ id: 'ha-shi', open: () => !this.is('sticks'), look: () => ({ at: this.d.note, thing: 'old note' }), think: () => ({ a: this.d.note, aName: 'note', b: [POOL.x - 3, WATER + 0.4, POOL.z + 1], bName: 'big pool' }), act: (s) => this.spark(s, () => this.d.note, this.d.note, [POOL.x - 3.5, WATER + 0.3, POOL.z + 1]), show: () => this.auto(this.moon, 'はし', null), about: { verb: 'spell', needs: ['はし'], funny: 'a pair to eat with' } as never });
     g.hint({ id: 'big rain', open: () => !this.is('rain'), look: () => ({ at: { pos: k.dry[0].pos, lift: 0.5 }, thing: 'dry frogs' }), think: () => ({ a: this.d.rain, aName: 'rain stone', b: [POOL.x, WATER + 0.4, POOL.z + 1], bName: 'big pool' }), sign: () => '雨', act: (s) => this.spark(s, () => [k.dry[0].pos.x, k.dry[0].pos.y + 0.5, k.dry[0].pos.z], this.d.rain, [POOL.x, WATER + 0.3, POOL.z + 1]), show: async () => { if (!g.has('雨')) g.take('雨'); await this.auto(this.moon, 'あめ', '雨'); }, about: { verb: 'spell', needs: ['あめ', '雨'], kanji: 'rain or candy, nine metres tall', funny: 'a candy as big as a house' } as never });
     g.hint({ id: 'umbrella', open: () => this.wetNow, look: () => ({ at: [AT.brella[0], 1.9, AT.brella[1]], thing: 'red thing over there' }), think: () => ({ a: [AT.brella[0], 1.9, AT.brella[1]], aName: 'red umbrella', b: [POOL.x, WATER + 0.4, POOL.z], bName: 'pool' }), act: (s) => this.spark(s, () => [AT.brella[0], 1.9, AT.brella[1]], [AT.brella[0], 1.9, AT.brella[1]], [POOL.x, WATER + 0.3, POOL.z]), show: () => this.auto(this.moon, 'かさ', null), about: { verb: 'spell', needs: ['かさ'], funny: 'everything else gets wet too' } as never });
-    g.ring({ id: 'bridge', at: [this.d.ki[0] + 1.02, this.d.ki[1], this.d.ki[2] + 0.05], fixed: ['木'], thing: 'rock with half a sign', wants: () => (g.has('喬') && !g.has('橋') ? ['喬'] : null), signs: {}, makes: { 橋: async (a: { live: boolean; ring: { solved(): void } }) => { if (a.live) { audio.sfx('fuse'); void c.name('木', this.d.ki); g.take('橋', this.d.ki); a.ring.solved(); this.halves.ki.opacity(0.0); await c.wait(1.2); } else this.halves.ki.opacity(0); } }, when: () => this.is('rain') && !g.has('橋') && dry() } as never);
+    g.ring({ id: 'bridge', at: [this.d.ki[0] + 1.02, this.d.ki[1], this.d.ki[2] + 0.05], stand: [this.d.ki[0] - 1.75, this.d.ki[2] + 1.15], fixed: ['木'], thing: 'rock with half a sign', wants: () => (g.has('喬') && !g.has('橋') ? ['喬'] : null), signs: {}, makes: { 橋: async (a: { live: boolean; ring: { solved(): void } }) => { if (a.live) { audio.sfx('fuse'); void c.name('木', this.d.ki); g.take('橋', this.d.ki); a.ring.solved(); this.halves.ki.opacity(0.0); await c.wait(1.2); } else this.halves.ki.opacity(0); } }, when: () => this.is('rain') && !g.has('橋') && dry() } as never);
     g.hint({ id: 'ha-shi with a sign', open: () => g.has('橋') && !this.is('bridge'), look: () => ({ at: [SPAN.x0 + 1, 0.4, SPAN.z], thing: 'two very long chopsticks' }), think: () => ({ a: this.d.ki, aName: 'mended sign', b: [POOL.x, WATER + 0.4, POOL.z], bName: 'big pool' }), sign: () => '橋', act: (s) => this.spark(s, () => [SPAN.x0 + 1, 0.5, SPAN.z], this.d.ki, [POOL.x, WATER + 0.3, POOL.z]), show: () => this.auto(this.moon, 'はし', '橋'), about: { verb: 'spell', needs: ['はし', '橋'], kanji: 'bridge, edge or chopsticks', funny: 'the Hand runs one finger along the edge' } as never });
     g.hint({ id: 'this ha-shi', open: () => this.is('bridge') && !this.is('passed'), look: () => ({ at: [this.way.arc.value > 0 ? (SPAN.x0 + SPAN.x1) / 2 : SPAN.x0, 1.5, SPAN.z], thing: 'middle plank' }), act: (s) => this.spark(s, () => [SPAN.x0, 0.6, SPAN.z], [SPAN.x0, 0.6, SPAN.z], [SPAN.x1, 0.6, SPAN.z]), show: async () => { if (this.lane === 0) await this.dash(1); await this.pass(); }, about: { verb: 'walk', needs: ['はし'], funny: 'she is always there first' } as never });
     void her;
@@ -317,8 +317,8 @@ export class Play {
     // she looks at the feet, at the board, at the edge; and then the straw is shaking
     void n.turnTo([her.pos.x, her.pos.z]); await n.play('look'); await n.turnTo(Math.PI); void n.play('laugh'); audio.sfx('laugh', { gain: 0.4, pitch: -2 }); await c.wait(0.8); this.g.goal('The theatre is over there.'); this.show = false;
     // she may stay and watch the others, or walk on: then the picture goes with her
-    const { x: hx, z: hz } = her.pos; let gone = false, over = false; void c.until(() => over || Math.hypot(her.pos.x - hx, her.pos.z - hz) > 1.1).then(() => { if (!over) { gone = true; void c.cam.play('main', 1.4); } });
-    void c.cam.play('file', 2.2); await this.file(true, () => { over = true; if (!gone) void c.cam.play('main', 2.2); });
+    let gone = Math.hypot(her.pos.x - far, her.pos.z - z) > 1.1, over = false; if (gone) void c.cam.play('main', 1.4); else { void c.until(() => over || Math.hypot(her.pos.x - far, her.pos.z - z) > 1.1).then(() => { if (!over) { gone = true; void c.cam.play('main', 1.4); } }); void c.cam.play('file', 2.2); }
+    await this.file(true, () => { over = true; if (!gone) void c.cam.play('main', 2.2); });
   }
   /** The others follow in single file, exactly in the middle, toes together; last the little Hand from the Cup, on two fingers. */
   private async file(live: boolean, last?: () => void): Promise<void> {
@@ -346,7 +346,10 @@ export class Play {
     void c.opened.then(async () => { await g.tell('s22.arrive'); g.goal('Find a way across.'); });
   }
   private noteT = 0; private kaT = 6; private dryT = 3;
+  /** Seen from so high up the moon would only be a slice between two cliffs: there it lies in the water and nowhere else. */
+  private moonUp = 1;
   private update(dt: number): void {
+    { const s = this.ctx.cam.shot, up = (s.pitch ?? 0) > 15.5 && (s.frame?.[0] ?? 0) < 25.5 ? 0 : 1; if (this.moonUp !== up) { this.moonUp = Math.abs(up - this.moonUp) < 0.02 ? up : this.moonUp + (up - this.moonUp) * Math.min(1, dt * 5); this.ctx.mood.pin({ disc: this.moonUp }); } }
     const c = this.ctx, k = this.cast, her = this.her.pos; if (this.far !== this.moonFar && !this.show) { this.moonFar = this.far; void c.mood.to(this.air(), 1.8); }
     if (this.show || this.talking || this.cup.open || this.moon.open || c.app.input.locked || c.time < 2) return;
     const near = Math.hypot(her.x - CUP.x, her.z - CUP.z) < 9 && her.x < 0;

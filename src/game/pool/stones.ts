@@ -52,10 +52,10 @@ export class PoolStones {
     const h = ctx.geo(22); h.tube(Array.from({ length: 28 }, (_, i): V3 => { const a = (i / 28) * Math.PI * 2; return [Math.cos(a) * 0.185, 0, Math.sin(a) * 0.150]; }), 0.0075, { sides: 4, closed: true, color: '#f6fbff', kind: 'letter', word: CH_ALWAYS, line: 'thin', id: 0 });
     this.ringMesh = ctx.instances(h, Array.from({ length: RINGS }, () => ({ at: [0, -99, 0] as V3 })), { shadow: false }); this.ringMesh.frustumCulled = false; this.ringMesh.instanceMatrix.setUsage(DynamicDrawUsage); this.ringMesh.visible = false;
   }
-  /** Place n of a word of `len`: a gentle bow in the front half of the bowl, two rows when it is long. */
+  /** Place n of a word of `len`: a gentle bow in the front half of the bowl, two rows when it is long. The big pool is seen from low down: there the rows lie far apart, or the front one covers the signs behind it. */
   spot(n: number, len: number, out = sv): Vector3 {
-    const per = this.o.line ?? 5, rows = len > per ? 2 : 1, row = n < per ? 0 : 1, inRow = rows === 1 ? len : row === 0 ? per : len - per, k = n - row * per, R = this.o.r, step = Math.min(0.40, 1.86 / Math.max(inRow, 1)) * R, x = (k - (inRow - 1) / 2) * step;
-    return out.set(this.o.at[0] + x, this.o.at[1] + (this.o.lift ?? 0.03) * R, this.o.at[2] + R * ((rows === 1 ? 0.42 : row === 0 ? 0.20 : 0.60) - (this.o.back ?? 0)) - (x / R) * (x / R) * 0.16 * R);
+    const R = this.o.r, most = this.o.line ?? 5, rows = len > most ? 2 : 1, per = rows === 2 && R > 3 ? Math.ceil(len / 2) : most, row = n < per ? 0 : 1, inRow = rows === 1 ? len : row === 0 ? per : len - per, k = n - row * per, step = Math.min(0.40, 1.86 / Math.max(inRow, 1)) * R, x = (k - (inRow - 1) / 2) * step;
+    return out.set(this.o.at[0] + x, this.o.at[1] + (this.o.lift ?? 0.03) * R, this.o.at[2] + R * ((rows === 1 ? 0.42 : row === 0 ? (R > 3 ? -0.04 : 0.20) : R > 3 ? 0.70 : 0.60) - (this.o.back ?? 0)) - (x / R) * (x / R) * 0.16 * R);
   }
   get text(): string { return this.row.map((s) => s.sign).join(''); }
   /** The row reads `text` from now on. What was there and fits stays where it is. */
