@@ -106,6 +106,8 @@ export class Trailhead {
     // He is in the next place whenever the camera comes back.
     ctx.on('use:start', (e) => { if (e.id === 'look:B' && !this.valley.done) this.put('notch', 0.02); if (e.id === 'look:C' && !this.valley.done) { this.put('tree', -1.45); void this.p.hush.to(1, 1.5); } });
 
+    // ── the leaf held out to him instead of the mountain: he would like that. He does what he can, and then he has to admit it
+    ctx.interact({ id: 'notme', at: this.small, lift: 0.24, r: 0.44, remote: true, quiet: true, priority: 0.25, when: () => g.looking === this.look.A && !this.mountain.done && !this.mountain.busy && g.is('sat'), given: () => { void this.notMe(); return true; }, use: () => { void this.small.play('山'); } });
     // ── who asks him to move, up there, gets an answer: he holds on, his cheeks fill, a drop gets past him. He likes it here
     ctx.interact({ id: 'cork', at: [SEAT.notch[0], SEAT.notch[1] + 0.2, SEAT.notch[2]], r: 0.75, remote: true, quiet: true, priority: 0.2, when: () => g.looking === this.look.B && !this.valley.done && !this.valley.busy && !game.held(), use: async () => {
       const s = this.small; s.lookAt(null); audio.sfx('bubble', { gain: 0.6 }); s.settle('plug'); await ctx.tween(1.1, (k) => { s.strain = 0.8 * Math.sin(k * Math.PI); }, ease.linear); s.settle('stand');
@@ -119,7 +121,7 @@ export class Trailhead {
   // ───────────────────────────────────────── putting things where they belong
 
   /** After a reload, or for a picture: the last finished state, at once. */
-  settle(state: 'leaf' | 'free' | 'end'): void {
+  settle(state: 'leaf' | 'free' | 'end', mute = false): void {
     const { p, ctx, small } = this;
     p.blank.set(state !== 'leaf');
     for (const f of p.west) f.on = state !== 'leaf';
@@ -132,9 +134,9 @@ export class Trailhead {
       ctx.reveal.set(0, 1);
       this.put('mile', -0.55); small.settle('stand');
       if (this.g.is('heron')) p.heron.visible = false;
-      audio.loop('waterfall', 0.22); audio.loop('river', 0.5); audio.folk(1);
+      if (!mute) { audio.loop('waterfall', 0.22); audio.loop('river', 0.5); audio.folk(1); }
     } else { small.settle(state === 'free' ? 'stand' : 'sleep'); this.put('rock', 0.25); }
-    if (state === 'free') audio.folk(1);
+    if (state === 'free' && !mute) audio.folk(1);
     if (state !== 'leaf') { ctx.cam.cut('play'); }
   }
   private put(seat: keyof typeof SEAT, yaw: number): void {
@@ -303,6 +305,11 @@ export class Trailhead {
     if (!g.is('envelope')) { g.mark('envelope'); void her.play('give'); await ctx.wait(0.8); audio.sfx('page'); await small.play('letter'); void her.play('think'); await ctx.wait(1); her.relax(); } else { const act = this.valley.done ? '大' : (['山', '人', 'wave'] as const)[g.num('hello') % 3]; g.mark('hello', g.num('hello') + 1); audio.sfx('say', { who: 'stone' }); await small.play(act); }
     small.lookAt(null);
     this.calm = false;
+  }
+  private shy = false;
+  private async notMe(): Promise<void> {
+    const { ctx, small } = this; if (this.shy) return; this.shy = true;
+    audio.sfx('say', { who: 'stone', pitch: 5 }); void small.play('surprise'); await ctx.wait(0.8); await small.play('山'); await ctx.wait(0.15); void small.play('shake'); small.lookAt([SUMMIT[0] * 0.2 - 9, 14, -60]); await ctx.wait(1.4); small.lookAt(null); this.shy = false;
   }
   private async wetBoot(): Promise<void> {
     const { ctx, p, her } = this;

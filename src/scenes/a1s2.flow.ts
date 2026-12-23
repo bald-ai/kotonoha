@@ -581,10 +581,10 @@ export class Shrine {
   // ───────────────────────────────────────────────────────────── coming back
 
   /** Put everything the way it was left. Runs on every visit, before she sees it. */
-  arrange(): void {
+  arrange(mute = false): void {
     this.recall();
     const { g, ctx, sky, place, pair, keeper } = this, met = this.did.met, named = this.did.named, r = (met ? 'both' : String(ctx.flags.get(`${ctx.id}.real`) ?? 'none')) as Real;
-    this.real = r === 'both' && !met ? 'day' : r; sky.jump(this.real); this.light(this.real); audio.mood(this.real === 'none' ? 'day' : this.real); audio.folk(named ? 3 : 1);
+    this.real = r === 'both' && !met ? 'day' : r; sky.jump(this.real); this.light(this.real); if (!mute) { audio.mood(this.real === 'none' ? 'day' : this.real); audio.folk(named ? 3 : 1); }
     ctx.reveal.set(0, this.real === 'none' ? 0 : 1);
     discU[0].value.set(this.rest, this.real === 'night' ? 2 : 1, 0, 0); discU[1].value.set(this.rest, this.real === 'night' || this.real === 'both' ? 2 : 1, 0, 0);
     this.apart(this.did.apart || met ? 1 : 0); place.stones.lift(this.aloft ? 1 : 0);
@@ -602,6 +602,6 @@ export class Shrine {
     // what they have said stays in the ground
     for (const w of ['day', 'night'] as const) if (g.is(w === 'day' ? 'sun' : 'moon')) pair.notes(w);
     this.goal_();
-    if (named && !met) void this.tryDoor();
+    if (named && !met && !mute) void this.tryDoor();
   }
 }

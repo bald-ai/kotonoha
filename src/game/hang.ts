@@ -169,7 +169,9 @@ export class TagSet implements Puzzle {
       await this.stage.home(s);
       return;
     }
-    const { out } = this.set.put(t.def.id, item);
+    const { out, from } = this.set.put(t.def.id, item);
+    // A leaf hangs in one place at a time: where it was until now the tag is blank again, and one must SEE that (blind1 waited for ever for a set that only looked full).
+    if (from) { const o = this.tag(from); o.dress(''); void o.sheet.push(0.6, 1.4); }
     if (out && out !== item) { const old = this.stage.sheets.add({ at: v3(s.pos), glyph: game.bag.glyph(out) || out, size: t.size }); void this.stage.home(old); }
     t.dress(glyph); s.free(); audio.sfx('hang'); void t.sheet.push(0.35);
     game.lex.see(glyph, `${this.stage.place}:~tag`);

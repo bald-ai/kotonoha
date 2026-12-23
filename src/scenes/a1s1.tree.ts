@@ -78,9 +78,10 @@ export async function tree(ctx: SceneCtx, word: number): Promise<Tree> {
   const alive = { value: new Float32Array(4) }, grow = { value: 0 }, twig = { value: 0 }, deep = { value: 1 };
   // Before it wakes up the living tree is as flat as the sign: what reaches back over the terrace is pulled up to the trunk along the lines of sight of look C.
   const UNFOLD = `{ vec3 eye = vec3(${EYE_C.map((x) => x.toFixed(2)).join(', ')}); float d = wp.x - eye.x; if (d > 19.) wp = eye + (wp - eye) * ((19. + (d - 19.) * uDeep) / d); }`;
-  // dead: ink that ran dry in streaks, no colour at all. alive: bark
+  // dead: charred wood, no colour at all: ink that ran dry in streaks along the grain, a paler side where the sun meets it, long cracks. alive: bark
   const BARK = `{ float g = texture(uPaperT, vec2(uv.x * 1.2 + W.y * .05, fract(uv.y) * 1.3)).a, g2 = texture(uPaperT, vec2(uv.x * 2.6 + .3, fract(uv.y) * .7 + W.y * .02)).a;
-    C = mix(mix(vec3(.105, .10, .11), vec3(.42, .405, .41), smoothstep(.52, .80, g) * .75 + smoothstep(.62, .85, g2) * .35), mix(vec3(.40, .26, .21), vec3(.66, .47, .35), smoothstep(.42, .70, g)), al); }`;
+    float li = smoothstep(-.15, .75, dot(N, uSun)), crack = smoothstep(.40, .30, texture(uPaperT, vec2(uv.x * .55 + .2, fract(uv.y) * 2.1 + .37)).a);
+    C = mix(mix(vec3(.27, .245, .255), vec3(.68, .64, .61), clamp((smoothstep(.46, .76, g) * .62 + smoothstep(.60, .84, g2) * .30) * (.40 + .75 * li) + .15 * li, 0., 1.)) * (1. - .55 * crack), mix(vec3(.40, .26, .21), vec3(.66, .47, .35), smoothstep(.42, .70, g)), al); }`;
   const wood = (n: number) => ctx.own(worldMaterial({
     uniforms: { uAlive: alive, uGrown: grow, uDeep: deep }, head: 'uniform float uAlive[4]; uniform float uGrown, uDeep;', // uv: along the stroke 0..1, across + what the bark gives
     vert: `wp -= n * (floor(uv.y) * .01 - .2) * uGrown; ${STRETCH[n] ? `{ float q = ${n === 0 ? 'abs(uv.x * 2. - 1.)' : 'uv.x'}; wp.y += uGrown * ${STRETCH[n].toFixed(2)} * q * q; } ${UNFOLD}` : ''}`, surface: `float al = uAlive[${n}]; ${BARK}`,

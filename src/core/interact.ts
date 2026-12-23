@@ -25,6 +25,8 @@ export interface InteractDef {
   stand?: V2 | V3;
   /** How close is close enough when there is no `stand`. Default r + 0.5. */
   near?: number;
+  /** She holds out a leaf to it (its id). Return true when it has answered in its own way: then the leaf stays in her hand. */
+  given?: (item: string) => boolean | void;
   /** Works from anywhere, without walking there. */
   remote?: boolean;
   /** Only for a mouse or a finger: the use key never means it, and standing next to it shows no card. */

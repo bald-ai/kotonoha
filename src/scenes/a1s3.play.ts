@@ -95,14 +95,18 @@ export class Play {
 
   // ───────────────────────────────────────────────────────────── start
 
-  start(): void {
-    const { ctx, g, v } = this, named = ctx.named('火山'), calm = ctx.named('休火山');
+  /** Everything as the facts say, at once: after a reload, and behind the cover. */
+  dress(): void {
+    const { ctx, v } = this, named = ctx.named('火山'), calm = ctx.named('休火山');
     v.apply({ rest: is.rest, named, calm, t: [is.t1, is.t2, is.t3], wood: is.mori });
     if (!is.mori) ctx.reveal.set(0, is.rest ? this.daylight : 0);
     if (is.mori) { this.stepped = true; v.wood.front = this.up; v.lift.y = this.up ? Y.top : Y.terrace; this.evening(0); }
     this.floors();
     if (!is.rest) { v.guard.settle(is.woke ? 'cross' : 'doze'); if (!is.woke) this.dozing(true); }
-    this.goals(); this.score(); this.look(7);
+  }
+  start(): void {
+    const { ctx, g } = this;
+    this.dress(); this.goals(); this.score(); this.look(7);
     if (this.where() === 'main' && !is.woke) { ctx.cam.cut({ ...ctx.cam.shots.main, look: [0.2, 6.1, -3.3], frame: [36.5, 20.5] }); void ctx.opened.then(() => ctx.cam.play('main', 6.5)); } else ctx.cam.cut(this.where());
     void (async () => {
       await ctx.opened; this.open = true; this.wantShot = this.where();

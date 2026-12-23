@@ -60,6 +60,7 @@ export default defineScene({
     const s = await new Shrine(ctx, sky, place, await cast(ctx)).furnish(); s.way = way; made.set(ctx, s);
     // on the raked sand prints stay: ours instead of the usual ones
     new Prints(ctx); const feet = [ctx.player, g.fox.body, s.cat]; for (const f of feet) f.prints = false; ctx.on('scene:leave', () => { for (const f of feet) f.prints = true; });
+    ctx.on('scene:backdrop', () => s.arrange(true));                       // behind the cover the place is as she left it
     await ctx.breathe();
     const koi = new Koi(ctx); s.fish = (on) => koi.show(on);
     for (const id of ['ring:sky', 'ring:both/0', 'ring:both/1']) (ctx.items.get(id)!.def as { r?: number }).r = 1.55;       // the whole disc is the button

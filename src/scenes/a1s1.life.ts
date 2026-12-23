@@ -13,23 +13,28 @@ import { EYE_C } from './a1s1.plan';
 // ------------------------------------------------------------------ blank paper
 
 /**
- * What has not been drawn yet. A sheet stands along x = -5.2, between the first glade and the rest of the valley: pure paper with a frayed end, as if the
- * painter had stopped there. It costs less than what it hides. open() lets the drawing run on to the right; the camera walks through that plane afterwards.
+ * What has not been drawn yet. A sheet stands along x = -5.2, between the first glade and the rest of the valley, and a second one across its far end: pure
+ * paper. Towards the drawing the second one gets thinner and thinner, in streaks, like the end of a dry brush: washes trail off, lines break, the painter has
+ * stopped there. (One sheet alone, seen along its side, ended the sky and the mountain in a line drawn with a ruler.)
+ * It costs less than what it hides. open() lets the drawing run on to the right; the camera walks through that plane afterwards.
  */
 export interface Blank { open(seconds?: number): Promise<void>; set(open: boolean): void }
-const EDGE = -5.2;
+const EDGE = -5.2, FADE = 9.5, BACK = -16.6;
 const FRAY = /* glsl */ `
   { vec4 q = texture(uNoise, vec2(W.z * .031, W.y * .061)); float st = texture(uPaperT, vec2(W.z * .021, W.y * .19)).a;
     vec3 vd = W - uEye, vr = normalize(vec3(-uFwd.z, 0., uFwd.x));                      // the brush goes over the sheet of paper, not over the valley
     vec2 sp = vec2(dot(vd, vr) / uOpen.z, dot(vd, cross(vr, uFwd)) / uOpen.w) / max(dot(vd, uFwd), .1) * .5 + .5;
     float dry = texture(uPaperT, vec2(sp.x * .10 + .2, sp.y * 1.15)).a, wide = texture(uNoise, vec2(sp.x * .22, sp.y * .55 + .3)).r;
     if (sp.x + (dry - .5) * .55 + (wide - .5) * .42 < uOpen.x) discard;
-    if ((W.z + 15.5) * 1.1 + (q.g - .5) * 2.4 + (st - .5) * 1.4 < .9) discard; }`;
+    if (W.x > ${(EDGE - 0.02).toFixed(2)}) { if ((W.z + 15.5) * 1.1 + (q.g - .5) * 2.4 + (st - .5) * 1.4 < -1.6) discard; } else {      // (the side sheet runs into the far one)
+      float in_ = (W.x - ${(EDGE - FADE).toFixed(2)}) / ${FADE.toFixed(1)}, hair = texture(uPaperT, vec2(W.x * .030 + .13, W.y * .30)).a, broad = texture(uNoise, vec2(W.x * .012 + .4, W.y * .055)).r, fine = texture(uPaperT, vec2(W.x * .055, W.y * .95 + .4)).a;
+      if (in_ * in_ * 1.10 + (broad - .5) * .85 + (hair - .5) * .46 + (fine - .5) * .20 < .60) discard; } }`;
 const PAPER = `tone = .02 * nz.r; line = 0.; C = vec3(1.); flood = -900.;`;
 /** `id`: outline id of the ground, so that no line is drawn where the sheet meets it. */
 export function blank(ctx: SceneCtx, id: number): Blank {
   const open = { value: new Vector4(-1, 0, 1, 1) }, g = new Geo(3);
-  g.sheet(1, 1, (u, v) => [EDGE, lerp(-6, 26, v), lerp(40, -17, u)], { kind: 'paper', color: '#ffffff', word: 0, id, double: true });
+  g.sheet(1, 1, (u, v) => [EDGE, lerp(-6, 30, v), lerp(40, -17, u)], { kind: 'paper', color: '#ffffff', word: 0, id, double: true });
+  g.sheet(1, 1, (u, v) => [lerp(EDGE - FADE, EDGE, u), lerp(-6, 30, v), BACK], { kind: 'paper', color: '#ffffff', word: 0, id, double: true });
   const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({ uniforms: { uOpen: open }, head: 'uniform vec4 uOpen;', surface: FRAY, frag: PAPER, double: true })) });
   return {
     async open(seconds = 1.35) { await ctx.tween(seconds, (k) => { const c = ctx.cam.cam, t = Math.tan((c.fov * Math.PI) / 360); open.value.x = 0.1 + 1.5 * k; open.value.z = t * c.aspect; open.value.w = t; }, ease.linear); m.visible = false; },

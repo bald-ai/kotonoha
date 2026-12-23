@@ -131,6 +131,11 @@ export class Look implements Puzzle {
     this.glyph.place(this.n, [f.at[0] + v.x, f.at[1] + v.y, f.at[2] + v.z], [Q.x, Q.y, Q.z, Q.w], f.size);
     this.glyph.setOpacity(this.n, this.op < 0.01 ? 0 : this.op);
   }
+  /** Is this spot of the picture where the sign lies (with a hand's breadth around it)? Views without a sign: everywhere. */
+  covers(x: number, y: number): boolean {
+    const f = this.def.fit, cam = this.stage.ctx.cam, p = { x: 0, y: 0 }; if (!f || !cam.project(f.at[0], f.at[1], f.at[2], p)) return true;
+    const r = f.size * 0.62 * cam.pixelsPerMetre(f.at[0], f.at[1], f.at[2]); return Math.abs(x - p.x) < r && Math.abs(y - p.y) < r;
+  }
   /** Hide the overlay when she is not here. */
   fade(): void { if (this.op > 0) { this.op = 0; this.glyph?.setOpacity(this.n, 0); } }
 

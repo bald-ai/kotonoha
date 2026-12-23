@@ -86,6 +86,8 @@ export default defineScene({
     ctx.zone([[14.6, -5.2], [19.4, -5.2], [19.4, -8.4], [14.6, -8.4]], { enter: () => { if (t.valley.done) void g.next(); } });
     ctx.zone([[-5.9, 13], [-5.0, 13], [-5.0, -11], [-5.9, -11]], { enter: () => { if (!ctx.named('山')) { ctx.player.stop(); void (ctx.player as Courier).play('peek'); } } });
     miles(ctx, g, made.pebbles);
+    // Behind the cover ("Go on"): the place as she left it. Before the first word only the glade is drawn, and the lens stays on that side of the blank paper.
+    ctx.on('scene:backdrop', () => { t.settle(t.valley.done && t.g.is('whole') ? 'end' : ctx.named('山') ? 'free' : 'leaf', true); if (ctx.named('山')) ctx.reveal.set(0, t.valley.done && t.g.is('whole') ? 1 : 0.6); else ctx.cam.cut('west'); });
     let ft = 0; ctx.onUpdate((dt) => { ft += dt; for (let i = 0; i < 3; i++) if (white[i].visible && ctx.reveal.isOpen(FALL[i])) white[i].position.y = WATER + 0.035 * Math.sin(ft * 5.3 + i * 2); });
   },
 

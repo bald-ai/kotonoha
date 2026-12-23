@@ -259,7 +259,7 @@ export class Stage {
   spotOf(item: string): string | null { for (const t of this.targets) if (t.current() === item) return t.id; return null; }
   targetAt(x: number, y: number): Target | null {
     const c = this.ctx, i = c.items.pick(x, y, c.cam, c.app.input.touch), t = i && this.things.get(i.id);
-    return t && t.active() ? t : (this.looking?.tag && this.looking.tag.active() ? this.looking.tag : null);
+    return t && t.active() ? t : (this.looking?.tag && this.looking.tag.active() && this.looking.covers(x, y) ? this.looking.tag : null);
   }
   /** Something asks for this sign with a tag here, so only the wind may confirm it. */
   asksFor(sign: string): boolean { return this.sets.some((s) => !s.done && s.def.tags.some((t) => ([] as string[]).concat(t.is as string | string[]).includes(sign))); }
@@ -278,8 +278,10 @@ export class Stage {
     if (x < 0 && view?.active()) { if (held) { game.hold(null); void this.bring(view, held); } else if (!this.asking) void this.choose(view); return true; }
     if (held) {
       if (t?.active()) { game.hold(null); void this.bring(t, held); return true; }
+      if (i?.def.given?.(held)) return true;              // it has answered: "no, not me". The leaf is still in her hand
       const only = this.looking?.tag;
-      if (!i && only?.active()) { game.hold(null); void this.bring(only, held); return true; }
+      // In a view with one tag the thing she looks at means the tag, too: where the sign lies. Anywhere else nobody guesses for her: the leaf stays in her hand, the tag stirs.
+      if (!i && only?.active()) { if (this.looking!.covers(x, y)) { game.hold(null); void this.bring(only, held); } else { only.flutter?.(); audio.sfx('leaf', { gain: 0.6 }); } return true; }
       if (i) { game.hold(null); this.joke(held, v3(i.pos), i.def.r ?? 0.7); return true; }
       game.hold(null);
       return !!this.looking;
