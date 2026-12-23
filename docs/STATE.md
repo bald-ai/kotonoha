@@ -17,6 +17,12 @@ wave 2, launched 07:06
 - puzzle systems lead: a5508337dca02eb79 (src/game, tools/bot.mjs, SYSTEMS.md)
 - interface lead: af65b537f4509051d (src/ui, fonts, UI.md, giver's page)
 
+wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree = id)
+- prologue: a9ac4d2b13c22cec9 | a1s1: a26ed5cab63599268 | a1s2: a9355d51feb311407
+- to launch when kits have landed: a1s3, a1s5 (spine), then a2s1-3, a3s4, a4s1, a4s3, a4s4; later a1s4 a2s4 a3s1-3 a4s2
+- to launch when look has landed: VFX + word gags (act1.md §0.7, fuse extras §0.6)
+- agents cannot message each other; mail folder /home/claude/mail/<name>.md; I relay urgent things
+
 ## Next (lead)
 1. When bake-off is in: look at the 5 shots of each, pick, tell engine lead; write ART.md (art bible) 
 2. Wave 2: characters, environment kit, UI/Leafbook/HUD, puzzle-systems (tags, leaves, fuse, dialogue), scene builders act 1
