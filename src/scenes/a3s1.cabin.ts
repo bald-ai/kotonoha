@@ -172,7 +172,7 @@ export class Cabin {
   private async light(): Promise<void> {
     const { m } = this, { ctx, chika, car } = m;
     if (!m.is('night') && this.open.L) { // a flash in your face
-      this.board.knife(true, 0.12); audio.sfx('light'); chika.flame = 2.6; void chika.turnTo(m.her); void m.her.play('surprise'); await ctx.wait(0.4); chika.flame = 1; this.board.knife(false, 0.12); chika.settle('hide'); void m.say('chika', 'ライト？！'); await ctx.wait(1.5); chika.settle('stand'); await this.wants('door'); return;
+      this.board.knife(true, 0.12); audio.sfx('light'); chika.flame = 2.6; void chika.turnTo(m.her); void m.her.play('surprise'); await ctx.wait(0.4); chika.flame = 1; this.board.knife(false, 0.12); chika.settle('hide'); void m.say('chika', 'ライト？！'); await ctx.wait(1.5); chika.settle('stand'); if (this.open.L) await this.wants('door'); return;
     }
     if (!m.is('night')) return this.night();
     this.lamp = !this.lamp; this.board.knife(this.lamp); audio.sfx(this.lamp ? 'light' : 'relay');

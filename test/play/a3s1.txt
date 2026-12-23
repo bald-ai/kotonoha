@@ -19,7 +19,7 @@ until night
 use car:bell
 use car:start
 until yama
-wait 9
+wait 11
 use car:stop
 until stop
 use car:open
