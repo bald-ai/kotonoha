@@ -16,7 +16,7 @@
  * Facing: yaw 0 looks at the viewer (+Z), PI/2 to the right (+X). Models are built facing +Z.
  */
 import { Object3D, Vector3 } from 'three';
-import type { V2, V3 } from '../kit/geo';
+import { len2, len3, type V2, type V3 } from '../kit/geo';
 import { angleDiff, damp, dampAngle, ease } from './ease';
 import { bus } from './events';
 import { Path, type Nav, type NavLink } from './nav';
@@ -170,7 +170,7 @@ export class Actor {
     let y = 0, p = 0;
     const t = this.lookTo ? this.lookTo.pos : this.lookFix;
     if (t) {
-      const dx = t.x - this.pos.x, dz = t.z - this.pos.z, d = Math.hypot(dx, dz);
+      const dx = t.x - this.pos.x, dz = t.z - this.pos.z, d = len2(dx, dz);
       y = angleDiff(this.yaw, Math.atan2(dx, dz));
       if (Math.abs(y) > 2.2) y = 0; else y = Math.max(-1.1, Math.min(1.1, y));
       p = Math.max(-0.5, Math.min(0.5, -Math.atan2(t.y + (this.lookTo ? this.lookTo.eyeLevel ?? 0.9 : 0) - (this.pos.y + this.eyeLevel), Math.max(d, 0.3))));
@@ -179,7 +179,7 @@ export class Actor {
   }
 
   private steered(dt: number): number {
-    const k = Math.min(1, Math.hypot(this.mx, this.mz)), dir = Math.atan2(this.mx, this.mz);
+    const k = Math.min(1, len2(this.mx, this.mz)), dir = Math.atan2(this.mx, this.mz);
     this.yaw = dampAngle(this.yaw, dir, 13, dt); this.turnGoal = null;
     const d = this.speed * k * dt * (0.35 + 0.65 * Math.min(1, this.gait + 0.3)), dx = (this.mx / Math.max(k, 1e-6)) * d, dz = (this.mz / Math.max(k, 1e-6)) * d;
     const went = this.nav && !this.nav.empty ? this.nav.move(this.pos, dx, dz) : (this.pos.x += dx, this.pos.z += dz, d);
@@ -194,7 +194,7 @@ export class Actor {
     while (this.at < p.n && left > 1e-6) {
       const i = this.at * 3, last = this.at === p.n - 1, via = p.via[this.at];
       if (via) { this.cross(this.nav!.links[Math.abs(via) - 1], via < 0); return 0; }
-      const dx = P[i] - this.pos.x, dz = P[i + 2] - this.pos.z, dy = this.free ? P[i + 1] - this.pos.y : 0, d = Math.hypot(dx, dz, dy);
+      const dx = P[i] - this.pos.x, dz = P[i + 2] - this.pos.z, dy = this.free ? P[i + 1] - this.pos.y : 0, d = len3(dx, dz, dy);
       if (last && d <= this.stopNear) { this.finish(); return 0; }
       // Round the corners: aim for the next stretch a little early.
       if (!last && !p.via[this.at + 1] && d < 0.22) { this.at++; continue; }
@@ -223,7 +223,7 @@ export class Actor {
     }
     if (this.at >= p.n && this.arrive) { this.finish(); return 0; }
     // Slow down on the last half metre.
-    const e = (p.n - 1) * 3, rest = Math.hypot(P[e] - this.pos.x, P[e + 2] - this.pos.z);
+    const e = (p.n - 1) * 3, rest = len2(P[e] - this.pos.x, P[e + 2] - this.pos.z);
     return start > 0 ? Math.min(1, 0.45 + rest * 1.4) * Math.min(1, this.walkSpeed / this.speed) : 0;
   }
 
@@ -234,7 +234,7 @@ export class Actor {
     this.yaw = Math.atan2(to[0] - from.x, to[2] - from.z);
     const done = () => { this.crossing = false; this.pos.set(to[0], to[1], to[2]); this.air = 0; this.at++; if (this.at >= this.path.n && this.arrive) this.finish(); };
     if (l.run) { void l.run(this, back).then(done); return; }
-    this.glide = { from, to, t: 0, d: l.seconds, up: l.kind === 'hop' ? 0.35 + Math.hypot(to[0] - from.x, to[2] - from.z) * 0.16 : 0, climb: l.kind === 'climb', done };
+    this.glide = { from, to, t: 0, d: l.seconds, up: l.kind === 'hop' ? 0.35 + len2(to[0] - from.x, to[2] - from.z) * 0.16 : 0, climb: l.kind === 'climb', done };
   }
   private glide: { from: Vector3; to: V3; t: number; d: number; up: number; climb: boolean; done: () => void } | null = null;
   /** Called by the engine before update(). */

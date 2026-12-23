@@ -13,7 +13,7 @@
  * half a metre connect. Everything can be switched with `.on` at any time. Clicks always end up at the nearest reachable spot and
  * walking slides along edges, so a player can't get stuck; if the floor under someone disappears they are moved to the nearest one.
  */
-import type { V2, V3 } from '../kit/geo';
+import { len2, len3, type V2, type V3 } from '../kit/geo';
 
 export type HeightFn = (x: number, z: number) => number;
 export type LinkKind = 'hop' | 'climb' | 'ride';
@@ -63,7 +63,7 @@ export class Path {
     if (this.n * 3 + 3 > this.pts.length) { const p = new Float32Array(this.pts.length * 2); p.set(this.pts); this.pts = p; const v = new Int16Array(this.via.length * 2); v.set(this.via); this.via = v; }
     const i = this.n++ * 3; this.pts[i] = x; this.pts[i + 1] = y; this.pts[i + 2] = z; this.via[this.n - 1] = via;
   }
-  length(): number { let s = 0; for (let i = 1; i < this.n; i++) s += Math.hypot(this.pts[i * 3] - this.pts[i * 3 - 3], this.pts[i * 3 + 1] - this.pts[i * 3 - 2], this.pts[i * 3 + 2] - this.pts[i * 3 - 1]); return s; }
+  length(): number { let s = 0; for (let i = 1; i < this.n; i++) s += len3(this.pts[i * 3] - this.pts[i * 3 - 3], this.pts[i * 3 + 1] - this.pts[i * 3 - 2], this.pts[i * 3 + 2] - this.pts[i * 3 - 1]); return s; }
 }
 
 type P3 = { x: number; y: number; z: number };
@@ -103,7 +103,7 @@ export class Nav {
   }
   /** A straight sloped strip: ramp, stairs, bridge. */
   ramp(a: V3, b: V3, width: number, o: { on?: boolean } = {}): NavPiece {
-    const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz) || 1e-6, ux = dx / L, uz = dz / L, w = width / 2, e = 0.12; // overlap a little at both ends
+    const dx = b[0] - a[0], dz = b[2] - a[2], L = len2(dx, dz) || 1e-6, ux = dx / L, uz = dz / L, w = width / 2, e = 0.12; // overlap a little at both ends
     const px = -uz * w, pz = ux * w, ax = a[0] - ux * e, az = a[2] - uz * e, bx = b[0] + ux * e, bz = b[2] + uz * e;
     const s = (b[1] - a[1]) / L, pa = s * ux, pb = s * uz, pc = a[1] - pa * a[0] - pb * a[2], lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]);
     const h: HeightFn = (x, z) => { const y = pa * x + pb * z + pc; return y < lo ? lo : y > hi ? hi : y; };
@@ -129,7 +129,7 @@ export class Nav {
   }
   /** A way across that isn't walking. Both ends must lie on a floor. */
   link(a: V3, b: V3, o: LinkOptions = {}): NavLink {
-    const l = new NavLink(this, a, b, o.kind ?? 'hop', o.seconds ?? Math.max(0.35, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * 0.22), o.oneWay ?? false, o.on ?? true);
+    const l = new NavLink(this, a, b, o.kind ?? 'hop', o.seconds ?? Math.max(0.35, len3(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * 0.22), o.oneWay ?? false, o.on ?? true);
     this.links.push(l); this.dirty = true;
     return l;
   }
@@ -278,7 +278,7 @@ export class Nav {
   connected(a: P3, b: P3): boolean {
     if (!this.ready()) return false;
     const n = this.near(b.x, b.y, b.z, -1);
-    return n >= 0 && this.comp[n] === this.compAt(a) && Math.hypot(this.X(n) - b.x, this.Z(n) - b.z) < 0.8;
+    return n >= 0 && this.comp[n] === this.compAt(a) && len2(this.X(n) - b.x, this.Z(n) - b.z) < 0.8;
   }
 
   /** Where does a ray from the camera touch the floor? Always answers with a reachable spot, even for clicks on walls or sky. */
@@ -316,7 +316,7 @@ export class Nav {
     if (s < 0) return false;
     const e = this.near(b.x, b.y, b.z, this.comp[s]);
     if (e < 0) return false;
-    const hb = this.height(b.x, b.z, this.ny[e]), exact = !Number.isNaN(hb) && this.free(b.x, b.z, hb) && Math.hypot(this.X(e) - b.x, this.Z(e) - b.z) <= this.cell * 1.5;
+    const hb = this.height(b.x, b.z, this.ny[e]), exact = !Number.isNaN(hb) && this.free(b.x, b.z, hb) && len2(this.X(e) - b.x, this.Z(e) - b.z) <= this.cell * 1.5;
     const ex = exact ? b.x : this.X(e), ez = exact ? b.z : this.Z(e), ey = exact ? hb : this.ny[e];
     out.add(a.x, a.y, a.z);
     if (s !== e && !this.clearLine(a.x, a.y, a.z, ex, ey, ez)) {
@@ -346,7 +346,7 @@ export class Nav {
   }
   /** Straight line on the floor without coming too close to an edge, ending on the right storey? */
   private clearLine(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
-    const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), n = Math.ceil(L / (this.cell * 0.5));
+    const dx = bx - ax, dz = bz - az, L = len2(dx, dz), n = Math.ceil(L / (this.cell * 0.5));
     if (n > 400) return false;
     let y = ay;
     const ka = this.cellOf(ax, az), kb = this.cellOf(bx, bz), na = ka < 0 ? -1 : this.at(ka, ay);
@@ -389,7 +389,7 @@ export class Nav {
         const l = this.links[i]; if (l.na < 0 || l.nb < 0) continue;
         const m = l.na === n ? l.nb : l.nb === n && !l.oneWay ? l.na : -1;
         if (m < 0 || shut[m] === q) continue;
-        const w = g[n] + 0.5 + Math.hypot(l.a[0] - l.b[0], l.a[1] - l.b[1], l.a[2] - l.b[2]) * 0.8;
+        const w = g[n] + 0.5 + len3(l.a[0] - l.b[0], l.a[1] - l.b[1], l.a[2] - l.b[2]) * 0.8;
         if (seen[m] === q && w >= g[m]) continue;
         seen[m] = q; g[m] = w; f[m] = w + H(m); from[m] = n; via[m] = l.na === n ? i + 1 : -(i + 1); this.push(m);
       }
@@ -413,7 +413,7 @@ export class Nav {
 
   /** Moves p by (dx, dz), sliding along edges and around blockers. Returns how far it really went. */
   move(p: P3, dx: number, dz: number): number {
-    const want = Math.hypot(dx, dz);
+    const want = len2(dx, dz);
     if (want < 1e-7 || !this.ready()) return 0;
     let x = p.x + dx, z = p.z + dz;
     for (let it = 0; it < 4; it++) {
@@ -426,7 +426,7 @@ export class Nav {
           closest(a.poly, x, z);
           const d = (C.x - x) ** 2 + (C.z - z) ** 2;
           if (d < bd) { // a hair inside, so the point counts as on the floor
-            const gx = (a.x0 + a.x1) / 2 - C.x, gz = (a.z0 + a.z1) / 2 - C.z, l = Math.hypot(gx, gz) || 1, qx = C.x + (gx / l) * 2e-3, qz = C.z + (gz / l) * 2e-3;
+            const gx = (a.x0 + a.x1) / 2 - C.x, gz = (a.z0 + a.z1) / 2 - C.z, l = len2(gx, gz) || 1, qx = C.x + (gx / l) * 2e-3, qz = C.z + (gz / l) * 2e-3;
             const h = a.h(qx, qz);
             if (Math.abs(h - p.y) <= STEP + 0.1) { bd = d; bx = qx; bz = qz; }
           }
@@ -439,15 +439,15 @@ export class Nav {
         const d = blockDist(b, x, z);
         if (d >= BODY - 1e-4) continue;
         // Push out along the way to the nearest side.
-        if (b.poly) { closest(b.poly, x, z); let ux = x - C.x, uz = z - C.z; const l = Math.hypot(ux, uz); if (l < 1e-6) continue; const s = d < 0 ? -1 : 1; ux = (ux / l) * s; uz = (uz / l) * s; x = C.x + ux * BODY; z = C.z + uz * BODY; }
-        else { let ux = x - b.cx, uz = z - b.cz; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; x = b.cx + ux * (b.r + BODY); z = b.cz + uz * (b.r + BODY); }
+        if (b.poly) { closest(b.poly, x, z); let ux = x - C.x, uz = z - C.z; const l = len2(ux, uz); if (l < 1e-6) continue; const s = d < 0 ? -1 : 1; ux = (ux / l) * s; uz = (uz / l) * s; x = C.x + ux * BODY; z = C.z + uz * BODY; }
+        else { let ux = x - b.cx, uz = z - b.cz; const l = len2(ux, uz) || 1; ux /= l; uz /= l; x = b.cx + ux * (b.r + BODY); z = b.cz + uz * (b.r + BODY); }
         touched = true;
       }
       if (!touched) break;
     }
     const h = this.height(x, z, p.y);
     if (Number.isNaN(h) || !this.free(x, z, h)) return 0;
-    const went = Math.hypot(x - p.x, z - p.z);
+    const went = len2(x - p.x, z - p.z);
     if (went > want * 1.6 + 0.02) return 0;
     p.x = x; p.z = z; p.y = h;
     return went;
@@ -475,8 +475,8 @@ function closest(p: readonly V2[], x: number, z: number): void {
 }
 /** Distance to a blocker, negative inside. */
 function blockDist(b: Block, x: number, z: number): number {
-  if (!b.poly) return Math.hypot(x - b.cx, z - b.cz) - b.r;
+  if (!b.poly) return len2(x - b.cx, z - b.cz) - b.r;
   closest(b.poly, x, z);
-  const d = Math.hypot(C.x - x, C.z - z);
+  const d = len2(C.x - x, C.z - z);
   return inside(b.poly, x, z) ? -d : d;
 }

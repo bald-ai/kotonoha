@@ -4,6 +4,7 @@
  *
  *   const unlock = input.lock('dialogue');  ...  unlock();
  */
+import { len2 } from '../kit/geo';
 import { bus } from './events';
 
 export type Action = 'menu' | 'book' | 'hint' | 'use' | 'skip';
@@ -74,7 +75,7 @@ export class Input {
   private sum(): void {
     let x = 0, y = 0;
     for (const k of this.keys) { x += MOVES[k][0]; y += MOVES[k][1]; }
-    x = Math.sign(x); y = Math.sign(y); const l = Math.hypot(x, y) || 1;
+    x = Math.sign(x); y = Math.sign(y); const l = len2(x, y) || 1;
     this.axis.x = x / l; this.axis.y = y / l;
   }
   resize(w: number, h: number): void { this.w = w; this.h = h; }

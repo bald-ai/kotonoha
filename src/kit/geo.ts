@@ -136,6 +136,9 @@ export function fbm2(x: number, y: number, octaves = 4, seed = 0): number {
 
 export const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x);
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+/** Length of (x, y) or (x, y, z). Math.hypot gives the same number, takes 50 times as long and makes garbage on every call. */
+export const len2 = (x: number, y: number): number => Math.sqrt(x * x + y * y);
+export const len3 = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z);
 export const smoothstep = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const TAU = Math.PI * 2;
 export const deg = (d: number): number => (d * Math.PI) / 180;
@@ -279,11 +282,11 @@ export class Part {
   /** Point the part's +Y axis from a towards b, with its origin at a. `roll` spins it around that axis. */
   along(a: V3, b: V3, roll = 0): this {
     let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-    const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+    const l = len3(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
     if (roll) this.rotY(roll);
     // Basis: Y -> d, and X kept as level as possible.
     let xx: number, xy: number, xz: number;
-    if (Math.abs(dy) > 0.9995) { xx = 1; xy = 0; xz = 0; } else { const h = Math.hypot(dx, dz); xx = dz / h; xy = 0; xz = -dx / h; }
+    if (Math.abs(dy) > 0.9995) { xx = 1; xy = 0; xz = 0; } else { const h = len2(dx, dz); xx = dz / h; xy = 0; xz = -dx / h; }
     const zx = xy * dz - xz * dy, zy = xz * dx - xx * dz, zz = xx * dy - xy * dx;
     const p = this.g.pos;
     for (let i = this.v0 * 3, e = this.v1 * 3; i < e; i += 3) {
@@ -416,13 +419,15 @@ export class Part {
   /** Hard facets everywhere. */
   flat(): this {
     this.mustBeLast('flat');
-    const g = this.g, n = this.i1 - this.i0, src = g.idx.slice(this.i0, this.i1), base = this.v0, m = this.v1 - this.v0;
-    const p = g.pos.slice(base * 3, this.v1 * 3), c = g.col.slice(base * 4, this.v1 * 4), a = g.aux.slice(base * 4, this.v1 * 4), j = g.bon.slice(base * 4, this.v1 * 4), t = g.uvs.slice(base * 2, this.v1 * 2);
+    const g = this.g, i0 = this.i0, n = this.i1 - i0, base = this.v0, m = this.v1 - base;
     g.reserve(Math.max(0, n - m), 0);
+    const src = g.idx.slice(i0, this.i1), { pos, uvs, grp, idx } = g, p = pos.slice(base * 3, this.v1 * 3), t = uvs.slice(base * 2, this.v1 * 2);
+    // Four bytes of paint are moved as one number.
+    const col = words(g.col), aux = words(g.aux), bon = words(g.bon), c = col.slice(base, this.v1), a = aux.slice(base, this.v1), j = bon.slice(base, this.v1);
     for (let i = 0; i < n; i++) {
-      const s = src[i] - base, d = base + i;
-      g.pos.set(p.subarray(s * 3, s * 3 + 3), d * 3); g.col.set(c.subarray(s * 4, s * 4 + 4), d * 4); g.aux.set(a.subarray(s * 4, s * 4 + 4), d * 4); g.bon.set(j.subarray(s * 4, s * 4 + 4), d * 4); g.uvs[d * 2] = t[s * 2]; g.uvs[d * 2 + 1] = t[s * 2 + 1];
-      g.grp[d] = d; g.idx[this.i0 + i] = d;
+      const s = src[i] - base, d = base + i, q = s * 3, r = d * 3;
+      pos[r] = p[q]; pos[r + 1] = p[q + 1]; pos[r + 2] = p[q + 2]; uvs[d * 2] = t[s * 2]; uvs[d * 2 + 1] = t[s * 2 + 1];
+      col[d] = c[s]; aux[d] = a[s]; bon[d] = j[s]; grp[d] = d; idx[i0 + i] = d;
     }
     g.nv = this.v1 = base + n;
     return this;
@@ -435,16 +440,19 @@ export class Part {
     const fn = new Float32Array(tris * 3);
     for (let t = 0; t < tris; t++) {
       const a = (base + t * 3) * 3, ux = p[a + 3] - p[a], uy = p[a + 4] - p[a + 1], uz = p[a + 5] - p[a + 2], vx = p[a + 6] - p[a], vy = p[a + 7] - p[a + 1], vz = p[a + 8] - p[a + 2];
-      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1;
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = len3(x, y, z) || 1;
       fn[t * 3] = x / l; fn[t * 3 + 1] = y / l; fn[t * 3 + 2] = z / l;
     }
     // Corners are joined when their faces share an edge that is flatter than the crease angle.
-    const par = new Int32Array(n).map((_, i) => i);
+    const par = new Int32Array(n); for (let i = 0; i < n; i++) par[i] = i;
     const find = (i: number) => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
-    const edges = new Map<number, number>();
+    // Table of edges: which corner had this edge first?
+    const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 2))), first = new Int32Array(size).fill(-1);
     for (let t = 0; t < tris; t++) for (let e = 0; e < 3; e++) {
-      const c0 = t * 3 + e, c1 = t * 3 + ((e + 1) % 3), a = w[c0], b = w[c1], key = Math.min(a, b) * n + Math.max(a, b), o = edges.get(key);
-      if (o === undefined) { edges.set(key, c0); continue; }
+      const c0 = t * 3 + e, c1 = t * 3 + ((e + 1) % 3), a = w[c0], b = w[c1], lo = a < b ? a : b, hi = a < b ? b : a;
+      let h = scram(lo, hi) & (size - 1), o = first[h];
+      while (o >= 0) { const f = w[o], k = w[o - (o % 3) + (((o % 3) + 1) % 3)]; if ((f < k ? f : k) === lo && (f < k ? k : f) === hi) break; h = (h + 1) & (size - 1); o = first[h]; }
+      if (o < 0) { first[h] = c0; continue; }
       const u = (o / 3) | 0;
       if (fn[t * 3] * fn[u * 3] + fn[t * 3 + 1] * fn[u * 3 + 1] + fn[t * 3 + 2] * fn[u * 3 + 2] < cosC) continue;
       const o1 = u * 3 + (((o % 3) + 1) % 3);
@@ -457,21 +465,24 @@ export class Part {
   }
   /** Merge vertices that are identical in position, paint and smoothing group. */
   private compact(): void {
-    const g = this.g, base = this.v0, n = this.v1 - base, map = new Map<string, number>(), to = new Int32Array(n), gmap = new Map<number, number>();
+    const g = this.g, base = this.v0, n = this.v1 - base, to = new Int32Array(n), { pos, uvs, grp, idx } = g, col = words(g.col), aux = words(g.aux), bon = words(g.bon);
+    const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 2))), table = new Int32Array(size).fill(-1), lead = new Int32Array(n).fill(-1);
+    const U = new Int32Array(n), V = new Int32Array(n), G = new Int32Array(n); // of the kept ones: rounded uv, old group
     let k = 0;
     for (let i = 0; i < n; i++) {
-      const v = base + i, c = v * 4, key = `${g.grp[v]},${g.col[c]},${g.col[c + 1]},${g.col[c + 2]},${g.col[c + 3]},${g.aux[c]},${g.aux[c + 1]},${g.aux[c + 2]},${g.aux[c + 3]},${g.bon[c]},${g.bon[c + 1]},${g.bon[c + 2]},${Math.round(g.uvs[v * 2] * 512)},${Math.round(g.uvs[v * 2 + 1] * 512)}`;
-      let t = map.get(key);
-      if (t === undefined) {
-        t = k++; map.set(key, t);
-        const d = base + t, group = g.grp[v];
-        g.pos.copyWithin(d * 3, v * 3, v * 3 + 3); g.col.copyWithin(d * 4, c, c + 4); g.aux.copyWithin(d * 4, c, c + 4); g.bon.copyWithin(d * 4, c, c + 4); g.uvs.copyWithin(d * 2, v * 2, v * 2 + 2);
-        let gr = gmap.get(group); if (gr === undefined) { gr = d; gmap.set(group, d); }
-        g.grp[d] = gr;
+      const v = base + i, group = grp[v] - base, c = col[v], a = aux[v], b = bon[v], u = Math.round(uvs[v * 2] * 512), w = Math.round(uvs[v * 2 + 1] * 512);
+      let h = scram(scram(group, c), scram(a ^ b, u * 31 + w)) & (size - 1), t = table[h];
+      while (t >= 0 && !(G[t] === group && col[base + t] === c && aux[base + t] === a && bon[base + t] === b && U[t] === u && V[t] === w)) { h = (h + 1) & (size - 1); t = table[h]; }
+      if (t < 0) {
+        t = k++; table[h] = t; U[t] = u; V[t] = w; G[t] = group;
+        const d = base + t;
+        if (d !== v) { pos[d * 3] = pos[v * 3]; pos[d * 3 + 1] = pos[v * 3 + 1]; pos[d * 3 + 2] = pos[v * 3 + 2]; uvs[d * 2] = uvs[v * 2]; uvs[d * 2 + 1] = uvs[v * 2 + 1]; col[d] = c; aux[d] = a; bon[d] = b; }
+        if (lead[group] < 0) lead[group] = d;
+        grp[d] = lead[group];
       }
       to[i] = base + t;
     }
-    for (let i = this.i0; i < this.i1; i++) g.idx[i] = to[g.idx[i] - base];
+    for (let i = this.i0; i < this.i1; i++) idx[i] = to[idx[i] - base];
     g.nv = this.v1 = base + k;
   }
   /** Slice the part into n equal slabs along an axis, so that it can bend or twist smoothly. Shape is unchanged. */
@@ -538,17 +549,21 @@ export class Part {
   }
 }
 
+/** Four bytes as one number, sharing the memory. */
+const words = (b: Uint8Array): Uint32Array => new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2);
+/** Scramble two whole numbers into one, for tables. */
+const scram = (a: number, b: number): number => { let h = Math.imul(a, 0x9e3779b1) ^ Math.imul(b, 0x85ebca77); h ^= h >>> 15; h = Math.imul(h, 0xc2b2ae3d); return h ^ (h >>> 13); };
 /** Index of the first vertex at (nearly) the same position, for each of n vertices starting at v0. */
 function weld(p: Float32Array, v0: number, n: number, eps = 1e-4): Int32Array {
-  const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 2))), mask = size - 1, table = new Int32Array(size).fill(-1), rep = new Int32Array(n), q = 1 / eps;
+  const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 2))), mask = size - 1, table = new Int32Array(size).fill(-1), rep = new Int32Array(n), q = 1 / eps, grid = new Int32Array(n * 3);
+  for (let i = 0, o = v0 * 3; i < n * 3; i++, o++) grid[i] = Math.round(p[o] * q);
   for (let i = 0; i < n; i++) {
-    const o = (v0 + i) * 3, x = Math.round(p[o] * q), y = Math.round(p[o + 1] * q), z = Math.round(p[o + 2] * q);
-    let h = (hash3(x, y, z) * 4294967296) & mask;
+    const o = i * 3, x = grid[o], y = grid[o + 1], z = grid[o + 2];
+    let h = scram(scram(x, y), z) & mask;
     for (;;) {
-      const j = table[h];
+      const j = table[h], k = j * 3;
       if (j < 0) { table[h] = i; rep[i] = i; break; }
-      const k = (v0 + j) * 3;
-      if (Math.round(p[k] * q) === x && Math.round(p[k + 1] * q) === y && Math.round(p[k + 2] * q) === z) { rep[i] = j; break; }
+      if (grid[k] === x && grid[k + 1] === y && grid[k + 2] === z) { rep[i] = j; break; }
       h = (h + 1) & mask;
     }
   }
@@ -735,18 +750,18 @@ export class Geo {
     const s = this.begin(o), n = Math.max(3, o.sides ?? 16), cosC = Math.cos(deg(o.crease ?? 40)), m = profile.length;
     const sn: number[] = [], cs: number[] = [];
     for (let i = 0; i <= n; i++) { const a = ((i % n) / n) * TAU; sn.push(Math.sin(a)); cs.push(Math.cos(a)); }
-    const len = [0]; for (let k = 1; k < m; k++) len.push(len[k - 1] + Math.hypot(profile[k][0] - profile[k - 1][0], profile[k][1] - profile[k - 1][1]));
+    const len = [0]; for (let k = 1; k < m; k++) len.push(len[k - 1] + len2(profile[k][0] - profile[k - 1][0], profile[k][1] - profile[k - 1][1]));
     const V = (k: number) => len[k] / (len[m - 1] || 1);
     // One more vertex than sides, so uv can run 0..1; the last shares its normal with the first and no seam shows.
     const ring = (r: number, y: number, k: number) => { const v = this.nv; for (let i = 0; i <= n; i++) this.v(sn[i] * r, y, cs[i] * r, i / n, V(k)); this.grp[v + n] = v; return v; };
     let prev = -1, prevPole = false;
     for (let k = 0; k + 1 < m; k++) {
-      const [ra, ya] = profile[k], [rb, yb] = profile[k + 1], dr = rb - ra, dy = yb - ya, L = Math.hypot(dr, dy);
+      const [ra, ya] = profile[k], [rb, yb] = profile[k + 1], dr = rb - ra, dy = yb - ya, L = len2(dr, dy);
       if (L < 1e-9) continue;
       const pa = ra < 1e-6, pb = rb < 1e-6, steep = Math.abs(dy) / L > 0.45; // steep cone tips need one vertex per side
       if (pa && pb) continue;
       let hard = true;
-      if (k > 0) { const [r0, y0] = profile[k - 1], l = Math.hypot(ra - r0, ya - y0) || 1; hard = ((ra - r0) * dr + (ya - y0) * dy) / (l * L) < cosC; }
+      if (k > 0) { const [r0, y0] = profile[k - 1], l = len2(ra - r0, ya - y0) || 1; hard = ((ra - r0) * dr + (ya - y0) * dy) / (l * L) < cosC; }
       if (o.flat) {
         for (let i = 0; i < n; i++) {
           const j = i + 1, P = (r: number, y: number, a: number, e: number) => this.v(sn[a] * r, y, cs[a] * r, a / n, V(e));
@@ -790,11 +805,11 @@ export class Geo {
       const n = p.length, L: number[] = [], R: number[] = [], La: number[] = [], Ra: number[] = []; let run = 0;
       for (let i = 0; i < n; i++) {
         const a = p[(i + n - 1) % n], c = p[i], d = p[(i + 1) % n], ux = c[0] - a[0], uz = c[1] - a[1], vx = d[0] - c[0], vz = d[1] - c[1];
-        const hard = (ux * vx + uz * vz) / ((Math.hypot(ux, uz) || 1) * (Math.hypot(vx, vz) || 1)) < cosC;
-        run += Math.hypot(ux, uz);
+        const hard = (ux * vx + uz * vz) / ((len2(ux, uz) || 1) * (len2(vx, vz) || 1)) < cosC;
+        run += len2(ux, uz);
         L[i] = this.v(c[0], ya, c[1], run, ya); La[i] = this.v(q[i][0], yb, q[i][1], run, yb);
         // the first corner is also where the outline closes: it needs its own start value
-        if (hard || i === 0) { const u0 = i === 0 ? Math.hypot(ux, uz) : run; R[i] = this.v(c[0], ya, c[1], u0, ya); Ra[i] = this.v(q[i][0], yb, q[i][1], u0, yb); if (!hard) { this.grp[R[i]] = L[i]; this.grp[Ra[i]] = La[i]; } } else { R[i] = L[i]; Ra[i] = La[i]; }
+        if (hard || i === 0) { const u0 = i === 0 ? len2(ux, uz) : run; R[i] = this.v(c[0], ya, c[1], u0, ya); Ra[i] = this.v(q[i][0], yb, q[i][1], u0, yb); if (!hard) { this.grp[R[i]] = L[i]; this.grp[Ra[i]] = La[i]; } } else { R[i] = L[i]; Ra[i] = La[i]; }
       }
       this.uvs[L[0] * 2] = this.uvs[La[0] * 2] = run + this.uvs[R[0] * 2];
       for (let i = 0; i < n; i++) { const j = (i + 1) % n; this.q(R[i], L[j], La[j], Ra[i]); }
@@ -880,7 +895,7 @@ export class Geo {
     if (o.skirt !== undefined) {
       const y0 = o.skirt, wall = (i0: number, j0: number, i1: number, j1: number) => {
         const a = vert(i0, j0) * 3, b = vert(i1, j1) * 3, P = this.pos, v = this.nv, ax = P[a], ay = P[a + 1], az = P[a + 2], bx = P[b], by = P[b + 1], bz = P[b + 2];
-        const L = Math.hypot(bx - ax, bz - az);
+        const L = len2(bx - ax, bz - az);
         this.v(ax, y0, az, 0, y0); this.v(bx, y0, bz, L, y0); this.v(bx, by, bz, L, by); this.v(ax, ay, az, 0, ay); this.q(v, v + 1, v + 2, v + 3);
       };
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -982,10 +997,10 @@ function stripUndef(o: Brush): Brush {
 }
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const norm = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]); return l > 1e-9 ? [a[0] / l, a[1] / l, a[2] / l] : [1, 0, 0]; };
-export const dist = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const norm = (a: V3): V3 => { const l = len3(a[0], a[1], a[2]); return l > 1e-9 ? [a[0] / l, a[1] / l, a[2] / l] : [1, 0, 0]; };
+export const dist = (a: V3, b: V3): number => len3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const area2 = (p: readonly V2[]) => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s; };
-const dedupe = (p: readonly V2[]) => p.filter((q, i) => { const a = p[(i + p.length - 1) % p.length]; return Math.hypot(a[0] - q[0], a[1] - q[1]) > 1e-6; });
+const dedupe = (p: readonly V2[]) => p.filter((q, i) => { const a = p[(i + p.length - 1) % p.length]; return len2(a[0] - q[0], a[1] - q[1]) > 1e-6; });
 
 /** Triangles for a simple outline that is counter-clockwise in its own 2D space. */
 function triangulate(p: readonly V2[]): [number, number, number][] {
@@ -1007,7 +1022,7 @@ function offset(p: readonly V2[], b: number): V2[] {
   return p.map((c, i) => {
     const a = p[(i + n - 1) % n], d = p[(i + 1) % n];
     let ux = c[0] - a[0], uz = c[1] - a[1], vx = d[0] - c[0], vz = d[1] - c[1];
-    const lu = Math.hypot(ux, uz) || 1, lv = Math.hypot(vx, vz) || 1; ux /= lu; uz /= lu; vx /= lv; vz /= lv;
+    const lu = len2(ux, uz) || 1, lv = len2(vx, vz) || 1; ux /= lu; uz /= lu; vx /= lv; vz /= lv;
     // Inward normals of the two edges (outline runs clockwise in x,z).
     const nx = uz + vz, nz = -ux - vx, k = 1 + (ux * vx + uz * vz), s = b / Math.max(k, 0.25);
     return [c[0] + nx * s, c[1] + nz * s];
@@ -1020,7 +1035,7 @@ export function frames(path: readonly V3[], closed = false): Frame[] {
   const tan = (k: number) => norm(sub(path[closed ? (k + 1) % m : Math.min(m - 1, k + 1)], path[closed ? (k + m - 1) % m : Math.max(0, k - 1)]));
   let t = tan(0), n = norm(cross(Math.abs(t[1]) > 0.99 ? [1, 0, 0] : [0, 1, 0], t));
   for (let k = 0; k < m; k++) {
-    const u = tan(k), ax = cross(t, u), s = Math.hypot(ax[0], ax[1], ax[2]), c = t[0] * u[0] + t[1] * u[1] + t[2] * u[2];
+    const u = tan(k), ax = cross(t, u), s = len3(ax[0], ax[1], ax[2]), c = t[0] * u[0] + t[1] * u[1] + t[2] * u[2];
     if (s > 1e-8) {
       const a: V3 = [ax[0] / s, ax[1] / s, ax[2] / s], d = a[0] * n[0] + a[1] * n[1] + a[2] * n[2], x = cross(a, n);
       n = [n[0] * c + x[0] * s + a[0] * d * (1 - c), n[1] * c + x[1] * s + a[1] * d * (1 - c), n[2] * c + x[2] * s + a[2] * d * (1 - c)];
@@ -1030,7 +1045,7 @@ export function frames(path: readonly V3[], closed = false): Frame[] {
   }
   if (closed && m > 2) {
     // Spread the leftover twist so the ends meet.
-    const a = out[m - 1], b = out[0], ax = cross(a.t, b.t), s = Math.hypot(ax[0], ax[1], ax[2]), c = a.t[0] * b.t[0] + a.t[1] * b.t[1] + a.t[2] * b.t[2];
+    const a = out[m - 1], b = out[0], ax = cross(a.t, b.t), s = len3(ax[0], ax[1], ax[2]), c = a.t[0] * b.t[0] + a.t[1] * b.t[1] + a.t[2] * b.t[2];
     let e = a.n;
     if (s > 1e-8) { const k: V3 = [ax[0] / s, ax[1] / s, ax[2] / s], d = k[0] * e[0] + k[1] * e[1] + k[2] * e[2], x = cross(k, e); e = [e[0] * c + x[0] * s + k[0] * d * (1 - c), e[1] * c + x[1] * s + k[1] * d * (1 - c), e[2] * c + x[2] * s + k[2] * d * (1 - c)]; }
     const off = Math.atan2(b.b[0] * e[0] + b.b[1] * e[1] + b.b[2] * e[2], b.n[0] * e[0] + b.n[1] * e[1] + b.n[2] * e[2]);

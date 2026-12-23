@@ -6,7 +6,7 @@
  * All tile in both directions.
  */
 import { GLSL3, NoBlending, RawShaderMaterial, type IUniform } from 'three';
-import { rng, type Rng } from '../kit/geo';
+import { len2, rng, type Rng } from '../kit/geo';
 import type { Lean } from './lean';
 import { FULL_VERT } from './look';
 import { U } from './materials';
@@ -85,7 +85,7 @@ function droplets(r: Rng): Float32Array {
   const S = 1024, list: number[][] = [], out: number[] = [];
   for (let i = 0; i < 900 && list.length < 175; i++) {
     const R = list.length < 20 ? 13 + r() * 19 : 1.6 + Math.pow(r(), 2.4) * 8, x = r() * S, y = r() * S;
-    if (list.some((q) => { let dx = Math.abs(q[0] - x), dy = Math.abs(q[1] - y); dx = Math.min(dx, S - dx); dy = Math.min(dy, S - dy); return Math.hypot(dx, dy) < q[2] + R + 7; })) continue;
+    if (list.some((q) => { let dx = Math.abs(q[0] - x), dy = Math.abs(q[1] - y); dx = Math.min(dx, S - dx); dy = Math.min(dy, S - dy); return len2(dx, dy) < q[2] + R + 7; })) continue;
     const id = r(); list.push([x, y, R]);
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const m = R + 34, X = x + ox, Y = y + oy; if (X > -m && X < S + m && Y > -m && Y < S + m) out.push(X, Y, R, id); }
   }

@@ -14,7 +14,7 @@
  *   lookC: { eye: [-7.5, 1.45, -3.5], look: [2.5, 3.85, -3.5], fov: 34 }
  */
 import { PerspectiveCamera, Vector3 } from 'three';
-import { clamp, type V3 } from '../kit/geo';
+import { len3, clamp, type V3 } from '../kit/geo';
 import { damp, ease, type Ease } from './ease';
 
 export interface Shot {
@@ -102,7 +102,7 @@ export class CameraRig {
     o[0] = s.look[0]; o[1] = s.look[1]; o[2] = s.look[2]; o[3] = (s.yaw ?? 25) * D; o[4] = (s.pitch ?? 24) * D; o[5] = s.fov ?? 20; o[6] = s.frame?.[0] ?? 16; o[7] = s.frame?.[1] ?? 9; o[8] = s.follow ?? 0; o[9] = (s.roll ?? 0) * D; o[10] = s.parallax ?? 1;
     o[11] = s.dead?.[0] ?? 0.35; o[12] = s.dead?.[1] ?? 0.3; o[13] = 0; o[14] = 0;
     if (s.eye) {
-      const dx = s.eye[0] - s.look[0], dy = s.eye[1] - s.look[1], dz = s.eye[2] - s.look[2], dist = Math.hypot(dx, dy, dz) || 1, half = Math.tan((o[5] * D) / 2) * Math.max(1, 16 / 9 / this.aspect);
+      const dx = s.eye[0] - s.look[0], dy = s.eye[1] - s.look[1], dz = s.eye[2] - s.look[2], dist = len3(dx, dy, dz) || 1, half = Math.tan((o[5] * D) / 2) * Math.max(1, 16 / 9 / this.aspect);
       o[3] = Math.atan2(dx, dz); o[4] = Math.asin(dy / dist); o[5] = (Math.atan(half) * 2) / D; o[6] = 0; o[7] = 2 * dist * half; o[8] = 0; o[10] = s.parallax ?? 0; o[13] = 1; o[14] = s.slide ?? 0;
     }
   }

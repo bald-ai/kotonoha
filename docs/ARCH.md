@@ -33,6 +33,10 @@ tools/land.sh                                       # type-check, build, tests, 
 
 Order inside a frame: input, player, scripts, scene, actors, camera, colour and mood, hover, `app.late` hooks, shadows, picture.
 
+**Why a quiet frame is nearly free.** The camera stops computing once it has settled (`cam.version` stays the same). A program is told a camera or a shared uniform (`U` in materials.ts) only when that has changed; write into `U.x.value`, into its fields or into its array as you like, changes are found by comparing. Meshes that never move are tested for being in view once per camera change. The shadow map of still things is drawn when one of them moves, never otherwise.
+
+**Why there is a rehearsal.** Browsers run new code slowly, and with 10 times the garbage, until it has been called hundreds to thousands of times. `App.drill()` therefore runs the frame code with a stopped clock (dt = 0) while shaders compile, behind the closed ink, and in the pauses between frames during the first four seconds. Your `update(0)` is called more often than there are frames: never count calls, use dt. Code that a stopped clock doesn't reach (someone's walk) gets a double that nobody sees: `app.understudies.push({ update(dt) {...} })`, see `src/chars/index.ts`.
+
 ## 3. A scene
 
 ```ts
@@ -143,7 +147,8 @@ Someone who travels along: `app.addCompanion(fox)`. The courier: `app.setPlayer(
 2. No garbage in anything that runs every frame: no `new`, no arrays, objects, closures, string building, `.map`, spread, destructuring of fresh arrays. Reuse a module-level vector.
 3. Nothing new for the GPU during play: no geometry, texture, material or canvas made after build(). Make it in build(), hide it with `visible = false`.
 4. All motion of many things belongs in the vertex shader (`sway`, `instances`, weather). CPU only for characters and a few props.
-5. `await ctx.breathe()` between pieces of build(): no block over 50 ms, whole build under 400 ms.
+5. `await ctx.breathe()` between pieces of build(): no block over 50 ms, whole build under 400 ms. `perf.mjs` lists the blocks in order, so you see which piece is too long.
+   `Math.hypot` is slow and makes garbage. In anything that runs per frame: `Math.sqrt(x * x + z * z)`. The same for array literals as arguments: keep them as constants.
 6. No full-screen effect of your own. Three passes and 16 texture reads per pixel are all we have, and the look uses them.
 7. In a shader, a texture read inside `if (...)` must be `textureLod(...)`. A plain `texture()` needs its neighbours' coordinates, so Windows (Direct3D) moves it out of the branch and does it for every pixel on the screen. `lodN(scale, depth)` in look.ts gives the right level for the noise, `lodP` for the paper.
 8. A prop that never stops moving gets `shadow: 'live'` or `false`. Otherwise it has the whole still shadow map drawn again in every frame (`perf.mjs` says so).

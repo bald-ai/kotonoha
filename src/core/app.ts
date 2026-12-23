@@ -4,7 +4,7 @@
  * Order inside a frame (always the same): input → player control → scripts → scene → actors → camera → colour and mood → hover → shadows → picture.
  */
 import { InstancedMesh, Mesh, Scene, Vector3 } from 'three';
-import { clamp, Geo } from '../kit/geo';
+import { len2, clamp, Geo } from '../kit/geo';
 import { Actor } from './actor';
 import { CameraRig } from './camera';
 import { ease } from './ease';
@@ -319,11 +319,11 @@ export class App {
     bus.emit('use:start', { id: i.id });
     if (!f.remote) {
       const near = f.stand ? 0.05 : (f.near ?? (f.r ?? 0.7) + 0.5);
-      const flat = Math.hypot(i.pos.x - p.pos.x, i.pos.z - p.pos.z);
+      const flat = len2(i.pos.x - p.pos.x, i.pos.z - p.pos.z);
       if (f.stand || flat > near + 0.05) {
         const ok = await p.walkTo(f.stand ?? [i.pos.x, p.pos.y, i.pos.z], { near });
         if (this.using !== i || c.gone) return;
-        if (!ok && Math.hypot(i.pos.x - p.pos.x, i.pos.z - p.pos.z) > near + 1.5) { this.using = null; return; }
+        if (!ok && len2(i.pos.x - p.pos.x, i.pos.z - p.pos.z) > near + 1.5) { this.using = null; return; }
       }
       await p.turnTo([i.pos.x, i.pos.z]);
       if (this.using !== i || c.gone) return;
@@ -336,7 +336,7 @@ export class App {
     if (n.locked || !this.ctx) { p.steer(0, 0); return; }
     if (n.axis.x || n.axis.y) {
       this.using = null;
-      const r = this.cam.right, fx = this.cam.fwd.x, fz = this.cam.fwd.z, l = Math.hypot(fx, fz) || 1;
+      const r = this.cam.right, fx = this.cam.fwd.x, fz = this.cam.fwd.z, l = len2(fx, fz) || 1;
       p.steer(r.x * n.axis.x + (fx / l) * n.axis.y, r.z * n.axis.x + (fz / l) * n.axis.y);
     } else p.steer(0, 0);
     // Keep the button down and the courier follows the pointer.

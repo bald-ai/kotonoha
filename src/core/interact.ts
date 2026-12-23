@@ -10,7 +10,7 @@
  * While use() is running the world doesn't take clicks. Targets are never smaller than a fingertip, whatever `r` says.
  */
 import { Vector3 } from 'three';
-import type { V2, V3 } from '../kit/geo';
+import { len2, type V2, type V3 } from '../kit/geo';
 import type { CameraRig } from './camera';
 
 export interface InteractDef {
@@ -77,7 +77,7 @@ export class Interactables {
     let best: Interactable | null = null, bs = 1;
     for (const i of this.list) {
       if (!i.on || !cam.project(i.pos.x, i.pos.y, i.pos.z, p)) continue;
-      const d = Math.hypot(p.x - x, p.y - y) / Interactables.screenRadius(i, cam, touch);
+      const d = len2(p.x - x, p.y - y) / Interactables.screenRadius(i, cam, touch);
       if (d > 1) continue;
       const s = d - (i.def.priority ?? 0) * 2;
       if (!best || s < bs) { best = i; bs = s; }
@@ -89,7 +89,7 @@ export class Interactables {
     let best: Interactable | null = null, bs = Infinity;
     for (const i of this.list) {
       if (!i.on) continue;
-      const dx = i.pos.x - at.x, dz = i.pos.z - at.z, d = Math.hypot(dx, dz), limit = i.def.remote ? reach * 2 : reach + (i.def.r ?? 0.7) * 0.5;
+      const dx = i.pos.x - at.x, dz = i.pos.z - at.z, d = len2(dx, dz), limit = i.def.remote ? reach * 2 : reach + (i.def.r ?? 0.7) * 0.5;
       if (d > limit) continue;
       const front = d < 0.3 ? 1 : (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d, s = d - front * 0.8 - (i.def.priority ?? 0);
       if (s < bs) { bs = s; best = i; }

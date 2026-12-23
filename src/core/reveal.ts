@@ -12,7 +12,7 @@
  * Scenes normally don't call this directly: ctx.name('木', at) does it, remembers it and tells everyone.
  * A flood only changes uniforms: no uploads, no compiles, no extra draw calls.
  */
-import type { V3 } from '../kit/geo';
+import { len3, type V3 } from '../kit/geo';
 import { damp } from './ease';
 
 export const CHANNELS = 64;
@@ -53,7 +53,7 @@ export class Reveal {
   reached(ch: number, x: number, y: number, z: number): number {
     const i = ch * 4, r = this.a[i + 3];
     if (r <= -FAR) return 0;
-    const k = r >= FAR ? 1 : Math.max(0, Math.min(1, (r - Math.hypot(this.a[i] - x, this.a[i + 1] - y, this.a[i + 2] - z)) / 2));
+    const k = r >= FAR ? 1 : Math.max(0, Math.min(1, (r - len3(this.a[i] - x, this.a[i + 1] - y, this.a[i + 2] - z)) / 2));
     return this.b[ch * 2] < 0 ? 1 - k : k;
   }
   /** Every channel fully named: the shader can skip the wet front. */
