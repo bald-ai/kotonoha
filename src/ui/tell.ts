@@ -1,0 +1,105 @@
+/**
+ * The quiet voices: the narrator's line, nudges with a small ink drawing, what the fox is up to, the label of a word that has come back,
+ * and the slip that appears next to whatever the pointer is on. None of them ever blocks her.
+ */
+import type { Anchor, HoverCard, Nudge, SignView, WordLabel } from '../game/ports';
+import { inkGlyph } from './brush';
+import { readingTime, type Desk } from './desk';
+import { el, ja, leave, svg, words } from './dom';
+import type { Pin } from './pins';
+import { settings } from './settings';
+
+const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
+/** Little drawings, all in one hand: ink line, one touch of vermilion where the finger goes. Box 0 0 64 48. */
+const DRAW: Record<NonNullable<Nudge['draw']>, string> = {
+  walk: '<path d="M7 40C18 34 25 41 34 34S52 25 58 27" class="k thin dash"/><path d="M41 24c1-6 3-10 7-10s7 4 7 9c0 3-2 6-7 11-5-5-7-7-7-10z" class="v"/><path d="M13 37c-2-4-1-8 1-9s4 1 4 5-1 6-2 7zM22 30c-2-3-2-7 0-9s4 0 4 4-1 6-2 7z" class="k fill"/>',
+  keys: '<path d="M24 6h15v14H24zM8 24h15v15H8zM25 24h15v15H25zM42 24h15v15H42z" class="k"/><path d="M31.500 10v6M29 12.500l2.500-3 2.500 3M19 31.500h-7M14.500 29l-3 2.500 3 2.500M32.500 28v7M30 32.500l2.500 3 2.500-3M46 31.500h7M50.500 29l3 2.500-3 2.500" class="k thin"/>',
+  click: '<path d="M27 9c9-1 13 5 13 15s-5 17-13 17-13-7-13-17 4-15 13-15z" class="k"/><path d="M27 9c-7 0-12 4-13 12h13z" class="v"/><path d="M27 9v12M14 21.500c8 1 18 1 26 0" class="k thin"/><path d="M47 9l5-4M49 17h7M47 25l5 3" class="k thin"/>',
+  drag: '<path d="M10 31c2-9 7-15 15-19 3 9 1 16-6 21-3 1-6 1-9-2z" class="v"/><path d="M29 26c8-5 16-5 24 1M47 21l7 7-9 3" class="k thin"/><path d="M12 33c3-7 6-11 11-16" class="k thin"/><path d="M22 41c-2-5 0-7 3-6l3 3 1-9c0-3 4-3 4 0v7l7 1c3 1 4 3 3 6l-1 4" class="k"/>',
+  hold: '<path d="M22 43c-5-6-9-11-7-13s5 0 7 3V14c0-4 5-4 5 0v9c1-3 5-3 5 0 1-2 5-2 5 1 1-2 5-1 5 2v9c0 4-2 6-3 8" class="k"/><path d="M24.500 4c6 0 10 4 10 9M24.500 9c3 0 5 2 5 4" class="v line"/>',
+  book: '<path d="M9 9h30c2 0 3 1 3 3v28H12c-2 0-3-1-3-3z" class="i"/><path d="M9 9h30c2 0 3 1 3 3v28H12c-2 0-3-1-3-3z" class="k"/><path d="M15 9v31M9 15h6M9 22h6M9 29h6M9 35h6" class="v line"/><path d="M27 14h7v14h-7z" class="p"/><path d="M46 38L58 18l3 2-12 20-4 2z" class="k"/>',
+  hint: '<path d="M14 40l4-18-4-15 12 9h10l12-9-4 15 4 9-17 13z" class="p"/><path d="M14 40l4-18-4-15 12 9h10l12-9-4 15 4 9-17 13zM18 22l13 21 13-21M26 16l5 27 5-27" class="k thin"/><path d="M25.500 25.500h2.200M35 25.500h2.200" class="k"/><path d="M31 41l-2.400-3.200h4.800z" class="k fill"/>',
+};
+const BOX: Partial<Record<NonNullable<Nudge['draw']>, string>> = { walk: '5 11 54 32', hint: '10 4 42 42', click: '12 5 46 40' };
+const picture = (k: NonNullable<Nudge['draw']>): SVGSVGElement => svg(BOX[k] ?? '4 2 56 44', DRAW[k], 'tell-draw');
+
+/** What she knows about one sign, small: the sign, and under it its sound and meaning, or her own note, or an empty line. */
+export function signGloss(s: SignView, px: number, seed = 1): HTMLElement {
+  const e = el('span', `gloss ${s.state}`), g = el('span', 'gloss-sign');
+  for (const c of s.glyph) g.append(inkGlyph(c, px, { seed: seed++ }));
+  e.append(g);
+  const t = el('span', 'gloss-text');
+  if (s.state === 'known') { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); if (s.meaning) t.append(el('span', 'gloss-mean', s.meaning)); }
+  else if (s.guess) { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); t.append(el('span', 'gloss-guess pencil', `${s.guess}?`)); }
+  else { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); t.append(el('span', 'gloss-none', '')); }
+  e.append(t);
+  return e;
+}
+
+export class Teller {
+  private readonly line = el('div', 'narr');
+  private stop: (() => void) | null = null;
+  constructor(private readonly desk: Desk) { this.line.setAttribute('role', 'status'); this.line.setAttribute('aria-live', 'polite'); desk.play.append(this.line); }
+
+  /** One line at a time. A new one takes the place of the old one. */
+  narrate(text: string, o: { hold?: number; draw?: NonNullable<Nudge['draw']>; cls?: string } = {}): Promise<void> {
+    this.stop?.();
+    const d = this.desk, strip = el('div', `narr-strip paper s ${o.cls ?? ''}`, el('i', 'shade')), t = el('span', 'narr-text');
+    if (o.draw) strip.append(picture(o.draw));
+    // Word after word, as somebody says it.
+    let i = 0;
+    for (const w of words(text).childNodes) {
+      const parts = w.nodeType === Node.TEXT_NODE ? (w.textContent ?? '').split(/(\s+)/) : [w as HTMLElement];
+      for (const p of parts) { if (typeof p === 'string') { if (!p) continue; if (/^\s+$/.test(p)) { t.append(' '); continue; } const s = el('span', 'w', p); s.style.setProperty('--i', String(i++)); t.append(s); } else { const c = p.cloneNode(true) as HTMLElement; c.classList.add('w'); c.style.setProperty('--i', String(i++)); t.append(c); } }
+    }
+    strip.append(t); this.line.append(strip); d.show(strip);
+    return new Promise((done) => {
+      let over = false;
+      const end = () => { if (over) return; over = true; cancel(); if (this.stop === end) this.stop = null; strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
+      const cancel = d.after(o.hold ?? readingTime(text), end);
+      this.stop = end;
+    });
+  }
+  hush(): void { this.stop?.(); }
+
+  // ───────────────────────── nudges
+  private nudged: HTMLElement | null = null;
+  private nudgePin: Pin | null = null;
+  nudge(n: Nudge | null): void {
+    if (this.nudged) { this.nudged.classList.remove('on'); leave(this.nudged, 'out', 500); if (this.nudgePin) this.desk.pins.free(this.nudgePin); this.nudged = this.nudgePin = null; }
+    if (!n) return;
+    const e = el('div', 'nudge paper s', el('i', 'shade')); if (n.draw) e.append(picture(n.draw)); e.append(words(n.text, 'nudge-text'));
+    this.nudged = e;
+    if (n.at) this.nudgePin = this.desk.pins.add(e, n.at, { dy: -0.7 }); else { e.classList.add('free'); this.desk.play.append(e); }
+    this.desk.show(e);
+  }
+  hint(text: string): void { void this.narrate(text, { draw: 'hint', cls: 'fox', hold: readingTime(text) + 1.2 }); }
+
+  // ───────────────────────── a word has come back
+  label(l: WordLabel): void {
+    const d = this.desk, r = rem(), e = el('div', 'label paper t', el('i', 'shade')), sign = el('span', 'label-sign');
+    if (l.kanji) for (const [i, c] of [...l.kanji].entries()) sign.append(inkGlyph(c, r * 2.9, { seed: i + 3 }));
+    if (l.kanji) e.append(sign);
+    if (l.kana) e.append(ja(l.kana, 'label-kana'));
+    e.append(el('span', 'label-mean', l.meaning), svg('0 0 40 40', '<circle cx="9" cy="20" r="2.6" class="hole"/><path d="M9 20C2 10-4 4-16-2" class="thread"/>', 'label-string'));
+    const p = d.pins.add(e, l.at, { dy: -0.4 });
+    d.show(e);
+    d.after((l.seconds ?? 4) + 0.6, () => { e.classList.remove('on'); leave(e, 'out', 800); d.pins.free(p); });
+  }
+
+  // ───────────────────────── what the pointer is on
+  private slip: HTMLElement | null = null;
+  private slipPin: Pin | null = null;
+  hover(c: HoverCard | null): void {
+    if (this.slip) { this.slip.classList.remove('on'); leave(this.slip, 'out', 160); if (this.slipPin) this.desk.pins.free(this.slipPin); this.slip = this.slipPin = null; }
+    if (!c || (!c.label && !c.action && !c.signs?.length)) return;
+    const e = el('div', 'slip paper t', el('i', 'shade'));
+    if (c.signs?.length) { const row = el('div', 'slip-signs'), px = rem() * (c.signs.length > 4 ? 1.7 : 2.3); c.signs.slice(0, 12).forEach((s, i) => row.append(signGloss(s, px, i + 1))); e.append(row); }
+    if (c.label || c.action) { const t = el('div', 'slip-text'); if (c.label) t.append(words(c.label, 'slip-label')); if (c.action) { const a = el('span', 'slip-act it'); if (!this.desk.stage.input.touch) a.append(svg('0 0 20 20', '<path d="M4 3l11 8-5 .8 2.700 5-2.300 1.200L7.800 13 4 16z"/>', 'slip-hand')); a.append(c.action); t.append(a); } e.append(t); }
+    this.slip = e; this.slipPin = this.desk.pins.add(e, c.at, { dy: -1.1, keep: 0.8 });
+    this.desk.show(e);
+  }
+  get calm(): boolean { return settings.calm; }
+}
+export type { Anchor };

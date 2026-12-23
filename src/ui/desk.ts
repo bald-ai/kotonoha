@@ -1,0 +1,58 @@
+/**
+ * What every part of the interface shares: the page layers, the game's clock, sounds, keys and settings.
+ * `Stage` is the small piece of App the interface really uses, so the lab (demo/lab.ts) can run without the 3D world.
+ */
+import { audio, type Sfx, type SfxOpts } from '../audio/index.ts';
+import type { GamePort } from '../game/ports';
+import { el } from './dom';
+import { Pins } from './pins';
+
+export interface Stage {
+  readonly ui: HTMLElement;
+  readonly width: number;
+  readonly height: number;
+  readonly cam: { project(x: number, y: number, z: number, out: { x: number; y: number }): boolean };
+  readonly late: ((dt: number) => void)[];
+  readonly script: { wait(s: number): Promise<void>; after(s: number, fn: () => void): () => void; tween(s: number, fn: (k: number) => void): Promise<void> };
+  readonly input: { lock(name: string): () => void; readonly touch: boolean };
+  readonly mood: { num(k: 'night'): number };
+  readonly frames: number;
+  hold(name: string): () => void;
+}
+
+/** Keys go to whatever was opened last. A handler returns true when it used the key; then the world never hears of it. */
+type KeyFn = (e: KeyboardEvent) => boolean | void;
+const keys: KeyFn[] = [];
+let listening = false;
+export function onKeys(fn: KeyFn): () => void {
+  if (!listening) {
+    listening = true;
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      for (let i = keys.length - 1; i >= 0; i--) if (keys[i](e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    }, true);
+  }
+  keys.push(fn);
+  return () => { const i = keys.indexOf(fn); if (i >= 0) keys.splice(i, 1); };
+}
+export const typing = (e: KeyboardEvent): boolean => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+
+export class Desk {
+  /** Things that hang on points of the world. */ readonly world = el('div', 'ly world');
+  /** Notebook mark, bag, menu mark, narrator. */ readonly play = el('div', 'ly play');
+  /** Pages that cover the picture. */ readonly full = el('div', 'ly full');
+  readonly pins: Pins;
+  constructor(readonly stage: Stage, readonly game: GamePort) {
+    stage.ui.append(this.world, this.play, this.full);
+    this.pins = new Pins(stage, this.world);
+  }
+  /** Seconds of game time: tests stop the clock and turn it by hand. */
+  wait(s: number): Promise<void> { return this.stage.script.wait(s); }
+  after(s: number, fn: () => void): () => void { return this.stage.script.after(s, fn); }
+  sfx(name: Sfx, o?: SfxOpts): void { audio.sfx(name, o); }
+  /** Every element that should fade in needs one frame without the class first. */
+  show(e: HTMLElement, cls = 'on'): void { void this.wait(0).then(() => { e.classList.add(cls); }); }
+}
+
+/** How long somebody needs to read a line: calm, for a reader whose first language is another one. */
+export const readingTime = (text: string): number => 1.6 + text.length * 0.062;
