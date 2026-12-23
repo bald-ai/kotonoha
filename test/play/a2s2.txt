@@ -1,4 +1,5 @@
 # II-2 Ask the Water Nicely
+# NOT PASSING YET (23 Dec, 09:30): stops at step 4. In tools/dry.mjs a click on the Cup does not open the spelling board; cause not found. Steps after that have never been played by a bot.
 wait 3
 take 雨
 use cup
