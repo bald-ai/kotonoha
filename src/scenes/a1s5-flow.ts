@@ -55,7 +55,7 @@ export class Flow {
   /** It is thinking about an answer. */
   private reading = false;
   private shown = { x: 0, y: 0 };
-  private stillT = 0; private driftT = 0; private lastX = 0;
+  private stillT = 0; private driftT = 0; private led = false; private lastX = 0;
   private lookT = 2;
   /** Nothing at the gate can be used: a set piece is on. */
   private hold = false;
@@ -160,7 +160,7 @@ export class Flow {
     g.hint({ id: 'hear', open: () => open() && this.asked === 1 && this.sign !== '耳', look: () => ({ at: ringPos, thing: 'big mouth' }), think: () => ({ a: HOME.earStone, aName: 'stone with a hand to its head', b: ringPos, bName: 'gate' }), show: put('耳'), about: { verb: 'put', needs: 'it asks and cannot hear', kanji: '耳 in 門 is 聞, to hear', funny: 'answers are blown into the grass' } });
     g.hint({ id: 'who', open: () => open() && this.asked === 1 && this.sign === '耳', look: () => ({ at: slipPos, thing: 'blank slip under the gate' }), show: async () => { if (g.has('人')) await g.bring(this.slip, '人'); }, about: { verb: 'hang', needs: 'it asked 人？ and somebody is here', kanji: '人 answers 人？' } });
     g.hint({ id: 'light', open: () => open() && this.asked === 2 && !g.is('seen') && this.sign !== '日' && this.sign !== '月', look: () => ({ at: [0, 0.2, -4.2], thing: 'thin line of light' }), think: () => ({ a: [0, 0.2, -3], aName: 'line of light', b: ringPos, bName: 'gate' }), show: put('日'), about: { verb: 'put', needs: 'where is the water? Something shines behind it', kanji: '日 or 月 in 門 is 間, the light between' } });
-    g.hint({ id: 'peep', open: () => open() && this.asked === 2 && !g.is('seen'), look: () => ({ at: EYE, thing: 'crack in the gate' }), show: () => { const i = this.ctx.items.get('look:gap'); if (i) void this.ctx.app.use(i); }, about: { verb: 'look', needs: 'three lines, one at a time', kanji: 'three lines are 川' } });
+    g.hint({ id: 'peep', open: () => open() && this.asked === 2 && !g.is('seen'), look: () => ({ at: EYE, thing: 'crack in the gate' }), show: () => { const i = this.ctx.items.get('look:gap'); this.led = true; if (i) void this.ctx.app.use(i); }, about: { verb: 'look', needs: 'three lines, one at a time', kanji: 'three lines are 川' } });
     g.hint({ id: 'hear2', open: () => open() && this.asked === 2 && g.is('seen') && !this.told && this.sign !== '耳', look: () => ({ at: ringPos, thing: 'gate' }), think: () => ({ a: HOME.earStone, aName: 'stone with a hand to its head', b: ringPos, bName: 'gate' }), show: put('耳') });
     g.hint({ id: 'what', open: () => open() && this.asked === 2 && g.is('seen') && !this.told, look: () => ({ at: slipPos, thing: 'blank slip under the gate' }), think: () => ({ a: EYE, aName: 'crack in the gate', b: slipPos, bName: 'blank slip' }), show: async () => { if (g.has('川')) await g.bring(this.slip, '川'); }, about: { verb: 'hang', needs: 'what is the water behind it?', kanji: '川, seen as three lines, is the answer', funny: 'it imagines every other word behind its back' } });
     g.hint({ id: 'open', open: () => open() && this.told, look: () => ({ at: [HOME.handR[0], 3, HOME.handR[2]], thing: 'two big hands' }), think: () => ({ a: [-13, 1, 6], aName: 'big hand', b: ringPos, bName: 'gate' }), show: put('手'), about: { verb: 'put', needs: 'something has to lift the bar', kanji: 'two hands under a bar in 門 is 開' } });
@@ -463,17 +463,18 @@ export class Flow {
     game.lex.see('間', `${this.g.place}:light`);
   }
   private peepIn(): void {
-    const { peep, gate } = this.p, c = this.ctx; peep.mesh.visible = true; this.doors.setOpacity(0, 0); gate.now.gap = gate.goal.gap = 8; c.player.visible = false; void c.mood.to(NIGHT, 0.7); audio.loop('river', 0.55); this.driftT = 0; this.stillT = 0; this.lastX = c.app.input.nx; c.cam.sway = 0;
+    const { peep, gate } = this.p, c = this.ctx; peep.mesh.visible = true; this.doors.setOpacity(0, 0); gate.now.gap = gate.goal.gap = 8; c.player.visible = false; void c.mood.to(NIGHT, 0.7); audio.loop('river', 0.55); this.stillT = this.led ? 9 : 0; this.lastX = c.app.input.nx; c.cam.sway = 0;
     game.lex.see('間', `${this.g.place}:gap`);
   }
   private peepOut(): void {
     const { peep, gate } = this.p, c = this.ctx; peep.hide(); c.player.visible = true; c.cam.sway = 0; this.p.valley.shift.value = 0; this.doors.setOpacity(0, this.doorText ? 1 : 0); gate.now.gap = gate.goal.gap = this.sign === '日' || this.sign === '月' ? 1 : 0; void c.mood.to(LATE, 0.7); audio.loop('river', this.told ? 0 : 0.3);
   }
-  /** Her head follows the pointer. Without one (keys only) it sways by itself, so that nobody misses a line. */
+  /** Her head follows the pointer. Without one (keys only) it sways by itself, so that nobody misses a line: at once when the fox has led her here, and it goes on where it was
+   *  when she comes back (every call for help takes her out of the view). */
   private peeping(nx: number, dt: number): void {
     const { peep } = this.p, c = this.ctx, g = this.g;
     if (Math.abs(nx - this.lastX) > 0.004) { this.lastX = nx; this.stillT = 0; } else this.stillT += dt;
-    if (this.stillT > 3.5 && !g.is('seen')) { this.driftT += dt; c.cam.sway = damp(c.cam.sway, Math.sin(this.driftT * 0.6) * 1.05 - c.cam.px, 3, dt); } else { this.driftT = 0; c.cam.sway = damp(c.cam.sway, 0, 4, dt); }
+    if (this.stillT > 3 && !g.is('seen')) { this.driftT += dt; c.cam.sway = damp(c.cam.sway, Math.sin(this.driftT * 0.75) * 1.05 - c.cam.px, 3, dt); } else c.cam.sway = damp(c.cam.sway, 0, 4, dt);
     const off = c.cam.cam.position.x - EYE[0]; this.p.valley.shift.value = off;
     const n = peep.look(off, dt);
     if (n > this.lines) { this.lines = n; audio.sfx('rin', { pitch: n * 2, gain: 0.7 }); }
