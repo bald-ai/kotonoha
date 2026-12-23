@@ -24,15 +24,16 @@ export class Lens {
   readonly facing: number;
   private readonly th: number;
   constructor(readonly shot: Shot, readonly aspect = 16 / 9) {
-    const yaw = (shot.yaw ?? 25) * D, pitch = (shot.pitch ?? 24) * D, th = (this.th = Math.tan(((shot.fov ?? 20) * D) / 2));
-    this.dist = Math.max(shot.frame[1] / 2 / th, shot.frame[0] / 2 / (th * aspect));
+    const th = (this.th = Math.tan(((shot.fov ?? 20) * D) / 2)), e = shot.eye, L = shot.look;
+    let yaw = (shot.yaw ?? 25) * D, pitch = (shot.pitch ?? 24) * D;
+    if (e) { const dx = e[0] - L[0], dy = e[1] - L[1], dz = e[2] - L[2]; yaw = Math.atan2(dx, dz); pitch = Math.atan2(dy, Math.hypot(dx, dz)); this.dist = Math.hypot(dx, dy, dz); } else { const f = shot.frame ?? [16, 9]; this.dist = Math.max(f[1] / 2 / th, f[0] / 2 / (th * aspect)); }
     this.facing = yaw;
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     this.fwd = [-Math.sin(yaw) * cp, -sp, -Math.cos(yaw) * cp];
     this.right = [Math.cos(yaw), 0, -Math.sin(yaw)];
     const r = this.right, f = this.fwd;
     this.up = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
-    this.eye = [shot.look[0] - f[0] * this.dist, shot.look[1] - f[1] * this.dist, shot.look[2] - f[2] * this.dist];
+    this.eye = [L[0] - f[0] * this.dist, L[1] - f[1] * this.dist, L[2] - f[2] * this.dist];
   }
   private dir(sx: number, sy: number): V3 {
     const a = (sx * 2 - 1) * this.th * this.aspect, b = (1 - sy * 2) * this.th, { fwd: f, right: r, up: u } = this;

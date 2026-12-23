@@ -53,9 +53,10 @@ test('outlines: smooth, evenly spaced, counter-clockwise from above, walkable pa
   for (const [x, z] of K.inset(o, 0.4)) assert.ok(K.distTo(o, x, z) > 0.38);
 });
 test('lens: picture to world and back', () => {
-  const L = new Lens({ look: [1, 2, 3], yaw: 20, pitch: 12, fov: 22, frame: [20, 11.25] });
+  for (const L of [new Lens({ look: [1, 2, 3], yaw: 20, pitch: 12, fov: 22, frame: [20, 11.25] }), new Lens({ eye: [-7.5, 6.45, 13.5], look: [2.5, 1.85, -3.5], fov: 34 })]) {
   for (const [sx, sy, d] of [[0.2, 0.3, 40], [0.9, 0.8, -6], [0.5, 0.5, 0]]) { const p = L.project(L.at(sx, sy, d)); assert.ok(Math.abs(p[0] - sx) + Math.abs(p[1] - sy) < 1e-6 && Math.abs(p[2] - d) < 1e-6); }
   const q = L.ground(0.7, 0.8, 1.5), p = L.project(q); assert.ok(Math.abs(q[1] - 1.5) < 1e-9 && Math.abs(p[0] - 0.7) + Math.abs(p[1] - 0.8) < 1e-6);
+  }
 });
 test('ground stays cheap, even as a full ring of 60 m', () => {
   const g = new Geo(1); for (const side of ['rock', 'wall', 'bank', 'shore', 'cut']) { const n = g.tris; K.land(g, [[-9, 6], [9, 6], [9, -6], [-9, -6]], { side, y: 1.5, drop: 2.5 }); sane(g, side); assert.ok(g.tris - n < (side === 'wall' ? 13500 : 3000), `${side}: ${g.tris - n}`); }
