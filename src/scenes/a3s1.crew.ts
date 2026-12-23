@@ -98,7 +98,7 @@ export class Crew {
   /** A click while travelling: where on the floor of the car? */
   private pickFloor(o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, out: { x: number; y: number; z: number }): boolean {
     const car = this.ship; if (!car || d.y > -1e-4) return false; const f = this.foot, t = (f.y - o.y) / d.y; if (t < 0) return false;
-    out.x = f.x + Math.min(FLOOR.x1, Math.max(FLOOR.x0, o.x + d.x * t - f.x)); out.y = f.y; out.z = f.z + Math.min(FLOOR.z1, Math.max(FLOOR.z0, o.z + d.z * t - f.z)); return true;
+    out.x = f.x + Math.min(0.85, Math.max(FLOOR.x0, o.x + d.x * t - f.x)); /* (not behind the conductor) */ out.y = f.y; out.z = f.z + Math.min(FLOOR.z1, Math.max(FLOOR.z0, o.z + d.z * t - f.z)); return true;
   }
 }
 /** Height of the car's floor over its own origin. */

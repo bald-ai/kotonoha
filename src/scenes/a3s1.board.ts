@@ -39,7 +39,7 @@ export class Board {
     if (id === 'car') this.read('car.poster', [1.9, 1.62, CAR.back + 0.1], 0.3, 'クリス', when);
 
     const key = (k: Key, p: V3, r: number, sign: string | undefined, on: () => boolean, x = p[0]): void => {
-      const at = this.spot(p), car = this.car; ctx.interact({ id: `${id}:${k}`, at: { pos: at }, lift: 0, r, get stand(): V2 { return [car.pos.x + Math.max(-1.7, Math.min(1.55, x)), car.pos.z - 0.42]; }, ...(sign ? { sign } : {}), priority: 0.2, when: () => when() && on(), use: () => { void this.hand(k); } });
+      const at = this.spot(p), car = this.car; ctx.interact({ id: `${id}:${k}`, at: { pos: at }, lift: 0, r, get stand(): V2 { return [car.pos.x + Math.max(-1.7, Math.min(0.62, x)), car.pos.z - 0.42]; } /* never behind the conductor: there nobody sees her */, ...(sign ? { sign } : {}), priority: 0.2, when: () => when() && on(), use: () => { void this.hand(k); } });
     };
     const c = (k: Knob): number => car.x[k], peeled = (): boolean => !sticker || m.is('peel');
     if (sticker) key('paper', [c('door'), 1.66, B.z + 0.2], 0.30, 'ドア', () => !peeled());
