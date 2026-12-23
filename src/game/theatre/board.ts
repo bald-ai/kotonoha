@@ -1,5 +1,6 @@
 /** What is written on the house: the title over the stage, Kachi's two lines on the left door, the names of the drawers, little gold pictures on the chest. */
 import { Quaternion, Vector3 } from 'three';
+import type { Mesh } from 'three';
 import type { SceneCtx } from '../../core/scene';
 import { ink } from '../../ink/app';
 import type { V2, V3 } from '../../kit/geo';
@@ -15,7 +16,7 @@ export const FRAME = { at: onWing(-1, -0.55, -0.06, 0.16), size: 0.82, yaw: WING
 /** Kachi's lines, and where they stand on the door. */
 const SCRIPT: readonly (readonly [text: string, x: number, y: number, size: number])[] = [['ねこは', -1.02, 1.62, 0.48], ['さかなが', -1.02, 0.92, 0.48], ['すきです。', -1.02, -0.86, 0.46], ['だから、…', -1.02, -1.56, 0.42]];
 
-export interface Board { /** Every sign, for hovering. */ readonly lines: readonly { text: string; at: V3; w: number }[]; /** The empty frame over すき. */ frame(on: boolean): void; /** Three big hooks on the rail, for whoever wants to hang there. */ hooks(on: boolean): void }
+export interface Board { /** Every sign, for hovering. */ readonly lines: readonly { text: string; at: V3; w: number }[]; /** The empty frame over すき. */ frame(on: boolean): void; /** Three big hooks on the rail, for whoever wants to hang there. */ hooks(on: boolean): void; /** All that is written, there or not (while the cupboard is still folded). */ show(on: boolean): void }
 export function writeBoard(ctx: SceneCtx, word: number): Board {
   const n = ink.signs(ctx, 40), lines: { text: string; at: V3; w: number }[] = [], yaw = turned(WING_YAW);
   n.text(TITLE, { position: [0, 7.53, 1.835], size: 0.53, advance: 0.94 }); lines.push({ text: TITLE, at: [0, 7.53, 1.84], w: 3.6 });
@@ -32,7 +33,7 @@ export function writeBoard(ctx: SceneCtx, word: number): Board {
   const frame = ctx.prop(f, { shadow: false }); frame.position.set(...FRAME.at); frame.rotation.y = FRAME.yaw; frame.visible = false;
   const h = new Geo(65); h.paint({ word, kind: 'gold', color: '#e3b653', line: 'use' }); for (const x of [0.95, 2.35, 3.70]) h.tube([[x, 1.50, 0.72], [x, 1.40, 0.76], [x + 0.10, 1.26, 0.80], [x + 0.02, 1.16, 0.84], [x - 0.10, 1.22, 0.84], [x - 0.09, 1.30, 0.84]], 0.035, { sides: 6 });
   const hooks = ctx.prop(h, { shadow: false }); hooks.visible = false;
-  return { lines, frame(on) { frame.visible = on; }, hooks(on) { hooks.visible = on; } };
+  return { lines, frame(on) { frame.visible = on; }, hooks(on) { hooks.visible = on; }, show(on) { n.mesh.visible = on; } };
 }
 /** A little chest beside the stage. Five drawers, five pictures: animals, things, where and how, what happens, the round ones. The sixth is locked. */
 export const DRAWERS = ['who', 'thing', 'where', 'act', 'tag'] as const;
@@ -45,13 +46,13 @@ const box = (): V2[][] => [smooth([[-0.20, -0.16, 1], [-0.20, 0.06, 1], [-0.12, 
 const run = (): V2[][] => [oval(0.07, 0.17, 0.065), brush([[0.03, 0.09], [-0.02, -0.03], [0.10, -0.10], [0.06, -0.21]], 0.07, { blunt: 0.7 }), brush([[-0.02, -0.03], [-0.12, -0.12], [-0.22, -0.08]], 0.065, { blunt: 0.7 }), brush([[-0.14, 0.0], [-0.06, 0.07], [0.06, 0.05], [0.16, 0.01]], 0.055, { blunt: 0.7 })];
 const tag = (): V2[][] => [arc(0, -0.02, 0.15, 0, 180, 0.055), arc(0, -0.02, 0.15, 180, 360, 0.055), brush([[0, 0.13], [0, 0.24]], 0.04, { blunt: 0.8 }), oval(0, -0.02, 0.045)];
 /** The chest with its gold pictures. */
-export function cabinet(ctx: SceneCtx, word: number): void {
+export function cabinet(ctx: SceneCtx, word: number): Mesh {
   const g = new Geo(62), W = CHEST.w * 3; g.paint({ word, kind: 'wood', line: 'normal' });
   g.box(W + 0.16, CHEST.h * 2 + 0.10, 0.62, { color: '#8c3b2a', bevel: 0.03 }).move(CHEST.x + W / 2, 0, CHEST.z - 0.33); g.box(W + 0.24, 0.07, 0.70, { color: '#2a2024', bevel: 0.02 }).move(CHEST.x + W / 2, CHEST.h * 2 + 0.10, CHEST.z - 0.33);
   for (let i = 0; i < 6; i++) { const [x, y] = drawerAt(i); g.box(CHEST.w - 0.06, CHEST.h - 0.05, 0.05, { color: '#5f3d2c', bevel: 0.012, line: i < 5 ? 'use' : 'thin' }).move(x, y - CHEST.h / 2 + 0.03, CHEST.z); }
   g.paint({ kind: 'gold', color: '#e3b653', line: 'thin' });
   [cat, apple, box, run, tag].forEach((f, i) => { const [x, y, z] = drawerAt(i); for (const p of f()) g.poly((area2(p) < 0 ? [...p].reverse() : p).map(([a, b]) => [x + a * 0.92, y + b * 0.92 + 0.01, z + 0.012] as V3)); });
   { const [x, y, z] = drawerAt(5); g.poly(oval(x, y + 0.03, 0.045).map(([a, b]) => [a, b, z + 0.012] as V3)); g.poly([[x - 0.02, y + 0.02, z + 0.013], [x - 0.03, y - 0.09, z + 0.013], [x + 0.03, y - 0.09, z + 0.013], [x + 0.02, y + 0.02, z + 0.013]]); }
-  ctx.add(g);
+  return ctx.prop(g);
 }
 const area2 = (p: readonly V2[]): number => { let a = 0; for (let i = 0; i < p.length; i++) { const [x, y] = p[i], [u, v] = p[(i + 1) % p.length]; a += x * v - u * y; } return a; };

@@ -113,13 +113,15 @@ export function buildBox(ctx: SceneCtx, word: number): Box {
     puppet: p, mesh: p.mesh, screen, house, curtain: { open, mesh: curtain },
     unfold(k) {
       const e = (a: number, b: number) => { const t = Math.max(0, Math.min(1, (k - a) / (b - a))); return t >= 1 ? 1 : t <= 0 ? 0 : 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; };
-      const wide = 0.24 + 0.36 * e(0.02, 0.16) + 0.40 * e(0.18, 0.34), wing = e(0.36, 0.56), lid = e(0.56, 0.74), gab = e(0.72, 0.86), rail = e(0.86, 1);
+      // first the two doors, as with every paper theatre on a bicycle; then it goes on unfolding, twice as wide, twice again, up and up
+      const wing = e(0.02, 0.20), big = 0.46 + 0.54 * e(0.22, 0.52), wide = 0.24 + 0.36 * e(0.22, 0.36) + 0.40 * e(0.38, 0.54), lid = e(0.52, 0.70), gab = e(0.68, 0.82), rail = e(0.82, 1);
       for (const q of ['base', 'floor', 'lintel'] as const) J1[q].sx = wide;
+      J1.root.sx = J1.root.sy = J1.root.sz = big;
       J1.postL.x = 5 * (1 - wide); J1.postR.x = -5 * (1 - wide);
-      J1.wingL.ry = -(1 - wing) * 2.75; J1.wingR.ry = (1 - wing) * 2.75; J1.wingL.sx = J1.wingR.sx = 0.24 + 0.76 * Math.max(wing, wide > 0.9 ? 0.8 : wide * 0.6);
+      J1.wingL.ry = (1 - wing) * 2.78; J1.wingR.ry = -(1 - wing) * 2.78; J1.wingL.sx = J1.wingR.sx = 0.655 + 0.345 * Math.max(0, Math.min(1, wing));
       J1.roof.sy = 0.12 + 0.88 * lid; J1.gable.sy = 0.02 + 0.98 * gab; J1.gable.y = (1 - gab) * -0.1; J1.rail.sy = 0.05 + 0.95 * rail; J1.rail.z = (1 - rail) * -0.35;
       p.place(at, 0, 1); ctx.app.shadows.dirty = true;
-      const on = wide > 0.985; screen.mesh.scale.x = wide; screen.mesh.visible = true; curtain.scale.x = wide; void on;
+      const on = wide > 0.985; screen.mesh.scale.set(wide * big, big, big); screen.mesh.visible = true; curtain.scale.set(wide * big, big, big); void on;
     },
     dance(b, k) {
       const s = Math.sin(b * Math.PI), c = Math.abs(s);

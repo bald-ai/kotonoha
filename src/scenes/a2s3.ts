@@ -52,7 +52,7 @@ export default defineScene({
     await ctx.breathe();
     // where feet may go
     ctx.nav.area([[-10.2, 1.7], [10.2, 1.7], [10.2, 3.7], [-10.2, 3.7]], 0); ctx.nav.area([[8.5, 1.8], [10.2, 1.8], [10.2, -2.4], [8.5, -2.4]], 0); ctx.nav.area([[-20, -1], [-10, -1], [-10, 6], [-12.6, 9], [-20, 9]], (x, z) => Math.max(0, land(x, z)));
-    const road = ctx.nav.area([[9.4, -2.2], [10.6, -2.2], [18.4, -28], [16.4, -28]], (_, z) => (z > -3 ? 0 : Math.max(WATER + 0.06, (z + 3) * 0.55)), { on: false });
+    const road = ctx.nav.area([[9.4, -2.0], [10.4, -2.0], [12.7, -5.0], [18.2, -28], [16.2, -28], [10.8, -5.0]], (_, z) => (z > -3 ? 0 : Math.max(WATER + 0.06, (z + 3) * 0.55)), { on: false });
     // the story
     const story = (late.story = new Story(ctx, { t, crowd, heaven, river, glows, lantern: place.lantern, kachi, frogs, nagi })); stories.set(ctx, story);
     story.road = (on) => { road.on = on; };

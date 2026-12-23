@@ -21,7 +21,7 @@ export const AT = {
   /** where the moon hangs, far behind everything */
   moon: [27.4, 13.6, -70],
   /** where she steps onto the road of the moon, and where it leads */
-  road: [11.0, WATER, -4.6], away: [17.2, WATER, -27],
+  road: [11.6, WATER, -4.8], away: [17.2, WATER, -27],
   /** the one lantern that stays */
   lamp: [-9.5, 2.15, 2.75], bench: [0.15, WATER, 5.75],
 } as const satisfies Record<string, V3 | readonly V3[]>;

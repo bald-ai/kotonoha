@@ -8,7 +8,7 @@
  */
 import type { SceneCtx } from '../../core/scene';
 import { ease } from '../../core/ease';
-import { Vector3 } from 'three';
+import { Vector3, type Mesh } from 'three';
 import type { Interactable } from '../../core/interact';
 import { Geo, type V3 } from '../../kit/geo';
 import { play as read } from '../../lang/theatre';
@@ -52,6 +52,8 @@ export class Theatre {
   readonly cards: Cards;
   readonly fall: Fall;
   readonly board: Board;
+  private readonly chest: Mesh;
+  private rope!: Mesh;
   /** A play is running. */
   playing = false;
   /** What is on the stage is the end of a play; the next one starts behind a closed curtain. */
@@ -80,7 +82,7 @@ export class Theatre {
     this.set = new Scenery(stageLit(), (c) => { ctx.scene.add(c.puppet.mesh); }, { x: 0, y: FLOOR, z: 0 }, (part) => o.scenery?.(part) ?? o.word);
     this.fall = new Fall(ctx, { x: 0, y: FLOOR, z: 0 }, o.word);
     this.cards = new Cards(ctx, { word: o.word, material: stageLit() });
-    this.board = writeBoard(ctx, o.word); cabinet(ctx, o.word);
+    this.board = writeBoard(ctx, o.word); this.chest = cabinet(ctx, o.word);
     this.rail = new Rail(ctx, o.plates, { word: o.plateWord, material: stageLit() });
     this.rail.changed = (row) => { this.moved(row); void this.follow(); };
     this.rail.pulled = () => { void this.pull(); };
@@ -100,7 +102,7 @@ export class Theatre {
     g.tube(spiral(0), 0.05, { sides: 5, color: '#d8432e', id }); g.tube(spiral(Math.PI), 0.05, { sides: 5, color: '#f6ead2', id });
     g.lathe([[0.02, 0], [0.11, -0.03], [0.13, -0.12], [0.09, -0.2], [0.04, -0.22]], { sides: 10, color: '#e3b653', kind: 'gold' }).move(0, -L + 0.06, 0);
     g.lathe([[0.05, 0], [0.12, -0.08], [0.17, -0.45], [0.19, -0.62], [0.0, -0.60]], { sides: 12, color: '#d8432e' }).move(0, -L - 0.12, 0);
-    const m = c.prop(g, { shadow: false }), at = new Vector3(top[0], top[1] - L - 0.35, top[2]); m.position.set(top[0], top[1], top[2]);
+    const m = (this.rope = c.prop(g, { shadow: false })), at = new Vector3(top[0], top[1] - L - 0.35, top[2]); m.position.set(top[0], top[1], top[2]);
     c.onUpdate(() => { const w = this.rail.cord; m.position.y = top[1] + w.y; m.rotation.z = Math.sin(c.time * 1.3) * 0.012 + w.v * 0.02; at.y = top[1] - L - 0.35 + w.y; });
     return c.interact({ id: 'cord', at: { position: at }, r: 0.62, remote: true, priority: 0.4, when: () => this.ropes && (this.rail.open || this.playing), use: () => { this.tug(); } });
   }
@@ -157,6 +159,11 @@ export class Theatre {
   private following = 0;
   /** She has moved something: if a play has just ended, back to the start behind the curtain, otherwise they simply walk. */
   private async follow(): Promise<void> { const my = ++this.following; if (this.stale) { await this.fresh(); if (my !== this.following) this.preview(true); } else this.preview(); }
+
+  /** 0 = a cupboard on two thin legs … 1 = a theatre. Whatever is written on it or hangs from it comes last. */
+  unfold(k: number): void {
+    this.box.unfold(k); const on = k > 0.97, e = Math.max(0.001, Math.min(1, (k - 0.72) / 0.2)); this.board.show(on); this.rope.visible = k > 0.55; this.chest.visible = k > 0.72; this.chest.scale.set(1, e, 1);
+  }
 
   // ───────────────────────── the curtain
   private drawn = 0;
