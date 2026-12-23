@@ -18,6 +18,9 @@ export const CLOSE: Record<'warm' | 'warmer', Shot> = {
   warmer: { look: [AT[0], AT[1] - 0.03, AT[2]], yaw: 0, pitch: 1.5, fov: 20, frame: [2.36, 1.325], parallax: 0.6, tall: { frame: [1.15, 1.95] } },
 };
 
+/** How far behind the paper the signs of the market hang. */
+const FAR = 9.4;
+
 export class CloseUp {
   readonly paper: WarmPaper;
   /** Her mittens, left and right of the paper. */
@@ -37,7 +40,7 @@ export class CloseUp {
         g.tube(curve([[s * 0.075, -0.045, 0.0], [s * 0.05, 0.03, 0.05], [-s * 0.005, 0.085, 0.062], [-s * 0.055, 0.105, 0.05]], 9), (t) => 0.043 - 0.010 * t + 0.008 * Math.sin(t * 3), { sides: 12 });   // the thumb, in front
       }, { color: '#f6efe0', kind: 'cloth', word: CH.dress, oneId: true, line: 'bold' });
       g.cyl(0.088, 0.094, 0.07, { sides: 16, color: '#f4e7cb', kind: 'cloth', word: CH.dress, bevel: 0.02 }).rotZ(s * 0.42).move(s * 0.115, -0.105, -0.02);
-      g.tube(curve([[s * 0.11, -0.095, -0.02], [s * 0.22, -0.32, -0.01], [s * 0.42, -0.66, 0.02]], 10), (t) => 0.10 + 0.045 * t, { sides: 14, color: '#e2a93b', kind: 'cloth', word: CH.dress });
+      g.tube(curve([[s * 0.11, -0.095, -0.02], [s * 0.22, -0.32, -0.01], [s * 0.42, -0.66, 0.02], [s * 0.66, -1.06, 0.05], [s * 0.95, -1.55, 0.08]], 14), (t) => 0.10 + 0.085 * t, { sides: 14, color: '#e2a93b', kind: 'cloth', word: CH.dress });
       return g;
     };
     this.hands = [ctx.prop(mitten(-1), { shadow: false }), ctx.prop(mitten(1), { shadow: false })];
@@ -83,12 +86,19 @@ for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 11, y = -2.6 + r() * 2.4 
     this.hands[0].position.set(x - w / 2 - 0.012, cy - h * 0.27, z); this.hands[1].position.set(x + w / 2 + 0.012, cy - h * 0.25, z);
     this.gloves.position.set(x, y - 0.70 + breath * 0.003, z + 0.10); this.bowl.position.set(x, y - 0.70, z - 0.1);
   }
-  /** The signs she will need, beside their letters, left and right in turn. */
+  /** The signs she will need. arrange() puts them beside their letters. */
   homesFor(letters: LampLetters, list: readonly { word: string; pick: number; y: number }[]): void {
-    const Z = 9.4, k = (4.14 + Z) / 4.14;
-    list.forEach((h, i) => {
-      const s = i % 2 ? 1 : -1, n = [...h.word].length, Y = AT[1] + (h.y - AT[1]) * k * 0.94 + 0.1, x0 = Y < AT[1] - 0.6 ? 2.4 : 1.86, size = Math.min(0.42, (3.72 - x0) / n), x = s * (x0 + (n * size * 1.06) / 2);
-      this.homes.push(letters.text(h.word, { at: [AT[0] + x, Y, AT[2] - Z], size, gap: 1.06, word: 63, color: '#ff9a3c', lit: 0 }));
+    this.words = list; for (const h of list) this.homes.push(letters.text(h.word, { at: [AT[0], AT[1], AT[2] - FAR], size: 0.3, gap: 1.06, word: 63, color: '#ff9a3c', lit: 0 }));
+  }
+  private words: readonly { word: string; pick: number; y: number }[] = [];
+  /** Left and right of the paper in turn, each at the height of its letter, and never cut by the edge of this window. On a phone held upright: above the paper, two in a row. */
+  arrange(aspect: number): void {
+    const up = aspect < 0.85, f = up ? CLOSE.warm.tall!.frame! : CLOSE.warm.frame!, hh = Math.max(f[1] / 2, f[0] / 2 / aspect), dist = hh / Math.tan((CLOSE.warm.fov! * Math.PI) / 360), k = (dist + FAR) / dist, half = hh * aspect * k, paper = (this.paper.mesh.scale.x / 2) * k, rows = Math.ceil(this.words.length / 2);
+    this.words.forEach((h, i) => {
+      const s = i % 2 ? 1 : -1, n = [...h.word].length; let x: number, y: number, size: number;
+      if (up) { const y0 = 0.155 + this.paper.mesh.scale.y / 2 + 0.08, step = (hh - 0.20 - y0) / rows; size = Math.min(step * 0.74 * k, (half - 0.30) / (n * 1.06)); x = s * half * 0.49; y = AT[1] + (y0 + step * (rows - Math.floor(i / 2) - 0.5)) * k; }
+      else { y = AT[1] + (h.y - AT[1]) * k * 0.94 + 0.1; const x0 = paper + (y < AT[1] - 0.6 ? 0.40 : 0.232) * k; size = Math.min(0.128 * k, (half - 0.155 * k - x0) / n); x = s * (x0 + (n * size * 1.06) / 2); }
+      this.homes[i].forEach((l, q) => { l.pos.set(AT[0] + x + (q - (n - 1) / 2) * size * 1.06, y, AT[2] - FAR); l.size = size; l.touch(); });
     });
   }
   private static readonly v = new Vector3();

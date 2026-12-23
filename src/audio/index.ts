@@ -185,6 +185,8 @@ class Engine {
   }
   beat(kana: string, gain = 1, pan = 0, delay = 0): void { if (kana) this.perform(`beat/${kana}/${this.here()}`, { gain, pan, delay, room: 0.3, patience: 0.25 + delay, music: false }); }
   tune(text: string, how: 'box' | 'all' = 'box'): void { this.perform(`tune/${text}/${this.here()}/${how}`, { room: 0.36, patience: 3, music: true, solo: true, then: (b, at) => { const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(how === 'all' ? 0 : 0.2, at, 0.1); p.setTargetAtTime(1, at + b.duration - 1.5, 0.8); } }); }
+  /** Makes the tune of a word, and the note of every sign in it, ahead of time: played by everybody it takes a moment to write, and a name must not come late. */
+  learn(text: string, how: 'box' | 'all' = 'box'): void { for (const c of text) this.prepare(`beat/${c}/${this.here()}`); this.prepare(`tune/${text}/${this.here()}/${how}`); }
   /** Word i of the letter as it is written, 0..68, punctuation not counted (the fold is 47..60), or 'dai' 'suki' for the halves of the last word, 'from' for the signature. */
   read(i: number | keyof typeof EXTRA, who?: Giver): void {
     const w = who ?? (typeof i === 'number' ? READ[i]?.who : undefined) ?? 'lantern'; this.perform(`read/${i}/${w}`, { room: 0.42, patience: 0.6, music: true });

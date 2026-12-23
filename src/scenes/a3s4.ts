@@ -16,6 +16,7 @@ import { gift } from './a3s4.gift';
 import { Market } from './a3s4.market';
 import { NIGHT_AIR, Opening, WHITE_AIR } from './a3s4.opening';
 import { Toy } from './a3s4.toy';
+import { Giant } from './a3s4.karel';
 import { Gate } from './a3s4.gate';
 import { Stalls } from './a3s4.stalls';
 import { Orders } from './a3s4.orders';
@@ -62,7 +63,7 @@ export default defineScene({
     const name = new Name(m, goods, hub, gifts); name.build(); await ctx.breathe();
     lanterns(m.small, L, n, stalls.rank); strings(m.small, L); ctx.add(m.small, { shadow: false }); await ctx.breathe();
     name.buildHomes(); await ctx.breathe();
-    L.build();
+    m.giant = Giant.here(m); L.build();
     stalls.strung = orders.strung = words.strung = (k) => { void hub.strung(k); };
     orders.onEmptyHands = () => stalls.put(); words.warm = (w) => name.slip(w); hub.after = () => { void gifts.bells(); }; hub.fire = (k, s) => words.fire(k, s); gifts.after = () => { void name.almost(); };
     here.set(ctx, { m, opening, gate, stalls, orders, words, hub, gifts, name, peaks });
@@ -91,6 +92,6 @@ export default defineScene({
     if (again) void h.gifts.bells();
   },
   update(dt, ctx) {
-    const h = here.get(ctx); if (!h) return; h.peaks.visible = ctx.cam.fwd.y > -0.2; h.m.update(); h.opening.update(dt); h.words.update(); h.name.update(dt);
+    const h = here.get(ctx); if (!h) return; h.peaks.visible = ctx.cam.fwd.y > -0.2; h.m.update(); h.m.giant?.update(dt); h.opening.update(dt); h.words.update(); h.name.update(dt);
   },
 });

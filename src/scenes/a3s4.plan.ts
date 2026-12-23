@@ -58,8 +58,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   garland1: { look: [0, 6.5, -3.4], yaw: 0, pitch: 3, frame: [10.2, 5.75], fov: 20, follow: 0 },
   garland2: { look: [0, 3.75, -3.0], yaw: 0, pitch: 6, frame: [12, 6.75], fov: 20, follow: 0 },
   foot: { look: [0.35, 1.35, -1.4], yaw: 0, pitch: 7, frame: [9.2, 5.18], fov: 36, follow: 0 },
-  crane: { look: [0, 6.4, -6], yaw: 0, pitch: 10.5, frame: [38, 21.4], fov: 24, follow: 0 },
-  sky: { look: [0, 8.7, -6], yaw: 0, pitch: 7, frame: [40.5, 22.8], fov: 24, follow: 0 },
+  crane: { look: [0, 6.4, -6], yaw: 0, pitch: 10.5, frame: [38, 21.4], fov: 24, follow: 0, tall: { frame: [25, 44], look: [0, 17, -6] } },
+  sky: { look: [0, 8.7, -6], yaw: 0, pitch: 7, frame: [40.5, 22.8], fov: 24, follow: 0, tall: { frame: [25, 44], look: [0, 17.5, -6] } },
   stairs: { look: [9.3, 3.7, -6.2], yaw: 5, pitch: 8, frame: [24.5, 13.8], fov: 22, follow: 0 },
   switch: { look: [0, 1.4, 0.3], yaw: 0, pitch: 7, frame: [6.2, 3.5], fov: 20 },
 };

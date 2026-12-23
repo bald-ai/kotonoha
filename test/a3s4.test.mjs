@@ -22,6 +22,14 @@ test('every letter of every known name hangs on a lamp of the market', async () 
   assert.ok(alone < 20, `${alone} letters without a sign`);
 });
 
+/** Beside the envelope: in this window no lamp is cut by the edge and none hides behind the paper. */
+function fits(p, w, h, name) {
+  const { close, name: N } = p.ctx.market, cam = p.app.cam, s = { x: 0, y: 0 }, at = (q) => { assert.ok(cam.project(q.x, q.y, q.z, s)); return { ...s }; }, W = p.app.width, H = p.app.height;
+  N.toClose('name'); close.arrange(w / h); cam.resize(w, h); cam.cut('warm'); const m = close.paper.mesh, sx = m.scale.x / 2, sy = m.scale.y / 2, a = at({ x: m.position.x - sx, y: m.position.y + sy, z: m.position.z }), b = at({ x: m.position.x + sx, y: m.position.y - sy, z: m.position.z });
+  for (const row of close.homes) for (const l of row) { const c = at(l.pos), r = (l.size / 2) * cam.pixelsPerMetre(l.pos.x, l.pos.y, l.pos.z), say = `${name} in ${w} x ${h}: ${row.map((q) => q.char).join('')}`; assert.ok(c.x - r > 4 && c.x + r < w - 4 && c.y - r > 4 && c.y + r < h - 4, `${say} is cut (${c.x.toFixed(0)}, ${c.y.toFixed(0)})`); assert.ok(c.x + r < a.x || c.x - r > b.x || c.y + r < a.y, `${say} hides behind the paper`); }
+  N.toSquare('walk'); cam.resize(W, H); cam.cut('walk');
+}
+
 test('from the arch to the summit stairs, with real clicks', LONG, async () => {
   const p = await playground('a3s4', { loud: false }), use = (id, o) => p.click(id, o), mk = () => p.ctx.market; await p.step(3);
   await p.put('火', 'chika'); for (const id of ['box:door', 'box:shut', 'box:light', 'box:start']) await use(id); await p.step(3); await use('box:stop'); await use('loose:ト'); await use('loose:マ'); assert.ok(p.is('arch'));
@@ -40,6 +48,6 @@ test('a reload in the middle of anything, and any name on the envelope', LONG, a
     let p = await playground('a3s4', { hash: `name=${encodeURIComponent(name)}`, flags: at(flags), spawn: flags.includes('arch') ? 'square' : 'yard', loud: false }); await p.step(4); await p.calm(90); clean(p); p = await p.reload(); await p.step(4); await p.calm(90); clean(p); p.close();
   }
   for (const name of ['アナタ', 'テレザ', 'ヴェロニカ', 'クヴィエトスラヴァ', 'アンナ・カロリーナ', 'リー']) {
-    const p = await playground('a3s4', { hash: `name=${encodeURIComponent(name)}`, flags: at([...PRESENTS, 'mark', 'bag']), spawn: 'square', loud: false }); await p.step(3); void p.app.use(p.get('warm:noel')); await p.step(6); await warm(p, () => p.is('name'), 120); assert.ok(p.said.some((l) => l.startsWith(name))); clean(p); p.close();
+    const p = await playground('a3s4', { hash: `name=${encodeURIComponent(name)}`, flags: at([...PRESENTS, 'mark', 'bag']), spawn: 'square', loud: false }); await p.step(3); for (const [w, h] of [[1280, 720], [1180, 820], [1920, 800], [480, 900], [390, 844]]) fits(p, w, h, name); void p.app.use(p.get('warm:noel')); await p.step(6); await warm(p, () => p.is('name'), 120); assert.ok(p.said.some((l) => l.startsWith(name))); clean(p); p.close();
   }
 });

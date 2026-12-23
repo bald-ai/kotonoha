@@ -203,6 +203,7 @@ export class Hub {
     CROWD.forEach((id, i) => { const w = m.cast[id]; void ctx.wait(0.25 + (i % 5) * 0.09).then(() => { const a = w.flame; void ctx.tween(0.5, (k) => { w.flame = a + (1.35 - a) * k; }); w.lookAt(null); }); });
     m.her.lookAt(null); void m.her.play('surprise'); await ctx.wait(0.5); void ctx.cam.play('crane', 5.2, ease.inOut);
     await ctx.wait(1.6); for (const [i, id] of (['chika', 'she', 'moka', 'big', 'kidA'] as const).entries()) void ctx.wait(i * 0.35).then(() => m.say(id, 'メリークリスマス！', { hold: 2.2 }));
+    if (m.giant) { const k = m.giant; void ctx.wait(1.6).then(() => { k.cheer(); }); void ctx.wait(4.4).then(() => { k.say('メリー… クリスマス！'); }); }
     for (const id of CROWD) if (id !== 'moka' && id !== 'snowman') void m.pose(id, 'cheer', 6.5); m.g.confirm('メリークリスマス', 'tree', { at: STAR, quiet: true }); void m.g.fox.do('joy');
     if (this.kame) { const k = this.kame; k.visible = true; void k.walkTo([KAME[0], 0, KAME[1]], { free: true, speed: 0.95 }).then(() => { k.settle('sit'); return this.photo(true); }); }
     void ctx.wait(4.6).then(() => m.g.keep('tree', 'メリークリスマス！')); await ctx.wait(7.4); for (const id of CROWD) { const w = m.cast[id]; void ctx.tween(1.2, (k) => { w.flame = 1.35 - 0.35 * k; }); } void ctx.tween(2, (k) => { L.on[G.sky] = 1.5 - 0.5 * k; }); await ctx.cam.play('main', 3.0); await ctx.wait(0.6);

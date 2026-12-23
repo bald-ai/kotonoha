@@ -19,6 +19,7 @@ import type { FolkId, LanternAct } from './a3s4.folk';
 import { G, type Lamp, type LampLetters, type Lights } from './a3s4.lamps';
 import { ARCH, byArch, C } from './a3s4.plan';
 import type { Fir } from './a3s4.tree';
+import type { Giant } from './a3s4.karel';
 import { land } from './a3s4.town';
 import { gift } from './a3s4.gift';
 
@@ -31,6 +32,8 @@ export class Market implements Pack {
   /** Her name in katakana, アナタ when nobody has set one. */
   readonly env: Envelope;
   readonly goods: MarketSet;
+  /** Karel, behind the roofs, if he is awake. */
+  giant: Giant | null = null;
   hand: Carried | null = null;
   private readonly voices = new Map<string, Voice>();
   /** Lamps that belong to a sign in the world, by the word on it: where a letter can be stolen, where a name glows. */

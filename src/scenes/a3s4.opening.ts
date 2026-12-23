@@ -96,6 +96,7 @@ export class Opening {
     this.stones = this.m.ink; this.stone0 = this.stones.count;
     const rot = quatY(BYAW);
     this.stones.add('開', { position: onBox([-0.86, ROWS.door, 0.225]), rotation: rot, size: 0.3, style: 'paint', color: gold }); this.stones.add('閉', { position: onBox([-0.40, ROWS.door, 0.225]), rotation: rot, size: 0.3, style: 'paint', color: gold });
+    for (const i of [0, 1]) this.stones.setOpacity(this.stone0 + i, 0); // (nobody can see them yet: two signs in one place read as a third)
     // the paper that somebody once stuck over them
     const st = new Geo(67); st.sheet(8, 2, (u, v) => [(u - 0.5) * 1.12, 0.24 - v * 0.48, Math.sin(u * 9) * 0.008], { color: '#f3ead6', kind: 'paper', word: 63, double: true, line: 'bold' }).flip();
     this.sticker = ctx.prop(st, { shadow: false }); this.sticker.rotation.y = BYAW; this.sticker.position.set(...onBox([-0.62, ROWS.door, 0.255]));
@@ -212,7 +213,7 @@ export class Opening {
     const m = this.m, { ctx } = m; if (m.is('peel')) return;
     audio.sfx('page');
     const [x, y, z] = [this.sticker.position.x, this.sticker.position.y, this.sticker.position.z], f = [Math.sin(BYAW), Math.cos(BYAW)];
-    void ctx.tween(0.5, (k) => { for (const i of [2, 3]) this.stones.setOpacity(this.stone0 + i, 1 - k); });
+    void ctx.tween(0.45, (k) => { for (const i of [2, 3]) this.stones.setOpacity(this.stone0 + i, 1 - k); }).then(() => { for (const i of [0, 1]) this.stones.setOpacity(this.stone0 + i, 1); });
     await ctx.tween(1.1, (k) => { this.sticker.rotation.x = -k * 1.9; this.sticker.position.set(x + f[0] * k * 0.5, y - k * k * 2.4, z + f[1] * k * 0.5); this.sticker.rotation.z = k * 0.5; }, ease.linear);
     this.sticker.visible = false; m.mark('peel');
     void m.say('chika', 'アレ？', { act: 'huh' }); await ctx.wait(1.1);
@@ -358,7 +359,7 @@ export class Opening {
   restore(): void {
     const m = this.m; if (m.full) { this.buttonsOff(); return; }
     const c = m.chika; if (m.is('badge')) m.print('a3s4.chika', str('pic.chika.a'), false);
-    if (m.is('peel')) { this.sticker.visible = false; for (const i of [2, 3]) this.stones.setOpacity(this.stone0 + i, 0); }
+    if (m.is('peel')) { this.sticker.visible = false; for (let i = 0; i < 4; i++) this.stones.setOpacity(this.stone0 + i, i < 2 ? 1 : 0); }
     this.door.rotation.y = m.is('door') ? TAU / 6 : OPEN; this.snowOn.visible = !m.is('door'); this.cap.visible = !m.is('lit');
     if (m.is('lit')) { m.ctx.reveal.set(C.box, 1); m.lamp(C.litChika, true); }
     if (m.is('night')) { m.ctx.reveal.set(C.post, 1); m.lamp(C.litBox, true); }
