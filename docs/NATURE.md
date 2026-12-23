@@ -20,6 +20,7 @@ One `Nature` for a whole scene is right. Every plant takes `seed, yaw, scale, wo
 | `kiGroup(at, 2 or 3)` | 林, 森 | as `ki` | 7,000 / 11,000 |
 | `maple` | floating layers, fallen leaves | `h lean tint wide carpet dens` | 6,400 |
 | `cedar` 杉 | mast with skirts; `far: true` costs 400 | `h far bare` | 1,900 |
+| `fir` 樅 | small broad winter tree, snow cushions; `far: true` costs 200 | `h far snow` | 1,100 |
 | `bamboo` 竹 `willow` 柳 | | `h stems spread` / `h lean strands` | 3,500 / 6,200 |
 | `cherry` 桜 `plum` 梅 `persimmon` 柿 | blossom in spring (plum also in winter), fruit in autumn and winter | `h lean white dens` / `h fruit` | 7,300 / 1,800 / 5,500 |
 | `rock` | | `r form: boulder slab stand crag, moss, color` | 1,300, 350 under r 0.35 |
@@ -31,6 +32,7 @@ One `Nature` for a whole scene is right. Every plant takes `seed, yaw, scale, wo
 
 **Seasons.** Leaf trees: spring, summer, autumn, bare in winter with snow on the twigs. Snow on everything that faces up comes from `mood.snow`.
 **Water.** `river(points, width)`, `falls(lip, width, drop)`, `pool(at, r)` (`drop(x, z)` makes rings), `pool(..., { ice: true })`. Unnamed water stands still as ink lines; its word lets it run. Give water that starts later its own `Water`.
+**Opening with the word.** `LeafOpts.grow`: the leaf is not there until its word is named, then opens as the flood passes.
 **Growing.** `const p = n.done({ grow: [x, y, z] }); p.grow(0..1)`: shoots up, fills out, opens its leaves; the shadow follows. One `Nature` per growing tree. For something richer, `Leaves.bake()`, `Strokes.bake()` and the materials are public.
 **Your own strokes.** `n.ink.line(points, width, { dark, dry, sway, color, tint, word })` costs nothing extra: it joins the same draw call.
 **Far things** (`yama ridge cloud geese`) skip the shadow map on purpose. If you add your own horizon with `ctx.add`, it stretches the shadow map and every shadow near the player goes soft.

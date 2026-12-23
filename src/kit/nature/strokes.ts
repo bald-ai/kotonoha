@@ -111,10 +111,11 @@ void main() {
   vec3 t = mat3(viewMatrix) * (mat3(M) * aTan.xyz); vec2 q = normalize(t.xy + vec2(1e-5, 0.)), n = vec2(-q.y, q.x);
   float k = uViewH * .5 * projectionMatrix[1][1] / -v.z, hw = abs(position.w) * ms * k, fade = min(1., hw / .5), s = sign(position.w);
   hw = max(hw, .5); v.xy += n * s * (hw + 1.) / k;
-  vec3 ink = mix(uInk, aCol.rgb * mix(1., .72, aStr.z), aMix);   // the composite shows it grey until the thing below it is named
+  float named = reveal(int(aCol.a * 255. + .5), c);
+  vec3 ink = mix(uInk, aCol.rgb, aMix);   // the composite shows it grey until the thing below it is named
   float lum = dot(aCol.rgb, vec3(.3, .59, .11));
   vC = ink; vS = vec3(aStr.x, s * (hw + 1.), hw);
-  vP = vec4(aStr.y, aStr.z * fade * (1. - air(w, d)) * mix(1. - .55 * smoothstep(.45, .8, lum), 1., .5), aStr.w, 0.);
+  vP = vec4(aStr.y, aStr.z * fade * (1. - air(w, d)) * mix(1. - .45 * smoothstep(.45, .8, lum) * aMix, 1. - .55 * aMix * smoothstep(.12, .5, lum), named), aStr.w, 0.);
   gl_Position = projectionMatrix * vec4(v.xyz * .9965, 1.);
 }`;
 const FRAG = /* glsl */ `

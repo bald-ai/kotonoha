@@ -30,6 +30,7 @@ const ITEMS: Record<string, Item> = {
   plum: { frame: [6, 5], look: 1.8, build: (n) => { n.plum([0, 0], { h: 3.6, seed }); } },
   persimmon: { frame: [7, 6.2], look: 2.4, build: (n) => { n.persimmon([0, 0], { h: 4.6, seed }); } },
   wood: { frame: [9, 6], look: 1.4, build: (n) => { n.stump([-2.6, 0.6], { seed }); n.stump([-1.5, 1.5], { r: 0.24, seed: 2 }); n.timber([-3.4, 0.35, -1], [0.4, 0.8, -1.4], 0.25, { seed: 3 }); n.ki([2, 0], { h: 4.2, seed, roots: true }); n.reeds([-0.2, 1.6], { seed }); n.reeds([0.9, 1.9], { seed: 4, h: 1.0 }); } },
+  fir: { frame: [8, 5.4], look: 1.9, build: (n) => { n.fir([-1.9, 0], { h: 3.6, seed }); n.fir([0.6, -0.8], { h: 3.0, seed: seed + 1, snow: 0 }); for (let i = 0; i < 5; i++) n.fir([1.6 + i * 0.9, -2.4 - (i % 2)], { h: 2.2 + (i % 3) * 0.4, seed: seed + i, far: true }); } },
   rocks: { frame: [7, 4.4], look: 0.8, build: (n) => { n.rock([-1.7, 0], { r: 0.95, seed }); n.rock([0.2, 0.7], { r: 0.45, seed: seed + 1 }); n.rock([0.9, -0.5], { r: 0.8, form: 'stand', seed: seed + 2 }); n.rock([2.5, 0.2], { r: 0.75, form: 'crag', seed: seed + 3 }); n.rock([-0.2, 1.6], { r: 0.7, form: 'slab', seed: seed + 4 }); } },
   grass: { frame: [7, 4.4], look: 0.8, build: (n) => { n.pampas([-1.8, 0], { seed }); n.pampas([-0.9, -0.5], { seed: seed + 1, h: 1.4 }); n.meadow([[-3, -1], [3, -1], [3, 2], [-3, 2]], 40, { seed, h: 0.34 }); n.tuft([1.6, 0], { h: 0.8, blades: 14, seed }); } },
 };

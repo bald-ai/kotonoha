@@ -9,6 +9,7 @@ const PLANTS = [
   ['pine', (n) => n.pine([0, 0], { seed: 2 }), 11000], ['ki', (n) => n.ki([0, 0], { seed: 2 }), 4500], ['maple', (n) => n.maple([0, 0], { seed: 2 }), 7500],
   ['cedar', (n) => n.cedar([0, 0], { seed: 2 }), 2200], ['far cedar', (n) => n.cedar([0, 0], { seed: 2, far: true }), 420], ['rock', (n) => n.rock([0, 0], { seed: 2 }), 1500], ['pampas', (n) => n.pampas([0, 0], { seed: 2 }), 1400], ['reeds', (n) => n.reeds([0, 0], { seed: 2 }), 400],
   ['bamboo', (n) => n.bamboo([0, 0], { seed: 2 }), 4500], ['willow', (n) => n.willow([0, 0], { seed: 2 }), 7500], ['cherry', (n) => n.cherry([0, 0], { seed: 2 }), 8500], ['plum', (n) => n.plum([0, 0], { seed: 2 }), 2600], ['persimmon', (n) => n.persimmon([0, 0], { seed: 2 }), 7000],
+  ['fir', (n) => n.fir([0, 0], { seed: 2 }), 1700], ['far fir', (n) => n.fir([0, 0], { seed: 2, far: true }), 330],
   ['森', (n) => n.kiGroup([0, 0], 3, { seed: 2 }), 13000], ['timber', (n) => n.timber([0, 0, 0], [4, 1, 0], 0.3, { seed: 2 }), 700], ['stump', (n) => n.stump([0, 0], { seed: 2 }), 500],
   ['山', (n) => n.yama([0, 0], { seed: 2 }), 6500], ['ridge', (n) => n.ridge([0, 0], { seed: 2, trees: 30 }), 1200], ['cliff', (n) => n.cliff([0, 0], { seed: 2 }), 1500], ['cloud', (n) => n.cloud([0, 0], { seed: 2 }), 80],
 ];

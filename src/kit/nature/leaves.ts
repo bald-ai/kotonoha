@@ -18,7 +18,7 @@ import { KIND } from '../geo';
 import { AIR_GLSL, REVEAL_GLSL, view } from './shared';
 
 /** Cut-out shapes. */
-export const SHAPE = { dab: 0, maple: 1, slip: 2, blade: 3, blossom: 4, ginkgo: 5, oval: 6, plum: 7, needles: 8, tuft: 9 } as const;
+export const SHAPE = { dab: 0, maple: 1, slip: 2, blade: 3, blossom: 4, ginkgo: 5, oval: 6, plum: 7, needles: 8, /** feathery head of pampas grass */ plume: 9 } as const;
 export type Shape = keyof typeof SHAPE;
 
 export interface LeafOpts {
@@ -105,6 +105,7 @@ float leafShape(vec2 p, int s, float seed) {
   if (s == 5) { p.y += .7; r = length(p); a = abs(atan(p.x, p.y)); return min(1.45 - .10 * sin(a * 9.) - .34 * smoothstep(.16, .0, a) - r, (1.02 - a) * r); }
   if (s == 6) return .52 * sqrt(max(1. - p.y * p.y, 0.)) * (1. - .22 * p.y) - abs(p.x);
   if (s == 7) { float c = abs(cos(a * 2.5)); return mix(.50, .90, pow(c, .42)) - r; }
+  if (s == 9) { float t = p.y * .5 + .5, w = .40 * pow(max(sin(3.1416 * pow(t, .72)), 0.), .7); return w * (.58 + .42 * abs(sin(t * 31. + abs(p.x) * 11. + seed * 9.))) - abs(p.x + .10 * sin(t * 4. + seed * 6.)); }
   return .9 - r;
 }`;
 

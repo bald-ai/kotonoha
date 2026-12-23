@@ -68,12 +68,12 @@ export function pine(n: N, r: Rng, o: PineOpts = {}): void {
 
 // ------------------------------------------------------------------ broad crowns
 
-export interface CrownOpts { colors: readonly string[]; shape: Shape; /** leaf size in metres */ size: number; count: number; id: number; /** colour of the dark heart; '' = none */ solid?: string; sway?: number; /** share of leaves that stand off the edge */ loose?: number; thin?: number }
+export interface CrownOpts { colors: readonly string[]; shape: Shape; /** leaf size in metres */ size: number; count: number; /** outline id; 0 (usual) = no contour around the hidden lump */ id: number; /** colour of the dark heart; '' = none */ solid?: string; sway?: number; /** share of leaves that stand off the edge */ loose?: number; thin?: number }
 /** One cloud of leaves: a dark heart, leaves in three depths over it, light ones on top, a few standing off the edge. */
 export function clump(n: N, r: Rng, c: V3, rx: number, ry: number, rz: number, o: CrownOpts): void {
   const C = o.colors; if (!C.length) return;
   const tone = r(), m = C.length;
-  if (o.solid !== '') pad(n, P(c[0], c[1] - ry * 0.12, c[2] - rz * 0.05), rx * 0.74, ry * 0.72, rz * 0.7, { color: o.solid ?? C[Math.floor(tone * m * 0.4)], id: o.id, lobes: r.int(5, 8), seed: r() * 9, amp: 0.24, low: 0.25, nu: 14 });
+  if (o.solid !== '') pad(n, P(c[0], c[1] - ry * 0.12, c[2] - rz * 0.05), rx * 0.74, ry * 0.72, rz * 0.7, { color: o.solid ?? C[Math.floor(tone * m * 0.4)], id: o.id, lobes: r.int(5, 8), seed: r() * 9, amp: 0.24, low: 0.25, nu: 14 }); // id 0 = no contour: a crown is a wash with leaves on it
   for (let i = 0; i < o.count; i++) {
     const a = r() * TAU, y = r.range(-0.55, 1), e = Math.sqrt(Math.max(0, 1 - y * y)), far = r.chance(o.loose ?? 0.14), q = far ? r.range(1.02, 1.28) : Math.pow(r.range(0.45, 1), 0.45) * 1.02, x = Math.cos(a) * e, z = Math.sin(a) * e; if (z < -0.55) continue;
     const lift = Math.sin(a * 3 + tone * 20) * 0.10, hi = clamp((y * 0.5 + 0.5) * 0.66 + tone * 0.34 + r.bell() * 0.20, 0, 0.999);
@@ -93,7 +93,7 @@ export function maple(n: N, r: Rng, o: MapleOpts = {}): void {
   for (const [x, y, z, q] of layers) {
     const near = S.reduce((b, s) => { const p = on(s, clamp((y - h * 0.3) / (h * 0.55), 0.25, 0.9)); const d = Math.hypot(p[0] - x, p[2] - z); return d < b[0] ? ([d, p] as [number, V3]) : b; }, [1e9, fork] as [number, V3])[1];
     const tip = P(x, y - q * 0.10, z); limb(n, [near, P(lerp(near[0], x, 0.5), lerp(near[1], y, 0.7), lerp(near[2], z, 0.5)), tip], R * 0.26, R * 0.05, { sides: 4, id, color: bark, seg: 5, ink: 0.5 });
-    if (C.length) clump(n, r, P(x, y, z), q * 1.45, q * 0.46, q * 1.05, { colors: C, shape: 'maple', size: h * 0.026, count: Math.round(88 * (o.dens ?? 1)), id: crown, sway: 0.4 }); else twigs(n, r, tip, P(x - near[0], h * 0.1, z - near[2]), q * 1.1, 5, bark);
+    if (C.length) clump(n, r, P(x, y, z), q * 1.45, q * 0.46, q * 1.05, { colors: C, shape: 'maple', size: h * 0.026, count: Math.round(88 * (o.dens ?? 1)), id: 0, sway: 0.4 }); else twigs(n, r, tip, P(x - near[0], h * 0.1, z - near[2]), q * 1.1, 5, bark);
   }
   if (C.length) for (let i = 0; i < (o.carpet ?? 60); i++) { const a = r() * TAU, d = Math.sqrt(r()) * h * 0.62, x = Math.cos(a) * d, z = Math.sin(a) * d * 0.8; n.leaf.add(P(x, 0.03 + r() * 0.02, z), h * 0.019 * r.range(0.8, 1.3), { shape: 'maple', color: r.pick(C), thin: 0.5, rot: r() * TAU, normal: P(0, 1, 0.1), sway: 0, word: n.word }); }
 }
@@ -122,7 +122,7 @@ export function ki(n: N, r: Rng, o: KiOpts = {}): void {
   const cloud = (p: V3, q: number) => {
     if (bare) { twigs(n, r, p, P(p[0], h * 0.10, 0.1), q * 1.7, 6, bark); return; }
     if (o.tint === 'pine') { pad(n, P(p[0], p[1] + q * 0.1, p[2]), q * 1.3, q * 0.5, q * 0.9, { color: r.pick(PAL.pine), id: crown, seed: r() * 9 }); for (let i = 0; i < 16; i++) { const t = r.range(-1, 1); n.needle.add(P(p[0] + t * q * 1.2, p[1] + q * 0.1 + Math.sqrt(1 - t * t) * q * 0.4, p[2] + q * 0.5), q * r.range(0.32, 0.5), { shape: 'needles', rot: -t, color: '#24483c', shade: 0.75, word: n.word, sway: 0.12 }); } return; }
-    clump(n, r, P(p[0], p[1] + q * 0.16, p[2] + 0.02), q * 1.35, q * 0.58, q, { colors: C, shape: 'maple', size: h * 0.019, count: Math.round(62 * leafy), id: crown, sway: 0.4, loose: 0.22 });
+    clump(n, r, P(p[0], p[1] + q * 0.16, p[2] + 0.02), q * 1.35, q * 0.58, q, { colors: C, shape: 'maple', size: h * 0.019, count: Math.round(62 * leafy), id: 0, sway: 0.4, loose: 0.22 });
   };
   /** A bough that is one brush stroke: swells, thins, forks at the end, with a few leaves on the way. */
   const stroke = (pts: V3[], r0: number, r1: number, tip: number, along: number) => {
@@ -161,6 +161,20 @@ export function cedar(n: N, r: Rng, o: CedarOpts = {}): void {
     const t = i / (tiers - 1), y = h * lerp(bare, 0.90, t), w = wd * Math.pow(1 - t * 0.94, 0.72) * (i === 0 ? 0.8 : 1) * r.range(0.88, 1.12), d = h * (0.70 / tiers) * 1.75, s = r() * 9, L = far ? 5 : 7;
     n.g.sheet(far ? 9 : 16, far ? 2 : 3, (u, v) => { const a = u * TAU, e = 1 + (0.18 * Math.sin(a * L + s) + 0.10 * Math.sin(a * (L + 4) - s)) * v; return P(Math.cos(a) * w * Math.pow(v, 0.72) * e, y + d * (1 - v) - d * 0.35 * v * v * (1 + 0.6 * Math.sin(a * L + s)), Math.sin(a) * w * Math.pow(v, 0.72) * e); }, { closedU: true, color: r.pick(PAL.cedar), kind: 'foliage', id: crown, sway: 0.06 + 0.08 * t }).shade(0.30, 1);
     if (!far) for (let k = 0; k < 11; k++) { const a = r.range(-0.4, Math.PI + 0.4), x = Math.cos(a) * w * r.range(0.45, 1.05), z = Math.sin(a) * w * 0.95 + 0.03, yy = y + d * r.range(-0.2, 0.35), l = d * r.range(0.28, 0.5), s2 = Math.sign(x) || 1; n.ink.line([P(x * 0.86, yy + l * 0.6, z), P(x, yy + l * 0.15, z + 0.02), P(x * 1.06 + s2 * l * 0.10, yy - l * 0.5, z + 0.02)], h * 0.0085, { dark: r.range(0.35, 0.8), taper0: 0.35, taper1: 0.6, word: n.word, color: '#2a4a3c', sway: 0.1 }); }
+  }
+}
+
+export interface FirOpts { h?: number; /** background rows: about 200 triangles */ far?: boolean; /** snow lying on the tiers, 0..1; default: some in winter */ snow?: number }
+/** 樅. A small broad fir, the winter tree. Snow lies on it in cushions. */
+export function fir(n: N, r: Rng, o: FirOpts = {}): void {
+  const h = o.h ?? 3, far = !!o.far, id = n.g.newId(), crown = n.g.newId(), white = n.g.newId(), tiers = far ? 4 : 6, W = h * r.range(0.25, 0.30), snow = o.snow ?? (n.season === 'winter' ? 0.8 : 0), nu = far ? 9 : 18;
+  limb(n, [P(0, -0.05, 0), P(0, h * 0.3, 0)], h * 0.035, h * 0.03, { sides: 6, seg: 2, id, color: PAL.bark, ink: 0 });
+  for (let i = 0; i < tiers; i++) {
+    const t = i / (tiers - 1), y = h * lerp(0.13, 0.80, t), w = W * Math.pow(1 - t * 0.86, 0.95) * r.range(0.92, 1.08), d = h * lerp(0.26, 0.20, t), s = r() * 9, L = far ? 5 : 8;
+    const at = (a: number, v: number, up: number, reach: number): V3 => { const e = 1 + (0.13 * Math.sin(a * L + s) + 0.06 * Math.sin(a * (L + 5) - s)) * v; return P(Math.cos(a) * w * Math.pow(v, 0.8) * e * reach, y + d * (1 - v) - d * 0.30 * v * v * (1 + 0.5 * Math.sin(a * L + s)) + up, Math.sin(a) * w * Math.pow(v, 0.8) * e * reach); };
+    n.g.sheet(nu, far ? 2 : 3, (u, v) => at(u * TAU, v, 0, 1), { closedU: true, color: r.pick(PAL.cedar), kind: 'foliage', id: crown, sway: 0.05 + 0.06 * t }).shade(0.30, 1);
+    if (snow > 0) n.g.sheet(nu, 2, (u, v) => { const a = u * TAU, q = v * clamp(0.62 + 0.28 * snow + 0.16 * Math.sin(a * 3 + s * 2), 0.3, 0.98); return at(a, q, h * 0.012 * (1 - v * 0.6), 1.03); }, { closedU: true, color: PAL.snow, kind: 'snow', id: white, sway: 0.05 + 0.06 * t });
+    if (!far) for (let k = 0; k < 9; k++) { const a = r.range(-0.3, Math.PI + 0.3), v = r.range(0.72, 1), p = at(a, v, 0, 1.01), l = h * r.range(0.035, 0.06), sg = Math.sign(p[0]) || 1; n.ink.line([p, P(p[0] + sg * l * 0.4, p[1] - l * 0.35, p[2] + l * 0.3), P(p[0] + sg * l * 0.8, p[1] - l * 0.45, p[2] + l * 0.4)], h * 0.011, { dark: r.range(0.4, 0.8), taper1: 0.7, word: n.word, color: '#2a4a3c', sway: 0.1 }); }
   }
 }
 
@@ -229,7 +243,7 @@ export function cherry(n: N, r: Rng, o: BlossomOpts = {}): void {
   for (let i = 0; i < B; i++) {
     const a = (i / B) * TAU + r() * 0.6, c = Math.cos(a), s = Math.sin(a) * 0.65, l = h * r.range(0.30, 0.52), up = h * r.range(0.16, 0.42) * (1.25 - Math.abs(c) * 0.5), e = P(f[0] + c * l, f[1] + up, f[2] + s * l), L = limb(n, [f, P(f[0] + c * l * 0.30, f[1] + up * 0.50, f[2] + s * l * 0.3), P(f[0] + c * l * 0.62, f[1] + up * 0.72 + h * 0.03 * r.bell(), f[2] + s * l * 0.65), e], R * 0.56, R * 0.12, { sides: 6, seg: 8, id, color: bark, ink: 0.6, sway: 0.03 });
     if (!C.length) { for (const t of [0.55, 0.8, 1]) twigs(n, r, on(L, t), P(c, 0.55, s), h * 0.13, 4, bark); continue; }
-    for (const [t, q] of [[1, 0.155], [0.72, 0.125], [0.45, 0.09]] as const) { const p = on(L, t); clump(n, r, P(p[0] + r.bell() * h * 0.03, p[1] + h * q * 0.42, p[2] + r.bell() * h * 0.03), h * q * 1.25, h * q * 0.78, h * q, { colors: C, shape, size: h * (S === 'spring' ? 0.0205 : 0.022), count: Math.round((S === 'spring' ? 92 : 60) * (o.dens ?? 1)), id: crown, solid: S === 'spring' ? '#e6b4bd' : undefined, sway: 0.3, loose: 0.22, thin: 0.3 } as CrownOpts); }
+    for (const [t, q] of [[1, 0.155], [0.72, 0.125], [0.45, 0.09]] as const) { const p = on(L, t); clump(n, r, P(p[0] + r.bell() * h * 0.03, p[1] + h * q * 0.42, p[2] + r.bell() * h * 0.03), h * q * 1.25, h * q * 0.78, h * q, { colors: C, shape, size: h * (S === 'spring' ? 0.0205 : 0.022), count: Math.round((S === 'spring' ? 92 : 60) * (o.dens ?? 1)), id: 0, solid: S === 'spring' ? '#e6b4bd' : undefined, sway: 0.3, loose: 0.22, thin: 0.3 } as CrownOpts); }
   }
   if (S === 'spring') for (let i = 0; i < 70; i++) { const a = r() * TAU, d = Math.sqrt(r()) * h * 0.66; n.leaf.add(P(Math.cos(a) * d, 0.03, Math.sin(a) * d * 0.8), h * 0.010, { shape: 'oval', color: r.pick(PAL.cherry), rot: r() * TAU, thin: 0.3, normal: P(0, 1, 0.1), sway: 0, word: n.word }); }
 }
