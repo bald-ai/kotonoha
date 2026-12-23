@@ -35,7 +35,7 @@ export class Ride {
   get moving(): boolean { return this.want > 0; }
   /** The cloud it flies through half way: three banks that sweep past, one of them behind the car. */
   build(): void {
-    for (const [w, h, seed] of [[17, 4.6, 501], [13, 3.8, 502], [20, 5.2, 503]] as const) { const g = new Geo(90); bank(g, 0, 0, 0, w, h, 6, true, seed); bank(g, -w * 0.32, -h * 0.35, 0.5, w * 0.7, h * 0.8, 4, true, seed + 20); bank(g, w * 0.30, -h * 0.45, 0.9, w * 0.8, h * 0.75, 5, true, seed + 40); const p = this.m.ctx.prop(g, { material: this.m.night.mat, shadow: false }); p.visible = false; this.clouds.push(p); }
+    for (const [w, h, seed] of [[17, 4.6, 501], [13, 3.8, 502], [20, 5.2, 503]] as const) { const g = new Geo(90); bank(g, 0, 0, 0, w, h, 6, true, seed, 12); bank(g, -w * 0.32, -h * 0.35, 0.5, w * 0.7, h * 0.8, 4, true, seed + 20, 12); bank(g, w * 0.30, -h * 0.45, 0.9, w * 0.8, h * 0.75, 5, true, seed + 40, 12); const p = this.m.ctx.prop(g, { material: this.m.night.mat, shadow: false }); p.visible = false; this.clouds.push(p); }
   }
   /** At once at this place of the rope. */
   jump(u: number): void { this.u = u; this.atEnd = false; this.place(); }

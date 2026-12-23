@@ -41,7 +41,7 @@ export class Moon {
   constructor(readonly m: Crew, readonly land: Partial<Land>) {
     const { ctx } = m; this.ride = new Ride(m, m.car2, DOCK2.at, DOCK2.end, 24, land, false);
     this.board = new Board(m, m.car2, 'car2', false, (k) => this.press(k), () => !m.busy && this.inCar);
-    this.litBeru = ctx.light([BY[0], BY[1] + 1.35, BY[2] + 0.1], { r: 1.5, color: '#ffb455', word: C.litFire }); this.litCar2 = ctx.light(m.car2.to3([1.5, 2.5, 0.1]), { r: 2.6, color: '#ffc676', word: C.litCar2 });
+    this.litBeru = ctx.light([BY[0], BY[1] + 1.35, BY[2] + 0.1], { r: 1.5, color: '#ffb455', word: C.litFire }); this.litCar2 = ctx.light(m.car2.to3([1.26, 2.5, 0.1]), { r: 2.6, color: '#ffc676', word: C.litCar2 });
     for (const x of [-0.7, 0, 0.7]) ctx.light([P.machine[0] + x, P.machine[1] + 1.62, P.machine[2] + 0.95], { r: 1.25, color: '#ffa844', word: C.litMachine }); ctx.light([HUT.window[0], HUT.window[1], HUT.window[2] + 0.35], { r: 1.0, color: '#ffc676', word: C.litHut });
   }
   private get solved(): boolean { return this.m.is('soup'); }
@@ -109,7 +109,7 @@ export class Moon {
 
   /** She steps out. */
   async arrive(): Promise<void> {
-    const { m } = this, { ctx, chika } = m; ctx.cam.floorY = P.top; ctx.cam.target = m.her; void ctx.cam.play('moon', 2.8); m.g.fox.follow();
+    const { m } = this, { ctx, chika } = m; ctx.cam.floorY = P.top; ctx.cam.target = m.her; void ctx.cam.play('moon', 2.8); m.g.fox.follow(); if (m.her.pos.x < m.car.pos.x + 1.4) void m.her.walkTo(m.car.to3([1.72, FLOORY, 0.12])); // to the door: one look outside
     void chika.walkTo(RUB, { speed: 2.9 }).then(async () => { await chika.turnTo(m.beru); }); await ctx.wait(1.4); void m.g.tell('s31.arrive'); await ctx.wait(1.2); await this.zero(); m.mark('zero'); this.teeth = 1.2;
   }
   /** His counter clicks. Another departure without anybody. */
@@ -265,4 +265,4 @@ export class Moon {
   private now = 'moon';
 }
 const prop2 = (ctx: Crew['ctx'], fn: (g: Geo) => void): Mesh => { const g = new Geo(170); fn(g); const m = ctx.prop(g, { shadow: false }); m.visible = false; return m; };
-const LAMP2: V3 = [1.5, 2.5, 0.1], PALM: V3 = [0.205, 0.42, 0.10], NOSE: V3 = [0, 1.165, 0.205];
+const LAMP2: V3 = [1.26, 2.5, 0.1], PALM: V3 = [0.205, 0.42, 0.10], NOSE: V3 = [0, 1.165, 0.205];

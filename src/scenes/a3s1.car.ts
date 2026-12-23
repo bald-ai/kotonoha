@@ -17,7 +17,7 @@ import { C, CAR, cells, ORDER1, type Knob } from './a3s1.plan';
 import { SNOW } from './a3s4.town';
 
 const { L, D, floor: Y0, back: ZB, hang: HANG, board: B } = CAR, X = L / 2, ZF = D / 2, X1 = cells(ORDER1);
-const HINGE = -0.52, DOORW = 1.2, DOORH = 2.08, RAIL = 2.62, STRAPS = [-1.45, -0.55, 0.42], WHEELS = [-0.55, 0, 0.55], LAMP: V3 = [1.5, 2.98, 0.05];
+const HINGE = -0.52, DOORW = 1.2, DOORH = 2.08, RAIL = 2.62, STRAPS = [-1.45, -0.55, 0.42], WHEELS = [-0.55, 0, 0.55], LAMP: V3 = [1.26, 2.98, 0.05];
 const KZ = B.z + 0.075;
 const RIG = new Rig([
   ['root', null, [0, HANG, 0]], ['doorL', 'root', [-X, Y0, HINGE]], ['doorR', 'root', [X, Y0, HINGE]],

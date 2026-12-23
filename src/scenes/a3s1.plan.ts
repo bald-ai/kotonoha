@@ -26,7 +26,7 @@ export const CAR = {
   L: 4.4, D: 2.4, floor: 0.12, back: -1.2, hang: 4.75,
   /** Board with the controls: x of each cell, height of the row of letters and of the row of things to press. */
   board: { x0: -1.98, x1: 1.5, y0: 1.32, y1: 2.0, z: -1.05, ledge: 1.28, letters: 1.835, knobs: 1.535 },
-  window: { y0: 2.08, y1: 2.68 }, ads: 2.86, /** the little advertisements hang between these two; the boss with the worn mark is right of them */ adsX: [-2.08, 1.26] as V2, boss: 1.95, bench: [1.42, 0.12, -0.78] as V3,
+  window: { y0: 2.08, y1: 2.68 }, ads: 2.86, /** the little advertisements hang between these two; the boss with the worn mark is right of them */ adsX: [-2.08, 1.26] as V2, boss: 1.86, bench: [1.42, 0.12, -0.78] as V3,
 } as const;
 export const DOCK = { low: [-19.2, 0.2, 1.2] as V3, high: [1.1, 6.2, 1.2] as V3 };
 /** Car 2 waits on the far side of the station and leaves to the right and into the depth. */
@@ -40,7 +40,7 @@ export const P = {
   top: 6, sign2: [6.55, 6, -3.7] as V3, wheel2: [4.75, 0, 1.2] as V3, machine: [10.05, 6, -3.7] as V3, lever: [8.72, 6, -3.35] as V3, heap: [13.3, 6, -1.75] as V3, beru: [12.0, 6, -0.75] as V3, hut: [13.15, 6, -4.2] as V3,
   firs: [[3.9, 6, -3.4], [11.6, 6, -4.9]] as V3[],
   // ── far away
-  moon: [12, 4.6, -45] as V3, moonR: 6.4, sea: -14, town: [40, 11, -72] as V3, mount: [60, -14, -86] as V3,
+  moon: [8.6, 4.6, -45] as V3, moonR: 6.4, sea: -14, town: [40, 11, -72] as V3, mount: [60, -14, -86] as V3,
 };
 /** The board of controls, left to right. */
 export type Knob = 'door' | 'light' | 'bell' | 'start' | 'stop';
@@ -49,7 +49,7 @@ export const ORDER1: readonly Knob[] = ['door', 'light', 'bell', 'start', 'stop'
 export const ORDER2: readonly Knob[] = ['stop', 'door', 'start', 'light', 'bell'];
 
 const [lx, ly, lz] = DOCK.low, [hx, hy, hz] = DOCK.high;
-export const RIDE = { dx: hx - lx, dy: hy - ly, dz: hz - lz, seconds: 26 };
+export const RIDE = { dx: hx - lx, dy: hy - ly, dz: hz - lz, seconds: 28 };
 const INSIDE = { yaw: 0, pitch: 7, fov: 20, frame: [8.1, 4.56], parallax: 0.7, tall: { frame: [5.2, 7.6] } } as const;
 
 export const shots: { main: Shot } & Record<string, Shot> = {
@@ -61,8 +61,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   chika: { look: [lx + 1.0, ly + 1.02, lz], yaw: -5, pitch: 3, fov: 20, frame: [3.7, 2.08], parallax: 0.5, tall: { frame: [2.6, 3.8] } },
   night: { look: [-2.4, 5.2, -3], yaw: -6, pitch: 10, fov: 20, frame: [50, 28.1], tall: { frame: [44, 60], look: [-5, 5, -3] } },
   ride: { look: [lx, ly + 1.75, lz], yaw: -10, pitch: 12, fov: 20, frame: [20, 11.25], follow: 1, dead: [0, 0], tall: { frame: [11, 16] } },
-  river: { look: [-8.2, -5.4, -8], yaw: -8, pitch: 25, fov: 24, frame: [30, 16.9] },
-  moon: { look: [9.6, 8.25, -1.4], yaw: 0, pitch: 11, fov: 20, frame: [18, 10.1], follow: 0.35, limit: [8.2, -2.2, 11.2, -0.8], tall: { frame: [11, 16], follow: 0.9, limit: [4, -3, 15, 0] } },
+  river: { look: [-8.2, -4.9, -8], yaw: -8, pitch: 25, fov: 24, frame: [31.4, 17.7] },
+  moon: { look: [9.6, 8.25, -1.4], yaw: 5, pitch: 11, fov: 20, frame: [18, 10.1], follow: 0.35, limit: [7.9, -2.2, 11.2, -0.8], tall: { frame: [11, 16], follow: 0.9, limit: [4, -3, 15, 0] } },
   /** where she reads alone: lever, machine, Beru, hut */
   stage: { look: [11.0, 7.32, -1.6], yaw: 2, pitch: 8, fov: 20, frame: [7.1, 4.0], follow: 0.22, limit: [10.6, -1.9, 11.5, -1.2], tall: { frame: [4.6, 6.8], follow: 0.9, limit: [9.2, -2, 12.6, -1] } },
   /** the second car and the man with the hammer */

@@ -83,23 +83,29 @@ void main() {
 const HEAD = /* glsl */ `/*NIGHT*/`;
 const VERT = /* glsl */ `vGnd = ch == 0 ? 1. : 0.;
 if (ax.z == 15.) { // clouds drift; those over the valley part like the two halves of a stage curtain
-  wp.x += uGap.w * (.6 + .4 * sin(wp.z)); vec2 g = wp.xz - uGap.xy; float side = col.a > .5 ? 1. : -1., near = exp(-pow(g.y / 21., 2.)); wp.x += side * uGap.z * near * (15. - 6. * smoothstep(0., 24., abs(g.x))); wp.y += sin(uTime * .23 + wp.z * .7 + ax.w) * .12 - uGap.z * near * .8;
+  wp.x += uGap.w * (.6 + .4 * sin(wp.z)); vec2 g = wp.xz - uGap.xy; float side = col.a > .5 ? 1. : -1., near = exp(-pow(g.y / 26., 2.)); wp.x += side * uGap.z * near * (17. - 6. * smoothstep(0., 24., abs(g.x))); wp.y += sin(uTime * .23 + wp.z * .7 + ax.w) * .12 - uGap.z * near * .8;
 }`;
+/** The colour a thing should have in this night; lamps may then warm it as they like. (shine() takes the lamps away again; next to one that leaves the snow blue.) Set shadeOf = 0. */
+const LAY = /* glsl */ `
+vec3 lay(vec3 w, vec3 N) { if (uNight.x < .02) return w; float m = max(w.r, max(w.g, w.b)); return mix(w, w / (1.30 - .45 * min(m, 1.9)) / max(uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.), vec3(.03)), uNight.x); }`;
 const FRAG = /* glsl */ `
-float nAt = nightAt(gl_FragCoord.xy / uPx), seen = max(smoothstep(-15.5, -18., W.x) * smoothstep(-9., -2.5, W.y) * smoothstep(-13., -9., W.z), smoothstep(-6., 50., nAt));
+float nAt = nightAt(gl_FragCoord.xy / uPx), dry = smoothstep(-11., -17.6, W.x), seen = max(smoothstep(.34, .60, dry * 1.25 - (1. - dry) * .55 * abs(nf.g - .45) * 4. ) * smoothstep(-9., -2.5, W.y) * smoothstep(-13., -9., W.z), smoothstep(-6., 50., nAt)); // the ropes run dry in the white like a brush
 tone *= seen; line *= seen; if (vGnd > .5) flood = nAt;
 if (kind == 15) {
-  float up = vUv.y, leaf = fract(sin(dot(floor(W.xy * vec2(1.3, 1.5) * 26. / dep), vec2(12.98, 78.2))) * 437.5), mx = uMoonX + (W.z + 45.) * -.13, road = exp(-pow((W.x - mx) / (6. - W.z * .085), 2.)), high = smoothstep(.60, .99, up + (nf.g - .5) * .14);
-  C = mix(vec3(.145, .165, .315), vec3(.30, .34, .53), smoothstep(.10, .85, up + (nz.r - .5) * .40)); C = mix(C, vec3(.66, .715, .87), high * (.50 + .50 * nz.g)); C *= .94 + .12 * leaf;
+  float up = vUv.y, leaf = mix(.5, fract(sin(dot(floor(W.xy * vec2(1.3, 1.5) * 26. / dep), vec2(12.98, 78.2))) * 437.5), smoothstep(30., 52., dep)), /* laid on in leaves, like the clouds of old screens; close by they would look like a fault */ mx = uMoonX + (W.z + 45.) * -.13, road = exp(-pow((W.x - mx) / (6. - W.z * .085), 2.)), high = smoothstep(.60, .99, up + (nf.g - .5) * .14);
+  C = mix(vec3(.145, .165, .315), vec3(.30, .34, .53), smoothstep(.10, .85, up + (nz.r - .5) * .40)); C = mix(C, vec3(.60, .655, .83), high * (.50 + .50 * nz.g)); C *= (.94 + .12 * leaf) * mix(vec3(.80, .83, .92), vec3(1.), .35 + .65 * road);
   C += vec3(.40, .355, .27) * road * (.10 + .90 * high) * (.8 + .4 * leaf); float ech = abs(fract(up * 7.) - .5) * 2.; C *= 1. - .16 * smoothstep(.80, .97, ech) * smoothstep(.40, .62, up) * smoothstep(.97, .85, up);
-  C = shine(C, N, W); shadeOf = 0.; tone = (.03 + .12 * smoothstep(.55, .0, up)) * seen; fog = farAt(dep) * .8; line *= .7;
+  C = lay(C, N); shadeOf = 0.; tone = (.03 + .12 * smoothstep(.55, .0, up)) * seen; fog = farAt(dep) * .8; line *= .7;
 }
 if (W.y < -21. && kind != 3 && kind != 15 && kind != 14) { // the valley: its own colours, whatever the snow and the moon say
-  C = kind == 2 ? mix(vec3(.62, .70, .90), vec3(.96, .98, 1.02), smoothstep(.42, .62, texture(uNoise, vec2(vUv.x * .055 - uTime * .012, vUv.y * .5)).g)) : vCol.rgb * (.82 + .36 * nz.r) * (.78 + .22 * N.y); C = shine(C, N, W); shadeOf = 0.; tone = (.04 + .16 * nz.g) * seen; line *= .6;
+  if (kind == 2) { float run = texture(uNoise, vec2(vUv.x * .055 - uTime * .012, vUv.y * .5)).g, gl = texture(uNoise, W.xz * vec2(.035, .30) + vec2(uTime * .006, 0.)).r * (.55 + .9 * texture(uNoise, W.xz * vec2(.021, .043) + .37).g); C = mix(vec3(.045, .065, .17), vec3(.12, .17, .36), smoothstep(.35, .7, run)) + vec3(.85, .86, .80) * smoothstep(.64, .74, gl) * exp(-pow((W.x + 3.) / 8., 2.)) * .55; } // ink, with the moon on it
+  else C = vCol.rgb * (.82 + .36 * nz.r) * (.78 + .22 * N.y);
+  C = lay(C, N); shadeOf = 0.; tone = (.04 + .16 * nz.g) * seen; line *= .6;
 }
+if (kind != 14 && kind != 15 && W.y > -21. && W.y < 2.) { float foot = uSea + 7.5 * smoothstep(-20., -8., W.z), low = 1. - smoothstep(foot, foot + 11., W.y + (nz.r - .5) * 3.); C = mix(C, lay(vec3(.29, .33, .54), N), low * .72); line *= 1. - .5 * low; } // whatever rises out of the clouds stands in their breath
 if (kind == 14) {
-  vec2 g = (W.xz - uGap.xy) * vec2(1., .55); float hole = uGap.z * 13.5 + (nz.r - .5) * 6. + (nf.g - .5) * 1.5, d = length(g) - hole; if (d < 0. && uGap.z > .02) discard;
-  C = shine(mix(vec3(.17, .195, .36), vec3(.13, .15, .30), nz.r) * (1. + .5 * smoothstep(1.6, .0, d) * step(.02, uGap.z)), N, W); shadeOf = 0.; tone = .05 * seen; line = 0.;
+  vec2 g = (W.xz - uGap.xy) * vec2(1., .55); float hole = uGap.z * 13.5 + (nz.r - .5) * 6. + (nf.g - .5) * 4., d = length(g) - hole; if (d < 0. && uGap.z > .02) discard;
+  C = lay(mix(vec3(.17, .195, .36), vec3(.13, .15, .30), nz.r) * (1. + .5 * smoothstep(1.6, .0, d) * step(.02, uGap.z)), N); shadeOf = 0.; tone = .05 * seen; line = 0.;
 }`;
 
 export class Night {
@@ -109,7 +115,7 @@ export class Night {
   private readonly back: Mesh; private readonly beam: Mesh; private readonly ray = { a: { value: new Vector4(0, 0, 0, 0) }, d: { value: new Vector4(1, 0, 0, 26) } };
   constructor(readonly ctx: SceneCtx) {
     N.uNt2.value.set(0, 0.7, 0, 0); N.uGap.value.set(-8, -26, 0, 0); N.uSky.value.set(0.3, 0, -10, 2);
-    const mk = (inst: boolean): RawShaderMaterial => ctx.own(perStage(worldMaterial({ inst, head: HEAD, vert: VERT, frag: FRAG, uniforms: { ...N, uMoonX: { value: P.moon[0] } } }), '/*NIGHT*/', 'out float vGnd; uniform vec4 uGap;', 'in float vGnd; uniform vec4 uGap; uniform float uMoonX;' + FRONT));
+    const mk = (inst: boolean): RawShaderMaterial => ctx.own(perStage(worldMaterial({ inst, head: HEAD, vert: VERT, frag: FRAG, uniforms: { ...N, uMoonX: { value: P.moon[0] }, uSea: { value: P.sea } } }), '/*NIGHT*/', 'out float vGnd; uniform vec4 uGap;', 'in float vGnd; uniform vec4 uGap; uniform float uMoonX; uniform float uSea;' + LAY + FRONT));
     this.mat = mk(false); this.inst = mk(true);
     const tri = new BufferGeometry(); tri.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); tri.setIndex([0, 1, 2]);
     this.back = ctx.mesh(new Mesh(tri, ctx.own(new RawShaderMaterial({ glslVersion: GLSL3, uniforms: { ...U, ...N }, vertexShader: BACK_VERT, fragmentShader: BACK_FRAG })))); this.back.frustumCulled = false; this.back.name = 'backdrop';

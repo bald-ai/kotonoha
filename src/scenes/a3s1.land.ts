@@ -6,7 +6,7 @@
 import type { Mesh } from 'three';
 import type { SceneCtx } from '../core/scene';
 import { INK, PALETTE, PIGMENT as Q } from '../core/look-palette';
-import { buffer, farTown, place, stationSign, vending, type Built } from '../kit/arch';
+import { farTown, place, stationSign, vending, type Built } from '../kit/arch';
 import { circle, clamp, curve, fbm2, Geo, lerp, mix, noise2, noise3, rng, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
 import { Nature, Strokes } from '../kit/nature';
 import { C, CAR, DOCK, DOCK2, P } from './a3s1.plan';
@@ -19,15 +19,30 @@ export interface Land { /** the big wheels: turn them with the ride */ wheel1: M
 /** The rope of the first car, sagging a little: height over x. */
 export const rope1 = (x: number): number => { const a = DOCK.low, b = DOCK.high, t = (x - a[0]) / (b[0] - a[0]); return lerp(a[1], b[1], t) + CAR.hang - (t > 0 && t < 1 ? 0.0 : 0); };
 
-/** A mass of rock with ribs and ledges: outline at the top, drop in metres, `waist` how much narrower it gets half way down. */
-function crag(g: Geo, top: readonly V2[], y: number, drop: number, waist: number, seed: number, cols = 46): void {
-  const pts = curve(top.map((p) => [p[0], 0, p[1]] as V3), cols, true), n = pts.length, cx = top.reduce((s, p) => s + p[0], 0) / top.length, cz = top.reduce((s, p) => s + p[1], 0) / top.length;
-  g.sheet(cols, 15, (u, v) => {
-    const i = (1 - u) * cols, a = pts[Math.floor(i) % n], b = pts[(Math.floor(i) + 1) % n], f = i % 1, x = lerp(a[0], b[0], f), z = lerp(a[2], b[2], f), t = Math.pow(1 - v, 1.1), yy = y - drop * t;
+/** A mass of rock with ribs and ledges: outline at the top, drop in metres, `waist` how much narrower it gets half way down. Snow lies on its ledges, and a dry brush has gone over the edges that face us. */
+function crag(g: Geo, ink: Strokes, top: readonly V2[], y: number, drop: number, waist: number, seed: number, cols = 46, snows = 26): void {
+  const pts = curve(top.map((p) => [p[0], 0, p[1]] as V3), cols, true), n = pts.length, cx = top.reduce((s, p) => s + p[0], 0) / top.length, cz = top.reduce((s, p) => s + p[1], 0) / top.length, r = rng(seed * 7 + 3);
+  const at = (u: number, v: number, out = 0): V3 => {
+    const i = (((1 - u) % 1) + 1) % 1 * cols, a = pts[Math.floor(i) % n], b = pts[(Math.floor(i) + 1) % n], f = i % 1, x = lerp(a[0], b[0], f), z = lerp(a[2], b[2], f), t = Math.pow(1 - v, 1.1), yy = y - drop * t;
     const ang = Math.atan2(z - cz, x - cx), step = Math.floor(t * 6.5 + 1.2 * noise2(ang * 1.3 + seed, 3)), rib = Math.abs(((ang * 3.4 + 0.8 * noise2(step * 1.7, ang * 2 + seed)) % 1 + 1) % 1 - 0.5) * 2;
-    const k = 1 + 0.02 - waist * Math.sin(Math.min(1, t * 1.35) * Math.PI * 0.62) + (rib - 0.5) * 0.10 * smoothstep(0, 0.12, t) + (noise3(ang * 2.1, step * 0.9, seed) - 0.5) * 0.16 * smoothstep(0, 0.10, t) + 0.05 * noise2(ang * 7, t * 9);
+    const k = 1 + 0.02 - waist * Math.sin(Math.min(1, t * 1.35) * Math.PI * 0.62) + (rib - 0.5) * 0.10 * smoothstep(0, 0.12, t) + (noise3(ang * 2.1, step * 0.9, seed) - 0.5) * 0.16 * smoothstep(0, 0.10, t) + 0.05 * noise2(ang * 7, t * 9) + out / Math.hypot(x - cx, z - cz);
     return [cx + (x - cx) * k, yy, cz + (z - cz) * k];
-  }, { closedU: true, kind: 'rock', color: ROCK, line: 'normal' }).smooth(34).shade(0.35, 1);
+  };
+  g.sheet(cols, 15, (u, v) => (u >= 1 ? at(0, v) : at(u, v)), { closedU: true, kind: 'rock', color: ROCK, line: 'normal' }).smooth(34).shade(0.35, 1);
+  const front = (): number => { for (;;) { const u = r(), p = at(u, 0.9); if (p[2] > cz + 0.8) return u; } };
+  const ledge = (u: number, j: number): number => { const p = at(u, 0.95), t = (j - 1.2 * noise2(Math.atan2(p[2] - cz, p[0] - cx) * 1.3 + seed, 3)) / 6.5; return 1 - Math.pow(Math.max(0.02, Math.min(0.98, t)), 1 / 1.1); }; // where the rock steps back: snow stays there
+  for (let i = 0; i < snows; i++) {
+    const u0 = front(), j = 1 + (i % 3) + (i % 7 === 0 ? 1 : 0), du = r.range(0.014, 0.070), h = r.range(0.35, 0.8) / drop, s = i * 3.7 + seed;
+    g.sheet(12, 2, (a, b) => { const q = Math.pow(Math.sin(Math.min(0.999, Math.max(0.001, a)) * Math.PI), 0.45), u = u0 + (a - 0.5) * du; return at(u, ledge(u, j) + h * (0.55 - (1 - b) * q * (0.9 + 0.9 * noise2(a * 7 + s, 2))), 0.10 + 0.22 * (1 - Math.abs(b - 0.5) * 2) * q + 0.12 * b); }, { kind: 'snow', color: SNOW, line: 'thin', double: true }).smooth(70);
+  }
+  for (let i = 0; i < snows * 3; i++) { // the moon stands on the left: pale strokes there, dark cracks everywhere
+    const u0 = front(), v0 = 0.97 - 0.62 * Math.pow(r(), 1.3), l = r.range(0.04, 0.15), bend = r.range(-0.012, 0.012), moon = at(u0, 0.9)[0] < cx - 1 ? i % 3 > 0 : i % 5 === 0;
+    ink.line([0, 0.3, 0.65, 1].map((e) => at(u0 + bend * e * e, v0 - l * e, 0.09)), moon ? r.range(0.10, 0.26) : r.range(0.05, 0.13), { dark: moon ? 0.25 : 0.7, dry: 0.75, taper0: 0.25, taper1: 0.7, word: C.ground, color: moon ? '#8398d2' : '#0d1636', tint: moon ? 1 : 0.6 });
+  }
+}
+/** Snow the wind has left against something: a long back with a sharp lee side, never an egg. */
+function drift(g: Geo, x: number, y: number, z: number, w: number, d: number, h: number): void {
+  const s = x * 1.7 + z; g.sheet(16, 5, (u, v) => { const a = u * 2 - 1, e = Math.pow(Math.max(0, 1 - Math.abs(a) ** 2.2), 0.62) * (0.72 + 0.5 * noise2(a * 2.3 + s, 4)), b = v * 2 - 1, k = Math.cos(b * Math.PI * 0.5); return [x + a * w * 0.5, y - 0.04 + h * e * Math.pow(k, 0.7) * (0.8 + 0.35 * noise2(a * 3 + s, 9)), z + d * 0.5 * -b * e * (b > 0 ? 0.75 : 1.15)]; }, { color: SNOW, kind: 'snow', line: 'thin' }).smooth(60);
 }
 /** A lid of old snow over an outline: round lip, a few tongues that hang over the edge. */
 function lid(g: Geo, top: readonly V2[], y: number, h: number, over: number, seed: number): void {
@@ -56,15 +71,15 @@ function wheel(R: number): Geo {
 }
 
 /** The ledge below: rock, a wooden deck under snow, the sign, a clock that has stopped, the wheel. */
-export function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
+export function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): Strokes {
   const g = ctx.geo(3), D = P.deck, r = rng(7); g.paint({ word: C.ground });
   const o: V2[] = [[-20.9, 5.0], [-21.0, 0.5], [-21.3, -3.4], [-24.5, -5.8], [-32, -7.4], [-41, -7.6], [-46, -2], [-45, 4.5], [-39, 7.0], [-31, 6.6], [-25, 5.9]];
-  crag(g, o, -0.55, 24, 0.13, 4, 60); lid(g, o, -0.16, 0.62, 0.22, 2);
+  const own = new Strokes(); crag(g, own, o, -0.55, 24, 0.13, 4, 60, 18); lid(g, o, -0.16, 0.62, 0.22, 2);
   // the deck, trodden where people used to wait
   const n = 19, W = (D.x1 - D.x0) / n; for (let i = 0; i < n; i++) g.box(W * 0.95, 0.09, D.z1 - D.z0 - r() * 0.12, { color: mix(TIMBER, Q.wood, r() * 0.45), kind: 'wood', bevel: 0.012, line: 'thin' }).move(D.x0 + (i + 0.5) * W, -0.09, (D.z0 + D.z1) / 2);
   for (const z of [D.z0 + 0.3, D.z1 - 0.18]) g.box(D.x1 - D.x0 + 0.1, 0.18, 0.2, { color: TIMBER2, kind: 'wood', bevel: 0.02 }).move((D.x0 + D.x1) / 2, -0.26, z);
   // drifts that nobody has swept
-  for (const [x, z, w, d, h] of [[-29.6, -1.9, 3.0, 1.2, 0.30], [-25.2, -2.1, 4.6, 0.9, 0.24], [-30.2, 3.9, 1.5, 1.0, 0.22], [-22.6, -2.0, 1.6, 0.9, 0.34], [-22.7, 4.25, 2.0, 0.55, 0.16]] as const) g.ico(1, 3, { color: SNOW, kind: 'snow', line: 'thin' }).noise(0.16, 1.5, x).scale(w / 2, h, d / 2).move(x, -0.03, z);
+  for (const [x, z, w, d, h] of [[-29.6, -1.9, 3.0, 1.2, 0.30], [-25.2, -2.1, 4.6, 0.9, 0.24], [-30.2, 3.9, 1.5, 1.0, 0.22], [-22.6, -2.0, 1.6, 0.9, 0.34], [-22.7, 4.25, 2.0, 0.55, 0.16]] as const) drift(g, x, 0, z, w, d, h);
   // a rail along the back, open towards us and towards the car
   for (let x = D.x0 + 0.3; x <= D.x1; x += 1.52) { g.box(0.11, 0.98, 0.11, { color: TIMBER, kind: 'wood', bevel: 0.012 }).move(x, 0, D.z0 + 0.12); snowCap(g, 0.10, 0.09).move(x, 0.98, D.z0 + 0.12); }
   for (const y of [0.46, 0.84]) g.box(D.x1 - D.x0 - 0.4, 0.075, 0.06, { color: TIMBER2, kind: 'wood', line: 'thin' }).move((D.x0 + D.x1) / 2 - 0.1, y, D.z0 + 0.12); snowSlab(g, D.x1 - D.x0 - 0.5, 0.13, 0.07, { seed: 9, sag: 0.03, round: 0.04 }).move((D.x0 + D.x1) / 2 - 0.1, 0.915, D.z0 + 0.12);
@@ -85,19 +100,22 @@ export function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   // the sign: three names, each written three times
   out.sign1 = place(stationSign(g, { width: 3.2, height: 1.9, word: C.sign1, line: 'normal' }), P.sign1, 0.06); g.paint({ word: C.ground }); snowSlab(g, 3.7, 0.62, 0.17, { seed: 6, sag: 0.09 }).rotY(0.06).move(P.sign1[0], 3.02, P.sign1[2]);
   // firs behind it, and one that leans over the edge
-  const t = new Nature(ctx, { season: 'winter', seed: 4, word: C.ground }); for (const [x, z, h, s] of [[-30.6, -4.6, 5.4, 1], [-33.2, -3.2, 4.2, 2], [-28.0, -5.2, 3.7, 3], [-35.6, -4.6, 6.4, 5], [-23.9, -4.4, 2.6, 6], [-34.4, 1.4, 3.4, 8]] as const) t.fir([x, -0.18, z], { h, seed: s, snow: 0.9 });
+  const t = new Nature(ctx, { season: 'winter', seed: 4, word: C.ground }); for (const [x, z, h, s] of [[-30.6, -4.6, 5.4, 1], [-33.2, -3.2, 4.2, 2], [-26.3, -5.0, 2.7, 3], [-35.6, -4.6, 6.4, 5], [-23.9, -4.4, 2.6, 6], [-34.4, 1.4, 3.4, 8]] as const) t.fir([x, -0.18, z], { h, seed: s, snow: 0.9 });
   g.merge(t.g); ctx.add(g, { material: night.mat }); t.ink.mesh(ctx);
-  out.wheel1 = ctx.prop(wheel(R), { material: night.mat, shadow: false }); out.wheel1.position.set(wx, top - R, wz);
+  out.wheel1 = ctx.prop(wheel(R), { material: night.mat, shadow: false }); out.wheel1.position.set(wx, top - R, wz); return own; // (the ropes are drawn with the same brush)
 }
 
 /** The rock of the Moon Station and everything on it that is not a person. */
-export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
+export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>, own: Strokes): void {
   const g = ctx.geo(5), Y = P.top, r = rng(17); g.paint({ word: C.ground });
   const o: V2[] = [[2.75, 2.55], [2.7, -1.2], [2.9, -4.2], [4.8, -5.5], [8.6, -6.1], [12.6, -5.9], [15.0, -4.6], [15.5, -1.4], [15.3, 1.5], [13.8, 2.9], [9.4, 3.25], [5.2, 3.0]];
-  crag(g, o, Y - 0.5, 25, 0.26, 11, 58); lid(g, o, Y - 0.0, 0.60, 0.20, 7);
+  const c = new Strokes(); crag(g, c, o, Y - 0.5, 25, 0.26, 11, 58, 30); lid(g, o, Y - 0.0, 0.60, 0.20, 7);
   // boards where the car comes in, buffers on both sides of the way
   for (let i = 0; i < 8; i++) g.box(0.27, 0.07, 2.5, { color: mix(TIMBER, Q.wood, r() * 0.5), kind: 'wood', bevel: 0.01, line: 'thin' }).move(3.0 + i * 0.285, Y - 0.02, 1.2);
-  for (const z of [-0.55, 2.95]) place(buffer(g, { word: C.ground }), [3.75, Y, z], Math.PI, 0.72);
+  for (const z of [-0.45, 2.85]) { // a stout post, a brace behind it, a round pad on a spring: boing
+    g.box(0.24, 0.92, 0.24, { color: TIMBER, kind: 'wood', bevel: 0.03 }).move(3.95, Y - 0.1, z); g.beam([4.02, Y + 0.62, z], [4.62, Y - 0.05, z], 0.13, 0.12, { color: TIMBER2, kind: 'wood' }); snowCap(g, 0.17, 0.12).move(3.95, Y + 0.82, z);
+    g.cyl(0.045, 0.045, 0.34, { color: IRON, kind: 'metal', sides: 8 }).rotZ(Math.PI / 2).move(3.90, Y + 0.52, z); g.tube(Array.from({ length: 22 }, (_, i) => { const a = (i / 21) * TAU * 4; return [3.84 - (i / 21) * 0.22, Y + 0.52 + Math.cos(a) * 0.095, z + Math.sin(a) * 0.095] as V3; }), 0.018, { sides: 5, color: Q.goldLeaf, kind: 'metal', line: 'thin' }); g.cyl(0.19, 0.17, 0.07, { color: Q.vermilionDeep, kind: 'metal', sides: 16, bevel: 0.02 }).rotZ(Math.PI / 2).move(3.60, Y + 0.52, z);
+  }
   // the wheel at the upper end of the rope
   const top = DOCK.high[1] + CAR.hang, R = 1.25; gantry(g, P.wheel2[0], Y, DOCK.high[2], top, R, 1.5);
   // rails for the last metres of the first rope and the first of the second
@@ -105,7 +123,7 @@ export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   // a mast for the second rope
   { const [x, y, z] = DOCK2.at, mx = 13.9; g.lathe([[0.2, 0], [0.21, 0.12], [0.12, 0.26], [0.09, 0.8], [0.075, 5.2]], { sides: 10, color: IRON, kind: 'metal' }).move(mx, Y, -5.1); g.beam([mx, y + CAR.hang + 0.1, -5.15], [mx, y + CAR.hang + 0.1, z + 0.1], 0.11, 0.11, { color: IRON, kind: 'metal' }); g.beam([mx, y + CAR.hang - 1.3, -5.1], [mx, y + CAR.hang + 0.05, -3.0], 0.07, 0.07, { color: IRON, kind: 'metal' }); snowCap(g, 0.14, 0.12).move(mx, y + CAR.hang + 0.16, -5.12); void x; }
   // drifts, and steps trodden from the car to the machine
-  for (const [x, z, w, d, h] of [[4.4, -4.1, 2.2, 1.2, 0.34], [7.4, -5.0, 2.4, 0.9, 0.30], [14.6, -3.2, 1.3, 1.8, 0.36], [14.4, 1.5, 1.6, 1.1, 0.30], [6.6, 2.75, 3.2, 0.6, 0.18], [11.6, 2.8, 2.4, 0.55, 0.16], [11.6, -5.2, 1.4, 0.8, 0.34]] as const) g.ico(1, 3, { color: SNOW, kind: 'snow', line: 'thin' }).noise(0.16, 1.5, x).scale(w / 2, h, d / 2).move(x, Y - 0.03, z);
+  for (const [x, z, w, d, h] of [[4.4, -4.1, 2.2, 1.2, 0.34], [7.4, -5.0, 2.4, 0.9, 0.30], [14.6, -3.2, 1.3, 1.8, 0.36], [11.6, -5.2, 1.4, 0.8, 0.34]] as const) drift(g, x, Y, z, w, d, h);
   out.sign2 = place(stationSign(g, { width: 3.2, height: 1.9, word: C.sign2, line: 'normal' }), P.sign2, 0.10); g.paint({ word: C.ground }); snowSlab(g, 3.7, 0.62, 0.17, { seed: 8, sag: 0.09 }).rotY(0.10).move(P.sign2[0], Y + 3.02, P.sign2[2]);
   // the machine; its stone lever stands beside it, older than all the brass
   out.machine = place(vending(g, { word: C.machine, glow: C.machine, lit: false, line: 'normal' }), P.machine, 0); snowSlab(g, 2.0, 1.02, 0.2, { seed: 12, sag: 0.12, round: 0.3 }).move(P.machine[0], Y + 2.45, P.machine[2]);
@@ -113,9 +131,13 @@ export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   g.merge(t.g); ctx.add(g, { material: night.mat }); out.far = []; const inkUp = t.ink.mesh(ctx); out.late = [(on) => { if (inkUp) inkUp.visible = on; }];
   out.wheel2 = ctx.prop(wheel(R), { material: night.mat, shadow: false }); out.wheel2.position.set(P.wheel2[0], top - R, DOCK.high[2]);
   // the ropes, drawn with a brush: a mesh this thin would break into dashes
-  const c = new Strokes(), k = { dark: 0.95, dry: 0, word: C.ground, tint: 0.2, taper0: 0, taper1: 0 }, y0 = DOCK.low[1] + CAR.hang, sag = (a: V3, b: V3, s: number, n = 24): V3[] => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - s * 4 * u * (1 - u), lerp(a[2], b[2], u)] as V3; });
-  const own = new Strokes(), x1 = DOCK.low[0] + 3, cut = (x: number, up: number): V3 => [x, y0 + up + (top - y0) * (x - DOCK.low[0]) / (DOCK.high[0] - DOCK.low[0]), DOCK.low[2]]; // the first metres belong to the ledge, the rest comes out of the white
-  own.line([[P.wheel1[0], y0, DOCK.low[2]], [DOCK.low[0], y0, DOCK.low[2]], cut(x1, 0)], 0.075, { ...k, w: (u) => 1 - 0.0 * u }); own.line([[P.wheel1[0], y0 + 0.62, DOCK.low[2]], cut(x1, 0.42)], 0.036, { ...k, w: () => 1 }); own.mesh(ctx);
+  const k = { dark: 0.95, dry: 0, word: C.ground, tint: 0.2, taper0: 0, taper1: 0 }, y0 = DOCK.low[1] + CAR.hang, sag = (a: V3, b: V3, s: number, n = 24): V3[] => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - s * 4 * u * (1 - u), lerp(a[2], b[2], u)] as V3; });
+  const x0 = DOCK.low[0], x1 = x0 + 2.4, cut = (x: number, up: number): V3 => [x, y0 + up + (top - y0) * (x - x0) / (DOCK.high[0] - x0), DOCK.low[2]]; // the first metres belong to the ledge and run dry in the white; the rest comes out of the night
+  for (const [w, up, up1, from, to] of [[0.075, 0, 0, 2.5, 6.0], [0.036, 0.03, 0.42, 1.8, 7.2]] as const) { // wet as far as the rail, then the brush runs dry
+    own.line([[P.wheel1[0], y0 + up, DOCK.low[2]], cut(x0, up1), cut(x0 + from, up1)], w, { ...k, w: () => 1 });
+    own.line(Array.from({ length: 13 }, (_, i) => cut(x0 + lerp(from - 0.05, to, i / 12), up1)), w, { ...k, dry: 0.62, w: (u) => Math.max(0.10, 1 - u ** 1.6) * (0.9 + 0.1 * Math.sin(u * 47)) });
+  }
+  own.mesh(ctx);
   c.line([cut(x1, 0), DOCK.high.map((q, i) => (i === 1 ? top : q)) as unknown as V3, [P.wheel2[0], top, DOCK.high[2]]], 0.075, { ...k, w: () => 1 }); c.line(sag(cut(x1, 0.42), [P.wheel2[0], top + 0.62, DOCK.high[2]], 0.25), 0.036, { ...k, w: () => 1 });
   const a = DOCK2.at, b = DOCK2.end, u = 1.35, far: V3 = [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + CAR.hang, lerp(a[2], b[2], u)], near: V3 = [13.9, a[1] + CAR.hang - 0.02, a[2]];
   c.line([near, [a[0], a[1] + CAR.hang, a[2]], [b[0], b[1] + CAR.hang, b[2]], far], 0.075, { ...k, w: () => 1 }); c.line(sag([near[0], near[1] + 0.5, near[2]], [far[0], far[1] + 0.5, far[2]], 0.6), 0.036, { ...k, w: () => 1 }); out.far.push(c.mesh(ctx));
@@ -141,11 +163,11 @@ function hut(g: Geo): void {
 }
 
 /** One bank of cloud cut from paper: bumps along the top, softer ones below. u, v run over it: v = 1 is its upper edge. */
-export function bank(g: Geo, x: number, y: number, z: number, w: number, h: number, bumps: number, right: boolean, seed: number): void {
-  const n = bumps * 6, s = g.begin({ kind: 'cloud', color: '#c9d3ea', shade: right ? 1 : 0.2, line: 'thin' }), r = rng(seed), cut: number[] = [0]; let sum = 0; for (let i = 0; i < bumps; i++) { sum += 0.7 + r() * 0.8 + (i > 0 && i < bumps - 1 ? 0.4 : 0); cut.push(sum); }
+export function bank(g: Geo, x: number, y: number, z: number, w: number, h: number, bumps: number, right: boolean, seed: number, fine = 6): void {
+  const n = bumps * fine, s = g.begin({ kind: 'cloud', color: '#c9d3ea', shade: right ? 1 : 0.2, line: 'thin' }), r = rng(seed), cut: number[] = [0]; let sum = 0; for (let i = 0; i < bumps; i++) { sum += 0.7 + r() * 0.8 + (i > 0 && i < bumps - 1 ? 0.4 : 0); cut.push(sum); }
   const row: [number, number, number][] = [];
   for (let i = 0; i <= n; i++) {
-    const b = Math.min(bumps - 1, Math.floor(i / 6)), f = (i - b * 6) / 6, u = lerp(cut[b], cut[b + 1], 0.5 - 0.5 * Math.cos(f * Math.PI)) / sum, dome = Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)), wd = (cut[b + 1] - cut[b]) / sum, arc = Math.sin(f * Math.PI);
+    const b = Math.min(bumps - 1, Math.floor(i / fine)), f = (i - b * fine) / fine, u = lerp(cut[b], cut[b + 1], 0.5 - 0.5 * Math.cos(f * Math.PI)) / sum, dome = Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)), wd = (cut[b + 1] - cut[b]) / sum, arc = Math.sin(f * Math.PI);
     row.push([x + (u - 0.5) * w, y + h * 0.62 * dome + Math.min(h * (0.20 + wd * 0.9), w * wd * 0.40) * arc - h * 0.1, y - h * (0.30 * dome + 0.10 * Math.abs(Math.sin(u * 9 + seed))) - h * 0.1]);
   }
   const v = row.map(([px, a, b], i) => [g.v(px, b, z, i / n, 0), g.v(px, lerp(b, a, 0.62), z + 0.02, i / n, 0.62), g.v(px, a, z, i / n, 1)]);
@@ -168,13 +190,13 @@ export function away(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
     const near = Math.min(0, z), half = 5.2 - near * 0.075, x0 = -56 + near * 0.35, x1 = 38 - near * 0.72; let i = 0;
     for (let x = x0 + (k % 2) * half * 0.8; x < x1; x += half * r.range(1.35, 1.95)) {
       const y = P.sea + (k % 2 ? 0.4 : -0.3) + r.range(-0.4, 0.5) - (z > -10 ? 1.4 : 0), w = half * r.range(1.9, 3.0), h = half * r.range(0.30, 0.46), n = r.int(3, 5), left = x - w / 2, hill = z < -56 && left < 92 && x + w / 2 > 24; i++;
-      if (hill && left > 15) continue; // the mountain stands there
+      if (hill && 24 - left < half * 1.5) continue; // the mountain stands there
       if (hill) bank(g, (left + 24) / 2, y, z, 24 - left, h * Math.min(1, 0.35 + (24 - left) / w), Math.max(2, Math.round((n * (24 - left)) / w)), false, 100 * k + i); else bank(g, x, y, z + r.range(-0.6, 0.6), w, h, n, x > -8, 100 * k + i);
-      if (r.chance(0.35) && !(z < -50 && x + half * 2.3 > 24)) bar(g, x + half * r.range(-0.8, 0.8), y + half * r.range(0.30, 0.42), z + 1.5 + (i % 9) * 0.13, half * r.range(1.5, 2.6), half * 0.085, x > -8);
+      if (r.chance(0.35) && z < -14 && !(z < -50 && x + half * 2.3 > 24) && !(z > -58 && Math.abs(x + 8) < 24)) bar(g, x + half * r.range(-0.8, 0.8), y + half * r.range(0.30, 0.42), z + 1.5 + (i % 9) * 0.13, half * r.range(1.5, 2.6), half * 0.085, x > -8);
     }
   });
   // a few in front of everything, low: they pass under the car
-  for (const [x, y, z, w, h] of [[-26, -5.6, 7.5, 11, 2.5], [-14.5, -6.4, 9.5, 12, 2.7], [-3.5, -5.3, 7, 10, 2.3], [7, -5.0, 9, 13, 2.8], [20, -4.4, 6, 12, 2.6], [31, -3.6, 3, 11, 2.4], [-37, -5.2, 9, 11, 2.6]] as const) bank(g, x, y, z, w, h, 5, x > -8, Math.round(x * 7 + 900));
+  for (const [x, y, z, w, h] of [[-26, -5.6, 7.5, 11, 2.5], [-14.5, -6.4, 9.5, 12, 2.7], [-3.5, -5.3, 7, 10, 2.3], [7, -5.0, 9, 13, 2.8], [20, -4.4, 6, 12, 2.6], [31, -3.6, 3, 11, 2.4], [-37, -5.2, 9, 11, 2.6]] as const) bank(g, x, y, z, w, h, 5, x > -8, Math.round(x * 7 + 900), 10);
   // under them, mist without an end: a floor with a hole (kind sky)
   g.quad([-190, P.sea - 3, 48], [190, P.sea - 3, 48], [190, P.sea - 3, -98], [-190, P.sea - 3, -98], { kind: 'sky', color: '#8d97c4', line: 'thin' });
   ctx.add(g, { material: night.mat, shadow: false }); valley(ctx, night, out);
@@ -211,17 +233,19 @@ function range(n: Nature, W: number, H: number, col: string, s: number): void {
 export const VALLEY = { x: -8, y: -39, z0: -46, z1: -150 } as const;
 function valley(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   const g = ctx.geo(80), r = rng(23), V = VALLEY; g.paint({ word: C.ground });
+  const GLOW = [[10.2, -70, 6], [-19.6, -67, 5], [12.5, -100, 4]] as const; // where people live
   const mid = (z: number): number => V.x + 1.6 * Math.sin((z + 60) * 0.045) - (z - V.z0) * 0.02, h = (x: number, z: number): number => { const d = Math.abs(x - mid(z)); return V.y + 13 * smoothstep(11, 34, d) + 9 * smoothstep(-118, -150, z) + 2.2 * fbm2(x * 0.09, z * 0.09, 3, 4) * smoothstep(7, 14, d); };
-  g.terrain(104, 116, 40, 44, (x, z) => h(x - 8, z - 98), { kind: 'matte', color: '#55619c', line: 'thin', tint: (x, z, y) => mix(mix('#39447a', '#5f6dab', clamp((y - V.y) / 10, 0, 1)), '#b9c6e8', 0.75 * smoothstep(0.50, 0.68, noise2(x * 0.13 + 4, z * 0.17, 3) + 0.10 * noise2(x * 0.6, z * 0.6, 5))) }).move(-8, 0, -98);
+  g.terrain(104, 116, 40, 44, (x, z) => h(x - 8, z - 98), { kind: 'matte', color: '#55619c', line: 'thin', tint: (x, z, y) => mix(mix(mix('#8796cc', '#6574b2', clamp((y - V.y) / 9, 0, 1)), '#b4c3ea', 0.9 * smoothstep(0.42, 0.66, noise2(x * 0.13 + 4, z * 0.17, 3) + 0.10 * noise2(x * 0.6, z * 0.6, 5))), '#ffc27a', Math.min(0.4, 0.5 * GLOW.reduce((q, [cx, cz]) => q + Math.exp(-(((x - 8 - cx) / 4.8) ** 2) - ((z - 98 - cz) / 7) ** 2), 0))) }).move(-8, 0, -98);
   // 川: the left strand swings out, the middle one is short, the right one is long and straight. Written with a full brush
-  const water = (from: number, to: number, x: (t: number) => number, w: number, tail: number): void => { const n = 26; g.ribbon(Array.from({ length: n + 1 }, (_, i) => { const t = i / n, z = lerp(from, to, t); return [mid(z) + x(t) + 0.35 * Math.sin(z * 0.21 + w), V.y + 0.35, z] as V3; }), (t) => w * (0.35 + 0.65 * smoothstep(0, 0.12, t)) * (1 + 0.16 * Math.sin(t * 9 + w * 3)) * (0.12 + 0.88 * smoothstep(1, 1 - tail, t)), { kind: 'water', color: '#e9f1ff', line: 'normal', double: false }); };
-  water(-127, -55, (t) => -4.3 - 6.2 * t * t * t, 2.5, 0.42); water(-109, -69, () => 0, 2.3, 0.22); water(-129, -50, () => 4.7, 2.8, 0.12);
+  const water = (from: number, to: number, x: (t: number) => number, w: number, tail: number): void => { const n = 26; g.ribbon(Array.from({ length: n + 1 }, (_, i) => { const t = i / n, z = lerp(from, to, t); return [mid(z) + x(t) + 0.35 * Math.sin(z * 0.21 + w), V.y + 0.35, z] as V3; }), (t) => w * (0.35 + 0.65 * smoothstep(0, 0.12, t)) * (1 + 0.16 * Math.sin(t * 9 + w * 3)) * (0.12 + 0.88 * smoothstep(1, 1 - tail, t)), { kind: 'water', color: '#141c3c', line: 'normal', double: false }); };
+  water(-108, -52, (t) => -4.6 - 6.0 * t * t * t, 2.3, 0.42); water(-98, -64, (t) => 0.4 - 0.5 * t, 2.1, 0.24); water(-110, -47, () => 4.9, 2.6, 0.12);
   // woods on the slopes
-  for (let i = 0; i < 150; i++) { const z = r.range(-140, -56), s = r.sign(), x = mid(z) + s * r.range(11.5, 34), q = r.range(1.1, 2.3); if (noise2(x * 0.14, z * 0.14, 8) < 0.48) continue; g.cone(q * 0.42, q * 1.5, { sides: 5, color: mix('#22365a', '#2f4d6e', r()), kind: 'foliage', line: 'thin' }).move(x, h(x, z) - 0.2, z); }
+  for (let i = 0; i < 260; i++) { const z = r.range(-140, -54), s = r.sign(), x = mid(z) + s * r.range(10.5, 34), q = r.range(1.1, 2.3); if (noise2(x * 0.14, z * 0.14, 8) < 0.44) continue; g.cone(q * 0.42, q * 1.5, { sides: 5, color: mix('#22365a', '#2f4d6e', r()), kind: 'foliage', line: 'thin' }).move(x, h(x, z) - 0.2, z); }
+  for (const [cx, cz, w, d, k] of [[13.5, -86, 5, 6, 34], [-13.0, -88, 4, 7, 30], [9.0, -58, 3, 3, 12]] as const) for (let i = 0; i < k; i++) { const a = r() * TAU, e = Math.sqrt(r()), x = V.x + cx + Math.cos(a) * e * w, z = cz + Math.sin(a) * e * d, q = r.range(0.9, 1.9); g.cone(q * 0.42, q * 1.6, { sides: 5, color: mix('#1d2c52', '#2b4568', r()), kind: 'foliage', line: 'thin' }).move(x, h(x, z) - 0.2, z); }
   // two handfuls of houses, and windows
-  for (const [cx, cz, n] of [[10.6, -84, 7], [-15.4, -76, 5], [11.5, -107, 4]] as const) for (let i = 0; i < n; i++) {
+  for (const [cx, cz, n] of GLOW) for (let i = 0; i < n; i++) {
     const x = mid(cz) - V.x + cx + r.range(-3.6, 3.6), z = cz + r.range(-6, 6), w = r.range(1.5, 2.2), y = h(x, z); g.box(w, 1.25, 1.5, { color: '#4b3a42', kind: 'wood', line: 'thin' }).move(x, y - 0.2, z); g.plate([[-w * 0.66, 0], [w * 0.66, 0], [0, 0.95]], 1.9, { color: SNOW, kind: 'snow', line: 'thin' }).move(x, y + 1.0, z); g.box(w * 0.42, 0.62, 0.05, { color: r.pick([Q.lantern, Q.ember, Q.lantern]), kind: 'emissive', line: 'thin' }).move(x + r.range(-0.2, 0.2), y + 0.2, z + 0.78);
-    if (i % 2 === 0) ctx.light([x, y + 0.6, z + 1.4], { r: 3.4, color: '#ffa24a', word: C.ground });
+    if (i % 2 === 0) ctx.light([x, y + 0.6, z + 1.4], { r: 2.6, color: '#ffa24a', word: C.ground });
   }
   ctx.add(g, { material: night.mat, shadow: false }); void out;
 }
