@@ -471,6 +471,6 @@ export default defineScene({
   shots: { main: SHOT, cover: COVER, hands: HANDS, page: PAGE, close: NEAR_HER, window: { look: [-5.35, 1.45, 1.6], yaw: 12, pitch: 5, fov: 26, frame: [7.4, 4.16], parallax: 0.6 } },
   spawns: { street: { at: HER, yaw: 180 } },
   next: ['a1s1'],
-  async build(ctx) { const p = new Prologue(ctx); live.set(ctx, p); await p.build(); (globalThis as Record<string, unknown>).__pro = p; },
+  async build(ctx) { const p = new Prologue(ctx); live.set(ctx, p); await p.build(); if (ctx.app.params.manual) (globalThis as Record<string, unknown>).__pro = p; /* for film strips and tests, never in her game */ },
   start: (ctx) => live.get(ctx)!.run(),
 });
