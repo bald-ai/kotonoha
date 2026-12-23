@@ -132,8 +132,11 @@ export class Game implements GamePort {
   prepare(id: string): void {
     const i = CLIMB.findIndex((p) => p.id === id);
     if (i <= 0 || this.here.been.length || this.app.params.has('bare')) return;
-    for (const p of CLIMB.slice(0, i)) {
-      const n = newIn(p.place), signs = n.kanji.filter((c) => kanji(c)?.tier === 'core');
+    // The spine always counts, even when a place is not built yet; the other places only when they are there (some words move to another place then).
+    const way = CLIMB.filter((p) => p.spine || this.have.includes(p.id)), places = way.map((p) => p.place);
+    for (const p of way) {
+      if (CLIMB.indexOf(p) >= i) break;
+      const n = newIn(p.place, places), signs = n.kanji.filter((c) => kanji(c)?.tier === 'core');
       for (const c of signs) { this.lex.see(c, `${p.place}:a`); this.lex.see(c, `${p.place}:b`); this.bag.add(c, p.place); this.bag.look(c); }
       this.lex.confirm(signs, `${p.place}:earlier`);
       this.lex.confirm(n.signs, `${p.place}:earlier`);
