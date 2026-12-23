@@ -17,9 +17,9 @@ const H = (a: number, b: number, s = 7) => hash3(a, b, 3, s);
 
 /** Outline of a bank: the edge of the plateau cut along the river, and the bay where the tarn lies. */
 function bank(side: 'west' | 'east'): V2[] {
-  const zs = [-12.6, -10, -7.6, -5.2, -3, -1, 0.8, 2.6, 4.4, 6.4, 8.4, 10.6, 12.8], k = side === 'west' ? -1 : 1, shore: V2[] = zs.map((z) => [riverX(z) + (k * BED) / 2, z]);
-  if (side === 'west') return [[-34, -11], [-22, -12.4], ...shore, [-20, 12.6], [-34, 11]];
-  return [...shore.reverse(), [-2, -13.6], [6, -12.4], [13, -13.2], [19.6, -10.6], [23.8, -5.4], [24.8, 1.1], [20.4, 1.25], [16.8, 1.2], [14.0, 1.9], [12.75, 3.6], [13.5, 5.4], [16.4, 6.2], [20.6, 6.1], [24.8, 6.4], [22.4, 10.6], [10, 13], [-1, 12.4]];
+  const zs = [-12.6, -10, -7.6, -5.2, -3, -1, 0.8, 2.6, 4.4, 6.4, 8.4, 10.6, 12.8, 15.0, 17.2], k = side === 'west' ? -1 : 1, shore: V2[] = zs.map((z) => [riverX(z) + (k * BED) / 2, z]);
+  if (side === 'west') return [[-34, -11], [-22, -12.4], ...shore, [-20, 17.4], [-34, 16]];
+  return [...shore.reverse(), [-2, -13.6], [6, -12.4], [13, -13.2], [19.6, -10.6], [23.8, -5.4], [24.8, 1.1], [20.4, 1.25], [16.8, 1.2], [14.0, 1.9], [12.75, 3.6], [13.5, 5.4], [16.4, 6.2], [20.6, 6.1], [24.8, 6.4], [23.6, 13.8], [10, 17.6], [-1, 17.2]];
 }
 export function buildLand(g: LGeo, ch: { ground: number; river: number; water: number }): void {
   const tint = (x: number, z: number, c: Col): Col => { const w = 0.5 + 0.5 * fbm2(x * 0.23 + 9, z * 0.31, 3, 11); return mix(mix(SNOW, SNOW2, smoothstep(0.35, 0.8, w)), c, 0); };
@@ -95,9 +95,9 @@ export function buildCorner(g: LGeo, ch: { ground: number; stone: number; green:
   for (const [x, z] of scatter(area, 46, 0.12, r, (a, b) => !free(a, b, 0.02) || (Math.abs(a - riverX(b)) > 0.60 && r() > 0.10))) { const s = r.range(0.014, 0.048); g.on(side(x), () => { g.ico(s, 1, { color: r.pick(['#a7a294', '#8d9099', '#c1bcae']), kind: 'stone', word: ch.stone }).noise(s * 0.35, 9 / s * 0.05, z).scale(1.25, 0.72, 1).move(x, s * 0.3, z); }); }
   // cushions of moss, as big as hills
   for (const [x, z, s] of [[-11.95, 1.40, 0.19], [-11.62, 1.22, 0.12], [-10.30, 1.55, 0.15], [-10.02, 1.40, 0.08], [-8.35, 1.42, 0.15], [-7.15, 1.40, 0.20], [-6.75, 3.55, 0.13], [-12.45, 3.62, 0.17]] as const) g.on(side(x), () => { g.group(() => { for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + z, q = s * (i ? 0.55 : 0.8); g.sphere(q, { seg: 10 }).scale(1.15, 0.62, 1).noise(q * 0.16, 1.4 / q).move(i ? Math.cos(a) * s * 0.6 : 0, q * 0.12, i ? Math.sin(a) * s * 0.42 : 0); } }, { color: mix(P.moss, P.malachite, r()), kind: 'cloth', word: ch.green, oneId: true, line: 'thin' }).tint((_x, y) => mix(P.pine, P.willow, clamp(y / (s * 0.6), 0, 1))).move(x, 0, z); });
-  // grass as high as houses: pale behind, dark and cut by the edge of the picture in front
-  g.on(GROUP.west, () => { grass(g, -11.72, 1.18, 0.60, 5, '#5f5a38', ch.green, 1); grass(g, -10.36, 1.32, 0.44, 4, '#5f5a38', ch.green, 2); grass(g, -11.40, 4.12, 0.40, 6, '#4b4630', ch.green, 3, 0.030, 'normal'); });
-  g.on(GROUP.east, () => { grass(g, -8.55, 1.15, 0.40, 4, '#5f5a38', ch.green, 5); grass(g, -6.55, 1.05, 0.70, 6, '#5f5a38', ch.green, 6); grass(g, -8.36, 4.12, 0.38, 6, '#4b4630', ch.green, 7, 0.030, 'normal'); });
+  // grass as high as houses
+  g.on(GROUP.west, () => { grass(g, -11.72, 1.18, 0.60, 5, '#5f5a38', ch.green, 1); grass(g, -10.36, 1.32, 0.44, 4, '#5f5a38', ch.green, 2); });
+  g.on(GROUP.east, () => { grass(g, -8.55, 1.15, 0.40, 4, '#5f5a38', ch.green, 5); grass(g, -6.55, 1.05, 0.70, 6, '#5f5a38', ch.green, 6); });
   // the leaf she came in under hangs over the corner of the picture like the eaves of a house
   g.on(GROUP.west, () => { canopy(g, [-11.93, 1.15, 2.95], 0.50, ch.green); });
 }

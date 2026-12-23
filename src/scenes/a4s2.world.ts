@@ -78,11 +78,11 @@ export class World {
     if (!live) this.update(0);
   }
   placeMoon(s: State, live: boolean): void {
-    const T = (sec: number) => (live ? sec : 0), up = s.M === '高', R = MOON_R; let x = HILL[0], y = 0, z = HILL[1], r = R, veil = 0, glow = 1, reach = 8.5, warm = 0, bars = 0, inner = 0;
+    const T = (sec: number) => (live ? sec : 0), up = s.M === '高', R = MOON_R; let x = HILL[0], y = 0, z = HILL[1], r = R, veil = 0, glow = 1, reach = 10, warm = 0, bars = 0, inner = 0;
     const top = up ? LEDGE.y + T_UP + STONES.T.h - 0.05 : MOUNT[s.M].h;
     if (!s.N || !s.L) { x = -5; y = 15.5; z = -17; veil = 1; glow = 0.12; reach = 26; }
     else if (s.N === '山') {
-      if (s.L === '上') { y = top + R * 0.93; if (up) { x = STONES.T.at[0]; z = STONES.T.at[1]; } reach = up ? 7 : 8.5; }
+      if (s.L === '上') { y = top + R * 0.93; if (up) { x = STONES.T.at[0]; z = STONES.T.at[1]; } reach = up ? 7 : 10; }
       else if (s.L === '中') { y = up ? 16 : Math.max(0.2, MOUNT[s.M].h * 0.30); r = up ? 1.75 : Math.min(R, MOUNT[s.M].h * 0.42); inner = 1; warm = 1; glow = up ? 1.1 : 0.85; reach = up ? 30 : 5.5; }
       else { y = R * 0.92; reach = 7.5; }
     } else { x = FIR[0]; z = FIR[2]; if (s.L === '上') { y = FIR[1] + R * 0.90; reach = 11; } else if (s.L === '中') { y = FIR[1] * 0.47; z -= 0.8; r = R * 0.92; bars = 1; reach = 10; } else { y = R * 0.93; x -= 0.7; z += 1.75; reach = 8; } }
@@ -114,7 +114,7 @@ export class World {
     MOONK.value.y = this.veil.v; HALO.value.x = (1 - 0.8 * this.veil.v) * (1 - D) * (1 - this.inner.v * 0.8) * 0.9; HALO.value.y = 5;
     const h = SKY.uHour.value; h.x = this.day.v; h.z = this.veil.v * (1 - D); h.y = H.k;
     // the sun on the sheet: its rim comes over the clouds, then it climbs
-    const up = this.day.v, sp = SKY.uSunP.value, rise = smoothstep(0, 2.6, up); const R = lerp(0.088, 0.148, H.k); sp.set(lerp(1.24, 0.50, H.k), h.w - R * 1.15 + (R * 1.15 + lerp(0.21, 0.175, H.k)) * rise, R, smoothstep(0, 0.12, up));
+    const up = this.day.v, sp = SKY.uSunP.value, rise = smoothstep(0, 2.6, up); const R = lerp(0.088, 0.148, H.k); sp.set(lerp(1.24, Math.min(0.5, 0.281 * this.ctx.cam.cam.aspect), H.k), h.w - R * 1.15 + (R * 1.15 + lerp(0.21, 0.175, H.k)) * rise, R, smoothstep(0, 0.12, up));
     const tr = SKY.uTri.value; tr.set(this.tri[0].v, this.tri[1].v, this.tri[2].v, this.disc.v); M.uInner.value.z = this.red.v; M.uInner.value.w = this.snoring ? (M.uInner.value.w + dt * 1.5) % 6.2832 : 0;
     const t = W.uTarn.value; t.set(this.tSurf.v, this.tSize.v, this.tDome.v, this.tSize.v > 0.06 ? 1 : 0);
     this.casts.M.h = STONES.M.h; p.update();
@@ -137,7 +137,7 @@ export class World {
   fire(on: boolean, disc: boolean, d: number): void { this.red.to(on ? 1 : 0, 1.3 * d); this.disc.to(disc ? 1 : 0, 1.8 * d, disc ? ease.back : ease.soft); }
   private wakes = 0;
   /** One after another the three countries below get their light. */
-  wake(live: boolean): void { const j = ++this.wakes, at = [2.6, 4.3, 6.0]; for (let i = 0; i < 3; i++) if (live) this.ctx.after(at[i], () => { if (j === this.wakes) this.tri[i].to(1, 1.5); }); else this.tri[i].jump(1); }
+  wake(live: boolean): void { const j = ++this.wakes, at = [3.2, 5.6, 8.7]; /* the bars of stone, river and lanterns in the cue 'sunrise' */ for (let i = 0; i < 3; i++) if (live) this.ctx.after(at[i], () => { if (j === this.wakes) this.tri[i].to(1, 1.5); }); else this.tri[i].jump(1); }
   sleep(): void { this.wakes++; for (const t of this.tri) t.to(0, 0.8); }
   private swim = 0; private flap = 0;
   /** What lives here moves, whatever the stones say. */

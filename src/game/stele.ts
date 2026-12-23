@@ -103,7 +103,7 @@ export class Steles {
   private ids(id: string): string[] { return this.board.words(id).filter((w): w is string => !!w).map(lexId).filter((x): x is string => !!x); }
   private show(): void {
     const f = this.near; if (!f) { game.ui.strip(null); return; }
-    const w = this.board.words(f.id), look = (t: string) => (t ? (game.lookup(t) ?? undefined) : undefined);
+    const w = this.board.words(f.id), look = (t: string) => { const v = t ? game.lookup(t) : null; return !v ? undefined : t === 'は' && v.sound ? { ...v, sound: 'wa' } : v; }; // in a sentence は is heard as "wa"
     const parts: StripPart[] = f.def.line.map((x, i) => { const text = w[i] ? textOf(w[i]!) : '', kind = typeof x === 'string' ? 'cut' : 'plate' in x ? 'plate' : 'slot', shape = this.board.shape(f.id, i) ?? undefined, sign = look(text); return { text, kind, ...(shape ? { shape } : {}), ...(sign ? { sign } : {}) }; });
     const strip: Strip = { id: f.id, parts, tray: this.board.tray.map((t) => ({ id: t, kind: 'tile' as const, glyph: textOf(t), script: 'kanji' as const, shape: shapeOf(t), here: this.asking >= 0 && this.board.shape(f.id, this.asking) === shapeOf(t) })), slot: (n) => this.slot(f.id, n), tile: (t, n) => this.tile(f.id, t, n) };
     game.ui.strip(strip);

@@ -49,7 +49,7 @@ export const MOON_R = 1.75;
 export const T_UP = 1.15;
 
 /** Edge of the plateau (local x, z), clockwise from the back left. */
-export const EDGE: readonly V2[] = [[-34, -11], [-22, -12.6], [-9.7, -12.8], [-2, -13.6], [6, -12.4], [13, -13.2], [19.6, -10.6], [23.8, -5.4], [24.6, 0.6], [22.4, 10.6], [10, 13], [-1, 12.4], [-9.7, 13.2], [-20, 12.6], [-34, 11]];
+export const EDGE: readonly V2[] = [[-34, -11], [-22, -12.6], [-9.7, -12.8], [-2, -13.6], [6, -12.4], [13, -13.2], [19.6, -10.6], [23.8, -5.4], [24.6, 0.6], [23.6, 13.8], [10, 17.6], [-1, 17.2], [-9.7, 17.4], [-20, 17.4], [-34, 16]];
 
 export const ground = (x: number, z: number): number => {
   const flat = Math.max(1 - smoothstep(1.0, 3.2, Math.hypot((x + 9.4) * 0.55, z - 2.6)), 1 - smoothstep(1.0, 1.35, Math.hypot((x - 4.6) / 7, (z + 3.6) / 5))); // the stone corner and the foot of the hill are level

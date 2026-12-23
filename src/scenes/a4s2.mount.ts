@@ -4,7 +4,7 @@
  * every crack and cave.
  */
 import { BufferAttribute, BufferGeometry, Vector4, type IUniform } from 'three';
-import { KIND, LINE, TAU, clamp, curve, lerp, mix, noise2, noise3, rgb, rng, smoothstep, type V2, type V3 } from '../kit/geo';
+import { KIND, LINE, TAU, clamp, curve, len2, lerp, mix, noise2, noise3, rgb, rng, smoothstep, type V2, type V3 } from '../kit/geo';
 import { PIGMENT as P } from '../core/look-palette';
 import { GROUP, LGeo, lampMaterial } from './a4s2.light';
 import { HILL, LEDGE, MOUNT, PEAK, STONES, T_UP } from './a4s2.plan';
@@ -23,7 +23,7 @@ export const humps = (x: number, z: number): number => {
 };
 /** Local height of the ground she stands on while the hill has these numbers. */
 export function hillY(x: number, z: number, h: { rx: number; h: number; rz: number; k: number }): number {
-  const dx = x - HILL[0], dz = z - HILL[1], lo = Math.hypot(dx / h.rx, dz / h.rz) < 1 ? h.h * humps(dx / h.rx, dz / h.rz) : 0;
+  const dx = x - HILL[0], dz = z - HILL[1], lo = len2(dx / h.rx, dz / h.rz) < 1 ? h.h * humps(dx / h.rx, dz / h.rz) : 0;
   const on = x > LEDGE.x0 - 0.6 && x < LEDGE.x1 + 0.6 && z > LEDGE.z0 - 0.8 && z < LEDGE.z1 + 0.5 ? LEDGE.y : 0;
   return lerp(lo, on, h.k);
 }
@@ -106,7 +106,7 @@ export function cloudGeometry(g: LGeo): void {
     const crest = (x: number) => { const w = x * f + 2.2 * noise2(x * f * 0.31, seed, 3); return y + amp * (0.78 * Math.abs(Math.sin(w)) ** 0.8 + 0.42 * Math.abs(Math.sin(w * 2.3 + seed))) + 1.1 * amp * noise2(x * 0.07, seed + 4, 3); };
     g.sheet(n, 4, (u, v) => { const x = x0 + (x1 - x0) * u, c = crest(x); return [HILL[0] + x, v > 0.99 ? c : c - (1 - v) * (v < 0.01 ? 26 : 5.5), z]; }, { color: '#aebfe0', kind: 'matte', word: 0, line: 'thin', id: g.newId() });
   });
-  row(-66, -6, -12.4, 4.4, 2.0, 0.34, 2, 90); row(7, 68, -12.4, 5.0, 2.1, 0.31, 7, 90); row(-68, 68, 14.2, 1.9, 1.7, 0.27, 4, 160); row(-66, 66, 15.6, -3.2, 2.2, 0.21, 9, 130);
+  row(-66, -6, -12.4, 4.4, 2.0, 0.34, 2, 90); row(7, 68, -12.4, 5.0, 2.1, 0.31, 7, 90); row(-68, 68, 18.6, 1.9, 1.7, 0.27, 4, 160); row(-66, 66, 20, -3.2, 2.2, 0.21, 9, 130);
 }
 export const mountainMaterial = () => lampMaterial({
   uniforms: M, head: 'uniform vec4 uHill; uniform vec4 uInner;', vhead: 'out vec4 vHi;', fhead: `in vec4 vHi; ${SEG} ${GLOW}`,

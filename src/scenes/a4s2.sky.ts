@@ -41,7 +41,7 @@ vec3 forest(vec2 q) {
 vec3 vale(vec2 q) {
   float cx = .40 * sin(q.y * 2.9 + .5) - .06, w = mix(.40, .07, smoothstep(-1., .85, q.y)), d = abs(q.x - cx) - w, n = nz.g - .5; vec3 c = mix(vec3(.50, .70, .50), vec3(.90, .88, .64), smoothstep(-.7, .9, q.y + n * .7));
   for (int j = 0; j < 3; j++) { float f = float(j), x = q.x * 3.1 + f * 1.37, i = floor(x), u = x - i - .5, h = fract(sin(i * 23.7 + f * 9.) * 437.5), y0 = .40 - f * .52, t = y0 + .24 * sqrt(max(0., 1. - u * u * 5.)) - q.y; if (t > 0. && t < .34 && abs(((i + .5 - f * 1.37) / 3.1) - (.40 * sin(y0 * 2.9 + .5) - .06)) > w + .22 && h > .28) { c = mix(vec3(.36, .57, .38), vec3(.68, .78, .44), smoothstep(.30, .0, t)); c = mix(c, vec3(.16, .26, .22), smoothstep(.04, .01, t) * .4); } }
-  vec3 dry = mix(vec3(.96, .89, .74), vec3(.88, .77, .60), smoothstep(.35, .65, nz.r)), wet = mix(vec3(.30, .55, .78), vec3(.98, .97, .88), smoothstep(.72, .90, sin(q.y * 34. + n * 9. - uTime * 1.1) * .5 + .5 + n * .5));
+  vec3 dry = mix(vec3(.96, .89, .74), vec3(.88, .77, .60), smoothstep(.35, .65, nz.r)), wet = mix(mix(vec3(.24, .50, .76), vec3(.50, .74, .88), smoothstep(-.6, .8, q.y)), vec3(.98, .97, .90), smoothstep(.62, .92, sin((q.x - cx) / w * 7.5 + n * 5.) * .5 + .5) * smoothstep(-.1, .6, sin(q.y * 9. + (q.x - cx) / w * 3. - uTime * 1.3)));
   c = mix(c, mix(dry, wet, smoothstep(uVale.x * 2.6 - 1.4 + .2, uVale.x * 2.6 - 1.4 - .2, -q.y)), smoothstep(.03, -.02, d)); c = mix(c, vec3(.22, .24, .30), smoothstep(.035, .008, abs(d)) * .45);
   float by = mix(-.42, .10, uVale.y), bx = .40 * sin(by * 2.9 + .5) - .06, k = 1. - .35 * (by + .42); vec2 b = (q - vec2(bx, by + .02 * uVale.x * sin(uTime * 1.6))) / k; b = mat2(cos(.10), -sin(.10), sin(.10), cos(.10)) * b;      // somebody small under a lot of straw, poling
   float hull = max(abs(b.x) - .26 + max(0., -b.y) * 1.2, abs(b.y) - .055), hay = max(abs(b.x + .03) - .15 + (b.y - .05) * .62, abs(b.y - .17) - .13), pole = max(abs(b.x - .15 + (b.y - .1) * .22) - .010, abs(b.y - .16) - .27);
@@ -95,7 +95,7 @@ void main() {
   }
   // the clouds open in three places
   for (int i = 0; i < 3; i++) {
-    float k = i == 0 ? uTri.x : i == 1 ? uTri.y : uTri.z; if (k < .01 || uHour.y < .5) continue; vec2 c = i == 0 ? vec2(.215, .345) : i == 1 ? vec2(uAspect - .215, .355) : vec2(.205, .130), r = i == 1 ? vec2(.200, .125) : vec2(.185, .108); if (abs(p.x - c.x) > r.x * 1.25 || abs(p.y - c.y) > r.y * 1.25) continue;
+    float k = i == 0 ? uTri.x : i == 1 ? uTri.y : uTri.z; if (k < .01 || uHour.y < .5) continue; vec2 c = i == 0 ? vec2(.215, .425) : i == 1 ? vec2(uAspect - .215, .405) : vec2(.200, .218), r = i == 1 ? vec2(.200, .125) : vec2(.185, .108); if (abs(p.x - c.x) > r.x * 1.25 || abs(p.y - c.y) > r.y * 1.25) continue;
     vec2 q; float e = hole(p, c, r, k, q); if (e < 1.) { vec3 v = i == 0 ? forest(q) : i == 1 ? vale(q) : town(q); S = vec4(mix(v, vec3(1., .88, .74), smoothstep(.62, 1., e) * .55 + .12 * (1. - k)), .03 + .05 * nz.r); }
     S.rgb = mix(S.rgb, vec3(1., .95, .82), smoothstep(1.16, 1.02, e) * step(1., e) * .75); S.a += smoothstep(.030, .006, abs(e - 1.)) * .42;
   }

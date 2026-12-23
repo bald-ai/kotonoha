@@ -16,7 +16,7 @@ export const W = {
   uRing: { value: new Vector4(0, 0, -99, 0) },
 } satisfies Record<string, IUniform>;
 
-const ZS = Array.from({ length: 61 }, (_, i) => -12.9 + (i / 60) * 23.6), NU = 18;
+const ZS = Array.from({ length: 77 }, (_, i) => -12.9 + (i / 76) * 30.1), NU = 18;
 export function waterGeometry(g: LGeo, ch: { river: number; water: number; stone: number }): void {
   g.on(GROUP.east, () => {
     // the bed: pebbles and sand (uv.x across 0..1, uv.y = 0 marks it), then the surface (uv.y = 1)
