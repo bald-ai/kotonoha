@@ -36,7 +36,7 @@ export class Marks {
     // The first evening she carries nothing yet: a mark comes when there is something in it.
     this.bag.classList.toggle('none', !leaves.length && !this.had); this.book.classList.toggle('none', !this.game.book().some((p) => p.words.length)); this.had ||= leaves.length > 0; this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
   }
-  show(on: boolean): void { this.root.classList.toggle('on', on); }
+  show(on: boolean): void { this.root.classList.toggle('on', on); this.desk.pins.marks = on; }
   private bump(b: HTMLElement): void { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
   /** A leaf comes out of the world and goes into the bag. */
   async gained(leaf: LeafView, from?: Anchor): Promise<void> {

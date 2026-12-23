@@ -5,6 +5,7 @@
 //   … --pages book,fan --sizes 1280x720,390x844       only these      --html /tmp/lab.html   a lab page that is built already
 //
 // Fails when something to press is smaller than 44 px, text smaller than 16 px, or when either is cut off by the window or by its sheet.
+import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -41,7 +42,7 @@ const measure = () => {
 const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
 const b = await chromium.launch({ headless: true, args: ['--allow-file-access-from-files', '--no-first-run', '--disable-background-networking'] });
 let bad = 0; const url = pathToFileURL(html).href;
-const open = async (w, h, o = {}) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!o.touch, reducedMotion: o.still ? 'reduce' : 'no-preference' }), p = await c.newPage(); p.said = []; p.on('console', (m) => { if (m.type() === 'log') p.said.push(m.text()); else if (m.type() === 'error') { bad++; console.log('ERROR', m.text().slice(0, 300)); } }); p.on('pageerror', (e) => { bad++; console.log('ERROR', (e.stack ?? e.message).slice(0, 400)); }); await p.goto(`${url}#page=${o.page ?? 'marks'}${o.touch ? '&touch=1' : ''}${o.full ? '&full=1' : ''}`); await p.waitForFunction(() => window.__ready, null, { timeout: 90000 }); return p; };
+const open = async (w, h, o = {}) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!o.touch, reducedMotion: o.still ? 'reduce' : 'no-preference', acceptDownloads: true }), p = await c.newPage(); p.said = []; p.on('console', (m) => { if (m.type() === 'log') p.said.push(m.text()); else if (m.type() === 'error') { bad++; console.log('ERROR', m.text().slice(0, 300)); } }); p.on('pageerror', (e) => { bad++; console.log('ERROR', (e.stack ?? e.message).slice(0, 400)); }); await p.goto(`${url}#page=${o.page ?? 'marks'}${o.touch ? '&touch=1' : ''}${o.full ? '&full=1' : ''}`); await p.waitForFunction(() => window.__ready, null, { timeout: 90000 }); return p; };
 const go = async (p, page, ms = 800) => { const [n, h] = page.split(' '); await p.evaluate(([n, h]) => window.lab(n, h), [n, h ?? '']); await p.waitForTimeout(ms); };
 
 if (!a.play) for (const [w, h] of SIZES) {
@@ -70,6 +71,13 @@ const text = (p, sel) => p.evaluate((s) => document.querySelector(s)?.textConten
   await want('keys: open the cover with Enter', async () => { p.said.length = 0; await go(p, 'cover climb=new', 1500); await key('Enter'); return said(p, /"go":"begin"/); });
   await want('keys: a small choice', async () => { await go(p, 'choose'); await key('ArrowRight', 'Enter'); await p.waitForTimeout(500); return p.evaluate(() => !document.querySelector('.choose')); });
   await want('the giver: the word opens the door, "Turn back" comes first, Esc shuts it', async () => { await go(p, 'cover climb=new', 1500); await p.keyboard.type('giver', { delay: 40 }); await p.waitForTimeout(600); const first = await p.evaluate(() => document.activeElement?.dataset.k); await key('Escape'); await p.waitForTimeout(700); return first === 'close' && (await p.evaluate(() => !document.querySelector('.gv'))); });
+  await want('the giver: her copy is this very file, only with the gift inside, and opens', async () => {
+    await go(p, 'giver name=Klára'); await p.click('[data-k="option:giver"]'); await p.waitForTimeout(700); const file = `/tmp/uicheck.${process.pid}.copy.html`;
+    const [d] = await Promise.all([p.waitForEvent('download', { timeout: 30000 }), p.click('[data-k="option:make"]')]); await d.saveAs(file);
+    // The browser writes <path/> as <path></path>; everything else must be the same, character by character.
+    const plain = (x) => x.replace(/<script id="gift"[^>]*>[\s\S]*?<\/script>/, '<gift/>').replace(/><\/(path|circle)>/g, '/>').replace(/\s+/g, ' '), made = fs.readFileSync(file, 'utf8'), same = plain(made) === plain(fs.readFileSync(html, 'utf8'));
+    const q = await p.context().newPage(); await q.goto(`${pathToFileURL(file).href}#page=marks`); await q.waitForFunction(() => window.__ready, null, { timeout: 90000 }); const inside = await q.evaluate(() => JSON.parse(document.getElementById('gift').textContent).name); await q.close(); fs.rmSync(file); return same && inside === 'Klára';
+  });
   await p.context().close();
 }
 { // by touch alone

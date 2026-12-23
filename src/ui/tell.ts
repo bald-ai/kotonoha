@@ -54,10 +54,10 @@ export class Teller {
       const parts = w.nodeType === Node.TEXT_NODE ? (w.textContent ?? '').split(/(\s+)/) : [w as HTMLElement];
       for (const p of parts) { if (typeof p === 'string') { if (!p) continue; if (/^\s+$/.test(p)) { t.append(' '); continue; } const s = el('span', 'w', p); s.style.setProperty('--i', String(i++)); t.append(s); } else { const c = p.cloneNode(true) as HTMLElement; c.classList.add('w'); c.style.setProperty('--i', String(i++)); t.append(c); } }
     }
-    strip.append(t); this.line.append(strip); d.show(strip);
+    strip.append(t); this.line.append(strip); d.show(strip); d.reserve('line', 6.1);
     return new Promise((done) => {
       let over = false;
-      const end = () => { if (over) return; over = true; cancel(); if (this.stop === end) this.stop = null; strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
+      const end = () => { if (over) return; over = true; cancel(); if (this.stop === end) { this.stop = null; if (!this.held) d.reserve('line', 0); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
       const cancel = d.after(o.hold ?? readingTime(text), end);
       this.stop = end;
     });
@@ -121,8 +121,8 @@ export class Teller {
   /** A line that stays. */
   caption(text: string | readonly [string, string] | null): void {
     const old = this.held; this.held = null; if (old) { old.classList.remove('on'); leave(old, 'out', 700); }
-    if (!text) return;
-    this.stop?.();
+    if (!text) { if (!this.stop) this.desk.reserve('line', 0); return; }
+    this.stop?.(); this.desk.reserve('line', 6.1);
     const e = el('div', 'narr-strip paper s stay', el('i', 'shade')), pair = typeof text === 'string' ? [text] : text, box = el('span', 'cap-pair'); pair.forEach((t, i) => box.append(words(t, i ? 'b' : 'a'))); e.append(box);
     this.held = e; this.line.append(e); this.desk.show(e);
     if (pair.length > 1) this.desk.after(3.2, () => e.classList.add('second'));

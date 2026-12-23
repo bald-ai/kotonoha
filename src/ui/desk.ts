@@ -50,6 +50,13 @@ export class Desk {
   wait(s: number): Promise<void> { return this.stage.script.wait(s); }
   after(s: number, fn: () => void): () => void { return this.stage.script.after(s, fn); }
   sfx(name: Sfx, o?: SfxOpts): void { audio.sfx(name, o); }
+  private readonly feet = new Map<string, number>();
+  /** Something lies along the lower edge now, `rem` high (0 = gone again). Speech, labels and slips in the world stay above it. */
+  reserve(name: 'line' | 'fan' | 'strip' | 'spell', rem: number): void {
+    if (rem) this.feet.set(name, rem); else this.feet.delete(name);
+    let most = 0; for (const [n, v] of this.feet) if (n !== 'line') most = Math.max(most, v);
+    this.pins.foot = most + (this.feet.get('line') ?? 0);
+  }
   /** Every element that should fade in needs one frame without the class first. */
   show(e: HTMLElement, cls = 'on'): void { void this.wait(0).then(() => { e.classList.add(cls); }); }
 }

@@ -1,5 +1,6 @@
 /* What is on screen while she plays. Everything here only ever moves with transform and opacity. */
-.ly{position:absolute;inset:0;pointer-events:none}
+/* three layers, one above the other, whatever z-index their children use */
+.ly{position:absolute;inset:0;pointer-events:none;isolation:isolate}
 .world,.play{overflow:hidden}
 .pin{position:absolute;left:0;top:0;width:max-content;max-width:min(34rem,86vw);will-change:transform}
 

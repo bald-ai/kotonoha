@@ -163,7 +163,7 @@ export class Hand {
       let text = '', leaf: string | null = null, over = false, typed = '';
       const MARK = { rain: 'dakuten', bubble: 'handakuten' } as const, own = new Set(a.signs.map((s) => s.glyph));
       const marked = (c: string, m: 'rain' | 'bubble'): string => { const k = kanaOf(c); if (!k) return ''; if (k.mark === MARK[m]) return k.base; return KANA.find((x) => x.base === k.base && x.script === k.script && x.mark === MARK[m])?.char ?? ''; };
-      const end = (x: SpellAnswer | null) => { if (over) return; over = true; offKeys(); this.answered(q); root.classList.remove('on'); leave(root, 'out', 420); done(x); };
+      const end = (x: SpellAnswer | null) => { if (over) return; over = true; offKeys(); this.answered(q); root.classList.remove('on'); leave(root, 'out', 420); d.reserve('spell', 0); done(x); };
       const q: Question = { close: () => end(null) }, last = () => [...text].pop() ?? '';
       const set = (t: string, l: string | null, from?: { x: number; y: number }) => {
         text = t; leaf = l; const open = Math.max(beats(text).length, Math.min(a.max, a.rings?.(leaf) ?? a.max));
@@ -189,7 +189,7 @@ export class Hand {
       const undo = button('spell-undo', str('spell.undo'), () => { typed = ''; d.sfx('unhang'); if (text) set([...text].slice(0, -1).join(''), leaf); else set(text, null); }, svg('0 0 32 32', '<path d="M12 9l-6 6 6 6M7 15h12a7 7 0 0 1 0 13h-3"/>')); undo.dataset.k = 'back';
       const go = button('btn', str('spell.go'), () => { d.sfx('pool'); end({ text, leaf }); }, str('spell.go')); go.dataset.k = 'spell:go';
       rows.append(el('span', 'spell-tools', undo, ...marks.map((m) => m[1]), go)); board.append(rows);
-      if (!a.bare) { pool.append(written); root.append(pool); } root.append(board); d.play.append(root); this.ask(q); d.show(root); d.sfx('open');
+      if (!a.bare) { pool.append(written); root.append(pool); } root.append(board); d.play.append(root); this.ask(q); d.show(root); d.sfx('open'); d.reserve('spell', a.bare ? 12.4 : 17.6);
       // Typing romaji picks the sounds: k-a, s-h-i. か with rain on it is typed g-a.
       const spelled = new Map<string, string>(); const learn = (r: string, c: string) => { if (r && !spelled.has(r)) spelled.set(r, c); };
       for (const s of a.signs) { const k = kanaOf(s.glyph); if (!k || k.mark === 'small') continue; learn(k.romaji, s.glyph); for (const m of a.marks) { const x = marked(s.glyph, m); if (x && kanaOf(x)?.mark === MARK[m]) learn(kanaOf(x)!.romaji, x); } }
@@ -260,7 +260,7 @@ class Fan {
     this.root.setAttribute('role', 'group'); this.root.append(this.hold);
     this.fill(leaves);
     this.root.addEventListener('wheel', (e) => { this.turn(Math.sign(e.deltaY || e.deltaX)); }, { passive: true });
-    desk.play.append(this.root); desk.show(this.root); desk.sfx('open');
+    desk.play.append(this.root); desk.show(this.root); desk.sfx('open'); desk.reserve('fan', innerHeight <= 480 ? 9 : 12.4);
   }
   /** Show these leaves. Those that stay keep their element, so they glide to their new places. */
   fill(leaves: readonly LeafView[]): void {
@@ -334,7 +334,7 @@ class Fan {
       c.b.style.visibility = 'hidden';
     }
     if (this.root.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
-    this.root.classList.remove('on'); leave(this.root, 'out', 420); this.desk.sfx('close', { gain: 0.6 });
+    this.root.classList.remove('on'); leave(this.root, 'out', 420); this.desk.sfx('close', { gain: 0.6 }); this.desk.reserve('fan', 0);
   }
 }
 /** A leaf on its way: from one place on the page to another, turning over once in the wind. */

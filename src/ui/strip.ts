@@ -20,11 +20,11 @@ export class StripView {
   get open(): boolean { return this.root !== null; }
 
   set(s: Strip | null): void {
-    if (!s) { if (this.root) { this.root.classList.remove('on'); leave(this.root, 'out', 520); this.offKeys?.(); } this.root = this.now = this.offKeys = null; this.seen = ''; this.desk.play.classList.remove('stripped'); return; }
+    if (!s) { if (this.root) { this.root.classList.remove('on'); leave(this.root, 'out', 520); this.offKeys?.(); } this.root = this.now = this.offKeys = null; this.seen = ''; this.desk.play.classList.remove('stripped'); this.desk.reserve('strip', 0); return; }
     const first = !this.root || this.now?.id !== s.id;
     if (first && this.root) this.root.remove();
     this.now = s;
-    if (first) { this.root = el('div', 'strip', el('div', 'strip-stone'), el('div', 'strip-tray')); this.root.dataset.id = s.id; this.desk.play.append(this.root); this.desk.play.classList.add('stripped'); this.desk.show(this.root); this.offKeys?.(); this.offKeys = onKeys((e) => (!typing(e) && e.code.startsWith('Arrow') && !!this.root ? (this.root.contains(document.activeElement) ? step(e, [...this.root.querySelectorAll('button')]) : false) : false)); }
+    if (first) { this.root = el('div', 'strip', el('div', 'strip-stone'), el('div', 'strip-tray')); this.root.dataset.id = s.id; this.desk.play.append(this.root); this.desk.play.classList.add('stripped'); this.desk.reserve('strip', 14.6); this.desk.show(this.root); this.offKeys?.(); this.offKeys = onKeys((e) => (!typing(e) && e.code.startsWith('Arrow') && !!this.root ? (this.root.contains(document.activeElement) ? step(e, [...this.root.querySelectorAll('button')]) : false) : false)); }
     const turn = () => { s.parts.forEach((p, n) => { if (p.kind === 'plate') this.root?.querySelector<HTMLElement>(`[data-k="slot:${n}"]`)?.style.setProperty('--turn', String(p.turn ?? 0)); }); };
     // A plate that only turns keeps its element, so that it can be seen turning.
     const look = JSON.stringify([s.parts.map((p) => ({ ...p, turn: 0 })), s.tray]); if (look === this.seen) { turn(); return; } this.seen = look;

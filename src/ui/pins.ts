@@ -19,39 +19,52 @@ const TYPED = typeof CSSTranslate !== 'undefined' && typeof HTMLElement !== 'und
 
 export class Pin {
   w = 0; h = 0;
-  private lx = -1e9; private ly = -1e9;
+  /** Where it lies now. */ x = -1e9; y = -1e9;
   private readonly tx?: CSSUnitValue; private readonly ty?: CSSUnitValue; private readonly t?: CSSTransformValue;
   hidden = false;
   constructor(readonly el: HTMLElement, public at: Anchor, readonly o: PinOptions) {
     if (TYPED) { this.tx = CSS.px(0); this.ty = CSS.px(0); this.t = new CSSTransformValue([new CSSTranslate(this.tx, this.ty)]); }
   }
-  place(s: Stage, rem: number): void {
+  place(s: Stage, rem: number, all: Pins, i: number): void {
     const a = this.at, moving = 'pos' in a, p = moving ? (a.pos as Pos) : null;
     const seen = p ? s.cam.project(p.x, p.y + ((a as { lift?: number }).lift ?? 0), p.z, out) : s.cam.project((a as readonly number[])[0], (a as readonly number[])[1], (a as readonly number[])[2], out);
     if (seen === this.hidden) { this.hidden = !seen; this.el.style.visibility = seen ? '' : 'hidden'; }
     if (!seen) return;
     const o = this.o, k = o.keep === false ? -1e6 : (o.keep ?? 1.2) * rem;
     let x = out.x + (o.dx ?? 0) * rem - this.w * (o.ax ?? 0.5), y = out.y + (o.dy ?? 0) * rem - this.h * (o.ay ?? 1);
-    if (o.keep !== false) { x = Math.max(k, Math.min(s.width - this.w - k, x)); y = Math.max(k, Math.min(s.height - this.h - k, y)); }
-    if (Math.abs(x - this.lx) < 0.25 && Math.abs(y - this.ly) < 0.25) return;
-    this.lx = x; this.ly = y;
+    if (o.keep !== false) {
+      const w = this.w, h = this.h, foot = s.height - Math.max(k, all.foot * rem) - h;
+      x = Math.max(k, Math.min(s.width - w - k, x)); y = Math.max(k, Math.min(foot, y));
+      if (all.marks) { // notebook and bag at the lower left, the rest mark at the upper right
+        if (x < 11.6 * rem && y + h > s.height - 6.4 * rem) y = s.height - 6.4 * rem - h;
+        if (x + w > s.width - 5.4 * rem && y < 5.2 * rem) y = 5.2 * rem;
+      }
+      for (let j = 0; j < i; j++) { // what was there first stays; the newer one goes above it, or below when there is no room
+        const p = all.list[j]; if (p.hidden || !p.w || p.o.keep === false || x >= p.x + p.w || x + w <= p.x || y >= p.y + p.h || y + h <= p.y) continue;
+        const up = p.y - h - 0.35 * rem; y = up >= k ? up : p.y + p.h + 0.35 * rem;
+      }
+    }
+    if (Math.abs(x - this.x) < 0.25 && Math.abs(y - this.y) < 0.25) return;
+    this.x = x; this.y = y;
     if (this.t) { this.tx!.value = x; this.ty!.value = y; this.el.attributeStyleMap.set('transform', this.t); } else this.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   }
 }
 
 export class Pins {
-  private readonly list: Pin[] = [];
+  readonly list: Pin[] = [];
+  /** How much of the lower edge is taken (narrator, fan, sentence strip), in rem: pins stay above it. */ foot = 0;
+  /** The three marks are on the picture. */ marks = false;
   private readonly sizes: ResizeObserver | null;
   private rem = 16;
   constructor(private readonly stage: Stage, private readonly layer: HTMLElement) {
-    this.sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((all) => { for (const e of all) { const p = this.list.find((q) => q.el === e.target); if (p) { const b = e.borderBoxSize?.[0]; p.w = b ? b.inlineSize : e.contentRect.width; p.h = b ? b.blockSize : e.contentRect.height; p.place(this.stage, this.rem); } } });
-    stage.late.push(() => { for (let i = 0; i < this.list.length; i++) this.list[i].place(this.stage, this.rem); });
+    this.sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((all) => { for (const e of all) { const p = this.list.find((q) => q.el === e.target); if (p) { const b = e.borderBoxSize?.[0]; p.w = b ? b.inlineSize : e.contentRect.width; p.h = b ? b.blockSize : e.contentRect.height; p.place(this.stage, this.rem, this, this.list.indexOf(p)); } } });
+    stage.late.push(() => { for (let i = 0; i < this.list.length; i++) this.list[i].place(this.stage, this.rem, this, i); });
     this.measure(); window.addEventListener('resize', () => this.measure());
   }
   private measure(): void { this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
   add(el: HTMLElement, at: Anchor, o: PinOptions = {}): Pin {
     const p = new Pin(el, at, o); el.classList.add('pin');
-    this.list.push(p); this.layer.append(el); this.sizes?.observe(el); p.place(this.stage, this.rem);
+    this.list.push(p); this.layer.append(el); this.sizes?.observe(el); p.place(this.stage, this.rem, this, this.list.length - 1);
     return p;
   }
   /** The element stays where it is (it may still be fading) but no longer follows. */
