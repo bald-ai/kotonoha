@@ -114,3 +114,10 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - Landed e3684b1: she is told once that she may ask the fox; no speed postcard in her copy; letter line 1 in the present.
 - KNOWN FAULT in the file the user has: in I-3 a leaf taken out of the bag first and then clicked or dragged onto the stones of a planting ring does not go in (ring first, then leaf works). Fixed 41e4c32.
 - PLAN: whole-game candidate 23:30 (`tools/release.mjs gift`), long runs + testers for Act IV and the gift path over night, second candidate 06:00, GIFT-READY request 07:30, delivery in the morning of the 24th. Tell the user then: open the file, type the word giver (or #giver behind the address of the web page), follow the page.
+
+## 22:28
+- docs/GATE-GIFT.md = the keeper's list for the gift (evidence per item, his hours: 23:45 for 2 h 45 min, then 75 min from the morning request at 07:30). Rows 1, 2, 3, 7 cured by me; 4, 5, 6 with finish1 (by 23:20); 8 partly done: oldsave.mjs ok (climbs of PARTIAL 1 go on), giftcheck ok in Chrome (18:25) and WebKit (22:25); 9: IV-1 done, IV-2 nearly.
+- User told at 21:08 about the ring fault in I-3 and the quiet music of part 1. No answer from him yet.
+- My tools of tonight: giftcheck.mjs, other.mjs (Firefox, WebKit), gpureset.mjs, oldsave.mjs, names.mjs (needs work: 'fox' does not walk out of III-2), slot.sh waits for memory, /home/claude/hold2.sh takes one browser slot away while two playtesters play. Old saves: test/saves-partial-1. Night folder: /home/claude/night.
+- Safety wake-ups now until 25 Dec 10:05.
+- 23:30: candidate one: `cd /home/claude/wt/release && git checkout --detach main && node tools/release.mjs gift`. Then: keeper (message him the file), perf (table from Chrome), testers for four acts from true saves (dry.mjs --all --saves /home/claude/night/saves; copy a2s1.json to /home/claude/playtests/<name>/.save.json, start with --go-on), climbs: Chrome mouse x3 with pictures, touch, Firefox, WebKit, gift copies (a) blank (b) Kateřina (c) hard name; gpureset; wild 19 places; names.
