@@ -144,6 +144,30 @@ export class Snowman {
   }
 }
 
+// ───────────────────────────────────────────────────────────── one foot in winter
+
+const TIPS: readonly (readonly [string, V3, number])[] = [['c18', [1, 0, 0.27], 0.62], ['c20', [1.03, 0, 0.45], 0.85], ['c23', [0.98, 0, 0.70], 0.7]];
+/** She stands on a border: one end of her scarf freezes, and the other one does not care. */
+export class Border {
+  private readonly ice: Mesh[];
+  private k = 0;
+  private held = 0;
+  constructor(readonly ctx: SceneCtx, readonly play: Play) {
+    const g = new Geo(7); g.lathe([[0, 0.05], [0.040, 0.01], [0.032, -0.12], [0.016, -0.22], [0, -0.32]], { sides: 7, kind: 'glass', color: '#d5ebfa', word: 63, line: 'normal' }); const m = ctx.prop(g, { shadow: false }); this.ice = [m, ...[1, 2].map(() => { const q = m.clone(); m.parent!.add(q); return q; })]; for (const q of this.ice) q.visible = false;
+    ctx.onUpdate((dt) => this.update(dt));
+  }
+  private update(dt: number): void {
+    const p = this.ctx.player as Courier, sea = this.play.p.sea, x = p.pos.x, y = p.pos.y, z = p.pos.z; let on = false;
+    if (!p.walking) { const a = sea.here(x - 0.8, y, z), b = sea.here(x + 0.8, y, z); on = a !== b && (a === 3 || b === 3) && a < 4 && b < 4; }
+    this.held = on ? this.held + dt : 0; const was = this.k, want = on && (was > 0 || this.held > 1.2);
+    if (!want && !was) return;
+    this.k = want ? Math.min(1, was + dt * 1.6) : Math.max(0, was - dt * 5);
+    if (want && !was) { audio.sfx('freeze', { gain: 0.3, pitch: 7 }); this.play.g.fox.look(p); if (!this.play.g.is('border')) { this.play.g.mark('border'); audio.cue('secret'); void p.play('shiver'); } }
+    if (!want && was === 1) audio.sfx('plip');
+    for (let i = 0; i < 3; i++) { const m = this.ice[i], t = TIPS[i]; p.scarf.point(t[0], t[1], m.position); m.visible = this.k > 0; m.scale.setScalar(Math.max(0.01, this.k * t[2])); m.rotation.z = 0.10 * Math.sin(this.ctx.time * 2.1 + i); }
+  }
+}
+
 // ───────────────────────────────────────────────────────────── the last quiet minute
 
 /** She is up. The screen folds open, she sits down, and somebody comes close. Not that close. She can go whenever she likes. */

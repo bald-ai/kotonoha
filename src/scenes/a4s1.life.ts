@@ -94,7 +94,7 @@ export class BearLife {
     await b.turnTo(0.35); b.lookAt(null); b.settle('munch'); const at = (k: number): V3 => [b.pos.x + Math.sin(b.yaw) * (0.95 - 0.1 * (1 - k)), b.pos.y + 0.20 + 0.60 * k, b.pos.z + Math.cos(b.yaw) * (0.95 - 0.1 * (1 - k))];
     const from = play.fruitPos.pos.clone(); await c.tween(0.4, (k) => { const t = at(1); play.bite(1, [lerp(from.x, t[0], k), lerp(from.y, t[1], k), lerp(from.z, t[2], k)]); }, ease.inOut);
     for (const [k0, k1] of [[1, 0.78], [0.78, 0.52], [0.52, 0.26], [0.26, 0]] as const) { await c.wait(0.9); audio.sfx('pof', { pitch: -5 }); this.girth += 0.07; await c.tween(0.16, (k) => play.bite(lerp(k0, k1, k), at(lerp(k0, k1, k))), ease.out); await c.wait(0.42); if (c.gone) return; }
-    this.hatOn = true; audio.sfx('pon'); this.busy = false; this.pose(true); await c.wait(0.3); void b.play('laugh');
+    this.hatOn = true; audio.sfx('pon'); this.busy = false; this.pose(true); await c.wait(0.3); void b.play('laugh'); await c.wait(0.7); if (c.gone) return; play.g.keep('bear', 'It used to be breakfast.'); await c.wait(0.6);
   }
   /** Too hot, or too full: it stays where it is. */
   refuse(): void { if (this.busy || this.play.s.fruit !== 'atBear') return; if (this.season === 1) void this.bear.play('toe'); else if (this.season === 2) void this.bear.play('wriggle'); }
@@ -200,7 +200,7 @@ export class FoxLife {
   async opening(): Promise<void> {
     const f = this.play.g.fox, c = this.ctx, w = this.play.p.faces.plate.at, b = f.body, top = 0.98; this.busy = true;
     await f.sit([w[0] + 0.3, w[2] + 0.75], { pose: 'stand', look: null, speed: 2.2 }); if (c.gone || this.play.s.got) { this.busy = false; return; }
-    await b.turnTo([w[0], w[2]]); const a = b.pos.clone(), to: V3 = [w[0] + 0.42, 0, w[2] - 0.20]; audio.sfx('foxhop');
+    await b.turnTo([w[0], w[2]]); const a = b.pos.clone(), to: V3 = [w[0] + 0.42, 0, w[2] - 0.20]; this.play.show('plate', 7.5, 1.9); audio.sfx('foxhop');
     await c.tween(0.42, (k) => { b.pos.x = lerp(a.x, to[0], k); b.pos.z = lerp(a.z, to[2], k); b.air = top * k + Math.sin(k * Math.PI) * 0.35; }, ease.linear); this.up = top; b.air = top;
     for (let i = 0; i < 3; i++) await b.turnTo(b.yaw + 2.1); void b.turnTo(0.2); f.settle('sit'); f.look(c.player);
     audio.sfx('creak', { gain: 0.5 }); await this.play.sag(); void this.play.g.tell('acc.4'); this.busy = false;

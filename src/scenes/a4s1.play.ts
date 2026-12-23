@@ -244,7 +244,7 @@ export class Play {
     // the pond
     const now = ice(s), old = ice(was); this.iceNav.on = now;
     if (live && now !== old) {
-      if (now) { audio.sfx('freeze'); c.after(0.7, () => audio.sfx('crack', { gain: 0.8 })); if (!was.mark) this.g.saw('氷', 'tag'); void this.p.land.ice.write('水が 氷に なる。', { seconds: 2.8, hold: 14 }); this.wrote('水が 氷に なる。', 'ice'); if (was.mark) return this.rest(was, live, from); c.after(1.6, () => g.confirm('氷', 'pond', { at: [AT.tag[0], 1.7, AT.tag[2]] })); }
+      if (now) { audio.sfx('freeze'); c.after(0.7, () => audio.sfx('crack', { gain: 0.8 })); if (!was.mark) this.g.saw('氷', 'tag'); void this.p.land.ice.write('水が 氷に なる。', { seconds: 2.8, hold: 14 }); this.wrote('水が 氷に なる。', 'ice'); if (was.mark) return this.rest(was, live, from); c.after(1.6, () => g.confirm('氷', 'pond', { at: [-5.7, 0.7, 2.6] })); }
       else { audio.sfx('melt'); void this.p.land.ice.write('氷が 水に なる。', { seconds: 2.6, hold: 5 }); this.wrote('氷が 水に なる。', 'thaw'); }
     }
     if (!live && !now) this.p.land.ice.clear();
@@ -406,7 +406,7 @@ export class Play {
     if (this.bedBusy || this.s.planted || this.carrying) { if (this.s.planted) await this.empty(); return; }
     if (!this.reach('A')) return;
     const c = this.ctx, p = c.player as Courier, b = this.p.faces.lid.at; this.bedBusy = true;
-    await p.walkTo([b[0] - 0.2, AT.box[2] + 1.05], { face: [b[0], b[2]] });
+    await p.walkTo([b[0] - 1.36, AT.box[2] + 0.42], { face: [b[0], b[2]] }); // beside it: the sentence on the box stays in sight
     audio.sfx('open'); await c.tween(0.45, (k) => { this.lidTo(k); this.lidText(); }, ease.back);
     const s = this.seed; s.visible = true; s.position.set(b[0], b[1] - 0.1, b[2]); s.rotation.set(0, 0, 0); s.scale.setScalar(1);
     this.g.confirm('中', 'box', { at: [b[0], b[1] + 0.9, b[2]] }); this.g.confirm('ある', 'box', { quiet: true });
@@ -571,6 +571,7 @@ export class Play {
     this.show('all', 9.5, 4); await c.wait(1.2); audio.cue('solved');
     this.p.sea.run([AT.screen[0], TOP + 2, AT.screen[2] - 3], { sky: GOLD }); audio.sfx('flood'); this.weather(3);
     void this.ears.year?.(); g.confirm(['今'], 'writer', { quiet: true });
+    c.after(5.4, () => { if (solved(this.s) && !this.ended) g.keep('year', 'What time of year is it? Yes.'); });
   }
   /** On, through the open screen. */
   async leave(): Promise<void> {

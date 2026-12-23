@@ -20,7 +20,7 @@ import { rng } from '../kit/geo';
 import { birds, Nature } from '../kit/nature';
 import { AT, LEDGE, QUARTERS, land } from './a4s1.data';
 import { buildLand } from './a4s1.land';
-import { evening, otherLeaves, Snowman, Sparrows, Wade } from './a4s1.extras';
+import { Border, evening, otherLeaves, Snowman, Sparrows, Wade } from './a4s1.extras';
 import { BearLife, FoxLife, GardenerLife, help } from './a4s1.life';
 import { start, YEAR, type Sign } from './a4s1.model';
 import { floating, meadow, piles, pines, plum, scenery, seasonTree, type Kit } from './a4s1.plants';
@@ -81,11 +81,11 @@ export default defineScene({
     play.ears = {
       plate: (on, live) => { if (on && live) void fox.down(); void stone.wake(on, live); },
       changed: (_was, live) => { if (live) bear.refuse(); },
-      fruit: (at) => { if (at === 'eaten') { play.show('bear', 17, 2); void bear.breakfast().then(() => { play.hold = 0; }); } if (at === 'snip') void stone.snip(); },
+      fruit: (at) => { if (at === 'eaten') { play.show('bear', 23, 2); void bear.breakfast().then(() => { play.hold = 0; }); } if (at === 'snip') void stone.snip(); },
       sown: (ok) => { if (ok) void stone.kneel(); else stone.no(); },
       year: () => stone.year(), top: () => evening(ctx, play),
     };
-    otherLeaves(ctx, play, stone); new Wade(ctx, play); new Sparrows(ctx, play); const man = new Snowman(ctx, play);
+    otherLeaves(ctx, play, stone); new Wade(ctx, play); new Border(ctx, play); new Sparrows(ctx, play); const man = new Snowman(ctx, play);
     help(play);
     cast = { play, bear, stone, fox, man };
     ctx.own({ dispose() { cast = null; } });
@@ -105,7 +105,7 @@ export default defineScene({
     void (async () => {
       await ctx.opened; if (ctx.gone || want) return;
       const g = k.play.g; g.goal('Four white panels, four bare trees.');
-      if (!k.play.s.got && !k.play.s.awake) { await ctx.wait(0.6); void g.tell('s41.arrive'); void k.fox.opening(); }
+      if (!k.play.s.got && !k.play.s.awake) { await ctx.wait(0.6); void g.tell('s41.arrive', { high: true }); void k.fox.opening(); }
     })();
     void store;
   },
