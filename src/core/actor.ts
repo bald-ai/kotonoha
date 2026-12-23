@@ -116,6 +116,7 @@ export class Actor {
     this.stop();
     const goal = spotOf(to, this.pos.y, v), p = this.path;
     this.free = !!o.free || !this.nav || this.nav.empty;
+    if (!this.free && Array.isArray(to) && to.length === 2) { const h = this.nav!.level(goal.x, goal.z, goal.y); if (!Number.isNaN(h)) goal.y = h; } // [x, z] means the floor that is there, also when it is one storey up
     if (this.free) { p.n = 0; p.add(this.pos.x, this.pos.y, this.pos.z); p.add(goal.x, goal.y, goal.z); } else if (!this.nav!.find(this.pos, goal, p)) return Promise.resolve(false);
     this.at = 1; this.walkSpeed = o.speed ?? this.speed; this.stopNear = o.near ?? 0; this.stuck = 0; this.retried = false; this.turnGoal = null;
     this.faceAfter = o.face === undefined ? null : typeof o.face === 'number' ? o.face : this.yawTo(o.face);
