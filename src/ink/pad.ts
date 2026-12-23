@@ -28,7 +28,7 @@ export interface WriteOptions {
   to?: Spot | (() => Spot);
   /** false: the leaf stays where it is when the promise resolves; call close() yourself. */
   leave?: boolean;
-  /** How dark the world behind gets, 0..1. Default 0.5. */
+  /** How dark the world behind gets, 0..1. Default 0.44. */
   scrim?: number;
 }
 export interface WriteResult { char: string; skipped: boolean; helped: boolean; misses: number; seconds: number }
@@ -68,7 +68,7 @@ const outBack = (t: number) => { const c = 1.25, u = t - 1; return 1 + (c + 1) *
 const SCRIM_FRAG = /* glsl */ `
 precision highp float;
 in vec2 vP; uniform vec4 uScrim; out vec4 o;
-void main() { float a = uScrim.w * (0.72 + 0.28 * smoothstep(0.2, 1.3, length(vP))); o = vec4(uScrim.rgb * a, a); }`;
+void main() { float a = uScrim.w * (0.70 + 0.62 * smoothstep(0.35, 1.45, length(vP))); o = vec4(uScrim.rgb * a, a); }`;
 
 export class WritePad {
   hooks: PadHooks;
@@ -224,11 +224,12 @@ export class WritePad {
     for (let k = 0; k < this.count; k++) if (this.settleT[k] >= 0) this.settling(k, dt);
     if (this.wild >= 0) this.fading(dt);
     this.moveFude(dt);
+    if (this.listening && this.dom.style.cursor !== 'none') this.dom.style.cursor = 'none'; // a world that stays alive behind may set it
     if (this.gold.update(dt)) this.dirty = true;
 
     const g = u.uGuide.value, wantGuide = this.phase === Phase.Write || (this.phase === Phase.Arrive && this.t > ARRIVE * 0.72) ? 1 : 0;
     if (g.w !== wantGuide) { g.w = wantGuide > g.w ? Math.min(1, g.w + dt * 4) : Math.max(0, g.w - dt * 5); this.dirty = true; }
-    const dim = (this.options.scrim ?? 0.5) * (this.phase === Phase.Leave ? 1 - smooth(0.1, 0.75, this.t / this.leaveTime()) : this.phase === Phase.Arrive ? smooth(0, 0.8, this.t / ARRIVE) : 1);
+    const dim = (this.options.scrim ?? 0.44) * (this.phase === Phase.Leave ? 1 - smooth(0.1, 0.75, this.t / this.leaveTime()) : this.phase === Phase.Arrive ? smooth(0, 0.8, this.t / ARRIVE) : 1);
     if (this.scrimU.value.w !== dim) { this.scrimU.value.w = dim; this.dirty = true; }
     if (u.uInkMap.value.w !== this.clock) {
       u.uInkMap.value.w = this.clock;
@@ -260,12 +261,12 @@ export class WritePad {
   private spot(s: Spot | (() => Spot) | undefined, fallback: Spot): Spot { return typeof s === 'function' ? s() : s ?? fallback; }
 
   /** x, y in squares from the centre of the pad (y up), rotations in radians. */
-  private pose(x: number, y: number, size: number, rx: number, ry: number, rz: number, cup: number, ripple: number, high: number, alpha: number): void {
+  private pose(x: number, y: number, size: number, rx: number, ry: number, rz: number, cup: number, ripple: number, high: number, alpha: number, shade = 1): void {
     const s = this.sheet!, m = s.mesh, d = s.shadow, b = s.u.uBend.value;
     m.position.set(x, y, 0); m.rotation.set(rx, ry, rz); m.scale.setScalar(size);
     b.set(cup, -0.02 - cup * 0.25, ripple, this.total * 9);
     d.position.set(x + 0.022 + high * 0.10, y - 0.034 - high * 0.16, 0); d.rotation.set(rx, ry, rz); d.scale.setScalar(size * (1 + high * 0.05));
-    s.shadowMood.value.x = alpha * (0.62 - 0.32 * clamp(high)); s.u.uMood.value.x = alpha;
+    s.shadowMood.value.x = alpha * shade * (0.62 - 0.32 * clamp(high)); s.u.uMood.value.x = alpha;
     this.dirty = true;
   }
 
@@ -298,7 +299,7 @@ export class WritePad {
       const mx = x1 * 0.42 - 0.14 * Math.sign(x1 || 1), my = Math.max(0, y1) + 0.46, wild = Math.sin(v * Math.PI);
       const x = 2 * i * e * mx + e * e * x1, y = 2 * i * e * my + e * e * y1 + 0.02 * ready * (1 - v);
       const k = Math.exp(Math.log(k1) * e ** 0.85) * (1 + 0.045 * Math.sin(ready * Math.PI * 0.5) * (1 - v) ** 3);
-      this.pose(x + Math.sin(v * 12) * 0.06 * wild, y, k, -0.55 * wild + 0.35 * Math.sin(v * 9) * wild, 1.0 * Math.sin(v * 11 + 0.4) * wild, 0.55 * Math.sin(v * 8) * wild, 0.06 + 0.12 * ready * (1 - v) + 0.45 * wild, 0.03 * wild, ready * (1 - v * 0.8) * 1.2, 1 - smooth(0.94, 1, u) * 0.999);
+      this.pose(x + Math.sin(v * 12) * 0.06 * wild, y, k, -0.55 * wild + 0.35 * Math.sin(v * 9) * wild, 1.0 * Math.sin(v * 11 + 0.4) * wild, 0.55 * Math.sin(v * 8) * wild, 0.06 + 0.12 * ready * (1 - v) + 0.45 * wild, 0.03 * wild, ready * (1 - v * 0.8) * 1.2, 1 - smooth(0.94, 1, u) * 0.999, 1 - 0.8 * smooth(0.12, 0.6, v));
     }
     if (u >= 1) { this.hooks.land?.(this.char); this.end(); }
   }

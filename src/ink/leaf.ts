@@ -188,7 +188,8 @@ void main() {
   vec2 rim = min(iuv, 1.0 - iuv); float kept = smoothstep(0.0, 0.05, min(rim.x, rim.y));   // a wild line may leave the ink buffer: it runs dry there
   float px = max(length(dFdx(vBox)), length(dFdy(vBox)));
   float since = uInkMap.w - g.g * uInkMap.z, age = since < -0.02 ? 99.0 : max(0.0, since), pooled = g.a, soaked = 1.0 - exp(-age * 2.6);
-  float sd = (g.b * 2.0 - 1.0) * INK_RANGE - 0.0022 + soaked * (0.0022 + 0.0032 * pooled) + ((body.g - 0.22) * 0.0095 * (0.35 + pooled) + (body.r - 0.5) * 0.0042) * (0.3 + 0.7 * soaked) - (1.0 - kept) * 0.06;
+  float patchy = smoothstep(-0.35, 0.55, sin(vBox.x * 21.0 + 2.0 * sin(vBox.y * 13.0)) * sin(vBox.y * 17.0 + 2.0 * sin(vBox.x * 11.0)));   // frayed here, clean there
+  float sd = (g.b * 2.0 - 1.0) * INK_RANGE - 0.0022 + soaked * (0.0022 + 0.0032 * pooled) + ((body.g - 0.22) * 0.0105 * (0.35 + pooled) + (body.r - 0.5) * 0.0042) * (0.3 + 0.7 * soaked) * mix(0.18, 1.15, patchy) - (1.0 - kept) * 0.06;
   float soft = max(px * 0.62, 0.0008), cover = back ? 0.0 : smoothstep(-soft, soft, sd);           // never mirrored: the underside stays blank
   float load = g.r * (1.0 + 0.12 * pooled) + 0.10 * smoothstep(0.011, 0.0, sd) * smoothstep(0.35, 0.7, g.r) * soaked;
   float feather = smoothstep(-0.013, 0.0, sd) * (1.0 - cover) * (0.25 + 0.75 * body.g) * (0.35 + pooled) * 0.42 * soaked * step(0.02, g.b) * (back ? 0.0 : 1.0);

@@ -14,11 +14,10 @@ try {
   await page.evaluate(() => { window.__p = __k.app.use(__k.app.ctx.items.get('write')); });
   await page.evaluate(() => __k.step(0.7)); await shot('g3');
   await page.keyboard.down(' ');
-  await page.evaluate(() => __k.step(2.6)); await shot('g4');
-  await page.evaluate(() => __k.step(2.3)); await page.keyboard.up(' ');
-  await page.evaluate(() => __k.step(0.55)); await shot('g5');
-  await page.evaluate(() => __k.step(0.75)); await shot('g6');
-  await page.evaluate(() => __k.step(1.6)); await shot('g7');
+  await page.evaluate(() => __k.step(1.7)); await shot('g4');
+  await page.evaluate(() => __k.step(1.5)); await page.keyboard.up(' '); await shot('g5');
+  await page.evaluate(() => __k.step(1.35)); await shot('g6');
+  await page.evaluate(() => __k.step(2.6)); await shot('g7');
   await page.evaluate(() => { window.__p = __k.app.use(__k.app.ctx.items.get('fuse')); });
   await page.evaluate(() => __k.step(0.46)); await shot('g8');
   await page.evaluate(() => __k.step(1.5)); await shot('g9');
