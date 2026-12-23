@@ -323,8 +323,9 @@ class NameLeaf {
     const n = (this.n = chars.length), s = (this.size = Math.min(size, 5.2 / n)), g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const h = n * s * 0.5 + s * 0.62, y = top[1] - 0.35 - 0.35 * h;
     this.at.set(top[0], y, top[2] + 0.5, 0); this.mesh = stage(ctx, new Mesh(g, lightMaterial(NAME_VERT, NAME_FRAG, { ...hideUniforms(ctx), uTime: U.uTime, uPaperT: U.uPaperT, uAtN: { value: this.at }, uN2: { value: n2 }, uSizeN: { value: new Vector4(s * 0.80, h, s, 0) } })));
     this.signs = ink.signs(ctx, 14, { big: false }); chars.forEach((c, i) => { const bar = verticalForm(c) === 'bar'; this.signs.add(c, { position: [top[0], y + ((n - 1) / 2 - i) * s * 1.0, top[2] + 0.56], size: s * 0.98, color: [0.30, 0.13, 0.07], opacity: 0, ...(bar ? { rotation: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] as [number, number, number, number] } : {}) }); });
+    void ctx.opened.then(() => { this.mesh.parent?.add(this.signs.mesh); });      // the signs lie on the leaf, not under it
   }
-  show(k: number): void { const p = this.mesh.parent; if (p && p.children.indexOf(this.signs.mesh) < p.children.indexOf(this.mesh)) p.add(this.signs.mesh); if (Math.abs(k - this.shown) < 0.002) return; this.shown = k; this.at.w = k; this.mesh.visible = k > 0.003; for (let i = 0; i < this.n; i++) this.signs.setOpacity(i, Math.min(1, k * 1.2)); }
+  show(k: number): void { if (Math.abs(k - this.shown) < 0.002) return; this.shown = k; this.at.w = k; this.mesh.visible = k > 0.003; for (let i = 0; i < this.n; i++) this.signs.setOpacity(i, Math.min(1, k * 1.2)); }
 }
 
 export interface Risen { text: string; from: V3 }
