@@ -316,7 +316,7 @@ export class Heard {
       const order = s.def.words.map((w) => this.words.get(w)!).sort((a, b) => a.board!.pos.x - b.board!.pos.x);
       for (const w of order) { audio.cue('word'); w.lights.forEach((l) => { l.hueTo = 1; l.litTo = 1; l.vy += 0.9; }); if (this.water) this.water.ring(w.board!.pos.x, w.board!.pos.z + 0.3, 0.7); await c.wait(s.def.judge === 'now' ? 0.35 : 0.42); }
       const signs = [...new Set(order.flatMap((w) => w.signs))];
-      this.g.confirm(signs, `boards-${s.def.id}`, { quiet: true });
+      confirm(this.g, signs, `boards-${s.def.id}`);
       this.refresh();
       if (s.def.judge !== 'now') { audio.sfx('right'); audio.cue('solved'); }
       this.g.progress();
@@ -435,7 +435,7 @@ export class Heard {
       A[q] = l.tile; A[q + 1] = l.lit; A[q + 2] = l.hue; A[q + 3] = l.size; P[q] = px; P[q + 1] = py; P[q + 2] = pz; P[q + 3] = l.size;
       const nx = l.next; C[q] = l.cord; if (nx && l.link && near) { C[q + 1] = nx.x - l.x; C[q + 2] = (nx.y + nx.size * 0.54) - (l.y + l.size * 0.54); C[q + 3] = nx.z - l.z; } else C[q + 1] = C[q + 2] = C[q + 3] = 0;
       if (this.water) this.water.shine(i, px, near ? py : 0, pz, near && py > 0 ? l.lit * (l.hue > 0 ? l.hue : l.hue * 0.8) : 0, l.size * 0.42);
-      if (l.knock && near && Math.sin(t * 1.35) > 0.2 && (l.i & 1) === 0) { const k = Math.floor((t * 8.6) / Math.PI); if (k !== this.knocked) { this.knocked = k; audio.sfx('tok', { gain: 0.35, pan: this.pan(px, py, pz) }); } }
+      if (l.knock && near && Math.sin(t * 1.35) > 0.2 && (l.i & 1) === 0) { const k = Math.floor((t * 8.6) / Math.PI); if (k !== this.knocked) { this.knocked = k; audio.sfx('knock', { pitch: 5, gain: 0.35, pan: this.pan(px, py, pz) }); } }
     }
     this.mesh.instanceMatrix.needsUpdate = this.lit.needsUpdate = this.cord.needsUpdate = this.at.needsUpdate = true;
   }
@@ -445,4 +445,6 @@ export class Heard {
   /** For the mirror. */
   get body(): InstancedMesh { return this.mesh; }
 }
+/** The world has agreed: these signs have their sounds now. */
+export function confirm(g: Stage, texts: readonly string[], where: string): void { const c = (g as unknown as { confirm?(t: readonly string[], w: string, o: { quiet: boolean }): void }).confirm; if (c) c.call(g, texts, where, { quiet: true }); else game.lex.confirm(texts, `${g.place}:${where}`); }
 void bus; void Geo;
