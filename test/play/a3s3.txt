@@ -31,6 +31,6 @@ put 目 brow
 until see
 use badge
 until name
-use shoulder
+use shoulder &
 wait 20
 expect left

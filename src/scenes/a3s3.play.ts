@@ -256,7 +256,7 @@ export class Play {
 
   restore(): void {
     const { ctx, F, k, so, taro, pr, chika } = this.p, r = ctx.reveal; for (const [id, c] of [['taro', C.taro], ['barrel', C.barrel], ['wheel', C.wheel], ['ice', C.ice]] as const) r.set(c, this.is(`heard.${id}`) ? 1 : 0); pr.heart.visible = pr.ball.visible = false; F.how(FG.heap, 1.9, -1, 0, 1); F.how(FG.robot, 0.9, 0.7, 8, 1.5); F.how(FG.arm, 0.7, 0.6, 7, 1.4);
-    if (!this.is('bark')) { k.settle('off'); this.stencil(0); return; }
+    if (!this.is('bark')) { k.settle('off'); this.stencil(0); if (this.is('heard.taro')) for (const i of [0, 1]) { const w = so.make('ワン', false, [taro.pos.x + 1.25 + i * 1.75, 0.24, taro.pos.z + 0.75], 0.44); w.state = 'snow'; w.roll = i ? 0.13 : -0.13; this.bits[i] = w; this.bitAt[i].set(w.pos.x, 0.3, w.pos.z); } for (const s of SOCK) { const w = String(ctx.flags.get(`${ctx.id}.sock.${s}`) ?? ''); if (w && w !== 'false') { so.set(s, w as Four); if (s !== '手') k.sound(s, w as Four); } } this.aim(); return; }
     F.gone(FG.robot, FG.arm); k.settle('sit'); this.stencil(1); taro.place([P.robot[0] - 2.4, 0, P.robot[2] + 4.7], 0.5); if (this.is('dug') && !this.is('handle')) pr.handleRest([P.robot[0] - 1.2, 0.12, P.robot[2] + 4.65]); if (!this.is('dug')) { this.mark('dug'); pr.handleRest([P.robot[0] - 1.2, 0.12, P.robot[2] + 4.65]); } if (this.is('peg')) pr.handleRest('peg'); else if (this.is('handle')) pr.handleRest(null);
     if (this.is('heap')) { F.gone(FG.heap); this.heapBlock.on = false; this.way.on = true; pr.ball.visible = false; pr.snowman(false); } if (this.is('beats')) return;
     if (this.is('hollow')) { k.heart = 1; this.sinkK = 1; this.silent(); void chika; void ctx.opened.then(() => { void ctx.cam.play('hush', 2); }); return; }
