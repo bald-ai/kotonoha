@@ -1,6 +1,7 @@
 /** 1-1: everything that moves by itself or turns up for a moment. Blank paper, beetle, heron, the eaten leaf, leaves in a ring, drops of water. */
 import { InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, Vector3, Vector4 } from 'three';
 import { Actor } from '../core/actor';
+import { ease } from '../core/ease';
 import { FX_HIDE } from '../core/look';
 import { fxMaterial, U, worldMaterial } from '../core/materials';
 import { Puppet, Rig } from '../core/puppet';
@@ -17,30 +18,32 @@ import { CROWN } from '../core/look-palette';
 export interface Blank { open(seconds?: number): Promise<void>; set(open: boolean): void }
 const FRAY = /* glsl */ `
   { vec4 q = texture(uNoise, vec2(W.x * .043 + W.z * .031, W.y * .061)); float st = texture(uPaperT, vec2((W.x + W.z) * .021, W.y * .19)).a;
-    float r = distance(W, vec3(-5., 7., -14.)) + (q.r - .5) * 9. + (st - .5) * 7.;
-    if (r < uOpen.x) discard;
+    vec3 vd = W - uEye, vr = normalize(vec3(-uFwd.z, 0., uFwd.x));                      // the brush goes over the sheet of paper, not over the valley
+    vec2 sp = vec2(dot(vd, vr) / uOpen.z, dot(vd, cross(vr, uFwd)) / uOpen.w) / max(dot(vd, uFwd), .1) * .5 + .5;
+    float dry = texture(uPaperT, vec2(sp.x * .10 + .2, sp.y * 1.15)).a, wide = texture(uNoise, vec2(sp.x * .22, sp.y * .55 + .3)).r;
+    if (sp.x + (dry - .5) * .55 + (wide - .5) * .42 < uOpen.x) discard;
     float e = W.z > 13.5 ? (W.x + 5.2) : (W.z + 15.5);                                  // how far inside the frayed left (or far) end
     float up = uOpen.y + 2.2 * smoothstep(2.6, 5.4, W.x) - W.y;
     if (min(e * 1.1, up * 1.3 + (q.b - .5) * 1.6) + (q.g - .5) * 2.4 + (st - .5) * 1.4 < .9) discard; }`;
 const PAPER = `tone = .02 * nz.r; line = 0.; C = vec3(1.); flood = -900.;`;
 /** `id`: outline id of the ground, so that no line is drawn where the sheet meets it. */
 export function blank(ctx: SceneCtx, id: number): Blank {
-  const open = { value: new Vector4(0, 11, 0, 0) }, g = new Geo(3);
+  const open = { value: new Vector4(-1, 11, 1, 1) }, g = new Geo(3);
   g.paint({ kind: 'paper', color: '#ffffff', word: 0, id });
   const X = -5.2, Z = 13.6;
   g.quad([X, -5, Z], [46, -5, Z], [46, 15, Z], [X, 15, Z]);
   g.quad([X, -5, -17], [X, -5, Z], [X, 15, Z], [X, 15, -17], { double: true });
   const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({ uniforms: { uOpen: open }, head: 'uniform vec4 uOpen;', surface: FRAY, frag: PAPER, double: true })) });
   return {
-    async open(seconds = 2.8) { await ctx.tween(seconds, (k) => { open.value.x = 72 * k * k * (0.55 + 0.45 * k); }, (t) => t); m.visible = false; },
-    set(on) { m.visible = !on; open.value.x = on ? 99 : 0; },
+    async open(seconds = 2.8) { await ctx.tween(seconds, (k) => { const c = ctx.cam.cam, t = Math.tan((c.fov * Math.PI) / 360); open.value.x = -0.5 + 2.1 * k; open.value.z = t * c.aspect; open.value.w = t; }, ease.soft); m.visible = false; },
+    set(on) { m.visible = !on; open.value.x = on ? 9 : -1; },
   };
 }
 /** From look C the world behind the dead wood goes quiet: a white sheet washes in behind the trunk. */
 export interface Hush { to(k: number, seconds?: number): Promise<void> }
 export function hush(ctx: SceneCtx): Hush {
   const a = { value: 0 }, g = new Geo(4);
-  g.quad([13.4, -1, 12], [13.4, -1, -19], [13.4, 17, -19], [13.4, 17, 12], { kind: 'paper', color: '#ffffff', word: 0, id: 8 });
+  g.quad([12.35, -1, 12], [12.35, -1, -19], [12.35, 17, -19], [12.35, 17, 12], { kind: 'paper', color: '#ffffff', word: 0, id: 8 });
   const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({
     uniforms: { uHush: a }, head: 'uniform float uHush;', double: true,
     surface: 'if (texture(uNoise, W.zy * .05).r * .62 + texture(uPaperT, W.zy * vec2(.03, .11)).a * .38 > uHush * 1.15) discard;', frag: PAPER,

@@ -10,7 +10,7 @@ import data from '../../docs/acts/act1/layout.json';
 const O = data.scenes.a1s1.objects;
 const v = (a: number[]): V3 => [a[0], a[1], a[2]];
 export const AT = {
-  spawn: v(O.spawn), mile1: [-16.5, 0, 8.7] as V3, mile2: v(O['mile.2']), mile3: v(O['mile.3']), signpost: [-14.7, 0, 6.5] as V3,
+  spawn: v(O.spawn), mile1: [-16.5, 0, 8.7] as V3, mile2: v(O['mile.2']), mile3: v(O['mile.3']), signpost: [-15.25, 0, 5.7] as V3,
   lookA: v(O['look.A']), lookB: v(O['look.B']), lookC: v(O['look.C']), secret: v(O.secret),
   smallA: v(O['small.A']), smallB: v(O['small.B']), smallC: v(O['small.C']),
   tagA: [-9.58, 1.60, 0.3] as V3, tagB: v(O['tag.B']), tagC: v(O['tag.C']),
@@ -38,7 +38,6 @@ export const shoreR = (z: number): number => at(RIGHT, z);
 export const PEAKS = { left: v(data.a1s1_mountain_peaks.left), centre: v(data.a1s1_mountain_peaks.centre), right: v(data.a1s1_mountain_peaks.right), base: data.a1s1_mountain_peaks.baseY } as const;
 /** Falls: centre lines [x, y] on the cliff at z. */
 export const FALLS = { z: data.a1s1_falls.z, left: data.a1s1_falls.left as unknown as V2[], middle: data.a1s1_falls.middle as unknown as V2[], right: data.a1s1_falls.right as unknown as V2[] } as const;
-export const LIP = 5.5;
 
 // ------------------------------------------------------------------ 木 out of four pieces
 /** Centre lines of the strokes of 木 in a unit box, y down (KanjiVG through src/ink). Kept here because geometry must not change in the blindfold build. */
@@ -59,6 +58,13 @@ export const treeStroke = (n: number): V3[] => KI[n].map(([a, b]) => [KX, FOOT +
 /** The same stroke pulled towards the eye until it is `d` metres away: from look C nothing changes. */
 export const pull = (p: V3, d: number): V3 => { const k = d / 19; return [EYE_C[0] + (p[0] - EYE_C[0]) * k, EYE_C[1] + (p[1] - EYE_C[1]) * k, EYE_C[2] + (p[2] - EYE_C[2]) * k]; };
 export const timber = (n: number): V3[] => treeStroke(n).map((p) => pull(p, DEPTH[n]));
+
+// ------------------------------------------------------------------ 石, the secret
+/** Three stones on the rise behind the old pine. Seen from the mossy looking stone they are 石; from everywhere else they are rubble. */
+const DIR: V2 = [-0.8, -0.6], FAR = 6.6, SIZE = 2.7;
+export const SECRET = { at: [-17, 0, -7.5] as V3, size: SIZE, far: FAR, yaw: Math.atan2(-DIR[0], -DIR[1]) } as const;
+/** A point of the sign's own box (x right, y down, 0..1), `deep` metres behind its plane. y = height of the ground there. */
+export const secretAt = (x: number, y: number, floor: number, deep = 0): V3 => { const k = (FAR + deep) / FAR, u = (x - 0.46) * SIZE * k, d = FAR + deep; return [SECRET.at[0] + DIR[0] * d - DIR[1] * u, floor + (0.90 - y) * SIZE * k, SECRET.at[2] + DIR[1] * d + DIR[0] * u]; };
 
 // ------------------------------------------------------------------ floors
 export interface Walk { poly: V2[]; y?: number[]; when?: string }

@@ -11,9 +11,9 @@ import { audio } from '../audio/index.ts';
 import { stage, type Stage } from '../game';
 import type { V2, V3 } from '../kit/geo';
 import { FALL, Trailhead } from './a1s1.flow';
-import { cliff, distance, falls, floor, ground, plants, river, terrain } from './a1s1.land';
+import { cliff, distance, falls, floor, foam, ground, holders, plants, river, terrain } from './a1s1.land';
 import { Beetle, blank, drops, eatenLeaf, Heron, hush, ring } from './a1s1.life';
-import { AT, LOOK } from './a1s1.plan';
+import { AT, LOOK, WATER } from './a1s1.plan';
 import { deck, props } from './a1s1.props';
 import { root, rootDeck, tree } from './a1s1.tree';
 
@@ -30,7 +30,7 @@ export default defineScene({
     play: { look: [-4, 3.5, -1], yaw: 0, pitch: 8, fov: 31, frame: [29, 16.3], follow: 0.85, dead: [0.22, 0.2], limit: [-9.5, -4, 8.5, 2.5], parallax: 0.7 },
     west: { look: [-12.2, 3.0, 8], yaw: 0, pitch: 6.1, fov: 31, frame: [13.8, 7.76], parallax: 0.6 },
     meet: { look: [-12.4, 1.15, 7.4], yaw: 0, pitch: 7, fov: 30, frame: [8.2, 4.6], parallax: 0.5 },
-    small: { look: [-11.3, 1.0, -2.0], yaw: 4, pitch: 9, fov: 28, frame: [7.2, 4.05], parallax: 0.5 },
+    small: { look: [-11.55, 1.22, -2.2], yaw: 3, pitch: 7.5, fov: 26, frame: [6.0, 3.38], parallax: 0.5 },
     falls: { look: [3, 2.6, -12], yaw: 0, pitch: 4, fov: 24, frame: [15, 8.4], parallax: 0.5 },
     plug: { look: [3.15, 4.75, -11.6], yaw: 0, pitch: 2, fov: 24, frame: [6.2, 3.5], parallax: 0.4 },
     lookA: LOOK.A, lookB: LOOK.B, lookC: LOOK.C,
@@ -41,10 +41,11 @@ export default defineScene({
   async build(ctx) {
     const W = { yama: ctx.ch('山'), kawa: ctx.ch('川'), ki: ctx.ch('木') }, g = stage(ctx, { warm: '山川木人大一二三', card: 'later', fox: 'later' });
     const turf = terrain(ctx); await ctx.breathe();
-    river(ctx, W.kawa); const water = falls(ctx, FALL); water[1].visible = false; await ctx.breathe();
+    river(ctx, W.kawa); const water = falls(ctx, FALL); const white = foam(ctx, W.kawa); water[1].visible = white[1].visible = false; await ctx.breathe();
     const n = new Nature(ctx, { seed: 5, ground: floor });
     cliff(n, W.yama); await ctx.breathe();
     distance(n, W.yama); await ctx.breathe();
+    holders(n, W.yama); await ctx.breathe();
     await plants(ctx, n, W);
     n.done(); await ctx.breathe();
     const wood = tree(ctx, W.ki), bridgeRoot = root(ctx, W.ki); await ctx.breathe();
@@ -62,13 +63,13 @@ export default defineScene({
     ];
     ctx.nav.area([[-20.5, 12.6], [-5.1, 12.6], [-5.1, -10.4], [-20.5, -10.4]], ground);
     for (const b of made.block) ctx.nav.block(b);
-    for (const [x, z, r] of [[-20.2, 0.6, 0.9], [AT.smallA[0], AT.smallA[2], 1.25], [-13.2, 3.8, 0.5], [-5.2, 9.9, 0.75], [AT.tree[0], AT.tree[2], 0.6], [AT.mile3[0], AT.mile3[2], 0.3], [10.4, 6.6, 0.8], [-4.05, -2.65, 0.65]] as const) ctx.nav.block({ x, z, r });
+    for (const [x, z, r] of [[-20.2, 0.6, 0.9], [AT.smallA[0], AT.smallA[2], 1.25], [-13.2, 3.8, 0.5], [-5.2, 9.9, 0.75], [AT.tree[0], AT.tree[2], 0.6], [AT.mile3[0], AT.mile3[2], 0.3], [10.4, 6.6, 0.8], [-4.0, -2.3, 0.75], [-1.75, -1.2, 1.35], [-3.4, -5.0, 0.9]] as const) ctx.nav.block({ x, z, r });
 
     // ── who lives here
     const beetle = ctx.actor(new Beetle(-12.4, 0.9, 1.7)), heron = ctx.actor(new Heron(), [AT.heron[0], ground(AT.heron[0], AT.heron[2]) - 0.1, AT.heron[2]], -0.7);
     beetle.nav = null; heron.nav = null;
     const pb = ctx.geo(60); pb.ico(0.07, 2, { color: '#efe8d8', kind: 'stone', word: W.yama, line: 'normal' }).scale(1.15, 0.75, 1); const pebble = ctx.prop(pb, { shadow: 'live' }); pebble.visible = false;
-    here.set(ctx, new Trailhead(ctx, { beetle, heron, blank: blank(ctx, turf), hush: hush(ctx), ring: ring(ctx), drops: drops(ctx), tree: wood, root: bridgeRoot, falls: water, leaf: eatenLeaf(ctx), west, east, pebble }));
+    here.set(ctx, new Trailhead(ctx, { beetle, heron, blank: blank(ctx, turf), hush: hush(ctx), ring: ring(ctx), drops: drops(ctx), tree: wood, root: bridgeRoot, falls: water, foam: white, leaf: eatenLeaf(ctx), west, east, pebble }));
     const t = here.get(ctx)!;
 
     // ── what happens where she walks
@@ -77,6 +78,7 @@ export default defineScene({
     ctx.zone([[13.6, -4.6], [18.2, -4.6], [18.2, -8], [13.6, -8]], { enter: () => { if (t.valley.done) void g.next(); } });
     ctx.zone([[-5.9, 13], [-5.0, 13], [-5.0, -11], [-5.9, -11]], { enter: () => { if (!ctx.named('山')) { ctx.player.stop(); void (ctx.player as import('../chars').Courier).play('peek'); } } });
     miles(ctx, g, made.pebbles);
+    let ft = 0; ctx.onUpdate((dt) => { ft += dt; for (let i = 0; i < 3; i++) if (white[i].visible && ctx.reveal.isOpen(FALL[i])) white[i].position.y = WATER + 0.035 * Math.sin(ft * 5.3 + i * 2); });
   },
 
   async start(ctx) {
