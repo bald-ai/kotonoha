@@ -51,16 +51,28 @@ export class Desk {
   after(s: number, fn: () => void): () => void { return this.stage.script.after(s, fn); }
   sfx(name: Sfx, o?: SfxOpts): void { audio.sfx(name, o); }
   private readonly feet = new Map<string, number>();
-  /** Something lies along the lower edge now, `rem` high (0 = gone again). Speech, labels and slips in the world stay above it. */
-  reserve(name: 'line' | 'fan' | 'strip' | 'spell', rem: number): void {
+  /**
+   * Something lies along the edge of the picture now, `rem` tall (0 = gone again): speech, labels and slips in the world keep off it.
+   * 'line' is the narrator's sheet: at the lower edge, but at the upper one while a question is open below ('high': always up there).
+   */
+  reserve(name: 'line' | 'high' | 'fan' | 'strip' | 'spell', rem: number): void {
     if (rem) this.feet.set(name, rem); else this.feet.delete(name);
-    let most = 0; for (const [n, v] of this.feet) if (n !== 'line') most = Math.max(most, v);
-    this.pins.foot = most + (this.feet.get('line') ?? 0);
     if (name === 'line') this.play.classList.toggle('lined', rem > 0); // a nudge makes room for the narrator
+    this.edges();
+  }
+  private question = false;
+  /** A question is open (the fan, the spelling board, a choice). */
+  asking(on: boolean): void { this.question = on; this.play.classList.toggle('asking', on); this.edges(); }
+  private edges(): void {
+    let most = 0; for (const [n, v] of this.feet) if (n !== 'line' && n !== 'high') most = Math.max(most, v);
+    const line = this.feet.get('line') ?? 0, up = Math.max(this.feet.get('high') ?? 0, this.question ? line : 0);
+    this.pins.foot = most + (line && !this.question ? line + 2.7 : 0); this.pins.head = up && up + 1.9;
   }
   /** Every element that should fade in needs one frame without the class first. */
   show(e: HTMLElement, cls = 'on'): void { void this.wait(0).then(() => { e.classList.add(cls); }); }
 }
 
+/** How tall the narrator's sheet is, in rem: one line of text, or two. */
+export const sheetTall = (text: string): number => (text.length > 64 ? 5.3 : 3.4);
 /** How long somebody needs to read a line: calm, for a reader whose first language is another one. */
 export const readingTime = (text: string): number => 1.6 + text.length * 0.062;

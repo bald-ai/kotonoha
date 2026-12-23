@@ -5,7 +5,7 @@
 import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '../game/ports';
 import { str } from '../game/strings';
 import { inkGlyph } from './brush';
-import { readingTime, type Desk } from './desk';
+import { readingTime, sheetTall, type Desk } from './desk';
 import { asked, el, ja, leave, rem, sentencesOf, svg, verse, words } from './dom';
 import type { Pin } from './pins';
 import { verticalForm } from '../lang/kana';
@@ -65,10 +65,10 @@ export class Teller {
         for (const p of parts) { if (typeof p === 'string') { if (!p) continue; if (/^\s+$/.test(p)) { one.append(' '); continue; } const s = el('span', 'w', p); s.style.setProperty('--i', String(i++)); one.append(s); } else { const c = p.cloneNode(true) as HTMLElement; c.classList.add('w'); c.style.setProperty('--i', String(i++)); one.append(c); } }
       }
     }
-    strip.append(t); (o.high ? this.high : this.line).append(strip); d.show(strip); if (!o.high) d.reserve('line', 6.1);
+    strip.append(t); (o.high ? this.high : this.line).append(strip); d.show(strip); const side = o.high ? 'high' : 'line'; d.reserve(side, sheetTall(text));
     return new Promise((done) => {
       let over = false;
-      const end = () => { if (over) return; over = true; cancel(); if (this.stop === end) { this.stop = null; if (!this.held) d.reserve('line', 0); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
+      const end = () => { if (over) return; over = true; cancel(); if (this.stop === end) { this.stop = null; if (side === 'high' || !this.held) d.reserve(side, 0); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
       const cancel = d.after(o.hold ?? readingTime(text), end);
       this.stop = end;
     });
@@ -140,7 +140,7 @@ export class Teller {
   caption(text: string | readonly [string, string] | null): void {
     const old = this.held; this.held = null; if (old) { old.classList.remove('on'); leave(old, 'out', 700); }
     if (!text) { if (!this.stop) this.desk.reserve('line', 0); return; }
-    this.stop?.(); this.desk.reserve('line', 6.1);
+    this.stop?.(); this.desk.reserve('line', sheetTall(typeof text === 'string' ? text : text[0]));
     const e = el('div', 'narr-strip paper s stay', el('i', 'shade')), pair = typeof text === 'string' ? [text] : text, box = el('span', 'cap-pair'); pair.forEach((t, i) => box.append(words(t, i ? 'b' : 'a'))); e.append(box);
     this.held = e; this.line.append(e); this.desk.show(e);
     if (pair.length > 1) this.desk.after(3.2, () => e.classList.add('second'));

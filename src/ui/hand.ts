@@ -69,8 +69,8 @@ export class Hand {
   }
   get open(): boolean { return this.question !== null; }
   dismiss(): void { this.question?.close(); }
-  private ask(q: Question): void { this.question?.close(); this.question = q; this.desk.play.classList.add('asking'); }
-  private answered(q: Question): void { if (this.question === q) { this.question = null; this.desk.play.classList.remove('asking'); } }
+  private ask(q: Question): void { this.question?.close(); this.question = q; this.desk.asking(true); }
+  private answered(q: Question): void { if (this.question === q) { this.question = null; this.desk.asking(false); } }
 
   // ───────────────────────────────────────── thing first: which leaf?
 

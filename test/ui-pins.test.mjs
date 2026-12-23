@@ -30,6 +30,10 @@ test('the narrator and the fan keep the lower edge', () => {
   const { pins, put, frame } = desk(); pins.foot = 12; const a = put(640, H - 60, 200, 60); frame(); assert.ok(a.y + a.h <= H - 12 * 16 + 0.5, `${a.y}`);
   pins.foot = 0; frame(); assert.equal(a.y, H - 120);
 });
+test('while a question is open the narrator speaks at the upper edge: labels stay below it, and below it they still keep off each other', () => {
+  const { pins, put, frame } = desk(); pins.head = 5.3; const a = put(640, 70, 200, 60), b = put(650, 74, 200, 60); frame();
+  assert.ok(a.y >= 5.3 * 16 - 0.5 && b.y >= 5.3 * 16 - 0.5, `${a.y} ${b.y}`); assert.ok(!hit(a, b)); pins.head = 0; frame(); assert.ok(a.y < 5.3 * 16);
+});
 test('two labels never cover each other: the older one stays', () => {
   const { put, frame } = desk(), a = put(640, 400, 220, 50), b = put(660, 410, 220, 50), top = put(300, 60, 220, 50), t2 = put(310, 62, 220, 50); frame();
   assert.deepEqual([a.x, a.y], [530, 350]); assert.ok(!hit(a, b)); assert.ok(b.y < a.y); assert.ok(!hit(top, t2)); assert.ok(t2.y > top.y, 'no room above: below');

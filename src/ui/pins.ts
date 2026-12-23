@@ -33,15 +33,15 @@ export class Pin {
     const o = this.o, k = o.keep === false ? -1e6 : (o.keep ?? 1.2) * rem;
     let x = out.x + (o.dx ?? 0) * rem - this.w * (o.ax ?? 0.5), y = out.y + (o.dy ?? 0) * rem - this.h * (o.ay ?? 1);
     if (o.keep !== false) {
-      const w = this.w, h = this.h, foot = s.height - Math.max(k, all.foot * rem) - h;
-      x = Math.max(k, Math.min(s.width - w - k, x)); y = Math.max(k, Math.min(foot, y));
+      const w = this.w, h = this.h, foot = s.height - Math.max(k, all.foot * rem) - h, head = Math.max(k, all.head * rem);
+      x = Math.max(k, Math.min(s.width - w - k, x)); y = Math.max(head, Math.min(foot, y));
       if (all.marks) { // notebook and bag at the lower left, the rest mark at the upper right
         if (all.close) { if (x < 13.6 * rem && y < 5.4 * rem) y = 5.4 * rem; } else if (x < 11.6 * rem && y + h > s.height - 6.4 * rem) y = s.height - 6.4 * rem - h;
         if (x + w > s.width - 5.4 * rem && y < 5.2 * rem) y = 5.2 * rem;
       }
       for (let j = 0; j < i; j++) { // what was there first stays; the newer one goes above it, or below when there is no room
         const p = all.list[j]; if (p.hidden || !p.w || p.o.keep === false || x >= p.x + p.w || x + w <= p.x || y >= p.y + p.h || y + h <= p.y) continue;
-        const up = p.y - h - 0.35 * rem; y = up >= k ? up : p.y + p.h + 0.35 * rem;
+        const up = p.y - h - 0.35 * rem; y = up >= head ? up : p.y + p.h + 0.35 * rem;
       }
     }
     if (Math.abs(x - this.x) < 0.25 && Math.abs(y - this.y) < 0.25) return;
@@ -53,6 +53,7 @@ export class Pin {
 export class Pins {
   readonly list: Pin[] = [];
   /** How much of the lower edge is taken (narrator, fan, sentence strip), in rem: pins stay above it. */ foot = 0;
+  /** The same for the upper edge: the narrator speaks up there while a question is open. */ head = 0;
   /** The three marks are on the picture. */ marks = false;
   /** A close view: they stand at the upper left. */ close = false;
   private readonly sizes: ResizeObserver | null;
