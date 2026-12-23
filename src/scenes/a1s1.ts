@@ -60,15 +60,16 @@ export default defineScene({
 
     // ── floors: what is not drawn yet cannot be walked on
     const west = [
+      ctx.nav.area([[-15.8, 11.6], [-5.1, 12.6], [-5.1, 5.4], [-6.5, 6.9], [-6.5, 10.0], [-16.0, 10.0]], ground),      // the lower edge of the glade: before the first word the lens is so close that she would stand below the picture
       ctx.nav.area([[-5.2, 12.6], [-1.75, 12.6], [-1.75, 4.2], [-2.35, 1.9], [-3.4, -4], [-4.6, -10.4], [-5.2, -10.4]], ground),
       ctx.nav.path([[-2.2, 0, 3], ...[-1.75, -0.9, 0, 0.9, 1.7, 2.3].map((x) => [x, deck(x), 3] as const)], 1.1),
     ], east = [
       ctx.nav.path([2.2, 3.4, 4.6, 5.8, 7, 8, 9].map((x) => [x, x > 2.6 ? rootDeck(x) : deck(x), x > 8 ? 2.9 : 3] as const), 0.95),
-      ctx.nav.area([[8.9, 11.5], [19, 11.5], [19, -0.8], [17.6, -2.4], [13.2, -2.8], [12.2, -5], [10.2, -6], [9.5, -2], [8.75, 2]], ground),
+      ctx.nav.area([[8.9, 11.5], [18.5, 11.5], [19, -0.8], [17.6, -2.4], [13.2, -2.8], [12.2, -5], [10.2, -6], [9.5, -2], [8.75, 2]], ground),
       ctx.nav.path(made.steps.nav, made.steps.width), ctx.nav.area([[13.4, -4.1], [19.8, -3.2], [19.8, -8.8], [13.2, -9]], 2),
     ];
     // the glade, without its lower left corner: there she would stand outside the picture or under the two buttons. The strip she comes in by closes behind her
-    ctx.nav.area([[-15.8, 11.6], [-5.1, 12.6], [-5.1, -10.4], [-20.5, -10.4], [-20.5, 0], [-19.3, 5], [-17.3, 8.2]], ground);
+    ctx.nav.area([[-16.0, 10.1], [-6.4, 10.1], [-6.4, 7], [-5.1, 5.5], [-5.1, -10.4], [-20.5, -10.4], [-20.5, 0], [-19.3, 5], [-17.4, 8.0]], ground);
     const come = ctx.nav.area([[-19.3, 10.9], [-15.2, 10.1], [-15.2, 7.9], [-19.3, 9.1]], ground); ctx.zone([[-15.6, 12.6], [-5, 12.6], [-5, -10.4], [-15.6, -10.4]], { enter: () => { come.on = false; } });
     for (const b of made.block) ctx.nav.block(b);
     for (const [x, z, r] of [[-20.2, 0.6, 0.9], [AT.smallA[0], AT.smallA[2], 1.25], [-13.2, 3.8, 0.5], [-4.2, 10.3, 0.75], [AT.tree[0], AT.tree[2], 0.6], [AT.mile3[0], AT.mile3[2], 0.3], [10.4, 6.6, 0.8], [-4.0, -2.3, 0.75], [-1.75, -1.2, 1.35], [-3.4, -5.0, 0.9]] as const) ctx.nav.block({ x, z, r });
