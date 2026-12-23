@@ -1,0 +1,9 @@
+{
+  "partial-1": {
+    "kind": "PARTIAL 1",
+    "scenes": ["prologue", "a1s1", "a1s2", "a1s3"],
+    "title": "Behind the trees stands a gate. It has a face.",
+    "line": "The path goes on from here. It is still being drawn.",
+    "small": "Part one of the climb, as it stood on {date}."
+  }
+}

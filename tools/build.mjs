@@ -5,6 +5,7 @@
 //   node tools/build.mjs --quiet    only prints errors
 //   node tools/build.mjs --out f    write somewhere else
 //   node tools/build.mjs --why      what takes up the space
+//   node tools/build.mjs --scenes prologue,a1s1     only these scenes are in the file. Releases for the user are made with tools/release.mjs
 //
 // * CSS: every file in src/ui/*.css is included automatically, in alphabetical order. Do not import CSS from TypeScript.
 // * Scenes: every file in src/scenes with a default export is registered automatically (`scenes:all`). Nothing to edit when you add one.
@@ -39,29 +40,31 @@ const glslMin = {
   },
 };
 
-/** `import scenes from 'scenes:all'`: every .ts file directly in src/scenes that has a default export. Files starting with _ come last. */
-const allScenes = {
+/** `import scenes from 'scenes:all'`: every .ts file directly in src/scenes that has a default export (or only the ones in `only`). Files starting with _ come last. */
+const allScenes = (only) => ({
   name: 'all-scenes',
   setup(b) {
     b.onResolve({ filter: /^scenes:all$/ }, () => ({ path: 'all', namespace: 'scenes' }));
     b.onLoad({ filter: /.*/, namespace: 'scenes' }, () => {
       const dir = path.join(root, 'src/scenes');
       const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && /^export default/m.test(fs.readFileSync(path.join(dir, f), 'utf8')))
+        .filter((f) => !only || only.includes(f.slice(0, -3)))
         .sort((a, c) => (a.startsWith('_') - c.startsWith('_')) || (a < c ? -1 : 1));
+      for (const id of only ?? []) if (!files.includes(`${id}.ts`)) throw new Error(`there is no scene file src/scenes/${id}.ts`);
       return { contents: files.map((f, i) => `import s${i} from './${f}';`).join('\n') + `\nexport default [${files.map((_, i) => 's' + i).join(',')}];`, resolveDir: dir, loader: 'ts', watchDirs: [dir] };
     });
   },
-};
+});
 
-export async function build({ dev = false, quiet = false, out = path.join(root, 'dist/index.html'), entry = path.join(root, 'src/main.ts'), why = false } = {}) {
+export async function build({ dev = false, quiet = false, out = path.join(root, 'dist/index.html'), entry = path.join(root, 'src/main.ts'), why = false, scenes = null, release = null } = {}) {
   let hash = 'dev';
   try { hash = execFileSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
   // The game draws with src/core/lean.ts: only three's maths, containers and geometry are needed, not its renderer (160 KB of shader text).
   const alias = { three: path.join(root, 'node_modules/three/build/three.core.js') };
   const common = { bundle: true, write: false, minify: !dev, target, loader, alias, logLevel: 'warning', absWorkingDir: root, legalComments: 'none' };
   const js = await esbuild.build({
-    ...common, entryPoints: [entry], format: 'iife', charset: 'utf8', metafile: why, plugins: [workerPlugin, allScenes, ...(dev ? [] : [glslMin])],
-    define: { __DEV__: String(dev), __BUILD__: JSON.stringify(hash) },
+    ...common, entryPoints: [entry], format: 'iife', charset: 'utf8', metafile: why, plugins: [workerPlugin, allScenes(scenes), ...(dev ? [] : [glslMin])],
+    define: { __DEV__: String(dev), __BUILD__: JSON.stringify(release ? `${release.name} ${hash}` : hash), __RELEASE__: JSON.stringify(release) },
   });
   const uiDir = path.join(root, 'src/ui');
   const sheets = fs.existsSync(uiDir) ? fs.readdirSync(uiDir).filter((f) => f.endsWith('.css')).sort() : [];
@@ -95,6 +98,6 @@ export async function build({ dev = false, quiet = false, out = path.join(root, 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2);
   const val = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
-  build({ dev: a.includes('--dev'), quiet: a.includes('--quiet'), why: a.includes('--why'), ...(val('--out') ? { out: path.resolve(val('--out')) } : {}) })
+  build({ dev: a.includes('--dev'), quiet: a.includes('--quiet'), why: a.includes('--why'), scenes: val('--scenes')?.split(',') ?? null, ...(val('--out') ? { out: path.resolve(val('--out')) } : {}) })
     .catch((e) => { if (!e.errors) console.error(e.message ?? e); process.exit(1); });
 }

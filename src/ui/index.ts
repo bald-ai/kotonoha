@@ -77,7 +77,7 @@ export class Ui implements UiPort {
   hint(text: string, _step: 1 | 2 | 3): void { this.teller.hint(text); }
   goal(_text: string | null): void { /* the rest page and the notebook ask game.goal() when they open */ }
   strip(s: Strip | null): void { this.sentence.set(s); }
-  card(c: Card): Promise<string | void> { return card(this.desk, c); }
+  card(c: Card): Promise<string | void> { return card(this.desk, c, (p) => this.menu.show(p)); }
 
   // ───────────────────────────────────────── for main.ts
   /** Shows the cover over whatever scene is on stage and resolves with what she chose. */

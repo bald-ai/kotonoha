@@ -110,8 +110,11 @@ export class Game implements GamePort {
     const n = nextPlace(c.id, this.have);
     if (n) { this.here.x = this.here.z = 0; await this.app.go(n.id, spawn); return; }
     if (placeDef(c.id)?.secret) this.here.done = true;
-    store.touch();
-    await this.ui.card({ kind: 'end', title: str('cover.title'), line: str('sys.more'), options: [{ id: 'cover', text: str('pause.cover') }] });
+    store.touch(); store.save();
+    // A part of the game for testing (tools/release.mjs) brings its own closing card.
+    const part = typeof __RELEASE__ === 'undefined' ? null : __RELEASE__;
+    const go = await this.ui.card({ kind: 'end', title: part?.title ?? str('cover.title'), line: part?.line ?? str('part.end'), ...(part ? { small: part.small } : {}), options: [{ id: 'cover', text: str('pause.cover') }, { id: 'postcard', text: str('post.title'), page: 'postcard' }] });
+    if (go === 'cover') bus.emit('cover:wanted');
   }
 
   /**

@@ -170,8 +170,10 @@ export interface Card {
   readonly sign?: string;
   readonly title: string;
   readonly line?: string;
-  /** Only for 'end'. */
-  readonly options?: readonly { readonly id: string; readonly text: string }[];
+  /** Only for 'end'. `page`: opens this page on top, the card stays. */
+  readonly options?: readonly { readonly id: string; readonly text: string; readonly page?: 'postcard' }[];
+  /** Only for 'end': one line in small letters at the foot of the sheet. */
+  readonly small?: string;
 }
 
 export interface UiPort {
