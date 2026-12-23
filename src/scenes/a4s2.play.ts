@@ -25,7 +25,7 @@ import { GROUP, type Lamp } from './a4s2.light';
 import { advice, apply, FULL, goal, idOf, keyOf, line, moonOnTop, moonSet, reach, sentence, sizeOf, small, start, sunStone, sunUp, trayOf, wordOf, type Slot, type State, type Stone } from './a4s2.model';
 import { DAY, HAZE, NIGHT, TINY } from './a4s2.mood';
 import type { Ways } from './a4s2.nav';
-import { FIR, FOX, FOX_EAST, HILL, KID, LEDGE, NEEDLE, riverX, SEAT, SPAWN, STONES, TARN, type StoneId } from './a4s2.plan';
+import { FIR, FOV, FOX, FOX_EAST, HILL, KID, LEDGE, NEEDLE, riverX, SEAT, SPAWN, STONES, TARN, type StoneId } from './a4s2.plan';
 import type { Gust, Loose } from './a4s2.props';
 import type { Small } from './a4s2.small';
 import type { StoneSet } from './a4s2.stones';
@@ -304,7 +304,7 @@ export class Play {
   /** The picture that is asked for now, and whether a film is running that must not be cut short. */
   private framed = ''; private film = false;
   private frame(sec: number, e: Ease = ease.soft): Promise<void> { this.framed = this.shot(); return this.ctx.cam.play(this.framed, sec, e); }
-  private where(): void { const l = this.local(), x = l[0], z = l[1], q = this.zone; this.zone = q === 'corner' ? (x > -5.0 ? 'hill' : q) : q === 'hill' ? (x < -6.4 ? 'corner' : x > 10.9 && z > 1.6 ? 'tarn' : q) : x < 9.4 || z < 0.2 ? (x < -6.4 ? 'corner' : 'hill') : q; }
+  private where(): void { const l = this.local(), x = l[0], z = l[1], q = this.zone; this.zone = q === 'corner' ? (x > -6.2 ? 'hill' : q) : q === 'hill' ? (x < -7.0 ? 'corner' : x > 10.9 && z > 1.6 ? 'tarn' : q) : x < 9.4 || z < 0.2 ? (x < -7.0 ? 'corner' : 'hill') : q; }
   private follow(): void { if (this.film || this.hold || this.s !== this.shown) return; const was = this.zone; this.where(); if (was !== 'hill' && this.zone === 'hill' && this.s.M === '低' && this.s.k === 2 && moonOnTop(this.s) && this.see('hill')) void this.g.tell('s42.hill'); if (this.shot() !== this.framed) void this.frame(this.zone === 'corner' && this.s.A === '大' ? 2.6 : 2.0); }
   /** The air of the state she is in. While it changes nobody else touches it. */
   moodFree = 0;
@@ -357,9 +357,18 @@ export class Play {
     })(); else if (s.B === '小') { k.lookAt(this.her); k.body.pose(s.k ? 'stand' : 'arms'); if (s.k === 0) void this.closer(job); }
   }
   /** He stands at A, in front of the empty recess. He looks at it, looks at her, looks at it. */
+  /** A closer look at something small, for as long as she stands still. */
+  private looks = 0;
+  private async near2(look: V3, wide: number, sec: number, on: () => boolean): Promise<void> {
+    const n = ++this.looks, ctx = this.ctx, p = ctx.player, end = ctx.time + sec, x = p.pos.x, z = p.pos.z; if (this.film || this.zone !== 'corner' || p.walking) return;
+    this.film = true; void ctx.cam.play({ look, yaw: 0, pitch: 12, fov: FOV, frame: [wide, wide * 0.5625], follow: 0 }, 1.5);
+    await ctx.until(() => ctx.time > end || !on() || n !== this.looks || len2(p.pos.x - x, p.pos.z - z) > 0.35); if (n !== this.looks || ctx.gone) return;
+    this.film = false; this.rest(1.2); if (this.s === this.shown) void this.frame(1.8);
+  }
   private async wish(job: number): Promise<void> {
     const k = this.kid, ctx = this.ctx, ok = () => job === k.job && !ctx.gone; if (this.s.k > 0 || this.s.A === '大' || small(this.s)) return;
-    await this.sneak(3, 0.9, job, () => k.body.pose('stand')); if (!ok()) return; for (let n = 0; ok(); n++) { k.lookAt([this.lamp.ox + STONES.A.at[0], STONES.A.at[1] + 0.2]); await ctx.wait(1.5); if (!ok()) return; k.lookAt(this.her); await ctx.wait(1.3); if (!ok()) return; if (n % 2 === 0) { k.body.pose('arms'); if (n < 2) void this.voice().say('大'); await ctx.wait(3.2); if (!ok()) return; k.body.pose('stand'); } await ctx.wait(2 + (n % 3) * 2.5); }
+    await this.sneak(3, 0.9, job, () => k.body.pose('stand')); if (!ok()) return; for (let n = 0; ok(); n++) { k.lookAt([this.lamp.ox + STONES.A.at[0], STONES.A.at[1] + 0.2]); await ctx.wait(1.5); if (!ok()) return; k.lookAt(this.her); await ctx.wait(1.3); if (!ok()) return; if (n % 2 === 0) { k.face(k.x + 1.2, k.z + 8); k.lookAt([this.lamp.ox + k.x + 2.4, k.z + 12]); k.body.pose('arms'); // so that everybody can see what he would like to be
+      if (n < 2) void this.voice().say('大'); if (!n && this.see('wish')) void this.near2([-10.98, 0.60, 2.6], 5.4, 5.2, ok); await ctx.wait(3.2); if (!ok()) return; k.body.pose('stand'); } await ctx.wait(2 + (n % 3) * 2.5); }
   }
   private voices: ReturnType<Stage['speaker']>[] = [];
   /** 0: from the corner, cut into the snow at his feet · 1: from far up · 2: huge, while she is tiny */
@@ -407,8 +416,8 @@ export class Play {
     const k = this.kid, ctx = this.ctx, ok = () => job === k.job && !ctx.gone, x0 = k.x, z0 = k.z, to = small(this.s) ? 0 : 0, tiny = small(this.s); audio.sfx('pof', { pitch: 2 }); audio.sfx('sink'); k.body.pose('stand'); this.g.signs.sweep();
     void ctx.tween(2.6, (q) => { if (ok()) { k.x = x0 + (KID[to][0] - x0) * q; k.z = z0 + (KID[to][1] - z0) * q; } }, ease.soft); await ctx.wait(2.7); if (!ok()) return; this.kidAt(0, 0.6);
     if (tiny) { this.deliver(); k.body.pose('stand'); k.lookAt(this.her); return; }
-    await ctx.wait(0.35); if (!ok()) return; const i = this.free(); await this.sneak(i, 0.3, job, () => { k.lookAt(this.her); const h = this.local(); k.face(h[0], h[1]); if (was.k === 1) k.body.pose('fist'); }); if (!ok()) return;
-    if (was.k === 1 && this.coming.has('中')) { void this.her.turnTo(k.body.pos); await ctx.wait(1.4); if (!ok()) return; k.body.once('open'); audio.sfx('pop', { pitch: 5 }); await ctx.wait(0.15); if (!ok()) return; void this.hand('中', () => k.hand(v2), 0.12); await ctx.wait(1.6); if (!ok()) return; }
+    await ctx.wait(0.35); if (!ok()) return; const i = this.free(); await this.sneak(i, 0.3, job, () => { const h = this.local(); if (was.k === 1) { k.face(h[0], h[1] + 1.9); k.lookAt([this.lamp.ox + h[0], h[1] + 3.2]); k.body.pose('fist'); } else { k.lookAt(this.her); k.face(h[0], h[1]); } }); if (!ok()) return;
+    if (was.k === 1 && this.coming.has('中')) { void this.near2([(k.body.pos.x + this.her.pos.x) / 2, 0.62, (k.body.pos.z + this.her.pos.z) / 2], 5.0, 6.2, ok); void this.her.turnTo(k.body.pos); await ctx.wait(1.9); if (!ok()) return; k.body.once('open'); audio.sfx('pop', { pitch: 5 }); await ctx.wait(0.15); if (!ok()) return; void this.hand('中', () => k.hand(v2), 0.17); await ctx.wait(1.9); if (!ok()) return; }
     k.body.pose(this.s.A === '高' ? 'proud' : 'stand'); k.lookAt(this.her);
   }
 
