@@ -62,7 +62,7 @@ export interface CutDef {
 
 const T = 0.02, LAYER = 0.014;
 /** One geometry for a drawing. */
-export function cutGeometry(d: CutDef, rig: Rig, o: { word?: number; words?: Readonly<Record<string, number>>; line?: 'thin' | 'normal' | 'bold'; block?: number } = {}): ReturnType<Geo['bake']> {
+export function cutGeometry(d: CutDef, rig: Rig, o: { word?: number; words?: Readonly<Record<string, number>>; line?: 'thin' | 'normal' | 'bold' | 'use'; block?: number } = {}): ReturnType<Geo['bake']> {
   const g = new Geo(7), block = 1 + ((o.block ?? hash(d.id)) % 62);
   g.paint({ word: o.word ?? 63, line: o.line ?? 'bold', kind: 'paper' });
   for (const q of d.pieces) {
@@ -133,7 +133,7 @@ export class Cut {
   /** Where 0, 0 of the stage is in the world. */
   base: { readonly x: number; readonly y: number; readonly z: number } = ZERO;
 
-  constructor(readonly def: CutDef, o: { word?: number; words?: Readonly<Record<string, number>>; line?: 'thin' | 'normal' | 'bold'; block?: number; material?: WorldMaterialOptions; /** the same drawing once more: shares the mesh */ like?: Cut } = {}) {
+  constructor(readonly def: CutDef, o: { word?: number; words?: Readonly<Record<string, number>>; line?: 'thin' | 'normal' | 'bold' | 'use'; block?: number; material?: WorldMaterialOptions; /** the same drawing once more: shares the mesh */ like?: Cut } = {}) {
     const rig = o.like?.puppet.rig ?? cutRig(def);
     this.puppet = new Puppet(rig, o.like?.puppet.mesh.geometry ?? cutGeometry(def, rig, o), { ...o.material, double: true });
     this.j = this.puppet.j as Record<string, Joint>;
