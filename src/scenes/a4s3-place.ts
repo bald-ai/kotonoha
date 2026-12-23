@@ -55,7 +55,7 @@ function plain(x: number, z: number): number {
 /** Height of the ground. The feet, the rocks and the snow all use this one. */
 export function land(x: number, z: number): number { const d = ditchAt(x, z); return plain(x, z) - (d < 1.1 && z > -3.6 ? 0.62 * smoothstep(1.04, 0.52, d) : 0); }
 
-export interface Place { sky: Sky; land: typeof land; /** channel of the fire and everything it warms */ fire: number; /** metres round the fire without snow */ melt: { value: number }; /** 0..1: the sun looks straight into the bowl */ beam: { value: number }; /** 0..1: how warm the fire makes everything round it */ glow: { value: number } }
+export interface Place { sky: Sky; land: typeof land; /** the outline id of the snow: what carries it too gets no line on the snow */ snowId: number; /** channel of the fire and everything it warms */ fire: number; /** metres round the fire without snow */ melt: { value: number }; /** 0..1: the sun looks straight into the bowl */ beam: { value: number }; /** 0..1: how warm the fire makes everything round it */ glow: { value: number } }
 
 /** Everything that never moves. Channels: 0 = the summit, `fire` = hearth, bench and the floor inside the ring. */
 export async function summitPlace(ctx: SceneCtx, fire: number): Promise<Place> {
@@ -72,7 +72,8 @@ export async function summitPlace(ctx: SceneCtx, fire: number): Promise<Place> {
   await ctx.breathe();
   // the ditch has its own banks: a lip of snow, then wet earth
   const line = curve(DITCH.map(([x, z]) => [x, 0, z] as V3), 46), side = line.map((p, i): V2 => { const a = line[Math.max(0, i - 1)], b2 = line[Math.min(line.length - 1, i + 1)], dx = b2[0] - a[0], dz = b2[2] - a[2], l = Math.hypot(dx, dz) || 1; return [dz / l, -dx / l]; });
-  const cut: readonly V2[] = [[-1.12, -0.02], [-0.78, 0.030], [-0.56, 0.045], [-0.455, -0.005], [-0.43, -0.10], [-0.41, -0.40], [0.41, -0.40], [0.43, -0.10], [0.455, -0.005], [0.56, 0.045], [0.78, 0.030], [1.12, -0.02]];
+  // The skirt runs far out under the snow: the ground's own squares sink as soon as one corner stands in the ditch, and a lip that ends above such a dent draws stray lines.
+  const cut: readonly V2[] = [[-1.95, -0.07], [-1.36, 0.004], [-0.78, 0.030], [-0.56, 0.045], [-0.455, -0.005], [-0.43, -0.10], [-0.41, -0.40], [0.41, -0.40], [0.43, -0.10], [0.455, -0.005], [0.56, 0.045], [0.78, 0.030], [1.36, 0.004], [1.95, -0.07]];
   g.sheet(line.length - 1, cut.length - 1, (u, v) => { const i = Math.round(u * (line.length - 1)), [o, h] = cut[Math.round(v * (cut.length - 1))], p = line[i], q = o * (1 + 0.16 * noise2(i * 0.35 + Math.sign(o) * 9, 5)), x = p[0] + side[i][0] * q, z = p[2] + side[i][1] * q; return [x, plain(x, z) + h, z]; }, { color: P.gofun, kind: 'snow', double: true }).tint((x, y, z) => (y < plain(x, z) - 0.05 ? '#8a7a6b' : undefined));
   // Snow under a low sun: it faces the light a little, so that the open stays clean paper and only real shadows are painted, in the colour of the hour.
   // Round the fire the snow goes: first a wet edge, then sand. uMelt = how far.
@@ -120,7 +121,7 @@ export async function summitPlace(ctx: SceneCtx, fire: number): Promise<Place> {
   w.ribbon(water, (t) => lerp(0.80, 0.88, t), { kind: 'water', color: '#9cc4d6', double: false });
   { const [x, , z] = SPRING.at, y = POOL_Y; w.sheet(20, 3, (u, v) => { const a = u * TAU, r = v * (1.02 + 0.10 * Math.sin(a * 2 + 1)); return [x - 0.25 + Math.sin(a) * r * 1.15, y, z + 0.18 + Math.cos(a) * r * 0.86]; }, { closedU: true, kind: 'water', color: '#8fd0c6', double: true }); }
   ctx.add(w, { shadow: false });
-  return { sky, land, fire, melt, beam, glow };
+  return { sky, land, snowId: snow, fire, melt, beam, glow };
 }
 
 /** Three stones carry a ring of stone; three poles lean on each other over it, and from them hangs a kettle. */

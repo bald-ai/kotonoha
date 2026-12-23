@@ -42,6 +42,8 @@ float crowns(float x, float s) {
   for (int i = -1; i <= 1; i++) { float k = c + float(i), a = h11(k + s), b = h11(k + s + 37.), R = .52 + .26 * a, d = x - k - .5 - (b - .5) * .46; h = max(h, sqrt(max(R * R - d * d, 0.)) * (.62 + .5 * b)); }
   return h;
 }
+// The large noise along one row, mixed here and not by the card: some cards round what they mix to 1/255, and on the banks near by that made stairs of eight pixels.
+float smoothRow(float u, float v) { float x = u * 512. - .5, i = floor(x); int y = int(v * 512.) & 511; return mix(texelFetch(uNoise, ivec2(int(i) & 511, y), 0).r, texelFetch(uNoise, ivec2((int(i) + 1) & 511, y), 0).r, x - i); }
 float bar(vec2 p, float x0, float x1, float y, float h) { return length(vec2(p.x - clamp(p.x, x0, x1), p.y - y)) - h; }
 void main() {
   vec2 p = vec2((vUv.x - .5) * uAspect, vUv.y), q = vec2(p.x - uView.x, p.y - uView.y) * uView.z;
@@ -74,7 +76,7 @@ void main() {
     float o = smoothstep(1.004, .990, d + e) * uMoon.w, mare = smoothstep(.50, .66, texture(uNoise, s / R * .11 + .71).r) * .13; C = mix(C, vec3(1.02, .985, .90) * (1. - mare) * (.97 + .10 * n), o); tone = mix(tone, .0, o); line += .4 * smoothstep(.016, .004, abs(d + e - 1.)) * uMoon.w;
   }
   // thin bars of mist across the disc
-  { vec2 b = vec2(q.x + uView.w * .25, q.y + n * .012); float d = min(min(bar(b, -.31, .10, .135, .0085), bar(b, .02, .36, .172, .0070)), min(bar(b, -.66, -.40, .235, .0060), bar(b, .52, .93, .115, .0080))); float k = smoothstep(.0016, -.0016, d) * uHour.z, kk = smoothstep(.75, .35, abs(ng.r - .5) * 2.); C = mix(C, mix(uC0, uS1, .30), k * .9); tone *= 1. - k; line += .34 * smoothstep(.0030, .0010, abs(d)) * uHour.z * kk; }
+  { vec2 b = vec2(q.x + uView.w * .25, q.y + n * .012); float d = min(min(bar(b, -.31, .10, .135, .0085), bar(b, .02, .36, .172, .0070)), min(bar(b, -.66, -.40, .235, .0060), bar(b, .52, .93, .115, .0080))); float k = smoothstep(.0016, -.0016, d) * uHour.z, kk = smoothstep(.75, .35, abs(ng.r - .5) * 2.); C = mix(C, mix(uC0, uS1, .30), k * .9); tone *= 1. - k; line = line * (1. - k * .85) + .34 * smoothstep(.0030, .0010, abs(d)) * uHour.z * kk; }
   // ridges: the far world stands in the mist, painted in one pull and wiped out downwards
   for (int i = 0; i < 3; i++) {
     float f = float(i), x = q.x * (1. + f * .25) + f * 3.7, r = texture(uNoise, vec2(x * .30 + f * .37, .21 + f * .29)).r - .5, r2 = texture(uNoise, vec2(x * 1.15 + f * .13, .43 + f * .11)).g - .5, h = .062 - f * .020 + r * (.17 - .03 * f) + r2 * .030 + .030 * smoothstep(.2, .9, abs(q.x)), snow = -1.;
@@ -82,6 +84,7 @@ void main() {
     float d = h - y, e = smoothstep(.0, .0022, d), g = e * exp(-max(d, 0.) * (13. + 5. * f));
     vec3 rc = mix(uR0, uR1, f * .5); C = mix(mix(C, mix(uS0, uC0, .35), e * .92), rc, g * (.74 + .14 * f)); tone = mix(tone, .0, e * .9) + g * (.17 + .10 * f) * (.65 + .8 * nz.g);
     if (snow > 0.) { float sh = smoothstep(-.02, .05, q.x + .605 + r2 * .06); C = mix(C, mix(vec3(1., .985, .96), uR0 * .55 + .45, sh * .55), snow * e); tone = mix(tone, .05 + .10 * sh, snow * e); }
+    line *= 1. - e;   // what stands in front covers the lines behind it: the ring of the sun, the farther range
     line += e * smoothstep(.0040, .0012, d) * (.30 + .10 * f) * smoothstep(.30, .55, ng.r + .10) * (i == 1 ? 1.3 : 1.);
   }
   // the three countries, far below: red forest, river, lantern town
@@ -91,7 +94,7 @@ void main() {
   }
   // the sea of clouds: near banks first, stop at the first one that covers this spot
   for (int i = 6; i >= 0; i--) {
-    float f = float(i), s = .052 * pow(1.56, f), y0 = -.006 - f * .0150 - f * f * .0118, dx = uView.w * (1.7 - f * .15), t = texture(uNoise, vec2((q.x + dx * s) * (.66 / (1. + f * .42)) + f * .213, .31 + f * .13)).r;
+    float f = float(i), s = .052 * pow(1.56, f), y0 = -.006 - f * .0150 - f * f * .0118, dx = uView.w * (1.7 - f * .15), t = smoothRow((q.x + dx * s) * (.66 / (1. + f * .42)) + f * .213, .31 + f * .13);
     float u = q.x / s + f * 5.3 + dx, hi = crowns(u, f * 17.), lo = crowns(u * 2.6 + 3., f * 17. + 5.), sm = crowns(u * 6.1 + 1.7, f * 11. + 2.), rise = smoothstep(.36, .66, t), top = y0 + s * (.10 + 1.30 * rise) * (hi * .74 + lo * .26 + sm * .055 * (.4 + .12 * f)), d = top - y;
     if (d < -.0022) continue;
     float deep = d / (s * 1.10), sun = exp(-abs(q.x - uOrb.x) * 1.7) * uHour.z, side = (lo - .55) * .5 + (hi - .6) * .35;

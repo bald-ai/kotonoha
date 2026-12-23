@@ -192,7 +192,7 @@ export class Evening {
   /** Everything as it must be at this moment. No animation. */
   restore(): void {
     const { ctx, f } = this, P = f.pieces, n = this.part, r = ctx.reveal; this.slots.clear(); P.held = null;
-    const world = n > 0 ? 1 : 0; r.set(0, world); f.place.sky.at(n === 0 ? 0 : n < 5 ? [1.1, 1.1, 1.1, 2.3, 2.9][n] : 5); f.place.sky.wet(n > 0 ? 1 : 0);
+    const world = n > 0 ? 1 : 0; r.set(0, world); f.place.sky.at(n === 0 ? 0 : n < 5 ? [1.1, 1.1, 1.1, 2, 2.9][n] : 5); f.place.sky.wet(n > 0 ? 1 : 0);
     r.set(ctx.ch('火'), n >= 2 ? 1 : 0); r.set(ctx.ch('女'), n >= 2 ? 1 : 0); r.set(ctx.ch('橋'), n >= 4 ? 1 : n >= 3 ? 1 : 0); r.set(ctx.ch('葉'), n >= 4 ? 1 : 0);
     const own = this.warmth(); for (const c of [CHAN.koishi, CHAN.nagi, CHAN.beru]) r.set(c, own);
     f.fire.set(n >= 2 ? 1 : 0); f.place.melt.value = this.melted(); f.three.turn = this.angle(); f.steam.on[2] = n >= 3 ? 0.5 : 0;
@@ -430,7 +430,7 @@ export class Evening {
       void g.tell('s43.stones'); g.confirm(['め', 'メ'], 'mother', { quiet: true }); await ctx.wait(0.8);
       // three hands, three backs
       for (const [who, e] of t.list) { e.settle('behind'); void who; } await ctx.wait(1.3); audio.sfx('pop', { gain: 0.4 }); t.all((e) => { e.settle('sit'); void e.play('munch'); }); await ctx.wait(2.6);
-      t.nagi.lookAt(null); t.beru.lookAt(null); g.mark('kin'); this.warmer(); this.tunes(); void f.place.sky.go(2.3, 12); await this.scrape(90, 1); await this.nobody();
+      t.nagi.lookAt(null); t.beru.lookAt(null); g.mark('kin'); this.warmer(); this.tunes(); void f.place.sky.go(2, 12); await this.scrape(90, 1); await this.nobody();
     });
   }
 

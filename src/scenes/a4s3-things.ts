@@ -113,7 +113,7 @@ export function twig(g: Geo): Part {
     g.tube(way, (t) => 0.050 * (1 - t) + 0.012, { sides: 6, color: '#2a221f', kind: 'wood' });
     const tuft = (p: V3, n: number, len: number, dir: number) => { for (let i = 0; i < n; i++) { const a = dir + r.bell() * 1.25, b = r.bell() * 0.7, l = len * r.range(0.75, 1.1), t: V3 = [p[0] + Math.cos(a) * Math.cos(b) * l, p[1] + Math.sin(a) * l * 0.9 - 0.10 * l, p[2] + Math.sin(b) * l * 0.6]; g.rod(p, t, 0.0050, { sides: 3, color: i % 3 ? dark : '#31453c', kind: 'matte', line: 'thin' }); } };
     for (const [i, n, l, d] of [[3, 26, 0.40, 1.9], [6, 28, 0.42, 0.9], [9, 30, 0.44, 1.7], [12, 28, 0.42, 0.4], [15, 30, 0.42, 1.5], [18, 28, 0.40, 0.2], [21, 34, 0.42, -0.1], [8, 20, 0.36, -1.3], [14, 20, 0.36, -1.5], [19, 20, 0.34, -1.1]] as const) tuft(way[i], n, l, d);
-    for (const [i, w] of [[4, 0.20], [8, 0.26], [11, 0.17], [16, 0.24], [20, 0.18]] as const) g.sphere(w, { seg: 10, color: P.gofun, kind: 'snow' }).scale(1.25, 0.34, 0.7).noise(0.02, 6, i).move(way[i][0], way[i][1] + 0.12, way[i][2]);
+    for (const [i, w] of [[4, 0.20], [8, 0.26], [11, 0.17], [16, 0.24], [20, 0.18]] as const) g.sphere(w, { seg: 10, color: P.gofun, kind: 'cloud' }).scale(1.25, 0.34, 0.7).noise(0.02, 6, i).move(way[i][0], way[i][1] + 0.12, way[i][2]);
   }, { word: 0 });
 }
 
@@ -132,7 +132,8 @@ export class Fire {
     };
     // vermilion outside, orange inside it, and in the middle almost paper
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.3, q = r.range(0.24, 0.40); tongue(Math.sin(a) * q, Math.cos(a) * q, r.range(0.66, 1.02), r.range(0.15, 0.20), '#ffa638', '#d93a1c', i); }
-    tongue(0, 0, 1.42, 0.30, '#ffb03a', '#e24a20', 8); tongue(-0.13, 0.17, 0.98, 0.19, '#ffd152', '#f58a2a', 9); tongue(0.16, 0.18, 0.86, 0.17, '#ffd152', '#f58a2a', 10); tongue(0.02, 0.27, 0.62, 0.15, '#fff3bd', '#ffc944', 11);
+    // the big ones go round the kettle: one from behind, one on either side; the one in the middle only reaches its bottom
+    tongue(0.03, -0.34, 1.42, 0.24, '#ffb03a', '#e24a20', 8); tongue(-0.30, -0.10, 1.20, 0.20, '#ffa638', '#df4420', 12); tongue(0.31, -0.06, 1.10, 0.19, '#ffa638', '#df4420', 13); tongue(0, 0, 0.84, 0.28, '#ffb03a', '#ee6a26', 14); tongue(-0.13, 0.17, 0.98, 0.19, '#ffd152', '#f58a2a', 9); tongue(0.16, 0.18, 0.86, 0.17, '#ffd152', '#f58a2a', 10); tongue(0.02, 0.27, 0.62, 0.15, '#fff3bd', '#ffc944', 11);
     const o = { uniforms: { uFire: { value: this.u }, uFireAt: { value: new Vector3(...at) } }, head: 'uniform vec4 uFire; uniform vec3 uFireAt;', vert: `{ float h = uv.y, id = uv.x, a = sin(uTime * (5.1 + id * .83) + id * 7.1) * .6 + sin(uTime * (9.7 + id * .37) + id * 3.3) * .4, b = sin(uTime * (6.3 + id * .5) + id * 5.7);
       vec3 l = wp - uFireAt; l.y *= uFire.x * (1. + a * .26 * uFire.y); l.xz *= smoothstep(0., .35, uFire.x) * (1. - .18 * h); l.x += (a * .17 * h * h + b * .07 * h + uFire.z * h * h) * uFire.y * uFire.x; l.z += b * .06 * h * uFire.x; wp = uFireAt + l; }`, surface: 'emit = mix(.95, .16, uNight.x); ao = 1.; line *= .5;', frag: 'tone *= .12; shadeOf = 0.; C *= 1.05;' };
     this.mesh = ctx.add(g.all().at(at).g, { shadow: false, material: ctx.own(worldMaterial(o)) });
@@ -292,17 +293,20 @@ export class Rider {
     const i = this.signs.add(char, { position: [0, 0, 0], size, style: o2.style ?? 'ink', color: (o2.color ?? [0.07, 0.065, 0.08]) as [number, number, number], opacity: o2.opacity ?? 1, wet: 0.3, hand: o2.hand ?? 0 });
     this.items.push({ i, at, size, lean: o2.lean ?? 0, o }); return i;
   }
-  private last = new Map<Object3D, number>();
+  /** Where every sign's thing stood when the sign was last put there, as one number (a flat list: this runs in every frame and must leave no garbage). */
+  private last = new Float64Array(0);
   sync(): void {
-    for (const t of this.items) {
-      const o = t.o, k = o.position.x * 3.1 + o.position.y * 7.3 + o.position.z * 11.7 + o.rotation.y * 13.3 + o.rotation.x * 17.9 + o.rotation.z * 19.1 + o.scale.x * 23.3 + (o.visible ? 0 : 1000);
-      if (this.last.get(o) === k && this.fresh.has(t.i)) continue;
-      this.fresh.add(t.i); if (this.items.findLast((x) => x.o === o) === t) this.last.set(o, k);
-      o.updateMatrix(); qa.set(t.at[0], t.at[1], t.at[2]).applyMatrix4(o.matrix);
-      const c = Math.cos(-t.lean / 2), s = Math.sin(-t.lean / 2), a = o.quaternion; // o then lean about x
-      this.signs.place(t.i, [qa.x, qa.y, qa.z], [a.x * c + a.w * s, a.y * c + a.z * s, a.z * c - a.y * s, a.w * c - a.x * s], o.visible ? Math.max(0.0001, t.size * o.scale.x) : 0.0001);
+    const all = this.items, n = all.length; let last = this.last;
+    if (last.length < n) { const more = new Float64Array(n).fill(NaN); more.set(last); last = this.last = more; }
+    for (let i = 0; i < n; i++) {
+      const t = all[i], o = t.o, p = o.position, r = o.rotation, k = p.x * 3.1 + p.y * 7.3 + p.z * 11.7 + r.y * 13.3 + r.x * 17.9 + r.z * 19.1 + o.scale.x * 23.3 + (o.visible ? 0 : 1000);
+      if (last[i] !== k) { last[i] = k; this.put(t); }
     }
   }
-  private fresh = new Set<number>();
+  private put(t: Rider['items'][number]): void {
+    const o = t.o; o.updateMatrix(); qa.set(t.at[0], t.at[1], t.at[2]).applyMatrix4(o.matrix);
+    const c = Math.cos(-t.lean / 2), s = Math.sin(-t.lean / 2), a = o.quaternion; // o then lean about x
+    this.signs.place(t.i, [qa.x, qa.y, qa.z], [a.x * c + a.w * s, a.y * c + a.z * s, a.z * c - a.y * s, a.w * c - a.x * s], o.visible ? Math.max(0.0001, t.size * o.scale.x) : 0.0001);
+  }
 }
 export { ink, INK, depthMaterial };
