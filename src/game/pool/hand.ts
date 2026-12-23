@@ -157,7 +157,7 @@ export class Hand extends Performer<J, HandAct> {
   once(a: HandAct): boolean { return this.clips[a].d > 0; }
   /** Out of the water, with a little too much swing. The caller makes the splash. */
   rise(seconds = 0.55): Promise<void> { this.visible = true; return this.swim(1, seconds, ease.back); }
-  async sink(seconds = 0.5): Promise<void> { await this.swim(0, seconds, ease.in); this.visible = false; }
+  async sink(seconds = 0.5): Promise<void> { await this.swim(0, seconds, ease.in); if (!this.goal && this.up < 0.01) this.visible = false; }
   private goal: { from: number; to: number; t: number; d: number; e: (t: number) => number; done: () => void } | null = null;
   private swim(to: number, d: number, e: (t: number) => number): Promise<void> { this.goal?.done(); return new Promise((done) => { this.goal = { from: this.up, to, t: 0, d, e, done }; }); }
   /** How far it stands out of the water at up = 1, in units of its size. */
