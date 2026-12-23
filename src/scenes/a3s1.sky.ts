@@ -80,7 +80,7 @@ void main() {
 }`;
 
 /** What the night does to everything solid that wears `mat`. kind 14 (sky) = the floor of mist under the clouds, with a hole; kind 15 = the clouds. */
-const HEAD = /* glsl */ `/*NIGHT*/`;
+const HEAD = '//#NIGHT'; // (a comment like /*NIGHT*/ is taken out of the finished file: the marker was gone there, and so was the sea of clouds)
 const VERT = /* glsl */ `vGnd = ch == 0 ? 1. : 0.;
 if (ax.z == 15.) { // clouds drift; those over the valley part like the two halves of a stage curtain
   wp.x += uGap.w * (.6 + .4 * sin(wp.z)); vec2 g = wp.xz - uGap.xy; float side = col.a > .5 ? 1. : -1., near = exp(-pow(g.y / 26., 2.)); wp.x += side * uGap.z * near * (17. - 6. * smoothstep(0., 24., abs(g.x))); wp.y += sin(uTime * .23 + wp.z * .7 + ax.w) * .12 - uGap.z * near * .8;
@@ -119,7 +119,7 @@ export class Night {
   private readonly back: Mesh; private readonly beam: Mesh; private readonly ray = { a: { value: new Vector4(0, 0, 0, 0) }, d: { value: new Vector4(1, 0, 0, 26) } };
   constructor(readonly ctx: SceneCtx) {
     N.uNt2.value.set(0, 0.7, 0, 0); N.uGap.value.set(-8, -26, 0, 0); N.uSky.value.set(0.3, 0, -10, 2);
-    const mk = (inst: boolean): RawShaderMaterial => ctx.own(perStage(worldMaterial({ inst, head: HEAD, vert: VERT, frag: FRAG, uniforms: { ...N, uMoonX: { value: P.moon[0] }, uSea: { value: P.sea } } }), '/*NIGHT*/', 'out float vGnd; uniform vec4 uGap;', 'in float vGnd; uniform vec4 uGap; uniform float uMoonX; uniform float uSea;' + LAY + FRONT));
+    const mk = (inst: boolean): RawShaderMaterial => ctx.own(perStage(worldMaterial({ inst, head: HEAD, vert: VERT, frag: FRAG, uniforms: { ...N, uMoonX: { value: P.moon[0] }, uSea: { value: P.sea } } }), '//#NIGHT', 'out float vGnd; uniform vec4 uGap;', 'in float vGnd; uniform vec4 uGap; uniform float uMoonX; uniform float uSea;' + LAY + FRONT));
     this.mat = mk(false); this.inst = mk(true);
     const tri = new BufferGeometry(); tri.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); tri.setIndex([0, 1, 2]);
     this.back = ctx.mesh(new Mesh(tri, ctx.own(new RawShaderMaterial({ glslVersion: GLSL3, uniforms: { ...U, ...N }, vertexShader: BACK_VERT, fragmentShader: BACK_FRAG })))); this.back.frustumCulled = false; this.back.name = 'backdrop';

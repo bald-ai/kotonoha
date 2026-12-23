@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { glslMin } from '../tools/build.mjs';
 import { workerPlugin } from '../tools/worker-plugin.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), G = globalThis;
@@ -39,7 +40,7 @@ const stub = { name: 'no-renderer', setup(b) { b.onResolve({ filter: /\/pipeline
 let built = null, n = 0;
 async function bundle(scene) {
   if (built?.scene === scene) return built.file; const file = path.join(dir, `play-${scene}.mjs`), entry = fs.readdirSync(path.join(root, 'src/scenes')).find((f) => f === `${scene}.ts`); if (!entry) throw new Error(`no scene ${scene}`);
-  await esbuild.build({ stdin: { contents: `export { default as def } from './src/scenes/${entry}'; export { App } from './src/core/app.ts'; export { store } from './src/core/store.ts'; export { params } from './src/core/params.ts'; export { bus } from './src/core/events.ts'; export { installGame, game } from './src/game/game.ts'; export { NullUi } from './src/game/ports.ts'; export { installChars } from './src/chars/index.ts'; export { installInk } from './src/ink/app.ts'; export { stageOf } from './src/game/stage.ts'; export { installFx, fx, gags } from './src/fx/index.ts'; export { U } from './src/core/materials.ts';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', target: 'node22', outfile: file, logLevel: 'error', absWorkingDir: root, plugins: [stub, workerPlugin], loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text' }, define: { __DEV__: 'true', __BUILD__: '"play"', __RELEASE__: 'null' } });
+  await esbuild.build({ stdin: { contents: `export { default as def } from './src/scenes/${entry}'; export { App } from './src/core/app.ts'; export { store } from './src/core/store.ts'; export { params } from './src/core/params.ts'; export { bus } from './src/core/events.ts'; export { installGame, game } from './src/game/game.ts'; export { NullUi } from './src/game/ports.ts'; export { installChars } from './src/chars/index.ts'; export { installInk } from './src/ink/app.ts'; export { stageOf } from './src/game/stage.ts'; export { installFx, fx, gags } from './src/fx/index.ts'; export { U } from './src/core/materials.ts';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', target: 'node22', outfile: file, logLevel: 'error', absWorkingDir: root, plugins: [stub, workerPlugin, glslMin], loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text' }, define: { __DEV__: 'true', __BUILD__: '"play"', __RELEASE__: 'null' } });
   built = { scene, file }; return file;
 }
 

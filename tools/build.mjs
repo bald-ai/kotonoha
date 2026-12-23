@@ -25,7 +25,7 @@ const loader = { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 
 const HARD_CAP = 8 * 1024 * 1024, TARGET = 4 * 1024 * 1024;
 
 /** Strips comments and indentation from template literals tagged with a glsl comment (but keeps the //#HOOK markers). Only runs in production builds. */
-const glslMin = {
+export const glslMin = {
   name: 'glsl-min',
   setup(b) {
     b.onLoad({ filter: /[\\/]src[\\/].*\.ts$/ }, async (a) => {

@@ -29,9 +29,9 @@ const [W, H] = String(o.size ?? '960x540').split('x').map(Number), json = (v) =>
 
 // ── the game, from this worktree's sources
 const { world } = await import(pathToFileURL(path.join(root, 'test/_stage.mjs')).href), { mesa } = await import('./mesa.mjs'), { steps, stepsOf } = await import(pathToFileURL(path.join(root, 'tools/player.mjs')).href);
-const { allScenes } = await import(pathToFileURL(path.join(root, 'tools/build.mjs')).href), { workerPlugin } = await import(pathToFileURL(path.join(root, 'tools/worker-plugin.mjs')).href), esbuild = await import('esbuild');
+const { allScenes, glslMin } = await import(pathToFileURL(path.join(root, 'tools/build.mjs')).href), { workerPlugin } = await import(pathToFileURL(path.join(root, 'tools/worker-plugin.mjs')).href), esbuild = await import('esbuild');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kotonoha-photo-')), file = path.join(dir, 'game.mjs'); process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
-await esbuild.build({ entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes([id])], alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"photo"', __RELEASE__: 'null' } });
+await esbuild.build({ entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes([id]), ...(glslMin ? [glslMin] : [])], alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"photo"', __RELEASE__: 'null' } });
 await esbuild.stop();
 const hash = [`scene=${o.id ?? id}`, 'manual', 'cut', 'fresh', o.spawn ? `spawn=${o.spawn}` : '', o.flags ? `flags=${encodeURIComponent(o.flags)}` : '', o.hash ?? ''].filter(Boolean).join('&'), at = world({ hash, w: W, h: H }), problems = [];
 { // canvases that can really be drawn on
