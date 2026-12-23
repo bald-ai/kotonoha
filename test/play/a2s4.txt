@@ -1,0 +1,31 @@
+# II-4 Where to Breathe. The guests are in towels, and still in their sandals
+wait 9
+use sign:6                    # "things": a moustache comes off
+use sign:3                    # shoes, not kimonos
+until gate
+until hung
+wait 3
+use gap:2                     # ni-wa: the garden gets its colour
+wait 4
+use gap:6                     # ni-ha-ni-wa ... a chicken house says ni-wa-to-ri
+wait 3
+use gap:3                     # ni, ha-ni-wa: a clay man
+wait 4
+use clay                      # he says ha, the gardener says wa
+use gap:4
+wait 3
+use gap:10                    # a chicken, and a second garden on a tray
+wait 4
+use gap:11
+wait 3
+use stone:two &
+hang 二 ribbon/4
+wait 2
+use stone:wa &
+hang 羽 ribbon/5
+until sung
+wait 4
+until chased
+until afloat
+use way
+expect left
