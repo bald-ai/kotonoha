@@ -62,8 +62,8 @@ function line(id: string, english: string, parts: ReadonlyArray<T | '、' | '。
 }
 
 const NO: T = ['の', 'の', 'of', 'p.no'];
-const GA: T = ['が', 'が', '(the one who does it)', 'p.ga'];
-const GA_DEAR: T = ['が', 'が', '(the one who is dear)', 'p.ga'];
+/** が points at the word before it. What it points out is different in every line, so the tap says what it is here. */
+const ga = (here: string): T => ['が', 'が', `(${here})`, 'p.ga'];
 const NI_INTO: T = ['に', 'に', 'into', 'p.ni'];
 const WA: T = ['は', 'は', 'as for', 'p.wa'];
 const O: T = ['を', 'を', '(what it is done to)', 'p.o'];
@@ -91,17 +91,17 @@ export const LETTER: readonly LetterLine[] = [
     HITOTSU, '、', ['また', 'また', 'and again', 'mata'], HITOTSU, '。',
   ], { echo: { act: 4, scene: 'a4.seasons', where: 'on the stone at the garden gate' } }),
   line('l5', 'A tree becomes a grove. A grove becomes a forest.', [
-    ['木', 'き', 'tree', 'ki', [['木', 'き']]], GA, HAYASHI, NI_INTO, '、', HAYASHI, GA, MORI, NI_INTO, ['なる', 'なる', 'become', 'naru'], '。',
+    ['木', 'き', 'tree', 'ki', [['木', 'き']]], ga('what changes'), HAYASHI, NI_INTO, '、', HAYASHI, ga('what changes'), MORI, NI_INTO, ['なる', 'なる', 'become', 'naru'], '。',
   ], { echo: { act: 1, scene: 'a1.grove', where: 'on the old milestone in the Grove. She can half read it at once: 木 … 林, 林 … 森' } }),
   line('l6', 'Now there is a forest inside you.', [
-    ['今', 'いま', 'now', 'ima', [['今', 'いま']]], '、', ANATA, NO, ['中', 'なか', 'inside', 'naka', [['中', 'なか']]], ['に', 'に', 'in', 'p.ni'], MORI, GA, ['ある', 'ある', 'there is', 'aru'], '。',
+    ['今', 'いま', 'now', 'ima', [['今', 'いま']]], '、', ANATA, NO, ['中', 'なか', 'inside', 'naka', [['中', 'なか']]], ['に', 'に', 'in', 'p.ni'], MORI, ga('what is there'), ['ある', 'ある', 'there is', 'aru'], '。',
   ]),
-  line('l7', "The moon is beautiful, isn't it.", [['月', 'つき', 'moon', 'tsuki', [['月', 'つき']]], GA, ['きれい', 'きれい', 'beautiful', 'kirei'], DESU, NE, '。']),
+  line('l7', "The moon is beautiful, isn't it.", [['月', 'つき', 'moon', 'tsuki', [['月', 'つき']]], ga('what is beautiful'), ['きれい', 'きれい', 'beautiful', 'kirei'], DESU, NE, '。']),
   line('l8', 'The one who reads this letter is you.', [
     KONO, TEGAMI, O, ['読む', 'よむ', 'read', 'yomu', [['読', 'よ']]], ['人', 'ひと', 'person', 'hito', [['人', 'ひと']]], WA, '、', ANATA, DESU, '。',
   ], { fold: true }),
   line('l9', 'So I will say it.', [['だから', 'だから', 'so', 'dakara'], '、', ['言います', 'いいます', '(I) will say', 'iimasu', [['言', 'い']]], '。'], { fold: true }),
-  line('l10', 'I love you.', [ANATA, GA_DEAR, ['大好き', 'だいすき', 'big, dear', 'daisuki', [['大', 'だい'], ['好', 'す']]], DESU, '。'], { fold: true }),
+  line('l10', 'I love you.', [ANATA, ga('who is dear'), ['大好き', 'だいすき', 'big, dear', 'daisuki', [['大', 'だい'], ['好', 'す']]], DESU, '。'], { fold: true }),
   line('l11', "It's cold, isn't it. Let's have some coffee.", [
     ['さむい', 'さむい', 'cold', 'samui'], DESU, NE, '。', ['コーヒー', 'コーヒー', 'coffee', 'koohii'], O, ['のみましょう', 'のみましょう', "let's drink", 'nomimashou'], '。',
   ]),

@@ -22,7 +22,7 @@ understand each other's signs:
 
 | People | Script | What their writing is | Nature of their puzzles |
 |---|---|---|---|
-| **Stone Folk** 石の民 (jizo-like little statues, red bibs, moss hair) | Kanji | pictures that mean things | look, recognise, **combine** |
+| **Stone Folk** 石の民 (little roadside stones with moss for hair; no bib, no staff: they are not Jizō, STORY §2) | Kanji | pictures that mean things | look, recognise, **combine** |
 | **River Folk** 川の民 (otters in straw raincoats, frogs) | Hiragana | flowing sounds, stones worn smooth by the river | listen (heard speech is shown in romaji), **decipher, spell, join** |
 | **Lantern Folk** 灯の民 (paper-lantern heads, tinkerers, one robot) | Katakana | angular foreign sounds, chips struck off the stone | say it in your head until you **recognise the foreign word** (コーヒー = koohii = coffee!) |
 
@@ -37,7 +37,7 @@ The fox IS the letter. It could not be read, so it took the courier up the mount
 prologue: the page landing in the snow, folding itself, sneezing.
 
 **The name.** The envelope is blank because it was written in juice. In Act III, held over a lantern's warmth, brown letters rise out of the paper one by one
-(*aburidashi*, a real old winter trick): the addressee, in katakana she has just learned. Default アナタへ, "to you". When the giver has set a name, it is HER name.
+(*aburidashi*, a real old trick, played by children over a brazier): the addressee, in katakana she has just learned. Default アナタへ, "to you". When the giver has set a name, it is HER name.
 The letter was for the player all along: it is for the one who can read it.
 
 **The world gives colour back when it is named.** Work out what a word means and everything in the world it names floods with

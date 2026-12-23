@@ -31,7 +31,7 @@ const RIVER: readonly Row[] = [
   ['matane', 'またね！', 'mata ne!', 'See you! ("Again!")'],
   ['itterasshai', 'いってらっしゃい！', 'itterasshai!', 'Off you go, and come back safe!', 'Said to everyone who leaves the house. Going implies coming back.'],
   ['okaeri', 'おかえり。', 'okaeri.', 'Welcome back.'],
-  ['tadaima', 'ただいま。', 'tadaima.', 'I am home.'],
+  ['tadaima', 'ただいま。', 'tadaima.', 'Home again. (Said at the door.)'],
   ['dare', 'だれ？', 'dare?', 'Who?'],
   ['nani', 'なに？', 'nani?', 'What?'],
   ['doko', 'どこ？', 'doko?', 'Where?'],
@@ -83,8 +83,8 @@ const SIGNS: readonly Row[] = [
   ['st.kawa', '川 かわ カワ', 'kawa', 'River Station', 'Station signs from the time before the quarrel: one name, three hands.'],
   ['st.tsuki', '月 つき ツキ', 'tsuki', 'Moon Station'],
   ['st.yama', '山 やま ヤマ', 'yama', 'Mountain Station'],
-  ['furuike', 'ふるいけや かわず とびこむ みずの おと', 'furuike ya kawazu tobikomu mizu no oto', 'An old pond. A frog jumps in. The sound of water.', 'Matsuo Bashō, 1686. The most famous poem in Japan. A stone beside the pools may carry it.'],
-  ['iroha', 'いろはにほへと ちりぬるを わかよたれそ つねならむ うゐのおくやま けふこえて あさきゆめみし ゑひもせす', 'iro wa nioedo chirinuru o waga yo tare zo tsune naramu ui no okuyama kyou koete asaki yume miji ei mo sezu', 'A thousand-year-old poem that uses every sign exactly once.', 'If a band of kana is needed as ornament, use this, never random signs. Old spelling: は and へ are heard differently, and ゐ ゑ are no longer used.'],
+  ['furuike', 'ふるいけや かわず とびこむ みずの おと', 'furuike ya kawazu tobikomu mizu no oto', 'An old pond. A frog jumps in. The sound of water.', 'Matsuo Bashō, 1686. The best-known haiku there is. A stone beside the pools may carry it.'],
+  ['iroha', 'いろはにほへと ちりぬるを わかよたれそ つねならむ うゐのおくやま けふこえて あさきゆめみし ゑひもせす', 'iro wa nioedo chirinuru o waga yo tare zo tsune naramu ui no okuyama kyou koete asaki yume miji ei mo sezu', 'A thousand-year-old poem that uses every sign exactly once.', 'If a band of kana is needed as ornament, use this, never random signs. Old spelling: は and へ are heard differently, and ゐ ゑ are no longer used. ん is missing: it was not a sign of its own yet.'],
 ];
 
 const make = (rows: readonly Row[], who: Speaker): Phrase[] =>

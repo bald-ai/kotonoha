@@ -557,10 +557,10 @@ First build: ねこ さかな つき あなた with たべる みる のる ね�
 | さかなが くまを おいかける | sakana ga kuma o oikakeru | The fish chases the bear. | The bear runs for its life. |
 | ねこが さかなに かさを あげる | neko ga sakana ni kasa o ageru | The cat gives the umbrella to the fish. | The fish is touched. It has never needed an umbrella less. |
 | きつねが あなたに はなを あげる | kitsune ga anata ni hana o ageru | The fox gives the flower to you. | Your scarf stands straight up. |
-| ねこが とりに のる | neko ga tori ni noru | The cat climbs on the bird. | One loop over the heads of the audience. |
-| とりが ねこに のる | tori ga neko ni noru | The bird climbs on the cat. | The cat walks until it feels like sitting down. The bird conducts. |
-| くまが ねこに のる | kuma ga neko ni noru | The bear climbs on the cat. | The cat is pressed flat as paper and peels itself off the floor. |
-| ねこが つきに のる | neko ga tsuki ni noru | The cat climbs on the moon. | The moon goes up with a cat in it. Outside, too. |
+| ねこが とりに のる | neko ga tori ni noru | The cat rides on the bird. | One loop over the heads of the audience. |
+| とりが ねこに のる | tori ga neko ni noru | The bird rides on the cat. | The cat walks until it feels like sitting down. The bird conducts. |
+| くまが ねこに のる | kuma ga neko ni noru | The bear rides on the cat. | The cat is pressed flat as paper and peels itself off the floor. |
+| ねこが つきに のる | neko ga tsuki ni noru | The cat rides on the moon. | The moon goes up with a cat in it. Outside, too. |
 | くまが はこに かくれる | kuma ga hako ni kakureru | The bear hides in the box. | A box with bear ears. |
 | ねこが はこに はいる | neko ga hako ni hairu | The cat goes into the box. | It gets in, turns round, sits down and cannot be moved. For the rest of the show it is a cat in a box. |
 | きつねが ほんを よむ | kitsune ga hon o yomu | The fox reads the book. | It turns the pages with its tail. The real Tegami leans out of the bag to read along. |

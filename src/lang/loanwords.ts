@@ -199,7 +199,7 @@ const ROWS: readonly Row[] = [
   // ── paper and post
   ['pen', 'ペン', 'pen', 'pen', 'a fountain pen', 1, 'letter'],
   ['ink', 'インク', 'inku', 'ink', 'an ink bottle', 1, 'letter'],
-  ['heart', 'ハート', 'haato', 'heart', 'a paper heart', 1, 'letter market', undefined, 'The shape on a card. The one in your chest is こころ.'],
+  ['heart', 'ハート', 'haato', 'heart', 'a paper heart', 1, 'letter market', undefined, 'The shape on a card. The one you feel with is こころ.'],
   ['notebook', 'ノート', 'nooto', 'notebook', 'a notebook', 2, 'letter', undefined, 'It is the whole notebook, not the note.'],
   ['postbox', 'ポスト', 'posuto', 'postbox', 'a red postbox', 2, 'letter market', undefined, 'It is the red box, never what you put into it.'],
   ['calendar', 'カレンダー', 'karendaa', 'calendar', 'a wall calendar', 1, 'letter market'],
@@ -224,7 +224,7 @@ const ROWS: readonly Row[] = [
 
   // ── Christmas
   ['christmas', 'クリスマス', 'kurisumasu', 'Christmas', 'the market gate', 1, 'market'],
-  ['tree', 'ツリー', 'tsurii', '(Christmas) tree', 'the tree', 1, 'market', undefined, 'Only ever a Christmas tree. All other trees are き.'],
+  ['tree', 'ツリー', 'tsurii', '(Christmas) tree', 'the tree', 1, 'market', undefined, 'On its own it is always the Christmas one. All other trees are き.'],
   ['santa', 'サンタ', 'santa', 'Santa', 'a man in red', 1, 'market'],
   ['star', 'スター', 'sutaa', 'star', 'a gold star', 1, 'market'],
   ['present', 'プレゼント', 'purezento', 'present', 'a wrapped box', 1, 'market'],

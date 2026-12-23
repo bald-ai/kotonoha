@@ -67,7 +67,7 @@ const ROWS: readonly Row[] = [
   ['fr.hand', 'frogs', 'a2.pools', 'て！', 'te!', 'The Hand!'],
   ['rim', 'on the rim ropes', 'a2.pools', 'はし', 'hashi', 'edge'],
   ['n.sign', "Nagi's sign", 'a2.pools', 'この はし わたるべからず', 'kono hashi wataru bekarazu', 'Do not cross this bridge.', 'Do not cross on this edge.'],
-  ['kami', 'the thing in the pool', 'a2.pools', 'かみです。', 'kami desu.', 'I am a kami: a god, hair, paper.'],
+  ['kami', 'the thing in the pool', 'a2.pools', 'かみです。', 'kami desu.', 'Kami. That is: a god, hair, paper.'],
   ['ka.begin', 'Kachi', 'a2.theatre', 'はじめましょう！', 'hajimemashou!', "Let's begin!"],
   ['ka.cat', 'Kachi', 'a2.theatre', 'ねこが きました。', 'neko ga kimashita.', 'The cat came.'],
   ['ka.title', 'title board', 'a2.theatre', 'ねこと さかな', 'neko to sakana', 'The Cat and the Fish'],
@@ -148,8 +148,8 @@ const ROWS: readonly Row[] = [
   ['stone.hito', 'the stone that woke up', 'a4.seasons', '人。', '', 'a person.'],
   ['n.bridge', 'Nagi', 'a4.elders', 'おおきい はしですね。', 'ookii hashi desu ne.', 'What a big bridge.', 'What big chopsticks.'],
   ['n.nothere', 'Nagi', 'a4.elders', 'はし！ ない！', 'hashi! nai!', 'A bridge! There is none!'],
-  ['n.say', 'Nagi', 'a4.elders', '言います…', 'iimasu…', 'I will say it…'],
-  ['be.say', 'Beru', 'a4.elders', 'イイマス…', 'iimasu…', 'I will say it…'],
+  ['n.say', 'Nagi', 'a4.elders', '言います…', 'iimasu…', 'will say it…'],
+  ['be.say', 'Beru', 'a4.elders', 'イイマス…', 'iimasu…', 'will say it…'],
   ['s.say', 'small stone', 'a4.elders', '言…', '', 'say…'],
   ['n.leaf', 'Nagi, writing it down', 'a4.elders', '言葉は 小さい 葉。', 'kotoba wa chiisai ha.', 'Words are small leaves.'],
   ['ge.hana', 'gardener', 'a4.seasons', '花。', '', 'blossom.'],
@@ -199,7 +199,7 @@ export const CAST: ReadonlyArray<{ id: string; name: string; romaji: string; say
   { id: 'moka', name: 'モカ', romaji: 'moka', says: 'mocha' },
   { id: 'karel', name: 'カレル', romaji: 'kareru', says: 'Karel, as in Karel Čapek' },
   { id: 'noel', name: 'ノエル', romaji: 'noeru', says: 'Noël: Christmas' },
-  { id: 'taro', name: 'タロ', romaji: 'taro', says: 'the most ordinary name for a dog' },
+  { id: 'taro', name: 'タロ', romaji: 'taro', says: 'an old favourite for a dog, since Taro and Jiro lived through a whole winter in Antarctica on their own' },
 ];
 
 /** The title: "leaves of words". The ノ is katakana, an old-fashioned, elegant way to write の between two kanji. */

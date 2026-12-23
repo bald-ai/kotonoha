@@ -141,7 +141,7 @@ export interface HiddenWord {
 /* prettier-ignore */
 const MORE: ReadonlyArray<readonly [string, string, string]> = [
   ['スター', 'sutaa', 'star'], ['カレー', 'karee', 'curry'], ['チョコ', 'choko', 'choc'], ['アイス', 'aisu', 'ice cream'], ['アイ', 'ai', 'love'],
-  ['スキ', 'suki', 'I like you'], ['キス', 'kisu', 'kiss'], ['カレ', 'kare', 'he, boyfriend'], ['パン', 'pan', 'bread'], ['ペン', 'pen', 'pen'], ['ビル', 'biru', 'building'],
+  ['スキ', 'suki', 'to like'], ['キス', 'kisu', 'kiss'], ['カレ', 'kare', 'he, boyfriend'], ['パン', 'pan', 'bread'], ['ペン', 'pen', 'pen'], ['ビル', 'biru', 'building'],
   ['チズ', 'chizu', 'map'], ['トラ', 'tora', 'tiger'], ['ペット', 'petto', 'pet'], ['ニク', 'niku', 'meat'], ['ハチ', 'hachi', 'bee'], ['カー', 'kaa', 'car'], ['カート', 'kaato', 'cart'],
   ['ゴール', 'gooru', 'goal'], ['オール', 'ooru', 'oar'], ['ポット', 'potto', 'pot'], ['コーン', 'koon', 'corn'], ['リング', 'ringu', 'ring'], ['イヤ', 'iya', 'no!'],
   ['ハンガー', 'hangaa', 'hanger'], ['バー', 'baa', 'bar'], ['サイ', 'sai', 'rhinoceros'], ['イチ', 'ichi', 'one'], ['ドッグ', 'doggu', 'dog'], ['ホット', 'hotto', 'hot'],
@@ -194,7 +194,7 @@ export const SIGN_WORDS: ReadonlyArray<{ from: string; to: string; romaji: strin
   { from: 'カメラ', to: 'カラ', romaji: 'kara', meaning: 'empty', how: 'out' },
   { from: 'ピアノ', to: 'アノ', romaji: 'ano', meaning: 'um…', how: 'out' }, // あの…, what you say before you dare to ask something
   { from: 'スタート', to: 'スター', romaji: 'sutaa', meaning: 'star', how: 'out' },
-  { from: 'スキー', to: 'スキ', romaji: 'suki', meaning: 'I like you', how: 'out' },
+  { from: 'スキー', to: 'スキ', romaji: 'suki', meaning: 'to like', how: 'out' },
   { from: 'スキ', to: 'キス', romaji: 'kisu', meaning: 'kiss', how: 'move' },
   { from: 'ホテル', to: 'ホタル', romaji: 'hotaru', meaning: 'firefly', how: 'swap' },
   { from: 'パンダ', to: 'パン', romaji: 'pan', meaning: 'bread', how: 'out' },

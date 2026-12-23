@@ -77,7 +77,7 @@ export const KANJI: readonly Kanji[] = [
     note: 'It stops there, sadly. Four is 四.',
   },
   {
-    char: '四', act: 1, scene: 'a1.trailhead', tier: 'extra', meanings: ['four'], readings: [kun('よ', 'つ'), on('よん')], strokes: 5,
+    char: '四', act: 1, scene: 'a1.trailhead', tier: 'extra', meanings: ['four'], readings: [kun('よっ', 'つ'), kun('よん')], strokes: 5,
     layout: 'single', parts: [], story: { truth: 'history', text: 'It was four lines once. Later it borrowed another sign.' },
   },
   {
@@ -165,7 +165,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '仙', act: 1, scene: 'a1.grove', tier: 'extra', meanings: ['mountain sage'], readings: [on('せん')], strokes: 5,
-    layout: 'lr', parts: [p('人', '亻'), p('山')], story: { truth: 'tradition', text: 'The old books say: a person who went into the mountains, and never grew old.' },
+    layout: 'lr', parts: [p('人', '亻'), p('山')], story: { truth: 'tradition', text: 'The old books say: somebody who grew old, moved into the mountains, and did not die.' },
   },
 
   // ───────────────────────── Act I · Rice terraces
@@ -247,7 +247,7 @@ export const KANJI: readonly Kanji[] = [
   {
     char: '閉', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['close', 'shut'], readings: [kun('し', 'める')], strokes: 11,
     layout: 'in', parts: [p('門'), p('才')], story: { truth: 'history', text: 'The gate, wedged shut: closed.' },
-    note: 'You will find 開 and 閉 on the buttons of every lift in Japan, and press the other one, like everybody.',
+    note: 'You will find 開 and 閉 on lift buttons all over Japan, and press the other one, like everybody.',
   },
   {
     char: '閃', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['flash'], readings: [kun('ひらめ', 'く')], strokes: 10,
@@ -255,7 +255,8 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '閑', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['quiet', 'leisure'], readings: [on('かん')], strokes: 12,
-    layout: 'in', parts: [p('門'), p('木')], story: { truth: 'history', text: 'A beam across the gate. No visitors today: peace and quiet.' },
+    layout: 'in', parts: [p('門'), p('木')], story: { truth: 'playful', text: 'Think of a beam across the gate: no visitors today. Peace and quiet.' },
+    note: 'At first it only meant the beam. "Quiet" came later, from another word that sounded the same.',
   },
   {
     char: '閊', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['stuck'], readings: [kun('つか', 'える')], strokes: 11, madeInJapan: true,
@@ -422,16 +423,17 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '夕', act: 3, scene: 'a3.market', tier: 'core', meanings: ['evening'], readings: [kun('ゆう')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A thin moon, just risen: evening.' },
+    layout: 'single', parts: [], story: { truth: 'history', text: 'The moon has just come out: evening.' },
+    note: 'At first 月 and 夕 were one and the same drawing.',
   },
   {
     char: '名', act: 3, scene: 'a3.market', tier: 'core', meanings: ['name'], readings: [kun('な')], strokes: 6,
-    layout: 'tb', parts: [p('夕'), p('口')], story: { truth: 'history', text: 'Evening and a mouth. In the dark you cannot see each other, so you say your name.' },
-    note: 'It also looks exactly like タ and ロ: Taro, the most ordinary name in Japan.',
+    layout: 'tb', parts: [p('夕'), p('口')], story: { truth: 'tradition', text: 'Evening and a mouth. The old books say: in the dark nobody can see you, so you say your name.' },
+    note: 'It also looks exactly like タ on top of ロ: Taro, a good name for a dog.',
   },
   {
     char: '前', act: 3, scene: 'a3.market', tier: 'extra', meanings: ['front, before'], readings: [kun('まえ')], strokes: 9,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'The old top half was a foot in a boat: you move forward without taking a step.' },
+    layout: 'single', parts: [], story: { truth: 'tradition', text: 'The old books say: a foot in a boat. You move forward without taking a step.' },
     note: 'In 名前, "name".',
   },
   {
@@ -453,7 +455,7 @@ export const KANJI: readonly Kanji[] = [
   {
     char: '秋', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['autumn'], readings: [kun('あき')], strokes: 9,
     layout: 'lr', parts: [p('禾'), p('火')], story: { truth: 'history', text: 'The oldest drawings show a cricket or a locust. Now it is grain and fire: autumn.' },
-    note: 'The oldest form also had an insect in it, chirping.',
+    note: 'Why a cricket? Autumn is when it sings.',
   },
   {
     char: '冬', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['winter'], readings: [kun('ふゆ')], strokes: 5,
@@ -482,7 +484,7 @@ export const KANJI: readonly Kanji[] = [
   {
     char: '榎', act: 4, scene: 'a4.seasons', tier: 'extra', meanings: ['hackberry'], readings: [kun('えのき')], strokes: 14,
     layout: 'lr', parts: [p('木'), p('夏')], story: { truth: 'tradition', text: 'Tree and summer: the hackberry, wide enough to give a whole road its shade.' },
-    note: 'They used to stand on the milestones of the old highways.',
+    note: 'They used to stand on the milestone mounds of the old highways.',
   },
   {
     char: '楸', act: 4, scene: 'a4.seasons', tier: 'extra', meanings: ['catalpa'], readings: [kun('ひさぎ')], strokes: 13,
@@ -518,11 +520,13 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '風', act: 4, scene: 'a4.steles', tier: 'extra', meanings: ['wind'], readings: [kun('かぜ')], strokes: 9,
-    layout: 'single', parts: [], story: { truth: 'tradition', text: 'There is an insect inside. The old books say: when the wind turns, the insects wake.' },
+    layout: 'single', parts: [], story: { truth: 'tradition', text: 'There is an insect inside. The old books say: when the wind stirs, insects are born.' },
+    note: 'Older still: wind was written with a phoenix, because the two words sounded alike.',
   },
   {
     char: '嵐', act: 4, scene: 'a4.steles', tier: 'extra', meanings: ['storm'], readings: [kun('あらし')], strokes: 12,
-    layout: 'tb', parts: [p('山'), p('風')], story: { truth: 'history', text: 'Mountain and wind: a storm.' },
+    layout: 'tb', parts: [p('山'), p('風')], story: { truth: 'tradition', text: 'Mountain and wind: a storm. A poet made this very joke more than a thousand years ago.' },
+    note: 'His poem is in a court collection from about 905. In China the same sign means mist on a mountain.',
   },
   {
     char: '凩', act: 4, scene: 'a4.steles', tier: 'extra', meanings: ['the first winter wind'], readings: [kun('こがらし')], strokes: 6, madeInJapan: true,
@@ -665,11 +669,11 @@ export function fuse(parts: readonly string[], layout?: Layout): Fusion | undefi
 
 /**
  * Which strokes belong to which part, 0-based and end-exclusive, in writing order.
- * Lets the ink engine fly the parts together. undefined for 東 (its strokes interleave) and for plain pictures.
+ * Lets the ink engine fly the parts together. undefined where the strokes interleave (東; 氷, whose dot is the second stroke) and for plain pictures.
  */
 export function partStrokes(char: string): ReadonlyArray<{ part: string; shape: string; from: number; to: number }> | undefined {
   const k = BY_CHAR.get(char);
-  if (!k || k.parts.length === 0 || char === '東') return undefined;
+  if (!k || k.parts.length === 0 || char === '東' || char === '氷') return undefined;
   let at = 0;
   return k.parts.map((q) => {
     const shape = q.as ?? q.part;

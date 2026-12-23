@@ -383,12 +383,13 @@ function assemble(tiles: readonly Tile[], last: Tile, jobs: ReadonlyMap<Particle
     for (const p of ['o', 'ni', 'to'] as const) if (jobs.has(p)) refuse(p, p === 'o' ? 'すき takes が, not を. The one you like is not something you do. It just is dear to you.' : `すき has no use for ${PARTICLES[p].kana}.`);
     if (ga) {
       const who = wa ?? mo;
-      if (!who) return done(`I like ${np(ga)}`, { action: 'suki', object: ga });
+      // nobody named: somebody, as with the verbs. Never "I": the first "I" of the game is in the Letter (STORY.md, rule 4)
+      if (!who) return done(`somebody likes ${np(ga)}`, { action: 'suki', object: ga });
       return done(`${np(who)} ${plural(who) ? 'like' : 'likes'} ${np(ga)}${mo ? ', too' : ''}`, { action: 'suki', agent: who, object: ga, topic: 'agent', ...(mo ? { too: 'agent' as const } : {}) }, who.noun.id === ga.noun.id ? 'self' : undefined);
     }
     const dear = wa ?? mo;
-    if (!dear) return done('I like it', { action: 'suki' });
-    return done(`I like ${np(dear)}${mo ? ', too' : ''}`, { action: 'suki', object: dear, topic: 'object', ...(mo ? { too: 'object' as const } : {}) });
+    if (!dear) return done('somebody likes somebody', { action: 'suki' });
+    return done(`somebody likes ${np(dear)}${mo ? ', too' : ''}`, { action: 'suki', object: dear, topic: 'object', ...(mo ? { too: 'object' as const } : {}) });
   }
 
   // ── verbs
@@ -452,7 +453,7 @@ function assemble(tiles: readonly Tile[], last: Tile, jobs: ReadonlyMap<Particle
 }
 
 const NO_OBJECT: Readonly<Record<string, string>> = {
-  odoru: 'You can dance, but you cannot dance somebody. おどる has no use for を.',
+  odoru: 'You can dance, but you cannot dance somebody. Here おどる has no use for を.',
   neru: 'You cannot sleep somebody. ねる has no use for を.',
   iru: 'いる only says that somebody is there. It does nothing to anybody.',
   aru: 'ある only says that something is there. It does nothing to anything.',

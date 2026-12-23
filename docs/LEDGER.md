@@ -186,7 +186,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | て！ | te! | The Hand! | a2.pools, frogs |
 | はし | hashi | edge | a2.pools, on the rim ropes |
 | この はし わたるべからず | kono hashi wataru bekarazu | Do not cross this bridge. // later: Do not cross on this edge. | a2.pools, Nagi's sign |
-| かみです。 | kami desu. | I am a kami: a god, hair, paper. | a2.pools, the thing in the pool |
+| かみです。 | kami desu. | Kami. That is: a god, hair, paper. | a2.pools, the thing in the pool |
 | はじめましょう！ | hajimemashou! | Let's begin! | a2.theatre, Kachi |
 | ねこが きました。 | neko ga kimashita. | The cat came. | a2.theatre, Kachi |
 | ねこと さかな | neko to sakana | The Cat and the Fish | a2.theatre, title board |
@@ -263,8 +263,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | 人。 | (no sound) | a person. | a4.seasons, the stone that woke up |
 | おおきい はしですね。 | ookii hashi desu ne. | What a big bridge. // later: What big chopsticks. | a4.elders, Nagi |
 | はし！ ない！ | hashi! nai! | A bridge! There is none! | a4.elders, Nagi |
-| 言います… | iimasu… | I will say it… | a4.elders, Nagi |
-| イイマス… | iimasu… | I will say it… | a4.elders, Beru |
+| 言います… | iimasu… | will say it… | a4.elders, Nagi |
+| イイマス… | iimasu… | will say it… | a4.elders, Beru |
 | 言… | (no sound) | say… | a4.elders, small stone |
 | 言葉は 小さい 葉。 | kotoba wa chiisai ha. | Words are small leaves. | a4.elders, Nagi, writing it down |
 | 花。 | (no sound) | blossom. | a4.seasons, gardener |
@@ -287,7 +287,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | モカ | moka | mocha | a person |
 | カレル | kareru | Karel, as in Karel Čapek | a person |
 | ノエル | noeru | Noël: Christmas | a person |
-| タロ | taro | the most ordinary name for a dog | a person |
+| タロ | taro | an old favourite for a dog, since Taro and Jiro lived through a whole winter in Antarctica on their own | a person |
 | 言ノ葉 | ことのは · kotonoha | leaves of words | the title |
 
 ## Phrases and signs
@@ -306,7 +306,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | またね！ | mata ne! | See you! ("Again!") | river |
 | いってらっしゃい！ | itterasshai! | Off you go, and come back safe! | river |
 | おかえり。 | okaeri. | Welcome back. | river |
-| ただいま。 | tadaima. | I am home. | river |
+| ただいま。 | tadaima. | Home again. (Said at the door.) | river |
 | だれ？ | dare? | Who? | river |
 | なに？ | nani? | What? | river |
 | どこ？ | doko? | Where? | river |
@@ -366,7 +366,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 一 | ひと(つ), いち | one | a1.trailhead |
 | 二 | ふた(つ), に | two | a1.trailhead |
 | 三 | みっ(つ), さん | three | a1.trailhead |
-| 四 | よ(つ), よん | four | a1.trailhead (extra) |
+| 四 | よっ(つ), よん | four | a1.trailhead (extra) |
 | 大 | おお(きい), だい | big | a1.trailhead |
 | 書 | か(く) | write | a1.trailhead |
 | 石 | いし | stone | a1.trailhead (extra) |
@@ -764,7 +764,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | みる | miru | look at | Paper Theatre |
 | おいかける | oikakeru | chase | Paper Theatre |
 | あげる | ageru | give | Paper Theatre |
-| のる | noru | climb | Paper Theatre |
+| のる | noru | ride | Paper Theatre |
 | かくれる | kakureru | hide | Paper Theatre |
 | はいる | hairu | go | Paper Theatre |
 | よむ | yomu | read | Paper Theatre |
@@ -1236,7 +1236,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | カメラ → カラ | kara | empty | lamp out |
 | ピアノ → アノ | ano | um… | lamp out |
 | スタート → スター | sutaa | star | lamp out |
-| スキー → スキ | suki | I like you | lamp out |
+| スキー → スキ | suki | to like | lamp out |
 | スキ → キス | kisu | kiss | lamp move |
 | ホテル → ホタル | hotaru | firefly | lamp swap |
 | パンダ → パン | pan | bread | lamp out |

@@ -47,7 +47,7 @@ export const ACTIONS: readonly VerbTile[] = [
   { kind: 'verb', id: 'miru', kana: 'みる', en: ['looks at', 'look at'], object: true, objectless: 'something' },
   { kind: 'verb', id: 'oikakeru', kana: 'おいかける', en: ['chases', 'chase'], object: true, objectless: 'somebody' },
   { kind: 'verb', id: 'ageru', kana: 'あげる', en: ['gives', 'give'], object: true, goal: 'to', objectless: 'something' },
-  { kind: 'verb', id: 'noru', kana: 'のる', en: ['climbs', 'climb'], goal: 'on' },
+  { kind: 'verb', id: 'noru', kana: 'のる', en: ['rides', 'ride'], goal: 'on' },
   { kind: 'verb', id: 'kakureru', kana: 'かくれる', en: ['hides', 'hide'], goal: 'in', together: true },
   { kind: 'verb', id: 'hairu', kana: 'はいる', en: ['goes', 'go'], goal: 'into', together: true },
   { kind: 'verb', id: 'yomu', kana: 'よむ', en: ['reads', 'read'], object: true },

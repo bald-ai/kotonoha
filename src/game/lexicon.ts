@@ -209,7 +209,8 @@ export class Lexicon {
     if (e.literal && face !== 'm') w.literal = e.literal;
     if (e.note && !SECRET.has(e.id)) w.note = e.note;
     const k = face !== 'm' ? kanji([...e.kanji][0]) : undefined;
-    if (k && signsIn(e.kanji).filter((c) => scriptOf(c) === 'kanji').length === 1) w.story = k.story.text;
+    // the note carries the truth behind a memory trick (花: the bottom is there for its sound), so it comes along unless the word has its own
+    if (k && signsIn(e.kanji).filter((c) => scriptOf(c) === 'kanji').length === 1) { w.story = k.story.text; if (k.note && !w.note && !SECRET.has(e.id)) w.note = k.note; }
     return w;
   }
   /** A kanji that is no word of its own in this game (岩, 閂) still gets a page. */

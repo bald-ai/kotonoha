@@ -340,7 +340,7 @@ export const ECHO_NOTHING: readonly string[] = [
   'The otter puts its head out, reads your word, and goes back down.',
   'Something moves far below, and decides against it.',
   'The frog repeats your word slowly. No. It does not ring a bell.',
-  'Your word floats for a while. It is a good-looking word. It just is not one.',
+  'Your word floats for a while. It is a good-looking word. The pool has never heard it.',
   'The pool asks you to say it again. You do. It still does not know.',
 ];
 

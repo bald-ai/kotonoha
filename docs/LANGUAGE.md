@@ -1,7 +1,7 @@
 # LANGUAGE.md: what the game teaches, and what is true
 
 Owner: language lead. On anything Japanese this file and `src/lang` win over every other document.
-**v3.2, 07:43 on 23 Dec** (v1 06:35, v2 06:43, v3 07:21). In step with VISION v2.1 and STORY v1.4. New since v3: the four act designs are reviewed (§12), 来 has its scene (the card that calls the puppets, II-3), a dozen kanji stories were corrected after looking them up (§10 says which are looked up and which are not). Contains the ending.
+**v3.3, 08:45 on 23 Dec: read against the sources by a second pair of eyes, see `REVIEW-JA.md`** (v1 06:35, v2 06:43, v3 07:21, v3.2 07:43). In step with VISION v2.1 and STORY v1.4. New since v3: the four act designs are reviewed (§12), 来 has its scene (the card that calls the puppets, II-3), every kanji story has now been looked up (§10). Contains the ending.
 
 Data: `src/lang` (map in §10). Every string on record with reading and meaning: `docs/LEDGER.md`.
 **Need a word, sign or sentence that is not there?** Write it in your act doc under "Japanese needed". `node tools/lang-list.mjs --check` finds every Japanese string in the project that nobody has checked.
@@ -40,13 +40,13 @@ Data: `src/lang` (map in §10). Every string on record with reading and meaning:
 | 8 | **The gate has nine real settings:** 閂 bolted · 閉 shut · 開 two hands lift the bar · 問 ask · 聞 hear · 間 between · 閃 a flash · 閑 quiet · 閊 stuck | put anything in 門 |
 | 9 | **Sun and tree.** 杲 sun above the tree: bright day · 杳 sun below it: dark. 東 east, "sun in the tree", is `tradition`: 1,900 years old and probably wrong | the hour changes as you drag the sun |
 | 10 | **What a person carries on their head:** 光 light = fire · 見 see = an eye · 兄 big brother = a mouth, giving orders | the Lantern Folk ARE 光 |
-| 11 | **名 name = evening + mouth.** In the dark you cannot see each other, so you say your name. It also looks exactly like タ over ロ, Taro | the envelope |
+| 11 | **名 name = evening + mouth.** The oldest dictionary (about the year 100): in the dark you cannot see each other, so you say your name. `tradition`: most reference works repeat it, but the one many people in Japan own (Shirakawa) sees meat and a prayer vessel at a naming feast. So: "the old books say". It also looks exactly like タ over ロ, Taro | the envelope |
 | 12 | **Kanji are what cuts Japanese into words.** There are no spaces | the chicken ribbon |
-| 13 | **雪月花, snow, moon, flowers:** the moments when you most miss someone, from a poem Bai Juyi sent a friend twelve hundred years ago | the picture behind the Letter. Nobody explains it |
+| 13 | **雪月花, snow, moon, flowers:** the moments when you most miss someone, from a poem Bai Juyi sent a friend twelve hundred years ago (雪月花時最憶君) | the picture behind the Letter. Nobody explains it |
 | 14 | **言の葉.** The preface to the *Kokinshū* (about 905): poetry has the human heart as its seed and grows into countless leaves of words | the Tree of Words |
 | 15 | **Hiragana used to be called 女手, "women's hand".** Both signs are from Act I | a line for the river |
 | 16 | **月がきれいですね** is known in Japan as a shy "I love you". (The anecdote behind it is doubtful, so we don't tell it.) | Nagi and Gama, line 7 |
-| 17 | **あぶり出し:** writing in orange juice that appears with warmth. Real, and a children's game. "Winter custom" is not something I could confirm: don't say it | the envelope |
+| 17 | **あぶり出し:** writing in mandarin juice that appears with warmth. Real: known in Japan since about the Edo period, for play and for fortune slips, and a children's game over the brazier. The Post Office still suggests it for cards. No season word that we could find, so "old" is true and "winter custom" stays unsaid | the envelope |
 | 18 | **指差喚呼:** Japanese train crews really point and call ("〜、ヨシ！") | Chika |
 
 ---
@@ -132,9 +132,9 @@ Never offer 女女女 or 男女男: real characters with ugly meanings. `fuse()`
 
 | Truth | Characters |
 |---|---|
-| history | 明 林 森 休 男 好 間 (used to be 月 in the gate: accept both) 開 閉 閂 閃 閑 閊 本 炎 畑 岩 仙 雲 雫 島 鳴 光 見 兄 名 秋 冬 氷 椛 天 旦 嵐 凩 凪 凧 峠 庭 春 夏 朝 葉 思 書 低 杲 杳 晶 紙 |
-| tradition | 東 · 風 · 橋 |
-| playful | 問 聞 花 雷 雪 星 灯 犬 売 言 読 夜 今 |
+| history | 明 林 森 休 男 好 間 (used to be 月 in the gate: accept both) 開 閉 閂 閃 閊 本 炎 畑 岩 雲 雫 鳴 光 見 兄 秋 冬 氷 椛 天 旦 凩 凪 凧 峠 庭 春 夏 朝 葉 思 書 低 杲 杳 晶 紙 箸 |
+| tradition | 東 · 風 · 橋 · 名 · 前 · 嵐 · 仙 · 島 · 椿 榎 楸 柊 |
+| playful | 問 聞 閑 花 雷 雪 星 灯 犬 金 売 言 読 夜 今 |
 
 Checked against KanjiVG (parts, stroke counts) and against palaeographic notes for the ones people get wrong (光 兄 名 開 閉 間 閑 冬 夏 雪 思 朝 今 前). Two surprises: 夏 began as a person with the sun over their head, not as a dancer; 雪's "broom" was there for its sound.
 
@@ -228,10 +228,11 @@ Horizontal: shop signs, the control panel, the theatre, the pool.
 
 Tools: `node tools/lang-list.mjs` writes `docs/LEDGER.md`; `node tools/lang-list.mjs --check [files]` lists Japanese that is not on record. After adding a sign run `node tools/strokes.mjs`, or the brush has no strokes for it and a test fails.
 
-**How sure are the `history` labels?** Not all to the same degree.
-- *Looked up* one by one in Dong Chinese or Wiktionary: 四書明晶休本力男女子好間開閉閃閑土雲朝来庭光中小足見兄名前春夏秋冬氷高天葉思. That these were made in Japan was looked up too: 畑閊椛峠凩凪凧.
-- *Not looked up*, written from general knowledge (plain pictures and obvious joins): 山川木人一二三大岩日月火水炎杲杳林森田門口耳手閂上下紙雨雫羽鳥鳴目心夕低旦嵐箸. If one of them is ever quoted as a fact outside the game, look it up first.
-- `tradition` = the classic explanation, where a reference says otherwise or calls a part only its sound, or where it is not settled: 石東仙島橋椿榎楸柊風.
+**How sure are the `history` labels?** All of them have been looked up, one by one (23 Dec, sources in `REVIEW-JA.md` §4).
+- *Main source:* the character database of the Chinese University of Hong Kong (漢語多功能字庫), which weighs the scholars against each other; then Shuowen, Shirakawa's 字通, Dong Chinese, Wiktionary. For the signs made in Japan 畑閊椛峠凩凪凧: Japanese dictionaries.
+- *Changed by that check:* 名 and 前 are `tradition` now (the old explanation is not the only one), 閑 is `playful` ("quiet" is a borrowed meaning), 嵐 is `tradition` (the joke of a poem from about 905; in China the sign means mist).
+- `tradition` = the classic explanation, where a reference says otherwise or calls a part only its sound, or where it is not settled: 石東仙島橋椿榎楸柊風名前嵐.
+- The notebook prints `story.text` without its label. So the wording has to carry it: `history` is said plainly, `tradition` says "The old books say" or "An old story", `playful` says "Think of" or "Looks like".
 
 ---
 
