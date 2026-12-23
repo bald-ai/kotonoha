@@ -68,7 +68,7 @@ void main() {
   vec4 v = viewMatrix * vec4(p, 1.); v.xy += o * grow; gl_Position = projectionMatrix * v;
   // branch by branch: the feast runs along the brush
   float lit = smoothstep(iD.z * .8 + r * .06, iD.z * .8 + r * .06 + .10, uN1.w), tw = .94 + .06 * sin(uTime * (1.1 + r * 1.6) + r * 50.);
-  vC = iC; vL = vec4(L, Wd, n, iB.w); vM = vec4((1.0 + .26 * lit + .45 * exp(-pow((age - 2.2) * 1.3, 2.)) + .45 * (1. - hung)) * tw * uN2.y * (1. - uAlone.x), bloom, r, lit);
+  vC = iC; vL = vec4(L, Wd, n, iB.w); vM = vec4((.80 + .28 * lit + .45 * exp(-pow((age - 2.2) * 1.3, 2.)) + .45 * (1. - hung)) * tw * uN2.y * (1. - uAlone.x), bloom, r, lit);
   vT = iD.x < 1.5 ? vec3(1., .50, .36) : iD.x < 2.5 ? vec3(.46, .74, 1.) : vec3(1., .73, .28);
 }`;
 const LEAF_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + NOISE + INK_READ + INK_TILE + /* glsl */ `
@@ -85,7 +85,7 @@ void main() {
     d = mix(d, (q - pt) * R * .8, smoothstep(0., .8, fl));
   }
   float in_ = smoothstep(px, -px, d);
-  glow = exp(-max(d, 0.) / (.09 * S)) * .30 + exp(-max(d, 0.) / (.30 * S)) * (.20 + .08 * vM.w); glow *= smoothstep(.62 * S, .30 * S, max(d, 0.));
+  glow = exp(-max(d, 0.) / (.09 * S)) * .24 + exp(-max(d, 0.) / (.30 * S)) * (.105 + .055 * vM.w); glow *= smoothstep(.62 * S, .30 * S, max(d, 0.));
   float vein = smoothstep(px * 1.4, 0., abs(p.x + .02 * sin(p.y * 9.))) * .22, f = texture(uPaperT, p * .35 + vM.z).g;
   C = mix(vec3(1., .945, .82), T, .16 + .34 * smoothstep(.10, .52, abs(p.x) / W + .10 * abs(p.y) / L)) * (.90 + .16 * smoothstep(W * .5, 0., abs(p.x)) + f * .12 - vein * .7 * (1. - fl));
   if (fl > 0.) { float r = length(p) / (.6 * S); vec3 F = mix(vec3(1., .80, .84), vec3(1., .985, .96), smoothstep(.12, .62, r)); F = mix(F, vec3(1., .82, .46), smoothstep(.20, .12, r)); C = mix(C, F * 1.06, smoothstep(.1, .8, fl)); T = mix(T, vec3(1., .86, .80), fl); }
@@ -157,22 +157,22 @@ const HILL_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + /
 in vec2 vUv; out vec4 o; uniform sampler2D uPaperT; uniform sampler2D uNoise; uniform vec4 uN0; uniform vec4 uN2; uniform vec4 uMoon; uniform float uDot; uniform vec2 uHill;
 // three peaks, as in the sign; x -1..1
 float peak(float x, float c, float h, float w) { float d = abs(x - c) / w; return h * pow(max(0., 1. - d), 1.28); }
-float ridge(float x) { float n = texture(uNoise, vec2(x * .31 + .2, .37)).r - .5, m = texture(uNoise, vec2(x * 1.3 + .7, .11)).g - .5; return .05 + max(max(peak(x, .02, .80, .70), peak(x, -.54, .50, .46)), peak(x, .58, .46, .44)) + n * .050 + m * .030; }
+float ridge(float x) { float n = texture(uNoise, vec2(x * .59 + .2, .37)).r - .5, m = texture(uNoise, vec2(x * 2.5 + .7, .11)).g - .5; return .05 + max(max(peak(x, .02, .80, .56), peak(x, -.60, .54, .42)), peak(x, .63, .50, .40)) + n * .056 + m * .030; }
 void main() {
   if (behind()) discard; vec2 p = vec2(vUv.x * 2. - 1., vUv.y); vec3 c = vec3(0.); float a = 0.;
-  float r = ridge(p.x), sl = abs(ridge(p.x + .008) - ridge(p.x - .008)) / .016, d = r - p.y, th = .017 * sqrt(1. + sl * sl * .10), go = uN0.y * 1.12 - .06, t = p.x * .5 + .5, on = smoothstep(go, go - .03, t);
-  vec4 h = texture(uPaperT, vec2(p.x * 1.2, p.y * 1.6 + p.x)), n = texture(uNoise, p * vec2(.9, 1.3) + .3);
+  float r = ridge(p.x), sl = abs(ridge(p.x + .008) - ridge(p.x - .008)) / .016, d = r - p.y, th = .017 * sqrt(1. + sl * sl * .030), go = uN0.y * 1.12 - .06, t = p.x * .5 + .5, on = smoothstep(go, go - .03, t);
+  vec4 h = texture(uPaperT, vec2(p.x * 2.3, p.y * 1.6 + p.x)), n = texture(uNoise, p * vec2(1.7, 1.3) + .3);
   float w = th * (.45 + .95 * n.r) * (1. + 1.2 * exp(-pow((t - go) * 30., 2.))), line = smoothstep(w, w * .40, abs(d + w * .2)) * smoothstep(.16, .60, h.a + .22), body = smoothstep(0., .006, d);
   // which side of its peak: the line between light and shade wanders down from the top like a ridge
-  float cx = p.x < -.27 ? -.54 : p.x < .31 ? .02 : .58, wob = (texture(uNoise, vec2(p.y * .8 + cx, .7)).r - .5) * .34 * smoothstep(0., .4, d) + d * .10, side = smoothstep(-.05, .06, p.x - cx - wob);
-  float rib = texture(uPaperT, vec2(d * .33 + n.r * .12, (p.x - cx) / (.30 + d * 1.1) * .21 + cx)).a, cun = smoothstep(.52, .78, rib) * exp(-d * 2.6) * body, wash = exp(-d * 2.9), foot = smoothstep(.0, .30, p.y + (n.g - .5) * .16) * smoothstep(1., .78, abs(p.x) + (n.r - .5) * .16);
+  float cx = p.x < -.31 ? -.60 : p.x < .35 ? .02 : .63, wob = (texture(uNoise, vec2(p.y * .8 + cx, .7)).r - .5) * .20 * smoothstep(0., .4, d) + d * .07, side = smoothstep(-.030, .035, p.x - cx - wob);
+  float rib = texture(uPaperT, vec2(d * .33 + n.r * .12, (p.x - cx) * 1.9 / (.30 + d * 1.1) * .21 + cx)).a, cun = smoothstep(.52, .78, rib) * exp(-d * 2.6) * body, wash = exp(-d * 2.9), foot = smoothstep(.0, .30, p.y + (n.g - .5) * .16) * smoothstep(1., .90, abs(p.x) + (n.r - .5) * .10);
   c += vec3(.30, .42, .70) * body * (wash * (.26 + .30 * side) + cun * (.16 + .16 * side)) * on; a += body * (wash * .50 + .16) * on; c += vec3(.86, .92, 1.) * line * on; a += line * on * .7;
   float snow = body * smoothstep(.15 + .16 * (rib - .5), .02, d) * smoothstep(.36, .56, r); c += vec3(.70, .78, .95) * snow * (.62 - .30 * side) * on; c *= foot; a *= foot;
-  // the river: from the high saddle down to the snow, light on the move
-  { float y = p.y, top = .50, k = clamp((top - y) / (top - .02), 0., 1.), cx = .115 + .20 * k + .045 * sin(k * 8.) * k, wr = .006 + .030 * k * k, q = (p.x - cx) / wr, go2 = uN0.z * 1.1, in_ = step(y, top) * smoothstep(go2, go2 - .05, k);
+  // the river begins high between two peaks and falls down to the snow; from there on it runs over the ground
+  { float y = p.y, top = .36, k = clamp((top - y) / (top - .02), 0., 1.), cx = .335 + .17 * k + .020 * sin(k * 9.) * k, wr = .0035 + .010 * k * k, q = (p.x - cx) / wr, go2 = uN0.z * 3.2, in_ = step(y, top) * smoothstep(go2, go2 - .05, k);
     float f = texture(uNoise, vec2(q * .06 + .3, y * 1.6 + uTime * .11)).g, s = smoothstep(1., .55, abs(q) + (f - .5) * .5); c += (vec3(.55, .78, 1.) * (.55 + .8 * smoothstep(.42, .75, f)) + vec3(.6) * exp(-pow((k - go2) * 16., 2.))) * s * in_; a = max(a, s * in_ * .6); c += vec3(.20, .34, .55) * exp(-q * q * .10) * in_ * .30; }
   // a small red dot goes up, and there is somebody under it
-  if (uDot > 0.) { float k = uDot, zz = sin(k * 15.) * .075 * (1. - k), x = mix(-.34, .018, k) + zz, y = mix(.10, ridge(.018) + .012, pow(k, .92)); y = min(y, ridge(x) + .012); vec2 e = (p - vec2(x, y)) * vec2(uHill.x, uHill.y); float q = length(e), tail = smoothstep(.10, .03, abs(e.y - .06 - .05 * sin(e.x * 7. - uTime * 3.))) * smoothstep(.62, .0, e.x) * step(0., e.x);
+  if (uDot > 0.) { float k = uDot, x = mix(-.80, .018, k), y = ridge(x) + .020; vec2 e = (p - vec2(x, y)) * vec2(uHill.x * .5, uHill.y) * .62; float q = length(e), tail = smoothstep(.10, .03, abs(e.y - .06 - .05 * sin(e.x * 7. - uTime * 3.))) * smoothstep(.62, .0, e.x) * step(0., e.x);
     c = mix(c, vec3(1., .16, .10), smoothstep(.15, .10, q)); a = max(a, smoothstep(.15, .10, q)); c = mix(c, vec3(.95, .14, .10), tail * .9); a = max(a, tail); c += vec3(1., .28, .14) * exp(-q * 3.2) * .42; }
   float k = uN2.y * uN2.w; o = vec4(c * k, min(a, 1.) * .9 * k) * uFade; if (dot(o, vec4(1.)) < .004) discard;
 }`;
@@ -188,11 +188,35 @@ in vec2 vUv; out vec4 o; uniform sampler2D uNoise; uniform vec4 uMist; uniform v
 void main() {
   vec2 p = vUv; float a = 0.; vec3 c = vec3(.88, .92, 1.);
   if (uMist.x > 0. && uMist.x < 1.) { float k = uMist.x; vec2 q = (p - vec2(.50, .02 + .42 * (1. - pow(1. - k, 2.)))) / (vec2(.10, .10) + vec2(.26, .20) * k); float n = texture(uNoise, q * .30 + vec2(.0, -k * .25)).r + texture(uNoise, q * .75 + vec2(.3, -k * .5)).g * .5; a += smoothstep(1.05, .1, length(q) + (n - .75) * 1.1) * smoothstep(0., .12, k) * pow(1. - k, 1.4) * .62; }
-  if (uMist.y > 0.) for (int i = 0; i < 2; i++) {                                     // two threads. Two.
-    float s = float(i), x0 = i == 0 ? .115 : .885, y = p.y, k = uMist.y, t = uTime * .16 + s * 3.7, sw = (texture(uNoise, vec2(y * .32 - t, .2 + s * .4)).r - .5) * .16 * y + sin(y * 6.5 - uTime * .9 + s * 2.) * .010, w = .006 + .030 * y * y;
-    float q = abs(p.x - x0 - sw) / w, n = texture(uNoise, vec2((p.x - x0) * 2.2 + s, y * .9 - t * 1.6)).g; a += exp(-q * q * .9) * smoothstep(.0, .05, y) * smoothstep(.86 * k + .02, .25 * k, y) * (.35 + .75 * smoothstep(.35, .7, n)) * .62 * k; a += exp(-pow((q - 1.7) * 1.6, 2.)) * smoothstep(.10, .3, y) * smoothstep(.80 * k, .3 * k, y) * .16 * n * k; c = vec3(1., .96, .90);
-  }
   if (a < .004) discard; a = min(a, .9); o = vec4(c * a, a * .55) * uFade;
+}`;
+
+// ───────────────────────────────────────── something warm for two: drawn in gold, and what rises from it winds together
+const CUP_VERT = HEAD + /* glsl */ `in vec2 position; uniform vec4 uCup; out vec2 vP; void main() { vP = vec2(position.x * 3.2, position.y * 4.3 + 3.6); gl_Position = projectionMatrix * viewMatrix * vec4(uCup.xy + vP * uCup.z, 3.2, 1.); }`;
+const CUP_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + /* glsl */ `
+in vec2 vP; out vec4 o; uniform sampler2D uNoise; uniform sampler2D uPaperT; uniform vec4 uMist; uniform float uKind;     // uKind 0 mug, 1 tea bowl, 2 glass of wine, 3 beer
+float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+void main() {
+  if (behind()) discard; float k = uMist.y, a = 0., A = 0.; vec3 c = vec3(0.); vec4 h = texture(uPaperT, vP * .35), n = texture(uNoise, vP * .23);
+  vec2 w = (n.rg - .5) * .05; float drawn = smoothstep(0., .45, k), up = smoothstep(.30, 1., k);
+  for (int i = 0; i < 2; i++) {
+    float s = i == 0 ? -1. : 1.; vec2 p = vP + w - vec2(s * .84, i == 0 ? .0 : .05); float x = p.x * s, d, rim, top, handle = 9.;
+    if (uKind < .5)      { p.x *= 1. + .10 * (.42 - p.y); d = box(p - vec2(0., .42), vec2(.46, .42), .15); top = .80; rim = .44; handle = abs(length((vec2(x, p.y) - vec2(.52, .44)) * vec2(1., .92)) - .215); if (x < .47) handle = 9.; }
+    else if (uKind < 1.5) { p.x *= 1. + .16 * (.35 - p.y); d = box(p - vec2(0., .40), vec2(.43, .40), .20); top = .76; rim = .40; }
+    else if (uKind < 2.5) { vec2 e = (p - vec2(0., 1.06)) / vec2(.36, .50); d = max((length(e) - 1.) * .36, p.y - 1.30); d = min(d, box(p - vec2(0., .32), vec2(.022, .30), .01)); d = min(d, box(p - vec2(0., .03), vec2(.27, .025), .02)); top = 1.29; rim = .315; }
+    else                 { d = box(p - vec2(0., .58), vec2(.42, .58), .08); top = 1.12; rim = .40; handle = abs(box(vec2(x, p.y) - vec2(.52, .60), vec2(.20, .30), .14)); if (x < .43) handle = 9.; }
+    float el = (length((p - vec2(0., top)) / vec2(rim, .085)) - 1.) * .085, go = step(atan(p.x, .5 - p.y) / 6.2832 + .5, drawn * 1.02);
+    float wd = .034 * (.75 + .7 * n.b), ln = max(smoothstep(wd, wd * .45, abs(d)), smoothstep(wd, wd * .45, abs(el))); ln = max(ln, smoothstep(wd * 1.1, wd * .5, handle)); if (uKind < 1.5 || uKind > 2.5) ln *= 1. - smoothstep(0., -.012, el) * .9;
+    float in_ = smoothstep(.01, -.01, min(d, el)); vec3 body = mix(vec3(.10, .125, .30), vec3(.20, .19, .36), smoothstep(-.4, .5, x) * .6 + (h.a - .5) * .3), drink = uKind < .5 ? vec3(.34, .19, .12) : uKind < 1.5 ? vec3(.42, .52, .24) : uKind < 2.5 ? vec3(.62, .10, .16) : vec3(1., .96, .86);
+    if (uKind > 2.5) body = mix(vec3(.95, .62, .18), vec3(1., .96, .88), smoothstep(.90, .97, p.y + (n.r - .5) * .12)); if (uKind > 1.5 && uKind < 2.5) body = p.y > .95 && p.y < 1.29 ? body : p.y > .56 ? vec3(.55, .08, .14) : body;
+    body = mix(body, drink, smoothstep(.0, -.02, el + .012)); vec3 q = mix(body, vec3(1., .80, .44) * (.80 + .40 * h.a), ln * smoothstep(.12, .40, h.a + .18)); float on = max(in_ * .94, ln) * go; c = mix(c, q, on); A = max(A, on); a = max(a, on);
+  }
+  // two threads. They find each other
+  float y = vP.y - (uKind < 1.5 ? .86 : 1.30); if (y > 0. && uKind < 1.5) for (int i = 0; i < 2; i++) {
+    float s = i == 0 ? -1. : 1., t = uTime * .55, join = smoothstep(.1, 2.2, y), amp = .10 + .30 * smoothstep(.6, 3.6, y), q0 = s * .84 * (1. - join) + s * amp * join * cos(y * 1.75 - t) + (texture(uNoise, vec2(y * .10 - t * .10, .3)).r - .5) * .55 * y * .35, w0 = .030 + .070 * y, q = (vP.x - q0) / w0;
+    float fil = texture(uNoise, vec2(vP.x * .7 + s, vP.y * .30 - t * .42)).g, st = exp(-q * q * 1.1) * (.30 + .95 * smoothstep(.36, .70, fil)) + exp(-pow((abs(q) - 1.5) * 1.7, 2.)) * .30 * fil; st *= smoothstep(0., .30, y) * smoothstep(5.9 * up, 1.6 * up, y) * .60 / (1. + .20 * y); c += vec3(1., .95, .88) * st * (1. - a * .8); A += st * .35; }
+  if (uKind > 1.5) { vec2 g = vP * vec2(5., 3.) - vec2(0., uTime * 1.1); vec2 id = floor(g); float r = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5); vec2 e = fract(g) - .5 - (r - .5) * .5; float up2 = smoothstep(1.2, 1.6, vP.y) * smoothstep(4.6, 1.6, vP.y) * smoothstep(1.5, .5, abs(abs(vP.x) - .84) * 2.); c += vec3(1., .88, .58) * smoothstep(.12, .03, length(e * vec2(1., 1.7))) * step(.72, r) * up2 * up; }
+  if (A < .004) discard; o = vec4(c, min(A, .95)) * uFade; if (dot(o, vec4(1.)) < .004) discard;
 }`;
 
 // ───────────────────────────────────────── snow with a clock of its own: it can stand still
@@ -222,6 +246,11 @@ void main() {
   vec3 L = vec3(0.); for (int i = 0; i < 10; i++) { vec4 p = uPool[i]; if (p.w <= 0.) continue; vec2 d = (vW.xz - p.xy) * vec2(1., .75); float q = dot(d, d) / (p.z * p.z); L += p.w / (1. + q * 2.2 + q * q * 1.6); }
   vec3 warm = mix(vec3(1., .66, .30), vec3(1., .90, .84), uN2.x); C += warm * L * (.30 + .16 * (m.r - .5) + .14 * (fold - .5)) * (.75 + .5 * m.g);
   C += vec3(.42, .50, .66) * uMoon.x * exp(-pow((vW.x - 13. - vW.z * -.09) / (5. + far * 9.), 2.)) * (.10 + .30 * smoothstep(.45, .75, m.r));
+  if (uN0.z > 0.) {                                                                  // it winds towards her and passes on the right of the page
+    float t = clamp((-vW.z - 9.) / 61., 0., 1.), w = .55 + .95 * (1. - t), cx = 8.7 + 14.4 * pow(t, 1.25) + 2.3 * sin(t * 10.5 + .4) * (.25 + t * (1.2 - t)), q = (vW.x - cx + (m.r - .5) * .9) / w, here = smoothstep(1. - uN0.z * 1.12, 1.06 - uN0.z * 1.12, t);
+    float f = texture(uNoise, vec2(q * .10 + .3, vW.z * .030 - uTime * .050)).g, fine = texture(uNoise, vec2(q * .35, vW.z * .11 - uTime * .13)).r, body = smoothstep(1.02, .72, abs(q) + (f - .5) * .45);
+    C = mix(C, vec3(.105, .190, .420), body * here * .92); C += (vec3(.52, .76, 1.) * (.16 + .95 * smoothstep(.47, .72, f) * smoothstep(.30, .66, fine)) + vec3(1., .92, .72) * uMoon.x * .55 * smoothstep(.60, .74, fine) + vec3(.75, .85, 1.) * exp(-pow((1. - t - uN0.z * 1.06) * 13., 2.))) * body * here;
+    C += vec3(.42, .56, .86) * smoothstep(.20, 0., abs(abs(q) - 1.02)) * here * .42; }
   C += step(.965, g.r) * smoothstep(.5, .9, m.b) * (.25 + .75 * dot(L, vec3(.33))) * .8;
   C *= uN2.y * .75 + .25; float dep = vDep; oA = vec4(C, .04 + .10 * (1. - fold)); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oB = vec4(iz, 40., 900., floor(.30 * .5 * 31. + .5) + min(sl * 12., .96));
 }`;
@@ -284,7 +313,7 @@ void main() { if (metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).r) < 
 class NameLeaf {
   private readonly at = new Vector4(0, 0, 0, 0); private readonly signs: InkGlyphs; private readonly n: number; private readonly size: number; private shown = -1; private readonly mesh: Mesh;
   constructor(ctx: SceneCtx, chars: readonly string[], top: V3, size = 0.92) {
-    const n = (this.n = chars.length), s = (this.size = Math.min(size, 5.2 / n)), g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const h = n * s * 0.5 + s * 0.62, y = top[1] + 0.25 - 0.35 * h;
+    const n = (this.n = chars.length), s = (this.size = Math.min(size, 5.2 / n)), g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const h = n * s * 0.5 + s * 0.62, y = top[1] - 0.35 - 0.35 * h;
     this.at.set(top[0], y, top[2] + 0.5, 0); this.mesh = stage(ctx, new Mesh(g, lightMaterial(NAME_VERT, NAME_FRAG, { ...hideUniforms(ctx), uTime: U.uTime, uPaperT: U.uPaperT, uAtN: { value: this.at }, uSizeN: { value: new Vector4(s * 0.80, h, s, 0) } })));
     this.signs = ink.signs(ctx, 14, { big: false }); chars.forEach((c, i) => { const bar = verticalForm(c) === 'bar'; this.signs.add(c, { position: [top[0], y + ((n - 1) / 2 - i) * s * 1.0, top[2] + 0.56], size: s * 0.98, color: [0.30, 0.13, 0.07], opacity: 0, ...(bar ? { rotation: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] as [number, number, number, number] } : {}) }); });
   }
@@ -335,7 +364,7 @@ export class Night {
     const all = !o.only, put = (m: Mesh, keep = all): Mesh => { if (keep) return stage(ctx, m); m.visible = false; m.geometry.dispose(); return m; };
     const stars = put(part(0, starsEnd));
     this.moonMesh = put(new Mesh(plane(52, 52, [20.5, 15.5, -84], 1), lightMaterial(SHEET_VERT, MOON_FRAG, common)));
-    const hill = put(new Mesh(plane(48, 19.5, [0, 4.6, -70], 1), lightMaterial(SHEET_VERT, HILL_FRAG, { ...common, uDot: this.dotU, uHill: { value: [48, 19.5] } })));
+    const hill = put(new Mesh(plane(92, 19.5, [0, 4.6, -70], 1), lightMaterial(SHEET_VERT, HILL_FRAG, { ...common, uDot: this.dotU, uHill: { value: [92, 19.5] } })));
     const mk = (list: Tree[], geo: BufferGeometry): Mesh => {
       const g = geo as InstancedBufferGeometry, p = new Float32Array(list.length * 4), q = new Float32Array(list.length * 4);
       list.forEach((w, i) => { p.set([w.x, w.y, w.z, w.s], i * 4); q.set([w.mirror, w.when, w.bright, w.kind], i * 4); });
@@ -353,10 +382,11 @@ export class Night {
     stage(ctx, this.leaves);
     const flowers = stage(ctx, part(farEnd, bloomEnd)), pour = put(part(bloomEnd, A.length / 4));
     const mist = put(new Mesh(plane(26, 14, [0, 1.2, 3.2], 1), lightMaterial(SHEET_VERT, MIST_FRAG, { ...common, uMist: { value: this.mist } })));
+    this.cups = put(new Mesh(quad(), lightMaterial(CUP_VERT, CUP_FRAG, { ...common, uMist: { value: this.mist }, uCup: { value: this.cup }, uKind: this.kind })));
     dust.dispose();
     this.order = this.seats();
     // What is dark costs nothing.
-    this.tick = () => { const s = this.state; if (o.only) { first.visible = s.tree > 0; flowers.visible = s.bloom > 0; return; } stars.visible = s.stars > 0; this.moonMesh.visible = s.moon > 0; hill.visible = s.hill > 0; woods.visible = far.visible = s.wood > 0 || s.grove > 0; second.visible = s.grove > 0; first.visible = s.tree > 0; flowers.visible = s.bloom > 0; pour.visible = s.pour > 0 && s.pour < 1; mist.visible = (s.breath > 0 && s.breath < 1) || s.steam > 0; };
+    this.tick = () => { const s = this.state; if (o.only) { first.visible = s.tree > 0; flowers.visible = s.bloom > 0; return; } stars.visible = s.stars > 0; this.moonMesh.visible = s.moon > 0; hill.visible = s.hill > 0; woods.visible = far.visible = s.wood > 0 || s.grove > 0; second.visible = s.grove > 0; first.visible = s.tree > 0; flowers.visible = s.bloom > 0; pour.visible = s.pour > 0 && s.pour < 1; mist.visible = s.breath > 0 && s.breath < 1; this.cups.visible = s.steam > 0; };
     ctx.onUpdate((dt) => this.update(dt));
     this.push();
   }
@@ -379,6 +409,10 @@ export class Night {
     return [...a, ...b];
   }
 
+  private readonly cup = new Vector4(8.2, -3.95, 1, 0); private readonly kind = { value: 0 }; private readonly cups: Mesh;
+  /** Two cups: which ones, and where there is room for them (world, at z 3.2), how big. */
+  drink(kind: 'mug' | 'bowl' | 'wine' | 'beer'): this { this.kind.value = ['mug', 'bowl', 'wine', 'beer'].indexOf(kind); return this; }
+  table(x: number, y: number, size: number): void { this.cup.set(x, y, size, 0); }
   private label: NameLeaf | null = null;
   /** Her name, for the leaf on the very top (state `name`). Call it while the scene is being built. */
   called(chars: readonly string[]): this { this.label = new NameLeaf(this.ctx, chars, this.top); return this; }
@@ -429,7 +463,7 @@ export class Night {
     if (any) this.push();
   }
   private push(): void {
-    const s = this.state; this.n0.set(s.stars, s.hill, s.river, s.pour); this.n1.set(s.tree, s.grove, Math.max(s.wood, s.grove * 0.02), s.feast); this.n2.set(s.bloom, s.light, s.wood_, 1 - 0.55 * s.tree);
+    const s = this.state; this.n0.set(s.stars, s.hill, s.river, s.pour); this.n1.set(s.tree, s.grove, Math.max(s.wood, s.grove * 0.02), s.feast); this.n2.set(s.bloom, s.light, s.wood_, 1 - 0.62 * s.tree);
     this.lamps.forEach((w, i) => { const k = w.kind === 0 ? 0.55 * s.tree + 0.16 * Math.min(1, this.used / 60) : w.kind === 1 ? 0.5 * s.grove : 0.42 * Math.max(0, Math.min(1, (s.wood - w.when) / 0.3)); this.pools.set([w.x, w.z + 1.5, 9 * w.s, k * w.bright * (1 + 0.5 * s.feast + 1.3 * s.bloom) * s.light], i * 4); });
     this.moonV.set(s.moon, 0, 0, 0); this.mist.set(s.breath, s.steam, 0, 0); this.dotU.value = s.dot; this.label?.show(s.name * Math.max(s.light, this.alone.x)); this.tick();
   }

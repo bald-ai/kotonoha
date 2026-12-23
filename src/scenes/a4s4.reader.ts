@@ -38,6 +38,8 @@ export class Reader {
   /** Resolves when she touches the word that is waiting. */
   touched(): Promise<void> { return new Promise((r) => { this.waiting = r; }); }
   get ready(): boolean { return this.waiting !== null; }
+  /** While a line is happening in the sky, no slip lies over it. Afterwards one comes back only when she moves her hand again. */
+  quiet(on: boolean): void { this.cards = !on; this.hot = null; this.hotAt = 0; if (on) this.hide(); }
   private go(x: number | null, y: number | null): boolean {
     if (this.ctx.app.stopped && !this.ctx.app.params.manual) return false;
     if (this.waiting) { if (this.lastAt < 0.16) return true; this.lastAt = 0; const f = this.waiting; this.waiting = null; this.hide(); f(); return true; }

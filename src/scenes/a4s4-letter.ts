@@ -28,6 +28,10 @@ import { herWords } from './a4s4.words';
 /** The page as she holds it while she reads: middle, lean. */
 const REST: V3 = [0, -0.95, 0], HOLD: V3 = [0, -0.55, 0], LEAN = -0.10, SCALE = 0.37, LONG_AGO = -1000;
 
+const CUP = { koohii: 'mug', kokoa: 'mug', ocha: 'bowl', wain: 'wine', biiru: 'beer' } as const;
+/** What lights the page: the night (red, green, blue), the lantern below on the left, the leaves above. */
+const LIGHT = { night: [0.93, 0.945, 0.985, 0.30, 0.20, 0.07, 0], alone: [0.60, 0.63, 0.74, 0.62, 0.43, 0.16, 0], tree: [0.90, 0.885, 0.89, 0.30, 0.20, 0.07, 0.28] } as const;
+
 /** Everything on stage, made in build(). One visit at a time. */
 interface Set { page: LetterPage; hands: Hands; night: Night; snow: Snow; cover: Cover; words: string[] }
 const sets = new WeakMap<SceneCtx, Set>();
@@ -46,11 +50,11 @@ export default defineScene({
     jump('a4s4-letter');
     ctx.reveal.set(0, 1);
     const g = gift(), layout = layoutLetter(g), words = herWords();
-    const name = toHer(g).glyphs.map((q) => q.char), night = new Night(ctx).called(name.slice(0, -1)); await ctx.breathe();
+    const name = toHer(g).glyphs.map((q) => q.char), night = new Night(ctx).called(name.slice(0, -1)).drink(CUP[g.drink ?? 'koohii']); await ctx.breathe();
     const snow = new Snow(ctx, { from: [-17, -9, -36], to: [17, 13, -2], n: 460 });
     const page = new LetterPage(ctx, { layout, scale: SCALE });
     await page.paint();
-    page.at.position.set(...REST); page.at.rotation.x = LEAN; page.lamp([-6, -3, 5], 9, [0.26, 0.19, 0.07]); page.exact = true; page.sky(0.80, 0.80, 0.82);
+    page.at.position.set(...REST); page.at.rotation.x = LEAN; page.exact = true;
     const hands = new Hands(ctx, page, { coat: g.coat ?? DEFAULT_LOOK.coat });
     await ctx.breathe();
     const cover = new Cover(ctx, name, HOLD); await ctx.breathe();
@@ -78,6 +82,12 @@ class Reading {
   }
   private readonly outside: number;
   private get t(): number { return this.ctx.app.time; }
+  private readonly l = new Float32Array(7); private readonly l0 = new Float32Array(7);
+  /** The light on the page glides from one mood to the next. */
+  private lights(to: keyof typeof LIGHT, s = 0): void {
+    const { page } = this.s, b = LIGHT[to], put = (k: number): void => { for (let i = 0; i < 7; i++) this.l[i] = this.l0[i] + (b[i] - this.l0[i]) * k; const l = this.l; page.sky(l[0], l[1], l[2]); page.lamp([-6, -3, 5], 9, [l[3], l[4], l[5]]); page.above(1, 0.86, 0.74, l[6]); };
+    this.l0.set(this.l); if (s <= 0) put(1); else void this.ctx.tween(s, put, ease.soft);
+  }
 
   // ───────────────────────────────────────── the way through it
   async run(): Promise<void> {
@@ -93,16 +103,19 @@ class Reading {
   /** The picture of the moment she left: everything that has come true is there. */
   private picture(): void {
     const { page, hands, night, cover, words } = this.s, p = last.phase, n = p === 'envelope' ? 0 : p === 'read' || p === 'inside' ? last.words : p === 'fold' ? this.outside : this.order.length;
+    this.lights(p === 'inside' ? 'alone' : p === 'walk' || p === 'back' ? 'tree' : 'night'); this.table();
     if (p === 'envelope') { last.words = 0; page.visible = false; cover.show(true); hands.hold = { half: ENVELOPE_W / 2, y: -0.012 * K, on: cover.root }; hands.warm = 1; this.ctx.cam.cut(cover.shot); return; }
     cover.show(false); page.visible = true;
     for (let i = 0; i < n; i++) this.leaf(this.order[i], LONG_AGO);
     if (n > 0) { const w = this.order[Math.min(n, this.order.length) - 1]; for (const l of page.layout.lines) if (l.first + l.count - 1 < w.i || (this.order.indexOf(page.layout.words[l.first + l.count - 1]) < n)) this.settle(l.i); if (n >= this.word('l4')) for (const t of words) night.rise(t, [0, 0, 0], LONG_AGO, 0.86); }
     const inside = p === 'inside' || p === 'walk' || p === 'back';
-    if (inside) { page.open = 1; night.set({ light: p === 'inside' ? 0.10 : 1 }); }
+    if (inside) { page.open = 1; night.set({ light: p === 'inside' ? 0.10 : 1, moon: p === 'inside' ? 0 : 1, steam: 0 }); }
     if (p === 'walk' || p === 'back') { night.set({ bloom: 1, light: 1, feast: 0.3 }); }
     this.ctx.cam.cut(inside ? (p === 'inside' ? 'close' : 'bloom') : n >= this.word('l3') + 1 ? 'far' : 'main');
     audio.scene(null); audio.loop('snow', 0.6);
   }
+  /** Two cups stand where there is room beside the page, or under it. */
+  private table(): void { const c = this.ctx.app.canvas, a = c.clientWidth / Math.max(1, c.clientHeight); if (a > 1.62) this.s.night.table(Math.min(8.35, 6.5 * a - 3.2), -3.75, 0.98); else if (a > 1.02) this.s.night.table(0, -5.35, 0.8); else this.s.night.table(0, -7.4, 1.35); }
   /** Place in the reading order after which a line is complete. */
   private word(line: string): number { const l = this.s.page.layout.lines.find((q) => q.id === line)!; return this.order.indexOf(this.s.page.layout.words[l.first + l.count - 1]) + 1; }
 
@@ -138,7 +151,7 @@ class Reading {
       await r.touched();
       r.next = null; if (this.over.captionText) this.over.caption(null); last.words = i + 1; this.leaf(w, this.t); audio.read(w.i, w.giver);
       await this.word_(w);
-      if (w.last) { this.dark(); await this.line(w.line); }
+      if (w.last) { this.dark(); r.quiet(true); await this.line(w.line); r.quiet(false); }
     }
     void ctx; void page;
   }
@@ -166,7 +179,7 @@ class Reading {
       case 'l5:hayashi': if (night.state.grove < 0.5) night.go({ grove: 1 }, 2.4, { ease: ease.inOut }); break;
       case 'l5:mori': night.go({ wood: 1 }, 4.2, { ease: ease.soft }); audio.sfx('leaves', { gain: 0.6 }); break;
       case 'l7:tsuki': night.go({ moon: 1 }, 3.2); break;
-      case 'l8:anata': night.go({ name: 1 }, 1.6); night.lonely = 1; break;
+      case 'l8:anata': night.lonely = 1; night.go({ name: 1 }, 2.2, { delay: 0.6 }); break;
       case 'l11:samui': night.set({ breath: 0 }); night.go({ breath: 1 }, 3.4); audio.sfx('breathe', { gain: 0.5 }); break;
       case 'l11:koohii': night.go({ steam: 1 }, 3); break;
       case 'l10:daisuki': await this.bigLike(w); break;
@@ -189,12 +202,12 @@ class Reading {
       case 'l5': before = 1.4; after = 1.4; break;
       case 'l6': { night.set({ pour: 0 }); night.go({ pour: 1 }, 3.6, { ease: ease.linear }); audio.sfx('melt', { gain: 0.35 }); await wait(1.7); void ctx.tween(1.8, (k) => { hands.glow = k * 0.85; }); await wait(1.4); void ctx.tween(4, (k) => { hands.glow = 0.85 - 0.6 * k; }); before = 0.3; break; }
       case 'l7': before = 2.0; if (last.d.again) ctx.after(4.6, () => { void this.over.narrate(str('re.moon')); }); break;                                                       // two seconds of just looking
-      case 'l12': { audio.sfx('chime', { gain: 0.5 }); night.go({ feast: 1 }, 2.8, { ease: ease.linear }); night.go({ name: 1 }, 1.4, { delay: 2.3 }); before = 1.8; after = 1.5; break; }
-      case 'l8': before = 1.0; break;
+      case 'l12': { this.cam('bloom', 3); audio.sfx('chime', { gain: 0.5 }); night.go({ feast: 1 }, 2.8, { ease: ease.linear }); night.go({ name: 1 }, 1.4, { delay: 2.3 }); before = 1.8; after = 1.5; break; }
+      case 'l8': { this.cam('bloom', 2.6); await wait(2.9); if (!englishOnTap()) this.over.caption(l.english); await wait(2.4); this.cam('close', 2.4); await wait(1.2); return; }
       case 'l9': snow.freeze(); audio.hush(0, 0.4); audio.loop('snow', 0, 0.4); before = 2.0; after = 0.4; break;           // two seconds of nothing at all
       case 'l10': { // four seconds of nothing at all. Then the English, small. Then every word at once
         await wait(4); this.over.caption(l.english); await wait(1.5);
-        this.cam('bloom', 5); night.lonely = 0; night.go({ light: 1 }, 1.6); night.go({ bloom: 1, wood_: 1 }, 4.2, { delay: 0.3, ease: ease.soft }); snow.speed = 1; audio.hush(1, 1.5); audio.cue('dear'); audio.sfx('leaves', { gain: 0.5, delay: 0.4 }); audio.loop('snow', 0.6); await wait(5); if (last.d.again) { await this.over.narrate(str('re.love')); await wait(0.6); await this.over.narrate(str('re.you')); } return; }
+        this.cam('bloom', 5); this.lights('tree', 3); night.lonely = 0; night.go({ light: 1, moon: 1 }, 1.6); night.go({ bloom: 1, wood_: 1 }, 4.2, { delay: 0.3, ease: ease.soft }); snow.speed = 1; audio.hush(1, 1.5); audio.cue('dear'); audio.sfx('leaves', { gain: 0.5, delay: 0.4 }); audio.loop('snow', 0.6); await wait(5); if (last.d.again) { await this.over.narrate(str('re.love')); await wait(0.6); await this.over.narrate(str('re.you')); } return; }
       default: break;
     }
     await wait(before); if (!englishOnTap()) this.over.caption(l.english); await wait(after);
@@ -203,7 +216,7 @@ class Reading {
   private settle(i: number): void {
     const { night, hands } = this.s, id = this.s.page.layout.lines[i].id;
     if (id === 'l1') night.set({ stars: 1 }); if (id === 'l2') night.set({ hill: 1, river: 1 }); if (id === 'l3') night.set({ dot: 1 }); if (id === 'l5') night.set({ tree: 1, grove: 1, wood: 1 });
-    if (id === 'l6') hands.glow = 0.25; if (id === 'l7') night.set({ moon: 1 }); if (id === 'l11') night.set({ steam: 1 }); if (id === 'l12') night.set({ feast: 1, name: 1 }); if (id === 'l8') night.lonely = 1;
+    if (id === 'l6') hands.glow = 0.25; if (id === 'l7') night.set({ moon: 1 }); if (id === 'l11') night.set({ steam: 1 }); if (id === 'l12') night.set({ feast: 1, name: 1 }); if (id === 'l8') { night.lonely = 1; night.set({ name: 1 }); }
   }
   private cam(shot: string, s: number): void { if (this.calm) this.ctx.cam.cut(shot); else void this.ctx.cam.play(shot, s); }
 
@@ -222,7 +235,7 @@ class Reading {
     });
     done = true; r.onTouch = null; r.onPull = null; off(); cancel(); page.tremble = 0; r.hide(); this.over.caption(null); void ctx.tween(0.4, (k) => page.light(null, 0.8 * (1 - k)));
     // the hands part, three lines come out; above, the light goes, leaf by leaf
-    audio.scene(null, { fade: 1.6 } as never); audio.sfx('unfold'); this.cam('close', 2.8); night.go({ light: 0.10, steam: 0 }, 2.6); night.lonely = 0; void ctx.tween(2, (k) => { hands.glow = 0.25 * (1 - k); });
+    audio.scene(null, { fade: 1.6 } as never); audio.sfx('unfold'); this.cam('close', 2.8); this.lights('alone', 2.8); night.go({ light: 0.10, steam: 0, moon: 0, name: 0 }, 2.6); night.lonely = 0; void ctx.tween(2, (k) => { hands.glow = 0.25 * (1 - k); });
     await ctx.tween(2.5, (k) => { page.open = k; }, ease.inOut); page.open = 1; audio.sfx('page'); await ctx.wait(0.5);
   }
 
