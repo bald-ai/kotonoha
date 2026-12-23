@@ -420,6 +420,9 @@ export class Night {
   /** Two cups: which ones, and where there is room for them (world, at z 3.2), how big. */
   drink(kind: 'mug' | 'bowl' | 'wine' | 'beer'): this { this.kind.value = ['mug', 'bowl', 'wine', 'beer'].indexOf(kind); return this; }
   table(x: number, y: number, size: number): void { this.cup.set(x, y, size, 0); }
+  private moonAt: readonly [number, number] = [20.5, 15.5];
+  /** The moon hangs somewhere else (an upright window). */
+  moonTo(x: number, y: number): void { const [a, b] = this.moonAt; if (a === x && b === y) return; this.moonAt = [x, y]; const p = this.moonMesh.geometry.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setXY(i, p.getX(i) + x - a, p.getY(i) + y - b); (p as BufferAttribute).needsUpdate = true; }
   private label: NameLeaf | null = null;
   /** Her name, for the leaf on the very top (state `name`). Call it while the scene is being built. */
   called(chars: readonly string[]): this { this.label = new NameLeaf(this.ctx, chars, this.top, this.n2); return this; }

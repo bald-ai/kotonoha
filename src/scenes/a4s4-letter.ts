@@ -109,7 +109,7 @@ class Reading {
   private picture(): void {
     const { page, hands, night, cover, words } = this.s, p = last.phase, n = p === 'envelope' ? 0 : p === 'read' || p === 'inside' ? last.words : p === 'fold' ? this.outside : this.order.length;
     this.lights(p === 'inside' ? 'alone' : p === 'walk' || p === 'back' ? 'tree' : 'night'); this.table();
-    if (p === 'envelope') { last.words = 0; page.visible = false; cover.show(true); hands.hold = { half: ENVELOPE_W / 2, y: -0.012 * K, on: cover.root }; hands.warm = 1; this.ctx.cam.cut(cover.shot); return; }
+    if (p === 'envelope') { last.words = 0; page.visible = false; cover.show(true); hands.hold = { half: ENVELOPE_W / 2, y: -0.012 * K, on: cover.root }; hands.warm = 1; const a = this.ctx.app.width / Math.max(1, this.ctx.app.height), c = cover.shot, f = c.frame!; this.ctx.cam.cut(a >= 1 ? c : { ...c, look: [c.look[0], c.look[1] + (f[0] / a) * 0.27, c.look[2]] }); return; }
     cover.show(false); page.visible = true;
     for (let i = 0; i < n; i++) { const w = this.order[i], s = WORD_IS[`${page.layout.lines[w.line].id}:${w.id}`]; this.leaf(w, LONG_AGO); if (s) night.set(s); }
     if (n > 0) { const w = this.order[Math.min(n, this.order.length) - 1]; for (const l of page.layout.lines) if (l.first + l.count - 1 < w.i || (this.order.indexOf(page.layout.words[l.first + l.count - 1]) < n)) this.settle(l.i); if (n >= this.word('l4')) for (const t of words) night.rise(t, [0, 0, 0], LONG_AGO, 0.86); }
@@ -120,7 +120,7 @@ class Reading {
     audio.scene(null); audio.loop('snow', 0.6);
   }
   /** Two cups stand where there is room beside the page, or under it. */
-  private table(): void { const a = this.ctx.app.width / Math.max(1, this.ctx.app.height); if (a > 1.62) this.s.night.table(Math.min(8.35, 6.5 * a - 3.2), -3.75, 0.98); else if (a > 1.02) this.s.night.table(0, -5.35, 0.8); else this.s.night.table(0, -6.35, 1.0); }
+  private table(): void { const a = this.ctx.app.width / Math.max(1, this.ctx.app.height); if (a > 1.62) this.s.night.table(Math.min(8.35, 6.5 * a - 3.2), -3.75, 0.98); else if (a > 1.02) this.s.night.table(0, -5.35, 0.8); else this.s.night.table(0, -5.72, 0.86); this.s.night.moonTo(a < 1 ? 8.5 : 20.5, a < 1 ? 27 : 15.5); }
   /** Place in the reading order after which a line is complete. */
   private word(line: string): number { const l = this.s.page.layout.lines.find((q) => q.id === line)!; return this.order.indexOf(this.s.page.layout.words[l.first + l.count - 1]) + 1; }
 
