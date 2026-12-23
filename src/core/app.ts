@@ -494,13 +494,20 @@ export class App {
    * once per frame that would be the first ten seconds of play. So the frame code is exercised beforehand, with a stopped clock and
    * without drawing: while shaders compile, while the ink is closed, and then in the pauses between frames for a few seconds more.
    */
+  /** Doubles of the characters. They rehearse where nobody sees them, because a stopped clock doesn't reach the code that moves people. */
+  readonly understudies: { update(dt: number): void }[] = [];
   private practice = params.manual ? 0 : 900;
   private practiceEnd = 0;
   private drill(ms: number): void {
     if (!this.ctx || this.held.size || this.rushing || this.pipe.lost) return;
     const lean = this.pipe.lean, end = performance.now() + ms;
     lean.dry = true;
-    try { while (this.practice > 0 && performance.now() < end) { this.practice--; this.cam.wake(); this.live(0); this.governor.practise(); if (this.practice % 3 === 0) this.picture(true); } } finally { lean.dry = false; }
+    try {
+      while (this.practice > 0 && performance.now() < end) {
+        this.practice--; this.cam.wake(); this.live(0); this.governor.practise(); if (this.practice % 3 === 0) this.picture(true);
+        for (const u of this.understudies) for (let i = 0; i < 4; i++) u.update(1 / 60);
+      }
+    } finally { lean.dry = false; }
   }
   private asked = false;
   private rehearse(now: number): void {

@@ -134,6 +134,8 @@ export type CourierAct = 'stand' | 'sit' | 'holdOut' | 'carry' | 'sleep' | 'look
 export type Headwear = 'hat' | 'back' | 'hood' | 'none';
 
 const v = new Vector3(), w3 = new Vector3();
+/** On her body, asked for in every frame: the knot of the scarf, the way its ends leave it, the palms. */
+const KNOT: V3 = [0.052, 0.660, -0.118], TAIL: V3 = [0.085, 0.63, -0.32], PALM_R: V3 = [-0.243, 0.385, 0.03], PALM_L: V3 = [0.243, 0.385, 0.03];
 
 export class Courier extends Performer<J, CourierAct> {
   readonly scarf: Scarf;
@@ -156,8 +158,9 @@ export class Courier extends Performer<J, CourierAct> {
   nose = 0;
   running = false;
 
-  constructor(o: { look?: Partial<CourierLook>; dark?: boolean } = {}) {
-    super('player', RIG, model({ ...DEFAULT_LOOK, ...o.look }, !!o.dark).bake(), 'stand', { frag: BLANK });
+  /** `like`: a double that borrows the body of another one (never dispose it). */
+  constructor(o: { look?: Partial<CourierLook>; dark?: boolean; like?: Courier } = {}) {
+    super('player', RIG, o.like ? o.like.body.mesh.geometry : model({ ...DEFAULT_LOOK, ...o.look }, !!o.dark).bake(), 'stand', { frag: BLANK });
     this.look = { ...DEFAULT_LOOK, ...o.look }; this.night = !!o.dark; this.eyeLevel = 0.8;
     this.head = o.dark ? 'hood' : 'hat';
     this.speed = 2.3; this.stride = 0.46;
@@ -313,13 +316,13 @@ export class Courier extends Performer<J, CourierAct> {
     const s = this.scarf, k = this.scale;
     // The body's matrices for this frame, so that cloth and hand sit exactly on it.
     v.set(this.pos.x, this.pos.y + this.air, this.pos.z); this.body.place(v, this.yaw, k);
-    this.body.point('wrap', [0.052, 0.660, -0.118], w3); at3(s.root, w3.x, w3.y, w3.z);
-    this.body.point('wrap', [0.085, 0.63, -0.32], v); v.sub(w3).normalize(); at3(s.out, v.x, v.y, v.z);
+    this.body.point('wrap', KNOT, w3); at3(s.root, w3.x, w3.y, w3.z);
+    this.body.point('wrap', TAIL, v); v.sub(w3).normalize(); at3(s.out, v.x, v.y, v.z);
     s.bx = this.pos.x; s.bz = this.pos.z; s.floor = this.pos.y; s.dt += dt; s.brim = this.head === 'hat' ? 0.30 : 0.20;
-    this.body.point('handR', [-0.243, 0.385, 0.03], w3); this.root.position.set(this.pos.x, this.pos.y + this.air, this.pos.z);
+    this.body.point('handR', PALM_R, w3); this.root.position.set(this.pos.x, this.pos.y + this.air, this.pos.z);
     const c = Math.cos(-this.yaw), n = Math.sin(-this.yaw), dx = (w3.x - this.pos.x) / k, dz = (w3.z - this.pos.z) / k;
     this.hand.position.set(dx * c + dz * n, (w3.y - this.pos.y - this.air) / k, -dx * n + dz * c); this.hand.rotation.set(this.body.j.armR.rx + this.body.j.handR.rx, 0, this.body.j.armR.rz);
-    this.body.point('handL', [0.243, 0.385, 0.03], v); const ex = ((v.x + w3.x) / 2 - this.pos.x) / k, ez = ((v.z + w3.z) / 2 - this.pos.z) / k;
+    this.body.point('handL', PALM_L, v); const ex = ((v.x + w3.x) / 2 - this.pos.x) / k, ez = ((v.z + w3.z) / 2 - this.pos.z) / k;
     this.hold.position.set(ex * c + ez * n, ((v.y + w3.y) / 2 - this.pos.y - this.air) / k, -ex * n + ez * c); this.hold.rotation.set(this.body.j.chest.rx + this.body.j.hips.rx, this.body.j.chest.ry, this.twist, 'YXZ');
   }
 }

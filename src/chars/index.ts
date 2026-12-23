@@ -16,10 +16,17 @@ import { bus } from '../core/events';
 import { CH, dress as dressUp } from './channels';
 import { Courier as C } from './courier';
 
+/** Nobody ever sees her double: the engine lets it rehearse (stand, walk, stand) while nothing else is going on, so that the browser has made her code fast before she needs it. */
+function double(her: C): { update(dt: number): void } {
+  const d = new C({ like: her }); d.stride = 1e6; let n = 0; // (no step, no sound)
+  return { update: (dt) => { if (n++ % 90 === 0) { d.place([0, 0, 0]); d.steer(0, n % 180 < 90 ? 0 : 1); } d.update(dt); } };
+}
+
 /** Puts the courier into the game and keeps her (and the fox's) colours in step with the story on every scene change. */
 export function installChars(app: App): C {
   const her = new C();
   app.setPlayer(her);
+  app.understudies.push(double(her));
   bus.on('scene:enter', () => {
     const r = app.ctx?.reveal; if (!r) return;
     const st = app.params.state;
