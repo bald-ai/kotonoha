@@ -1,0 +1,175 @@
+/**
+ * The core vocabulary: every word the player is asked to know, plus true extras.
+ * One word can have several faces. `kanjiAt` is where its picture is learned, `kanaAt` where its sound is.
+ * 山 is met in Act I with no sound at all; やま arrives with the River Folk. That gap is the game.
+ */
+import type { Act, Pos, SceneId, Tier } from './types';
+
+export interface Word {
+  id: string;
+  /** spelled with kanji (and its hiragana tail), if the game ever shows it that way */
+  kanji?: string;
+  /** hiragana spelling, or katakana for foreign words. This is also the reading. */
+  kana: string;
+  romaji: string;
+  meaning: string;
+  /** what the pieces say, for real compounds: 花火 "flower fire" */
+  literal?: string;
+  pos: Pos;
+  tier: Tier;
+  kanjiAt?: SceneId;
+  kanaAt?: SceneId;
+  /** can it be drawn as one thing? */
+  pic: boolean;
+  note?: string;
+}
+
+/* prettier-ignore */
+type Row = readonly [id: string, kanji: string, kana: string, romaji: string, meaning: string, pos: Pos, tier: Tier, kanjiAt: SceneId | '', kanaAt: SceneId | '', pic: 0 | 1, literal?: string, note?: string];
+
+/* prettier-ignore */
+const ROWS: readonly Row[] = [
+  // ── Pictures from Act I, sounds from Act II
+  ['yama', '山', 'やま', 'yama', 'mountain', 'noun', 'core', 'a1.trailhead', 'a2.ferry', 1],
+  ['kawa', '川', 'かわ', 'kawa', 'river', 'noun', 'core', 'a1.trailhead', 'a2.ferry', 1],
+  ['ki', '木', 'き', 'ki', 'tree', 'noun', 'core', 'a1.trailhead', 'a2.ferry', 1],
+  ['hito', '人', 'ひと', 'hito', 'person', 'noun', 'core', 'a1.trailhead', 'a2.pools', 1],
+  ['ishi', '石', 'いし', 'ishi', 'stone', 'noun', 'extra', 'a1.trailhead', 'a2.pools', 1],
+  ['hitotsu', '一つ', 'ひとつ', 'hitotsu', 'one, one thing', 'num', 'core', 'a1.trailhead', 'a2.garden', 0],
+  ['futatsu', '二つ', 'ふたつ', 'futatsu', 'two, two things', 'num', 'core', 'a1.trailhead', 'a2.garden', 0],
+  ['mittsu', '三つ', 'みっつ', 'mittsu', 'three, three things', 'num', 'core', 'a1.trailhead', 'a2.garden', 0],
+  ['hi.sun', '日', 'ひ', 'hi', 'sun, day', 'noun', 'core', 'a1.shrine', 'a2.pools', 1],
+  ['tsuki', '月', 'つき', 'tsuki', 'moon', 'noun', 'core', 'a1.shrine', 'a2.ferry', 1],
+  ['hi.fire', '火', 'ひ', 'hi', 'fire', 'noun', 'core', 'a1.shrine', 'a2.pools', 1],
+  ['mizu', '水', 'みず', 'mizu', 'water', 'noun', 'core', 'a1.shrine', 'a2.ferry', 1],
+  ['akarui', '明るい', 'あかるい', 'akarui', 'bright', 'adj', 'extra', 'a1.shrine', 'a4.steles', 0],
+  ['hayashi', '林', 'はやし', 'hayashi', 'grove', 'noun', 'core', 'a1.grove', 'a2.pools', 1],
+  ['mori', '森', 'もり', 'mori', 'forest', 'noun', 'core', 'a1.grove', 'a2.pools', 1],
+  ['yasumu', '休む', 'やすむ', 'yasumu', 'rest', 'verb', 'extra', 'a1.grove', 'a2.theatre', 0],
+  ['ta', '田', 'た', 'ta', 'rice field', 'noun', 'extra', 'a1.terraces', 'a2.pools', 1],
+  ['chikara', '力', 'ちから', 'chikara', 'strength', 'noun', 'extra', 'a1.terraces', 'a2.pools', 0],
+  ['otoko', '男', 'おとこ', 'otoko', 'man', 'noun', 'extra', 'a1.terraces', 'a2.pools', 1],
+  ['onna', '女', 'おんな', 'onna', 'woman', 'noun', 'extra', 'a1.terraces', 'a2.pools', 1],
+  ['ko', '子', 'こ', 'ko', 'child', 'noun', 'extra', 'a1.terraces', 'a2.pools', 1],
+  ['suki', '好き', 'すき', 'suki', 'to like, to love', 'na', 'core', 'a1.terraces', 'a2.theatre', 0, '', 'The everyday word for it. Said to a person, 好きです is how people say "I love you".'],
+  ['mon', '門', 'もん', 'mon', 'gate', 'noun', 'extra', 'a1.gate', 'a2.pools', 1],
+  ['kuchi', '口', 'くち', 'kuchi', 'mouth', 'noun', 'extra', 'a1.gate', 'a2.pools', 1],
+  ['mimi', '耳', 'みみ', 'mimi', 'ear', 'noun', 'extra', 'a1.gate', 'a2.ferry', 1],
+  ['te', '手', 'て', 'te', 'hand', 'noun', 'core', 'a1.gate', 'a2.pools', 1],
+
+  // ── Real words made of Act I kanji. Side by side, not fused.
+  ['kazan', '火山', 'かざん', 'kazan', 'volcano', 'noun', 'extra', 'a1.grove', '', 1, 'fire mountain'],
+  ['kyuukazan', '休火山', 'きゅうかざん', 'kyuukazan', 'sleeping volcano', 'noun', 'extra', 'a1.grove', '', 1, 'resting fire mountain', 'An older word, still loved. Volcanologists prefer not to promise that a volcano is asleep.'],
+  ['ashita', '明日', 'あした', 'ashita', 'tomorrow', 'noun', 'extra', 'a1.shrine', '', 0, 'bright day'],
+  ['kyuujitsu', '休日', 'きゅうじつ', 'kyuujitsu', 'day off', 'noun', 'extra', 'a1.grove', '', 0, 'rest day'],
+  ['shinrin', '森林', 'しんりん', 'shinrin', 'woodland', 'noun', 'extra', 'a1.grove', '', 1, 'forest grove'],
+  ['suiden', '水田', 'すいでん', 'suiden', 'flooded rice field', 'noun', 'extra', 'a1.terraces', '', 1, 'water field'],
+  ['danshi', '男子', 'だんし', 'danshi', 'boy', 'noun', 'extra', 'a1.terraces', '', 1, 'man child'],
+  ['joshi', '女子', 'じょし', 'joshi', 'girl', 'noun', 'extra', 'a1.terraces', '', 1, 'woman child'],
+  ['ningen', '人間', 'にんげん', 'ningen', 'human being', 'noun', 'extra', 'a1.gate', '', 1, 'person between', 'A human being is what happens between people. The word came from Buddhism, where it meant the world people live in.'],
+  ['suimon', '水門', 'すいもん', 'suimon', 'floodgate', 'noun', 'extra', 'a1.gate', '', 1, 'water gate'],
+  ['kakou', '火口', 'かこう', 'kakou', 'crater', 'noun', 'extra', 'a1.gate', '', 1, 'fire mouth'],
+  ['jinkou', '人口', 'じんこう', 'jinkou', 'population', 'noun', 'extra', 'a1.gate', '', 0, 'person mouths', 'Counted in mouths, because every one of them has to be fed.'],
+  ['nihon', '日本', 'にほん', 'nihon', 'Japan', 'noun', 'extra', 'a4.elders', 'a4.elders', 0, 'where the sun begins'],
+  ['otona', '大人', 'おとな', 'otona', 'grown-up', 'noun', 'extra', 'a4.steles', 'a4.steles', 1, 'big person'],
+  ['onnade', '女手', 'おんなで', 'onnade', 'an old name for hiragana', 'noun', 'extra', 'a4.elders', 'a4.elders', 0, "women's hand", 'A thousand years ago the women at court wrote in hiragana, and wrote the best books in Japan with it.'],
+
+  // ── Act II, River
+  ['niwa', '', 'にわ', 'niwa', 'garden', 'noun', 'core', '', 'a2.ferry', 1],
+  ['kani', '', 'かに', 'kani', 'crab', 'noun', 'core', '', 'a2.ferry', 1],
+  ['wani', '', 'わに', 'wani', 'crocodile', 'noun', 'core', '', 'a2.ferry', 1],
+  ['kitsune', '', 'きつね', 'kitsune', 'fox', 'noun', 'core', '', 'a2.theatre', 1],
+  ['hana.flower', '花', 'はな', 'hana', 'flower', 'noun', 'core', 'a2.pools', 'a2.pools', 1],
+  ['ame.rain', '雨', 'あめ', 'ame', 'rain', 'noun', 'core', 'a2.pools', 'a2.pools', 1],
+  ['kami.paper', '紙', 'かみ', 'kami', 'paper', 'noun', 'core', 'a2.pools', 'a2.pools', 1],
+  ['origami', '', 'おりがみ', 'origami', 'origami, folded paper', 'noun', 'core', '', 'a2.pools', 1, 'fold paper'],
+  ['hashi.bridge', '', 'はし', 'hashi', 'bridge', 'noun', 'core', '', 'a2.pools', 1],
+  ['kono', '', 'この', 'kono', 'this', 'det', 'core', '', 'a2.pools', 0],
+  ['tori', '', 'とり', 'tori', 'bird', 'noun', 'core', '', 'a2.garden', 1],
+  ['niwatori', '', 'にわとり', 'niwatori', 'chicken', 'noun', 'core', '', 'a2.garden', 1, 'garden bird'],
+  ['hanabi', '花火', 'はなび', 'hanabi', 'fireworks', 'noun', 'core', 'a2.finale', 'a2.finale', 1, 'flower fire'],
+  ['anata', '', 'あなた', 'anata', 'you', 'pron', 'core', '', 'a2.theatre', 0],
+  ['yomu', '読む', 'よむ', 'yomu', 'read', 'verb', 'core', 'a4.tree', 'a2.theatre', 0],
+  ['kaku', '書く', 'かく', 'kaku', 'write, draw', 'verb', 'core', 'a4.tree', 'a2.theatre', 0],
+  ['omou', '思う', 'おもう', 'omou', 'think of', 'verb', 'core', 'a4.tree', 'a4.tree', 0],
+  ['iru', '', 'いる', 'iru', 'be there (living things)', 'verb', 'core', '', 'a2.garden', 0],
+  ['aru', '', 'ある', 'aru', 'be there (things)', 'verb', 'core', '', 'a4.steles', 0],
+  ['naru', '', 'なる', 'naru', 'become', 'verb', 'core', '', 'a4.steles', 0],
+  ['mata', '', 'また', 'mata', 'again, and another', 'adv', 'core', '', 'a2.garden', 0],
+
+  // ── Act III
+  ['namae', '名前', 'なまえ', 'namae', 'name', 'noun', 'core', 'a3.market', 'a3.market', 0],
+  ['merii', '', 'メリー', 'merii', 'merry', 'interj', 'core', '', 'a3.market', 0],
+  ['kurisumasu', '', 'クリスマス', 'kurisumasu', 'Christmas', 'noun', 'core', '', 'a3.market', 1],
+
+  // ── Act IV, Summit
+  ['haru', '春', 'はる', 'haru', 'spring', 'noun', 'core', 'a4.seasons', 'a4.seasons', 1],
+  ['natsu', '夏', 'なつ', 'natsu', 'summer', 'noun', 'core', 'a4.seasons', 'a4.seasons', 1],
+  ['aki', '秋', 'あき', 'aki', 'autumn', 'noun', 'core', 'a4.seasons', 'a4.seasons', 1],
+  ['fuyu', '冬', 'ふゆ', 'fuyu', 'winter', 'noun', 'core', 'a4.seasons', 'a4.seasons', 1],
+  ['yuki', '雪', 'ゆき', 'yuki', 'snow', 'noun', 'core', 'a4.seasons', 'a2.ferry', 1],
+  ['ima', '今', 'いま', 'ima', 'now', 'noun', 'core', 'a4.seasons', 'a4.seasons', 0],
+  ['ookii', '大きい', 'おおきい', 'ookii', 'big', 'adj', 'core', 'a4.steles', 'a4.steles', 0],
+  ['chiisai', '小さい', 'ちいさい', 'chiisai', 'small', 'adj', 'core', 'a4.steles', 'a4.steles', 0],
+  ['takai', '高い', 'たかい', 'takai', 'high, tall; expensive', 'adj', 'core', 'a4.steles', 'a4.steles', 0],
+  ['hikui', '低い', 'ひくい', 'hikui', 'low', 'adj', 'core', 'a4.steles', 'a4.steles', 0],
+  ['ue', '上', 'うえ', 'ue', 'on, above', 'noun', 'core', 'a4.steles', 'a4.steles', 0],
+  ['shita', '下', 'した', 'shita', 'under, below', 'noun', 'core', 'a4.steles', 'a4.steles', 0],
+  ['naka', '中', 'なか', 'naka', 'in, inside', 'noun', 'core', 'a4.steles', 'a4.steles', 0],
+  ['yoru', '夜', 'よる', 'yoru', 'night', 'noun', 'core', 'a4.steles', 'a2.pools', 1],
+  ['asa', '朝', 'あさ', 'asa', 'morning', 'noun', 'core', 'a4.steles', 'a2.pools', 1],
+  ['kotoba', '言葉', 'ことば', 'kotoba', 'word, words', 'noun', 'core', 'a4.elders', 'a4.elders', 0, 'say leaf'],
+  ['ha.leaf', '葉', 'は', 'ha', 'leaf', 'noun', 'core', 'a4.elders', 'a4.elders', 1],
+  ['tegami', '手紙', 'てがみ', 'tegami', 'letter', 'noun', 'core', 'a4.elders', 'a4.elders', 1, 'hand paper', 'SPOILER. Until the Elders this is only ever a name: Tegami.'],
+  ['kokoro', '心', 'こころ', 'kokoro', 'heart', 'noun', 'core', 'a4.tree', 'a4.tree', 1],
+  ['touge', '峠', 'とうげ', 'touge', 'mountain pass', 'noun', 'extra', 'a4.steles', 'a4.steles', 1],
+
+  // ── Particles and the little verb
+  ['p.ga', '', 'が', 'ga', 'marks who does it', 'particle', 'core', '', 'a2.theatre', 0],
+  ['p.o', '', 'を', 'o', 'marks what it is done to', 'particle', 'core', '', 'a2.theatre', 0],
+  ['p.ni', '', 'に', 'ni', 'to, in, at', 'particle', 'core', '', 'a2.theatre', 0],
+  ['p.wa', '', 'は', 'wa', 'as for', 'particle', 'core', '', 'a2.theatre', 0, '', 'Written は, heard "wa".'],
+  ['p.no', '', 'の', 'no', "of, 's", 'particle', 'core', '', 'a2.theatre', 0],
+  ['p.to', '', 'と', 'to', 'and, with', 'particle', 'core', '', 'a2.theatre', 0],
+  ['p.mo', '', 'も', 'mo', 'too, also', 'particle', 'core', '', 'a4.seasons', 0],
+  ['p.e', '', 'へ', 'e', 'to, toward', 'particle', 'core', '', 'a3.market', 0, '', 'Written へ, heard "e". The one sign that is the same in both kana.'],
+  ['desu', '', 'です', 'desu', 'is', 'copula', 'core', '', 'a4.steles', 0],
+];
+
+export const WORDS: readonly Word[] = ROWS.map((r) => {
+  const [id, kanji, kana, romaji, meaning, pos, tier, kanjiAt, kanaAt, pic, literal, note] = r;
+  const w: Word = { id, kana, romaji, meaning, pos, tier, pic: pic === 1 };
+  if (kanji !== '') w.kanji = kanji;
+  if (kanjiAt !== '') w.kanjiAt = kanjiAt;
+  if (kanaAt !== '') w.kanaAt = kanaAt;
+  if (literal !== undefined && literal !== '') w.literal = literal;
+  if (note !== undefined) w.note = note;
+  return w;
+});
+
+const BY_ID: ReadonlyMap<string, Word> = new Map(WORDS.map((w) => [w.id, w]));
+
+/** Throws on an unknown id, so that a typo never reaches the screen. */
+export function word(id: string): Word {
+  const w = BY_ID.get(id);
+  if (!w) throw new Error(`lang: no word "${id}"`);
+  return w;
+}
+
+export function hasWord(id: string): boolean {
+  return BY_ID.has(id);
+}
+
+export function sceneAct(scene: SceneId): Act {
+  if (scene === 'prologue') return 0;
+  return Number(scene[1]) as Act;
+}
+
+/** Real words made of kanji standing side by side: ['火', '山'] → 火山. */
+const JOINED: ReadonlyMap<string, Word> = new Map(
+  WORDS.filter((w) => w.kanji !== undefined && [...w.kanji].length > 1 && !/[ぁ-ん]/.test(w.kanji)).map((w) => [w.kanji ?? '', w]),
+);
+
+export function joinKanji(chars: readonly string[]): Word | undefined {
+  return JOINED.get(chars.join(''));
+}
