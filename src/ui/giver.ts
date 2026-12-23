@@ -18,6 +18,9 @@ import { circled } from './menu';
 import { BrushPad } from './pad';
 
 
+/** クラーラ → 'ku · raa · ra': beat by beat, a long sound written long, for somebody who reads no Japanese. */
+function spoken(kana: string): string { const out: string[] = []; for (const b of beats(kana)) { if (b === 'ー' && out.length) out[out.length - 1] += out[out.length - 1].slice(-1); else out.push(toRomaji(b) || 't'); } return out.join(' · '); }
+
 export class Giver {
   private root: HTMLElement | null = null;
   constructor(private readonly desk: Desk, _game: GamePort) {}
@@ -55,7 +58,7 @@ export class Giver {
     const person = (nameId: StrId, noteId: StrId, noneId: StrId, name: 'name' | 'from', kana: 'kana' | 'fromKana') => {
       const picks = el('div', 'gv-picks'), own = input(g[kana], 12, (v) => { change({ [kana]: v }); read(); mark(); }, str('gp.kata')), sound = el('span', 'gv-sound it'), none = el('p', 'gv-small it', words(str(noneId)));
       own.classList.add('gv-kana'); own.lang = 'ja';
-      const read = () => { const e = envelope(g[name], g[kana] ? { override: g[kana] } : {}), t = e.name === 'アナタ' && !g[name] ? '' : e.name; sound.textContent = t ? beats(t).map((b) => toRomaji(b) || (b === 'ー' ? '–' : 't')).join(' · ') : ''; };
+      const read = () => { const e = envelope(g[name], g[kana] ? { override: g[kana] } : {}), t = e.name === 'アナタ' && !g[name] ? '' : e.name; sound.textContent = t ? spoken(t) : ''; };
       const mark = () => { for (const b of picks.querySelectorAll<HTMLElement>('.gv-pick')) b.setAttribute('aria-checked', String(b.dataset.kana === own.value)); };
       const offer = (take: boolean) => { const all = g[name].trim() ? nameReadings(g[name]).slice(0, 5) : []; if (take) { own.value = all[0]?.kana ?? ''; change({ [kana]: own.value }); } picks.replaceChildren(...all.map((r) => { const b = button('gv-pick', r.kana, () => { own.value = r.kana; change({ [kana]: r.kana }); mark(); read(); d.sfx('tick'); }, svg('0 0 120 60', '<path d="M62 5C100 4 117 16 114 32S88 56 56 55 5 46 6 29 30 6 70 8"/>', 'pick-ring stretch'), ja(r.kana)); b.dataset.kana = r.kana; b.setAttribute('role', 'radio'); return b; })); box.hidden = !g[name].trim(); none.hidden = !!g[name].trim(); mark(); read(); };
       const box = el('div', 'gv-read', el('p', 'gv-small', words(str(noteId))), picks, el('div', 'gv-line', own, sound));
