@@ -100,3 +100,9 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - Publish warning: file saving (src/ui/copy.ts giver's page, src/scenes/a4s4.answer.ts her answer as png) does nothing inside the artifact viewer. The giver's page already says so (gp.web); a4s4.answer must not offer it there.
 - Message sent word for word as in /home/claude/gate/partial-1.message.approved.md; asks for her first name and device.
 - The conversation goes on: NEXT = whole game with sound, all 18 places, gift-ready by noon on the 24th. New agents: a4s2 builder adafbde98b898912d (since 17:58), sound lead aa29a6824683141cb (since 18:02). a3s3 finished 18:02.
+
+## 18:50
+- On main since 18:46 (79a5ca3): giver's page fixed (envelope), her file can be handed out through Claude's viewer (needs capability `downloads` on the artifact: declare_capabilities BEFORE publishing the code), tools/giftcheck.mjs (way of the giver, all ok), `release.mjs gift`, `fullrun.mjs --release gift` (whole game, --dry works to a4s2 at least; my run was cut at 500 s, no fault).
+- Finished: a3s2, a3s3, a4s4. Awake: systems, perf, art, finish1, a2s4, a4s1, a4s3, a4s2 (new, adafbde98b898912d), sound (aa29a6824683141cb), a3s4 (one more round: names, gate signs), Japanese reviewer 2 (abe1381de26aa1227, docs/REVIEW-JA-2.md), English editor (a3b5e0fb99a718aa9, docs/REVIEW-EN.md), playtesters act2 and act3 (blindfold, file /home/claude/releases/test/whole-1850.html, main ba6747f).
+- Sound lead 18:45: everything was 10 dB too soft, first bar with the whole orchestra, white world repeated after 13-77 s; cured in 7fed043.
+- NEXT: (1) whole climb in a real browser with sound and pictures; (2) collect reports; (3) playtester act IV + gift settings end to end; (4) release.mjs gift -> keeper.
