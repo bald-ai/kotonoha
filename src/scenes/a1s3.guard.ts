@@ -139,7 +139,7 @@ function* model(word: number): Generator<void, Geo> {
 /** The slab is cut once. A second one (the small one out of clay) is the same shape in another colour channel. */
 let cutOnce: BufferGeometry | null = null;
 /** Cuts him ahead of time, a part between two breaths. Not needed: whoever does not call it gets him in one piece, 60 ms the first time. */
-export async function carve(breathe: () => Promise<unknown>): Promise<void> { if (cutOnce) return; const m = model(0); for (let r = m.next(); ; r = m.next()) { if (r.done) { cutOnce ??= r.value.bake(); return; } await breathe(); } }
+export async function carve(breathe: () => Promise<unknown>): Promise<void> { if (cutOnce) return; const m = model(0); for (let r = m.next(); ; r = m.next()) { await breathe(); if (r.done) { cutOnce ??= r.value.bake(); return; } } }
 function whole(): BufferGeometry { const m = model(0); for (;;) { const r = m.next(); if (r.done) return r.value.bake(); } }
 function shape(word: number): BufferGeometry {
   const from = cutOnce ?? (cutOnce = whole()), g = from.clone(), a = g.getAttribute('aux') as BufferAttribute, d = a.array as Uint8Array;
