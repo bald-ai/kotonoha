@@ -17,13 +17,13 @@ import { stage } from '../game';
 import { ink } from '../ink/app';
 import { store } from '../core/store';
 import { rng } from '../kit/geo';
-import { Nature } from '../kit/nature';
+import { birds, Nature } from '../kit/nature';
 import { AT, LEDGE, QUARTERS, land } from './a4s1.data';
 import { buildLand } from './a4s1.land';
-import { evening, otherLeaves, Snowman, Wade } from './a4s1.extras';
+import { evening, otherLeaves, Snowman, Sparrows, Wade } from './a4s1.extras';
 import { BearLife, FoxLife, GardenerLife, help } from './a4s1.life';
 import { start, YEAR, type Sign } from './a4s1.model';
-import { floating, meadow, pines, plum, scenery, seasonTree, type Kit } from './a4s1.plants';
+import { floating, meadow, piles, pines, plum, scenery, seasonTree, type Kit } from './a4s1.plants';
 import { Play } from './a4s1.play';
 import { Beds, Cards, SeaMats, Seasons, SGeo, SStrokes } from './a4s1.season';
 import { buildSky } from './a4s1.sky';
@@ -64,11 +64,12 @@ export default defineScene({
     await put(b);
     const c = kit(3); await scenery(c, () => ctx.breathe()); const blossom = plum(c); await ctx.breathe(); pines(c); await put(c);
     const d = kit(4); await meadow(d, () => ctx.breathe()); await put(d);
-    const w = kit(7); floating(w); await put(w, false);
+    const w = kit(7); floating(w); piles(w); await put(w, false);
     const e = kit(5), faces = fittings(e); await ctx.breathe(); bed(e, rng(9)); await put(e);
     const f = kit(8); paintings(f); await ctx.breathe(); mist(f.g); icicles(f.g); await put(f, false);
     const r = rng(33), pick = <T,>(l: readonly T[]) => r.pick(l);
     beds.drift(420, () => ({ at: [r.range(0, 31), r.range(0, 9.2), r.range(0, 21)], size0: r.range(0.75, 1.25) * 0.15, c: [pick(['#f7c3ce', '#fbdde1', '#f3a9bb']), pick(['#fff3b0', '#fffbe0']), pick(['#c93f24', '#e98734', '#f1b04a', '#a92c1c']), '#ffffff'], shape: ['oval', 'dab', 'maple', 'dab'], size: [0.52, 0.22, 0.95, 0.40] }));
+    birds(ctx, { from: [-26, 8.5, -24], to: [27, 11.5, -30], count: 7, seconds: 52, size: 0.42, spread: 1.1 });
     const panels = [0, 1, 2, 3].map((i) => { const g = new SGeo(6); panelFrame(g); const m = ctx.prop(g.bake(), { material: mats.solid.material, depth: mats.solid.depth }), p = panelAt(i); m.position.set(p.at[0], p.at[1], p.at[2]); m.rotation.y = p.yaw; return m; });
     await ctx.breathe();
 
@@ -81,9 +82,10 @@ export default defineScene({
       plate: (on, live) => { if (on && live) void fox.down(); void stone.wake(on, live); },
       changed: (_was, live) => { if (live) bear.refuse(); },
       fruit: (at) => { if (at === 'eaten') { play.show('bear', 17, 2); void bear.breakfast().then(() => { play.hold = 0; }); } if (at === 'snip') void stone.snip(); },
+      sown: (ok) => { if (ok) void stone.kneel(); else stone.no(); },
       year: () => stone.year(), top: () => evening(ctx, play),
     };
-    otherLeaves(ctx, play, stone); new Wade(ctx, play); const man = new Snowman(ctx, play);
+    otherLeaves(ctx, play, stone); new Wade(ctx, play); new Sparrows(ctx, play); const man = new Snowman(ctx, play);
     help(play);
     cast = { play, bear, stone, fox, man };
     ctx.own({ dispose() { cast = null; } });

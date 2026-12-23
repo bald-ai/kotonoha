@@ -2,7 +2,7 @@
  * Small things that nobody needs: other signs on the tree (林 休 椛), wet feet, a snowman who remembers, and the last quiet minute in front of
  * the open screen. None of them touches the puzzle.
  */
-import { Vector3, type Mesh } from 'three';
+import { Vector3, type InstancedMesh, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
 import type { Courier } from '../chars';
 import { ease } from '../core/ease';
@@ -73,6 +73,46 @@ export class Wade {
     c.nav.snap(p.pos); this.busy = false;
   }
   private want = 0;
+}
+
+// ───────────────────────────────────────────────────────────── sparrows
+
+/** Five small birds: they peck, they hop, and when she comes close they are somewhere else. In winter they sit in a row where the last fruit is. */
+export class Sparrows {
+  private readonly body: InstancedMesh; private readonly wing: InstancedMesh; private readonly list: { a: [number, number, number]; b: [number, number, number]; t: number; d: number; yaw: number; hop: number; peck: number; up: number }[] = []; private season = -1; private n = 0; private readonly r = rng(77);
+  private static readonly SPOTS: readonly V3[] = [[-2.6, 0, 7.0], [2.9, 0, 5.8], [6.3, 0, 7.9], [9.3, 0, 2.2], [-1.2, 0, 10.9], [5.4, 0, 10.4], [12.2, 0, 3.4]];
+  constructor(readonly ctx: SceneCtx, readonly play: Play) {
+    const b = new Geo(1), w = new Geo(2), B = { kind: 'matte' as const, word: 63 };
+    b.group(() => { b.sphere(0.085, { seg: 10, ...B, color: '#a9744a' }).scale(0.9, 0.92, 1.25).tint((_x, y) => (y < -0.015 ? '#f3e8d2' : undefined)); b.sphere(0.062, { seg: 10, ...B, color: '#8a4f33' }).move(0, 0.075, 0.075).tint((_x, y) => (y < 0.055 ? '#f6eddb' : undefined)); b.poly([P(-0.022, 0.015, -0.09), P(0.022, 0.015, -0.09), P(0.034, 0.03, -0.21), P(-0.034, 0.03, -0.21)].reverse(), { ...B, color: '#6b4431', double: true }); }, { oneId: true });
+    b.cone(0.018, 0.045, { sides: 4, ...B, color: '#3a2d33' }).rotX(Math.PI / 2).move(0, 0.07, 0.13); for (const s of [-1, 1]) { b.sphere(0.010, { seg: 6, kind: 'ink', color: '#241f26', word: 63 }).move(s * 0.048, 0.09, 0.105); b.rod(P(s * 0.025, -0.07, 0.0), P(s * 0.028, -0.125, 0.02), 0.006, { sides: 3, kind: 'ink', color: '#4a3a36', word: 63 }); }
+    for (const s of [-1, 1]) w.poly((s > 0 ? [P(0.05, 0.02, 0.05), P(0.05, 0.02, -0.07), P(0.17, 0.12, -0.10), P(0.24, 0.17, -0.02), P(0.17, 0.13, 0.05)] : [P(-0.05, 0.02, -0.07), P(-0.05, 0.02, 0.05), P(-0.17, 0.13, 0.05), P(-0.24, 0.17, -0.02), P(-0.17, 0.12, -0.10)]), { ...B, color: '#7c4a30', double: true });
+    const at = Array.from({ length: 5 }, () => ({ at: [0, -60, 0] as V3 })); this.body = ctx.instances(b, at, { shadow: false }); this.wing = ctx.instances(w, at, { shadow: false }); this.body.frustumCulled = this.wing.frustumCulled = false;
+    for (let i = 0; i < 5; i++) this.list.push({ a: [0, 0, 0], b: [0, 0, 0], t: 1, d: 1, yaw: this.r() * TAU, hop: this.r() * 3, peck: 0, up: 0 });
+    this.flock(2, true); ctx.onUpdate((dt) => this.update(dt));
+  }
+  private flock(k: number, now = false): void {
+    this.n = k; const S = Sparrows.SPOTS[k], win = this.play.p.sea.at('E', AT.bed[0], 2, AT.bed[2]) === 3 && this.play.s.planted;
+    this.list.forEach((q, i) => { const x = win ? AT.bed[0] - 0.75 + i * 0.17 : S[0] + this.r.range(-0.9, 0.9), z = win ? AT.bed[2] + 0.05 : S[2] + this.r.range(-0.5, 0.5); q.a = [...q.b]; q.b = [x, win ? land(AT.bed[0], AT.bed[2]) + 2.12 + i * 0.03 : land(x, z) + 0.12, z]; q.t = now ? 1 : -0.12 * i; q.d = Math.max(0.9, Math.hypot(q.b[0] - q.a[0], q.b[2] - q.a[2]) / 6.5); });
+  }
+  private update(dt: number): void {
+    const p = this.ctx.player.pos, B = this.body.instanceMatrix.array as Float32Array, W = this.wing.instanceMatrix.array as Float32Array, t = this.ctx.time, s = this.play.p.sea.at('E', AT.bed[0], 2, AT.bed[2]); let dirty = false, near = false;
+    if (s !== this.season) { this.season = s; if (t > 1) { this.flock((this.n + 1) % Sparrows.SPOTS.length); audio.sfx('wings', { gain: 0.35 }); } }
+    for (let i = 0; i < 5; i++) {
+      const q = this.list[i], fly = q.t < 1; let x = q.b[0], y = q.b[1], z = q.b[2], flap = 0.06, pitch = 0;
+      if (fly) { q.t += dt / q.d; const k = Math.max(0, Math.min(1, q.t)), e = k * k * (3 - 2 * k); x = lerp(q.a[0], q.b[0], e); z = lerp(q.a[2], q.b[2], e); y = lerp(q.a[1], q.b[1], e) + Math.sin(k * Math.PI) * (1.1 + q.d * 0.5); flap = Math.sin(t * 46 + i) * 1.0; pitch = Math.cos(k * Math.PI) * -0.5; if (q.t > 0 && k < 1) q.yaw = Math.atan2(q.b[0] - q.a[0], q.b[2] - q.a[2]); dirty = true; }
+      else {
+        if ((p.x - x) ** 2 + (p.z - z) ** 2 < 3.4 && Math.abs(p.y - y) < 1.6) near = true;
+        q.hop -= dt; if (q.hop < 0) { q.hop = 0.7 + this.r() * 3.2; if (this.r() < 0.55) q.peck = 0.5; else { q.up = 0.22; if (y < 1.6) { const nx = x + this.r.range(-0.16, 0.16), nz = z + this.r.range(-0.12, 0.12); q.yaw = Math.atan2(nx - x, nz - z); q.b[0] = nx; q.b[2] = nz; q.b[1] = land(nx, nz) + 0.12; } } }
+        if (q.up > 0) { q.up -= dt; y += Math.max(0, Math.sin((q.up / 0.22) * Math.PI)) * 0.09; dirty = true; } if (q.peck > 0) { q.peck -= dt; pitch = 0.85 * Math.abs(Math.sin((q.peck / 0.5) * Math.PI * 2)); dirty = true; }
+      }
+      if (!fly && q.up <= 0 && q.peck <= 0 && !dirty && t > 2) continue;
+      const cy = Math.cos(q.yaw), sy = Math.sin(q.yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), o = i * 16, G = 1.25;
+      for (const [m, fy] of [[B, 1], [W, flap]] as const) { m[o] = cy * G; m[o + 1] = 0; m[o + 2] = -sy * G; m[o + 4] = sy * sp * G * fy; m[o + 5] = cp * G * fy; m[o + 6] = cy * sp * G * fy; m[o + 8] = sy * cp * G; m[o + 9] = -sp * G; m[o + 10] = cy * cp * G; m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1; }
+      dirty = true;
+    }
+    if (dirty) this.body.instanceMatrix.needsUpdate = this.wing.instanceMatrix.needsUpdate = true;
+    if (near) { let k = this.n; while (k === this.n || (Sparrows.SPOTS[k][0] - p.x) ** 2 + (Sparrows.SPOTS[k][2] - p.z) ** 2 < 9) k = (k + 1 + Math.floor(this.r() * 3)) % Sparrows.SPOTS.length; this.flock(k); audio.sfx('wings', { gain: 0.5 }); }
+  }
 }
 
 // ───────────────────────────────────────────────────────────── the snowman

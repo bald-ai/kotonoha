@@ -54,7 +54,12 @@ type FruitAt = 'none' | 'tree' | 'moving' | 'bear' | 'gone';
 
 export class Play {
   readonly g: Stage;
-  s: Garden = start();
+  private state: Garden = start();
+  /** The season of every quarter, kept with the state: asked many times in every frame. */
+  now: Record<Quarter, Sign | ''> = seasonsOf(this.state.t);
+  private version = 0;
+  get s(): Garden { return this.state; }
+  set s(v: Garden) { this.state = v; this.now = seasonsOf(v.t); this.version++; }
   ever = '';
   ears: Ears = {};
   /** The quarter whose sky we see. */
@@ -97,8 +102,8 @@ export class Play {
     this.plates = new Plates(w, QUARTERS.map(plateAt), p.sea.uniforms.uGap);
     this.text.box.set('中に\nたねが ある。'); this.text.tag.set('水');
     this.readable('box', faces.box.at, () => '中に たねが ある。', 0.8, () => this.openBox());
-    this.readable('writer', faces.writer.at, () => this.text.writer.text.replace('\n', ' '), 1.6);
-    this.readable('board', faces.board.at, () => this.text.board.text.replace('\n', ' '), 0.9, undefined, () => this.text.board.text !== '');
+    this.readable('writer', faces.writer.at, () => this.text.writer.text, 1.6);
+    this.readable('board', faces.board.at, () => this.text.board.text, 0.9);
     this.readable('tag', faces.tag.at, () => this.text.tag.text, 0.42, undefined, () => this.crystalAt !== 'rest');
 
     // ---- the four trees
@@ -126,8 +131,8 @@ export class Play {
     ctx.interact({ id: 'persimmon', at: { position: this.fruit.position }, r: 0.95, stand: [FRUIT[0] - 0.35, FRUIT[2] + 1.5], when: () => this.fruitAt === 'tree' && this.reach('A'), use: () => this.snip() });
 
     // ---- leaves she finds
-    const planted = (w: Sign) => this.s.planted && seasonOf(this.s.t, 'E') === w, B = AT.bed;
-    this.leaf('春', { at: p.blossom, size: 0.46, cord: 0.16, when: () => seasonOf(this.s.t, 'S') === '冬', reach: 'I', stand: [AT.plum[0] + 0.75, AT.plum[2] + 0.95], near: 1.4 });
+    const planted = (w: Sign) => this.s.planted && this.now.E === w, B = AT.bed;
+    this.leaf('春', { at: p.blossom, size: 0.46, cord: 0.16, when: () => this.now.S === '冬', reach: 'I', stand: [AT.plum[0] + 0.75, AT.plum[2] + 0.95], near: 1.4 });
     this.leaf('夏', { at: P(B[0] + 0.02, by + 1.02, B[2] + 0.1), size: 0.46, when: () => planted('春'), after: 1.6, reach: 'A', stand: [B[0] - 0.4, B[2] + 1.7], near: 1.6 });
     this.leaf('秋', { at: P(B[0] + 0.05, by + 3.75, B[2] + 0.3), size: 0.50, tint: '#e2622b', when: () => planted('夏'), after: 2.2, reach: 'A', stand: [B[0] + 0.1, B[2] + 1.75], near: 1.8, high: true });
 
@@ -138,7 +143,8 @@ export class Play {
     this.tunnel.run = (who, back) => this.through(who as { pos: Vector3; yaw: number; gait: number; walked: number }, back);
     this.beyond = ctx.nav.area([[AT.screen[0] - 1.3, -9.7], [AT.screen[0] + 1.3, -9.7], [AT.screen[0] + 1.1, -12.4], [AT.screen[0] - 1.1, -12.4]], TOP, { on: false });
     this.vines = ctx.nav.link([AT.vines[0], LEDGE, AT.vines[2] + 0.75], [AT.vines[0], TOP, AT.vines[2] - 0.95], { kind: 'climb', seconds: 2.4, on: false });
-    ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.place() === 'T' && solved(this.s), use: () => this.leave() });
+    ctx.interact({ id: 'vines', at: [AT.vines[0], LEDGE + 1.5, AT.vines[2] + 0.3], r: 1.0, stand: [AT.vines[0], LEDGE, AT.vines[2] + 0.85], priority: -0.2, when: () => this.at_ === 'N', use: () => this.climb() });
+    ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.at_ === 'T' && solved(this.s), use: () => this.leave() });
     ctx.onUpdate((dt) => this.update(dt));
     ctx.on('scene:enter', () => this.storey());
     ctx.own({ dispose: () => { ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
@@ -155,10 +161,19 @@ export class Play {
   }
   /** Can she walk there now? */
   reach(to: PlaceId): boolean {
-    const w = ways(this.s); let at = [this.place()] as PlaceId[]; const seen = new Set(at);
-    while (at.length) { if (seen.has(to)) return true; const next: PlaceId[] = []; for (const [a, b] of w) for (const [u, v] of [[a, b], [b, a]] as const) if (at.includes(u) && !seen.has(v)) { seen.add(v); next.push(v); } at = next; }
-    return seen.has(to);
+    const here = this.at_; if (here === to) return true;
+    if (here !== this.from || this.version !== this.of) { // worked out again only when she or the garden has changed
+      this.from = here; this.of = this.version; const w = ways(this.s); let at: PlaceId[] = [here], all: string = here;
+      while (at.length) { const next: PlaceId[] = []; for (const [a, b] of w) for (const [u, v] of [[a, b], [b, a]] as const) if (at.includes(u) && !all.includes(v)) { all += v; next.push(v); } at = next; }
+      this.open_ = all;
+    }
+    return this.open_.includes(to);
   }
+  /** Where she is in this frame. */
+  private at_: PlaceId = 'A';
+  private from: PlaceId | '' = '';
+  private of = -1;
+  private open_ = '';
   private save(): void { const { at, ...rest } = this.s; void at; this.g.mark('garden', JSON.stringify({ ...rest, ever: this.ever })); }
   private static read(raw: unknown): { s: Garden; ever: string } { try { const { ever = '', ...o } = JSON.parse(String(raw)) as Partial<Garden> & { ever?: string }; return { s: { ...start(), ...o, t: { ...start().t, ...(o.t ?? {}) } }, ever }; } catch { return { s: start(), ever: '' }; } }
 
@@ -189,7 +204,7 @@ export class Play {
     this.text.writer.set(sentence(s.t)); this.text.tag.set(s.mark ? '氷' : '水');
     this.text.board.set(s.planted && s.got.includes('秋') ? '木は\n高い。' : '');
     this.follow(s, false, null);
-    this.weather(0); this.opened = true;
+    this.weather(0); this.opened = true; this.at_ = this.place();
   }
 
   /** The save knows x and z, not the storey. Runs after the game has put her where she stood. */
@@ -232,6 +247,7 @@ export class Play {
       if (s.planted && E === '夏' && !this.g.is('board')) { this.g.mark('board'); void this.tellBoard(); }
       if (!c.named(present(s.t)[0] ?? '') || fresh.length) for (const w of fresh) if (!c.named(w)) void c.name(w, from ?? c.player);
     }
+    if (live && this.ever.length === 4 && !this.g.is('four')) { this.g.mark('four'); c.after(4, () => { audio.cue('secret'); this.g.confirm(YEAR.map((w) => FUSED[w]), 'plates', { quiet: true }); }); } // four real trees: a page for the book
     this.weather(live ? 2.2 : 0);
     this.ears.changed?.(was, live, from);
     if (live && all && !solved(was)) void this.year();
@@ -300,7 +316,7 @@ export class Play {
 
   /** Something that can be pointed at: the card shows what she knows about each sign. */
   private readable(id: string, at: V3, text: () => string, r: number, use?: () => void | Promise<void>, when?: () => boolean): void {
-    this.ctx.interact({ id: `read:${id}`, at, r, remote: true, priority: -0.4, get sign() { return text(); }, when: () => text() !== '' && (when?.() ?? true), use: async () => { audio.sfx('hover'); if (text()) this.g.saw(text(), id); this.g.fox.look(at); await use?.(); } } as Parameters<SceneCtx['interact']>[0]);
+    this.ctx.interact({ id: `read:${id}`, at, r, remote: true, priority: -0.4, get sign() { return text().replace('\n', ' '); }, when: () => text() !== '' && (when?.() ?? true), use: async () => { audio.sfx('hover'); if (text()) this.g.saw(text(), id); this.g.fox.look(at); await use?.(); } } as Parameters<SceneCtx['interact']>[0]);
   }
   /** Something has sat down on the word: it tips, and half of the other side shows. */
   async sag(): Promise<void> { const m = this.board; await this.ctx.tween(0.9, (k) => { m.rotation.z = -0.16 * (1 - Math.exp(-k * 5) * Math.cos(k * 14)); }, ease.linear); }
@@ -320,7 +336,7 @@ export class Play {
     m.position.set(...to); m.rotation.set(0, 0, 0.3); m.scale.setScalar(1); this.crystalAt = 'rest';
   }
   /** Spring came before anybody thought of it: it melts. The next winter brings another one. */
-  private async melt(): Promise<void> { const m = this.crystal, y = m.position.y; this.crystalAt = 'melting'; await this.ctx.tween(0.7, (k) => { m.scale.setScalar(1 - k); m.position.y = y - k * 0.4; }); m.visible = false; this.crystalAt = 'none'; if (seasonOf(this.s.t, 'S') === '冬' && !this.s.mark) void this.snow(true); }
+  private async melt(): Promise<void> { const m = this.crystal, y = m.position.y; this.crystalAt = 'melting'; await this.ctx.tween(0.7, (k) => { m.scale.setScalar(1 - k); m.position.y = y - k * 0.4; }); m.visible = false; this.crystalAt = 'none'; if (this.now.S === '冬' && !this.s.mark) void this.snow(true); }
   /** One mark more, and water is ice. */
   private async freeze(): Promise<void> {
     const c = this.ctx, m = this.crystal, f = this.p.faces.tag, a = m.position.clone(), b: V3 = [f.at[0] - 0.115, f.at[1] + 0.205, f.at[2] + 0.035]; // where the fifth stroke of 氷 sits
@@ -365,7 +381,7 @@ export class Play {
     await p.walkTo([b[0] - 0.2, AT.box[2] + 1.05], { face: [b[0], b[2]] });
     audio.sfx('open'); await c.tween(0.45, (k) => { this.lidTo(k); this.lidText(); }, ease.back);
     const s = this.seed; s.visible = true; s.position.set(b[0], b[1] - 0.1, b[2]); s.rotation.set(0, 0, 0); s.scale.setScalar(1);
-    this.g.confirm('中', 'box', { at: [b[0], b[1] + 0.9, b[2]] });
+    this.g.confirm('中', 'box', { at: [b[0], b[1] + 0.9, b[2]] }); this.g.confirm('ある', 'box', { quiet: true });
     await c.tween(0.6, (k) => { s.position.y = b[1] - 0.1 + 0.62 * k; s.rotation.y = k * 6.28; }, ease.out); await c.wait(0.35);
     const a = s.position.clone(); await c.tween(0.5, (k) => { s.position.set(lerp(a.x, p.pos.x, k), lerp(a.y, p.pos.y + 0.62, k) + Math.sin(k * Math.PI) * 0.3, lerp(a.z, p.pos.z + 0.34, k)); s.scale.setScalar(1 - 0.35 * k); }, ease.inOut);
     this.carrying = true; p.settle('carry'); this.bedBusy = false;
@@ -373,7 +389,7 @@ export class Play {
   private async empty(): Promise<void> { const c = this.ctx; audio.sfx('open'); await c.tween(0.35, (k) => { this.lidTo(k); this.lidText(); }, ease.out); await c.wait(0.7); await c.tween(0.3, (k) => { this.lidTo(1 - k); this.lidText(); }, ease.in); audio.sfx('close'); }
   private async shut(): Promise<void> { await this.ctx.tween(0.28, (k) => { this.lidTo(1 - k); this.lidText(); }, ease.in); audio.sfx('close'); }
   private async sow(): Promise<void> {
-    const c = this.ctx, p = c.player as Courier, s = this.seed, by = land(AT.bed[0], AT.bed[2]) + 0.06, E = num(seasonOf(this.s.t, 'E'));
+    const c = this.ctx, p = c.player as Courier, s = this.seed, by = land(AT.bed[0], AT.bed[2]) + 0.06, E = num(this.now.E);
     if (!this.carrying) { // empty hands: she feels the soil, and remembers the box
       void p.play('look'); if (E === 3) audio.sfx('tok'); else if (E < 3) audio.sfx('dig'); this.g.fox.look(this.p.faces.lid.at); await c.wait(0.8); return;
     }
@@ -412,11 +428,11 @@ export class Play {
   /** Swells, pop, and the branch bows down. */
   private async swell(delay: number): Promise<void> {
     const c = this.ctx, m = this.fruit, h = this.hung(); this.fruitAt = 'moving'; await c.wait(delay);
-    if (!(this.s.planted && this.s.fruit === 'tree' && seasonOf(this.s.t, 'E') === '秋')) { this.fruitAt = 'none'; m.visible = false; return; }
+    if (!(this.s.planted && this.s.fruit === 'tree' && this.now.E === '秋')) { this.fruitAt = 'none'; m.visible = false; return; }
     m.visible = true; m.rotation.set(0, 0, 0); this.put(h); m.scale.setScalar(0.08);
     await c.tween(1.0, (k) => { m.scale.setScalar(0.08 + 0.62 * k); m.position.y = h[1] + 1.1 * (1 - k); }, ease.inOut); audio.sfx('pop');
     await c.tween(0.5, (k) => { m.scale.setScalar(0.7 + 0.3 * k); m.position.y = h[1] + 0.12 * Math.sin(k * 9) * (1 - k); }, ease.back); m.scale.setScalar(1); m.position.y = h[1];
-    this.fruitAt = 'tree'; this.ears.fruit?.('grows'); if (seasonOf(this.s.t, 'E') !== '秋') this.hangFruit(true, seasonOf(this.s.t, 'E'), null);
+    this.fruitAt = 'tree'; this.ears.fruit?.('grows'); if (this.now.E !== '秋') this.hangFruit(true, this.now.E, null);
   }
   private async snip(): Promise<void> {
     if (this.fruitAt !== 'tree') return; const c = this.ctx, m = this.fruit; this.fruitAt = 'moving';
@@ -440,7 +456,7 @@ export class Play {
       // plop. It bobs up once, looks at her, and sinks
       audio.sfx('splash'); c.after(0.5, () => audio.sfx('bubble')); this.ears.fruit?.('plop'); const x = m.position.x, z = m.position.z;
       await c.tween(2.6, (k) => { m.position.set(x - k * 0.5, WATER + 0.25 - 0.9 * Math.exp(-k * 5) * Math.cos(k * 16) - 2.2 * smoothstep(0.62, 1, k), z); m.rotation.x += 0.004; }, ease.linear); m.visible = false; this.fruitAt = 'none';
-      c.after(1.4, () => { if (this.fruitAt === 'none' && this.s.planted && this.s.fruit === 'tree' && seasonOf(this.s.t, 'E') === '秋') void this.swell(0.2); });
+      c.after(1.4, () => { if (this.fruitAt === 'none' && this.s.planted && this.s.fruit === 'tree' && this.now.E === '秋') void this.swell(0.2); });
     }
   }
   /** The bear has begun: it gets smaller in his paws. */
@@ -466,6 +482,15 @@ export class Play {
     const a = this as unknown as object; void a;
     if (!back) { await leg(low[0], low[1], 0.8); who.pos.set(...high[0]); await c.wait(0.35); await leg(high[0], high[1], 0.8); } else { await leg(high[1], high[0], 0.8); who.pos.set(...low[1]); await c.wait(0.35); await leg(low[1], low[0], 0.8); }
   }
+  /** Up the trellis: only summer has grown all the way. */
+  private async climb(): Promise<void> {
+    const c = this.ctx, p = c.player as Courier, s = num(this.now.N), y = LEDGE, up = async (h: number, sec: number) => { const y0 = p.pos.y; await c.tween(sec, (k) => { p.pos.y = lerp(y0, y + h, k); p.walked += 0.03; p.gait = 0.6; }, ease.linear); };
+    if (s === 1) { void p.walkTo([AT.vines[0], TOP, AT.vines[2] - 1.0]); return; }
+    if (s === 0) { audio.sfx('leaf'); void p.play('reach'); await c.wait(0.9); return; }
+    if (s > 3) { audio.sfx('creak'); void p.play('shake'); await c.wait(0.9); return; }
+    await up(s === 2 ? 1.35 : 0.8, s === 2 ? 1.3 : 0.9); audio.sfx(s === 2 ? 'leaves' : 'glass'); await c.wait(0.25);
+    await c.tween(s === 2 ? 0.45 : 0.8, (k) => { p.pos.y = lerp(y + (s === 2 ? 1.35 : 0.8), y, s === 2 ? k * k : k); }, ease.linear); p.pos.y = y; p.gait = 0; audio.sfx('land', { on: s === 2 ? 'leaves' : 'snow' }); void p.play(s === 2 ? 'surprise' : 'shiver'); this.g.fox.look(p); await c.wait(0.9);
+  }
   private skyWait = 0;
   private floor = 0;
   private view = 'main';
@@ -484,9 +509,9 @@ export class Play {
   show(shot: string, seconds: number, glide = 1.4): void { this.hold = this.ctx.time + seconds; this.view = shot; void this.ctx.cam.play(shot, glide); }
   private update(dt: number): void {
     if (!this.opened) return;
-    const c = this.ctx, p = c.player, x = p.pos.x, y = p.pos.y, z = p.pos.z;
+    const c = this.ctx, p = c.player, x = p.pos.x, y = p.pos.y, z = p.pos.z; this.at_ = this.place();
     // over the ice she glides
-    const on = this.iceNav.on && y < 0.2 && inPond(x, z) && isle(x, z) > 1.1; p.speed = this.speed0 * (on ? 1.7 : 1); p.stride = on ? 1.15 : 0.55; p.surface = on ? 'stone' : this.ground(x, y, z);
+    const on = this.iceNav.on && this.at_ === 'I' && y < 0.2 && isle(x, z) > 1.1; p.speed = this.speed0 * (on ? 1.7 : 1); p.stride = on ? 1.15 : 0.55; p.surface = on ? 'stone' : this.ground(x, y, z);
     if (this.carrying) { const s = this.seed; s.position.set(p.pos.x + Math.sin(p.yaw) * 0.36, p.pos.y + 0.60 + Math.sin(c.time * 6) * 0.01 * p.gait, p.pos.z + Math.cos(p.yaw) * 0.36); s.rotation.set(0, p.yaw, 0); }
     if (this.crystalAt === 'rest') { const m = this.crystal, k = 1 + 0.10 * Math.sin(c.time * 2.4); m.scale.setScalar(k); m.rotation.z = 0.3 + c.time * 0.35; }
     const f = y > TOP - 1 ? TOP : y > 1.7 && z < -4 ? LEDGE : 0; if (f !== this.floor && Math.abs(y - f) < 0.2) { this.floor = f; this.g.mark('floor', f); }
@@ -506,7 +531,7 @@ export class Play {
     const c = this.ctx, g = this.g; g.goal(null);
     this.show('all', 9.5, 4); await c.wait(1.2); audio.cue('solved');
     this.p.sea.run([AT.screen[0], TOP + 2, AT.screen[2] - 3], { sky: GOLD }); audio.sfx('flood'); this.weather(3);
-    void this.ears.year?.();
+    void this.ears.year?.(); g.confirm(['今'], 'writer', { quiet: true });
   }
   /** On, through the open screen. */
   async leave(): Promise<void> {

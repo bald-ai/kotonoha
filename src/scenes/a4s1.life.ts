@@ -15,7 +15,8 @@ import type { Puzzle } from '../game/stage';
 import { Geo, lerp, TAU, type V3 } from '../kit/geo';
 import { AT, LEDGE, TOP, inPond, isle, land, type Quarter } from './a4s1.data';
 import { Bear, type BearAct } from './a4s1.cast';
-import { need, seasonOf, YEAR, type Need, type Sign } from './a4s1.model';
+import { need, YEAR, type Need, type Sign } from './a4s1.model';
+import { LEAF_PILES } from './a4s1.plants';
 import { foot, type Play } from './a4s1.play';
 
 const P = (x: number, y: number, z: number): V3 => [x, y, z];
@@ -145,7 +146,7 @@ export class GardenerLife {
   private async day(job: number): Promise<void> {
     const c = this.ctx, w = this.who, ok = () => job === this.job && this.awake && !c.gone, s = this.season;
     w.broom = s !== 1; w.lookAt(null); w.settle('stand'); await c.wait(1.3); if (!ok()) return;
-    if (this.play.s.planted && seasonOf(this.play.s.t, 'E') === '秋' && this.play.s.fruit === 'tree') { await w.walkTo([5.35, 2.0], { speed: 2.2, face: [6.6, 0.3] }); w.lookAt([6.6, 1.0, 0.3]); await w.play('joy'); return; }
+    if (this.play.s.planted && this.play.now.E === '秋' && this.play.s.fruit === 'tree') { await w.walkTo([5.35, 2.0], { speed: 2.2, face: [6.6, 0.3] }); w.lookAt([6.6, 1.0, 0.3]); await w.play('joy'); return; }
     if (s === 1) { await w.walkTo([3.15, 6.55], { speed: 1.6, face: 0.2 }); if (!ok()) return; w.settle('rest'); await c.wait(0.6); if (ok()) await this.voice.say('ge.kyuu'); return; }
     let n = 0; const spots: readonly (readonly [number, number])[] = [[-5.0, 7.6], [-5.5, 8.6], [-4.4, 10.2], [-2.6, 10.8], [-5.2, 10.6]];
     while (ok()) {
@@ -168,12 +169,21 @@ export class GardenerLife {
     if (!this.awake || q === 'W' || q === 'N') { await this.ctx.wait(2); return; }
     const job = ++this.job, w = this.who; if (await w.walkTo(at, { speed: 3.2, face: 0.2 }) && job === this.job) { w.broom = false; w.settle('rest'); audio.sfx('snore', { pitch: 5, gain: 0.6 }); await this.ctx.wait(3.2); } if (job === this.job) this.think();
   }
+  /** Something is coming up in the bed. He has to see that. */
+  async kneel(): Promise<void> {
+    if (!this.awake) return; const job = ++this.job, w = this.who; w.settle('stand'); w.broom = true; if (!(await w.walkTo([7.0, 1.5], { speed: 2.6, face: [AT.bed[0], AT.bed[2]] })) || job !== this.job) return;
+    w.settle('kneel'); await this.ctx.wait(5); if (job === this.job) this.think();
+  }
+  /** Not now. Every stone knows that. */
+  no(): void { if (this.awake) void this.who.play('shake'); }
   /** チョキン. */
   async snip(): Promise<void> { if (!this.awake) return; const w = this.who; if (Math.hypot(w.pos.x - 5.35, w.pos.z - 2.0) < 2.2) { await w.play('snip'); } }
 }
 
 // ───────────────────────────────────────────────────────────── the fox
 
+/** Where the wind has swept the leaves together. */
+const PILE: readonly (readonly [number, number])[] = LEAF_PILES;
 /** It has an opinion about each kind of weather. */
 export class FoxLife {
   private season = 4;
@@ -190,19 +200,32 @@ export class FoxLife {
     audio.sfx('creak', { gain: 0.5 }); await this.play.sag(); void this.play.g.tell('acc.4'); this.busy = false;
   }
   private up = 0;
+  /** Deep in a pile of leaves. */
+  sunk = false;
   /** Down from the stone, when it gets interesting. */
   async down(): Promise<void> { const b = this.play.g.fox.body; if (!this.up) return; const y = this.up; this.up = 0; audio.sfx('foxhop'); const z = b.pos.z; await this.ctx.tween(0.35, (k) => { b.air = y * (1 - k * k); b.pos.z = z + 1.1 * k; }, ease.linear); b.air = 0; this.play.g.fox.follow(); }
   private update(dt: number): void {
     const f = this.play.g.fox, b = f.body; if (this.up) b.air = this.up;
+    // on the ice it does not walk. It lies down on its belly and lets the ice do the work
+    const ice = this.play.iceNav.on && b.pos.y < 0.2 && b.gait > 0.35 && inPond(b.pos.x, b.pos.z) && isle(b.pos.x, b.pos.z) > 1.15;
+    if (this.sunk) b.air = -0.42; if (ice && b.act !== 'flat' && !b.act) void b.play('flat'); else if (!ice && b.act === 'flat') b.relax();
     this.wait -= dt; if (this.busy || this.up || !f.here || f.mode !== 'follow') return;
     const s = this.play.p.sea.here(b.pos.x, b.pos.y, b.pos.z); if (s === this.season) return; this.season = s;
     if (this.wait > 0 || s > 3) return; this.wait = 9; void this.opinion(s);
   }
   private async opinion(s: number): Promise<void> {
     const f = this.play.g.fox, c = this.ctx, b = f.body; this.busy = true; await c.wait(1.1);
-    if (s === 0) { await b.play('sniff'); await f.do('sneeze'); }
+    if (s === 0) { // a petal, on its nose of all places
+      const p = this.play.g.sheets.add({ at: [b.pos.x, b.pos.y + 1.6, b.pos.z], glyph: '', shape: 1, size: 0.17, color: '#f7b9c6', tint: 1 }), n = b.noseAt(v); await p.fly([n.x, n.y + 0.09, n.z + 0.06], 1.2, { up: 0.3 });
+      f.settle('sit'); let on = true; const off = c.onUpdate(() => { if (on) { const q = b.noseAt(v); p.set({ at: [q.x, q.y + 0.09, q.z + 0.06] }); } }); await c.wait(0.9); void c.wait(1.27).then(() => { on = false; off(); void p.fly([p.pos.x + 1.1, p.pos.y + 0.1, p.pos.z + 0.7], 1.6, { up: 0.9, lean: 1.2 }).then(() => p.free()); }); await f.do('sneeze');
+    }
     else if (s === 1) { f.settle('flat'); await c.wait(2.6); f.settle('stand'); }
-    else if (s === 2) { audio.sfx('leaves'); await b.play('leap'); await b.play('shake'); }
+    else if (s === 2) { // into the leaves, head first. An inky tail tip looks out
+      const [x, z] = PILE.reduce((a, q) => (Math.hypot(q[0] - b.pos.x, q[1] - b.pos.z) < Math.hypot(a[0] - b.pos.x, a[1] - b.pos.z) ? q : a)), far = Math.hypot(x - b.pos.x, z - b.pos.z) > 7;
+      if (far) { audio.sfx('leaves', { gain: 0.6 }); await b.play('leap'); await b.play('shake'); }
+      else { await f.sit([x, z + 0.95], { pose: 'stand', look: null, speed: 3.6 }); await b.turnTo([x, z]); audio.sfx('foxhop'); const a = b.pos.clone(); await c.tween(0.4, (k) => { b.pos.x = lerp(a.x, x, k); b.pos.z = lerp(a.z, z - 0.05, k); b.air = Math.sin(k * Math.PI) * 0.55 - 0.42 * k * k; }, ease.linear); audio.sfx('leaves'); this.sunk = true; f.settle('flat'); await c.wait(3.4);
+        this.sunk = false; audio.sfx('leaves'); await c.tween(0.35, (k) => { b.pos.z = z - 0.05 + 1.0 * k; b.air = -0.42 * (1 - k) + Math.sin(k * Math.PI) * 0.4; }, ease.linear); b.air = 0; await b.play('shake'); f.follow(); }
+    }
     else if (inPond(b.pos.x, b.pos.z) && isle(b.pos.x, b.pos.z) > 1) { f.settle('flat'); audio.sfx('foxhop'); await c.wait(1.6); f.settle('stand'); }
     else { await b.play('shiver'); await b.play('joy'); }
     this.busy = false;

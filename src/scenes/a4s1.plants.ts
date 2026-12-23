@@ -188,6 +188,13 @@ export function floating(k: Kit): void {
   }
 }
 
+/** Heaps of leaves in autumn, big enough for a fox. */
+export const LEAF_PILES: readonly (readonly [number, number])[] = [[3.7, 9.4], [8.4, 6.6]];
+export function piles(k: Kit): void {
+  const r = rng(63);
+  for (const [x, z] of LEAF_PILES) { const y = land(x, z); for (let i = 0; i < 96; i++) { const a = r() * TAU, e = Math.sqrt(r()), h = (1 - e * e) * 0.52; k.c.add(P(x + Math.cos(a) * e * 0.92, y + 0.04 + h * r.range(0.75, 1.1), z + Math.sin(a) * e * 0.55 + 0.02 * i / 96), r.range(0.12, 0.19), { c: [null, null, r.pick(['#a92c1c', '#c93f24', '#dd5f2b', '#e98734', '#f1b04a', '#d8742e']), null], shape: r.chance(0.6) ? 'maple' : 'ginkgo', rot: r() * TAU, flat: 0.35, thin: r() * 0.3, normal: P(Math.cos(a) * 0.5, 0.9, 0.5), shade: clamp(0.45 + h, 0.2, 1), sway: 0.05, wait: 0.35 + r() * 0.4, id: 7 }); } }
+}
+
 /** Climbing bindweed: dry stems all year; shoots in spring, up to the top in summer with blue flowers one after the other, yellow in autumn. `up` = how high in each season. */
 export function climber(k: Kit, r: Rng, stems: readonly (readonly V3[])[], zone: Zone, up: S4<number>, foot: number, height: number, leaf = 0.12): void {
   const { s, c } = k;
