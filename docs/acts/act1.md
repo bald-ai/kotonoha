@@ -1,6 +1,6 @@
 # ACT I · STONE: the Prologue and scenes 1-1 to 1-5
 
-Owner: Act I designer. Wed 23 Dec 2026, 07:24. In step with VISION v2.1, STORY v1.4, LANGUAGE v2, ART-DECISION, GATE B4 B5 B6 B11 B19.
+Owner: Act I designer. Wed 23 Dec 2026, 07:25. In step with VISION v2.1, STORY v1.4, LANGUAGE v2, ART-DECISION, GATE B4 B5 B6 B11 B19.
 Coordinates, cameras, walkable areas, timbers and pebbles are also in [`act1/layout.json`](act1/layout.json). Import them, don't retype.
 Every perspective trick was projected from its real camera before it went in here. Grey-box pictures: [1-1](act1/s1.png) · [1-2](act1/s2.png) · [1-3](act1/s3.png) · [1-4](act1/s4.png) · [1-5](act1/s5.png). `s11.arrive` and the like are line ids in STORY §3.
 
@@ -41,7 +41,7 @@ Metres. +x right, +z toward the viewer, y up, yaw 0 faces the viewer. `main` sho
 ### 0.3 The looking stone
 A flat stone with **人** carved in it and two worn footprints. Click it: she steps on it and the camera glides to that eye point in 1.2 s. A leaf she holds now grows to the size of the picture and turns see-through, so she can lay the sign over the world. Any walking key, Esc or a click on the edge leaves (0.8 s).
 It is also the first clue for 人: *a person stands here*. It can mark "look from here" in all four acts.
-**Engine request:** these shots need a fixed `eye`. On narrow windows widen the lens, never move the camera, or the picture falls apart. Pointer parallax eases to 0 on arrival.
+Use `Shot.eye` (fixed camera, the lens widens on narrow windows, no parallax) and, for the crack in 1-5, `Shot.slide`. Both are in `src/core/camera.ts`. Never move the camera to fit a window, or the picture falls apart.
 
 ### 0.4 How stone people talk
 One sign at a time, cut into the ground in front of them, *tok*. It stays there for good. **A word the wind has taken leaves an empty square instead.** They stamp it, look at it, are sad. When she confirms the word, every empty square of that word in the scene fills with its sign at once. So she gives them their speech back, and at the end the ground is written full.
@@ -458,7 +458,7 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 | 5 his ring | a word in the ring | **木** → 6. **水** a wave in the face: wide awake, salutes. The opposite. **火** warms his hands, hums, wide awake. **月** his eyes close, he tips, nothing to lean on, catches himself. So close. **人** a small clay guard grows, salutes; both yawn; it crumbles. **山** lifts him a metre; he stands on guard up there. **日 明** he shades his eyes. |
 | 6 休 | 木 | A tree, five metres in a second and a half. He looks left. He looks right. He leans. It fits the groove. He sleeps. From here the two of them *are* the character. 人 and 木 drift together over his head: `休`, confirmed, and the leaf is hers. The staff falls to the foot of the tree. Small 休 休 休 rise as he snores (`s13.rest`). `nud.fuse`. The pause button of the game now says 休. Joining in the hand is open (§0.6). |
 | 7 the hill | up the stairs | Three planting rings, 一 二 三, and among them a hill no taller than two people, smoking. It is paper like everything, but its embers are orange: fire already has its name. Plant 木: the tree grows, the hill swells, two cracks open and look at it, *pff*, one spark: tree, burnt match, ash. The hill whistles and studies the sky. |
-| 8 its name | tag with **two** slips | 火, 山: right. It turns red-brown and very proud, one great *HRRUMPF*, soot all over her face, the guard waves the smoke away in his sleep. **山 火** would be a wildfire. The grass on its slopes burns, it hops about putting itself out, the slips turn over again. (In Japanese the last word says what the thing *is*.) Then a ring swings out in front of the two slips. |
+| 8 its name | tag with **two** slips | 火, 山: right. It turns red-brown and very proud, one great *HRRUMPF*, soot all over her face, the guard waves the smoke away in his sleep. **山 火** is a real word, too: *wildfire*. The grass on its slopes burns, it hops about putting itself out, the slips turn over again. (In Japanese the last word says what the thing *is*.) **山 水** is another: a painted landscape. For two seconds it holds perfectly still, with mist, a tiny pine and a waterfall, and looks very noble (extra). Then a ring swings out in front of the two slips. |
 | 9 休火山 | **休** in that ring | It yawns, and the crater is the mouth. It settles like a hen. The cracks close. Smoke rings, each smaller than the last. 休火山, resting fire mountain: an old word for a sleeping volcano, and a real one. Others: **水** hiss, steam, it lights itself again, angrier · **月** it looks up, sighs, goes on smoking, almost · **木** wears a tree, burns it. |
 | 10 three trees | 木 in the rings, any order | All three rings are served from the looking stone at the top of the stairs: she walks there and lets the leaf sail across. (So she stands on the lift when it goes up.) One: it stays! A puddle of red round it. Two: they lean toward each other, 木 + 木, `林`, moss and mushrooms run between them. Three: the wow. (A leaf 林 planted in one ring counts as two trees.) |
 | 11 over the top | | She walks over the treetops, twelve metres of red leaves under her feet, to the cliff. Shot `top`. |
@@ -635,7 +635,7 @@ z\x  -20     -15     -10     -5      0       5       10      15      20
 
 **Shots.** `main` `{ look: [0, 7.6, -8], yaw: 0.0, pitch: 1.6, fov: 32, frame: [51.0, 28.7] }` · `face` `{ look: [0, 8, -8], yaw: 0, pitch: -4, frame: [24, 13.5] }` · `valley` `{ look: [0, 7, -30], yaw: 0, pitch: 6, frame: [60, 34] }`
 look.road: eye (0, 1.6, 10.4) → (0, 7.6, -8), fov 52 · look.gap: eye (0 ± 0.42, 1.7, -5.6), looking straight along -z, fov 40
-**Must hold:** from `main` and look.road the gate *is* the sign 門, 16 m high, and has a face. Behind it lies the real night valley with one river in three arms, shaped like 川, at z -57 (about 14 m wide, 11 m high as seen from the crack), and a moon at (0, 30, -60), 6 m across: above the crack view, but exactly in the open gate from look.road afterwards. Free ground in front of the gate, 11.5 m all round (0, 0, -1), or it cannot turn.
+**Must hold:** from `main` and look.road the gate *is* the sign 門, 16 m high, and has a face. Behind it lies the real night valley with one river in three arms, shaped like 川, at z -57 (about 14 m wide, 11 m high as seen from the crack), and a moon at (0, 30, -60), 6 m across: it peeks in at the top of the crack (moonlight in a gate, the old way to write 間), and stands exactly in the open gate from look.road afterwards. Free ground in front of the gate, 11.5 m all round (0, 0, -1), or it cannot turn.
 **Paths.** Road and meadow in front of the gate. Beyond it only after the turn.
 
 ### Words
@@ -808,8 +808,8 @@ It climbs by *ideas*, not by number of signs. 1-3 is a breather full of jokes be
 
 ## 10. Requests
 
-- **Engine:** `eye` in Shot (§0.3) · sky split left/right, two palettes at once, a sun and a moon disc · instanced pebbles in the shadow map at low sun angles · world tint left/right for 明.
-- **Language, Japanese needed:** 山火 as the reading of the reversed tag: please confirm the word, or we show the gag without it · 天の川 as an extra for 川 in the sky-mirror · 土 金 and the seven weekdays, only if the week stones are built · 水門 exists, 閒 only as the note on 間 (no separate glyph needed).
+- **Engine:** (`Shot.eye` and `Shot.slide` are done) · sky split left/right, two palettes at once, a sun and a moon disc · instanced pebbles in the shadow map at low sun angles · world tint left/right for 明.
+- **Language:** nothing open. 山火, 天の川 (a word for the notebook, not a stone sign), 土 金 and `WEEK` are in `src/lang`. 間 with the moon in it has no glyph of its own: show 間, tell it in the note.
 - **Story, lines you may want** (at most one each): the hill ("A very small mountain with a very short temper."), the gate's 水？ ("It hears water. There is no water here."), the turn ("It has never looked the other way."). `s14.plough` assumes that she pulls the plough; here the courier pulls it with *her* 力. `act1.close*` fit as they are. The cat that sits on paper is a new seed.
 - **Audio:** day and night tune of `shrine` as one counterpoint · one struck note per stone person, tune complete at the gate · sounds that `names.ts` does not have yet: snore, giant step, purr, pebble swarm, cork.
 - **Characters:** the child is needed on the spine (1-5) before its parents.
