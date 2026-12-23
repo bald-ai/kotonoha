@@ -331,7 +331,7 @@ Chords (bass : pad): Dv = D3 : D3 A3 · Gv = G2 : G3 D4 · Ev = E3 : E3 B3 · Av
 **ferry** · 6 beats at 138 · E dorian · room: water
 
 order F1 F2 X I F1 D F2 X; white world ? V1 V2 V3 V4 V5  
-1: koto (finger), wat (jar) · 2: pad (paper) · 3: bass (bass) · 4: mel (shaku) · 5: drop, taiko · 6: hi (koto) · 7: letter (jar)
+1: koto (finger), pad (paper) · 2: wat (jar) · 3: bass (bass) · 4: mel (shaku) · 5: drop, taiko · 6: hi (koto) · 7: letter (jar)
 
 ```
 V1  Ev | Ev | Gv | Gv | Dv | Ev | Ev | Ev   (pace x0.86)
@@ -386,7 +386,7 @@ D   Fl | Em | Fl | Em | Am | Fp | B | Em
 **pools** · 6 beats at 116 · E dorian · room: water
 
 order E1 E2 E1 X E3 E2; white world ? V1 V2 V3 V4 V5  
-1: koto (finger), wat (jar) · 2: pad (paper) · 3: bass (bass), echo (jar) · 4: mel (shaku), call (koto) · 5: drop, moon (sho) · 7: letter (jar)
+1: koto (finger), pad (paper), echo (jar) · 2: wat (jar) · 3: bass (bass) · 4: mel (shaku), call (koto) · 5: drop, moon (sho) · 7: letter (jar)
 
 ```
 V1  as in ferry V1
@@ -423,7 +423,7 @@ E3  C | C | G | G | Am | Am | B | E5l
 **theatre** · 4 beats at 108 · E dorian · room: room
 
 order O K1 K2 K1 K3 K2; white world ? VT2 VT VT3 VT4  
-1: koto (finger) · 2: pad (paper), clap · 3: bass (bass) · 4: shami (shami) · 5: frog, pon, block, shime · 6: bue (bue)
+1: koto (finger), pad (paper) · 2: clap · 3: bass (bass) · 4: shami (shami) · 5: frog, pon, block, shime · 6: bue (bue)
 
 ```
 VT2 Ev | Ev | Ev | Ev | Bv | Bv | Av | Ev | Ev   (pace x0.8)
@@ -462,7 +462,7 @@ K3  E5l | Fl | E5l | Fl | Am | C | B | B   (pace x0.9)
 **garden** · 13 beats at 208 · G major pentatonic · room: water
 
 order N1 N2 N4 N1 N3 N2 N4; white world ? VG VG2 VG3 VG4  
-1: riff (shami) · 2: koto (finger) · 3: pad (paper), bass (bass) · 4: mel (shaku), cluck · 5: pon, block, shime · 6: hi (koto), bue (bue), low (bass)
+1: koto (finger), pad (paper), riff (shami) · 3: bass (bass) · 4: mel (shaku), cluck · 5: pon, block, shime · 6: hi (koto), bue (bue), low (bass)
 
 ```
 VG  Gw | Gw | Ew | Cw | Gw | Gw
@@ -510,7 +510,7 @@ N3  Go | Em | Co | Go
 **finale** · 6 beats at 162 · E dorian · room: water
 
 order G1 G2 G1 G3; white world VQ; loud: G1 G2 G1 G3, quiet: Q1 Q2 Q3  
-1: koto (finger), wat (jar), mel (shaku), call (koto) · 2: pad (paper), moon (sho), big · 3: bass (bass), shime · 4: bue (bue) · 5: drop · 6: hi (koto) · 7: letter (jar)
+1: koto (finger), pad (paper), mel (shaku), call (koto) · 2: wat (jar), moon (sho), big · 3: bass (bass), shime · 4: bue (bue) · 5: drop · 6: hi (koto) · 7: letter (jar)
 
 ```
 VQ  
@@ -784,7 +784,7 @@ UL  D | Bm | Em | Em | D | Bm | Ea | A   (pace x0.95)
 **elders** · 4 beats at 70 · D major pentatonic over A · room: summit
 
 order E3 E2 E3 E1; white world ? VU VW VS VT VV; apart: ? EA EA2 EA3 EA4, nearer: ? EB EB2 EB3 EB4, together: E3 E2 E3 E1; from layer 1: ? EA EA2 EA3 EA4, 3: ? EB EB2 EB3 EB4, 6: E3 E2 E3 E1  
-1: stone (koto), water (shaku), lamp (box) · 2: pad (warm), sho (sho), stoneB · 4: waterD · 5: koto (finger), bass (bass) · 6: lampS, shami (shami) · 7: letter (rin), bow (bow)
+1: pad (warm), stone (koto), water (shaku), lamp (box) · 2: sho (sho), stoneB · 4: waterD · 5: koto (finger), bass (bass) · 6: lampS, shami (shami) · 7: letter (rin), bow (bow)
 
 ```
 VU  as in seasons VU

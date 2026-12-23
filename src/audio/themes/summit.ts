@@ -99,7 +99,7 @@ export const elders: Theme = { ...summit, gain: -2.5, bpm: 70, form: 'E3 E2 E3 E
   E1: { ch: Q, p: { stone: three.stone, stoneB: 'x...,...o...,...', pad: '@pad', sho: '@pad p', bass: '@b_long', water: 'p -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:2 (E5 F#5) |', solo: 'p -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 |' } },
   E2: { ch: Q, p: { water: three.water, waterD: '....o... / ........ / ......o. / ........', koto: '@walk p', pad: '@pad', sho: '@pad p', bass: '@b_step', stone: "p -:4 | -:4 | -:4 | -:2 A3' A3' | -:4 | -:4 | -:4 | -:2 A3' E4' |", lamp: "p -:4 | -:4 | -:4 | -:2 A5':.5 G5':.5 A5' | -:4 | -:4 | -:4 | -:2 F#5' A5' |" } },
   E3: { ch: Q, tempo: 1.03, rit: 0.08, p: { stone: three.stone, water: three.water, lamp: three.lamp, stoneB: 'x...,...o...,...', waterD: '....o... / ........ / ......o. / ........', lampS: 'o...x...o...x...', shami: '@bon', koto: '@walk p', pad: '@pad', sho: '@pad p', bow: '@pad p', bass: '@b_step', letter: 'mp D4:4 | A4:4 | B4:4 | F#4:4 | E4:4 | -:4 | -:4 | -:4 |' } } },
-  parts: { ...parts, water: { ...parts.water, lay: 1 }, lamp: { ...parts.lamp, lay: 1 }, pad: { ...parts.pad, lay: 2, vol: -9 }, koto: { ...parts.koto, lay: 5 } } };
+  parts: { ...parts, water: { ...parts.water, lay: 1 }, lamp: { ...parts.lamp, lay: 1 }, pad: { ...parts.pad, lay: 1, vol: -9 }, koto: { ...parts.koto, lay: 5 } } };
 
 // The Tree of Words: three notes, te-ga-mi, called from every side
 export const tree: Theme = { ...summit, gain: -2.2, bpm: 63, beats: 3, form: 'Z1 Z2', void: '? VZ VZ2 VZ3', sec: {

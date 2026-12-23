@@ -190,7 +190,7 @@ export class Orchestra {
   private begin(): void {
     const { theme: th, sr, rng } = this, plan = this.plan();
     if (this.fi < 0 || plan !== this.mode) { this.mode = plan; this.form = this.formOf(plan).trim().split(/\s+/); this.lot = this.form[0] === '?'; if (this.lot) this.form.shift(); this.fi = 0; this.been = []; }
-    else if (!this.lot && this.fi === this.form.length - 1 && !th.steady && new Set(this.form).size > 2) { this.form = [...new Set(this.form)]; this.lot = true; this.been = []; this.fi = rng.i(this.form.length - 1); } // once in the order in which it was written, then by lot
+    else if (!this.lot && this.fi === this.form.length - 1 && !th.steady && new Set(this.form).size > 2) { this.form = [...new Set(this.form)].filter((x) => x !== 'O'); this.lot = true; this.been = []; this.fi = rng.i(this.form.length - 1); } // once in the order in which it was written, then by lot, and the curtain (O) opens only once
     else if (this.lot) do this.fi = rng.i(this.form.length); while (this.been.includes(this.fi)); else this.fi = (this.fi + 1) % this.form.length;
     if (this.lot) { this.been.push(this.fi); if (this.been.length > this.form.length >> 1) this.been.shift(); }
     const name = this.form[this.fi], sec = th.sec[name]; if (!sec) throw new Error(`no section ${name}`); this.secName = name; this.dress(sec);
@@ -200,7 +200,7 @@ export class Orchestra {
       if (sw) { const w = Math.floor(b), f = b - w; b = w + (f < 0.5 ? f * (1 + sw) : 0.5 * (1 + sw) + (f - 0.5) * (1 - sw)); }
       const x = Math.max(0, b - (T - rb)); return spb * (b + 0.012 * human * B * Math.sin((Math.PI * 2 * b) / (4 * B)) + (rit * x * x) / (2 * rb));
     };
-    const ch = sec.ch ? changes(sec.ch, B, this.chords, name) : []; this.log?.(this.secStart / sr, name);
+    const ch = sec.ch ? changes(sec.ch, B, this.chords, name) : []; this.log?.(this.secStart / sr, this.look ? `${name}·${this.look}` : name);
     for (const [part, text] of Object.entries(sec.p)) {
       const s = this.strips[part]; if (!s) throw new Error(`${name}: no part ${part}`); const w = `${name}.${part}`, d = s.def; let ev: Ev[], pat = false;
       if (s.kind === 'drum' && text[0] !== '=') ev = drums(text, bars, B);

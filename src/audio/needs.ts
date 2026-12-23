@@ -16,7 +16,7 @@ export const NEEDS: Partial<Record<SceneMusic, string>> = {
   cablecar: 'snore knock flutter fire light sparkle pof relay whistle foxhop switch ding peel cabledoor snowfall lever clank thud whirr sweep whoosh chime boing creak pop tray freeze glass melt tok scrape crack pen sneeze xylo',
   shops: 'thud tray pof switch relay light whistle bubble bell knock snore pop sniff breathe foxhop buzz clank sweep creak tok scrape rin sparkle screw crack bump giantstep grow snowfall chime bolt whoosh gate roll boing',
   robot: 'bark letters thud tok buzz screw snowfall clank dig roll pop giantstep pof sparkle glass light whirr creak heart leaves sneeze crack pole whistle snuff flutter say:robot foxhop laugh',
-  market: 'flutter fire foxhop light pof whistle bell switch cabledoor thud relay clank whirr dig screw buzz pon whoosh bark tray ornament snore snuff scorch boing sparkle clap bump chime pop snowfall rin slap',
+  market: 'flutter fire foxhop light pof whistle bell switch cabledoor thud relay clank whirr dig screw buzz pon whoosh bark tray ornament snore snuff scorch boing sparkle clap bump chime pop snowfall rin slap heart',
   seasons: 'foxhop creak switch pebbles flutter knock wings scrape sparkle sweep snore freeze crack dig pop snip roll purr sniff pof pon leaves',
   steles: 'pop tok sink creak whoosh land:snow foxhop sparkle grow gong giantstep thud flutter leaves snowfall pof splash chime boing ding',
   elders: 'hush clap sparkle ornament roll light fire boing scrape tok thud splash bubble melt pof knock chip ding pop pole foxhop creak snowfall laugh breathe whistle glass freeze bark split flutter heart pen',
