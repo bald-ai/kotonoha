@@ -275,19 +275,19 @@ export class Courier extends Performer<J, CourierAct> {
   private after1(t: number, h: number): void { this.hopAt = t; this.hopH = h; }
 
   protected legs(w: number): void {
-    const g = this.g, s = (this.walked / this.stride) * Math.PI, run = this.running ? 1 : 0, A = 0.78 + 0.32 * run, sn = Math.sin(s), cs = Math.cos(s), up = Math.abs(cs);
+    const g = this.g, s = (this.walked / this.stride) * Math.PI, run = this.running ? 1 : 0, A = 0.78 + 0.62 * run, sn = Math.sin(s), cs = Math.cos(s), up = Math.abs(cs);
     g.legL.rx = sn * A * w - 0.10 * run; g.legR.rx = -sn * A * w - 0.10 * run;
-    g.bootL.rx = Math.max(0, -cs) * 0.75 * w + 0.12 * w; g.bootR.rx = Math.max(0, cs) * 0.75 * w + 0.12 * w;
-    g.hips.y += (up * (0.036 + 0.02 * run) - 0.006) * w; g.hips.rz = sn * 0.065 * w; g.hips.ry = sn * 0.09 * w;
-    g.chest.rx += (0.07 + 0.17 * run) * w; g.chest.rz = -sn * 0.085 * w; g.chest.ry = -sn * 0.12 * w;
-    g.head.rz = sn * 0.035 * w; g.head.rx = -(0.05 + 0.12 * run) * w + Math.sin(s * 2 + 0.6) * 0.028 * w;
+    g.bootL.rx = Math.max(0, -cs) * (0.75 + 0.75 * run) * w + 0.12 * w; g.bootR.rx = Math.max(0, cs) * (0.75 + 0.75 * run) * w + 0.12 * w;
+    g.hips.y += (up * (0.036 + 0.044 * run) - 0.006) * w; g.hips.rx += 0.16 * run * w; g.hips.rz = sn * 0.065 * w; g.hips.ry = sn * 0.09 * w;
+    g.chest.rx += (0.07 + 0.20 * run) * w; g.chest.rz = -sn * 0.085 * w; g.chest.ry = -sn * 0.12 * w;
+    g.head.rz = sn * 0.035 * w; g.head.rx = -(0.05 + 0.26 * run) * w + Math.sin(s * 2 + 0.6) * 0.028 * w;
     if (!this.act) {
-      const a = 0.62 + 0.25 * run;
+      const a = 0.62 + 0.75 * run;
       if (this.base === 'stand' || this.base === 'sad') { this.arm(1, -sn * a * w + 0.12 * run, 0.10 * w + 0.35 * run * w, (0.35 + 0.5 * run) * w); this.arm(-1, sn * a * w + 0.12 * run, 0.10 * w + 0.35 * run * w, (0.35 + 0.5 * run) * w); }
     }
     g.hem.rx += -0.10 * w * run + Math.sin(s * 2) * 0.05 * w; g.hem.rz = -sn * 0.06 * w;
     g.bag.rz = Math.sin(s * 2 + 0.9) * 0.10 * w; g.bag.y = up * 0.010 * w;
-    g.hat.rx = Math.sin(s * 2 - 0.5) * 0.030 * w; g.hair.rx = -0.10 * w * (0.6 + run) + Math.sin(s * 2 - 0.8) * 0.05 * w;
+    g.hat.rx = (Math.sin(s * 2 - 0.5) * 0.030 - 0.16 * run) * w; g.hair.rx = -0.10 * w * (0.6 + run) + Math.sin(s * 2 - 0.8) * 0.05 * w;
   }
 
   protected face(dt: number): void {

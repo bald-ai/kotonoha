@@ -9,7 +9,7 @@
  *
  * Timing (STORY.md §2): the joke is in the pause. It freezes before it reacts, one ear moves first, it never looks into the camera.
  */
-import { BufferAttribute, Vector3, type Texture } from 'three';
+import { BufferAttribute, Vector3, type RawShaderMaterial, type Texture } from 'three';
 import { CH_ALWAYS, Geo, mix, type FaceOpts, type V3 } from '../kit/geo';
 import { INK as INKS, PIGMENT } from '../core/look-palette';
 import { Rig } from '../core/puppet';
@@ -17,7 +17,7 @@ import { U } from '../core/materials';
 import type { Actor } from '../core/actor';
 import { CH } from './channels';
 import { Performer, TAU, bump, dice, hold, ramp, wave, type Clips } from './perform';
-import { LETTER_SKIN, foxPage } from './sheet';
+import { LETTER_SKIN, foxPage, inked } from './sheet';
 
 // Standing: back 26 cm high, ears at 53, tail tip behind. Built facing +Z.
 const RIG = new Rig([
@@ -264,7 +264,7 @@ export class Fox extends Performer<J, FoxAct> {
    */
   letter(tPage: Texture): this {
     this.body.mesh.geometry.setAttribute('uv', new BufferAttribute(foxPage(this.body.mesh.geometry.getAttribute('position').count), 2));
-    this.body.reskin({ uniforms: { tPage: { value: tPage }, uWrite: this.write }, ...LETTER_SKIN }); return this;
+    this.body.reskin({ uniforms: { tPage: { value: tPage }, uWrite: this.write }, ...LETTER_SKIN }); const m = this.body.mesh.material as RawShaderMaterial; m.fragmentShader = inked(m.fragmentShader); return this;
   }
   /** How much of the writing is seen, 0..1. */
   get ink(): number { return this.write.value; }

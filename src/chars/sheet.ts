@@ -91,9 +91,11 @@ float penned(vec2 u, vec2 w) {
 
 /** Place on the page of every corner of the living fox's own mesh, with the writing outside. -1 = not on the page. */
 export function foxPage(count: number): Float32Array { const { corner } = sitting(), n = foxNets().out, uv = new Float32Array(count * 2).fill(-1); for (let i = 0; i < corner.length; i++) { uv[corner[i] * 2] = n.uv[i * 2]; uv[corner[i] * 2 + 1] = n.uv[i * 2 + 1]; } return uv; }
+/** Ink is ink, also on paper that has no name yet: where k_ says so the pixel is read as named. */
+export const inked = (frag: string): string => frag.replace('line, flood, vRevX.x, lum);', 'line, k_ > .1 ? 60. : flood, k_ > .1 ? 1. : vRevX.x, lum);');
 /** Shader hooks for the living fox: the letter on its outside. */
 export const LETTER_SKIN = {
-  head: `uniform float uWrite;${READ_PAGE}`, surface: 'vec2 pw_ = fwidth(vUv); float written_ = kind == 11 || !gl_FrontFacing ? 0. : penned(vUv, pw_) * uWrite;', frag: 'C = mix(C, vec3(.105, .098, .114), written_); tone = mix(tone, .955, written_);',
+  head: `uniform float uWrite;${READ_PAGE}`, surface: 'vec2 pw_ = fwidth(vUv); float written_ = kind == 11 || !gl_FrontFacing ? 0. : penned(vUv, pw_) * uWrite;', frag: 'float k_ = written_; C = mix(C, vec3(.105, .098, .114), k_); tone = mix(tone, .955, k_);',
 };
 
 const HEAD_FRAG = /* glsl */ `
@@ -106,12 +108,12 @@ float shine(vec2 u, vec4 e, vec4 r) { vec2 q = (u - e.xy) * vec2(1., ${(1 / PAGE
 const SURFACE = /* glsl */ `
   bool facet_ = vMore.z > .5, front_ = gl_FrontFacing; float mark_ = 0., glint_ = 0., here_ = penned(vUv, fwidth(vUv)), there_ = penned(vMore.xy, fwidth(vMore.xy));
   float written_ = (facet_ && uSheet.w > .5 ? !front_ : front_) ? here_ * uSheet.y : facet_ && uSheet.w > .5 ? there_ * uSheet.x : 0.;
-  for (int i = 0; i < 3; i++) { mark_ = max(mark_, blot(vUv, uEyes[i], uEyeR[i])); glint_ = max(glint_, shine(vUv, uEyes[i], uEyeR[i])); }
+  if (vMore.z > 1.5 || uLast.x > .75) for (int i = 0; i < 3; i++) { mark_ = max(mark_, blot(vUv, uEyes[i], uEyeR[i])); glint_ = max(glint_, shine(vUv, uEyes[i], uEyeR[i])); }   // several facets can lie on the same place of the page: only the head has eyes
   if (vMore.w > -.5) mark_ = max(mark_, smoothstep(uSheet.z + .04, uSheet.z - .04, vMore.w) * step(.02, uSheet.z));
   mark_ *= 1. - glint_;
 `;
 const FRAG = /* glsl */ `
-  { float k_ = max(written_, mark_); C = mix(C, vec3(.105, .098, .114), k_); tone = mix(tone, .955, k_); line *= mix(1., .5, clamp(uLast.y * .7, 0., 1.)); }
+  float k_ = max(written_, mark_); { C = mix(C, vec3(.105, .098, .114), k_); tone = mix(tone, .955, k_); line *= mix(1., .5, clamp(uLast.y * .7, 0., 1.)); }
 `;
 
 export class FoxSheet {
@@ -139,7 +141,7 @@ export class FoxSheet {
     for (let v = 0; v < nv; v++) {
       const f = v < F * 3; for (let k = 0; k < 4; k++) col[v * 4 + k] = f ? s.col[v * 4 + k] : k < 3 ? Math.round(paper[k] * 255) : 255;
       aux[v * 4] = CH.fox + (LINE.bold << 6); aux[v * 4 + 2] = KIND.letter; aux[v * 4 + 3] = f ? s.id[v] : 200;
-      more[v * 4] = f ? other.uv[v * 2] : 0; more[v * 4 + 1] = f ? other.uv[v * 2 + 1] : 0; more[v * 4 + 2] = f ? 1 : 0; more[v * 4 + 3] = f ? s.inked[v] : -1;
+      more[v * 4] = f ? other.uv[v * 2] : 0; more[v * 4 + 1] = f ? other.uv[v * 2 + 1] : 0; more[v * 4 + 2] = f ? (net.f.part[(v / 3) | 0] === HEAD ? 2 : 1) : 0; more[v * 4 + 3] = f ? s.inked[v] : -1;
     }
     const dyn = (a: BufferAttribute) => { a.setUsage(DynamicDrawUsage); return a; };
     g.setAttribute('position', dyn(new BufferAttribute(this.now, 3))); g.setAttribute('normal', dyn(new BufferAttribute(new Float32Array(nv * 3), 3))); g.setAttribute('color', new BufferAttribute(col, 4, true)); g.setAttribute('aux', new BufferAttribute(aux, 4, false)); g.setAttribute('uv', new BufferAttribute(net.uv, 2)); g.setAttribute('more', new BufferAttribute(more, 4));
@@ -148,7 +150,7 @@ export class FoxSheet {
     marksOn(net).forEach((m, i) => { this.home.push([m.x, m.y, m.turn]); this.eyes.set([m.x, m.y, m.turn, 1], i * 4); this.axes.set([m.rx, m.ry, m.what === 'nose' ? 0 : 1, 1], i * 4); });
     const u = { uSheet: { value: this.sheet }, uEyes: { value: this.eyes }, uEyeR: { value: this.axes }, tPage: this.page, uLast: this.last };
     const mat = worldMaterial({ double: true, uniforms: u, surface: SURFACE, frag: FRAG, vert: 'if (uLast.x > .9) ax.w = 200.;' });
-    mat.vertexShader = mat.vertexShader.replace('void main() {', 'in vec4 more; out vec4 vMore; uniform vec2 uLast;\nvoid main() { vMore = more;'); mat.fragmentShader = mat.fragmentShader.replace('void main() {', `${HEAD_FRAG}uniform vec2 uLast;\nvoid main() {`);
+    mat.vertexShader = mat.vertexShader.replace('void main() {', 'in vec4 more; out vec4 vMore; uniform vec2 uLast;\nvoid main() { vMore = more;'); mat.fragmentShader = mat.fragmentShader.replace('void main() {', `${HEAD_FRAG}uniform vec2 uLast;\nvoid main() {`); mat.fragmentShader = inked(mat.fragmentShader);
     this.mesh = new Mesh(g, mat); this.mesh.frustumCulled = false; this.depth = depthMaterial();
     this.pose();
   }
