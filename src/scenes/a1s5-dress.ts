@@ -5,9 +5,9 @@
 import { PIGMENT } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
 import { house, place } from '../kit/arch';
-import { TAU, clamp, fbm2, lerp, mix, rng, smoothstep, type Geo, type V2, type V3 } from '../kit/geo';
-import { Nature, PAL } from '../kit/nature';
-import { crag, land, type Ledges } from './a1s5-land';
+import { TAU, fbm2, lerp, mix, rng, smoothstep, type Geo, type V2, type V3 } from '../kit/geo';
+import { Nature, PAL, birds, fireflies } from '../kit/nature';
+import { crag, land, type Ledge, type Ledges } from './a1s5-land';
 
 /** Two straw sandals on a string: who arrived left his here, and stayed. */
 function sandals(g: Geo, at: V3, k: number, turn: number): void {
@@ -55,6 +55,26 @@ export async function dress(ctx: SceneCtx, l: Ledges): Promise<void> {
   for (let i = 0; i < 50; i++) { const x = -12 + r.bell() * 4, z = -4.2 + r.bell() * 2.6; if (z > -6) fall(x, z, PAL.gold.autumn); }
   for (let i = 0; i < 46; i++) { const x = r.range(-5.6, 5.6), z = -6.2 + Math.abs(r.bell()) * 0.9; fall(x, z, r.chance(0.5) ? PAL.maple.autumn : PAL.gold.autumn); }
   await ctx.breathe();
+  // ---- the rock, drawn with the brush: long dry strokes down the side that turns from the light, a crack or two, red ivy over the edge
+  const hatch = (p: Ledge, count: number, dark: number): void => {
+    for (let i = 0; i < count; i++) { // hemp-fibre strokes
+      const u = 1 - Math.pow(r(), 1.7) * 0.8, k0 = r.range(0.55, 0.99), len = r.range(0.18, 0.5), pts: V3[] = [0, 0.25, 0.5, 0.75, 1].map((t) => { const q = p.face(Math.min(0.99, u + 0.03 * Math.sin(t * 5 + i)), Math.max(0.03, k0 - len * t)); return [q[0], q[1], q[2] + 0.09]; });
+      n.ink.line(pts, r.range(0.12, 0.34), { dark: dark * r.range(0.6, 1.1), dry: r.range(0.55, 0.85), taper0: 0.1, taper1: 0.7, color: '#4a4450', tint: 0.55 });
+    }
+    if (r.chance(0.75)) { const u = r.range(0.2, 0.75); let x = u; const pts: V3[] = Array.from({ length: 7 }, (_, i) => { x += r.bell() * 0.07; const q = p.face(Math.min(0.96, Math.max(0.04, x)), 0.97 - i * 0.12); return [q[0], q[1], q[2] + 0.08]; }); n.ink.line(pts, 0.13, { dark: 0.85, dry: 0.15, taper0: 0.05, taper1: 0.85, color: '#2b262b', tint: 0.4 }); }
+  };
+  for (const p of [...l.left, ...l.right]) if (Math.abs(p.at[0]) < 31) hatch(p, 7, 0.62);
+  for (const p of [...l.leftHigh, ...l.rightHigh]) if (Math.abs(p.at[0]) < 34) hatch(p, 5, 0.42);
+  const ivy = (p: Ledge, u0: number, u1: number, strands: number, long: number, c: readonly string[]): void => {
+    for (let i = 0; i < strands; i++) {
+      const u = r.range(u0, u1), end = 1 - (long / p.h) * r.range(0.35, 1), pts: V3[] = [0, 0.33, 0.66, 1].map((t) => { const q = p.face(Math.min(0.98, Math.max(0.02, u + 0.05 * Math.sin(t * 4 + i * 2))), lerp(1, end, t)); return [q[0], q[1] + 0.05, q[2] + 0.2]; });
+      n.ink.line(pts, 0.05, { dark: 0.7, taper1: 0.6, color: '#5a3a2c', tint: 0.7, sway: 0.15 });
+      for (let k = 0; k < 11; k++) { const t = (k + r()) / 11, j = Math.min(2, Math.floor(t * 3)), f = t * 3 - j, a = pts[j], b = pts[j + 1]; n.leaf.add([lerp(a[0], b[0], f) + r.bell() * 0.3, lerp(a[1], b[1], f), lerp(a[2], b[2], f) + 0.06 + r() * 0.08], r.range(0.16, 0.3) * (1.1 - 0.4 * t), { shape: 'maple', color: r.pick(c), rot: r() * TAU, thin: r() * 0.4, normal: [0.1, 0.4, 0.9], shade: r.range(0.55, 1), sway: 0.25 }); }
+    }
+  };
+  ivy(l.left[6], 0.1, 0.9, 11, 5.0, PAL.maple.autumn); ivy(l.left[3], 0.4, 1, 9, 6.5, PAL.maple.autumn); ivy(l.leftHigh[4], 0.0, 0.5, 9, 5.5, PAL.gold.autumn);
+  ivy(l.right[7], 0.05, 0.7, 14, 7.5, PAL.maple.autumn); ivy(l.right[4], 0.3, 1, 9, 4.6, PAL.gold.autumn); ivy(l.rightHigh[4], 0.1, 0.6, 10, 6.5, PAL.maple.autumn);
+  await ctx.breathe();
   n.done();
   await ctx.breathe();
 
@@ -64,6 +84,11 @@ export async function dress(ctx: SceneCtx, l: Ledges): Promise<void> {
   ctx.add(f, { shadow: false });
   m.pine([-16.8, 10.4, 18.4], { h: 8.2, lean: 0.34, arm: 0.6, age: 1, seed: 11, boughs: 6 });
   m.done({ shadow: false });
+  await ctx.breathe();
+
+  // ---- in the air: crows on their way home, and at night small lights in the grass
+  birds(ctx, { from: [-46, 24, -34], to: [48, 29, -40], count: 7, seconds: 52, size: 1.0, spread: 2.2, seed: 5 });
+  fireflies(ctx, { at: [0, 1.6, 6], size: [32, 2.4, 13], count: 34, radius: 0.34, seed: 4 });
   await ctx.breathe();
 
   // ---- somebody got tired of waiting and moved in: a hut on the ledge, and the way up

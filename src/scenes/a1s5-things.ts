@@ -1,7 +1,7 @@
 /**
  * Things of scene 1-5 that move: the bar across the gate, the flagstones that tip up when somebody speaks, dust, the blade of light, the two stone horns.
  */
-import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Quaternion, Euler, Vector3 } from 'three';
+import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Quaternion, Euler, Vector3, type RawShaderMaterial } from 'three';
 import { audio } from '../audio/index.ts';
 import { PALETTE, PIGMENT } from '../core/look-palette';
 import { FX_HIDE } from '../core/look';
@@ -11,7 +11,8 @@ import type { SceneCtx } from '../core/scene';
 import { ease } from '../core/ease';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
-import { Geo, TAU, hash3, lerp, mix, noise2, rgb, type Col, type V2, type V3 } from '../kit/geo';
+import { Geo, TAU, hash3, lerp, mix, noise2, type V3 } from '../kit/geo';
+import { birds } from '../kit/nature';
 import { GATE, M } from './a1s5-gate';
 
 const P = PALETTE.gate, SLAB = mix(P.ground, '#ffffff', 0.25);
@@ -172,6 +173,19 @@ export class Blade {
   settle(): void { this.k.value = this.goal; }
 }
 
+// ------------------------------------------------------------------ birds
+
+/** The flock that lived on its roof. It leaves all at once, when the roof opens its eyes. */
+export class Flock {
+  private readonly mesh: Mesh; private readonly from: Float32Array; private readonly to: Float32Array; private until = -1;
+  constructor(ctx: SceneCtx, from: V3, to: V3, seconds = 11) {
+    this.mesh = birds(ctx, { from, to, count: 11, seconds, size: 0.85, spread: 1.5, seed: 8 }); this.mesh.visible = false;
+    const u = (this.mesh.material as RawShaderMaterial).uniforms; this.from = u.uFrom.value as Float32Array; this.to = u.uTo.value as Float32Array;
+    ctx.onUpdate(() => { if (this.mesh.visible && U.uTime.value > this.until) this.mesh.visible = false; });
+  }
+  fly(): void { const s = this.to[3], t = U.uTime.value; this.from[3] = 1 - ((t / s) % 1) + 0.02; this.until = t + s * 0.97; this.mesh.visible = true; audio.sfx('wings'); }
+}
+
 // ------------------------------------------------------------------ the horns
 
 /** Two stone horns joined by a pipe under the road: shout into one and it comes out of the other. */
@@ -191,6 +205,3 @@ export function hornModel(word: number, kind: 'mouth' | 'ear', at: V3): Geo {
   return g;
 }
 
-/** Colour helper: a pigment that has seen a hundred winters. */
-export const old = (c: Col): Col => mix(rgb(c), '#8b8478', 0.25);
-export type { V2 };

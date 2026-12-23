@@ -130,6 +130,14 @@ function model(word: number): Geo {
     });
   });
 
+  // ---- palms on the post: everybody who came this way has touched it once, big and small
+  g.group(() => {
+    for (const [x, y, k, rot, c] of [[-0.26, 0.86, 0.62, 0.25, '#f3dfb6'], [0.25, 1.1, 0.85, -0.2, '#e9c27a'], [-0.2, 1.5, 0.95, 0.1, '#f7ead0'], [0.22, 2.72, 1.0, -0.12, '#f3dfb6'], [-0.27, 2.95, 0.8, 0.3, '#e9c27a']] as const) g.group(() => {
+      const s = 0.4 * k, blob = (px: number, py: number, w: number, h: number, a: number): void => { g.plate(Array.from({ length: 9 }, (_, i) => { const t = (i / 9) * TAU; return [Math.cos(t) * w, Math.sin(t) * h] as V2; }), 0.012, { color: c, kind: 'matte', line: 'thin' }).rotZ(a).move(px, py, 0); };
+      blob(0, 0, s * 0.42, s * 0.46, 0); for (const [i, l] of [0.36, 0.44, 0.4, 0.3].entries()) { const a = (i - 1.4) * -0.2; blob(Math.sin(-a) * s * 0.62 + (i - 1.5) * s * 0.17, Math.cos(a) * s * 0.62, s * 0.115, s * l * 0.86, a); } blob(-s * 0.44, s * 0.04, s * 0.12, s * 0.32, 0.95);
+    }).rotZ(rot).move(M.post + x, y, 0.87);
+  }, { joint: id.legR });
+
   // ---- on its back, where it has never looked. A drawing somebody small has stuck there long ago: the gate, asleep, tongue out
   g.group(() => {
     const x = 3.15, y = 4.0, z = -0.66, ink = (pts: V2[], r = 0.05, color: Col = '#2b2730'): void => { g.tube(pts.map(([a, b], i) => [x + a + 0.02 * Math.sin(i * 5), y + b + 0.02 * Math.cos(i * 7), z - 0.035] as V3), r, { sides: 4, color, kind: 'ink', line: 'thin' }); };

@@ -11,8 +11,8 @@ export const land = (x: number, z: number): number => {
   return fbm2(x * 0.13, z * 0.13, 3, 5) * 0.55 * smoothstep(11, 19, far) + smoothstep(18, 34, Math.abs(x)) * 1.6 - smoothstep(14, 22, z) * 1.0;
 };
 
-/** Top of one pillar: where a tree can stand. */
-export interface Ledge { at: V3; w: number }
+/** One pillar of the rock: the place on top where a tree can stand, and its face (u 0..1 across, k 0..1 up). */
+export interface Ledge { at: V3; w: number; h: number; face: (u: number, k: number) => V3 }
 export interface Ledges { left: Ledge[]; leftHigh: Ledge[]; right: Ledge[]; rightHigh: Ledge[] }
 
 interface Crag { /** Foot line seen from above, left to right as seen from the front. */ path: readonly V2[]; /** Height of the brow, u 0..1 along the path. */ top: (u: number) => number; foot?: number; seed: number; color: Col; /** Widest and narrowest pillar. */ pillar?: readonly [number, number]; /** How far pillars stand out. */ rib?: number; /** Depth of the ledge on top. */ cap?: number; lean?: number; /** Darker towards this end, 0..1: near things frame the picture. */ dark?: (u: number) => number }
@@ -37,7 +37,7 @@ export function crag(g: Geo, o: Crag): Ledge[] {
       g.sheet(n, rows.length - 1, (u, v) => at(u, rows[Math.round(v * (rows.length - 1))]), { color: tone, kind: 'rock' }).smooth(24).shade(0.55, 1).tint((x, y) => { const m = noise2(x * 0.45 + seed, y * 0.3) * 0.5 + 0.5; return mix(mix(tone, '#4b463f', 0.3 * smoothstep(4.5, -0.5, y)), P.ground2, 0.6 * smoothstep(0.55, 0.75, m) * (1 - dk)); });
       // moss on top, a soft pillow that hangs over the edge a little
       g.sheet(n, 3, (u, v) => { const p = at(u, 1), b = v * cap; return [p[0] - nx * (b - 0.22), p[1] + 0.3 * Math.sin(Math.min(1, v * 1.5) * Math.PI * 0.5) + (v < 0.05 ? -0.35 - 0.3 * hash3(Math.round(u * n), 3, seed) : 0) + b * 0.12, p[2] - nz * (b - 0.22)]; }, { color: mix(P.ground2, '#4c7a62', 0.25 + dk * 0.4), kind: 'ground', line: 'thin' });
-      { const p = at(0.5, 1); tops.push({ at: [p[0] - nx * 1.5, p[1] + 0.25, p[2] - nz * 1.5], w }); }
+      { const p = at(0.5, 1); tops.push({ at: [p[0] - nx * 1.5, p[1] + 0.25, p[2] - nz * 1.5], w, h, face: at }); }
       s0 = s1;
     }
   });

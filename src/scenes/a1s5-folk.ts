@@ -1,12 +1,12 @@
 /**
- * Who else lives at the gate (scene 1-5): two giant stone hands, the two door stones (one shouts, one listens), and stand-ins for people
- * the character artist makes (stone child, cat). Each is one puppet with a few numbers to steer; update(dt) allocates nothing.
+ * Who else lives at the gate (scene 1-5): two giant stone hands and the two door stones (one shouts, one listens).
+ * Each is one puppet with a few numbers to steer; update(dt) allocates nothing.
  */
 import { Vector3 } from 'three';
-import { INK, PALETTE, PIGMENT } from '../core/look-palette';
+import { PALETTE, PIGMENT } from '../core/look-palette';
 import { damp } from '../core/ease';
 import { Puppet, Rig, type Joint } from '../core/puppet';
-import { CH_ALWAYS, Geo, TAU, clamp, hash3, lerp, mix, noise2, smoothstep, type Col, type V2, type V3 } from '../kit/geo';
+import { Geo, TAU, clamp, hash3, lerp, mix, noise2, smoothstep, type V2, type V3 } from '../kit/geo';
 
 const P = PALETTE.gate, STONE = mix(PIGMENT.stone, PIGMENT.stoneDeep, 0.25), STONE2 = mix(PIGMENT.stoneDeep, '#7d776b', 0.25), DARK = '#2c2a2b', MOSS = mix(P.ground2, '#4e7d62', 0.35);
 
@@ -158,34 +158,4 @@ export class DoorStone {
     this.body.place(this.pos, this.yaw, 1);
   }
   dispose(): void { this.body.dispose(); }
-}
-
-// ------------------------------------------------------------------ stand-ins
-
-/** The stone child that hugs everything. 90 cm, mostly head. Built hugging something at its own +X side. */
-export function childModel(): Geo {
-  const g = new Geo(81); g.paint({ word: CH_ALWAYS, kind: 'stone', color: '#e2d6bd', line: 'bold' });
-  g.lathe([[0, 0], [0.27, 0.02], [0.33, 0.18], [0.3, 0.4], [0.24, 0.5], [0, 0.52]], { sides: 14 });
-  g.sphere(0.36, { seg: 16 }).scale(1, 0.92, 0.95).move(0, 0.76, 0);
-  // red bib, moss hair
-  g.plate([[-0.2, 0.42], [0.2, 0.42], [0.17, 0.2], [0, 0.14], [-0.17, 0.2]], 0.03, { color: PIGMENT.persimmon, kind: 'cloth' }).move(0, 0.02, 0.33);
-  g.sheet(16, 5, (u, v) => { const a = u * TAU, e = Math.sin(v * 1.42), q = 0.39 * (1 + 0.06 * Math.sin(a * 7) * v); return [Math.cos(a) * q * e, 0.79 + Math.cos(v * 1.42) * 0.38 - (Math.sin(a) > 0.2 ? 0 : 0.12 * v), Math.sin(a) * q * e]; }, { closedU: true, color: '#77b48c', kind: 'foliage' });
-  // eyes shut, cheek against what it loves; arms around it
-  for (const s of [-1, 1]) g.tube(Array.from({ length: 6 }, (_, i) => { const a = Math.PI * (1.12 + 0.76 * (i / 5)); return [s * 0.13 + Math.cos(a) * 0.07, 0.72 + Math.sin(a) * 0.05, 0.352 - Math.abs(s * 0.13 + Math.cos(a) * 0.07) * 0.18] as V3; }), 0.014, { sides: 4, color: INK.sumi, kind: 'ink' });
-  for (const s of [-1, 1]) g.sphere(0.05, { seg: 8, color: PIGMENT.plum }).scale(1, 0.7, 0.3).move(s * 0.22, 0.66, 0.29);
-  for (const z of [0.2, -0.16]) g.tube([[0.18, 0.46, z], [0.4, 0.5, z * 1.7], [0.62, 0.52, z * 1.6]] as V3[], 0.07, { sides: 7 });
-  return g;
-}
-
-/** The cat, asleep in a loaf. */
-export function catModel(word: number): Geo {
-  const g = new Geo(82), fur: Col = '#efe4cf', spot: Col = PIGMENT.persimmon; g.paint({ word, kind: 'matte', color: fur, line: 'bold' });
-  g.group(() => {
-    g.sphere(0.3, { seg: 16 }).scale(1.45, 0.86, 0.95).move(0, 0.24, 0).tint((x, y) => (y > 0.3 && noise2(x * 5, y * 4) > -0.1 ? spot : undefined));
-    g.sphere(0.17, { seg: 14 }).scale(1.05, 0.92, 0.95).move(0.36, 0.27, 0.1).tint((x, y) => (y > 0.33 && x > 0.36 ? spot : undefined));
-    for (const s of [-1, 1]) g.cone(0.055, 0.12, { sides: 5, color: s > 0 ? spot : fur }).rotZ(-0.3 * s).move(0.36 + s * 0.09, 0.4, 0.1);
-    g.tube([[-0.38, 0.16, 0.05], [-0.4, 0.09, 0.24], [-0.16, 0.07, 0.34], [0.12, 0.07, 0.33]] as V3[], (t) => 0.055 - 0.015 * t, { sides: 7, color: spot });
-  }, { oneId: true });
-  for (const s of [-1, 1]) g.tube([[0.36 + s * 0.08 - 0.03, 0.27, 0.262], [0.36 + s * 0.08, 0.255, 0.268], [0.36 + s * 0.08 + 0.03, 0.27, 0.262]] as V3[], 0.009, { sides: 4, color: INK.sumi, kind: 'ink' });
-  return g;
 }

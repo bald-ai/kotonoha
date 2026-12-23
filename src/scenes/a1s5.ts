@@ -15,7 +15,7 @@ import { Gate } from './a1s5-gate';
 import { DoorStone, Hand } from './a1s5-folk';
 import { Flow } from './a1s5-flow';
 import { DUSK, HOME, SLABS } from './a1s5-plan';
-import { barModel, hooks, Slabs, Dust, Blade, hornModel } from './a1s5-things';
+import { barModel, Blade, Dust, Flock, hooks, hornModel, Slabs } from './a1s5-things';
 import { EYE, Peep, SLIDE, Valley } from './a1s5-valley';
 
 let flow: Flow | null = null;
@@ -29,8 +29,8 @@ export default defineScene({
     main: { look: [0, 8.8, -8], yaw: 0, pitch: 2, fov: 36, frame: [58, 33.4] },
     arrive: { eye: [2.6, 1.15, 18.2], look: [0.2, 8.6, -8], fov: 50, parallax: 0.3 },
     face: { look: [0, 7.6, -8], yaw: 0, pitch: -1, fov: 34, frame: [38, 21.4] },
-    left: { look: [-4.6, 7.3, -6], yaw: 4, pitch: 3, fov: 35, frame: [46, 26] },
-    right: { look: [4.6, 7.3, -6], yaw: -4, pitch: 3, fov: 35, frame: [46, 26] },
+    left: { look: [-3.0, 8.0, -7], yaw: 3, pitch: 2.5, fov: 36, frame: [51.5, 29.4] },
+    right: { look: [3.0, 8.0, -7], yaw: -3, pitch: 2.5, fov: 36, frame: [51.5, 29.4] },
     back: { look: [0.4, 6.4, -2.9], yaw: 0, pitch: 1, fov: 34, frame: [31, 17.5] },
     valley: { look: [0, 7.4, -30], yaw: 0, pitch: 5, fov: 34, frame: [62, 35] },
     road: { eye: [0, 1.6, 10.4], look: [0, 7.6, -8], fov: 52, parallax: 0 },
@@ -64,11 +64,11 @@ export default defineScene({
     ctx.add(hornModel(W.mouth, 'mouth', HOME.hornMouth)); ctx.add(hornModel(W.ear, 'ear', HOME.hornEar));
     const slabs = new Slabs(ctx, SLABS, 0);
     await ctx.breathe();
-    const valley = new Valley(ctx, 40), peep = new Peep(ctx), dust = new Dust(ctx), blade = new Blade(ctx, -8 + 0.35, 9);
+    const valley = new Valley(ctx, 40), peep = new Peep(ctx), dust = new Dust(ctx), blade = new Blade(ctx, -8 + 0.35, 9), flock = new Flock(ctx, [-2, 22, -8], [30, 41, -46]);
     ctx.reveal.set(40, 1);
     await ctx.breathe();
 
-    const parts = { gate, hands, stones, slabs, valley, peep, dust, blade, bar, child, cat, crowd, signpost: sign };
+    const parts = { gate, hands, stones, slabs, valley, peep, dust, blade, flock, bar, child, cat, crowd, signpost: sign };
     const f = (flow = new Flow(ctx, parts)); f.build();
     ctx.onUpdate((dt) => {
       f.update(dt);

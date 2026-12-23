@@ -21,7 +21,7 @@ import type { Mesh } from 'three';
 import type { DoorStone, Hand } from './a1s5-folk';
 import { M, type Gate } from './a1s5-gate';
 import { END, HOME, LATE, NIGHT, walk } from './a1s5-plan';
-import type { Blade, Dust, Slabs } from './a1s5-things';
+import type { Blade, Dust, Flock, Slabs } from './a1s5-things';
 import { EYE, MOON, SLIDE, type Peep, type Valley } from './a1s5-valley';
 
 export const CUT = {
@@ -30,7 +30,7 @@ export const CUT = {
 };
 
 export interface Parts {
-  gate: Gate; hands: readonly [Hand, Hand]; stones: readonly [DoorStone, DoorStone]; slabs: Slabs; valley: Valley; peep: Peep; dust: Dust; blade: Blade; bar: Mesh;
+  gate: Gate; hands: readonly [Hand, Hand]; stones: readonly [DoorStone, DoorStone]; slabs: Slabs; valley: Valley; peep: Peep; dust: Dust; blade: Blade; flock: Flock; bar: Mesh;
   child: Child; cat: Cat; crowd: readonly (Actor & { settle(pose: never): unknown })[];
   /** Middle of the writing on the signpost. */
   signpost: V3;
@@ -89,7 +89,7 @@ export class Flow {
       ctx.interact({ id: 'horn.mouth', at: [-5, 1.44, 8.2], r: 0.8, stand: [-5, 9.6], label: 'A stone horn', use: () => this.shout('mouth') });
       ctx.interact({ id: 'horn.ear', at: [5, 1.44, 8.2], r: 0.8, stand: [5, 9.6], label: 'A stone horn', use: () => this.shout('ear') });
     }
-    this.post = g.sign({ id: 'palms', text: '手', at: [M.post + 0.02, 3.35, HOME.gate[2] + 0.92], size: 0.62, style: 'paint', color: '#f3dfb6', notice: 5, when: () => !this.turned && !this.hold });
+    this.post = g.sign({ id: 'palms', text: '手', at: [M.post + 0.02, 3.85, HOME.gate[2] + 0.9], size: 0.8, style: 'paint', color: '#f3dfb6', notice: 5, when: () => !this.turned && !this.hold });
 
     // ---- leaves: everybody has somebody else's word
     const it = (pos: Vector3) => ({ pos });
@@ -124,7 +124,7 @@ export class Flow {
       other: () => this.chew(),
     });
     this.slip = g.slip({
-      id: 'answer', only: ['人', '木', '山', '川', '火', '水', '日', '月'], at: it(this.slipAt), size: 1.15, cord: 0.5, stand: [-1.4, -3.4], when: () => this.awake && this.asked > 0 && !this.told && !this.turned && !this.hold,
+      id: 'answer', only: ['人', '木', '山', '川', '火', '水', '日', '月'], at: it(this.slipAt), size: 1.2, cord: 0.45, stand: [2.6, -3.0], when: () => this.awake && this.asked > 0 && !this.told && !this.turned && !this.hold,
       hung: (s) => this.answered(s),
     });
 
@@ -158,6 +158,7 @@ export class Flow {
     g.hint({ id: 'hear2', open: () => open() && this.asked === 2 && g.is('seen') && !this.told && this.sign !== '耳', look: () => ({ at: ringPos, thing: 'gate' }), think: () => ({ a: HOME.earStone, aName: 'stone with a hand to its head', b: ringPos, bName: 'gate' }), show: put('耳') });
     g.hint({ id: 'what', open: () => open() && this.asked === 2 && g.is('seen') && !this.told, look: () => ({ at: slipPos, thing: 'blank slip under the gate' }), think: () => ({ a: EYE, aName: 'crack in the gate', b: slipPos, bName: 'blank slip' }), show: async () => { if (g.has('川')) await g.bring(this.slip, '川'); }, about: { verb: 'hang', needs: 'what is the water behind it?', kanji: '川, seen as three lines, is the answer', funny: 'it imagines every other word behind its back' } });
     g.hint({ id: 'open', open: () => open() && this.told, look: () => ({ at: [HOME.handR[0], 3, HOME.handR[2]], thing: 'two big hands' }), think: () => ({ a: [-13, 1, 6], aName: 'big hand', b: ringPos, bName: 'gate' }), show: put('手'), about: { verb: 'put', needs: 'something has to lift the bar', kanji: 'two hands under a bar in 門 is 開' } });
+    g.hint({ id: 'through', open: () => this.turned && g.is('rain') && !this.leaving, look: () => ({ at: [0, 0.5, -9], thing: 'way that is open now' }), show: () => { void this.ctx.player.walkTo([0, 0, -11]); } });
   }
 
   // ───────────────────────────────────────── every frame
@@ -166,7 +167,7 @@ export class Flow {
   private track(): void {
     const { gate, hands, stones } = this.p, b = gate.body;
     b.point('board', [0, M.board + 1.62, M.boardZ + 0.34], this.boardAt);
-    b.point('body', [0, M.ring, M.front + 0.35], this.ringAt); b.point('body', [-0.0, 2.32, 1.35], this.slipAt); b.point('body', [0.12, 2.35, 0.36], this.crackAt);
+    b.point('body', [0, M.ring, M.front + 0.35], this.ringAt); b.point('body', [2.55, 3.0, 1.3], this.slipAt); b.point('body', [0.12, 2.35, 0.36], this.crackAt);
     stones[0].body.point('body', [0.05, 1.72, 0.98], this.mouthLeaf); stones[1].body.point('body', [1.72, 2.92, 0.42], this.earLeaf);
     stones[0].body.point('body', [1.12, 2.75, 0.75], this.stoneTags[0]); stones[1].body.point('body', [-1.12, 2.75, 0.75], this.stoneTags[1]);
     hands[0].body.point('th1', [1.18, 1.72, 0.62], this.thumbLeaf); hands[1].body.point('palm', [-0.72, 2.5, 0.62], this.handTag);
@@ -289,7 +290,7 @@ export class Flow {
     void set.give('board', { seconds: 3.4 }); void set.tag('board').sheet.growTo(0, 0.6).then(() => this.stow());
     this.say('門');
     await ctx.wait(1.15);
-    audio.sfx('creak'); gate.feel('sleepy', { lid: 0.2 }); await ctx.wait(1.0);
+    audio.sfx('creak'); gate.shock(0.9); p.flock.fly(); gate.feel('sleepy', { lid: 0.2 }); await ctx.wait(1.0);
     gate.feel('sleepy', { lid: 0.34 }); gate.lookAt(-24, 6, 12); await ctx.wait(1.1); gate.blink(); gate.lookAt(24, 6, 12); await ctx.wait(1.0);
     gate.blink(); gate.feel('curious'); { const h = ctx.player.pos; gate.lookAt(h.x, 0.8, h.z); } this.voice(1, 0.7); audio.sfx('gate', { gain: 0.5 });
     await ctx.wait(1.2);
