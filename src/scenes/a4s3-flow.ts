@@ -10,6 +10,7 @@
  */
 import { Vector3, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
+import { LOOPS } from '../audio/names.ts';
 import { CH, type Courier } from '../chars';
 import type { Actor } from '../core/actor';
 import type { Shot } from '../core/camera';
@@ -259,6 +260,7 @@ export class Evening {
   private sounds(): void {
     const { ctx, f } = this, now = { wind: -1, fire: -1, river: -1 }, set = (k: 'wind' | 'fire' | 'river', v2: number): void => { if (Math.abs(now[k] - v2) > 0.03 || (v2 === 0 && now[k] !== 0)) { now[k] = v2; audio.loop(k, v2); } }, near = (d: number, a: number, b: number): number => Math.max(0, Math.min(1, 1 - (d - a) / (b - a)));
     const hear = (): void => { const p = this.her.pos; set('wind', this.part >= 5 ? 0.14 : this.part >= 2 ? 0.24 : 0.36); set('fire', f.fire.high > 0.05 ? 0.12 + 0.34 * near(Math.hypot(p.x, p.z), 2, 9) : 0); set('river', 0.40 * near(ditchAt(p.x, p.z), 0.6, 5)); };
+    for (const k of LOOPS) if (!(k in now)) audio.loop(k, 0); audio.hush(1, 0.3);   // whatever the places below have left running stays below
     hear(); ctx.every(0.5, hear); ctx.own({ dispose: () => { for (const k of ['wind', 'fire', 'river'] as const) audio.loop(k, 0); audio.intensity(0.5); audio.hush(1, 0.1); } });
   }
   /** Small things between the great ones: they mutter, peep over their shoulders, eat in secret. */

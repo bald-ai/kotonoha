@@ -161,13 +161,13 @@ export class LastEvening {
   private async word(): Promise<Phase | null> {
     const { ctx, f, her, fox } = this, t = f.three;
     // the last picture of IV-3
-    ctx.cam.cut('main'); her.place([-1.95, 0, 2.55], -140 * D); her.settle('stand'); her.bare = false; fox.place([-1.15, 0, 3.15], 30 * D); fox.settle('lie'); this.now = 'say'; audio.scene('elders', { mood: 'together' } as never);
+    ctx.cam.cut('main'); her.place([-1.95, 0, 2.55], -140 * D); her.settle('stand'); her.bare = false; fox.place([-1.15, 0, 3.15], 30 * D); fox.settle('lie'); this.now = 'say'; audio.scene('elders', { mood: 'together' } as never); audio.loop('fire', 0.42, 0.5); audio.loop('wind', 0.14, 0.5);   // as IV-3 left them: the wind can only stop if it was there
     void ctx.tween(2.5, (k) => { this.snow.amount = k; });
     await ctx.wait(0.7); void t.koishi.turnTo([-1.2, 0, 3.0]); void t.koishi.play('joy' as never); audio.sfx('say', { who: 'stone' }); void this.cam('all', 1.5); await ctx.wait(0.35);
     audio.cue('twist'); void this.cuts.say('手'); void this.say.nagi.say({ text: 'てがみ！', romaji: 'Tegami!' }, { now: true, hold: 2.2 }); ctx.after(0.12, () => { void this.say.beru.say({ text: 'テガミ！', romaji: 'Tegami!' }, { now: true, hold: 2.2 }); }); ctx.after(0.3, () => { void this.cuts.say('紙'); });
     this.face([-1.4, 0, 3.0]); await ctx.wait(0.75); this.point([fox.pos.x, 0.3, fox.pos.z]); fox.settle('sit'); this.look(fox, t.koishi); await ctx.wait(1.15); this.point([her.pos.x, 0.7, her.pos.z]); this.look(fox, her); void her.turnTo(fox.pos); await ctx.wait(1.2);
     // 5: the wind stops
-    this.now = 'hush'; this.cuts.clear(); audio.hush(0, 0.4); this.snow.freeze(); void f.fire.to(1, 0.4, 0); f.steam.on.fill(0); ctx.mood.set({ wind: 0 }); t.all((e) => { e.settle('sit' as never); e.lookAt(fox); }); game.ui.dismiss();
+    this.now = 'hush'; this.cuts.clear(); audio.hush(0, 0.4); audio.loop('wind', 0, 0.4); this.snow.freeze(); void f.fire.to(1, 0.4, 0); f.steam.on.fill(0); ctx.mood.set({ wind: 0 }); t.all((e) => { e.settle('sit' as never); e.lookAt(fox); }); game.ui.dismiss();
     fox.settle('stand'); this.look(fox, [GATE[0], 0.6, GATE[2]]); await ctx.wait(1.1);
     void her.walkTo(HER, { speed: 1.5, face: EAST }); void fox.walkTo([HER[0] + REACH + 1.6, 0, HER[2] + SIDE], { speed: 1.7, face: WEST }); void this.cam('hand', 3.0); await ctx.wait(1.6); this.look(her, fox); await ctx.wait(1.3); this.look(fox, [GATE[0], 0.6, GATE[2]]); await ctx.wait(1.0); this.look(fox, her); await ctx.wait(0.7);
     await this.holdStill();
