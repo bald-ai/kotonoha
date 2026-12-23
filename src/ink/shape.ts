@@ -226,7 +226,7 @@ function pressure(def: StrokeDef, out: Float32Array, base: number, L: number, W:
 
     // --- ink left in the brush: runs out along long strokes, later strokes start with less
     const since = last && s > last.u * L ? s - last.u * L : s;
-    dry += thirst * (0.12 + 0.35 * order + 0.95 * smooth(0.1, 1.7, since)) * (1 - pool);
+    dry += thirst * (0.12 + 0.35 * order + 0.9 * smooth(0.1, 1.8, since)) * (1 - pool);
     w *= 1 + 0.045 * wave(s * 9, seed) + 0.02 * wave(s * 31, seed + 5);
 
     let r = (R * w) / footWidth(tx, ty);
@@ -264,7 +264,7 @@ export function shapeGlyph(def: GlyphDef, options: ShapeOptions = {}): InkShape 
   const n = def.strokes.length, data = new Float32Array(n * SAMPLES * STRIDE), times = new Float32Array(n * 2);
   let t = 0;
   for (let i = 0; i < n; i++) {
-    const took = shapeStroke(def.strokes[i], data, i * SAMPLES * STRIDE, i, t, n > 1 ? i / (n - 1) : 0, o);
+    const took = shapeStroke(def.strokes[i], data, i * SAMPLES * STRIDE, i, t, Math.min(1, i / 9), o);
     times[i * 2] = t; times[i * 2 + 1] = t + took;
     t += took + (i < n - 1 ? 0.11 : 0);
   }

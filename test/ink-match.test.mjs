@@ -36,6 +36,12 @@ test('stopping early is accepted and says how far it got', () => {
   const s = shapeGlyph(glyph('口')), [p, n] = hand(s, 1, { to: 0.62 }), m = matchStroke(p, n, s.data, SAMPLES * STRIDE, SAMPLES);
   assert.ok(m.ok && m.reach < 0.85 && m.reach >= 0.5, JSON.stringify(m));
 });
+test('a square drawn in one line gives the first side of 口', () => {
+  const s = shapeGlyph(glyph('口')), sides = [[0.2, 0.25], [0.24, 0.78], [0.76, 0.76], [0.8, 0.24], [0.22, 0.26]], pts = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 14; j++) pts.push(sides[i][0] + (sides[i + 1][0] - sides[i][0]) * (j / 14), sides[i][1] + (sides[i + 1][1] - sides[i][1]) * (j / 14));
+  const m = matchStroke(new Float32Array(pts), pts.length / 2, s.data, 0, SAMPLES);
+  assert.ok(m.ok && m.used < 0.45, JSON.stringify(m));
+});
 test('the wrong end shows the way first, then passes', () => {
   const s = shapeGlyph(glyph('一')), [p, n] = hand(s, 0, { back: true });
   const m = matchStroke(p, n, s.data, 0, SAMPLES); assert.ok(!m.ok && m.backwards);

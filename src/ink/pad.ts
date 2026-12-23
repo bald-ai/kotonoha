@@ -103,6 +103,7 @@ export class WritePad {
   private readonly to = new Float32Array(MAX * LEN);
   private readonly settleT = new Float32Array(MAX).fill(-1);
   private count = 0;
+  private guided = -1;     // the stroke the guide points at
   private current = 0;
   private wild = -1;       // time since a stroke went wrong
   private patience = 1;
@@ -185,7 +186,7 @@ export class WritePad {
     this.painter.paint(ideal, this.guide!, null, { pad: PAD });
     this.painter.clear(this.ink!); this.gpu.mips(this.ink!);
     const u = this.sheet!.u, c = options.color ?? [0.80, 0.33, 0.20];
-    u.uTint.value.set(c[0], c[1], c[2]); u.uFlood.value.set(0.5, 0.5, 0, 0); u.uGuide.value.set(0, 0, -1, 0); u.uInkMap.value.set(1 / (1 + 2 * PAD), PAD / (1 + 2 * PAD), CLOCK, 0);
+    u.uTint.value.set(c[0], c[1], c[2]); u.uFlood.value.set(0.5, 0.5, 0, 0); u.uGuide.value.set(0, 0, -1, 0); this.guided = -1; u.uInkMap.value.set(1 / (1 + 2 * PAD), PAD / (1 + 2 * PAD), CLOCK, 0);
     this.gold.mesh.visible = false; this.fude.opacity = 0;
     const p = ideal.data; this.hoverX = this.sx = p[0] + 0.35; this.hoverY = this.sy = p[1] + 0.42; this.hovering = false;
     this.go(Phase.Arrive);
@@ -325,16 +326,25 @@ export class WritePad {
     }
     // Hint: the stroke to write is tinted, a brighter spot runs along it while nothing happens.
     const g = u.uGuide.value, t0 = ideal.times[k * 2] / ideal.duration, t1 = ideal.times[k * 2 + 1] / ideal.duration;
-    if (g.x !== t0) { g.x = t0; g.y = t1 + 0.055 / ideal.duration; this.dirty = true; } // the sides of a stroke arrive a little after its tip
+    if (this.guided !== k) { this.guided = k; g.x = t0; g.y = t1 + 0.055 / ideal.duration; this.dirty = true; } // the sides of a stroke arrive a little after its tip
     if (!this.drawing && this.auto === 0) {
       this.hint += dt / (0.55 + 1.1 * (ideal.times[k * 2 + 1] - ideal.times[k * 2]));
       if (this.hint > 2.1) this.hint = 0;
       const at = this.hint < 1.25 ? t0 + (t1 - t0) * (this.hint * 1.2 - 0.15) : -1;
       if (g.z !== at) { g.z = at; this.dirty = true; }
+      if (!this.hovering) this.showWay(k, at < 0 ? t0 * ideal.duration : at * ideal.duration);
     } else if (g.z !== -1) { g.z = -1; this.dirty = true; }
 
     if (this.drawing) this.drawLive(dt);
     else if (this.holding || this.rush || this.auto > 0) this.writeForHer(dt);
+  }
+
+  /** Nobody is holding the brush: it shows in the air how the stroke goes. */
+  private showWay(k: number, time: number): void {
+    const d = this.ideal!.data, at = k * LEN;
+    let i = 0;
+    while (i < SAMPLES - 1 && d[at + (i + 1) * STRIDE + 6] < time) i++;
+    this.hoverX = d[at + i * STRIDE] + 0.008; this.hoverY = d[at + i * STRIDE + 1] + 0.010;
   }
 
   private drawLive(dt: number): void {
@@ -374,6 +384,7 @@ export class WritePad {
     if (!m.ok && this.misses >= 3 && this.patience > 2 && pen.length > 0.08) { m.ok = true; m.reach = m.used = 1; } // she has tried enough: any honest stroke will do
     this.hooks.strokeEnd?.(k, m.ok);
     if (!m.ok) { this.goWild(); if (pen.length > 0.03) { this.misses++; this.patience += 0.4; } this.hint = 0; return; }
+    if (m.used < 0.95) this.goWild(); // what went too far sinks into the paper
     pen.resample(this.live.data, k * LEN, SAMPLES, ideal.data, m.used, m.reach);
     this.accept(k, m.reach, m.backwards);
   }
@@ -489,7 +500,7 @@ export class WritePad {
       this.vx = nx - this.sx; this.vy = ny - this.sy; this.sx = nx; this.sy = ny;
     }
     const before = this.shown + this.lift + this.press;
-    this.shown = near(this.shown, want, dt, 0.07); this.lift = near(this.lift, down ? 0 : want ? 0.55 : 1.6, dt, down ? 0.025 : 0.09); this.press = near(this.press, down ? clamp(1.1 - this.speed * 0.12, 0.35, 1) : 0, dt, 0.05);
+    this.shown = near(this.shown, want, dt, 0.07); this.lift = near(this.lift, down ? 0 : want ? (this.hovering ? 0.55 : 0.32) : 1.6, dt, down ? 0.025 : 0.09); this.press = near(this.press, down ? clamp(1.1 - this.speed * 0.12, 0.35, 1) : 0, dt, 0.05);
     const l = f.lean.value, v = Math.hypot(this.vx, this.vy) || 1, move = clamp(v / Math.max(dt, 0.004) / 2.2), dx = this.vx / v, dy = -this.vy / v;
     const X = near(l.x, 0.66 + dx * move * 0.24, dt, 0.08), Y = near(l.y, 0.98 + dy * move * 0.16, dt, 0.08), Z = near(l.z, down ? -dx * 0.055 * move : 0, dt, 0.045), W = near(l.w, down ? -dy * 0.055 * move : 0, dt, 0.045);
     const changed = Math.abs(before - this.shown - this.lift - this.press) + Math.abs(X - l.x) + Math.abs(Y - l.y) + Math.abs(Z - l.z) + Math.abs(W - l.w) + Math.abs(f.tip.value.x - (this.sx - 0.5)) + Math.abs(f.tip.value.y - (0.5 - this.sy));

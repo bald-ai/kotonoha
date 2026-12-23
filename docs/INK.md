@@ -1,7 +1,7 @@
 # INK: the brush
 
 Everything written in KOTONOHA is written by one brush: leaves, tags, steles, lantern signs, the letter, the writing moment.
-Code: `src/ink`. In the game: `import { ink } from '../ink/app'` (created by `installInk(app)` in main.ts). Everything below `app.ts` depends on three.js only.
+Code: `src/ink`. In the game: `import { ink } from '../ink/app'` (created by `installInk(app)` in main.ts). Everything below `app.ts` depends on three.js' containers and `core/lean.ts` only.
 See it: `#scene=ink` (source: `src/scenes/_ink.ts`).
 
 ## 1. Characters in the world
@@ -43,12 +43,13 @@ One tile serves every size and every moment of writing.
 const { helped, skipped, misses, seconds } = await ink.write('木', { at: treeAnchor, size: 0.6, color: '#c4512d' });
 ```
 
-A leaf of washi drifts in. A pale guide shows the character, the stroke to write now is vermilion and a spot runs along it to show the way.
+A leaf of washi drifts in. A pale guide shows the character, the stroke to write now is vermilion and a brighter spot runs along it. While nobody holds the brush
+(touch screens, or before the mouse moves) it shows the stroke in the air: no words needed.
 She brushes stroke by stroke. After each stroke the ink slides into its best shape but keeps a quarter of her own line. After the last one the word's
 colour bleeds through the leaf, the ink glistens once more, gold leaf flies, and the leaf flutters to `at` (a point or something that moves, followed every frame).
 About 1.2 s to arrive, 0.5 s per stroke, 2.5 s to finish and land.
 
-- **Lenient:** right direction and right place are enough. Stopping early is fine, the ink runs on by itself; going too far is fine. A wild stroke sinks into the paper, the guide shows the way again, and every miss makes the next try easier. After three misses any honest stroke will do.
+- **Lenient:** right direction and right place are enough. Stopping early is fine, the ink runs on by itself; going too far is fine, the rest sinks into the paper. A wild stroke sinks into the paper, the guide shows the way again, and every miss makes the next try easier. After three misses any honest stroke will do.
 - **Hold Space or Enter:** the brush writes by itself. **Esc:** finishes in a flash. Buttons: `ink.pad.hold(true / false)`, `ink.pad.skip()`. Pen pressure is used when there is one.
 - The world is frozen meanwhile (`app.hold`) and costs one print pass per changed frame; it wakes up when the leaf takes off. `live: true` keeps it moving.
 - `leave: false` keeps the leaf on screen after the last stroke; `ink.pad.close({ x, y, size })` sends it off later.
@@ -80,5 +81,19 @@ Tested with every recipe in `src/lang` (`FUSIONS`).
 ## 5. How it works
 
 `tools/strokes.mjs` compiles KanjiVG into `assets/strokes`. `strokes.ts` reads it. `shape.ts` turns centre lines into brush movement: 72 samples per stroke with position, width, dryness, wetness and time.
-`painter.ts` draws samples on the GPU, one instanced draw call per character, into an "ink buffer". `atlas.ts` keeps such buffers for the world, `pad.ts` + `leaf.ts` + `fude.ts` are the writing moment, `match.ts` judges strokes, `fuse.ts` moves samples from parts to result.
+`painter.ts` draws samples on the GPU, one instanced draw call per character, into an "ink buffer"; `gpu.ts` makes such buffers and draws with the engine's `core/lean.ts`. `atlas.ts` keeps such buffers for the world, `pad.ts` + `pen.ts` + `leaf.ts` + `fude.ts` are the writing moment, `match.ts` judges strokes, `fuse.ts` moves samples from parts to result.
 Looking at it: `tools/slot.sh node src/ink/demo/shoot.mjs src/ink/demo/lab.ts <dir> "({a: sheet('永木', 700, 2)})"` (also `world`, `film`, `strip`, `fusion`, `leaf`), or `src/ink/demo/ingame.mjs`.
+
+## 6. What it costs
+
+Measured in Chrome 159 with software graphics (this machine has no GPU), so JavaScript times are real and GPU times are not known yet.
+
+| | |
+|---|---|
+| Download | strokes 109 KB (474 characters), code about 60 KB |
+| Writing moment, JavaScript per frame | median under 0.1 ms, 95 % under 0.2 ms; about 2 KB of short-lived numbers per frame while a stroke is drawn, none in our own code paths once compiled |
+| Writing moment, GPU per frame | world: one print pass (it is held); leaf: 6 draw calls, up to 8 texture reads on wet ink, 4 elsewhere on the leaf; ink buffer: 1 to 3 small draw calls, only when the ink changes |
+| Waiting for her | drawn only while the hint moves (`pad.needsRender`) |
+| Characters in the world | 1 draw call per `signs()`, 1 texture read (2 with `sharp`) per pixel |
+| First use of a character | 1 draw call into a 160 px tile |
+| Memory on the GPU | atlas 22 MB, leaf 28 MB (at 1080p), ink of the pad 8 to 21 MB |

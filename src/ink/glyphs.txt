@@ -13,7 +13,7 @@
 ァィゥェォ ッャュョヮ ヵヶ
 ー
 
-# --- punctuation ('「」〜…？' are drawn by hand in tools/strokes.mjs, the rest is KanjiVG)
+# --- punctuation ('・「」〜…？' are drawn by hand in tools/strokes.mjs, the rest is KanjiVG)
 、。・々！？「」〜…
 
 # --- kanji

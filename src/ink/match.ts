@@ -70,9 +70,9 @@ export function matchStroke(drawn: Float32Array, points: number, ideal: Float32A
   if (lu < li * 0.28) return no;
   const size = Math.max(li, 0.3);
   let best: Match = no;
-  // The whole line; or she stopped early; or she went on too far.
-  for (let k = 0; k < 11; k++) {
-    const reach = k < 6 ? 1 - k * 0.1 : 1, used = k < 6 ? 1 : 1 - (k - 5) * 0.09;
+  // The whole line; or she stopped early; or she went on too far (somebody who draws 口 as one square still gets its first side).
+  for (let k = 0; k < 16; k++) {
+    const reach = k < 6 ? 1 - k * 0.1 : 1, used = k < 6 ? 1 : 0.91 * Math.pow(0.86, k - 6);
     const want = li * reach, have = lu * used;
     if (have > want * 2.1 || want > have * 1.75) continue;
     resample(ideal, at, samples, STRIDE, reach, I); resample(drawn, 0, points, stride, used, U);

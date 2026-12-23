@@ -51,7 +51,7 @@ const KANA_ENDS = {
   ナ: 'tl', ニ: 'tt', ヌ: 'lt', ネ: 'dltt', ノ: 'l', ハ: 'lt', ヒ: 'tt', フ: 'l', ヘ: 't', ホ: 'thld',
   マ: 'lt', ミ: 'ttt', ム: 'tt', メ: 'lt', モ: 'ttt', ヤ: 'lt', ユ: 'tt', ヨ: 'ttt', ラ: 'tl', リ: 'tl',
   ル: 'lu', レ: 'u', ロ: 'ttt', ワ: 'tl', ヰ: 'tttt', ヱ: 'ltt', ヲ: 'ttl', ン: 'du',
-  ー: 't', '、': 'd', '。': 'o', '・': 'd', '！': 'ld', 々: 'lld', '゛': 'dd', '゜': 'o',
+  ー: 't', '、': 'd', '。': 'o', '！': 'ld', 々: 'lld', '゛': 'dd', '゜': 'o',
 };
 const SMALL = { ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', っ: 'つ', ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ゎ: 'わ',
   ァ: 'ア', ィ: 'イ', ゥ: 'ウ', ェ: 'エ', ォ: 'オ', ッ: 'ツ', ャ: 'ヤ', ュ: 'ユ', ョ: 'ヨ', ヮ: 'ワ', ヵ: 'カ', ヶ: 'ケ' };
@@ -74,6 +74,7 @@ const TYPE_ENDS = {
 
 // Drawn by hand: marks KanjiVG does not have. Same 109 box, same rules.
 const HAND = {
+  '・': { ends: 'd', paths: ['M50.4,49.6 C52.4,51.2 55,54.2 56.2,57.4'] },
   '「': { ends: 'f', paths: ['M91,24 C80,23 66,23.4 58,24 C57.6,38 57.6,58 58,76'] },
   '」': { ends: 'f', paths: ['M51,32 C51.6,50 51.6,70 51,85 C42,85.6 28,86 17,85'] },
   '？': { ends: 'fd', paths: ['M34,36 C36,20 52,14 64,20 C78,27 76,42 64,50 C56,56 53,62 53.4,72', 'M51.6,87 C53,88.4 54.6,90.4 55.4,92'] },
@@ -265,7 +266,7 @@ function compileGlyph(c, svg) {
   // KanjiVG lets some kana dots curl back towards the next stroke. Under a real brush that turns into a blob: cut the curl.
   strokes.forEach((s, i) => {
     const e = evenly(s.path), curl = findCorners(e).at(-1), left = curl && (1 - curl.u) * e.len;
-    if (curl && ((ends[i] === 'd' && left < 9 && curl.turn > 0.95) || (/[ただ]/.test(c) && i === 2))) s.path = cutAt(s.path, curl.u);
+    if (curl && ((ends[i] === 'd' && left < 9 && curl.turn > 0.95) || (/[ただ]/.test(c) && i === 2))) s.path = cutAt(s.path, curl.u - 1.3 / e.len);
   });
   const even = strokes.map((s) => evenly(s.path));
   // Overall weight: the more strokes, the finer the brush; then nobody may crowd a neighbour.
