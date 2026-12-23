@@ -1,0 +1,30 @@
+/**
+ * II-3 "The Cat Loves the Fish": where everything is. Metres, x to the right, z towards the viewer, y up. The middle of the stage is the origin.
+ * Spec: docs/acts/act2.md §4. The theatre stands on posts at the edge of the river; the audience sits in the water, as river people do.
+ */
+import type { Shot } from '../core/camera';
+import type { V2, V3 } from '../kit/geo';
+
+/** Height of the river. The deck where she walks is at 0. */
+export const WATER = -0.62;
+
+/** Inside of the stage: the opening the puppets play in. */
+export const OPEN = { x0: -4.7, x1: 4.7, y0: 1.72, y1: 5.95, z: 0, back: -3.1 } as const;
+
+export const DECK: readonly V2[] = [[-10.4, -2.6], [10.6, -2.6], [10.6, 4.1], [-10.4, 4.1]];
+
+export const AT = {
+  spawn: [-13.6, 0.1, 3.4], her: [7.35, 0, 2.7], kachi: [-7.4, 0, 1.6], hand: [6.1, 0, 1.2],
+  cord: [6.45, 2.5, 0.75], rail: [0, 0.62, 1.05], stand: [7.0, 2.6, 0.55],
+  frogs: [[-1.9, WATER, 5.6], [0.1, WATER, 5.9], [2.2, WATER, 5.6]],
+  /** where the moon hangs, far behind everything */
+  moon: [25.5, 17.4, -70], exit: [21, 0.1, -13.5],
+} as const satisfies Record<string, V3 | readonly V3[]>;
+
+export const SHOTS = {
+  main: { look: [0.9, 4.15, 0], yaw: 3, pitch: 4.6, fov: 28, frame: [30, 16.9], parallax: 0.8 },
+  rail: { look: [0.35, 3.75, 0], yaw: 0, pitch: 3.4, fov: 22, frame: [17, 9.56], parallax: 0.5 },
+  play: { look: [0, 3.7, -0.6], yaw: 0, pitch: 2.4, fov: 22, frame: [12.6, 7.1], parallax: 0.5 },
+  sky: { look: [8.5, 12.4, -20], yaw: -6, pitch: -3, fov: 30, frame: [30, 16.9], parallax: 0.6 },
+  faces: { look: [0.2, 0.25, 5.8], yaw: 180, pitch: 9, fov: 24, frame: [10.6, 6], parallax: 0.6 },
+} as const satisfies Record<string, Shot>;
