@@ -11,7 +11,7 @@
  */
 import { Box3, BufferAttribute, DoubleSide, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RawShaderMaterial, Sphere, Vector3 } from 'three';
 import { clamp, rgb, TAU, type Col, type V3 } from '../geo';
-import { WORLD_FRAG, WORLD_VERT } from '../../core/look';
+import { SOFT, WORLD_FRAG, WORLD_VERT } from '../../core/look';
 import { paintMaterial, U } from '../../core/materials';
 import type { SceneCtx } from '../../core/scene';
 import { KIND } from '../geo';
@@ -143,9 +143,10 @@ in vec3 position; in vec4 iPos, color, aux, iNor, iRot;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uTime, uLook; uniform vec4 uWind, uAir, uFog, uNight; uniform vec3 uEye, uFwd, uInk;
 ${REVEAL_GLSL}
 ${AIR_GLSL}
+${SOFT}
 out vec2 vP; out vec4 vC; flat out vec2 vS;
 void main() {
-  float sw = aux.y / 255.; mat4 M = modelMatrix; float open = 1. - M[0][3]; M[0][3] = 0.; vec3 c = (M * vec4(iPos.xyz, 1.)).xyz; c += sway(c, sw); float d = dot(c - uEye, uFwd);
+  float sw = aux.y / 255.; mat4 M = modelMatrix; float open = 1. - M[0][3]; M[0][3] = 0.; vec3 c = (M * vec4(iPos.xyz, 1.)).xyz; c += sway(c, sw); if (uSoft[0].w > 0. && uSoft[1].w < .5) c = soft(c); float d = dot(c - uEye, uFwd);
   float ra = iRot.x * 6.2832 + sw * .4 * sin(uTime * 2.1 + iPos.x * 3. + iPos.y * 2.), cs = cos(ra), sn = sin(ra);
   vec4 v = viewMatrix * vec4(c, 1.); vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w * open * length(M[1].xyz); v.xy += vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
   float white = uNight.y * smoothstep(.3, .9, (iNor.y - 128.) / 127.) * .8;
@@ -163,4 +164,4 @@ void main() {
   al *= vC.a * (.70 + .5 * h); if (al < .02) discard;
   o = vec4(vC.rgb * al, al);
 }`;
-export const needleMaterial = (): RawShaderMaterial => (ink ??= paintMaterial(INK_VERT, INK_FRAG, { uTime: U.uTime, uLook: U.uLook, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uNight: U.uNight, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uRev: U.uRev, uRevX: U.uRevX }));
+export const needleMaterial = (): RawShaderMaterial => (ink ??= paintMaterial(INK_VERT, INK_FRAG, { uTime: U.uTime, uLook: U.uLook, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uNight: U.uNight, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uRev: U.uRev, uRevX: U.uRevX, uSoft: U.uSoft }));

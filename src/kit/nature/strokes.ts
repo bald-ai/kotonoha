@@ -11,6 +11,7 @@
  */
 import { BufferAttribute, BufferGeometry, Mesh, type RawShaderMaterial } from 'three';
 import { clamp, rgb, type Col, type V3 } from '../geo';
+import { SOFT } from '../../core/look';
 import { paintMaterial, U } from '../../core/materials';
 import type { SceneCtx } from '../../core/scene';
 import { AIR_GLSL, REVEAL_GLSL, view } from './shared';
@@ -103,9 +104,10 @@ in vec4 position; in vec4 aTan, aStr, aCol; in float aMix;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uTime, uLook, uViewH; uniform vec4 uWind, uAir, uFog; uniform vec3 uEye, uFwd, uInk, uPaper; uniform sampler2D uNoise;
 ${REVEAL_GLSL}
 ${AIR_GLSL}
+${SOFT}
 out vec3 vS; out vec4 vP; out vec3 vC;
 void main() {
-  mat4 M = modelMatrix; M[0][3] = 0.; vec3 c = (M * vec4(position.xyz, 1.)).xyz, w = c + sway(c, aTan.w); float ms = length(M[1].xyz);
+  mat4 M = modelMatrix; M[0][3] = 0.; vec3 c = (M * vec4(position.xyz, 1.)).xyz, w = c + sway(c, aTan.w); if (uSoft[0].w > 0. && uSoft[1].w < .5) w = soft(w); float ms = length(M[1].xyz);
   float d = dot(w - uEye, uFwd);
   vec4 v = viewMatrix * vec4(w, 1.);
   vec3 t = mat3(viewMatrix) * (mat3(M) * aTan.xyz); vec2 q = normalize(t.xy + vec2(1e-5, 0.)), n = vec2(-q.y, q.x);
@@ -133,5 +135,5 @@ void main() {
 let mat: RawShaderMaterial | null = null;
 /** The one material all strokes share. */
 export const strokeMaterial = (): RawShaderMaterial => (mat ??= paintMaterial(VERT, FRAG, {
-  uTime: U.uTime, uLook: U.uLook, uViewH: view.height, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uPaper: U.uPaper, uNoise: U.uNoise, uRev: U.uRev, uRevX: U.uRevX,
+  uTime: U.uTime, uLook: U.uLook, uViewH: view.height, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uPaper: U.uPaper, uNoise: U.uNoise, uRev: U.uRev, uRevX: U.uRevX, uSoft: U.uSoft,
 }));
