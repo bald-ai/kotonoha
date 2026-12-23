@@ -5,7 +5,9 @@
  * behind the gate at its end. Every sign that finds its shop lights a window, and the wet snow in front of it carries the light down to us.
  *
  * Differences from docs/acts/act3/layout.json, and why: the looking stone stands at the foot of the stairs (on them it was in the way), the post
- * box on the upper street beside them; the sled waits at x 8.7 when it has been pulled up, clear of both carts.
+ * box on the upper street beside them; the sled waits at x 8.7 when it has been pulled up, clear of both carts. New: a hill of dark houses behind
+ * the street (its panes wake in one wave when the upper street has current: the river of light), low at the right so that the fir and the moon have
+ * the sky for themselves; the robot of III-3 sits in the yard at x 18.3, where the sight lines of `gate` and `yard` put its head before the moon.
  */
 import type { Shot } from '../core/camera';
 import type { V2, V3 } from '../kit/geo';

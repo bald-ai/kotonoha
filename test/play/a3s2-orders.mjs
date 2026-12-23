@@ -11,7 +11,7 @@ const ORDERS = {
   // straight to the point, the hut first
   short: `${LOWER} | @right | use switch2 | until upper | use plate & | use socket:hut | until relief | walk -17,1.6 | use lamp:カメラ:2 & | walk 14.6,0.6 & | use socket:gate | until out | walk 15.7,-3.4 | wait 2 | expect left`,
   // everything is a toy: signs change places, letters go for a walk, the turtle is photographed, the person is put into the gate, and a street that is upside down can still be left
-  silly: `use label:0 | use label:1 | use label:3 | ${LOWER} | walk -14,1.8 & | use shop:camera & | use shop:piano | use shop:coffee & | use shop:hotel | use shop:piano & | use shop:camera | use lamp:コーヒー:2 | wait 9 | walk 5.5,2.6 & | @right | use switch2 | until upper | @swap | wait 3 | @swap | use plate & | use socket:gate | use lamp:イ & | use socket:hut | until relief
+  silly: `use label:0 | use label:1 | use label:3 | ${LOWER} | walk -14,1.8 & | use shop:camera & | use shop:piano | use shop:coffee & | use shop:hotel | use shop:piano & | use shop:camera | use lamp:コーヒー:2 | wait 9 | walk 5.5,2.6 & | @right | use switch2 | until upper | @swap | wait 3 | @swap | use plate & | use socket:gate | ? use lamp:イ & | ? use plate & | use socket:hut | until relief
     | walk -17,1.6 | use lamp:ホテル:1 | walk -13,1.6 | use lamp:カメラ:2 | wait 14 | use kame | use lamp:カメラ:0 | @la | use socket:gate | until out | walk 0,1 | @swap | use post | walk -7,3 & | look S | leave | walk 5.5,2.6 & | walk 15.7,-3.4 | wait 2 | expect left`,
 };
 const NAMES = ['テレザ', 'エリシュカ', 'カテジナ', 'ヴェロニカ', 'エマ', 'シュテパーン', 'キャサリン', 'グウェンドリン', 'ジェニファー', 'アレクサンドラ', 'オリヴィア', 'ギゼラ', 'イザベラ', 'クリスティーナ'];
