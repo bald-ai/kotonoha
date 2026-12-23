@@ -59,6 +59,10 @@ export class Words {
     this.slipAt.forEach((s, i) => { s.first = this.written.count; const cs = [...s.word], a = L[i].yaw, len = L[i].scale[1]; cs.forEach((c, k) => { const up = c === 'ー'; this.written.add(c, { position: [s.p[0] + Math.sin(a) * 0.014, s.p[1] - len * ((k + 0.62) / (cs.length + 0.25)), s.p[2] + Math.cos(a) * 0.014], rotation: up ? quatUp(a) : quat(a), size: 0.118, style: 'ink', color: BROWN, opacity: 0, wet: 0 }); }); });
     const s = m.small; s.paint({ word: C.words }); for (const l of lines) s.tube(l, 0.009, { sides: 3, color: '#3d3f4a', line: 'thin' }); s.rod([post[0], land(post[0], post[2]), post[2]], [post[0], 2.78, post[2]], 0.045, { color: '#7a4a3c', kind: 'wood' }); { const q = onWords([3.95, 0, 1.3]); s.rod([q[0], land(q[0], q[2]), q[2]], [q[0], 2.86, q[2]], 0.045, { color: '#7a4a3c', kind: 'wood' }); }
 
+    // 読 has been hanging here all evening, small, in two places: on a plaque at the first post, and on a paper at the counter
+    s.box(0.34, 0.34, 0.04, { color: '#e9dcc0', kind: 'wood', bevel: 0.012, word: C.words }).rotY(this.yaw).move(post[0], 1.52, post[2] + 0.07); g.sign({ id: 'yomu.post', text: '読', at: [post[0] - Math.sin(this.yaw) * -0.026, 1.69, post[2] + 0.07 + 0.028], size: 0.27, yaw: this.yaw, style: 'ink', notice: 6 });
+    { const q = onWords([1.28, 0.42, 0.875]); s.box(0.30, 0.38, 0.012, { color: '#f6eeda', kind: 'paper', word: C.words, line: 'thin' }).rotY(this.yaw).move(q[0], q[1], q[2]); g.sign({ id: 'yomu.paper', text: '読', at: onWords([1.28, 0.61, 0.888]), size: 0.25, yaw: this.yaw, style: 'ink', notice: 6 }); }
+
     // ── fire in the iron basket, and his breath in the cold
     const fq = new Geo(1); fq.quad([-0.5, 0, 0], [0.5, 0, 0], [0.5, 1, 0], [-0.5, 1, 0]);
     this.flame = new Mesh(fq.bake(), ctx.own(fxMaterial(FIRE_VERT, FIRE_FRAG, { ...this.fu, uTime: U.uTime, uAt: { value: new Vector3(P.fire[0], land(P.fire[0], P.fire[2]) + 0.72, P.fire[2]) }, uNight: U.uNight, ...ctx.app.pipe.fxUniforms }))); this.flame.frustumCulled = false; ctx.mesh(this.flame, 'fx');

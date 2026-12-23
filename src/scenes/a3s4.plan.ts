@@ -37,7 +37,7 @@ export const P = {
   boards: [-1.35, 0, 2.3] as V3,
   A: [-6.0, 0, 1.7] as V3, B: [-3.2, 0, 5.6] as V3, C: [3.7, 0, 5.4] as V3, D: [8.4, 0, 5.0] as V3,
   stairs: [15.2, 0.75, -9] as V3,
-  chika: byArch(2.95, 1.9), box: byArch(4.75, 0.7), post: byArch(-3.45, 0.75), ride: byArch(-6.0, 2.7), lamps: [byArch(-1.3, 2.5), byArch(0.0, 3.1), byArch(1.25, 2.4)],
+  chika: byArch(2.95, 1.9), box: byArch(4.75, 0.7), post: byArch(-3.85, 0.85), ride: byArch(-6.0, 2.7), lamps: [byArch(-1.3, 2.5), byArch(0.0, 3.1), byArch(1.25, 2.4)],
   /** Where Chika works once the arch is open. */
   chika2: [-3.0, 0, -0.8] as V3,
   gifts: [[-2.7, -1.45], [-1.95, -0.95], [-1.2, -1.35], [2.75, -1.55]] as V2[],

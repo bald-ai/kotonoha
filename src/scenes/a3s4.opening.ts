@@ -67,12 +67,12 @@ export class Opening {
     g.paint({ word: C.post });
     g.group(() => {
       for (const q of [-1, 1]) g.box(0.12, 2.3, 0.12, { color: WOOD_D, kind: 'wood', bevel: 0.02 }).move(q * 0.86, 0, 0);
-      g.box(1.72, 1.52, 0.1, { color: '#efe7d6', kind: 'wood', bevel: 0.025, line: 'bold' }).move(0, 0.62, 0.02);
+      g.box(1.72, 1.52, 0.1, { color: '#efe7d6', kind: 'paper', bevel: 0.025, line: 'bold' }).move(0, 0.62, 0.02);
       g.box(1.72, 0.035, 0.02, { color: Q.vermilionDeep }).move(0, 1.6, 0.075); g.box(1.72, 0.035, 0.02, { color: Q.stream }).move(0, 1.12, 0.075);
       snowSlab(g, 2.05, 0.42, 0.18, { seed: 14 }).move(0, 2.2, 0);
     }).rotY(PYAW).at([P.post[0], land(P.post[0], P.post[2]), P.post[2]]);
     const col = [['川', 'かわ', 'カワ'], ['月', 'つき', 'ツキ'], ['山', 'やま', 'ヤマ']] as const, post = (p: V3): V3 => toWorld([P.post[0], land(P.post[0], P.post[2]), P.post[2]], PYAW, p);
-    col.forEach((c, i) => c.forEach((t, r) => { sg.sign({ id: `post.${i}${r}`, where: `post.${i}`, text: t, at: post([(i - 1) * 0.56, 1.87 - r * 0.48, 0.095]), size: r === 0 ? 0.38 : 0.245, yaw: PYAW, style: 'ink', color: r === 0 ? '#1b191d' : r === 1 ? '#27406e' : '#8c3b2a' }); }));
+    col.forEach((c, i) => c.forEach((t, r) => { sg.sign({ id: `post.${i}${r}`, where: `post.${i}`, text: t, at: post([(i - 1) * 0.56, 1.87 - r * 0.48, 0.095]), size: r === 0 ? 0.38 : 0.245, yaw: PYAW, style: 'ink', color: r === 0 ? '#1b191d' : r === 1 ? '#1f3a78' : '#8a2f1c' }); }));
 
     // ── the switchboard
     g.paint({ word: C.box });

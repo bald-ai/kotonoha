@@ -23,7 +23,7 @@ const q4 = (w: Geo, a: V3, b: V3, c: V3, d: V3, color: Col, word: number): Part 
 export function lanterns(g: Geo, L: Lights, n: number, rank: readonly number[]): void {
   const w = L.paper, r = rng(12);
   // ── the arch: two big ones, and a row of small ones along the low wall
-  for (const s of [-1, 1]) { lantern(g, L, onArch(s * 2.67, 1.72, 0.52), 0.27, 0.62, '#ff8fb8', G.arch, 0, C.arch); g.rod(onArch(s * 2.67, 2.2, 0.16), onArch(s * 2.67, 2.2, 0.55), 0.02, { color: '#3d3f4a', kind: 'metal', word: C.arch }); }
+  for (const s of [-1, 1]) { lantern(g, L, onArch(s * 2.67, 1.98, 0.50), 0.23, 0.54, '#ff8fb8', G.arch, 0, C.arch); g.rod(onArch(s * 2.67, 2.42, 0.16), onArch(s * 2.67, 2.42, 0.53), 0.02, { color: '#3d3f4a', kind: 'metal', word: C.arch }); }
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) L.bulb(onArch(s * (3.45 + i * 0.95), 1.2 - 0.1 * (i % 2), 0.02), G.arch, { t: 0.1 + i * 0.2, size: 0.085, color: i % 2 ? '#ffd98c' : '#ff9ec2', word: C.arch, glow: 0.4 });
   // ── the little stalls
   const hues = ['#ffb45c', '#ffd28a', '#ff9a6a', '#ffc46a', '#ffd9a0', '#ff9f8a'];
