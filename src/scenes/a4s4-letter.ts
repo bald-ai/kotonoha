@@ -17,7 +17,7 @@ import { gift, toHer } from './a4s4.gift';
 import { Cover, ENVELOPE_W, K } from './a4s4.cover';
 import { Hands } from './a4s4.hands';
 import { layoutLetter, type Box, type Word } from './a4s4.layout';
-import { Night, Snow } from './a4s4.night';
+import { Night, Snow, type NightState } from './a4s4.night';
 import { backOfPage } from './a4s4.back';
 import { LetterPage } from './a4s4.page';
 import { Reader } from './a4s4.reader';
@@ -31,6 +31,9 @@ const REST: V3 = [0, -0.95, 0], HOLD: V3 = [0, -0.55, 0], LEAN = -0.10, SCALE = 
 const CUP = { koohii: 'mug', kokoa: 'mug', ocha: 'bowl', wain: 'wine', biiru: 'beer' } as const;
 /** What lights the page: the night (red, green, blue), the lantern below on the left, the leaves above. */
 const LIGHT = { night: [0.93, 0.945, 0.985, 0.30, 0.20, 0.07, 0], alone: [0.72, 0.75, 0.86, 0.46, 0.31, 0.11, 0], tree: [0.90, 0.885, 0.89, 0.30, 0.20, 0.07, 0.28] } as const;
+
+/** What a word has left in the night once it has been read. */
+const WORD_IS: Partial<Record<string, Partial<NightState>>> = { 'l1:yoru': { stars: 1 }, 'l2:yama': { hill: 1 }, 'l2:kawa': { river: 1 }, 'l5:ki': { tree: 1 }, 'l5:hayashi': { grove: 1 }, 'l5:mori': { wood: 1 }, 'l7:tsuki': { moon: 1 }, 'l11:koohii': { steam: 1 }, 'l8:anata': { name: 1 } };
 
 /** Everything on stage, made in build(). One visit at a time. */
 interface Set { page: LetterPage; hands: Hands; night: Night; snow: Snow; cover: Cover; words: string[] }
@@ -106,10 +109,10 @@ class Reading {
     this.lights(p === 'inside' ? 'alone' : p === 'walk' || p === 'back' ? 'tree' : 'night'); this.table();
     if (p === 'envelope') { last.words = 0; page.visible = false; cover.show(true); hands.hold = { half: ENVELOPE_W / 2, y: -0.012 * K, on: cover.root }; hands.warm = 1; this.ctx.cam.cut(cover.shot); return; }
     cover.show(false); page.visible = true;
-    for (let i = 0; i < n; i++) this.leaf(this.order[i], LONG_AGO);
+    for (let i = 0; i < n; i++) { const w = this.order[i], s = WORD_IS[`${page.layout.lines[w.line].id}:${w.id}`]; this.leaf(w, LONG_AGO); if (s) night.set(s); }
     if (n > 0) { const w = this.order[Math.min(n, this.order.length) - 1]; for (const l of page.layout.lines) if (l.first + l.count - 1 < w.i || (this.order.indexOf(page.layout.words[l.first + l.count - 1]) < n)) this.settle(l.i); if (n >= this.word('l4')) for (const t of words) night.rise(t, [0, 0, 0], LONG_AGO, 0.86); }
     const inside = p === 'inside' || p === 'walk' || p === 'back';
-    if (inside) { page.open = 1; night.set({ light: p === 'inside' ? 0.10 : 1, moon: p === 'inside' ? 0 : 1, steam: 0 }); }
+    if (inside) { page.open = 1; hands.glow = 0; night.set({ light: p === 'inside' ? 0.10 : 1, moon: p === 'inside' ? 0 : 1, steam: 0, ...(p === 'inside' && last.words < this.word('l8') ? { name: 0 } : {}) }); }
     if (p === 'walk' || p === 'back') { night.set({ bloom: 1, light: 1, feast: 0.3 }); }
     this.ctx.cam.cut(inside ? (p === 'inside' ? 'close' : 'bloom') : n >= this.word('l3') + 1 ? 'far' : 'main');
     audio.scene(null); audio.loop('snow', 0.6);
@@ -215,8 +218,7 @@ class Reading {
   /** How the night looks once a line is behind her. */
   private settle(i: number): void {
     const { night, hands } = this.s, id = this.s.page.layout.lines[i].id;
-    if (id === 'l1') night.set({ stars: 1 }); if (id === 'l2') night.set({ hill: 1, river: 1 }); if (id === 'l3') night.set({ dot: 1 }); if (id === 'l5') night.set({ tree: 1, grove: 1, wood: 1 });
-    if (id === 'l6') hands.glow = 0.25; if (id === 'l7') night.set({ moon: 1 }); if (id === 'l11') night.set({ steam: 1 }); if (id === 'l12') night.set({ feast: 1, name: 1 }); if (id === 'l8') { night.lonely = 1; night.set({ name: 1 }); }
+    if (id === 'l3') night.set({ dot: 1 }); if (id === 'l6') hands.glow = 0.25; if (id === 'l12') night.set({ feast: 1, name: 1 }); if (id === 'l8') night.lonely = 1;
   }
   private cam(shot: string, s: number): void { if (this.calm) this.ctx.cam.cut(shot); else void this.ctx.cam.play(shot, s); }
 
