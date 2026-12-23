@@ -103,10 +103,12 @@ export function mountainGeometry(g: LGeo, ch: number): void {
 /** Clouds in front of its feet, lit from inside like paper. They hide the plateau and leave only the tips of what is highest there. */
 export function cloudGeometry(g: LGeo): void {
   const row = (x0: number, x1: number, z: number, y: number, amp: number, f: number, seed: number, n: number) => g.on(GROUP.cap, () => {
-    const crest = (x: number) => { const w = x * f + 2.2 * noise2(x * f * 0.31, seed, 3); return y + amp * (0.78 * Math.abs(Math.sin(w)) ** 0.8 + 0.42 * Math.abs(Math.sin(w * 2.3 + seed))) + 1.1 * amp * noise2(x * 0.07, seed + 4, 3); };
+    // where a row begins or ends beside the mountain it comes down round, like a cushion
+    const end = (x: number) => { const q = clamp(Math.min(x - x0, x1 - x) / 4.2, 0, 1); return 7.5 * (1 - Math.sqrt(1 - (1 - q) * (1 - q))); };
+    const crest = (x: number) => { const w = x * f + 2.2 * noise2(x * f * 0.31, seed, 3); return y - end(x) + amp * (0.78 * Math.abs(Math.sin(w)) ** 0.8 + 0.42 * Math.abs(Math.sin(w * 2.3 + seed))) + 1.1 * amp * noise2(x * 0.07, seed + 4, 3); };
     g.sheet(n, 4, (u, v) => { const x = x0 + (x1 - x0) * u, c = crest(x); return [HILL[0] + x, v > 0.99 ? c : c - (1 - v) * (v < 0.01 ? 26 : 5.5), z]; }, { color: '#aebfe0', kind: 'matte', word: 0, line: 'thin', id: g.newId() });
   });
-  row(-66, -6, -12.4, 4.4, 2.0, 0.34, 2, 90); row(7, 68, -12.4, 5.0, 2.1, 0.31, 7, 90); row(-68, 68, 18.6, 1.9, 1.7, 0.27, 4, 160); row(-66, 66, 20, -3.2, 2.2, 0.21, 9, 130);
+  row(-66, -6, -12.4, 4.4, 2.0, 0.34, 2, 90); row(7, 68, -12.4, 5.0, 2.1, 0.31, 7, 90); row(-68, -13.5, 7.5, 1.3, 1.5, 0.36, 5, 70); row(13, 68, 9.5, 1.0, 1.4, 0.33, 11, 70); row(-68, 68, 18.6, 2.4, 1.6, 0.27, 4, 160); row(-66, 66, 20, -2.6, 2.0, 0.21, 9, 130);
 }
 export const mountainMaterial = () => lampMaterial({
   uniforms: M, head: 'uniform vec4 uHill; uniform vec4 uInner;', vhead: 'out vec4 vHi;', fhead: `in vec4 vHi; ${SEG} ${GLOW}`,
@@ -127,10 +129,12 @@ export const mountainMaterial = () => lampMaterial({
     if (rock) {
       float open = smoothstep(.07, -.07, seam), breath = .93 + .07 * sin(uTime * .8 + vHi.y * .35 + vHi.x * .2); vec3 li = inside(seam, uInner.z);
       C += (C * .8 + .05) * li * (exp(-max(seam, 0.) * 1.0) * 1.9 + exp(-max(seam, 0.) * .30) * .55) * g * (1. - dayK) / kl * .55;
-      g *= 1. - .85 * dayK; C = mix(C, li * mix(2.5, 1., dayK) * breath / kl, open * g); tone *= 1. - .94 * open * g; line *= 1. - .6 * open * g;
+      // the moon shines through the rock as through paper: brightest where it sits, violet at the edges
+      g *= 1. - .85 * dayK; vec2 lq = (vHi.xy - vec2(1.4, 14.5)) / vec2(10.5, 13.); vec2 l2 = (vHi.xy - vec2(-24., 8.)) / vec2(5.5, 8.), l3 = (vHi.xy - vec2(25., 11.)) / vec2(6., 10.); float lant = min(1., (exp(-dot(lq, lq)) + .75 * exp(-dot(l2, l2)) + .75 * exp(-dot(l3, l3))) * (.80 + .45 * nz.g)) * g * (1. - dayK); C = mix(C, mix(vec3(1., .54, .33), vec3(1., .20, .08), uInner.z) * (.34 + 1.25 * dot(C, vec3(.3, .5, .2))) * breath / kl, lant * .74); C += li * exp(-max(seam, 0.) * 1.5) * .22 * g * (1. - dayK) / kl; tone *= 1. - .5 * lant;
+      C = mix(C, li * mix(2.5, 1., dayK) * breath / kl, open * g); tone *= 1. - .94 * open * g; line *= 1. - .6 * open * g;
       float foot = smoothstep(9., -2., vHi.y + (nz.g - .5) * 6.); C = mix(C, mix(vec3(.50, .60, .82), vec3(1., .78, .66), dayK) / mix(1., 1.2, dayK), foot * .55); tone *= 1. - .5 * foot;
     } else {
-      float up = vUv.y, crest = smoothstep(.55, 1., up), d = length((vHi.xy - vec2(1., 5.)) * vec2(.034, .075)); vec3 lo = mix(vec3(.34, .44, .70), vec3(.93, .70, .70), dayK), hi = mix(vec3(.74, .83, .98), vec3(1., .91, .82), dayK);
+      float up = vUv.y, crest = smoothstep(.55, 1., up), d = length((vHi.xy - vec2(1., 5.)) * vec2(.034, .075)); float dn = 1. - up; vec3 lo = mix(mix(vec3(.50, .57, .80), vec3(.36, .43, .69), smoothstep(.1, .9, dn)), vec3(.93, .70, .70), dayK), hi = mix(vec3(.80, .86, .99), vec3(1., .91, .82), dayK);
       C = mix(lo, hi, crest * (.55 + .45 * nz.r)) / kl / mix(1.35, 1., dayK); C += vec3(1., .72, .36) * exp(-d * d) * g * (1. - dayK) * (.35 + 1.1 * crest) * (.7 + .5 * nz.g) / kl * .75; tone = .03 + .05 * (1. - crest); line *= .9; } }`,
 });
 
