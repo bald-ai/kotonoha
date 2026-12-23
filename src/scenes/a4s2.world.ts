@@ -97,7 +97,7 @@ export class World {
     const p = this.lamp, S = this.s, drift = this.drift, H = this.hill;
     H.rx = this.hx.v; H.h = this.hy.v; H.rz = this.hz.v; H.k = clamp(this.hk.v, 0, 1);
     p.s = S; p.ox = PIVOT[0] * (1 - S) + (this.anchorWest ? drift * S : 0); p.oz = PIVOT[1] * (1 - S);
-    p.setShift(GROUP.west, -drift, 0); // the summit comes up through the hill, takes the stone and her along, and pushes the moon up in front of it
+    p.setShift(GROUP.west, -drift, 0); p.setShift(GROUP.corner, -drift, S > 2.6 ? 0 : -80); // the summit comes up through the hill, takes the stone and her along, and pushes the moon up in front of it
     const onM = this.groundOnHill(STONES.M.at[0], STONES.M.at[1] + 0.2), cap = lerp(-9, onM, smoothstep(0, 0.075, H.k)); p.setShift(GROUP.M, (M_TOP[0] - STONES.M.at[0]) * H.k, onM - 0.04, (M_TOP[1] - STONES.M.at[1]) * H.k);
     const rest = lerp(H.h + this.lift.v, cap + T_UP + STONES.T.h - 0.05, smoothstep(0, 0.09, H.k)) + MOON_R * 0.93; this.peakY = lerp(this.my.v, rest, this.lies.v); p.setShift(GROUP.cap, 0, cap - LEDGE.y); p.setShift(GROUP.T, 0, cap + T_UP); L.uHillE.value.set(p.ox + S * HILL[0], p.oz + S * HILL[1], 1 / Math.max(0.01, H.rx * S), 1 / Math.max(0.01, H.rz * S));
     const q = M.uHill.value; q.set(H.rx, H.h, H.rz, H.k); M.uInner.value.x = this.lift.v; M.uInner.value.y = this.inner.v;

@@ -42,8 +42,8 @@ export default defineScene({
   async build(ctx) {
     const g = stage(ctx, { fox: 'later', card: 'later', signs: 12 }), lamp = new Lamp(), own = { stone: ctx.ch('石'), river: ctx.ch('川'), water: ctx.ch('水'), tree: ctx.ch('木'), ground: 0, green: ctx.ch('石') };
     g.signs.stampRoom(6, '#aeb4bf'); const solid = ctx.own(lampMaterial()), stones = new StoneSet(ctx, lamp, start());
-    buildSky(ctx);
-    const a = new LGeo(3); buildLand(a, own); await ctx.breathe();
+    buildSky(ctx); await ctx.breathe();
+    const a = new LGeo(3); buildLand(a, own, 'west'); await ctx.breathe(); buildLand(a, own, 'east'); await ctx.breathe();
     lamp.ride(ctx.add(a.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
     const b = new LGeo(5), n = buildScenery(ctx, b, own); await ctx.breathe(); buildSummit(b, own); buildPath(b, own); await ctx.breathe(); stones.model(b, { stone: own.stone });
     lamp.ride(ctx.add(b.bakeL(), { shadow: false, material: solid })); await ctx.breathe();
@@ -89,7 +89,7 @@ export default defineScene({
     ctx.expose('__steles', { play, world, stones, kid, g, get s() { return play.s; }, jump: (o: string[]) => { play.jump(o); this.shots.main = this.shots[play.shot()]; } });
 
     ctx.onUpdate((dt) => {
-      play.update(dt); corner.visible = world.s > 2.2; mountain.visible = world.hk.v > 0.001; crystals.mesh.visible = world.s > 1.6 && world.day.v < 0.5;
+      play.update(dt); corner.visible = play.s.at !== 'top' && world.s > 0.5; mountain.visible = world.hk.v > 0.001; crystals.mesh.visible = world.s > 1.6 && world.day.v < 0.5;
       SKY.uHour.value.w = horizonOf(ctx.cam);
       const lit = SKY.uLit.value; lit.z = world.hk.v * Math.max(world.inner.v, world.red.v); lit.w = world.red.v; if (lit.z > 0.01) onSheet(ctx.cam, HILL[0] + 1, Math.max(14, ctx.cam.cam.position.y - 5.6), HILL[1], lit);
       // everybody who walks here is lit from where the lamp is

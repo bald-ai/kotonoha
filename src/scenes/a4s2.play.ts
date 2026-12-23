@@ -251,7 +251,7 @@ export class Play {
       this.film = true; void ctx.cam.play('far', 3.0, ease.inOut); await ctx.wait(7.2); this.film = false; if (!alive()) return; this.rest(3); void this.frame(2.4);
     } else { this.where(); void this.frame(up || down ? 2.4 : 1.4); }
     const j2 = ++this.job; await ctx.until(() => j2 !== this.job || !(w.hk.moving || w.hy.moving || w.lift.moving)); if (j2 !== this.job || !alive()) return;
-    if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) void this.g.fox.do('scratch'); } if (down) { audio.sfx('land'); this.splash(); } void this.finish();
+    if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) { void this.g.fox.do('scratch'); if (this.see('along')) { this.rest(5); void this.g.tell('s42.moon'); } } } if (down) { audio.sfx('land'); this.splash(); } void this.finish();
   }
 
   // ───────────────────────────────────────── morning, volcano, one red disc
@@ -305,7 +305,7 @@ export class Play {
   private framed = ''; private film = false;
   private frame(sec: number, e: Ease = ease.soft): Promise<void> { this.framed = this.shot(); return this.ctx.cam.play(this.framed, sec, e); }
   private where(): void { const l = this.local(), x = l[0], z = l[1], q = this.zone; this.zone = q === 'corner' ? (x > -5.0 ? 'hill' : q) : q === 'hill' ? (x < -6.4 ? 'corner' : x > 10.9 && z > 1.6 ? 'tarn' : q) : x < 9.4 || z < 0.2 ? (x < -6.4 ? 'corner' : 'hill') : q; }
-  private follow(): void { if (this.film || this.hold || this.s !== this.shown) return; this.where(); if (this.shot() !== this.framed) void this.frame(this.zone === 'corner' && this.s.A === '大' ? 2.6 : 2.0); }
+  private follow(): void { if (this.film || this.hold || this.s !== this.shown) return; const was = this.zone; this.where(); if (was !== 'hill' && this.zone === 'hill' && this.s.M === '低' && this.s.k === 2 && moonOnTop(this.s) && this.see('hill')) void this.g.tell('s42.hill'); if (this.shot() !== this.framed) void this.frame(this.zone === 'corner' && this.s.A === '大' ? 2.6 : 2.0); }
   /** The air of the state she is in. While it changes nobody else touches it. */
   moodFree = 0;
   private light(sec: number): void { this.moodFree = this.ctx.time + sec + 0.1; const sky = this.sky(), base = sky === 'dawn' ? DAY : this.s.B === '小' ? (this.seen('night') ? TINY : HAZE) : NIGHT, m = sky === 'disc' ? { ...base, light: '#a8503c', shade: '#3a1420' } : sky === 'fire' ? { ...base, light: '#7a5a78' } : base; if (sec > 0) void this.ctx.mood.to(m, sec); else this.ctx.mood.set(m); }

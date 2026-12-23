@@ -27,7 +27,7 @@ export const STONES = {
 } as const satisfies Record<string, { at: V2; h: number; w: number; c: number }>;
 export type StoneId = keyof typeof STONES;
 
-export const FOX: V2 = [-11.92, 2.46], FOX_EAST: V2 = [-6.86, 2.62], SPAWN: V2 = [-11.22, 3.06];
+export const FOX: V2 = [-11.92, 2.46], FOX_EAST: V2 = [-7.02, 2.60], SPAWN: V2 = [-11.22, 3.06];
 /** Places of the small stone. 0..3: closer every time nobody looks, 3 = beside A, in front of the recess. 4: at her knee on the other bank. 5, 6: where there is room when she stands on 3. */
 export const KID: readonly V2[] = [[-11.36, 1.72], [-11.42, 2.0], [-11.40, 2.28], [-11.10, 2.52], [-8.05, 3.12], [-9.98, 3.62], [-11.5, 3.35]];
 export const KOISHI = KID[0];
@@ -38,7 +38,7 @@ export const TARN = { at: [17.0, 3.7] as V2, rx: 4.3, rz: 2.5 };
 
 /** The hill that is also the mountain. h, rx, rz for every word; `high` has its own shape (mount.ts). */
 export const HILL: V2 = [4.6, -3.6];
-export const MOUNT: Readonly<Record<string, { h: number; rx: number; rz: number }>> = { 低: { h: 1.6, rx: 5.0, rz: 3.3 }, '': { h: 3.5, rx: 8.2, rz: 5.0 }, 小: { h: 0.24, rx: 0.42, rz: 0.36 }, 大: { h: 4.6, rx: 7.4, rz: 4.8 }, 高: { h: 40, rx: 12, rz: 6.2 } };
+export const MOUNT: Readonly<Record<string, { h: number; rx: number; rz: number }>> = { 低: { h: 1.6, rx: 5.0, rz: 3.3 }, '': { h: 3.15, rx: 8.2, rz: 5.0 }, 小: { h: 0.24, rx: 0.42, rz: 0.36 }, 大: { h: 4.6, rx: 7.4, rz: 4.8 }, 高: { h: 40, rx: 12, rz: 6.2 } };
 export const PEAK = 40;
 /** The shoulder just under the summit where she stands between M and the last stone. */
 export const LEDGE = { y: PEAK - 1, x0: 3.0, x1: 9.0, z0: -3.3, z1: 0.3 };
@@ -63,7 +63,7 @@ export const SHOTS = {
   // the whole plateau: only for a look round
   plateau: { look: [0.6, 2.8, -1.4], yaw: 0, pitch: 13, fov: FOV, frame: [31, 17.4], follow: 0, tall: { frame: [17, 24], follow: 0.95, dead: [0.2, 0.5], limit: [-9, -2, 9, 1.2] } },
   // the stone corner at normal size: knee-high stones, and somebody who reaches to her knee
-  corner: { look: [-10.6, 1.05, 0.9], yaw: 0, pitch: 13, fov: FOV, frame: [13.8, 7.75], follow: 0.6, dead: [0.22, 0.5], limit: [-11.6, 0, -10.5, 1.6], tall: { frame: [9, 12.6] } },
+  corner: { look: [-10.0, 0.95, 1.3], yaw: 0, pitch: 13, fov: FOV, frame: [11.8, 6.65], follow: 0.6, dead: [0.2, 0.5], limit: [-11.2, 0, -9.7, 1.8], tall: { frame: [9, 12.6] } },
   // his minute: he is as tall as the trees
   minute: { look: [-5.4, 3.4, -1.6], yaw: 0, pitch: 11, fov: FOV, frame: [31.6, 17.8], follow: 0, tall: { frame: [16, 22] } },
   // a moon on a molehill, between two stones that say so

@@ -21,11 +21,13 @@ function bank(side: 'west' | 'east'): V2[] {
   if (side === 'west') return [[-34, -11], [-22, -12.4], ...shore, [-20, 17.4], [-34, 16]];
   return [...shore.reverse(), [-2, -13.6], [6, -12.4], [13, -13.2], [19.6, -10.6], [23.8, -5.4], [24.8, 1.1], [20.4, 1.25], [16.8, 1.2], [14.0, 1.9], [12.75, 3.6], [13.5, 5.4], [16.4, 6.2], [20.6, 6.1], [24.8, 6.4], [23.6, 13.8], [10, 17.6], [-1, 17.2]];
 }
-export function buildLand(g: LGeo, ch: { ground: number; river: number; water: number }): void {
+/** One bank after the other, so that no picture waits for both. */
+export function buildLand(g: LGeo, ch: { ground: number; river: number; water: number }, side: 'west' | 'east'): void {
   const tint = (x: number, z: number, c: Col): Col => { const w = 0.5 + 0.5 * fbm2(x * 0.23 + 9, z * 0.31, 3, 11); return mix(mix(SNOW, SNOW2, smoothstep(0.35, 0.8, w)), c, 0); };
-  for (const side of ['west', 'east'] as const) g.on(GROUP[side], () => {
+  g.on(GROUP[side], () => {
     landMass(g, bank(side), { y: 0, pal, color: SNOW, color2: SNOW2, relief: 0, bump: ground, tint, word: ch.ground, seed: side === 'west' ? 4 : 9, drop: 7, cell: 1.0, step: 0.42, view: [0, 1], sideColor: ROCK, line: true, side: (x, z) => (Math.abs(x - riverX(z)) < 0.75 || (x > 12.3 && x < 25.2 && z > 0.9 && z < 6.6) ? 'cut' : 'rock') });
   });
+  if (side === 'west') return;
   // the bed of the tarn: a dark bowl with mud at the bottom
   g.on(GROUP.east, () => {
     const [cx, cz] = TARN.at;
@@ -87,7 +89,7 @@ function grass(g: LGeo, x: number, z: number, h: number, n: number, col: Col, wo
     }
   }, { word }).move(x, 0, z);
 }
-/** The corner seen by somebody ten centimetres tall. Its own mesh: it is only looked at while the world is big. */
+/** The corner seen by somebody ten centimetres tall: moss like hills, grass like trees. Later it is what stands round her boots. */
 export function buildCorner(g: LGeo, ch: { ground: number; stone: number; green: number }): void {
   const r = rng(31), free = (x: number, z: number, m: number) => Math.abs(x - riverX(z)) > BED / 2 + 0.03 && !Object.values(STONES).some((s) => Math.hypot(s.at[0] - x, s.at[1] - z) < s.w * 0.62 + m) && Math.hypot(x - SPAWN[0], z - SPAWN[1]) > 0.35;
   const side = (x: number) => (x < riverX(2.6) ? GROUP.west : GROUP.east), area: V2[] = [[-12.9, 0.9], [-6.4, 0.9], [-6.4, 4.0], [-12.9, 4.0]];
@@ -99,7 +101,7 @@ export function buildCorner(g: LGeo, ch: { ground: number; stone: number; green:
   g.on(GROUP.west, () => { grass(g, -11.72, 1.18, 0.60, 5, '#5f5a38', ch.green, 1); grass(g, -10.36, 1.32, 0.44, 4, '#5f5a38', ch.green, 2); });
   g.on(GROUP.east, () => { grass(g, -8.55, 1.15, 0.40, 4, '#5f5a38', ch.green, 5); grass(g, -6.55, 1.05, 0.70, 6, '#5f5a38', ch.green, 6); });
   // the leaf she came in under hangs over the corner of the picture like the eaves of a house
-  g.on(GROUP.west, () => { canopy(g, [-11.93, 1.15, 2.95], 0.50, ch.green); });
+  g.on(GROUP.corner, () => { canopy(g, [-11.93, 1.15, 2.95], 0.50, ch.green); });
 }
 /** A maple leaf on its stalk, seen from below by somebody very small. */
 function canopy(g: LGeo, at: V3, R: number, word: number): void {
