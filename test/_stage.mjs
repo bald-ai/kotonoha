@@ -110,7 +110,7 @@ class Element2 extends EventTarget {
 
 /** Puts window, document, location, frames and localStorage where the game looks for them. `saved` = what localStorage holds. */
 export function world({ hash = '', w = 1280, h = 720, saved = new Map() } = {}) {
-  const G = globalThis, page = new EventTarget(), doc = Object.assign(new EventTarget(), { hidden: false, createElement: (t) => new Element2(t), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], body: new Element2('body'), documentElement: new Element2('html') });
+  const G = globalThis, page = new EventTarget(), doc = Object.assign(new EventTarget(), { hidden: false, createElement: (t) => new Element2(t), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], fonts: { add() {}, load: async () => [], check: () => true, ready: Promise.resolve() }, body: new Element2('body'), documentElement: new Element2('html') });
   let queue = [], id = 0, now = 0;
   Object.assign(page, { innerWidth: w, innerHeight: h, devicePixelRatio: 1 });
   const set = (k, v) => Object.defineProperty(G, k, { value: v, configurable: true, writable: true });

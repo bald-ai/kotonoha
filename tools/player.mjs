@@ -122,9 +122,13 @@ export function steps(b, { film = false, touch = false } = {}) {
   return b;
 }
 
+/** A place whose story has no list of steps plays itself: test/play/<scene>.mjs with play(b, o). */
+const ownPlay = (id) => path.join(root, 'test/play', `${id}.mjs`);
+export const playable = (id) => fs.existsSync(playFile(id)) || fs.existsSync(ownPlay(id));
 /** Plays a whole file. o: until (stop after step n), reload (F5 after every step), say (a line per step). */
 export async function play(b, id, o = {}) {
   let n = 0; b.from = id;
+  if (!fs.existsSync(playFile(id)) && fs.existsSync(ownPlay(id))) return (await import(ownPlay(id))).play(b, { say: o.say, reload: o.reload });
   for (const line of stepsOf(id)) {
     if (o.until && n >= Number(o.until)) break;
     n++;
@@ -212,7 +216,7 @@ export async function ledger(b, guessTries, say) {
 export async function climb(b, o, say) {
   let total = 0;
   for (let guard = 0; guard < 40; guard++) {
-    const s = await b.st(); if (!s.scene || !fs.existsSync(playFile(s.scene))) { say(`${s.scene}: no play file, stop here`); break; }
+    const s = await b.st(); if (!s.scene || !playable(s.scene)) { say(`${s.scene}: no play file, stop here`); break; }
     const t0 = Date.now(); total += await play(b, s.scene, o);
     for (let t = 0; (await b.st()).scene === s.scene && t < 20; t++) await b.step(0.5);
     say(`${s.scene}  done  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
