@@ -3,7 +3,7 @@
 // (along, across, how dry) and lays down bristle marks. MAX blending makes the quads melt into one stroke without seams.
 import {
   Camera, Color, CustomBlending, GLSL3, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute,
-  BufferAttribute, DoubleSide, DynamicDrawUsage, MaxEquation, Mesh, OneFactor, RawShaderMaterial, Vector4,
+  BufferAttribute, DoubleSide, DynamicDrawUsage, MaxEquation, Mesh, OneFactor, RawShaderMaterial, Vector2, Vector4,
 } from 'three';
 import type { WebGLRenderer, WebGLRenderTarget } from 'three';
 import { NOISE } from './glsl.ts';
@@ -54,7 +54,8 @@ void main() {
 
 const FRAG = /* glsl */ `
 precision highp float;
-uniform float uSeed, uTime, uDetail;   // uTime: 1 / duration
+uniform float uSeed, uDetail;
+uniform vec2 uWhen;            // time channel = x + y * seconds
 in vec2 vP;
 flat in vec4 vA; flat in vec4 vAe; flat in vec4 vB; flat in vec4 vBe;
 out vec4 o;
@@ -91,9 +92,9 @@ void main() {
   float cover = smoothstep(-0.07, 0.09, got - need);
   float tone = 0.78 + (0.34 * (track - 0.5) + 0.12 * (tooth - 0.5)) * calm + 0.16 * pool - 0.22 * dry;
   float inside = smoothstep(-0.004, 0.004, sd);
-  float t = (e.z + (edge * edge * 0.35 + (hair - 0.5) * 0.5) * R * 0.6) * uTime;    // the tip leads, the sides follow
+  float t = uWhen.x + uWhen.y * (e.z + (edge * edge * 0.35 + (hair - 0.5) * 0.5) * R * 0.6);    // the tip leads, the sides follow
 
-  o = vec4(cover * tone, sd > -0.008 ? 1.0 - clamp(t, 0.0, 1.0) : 0.0, 0.5 + sd / (2.0 * INK_RANGE), inside * pool);
+  o = vec4(cover * tone, sd > -0.008 ? clamp(t, 0.0, 1.0) : 0.0, 0.5 + sd / (2.0 * INK_RANGE), inside * pool);
 }`;
 
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -104,6 +105,8 @@ export interface PaintOptions {
   pad?: number;
   /** Keep what is there and paint on top. */
   add?: boolean;
+  /** For live writing: store seconds / clock and let the latest touch win, instead of 1 - progress where the first touch wins. */
+  clock?: number;
   /** Fineness of the paper tooth, cycles per box. By default it follows the resolution. */
   detail?: number;
 }
@@ -138,7 +141,7 @@ export class InkPainter {
     g.instanceCount = 0;
     this.material = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide, depthTest: false, depthWrite: false,
-      uniforms: { uBox: { value: new Vector4() }, uSeed: { value: 0 }, uTime: { value: 1 }, uDetail: { value: 190 } },
+      uniforms: { uBox: { value: new Vector4() }, uSeed: { value: 0 }, uWhen: { value: new Vector2() }, uDetail: { value: 190 } },
       blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor,
     });
     this.mesh = new Mesh(g, this.material);
@@ -152,7 +155,7 @@ export class InkPainter {
   paint(shape: InkShape, target: WebGLRenderTarget, rect: Rect, options: PaintOptions = NOTHING): void {
     const a = this.array, total = shape.strokes * SAMPLES, from = options.from ?? 0, n = Math.min(options.count ?? total - from, this.capacity);
     a[7] = -1; // sentinel before
-    if (from === 0 && n === total) a.set(shape.data, STRIDE); else a.set(shape.data.subarray(from * STRIDE, (from + n) * STRIDE), STRIDE);
+    for (let i = 0, d = shape.data, o = from * STRIDE, e = n * STRIDE; i < e; i++) a[STRIDE + i] = d[o + i]; // a view would be garbage every frame
     a[(n + 1) * STRIDE + 7] = -1; a[(n + 2) * STRIDE + 7] = -1; // sentinels after
     this.range.count = (n + 3) * STRIDE;
     this.buffer.updateRanges.length = 0;
@@ -161,7 +164,8 @@ export class InkPainter {
     this.geometry.instanceCount = Math.max(0, n - 1);
     const u = this.material.uniforms, k = 2 / (1 + 2 * (options.pad ?? 0));
     (u.uBox.value as Vector4).set(k, -k, -k / 2, k / 2);
-    u.uSeed.value = shape.seed; u.uTime.value = 1 / shape.duration;
+    u.uSeed.value = shape.seed;
+    if (options.clock) (u.uWhen.value as Vector2).set(0, 1 / options.clock); else (u.uWhen.value as Vector2).set(1, -1 / shape.duration);
     u.uDetail.value = options.detail ?? Math.min(300, (rect.w * k) / 2 / 2.4);
     this.into(target, rect, !options.add, true);
   }
