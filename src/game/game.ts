@@ -60,7 +60,7 @@ export class Game implements GamePort {
     // Many small changes in one frame are one message.
     app.late.push(() => { if (this.dirty) { this.dirty = false; bus.emit('book:changed'); } });
     bus.on('scene:enter', (e) => this.entered(e.id, e.from));
-    bus.on('scene:leave', () => { this.hold(null); this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); this.outs.length = 0; this.ui.wayOut(false); if (this.place) this.bag.leave(this.place.place); });
+    bus.on('scene:leave', () => { this.hold(null); this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); this.outs.length = 0; this.ui.wayOut(false); this.diary.close(); if (this.place) this.bag.leave(this.place.place); });
     bus.on('word:named', (e) => { this.layers(); this.stage?.signs.fill(e.word); });
     // What she has just used keeps its card away, so that she sees what happens there, until she points at it anew.
     bus.on('use:start', (e) => { if (this.app.ctx?.items.get(e.id)?.def.quiet) return; this.quiet(e.id); });

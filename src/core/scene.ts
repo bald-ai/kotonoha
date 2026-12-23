@@ -253,6 +253,8 @@ export class SceneCtx {
   }
   /** Something with dispose() that should go when the scene goes. */
   own<T extends { dispose(): void }>(x: T): T { this.owned.push(x); return x; }
+  /** A handle for film scripts and tests (#manual), never in her game: window[name], as long as this place is on stage. (Hung there by hand it would keep the whole place in memory for ever.) */
+  expose(name: string, value: unknown): void { if (!this.app.params.manual) return; const w = globalThis as Record<string, unknown>; w[name] = value; this.own({ dispose: () => { if (w[name] === value) w[name] = undefined; } }); }
 
   // --- living
   /** Something to click. See core/interact.ts. */

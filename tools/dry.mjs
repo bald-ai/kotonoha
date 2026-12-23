@@ -11,6 +11,7 @@
 //   node tools/dry.mjs --all [--reload]     the whole climb from the cover, then both ledgers
 //   node tools/dry.mjs a1s1 --garbage       who makes garbage while she stands still: bytes per frame by function (GATE B8: 4096)
 //   node tools/dry.mjs a1s1 --read          also prints everything that was said, shown and stamped, with the time
+//   node tools/dry.mjs --all --heap         the climb, and after every place what is still held in memory (GATE B8: at the end 1.2 times the first place at most)
 //   --verbose  --ledger  --keep  --until n  --size 1280x720  --touch  --json file  --profile (where the time goes)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -61,6 +62,11 @@ async function page() {
       switch (name) { case 'join': return game.join(a); case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
     },
     close: () => { at.fire(at.window, 'pagehide'); return [...at.saved]; },
+    /** What is still held after the rubbish has been taken out: script objects and typed arrays in MB, things on the graphics card. */
+    heap: async () => {
+      const v8 = await import('node:v8'), vm = await import('node:vm'); v8.setFlagsFromString('--expose-gc'); const gc = vm.runInNewContext('gc'); gc(); await new Promise((r) => { setTimeout(r, 20); }); gc();
+      const m = process.memoryUsage(), g = at.canvas.gl?.alive ?? {}; return `heap ${(m.heapUsed / 1e6).toFixed(0)} MB, arrays ${(m.arrayBuffers / 1e6).toFixed(0)} MB, ${g.buffers} buffers, ${g.textures} textures, ${g.programs} programs`;
+    },
     /** Bytes per frame by function, after the compiler has had its few thousand calls. */
     garbage: async (warm, frames) => {
       const { Session } = await import('node:inspector/promises'), run = async (n) => { for (let i = 0; i < n; i++) { app.frame(1 / 60, true); if (i % 30 === 0) await at.settle(0); } };
@@ -111,7 +117,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       call: (name, a) => ask('call', name, a),
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); },
       close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
-      buttons: () => ask('buttons'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
+      buttons: () => ask('buttons'), heap: () => ask('heap'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
     };
     steps(b); void verbose;
     if (!scene) await b.enter();

@@ -195,7 +195,7 @@ export class App {
     const p = this.skipping; if (!p || this.rushing) return;
     let done = false; const end = () => { done = true; }; p.then(end, end);
     this.rushing = true;
-    try { for (let i = 0; !done && i < 9000; i++) { this.live(1 / 30); await macro(); if (i % 40 === 39) await this.nextFrame(); } } finally { this.rushing = false; }
+    try { for (let i = 0; !done && this.skipping === p && i < 9000; i++) { this.live(1 / 30); await macro(); if (i % 40 === 39) await this.nextFrame(); } } finally { this.rushing = false; }
   }
   /** Test clock: advance by hand. Promises that become due run between the steps. */
   async step(seconds: number, o2: { dt?: number; draw?: boolean } = {}): Promise<void> {
@@ -407,6 +407,8 @@ export class App {
 
   private ready = new Map<string, SceneCtx>();
   private building: Promise<SceneCtx> | null = null;
+  /** The place that is being built right now. */
+  private making: SceneCtx | null = null;
   private busy = false;
   /** Main-thread time of the last scene build in ms: all of it, the longest single block, and every block between two breaths. */
   buildStats: { id: string; total: number; longest: number; blocks: readonly number[] } = { id: '', total: 0, longest: 0, blocks: [] };
@@ -416,7 +418,7 @@ export class App {
     const def = this.defs.get(id); if (!def) throw new Error(`No scene "${id}" (have: ${this.sceneIds.join(', ')})`);
     if (this.building) { await this.building; const again = this.ready.get(id); if (again) { this.ready.delete(id); return again; } }
     const c = new SceneCtx(this, def), t = new BlockTimer();
-    this.buildBudget = budget;
+    this.buildBudget = budget; this.making = c;
     const job = (async () => {
       t.start(); this.onBreathe = t;
       await def.build(c);
@@ -428,7 +430,7 @@ export class App {
       return c;
     })();
     this.building = job;
-    try { return await job; } finally { this.building = null; this.onBreathe = null; }
+    try { return await job; } finally { this.building = null; this.making = null; this.onBreathe = null; }
   }
   private onBreathe: BlockTimer | null = null;
 
@@ -463,6 +465,8 @@ export class App {
       const old = this.ctx; this.ctx = null;
       this.drops.mesh.removeFromParent(); // ours, not the scene's
       if (old) old.dispose();
+      this.input.newPlace();
+      if (this.skipping) { this.skipping = null; bus.emit('cutscene', { on: false }); } // it belonged to the place that is gone: "skip" must not run the new one
       this.adopt(next, spawn, !from || how.backdrop ? (this.where?.(id, spawn) ?? null) : null);
       await this.warm(next);
       const door = spawn && next.def.spawns[spawn] ? spawn : Object.keys(next.def.spawns)[0];
@@ -581,8 +585,8 @@ export class App {
   // ---------------------------------------------------------------- for tests and tools
 
   private reporters: Record<string, () => unknown> = {};
-  /** Make something of your module readable from outside: app.report('puzzles', () => [...]). */
-  report(name: string, fn: () => unknown): void { this.reporters[name] = fn; }
+  /** Make something of your module readable from outside: app.report('puzzles', () => [...]). What a place reports ends with the place (it would keep it in memory). */
+  report(name: string, fn: () => unknown): void { this.reporters[name] = fn; (this.making ?? this.ctx)?.own({ dispose: () => { if (this.reporters[name] === fn) delete this.reporters[name]; } }); }
   state(): Record<string, unknown> {
     const c = this.ctx, p = this.player, r: Record<string, unknown> = {
       scene: c?.id ?? null, title: c?.def.title ?? null, time: round(this.time), sceneTime: round(c?.time ?? 0), stopped: this.stopped, busy: this.busy, cover: round(this.cover), locked: this.input.lockNames,

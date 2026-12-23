@@ -111,6 +111,15 @@ test('a cutscene locks the clicks, and can be skipped with the same result', asy
   assert.equal(watched, 20); assert.ok(s.store.is('film.done')); assert.ok(app.ctx.named('火')); assert.ok(app.time > t + 15); assert.deepEqual(app.state().locked, []); assert.deepEqual(said('cutscene').map((e) => e.on), [true, false]);
 });
 
+test('a place that is left in the middle of a cutscene: skipping does nothing in the next one', async () => {
+  await s.go('small'); s.store.set('film.done', false); void app.ctx.cutscene(async () => { await app.ctx.wait(900); }, { skip: true }); await s.walk(0.2);
+  await s.go('example'); await s.walk(0.2); const t = app.time, n = said('cutscene').length; await app.skip(); assert.ok(app.time - t < 0.5, `${app.time - t} s passed`); assert.equal(said('cutscene').at(-1).on, false); assert.equal(said('cutscene').length, n); assert.deepEqual(app.state().locked, []);
+});
+
+test('what a place reports ends with the place', async () => {
+  await s.go('small'); app.report('here', () => 1); assert.equal(app.state().here, 1); await s.go('example'); assert.equal(app.state().here, undefined);
+});
+
 test('hot code makes next to no garbage', async () => {
   await s.go('example'); await s.walk(1); s.run(75); await new Promise((r) => setTimeout(r, 300)); s.run(5);        // the browser's compiler needs a few thousand calls
   const v = new Session(); v.connect(); await v.post('HeapProfiler.enable'); await v.post('HeapProfiler.startSampling', { samplingInterval: 512, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });

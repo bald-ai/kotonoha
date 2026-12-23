@@ -133,6 +133,11 @@ To help, the fox leaves whatever it was doing and goes back to it afterwards (as
 `stage(ctx, { fox: 'bag' })`: it rides in her bag. Where the fox can't walk, give your `g.hint()` an `act(step)` that shows the thing in its own way.
 Give tags and rings a `clue: { at, name }` for the second step. `thing` and `name` fill "The fox is looking at the {thing}": say what it *looks like*, never what it *is* ("dead twig", not "tree").
 
+With the pointer the fox is called by a click on it, or on her bag while it rides there. That is built in (`fox` in the list of things); it is never what the use key means.
+
+### 2.5b Close views, and the way out of them
+A looking stone and a pool show a small mark at the upper left that leads out; Esc and the edges of the picture do the same. In a looking stone a click on nothing in particular opens the question for its one tag, or steps back when there is nothing to do. A close view of your own: `const over = game.closeUp(() => this.leave());` when it begins, `over()` when it has ended. A picture that does not follow her needs a way out that lies INSIDE it: whoever plays with a mouse cannot walk past the edge.
+
 ### 2.6 Things that are not signs
 `g.take({ id: 'soup', pic: 'soup', label: 'hot soup', here: true })`: exists once, stays behind when she leaves the place. `game.bag.remove('soup')`, `game.bag.has('soup')`.
 
@@ -147,6 +152,8 @@ Give every set, ring, look and `g.hint()` an `about: { verb, needs, kanji, funny
 2. A sign with a tag in the scene is confirmed only by the wind; one without a tag by the first real thing it does in a ring.
 3. Every order of play must work. Test yours with `--wild`.
 4. Nothing allocates per frame. Everything here obeys that; keep your `update()` clean.
+5. The left button alone, or one finger, is enough for everything. Test yours with `--no-keys`.
+6. Nothing outlives its place. No scene in a variable of the file (or set it to null in `ctx.own({ dispose() { … } })`; a `WeakMap<SceneCtx, …>` is fine), nothing on `window` by hand: `ctx.expose('__mine', x)` is there for film scripts and goes with the place. Locks, reports, a half-watched cutscene and the puzzle diary are let go by themselves.
 
 ## 4. The bot
 One play file per scene, `test/play/<scene>.txt`, one step per line (all step words: top of `tools/player.mjs`). Two players for it:
@@ -157,13 +164,17 @@ node tools/dry.mjs a1s1 --read             # also prints everything that is said
 node tools/dry.mjs a1s1 --help-only        # only the fox: must reach the end
 node tools/dry.mjs a1s1 --random 20        # blind guessing: tries per set. GATE B5 wants at least 3 times what a thinking player needs
 node tools/dry.mjs a1s1 --wild 600         # ten minutes of nonsense: no error, nothing stuck
+node tools/dry.mjs a1s1 --no-keys          # nothing but the pointer: strokes are traced, walks are clicks on the ground, the fox is clicked (GATE B7)
+node tools/dry.mjs --all --heap            # after every place: what is still held in memory. It must not grow from place to place
 node tools/dry.mjs a1s1 --garbage          # who makes garbage while she stands still, by function and file (GATE B8: 4096 bytes per frame)
 node tools/dry.mjs --all --ledger          # the whole climb from the cover to the window (a minute on a quiet machine), then both ledgers
 node tools/dry.mjs --all --reload          # the same with F5 after every step
 
 node tools/bot.mjs a1s1 --shots /tmp/x     # the same in a real browser with the real interface; a picture after every step, --film: every second
+node tools/bot.mjs a1s1 --touch --size 844x390                    # with a finger, on a phone. --no-keys: with the mouse alone
+node tools/bot.mjs a1s1 --until 12 --do "help; look B" --shots …  # your own steps after step 12 of the play file (without --until: only yours)
 ```
-`dry` runs the real engine, paths, clicks on the picture, puzzles, story and saving on a stand-in page. It cannot see pictures, fonts or what a page covers, so finish with one `bot` run.
+`dry` runs the real engine, paths, clicks on the picture, puzzles, story and saving on a stand-in page. At the end of every step it draws one picture for a graphics card that only checks, and complains when something is drawn that has been thrown away (in the browser it would simply be missing). It cannot see pictures, fonts or what a page covers, so finish with one `bot` run.
 Step words worth knowing: `use lane:left &` belongs together with the next step (no F5 in between: what she only holds in her hand goes back when the page is closed) · `? use box:door` only when it is there (a place that begins differently after another one) · `rub words`, `tap 0.5,0.7`, `fox`. A place whose story has no list of steps plays itself: `test/play/a4s4.mjs`.
 The players wait until nothing is going on. A show of your own that they cannot see: `ctx.app.report('pool', () => (ctx.gone ? null : { busy: … }))`; whatever calls itself `busy` is waited for. When a step leads to the next place, end the file with `expect left`.
 It also fails when something gives a meaning away before she knows it. State for your own checks: `__k.state().game`.

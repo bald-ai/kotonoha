@@ -8,6 +8,8 @@ import { len2 } from '../kit/geo';
 import { bus } from './events';
 
 export type Action = 'menu' | 'book' | 'hint' | 'use' | 'skip';
+/** Locks that do not belong to a place: the ink between two places, the cover, open pages. */
+const STAY = new Set(['scene', 'title', 'ui']);
 const ACTIONS: Record<string, Action> = { Escape: 'menu', KeyB: 'book', KeyJ: 'book', KeyH: 'hint', Enter: 'use', Space: 'use', KeyE: 'use', NumpadEnter: 'use' };
 const MOVES: Record<string, readonly [number, number]> = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
@@ -89,7 +91,10 @@ export class Input {
   resize(w: number, h: number): void { this.w = w; this.h = h; }
   update(dt: number): void { if (this.down) this.held += dt; }
   /** Stop the player from walking and clicking the world. Returns the unlock function. Locks with different names stack. */
-  lock(name: string): () => void { this.locks.add(name); return () => { this.locks.delete(name); }; }
+  lock(name: string): () => void { this.locks.add(name); const era = STAY.has(name) ? -1 : this.era; return () => { if (era < 0 || era === this.era) this.locks.delete(name); }; }
+  private era = 0;
+  /** Engine: a place is over. What it held is free (its scripts never come to the end where they would let go), and it can let go of nothing in the next one. */
+  newPlace(): void { this.era++; for (const n of [...this.locks]) if (!STAY.has(n)) this.locks.delete(n); }
   get locked(): boolean { return this.locks.size > 0; }
   get lockNames(): string[] { return [...this.locks]; }
   /** Is this lock held? For questions asked every frame. */

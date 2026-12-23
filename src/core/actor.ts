@@ -191,6 +191,7 @@ export class Actor {
   }
 
   private followPath(dt: number): number {
+    if (!this.nav) this.free = true; // somebody has lifted it off the floor in the middle of its walk: it goes on in the air
     const p = this.path, P = p.pts;
     let left = this.walkSpeed * dt * (0.35 + 0.65 * Math.min(1, this.gait + 0.25));
     const start = left;

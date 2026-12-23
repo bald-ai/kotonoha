@@ -255,7 +255,7 @@ export async function climb(b, o, say) {
     const s = await b.st(); if (!s.scene || !playable(s.scene)) { say(`${s.scene}: no play file, stop here`); break; }
     const t0 = Date.now(); total += await play(b, s.scene, o);
     for (let t = 0; (await b.st()).scene === s.scene && t < 20; t++) await b.step(0.5);
-    say(`${s.scene}  done  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    say(`${s.scene}  done  ${((Date.now() - t0) / 1000).toFixed(0)} s${o.heap && b.heap ? `   ${await b.heap()}` : ''}`);
     if ((await b.st()).scene === s.scene) break;
   }
   return total;
@@ -265,7 +265,7 @@ export async function command(o, { name, session, sets, say = (...a) => console.
   const vsay = o.verbose ? say : undefined, result = {}; let code = 0;
   try {
     if (o.all) {
-      const b = await session(null, { fresh: false }); result.steps = await climb(b, { reload: o.reload, say: vsay }, say);
+      const b = await session(null, { fresh: false }); result.steps = await climb(b, { reload: o.reload, heap: o.heap, say: vsay }, say);
       result.ledger = await ledger(b, (await sets()).guessTries, say); await b.close();
     } else {
       const id = o._[0]; if (!id) { console.error(`which scene? node tools/${name}.mjs a1s1`); return 2; }

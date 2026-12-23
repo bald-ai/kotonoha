@@ -26,6 +26,8 @@ export class Diary {
   private get d(): Save { return this.store.section('diary', init); }
   /** A scene has this puzzle. */
   register(id: string, about: About | null, tries: () => number | null = () => null, tags: PuzzleRow['tags'] = null): void { this.known.set(id, { about, tries, tags }); }
+  /** The place is over: keep the numbers, let go of the puzzles (they would hold the whole place in memory). */
+  close(): void { for (const k of this.known.values()) { const n = k.tries(); k.tries = () => n; } }
   /** dt seconds of play, at this puzzle (null = none open). */
   spend(id: string | null, dt: number): void { const d = this.d; d.s += dt; if (id) (d.p[id] ??= { s: 0, h: 0 }).s += dt; }
   hint(id: string): void { const r = (this.d.p[id] ??= { s: 0, h: 0 }); r.h++; this.store.touch(); }

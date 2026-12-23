@@ -82,6 +82,7 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
       const p = await to(), x = f.x + f.width / 2, y = f.y + f.height / 2; if (touch) { await b.trace([x, y, x + 6, y - 9, (x + p.x) / 2, (y + p.y) / 2, p.x, p.y]); return; }
       await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move((x + p.x) / 2, (y + p.y) / 2, { steps: 4 }); await page.mouse.move(p.x, p.y, { steps: 4 }); await page.mouse.up();
     },
+    heap: async () => { const c = (b.cdp ??= await page.context().newCDPSession(page)); await c.send('HeapProfiler.enable'); await c.send('HeapProfiler.collectGarbage'); const h = await c.send('Runtime.getHeapUsage'), l = await page.evaluate(() => window.__k.app.pipe.lean.alive); return `heap ${(h.usedSize / 1e6).toFixed(0)} MB, arrays ${((h.backingStorageSize ?? 0) / 1e6).toFixed(0)} MB, ${l.geometries} shapes, ${l.textures} textures, ${l.programs} programs`; },
     call: (name, a) => page.evaluate(([n, x]) => {
       const k = window.__k, g = k.game;
       switch (n) { case 'join': return g.join(x); case 'walk': void k.app.player.walkTo(x); return null; case 'knows': return g.lex.knows(x); case 'save': k.store.save(); return null; case 'ground': { const a = k.app, y = a.ctx.nav.level(x[0], x[1], a.player.pos.y), s = { x: 0, y: 0 }; a.cam.project(x[0], Number.isNaN(y) ? a.player.pos.y : y, x[1], s); return s; } case 'signs': return g.lex.ledger(); case 'rows': return g.diary.rows(); default: throw new Error(n); }
