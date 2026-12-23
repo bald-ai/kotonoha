@@ -53,8 +53,8 @@ export class Teller {
 
   /** One line at a time. A new one takes the place of the old one. high: at the upper edge, because something happens below. */
   narrate(text: string, o: { hold?: number; draw?: NonNullable<Nudge['draw']>; cls?: string; high?: boolean } = {}): Promise<void> {
-    this.stop?.();
-    const d = this.desk, strip = el('div', `narr-strip paper s ${o.cls ?? ''}`, el('i', 'shade')), t = el('span', 'narr-text');
+    const after = !!this.stop; this.stop?.(); if (after) for (const l of [this.line, this.high]) for (const old of l.children) old.classList.add('quick');      // two sheets on top of each other are read by nobody
+    const d = this.desk, strip = el('div', `narr-strip paper s ${o.cls ?? ''}${after ? ' next' : ''}`, el('i', 'shade')), t = el('span', 'narr-text');
     if (o.draw) strip.append(picture(o.draw));
     // Word after word, as somebody says it.
     let i = 0;

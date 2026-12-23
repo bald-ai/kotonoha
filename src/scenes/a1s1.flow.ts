@@ -83,7 +83,7 @@ export class Trailhead {
 
     // ── two more views. The fox leads her there before it talks about tags
     const bs = LOOK.B, cs = LOOK.C;
-    this.look.B = g.look({ id: 'B', at: [AT.lookB[0], AT.lookB[1] + 0.12, AT.lookB[2]], drawn: false, shot: bs, spells: '川', about: { verb: 'look', needs: 'two falls and somebody who sits where the third should be', kanji: 'three falls stand like three strokes' }, fit: { at: [2.2 + 0.97 * 0.115, 2.85 - 0.31 * 0.115, 3 - 14.8 * 0.115], size: 0.966 }, when: free, thing: 'end of the bridge', enter: () => { audio.loop('waterfall', 0.12); } });
+    this.look.B = g.look({ id: 'B', at: [AT.lookB[0], AT.lookB[1] + 0.12, AT.lookB[2]], drawn: false, shot: bs, spells: '川', about: { verb: 'look', needs: 'two falls and somebody who sits where the third should be', kanji: 'three falls stand like three strokes' }, fit: { at: [2.2 + 0.97 * 0.115 - 0.021, 2.85 - 0.31 * 0.115, 3 - 14.8 * 0.115], size: 0.966 }, when: free, thing: 'end of the bridge', enter: () => { audio.loop('waterfall', 0.12); } });
     this.look.C = g.look({ id: 'C', at: [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]) + 0.12, AT.lookC[2]], drawn: false, shot: cs, spells: '木', about: { verb: 'look', needs: 'four pieces of junk wood and one place to stand', kanji: 'they line up as the four strokes of 木' }, fit: { at: pull([11.5, 4.8, -3.42], 1.6), size: 10.396 * 1.6 / 19 }, when: free, thing: 'flat stone at the end of the stepping stones', enter: () => this.seeTree(), leave: () => { if (!this.valley.done) void p.hush.to(0, 0.7); } });
     // ── then three at once, one of them is herself
     this.valley = g.set({
@@ -106,6 +106,11 @@ export class Trailhead {
     // He is in the next place whenever the camera comes back.
     ctx.on('use:start', (e) => { if (e.id === 'look:B' && !this.valley.done) this.put('notch', 0.02); if (e.id === 'look:C' && !this.valley.done) { this.put('tree', -1.45); void this.p.hush.to(1, 1.5); } });
 
+    // ── who asks him to move, up there, gets an answer: he holds on, his cheeks fill, a drop gets past him. He likes it here
+    ctx.interact({ id: 'cork', at: [SEAT.notch[0], SEAT.notch[1] + 0.2, SEAT.notch[2]], r: 0.75, remote: true, quiet: true, priority: 0.2, when: () => g.looking === this.look.B && !this.valley.done && !this.valley.busy && !game.held(), use: async () => {
+      const s = this.small; s.lookAt(null); audio.sfx('bubble', { gain: 0.6 }); s.settle('plug'); await ctx.tween(1.1, (k) => { s.strain = 0.8 * Math.sin(k * Math.PI); }, ease.linear); s.settle('stand');
+      p.drops.at([SEAT.notch[0] + 0.12, SEAT.notch[1] - 0.12, SEAT.notch[2] + 0.45], { strength: 0.35, spread: 0.35, size: 0.7 }); audio.sfx('plip'); void s.play('shake'); await ctx.wait(1.1);
+    } });
     // ── he can be talked to, in his way
     ctx.interact({ id: 'small', at: this.small, lift: 0.22, r: 0.6, label: 'A very small stone', near: 1.6, when: () => free() && !this.calm && g.looking === null, use: () => this.meet() });
     ctx.interact({ id: 'water', at: [-0.4, WATER, 7.2], r: 1.0, stand: [-1.75, 7.2], when: () => !ctx.named('川') && free(), priority: -0.5, use: () => this.wetBoot() });
@@ -184,7 +189,7 @@ export class Trailhead {
     p.leaf.bite(0); m.visible = true; audio.sfx('flutter');
     her.lookAt({ pos: m.position as Vector3 }); f.look({ pos: m.position as Vector3 });
     const x0 = -11.95, z0 = 7.55;
-    const fall = ctx.tween(2.3, (k) => { const w = Math.sin(k * 8.5) * 0.55 * (1 - k * 0.5); m.position.set(x0 + w, lerp(3.7, 0.86, k), z0 + Math.cos(k * 7) * 0.2); m.rotation.set(Math.sin(k * 11) * 0.5, k * 24, Math.cos(k * 9) * 0.7); }, (t) => t);
+    const fall = ctx.tween(2.3, (k) => { const w = Math.sin(k * 8.5) * 0.55 * (1 - k * 0.5); m.position.set(x0 + w, lerp(3.7, 0.86, k), z0 + Math.cos(k * 7) * 0.2); m.rotation.set(Math.sin(k * 8) * 0.35, 0.35 + Math.sin(k * 7.5) * 0.85, Math.cos(k * 7) * 0.55); }, (t) => t);
     await ctx.wait(1.2);
     void her.walkTo([-12.6, 7.9], { speed: 1.5 });
     await ctx.wait(0.6);
@@ -213,7 +218,7 @@ export class Trailhead {
     void g.fox.sit([AT.lookA[0] + 1.15, 0, AT.lookA[2] + 0.75], { look: SUMMIT });
     if (ctx.named('山')) return;
     if (!g.is('sat')) {
-      const free = ctx.app.input.lock('sit');
+      const free = ctx.app.input.lock('cutscene');
       void g.tell('s11.arrive');
       await ctx.wait(0.7);
       void this.her.play('bow');
@@ -228,14 +233,14 @@ export class Trailhead {
       free();
     } else void small.play('山');
     if (g.has('山') && !game.held()) game.hold('山');                  // the sign lies over the mountain
-    g.nudge('nud.hang', { draw: 'click', at: [AT.tagA[0], AT.tagA[1] - 0.1, AT.tagA[2]], until: () => this.mountain.done, after: 2.5 });
+    g.nudge('nud.hang', { draw: 'click', at: [AT.tagA[0] - 0.40, AT.tagA[1] - 0.24, AT.tagA[2]], until: () => this.mountain.done, after: 2.5 });
   }
 
   // ───────────────────────────────────────── 5: the first flood
 
   private async nameMountain(s: TagSet): Promise<void> {
     const { ctx, g, p, small, her } = this, r = ctx.reveal, ch = ctx.ch('山');
-    const free = ctx.app.input.lock('mountain');
+    const free = ctx.app.input.lock('cutscene');
     g.nudge('nud.write', { draw: 'hold', at: [-10.51, 1.35, 3], until: () => ctx.named('山'), after: 1 });       // low in the picture, under the sign she writes
     // Every stroke lets a little more blue soak into the summit.
     r.set(ch, 0); const a = r.a, i = ch * 4; let soaked = 0, goal = 0;
@@ -252,7 +257,7 @@ export class Trailhead {
     await ctx.wait(1.3);
     void r.flood(0, [-14, 6, -70], { seconds: 3.6, reach: 112, strength: 0.6 });   // sky and ground follow, paler
     for (const f of p.west) f.on = true;
-    await ctx.wait(3.6);
+    await ctx.wait(5.4);                                              // nobody pulls her away from this picture
     free();
     g.mark('path');
     void this.relief();
@@ -282,6 +287,7 @@ export class Trailhead {
       small.lookAt(null);
     });
     await g.card();
+    void her.walkTo([-8.0, 1.5], { speed: 2.2, face: 0.7 });           // out from behind the leaf on the stake, and her face to us: the leaf on her back would cover all of her
     await ctx.cam.play('play', 2.0);
     f.follow(); g.mark('relief');
     g.goal('Three signs, three blank tags. And no way across.');

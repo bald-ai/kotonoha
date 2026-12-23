@@ -141,6 +141,7 @@ export const STRINGS = {
   "nud.stele": "Change a word. Then look behind you.",
   "nud.book": "Your notebook. You can write your own guesses in it.",
   "nud.hint": "Stuck? Sit down. The fox gets bored and starts to help.",
+  "wind.wait": "The leaf waits. The wind only reads when every tag has one.",
   "wind.no1": "The wind disagrees.",
   "wind.no2": "The leaves shiver. Something is not happy.",
   "wind.no3": "Not like this. It looked good, though.",

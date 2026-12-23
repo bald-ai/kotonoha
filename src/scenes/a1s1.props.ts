@@ -133,8 +133,10 @@ function bridge(S: Stage, g: Geo, word: number): void {
   const f = at(X0 + 0.08, 0.5, half + 0.088); S.sign({ id: 'bridge', text: '川', at: [f[0], f[1], f[2] + 0.004], size: 0.19, style: 'paint', color: GOLD, notice: 3 });
   // the far end: two posts and nothing between them
   for (const s of [-1, 1]) { g.box(0.17, 0.9, 0.17, { ...w, color: red, bevel: 0.012 }).rotZ(s * 0.05).move(8.55, 0.35, z0 + s * half); g.box(0.2, 0.05, 0.2, { ...w, color: B.black }).move(8.55 - s * 0.04, 1.22, z0 + s * half); }
-  // the last railing post leans out over the water and holds the tag
-  const q = AT.tagB; g.rod([Math.min(q[0] - 0.08, 2.75), deck(2.55) - 0.1, z0 - half], [q[0], q[1] + 0.42, q[2] + 0.05], 0.05, { ...w, sides: 6, r1: 0.032, color: red });
+  // a fishing rod is tied to the last railing post. It leans out over the water and holds the tag: thin, at the very edge of the view from the looking stone
+  const q = AT.tagB, tip: V3 = [q[0] + 0.27, q[1] + 0.35, q[2] - 0.02];
+  g.tube(curve([[2.42, deck(2.3) + 0.05, z0 - half + 0.05], [2.72, deck(2.3) + 0.75, z0 - half - 0.30], [q[0] + 0.23, q[1] - 0.25, q[2] + 0.06], tip], 14), (t) => lerp(0.024, 0.011, t), { sides: 6, color: B.wood2, kind: 'wood', word });
+  g.tube(curve([tip, [q[0] + 0.15, q[1] + 0.335, q[2]], [q[0] + 0.02, q[1] + 0.27, q[2]], [q[0], q[1] + 0.12, q[2]]], 8), 0.0035, { sides: 4, color: B.rope, kind: 'cloth', word, line: 'thin' });
 }
 
 /** The secret: a slab, a slanting leg and a square boulder with a hole. */

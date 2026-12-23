@@ -163,14 +163,15 @@ export class Heron extends Actor {
 
 /** Paper, the shape of a leaf, and ink that shines through from the other side. Two signs: that much can be seen. Which ones: never. */
 export function eatenLeaf(ctx: SceneCtx): { mesh: Mesh; bite(k: number): void } {
-  const k = { value: 0 }, g = new Geo(8), o: [number, number][] = [];
-  for (let i = 0; i <= 12; i++) { const t = i / 12, w = 0.135 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.82)), 0.8); o.push([w, t * 0.46 - 0.23]); }
-  for (let i = 11; i > 0; i--) { const t = i / 12, w = 0.135 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.82)), 0.8); o.push([-w, t * 0.46 - 0.23]); }
-  g.plate(o, 0.006, { kind: 'paper', color: '#fbf7ee', word: CH_ALWAYS, line: 'bold' });
+  const k = { value: 0 }, g = new Geo(8), half: [number, number][] = [[0, 0.262], [0.040, 0.222], [0.098, 0.165], [0.152, 0.092], [0.186, 0.008], [0.190, -0.078], [0.160, -0.150], [0.104, -0.186], [0.050, -0.178], [0.012, -0.142]];
+  const o: [number, number][] = [...half, ...half.slice(1).reverse().map(([x, y]) => [-x, y] as [number, number])];
+  g.group(() => { g.plate(o, 0.006, { kind: 'paper', color: '#fbf7ee', word: CH_ALWAYS, line: 'bold' }); g.tube([[0, -0.140, 0], [0.012, -0.215, 0.004], [0.034, -0.268, 0]], 0.0065, { sides: 4, color: '#cbb98f', kind: 'paper', word: CH_ALWAYS, line: 'normal' }); }, { oneId: true });
   const m = ctx.prop(g, { shadow: 'live', material: ctx.own(worldMaterial({
-    uniforms: { uBite: k }, head: 'uniform float uBite;', double: true,
-    // two soft patches of ink, seen through the paper; bites are taken from the top
-    surface: 'vec2 lp = uv; float blots = smoothstep(.066, .030, length((lp - vec2(0., .070)) * vec2(1., .92)) + (nf.r - .5) * .03) + smoothstep(.066, .030, length((lp - vec2(0., -.062)) * vec2(1., .92)) + (nf.g - .5) * .03); C = mix(C, vec3(.56, .54, .53), blots * .75); if (lp.y > .24 - uBite * .5 + .03 * sin(lp.x * 40.) * step(.01, uBite)) discard;',
+    uniforms: { uBite: k }, head: 'uniform float uBite; float bar_(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }', double: true,
+    // a rib and veins, and two signs one above the other: they turn too fast, one sees that it is writing and not what it says. Bites are taken from the top
+    surface: `vec2 lp = uv; float in_ = step(-.2, lp.y), vein = smoothstep(.0045, .0015, abs(lp.x)) * step(lp.y, .24) * .55; { float q = (lp.y - abs(lp.x) * .85) * 15., v = abs(fract(q) - .5); vein = max(vein, smoothstep(.10, .02, v) * .28 * step(.004, abs(lp.x))); }
+      vec2 a = lp + (nf.rg - .5) * .012; float s1 = 1.; for (int i = 0; i < 2; i++) { vec2 c = vec2(0., i == 0 ? .088 : -.050); s1 = min(s1, min(min(bar_(a, c + vec2(0., .036), vec2(.046, .003)), bar_(a, c + vec2(0., i == 0 ? .008 : -.004), vec2(.056, .003))), min(bar_(a, c + vec2(i == 0 ? .004 : -.026, 0.), vec2(.003, .050)), bar_(a, c + vec2(i == 0 ? -.024 : .024, -.022), vec2(.004, .026))))); }
+      float blots = smoothstep(.030, -.004, s1); C = mix(C, vec3(.80, .74, .60), vein * in_); C = mix(C, vec3(.30, .28, .30), blots * .70 * in_); if (lp.y > .27 - uBite * .55 + .03 * sin(lp.x * 40.) * step(.01, uBite)) discard;`,
   })) });
   m.visible = false;
   return { mesh: m, bite: (x) => { k.value = x; } };

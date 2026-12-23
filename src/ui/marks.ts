@@ -30,6 +30,7 @@ export class Marks {
     this.book.dataset.k = 'book'; this.bag.dataset.k = 'bag'; this.menu.dataset.k = 'menu'; this.out.dataset.k = 'leave';
     this.root.append(this.out, el('div', 'marks-low', this.book, this.bag), this.menu); desk.play.append(this.root);
     bus.on('book:changed', () => this.refresh()); this.refresh();
+    bus.on('hand:changed', (e) => { desk.play.classList.toggle('holding', e.id !== null); });      // in a close view with a leaf in her hand the picture belongs to the leaf: the marks step back
   }
   private had = false;
   /** As soon as she knows 休, the button says it (docs/LANGUAGE.md §4: the interface learns with her). */
@@ -40,7 +41,7 @@ export class Marks {
     // The first evening she carries nothing yet: a mark comes when there is something in it.
     this.bag.classList.toggle('none', !leaves.length && !this.had); this.book.classList.toggle('none', !this.game.book().some((p) => p.words.length)); this.had ||= leaves.length > 0; this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
   }
-  wayOut(on: boolean): void { this.out.classList.toggle('none', !on); this.out.disabled = !on; }
+  wayOut(on: boolean): void { this.out.classList.toggle('none', !on); this.out.disabled = !on; this.desk.play.classList.toggle('close', on); }
   show(on: boolean): void { this.root.classList.toggle('on', on); this.desk.pins.marks = on; }
   private bump(b: HTMLElement): void { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
   /** A leaf comes out of the world and goes into the bag. */

@@ -176,7 +176,12 @@ export class TagSet implements Puzzle {
     this.stage.progress();
     this.round++;
     const next = this.tags.find((x) => !x.current());
-    if (next) { void this.stage.wind.send(v3(t.pos), v3(next.pos)).then(() => { if (!next.current()) void next.sheet.push(0.5, 1.6); audio.sfx('flutter', { gain: 0.4 }); }); return; }
+    if (next) {
+      // Neither yes nor no: it hangs, a breath of wind goes on to the blank tags, all of them stir, and the first time somebody says why.
+      void this.stage.wind.send(v3(t.pos), v3(next.pos)).then(() => { for (const x of this.tags) if (!x.current()) void x.sheet.push(x === next ? 0.6 : 0.35, 1.8); audio.sfx('flutter', { gain: 0.4 }); });
+      if (this.tags.length > 1 && (this.def.judge ?? 'wind') === 'wind' && this.def.voice !== false) void this.stage.ctx.wait(0.7).then(() => { if (!this.set.done && !this.set.full) void game.tell('wind.wait'); });
+      return;
+    }
     if ((this.def.judge ?? 'wind') === 'wind') void this.test(0.8);
   }
   takeDown(t: Tag): void {

@@ -1,6 +1,7 @@
 /* ── marks ── */
 .marks{position:absolute;inset:0;opacity:0;transition:opacity .5s} .marks.on{opacity:1} .marks:not(.on) *{pointer-events:none!important}
 .marks-low{position:absolute;left:calc(1.9rem + env(safe-area-inset-left));bottom:calc(1.7rem + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:.8rem}
+.close.holding .marks-low{opacity:0;transform:translateY(1rem)} .close.holding .marks-low *{pointer-events:none!important}
 .mark{position:relative;display:block;min-width:2.75rem;min-height:2.75rem;transition:transform .28s var(--back)}
 .mark svg{display:block;width:100%;height:100%;overflow:visible}
 .mark:hover,.mark:focus-visible{transform:translateY(-.22rem) rotate(-2deg)} .mark:active{transform:scale(.94)}

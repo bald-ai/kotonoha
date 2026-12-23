@@ -96,9 +96,10 @@ export class Look implements Puzzle {
     audio.sfx('step', { on: 'stone' });
     const name = Object.keys(c.cam.shots).find((k) => c.cam.shots[k] === c.cam.shot);
     this.before = name ?? { eye: undefined, slide: undefined, parallax: undefined, follow: undefined, ...c.cam.shot };
-    const h = game.held(); if (h) this.lay(game.bag.glyph(h));
+    const h = game.held(), hung = this.def.tag && !this.def.tag.over ? this.def.tag.text() : ''; if (h) this.lay(game.bag.glyph(h));
     await c.cam.play({ follow: 0, parallax: 0, ...this.def.shot }, this.def.seconds ?? 1.2);
     if (st.looking !== this) return;
+    if (!h && hung && [...hung].length === 1 && !game.held()) { this.lay(hung); void c.wait(3.2).then(() => { if (st.looking === this && !game.held()) this.lay(''); }); }      // what she has hung here lies over the view for a moment: does it fit?
     if (this.def.spells) game.lex.see(this.def.spells, `${st.place}:look.${this.def.id}`);
     if (!this.seen) st.mark(`look.${this.def.id}`);
     await this.def.enter?.();
@@ -122,7 +123,7 @@ export class Look implements Puzzle {
     this.def.update?.(a.input.nx, a.input.ny, dt);
     if (!f || !this.glyph) return;
     // The leaf hangs at the pointer and slides home when it is nearly right.
-    const right = this.shownSign === this.def.spells, near = Math.hypot(a.input.nx, a.input.ny) < 0.35;
+    const right = this.shownSign === this.def.spells || !game.held(), near = !game.held() || Math.hypot(a.input.nx, a.input.ny) < 0.35;      // (one that hangs here lies where it belongs, whatever it is)
     this.ox = damp(this.ox, right && near ? 0 : a.input.nx * 0.18, 7, dt); this.oy = damp(this.oy, right && near ? 0 : -a.input.ny * 0.18, 7, dt);
     this.op = damp(this.op, this.want, 7, dt);
     v.copy(c.cam.right).multiplyScalar(this.ox * f.size).addScaledVector(c.cam.up, this.oy * f.size);

@@ -11,6 +11,7 @@
 .narr-strip:nth-child(even){transform:translateY(.7rem) rotate(.3deg)}
 .narr-strip.on{opacity:1;transform:rotate(-.35deg)}
 .narr-strip.out{opacity:0;transform:translate(2.2rem,-.3rem) rotate(.8deg);transition:opacity .6s,transform .7s var(--in)}
+.narr-strip.next{transition-delay:.26s} .narr-strip.quick{transition:opacity .2s,transform .3s var(--in)!important}
 .narr-text .w{opacity:0;transition:opacity .4s;transition-delay:calc(var(--i)*55ms + .18s)}
 .on .narr-text .w{opacity:1} .out .narr-text .w{transition:none;opacity:1}
 .narr-strip .tell-draw{width:3.1rem;height:2.4rem;margin:-.35rem .8rem -.4rem -.5rem;vertical-align:middle}
@@ -87,9 +88,11 @@
 .sc-name{padding:.42rem 1.25rem .5rem;font-size:var(--t3);line-height:1.15;margin:-1.25rem .9rem 0 0;opacity:0;transform:translateX(1.2rem);transition:opacity .6s .4s,transform 1s .4s var(--out)}
 .on .sc-sign,.on .sc-name{opacity:1;transform:none} .sc-card.out .sc-sign,.sc-card.out .sc-name{opacity:0;transform:translateY(-.8rem);transition:opacity .8s,transform 1s var(--in)}
 .act-card,.end-card{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;isolation:isolate}
-.act-sheet{position:relative;display:flex;align-items:center;gap:2.6rem;padding:2.6rem 4rem 2.7rem 3rem;max-width:92vw;opacity:0;transform:translateY(1.4rem) rotate(-1.2deg);transition:opacity .6s,transform 1.1s var(--out)}
+/* under the picture of those it introduces, not on it */
+.act-card{place-items:end center;padding-bottom:calc(1.5rem + env(safe-area-inset-bottom))}
+.act-sheet{position:relative;display:flex;align-items:center;gap:2.2rem;padding:1.7rem 3.4rem 1.8rem 2.4rem;max-width:92vw;opacity:0;transform:translateY(1.4rem) rotate(-1.2deg);transition:opacity .6s,transform 1.1s var(--out)}
 .on .act-sheet{opacity:1;transform:rotate(-.5deg)} .out .act-sheet{opacity:0;transform:translate(3rem,-1rem) rotate(1.5deg);transition:opacity .7s,transform .9s var(--in)}
-.act-sign{--field:linear-gradient(#c1301f 40%,#9c2316 78%,#cf6a55);padding:1.3rem 1.15rem 2.4rem;display:grid;justify-items:center;flex:none}
+.act-sign{--field:linear-gradient(#c1301f 40%,#9c2316 78%,#cf6a55);padding:.85rem .9rem 1.5rem;display:grid;justify-items:center;flex:none}
 /* centred lines share the width; lines that start at the left only avoid a lonely last word */
 .end-title,.end-line,.narr-strip,.gv-door p,.nb-empty p,.nb-caption,.fan-none,.choose-text{text-wrap:balance} .act-line,.act-title,.nudge-text,.menu-title,.menu-goal,.menu-foot,.cover-small,.nb-story,.nb-note,.nb-met,.page-text{text-wrap:pretty}
 .act-text{display:grid;gap:.7rem;max-width:23rem} .act-title{font-size:calc(3.3rem*var(--ts));line-height:1.02} .act-line{font-size:var(--t3);color:var(--sumi-2);line-height:1.3}

@@ -2,7 +2,7 @@
 import { bus } from '../core/events';
 import type { Card } from '../game/ports';
 import { inkGlyph } from './brush';
-import { onKeys, readingTime, type Desk } from './desk';
+import { onKeys, type Desk } from './desk';
 import { button, el, leave, rem, svg, verse, words } from './dom';
 
 /** The sign of each act, for cards that don't bring their own. */
@@ -21,12 +21,12 @@ async function scene(desk: Desk, c: Card): Promise<void> {
 }
 async function act(desk: Desk, c: Card): Promise<void> {
   const g = c.sign ?? ACT_SIGN[c.act ?? 0] ?? '', e = el('div', 'act-card'), sheet = el('div', 'act-sheet paper l', el('i', 'shade'));
-  if (g) { const b = el('div', 'act-sign block v'); for (const [i, s] of [...g].entries()) b.append(inkGlyph(s, rem() * 7.4, { color: '#fdf5e3', seed: i + 9 })); sheet.append(b); }
+  if (g) { const b = el('div', 'act-sign block v'); for (const [i, s] of [...g].entries()) b.append(inkGlyph(s, rem() * 5.8, { color: '#fdf5e3', seed: i + 9 })); sheet.append(b); }
   sheet.append(el('div', 'act-text', words(c.title, 'act-title'), c.line ? verse(c.line, 'act-line it') : null));
   e.append(sheet); desk.full.append(e); desk.show(e); desk.sfx('page');
   let go!: () => void; const hurry = new Promise<void>((r) => { go = r; });
   e.addEventListener('click', go); const off = onKeys((k) => { if (k.code === 'Space' || k.code === 'Enter' || k.code === 'Escape') { go(); return true; } return false; });
-  await Promise.race([desk.wait(2.2 + readingTime(`${c.title} ${c.line ?? ''}`)), hurry]);
+  await Promise.race([desk.wait(1.9 + `${c.title} ${c.line ?? ''}`.length * 0.045), hurry]);
   off(); e.classList.remove('on'); leave(e, 'out', 900);
   await desk.wait(0.35);
 }

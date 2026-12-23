@@ -430,6 +430,7 @@ nud.hint | Stuck? Sit down. The fox gets bored and starts to help.
 
 ### Answers from the world
 ```strings
+wind.wait | The leaf waits. The wind only reads when every tag has one.   # the first leaf on a set of several tags: not a no, not a yes
 wind.no1 | The wind disagrees.
 wind.no2 | The leaves shiver. Something is not happy.
 wind.no3 | Not like this. It looked good, though.

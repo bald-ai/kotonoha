@@ -290,9 +290,9 @@ export class Book {
   }
 
   private envelopeText(): HTMLElement { const n = this.game.envelope(), box = el('div', 'nb-in nb-empty'); if (!n) box.append(el('p', 'it', sentences(str('emp.envelope')))); else if (this.game.climb() === 'done') box.append(el('p', 'it', sentences(str('re.envelope')))); return box; }
-  /** Japanese envelopes stand upright and are written from top to bottom. */
+  /** The one from the first picture: wide, with a pointed flap on its long side. When there is a name on it, it stands upright, the flap at its side, and is read from top to bottom. */
   private envelope(): HTMLElement {
-    const n = this.game.envelope(), box = el('div', 'nb-in nb-env'), e = el('div', 'nb-letter paper v', el('i', 'shade')), col = el('div', 'nb-to'); e.append(svg('0 0 100 220', '<path d="M4 26L50 44 96 26M4 6h92"/><path d="M50 44v174" class="seam"/>', 'nb-flap'));
+    const n = this.game.envelope(), box = el('div', 'nb-in nb-env'), e = el('div', 'nb-letter paper v', el('i', 'shade')), col = el('div', 'nb-to'); e.append(svg('0 0 226 160', '<path d="M2 156L108 78M224 156L118 78" class="seam"/><path d="M2 3L106 96Q113 101 120 96L224 3"/>', 'nb-flap')); if (!n) e.classList.add('blank');
     if (n) { const px = Math.min(this.em * 4, (this.em * 24) / [...n].length); for (const [i, c] of [...n].entries()) { const g = inkLater(c, px, { color: '#7a4a22', seed: i + 3, thirst: 0.6 }); const v = verticalForm(c); if (v !== 'plain') g.classList.add(`v-${v}`); col.append(g); } }
     e.append(col); box.append(e); return box;
   }
