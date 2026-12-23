@@ -112,8 +112,12 @@ function model(): Geo {
     const id = ID + 1; disc(ec, 0.0185, 0.0262, 14, { color: INK, kind: 'ink', word: CH_ALWAYS, joint: j.eyes, id }); disc(add(add(ec, n, 0.0012), [0.0046, 0.0094, 0]), 0.0056, 0.0070, 8, { color: '#fffdf6', kind: 'ink', word: CH_ALWAYS, joint: j.eyes, id });
   }
   const no = part(j.head, at(0, -0.06, 0.28), { color: INK, kind: 'ink', word: CH_ALWAYS }), nt = add(nose, [0, 0.0015, 0.007]), n1 = at(0.030, -0.046, 0.292), n2 = at(0, -0.030, 0.290), n3 = at(0, -0.092, 0.296); no.ff(nt, n1, n2); no.ff(nt, n3, n1);
-  // ── the blank tag on its thread, at the root of the tail
-  g.rod([0, 0.196, -0.160], [0, 0.148, -0.160], 0.0016, { sides: 3, color: INKS.grey, kind: 'ink', joint: j.tag, line: 'thin' });
+  // ── the blank tag. A loop of thread lies loosely round the root of the tail: up there it stays with the tail, its knot goes with the tag
+  const thread: FaceOpts = { color: INKS.grey, kind: 'ink', joint: j.tag, line: 'thin' }, lo = g.nv;
+  for (const s of [1, -1]) g.rod([s * 0.0255, 0.2255, -0.1685], [0, 0.196, -0.160], 0.0016, { ...thread, sides: 3 });
+  g.tube([[-0.0262, 0.2250, -0.1682], [-0.0140, 0.2342, -0.1646], [0, 0.2392, -0.1626], [0.0140, 0.2342, -0.1646], [0.0262, 0.2250, -0.1682]], 0.0016, { ...thread, sides: 3, id: ID });
+  for (let v = lo; v < g.nv; v++) if (g.pos[v * 3 + 1] > 0.211) { g.bon[v * 4 + 1] = j.t1; g.bon[v * 4 + 2] = 255; }
+  g.rod([0, 0.196, -0.160], [0, 0.148, -0.160], 0.0016, { ...thread, sides: 3 });
   g.plate([[-0.017, -0.058], [0.017, -0.058], [0.017, -0.010], [0.008, 0], [-0.008, 0], [-0.017, -0.010]], 0.0035, { joint: j.tag, color: PAPER }).rotY(Math.PI / 2).move(0, 0.150, -0.160);
   return g;
 }
