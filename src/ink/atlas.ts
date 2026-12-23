@@ -21,13 +21,20 @@ export interface AtlasOptions {
   weight?: number;
 }
 
-export class InkAtlas {
+/** Anything InkGlyphs can show: an atlas of characters, or the single buffer of a Fusion. */
+export interface InkSource {
+  readonly uniforms: { tInk: IUniform<Texture>; uInkGrid: IUniform<Vector4> };
+  slot(char: string, hand?: number): number;
+  flush(): void;
+}
+
+export class InkAtlas implements InkSource {
   readonly target: WebGLRenderTarget;
   readonly tile: number;
   readonly columns: number;
   readonly capacity: number;
   /** Share these with any material that wants to show ink: see INK_TILE in glsl.ts. */
-  readonly uniforms: { tInk: IUniform<Texture>; uInkGrid: IUniform<Vector4> };
+  readonly uniforms: InkSource['uniforms'];
   private readonly slots = new Map<string, number>();
   private readonly keys: string[] = [];
   private readonly used: number[] = [];
@@ -108,10 +115,10 @@ export class InkAtlas {
 export type InkStyle = 'ink' | 'paint' | 'carved';
 const STYLES: Record<InkStyle, number> = { ink: 0, paint: 1, carved: 2 };
 
-const SPAN = (1 + 2 * TILE_PAD).toFixed(3);
 const VERT = /* glsl */ `
 precision highp float;
 uniform mat4 modelViewMatrix, projectionMatrix;
+uniform vec4 uInkGrid;
 in vec2 corner;
 in vec4 iPos;   // xyz, size
 in vec4 iRot;   // quaternion
@@ -119,8 +126,9 @@ in vec4 iInk;   // slot, progress, opacity, style
 in vec4 iCol;   // colour, wetness
 out vec2 vBox; flat out vec4 vInk; flat out vec4 vCol;
 void main() {
-  vBox = corner * ${SPAN} + 0.5;
-  vec3 p = vec3(corner.x, -corner.y, 0.0) * ${SPAN} * iPos.w;
+  float span = 1.0 + 2.0 * uInkGrid.z;
+  vBox = corner * span + 0.5;
+  vec3 p = vec3(corner.x, -corner.y, 0.0) * span * iPos.w;
   p += 2.0 * cross(iRot.xyz, cross(iRot.xyz, p) + iRot.w * p);
   vInk = iInk; vCol = iCol;
   gl_Position = iInk.z <= 0.0 || iInk.y <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * (modelViewMatrix * vec4(p + iPos.xyz, 1.0));
@@ -193,7 +201,7 @@ export class InkGlyphs {
   private readonly ink: InstancedBufferAttribute;
   private readonly col: InstancedBufferAttribute;
 
-  constructor(readonly atlas: InkAtlas, readonly capacity = 256, options: { glow?: boolean } = {}) {
+  constructor(readonly atlas: InkSource, readonly capacity = 256, options: { glow?: boolean } = {}) {
     const g = new InstancedBufferGeometry(), at = (n: number) => { const a = new InstancedBufferAttribute(new Float32Array(capacity * n), n); a.setUsage(DynamicDrawUsage); return a; };
     g.setAttribute('corner', new BufferAttribute(new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), 2));
     g.setIndex([0, 2, 1, 1, 2, 3]);

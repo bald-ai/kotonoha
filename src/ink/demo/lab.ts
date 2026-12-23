@@ -7,6 +7,7 @@ import { InkAtlas, InkGlyphs } from '../atlas.ts';
 import type { InkStyle } from '../atlas.ts';
 import { bakeLeaf } from '../leaf.ts';
 import { WritePad } from '../pad.ts';
+import { Fusion } from '../fuse.ts';
 import { INK_READ, NOISE } from '../glsl.ts';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -147,4 +148,20 @@ async function strip(char: string, o: Film, cols = 4): Promise<string> {
   imgs.forEach((im, i) => g.drawImage(im, (i % cols) * (w + 6), Math.floor(i / cols) * (h + 6)));
   return c.toDataURL('image/png');
 }
-Object.assign(window, { sheet, world, leaf, film, strip, ready: true });
+
+/** Frames of a fusion on plain paper. */
+async function fusion(parts: string[], result: string, at: number[], px = 190, cols = 6): Promise<string> {
+  const f = new Fusion(painter), g = new InkGlyphs(f, 1), W = Math.round(px * 2.3), H = Math.round(px * 1.5), cam3 = new OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, -10, 10), scene = new Scene();
+  g.add('', { position: [0, 0, 0], size: px, wet: 1 }); scene.add(g.mesh);
+  renderer.setSize(W, H, false);
+  void f.play(parts, result);
+  const c = document.createElement('canvas'), k = c.getContext('2d')!; c.width = cols * (W + 4); c.height = Math.ceil(at.length / cols) * (H + 4);
+  let t = 0, i = 0;
+  while (i < at.length) {
+    if (t >= at[i] - 1e-6) { renderer.setRenderTarget(null); renderer.setClearColor(0xf3ebda, 1); renderer.clear(); renderer.render(scene, cam3); renderer.setClearColor(0, 0); k.drawImage(canvas, (i % cols) * (W + 4), Math.floor(i / cols) * (H + 4)); i++; continue; }
+    f.update(1 / 120); t += 1 / 120;
+  }
+  f.dispose(); g.dispose();
+  return c.toDataURL('image/png');
+}
+Object.assign(window, { sheet, world, leaf, film, strip, fusion, ready: true });

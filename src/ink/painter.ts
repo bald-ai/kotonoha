@@ -159,7 +159,7 @@ export class InkPainter {
    * minus `pad` box units on each side. The rect is cleared first unless `add` is set.
    */
   paint(shape: InkShape, target: WebGLRenderTarget, rect: Rect, options: PaintOptions = NOTHING): void {
-    const a = this.array, total = shape.strokes * SAMPLES, from = options.from ?? 0, n = Math.min(options.count ?? total - from, this.capacity);
+    const a = this.array, from = options.from ?? 0, n = Math.min(options.count ?? shape.strokes * SAMPLES - from, this.capacity);
     a[7] = -1; // sentinel before
     for (let i = 0, d = shape.data, o = from * STRIDE, e = n * STRIDE; i < e; i++) a[STRIDE + i] = d[o + i]; // a view would be garbage every frame
     a[(n + 1) * STRIDE + 7] = -1; a[(n + 2) * STRIDE + 7] = -1; // sentinels after
