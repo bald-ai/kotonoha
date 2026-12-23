@@ -11,10 +11,10 @@ import { isHira, isKata, toKata } from './kana';
 import { katakanaIn, LOANWORDS, type Loanword } from './loanwords';
 import { toRomaji } from './romaji';
 
-export type NameLang = 'cs' | 'sk' | 'pl' | 'de' | 'en' | 'fr' | 'es' | 'it';
+export type NameLang = 'cs' | 'sk' | 'pl' | 'de' | 'en' | 'fr' | 'es' | 'it' | 'other';
 
 /** Ties between languages are settled in this order (the gift is opened in Prague). Accents in the spelling settle most of them first. */
-export const NAME_LANGS: readonly NameLang[] = ['cs', 'sk', 'en', 'fr', 'de', 'pl', 'it', 'es'];
+export const NAME_LANGS: readonly NameLang[] = ['cs', 'sk', 'en', 'fr', 'de', 'pl', 'it', 'es', 'other'];
 
 /* Each entry: Name=カタカナ. Women first, then men (for the signature), then pet names. */
 const TABLE: Readonly<Record<NameLang, string>> = {
@@ -116,6 +116,20 @@ Margherita=マルゲリータ Maria=マリア Marta=マルタ Matilde=マティ�
 Stefania=ステファニア Teresa=テレーザ Valeria=ヴァレリア Vittoria=ヴィットリア Viola=ヴィオラ Rosa=ローザ Raffaella=ラッファエッラ Arianna=アリアンナ Aurora=アウローラ
 Marco=マルコ Luca=ルカ Alessandro=アレッサンドロ Francesco=フランチェスコ Matteo=マッテオ Lorenzo=ロレンツォ Davide=ダヴィデ Giovanni=ジョヴァンニ Giuseppe=ジュゼッペ Paolo=パオロ
 Roberto=ロベルト Stefano=ステファノ Federico=フェデリコ Riccardo=リッカルド Pietro=ピエトロ Mario=マリオ Luigi=ルイージ Fabio=ファビオ Massimo=マッシモ Enrico=エンリコ Leonardo=レオナルド Michele=ミケーレ`,
+  // Ukrainian and Russian, Vietnamese, Hungarian, the North, and names from further away
+  other: `
+Oksana=オクサナ Olena=オレナ Iryna=イリーナ Irina=イリーナ Kateryna=カテリーナ Ekaterina=エカテリーナ Yulia=ユリア Yuliia=ユリア Daria=ダリア Dariia=ダリア Anastasia=アナスタシア Anastasiia=アナスタシア
+Svitlana=スヴィトラーナ Svetlana=スヴェトラーナ Mariia=マリア Sofiia=ソフィア Viktoriia=ヴィクトリア Alina=アリーナ Valeriia=ヴァレリア Polina=ポリーナ Tetiana=テチャーナ Yana=ヤナ
+Ksenia=クセニア Olesia=オレーシャ Nadia=ナディア Liudmyla=リュドミラ Larysa=ラリーサ Anhelina=アンヘリーナ Margarita=マルガリータ Evgenia=エヴゲーニヤ Marina=マリーナ Vera=ヴェーラ Vlada=ヴラダ
+Milana=ミラーナ Solomiia=ソロミヤ Khrystyna=フリスティーナ Zlata=ズラータ Masha=マーシャ Dasha=ダーシャ Sasha=サーシャ Katya=カーチャ Natasha=ナターシャ Tanya=ターニャ Anya=アーニャ
+Oleksandr=オレクサンドル Dmytro=ドミトロ Andriy=アンドリー Serhiy=セルヒー Yuriy=ユーリー Bohdan=ボフダン Taras=タラス Mykola=ミコラ Dmitry=ドミトリー Sergey=セルゲイ
+Linh=リン Mai=マイ Trang=チャン Thảo=タオ Hương=フオン Lan=ラン Anh=アイン Ngọc=ゴック Phương=フオン Thu=トゥー Hà=ハー Hoa=ホア Huyền=フエン Nga=ガー Yến=イエン Hằng=ハン Hiền=ヒエン
+Loan=ロアン Minh=ミン Quỳnh=クイン Thanh=タイン Tuyết=トゥエット Vân=ヴァン Vy=ヴィー Tuấn=トゥアン Nam=ナム Hùng=フン Dũng=ズン Long=ロン Sơn=ソン
+Eszter=エステル Zsófia=ジョーフィア Katalin=カタリン Ágnes=アーグネシュ Réka=レーカ Dóra=ドーラ Tímea=ティーメア Judit=ユディット Orsolya=オルショヤ Dorottya=ドロッチャ László=ラースロー Gábor=ガーボル Zoltán=ゾルターン
+Astrid=アストリッド Linnea=リネア Elsa=エルサ Signe=シグネ Liv=リーヴ Sanna=サンナ Aino=アイノ Björk=ビョーク Sigrid=シグリッド Solveig=ソルヴェイグ Freja=フレイヤ Saga=サーガ Lars=ラース Magnus=マグヌス Erik=エリック Nils=ニルス
+Aisha=アイシャ Fatima=ファティマ Leila=レイラ Layla=ライラ Yasmin=ヤスミン Amina=アミナ Zahra=ザフラ Noor=ヌール Nour=ヌール Mariam=マリアム Salma=サルマ Priya=プリヤ Ananya=アナンヤ Mei=メイ Ling=リン Omar=オマル Ali=アリ
+Elif=エリフ Zeynep=ゼイネプ Ayşe=アイシェ Emine=エミネ Deniz=デニズ Eleni=エレニ Ioana=ヨアナ Andreea=アンドレーア Mihaela=ミハエラ Elena=エレナ Milica=ミリツァ Jelena=イェレナ Ivana=イヴァナ Snežana=スネジャナ
+Ana=アナ Maja=マヤ Tina=ティナ Nika=ニカ Lara=ララ Luka=ルカ Mateja=マテヤ Beatriz=ベアトリス João=ジョアン Inês=イネス Leonor=レオノール`,
 };
 
 const lower = (s: string): string => s.normalize('NFC').toLocaleLowerCase('cs');
@@ -293,6 +307,7 @@ const RULES: Readonly<Record<NameLang, (n: string) => string>> = {
       [/([aeiouéèê])[tdsxp]$/g, '$1'], [/ie$/g, 'i:'], [/er$/g, 'e'], [/u/g, 'yu'], [/^yyu/g, 'yu'], [/([ZSCJ])yu/g, '$1u'], [/yU/g, 'yu'], [/V/g, 'u'], [/Q/g, 's'],
       [/[éèêë]/g, 'e'], [/[àâ]/g, 'a'], [/[îï]/g, 'i'], [/ô/g, 'o:'], [/[ûù]/g, 'u'], [/y(?![aeiou])/g, 'i'], [/mm/g, 'm'], ...DOUBLED, [/x/g, 'kis'], [/l/g, 'r'],
     ]),
+  other: (n) => RULES.cs(n.replace(/kh/g, 'ch').replace(/sh/g, 'š').replace(/y([aeiou])/g, 'j$1').replace(/đ/g, 'd')),
   en: (n) =>
     run(n, [
       [/([bcdfgklmnprstvz])\1/g, '$1'], [/igh/g, 'ai'], [/ph/g, 'f'], [/sh/g, 'S'], [/tch/g, 'qC'], [/ch(?=[rl])/g, 'k'], [/ch/g, 'C'], [/th/g, 's'], [/wh/g, 'w'], [/qu/g, 'kw'], [/x$/g, 'qks'], [/x/g, 'ks'],

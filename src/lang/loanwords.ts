@@ -30,7 +30,7 @@ type Row = readonly [id: string, kata: string, romaji: string, english: string, 
 /* prettier-ignore */
 const ROWS: readonly Row[] = [
   // ── drinks and food
-  ['coffee', 'コーヒー', 'koohii', 'coffee', 'a steaming cup', 1, 'drink market', 'Dutch koffie. It came by ship, three hundred years ago.'],
+  ['coffee', 'コーヒー', 'koohii', 'coffee', 'a steaming cup', 1, 'drink market', 'Dutch koffie. It came by ship, about three hundred years ago.'],
   ['cocoa', 'ココア', 'kokoa', 'cocoa', 'a mug with a marshmallow', 1, 'drink market'],
   ['juice', 'ジュース', 'juusu', 'juice', 'a glass with a straw', 1, 'drink'],
   ['milk', 'ミルク', 'miruku', 'milk', 'a milk bottle', 1, 'drink'],
@@ -197,10 +197,10 @@ const ROWS: readonly Row[] = [
 
   // ── paper and post
   ['pen', 'ペン', 'pen', 'pen', 'a fountain pen', 1, 'letter'],
-  ['ink', 'インク', 'inku', 'ink', 'an ink bottle', 1, 'letter', 'Dutch'],
+  ['ink', 'インク', 'inku', 'ink', 'an ink bottle', 1, 'letter'],
   ['heart', 'ハート', 'haato', 'heart', 'a paper heart', 1, 'letter market', undefined, 'The shape on a card. The one in your chest is こころ.'],
   ['notebook', 'ノート', 'nooto', 'notebook', 'a notebook', 2, 'letter', undefined, 'It is the whole notebook, not the note.'],
-  ['postbox', 'ポスト', 'posuto', 'postbox', 'a red postbox', 2, 'letter market', undefined, 'In Japan it is always red, and always a box.'],
+  ['postbox', 'ポスト', 'posuto', 'postbox', 'a red postbox', 2, 'letter market', undefined, 'It is the red box, never what you put into it.'],
   ['calendar', 'カレンダー', 'karendaa', 'calendar', 'a wall calendar', 1, 'letter market'],
   ['news', 'ニュース', 'nyuusu', 'news', 'a newspaper', 1, 'letter'],
   ['menu', 'メニュー', 'menyuu', 'menu', 'a menu board', 1, 'letter place'],
