@@ -71,10 +71,10 @@ function wheel(R: number): Geo {
 }
 
 /** The ledge below: rock, a wooden deck under snow, the sign, a clock that has stopped, the wheel. */
-export function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): Strokes {
+export async function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): Promise<Strokes> {
   const g = ctx.geo(3), D = P.deck, r = rng(7); g.paint({ word: C.ground });
   const o: V2[] = [[-20.9, 5.0], [-21.0, 0.5], [-21.3, -3.4], [-24.5, -5.8], [-32, -7.4], [-41, -7.6], [-46, -2], [-45, 4.5], [-39, 7.0], [-31, 6.6], [-25, 5.9]];
-  const own = new Strokes(); crag(g, own, o, -0.55, 24, 0.13, 4, 60, 18); lid(g, o, -0.16, 0.62, 0.22, 2);
+  const own = new Strokes(); crag(g, own, o, -0.55, 24, 0.13, 4, 60, 18); await ctx.breathe(); lid(g, o, -0.16, 0.62, 0.22, 2); await ctx.breathe();
   // the deck, trodden where people used to wait
   const n = 19, W = (D.x1 - D.x0) / n; for (let i = 0; i < n; i++) g.box(W * 0.95, 0.09, D.z1 - D.z0 - r() * 0.12, { color: mix(TIMBER, Q.wood, r() * 0.45), kind: 'wood', bevel: 0.012, line: 'thin' }).move(D.x0 + (i + 0.5) * W, -0.09, (D.z0 + D.z1) / 2);
   for (const z of [D.z0 + 0.3, D.z1 - 0.18]) g.box(D.x1 - D.x0 + 0.1, 0.18, 0.2, { color: TIMBER2, kind: 'wood', bevel: 0.02 }).move((D.x0 + D.x1) / 2, -0.26, z);
@@ -99,6 +99,7 @@ export function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): Strokes 
   }).move(cx, 0, cz);
   // the sign: three names, each written three times
   out.sign1 = place(stationSign(g, { width: 3.2, height: 1.9, word: C.sign1, line: 'normal' }), P.sign1, 0.06); g.paint({ word: C.ground }); snowSlab(g, 3.7, 0.62, 0.17, { seed: 6, sag: 0.09 }).rotY(0.06).move(P.sign1[0], 3.02, P.sign1[2]);
+  await ctx.breathe();
   // firs behind it, and one that leans over the edge
   const t = new Nature(ctx, { season: 'winter', seed: 4, word: C.ground }); for (const [x, z, h, s] of [[-30.6, -4.6, 5.4, 1], [-33.2, -3.2, 4.2, 2], [-26.3, -5.0, 2.7, 3], [-35.6, -4.6, 6.4, 5], [-23.9, -4.4, 2.6, 6], [-34.4, 1.4, 3.4, 8]] as const) t.fir([x, -0.18, z], { h, seed: s, snow: 0.9 });
   g.merge(t.g); ctx.add(g, { material: night.mat }); t.ink.mesh(ctx);
@@ -106,10 +107,10 @@ export function lower(ctx: SceneCtx, night: Night, out: Partial<Land>): Strokes 
 }
 
 /** The rock of the Moon Station and everything on it that is not a person. */
-export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>, own: Strokes): void {
+export async function upper(ctx: SceneCtx, night: Night, out: Partial<Land>, own: Strokes): Promise<void> {
   const g = ctx.geo(5), Y = P.top, r = rng(17); g.paint({ word: C.ground });
   const o: V2[] = [[2.75, 2.55], [2.7, -1.2], [2.9, -4.2], [4.8, -5.5], [8.6, -6.1], [12.6, -5.9], [15.0, -4.6], [15.5, -1.4], [15.3, 1.5], [13.8, 2.9], [9.4, 3.25], [5.2, 3.0]];
-  const c = new Strokes(); crag(g, c, o, Y - 0.5, 25, 0.26, 11, 58, 30); lid(g, o, Y - 0.0, 0.60, 0.20, 7);
+  const c = new Strokes(); crag(g, c, o, Y - 0.5, 25, 0.26, 11, 58, 30); await ctx.breathe(); lid(g, o, Y - 0.0, 0.60, 0.20, 7); await ctx.breathe();
   // boards where the car comes in, buffers on both sides of the way
   for (let i = 0; i < 8; i++) g.box(0.27, 0.07, 2.5, { color: mix(TIMBER, Q.wood, r() * 0.5), kind: 'wood', bevel: 0.01, line: 'thin' }).move(3.0 + i * 0.285, Y - 0.02, 1.2);
   for (const z of [-0.45, 2.85]) { // a stout post, a brace behind it, a round pad on a spring: boing
@@ -127,7 +128,7 @@ export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>, own: Stro
   out.sign2 = place(stationSign(g, { width: 3.2, height: 1.9, word: C.sign2, line: 'normal' }), P.sign2, 0.10); g.paint({ word: C.ground }); snowSlab(g, 3.7, 0.62, 0.17, { seed: 8, sag: 0.09 }).rotY(0.10).move(P.sign2[0], Y + 3.02, P.sign2[2]);
   // the machine; its stone lever stands beside it, older than all the brass
   out.machine = place(vending(g, { word: C.machine, glow: C.machine, lit: false, line: 'normal' }), P.machine, 0); snowSlab(g, 2.0, 1.02, 0.2, { seed: 12, sag: 0.12, round: 0.3 }).move(P.machine[0], Y + 2.45, P.machine[2]);
-  hut(g); const t = new Nature(ctx, { season: 'winter', seed: 9, word: C.ground }); P.firs.forEach((p, i) => t.fir([p[0], p[1] - 0.05, p[2]], { h: [3.6, 2.7, 2.3][i], seed: 11 + i, snow: 0.95 })); t.fir([15.0, Y - 0.05, -4.3], { h: 3.2, seed: 21, snow: 0.9 });
+  await ctx.breathe(); hut(g); const t = new Nature(ctx, { season: 'winter', seed: 9, word: C.ground }); P.firs.forEach((p, i) => t.fir([p[0], p[1] - 0.05, p[2]], { h: [3.6, 2.7, 2.3][i], seed: 11 + i, snow: 0.95 })); t.fir([15.0, Y - 0.05, -4.3], { h: 3.2, seed: 21, snow: 0.9 });
   g.merge(t.g); ctx.add(g, { material: night.mat }); out.far = [];
   out.wheel2 = ctx.prop(wheel(R), { material: night.mat, shadow: false }); out.wheel2.position.set(P.wheel2[0], top - R, DOCK.high[2]);
   // the ropes, drawn with a brush: a mesh this thin would break into dashes
@@ -186,7 +187,7 @@ function bar(g: Geo, x: number, y: number, z: number, w: number, h: number, righ
 }
 
 /** Clouds, valley, mountain, town. */
-export function away(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
+export async function away(ctx: SceneCtx, night: Night, out: Partial<Land>): Promise<void> {
   const g = ctx.geo(70), r = rng(41); g.paint({ word: C.ground });
   // the sea of clouds, row behind row: broad backs, and long level bars of mist between them
   [38, 29, 21, 14, 8, 2.5, -3.5, -9, -14, -19.5, -26, -33.5, -42, -51.5, -62, -73.5, -86, -96].forEach((z, k) => { // (the first seven only show in upright windows)
@@ -203,7 +204,7 @@ export function away(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   for (const [x, y, z, w, h] of [[-26, -5.6, 7.5, 11, 2.5], [-14.5, -6.4, 9.5, 12, 2.7], [-3.5, -5.3, 7, 10, 2.3], [7, -5.0, 9, 13, 2.8], [20, -4.4, 6, 12, 2.6], [31, -3.6, 3, 11, 2.4], [-37, -5.2, 9, 11, 2.6]] as const) bank(g, x, y, z, w, h, 5, x > -8, Math.round(x * 7 + 900), 10);
   // under them, mist without an end: a floor with a hole (kind sky)
   g.quad([-190, P.sea - 3, 190], [190, P.sea - 3, 190], [190, P.sea - 3, -98], [-190, P.sea - 3, -98], { kind: 'sky', color: '#8d97c4', line: 'thin' });
-  ctx.add(g, { material: night.mat, shadow: false }); valley(ctx, night, out);
+  ctx.add(g, { material: night.mat, shadow: false }); await ctx.breathe(); valley(ctx, night, out); await ctx.breathe();
 
   // the mountain, its shoulder with the town on it, two ranges in the haze
   const f = new Nature(ctx, { seed: 5, word: C.ground, season: 'winter' }), far = new Strokes(); void far;

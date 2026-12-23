@@ -22,7 +22,7 @@ export default defineScene({
   shots, spawns, next: ['a3s2'],
   async build(ctx) {
     const m = new Crew(ctx), night = new Night(ctx), out: Partial<land.Land> = {}; m.night = night;
-    const brush = land.lower(ctx, night, out); await ctx.breathe(); land.upper(ctx, night, out, brush); await ctx.breathe(); land.away(ctx, night, out); await ctx.breathe();
+    await ctx.breathe(); const brush = await land.lower(ctx, night, out); await ctx.breathe(); await land.upper(ctx, night, out, brush); await ctx.breathe(); await land.away(ctx, night, out); await ctx.breathe();
     const ads = m.goods.words.length; m.car = ctx.actor(new Car(ORDER1, 0, ads)); m.car.dock(DOCK.low); m.car2 = ctx.actor(new Car(ORDER2, C.car2, ads)); m.car2.dock(DOCK2.at); await ctx.breathe();
     m.chika = ctx.actor(new LanternOne({ ...LOOKS.chika, word: C.chika }, 'chika'), m.car.to3([1.3, 0.12, 0.12]), 0.5); m.beru = ctx.actor(new Beru({ word: C.soup }), P.beru, -0.5); await ctx.breathe();
     // where feet may go
