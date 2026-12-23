@@ -16,6 +16,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { workerPlugin } from './worker-plugin.mjs';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const target = ['chrome109', 'firefox115', 'safari16.4', 'edge109'];
@@ -59,7 +60,7 @@ export async function build({ dev = false, quiet = false, out = path.join(root, 
   const alias = { three: path.join(root, 'node_modules/three/build/three.core.js') };
   const common = { bundle: true, write: false, minify: !dev, target, loader, alias, logLevel: 'warning', absWorkingDir: root, legalComments: 'none' };
   const js = await esbuild.build({
-    ...common, entryPoints: [entry], format: 'iife', charset: 'utf8', metafile: why, plugins: dev ? [allScenes] : [allScenes, glslMin],
+    ...common, entryPoints: [entry], format: 'iife', charset: 'utf8', metafile: why, plugins: [workerPlugin, allScenes, ...(dev ? [] : [glslMin])],
     define: { __DEV__: String(dev), __BUILD__: JSON.stringify(hash) },
   });
   const uiDir = path.join(root, 'src/ui');

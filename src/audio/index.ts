@@ -113,7 +113,7 @@ class Engine {
     if (name) { const act = actOf(name); if (act !== this.act) { this.act = act; for (const k of this.cues.keys()) if (!k.includes(`/${act}/`)) { this.cues.delete(k); } this.asked.clear(); } for (const q of BASIC) this.order(q, name); for (let i = 0; i < 6; i++) this.order('word', name, i); for (const q of SOON[name] ?? []) this.order(q, name); }
   }
   private play(fade = 2.2): void {
-    const c = this.ctx!, old = this.deck, w = this.want; if (old) { this.to(old.g.gain, 0, fade); this.deck = undefined; setTimeout(() => { old.dead = true; this.post!({ t: 'drop', id: old.id }); setTimeout(() => old.g.disconnect(), 1500); }, fade * 1000 + 200); }
+    const c = this.ctx!, old = this.deck, w = this.want; if (old) { this.to(old.g.gain, 0, fade); this.deck = undefined; this.fading.set(old.id, old); setTimeout(() => { old.dead = true; this.fading.delete(old.id); this.post!({ t: 'drop', id: old.id }); setTimeout(() => old.g.disconnect(), 1500); }, fade * 1000 + 200); }
     if (!w.scene) return; const g = c.createGain(); g.channelCount = 4; g.channelCountMode = 'explicit'; g.channelInterpretation = 'discrete'; g.connect(this.duck); g.gain.value = 0; g.gain.setTargetAtTime(1, c.currentTime + (old ? fade * 0.35 : 0), 0.25);
     const d: Deck = (this.deck = { id: ++this.ids, scene: w.scene, g, at: 0, free: [], spare: [], dead: false }); this.post!({ t: 'deck', id: d.id, scene: w.scene, layers: w.layers, mood: w.mood, seed: (Date.now() & 0xffff) + d.id, heat: w.heat }); for (let i = 0; i < AHEAD; i++) this.pull(d);
   }
