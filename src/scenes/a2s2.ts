@@ -4,7 +4,9 @@
  */
 import { MOODS } from '../core/mood';
 import { defineScene } from '../core/scene';
+import { EchoPool, poolTools } from '../game/pool/pool';
 import { PoolWater } from '../game/pool/water';
+import { stage } from '../game';
 import { buildPlace, CUP, land, POOL, RIM_L, RIM_R, rimX as rim, WATER } from './a2s2.place';
 import type { V2 } from '../kit/geo';
 
@@ -24,8 +26,16 @@ export default defineScene({
   async build(ctx) {
     const W = { ame: ctx.ch('あめ'), rain: ctx.ch('雨'), kami: ctx.ch('かみ'), te: ctx.ch('て'), hashi: ctx.ch('はし'), ki: ctx.ch('木'), bridge: ctx.ch('橋'), kasa: ctx.ch('かさ'), ori: ctx.ch('おりがみ'), hana: ctx.ch('はな') };
     await buildPlace(ctx, W);
-    new PoolWater(ctx, { at: [POOL.x, WATER, POOL.z], r: POOL.r * 1.02, word: W.te, moon: [0.12, -0.22, 0.17] });
-    new PoolWater(ctx, { at: [CUP.x, CUP.y + 0.06, CUP.z], r: CUP.r, word: W.ame });
+    const g = stage(ctx, { fox: 'bag', warm: '雨紙花木喬橋手大あめてかみはしをくださいおり' }); void g;
+    const moonWater = new PoolWater(ctx, { at: [POOL.x, WATER, POOL.z], r: POOL.r * 1.02, word: W.te, moon: [0.12, -0.22, 0.17] });
+    const cupWater = new PoolWater(ctx, { at: [CUP.x, CUP.y + 0.06, CUP.z], r: CUP.r, word: W.ame });
+    const tools = poolTools(ctx), all = ctx.flags.is('a2s2.all') ? [...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'] : null;
+    const cup = new EchoPool(ctx, tools, { id: 'cup', water: cupWater, size: 1, hand: W.ame, handSize: 0.62, handAt: [0, -0.12], shot: 'cup', stand: () => [CUP.x + 1.75, CUP.z + 0.9], ...(all ? { stones: () => all } : {}), bank: { rim: CUP.r * 1.28, ground: land, spots: [[-13.9, 0, 3.2], [-13.2, 0, 2.2], [-9.4, 0, 2.6], [-8.9, 0, 3.6], [-14.2, 0, 4.6], [-9.0, 0, 5.2], [-12.6, 0, 1.6], [-10.3, 0, 1.5], [-13.6, 0, 5.6]] } });
+    const moon = new EchoPool(ctx, tools, { id: 'moon', water: moonWater, size: 6, hand: W.te, handSize: 6, handAt: [0, -4.2], shot: 'moonpool', stand: () => [RIM_L.length ? rim(RIM_L, 0.4) - 0.8 : -7, 0.4], ...(all ? { stones: () => all } : {}), bank: { rim: POOL.r * 1.1, ground: land, spots: [[-9, 0, -3], [12, 0, -3]] } });
+    if (all) cup.marks = moon.marks = true;
+    ctx.interact({ id: 'cup', at: [CUP.x, CUP.y + 0.3, CUP.z], r: 1.3, remote: true, when: () => !cup.open && !moon.open, use: () => { void cup.visit(); } });
+    ctx.interact({ id: 'moon', at: [POOL.x - 2.5, WATER, POOL.z + 1], r: 5, remote: true, when: () => !cup.open && !moon.open, use: () => { void moon.visit(); } });
+    (globalThis as unknown as { __pool?: unknown }).__pool = { cup, moon };
     // the lower water: runs out of the bowl towards the viewer
     const w = ctx.geo(9);
     w.sheet(8, 24, (u, v) => { const z = 23 - v * 18.4, a = rim(RIM_L, z) - 0.8, b = rim(RIM_R, z) + 0.8; return [a + (b - a) * u, WATER - 0.05, z]; }, { kind: 'water', color: '#27407a', word: W.te, line: 'thin' });

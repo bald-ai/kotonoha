@@ -153,6 +153,8 @@ export class Hand extends Performer<J, HandAct> {
   protected legs(_w: number): void { /* it stands in the water */ }
   protected face(_dt: number): void { const g = this.g; g.arm.rx += this.leanX; g.arm.rz += this.leanZ; g.arm.ry += this.turnY; g.palm.rx += this.tiltX; }
 
+  /** Is this something it does once, and not a pose? */
+  once(a: HandAct): boolean { return this.clips[a].d > 0; }
   /** Out of the water, with a little too much swing. The caller makes the splash. */
   rise(seconds = 0.55): Promise<void> { this.visible = true; return this.swim(1, seconds, ease.back); }
   async sink(seconds = 0.5): Promise<void> { await this.swim(0, seconds, ease.in); this.visible = false; }

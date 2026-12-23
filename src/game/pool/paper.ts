@@ -46,10 +46,13 @@ const SURFACE = /* glsl */ `
 /** The night in WORLD_FRAG brightens kind 4 by half again; the numbers above are meant to be seen as written. */
 const FRAG = /* glsl */ `if (kind == 4) C /= 1. + .5 * uNight.x; line = max(line, (kind == 4 ? .78 : .5) * (.70 + .55 * nf.r) * step(3.5, vAux.x) * (1. - fog));`;
 
+// made once: the renderer finds the program again by these very strings
+const VS = WORLD_VERT.replace('//#HEAD', 'out vec3 vRest;').replace('//#VERT', 'vRest = position;');
+const FS = WORLD_FRAG.replace('//#HEAD', () => HEAD_F).replace('//#SURFACE', () => SURFACE).replace('//#FRAG', () => FRAG);
+
 export function paperMaterial(joints: Float32Array, fx: PaperFx): RawShaderMaterial {
   return new RawShaderMaterial({
     name: 'pool paper', glslVersion: GLSL3, defines: { PUPPET: 1, JOINTS: JOINTS_MAX }, uniforms: { ...U, uJ: { value: joints }, ...(fx as unknown as Record<string, IUniform>) },
-    vertexShader: WORLD_VERT.replace('//#HEAD', 'out vec3 vRest;').replace('//#VERT', 'vRest = position;'),
-    fragmentShader: WORLD_FRAG.replace('//#HEAD', () => HEAD_F).replace('//#SURFACE', () => SURFACE).replace('//#FRAG', () => FRAG),
+    vertexShader: VS, fragmentShader: FS,
   });
 }
