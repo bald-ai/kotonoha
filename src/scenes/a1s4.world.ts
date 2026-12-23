@@ -113,7 +113,7 @@ export class Terraces {
   }
 
   /** Everything as it is after these things have happened. For coming back, and for pictures. */
-  apply(s: { taken: boolean; ploughed: boolean; family: boolean; water: boolean; dear: boolean; hugs: boolean; strong: boolean }): void {
+  apply(s: { ploughed: boolean; family: boolean; water: boolean; dear: boolean; strong: boolean }): void {
     const { mother, father, child, water, plug, v, ctx } = this, tub = v.things.tub;
     this.band.wear(s.strong && !s.water); this.furrows.set(s.ploughed ? 1 : 0);
     if (s.ploughed) { this.boot.visible = true; father.boots = false; father.settle('stand'); father.place([CROSS[0], Y.ridge, CROSS[1]], -0.45); father.pos.y = Y.ridge; v.things.plough.position.set(7.4, 0.02, -1.6); v.things.plough.rotation.y = 0.5; }

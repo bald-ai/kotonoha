@@ -336,7 +336,7 @@ s13.arrive | The guard is not tired. He says so in his sleep.
 s13.rest | Nobody wakes him.
 s13.echo | This looks familiar.   # the old milestone, §5. Only here. After this her scarf says it
 s14.arrive | He is stuck. She is holding the wall. The child is somewhere.
-s14.plough | A field and a plough. His wife pulls the plough.
+s14.plough | A field and a plough. The strength is borrowed.
 s14.hug | The fox counts to three. Then it leaves.
 s15.arrive | The gate has a question. It has no ears for the answer.
 s15.hear | It listens for a long time. There is so much to hear.

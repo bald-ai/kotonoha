@@ -75,10 +75,13 @@ export class Play {
     const looks = this.threeLooks(); await ctx.breathe();
     this.tooHeavy(); this.strength(); this.ploughing(); await ctx.breathe();
     this.tags(looks); this.gap(); this.onward(); this.secret(); this.touches(); await ctx.breathe();
+    // whatever she wants to do somewhere else: first she steps off the flat stone
+    ctx.on('use:start', (e) => { const i = ctx.items.get(e.id); if (g.looking && i && !i.def.remote && !e.id.startsWith('look:')) { void g.looking.leave(); this.wantShot = ''; } });
     this.legs(); ctx.onUpdate((dt) => this.every(dt));
     ctx.zone([[2.6, -21.5], [7.4, -21.5], [7.4, -18.2], [2.6, -18.2]], { enter: () => { if (is.hugs) void g.next(); } });
-    this.floors();
+    this.floors(); v.apply(this.state()); if (is.lifted) v.dropped(); this.leafUp = is.lifted;
   }
+  private state(): Parameters<Terraces['apply']>[0] { return { ploughed: is.ploughed, family: is.family, water: is.water, dear: is.dear, strong: is.strong }; }
   /** The valley is wide: for anything more than a few steps away she runs, and when a key is held down she gets faster. */
   private legs(): void {
     const { ctx } = this, her = this.her, walk = her.walkTo.bind(her), v0 = her.speed, own = her as { walkTo?: Courier['walkTo'] }; let fast = false, held = 0;
@@ -94,8 +97,7 @@ export class Play {
 
   start(): void {
     const { ctx, g, v } = this;
-    v.apply({ taken: g.has('女'), ploughed: is.ploughed, family: is.family, water: is.water, dear: is.dear, hugs: is.hugs, strong: is.strong });
-    if (is.lifted) v.dropped(); this.leafUp = is.lifted; this.floors(); this.goals(); this.score(); this.look(6);
+    void v; this.goals(); this.score(); this.look(6);
     ctx.cam.cut(is.water && !is.dear ? 'glide' : 'main');
     void (async () => {
       await ctx.opened; this.open = true; this.wantShot = '';
@@ -332,7 +334,7 @@ export class Play {
       // she lets go. Nothing happens
       audio.hush(0.25, 0.5); mother.lookAt(father); await ctx.wait(0.7); audio.sfx('breathe', { pitch: -8 }); await mother.play('nod'); audio.hush(1, 1);
     }, { home: 0 });
-    v.apply({ taken: true, ploughed: true, family: true, water: false, dear: false, hugs: false, strong: true }); this.fact('family'); this.score();
+    this.fact('family'); v.apply(this.state()); this.score();
   }
 
   // ───────────────────────────────────────────────────────────── water
@@ -367,7 +369,7 @@ export class Play {
       await ctx.tween(4.6, (k) => { put(0.76 + 0.24 * k); }, ease.out);
       child.settle('armsOut'); child.lookAt(mother); mother.settle('armsTo'); mother.lookAt(child); await ctx.wait(2.4); audio.sfx('plip', { gain: 0.5 });
     }, { home: 0 });
-    v.apply({ taken: true, ploughed: true, family: true, water: true, dear: false, hugs: false, strong: true }); this.cast.stretch(); this.fact('water'); this.goals(); this.score(); void this.home(1.2);
+    this.fact('water'); v.apply(this.state()); this.cast.stretch(); this.goals(); this.score(); void this.home(1.2);
   }
   /** Down the new bank, arms already out. */
   private childRuns(): void {
@@ -397,7 +399,7 @@ export class Play {
         const sign = await ink.fuse(ctx, { parts: ['女', '子'], result: '好', place: { position: mid, size: 1.75 }, contact: () => { audio.cue('dear'); audio.sfx('flood'); void ctx.mood.to(GOLD, 5); void ctx.name('好', [mid[0], 0.8, mid[2]], { seconds: 4.6, reach: 80 }); fx.petals([mid[0], 2.2, mid[2]], { n: 14, color: '#f3c46a' }); } });
         g.confirm('好', 'arms', { at: [mid[0], mid[1] - 0.2, mid[2]] }); void ctx.cam.play('main', 4.4); await ctx.wait(3.4); sign.remove();
       }, { skip: true });
-      g.confirm('好', 'arms', { quiet: true }); if (!ctx.named('好')) ctx.reveal.set(ctx.ch('好'), 1); v.apply({ taken: true, ploughed: true, family: true, water: true, dear: true, hugs: false, strong: true }); this.fact('dear'); this.goals(); this.score();
+      g.confirm('好', 'arms', { quiet: true }); if (!ctx.named('好')) ctx.reveal.set(ctx.ch('好'), 1); this.fact('dear'); v.apply(this.state()); this.goals(); this.score();
     } finally { this.show--; }
     await this.everybody();
   }
