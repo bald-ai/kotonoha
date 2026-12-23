@@ -1,0 +1,16 @@
+{
+  "name": "kotonoha",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@types/three": "^0.188.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2"
+  }
+}
