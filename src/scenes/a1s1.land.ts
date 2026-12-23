@@ -215,6 +215,8 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   n.pine([-24.6, G(-24.6, -3.6), -3.6], { seed: 3, h: 9, word: W.ki, lean: 0.1 });
   n.pine([-18.6, G(-18.6, -11.0), -11.0], { seed: 9, h: 3.7, word: W.ki, lean: -0.1 });
   await ctx.breathe();
+  // stones where the brooks go over the edge
+  for (const k of [0, 1, 2] as const) for (const sd of [-1, 1]) { const [fx, fy] = LINES[k][0], hw = fallW(k, fy); n.rock([fx + sd * (hw + 0.14), fy - 0.10, FALLS.z - 0.62], { r: 0.24 + 0.05 * k, seed: 40 + k * 2 + sd, word: W.yama, moss: 0.6 }); }
   // on the brow of the cliff
   for (const [x, z, h] of [[-3.1, -13.0, 2.2], [7.2, -13.6, 3.2], [8.5, -14.6, 4.7], [9.7, -13.7, 3.4], [14.5, -15, 5.0], [16.2, -14, 4.0], [18.6, -15.4, 5.4]] as const) n.cedar([x, brow(x) - 0.1, z], { h, word: W.ki, far: true, seed: Math.round(x * 7 + 60) });
   // maples among them: they burn when the word comes back
@@ -228,5 +230,5 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   await ctx.breathe();
   n.meadow([[-20, 12.5], [-1.8, 12.5], [-2.4, 2], [-3.6, -4], [-5, -12.6], [-20, -12]], 150, { seed: 21, h: 0.34, word: W.ki, where: (x, z) => (onPath(x, z) > 0.05 ? 0 : 0.35 + 0.65 * smoothstep(-0.1, 0.4, noise2(x * 0.3, z * 0.3, 7))) });
   n.meadow([[8.8, 11], [20, 11], [20, -9], [10.5, -9]], 90, { seed: 22, h: 0.36, word: W.ki, where: (x, z) => (onPath(x, z) > 0.05 ? 0 : 0.8) });
-  for (const [x, z, h] of [[-2.0, 9.6, 1.5], [-1.7, 7.6, 1.2], [-2.8, 10.8, 1.7], [9.6, 9.4, 1.6], [10.6, 10.4, 1.9], [9.0, 7.4, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
+  for (const [x, z, h] of [[-1.95, 9.8, 1.5], [-2.7, 10.7, 1.7], [9.6, 9.4, 1.6], [10.6, 10.4, 1.9], [9.0, 7.4, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
 }

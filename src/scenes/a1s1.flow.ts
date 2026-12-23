@@ -12,7 +12,7 @@ import { game, stage, type Stage } from '../game';
 import type { TagSet } from '../game/hang';
 import type { Look } from '../game/look';
 import type { NavPiece } from '../core/nav';
-import { clamp, lerp, type V3 } from '../kit/geo';
+import { clamp, lerp, type V2, type V3 } from '../kit/geo';
 import { ground, fallTop } from './a1s1.land';
 import { AT, LOOK, PEAKS, pull, SECRET, secretAt, WATER } from './a1s1.plan';
 import type { Beetle, Blank, Drops, Heron, Hush, Ring } from './a1s1.life';
@@ -27,6 +27,9 @@ export const SEAT = {
 };
 /** What he cuts into the ground, and where. */
 const STAMP = { yama: [[-11.75, 0, -1.28], [-10.95, 0, -1.05], [-12.62, 0, -1.10]] as V3[], kawa: [2.55, -0.28, -6.7] as V3, dai: [14.4, 0, 5.3] as V3 };
+
+/** Where she stands when the leaves come. */
+const BANK: V2 = [-2.8, 7.3];
 
 export interface Parts {
   beetle: Beetle; heron: Heron; blank: Blank; hush: Hush; ring: Ring; drops: Drops; tree: Tree; root: Root; falls: Mesh[]; foam: Mesh[]; leaf: { mesh: Mesh; bite(k: number): void };
@@ -84,7 +87,7 @@ export class Trailhead {
       tags: [
         { id: 'falls', is: '川', at: [AT.tagB[0], AT.tagB[1] + 0.12, AT.tagB[2]], cord: 0.12, size: 0.27, thing: 'broken bridge', from: [3.2, 1.5, -11.2], clue: { at: AT.signpost, name: 'signpost' } },
         { id: 'tree', is: '木', at: [AT.tagC[0], AT.tagC[1] + 0.16, AT.tagC[2]], cord: 0.12, size: 0.27, thing: 'dead twig', from: p.tree.heart, clue: { at: AT.signpost, name: 'signpost' } },
-        { id: 'me', is: '人', at: this.scarf, cord: 0.05, size: 0.30, thing: 'end of your scarf', word: null, clue: { at: AT.lookA, name: 'flat stone' } },
+        { id: 'me', is: '人', at: this.scarf, cord: 0.05, size: 0.30, thing: 'end of your scarf', word: null, leaves: true, clue: { at: AT.lookA, name: 'flat stone' } },
       ],
       wrong: () => { p.heron.tuck(); p.beetle.flip(); },
       right: (s) => this.wonder(s),
@@ -276,7 +279,7 @@ export class Trailhead {
     });
     await g.card();
     await ctx.cam.play('play', 2.0);
-    f.follow();
+    f.follow(); g.mark('relief');
     g.goal('Three signs, three blank tags. And no way across.');
     g.nudge('nud.tag', { at: this.scarf, until: () => this.valley.tags.some((t) => t.current()), after: 5 });
   }
@@ -328,6 +331,7 @@ export class Trailhead {
   private async wonder(s: TagSet): Promise<void> {
     const { ctx, g } = this;
     void g.looking?.leave(true);
+    void this.her.walkTo([BANK[0], BANK[1]], { speed: 3 });                  // where the river is behind her when the leaves come; the end of the bridge is about to be busy
     await ctx.cutscene(async () => { await this.river(s); await this.oneTree(s); await this.herself(s); });
     this.g.fox.follow();
     g.goal('The path goes on, behind the red gate.');
@@ -360,7 +364,7 @@ export class Trailhead {
     audio.sfx('splash'); audio.loop('waterfall', 0.5); audio.loop('river', 0.6);
     drops.at([Q[0], WATER, Q[2]], { strength: 1.3, spread: 1.7, size: 1.2 }); small.yaw = 0.3; small.relax();
     void s.give('falls', { from: [3.2, 1.5, -11.2], seconds: 3.4, reach: 46 });
-    void r.flood(0, [3, 0, -12], { seconds: 3, reach: 60, strength: 0.8 });
+    r.tint(0, 0.8);
     await ctx.wait(0.8);
     drops.at([Q[0], Q[1] + 0.44, Q[2]], { strength: 0.62, spread: 0.35, fountain: true, size: 0.8 }); audio.sfx('rise', { gain: 0.5 });       // a jet from the top of the moss
     void ctx.cam.play('main', 3.2);
@@ -382,12 +386,12 @@ export class Trailhead {
     await ctx.wait(0.5);
     void p.hush.to(0, 1.4);
     void ctx.cam.play('main', 4.2, ease.soft);
-    void ctx.tween(2.4, (k) => p.tree.grown(k), ease.inOut);
-    await ctx.wait(1.5);
+    void ctx.tween(1.9, (k) => p.tree.grown(k), ease.inOut);
+    await ctx.wait(1.25);
     void s.give('tree', { from: p.tree.heart, seconds: 4.6, reach: 62 });
     p.tree.crown(true);
     await ctx.wait(0.55);
-    void ctx.reveal.flood(0, p.tree.heart, { seconds: 4.4, reach: 66, strength: 1 });
+    ctx.reveal.tint(0, 1);
     await ctx.wait(0.1);
     audio.sfx('grow'); void ctx.tween(1.9, (k) => p.root.grow(k), ease.linear);
     await ctx.wait(1.9);
@@ -399,13 +403,14 @@ export class Trailhead {
   private async herself(s: TagSet): Promise<void> {
     const { ctx, g, p, her } = this;
     void ctx.mood.to({ windYaw: -70, leaves: 0.7 }, 1.4);
-    void her.turnTo(0.35);
+    if (Math.hypot(her.pos.x - BANK[0], her.pos.z - BANK[1]) > 0.4) her.place([BANK[0], ground(BANK[0], BANK[1]), BANK[1]], -0.9);
+    void her.turnTo(-0.9);
     const P = her.pos;
-    void ctx.cam.play({ look: [P.x, P.y + 0.85, P.z], yaw: 8, pitch: 7, fov: 24, frame: [6.2, 3.5], follow: 0 }, 2.4);
+    void ctx.cam.play('her', 2.4); void g.fox.sit([BANK[0] - 0.62, 0, BANK[1] - 1.05], { look: her });
     const round = p.ring.play(p.tree.heart, her);
     await ctx.wait(2.9);
-    her.lookAt([P.x + 0.5, P.y + 1.6, P.z + 1]);
-    void gain(ctx.reveal, 'skin', [P.x + 0.3, P.y + 0.75, P.z + 0.3], 2.4);
+    her.lookAt([P.x - 1.0, P.y + 1.9, P.z + 0.2]);
+    void gain(ctx.reveal, 'skin', [P.x - 0.3, P.y + 0.75, P.z + 0.2], 2.4);
     await ctx.wait(1.2);
     void s.give('me');
     her.lookAt(null); void her.play('mitten');                         // one mitten off: a warm hand

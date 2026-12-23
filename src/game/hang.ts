@@ -42,6 +42,8 @@ export interface TagDef {
   stand?: V2;
   /** Best clue, for the fox: { at: signpost, name: 'signpost' }. */
   clue?: { at: Where; name: string };
+  /** The leaf lets go a few seconds after its word has come back: for a tag on somebody who walks about. */
+  leaves?: boolean;
 }
 export interface SetDef {
   id: string;
@@ -85,13 +87,14 @@ class Tag implements Target {
   readonly stand?: V2;
   readonly only?: readonly string[];
   given = false;
+  gone = false;
   constructor(readonly owner: TagSet, readonly def: TagDef, readonly index: number) {
     this.id = `tag:${owner.def.id}/${def.id}`; this.size = def.size ?? SIZE; this.r = Math.max(0.55, this.size * 0.6); this.cord = def.cord ?? CORD;
     if (def.stand) this.stand = def.stand;
     if (owner.def.only) this.only = owner.def.only;
     this.sheet = owner.stage.sheets.add({ at: v3(whereTo(def.at, tmp)), shape: 0, size: this.size, cord: this.cord });
     if ('pos' in def.at) { this.sheet.follow = def.at; this.sheet.offset.set(def.at.offset?.[0] ?? 0, (def.at.lift ?? 0) + (def.at.offset?.[1] ?? 0), def.at.offset?.[2] ?? 0); }
-    this.page = owner.stage.ctx.interact({ id: `read:${this.id}`, at: { pos: this.pos }, lift: 0, r: this.size * 0.7, remote: true, quiet: true, priority: -0.5, when: () => owner.done && !owner.busy, use: () => game.read(`read:${this.id}`) });
+    this.page = owner.stage.ctx.interact({ id: `read:${this.id}`, at: { pos: this.pos }, lift: 0, r: this.size * 0.7, remote: true, quiet: true, priority: -0.5, when: () => owner.done && !owner.busy && !this.gone, use: () => game.read(`read:${this.id}`) });
   }
   get right(): readonly string[] { return ([] as string[]).concat(this.def.is as string | string[]); }
   knot = (): V3 => v3(this.sheet.pos);
@@ -122,7 +125,7 @@ export class TagSet implements Puzzle {
     this.set = new WordSet(def.tags.map((t) => ({ id: t.id, is: ([] as string[]).concat(t.is as string | string[]) })), (l) => game.bag.glyph(l) || l, all[key], () => store.touch());
     this.tags = def.tags.map((t, i) => new Tag(this, t, i));
     for (const t of this.tags) stage.addTarget(t);
-    stage.ctx.onUpdate(() => { const on = this.there; for (let i = 0; i < this.tags.length; i++) { const t = this.tags[i]; if (t.sheet.visible !== on) { t.sheet.grow = on ? 0.01 : 0; t.sheet.touch(); if (on) void t.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(t.sheet, t.pos); } });
+    stage.ctx.onUpdate(() => { const there = this.there; for (let i = 0; i < this.tags.length; i++) { const t = this.tags[i], on = there && !t.gone; if (t.sheet.visible !== on) { t.sheet.grow = on ? 0.01 : 0; t.sheet.touch(); if (on) void t.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(t.sheet, t.pos); } });
   }
   get id(): string { return `set:${this.def.id}`; }
   get done(): boolean { return this.set.done; }
@@ -139,7 +142,7 @@ export class TagSet implements Puzzle {
     for (const t of this.tags) {
       const g = t.text(); t.dress(g);
       if (!this.set.done) continue;
-      t.given = true; t.sheet.set({ color: game.tint(g), tint: 0.62 });
+      t.given = true; t.gone = !!t.def.leaves; t.sheet.set({ color: game.tint(g), tint: 0.62 });
       const w = this.channel(t); if (w && !c.named(w)) { store.set(`named.${c.id}.${w}`); c.reveal.set(c.ch(w), 1); }
     }
     if (this.set.done) game.lex.confirm(this.confirms(), this.situation);
@@ -242,6 +245,7 @@ export class TagSet implements Puzzle {
     const page = game.lex.lookup(g);
     if (page?.meaning) game.ui.label({ at: { pos: t.pos }, ...(page.script === 'kanji' ? { kanji: g } : { kana: g }), meaning: page.meaning, seconds: o.label ?? 4 });
     const book = game.lex.pageOf(g); if (book) game.ui.wordConfirmed(book);
+    if (t.def.leaves) void c.wait(6).then(() => t.sheet.growTo(0, 0.6)).then(() => { t.gone = true; });
     if (w) await c.name(w, o.from ?? t.def.from ?? v3(t.pos), { ...this.def.flood, ...(o.seconds ? { seconds: o.seconds } : {}), ...(o.reach ? { reach: o.reach } : {}) });
   }
 

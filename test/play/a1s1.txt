@@ -1,9 +1,9 @@
 # 1-1 The Smallest Stone
 until met
-take 山                       # she steps on the looking stone: look A
-use tag:mountain/peak          # the leaf is in her hand already: one click
+take 山                       # she steps on the looking stone: look A. The leaf is in her hand
+use tag:mountain/peak         # one click hangs it
 write
-until path
+until relief
 take 川
 take 木
 take 人
@@ -17,10 +17,12 @@ hang 人 valley/me
 write
 until whole
 expect set:valley
-walk 9.6,3.2                  # over the root; the heron
-wait 2
-walk 12.6,3.6                 # 大
-wait 5
-take 大
+walk 9.6,3.2                  # over the root; something white and folded
+until heron
+walk 12.6,3.6                 # he stands on the third milestone
+until big
+wait 6
+expect known:人
 walk 17,-6.4
+wait 6
 expect scene:a1s2

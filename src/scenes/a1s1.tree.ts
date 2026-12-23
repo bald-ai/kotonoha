@@ -33,9 +33,12 @@ const GROWN: readonly ((t: number) => number)[] = [
 /** The stroke as a tube whose every point is `d(t)` metres from the eye. Thickness shrinks with it, so the picture stays. */
 function strand(g: Geo, n: number, d: (t: number) => number, o: { sides?: number; seg?: number; grown?: boolean } = {}): V3[] {
   const seg = o.seg ?? 22, full = curve(treeStroke(n), seg), path = full.map((p, i) => pull(p, d(i / seg))), v0 = g.nv, S = o.sides ?? 9, rough = (t: number) => 1 + 0.05 * Math.sin(t * 31 + n * 2);
-  g.tube(path, (t) => PRESS[n](t) * d(t) / 19 * rough(t), { sides: S });
+  // both ends are closed by one more ring that is nearly a point, so that they shrink with the rest when the tree is grown
+  const beyond = (a: V3, b: V3): V3 => { const l = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) || 1; return [a[0] + (a[0] - b[0]) / l * 0.05, a[1] + (a[1] - b[1]) / l * 0.05, a[2] + (a[2] - b[2]) / l * 0.05]; };
+  const all = [beyond(path[0], path[1]), ...path, beyond(path[seg], path[seg - 1])], at = (i: number) => clamp((i - 1) / seg, 0, 1), thick = (i: number) => { const t = at(i); return i === 0 || i === seg + 2 ? 0.02 : PRESS[n](t) * d(t) / 19 * rough(t); };
+  g.tube(all, (t) => thick(Math.round(t * (seg + 2))), { sides: S, caps: false });
   // how much the bark has to give, in centimetres + 20, travels in front of the point of uv.y
-  for (let v = v0; v < g.nv; v++) { const t = Math.min(1, Math.floor((v - v0) / (S + 1)) / seg), give = o.grown ? (PRESS[n](t) - GROWN[n](t)) * d(t) / 19 : 0; g.uvs[v * 2 + 1] = clamp(g.uvs[v * 2 + 1], 0, 1) * 0.98 + clamp(Math.round((give + 0.2) * 100), 0, 90); }
+  for (let v = v0; v < g.nv; v++) { const i = Math.floor((v - v0) / (S + 1)), t = at(i), give = o.grown ? Math.min(thick(i) - 0.01, (PRESS[n](t) - GROWN[n](t)) * d(t) / 19) : 0; g.uvs[v * 2 + 1] = clamp(g.uvs[v * 2 + 1], 0, 1) * 0.98 + clamp(Math.round((give + 0.2) * 100), 0, 90); }
   return path;
 }
 
@@ -71,7 +74,7 @@ export interface Tree {
 export function tree(ctx: SceneCtx, word: number): Tree {
   // Dead wood is plain black ink in every state. As she brushes, life runs into it stroke by stroke: bark, and a thread of light along its edge.
   const alive = { value: new Float32Array(4) }, grow = { value: 0 }, twig = { value: 0 };
-  const BARK = `C = mix(C, mix(vec3(.25, .15, .125), vec3(.50, .33, .23), smoothstep(.42, .70, texture(uPaperT, vec2(uv.x * .16 + W.y * .05, fract(uv.y) * 1.3)).a)), al);`;
+  const BARK = `C = mix(C, mix(vec3(.40, .26, .21), vec3(.66, .47, .35), smoothstep(.42, .70, texture(uPaperT, vec2(uv.x * .16 + W.y * .05, fract(uv.y) * 1.3)).a)), al);`;
   const wood = (n: number) => ctx.own(worldMaterial({
     uniforms: { uAlive: alive, uGrown: grow }, head: 'uniform float uAlive[4]; uniform float uGrown;',
     vert: 'wp -= n * (floor(uv.y) * .01 - .2) * uGrown;', surface: `float al = uAlive[${n}]; ${BARK}`,
@@ -83,7 +86,7 @@ export function tree(ctx: SceneCtx, word: number): Tree {
   t.group(() => {
     const r = rng(5), f = AT.tree, mid = strand(t, 1, LIVING[1], { sides: 11, seg: 26, grown: true });
     // seen from the river it is a slender old trunk: flat in the direction of look C, where nobody can tell
-    for (let v = 0; v < t.nv; v++) { const c = mid[Math.min(26, Math.floor(v / 12))][0]; t.pos[v * 3] = c + (t.pos[v * 3] - c) * 0.70; }
+    for (let v = 0; v < t.nv; v++) { const c = mid[clamp(Math.floor(v / 12) - 1, 0, 26)][0]; t.pos[v * 3] = c + (t.pos[v * 3] - c) * 0.70; }
     const v0 = t.nv;
     // broken branches. They all point at that eye or away from it, so that from there they are not
     for (const [k, l, up, r0] of [[0.10, -0.95, 0.50, 0.13], [0.20, 0.80, 0.42, 0.12], [0.30, -1.25, 0.34, 0.14], [0.45, 0.60, 0.30, 0.10]] as const) { const c = mid[Math.round(k * 26)], q = Math.sign(l) * 0.16; t.tube([[c[0] + q, c[1], c[2]], [c[0] + l * 0.55, c[1] + up * 0.45, c[2] + 0.03], [c[0] + l, c[1] + up, c[2] - 0.02]], (u) => lerp(r0, r0 * 0.42, u), { sides: 6 }); }

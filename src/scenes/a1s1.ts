@@ -35,6 +35,7 @@ export default defineScene({
     close: { look: [-11.75, 1.42, -2.9], yaw: 4, pitch: 6, fov: 24, frame: [3.5, 1.97], parallax: 0.4 },
     falls: { look: [3, 2.6, -12], yaw: 0, pitch: 4, fov: 24, frame: [15, 8.4], parallax: 0.5 },
     plug: { look: [3.15, 4.75, -11.6], yaw: 0, pitch: 2, fov: 24, frame: [6.2, 3.5], parallax: 0.4 },
+    her: { look: [-2.62, 0.88, 7.1], yaw: -66, pitch: 10.5, fov: 26, frame: [5.7, 3.2], parallax: 0.4 },
     lookA: LOOK.A, lookB: LOOK.B, lookC: LOOK.C,
   },
   spawns: { south: { at: [-18.5, 0, 10], yaw: 95 }, gate: { at: [16.7, 2, -4.3], yaw: 200 } },
@@ -89,7 +90,7 @@ export default defineScene({
     const t = here.get(ctx)!, st = ctx.app.params.state;
     if (!ctx.named('山') && !st) ctx.cam.cut('west');
     await ctx.wait(0);                                     // the game puts her back where she stood first
-    if (st === 'colour' || t.valley.done) { t.settle('end'); if (st === 'colour') ctx.reveal.all(true); return; }
+    if (st === 'colour' || t.valley.done) { t.settle('end'); t.g.fox.follow(); if (st === 'colour') ctx.reveal.all(true); return; }
     if (st === 'ink') { t.settle('free'); ctx.reveal.all(false); return; }
     if (ctx.named('山')) { ctx.reveal.set(0, 0.6); t.settle('free'); t.g.fox.follow(); return; }
     if (t.g.is('met')) { t.settle('leaf'); ctx.cam.cut('west'); t.g.fox.show([AT.lookA[0] + 1.2, 0, AT.lookA[2] + 0.5], -1); return; }
