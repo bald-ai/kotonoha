@@ -233,7 +233,7 @@ export const STRINGS = {
   "goal.4-1.f": "Make the small tree grow until it has fruit.",
   "goal.4-1.g": "A bear sleeps in front of the tunnel. Bring him breakfast.",
   "goal.4-1.h": "Get up to the white screen. You need something to climb on.",
-  "goal.4-1.i": "One picture on the screen is still white. It wants all four seasons.",
+  "goal.4-1.i": "One picture on the screen is still white. Its season is missing.",
   "goal.4-1.j": "All four seasons are there. Go through the screen.",
   "goal.4-2.a": "Get to the other side of the sea.",
   "goal.4-2.b": "Everything here is much too big. Do something about it.",

@@ -196,7 +196,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a4s1 | `grow` | goal.4-1.f | Make the small tree grow until it has fruit. | until the tree bears fruit in autumn |
 | a4s1 | `breakfast` | goal.4-1.g | A bear sleeps in front of the tunnel. Bring him breakfast. | until the bear has eaten |
 | a4s1 | `vines` | goal.4-1.h | Get up to the white screen. You need something to climb on. | until summer hangs on the rock |
-| a4s1 | `vines` | goal.4-1.i | One picture on the screen is still white. It wants all four seasons. | summer is there, but a panel is still white |
+| a4s1 | `vines` | goal.4-1.i | One picture on the screen is still white. Its season is missing. | summer is there, but a panel is still white |
 | a4s1 | `vines` | goal.4-1.j | All four seasons are there. Go through the screen. | all four are there, until she leaves |
 
 ## IV-2 · Careful What You Write
