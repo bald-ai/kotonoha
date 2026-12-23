@@ -1,0 +1,69 @@
+/** Light halos and weather: see-through things, one draw call per kind, all motion in the vertex shader. */
+import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector3, Vector4, type RawShaderMaterial, type Scene } from 'three';
+import { rgb, rng, type Col, type V3 } from '../kit/geo';
+import { DRIFT_FRAG, DRIFT_VERT, HALO_FRAG, HALO_VERT } from './look';
+import { fxMaterial, U } from './materials';
+import type { Mood } from './mood';
+
+const quad = () => { const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
+const still = (m: Mesh) => { m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; return m; };
+
+const haloMat = fxMaterial(HALO_VERT, HALO_FRAG, { uRev: U.uRev, uRevX: U.uRevX, uTime: U.uTime, uSky: U.uSky });
+
+/** Painted light around lanterns: ctx.light([x, y, z], { r: 1.6, color: '#ffb45a', word: ch }). */
+export class Halos {
+  private pos: number[] = [];
+  private col: number[] = [];
+  mesh: Mesh | null = null;
+  add(at: V3, r: number, color: Col, word: number): void { const c = rgb(color); this.pos.push(at[0], at[1], at[2], r); this.col.push(c[0], c[1], c[2], word / 255); }
+  build(to: Scene): void {
+    if (!this.pos.length) return;
+    const g = quad();
+    g.setAttribute('iPos', new InstancedBufferAttribute(new Float32Array(this.pos), 4)); g.setAttribute('iCol', new InstancedBufferAttribute(new Float32Array(this.col), 4));
+    g.instanceCount = this.pos.length / 4;
+    this.mesh = still(new Mesh(g, haloMat)); to.add(this.mesh);
+  }
+  dispose(): void { this.mesh?.geometry.dispose(); }
+}
+
+interface DriftDef { n: number; box: [number, number, number]; fall: [number, number, number, number]; shape: [number, number, number]; a: Col; b: Col; gust: number; round: number; add: number; amount: (m: Mood) => number }
+const KINDS: DriftDef[] = [
+  { n: 900, box: [34, 18, 26], fall: [0.75, 0.45, 0.042, 0.6], shape: [1, 0, 0], a: '#ffffff', b: '#e6edf6', gust: 1.6, round: 1, add: 0, amount: (m) => m.num('snowfall') },
+  { n: 700, box: [30, 18, 22], fall: [11, 0, 0.016, 0], shape: [16, 0, 0], a: '#dfe8ee', b: '#a9bccb', gust: 2.4, round: 0, add: 0, amount: (m) => m.num('rain') },
+  { n: 260, box: [32, 15, 24], fall: [0.55, 0.7, 0.075, 1.5], shape: [0.8, 1, 0], a: '#f7c9d0', b: '#fbe6e6', gust: 2.2, round: 1, add: 0, amount: (m) => m.num('petals') },
+  { n: 160, box: [32, 15, 24], fall: [0.6, 0.8, 0.12, 1.7], shape: [0.62, 1, 0], a: '#c8452c', b: '#e39a35', gust: 2.4, round: 0, add: 0, amount: (m) => m.num('leaves') },
+  { n: 160, box: [22, 9, 18], fall: [-0.18, 0.9, 0.06, 0], shape: [1, 0, 1], a: '#ffd070', b: '#ff9a3c', gust: 0.6, round: 1, add: 1, amount: (m) => m.num('sparks') },
+];
+
+/** Snow, rain, petals, leaves, sparks. Driven by the mood; what isn't falling costs nothing. */
+export class Weather {
+  private items: { mesh: Mesh; def: DriftDef; shape: Vector4 }[] = [];
+  private centre = new Vector3();
+  constructor() {
+    const r = rng(77);
+    for (const d of KINDS) {
+      const g = quad(), seed = new Float32Array(d.n * 4), a = rgb(d.a), b = rgb(d.b), shape = new Vector4(...d.shape, 0);
+      for (let i = 0; i < seed.length; i++) seed[i] = r();
+      g.setAttribute('seed', new InstancedBufferAttribute(seed, 4)); g.instanceCount = d.n;
+      const m = fxMaterial(DRIFT_VERT, DRIFT_FRAG, {
+        uTime: U.uTime, uWind: U.uWind, uCentre: { value: this.centre }, uBox: { value: new Vector3(...d.box) }, uFall: { value: new Vector4(...d.fall) }, uShape: { value: shape },
+        uTintA: { value: new Vector3(...a) }, uTintB: { value: new Vector3(...b) }, uGust: { value: 0 }, uRound: { value: d.round }, uAdd: { value: d.add },
+      });
+      const mesh = still(new Mesh(g, m)); mesh.visible = false;
+      this.items.push({ mesh, def: d, shape });
+    }
+  }
+  /** Moves the weather into the scene that is on screen. */
+  attach(scene: Scene): void { for (const i of this.items) scene.add(i.mesh); }
+  update(mood: Mood, x: number, y: number, z: number): void {
+    this.centre.set(x, y, z);
+    for (const i of this.items) {
+      const a = i.def.amount(mood);
+      i.mesh.visible = a > 0.01;
+      if (!i.mesh.visible) continue;
+      i.shape.w = a; (i.mesh.geometry as InstancedBufferGeometry).instanceCount = i.def.n;
+      (i.mesh.material as RawShaderMaterial).uniforms.uGust.value = i.def.gust * (0.25 + mood.num('wind'));
+    }
+  }
+  get meshes(): Mesh[] { return this.items.map((i) => i.mesh); }
+}

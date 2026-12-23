@@ -1,18 +1,21 @@
 /**
  * LOOK — every shader that decides how the game looks lives here, and only here.
  *   WORLD_VERT / WORLD_FRAG   surfaces: light bands, shadows, the reveal flood, wind, water, snow cover, fog
- *   POST_FRAG                 the print: ink outlines, sky, paper, bloom, grading, the ink wipe between scenes
+ *   PRINT_FRAG                the print: ink outlines, sky, paper, grading, the ink wipe between scenes
+ *   HALO_* / DRIFT_*          painted light around lanterns; snow, rain, petals, leaves, sparks
  *   NOISE_FRAG                the tileable paper/ink texture, baked once at start-up on the GPU
  * Everything else in src/core is plumbing and does not care what these draw.
  *
- * G-buffer contract (what POST_FRAG can read):
- *   tCol  rgb = surface colour (display space, already lit), a = how much it glows
- *   tNrm  rg = octahedral world normal, b = object id / 255, a = ink: how strong its outline is
- *   tDepth  hardware depth
+ * TEXTURE BUDGET (gate B8: 16 reads per pixel, everything together): world 4, print 12. Don't add one without removing one.
+ *
+ * G-buffer contract (what PRINT_FRAG can read):
+ *   tCol  rgb = surface colour (display space, already lit), a = ink: how strong the outline is here (1 on empty sky,
+ *         less where see-through things lie on top)
+ *   tNrm  rg = octahedral world normal, b = object id / 255, a = fract(distance / 8 m); all zero = sky
  */
 
-/** Shared by the world shaders: uniforms that are the same for every object. */
-const GLOBALS = /* glsl */ `
+/** Uniforms that are the same for every object. */
+export const GLOBALS = /* glsl */ `
 precision highp float;
 precision highp int;
 uniform float uTime;
@@ -28,30 +31,21 @@ in vec3 position; in vec3 normal; in vec4 color; in vec4 aux;
 in mat4 instanceMatrix; in vec4 iaux;   // iaux: word channel (255 = keep), phase, brightness (128 = 1), id shift
 #endif
 #ifdef PUPPET
-in vec4 bone; uniform highp sampler2D uJoints;
+in vec4 bone; uniform vec4 uJ[JOINTS * 3];
+mat4x3 joint(float j) { int i = int(j + .5) * 3; return transpose(mat3x4(uJ[i], uJ[i + 1], uJ[i + 2])); }
 #endif
 uniform mat4 modelMatrix; uniform mat4 viewMatrix; uniform mat4 projectionMatrix;
-uniform vec4 uRev[64]; uniform vec4 uRevX[64];
+uniform vec4 uRev[64]; uniform vec4 uRevX[32];
 uniform mat4 uShS; uniform mat4 uShD;
-out vec4 vCol; out vec3 vN; out vec4 vWp; out vec4 vRev; out vec4 vRevX; out vec4 vAux; out vec3 vS; out vec3 vD;
+out vec4 vCol; out vec3 vN; out vec4 vWp; out vec4 vRev; out vec3 vRevX; out vec4 vAux; out vec3 vS; out vec3 vD;
 //#HEAD
-mat4x3 jointAt(float j, int row) {
-#ifdef PUPPET
-  int x = int(j + .5) * 3;
-  vec4 a = texelFetch(uJoints, ivec2(x, row), 0), b = texelFetch(uJoints, ivec2(x + 1, row), 0), c = texelFetch(uJoints, ivec2(x + 2, row), 0);
-  return transpose(mat3x4(a, b, c));
-#else
-  return mat4x3(1.);
-#endif
-}
 void main() {
   vec4 col = color, ax = aux;
   vec3 p = position, n = normal;
   float phase = 0.;
 #ifdef PUPPET
-  int row = int(modelMatrix[3][0] + .5);
-  mat4x3 J = jointAt(bone.x, row);
-  if (bone.z > .5) { float w = bone.z / 255.; mat4x3 K = jointAt(bone.y, row); J = J * (1. - w) + K * w; }
+  mat4x3 J = joint(bone.x);
+  if (bone.z > .5) { float w = bone.z / 255.; J = J * (1. - w) + joint(bone.y) * w; }
   vec3 wp = J * vec4(p, 1.); n = mat3(J) * n;
 #else
 #ifdef INST
@@ -75,12 +69,15 @@ void main() {
     wp.y += sw * fl * .05 * (.3 + uWind.y) - sw * lean * .10;
   }
 
-  // Reveal: constants per word channel; the wave front lifts the ground a little as it passes.
+  // Reveal: constants per word channel; the wave front lifts things a little as it passes.
   int ch = int(ax.x + .5);
-  vRev = uRev[ch]; vRevX = uRevX[ch];
-  if (vRevX.w > .002) {
+  vec4 rx = uRevX[ch >> 1];
+  vec2 r2 = (ch & 1) == 0 ? rx.xy : rx.zw;
+  float lift = floor(r2.y) * .01;
+  vRev = uRev[ch]; vRevX = vec3(r2.x, fract(r2.y), lift);
+  if (lift > .005) {
     float q = (distance(wp, vRev.xyz) - vRev.w) / (.7 + vRev.w * .06);
-    wp.y += vRevX.w * .22 * exp(-q * q) * smoothstep(0., .8, wp.y + .6);
+    wp.y += lift * .22 * exp(-q * q) * smoothstep(0., .8, wp.y + .6);
   }
 //#VERT
   vCol = col; vN = n; vAux = ax;
@@ -92,14 +89,14 @@ void main() {
 
 export const WORLD_FRAG = /* glsl */ `
 precision highp sampler2DShadow;
-in vec4 vCol; in vec3 vN; in vec4 vWp; in vec4 vRev; in vec4 vRevX; in vec4 vAux; in vec3 vS; in vec3 vD;
+in vec4 vCol; in vec3 vN; in vec4 vWp; in vec4 vRev; in vec3 vRevX; in vec4 vAux; in vec3 vS; in vec3 vD;
 uniform sampler2D uNoise; uniform sampler2DShadow uShadowS; uniform sampler2DShadow uShadowD;
 uniform vec3 uLight; uniform vec3 uShade; uniform vec3 uPaper; uniform vec3 uInk;
 uniform vec4 uFog;       // rgb, a = strength at full distance
 uniform vec4 uAir;       // fog near, fog far (metres behind the look plane), mist amount, mist top
 uniform float uLook;     // distance from the camera to the look plane
 uniform vec4 uLeaf;      // season tint for foliage, a = amount
-uniform vec4 uSky;       // night, snow cover, glow, spare
+uniform vec4 uSky;       // night, snow cover, halo strength, spare
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oNrm;
 //#HEAD
@@ -109,16 +106,17 @@ float luma(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
 void main() {
   vec3 wp = vWp.xyz, N = normalize(vN), an = abs(N);
   int kind = int(vAux.z + .5);
-  float alpha = 1., emit = 0., inkAmt = 1.;
+  float emit = 0., inkAmt = 1.;
   vec2 uv = an.y > .62 ? wp.xz : (an.x > an.z ? wp.zy : wp.xy);
+  bool water = kind == 2;
   vec4 nA = texture(uNoise, uv * .13);          // r fibre grain, g blotches, b clouds, a brush streaks
-  vec4 nB = texture(uNoise, uv * .031 + .37);
+  vec4 nB = texture(uNoise, water ? wp.xz * vec2(.035, .16) + vec2(uTime * .012, uTime * .03) : uv * .031 + .37);
   vec3 base = vCol.rgb;
   float ao = vCol.a;
 
   // --- surface kinds
   if (kind == 1) { base = mix(base, uLeaf.rgb * (.55 + .75 * luma(base)), uLeaf.a); inkAmt = .8; }
-  float snow = kind == 2 || kind == 3 || kind == 12 ? 0. : uSky.y * smoothstep(.45, .7, N.y + (nA.g - .5) * .5);
+  float snow = water || kind == 3 || kind == 12 ? 0. : uSky.y * smoothstep(.45, .7, N.y + (nA.g - .5) * .5);
   base = mix(base, vec3(.95, .96, .985), snow);
 
   // --- light in flat bands with a hand-cut edge
@@ -137,12 +135,9 @@ void main() {
   full *= 1. + hi * lit * .07;
   full = mix(full, full * uShade, deep * .75);
   full *= 1. + (nA.a - .5) * .10 + (nB.g - .5) * .10;
-  if (kind == 2) {
-    float w = texture(uNoise, wp.xz * vec2(.035, .16) + vec2(uTime * .012, uTime * .03)).a + (nB.b - .5) * .3;
-    full = mix(full * .94, full * 1.05 + .16, smoothstep(.60, .63, w));
-    inkAmt = .7;
-  }
-  if (kind == 3) { emit = mix(.25, 1., uSky.x) * vCol.a; full = mix(full, base * 1.06, .55 + .45 * uSky.x); }
+  if (water) { full = mix(full * .94, full * 1.05 + .16, smoothstep(.60, .63, nB.a + (nA.b - .5) * .3)); inkAmt = .7; }
+  if (kind == 3) emit = max(emit, mix(.25, 1., uSky.x) * ao);
+  full = mix(full, base * 1.06, min(emit, 1.));
 
   // --- the unnamed world: paper, a grey wash, hatching in the shade
   float hatch = smoothstep(.36, .5, abs(fract((uv.x + uv.y) * 2.6 + (nA.g - .5) * .5) - .5) + (nA.r - .5) * .22);
@@ -151,26 +146,24 @@ void main() {
   blank = mix(blank, mix(uPaper, uInk, .42), (1. - lit) * (1. - snow) * hatch * .30);
 
   // --- the flood
-  float soft = max(abs(vRevX.x), .05);
-  float dist = distance(wp, vRev.xyz) + (nA.g - .5) * soft * 1.3 + (nB.b - .5) * soft * 1.6;
+  float soft = .9 + max(vRev.w, 0.) * .07;
+  float dist = distance(wp, vRev.xyz) + ((nA.g - .5) * 1.3 + (nB.b - .5) * 1.6) * soft;
   float k = smoothstep(0., 1., (vRev.w - dist) / soft);
   if (vRevX.x < 0.) k = 1. - k;
   float wet = k * (1. - k) * 4.;
-  k *= vRevX.y;
+  k *= abs(vRevX.x);
   vec3 c = mix(blank, full, k);
   c = mix(c, c * mix(uPaper, base, .8) * .82, wet * .6);     // pigment gathers at the wet front
-  emit *= k; emit += wet * .10;
-  c += vRevX.z * (.10 + .10 * sin(uTime * 3.2)) * (uPaper - c * .5);
+  c += vRevX.y * (.10 + .10 * sin(uTime * 3.2)) * (uPaper - c * .5);
 
   // --- air
   float far = smoothstep(uAir.x, uAir.y, vWp.w - uLook) * uFog.a;
   float mist = uAir.z * smoothstep(uAir.w, uAir.w - 2.5, wp.y + (nB.g - .5) * 1.6);
-  vec3 air = mix(uPaper, uFog.rgb, vRevX.y > .99 && vRev.w > 1e3 ? 1. : k);
-  c = mix(c, air, clamp(far + mist * .85, 0., 1.));
-  inkAmt *= 1. - .85 * far; inkAmt *= 1. - .6 * mist;
+  c = mix(c, mix(uPaper, uFog.rgb, k), clamp(far + mist * .85, 0., 1.));
+  inkAmt *= (1. - .85 * far) * (1. - .6 * mist);
 //#FRAG
-  oCol = vec4(c, emit);
-  oNrm = vec4(oct(N), vAux.w / 255., inkAmt);
+  oCol = vec4(c, inkAmt);
+  oNrm = vec4(oct(N), vAux.w / 255., fract(vWp.w * .125));
 }`;
 
 /** Depth only, for the shadow maps. */
@@ -185,118 +178,137 @@ precision highp float;
 in vec3 position; out vec2 vUv;
 void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;
 
-export const POST_FRAG = /* glsl */ `
+export const PRINT_FRAG = /* glsl */ `
 precision highp float;
 in vec2 vUv;
-uniform sampler2D tCol; uniform sampler2D tNrm; uniform highp sampler2D tDepth; uniform sampler2D tBloom; uniform sampler2D uNoise;
+uniform sampler2D tCol; uniform sampler2D tNrm; uniform sampler2D uNoise;
 uniform vec2 uUse;       // which part of the targets is in use (dynamic resolution)
-uniform vec4 uPx;        // xy = 1 / target size, zw = canvas size in pixels
-uniform vec3 uCam;       // near, far, line radius in target texels
+uniform vec4 uPx;        // xy = 1 / target size, z = aspect, w = line radius in target texels
 uniform vec3 uSkyLow; uniform vec3 uSkyHigh; uniform vec3 uPaper; uniform vec3 uInk;
-uniform vec4 uSky;       // night, snow, glow, spare
+uniform vec4 uSky;       // night, snow, halo strength, spare
 uniform vec4 uWipe;      // x = how far the ink has closed 0..1, y = angle, z = 0 paper .. 1 ink, w = seed
 uniform float uTime; uniform float uSkyOpen;
 layout(location = 0) out vec4 o;
 
 vec3 unoct(vec2 e) { e = e * 2. - 1.; vec3 n = vec3(e.x, 1. - abs(e.x) - abs(e.y), e.y); if (n.y < 0.) n.xz = (1. - abs(n.zx)) * vec2(n.x >= 0. ? 1. : -1., n.z >= 0. ? 1. : -1.); return normalize(n); }
-float metres(float d) { return uCam.x * uCam.y / (uCam.y - d * (uCam.y - uCam.x)); }
+float wrap(float x) { return abs(fract(x + .5) - .5); }
 
 void main() {
-  float asp = uPx.z / uPx.w;
-  vec2 q = vec2(vUv.x * asp, vUv.y);                     // screen space, square units, 1 = picture height
+  vec2 q = vec2(vUv.x * uPx.z, vUv.y);                   // screen space, square units, 1 = picture height
   vec4 grain = texture(uNoise, q * 1.9);
   vec4 soft = texture(uNoise, q * .55 + .21);
-  vec2 top = uUse - uPx.xy * .6;
-  vec2 uv = vUv * uUse;
-
+  vec2 top = uUse - uPx.xy * .6, uv = vUv * uUse;
   vec4 c = texture(tCol, min(uv, top));
+
   // The key block is printed a hair out of register and its line swells and thins like a brush.
   vec2 wv = min(uv + (soft.rg - .5) * uPx.xy * 1.6, top);
-  float r = uCam.z * (.62 + .85 * soft.g);
-  vec4 g0 = texture(tNrm, wv);
-  float d0 = texture(tDepth, wv).r;
-  vec3 n0 = unoct(g0.rg);
-  float z0 = metres(d0), k = z0 * z0 * (uCam.y - uCam.x) / (uCam.x * uCam.y);
-  float eId = 0., eN = 0., eZ = 0., ink = g0.a, zn = z0;
-  vec2 dir[4]; dir[0] = vec2(1., 0.); dir[1] = vec2(.7071, .7071); dir[2] = vec2(0., 1.); dir[3] = vec2(-.7071, .7071);
+  float r = uPx.w * (.62 + .85 * soft.g);
+  vec4 g = texture(tNrm, wv);
+  vec3 n = unoct(g.rg);
+  float eId = 0., eN = 0., eZ = 0.;
   for (int i = 0; i < 4; i++) {
-    vec2 s = dir[i] * r * uPx.xy, a = clamp(wv + s, vec2(0.), top), b = clamp(wv - s, vec2(0.), top);
-    vec4 ga = texture(tNrm, a), gb = texture(tNrm, b);
-    float da = texture(tDepth, a).r, db = texture(tDepth, b).r;
-    eId += step(.002, abs(ga.b - g0.b)) + step(.002, abs(gb.b - g0.b));
-    eN += smoothstep(.12, .5, 1. - dot(unoct(ga.rg), n0)) + smoothstep(.12, .5, 1. - dot(unoct(gb.rg), n0));
-    eZ += smoothstep(.10, .45, abs(da + db - 2. * d0) * k);
-    ink = max(ink, max(ga.a, gb.a)); zn = min(zn, metres(min(da, db)));
+    vec2 s = (i == 0 ? vec2(1., 0.) : i == 1 ? vec2(.7071, .7071) : i == 2 ? vec2(0., 1.) : vec2(-.7071, .7071)) * r * uPx.xy;
+    vec4 a = texture(tNrm, clamp(wv + s, vec2(0.), top)), b = texture(tNrm, clamp(wv - s, vec2(0.), top));
+    eId += step(.002, abs(a.b - g.b)) + step(.002, abs(b.b - g.b));
+    eN += smoothstep(.12, .5, 1. - dot(unoct(a.rg), n)) + smoothstep(.12, .5, 1. - dot(unoct(b.rg), n));
+    eZ += smoothstep(.022, .06, wrap(a.a + b.a - 2. * g.a));
   }
-  float line = max(smoothstep(.06, .42, eId * .125), smoothstep(.12, .6, eZ * .25));
-  line = max(line, smoothstep(.2, .7, eN * .125) * .55);
-  line *= ink * (.80 + .35 * smoothstep(.25, .6, grain.r));
+  bool sky = g.r + g.g + g.b < .004;
+  float line = smoothstep(.06, .42, eId * .125);
+  if (!sky) line = max(line, max(smoothstep(.12, .6, eZ * .25), smoothstep(.2, .7, eN * .125) * .55));
+  line *= c.a * (.80 + .35 * smoothstep(.25, .6, grain.r));
 
-  // Sky: a hand-wiped gradient with bands of cloud left in the paper.
-  vec3 paperSky = uPaper * (1. - .05 * smoothstep(.2, 1., vUv.y));
-  float h = vUv.y + (soft.b - .5) * .06;
-  vec3 sky = mix(uSkyLow, uSkyHigh, smoothstep(.42, 1.02, h));
-  float cl = texture(uNoise, vec2(q.x * .16 + uTime * .0012, vUv.y * .9)).b + (soft.g - .5) * .12;
-  sky = mix(sky, mix(sky, uPaper, .35), smoothstep(.60, .615, cl) * smoothstep(.45, .7, vUv.y) * (1. - uSky.x * .7));
-  sky = mix(paperSky, sky, uSkyOpen);
-  float isSky = step(.99999, texture(tDepth, min(uv, top)).r);
-  vec3 col = mix(c.rgb, sky, isSky);
+  // Sky: a hand-wiped gradient with bands of cloud left in the paper. What floats in front of it is already in tCol.
+  vec3 col = c.rgb;
+  if (sky) {
+    float h = vUv.y + (soft.b - .5) * .06;
+    vec3 s = mix(uSkyLow, uSkyHigh, smoothstep(.42, 1.02, h));
+    float cl = texture(uNoise, vec2(q.x * .16 + uTime * .0012, vUv.y * .9)).b + (soft.g - .5) * .12;
+    s = mix(s, mix(s, uPaper, .35), smoothstep(.60, .615, cl) * smoothstep(.45, .7, vUv.y) * (1. - uSky.x * .7));
+    col += c.a * mix(uPaper * (1. - .05 * smoothstep(.2, 1., vUv.y)), s, uSkyOpen);
+  }
 
   // Ink line: nearly black, but it drinks a little of the colour it sits in.
-  vec3 lineCol = mix(uInk, col * uInk * 2.2, .35);
-  col = mix(col, lineCol, clamp(line, 0., 1.) * .92);
-
-  col += texture(tBloom, vUv).rgb * uSky.z;
+  col = mix(col, mix(uInk, col * uInk * 2.2, .35), clamp(line, 0., 1.) * .92);
 
   // Paper: fibres, a slightly uneven surface, a soft burn towards the edges.
-  col *= .965 + .07 * grain.r;
-  col *= .985 + .03 * soft.b;
+  col *= (.965 + .07 * grain.r) * (.985 + .03 * soft.b);
   vec2 v = vUv - .5; col *= 1. - dot(v, v) * .22;
 
   // The wipe between scenes: a wet, ragged brush front.
   if (uWipe.x > 0.) {
     vec2 w = vec2(cos(uWipe.y), sin(uWipe.y));
-    float reach = .5 * (abs(w.x) * asp + abs(w.y));
-    float s = dot(vec2((vUv.x - .5) * asp, vUv.y - .5), w) / reach * .5 + .5;
-    vec4 b1 = texture(uNoise, q * vec2(.9, .35) + uWipe.w), b2 = texture(uNoise, q * 2.7 + uWipe.w * 1.7);
-    float e = uWipe.x * 1.5 - .25 - s + (b1.b - .5) * .35 + (b2.a - .5) * .10;
+    float reach = .5 * (abs(w.x) * uPx.z + abs(w.y));
+    float s = dot(vec2((vUv.x - .5) * uPx.z, vUv.y - .5), w) / reach * .5 + .5;
+    float e = uWipe.x * 1.5 - .25 - s + (soft.b - .5) * .35 + (grain.a - .5) * .10;
     float m = smoothstep(0., .035, e), rim = smoothstep(-.06, .0, e) * (1. - smoothstep(.0, .09, e));
     vec3 cover = mix(uPaper * (.965 + .07 * grain.r), uInk * (.85 + .5 * grain.a), uWipe.z);
-    col = mix(col, col * (1. - .35 * rim), 1. - m);
-    col = mix(col, cover * (1. - .25 * rim * (1. - uWipe.z)), m);
+    col = mix(col * (1. - .35 * rim * (1. - m)), cover * (1. - .25 * rim * (1. - uWipe.z)), m);
   }
   o = vec4(col, 1.);
 }`;
 
-/** Bright parts of the picture, a quarter of the size. */
-export const BLOOM_PICK_FRAG = /* glsl */ `
+/** Only used when the screen has more pixels than we draw: stretches the finished print to the screen's own resolution. */
+export const PRESENT_FRAG = /* glsl */ `
 precision highp float;
-in vec2 vUv; uniform sampler2D tSrc; uniform vec2 uUse; uniform vec2 uStep;
+in vec2 vUv; uniform sampler2D tSrc; uniform vec2 uFit;
 layout(location = 0) out vec4 o;
+void main() { o = vec4(texture(tSrc, vUv * uFit).rgb, 1.); }`;
+
+/** Painted light: soft discs around lanterns and windows. Instanced quads, no texture. */
+export const HALO_VERT = /* glsl */ `
+precision highp float;
+in vec3 position; in vec4 iPos; in vec4 iCol;   // iPos: xyz, radius; iCol: rgb, word channel / 255
+uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform vec4 uRev[64]; uniform vec4 uRevX[32]; uniform float uTime; uniform vec4 uSky;
+out vec2 vP; out vec3 vC;
 void main() {
-  vec2 uv = vUv * uUse, top = uUse - uStep; vec3 s = vec3(0.);
-  for (int i = 0; i < 4; i++) { vec2 d = vec2(i & 1, i >> 1) * 2. - 1.; vec4 c = texture(tSrc, clamp(uv + d * uStep, vec2(0.), top)); s += c.rgb * c.a; }
-  o = vec4(s * .25, 1.);
+  int ch = int(iCol.a * 255. + .5);
+  vec4 rv = uRev[ch], rx = uRevX[ch >> 1]; float st = (ch & 1) == 0 ? rx.x : rx.z;
+  float k = smoothstep(0., 2., rv.w - distance(iPos.xyz, rv.xyz)); if (st < 0.) k = 1. - k;
+  k *= mix(.35, 1., uSky.x) * uSky.z * (.93 + .07 * sin(uTime * 7. + iPos.x * 5.) * sin(uTime * 3.1 + iPos.z * 3.));
+  vP = position.xy; vC = iCol.rgb * k;
+  vec4 p = viewMatrix * vec4(iPos.xyz, 1.);
+  p.xy += position.xy * iPos.w * step(.004, k); p.z += min(iPos.w * .5, 1.2);
+  gl_Position = projectionMatrix * p;
 }`;
-/** Dual-filter blur: down... */
-export const BLOOM_DOWN_FRAG = /* glsl */ `
+export const HALO_FRAG = /* glsl */ `
 precision highp float;
-in vec2 vUv; uniform sampler2D tSrc; uniform vec2 uStep;
-layout(location = 0) out vec4 o;
+in vec2 vP; in vec3 vC; layout(location = 0) out vec4 o;
+void main() { float d = length(vP); if (d > 1.) discard; float g = (1. - d); g = g * g * .55 + smoothstep(.42, .36, d) * .10; o = vec4(vC * g, 0.); }`;
+
+/** Weather: a box of falling things that travels with the camera. All motion happens here. */
+export const DRIFT_VERT = /* glsl */ `
+precision highp float;
+in vec3 position; in vec4 seed;
+uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform float uTime; uniform vec4 uWind; uniform vec3 uCentre; uniform vec3 uBox;
+uniform vec4 uFall;      // speed down, sideways wander, size, spin
+uniform vec4 uShape;     // stretch, flatness of flutter, rise (sparks), share of the instances to show
+uniform vec3 uTintA; uniform vec3 uTintB; uniform float uGust;
+out vec3 vC; out vec2 vP; out float vF;
 void main() {
-  vec3 s = texture(tSrc, vUv).rgb * 4.;
-  s += texture(tSrc, vUv + uStep).rgb + texture(tSrc, vUv - uStep).rgb + texture(tSrc, vUv + vec2(uStep.x, -uStep.y)).rgb + texture(tSrc, vUv + vec2(-uStep.x, uStep.y)).rgb;
-  o = vec4(s / 8., 1.);
+  float t = uTime, on = step(seed.w, uShape.w);
+  vec3 v = vec3(uWind.x * uGust, -uFall.x * (.7 + .6 * seed.x), uWind.z * uGust);
+  vec3 p = seed.xyz * uBox + v * t;
+  p.xz += uFall.y * vec2(sin(t * (.6 + seed.y) + seed.z * 40.), cos(t * (.5 + seed.z) + seed.x * 40.));
+  p = mod(p - uCentre + uBox * .5, uBox) - uBox * .5;                      // endless box around the picture
+  float edge = 1. - smoothstep(.42, .5, max(abs(p.x) / uBox.x, max(abs(p.y) / uBox.y, abs(p.z) / uBox.z)));
+  p += uCentre;
+  float a = t * uFall.w * (.6 + seed.y) + seed.x * 6.28, b = t * uFall.w * .7 * (.5 + seed.z) + seed.y * 6.28;
+  vec2 q = position.xy * vec2(1., uShape.x); q.y *= mix(1., abs(sin(b)) * .85 + .15, uShape.y);
+  q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q;
+  vec4 e = viewMatrix * vec4(p, 1.);
+  e.xy += q * uFall.z * (.6 + .8 * seed.w / max(uShape.w, .01)) * on * edge;
+  vP = position.xy; vC = mix(uTintA, uTintB, fract(seed.x * 7.3)) * (.85 + .15 * sin(b)); vF = on * edge;
+  gl_Position = projectionMatrix * e;
 }`;
-/** ...and up again, adding the sharper level back in. */
-export const BLOOM_UP_FRAG = /* glsl */ `
+export const DRIFT_FRAG = /* glsl */ `
 precision highp float;
-in vec2 vUv; uniform sampler2D tSrc; uniform vec2 uStep; uniform float uGain;
-layout(location = 0) out vec4 o;
+in vec3 vC; in vec2 vP; in float vF; uniform float uRound; uniform float uAdd; layout(location = 0) out vec4 o;
 void main() {
-  vec3 s = texture(tSrc, vUv + vec2(-uStep.x * 2., 0.)).rgb + texture(tSrc, vUv + vec2(uStep.x * 2., 0.)).rgb + texture(tSrc, vUv + vec2(0., uStep.y * 2.)).rgb + texture(tSrc, vUv + vec2(0., -uStep.y * 2.)).rgb;
-  s += (texture(tSrc, vUv + uStep).rgb + texture(tSrc, vUv - uStep).rgb + texture(tSrc, vUv + vec2(uStep.x, -uStep.y)).rgb + texture(tSrc, vUv + vec2(-uStep.x, uStep.y)).rgb) * 2.;
-  o = vec4(s / 12. * uGain, 1.);
+  float d = uRound > .5 ? length(vP) : max(abs(vP.x) + .35 * vP.y * vP.y, abs(vP.y));
+  if (d > 1. || vF < .02) discard;
+  float a = uAdd > .5 ? (1. - d) * (1. - d) : smoothstep(1., .8, d);
+  o = vec4(vC * a, uAdd > .5 ? 0. : a);
 }`;
 
 /** r = washi fibre grain, g = blotches, b = clouds, a = brush streaks. Tiles in both directions. All channels average about .5 */
@@ -317,5 +329,3 @@ void main() {
   float streak = smoothstep(.2, .8, fbm(u + .7, vec2(5., 72.), 3));
   o = vec4(grain, blot, cloud, streak);
 }`;
-
-export { GLOBALS };

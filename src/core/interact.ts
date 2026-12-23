@@ -1,0 +1,90 @@
+/**
+ * Interactables — things the player can click, tap, or walk up to and press E.
+ *
+ *   ctx.interact({
+ *     id: 'bell', at: [2, 1.4, 0], r: 0.6, stand: [2, 0.9], label: 'Bell',
+ *     use: async () => { await ctx.tween(0.6, (k) => { bell.rotation.z = Math.sin(k * 12) * 0.3 * (1 - k); }); store.set('bell.rung'); },
+ *   });
+ *
+ * The click is answered in the same frame (event 'use:start'), then the player walks to `stand`, turns to `at`, and use() runs.
+ * While use() is running the world doesn't take clicks. Targets are never smaller than a fingertip, whatever `r` says.
+ */
+import { Vector3 } from 'three';
+import type { V2, V3 } from '../kit/geo';
+import type { CameraRig } from './camera';
+
+export interface InteractDef {
+  id: string;
+  /** Middle of the thing: a point, or something that moves (actor, or an object with a position). */
+  at: V3 | { readonly pos: Vector3 } | { readonly position: Vector3 };
+  /** Raises the click point above a moving thing's feet. Default 0.6 for actors. */
+  lift?: number;
+  /** Size of the clickable ball in metres. Default 0.7. */
+  r?: number;
+  /** Where to stand. Default: as close as the floor allows. */
+  stand?: V2 | V3;
+  /** How close is close enough when there is no `stand`. Default r + 0.5. */
+  near?: number;
+  /** Works from anywhere, without walking there. */
+  remote?: boolean;
+  /** Shown by the UI on hover. */
+  label?: string;
+  /** Only there while this is true. */
+  when?: () => boolean;
+  /** Wins over others that overlap on screen. Default 0. */
+  priority?: number;
+  use: () => void | Promise<void>;
+}
+
+export class Interactable {
+  enabled = true;
+  readonly pos = new Vector3();
+  constructor(readonly def: InteractDef) { this.track(); }
+  get id(): string { return this.def.id; }
+  get active(): boolean { return this.enabled && (!this.def.when || this.def.when()); }
+  track(): void {
+    const a = this.def.at;
+    if ('pos' in a) { this.pos.copy(a.pos); this.pos.y += this.def.lift ?? 0.6; } else if ('position' in a) { this.pos.copy(a.position); this.pos.y += this.def.lift ?? 0; } else this.pos.set(a[0], a[1] + (this.def.lift ?? 0), a[2]);
+  }
+}
+
+const p = { x: 0, y: 0 };
+
+export class Interactables {
+  readonly list: Interactable[] = [];
+  add(def: InteractDef): Interactable {
+    if (this.list.some((i) => i.id === def.id)) throw new Error(`Interactable "${def.id}" exists already in this scene`);
+    const i = new Interactable(def); this.list.push(i); return i;
+  }
+  remove(i: Interactable): void { const k = this.list.indexOf(i); if (k >= 0) this.list.splice(k, 1); }
+  get(id: string): Interactable | undefined { for (const i of this.list) if (i.id === id) return i; return undefined; }
+  update(): void { for (const i of this.list) i.track(); }
+
+  /** Radius of the click target on screen, in CSS pixels. */
+  static screenRadius(i: Interactable, cam: CameraRig, touch: boolean): number { return Math.max(touch ? 34 : 24, (i.def.r ?? 0.7) * cam.pixelsPerMetre(i.pos.x, i.pos.y, i.pos.z)); }
+
+  /** What is under the pointer? */
+  pick(x: number, y: number, cam: CameraRig, touch: boolean): Interactable | null {
+    let best: Interactable | null = null, bs = 1;
+    for (const i of this.list) {
+      if (!i.active || !cam.project(i.pos.x, i.pos.y, i.pos.z, p)) continue;
+      const d = Math.hypot(p.x - x, p.y - y) / Interactables.screenRadius(i, cam, touch);
+      if (d > 1) continue;
+      const s = d - (i.def.priority ?? 0) * 2;
+      if (!best || s < bs) { best = i; bs = s; }
+    }
+    return best;
+  }
+  /** The one a keyboard player means: close by, preferably in front. */
+  nearest(at: Vector3, yaw: number, reach = 2.4): Interactable | null {
+    let best: Interactable | null = null, bs = Infinity;
+    for (const i of this.list) {
+      if (!i.active) continue;
+      const dx = i.pos.x - at.x, dz = i.pos.z - at.z, d = Math.hypot(dx, dz), limit = i.def.remote ? reach * 2 : reach + (i.def.r ?? 0.7) * 0.5;
+      if (d > limit) continue;
+      const front = d < 0.3 ? 1 : (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d, s = d - front * 0.8 - (i.def.priority ?? 0);
+      if (s < bs) { bs = s; best = i; }
+    }
+    return best;
+  }
+}

@@ -32,6 +32,7 @@ export class Shadows {
   constructor(private gl: WebGLRenderer, statSize = 2048, private dynSize = 1024) {
     this.statRT = depthTarget(statSize);
     this.dynRT = depthTarget(dynSize);
+    gl.initRenderTarget(this.statRT); gl.initRenderTarget(this.dynRT); // so the shader never samples a texture that isn't there yet
     this.statCam.matrixAutoUpdate = this.dynCam.matrixAutoUpdate = false;
     U.uShadowS.value = this.statRT.depthTexture;
     U.uShadowD.value = this.dynRT.depthTexture;
@@ -75,6 +76,7 @@ export class Shadows {
   private place(c: OrthographicCamera, at: Vector3, back: number): void {
     c.position.copy(this.sun).multiplyScalar(back).add(at);
     c.up.copy(Math.abs(this.sun.y) > 0.99 ? p.set(0, 0, 1) : up);
+    c.updateMatrix(); // lookAt() reads the position from the matrix
     c.lookAt(at);
     c.updateMatrix(); c.updateMatrixWorld(true);
   }

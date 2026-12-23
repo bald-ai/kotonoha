@@ -1,16 +1,19 @@
 /**
  * Pipeline — turns a scene into a picture.
  *
- *   shadow maps → world (colour + normal/id + depth in one go) → fx (see-through things, colour only) → bloom → print (POST_FRAG) → canvas
+ *   shadow maps, then the world (colour + normal/id + depth in one go), see-through things on top, then ONE full-screen pass that prints
+ *   it on paper. On screens with more pixels than we want to paint, a second pass stretches the print to the screen, and lettering is
+ *   drawn last at the screen's own sharpness.
  *
- * All targets are allocated once for the window size. Dynamic resolution only changes how much of them is used, so changing it is free.
+ * Budget (docs/GATE.md B8): at most 3 full-screen passes and 16 texture reads per pixel, about 2.1 million pixels to start with.
+ * Targets are only (re)allocated behind the ink between scenes. The quick reaction to a slow frame is to use a smaller part of them.
  */
 import {
-  BufferAttribute, BufferGeometry, DepthFormat, DepthTexture, GLSL3, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Mesh, NearestFilter, NoBlending,
+  BufferAttribute, BufferGeometry, ColorManagement, DepthFormat, DepthTexture, GLSL3, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Mesh, NearestFilter, NoBlending,
   OrthographicCamera, RawShaderMaterial, RepeatWrapping, RGBAFormat, Scene, UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
-  ColorManagement, type IUniform, type PerspectiveCamera, type Texture,
+  type IUniform, type PerspectiveCamera, type Texture,
 } from 'three';
-import { BLOOM_DOWN_FRAG, BLOOM_PICK_FRAG, BLOOM_UP_FRAG, FULL_VERT, NOISE_FRAG, POST_FRAG } from './look';
+import { FULL_VERT, NOISE_FRAG, PRESENT_FRAG, PRINT_FRAG } from './look';
 import { U } from './materials';
 import { Shadows } from './shadow';
 
@@ -20,10 +23,10 @@ const fsGeo = new BufferGeometry();
 fsGeo.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 const fsCam = new OrthographicCamera();
 
-/** A fullscreen pass. Reusable by other modules (ink, transitions, generated textures). */
+/** A full-screen pass. Other modules may use it to generate textures while loading; never add one to the running game. */
 export class FullPass {
   readonly mat: RawShaderMaterial;
-  private scene = new Scene();
+  readonly scene = new Scene();
   constructor(frag: string, readonly uniforms: Record<string, IUniform>, vert = FULL_VERT) {
     this.mat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, blending: NoBlending });
     const m = new Mesh(fsGeo, this.mat);
@@ -31,8 +34,6 @@ export class FullPass {
     this.scene.add(m); this.scene.matrixWorldAutoUpdate = false;
   }
   draw(gl: WebGLRenderer, to: WebGLRenderTarget | null): void { gl.setRenderTarget(to); gl.render(this.scene, fsCam); }
-  /** For shader warm-up. */
-  get warm(): Scene { return this.scene; }
   dispose(): void { this.mat.dispose(); }
 }
 
@@ -44,27 +45,31 @@ export function bakeTexture(gl: WebGLRenderer, frag: string, size = 512, uniform
   return rt.texture;
 }
 
-const BLACK = new Float32Array([0, 0, 0, 0]), NOBJ = new Float32Array([0.5, 0.5, 0, 0]), ONE = new Float32Array([1]);
+const SKY = new Float32Array([0, 0, 0, 1]), NONE = new Float32Array([0, 0, 0, 0]), ONE = new Float32Array([1]);
+/** Pixels we allow ourselves to paint, by tier. The governor moves between tiers at scene changes only. */
+export const TIERS = [2.1e6, 3.8e6, 8.3e6];
 
 export class Pipeline {
   readonly gl: WebGLRenderer;
   readonly ctx: WebGL2RenderingContext;
   readonly shadows: Shadows;
-  /** Canvas size in pixels. */
+  /** Canvas size in device pixels. */
+  readonly screen = new Vector2(1, 1);
+  /** Size of the targets we paint into. */
   readonly size = new Vector2(1, 1);
-  /** The part of the targets that was drawn into this frame, 0..1. */
+  /** The part of the targets that is used this frame, 0..1. */
   readonly use = new Vector2(1, 1);
+  tier = 0;
+  /** Drawn last, straight onto the screen, at its own resolution: lettering. Sample U.uNoise etc. freely, but no depth test here. */
+  readonly letters = new Scene();
   private main!: WebGLRenderTarget;
   private fxRT!: WebGLRenderTarget;
-  private bloom: WebGLRenderTarget[] = [];
-  private post: FullPass;
-  private pick: FullPass;
-  private down: FullPass;
-  private up: FullPass;
-  /** Uniforms of POST_FRAG that the game steers. */
+  private proof: WebGLRenderTarget | null = null;
+  private print: FullPass;
+  private present: FullPass;
+  /** Uniforms of PRINT_FRAG that the game steers. */
   readonly P = {
-    tCol: { value: null as Texture | null }, tNrm: { value: null as Texture | null }, tDepth: { value: null as Texture | null }, tBloom: { value: null as Texture | null }, uNoise: U.uNoise,
-    uUse: { value: this.use }, uPx: { value: new Vector4() }, uCam: { value: new Vector3() },
+    tCol: { value: null as Texture | null }, tNrm: { value: null as Texture | null }, uNoise: U.uNoise, uUse: { value: this.use }, uPx: { value: new Vector4() },
     uSkyLow: { value: new Vector3() }, uSkyHigh: { value: new Vector3() }, uPaper: U.uPaper, uInk: U.uInk, uSky: U.uSky, uWipe: { value: new Vector4(0, 0.5, 0, 0.3) }, uTime: U.uTime, uSkyOpen: { value: 0 },
   };
   /** Thickness of the ink line in pixels of a 1080p picture. */
@@ -78,69 +83,61 @@ export class Pipeline {
     gl.setPixelRatio(1);
     this.shadows = new Shadows(gl);
     U.uNoise.value = bakeTexture(gl, NOISE_FRAG, 512);
-    (U.uNoise.value as Texture).anisotropy = 2;
-    this.post = new FullPass(POST_FRAG, this.P);
-    this.pick = new FullPass(BLOOM_PICK_FRAG, { tSrc: { value: null }, uUse: { value: this.use }, uStep: { value: new Vector2() } });
-    this.down = new FullPass(BLOOM_DOWN_FRAG, { tSrc: { value: null }, uStep: { value: new Vector2() } });
-    this.up = new FullPass(BLOOM_UP_FRAG, { tSrc: { value: null }, uStep: { value: new Vector2() }, uGain: { value: 1 } });
+    this.print = new FullPass(PRINT_FRAG, this.P);
+    this.present = new FullPass(PRESENT_FRAG, { tSrc: { value: null }, uFit: { value: this.use } });
+    this.letters.matrixWorldAutoUpdate = false;
   }
 
-  resize(w: number, h: number): void {
-    if (w === this.size.x && h === this.size.y) return;
-    this.size.set(w, h);
-    this.gl.setSize(w, h, false);
-    this.main?.dispose(); this.main?.depthTexture?.dispose(); this.fxRT?.dispose(); this.bloom.forEach((b) => b.dispose());
-    const depthTexture = new DepthTexture(w, h, UnsignedIntType);
+  /** Canvas size in device pixels. Reallocates, so call it on window resizes and behind the ink only. */
+  resize(w: number, h: number, tier = this.tier): void {
+    const k = Math.min(1, Math.sqrt(TIERS[tier] / (w * h))), pw = k > 0.985 ? w : Math.round(w * k), ph = k > 0.985 ? h : Math.round(h * k);
+    this.tier = tier;
+    if (w === this.screen.x && h === this.screen.y && pw === this.size.x && ph === this.size.y) return;
+    if (w !== this.screen.x || h !== this.screen.y) this.gl.setSize(w, h, false);
+    this.screen.set(w, h); this.size.set(pw, ph);
+    this.main?.dispose(); this.main?.depthTexture?.dispose(); this.fxRT?.dispose(); this.proof?.dispose();
+    const depthTexture = new DepthTexture(pw, ph, UnsignedIntType);
     depthTexture.format = DepthFormat; depthTexture.minFilter = depthTexture.magFilter = NearestFilter;
-    this.main = new WebGLRenderTarget(w, h, { count: 2, format: RGBAFormat, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, generateMipmaps: false, depthTexture });
+    this.main = new WebGLRenderTarget(pw, ph, { count: 2, format: RGBAFormat, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, generateMipmaps: false, depthTexture });
     const [col, nrm] = this.main.textures;
     col.minFilter = col.magFilter = LinearFilter;
-    // A second view of the same colour and depth without the normal/id buffer: see-through things draw into this one.
-    this.fxRT = new WebGLRenderTarget(w, h, { format: RGBAFormat, type: UnsignedByteType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, depthTexture });
+    // The same colour and depth without the normal/id buffer: see-through things draw into this one.
+    this.fxRT = new WebGLRenderTarget(pw, ph, { format: RGBAFormat, type: UnsignedByteType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, depthTexture });
     this.fxRT.textures[0] = col;
-    this.bloom = [4, 8, 16, 32].map((d) => new WebGLRenderTarget(Math.max(1, Math.round(w / d)), Math.max(1, Math.round(h / d)), { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false }));
-    this.P.tCol.value = col; this.P.tNrm.value = nrm; this.P.tDepth.value = depthTexture; this.P.tBloom.value = this.bloom[0].texture;
-    this.P.uPx.value.set(1 / w, 1 / h, w, h);
+    this.proof = pw === w && ph === h ? null : new WebGLRenderTarget(pw, ph, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
+    // Both framebuffers share textures; set them up now, because the first use of a target reallocates what is in it.
+    this.gl.initRenderTarget(this.main); this.gl.initRenderTarget(this.fxRT); if (this.proof) this.gl.initRenderTarget(this.proof);
+    this.P.tCol.value = col; this.P.tNrm.value = nrm; this.present.uniforms.tSrc.value = this.proof?.texture ?? null;
+    this.scale = 0; this.setScale(1);
   }
 
-  /** scale = dynamic resolution, 0.5..1. */
+  private scale = 1;
+  /** Dynamic resolution, 0.5..1. Free: only viewports change. */
   setScale(scale: number): void {
+    if (scale === this.scale) return;
+    this.scale = scale;
     const w = Math.max(16, Math.round(this.size.x * scale)), h = Math.max(16, Math.round(this.size.y * scale));
     this.use.set(w / this.size.x, h / this.size.y);
-    this.main.viewport.set(0, 0, w, h); this.fxRT.viewport.set(0, 0, w, h);
+    this.main.viewport.set(0, 0, w, h); this.fxRT.viewport.set(0, 0, w, h); this.proof?.viewport.set(0, 0, w, h);
+    this.P.uPx.value.set(1 / this.size.x, 1 / this.size.y, this.size.x / this.size.y, (this.lineWidth * h) / 1080);
   }
 
-  /** Draw the world. fx may be null. */
-  world(scene: Scene, fx: Scene | null, cam: PerspectiveCamera): void {
+  /** Draw the world, then what floats in front of it. */
+  world(scene: Scene, fx: Scene, cam: PerspectiveCamera): void {
     const { gl, ctx } = this;
     gl.setRenderTarget(this.main);
     gl.state.buffers.depth.setMask(true); gl.state.buffers.color.setMask(true);
-    ctx.clearBufferfv(ctx.COLOR, 0, BLACK); ctx.clearBufferfv(ctx.COLOR, 1, NOBJ); ctx.clearBufferfv(ctx.DEPTH, 0, ONE);
+    ctx.clearBufferfv(ctx.COLOR, 0, SKY); ctx.clearBufferfv(ctx.COLOR, 1, NONE); ctx.clearBufferfv(ctx.DEPTH, 0, ONE);
     gl.render(scene, cam);
-    if (fx && fx.children.length) { gl.setRenderTarget(this.fxRT); gl.render(fx, cam); }
-    this.P.uCam.value.set(cam.near, cam.far, (this.lineWidth * this.size.y * this.use.y) / 1080);
+    for (const o of fx.children) if (o.visible) { gl.setRenderTarget(this.fxRT); gl.render(fx, cam); break; }
   }
-
-  /** Halo around lights, then the final print. */
-  finish(glow: boolean): void {
-    const { gl, bloom, pick, down, up } = this;
-    if (glow) {
-      pick.uniforms.tSrc.value = this.P.tCol.value; (pick.uniforms.uStep.value as Vector2).set(1 / this.size.x, 1 / this.size.y);
-      pick.draw(gl, bloom[0]);
-      for (let i = 1; i < bloom.length; i++) { this.blur(down, bloom[i - 1], bloom[i], 0.5); }
-      for (let i = bloom.length - 1; i > 0; i--) { up.uniforms.uGain.value = i === 1 ? 1.6 : 1.15; this.blur(up, bloom[i], bloom[i - 1], 0.5); }
-      this.glowing = true;
-    } else if (this.glowing) {
-      gl.setRenderTarget(bloom[0]); gl.setClearColor(0, 1); gl.clear(true, false, false); this.glowing = false;
-    }
-    this.post.draw(gl, null);
-  }
-  private glowing = false;
-  private blur(p: FullPass, from: WebGLRenderTarget, to: WebGLRenderTarget, r: number): void {
-    p.uniforms.tSrc.value = from.texture; (p.uniforms.uStep.value as Vector2).set(r / from.width, r / from.height);
-    p.draw(this.gl, to);
+  /** Print it and put it on the screen. */
+  finish(cam: PerspectiveCamera): void {
+    this.print.draw(this.gl, this.proof);
+    if (this.proof) this.present.draw(this.gl, null);
+    if (this.letters.children.length) { this.gl.setRenderTarget(null); this.gl.render(this.letters, cam); }
   }
   /** Everything that must be compiled before the first picture. */
-  get passes(): FullPass[] { return [this.post, this.pick, this.down, this.up]; }
+  get passes(): FullPass[] { return [this.print, this.present]; }
   get target(): WebGLRenderTarget { return this.main; }
 }

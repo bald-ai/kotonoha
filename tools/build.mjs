@@ -7,6 +7,7 @@
 //   node tools/build.mjs --why      what takes up the space
 //
 // * CSS: every file in src/ui/*.css is included automatically, in alphabetical order. Do not import CSS from TypeScript.
+// * Scenes: every file in src/scenes with a default export is registered automatically (`scenes:all`). Nothing to edit when you add one.
 // * import font from '../../assets/x.woff2'  -> Uint8Array   (use `new FontFace(name, font)`, never a data: URL)
 // * import data from '../../assets/x.json'   -> object        (.bin -> Uint8Array; .glsl .txt .svg -> string)
 import * as esbuild from 'esbuild';
@@ -37,12 +38,26 @@ const glslMin = {
   },
 };
 
+/** `import scenes from 'scenes:all'`: every .ts file directly in src/scenes that has a default export. Files starting with _ come last. */
+const allScenes = {
+  name: 'all-scenes',
+  setup(b) {
+    b.onResolve({ filter: /^scenes:all$/ }, () => ({ path: 'all', namespace: 'scenes' }));
+    b.onLoad({ filter: /.*/, namespace: 'scenes' }, () => {
+      const dir = path.join(root, 'src/scenes');
+      const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && /^export default/m.test(fs.readFileSync(path.join(dir, f), 'utf8')))
+        .sort((a, c) => (a.startsWith('_') - c.startsWith('_')) || (a < c ? -1 : 1));
+      return { contents: files.map((f, i) => `import s${i} from './${f}';`).join('\n') + `\nexport default [${files.map((_, i) => 's' + i).join(',')}];`, resolveDir: dir, loader: 'ts', watchDirs: [dir] };
+    });
+  },
+};
+
 export async function build({ dev = false, quiet = false, out = path.join(root, 'dist/index.html'), entry = path.join(root, 'src/main.ts'), why = false } = {}) {
   let hash = 'dev';
   try { hash = execFileSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
   const common = { bundle: true, write: false, minify: !dev, target, loader, logLevel: 'warning', absWorkingDir: root, legalComments: 'none' };
   const js = await esbuild.build({
-    ...common, entryPoints: [entry], format: 'iife', charset: 'utf8', metafile: why, plugins: dev ? [] : [glslMin],
+    ...common, entryPoints: [entry], format: 'iife', charset: 'utf8', metafile: why, plugins: dev ? [allScenes] : [allScenes, glslMin],
     define: { __DEV__: String(dev), __BUILD__: JSON.stringify(hash) },
   });
   const uiDir = path.join(root, 'src/ui');

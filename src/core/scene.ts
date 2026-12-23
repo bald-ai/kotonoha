@@ -1,0 +1,303 @@
+/**
+ * Scenes. One file per place in src/scenes, picked up automatically (files need `export default defineScene({...})`).
+ * See src/scenes/_example.ts for a complete one with comments, docs/ARCH.md for the long version.
+ */
+import { Box3, BufferGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, Quaternion, Scene, Vector3, Euler, type Material, type Object3D, type RawShaderMaterial } from 'three';
+import { Geo, inPoly, type Col, type V2, type V3 } from '../kit/geo';
+import type { App } from './app';
+import type { Actor, Spot } from './actor';
+import type { CameraRig, Shot } from './camera';
+import type { Ease } from './ease';
+import { bus, type Bus } from './events';
+import { Halos } from './fx';
+import { Interactable, Interactables, type InteractDef } from './interact';
+import { MAT } from './materials';
+import type { Mood, MoodSpec } from './mood';
+import { Nav } from './nav';
+import { CH_ALWAYS } from '../kit/geo';
+import { Reveal } from './reveal';
+import { Script } from './script';
+import { store, type Store } from './store';
+
+export interface SpawnPoint { at: V3; /** facing in degrees: 0 = towards the viewer, 90 = right */ yaw?: number }
+
+export interface SceneDef {
+  /** 'a1s2': act 1, scene 2. Used in saves and in the address (#scene=a1s2). */
+  id: string;
+  /** Shown to the player when the scene opens. */
+  title?: string;
+  /** The words of this scene, one reveal channel each. ctx.ch('木') gives the number to paint with. */
+  words?: readonly string[];
+  /** Light, sky and weather when the scene opens. */
+  mood?: Partial<MoodSpec>;
+  /** Camera pictures. `main` is where the scene opens. */
+  shots: { main: Shot } & Record<string, Shot>;
+  /** Named entrances. The first one is the default. */
+  spawns: Record<string, SpawnPoint>;
+  /** 'steps' (default): the unnamed ground gains a little colour with every word found. 'manual': you drive channel 0 yourself. */
+  base?: 'steps' | 'manual';
+  /** Scenes that can follow from here; the first one is prepared while the player stands still. */
+  next?: readonly string[];
+  /** Make everything. Call `await ctx.breathe()` between big pieces so the ink animation stays smooth. */
+  build(ctx: SceneCtx): void | Promise<void>;
+  /** Runs when the scene is on stage, while the ink opens (await ctx.opened to wait for a clear view). Cutscenes and set-up from saved flags go here. */
+  start?(ctx: SceneCtx, spawn: string): void | Promise<void>;
+  /** Every frame, dt in seconds. Don't create objects here. */
+  update?(dt: number, ctx: SceneCtx): void;
+}
+/** Only gives you type checking and completion. */
+export const defineScene = (d: SceneDef): SceneDef => d;
+
+export interface AddOptions {
+  /** Cast a shadow. Default true. */
+  shadow?: boolean;
+  /** A surface from worldMaterial(); `depth` from depthMaterial() if it moves vertices. */
+  material?: RawShaderMaterial;
+  depth?: RawShaderMaterial;
+}
+export interface PropOptions {
+  /** 'still' (default): shadow map is redrawn only when the prop moves. 'live': always moving (a swinging lantern). false: none. */
+  shadow?: 'still' | 'live' | false;
+  material?: RawShaderMaterial;
+  depth?: RawShaderMaterial;
+}
+export interface Placement {
+  at: V3;
+  /** Radians around the vertical axis. */
+  yaw?: number;
+  scale?: number | V3;
+  /** Tilt in radians [x, z]. */
+  tilt?: V2;
+  /** Word channel; default: what the geometry was painted with. */
+  word?: number;
+  /** Brightness, 1 = as painted. */
+  bright?: number;
+}
+
+interface PropRec { mesh: Object3D; last: Float32Array; live: boolean }
+interface Zone { poly: readonly V2[]; in: boolean; enter?: () => void; leave?: () => void }
+
+const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(0, 0, 0, 'YXZ'), sv = new Vector3(), pv = new Vector3();
+
+/** Everything a scene can do. One per visit; gone when the player leaves. */
+export class SceneCtx {
+  /** What is drawn. You normally never touch it: use add, prop, instances, actor. */
+  readonly scene = new Scene();
+  readonly fx = new Scene();
+  readonly castStill = new Scene();
+  readonly castLive = new Scene();
+  readonly nav = new Nav();
+  readonly reveal = new Reveal();
+  readonly items = new Interactables();
+  readonly script = new Script();
+  readonly actors: Actor[] = [];
+  readonly flags: Store = store;
+  readonly bus: Bus = bus;
+  /** Size of the static world, for the shadow map. */
+  readonly bounds = new Box3();
+  /** Resolves when the ink has opened and the picture is clear. */
+  readonly opened: Promise<void>;
+  openedNow!: () => void;
+  /** Seconds since the scene opened. */
+  time = 0;
+  /** Set once the player has left. */
+  gone = false;
+  private moving = new Group();
+  private props: PropRec[] = [];
+  private zones: Zone[] = [];
+  private updates: ((dt: number) => void)[] = [];
+  private owned: { dispose(): void }[] = [];
+  private offs: (() => void)[] = [];
+  private halos = new Halos();
+  private chans = new Map<string, number>();
+
+  constructor(readonly app: App, readonly def: SceneDef) {
+    this.opened = new Promise((r) => { this.openedNow = r; });
+    (def.words ?? []).forEach((w, i) => this.chans.set(w, i + 1));
+    if ((def.words?.length ?? 0) > CH_ALWAYS - 1) throw new Error(`Scene ${def.id}: more than ${CH_ALWAYS - 1} words`);
+    for (const s of [this.scene, this.fx, this.castStill, this.castLive]) s.matrixWorldAutoUpdate = false;
+    this.scene.add(this.moving);
+    this.moving.matrixAutoUpdate = false;
+  }
+
+  // --- shortcuts
+  get id(): string { return this.def.id; }
+  get player(): Actor { return this.app.player; }
+  get cam(): CameraRig { return this.app.cam; }
+  get mood(): Mood { return this.app.mood; }
+
+  // --- words and colour
+  /** Channel of a word of this scene, for the Geo brush: g.paint({ word: ctx.ch('木') }). */
+  ch(word: string): number {
+    const c = this.chans.get(word);
+    if (c === undefined) throw new Error(`Scene ${this.id}: "${word}" is not in words: [${[...this.chans.keys()].join(' ')}]`);
+    return c;
+  }
+  /** Has the player named it (now or on an earlier visit)? */
+  named(word: string): boolean { return store.is(`named.${this.id}.${word}`); }
+  /** Words of this scene that are named. */
+  get namedCount(): number { let n = 0; for (const w of this.chans.keys()) if (this.named(w)) n++; return n; }
+  /** The word is understood: its colour floods out from `at`, it is remembered, and everyone is told. Resolves when the flood has passed. */
+  async name(word: string, at: Spot = this.player, o: { seconds?: number; reach?: number } = {}): Promise<void> {
+    const c = this.ch(word), p = 'pos' in at ? at.pos : at, x: V3 = Array.isArray(p) ? (p.length === 3 ? (p as unknown as V3) : [p[0], 0, p[1]]) : [(p as Vector3).x, (p as Vector3).y, (p as Vector3).z];
+    if (this.named(word) && this.reveal.isOpen(c)) return;
+    store.set(`named.${this.id}.${word}`);
+    bus.emit('word:named', { word, scene: this.id, at: x });
+    this.baseTint();
+    await this.reveal.flood(c, x, o);
+  }
+  /** Engine: colour state for a fresh visit. */
+  restoreWords(): void { for (const [w, c] of this.chans) if (this.named(w)) this.reveal.set(c, 1); if (this.namedCount) this.reveal.set(0, 0.001); this.baseTint(true); }
+  private baseTint(now = false): void {
+    if (this.def.base === 'manual' || !this.chans.size) return;
+    const k = this.namedCount / this.chans.size, s = k >= 1 ? 1 : k * 0.55;
+    if (now) this.reveal.set(0, s); else this.reveal.tint(0, s);
+  }
+
+  // --- building
+  /** A mesh builder. Same number, same result. */
+  geo(seed = 1): Geo { return new Geo(seed); }
+  /** Lets a frame pass when this frame's building time is used up. Call it often; it costs nothing when there is time left. */
+  breathe(): Promise<void> { return this.app.breathe(); }
+  /** Something that never moves: one draw call. Put as much as you can into one Geo, split by region (left, right, far) so what is out of view can be skipped. */
+  add(g: Geo | BufferGeometry, o: AddOptions = {}): Mesh {
+    const geometry = g instanceof Geo ? g.bake() : g, m = new Mesh(geometry, o.material ?? MAT.world);
+    m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
+    this.scene.add(m); this.grow(geometry, null);
+    if (o.shadow !== false) this.caster(m, o.depth ?? MAT.worldDepth, this.castStill);
+    return m;
+  }
+  /** Something you will move, turn or hide: a door, a lever, a boat. Change position/rotation/scale/visible freely, the rest follows. */
+  prop(g: Geo | BufferGeometry, o: PropOptions = {}): Mesh {
+    const m = new Mesh(g instanceof Geo ? g.bake() : g, o.material ?? MAT.world);
+    m.rotation.order = 'YXZ';
+    this.moving.add(m);
+    if (o.shadow !== false) this.caster(m, o.depth ?? MAT.worldDepth, o.shadow === 'live' ? this.castLive : this.castStill);
+    this.props.push({ mesh: m, last: new Float32Array(17).fill(NaN), live: o.shadow === 'live' || o.shadow === false });
+    return m;
+  }
+  /** Many copies of one shape in one draw call: grass, stones, trees, fence posts. */
+  instances(g: Geo | BufferGeometry, list: readonly Placement[], o: AddOptions = {}): InstancedMesh {
+    const geometry = g instanceof Geo ? g.bake() : g, n = list.length, m = new InstancedMesh(geometry, o.material ?? MAT.inst, n), x = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const p = list[i], s = p.scale ?? 1;
+      e.set(p.tilt?.[0] ?? 0, p.yaw ?? 0, p.tilt?.[1] ?? 0);
+      m4.compose(pv.set(p.at[0], p.at[1], p.at[2]), q.setFromEuler(e), typeof s === 'number' ? sv.setScalar(s) : sv.set(s[0], s[1], s[2]));
+      m4.toArray(m.instanceMatrix.array, i * 16);
+      x[i * 4] = p.word ?? 255; x[i * 4 + 1] = (i * 97) & 255; x[i * 4 + 2] = Math.max(0, Math.min(255, Math.round((p.bright ?? 1) * 128))); x[i * 4 + 3] = (i * 5) % 250;
+    }
+    geometry.setAttribute('iaux', new InstancedBufferAttribute(x, 4));
+    m.computeBoundingSphere(); m.computeBoundingBox();
+    m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
+    this.scene.add(m); this.grow(null, m);
+    if (o.shadow !== false) {
+      const c = new InstancedMesh(geometry, o.depth ?? MAT.instDepth, n);
+      c.instanceMatrix = m.instanceMatrix; c.boundingSphere = m.boundingSphere; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false;
+      this.castStill.add(c); this.app.shadows.dirty = true;
+    }
+    return m;
+  }
+  /** Painted light around a lantern or window. Brighter at night, appears with its word. */
+  light(at: V3, o: { r?: number; color?: Col; word?: number } = {}): void { this.halos.add(at, o.r ?? 1.6, o.color ?? '#ffb455', o.word ?? CH_ALWAYS); }
+  /** Bring someone on stage. They are updated, drawn, given a shadow and taught the floor plan. */
+  actor<A extends Actor>(a: A, at?: Spot, yaw = 0): A {
+    a.nav = this.nav;
+    if (!this.actors.includes(a)) this.actors.push(a);
+    this.moving.add(a.root);
+    a.root.traverse((o) => { if ((o as Mesh).isMesh) this.caster(o as Mesh, MAT.worldDepth, this.castLive); });
+    for (const p of a.puppets) { this.scene.add(p.mesh); this.castLive.add(p.shadow); }
+    if (at) a.place(at, yaw);
+    return a;
+  }
+  /** Take someone off stage (they are not destroyed). */
+  dismiss(a: Actor): void {
+    const i = this.actors.indexOf(a); if (i >= 0) this.actors.splice(i, 1);
+    a.stop(); a.root.removeFromParent(); for (const p of a.puppets) { p.mesh.removeFromParent(); p.shadow.removeFromParent(); }
+    for (const c of this.castLive.children.slice()) if (c.userData.of && !this.inTree(c.userData.of as Object3D)) c.removeFromParent();
+  }
+  private inTree(o: Object3D): boolean { let x: Object3D | null = o; while (x) { if (x === this.scene) return true; x = x.parent; } return false; }
+  private caster(m: Mesh, mat: Material, to: Scene): void {
+    const c = new Mesh(m.geometry, mat);
+    c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.matrixWorld = m.matrixWorld; c.userData.of = m;
+    Object.defineProperty(c, 'visible', { get: () => m.visible, set: () => { /* follows the original */ } });
+    to.add(c);
+    if (to === this.castStill) this.app.shadows.dirty = true;
+  }
+  private grow(g: BufferGeometry | null, m: InstancedMesh | null): void {
+    if (m) { if (m.boundingBox) this.bounds.union(m.boundingBox); return; }
+    if (!g) return;
+    if (!g.boundingBox) g.computeBoundingBox();
+    this.bounds.union(g.boundingBox!);
+  }
+  /** Something with dispose() that should go when the scene goes. */
+  own<T extends { dispose(): void }>(x: T): T { this.owned.push(x); return x; }
+
+  // --- living
+  /** Something to click. See core/interact.ts. */
+  interact(d: InteractDef): Interactable { return this.items.add(d); }
+  /** Runs when the player walks into / out of an area. */
+  zone(poly: readonly V2[], o: { enter?: () => void; leave?: () => void }): void { this.zones.push({ poly, in: false, ...o }); }
+  /** Glide to a shot while the player is inside the area, and back to `out` after. */
+  shotZone(poly: readonly V2[], shot: string, o: { out?: string; seconds?: number } = {}): void {
+    this.zone(poly, { enter: () => { void this.cam.play(shot, o.seconds ?? 1.8); }, leave: () => { void this.cam.play(o.out ?? 'main', o.seconds ?? 1.8); } });
+  }
+  /** Called every frame. Returns a function that removes it. */
+  onUpdate(fn: (dt: number) => void): () => void { this.updates.push(fn); return () => { const i = this.updates.indexOf(fn); if (i >= 0) this.updates.splice(i, 1); }; }
+  /** Listen while this scene is on. */
+  on: Bus['on'] = (name, fn) => { const off = bus.on(name, fn); this.offs.push(off); return off; };
+
+  // --- time (see core/script.ts)
+  wait(seconds: number): Promise<void> { return this.script.wait(seconds); }
+  tween(seconds: number, fn: (k: number) => void, ez?: Ease): Promise<void> { return this.script.tween(seconds, fn, ez); }
+  until(cond: () => boolean): Promise<void> { return this.script.until(cond); }
+  after(seconds: number, fn: () => void): () => void { return this.script.after(seconds, fn); }
+  every(seconds: number, fn: () => void): () => void { return this.script.every(seconds, fn); }
+  /** Cutscene: the player can't walk or click until fn is done. The view keeps moving. */
+  async cutscene(fn: () => Promise<void>): Promise<void> { const unlock = this.app.input.lock('cutscene'); try { await fn(); } finally { unlock(); } }
+  /** A sound by name, optionally at a place. */
+  sfx(name: string, at?: V3): void { bus.emit('sfx', at ? { name, at } : { name }); }
+  /** Leave for another scene. */
+  go(scene: string, spawn?: string): Promise<void> { return this.app.go(scene, spawn); }
+
+  // --- engine side
+  finishBuild(): void { this.halos.build(this.fx); if (this.bounds.isEmpty()) this.bounds.set(new Vector3(-5, 0, -5), new Vector3(5, 5, 5)); this.nav.build(); this.sortScene(); }
+  /** Near things first, so hidden pixels are never painted. */
+  private sortScene(): void {
+    const s = this.def.shots.main, y = ((s.yaw ?? 25) * Math.PI) / 180, c = sv, d = (o: Object3D) => { const m = o as Mesh; const b = (m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).boundingSphere : m.geometry?.boundingSphere; return b ? b.center.x * Math.sin(y) + b.center.z * Math.cos(y) + b.radius * 0.5 : 1e6; };
+    void c;
+    this.scene.children.sort((a, b) => d(b) - d(a));
+  }
+  update(dt: number): void {
+    this.time += dt;
+    this.script.update(dt);
+    this.def.update?.(dt, this);
+    for (let i = 0; i < this.updates.length; i++) this.updates[i](dt);
+    for (let i = 0; i < this.actors.length; i++) { const a = this.actors[i]; a.preUpdate(dt); a.update(dt); }
+    this.items.update();
+    if (this.navSeen !== this.nav.version) { this.navSeen = this.nav.version; for (const a of this.actors) a.rescue(); }
+    const p = this.player.pos;
+    for (const z of this.zones) { const now = inPoly(z.poly, p.x, p.z); if (now !== z.in) { z.in = now; if (now) z.enter?.(); else z.leave?.(); } }
+  }
+  private navSeen = 0;
+  /** World matrices of everything that moves; asks for a new still shadow map when a still prop moved. */
+  matrices(): void {
+    this.moving.updateMatrixWorld();
+    for (const r of this.props) {
+      if (r.live) continue;
+      const w = r.mesh.matrixWorld.elements, l = r.last, v = r.mesh.visible ? 1 : 0;
+      let same = l[16] === v;
+      for (let i = 0; i < 16; i++) { const f = Math.fround(w[i]); if (l[i] !== f) { l[i] = f; same = false; } }
+      if (!same) { l[16] = v; this.app.shadows.dirty = true; }
+    }
+  }
+  dispose(): void {
+    this.gone = true;
+    this.script.clear();
+    for (const f of this.offs) f();
+    for (const a of this.actors.slice()) { if (this.app.keeps(a)) this.dismiss(a); else a.dispose(); }
+    this.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.geometry.dispose(); if ((m as InstancedMesh).isInstancedMesh) (m as InstancedMesh).dispose(); } });
+    this.halos.dispose();
+    for (const o of this.owned) o.dispose();
+    this.owned.length = this.updates.length = this.zones.length = this.actors.length = 0;
+  }
+}

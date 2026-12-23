@@ -1,0 +1,418 @@
+/**
+ * App — the running game: loop, picture, input, scenes. One instance: `app`.
+ *
+ * Order inside a frame (always the same): input → player control → scripts → scene → actors → camera → colour and mood → hover → shadows → picture.
+ */
+import { InstancedMesh, Mesh, Scene, Vector3 } from 'three';
+import { clamp, Geo } from '../kit/geo';
+import { Actor } from './actor';
+import { CameraRig } from './camera';
+import { ease } from './ease';
+import { bus } from './events';
+import { Weather } from './fx';
+import { Governor, steadyDt } from './governor';
+import { Input } from './input';
+import type { Interactable } from './interact';
+import { MAT, U } from './materials';
+import { Mood } from './mood';
+import { params, type Params } from './params';
+import { Pipeline } from './pipeline';
+import { SceneCtx, type SceneDef } from './scene';
+import { Script } from './script';
+import { FrameStats } from './stats';
+import { store } from './store';
+
+const DEG = Math.PI / 180;
+const o = new Vector3(), d = new Vector3(), hit = new Vector3(), sun = new Vector3();
+
+export class App {
+  readonly canvas: HTMLCanvasElement;
+  readonly ui: HTMLElement;
+  readonly pipe: Pipeline;
+  readonly input: Input;
+  readonly cam = new CameraRig();
+  readonly mood = new Mood();
+  readonly governor = new Governor();
+  readonly stats = new FrameStats();
+  /** Time for things that outlive a scene (menus, transitions). */
+  readonly script = new Script();
+  readonly params: Params = params;
+  private readonly weather = new Weather();
+  private readonly defs = new Map<string, SceneDef>();
+  /** The courier. Replace with app.setPlayer() before the first scene. */
+  player: Actor = new Actor('player');
+  private readonly crew: Actor[] = [];
+  /** The scene on stage. */
+  ctx: SceneCtx | null = null;
+  /** Seconds of game time. */
+  time = 0;
+  /** Drawn frames since the start. */
+  frames = 0;
+  /** What the pointer is on. */
+  hover: Interactable | null = null;
+  /** Someone wants to use this and is on the way or busy. */
+  using: Interactable | null = null;
+  /** Hooks for modules: called every frame after the world has moved, before drawing (put DOM pins here). */
+  readonly late: ((dt: number) => void)[] = [];
+  /** Called with a finished frame's CPU time in ms (perf tool). */
+  busyMs = 0;
+
+  constructor(canvas: HTMLCanvasElement, ui: HTMLElement) {
+    this.canvas = canvas; this.ui = ui;
+    this.pipe = new Pipeline(canvas);
+    this.input = new Input(canvas);
+    this.input.onPress = (x, y) => this.press(x, y);
+    window.addEventListener('resize', () => { this.sizeDirty = true; });
+    document.addEventListener('visibilitychange', () => (document.hidden ? this.pause() : this.resume()));
+    window.addEventListener('pagehide', () => store.save());
+    bus.on('action', (e) => { if (e.name === 'use') this.useNearest(); });
+    this.resize();
+  }
+  get shadows() { return this.pipe.shadows; }
+
+  // ---------------------------------------------------------------- size
+
+  private sizeDirty = false;
+  private cssW = 1;
+  private cssH = 1;
+  resize(tier = this.pipe.tier): void {
+    this.sizeDirty = false;
+    const w = window.innerWidth, h = window.innerHeight, dpr = Math.min(params.dpr ?? (window.devicePixelRatio || 1), 3);
+    if (w < 2 || h < 2) return;
+    this.cssW = w; this.cssH = h;
+    this.pipe.resize(Math.round(w * dpr), Math.round(h * dpr), tier);
+    this.input.resize(w, h); this.cam.resize(w, h);
+    this.pipe.setScale(this.governor.scale);
+    bus.emit('resize', { w, h });
+  }
+  get width(): number { return this.cssW; }
+  get height(): number { return this.cssH; }
+
+  // ---------------------------------------------------------------- loop
+
+  private raf = 0;
+  private last = 0;
+  private running = false;
+  private waiters: (() => void)[] = [];
+  private held = new Set<string>();
+  /** Clock stopped: pictures are still drawn, but nothing moves. */
+  stopped = false;
+
+  /** Start the loop. With #manual in the address nothing runs until step() is called. */
+  run(): void { if (params.manual || this.running) return; this.running = true; this.last = 0; this.raf = requestAnimationFrame(this.loop); }
+  private loop = (now: number): void => {
+    this.raf = requestAnimationFrame(this.loop);
+    const iv = this.last ? now - this.last : 0;
+    this.last = now;
+    if (iv > 0) {
+      this.stats.frame(iv);
+      if (this.governor.frame(iv)) this.pipe.setScale(this.governor.scale);
+    }
+    const dt = this.stopped ? 0 : clamp(steadyDt(iv, this.governor.period) / 1000, 0, 0.05);
+    this.frame(dt, true);
+  };
+  private pause(): void { if (!this.running) return; cancelAnimationFrame(this.raf); this.running = false; this.wasRunning = true; store.save(); bus.emit('pause'); }
+  private wasRunning = false;
+  private resume(): void { if (!this.wasRunning) return; this.wasRunning = false; bus.emit('resume'); this.run(); }
+
+  /** Freeze the world behind a full-screen page: nothing is updated or drawn until every hold is released. */
+  hold(name: string): () => void { this.held.add(name); return () => { this.held.delete(name); }; }
+
+  /** One frame. */
+  frame(dt: number, draw: boolean): void {
+    const t0 = performance.now();
+    if (this.sizeDirty) this.resize();
+    this.input.update(dt);
+    if (this.waiters.length) { const w = this.waiters; this.waiters = []; for (const f of w) f(); }
+    this.sliceStart = t0;
+    this.script.update(dt);
+    if (!this.held.size || this.frames < 2) {
+      this.time += dt;
+      this.control(dt);
+      this.ctx?.update(dt);
+      this.cam.px = this.input.over || this.input.touch ? clamp(this.input.nx, -1, 1) : 0; this.cam.py = this.input.over || this.input.touch ? clamp(this.input.ny, -1, 1) : 0;
+      this.cam.update(dt);
+      if (this.ctx) this.ctx.reveal.update(dt);
+      this.mood.update(dt);
+      this.hovering();
+      for (let i = 0; i < this.late.length; i++) this.late[i](dt);
+      if (draw) this.draw();
+    }
+    this.frames++;
+    this.busyMs = performance.now() - t0;
+  }
+  /** Resolves on the next frame. */
+  nextFrame(): Promise<void> { return new Promise((r) => { this.waiters.push(r); }); }
+  private sliceStart = 0;
+  private buildBudget = 10;
+  /** See SceneCtx.breathe(). */
+  breathe(): Promise<void> { return performance.now() - this.sliceStart < this.buildBudget ? Promise.resolve() : this.nextFrame(); }
+
+  /** Test clock: advance by hand. Promises that become due run between the steps. */
+  async step(seconds: number, o2: { dt?: number; draw?: boolean } = {}): Promise<void> {
+    const dt = o2.dt ?? 1 / 60, n = Math.max(1, Math.round(seconds / dt));
+    for (let i = 0; i < n; i++) { this.frame(seconds > 0 ? dt : 0, o2.draw !== false && i === n - 1); await macro(); }
+  }
+
+  // ---------------------------------------------------------------- drawing
+
+  /** 0 = clear picture, 1 = covered in ink. */
+  get cover(): number { return this.pipe.P.uWipe.value.x; }
+  private moodSeen = 0;
+  draw(): void {
+    const p = this.pipe, c = this.ctx, gl = p.gl;
+    gl.info.reset();
+    this.uniforms();
+    if (c && this.cover < 1) {
+      c.matrices();
+      const sh = p.shadows;
+      if (sh.dirty) sh.drawStatic(c.castStill, c.bounds);
+      if (c.castLive.children.length) { const at = this.cam.target ? this.cam.target.pos : this.player.pos; sh.drawDynamic(c.castLive, at, this.liveReach); } else sh.noDynamic();
+      p.world(c.scene, c.fx, this.cam.cam);
+    }
+    p.finish(this.cam.cam);
+  }
+  /** Radius around the player in which moving things have sharp shadows. */
+  liveReach = 9;
+
+  private uniforms(): void {
+    const c = this.cam, m = this.mood, r = this.ctx?.reveal;
+    U.uTime.value = this.time;
+    U.uEye.value.copy(c.cam.position); U.uFwd.value.copy(c.fwd); U.uLook.value = c.dist;
+    if (r) { U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uSkyOpen.value = r.strength(0); }
+    const wy = m.num('windYaw') * DEG, w = m.num('wind');
+    U.uWind.value.set(Math.sin(wy), w, Math.cos(wy), U.uWind.value.w + this.dtOf() * (0.6 + w * 1.6));
+    this.weather.update(m, U.uEye.value.x + c.fwd.x * c.dist, U.uEye.value.y + c.fwd.y * c.dist + 3, U.uEye.value.z + c.fwd.z * c.dist);
+    if (this.moodSeen === m.version) return;
+    this.moodSeen = m.version;
+    const y = m.num('sunYaw') * DEG, p = m.num('sunPitch') * DEG;
+    sun.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
+    U.uSun.value.copy(sun); this.pipe.shadows.aim(sun);
+    m.col('light', U.uLight.value); m.col('shade', U.uShade.value); m.col('paper', U.uPaper.value); m.col('ink', U.uInk.value);
+    m.col('skyLow', this.pipe.P.uSkyLow.value); m.col('skyHigh', this.pipe.P.uSkyHigh.value);
+    m.col('fog', o); U.uFog.value.set(o.x, o.y, o.z, 1);
+    U.uAir.value.set(m.num('fogNear'), m.num('fogFar'), m.num('mist'), m.num('mistTop'));
+    m.col('leaf', o); U.uLeaf.value.set(o.x, o.y, o.z, m.num('leafMix'));
+    U.uSky.value.set(m.num('night'), m.num('snow'), m.num('glow'), 0);
+  }
+  private lastT = 0;
+  private dtOf(): number { const x = this.time - this.lastT; this.lastT = this.time; return x; }
+
+  // ---------------------------------------------------------------- player control
+
+  private aimT = 0;
+  private press(x: number, y: number): void {
+    if (this.input.locked || !this.ctx || this.held.size) return;
+    const i = this.ctx.items.pick(x, y, this.cam, this.input.touch);
+    if (i) { this.use(i); return; }
+    this.walkTowards(x, y, true);
+  }
+  private walkTowards(x: number, y: number, tell: boolean): void {
+    const c = this.ctx; if (!c) return;
+    this.cam.ray(x, y, o, d);
+    if (!c.nav.pick(o, d, this.player.pos, hit)) return;
+    this.using = null;
+    if (tell) bus.emit('walk:click', { x: hit.x, y: hit.y, z: hit.z });
+    void this.player.walkTo(hit);
+  }
+  private useNearest(): void {
+    if (this.input.locked || !this.ctx || this.held.size) return;
+    const i = this.ctx.items.nearest(this.player.pos, this.player.yaw);
+    if (i) this.use(i);
+  }
+  /** The player goes there and uses it. */
+  use(i: Interactable): Promise<void> { return this.useIt(i); }
+  private async useIt(i: Interactable): Promise<void> {
+    const f = i.def, p = this.player, c = this.ctx;
+    if (!c || !i.active) return;
+    this.using = i;
+    bus.emit('use:start', { id: i.id });
+    if (!f.remote) {
+      const near = f.stand ? 0.05 : (f.near ?? (f.r ?? 0.7) + 0.5);
+      const flat = Math.hypot(i.pos.x - p.pos.x, i.pos.z - p.pos.z);
+      if (f.stand || flat > near + 0.05) {
+        const ok = await p.walkTo(f.stand ?? [i.pos.x, p.pos.y, i.pos.z], { near });
+        if (this.using !== i || c.gone) return;
+        if (!ok && Math.hypot(i.pos.x - p.pos.x, i.pos.z - p.pos.z) > near + 1.5) { this.using = null; return; }
+      }
+      await p.turnTo([i.pos.x, i.pos.z]);
+      if (this.using !== i || c.gone) return;
+    }
+    const unlock = this.input.lock('use');
+    try { if (i.active) await f.use(); } catch (err) { console.error(`use "${i.id}"`, err); } finally { unlock(); if (this.using === i) this.using = null; }
+  }
+  private control(dt: number): void {
+    const n = this.input, p = this.player;
+    if (n.locked || !this.ctx) { p.steer(0, 0); return; }
+    if (n.axis.x || n.axis.y) {
+      this.using = null;
+      const r = this.cam.right, fx = this.cam.fwd.x, fz = this.cam.fwd.z, l = Math.hypot(fx, fz) || 1;
+      p.steer(r.x * n.axis.x + (fx / l) * n.axis.y, r.z * n.axis.x + (fz / l) * n.axis.y);
+    } else p.steer(0, 0);
+    // Keep the button down and the courier follows the pointer.
+    if (n.down && n.held > 0.22 && !this.using) { this.aimT -= dt; if (this.aimT <= 0) { this.aimT = 0.12; this.walkTowards(n.x, n.y, false); } } else this.aimT = 0;
+  }
+  private hovering(): void {
+    const n = this.input;
+    let h: Interactable | null = null;
+    if (this.ctx && !n.locked && !this.held.size) {
+      if (n.over && !n.touch) h = this.ctx.items.pick(n.x, n.y, this.cam, false);
+      if (!h && (n.axis.x || n.axis.y || n.touch || !n.over)) h = this.ctx.items.nearest(this.player.pos, this.player.yaw, 1.4);
+    }
+    if (h !== this.hover) { this.hover = h; bus.emit('hover', { id: h ? h.id : null }); }
+    n.cursor(h && n.over ? 'pointer' : 'default');
+  }
+
+  // ---------------------------------------------------------------- scenes
+
+  register(list: readonly SceneDef[]): void { for (const s of list) { if (this.defs.has(s.id)) throw new Error(`Two scenes are called "${s.id}"`); this.defs.set(s.id, s); } }
+  get sceneIds(): string[] { return [...this.defs.keys()]; }
+  setPlayer(a: Actor): void { this.player = a; this.cam.target = a; }
+  /** Someone who travels with the player from scene to scene (the fox). They appear beside the spawn point. */
+  addCompanion(a: Actor): void { this.crew.push(a); if (this.ctx) this.ctx.actor(a, [this.player.pos.x + 0.8, this.player.pos.y, this.player.pos.z + 0.4]); }
+  keeps(a: Actor): boolean { return a === this.player || this.crew.includes(a); }
+
+  private ready = new Map<string, SceneCtx>();
+  private building: Promise<SceneCtx> | null = null;
+  private busy = false;
+  /** Main-thread time of the last scene build, and its longest single block, in ms. */
+  buildStats = { id: '', total: 0, longest: 0 };
+
+  private async build(id: string, budget: number): Promise<SceneCtx> {
+    const have = this.ready.get(id); if (have) { this.ready.delete(id); return have; }
+    const def = this.defs.get(id); if (!def) throw new Error(`No scene "${id}" (have: ${this.sceneIds.join(', ')})`);
+    if (this.building) { await this.building; const again = this.ready.get(id); if (again) { this.ready.delete(id); return again; } }
+    const c = new SceneCtx(this, def), t = new BlockTimer();
+    this.buildBudget = budget;
+    const job = (async () => {
+      t.start(); this.onBreathe = t;
+      await def.build(c);
+      t.stop(); await this.nextFrame(); t.start();
+      c.finishBuild();
+      t.stop();
+      this.onBreathe = null;
+      this.buildStats = { id, total: t.total, longest: t.longest };
+      return c;
+    })();
+    this.building = job;
+    try { return await job; } finally { this.building = null; this.onBreathe = null; }
+  }
+  private onBreathe: BlockTimer | null = null;
+
+  /** Close the ink, swap the scene, open the ink. */
+  async go(id: string, spawn?: string, how: { ink?: number; cut?: boolean } = {}): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const unlock = this.input.lock('scene'), from = this.ctx?.id ?? null, w = this.pipe.P.uWipe.value, cut = how.cut || params.cut;
+    this.using = null; this.player.stop();
+    try {
+      if (from) bus.emit('scene:leave', { id: from, to: id });
+      w.z = how.ink ?? (this.mood.num('night') > 0.5 ? 1 : 0); w.y = 0.5 + (this.frames % 7) * 0.9; w.w = (this.frames % 13) * 0.077;
+      if (this.ctx && !cut) await this.script.tween(0.75, (k) => { w.x = k; }, ease.soft);
+      w.x = 1;
+      const next = await this.build(id, 14);
+      const old = this.ctx; this.ctx = null;
+      if (old) { old.dispose(); }
+      this.adopt(next, spawn);
+      await this.warm(next);
+      store.setScene(id, spawn ?? '');
+      const start = next.def.start?.(next, spawn ?? Object.keys(next.def.spawns)[0]);
+      if (start) start.catch((err: unknown) => console.error(`start of "${id}"`, err));
+      bus.emit('scene:enter', { id, from });
+      if (cut) { w.x = 0; next.openedNow(); } else {
+        void this.script.wait(0.45).then(() => unlock());
+        await this.script.tween(1.05, (k) => { w.x = 1 - k; }, ease.soft);
+        w.x = 0; next.openedNow();
+      }
+    } finally { unlock(); this.busy = false; }
+  }
+  private adopt(c: SceneCtx, spawn?: string): void {
+    const f = c.def, name = spawn && f.spawns[spawn] ? spawn : Object.keys(f.spawns)[0], s = f.spawns[name];
+    this.ctx = c;
+    this.mood.set({ ...(f.mood ?? {}) });
+    this.cam.shots = f.shots; this.cam.target = this.player;
+    c.restoreWords();
+    if (params.state === 'ink') c.reveal.all(false); else if (params.state === 'colour') c.reveal.all(true);
+    this.weather.attach(c.fx);
+    this.player.stop();
+    c.actor(this.player, s.at, (s.yaw ?? 0) * DEG);
+    const side = (s.yaw ?? 0) * DEG + 1.9;
+    this.crew.forEach((a, i) => { const p = new Vector3(s.at[0] + Math.sin(side) * (0.9 + i * 0.5), s.at[1], s.at[2] + Math.cos(side) * (0.9 + i * 0.5)); c.nav.snap(p, this.player.pos); c.actor(a, p, (s.yaw ?? 0) * DEG); });
+    this.cam.floorY = f.shots.main.look[1] > s.at[1] ? s.at[1] : 0;
+    this.cam.cut('main');
+    this.pipe.shadows.dirty = true;
+    this.hover = null;
+  }
+  /** Compile what is new and push the meshes to the GPU while the ink still covers the picture, a few per frame. */
+  private async warm(c: SceneCtx): Promise<void> {
+    const gl = this.pipe.gl, cam = this.cam.cam;
+    this.uniforms(); c.matrices();
+    gl.setRenderTarget(this.pipe.target);
+    await gl.compileAsync(c.scene, cam); await gl.compileAsync(c.fx, cam); await gl.compileAsync(c.castStill, cam); await gl.compileAsync(c.castLive, cam);
+    const kids = c.scene.children.filter((k) => (k as Mesh).isMesh) as Mesh[];
+    let n = 0;
+    for (const k of kids) { const was = k.visible; k.visible = false; warmList.push([k, was]); }
+    for (const [k, was] of warmList) {
+      k.visible = true; const cull = k.frustumCulled; k.frustumCulled = false;
+      gl.setRenderTarget(this.pipe.target); gl.render(c.scene, cam);
+      k.frustumCulled = cull; k.visible = false; void was;
+      n += k.geometry.index?.count ?? 0;
+      if (n > 120000) { n = 0; await this.nextFrame(); }
+    }
+    for (const [k, was] of warmList) k.visible = was;
+    warmList.length = 0;
+    await this.nextFrame();
+  }
+
+  /** Compile everything that every scene needs, once. */
+  async boot(): Promise<void> {
+    const gl = this.pipe.gl, cam = this.cam.cam;
+    const all = new Scene(), fx = new Scene();
+    all.matrixWorldAutoUpdate = fx.matrixWorldAutoUpdate = false;
+    for (const m of warmMeshes()) all.add(m);
+    for (const m of this.weather.meshes) fx.add(m);
+    this.uniforms();
+    gl.setRenderTarget(this.pipe.target);
+    const jobs = [gl.compileAsync(all, cam), gl.compileAsync(fx, cam)];
+    gl.setRenderTarget(null);
+    for (const p of this.pipe.passes) jobs.push(gl.compileAsync(p.scene, cam));
+    await Promise.all(jobs);
+  }
+
+  // ---------------------------------------------------------------- for tests and tools
+
+  private reporters: Record<string, () => unknown> = {};
+  /** Make something of your module readable from outside: app.report('puzzles', () => [...]). */
+  report(name: string, fn: () => unknown): void { this.reporters[name] = fn; }
+  state(): Record<string, unknown> {
+    const c = this.ctx, p = this.player, r: Record<string, unknown> = {
+      scene: c?.id ?? null, title: c?.def.title ?? null, time: round(this.time), sceneTime: round(c?.time ?? 0), stopped: this.stopped, busy: this.busy, cover: round(this.cover), locked: this.input.lockNames,
+      player: { at: [round(p.pos.x), round(p.pos.y), round(p.pos.z)], yaw: round(p.yaw), walking: p.walking },
+      words: Object.fromEntries((c?.def.words ?? []).map((w) => [w, c!.named(w)])), hover: this.hover?.id ?? null, using: this.using?.id ?? null, flags: { ...store.flags() },
+      items: c?.items.list.map((i) => { const s = { x: 0, y: 0 }, on = this.cam.project(i.pos.x, i.pos.y, i.pos.z, s); return { id: i.id, label: i.def.label ?? null, active: i.active, x: Math.round(s.x), y: Math.round(s.y), onScreen: on && s.x >= 0 && s.y >= 0 && s.x < this.cssW && s.y < this.cssH, world: [round(i.pos.x), round(i.pos.y), round(i.pos.z)] }; }) ?? [],
+    };
+    for (const k in this.reporters) { try { r[k] = this.reporters[k](); } catch (err) { r[k] = String(err); } }
+    return r;
+  }
+}
+const warmList: [Mesh, boolean][] = [];
+const round = (x: number) => Math.round(x * 1000) / 1000;
+const chan = typeof MessageChannel === 'undefined' ? null : new MessageChannel();
+let macroDone: (() => void) | null = null;
+if (chan) chan.port1.onmessage = () => { const f = macroDone; macroDone = null; f?.(); };
+/** Let every pending promise run. */
+export const macro = (): Promise<void> => new Promise((r) => { if (chan) { macroDone = r; chan.port2.postMessage(0); } else setTimeout(r, 0); });
+
+function warmMeshes(): Mesh[] {
+  const g = new Geo(1); g.box(0.01, 0.01, 0.01, { joint: 0 });
+  const geo = g.bake();
+  const out: Mesh[] = [new Mesh(geo, MAT.world), new Mesh(geo, MAT.worldDepth), new Mesh(geo, MAT.puppet[0]), new Mesh(geo, MAT.puppet[1])];
+  for (const m of [MAT.inst, MAT.instDepth]) out.push(new InstancedMesh(geo, m, 1));
+  return out;
+}
+/** Measures how long building blocks the page between two breaths. */
+class BlockTimer {
+  total = 0; longest = 0; private t = 0;
+  start(): void { this.t = performance.now(); }
+  stop(): void { const x = performance.now() - this.t; this.total += x; this.longest = Math.max(this.longest, x); }
+}

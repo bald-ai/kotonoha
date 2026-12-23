@@ -21,6 +21,7 @@
  * VERTEX FORMAT (the whole game uses it)
  *   position f32x3 · normal f32x3 · color u8x4 normalised (rgb = display-space colour, a = baked ambient shade)
  *   aux u8x4 as plain 0..255 floats: x = word/reveal channel, y = wind sway, z = surface kind, w = object id
+ *   bone u8x4 (only when a joint was painted, see core/puppet.ts): x = joint, y = second joint, z = weight of the second
  */
 import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from 'three';
 import type { Matrix4 } from 'three';
@@ -54,6 +55,8 @@ export interface Brush {
   kind?: Kind;
   /** Object id 1..255 for ink outlines; 0 = never outlined against neighbours; undefined = a fresh id per primitive. */
   id?: number | undefined;
+  /** Joint this belongs to, for characters (rig.id.head). See core/puppet.ts. */
+  joint?: number;
 }
 
 // ---------------------------------------------------------------- random numbers and noise
@@ -353,8 +356,14 @@ export class Part {
       if (b.sway !== undefined) aux[i + 1] = b255(b.sway);
       if (b.kind !== undefined) aux[i + 2] = KIND[b.kind];
       if (b.id !== undefined) aux[i + 3] = b.id;
+      if (b.joint !== undefined) { const j = this.g.bon; j[i] = j[i + 1] = b.joint; j[i + 2] = 0; this.g.boned = true; }
     }
     return this;
+  }
+  /** Characters: blend from joint a (low end) to joint b (high end) along an axis, for elbows, necks, skirts, tails. */
+  skin(a: number, b: number, axis: Axis = 'y', at0 = 0, at1 = 1): this {
+    const j = this.g.bon; this.g.boned = true;
+    return this.each01(axis, (v, t) => { const i = v * 4; j[i] = a; j[i + 1] = b; j[i + 2] = b255(smoothstep(at0, at1, t)); });
   }
   /** Colour ramp from the low end to the high end of an axis. `at0`/`at1` squeeze the ramp into part of the length. */
   gradient(low: Col, high: Col, axis: Axis = 'y', at0 = 0, at1 = 1): this {
@@ -398,11 +407,11 @@ export class Part {
   flat(): this {
     this.mustBeLast('flat');
     const g = this.g, n = this.i1 - this.i0, src = g.idx.slice(this.i0, this.i1), base = this.v0, m = this.v1 - this.v0;
-    const p = g.pos.slice(base * 3, this.v1 * 3), c = g.col.slice(base * 4, this.v1 * 4), a = g.aux.slice(base * 4, this.v1 * 4);
+    const p = g.pos.slice(base * 3, this.v1 * 3), c = g.col.slice(base * 4, this.v1 * 4), a = g.aux.slice(base * 4, this.v1 * 4), j = g.bon.slice(base * 4, this.v1 * 4);
     g.reserve(Math.max(0, n - m), 0);
     for (let i = 0; i < n; i++) {
       const s = src[i] - base, d = base + i;
-      g.pos.set(p.subarray(s * 3, s * 3 + 3), d * 3); g.col.set(c.subarray(s * 4, s * 4 + 4), d * 4); g.aux.set(a.subarray(s * 4, s * 4 + 4), d * 4);
+      g.pos.set(p.subarray(s * 3, s * 3 + 3), d * 3); g.col.set(c.subarray(s * 4, s * 4 + 4), d * 4); g.aux.set(a.subarray(s * 4, s * 4 + 4), d * 4); g.bon.set(j.subarray(s * 4, s * 4 + 4), d * 4);
       g.grp[d] = d; g.idx[this.i0 + i] = d;
     }
     g.nv = this.v1 = base + n;
@@ -441,12 +450,12 @@ export class Part {
     const g = this.g, base = this.v0, n = this.v1 - base, map = new Map<string, number>(), to = new Int32Array(n), gmap = new Map<number, number>();
     let k = 0;
     for (let i = 0; i < n; i++) {
-      const v = base + i, c = v * 4, key = `${g.grp[v]},${g.col[c]},${g.col[c + 1]},${g.col[c + 2]},${g.col[c + 3]},${g.aux[c]},${g.aux[c + 1]},${g.aux[c + 2]},${g.aux[c + 3]}`;
+      const v = base + i, c = v * 4, key = `${g.grp[v]},${g.col[c]},${g.col[c + 1]},${g.col[c + 2]},${g.col[c + 3]},${g.aux[c]},${g.aux[c + 1]},${g.aux[c + 2]},${g.aux[c + 3]},${g.bon[c]},${g.bon[c + 1]},${g.bon[c + 2]}`;
       let t = map.get(key);
       if (t === undefined) {
         t = k++; map.set(key, t);
         const d = base + t, group = g.grp[v];
-        g.pos.copyWithin(d * 3, v * 3, v * 3 + 3); g.col.copyWithin(d * 4, c, c + 4); g.aux.copyWithin(d * 4, c, c + 4);
+        g.pos.copyWithin(d * 3, v * 3, v * 3 + 3); g.col.copyWithin(d * 4, c, c + 4); g.aux.copyWithin(d * 4, c, c + 4); g.bon.copyWithin(d * 4, c, c + 4);
         let gr = gmap.get(group); if (gr === undefined) { gr = d; gmap.set(group, d); }
         g.grp[d] = gr;
       }
@@ -471,7 +480,7 @@ export class Part {
           const t = (h - g.pos[a * 3 + k]) / (g.pos[b2 * 3 + k] - g.pos[a * 3 + k]);
           g.reserve(1, 0); m = g.nv++;
           for (let j = 0; j < 3; j++) g.pos[m * 3 + j] = lerp(g.pos[a * 3 + j], g.pos[b2 * 3 + j], t);
-          for (let j = 0; j < 4; j++) { g.col[m * 4 + j] = Math.round(lerp(g.col[a * 4 + j], g.col[b2 * 4 + j], t)); g.aux[m * 4 + j] = j === 1 ? Math.round(lerp(g.aux[a * 4 + j], g.aux[b2 * 4 + j], t)) : g.aux[a * 4 + j]; }
+          for (let j = 0; j < 4; j++) { g.col[m * 4 + j] = Math.round(lerp(g.col[a * 4 + j], g.col[b2 * 4 + j], t)); g.aux[m * 4 + j] = j === 1 ? Math.round(lerp(g.aux[a * 4 + j], g.aux[b2 * 4 + j], t)) : g.aux[a * 4 + j]; g.bon[m * 4 + j] = j === 2 ? Math.round(lerp(g.bon[a * 4 + j], g.bon[b2 * 4 + j], t)) : g.bon[a * 4 + j]; }
           g.grp[m] = m; made.set(key, m);
         }
         return m;
@@ -504,7 +513,7 @@ export class Part {
   copy(): Part {
     const g = this.g, n = this.v1 - this.v0, m = this.i1 - this.i0, v = g.nv, i0 = g.ni;
     g.reserve(n, m);
-    g.pos.copyWithin(v * 3, this.v0 * 3, this.v1 * 3); g.col.copyWithin(v * 4, this.v0 * 4, this.v1 * 4); g.aux.copyWithin(v * 4, this.v0 * 4, this.v1 * 4);
+    g.pos.copyWithin(v * 3, this.v0 * 3, this.v1 * 3); g.col.copyWithin(v * 4, this.v0 * 4, this.v1 * 4); g.aux.copyWithin(v * 4, this.v0 * 4, this.v1 * 4); g.bon.copyWithin(v * 4, this.v0 * 4, this.v1 * 4);
     for (let i = 0; i < n; i++) g.grp[v + i] = g.grp[this.v0 + i] - this.v0 + v;
     for (let i = 0; i < m; i++) g.idx[i0 + i] = g.idx[this.i0 + i] - this.v0 + v;
     g.nv += n; g.ni += m;
@@ -542,6 +551,9 @@ export class Geo {
   pos = new Float32Array(3 * 1024);
   col = new Uint8Array(4 * 1024);
   aux = new Uint8Array(4 * 1024);
+  bon = new Uint8Array(4 * 1024);
+  /** A joint was painted somewhere: bake() adds the bone attribute. */
+  boned = false;
   /** Smoothing group: vertices with the same group share one normal. */
   grp = new Uint32Array(1024);
   idx = new Uint32Array(3 * 2048);
@@ -551,7 +563,7 @@ export class Geo {
   private brush: Brush = { color: '#c9bfa8', shade: 1, word: CH_WORLD, sway: 0, kind: 'matte', id: undefined };
   private nextId: number;
   private c0 = 0; private c1 = 0; private c2 = 0; private c3 = 255;
-  private a0 = 0; private a1 = 0; private a2 = 0; private a3 = 0;
+  private a0 = 0; private a1 = 0; private a2 = 0; private a3 = 0; private j0 = 0;
 
   constructor(readonly seed = 1) {
     this.rnd = rng(seed);
@@ -587,6 +599,7 @@ export class Geo {
       const p = new Float32Array(n * 3); p.set(this.pos); this.pos = p;
       const c = new Uint8Array(n * 4); c.set(this.col); this.col = c;
       const a = new Uint8Array(n * 4); a.set(this.aux); this.aux = a;
+      const j = new Uint8Array(n * 4); j.set(this.bon); this.bon = j;
       const g = new Uint32Array(n); g.set(this.grp); this.grp = g;
     }
     if (this.ni + i > this.idx.length) { const x = new Uint32Array(Math.max(this.ni + i, this.idx.length * 2)); x.set(this.idx); this.idx = x; }
@@ -596,6 +609,7 @@ export class Geo {
     const b = o ? { ...this.brush, ...stripUndef(o) } : this.brush, c = rgb(b.color!);
     this.c0 = b255(c[0]); this.c1 = b255(c[1]); this.c2 = b255(c[2]); this.c3 = b255(b.shade!);
     this.a0 = b.word!; this.a1 = b255(b.sway!); this.a2 = KIND[b.kind!]; this.a3 = b.id === undefined ? this.newId() : b.id;
+    this.j0 = b.joint ?? 0; if (b.joint !== undefined) this.boned = true;
     return { v: this.nv, i: this.ni };
   }
   end(s: { v: number; i: number }): Part { return new Part(this, s.v, this.nv, s.i, this.ni); }
@@ -606,6 +620,7 @@ export class Geo {
     this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z;
     this.col[c] = this.c0; this.col[c + 1] = this.c1; this.col[c + 2] = this.c2; this.col[c + 3] = this.c3;
     this.aux[c] = this.a0; this.aux[c + 1] = this.a1; this.aux[c + 2] = this.a2; this.aux[c + 3] = this.a3;
+    this.bon[c] = this.bon[c + 1] = this.j0; this.bon[c + 2] = 0;
     this.grp[i] = i;
     return i;
   }
@@ -871,7 +886,7 @@ export class Geo {
   merge(o: Geo): Part {
     const v = this.nv, i0 = this.ni;
     this.reserve(o.nv, o.ni);
-    this.pos.set(o.pos.subarray(0, o.nv * 3), v * 3); this.col.set(o.col.subarray(0, o.nv * 4), v * 4); this.aux.set(o.aux.subarray(0, o.nv * 4), v * 4);
+    this.pos.set(o.pos.subarray(0, o.nv * 3), v * 3); this.col.set(o.col.subarray(0, o.nv * 4), v * 4); this.aux.set(o.aux.subarray(0, o.nv * 4), v * 4); this.bon.set(o.bon.subarray(0, o.nv * 4), v * 4); this.boned ||= o.boned;
     for (let i = 0; i < o.nv; i++) this.grp[v + i] = o.grp[i] + v;
     for (let i = 0; i < o.ni; i++) this.idx[i0 + i] = o.idx[i] + v;
     this.nv += o.nv; this.ni += o.ni;
@@ -913,6 +928,7 @@ export class Geo {
     g.setAttribute('normal', new BufferAttribute(this.normals(), 3));
     g.setAttribute('color', new BufferAttribute(this.col.slice(0, n * 4), 4, true));
     g.setAttribute('aux', new BufferAttribute(this.aux.slice(0, n * 4), 4, false));
+    if (this.boned) g.setAttribute('bone', new BufferAttribute(this.bon.slice(0, n * 4), 4, false));
     g.setIndex(new BufferAttribute(n < 65536 ? new Uint16Array(this.idx.subarray(0, this.ni)) : this.idx.slice(0, this.ni), 1));
     if (!o.noBounds) { g.computeBoundingBox(); g.computeBoundingSphere(); }
     return g;
@@ -929,6 +945,7 @@ function stripUndef(o: Brush): Brush {
   if (o.sway !== undefined) r.sway = o.sway;
   if (o.kind !== undefined) r.kind = o.kind;
   if (o.id !== undefined) r.id = o.id;
+  if (o.joint !== undefined) r.joint = o.joint;
   return r;
 }
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

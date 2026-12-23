@@ -1,0 +1,119 @@
+/**
+ * Puppet — characters with joints, one draw call each. No skeleton files, no keyframes: you turn joints from code every frame.
+ *
+ *   const RIG = new Rig([ ['hips', null, [0, 0.42, 0]], ['chest', 'hips', [0, 0.62, 0]], ['head', 'chest', [0, 0.92, 0]], ['tail', 'hips', [0, 0.5, -0.15]] ]);
+ *   const g = new Geo(3);                                   // model it standing at the origin, facing +Z, in its rest pose
+ *   g.cyl(0.2, 0.14, 0.5, { joint: RIG.id.chest }).move(0, 0.4, 0);
+ *   g.sphere(0.2, { joint: RIG.id.head }).move(0, 1.08, 0);
+ *   g.cyl(0.05, 0.02, 0.6, { rings: 5 }).skin(RIG.id.hips, RIG.id.tail).rotX(-1.2).move(0, 0.5, -0.15);   // soft joint
+ *   const fox = new Puppet(RIG, g.bake());
+ *   fox.j.head.rx = 0.2 * Math.sin(t);                       // radians, relative to the rest pose
+ *   fox.place(pos, yaw, scale);                              // once per frame, after posing
+ *
+ * Joints: rx, ry, rz turn (order: ry, then rx, then rz), x, y, z shift, sx, sy, sz stretch. Parents must be listed before children.
+ * Use Actor for anything that walks; it owns a Puppet or plain meshes.
+ */
+import { BufferGeometry, Mesh, type RawShaderMaterial, type Vector3 } from 'three';
+import type { V3 } from '../kit/geo';
+import { JOINTS_MAX, puppetMaterials } from './materials';
+
+export type JointDef<N extends string = string> = readonly [name: N, parent: string | null, at: V3];
+
+export class Rig<N extends string = string> {
+  readonly names: readonly N[];
+  /** Joint number by name, for the Geo brush. */
+  readonly id: Record<N, number>;
+  readonly parent: Int16Array;
+  readonly rest: Float32Array;
+  constructor(defs: readonly JointDef<N>[]) {
+    if (defs.length > JOINTS_MAX) throw new Error(`A rig can have at most ${JOINTS_MAX} joints`);
+    this.names = defs.map((d) => d[0]);
+    this.id = Object.fromEntries(defs.map((d, i) => [d[0], i])) as Record<N, number>;
+    this.parent = Int16Array.from(defs, (d, i) => {
+      if (d[1] === null) return -1;
+      const p = this.names.indexOf(d[1] as N);
+      if (p < 0 || p >= i) throw new Error(`Rig: "${d[0]}" must come after its parent "${d[1]}"`);
+      return p;
+    });
+    this.rest = new Float32Array(defs.flatMap((d) => [...d[2]]));
+  }
+}
+
+export class Joint {
+  rx = 0; ry = 0; rz = 0;
+  x = 0; y = 0; z = 0;
+  sx = 1; sy = 1; sz = 1;
+  /** Back to the rest pose. */
+  zero(): void { this.rx = this.ry = this.rz = this.x = this.y = this.z = 0; this.sx = this.sy = this.sz = 1; }
+}
+
+const W = new Float32Array(JOINTS_MAX * 12); // joint to world, 3 rows of 4
+
+export class Puppet<N extends string = string> {
+  /** Joints by name. */
+  readonly j: Record<N, Joint>;
+  readonly list: readonly Joint[];
+  readonly mesh: Mesh;
+  /** Drawn into the characters' shadow map. */
+  readonly shadow: Mesh;
+  private data = new Float32Array(JOINTS_MAX * 12);
+
+  /** `surface`: GLSL as in worldMaterial(), for characters with a special skin. */
+  constructor(readonly rig: Rig<N>, geometry: BufferGeometry, o: { surface?: string; head?: string } = {}) {
+    this.list = rig.names.map(() => new Joint());
+    this.j = Object.fromEntries(rig.names.map((n, i) => [n, this.list[i]])) as Record<N, Joint>;
+    if (!geometry.getAttribute('bone')) throw new Error('Puppet: no part of the geometry has a joint (paint with { joint: rig.id.head })');
+    const [mat, depth] = puppetMaterials(this.data, o);
+    this.mesh = new Mesh(geometry, mat); this.shadow = new Mesh(geometry, depth);
+    for (const m of [this.mesh, this.shadow]) { m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }
+    this.place(ZERO, 0, 1);
+  }
+  get visible(): boolean { return this.mesh.visible; }
+  set visible(v: boolean) { this.mesh.visible = this.shadow.visible = v; }
+
+  /** Turn the pose into matrices. Call once per frame after moving joints. */
+  place(at: { readonly x: number; readonly y: number; readonly z: number }, yaw: number, scale: number): void {
+    const { parent, rest, names } = this.rig, n = names.length, data = this.data;
+    const cw = Math.cos(yaw) * scale, sw = Math.sin(yaw) * scale;
+    for (let i = 0; i < n; i++) {
+      const q = this.list[i], p = parent[i], r = i * 3, o = i * 12;
+      const cx = Math.cos(q.rx), sx = Math.sin(q.rx), cy = Math.cos(q.ry), sy = Math.sin(q.ry), cz = Math.cos(q.rz), sz = Math.sin(q.rz);
+      // Ry * Rx * Rz * S
+      const a = (cy * cz + sy * sx * sz) * q.sx, b = (-cy * sz + sy * sx * cz) * q.sy, c = sy * cx * q.sz;
+      const d = cx * sz * q.sx, e = cx * cz * q.sy, f = -sx * q.sz;
+      const g = (-sy * cz + cy * sx * sz) * q.sx, h = (sy * sz + cy * sx * cz) * q.sy, k = cy * cx * q.sz;
+      let tx = rest[r] + q.x, ty = rest[r + 1] + q.y, tz = rest[r + 2] + q.z;
+      if (p >= 0) {
+        tx -= rest[p * 3]; ty -= rest[p * 3 + 1]; tz -= rest[p * 3 + 2];
+        const P = p * 12;
+        for (let row = 0; row < 3; row++) {
+          const m0 = W[P + row * 4], m1 = W[P + row * 4 + 1], m2 = W[P + row * 4 + 2], m3 = W[P + row * 4 + 3], w = o + row * 4;
+          W[w] = m0 * a + m1 * d + m2 * g; W[w + 1] = m0 * b + m1 * e + m2 * h; W[w + 2] = m0 * c + m1 * f + m2 * k; W[w + 3] = m0 * tx + m1 * ty + m2 * tz + m3;
+        }
+      } else {
+        W[o] = cw * a + sw * g; W[o + 1] = cw * b + sw * h; W[o + 2] = cw * c + sw * k; W[o + 3] = cw * tx + sw * tz + at.x;
+        W[o + 4] = scale * d; W[o + 5] = scale * e; W[o + 6] = scale * f; W[o + 7] = scale * ty + at.y;
+        W[o + 8] = -sw * a + cw * g; W[o + 9] = -sw * b + cw * h; W[o + 10] = -sw * c + cw * k; W[o + 11] = -sw * tx + cw * tz + at.z;
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const o = i * 12, r = i * 3, x = rest[r], y = rest[r + 1], z = rest[r + 2];
+      for (let row = 0; row < 3; row++) {
+        const w = o + row * 4;
+        data[w] = W[w]; data[w + 1] = W[w + 1]; data[w + 2] = W[w + 2]; data[w + 3] = W[w + 3] - W[w] * x - W[w + 1] * y - W[w + 2] * z;
+      }
+    }
+  }
+  /** Where a point given in the rest pose is now, in the world. Good for things held in a hand. */
+  point(joint: N, at: V3, out: Vector3): Vector3 {
+    const m = this.data, t = this.rig.id[joint] * 12, x = at[0], y = at[1], z = at[2];
+    return out.set(m[t] * x + m[t + 1] * y + m[t + 2] * z + m[t + 3], m[t + 4] * x + m[t + 5] * y + m[t + 6] * z + m[t + 7], m[t + 8] * x + m[t + 9] * y + m[t + 10] * z + m[t + 11]);
+  }
+  /** Geometry may be shared between puppets: pass false to keep it. */
+  dispose(geometry = true): void {
+    if (geometry) this.mesh.geometry.dispose();
+    (this.mesh.material as RawShaderMaterial).dispose(); (this.shadow.material as RawShaderMaterial).dispose();
+    this.mesh.removeFromParent(); this.shadow.removeFromParent();
+  }
+}
+const ZERO = { x: 0, y: 0, z: 0 };

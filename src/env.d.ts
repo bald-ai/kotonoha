@@ -9,3 +9,6 @@ declare module '*.svg' { const text: string; export default text; }
 declare const __DEV__: boolean;
 /** Short git hash of the build. */
 declare const __BUILD__: string;
+
+/** Every scene file in src/scenes, collected by tools/build.mjs. */
+declare module 'scenes:all' { const scenes: import('./core/scene').SceneDef[]; export default scenes; }
