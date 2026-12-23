@@ -83,7 +83,7 @@ Both families are under the SIL Open Font License (`assets/fonts/OFL.txt`).
 tools/slot.sh node tools/uishot.mjs fan --bg /abs/picture.png --out /tmp/fan.png [--w 390 --h 844 --dpr 2 --touch --night --still --hash "tab=words&full=1"]
 ```
 Pages: `materials talk talk2 nudges act end fan bag many kinds marks spell spell2 slips read plate choose strip menu settings letterset save credits postcard cover book giver letter`.
-`full=1` = somebody who knows everything, `climb=new|going|done` for the cover, `tab=` for the notebook.
+`full=1` = somebody who knows everything, `empty` = no sounds yet, `climb=new|going|done` for the cover, `tab=` for the notebook.
 
 `tools/slot.sh node tools/uicheck.mjs` measures instead of looking: every page at nine sizes of window (nothing to press under 44 px, no text under 16 px, nothing cut off;
 phones are noted but don't fail), then a run by keyboard alone, one by touch alone, one with less movement, and the giver's copy (the very same file, only with the gift inside).

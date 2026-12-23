@@ -26,7 +26,7 @@ export function mockGame(): GamePort {
       ...(FULL ? ([['a2.ferry', 'Do Not Mention the Bridge', 2], ['a3.market', 'Say It in the Dark', 3], ['a4.seasons', 'Four Kinds of Weather', 4]] as const).map(([place, title, act], k) => ({ place, title, act, words: WORDS.slice(30 + k * 34, 64 + k * 34).map((w) => word(w.kanji ?? w.kana, place)) })) : []),
     ],
     lookup, setGuess: (k, t) => { const g = [...k].length === 1 ? k : (WORDS.find((w) => w.id === k)?.kanji ?? k); if (t) guess.set(g, t); else guess.delete(g); },
-    kana: () => (FULL ? { hira: new Set('あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎ'), kata: new Set('アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンードガ') } : { hira: new Set('かわにたこいやまみずきつゆが'), kata: new Set('ドアヨシライト') }),
+    kana: () => (/empty/.test(location.hash) ? { hira: new Set<string>(), kata: new Set<string>() } : FULL ? { hira: new Set('あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎ'), kata: new Set('アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンードガ') } : { hira: new Set('かわにたこいやまみずきつゆが'), kata: new Set('ドアヨシライト') }),
     pictures: () => [{ id: 'nagi', caption: '"Tegami is here. Your Tegami?"' }, { id: 'frogs', caption: '"A fox?" "No. That\'s Tegami."' }, { id: 'stone', caption: 'A very small stone.' }],
     envelope: () => (FULL ? 'テレザへ' : ''), goal: () => null, said: () => [], help: () => null, askHelp: () => {}, back: () => false,
     climb: () => 'going', places: () => [{ id: 'a1s1', title: 'The Smallest Stone', act: 1 }, { id: 'a1s2', title: 'Two Who Never Met', act: 1 }, { id: 'a1s3', title: 'The Guard Is Not Tired', act: 1 }],

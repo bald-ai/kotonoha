@@ -6,7 +6,7 @@ import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '..
 import { str } from '../game/strings';
 import { inkGlyph } from './brush';
 import { readingTime, type Desk } from './desk';
-import { el, ja, leave, rem, sentencesOf, svg, verse, words } from './dom';
+import { asked, el, ja, leave, rem, sentencesOf, svg, verse, words } from './dom';
 import type { Pin } from './pins';
 import { verticalForm } from '../lang/kana';
 import { verbSign } from './learn';
@@ -33,7 +33,7 @@ export function signGloss(s: SignView, px: number, seed = 1): HTMLElement {
   e.append(g);
   const t = el('span', 'gloss-text');
   if (s.state === 'known') { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); if (s.meaning) t.append(el('span', 'gloss-mean', s.meaning)); }
-  else if (s.guess) { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); t.append(el('span', 'gloss-guess pencil', `${s.guess}?`)); }
+  else if (s.guess) { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); t.append(el('span', 'gloss-guess pencil', asked(s.guess))); }
   else { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); t.append(el('span', 'gloss-none', '')); }
   e.append(t);
   return e;

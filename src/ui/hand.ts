@@ -16,7 +16,7 @@ import { beats, CHART_ROWS, kana as kanaOf, KANA, toRomaji } from '../lang';
 import { drawSamples, inkGlyph } from './brush';
 import { thingArt } from './things';
 import { onKeys, typing, type Desk } from './desk';
-import { button, el, ja, leave, rem, svg, words } from './dom';
+import { asked, button, el, ja, leave, rem, svg, words } from './dom';
 import { leafArt } from './leaf';
 import { settings } from './settings';
 import { leafTint } from './tint';
@@ -35,7 +35,7 @@ export function leafFace(leaf: LeafView, know: SignView | null, size: number): H
   const w = el('span', 'leaf-sign'); let i = 0;
   for (const c of leaf.glyph) w.append(inkGlyph(c, px, { seed: (seed % 7) + 1 + i++, color: pale ? '#fffaee' : undefined, thirst: pale ? 0.18 : 0.35 }));
   e.append(w);
-  const text = known ? (know?.meaning ?? know?.sound ?? '') : know?.guess ? `${know.guess}?` : '';
+  const text = known ? (know?.meaning ?? know?.sound ?? '') : know?.guess ? asked(know.guess) : '';
   if (text) e.append(el('span', `leaf-gloss${known ? '' : ' pencil'}`, text));
   if (leaf.isNew) e.append(el('i', 'leaf-new'));
   return e;

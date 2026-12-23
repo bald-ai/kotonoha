@@ -14,7 +14,7 @@ import { CHART_ROWS, FUSIONS, KANA, kana as kanaOf } from '../lang';
 import { InkWriter, inkGlyph } from './brush';
 import { sealPath } from './cut';
 import { onKeys, typing, type Desk } from './desk';
-import { button, el, ja, leave, rem, svg, words } from './dom';
+import { asked, button, el, ja, leave, rem, sentences, svg, words } from './dom';
 import { forgetLater, inkLater, inkWord } from './later';
 import { knows } from './learn';
 import { snaps } from './snaps';
@@ -146,7 +146,7 @@ export class Book {
     const c = el('div', 'nb-cover'), slip = el('div', 'nb-slip paper v'); for (const [i, g] of [...'言ノ葉'].entries()) slip.append(inkLater(g, this.em * (g === 'ノ' ? 2.2 : 2.9), { seed: 11 + i }));
     const holes = [8, 34, 66, 92]; c.append(el('i', 'nb-cloth'), svg('0 0 100 100', holes.map((y) => `<path d="M0 ${y}H7"/>`).join('') + '<path d="M7 1V99"/>', 'nb-thread stretch'), slip); return c;
   }
-  private empty(id: 'emp.words' | 'emp.pictures' | 'emp.envelope'): HTMLElement { return el('div', 'nb-in nb-empty', el('p', 'it', words(str(id)))); }
+  private empty(id: 'emp.words' | 'emp.pictures' | 'emp.envelope'): HTMLElement { return el('div', 'nb-in nb-empty', el('p', 'it', sentences(str(id)))); }
 
   private tree(): HTMLElement {
     const box = el('div', 'nb-in nb-tree'), c = el('canvas', 'nb-canvas'), k = Math.min(2.5, Math.max(1, devicePixelRatio || 1)), W = this.em * 58, s = (W / 1000) * k, all: { w: BookWord; act: number }[] = [];
@@ -158,7 +158,7 @@ export class Book {
     const order = [...t.twigs.slice(0, n).keys()].sort((a, b) => t.twigs[a].y - t.twigs[b].y); // upper leaves first, lower ones hang over them
     for (const i of order) { const tone = LEAF_TONES[all[i].act] ?? LEAF_TONES[1]; paintLeaf(g, t.twigs[i], s, tone[(i * 7) % tone.length], 13); }
     box.append(c);
-    if (!n) box.append(el('p', 'nb-caption it', words(str('emp.tree'))));
+    if (!n) box.append(el('p', 'nb-caption it', sentences(str('emp.tree'))));
     // Point at a leaf and it says its word.
     let now = -1;
     const over = (e: PointerEvent) => { const r = W / 1000, x = e.offsetX / r, y = e.offsetY / r; let b = -1, m = 17; for (let i = 0; i < n; i++) { const q = Math.hypot(t.twigs[i].x - x, t.twigs[i].y - 9 - y); if (q < m) { m = q; b = i; } } if (b === now) return; now = b; slip.classList.toggle('on', b >= 0); c.style.cursor = b >= 0 ? 'var(--cur-pointer,pointer)' : ''; if (b >= 0) { const w = all[b].w; slip.replaceChildren(signGloss(asSign(w), this.em * 2.2)); slip.style.transform = `translate(${t.twigs[b].x * r}px,${(t.twigs[b].y - 24) * r}px) translate(-50%,-100%)`; this.desk.sfx('hover', { gain: 0.4 }); } };
@@ -175,7 +175,7 @@ export class Book {
     const show = p.words.slice(part * PER_PAGE, (part + 1) * PER_PAGE), now = this.picked.get(p.place) ?? show[0]?.id; if (now) this.picked.set(p.place, now);
     show.forEach((w, i) => {
       const n = [...w.glyph].length, b = button(`nb-word ${w.state}`, w.glyph, () => { this.picked.set(p.place, w.id); for (const x of grid.children) x.classList.toggle('now', x === b); this.desk.sfx('click', { gain: 0.6 }); this.showWord(p); }, inkWord(w.glyph, this.em * (n === 1 ? 3.7 : n === 2 ? 2.5 : n === 3 ? 1.85 : Math.min(1.5, 6.3 / n)), { seed: i + 2 }));
-      b.dataset.k = `word:${w.id}`; b.append(w.state === 'known' ? el('span', 'nb-mean', w.meaning ?? '') : w.guess ? el('span', 'nb-guess pencil', `${w.guess}?`) : el('span', 'nb-none'));
+      b.dataset.k = `word:${w.id}`; b.append(w.state === 'known' ? el('span', 'nb-mean', w.meaning ?? '') : w.guess ? el('span', 'nb-guess pencil', asked(w.guess)) : el('span', 'nb-none'));
       if (w.state === 'known') { const st = this.stamp(p.act, i); b.append(st); if (!done.has(w.id)) { st.classList.add('fresh'); void this.desk.wait(0.75 + i * 0.05).then(() => { st.classList.add('down'); this.desk.sfx('stamp', { gain: 0.5 }); }); memory().stamped.push(w.id); store.touch(); } }
       if (w.id === now) b.classList.add('now'); grid.append(b);
     });
@@ -209,9 +209,9 @@ export class Book {
     if (w.state === 'known') { const all = n === 1 ? this.sums(w.glyph) : []; if (all.length) box.append(el('div', 'nb-sums', ...all)); }
     // Her own words, in pencil. They stay, whatever the wind says later.
     const pencil = svg('0 0 40 40', '<path d="M6 34l5-13L29 4l7 7-18 17zM11 21l7 7M26 7l7 7" /><path d="M6 34l3-8 5 5z" class="tip"/>', 'nb-pencil');
-    if (w.state === 'known') { if (w.guess) box.append(el('div', 'nb-line was', pencil, el('span', 'pencil', `${w.guess}?`))); return box; }
+    if (w.state === 'known') { if (w.guess) box.append(el('div', 'nb-line was', pencil, el('span', 'pencil', asked(w.guess)))); return box; }
     const line = el('label', 'nb-line'), i = el('input', 'pencil'); i.type = 'text'; i.maxLength = 40; i.value = w.guess; i.placeholder = str('emp.guess'); i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', str('emp.guess')); i.dataset.k = 'guess';
-    let last = w.guess; const save = () => { if (i.value === last) return; last = i.value; const key = [...w.glyph].length === 1 && w.kanji ? w.glyph : w.id; this.game.setGuess(key, i.value); const cell = this.stage.querySelector(`[data-k="${CSS.escape(`word:${w.id}`)}"]`); if (cell && w.state !== 'known') { cell.querySelector('.nb-guess,.nb-none')?.replaceWith(i.value ? el('span', 'nb-guess pencil', `${i.value}?`) : el('span', 'nb-none')); } };
+    let last = w.guess; const save = () => { if (i.value === last) return; last = i.value; const key = [...w.glyph].length === 1 && w.kanji ? w.glyph : w.id; this.game.setGuess(key, i.value); const cell = this.stage.querySelector(`[data-k="${CSS.escape(`word:${w.id}`)}"]`); if (cell && w.state !== 'known') { cell.querySelector('.nb-guess,.nb-none')?.replaceWith(i.value ? el('span', 'nb-guess pencil', asked(i.value)) : el('span', 'nb-none')); } };
     i.addEventListener('input', save); i.addEventListener('change', () => { save(); this.desk.sfx('brushup', { gain: 0.3 }); });
     line.append(pencil, i); box.append(line);
     return box;
@@ -252,7 +252,7 @@ export class Book {
     const line = (side: number) => { const p: string[] = []; for (let i = 0; i <= 20; i++) { const y = (i / 20) * rows.length, e = edge(y) + 0.34; p.push(`${(15.5 + side * e).toFixed(2)} ${(y0 + (i / 20) * H - bulge(e)).toFixed(2)}`); } return p; };
     const rim = `M${line(-1).join('L')}C12 ${y0 + H + 1.1} 19 ${y0 + H + 1.1} ${line(1).reverse().join('L')}C21 ${y0 - 1.9} 10 ${y0 - 1.9} ${line(-1)[0]}Z`;
     box.append(svg('0 0 31 39', '<path class="tu-limb" d="M5.200 8.600C2.600 6.200.8 6.800.9 9.400 1 12 3 13.400 4.800 13.800zM25.800 8.600c2.600-2.400 4.400-1.800 4.300.8-.1 2.600-2.100 4-3.900 4.400zM5.400 28.600C3 29.600 2 32.200 3.400 33.900c1.500 1.600 4-.2 5.200-2.200zM25.600 28.600c2.400 1 3.400 3.600 2 5.300-1.500 1.600-4-.2-5.200-2.200zM14.400 35.200c.4 1.400.8 2.300 1.100 3.100.3-.8.7-1.700 1.100-3.100z"/><path class="tu-limb" d="M12.600 4.400C11.700 1.500 13.200.3 15.500.3s3.800 1.200 2.900 4.100z"/>' + (own.size >= 46 ? '<path class="tu-open" d="M14.100 2.200v.01M16.900 2.200v.01"/>' : '<path class="tu-eye" d="M13.500 2.300c.4-.5 1-.5 1.300 0M16.200 2.300c.4-.5 1-.5 1.300 0"/>') + `<path class="tu-shell" d="${rim}"/>` + art.join(''), 'nb-turtle'), plates);
-    if (!own.size) box.append(el('p', 'nb-caption it', words(str('emp.kana.river'))));
+    if (!own.size) box.append(el('p', 'nb-caption it paper s', el('i', 'shade'), sentences(str('emp.kana.river'))));
     return box;
   }
   /** A house in the lantern town. A window lights up when its sound is known. */
@@ -266,7 +266,7 @@ export class Book {
     }));
     if (own.has('ー')) { art.push('<path class="win own" d="M13.200 36.100h4.600v2h-4.600z"/>'); plates.append(this.kanaCell('ー', 15.5, 37.1, 1.7)); }
     box.append(svg('0 0 31 39', '<path class="ho-sky" d="M.6.5h29.900v38H.5z"/><path class="ho-star" d="M4 3.200v.01M9 1.900v.01M24.500 2.500v.01M28 4.600v.01M2.600 6v.01M20 1.500v.01"/><path class="ho-wall" d="M2.600 6.200h25.800v32.300H2.600z"/><path class="ho-roof" d="M.7 6.500C5.200 5.700 9.200 4.600 11.900 2.700h7.200c2.700 1.900 6.700 3 11.200 3.800l-.4.95H1.100z"/><path class="ho-snow" d="M5.200 5.050C8 4.300 10.300 3.500 11.900 2.350c2.400-.35 4.800-.35 7.200 0 1.600 1.150 3.900 1.950 6.700 2.700-1.300.35-2.300-.25-3.500.05s-1.900.75-3.300.3-2.400.35-3.700.25-2.100-.6-3.500-.2-2.300-.1-3.300-.25-1.900.2-3.300-.15z"/><path class="ho-top" d="M12.300 2.300c1-.7 5.400-.7 6.400 0l-.2.5h-6z"/><path class="ho-smoke" d="M22.800 3.300c-.5-.7.6-1 .1-1.700s.5-1 .1-1.500"/><path class="ho-roof" d="M22 3.200h1.700v2.200H22z"/><path class="ho-snow" d="M21.800 3.300c.3-.5 1.800-.5 2.100 0z"/>' + art.join(''), 'nb-turtle'), plates);
-    if (!own.size) box.append(el('p', 'nb-caption it', words(str('emp.kana.lantern'))));
+    if (!own.size) box.append(el('p', 'nb-caption it paper s', el('i', 'shade'), sentences(str('emp.kana.lantern'))));
     return box;
   }
   private kanaCell(c: string, x: number, y: number, size: number): HTMLElement {
@@ -289,7 +289,7 @@ export class Book {
     return box;
   }
 
-  private envelopeText(): HTMLElement { const n = this.game.envelope(), box = el('div', 'nb-in nb-empty'); if (!n) box.append(el('p', 'it', words(str('emp.envelope')))); else if (this.game.climb() === 'done') box.append(el('p', 'it', words(str('re.envelope')))); return box; }
+  private envelopeText(): HTMLElement { const n = this.game.envelope(), box = el('div', 'nb-in nb-empty'); if (!n) box.append(el('p', 'it', sentences(str('emp.envelope')))); else if (this.game.climb() === 'done') box.append(el('p', 'it', sentences(str('re.envelope')))); return box; }
   /** Japanese envelopes stand upright and are written from top to bottom. */
   private envelope(): HTMLElement {
     const n = this.game.envelope(), box = el('div', 'nb-in nb-env'), e = el('div', 'nb-letter paper v', el('i', 'shade')), col = el('div', 'nb-to'); e.append(svg('0 0 100 220', '<path d="M4 26L50 44 96 26M4 6h92"/><path d="M50 44v174" class="seam"/>', 'nb-flap'));
