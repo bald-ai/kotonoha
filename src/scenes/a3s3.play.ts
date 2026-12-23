@@ -90,7 +90,7 @@ export class Play {
     zone([[-1.4, -2.3], [4.9, -2.3], [4.9, 0.4], [-1.4, 0.4]], 'robot'); zone([[8.9, -2.75], [17.3, -2.75], [17.3, -7.8], [8.9, -7.8]], 'shed');
     // the notebook says two things: what the machine did, and that a heart is not alone
     pr.told = () => { void g.tell('s33.forgot'); }; pr.hearts = () => this.twoHearts();
-    zone([[-10.4, -1.0], [-2.4, -1.0], [-2.4, 3.9], [-10.4, 3.9]], 'dog', 1.7, () => !this.is('bark'));
+    zone([[-10.4, -1.0], [-2.4, -1.0], [-2.4, 3.9], [-10.4, 3.9]], 'dog', 1.7, () => !this.is('bark')); zone([[-15.4, -2.6], [-11.3, -2.6], [-11.3, -0.4], [-15.4, -0.4]], 'roll', 1.7, () => !this.is('beats')); zone([[-10.6, -6.2], [-4.6, -6.2], [-4.6, -1.3], [-10.6, -1.3]], 'spin', 1.7, () => !this.is('beats'));
     this.hints();
   }
   /** How long she has not moved, and when the next flake says something. */ private rest = 0; private flakeT = 0; private flake = 0; private readonly was = new Vector3();

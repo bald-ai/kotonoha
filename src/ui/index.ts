@@ -81,7 +81,7 @@ export class Ui implements UiPort {
   choose(a: ChooseAsk): Promise<string | null> { return this.hand.choose(a); }
   dismiss(): void { this.hand.dismiss(); }
   say(at: Anchor, line: SayLine): Said { return this.speech.say(at, line); }
-  narrate(text: string, o?: { hold?: number }): Promise<void> { return this.teller.narrate(text, o); }
+  narrate(text: string, o?: { hold?: number; high?: boolean }): Promise<void> { return this.teller.narrate(text, o); }
   hush(): void { this.teller.hush(); }
   nudge(n: Nudge | null): void { this.teller.nudge(n); }
   hover(c: HoverCard | null): void { this.teller.hover(this.quiet ? null : c); }

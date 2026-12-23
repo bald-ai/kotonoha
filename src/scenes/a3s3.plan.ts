@@ -49,10 +49,13 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   walk: { look: [1, 2.55, -1.2], yaw: 6, pitch: 12, fov: 20, frame: [17.4, 9.8], follow: 1, limit: [-11.4, -3.8, 12.2, 1.4], tall: { frame: [10, 15], limit: [-14, -4, 16, 3] } },
   /** The tin dog, and two words side by side in the snow: they must be easy to read here, because here the rule is learned. */
   dog: { look: [-5.5, 1.75, 1.0], yaw: 4, pitch: 10, fov: 20, frame: [11.6, 6.55], tall: { frame: [7.6, 11.4] } },
+  /** Close to a thing that makes a sound: what jumps out of it is meant to be read. */
+  roll: { look: [P.barrel[0] + 0.6, 1.95, P.barrel[2] + 0.6], yaw: 5, pitch: 10, fov: 20, frame: [11.4, 6.4], tall: { frame: [7.4, 11] } },
+  spin: { look: [-7.3, 2.25, -4.4], yaw: 5, pitch: 9, fov: 20, frame: [11.8, 6.65], tall: { frame: [7.8, 11.7] } },
   /** The whole machine, sockets and face. */
   robot: { look: [rx + 0.85, 3.42, rz + 1.7], yaw: 3, pitch: 6.5, fov: 20, frame: [16, 9], tall: { frame: [8.4, 12.5], look: [rx + 0.4, 3.8, rz + 1.7] } },
   board: { look: [rx, 2.35 * S, rz + 1.6 * S], yaw: 0, pitch: 6, fov: 20, frame: [7.6, 4.28], tall: { frame: [5.2, 7.8] } },
-  arm: { look: [6.9, 2.7, -2.6], yaw: 4, pitch: 10, fov: 20, frame: [16.4, 9.25], tall: { frame: [10, 15] } },
+  arm: { look: [6.9, 3.2, -2.6], yaw: 4, pitch: 9, fov: 20, frame: [18.2, 10.25], tall: { frame: [10, 15] } },
   /** Its eye and the black shed in one picture. */
   both: { look: [8.3, 4.1, -4.2], yaw: 2, pitch: 6, fov: 20, frame: [22, 12.4], tall: { frame: [14.5, 21.8] } },
   /** The silence has come down and lies on its shoulders. */
@@ -72,7 +75,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   /** A hand as big as she is, on her hat. */
   pat: { look: [rx - 0.55, 1.95, rz + 5.7], yaw: 14, pitch: 8, fov: 20, frame: [8.4, 4.73], tall: { frame: [5.6, 8.4] } },
   /** Bent over her: the stone on its forehead. */
-  brow: { look: [rx + 0.2, 3.7, rz + 2.7], yaw: 8, pitch: 6, fov: 20, frame: [14.8, 8.3], tall: { frame: [9, 13.5] } },
+  brow: { look: [rx + 0.2, 3.2, rz + 2.7], yaw: 8, pitch: 6, fov: 20, frame: [16.6, 9.35], tall: { frame: [9, 13.5] } },
   seen: { look: [rx + 0.1, 4.75 * S, rz + 1.8], yaw: 8, pitch: 2, fov: 20, frame: [8.6, 4.84], tall: { frame: [6.8, 10.2] } },
   badge: { look: [rx - 0.55 * S, 2.95 * S, rz + 1.35], yaw: -6, pitch: 3, fov: 20, frame: [5.0, 2.8], tall: { frame: [3.6, 5.4] } },
   offer: { look: [rx + 0.5, 3.95, rz + 3.0], yaw: 5, pitch: 7, fov: 20, frame: [16.4, 9.2], tall: { frame: [10.2, 15.3] } },

@@ -137,14 +137,14 @@ export class Sounds {
       if (!f.on) continue; f.t += dt; const u = f.t / f.life; if (u >= 1) { f.on = false; continue; } let k = Math.min(1, f.t * 7), roll = 0; const end = f.life < 90 ? Math.min(1, (f.life - f.t) * 4) : 1; k = (k < 1 ? k * (1.25 - 0.25 * k) : 1) * end;
       if (f.mode === 'toss') { f.vy -= 6.2 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; roll = f.spin * f.t; if (f.y < f.size * 0.42 && f.vy < 0) { f.y = f.size * 0.42; if (f.vy < -1.6) fx.puff([f.x, 0.08, f.z], { size: 0.5, n: 3, quiet: true }); f.vy *= -0.42; f.vx *= 0.7; f.vz *= 0.6; f.spin *= 0.5; } } else if (f.mode === 'turn') { const a = f.a + f.t * f.spin, o = f.o!; if (f.flat) { f.x = o.x + Math.sin(a) * f.r; f.y = o.y + 0.75 + Math.sin(a * 2) * 0.10; f.z = o.z - 0.7 + Math.cos(a) * f.r; } else { f.x = o.x + Math.cos(a) * f.r; f.y = o.y + Math.sin(a) * f.r; f.z = o.z + 0.35; roll = a - Math.PI / 2; } }
       else if (f.mode === 'wink') { k = Math.sin(u * Math.PI) ** 0.5 * (0.85 + 0.15 * Math.sin(f.t * 22)); roll = Math.sin(f.t * 5) * 0.12; f.y += dt * 0.25; } else if (f.mode === 'rise') { f.y += f.vy * dt; if (f.r) f.x += Math.sin(f.t * 1.4 + f.a) * f.r * dt; roll = Math.sin(f.t * (f.r ? 1.7 : 6) + f.a) * (f.r ? 0.35 : 0.12); } else if (f.mode === 'ray') { const d = this.m.at.eye, e = this.ray; f.r += dt * 7.5; f.x = d.x + e.x * f.r; f.y = d.y + e.y * f.r + Math.sin(f.t * 9 + f.a * 2) * 0.12 + (f.a ? -0.25 : 0.25); f.z = d.z + e.z * f.r + 0.2; k *= 0.8 + 0.25 * Math.sin(f.t * 25 + f.a * 3); } else if (f.mode === 'rattle') { roll = Math.sin(f.t * 48) * 0.22; }
-      v.set(f.x + (f.mode === 'rattle' ? Math.sin(f.t * 61) * 0.025 : 0), f.y, f.z); qz.copy(q).multiply(q2.setFromAxisAngle(Z, roll)); L.putQ(f.c, v.x, v.y, v.z, qz, f.size * k, f.size * k, f.tint, 1);
+      v.set(f.x + (f.mode === 'rattle' ? Math.sin(f.t * 61) * 0.025 : 0), f.y, f.z); qz.copy(q).multiply(q2.setFromAxisAngle(Z, roll)); L.putQ(f.c, v.x, v.y, v.z, qz, f.size * k, f.size * k, f.tint);
     }
     L.end();
   }
   readonly ray = new Vector3(1, 0, 0);
   private set1(w: Word, c: string, o: [number, number, number], rot: Quaternion, s1: number, i: number, run: boolean): void {
     let x = o[0] * w.size, y = o[1] * w.size; if (w.shake > 0) { x += Math.sin(w.t * 71 + i) * 0.018 * w.shake; y += Math.cos(w.t * 63 + i * 2) * 0.014 * w.shake; } if (run) y += Math.max(0, Math.sin(w.t * 13 - i * 1.4)) * 0.03; else if (w.state === 'hand') y += Math.sin(w.t * 3.2 - i * 0.7) * 0.018;
-    v.set(x * (1 + s1), y * (1 - s1), w.state === 'plug' ? 0.09 : 0).applyQuaternion(rot).add(w.pos); this.L.putQ(c, v.x, v.y, v.z, rot, w.size * o[2] * (1 + s1), w.size * o[2] * (1 - s1), TINT[w.s], w.glow);
+    v.set(x * (1 + s1), y * (1 - s1), w.state === 'plug' ? 0.09 : 0).applyQuaternion(rot).add(w.pos); this.L.putQ(c, v.x, v.y, v.z, rot, w.size * o[2] * (1 + s1), w.size * o[2] * (1 - s1), TINT[w.s]);
   }
 }
 const q2 = new Quaternion(), X = new Vector3(1, 0, 0), SOCK3: readonly Socket[] = ['手', '目', '口'];

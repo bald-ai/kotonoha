@@ -214,7 +214,7 @@ export interface UiPort {
   // ── statements: they leave by themselves and never block her
   say(at: Anchor, line: SayLine): Said;
   /** The narrator, one line at a time; a new line replaces the old one. Resolves when it has faded. */
-  narrate(text: string, o?: { hold?: number }): Promise<void>;
+  narrate(text: string, o?: { hold?: number; high?: boolean }): Promise<void>;
   /** The narrator's line goes now: what it says is no longer true. */
   hush(): void;
   nudge(n: Nudge | null): void;

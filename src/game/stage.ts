@@ -382,7 +382,7 @@ export class Stage {
   /** Runs fn once per climb. */
   once(name: string, fn: () => void | Promise<void>): void { if (this.is(name)) return; this.mark(name); void fn(); }
   /** A line of the narrator (docs/STORY.md). Shown once, one after another, never in the way. */
-  tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number } = {}): Promise<void> { return game.tell(id, o); }
+  tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number; high?: boolean } = {}): Promise<void> { return game.tell(id, o); }
   /** First-time help with a small drawing; gone as soon as `until` is true. Not shown when it already is. */
   nudge(id: StrId, o: { draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint'; at?: Where; until: () => boolean; after?: number; /** At most this long: for a remark that teaches nothing. */ seconds?: number }): void {
     if (store.is(`nud.${id}`)) return;

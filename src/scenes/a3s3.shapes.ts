@@ -6,8 +6,8 @@
  *   L.begin(); L.put('ワ', x, y, z, yaw, roll, size, tint); … L.end();     // once a frame, whatever is there now
  *   layout('ワンッ', 'row', out)                               // where the letters of a word sit, in letter heights
  */
-import { Euler, InstancedBufferAttribute, Matrix4, Quaternion, Sphere, Vector3, type InstancedMesh, type RawShaderMaterial } from 'three';
-import { U, worldMaterial } from '../core/materials';
+import { Euler, Quaternion, Sphere, Vector3, type InstancedMesh, type RawShaderMaterial } from 'three';
+import { worldMaterial } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { glyph, shapeGlyph } from '../ink';
 import { footWidth, SAMPLES, STRIDE } from '../ink/shape';
@@ -43,39 +43,39 @@ export type Sound = keyof typeof TINT;
 /** Everything that can fly here. */
 const SIGNS = 'ワンゴログルキラドガタピカシッ';
 
-const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(0, 0, 0, 'YXZ'), p = new Vector3(), s3 = new Vector3();
+const q = new Quaternion(), e = new Euler(0, 0, 0, 'YXZ');
 const FRAG = /* glsl */ `
 { float V = abs(dot(N, normalize(uEye - W))), face = smoothstep(.55, .95, abs(vF)), grain = textureLod(uPaperT, vec2(vUv.y * .9 + vT.r, vUv.x * .23 + vT.g * 3.), 1.).a;
-  vec3 wood = vT.rgb * (.86 + .20 * grain) * mix(.55, 1.12, face); wood = mix(wood, vec3(1., .97, .88), .14 * face * V);
-  C = uNight.x < .02 ? wood : mix(C * vT.rgb, shine(wood, N, W), vT.a); tone *= mix(.8, .18, vT.a); tone = max(tone, (1. - face) * .22); lum = 0.; }`;
+  vec3 wood = vT * (.86 + .20 * grain) * mix(.55, 1.12, face); wood = mix(wood, vec3(1., .97, .88), .14 * face * V);
+  C = uNight.x < .02 ? wood : shine(wood, N, W); tone = max(tone * .18, (1. - face) * .22); lum = 0.; }`;
+/** Three vectors a letter: place and width; how it is turned; colour and height. */
+const VERT = /* glsl */ `
+{ int li = gl_InstanceID * 3; vec4 a = uL[li], b = uL[li + 1], c = uL[li + 2]; vec3 o = wp * vec3(a.w, c.w, a.w); vF = normal.z; vT = c.rgb;
+  wp = a.xyz + o + 2. * cross(b.xyz, cross(b.xyz, o) + b.w * o); n += 2. * cross(b.xyz, cross(b.xyz, n) + b.w * n); }`;
 
-interface Pile { mesh: InstancedMesh; tint: InstancedBufferAttribute; n: number; was: number }
+interface Pile { mesh: InstancedMesh; data: Float32Array; n: number; was: number }
 export class Letters {
   private readonly glyphs = new Map<string, Pile>(); private readonly piles: Pile[] = [];
   /** How many letters one sign can have in the air at once. */
   constructor(private readonly ctx: SceneCtx, readonly capacity = 14) {}
   async build(): Promise<this> {
-    const { ctx, capacity } = this, mat: RawShaderMaterial = ctx.own(perStage(worldMaterial({ inst: true, head: '//WOOD', vert: 'vT = iTint; vF = normal.z;', frag: FRAG }), '//WOOD', 'in vec4 iTint; out vec4 vT; out float vF;', 'in vec4 vT; in float vF;'));
-    void U;
+    const { ctx, capacity } = this;
     for (const c of SIGNS) {
-      const g = new Geo(300); g.paint({ word: 63, color: '#ffffff', kind: 'matte', line: 'bold' }); solid(g, c, { depth: 0.26, even: 'ガゴグド'.includes(c) ? 0.080 : c === 'ッ' ? 0.110 : 0.100 });
-      const mesh = ctx.instances(g, Array.from({ length: capacity }, () => ({ at: [0, -60, 0] as V3 })), { shadow: false, material: mat }); mesh.frustumCulled = false; mesh.boundingSphere = new Sphere(new Vector3(), 1e4); mesh.count = 0; mesh.visible = false;
-      const tint = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4); mesh.geometry.setAttribute('iTint', tint); { const pile: Pile = { mesh, tint, n: 0, was: 0 }; this.glyphs.set(c, pile); this.piles.push(pile); } await ctx.breathe();
+      const g = new Geo(300), data = new Float32Array(capacity * 12); g.paint({ word: 63, color: '#ffffff', kind: 'matte', line: 'bold' }); solid(g, c, { depth: 0.26, even: 'ガゴグド'.includes(c) ? 0.080 : c === 'ッ' ? 0.110 : 0.100 });
+      const mat: RawShaderMaterial = ctx.own(perStage(worldMaterial({ inst: true, head: '//WOOD', vert: VERT, frag: FRAG, uniforms: { uL: { value: data } } }), '//WOOD', `uniform vec4 uL[${capacity * 3}]; out vec3 vT; out float vF;`, 'in vec3 vT; in float vF;')); // (one program for all of them)
+      const mesh = ctx.instances(g, Array.from({ length: capacity }, () => ({ at: [0, 0, 0] as V3 })), { shadow: false, material: mat }); mesh.frustumCulled = false; mesh.boundingSphere = new Sphere(new Vector3(), 1e4); mesh.count = 0; mesh.visible = false;
+      const pile: Pile = { mesh, data, n: 0, was: 0 }; this.glyphs.set(c, pile); this.piles.push(pile); await ctx.breathe();
     }
     return this;
   }
   begin(): void { const a = this.piles; for (let i = 0; i < a.length; i++) a[i].n = 0; }
-  /** glow 0 = lies there like wood in the snow, 1 = shines by itself. */
-  put(char: string, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, size: number, tint: V3, glow = 1): void {
-    const g = this.glyphs.get(char); if (!g || g.n >= this.capacity || size < 0.004) return; const i = g.n++;
-    q.setFromEuler(e.set(pitch, yaw, roll)); this.write(g, i, x, y, z, size, size, tint, glow);
-  }
+  put(char: string, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, size: number, tint: V3): void { this.putQ(char, x, y, z, q.setFromEuler(e.set(pitch, yaw, roll)), size, size, tint); }
   /** The same with a quaternion and a squash. */
-  putQ(char: string, x: number, y: number, z: number, rot: Quaternion, sx: number, sy: number, tint: V3, glow = 1): void { const g = this.glyphs.get(char); if (!g || g.n >= this.capacity || sx < 0.004) return; q.copy(rot); this.write(g, g.n++, x, y, z, sx, sy, tint, glow); }
-  private write(g: { mesh: InstancedMesh; tint: InstancedBufferAttribute }, i: number, x: number, y: number, z: number, sx: number, sy: number, t: V3, glow: number): void {
-    m4.compose(p.set(x, y, z), q, s3.set(sx, sy, sx)); m4.toArray(g.mesh.instanceMatrix.array, i * 16); const a = g.tint.array as Float32Array; a[i * 4] = t[0]; a[i * 4 + 1] = t[1]; a[i * 4 + 2] = t[2]; a[i * 4 + 3] = glow;
+  putQ(char: string, x: number, y: number, z: number, r: Quaternion, sx: number, sy: number, t: V3): void {
+    const g = this.glyphs.get(char); if (!g || g.n >= this.capacity || sx < 0.004) return; const a = g.data, o = g.n++ * 12;
+    a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = sx; a[o + 4] = r.x; a[o + 5] = r.y; a[o + 6] = r.z; a[o + 7] = r.w; a[o + 8] = t[0]; a[o + 9] = t[1]; a[o + 10] = t[2]; a[o + 11] = sy;
   }
-  end(): void { const a = this.piles; for (let i = 0; i < a.length; i++) { const g = a[i]; if (g.n) { g.mesh.instanceMatrix.needsUpdate = true; g.tint.needsUpdate = true; } if (g.n !== g.was) { g.mesh.count = g.n; g.mesh.visible = g.n > 0; g.was = g.n; } } }
+  end(): void { const a = this.piles; for (let i = 0; i < a.length; i++) { const g = a[i]; if (g.n !== g.was) { g.mesh.count = g.n; g.mesh.visible = g.n > 0; g.was = g.n; } } }
 }
 
 /** Where the letters of a word sit, x y in letter heights around its middle, third number = size. `row`: side by side, the small ッ low behind them. `plug`: two and two, as it sits in a socket. */

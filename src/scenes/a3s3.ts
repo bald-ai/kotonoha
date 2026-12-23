@@ -51,6 +51,6 @@ export default defineScene({
 
 /** R0: no wind, no step, no sound. Chika goes on tiptoe, says what it is, very quietly, and waits. */
 async function arrive(ctx: SceneCtx, p: Parts, play: Play): Promise<void> {
-  const { g, chika, taro } = p; play.mark('card'); void g.card().then(() => g.tell('s33.arrive')); chika.speed = 1.4; void chika.walkTo([P.robot[0] - 3.4, 0, P.robot[2] + 5.4]).then(async () => { await chika.turnTo([P.robot[0], P.robot[2]] as never); void chika.play('peer' as never); chika.settle('stand'); void play.chika.say({ text: 'ロボット…' }, { hold: 1.4 }); void chika.play('point', { speed: 0.7 }); await ctx.wait(1.8); chika.lookAt(play.her); }); await ctx.wait(3.4);
+  const { g, chika, taro } = p; play.mark('card'); void g.card().then(() => g.tell('s33.arrive', { high: true })); chika.speed = 1.4; void chika.walkTo([P.robot[0] - 3.4, 0, P.robot[2] + 5.4]).then(async () => { await chika.turnTo([P.robot[0], P.robot[2]] as never); void chika.play('peer' as never); chika.settle('stand'); void play.chika.say({ text: 'ロボット…' }, { hold: 1.4 }); void chika.play('point', { speed: 0.7 }); await ctx.wait(1.8); chika.lookAt(play.her); }); await ctx.wait(3.4);
   if (!play.busy && ctx.cam.shot === shots.main) void ctx.cam.play('walk', 3.4); void taro;
 }
