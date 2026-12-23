@@ -155,7 +155,7 @@ export class Karel extends Performer<J, KarelAct> {
   }
   protected legs(w: number): void {
     // every step is an event
-    const g = this.g, s = (this.walked / this.stride) * Math.PI, sn = Math.sin(s), cs = Math.cos(s), up = Math.max(0, cs), dn = Math.max(0, -cs); if (this.base === 'off' || this.base === 'sit' || this.base === 'bend' || this.base === 'offer') { if (w > 0.03) this.settle('stand'); }
+    const g = this.g, s = (this.walked / this.stride) * Math.PI, sn = Math.sin(s), cs = Math.cos(s), up = Math.max(0, cs), dn = Math.max(0, -cs); if (this.base === 'off' || this.base === 'sit' || this.base === 'bend' || this.base === 'offer') { if (this.walking && w > 0.03) this.settle('stand'); } // (only while it walks: the last bit of a step must not make it stand up again)
     g.legL.rx += (sn * 0.42 - 0.35 * dn) * w; g.legR.rx += (-sn * 0.42 - 0.35 * up) * w; g.shinL.rx += 0.75 * dn * w; g.shinR.rx += 0.75 * up * w; g.footL.rx += (-sn * 0.2 - 0.3 * dn) * w; g.footR.rx += (sn * 0.2 - 0.3 * up) * w;
     g.hips.y += (Math.abs(cs) * 0.14 - 0.10) * w; g.hips.rz += -sn * 0.05 * w; g.chest.rz += sn * 0.06 * w; g.chest.ry += -sn * 0.12 * w; g.head.rz += -sn * 0.05 * w; g.cap.rx += Math.sin(s * 2) * 0.10 * w; g.jaw.rx += Math.abs(Math.sin(s * 2)) * 0.05 * w;
   }
