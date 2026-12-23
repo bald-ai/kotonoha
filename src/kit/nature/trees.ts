@@ -80,7 +80,7 @@ export function clump(n: N, r: Rng, c: V3, rx: number, ry: number, rz: number, o
     n.leaf.add(P(c[0] + x * rx * q, c[1] + (y + lift) * ry * q, c[2] + z * rz * q + 0.02), o.size * r.range(0.72, 1.28), { shape: o.shape, color: C[Math.floor(hi * m)], shade: clamp(0.40 + y * 0.42 + r.bell() * 0.25, 0.08, 1), rot: r() * TAU, thin: r() * (o.thin ?? 0.45), normal: P(x * 0.8, y * 0.8 + 0.45, z * 0.6 + 0.4), sway: o.sway ?? 0.35, word: n.word, id: o.id });
   }
 }
-export interface MapleOpts { h?: number; lean?: number; /** 'red' or 'gold' */ tint?: 'red' | 'gold'; wide?: number; /** fallen leaves around the foot */ carpet?: number; dens?: number }
+export interface MapleOpts { h?: number; lean?: number; /** 'red' or 'gold' */ tint?: 'red' | 'gold'; wide?: number; /** fallen leaves around the foot (default: 60 in autumn, else none) */ carpet?: number; dens?: number }
 /** 紅葉. Several slender stems, foliage in floating layers. Bare in winter. */
 export function maple(n: N, r: Rng, o: MapleOpts = {}): void {
   const h = o.h ?? 4, id = n.g.newId(), crown = n.g.newId(), R = h * 0.036, lean = o.lean ?? r.range(-0.12, 0.12), wide = o.wide ?? 1, C = (o.tint === 'gold' ? PAL.gold : PAL.maple)[n.season], bark = PAL.barkDark;
@@ -95,7 +95,7 @@ export function maple(n: N, r: Rng, o: MapleOpts = {}): void {
     const tip = P(x, y - q * 0.10, z); limb(n, [near, P(lerp(near[0], x, 0.5), lerp(near[1], y, 0.7), lerp(near[2], z, 0.5)), tip], R * 0.26, R * 0.05, { sides: 4, id, color: bark, seg: 5, ink: 0.5 });
     if (C.length) clump(n, r, P(x, y, z), q * 1.45, q * 0.46, q * 1.05, { colors: C, shape: 'maple', size: h * 0.026, count: Math.round(88 * (o.dens ?? 1)), id: 0, sway: 0.4 }); else twigs(n, r, tip, P(x - near[0], h * 0.1, z - near[2]), q * 1.1, 5, bark);
   }
-  if (C.length) for (let i = 0; i < (o.carpet ?? 60); i++) { const a = r() * TAU, d = Math.sqrt(r()) * h * 0.62, x = Math.cos(a) * d, z = Math.sin(a) * d * 0.8; n.leaf.add(P(x, 0.03 + r() * 0.02, z), h * 0.019 * r.range(0.8, 1.3), { shape: 'maple', color: r.pick(C), thin: 0.5, rot: r() * TAU, normal: P(0, 1, 0.1), sway: 0, word: n.word }); }
+  if (C.length) for (let i = 0; i < (o.carpet ?? (n.season === 'autumn' ? 60 : 0)); i++) { const a = r() * TAU, d = Math.sqrt(r()) * h * 0.62, x = Math.cos(a) * d, z = Math.sin(a) * d * 0.8; n.leaf.add(P(x, 0.03 + r() * 0.02, z), h * 0.019 * r.range(0.8, 1.3), { shape: 'maple', color: r.pick(C), thin: 0.5, rot: r() * TAU, normal: P(0, 1, 0.1), sway: 0, word: n.word }); }
 }
 /** Fine bare twigs, drawn with the brush. Snow lies on them in winter. */
 export function twigs(n: N, r: Rng, at: V3, dir: V3, len: number, count: number, color: string): void {
@@ -262,12 +262,12 @@ export function plum(n: N, r: Rng, o: BlossomOpts = {}): void {
 }
 /** 柿. A bare tree hung with small orange suns. Leaves only in summer. */
 export function persimmon(n: N, r: Rng, o: { h?: number; fruit?: number } = {}): void {
-  const h = o.h ?? 4.4, id = n.g.newId(), crown = n.g.newId(), R = h * 0.040, bark = PAL.barkGrey, S = n.season, C = S === 'summer' || S === 'spring' ? PAL.maple[S] : S === 'autumn' ? ['#c8642e', '#a8482a', '#d98a3c'] : [];
+  const h = o.h ?? 4.4, id = n.g.newId(), crown = n.g.newId(), R = h * 0.040, bark = PAL.barkGrey, S = n.season, C = S === 'summer' || S === 'spring' ? PAL.maple[S] : S === 'autumn' ? ['#a8402a', '#8e3626', '#b8562e'] : [];
   const T = limb(n, [P(0, -0.1, 0), P(h * 0.01, h * 0.2, 0), P(-h * 0.02, h * 0.42, 0), P(h * 0.03, h * 0.66, 0), P(0, h * 0.86, 0)], R, R * 0.22, { sides: 8, seg: 14, flare: 0.4, id, color: bark, ink: 0.85 }); roots(n, r, R, 4, bark, id);
   const fruit = (p: V3) => { const q = h * r.range(0.018, 0.024); n.ink.line([P(p[0], p[1] + q * 1.2, p[2]), P(p[0], p[1] + q * 0.7, p[2])], q * 0.28, { dark: 0.9, taper1: 0.2, word: n.word }); n.g.sphere(q, { seg: 8, color: r.pick(PAL.fruit), kind: 'matte' }).scale(1.08, 0.86, 1.08).at(p); n.g.lathe([[q * 0.62, q * 0.66], [0, q * 0.92]], { sides: 4, color: '#5a6a3c', kind: 'foliage' }).at(p); if (S === 'winter') n.g.sphere(q * 0.86, { seg: 7, color: PAL.snow, kind: 'snow' }).scale(1, 0.42, 1).move(p[0], p[1] + q * 0.78, p[2]); };
   let left = S === 'autumn' || S === 'winter' ? (o.fruit ?? 34) : 0; const B = 9;
   for (let i = 0; i < B; i++) {
     const t = lerp(0.40, 0.97, i / (B - 1)), p = on(T, t), s = i % 2 ? 1 : -1, l = h * lerp(0.42, 0.15, (t - 0.4) / 0.57) * r.range(0.85, 1.15), z = r.bell() * l * 0.5, L = limb(n, [p, P(p[0] + s * l * 0.35, p[1] + l * 0.30, p[2] + z * 0.4), P(p[0] + s * l * 0.72, p[1] + l * 0.32, p[2] + z * 0.8), P(p[0] + s * l, p[1] + l * 0.16, p[2] + z)], R * lerp(0.5, 0.25, t), R * 0.07, { sides: 5, seg: 8, id, color: bark, ink: 0.55 });
-    for (const q of [0.5, 0.75, 1]) { const e = on(L, q); twigs(n, r, e, P(s, 0.25, z), h * 0.085, 3, bark); if (C.length) for (let k = 0; k < (S === 'autumn' ? 5 : 22); k++) n.leaf.add(P(e[0] + r.bell() * h * 0.085, e[1] + r.bell() * h * 0.06, e[2] + r.bell() * h * 0.06), h * r.range(0.022, 0.032), { shape: 'oval', color: r.pick(C), rot: r() * TAU, thin: r() * 0.4, shade: r.range(0.4, 1), sway: 0.3, word: n.word, id: crown }); for (let k = 0; k < 2 && left > 0; k++, left--) fruit(P(e[0] + r.bell() * h * 0.05, e[1] - h * r.range(0.035, 0.07), e[2] + 0.02 + r.bell() * h * 0.03)); }
+    for (const q of [0.5, 0.75, 1]) { const e = on(L, q); twigs(n, r, e, P(s, 0.25, z), h * 0.085, 3, bark); if (C.length) for (let k = 0; k < (S === 'autumn' ? 2 : 22); k++) n.leaf.add(P(e[0] + r.bell() * h * 0.085, e[1] + r.bell() * h * 0.06, e[2] + r.bell() * h * 0.06), h * r.range(0.022, 0.032), { shape: 'oval', color: r.pick(C), rot: r() * TAU, thin: r() * 0.4, shade: r.range(0.4, 1), sway: 0.3, word: n.word, id: crown }); for (let k = 0; k < 2 && left > 0; k++, left--) fruit(P(e[0] + r.bell() * h * 0.05, e[1] - h * r.range(0.035, 0.07), e[2] + 0.02 + r.bell() * h * 0.03)); }
   }
 }

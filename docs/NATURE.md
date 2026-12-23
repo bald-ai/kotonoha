@@ -26,11 +26,12 @@ One `Nature` for a whole scene is right. Every plant takes `seed, yaw, scale, wo
 | `rock` | | `r form: boulder slab stand crag, moss, color` | 350, 1,300 over r 0.95 |
 | `timber(a, b, radius)` `stump` | dead wood | `stubs taper color` | 600 / 350 |
 | `tuft` `meadow(outline, count)` `reeds` `pampas` | brush strokes, sway | `h blades where` | 30 / 200 / 1,000 |
+| `terraces(at)` 棚田 `rice(outline, y)` 稲 | stacked paddies: seedlings in water, green, gold, stubble. `terraces` returns `{ y, outline }` of each level | `levels w d step back rice gap` | 12,600 / 2 a hill |
 | `yama` 山 | far mountain, faces +Z, always lit from the left | `w h snow` or `peaks: [[x, h], [x, h], [x, h]]` | 5,000 |
 | `ridge` `cloud` `geese` | far things, face +Z, no shadow | `w h trees` / `w bars h` / `count` | 900 / 60 / 60 |
 | `cliff` `kawa(at, water)` 川 | rock wall; three falls with the shape of the sign | `w h grooves` / `falls: [{ from, to, wet }]` | 1,300 / 6,000 |
 
-**Seasons.** Leaf trees: spring, summer, autumn, bare in winter with snow on the twigs. Snow on everything that faces up comes from `mood.snow`.
+**Seasons.** Leaf trees: spring, summer, autumn, bare in winter with snow on the twigs. Fallen leaves only in autumn. For seasons that change while she watches, see `src/scenes/a4s1.season.ts`. Snow on everything that faces up comes from `mood.snow`.
 **Water.** `river(points, width)`, `falls(lip, width, drop)`, `pool(at, r)` (`drop(x, z)` makes rings), `pool(..., { ice: true })`. Unnamed water stands still as ink lines; its word lets it run. Give water that starts later its own `Water`.
 **Opening with the word.** `LeafOpts.grow`: the leaf is not there until its word is named, then opens as the flood passes.
 **Growing.** `const p = n.done({ grow: [x, y, z] }); p.grow(0..1)`: shoots up, fills out, opens its leaves; the shadow follows. One `Nature` per growing tree. For something richer, `Leaves.bake()`, `Strokes.bake()` and the materials are public.
