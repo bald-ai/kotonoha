@@ -95,7 +95,7 @@ function dayKeeper(rig: Rig<FJ>, w?: number): Geo {
   feet(g, DAY, j, [0.155, 0.10, 0.20], { color: '#cdb183', kind: 'stone', word: w });
   return g;
 }
-const NIGHT: Build = { h: 1.9, hips: [-0.02, 0.08, 0.03], chest: [0.165, 0.64, -0.12], head: [0.225, 1.10, -0.17], eye: [0.284, 1.300, 0.0], eyeR: [0.116, 1.300, 0.0], mouth: [0.205, 1.178, 0.0], hat: [0.06, 1.62, -0.05], off: 0.215, arm: [[0.240, 0.960, -0.060], 0.33, 0.36], leg: [[0.10, 0.10, 0.08], [0.10, 0, 0.19]], lap: [0.18, 0.76, 0.28], hang: 0.10, extra: [['hat', [-0.21, 1.80, 0.10]]], walk: 'shuffle' };
+const NIGHT: Build = { h: 1.9, hips: [-0.02, 0.08, 0.03], chest: [0.165, 0.64, -0.12], head: [0.225, 1.10, -0.17], eye: [0.284, 1.300, 0.065], eyeR: [0.116, 1.300, 0.065], mouth: [0.205, 1.178, 0.092], hat: [0.06, 1.62, -0.05], off: 0.215, arm: [[0.240, 0.960, -0.060], 0.33, 0.36], leg: [[0.10, 0.10, 0.08], [0.10, 0, 0.19]], lap: [0.18, 0.76, 0.28], hang: 0.10, extra: [['hat', [-0.21, 1.80, 0.10]]], walk: 'shuffle' };
 
 function nightKeeper(rig: Rig<FJ>, w?: number): Geo {
   const g = new Geo(41).paint({ line: 'bold' }), j = rig.id, id = g.newId(), skin = '#cfd8dc';
