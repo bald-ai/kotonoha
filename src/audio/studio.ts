@@ -79,13 +79,24 @@ export class Studio {
     const m = Math.round(sec * this.sr), k = this.n - m; for (const c of this.stereo ? [this.l, this.r] : [this.l]) for (let i = 0; i < m; i++) { const t = (i / m) * Math.PI * 0.5; c[i] = c[i] * Math.sin(t) + c[k + i] * Math.cos(t); }
     this.n = k; this.l = this.l.slice(0, k); this.r = this.stereo ? this.r.slice(0, k) : this.l; return this;
   }
-  /** Scale to a peak in dB, fade the last few milliseconds, drop silence at the end. */
-  done(peak: number, tidy = true): this {
-    let p = 1e-9; for (const c of [this.l, this.r]) for (let i = 0; i < this.n; i++) { const a = Math.abs(c[i]); if (a > p) p = a; }
-    const g = db(peak) / p; let end = this.n; if (tidy) { const th = p * 0.0005; while (end > 1 && Math.abs(this.l[end - 1]) < th && Math.abs(this.r[end - 1]) < th) end--; end = Math.min(this.n, end + 64); }
-    for (const c of this.stereo ? [this.l, this.r] : [this.l]) { for (let i = 0; i < this.n; i++) c[i] *= g; if (tidy) { const f = Math.min(400, end >> 2); for (let i = 0; i < f; i++) c[end - 1 - i] *= i / f; } }
+  /** Scale by g, fade the last few milliseconds, drop silence at the end. */
+  private finish(g: number, p: number, tidy: boolean): this {
+    let end = this.n; if (tidy) { const th = p * 0.0006; while (end > 1 && Math.abs(this.l[end - 1]) < th && Math.abs(this.r[end - 1]) < th) end--; end = Math.min(this.n, end + 64); }
+    for (const c of this.stereo ? [this.l, this.r] : [this.l]) { for (let i = 0; i < this.n; i++) c[i] *= g; if (tidy) { const f = Math.min(480, end >> 2); for (let i = 0; i < f; i++) c[end - 1 - i] *= i / f; } }
     if (end < this.n) { this.n = end; this.l = this.l.slice(0, end); this.r = this.stereo ? this.r.slice(0, end) : this.l; }
     return this;
+  }
+  private peak(): number { let p = 1e-9; for (const c of [this.l, this.r]) for (let i = 0; i < this.n; i++) { const a = Math.abs(c[i]); if (a > p) p = a; } return p; }
+  /** Normalise to a peak in dB. */
+  done(peak: number, tidy = true): this { const p = this.peak(); return this.finish(db(peak) / p, p, tidy); }
+  /** Normalise to a loudness: the loudest 0.4 s (K-weighted, as in broadcast) gets `lufs`, unless the peak would pass -4 dB. This is how all effects stay in proportion. */
+  level(lufs: number, tidy = true): this {
+    const { sr } = this, p = this.peak(), w = Math.round(0.4 * sr), hop = Math.round(0.05 * sr), e = new Float64Array(Math.ceil(this.n / hop) + 9); let best = 1e-15;
+    for (const c of this.stereo ? [this.l, this.r] : [this.l]) { const a = new Biquad('hs', 1500, 0.707, sr, 4), b = new Biquad('hp', 38, 0.5, sr); for (let i = 0; i < this.n; i++) { const y = b.tick(a.tick(c[i])); e[Math.floor(i / hop)] += y * y; } }
+    for (let i = 0; i + 8 <= e.length; i++) { let s = 0; for (let k = 0; k < 8; k++) s += e[i + k]; if (s / w > best) best = s / w; }
+    // crackling things have needle peaks: round them off at 22 dB above the loudness, or the ear hears clicks instead of paper
+    const g = db(lufs + 0.7) / Math.sqrt(best), cap = Math.min(db(-4), db(lufs + 22)), k = cap / g; if (p > k * 0.6) for (const c of this.stereo ? [this.l, this.r] : [this.l]) for (let i = 0; i < this.n; i++) { const a = Math.abs(c[i]); if (a > k * 0.6) c[i] = Math.sign(c[i]) * k * (0.6 + 0.4 * Math.tanh((a / k - 0.6) / 0.4)); }
+    return this.finish(g, Math.min(p, k), tidy);
   }
 }
 

@@ -1,0 +1,227 @@
+/**
+ * The players and the conductor. Reads a theme (score.ts notation), performs it like people would (they breathe, they are never exactly together,
+ * they lean into a phrase), and renders it in small blocks. Knows nothing about browsers: the worker streams it, node renders the same samples to WAV.
+ */
+import { Biquad, Rng, clamp, db, smooth } from './dsp.ts';
+import { FLUTES, Flute, type FluteArt } from './flute.ts';
+import { BELLS, ModalVoice, type BellName } from './modal.ts';
+import { Pad, type PadKind } from './pad.ts';
+import { HITS } from './perc.ts';
+import { PluckVoice, TONES, type PluckArt, type PluckTone } from './pluck.ts';
+import { changes, chord, drums, held, length, parse, pattern, pitch, type Chord, type Ev } from './score.ts';
+import type { SpaceId } from './space.ts';
+import { Studio } from './studio.ts';
+import { Wind, type WindTone } from './wind.ts';
+
+export const BLOCK = 128;
+export type PartIn = keyof typeof TONES | keyof typeof FLUTES | BellName | PadKind | `drum:${string}`;
+export interface PartDef {
+  in: PartIn;
+  lay: number;        // plays when at least this many layers are on
+  until?: number;     // … and at most this many
+  vol: number;        // dB, on top of the instrument's reference level
+  pan?: number;
+  send?: number;      // dB into the room, default -10
+  tr?: number;        // transpose
+  soft?: number;      // 0..1 rounder pick for the whole part
+  late?: number;      // ms behind the beat
+  swell?: number;     // pads: seconds to fade in
+  bright?: number;    // pads and strings 0..1
+  damp?: number;      // bells: shorten
+  hot?: number;       // dB more or less at full intensity
+}
+export interface Section { bars?: number; ch?: string; tempo?: number; rit?: number; p: Record<string, string> }
+export interface Theme {
+  bpm: number; beats: number; key: string; scale: string; space: SpaceId; gain: number;
+  wind: WindTone & { void: number; full: number };
+  chords: Record<string, string>; pats: Record<string, string[]>; parts: Record<string, PartDef>;
+  sec: Record<string, Section>;
+  form: string;                      // the order of sections, for ever
+  void?: string;                     // what is played while no word has come back
+  moods?: Record<string, string>;    // other forms that a scene can ask for (day/night, the seasons)
+  swing?: number;                    // 0 straight … 0.33 triplets: how late the off-beat half comes
+  human?: number;                    // 1 people, 0 machines
+}
+
+/** Drum hits are rendered once and shared by everybody. */
+export class Rack {
+  private m = new Map<string, Float32Array[]>(); private sr: number;
+  constructor(sr: number) { this.sr = sr; }
+  get(name: string): Float32Array[] {
+    let a = this.m.get(name); if (!a) { const h = HITS[name]; if (!h) throw new Error(`no drum ${name}`); a = Array.from({ length: h[1] }, (_, i) => h[2](new Studio(this.sr, h[0], i * 31 + name.length * 7 + 1)).l); this.m.set(name, a); }
+    return a;
+  }
+}
+
+/** Two slightly different sets of body resonances, left and right: one string in, a wide wooden instrument out. */
+class Body {
+  private a: Biquad[]; private b: Biquad[]; private g: number[]; private e: Biquad[]; private dry: number; private kick = 0; private kp = 0; private kn: number; private x = new Float32Array(BLOCK); private t = new Float32Array(BLOCK);
+  constructor(t: PluckTone, sr: number) {
+    this.a = t.body.map(([f, q], i) => new Biquad('bp', f * (1 + (i % 3 - 1) * 0.022), q, sr)); this.b = t.body.map(([f, q], i) => new Biquad('bp', f * (1 - (i % 3 - 1) * 0.022 + (i & 1 ? 0.012 : -0.012)), q, sr));
+    this.g = t.body.map((x) => db(x[2]) * 0.5); this.dry = t.dry; this.kn = Math.round(0.0016 * sr); this.kp = this.kn;
+    this.e = [new Biquad('hp', t.hp, 0.7, sr), new Biquad('lp', t.lp, 0.6, sr), new Biquad('hp', t.hp, 0.7, sr), new Biquad('lp', t.lp, 0.6, sr)];
+  }
+  hit(x: number): void { this.kick = x; this.kp = 0; }
+  run(m: Float32Array, l: Float32Array, r: Float32Array, n: number): void {
+    const { x, t } = this; x.set(m); for (let i = 0; i < n && this.kp < this.kn; i++) x[i] += this.kick * 0.5 * Math.sin((Math.PI * this.kp++) / this.kn);
+    for (let i = 0; i < n; i++) l[i] = r[i] = m[i] * this.dry;
+    for (let k = 0; k < this.a.length; k++) { const g = this.g[k]; t.set(x); this.a[k].run(t, 0, n); for (let i = 0; i < n; i++) l[i] += t[i] * g; t.set(x); this.b[k].run(t, 0, n); for (let i = 0; i < n; i++) r[i] += t[i] * g; }
+    this.e[0].run(l, 0, n); this.e[1].run(l, 0, n); this.e[2].run(r, 0, n); this.e[3].run(r, 0, n);
+  }
+}
+
+/** Levels that make every instrument about equally loud when its part says 0 dB (measured: tools/audio-check.mjs --ref). */
+const REF: Record<string, number> = {
+  koto: -3.5, finger: -4, bass: -3.8, shami: 1.4, shaku: -9.8, bue: -9.8, bonsho: 7, rin: 3.4, furin: 3.2, celesta: 2.5, box: 1.5, wood: 7, jar: 4.9, kane: 6.5, sho: 4.3, paper: -4.6, warm: 0.6, bow: -5,
+  taiko: 0, taikoSoft: 0.5, rim: 5, shime: 4.5, tsuzumi: -1, mokugyo: 2.5, mokuHi: 3, block: 4, hyoshigi: 1, suzu: 2.5, suzuLong: 2, brush: 5, drop: 1, frog: 5,
+};
+
+interface Shot { buf: Float32Array; pos: number; rate: number; g: number; wait: number }
+interface Go { t: number; s: Strip; m: number; v: number; d: number; a: string; tie: boolean; end: boolean; ring: number; g: number }
+
+class Strip {
+  on = false; level = 0; readonly kind: 'pluck' | 'flute' | 'bell' | 'pad' | 'drum';
+  private pv: PluckVoice[] = []; private bv: ModalVoice[] = []; private fl?: Flute; private pd?: Pad; private shots: Shot[] = []; private take = 0; private body?: Body;
+  private m = new Float32Array(BLOCK); private l = new Float32Array(BLOCK); private r = new Float32Array(BLOCK); private gl: number; private gr: number; private sd: number; private base: number; private idle = 9e9;
+  readonly def: PartDef; private sr: number; private rng: Rng; private rack: Rack; private name: string; heat = 1; private hpL: Biquad; private hpR: Biquad;
+  constructor(def: PartDef, sr: number, rng: Rng, rack: Rack) {
+    this.def = def; this.sr = sr; this.rng = new Rng(rng.i(1e9)); this.rack = rack; const id = def.in; this.name = id;
+    this.kind = id.startsWith('drum:') ? 'drum' : id in TONES ? 'pluck' : id in FLUTES ? 'flute' : id in BELLS ? 'bell' : 'pad';
+    if (this.kind === 'drum') { this.name = id.slice(5); rack.get(this.name); }
+    if (this.kind === 'pluck') this.body = new Body(TONES[id as 'koto'], sr);
+    if (this.kind === 'flute') this.fl = new Flute(sr, rng.i(1e9), FLUTES[id as 'shaku']);
+    if (this.kind === 'pad') this.pd = new Pad(sr, rng.i(1e9));
+    this.base = db(def.vol + (REF[this.name] ?? 0)); const p = ((def.pan ?? 0) + 1) * Math.PI * 0.25; this.gl = Math.cos(p) * 1.414; this.gr = Math.sin(p) * 1.414; this.sd = db(def.send ?? -10);
+    const hp = this.kind === 'flute' ? 190 : this.kind === 'pad' ? (id === 'bow' ? 60 : 110) : 30; this.hpL = new Biquad('hp', hp, 0.7, sr); this.hpR = new Biquad('hp', hp, 0.7, sr);
+  }
+
+  play(e: Go, wait: number): void {
+    const { a, m, v } = e, has = (c: string): boolean => a.includes(c), vel = clamp(v + (has('>') ? 0.16 : 0), 0.08, 1); this.idle = 0;
+    if (this.kind === 'pluck') {
+      const art: PluckArt = { soft: has('o') ? 0.9 : this.def.soft ?? 0 }; if (has("'")) art.damp = Math.max(0.1, e.d * 0.45); else if (e.ring < 90) art.damp = e.ring;
+      if (has('%')) art.vib = 32; if (has('^')) art.bend = 2; if (has('v')) art.release = 2; if (has('_')) art.release = -2; if (has('*')) art.harm = true;
+      let q: PluckVoice | undefined; for (const x of this.pv) { if (x.midi === m && x.on) x.stop(wait, 0.05); if (!x.on) q = x; }
+      if (!q) { if (this.pv.length < 16) { q = new PluckVoice(this.sr, this.rng.i(1e9)); this.pv.push(q); } else q = this.pv.reduce((b, x) => (x.level < b.level ? x : b)); }
+      q.start(m, vel, TONES[this.def.in as 'koto'], art, wait); this.body!.hit(q.slap);
+    } else if (this.kind === 'flute') {
+      const art: FluteArt = { tie: e.tie, end: e.end }; if (has('_')) art.slide = -2; if (has('=')) art.slide = 2; if (has('&')) art.grace = 2; if (has('\\')) art.fall = 1.6; if (has('!')) art.breath = 0.8; if (has('%')) art.vib = 1.5;
+      this.fl!.note(m, vel, e.d * (has("'") ? 0.45 : e.end ? 0.96 : 0.985), art, wait);
+    } else if (this.kind === 'bell') {
+      let q = this.bv.find((x) => !x.on); if (!q) { if (this.bv.length < 12) { q = new ModalVoice(this.sr, this.rng.i(1e9)); this.bv.push(q); } else q = this.bv.reduce((b, x) => (x.level < b.level ? x : b)); }
+      q.start(m, vel, BELLS[this.def.in as BellName], wait, 0, has("'") ? 0.25 : this.def.damp ?? 99);
+    } else if (this.kind === 'pad') this.pd!.note(this.def.in as PadKind, m, vel, e.d, Math.min(this.def.swell ?? 1.6, e.d * 0.7), 1.1 * (this.def.swell ?? 1.6) + 0.3, wait, this.def.bright ?? 0.5);
+    else { const b = this.rack.get(this.name); let k = this.rng.i(b.length); if (k === this.take) k = (k + 1) % b.length; this.take = k; this.shots.push({ buf: b[k], pos: 0, rate: Math.exp(this.rng.g() * 0.018 + (m - 60) * 0.05776), g: vel ** 1.5, wait }); }
+  }
+  /** Leave the music without a bump. */
+  leave(): void { this.pd?.release(1.8); }
+
+  render(dl: Float32Array, dr: Float32Array, sl: Float32Array, sr: Float32Array, n: number): void {
+    if (this.idle > 40) return;
+    const { m, l, r } = this; let live = false; l.fill(0); r.fill(0);
+    if (this.kind === 'pluck') { m.fill(0); for (const v of this.pv) if (v.on) { v.render(m, n); live = true; } this.body!.run(m, l, r, n); }
+    else if (this.kind === 'flute') { live = this.fl!.on; this.fl!.render(l, n); r.set(l); }
+    else if (this.kind === 'bell') { for (const v of this.bv) if (v.on) { v.render(l, r, n); live = true; } }
+    else if (this.kind === 'pad') { live = this.pd!.on; this.pd!.render(l, r, n); }
+    else {
+      for (let k = this.shots.length - 1; k >= 0; k--) {
+        const s = this.shots[k]; live = true; let i = 0; if (s.wait > 0) { i = Math.min(s.wait, n); s.wait -= i; }
+        const { buf, rate, g } = s; let p = s.pos; const end = buf.length - 1; for (; i < n && p < end; i++) { const j = p | 0, y = (buf[j] + (buf[j + 1] - buf[j]) * (p - j)) * g; l[i] += y; r[i] += y; p += rate; } s.pos = p; if (p >= end) this.shots.splice(k, 1);
+      }
+    }
+    this.idle = live ? 0 : this.idle + 1; this.hpL.run(l, 0, n); this.hpR.run(r, 0, n);
+    const g = this.base * this.heat, a = this.gl * g, b = this.gr * g, s = this.sd; let pk = 0;
+    for (let i = 0; i < n; i++) { const x = l[i] * a, y = r[i] * b; dl[i] += x; dr[i] += y; sl[i] += x * s; sr[i] += y * s; if (x > pk) pk = x; }
+    this.level = pk;
+  }
+}
+
+export class Orchestra {
+  readonly theme: Theme; private sr: number; private rng: Rng; private strips: Record<string, Strip> = {}; private chords: Record<string, Chord> = {}; private scale: number[];
+  private q: Go[] = []; private qi = 0; private pos = 0; private secStart = 0; private secName = ''; private nextBar = 0; private bars: number[] = []; private bar = 0; private form: string[] = []; private fi = -1; private mode = ''; private want: string; private nLay: number; private heat = 0.5; private wind: Wind; private wl = new Float32Array(BLOCK); private wr = new Float32Array(BLOCK); private wg = 0; private passes: Record<string, number> = {};
+  /** What is playing, for tools and tests. */
+  log?: (t: number, what: string) => void;
+  onNote?: (t: number, part: string, m: number, d: number, v: number) => void;
+
+  constructor(theme: Theme, sr: number, rack: Rack, o: { seed?: number; layers?: number; mood?: string; start?: number } = {}) {
+    this.theme = theme; this.sr = sr; this.rng = new Rng((o.seed ?? 1) * 7919 + 17); this.nLay = o.layers ?? 99; this.want = o.mood ?? '';
+    this.scale = theme.scale.split(' ').map((x) => pitch(x + '4')[0] % 12);
+    for (const [k, v] of Object.entries(theme.chords)) this.chords[k] = chord(v);
+    for (const [k, d] of Object.entries(theme.parts)) this.strips[k] = new Strip(d, sr, this.rng, rack);
+    this.wind = new Wind(sr, 11, theme.wind); this.secStart = Math.round((o.start ?? 0.05) * sr); this.begin();
+  }
+
+  layers(n: number): void { this.nLay = n; }
+  mood(m: string): void { this.want = m; }
+  intensity(x: number): void { this.heat = clamp(x, 0, 1); }
+  private plan(): string { return this.nLay <= 0 && this.theme.void ? '~void' : this.want && this.theme.moods?.[this.want] ? this.want : ''; }
+  private active(d: PartDef): boolean { return this.nLay >= d.lay && this.nLay <= (d.until ?? 999); }
+
+  /** Compile the section that starts at secStart into timed notes. */
+  private begin(): void {
+    const { theme: th, sr, rng } = this, plan = this.plan();
+    if (this.fi < 0 || plan !== this.mode) { this.mode = plan; this.form = (plan === '~void' ? th.void! : plan ? th.moods![plan] : th.form).trim().split(/\s+/); this.fi = 0; } else this.fi = (this.fi + 1) % this.form.length;
+    const name = this.form[this.fi], sec = th.sec[name]; if (!sec) throw new Error(`no section ${name}`); this.secName = name;
+    const pass = (this.passes[name] = (this.passes[name] ?? 0) + 1), B = th.beats, scored = Object.values(sec.p).filter((t) => t[0] !== '@' && t.includes('|') && !/^[Xxo,.\s|/]+$/.test(t)), bars = sec.bars ?? (sec.ch ? length(sec.ch) : length(scored[0]));
+    const spb = 60 / (th.bpm * (sec.tempo ?? 1)), T = bars * B, rit = sec.rit ?? 0.05, rb = Math.min(T, B * 1.5), human = th.human ?? 1, sw = th.swing ?? 0;
+    const at = (b: number): number => { // beats -> seconds: a little rubato in every four bars, a little slower at the end
+      if (sw) { const w = Math.floor(b), f = b - w; b = w + (f < 0.5 ? f * (1 + sw) : 0.5 * (1 + sw) + (f - 0.5) * (1 - sw)); }
+      const x = Math.max(0, b - (T - rb)); return spb * (b + 0.012 * human * B * Math.sin((Math.PI * 2 * b) / (4 * B)) + (rit * x * x) / (2 * rb));
+    };
+    const ch = sec.ch ? changes(sec.ch, B, this.chords, name) : []; this.log?.(this.secStart / sr, name);
+    for (const [part, text] of Object.entries(sec.p)) {
+      const s = this.strips[part]; if (!s) throw new Error(`${name}: no part ${part}`); const w = `${name}.${part}`, d = s.def; let ev: Ev[], pat = false;
+      if (s.kind === 'drum' && text[0] !== '=') ev = drums(text, bars, B);
+      else if (text[0] === '@') {
+        const [, id, vol] = /^@(\S+)\s*(\S*)$/.exec(text)!, vel = vol ? { pp: 0.32, p: 0.43, mp: 0.55, mf: 0.67, f: 0.8 }[vol]! : 0.55; pat = true;
+        if (id === 'pad') ev = held(ch, vel); else { const ps = th.pats[id]; if (!ps) throw new Error(`${w}: no pattern ${id}`); ev = pattern(ps, ch, bars, B, id.startsWith('b_') ? 'bass' : 'str', vel, (b, n) => (n < 3 ? (b + pass) % n : (b % 4 === 3 ? n - 1 : rng.i(n - 1)))); }
+      } else ev = parse(text.replace(/^=/, ''), B, this.scale, w);
+      ev.forEach((e, i) => {
+        const j = human * (s.kind === 'drum' ? 0.004 : s.kind === 'pad' ? 0.02 : 0.0075) * rng.g(), strong = e.b % B < 1e-6 ? 0.045 : (e.b * 2) % 1 > 1e-6 ? -0.05 : 0, arch = s.kind === 'drum' || pat ? 0 : 0.05 * Math.sin((Math.PI * (e.b % (4 * B))) / (4 * B));
+        const t = Math.max(0, at(e.b) + j + (d.late ?? 0) / 1000 + e.roll * (s.kind === 'pluck' ? 0.017 + 0.006 * rng.u() : s.kind === 'bell' ? 0.012 : 0)), dur = at(Math.min(T, e.b + e.d)) - at(e.b) + Math.max(0, e.b + e.d - T) * spb;
+        let ring = 99; // strings ring on, unless what follows would rub against them
+        if (s.kind === 'pluck') {
+          if (pat || s.def.in === 'bass') { const c = ch.find((q) => { if (q.b <= e.b + 1e-6 || q.b > e.b + 3 * B) return false; const pc = new Set([...q.c.str, ...q.c.pad].map((x) => x % 12)); return !pc.has(e.m % 12) && (pc.has((e.m + 1) % 12) || pc.has((e.m + 11) % 12) || s.def.in === 'bass'); }); if (c) ring = Math.max(0.3, at(c.b) - at(e.b) + 0.05); }
+          for (let k = i + 1; k < ev.length && ev[k].b < e.b + 3 * B; k++) if (Math.abs(ev[k].m - e.m) === 1 && ev[k].b > e.b + 0.01) { ring = Math.min(ring, Math.max(0.12, at(ev[k].b) - at(e.b))); break; }
+        }
+        const go: Go = { t: this.secStart + Math.round(t * sr), s, m: e.m + (d.tr ?? 0), v: clamp(e.v + strong + arch + rng.g() * 0.045 * human, 0.1, 1), d: dur, a: e.a, tie: e.tie, end: e.end, ring, g: 1 };
+        if (e.a.includes('&') && s.kind === 'pluck') { let up = e.m + 1; while (!this.scale.includes(up % 12)) up++; const lead = Math.round(0.075 * sr), early = Math.min(lead, go.t - this.secStart); this.q.push({ ...go, t: go.t - early, m: up + (d.tr ?? 0), v: go.v * 0.62, a: '', ring: 0.09 }); go.t += lead - early; }
+        this.q.push(go);
+      });
+    }
+    this.q = this.q.slice(this.qi).sort((a, b) => a.t - b.t); this.qi = 0;
+    this.bars = []; for (let b = 0; b <= bars; b++) this.bars.push(this.secStart + Math.round(at(b * B) * sr)); this.bar = 0; this.nextBar = this.bars[0];
+  }
+
+  /** At every bar line: who plays from here on? */
+  private atBar(): void {
+    const end = this.bar === this.bars.length - 1;
+    if (end || (this.bar > 0 && this.plan() !== this.mode)) { const t = this.bars[this.bar]; this.q = this.q.slice(this.qi).filter((e) => e.t < t); this.qi = 0; this.secStart = t; this.begin(); }
+    const now = this.bars[this.bar];
+    for (const k in this.strips) {
+      const s = this.strips[k], a = this.active(s.def); s.heat = db((s.def.hot ?? 0) * (this.heat - 0.5) * 2);
+      if (a && !s.on && s.kind === 'pad') for (const e of this.q) if (e.s === s && e.t < now && e.t + e.d * this.sr > now + this.sr) { const c = { ...e, t: now, d: e.d - (now - e.t) / this.sr }; s.play(c, 0); }
+      if (!a && s.on) s.leave(); s.on = a;
+    }
+    this.bar++; this.nextBar = this.bars[this.bar];
+  }
+
+  /** n must be BLOCK or less. The four buffers are overwritten: dry left/right, and what goes into the room. */
+  render(dl: Float32Array, dr: Float32Array, sl: Float32Array, sr: Float32Array, n = BLOCK): void {
+    dl.fill(0); dr.fill(0); sl.fill(0); sr.fill(0);
+    const end = this.pos + n;
+    while (this.nextBar < end) this.atBar();
+    while (this.qi < this.q.length && this.q[this.qi].t < end) {
+      const e = this.q[this.qi++]; if (!e.s.on) continue;
+      e.s.play(e, Math.max(0, e.t - this.pos)); this.onNote?.(e.t / this.sr, Object.keys(this.strips).find((k) => this.strips[k] === e.s)!, e.m, e.d, e.v);
+    }
+    for (const k in this.strips) this.strips[k].render(dl, dr, sl, sr, n);
+    // the wind is loudest when it is alone, and answers the lonely line at the end of its phrases
+    const w = this.theme.wind, tgt = this.nLay <= 0 ? w.void : w.full + (w.void - w.full) * Math.max(0, 1 - this.nLay / 4) * 0.5; this.wind.base += (tgt - this.wind.base) * 0.0015;
+    if (this.rng.u() < (n / this.sr) * (this.nLay <= 0 ? 0.11 : 0.04)) this.wind.blow(0.35 + 0.5 * this.rng.u());
+    const { wl, wr } = this; wl.fill(0); wr.fill(0); this.wind.render(wl, wr, n); this.wg += (1 - this.wg) * 0.002;
+    const g = db(this.theme.gain), wg = this.wg; for (let i = 0; i < n; i++) { dl[i] = (dl[i] + wl[i] * wg) * g; dr[i] = (dr[i] + wr[i] * wg) * g; sl[i] = (sl[i] + wl[i] * wg * 0.25) * g; sr[i] = (sr[i] + wr[i] * wg * 0.25) * g; }
+    this.pos = end;
+  }
+  get time(): number { return this.pos / this.sr; }
+}
+export { smooth };

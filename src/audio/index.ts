@@ -3,28 +3,174 @@
  * no-op while (or if) there is no sound, so callers never need to check.
  *
  *   audio.init()                       once at start-up. Sound begins with the player's first click, tap or key.
- *   audio.scene('grove')               the music of a place; the old one fades out under it
+ *   audio.scene('grove')               the music of a place; the old one fades out under it. scene(null) = no music
  *   audio.layers(2, 6)                 2 of 6 words are back: that share of the instruments plays. 0 = wind, paper and one lonely line
+ *   audio.mood('night')                some places have several: shrine day/night/both, seasons spring/summer/autumn/winter, letter closed/open
  *   audio.cue('word')                  a short phrase in the key of the place; the theme steps back for it
  *   audio.sfx('step', { on: 'snow' })  one sound; pan it with { pan: x } where x = -1..1 across the screen
  *   audio.loop('river', 0.8)           a sound that stays until you set it to 0
  *   audio.brush(speed)                 every frame while the brush is on the paper, speed 0..1; brush(0) or a pause lifts it
  *   audio.intensity(0.3)               0 = calm (writing, reading), 0.5 = normal, 1 = excited
+ *   audio.hush(0, 0.4)                 music and loops fall silent (the wind stops); hush(1) lets them come back
  *   audio.settings({ music: 0.6 })     change and/or read volumes; the game saves them
+ *
+ * How it runs: a worker renders the music a second ahead, in pieces of a third of a second, and all effects into buffers; the page only schedules them.
  */
+import { actOf } from './cues.ts';
+import { CHUNK, Core, RATE, type Answer, type Ask } from './core.ts';
 import type { AudioSettings, Cue, Loop, SceneMusic, Sfx, SfxOpts } from './names.ts';
+import { SOUNDS } from './sfx.ts';
+import type { SpaceId } from './space.ts';
+import { LAYERS, THEMES } from './themes/index.ts';
+import workerSource from './worker.ts?worker';
 export type { AudioSettings, Cue, Ground, Loop, SceneMusic, Sfx, SfxOpts, Voice } from './names.ts';
 
-const set: AudioSettings = { music: 0.8, sfx: 0.9, muted: false };
+const AHEAD = 3;            // pieces of music in the pipe: about one second, so that a busy frame cannot starve it
+const STOCK_MB = 26;        // effect buffers kept in memory
+const loud = (v: number): number => Math.max(0, Math.min(1, v)) ** 1.6;
 
-export const audio = {
-  init(_o?: Partial<AudioSettings>): void {},
-  scene(_name: SceneMusic | null, _o?: { layers?: number; of?: number; fade?: number }): void {},
-  layers(_n: number, _of?: number): void {},
-  intensity(_x: number): void {},
-  cue(_name: Cue): void {},
-  sfx(_name: Sfx, _o?: SfxOpts): void {},
-  loop(_name: Loop, _level: number, _fade?: number): void {},
-  brush(_speed: number, _pan?: number): void {},
-  settings(s?: Partial<AudioSettings>): AudioSettings { return { ...Object.assign(set, s) }; },
-};
+/** How far the theme steps back for a cue, and for how long. */
+const DUCK: Record<Cue, [level: number, sec: number]> = { found: [0.8, 1], word: [0.72, 1.4], solved: [0.3, 4], tegami: [0.4, 2], fox: [0.7, 1], act: [0, 11], wind: [0, 14], secret: [0.6, 1.4], colour: [0.45, 4], fold: [0.25, 3.4], treelight: [0, 9], name: [0, 14], twist: [0, 6], unfold: [0.15, 7], delivered: [0, 7] };
+/** Cues made ahead of time, because a place will need them. */
+const SOON: Partial<Record<SceneMusic, Cue[]>> = { title: ['wind'], prologue: ['wind', 'act'], trailhead: ['fold'], ferry: ['act'], cablecar: ['act'], market: ['treelight', 'name'], seasons: ['act'], elders: ['twist'], tree: ['unfold', 'delivered'] };
+const BASIC: Cue[] = ['found', 'solved', 'tegami', 'fox', 'secret', 'colour'];
+/** Effects every scene uses; everything else is made the first time a scene asks for it. */
+const STOCK = ['step:paper', 'step:snow', 'step:stone', 'step:wood', 'step:grass', 'step:leaves', 'foxstep', 'fox', 'fold', 'ear', 'leaf', 'page', 'hang', 'unhang', 'wrong', 'click', 'hover', 'open', 'close', 'tick', 'inkdrop', 'brushdown', 'brushup', 'say:stone', 'say:river', 'say:lantern', 'say:fox', 'plip', 'windtest', 'right', 'flood', 'fuse', 'stamp'];
+
+interface Deck { id: number; scene: SceneMusic; g: GainNode; at: number; free: AudioBuffer[]; spare: ArrayBuffer[]; dead: boolean }
+interface Room { id: SpaceId; in: GainNode; out: GainNode; conv: ConvolverNode }
+interface Shelf { a: (AudioBuffer | undefined)[]; asked: Set<number>; used: number; bytes: number; last: number; at: number }
+
+class Engine {
+  set: AudioSettings = { music: 0.8, sfx: 0.9, muted: false };
+  private on = false; private ctx?: AudioContext; private post?: (q: Ask, soon?: boolean, move?: Transferable[]) => void;
+  private master!: GainNode; private fx!: GainNode; private fxRoom!: GainNode; private music!: GainNode; private duck!: GainNode; private still!: GainNode; private loops!: GainNode; private roomIn!: GainNode; private rooms: Room[] = []; private irs = new Map<SpaceId, AudioBuffer>();
+  private deck?: Deck; private ids = 0; private want: { scene: SceneMusic | null; layers: number; mood: string; heat: number } = { scene: null, layers: 99, mood: '', heat: 0.5 };
+  private shelf = new Map<string, Shelf>(); private bytes = 0; private late = new Map<string, () => void>(); private cues = new Map<string, AudioBuffer>(); private asked = new Set<string>(); private step = 0; private act = ''; private hidden = false;
+  private live = new Map<Loop, { g: GainNode; src: AudioBufferSourceNode[] }>(); private loopWant = new Map<Loop, number>(); private loopBuf = new Map<string, AudioBuffer[]>();
+  private hand?: { src: AudioBufferSourceNode; bp: BiquadFilterNode; g: GainNode; pan: StereoPannerNode }; private handAt = 0; private handTimer = 0;
+  /** For tests and the performance page. */
+  stats = { gaps: 0, chunks: 0, worker: false, ahead: 0, main: 0 };
+
+  init(o?: Partial<AudioSettings>): void {
+    if (o) Object.assign(this.set, o); if (this.on || typeof window === 'undefined') return; if (!(window.AudioContext ?? (window as { webkitAudioContext?: unknown }).webkitAudioContext)) return; this.on = true;
+    this.startWorkshop(); this.post!({ t: 'room', space: 'snow' }); for (const k of STOCK) this.fetch(k);
+    const go = (): void => { if (!this.ctx) this.build(); const c = this.ctx; if (!c) return; if (c.state !== 'running' && !this.hidden) void c.resume().then(() => { if (c.state === 'running') off(); }, () => {}); else off(); };
+    const ev = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'], add = (): void => { for (const e of ev) window.addEventListener(e, go, { capture: true, passive: true }); }, off = (): void => { for (const e of ev) window.removeEventListener(e, go, { capture: true }); };
+    add(); this.relisten = add;
+    document.addEventListener('visibilitychange', () => { this.hidden = document.hidden; const c = this.ctx; if (!c) return; if (this.hidden) { this.level(); setTimeout(() => { if (this.hidden) void c.suspend().catch(() => {}); }, 140); } else void c.resume().then(() => this.level(), () => {}); });
+  }
+  private relisten: () => void = () => {};
+
+  // ---- the workshop: a worker if we may have one, small slices of the main thread if not ----
+  private startWorkshop(): void {
+    const got = (a: Answer): void => { const t = performance.now(); this.answer(a); this.stats.main = Math.max(this.stats.main, performance.now() - t); };
+    const here = (): void => { const core = new Core((a) => got(a)); let busy = false; const pump = (): void => { busy = core.run(3); if (busy) setTimeout(pump, 4); }; this.stats.worker = false; this.post = (q, soon) => { core.ask(q, soon); if (!busy) { busy = true; setTimeout(pump, 0); } }; };
+    try {
+      const url = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })), w = new Worker(url); let ok = false; const sent: [Ask, boolean][] = [];
+      w.onmessage = (e: MessageEvent<Answer>) => { if (!ok) { ok = true; sent.length = 0; URL.revokeObjectURL(url); } got(e.data); };
+      w.onerror = (e) => { e.preventDefault(); if (ok) return; w.terminate(); here(); for (const [q, s] of sent) this.post!(q, s); };
+      this.stats.worker = true; this.post = (q, soon = false, move = []) => { if (!ok) sent.push([q, soon]); w.postMessage([q, soon], move); };
+    } catch { here(); }
+  }
+  private answer(a: Answer): void {
+    if (a.t === 'chunk') return this.chunk(a.id, a.buf); if (a.t === 'room') { this.irs.set(a.space, this.buffer(a.ch)); if (this.ctx) this.enter(this.space()); return; }
+    if (a.t === 'loop') { this.loopBuf.set(a.name, a.ch.map((c) => this.buffer([c]))); if (a.name !== 'brush') this.loop(a.name as Loop, this.loopWant.get(a.name as Loop) ?? 0); return; }
+    const key = a.t === 'cue' ? `${a.name}/${actOf(a.scene)}/${a.step}` : `${a.key}`, b = this.buffer(a.ch); if (a.t === 'cue') this.cues.set(key, b); else { const s = this.shelfOf(a.key); s.a[a.take] = b; s.bytes += b.length * b.numberOfChannels * 4; this.bytes += b.length * b.numberOfChannels * 4; this.tidy(); }
+    const l = this.late.get(key); if (l) { this.late.delete(key); l(); }
+  }
+  private buffer(ch: Float32Array<ArrayBuffer>[]): AudioBuffer { const b = new AudioBuffer({ length: ch[0].length, numberOfChannels: ch.length, sampleRate: RATE }); ch.forEach((c, i) => b.copyToChannel(c, i)); return b; }
+
+  // ---- the desk ----
+  private build(): void {
+    try {
+      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; let c: AudioContext; try { c = new AC({ latencyHint: 'interactive', sampleRate: RATE }); } catch { c = new AC(); }
+      this.ctx = c; const gain = (v = 1, wide = false): GainNode => { const g = c.createGain(); g.gain.value = v; if (wide) { g.channelCount = 4; g.channelCountMode = 'explicit'; g.channelInterpretation = 'discrete'; } return g; };
+      // safety ceiling: a straight line up to 0.7, then it bends and never passes 1
+      const N = 4097, curve = new Float32Array(N); for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 4 - 2, a = Math.abs(x); curve[i] = a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.3 * Math.tanh((a - 0.7) / 0.3)); }
+      const top = c.createWaveShaper(); top.curve = curve; this.master = gain(0); this.master.connect(top).connect(c.destination);
+      this.roomIn = gain(); this.fx = gain(); this.fx.connect(this.master); this.fxRoom = gain(); this.fxRoom.connect(this.roomIn); this.loops = gain(); this.loops.connect(this.fx);
+      this.music = gain(1, true); this.duck = gain(1, true); this.still = gain(1, true); const split = c.createChannelSplitter(4), dry = c.createChannelMerger(2), wet = c.createChannelMerger(2);
+      this.duck.connect(this.still).connect(this.music).connect(split); split.connect(dry, 0, 0); split.connect(dry, 1, 1); split.connect(wet, 2, 0); split.connect(wet, 3, 1); dry.connect(this.master); wet.connect(this.roomIn);
+      c.onstatechange = () => { if (c.state !== 'running' && !this.hidden) this.relisten(); }; this.level(); this.enter(this.space()); this.play(); for (const [n, v] of this.loopWant) this.loop(n, v);
+    } catch { this.ctx = undefined; this.on = false; }
+  }
+  private to(p: AudioParam, v: number, sec: number): void { const t = this.ctx!.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, Math.max(0.004, sec / 4)); }
+  private level(): void { if (!this.ctx) return; this.to(this.master.gain, this.set.muted || this.hidden ? 0 : 0.5, 0.12); this.to(this.music.gain, loud(this.set.music) * 1.4, 0.15); this.to(this.fx.gain, loud(this.set.sfx) * 1.18, 0.15); this.to(this.fxRoom.gain, loud(this.set.sfx) * 1.18, 0.15); }
+  private space(): SpaceId { return this.want.scene ? THEMES[this.want.scene].space : 'snow'; }
+  /** Walk into another room: the new reverb fades in, the old one rings out and is taken away. */
+  private enter(id: SpaceId): void {
+    const c = this.ctx!; if (this.rooms[0]?.id === id) return; const ir = this.irs.get(id); if (!ir) { this.post!({ t: 'room', space: id }); return; }
+    const conv = c.createConvolver(); conv.normalize = false; conv.buffer = ir; const i = c.createGain(), out = c.createGain(); this.roomIn.connect(i).connect(conv).connect(out).connect(this.master); i.gain.value = 0; this.to(i.gain, 1, 1.2);
+    for (const r of this.rooms) { this.to(r.in.gain, 0, 1.2); setTimeout(() => { r.in.disconnect(); r.conv.disconnect(); r.out.disconnect(); }, 7000); } this.rooms = [{ id, in: i, out, conv }]; for (const k of this.irs.keys()) if (this.irs.size > 2 && k !== id) this.irs.delete(k);
+  }
+
+  // ---- music ----
+  scene(name: SceneMusic | null, o: { layers?: number; of?: number; mood?: string; fade?: number } = {}): void {
+    if (name === this.want.scene && this.deck) { if (o.layers !== undefined) this.layers(o.layers, o.of); if (o.mood !== undefined) this.mood(o.mood); return; }
+    this.want.scene = name; this.want.layers = o.layers === undefined ? 99 : share(o.layers, o.of); this.want.mood = o.mood ?? ''; this.step = 0; if (!this.on) return;
+    if (this.ctx) { this.enter(this.space()); this.play(o.fade); } else if (name) this.post!({ t: 'room', space: this.space() });
+    if (name) { const act = actOf(name); if (act !== this.act) { this.act = act; for (const k of this.cues.keys()) if (!k.includes(`/${act}/`)) { this.cues.delete(k); } this.asked.clear(); } for (const q of BASIC) this.order(q, name); for (let i = 0; i < 6; i++) this.order('word', name, i); for (const q of SOON[name] ?? []) this.order(q, name); }
+  }
+  private play(fade = 2.2): void {
+    const c = this.ctx!, old = this.deck, w = this.want; if (old) { this.to(old.g.gain, 0, fade); this.deck = undefined; setTimeout(() => { old.dead = true; this.post!({ t: 'drop', id: old.id }); setTimeout(() => old.g.disconnect(), 1500); }, fade * 1000 + 200); }
+    if (!w.scene) return; const g = c.createGain(); g.channelCount = 4; g.channelCountMode = 'explicit'; g.channelInterpretation = 'discrete'; g.connect(this.duck); g.gain.value = 0; g.gain.setTargetAtTime(1, c.currentTime + (old ? fade * 0.35 : 0), 0.25);
+    const d: Deck = (this.deck = { id: ++this.ids, scene: w.scene, g, at: 0, free: [], spare: [], dead: false }); this.post!({ t: 'deck', id: d.id, scene: w.scene, layers: w.layers, mood: w.mood, seed: (Date.now() & 0xffff) + d.id, heat: w.heat }); for (let i = 0; i < AHEAD; i++) this.pull(d);
+  }
+  private pull(d: Deck): void { if (d.dead) return; const buf = d.spare.pop(); this.post!({ t: 'pull', id: d.id, buf }, false, buf ? [buf] : []); }
+  private chunk(id: number, buf: ArrayBuffer): void {
+    const d = this.deck?.id === id ? this.deck : this.fading.get(id); if (!d || d.dead) return; const c = this.ctx!, now = c.currentTime;
+    if (d.at / RATE < now + 0.004) { if (d.at) { this.stats.gaps++; d.g.gain.setValueAtTime(0, now + 0.03); d.g.gain.linearRampToValueAtTime(1, now + 0.09); } d.at = Math.ceil((now + 0.03) * RATE); }
+    const b = d.free.pop() ?? new AudioBuffer({ length: CHUNK, numberOfChannels: 4, sampleRate: RATE }); for (let k = 0; k < 4; k++) b.copyToChannel(new Float32Array(buf, k * CHUNK * 4, CHUNK), k); d.spare.push(buf);
+    const s = c.createBufferSource(); s.buffer = b; s.connect(d.g); s.onended = () => { s.disconnect(); s.buffer = null; d.free.push(b); this.pull(d); }; s.start(d.at / RATE); d.at += CHUNK; this.stats.chunks++; this.stats.ahead = d.at / RATE - now;
+  }
+  private fading = new Map<number, Deck>();
+  private tell(q: { layers?: number; mood?: string; heat?: number }): void { if (this.deck) this.post!({ t: 'set', id: this.deck.id, ...q }); }
+  layers(n: number, of?: number): void { const v = share(n, of); if (v === this.want.layers) return; if (v === 0) this.step = 0; this.want.layers = v; this.tell({ layers: v }); }
+  mood(m: string): void { if (m !== this.want.mood) { this.want.mood = m; this.tell({ mood: m }); } }
+  intensity(x: number): void { if (Math.abs(x - this.want.heat) > 0.02) { this.want.heat = x; this.tell({ heat: x }); } }
+  hush(level: number, sec = 0.6): void { if (this.ctx) { this.to(this.still.gain, level, sec); this.to(this.loops.gain, level, sec); } }
+
+  // ---- cues ----
+  private order(q: Cue, scene: SceneMusic, step = 0): void { const k = `${q}/${actOf(scene)}/${step}`; if (this.cues.has(k) || this.asked.has(k)) return; this.asked.add(k); this.post!({ t: 'cue', name: q, scene, step }); }
+  cue(name: Cue): void {
+    const step = name === 'word' ? Math.min(7, this.step++) : 0; if (name === 'solved') this.step = 0; const c = this.ctx; if (!c || this.hidden) return; const scene = this.want.scene ?? 'title', k = `${name}/${actOf(scene)}/${step}`, asked = c.currentTime;
+    const go = (): void => { const b = this.cues.get(k); if (!b || c.currentTime > asked + 2.5) return; const s = c.createBufferSource(), g = c.createGain(), r = c.createGain(); s.buffer = b; g.gain.value = loud(this.set.music) * 1.4; r.gain.value = g.gain.value * 0.34; s.connect(g).connect(this.master); s.connect(r).connect(this.roomIn); s.onended = () => { g.disconnect(); r.disconnect(); }; s.start(); const [lv, sec] = DUCK[name], p = this.duck.gain, t = c.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(lv, t, 0.06); p.setTargetAtTime(1, t + Math.min(sec, b.duration), 0.6); };
+    if (this.cues.has(k)) go(); else { this.late.set(k, go); this.asked.add(k); this.post!({ t: 'cue', name, scene, step }, true); }
+  }
+
+  // ---- effects ----
+  private shelfOf(k: string): Shelf { let s = this.shelf.get(k); if (!s) this.shelf.set(k, (s = { a: [], asked: new Set(), used: 0, bytes: 0, last: -1, at: -1 })); return s; }
+  private fetch(k: string, soon = false): void { const n = SOUNDS[k]?.takes ?? 0, s = this.shelfOf(k); for (let i = 0; i < n; i++) if (!s.a[i] && !s.asked.has(i)) { s.asked.add(i); this.post!({ t: 'sound', key: k, take: i }, soon); soon = false; } }
+  private tidy(): void { while (this.bytes > STOCK_MB * 1048576) { let old = '', t = Infinity; for (const [k, s] of this.shelf) if (s.bytes && s.used < t) { t = s.used; old = k; } if (!old) return; this.bytes -= this.shelf.get(old)!.bytes; this.shelf.delete(old); } }
+  sfx(name: Sfx, o: SfxOpts = {}): void {
+    const c = this.ctx; if (!c || this.hidden || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name, m = SOUNDS[k]; if (!m) return;
+    const s = this.shelfOf(k), now = c.currentTime; if (now - s.at < m.gap / 1000 && !o.delay) return; s.at = now; s.used = now;
+    const go = (): void => {
+      if (c.currentTime > now + 0.2) return; const have: number[] = []; s.a.forEach((b, i) => { if (b && i !== s.last) have.push(i); }); const i = have.length ? have[Math.floor(Math.random() * have.length)] : s.last, b = s.a[i]; if (!b) return; s.last = i;
+      const src = c.createBufferSource(), g = c.createGain(), r = c.createGain(), p = c.createStereoPanner(); src.buffer = b; src.playbackRate.value = 2 ** (((o.pitch ?? 0) + (Math.random() * 2 - 1) * m.vary) / 12); g.gain.value = (o.gain ?? 1) * (0.9 + Math.random() * 0.16); r.gain.value = m.send; p.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0)) * 0.8;
+      src.connect(g).connect(p).connect(this.fx); p.connect(r).connect(this.fxRoom); src.onended = () => { g.disconnect(); p.disconnect(); r.disconnect(); }; src.start(c.currentTime + (o.delay ?? 0));
+    };
+    if (s.a.some(Boolean)) go(); else this.late.set(k, go); this.fetch(k, !s.a.some(Boolean));
+  }
+  loop(name: Loop, level: number, fade = 1.2): void {
+    this.loopWant.set(name, level); const c = this.ctx; if (!c) { if (this.on && level > 0 && !this.loopBuf.has(name) && !this.asked.has('loop' + name)) { this.asked.add('loop' + name); this.post!({ t: 'loop', name }); } return; } const l = this.live.get(name);
+    if (l) { this.to(l.g.gain, level, fade); if (level <= 0) { this.live.delete(name); setTimeout(() => { for (const s of l.src) s.stop(); l.g.disconnect(); }, fade * 1500 + 200); } return; } if (level <= 0) return;
+    const b = this.loopBuf.get(name); if (!b) { this.post!({ t: 'loop', name }); return; } const g = c.createGain(); g.gain.value = 0; g.connect(this.loops); const r = c.createGain(); r.gain.value = 0.12; g.connect(r).connect(this.fxRoom);
+    const src = b.map((x, i) => { const s = c.createBufferSource(), p = c.createStereoPanner(); s.buffer = x; s.loop = true; p.pan.value = i ? 0.75 : -0.75; s.connect(p).connect(g); s.start(0, Math.random() * x.duration); return s; }); this.live.set(name, { g, src }); this.to(g.gain, level, fade);
+  }
+  /** Hairs on paper: louder and brighter with speed. Cheap enough for every frame. */
+  brush(speed: number, pan = 0): void {
+    const c = this.ctx; if (!c || this.hidden) return; const h = this.hand, now = performance.now();
+    if (speed <= 0.001) { if (h) { h.g.gain.setTargetAtTime(0, c.currentTime, 0.03); if (!this.handTimer) this.handTimer = window.setTimeout(() => { this.handTimer = 0; if (performance.now() - this.handAt < 700) return; h.src.stop(); h.pan.disconnect(); this.hand = undefined; }, 900); } return; }
+    if (h && now - this.handAt < 24) return; this.handAt = now; const b = this.loopBuf.get('brush')?.[0]; if (!b) { if (!this.asked.has('brush')) { this.asked.add('brush'); this.post!({ t: 'loop', name: 'brush' }, true); } return; }
+    let n = h; if (!n) { const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); src.buffer = b; src.loop = true; bp.type = 'lowpass'; bp.Q.value = 0.4; g.gain.value = 0; src.connect(bp).connect(g).connect(p).connect(this.fx); src.start(0, Math.random() * b.duration); n = this.hand = { src, bp, g, pan: p }; }
+    const v = Math.min(1, speed), t = c.currentTime; n.g.gain.setTargetAtTime(0.9 * v ** 0.65, t, 0.035); n.bp.frequency.setTargetAtTime(900 + 5200 * v, t, 0.05); n.src.playbackRate.setTargetAtTime(0.86 + 0.3 * v, t, 0.06); n.pan.pan.setTargetAtTime(pan * 0.7, t, 0.05);
+  }
+
+  settings(s?: Partial<AudioSettings>): AudioSettings { if (s) { Object.assign(this.set, s); this.level(); } return { ...this.set }; }
+}
+/** n of `of` words -> layers of the score; without `of`, n is the number of layers itself. The first word always brings something. */
+const share = (n: number, of?: number): number => (of === undefined ? n : n <= 0 ? 0 : n >= of ? LAYERS : Math.max(1, Math.min(LAYERS - 1, Math.round((n / of) * LAYERS))));
+
+export const audio = new Engine();

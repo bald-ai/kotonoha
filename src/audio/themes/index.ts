@@ -1,0 +1,24 @@
+/** Which music plays where. Places of one act share instruments and key; each has its own tune, order and pace. */
+import type { SceneMusic } from '../names.ts';
+import type { Theme } from '../orchestra.ts';
+import { credits, letter, prologue, title } from './home.ts';
+import { cablecar, lantern, market, robot } from './lantern.ts';
+import { garden, pools, river, theatre } from './river.ts';
+import { stone } from './stone.ts';
+import { elders, seasons, steles, summit, tree } from './summit.ts';
+
+/** Every theme is written for this many layers above "nothing but wind". */
+export const LAYERS = 7;
+export const THEMES: Record<SceneMusic, Theme> = {
+  title, prologue,
+  trailhead: { ...stone, form: 'A A2 B K A C B A2' },
+  shrine: { ...stone, bpm: 60, form: 'S M SM A2 S M B SM', moods: { day: 'S A2', night: 'M C', both: 'SM B' } },
+  grove: { ...stone, bpm: 72, form: 'R R A2 R K R B' },
+  terraces: { ...stone, form: 'T T2 T A T2 K' },
+  gate: { ...stone, bpm: 64, form: 'W B W A2 W K' },
+  ferry: river, pools, theatre, garden,
+  cablecar, shops: lantern, robot, market,
+  seasons, steles, elders, tree,
+  letter, credits,
+};
+export { summit };

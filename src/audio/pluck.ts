@@ -29,9 +29,9 @@ export interface PluckTone {
 export const TONES: Record<'koto' | 'finger' | 'bass' | 'shami', PluckTone> = {
   koto: { t1: 3.4, t2: 0.5, keep: 0.42, at: 0.06, edge: 0.032, click: 0.5, slap: 0.05, stiff: 0.12, tail: 0.3, long: 2.1, beat: 0.34, twang: 14, buzz: 0,
     body: [[104, 7, 1], [196, 9, 3], [287, 10, 2.5], [420, 9, 2], [655, 8, 0], [980, 7, -2], [1650, 5, -1], [2900, 3, 1]], dry: 0.75, hp: 82, lp: 9500 },
-  finger: { t1: 3.8, t2: 0.34, keep: 0.42, at: 0.17, edge: 0.13, click: 0.1, slap: 0.02, stiff: 0.08, tail: 0.32, long: 2, beat: 0.28, twang: 5, buzz: 0,
-    body: [[104, 7, 1], [196, 9, 3], [287, 10, 2.5], [420, 9, 1.5], [655, 8, 0], [980, 7, -3]], dry: 0.8, hp: 80, lp: 7000 },
-  bass: { t1: 5.2, t2: 0.34, keep: 0.3, at: 0.13, edge: 0.16, click: 0.16, slap: 0.06, stiff: 0.2, tail: 0.3, long: 1.8, beat: 0.2, twang: 9, buzz: 0,
+  finger: { t1: 3.8, t2: 0.34, keep: 0.42, at: 0.13, edge: 0.07, click: 0.14, slap: 0.02, stiff: 0.08, tail: 0.32, long: 2, beat: 0.28, twang: 5, buzz: 0,
+    body: [[104, 7, 1], [196, 9, 3], [287, 10, 2.5], [420, 9, 1.5], [655, 8, 0], [980, 7, -2], [1900, 4, -2]], dry: 0.8, hp: 80, lp: 9000 },
+  bass: { t1: 5.2, t2: 0.34, keep: 0.3, at: 0.11, edge: 0.1, click: 0.2, slap: 0.06, stiff: 0.2, tail: 0.3, long: 1.8, beat: 0.2, twang: 9, buzz: 0,
     body: [[72, 5, 2], [110, 7, 3], [178, 8, 2], [262, 8, 1], [410, 7, -1], [700, 6, -3]], dry: 0.85, hp: 42, lp: 5200 },
   shami: { t1: 1.15, t2: 0.24, keep: 0.35, at: 0.1, edge: 0.03, click: 0.6, slap: 0.9, stiff: 0.16, tail: 0.18, long: 1.9, beat: 0.5, twang: 22, buzz: 0.5,
     body: [[215, 5, 0], [330, 6, 4], [495, 6, 4], [760, 5, 3], [1150, 4, 1], [2300, 2.5, 2]], dry: 0.42, hp: 120, lp: 8200 },
