@@ -49,7 +49,7 @@ export class Studio {
     const T = Math.max(...p.map((x) => x[2])) * 1.15, m = Math.ceil(T * this.sr), x = new Float32Array(m), sr = this.sr;
     for (const [ratio, dB, t60] of p) {
       const fr = f * ratio; if (fr > sr * 0.45) continue; const A = (g * db(dB + this.rng.g() * 0.7)) / (1 + (fr * soft * 0.0016) ** 2), d = Math.exp(-6.9078 / (t60 * sr)); let ph = 0, a = A; const M = Math.min(m, Math.ceil(t60 * 1.15 * sr));
-      for (let i = 0; i < M; i++) { ph += (TAU * fr * (bend ? 1 + bend * Math.exp(-i / (tb * sr)) : 1)) / sr; x[i] += Math.sin(ph) * a; a *= d; }
+      for (let i = 0; i < M; i++) { x[i] += Math.sin(ph) * a; ph += (TAU * fr * (bend ? 1 + bend * Math.exp(-i / (tb * sr)) : 1)) / sr; a *= d; } // (it starts at nothing: a stroke, not a step)
     }
     this.put(at, x, pan); return this;
   }
@@ -82,7 +82,7 @@ export class Studio {
   /** Scale by g, fade the last few milliseconds, drop silence at the end. */
   private finish(g: number, p: number, tidy: boolean): this {
     let end = this.n; if (tidy) { const th = p * 0.0006; while (end > 1 && Math.abs(this.l[end - 1]) < th && Math.abs(this.r[end - 1]) < th) end--; end = Math.min(this.n, end + 64); }
-    for (const c of this.stereo ? [this.l, this.r] : [this.l]) { for (let i = 0; i < this.n; i++) c[i] *= g; if (tidy) { const f = Math.min(480, end >> 2); for (let i = 0; i < f; i++) c[end - 1 - i] *= i / f; } }
+    for (const c of this.stereo ? [this.l, this.r] : [this.l]) { for (let i = 0; i < this.n; i++) c[i] *= g; if (tidy) { const f = Math.min(480, end >> 2), h = Math.min(Math.round(0.0004 * this.sr), end >> 2); for (let i = 0; i < f; i++) c[end - 1 - i] *= i / f; for (let i = 0; i < h; i++) c[i] *= i / h; } }
     if (end < this.n) { this.n = end; this.l = this.l.slice(0, end); this.r = this.stereo ? this.r.slice(0, end) : this.l; }
     return this;
   }
@@ -95,8 +95,8 @@ export class Studio {
     const { sr } = this, p = this.peak(), w = Math.round(0.4 * sr), hop = Math.round(0.05 * sr), e = new Float64Array(Math.ceil(this.n / hop) + 9); let best = 1e-15;
     for (const c of this.stereo ? [this.l, this.r] : [this.l]) { const a = new Biquad('hs', 1500, 0.707, sr, 4), b = new Biquad('hp', 38, 0.5, sr); for (let i = 0; i < this.n; i++) { const y = b.tick(a.tick(c[i])); e[Math.floor(i / hop)] += y * y; } }
     for (let i = 0; i + 8 <= e.length; i++) { let s = 0; for (let k = 0; k < 8; k++) s += e[i + k]; if (s / w > best) best = s / w; }
-    // crackling things have needle peaks: round them off at 22 dB above the loudness, or the ear hears clicks instead of paper
-    const g = db(lufs + 0.7) / Math.sqrt(best), cap = Math.min(db(-4), db(lufs + 22)), k = cap / g; if (p > k * 0.6) for (const c of this.stereo ? [this.l, this.r] : [this.l]) for (let i = 0; i < this.n; i++) { const a = Math.abs(c[i]); if (a > k * 0.6) c[i] = Math.sign(c[i]) * k * (0.6 + 0.4 * Math.tanh((a / k - 0.6) / 0.4)); }
+    // crackling things have needle peaks: round them off at 18 dB above the loudness, or the ear hears clicks instead of paper
+    const g = db(lufs + 0.7) / Math.sqrt(best), cap = Math.min(db(-4), db(lufs + 18)), k = cap / g; if (p > k * 0.6) for (const c of this.stereo ? [this.l, this.r] : [this.l]) for (let i = 0; i < this.n; i++) { const a = Math.abs(c[i]); if (a > k * 0.6) c[i] = Math.sign(c[i]) * k * (0.6 + 0.4 * Math.tanh((a / k - 0.6) / 0.4)); }
     return this.finish(g, Math.min(p, k), tidy);
   }
 }
