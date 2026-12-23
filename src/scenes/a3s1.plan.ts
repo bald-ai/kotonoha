@@ -59,6 +59,9 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   /** the same picture on the way: it goes along (a3s1.ride.ts: anchor, lead) */
   cabinGo: { look: [lx, ly + 1.58, lz], ...INSIDE, follow: 1, dead: [0, 0] },
   chika: { look: [lx + 1.0, ly + 1.02, lz], yaw: -5, pitch: 3, fov: 20, frame: [3.7, 2.08], parallax: 0.5, tall: { frame: [2.6, 3.8] } },
+  round: { look: [lx + 0.10, ly + 1.12, lz + 0.2], yaw: -4, pitch: 5, fov: 20, frame: [5.3, 2.98], parallax: 0.6, tall: { frame: [3.7, 5.5] } },
+  pin: { look: [lx + 0.42, ly + 0.92, lz + 0.3], yaw: -7, pitch: 4, fov: 20, frame: [3.0, 1.69], parallax: 0.5, tall: { frame: [2.4, 3.5] } },
+  paw: { look: [lx - 0.86, ly + 1.20, lz], yaw: -3, pitch: 5, fov: 20, frame: [3.9, 2.19], parallax: 0.5, tall: { frame: [2.9, 4.3] } },
   night: { look: [-2.4, 5.2, -3], yaw: -6, pitch: 10, fov: 20, frame: [50, 28.1], tall: { frame: [44, 60], look: [-5, 5, -3] } },
   ride: { look: [lx, ly + 1.75, lz], yaw: -10, pitch: 12, fov: 20, frame: [20, 11.25], follow: 1, dead: [0, 0], tall: { frame: [11, 16] } },
   river: { look: [-8.2, -4.9, -8], yaw: -8, pitch: 25, fov: 24, frame: [31.4, 17.7] },

@@ -228,16 +228,16 @@ export class Cabin {
   /** Her round: herself, the fox, and you. */
   private async round(): Promise<void> {
     const { m } = this, { ctx, chika: c, her, car } = m, f = m.g.fox;
-    void ctx.cam.play('cabin', 1.6); void m.g.tell('s31.check'); c.settle('salute'); audio.sfx('whistle', { gain: 0.45 }); await ctx.wait(0.6); c.settle('stand');
+    void ctx.cam.play('round', 1.6); void m.g.tell('s31.check'); c.settle('salute'); audio.sfx('whistle', { gain: 0.45 }); await ctx.wait(0.6); c.settle('stand');
     void c.play('yoshi'); await m.say('chika', 'ch.self', { hold: 0.6 }); await ctx.wait(0.2);
     void this.foxTo(car.to3([-1.05, FLOORY, 0.50])); await ctx.wait(0.5); await c.turnTo([f.at.x, f.at.z]); void c.play('point'); audio.cue('tegami'); await m.say('chika', 'ch.fox', { hold: 0.7 }); void f.do('nod'); void ctx.wait(0.5).then(() => m.print('a3s1.chika', str('pic.chika.a'))); void c.play('yoshi'); await m.say('chika', 'ch.tegami', { hold: 0.6 });
-    await c.turnTo(her); void c.play('point'); await m.say('chika', { text: 'アナタ…' }.text, { romaji: 'anata…', hold: 0.8 }); await c.play('huh');
-    const p = her.pos, q = car.to3([1.0, FLOORY, 0.42]), sx = Math.sign(c.pos.x - p.x) || 1; await c.walkTo([p.x + sx * 0.52, p.y, p.z + 0.02], { near: 0.05 }); void c.play('reach'); audio.sfx('stamp', { gain: 0.5 }); her.scarf.mood = 'up'; await ctx.wait(0.85); her.scarf.mood = 'free'; her.badge = true; m.mark('badge');
-    await c.walkTo(q); await c.turnTo(her); void c.play('yoshi'); await m.say('chika', 'ch.you', { hold: 0.8 }); this.greeted(); void m.g.tell('s31.badge');
+    void ctx.cam.play('pin', 1.7); await c.turnTo(her); void c.play('point'); await m.say('chika', 'アナタ…', { romaji: 'anata…', hold: 0.8 }); await c.play('huh');
+    const p = her.pos, q = car.to3([1.0, FLOORY, 0.42]), sx = Math.sign(c.pos.x - p.x) || 1; await c.walkTo([p.x + sx * 0.52, p.y, p.z + 0.02], { near: 0.05 }); void c.play('reach'); audio.sfx('stamp', { gain: 0.5 }); her.scarf.mood = 'up'; await ctx.wait(0.85); her.scarf.mood = 'free'; her.badge = true; m.mark('badge'); audio.sfx('sparkle', { gain: 0.3 }); await ctx.wait(0.7);
+    void ctx.cam.play('round', 1.5); await c.walkTo(q); await c.turnTo(her); void c.play('yoshi'); await m.say('chika', 'ch.you', { hold: 0.8 }); this.greeted(); void m.g.tell('s31.badge');
     // and to work. In the middle of the paper, as always. Nothing. While she shakes the board, somebody walks over the ledge
-    await c.walkTo(car.to3([car.x.door + 0.35, FLOORY, -0.36])); await c.turnTo(car.to3([-2.4, 0, 0.1]) as never); void c.play('point'); await m.say('chika', 'ドア！', { hold: 0.5 }); await c.turnTo(Math.PI);
+    void ctx.cam.play('cabin', 1.8); void this.foxTo(car.to3([0.80, FLOORY, 0.45])); await c.walkTo(car.to3([car.x.door + 0.35, FLOORY, -0.36])); await c.turnTo(car.to3([-2.4, 0, 0.1]) as never); void c.play('point'); await m.say('chika', 'ドア！', { hold: 0.5 }); await c.turnTo(Math.PI);
     void this.pawOnBell(); for (let i = 0; i < 3; i++) { void c.play('reach'); audio.sfx('switch', { pitch: -6, gain: 0.5 }); void ctx.tween(0.3, (k) => car.press('door', Math.sin(k * Math.PI))); await ctx.wait(0.55); }
-    await ctx.until(() => m.is('bell')); await ctx.wait(1.5);
+    await ctx.until(() => m.is('bell')); await ctx.wait(1.9); await Promise.race([this.foxTo(car.to3([-1.05, FLOORY, 0.50])), ctx.wait(1.4)]);
   }
   /** Said twice, and pointed at: these three she knows from the river, only the letters were round there. */
   private greeted(): void { if (this.met) return; this.met = true; for (const w of ['テガミ', 'アナタ', 'ヨシ']) this.m.confirm(w, 'round'); }
@@ -253,7 +253,7 @@ export class Cabin {
   /** Over the bench, onto the ledge, along it, and onto the bell. By accident. */
   private async pawOnBell(): Promise<void> {
     const { m } = this, { ctx, car } = m, f = m.g.fox, y = CAR.board.ledge; f.body.nav = null;
-    for (const p of [[1.25, CAR.bench[1] + 0.5, -0.70], [1.42, y, -0.86], [car.x.start, y, -0.86], [car.x.bell + 0.20, y, -0.84]] as V3[]) { audio.sfx('foxhop', { gain: 0.4 }); await f.sit(car.to3(p), { speed: 2.4, pose: 'stand' }); if (m.is('bell')) return; }
+    for (const p of [[1.25, CAR.bench[1] + 0.5, -0.70], [1.42, y, -0.86], [car.x.start, y, -0.86], [car.x.bell + 0.20, y, -0.84]] as V3[]) { audio.sfx('foxhop', { gain: 0.4 }); if (p[0] === car.x.start) void ctx.cam.play('paw', 1.3); await f.sit(car.to3(p), { speed: 2.4, pose: 'stand' }); if (m.is('bell')) return; }
     void f.do('push'); await ctx.wait(0.35); this.board.move('bell'); m.mark('bell'); m.g.saw('ベル', 'panel.bell'); void m.spell(this.board.lamps.bell); void m.say('chika', 'ベル！', { act: 'surprise' }); m.confirm('ベル'); void m.give('ベル', car.to3([car.x.bell, 1.5, -0.9]), { seconds: 1.4, reach: 4 }); f.settle('innocent'); void m.g.tell('acc.3');
   }
 
