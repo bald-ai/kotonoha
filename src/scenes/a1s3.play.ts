@@ -539,7 +539,7 @@ export class Play {
       audio.sfx('breathe'); v.fx.many('steam', 4, [L[0] + f[0] * 0.25, L[1] + 0.72, L[2] + f[2] * 0.25], { v: [f[0] * 0.5, 0.18, f[2] * 0.5], life: 1.3, size: 0.13, over: 0.5, color: '#fbf7ed' });
       void g.fox.sleep([L[0] + f[0] * 0.62 + 0.18, 0, L[2] + f[2] * 0.62]); g.once('bench', () => undefined);
       // as long as she likes: the next step gets her up
-      const sx = p.pos.x, sz = p.pos.z; void ctx.until(() => Math.hypot(p.pos.x - sx, p.pos.z - sz) > 0.35 || p.walking).then(() => { g.fox.follow(); return ctx.until(() => Math.hypot(p.pos.x - sx, p.pos.z - sz) > 0.75); }).then(() => { sitting = false; for (const n of b.nav) n.on = true; });
+      const sx = p.pos.x, sz = p.pos.z; void ctx.until(() => Math.hypot(p.pos.x - sx, p.pos.z - sz) > 0.35 || p.walking).then(() => { g.fox.follow(); return ctx.until(() => Math.hypot(p.pos.x - sx, p.pos.z - sz) > 2.3 || p.pos.y > 2); }).then(() => { sitting = false; for (const n of b.nav) n.on = true; });
     } });
   }
   /** 本: the tree, and a line at its foot. */
