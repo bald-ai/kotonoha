@@ -40,7 +40,7 @@ export class Opening {
   // ───────────────────────────────────────── what is there
 
   build(): void {
-    const { ctx, letters, L } = this.m, g = ctx.geo(62), yard = !this.m.full;
+    const { ctx, letters, L } = this.m, g = this.front, yard = !this.m.full;
     // the letters of the arch hang on a wire; behind them a dark cloth, under them two paper screens. All three roll up together
     const cs = ['ク', 'リ', 'ス', 'マ', 'ス'];
     this.arch = cs.map((c, i) => letters.add(c, { at: onArch((i - 2) * GATE.gap, GATE.signY, 0.16), yaw: ARCH_YAW, size: GATE.lamp, word: C.arch, color: '#e2589f', tag: `arch${i}` }));

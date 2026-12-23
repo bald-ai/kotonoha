@@ -67,7 +67,7 @@ export class Market implements Pack {
   private readonly mouth = new Vector3();
   update(): void { const c = this.cast.chika.pos, k = this.full || this.is('arch') ? 0 : 1; this.mouth.set(c.x + ASIDE[0] * k, c.y, c.z + ASIDE[1] * k); this.cull(); }
   /** Whoever is not in the picture is not drawn. (The renderer cannot know: their bodies move in the shader.) */
-  private cull(): void { const { app, cam } = this.ctx, s = this.spot, W = app.width, H = app.height; for (const id in this.cast) { const a = this.cast[id as FolkId], p = a.pos, r = 2.6 * cam.pixelsPerMetre(p.x, p.y, p.z), on = a.visible && cam.project(p.x, p.y, p.z, s) && s.x > -r && s.x < W + r && s.y > -r && s.y < H + r; for (const q of a.puppets) if (q.visible !== on) q.visible = on; } }
+  private cull(): void { const { app, cam } = this.ctx, s = this.spot, W = app.width, H = app.height; const shut = this.is('arch') ? null : this.full ? BEHIND : BEHIND_BOX; for (const id in this.cast) { const a = this.cast[id as FolkId], p = a.pos, r = 2.6 * cam.pixelsPerMetre(p.x, p.y, p.z), on = a.visible && !shut?.has(id) && cam.project(p.x, p.y, p.z, s) && s.x > -r && s.x < W + r && s.y > -r && s.y < H + r; for (const q of a.puppets) if (q.visible !== on) q.visible = on; } }
   private readonly spot = { x: 0, y: 0 };
   /** Where something is on the screen, for the ear. */
   pan(x: number): number { return Math.max(-0.8, Math.min(0.8, (x - this.ctx.cam.cam.position.x) / 14)); }
@@ -122,6 +122,8 @@ export class Market implements Pack {
   goTo(to: V2 | V3, face?: Spot | number): Promise<boolean> { return this.her.walkTo(to as Spot, face === undefined ? {} : { face }); }
 }
 const ASIDE = ((p): readonly [number, number] => [p[0] - ARCH[0], p[2] - ARCH[2]])(byArch(-1.45, 0));
+/** Who sits behind the paper screens (and behind the fuse box) while the arch is shut. */
+const BEHIND: ReadonlySet<string> = new Set(['she', 'he', 'noel', 'moka']), BEHIND_BOX: ReadonlySet<string> = new Set([...BEHIND, 'kidA', 'kidB', 'kidC']);
 const NAMES: Partial<Record<FolkId, string>> = { chika: 'Chika', noel: 'the smallest lamp', moka: 'Moka', seller: 'the word-seller', kidA: 'a child', kidB: 'a child', kidC: 'a child', she: 'a guest', he: 'a guest', big: 'the enormous man', girl: 'a girl', boy: 'a boy', taro: 'Taro', snowman: 'the snowman' };
 const PITCH: Partial<Record<FolkId, number>> = { chika: 4, noel: 11, moka: -7, seller: -3, kidA: 8, kidB: 9, kidC: 10, she: 2, he: -3, big: -12, girl: 7, boy: 5, taro: 3 };
 export { C, G };
