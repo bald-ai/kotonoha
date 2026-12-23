@@ -58,8 +58,8 @@ function room(ctx: SceneCtx, material: RawShaderMaterial): void {
   g.box(21, 0.62, 2.36, { color: '#a06c45', kind: 'wood', bevel: 0.15 }).cuts(12, 'x').jitter(0.02).move(0, -0.62, EDGE - 1.18);
   g.box(21, 0.30, 0.4, { color: DARK, kind: 'wood', bevel: 0.05 }).move(0, -0.94, EDGE - 0.45); g.box(21, 6, 0.3, { color: '#3b2822', kind: 'wood', shade: 0.6 }).move(0, -7.0, EDGE - 0.7);
   // frame: two posts at the edges of the picture, two slender bars, a beam that is only just to be seen
-  const post = (x: number, w: number, d: number): void => { g.box(w, 11, d, { color: DARK, kind: 'wood', bevel: 0.07, shade: 0.85 }).cuts(5, 'y').move(x, -0.05, -2.35); };
-  post(-8.55, 1.1, 1.0); post(8.55, 1.1, 1.0); post(-5.75, 0.24, 0.42); post(5.60, 0.24, 0.42);
+  const post = (x: number, w: number, d: number, h = 11): void => { g.box(w, h, d, { color: DARK, kind: 'wood', bevel: 0.07, shade: 0.85 }).cuts(5, 'y').move(x, -0.05, -2.35); };
+  post(-8.55, 1.1, 1.0); post(8.55, 1.1, 1.0); post(-5.75, 0.24, 0.42, 7.6); post(5.60, 0.24, 0.42, 7.6);
   for (const x of [-7.0, 6.9]) g.box(2.7, 0.20, 0.36, { color: DARK, kind: 'wood', bevel: 0.05 }).move(x, 4.55, -2.35);
   g.box(18, 0.9, 1.0, { color: DARK, kind: 'wood', bevel: 0.08 }).move(0, 7.32, -2.35); g.box(18, 0.40, 0.9, { color: DARK, kind: 'wood', bevel: 0.06 }).move(0, -0.06, -2.35);
   ctx.add(g, { material });
