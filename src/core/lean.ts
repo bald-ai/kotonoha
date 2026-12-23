@@ -289,9 +289,9 @@ export class Lean {
     if (v === null || v === undefined) return;
     switch (u.type) {
       case 0x1406: if (u.array) gl.uniform1fv(u.loc, v); else { this.f1[0] = v; gl.uniform1fv(u.loc, this.f1); } return;
-      case 0x8b50: if (list(v)) gl.uniform2fv(u.loc, v); else { const f = this.f2; f[0] = v.x; f[1] = v.y; gl.uniform2fv(u.loc, f); } return;
-      case 0x8b51: if (list(v)) gl.uniform3fv(u.loc, v); else { const f = this.f3; if (v.r !== undefined) { f[0] = v.r; f[1] = v.g; f[2] = v.b; } else { f[0] = v.x; f[1] = v.y; f[2] = v.z; } gl.uniform3fv(u.loc, f); } return;
-      case 0x8b52: if (list(v)) gl.uniform4fv(u.loc, v); else { const f = this.f4; f[0] = v.x; f[1] = v.y; f[2] = v.z; f[3] = v.w; gl.uniform4fv(u.loc, f); } return;
+      case 0x8b50: if (list(v)) gl.uniform2fv(u.loc, v); else gl.uniform2fv(u.loc, xy(v, this.f2)); return;
+      case 0x8b51: if (list(v)) gl.uniform3fv(u.loc, v); else gl.uniform3fv(u.loc, v.r !== undefined ? rgb(v, this.f3) : xyz(v, this.f3)); return;
+      case 0x8b52: if (list(v)) gl.uniform4fv(u.loc, v); else gl.uniform4fv(u.loc, xyzw(v, this.f4)); return;
       case 0x8b5b: { const e = v.elements ?? v, f = this.f9; for (let i = 0; i < 9; i++) f[i] = e[i]; gl.uniformMatrix3fv(u.loc, false, f); return; }
       case 0x8b5c: if (list(v)) gl.uniformMatrix4fv(u.loc, false, v); else { const e = v.elements ?? v, f = this.f16; for (let i = 0; i < 16; i++) f[i] = e[i]; gl.uniformMatrix4fv(u.loc, false, f); } return;
       case 0x1404: case 0x8b56: gl.uniform1i(u.loc, Number(v)); return;
@@ -503,6 +503,11 @@ export class Lean {
 }
 const list = (v: unknown): boolean => ArrayBuffer.isView(v) || Array.isArray(v);
 /** Does a shared uniform hold something else than when we last looked? Remembers what it holds now. */
+// One small function per kind of vector: a place in the code that meets many kinds makes a new number object for every value it reads.
+const xy = (v: { x: number; y: number }, f: Float32Array): Float32Array => { f[0] = v.x; f[1] = v.y; return f; };
+const xyz = (v: { x: number; y: number; z: number }, f: Float32Array): Float32Array => { f[0] = v.x; f[1] = v.y; f[2] = v.z; return f; };
+const rgb = (v: { r: number; g: number; b: number }, f: Float32Array): Float32Array => { f[0] = v.r; f[1] = v.g; f[2] = v.b; return f; };
+const xyzw = (v: { x: number; y: number; z: number; w: number }, f: Float32Array): Float32Array => { f[0] = v.x; f[1] = v.y; f[2] = v.z; f[3] = v.w; return f; };
 function changed(s: Shared): boolean {
   const v = s.box.value as unknown;
   if (typeof v === 'number') { if (v === s.x) return false; s.x = v; return true; }

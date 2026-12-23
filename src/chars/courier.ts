@@ -147,16 +147,16 @@ export class Courier extends Performer<J, CourierAct> {
   /** Half the width of what she holds: her mittens stand this far apart. */
   span = 0.085;
   /** Turns the held thing like a steering wheel, radians ('upside' leaves it at PI). */
-  twist = 0;
+  twist = -0;
   /** The badge on her coat is there (from III-1 on). */
   badge = false;
   /** Her right hand without its mitten ('mitten' takes it off at 1.0 s). */
   bare = false;
   private look: CourierLook; private night: boolean;
   private head: Headwear;
-  private glance = 0; private glanceAt = 2; private gy = 0; private gp = 0; private blinkAt = 1.6;
+  private glance = -0; private glanceAt = 2.0001; private gy = -0; private gp = -0; private blinkAt = 1.6;
   /** 0 the bag is flat .. 1 a paper nose looks out of it. */
-  nose = 0;
+  nose = -0;
   running = false;
 
   /** `like`: a double that borrows the body of another one (never dispose it). */
@@ -280,7 +280,7 @@ export class Courier extends Performer<J, CourierAct> {
   private kneel(k: number): void { const g = this.g; g.hips.y = -0.128 * k; g.legL.rx = g.legR.rx = 1.42 * k; g.bootL.rx = g.bootR.rx = 0.55 * k; g.hem.sy = 1 - 0.10 * k; g.hem.sx = g.hem.sz = 1 + 0.06 * k; }
 
   // small delayed hop, without a timer object
-  private hopAt = -1; private hopH = 0; private spin = 0;
+  private hopAt = -1.5; private hopH = -0; private spin = -0;
   private after1(t: number, h: number): void { this.hopAt = t; this.hopH = h; }
 
   protected legs(w: number): void {

@@ -63,6 +63,9 @@ export class Halos {
   private best = new Int16Array(LANTERNS_MAX);
   private dist = new Float32Array(LANTERNS_MAX);
   /** Hands the nearest lanterns to the shaders. Returns how many. */
+  /** Rehearsal: forty lamps (more than can light the world), half of them in a flood that is on its way, some outside of it. When the first colour comes in play, the code has seen it all. */
+  practise(): void { const s = Halos.stage; s.at.x = (s.at.x + 0.37) % 9; nearest(s.pos, s.word, 40, s.a, s.b, s.at, this.best, this.dist, s.out); }
+  private static readonly stage = (() => { const pos = new Float64Array(160).map((_, i) => (i & 3) === 3 ? (i % 5 ? 1.3 : 0) : Math.sin(i * 7.7) * 3.5), word = new Uint8Array(40).map((_, i) => (i % 9 < 5 ? 0 : i % 5)), a = new Float32Array(20), b = new Float32Array(10).fill(0.7); [1e4, 5.5, -1e4, 6.5, 1e4].forEach((r, c) => { a[c * 4 + 3] = r; }); b[6] = b[8] = -0.6; return { pos, word, a, b, at: new Vector3(0.1, 0.2, 0.3), out: new Float32Array(LANTERNS_MAX * 4) }; })();
   light(at: Vector3, reveal: Reveal): number { return this.n ? nearest(this.pos, this.word, this.n, reveal.a, reveal.b, at, this.best, this.dist, U.uLan.value) : 0; }
 }
 /** (One loop outside the class: the browser makes it fast within a few frames.) How far the colour of a lamp's word has come is Reveal.reached(). */
@@ -99,21 +102,22 @@ const KINDS: DriftDef[] = [
 
 /** Snow, rain, petals, leaves, sparks. Driven by the mood; what isn't falling costs nothing. */
 export class Weather {
-  private items: { mesh: Mesh; def: DriftDef; shape: Vector4 }[] = [];
+  private items: { mesh: Mesh; def: DriftDef; shape: Vector4; drift: Vector2 }[] = [];
   private centre = new Vector3();
   private seen = 0;
+  private moodSeen = -1;
   constructor() {
     const r = rng(77);
     for (const d of KINDS) {
-      const g = quad(), seed = new Float32Array(d.n * 4), a = rgb(d.a), b = rgb(d.b), shape = new Vector4(...d.shape, 0);
+      const g = quad(), seed = new Float32Array(d.n * 4), a = rgb(d.a), b = rgb(d.b), shape = new Vector4(...d.shape, 0), drift = new Vector2();
       for (let i = 0; i < seed.length; i++) seed[i] = r();
       g.setAttribute('seed', new InstancedBufferAttribute(seed, 4)); g.instanceCount = d.n;
       const m = fxMaterial(DRIFT_VERT, DRIFT_FRAG, {
         uTime: U.uTime, uCentre: { value: this.centre }, uBox: { value: new Vector3(...d.box) }, uFall: { value: new Vector4(...d.fall) }, uShape: { value: shape },
-        uTintA: { value: new Vector3(...a) }, uTintB: { value: new Vector3(...b) }, uDrift: { value: new Vector2() }, uRound: { value: d.round }, uAdd: { value: d.add }, uNight: U.uNight, uWind: U.uWind, uRev: U.uRev, uRevX: U.uRevX, ...FX,
+        uTintA: { value: new Vector3(...a) }, uTintB: { value: new Vector3(...b) }, uDrift: { value: drift }, uRound: { value: d.round }, uAdd: { value: d.add }, uNight: U.uNight, uWind: U.uWind, uRev: U.uRev, uRevX: U.uRevX, ...FX,
       });
       const mesh = still(new Mesh(g, m)); mesh.visible = false;
-      this.items.push({ mesh, def: d, shape });
+      this.items.push({ mesh, def: d, shape, drift });
     }
   }
   /** Moves the weather into the scene that is on screen. */
@@ -121,18 +125,17 @@ export class Weather {
   update(mood: Mood, at: Vector3): void {
     const dt = Math.min(0.1, Math.max(0, U.uTime.value - this.seen)); this.seen = U.uTime.value;
     this.centre.x = at.x; this.centre.y = at.y + 3; this.centre.z = at.z;
-    for (const i of this.items) {
-      const a = i.def.amount(mood);
-      i.mesh.visible = a > 0.01;
-      if (!i.mesh.visible) continue;
-      i.shape.w = a; (i.mesh.geometry as InstancedBufferGeometry).instanceCount = i.def.n;
-      // Added up step by step, so that nothing jumps when the wind changes.
-      const d = (i.mesh.material as RawShaderMaterial).uniforms.uDrift.value as Vector2, k = i.def.gust * (0.25 + mood.num('wind')) * dt, w = U.uWind.value;
-      d.x += w.x * k; d.y += w.z * k;
+    if (mood.version !== this.moodSeen) {
+      this.moodSeen = mood.version; this.breeze[0] = 0.25 + mood.num('wind');
+      for (const i of this.items) { const a = i.def.amount(mood); i.mesh.visible = a > 0.01; i.shape.w = a; (i.mesh.geometry as InstancedBufferGeometry).instanceCount = i.def.n; }
     }
+    // Added up step by step, so that nothing jumps when the wind changes.
+    const w = U.uWind.value, s = this.breeze[0] * dt;
+    for (let n = 0; n < this.items.length; n++) { const i = this.items[n]; if (!i.mesh.visible) continue; const k = i.def.gust * s; i.drift.x += w.x * k; i.drift.y += w.z * k; }
   }
+  private readonly breeze = new Float64Array(1);
   /** Back to where it was when the game started: pictures for tests can be repeated exactly. */
-  rewind(): void { this.seen = 0; for (const i of this.items) ((i.mesh.material as RawShaderMaterial).uniforms.uDrift.value as Vector2).set(0, 0); }
+  rewind(): void { this.seen = 0; for (const i of this.items) i.drift.set(0, 0); }
   get meshes(): Mesh[] { return this.items.map((i) => i.mesh); }
 }
 

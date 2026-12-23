@@ -65,33 +65,44 @@ export class CameraRig {
   readonly up = new Vector3(0, 1, 0);
   readonly fwd = new Vector3(0, 0, -1);
   /** How far the picture has slid over the world since the last cut, in picture heights (x right, y up). Paper and washes follow it. */
-  panX = 0;
-  panY = 0;
+  panX = -0;
+  panY = -0;
   private lastLook = new Vector3();
   /** Pointer position -1..1, set by the engine. */
-  px = 0;
-  py = 0;
+  px = -0;
+  py = -0;
   /** Extra closeness, 1 = as authored. The player's pinch/wheel. */
   zoom = 1;
-  private zoomNow = 1;
+  private zoomNow = 0.5; // (1 in the constructor. Numbers that will get fractions are born with one: see Motion in actor.ts)
   private s = new Float64Array(N);
   private a = new Float64Array(N);
   private b = new Float64Array(N);
-  private t = 0;
-  private d = 0;
+  private t = -0;
+  private d = -0;
   private e: Ease = ease.soft;
   private done: (() => void) | null = null;
-  private ox = 0; private oy = 0; private oz = 0;
-  private lx = 0; private ly = 0;
-  private quake = 0; private quakeT = 0;
+  private ox = -0; private oy = -0; private oz = -0;
+  private lx = -0; private ly = -0;
+  private quake = -0; private quakeT = -0;
   private aspect = 16 / 9;
-  private sx = 0;
-  private dt = 0;
+  private sx = -0;
+  private dt = -0;
   private w = 1; private h = 1;
   private readonly look = new Vector3();
-  private clock = 0;
+  private clock = -0;
 
-  constructor() { this.cam.matrixAutoUpdate = false; this.write(this.s, this.shot); }
+  constructor() { this.zoomNow = 1; this.cam.matrixAutoUpdate = false; this.write(this.s, this.shot); }
+
+  /** Rehearsal, on a double: moves between shots of every kind, somebody who walks, a pointer, a bump. The first real move of the camera then runs on fast code. */
+  static practise(): void {
+    const n = CameraRig.runs++, r = (CameraRig.stage ??= Object.assign(new CameraRig(), { target: { pos: new Vector3() }, shots: {
+      a: { look: [0, 1, 0], frame: [14, 8], follow: 1, limit: [-4, -4, 4, 4] }, b: { look: [2.5, 1.2, -1.5], frame: [9.5, 5.5], yaw: -31, pitch: 12.5, fov: 27.5, roll: 2.5, follow: 0.7 }, c: { look: [0.5, 1.5, 0.5], eye: [3.5, 2.5, 6.5], fov: 33.5, slide: 0.4, parallax: 0.3 },
+    } satisfies Record<string, Shot> })), at = r.target!.pos;
+    if (n % 45 === 0) { const k = n / 45, to = 'abc'[k % 3]; if (k % 4 === 3) r.cut(to); else void r.play(to, 0.5); if (k % 5 === 2) r.shake(0.2, 0.3); r.zoom = k % 6 > 3 ? 1.15 : 1; r.sway = k % 7 === 5 ? 0.3 : 0; }
+    at.x = Math.sin(n * 0.031) * 7; at.z = Math.cos(n * 0.043) * 6; at.y = 0.3 + 0.2 * Math.sin(n * 0.01); r.px = Math.sin(n * 0.013); r.py = Math.cos(n * 0.017); r.update(1 / 60);
+  }
+  private static stage: CameraRig | null = null;
+  private static runs = 0;
 
   private resolve(x: string | Partial<Shot>): Shot {
     if (typeof x === 'string') { const s = this.shots[x]; if (!s) throw new Error(`No shot called "${x}" (have: ${Object.keys(this.shots).join(', ')})`); return s; }
@@ -127,7 +138,7 @@ export class CameraRig {
     return new Promise((r) => { this.done = r; });
   }
   /** How far the move is, 0..1, eased. */
-  private k = 0;
+  private k = -0;
   /** How much of the following counts in the picture: all of it at rest, as much as the move has done on the way, nothing with a fixed eye. */
   private get share(): number { return (1 - this.s[13]) * (this.d > 0 ? this.k : 1); }
   /** Is a move in progress? */
@@ -172,9 +183,9 @@ export class CameraRig {
     return same && this.still && this.quakeT <= 0;
   }
   /** With `slide`: added to the pointer, for scenes that move the head by themselves (somebody who plays without one). */
-  sway = 0;
+  sway = -0;
   /** Height the shot was composed for; the picture rises and sinks with the player relative to it. */
-  floorY = 0;
+  floorY = -0;
 
   update(dt: number): void {
     const s = this.s; this.clock += dt; this.dt = dt;

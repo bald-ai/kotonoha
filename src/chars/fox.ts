@@ -131,7 +131,7 @@ const v = new Vector3();
 const TIED: V3 = [0, 0.196, -0.160];
 
 export class Fox extends Performer<J, FoxAct> {
-  private blinkAt = 1.3; private earAt = 2; private earSide = 1; private earT = 9; private tagSide = 1; private hopAt = -1; private hopH = 0;
+  private blinkAt = 1.3; private earAt = 2.0001; private earSide = 1; private earT = 9.5; private tagSide = 1; private hopAt = -1.5; private hopH = -0;
   /** How much the tail swishes: 0 still .. 1 pleased. */
   wag = 0.25;
 
@@ -210,7 +210,7 @@ export class Fox extends Performer<J, FoxAct> {
     nod: { d: 0.9, f: (p, t) => { p.g.head.rx += 0.32 * (bump(t, 0.05, 0.36) + 0.7 * bump(t, 0.4, 0.72)); } },
     look: { d: 2.6, f: (p, t) => { const a = hold(t, 0.12, 0.3, 1.0, 1.2) * 0.75 - hold(t, 1.25, 1.45, 2.1, 2.4) * 0.8; p.g.head.ry += a; p.g.neck.ry += a * 0.25; p.g.earL.ry = -0.4 * hold(t, 0.02, 0.1, 0.9, 1.1); p.g.earR.ry = 0.4 * hold(t, 1.15, 1.23, 2.1, 2.3); }, eyes: false },
   };
-  private spin = 0; private hop2 = -1;
+  private spin = -0; private hop2 = -1.5;
 
   /** The hand joke (Act I): freeze, one ear, and it is a metre further away. */
   async shy(from: Actor, metres = 0.9): Promise<void> {
@@ -225,7 +225,7 @@ export class Fox extends Performer<J, FoxAct> {
   palmSpot(her: Actor, away = 0): { x: number; z: number; yaw: number } {
     const q = this.size || this.scale, d = 0.266 * her.scale + 0.245 * q + away, s = 0.079 * her.scale + 0.010 * q, y = her.yaw; return { x: her.pos.x + Math.sin(y) * d - Math.cos(y) * s, z: her.pos.z + Math.cos(y) * d + Math.sin(y) * s, yaw: y + Math.PI };
   }
-  private size = 0;
+  private size = -0;
   /** Into the envelope (or her bag) at this place: a hop, and it is as small as a folded sheet. Then it is hidden. `rest` 1 = stays visible, asleep. */
   async into(x: number, y: number, z: number, o: { small?: number; rest?: boolean } = {}): Promise<void> {
     this.size ||= this.scale; const s0 = this.scale, s1 = this.size * (o.small ?? 0.42), x0 = this.pos.x, y0 = this.pos.y, z0 = this.pos.z; this.settle('stand'); await this.play('sniff', { speed: 1.4 });

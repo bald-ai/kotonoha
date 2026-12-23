@@ -43,6 +43,19 @@ export interface WalkOptions {
 
 const v = new Vector3();
 
+const loose = new WeakSet<object>();
+/**
+ * The browser writes fast code on the assumption that a field which has only been set once never changes, and that a whole number stays one. The first time a
+ * mood, a nod or a drop on her nose proves it wrong, the code for all of it is thrown away in the middle of play. So every kind of thing that lives
+ * for long shows once, before it matters, that its plain values can change. (Once per class is enough: they share their shape.)
+ */
+export function loosen(...list: readonly object[]): void {
+  for (const it of list) {
+    const kind = Object.getPrototypeOf(it) as object, o = it as Record<string, unknown>; if (loose.has(kind)) continue; loose.add(kind);
+    for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'number') { o[k] = v + 0.5; o[k] = v; } else if (typeof v === 'boolean') { o[k] = !v; o[k] = v; } else if (typeof v === 'string') { o[k] = v + ' '; o[k] = v; } }
+  }
+}
+
 /**
  * Everything about an actor that is a number and changes while it moves. One class for all of them, and the hot code works on it and not on the actor:
  * browsers make code fast only where it always meets the same kind of object, and there are thirty kinds of actors. (As fields of the actor each of these

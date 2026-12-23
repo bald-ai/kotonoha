@@ -77,7 +77,7 @@ export class Shadows {
     if (this.sun.lengthSq() > 0) f.copy(this.sun).normalize();
     if (Math.abs(f.y) > 0.99) r.set(f.y, -f.x, 0); else r.set(f.z, 0, -f.x); // level, and square to the light
     r.normalize(); u.crossVectors(f, r);
-    this.statView.turn(r, u, f); this.dynView.turn(r, u, f);
+    this.statView.turn(r, u, f); this.dynView.turn(r, u, f); this.last[3] = 0;
   }
 
   drawStatic(scene: Scene, box: Box3): void {
@@ -95,12 +95,16 @@ export class Shadows {
   /** Characters around `at`, within `radius` metres. Before anything is drawn in this frame: programs look at shared uniforms once per frame. */
   follow(at: Vector3, radius: number): void {
     // Move in whole texels, so edges don't crawl while the view follows someone; in depth in steps of half a metre.
-    const { r, u, f } = this, px = (radius * 2) / this.dyn.size, x = at.x, y = at.y, z = at.z;
+    const { r, u, f, last } = this, px = (radius * 2) / this.dyn.size, x = at.x, y = at.y, z = at.z;
+    if (last[0] === x && last[1] === y && last[2] === z && last[3] === radius) return; // she stands still: it is there already
+    last[0] = x; last[1] = y; last[2] = z; last[3] = radius;
     this.dynView.aim(Math.round((r.x * x + r.y * y + r.z * z) / px) * px, Math.round((u.x * x + u.y * y + u.z * z) / px) * px, (Math.round((f.x * x + f.y * y + f.z * z) * 2) / 2) + radius * 3, radius, radius, radius * 6, U.uShD.value);
   }
   drawDynamic(scene: Scene): void { this.draw(this.dyn, scene, this.dynView, true); }
   /** Instead of follow() when there are no characters: park the map where nothing samples it. */
-  noDynamic(): void { U.uShD.value.makeTranslation(9, 9, 9); this.dynView.forget(); }
+  noDynamic(): void { if (this.last[3] === -1) return; this.last[3] = -1; U.uShD.value.makeTranslation(9, 9, 9); this.dynView.forget(); }
+  /** What follow() was told last: x, y, z, radius. (0: nothing yet, -1: parked) */
+  private readonly last = new Float64Array(4);
 
   private draw(m: Map2, scene: Scene, view: View, cull: boolean): void {
     const l = this.lean;

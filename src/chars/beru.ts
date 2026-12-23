@@ -82,7 +82,7 @@ function model(rig: Rig<FJ>, w?: number): Geo {
 const HIDE = 0.0001;
 export class Beru extends Folk<BeruAct> {
   /** 0 = burning low under the cap .. 1 = a chimney fire. */
-  flame = 0;
+  flame = -0;
   /** The hammer is in his hand. */
   hammer = false;
   constructor(o: FolkOptions = {}) {

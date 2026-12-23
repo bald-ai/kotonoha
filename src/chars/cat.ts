@@ -66,8 +66,8 @@ export type CatAct = 'stand' | 'loaf' | 'sit' | 'lie' | 'sleep' | 'knead' | 'str
 
 export class Cat extends Performer<J, CatAct> {
   /** Eyes in the dark, 0..1. */
-  shine = 0;
-  private blinkAt = 3; private tipT = 0; private hopAt = -1; private hopH = 0;
+  shine = -0;
+  private blinkAt = 3.0001; private tipT = -0; private hopAt = -1.5; private hopH = -0;
   constructor(o: { word?: number; scale?: number } = {}) {
     super('cat', RIG, model(o.word).bake(), 'loaf'); this.scale = o.scale ?? 1.05; this.eyeLevel = 0.33; this.speed = 0.95; this.stride = 0.17;
     this.spring(12, 0.95, 'hips', 'chest', 'neck', 'head'); this.spring(28, 0.5, 'earL', 'earR'); this.spring(9, 0.62, 't1', 't2'); this.spring(8, 0.5, 't3', 't4'); this.spring(16, 1, 'eyeL', 'eyeR', 'jaw');

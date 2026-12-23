@@ -111,9 +111,9 @@ export class Nagi extends Folk<NagiAct> {
   /** Strokes: 1 = calm. */
   tempo = 1;
   /** 0 .. 1: she is rowing AT something. */
-  fury = 0;
+  fury = -0;
   /** 0 .. 1: rows without breathing. */
-  hush = 0;
+  hush = -0;
   /** What the pole points at ('pole', 'tap'), in the world. */
   aim: Vector3 | null = null;
   /** Where the pole is. */
@@ -121,7 +121,7 @@ export class Nagi extends Folk<NagiAct> {
   /** Foot of the pole while it is stuck, her own coordinates, and how it leans. */
   stick: [number, number, number] = [-0.46, 0, 0.05]; lean: [number, number] = [0.05, 0.6];
   /** Where in the stroke she is, 0..1. The push goes from .15 to .68. */
-  stroke = 0;
+  stroke = -0;
   private slide = 1.1;
   /** Metres of the pole below the right paw. */
   slideTo = 1.1;
@@ -264,7 +264,7 @@ export class Frog extends Folk<FrogAct> {
   readonly belly = new Object3D();
   readonly signSize: number;
   /** How far the mouth is open while singing or gaping, 0..1; a scene can drive it note by note. */
-  voice = 0;
+  voice = -0;
   private readonly navel: V3;
   constructor(readonly sign: FrogSign, o: FolkOptions = {}) {
     const f = FROGS[sign], b = frogBuild(f); super(`frog ${sign}`, b, (r) => frogGeo(r, f, b, o.word).bake(), FROG_ACTS as unknown as Clips<never, FrogAct>);
@@ -406,10 +406,10 @@ function gama(rig: Rig<FJ>, w?: number): Geo {
 }
 export class Gama extends Folk<GamaAct> {
   /** How much air is in him, 0..1. */
-  wind = 0;
+  wind = -0;
   /** The watering can in his right hand. */
   can = true;
-  private full = 0;
+  private full = -0;
   constructor(o: FolkOptions = {}) { super('gama', GAMA, (r) => gama(r, o.word).bake(), GAMA_ACTS as unknown as Clips<never, GamaAct>); this.scale = o.scale ?? 1; this.speed = 0.7; this.stride = 0.30; this.spring(12, 0.35, 'x1'); this.spring(8, 0.3, 'x2'); }
   protected override after(dt: number): void {
     super.after(dt); const b = this.body.j, c = this.can ? 1 : 0.0001; b.x2.sx = b.x2.sy = b.x2.sz = c;

@@ -26,7 +26,7 @@ interface Task {
 export class Script {
   private tasks: Task[] = [];
   /** Seconds of game time this script has seen. */
-  time = 0;
+  time = -0;
 
   /** Continue after `seconds` of game time. */
   wait(seconds: number): Promise<void> { return this.add(seconds, null, null); }

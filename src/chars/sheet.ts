@@ -120,7 +120,7 @@ const FRAG = /* glsl */ `
 export class FoxSheet {
   readonly mesh: Mesh; readonly net: Net;
   /** 0 the fox sits there · 1 the tail is open · 2 the nose · 3 one ear · 4 the other · 5 flat */
-  open = 0;
+  open = -0;
   /** Width of the flat page, metres. */
   width = 0.62;
   /** Turn of the flat page: 0 = its top edge points away from the viewer (towards -z). Default: the way the fox looks, a quarter turn on. */
@@ -178,7 +178,7 @@ export class FoxSheet {
     // petals that have landed are the page: no line between them any more
     const x = this.aux.array as Uint8Array; let changed = false; for (let i = 0; i < this.net.n; i++) { const flat = this.net.landed(i, this.open); for (let v = i * 3; v < i * 3 + 3; v++) { const want = flat ? 200 : this.id[v]; if (x[v * 4 + 3] !== want) { x[v * 4 + 3] = want; changed = true; } } } if (changed) this.aux.needsUpdate = true;
   }
-  private spin = 0;
+  private spin = -0;
   /**
    * Normals point to the side the light falls on, so that no side of the paper lies in its own shadow. Nearly closed they turn outwards, round an axis
    * that keeps the change of light even: closed it is lit exactly like the living fox, and nobody sees when one takes the place of the other.

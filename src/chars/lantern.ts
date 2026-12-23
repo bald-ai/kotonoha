@@ -153,20 +153,20 @@ export type LanternAct = 'stand' | 'sit' | 'sleep' | 'lean' | 'hold' | 'offer' |
 
 export class LanternOne extends Performer<J, LanternAct> {
   /** How brightly the head burns: 0 = out. */
-  flame = 1;
+  flame = 0.5;
   /** Eyes: 0 open .. 1 closed. */
-  shut = 0;
+  shut = -0;
   /** 0 = smile .. 1 = round open mouth. */
-  gape = 0;
+  gape = -0;
   /** The face makes room for a written word. */
-  blank = 0;
+  blank = -0;
   /** The fingers it holds up (the act 'fingers'). */
   digits = 1;
   private readonly fl: Float32Array;
-  private lit = 1; private blinkAt = 2; private bk = 0;
+  private lit = 0.5; private blinkAt = 2.0001; private bk = -0;
   readonly top: number;
   constructor(readonly look: LanternLook, name = 'lantern') {
-    super(name, RIG, model(look).bake(), 'stand', { head: '//FOLK', frag: FRAG } as { head: string });
+    super(name, RIG, model(look).bake(), 'stand', { head: '//FOLK', frag: FRAG } as { head: string }); this.flame = this.lit = 1; // (born as fractions: see Motion in core/actor.ts)
     const m = this.body.mesh.material as RawShaderMaterial, H = HEAD[look.shape];
     this.fl = new Float32Array([1, (name.length * 7.3 + name.charCodeAt(0)) % 9, 0, 0]);
     perStage(m, '//FOLK', '', 'uniform vec4 uFlame;');
@@ -235,7 +235,7 @@ export class LanternOne extends Performer<J, LanternAct> {
     run: { d: 0, k: 2, walk: true, f: (p, t) => { p.both(0.5 + wave(t, 3) * 0.6, 0.6, 0.6); p.g.chest.rx = 0.22; p.gapeNow = 0.9; p.g.hips.y = 0.03 * Math.abs(wave(t, 3)); } },
   };
   /** Written by the acts, read by face(). */
-  shutNow = 0; gapeNow = 0; flare = 0; ctxHop = 0;
+  shutNow = -0; gapeNow = -0; flare = -0; ctxHop = -0;
 
   protected legs(w: number): void {
     const g = this.g;

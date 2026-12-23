@@ -45,7 +45,7 @@ function koishi(rig: Rig<FJ>, w?: number, giant = false): Geo {
 }
 export class SmallStone extends Folk<SmallStoneAct> {
   /** 'plug': 0 comfortable .. 1 about to burst. */
-  strain = 0;
+  strain = -0;
   /** `giant`: for the evening when he is eight metres tall: his moss is a wood then. Set scale, and timeScale to about 0.35. */
   constructor(o: FolkOptions & { giant?: boolean } = {}) {
     super('koishi', KOISHI, (r) => koishi(r, o.word, o.giant).bake(), STONE_ACTS);

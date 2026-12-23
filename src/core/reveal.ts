@@ -93,6 +93,9 @@ export class Reveal {
   glow(ch: number, amount: number): void { this.glowTo[ch] = amount; }
   private pack(c: number): void { this.b[c * 2 + 1] = Math.floor(this.lift[c] * 100) + Math.min(0.99, this.glowNow[c]); }
 
+  /** Rehearsal, on a double: a flood, a tint and a hint that never end. When the first word is named in play, this code has run a thousand times. */
+  static practise(): void { const r = (Reveal.stage ??= new Reveal()); if (r.t[3] < 0) { void r.flood(3, [0.1, 0.2, 0.3], { seconds: 0.7 }); void r.drain(4, [0.1, 0.2, 0.3], { seconds: 0.9 }); r.tint(0, r.b[0] > 0.4 ? 0.13 : 0.77); r.glow(5, r.glowTo[5] > 0.5 ? 0.01 : 0.93); } r.update(1 / 60); }
+  private static stage: Reveal | null = null;
   update(dt: number): void {
     const { a, b, t, glowNow, glowTo } = this;
     for (let c = 0; c < CHANNELS; c++) {

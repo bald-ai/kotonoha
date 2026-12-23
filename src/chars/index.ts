@@ -15,8 +15,9 @@ export { LanternOne, LOOKS, type FolkId, type LanternAct, type LanternLook } fro
 export { Father, Mother, type FatherAct, type MotherAct } from './family';
 export { Child, DayKeeper, Gardener, NightKeeper, SmallStone, type ChildAct, type KeeperAct, type SmallStoneAct } from './stone';
 
-import type { Object3D } from 'three';
+import { Vector3, type Object3D } from 'three';
 import type { App } from '../core/app';
+import { loosen } from '../core/actor';
 import { bus } from '../core/events';
 import { CH, dress as dressUp, has } from './channels';
 import { Courier as C } from './courier';
@@ -30,10 +31,17 @@ import { SmallStone as S } from './stone';
  */
 function double(her: C): { update(dt: number): void } {
   const d = new C({ like: her }), f = new F(), v = new S(), moods = ['free', 'up', 'sad', 'dance', 'shy', 'flag'] as const, acts = ['bow', 'reach', 'hang', 'delight', 'surprise', 'give', 'look', 'nod'] as const, tricks = ['sniff', 'tilt', 'look', 'joy', 'point', 'sneeze', 'sit', 'yawn'] as const, words = ['nod', '大', 'look', 'wave', '小', 'joy'] as const;
-  d.scarf.practise(); d.stride = f.stride = v.stride = 1e6; let n = 0; // (no step, no sound)
+  loosen(d, d.scarf, f, v); d.scarf.practise(); d.stride = f.stride = v.stride = 1e6; let n = 0; // (no step, no sound)
+  // An act, a walk, a while of doing nothing (four times as fast: a glance and a blink take seconds to come), a walk; and everything she can wear and look at. A branch
+  // that is met for the first time in play costs the browser its fast code for all of it.
+  const hats = ['hat', 'back', 'hood'] as const, bases = ['stand', 'read', 'show', 'point', 'sit', 'carry', 'warm', 'holdOut'] as const, spot = { pos: new Vector3(2, 1, 3) };
   return { update: (dt) => {
-    if (n % 90 === 0) { const k = n / 90, go = k % 2; d.place([0, 0, 0]); f.place([1, 0, 0]); v.place([2, 0, 0]); d.steer(0, go); f.steer(0, go); v.steer(0, go); if (!go) { void d.play(acts[(k / 2) % acts.length]); void f.play(tricks[(k / 2) % tricks.length]); void v.play(words[(k / 2) % words.length]); } d.scarf.mood = moods[k % moods.length]; }
-    d.update(dt); if (n % 3 === 0) f.update(dt * 3); else if (n % 3 === 1) v.update(dt * 3); n++;
+    const k = Math.floor(n / 90), part = k % 4;
+    if (n % 90 === 0) {
+      const go = part % 2, a = k >> 2; d.place([0, 0, 0]); f.place([1, 0, 0]); v.place([2, 0, 0]); d.steer(0, go); f.steer(0, go); v.steer(0, go); d.settle(part === 2 ? bases[a % bases.length] : 'stand'); if (!part) { void d.play(acts[a % acts.length]); void f.play(tricks[a % tricks.length]); void v.play(words[a % words.length]); }
+      d.scarf.mood = moods[k % moods.length]; d.wearing(hats[a % 3]); d.badge = a % 2 > 0; d.nose = a % 4 === 1 ? 0.7 : 0; for (const who of [d, f, v]) who.lookAt(part > 1 && a % 2 ? spot : null);
+    }
+    const t = part === 2 ? dt * 4 : dt; d.update(t); if (n % 3 === 0) f.update(t * 3); else if (n % 3 === 1) v.update(t * 3); n++;
   } };
 }
 

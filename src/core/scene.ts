@@ -5,7 +5,7 @@
 import { Box3, BufferGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, Quaternion, Scene, Vector3, Euler, type Material, type Object3D, type RawShaderMaterial } from 'three';
 import { Geo, inPoly, type Col, type V2, type V3 } from '../kit/geo';
 import type { App } from './app';
-import type { Actor, Spot } from './actor';
+import { loosen, type Actor, type Spot } from './actor';
 import type { CameraRig, Shot } from './camera';
 import { damp, type Ease } from './ease';
 import { bus, type Bus } from './events';
@@ -117,7 +117,7 @@ export class SceneCtx {
   private updates: ((dt: number) => void)[] = [];
   private owned: { dispose(): void }[] = [];
   private offs: (() => void)[] = [];
-  private halos = new Halos();
+  readonly halos = new Halos();
   private chans = new Map<string, number>();
 
   constructor(readonly app: App, readonly def: SceneDef) {
@@ -234,7 +234,7 @@ export class SceneCtx {
   light(at: V3, o: { r?: number; color?: Col; word?: number } = {}): Light { return this.halos.add(at, o.r ?? 1.6, o.color ?? '#ffb455', o.word ?? CH_ALWAYS); }
   /** Bring someone on stage. They are updated, drawn, given a shadow and taught the floor plan. */
   actor<A extends Actor>(a: A, at?: Spot, yaw = 0): A {
-    a.nav = this.nav;
+    a.nav = this.nav; loosen(a);
     if (!this.actors.includes(a)) this.actors.push(a);
     this.moving.add(a.root);
     a.root.traverse((o) => { if ((o as Mesh).isMesh) this.caster(o as Mesh, MAT.worldDepth, this.castLive); });

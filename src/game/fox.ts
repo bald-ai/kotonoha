@@ -26,16 +26,16 @@ export class FoxMind {
   /** The place it is in. */
   ctx: SceneCtx | null = null;
   readonly body = new Body();
-  private idle = 0;
-  private think = 0;
-  private waited = 0;
+  private idle = -0;
+  private think = -0;
+  private waited = -0;
   private pose: FoxAct = 'sit';
   private job = 0;
   private seed = 1;
-  private lookBack = 0;
+  private lookBack = -0;
   /** What it was doing when it went off to help, and how many seconds it still stays there (0 = its business is not done yet). */
   private before: { mode: Mode; at: Vector3; yaw: number; pose: FoxAct } | null = null;
-  private linger = 0;
+  private linger = -0;
 
   private rand(): number { this.seed = (Math.imul(this.seed, 1103515245) + 12345) & 0x7fffffff; return this.seed / 0x7fffffff; }
   private get her(): Actor { return this.ctx!.player; }

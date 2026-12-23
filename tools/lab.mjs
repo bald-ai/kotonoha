@@ -6,7 +6,7 @@
 //   node tools/lab.mjs a2s1                       build, frame time, garbage and uploads, blank and in colour
 //   node tools/lab.mjs a2s1 --who                 which functions make the garbage
 //   node tools/lab.mjs a2s1 --up                  which buffers are sent to the graphics card in play, and who marks them (should be none)
-//   node tools/lab.mjs a2s1 --build               only the building: cold and warm, block by block
+//   node tools/lab.mjs a2s1 --build               only the building: cold and warm, block by block (--who: where the long blocks begin and end)
 //   node tools/lab.mjs --all                      a table of all places
 //   --warm 240   frames before measuring (default 240: four seconds, what the browser has seen when somebody starts to play)   --frames 300
 //   --v8=--trace-deopt --drill   why fast code is thrown away again, and when
@@ -72,7 +72,11 @@ const fmt = (x) => (x < 10 ? x.toFixed(2) : Math.round(x)), home = (() => { let 
 /** The same place again, with warm code: what a scene change costs. */
 const again = async () => { let done = false; void app.go(id, undefined, { cut: true }).then(() => { done = true; }); for (let i = 0; !done && i < 5000; i++) await turn(1); return { ...app.buildStats, blocks: [...app.buildStats.blocks] }; };
 if (o.build) {
+  // which stretch between two breaths is long: the place where each block of more than --over ms (30) ends, and the breath before it
+  const ends = [], proto = Object.getPrototypeOf(app), breathe = proto.breathe, over = Number(o.over ?? 30); let last = 'start', t0 = 0;
+  proto.breathe = function () { const now = cpu(), at = new Error().stack.split('\n').slice(2, 7).map((l) => { const q = /at (?:async )?(?:(\S+) )?.*?:(\d+):\d+\)?$/.exec(l.trim()); return q ? `${(q[1] ?? '').replace(/^_/, '')} ${home(Number(q[2])).replace('src/', '')}:${q[2]}` : ''; }).filter((x) => x && !/core\/scene/.test(x)).slice(0, 2).join(' < '); const p = breathe.call(this); if (t0 && now - t0 > over) ends.push(`${String(Math.round(now - t0)).padStart(5)} ms  up to ${at}   from ${last}`); if (this.buildBudget && now - this.sliceStart >= this.buildBudget || !t0) t0 = 0; last = at; return p.then(() => { if (!t0) t0 = cpu(); }); };
   const w = []; for (let i = 0; i < 3; i++) w.push(await again()); const best = w.reduce((a, b) => (a.total < b.total ? a : b));
+  if (o.who) console.log(ends.sort().reverse().slice(0, 12).join('\n'));
   console.log(`${id}: cold ${fmt(cold.total)} ms, longest ${fmt(cold.longest)}: ${cold.blocks.join(' ')}\n   warm ${fmt(best.total)} ms, longest ${fmt(best.longest)}: ${best.blocks.join(' ')}`);
   console.log('ROW ' + JSON.stringify({ id, cold: Math.round(cold.total), 'longest cold': Math.round(cold.longest), warm: Math.round(best.total), 'longest warm': Math.round(best.longest) })); if (bad.length) console.log('  ' + [...new Set(bad)].slice(0, 4).join('\n  ')); process.exit(0);
 }

@@ -94,8 +94,8 @@ export class Mood {
   private cur = new Float32Array(size);
   private from = new Float32Array(size);
   private goal = new Float32Array(size);
-  private t = 0;
-  private d = 0;
+  private t = -0;
+  private d = -0;
   private done: (() => void) | null = null;
   /** Goes up whenever something changed, so the renderer can skip untouched uniforms. */
   version = 1;

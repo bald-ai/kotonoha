@@ -30,6 +30,10 @@
 import { Box3, BufferAttribute, BufferGeometry, ShapeUtils, Sphere, Vector2, Vector3 } from 'three';
 import type { Matrix4 } from 'three';
 
+// The browser's own Math.hypot takes fifty times as long as a square root and makes garbage on every call; two hundred places in the game use it. (Everything
+// loads this file first.)
+Math.hypot = (x = 0, y = 0, z = 0, w = 0): number => Math.sqrt(x * x + y * y + z * z + w * w);
+
 export type V3 = readonly [number, number, number];
 export type V2 = readonly [number, number];
 /** '#b5452c', 0xb5452c or [r, g, b] in 0..1. Always the colour you want to SEE (display space). */
@@ -115,13 +119,20 @@ export function hash3(x: number, y: number, z: number, seed = 0): number {
 
 const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
-/** Smooth 3D value noise, -1..1. */
+/** Smooth 3D value noise, -1..1. (Written out: hash3 at the eight corners, without a function object per call. Builds ask for it a hundred thousand times.) */
 export function noise3(x: number, y: number, z: number, seed = 0): number {
   const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
   const u = fade(x - xi), v = fade(y - yi), w = fade(z - zi);
-  const l = (a: number, b: number, t: number) => a + (b - a) * t;
-  const c = (dx: number, dy: number, dz: number) => hash3(xi + dx, yi + dy, zi + dz, seed);
-  return l(l(l(c(0, 0, 0), c(1, 0, 0), u), l(c(0, 1, 0), c(1, 1, 0), u), v), l(l(c(0, 0, 1), c(1, 0, 1), u), l(c(0, 1, 1), c(1, 1, 1), u), v), w) * 2 - 1;
+  const X0 = Math.imul(xi | 0, 0x27d4eb2d), X1 = Math.imul((xi + 1) | 0, 0x27d4eb2d), S = Math.imul(seed | 0, 0x9e3779b1);
+  const a = Math.imul(yi | 0, 0x165667b1) ^ S, b = Math.imul((yi + 1) | 0, 0x165667b1) ^ S, c = Math.imul(zi | 0, 0x1b873593), d = Math.imul((zi + 1) | 0, 0x1b873593);
+  const l00 = edge(X0 ^ a ^ c, X1 ^ a ^ c, u), l10 = edge(X0 ^ b ^ c, X1 ^ b ^ c, u), l01 = edge(X0 ^ a ^ d, X1 ^ a ^ d, u), l11 = edge(X0 ^ b ^ d, X1 ^ b ^ d, u);
+  const l0 = l00 + (l10 - l00) * v, l1 = l01 + (l11 - l01) * v;
+  return (l0 + (l1 - l0) * w) * 2 - 1;
+}
+/** The end of hash3 for two neighbours, and the way from one to the other. */
+function edge(p: number, q: number, t: number): number {
+  p = Math.imul(p ^ (p >>> 15), 0x85ebca6b); p = Math.imul(p ^ (p >>> 13), 0xc2b2ae35); q = Math.imul(q ^ (q >>> 15), 0x85ebca6b); q = Math.imul(q ^ (q >>> 13), 0xc2b2ae35);
+  const a = ((p ^ (p >>> 16)) >>> 0) / 4294967296, b = ((q ^ (q >>> 16)) >>> 0) / 4294967296; return a + (b - a) * t;
 }
 /** Smooth 2D noise, -1..1. */
 export const noise2 = (x: number, y: number, seed = 0): number => noise3(x, y, 0.5, seed);

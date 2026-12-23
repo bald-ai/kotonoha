@@ -47,13 +47,13 @@ export interface InteractDef {
 export class Interactable {
   enabled = true;
   /** 0..1, how strongly it is marked as usable right now (fades in and out). */
-  seen = 0;
+  seen = -0;
   readonly pos = new Vector3();
   constructor(readonly def: InteractDef) { this.track(); }
   get id(): string { return this.def.id; }
   /** Can it be used? Asks `when()` now. */
   get active(): boolean { return this.enabled && (!this.def.when || this.def.when()); }
-  /** The same, as it was at the start of this frame. */
+  /** The same, as it was a few frames ago at most. */
   on = false;
   track(): void {
     const a = this.def.at;
@@ -71,14 +71,18 @@ export class Interactables {
   }
   remove(i: Interactable): void { const k = this.list.indexOf(i); if (k >= 0) this.list.splice(k, 1); }
   get(id: string): Interactable | undefined { for (const i of this.list) if (i.id === id) return i; return undefined; }
-  update(): void { for (let k = 0; k < this.list.length; k++) { const i = this.list[k]; i.track(); i.on = i.active; } }
+  /** Where all of them are; and whether it can be used, for every fourth one (some `when` have to think, and a line that comes up three frames later is not late). */
+  update(): void { const l = this.list, t = (this.turn = (this.turn + 1) & 3); this.frame++; for (let k = 0; k < l.length; k++) { const i = l[k]; i.track(); if ((k & 3) === t) i.on = i.active; } }
+  private turn = 0; private frame = 0; private asked = -1;
+  /** Somebody points at something: now all of them are asked. */
+  private ask(): void { if (this.asked === this.frame) return; this.asked = this.frame; for (let k = 0; k < this.list.length; k++) { const i = this.list[k]; i.on = i.active; } }
 
   /** Radius of the click target on screen, in CSS pixels. */
   static screenRadius(i: Interactable, cam: CameraRig, touch: boolean): number { return Math.max(touch ? 34 : 24, (i.def.r ?? 0.7) * cam.pixelsPerMetre(i.pos.x, i.pos.y, i.pos.z)); }
 
   /** What is under the pointer? */
   pick(x: number, y: number, cam: CameraRig, touch: boolean): Interactable | null {
-    let best: Interactable | null = null, bs = 1;
+    let best: Interactable | null = null, bs = 1; this.ask();
     for (const i of this.list) {
       if (!i.on || !cam.project(i.pos.x, i.pos.y, i.pos.z, p)) continue;
       const d = len2(p.x - x, p.y - y) / Interactables.screenRadius(i, cam, touch);
@@ -90,7 +94,7 @@ export class Interactables {
   }
   /** The one a keyboard player means: close by, preferably in front. */
   nearest(at: Vector3, yaw: number, reach = 2.4): Interactable | null {
-    let best: Interactable | null = null, bs = Infinity;
+    let best: Interactable | null = null, bs = Infinity; this.ask();
     for (const i of this.list) {
       if (!i.on || i.def.pointer) continue;
       const dx = i.pos.x - at.x, dz = i.pos.z - at.z, d = len2(dx, dz), limit = i.def.remote ? reach * 2 : reach + (i.def.r ?? 0.7) * 0.5;

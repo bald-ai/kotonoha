@@ -18,6 +18,7 @@ import { MAT, U } from './materials';
 import { Mood } from './mood';
 import { params, type Params } from './params';
 import { Pipeline, TIERS } from './pipeline';
+import { Reveal } from './reveal';
 import { SceneCtx, type SceneDef } from './scene';
 import { Script } from './script';
 import { FrameStats } from './stats';
@@ -48,7 +49,7 @@ export class App {
   /** The scene on stage. */
   ctx: SceneCtx | null = null;
   /** Seconds of game time. */
-  time = 0;
+  time = -0;
   /** Drawn frames since the start. */
   frames = 0;
   /** What the pointer is on. */
@@ -61,7 +62,7 @@ export class App {
   readonly times: [string, number][] = [];
   mark(what: string): void { this.times.push([what, Math.round(performance.now())]); }
   /** Called with a finished frame's CPU time in ms (perf tool). */
-  busyMs = 0;
+  busyMs = -0;
   /** Drawn over the finished print at the screen's own sharpness: the writing sheet (src/ink/app.ts). They stay alive while the world is held. */
   readonly over: { readonly active: boolean; readonly needsRender: boolean; update(dt: number): void; render(): void }[] = [];
 
@@ -104,7 +105,7 @@ export class App {
   // ---------------------------------------------------------------- loop
 
   private raf = 0;
-  private last = 0;
+  private last = -0;
   private running = false;
   private waiters: (() => void)[] = [];
   private held = new Set<string>();
@@ -173,7 +174,7 @@ export class App {
   }
   /** Resolves on the next frame. */
   nextFrame(): Promise<void> { return new Promise((r) => { this.waiters.push(r); }); }
-  private sliceStart = 0;
+  private sliceStart = -0;
   private buildBudget = 10;
   /** Lets the page breathe while something is being prepared: until the next picture, or, while the ink covers everything and nothing on the screen can move, only for a moment. */
   private turn(): Promise<void> {
@@ -272,6 +273,12 @@ export class App {
   private waveStill = 0;
   private waveOn = false;
 
+  /** Where she (0) and the fox (4) are, for the darker sheet around them. */
+  private aura(j: number, a: Actor | undefined): void {
+    const w = U.uHer.value; if (!a || !a.visible || !this.ctx || a.pos.y <= -50) { w[j + 3] = 0; return; }
+    w[j] = a.pos.x; w[j + 1] = a.pos.y; w[j + 2] = a.pos.z; w[j + 3] = Math.floor((j ? 52 : 104) * a.scale) + this.nightK[0];
+  }
+  private readonly nightK = new Float64Array(1);
   private uniforms(): void {
     const c = this.cam, m = this.mood, ctx = this.ctx, r = ctx?.reveal, dt = this.time - this.lastT, at = this.lookAt;
     this.lastT = this.time;
@@ -288,8 +295,8 @@ export class App {
     }
     U.uNight.value.w = ctx ? ctx.marks(at, dt) : 0;
     // She and the fox are white on white paper: the painter darkens the sheet around them (look.ts, around()). By night the snow is dark enough.
-    const w = U.uHer.value, k = 0.99 - 0.8 * m.num('night');
-    for (let i = 0; i < 2; i++) { const a = i ? this.crew[0] : this.player, j = i * 4; if (a && a.visible && ctx && a.pos.y > -50) { w[j] = a.pos.x; w[j + 1] = a.pos.y; w[j + 2] = a.pos.z; w[j + 3] = Math.floor((i ? 52 : 104) * a.scale) + k; } else w[j + 3] = 0; }
+    if (this.moodSeen !== m.version) this.nightK[0] = 0.99 - 0.8 * m.num('night');
+    this.aura(0, this.player); this.aura(4, this.crew[0]);
     const wind = U.uWind.value; wind.w += dt * (0.6 + wind.y * 1.6);
     this.weather.update(m, at);
     if (this.moodSeen === m.version) return;
@@ -307,11 +314,11 @@ export class App {
     U.uDisc.value.set(m.num('discX'), m.num('discY'), m.num('discR'), m.num('disc')); U.uHorizon.value = m.num('horizon'); U.uAirSky.value.x = m.num('melt');
     this.pipe.P.uMargin.value = m.num('margin');
   }
-  private lastT = 0;
+  private lastT = -0;
 
   // ---------------------------------------------------------------- player control
 
-  private aimT = 0;
+  private aimT = -0;
   /** A module may take a click (or the use key: x, y < 0) before anyone else, e.g. while she holds a leaf. Return true when it did something with it. */
   onClick: ((i: Interactable | null, x: number, y: number) => boolean) | null = null;
   /** She stands still and looks (looking stones): clicks on things work, clicks on the ground don't make her walk. */
@@ -592,7 +599,7 @@ export class App {
     lean.dry = true;
     try {
       while (this.practice > 0 && performance.now() < end) {
-        this.practice--; this.cam.wake(); this.live(0); this.governor.practise(); if (this.practice % 3 === 0) this.picture(true);
+        this.practice--; this.cam.wake(); this.live(0); this.governor.practise(); this.ctx.halos.practise(); Reveal.practise(); CameraRig.practise(); if (this.practice % 3 === 0) this.picture(true);
         const times = this.practised++ < 900 ? 4 : 1; // (they have to be good before the first step)
         for (let k = 0; k < this.understudies.length; k++) for (let i = 0; i < times; i++) this.understudies[k].update(1 / 60);
       }
