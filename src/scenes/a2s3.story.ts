@@ -475,7 +475,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   private blank = false;
   /** The last card is blank, and the word that was missing all evening is と. The drawer that is called かく has a brush in it: she paints, nobody checks; or he does it. */
   private async lastPainting(): Promise<void> {
-    const { ctx } = this, { t, kachi } = this.c; let who: 'her' | 'him' | null = null; kachi.settle('stand'); this.rest(2.0); t.cards.hang(STAND, ''); t.cards.ready(STAND, true); audio.sfx('tray', { pan: 0.7 }); void this.say({ text: 'かく？', romaji: 'kaku?' }, 6); this.blank = true; this.g.progress();
+    const { ctx } = this, { t, kachi } = this.c; let who: 'her' | 'him' | null = null; kachi.settle('stand'); this.rest(2.0); t.cards.hang(STAND, ''); t.cards.ready(STAND, true); audio.sfx('tray', { pan: 0.7 }); void this.say({ text: 'かく？', romaji: 'kaku?' }, 6); this.blank = true; this.g.mark('open7'); this.g.progress();
     const d = onWing(1, 0, 2.94 - 3.62, 0.2), on = (id: string, at: Vector3, r: number, use: 'her' | 'him', o: { lift?: number; sign?: string } = {}): Interactable => ctx.interact({ id, at: { position: at }, r, remote: true, priority: 0.9, ...o, when: () => who === null, use: () => { who = use; } });
     const l = [on('brush', new Vector3(d[0], d[1], d[2]), 0.62, 'her', { sign: 'かく' }), on('blank', t.cards.mid(STAND, new Vector3()), 0.8, 'her'), on('kachi', kachi.pos, 0.8, 'him', { lift: 0.8 })];
     let n = 0; while (who === null && n < 160) { await ctx.wait(0.25); n++; } for (const i of l) ctx.items.remove(i); t.cards.ready(STAND, false); this.blank = false;

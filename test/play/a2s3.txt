@@ -52,6 +52,9 @@ use plate:ga &
 use cord &
 until together
 # K7: she paints the last card
+until open7
+use brush &                  # the drawer that is called かく
+write
 until open8
 expect ended
 use drawer:thing
