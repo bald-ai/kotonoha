@@ -1,4 +1,88 @@
-# Performance, measured 2026-12-23 10:26 UTC at 1353134
+# Performance
+
+Kept by the performance lead. Date, commit, command, before → after; what is not known is said. The machine has two cores for twelve people, so everything here is processor time unless it says "clock".
+
+## Every scene, before → after (Node, not Chrome)
+
+"Before" is 36c56aa (17:05). "After" was measured on 23 December between 20:24 and 20:37 on 41caaac plus two small commits (landed as 76c7da7 and 94148ba). Command: `node tools/lab.mjs --all --warm 480 --frames 300`. That is the real game in Node with a graphics card that does nothing, eight seconds after the scene has opened, with ten milliseconds of pause between two frames, in which rehearsals and jokes run; their garbage counts, too. Builds: all places one after the other in one process, first visit.
+
+**These numbers compare old with new. They are not what Chrome shows**: see the next section.
+
+| scene | KB per frame, blank / in colour | JavaScript ms, median / 95 % | buffers sent in 600 frames | build ms, all / longest block |
+|---|---|---|---|---|
+| prologue | 11.6 / 14.4 → **2.9 / 3.9** | 0.32 / 0.67 → **0.12 / 0.36** | 0 → **0** | 161 / 18 → **111 / 16** (again) |
+| a1s1 | 16.5 / 20.4 → **5.2 / 6.8** | 0.44 / 0.93 → **0.26 / 0.54** | 250 → **236** | 448 / 47 → **374 / 42** |
+| a1s2 | 10.8 / 13.3 → **4.7 / 3.3** | 0.37 / 0.7 → **0.1 / 0.32** | 0 → **0** | 147 / 26 → **116 / 25** |
+| a1s3 | 16.9 / 12.6 → **5.9 / 4.2** | 0.4 / 0.79 → **0.19 / 0.5** | 0 → **0** | 233 / 32 → **206 / 29** |
+| a1s4 | 40.3 / 30.1 → **14.5 / 11.8** | 0.89 / 1.51 → **0.42 / 0.81** | 1468 → **28** | 194 / 28 → **232 / 32** |
+| a1s5 | 17.4 / 14.4 → **6.3 / 5.7** | 0.48 / 0.77 → **0.25 / 0.48** | 0 → **0** | 216 / 30 → **206 / 37** |
+| a2f | 30.5 / 18.8 → **13.2 / 10.9** | 0.69 / 1.03 → **0.22 / 0.48** | 3000 → **0** | 123 / 34 → **115 / 22** |
+| a2s1 | 37.2 / 33.8 → **17.3 / 16.3** | 0.81 / 1.6 → **0.53 / 1.1** | 3600 → **0** | 278 / 52 → **256 / 54** |
+| a2s2 | 31.9 / 24.5 → **20.3 / 10.7** | 0.78 / 1.25 → **0.32 / 0.84** | 105 → **105** | 240 / 26 → **202 / 22** |
+| a2s3 | 28.5 / 62.5 → **12.3 / 16.9** | 0.98 / 2.6 → **0.46 / 0.95** | 1836 → **0** | 230 / 34 → **226 / 32** |
+| a2s4 | 22.8 / 21.8 → **4.7 / 3.7** | 0.66 / 1.05 → **0.34 / 0.63** | 6000 → **0** | 203 / 35 → **206 / 26** |
+| a3s1 | 13.7 / 14.4 → **2.3 / 2.1** | 0.36 / 0.61 → **0.17 / 0.37** | 0 → **0** | 174 / 29 → **169 / 26** |
+| a3s2 | 26.8 / 18.4 → **7.7 / 6.2** | 0.66 / 0.99 → **0.32 / 0.63** | 2400 → **0** | 137 / 32 → **144 / 24** |
+| a3s3 | 23.5 / 21.3 → **5.9 / 5.8** | 0.55 / 0.86 → **0.25 / 0.52** | 60 → **0** | 161 / 25 → **167 / 21** |
+| a3s4 | 16.7 / 18.2 → **5.5 / 5.2** | 0.53 / 1.02 → **0.3 / 0.6** | 0 → **0** | 139 / 21 → **183 / 30** |
+| a4s1 | 14.4 / 9.7 → **8.7 / 4.7** | 0.31 / 0.54 → **0.28 / 0.54** | 672 → **0** | 513 / 56 → **483 / 58** |
+| a4s2 | 20.5 / 16.3 → **4.8 / 4.3** | 0.42 / 0.64 → **0.09 / 0.35** | 0 → **0** | 288 / 63 → **235 / 67** |
+| a4s3 | 15.3 / 28.8 → **6.3 / 11.8** | 0.42 / 0.95 → **0.19 / 0.6** | 0 → **0** | 163 / 32 → **153 / 26** |
+| a4s4 | 19.8 / 18.9 → **8.8 / 11.0** | 0.62 / 0.92 → **0.19 / 0.47** | 0 → **0** | 359 / 166 → **330 / 89** |
+| a4s4-bend | 32.5 / 18.4 → **8.6 / 3.9** | 0.41 / 0.93 → **0.13 / 0.42** | 1200 → **0** | 58 / 23 → **87 / 31** (again) |
+| a4s4-home | 6.1 / 5.7 → **1.2 / 1.2** | 0.16 / 0.45 → **0.09 / 0.32** | 0 → **0** | 159 / 42 → **168 / 41** |
+| a4s4-letter | 11.8 / 8.4 → **2.9 / 2.8** | 0.19 / 0.58 → **0.1 / 0.36** | 1190 → **0** | 157 / 73 → **133 / 61** |
+
+Over 4 KB in this table: a1s1 6.8 · a1s2 4.7 · a1s3 5.9 · a1s4 14.5 · a1s5 6.3 · a2f 13.2 · a2s1 17.3 · a2s2 20.3 · a2s3 16.9 · a2s4 4.7 · a3s2 7.7 · a3s3 5.9 · a3s4 5.5 · a4s1 8.7 · a4s2 4.8 · a4s3 11.8 · a4s4 11.0 · a4s4-bend 8.6.
+
+After forty seconds of play (`--warm 2400 --frames 200`, 19:28, before the last cures): I-1 2.6 / 3.5 KB, I-4 11.5 / 7.1, II-F 2.9 / 2.9, II-1 4.7 / 4.6, II-2 6.1 / 4.0, II-3 3.4 / 3.2, III-4 7.2 / 14.3, IV-2 6.4 / 7.3, IV-3 6.1 / 5.1. IV-4 is another matter: by then the letter fox unfolds itself on the bend, and for about two seconds that takes 180 to 213 KB and up to 6.8 ms of JavaScript per frame.
+(An earlier draft of this page, commit 5d02480, said "2.6 to 7 KB after forty seconds" and "no big source left". That was wrong, see I-4, III-4 and IV-4 above.)
+
+Buffers that are still sent are events (a leaf falls, a stone gets another sign, the letter fox unfolds), never a place that stands still.
+
+Pictures: `tools/photo.mjs SCENE --film 2 --every 0.7 --from 2 --state colour --steady` from the old and the new sources, compared pixel by pixel: 17 scenes identical to the last bit; the prologue differs by up to 7 of 255 in one corner, only when the colour state is forced; the cover by 1 of 255 in 8.6 % of its pixels (the glow of a lantern behind the painted night is not drawn any more).
+
+## The same in Chrome: only three places so far
+
+`node tools/perf.mjs a2s4 a2f a1s2 --warm 30000` on the build of 41caaac, 20:39, load up to 18.7, sound worker running. JavaScript is processor time, build and blocks are by the clock and therefore too high.
+
+| scene | draw calls | triangles | passes | JS ms | KB per frame | uploads | compiles | read-backs | build / longest block, clock |
+|---|---|---|---|---|---|---|---|---|---|
+| II-4 (a2s4) | 68 | 141,288 | 1.79 | 1.88 | 63 | 0 | 0 | 0 | 612 / 84 |
+| II-F (a2f) | 50 | 182,928 | 1.79 | 1.87 | 53 | 6 | 2 | 6 | 781 / 182 |
+| I-2 (a1s2) | 51 | 107,485 | 1.79 | 1.70 | 47 | 2 | 0 | 0 | 453 / 48 |
+
+So in Chrome on this machine it is **not shown yet that garbage and JavaScript per frame have fallen**: the builder of II-4 read 25 KB and 1.37 ms at 19:06 on fbd0008, II-F 15 to 47 KB. Two things make such readings hard to compare: Chrome shows one to five pictures per second here, so the code is still cold after thirty seconds; and the tool's own counters around every WebGL call probably make garbage, too (not measured yet). The table of all places from Chrome follows with tonight's candidate.
+
+## Memory
+
+- 67161c3 (19:42, mine) kept every place she had seen in memory as long as the browser had no pause between two frames: 1.2 MB of heap and up to 6 MB of buffers for each visit. Found by the builder of IV-1. Cured in 0be3361 (21:02), with a test. Chrome, I-3 five times: 5 places alive before, 1 now; +60 to +320 KB per visit, as at 36c56aa.
+- One pass through all places in Node: heap 44 → 70 MB, a second pass 71 → 72 MB. So nothing grows without end; what the first pass adds is mostly the browser's own code for every place.
+
+## Opening the file
+
+`node tools/start.mjs` (Chrome, production build, 1280x720, no graphics card: software does its work), 20:47 to 20:52, old and new taken in turns, load 14 to 20:
+
+| | page (renderer) | graphics process | clock |
+|---|---|---|---|
+| 36c56aa | 2170, 2370 ms | 6960, 7240 ms | 28, 43 s |
+| 5d02480 (main of 20:46 and three small commits) | 1190, 1240 ms | 1990, 2510 ms | 11, 12 s |
+
+What changed: the first picture is two hands before a painted wall, so only these are drawn and compiled (9 programs instead of 24, 13 drawings instead of 35); shadows, weather, street signs, the writing leaf, two of three fonts, jokes and the sound workshop follow while the title is up; nothing waits for a frame while nothing can move. The longest block is the browser reading and starting the script: 451 ms, 234 of them parsing. Not measured: a quiet machine, a real graphics card.
+
+## What was cured, and where it is written down
+
+- **Numbers.** Every actor's numbers live in one object of one class (`Motion`, `Traits`, `Playing`): read through `this` of twenty kinds of people each number cost 12 to 16 bytes, also in fast code. Numbers are born as fractions, fields show early that they can change (`loosen`), and floods, lamps, camera moves, glances and hats are rehearsed before they come (docs/ARCH.md §7, 10 to 13).
+- **Uploads.** Whatever moves all the time is a uniform: `src/core/live.ts` for signs and lamps, `live()` / `ctx.instances(…, { live: true })` for whole meshes, particles of the effects too, so a flood sends nothing.
+- **Work that waits.** `ctx.later`, `app.settled`, `app.chore`. Jokes used to be built inside the frames, two milliseconds in each, for the first ten seconds of play.
+- **The still shadow map** was drawn again in every frame of I-4, because a bucket came closer and closer to its place for ever. Moves below a quarter of a point of the map no longer count.
+- **Builds.** `noise3` without function objects (2.7 times as fast, same bits), boxes and curves without small arrays (same bytes, checked on 6,000 shapes), our own `Math.hypot`, the nets of the letter fox in steps. The gain is small: all places together 4562 → 4303 ms; only IV-1 is over 400 ms.
+
+Not done yet: all places in Chrome, the governor on fast screens and with battery saving, file size (5.0 MB, wish 4), a real graphics card.
+
+## Older measurements
+
+### measured 2026-12-23 10:26 UTC at 1353134
 
 Command: `node tools/perf.mjs --md /home/claude/wt/release/docs/PERF.md`. Work per frame in the worst of three states (ink, during a colour flood, everything named), counted on a machine without a graphics card; JavaScript time at 320x180. The machine was busy (load up to 23.5 on 2 cores): median, 95% and build times are too high; counts, bytes and CPU time are right.
 Limits (docs/GATE.md B8): 80 draw calls, 300,000 triangles, 3 full-screen passes, JavaScript 1 ms (median) and 2 ms (95%), 4096 bytes, 0 uploads, 0 compiles, 0 read-backs, 400 ms to build, no block over 50 ms.
@@ -32,7 +116,7 @@ File: 2571 KB (limit 8192). Over budget:
 - a1s3: ms to build 1012 is over 400
 - a1s3: a block of 155 ms while building (limit 50). Blocks between two breathe(): 0, 42, 37, 39, 46, 69, 1, 16, 57, 35, 28, 155, 148, 54, 29, 38, 20, 21, 35, 50, 61, 0, 33 ms on a busy machine
 
-## The same file through the keeper's probe
+### The same file through the keeper's probe
 `/home/claude/gate/probe.mjs FILE --offline --w 320 --h 180 --warm 8000 --frames 600 --hash scene=…&state=…&fresh` · file kotonoha-partial-1-rc2.html · sha256 94bfa9347f2dd2286ca7a032b3714d6709448229da6505888c244f2728a4e96b · Wed Dec 23 11:57:08 CET 2026
 
 | place | state | JS median ms | JS 95% ms | draw calls | triangles | uploads | compiles | read-backs | bytes/frame | console lines | requests |
