@@ -190,7 +190,7 @@ export class Courier extends Performer<J, CourierAct> {
   /** A mitten goes to a point of the standing model (metres). k = how much. */
   private to(side: 1 | -1, x: number, y: number, z: number, k = 1, long = 1): void {
     const a = side > 0 ? this.g.armL : this.g.armR, h = side > 0 ? this.g.handL : this.g.handR, q = 1 + (long - 1) * k, L1 = 0.120 * (1 + (q - 1) * 0.75), L2 = 0.140 * (1 + (q - 1) * 0.75), th = Math.atan(0.60 / q) * side; a.sy = q;
-    const dx = x - side * 0.112, dy = y - 0.605, dz = z, d = Math.hypot(dx, dy, dz) || 1e-4, r = Math.max(0.03, Math.min((L1 + L2) * 0.995, d)), e = Math.acos(Math.max(-1, Math.min(1, (r * r - L1 * L1 - L2 * L2) / (2 * L1 * L2))));
+    const dx = x - side * 0.112, dy = y - 0.605, dz = z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, r = Math.max(0.03, Math.min((L1 + L2) * 0.995, d)), e = Math.acos(Math.max(-1, Math.min(1, (r * r - L1 * L1 - L2 * L2) / (2 * L1 * L2))));
     const up = Math.acos(Math.max(-1, Math.min(1, -dy / d))) - Math.atan2(L2 * Math.sin(e), L1 + L2 * Math.cos(e)), c = Math.cos(th), s = Math.sin(th), ce = Math.cos(e), se = Math.sin(e);
     a.rx += (-up - a.rx) * k; a.ry += (Math.atan2(dx, dz) - a.ry) * k; a.rz += (-th - a.rz) * k;
     h.rx += (Math.asin(-c * se) - h.rx) * k; h.ry += (Math.atan2(-s * se, ce) - h.ry) * k; h.rz += (Math.atan2(s * c * (1 - ce), s * s + c * c * ce) - h.rz) * k;   // the elbow bends in the plane of the arm

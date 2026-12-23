@@ -96,7 +96,7 @@ export abstract class Folk<X extends string = never> extends Performer<FJ, FolkA
     if (c && y > c[1] * 0.75 && (Math.abs(z) < c[0] * 0.55 || Math.abs(x - this.off) > this.m.eye[0] * 1.3)) { // a raised hand goes round the head, not through it
       const H = this.m.h, far = Math.abs(x - this.off); x = this.off + side * (c[0] + 0.6 * (far - 0.36 * H)); y = c[1] + 0.35 * (y - H); a.sy = Math.max(a.sy, 1 + (c[2] - 1) * k); L1 *= c[2]; L2 *= c[2];
     }
-    const dx = x - this.off - side * this.sx, dy = y - this.sy, dz = z - this.sz, d = Math.hypot(dx, dy, dz) || 1e-4;
+    const dx = x - this.off - side * this.sx, dy = y - this.sy, dz = z - this.sz, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4;
     if (c && L1 === this.L1 && d > (L1 + L2) * 0.98) { const q = Math.min(c[2], d / ((L1 + L2) * 0.98)); a.sy = Math.max(a.sy, 1 + (q - 1) * k); L1 *= q; L2 *= q; } // short arms stretch to get to the face
     const r = Math.max(Math.abs(L1 - L2) + 0.02 * L1, Math.min((L1 + L2) * 0.995, d));
     const e = Math.acos(Math.max(-1, Math.min(1, (r * r - L1 * L1 - L2 * L2) / (2 * L1 * L2)))), up = Math.acos(Math.max(-1, Math.min(1, -dy / d))) - Math.atan2(L2 * Math.sin(e), L1 + L2 * Math.cos(e));

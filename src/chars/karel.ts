@@ -87,7 +87,7 @@ export class Karel extends Performer<J, KarelAct> {
   /** One beat of the heart. */
   beat(): void { this.beatT = 0; }
   /** The long hand goes to a point of the standing model. */
-  private to(x: number, y: number, z: number, k = 1): void { const g = this.g, dx = x - SH[0], dy = y - SH[1], dz = z - SH[2], d = Math.hypot(dx, dy, dz) || 0.01, r = Math.max(0.5, Math.min((UP + LO) * 0.995, d)), e = Math.acos(Math.max(-1, Math.min(1, (r * r - UP * UP - LO * LO) / (2 * UP * LO)))), up = Math.acos(Math.max(-1, Math.min(1, -dy / d))) - Math.atan2(LO * Math.sin(e), UP + LO * Math.cos(e)); g.armA.rx += (-up - g.armA.rx) * k; g.armA.ry += (Math.atan2(dx, dz) - g.armA.ry) * k; g.armA.rz *= 1 - k; g.armB.rx += (-e - g.armB.rx) * k; }
+  private to(x: number, y: number, z: number, k = 1): void { const g = this.g, dx = x - SH[0], dy = y - SH[1], dz = z - SH[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.01, r = Math.max(0.5, Math.min((UP + LO) * 0.995, d)), e = Math.acos(Math.max(-1, Math.min(1, (r * r - UP * UP - LO * LO) / (2 * UP * LO)))), up = Math.acos(Math.max(-1, Math.min(1, -dy / d))) - Math.atan2(LO * Math.sin(e), UP + LO * Math.cos(e)); g.armA.rx += (-up - g.armA.rx) * k; g.armA.ry += (Math.atan2(dx, dz) - g.armA.ry) * k; g.armA.rz *= 1 - k; g.armB.rx += (-e - g.armB.rx) * k; }
   private claw(open: number): void { const g = this.g; g.f1.rx = -0.75 * open; g.f2.rx = g.f3.rx = 0.75 * open; g.f2.rz = 0.25 * open; g.f3.rz = -0.25 * open; }
   private shut(k: number): void { this.g.lid.sy = Math.max(0.02, k); }
   private seat(k: number): void { const g = this.g; g.hips.y = -1.80 * k; g.legL.rx = g.legR.rx = -1.42 * k; g.legL.ry = 0.16 * k; g.legR.ry = -0.16 * k; g.shinL.rx = 0.06 * k; g.shinR.rx = 0.12 * k; g.footL.rx = 0.05 * k; }
