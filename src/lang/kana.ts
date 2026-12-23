@@ -149,6 +149,12 @@ export function kana(char: string): Kana | undefined {
 export const HIRAGANA: readonly Kana[] = KANA.filter((k) => k.script === 'hira');
 export const KATAKANA: readonly Kana[] = KANA.filter((k) => k.script === 'kata');
 
+/**
+ * Signs whose origin scholars still argue about. The table gives the usual schoolbook answer; the game must not build a story on it.
+ * (つ ツ: 川 or 州. ト: 止 or 外. ユ: 由 or 弓. ワ: 和 or a ring. ン: 尓 or just a mark. ケ: 介 or 个. ニ: 二 or 仁. マ: 末 or 万.)
+ */
+export const ORIGIN_UNCERTAIN: readonly string[] = ['つ', 'ツ', 'ト', 'ユ', 'ワ', 'ン', 'ケ', 'ニ', 'マ', 'サ'];
+
 /** The 5-column chart the Leafbook fills in. Holes are ''. */
 export const CHART_ROWS: ReadonlyArray<{ row: Row; hira: readonly string[]; kata: readonly string[] }> = [
   { row: 'a', hira: ['あ', 'い', 'う', 'え', 'お'], kata: ['ア', 'イ', 'ウ', 'エ', 'オ'] },
@@ -225,7 +231,7 @@ export const LOOK_ALIKES: ReadonlyArray<{ script: KanaScript; group: readonly st
 export const KANA_KANJI_TWINS: ReadonlyArray<{ kana: string; kanji: string; meaning: string; related: boolean }> = [
   { kana: 'カ', kanji: '力', meaning: 'strength', related: true }, // カ is the left half of 加, which is 力 + 口
   { kana: 'ロ', kanji: '口', meaning: 'mouth', related: true }, // ロ is one of the two 口 of 呂
-  { kana: 'ニ', kanji: '二', meaning: 'two', related: true },
+  { kana: 'ニ', kanji: '二', meaning: 'two', related: true }, // or from 仁, whose right half is 二: the same two lines either way
   { kana: 'ハ', kanji: '八', meaning: 'eight', related: true },
   { kana: 'ミ', kanji: '三', meaning: 'three', related: true },
   { kana: 'チ', kanji: '千', meaning: 'thousand', related: true },
@@ -245,7 +251,6 @@ export const ONE_STONE: ReadonlyArray<{ kanji: string; hira: string; kata: strin
   { kanji: '毛', hira: 'も', kata: 'モ', piece: 'the lower part' },
   { kanji: '利', hira: 'り', kata: 'リ', piece: 'the right half' },
   { kanji: '世', hira: 'せ', kata: 'セ', piece: 'the main strokes' },
-  { kanji: '川', hira: 'つ', kata: 'ツ', piece: 'all three strokes, shortened' },
 ];
 
 /** ゛ on or off. か ⇄ が. Returns the same sign when it cannot take raindrops. */
