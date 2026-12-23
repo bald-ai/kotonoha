@@ -6,6 +6,7 @@ import type { App } from '../core/app';
 import { bus } from '../core/events';
 import { postcardLine } from '../core/postcard';
 import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GamePort, HoverCard, LeafView, Nudge, Said, SayLine, SpellAsk, Strip, UiPort, WordLabel } from '../game/ports';
+import { Book } from './book';
 import { card } from './cards';
 import { Cover, type CoverChoice } from './cover';
 import { Desk } from './desk';
@@ -16,6 +17,7 @@ import { applyQuality, Menu } from './menu';
 import { makePaper } from './paper';
 import { Speech } from './say';
 import { settings } from './settings';
+import { installSnaps } from './snaps';
 import { StripView } from './strip';
 import { Teller } from './tell';
 
@@ -30,6 +32,7 @@ export class Ui implements UiPort {
   private readonly marks: Marks;
   private readonly sentence: StripView;
   readonly menu: Menu;
+  readonly book: Book;
   private readonly front: Cover;
   /** Fonts and paper are ready. Wait for it before the first cover. */
   readonly ready: Promise<void>;
@@ -40,6 +43,7 @@ export class Ui implements UiPort {
     this.ready = Promise.all([loadFonts(), makePaper(() => app.nextFrame())]).then(() => undefined);
     this.desk = new Desk(app, game);
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
+    this.book = new Book(this.desk, game); installSnaps(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => this.menu.show() });
     this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }));
@@ -54,7 +58,7 @@ export class Ui implements UiPort {
     app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown }));
   }
   private woke = false; private night = false; private shown = false;
-  private get busy(): boolean { return this.menu.open || this.front.open || this.desk.full.childElementCount > 0; }
+  private get busy(): boolean { return this.menu.open || this.book.open || this.front.open || this.desk.full.childElementCount > 0; }
   private watch(): void { const names = this.app.input.lockNames; let cut = false; for (let i = 0; i < names.length; i++) if (names[i] === 'cutscene' || names[i] === 'scene' || names[i] === 'ink' || names[i] === 'write' || names[i] === 'title') cut = true; const on = this.playing && !cut; if (on !== this.shown) { this.shown = on; this.marks.show(on); } }
   private refresh(): void { this.marks.refresh(); this.watch(); }
 
@@ -79,7 +83,8 @@ export class Ui implements UiPort {
   /** Shows the cover over whatever scene is on stage and resolves with what she chose. */
   async cover(o?: { extras?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); return this.front.show(o); }
   private async toCover(): Promise<void> { bus.emit('cover:wanted'); }
-  openBook(): void { /* the notebook arrives with book.ts */ }
+  /** Opens the notebook: where she left it, where something new has been written, or at a tab or word. */
+  openBook(where?: Parameters<Book['show']>[0]): void { if (this.busy) return; this.hand.dismiss(); this.marks.read(); this.book.show(where); }
 }
 declare module '../core/events' { interface Events { /** She chose "Back to the cover" on the rest page. main.ts brings the cover back. */ 'cover:wanted': undefined } }
 

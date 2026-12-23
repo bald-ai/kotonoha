@@ -42,10 +42,11 @@ function enter(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
   ctx.save(); ctx.translate(x, y); ctx.scale(size, size); ctx.transform(CA, SA, -SA / K, CA / K, 0, 0);
 }
 /** Samples a..b of one stroke as one filled shape. */
-function body(ctx: CanvasRenderingContext2D, d: Float32Array, base: number, a: number, b: number, seed: number, rough: number): void {
+function body(ctx: CanvasRenderingContext2D, d: Float32Array, base: number, a: number, b: number, seed: number, rough: number, step = 1): void {
   ctx.beginPath();
   let pu = 0, pv = 0, pl = 0, pr = 0, pnx = 0, pny = 0, has = false;
-  for (let i = a; i <= b; i++) {
+  for (let n = a; ; n += step) {
+    const i = Math.min(b, n);
     const p = base + i * STRIDE, x = d[p], y = d[p + 1], u = CA * x + SA * y, v = (-SA * x + CA * y) * K, r = d[p + 2], s = d[p + 3] / Math.max(0.004, r);
     const q = base + Math.min(SAMPLES - 1, i + 1) * STRIDE, o = base + Math.max(0, i - 1) * STRIDE;
     const dx = d[q] - d[o], dy = d[q + 1] - d[o + 1], du = CA * dx + SA * dy, dv = (-SA * dx + CA * dy) * K, l = Math.hypot(du, dv) || 1, nx = -dv / l, ny = du / l;
@@ -59,6 +60,7 @@ function body(ctx: CanvasRenderingContext2D, d: Float32Array, base: number, a: n
       ctx.closePath();
     }
     pu = u; pv = v; pl = rl; pr = rr; pnx = nx; pny = ny; has = true;
+    if (i >= b) break;
   }
   ctx.fill();
 }
@@ -97,12 +99,12 @@ export function canWrite(char: string): boolean { return hasGlyph(char); }
 /** Writes one character into the square at x, y. Returns false if the brush does not know it. */
 export function drawInk(ctx: CanvasRenderingContext2D, char: string, x: number, y: number, size: number, o: BrushOptions = {}): boolean {
   if (!hasGlyph(char)) return false;
-  const s = shape(char, o, size), dry = o.hairs ?? size >= 40, ink = o.color ?? SUMI, m = size * 0.15;
+  const s = shape(char, o, size), dry = o.hairs ?? size >= 40, ink = o.color ?? SUMI, m = size * 0.15, step = size < 46 ? 3 : size < 110 ? 2 : 1; // small signs need fewer points
   for (let i = 0; i < s.strokes; i++) {
     const base = i * SAMPLES * STRIDE, seed = (o.seed ?? 1) * 131 + i * 17;
-    if (!dry) { ctx.fillStyle = ink; enter(ctx, x, y, size); body(ctx, s.data, base, 0, SAMPLES - 1, seed, 1); ctx.restore(); continue; }
+    if (!dry) { ctx.fillStyle = ink; enter(ctx, x, y, size); body(ctx, s.data, base, 0, SAMPLES - 1, seed, 1, step); ctx.restore(); continue; }
     const c = sheet(size);
-    c.fillStyle = ink; enter(c, m, m, size); body(c, s.data, base, 0, SAMPLES - 1, seed, 1); hairs(c, s.data, base, 0, SAMPLES - 1, seed, size); c.restore();
+    c.fillStyle = ink; enter(c, m, m, size); body(c, s.data, base, 0, SAMPLES - 1, seed, 1, step); hairs(c, s.data, base, 0, SAMPLES - 1, seed, size); c.restore();
     ctx.drawImage(pad!, 0, 0, size * 1.3, size * 1.3, x - m, y - m, size * 1.3, size * 1.3);
   }
   return true;

@@ -45,7 +45,7 @@ async function washi(breathe: () => Promise<void>): Promise<string> {
     const line = Math.sin((y / N) * Math.PI * 2 * 64) * 0.5; // the faint lines of the bamboo screen the sheet was lifted on
     for (let x = 0; x < N; x++) {
       const u = x / N, v = y / N, o = (y * N + x) * 4;
-      const k = (n1(u, v) - 0.5) * 0.5 + (n2(u, v) - 0.5) * 0.35 + (n3(u, v) - 0.5) * 0.3 + (r() - 0.5) * 0.28 + line * 0.055;
+      const k = (n1(u, v) - 0.5) * 0.26 + (n2(u, v) - 0.5) * 0.24 + (n3(u, v) - 0.5) * 0.3 + (r() - 0.5) * 0.28 + line * 0.055;
       if (k > 0) { d[o] = 255; d[o + 1] = 251; d[o + 2] = 238; d[o + 3] = k * 105; } else { d[o] = 112; d[o + 1] = 78; d[o + 2] = 38; d[o + 3] = -k * 62; }
     }
   }

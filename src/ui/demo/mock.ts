@@ -10,6 +10,8 @@ const word = (g: string, place: BookPlace['place'], sound = true): BookWord => {
   const w = wordOf(g), k = [...g].length === 1 ? kanji(g) : undefined, on = known.has(g);
   return { id: w?.id ?? g, glyph: g, kanji: g, ...(on && sound && w ? { kana: w.kana, romaji: w.romaji } : {}), ...(on ? { meaning: w?.meaning ?? k?.meanings[0], story: k?.story.text, note: k?.note } : {}), state: on ? 'known' : guess.get(g) ? 'guessed' : 'seen', guess: guess.get(g) ?? '', scenes: [place, 'a1.shrine'] };
 };
+const FULL = /full/.test(location.hash);
+if (FULL) for (const w of WORDS) known.add(w.kanji ?? w.kana);
 export function mockGame(): GamePort {
   const lookup = (t: string): SignView | null => { const k = kanji(t), w = wordOf(t); if (!k && !w) return null; return known.has(t) ? { glyph: t, script: 'kanji', state: 'known', meaning: k?.meanings[0] ?? w?.meaning, sound: w?.romaji, story: k?.story.text } : { glyph: t, script: 'kanji', state: guess.get(t) ? 'guessed' : 'seen', ...(guess.get(t) ? { guess: guess.get(t) } : {}) }; };
   const leaves: LeafView[] = [...'山川木人日月火水明'].map((g, i): LeafView => ({ id: known.has(g) ? `*${g}` : `leaf.${g}`, kind: 'leaf', glyph: g, script: 'kanji', isNew: i === 2, here: i === 1 || i === 2 }));
@@ -21,12 +23,13 @@ export function mockGame(): GamePort {
       { place: 'a1.trailhead', title: 'The Smallest Stone', act: 1, words: [...'山川木人一二三大'].map((g) => word(g, 'a1.trailhead')) },
       { place: 'a1.shrine', title: 'Two Who Never Met', act: 1, words: [...'日月火水明'].map((g) => word(g, 'a1.shrine')) },
       { place: 'a1.grove', title: 'The Guard Is Not Tired', act: 1, words: [...'林森休本'].map((g) => word(g, 'a1.grove', false)) },
+      ...(FULL ? ([['a2.ferry', 'Do Not Mention the Bridge', 2], ['a3.market', 'Say It in the Dark', 3], ['a4.seasons', 'Four Kinds of Weather', 4]] as const).map(([place, title, act], k) => ({ place, title, act, words: WORDS.slice(30 + k * 34, 64 + k * 34).map((w) => word(w.kanji ?? w.kana, place)) })) : []),
     ],
     lookup, setGuess: (k, t) => { const g = [...k].length === 1 ? k : (WORDS.find((w) => w.id === k)?.kanji ?? k); if (t) guess.set(g, t); else guess.delete(g); },
-    kana: () => ({ hira: new Set('かわにたこいやまみずきつゆが'), kata: new Set('ドアヨシライト') }),
+    kana: () => (FULL ? { hira: new Set('あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎ'), kata: new Set('アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンードガ') } : { hira: new Set('かわにたこいやまみずきつゆが'), kata: new Set('ドアヨシライト') }),
     tree: () => ({ leaves: 37, of: 120 }),
     pictures: () => [{ id: 'nagi', caption: '"Tegami is here. Your Tegami?"' }, { id: 'frogs', caption: '"A fox?" "No. That\'s Tegami."' }, { id: 'stone', caption: 'A very small stone.' }],
-    envelope: () => '', goal: () => null, said: () => [], help: () => null, askHelp: () => {},
+    envelope: () => (FULL ? 'テレザへ' : ''), goal: () => null, said: () => [], help: () => null, askHelp: () => {},
     climb: () => 'going', places: () => [{ id: 'a1s1', title: 'The Smallest Stone', act: 1 }, { id: 'a1s2', title: 'Two Who Never Met', act: 1 }, { id: 'a1s3', title: 'The Guard Is Not Tired', act: 1 }],
     begin: async () => {}, visit: async () => {},
   };

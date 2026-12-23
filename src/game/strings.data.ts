@@ -308,5 +308,12 @@ export const STRINGS = {
   "cover.places": "Places you know",
   "cover.sound": "Better with sound. It works without.",
   "cover.home.en": "Welcome home.",
+  "book.quiet": "Nobody here says it out loud.",
+  "book.met": "You have met it here:",
+  "book.write": "See it written",
+  "book.next": "Next page",
+  "book.prev": "Page before",
+  "book.back": "All the words",
+  "book.close": "Close the notebook",
   "sys.more": "The path goes on from here. It is still being drawn.",
 } as const;

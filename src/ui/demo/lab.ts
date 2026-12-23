@@ -17,6 +17,7 @@ import { Marks } from '../marks';
 import { StripView } from '../strip';
 import { Menu } from '../menu';
 import { Cover } from '../cover';
+import { Book } from '../book';
 import { KANA } from '../../lang';
 import type { LeafView, SignView } from '../../game/ports';
 import type { Anchor } from '../../game/ports';
@@ -63,6 +64,7 @@ Object.assign(window, { hand, marks, strip, desk, speech, tell, game, settings, 
 const pages: Record<string, () => void | Promise<void>> = {
   materials,
   fan: () => { marks.show(true); void hand.chooseLeaf({ leaves: game.leaves(), at: P(0.7, 0.3), current: 'leaf.木', purpose: 'hang' }).then((a) => console.log('chose', JSON.stringify(a))); },
+  book: () => { const b = new Book(desk, game); Object.assign(window, { book: b }); b.show((q.get('tab') as 'words') ?? undefined); },
   cover: () => { game.climb = () => (q.get('climb') as 'new') ?? 'new'; void new Cover(desk, game, () => menu.show(undefined, { fromCover: true })).show().then((c) => console.log(JSON.stringify(c))); },
   menu: () => { menu.show(); },
   settings: () => { menu.show('settings'); },
