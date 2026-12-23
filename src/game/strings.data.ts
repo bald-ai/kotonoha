@@ -260,7 +260,7 @@ export const STRINGS = {
   "give.9": "The voice that tells the story is yours. She finds out in the last line.",
   "give.10": "When three old friends stop not speaking, put the kettle on. You have fifteen minutes.",
   "gp.title": "For the one who gives this",
-  "gp.name": "Her name",
+  "gp.name": "Her name, the way you call her",
   "gp.kata": "In Japanese letters. This is our best guess. Please check it.",
   "gp.hair": "Her hair",
   "gp.coat": "Her coat",

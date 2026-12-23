@@ -798,7 +798,7 @@ give.10 | When three old friends stop not speaking, put the kettle on. You have 
 ### The giver's page
 ```strings
 gp.title | For the one who gives this
-gp.name | Her name
+gp.name | Her name, the way you call her
 gp.kata | In Japanese letters. This is our best guess. Please check it.
 gp.hair | Her hair
 gp.coat | Her coat
