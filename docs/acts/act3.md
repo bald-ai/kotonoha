@@ -191,7 +191,7 @@ Before: white, ink outlines, scarf. **光:** Chika and 1.5 m around her, amber o
 **Proof for Part B.** スープ = ス (スタート) ー プ (ストップ). トースト = ト ー ス ト. アイス = ア (ドア) イ (ライト) ス. Beru's teeth chatter ス… ス… スー…: only one of the three begins with ス. The heap is made of soup bowls. 火 and 水 are from I-2.
 
 ### 3.4 Part A: the cabin
-One rule drives it: `need = doorOpen ? ドア : !lamp ? ライト : !moving ? スタート : atEnd ? ストップ : none`. Every 7 s Chika points at the *thing* she needs (the open door, the white outside, the way ahead, the buffer) and names it.
+One rule drives it: `need = atEnd ? (moving ? ストップ : ドア) : doorOpen ? ドア : !lamp ? ライト : !moving ? スタート : none`. Every 7 s Chika points at the *thing* she needs (the open door, the white outside, the way ahead, the buffer) and names it.
 
 | Control (left to right) | What it always does |
 |---|---|
@@ -733,7 +733,7 @@ Part A of III-1 without the cable car: same person, same panel, same rule, same 
 | merry-go-round | left of the way in | wooden animals under snow, one of them a rabbit, and one little coach, **its door hanging open** (a door, not a gate: a gate would be ゲート); like the old one on Letná in Prague. Round the rim of its roof 4 to 6 enamel advertisements, `marketSet(name)` + trade mark. **It is the dynamo of the arch:** nobody has wound it up, so nothing here has current |
 | signpost | left post | the three rows of §3.1: 川 かわ カワ · 月 つき ツキ · 山 やま ヤマ |
 
-`need = doorOpen ? ドア : !lamp ? ライト : !turning ? スタート : foxRiding ? ストップ : none`. Every 7 s Chika points at the *thing* she needs (the door of the coach, the white all around, the merry-go-round, the fox) and names it.
+`need = foxRiding ? ストップ : doorOpen ? ドア : !lamp ? ライト : !wound ? スタート : none` (`wound` is set by the first スタート and stays). Every 7 s Chika points at the *thing* she needs (the door of the coach, the white all around, the merry-go-round, the fox) and names it.
 | State | Trigger → what happens | Next |
 |---|---|---|
 | **O0 dark** | as A0: `act3.open`, **火 on Chika → 光**, the same answers to 木 山 口 水 | O1 |
