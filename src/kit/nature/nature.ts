@@ -11,7 +11,8 @@
  * Positions are [x, z] (stands on `ground`) or [x, y, z]. Every plant takes seed, yaw, scale, word, season. Same seed, same plant.
  * For something that must move, hide or grow by itself, give it its own Nature and keep what done() returns.
  */
-import { type Mesh } from 'three';
+import { Mesh } from 'three';
+import { MAT } from '../../core/materials';
 import { Geo, rng, type Part, type Rng, type V2, type V3 } from '../geo';
 import type { SceneCtx } from '../../core/scene';
 import { Leaves } from './leaves';
@@ -20,10 +21,13 @@ import type { Season } from './pal';
 
 export interface NatureOpts { seed?: number; word?: number; season?: Season; /** Height of the ground, so that plants can be placed by [x, z]. */ ground?: (x: number, z: number) => number }
 export interface PlantOpts { seed?: number; yaw?: number; scale?: number; word?: number; season?: Season }
-export interface Planted { solid: Mesh | null; leaves: Mesh | null; strokes: Mesh | null; needles: Mesh | null; tris: number }
+export interface Planted { solid: Mesh | null; /** ridges, mountains, clouds */ far: Mesh | null; leaves: Mesh | null; strokes: Mesh | null; needles: Mesh | null; tris: number }
 
 export class NatureBase {
-  readonly g: Geo;
+  /** Where solids go. Swapped for `farG` while something far away is being built. */
+  g: Geo;
+  private readonly farG: Geo;
+  private readonly nearG: Geo;
   readonly ink = new Strokes();
   readonly leaf = new Leaves();
   readonly needle = new Leaves('ink');
@@ -32,7 +36,7 @@ export class NatureBase {
   readonly ground: (x: number, z: number) => number;
   private count = 0;
   constructor(readonly ctx: SceneCtx, readonly o: NatureOpts = {}) {
-    this.g = new Geo(o.seed ?? 1); this.word = o.word ?? 0; this.season = o.season ?? 'autumn'; this.ground = o.ground ?? (() => 0);
+    this.g = this.nearG = new Geo(o.seed ?? 1); this.farG = new Geo((o.seed ?? 1) + 50); this.word = o.word ?? 0; this.season = o.season ?? 'autumn'; this.ground = o.ground ?? (() => 0);
   }
   /** Build something around the origin, then stand it where it belongs. */
   stand(at: V2 | V3, o: PlantOpts, fn: (r: Rng, seed: number) => void): Part {
@@ -44,10 +48,15 @@ export class NatureBase {
     this.word = w; this.season = s;
     return part;
   }
-  get tris(): number { return this.g.tris + this.ink.tris + this.leaf.tris + this.needle.tris; }
+  /** Like stand, for scenery beyond the shadows: ridges, mountains, clouds. */
+  distant(at: V2 | V3, o: PlantOpts, fn: (r: Rng, seed: number) => void): Part { this.g = this.farG; try { return this.stand(at, o, fn); } finally { this.g = this.nearG; } }
+  get tris(): number { return this.nearG.tris + this.farG.tris + this.ink.tris + this.leaf.tris + this.needle.tris; }
   /** Put it all into the scene. */
   done(o: { shadow?: boolean } = {}): Planted {
-    const tris = this.tris;
-    return { solid: this.g.nv ? this.ctx.add(this.g, o.shadow === undefined ? {} : { shadow: o.shadow }) : null, leaves: this.leaf.mesh(this.ctx), strokes: this.ink.mesh(this.ctx), needles: this.needle.mesh(this.ctx), tris };
+    const tris = this.tris; let far: Mesh | null = null;
+    if (this.farG.nv) { // not through ctx.add: it would stretch the shadow map over the whole horizon and blur every shadow near the player
+      far = new Mesh(this.farG.bake(), MAT.world); far.matrixAutoUpdate = far.matrixWorldAutoUpdate = false; this.ctx.scene.add(far);
+    }
+    return { solid: this.g.nv ? this.ctx.add(this.g, o.shadow === undefined ? {} : { shadow: o.shadow }) : null, far, leaves: this.leaf.mesh(this.ctx), strokes: this.ink.mesh(this.ctx), needles: this.needle.mesh(this.ctx), tris };
   }
 }

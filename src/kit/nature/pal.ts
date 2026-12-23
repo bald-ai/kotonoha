@@ -9,7 +9,7 @@ export const PAL = {
   gold: { spring: ['#b4cb74', '#9cbb64', '#cbd98e'], summer: ['#6fa35c', '#5a9254', '#89b46a'], autumn: ['#d97c2c', '#e59434', '#ecab41', '#f0bd52', '#f4cd6b', '#f7dc8d'], winter: [] },
   cherry: ['#f4c3c8', '#f8d6d6', '#fbe7e2', '#eeb0ba'], plum: ['#d8465a', '#e4687a', '#f3a7ad'], plumWhite: ['#fbf3ea', '#f7e6e0', '#fdf8f0'],
   fruit: ['#e8762c', '#dc5f24', '#f09038'],
-  rock: ['#a7a294', '#b8b2a2', '#97968c'], rockDark: '#7c7d78', moss: ['#7ea85c', '#6b9854', '#97b868'],
+  rock: ['#a7a294', '#b8b2a2', '#97968c'], rockDark: '#7c7d78', moss: ['#6f9a56', '#5c8a52', '#8cae62'],
   grass: { spring: ['#8fbe5c', '#a8cc70'], summer: ['#5f9c58', '#76ac60'], autumn: ['#c7a24a', '#a89a4c', '#d9b65c'], winter: ['#b9a886', '#a3987e'] },
   plume: '#f2dfb4', reed: '#8a9a52',
   paddy: { spring: '#a9cdd2', summer: '#7fb765', autumn: '#e6b84e', winter: '#cbb98e' }, bank: { spring: '#8fb06a', summer: '#6f9c5c', autumn: '#a9a05c', winter: '#a79a7c' },

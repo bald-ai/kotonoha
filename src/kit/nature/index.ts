@@ -3,6 +3,8 @@ import type { Part, V2, V3 } from '../geo';
 import { NatureBase, type PlantOpts } from './nature';
 import * as T from './trees';
 import * as D from './ground';
+import * as F from './far';
+import type { Water } from './water';
 
 export class Nature extends NatureBase {
   /** 松 */ pine(at: V2 | V3, o: PlantOpts & T.PineOpts = {}): Part { return this.stand(at, o, (r) => T.pine(this, r, o)); }
@@ -12,11 +14,18 @@ export class Nature extends NatureBase {
   /** 林 (2) or 森 (3), read from the camera side. */ kiGroup(at: V2 | V3, count: 2 | 3, o: PlantOpts & T.KiOpts = {}): Part { return this.stand(at, o, () => { for (const [i, t] of T.kiGroup(count, o.h ?? 5).entries()) { const { seed, yaw, scale, ...rest } = o; void yaw; void scale; this.ki(t.at, { ...rest, seed: (seed ?? 1) * 7 + i, h: t.h, width: t.width, dot: t.dot }); } }); }
   /** 石 */ rock(at: V2 | V3, o: PlantOpts & D.RockOpts = {}): Part { return this.stand(at, o, (r) => D.rock(this, r, o)); }
   /** 薄 */ pampas(at: V2 | V3, o: PlantOpts & D.PampasOpts = {}): Part { return this.stand(at, o, (r) => D.pampas(this, r, o)); }
+  /** 山, a relief that faces +Z: put it far away, turn it to the camera. */ yama(at: V2 | V3, o: PlantOpts & F.YamaOpts = {}): Part { return this.distant(at, o, (r) => F.yama(this, r, o)); }
+  /** A hill range facing +Z. */ ridge(at: V2 | V3, o: PlantOpts & F.RidgeOpts = {}): Part { return this.distant(at, o, (r) => F.ridge(this, r, o)); }
+  /** A rock wall facing +Z. */ cliff(at: V2 | V3, o: PlantOpts & F.CliffOpts = {}): Part { return this.stand(at, o, (r) => F.cliff(this, r, o)); }
+  /** 川: three falls down a cliff, shaped like the three strokes. Water goes into `w`. */ kawa(at: V2 | V3, w: Water, o: PlantOpts & F.KawaOpts & { water?: number } = {}): Part { const p: V3 = at.length === 3 ? at : [at[0], this.ground(at[0], at[1]), at[1]]; return this.stand(p, o, (r) => F.kawa(this, r, w, p, o)); }
+  /** A cloud band facing +Z. */ cloud(at: V2 | V3, o: PlantOpts & F.CloudOpts = {}): Part { return this.distant(at, o, (r) => F.cloud(this, r, o)); }
+  /** A wedge of geese facing +Z. */ geese(at: V2 | V3, o: PlantOpts & F.BirdOpts = {}): Part { return this.distant(at, o, (r) => F.geese(this, r, o)); }
   tuft(at: V2 | V3, o: PlantOpts & D.TuftOpts = {}): Part { return this.stand(at, o, (r) => D.tuft(this, r, [0, 0, 0], o)); }
   /** Grass over an area (outline in x, z). */
   meadow(poly: readonly V2[], count: number, o: PlantOpts & Parameters<typeof D.meadow>[4] = {}): Part { return this.stand([0, 0, 0], o, (r) => D.meadow(this, r, poly, count, o)); }
 }
 export { Strokes, type StrokeOpts } from './strokes';
 export { Leaves, SHAPE, type LeafOpts, type Shape } from './leaves';
+export { Water, type FlowOpts, type WaterOpts } from './water';
 export { PAL, SEASONS, type Season } from './pal';
 export type { NatureOpts, Planted, PlantOpts } from './nature';

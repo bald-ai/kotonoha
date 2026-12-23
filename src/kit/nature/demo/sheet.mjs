@@ -7,7 +7,7 @@ const list = (k, d) => String(o[k] ?? d).split(','), w = Number(o.w ?? 640), h =
 for (const item of list('items', 'pine')) for (const season of list('seasons', 'autumn')) for (const seed of list('seeds', '1')) {
   const s = await open({ hash: `scene=${o.scene ?? 'kit_nature'}&item=${item}&seed=${seed}&season=${season}&cut&fresh`, w, h });
   try { await boot(s.page); await s.page.evaluate(() => { window.__k.app.ui.style.visibility = 'hidden'; });
-    for (const look of looks) { const t0 = Date.now(); await s.page.evaluate(async (look) => { const k = window.__k; k.reveal(look === 'ink' ? 'none' : 'all'); if (look === 'night') k.mood({ ...k.moods?.moonNight, night: 1, light: '#9dbbd6', shade: '#3d4a73', skyLow: '#3f6c8c', skyHigh: '#14233f', fog: '#2c4d6b', sunYaw: 35, sunPitch: 50 }); await k.step(0.4, { dt: 1 / 30, draw: false }); k.draw(); }, look); tiles.push(await s.page.screenshot({ type: 'png' })); }
+    for (const look of looks) { const t0 = Date.now(); await s.page.evaluate(async (look) => { const k = window.__k; k.reveal(look === 'ink' ? 'none' : 'all'); if (look === 'night') k.mood({ ...k.moods?.moonNight, night: 1, light: '#9dbbd6', shade: '#3d4a73', skyLow: '#3f6c8c', skyHigh: '#14233f', fog: '#2c4d6b', sunYaw: 35, sunPitch: 50 }); window.DROP?.drop(-1.9, 0.2); await k.step(window.DROP ? 1.7 : 0.4, { dt: 1 / 30, draw: false }); k.draw(); }, look); tiles.push(await s.page.screenshot({ type: 'png' })); }
     console.log(item, season, seed, JSON.stringify(await s.page.evaluate(() => ({ ...window.NATURE, calls: window.__k.perf().calls }))), s.page.problems.slice(0, 4).join(' | ').slice(0, 900));
   } catch (e) { console.log(item, 'FAILED', String(e).slice(0, 600), s.page.problems.slice(0, 4).join(' | ').slice(0, 1800)); }
   await s.close();
