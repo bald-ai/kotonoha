@@ -13,6 +13,8 @@
 .cover-rest{opacity:0;transition:opacity 1.2s 1.8s,transform .28s var(--back)} .cover.on .cover-rest{opacity:1} .cover:not(.on) *{pointer-events:none!important}
 .cover.out{opacity:0;transition:opacity 1.1s} .cover.out .cover-menu,.cover.out .cover-foot,.cover.out .cover-rest,.cover.out .cover-latin{opacity:0;transition:opacity .35s}
 .cover :focus-visible{outline:none}
+/* over a daylight picture the title is black ink on paper */
+.cover.day{color:var(--sumi)} .cover.day::before{background:linear-gradient(90deg,rgb(246 240 226/0) 52%,rgb(246 240 226/.72) 88%),linear-gradient(0deg,rgb(246 240 226/.8),rgb(246 240 226/0) 32%)} .day .cover-brush{filter:drop-shadow(0 0 .9rem rgb(250 245 233/.9))} .day .cover-latin,.day .cover-menu,.day .cover-sound{text-shadow:0 0 .7rem #f7f1e3,0 0 .3rem #f7f1e3} .day .bell{fill:var(--sumi)} .day .wave{stroke:var(--sumi)}
 /* the way so far */
 .places{position:absolute;inset:0;pointer-events:auto;display:grid;place-items:center;background:rgb(14 16 38/0);transition:background .4s;color:var(--sumi);text-shadow:none} .places.on{background:rgb(14 16 38/.45)}
 .places-sheet{width:min(46rem,94vw);max-height:92vh;padding:2.4rem 3rem 1.6rem 19rem;opacity:0;transform:translateY(1.4rem) rotate(1deg);transition:opacity .3s,transform .6s var(--out)} .on .places-sheet{opacity:1;transform:rotate(.3deg)} .out .places-sheet{opacity:0}
