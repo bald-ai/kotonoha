@@ -1,0 +1,334 @@
+/**
+ * Her hand. Two ways to use a leaf, both always work (docs/acts/act1.md §0.2):
+ *   thing first   the game asks chooseLeaf(); the fan opens; a click or a drag picks
+ *   leaf first    she opens the bag; a click takes a leaf into the hand (it follows the pointer), a click in the world uses it
+ * With a leaf in the hand, clicking another leaf in the open bag lays them together (joining), and so does dropping one on the other.
+ * Nothing here stops her from walking: a click on the ground closes it.
+ *
+ *   keys   left / right, Enter, Backspace takes the hanging leaf back, Esc closes or puts the leaf away
+ */
+import { bus } from '../core/events';
+import type { Anchor, ChooseAsk, FanAnswer, FanAsk, GamePort, JoinAnswer, LeafView, SignView, SpellAsk } from '../game/ports';
+import { str } from '../game/strings';
+import { FuseMotion, planFuse } from '../ink/fuse';
+import { hasGlyph } from '../ink';
+import { beats, CHART_ROWS, kana as kanaOf, KANA, toRomaji } from '../lang';
+import { drawSamples, inkGlyph } from './brush';
+import { thingArt } from './things';
+import { onKeys, typing, type Desk } from './desk';
+import { button, el, ja, leave, svg, words } from './dom';
+import { leafArt } from './leaf';
+import { settings } from './settings';
+import { leafTint } from './tint';
+import type { Pin } from './pins';
+
+const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+const hashOf = (s: string): number => { let h = 7; for (const c of s) h = (h * 31 + (c.codePointAt(0) ?? 0)) % 9973; return h; };
+
+/** What she carries, as she holds it: the sign on its leaf, lamp or tile, and small under it what she knows or thinks. */
+export function leafFace(leaf: LeafView, know: SignView | null, size: number): HTMLElement {
+  const known = know?.state === 'known', e = el('span', `leaf-face k-${leaf.kind}${known ? ' known' : ''}`), n = [...leaf.glyph].length, seed = hashOf(leaf.id);
+  if (leaf.kind === 'thing' || !leaf.glyph) { e.append(thingArt(leaf.pic ?? leaf.id)); if (leaf.label) e.append(el('span', 'leaf-gloss', leaf.label)); if (leaf.isNew) e.append(el('i', 'leaf-new')); return e; }
+  const px = size * (n === 1 ? 0.5 : n === 2 ? 0.33 : n === 3 ? 0.25 : n === 4 ? 0.2 : 0.8 / n), pale = known && leaf.kind === 'leaf';
+  if (leaf.kind === 'leaf') e.append(leafArt(seed, known ? leafTint(leaf.glyph, leaf.script) : undefined));
+  else if (leaf.kind === 'lamp') e.append(svg('0 0 100 114', '<path class="lf-shade" d="M14 30C12 12 88 12 86 30L90 84C88 102 12 102 10 84Z"/><path class="lamp-paper" d="M14 30C12 12 88 12 86 30L90 84C88 102 12 102 10 84Z"/><path class="lamp-ribs" d="M12 44C40 50 62 50 88 44M11 58C40 64 62 64 89 58M10 72C40 78 62 78 90 72"/><path class="lamp-cap" d="M26 17C40 10 62 10 74 17L72 8C60 3 40 3 28 8ZM24 97C40 104 62 104 76 97L73 107C60 112 40 112 27 107Z"/>', 'leaf-art'));
+  else e.append(el('i', 'tile-art'));
+  const w = el('span', 'leaf-sign'); let i = 0;
+  for (const c of leaf.glyph) w.append(inkGlyph(c, px, { seed: (seed % 7) + 1 + i++, color: pale ? '#fffaee' : undefined, thirst: pale ? 0.18 : 0.35 }));
+  e.append(w);
+  const text = known ? (know?.meaning ?? know?.sound ?? '') : know?.guess ? `${know.guess}?` : '';
+  if (text) e.append(el('span', `leaf-gloss${known ? '' : ' pencil'}`, text));
+  if (leaf.isNew) e.append(el('i', 'leaf-new'));
+  return e;
+}
+
+interface Question { close(): void }
+
+export class Hand {
+  private question: Question | null = null;
+  /** The open bag, if it is open. */
+  private bag: { fan: Fan; close(): void; table: HTMLElement; busy: boolean } | null = null;
+  private readonly inHand = el('div', 'in-hand');
+  private follow = false; private px = 0; private py = 0; private lx = -1; private ly = -1;
+  constructor(private readonly desk: Desk, private readonly game: GamePort) {
+    bus.on('walk:click', () => this.dismiss());
+    bus.on('scene:leave', () => this.dismiss());
+    bus.on('hand:changed', () => this.showHeld());
+    bus.on('book:changed', () => { this.bag?.fan.fill(this.game.leaves()); });
+    bus.on('hover', (e) => { this.inHand.classList.toggle('lit', e.id !== null); });
+    desk.play.append(this.inHand);
+    window.addEventListener('pointermove', (e) => { if (!this.follow) return; this.px = e.clientX; this.py = e.clientY; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
+    desk.stage.late.push(() => { if (this.follow && (Math.abs(this.px - this.lx) > 0.4 || Math.abs(this.py - this.ly) > 0.4)) { this.lx = this.px; this.ly = this.py; this.inHand.style.transform = `translate(${this.px.toFixed(0)}px,${this.py.toFixed(0)}px)`; } });
+    onKeys((e) => { if (e.code !== 'Escape' || !this.game.held()) return false; this.putAway(); return true; });
+  }
+  get open(): boolean { return this.question !== null; }
+  dismiss(): void { this.question?.close(); }
+  private ask(q: Question): void { this.question?.close(); this.question = q; this.desk.play.classList.add('asking'); }
+  private answered(q: Question): void { if (this.question === q) { this.question = null; this.desk.play.classList.remove('asking'); } }
+
+  // ───────────────────────────────────────── thing first: which leaf?
+
+  chooseLeaf(a: FanAsk): Promise<FanAnswer> {
+    return new Promise((done) => {
+      const d = this.desk, fan = new Fan(d, this.game, a.leaves, a.current);
+      let over = false;
+      const end = (x: FanAnswer) => { if (over) return; over = true; offKeys(); this.answered(q); fan.close(x && 'leaf' in x ? x.leaf : undefined, a.at); done(x); };
+      const q: Question = { close: () => end(null) };
+      this.ask(q);
+      fan.onPick = (id) => { if (id === a.current) { end(null); return; } d.sfx('hang'); end({ leaf: id }); };
+      fan.onDrop = (id, x, y) => { const p = { x: 0, y: 0 }; const near = !a.at || !d.pins.where(a.at, p) || Math.hypot(p.x - x, p.y - y) < rem() * 9 || y < d.stage.height * 0.62; if (near) fan.onPick(id); return near; };
+      if (a.current) { const name = str('fan.back'), b = button('fan-back paper t', name, () => { d.sfx('unhang'); end({ takeBack: true }); }, el('i', 'shade'), svg('0 0 24 24', '<path d="M7 3v9a5 5 0 0 0 10 0V9" /><path d="M13.500 12L17 8l3.500 4"/>', 'fan-hook'), words(name)); b.dataset.k = 'back'; fan.root.append(b); }
+      const offKeys = onKeys((e) => {
+        if (typing(e)) return false;
+        if (e.code === 'Escape') { end(null); return true; }
+        if ((e.code === 'Backspace' || e.code === 'Delete') && a.current) { end({ takeBack: true }); return true; }
+        return fan.key(e);
+      });
+    });
+  }
+
+  // ───────────────────────────────────────── leaf first: the bag
+
+  toggleBag(): void { if (this.game.held() && !this.bag) { this.putAway(); return; } if (this.bag) this.bag.close(); else this.openBag(); }
+  putAway(): void { if (this.game.held()) { this.desk.sfx('unhang'); this.game.hold(null); } }
+  openBag(): void {
+    const d = this.desk, g = this.game, fan = new Fan(d, g, g.leaves()), table = el('div', 'fuse');
+    fan.root.prepend(table); fan.root.classList.add('bag');
+    const bag = { fan, table, busy: false, close: () => { if (this.bag !== bag) return; this.bag = null; offKeys(); this.answered(q); fan.close(); } }, q: Question = { close: bag.close };
+    this.ask(q); this.bag = bag;
+    fan.onPick = (id) => {
+      const held = g.held();
+      if (bag.busy) return;
+      if (held && held !== id && g.canJoin()) { void this.join([held, id]); return; }
+      if (held === id && !(g.canJoin() && id.startsWith('*'))) { this.putAway(); return; }
+      if (held === id) { void this.join([id, id]); return; } // 木 and 木 again: leaves of known signs never run out
+      d.sfx('leaf'); g.hold(id);
+    };
+    fan.onDrag = (_id, x, y) => g.over(x, y) !== null;
+    fan.onDrop = (id, x, y, on) => {
+      if (on && on !== id) { if (g.canJoin()) void this.join([id, on]); return true; }
+      if (g.drop(id, x, y)) { d.sfx('hang'); bag.close(); return true; }
+      return false;
+    };
+    const offKeys = onKeys((e) => { if (typing(e)) return false; if (e.code === 'Escape' && !g.held()) { bag.close(); return true; } return fan.key(e); });
+  }
+  /** The leaf in her hand: at the pointer for a mouse; a finger sees it lifted in the bag and on the bag's mark. */
+  private showHeld(): void {
+    const id = this.game.held(), leaf = id ? this.game.leaves().find((l) => l.id === id) : undefined;
+    this.inHand.replaceChildren(); this.follow = !!leaf; this.lx = -1; this.inHand.classList.toggle('on', !!leaf && !this.desk.stage.input.touch);
+    if (leaf) { const f = leafFace(leaf, this.game.lookup(leaf.glyph), rem() * 4.6); this.inHand.append(f); }
+    this.bag?.fan.lift(id);
+  }
+
+  // ───────────────────────────────────────── two leaves become one
+
+  private async join(ids: string[]): Promise<void> {
+    const d = this.desk, g = this.game, bag = this.bag; if (!bag || bag.busy) return;
+    bag.busy = true;
+    const all = g.leaves(), parts = ids.map((id) => all.find((l) => l.id === id)).filter((l): l is LeafView => !!l), ans: JoinAnswer = g.join(ids), t = bag.table, spots = el('div', 'fuse-spots'), say = el('div', 'fuse-say'), px = rem() * 6;
+    g.hold(null);
+    t.replaceChildren(spots); say.setAttribute('role', 'status');
+    parts.forEach((l, i) => { const s = el('span', `fuse-spot ${i ? 'b' : 'a'}`, leafFace(l, g.lookup(l.glyph), px)); spots.append(s); });
+    await d.wait(0.03); t.classList.add('on'); await d.wait(0.42);
+    if (ans && 'char' in ans) {
+      await this.melt(spots, parts.map((l) => l.glyph), ans.char);
+      if (ans.meaning) { say.replaceChildren(words(ans.meaning)); say.classList.add('paper', 't'); say.prepend(el('i', 'shade')); t.append(say); }
+      await d.wait(1.5);
+    } else {
+      spots.classList.add('no'); d.sfx('split');
+      if (ans) { say.replaceChildren(el('i', 'shade'), words(ans.reason)); say.classList.add('paper', 't'); t.append(say); }
+      await d.wait(ans ? 2.2 : 0.7);
+    }
+    t.classList.remove('on'); await d.wait(0.3); t.replaceChildren(); bag.busy = false; bag.fan.fill(g.leaves());
+  }
+  /** The same ink all the way: the strokes of the parts slide into their places in the new character. */
+  private async melt(host: HTMLElement, parts: string[], result: string): Promise<void> {
+    const d = this.desk;
+    host.classList.add('melting');
+    const px = rem() * 6.2, k = Math.min(3, Math.max(1, devicePixelRatio || 1)), c = el('canvas', 'fuse-ink'); c.width = Math.round(px * 2.6 * k); c.height = Math.round(px * 1.5 * k); c.style.width = `${px * 2.6}px`; c.style.height = `${px * 1.5}px`; host.append(c);
+    const g = c.getContext('2d')!; d.sfx('fuse');
+    if ([...parts, result].every((x) => [...x].length === 1 && hasGlyph(x)) && !settings.calm) {
+      const m = new FuseMotion(planFuse(parts, result), { thirst: 0.2 }); let t = 0;
+      const draw = () => { g.clearRect(0, 0, c.width, c.height); drawSamples(g, m.shape.data, m.shape.strokes, px * 0.8 * k, px * 0.25 * k, px * k, '#241f26'); };
+      m.frame(0); draw();
+      await d.stage.script.tween(FuseMotion.SECONDS, (x) => { t = x * FuseMotion.SECONDS; m.frame(t); draw(); });
+    } else { host.append(inkGlyph(result, px)); c.remove(); }
+    host.classList.add('done');
+  }
+
+  // ───────────────────────────────────────── sounds on the water
+
+  spell(a: SpellAsk): Promise<string | null> {
+    return new Promise((done) => {
+      const d = this.desk, root = el('div', 'spell'), pool = el('div', 'spell-pool'), written = el('div', 'spell-text'), sound = el('div', 'spell-sound it'), board = el('div', 'spell-board paper m', el('i', 'shade')), rows = el('div', 'spell-rows');
+      let text = '', over = false;
+      const MARK = { rain: 'dakuten', bubble: 'handakuten' } as const;
+      const marked = (c: string, m: 'rain' | 'bubble'): string => { const k = kanaOf(c); if (!k) return ''; const base = k.base; if (k.mark === MARK[m]) return base; return KANA.find((x) => x.base === base && x.script === k.script && x.mark === MARK[m])?.char ?? ''; };
+      const end = (x: string | null) => { if (over) return; over = true; offKeys(); this.answered(q); root.classList.remove('on'); leave(root, 'out', 420); done(x); };
+      const q: Question = { close: () => end(null) };
+      const last = () => [...text].pop() ?? '';
+      const set = (t: string) => {
+        text = t; written.replaceChildren(); let i = 0;
+        for (const b of beats(text)) { const r = el('span', 'spell-ring'); for (const c of b) r.append(inkGlyph(c, rem() * 3, { seed: ++i, color: '#fdf8ea', weight: 1.1, thirst: 0.15 })); written.append(r); }
+        for (let k = i; k < a.max; k++) written.append(el('span', 'spell-ring empty'));
+        sound.replaceChildren(...(text ? [toRomaji(text)] : [])); go.disabled = !text; undo.disabled = !text;
+        for (const [m, b] of marks) b.disabled = !marked(last(), m);
+        a.changed(text);
+      };
+      const add = (c: string) => { if (beats(text + c).length > a.max) return; d.sfx('plip', { pitch: beats(text).length * 2 }); set(text + c); };
+      const own = new Set(a.signs.map((s) => s.glyph)), px = rem() * 1.75;
+      const key = (c: string, cls = '') => { const know = a.signs.find((s) => s.glyph === c), b = button(`spell-key ${cls}`, know?.sound || c, () => add(c), inkGlyph(c, px, { weight: 1.1 }), el('span', 'spell-key-sound it', know?.sound ?? '')); b.dataset.k = `spell:${c}`; return b; };
+      for (const r of CHART_ROWS) for (const set2 of [r.hira, r.kata]) { const have = set2.filter((c) => c && own.has(c)); if (!have.length) continue; const line = el('span', 'spell-row'); for (const c of have) line.append(key(c)); rows.append(line); }
+      const small = a.signs.filter((s) => !CHART_ROWS.some((r) => r.hira.includes(s.glyph) || r.kata.includes(s.glyph)) && kanaOf(s.glyph)?.mark !== 'dakuten' && kanaOf(s.glyph)?.mark !== 'handakuten');
+      if (small.length) { const line = el('span', 'spell-row'); for (const s of small) line.append(key(s.glyph, 'small')); rows.append(line); }
+      const marks: ['rain' | 'bubble', HTMLButtonElement][] = a.marks.map((m) => { const name = str(m === 'rain' ? 'spell.rain' : 'spell.bubble'), b = button('spell-mark', name, () => { const x = marked(last(), m); if (x) { d.sfx('inkdrop'); set(text.slice(0, -1) + x); } }, svg('0 0 32 32', m === 'rain' ? '<path d="M11 7c4 6 5 9 5 11a4.500 4.500 0 0 1-9 0c0-2 1-5 4-11zM23 11c3.500 5 4 7 4 9a4 4 0 0 1-8 0c0-2 1-4 4-9z"/>' : '<circle cx="16" cy="16" r="7.500"/><path d="M12.500 13.500a5 5 0 0 1 3.500-2.500"/>', `mark-${m}`)); b.dataset.k = `option:${m}`; return [m, b]; });
+      const undo = button('spell-undo', str('spell.undo'), () => { d.sfx('unhang'); set([...text].slice(0, -1).join('')); }, svg('0 0 32 32', '<path d="M12 9l-6 6 6 6M7 15h12a7 7 0 0 1 0 13h-3"/>')); undo.dataset.k = 'back';
+      const go = button('btn', str('spell.go'), () => { d.sfx('pool'); end(text); }, str('spell.go')); go.dataset.k = 'spell:go';
+      board.append(rows); sound.classList.add('paper', 't');
+      pool.append(sound, written); root.append(el('div', 'spell-top', pool, el('div', 'spell-tools paper s', el('i', 'shade'), undo, ...marks.map((m) => m[1]), go)), board); d.play.append(root); this.ask(q); d.show(root); d.sfx('open');
+      const offKeys = onKeys((e) => {
+        if (typing(e)) return false;
+        if (e.code === 'Escape') { end(null); return true; }
+        if (e.code === 'Backspace') { undo.click(); return true; }
+        if (e.code === 'Enter' && !(document.activeElement instanceof HTMLButtonElement)) { if (text) go.click(); return true; }
+        if (e.code.startsWith('Arrow') && root.contains(document.activeElement)) return step(e, [...root.querySelectorAll('button')]);
+        if (e.code.startsWith('Arrow')) { rows.querySelector('button')?.focus(); return true; }
+        return false;
+      });
+      set('');
+    });
+  }
+
+  // ───────────────────────────────────────── a small choice
+
+  choose(a: ChooseAsk): Promise<string | null> {
+    return new Promise((done) => {
+      const d = this.desk, e = el('div', 'choose paper m', el('i', 'shade')); let over = false, pin: Pin | null = null;
+      const end = (x: string | null) => { if (over) return; over = true; offKeys(); this.answered(q); e.classList.remove('on'); leave(e, 'out', 320); if (pin) d.pins.free(pin); done(x); };
+      const q: Question = { close: () => end(null) };
+      this.ask(q);
+      if (a.text) e.append(words(a.text, 'choose-text'));
+      const list = el('div', 'choose-list'); for (const o of a.options) { const b = button('btn', o.text, () => { d.sfx('click'); end(o.id); }, words(o.text)); b.dataset.k = `option:${o.id}`; list.append(b); }
+      e.append(list);
+      if (a.at) pin = d.pins.add(e, a.at, { dy: -0.8 }); else { e.classList.add('free'); d.play.append(e); }
+      d.show(e);
+      const all = [...list.querySelectorAll('button')]; void d.wait(0.05).then(() => all[0]?.focus({ preventScroll: true }));
+      const offKeys = onKeys((k) => { if (k.code === 'Escape') { end(null); return true; } if (k.code.startsWith('Arrow')) return step(k, all); return false; });
+    });
+  }
+}
+
+/** Arrow keys walk through a list of buttons. */
+export function step(e: KeyboardEvent, all: HTMLElement[]): boolean {
+  const list = all.filter((b) => !(b as HTMLButtonElement).disabled), i = list.indexOf(document.activeElement as HTMLElement), n = list.length; if (!n) return false;
+  const go = e.code === 'ArrowRight' || e.code === 'ArrowDown' ? 1 : e.code === 'ArrowLeft' || e.code === 'ArrowUp' ? -1 : 0; if (!go) return false;
+  list[(i + go + n) % n].focus({ preventScroll: true }); return true;
+}
+
+/** The fan itself: leaves along a flat arc at the lower edge of the picture. What was found here comes first and is biggest. Up to nine at once, the rest a turn away. */
+class Fan {
+  readonly root = el('div', 'fan');
+  private readonly hold = el('div', 'fan-hold');
+  private cells: { leaf: LeafView; b: HTMLButtonElement }[] = [];
+  private first = 0;
+  private more: HTMLButtonElement | null = null; private less: HTMLButtonElement | null = null;
+  onPick: (id: string) => void = () => {};
+  /** Moving over the picture with a leaf: true = something there would take it. */
+  onDrag: (id: string, x: number, y: number) => boolean = () => false;
+  /** Dropped at a place on the page, or on another leaf. false = it goes back into the hand. */
+  onDrop: (id: string, x: number, y: number, on?: string) => boolean = () => false;
+  private readonly size = rem() * 7.3;
+  constructor(private readonly desk: Desk, private readonly game: GamePort, leaves: readonly LeafView[], private readonly current?: string) {
+    this.root.setAttribute('role', 'group'); this.root.append(this.hold);
+    this.fill(leaves);
+    this.root.addEventListener('wheel', (e) => { this.turn(Math.sign(e.deltaY || e.deltaX)); }, { passive: true });
+    desk.play.append(this.root); desk.show(this.root); desk.sfx('open');
+  }
+  /** Show these leaves. Those that stay keep their element, so they glide to their new places. */
+  fill(leaves: readonly LeafView[]): void {
+    const old = new Map(this.cells.map((c) => [c.leaf.id, c])), list = [...leaves.filter((l) => l.here), ...leaves.filter((l) => !l.here)];
+    this.cells = list.map((leaf) => {
+      const had = old.get(leaf.id); if (had && had.leaf.isNew === leaf.isNew) { old.delete(leaf.id); had.leaf = leaf; return had; }
+      const b = button('fan-leaf', '', (e) => { if (this.dragged) { e.preventDefault(); return; } this.onPick(leaf.id); }, leafFace(leaf, this.game.lookup(leaf.glyph), this.size));
+      b.dataset.k = `leaf:${leaf.id}`; b.setAttribute('aria-label', leaf.label ?? leaf.glyph); if (leaf.id === this.current) b.classList.add('here'); if (!leaf.here && list.some((l) => l.here)) b.classList.add('old');
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.desk.sfx('hover', { gain: 0.5 }); }); this.drag(b, leaf);
+      this.hold.append(b); return { leaf, b };
+    });
+    for (const c of old.values()) c.b.remove();
+    this.hold.querySelector('.fan-none')?.remove();
+    if (!list.length) this.hold.append(el('div', 'fan-none paper s', el('i', 'shade'), words(str('fan.none'))));
+    const cur = this.cells.findIndex((c) => c.leaf.id === this.current); this.first = Math.max(0, Math.min(this.first, list.length - this.room)); if (cur >= this.first + this.room) this.first = cur - this.room + 1;
+    if (list.length > this.room && !this.more) {
+      const arrow = (dir: number, name: string) => { const b = button(`fan-turn ${dir > 0 ? 'more' : 'less'}`, name, () => this.turn(dir * Math.max(1, this.room - 2)), svg('0 0 40 40', dir > 0 ? '<path d="M12 7c7 4 12 8 17 13-5 5-10 9-17 13 3-9 3-17 0-26z"/>' : '<path d="M28 7c-7 4-12 8-17 13 5 5 10 9 17 13-3-9-3-17 0-26z"/>')); b.dataset.k = dir > 0 ? 'option:more' : 'option:less'; this.root.append(b); return b; };
+      this.less = arrow(-1, str('fan.less')); this.more = arrow(1, str('fan.more'));
+    }
+    this.lay();
+  }
+  private get room(): number { return Math.max(3, Math.min(9, Math.floor((this.desk.stage.width - rem() * 7) / (this.size * 0.86)))); }
+  turn(by: number): void { const n = this.cells.length, f = Math.max(0, Math.min(n - this.room, this.first + by)); if (f !== this.first) { this.first = f; this.desk.sfx('leaf', { gain: 0.6 }); this.lay(); } }
+  /** The leaf she has taken into her hand stands higher. */
+  lift(id: string | null): void { for (const c of this.cells) c.b.classList.toggle('taken', c.leaf.id === id); }
+  /** Give every leaf its place. Only when something changed; the page animates the way there. */
+  private lay(): void {
+    const n = Math.min(this.room, this.cells.length), mid = this.first + (n - 1) / 2, step = Math.min(this.size * 0.9, (this.desk.stage.width - rem() * 9) / Math.max(1, n));
+    this.cells.forEach(({ b }, i) => {
+      const k = i - mid, seen = i >= this.first && i < this.first + n;
+      b.style.setProperty('--x', `${(k * step).toFixed(1)}px`); b.style.setProperty('--y', `${(k * k * this.size * 0.021).toFixed(1)}px`); b.style.setProperty('--r', `${(k * 4.1).toFixed(2)}deg`); b.style.setProperty('--d', `${Math.abs(k) * 28}ms`);
+      b.classList.toggle('off', !seen); b.tabIndex = seen ? 0 : -1; b.disabled = !seen; b.style.zIndex = String(20 - Math.round(Math.abs(k)));
+    });
+    if (this.less) this.less.disabled = this.first <= 0; if (this.more) this.more.disabled = this.first >= this.cells.length - n;
+  }
+  key(e: KeyboardEvent): boolean {
+    const dir = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0;
+    if (dir) {
+      const seen = this.cells.filter((c) => !c.b.disabled), at = this.cells.findIndex((c) => c.b === document.activeElement);
+      if (at < 0) { (this.cells.find((c) => c.leaf.id === this.current && !c.b.disabled) ?? seen[Math.floor(seen.length / 2)])?.b.focus({ preventScroll: true }); return true; }
+      const next = Math.max(0, Math.min(this.cells.length - 1, at + dir)); if (next < this.first || next >= this.first + this.room) this.turn(dir); this.cells[next].b.focus({ preventScroll: true }); return true;
+    }
+    if ((e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') && !this.root.contains(document.activeElement)) { const seen = this.cells.filter((c) => !c.b.disabled); seen[Math.floor(seen.length / 2)]?.b.focus({ preventScroll: true }); return true; }
+    return false;
+  }
+  private dragged = false;
+  private drag(b: HTMLButtonElement, leaf: LeafView): void {
+    let id = -1, x0 = 0, y0 = 0, on = false, x = 0, y = 0, queued = false;
+    const other = (): string | undefined => { const h = this.size * 0.42; for (const c of this.cells) { if (c.b === b || c.b.disabled) continue; const r = c.b.getBoundingClientRect(); if (Math.abs(r.left + r.width / 2 - x) < h && Math.abs(r.top + r.height / 2 - y) < h * 1.2) return c.leaf.id; } return undefined; };
+    const move = () => { queued = false; if (!on) return; b.style.setProperty('--dx', `${x - x0}px`); b.style.setProperty('--dy', `${y - y0}px`); b.classList.toggle('lit', this.onDrag(leaf.id, x, y)); };
+    b.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; x0 = x = e.clientX; y0 = y = e.clientY; on = false; });
+    b.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return; x = e.clientX; y = e.clientY;
+      if (!on && Math.hypot(x - x0, y - y0) > 9) { on = true; b.classList.add('held'); try { b.setPointerCapture(id); } catch { /* synthetic */ } }
+      if (on && !queued) { queued = true; requestAnimationFrame(move); }
+    });
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== id) return; id = -1; if (!on) return; on = false;
+      this.dragged = true; setTimeout(() => { this.dragged = false; }, 60);
+      if (e.type !== 'pointercancel') { const o = other(); if (o || y < y0 - this.size * 0.5) this.onDrop(leaf.id, x, y, o); }
+      b.classList.remove('held', 'lit'); b.style.removeProperty('--dx'); b.style.removeProperty('--dy');
+    };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+  }
+  /** Put the hand away. The chosen leaf flies to its place in the world. */
+  close(chosen?: string, at?: Anchor): void {
+    const c = chosen ? this.cells.find((x) => x.leaf.id === chosen) : undefined, to = { x: 0, y: 0 };
+    if (c && at && this.desk.pins.where(at, to) && !settings.calm) {
+      const from = c.b.getBoundingClientRect(), S = this.size, X = from.left + from.width / 2, Y = from.top + from.height / 2;
+      flyLeaf(this.desk, c.b.firstElementChild!, S, X, Y, to.x, to.y, 1, 0.3);
+      c.b.style.visibility = 'hidden';
+    }
+    if (this.root.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    this.root.classList.remove('on'); leave(this.root, 'out', 420); this.desk.sfx('close', { gain: 0.6 });
+  }
+}
+/** A leaf on its way: from one place on the page to another, turning over once in the wind. */
+export function flyLeaf(desk: Desk, face: Element, size: number, x0: number, y0: number, x1: number, y1: number, s0: number, s1: number, ms = 560): Promise<void> {
+  const copy = face.cloneNode(true) as HTMLElement; copyInk(face, copy);
+  const fly = el('div', 'flying', copy), hx = size / 2, hy = size * 0.57, r = rem(); fly.style.width = `${size}px`; fly.style.height = `${size * 1.14}px`; desk.play.append(fly);
+  const a = fly.animate([
+    { transform: `translate(${x0 - hx}px,${y0 - hy}px) rotate(0deg) scale(${s0})`, opacity: s0 < 0.5 ? 0 : 1 },
+    { transform: `translate(${x0 + (x1 - x0) * 0.6 - hx + r * 2}px,${y0 + (y1 - y0) * 0.72 - hy - r * 2}px) rotate(-14deg) scale(${s0 + (s1 - s0) * 0.45})`, opacity: 1, offset: 0.6 },
+    { transform: `translate(${x1 - hx}px,${y1 - hy}px) rotate(4deg) scale(${s1})`, opacity: s1 < 0.5 ? 0 : 1 },
+  ], { duration: ms, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'forwards' });
+  return new Promise((done) => { let over = false; const end = () => { if (!over) { over = true; fly.remove(); done(); } }; a.onfinish = end; setTimeout(end, ms + 200); });
+}
+/** cloneNode does not copy what is painted on a canvas. */
+export function copyInk(from: Element, to: Element): void { const a = from.querySelectorAll('canvas'), b = to.querySelectorAll('canvas'); a.forEach((c, i) => { const t = b[i]; if (t && c.width) t.getContext('2d')?.drawImage(c, 0, 0); }); }

@@ -1,0 +1,22 @@
+/* ── the cover ── */
+.cover{position:absolute;inset:0;pointer-events:none;color:#fdf4e2}
+.cover::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(14 16 38/.0) 48%,rgb(14 16 38/.5) 100%),linear-gradient(0deg,rgb(14 16 38/.62),rgb(14 16 38/0) 34%);opacity:0;transition:opacity 1s} .cover.on::before{opacity:1}
+.cover-title{position:absolute;right:calc(5.4rem + env(safe-area-inset-right));top:calc(4.2rem + env(safe-area-inset-top));display:grid;justify-items:center;gap:.6rem}
+.cover-name{margin:0;font-size:1rem;position:relative;line-height:0} .cover-brush{display:block;filter:drop-shadow(0 0 1.2rem rgb(20 22 52/.7))}
+.cover-seal{position:absolute!important;left:-1.9rem;bottom:.6rem;width:3.1rem;height:3.1rem;display:grid!important;grid-template-columns:1fr 1fr;padding:.34rem;opacity:0;transform:scale(1.7) rotate(5deg);transition:opacity .12s,transform .22s var(--in)} .cover-seal.down{opacity:1;transform:rotate(-2deg)}
+.cover-latin{font-size:1.72rem;letter-spacing:.34em;margin-right:-.34em;line-height:1;opacity:0;transition:opacity 1.4s 1.1s;text-shadow:0 0 1rem rgb(20 22 52/.8)} .cover.on .cover-latin{opacity:.94}
+.cover-menu{position:absolute;left:50%;bottom:calc(4.6rem + env(safe-area-inset-bottom));translate:-50% 0;display:grid;justify-items:center;gap:.15rem;opacity:0;transition:opacity 1s .9s;text-shadow:0 0 .8rem rgb(14 16 38/.9),0 0 .25rem rgb(14 16 38/.7)} .cover.on .cover-menu{opacity:1}
+.cover-menu .first{font-size:calc(2.5rem*var(--ts))!important;padding:.4rem 1.6rem .75rem!important} .cover-menu .first::after{height:.34rem;bottom:.5rem;background:#d8402c} .cover-menu .btn::after{background:#d8402c}
+.cover-hi{display:grid;justify-items:center;min-height:4.4rem} .cover-home{font-size:2rem!important;min-height:2.75rem} .cover-hello{font-size:var(--t2);line-height:1}
+.cover-foot{position:absolute;left:calc(2rem + env(safe-area-inset-left));bottom:calc(1.6rem + env(safe-area-inset-bottom));opacity:0;transition:opacity 1.4s 1.8s} .cover.on .cover-foot{opacity:.92}
+.cover-sound{display:flex!important;align-items:center;gap:.7rem;min-height:2.75rem;font-size:var(--t2)!important;text-shadow:0 0 .7rem rgb(14 16 38/.9)} .cover-sound svg{width:2.3rem;height:1.4rem;overflow:visible} .bell{fill:#fdf4e2} .wave,.cover-sound .x{fill:none;stroke:#fdf4e2;stroke-width:2;stroke-linecap:round} .cover-sound .x{opacity:0;stroke:#e8553f;stroke-width:2.6} [aria-pressed=true] .wave{opacity:0} .cover-sound[aria-pressed=true] .x{opacity:1}
+.cover-rest{opacity:0;transition:opacity 1.2s 1.8s,transform .28s var(--back)} .cover.on .cover-rest{opacity:1} .cover:not(.on) *{pointer-events:none!important}
+.cover.out{opacity:0;transition:opacity 1.1s} .cover.out .cover-menu,.cover.out .cover-foot,.cover.out .cover-rest,.cover.out .cover-latin{opacity:0;transition:opacity .35s}
+.cover :focus-visible{outline:none}
+/* the way so far */
+.places{position:absolute;inset:0;pointer-events:auto;display:grid;place-items:center;background:rgb(14 16 38/0);transition:background .4s;color:var(--sumi);text-shadow:none} .places.on{background:rgb(14 16 38/.45)}
+.places-sheet{width:min(46rem,94vw);max-height:92vh;padding:2.4rem 3rem 1.6rem 19rem;opacity:0;transform:translateY(1.4rem) rotate(1deg);transition:opacity .3s,transform .6s var(--out)} .on .places-sheet{opacity:1;transform:rotate(.3deg)} .out .places-sheet{opacity:0}
+.places-hill{position:absolute;left:1.6rem;top:1.8rem;bottom:1.6rem;width:17rem;height:calc(100% - 3.4rem);overflow:visible} .pl-m{fill:none;stroke:var(--sumi);stroke-width:4;stroke-linecap:round;stroke-linejoin:round} .pl-i{fill:none;stroke:var(--sumi-3);stroke-width:2;stroke-linecap:round} .pl-s{fill:none;stroke:var(--sumi-2);stroke-width:1.6;stroke-linecap:round} .pl-w{fill:none;stroke:var(--shu);stroke-width:3;stroke-dasharray:1 8;stroke-linecap:round}
+.places-way{list-style:none;margin:0;padding:0;max-height:calc(92vh - 8.5rem);overflow-y:auto;pointer-events:auto;scrollbar-width:thin;scrollbar-color:var(--sumi-3) transparent} .places-act{color:var(--sumi-2);font-size:var(--t2);margin:.5rem 0 0} .places-act:first-child{margin-top:0} .places-one{margin-left:-.8rem;line-height:1}
+.places-sheet>.btn{margin:.5rem 0 0 -.8rem}
+@media (max-width:760px),(orientation:portrait){.cover-title{right:auto;left:50%;translate:-50% 0;top:calc(3.4rem + env(safe-area-inset-top))}.places-sheet{padding:2rem 1.6rem 1.4rem 2rem}.places-hill{display:none}}

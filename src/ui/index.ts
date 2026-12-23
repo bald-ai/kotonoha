@@ -1,0 +1,86 @@
+/**
+ * The interface. main.ts calls installUI(app, game) once and hands the result to the game: game.attach(ui).
+ * Everything the game may ask for is in src/game/ports.ts; the few calls below it (cover, book, menu, letter) are for main.ts and the last scenes.
+ */
+import type { App } from '../core/app';
+import { bus } from '../core/events';
+import { postcardLine } from '../core/postcard';
+import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GamePort, HoverCard, LeafView, Nudge, Said, SayLine, SpellAsk, Strip, UiPort, WordLabel } from '../game/ports';
+import { card } from './cards';
+import { Cover, type CoverChoice } from './cover';
+import { Desk } from './desk';
+import { loadFonts } from './fonts';
+import { Hand } from './hand';
+import { Marks } from './marks';
+import { applyQuality, Menu } from './menu';
+import { makePaper } from './paper';
+import { Speech } from './say';
+import { settings } from './settings';
+import { StripView } from './strip';
+import { Teller } from './tell';
+
+export { settings } from './settings';
+export type { CoverChoice } from './cover';
+
+export class Ui implements UiPort {
+  readonly desk: Desk;
+  private readonly speech: Speech;
+  private readonly teller: Teller;
+  private readonly hand: Hand;
+  private readonly marks: Marks;
+  private readonly sentence: StripView;
+  readonly menu: Menu;
+  private readonly front: Cover;
+  /** Fonts and paper are ready. Wait for it before the first cover. */
+  readonly ready: Promise<void>;
+  private playing = false;
+
+  constructor(readonly app: App, readonly game: GamePort) {
+    settings.apply();
+    this.ready = Promise.all([loadFonts(), makePaper(() => app.nextFrame())]).then(() => undefined);
+    this.desk = new Desk(app, game);
+    this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
+    this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
+    this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => this.menu.show() });
+    this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }));
+    if (settings.get().picture !== 'auto') applyQuality(app, settings.get().picture);
+    // Clicks on buttons never reach the canvas, so the page tells the sound module itself.
+    app.ui.addEventListener('pointerdown', () => { if (!this.woke) { this.woke = true; bus.emit('gesture'); } }, { capture: true });
+    bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else this.menu.show(); } else if (e.name === 'book') this.openBook(); });
+    bus.on('scene:enter', () => { this.playing = true; this.refresh(); });
+    bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
+    // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).
+    app.late.push(() => { const n = app.mood.num('night') > 0.5; if (n !== this.night) { this.night = n; app.ui.classList.toggle('night', n); } this.watch(); });
+    app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown }));
+  }
+  private woke = false; private night = false; private shown = false;
+  private get busy(): boolean { return this.menu.open || this.front.open || this.desk.full.childElementCount > 0; }
+  private watch(): void { const names = this.app.input.lockNames; let cut = false; for (let i = 0; i < names.length; i++) if (names[i] === 'cutscene' || names[i] === 'scene' || names[i] === 'ink' || names[i] === 'write' || names[i] === 'title') cut = true; const on = this.playing && !cut; if (on !== this.shown) { this.shown = on; this.marks.show(on); } }
+  private refresh(): void { this.marks.refresh(); this.watch(); }
+
+  // ───────────────────────────────────────── what the game asks for (src/game/ports.ts)
+  chooseLeaf(a: FanAsk): Promise<FanAnswer> { return this.hand.chooseLeaf(a); }
+  spell(a: SpellAsk): Promise<string | null> { return this.hand.spell(a); }
+  choose(a: ChooseAsk): Promise<string | null> { return this.hand.choose(a); }
+  dismiss(): void { this.hand.dismiss(); }
+  say(at: Anchor, line: SayLine): Said { return this.speech.say(at, line); }
+  narrate(text: string, o?: { hold?: number }): Promise<void> { return this.teller.narrate(text, o); }
+  nudge(n: Nudge | null): void { this.teller.nudge(n); }
+  hover(c: HoverCard | null): void { this.teller.hover(c); }
+  label(l: WordLabel): void { this.teller.label(l); }
+  leafGained(leaf: LeafView, from?: Anchor): void { void this.marks.gained(leaf, from); }
+  wordConfirmed(_w: BookWord): void { this.marks.confirmed(); }
+  hint(text: string, _step: 1 | 2 | 3): void { this.teller.hint(text); }
+  goal(_text: string | null): void { /* the rest page and the notebook ask game.goal() when they open */ }
+  strip(s: Strip | null): void { this.sentence.set(s); }
+  card(c: Card): Promise<string | void> { return card(this.desk, c); }
+
+  // ───────────────────────────────────────── for main.ts
+  /** Shows the cover over whatever scene is on stage and resolves with what she chose. */
+  async cover(o?: { extras?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); return this.front.show(o); }
+  private async toCover(): Promise<void> { bus.emit('cover:wanted'); }
+  openBook(): void { /* the notebook arrives with book.ts */ }
+}
+declare module '../core/events' { interface Events { /** She chose "Back to the cover" on the rest page. main.ts brings the cover back. */ 'cover:wanted': undefined } }
+
+export function installUI(app: App, game: GamePort): Ui { return new Ui(app, game); }

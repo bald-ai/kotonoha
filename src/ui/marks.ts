@@ -1,0 +1,51 @@
+/**
+ * What is always there while she plays: the seal of the notebook and the courier's bag at the lower left, a small mark for a rest at the upper right.
+ * They get out of the way in cutscenes, and answer when something goes into them.
+ */
+import { bus } from '../core/events';
+import type { Anchor, GamePort, LeafView } from '../game/ports';
+import { str } from '../game/strings';
+import { inkGlyph } from './brush';
+import { LEAF_BOX, leafShape, sealPath } from './cut';
+import type { Desk } from './desk';
+import { button, el, svg } from './dom';
+import { flyLeaf, leafFace } from './hand';
+
+const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+const BAG = '<path class="bg-strap" d="M20 34C24 8 60 2 78 30"/><path class="bg-back" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0z"/><path class="bg-peek" d="M34 40C30 22 40 12 52 8c4 12 2 24-6 34z"/><path class="bg-flap" d="M10 35c22-8 60-8 82-1l-3 26c-20 9-56 10-76 1z"/><path class="bg-line" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0zM10 35l3 26c20 9 56 8 76-1l3-26M20 34C24 8 60 2 78 30"/><path class="bg-knot" d="M46 58c2-5 11-5 12 0s-1 11-6 11-8-6-6-11z"/>';
+
+export class Marks {
+  readonly root = el('div', 'marks');
+  readonly book: HTMLButtonElement; readonly bag: HTMLButtonElement; readonly menu: HTMLButtonElement;
+  constructor(private readonly desk: Desk, private readonly game: GamePort, on: { book(): void; bag(): void; menu(): void }) {
+    const leaf = leafShape(2);
+    this.book = button('mark mark-book', str('book.title'), on.book, svg('0 0 100 100', `<path class="se-shade" d="${sealPath(21, 11)}"/><path class="se-ink" d="${sealPath(21, 11)}"/><path class="se-cut" d="M12 12h76v76H12z"/><g transform="translate(49 53) rotate(18) scale(.36)"><path d="${leaf.blade}" class="se-leaf"/><path d="${leaf.rib}" class="se-rib"/><path d="${leaf.veins}" class="se-vein"/><path d="${leaf.stem}" class="se-stem"/></g>`), el('i', 'mark-dot'));
+    this.bag = button('mark mark-bag', str('hud.bag'), on.bag, svg('0 0 102 92', BAG), el('i', 'mark-dot'));
+    this.menu = button('mark mark-menu', str('hud.menu'), on.menu, svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/>'));
+    this.menu.append(el('span', 'mn-sign'));
+    this.book.dataset.k = 'book'; this.bag.dataset.k = 'bag'; this.menu.dataset.k = 'menu';
+    this.root.append(el('div', 'marks-low', this.book, this.bag), this.menu); desk.play.append(this.root);
+    bus.on('book:changed', () => this.refresh()); this.refresh();
+  }
+  /** As soon as she knows 休, the button says it (docs/LANGUAGE.md §4: the interface learns with her). */
+  refresh(): void {
+    const knows = this.game.lookup('休')?.state === 'known', s = this.menu.querySelector('.mn-sign')!, want = knows ? '休' : '||';
+    if (s.getAttribute('data-now') !== want) { s.setAttribute('data-now', want); s.replaceChildren(knows ? inkGlyph('休', rem() * 1.75, { weight: 1.15 }) : svg('0 0 40 40', '<path d="M13 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0zM24 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0z"/>')); }
+    const leaves = this.game.leaves(); this.bag.classList.toggle('empty', !leaves.length); this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
+  }
+  show(on: boolean): void { this.root.classList.toggle('on', on); }
+  private bump(b: HTMLElement): void { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  /** A leaf comes out of the world and goes into the bag. */
+  async gained(leaf: LeafView, from?: Anchor): Promise<void> {
+    const d = this.desk, p = { x: d.stage.width / 2, y: d.stage.height * 0.45 }, r = this.bag.getBoundingClientRect(), size = rem() * 7.3;
+    if (from) d.pins.where(from, p);
+    d.sfx('leaf');
+    const face = leafFace(leaf, this.game.lookup(leaf.glyph), size);
+    await flyLeaf(d, face, size, p.x, p.y, r.left + r.width / 2, r.top + r.height * 0.3, 0.35, 0.34, 980);
+    this.bump(this.bag); this.refresh();
+  }
+  /** The wind has agreed: the word is stamped into the book. */
+  confirmed(): void { this.desk.sfx('stamp', { gain: 0.7 }); this.bump(this.book); this.book.classList.add('new'); }
+  read(): void { this.book.classList.remove('new'); }
+}
+export { LEAF_BOX };

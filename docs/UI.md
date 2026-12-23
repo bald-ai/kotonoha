@@ -1,0 +1,46 @@
+# UI: the interface
+
+Owner: interface lead. Work in progress; the words below are already final text.
+
+## Words that are not in STORY.md
+Compiled into `src/game/strings.data.ts` by `node tools/strings.mjs`, like everything else. Same voice.
+```strings
+book.title | Notebook
+hud.bag | Your bag
+hud.menu | A short rest
+fan.back | Take it down
+fan.none | The bag is empty. The wind was thorough.
+fan.more | More
+fan.less | Back
+spell.go | Let it go
+spell.undo | Take the last one back
+spell.rain | Two drops of rain
+spell.bubble | One bubble
+say.next | Go on
+close | Close
+set.yes | Yes
+set.no | No
+set.mute | No sound at all
+set.picture | Picture
+set.picture.auto | As this computer likes it
+set.picture.light | Light
+set.picture.fine | Fine
+set.picture.full | Everything
+set.full | Whole screen
+set.credits | Who made this
+save.title | Take your climb with you
+save.about | Everything you know, as one long word. Paste it into the game on another computer.
+save.copy | Copy it
+save.copied | Copied. Keep it somewhere dry.
+save.paste | Paste a climb here
+save.load | Go on from there
+save.ok | There you are. The snow kept your place.
+save.no | This is not a climb from this mountain.
+post.title | A postcard from this computer
+post.about | One line about how smoothly the mountain runs here.
+post.copy | Copy it
+post.copied | Copied.
+cover.places | Places you know
+cover.sound | Better with sound. It works without.
+cover.home.en | Welcome home.
+```

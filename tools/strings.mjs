@@ -3,7 +3,7 @@
 //   node tools/strings.mjs           write the file
 //   node tools/strings.mjs --check   only say whether it is up to date (exit code 1 when it is not)
 //
-// Reads ```strings blocks in docs/STORY.md and docs/acts/*.md:   id | text   # note
+// Reads ```strings blocks in docs/STORY.md, docs/UI.md (words of the interface) and docs/acts/*.md:   id | text   # note
 // A note starts after at least two spaces and '#'. The same id may appear twice only with the same text.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(root, 'src/game/strings.data.ts');
 
 export function collect() {
-  const docs = [path.join(root, 'docs/STORY.md')], acts = path.join(root, 'docs/acts');
+  const docs = [path.join(root, 'docs/STORY.md'), path.join(root, 'docs/UI.md')], acts = path.join(root, 'docs/acts');
   if (fs.existsSync(acts)) for (const f of fs.readdirSync(acts).sort()) if (f.endsWith('.md')) docs.push(path.join(acts, f));
   const out = new Map(), problems = [];
   for (const d of docs) {

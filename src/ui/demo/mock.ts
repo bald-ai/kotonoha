@@ -1,6 +1,7 @@
 /** A game that knows a few things, for the lab. */
 import type { BookPlace, BookWord, GamePort, LeafView, SignView } from '../../game/ports';
-import { kanji, WORDS } from '../../lang';
+import { bus } from '../../core/events';
+import { fuse, kanji, WORDS } from '../../lang';
 
 const guess = new Map<string, string>([['木', 'tree'], ['川', '']]);
 const known = new Set(['山', '日', '月', '火', '水', '明', '林', '人']);
@@ -11,9 +12,11 @@ const word = (g: string, place: BookPlace['place'], sound = true): BookWord => {
 };
 export function mockGame(): GamePort {
   const lookup = (t: string): SignView | null => { const k = kanji(t), w = wordOf(t); if (!k && !w) return null; return known.has(t) ? { glyph: t, script: 'kanji', state: 'known', meaning: k?.meanings[0] ?? w?.meaning, sound: w?.romaji, story: k?.story.text } : { glyph: t, script: 'kanji', state: guess.get(t) ? 'guessed' : 'seen', ...(guess.get(t) ? { guess: guess.get(t) } : {}) }; };
-  const leaves: LeafView[] = [...'山川木人日月火水明'].map((g, i) => ({ id: `leaf.${g}`, glyph: g, script: 'kanji', isNew: i === 2 }));
+  const leaves: LeafView[] = [...'山川木人日月火水明'].map((g, i): LeafView => ({ id: known.has(g) ? `*${g}` : `leaf.${g}`, kind: 'leaf', glyph: g, script: 'kanji', isNew: i === 2, here: i === 1 || i === 2 }));
+  let held: string | null = null;
   return {
-    leaves: () => leaves,
+    leaves: () => leaves, hold: (id) => { held = id; bus.emit('hand:changed', { id }); }, held: () => held, over: (_x, y) => (y < innerHeight * 0.5 ? 'the tall tree' : null), drop: (_id, _x, y) => y < innerHeight * 0.5, canJoin: () => true,
+    join: (ids) => { const p = ids.map((i) => leaves.find((l) => l.id === i)?.glyph ?? ''), f = fuse(p); if (!f) return { reason: 'These two have nothing to say to each other.' }; if (!leaves.some((l) => l.glyph === f.result)) { known.add(f.result); leaves.push({ id: `*${f.result}`, kind: 'leaf', glyph: f.result, script: 'kanji', here: true, isNew: true }); bus.emit('book:changed'); } return { char: f.result, meaning: kanji(f.result)?.meanings[0] }; },
     book: () => [
       { place: 'a1.trailhead', title: 'The Smallest Stone', act: 1, words: [...'山川木人一二三大'].map((g) => word(g, 'a1.trailhead')) },
       { place: 'a1.shrine', title: 'Two Who Never Met', act: 1, words: [...'日月火水明'].map((g) => word(g, 'a1.shrine')) },

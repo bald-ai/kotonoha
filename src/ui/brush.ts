@@ -159,3 +159,10 @@ export function inkGlyph(char: string, size: number, o: BrushOptions = {}): HTML
 }
 /** Throw drawings away (after the blindfold swap or a change of screen sharpness). */
 export function forgetInk(): void { shapes.clear(); pictures.clear(); }
+
+/** Draws a moving character (FuseMotion in src/ink/fuse.ts) onto a canvas: call every frame of the animation with the samples it hands out. */
+export function drawSamples(ctx: CanvasRenderingContext2D, data: Float32Array, strokes: number, x: number, y: number, size: number, color: string): void {
+  ctx.fillStyle = color; enter(ctx, x, y, size);
+  for (let i = 0; i < strokes; i++) body(ctx, data, i * SAMPLES * STRIDE, 0, SAMPLES - 1, 7 + i * 17, 0.7);
+  ctx.restore();
+}
