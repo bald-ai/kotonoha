@@ -38,7 +38,7 @@ export default defineScene({
   id: 'look',
   title: 'The look',
   words: ['木', '川', '山', '石', '火'],
-  mood: { ...MOODS.autumnDay },
+  mood: { ...MOODS.autumnDay, mist: 0.8, mistTop: 1.4 },
   shots: {
     main: { look: [0.6, 2.3, -2], yaw: 6, pitch: 11, fov: 22, frame: [17.5, 9.8] },
     wide: { look: [0.6, 3.6, -8], yaw: 6, pitch: 8, fov: 22, frame: [27, 15.2] },

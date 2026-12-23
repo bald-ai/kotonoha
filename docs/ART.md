@@ -38,6 +38,7 @@ Before a word is named only **darkness** counts. The shader reads it from your c
 - A pale figure needs a dark place behind it, a dark one a pale place. **White fox: put grey behind it.** This is the most common mistake.
 - `shade` (0 to 1) is baked darkness: use it under eaves, at the foot of walls, in crowns. On the ground, low `shade` makes pigment pool there.
 - Look at the white state first. If it is not a picture you would hang up, colour will not save it.
+- While words are being found, the ground takes a faint tint and keeps its drawing. Check this half-way state too (`--named`): most of the game is played in it.
 
 ## 3. Colour: the painting
 
@@ -58,6 +59,9 @@ Use `PALETTE.<place>` from `look-palette.ts`: `ground`, `ground2`, `mass`, `mass
 
 ## 4. Light and shadow
 
+- Every mood has two colours: `light` for what the light meets and `shade` for what it doesn't. Pigment is multiplied by one or the other, so shade is never grey or black: azurite by day, plum at dusk, indigo at night. Change them together.
+- `mist` and `mistTop` dissolve the feet of far things. The mist starts behind the place where people walk and rises with distance. If a mountain or the edge of the ground ends in a hard line, raise `mistTop` (2 to 4).
+- `cast` = strength of cast shadows, `split` = moonlight on the right half of the world and daylight on the left.
 - **One light per place.** `sunPitch` 20 to 38. `sunYaw` -50 to -70 (from the left) for reading a place, beyond ±110 (from behind) for arrivals and goals.
 - **Long shadows are part of the composition.** Let one shadow (gate, tree) lie across the path and point at the focus. Never let one cross a sign.
 - Night: 2 to 6 lanterns in view, in two sizes, grouped 1 + 2 + 3, not evenly spaced. Each gets `ctx.light()`; at least one stands next to where the player must go. Moonlight only draws edges.
@@ -72,7 +76,7 @@ Use `PALETTE.<place>` from `look-palette.ts`: `ground`, `ground2`, `mass`, `mass
 | `bold` | the courier, the fox, people, the one landmark, signs |
 | `normal` | things near the path |
 | `thin` | scenery, ground, water, steps, grass |
-| `use` | what can be used: doubles, clears bare paper around itself, gets a thread of gold, only while it can be used |
+| `use` | what can be used: the line doubles, the paper around it clears, flakes of gold leaf lie in it. Only while it can be used |
 
 - At most three `bold` things in one picture.
 - `oneId: true` for crowns, rocks and mountains made of clumps. Without it every clump gets an outline and the thing turns to gravel.
@@ -101,7 +105,7 @@ The scarf shows the wind and points away from where she goes. It must have clear
 
 ## 8. Checks before you ask for a review
 
-Run them on every shot of your scene. All must pass.
+`node tools/review.mjs <scene>` puts every shot of your scene on one sheet: white, colour, values, 240 px, with the shares of paper, dark, red and gold under it. Look at it before you send it.
 
 1. **240 px**: shrink the picture to 240 px wide. One clear focus? Do you see her at once?
 2. **White state**: `--state ink`. Finished drawing? A third bare paper? Is every sign and every usable thing readable?

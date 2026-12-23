@@ -52,22 +52,22 @@ type ColKey = Exclude<keyof MoodSpec, NumKey>;
 
 const BASE: MoodSpec = {
   skyLow: '#ffd694', skyHigh: '#3d70b0', fog: '#f6eedc', fogNear: 14, fogFar: 85, mist: 0.75, mistTop: 0.6,
-  sunYaw: -56, sunPitch: 33, cast: 1, split: 0, light: '#fffaf0', shade: '#a6b1da', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, margin: 9,
+  sunYaw: -56, sunPitch: 33, cast: 1, split: 0, light: '#fffaf0', shade: '#9aa9e0', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, margin: 9,
   night: 0, glow: 0.8, wind: 0.35, windYaw: 80,
   leaf: '#cf4c28', leafMix: 0, snow: 0, snowfall: 0, rain: 0, petals: 0, leaves: 0, sparks: 0, paper: '#fbf7ed', ink: '#1b191d',
 };
-const NIGHT: MoodSpec = { ...BASE, night: 1, glow: 1, ink: '#090d18', skyLow: '#2f4474', skyHigh: '#121d42', fog: '#3f5680', light: '#5673a4', shade: '#22334f', sunYaw: -132, sunPitch: 38 };
+const NIGHT: MoodSpec = { ...BASE, night: 1, glow: 1, ink: '#090d18', skyLow: '#2f4474', skyHigh: '#121d42', fog: '#3f5680', light: '#6484bb', shade: '#22335a', sunYaw: -132, sunPitch: 38 };
 
 /** Starting points. Spread one and change what you need. The un-named world shows only ink and paper, whatever the mood. */
 export const MOODS = {
   day: BASE,
   // hours
-  dawn: { ...BASE, skyLow: '#ffc4a0', skyHigh: '#8ba0d6', fog: '#fbe6d8', light: '#fff0e2', shade: '#aeb0de', sunPitch: 21, sunYaw: 128, discX: 1.25, discY: 0.64, discR: 0.075 },
-  goldenHour: { ...BASE, skyLow: '#ffb968', skyHigh: '#a27a98', fog: '#fbdcb4', light: '#ffeacb', shade: '#9c94c8', sunPitch: 22, sunYaw: -118, discY: 0.68, discR: 0.08 },
+  dawn: { ...BASE, skyLow: '#ffb598', skyHigh: '#8f9bdc', fog: '#fcdcd0', light: '#ffe8d8', shade: '#a6a4dc', sunPitch: 21, sunYaw: 128, discX: 1.25, discY: 0.64, discR: 0.075 },
+  goldenHour: { ...BASE, skyLow: '#ffb25c', skyHigh: '#a4738f', fog: '#fbd3a4', light: '#ffe3b6', shade: '#958cc6', sunPitch: 22, sunYaw: -118, discY: 0.68, discR: 0.08 },
   dusk: { ...BASE, night: 0.45, glow: 0.9, ink: '#141322', skyLow: '#f0a07e', skyHigh: '#3d4785', fog: '#b59cb6', light: '#d9b6bf', shade: '#5f619f', sunPitch: 20, sunYaw: -126, disc: 0 },
-  moonNight: { ...NIGHT },
+  moonNight: { ...NIGHT, light: '#7690c6' },
   /** Act III: many small lamps, no moon. */
-  lanternNight: { ...NIGHT, glow: 1.15, disc: 0, skyLow: '#33396e', skyHigh: '#10153a', fog: '#39457a', light: '#4d6098', shade: '#1f2849' },
+  lanternNight: { ...NIGHT, glow: 1.15, disc: 0, skyLow: '#33396e', skyHigh: '#10153a', fog: '#39457a', light: '#5b6fae', shade: '#20294e' },
   // weather
   rain: { ...BASE, skyLow: '#d6dce0', skyHigh: '#7d92a8', fog: '#dbe1e4', fogNear: 7, fogFar: 50, mist: 0.9, mistTop: 1, light: '#dbe2e7', shade: '#8a99b6', sunPitch: 52, disc: 0, rain: 0.8, wind: 0.5 },
   rainNight: { ...NIGHT, skyLow: '#364a6c', skyHigh: '#18233f', fog: '#42587a', fogNear: 7, fogFar: 50, mist: 0.9, mistTop: 1, light: '#5d7694', shade: '#27384c', disc: 0, rain: 0.8, wind: 0.5 },

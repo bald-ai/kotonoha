@@ -51,6 +51,8 @@ export const U = {
   uPpm: { value: 60 },
   uMpp: { value: 0.0004 },
   uLeaf: { value: new Vector4() },
+  /** The flood that is travelling right now: origin and radius in metres. Radius -1e4 = none. */
+  uWave: { value: new Vector4(0, 0, 0, -1e4) },
   uPaper: { value: new Vector3(0.985, 0.968, 0.928) },
   uInk: { value: new Vector3(0.105, 0.098, 0.115) },
   uPan: { value: new Vector4() },

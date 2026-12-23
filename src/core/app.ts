@@ -261,7 +261,10 @@ export class App {
       U.uPan.value.x = c.panX; U.uPan.value.y = c.panY; at.copy(c.cam.position).addScaledVector(c.fwd, c.dist); this.eyeRes = 0;
     }
     if (U.uRes.value.w !== this.eyeRes) { this.eyeRes = U.uRes.value.w; U.uMpp.value = c.tall / (c.dist * this.eyeRes); } // metres per pixel at one metre
-    if (r) { U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uAllNamed.value = r.allNamed ? 1 : 0; }
+    if (r) {
+      U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uAllNamed.value = r.allNamed ? 1 : 0;
+      const v = U.uWave.value; v.w = -1e4; for (let i = 3; i < r.a.length; i += 4) { const q = r.a[i]; if (q > v.w && q < 1e3) v.set(r.a[i - 3], r.a[i - 2], r.a[i - 1], q); }
+    }
     U.uNight.value.w = ctx ? ctx.marks(at, dt) : 0;
     const wind = U.uWind.value; wind.w += dt * (0.6 + wind.y * 1.6);
     this.weather.update(m, at);

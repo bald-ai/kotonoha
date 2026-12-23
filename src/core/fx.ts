@@ -53,9 +53,9 @@ export class Halos {
 interface DriftDef { n: number; box: [number, number, number]; fall: [number, number, number, number]; shape: [number, number, number]; a: Col; b: Col; gust: number; round: number; add: number; amount: (m: Mood) => number }
 const KINDS: DriftDef[] = [
   { n: 900, box: [34, 18, 26], fall: [0.75, 0.45, 0.042, 0.6], shape: [1, 0, 0], a: '#ffffff', b: '#e6edf6', gust: 1.6, round: 1, add: 0, amount: (m) => m.num('snowfall') },
-  { n: 700, box: [30, 18, 22], fall: [11, 0, 0.016, 0], shape: [16, 0, 0], a: '#dfe8ee', b: '#a9bccb', gust: 2.4, round: 0, add: 0, amount: (m) => m.num('rain') },
+  { n: 1300, box: [30, 18, 22], fall: [11, 0, 0.014, 0], shape: [32, 0, 0], a: '#dfe8ee', b: '#a9bccb', gust: 2.4, round: 0, add: 0, amount: (m) => m.num('rain') },
   { n: 260, box: [32, 15, 24], fall: [0.55, 0.7, 0.075, 1.5], shape: [0.8, 1, 0], a: '#f7c9d0', b: '#fbe6e6', gust: 2.2, round: 1, add: 0, amount: (m) => m.num('petals') },
-  { n: 160, box: [32, 15, 24], fall: [0.6, 0.8, 0.12, 1.7], shape: [0.62, 1, 0], a: '#c8452c', b: '#e39a35', gust: 2.4, round: 0, add: 0, amount: (m) => m.num('leaves') },
+  { n: 160, box: [32, 15, 24], fall: [0.6, 0.8, 0.12, 1.7], shape: [0.95, 1, 0], a: '#c8452c', b: '#e39a35', gust: 2.4, round: 2, add: 0, amount: (m) => m.num('leaves') },
   { n: 160, box: [22, 9, 18], fall: [-0.18, 0.9, 0.06, 0], shape: [1, 0, 1], a: '#ffd070', b: '#ff9a3c', gust: 0.6, round: 1, add: 1, amount: (m) => m.num('sparks') },
 ];
 
@@ -72,7 +72,7 @@ export class Weather {
       g.setAttribute('seed', new InstancedBufferAttribute(seed, 4)); g.instanceCount = d.n;
       const m = fxMaterial(DRIFT_VERT, DRIFT_FRAG, {
         uTime: U.uTime, uCentre: { value: this.centre }, uBox: { value: new Vector3(...d.box) }, uFall: { value: new Vector4(...d.fall) }, uShape: { value: shape },
-        uTintA: { value: new Vector3(...a) }, uTintB: { value: new Vector3(...b) }, uDrift: { value: new Vector2() }, uRound: { value: d.round }, uAdd: { value: d.add }, uNight: U.uNight, ...FX,
+        uTintA: { value: new Vector3(...a) }, uTintB: { value: new Vector3(...b) }, uDrift: { value: new Vector2() }, uRound: { value: d.round }, uAdd: { value: d.add }, uNight: U.uNight, uWind: U.uWind, uRev: U.uRev, uRevX: U.uRevX, ...FX,
       });
       const mesh = still(new Mesh(g, m)); mesh.visible = false;
       this.items.push({ mesh, def: d, shape });
