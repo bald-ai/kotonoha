@@ -45,7 +45,7 @@ const BURSTS = 74;
 
 export class Play {
   g!: Stage; sky!: Sky; water!: Lagoon; tube!: Tube; sounds!: Sounds; signs!: InkGlyphs; show!: Show; all!: Everybody; glows!: Glows; turtle!: Turtle;
-  nagi!: Nagi; gama!: Gama; kachi!: Kachi; ka!: Frog; e!: Frog; ru!: Frog; private raftLight!: Light; private flash!: Light; private readonly boatLights: Light[] = [];
+  nagi!: Nagi; gama!: Gama; kachi!: Kachi; ka!: Frog; e!: Frog; ru!: Frog; private raftLight!: Light; private flash!: Light;
   private says!: Record<'nagi' | 'gama' | 'frogs' | 'boats', Voice>; busy = true; private hands = false; private wet = false; private t = 0; private tug = 0; private inWater = 0; private flame = 0; private flameG = 0; private spark = -1; private sparkG = 0; private plates0 = 0; private readonly plate = new Float32Array(11); private readonly plateN = new Float32Array(11);
   private far: readonly { on: boolean }[] = []; private burstK = 0; private next = 0; private readonly bursts = new Float32Array(6 * 5); private fast = 0;
   constructor(readonly ctx: SceneCtx) {}
@@ -65,7 +65,7 @@ export class Play {
     this.turtle = ctx.actor(new Turtle(on), AT.turtle, -1.25); this.turtle.scale = 0.72; this.turtle.set({ lid: 1, rise: 0.42, neck: 0.9, swim: 0.15, stone: 1, birds: 1 }); await ctx.breathe(); for (const a of [...this.frogs, this.nagi, this.gama, this.kachi, this.turtle]) a.nav = null; this.water.mirrorPuppet(this.turtle.body);
     // light: lanterns, and small ones that move
     for (const [i, l] of this.all.lights.entries()) { const k = this.glows.add(); this.glows.set(k, l.x, l.y, l.z, 0.85, 0.55); if (l.z < 6) this.water.shine(5 + i, l.x, l.y, l.z, 0.85, 0.27); } this.flameG = this.glows.add(); this.sparkG = this.glows.add(); this.plates0 = this.glows.add(); for (let i = 1; i < 11; i++) this.glows.add();
-    this.raftLight = ctx.light([AT.raft[0] - 2.24, 2.5, AT.raft[2] - 1.22], { r: 1.7 }); ctx.light([AT.tube[0] - 0.2, DECK + 0.7, AT.tube[2] + 1.9], { r: 1.7, word: hanabi }); ctx.light([PICNIC[0] + 0.72, BANK + 0.25, PICNIC[1] + 0.75], { r: 1.25 }); this.flash = ctx.light([0, 12, 46], { r: 70, color: '#ffc36a' }); this.flash.power = 0; /* behind the viewer: only its light is seen */ for (const i of [0, 3, 6, 9]) { const l = this.all.lights[i]; if (l) this.boatLights.push(ctx.light([l.x, l.y, l.z], { r: 1.9 })); }
+    this.raftLight = ctx.light([AT.raft[0] - 2.24, 2.5, AT.raft[2] - 1.22], { r: 1.7 }); ctx.light([AT.tube[0] - 0.2, DECK + 0.7, AT.tube[2] + 1.9], { r: 1.7, word: hanabi }); ctx.light([PICNIC[0] + 0.72, BANK + 0.25, PICNIC[1] + 0.75], { r: 1.25 }); this.flash = ctx.light([0, 12, 46], { r: 70, color: '#ffc36a' }); this.flash.power = 0; /* behind the viewer: only its light is seen */ for (const i of [0, 3, 6, 9]) { const l = this.all.lights[i]; if (l) ctx.light([l.x, l.y, l.z], { r: 1.9 }); }
     afloat(ctx, { path: [[-24, 0.16, -21], [-9, 0.16, -13.5], [6, 0.16, -12.5], [25, 0.16, -20]], count: 26, seconds: 240, width: 3.4, size: 0.24 }); afloat(ctx, { path: [[17, 0.14, -2], [8, 0.14, 1.6], [-1, 0.14, 1.2], [-13, 0.14, 3.0]], count: 9, seconds: 200, width: 1.6, size: 0.20 });
     await ctx.breathe();
     // the evening
@@ -145,11 +145,10 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ begin, or go on
   async start(): Promise<void> {
-    const { ctx, g } = this, s = this.state; audio.loop('river', 0.35); audio.loop('insects', 0.25); this.boats(true); this.sky.moon = 0; this.sky.veil = 0.42; this.water.moon = 0;
+    const { ctx, g } = this, s = this.state; audio.loop('river', 0.35); audio.loop('insects', 0.25); this.sky.moon = 0; this.sky.veil = 0.42; this.water.moon = 0;
     { const p = String(store.get(`${ctx.id}.pics`) ?? '__'); for (const h of [0, 1]) { const c = s >= 1 ? '花火'[h] : p[h]; if (c && c !== '_') void this.picture(h, c, true); } } if (s === 1) [...String(store.get(`${ctx.id}.holes`) ?? '')].forEach((c, h) => { if (c !== '_') this.sounds.put(Number(c), h, true); }); if (s >= 1) { ctx.reveal.set(ctx.ch('花火'), 1); this.tube.hum = 1; } if (s >= 2) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.sounds.change(0, 'び'); } if (s >= 3) this.after();
     await ctx.opened; if (s === 0) await this.argue(); else if (s === 1) await this.sounding(); else if (s === 2) await this.lineUp(); else if (s === 3) await this.quiet(); else await this.snow();
   }
-  private boats(_on: boolean): void { /* they are here all evening */ }
 
   // ═══════════════════════════════════════════════════════════════ 0: one match
   private async argue(): Promise<void> {

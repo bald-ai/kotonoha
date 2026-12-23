@@ -393,7 +393,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ every frame
   private update(dt: number): void {
-    this.dt = dt; this.t += dt; const { sign: S, ribbon: R, garden, gama, ctx } = this; this.blue.value += (this.blueTo - this.blue.value) * (1 - Math.exp(-dt * 1.6));
+    this.dt = dt; this.t += dt; const { sign: S, ribbon: R, garden, ctx } = this; this.blue.value += (this.blueTo - this.blue.value) * (1 - Math.exp(-dt * 1.6));
     if (!this.inside) for (let i = 1; i < S.n; i++) S.gap(i, this.signGaps[i]); for (let i = 1; i < R.n; i++) R.gap(i, this.gaps[i]); for (let i = 0; i < R.n; i++) R.mid(i, 1, this.cloths[i]);
     const h = ctx.app.hover?.id ?? ''; S.hover = h.startsWith('sign:') ? Number(h.slice(5)) : 0; R.hover = h.startsWith('gap:') ? Number(h.slice(4)) : 0; R.wind = S.wind = 0.2;
     // the page of the picture book
@@ -404,7 +404,7 @@ export class Play {
     this.crocs.pos.y = G - 0.10; this.crocs.visible = this.now.croc || this.now.croc2 || this.crocs.awake > 0;
     garden.lantern.rotation.z = Math.sin(this.t * 0.8) * 0.03;
     // he says it again until he can breathe
-    if (this.state === 1 && !this.busy && !this.talking) { this.idle += dt; if (this.idle > 15) void this.speak(); } void gama;
+    if (this.state === 1 && !this.busy && !this.talking) { this.idle += dt; if (this.idle > 15) void this.speak(); }
   }
 }
 export type { Vector4 };
