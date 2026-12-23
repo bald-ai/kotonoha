@@ -49,8 +49,8 @@ const sec: Record<string, Section> = {
   // a cloud over the sun: one flat note, and the leaves know
   C: { ch: 'Em | F | C | Bm | Em | F | Am | Ds |', p: {
     letter: 'mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4 |',
-    solo: 'mp B4:3 A4 | A4 G4 A4:2 | E4 G4 B4:2 | A4%:4 | B4:3 A4 | C5:2 B4 A4 | G4 A4:.5 G4:.5 E4:2 | D4 E4 G4 A4 |',
-    mel: 'mp (B4:3 A4) | (A4 G4 A4%:2) | (E4 G4 B4:2) | A4%:3 - | (B4:3 A4) | (C5%:2 B4 A4) | (G4 A4:.5 G4:.5 E4:2) | (D4 E4 G4 A4) |',
+    solo: 'mp B4:3 A4 | A4 G4 A4:2 | E4 G4 B4:2 | A4%:4 | B4:3 A4 | D5:2 B4 A4 | G4 A4:.5 G4:.5 E4:2 | D4 E4 G4 A4 |',
+    mel: 'mp (B4:3 A4) | (A4 G4 A4%:2) | (E4 G4 B4:2) | A4%:3 - | (B4:3 A4) | (D5%:2 B4 A4) | (G4 A4:.5 G4:.5 E4:2) | (D4 E4 G4 A4) |',
     hi: 'p -:2 E5:.5 D5:.5 B4 | -:4 | -:4 | -:1 F#5:.5 D5:.5 B4:2 | -:4 | -:2 E5:.5 D5:.5 C5 | -:4 | {D5..D4}:2 -:2 |',
     pad: '@pad', koto: '@still', bass: '@b_step', moku: 'x.......,.......', taiko: ',....... / x.......', rin: 'p E5:4 | -:4 | -:4 | -:4 | -:4 | A5:4 | -:4 | -:4 |' } },
 
@@ -67,7 +67,7 @@ const sec: Record<string, Section> = {
     pad: '@pad', koto: '@still p', bass: '@b_long', taiko: ',.......', rin: 'p E5:4 | -:4 | -:4 | B4:4 | -:4 | -:4 | -:4 | E5:4 |' } },
   SM: { ch: 'G | Em | C | D | Em | C | Am:2 Ds:2 | G |', tempo: 1.04, p: {
     letter: 'mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4 |', day: 'mf (D5 G5 A5 B5) | D6%:3 B5 | (A5 B5 G5:2) | F#5%:3 - | (G5 A5 B5 D6) | (E6:3 D6) | (B5:2 A5 G5) | D6%:3 - |',
-    night: 'mf -:4 | B4:2 D5 B4 | A4:3 G4 | E4:2 F#4:2 | -:4 | G4:2 A4 B4 | E4:3 D4 | [G3 D4 G4]%:4 |', hi: 'p -:4 | -:4 | -:4 | -:2 {D5..A5}:1.5 -:.5 | -:4 | -:4 | -:4 | {G4..G6}:2 -:2 |',
+    night: 'mf -:4 | B4:2 D5 B4 | A4:3 G4 | E4:2 F#4:2 | -:4 | G4:2 A4 B4 | E4:3 D4 | [G3 D4 G4]%:4 |', hi: 'p -:4 | -:4 | -:4 | -:2 D5:.5 F#5:.5 A5:.5 -:.5 | -:4 | -:4 | -:4 | {G4..G6}:2 -:2 |',
     pad: '@pad', koto: '@walk', bass: '@b_step', taiko: 'x.....,.o.......', moku: 'x...,...o...,...', rin: 'mp D5:4 | -:4 | -:4 | A5:4 | -:4 | -:4 | -:4 | G5:4 |', suzu: 'o...............' } },
 
   // The Grove: a round. One tree, two trees, a wood: the same tune enters again and again two bars later

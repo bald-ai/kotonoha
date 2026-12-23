@@ -10,7 +10,7 @@
  *
  * It is always heard at its own pitch, D A B F# E. In every act the harmony around it is another, so the same notes mean something else, like two words that
  * are spelled the same. Act keys: B minor, G, E minor, A, D over A. Read as chords of D major that is vi IV ii V I6/4: the whole game is one long cadence,
- * and it closes on the first bar of the letter. The five-note scales leave out the fourth and the seventh; both come back only here, at the turn (C#, G).
+ * and it closes on the first bar of the letter. The tune uses only D E F# A B; the two notes missing from D major, C# and G, are kept for its turn.
  */
 import type { Section, Theme } from '../orchestra.ts';
 import { three } from './summit.ts';
@@ -63,16 +63,16 @@ const word: Record<string, Section> = {
   // te-ga-mi, te-ga-mi, te-ga-mi — and at last the note that was always missing
   LC: { ch: 'G | DF | Et | As | G9 | Gm | D | D9 | G9 | Gm | D9 | D9 |', tempo: 0.9, rit: 0.2, p: { box: 'mp D5 A5 B5 | F#5:3 | D5 A5 B5 | E5:3 | D5 A5 B5 | D6:3 | -:3 | -:3 | D5 A5 B5 | D6:3 | A5 D6 F#6 | -:3 |', mel: 'p -:3 | (F#4:2 A4) | -:3 | (B4:2 A4) | -:3 | (Bb4:2 A4) | F#4%:3 | -:3 | -:3 | (D5:2 E5) | D5%:3 | -:3 |', pad: '@pad', bow: '@pad p', koto: '@drop p', bass: '@b_w', rin: 'p -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | D6:3 | -:3 | -:3 | -:3 | D6:3 | -:3 |' } },
 };
-export const letter: Theme = { bpm: 64, beats: 3, key: 'D major', scale: 'D E F# A B', space: 'hall', gain: 0, chords, pats, parts, wind: { ...wind, tune: [62, 69], void: 0.3, full: 0.1 }, sec: word, form: 'LA LB LC LA LC', void: 'LV', };
+export const letter: Theme = { bpm: 64, beats: 3, key: 'D major', scale: 'D E F# A B', space: 'hall', gain: 0, chords, pats, parts, wind: { ...wind, tune: [62, 69], void: 0.3, full: 0.1 }, sec: word, form: 'LB LC LA LC', void: 'LV', };
 word.LV = { p: { void: 'p D5 A5 B5 | -:3 | -:3 | -:3 |' } };
 
 // ---- credits: one player, the letter once more ----
 word.CS = { ch: SONG, tempo: 0.92, rit: 0.16, p: { hi: 'mf -:2 D4 | A4:2 B4 | F#4:2 E4 | B3:2 D4 | E4%:2 D4 | A4:2 B4 | D5:2 B4 | A4 F#4 E4 | F#4%:2 F#4 | F#5:2 E5 | D5:2 C#5 | B4:2 A4 | F#4:2 D4 | G4%:2 F#4 | E4:2 D4 | A4:2 B4 | F#4:2 E4 | D4%:3 | {D4..D6}:3 |', soloA: '@drop p', bass: '@b_w p' } };
 word.CR = { ch: 'D9 | D9 | G9 | G9 | D9 | D9 | As | D9 |', tempo: 0.8, rit: 0.1, p: { hi: 'p -:3 | - D5 A5 | B5%:3 | -:3 | - A4 D5 | F#5%:3 | E5:2 B4 | D5*:3 |', soloA: 'p D3 A3 -:1 | -:3 | G3 B3 -:1 | -:3 | D3 A3 -:1 | -:3 | A3 E4 -:1 | -:3 |', bass: '@b_w pp' } };
-export const credits: Theme = { ...letter, bpm: 62, space: 'room', form: 'CS CR', void: undefined, wind: { ...wind, tune: [62, 69], void: 0.12, full: 0.06 }, parts: { ...parts, hi: { ...parts.hi, lay: 1, vol: -2, pan: 0.05, send: -8 }, bass: { ...parts.bass, lay: 1, vol: -6 } } };
+export const credits: Theme = { ...letter, gain: 1.5, bpm: 62, space: 'room', form: 'CS CR', void: undefined, wind: { ...wind, tune: [62, 69], void: 0.12, full: 0.06 }, parts: { ...parts, hi: { ...parts.hi, lay: 1, vol: -2, pan: 0.05, send: -8 }, bass: { ...parts.bass, lay: 1, vol: -6 } } };
 /** The room behind the window: a few notes, then a long while nothing. */
 word.HA = { ch: 'D9 | D9 | D9 | D9 | G9 | G9 | G9 | G9 | Em | Em | As | As | D9 | D9 | D9 | D9 |', tempo: 0.82, rit: 0.02, p: { hi: 'p D5 A5 B5 | F#5%:3 | -:3 | -:3 | -:3 | B4:2 D5 | E5%:3 | -:3 | -:3 | -:3 | A4:2 B4 | D5%:3 | -:3 | -:3 | -:3 | -:3 |', pad: '@pad pp', box: 'pp -:3 | -:3 | -:3 | -:1.5 A6:.5 F#6:.5 D6:.5 | -:3 | -:3 | -:3 | -:3 | -:1.5 B6:.5 F#6:.5 D6:.5 | -:3 | -:3 | -:3 | -:1.5 D6:.5 F#6:.5 A6:.5 | -:3 | -:3 | -:3 |' } };
-export const home: Theme = { ...credits, form: 'HA CR HA CS', parts: { ...credits.parts, hi: { ...parts.hi, lay: 1, vol: -4, send: -7 } } };
+export const home: Theme = { ...credits, gain: 3, form: 'HA CR HA CS', parts: { ...credits.parts, hi: { ...parts.hi, lay: 1, vol: -4, send: -7 } } };
 
 // ---- everyone walks home together ----
 const QD = 'D | Bm | Gt | A9 | DF | G9 | Et:2 As:2 | D |';

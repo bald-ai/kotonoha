@@ -28,7 +28,7 @@ export const SPACES: Record<SpaceId, Space> = {
 
 /** Two channels, each with an energy of 1, so that a send of 1 comes back exactly as loud as it went in. */
 export function impulse(id: SpaceId, sr: number): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
-  const s = SPACES[id], n = Math.ceil((s.pre + Math.max(...s.t60) * 0.98) * sr), cuts = [200, 500, 1200, 3000, 7000], seed = id.length * 977 + id.charCodeAt(0);
+  const s = SPACES[id], n = Math.ceil((s.pre + Math.max(...s.t60) * 0.82) * sr), cuts = [200, 500, 1200, 3000, 7000], seed = id.length * 977 + id.charCodeAt(0);
   return [0, 1].map((ch) => {
     const x = new Float32Array(n), rng = new Rng(seed + ch * 5557), f = cuts.map((c) => [new Biquad('lp', c, 0.6, sr), new Biquad('lp', c, 0.6, sr)]);
     const p = Math.round(s.pre * sr), d = s.t60.map((t) => Math.exp(-6.9078 / (t * sr))), g = s.tilt.map((t) => db(t));
@@ -40,7 +40,7 @@ export function impulse(id: SpaceId, sr: number): [Float32Array<ArrayBuffer>, Fl
     const pan = (v: number): number => Math.sqrt(0.5 * (1 + (ch ? v : -v))); let e = 0; for (const v of x) e += v * v; const lvl = Math.sqrt(e);
     for (const [t, dB, v] of s.early) { const o = Math.round((t + (ch ? 0.00037 : 0)) * sr), a = db(dB) * pan(v) * lvl * 1.1; for (let i = 0; i < 40; i++) x[o + i] += a * 0.35 * Math.exp(-i / 7) * (i ? rng.g() : 1.4); }
     for (const [t, dB, v, lp] of s.echo ?? []) { const m = Math.round(0.06 * sr), b = new Float32Array(m), q = new Biquad('lp', lp, 0.7, sr); let z = 0; for (let i = 0; i < m; i++) { b[i] = q.tick(rng.g() * Math.sin((Math.PI * i) / m) ** 2); z += b[i] * b[i]; } const o = Math.round(t * sr), a = (db(dB) * pan(v) * lvl) / Math.sqrt(z); for (let i = 0; i < m && o + i < n; i++) x[o + i] += b[i] * a; }
-    new Biquad('hp', s.hp, 0.7, sr).run(x); const fade = Math.round(0.25 * sr); for (let i = 0; i < fade; i++) x[n - 1 - i] *= i / fade;
+    new Biquad('hp', s.hp, 0.7, sr).run(x); const fade = Math.round(0.4 * sr); for (let i = 0; i < fade; i++) x[n - 1 - i] *= i / fade;
     e = 0; for (const v of x) e += v * v; const k = 1 / Math.sqrt(e); for (let i = 0; i < n; i++) x[i] *= k; return x;
   }) as [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>];
 }

@@ -47,7 +47,9 @@ const BASIC: Cue[] = ['found', 'solved', 'tegami', 'fox', 'secret', 'colour'];
 const STOCK = ['step:paper', 'step:snow', 'step:stone', 'step:wood', 'step:grass', 'step:leaves', 'foxstep', 'fox', 'fold', 'ear', 'leaf', 'page', 'hang', 'unhang', 'wrong', 'click', 'hover', 'open', 'close', 'tick', 'inkdrop', 'brushdown', 'brushup', 'say:stone', 'say:river', 'say:lantern', 'say:fox', 'plip', 'windtest', 'right', 'flood', 'fuse', 'stamp'];
 
 interface Deck { id: number; scene: SceneMusic; g: GainNode; at: number; free: AudioBuffer[]; spare: ArrayBuffer[]; dead: boolean }
-interface Room { id: SpaceId; in: GainNode; out: GainNode; conv: ConvolverNode }
+interface Room { id: SpaceId; in: GainNode; out: GainNode; nodes: AudioNode[] }
+/** Seconds of reverb one ConvolverNode gets. The browser prepares a long one on the main thread in one go (4 s: more than 50 ms); in pieces nobody notices. */
+const TAIL = 0.875;
 interface Shelf { a: (AudioBuffer | undefined)[]; asked: Set<number>; used: number; bytes: number; last: number; at: number }
 
 class Engine {
@@ -107,11 +109,18 @@ class Engine {
   private to(p: AudioParam, v: number, sec: number): void { const t = this.ctx!.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, Math.max(0.004, sec / 4)); }
   private level(): void { if (!this.ctx) return; this.to(this.master.gain, this.set.muted || this.hidden ? 0 : 0.5, 0.12); this.to(this.music.gain, loud(this.set.music) * 1.4, 0.15); this.to(this.fx.gain, loud(this.set.sfx) * 1.18, 0.15); this.to(this.fxRoom.gain, loud(this.set.sfx) * 1.18, 0.15); }
   private space(): SpaceId { return this.want.scene ? THEMES[this.want.scene].space : 'snow'; }
-  /** Walk into another room: the new reverb fades in, the old one rings out and is taken away. */
+  /** Walk into another room: its reverb is put together piece by piece, then fades in while the old one rings out and is taken away. */
   private enter(id: SpaceId): void {
     const c = this.ctx!; if (this.rooms[0]?.id === id) return; const ir = this.irs.get(id); if (!ir) { this.post!({ t: 'room', space: id }); return; }
-    const conv = c.createConvolver(); conv.normalize = false; conv.buffer = ir; const i = c.createGain(), out = c.createGain(); this.roomIn.connect(i).connect(conv).connect(out).connect(this.master); i.gain.value = 0; this.to(i.gain, 1, 1.2);
-    for (const r of this.rooms) { this.to(r.in.gain, 0, 1.2); setTimeout(() => { r.in.disconnect(); r.conv.disconnect(); r.out.disconnect(); }, 7000); } this.rooms = [{ id, in: i, out, conv }]; for (const k of this.irs.keys()) if (this.irs.size > 2 && k !== id) this.irs.delete(k);
+    const i = c.createGain(), out = c.createGain(), room: Room = { id, in: i, out, nodes: [i, out] }, n = Math.round(TAIL * RATE); i.gain.value = 0; out.connect(this.master); this.rooms.unshift(room);
+    const leave = (r: Room, ms: number): void => { this.to(r.in.gain, 0, 1.2); setTimeout(() => { for (const x of r.nodes) x.disconnect(); }, ms); };
+    const piece = (k: number): void => {
+      if (this.rooms[0] !== room) return leave(room, 100); const len = Math.min(n, ir.length - k * n), b = new AudioBuffer({ length: len, numberOfChannels: 2, sampleRate: RATE }), v = c.createConvolver(); for (let q = 0; q < 2; q++) b.copyToChannel(ir.getChannelData(q).subarray(k * n, k * n + len), q);
+      v.normalize = false; v.buffer = b; let from: AudioNode = i; if (k) { const d = c.createDelay(8); d.delayTime.value = k * TAIL; i.connect(d); room.nodes.push(d); from = d; } from.connect(v).connect(out); room.nodes.push(v);
+      if ((k + 1) * n < ir.length) { setTimeout(() => piece(k + 1), 25); return; }
+      this.roomIn.connect(i); this.to(i.gain, 1, 1.2); for (const r of this.rooms) if (r !== room) leave(r, 7000); this.rooms = [room];
+    };
+    piece(0); for (const k of this.irs.keys()) if (this.irs.size > 2 && k !== id) this.irs.delete(k);
   }
 
   // ---- music ----

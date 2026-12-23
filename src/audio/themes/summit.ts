@@ -46,7 +46,7 @@ export const summit: Theme = { bpm: 58, beats: 4, key: 'D major pentatonic over 
 
 // Four Seasons: each season is one voice of the same eight bars. The garden plays those that hang on its trees (mood 'winter+spring'), the one she stands in loudest
 // (mood's second argument). When all four are there it turns out that they were always one piece
-export const seasons: Theme = { ...summit, gain: -4.5, bpm: 84, form: 'Y1 Y2', void: 'VU VW', sec: { ...sec,
+export const seasons: Theme = { ...summit, gain: -4.5, bpm: 84, form: 'Y1 Y2 Y1 Y3 Y2 Y3', void: 'VU VW', sec: { ...sec,
   Y1: { ch: 'D | Ea | D | A | Bm | Bm | Ea | D |', rit: 0.03, p: { pad: '@pad', sho: '@pad p',
     spring: 'mf F#5:1.5 E5:.5 D5 B4 | A4%:3 B4 | D5:1.5 E5:.5 F#5 A5 | E5%:3 - | F#5:1.5 E5:.5 D5 E5 | B4:2 A4 F#4 | A4 B4 D5 F#5 | D5%:3 - |', springK: '@flow p',
     summer: "mf -:4 | - (A5:.5 B5:.5 D6 B5) | A5%:3 - | - (B5:.5 A5:.5 F#5 A5) | -:4 | - (D6:.5 B5:.5 A5 B5) | F#5%:3 - | - (A5:.5 B5:.5) D6' - |", summerD: '..o.o.x...o.o.x. / ..o.o.x...o.oox.',
@@ -56,7 +56,13 @@ export const seasons: Theme = { ...summit, gain: -4.5, bpm: 84, form: 'Y1 Y2', v
     spring: 'mf A5:2 F#5 E5 | F#5:1.5 A5:.5 B5:2 | A5 F#5 E5 D5 | B4%:3 - | D5:1.5 E5:.5 F#5 D5 | E5:2 D5 B4 | A4 B4 D5 E5 | A4%:3 - |', springK: '@flow p',
     summer: "mf (D6:.5 B5:.5 A5:3) | -:4 | - (F#5:.5 A5:.5 B5 D6) | A5%:3 - | -:4 | (B5:.5 A5:.5 B5 D6:2) | -:4 | - (E6:.5 D6:.5 B5 A5) |", summerD: '..o.o.x...o.o.x. / ..o.o.x...o.oox.',
     autumn: 'mf D3:1.5 A3:.5 B3 A3 | B2:1.5 F#3:.5 A3 F#3 | D3:1.5 F#3:.5 A3 B3 | E3:2 B3 A3 | B2:1.5 D3:.5 F#3 A3 | E3:2 F#3 A3 | A2:1.5 E3:.5 A3 B3 | D3%:3 - |', autumnD: 'x...,...o...,...',
-    winter: 'mf F#6:4 | D6:2 B5:2 | A5:2 D6:2 | E6:4 | F#6:2 A6:2 | B5:4 | E6:2 D6:2 | A5:4 |', winterS: 'mp D3:4 | D3:4 | D3:4 | E3:4 | D3:4 | E3:4 | E3:4 | D3:4 |', winterD: 'o............... / ................' } } },
+    winter: 'mf F#6:4 | D6:2 B5:2 | A5:2 D6:2 | E6:4 | F#6:2 A6:2 | B5:4 | E6:2 D6:2 | A5:4 |', winterS: 'mp D3:4 | D3:4 | D3:4 | E3:4 | D3:4 | E3:4 | E3:4 | D3:4 |', winterD: 'o............... / ................' } },
+  // the same garden from the other side of the wall
+  Y3: { ch: 'G | D | Em | Bm | G | D | Ea | A |', tempo: 0.96, rit: 0.06, p: { pad: '@pad', sho: '@pad p',
+    spring: 'mf B4:1.5 D5:.5 G5 A5 | F#5%:3 - | E5:1.5 G5:.5 A5 B5 | F#5%:3 - | B5:1.5 A5:.5 G5 D5 | F#5:2 E5 D5 | B4 D5 E5 B4 | E5%:3 - |', springK: '@flow p',
+    summer: 'mf -:4 | - (A5:.5 B5:.5 D6 A5) | B5%:3 - | - (D6:.5 B5:.5 F#5 A5) | -:4 | - (D6:.5 E6:.5 D6 A5) | B5%:3 - | - (B5:.5 D6:.5 E6:2) |', summerD: '..o...x...o...x. / ..o...x...o.oox.',
+    autumn: 'mf D3:1.5 G3:.5 B3 G3 | D3:1.5 A3:.5 F#3 D3 | E3:1.5 B3:.5 G3 B3 | F#3:2 D3 B2 | G3:1.5 D3:.5 B3 G3 | F#3:2 A3 D3 | E3:1.5 A3:.5 B3 D4 | E3%:3 - |', autumnD: 'x.....o.....x... / x.....o...x.x...',
+    winter: 'mf B6:2 G6:2 | F#6:4 | G6:2 E6:2 | D6:4 | G6:2 B6:2 | A6:4 | E6:2 B5:2 | E6:4 |', winterS: 'mp D3:4 | D3:4 | E3:4 | D3:4 | D3:4 | D3:4 | E3:4 | E3:4 |', winterD: 'o............... / ................' } } },
   parts: { ...parts, pad: { ...parts.pad, lay: 1, vol: -9 }, spring: { in: 'koto', lay: 1, vol: -3, pan: 0.3, send: -7, tag: 'spring' }, springK: { in: 'finger', lay: 3, vol: -8, pan: 0.4, send: -8, tag: 'spring' }, summer: { in: 'bue', lay: 1, vol: -5, pan: 0.05, send: -7, tag: 'summer' }, summerD: { in: 'drum:shime', lay: 3, vol: -15, pan: -0.1, send: -12, tag: 'summer' },
     autumn: { in: 'bass', lay: 1, vol: 0, pan: -0.35, send: -10, tag: 'autumn' }, autumnD: { in: 'drum:mokugyo', lay: 3, vol: -11, pan: -0.45, send: -11, tag: 'autumn' }, winter: { in: 'box', lay: 1, vol: -6, pan: -0.05, send: -4, tag: 'winter' }, winterS: { in: 'bow', lay: 1, vol: -9, send: -7, swell: 1.2, bright: 0.2, tag: 'winter' }, winterD: { in: 'drum:suzuLong', lay: 3, vol: -16, pan: 0.15, send: -6, tag: 'winter' } } };
 
@@ -89,7 +95,7 @@ export const elders: Theme = { ...summit, gain: -2.5, bpm: 70, form: 'E3 E2 E3 E
 // The Tree of Words: three notes, te-ga-mi, called from every side
 export const tree: Theme = { ...summit, gain: -2.2, bpm: 63, beats: 3, form: 'Z1 Z2', void: 'VZ', sec: {
   Z1: { ch: 'D | D | G | G | Bm | Bm | Em | Em | D | D | G | G | Em | Em | A | A |', rit: 0.06, p: {
-    box: 'mp D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 |', mel: 'mp -:3 | (D4 A4 B4) | -:3 | (D4 A4 B4) | F#4%:3 | (D4 A4 B4) | E4%:3 | (D4 A4 B4) | A4%:3 | (F#4 E4 D4) | (B3 D4 E4) | (G4 A4 B4) | (D5:2 B4) | (A4 G4 E4) | (F#4:2 E4) | E4%:2 - |',
+    box: 'mp D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | -:3 | -:3 | D5 A5 B5 | -:3 | -:3 | -:3 |', mel: 'mp -:3 | (D4 A4 B4) | -:3 | (D4 A4 B4) | F#4%:3 | (D4 A4 B4) | E4%:3 | (D4 A4 B4) | A4%:3 | (F#4 E4 D4) | (B3 D4 E4) | (G4 A4 B4) | (D5:2 B4) | (A4 G4 E4) | (F#4:2 E4) | E4%:2 - |',
     cel: 'p -:3 | -:3 | -:3 | -:1.5 D6:.5 A6:.5 B6:.5 | -:3 | -:3 | -:3 | -:1.5 D6:.5 A6:.5 B6:.5 | -:3 | -:3 | -:3 | -:1.5 D6:.5 A6:.5 B6:.5 | -:3 | -:3 | D6 A6 B6 | -:3 |', pad: '@pad', sho: '@pad p', bow: '@pad p', koto: '@lace', bass: '@b_w', bell: 'p A3:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | A3:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 |' } },
   Z2: { ch: 'D | D | Bm | Bm | Ea | Ea | Em | Em | C | C | Bm | Bm | Ea | Ea | A | A |', rit: 0.1, p: {
     box: 'mp D5 A5 B5 | F#5:3 | D5 A5 B5 | F#5:3 | D5 A5 B5 | F#5:2 E5 | -:3 | -:3 | D5 G5 B5 | E5:3 | D5 A5 B5 | F#5:3 | D5 A5 B5 | F#5:2 E5 | -:3 | -:3 |', mel: 'mp (F#5:2 E5) | D5%:2 - | (B4 D5 F#5) | E5%:2 - | (A4 D5 E5) | F#5%:2 - | (G5:2 E5) | (E5:2 D5) | (E5:2 G5) | (D5:2 C5) | (D5:2 F#5) | B4%:2 - | (E5:2 D5) | (B4:2 G4) | A4%:3 | -:3 |',
