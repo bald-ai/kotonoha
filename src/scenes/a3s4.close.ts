@@ -87,7 +87,7 @@ for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 11, y = -2.6 + r() * 2.4 
   homesFor(letters: LampLetters, list: readonly { word: string; pick: number; y: number }[]): void {
     const Z = 9.4, k = (4.14 + Z) / 4.14;
     list.forEach((h, i) => {
-      const s = i % 2 ? 1 : -1, n = [...h.word].length, Y = AT[1] + (h.y - AT[1]) * k * 0.94 + 0.1, x0 = Y < AT[1] - 0.6 ? 2.15 : 1.55, size = Math.min(0.42, (3.72 - x0) / n), x = s * (x0 + (n * size * 1.06) / 2);
+      const s = i % 2 ? 1 : -1, n = [...h.word].length, Y = AT[1] + (h.y - AT[1]) * k * 0.94 + 0.1, x0 = Y < AT[1] - 0.6 ? 2.4 : 1.86, size = Math.min(0.42, (3.72 - x0) / n), x = s * (x0 + (n * size * 1.06) / 2);
       this.homes.push(letters.text(h.word, { at: [AT[0] + x, Y, AT[2] - Z], size, gap: 1.06, word: 63, color: '#ff9a3c', lit: 0 }));
     });
   }

@@ -18,6 +18,8 @@ import { INK_TILE, NOISE } from '../ink';
 import { perStage } from './a3s4.lamps';
 
 export const MAX = 13;
+/** The envelope of the prologue (0.226 x 0.160 with a pointed flap on the long side), turned upright. */
+export const ENVELOPE = 0.160 / 0.226;
 export interface PaperSign { readonly char: string; readonly vertical?: 'plain' | 'bar' | 'small' | 'corner' }
 export interface Dress { kind: 'envelope' | 'slip'; signs: readonly PaperSign[]; /** Height in metres. */ h: number; /** Width / height. */ aspect?: number; /** Signs side by side instead of one under the other. */ across?: boolean }
 
@@ -58,12 +60,12 @@ export class WarmPaper {
 
   /** Lays out the signs. Paints their tiles, so do it before the picture needs them. */
   dress(d: Dress): this {
-    const n = Math.min(MAX, d.signs.length), aspect = d.aspect ?? (d.kind === 'envelope' ? 0.46 : 0.42);
+    const n = Math.min(MAX, d.signs.length), aspect = d.aspect ?? (d.kind === 'envelope' ? ENVELOPE : 0.42);
     this.signs = d.signs.slice(0, n); this.done.fill(0);
     this.look[0] = aspect; this.look[1] = d.kind === 'envelope' ? 1 : 0; this.look[2] = n; this.look[3] = 0;
     this.mesh.scale.set(d.h * aspect, d.h, d.h);
     if (d.across) { const s = Math.min(0.72, (aspect * 0.86) / Math.max(1, n)); for (let i = 0; i < n; i++) this.set(i, 0.5 + ((i - (n - 1) / 2) * s) / aspect, 0.5, s * 0.94, d.signs[i]); } else {
-      const top = d.kind === 'envelope' ? 0.20 : 0.07, room = d.kind === 'envelope' ? 0.70 : 0.86, s = Math.min(aspect * 0.66, room / n), y0 = top + (room - s * n) * 0.42;
+      const top = d.kind === 'envelope' ? 0.09 : 0.07, room = d.kind === 'envelope' ? 0.82 : 0.86, s = Math.min(d.kind === 'envelope' ? 0.215 : aspect * 0.66, room / n), y0 = top + (room - s * n) * 0.42;
       for (let i = 0; i < n; i++) this.set(i, 0.5, y0 + (i + 0.5) * s, s * 0.95, d.signs[i]);
     }
     return this;
@@ -91,8 +93,9 @@ const SHEET_FRAG = /* glsl */ `
   vec2 d = vec2((q.x - uHot.x) * asp, q.y - uHot.y); float r = length(d), k = uHot.z * (.93 + .07 * sin(uTime * 7.3) * sin(uTime * 3.1));
   float core = exp(-r * r * 85.), skirt = exp(-r * r * 11.), thin = .74 + .52 * fib.g * (.6 + .8 * cl.r);
   float far = .10 + .10 * exp(-q.y * -1.2) * 0.;
-  // an envelope is folded: a flap at the back above, one seam down the middle, both only seen against the light
-  float seam = 0.; if (uSheetLook[1] > .5) { seam = smoothstep(.016, .004, abs((q.x - .62) * asp)) * .30 + smoothstep(.010, .002, abs(q.y - .115 - .015 * sin(q.x * 3.14))) * .5 + step(q.y, .115) * .16 + step(.62, q.x) * .07; }
+  // an envelope is folded: a pointed flap from the long side, a shallower one against it, both only seen against the light
+  float seam = 0.; if (uSheetLook[1] > .5) { float y0 = q.y - .5, mid = .5 - sqrt(y0 * y0 + .0012), flap = 1. - 1.18 * mid, pocket = .80 * mid;
+    seam = smoothstep(.013, .003, abs(q.x - flap) * asp * .70) * .55 + smoothstep(flap - .002, flap + .002, q.x) * .17 + smoothstep(.010, .002, abs(q.x - pocket) * asp * .78) * .20 + smoothstep(pocket + .002, pocket - .002, q.x) * .07; }
   float below = exp(-(1. - q.y) * 3.1) * (.55 + .45 * k) * step(.001, uHot.z);                     // the flame itself stands right under the paper
   float lightK = (k * (core * 1.20 + skirt * .82) + below * .46) * thin * (1. - seam * .55);
   vec3 cold = sheet * vec3(.56, .60, .71) * (.86 + .22 * cl.g) * (1. - seam * .12);

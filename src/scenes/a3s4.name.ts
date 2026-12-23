@@ -27,6 +27,8 @@ import { land, onMoka, onWords, toWorld, WORDSTALL } from './a3s4.town';
 
 /** Where she stands when it gets quiet. */
 const SPOT: V2 = [-1.85, 0.75];
+/** How tall the envelope is from close by. */
+const TALL = 0.95;
 /** Size of a letter in the sky, and how high they hang. */
 const SKY = (n: number): number => Math.min(4.3, 30 / n), HIGH = 15.8;
 export class Name {
@@ -58,8 +60,8 @@ export class Name {
     this.gold = ink.signs(ctx, 14, { glow: true }); this.gold.mesh.visible = false;
     for (const [who, text] of [['chika', 'チカ'], ['moka', 'モカ'], ['taro', 'タロ'], ['noel', 'ノエル'], ['bag', 'テガミ']] as const) { const first = this.gold.count; for (const c of text) this.gold.add(c, { position: [0, -9, 0], size: 0.24, style: 'paint', color: [1, 0.78, 0.36], opacity: 0, wet: 0 }); this.seats.push({ who, first, n: [...text].length }); }
     // ── the envelope in her hands, blank
-    const e = new Geo(172); e.box(0.165, 0.355, 0.007, { color: '#f7efdc', kind: 'paper', word: 63, line: 'normal' }).move(0, -0.177, 0); this.paper = ctx.prop(e, { shadow: false }); this.paper.visible = false; ctx.own({ dispose: () => { this.paper.removeFromParent(); } });
-    const q = new Geo(173); q.plate([[0, 0], [-0.055, 0], [-0.03, 0.03], [-0.012, 0.045], [0, 0.07]], 0.010, { color: '#5a3416', kind: 'paper', word: 63, line: 'thin' }); this.edge = ctx.prop(q, { shadow: false }); this.paper.add(this.edge); this.edge.position.set(0.083, -0.178, 0.001); this.edge.scale.setScalar(0.001);
+    const e = new Geo(172); e.box(0.212, 0.30, 0.007, { color: '#f7efdc', kind: 'paper', word: 63, line: 'normal' }).move(0, -0.15, 0); this.paper = ctx.prop(e, { shadow: false }); this.paper.visible = false; ctx.own({ dispose: () => { this.paper.removeFromParent(); } });
+    const q = new Geo(173); q.plate([[0, 0], [-0.055, 0], [-0.03, 0.03], [-0.012, 0.045], [0, 0.07]], 0.010, { color: '#5a3416', kind: 'paper', word: 63, line: 'thin' }); this.edge = ctx.prop(q, { shadow: false }); this.paper.add(this.edge); this.edge.position.set(0.106, -0.151, 0.001); this.edge.scale.setScalar(0.001);
     // ── snow that has come down over the way to the summit
     const w = new Geo(174); w.paint({ word: C.stairs, kind: 'snow', color: '#f7f8f4' }); w.ico(1.9, 3, { line: 'normal' }).noise(0.35, 0.9, 4).scale(1.05, 0.92, 0.62).move(0.1, 0.55, 0.35); w.ico(1.2, 3).noise(0.25, 1.1, 7).scale(1, 0.75, 0.7).move(-1.0, 0.2, 0.9); w.ico(1.0, 2).noise(0.2, 1.2, 9).scale(1.1, 0.7, 0.8).move(1.25, 0.15, 0.95); this.curtain = ctx.prop(w); this.curtain.position.set(...P.stairs); this.curtain.rotation.y = -0.2;
     ctx.interact({ id: 'stairs', at: toWorld(P.stairs, -0.2, [0.3, 1.2, -0.6]), r: 1.3, stand: [P.stairs[0] - 0.1, P.stairs[2] + 1.35], label: 'Up', when: () => m.is('stairs') && !this.busy, use: () => this.leave() });
@@ -68,7 +70,7 @@ export class Name {
 
   /** The signs beside her letters come last: they hang in the dark far above the square and are drawn only there. */
   buildHomes(): void {
-    const { letters, close, goods, env } = this.m, list: { word: string; pick: number; y: number }[] = []; close.paper.dress({ kind: 'envelope', signs: env.glyphs, h: 1.02 }); close.pose(1); const v = new Vector3(); this.homesFrom = letters.list.length;
+    const { letters, close, goods, env } = this.m, list: { word: string; pick: number; y: number }[] = []; close.paper.dress({ kind: 'envelope', signs: env.glyphs, h: TALL }); close.pose(1); const v = new Vector3(); this.homesFrom = letters.list.length;
     env.glyphs.forEach((gl, i) => {
       if (gl.to || gl.char === '・') { this.homeOf.push({ sign: -1, pick: 0 }); return; }
       const h = homeSign(gl.char, goods.words.map((w) => w.kata), this.m.street), cs = [...h.word], old = list.findIndex((x) => x.word === h.word);
@@ -149,7 +151,7 @@ export class Name {
     });
     this.busy = false; m.g.progress();
   }
-  private hold(): void { const her = this.m.her; her.span = 0.085; her.hold.add(this.paper); this.paper.position.set(0, 0.17, 0.01); this.paper.rotation.set(0, 0, 0); this.paper.visible = true; }
+  private hold(): void { const her = this.m.her; her.span = 0.108; her.hold.add(this.paper); this.paper.position.set(0, 0.07, 0.015); this.paper.rotation.set(0, 0, 0); this.paper.visible = true; }
   private async tooHot(id: string): Promise<void> {
     const m = this.m, { ctx } = m; this.busy = true; const a = this.edge.scale.x;
     await ctx.cutscene(async () => { void m.her.play('reach'); await ctx.wait(0.45); audio.sfx('fire', { gain: 0.6 }); audio.sfx('scorch'); if (id === 'chika') { m.chika.flame = 1.8; } if (id === 'fire') audio.sfx('light'); await ctx.tween(0.6, (k) => { this.edge.scale.setScalar(Math.max(0.001, a + (Math.min(1.5, a + 0.5) - a) * k)); }); void m.her.play('slapped'); void m.say('chika', 'ダメ！', { act: 'panic', hold: 0.8 }); audio.sfx('slap', { gain: 0.5 }); await ctx.wait(1.3); if (id === 'chika') m.chika.flame = 0.55; m.mark('burnt'); });
@@ -212,7 +214,7 @@ export class Name {
     await ctx.cutscene(async () => {
       void ctx.cam.play({ look: [n.pos.x + 0.15, 0.78, n.pos.z + 0.45], frame: [4.3, 2.42], yaw: 15, pitch: 6, follow: 0, fov: 34 }, 1.8); void n.turnTo(m.her); n.lookAt(m.her); await c.walkTo([n.pos.x + 0.55, 0, n.pos.z + 0.35], { speed: 3.0, face: n as never }); await ctx.wait(0.3);
       audio.hush(0, 1.8); void n.play('nod'); await ctx.wait(0.8); c.settle('hold'); void c.play('bow'); m.lamp(C.litFire, false); await ctx.wait(1.1); this.hub.whole();
-      const burnt = m.is('burnt'); close.paper.dress({ kind: 'envelope', signs: m.env.glyphs, h: 1.02 }); close.paper.burn(burnt ? 0.42 : 0);
+      const burnt = m.is('burnt'); close.paper.dress({ kind: 'envelope', signs: m.env.glyphs, h: TALL }); close.paper.burn(burnt ? 0.42 : 0);
       await this.blink(() => this.toClose('name'), 0.9, 2.0); audio.loop('snow', 0.35); await ctx.wait(0.8); n.lookAt([AT[0], AT[1] + 1.2, AT[2] + 1.2] as never);
       await this.warming({ flame: (k) => { n.flame = 0.72 + 0.34 * k; }, sign: (i) => {
         const gl = m.env.glyphs[i], h = this.homeOf[i]; audio.beat(gl.char, 0.85, 0); if (h && h.sign >= 0) { const l = close.homes[h.sign][h.pick]; void ctx.wait(0.25).then(() => m.glow(l, 1.15, 0.5)); }

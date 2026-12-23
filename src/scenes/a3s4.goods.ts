@@ -34,7 +34,7 @@ function models(only: readonly Good[]): Geo {
   kind('stone', () => { g.box(0.42, 0.56, 0.12, { color: '#4a4d52', kind: 'stone', bevel: 0.035, line: 'use' }).jitter(0.006).move(0, -0.28, -0.07); });
   kind('orange', () => { g.sphere(0.085, { seg: 12, color: '#f08a2c' }).scale(1, 0.88, 1).move(0, 0.075, 0); g.sphere(0.012, { seg: 5, color: '#4f7a4e' }).move(0, 0.15, 0); });
   kind('scarflet', () => { g.tube([...R(0.075, 0.03, 12)], 0.026, { closed: true, sides: 7, color: '#d3141a', kind: 'cloth' }); g.box(0.045, 0.02, 0.16, { color: '#d3141a', kind: 'cloth', bevel: 0.006 }).rotY(0.4).move(0.06, 0.005, 0.12); });
-  kind('envelope', () => { g.box(0.15, 0.33, 0.012, { color: '#f7efdc', kind: 'paper', line: 'bold' }).move(0, -0.165, 0); });
+  kind('envelope', () => { g.box(0.19, 0.268, 0.012, { color: '#f7efdc', kind: 'paper', line: 'bold' }).move(0, -0.134, 0); });
   return g;
 }
 
