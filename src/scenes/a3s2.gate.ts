@@ -26,6 +26,9 @@ import { Turtle } from './a3s2.turtle';
 const HUT_YAW = P.hutYaw, onHut = (x: number, y: number, z: number): V3 => [P.hut[0] + x * Math.cos(HUT_YAW) + z * Math.sin(HUT_YAW), P.hut[1] + y, P.hut[2] - x * Math.sin(HUT_YAW) + z * Math.cos(HUT_YAW)];
 const DOOR = onHut(0, 0, 1.15);
 
+/** What the two signs say as long as their lamp is missing. */
+const HUT0 = 'トイレ'.replace('イ', ''), GATE0 = 'スライド'.replace('ラ', '');
+
 /** He has had the large one. Legs crossed, on tiptoe, since midnight. */
 export class Urgent extends LanternOne {
   urge = 0; private u = 0;
@@ -81,9 +84,9 @@ export class Gate {
   }
   /** Where is this lamp now? */
   private lies(l: Lamp): { s: Sign; i: number } | null { // asked by every lamp in every frame: looked up once after each change
-    if (this.seen !== this.s.rev) { this.seen = this.s.rev; this.spot.fill(-1); this.s.list.forEach((s, k) => { s.lamps.forEach((x, i) => { if (x) this.spot[x.index] = k * 16 + i; }); }); } const q = this.spot[l.index]; if (q < 0) return null; HERE.s = this.s.list[q >> 4]; HERE.i = q & 15; return HERE;
+    if (this.seen !== this.s.rev) { this.seen = this.s.rev; this.spot.fill(-1); this.s.list.forEach((s, k) => { s.lamps.forEach((x, i) => { if (x) this.spot[x.index] = k * 16 + i; }); }); } const q = this.spot[l.index]; if (q < 0) return null; const o = this.found; o.s = this.s.list[q >> 4]; o.i = q & 15; return o;
   }
-  private readonly spot = new Int16Array(64).fill(-1); private seen = -1;
+  private readonly found: { s: Sign; i: number } = { s: null as never, i: 0 }; private readonly spot = new Int16Array(64).fill(-1); private seen = -1;
   private ra(): Lamp | null { for (const s of this.s.list) for (const l of s.lamps) if (l?.char === 'ラ' && s !== this.sign) return l; return null; }
 
   // ───────────────────────────────────────── the man, his cup, his hut
@@ -93,7 +96,7 @@ export class Gate {
   private async blink(s: Sign): Promise<void> { for (const k of [0.5, 0, 0.5, 0]) { for (const l of s.lamps) if (l) void this.t.glow(l, k, 0.12); await this.t.ctx.wait(0.18); } }
   private async toilet(): Promise<void> {
     const { t, s } = this, { ctx } = t, x = s.text(this.hut), l = this.hut.lamps; if (t.is('relief') && x === 'トイレ') { t.lit(l, 1); return; }
-    if (x === 'トレ') { t.lit(l, t.is('relief') ? 0.15 : 0); if (t.is('relief')) { void t.L.fade(G.heart, 0, 0.3); } return; }
+    if (x === HUT0) { t.lit(l, t.is('relief') ? 0.15 : 0); if (t.is('relief')) { void t.L.fade(G.heart, 0, 0.3); } return; }
     if (x === 'トイレ') return this.relief();
     await t.spell(l, { to: 0.15, gain: 0.6 }); t.g.saw(x, 'hut'); if (x === 'トラレ') { // there is a tiger in that word
       audio.sfx('purr', { pitch: -12, gain: 1 }); audio.sfx('giantstep', { gain: 0.35 }); ctx.cam.shake(0.10, 0.9); void t.L.fade(G.heart, 1.3, 0.1).then(() => t.L.fade(G.heart, 0, 0.5)); const m = this.man; void m.play('panic'); m.nav = null; await m.walkTo([P.keeper[0] - 1.5, UP, P.keeper[2] - 0.5], { speed: 5, face: [P.hut[0], P.hut[2]] as never }); void t.say('keeper', 'l.toilet'); await ctx.wait(1.0); void m.walkTo(P.keeper, { speed: 1.6 }).then(() => { void m.turnTo(-0.35); m.nav = ctx.nav; });
@@ -116,7 +119,7 @@ export class Gate {
   // ───────────────────────────────────────── the gate
 
   private async slide(): Promise<void> {
-    const { t, s } = this, { ctx } = t, x = s.text(this.sign), l = this.sign.lamps; if (x === 'スイド') { t.lit(l, 0); return; }
+    const { t, s } = this, { ctx } = t, x = s.text(this.sign), l = this.sign.lamps; if (x === GATE0) { t.lit(l, 0); return; }
     if (x !== 'スライド') { await t.spell(l, { to: 0.12, gain: 0.6 }); t.g.saw(x, 'gate'); audio.sfx('buzz', { gain: 0.5 }); void this.man.play('shake'); return; }
     if (t.is('open')) { t.lit(l, 1); return; } t.mark('la'); void t.give('スライド', P.gateSign, { seconds: 1.8, reach: 8 }); audio.cue('word'); await t.spell(l, { step: 0.26, gain: 1 }); t.g.confirm('スライド', 'gate', { quiet: true }); for (let i = 0; i < 4; i++) { audio.sfx('crack', { pitch: i * 2, gain: 0.5 }); fx.scraps([P.gate[0] - 0.9 + i * 0.7, UP + 0.1, P.gate[2] + 0.2], { quiet: true, size: 0.5, color: '#dff1f6' }); await ctx.wait(0.13); }
     await this.nudge(); if (t.is('relief')) await this.open(); else { void this.man.play('huh'); void t.say('keeper', 'l.toilet'); }
@@ -144,21 +147,21 @@ export class Gate {
   // ───────────────────────────────────────── the person leaves the tree
 
   /** イ off its nail. */
-  private async pull(): Promise<void> { const { t, s } = this; if (t.busy || !this.plate.lamps[0]) return; if (!this.ready) return this.squeak(); const first = !t.is('fir'); if (t.hand) t.back(); if (!first) { this.tree.opacity(0.6); await s.take(this.plate, 0); return; } audio.sfx('creak', { gain: 0.5, pitch: 5 }); this.free(true); await s.take(this.plate, 0); this.free(false); await this.wow(); }
+  private async pull(): Promise<void> { const { t, s } = this; if (t.busy || !this.plate.lamps[0]) return; if (!this.ready) return this.squeak(); const first = !t.is('fir'); if (t.hand) t.back(); if (!first) this.tree.opacity(0.6); else audio.sfx('creak', { gain: 0.5, pitch: 5 }); this.free(true); try { await s.take(this.plate, 0); } finally { this.free(false); } if (first) await this.wow(); }
   /** As long as the street is cold it is frozen to its nail. It swings and squeaks, and a little frost comes down. */
   private async squeak(): Promise<void> { const { t } = this, l = this.plate.lamps[0]!; void t.her.play('reach'); audio.sfx('creak', { gain: 0.4, pitch: 7, pan: t.pan(l.pos.x) }); fx.sparkle([l.pos.x, l.pos.y - 0.2, l.pos.z + 0.1], { size: 0.5, n: 4, quiet: true }); await t.ctx.tween(1.3, (k) => { this.jolt = Math.sin(k * 22) * 0.30 * (1 - k); }, ease.linear); this.jolt = 0; audio.sfx('creak', { gain: 0.2, pitch: 9, pan: t.pan(l.pos.x) }); await t.ctx.wait(0.35); audio.sfx('snore', { gain: 0.3, pitch: -3, pan: t.pan(P.rest[0]) }); t.her.lookAt([P.rest[0], UP + 1.2, P.rest[2]]); await t.ctx.wait(0.9); t.her.lookAt(null); }
   private jolt = 0; private wind = 2;
   /** It hangs on a nail, not in a socket: it can be taken although it does not burn. */
   private free(on: boolean): void { this.plate.on = on; }
   private async wow(): Promise<void> {
-    const { t } = this, { ctx } = t, sh = this.rest.shutter, [l, r] = this.rest.lids, x = P.rest[0]; t.busy = true; t.mark('fir'); try {
+    const { t } = this, { ctx } = t, sh = this.rest.shutter, [l, r] = this.rest.lids, gable = this.rest.gable, x = P.rest[0]; t.busy = true; t.mark('fir'); try {
       await ctx.cutscene(async () => {
         void ctx.cam.play('plate', 1.1); t.g.saw('木', 'plate'); audio.hush(0, 0.25); fx.sparkle([P.plate[0] + 0.24, P.plate[1], P.plate[2] + 0.2], { size: 1, quiet: true }); audio.sfx('sparkle', { gain: 0.5 }); void ctx.tween(1.2, (k) => this.tree.opacity(0.6 + 0.4 * k)); await ctx.wait(1.25);
         // something behind the shutter turns over in its sleep
         for (const [k, d] of [[0.5, 0.42], [0.8, 0.36], [1.2, 0.3]] as const) { audio.sfx('creak', { gain: 0.6 * k, pitch: -6 }); audio.sfx('giantstep', { gain: 0.35 * k, pitch: -4 }); ctx.cam.shake(0.04 * k, 0.3); fx.puff([x - 1 + k, UP + 0.4, P.rest[2] + 0.5], { quiet: true, size: 0.8 * k }); await ctx.tween(d, (q) => { sh.rotation.x = Math.sin(q * Math.PI) * 0.055 * k; sh.position.z = P.rest[2] + 0.02 + Math.sin(q * Math.PI) * 0.12 * k; }); await ctx.wait(0.2); }
         audio.sfx('creak', { gain: 1, pitch: -12 }); await ctx.wait(0.45); // one beat of nothing
         this.sleeper.place([P.fir[0] + 0.62, UP, P.fir[2] + 1.2], 0.1); void ctx.cam.play('fir', 0.9, ease.out); await ctx.wait(0.12); audio.sfx('pof'); audio.sfx('pof', { pitch: -7 }); audio.sfx('grow', { gain: 0.8 }); audio.sfx('snowfall', { delay: 0.2 }); ctx.cam.shake(0.22, 0.7); this.lumps.go(); void ctx.mood.to({ snowfall: 1, wind: 0.3 }, 0.6); void t.give('木', [P.fir[0], UP + 0.5, P.fir[2]], { seconds: 1.4, reach: 11 }); void t.flood(C.rest, P.plate, 2.0, 8); t.lamp(C.litFir, true, [P.fir[0], UP + 2, P.rest[2] + 1]);
-        void t.her.play('surprise'); void t.chika.play('fall'); void t.g.fox.do('back'); void this.man.play('surprise'); void ctx.tween(0.42, (k) => { l.rotation.z = 2.05 * k; r.rotation.z = -2.05 * k; }, ease.back); await ctx.tween(1.0, (k) => { this.grow(k); }, ease.linear); audio.cue('colour'); audio.sfx('flood', { gain: 0.6 }); audio.hush(1, 1.6); for (let i = 0; i < 9; i++) audio.sfx('rin', { gain: 0.25, pitch: 14 - i * 2, delay: 0.1 + i * 0.12 });
+        void t.her.play('surprise'); void t.chika.play('fall'); void t.g.fox.do('back'); void this.man.play('surprise'); void ctx.tween(0.42, (k) => { l.rotation.z = 2.05 * k; r.rotation.z = -2.05 * k; gable.rotation.x = -1.45 * k; }, ease.back).then(() => { gable.visible = false; }); fx.scraps([x, UP + 3.6, P.rest[2] + 0.1], { size: 1.1, n: 14, quiet: true, color: '#8b8378' }); await ctx.tween(1.0, (k) => { this.grow(k); }, ease.linear); audio.cue('colour'); audio.sfx('flood', { gain: 0.6 }); audio.hush(1, 1.6); for (let i = 0; i < 9; i++) audio.sfx('rin', { gain: 0.25, pitch: 14 - i * 2, delay: 0.1 + i * 0.12 });
         for (let i = 0; i < 26; i++) { const q = i * 2.39996, a = 1.2 + (i % 9) * 0.95; fx.sparkle([P.fir[0] + Math.sin(q) * a * 1.25, UP + 6.4 - (i % 13) * 0.4, P.rest[2] + 0.9 + Math.abs(Math.cos(q)) * 1.8], { size: 0.5, n: 3, quiet: true, delay: 0.25 + i * 0.17 }); }
         this.perch(); t.her.lookAt([P.fir[0], UP + 8, P.fir[2]]); await ctx.wait(1.5); const z = this.sleeper; z.shut = 0; void z.play('yawn'); audio.sfx('say', { who: 'lantern', pitch: -8, gain: 0.5 }); await ctx.wait(0.8); t.chika.settle('stand'); t.chika.lookAt([P.fir[0], UP + 7, P.fir[2]]); await t.say('chika', 'ツリー…', { romaji: 'tsurii…', hold: 0.7, words: ['tree'] }); await ctx.wait(0.25); void t.say('chika', 'ツリー！！', { act: 'jump', romaji: 'tsurii!!', hold: 1.0, words: ['tree'] }); audio.sfx('whistle', { gain: 0.35 }); t.g.keep('fir', 'Somebody was leaning on it.'); await ctx.wait(1.7);
       }, { skip: true });
@@ -166,7 +169,7 @@ export class Gate {
   }
   /** Somebody has slept in there. He sits on a bough now and does not know where he is. */
   private perch(): void { const z = this.sleeper; z.nav = null; z.place([P.fir[0] + 0.95, UP + 5.15, P.fir[2] + 1.35], 0.15); z.visible = true; z.settle('sit'); z.shut = 1; z.flame = 0.7; }
-  private grown(): void { const { t } = this, [l, r] = this.rest.lids; this.grow(1); l.rotation.z = 2.05; r.rotation.z = -2.05; this.rest.shutter.rotation.x = 0; this.rest.shutter.position.z = P.rest[2] + 0.02; this.perch(); this.sleeper.shut = 0; this.sleeper.flame = 0.9; t.ctx.reveal.set(C.fir, 1); t.ctx.reveal.set(C.rest, 1); t.lamp(C.litFir, true); this.tree.opacity(1); const c = t.chika; c.stop(); c.settle('stand'); c.lookAt(null); t.her.lookAt(null); t.g.confirm('木', 'plate', { quiet: true }); t.g.confirm('ツリー', 'tree', { quiet: true }); }
+  private grown(): void { const { t } = this, [l, r] = this.rest.lids; this.rest.gable.visible = false; this.grow(1); l.rotation.z = 2.05; r.rotation.z = -2.05; this.rest.shutter.rotation.x = 0; this.rest.shutter.position.z = P.rest[2] + 0.02; this.perch(); this.sleeper.shut = 0; this.sleeper.flame = 0.9; t.ctx.reveal.set(C.fir, 1); t.ctx.reveal.set(C.rest, 1); t.lamp(C.litFir, true); this.tree.opacity(1); const c = t.chika; c.stop(); c.settle('stand'); c.lookAt(null); t.her.lookAt(null); t.g.confirm('木', 'plate', { quiet: true }); t.g.confirm('ツリー', 'tree', { quiet: true }); }
 
   // ───────────────────────────────────────── カメ, and a post box
 
@@ -217,5 +220,4 @@ export class Gate {
 }
 /** Shop, x of its chimney, height of its mouth. */
 const STACKS: readonly (readonly [number, number, number])[] = [[2, -0.95, 6.2], [4, 0.8, 5.85], [7, -0.8, 6.55]];
-const HERE: { s: Sign; i: number } = { s: null as never, i: 0 };
 const flat = (p: V3): V2 => [p[0], p[2]], v3 = (v: Vector3): V3 => [v.x, v.y, v.z];

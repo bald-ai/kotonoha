@@ -39,6 +39,8 @@ export function verbOf(word: string): Verb {
   return 'look';
 }
 const v = new Vector3();
+/** What the pianist plays, over and over: eight notes, each the sound of one kana. */
+const SCALE = ['コ', 'ア', 'イ', 'オ', 'エ', 'ア', 'ウ', 'イ'] as const;
 
 export class Signs {
   readonly list: Sign[] = []; readonly shops: Shop[];
@@ -144,7 +146,7 @@ export class Signs {
     const { t } = this, s = this.shops[i], p = SHOPS[i].at, h = t.her.pos, far = Math.abs(p[0] - h.x) + Math.abs(p[1] - h.y) * 3; if (far > 12) return; const pan = t.pan(p[0]), g = (s.quiet > 1 ? 0.10 : 0.34) * Math.max(0.25, 1 - far / 13), [x, y, z] = t.windows.head(i), loud = s.quiet < 2 || s.mood !== 'idle';
     switch (verb) {
       case 'look': if (s.it === 'camera') { audio.sfx('switch', { gain: g, pitch: 6, pan }); fx.rays([x - 0.3, y - 0.1, z + 0.2], { size: 0.8, quiet: true }); } else audio.sfx('tick', { gain: g, pan }); break;
-      case 'play': if (loud) { const n = Math.floor(t.ctx.time / 0.68) % 8; audio.beat([...'コアイオエアウイ'][n], g * 1.5, pan); if (n % 2 === 0) fx.note([x - 0.7, y + 0.35, z + 0.15], n, { quiet: true, size: 0.8 }); } break;
+      case 'play': if (loud) { const n = Math.floor(t.ctx.time / 0.68) % 8; audio.beat(SCALE[n], g * 1.5, pan); if (n % 2 === 0) fx.note([x - 0.7, y + 0.35, z + 0.15], n, { quiet: true, size: 0.8 }); } break;
       case 'drink': audio.sfx('bubble', { gain: g, pan }); break; case 'eat': audio.sfx('scrape', { gain: g * 0.6, pitch: 5, pan }); break;
       case 'sleep': audio.sfx('snore', { gain: g * 0.9, pan }); break; case 'wear': audio.sfx('sweep', { gain: g * 0.7, pan }); break; case 'ride': audio.sfx('tok', { gain: g * 0.7, pitch: -3, pan }); break;
       case 'stroke': audio.sfx('boing', { gain: g * 0.6, pitch: 5, pan }); break; case 'throw': audio.sfx('pon', { gain: g * 0.6, pan }); break; case 'write': audio.sfx('pen', { gain: g * 0.6, pan }); break;

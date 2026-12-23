@@ -54,7 +54,7 @@ export default defineScene({
   update(dt, ctx) {
     const h = here.get(ctx); if (!h) return; const { t, s, low, gate } = h; t.present(); t.windows.update(dt); s.update(dt); gate.update(dt); t.place(); const up = t.is('sled'); if (h.block1.on === up) h.block1.on = !up; if (h.block2.on !== up) h.block2.on = up;
     if (!t.is('arrived') || t.busy || ctx.app.input.locked || t.g.looking) return; const p = t.her.pos; if (low.near && Math.abs(p.x - P.sled1[0]) < 2.3 && p.z > 4.6 && p.y < 1) return;
-    const z = zone(p); if (z !== h.now || low.near) { h.now = z; low.near = false; void ctx.cam.play(z, 1.9); }
+    const z = zone(p); if (z !== h.now || low.near) { h.now = z; low.far(); void ctx.cam.play(z, 1.9); }
   },
 });
 /** Which picture belongs to where she stands. */

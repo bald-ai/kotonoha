@@ -191,7 +191,7 @@ export async function shops(ctx: SceneCtx, carts: number): Promise<void> {
 
 // ───────────────────────────────────────────────────────────── the shop that never opens
 
-export interface Rest { /** the two halves of its roof, hinged at the eaves */ lids: [Mesh, Mesh]; shutter: Mesh }
+export interface Rest { /** the two halves of its roof, hinged at the eaves */ lids: [Mesh, Mesh]; /** the boards under them, hinged at their foot */ gable: Mesh; shutter: Mesh }
 export function rest(ctx: SceneCtx): Rest {
   const g = ctx.geo(21), W = P.restW, [x, y, z] = P.rest, word = C.rest, B = wood(Q.barkDeep), h = 3.15; g.paint({ word });
   g.group(() => {
@@ -207,16 +207,16 @@ export function rest(ctx: SceneCtx): Rest {
   // the shutter: old boards, two iron bands
   const s = ctx.geo(22); s.paint({ word }); const n = 9, ww = (W - 0.32) / n, r = rng(3); for (let i = 0; i < n; i++) s.box(ww - 0.02, 2.4, 0.07, { ...wood(mix('#8b8378', Q.woodDeep, r() * 0.5)), line: 'thin' }).move((i + 0.5) * ww - (W - 0.32) / 2, 0.14, 0); for (const v of [0.5, 2.1]) s.box(W - 0.34, 0.09, 0.05, { color: IRON, kind: 'metal', bevel: 0.01 }).move(0, v, 0.05);
   const shutter = ctx.prop(s, { material: paperHouse(ctx) }); shutter.position.set(x, y, z + 0.02);
-  const lid = (e: 1 | -1): Mesh => { // drawn with its hinge (the eaves) at the origin; the gable's half of the wall goes with it
+  const lid = (e: 1 | -1): Mesh => { // drawn with its hinge (the eaves) at the origin
     const q = ctx.geo(23 + e), H = W * 0.46, hw = W / 2 + 0.34, z0 = 0.5, z1 = -DEPTH - 0.2; q.paint({ word });
     // t = 0 at the eaves .. 1 at the ridge, which lies towards the middle of the house
     const at = (t: number, k: number, up: number): V3 => [-e * t * hw, (H + 0.1) * Math.pow(t, 1.08) - 0.1 + up, lerp(z0, z1, k)], face = (up: number, o: { kind: 'roof' | 'wood'; color: Col }, flip: boolean): void => { const p = q.sheet(6, 5, (u, v) => at(e > 0 ? 1 - u : u, v, up), o); if (flip) p.flip(); };
     face(0, { kind: 'roof', color: Q.roof }, false); face(-0.12, { kind: 'wood', color: Q.barkDeep }, true); q.beam([0, -0.16, z0], [-e * hw, H - 0.06, z0], 0.13, 0.07, { ...B, bevel: 0.01 });
     snowOn(q, (u, v) => at(e > 0 ? 1 - u : u, v * 1.02 - 0.01, 0.01), [0, 0.98, 0], 0.4, { nu: 7, nv: 7, word, seed: 11 + e });
-    const tri: V3[] = [[-e * 0.34, -0.02, -0.02], [-e * hw, -0.02, -0.02], [-e * hw, H * 0.93, -0.02]]; q.poly(e > 0 ? [tri[1], tri[0], tri[2]] : tri, { kind: 'wood', color: '#77706a' });
     const m = ctx.prop(q, { material: paperHouse(ctx) }); m.position.set(x + e * hw, y + 0.16 + h, z); return m;
   };
-  return { lids: [lid(-1), lid(1)], shutter };
+  const f = ctx.geo(26); f.paint({ word }); f.poly([[-W / 2 + 0.02, -0.02, 0], [W / 2 - 0.02, -0.02, 0], [0, W * 0.43, 0]], { kind: 'wood', color: '#77706a', double: true }); const gable = ctx.prop(f, { material: paperHouse(ctx) }); gable.position.set(x, y + 0.16 + h, z - 0.02);
+  return { lids: [lid(-1), lid(1)], gable, shutter };
 }
 
 // ───────────────────────────────────────────────────────────── gate, hut, post box, switches, and what lies behind and below

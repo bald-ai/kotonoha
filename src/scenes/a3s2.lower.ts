@@ -9,6 +9,7 @@ import { ease } from '../core/ease';
 import { store } from '../core/store';
 import { PIGMENT as Q } from '../core/look-palette';
 import { fx } from '../fx';
+import { game } from '../game/game';
 import { newSet, WordSet, type SetSave } from '../game/sets';
 import { circle, curve, Geo, lerp, type V2, type V3 } from '../kit/geo';
 import { knife, sled } from '../kit/arch';
@@ -116,8 +117,10 @@ export class Lower {
   /** A lit street is a toy: she takes a sign down, hangs it over another door, and the two change places. */
   toy: (i: number) => Promise<void> = async () => { /* set by the upper street */ };
   /** A parcel from close by: the word on it, and what goes with it. */
-  private async look(i: number): Promise<void> { const { t } = this, p = this.labels[i]; void t.ctx.cam.play('sled', 1.2); this.near = true; t.her.lookAt([p.pos.x, p.pos.y + 0.2, p.pos.z]); t.g.saw(p.word, `label.${i}`); for (const c of p.word) { audio.beat(c, 0.45, t.pan(p.pos.x)); await t.ctx.wait(0.14); } p.grow = 1; await t.ctx.tween(0.3, (k) => { p.grow = 1 + 0.08 * Math.sin(k * Math.PI); p.show(); }); await t.ctx.wait(0.4); t.her.lookAt(null); }
+  private async look(i: number): Promise<void> { const { t } = this, p = this.labels[i]; void t.ctx.cam.play('sled', 1.2); this.near = true; this.out ??= game.closeUp(() => { void t.ctx.cam.play('lower', 1.6); this.far(); }); t.her.lookAt([p.pos.x, p.pos.y + 0.2, p.pos.z]); t.g.saw(p.word, `label.${i}`); for (const c of p.word) { audio.beat(c, 0.45, t.pan(p.pos.x)); await t.ctx.wait(0.14); } p.grow = 1; await t.ctx.tween(0.3, (k) => { p.grow = 1 + 0.08 * Math.sin(k * Math.PI); p.show(); }); await t.ctx.wait(0.4); t.her.lookAt(null); }
   /** The camera is at the parcels. */ near = false;
+  /** What leads out of that view (the mark at the edge, Esc), while there is one. */ private out: (() => void) | null = null;
+  far(): void { this.near = false; this.out?.(); this.out = null; }
 
   // ───────────────────────────────────────── the switch
 
