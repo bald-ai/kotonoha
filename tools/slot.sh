@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
-# usage: tools/slot.sh <command...>  -> runs the command in one of 2 machine-wide browser slots (waits its turn)
+# usage: tools/slot.sh <command...>  -> runs the command in one of 2 machine-wide browser slots.
+# First come, first served. Whoever is named in /home/claude/first.txt (one worktree name per line: the people the next release waits for)
+# is treated as if they had come 8 minutes earlier and may use a third slot. The release lead keeps that list short.
 set -uo pipefail
-N=2
+N=2; easy=8; Q=${KOTONOHA_QUEUE:-/tmp/kotonoha.queue}; L=${KOTONOHA_SLOTS:-/tmp/kotonoha.slot}; mkdir -p "$Q"
+me=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd); me=${me##*/}; me=${KOTONOHA_ME:-${me:-somebody}}
+at=$(date +%s%3N); grep -qxF "$me" "${KOTONOHA_FIRST:-/home/claude/first.txt}" 2>/dev/null && { at=$((at - 480000)); N=3; easy=3; }
+ticket="$Q/$at.$$.$me"; : >"$ticket"; trap 'rm -f "$ticket"' EXIT
 while true; do
-  for i in $(seq 1 $N); do
-    exec 8>"/tmp/kotonoha.slot.$i"
-    if flock -n 8; then nice -n 8 "$@"; rc=$?; flock -u 8; exit $rc; fi
-    exec 8>&-
+  first=""
+  for t in "$Q"/*; do
+    pid=${t##*/}; pid=${pid#*.}; pid=${pid%%.*}
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then first=$t; break; fi
+    rm -f "$t" # its owner is gone
   done
-  sleep 0.$((RANDOM % 5 + 2))
+  if [ "$first" = "$ticket" ] || [ ! -e "$ticket" ]; then
+    for i in $(seq 1 $N); do
+      exec 8>"$L.$i"
+      if flock -n 8; then rm -f "$ticket"; nice -n $easy "$@"; rc=$?; flock -u 8; exit $rc; fi
+      exec 8>&-
+    done
+  fi
+  sleep 0.$((RANDOM % 3 + 2))
 done
