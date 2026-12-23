@@ -34,7 +34,7 @@ function cloud(g: Geo, x: number, y: number, z: number, s: number, flip: 1 | -1,
 }
 export interface Box { puppet: Puppet; mesh: Mesh; /** 0 = a cupboard on two thin legs … 1 = a theatre */ unfold(k: number): void; dance(b: number, k: number): void; curtain: { open: { value: number }; mesh: Mesh }; screen: Screen; /** How bright the lit paper of the house is, 0..1. */ house: { value: number } }
 
-export function buildBox(ctx: SceneCtx, word: number): Box {
+export async function buildBox(ctx: SceneCtx, word: number): Promise<Box> {
   const g = new Geo(21), r = rng(4);
   g.paint({ word, kind: 'wood', color: RED });
   // ── base: a chest with panels; the rail stands in front of it
@@ -58,6 +58,7 @@ export function buildBox(ctx: SceneCtx, word: number): Box {
     for (const y of [2.26, 5.35]) g.box(0.57, 0.09, 0.55, { color: GOLD, kind: 'gold', joint: j, line: 'thin' }).move(s * 5, y, 0.02);
     g.box(0.14, TOP - FLOOR, 3.1, { color: DARK, joint: j, shade: 0.6 }).move(s * 4.82, FLOOR, -1.7);
   });
+  await ctx.breathe();
   // ── lintel with three niches
   g.group(() => {
     g.box(11.1, 1.2, 0.5, { bevel: 0.05, joint: J.lintel }).move(0, TOP, 0);
@@ -71,6 +72,7 @@ export function buildBox(ctx: SceneCtx, word: number): Box {
   const prof: V2[] = [[1.75, 7.18], [1.2, 7.28], [0.6, 7.48], [0, 7.8], [-0.6, 8.22], [-1.1, 8.58], [-1.5, 8.72], [-1.9, 8.55], [-2.6, 8.1], [-3.6, 7.6]];
   g.group(() => { sweptRoof(g, prof, 6.7, 0.18, { color: TILE, edge: '#3b5566', word, lift: 0.42 }); }, { joint: J.roof, line: 'bold' }).paint({ kind: 'roof', joint: J.roof });
   g.group(() => { g.box(12.4, 0.24, 0.34, { color: '#3b5566', bevel: 0.05, joint: J.roof }).move(0, 8.72, -1.5); for (const s of [-1, 1]) { g.lathe([[0.02, 0], [0.22, 0.02], [0.26, 0.2], [0.12, 0.42], [0, 0.5]], { sides: 8, color: GOLD, kind: 'gold', joint: J.roof }).move(s * 6.2, 8.86, -1.5); } });
+  await ctx.breathe();
   // ── gable: one long wave, with the title in it
   const wave = (d: number): V2[] => curve([[-3.7, 7.14 - d * 0.2, 0], [-3.0, 7.22 - d * 0.3, 0], [-2.2, 7.5 - d * 0.7, 0], [-1.2, 8.24 - d, 0], [0, 8.62 - d, 0], [1.2, 8.24 - d, 0], [2.2, 7.5 - d * 0.7, 0], [3.0, 7.22 - d * 0.3, 0], [3.7, 7.14 - d * 0.2, 0]], 30).map((p) => [p[0], p[1]] as const);
   g.group(() => {
@@ -80,6 +82,7 @@ export function buildBox(ctx: SceneCtx, word: number): Box {
     g.box(4.0, 0.80, 0.1, { color: BLACK, bevel: 0.02, joint: J.gable }).move(0, 7.13, 1.74); g.box(3.84, 0.66, 0.06, { color: PAPER, kind: 'emissive', shade: 0.8, joint: J.gable, line: 'thin' }).move(0, 7.2, 1.78);
     cloud(g, 0, 8.03, 1.7, 0.7, 1, J.gable);
   });
+  await ctx.breathe();
   // ── doors
   for (const [s, j] of [[-1, J.wingL], [1, J.wingR]] as const) g.group(() => {
     g.box(2.64, 4.7, 0.16, { bevel: 0.04, joint: j }).move(s * 1.32, 1.27, 0);
@@ -96,12 +99,12 @@ export function buildBox(ctx: SceneCtx, word: number): Box {
     for (const x of [-5.35, 5.35]) { g.box(0.16, 0.7, 0.16, { color: BLACK, joint: J.rail }).move(x, 0.86, 0.62); g.box(0.16, 0.14, 0.42, { color: BLACK, joint: J.rail }).move(x, 1.4, 0.46); }
     g.box(10.9, 0.1, 0.56, { color: WOOD, joint: J.rail, bevel: 0.025 }).move(0, 0.02, 0.62);
   });
-  void r; void circle;
+  void r; void circle; await ctx.breathe();
   const house = { value: 1 };
   const p = new Puppet(RIG, g.bake(), { head: 'uniform float uHouse;', uniforms: { uHouse: house }, frag: 'if (kind == 3) { lum *= uHouse; C *= mix(vec3(.20, .24, .40), vec3(1.), mix(1., uHouse, uNight.x)); }' });
   ctx.scene.add(p.mesh); p.mesh.frustumCulled = false; ctx.castStill.add(p.shadow); ctx.own(p);
-  const at = { x: 0, y: 0, z: 0 };
-  const screen = new Screen(ctx, word);
+  const at = { x: 0, y: 0, z: 0 }; await ctx.breathe();
+  const screen = new Screen(ctx, word); await ctx.breathe();
   // ── curtain: black, green, persimmon, as in every old theatre; a stagehand runs it aside
   const open = { value: 0 }, cg = new Geo(22), n = 24;
   for (let i = 0; i < n; i++) cg.sheet(3, 5, (u, v) => [-HALF - 0.1 + ((i + u) / n) * (HALF * 2 + 0.2), FLOOR + 0.02 + v * (TOP - FLOOR), -0.12], { word, kind: 'cloth', color: ['#2a2430', '#3f7d5c', '#e07a35'][i % 3], id: 40 + (i % 3) }).shade(0.8, 1);

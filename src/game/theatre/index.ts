@@ -2,7 +2,7 @@
  * The Paper Theatre: everything on, over and in front of the stage. The scene (src/scenes/a2s3.ts) tells the story with it.
  *
  *   const t = new Theatre(ctx, { word, words, plates: ['neko', 'ga', …], out });
- *   await t.company();                       // cut out all twenty actors while building
+ *   await t.company();                       // build the house, cut out all twenty actors
  *   t.rail.set(['neko', 'ga', 'sakana', 'o', 'taberu']); t.preview(true);
  *   t.done = (play) => …;                    // she has pulled the cord, and this is what happened
  */
@@ -50,14 +50,15 @@ export interface TheatreOptions {
 }
 
 export class Theatre {
-  readonly box: Box;
-  readonly show: Show;
-  readonly rail: Rail;
-  readonly set: Scenery;
-  readonly cards: Cards;
-  readonly fall: Fall;
-  readonly board: Board;
-  private readonly chest: Mesh;
+  // all of this stands after company()
+  box!: Box;
+  show!: Show;
+  rail!: Rail;
+  set!: Scenery;
+  cards!: Cards;
+  fall!: Fall;
+  board!: Board;
+  private chest!: Mesh;
   private rope!: Mesh;
   /** A play is running. */
   playing = false;
@@ -73,8 +74,11 @@ export class Theatre {
   cleared: () => void = () => { /* nothing */ };
   private wrongs = { what: '', n: 0 };
 
-  constructor(readonly ctx: SceneCtx, readonly o: TheatreOptions) {
-    this.box = buildBox(ctx, o.word);
+  constructor(readonly ctx: SceneCtx, readonly o: TheatreOptions) {}
+  /** Build the house, piece by piece: between two pieces a frame may pass. */
+  private async house(): Promise<void> {
+    const { ctx, o } = this;
+    this.box = await buildBox(ctx, o.word); await ctx.breathe();
     const late: { show?: Show } = {};
     const clip = () => late.show!.drawing.clip, bites = () => late.show!.biting;
     this.show = late.show = new Show({
@@ -83,12 +87,14 @@ export class Theatre {
       onCut: (c) => { ctx.scene.add(c.puppet.mesh); },
     });
     for (const p of [...this.show.wardrobe.sheets, this.show.air.puppet]) ctx.scene.add(p.mesh);
-    beams(ctx, this.show.tags, new Vector3(0, FLOOR, 0));
-    this.set = new Scenery(stageLit(), (c) => { ctx.scene.add(c.puppet.mesh); }, { x: 0, y: FLOOR, z: 0 }, (part) => o.scenery?.(part) ?? o.word);
-    this.fall = new Fall(ctx, { x: 0, y: FLOOR, z: 0 }, o.word);
-    this.cards = new Cards(ctx, { word: o.word, material: stageLit() });
-    this.board = writeBoard(ctx, o.word); this.chest = cabinet(ctx, o.word);
-    this.rail = new Rail(ctx, o.plates, { word: o.plateWord, material: stageLit() });
+    await ctx.breathe();
+    beams(ctx, this.show.tags, new Vector3(0, FLOOR, 0)); await ctx.breathe();
+    this.set = await Scenery.cut(stageLit(), (c) => { ctx.scene.add(c.puppet.mesh); }, { x: 0, y: FLOOR, z: 0 }, (part) => o.scenery?.(part) ?? o.word, () => ctx.breathe()); await ctx.breathe();
+    this.fall = new Fall(ctx, { x: 0, y: FLOOR, z: 0 }, o.word); await ctx.breathe();
+    this.cards = new Cards(ctx, { word: o.word, material: stageLit() }); await ctx.breathe();
+    this.board = writeBoard(ctx, o.word); await ctx.breathe();
+    this.chest = cabinet(ctx, o.word); await ctx.breathe();
+    this.rail = new Rail(ctx, o.plates, { word: o.plateWord, material: stageLit() }); await ctx.breathe();
     this.rail.changed = (row) => { this.moved(row); void this.follow(); };
     this.rail.pulled = () => { void this.pull(); };
     this.pulls = this.hangCord();
@@ -99,9 +105,10 @@ export class Theatre {
     for (const x of [-3.2, 0, 3.2]) ctx.light([x, FLOOR + 0.25, 0.1], { r: 1.7, word: LAMPS });
     ctx.light([-0.4, FLOOR + 0.6, -0.2], { r: 1.9, word: GLOW });
     ctx.light([0, 6.35, -1.2], { r: 3.4, word: LAMPS }); ctx.light([-6.7, 3.55, 1.15], { r: 1.35, word: LAMPS }); ctx.light([0, 8.35, 1.5], { r: 1.5, word: LAMPS });
+    await ctx.breathe();
   }
   /** The cord at the right post, for everybody who wants to know when she can pull it. */
-  readonly pulls: Interactable;
+  pulls!: Interactable;
   private hangCord(): Interactable {
     const c = this.ctx, g = new Geo(63), top: V3 = [5.02, 5.72, 0.44], L = 3.05, spiral = (ph: number): V3[] => Array.from({ length: 30 }, (_, i) => { const t = i / 29, a = t * 26 + ph; return [Math.cos(a) * 0.035, -t * L, Math.sin(a) * 0.035]; });
     g.paint({ word: this.o.word, kind: 'cloth', line: 'use' }); const id = g.newId();
@@ -115,8 +122,8 @@ export class Theatre {
   /** May she touch the cord? */
   ropes = true;
   tug(): void { const w = this.rail.cord; w.v = -7; this.show.sfx('knock', { pan: 0.7, gain: 0.7, pitch: 5 }); this.rail.pulled(); }
-  /** Cut out the whole company. Between two of them a frame may pass. */
-  async company(ids: readonly ActorId[] = ACTORS): Promise<void> { for (const id of ids) { this.show.make(id); await this.ctx.breathe(); this.show.make(id, 1); this.show.makeSketch(id); await this.ctx.breathe(); }
+  /** Build the house and cut out the whole company. Between two pieces a frame may pass. */
+  async company(ids: readonly ActorId[] = ACTORS): Promise<void> { await this.house(); for (const id of ids) { this.show.make(id); await this.ctx.breathe(); this.show.make(id, 1); this.show.makeSketch(id); await this.ctx.breathe(); }
     for (let i = 0; i < 5; i++) this.foxes.push(this.show.extra('kitsune')); }
 
   // ───────────────────────── the lamps

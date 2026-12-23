@@ -22,12 +22,14 @@ export async function buildPlace(ctx: SceneCtx, o: { lamp: number }): Promise<Pl
 
   const n = new Nature(ctx, { word: night, season: 'summer', ground: land }), r = rng(5);
   n.willow([-13.6, -5.4], { h: 10.8, lean: 0.12, strands: 150, seed: 3 }); await ctx.breathe();
-  for (const [x, z, q, s] of [[-10.6, -2.9, 0.62, 1], [-11.5, 5.0, 0.55, 2], [-11.0, 6.4, 0.34, 3], [15.4, -9.5, 0.95, 4], [16.9, -9.0, 0.5, 5], [18.4, -14, 1.3, 6]] as const) n.rock([x, x > 0 ? WATER - 0.15 : -0.2, z], { r: q, seed: s, moss: 0.4 });
+  for (const [x, z, q, s] of [[-10.6, -2.9, 0.62, 1], [-11.5, 5.0, 0.55, 2], [-11.0, 6.4, 0.34, 3], [15.4, -9.5, 0.95, 4], [16.9, -9.0, 0.5, 5], [18.4, -14, 1.3, 6]] as const) { n.rock([x, x > 0 ? WATER - 0.15 : -0.2, z], { r: Math.min(q, 0.9), scale: Math.max(1, q / 0.9), seed: s, moss: 0.4 }); await ctx.breathe(); }
   for (const [x, z, h] of [[-10.3, 4.9, 1.5], [-11.3, 7.4, 1.7], [-12.3, 9.4, 1.6], [-10.6, -4.4, 1.5], [16.1, -9.6, 1.6], [19.2, -13.6, 1.9]] as const) n.reeds([x, WATER, z], { h });
+  await ctx.breathe();
   for (let i = 0; i < 16; i++) { const z = r.range(-9, 10), x = shore(z) - r.range(1.2, 7); n.tuft([x, z], { h: r.range(0.35, 0.7), seed: i }); }
+  await ctx.breathe();
   // three rows of hills, each paler. Low where the moon hangs, so that it nearly sits on them
   n.ridge([-34, WATER - 1, -64], { w: 70, h: 13, color: '#5f86ae', seed: 4 }); n.ridge([24, WATER - 1.5, -66], { w: 74, h: 6.5, color: '#5f86ae', seed: 8 });
-  n.ridge([6, WATER - 1, -80], { w: 120, h: 12, color: '#8fb0d2', seed: 11 });
+  n.ridge([6, WATER - 1, -80], { w: 120, h: 12, color: '#8fb0d2', seed: 11 }); await ctx.breathe();
   const p = n.done(); if (p.solid) solids.push(p.solid);
   await ctx.breathe();
 

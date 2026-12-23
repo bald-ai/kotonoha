@@ -9,6 +9,7 @@ import { stage } from '../game';
 import { buildDeck, FRAME, Theatre } from '../game/theatre';
 import { River } from '../game/theatre/river';
 import { Hand } from '../game/pool/hand';
+import { ink } from '../ink/app';
 import { Crowd, Glows } from './a2s3.crowd';
 import { AT, SHOTS, WATER } from './a2s3.plan';
 import { buildPlace, ISLETS, land } from './a2s3.place';
@@ -31,12 +32,13 @@ export default defineScene({
   spawns: { west: { at: [AT.spawn[0], AT.spawn[1], AT.spawn[2]], yaw: 80 } },
   next: ['a2s4'],
   async build(ctx) {
-    const g = stage(ctx, { warm: '来朝夜雪日花好林森休明', signs: 24 }), word = ctx.ch('来'), night = ctx.ch('夜');
+    const g = stage(ctx, { signs: 24 }), word = ctx.ch('来'), night = ctx.ch('夜');
+    await ctx.breathe(); for (const _ of ink.atlas.warm('来朝夜雪日花好林森休明', 1)) await ctx.breathe(); // the big signs, one after the other
     const place = await buildPlace(ctx, { lamp: night });
-    const river = new River(ctx, { word: night, level: WATER, shot: SHOTS.main, moon: [AT.moon[0], AT.moon[2]], deck: DECK, islets: ISLETS });
+    const river = new River(ctx, { word: night, level: WATER, shot: SHOTS.main, moon: [AT.moon[0], AT.moon[2]], deck: DECK, islets: ISLETS }); await ctx.breathe();
     buildDeck(ctx, { x0: DECK[0], z0: DECK[1], x1: DECK[2], z1: DECK[3], water: WATER, word: night });
     await ctx.breathe();
-    const glows = new Glows(ctx, 26), crowd = new Crowd(ctx, { word: night, river, level: WATER, glows }), heaven = new Heaven(ctx, { night, moon: ctx.ch('つき'), glows });
+    const glows = new Glows(ctx, 26), crowd = new Crowd(ctx, { word: night, river, level: WATER, glows }); await ctx.breathe(); const heaven = new Heaven(ctx, { night, moon: ctx.ch('つき'), glows });
     await ctx.breathe();
     const late: { story?: Story } = {};
     const t = new Theatre(ctx, {
@@ -47,9 +49,9 @@ export default defineScene({
     await t.company();
     river.house = t.box.house; river.mirrorPuppet(t.box.puppet); river.mirror(t.box.screen.mesh, t.box.screen.paint, 1);
     // people
-    const kachi = ctx.actor(new Kachi({ word: night, scale: 1.3 }), [...AT.kachi], 0.5), frog = (s: 'か' | 'え' | 'る', i: number): Frog => { const f = ctx.actor(new Frog(s, { word: ctx.ch('かえる'), scale: 1.6 }), [...AT.frogs[i]] as [number, number, number], Math.PI); f.nav = null; return f; };
-    kachi.cupboard = false;
-    const frogs = [frog('か', 0), frog('え', 1), frog('る', 2)] as const, nagi = ctx.actor(new Nagi({ word: night, scale: 1.25 }), [-15.5, 0.1, 4.6], 1.2); nagi.staff = 'none'; nagi.nav = null; nagi.settle('ride');
+    const kachi = ctx.actor(new Kachi({ word: night, scale: 1.3 }), [...AT.kachi], 0.5); kachi.cupboard = false; await ctx.breathe();
+    const frog = async (s: 'か' | 'え' | 'る', i: number): Promise<Frog> => { const f = ctx.actor(new Frog(s, { word: ctx.ch('かえる'), scale: 1.6 }), [...AT.frogs[i]] as [number, number, number], Math.PI); f.nav = null; await ctx.breathe(); return f; };
+    const frogs = [await frog('か', 0), await frog('え', 1), await frog('る', 2)] as const, nagi = ctx.actor(new Nagi({ word: night, scale: 1.25 }), [-15.5, 0.1, 4.6], 1.2); nagi.staff = 'none'; nagi.nav = null; nagi.settle('ride'); await ctx.breathe();
     const hand = ctx.actor(new Hand(word), [AT.hand[0], 0.36, AT.hand[2]], 0.35); hand.nav = null; hand.scale = 0.5; hand.level = 0.36;
     await ctx.breathe();
     // where feet may go

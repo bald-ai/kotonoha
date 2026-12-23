@@ -2,7 +2,7 @@
  * What the picture cards do: every card unfolds one layer of paper behind the actors. 木 is a tree, 森 a whole wood four layers deep, 夜 is dark.
  * Cut out like the puppets, one sheet for the land and one for the sky, so all of it together is two draw calls and the things that fall.
  *
- *   const set = new Scenery(material, onCut);  set.show(['森', '夜']);  set.update(dt);
+ *   const set = await Scenery.cut(material, onCut);  set.show(['森', '夜']);  set.update(dt);
  */
 import type { WorldMaterialOptions } from '../../core/materials';
 import type { V2 } from '../../kit/geo';
@@ -117,7 +117,7 @@ const HOW: Readonly<Record<string, 'up' | 'down' | 'swell' | 'rise' | 'side'>> =
 
 interface Layer { id: string; cut: Cut; k: number; v: number; on: boolean; wait: number; how: 'up' | 'down' | 'swell' | 'rise' | 'side'; kids: readonly string[] }
 export class Scenery {
-  readonly land: Cut; readonly sky: Cut; readonly man: Cut;
+  land!: Cut; sky!: Cut; man!: Cut;
   /** Things that fall behind the actors, 0..1 each: the scene draws them (fall.ts). */
   readonly fall = { snow: 0, rain: 0, petals: 0 };
   private readonly list: Layer[] = [];
@@ -125,14 +125,18 @@ export class Scenery {
   /** Called when a layer has stood up, for the thump. */
   stood: (id: string) => void = () => { /* silence */ };
   private t = 0;
-  constructor(material: WorldMaterialOptions | undefined, onCut: (c: Cut) => void, base = { x: 0, y: 0, z: 0 }, word?: (part: string) => number) {
+  private constructor() { /* Scenery.cut() */ }
+  /** Three big sheets of paper. Between two of them a frame may pass (`breathe`). */
+  static async cut(material: WorldMaterialOptions | undefined, onCut: (c: Cut) => void, base = { x: 0, y: 0, z: 0 }, word?: (part: string) => number, breathe: () => Promise<void> = () => Promise.resolve()): Promise<Scenery> {
+    const me = new Scenery();
     const mk = (d: CutDef): Cut => { const words = word ? Object.fromEntries(d.pieces.map((p) => [p.id, word(p.id)])) : undefined; const c = new Cut(d, { kind: d === HITO ? 'paper' : 'matte', line: 'normal', ...(material ? { material } : {}), ...(words ? { words } : {}) }); c.base = base; c.blinks = false; onCut(c); return c; };
-    this.land = mk(LAND); this.sky = mk(SKY); this.man = mk(HITO);
-    for (const c of [this.land, this.sky]) {
+    me.land = mk(LAND); await breathe(); me.sky = mk(SKY); await breathe(); me.man = mk(HITO);
+    for (const c of [me.land, me.sky]) {
       c.stiff = 1; c.show(); c.set(0, 0, 0); c.snap();
-      for (const p of c.def.pieces) if (!p.on) this.list.push({ id: p.id, cut: c, k: 0, v: 0, on: false, wait: 0, how: HOW[p.id] ?? 'up', kids: c.def.pieces.filter((q) => q.on === p.id).map((q) => q.id) });
-      c.pose = () => { this.write(c); };
+      for (const p of c.def.pieces) if (!p.on) me.list.push({ id: p.id, cut: c, k: 0, v: 0, on: false, wait: 0, how: HOW[p.id] ?? 'up', kids: c.def.pieces.filter((q) => q.on === p.id).map((q) => q.id) });
+      c.pose = () => { me.write(c); };
     }
+    return me;
   }
   /** These cards hang on the beam now. */
   show(cards: readonly string[], now = false): void {
