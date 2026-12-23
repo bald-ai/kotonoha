@@ -814,6 +814,10 @@ gp.done | Done. This is the file for her. Keep this page to yourself.
 
 ## 7. For the others
 
+### Where to import from
+- **Interface lead:** every UI line is in §3 and §6, compiled into `src/game/strings.data.ts`: `str('id')` for cover.* pro.* pause.* set.* sys.* rest.* part.end book.* emp.* pic.* let.* end.* cred.* after.* re.* gp.* give.*. How the page and the personal slots look: §5. The text of the Letter: `src/lang/letter.ts`. Hard rule before IV-3: no screen, label, tab title or link preview connects the fox or "Tegami" with a letter, and `scene.4-4` is never listed.
+- **Puzzle systems lead:** wind.* (`wind.point` only from the third miss) · fuse.* · hint.* (always look, sit, do) · nud.* · acc.* · fox.* · name.1 to name.3 · sNN.* per scene. Who says what, and which clue it is: §4. Hard rule: 手 + 紙 side by side and てがみ in the pool stay silent until §1.5 beat 7 (answers `fox.between`, `pool.tegami`, `fox.tag`), so `joinKanji` must not label 手紙 before then.
+
 ### Japanese needed (language lead)
 - **New for the Letter:** でも · 来ました · きれい · ね · だから · 言います · さむい · のみましょう (ましょう first in いきましょう, はじめましょう) · 大好き (never taught, never listed: she finds it) · より · あなたが好きな人より (both readings are attested; please confirm the wording).
 - **For the characters:** ください · ない · いいえ · いきましょう · はじめましょう · おわり · いっしょに · そうですね · よみましたか · ヨシ · ゼロ ワン · サムイ ノム · ダメ · スキ キス · いってらっしゃい (in Lantern letters).
