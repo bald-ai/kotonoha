@@ -80,6 +80,7 @@ export default defineScene({
     const pb = ctx.geo(60); pb.ico(0.07, 2, { color: '#efe8d8', kind: 'stone', word: W.yama, line: 'normal' }).scale(1.15, 0.75, 1); const pebble = ctx.prop(pb, { shadow: 'live' }); pebble.visible = false;
     here.set(ctx, new Trailhead(ctx, { beetle, heron, blank: blank(ctx, turf), hush: hush(ctx), ring: ring(ctx), drops: drops(ctx), tree: wood, root: bridgeRoot, falls: water, foam: white, leaf: eatenLeaf(ctx), west, east, pebble, three: made.pebbles[2] }));
     const t = here.get(ctx)!; ctx.expose('__trail', t);       // for film scripts
+    ctx.on('scene:leave', () => { audio.loop('waterfall', 0, 1); audio.loop('river', 0, 1); });       // endless sounds would follow her up the whole mountain
 
     pineCone(ctx, g); koi(ctx, g, (at, o) => t.p.drops.at(at, o));
 

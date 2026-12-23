@@ -78,6 +78,7 @@ class Prologue {
     for (const [x, , z, r] of [[...BARREL, 0.5], [...MILESTONE, 0.4], [...SNOWMAN, 0.42], [...LAST_LAMP, 0.24], [1.35, 0, -4.4, 0.24]] as const) ctx.nav.block({ x, z, r });
     ctx.on('step', (e) => { if (e.who !== 'player' || !this.her.visible) return; this.feet.add(e.x, ground(e.x, e.z), e.z, ctx.player.yaw); });
     ctx.on('scene:backdrop', () => { const s = store.num('prologue.s'); if (s) this.still(s); else this.toCover(); }); ctx.on('scene:enter', () => { if (this.now === 'still') this.still(this.kept); else this.arrive(); });
+    ctx.on('scene:leave', () => { audio.loop('snow', 0, 1); audio.loop('wind', 0, 1); });       // also when she leaves early, by the map
     ctx.own({ dispose: () => { const { her } = this; this.stand(false); her.dark = false; her.wearing('hat'); her.visible = true; her.scarf.mood = 'free'; her.span = SPAN; her.surface = 'ground'; her.prints = true; her.lookAt(null); her.settle('stand'); } }); // the next place wants her by day, on her feet
     ctx.on('action', (e) => { if (e.name === 'hint') this.called = true; });
     ctx.app.report('prologue', () => ({ now: this.now, s: store.num('prologue.s'), want: this.want }));

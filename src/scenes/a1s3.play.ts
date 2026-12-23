@@ -85,6 +85,7 @@ export class Play {
     cast.onThud = (what) => { audio.sfx(what === 'foot' ? 'giantstep' : 'pole', { gain: what === 'foot' ? 0.45 : 0.5 }); if (what === 'foot') ctx.cam.shake(0.12, 0.25); };
     ctx.on('step', (e) => { if (e.who !== 'player' || e.surface !== 'leaves') return; v.fx.many('leaf', 2, [e.x, Y.top + 0.12, e.z], { v: [0, 0.9, 0.2], kick: 0.7, g: 1.6, life: 1.5, size: 0.10, spread: 0.2, colors: ['#cf4c28', '#e67c35', '#f3b552', '#b5342a'] }); });
     ctx.onUpdate((dt) => this.every(dt));
+    ctx.on('scene:leave', () => { for (const n of ['birds', 'fire', 'waterfall'] as const) audio.loop(n, 0, 1); });       // endless sounds would follow her
     ctx.zone([[3.4, -23], [9, -23], [9, -19.4], [3.4, -19.4]], { enter: () => { if (is.mori && this.up) void g.next(); } });
     ctx.interact({ id: 'exit', at: [AT.exit[0], Y.top + 0.7, AT.exit[2]], r: 1.4, stand: [AT.exit[0], AT.exit[2] - 0.2], label: 'On, up the mountain', priority: -0.3, when: () => is.mori && this.up && (!this.show || this.reading), use: () => undefined });
   }
