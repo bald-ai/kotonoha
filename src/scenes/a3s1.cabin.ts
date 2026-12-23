@@ -74,7 +74,7 @@ export class Cabin {
     if (m.is('night')) { this.lamp = true; car.lamp = 1; m.lamp(C.litCar, true); car.press('light', 1); }
     if (go) {
       const u = m.is('stop') ? 1 : Math.min(0.98, Number(m.g.num('u')) || 0.02); this.ride.jump(u); car.slid = 1; this.ride.update(0);
-      if (out) { this.open.R = true; car.door('R', 1); } else { if (!m.is('stop')) this.ride.start(); }
+      if (out || m.is('leaving')) { this.open.R = true; car.door('R', 1); if (!out) void ctx.opened.then(() => ctx.wait(0.3)).then(() => this.outside()); } else if (!m.is('stop')) { this.ride.start(); void ctx.opened.then(() => { audio.loop('cablecar', 0.5); if (!m.is('yama')) void this.trip(); }); }
     }
     this.floor();
     const at = (p: V3): V3 => car.to3(p); chika.pos.set(...at(CHIKA)); chika.yaw = m.is('lit') ? -0.6 : 0.5; this.cap.position.set(chika.pos.x, chika.pos.y + chika.top - 0.02, chika.pos.z);
@@ -151,10 +151,10 @@ export class Cabin {
       audio.sfx('cabledoor', { gain: 0.6 }); void ctx.tween(0.4, (k) => car.door(side, (open ? 1 : 0) + Math.sin(k * Math.PI) * (open ? 0.10 : 0.06))); if (open && !up) void this.snowIn(); return;
     }
     if (!open && !up && !this.inside) return;
-    this.open[side] = open; audio.sfx('cabledoor'); if (open) this.floor();
+    const first = !open && !up && !m.is('door'), leaves = open && up && !m.is('out'); this.open[side] = open; if (first) m.mark('door'); if (leaves) m.mark('leaving'); audio.sfx('cabledoor'); if (open) this.floor();
     await ctx.tween(0.62, (k) => car.door(side, open ? k : 1 - k), open ? ease.back : ease.inOut); audio.sfx('thud', { gain: 0.55 }); if (!open) this.floor();
     if (up) { if (open) await this.outside(); return; }
-    if (!open && !m.is('door')) { m.mark('door'); m.confirm('ドア'); void m.give('ドア', car.to3([-2.2, 1.2, 0.1]), { seconds: 1.8, reach: 7 }); await ctx.wait(0.25); await m.call(car.to3([-2.2, 1.0, 0.1]), 'ドア', { yoshi: true }); void this.wants(); }
+    if (first) { m.confirm('ドア'); void m.give('ドア', car.to3([-2.2, 1.2, 0.1]), { seconds: 1.8, reach: 7 }); await ctx.wait(0.25); await m.call(car.to3([-2.2, 1.0, 0.1]), 'ドア', { yoshi: true }); void this.wants(); }
     else if (!open) { void m.good('ドア'); } else void m.chika.play('huh');
   }
   private async snowIn(): Promise<void> {

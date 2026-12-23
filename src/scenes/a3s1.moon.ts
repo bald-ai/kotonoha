@@ -97,8 +97,9 @@ export class Moon {
     if (!m.is('out')) return;
     ctx.cam.floorY = P.top; ctx.cam.target = m.her; m.chika.place([BY[0] - 0.85, BY[1], BY[2] + 0.45], 1.2); m.chika.flame = 1;
     if (m.is('go2')) { void this.leave(true); return; }
-    if (m.is('in2') || (m.is('round2') && this.inCar)) { const c = m.car2; m.her.place(c.to3([-0.6, FLOORY, 0.3]), 0.4); m.chika.place(c.to3([1.3, FLOORY, 0.12]), -0.6); ctx.cam.cut('cabin2'); } else ctx.cam.cut('moon');
-    if (this.solved && !m.is('round2')) void this.after();
+    const w = ctx.app.where?.(ctx.id), c = m.car2, there = w ? w.x - c.pos.x : 9; if (m.is('in2') || (m.is('round2') && Math.abs(there) < 2.1)) { m.her.place(c.to3([Math.max(-1.6, Math.min(0.6, there)), FLOORY, 0.3]), 0.4); m.chika.place(c.to3([1.3, FLOORY, 0.12]), -0.6); ctx.cam.cut('cabin2'); } else ctx.cam.cut('moon');
+    const held = store.get('a3s1.hand'); if (typeof held === 'string' && held in this.items && !m.is('in2')) this.take(held as Item);
+    if (this.solved && !m.is('round2')) void ctx.opened.then(() => this.after());
   }
 
   /** She steps out. */
@@ -213,7 +214,7 @@ export class Moon {
   private async press(k: Key): Promise<void> {
     const { m } = this, { ctx, chika } = m, c = m.car2; if (m.busy || k === 'paper') return; this.calling = 0; this.still = true; void ctx.wait(1.3).then(() => { this.still = false; }); const knob: Knob = k === 'open' || k === 'shut' ? 'door' : k; if (knob !== 'door') { m.g.saw(LABEL[knob], 'car2'); void m.spell(this.board.lamps[knob]); }
     if (k === 'bell') { audio.sfx('say', { who: 'lantern', pitch: -9, gain: 0.5, delay: 0.7 }); void ctx.wait(0.7).then(() => m.say('beru', 'be.yes', { hold: 0.6 })); void chika.play('nod'); return; }
-    if (k === 'open' || k === 'shut') { const o = k === 'open'; if (o === this.open2) { audio.sfx('cabledoor', { gain: 0.6 }); return; } this.open2 = o; audio.sfx('cabledoor'); if (o) this.way2.on = true; await ctx.tween(0.6, (t) => c.door('L', o ? t : 1 - t)); audio.sfx('thud', { gain: 0.5 }); if (!o) { this.way2.on = false; m.mark('in2'); void chika.play('yoshi'); void m.say('chika', '…オア、…オシ！', { romaji: '…oa, …oshi!', hold: 0.7 }); await ctx.wait(1.4); void this.wants(); } else m.mark('in2', false); return; }
+    if (k === 'open' || k === 'shut') { const o = k === 'open'; if (o === this.open2) { audio.sfx('cabledoor', { gain: 0.6 }); return; } this.open2 = o; m.mark('in2', !o); audio.sfx('cabledoor'); if (o) this.way2.on = true; await ctx.tween(0.6, (t) => c.door('L', o ? t : 1 - t)); audio.sfx('thud', { gain: 0.5 }); if (!o) { this.way2.on = false; void chika.play('yoshi'); void m.say('chika', '…オア、…オシ！', { romaji: '…oa, …oshi!', hold: 0.7 }); await ctx.wait(1.4); void this.wants(); } return; }
     if (k === 'light') { this.lamp2 = !this.lamp2; this.board.knife(this.lamp2); audio.sfx(this.lamp2 ? 'light' : 'relay'); m.mark('light2', this.lamp2); m.lamp(C.litCar2, this.lamp2); void ctx.tween(0.4, (t) => { c.lamp = this.lamp2 ? t : 1 - t; }); if (this.lamp2) { chika.flame = 1.6; void ctx.wait(0.5).then(() => { chika.flame = 1; }); void chika.play('yoshi'); } return; }
     if (k === 'stop') { audio.sfx('whirr', { gain: 0.4 }); void chika.play('nod'); return; }
     if (this.open2) { this.ride.jerk(); void chika.play('panic'); await ctx.wait(0.9); return this.wants('door'); } if (!this.lamp2) { this.ride.jerk(); return this.wants('light'); }
