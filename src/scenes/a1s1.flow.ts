@@ -64,7 +64,7 @@ export class Trailhead {
     });
 
     // ── leaves, in the order she can find them
-    g.leaf({ sign: '山', at: [AT.lookA[0], ground(AT.lookA[0], AT.lookA[2]) + 0.17, AT.lookA[2] + 0.02], lean: 1.05, size: 0.44, stand: [AT.lookA[0], AT.lookA[2]], when: () => g.is('met'), taken: () => this.look.A.enter(), thing: 'leaf on the flat stone' });
+    g.leaf({ sign: '山', at: [AT.lookA[0], ground(AT.lookA[0], AT.lookA[2]) + 0.48, AT.lookA[2] - 0.14], lean: 0.8, size: 0.44, stand: [AT.lookA[0], AT.lookA[2]], when: () => g.is('met'), taken: () => this.look.A.enter(), thing: 'leaf on the flat stone' });
 
     // ── first the mountain, alone
     const free = () => ctx.named('山');
@@ -157,7 +157,7 @@ export class Trailhead {
       await ctx.wait(1.4);
       await this.eat();
       // By accident.
-      const A = new Vector3(L[0] + 0.95, ground(L[0], L[2]), L[2] + 0.42), leaf = g.sheets.add({ at: [A.x - 0.12, A.y + 0.06, A.z - 0.02], glyph: '山', size: 0.44, lean: 1.35, yaw: 0.4 });
+      const A = new Vector3(L[0] + 0.95, ground(L[0], L[2]), L[2] + 0.42), leaf = g.sheets.add({ at: [A.x - 0.12, A.y + 0.10, A.z - 0.02], glyph: '山', size: 0.44, lean: 1.35, yaw: 0.4 });
       leaf.visible = false;
       await f.body.walkTo([A.x + 0.28, A.z + 0.12], { speed: 3 });
       void g.tell('acc.1');
@@ -166,7 +166,7 @@ export class Trailhead {
       await ctx.wait(0.35);
       const push = f.do('push');
       await ctx.wait(0.45);
-      await ctx.tween(0.7, (k) => { leaf.pos.set(lerp(A.x - 0.12, L[0], k), lerp(A.y + 0.06, sy + 0.05, k), lerp(A.z - 0.02, L[2] + 0.02, k)); leaf.lean = lerp(1.35, 1.05, k); leaf.yaw = 0.4 * (1 - k); leaf.touch(); }, ease.out);
+      await ctx.tween(0.7, (k) => { leaf.pos.set(lerp(A.x - 0.12, L[0], k), lerp(A.y + 0.10, sy + 0.36, k), lerp(A.z - 0.02, L[2] - 0.14, k)); leaf.lean = lerp(1.35, 0.8, k); leaf.yaw = 0.4 * (1 - k); leaf.touch(); }, ease.out);
       await push;
       f.settle('innocent');
       her.lookAt(null);

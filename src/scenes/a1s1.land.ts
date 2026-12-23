@@ -242,7 +242,7 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   bush(n, [-10.7, G(-10.7, 4.85), 4.85], 0.66, W.ki, 3); bush(n, [-9.35, G(-9.35, 5.35), 5.35], 0.5, W.ki, 5); bush(n, [-14.0, G(-14.0, 3.6), 3.6], 0.7, W.ki, 7);
   { const [x, y, z] = AT.smallA, g0 = G(x, z); outcrop(n, [[g0 - 0.35, x, z, 1.62, 1.22], [g0 + 0.25, x + 0.03, z, 1.52, 1.12], [y - 0.42, x - 0.05, z, 1.22, 0.92], [y - 0.03, x - 0.02, z - 0.05, 0.70, 0.52]], { seed: 31, word: W.yama, moss: 0.62, brush: [46, [0.014, 0.034], [0.14, 0.36]] }); }
   // rocks: white boulders in the stream and along the shores
-  const rocks: readonly [number, number, number, number, ('boulder' | 'slab' | 'stand' | 'crag')?][] = [[-0.2, -9.6, 0.8, 1], [4.4, -9.9, 0.55, 2], [7.4, -9.2, 0.9, 3], [1.9, -7.2, 0.5, 4], [5.4, 5.8, 0.75, 5], [0.9, 8.6, 0.55, 6], [6.4, 9.6, 0.7, 7], [-1.0, 0.2, 0.6, 8], [7.6, -0.6, 0.7, 9], [-4.75, 10.1, 0.8, 10], [-13.2, 3.8, 0.55, 11], [10.4, 6.6, 0.8, 12]];
+  const rocks: readonly [number, number, number, number, ('boulder' | 'slab' | 'stand' | 'crag')?][] = [[-0.2, -9.6, 0.8, 1], [4.4, -9.9, 0.55, 2], [7.4, -9.2, 0.9, 3], [1.9, -7.2, 0.5, 4], [5.4, 5.8, 0.75, 5], [0.9, 8.6, 0.55, 6], [6.4, 9.6, 0.7, 7], [-1.0, 0.2, 0.6, 8], [7.6, -0.6, 0.7, 9], [-4.2, 10.3, 0.8, 10], [-13.2, 3.8, 0.55, 11], [10.4, 6.6, 0.8, 12]];
   for (const [x, z, R, s, form] of rocks) n.rock([x, x > shoreL(z) && x < shoreR(z) ? WATER - R * 0.35 : G(x, z) - R * 0.18, z], { r: R, seed: s, word: W.yama, moss: 0.35, form });
   await ctx.breathe();
   n.meadow([[-20, 12.5], [-1.8, 12.5], [-2.4, 2], [-3.6, -4], [-5, -12.6], [-20, -12]], 150, { seed: 21, h: 0.34, word: W.ki, where: (x, z) => (onPath(x, z) > 0.05 ? 0 : 0.35 + 0.65 * smoothstep(-0.1, 0.4, noise2(x * 0.3, z * 0.3, 7))) });
@@ -250,5 +250,5 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   n.meadow([[8.8, 11], [20, 11], [20, -9], [10.5, -9]], 90, { seed: 22, h: 0.36, word: W.ki, where: (x, z) => (onPath(x, z) > 0.05 ? 0 : 0.8) });
   await ctx.breathe();
   gentians(n, [-8.55, G(-8.55, 6.75), 6.75], 13, W.ki, 5); gentians(n, [12.35, G(12.35, 5.75), 5.75], 11, W.ki, 9); gentians(n, [-16.2, G(-16.2, -4.9), -4.9], 9, W.ki, 14);
-  for (const [x, z, h] of [[-5.7, 11.7, 1.35], [-6.7, 12.2, 1.55], [-1.5, 9.8, 1.5], [-2.15, 10.8, 1.7], [9.6, 9.4, 1.6], [10.6, 10.4, 1.9], [9.0, 7.4, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
+  for (const [x, z, h] of [[-5.1, 11.7, 1.35], [-6.0, 12.3, 1.55], [-1.5, 9.8, 1.5], [-2.15, 10.8, 1.7], [9.6, 9.4, 1.6], [10.6, 10.4, 1.9], [9.0, 7.4, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
 }
