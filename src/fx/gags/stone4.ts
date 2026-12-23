@@ -65,7 +65,7 @@ gag('橋', {
   fx: [[1.82, (a, m) => m.puff(a.above(0.15), { size: 0.4 * a.S, n: 7, quiet: true })]],
   act(a, t) {
     // Somebody has been waiting for exactly this bridge.
-    const y0 = -0.10, k = pop(t, 0.12) * gone(t, 1.82, 0.08); a.top(0, 0, y0 + plop(t, 0.12, 0.30, 0.12) * 1.1, 0, k * 1.0); a.soft.squash(hit(t, 0.30, 0.16) + hit(t, 0.56, 0.02) + hit(t, 0.76, 0.02) + hit(t, 1.24, 0.02));
+    const y0 = -0.27, k = pop(t, 0.12) * gone(t, 1.82, 0.08); a.top(0, 0, y0 + plop(t, 0.12, 0.30, 0.12) * 1.1, 0, k * 1.0); a.soft.squash(hit(t, 0.30, 0.16) + hit(t, 0.56, 0.02) + hit(t, 0.76, 0.02) + hit(t, 1.24, 0.02));
     // four hops: up, up, a word, down, down
     const H: readonly (readonly [number, number, number])[] = [[0.40, -1.15, -0.50], [0.60, -0.50, 0], [1.08, 0, 0.50], [1.28, 0.50, 1.2]]; let x = -1.15, j = 0; for (const [s, p, q] of H) { if (t >= s) { const u = Math.min(1, (t - s) / 0.16); x = mix(p, q, u); j = toss(u, 0, 1); } } const deck = (q: number) => (Math.abs(q) < 0.72 ? 0.36 * (1 - (q / 0.72) ** 2) : 0) , at = Math.abs(x) > 0.75 ? -fall(Math.abs(x), 0.75, 1.3) * 0.9 : 0; const on = pop(t, 0.38) * gone(t, 1.52, 0.08); a.size(1 - 0.12 * j, 1 + 0.2 * j).top(1, x, y0 + deck(x) + 0.13 + 0.26 * j + at, 0.03, on * 1.25, 0, t > 0.8 && t < 1.08 ? 0 : 0.9);
     const f = a.face; here(a, t); f.ly = 1.1; f.lx = Math.max(-1, Math.min(1, x * 1.2)); f.mouth = t < 0.36 ? 'oh' : 'smile'; f.mw = 0.8; ouch(a, t, 0.29, 0.38); f.brows = 1; f.up = 0.5 * hold(t, 0.36, 0.5, 1.4, 1.5); if (t > 1.6) { f.ly = 0; f.lx = 1; f.mouth = 'flat'; }
@@ -107,7 +107,7 @@ gag('雨', {
 gag('雲', {
   props: [R.afro, P.cloudlet], her: 'wave',
   cues: [[0.16, 'pof', { pitch: -2 }], [0.70, 'coin', { gain: 0.3, pitch: 5 }], [1.12, 'whoosh', { gain: 0.8 }], [1.62, 'pon', { gain: 0.4, pitch: 9 }]],
-  fx: [[1.14, (a, m) => { for (let i = 0; i < 4; i++) { const p = a.at(-1.1 * a.S, a.H * (0.4 + i * 0.32), 0.2); m.mark('streak', p[0], p[1], p[2], a.app.cam.right.x * 5 * a.S, 0, a.app.cam.right.z * 5 * a.S, { size: 0.42 * a.S, stretch: 1, lie: 'flight', life: 0.42, alpha: 0.55 }, i * 0.05); } }]],
+  fx: [[1.14, (a, m) => { for (let i = 0; i < 4; i++) { const p = a.at(-1.1 * a.S, a.H * (0.4 + i * 0.32), 0.2); m.mark('streak', p[0], p[1], p[2], a.app.cam.right.x * 5 * a.S, 0, a.app.cam.right.z * 5 * a.S, { size: 0.15 * a.S, stretch: 3, lie: 'flight', life: 0.42, alpha: 0.6 }, i * 0.05); } }]],
   act(a, t) {
     // At last: hair. For one second it is the best-looking stone on the mountain.
     const w = Math.max(0.85, a.W / a.S), k = pop(t, 0.14, 0.9), blow = ramp(t, 1.14, 1.72), sway = 0.06 * wave(t, 1.6) * hold(t, 0.3, 0.4, 1.1, 1.2); a.size(1 + 0.06 * wave(t, 1.6), 1 - 0.05 * wave(t, 1.6)).top(0, 1.9 * blow * blow, -0.20 + 0.30 * blow + 0.10 * Math.sin(blow * 9) * blow, 0.02, k * w * 1.02 * (1 - ramp(t, 1.62, 1.78)), sway - 0.5 * blow); a.top(1, 0, -0.02, 0.05, 0.42 * show(t, 1.62, 1.80), 0.1 * wave(t, 3));
@@ -215,7 +215,7 @@ gag('鳴', {
   fx: [[0.56, (a, m) => m.note(a.at(0.45 * a.S, a.eyes + 0.1 * a.S, a.thing.front + 0.4), 1, { size: 0.20 * a.S, quiet: true })], [0.76, (a, m) => m.note(a.at(0.55 * a.S, a.eyes + 0.2 * a.S, a.thing.front + 0.4), 3, { size: 0.20 * a.S, quiet: true })], [0.98, (a, m) => m.note(a.at(0.5 * a.S, a.eyes + 0.25 * a.S, a.thing.front + 0.4), 5, { size: 0.24 * a.S, quiet: true })], [1.58, (a, m) => m.feathers(a.at(0.05 * a.S, a.eyes - 0.25 * a.S, a.thing.front + 0.2), { size: 0.4 * a.S, n: 1, floor: a.thing.y })]],
   act(a, t) {
     // Mouth and bird make "cry". So that is how it works in there.
-    const op = pop(t, 0.34, 1.1) * (1 - ramp(t, 1.26, 1.31)), b = pop(t, 0.42, 0.8) * (1 - ramp(t, 1.14, 1.26)), sing = [0.56, 0.76, 0.98].reduce((s, x) => s + hit(t, x, 1, 5, 12), 0); if (b > 0.02) { const x = 0.10 * b, y = -0.34 + 0.02 * wave(t, 3) + 0.03 * sing, s = 0.78 * b; a.on(0, x, y, s, 0.22 * Math.max(0, sing), 0.35, 0, 0.08 + 0.28 * b); a.on(1, x, y + 0.05 * s, s, 0.5 * sing, 0.35, 0, 0.09 + 0.28 * b); }
+    const op = pop(t, 0.34, 1.1) * (1 - ramp(t, 1.26, 1.31)), b = pop(t, 0.42, 0.8) * (1 - ramp(t, 1.14, 1.26)), sing = [0.56, 0.76, 0.98].reduce((s, x) => s + hit(t, x, 1, 5, 12), 0); if (b > 0.02) { const x = 0.10 * b, y = -0.27 + 0.02 * wave(t, 3) + 0.03 * sing, s = 0.95 * b; a.on(0, x, y, s, 0.22 * Math.max(0, sing), 0.35, 0, 0.08 + 0.28 * b); a.on(1, x, y + 0.05 * s, s, 0.5 * sing, 0.35, 0, 0.09 + 0.28 * b); }
     const s = a.soft; s.squash(-0.16 * hold(t, 0.12, 0.32, 0.36, 0.42) + 0.06 * op - 0.05 * sing + hit(t, 1.30, 0.10)); s.belly = 0.24 * hold(t, 0.12, 0.32, 0.36, 0.42) + 0.22 * bump(t, 1.44, 1.60); const f = a.face; here(a, t); f.mouth = op > 0.08 ? 'big' : t < 0.34 ? 'oh' : 'flat'; if (op > 0.08) { f.mw = 1.05; f.mh = Math.max(0.1, op * 1.05); } f.my = op > 0.08 ? 0.02 : 0; f.cross = b * 0.9; f.ly = -1.1 * b; f.brows = 1; f.up = 0.8 * op; if (t > 1.3) { f.lx = hold(t, 1.34, 1.38, 1.5, 1.54) - hold(t, 1.56, 1.6, 1.72, 1.78); f.blush = 1; } ouch(a, t, 1.44, 1.58);
   },
 });

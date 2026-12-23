@@ -61,7 +61,7 @@ export class Act {
   private now: Ready | null = null;
   private cue = 0; private ev = 0;
   private done: (() => void) | null = null;
-  private faceY = 0.5; private canFace = true;
+  private faceY = 0.5; private faceS = 1; private canFace = true;
   constructor(readonly app: App, readonly m: Magic, private readonly soften: boolean) {}
   get playing(): boolean { return this.now !== null; }
 
@@ -76,7 +76,7 @@ export class Act {
     // The face: on the middle of a stone, in the crown of a tree, above the paper that hangs in front; none on a thin post.
     const s = Math.min(this.S * 0.95, k.w * 1.3); let y = k.h > k.w * 1.5 ? k.h - k.w * 0.55 : k.h * 0.56; this.canFace = !this.person && k.w > 0.24 && k.h > 0.2 && s * px > 26;
     if (!Number.isNaN(k.paper) && Math.abs(y - k.paper) < 0.34 + s * 0.2) { y = k.paper + 0.36 + s * 0.22; if (y > k.h) this.canFace = false; }
-    this.faceY = y; this.face.s = s; this.props.pull.value = this.face.cast.pull.value = Math.max(k.front, 0.05) + 0.06;
+    this.faceY = y; this.faceS = s; this.props.pull.value = this.face.cast.pull.value = Math.max(k.front, 0.05) + 0.06;
     const o = this.soft; o.on = this.soften; o.fx = k.x; o.fy = k.y; o.fz = k.z; o.h = k.h; o.block = k.block; o.people = this.person; o.rx = c.right.x; o.rz = c.right.z; o.r = this.person ? Math.max(0.42, k.w * 0.6) : k.part ? k.w * 0.32 : k.w * 0.72 + 0.1; o.outer = o.r * (k.part ? 2.2 : 1.25) + 0.05; o.rest();
     const p = this.app.player.pos, dx = p.x - k.x, dz = p.z - k.z; this.near = k.who === 'her' ? this.nearest(k) : dx * o.rx + dz * o.rz < 0 ? -1 : 1;
     if (this.person && r.def.her && k.actor) { const q = k.actor as unknown as { acts?: readonly string[]; play?: (n: string) => unknown }; if (q.acts?.includes(r.def.her)) void q.play?.(r.def.her); }
@@ -96,9 +96,9 @@ export class Act {
   }
   private frame(t: number): void {
     const r = this.now!, d = r.def, k = this.thing, o = this.soft; if (k.actor) { k.x = o.fx = k.actor.pos.x; k.y = o.fy = k.actor.pos.y + k.actor.air; k.z = o.fz = k.actor.pos.z; }
-    o.rx = this.app.cam.right.x; o.rz = this.app.cam.right.z; o.rest(); this.face.calm(); this.face.x = 0; this.face.y = this.faceY; this.face.z = 0; this.face.tilt = 0;
+    o.rx = this.app.cam.right.x; o.rz = this.app.cam.right.z; o.rest(); this.face.calm(); this.face.x = 0; this.face.y = this.faceY; this.face.z = 0; this.face.s = this.faceS; this.face.tilt = 0;
     this.props.begin(k.x, k.y, k.z, o.rx, o.rz); this.face.cast.begin(k.x, k.y, k.z, o.rx, o.rz);
-    d.act(this, t); if (!this.canFace) this.face.on = 0; this.face.pose(t); if (this.soften) o.write(this.app);
+    d.act(this, t); if (this.soften) this.props.pull.value = this.face.cast.pull.value = Math.max(k.front, 0.05) * Math.max(1, o.sn * (1 + Math.max(0, o.belly))) + 0.06; if (!this.canFace) this.face.on = 0; this.face.pose(t); if (this.soften) o.write(this.app);
     const q = d.cues; if (q) while (this.cue < q.length && q[this.cue][0] <= t) { const c = q[this.cue++]; this.at(0, this.H, 0, P); this.m.sound(c[1], P, c[2]); }
     const e = d.fx; if (e) while (this.ev < e.length && e[this.ev][0] <= t) e[this.ev++][1](this, this.m);
   }
@@ -119,9 +119,11 @@ export class Act {
   side(i: number, d: number, x: number, h: number, s = 1, rz = 0, ry = 0, rx = 0, z = 0): void { const S = this.S; this.props.put(i, d * (this.W * 0.5 + x * S), this.H * h, z * S, s * S, rz, ry, rx); }
   /** Height of the eyes above the foot, and the size of the face. */
   get eyes(): number { return this.person ? this.H * 0.70 : this.faceY; }
-  get head(): number { return this.person ? this.H * 0.42 : this.face.s; }
+  get head(): number { return this.person ? this.H * 0.42 : this.faceS; }
   /** World point: right, up, near in metres from the foot. */
   at(x: number, y: number, z: number, out: [number, number, number] = [0, 0, 0]): [number, number, number] { const k = this.thing, r = this.app.cam.right; out[0] = k.x + r.x * x - r.z * z; out[1] = k.y + y; out[2] = k.z + r.z * x + r.x * z; return out; }
+  /** The same point, but in front of everything that is drawn on the face: for signs on a card. */
+  pulled(x: number, y: number, z: number): V3 { const p = this.at(x, y, z), e = this.app.cam.cam.position, d = Math.hypot(e.x - p[0], e.y - p[1], e.z - p[2]) || 1, k = (this.props.pull.value + 0.04) / d; p[0] += (e.x - p[0]) * k; p[1] += (e.y - p[1]) * k; p[2] += (e.z - p[2]) * k; return p; }
   /** World point above the head, in units of S. */
   above(y = 0, x = 0): V3 { return this.at(x * this.S, this.H + y * this.S, 0); }
   /** World point in front of the middle. */

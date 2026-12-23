@@ -13,7 +13,7 @@ import { asleep, bliss, here, ouch, startled } from './_';
 const PI = Math.PI;
 const front = (p: Prop): PropUse => ({ p, front: true }), free = (p: Prop): PropUse => ({ p, free: true });
 /** Strokes of wind that pass by, to the right (dir 1) or to the left. */
-const gust = (from: number, to: number, dir = 1, every = 0.07, far = 1.5) => Array.from({ length: Math.round((to - from) / every) }, (_, i) => [from + i * every, (a: Act, m: Magic) => { const p = a.at(-dir * far * a.S, a.H * (0.12 + 1.15 * m.rnd()), (m.rnd() - 0.35) * 0.6 * a.S), r = a.app.cam.right, v = dir * (5.5 + 2 * m.rnd()) * a.S; m.mark('streak', p[0], p[1], p[2], r.x * v, (m.rnd() - 0.5) * 0.4 * a.S, r.z * v, { size: (0.28 + 0.2 * m.rnd()) * a.S, stretch: 1, lie: 'flight', life: 0.42, alpha: 0.6, from: 0.7 }); }] as const);
+const gust = (from: number, to: number, dir = 1, every = 0.07, far = 1.5) => Array.from({ length: Math.round((to - from) / every) }, (_, i) => [from + i * every, (a: Act, m: Magic) => { const p = a.at(-dir * far * a.S, a.H * (0.12 + 1.15 * m.rnd()), (m.rnd() - 0.35) * 0.6 * a.S), r = a.app.cam.right, v = dir * (5.5 + 2 * m.rnd()) * a.S; m.mark('streak', p[0], p[1], p[2], r.x * v, (m.rnd() - 0.5) * 0.4 * a.S, r.z * v, { size: (0.11 + 0.06 * m.rnd()) * a.S, stretch: 3.2, lie: 'flight', life: 0.42, alpha: 0.65, from: 0.8 }); }] as const);
 
 // ───────────────────────────────────────────── the four seasons
 gag('春', {

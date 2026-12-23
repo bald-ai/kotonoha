@@ -1,5 +1,5 @@
 /** Act I, everything else she can hold there: big and stony things, hours of the day, joined signs, the other settings of the gate, first compounds. */
-import { bump, dice, fall, gone, hit, hold, line, plop, pop, ramp, shake, show, toss, wave } from '../curves';
+import { bump, dice, fall, gone, hit, hold, line, mix, plop, pop, ramp, shake, show, toss, wave } from '../curves';
 import * as P from '../props';
 import * as Q from '../props2';
 import { gag } from '../registry';
@@ -173,10 +173,10 @@ gag('閃', {
 gag('閑', {
   props: [Q.teacup, P.armStick, { p: P.leaf(0.16, 0.24, '#cf4c28'), free: true }],
   cues: [[0.24, 'hover', { gain: 1 }], [0.70, 'plip', { gain: 0.35 }], [0.98, 'chime', { gain: 0.5 }], [1.56, 'rin', { gain: 0.25, pitch: -5 }]],
-  fx: [[0.4, (a, m) => m.smoke(a.at(0.1 * a.S, a.eyes - 0.02 * a.S, a.thing.front + 0.2), { size: 0.22 * a.S, n: 3 })], [1.0, (a, m) => m.smoke(a.at(0.1 * a.S, a.eyes - 0.02 * a.S, a.thing.front + 0.2), { size: 0.22 * a.S, n: 2 })]],
+  fx: [[0.4, (a, m) => m.smoke(a.at(0.5 * a.W + 0.24 * a.S, 0.38 * a.S, 0.3), { size: 0.2 * a.S, n: 2 })], [1.14, (a, m) => m.smoke(a.at(0.5 * a.W + 0.24 * a.S, 0.38 * a.S, 0.3), { size: 0.2 * a.S, n: 2 })]],
   act(a, t) {
     // Nothing happens. It is very good at it.
-    const k = show(t, 0.18, 1.72), sip = hold(t, 0.60, 0.74, 0.92, 1.04); a.on(0, 0.10 - 0.06 * sip, -0.52 + 0.24 * sip, k * 0.92, 0.55 * sip, 0, 0, 0.36 + a.thing.front / a.S); const v = line(t, 0.85, 1.75), w = Math.sin(v * 8); if (v > 0 && v < 1) a.top(2, -0.55 + 0.5 * v + 0.16 * w, 0.95 - 1.05 * v, 0.2, 1, -1.2 + w, w * 0.6); a.soft.squash(0.08 * hold(t, 0.2, 0.5, 1.6, 1.8) + 0.03 * wave(t, 0.8)); const f = a.face; here(a, t); f.eyes(t > 0.5 && t < 1.66 ? 0 : 1); f.happy = t > 1.0; f.mouth = sip > 0.3 ? '' : t > 1.04 ? 'smile' : 'flat'; f.mw = 0.7; f.blush = 0.8 * ramp(t, 1.0, 1.2) * (1 - ramp(t, 1.7, 1.85)); f.heavy = 0.5 * ramp(t, 0.2, 0.45) * (1 - ramp(t, 1.7, 1.8));
+    const k = show(t, 0.18, 1.72), sip = hold(t, 0.60, 0.74, 0.92, 1.04); const cx = mix((0.5 * a.W + 0.24 * a.S) / a.head, 0.06, sip), cy = mix((0.16 * a.S - a.eyes) / a.head, -0.26, sip); a.on(0, cx, cy, k * 0.95, 0.35 * sip, 0, -0.4 * sip, mix(0.30, a.thing.front / a.head + 0.24, sip)); const v = line(t, 0.85, 1.75), w = Math.sin(v * 8); if (v > 0 && v < 1) a.top(2, -0.55 + 0.5 * v + 0.16 * w, 0.95 - 1.05 * v, 0.2, 1, -1.2 + w, w * 0.6); a.soft.squash(0.08 * hold(t, 0.2, 0.5, 1.6, 1.8) + 0.03 * wave(t, 0.8)); const f = a.face; here(a, t); f.eyes(t > 0.5 && t < 1.66 ? 0 : 1); f.happy = t > 1.0; f.mouth = sip > 0.3 ? '' : t > 1.04 ? 'smile' : 'flat'; f.mw = 0.7; f.blush = 0.8 * ramp(t, 1.0, 1.2) * (1 - ramp(t, 1.7, 1.85)); f.heavy = 0.5 * ramp(t, 0.2, 0.45) * (1 - ramp(t, 1.7, 1.8));
   },
 });
 gag('閊', {

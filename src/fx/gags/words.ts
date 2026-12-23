@@ -126,7 +126,7 @@ gag('一羽', landing(false)); gag('二羽', landing(true));
 const stream = (up: boolean): ActDef => ({
   props: [free(R.sea), front(P.armStick), front(P.armStick)],
   cues: up ? [[0.10, 'pool', { gain: 0.6 }], [0.34, 'splash', { gain: 0.5, pitch: 4 }], [0.56, 'splash', { gain: 0.5, pitch: 5 }], [0.78, 'splash', { gain: 0.5, pitch: 6 }], [1.00, 'splash', { gain: 0.5, pitch: 7 }], [1.30, 'cough', { gain: 0.5 }], [1.40, 'whoosh', { gain: 0.5, pitch: -4 }]] : [[0.10, 'pool', { gain: 0.6 }], [0.40, 'whoosh', { gain: 0.5 }], [1.24, 'splash', { gain: 0.6 }]],
-  fx: Array.from({ length: 12 }, (_, i) => [0.14 + i * 0.12, (a: Act, m: import('../magic').Magic) => { const p = a.ground(-1.4 + m.rnd() * 1.2, 0.5 + m.rnd() * 0.5), r = a.app.cam.right; m.mark('streak', p[0], p[1] + 0.05, p[2], r.x * 3.4 * a.S, 0, r.z * 3.4 * a.S, { size: 0.24 * a.S, stretch: 1, lie: 'flight', life: 0.5, color: '#5d93b8', alpha: 0.8 }); }] as const),
+  fx: Array.from({ length: 12 }, (_, i) => [0.14 + i * 0.12, (a: Act, m: import('../magic').Magic) => { const p = a.ground(-1.4 + m.rnd() * 1.2, 0.5 + m.rnd() * 0.5), r = a.app.cam.right; m.mark('streak', p[0], p[1] + 0.05, p[2], r.x * 3.4 * a.S, 0, r.z * 3.4 * a.S, { size: 0.09 * a.S, stretch: 3.2, lie: 'flight', life: 0.5, color: '#5d93b8', alpha: 0.85 }); }] as const),
   act(a, t) {
     // Down the river goes by itself. Up the river is work.
     const w = Math.max(1.35, a.W / a.S * 1.3), k = pop(t, 0.08) * (1 - ramp(t, 1.80, 1.93)), s = a.soft; a.size(w * k * 1.25, 1, w * k * 0.7).foot(0, 0, 0.01, 0.06, k > 0.02 ? 1 : 0); s.y = 0.03 * a.S * wave(t, 1.5); const f = a.face; here(a, t);

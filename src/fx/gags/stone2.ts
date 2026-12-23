@@ -130,18 +130,18 @@ gag('聞', {
   },
 });
 gag('開', {
-  props: [{ p: Q.maw, front: true }, { p: P.spring, front: true }, { p: P.lodger, front: true }], shadow: false, her: 'surprise',
+  props: [{ p: Q.maw, front: true, free: true }, { p: P.spring, front: true, free: true }, { p: P.lodger, front: true, free: true }], shadow: false, her: 'surprise',
   cues: [[0.20, 'cabledoor', { gain: 0.5, pitch: 5 }], [0.42, 'boing', { pitch: 5 }], [0.70, 'say', { who: 'child', pitch: 7 }], [0.92, 'say', { who: 'child', pitch: 11 }], [1.46, 'clap', { pitch: -5 }]],
   fx: [[0.34, (a, m) => m.gold(a.belly(0.85), { size: 0.6 * a.S, n: 10, quiet: true, floor: a.thing.y })]],
   act(a, t) {
     // The top is a lid. It did not know that either.
     const o = pop(t, 0.18, 0.7) * (1 - ramp(t, 1.38, 1.46)), up = pop(t, 0.38, 0.75) * (1 - ramp(t, 1.26, 1.40)), w = a.W / a.S, rim = 0.6 * a.H / a.S, lift = (1.08 * w + 0.08 / a.S) * Math.sin(0.46 * o) * 0.92, sw = 0.26 * wave(t, 2.4) * hold(t, 0.5, 0.6, 1.1, 1.3); a.soft.lid = 0.46 * o; a.soft.squash(hit(t, 1.46, 0.16));
-    if (o > 0.04) a.size(w * 0.93, Math.max(0.02, lift)).foot(0, 0, rim, 0.02); if (up > 0.02) { a.size(1, up * 1.9).foot(1, 0, rim + 0.02, 0.06, 1, sw); a.foot(2, -Math.sin(sw) * 0.80 * up, rim + Math.cos(sw) * 0.80 * up + 0.10, 0.08, 1.25 * Math.min(1, up * 1.6), sw * 1.2, 0.5 * wave(t, 1.3) * hold(t, 0.6, 0.7, 1.05, 1.15)); }
+    if (o > 0.04) a.size(w * 0.90, Math.max(0.02, lift * 0.80)).foot(0, 0, rim, 0.02); if (up > 0.02) { a.size(1, up * 1.9).foot(1, 0, rim + 0.02, 0.06, 1, sw); a.foot(2, -Math.sin(sw) * 0.80 * up, rim + Math.cos(sw) * 0.80 * up + 0.10, 0.08, 1.25 * Math.min(1, up * 1.6), sw * 1.2, 0.5 * wave(t, 1.3) * hold(t, 0.6, 0.7, 1.05, 1.15)); }
     const f = a.face; quiet(a, t); if (!a.person) { f.s *= 1 - 0.22 * o; f.y = f.y + (a.H * 0.31 - f.y) * o; } f.ly = 1.1 * hold(t, 0.2, 0.3, 1.36, 1.44); f.mouth = o > 0.2 ? 'oh' : 'flat'; f.wide = 1 + 0.1 * o; if (t > 1.45 && t < 1.62) { f.eyes(0); f.tight = true; } f.blink(t, 1.76);
   },
 });
 gag('間', {
-  props: [{ p: Q.crack, front: true }], shadow: false,
+  props: [{ p: Q.crack, front: true, free: true }], shadow: false,
   cues: [[0.22, 'bolt', { gain: 0.6, pitch: 4 }], [0.34, 'rin', { pitch: 5 }], [1.52, 'clap', { pitch: -2 }]],
   fx: [[0.34, (a, m) => m.rays(a.belly(0.55), { size: 0.62 * a.S, n: 14, from: 1.0, color: '#d79b2c' })], [0.40, (a, m) => m.gold(a.belly(0.6), { size: 0.5 * a.S, n: 9, quiet: true, floor: a.thing.y })], [0.9, (a, m) => m.gold(a.belly(0.6), { size: 0.4 * a.S, n: 6, quiet: true, floor: a.thing.y })], [1.52, (a, m) => m.puff(a.belly(0.2), { size: 0.34 * a.S, n: 7, quiet: true })]],
   act(a, t) {
