@@ -150,9 +150,11 @@ export class Screen {
   /** x = stars 0..1, y = light behind the paper 0..1, z = sun or moon glow x, w = its strength */
   readonly look = { value: new Vector4(0, 1, 0, 0) };
   readonly mesh: Mesh;
+  /** Its surface, for whoever wants to draw it once more (the river). */
+  readonly paint: WorldMaterialOptions;
   constructor(ctx: SceneCtx, word: number) {
     const g = new Geo(23); g.sheet(2, 2, (u, v) => [(u - 0.5) * 9.7, FLOOR - 0.05 + v * (TOP - FLOOR + 0.1), BACK], { word, kind: 'paper', color: '#fff6e0', line: 'thin' });
-    const o: WorldMaterialOptions = stageLit({
+    const o: WorldMaterialOptions = stageLit(this.paint = {
       head: 'uniform vec3 uTopC; uniform vec3 uLowS; uniform vec4 uScreen;', uniforms: { uTopC: this.top, uLowS: this.low, uScreen: this.look },
       surface: /* glsl */ `
         float h = sat((W.y - 1.72) / 4.2), wob = (nf.r - .5) * .10 + (nz.g - .5) * .16;

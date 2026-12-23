@@ -19,7 +19,7 @@ import { game } from '../game/game';
 import type { Target } from '../game/stage';
 import type { Sheet } from '../game/sheets';
 import type { Voice } from '../game/speech';
-import { drawerAt, DRAWERS, FRAME, freeHook, kanaOf, melt, pushed, STAND, type Drawer, type Play, type Theatre } from '../game/theatre';
+import { drawerAt, DRAWERS, FRAME, freeHook, kanaOf, melt, onWing, pushed, STAND, type Drawer, type Play, type Theatre } from '../game/theatre';
 import type { ActorId } from '../game/theatre/cast';
 import type { River } from '../game/theatre/river';
 import type { Outside, Reaction } from '../game/theatre/show';
@@ -158,7 +158,11 @@ export class Story {
     frogs.forEach((f, i) => { ctx.interact({ id: `frog:${['ka', 'e', 'ru'][i]}`, at: { pos: f.pos }, lift: 0.45, r: 0.62, remote: true, priority: 0.5, sign: f.sign, when: () => this.home && this.hands, use: () => { void this.tapFrog(i); } }); });
     // the chest of drawers
     DRAWERS.forEach((d, i) => { const at = drawerAt(i); ctx.interact({ id: `drawer:${d}`, at: { position: new Vector3(at[0], at[1], at[2]) }, r: 0.36, remote: true, priority: 0.3, when: () => this.step >= 8 && t.rail.open, use: () => { this.open(d); } }); });
-    const stops: Interactable[] = [t.pulls]; for (const id of ['tag:stage/stand', 'tag:stage/beam0', 'tag:stage/beam1', 'tag:stage/beam2', 'frog:ka', 'frog:e', 'frog:ru', ...DRAWERS.map((d) => `drawer:${d}`)]) { const it = ctx.items.get(id); if (it) stops.push(it); } t.rail.extra = stops;
+    // two old drawers in the right door: かく has a brush in it, よむ the two lines he always reads
+    const old = (id: string, sign: string, y: number, from: number, use: () => void | Promise<void>): void => { const at = onWing(1, 0, y - 3.62, 0.2); ctx.interact({ id: `drawer:${id}`, at: { position: new Vector3(at[0], at[1], at[2]) }, r: 0.62, remote: true, priority: 0.25, sign, when: () => this.step >= from && t.rail.open && !t.playing, use }); };
+    old('yomu', 'よむ', 2.02, 3, async () => { audio.sfx('tray', { pan: 0.7 }); void this.c.kachi.play('proclaim'); await this.say('ka.love'); });
+    old('kaku', 'かく', 2.94, 8, async () => { audio.sfx('tray', { pan: 0.7 }); void this.say('ka.kaku'); const a = await game.ui.chooseLeaf({ leaves: game.leaves(), at: [6.6, 3.2, 1.2], purpose: 'set' }); if (!a || !('leaf' in a)) return; const sign = game.bag.glyph(a.leaf); if (!sign) return; const i = Math.max(0, freeHook(this.beam)); await g.brush(sign, { at: [0, 6.5, 0.6], size: 0.8 }); await this.hang(i, sign); });
+    const stops: Interactable[] = [t.pulls]; for (const id of ['tag:stage/stand', 'tag:stage/beam0', 'tag:stage/beam1', 'tag:stage/beam2', 'frog:ka', 'frog:e', 'frog:ru', ...DRAWERS.map((d) => `drawer:${d}`), 'drawer:kaku', 'drawer:yomu']) { const it = ctx.items.get(id); if (it) stops.push(it); } t.rail.extra = stops;
     ctx.interact({ id: 'exit', at: { position: new Vector3(AT.road[0] + 0.5, 0.2, AT.road[2]) }, r: 1.1, priority: 0.2, when: () => this.step >= 8 && t.rail.open, use: () => this.leave() });
   }
   /** One place that takes picture leaves. */

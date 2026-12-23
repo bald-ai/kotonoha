@@ -4,7 +4,7 @@
  *
  *   const crowd = new Crowd(ctx, { word, river });   crowd.react('laugh', 1);   crowd.sleep(true);   await crowd.goHome(9);   crowd.comeBack()
  */
-import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, type InstancedMesh } from 'three';
+import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh } from 'three';
 import { FX_HIDE } from '../core/look';
 import { fxMaterial, U, worldMaterial } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
@@ -20,10 +20,10 @@ const SEATS: readonly (readonly [x: number, z: number, size: number, body: numbe
 const N = SEATS.length, HOP = 0, LEAN = 1, NOD = 2, PAWS = 3, SHUT = 4, TURN = 5, SQ = 6, K = 7;
 const FREQ = [15, 9, 12, 16, 22, 9, 14], DAMP = [0.5, 0.6, 0.6, 0.55, 1, 0.8, 0.45];
 
-/** Five bodies in one mesh. uv.x = which body, uv.y = part: 0 body, 1 head, 2 paws, 3 eyes, 4 lantern. */
-function bodies(g: Geo, word: number): void {
+/** One guest: body 0..4. uv.x = whose it is (his place in the uniform), uv.y = part: 0 body, 1 head, 2 paws, 3 eyes, 4 lantern. */
+export function guest(g: Geo, word: number, only: number, me = 0): void {
   g.paint({ word, kind: 'matte', line: 'bold' });
-  const tag = (body: number, part: number, fn: () => void): void => { const a = g.nv; fn(); for (let i = a; i < g.nv; i++) { g.uvs[i * 2] = body; g.uvs[i * 2 + 1] = part; } };
+  const tag = (body: number, part: number, fn: () => void): void => { if (body !== only) return; const a = g.nv; fn(); for (let i = a; i < g.nv; i++) { g.uvs[i * 2] = me; g.uvs[i * 2 + 1] = part; } };
   const eyes = (b: number, y: number, z: number, d: number, r: number): void => { tag(b, 3, () => { for (const s of [-1, 1]) g.sphere(r, { seg: 7, color: '#1b191d', line: 'thin' }).scale(1, 1.2, 0.5).move(s * d, y, z); }); };
   const paws = (b: number, y: number, x: number, c: string): void => { tag(b, 2, () => { for (const s of [-1, 1]) g.sphere(0.085, { seg: 8, color: c }).scale(1, 1.1, 0.8).move(s * x, y, -0.30); }); };
   // 0: straw cape and hat
@@ -42,18 +42,14 @@ function bodies(g: Geo, word: number): void {
   tag(4, 0, () => { g.lathe([[0.36, -0.3], [0.40, 0.08], [0.28, 0.40], [0.12, 0.56], [0.07, 0.62]], { sides: 11, color: '#7f8fb8', kind: 'cloth' }); g.lathe([[0.39, 0.16], [0.40, 0.08], [0.37, 0.02]], { sides: 11, color: '#e3b653', kind: 'cloth' }); });
   tag(4, 1, () => { g.tube([[0, 0.56, 0.02], [0.02, 0.80, 0.05], [0, 1.04, 0]], 0.062, { sides: 7, color: '#e9edf2' }); g.sphere(0.155, { seg: 10, color: '#f4f6f8' }).move(0, 1.14, -0.02); g.sphere(0.13, { seg: 9, color: '#2a2424' }).move(0, 1.22, 0.08); g.box(0.42, 0.025, 0.025, { color: '#d8432e', line: 'thin' }).rotZ(0.3).move(0, 1.23, 0.10); g.cone(0.035, 0.28, { sides: 6, color: '#e3b653' }).rotX(-Math.PI / 2).move(0, 1.12, -0.16); }); eyes(4, 1.16, -0.15, 0.06, 0.025); paws(4, 0.26, 0.32, '#e9edf2');
   // the lantern on its stick, for each of them
-  for (let b = 0; b < 5; b++) tag(b, 4, () => { g.tube([[0.52, -0.4, 0.05], [0.56, 0.6, 0.05], [0.60, 1.30, 0.03], [0.70, 1.42, 0.0], [0.80, 1.36, -0.02]], 0.018, { sides: 5, color: '#5a4233', line: 'normal' }); g.lathe([[0.05, 1.30], [0.12, 1.26], [0.145, 1.13], [0.12, 1.0], [0.05, 0.96]], { sides: 10, color: '#ffce7a', kind: 'emissive', line: 'normal' }).move(0.80, 0, -0.02); for (const y of [0.945, 1.29]) g.cyl(0.055, 0.055, 0.03, { sides: 8, color: '#2a2024', line: 'thin' }).move(0.80, y, -0.02); });
+  tag(only, 4, () => { g.tube([[0.52, -0.4, 0.05], [0.56, 0.6, 0.05], [0.60, 1.30, 0.03], [0.70, 1.42, 0.0], [0.80, 1.36, -0.02]], 0.018, { sides: 5, color: '#5a4233', line: 'normal' }); g.lathe([[0.05, 1.30], [0.12, 1.26], [0.145, 1.13], [0.12, 1.0], [0.05, 0.96]], { sides: 10, color: '#ffce7a', kind: 'emissive', line: 'normal' }).move(0.80, 0, -0.02); for (const y of [0.945, 1.29]) g.cyl(0.055, 0.055, 0.03, { sides: 8, color: '#2a2024', line: 'thin' }).move(0.80, y, -0.02); });
 }
 const VERT = /* glsl */ `
-{ float who = floor(iaux.z / 128. + .001); float me = mod(float(gl_InstanceID) * 1., 64.); vec4 X0 = instanceMatrix[0], X1 = instanceMatrix[1], X2 = instanceMatrix[2]; float body = floor(uv.x + .5), part = floor(uv.y + .5);
-  vec3 q = position; float paws = X0.w, nod = X1.w, shut = X2.w; if (abs(body - uBody[gl_InstanceID]) > .5) q = vec3(0., -60., 0.);
-  else {
-    if (part > .5 && part < 1.5 || part > 2.5 && part < 3.5) { if (part > 2.) q.y += (position.y > 0. ? 0. : 0.); float c = cos(nod), s = sin(nod); vec3 r = q - vec3(0., .56, 0.); q = vec3(r.x, r.y * c + r.z * s, -r.y * s + r.z * c) + vec3(0., .56, 0.); }
-    if (part > 1.5 && part < 2.5) { q.y += paws * .62; q.x *= 1. - .35 * clamp(paws, 0., 1.); q.z -= .10 * paws; }
-    if (part > 2.5 && part < 3.5) q = mix(q, vec3(q.x, .60, 0.), step(.5, shut));
-    if (part > 3.5) q = uLan1 > .5 ? q : vec3(0., -60., 0.);
-  }
-  wp = (instanceMatrix * vec4(q, 1.)).xyz; n = normalize(mat3(instanceMatrix) * normal); col = color; (void)0; }`.replace('(void)0;', '');
+{ int gi = int(uv.x + .5) * 4; float part = floor(uv.y + .5); vec4 X0 = uGuest[gi], X1 = uGuest[gi + 1], X2 = uGuest[gi + 2], X3 = uGuest[gi + 3]; vec3 q = position; float paws = X0.w, nod = X1.w, shut = X2.w;
+  if ((part > .5 && part < 1.5) || (part > 2.5 && part < 3.5)) { float c = cos(nod), s = sin(nod); vec3 r = q - vec3(0., .56, 0.); q = vec3(r.x, r.y * c + r.z * s, -r.y * s + r.z * c) + vec3(0., .56, 0.); }
+  if (part > 1.5 && part < 2.5) { q.y += paws * .62; q.x *= 1. - .35 * clamp(paws, 0., 1.); q.z -= .10 * paws; }
+  if (part > 2.5 && part < 3.5 && shut > .5) q = vec3(q.x, .60, 0.);
+  wp = X0.xyz * q.x + X1.xyz * q.y + X2.xyz * q.z + X3.xyz; n = normalize(X0.xyz * normal.x + X1.xyz * normal.y + X2.xyz * normal.z + vec3(0., 1e-5, 0.)); }`;
 
 const GLOW_V = /* glsl */ `
 precision highp float; in vec3 position; in vec4 iP; in vec4 iC; uniform mat4 viewMatrix, projectionMatrix; out vec2 vP; out vec4 vC; out float vDep;
@@ -74,7 +70,7 @@ export class Glows {
 
 interface Guest { x: number; z: number; x0: number; z0: number; yaw: number; size: number; g: Float32Array; v: Float32Array; n: Float32Array; ph: number; light: number; gone: boolean; asleep: boolean; swim: number }
 export class Crowd {
-  readonly mesh: InstancedMesh;
+  readonly mesh: Mesh;
   readonly guests: Guest[] = [];
   /** 0 = nobody's lantern burns, 1 = all of them. */
   lamps = 1;
@@ -83,9 +79,8 @@ export class Crowd {
   private readonly glow0: number;
   private t = 0; private awake = 0; private mood: Reaction = 'none'; private moodT = 0; private moodK = 0;
   constructor(private readonly ctx: SceneCtx, readonly o: { word: number; river: River; level: number; glows: Glows }) {
-    const g = ctx.geo(71), r = rng(12); bodies(g, o.word); this.glows = o.glows;
-    this.mesh = ctx.instances(g, SEATS.map(([x, z, s]) => ({ at: [x, o.level, z] as V3, scale: s })), { shadow: false, material: ctx.own(worldMaterial({ inst: true, head: `uniform float uBody[${N}]; uniform float uLan1;`, uniforms: { uBody: { value: new Float32Array(SEATS.map((s) => s[3])) }, uLan1: { value: 1 } }, vert: VERT })) });
-    this.mesh.frustumCulled = false; this.m = this.mesh.instanceMatrix.array as Float32Array; this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    const g = ctx.geo(71), r = rng(12); SEATS.forEach((seat, i) => { guest(g, o.word, seat[3], i); }); this.glows = o.glows; this.m = new Float32Array(N * 16);
+    this.mesh = ctx.add(g, { shadow: false, material: ctx.own(worldMaterial({ head: `uniform vec4 uGuest[${N * 4}];`, uniforms: { uGuest: { value: this.m } }, vert: VERT })) }); this.mesh.frustumCulled = false;
     this.glow0 = SEATS.length ? this.glows.add() : 0; for (let i = 1; i < N; i++) this.glows.add();
     SEATS.forEach(([x, z, size], i) => { this.guests.push({ x, z, x0: x, z0: z, yaw: 0, size, g: new Float32Array(K), v: new Float32Array(K), n: new Float32Array(K), ph: r() * 6.28, light: 1, gone: false, asleep: false, swim: 0 }); void i; });
     ctx.onUpdate((dt) => { this.update(dt); }); this.awake = 1; this.write();
@@ -148,6 +143,5 @@ export class Crowd {
       const y = L + n[HOP]; m[k + 12] = u.x; m[k + 13] = y; m[k + 14] = u.z; m[k + 15] = 1;
       const lx = u.x + (0.80 * c) * s + lean * 1.13 * s, ly = y + 1.13 * s, lz = u.z - 0.8 * q * s, on = u.gone ? 0 : u.light * night; this.glows.set(this.glow0 + i, lx, ly, lz, 0.75, 0.62 * on); this.o.river.shine(i, lx, ly, lz, 0.85 * on, 0.26);
     }
-    this.mesh.instanceMatrix.needsUpdate = true;
   }
 }

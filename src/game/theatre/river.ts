@@ -11,6 +11,7 @@ import type { Shot } from '../../core/camera';
 import { JOINTS_MAX, paintMaterial, U, worldMaterial } from '../../core/materials';
 import type { Puppet } from '../../core/puppet';
 import type { SceneCtx } from '../../core/scene';
+import { STAGE } from './light';
 
 const ISL = 12, SHINE = 30, RINGS = 12;
 const HEAD = /* glsl */ `
@@ -70,7 +71,7 @@ const MIR_FRAG = /* glsl */ `
   if (k * (.40 + .60 * far) < .42) discard;
   vec3 up = vec3(vMir.x, 2. * lv - vMir.y, vMir.z);
   float own = smoothstep(-10., 60., floodAt(up, vRev, vRevX.x)), wf = floodAt(W, uWRev, uWRevX.x); if (wf < 24.) discard;
-  vec3 pap = vec3(.74, .80, .86) * (1. - tone * .75), col = C * (uAmb * 1.5 + uKey * .9 + lanterns(up, vec3(0., 0., 1.)) * .8 + lum * vec3(1.5, 1.2, .8)); col = col / (1. + max(max(col.r, col.g), col.b) * .3) * 1.1;
+  vec3 pap = vec3(.74, .80, .86) * (1. - tone * .75), col = C * mix(uAmb * 1.5 + uKey * .9 + lanterns(up, vec3(0., 0., 1.)) * .8 + lum * vec3(1.5, 1.2, .8), uStage * 1.15, float(SELF)); col = col / (1. + max(max(col.r, col.g), col.b) * .3) * 1.1;
   col = mix(pap, col, own); col = mix(col * mix(vec3(.86, .92, .98), vec3(.72, .80, .94), uNight.x), mix(vec3(.38, .60, .74), vec3(.06, .13, .28), uNight.x), .22 + .36 * (1. - far));
   float iz = 24. / dep; oA = vec4(col, .08); oB = vec4(iz, 4., wf, .5); return; }`;
 const MARK_VERT = /* glsl */ `
@@ -143,13 +144,13 @@ export class River {
   ring(x: number, z: number, strength = 1): void { const i = SHINE + this.next; this.next = (this.next + 1) % RINGS; this.a.setXYZW(i, x, 0, z, strength); this.b.setXYZW(i, 0, U.uTime.value, 0, 1); this.dirty = true; }
   /** Light i hangs at x, y, z: a column of it trembles below. */
   shine(i: number, x: number, y: number, z: number, k: number, size = 0.4): void { if (i >= SHINE) return; this.a.setXYZW(i, x, y, z, k); this.b.setXYZW(i, size, 0, 0, 0); this.dirty = true; }
-  private make(o: Parameters<typeof worldMaterial>[0]): RawShaderMaterial {
-    const m = worldMaterial({ ...o, head: (o?.head ?? '') + HEAD + 'MIRROR_HEAD', vert: (o?.vert ?? '') + MIR_VERT, surface: o?.surface ?? '', frag: MIR_FRAG, uniforms: { ...o?.uniforms, ...this.uni } });
+  private make(o: Parameters<typeof worldMaterial>[0], self = 0): RawShaderMaterial {
+    const m = worldMaterial({ ...o, head: `#define SELF ${self}\n` + (o?.head ?? '') + ' uniform vec3 uStage; ' + HEAD + 'MIRROR_HEAD', vert: (o?.vert ?? '') + MIR_VERT, surface: o?.surface ? `{ vec3 W = vec3(vMir.x, 2. * uMain.w - vMir.y, vMir.z);\n${o.surface}\n}` : '', frag: MIR_FRAG, uniforms: { ...o?.uniforms, ...this.uni, uStage: STAGE.uStage } });
     m.vertexShader = m.vertexShader.replace('MIRROR_HEAD', 'out vec3 vMir;'); m.fragmentShader = m.fragmentShader.replace('MIRROR_HEAD', 'in vec3 vMir; uniform vec4 uWRev; uniform vec2 uWRevX;' + STRIPS); m.side = BackSide;
     return this.ctx.own(m);
   }
   /** One more drawing of a mesh, upside down. Give the material options again if it has its own shader. */
-  mirror(m: Mesh, o: Parameters<typeof worldMaterial>[0] = {}): Mesh { return this.follow(new Mesh(m.geometry, this.make(o)), m); }
+  mirror(m: Mesh, o: Parameters<typeof worldMaterial>[0] = {}, self = 0): Mesh { return this.follow(new Mesh(m.geometry, this.make(o, self)), m); }
   mirrorPuppet(p: Puppet): Mesh { const src = p.mesh.material as RawShaderMaterial; return this.follow(new Mesh(p.mesh.geometry, this.make({ defines: { PUPPET: 1, JOINTS: JOINTS_MAX }, uniforms: { uJ: src.uniforms.uJ } })), p.mesh); }
   private follow(c: Mesh, m: Mesh): Mesh {
     c.frustumCulled = false; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.matrixWorld = m.matrixWorld; c.renderOrder = 60; let on = true;

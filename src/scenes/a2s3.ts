@@ -44,7 +44,7 @@ export default defineScene({
       out: { sfx: (n, o) => late.story?.out.sfx?.(n, o), crowd: (r, k) => late.story?.out.crowd?.(r, k), bites: (n) => late.story?.out.bites?.(n), shake: (k) => late.story?.out.shake?.(k), night: () => late.story?.out.night?.() ?? true, snow: () => late.story?.out.snow?.() ?? false, marked: (c, f) => late.story?.out.marked?.(c, f), tongue: async (c, s) => { await late.story?.out.tongue?.(c, s); } },
     });
     await t.company();
-    river.mirrorPuppet(t.box.puppet); river.mirror(t.box.screen.mesh);
+    river.mirrorPuppet(t.box.puppet); river.mirror(t.box.screen.mesh, t.box.screen.paint, 1);
     // people
     const kachi = ctx.actor(new Kachi({ word: night, scale: 1.3 }), [...AT.kachi], 0.5), frog = (s: 'か' | 'え' | 'る', i: number): Frog => { const f = ctx.actor(new Frog(s, { word: ctx.ch('かえる'), scale: 1.6 }), [...AT.frogs[i]] as [number, number, number], Math.PI); f.nav = null; return f; };
     kachi.cupboard = false;
