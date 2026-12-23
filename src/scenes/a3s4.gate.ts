@@ -59,7 +59,9 @@ export class Gate {
   }
   /** The two lamps nobody needed lean against the posts. */
   private aside(live = true): void { for (const [i, r] of [[0, -2.42], [1, 2.38]] as const) { const p = byArch(r, 0.72), l = this.loose[i], to: [number, number, number] = [p[0], land(p[0], p[2]) + 0.42, p[2]]; if (live) void l.fly({ at: to, yaw: ARCH_YAW, lean: 0.24, size: 0.7 }, 0.9, 0.3); else { l.pos.set(...to); l.lean = 0.24; l.size = 0.7; l.roll = 0; l.touch(); } } }
-  private async chikaIn(): Promise<void> { const c = this.m.chika; await c.walkTo(P.chika2, { speed: 3.4, face: this.m.her as never }); void c.play('point'); }
+  private async chikaIn(): Promise<void> {
+    const m = this.m, c = m.chika, d = m.cast.taro; await c.walkTo(P.chika2, { speed: 3.4 }); await c.turnTo(d); audio.sfx('whistle', { gain: 0.35 }); void m.say('chika', 'タロ！', { act: 'point', hold: 0.7 }); await m.ctx.wait(0.7); void d.turnTo(c); audio.sfx('bark', { gain: 0.6 }); void d.play('jump'); void m.voice('taro').say({ text: 'ワン！', romaji: 'wan!', words: [] }, { now: true, hold: 0.6 }); await m.ctx.wait(1.2); d.lookAt(m.her); c.lookAt(m.her);
+  }
 
   restore(): void {
     const m = this.m, arch = this.opening.arch; if (this.bar) this.bar.on = !this.open; if (!this.open) { if (m.full) m.lit([arch[0], arch[1], arch[2], arch[4]], 1); return; }

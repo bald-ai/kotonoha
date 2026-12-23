@@ -7,6 +7,7 @@ import { audio } from '../audio/index.ts';
 import { CH, gain, has } from '../chars';
 import type { NavPiece } from '../core/nav';
 import { bus } from '../core/events';
+import { settings } from '../ui/settings';
 import { ease } from '../core/ease';
 import { game } from '../game';
 import { ink } from '../ink/app';
@@ -21,21 +22,13 @@ import type { Gifts } from './a3s4.gifts';
 import { CROWD, type Hub } from './a3s4.hub';
 import type { Market } from './a3s4.market';
 import { AT, CloseUp } from './a3s4.close';
+import { homeSign } from './a3s4.home';
 import { land, onMoka, onWords, toWorld, WORDSTALL } from './a3s4.town';
 
 /** Where she stands when it gets quiet. */
 const SPOT: V2 = [-0.75, 2.1];
-/** Signs with lamps of their own that hang in the market whatever her name is, in the order in which they may light up beside a letter. */
-const FIXED = ['クリスマス', 'コーヒー', 'ココア', 'ケーキ', 'スープ', 'トースト', 'アイス'], PEOPLE = ['ノエル', 'モカ', 'チカ', 'タロ', 'テガミ'];
-interface Home { word: string; pick: number }
-/** The sign she knows this letter from. Never トイレ: nobody's name is spelled by the toilet. */
-export function homeSign(letter: string, goods: readonly string[], full = false): Home {
-  for (const w of [...goods, ...FIXED, ...(full ? ['ホテル', 'カメラ', 'ピアノ', 'ロボット', 'カレル'] : []), ...PEOPLE, 'スタート', 'ストップ', 'ドア', 'ライト', 'ベル']) { const i = [...w].indexOf(letter); if (i >= 0) return { word: w, pick: i }; }
-  return { word: letter, pick: 0 }; // nobody has it (ゥ): the lamp Chika has painted herself
-}
-
 export class Name {
-  private badge!: Mesh; private sock: Lamp[] = []; private sky: Lamp[] = []; private glyphs!: InkGlyphs; private gold!: InkGlyphs; private paper!: Mesh; private edge!: Mesh; private curtain!: Mesh; private readonly seats: { who: FolkId | 'bag'; first: number; n: number }[] = [];
+  private badge!: Mesh; private hers!: Mesh; private other: Lamp[] = []; private sock: Lamp[] = []; private sky: Lamp[] = []; private glyphs!: InkGlyphs; private gold!: InkGlyphs; private paper!: Mesh; private edge!: Mesh; private curtain!: Mesh; private readonly seats: { who: FolkId | 'bag'; first: number; n: number }[] = [];
   private readonly hollow = new Vector3(); private readonly at = new Vector3(); private near = 0; private busy = false; private low = 0; private drift = 0; private homesFrom = 0;
   private readonly letters: string[]; private homeOf: { sign: number; pick: number }[] = []; private skyOn = false;
   stairs: NavPiece | null = null;
@@ -50,10 +43,10 @@ export class Name {
     b.extrude(rect(1.26, 1.0, 0.12, 5), 0.05, { color: '#22304f', kind: 'metal', bevel: 0.018, line: 'bold' }).rotX(Math.PI / 2).move(0, 0, -0.05);
     { const o = rect(1.18, 0.92, 0.10, 5).map((p) => [p[0], p[1], 0.012] as V3); b.tube(o, 0.013, { closed: true, sides: 5, color: '#d9a93c', kind: 'metal', line: 'thin' }); }
     b.cyl(0.285, 0.285, 0.035, { sides: 30, color: '#dcae44', kind: 'metal', bevel: 0.01, line: 'normal' }).rotX(Math.PI / 2).move(0, 0.165, 0.0);
-    b.plate(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2, q = 0.098 * (1 - 0.10 * Math.cos(a)); return [Math.sin(a) * q * 1.05, Math.cos(a) * q] as V2; }), 0.012, { color: '#6d521a', kind: 'metal', line: 'thin' }).move(0, 0.06, 0.036);
-    b.tube(circle(0.05, 10).map((p) => [p[0], 0.53 + p[1], 0] as V3), 0.012, { closed: true, sides: 5, color: '#d9a93c', kind: 'metal', line: 'thin' });
-    this.badge = ctx.prop(b, { shadow: false }); this.badge.visible = false;
-    this.glyphs = ink.signs(ctx, 4); this.glyphs.add('夕', { position: [0, -9, 0], size: 0.21, style: 'ink', color: [0.13, 0.08, 0.04], opacity: 0 }); this.glyphs.add('名', { position: [0, -9, 0], size: 0.44, style: 'ink', color: [0.13, 0.08, 0.04], opacity: 0 });
+    const whole = b.bake(), h = new Geo(175); h.paint({ word: 63 }); h.plate(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2, q = 0.098 * (1 - 0.10 * Math.cos(a)); return [Math.sin(a) * q * 1.05, Math.cos(a) * q] as V2; }), 0.012, { color: '#6d521a', kind: 'metal', line: 'thin' }).move(0, 0.06, 0.036);
+    this.badge = ctx.prop(whole, { shadow: false }); this.badge.visible = false; this.badge.add(ctx.prop(h, { shadow: false })); this.hers = ctx.prop(whole, { shadow: false }); this.hers.visible = false;
+    this.glyphs = ink.signs(ctx, 3); this.glyphs.add('夕', { position: [0, -9, 0], size: 0.21, style: 'ink', color: [0.13, 0.08, 0.04], opacity: 0 }); this.glyphs.add('名', { position: [0, -9, 0], size: 0.44, style: 'ink', color: [0.13, 0.08, 0.04], opacity: 0 }); this.glyphs.add('名', { position: [0, -9, 0], size: 0.44, style: 'ink', color: [0.13, 0.08, 0.04], opacity: 0 });
+    this.other = ['チ', 'カ'].map((c) => letters.add(c, { at: [0, -9, 0], size: 0.25, word: 63, color: '#ffc04d', lit: 1, tag: 'badge' }).hide());
     const s = Math.min(0.25, 1.06 / N); this.sock = this.letters.map((c) => { const l = letters.add(c, { at: [0, -9, 0], size: s, word: 63, color: '#ffc04d', tag: 'badge' }); l.ink = 0; return l.hide(); });
     this.sky = this.letters.map((c) => letters.add(c, { at: [0, -9, 0], size: 0.4, word: 63, color: '#ffb24d', tag: 'sky' }).hide());
     // ── names in the dark: whoever has one
@@ -94,7 +87,7 @@ export class Name {
     const m = this.m, { ctx } = m; if (m.is('ask')) return; this.busy = true;
     await ctx.cutscene(async () => {
       const c = m.chika; void c.walkTo([-2.25, 0, 1.55], { speed: 2.6, face: SPOT as never }); await ctx.wait(0.6); void ctx.cam.play('foot', 2.4); await ctx.wait(1.8); void m.g.tell('s34.almost'); await ctx.wait(1.6); await m.goTo([SPOT[0], 0, SPOT[1]], 0.15);
-      void ctx.cam.play({ look: [SPOT[0] + 0.35, 1.02, SPOT[1]], frame: [5.2, 2.93], yaw: 0, pitch: 6, follow: 0 }, 2.6); await this.sink(1, 2.2); await c.turnTo(m.her); void c.play('point'); await m.say('chika', 'アナタハ？', { hold: 1.0, romaji: 'anata wa?', words: ['anata'] }); c.lookAt(m.her); await ctx.wait(0.3);
+      void ctx.cam.play({ look: [SPOT[0] - 0.12, 1.22, SPOT[1]], frame: [6.9, 3.88], yaw: 0, pitch: 6, follow: 0 }, 2.6); await this.sink(1, 2.2); await c.turnTo(m.her); void c.play('point'); await m.say('chika', 'アナタハ？', { hold: 1.0, romaji: 'anata wa?', words: ['anata'] }); c.lookAt(m.her); await ctx.wait(0.3);
       m.her.lookAt([SPOT[0] - 0.1, 0.3, SPOT[1] + 0.6] as never); await this.comeClose(1.1); m.her.lookAt(null); m.mark('ask');
     });
     this.busy = false; m.g.progress();
@@ -107,12 +100,14 @@ export class Name {
   }
   private async comeClose(s: number): Promise<void> {
     const m = this.m, h = m.her.pos; this.badge.visible = true; for (const l of this.sock) l.show(); this.at.set(h.x + 0.95, h.y + 1.12, h.z + 0.35); if (s > 0) audio.sfx('rin', { gain: 0.5 }); const from = new Vector3(h.x - 0.08, h.y + 0.52, h.z + 0.16);
-    const go = (k: number): void => { this.near = k; const p = new Vector3().lerpVectors(from, this.at, k); this.place(p, 0.06 + 0.94 * k); }; if (s > 0) await m.ctx.tween(s, go, ease.soft); else go(1); this.glyphs.setOpacity(m.is('mark') ? 1 : 0, 1);
+    const go = (k: number): void => { this.near = k; const p = new Vector3().lerpVectors(from, this.at, k); this.place(p, 0.06 + 0.94 * k); this.show2(m.is('bag') ? 0 : k); }; if (s > 0) await m.ctx.tween(s, go, ease.soft); else go(1); this.glyphs.setOpacity(m.is('mark') ? 1 : 0, 1);
   }
   private place(p: Vector3, k: number): void {
     this.badge.position.copy(p); this.badge.scale.setScalar(k); const n = this.sock.length, st = Math.min(0.26, 1.08 / n) * k, z = p.z + 0.04 * k; this.hollow.set(p.x, p.y + 0.062 * k, p.z + 0.06 * k);
     this.glyphs.place(0, [p.x, p.y + 0.29 * k, z], [0, 0, 0, 1], 0.21 * k); this.glyphs.place(1, [p.x, p.y + 0.165 * k, z + 0.005], [0, 0, 0, 1], 0.44 * k); this.sock.forEach((l, i) => { l.pos.set(p.x + (i - (n - 1) / 2) * st, p.y - 0.29 * k, z - 0.01); l.size = st * 0.95; l.touch(); });
   }
+  /** Beside Chika: the same badge with nothing missing. 名, and a name. */
+  private show2(k: number): void { const c = this.m.chika.pos, b = this.hers, x = c.x - 0.12 - 0.86 * k, y = c.y + 0.42 + 0.78 * k, z = c.z + 0.2 + 0.18 * k; b.visible = k > 0.02; b.position.set(x, y, z); b.scale.setScalar(Math.max(0.01, 0.9 * k)); this.glyphs.setOpacity(2, k > 0.02 ? 1 : 0); this.glyphs.place(2, [x, y + 0.165 * 0.9 * k, z + 0.045 * k], [0, 0, 0, 1], 0.40 * k); this.other.forEach((l, i) => { l.grow = k > 0.02 ? 1 : 0; l.size = 0.24 * k; l.pos.set(x + (i - 0.5) * 0.26 * k, y - 0.27 * k, z + 0.03 * k); l.touch(); }); }
   private async whole(): Promise<void> {
     const m = this.m, { ctx } = m, p = this.badge.position; m.mark('mark'); this.glyphs.setOpacity(0, 0);
     const show = await ink.fuse(ctx, { parts: ['夕', '口'], result: '名', place: { position: [p.x, p.y + 0.165, p.z + 0.06], size: 0.44, color: [0.13, 0.08, 0.04] }, seats: [{ x: 0.5, y: 0.22, size: 0.5 }, { x: 0.5, y: 0.74, size: 0.5 }] }); this.glyphs.setOpacity(1, 1); show.remove(); audio.cue('word'); await ctx.wait(0.7);
@@ -141,7 +136,7 @@ export class Name {
     await ctx.cutscene(async () => {
       m.mark('bag'); void ctx.cam.play({ look: [h.x + 0.2, 0.95, h.z], frame: [5.0, 2.8], yaw: 0, pitch: 7, follow: 0 }, 1.4); void m.her.play('look'); await ctx.wait(0.7); this.hold(); audio.sfx('page'); void this.names(0, 1.4); m.her.settle('warm'); await ctx.wait(1.0);
       if (!f.here) { f.show([h.x + 0.42, h.y, h.z + 0.12], 0.6); this.gifts.foxOut(); audio.sfx('foxhop'); f.settle('stand'); void f.do('shake'); await ctx.wait(0.9); void f.do('offended'); await ctx.wait(1.0); }
-      await f.sit([h.x + 1.75, h.y, h.z - 0.35], { pose: 'sulk', look: null, speed: 1.3 }); f.body.yaw = Math.PI * 0.86; await ctx.wait(0.4); const c = m.chika; c.lookAt(m.her); void m.say('chika', 'ナマエ！', { act: 'jump', hold: 0.9, romaji: 'namae!' }); this.badge.visible = false; this.glyphs.setOpacity(1, 0); for (const l of this.sock) l.hide(); this.near = 0; await ctx.wait(1.4); await ctx.cam.play('walk', 1.8);
+      await f.sit([h.x + 1.75, h.y, h.z - 0.35], { pose: 'sulk', look: null, speed: 1.3 }); f.body.yaw = Math.PI * 0.86; await ctx.wait(0.4); const c = m.chika; c.lookAt(m.her); void m.say('chika', 'ナマエ！', { act: 'jump', hold: 0.9, romaji: 'namae!' }); this.badge.visible = false; this.glyphs.setOpacity(1, 0); this.show2(0); for (const l of this.sock) l.hide(); this.near = 0; await ctx.wait(1.4); await ctx.cam.play('walk', 1.8);
     });
     this.busy = false; m.g.progress();
   }
@@ -241,8 +236,9 @@ export class Name {
   private async rise(): Promise<void> {
     const m = this.m, { ctx } = m, n = this.letters.length, S = Math.min(3.0, 27 / n), st = S * 1.16; audio.hush(0.12, 1.2); void ctx.cam.play('sky', 5.0, ease.inOut); for (const id of CROWD) m.cast[id].lookAt([0, 14, -9]); m.her.lookAt([0, 14, -9] as never); m.g.fox.look([0, 14, -9]);
     const all: Promise<void>[] = []; for (let i = 0; i < n; i++) { const l = this.sky[i], a = this.start(this.letters[i], i), b: V3 = this.skyAt(i, st); l.pos.set(...a); l.size = 0.42; l.lit = 1.1; l.show(); audio.sfx('whoosh', { gain: 0.18, pitch: 3 + i });
+      if (settings.calm) { l.pos.set(...b); l.size = S; l.lit = 0; l.touch(); all.push(m.glow(l, 1.1, 2.2).then(() => { audio.beat(l.char, 1); })); await ctx.wait(0.62); continue; }
       all.push(ctx.tween(4.6, (k) => { const q = 1 - (1 - k) ** 2.2; l.pos.set(a[0] + (b[0] - a[0]) * (q * q * (3 - 2 * q)) + Math.sin(k * 7 + i) * 0.5 * (1 - k), a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q); l.size = 0.42 + (S - 0.42) * q * q; l.roll = Math.sin(k * 5 + i * 2) * 0.16 * (1 - k); l.touch(); }, ease.linear).then(() => { audio.beat(l.char, 1, (i / Math.max(1, n - 1) - 0.5) * 0.8); void m.glow(l, 1.45, 0.12).then(() => m.glow(l, 1.1, 0.9)); })); await ctx.wait(0.62); }
-    await Promise.all(all); this.skyOn = true; await ctx.wait(0.7); audio.cue('name'); audio.hush(0.0, 0.5); bus.emit('picture', { id: 'a3s4' });
+    await Promise.all(all); this.skyOn = true; await ctx.wait(0.7); audio.cue('name'); audio.hush(0.0, 0.5); m.print('a3s4', m.env.name);
   }
   private skyAt(i: number, st: number): V3 { const n = this.letters.length; return [(i - (n - 1) / 2) * st, 15.4 - ((i - (n - 1) / 2) / Math.max(1.5, n / 2)) ** 2 * 0.8, -10.5]; }
   /** Where that letter has been hanging all evening. */
@@ -271,7 +267,7 @@ export class Name {
     if (!m.is('ask')) { void m.ctx.opened.then(() => this.almost()); return; }
     if (!m.is('name')) { m.chika.place([-2.25, 0, 1.55], 1.2); void this.sink(1, 0); audio.hush(0.15, 0.1); if (!m.is('bag')) { void this.comeClose(0); this.glyphs.setOpacity(m.is('mark') ? 1 : 0, 1); if (m.is('mark')) void this.names(1, 0); } else { this.hold(); m.her.settle('warm'); if (m.is('burnt')) this.edge.scale.setScalar(1); const h = m.her.pos, f = m.g.fox; f.show([h.x + 1.2, h.y, h.z], 2.7); f.settle('sulk'); this.gifts.foxOut(); } return; }
     // her name is known, and it hangs in the sky for the rest of the evening
-    m.her.wearing('back'); const st = Math.min(3.0, 27 / this.letters.length) * 1.16; this.sky.forEach((l, i) => { l.pos.set(...this.skyAt(i, st)); l.size = st / 1.16; l.lit = 1.1; l.show(); }); this.skyOn = true; m.g.fox.show(); this.gifts.foxOut();
+    m.her.wearing('back'); m.print('a3s4', m.env.name, false); const st = Math.min(3.0, 27 / this.letters.length) * 1.16; this.sky.forEach((l, i) => { l.pos.set(...this.skyAt(i, st)); l.size = st / 1.16; l.lit = 1.1; l.show(); }); this.skyOn = true; m.g.fox.show(); this.gifts.foxOut();
     if (m.is('stairs')) void this.way(false); else void m.ctx.opened.then(() => this.way());
   }
   update(dt: number): void {

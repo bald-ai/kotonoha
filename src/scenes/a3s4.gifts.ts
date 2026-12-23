@@ -32,7 +32,7 @@ export class Gifts {
   private to(who: Who): V3 { const m = this.m, p = who === 'tegami' ? m.g.fox.at : m.cast[who].pos; return [p.x, p.y, p.z]; }
 
   build(): void {
-    const { ctx, g } = this.m, m = this.m; this.tags = ink.signs(ctx, 24);
+    const { ctx, g } = this.m, m = this.m; this.tags = ink.signs(ctx, 26);
     // a paper label for every box: a hole, a string, white paper
     const label = (w: number): Mesh => { const q = new Geo(160); q.plate([[-w / 2, -0.095], [w / 2, -0.095], [w / 2, 0.095], [-w / 2, 0.095], [-w / 2 - 0.055, 0.05], [-w / 2 - 0.055, -0.05]], 0.012, { color: '#fdf8ea', kind: 'paper', word: 63, line: 'normal' }); return ctx.prop(q, { shadow: false }); };
     LIST.forEach((d, i) => {
@@ -47,6 +47,8 @@ export class Gifts {
     // Noel's own tag, on a string, snowed up. One sees it when it turns round
     const q = new Geo(161); q.rod([-0.06, 0.06, 0.004], [0, 0.16, -0.02], 0.004, { color: '#cf5a38', word: 63 }); q.rod([0.06, 0.06, 0.004], [0, 0.16, -0.02], 0.004, { color: '#cf5a38', word: 63 }); q.plate([[-0.15, -0.055], [0.15, -0.055], [0.15, 0.06], [-0.15, 0.06]], 0.008, { color: '#fdf8ea', kind: 'paper', word: 63, line: 'normal' }); this.noelTag = ctx.prop(q, { shadow: false }); this.noelTag.visible = false;
     this.noelText = this.tags.count; for (const c of 'ノエル') this.tags.add(c, { position: [0, -5, 0], size: 0.09, style: 'ink', opacity: 0, wet: 0 });
+    // タ over ロ on the collar of the tin dog, like the mark on everybody's badge
+    this.collar = this.tags.count; for (const c of 'タロ') this.tags.add(c, { position: [0, -5, 0], size: 0.055, style: 'ink', wet: 0 });
     // the shadow that crosses the moon
     const s = new Geo(162); s.paint({ kind: 'metal', color: '#0b1024', word: 63, line: 'thin', id: 9 });
     const pl = (o: V2[]): void => { s.plate(o, 0.05); };
@@ -56,9 +58,11 @@ export class Gifts {
 
     g.hint({ id: 'gifts', about: { verb: 'deliver', needs: 'the tag, へ which she knows from the river, and names people have called', funny: 'Taro runs off with every box' }, open: () => this.here && !this.done, look: () => { const t = this.next(); if (!t) return null; if (m.carries('gift')) return { at: { pos: t.d.who === 'tegami' ? g.fox.at : m.cast[t.d.who].pos, lift: 0.5 }, thing: t.d.who === 'noel' ? 'small dark lamp under the tree' : t.d.who === 'taro' ? 'collar of the tin dog' : 'somebody' }; return { at: t.home, thing: 'box in the snow' }; },
       think: () => { const t = this.next(); return t && t.d.who === 'noel' ? { a: { pos: t.pos, lift: 0.5 }, aName: 'last box', b: { pos: m.cast.noel.pos, lift: 0.3 }, bName: 'small dark lamp under the lowest branch' } : null; }, show: async () => { const t = this.next(); if (!t) return; if (!m.carries('gift', t.d.who)) { if (m.hand) this.lay(); await m.goTo(t.home); await this.take(t); } if (t.d.who !== 'tegami') await m.goTo(this.to(t.d.who)); await this.give(t.d.who); } });
-    ctx.onUpdate(() => { if (m.carries('gift')) m.place(); if (this.scarf && g.fox.body.visible) { g.fox.body.body.point('neck', [0, 0.17, 0.07], this.v); this.scarf.pos.copy(this.v); this.scarf.yaw = g.fox.body.yaw; this.scarf.touch(); } });
+    ctx.onUpdate(() => { this.plate(); if (m.carries('gift')) m.place(); if (this.scarf && g.fox.body.visible) { g.fox.body.body.point('neck', [0, 0.17, 0.07], this.v); this.scarf.pos.copy(this.v); this.scarf.yaw = g.fox.body.yaw; this.scarf.touch(); } });
   }
-  private readonly v = new Vector3();
+  private readonly v = new Vector3(); private collar = 0; private dogAt = -99;
+  /** The letters on the collar go where the dog goes. */
+  private plate(): void { const d = this.m.cast.taro, k = d.pos.x + d.pos.y * 3 + d.pos.z * 7 + d.yaw * 11 + d.g.hips.y * 40; if (Math.abs(k - this.dogAt) < 1e-4) return; this.dogAt = k; for (let i = 0; i < 2; i++) { d.body.point('chest', [0, 0.292 - i * 0.055, 0.262], this.v); this.tags.place(this.collar + i, [this.v.x, this.v.y, this.v.z], [0, Math.sin(d.yaw / 2), 0, Math.cos(d.yaw / 2)], 0.055 * d.scale); } }
   private next(): Gift | null { const h = this.m.hand; if (h?.kind === 'gift') return this.gifts.find((t) => t.d.who === h.id) ?? null; return this.gifts.find((t) => !this.m.is(`gift.${t.d.who}`)) ?? null; }
   private write(t: Gift, x: number, y: number, z: number, on = 1): void { // the label leans against the front of the box
     t.label.position.set(x, y, z); t.label.rotation.set(-0.12, 0, 0.03); for (let i = 0; i < t.n; i++) { this.tags.place(t.first + i, [x + (i - (t.n - 1) / 2) * 0.158 + 0.012, y + (i - (t.n - 1) / 2) * 0.005, z + 0.016], [-0.06, 0, 0.015, 0.998], 0.15); this.tags.setOpacity(t.first + i, on); }

@@ -9,6 +9,7 @@ import { ease } from '../core/ease';
 import { fxMaterial, U } from '../core/materials';
 import { INK, PIGMENT as Q } from '../core/look-palette';
 import { game } from '../game';
+import { str } from '../game/strings';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import { circle, curve, Geo, rect, TAU, type V2, type V3 } from '../kit/geo';
@@ -276,7 +277,7 @@ export class Opening {
     c.settle('salute'); audio.sfx('whistle', { gain: 0.5 }); await ctx.wait(0.5); c.settle('stand');
     void c.play('yoshi'); await m.say('chika', 'チカ、ヨシ！', { hold: 0.6 }); await ctx.wait(0.2);
     const f = m.g.fox; if (f.here) { void f.sit([her.pos.x + 0.9, her.pos.y, her.pos.z - 0.3]); await ctx.wait(0.5); }
-    await c.turnTo([f.at.x, f.at.z]); void c.play('point'); audio.cue('tegami'); await m.say('chika', 'テガミ？', { hold: 0.5 }); void c.play('yoshi'); void m.g.fox.do('nod'); await m.say('chika', 'テガミ、ヨシ！', { hold: 0.6 });
+    await c.turnTo([f.at.x, f.at.z]); void c.play('point'); audio.cue('tegami'); await m.say('chika', 'テガミ？', { hold: 0.5 }); void c.play('yoshi'); void m.g.fox.do('nod'); void ctx.wait(0.5).then(() => m.print('a3s4.chika', str('pic.chika.a'))); await m.say('chika', 'テガミ、ヨシ！', { hold: 0.6 });
     await c.turnTo(her); void c.play('point'); await m.say('chika', 'アナタ…', { hold: 0.9 }); await c.play('huh');
     await c.walkTo([her.pos.x + (c.pos.x - her.pos.x) * 0.42, 0, her.pos.z + (c.pos.z - her.pos.z) * 0.42], { near: 0.6 }); void c.play('reach'); audio.sfx('stamp', { gain: 0.5 }); her.scarf.mood = 'up'; await ctx.wait(0.8); her.scarf.mood = 'free'; m.mark('badge');
     await c.walkTo(P.chika, { face: her as never }); await c.turnTo(her); void c.play('yoshi'); await m.say('chika', 'アナタ… ヨシ！', { hold: 0.8 });
@@ -354,7 +355,7 @@ export class Opening {
 
   restore(): void {
     const m = this.m; if (m.full) { this.buttonsOff(); return; }
-    const c = m.chika;
+    const c = m.chika; if (m.is('badge')) m.print('a3s4.chika', str('pic.chika.a'), false);
     if (m.is('peel')) { this.sticker.visible = false; for (const i of [2, 3]) this.stones.setOpacity(i, 0); }
     this.door.rotation.y = m.is('door') ? TAU / 6 : OPEN; this.snowOn.visible = !m.is('door'); this.cap.visible = !m.is('lit');
     if (m.is('lit')) { m.ctx.reveal.set(C.box, 1); m.lamp(C.litChika, true); }
