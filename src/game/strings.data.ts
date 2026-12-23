@@ -343,4 +343,5 @@ export const STRINGS = {
   "s15.goal.water": "It hears water. There is no water here.",
   "s15.goal.bar": "It wants to turn round. Something holds it.",
   "s15.goal.open": "The way is open.",
+  "s15.turn": "It has never looked the other way.",
 } as const;

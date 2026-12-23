@@ -3,7 +3,7 @@
  */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Quaternion, Euler, Vector3, type RawShaderMaterial } from 'three';
 import { audio } from '../audio/index.ts';
-import { PALETTE, PIGMENT } from '../core/look-palette';
+import { INK, PALETTE, PIGMENT } from '../core/look-palette';
 import { FX_HIDE } from '../core/look';
 import { fxMaterial, U } from '../core/materials';
 import { Puppet, Rig } from '../core/puppet';
@@ -188,11 +188,29 @@ export class Flock {
 
 // ------------------------------------------------------------------ the horns
 
+/** A small gate somebody has carved and set down beside the road, as people leave a small picture of what they are waiting for. Its name board is written on. Returns the middle of the board. */
+export function toyGate(g: Geo, at: V3, yaw: number, word: number): V3 {
+  const red = mix(GATE.red, '#a8866a', 0.3), wood = mix(GATE.door, '#a89a86', 0.4), roof = mix(GATE.roof, '#8d8a7c', 0.4), h = 1.72;
+  g.group(() => {
+    g.box(2.3, 0.2, 1.0, { bevel: 0.04, color: PIGMENT.stoneDeep, kind: 'stone', word }).move(0, -0.06, 0);
+    for (const s of [-1, 1]) { g.box(0.2, h, 0.22, { bevel: 0.03, color: red, kind: 'wood', word }).move(s * 0.78, 0.1, 0); g.box(0.14, 0.86, 0.14, { bevel: 0.02, color: red, kind: 'wood', word, line: 'thin' }).move(s * 0.28, 0.98, 0.05); for (const y of [0.98, 1.34, 1.68]) g.box(0.52, 0.11, 0.12, { bevel: 0.02, color: red, kind: 'wood', word, line: 'thin' }).move(s * 0.53, y, 0.06); g.box(0.36, 0.7, 0.03, { color: '#f4e3bd', kind: 'paper', word, line: 'thin' }).move(s * 0.53, 1.04, 0.0); }
+    for (let i = 0; i < 4; i++) g.box(0.33, 0.9, 0.05, { color: mix(wood, '#8a7a64', 0.15 * (i % 2)), kind: 'wood', word, line: 'thin' }).move((i - 1.5) * 0.34, 0.1, 0);
+    // a hat, a little too big for it
+    for (const f of [1, -1]) g.sheet(8, 4, (u, v) => { const x = (f > 0 ? u * 2 - 1 : 1 - u * 2), k = 1 - v; return [x * (1.02 + 0.2 * k), h + 0.16 + 0.46 * Math.pow(1 - k, 1.5) + 0.14 * Math.pow(Math.abs(x), 3), f * (0.62 * k + 0.02)]; }, { color: roof, kind: 'roof', word, double: true });
+    g.box(1.9, 0.1, 0.14, { bevel: 0.03, color: GATE.ridge, kind: 'roof', word }).move(0, h + 0.6, 0);
+    // the board: much too big, so that nobody can miss it
+    g.box(0.72, 0.92, 0.06, { bevel: 0.03, color: GATE.iron, word }).move(0, 0.98, 0.2); g.box(0.6, 0.8, 0.04, { bevel: 0.015, color: '#f1dcae', kind: 'paper', word, line: 'thin' }).move(0, 1.04, 0.24);
+    // an offering: one rice ball, half eaten
+    g.box(0.34, 0.05, 0.24, { bevel: 0.01, color: wood, kind: 'wood', word, line: 'thin' }).move(0.5, 0.14, 0.42); g.sphere(0.1, { seg: 8, color: '#fbf6e8', kind: 'paper', word }).scale(1.1, 0.95, 0.8).move(0.5, 0.27, 0.42); g.box(0.09, 0.09, 0.02, { color: '#2c2f35', word, line: 'thin' }).move(0.5, 0.19, 0.5);
+  }).rotY(yaw).move(at[0], at[1], at[2]);
+  return [at[0] + Math.sin(yaw) * 0.3, at[1] + 1.44, at[2] + Math.cos(yaw) * 0.3];
+}
+
 /** Two stone horns joined by a pipe under the road: shout into one and it comes out of the other. */
 export function hornModel(word: number, kind: 'mouth' | 'ear', at: V3): Geo {
   const g = new Geo(kind === 'mouth' ? 121 : 122), s = kind === 'mouth' ? 1 : -1, c = mix(PIGMENT.stone, PIGMENT.stoneDeep, 0.35); g.paint({ word, kind: 'stone', color: c, line: 'normal' });
   g.group(() => {
-    g.box(1.0, 0.5, 0.8, { bevel: 0.09, color: mix(c, '#6d675c', 0.3) }).move(0, -0.08, 0);
+    g.box(1.1, 0.74, 0.84, { bevel: 0.09, color: mix(c, '#6d675c', 0.3) }).move(0, -0.08, 0); g.box(0.72, 0.52, 0.03, { bevel: 0.012, color: INK.slate, kind: 'matte', line: 'thin' }).move(0, 0.06, 0.42);
     // a neck that rises, bends towards the viewer and opens like a flower
     const path: V3[] = [[0, 0.35, -0.05], [0, 0.85, -0.14], [0, 1.2, 0.0], [0, 1.38, 0.32], [0, 1.44, 0.62]];
     g.tube(path, (t) => [0.17, 0.18, 0.21, 0.33, 0.56][Math.round(t * 4)], { sides: 14, caps: false, color: c });

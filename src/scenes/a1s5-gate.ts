@@ -48,7 +48,7 @@ const RIG = new Rig([
 type J = (typeof RIG.names)[number];
 
 export const GATE = {
-  /** Lacquer of the strokes. */ red: mix(PIGMENT.bengara, '#4a1410', 0.34), redDark: '#5a1c15',
+  /** Lacquer of the strokes. */ red: mix(PIGMENT.bengara, '#43120f', 0.48), redDark: '#5a1c15',
   door: '#dcbb8c', door2: '#cfa97a', iron: '#2b2a30', paper: '#fff1d0', iris: '#17131a', roof: '#5b8a80', roof2: '#4a766e', ridge: '#3c625c', shut: '#b98f62', bar: '#8d6a47', gold: PIGMENT.goldLeaf, board: '#ead2a2',
 } as const;
 
@@ -69,7 +69,8 @@ const roofAt = (u: number, v: number, side: number, drop = 0): V3 => {
 };
 
 export interface GateWords { /** 門 */ word: number; /** Channel of the mouth (問) and of the ears (聞): they come in ink and fill with colour when she makes them. */ mouth?: number; ears?: number }
-function model(W: GateWords): Geo {
+/** Built in slices: the ink between two scenes keeps moving while it grows. */
+function* model(W: GateWords): Generator<void, Geo> {
   const g = new Geo(51), id = RIG.id, C = GATE;
   g.paint({ word: W.word, kind: 'wood', color: C.red, line: 'bold', joint: id.body });
   const mirror = (f: (s: -1 | 1) => void): void => { f(-1); f(1); };
@@ -94,10 +95,10 @@ function model(W: GateWords): Geo {
     // middle bar with the blind above it: the eyelid
     const lid = s < 0 ? id.lidL : id.lidR, ex = s * M.eye;
     stroke(g, [ex - 2.3, M.mid - 0.04], [ex + 2.3, M.mid + 0.05], 0.84, 0.62, { head: 0.05, tail: 0.05, waist: 0.9, joint: lid }).move(0, 0, 0.72);
-    g.group(() => { g.box(4.8, 3.6, 0.06, { color: mix(C.shut, C.redDark, 0.3), joint: lid, line: 'thin' }).move(ex, M.mid + 0.1, 0.45); for (let i = 0; i < 9; i++) g.box(4.75, 0.36, 0.1, { bevel: 0.02, color: mix(C.shut, C.redDark, 0.08 * (i % 2)), joint: lid, line: 'thin' }).move(ex, M.mid + 0.3 + i * 0.37, 0.56); });
+    g.group(() => { g.box(4.8, 5.4, 0.06, { color: mix(C.shut, C.redDark, 0.3), joint: lid, line: 'thin' }).move(ex, M.mid + 0.1, 0.45); for (let i = 0; i < 14; i++) g.box(4.75, 0.36, 0.1, { color: mix(C.shut, C.redDark, 0.08 * (i % 2)), joint: lid, line: 'thin' }).move(ex, M.mid + 0.3 + i * 0.37, 0.56); });
     // lower blind: shut while the gate sleeps, pushed up a little when it smiles. Folds from below.
     const ch = s < 0 ? id.cheekL : id.cheekR;
-    g.group(() => { for (let i = 0; i < 8; i++) g.box(4.1, 0.37, 0.1, { bevel: 0.02, color: mix(C.shut, C.redDark, 0.08 * ((i + 1) % 2)), joint: ch, line: 'thin' }).move(ex, M.low + 0.42 + i * 0.36, 0.5); });
+    g.group(() => { for (let i = 0; i < 8; i++) g.box(4.1, 0.37, 0.1, { color: mix(C.shut, C.redDark, 0.08 * ((i + 1) % 2)), joint: ch, line: 'thin' }).move(ex, M.low + 0.42 + i * 0.36, 0.5); });
     // the eye: lit paper, and one big ink spot that looks at you
     g.box(4.3, 7.0, 0.06, { color: C.paper, kind: 'emissive', line: 'thin', shade: 1 }).move(ex, M.low - 0.1, 0.24);
     const ir = s < 0 ? id.irisL : id.irisR;
@@ -106,10 +107,11 @@ function model(W: GateWords): Geo {
       disc(1.5, 0.31, '#8a5a33'); disc(1.36, 0.325, '#4d2f20'); disc(0.94, 0.345, C.iris); disc(0.42, 0.385, '#fff6df', -0.5, 0.52, 16); disc(0.17, 0.385, '#fff6df', 0.46, -0.4, 10);
     }, { oneId: false });
     // from behind the windows are lit paper, and what moves in front of them throws a shadow on it: it looks, it blinks
-    g.plate(Array.from({ length: 22 }, (_, i) => [ex + Math.cos((i / 22) * TAU) * 1.5, 11.0 + Math.sin((i / 22) * TAU) * 1.5] as V2), 0.02, { color: '#5e3417', joint: ir, kind: 'emissive', line: 'thin' }).move(0, 0, 0.185);
-    g.box(4.4, 3.5, 0.02, { color: '#8a5526', joint: lid, kind: 'emissive', line: 'thin' }).move(ex, M.mid + 0.1, 0.15);
+    g.plate(Array.from({ length: 22 }, (_, i) => [ex + Math.cos((i / 22) * TAU) * 1.5, 11.0 + Math.sin((i / 22) * TAU) * 1.5] as V2), 0.02, { color: '#dc9a4c', joint: ir, kind: 'paper', line: 'thin' }).move(0, 0, 0.185);
+    g.box(4.4, 5.3, 0.02, { color: '#e3aa5e', joint: lid, kind: 'paper', line: 'thin' }).move(ex, M.mid + 0.1, 0.15);
   });
 
+  yield;
   // ---- lintel and frieze: hides the raised eyelids
   g.box(17.6, 1.35, 1.0, { bevel: 0.08, color: C.redDark, line: 'normal' }).move(0, 15.75, 0.5);
   g.box(16.9, 0.9, 1.5, { bevel: 0.08, color: C.red, line: 'normal' }).move(0, 15.7, -0.5);
@@ -121,7 +123,7 @@ function model(W: GateWords): Geo {
   mirror((s) => {
     const door = s < 0 ? id.doorL : id.doorR;
     g.group(() => {
-      for (let i = 0; i < 6; i++) { const w = M.hinge / 6, x = s * (w * (i + 0.5)); g.box(w - 0.03, 15.1, 0.3, { bevel: 0.03, color: mix(C.door, C.door2, 0.25 + 0.5 * hash3(i, s, 4)), joint: door, line: 'thin' }).move(x, 0.18, -0.12); }
+      for (let i = 0; i < 6; i++) { const w = M.hinge / 6, x = s * (w * (i + 0.5)); g.box(w - 0.03, 15.1, 0.3, { color: mix(C.door, C.door2, 0.25 + 0.5 * hash3(i, s, 4)), joint: door, line: 'thin' }).move(x, 0.18, -0.12); }
       for (const y of [1.0, 7.4]) g.box(M.hinge - 0.12, 0.42, 0.16, { bevel: 0.04, color: C.iron, kind: 'metal', joint: door, line: 'thin' }).move(s * (M.hinge / 2 + 0.03), y, 0.12);
       for (const y of [1.21, 7.61]) for (let i = 0; i < 5; i++) g.sphere(0.17, { seg: 7, color: '#5d5a5f', kind: 'metal', joint: door, line: 'thin' }).scale(1, 1, 0.6).move(s * (0.75 + i * 1.2), y, 0.3);
       // on the back: a cross brace
@@ -131,6 +133,7 @@ function model(W: GateWords): Geo {
     });
   });
 
+  yield;
   // ---- palms on the post: everybody who came this way has touched it once, big and small
   g.group(() => {
     for (const [x, y, k, rot, c] of [[-0.26, 0.86, 0.62, 0.25, '#f3dfb6'], [0.25, 1.1, 0.85, -0.2, '#e9c27a'], [-0.2, 1.5, 0.95, 0.1, '#f7ead0'], [0.22, 2.72, 1.0, -0.12, '#f3dfb6'], [-0.27, 2.95, 0.8, 0.3, '#e9c27a']] as const) g.group(() => {
@@ -182,6 +185,7 @@ function model(W: GateWords): Geo {
     g.plate(leaf, 0.04, { color: '#2a1512', line: 'normal' }).move(0, 0, 0.09);
   }, { joint: id.ring }).move(0, M.ring, 0.32);
 
+  yield;
   // ---- the mouth: 口, four beams around the dark. Folded away until somebody puts it in.
   g.group(() => {
     const W = M.mouthW, y0 = M.mouthLow, y1 = M.mouthTop, soft = (p: { skin(a: number, b: number, axis?: 'y', at0?: number, at1?: number): unknown }): void => { p.skin(id.lip, id.mouth, 'y', 0.12, 0.88); };
@@ -209,6 +213,7 @@ function model(W: GateWords): Geo {
     g.sphere(0.42, { seg: 9, color: C.gold, kind: 'gold', joint: a, line: 'normal' }).scale(1, 1, 0.7).move(px, py, -0.2);
   });
 
+  yield;
   // ---- the roof
   g.group(() => {
     g.paint({ joint: id.roof, color: C.roof, kind: 'roof', line: 'bold' });
@@ -243,8 +248,10 @@ function model(W: GateWords): Geo {
     }
   }, { joint: id.roof });
   void smoothstep;
+  yield;
   return g;
 }
+const whole = (W: GateWords): Geo => { const m = model(W); for (;;) { const r = m.next(); if (r.done) return r.value; } };
 
 /** What it feels. Every number is a goal; springs do the rest. */
 export interface Pose {
@@ -311,7 +318,9 @@ export class Gate {
   earTurn = 0;
   private seen = new Float32Array(26);
 
-  constructor(o: GateWords) { this.body = new Puppet(RIG, model(o).bake()); this.settle(); }
+  constructor(o: GateWords, made: Geo = whole(o)) { this.body = new Puppet(RIG, made.bake()); this.settle(); }
+  /** The same, with pauses for the picture. */
+  static async make(ctx: { breathe(): Promise<void> }, o: GateWords): Promise<Gate> { const m = model(o); for (;;) { const r = m.next(); await ctx.breathe(); if (r.done) return new Gate(o, r.value); } }
 
   feel(m: Feeling, o: Partial<Pose> = {}): void { this.mood = m; Object.assign(this.goal, FEEL[m], o); }
   /** Jump to the goal without moving there (after a reload). */

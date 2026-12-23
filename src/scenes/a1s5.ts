@@ -7,15 +7,15 @@
  */
 import { Cat, Child, DayKeeper, NightKeeper, SmallStone } from '../chars';
 import { defineScene } from '../core/scene';
-import type { V2 } from '../kit/geo';
+import type { V2, V3 } from '../kit/geo';
 import { place, signpost } from '../kit/arch';
 import { dress } from './a1s5-dress';
 import { buildLand } from './a1s5-land';
 import { Gate } from './a1s5-gate';
 import { DoorStone, Hand } from './a1s5-folk';
 import { Flow } from './a1s5-flow';
-import { DUSK, HOME, SLABS } from './a1s5-plan';
-import { barModel, Blade, Dust, Flock, hooks, hornModel, Slabs } from './a1s5-things';
+import { AFTER, DUSK, HOME, SLABS } from './a1s5-plan';
+import { barModel, Blade, Dust, Flock, hooks, hornModel, Slabs, toyGate } from './a1s5-things';
 import { EYE, Peep, SLIDE, Valley } from './a1s5-valley';
 
 let flow: Flow | null = null;
@@ -26,49 +26,49 @@ export default defineScene({
   base: 'manual',
   mood: DUSK,
   shots: {
-    main: { look: [0, 8.8, -8], yaw: 0, pitch: 2, fov: 36, frame: [58, 33.4] },
+    main: { look: [0, 9.9, -8], yaw: 0, pitch: 2, fov: 36, frame: [62.6, 36] },
     arrive: { eye: [2.6, 1.15, 18.2], look: [0.2, 8.6, -8], fov: 50, parallax: 0.3 },
     face: { look: [0, 7.6, -8], yaw: 0, pitch: -1, fov: 34, frame: [38, 21.4] },
-    left: { look: [-3.0, 8.0, -7], yaw: 3, pitch: 2.5, fov: 36, frame: [51.5, 29.4] },
-    right: { look: [3.0, 8.0, -7], yaw: -3, pitch: 2.5, fov: 36, frame: [51.5, 29.4] },
+    left: { look: [-3.0, 8.9, -7], yaw: 3, pitch: 2.5, fov: 36, frame: [55.5, 31.8] },
+    right: { look: [3.0, 8.9, -7], yaw: -3, pitch: 2.5, fov: 36, frame: [55.5, 31.8] },
     back: { look: [0.4, 6.4, -2.9], yaw: 0, pitch: 1, fov: 34, frame: [31, 17.5] },
     valley: { look: [0, 7.4, -30], yaw: 0, pitch: 5, fov: 34, frame: [62, 35] },
+    // from the valley, looking back: the face of the gate when it sees the river
+    eyes: { look: [0, 11.7, -3], yaw: 180, pitch: -4, fov: 30, frame: [18.6, 10.5], parallax: 0.4 },
     road: { eye: [0, 1.6, 10.4], look: [0, 7.6, -8], fov: 52, parallax: 0 },
     gap: { eye: EYE, look: [0, EYE[1] + 0.06, -7.4], fov: 40, parallax: 0, slide: SLIDE },
   },
   spawns: { road: { at: [0, 0, 11], yaw: 180 } },
   async build(ctx) {
     const W = { gate: ctx.ch('門'), mouth: ctx.ch('口'), ear: ctx.ch('耳'), hand: ctx.ch('手') };
-    let sign: [number, number, number] = [0, 0, 0];
+    let sign: V3 = [0, 0, 0], toy: V3 = [0, 0, 0];
     const ledges = await buildLand(ctx, (g) => {
       hooks(g);
       const a = place(signpost(g, { arms: [{ to: 'up', y: 0.72 }], height: 0.95, size: 0.95, word: W.gate }), HOME.signpost).faces.arm0.at;
-      sign = [a[0], a[1], a[2] + 0.02];
+      sign = [a[0], a[1], a[2] + 0.02]; toy = toyGate(g, HOME.toy, -0.12, W.gate);
     });
-    await dress(ctx, ledges);
+    const drawing = await dress(ctx, ledges);
     await ctx.breathe();
-    const gate = new Gate({ word: W.gate, mouth: ctx.ch('問'), ears: ctx.ch('聞') });
+    const gate = await Gate.make(ctx, { word: W.gate, mouth: ctx.ch('問'), ears: ctx.ch('聞') });
     ctx.scene.add(gate.body.mesh); ctx.castStill.add(gate.body.shadow); ctx.own(gate);
     await ctx.breathe();
     const bar = ctx.prop(barModel(W.gate)); bar.position.set(...HOME.bar);
-    const hands = [new Hand(W.hand, -1), new Hand(W.hand, 1)] as const; hands[0].pos.set(...HOME.handL); hands[1].pos.set(...HOME.handR); hands[0].yaw = 0.22; hands[1].yaw = -0.22;
+    const hands = Hand.pair(W.hand); await ctx.breathe(); hands[0].pos.set(...HOME.handL); hands[1].pos.set(...HOME.handR); hands[0].yaw = 0.22; hands[1].yaw = -0.22;
     for (const h of hands) { ctx.scene.add(h.body.mesh); ctx.castStill.add(h.body.shadow); ctx.own(h); }
     await ctx.breathe();
-    const stones = [new DoorStone(W.mouth, 'mouth'), new DoorStone(W.ear, 'ear')] as const; stones[0].pos.set(...HOME.mouthStone); stones[1].pos.set(...HOME.earStone); stones[0].yaw = 0.16; stones[1].yaw = -0.16;
+    const mouthStone = new DoorStone(W.mouth, 'mouth'); await ctx.breathe(); const stones = [mouthStone, new DoorStone(W.ear, 'ear')] as const; stones[0].pos.set(...HOME.mouthStone); stones[1].pos.set(...HOME.earStone); stones[0].yaw = 0.16; stones[1].yaw = -0.16;
     for (const s of stones) { ctx.scene.add(s.body.mesh); ctx.castStill.add(s.body.shadow); ctx.own(s); }
     await ctx.breathe();
-    const child = ctx.actor(new Child(), [-8.35, 0, -6.9]), cat = ctx.actor(new Cat(), HOME.cat, 0.4);
-    await ctx.breathe();
-    const crowd = [new SmallStone(), new DayKeeper(), new NightKeeper()]; crowd.forEach((a, i) => { ctx.actor(a, [-7 + i * 7, 0, 14.4], Math.PI); a.visible = false; });
-    await ctx.breathe();
+    const child = ctx.actor(new Child(), [-8.35, 0, -6.9]); await ctx.breathe(); const cat = ctx.actor(new Cat(), HOME.cat, 0.4); await ctx.breathe();
+    const crowd: (SmallStone | DayKeeper | NightKeeper)[] = []; for (const [i, make] of [() => new SmallStone(), () => new DayKeeper(), () => new NightKeeper()].entries()) { const a = ctx.actor(make(), [-7 + i * 7, 0, 14.4], Math.PI); a.visible = false; crowd.push(a); await ctx.breathe(); }
     ctx.add(hornModel(W.mouth, 'mouth', HOME.hornMouth)); ctx.add(hornModel(W.ear, 'ear', HOME.hornEar));
     const slabs = new Slabs(ctx, SLABS, 0);
     await ctx.breathe();
-    const valley = new Valley(ctx, 40), peep = new Peep(ctx), dust = new Dust(ctx), blade = new Blade(ctx, -8 + 0.35, 9), flock = new Flock(ctx, [-2, 22, -8], [30, 41, -46]);
+    const valley = new Valley(ctx, 40); await ctx.breathe(); const peep = new Peep(ctx); await ctx.breathe(); const dust = new Dust(ctx), blade = new Blade(ctx, -8 + 0.35, 9), flock = new Flock(ctx, [-2, 22, -8], [30, 41, -46]);
     ctx.reveal.set(40, 1);
     await ctx.breathe();
 
-    const parts = { gate, hands, stones, slabs, valley, peep, dust, blade, flock, bar, child, cat, crowd, signpost: sign };
+    const parts = { gate, hands, stones, slabs, valley, peep, dust, blade, flock, bar, child, cat, crowd, signpost: sign, toy, drawing };
     const f = (flow = new Flow(ctx, parts)); f.build();
     ctx.onUpdate((dt) => {
       f.update(dt);
@@ -81,9 +81,9 @@ export default defineScene({
     nav.area([[-19, 14.8], [19, 14.8], [19, -6.2], [-19, -6.2]], 0);
     f.way = nav.area(box(-5.3, -18, 5.3, -6), 0, { on: false });
     const at = (x: number, z: number, r: number, on = true) => nav.block({ x, z, r }, { on });
-    at(HOME.signpost[0], HOME.signpost[2], 0.4); at(HOME.hornMouth[0], HOME.hornMouth[2], 0.75); at(HOME.hornEar[0], HOME.hornEar[2], 0.75); at(HOME.cat[0], HOME.cat[2], 0.35);
+    at(HOME.signpost[0], HOME.signpost[2], 0.4); at(HOME.toy[0], HOME.toy[2], 1.05); at(HOME.hornMouth[0], HOME.hornMouth[2], 0.75); at(HOME.hornEar[0], HOME.hornEar[2], 0.75); at(HOME.cat[0], HOME.cat[2], 0.35);
     f.before = [at(HOME.handL[0], HOME.handL[2], 1.5), at(HOME.handR[0], HOME.handR[2], 1.5), at(HOME.mouthStone[0], HOME.mouthStone[2], 1.7), at(HOME.earStone[0], HOME.earStone[2], 1.7), nav.block(box(-9.2, -7, -5.3, -5.9)), nav.block(box(5.3, -7, 9.2, -5.9))];
-    f.later = [at(-11.6, 1.6, 1.5, false), at(11.6, 1.6, 1.5, false), at(-13.2, -2.2, 1.7, false), at(13.2, -2.2, 1.7, false), nav.block(box(-9.4, -4.3, -5.2, -1.3), { on: false }), nav.block(box(5.2, -4.3, 9.4, -1.3), { on: false }), nav.block(box(-8.8, -1.5, -5.6, 3.2), { on: false }), nav.block(box(5.6, -1.5, 8.8, 3.2), { on: false })];
+    f.later = [at(AFTER.handL[0], AFTER.handL[2], 1.5, false), at(AFTER.handR[0], AFTER.handR[2], 1.5, false), at(AFTER.mouthStone[0], AFTER.mouthStone[2], 1.7, false), at(AFTER.earStone[0], AFTER.earStone[2], 1.7, false), nav.block(box(-9.4, -4.3, -5.2, -1.3), { on: false }), nav.block(box(5.2, -4.3, 9.4, -1.3), { on: false }), nav.block(box(-8.8, -1.5, -5.6, 3.2), { on: false }), nav.block(box(5.6, -1.5, 8.8, 3.2), { on: false })];
     ctx.zone(box(-6, -18, 6, -9.4), { enter: () => { void f.through(); } });
     // closer pictures while she is busy with the four words at the sides
     for (const [x0, x1, shot] of [[-20, -6.6, 'left'], [6.6, 20, 'right']] as const) ctx.zone(box(x0, -7, x1, 9), { enter: () => { if (f.closeUp) void ctx.cam.play(shot, 1.6); }, leave: () => { if (f.closeUp) void ctx.cam.play('main', 1.6); } });

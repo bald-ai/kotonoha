@@ -709,6 +709,7 @@ s15.goal.ask | The gate has a question. It does not hear the answer.
 s15.goal.water | It hears water. There is no water here.
 s15.goal.bar | It wants to turn round. Something holds it.
 s15.goal.open | The way is open.
+s15.turn | It has never looked the other way.   # its eyes, seen from the valley, when the river writes itself into them
 ```
 
 **New:** a word inside a word. Taught by a hole that is exactly where a mouth would be. **Twist:** it can ask or listen, but not both at once; so the answer has to be found with a third part. **And the last one:** it doesn't open. It turns round.

@@ -12,6 +12,7 @@ import type { Cat, Child, Courier } from '../chars';
 import type { Actor } from '../core/actor';
 import { damp, ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
+import { fx } from '../fx';
 import { game, stage, str, type Look, type Ring, type Slip, type Stage, type TagSet } from '../game';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
@@ -20,9 +21,9 @@ import { clamp, lerp } from '../kit/geo';
 import type { Mesh } from 'three';
 import type { DoorStone, Hand } from './a1s5-folk';
 import { M, type Gate } from './a1s5-gate';
-import { END, HOME, LATE, NIGHT, walk } from './a1s5-plan';
+import { AFTER, END, HOME, LATE, MOON, NIGHT, walk } from './a1s5-plan';
 import type { Blade, Dust, Flock, Slabs } from './a1s5-things';
-import { EYE, MOON, SLIDE, type Peep, type Valley } from './a1s5-valley';
+import { EYE, SLIDE, type Peep, type Valley } from './a1s5-valley';
 
 export const CUT = {
   /** The two horns and their pipe: a toy, and the second meeting with 口 and 耳. */ horns: false,
@@ -32,8 +33,8 @@ export const CUT = {
 export interface Parts {
   gate: Gate; hands: readonly [Hand, Hand]; stones: readonly [DoorStone, DoorStone]; slabs: Slabs; valley: Valley; peep: Peep; dust: Dust; blade: Blade; flock: Flock; bar: Mesh;
   child: Child; cat: Cat; crowd: readonly (Actor & { settle(pose: never): unknown })[];
-  /** Middle of the writing on the signpost. */
-  signpost: V3;
+  /** Middle of the writing: on the signpost, on the board of the small gate, and beside the charcoal drawing on the rock. */
+  signpost: V3; toy: V3; drawing: { mouth: V3; ear: V3; hand: V3 };
 }
 /** Which flagstone says what. */
 const SLAB = { who: [0, 1, 2], what: 3, child: 4 } as const;
@@ -47,7 +48,7 @@ export class Flow {
   private readonly boardAt = new Vector3(); private readonly ringAt = new Vector3(); private readonly slipAt = new Vector3(); private readonly crackAt = new Vector3();
   private readonly stoneTags = [new Vector3(), new Vector3()] as const; private readonly earLeaf = new Vector3(); private readonly mouthLeaf = new Vector3(); private readonly thumbLeaf = new Vector3(); private readonly handTag = new Vector3();
   /** Writing on the two boards and on the doors. */
-  private board!: InkGlyphs; private doors!: InkGlyphs;
+  private board!: InkGlyphs; private doors!: InkGlyphs; private eyes!: InkGlyphs;
   private boardText = ''; private doorText = ''; private doorK = 0; private boardK = 0;
   /** Counts up whenever something else happens at the ring: loops of the state before stop by themselves. */
   private run = 0;
@@ -78,14 +79,19 @@ export class Flow {
     this.track();
     this.board = ink.signs(ctx, 2); this.doors = ink.signs(ctx, 1, { big: true });
     for (let i = 0; i < 2; i++) this.board.add('門', { position: [0, -90, 0], size: 2.35, progress: 0, color: [0.09, 0.07, 0.08] });
-    this.doors.add('耳', { position: [0, -90, 0], size: 7, progress: 0, color: [0.10, 0.075, 0.08], wet: 0.8 });
+    this.doors.add('耳', { position: [0, -90, 0], size: 5.3, progress: 0, color: [0.10, 0.075, 0.08], wet: 0.8 });
+
+    this.eyes = ink.signs(ctx, 2, { glow: true }); for (let i = 0; i < 2; i++) this.eyes.add('川', { position: [0, -90, 0], size: 1.3, progress: 0, color: [0.72, 0.9, 1.0] });
 
     // ---- clues
     const S = p.signpost;
     g.sign({ id: 'signpost', text: '門', at: S, size: 0.62, style: 'paint', color: '#fbf3dc', notice: 9 });
+    g.sign({ id: 'toy', text: '門', at: p.toy, size: 0.5, lean: -0.07, style: 'ink', notice: 8, use: async () => { audio.sfx('knock', { pan: 0.3, pitch: 7 }); await ctx.wait(0.2); } });
+    // somebody small has drawn somebody loud on the rock, and written next to it what is what
+    for (const [k, c] of [['mouth', '口'], ['ear', '耳'], ['hand', '手']] as const) g.sign({ id: `drawing.${k}`, text: c, at: p.drawing[k], size: 0.8, style: 'ink', color: [0.12, 0.1, 0.11], notice: 16 });
     if (!CUT.horns) {
-      g.sign({ id: 'horn.mouth', text: '口', at: [-5, 0.2, 8.02], size: 0.42, style: 'carved', color: [0.17, 0.16, 0.18], notice: 5, use: () => this.shout('mouth') });
-      g.sign({ id: 'horn.ear', text: '耳', at: [5, 0.2, 8.02], size: 0.42, style: 'carved', color: [0.17, 0.16, 0.18], notice: 5, use: () => this.shout('ear') });
+      g.sign({ id: 'horn.mouth', text: '口', at: [-5, 0.32, 8.06], size: 0.46, style: 'paint', color: '#fbf3dc', notice: 5, use: () => this.shout('mouth') });
+      g.sign({ id: 'horn.ear', text: '耳', at: [5, 0.32, 8.06], size: 0.46, style: 'paint', color: '#fbf3dc', notice: 5, use: () => this.shout('ear') });
       ctx.interact({ id: 'horn.mouth', at: [-5, 1.44, 8.2], r: 0.8, stand: [-5, 9.6], label: 'A stone horn', use: () => this.shout('mouth') });
       ctx.interact({ id: 'horn.ear', at: [5, 1.44, 8.2], r: 0.8, stand: [5, 9.6], label: 'A stone horn', use: () => this.shout('ear') });
     }
@@ -169,7 +175,7 @@ export class Flow {
     b.point('board', [0, M.board + 1.62, M.boardZ + 0.34], this.boardAt);
     b.point('body', [0, M.ring, M.front + 0.35], this.ringAt); b.point('body', [2.55, 3.0, 1.3], this.slipAt); b.point('body', [0.12, 2.35, 0.36], this.crackAt);
     stones[0].body.point('body', [0.05, 1.72, 0.98], this.mouthLeaf); stones[1].body.point('body', [1.72, 2.92, 0.42], this.earLeaf);
-    stones[0].body.point('body', [1.12, 2.75, 0.75], this.stoneTags[0]); stones[1].body.point('body', [-1.12, 2.75, 0.75], this.stoneTags[1]);
+    stones[0].body.point('body', [1.62, 2.75, 0.6], this.stoneTags[0]); stones[1].body.point('body', [-1.72, 2.75, 0.6], this.stoneTags[1]);
     hands[0].body.point('th1', [1.18, 1.72, 0.62], this.thumbLeaf); hands[1].body.point('palm', [-0.72, 2.5, 0.62], this.handTag);
   }
   update(dt: number): void {
@@ -191,14 +197,20 @@ export class Flow {
   childFree = false;
   /** The disc of the sky is a real moon behind the gate: it stays where it is while the camera moves. */
   private moon(): void {
-    const c = this.ctx.cam, h = this.ctx.app.height, s = this.shown, d = this.disc, m = this.ctx.mood; if (!c.project(MOON.at[0], MOON.at[1], MOON.at[2], s)) return;
-    d.discX = s.x / h; d.discY = 1 - s.y / h; d.discR = (MOON.r * c.pixelsPerMetre(MOON.at[0], MOON.at[1], MOON.at[2])) / h;
+    const c = this.ctx.cam, h = this.ctx.app.height, s = this.shown, d = this.disc, m = this.ctx.mood, t = this.night ? MOON.door : MOON.rise; if (!c.project(t[0], t[1], t[2], s)) return;
+    d.discX = s.x / h; d.discY = 1 - s.y / h; d.discR = (MOON.r * c.pixelsPerMetre(t[0], t[1], t[2])) / h;
     if (Math.abs(m.num('discX') - d.discX) + Math.abs(m.num('discY') - d.discY) + Math.abs(m.num('discR') - d.discR) > 0.0006) m.pin(d);
   }
   private readonly disc = { discX: 0, discY: 0, discR: 0 };
+  /** It has turned: the moon is behind it now. */
+  private night = false;
 
   // ───────────────────────────────────────── writing on the gate
 
+  /** The river, written into its eyes line by line. */
+  private river3(seconds: number): Promise<void> {
+    const { gate } = this.p; return this.ctx.tween(seconds, (k) => { e.set(0, gate.yaw, 0); q.setFromEuler(e); at4(q); for (let i = 0; i < 2; i++) { gate.body.point(i ? 'irisR' : 'irisL', [i ? M.eye : -M.eye, 10.96, 0.44], v); this.eyes.place(i, xyz(v), Q4, 1.35); this.eyes.setProgress(i, Math.max(0.0001, k)); } }, ease.linear);
+  }
   /** What stands on its two name boards, and big on its doors. */
   private say(board: string, door = '', now = false): void {
     if (board !== this.boardText) { this.boardText = board; if (board) { this.board.setChar(0, board); this.board.setChar(1, board); this.boardK = 0; } }
@@ -217,7 +229,7 @@ export class Flow {
     if (moved || this.wrote < 0) {
       w[0] = v.x; w[1] = v.y; w[2] = v.z; w[3] = y; w[4] = v2.y;
       e.set(0.07, y, 0); q.setFromEuler(e); at4(q); this.board.place(0, xyz(v), Q4, 2.3); e.set(0.07, y + Math.PI, 0); q.setFromEuler(e); at4(q); this.board.place(1, xyz(v2), Q4, 2.3);
-      gate.body.point('body', DOORS, v); e.set(0, y, gate.roll); q.setFromEuler(e); at4(q); this.doors.place(0, xyz(v), Q4, 7.3);
+      gate.body.point('body', DOORS, v); e.set(0, y, gate.roll); q.setFromEuler(e); at4(q); this.doors.place(0, xyz(v), Q4, 5.3);
     }
     if (this.boardK !== a || this.wrote < 0) for (let i = 0; i < 2; i++) { this.board.setProgress(i, Math.max(0.0001, this.boardK)); this.board.setOpacity(i, this.boardK > 0.01 ? 1 : 0); }
     if (this.doorK !== d || this.wrote < 0) { if (this.doorText) this.doors.setProgress(0, Math.max(0.0001, this.doorK)); this.doors.setOpacity(0, this.doorText ? 1 : this.doorK); }
@@ -289,10 +301,10 @@ export class Flow {
     await ctx.wait(0.7);
     // 門: red runs through the wood, and it opens its eyes
     void ctx.reveal.flood(0, [0, 6, -7], { seconds: 6.5, reach: 95, strength: 0.92 });
-    void set.give('board', { seconds: 3.4 }); void set.tag('board').sheet.growTo(0, 0.6).then(() => this.stow());
+    fx.gold([0, 13.4, -5.4], { size: 1.8, n: 16, floor: 9 }); void set.give('board', { seconds: 3.4 }); void set.tag('board').sheet.growTo(0, 0.6).then(() => this.stow());
     this.say('門');
     await ctx.wait(1.15);
-    audio.sfx('creak'); gate.shock(0.9); p.flock.fly(); gate.feel('sleepy', { lid: 0.2 }); await ctx.wait(1.0);
+    audio.sfx('creak'); gate.shock(0.9); p.flock.fly(); this.shed(18); gate.feel('sleepy', { lid: 0.2 }); await ctx.wait(1.0);
     gate.feel('sleepy', { lid: 0.34 }); gate.lookAt(-24, 6, 12); await ctx.wait(1.1); gate.blink(); gate.lookAt(24, 6, 12); await ctx.wait(1.0);
     gate.blink(); gate.feel('curious'); { const h = ctx.player.pos; gate.lookAt(h.x, 0.8, h.z); } this.voice(1, 0.7); audio.sfx('gate', { gain: 0.5 });
     await ctx.wait(1.2);
@@ -329,11 +341,16 @@ export class Flow {
 
   // ───────────────────────────────────────── 6: 口, it asks
 
+  /** A hundred winters of leaves come down from its hat. */
+  private shed(n: number): void { const { gate } = this.p; fx.leaves([gate.pos.x + 3, 21, gate.pos.z + 3.4], { size: 3.2, n, floor: 0.1, quiet: true }); fx.leaves([gate.pos.x - 5, 20.4, gate.pos.z + 3.2], { size: 2.6, n: Math.ceil(n / 2), floor: 0.1, quiet: true }); }
+  /** A sound that somebody can see: it comes from there and goes into one of the fans. */
+  private heard(from: V3, side: -1 | 1): void { const { gate } = this.p; gate.body.point('body', [side * 10.2, 12.4, 0.4], v2); void fx.wind(from, [v2.x, v2.y, v2.z], { leaves: 0, width: 0.24, seconds: 1.0, bend: [0, 2.4, 0], quiet: true }); }
+
   /** One call: the mouth opens, a flagstone tips up. */
   private async call(text: string, slab: number, loud = 1): Promise<void> {
     const { gate, slabs, dust } = this.p, c = this.ctx, my = this.run;
     gate.goal.open = 1; gate.goal.brow = 0.6; gate.goal.lid = 0.85; this.voice(slab % 3, loud); gate.shock(0.4 * loud);
-    if (loud > 0.7) c.cam.shake(0.1, 0.2);
+    if (loud > 0.7) { c.cam.shake(0.1, 0.2); fx.rays([gate.pos.x, 4.4, gate.pos.z + 2.2], { size: 3.1, n: 11, quiet: true }); }
     void slabs.say(slab, text, { quiet: loud < 0.4 }); if (loud > 0.7) { const s = slabs.places[slab].at; dust.puff(s[0], 0.1, s[2] - 0.6); }
     await c.wait(0.42); if (my !== this.run) return;
     gate.goal.open = 0.22; gate.goal.brow = 0.3; gate.goal.lid = 0.68;
@@ -381,7 +398,7 @@ export class Flow {
     audio.sfx('fold'); audio.sfx('creak', { gain: 0.5 }); await c.wait(0.9); if (my !== this.run) return;
     if (this.asked && !this.told && this.slip.value) { await this.read(this.slip.value); return; }
     if (!this.asked) { // nobody has asked anything yet: it hears the wind
-      gate.earTurn = -0.7; audio.sfx('whoosh', { pan: -0.5, gain: 0.6 }); await c.wait(0.9); gate.earTurn = 0.7; audio.sfx('leaves', { pan: 0.5, gain: 0.6 }); await c.wait(0.9); gate.earTurn = 0;
+      gate.earTurn = -0.7; this.heard([-27, 12.5, -7], -1); audio.sfx('whoosh', { pan: -0.5, gain: 0.6 }); await c.wait(0.9); gate.earTurn = 0.7; this.heard([25, 13, -8], 1); audio.sfx('leaves', { pan: 0.5, gain: 0.6 }); await c.wait(0.9); gate.earTurn = 0;
       gate.goal.brow = -0.3; gate.goal.hat = 0.25; await c.wait(0.5); if (my === this.run) { gate.goal.brow = 0.2; gate.goal.hat = 0; }
     }
   }
@@ -402,11 +419,11 @@ export class Flow {
     if (!CUT.hearing) {
       void g.tell('s15.hear'); await c.wait(0.8);
       // it goes on listening, for a long time
-      gate.earTurn = -0.8; gate.feel('listen'); gate.lookAt(-26, 12, -4); audio.sfx('leaves', { pan: -0.6 }); await c.wait(0.6); await slabs.say(1, '木'); game.lex.see('木', `${g.place}:heard`); gate.goal.hat = 0.2; await c.wait(0.9);
-      gate.earTurn = 0; gate.goal.hat = 0; gate.lookAt(h.x, 0.6, h.z); await c.wait(0.4); await slabs.say(2, '人'); gate.blink(); await c.wait(0.9);
+      gate.earTurn = -0.8; gate.feel('listen'); gate.lookAt(-26, 12, -4); this.heard([-25, 14, -8], -1); audio.sfx('leaves', { pan: -0.6 }); await c.wait(0.9); await slabs.say(1, '木'); game.lex.see('木', `${g.place}:heard`); gate.goal.hat = 0.2; await c.wait(0.9);
+      gate.earTurn = 0; gate.goal.hat = 0; gate.lookAt(h.x, 0.6, h.z); this.heard([h.x, 1.4, h.z], h.x < 0 ? -1 : 1); await c.wait(0.8); await slabs.say(2, '人'); gate.blink(); await c.wait(0.9);
     }
     // water. Left? Right? There is none
-    gate.earTurn = 0.8; audio.sfx('plip', { pan: 0.4, gain: 0.8 }); audio.loop('river', 0.16); await c.wait(0.8); await slabs.say(SLAB.what, '水'); game.lex.see('水', `${g.place}:heard`);
+    gate.earTurn = 0.8; this.heard([9, 24, -30], 1); audio.sfx('plip', { pan: 0.4, gain: 0.8 }); audio.loop('river', 0.16); await c.wait(1.0); await slabs.say(SLAB.what, '水'); game.lex.see('水', `${g.place}:heard`);
     gate.feel('curious', { ears: 1, ring: 0 }); gate.lookAt(30, 6, 14); await c.wait(1.0); gate.lookAt(-30, 6, 14); gate.earTurn = -0.8; await c.wait(1.0);
     // over its own shoulder. Every beam creaks
     gate.earTurn = 0; gate.goal.lean = -0.035; audio.sfx('creak'); gate.lookAt(-40, 14, -20); await c.wait(0.8); gate.goal.lean = 0.04; audio.sfx('creak', { pitch: 3 }); gate.lookAt(40, 14, -20); await c.wait(0.8); gate.goal.lean = 0; gate.shock(0.6); this.p.dust.puff(-M.post, 0.1, -6.4); await c.wait(0.4);
@@ -441,16 +458,16 @@ export class Flow {
     const { gate, blade } = this.p, c = this.ctx;
     this.say('間', this.sign || '日', !live); this.melt(live); this.made('間', live); gate.feel('curious', { gap: 1, ring: 0, brow: 0.2, hat: 0 }); blade.goal = 1;
     if (!live) { gate.settle(); blade.settle(); return; }
-    audio.sfx('gate'); audio.sfx('creak', { delay: 0.2 }); await c.wait(0.5); audio.sfx('chime', { gain: 0.7 }); c.cam.shake(0.1, 0.4);
+    audio.sfx('gate'); audio.sfx('creak', { delay: 0.2 }); await c.wait(0.5); audio.sfx('chime', { gain: 0.7 }); fx.sparkle([0, 3.4, -6.6], { size: 1.8, n: 9, quiet: true }); c.cam.shake(0.1, 0.4);
     if (!this.told) audio.loop('river', 0.3); await c.wait(0.8);
     game.lex.see('間', `${this.g.place}:light`);
   }
   private peepIn(): void {
-    const { peep, gate } = this.p, c = this.ctx; peep.mesh.visible = true; gate.now.gap = gate.goal.gap = 8; c.player.visible = false; void c.mood.to(NIGHT, 0.7); audio.loop('river', 0.55); this.driftT = 0; this.stillT = 0; this.lastX = c.app.input.nx; c.cam.sway = 0;
+    const { peep, gate } = this.p, c = this.ctx; peep.mesh.visible = true; this.doors.setOpacity(0, 0); gate.now.gap = gate.goal.gap = 8; c.player.visible = false; void c.mood.to(NIGHT, 0.7); audio.loop('river', 0.55); this.driftT = 0; this.stillT = 0; this.lastX = c.app.input.nx; c.cam.sway = 0;
     game.lex.see('間', `${this.g.place}:gap`);
   }
   private peepOut(): void {
-    const { peep, gate } = this.p, c = this.ctx; peep.hide(); c.player.visible = true; c.cam.sway = 0; gate.now.gap = gate.goal.gap = this.sign === '日' || this.sign === '月' ? 1 : 0; void c.mood.to(LATE, 0.7); audio.loop('river', this.told ? 0 : 0.3);
+    const { peep, gate } = this.p, c = this.ctx; peep.hide(); c.player.visible = true; c.cam.sway = 0; this.doors.setOpacity(0, this.doorText ? 1 : 0); gate.now.gap = gate.goal.gap = this.sign === '日' || this.sign === '月' ? 1 : 0; void c.mood.to(LATE, 0.7); audio.loop('river', this.told ? 0 : 0.3);
   }
   /** Her head follows the pointer. Without one (keys only) it sways by itself, so that nobody misses a line. */
   private peeping(nx: number, dt: number): void {
@@ -491,7 +508,7 @@ export class Flow {
   }
   private async flash(live: boolean): Promise<void> {
     const { gate, blade } = this.p, c = this.ctx; this.say('閃', '人', !live); this.melt(live); gate.feel('wide', { ring: 0 }); if (!live) { gate.settle(); return; }
-    await c.wait(0.4); for (let i = 0; i < 2; i++) { blade.k.value = 1.6; gate.now.gap = 1; audio.sfx('sparkle'); await c.wait(0.12); blade.goal = this.asked >= 2 ? 0.2 : 0; gate.goal.gap = 0; await c.wait(0.22); } (c.player as Courier).scarf.mood = 'up'; await c.wait(0.8); (c.player as Courier).scarf.mood = 'free'; gate.feel('curious', { ring: 0 });
+    await c.wait(0.4); for (let i = 0; i < 2; i++) { blade.k.value = 1.6; gate.now.gap = 1; fx.rays([0, 5, -6.4], { size: 5.2, n: 16, quiet: true, color: '#fff6dc' }); audio.sfx('sparkle'); await c.wait(0.12); blade.goal = this.asked >= 2 ? 0.2 : 0; gate.goal.gap = 0; await c.wait(0.22); } (c.player as Courier).scarf.mood = 'up'; await c.wait(0.8); (c.player as Courier).scarf.mood = 'free'; gate.feel('curious', { ring: 0 });
   }
   /** Peace and quiet. Six seconds in which nothing happens, on purpose. */
   private async quiet(live: boolean): Promise<void> {
@@ -502,13 +519,13 @@ export class Flow {
     const { gate, hands, dust } = this.p, c = this.ctx; this.say('閊', '山', !live); this.melt(live); gate.feel('wide', { ring: 0, brow: -0.4 }); if (!live) { gate.feel('cross', { ring: 0 }); gate.settle(); return; }
     await c.wait(0.4); for (const h of hands) h.set({ nod: 0.6, curl: 0.1 });
     for (let i = 0; i < 3; i++) { audio.sfx('creak', { pitch: -2 + i }); await c.tween(0.24, (k) => { gate.squash = Math.sin(k * Math.PI) * 1.2; }, ease.linear); }
-    audio.sfx('cork', { pitch: -8 }); gate.shock(1.2); dust.puff(0, 4.5, -6); c.cam.shake(0.25, 0.3); for (const h of hands) h.set({}); gate.feel('sleepy', { ring: 0 }); this.ctx.after(0.05, () => { if (this.sign === '山') this.ring.pop(); });
+    audio.sfx('cork', { pitch: -8 }); gate.shock(1.2); fx.puff([0, 4.6, -5.6], { size: 2.4, quiet: true }); this.shed(10); c.cam.shake(0.25, 0.3); for (const h of hands) h.set({}); gate.feel('sleepy', { ring: 0 }); this.ctx.after(0.05, () => { if (this.sign === '山') this.ring.pop(); });
   }
   private async bolted(live: boolean): Promise<void> { const { gate, bar } = this.p; this.say('閂', '', !live); this.melt(live); gate.feel('cross', { ring: 0 }); if (!live) { gate.settle(); return; } audio.sfx('bolt'); await this.ctx.tween(0.3, (k) => { bar.position.y = M.bar + 0.5 * (1 - k); }, ease.bounce); gate.shock(0.8); await this.ctx.wait(0.7); }
   /** 水門, a floodgate. */
   private async floodgate(live: boolean): Promise<void> {
     const { gate, dust, stones, hands } = this.p, c = this.ctx; this.say('門', '水', !live); this.melt(live); gate.feel('wide', { ring: 0 }); if (!live) { gate.settle(); return; }
-    await c.wait(0.3); audio.sfx('splash'); audio.loop('river', 0.7); for (const s of stones) s.hop(4.2); for (const h of hands) h.set({ curl: -0.1, spread: 1.2 }); c.player.hop(0.5); for (let i = 0; i < 4; i++) { dust.puff((i - 1.5) * 3, 0.1, -5.6 + i * 0.8); audio.sfx('splash', { pan: pan((i - 1.5) * 6), pitch: i, gain: 0.6 }); await c.wait(0.18); }
+    await c.wait(0.3); audio.sfx('splash'); audio.loop('river', 0.7); for (const s of stones) s.hop(4.2); for (const h of hands) h.set({ curl: -0.1, spread: 1.2 }); c.player.hop(0.5); for (let i = 0; i < 4; i++) { for (const x of [-4.4, -1.4, 1.6, 4.6]) fx.water([x + i * 0.4, 0.7 + 0.5 * (i % 2), -5.7 + i * 0.7], { size: 3.4, n: 16, floor: 0.06, quiet: true }); audio.sfx('splash', { pan: pan((i - 1.5) * 6), pitch: i, gain: 0.6 }); await c.wait(0.18); }
     await c.wait(0.7); audio.loop('river', 0); for (const h of hands) h.set({}); gate.feel('sleepy', { ring: 0 });
     if (!this.g.has('水門')) game.bag.add('水門', game.placeId(c));
   }
@@ -516,7 +533,7 @@ export class Flow {
   private async chew(): Promise<boolean> {
     const { gate } = this.p, c = this.ctx; this.melt(true); gate.feel('ask', { open: 0, lid: 0.5, ring: 0 }); await c.wait(0.3);
     for (let i = 0; i < 4; i++) { gate.goal.open = i % 2 ? 0 : 0.35; audio.sfx('knock', { pitch: -6 + i, gain: 0.5 }); await c.wait(0.17); }
-    gate.goal.brow = -0.5; await c.wait(0.45); gate.goal.open = 1; audio.sfx('pof', { pitch: -5 }); gate.shock(0.6); this.p.dust.puff(0, 4.2, -6.4); this.ring.pop(); gate.feel('ask', { open: 1, ring: 0 }); await c.wait(0.35); this.rest(); return true;
+    gate.goal.brow = -0.5; await c.wait(0.45); gate.goal.open = 1; audio.sfx('pof', { pitch: -5 }); gate.shock(0.6); fx.scraps([0, 4.4, -5.8], { size: 1.6, n: 14, floor: 0.1, quiet: true }); this.ring.pop(); gate.feel('ask', { open: 1, ring: 0 }); await c.wait(0.35); this.rest(); return true;
   }
   private async tapBar(): Promise<void> { const { gate, bar } = this.p; this.say('閂'); audio.sfx('knock', { pitch: -8 }); await this.ctx.tween(0.4, (k) => { bar.position.y = M.bar + 0.14 * Math.sin(k * Math.PI * 3) * (1 - k); }, ease.linear); gate.shock(0.3); game.lex.see('閂', `${this.g.place}:bar`); await this.ctx.wait(1.4); if (!this.sign && !this.turned) this.say('門'); }
 
@@ -552,7 +569,7 @@ export class Flow {
       audio.sfx('whoosh', { pitch: -5 }); for (const h of hands) h.set({ curl: 0.62, thumb: 0.7, spread: 0.05, wave: 0 });
       await c.tween(0.5, (k) => { for (const h of hands) { h.pos.y = lerp(0, M.bar - 3.05, ease.out(k)); h.pos.z = lerp(-4.6, -5.55, k); h.pitch = 0; } }, ease.linear);
       audio.sfx('thud', { pan: -0.3 }); audio.sfx('thud', { pan: 0.3 }); gate.shock(0.5); await c.wait(0.35);
-      game.confirm(['開'], `${g.place}:gate`, [0, 9.4, -6]); game.bag.add('開', game.placeId(c)); void c.name('開', [0, M.bar, -6], { seconds: 3, reach: 60 });
+      game.lex.made('開', ['門', '一', '手'], `${g.place}:gate`); game.confirm(['開'], `${g.place}:gate`, [0, 9.4, -6]); // a bar and two hands under it, in a gate game.bag.add('開', game.placeId(c)); void c.name('開', [0, M.bar, -6], { seconds: 3, reach: 60 });
       audio.sfx('creak'); const y0 = L.pos.y; await c.tween(1.0, (k) => { const d = 1.5 * k; bar.position.y = M.bar + d; for (const h of hands) h.pos.y = y0 + d; }, ease.inOut); audio.sfx('bolt');
       // and carry it away
       await c.tween(1.5, (k) => { const z = 7.6 * k, up = 1.5 + 1.2 * Math.sin(k * Math.PI) - k * 7.6, x = -k * 5; bar.position.set(x, M.bar + up, HOME.bar[2] + z); bar.rotation.y = 0.32 * k; for (const [i, h] of hands.entries()) { h.pos.set((i ? 6.4 : -6.4) + x, y0 + up, -5.55 + z + (i ? -2 : 2) * k); } }, ease.inOut);
@@ -584,12 +601,12 @@ export class Flow {
     for (const h of hands) h.set({ curl: 0.42, thumb: 0.5, spread: 0.1, wave: 0 });
     audio.cue('steps'); audio.folk(8);
     const T0 = c.time; let step = -1;
-    for (const s of stones) s.hop(5.2); const sx = [stones[0].pos.x, stones[1].pos.x]; void c.tween(0.5, (k) => { stones[0].pos.x = lerp(sx[0], -13.2, k); stones[1].pos.x = lerp(sx[1], 13.2, k); stones[0].pos.z = lerp(0.5, -2.2, k); stones[1].pos.z = lerp(0.5, -2.2, k); });
+    for (const s of stones) s.hop(5.2); const sx = [stones[0].pos.x, stones[1].pos.x]; void c.tween(0.5, (k) => { for (let i = 0; i < 2; i++) { const to = i ? AFTER.earStone : AFTER.mouthStone; stones[i].pos.x = lerp(sx[i], to[0], k); stones[i].pos.z = lerp(0.5, to[2], k); } });
     await c.tween(8.4, () => {
       const w = walk(c.time - T0, gate), i = w.step;
       if (w.down && step < i) { // boom
         step = i; const fx = w.x, fz = w.z, f = 1 - i * 0.12;
-        gate.squash = f; gate.shock(1.3 * f); c.cam.shake(0.55 * f, 0.45); dust.puff(fx, 0.1, fz); if (i < 3) dust.puff(fx + 1, 0.1, fz + 0.6); audio.sfx('giantstep', { pan: pan(fx), gain: 0.35 });
+        gate.squash = f; gate.shock(1.3 * f); c.cam.shake(0.55 * f, 0.45); this.shed(7); dust.puff(fx, 0.1, fz); if (i < 3) dust.puff(fx + 1, 0.1, fz + 0.6); audio.sfx('giantstep', { pan: pan(fx), gain: 0.35 });
         for (const q2 of stones) q2.hop(2.8 * f); if (c.player.gait < 0.1) c.player.hop(0.16 * f);
         if (i === 2) gate.toe = 0; if (i === 3) void cat.play('one');
       }
@@ -600,28 +617,32 @@ export class Flow {
     // it sits down, with its back to us
     gate.roll = 0; gate.yaw = -Math.PI; gate.pos.set(END[0], 0, END[1]); gate.toe = 0; gate.squash = 1.2; gate.shock(0.7); dust.puff(-6, 0.1, -2); dust.puff(6, 0.1, -2); audio.sfx('drum'); c.cam.shake(0.35, 0.5);
     this.g.mark('turned'); this.say('');
-    void this.stroll2(L, [-11.6, 0, 1.6], 0.5); void this.stroll2(R, [11.6, 0, 1.6], -0.5);
+    void this.stroll2(L, AFTER.handL, 0.35); void this.stroll2(R, AFTER.handR, -0.35);
     // on its back sticks something white. A letter? She runs
     const her = c.player as Courier;
     void c.cam.play('back', 1.3); her.scarf.mood = 'up'; void her.walkTo([1.2, 0, 3.9], { speed: 5.2, face: [2.9, 3, -3] }).then(() => { her.scarf.mood = 'free'; her.lookAt([2.9, 4, -3]); });
     await c.until(() => c.time >= T0 + 11);
     // 11.0: silence. The doors swing open, night comes through
     her.lookAt(null); void her.turnTo(Math.PI);
-    this.night(5); gate.feel('wide', { ring: 0, swing: 1, ears: 0.5 }); gate.lookAt(0, 4, -80); audio.sfx('gate'); audio.sfx('creak', { delay: 0.4 }); audio.loop('river', 0.35); await c.wait(0.9); void c.cam.play('valley', 4.6);
-    this.open(); await c.wait(3.6);
+    this.fall(5); gate.feel('wide', { ring: 0, swing: 1, ears: 1 }); gate.lookAt(0, 4, -80); audio.sfx('gate'); audio.sfx('creak', { delay: 0.4 }); audio.loop('river', 0.35); await c.wait(0.9); void c.cam.play('valley', 4.6);
+    this.open(); await c.wait(3.4);
+    // its face, seen from the other side. A hundred years, and it was behind it all the time
+    c.cam.cut('eyes'); gate.lookAt(0, 9, -60); gate.feel('wide', { ring: 0, swing: 1, ears: 1, lid: 0.9 }); audio.sfx('breathe'); await c.wait(0.7);
+    void this.g.tell('s15.turn'); void this.river3(1.5); audio.sfx('chime', { gain: 0.6 }); await c.wait(1.9); gate.blink(); await c.wait(1.0); gate.goal.cheek = 0.3; await c.wait(0.9);
+    c.cam.cut('valley'); for (let i = 0; i < 2; i++) this.eyes.setProgress(i, 0);
     // it has asked in the wrong direction for a hundred years
     await p.slabs.say(0, '人。'); this.voice(2, 0.5); await c.wait(2.2);
-    gate.feel('happy', { ring: 0, swing: 1, ears: 0.6 }); await p.slabs.say(SLAB.child, '好', { quick: true }); await p.slabs.say(1, '好。'); this.voice(0, 0.5); audio.cue('dear');
+    gate.feel('happy', { ring: 0, swing: 1 }); await p.slabs.say(SLAB.child, '好', { quick: true }); await p.slabs.say(1, '好。'); this.voice(0, 0.5); audio.cue('dear');
     await c.wait(0.8); void c.name('好', [0, 2, 0], { seconds: 3.5, reach: 70 }); this.dear(); this.ring.solved(); void this.clap();
     await c.wait(1.4);
   }
   private async stroll2(h: Hand, to: V3, yaw: number): Promise<void> { const c = this.ctx, y = h.pos.y; await c.tween(0.35, (k) => { h.pos.y = y * (1 - k); }, ease.in); await this.stroll(h, to, yaw); h.set({}); }
   private async audience(): Promise<void> {
     const c = this.ctx, spots = CROWD;
-    this.p.crowd.forEach((a, i) => { (a as { beat?: number }).beat = 0.6; a.place([spots[i][0] * 1.15, 0, 14.4], Math.PI); void a.walkTo(spots[i], { face: [0, 4, -4] }).then(() => { a.settle('groove' as never); }); }); await c.wait(9); for (const a of this.p.crowd) a.settle('stand' as never);
+    this.p.crowd.forEach((a, i) => { (a as { beat?: number }).beat = 0.6; a.place([spots[i][0] * 1.15, 0, 14.4], Math.PI); void a.walkTo(spots[i], { face: [0, 4, -4] }).then(() => { a.settle('groove' as never); }); }); for (let i = 0; i < 14; i++) { await c.wait(0.6); const a = this.p.crowd[i % this.p.crowd.length]; fx.note([a.pos.x, a.pos.y + 1.7, a.pos.z], i, { size: 0.42 }); } for (const a of this.p.crowd) a.settle('stand' as never);
   }
   /** Night falls through the open doors. */
-  private night(seconds: number): void { void this.ctx.mood.to(NIGHT, seconds); this.p.blade.goal = 0; }
+  private fall(seconds: number): void { this.night = true; void this.ctx.mood.to(NIGHT, seconds); this.p.blade.goal = 0; }
   /** The way through is free. */
   private open(): void { this.way.on = true; for (const b of this.before) b.on = false; for (const b of this.later) b.on = true; }
   /** Floor plan: the road behind the gate, what stands in the way before it has turned, and after. */
@@ -639,8 +660,8 @@ export class Flow {
   /** 10 and later, after a reload: it has turned, the doors are open, it is night. */
   private after(): void {
     const { ctx: c, p, g } = this, { gate, bar, stones, hands, slabs, blade } = p;
-    gate.pos.set(END[0], 0, END[1]); gate.yaw = -Math.PI; gate.toe = 0; gate.feel('happy', { ring: 0, swing: 1 }); gate.lookAt(0, 4, -80); gate.settle(); this.say('', '', true); this.post.opacity(0);
-    bar.visible = false; stones[0].pos.set(-13.2, 0, -2.2); stones[1].pos.set(13.2, 0, -2.2); hands[0].pos.set(-11.6, 0, 1.6); hands[1].pos.set(11.6, 0, 1.6); hands[0].yaw = 0.5; hands[1].yaw = -0.5;
+    gate.pos.set(END[0], 0, END[1]); gate.yaw = -Math.PI; gate.toe = 0; gate.feel('happy', { ring: 0, swing: 1 }); gate.lookAt(0, 9, -60); gate.settle(); this.say('', '', true); this.post.opacity(0);
+    this.night = true; bar.visible = false; stones[0].pos.set(...AFTER.mouthStone); stones[1].pos.set(...AFTER.earStone); hands[0].pos.set(...AFTER.handL); hands[1].pos.set(...AFTER.handR); hands[0].yaw = 0.35; hands[1].yaw = -0.35;
     void slabs.say(0, '人。', { quick: true }); void slabs.shut(SLAB.what, 0); void slabs.say(1, '好。', { quick: true }); blade.goal = 0; blade.settle(); c.mood.set({ ...NIGHT, rain: g.is('rain') ? 0.55 : 0 }); audio.loop('river', 0.35); this.open(); this.ring.solved();
     for (const a of p.crowd) { a.visible = true; } p.crowd.forEach((a, i) => { a.place(CROWD[i], CROWD[i][0] > 0 ? -2.8 : 2.8); });
     if (!g.is('rain')) void c.opened.then(() => this.rain()); else { audio.loop('rain', 0.4); void c.opened.then(() => { g.fox.bag(); (c.player as Courier).nose = 1; }); }
@@ -651,14 +672,14 @@ export class Flow {
   /** 12: under the gate stands a person. 人 in 間. */
   async through(): Promise<void> {
     const { ctx: c, g } = this; if (this.leaving || !this.turned) return; this.leaving = true;
-    await c.cutscene(async () => { if (!g.is('rain')) await this.rain(); this.p.gate.lookAhead(); this.say('間'); audio.cue('secret'); game.bag.add('人間', game.placeId(c)); game.lex.see('人間', `${g.place}:doorway`); void c.player.walkTo([0, 0, -13.4]); await c.wait(2.6); });
+    await c.cutscene(async () => { if (!g.is('rain')) await this.rain(); this.p.gate.lookAhead(); this.say('間'); audio.cue('secret'); game.bag.add('人間', game.placeId(c)); game.lex.see('人間', `${g.place}:doorway`); void c.player.walkTo([0, 0, -11.4]); await c.wait(2.6); });
     await g.next();
   }
   private leaving = false;
 }
 /** Where the people of the act stand and watch. */
-const CROWD: readonly V3[] = [[-6.2, 0, 11.6], [-8.0, 0, 10.8], [6.4, 0, 11.5], [8.4, 0, 10.6]];
-const FRONT: V3 = [0, M.board - 0.17, M.boardZ + 0.2], BACK: V3 = [0, M.board - 0.17, -M.boardZ + 0.02], DOORS: V3 = [0, M.mouth + 0.05, 0.12];
+const CROWD: readonly V3[] = [[-6.2, 0, 11.6], [-8.0, 0, 10.8], [10.2, 0, 11.0], [4.4, 0, 13.0]];
+const FRONT: V3 = [0, M.board - 0.17, M.boardZ + 0.2], BACK: V3 = [0, M.board - 0.17, -M.boardZ + 0.02], DOORS: V3 = [0, 4.35, 0.12];
 const P3: [number, number, number] = [0, 0, 0], Q4: [number, number, number, number] = [0, 0, 0, 1];
 const xyz = (p: Vector3): V3 => { P3[0] = p.x; P3[1] = p.y; P3[2] = p.z; return P3; };
 const at4 = (r: Quaternion): void => { Q4[0] = r.x; Q4[1] = r.y; Q4[2] = r.z; Q4[3] = r.w; };

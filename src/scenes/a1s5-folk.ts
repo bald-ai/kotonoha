@@ -2,7 +2,7 @@
  * Who else lives at the gate (scene 1-5): two giant stone hands and the two door stones (one shouts, one listens).
  * Each is one puppet with a few numbers to steer; update(dt) allocates nothing.
  */
-import { Vector3 } from 'three';
+import { Vector3, type BufferGeometry } from 'three';
 import { PALETTE, PIGMENT } from '../core/look-palette';
 import { damp } from '../core/ease';
 import { Puppet, Rig, type Joint } from '../core/puppet';
@@ -23,8 +23,8 @@ const HAND = new Rig([
 ]);
 
 /** A right hand, seen from its palm, thumb to the viewer's right. The other one is its mirror. */
-function handModel(word: number, flip: boolean): Geo {
-  const g = new Geo(flip ? 62 : 61), id = HAND.id as Record<string, number>;
+function handModel(word: number): Geo {
+  const g = new Geo(61), id = HAND.id as Record<string, number>;
   g.paint({ word, kind: 'stone', color: STONE, line: 'normal' });
   const bone = (joint: string, x: number, y: number, w: number, h: number, d: number, tip: boolean, soft = 0): void => {
     const p = g.box(w, h + 0.1, d, { bevel: Math.min(w, d) * 0.24, smooth: true, joint: id[joint], color: mix(STONE, STONE2, 0.15 + 0.3 * hash3(Math.round(x * 9), Math.round(y * 5), 1)) });
@@ -50,8 +50,13 @@ function handModel(word: number, flip: boolean): Geo {
     g.group(() => { g.box(0.62, 1.12, 0.6, { bevel: 0.15, smooth: true, joint: id.th1 }); }).rotZ(-0.8).move(0.92, 0.95, 0.12);
     g.group(() => { g.box(0.54, 1.0, 0.52, { bevel: 0.14, smooth: true, joint: id.th2 }).taper((t) => 1 - 0.32 * smoothstep(0.5, 1, t)); }).rotZ(-0.42).move(1.6, 1.58, 0.2);
   });
-  if (flip) part.mirror('x');
+  void part;
   return g;
+}
+/** The other hand: the same stone, seen in a mirror. */
+function mirrored(a: BufferGeometry): BufferGeometry {
+  const g = a.clone(), i = g.index!.array; for (const n of ['position', 'normal']) { const p = g.getAttribute(n).array; for (let k = 0; k < p.length; k += 3) p[k] = -p[k]; } for (let k = 0; k < i.length; k += 3) { const t = i[k + 1]; i[k + 1] = i[k + 2]; i[k + 2] = t; }
+  g.computeBoundingSphere(); g.computeBoundingBox(); return g;
 }
 
 export interface HandPose { /** 0 straight, 1 fist */ curl: number; /** how far the fingers are apart */ spread: number; /** thumb 0 out .. 1 in */ thumb: number; /** bows forward / back */ nod: number; /** leans to its thumb side */ tilt: number; /** turns around its own axis */ twist: number; /** a wave that runs through the fingers */ wave: number }
@@ -71,9 +76,11 @@ export class Hand {
   /** Each finger can bend on its own: idx, mid, rng, pin. Added to curl. */
   readonly own = new Float32Array(4);
   scale = 1;
-  constructor(word: number, readonly side: -1 | 1) {
+  /** Both, for the work of one. */
+  static pair(word: number): readonly [Hand, Hand] { const l = handModel(word).bake(); return [new Hand(word, -1, l), new Hand(word, 1, mirrored(l))]; }
+  constructor(word: number, readonly side: -1 | 1, geo?: BufferGeometry) {
     // side -1 stands on the left: thumb towards the road, so it is the unmirrored one.
-    this.body = new Puppet(HAND as unknown as Rig<string>, handModel(word, side > 0).bake()); this.t = side < 0 ? 0 : 1.7;
+    this.body = new Puppet(HAND as unknown as Rig<string>, geo ?? (side > 0 ? mirrored(handModel(word).bake()) : handModel(word).bake())); this.t = side < 0 ? 0 : 1.7;
     this.fingers = F.map((f) => [1, 2, 3].map((i) => this.body.j[`${f}${i}`]));
   }
   set(p: Partial<HandPose>): void { Object.assign(this.goal, OPEN, p); }

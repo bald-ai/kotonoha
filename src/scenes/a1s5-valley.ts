@@ -14,8 +14,6 @@ import { Geo, clamp, fbm2, lerp, mix, rng, smoothstep, type V2, type V3 } from '
 /** Eye at the crack, and how far the head can move to each side. */
 export const EYE: V3 = [0, 1.7, -5.6];
 export const SLIDE = 0.42;
-/** Moon: place and radius. It hangs behind the roof, peeks in at the top of the crack, and stands in the doorway from the looking stone. */
-export const MOON = { at: [0, 30, -60] as V3, r: 7.2 };
 /** Width of the crack. */
 export const CRACK = 0.15;
 /** The wood she looks along: just in front of the leaves of the gate, which slide apart unseen behind it while her eye is there. */
@@ -23,6 +21,8 @@ const WOOD = -7.42;
 
 /** The box of the sign as seen from the crack: tangents. x: -0.21 .. 0.21, y: from the far end down to the near end. */
 const SIGN = { x: 0.225, top: -0.012, low: -0.262 };
+/** So far the ground behind the gate is level. */
+const EDGE = 13.6;
 /** Valley floor along the line of sight: distance from the eye -> height. */
 const floorAt = (d: number): number => (d < 14 ? 0 : lerp(0, -9.4, smoothstep(12, 44, d)) + Math.max(0, d - 45) * 0.122);
 export const valleyLand = (x: number, z: number): number => {
@@ -31,6 +31,7 @@ export const valleyLand = (x: number, z: number): number => {
 };
 /** Where a line of sight (tangents tx, ty) meets the floor. */
 function land(tx: number, ty: number): V3 {
+  if (ty < -EYE[1] / EDGE) { const n = EYE[1] / -ty; return [EYE[0] + tx * n, 0.06, EYE[2] - n]; } // on the level ground right behind the gate
   let d = 30;
   for (let i = 0; i < 24; i++) { const y = EYE[1] + ty * d, f = floorAt(d); d += clamp((y - f) / Math.max(0.05, 0.122 - ty), -8, 8); }
   return [EYE[0] + tx * d, floorAt(d) + 0.05, EYE[2] - d];
@@ -48,9 +49,12 @@ export class Valley {
   private t = 0;
   private readonly way: V3[];
   constructor(ctx: SceneCtx, ch: number) {
+    // Nothing may stand between the three arms and the two places they are seen from: the crack, and the big picture through the open gate.
+    const far = [0, 11, 47], arms = this.strokes.flatMap((s) => s.map(([tx, ty]) => { const p = land(tx, ty), d = far[2] - p[2]; return [(p[0] - far[0]) / d, (p[1] - far[1]) / d, p[2]] as const; }));
+    const hides = (x: number, z: number, h: number): boolean => { const d = far[2] - z, u = x / d, y0 = (valleyLand(x, z) - far[1]) / d, y1 = y0 + h / d; return arms.some(([a, b, q]) => q < z + 1 && Math.abs(a - u) < 0.028 && b > y0 - 0.004 && b < y1 + 0.004); };
     const g = new Geo(91); g.paint({ word: ch, kind: 'ground', line: 'thin', color: '#6f8f7d' });
     // the floor and its slopes: starts right behind the gate, a path leads down
-    g.sheet(44, 40, (u, v) => { const d = 6 + 150 * Math.pow(v, 1.5), x = (u - 0.5) * lerp(24, 210, Math.pow(v, 1.2)), z = EYE[2] - d; return [x, valleyLand(x, z), z]; }, { color: '#6f8f7d' }).tint((x, y, z) => { const d = EYE[2] - z, n = fbm2(x * 0.09, z * 0.09, 3, 4); return mix(mix('#87a68c', '#5f8078', clamp(n + 0.5, 0, 1)), '#39566b', smoothstep(-6, 6, y) * smoothstep(26, 60, d) * 0.7); });
+    g.sheet(44, 40, (u, v) => { const d = 6 + 150 * Math.pow(v, 1.5), x = (u - 0.5) * lerp(24, 210, Math.pow(v, 1.2)), z = EYE[2] - d; return [x, valleyLand(x, z) - 0.6 * smoothstep(15.6, 13.2, d), z]; }, { color: '#6f8f7d' }).tint((x, y, z) => { const d = EYE[2] - z, n = fbm2(x * 0.09, z * 0.09, 3, 4); return mix(mix('#87a68c', '#5f8078', clamp(n + 0.5, 0, 1)), '#39566b', smoothstep(-6, 6, y) * smoothstep(26, 60, d) * 0.7); });
     // hills close the valley, one behind the other
     for (const [z, h, x0, c] of [[-118, 22, -46, '#4a6a86'], [-124, 26, 52, '#4a6a86'], [-150, 34, -14, '#6d8aa6'], [-158, 30, 60, '#7f9ab4'], [-160, 27, -84, '#7f9ab4']] as const) g.sheet(26, 5, (u, v) => { const a = (u - 0.5) * 2, y = h * Math.pow(Math.max(0, 1 - Math.abs(a)), 0.8) * (0.86 + 0.24 * fbm2(u * 5 + x0, 1, 3, 3)); return [x0 + a * 62, lerp(-6, y - 3, v), z + (1 - v) * 16]; }, { color: c, kind: 'rock' });
     // dark woods along the banks: rows of tips, so that the arms stand bright between them
@@ -58,7 +62,7 @@ export class Valley {
     tree.group(() => { tree.cone(0.62, 1.5, { sides: 6 }).move(0, 0.4, 0); tree.cone(0.46, 1.2, { sides: 6 }).move(0, 1.15, 0); tree.cone(0.1, 0.5, { sides: 4, color: '#39403c' }); }, { oneId: true }).shade(0.35, 1);
     const near = (x: number, z: number, m: number): boolean => { const d = EYE[2] - z, tx = x / d, ty = (floorAt(d) - EYE[1]) / d; for (const s of this.strokes) for (let i = 1; i < s.length; i++) { const [ax, ay] = s[i - 1], [bx, by] = s[i], l2 = (bx - ax) ** 2 + (by - ay) ** 2, k = clamp(((tx - ax) * (bx - ax) + (ty - ay) * (by - ay)) / l2, 0, 1); if (Math.hypot(tx - lerp(ax, bx, k), (ty - lerp(ay, by, k)) * 0.6) < m) return true; } return false; };
     const list: { at: V3; scale: number; yaw: number; bright: number }[] = [];
-    for (let i = 0; i < 900 && list.length < 430; i++) { const d = 40 + 74 * r(), x = (r() - 0.5) * lerp(46, 104, (d - 40) / 74), z = EYE[2] - d; if (near(x, z, 0.031)) continue; const s = r.range(0.9, 1.9) * lerp(0.9, 1.5, (d - 40) / 74); list.push({ at: [x, valleyLand(x, z) - 0.2, z], scale: s, yaw: r() * 6, bright: r.range(0.75, 1.15) }); }
+    for (let i = 0; i < 900 && list.length < 430; i++) { const d = 40 + 74 * r(), x = (r() - 0.5) * lerp(46, 104, (d - 40) / 74), z = EYE[2] - d; const s = r.range(0.8, 1.6) * lerp(0.9, 1.4, (d - 40) / 74); if (near(x, z, 0.031) || hides(x, z, 3 * s)) continue; list.push({ at: [x, valleyLand(x, z) - 0.2, z], scale: s, yaw: r() * 6, bright: r.range(0.75, 1.15) }); }
     // (not into the shadow map: it would stretch over the whole valley)
     const box = ctx.bounds.clone(); ctx.instances(tree, list, { shadow: false }); ctx.bounds.copy(box);
     ctx.mesh(new Mesh(g.bake(), MAT.world));
@@ -66,11 +70,13 @@ export class Valley {
     // the river: three strokes of the brush
     const w = new Geo(93); w.paint({ word: ch, kind: 'matte', color: '#dfe9ee', line: 'normal' });
     for (const s of this.strokes) {
-      const pts = s.map(([tx, ty]) => land(tx, ty)), n = pts.length;
-      w.ribbon(pts, (t) => { const p = pts[Math.min(n - 1, Math.round(t * (n - 1)))], d = EYE[2] - p[2]; return d * 0.036 * (0.72 + 0.5 * Math.pow(Math.abs(t * 2 - 1), 2)) * (1 + 0.1 * Math.sin(t * 9)); }, { double: false });
+      // a stroke has a far part, down in the valley, and a near one on the level ground. From the crack they meet; from anywhere else one sees the water come down the slope
+      const run = s.map(([tx, ty], i) => ({ p: land(tx, ty), u: i / (s.length - 1) })), cut = run.findIndex(({ p }) => EYE[2] - p[2] <= EDGE);
+      if (cut > 0) { const A = run[cut - 1], B = { p: land(lerp(s[cut - 1][0], s[cut][0], 0.5), -EYE[1] / EDGE - 1e-4), u: run[cut].u }, m = 14; run.splice(cut, 0, ...Array.from({ length: m }, (_, i) => { const k = Math.pow((i + 1) / (m + 1), 0.8), x = lerp(A.p[0], B.p[0], k), z = lerp(A.p[2], B.p[2], k); return { p: [x, valleyLand(x, z) + 0.35, z] as V3, u: lerp(A.u, B.u, k) }; }), B); }
+      w.ribbon(run.map((q) => q.p), (t) => { const q = run[Math.round(t * (run.length - 1))], d = EYE[2] - q.p[2]; return d * 0.036 * (0.72 + 0.5 * Math.pow(Math.abs(q.u * 2 - 1), 2)) * (1 + 0.1 * Math.sin(q.u * 9)); }, { double: false });
     }
     ctx.mesh(new Mesh(w.bake(), ctx.own(worldMaterial({ frag: RIVER_FRAG }))));
-    this.way = this.strokes[1].map(([tx, ty]) => land(tx, ty));
+    this.way = this.strokes[1].map(([tx, ty]) => land(tx, ty)).filter((p) => EYE[2] - p[2] > 60);
     const l = new Geo(94); l.paint({ word: 63, kind: 'emissive', color: '#ffd98c', line: 'thin' }); l.sphere(0.34, { seg: 8 }).move(0, 0.7, 0); l.plate([[-0.9, 0], [0.9, 0], [0.6, -0.3], [-0.6, -0.3]], 0.5, { kind: 'wood', color: '#2c2a33' }).move(0, 0.3, 0);
     this.boat = ctx.prop(l, { shadow: false }); this.update(0);
   }
@@ -110,13 +116,13 @@ uniform float uSeen[${SEEN}]; uniform float uShow; uniform float uSlot;`,
         // planks like those of the door: long grain, dark seams, a knot here and there
         float bx = W.x / 1.033, bi = floor(bx + step(0., bx) * 0.), sd = abs(bx - floor(bx + .5)) * 1.033, g1 = texture(uNoise, vec2(W.x * 1.9 + bi * .37, W.y * .13 + bi * .21)).r, g2 = texture(uNoise, vec2(W.x * 7.3 + bi * .71 + g1 * .25, W.y * .30)).g, g3 = texture(uPaperT, vec2(W.x * 5.1 + bi * .3, W.y * .55)).a;
         float gr = clamp(g1 * .55 + g2 * .50 + g3 * .25 - .15, 0., 1.);
-        C = mix(vec3(.47, .33, .215), vec3(.86, .71, .51), gr); C *= 1. - .55 * smoothstep(.030, .004, sd); C *= 1. - .30 * smoothstep(.62, .70, g2) * smoothstep(.4, .6, g1); extra = 0.;
+        C = mix(vec3(.36, .24, .155), vec3(.92, .77, .56), smoothstep(.18, .86, gr)); C *= 1. - .62 * smoothstep(.034, .004, sd); C *= 1. - .30 * smoothstep(.62, .70, g2) * smoothstep(.4, .6, g1); extra = 0.;
         woodC = C;
         vec2 b = vec2((d.x / ${SIGN.x.toFixed(4)}) * .5 + .5, .12 + .77 * (d.y - (${SIGN.top.toFixed(4)})) / (${(SIGN.low - SIGN.top).toFixed(4)}));
         if (k > .01 && abs(b.x - .5) < .56 && abs(b.y - .5) < .56) { vec4 t4 = texture(tInk, inkUv(b, uSlot)); Ink q = readInk(t4, px * ${(0.5 / SIGN.x).toFixed(3)}, 1., .5, 0.); emitInk = q.cover * (1. - exp(-2.7 * q.load)) * k * uShow; }
       `,
       frag: /* glsl */ `{ float lid = exp(-max(abs(W.x) - ${(CRACK / 2).toFixed(3)}, 0.) * 7.), far = smoothstep(1.5, .1, length(d - vec2(0., -.05)) * 1.6);
-        vec3 dark = woodC * vec3(.20, .22, .33) * (.45 + .75 * far) + vec3(.30, .44, .62) * lid * lid * .55 * (.6 + .6 * gr);
+        vec3 dark = woodC * vec3(.44, .45, .60) * (.50 + .70 * far) + vec3(.30, .44, .62) * lid * lid * .60 * (.6 + .6 * gr);
         C = mix(C, dark, uNight.x); C = mix(C, mix(vec3(.96, .93, .84), vec3(.98, 1.02, 1.10), .5), emitInk * mix(.75, .92, uNight.x)); tone *= (1. - .85 * uNight.x) * (1. - emitInk); }`,
     }));
     m.fragmentShader = m.fragmentShader.replace('void main() {', `${NOISE}\n${INK_READ}\n${INK_TILE}\nfloat emitInk = 0.; vec3 woodC = vec3(0.);\nvoid main() {`);

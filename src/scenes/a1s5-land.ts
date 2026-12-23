@@ -8,7 +8,8 @@ const P = PALETTE.gate;
 /** Height of the meadow. Flat where people and gates walk, rolling towards the edges. */
 export const land = (x: number, z: number): number => {
   const far = Math.hypot(x * 0.8, z + 1);
-  return fbm2(x * 0.13, z * 0.13, 3, 5) * 0.55 * smoothstep(11, 19, far) + smoothstep(18, 34, Math.abs(x)) * 1.6 - smoothstep(14, 22, z) * 1.0;
+  const river = smoothstep(-9, -11, z) * smoothstep(9, 6.5, Math.abs(x)); // level behind the gate: three arms of water lie there
+  return fbm2(x * 0.13, z * 0.13, 3, 5) * 0.55 * smoothstep(11, 19, far) * (1 - river) + smoothstep(18, 34, Math.abs(x)) * 1.6 - smoothstep(14, 22, z) * 1.0;
 };
 
 /** One pillar of the rock: the place on top where a tree can stand, and its face (u 0..1 across, k 0..1 up). */
@@ -52,7 +53,7 @@ export async function buildLand(ctx: SceneCtx, extra?: (g: Geo) => void): Promis
   await ctx.breathe();
 
   // The rock. Two walls on each side: a low one in front, a high one behind, like curtains drawn back from the gate.
-  const rock = mix(P.built2, PIGMENT.stone, 0.45), w = ctx.geo(4);
+  const rock = mix(mix(P.built2, PIGMENT.stone, 0.6), PIGMENT.stoneDeep, 0.3), w = ctx.geo(4);
   w.paint({ line: 'normal' });
   const left = crag(w, { path: [[-46, 6], [-37, 0.5], [-29, -4.5], [-23.5, -6.2], [-18, -7.6], [-13, -7.4], [-9.6, -7.7], [-8.6, -10.8]], top: (u) => lerp(16, 8.4, smoothstep(0.1, 0.8, u)), seed: 1, color: rock, dark: (u) => smoothstep(0.5, 0.05, u) });
   const leftHigh = crag(w, { path: [[-46, -6], [-30, -11], [-19, -13.5], [-10.4, -12.4], [-9.0, -15]], top: (u) => lerp(27, 13.2, smoothstep(0.1, 0.95, u)), seed: 2, color: mix(rock, '#a9b3b8', 0.35), rib: 1.8, pillar: [3, 7], dark: (u) => 0.5 * smoothstep(0.5, 0.1, u) });
@@ -65,11 +66,11 @@ export async function buildLand(ctx: SceneCtx, extra?: (g: Geo) => void): Promis
   // The road: worn flagstones, big near the viewer.
   const f = ctx.geo(5), r = rng(77);
   f.paint({ kind: 'stone', color: mix(P.ground, '#ffffff', 0.1), line: 'thin' });
-  for (let z = 17; z > -19; ) { // it goes on behind the gate, where nobody has walked for a long time
+  for (let z = 17; z > -9; ) { // it ends in the gate. Behind it the river begins
     const d = r.range(0.95, 1.6); let x = -1.8 + r.range(-0.12, 0.1);
     while (x < 1.6) {
       const w2 = Math.min(r.range(0.95, 2.0), 1.95 - x);
-      if (w2 > 0.45 && !(z < -8 && r() < 0.28)) f.extrude([[x + 0.05, z - d + 0.05], [x + w2 - 0.05, z - d + 0.05 + r.range(-0.07, 0.07)], [x + w2 - 0.05, z - 0.05], [x + 0.05, z - 0.05 + r.range(-0.07, 0.07)]] as V2[], 0.13, { bevel: 0.035, color: mix(P.ground, PIGMENT.stoneDeep, 0.1 + r() * 0.35) }).move(0, land(x, z) - 0.055 + r() * 0.02, 0);
+      if (w2 > 0.45) f.extrude([[x + 0.05, z - d + 0.05], [x + w2 - 0.05, z - d + 0.05 + r.range(-0.07, 0.07)], [x + w2 - 0.05, z - 0.05], [x + 0.05, z - 0.05 + r.range(-0.07, 0.07)]] as V2[], 0.13, { bevel: 0.035, color: mix(P.ground, PIGMENT.stoneDeep, 0.1 + r() * 0.35) }).move(0, land(x, z) - 0.055 + r() * 0.02, 0);
       x += w2;
     }
     z -= d;

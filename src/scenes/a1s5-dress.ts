@@ -23,14 +23,17 @@ function sandals(g: Geo, at: V3, k: number, turn: number): void {
   }).move(at[0], at[1], at[2]);
 }
 
-export async function dress(ctx: SceneCtx, l: Ledges): Promise<void> {
+/** Returns where the writing beside the charcoal drawing goes. */
+export async function dress(ctx: SceneCtx, l: Ledges): Promise<{ mouth: V3; ear: V3; hand: V3 }> {
   const n = new Nature(ctx, { season: 'autumn', ground: land, seed: 5 }), up = (p: V3, dx = 0, dy = 0, dz = 0): V3 => [p[0] + dx, p[1] + dy, p[2] + dz];
 
-  // ---- a big old pine outside the picture: only its long shadow comes in and lies on the meadow
-  n.pine([-22.5, 17.5], { h: 13, lean: 0.05, arm: 0.3, age: 0.8, seed: 4, boughs: 5 });
-  await ctx.breathe();
+  // ---- a big old pine outside the picture: only its long shadow comes in and lies on the meadow, so it is a trunk and a few flat clouds
+  const far = ctx.geo(63), X = -18.2, Z = 20.6; far.paint({ kind: 'foliage', color: PAL.pine[0], line: 'thin' });
+  far.tube([[X, -1.5, Z], [X + 0.5, 3, Z], [X - 0.3, 6, Z - 0.2], [X + 0.4, 9, Z]], (t) => 0.42 * (1 - 0.6 * t), { sides: 6, color: PAL.bark, kind: 'wood' });
+  for (const [x, y, r] of [[-1.9, 3.7, 1.5], [2.0, 4.6, 1.8], [-1.6, 5.9, 1.6], [1.5, 7.0, 1.5], [-0.8, 8.0, 1.3], [0.5, 9.3, 1.2]] as const) { far.sphere(r, { seg: 9 }).scale(1.25, 0.26, 1).move(X + x, y, Z); far.sphere(r * 0.6, { seg: 7 }).scale(1.2, 0.3, 1).move(X + x + r * 0.9, y - 0.25, Z + 0.5); }
+  ctx.add(far);
   // ---- on the rock
-  n.pine(up(l.left[4].at, 0.2, -0.2), { h: 8.5, lean: 0.2, arm: 0.34, age: 0.95, seed: 7 });
+  await ctx.breathe(); n.pine(up(l.left[4].at, 0.2, -0.2), { h: 8.5, lean: 0.2, arm: 0.34, age: 0.95, seed: 7 });
   n.maple(up(l.left[8].at, -0.4, -0.3, 0.3), { h: 5.2, tint: 'gold', wide: 1.1, lean: -0.1, seed: 3, carpet: 10 });
   await ctx.breathe();
   n.maple(up(l.right[3].at, 1.2, -0.3, 0.4), { h: 6.6, tint: 'red', wide: 1.25, lean: 0.1, seed: 5, carpet: 10 });
@@ -73,14 +76,24 @@ export async function dress(ctx: SceneCtx, l: Ledges): Promise<void> {
     }
   };
   ivy(l.left[6], 0.1, 0.9, 11, 5.0, PAL.maple.autumn); ivy(l.left[3], 0.4, 1, 9, 6.5, PAL.maple.autumn); ivy(l.leftHigh[4], 0.0, 0.5, 9, 5.5, PAL.gold.autumn);
-  ivy(l.right[7], 0.05, 0.7, 14, 7.5, PAL.maple.autumn); ivy(l.right[4], 0.3, 1, 9, 4.6, PAL.gold.autumn); ivy(l.rightHigh[4], 0.1, 0.6, 10, 6.5, PAL.maple.autumn);
+  ivy(l.right[7], 0.05, 0.7, 14, 7.5, PAL.maple.autumn); ivy(l.right[2], 0.2, 0.9, 7, 3.4, PAL.gold.autumn); ivy(l.rightHigh[4], 0.1, 0.6, 10, 6.5, PAL.maple.autumn);
+  // ---- in charcoal, by a small hand: somebody who shouts at the gate
+  const wall = l.right[4], K = 0.98, on = (x: number, y: number, out = 0.14): V3 => { const u = 0.5 + (x * K) / (wall.w * 1.02), q = wall.face(Math.min(0.97, Math.max(0.03, u)), Math.min(0.98, (y + 0.8) / (wall.h + 0.8))); return [q[0], q[1], q[2] + out]; }, Y = 7.0;
+  const coal = (pts: readonly V2[], w = 0.13): void => { n.ink.line(pts.map(([x, y]) => on(x, Y + y * K)), w * K, { dark: 1, dry: 0.4, taper0: 0.04, taper1: 0.12, color: '#231f24', tint: 0.15 }); }, round = (x: number, y: number, a: number, b: number, from = 0, to = 1): V2[] => Array.from({ length: 15 }, (_, i) => { const t = (from + ((to - from) * i) / 14) * TAU; return [x + Math.cos(t) * a * (1 + 0.05 * Math.sin(t * 3)), y + Math.sin(t) * b] as V2; });
+  coal(round(0, 1.25, 0.98, 0.92, 0.02, 1.03), 0.16); // a head
+  coal(round(-1.02, 1.3, 0.3, 0.4, 0.18, 0.84)); coal(round(1.02, 1.3, 0.3, 0.4, -0.32, 0.34)); // ears
+  for (const x of [-0.34, 0.36]) coal([[x - 0.12, 1.72], [x, 1.52], [x + 0.12, 1.72]], 0.11); // eyes shut with the effort
+  coal([[-0.32, 1.02], [0.33, 1.05], [0.3, 0.55], [-0.28, 0.56], [-0.33, 1.04]], 0.15); // and all mouth
+  coal([[0.02, 0.34], [0.0, -0.75]], 0.15); coal([[0, -0.72], [-0.42, -1.5]]); coal([[0, -0.72], [0.44, -1.48]]);
+  coal([[0.02, 0.02], [0.7, -0.12], [1.12, 0.12]]); coal([[0, 0.0], [-0.55, -0.3], [-0.75, -0.75]]);
+  for (const a of [-0.4, 0.15, 0.65, 1.15, 1.7]) coal([[1.16 + Math.cos(a + 0.2) * 0.08, 0.17 + Math.sin(a + 0.2) * 0.08], [1.16 + Math.cos(a + 0.2) * 0.42, 0.17 + Math.sin(a + 0.2) * 0.42]], 0.1);
   await ctx.breathe();
   n.done();
   await ctx.breathe();
 
   // ---- the frame: a dark rock beside the viewer, and a bough that hangs into the corner of the picture. Without a shadow, it would lie on the gate
   const f = ctx.geo(62), m = new Nature(ctx, { season: 'autumn', seed: 6 });
-  crag(f, { path: [[-27, 21.5], [-20.5, 20.8], [-16.2, 19.6], [-15.9, 16.5]], top: (u) => lerp(14, 10.6, u), seed: 9, color: '#4d4a47', pillar: [2.2, 3.4], dark: () => 0.8, cap: 3 });
+  crag(f, { path: [[-27, 21.5], [-20.5, 20.8], [-16.2, 19.6], [-15.9, 16.5]], top: (u) => lerp(14, 10.6, u), seed: 9, color: '#6a665f', pillar: [2.2, 3.4], dark: () => 0.35, cap: 3 });
   ctx.add(f, { shadow: false });
   m.pine([-16.8, 10.4, 18.4], { h: 8.2, lean: 0.34, arm: 0.6, age: 1, seed: 11, boughs: 6 });
   m.done({ shadow: false });
@@ -103,4 +116,5 @@ export async function dress(ctx: SceneCtx, l: Ledges): Promise<void> {
   g.tube(Array.from({ length: 11 }, (_, i) => sag(i / 10)), 0.045, { sides: 4, color: '#cfb98a', kind: 'cloth', line: 'normal' });
   for (const [t, k, y] of [[0.13, 3.4, 0.2], [0.34, 4.2, -0.4], [0.52, 2.4, 0.5], [0.69, 3.8, 0.1], [0.88, 2.9, -0.3]] as const) sandals(g, sag(t), k, y);
   ctx.add(g);
+  return { mouth: on(-1.28, Y + 0.3 * K, 0.4), ear: on(-1.3, Y + 2.3 * K, 0.4), hand: on(1.34, Y - 0.72 * K, 0.4) };
 }
