@@ -1,5 +1,5 @@
 /** Light halos and weather: see-through things, one draw call per kind, all motion in the vertex shader. */
-import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector3, Vector4, type RawShaderMaterial, type Scene } from 'three';
+import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector2, Vector3, Vector4, type RawShaderMaterial, type Scene } from 'three';
 import { rgb, rng, type Col, type V3 } from '../kit/geo';
 import { DRIFT_FRAG, DRIFT_VERT, HALO_FRAG, HALO_VERT } from './look';
 import { fxMaterial, U } from './materials';
@@ -63,6 +63,7 @@ const KINDS: DriftDef[] = [
 export class Weather {
   private items: { mesh: Mesh; def: DriftDef; shape: Vector4 }[] = [];
   private centre = new Vector3();
+  private seen = 0;
   constructor() {
     const r = rng(77);
     for (const d of KINDS) {
@@ -70,8 +71,8 @@ export class Weather {
       for (let i = 0; i < seed.length; i++) seed[i] = r();
       g.setAttribute('seed', new InstancedBufferAttribute(seed, 4)); g.instanceCount = d.n;
       const m = fxMaterial(DRIFT_VERT, DRIFT_FRAG, {
-        uTime: U.uTime, uWind: U.uWind, uCentre: { value: this.centre }, uBox: { value: new Vector3(...d.box) }, uFall: { value: new Vector4(...d.fall) }, uShape: { value: shape },
-        uTintA: { value: new Vector3(...a) }, uTintB: { value: new Vector3(...b) }, uGust: { value: 0 }, uRound: { value: d.round }, uAdd: { value: d.add }, uNight: U.uNight, ...FX,
+        uTime: U.uTime, uCentre: { value: this.centre }, uBox: { value: new Vector3(...d.box) }, uFall: { value: new Vector4(...d.fall) }, uShape: { value: shape },
+        uTintA: { value: new Vector3(...a) }, uTintB: { value: new Vector3(...b) }, uDrift: { value: new Vector2() }, uRound: { value: d.round }, uAdd: { value: d.add }, uNight: U.uNight, ...FX,
       });
       const mesh = still(new Mesh(g, m)); mesh.visible = false;
       this.items.push({ mesh, def: d, shape });
@@ -80,13 +81,16 @@ export class Weather {
   /** Moves the weather into the scene that is on screen. */
   attach(scene: Scene): void { for (const i of this.items) scene.add(i.mesh); }
   update(mood: Mood, x: number, y: number, z: number): void {
+    const dt = Math.min(0.1, Math.max(0, U.uTime.value - this.seen)); this.seen = U.uTime.value;
     this.centre.set(x, y, z);
     for (const i of this.items) {
       const a = i.def.amount(mood);
       i.mesh.visible = a > 0.01;
       if (!i.mesh.visible) continue;
       i.shape.w = a; (i.mesh.geometry as InstancedBufferGeometry).instanceCount = i.def.n;
-      (i.mesh.material as RawShaderMaterial).uniforms.uGust.value = i.def.gust * (0.25 + mood.num('wind'));
+      // Added up step by step, so that nothing jumps when the wind changes.
+      const d = (i.mesh.material as RawShaderMaterial).uniforms.uDrift.value as Vector2, k = i.def.gust * (0.25 + mood.num('wind')) * dt, w = U.uWind.value;
+      d.x += w.x * k; d.y += w.z * k;
     }
   }
   get meshes(): Mesh[] { return this.items.map((i) => i.mesh); }

@@ -184,7 +184,7 @@ export class CameraRig {
     const e = cam.matrix.elements, r = this.right, u = this.up, f = this.fwd, p = cam.position;
     e[0] = r.x; e[1] = r.y; e[2] = r.z; e[4] = u.x; e[5] = u.y; e[6] = u.z; e[8] = -f.x; e[9] = -f.y; e[10] = -f.z; e[12] = p.x; e[13] = p.y; e[14] = p.z;
     cam.matrixWorld.copy(cam.matrix); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-    const near = Math.max(0.5, this.dist - 45), far = this.dist + 260;
+    const near = Math.max(Math.min(0.5, this.dist * 0.2), this.dist - 45), far = this.dist + 260;
     if (cam.fov !== s[5] || cam.aspect !== this.aspect || Math.abs(cam.near - near) > 0.01 || Math.abs(cam.far - far) > 0.01) { cam.fov = s[5]; cam.aspect = this.aspect; cam.near = near; cam.far = far; cam.updateProjectionMatrix(); }
   }
 

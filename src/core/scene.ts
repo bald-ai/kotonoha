@@ -98,7 +98,7 @@ export class SceneCtx {
   readonly actors: Actor[] = [];
   readonly flags: Store = store;
   readonly bus: Bus = bus;
-  /** Size of the static world, for the shadow map. */
+  /** Size of everything still that casts a shadow, for the shadow map. */
   readonly bounds = new Box3();
   /** Resolves when the ink has opened and the picture is clear. */
   readonly opened: Promise<void>;
@@ -168,7 +168,7 @@ export class SceneCtx {
   add(g: Geo | BufferGeometry, o: AddOptions = {}): Mesh {
     const geometry = g instanceof Geo ? g.bake() : g, m = new Mesh(geometry, o.material ?? MAT.world);
     m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
-    this.scene.add(m); this.grow(geometry, null);
+    this.scene.add(m); if (o.shadow !== false) this.grow(geometry, null);
     if (o.shadow !== false) this.caster(m, o.depth ?? MAT.worldDepth, this.castStill);
     return m;
   }
@@ -194,7 +194,7 @@ export class SceneCtx {
     geometry.setAttribute('iaux', new InstancedBufferAttribute(x, 4));
     m.computeBoundingSphere(); m.computeBoundingBox();
     m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
-    this.scene.add(m); this.grow(null, m);
+    this.scene.add(m); if (o.shadow !== false) this.grow(null, m);
     if (o.shadow !== false) {
       const c = new InstancedMesh(geometry, o.depth ?? MAT.instDepth, n);
       c.instanceMatrix = m.instanceMatrix; c.boundingSphere = m.boundingSphere; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false;

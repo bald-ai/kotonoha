@@ -379,15 +379,14 @@ void main() { float r = length(vP), a = max(0., 1. - r); if (a <= 0. || hiddenAt
 export const DRIFT_VERT = /* glsl */ `
 precision highp float;
 in vec3 position; in vec4 seed;
-uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform float uTime; uniform vec4 uWind; uniform vec3 uCentre; uniform vec3 uBox;
+uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform float uTime; uniform vec3 uCentre; uniform vec3 uBox;
 uniform vec4 uFall;      // speed down, sideways wander, size, spin
 uniform vec4 uShape;     // stretch, flatness of flutter, rise (sparks), share of the instances to show
-uniform vec3 uTintA; uniform vec3 uTintB; uniform float uGust; uniform vec4 uNight;
+uniform vec3 uTintA; uniform vec3 uTintB; uniform vec2 uDrift; uniform vec4 uNight;   // uDrift = how far the wind has carried it so far, x and z
 out vec3 vC; out vec2 vP; out float vF; out float vDep;
 void main() {
   float t = uTime, on = step(seed.w, uShape.w);
-  vec3 v = vec3(uWind.x * uGust, -uFall.x * (.7 + .6 * seed.x), uWind.z * uGust);
-  vec3 p = seed.xyz * uBox + v * t;
+  vec3 p = seed.xyz * uBox + vec3(uDrift.x, -uFall.x * (.7 + .6 * seed.x) * t, uDrift.y);
   p.xz += uFall.y * vec2(sin(t * (.6 + seed.y) + seed.z * 40.), cos(t * (.5 + seed.z) + seed.x * 40.));
   p = mod(p - uCentre + uBox * .5, uBox) - uBox * .5;                      // endless box around the picture
   float edge = 1. - smoothstep(.42, .5, max(abs(p.x) / uBox.x, max(abs(p.y) / uBox.y, abs(p.z) / uBox.z)));
