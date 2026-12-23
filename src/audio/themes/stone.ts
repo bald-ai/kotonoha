@@ -5,6 +5,7 @@
  * the gate). Each of them who gets a word back brings one note, struck on a ringing stone; audio.folk(n) says how many have come. At the gate they are all there.
  */
 import type { Section, Theme } from '../orchestra.ts';
+import * as white from './white.ts';
 
 const chords = {
   G: 'G2 D3 / D3 G3 A3 B3 D4 G4 A4 / B3 D4 A4', Em: 'E2 B2 / E3 B3 D4 E4 G4 A4 B4 / B3 D4 G4', C: 'C3 G2 / E3 G3 B3 D4 E4 G4 B4 / B3 D4 E4 G4',
@@ -54,9 +55,7 @@ const sec: Record<string, Section> = {
     hi: 'p -:2 E5:.5 D5:.5 B4 | -:4 | -:4 | -:1 F#5:.5 D5:.5 B4:2 | -:4 | -:2 E5:.5 D5:.5 C5 | -:4 | {D5..D4}:2 -:2 |',
     pad: '@pad', koto: '@still', bass: '@b_step', moku: 'x.......,.......', taiko: ',....... / x.......', rin: 'p E5:4 | -:4 | -:4 | -:4 | -:4 | A5:4 | -:4 | -:4 |' } },
 
-  // white world: one string, long waits, the wind answers
-  V1: { tempo: 0.85, p: { void: 'mp A4:2 -:2 | -:4 | B4 A4%:3 | -:4 | G4 E4%:3 | -:4 | -:4 | D4%:4 | -:4 |' } },
-  V2: { tempo: 0.85, p: { void: 'p -:4 | D4 G4 A4%:2 | -:4 | -:2 B4:.5 A4:1.5 | -:4 | E4%:4 | -:4 | [D3 A3]:4 | -:4 |' } },
+  ...white.stone.sec,
 
   // Sun and Moon: the day climbs in a flute, the night falls in a koto. Two halves of one tune, written to fit over each other
   S: { ch: 'G | G | C | C | Em | C | Ds | D |', p: {
@@ -101,10 +100,10 @@ const sec: Record<string, Section> = {
 };
 
 export const stone: Theme = {
-  bpm: 66, beats: 4, key: 'G major pentatonic / D yo', scale: 'D E G A B', space: 'valley', gain: 0, chords, pats, sec,
-  wind: { low: 0.42, howl: 0.5, air: 0.05, tune: [62, 69], speed: 1, void: 0.5, full: 0.16 },
+  bpm: 66, beats: 4, key: 'G major pentatonic / D yo', scale: 'D E G A B', space: 'valley', gain: 0, chords: { ...chords, ...white.stone.chords }, pats, sec,
+  wind: { low: 0.42, howl: 0.5, air: 0.05, tune: [62, 69], speed: 1, void: 0.36, full: 0.16 },
   parts: {
-    void: { in: 'koto', lay: 0, until: 0, vol: -3, pan: -0.1, send: -5 },
+    ...white.stone.parts,
     pad: { in: 'paper', lay: 1, vol: -9, send: -9, swell: 1.8 },
     solo: { in: 'koto', lay: 0, until: 3, vol: -3, pan: -0.1, send: -7 },
     koto: { in: 'finger', lay: 2, vol: -4, pan: -0.28, send: -10 },
@@ -118,5 +117,5 @@ export const stone: Theme = {
     day: { in: 'bue', lay: 1, vol: -5, pan: 0.2, send: -6 }, night: { in: 'koto', lay: 1, vol: -3, pan: -0.2, send: -7 }, tree1: { in: 'koto', lay: 4, vol: -3, pan: -0.2, send: -8 }, tree3: { in: 'koto', lay: 6, vol: -6, pan: 0.35, send: -7, soft: 0.3 },
     bell: { in: 'bonsho', lay: 6, vol: -5, send: -8 },
   },
-  form: 'A A2 B K A C B A2', void: 'V1 V2',
+  form: 'A A2 B K A C B A2', void: '? V1 V2 V3 V4 V5 V6',
 };

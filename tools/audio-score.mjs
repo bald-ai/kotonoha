@@ -7,7 +7,7 @@ const FAMILY = [
   ['Title and prologue', ['title', 'prologue']], ['Act I, Stone', ['trailhead', 'shrine', 'grove', 'terraces', 'gate']], ['Act II, River', ['ferry', 'pools', 'theatre', 'garden', 'finale']],
   ['Act III, Lantern', ['cablecar', 'shops', 'robot', 'market']], ['Act IV, Summit', ['seasons', 'steles', 'elders', 'tree']], ['The letter, the credits, the room, everybody together', ['letter', 'credits', 'home', 'band']],
 ];
-const names = (s) => s.split(/\s+/).filter(Boolean), out = [];
+const names = (s) => s.split(/\s+/).filter((x) => x && x !== '?'), out = [];
 const line = (t) => { const b = t.replace(/^=/, '').split('|').map((x) => x.trim()).filter(Boolean).map((x) => x.replace(/^((?:pp|p|mp|mf|f|ff)\s+)?-(:[\d.]+)?$/, '$1·')); while (b.length > 1 && b.at(-1) === '·') b.pop(); return b.join(' | '); };
 const silent = (t) => !/[A-G]/.test(t), seen = new Map(), chords = new Map();
 for (const [title, ids] of FAMILY) {

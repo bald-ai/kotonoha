@@ -4,6 +4,7 @@
  * LETTER: third phrase (ten, "the turn"), falling like snow above the tune.
  */
 import type { Section, Theme } from '../orchestra.ts';
+import * as white from './white.ts';
 
 const chords = {
   A: 'A2 E3 / E3 A3 C#4 E4 F#4 A4 B4 C#5 / C#4 E4 F#4 B4', Fm: 'F#2 C#3 / F#3 A3 C#4 E4 F#4 A4 C#5 E5 / A3 C#4 E4', Bm: 'B2 F#3 / F#3 A3 B3 D4 F#4 A4 B4 D5 / A3 D4 F#4',
@@ -37,11 +38,10 @@ const sec: Record<string, Section> = {
   LK: { ch: 'A | EG | Fm | AC | D | AC | Bm | Es |', tempo: 0.9, rit: 0.12, p: {
     solo: 'mp E5 A5 C#6 B5 | E5 G#5 B5:2 | C#5 F#5 A5 G#5 | C#5 E5 A5:2 | F#5 A5 D6 C#6 | E5 A5 C#6:2 | D5 F#5 B5 A5 | A5 F#5 E5:2 |', box: 'mf E5 A5 C#6 B5 | E5 G#5 B5:2 | C#5 F#5 A5 G#5 | C#5 E5 A5:2 | F#5 A5 D6 C#6 | E5 A5 C#6:2 | D5 F#5 B5 A5 | A5 F#5 E5:2 |',
     mel: 'p -:4 | -:4 | (A4:2 C#5:2) | (E5%:3 D5) | (C#5:3 A4) | (C#5:2 E5:2) | (F#5:2 E5 D5) | B4%:3 - |', pad: '@pad', bass: '@b_long', suzu: '................ / ........o.......' } },
-  VL: { tempo: 0.8, rit: 0.25, p: { void: 'mp C#5 E5:.5 A5:1.5 - | F#5:2 -:2 | -:4 | -:4 | D5 F#5:.5 B5:1.5 - | -:4 | E5:1.5 C#5:.5 B4:2 | -:4 | -:4 |' } },
-  VM: { tempo: 0.72, rit: 0.3, p: { void: 'p C#6:.75 B5:.75 A5:2.5 | -:4 | -:4 | F#5:1.25 E5:.75 C#5:2 | -:4 | -:4 | A5%:4 | -:4 |' } },
+  ...white.lantern.sec,
 };
 const parts: Theme['parts'] = {
-  void: { in: 'box', lay: 0, until: 0, vol: -5, pan: 0.05, send: -5 },
+  ...white.lantern.parts,
   pad: { in: 'warm', lay: 1, vol: -8, send: -9, swell: 1.1 }, solo: { in: 'box', lay: 0, until: 2, vol: -4, pan: 0.05, send: -8 },
   bass: { in: 'bass', lay: 2, vol: -3, pan: -0.05, send: -18 }, box: { in: 'box', lay: 3, vol: -4, pan: 0.08, send: -9 }, koto: { in: 'finger', lay: 4, vol: -6, pan: -0.32, send: -13 },
   suzu: { in: 'drum:suzu', lay: 5, vol: -12, pan: 0.42, send: -9, hot: 4 }, block: { in: 'drum:block', lay: 5, vol: -13, pan: -0.4, send: -13, hot: 3 }, brush: { in: 'drum:brush', lay: 5, vol: -11, pan: 0.2, send: -16, hot: 3 }, taiko: { in: 'drum:taikoSoft', lay: 5, vol: -8, send: -16, hot: 3 },
@@ -49,8 +49,8 @@ const parts: Theme['parts'] = {
   letter: { in: 'celesta', lay: 7, vol: -9, pan: -0.25, send: -5 }, bow: { in: 'bow', lay: 7, vol: -14, send: -9, swell: 1.4, bright: 0.35 },
   shami: { in: 'shami', lay: 3, vol: -6, pan: -0.25, send: -14 }, wood: { in: 'wood', lay: 1, vol: -5, pan: 0.2, send: -12 }, tin: { in: 'kane', lay: 5, vol: -11, pan: 0.4, send: -10, damp: 0.35 }, kane: { in: 'drum:rim', lay: 5, vol: -12, pan: 0.35, send: -12 },
 };
-const wind = { low: 0.3, howl: 0.36, air: 0.05, tune: [64, 69] as [number, number], speed: 0.9, void: 0.45, full: 0.1 };
-export const lantern: Theme = { bpm: 96, beats: 4, swing: 0.26, key: 'A major pentatonic', scale: 'A B C# E F#', space: 'snow', gain: 0, chords, pats, sec, wind, parts, form: 'L1 L2 L1 LX LK L1 L2 LX', void: 'VL VM' };
+const wind = { low: 0.3, howl: 0.36, air: 0.05, tune: [64, 69] as [number, number], speed: 0.9, void: 0.34, full: 0.1 };
+export const lantern: Theme = { bpm: 96, beats: 4, swing: 0.26, key: 'A major pentatonic', scale: 'A B C# E F#', space: 'snow', gain: 0, chords: { ...chords, ...white.lantern.chords }, pats, sec, wind, parts, form: 'L1 L2 L1 LX LK L1 L2 LX', void: '? VL VM VN VO VP' };
 
 // The cable car: a bass that climbs a whole octave, one step a bar, and then finds itself at the bottom again
 export const cablecar: Theme = { ...lantern, gain: -0.7, bpm: 116, swing: 0, human: 0.6, form: 'C1 C1 C2 C3 C1 C2', sec: { ...sec,
@@ -79,7 +79,7 @@ export const robot: Theme = { ...lantern, bpm: 76, swing: 0, human: 0.12, space:
   parts: { ...parts, heart: { in: 'drum:heart', lay: 1, vol: -2, send: -18 }, wood: { ...parts.wood, lay: 2 }, box: { ...parts.box, lay: 3 }, pad: { ...parts.pad, lay: 2 } } };
 
 // The Christmas market: a waltz on a bass that comes down the stairs, bells in the snow, and at the turn the letter's third line, almost in the open
-export const market: Theme = { ...lantern, gain: -1, bpm: 112, beats: 3, swing: 0, form: 'X1 X2 X1 X3 X2', void: 'VX', sec: {
+export const market: Theme = { ...lantern, gain: -1, bpm: 112, beats: 3, swing: 0, form: 'X1 X2 X1 X3 X2', void: '? VX VX2 VX3 VX4', sec: {
   X1: { ch: 'A | EG | Fm | AC | D | AC | Bm | E | A | EG | Fm | Cs | D | Dm | AC | E |', rit: 0.08, p: {
     solo: 'mf E5:2 C#5 | B4:2 E5 | A4:2 C#5 | E5:3 | F#5:2 D5 | E5:2 C#5 | D5 C#5 B4 | G#4:2 B4 | E5:2 C#5 | B4:2 E5 | C#5:2 A5 | G#5:3 | F#5:2 A5 | F5:2 A5 | E5:2 C#5 | B4:3 |', box: 'mf E5:2 C#5 | B4:2 E5 | A4:2 C#5 | E5:3 | F#5:2 D5 | E5:2 C#5 | D5 C#5 B4 | G#4:2 B4 | E5:2 C#5 | B4:2 E5 | C#5:2 A5 | G#5:3 | F#5:2 A5 | F5:2 A5 | E5:2 C#5 | B4:3 |',
     mel: 'mp -:3 | -:3 | -:3 | (E4 A4 C#5) | (D5:2 A4) | (C#5:2 A4) | (F#4:2 A4) | G#4%:2 - | -:3 | (B4:2 G#4) | (A4:2 C#5) | F5%:3 | (A5:2 F#5) | (A5:2 F5) | (E5:2 A4) | G#4%:2 - |', pad: '@pad', bow: '@pad p', koto: '@waltz', bass: '@b_w', suzu: 'x.o.o. / x.o.o,', brush: '..o.o.', taiko: 'x..... / o.....' } },
@@ -89,4 +89,4 @@ export const market: Theme = { ...lantern, gain: -1, bpm: 112, beats: 3, swing: 
     pad: '@pad', bow: '@pad', koto: '@lace', bass: '@b_w', suzu: 'x.o.o. / x.oooo', brush: '..o.o.', taiko: 'x..... / x...o.' } },
   X3: { ch: 'Fm | Cs | Fm | B7 | D | A | Bm | Es:1 E:2 |', p: { solo: 'mp A5:2 F#5 | G#5:2 F5 | F#5:2 C#5 | D#5:3 | F#5:2 A5 | C#6:2 A5 | B5:2 F#5 | G#5:3 |', box: 'mp A5:2 F#5 | G#5:2 F5 | F#5:2 C#5 | D#5:3 | F#5:2 A5 | C#6:2 A5 | B5:2 F#5 | G#5:3 |', mel: 'mp (C#5:2 A4) | (B4:2 G#4) | (A4:2 C#5) | (B4:2 A4) | (A4:2 C#5) | (E5:2 C#5) | (D5:2 B4) | (A4 G#4%:2) |',
     pad: '@pad', koto: '@waltz', bass: '@b_w', suzu: 'o..... / ..o...', taiko: 'o.....' } },
-  VX: { tempo: 0.75, rit: 0.2, p: { void: 'mp E5:2 C#5 | B4:3 | -:3 | -:3 | A4:2 C#5 | E5:3 | -:3 | -:3 | F#5:2 D5 | E5:3 | -:3 | -:3 |' } } } };
+  ...white.market } };

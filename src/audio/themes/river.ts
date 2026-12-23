@@ -4,6 +4,7 @@
  * LETTER: second phrase (shō, "going on"), played by the moon in bells while its own mirror image, note for note upside down, lies in the water below.
  */
 import type { Section, Theme } from '../orchestra.ts';
+import * as white from './white.ts';
 
 const chords = {
   Em: 'E2 B2 / E3 B3 D4 G4 B4 D5 E5 F#5 / G3 D4 B4', C: 'C3 G2 / E3 G3 B3 D4 E4 G4 B4 D5 / G3 B3 D4 E4', Am: 'A2 E3 / E3 A3 C4 E4 G4 A4 E5 B5 / G3 C4 E4',
@@ -41,11 +42,10 @@ const sec: Record<string, Section> = {
     solo: 'mp A4:3 B4 C5:2 | B4:5 - | E5:3 C5 B4:2 | B4%:5 - | C5:3 B4 A4:2 | A4:3 E4 F4:2 | F#4:3 A4 B4:2 | E4%:5 - |', mel: 'mp (A4:3 B4 C5:2) | B4%:5 - | (E5:3 C5 B4:2) | B4%:5 - | (C5:3 B4 A4:2) | (A4:3 E4 F4:2) | (F#4:3 A4 B4:2) | E4%:5 - |',
     pad: '@pad', koto: '@ripple', bass: '@b_row', taiko: ',..... / ,..,..', wat: 'p E5:6 | -:6 | A5:6 | -:6 | -:6 | -:6 | -:6 | -:6 |' } },
 
-  V1: { tempo: 0.86, p: { void: 'mp (B4%:6) | -:6 | (D5:2 B4 A4%:3) | -:6 | -:6 | (G4:2 A4 E4%:3) | -:6 | -:6 |' } },
-  V2: { tempo: 0.86, p: { void: 'p -:6 | (E4:2 B4%:4) | -:6 | (A4:2 G4 E4%:3) | -:6 | -:6 | (F4:2 E4%:4) | -:6 |' } },
+  ...white.river.sec,
 };
 const parts: Theme['parts'] = {
-  void: { in: 'shaku', lay: 0, until: 0, vol: -5, pan: -0.1, send: -3 },
+  ...white.river.parts,
   koto: { in: 'finger', lay: 1, vol: -5, pan: -0.25, send: -8 }, wat: { in: 'jar', lay: 1, vol: -8, pan: 0.35, send: -5 },
   solo: { in: 'koto', lay: 0, until: 3, vol: -4, pan: 0.05, send: -7 },
   pad: { in: 'paper', lay: 2, vol: -8, send: -8, swell: 1.7 }, bass: { in: 'bass', lay: 3, vol: -4, send: -15 },
@@ -54,8 +54,8 @@ const parts: Theme['parts'] = {
   echo: { in: 'jar', lay: 3, vol: -8, pan: -0.45, send: -3 }, call: { in: 'koto', lay: 4, vol: -5, pan: 0.2, send: -5 }, moon: { in: 'sho', lay: 5, vol: -10, send: -7, swell: 2.4, bright: 0.35 },
   shami: { in: 'shami', lay: 4, vol: -4, pan: -0.1, send: -13 }, bue: { in: 'bue', lay: 6, vol: -6, pan: 0.3, send: -7 }, pon: { in: 'drum:tsuzumi', lay: 5, vol: -8, pan: 0.35, send: -9 }, block: { in: 'drum:mokuHi', lay: 5, vol: -11, pan: -0.35, send: -12, hot: 3 }, clap: { in: 'drum:hyoshigi', lay: 2, vol: -13, pan: 0.15, send: -7 }, shime: { in: 'drum:shime', lay: 5, vol: -14, pan: -0.3, send: -12, hot: 3 },
 };
-const wind = { low: 0.32, howl: 0.42, air: 0.07, tune: [64, 71] as [number, number], speed: 0.8, void: 0.42, full: 0.13 };
-export const river: Theme = { bpm: 138, beats: 6, key: 'E dorian', scale: 'E G A B D', space: 'water', gain: 0, chords, pats, sec, wind, parts, form: 'F1 F2 X I F1 D F2 X', void: 'V1 V2' };
+const wind = { low: 0.32, howl: 0.42, air: 0.07, tune: [64, 71] as [number, number], speed: 0.8, void: 0.32, full: 0.13 };
+export const river: Theme = { bpm: 138, beats: 6, key: 'E dorian', scale: 'E G A B D', space: 'water', gain: 0, chords: { ...chords, ...white.river.chords }, pats, sec, wind, parts, form: 'F1 F2 X I F1 D F2 X', void: '? V1 V2 V3 V4 V5' };
 
 // Echo Pools: somebody says three notes, and the water says them back an octave lower, a moment too late
 export const pools: Theme = { ...river, bpm: 116, form: 'E1 E2 E1 X E3 E2', sec: { ...sec,
@@ -72,7 +72,7 @@ export const pools: Theme = { ...river, bpm: 116, form: 'E1 E2 E1 X E3 E2', sec:
     mel: 'mp (E4:4 G4:2) | (B4%:5) - | (A4:4 B4:2) | D5%:5 - | (C5:4 B4:2) | (A4:3 G4:3) | (F#4:4 A4:2) | G4%:5 - |', pad: '@pad', koto: '@ripple p', bass: '@b_long', moon: 'p [D5 G5 B5]:6 | -:6 | [D5 A5 B5]:6 | -:6 | [E5 G5 A5]:6 | -:6 | [D#5 F#5 A5]:6 | [E5 G5 B5]:6 |', drop: '...... / ..o...' } } } };
 
 // Paper Theatre: the story-teller claps his sticks and the puppets hop on
-export const theatre: Theme = { ...river, gain: -1.5, bpm: 108, beats: 4, swing: 0.12, space: 'room', form: 'O K1 K2 K1 K3 K2', void: 'VT', pats: { ...pats, wave: pats.skip }, sec: {
+export const theatre: Theme = { ...river, gain: -1.5, bpm: 108, beats: 4, swing: 0.12, space: 'room', form: 'O K1 K2 K1 K3 K2', void: '? VT2 VT VT3 VT4', pats: { ...pats, wave: pats.skip }, sec: {
   O: { ch: 'E5 | E5 | E5 | E5 |', p: { clap: 'X.......x....... / x.....x.....x... / x...x...x..x..x. / x.x.xxxxxxxxX...', shami: 'mf -:4 | -:4 | -:4 | -:2 B3:.5 D4:.5 E4 |', solo: 'mf -:4 | -:4 | -:4 | -:2 B3:.5 D4:.5 E4 |', pon: '................ / ................ / ................ / ............x...' } },
   K1: { ch: 'E5l | E5l | G | G | C | Am | Fp | E5l |', p: {
     solo: "mf E4 G4 A4 B4:.5 A4:.5 | G4 E4 - E4:.5 G4:.5 | A4 B4 D5 B4:.5 A4:.5 | B4:2 -:2 | E5 D5:.5 B4:.5 A4 G4 | A4 B4:.5 A4:.5 G4 E4 | F4 E4 F4 A4 | E4:2 -:2 |", shami: "mf E4 G4 A4 B4:.5 A4:.5 | G4 E4 - E4:.5 G4:.5 | A4 B4 D5 B4:.5 A4:.5 | B4:2 -:2 | E5 D5:.5 B4:.5 A4 G4 | A4 B4:.5 A4:.5 G4 E4 | F4 E4 F4 A4 | E4:2 -:2 |",
@@ -83,12 +83,12 @@ export const theatre: Theme = { ...river, gain: -1.5, bpm: 108, beats: 4, swing:
   K3: { ch: 'E5l | Fl | E5l | Fl | Am | C | B | B |', tempo: 0.9, rit: 0.14, p: {
     solo: "mp E3 -:.5 F3:.5 E3 - | -:4 | E3 -:.5 F3:.5 A3 - | -:4 | A3:.5 B3:.5 C4 E4 - | G3:.5 B3:.5 D4 E4 - | F#4 -:.5 D#4:.5 B3 - | -:2 B3:.5 D#4:.5 F#4 |", shami: "mp E3 -:.5 F3:.5 E3 - | -:4 | E3 -:.5 F3:.5 A3 - | -:4 | A3:.5 B3:.5 C4 E4 - | G3:.5 B3:.5 D4 E4 - | F#4 -:.5 D#4:.5 B3 - | -:2 B3:.5 D#4:.5 F#4 |",
     bue: 'p -:4 | -:4 | -:4 | -:4 | -:3 (E5:.5 F5:.5) | E5%:3 - | -:4 | -:4 |', pad: '@pad p', bass: '@b_long', pon: '................ / ....o..,........ / ................ / ....o..o........ / ............o... / ............o... / ............o... / ................', block: 'o.,.o.,.o.,.o.,.' } },
-  VT: { tempo: 0.8, p: { void: 'p (B4%:4) | -:4 | -:4 | (D5 B4 A4:2) | -:4 | -:4 | (F4 E4:3) | -:4 |' } } } };
+  ...white.theatre } };
 
 // Two Chickens in the Garden. The sentence has 13 sounds, so the bar has 13 beats; every sound has its note (src/audio/kana.ts), so the sentence is a riff:
 // ni-wa-ni-wa / ni-wa / ni-wa-to-ri-ga / i-ru = D G D G / D G / D G G D A / B G. It runs under everything like a joke. Then he finds out where to breathe, and it was a song
 const RIFF = "D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 |", RIFF2 = "D5 G4 D5 G4 E5' G4 D5 G4 G4' D5 A4 B4' A4 |";
-export const garden: Theme = { ...river, gain: -0.5, bpm: 208, beats: 13, key: 'G major pentatonic', form: 'N1 N2 N4 N1 N3 N2 N4', void: 'VG', wind: { ...wind, tune: [62, 67], void: 0.3 }, scale: 'G A B D E', sec: {
+export const garden: Theme = { ...river, gain: -0.5, bpm: 208, beats: 13, key: 'G major pentatonic', form: 'N1 N2 N4 N1 N3 N2 N4', void: '? VG VG2 VG3 VG4', wind: { ...wind, tune: [62, 67], void: 0.28 }, scale: 'G A B D E', sec: {
   N1: { ch: 'Go | Em | Co | Do |', p: { riff: 'mf ' + RIFF + RIFF + RIFF + RIFF2, mel: 'mp -:13 | (B4:4 A4:2) (G4:5) -:2 | (E5:4 D5:2) (B4:5) -:2 | (A4:4 B4:2) (A4%:5) -:2 |', bue: "p -:11 (D6 B5) | -:13 | -:11 (E6 D6) | -:13 |", pad: '@pad p', koto: '@peck', bass: '@b_cut', block: 'x.o.x.x..o.x.', pon: '......x...... / ............. / ......x....o. / .............', cluck: '........xx... / ............. / ........xx.o. / .........xxx.', shime: ',.,.o.,.,.,o.' } },
   N2: { ch: 'Em | Bo | Co | Do |', p: { riff: "mf E5 B4 E5 B4 E5' B4 E5 G4 G4' D5 A4 B4' G4 | D5 B4 D5 B4 D5' B4 D5 G4 G4' D5 A4 B4' A4 | E5 G4 E5 G4 E5' G4 D5 G4 G4' D5 A4 B4' G4 | D5 A4 D5 A4 D5' A4 D5 G4 G4' D5 E5 D5' B4 |",
     mel: 'mp (E5:4 D5:2) (E5:3 G5:2) E5:2 | (D5:4 B4:2) D5%:5 -:2 | (E5:4 D5:2) (C5:3 B4:2) A4:2 | (B4:4 A4:2) A4%:5 -:2 |', bue: 'p -:13 | -:9 (B5 D6 E6) D6\' | -:13 | -:9 (A5 B5 D6) E6\' |', pad: '@pad p', koto: '@peck', bass: '@b_cut', block: 'x.o.x.x..o.x.', pon: '......x...... / ......x....o.', cluck: '........xx.o. / ............. / ........xx... / ...xx....xxx.', shime: ',.,.o.,.,.,o.' } },
@@ -96,10 +96,10 @@ export const garden: Theme = { ...river, gain: -0.5, bpm: 208, beats: 13, key: '
   N3: { ch: 'Go | Em | Co | Go |', p: { riff: 'p ' + RIFF + RIFF + RIFF + RIFF, mel: 'mf (D5:2 G4:2 D5:2 G4%:3) -:4 | (D5:3 G4%:4) -:6 | (D5:2 G4:2 G4:2 D5:3 A4%:3) - | (B4:4 G4%:6) -:3 |', low: 'mf (D3:2 G2:2 D3:2 G2:3) -:4 | D3:3 G2:4 -:6 | D3:2 G2:2 G2:2 D3:3 A2:3 - | B2:4 G2:6 -:3 |', hi: 'mp -:10 D5 G5 B5 | -:8 G5:.5 A5:.5 B5 D6 E6:2 | -:13 | -:9 {G4..G5}:2 -:2 |', pad: '@pad', koto: '@peck p', block: 'x...x.x....x.', cluck: '............. / ........xx.o. / ............. / .........xxx.' } },
   // the sentence is out of breath; the garden goes on without it, until the last bar
   N4: { ch: 'Co | Go | Em | Do |', p: { riff: "p -:13 | -:13 | -:13 | -:6 G4 G4' D5 A4 B4' A4 - |", mel: 'mf (G4:4 A4:2) (B4:5) -:2 | (D5:4 B4:2) (G4:5) -:2 | (B4:4 D5:2) (E5:5) -:2 | (D5:4 B4:2) A4%:5 -:2 |', bue: 'p -:11 (D6 B5) | -:11 (A5 B5) | -:11 (D6 E6) | -:13 |', hi: 'p -:6 B4:.5 D5:.5 G5 B5:3 -:2 | -:13 | -:6 B4:.5 E5:.5 G5 B5:3 -:2 | -:13 |', pad: '@pad', koto: '@peck p', bass: '@b_cut', block: 'x.....x....o.', cluck: '............. / ........xx... / ............. / ...xx....xx..' } },
-  VG: { p: { void: "p D5' G4' D5' G4' D5' G4' D5' G4' G4' D5' A4' B4' G4' | -:13 | -:13 | D5' G4' D5' G4' D5' G4' D5' G4' G4' D5' A4' B4' - | -:13 | -:13 |" } } },
-  chords: { ...chords, Go: 'G2 D3 / D3 G3 B3 D4 G4 A4 B4 D5 / G3 B3 D4', Co: 'C3 G2 / E3 G3 C4 D4 E4 G4 B4 D5 / G3 D4 E4', Do: 'D3 A2 / D3 A3 D4 E4 G4 A4 D5 E5 / A3 D4 G4', Bo: 'B2 D3 / D3 G3 B3 D4 G4 A4 B4 D5 / G3 B3 D4' },
+  ...white.garden.sec },
+  chords: { ...chords, ...white.garden.chords, Go: 'G2 D3 / D3 G3 B3 D4 G4 A4 B4 D5 / G3 B3 D4', Co: 'C3 G2 / E3 G3 C4 D4 E4 G4 B4 D5 / G3 D4 E4', Do: 'D3 A2 / D3 A3 D4 E4 G4 A4 D5 E5 / A3 D4 G4', Bo: 'B2 D3 / D3 G3 B3 D4 G4 A4 B4 D5 / G3 B3 D4' },
   pats: { ...pats, peck: ['0 . 2 . 3 . 1 . 4 . 2 5 .', '0 . 3 . 2 . 1 . 3 . 5 4 .'], b_cut: ['0 . . . 1 . 0 . . . . 1 .'] },
-  parts: { ...parts, void: { in: 'finger', lay: 0, until: 0, vol: -5, send: -8 }, riff: { in: 'shami', lay: 1, vol: -6, pan: -0.12, send: -13 }, low: { in: 'bass', lay: 6, vol: -4, send: -12 }, cluck: { in: 'drum:mokuHi', lay: 4, vol: -9, pan: 0.4, send: -12, tr: 4 }, koto: { ...parts.koto, lay: 2 }, pad: { ...parts.pad, lay: 3 }, bass: { ...parts.bass, lay: 3 } } };
+  parts: { ...parts, ...white.garden.parts, riff: { in: 'shami', lay: 1, vol: -6, pan: -0.12, send: -13 }, low: { in: 'bass', lay: 6, vol: -4, send: -12 }, cluck: { in: 'drum:mokuHi', lay: 4, vol: -9, pan: 0.4, send: -12, tr: 4 }, koto: { ...parts.koto, lay: 2 }, pad: { ...parts.pad, lay: 3 }, bass: { ...parts.bass, lay: 3 } } };
 
 // Loud, Then Quiet: summer fireworks on the river. The ferry's tune in festival clothes; and when the smoke clears, two old neighbours and the moon
 export const finale: Theme = { ...river, gain: -2.4, bpm: 162, form: 'G1 G2 G1 G3', void: 'VQ', moods: { loud: 'G1 G2 G1 G3', quiet: 'Q1 Q2 Q3' }, sec: { ...sec,

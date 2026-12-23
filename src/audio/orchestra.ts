@@ -14,6 +14,8 @@ import { Studio } from './studio.ts';
 import { Wind, type WindTone } from './wind.ts';
 
 export const BLOCK = 128;
+/** Louder than this no sample of the music gets (before the page's faders). */
+const PEAK = 0.5;
 export type PartIn = keyof typeof TONES | keyof typeof FLUTES | BellName | PadKind | `drum:${string}`;
 export interface PartDef {
   in: PartIn;
@@ -41,8 +43,8 @@ export interface Theme {
   wind: WindTone & { void: number; full: number };
   chords: Record<string, string>; pats: Record<string, string[]>; parts: Record<string, PartDef>;
   sec: Record<string, Section>;
-  form: string;                      // the order of sections, for ever
-  void?: string;                     // what is played while no word has come back
+  form: string;                      // the order of sections, for ever. '? A B C': A first, then by lot, never one of the last few again
+  void?: string;                     // what is played while no word has come back (themes/white.ts)
   moods?: Record<string, string>;    // other forms that a scene can ask for (day/night)
   stages?: [layers: number, form: string][]; // the form itself may change with what has come back; ascending
   swing?: number;                    // 0 straight … 0.33 triplets: how late the off-beat half comes
@@ -143,7 +145,7 @@ class Strip {
 
 export class Orchestra {
   readonly theme: Theme; private sr: number; private rng: Rng; private strips: Record<string, Strip> = {}; private chords: Record<string, Chord> = {}; private scale: number[];
-  private q: Go[] = []; private qi = 0; private pos = 0; private secStart = 0; private secName = ''; private nextBar = 0; private bars: number[] = []; private bar = 0; private form: string[] = []; private fi = -1; private mode = ''; private want = ''; private near = ''; private tags = new Map<string, number>(); private nFolk = 8; private nLay: number; private heat = 0.5; private wind: Wind; private wl = new Float32Array(BLOCK); private wr = new Float32Array(BLOCK); private wg = 0; private passes: Record<string, number> = {};
+  private q: Go[] = []; private qi = 0; private pos = 0; private secStart = 0; private secName = ''; private nextBar = 0; private bars: number[] = []; private bar = 0; private form: string[] = []; private fi = -1; private lot = false; private been: number[] = []; private mode = ''; private want = ''; private near = ''; private tags = new Map<string, number>(); private nFolk = 8; private nLay: number; private heat = 0.5; private wind: Wind; private wl = new Float32Array(BLOCK); private wr = new Float32Array(BLOCK); private wg = 0; private passes: Record<string, number> = {};
   /** What is playing, for tools and tests. */
   log?: (t: number, what: string) => void;
   onNote?: (t: number, part: string, m: number, d: number, v: number) => void;
@@ -169,7 +171,9 @@ export class Orchestra {
   /** Compile the section that starts at secStart into timed notes. */
   private begin(): void {
     const { theme: th, sr, rng } = this, plan = this.plan();
-    if (this.fi < 0 || plan !== this.mode) { this.mode = plan; this.form = this.formOf(plan).trim().split(/\s+/); this.fi = 0; } else this.fi = (this.fi + 1) % this.form.length;
+    if (this.fi < 0 || plan !== this.mode) { this.mode = plan; this.form = this.formOf(plan).trim().split(/\s+/); this.lot = this.form[0] === '?'; if (this.lot) this.form.shift(); this.fi = 0; this.been = []; }
+    else if (this.lot) do this.fi = rng.i(this.form.length); while (this.been.includes(this.fi)); else this.fi = (this.fi + 1) % this.form.length;
+    if (this.lot) { this.been.push(this.fi); if (this.been.length > this.form.length >> 1) this.been.shift(); }
     const name = this.form[this.fi], sec = th.sec[name]; if (!sec) throw new Error(`no section ${name}`); this.secName = name;
     const pass = (this.passes[name] = (this.passes[name] ?? 0) + 1), B = th.beats, scored = Object.values(sec.p).filter((t) => t[0] !== '@' && t.includes('|') && !/^[Xxo,.\s|/]+$/.test(t)), bars = sec.bars ?? (sec.ch ? length(sec.ch) : length(scored[0]));
     const spb = 60 / (th.bpm * (sec.tempo ?? 1)), T = bars * B, rit = sec.rit ?? 0.05, rb = Math.min(T, B * 1.5), human = th.human ?? 1, sw = th.swing ?? 0;
@@ -188,6 +192,7 @@ export class Orchestra {
       const own = sec.own?.[part]; if (own) { ev = ev.map((e) => ({ ...e, b: (e.b * own[1] + own[0]) % T, d: e.d * own[1] })).sort((x, y) => x.b - y.b); }
       ev.forEach((e, i) => {
         if (d.folk && i % 8 >= this.nFolk) return;
+        if (plan === '~void' && pass > 1 && !pat && s.kind !== 'pad') { const x = rng.u(); if (x < 0.1) return; if (x < 0.22 && s.kind === 'pluck' && !e.a.includes('*')) e = { ...e, a: e.a + '*' }; } // the lonely one never says it twice the same way
         const j = human * (s.kind === 'drum' ? 0.004 : s.kind === 'pad' ? 0.02 : 0.0075) * rng.g(), strong = e.b % B < 1e-6 ? 0.045 : (e.b * 2) % 1 > 1e-6 ? -0.05 : 0, arch = s.kind === 'drum' || pat ? 0 : 0.05 * Math.sin((Math.PI * (e.b % (4 * B))) / (4 * B));
         const t = Math.max(0, at(e.b) + j + (d.late ?? 0) / 1000 + e.roll * (s.kind === 'pluck' ? 0.017 + 0.006 * rng.u() : s.kind === 'bell' ? 0.012 : 0)), dur = at(Math.min(T, e.b + e.d)) - at(e.b) + Math.max(0, e.b + e.d - T) * spb;
         let ring = 99; // strings ring on, unless what follows would rub against them
@@ -234,8 +239,15 @@ export class Orchestra {
     if (this.rng.u() < (n / this.sr) * (this.nLay <= 0 ? 0.11 : 0.04)) this.wind.blow(0.35 + 0.5 * this.rng.u());
     const { wl, wr } = this; wl.fill(0); wr.fill(0); this.wind.render(wl, wr, n); this.wg += (1 - this.wg) * 0.002;
     const g = db(this.theme.gain), wg = this.wg; for (let i = 0; i < n; i++) { dl[i] = (dl[i] + wl[i] * wg) * g; dr[i] = (dr[i] + wr[i] * wg) * g; sl[i] = (sl[i] + wl[i] * wg * 0.25) * g; sr[i] = (sr[i] + wr[i] * wg * 0.25) * g; }
-    this.pos = end;
+    this.pos = end; this.spare(dl, dr, sl, sr, n);
   }
+  /** One block of foresight: a stroke of the big drum is taken back a moment before it comes, instead of being bent at the page's ceiling. Everything is one block late for it. */
+  private spare(dl: Float32Array, dr: Float32Array, sl: Float32Array, sr: Float32Array, n: number): void {
+    let p = 0; for (let i = 0; i < n; i++) { const a = Math.abs(dl[i]), b = Math.abs(dr[i]); if (a > p) p = a; if (b > p) p = b; }
+    const want = p > PEAK ? PEAK / p : 1, g0 = this.lg, g1 = Math.min(want, this.lw, g0 + (1 - g0) * 0.02), dg = (g1 - g0) / n; this.lw = want; this.lg = g1;
+    [dl, dr, sl, sr].forEach((x, k) => { const y = this.late[k]; let g = g0; for (let i = 0; i < n; i++) { const v = y[i]; y[i] = x[i]; x[i] = v * (g += dg); } });
+  }
+  private lg = 1; private lw = 1; private late = [0, 1, 2, 3].map(() => new Float32Array(BLOCK));
   get time(): number { return this.pos / this.sr; }
 }
 export { smooth };

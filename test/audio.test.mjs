@@ -11,7 +11,7 @@ const { READ } = await load('src/audio/read.ts');
 const { beatsOf, tuneLine } = await load('src/audio/kana.ts');
 const { LETTER } = await load('src/lang/letter.ts');
 
-const forms = (th) => [th.form, th.void ?? '', ...Object.values(th.moods ?? {})].join(' ').split(/\s+/).filter(Boolean);
+const forms = (th) => [th.form, th.void ?? '', ...Object.values(th.moods ?? {})].join(' ').split(/\s+/).filter((x) => x && x !== '?');
 
 test('every place has music, and every bar of every part adds up', () => {
   for (const id of SCENES) {

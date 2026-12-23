@@ -166,9 +166,10 @@ export async function play(b, id, o = {}) {
   for (const [i, l] of lines.entries()) {
     const line = l.replace(/\s*&$/, ''); b.onward = /^walk/.test(line) && /^walk/.test(lines[i + 1] ?? '');
     n++;
-    const t0 = Date.now();
+    const t0 = Date.now(); await b.sounds?.(line);
     try { await b.do(line); } catch (e) { await b.shot(`${id}-STUCK-${line}`); if (!(e instanceof Stuck) && !/unknown step/.test(e.message)) throw e; throw new Stuck(`${id}, step ${n} "${line}": ${e.message.split('\n')[0]}`); }
     o.say?.(`  ${String(n).padStart(2)} ${line}  (${Date.now() - t0} ms)`);
+    if (o.pace) await b.step(Number(o.pace)); // somebody who looks and thinks: tools/audio-hear.mjs
     if (errors(b).length) throw new Stuck(`${id}, step ${n} "${line}": ${errors(b)[0]}`);
     let two = b.doubles ? await b.doubles() : []; if (two.length) { await b.step(1.5); const still = await b.doubles(); two = two.filter((x) => still.includes(x)); } // (leaves that fly into the bag meet there)
     for (const x of two) { const key = `${id}: ${x.replace(/ at .*/, '')}`; if (!pairs.has(key)) pairs.set(key, `${id}, step ${n} "${line}": ${x}`); }

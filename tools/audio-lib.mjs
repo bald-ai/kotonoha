@@ -34,7 +34,7 @@ export function wav(file, [l, r], sr = SR) {
 }
 // ---- measuring ----
 const biq = (x, [b0, b1, b2, a1, a2]) => { const y = new Float64Array(x.length); let z1 = 0, z2 = 0; for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + z1; z1 = b1 * x[i] - a1 * v + z2; z2 = b2 * x[i] - a2 * v; y[i] = v; } return y; };
-function kweight(x, sr) { // ITU-R BS.1770 pre-filter, for any sample rate
+export function kweight(x, sr) { // ITU-R BS.1770 pre-filter, for any sample rate
   let G = 3.999843853973347, Q = 0.7071752369554196, f = 1681.974450955533, K = Math.tan((Math.PI * f) / sr), Vh = 10 ** (G / 20), Vb = Vh ** 0.4996667741545416, a0 = 1 + K / Q + K * K;
   const y = biq(x, [(Vh + (Vb * K) / Q + K * K) / a0, (2 * (K * K - Vh)) / a0, (Vh - (Vb * K) / Q + K * K) / a0, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0]);
   f = 38.13547087602444; Q = 0.5003270373238773; K = Math.tan((Math.PI * f) / sr); a0 = 1 + K / Q + K * K; return biq(y, [1, -2, 1, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0]);

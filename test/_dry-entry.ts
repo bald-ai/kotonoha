@@ -12,6 +12,7 @@ import { ink, installInk } from '../src/ink/app';
 import { Hands } from './_hands';
 
 export { guessTries } from '../src/game/sets';
+export { audio } from '../src/audio/index.ts'; // tools/audio-hear.mjs writes down what it is asked for
 export { store };
 /** Opens the game. `ready` waits for the first scene, or for the cover. */
 export function begin(canvas: HTMLCanvasElement, ui: HTMLElement) {

@@ -37,14 +37,14 @@ if (isMainThread) { if (process.argv[1] && path.resolve(process.argv[1]) === me)
 // ───────────────────────────────────────────────────────────────── one game, in a thread of its own: closing the page gives everything back
 
 async function page() {
-  const { file, hash, size: [w, h], saved, touch, draw } = workerData, { FakeGL, world } = await import('../test/_stage.mjs');
+  const { file, hash, size: [w, h], saved, touch, draw, hear } = workerData, { FakeGL, world } = await import('../test/_stage.mjs');
   if (!draw) FakeGL.prototype.linkProgram = function () { /* nobody looks at the picture: no need to read the shaders */ };
   const at = world({ hash, w, h, saved: new Map(saved) }), said = [];
   const say = (x) => (x instanceof Error ? x.stack.split('\n').slice(0, 4).join(' ') : typeof x === 'string' ? x : JSON.stringify(x));
   for (const k of ['error', 'warn']) console[k] = (...a) => { said.push((k === 'warn' ? 'warning: ' : '') + a.map(say).join(' ')); };
   process.on('unhandledRejection', (e) => said.push('uncaught: ' + say(e)));
   const born = new Set(Object.keys(globalThis));
-  const g = (await import(pathToFileURL(file).href)).begin(at.canvas, at.ui), { app, game, hands } = g, CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' };
+  const m = await import(pathToFileURL(file).href), g = m.begin(at.canvas, at.ui), { app, game, hands } = g, sounds = hear ? (await import('./audio-log.mjs')).listen(m.audio, app) : null, CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' };
   let up = false; g.ready.then(() => { up = true; }, (e) => { up = true; said.push('start-up failed: ' + say(e)); });
   for (let t = 0; !up; t++) { app.frame(1 / 30, false); await at.settle(0); if (t > 20000) { said.push('the game did not start'); break; } }
   const point = (x, y) => ({ clientX: x, clientY: y, pointerId: 1, pointerType: touch ? 'touch' : 'mouse', button: 0 });
@@ -66,6 +66,7 @@ async function page() {
       const wait = async () => { if (pause) await app.step(pause, { dt: 1 / 30, draw: false }); };
       at.fire(at.canvas, 'pointerdown', point(l[0], l[1])); for (let i = 2; i < l.length; i += 2) { at.fire(at.canvas, 'pointermove', point(l[i], l[i + 1])); await wait(); } for (let i = 0; i < 6; i++) await wait(); at.fire(at.canvas, 'pointerup', point(l[l.length - 2], l[l.length - 1]));
     },
+    sounds: (note) => (note === undefined ? sounds?.take() ?? null : sounds?.note(note) ?? null),
     problems: () => [...said, ...hands.problems, ...(at.canvas.gl?.ghosts ?? [])], log: () => hands.log, saved: () => [...at.saved],
     call: (name, a) => {
       switch (name) { case 'join': return game.join(a); case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
@@ -107,10 +108,10 @@ async function bundle(scenes = null) {
   return file;
 }
 /** Opens games from a bundle: session(scene, { fresh }) like the one in tools/bot.mjs. scenes = only these places are in it, as in a release. */
-export async function player({ size = [1280, 720], touch = false, keyless = false, verbose = null, scenes = null, draw = false } = {}) {
+export async function player({ size = [1280, 720], touch = false, keyless = false, verbose = null, scenes = null, draw = false, hear = false } = {}) {
   const { steps, Stuck } = await import('./player.mjs'), file = await bundle(scenes);
   const start = (hash, saved) => new Promise((ok, no) => {
-    const w = new Worker(me, { workerData: { file, hash, size, touch, saved, draw }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
+    const w = new Worker(me, { workerData: { file, hash, size, touch, saved, draw, hear }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
     w.on('message', ([k, x, err]) => { if (k === 0) { ok(ask); return; } const q = open.get(k); open.delete(k); if (err) q[1](new Error(err)); else q[0](x); });
     w.on('error', (e) => { no(e); for (const q of open.values()) q[1](e); });
     const ask = (name, ...a) => new Promise((yes, bad) => { open.set(++n, [yes, bad]); w.postMessage([n, name, a]); }); ask.stop = () => w.terminate();
@@ -127,6 +128,8 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       drag: async (leaf, to) => { const p = await to(); if (!(await ask('drop', leaf, p.x, p.y))) throw new Stuck(`${leaf} could not be dropped there`); },
       call: (name, a) => ask('call', name, a),
       saved: () => ask('saved'),
+      /** With hear: every call of the sound module so far, with the time (tools/audio-log.mjs). With a text: a remark on the same time line. */
+      sounds: (note) => ask('sounds', note),
       /** Another climb: the page is closed and opens again with this save, as if she had stopped there. */
       load: async (saved) => { await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); await b.enter(); },
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start(['cover&manual&cut', ...(String(scene ?? '').match(/(?:name|kana)=[^&]*/g) ?? [])].join('&'), saved); }, // F5 keeps the address, and with it her name

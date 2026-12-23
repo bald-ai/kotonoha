@@ -3,6 +3,7 @@
  * LETTER: fourth phrase (ketsu, "tying the knot"), in bells. It always stops one note before the end. The end belongs to the letter itself.
  */
 import type { Section, Theme } from '../orchestra.ts';
+import * as white from './white.ts';
 
 const chords = {
   D: 'A2 D3 / A3 D4 E4 F#4 A4 D5 E5 F#5 A5 / A3 D4 F#4', G: 'A2 D3 / A3 B3 D4 G4 A4 B4 D5 G5 B5 / B3 D4 G4', Em: 'A2 E3 / A3 B3 D4 E4 G4 B4 D5 E5 G5 / B3 D4 E4 G4', Bm: 'A2 F#3 / A3 B3 D4 F#4 A4 B4 D5 F#5 B5 / B3 D4 F#4',
@@ -29,11 +30,10 @@ const sec: Record<string, Section> = {
     pad: '@pad', sho: '@pad p', koto: '@still', bass: '@b_long', bell: 'mp D3:4 | -:4 | -:4 | -:4 | D3:4 | -:4 | -:4 | -:4 |', far: ',...............' } },
   UK: { ch: 'A | D | G | Em | C | G | Ea | A |', tempo: 0.92, rit: 0.12, p: {
     solo: 'mf A4* E5*:3 | {D4..A5}:2 F#5:2 | [D4 G4 B4]:2 A4 G4 | E4%:4 | [C4 E4 G4] E5:3 | D5:1.5 B4:.5 A4 G4 | {E6..B4}:2 A4 B4 | E4*:4 |', hi: 'mf A4* E5*:3 | {D4..A5}:2 F#5:2 | [D4 G4 B4]:2 A4 G4 | E4%:4 | [C4 E4 G4] E5:3 | D5:1.5 B4:.5 A4 G4 | {E6..B4}:2 A4 B4 | E4*:4 |', pad: '@pad p', sho: '@pad pp', bass: '@b_long p', chime: 'p -:4 | -:4 | -:4 | D7:.5 A6:1.5 B6:2 | -:4 | -:4 | -:4 | E7 B6:3 |' } },
-  VU: { tempo: 0.85, p: { void: 'mp (A4 E5%:3) | -:4 | -:4 | (D5:1.5 E5:.5 B4%:2) | -:4 | -:4 | (E4:2 A4%:2) | -:4 | -:4 |' } },
-  VW: { tempo: 0.85, p: { void: 'p (B4 F#5%:3) | -:4 | -:4 | (E5:2 D5 B4) | A4%:4 | -:4 | -:4 | -:4 |' } },
+  ...white.summit.sec,
 };
 const parts: Theme['parts'] = {
-  void: { in: 'shaku', lay: 0, until: 0, vol: -5, pan: 0.05, send: -1 },
+  ...white.summit.parts,
   pad: { in: 'warm', lay: 1, vol: -7, send: -6, swell: 2.6 }, sho: { in: 'sho', lay: 2, vol: -11, send: -4, swell: 3, bright: 0.35, tr: 12 }, solo: { in: 'koto', lay: 0, until: 3, vol: -3, send: -4 },
   koto: { in: 'finger', lay: 3, vol: -5, pan: -0.2, send: -5 }, mel: { in: 'shaku', lay: 4, vol: -3, pan: 0.05, send: -4, late: 15 }, bass: { in: 'bass', lay: 5, vol: -5, send: -12 },
   bell: { in: 'bonsho', lay: 5, vol: -6, send: -5 }, far: { in: 'drum:taiko', lay: 5, vol: -8, send: -4, hot: 5 }, echo: { in: 'celesta', lay: 6, vol: -8, pan: 0.45, send: -2 }, hi: { in: 'koto', lay: 6, vol: -4, pan: 0.2, send: -4 }, chime: { in: 'furin', lay: 6, vol: -12, pan: -0.4, send: -4 },
@@ -41,12 +41,12 @@ const parts: Theme['parts'] = {
   cel: { in: 'celesta', lay: 3, vol: -6, pan: 0.25, send: -7 }, box: { in: 'box', lay: 0, vol: -5, pan: 0.2, send: -7 }, bue: { in: 'bue', lay: 4, vol: -4, pan: 0.2, send: -8 }, shime: { in: 'drum:shime', lay: 5, vol: -15, pan: -0.3, send: -10, hot: 3 }, moku: { in: 'drum:mokugyo', lay: 5, vol: -11, pan: 0.3, send: -10 }, suzu: { in: 'drum:suzu', lay: 5, vol: -15, pan: 0.35, send: -8 },
   stone: { in: 'koto', lay: 1, vol: -3, pan: -0.35, send: -9 }, stoneB: { in: 'drum:mokugyo', lay: 2, vol: -11, pan: -0.4, send: -10 }, water: { in: 'shaku', lay: 3, vol: -4, pan: 0, send: -6, late: 12 }, waterD: { in: 'drum:drop', lay: 4, vol: -11, pan: 0.1, send: -6 }, lamp: { in: 'box', lay: 5, vol: -4.5, pan: 0.35, send: -8 }, lampS: { in: 'drum:suzu', lay: 6, vol: -15, pan: 0.45, send: -8 }, shami: { in: 'shami', lay: 6, vol: -7, pan: 0.2, send: -12 },
 };
-const wind = { low: 0.5, howl: 0.55, air: 0.06, tune: [69, 76] as [number, number], speed: 0.8, void: 0.58, full: 0.2 };
-export const summit: Theme = { bpm: 58, beats: 4, key: 'D major pentatonic over A', scale: 'D E F# A B', space: 'summit', gain: 0, chords, pats, sec, wind, parts, form: 'U1 U2 UL UK U1 UL', void: 'VU VW' };
+const wind = { low: 0.5, howl: 0.55, air: 0.06, tune: [69, 76] as [number, number], speed: 0.8, void: 0.38, full: 0.18 };
+export const summit: Theme = { bpm: 58, beats: 4, key: 'D major pentatonic over A', scale: 'D E F# A B', space: 'summit', gain: 0, chords: { ...chords, ...white.summit.chords }, pats, sec, wind, parts, form: 'U1 U2 UL UK U1 UL', void: '? VU VW VS VT VV' };
 
 // Four Seasons: each season is one voice of the same eight bars. The garden plays those that hang on its trees (mood 'winter+spring'), the one she stands in loudest
 // (mood's second argument). When all four are there it turns out that they were always one piece
-export const seasons: Theme = { ...summit, gain: -4.5, bpm: 84, form: 'Y1 Y2 Y1 Y3 Y2 Y3', void: 'VU VW', sec: { ...sec,
+export const seasons: Theme = { ...summit, gain: -4.5, bpm: 84, form: 'Y1 Y2 Y1 Y3 Y2 Y3', void: '? VS VU VT VW VV', sec: { ...sec,
   Y1: { ch: 'D | Ea | D | A | Bm | Bm | Ea | D |', rit: 0.03, p: { pad: '@pad', sho: '@pad p',
     spring: 'mf F#5:1.5 E5:.5 D5 B4 | A4%:3 B4 | D5:1.5 E5:.5 F#5 A5 | E5%:3 - | F#5:1.5 E5:.5 D5 E5 | B4:2 A4 F#4 | A4 B4 D5 F#5 | D5%:3 - |', springK: '@flow p',
     summer: "mf -:4 | - (A5:.5 B5:.5 D6 B5) | A5%:3 - | - (B5:.5 A5:.5 F#5 A5) | -:4 | - (D6:.5 B5:.5 A5 B5) | F#5%:3 - | - (A5:.5 B5:.5) D6' - |", summerD: '..o.o.x...o.o.x. / ..o.o.x...o.oox.',
@@ -93,12 +93,12 @@ export const elders: Theme = { ...summit, gain: -2.5, bpm: 70, form: 'E3 E2 E3 E
   parts: { ...parts, water: { ...parts.water, lay: 1 }, lamp: { ...parts.lamp, lay: 1 }, pad: { ...parts.pad, lay: 2, vol: -9 }, koto: { ...parts.koto, lay: 5 } } };
 
 // The Tree of Words: three notes, te-ga-mi, called from every side
-export const tree: Theme = { ...summit, gain: -2.2, bpm: 63, beats: 3, form: 'Z1 Z2', void: 'VZ', sec: {
+export const tree: Theme = { ...summit, gain: -2.2, bpm: 63, beats: 3, form: 'Z1 Z2', void: '? VZ VZ2 VZ3', sec: {
   Z1: { ch: 'D | D | G | G | Bm | Bm | Em | Em | D | D | G | G | Em | Em | A | A |', rit: 0.06, p: {
     box: 'mp D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | D5 A5 B5 | -:3 | -:3 | -:3 | D5 A5 B5 | -:3 | -:3 | -:3 |', mel: 'mp -:3 | (D4 A4 B4) | -:3 | (D4 A4 B4) | F#4%:3 | (D4 A4 B4) | E4%:3 | (D4 A4 B4) | A4%:3 | (F#4 E4 D4) | (B3 D4 E4) | (G4 A4 B4) | (D5:2 B4) | (A4 G4 E4) | (F#4:2 E4) | E4%:2 - |',
     cel: 'p -:3 | -:3 | -:3 | -:1.5 D6:.5 A6:.5 B6:.5 | -:3 | -:3 | -:3 | -:1.5 D6:.5 A6:.5 B6:.5 | -:3 | -:3 | -:3 | -:1.5 D6:.5 A6:.5 B6:.5 | -:3 | -:3 | D6 A6 B6 | -:3 |', pad: '@pad', sho: '@pad p', bow: '@pad p', koto: '@lace', bass: '@b_w', bell: 'p A3:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | A3:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | -:3 |' } },
   Z2: { ch: 'D | D | Bm | Bm | Ea | Ea | Em | Em | C | C | Bm | Bm | Ea | Ea | A | A |', rit: 0.1, p: {
     box: 'mp D5 A5 B5 | F#5:3 | D5 A5 B5 | F#5:3 | D5 A5 B5 | F#5:2 E5 | -:3 | -:3 | D5 G5 B5 | E5:3 | D5 A5 B5 | F#5:3 | D5 A5 B5 | F#5:2 E5 | -:3 | -:3 |', mel: 'mp (F#5:2 E5) | D5%:2 - | (B4 D5 F#5) | E5%:2 - | (A4 D5 E5) | F#5%:2 - | (G5:2 E5) | (E5:2 D5) | (E5:2 G5) | (D5:2 C5) | (D5:2 F#5) | B4%:2 - | (E5:2 D5) | (B4:2 G4) | A4%:3 | -:3 |',
     pad: '@pad', sho: '@pad', bow: '@pad', koto: '@lace', bass: '@b_w', far: ',..... / ......', cel: 'p -:3 | -:1.5 D6:.5 A6:.5 B6:.5 | -:3 | -:3 | -:3 | -:3 | -:3 | -:1.5 E6:.5 B6:.5 D7:.5 | -:3 | -:3 | -:3 | -:1.5 D6:.5 A6:.5 B6:.5 | -:3 | -:3 | E6 A6 B6 | -:3 |' } },
-  VZ: { p: { void: 'p (D4 A4 B4) | -:3 | -:3 | -:3 | (D4 A4 B4) | F#4%:3 | -:3 | -:3 | -:3 | -:3 |' } } },
+  ...white.tree },
   parts: { ...parts, box: { ...parts.box, lay: 1, vol: -4 }, cel: { ...parts.cel, lay: 6 }, bow: { ...parts.bow, lay: 5 }, mel: { ...parts.mel, lay: 3 }, koto: { ...parts.koto, lay: 2 }, bass: { ...parts.bass, lay: 4 } } };
