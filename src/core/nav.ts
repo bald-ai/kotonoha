@@ -307,11 +307,14 @@ export class Nav {
       if (t > 0 && t < bt && a.has(o.x + d.x * t, o.z + d.z * t)) bt = t;
     }
     if (bt < Infinity) { out.x = o.x + d.x * bt; out.y = o.y + d.y * bt; out.z = o.z + d.z * bt; return this.snap(out, from); }
-    // Not on any floor: the reachable spot closest to the line of sight.
-    const comp = this.compAt(from); let best = -1, bd = Infinity;
+    // Not on any floor (a wall, the far bank, a mountain, the sky): the reachable spot that lies nearest to the pointer in the PICTURE. Nearest to the line
+    // of sight in metres would be the spot next to the lens for everything above the horizon, and she would walk towards us, away from what was clicked.
+    // Up and down counts half: whoever points at a mountain means "that way", not "as high up in the picture as you can get".
+    const comp = this.compAt(from), rl = len2(d.x, d.z) || 1, rx = -d.z / rl, rz = d.x / rl; let best = -1, bd = Infinity;
     for (let n = 0; n < this.N; n++) {
       if (!this.ok[n] || this.comp[n] !== comp) continue;
-      const x = this.X(n) - o.x, y = this.ny[n] - o.y, z = this.Z(n) - o.z, t = x * d.x + y * d.y + z * d.z, e = x * x + y * y + z * z - t * t;
+      const x = this.X(n) - o.x, y = this.ny[n] - o.y, z = this.Z(n) - o.z, t = x * d.x + y * d.y + z * d.z, l = x * x + y * y + z * z, a = x * rx + z * rz;
+      const e = t < 0.1 ? 1e6 + l : (a * a + Math.max(0, l - t * t - a * a) * 0.25) / (t * t); // (behind the lens: only if there is nothing else)
       if (e < bd) { bd = e; best = n; }
     }
     if (best < 0) return false;

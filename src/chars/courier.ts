@@ -98,8 +98,8 @@ function model(look: CourierLook, dark: boolean): Geo {
     const straw = g.newId(); // the ring round its crown shares it: a line of its own breaks into two dots when she is small, and they look like eyes
     g.group(() => {
       g.lathe([[0.285, 0], [0.281, 0.011], [0.20, 0.062], [0.11, 0.122], [0.035, 0.170], [0, 0.182]], { sides: 24, crease: 60 }); g.lathe([[0.283, 0.001], [0.19, 0.052], [0.10, 0.108], [0, 0.150]], { sides: 24, crease: 60, shade: 0.55 }).flip();
-    }, { color: P.straw, kind: 'straw', word: W, joint: j.hat, id: straw }).move(0, 0.885, -0.02);
-    g.tube(Array.from({ length: 20 }, (_, i): V3 => { const a = (i / 20) * TAU; return [Math.sin(a) * 0.121, 1.0025, Math.cos(a) * 0.121 - 0.02]; }), 0.0046, { closed: true, sides: 4, color: mix(P.straw, P.wood, 0.5), kind: 'straw', word: W, joint: j.hat, id: straw });
+    }, { color: dark ? night(P.straw, 0.34) : P.straw, kind: 'straw', word: W, joint: j.hat, id: straw }).move(0, 0.885, -0.02);
+    g.tube(Array.from({ length: 20 }, (_, i): V3 => { const a = (i / 20) * TAU; return [Math.sin(a) * 0.121, 1.0025, Math.cos(a) * 0.121 - 0.02]; }), 0.0046, { closed: true, sides: 4, color: dark ? night(P.wood, 0.45) : mix(P.straw, P.wood, 0.5), kind: 'straw', word: W, joint: j.hat, id: straw });
   }
   {
     // the hood: up in the prologue, seen from behind. Nobody is meant to know yet.
@@ -107,7 +107,7 @@ function model(look: CourierLook, dark: boolean): Geo {
       g.ico(0.185, 3).warp((p) => { const b = Math.max(0, -p[2]) / 0.185, u = Math.max(0, p[1]) / 0.185; p[2] -= b * 0.035 * (1 + u); p[1] += b * u * 0.075; if (p[2] > 0.075) p[2] = 0.075 + (p[2] - 0.075) * 0.25; p[0] *= 0.96; }).move(0, 0.805, -0.012);
     }, { color: coat, kind: 'cloth', word: W, joint: j.hood });
     g.tube(Array.from({ length: 14 }, (_, i): V3 => { const a = (i / 14) * TAU; return [Math.sin(a) * 0.142, 0.80 + Math.cos(a) * 0.150, 0.086]; }), 0.022, { closed: true, sides: 6, color: dark ? P.mist : INKS.paper, kind: 'cloth', word: W, joint: j.hood });
-    g.sphere(0.135, { seg: 12, color: INKS.sumi, word: W, joint: j.shade }).scale(1.06, 1.08, 0.62).move(0, 0.80, 0.082);
+    g.sphere(0.135, { seg: 14, color: mix(P.skin, P.indigo, 0.30), kind: 'skin', word: W, joint: j.shade }).scale(1.06, 1.08, 0.62).move(0, 0.80, 0.082);      // a face in its shade: whoever comes towards us has one
   }
   // ── scarf round the neck: two turns, the upper one loose
   const turn = (y: number, r: number, t: number, tilt: number) => g.tube(Array.from({ length: 12 }, (_, i): V3 => { const a = (i / 12) * TAU; return [Math.sin(a) * r, y + Math.cos(a) * tilt, Math.cos(a) * r * 0.95]; }), t, { closed: true, sides: 7, color: RED, kind: 'cloth', word: CH_ALWAYS, joint: j.wrap });
@@ -127,7 +127,7 @@ function model(look: CourierLook, dark: boolean): Geo {
 }
 
 /** Blank, she is white paper with ink lines and nothing else: dark clothes take no grey ink on her, only the light does. */
-const BLANK = 'if (kind != 11) tone = 1. - (1. - ink * .16) * (1. - wash) * (1. - extra);';
+const BLANK = 'if (kind != 11) { float rim = 1. - abs(dot(N, normalize(uEye - W))); tone = 1. - (1. - ink * .16) * (1. - wash) * (1. - extra) * (1. - .17 * smoothstep(.40, .90, rim)); }';      // and a breath of grey where she turns away from us: round, not cut out
 
 /** Everything she can do. Poses without an end can be settled into. */
 export type CourierAct = 'stand' | 'sit' | 'holdOut' | 'carry' | 'sleep' | 'look' | 'shiver' | 'tug' | 'pat' | 'bow' | 'reach' | 'hang' | 'write' | 'surprise' | 'delight' | 'hug' | 'give' | 'shy' | 'sad' | 'wave' | 'knock' | 'mitten' | 'nod' | 'shake' | 'think' | 'peek' | 'stumble'
@@ -310,8 +310,8 @@ export class Courier extends Performer<J, CourierAct> {
     // what sits on her head
     const h = g.hat; h.rx -= 0.20;
     const up = this.head === 'hood' ? 1 : 0.0001, shade = this.night && this.head === 'hood' ? 1 : 0.0001;
-    g.hood.sx = g.hood.sy = g.hood.sz = up; g.shade.sx = g.shade.sy = g.shade.sz = shade; g.badge.sx = g.badge.sy = g.badge.sz = this.badge ? 1 : 0.0001; if (this.bare) g.mitt.sx = g.mitt.sy = g.mitt.sz = 0.0001; if (this.head === 'hood') { g.hair.sx = g.hair.sz = 0.90; g.hair.sy = 0.94; if (this.night) { g.eyes.sx = g.eyes.sy = g.eyes.sz = 0.0001; this.mouth(0); } }
-    if (this.head === 'back') { h.rx = -1.52 - g.head.rx * 0.6; h.y = -0.235; h.z = -0.185; h.ry = 0; h.sx = h.sy = h.sz = 0.92; } else if (this.head !== 'hat') h.sx = h.sy = h.sz = 0.0001;
+    g.hood.sx = g.hood.sy = g.hood.sz = up; g.shade.sx = g.shade.sy = g.shade.sz = shade; g.badge.sx = g.badge.sy = g.badge.sz = this.badge ? 1 : 0.0001; if (this.bare) g.mitt.sx = g.mitt.sy = g.mitt.sz = 0.0001; if (this.head === 'hood') { g.hair.sx = g.hair.sz = 0.90; g.hair.sy = 0.94; if (this.night) { g.eyes.z += 0.023; g.smile.z += 0.024; g.oh.z += 0.024; g.hair.sx = g.hair.sy = g.hair.sz = 0.0001; } }
+    if (this.head === 'back') { h.rx = -1.52 - g.head.rx * 0.6; h.y = -0.235; h.z = -0.185; h.ry = 0; h.sx = h.sy = h.sz = 0.92; } else if (this.head === 'hood') { h.rx = -1.70 - g.head.rx * 0.8; h.y = -0.365; h.z = -0.228; h.x = -0.03; h.ry = 0; h.rz = 0.10; h.sx = h.sy = h.sz = 0.80; } else if (this.head !== 'hat') h.sx = h.sy = h.sz = 0.0001;      // hood up: the straw hat hangs on her back, for a day without snow
     g.nose.sx = g.nose.sy = g.nose.sz = Math.max(0.0001, this.nose); if (this.nose > 0) { g.nose.y = -0.03 * (1 - this.nose) + 0.006 * wave(t, 0.5); g.nose.rz = 0.16 * wave(t, 0.23); }
     if (this.hopAt >= 0) { this.hopAt -= dt; if (this.hopAt < 0) this.hop(this.hopH); }
     if (this.base === 'sit' || this.base === 'sleep' || this.base === 'write') if (this.gait > 0.05) this.settle('stand');

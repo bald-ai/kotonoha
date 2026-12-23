@@ -45,7 +45,8 @@ export function hand(side: 1 | -1, coat: Col, wool: Col = WOOL, trim: Col = TRIM
   tube(a, curve([m([0.26, -1.64, -0.16]), m([0.23, -1.44, -0.19]), m([0.20, -1.22, -0.22])], 8), (k) => 0.70 + 0.07 * Math.sin(k * Math.PI), { color: trim, sides: 24 });
   a.group(() => { tube(a, curve([m([1.55, -5.4, 1.1]), m([1.05, -4.0, 0.62]), m([0.56, -2.7, 0.12]), m([0.28, -1.54, -0.14])], 16), (k) => lerp(1.30, 0.78, k) + 0.05 * Math.sin(k * 17), { color: coat, sides: 26 }); }, { oneId: true });
   // the thumb, from its root, lying on the paper and pointing up
-  t.group(() => { tube(t, curve([[0, -0.30, -0.02], m([-0.03, 0.08, 0.06]), m([-0.10, 0.62, 0.06]), m([-0.22, 1.14, -0.02])], 18), (k) => lerp(0.37, 0.32, k) * round(k, 0.34) + 0.001, { color: wool, sides: 18 }); }, { oneId: true });
+  // (its root lies deep in the heel of the hand, so that no edge shows where it begins)
+  t.group(() => { tube(t, curve([m([0.10, -0.62, -0.42]), m([0.04, -0.26, -0.13]), m([-0.03, 0.10, 0.05]), m([-0.10, 0.62, 0.06]), m([-0.22, 1.14, -0.02])], 24), (k) => lerp(0.36, 0.32, k) * round(k, 0.27) * lerp(0.72, 1, smoothstep(0, 0.34, k)) + 0.001, { color: wool, sides: 18 }); }, { oneId: true });
   return { arm: a, thumb: t };
 }
 

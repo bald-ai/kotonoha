@@ -73,6 +73,7 @@ export class App {
     this.mark('pipeline');
     this.input = new Input(canvas);
     this.input.onPress = (x, y) => this.press(x, y);
+    this.input.onBusy = (x, y) => this.later(x, y);
     window.addEventListener('resize', () => { this.sizeDirty = true; });
     document.addEventListener('visibilitychange', () => (document.hidden ? this.pause() : this.resume()));
     window.addEventListener('pagehide', () => store.save());
@@ -281,6 +282,9 @@ export class App {
       this.travelling(r.a);
     }
     U.uNight.value.w = ctx ? ctx.marks(at, dt) : 0;
+    // She and the fox are white on white paper: the painter darkens the sheet around them (look.ts, around()). By night the snow is dark enough.
+    const w = U.uHer.value, k = 0.99 - 0.8 * m.num('night');
+    for (let i = 0; i < 2; i++) { const a = i ? this.crew[0] : this.player, j = i * 4; if (a && a.visible && ctx && a.pos.y > -50) { w[j] = a.pos.x; w[j + 1] = a.pos.y; w[j + 2] = a.pos.z; w[j + 3] = Math.floor((i ? 52 : 104) * a.scale) + k; } else w[j + 3] = 0; }
     const wind = U.uWind.value; wind.w += dt * (0.6 + wind.y * 1.6);
     this.weather.update(m, at);
     if (this.moodSeen === m.version) return;
@@ -318,6 +322,19 @@ export class App {
     if (i) { this.use(i); return; }
     this.walkTowards(x, y, true);
   }
+  /** A click while she is still busy with something is not lost: it counts as soon as she is free again. The last one wins; the thing she is busy with, and clicks in a cutscene, don't count. */
+  private wish: { i: Interactable | null; x: number; y: number; to: Vector3 | null; t: number } | null = null;
+  private later(x: number, y: number): void {
+    const c = this.ctx; if (!c || this.held.size || !this.using) return;
+    const i = c.items.pick(x, y, this.cam, this.input.touch); if (i === this.using) return;
+    let to: Vector3 | null = null; if (!i) { this.cam.ray(x, y, o, d); if (this.rooted || !c.nav.pick(o, d, this.player.pos, hit)) return; to = hit.clone(); this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); } else this.drops.add(i.pos.x, i.pos.y, i.pos.z, 0.35, true);
+    this.wish = { i, x, y, to, t: this.time };
+  }
+  private granted(): void {
+    const w = this.wish; this.wish = null;
+    if (!w || this.input.locked || this.using || this.held.size || this.time - w.t > 9) return;
+    if (w.i) { if (w.i.active && !this.onClick?.(w.i, w.x, w.y)) void this.useIt(w.i); } else if (w.to && !this.rooted) void this.player.walkTo(w.to);
+  }
   private walkTowards(x: number, y: number, tell: boolean): void {
     const c = this.ctx; if (!c || this.rooted) return;
     this.cam.ray(x, y, o, d);
@@ -338,7 +355,7 @@ export class App {
     const f = i.def, p = this.player, c = this.ctx;
     if (!c || !i.active || this.using === i) return; // (a double click: she is on her way already)
     this.using = i;
-    if (!f.quiet) this.drops.add(i.pos.x, i.pos.y, i.pos.z, Math.max(0.35, (f.r ?? 0.7) * 1.1), true);
+    if (!f.quiet) this.drops.add(i.pos.x, i.pos.y, i.pos.z, Math.min(Math.max(0.35, (f.r ?? 0.7) * 1.1), 70 / Math.max(1, this.cam.pixelsPerMetre(i.pos.x, i.pos.y, i.pos.z))), true);
     bus.emit('use:start', { id: i.id });
     if (!f.remote) {
       const near = f.stand ? 0.05 : (f.near ?? (f.r ?? 0.7) + 0.5);
@@ -352,7 +369,7 @@ export class App {
       if (this.using !== i || c.gone) return;
     }
     const ok = i.active, unlock = this.input.lock('use'); // asked before the lock: many things say "not while the input is locked"
-    try { if (ok) await f.use(); } catch (err) { console.error(`use "${i.id}"`, err); } finally { unlock(); if (this.using === i) this.using = null; }
+    try { if (ok) await f.use(); } catch (err) { console.error(`use "${i.id}"`, err); } finally { unlock(); if (this.using === i) this.using = null; if (!c.gone) this.granted(); else this.wish = null; }
   }
   private control(dt: number): void {
     const n = this.input, p = this.player;

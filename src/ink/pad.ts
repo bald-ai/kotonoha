@@ -402,7 +402,8 @@ export class WritePad {
     this.drawing = false; this.pointer = -1;
     if (Math.hypot(this.px - this.sx, this.py - this.sy) > 0.002) pen.add(this.px, this.py, this.weight, 0, this.speed, this.clock);
     const m = matchStroke(pen.data, pen.n, ideal.data, k * LEN, SAMPLES, this.patience, STRIDE);
-    if (!m.ok && this.misses >= 3 && this.patience > 2 && pen.length > 0.08) { m.ok = true; m.reach = m.used = 1; } // she has tried enough: any honest stroke will do
+    // "Nobody checks", says the game, and it keeps its word: whatever she draws, a zigzag too, slides into the stroke that belongs there. Only a tap is not a stroke. (Somebody who has switched the guide off wants to know: there a miss is a miss, three times.)
+    if (!m.ok && (this.misses >= 3 ? pen.length > 0.08 : !this.free && pen.length > 0.20)) { m.ok = true; m.reach = m.used = 1; m.backwards = false; }
     this.hooks.strokeEnd?.(k, m.ok);
     if (!m.ok) { this.goWild(); if (pen.length > 0.03) { this.misses++; this.patience += 0.4; this.shownFor = k; } this.hint = 0; return; }
     if (m.used < 0.95) this.goWild(); // what went too far sinks into the paper

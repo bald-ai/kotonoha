@@ -81,7 +81,10 @@ export const glassMaterial = (u: GlassUniforms) => worldMaterial({
     d = smin(d, length(q - vec2(-tn * .075, .165)) - .056, .030);                              // a small knot of hair
     d = smin(d, length((q - vec2(tn * .158, -.012)) * vec2(1., 1.2)) - .026, .040);            // nose
     d = smin(d, length(q - vec2(tn * .098, -.112)) - .050, .050);                              // chin
-    vec2 b = p - vec2(-tn * .035 - uFig2.x * .10, -.50); d = smin(d, length(max(abs(vec2(b.x * (1. - b.y * .55), b.y)) - vec2(.095, .20), 0.)) - .115, .060);
+    vec2 b = p - vec2(-tn * .030, 0.); float lean = uFig2.x * .16;                             // neck, sloping shoulders, the wide sleeves of a padded jacket
+    d = smin(d, length(max(abs(b - vec2(-lean * .4, -.205)) - vec2(.008, .050), 0.)) - .052, .045);
+    float sh = length((b - vec2(-lean, -.440)) * vec2(1., 1.55)) - .205, to = length(max(abs(vec2((b.x + lean) * (1. + .22 * (b.y + .70)), b.y + .70)) - vec2(.125, .22), 0.)) - .085;
+    d = smin(d, smin(sh, to, .070), .055);
     if (uFig2.w > .01) { vec2 h = (uv - uFig2.yz) / size; d = min(d, mix(1., min(length(h * vec2(1.7, 1.)) - .070, length(max(abs(h - vec2(0., -.17)) - vec2(.012, .11), 0.)) - .030), step(.02, uFig2.w)) + (1. - uFig2.w) * .3); }
     dark_ = smoothstep(blur, -blur, d) * smoothstep(0., .35, near) * mix(.62, .90, near);
   }

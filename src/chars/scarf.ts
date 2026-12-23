@@ -13,6 +13,8 @@ import { Puppet, Rig } from '../core/puppet';
 
 const LONG = 15, SHORT = 9, N = LONG + SHORT; // 24 joints: the most a puppet can have
 export const RED = INK.scarf, RED_DEEP = mix(INK.scarf, INK.sumi, 0.2);
+/** Thin wool: the light comes through, so its red stays red on the side that is turned away from the sun. */
+const THIN = 'shadeOf *= .55; tone *= .60;';
 export type ScarfMood = 'free' | 'up' | 'shy' | 'sad' | 'dance' | 'flag';
 
 export interface ScarfSize { long: number; short: number; width: number }
@@ -61,7 +63,7 @@ export class Scarf extends Puppet<string> {
   private readonly size: ScarfSize; private wrapNow = -0;
 
   constructor(size: ScarfSize = { long: 1.75, short: 0.72, width: 0.17 }) {
-    super(new Rig(names.map((n, i) => [n, null, [i < LONG ? 0 : 1, 0, i < LONG ? (i / (LONG - 1)) * size.long : ((i - LONG) / (SHORT - 1)) * size.short]] as const)), cloth(size).bake());
+    super(new Rig(names.map((n, i) => [n, null, [i < LONG ? 0 : 1, 0, i < LONG ? (i / (LONG - 1)) * size.long : ((i - LONG) / (SHORT - 1)) * size.short]] as const)), cloth(size).bake(), { frag: THIN });
     this.size = size;
   }
   /**
@@ -99,6 +101,8 @@ export class Scarf extends Puppet<string> {
     const still = m === 'sad' ? 0.05 : m === 'shy' ? 0.35 : 1, calm = Math.min(1, W.y * 5.5), wy = 0.35 * calm * calm * (3 - 2 * calm) + W.y * 1.25, blow = wy * still * 9 * s, gp = t * 0.9 + Math.sin(t * 0.37) * 2;
     const grav = (m === 'sad' ? -9 : m === 'up' ? 22 : m === 'dance' ? -1.5 : -4.6) * s;
     const drag = Math.exp(-h * (m === 'up' ? 5 : 2.6)), hh = h * h;
+    // 'flag': across the pull, in the plane of the picture
+    let fx = 0, fy = 0, fz = 0; if (m === 'flag') { const F = U.uFwd.value; fx = pull[1] * F.z - pull[2] * F.y; fy = pull[2] * F.x - pull[0] * F.z; fz = pull[0] * F.y - pull[1] * F.x; const l = Math.sqrt(fx * fx + fy * fy + fz * fz) || 1; fx /= l; fy /= l; fz /= l; }
     for (let i = 0; i < N; i++) {
       const o = i * 3, long = i < LONG, k = long ? i / (LONG - 1) : (i - LONG) / (SHORT - 1);
       if (i === 0 || i === LONG) { p[o] = root[0]; p[o + 1] = root[1] - (long ? 0 : 0.02 * s); p[o + 2] = root[2]; q[o] = p[o]; q[o + 1] = p[o + 1]; q[o + 2] = p[o + 2]; continue; }
@@ -107,7 +111,8 @@ export class Scarf extends Puppet<string> {
       let ax = W.x * gust, az = W.z * gust, ay = grav + rip * 5.5 * wy * still * s + gust * (0.42 + 0.12 * rip2) + roll * 0.62 * blow;
       ax += -W.z * rip2 * 4.2 * wy * still * s; az += W.x * rip2 * 4.2 * wy * still * s;
       if (m === 'dance') { const d = t * 9 + (long ? 0 : Math.PI); ay += (9 + Math.sin(d - k * 5) * 26) * s * (0.3 + k); ax += Math.cos(d * 0.5) * 9 * s * k; }
-      if (m === 'flag') { ax += pull[0] * 26 * s; ay += pull[1] * 26 * s; az += pull[2] * 26 * s; }
+      // A strong wind that way: the cloth streams along `pull`, and waves run through it from the neck to the end, across the picture, so that one sees them.
+      if (m === 'flag') { const w = t * 9.5 - k * (long ? 7.6 : 4.6) + (long ? 0 : 1.7), a = (Math.sin(w) + 0.45 * Math.sin(w * 0.53 + 1.1)) * (0.30 + 1.10 * k) * 30 * s; ax += pull[0] * 26 * s + fx * a; ay += pull[1] * 26 * s + fy * a; az += pull[2] * 26 * s + fz * a; }
       if (m === 'up') { ax *= 0.15; az *= 0.15; }
       const vx = (p[o] - q[o]) * drag, vy = (p[o + 1] - q[o + 1]) * drag, vz = (p[o + 2] - q[o + 2]) * drag;
       q[o] = p[o]; q[o + 1] = p[o + 1]; q[o + 2] = p[o + 2];
@@ -139,7 +144,7 @@ export class Scarf extends Puppet<string> {
   }
   /** Points to matrices: tangent, and a width axis carried along the ribbon so that it never flips over. */
   private pose(s: number): void {
-    const { p, data } = this, rest = this.rig.rest;
+    const { p, data } = this, rest = this.rig.rest, flag = this.mood === 'flag';
     for (let c = 0; c < 2; c++) {
       const i0 = c ? LONG : 0, n = c ? SHORT : LONG;
       // Start: the cloth stands on edge, so it is seen from the side.
@@ -149,6 +154,7 @@ export class Scarf extends Puppet<string> {
         let tx = p[b] - p[a], ty = p[b + 1] - p[a + 1], tz = p[b + 2] - p[a + 2]; const tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; tx /= tl; ty /= tl; tz /= tl;
         // Lean slowly back to "on edge", and twist a little as the ripple passes.
         wy += 0.10; const tw = Math.sin(this.clock * 2.3 - i * 0.62 + c * 2) * 0.16; wx += -tz * tw; wz += tx * tw;
+        if (flag) { const F = U.uFwd.value; let cx = ty * F.z - tz * F.y, cy = tz * F.x - tx * F.z, cz = tx * F.y - ty * F.x; if (cx * wx + cy * wy + cz * wz < 0) { cx = -cx; cy = -cy; cz = -cz; } wx += cx * 0.55; wy += cy * 0.55 - 0.10; wz += cz * 0.55; }      // broad side to the viewer: a pole has none
         const d = wx * tx + wy * ty + wz * tz; wx -= tx * d; wy -= ty * d; wz -= tz * d; const wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
         if (wl < 1e-3) { wx = 0; wy = 1; wz = 0; } else { wx /= wl; wy /= wl; wz /= wl; }
         const nx = ty * wz - tz * wy, ny = tz * wx - tx * wz, nz = tx * wy - ty * wx, m = r * 12, k = r * 3, X = rest[k], Y = rest[k + 1], Z = rest[k + 2];

@@ -6,6 +6,7 @@
  *
  * One sentence: a very small person under a mountain that fills the sky. Everything is placed by eye in the picture `SHOT` (see View).
  */
+import type { Mesh } from 'three';
 import { Geo, curve, fbm2, lerp, noise2, rng, smoothstep, type Part, type V2, type V3 } from '../kit/geo';
 import type { Shot } from '../core/camera';
 import { worldMaterial } from '../core/materials';
@@ -54,7 +55,7 @@ export const MILESTONE: V3 = [3.35, 0, 1.2];
 export const SNOWMAN: V3 = [5.7, 0, 3.3];
 /** Middle of the last window, in the axes of its house. */
 export const PANE = { x: 1.08, y: 0.94, w: 1.9, h: 1.14 };
-const DOOR = -1.42;
+export const DOOR = -1.42;
 
 // ---------------------------------------------------------------- the close-ups, and the two lights of this street
 
@@ -203,6 +204,8 @@ export interface Street {
   /** The paper of the window and the shadow behind it. */
   readonly glass: GlassUniforms;
   readonly signs: readonly Sign[];
+  /** The snowman's hat. */
+  readonly hat: Mesh;
 }
 
 /** Reveal channels of the lights, so that their halos can be switched one by one: 14 lanterns, window, star, light on the snow under the window. */
@@ -225,7 +228,7 @@ export async function buildStreet(ctx: SceneCtx): Promise<Street> {
   // 1. Snow under everything, near and far.
   const g = ctx.geo(3), id = 40;
   const flat = await points(ctx, 76, 58, (u, v) => { const z = lerp(24, -10.4, Math.pow(v, 0.9)), x = (u - 0.5) * lerp(30, 62, v); return [x, ground(x, z), z]; });
-  g.sheet(76, 58, flat, { kind: 'snow', color: SNOW, id, line: 'thin' }); await ctx.breathe();
+  g.sheet(76, 58, flat, { kind: 'snow', color: SNOW, id: 0, line: 'thin' }); await ctx.breathe();      // id 0: the snow has no lines of its own. One drift that hid another drew a scratch beside the milestone
   ctx.add(g, { material: snowMat });
   await ctx.breathe();
   // The mountain. More columns where the path is; uv carries the distance to it and the height.
@@ -245,8 +248,13 @@ export async function buildStreet(ctx: SceneCtx): Promise<Street> {
     for (const i of [1, 2]) box(w, 0.04, 0.05, DARK, { line: 'thin' }).move(x, y + (i * h) / 3, F + 0.09);
     box(w + 0.5, 0.09, 0.36, WOOD, { bevel: 0.012 }).move(x, y - 0.21, F + 0.15);
     box(w + 0.7, 0.07, 0.55, WOOD).rotX(0.2).move(x, y + h + 0.24, F + 0.26); for (const s of [-1, 1]) a.g.beam([x + s * (w / 2 + 0.2), y + h * 0.72, F + 0.05], [x + s * (w / 2 + 0.2), y + h + 0.2, F + 0.42], 0.06, 0.06, { color: WOOD, kind: 'wood', line: 'thin' });
-    // the door, dark, with a curtain
-    box(1.52, 1.76, 0.08, HOLE, { shade: 0.35 }).move(DOOR, 0, F + 0.02); for (const s of [-0.81, 0.81]) box(0.12, 1.86, 0.17, WOOD).move(DOOR + s, 0, F + 0.03);
+    // the door: two sliding leaves of planks, shut against the snow, and a curtain
+    box(1.52, 1.76, 0.05, HOLE, { shade: 0.35 }).move(DOOR, 0, F - 0.01);
+    for (const l of [-1, 1]) {
+      for (let i = 0; i < 4; i++) box(0.172, 1.66, 0.05, WOOD, { shade: 0.86, line: 'thin' }).vary(0.12).move(DOOR + l * (0.115 + i * 0.176), 0.04, F + 0.03 + (l < 0 ? 0 : 0.03));
+      for (const y of [0.30, 0.86]) box(0.72, 0.055, 0.03, DARK, { line: 'thin' }).move(DOOR + l * 0.38, y, F + 0.065 + (l < 0 ? 0 : 0.03));
+    }
+    box(1.52, 0.07, 0.16, DARK).move(DOOR, 0, F + 0.05); for (const s of [-0.81, 0.81]) box(0.12, 1.86, 0.17, WOOD).move(DOOR + s, 0, F + 0.03);
     box(1.9, 0.13, 0.19, WOOD, { bevel: 0.012 }).move(DOOR, 1.76, F + 0.03); a.g.rod([DOOR - 0.86, 1.70, F + 0.17], [DOOR + 0.86, 1.70, F + 0.17], 0.022, { color: DARK, kind: 'wood', line: 'thin' });
     ['よ', 'う', 'こ', 'そ'].forEach((char, i) => {
       const cx = DOOR + (i - 1.5) * 0.385;
@@ -278,6 +286,7 @@ export async function buildStreet(ctx: SceneCtx): Promise<Street> {
   await ctx.breathe();
 
   // 3. Small things: barrel, milestone, fence, somebody's snowman.
+  let snowHat!: Mesh;
   const c = ctx.geo(7), cs = ctx.geo(17), r = rng(12), gy = (p: V3) => ground(p[0], p[2]);
   c.group(() => {
     c.lathe([[0.36, 0], [0.42, 0.28], [0.43, 0.5], [0.38, 0.86], [0, 0.86]], { sides: 16, color: DARK, kind: 'wood' });
@@ -292,7 +301,7 @@ export async function buildStreet(ctx: SceneCtx): Promise<Street> {
   { const [x, , z] = SNOWMAN, y = gy(SNOWMAN) - 0.06, on = (X: number, Y: number, Z: number): V3 => [x + X, y + Y, z + Z];
     cs.group(() => { cs.ico(0.36, 3).noise(0.03, 3).scale(1, 0.88, 1).at(on(0, 0.32, 0)); cs.ico(0.25, 3).noise(0.02, 4).at(on(0.02, 0.78, 0.01)); }, { kind: 'snow', color: SNOW });
     c.group(() => { for (const s of [-0.09, 0.09]) c.sphere(0.024, { seg: 6, color: '#1c1a1e' }).at(on(0.0 + s - 0.05, 0.83, 0.235)); c.sphere(0.035, { seg: 8, color: P.persimmon }).at(on(-0.055, 0.77, 0.265)); for (let i = 0; i < 4; i++) c.sphere(0.014, { seg: 5, color: '#1c1a1e' }).at(on(-0.115 + i * 0.042, 0.705 - Math.sin((i / 3) * Math.PI) * 0.018, 0.232)); }, { line: 'thin' });
-    c.group(() => { c.lathe([[0.15, 0], [0.18, 0.20], [0.165, 0.20], [0.15, 0.03], [0, 0.03]], { sides: 12, color: WOOD, kind: 'wood' }).rotZ(Math.PI + 0.28).at(on(0.09, 1.19, 0)); });
+    { const hg = ctx.geo(19); hg.lathe([[0.15, 0], [0.18, 0.20], [0.165, 0.20], [0.15, 0.03], [0, 0.03]], { sides: 12, color: WOOD, kind: 'wood', word: 0 }).rotZ(Math.PI); snowHat = ctx.prop(hg); snowHat.position.set(...on(0.09, 1.19, 0)); snowHat.rotation.z = 0.28; }      // his hat answers when somebody bows to him
     for (const s of [-1, 1]) c.tube(curve([on(s * 0.3, 0.46, 0.05), on(s * 0.48, 0.58, 0.1), on(s * 0.62, 0.72 - (s > 0 ? 0.1 : 0), 0.08)], 5), 0.013, { sides: 4, color: DARK, kind: 'wood', line: 'thin' }); }
   ctx.add(c); ctx.add(cs, { material: snowMat });
   await ctx.breathe();
@@ -337,7 +346,7 @@ export async function buildStreet(ctx: SceneCtx): Promise<Street> {
   dim(15, starAt, 0.62);
 
   return {
-    lights, windowAt, starAt, glass, signs,
+    lights, windowAt, starAt, glass, signs, hat: snowHat,
     lamp(i, p) { lit.value[i] = p; dim(i, lights[i], p); },
     star(p) { dim(15, starAt, p * 0.62); },
     window(p, halo = p) { glass.uGlow.value = p; dim(14, windowAt, halo); dim(16, spill, p); },

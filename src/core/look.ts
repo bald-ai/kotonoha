@@ -135,8 +135,22 @@ uniform vec4 uAir;           // fog near, fog far (metres behind the look plane)
 uniform float uLook;         // distance from the camera to the look plane
 uniform float uPpm;          // paper pixels per metre at the look plane
 uniform float uMpp;          // metres per target pixel, one metre away
+uniform vec4 uHer[2];        // the two white figures (she and the fox): their feet, floor(height in cm) + how much
 layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB;
 float sat(float x) { return clamp(x, 0., 1.); }
+// How a painter leaves a heron white on white paper: a breath of grey washed around the figure, not into it, and a puddle of shade under its feet.
+float around(vec3 W, float dep) {
+  float a = 0.; vec3 e = W - uEye; float up = 1. / sqrt(max(1. - uFwd.y * uFwd.y, .04));
+  for (int i = 0; i < 2; i++) {
+    vec4 h = uHer[i]; if (h.w <= 0.) continue;
+    float s = floor(h.w) * .01, k = fract(h.w); vec3 c = h.xyz + vec3(0., .50 * s, 0.) - uEye, g = W - h.xyz; float hd = dot(c, uFwd); vec3 q = e * (hd / max(dep, .1)) - c;      // where this spot lies beside her, on the paper
+    float y = q.y * up, x2 = max(dot(q, q) - y * y, 0.); if (x2 + y * y > 2.2 * s * s) continue;
+    float r = length(vec2(sqrt(x2) / (.36 * s), y / (.60 * s))), nb = textureLod(uNoise, vec2(q.x - q.z + h.x - h.z, y * 1.3 + h.z * .3) * .42 / s, 0.).r + (textureLod(uNoise, vec2(q.x - q.z + h.x - h.z, y) * 1.7 / s, 0.).g - .5) * .35;
+    float w = (1.62 - r + (nb - .5) * 1.5) * smoothstep(-1.1, -.25, (dep - hd) / s), foot = exp(-dot(g.xz, g.xz) / (.075 * s * s)) * smoothstep(.30, .05, abs(g.y) / s);
+    a = max(a, k * (1. - (1. - .085 * smoothstep(0., .55, w)) * (1. - .10 * smoothstep(.40, .52, w)) * (1. - .27 * foot)));      // two thin washes, the second with an edge where it dried
+  }
+  return a;
+}
 // the border between day and night: an S on the ground, straight on everything that stands
 float halfOf(vec3 W) { return W.x + uDay2.z * sin((W.z - uDay2.w) * .52) * step(abs(W.z - uDay2.w), 6.05) * smoothstep(.9, .2, W.y); }
 // how far a thing has gone into the mist: 0 here, 1 untouched paper
@@ -168,6 +182,9 @@ vec3 lanterns(vec3 W, vec3 N) {
   return s * vec3(1.9, 1.02, .36);
 }
 void pigment(vec3 C, float tone, vec3 W, vec3 N, float dep, float fog, float id, float line, float flood, float strength, float lum) {
+#ifndef PUPPET
+  tone = 1. - (1. - tone) * (1. - around(W, dep));
+#endif
   float nt = mix(uNight.x, smoothstep(-.35, .35, halfOf(W)), uDay2.y);
   float sd = shadeOf < 0. ? smoothstep(.45, .02, dot(N, uSun)) : shadeOf;
   vec3 kl = mix(mix(uKey, vec3(.34, .45, .64), nt * uDay2.y), mix(uAmb, vec3(.13, .20, .31), nt * uDay2.y), sd), lit = C * kl * (1. + .55 * nt * max(-dot(N, uFwd), 0.));
@@ -299,7 +316,11 @@ void main() {
     tone = 1. - (1. - tone) * (1. - .22 * smoothstep(-10., 0., wv) * exp(-max(wv, 0.) / 24.) - .09 * smoothstep(-4., 0., wv) * exp(-max(wv, 0.) / 230.));
   }
   C *= 1. + (nf.g - .5) * .16; float nigh = smoothstep(.075, .022, dep * uMpp), sw2 = mix(nz.g, nf.g, nigh) * .55 + nz.r * .45;      // far away the small noise would chop a line into dashes: use the large one there
+#ifdef PUPPET                                                                        // people: the brush presses more or less, but it never leaves the paper
+  line *= (.74 + .42 * smoothstep(.28, .74, sw2)) * mix(.88, 1.30, smoothstep(.30, .86, t));
+#else
   line *= (.26 + .95 * smoothstep(.28, .74, sw2)) * mix(1., mix(smoothstep(.12, .34, nz.r), smoothstep(.18, .36, nf.r), nigh), .85) * mix(.72, 1.34, smoothstep(.30, .86, t));
+#endif
   float use = vRevX.w; line = mix(line, 1.8, use);
   float flood = floodAt(W, vRev, vRevX.x);
   C = mix(C, C * 1.15 + .06, vRevX.y * (.5 + .5 * sin(uTime * 3.2)));               // glow(): a hint

@@ -35,6 +35,8 @@ export class Input {
   /** Called at once when the picture is pressed / released / dragged. Set by the engine. */
   onPress: ((x: number, y: number) => void) | null = null;
   onRelease: ((x: number, y: number) => void) | null = null;
+  /** Pressed while she is busy with something she was asked to do (only the lock 'use' is held, no cutscene, no page). */
+  onBusy: ((x: number, y: number) => void) | null = null;
   private keys = new Set<string>();
   private locks = new Set<string>();
   private w = 1;
@@ -48,7 +50,7 @@ export class Input {
       this.gesture();
       if (this.id >= 0 && this.id !== e.pointerId) return; // second finger
       this.id = e.pointerId; this.move(e); this.touch = e.pointerType === 'touch'; this.down = true; this.held = 0; this.presses++;
-      if (e.button === 0 && !this.locked) this.onPress?.(this.x, this.y);
+      if (e.button === 0) { if (!this.locked) this.onPress?.(this.x, this.y); else if (this.locks.size === 1 && this.locks.has('use')) this.onBusy?.(this.x, this.y); }
       try { el.setPointerCapture(e.pointerId); } catch { /* synthetic event */ }
     });
     const end = (e: PointerEvent) => { if (e.pointerId !== this.id) return; this.id = -1; this.down = false; if (!this.locked) this.onRelease?.(this.x, this.y); if (e.pointerType === 'touch') this.over = false; };

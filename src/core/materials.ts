@@ -50,6 +50,8 @@ export const U = {
   uLook: { value: 30 },
   uPpm: { value: 60 },
   uMpp: { value: 0.0004 },
+  /** The white figures, she and the fox: their feet, floor(height in cm) + how much the paper around them is darkened. */
+  uHer: { value: new Float32Array(8) },
   uLeaf: { value: new Vector4() },
   /** The flood that is travelling right now: origin and radius in metres. Radius -1e4 = none. */
   uWave: { value: new Vector4(0, 0, 0, -1e4) },
