@@ -96,7 +96,8 @@ export class Play {
 
   start(): void {
     const { ctx, g, v } = this;
-    void v; this.goals(); this.score(); this.look(6);
+    void v; if (len2(ctx.player.pos.x - AT.spawn[0], ctx.player.pos.z - AT.spawn[2]) < 0.6) { g.fox.show([AT.spawn[0] - 1.05, 0, AT.spawn[2] - 0.75], 1.3); g.fox.follow(); } // beside her, not in front of her
+    this.goals(); this.score(); this.look(6);
     ctx.cam.cut(is.water && !is.dear ? 'glide' : 'main');
     void (async () => {
       await ctx.opened; this.open = true; this.wantShot = '';
