@@ -17,7 +17,7 @@ import { ink } from '../ink/app';
 import type { Face } from '../kit/arch';
 import { inPoly, len2, lerp, type V2, type V3 } from '../kit/geo';
 import { FIELD } from './a1s4.land';
-import { AT, CLIMB, CROSS, HER, POND, SHOTS, Y, over, rim } from './a1s4.plan';
+import { AT, CLIMB, CROSS, FIT, HER, POND, SHOTS, Y, over, rim } from './a1s4.plan';
 import { harness } from './a1s4.plough';
 import { Water } from './a1s4.water';
 import { EVENING, FACE, GOLD, NEAR, OPEN, Terraces } from './a1s4.world';
@@ -155,7 +155,7 @@ export class Play {
     g.hint({ id: 'fist', open: () => !is.fist && !g.has('女'), look: () => ({ at: { pos: v.father.pos, lift: 0.7 }, thing: 'closed fist' }), show: () => { this.use('father'); }, about: { verb: 'visit', needs: 'a click', funny: 'he pulls at his own leg' } });
     g.leaf({ sign: '女', at: { pos: v.palm.pos }, size: 0.36, lean: 0.35, thing: 'crumpled leaf in his hand', when: () => is.fist && !this.show && this.cast.offering, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92), taken: () => this.cast.gave('father') });
     const father: LookDef = {
-      id: 'father', at: here('father'), drawn: false, shot: SHOTS.her, spells: '女', seconds: 1.5, thing: 'flat stone in the mud', fit: { at: [AT.mother[0], Y.ledge + 0.78, AT.mother[2]], size: 1.75 }, when: () => !is.family,
+      id: 'father', at: here('father'), drawn: false, shot: SHOTS.her, spells: '女', seconds: 1.5, thing: 'flat stone in the mud', fit: FIT.her, when: () => !is.family,
       enter: () => { this.cast.herArms(true); }, leave: () => { this.cast.herArms(false); },
       about: { verb: 'look', needs: 'to stand where he stands', kanji: 'a broad woman with her arms spread is 女', funny: 'he waves at her with both arms and nearly loses his balance' },
     };
@@ -164,7 +164,7 @@ export class Play {
     ctx.interact({ id: 'mother', at: v.mother, lift: 0.85, r: 0.85, stand: up(135.5, 0.74), when: () => !this.show && !is.family, use: () => this.cast.meetMother() });
     g.leaf({ sign: '子', at: { pos: v.teeth.pos }, size: 0.34, lean: 0.1, thing: 'leaf between her teeth', when: () => !this.show && !is.water, stand: up(135.5, 0.74), taken: () => this.cast.gave('mother') });
     const mother: LookDef = {
-      id: 'mother', at: here('mother'), drawn: false, shot: SHOTS.kid, spells: '子', seconds: 2.0, thing: 'flat stone on the ledge', fit: { at: [AT.child[0], 0.52, AT.child[2]], size: 1.15 }, when: () => !is.family,
+      id: 'mother', at: here('mother'), drawn: false, shot: SHOTS.kid, spells: '子', seconds: 2.0, thing: 'flat stone on the ledge', fit: FIT.kid, when: () => !is.family,
       enter: () => { this.cast.childArms(true); }, leave: () => { this.cast.childArms(false); },
       about: { verb: 'look', needs: 'to stand where she stands', kanji: 'a big head and two arms wide open is 子', funny: 'it waves with the bucket' },
     };

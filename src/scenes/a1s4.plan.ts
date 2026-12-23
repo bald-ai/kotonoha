@@ -110,4 +110,8 @@ export const SHOTS = {
   up: { eye: [-11.2, 1.05, 6.3], look: [-6.6, 8.3, -9.4], fov: 17, parallax: 0 },
 } as const satisfies Record<string, Shot>;
 
+/** A sign held up against something far away: it hangs half way between the eye and the thing, and looks as big as the thing. */
+const held = (eye: V3, at: V3, size: number, t = 0.5): { at: V3; size: number } => ({ at: [lerp(eye[0], at[0], t), lerp(eye[1], at[1], t), lerp(eye[2], at[2], t)], size: size * t });
+/** 女 over her, its bar along her arms. 子 over the child, its bar along the child's. */
+export const FIT = { her: held(SHOTS.her.eye, [her[0], Y.ledge + 0.70, her[1]], 2.25), kid: held(SHOTS.kid.eye, [AT.child[0], 0.25, AT.child[2]], 1.36) } as const;
 export { lerp };
