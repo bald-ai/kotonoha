@@ -56,7 +56,7 @@ function shape(g: Geo, s: Stuff, joint: number, word: number, seed: number): voi
     // a river pebble that somebody has worked flat in front
     g.group(() => { const w = 0.205, h = 0.41, r = 0.085, pts = [[-w + r, 0], [w - r, 0], [w, r * 0.8], [w + 0.006, h * 0.55], [w - 0.018, h - r * 0.9], [w - r * 1.2, h], [-w + r * 1.1, h - 0.006], [-w + 0.012, h - r], [-w - 0.004, h * 0.5], [-w, r * 0.9]] as const; g.plate(pts as never, 0.145, { bevel: 0.030, crease: 58 }).jitter(0.006, seed).tint((x, y, z) => (z < 0.03 ? mix('#5a606c', '#747b88', y * 2) : undefined)).shade(0.7, 1); }, { color: '#565b66', kind: 'stone', word, joint, line: 'use' });
   } else if (s === 'slat') {
-    g.group(() => { const w = 0.148, h = 0.335; g.plate([[-w, 0], [w, 0], [w, h - 0.055], [w - 0.055, h], [-w + 0.055, h], [-w, h - 0.055]], 0.040, { bevel: 0.008, holes: [circle(0.013, 7).map(([x, y]) => [x, y + h - 0.030] as const)] }); }, { color: mix('#e9cf9f', '#dcb985', (seed * 0.37) % 1), kind: 'wood', word, joint, line: 'use' });
+    g.group(() => { const w = 0.148, h = 0.335; g.plate([[-w, 0], [w, 0], [w, h - 0.055], [w - 0.055, h], [-w + 0.055, h], [-w, h - 0.055]], 0.040, { bevel: 0.008, holes: [circle(0.013, 7).map(([x, y]) => [x, y + h - 0.030] as const)] }); }, { color: mix('#f3dcae', '#e8c995', (seed * 0.37) % 1), kind: 'letter', word, joint, line: 'use' });
   } else if (s === 'leaf') {
     // one leaf of tea, as big as a plate: veins, a stalk, a fold down the middle
     g.group(() => {

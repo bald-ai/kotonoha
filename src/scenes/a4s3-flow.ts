@@ -50,7 +50,7 @@ export class Evening {
   private plankUp: ReturnType<SceneCtx['nav']['area']>;
 
   constructor(readonly ctx: SceneCtx, readonly f: Fireside) {
-    const g = this.g = stage(ctx, { warm: '火日水女箸橋言葉手紙犬花心' }), { three } = f; this.her = ctx.player as Courier; teach(this.her);
+    const g = this.g = stage(ctx, { warm: '火日水女箸橋言葉手紙犬花心', card: 'later' }), { three } = f; this.her = ctx.player as Courier; teach(this.her);
     this.cuts = new Cuts(ctx, f.writing, [[-0.68, 0, 2.70]], CHAN.koishi);
     this.say = { nagi: g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: three.nagi.pos, lift: 1.62 } }), beru: g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: three.beru.pos, lift: 1.80 } }) };
     this.plankUp = this.floors(); this.things(); this.hints();
@@ -222,7 +222,7 @@ export class Evening {
     void spawn; const { ctx } = this;
     this.dressed(); this.restore();
     const n = this.part; audio.layers([1, 1, 2, 3, 6, 7, 7][n], 7);
-    if (n === 0) { ctx.cam.cut('vista'); this.shot = 'vista'; await this.arrive(); } else { this.shot = this.frame(); ctx.cam.cut(this.shot as never); if (n === 6) void this.leave(); }
+    if (n === 0) { ctx.cam.cut('vista'); this.shot = 'vista'; await this.arrive(); } else { const cut = (): void => { this.shot = this.frame(); ctx.cam.cut(this.shot as never); }; cut(); ctx.after(0.06, cut); void this.g.card(); if (n === 6) void this.leave(); }
     this.life();
   }
   /** Opened straight from the address she still has her face, her hair and her coat. */
@@ -250,12 +250,11 @@ export class Evening {
     const { ctx, f, g, her } = this, { koishi, nagi, beru } = f.three, sky = f.place.sky, r = ctx.reveal, at = (e: Actor): V3 => [e.pos.x, e.pos.y + 0.5, e.pos.z];
     her.place(GATE, 100 * D); g.fox.follow();
     await this.show(async () => {
-      void her.walkTo([-6.9, 4.75], { speed: 1.0 });
-      await ctx.wait(1.0);
-      // the sun comes up over the clouds by itself, while she walks in
+      // the last dark: the name of the place, three small shapes. If the steles are not in this build the sun still has to come up
+      void her.walkTo([-7.3, 4.95], { speed: 0.5 }); await ctx.opened; await ctx.wait(0.9); await g.card(); void her.walkTo([-6.7, 4.7], { speed: 0.5 });
       audio.cue('colour'); void sky.go(1, 6.5); void ctx.tween(6.0, (k) => sky.wet(k), ease.inOut); ctx.after(1.6, () => { void r.flood(0, [2.4, 2.0, -9], { seconds: 6.2, reach: 34 }); audio.sfx('flood', { gain: 0.5 }); });
-      ctx.after(1.4, () => { void g.tell('s43.arrive'); });
-      await ctx.wait(6.4);
+      ctx.after(3.6, () => { void g.tell('s43.arrive'); });
+      await ctx.wait(7.6);
       void her.walkTo([-2.55, 3.45], { speed: 1.7, face: [-0.2, 0] }); void sky.go(1.35, 9); await this.cam('gag', 3.4);
       // the smallest one sees her first
       const ch = [CHAN.koishi, CHAN.beru, CHAN.nagi], who: Elder[] = [koishi, beru, nagi], voice = ['stone', 'lantern', 'river'] as const;
@@ -368,7 +367,7 @@ export class Evening {
   private async bathe(): Promise<void> {
     const { ctx, f, g, her } = this, m = f.mum.mesh, P = f.pieces, slat = P.get('me'), again = this.is('me');
     await this.show(async () => {
-      void this.cam('spring', 1.2); const pool: V3 = [SPRING.at[0] - 0.30, POOL_Y - 0.20, SPRING.at[2] + 0.34];
+      void this.cam('bath', 1.4); const pool: V3 = [SPRING.at[0] - 0.30, POOL_Y - 0.20, SPRING.at[2] + 0.34];
       await this.set(pool, -0.12, 0.6, 0.6); audio.sfx('splash'); f.steam.on[1] = 1; void ctx.tween(0.5, (k) => { m.position.y = pool[1] - 0.05 * Math.sin(k * Math.PI * 2); });
       await ctx.wait(0.5); f.mum.towel.visible = true; f.mum.towel.position.set(pool[0], pool[1] + 0.945, pool[2]); f.mum.towel.rotation.y = -0.12; audio.sfx('plip'); await ctx.wait(0.9); audio.sfx('bubble');
       if (!again) {
@@ -385,7 +384,7 @@ export class Evening {
   /** Down the ditch on its back, and out where the path is. */
   private async swim(p: Piece): Promise<void> {
     const { ctx, f } = this, way: V3[] = [[p.pos.x, POOL_Y - 0.10, p.pos.z + 0.35], ...DITCH.slice(1, 5).map(([x, z]): V3 => [x, land(x, z) + 0.40, z])]; way[way.length - 1] = [5.35, land(5.35, 2.4) + 0.40, 2.4]; const from = p.pos.clone();
-    way.unshift([from.x, from.y, from.z]); void this.cam('main', 3.0); const n = way.length - 1;
+    way.unshift([from.x, from.y, from.z]); void this.cam('main', 3.4); const n = way.length - 1;
     await ctx.tween(3.3, (k) => { const u = k * n, i = Math.min(n - 1, Math.floor(u)), t = u - i, a = way[i], b = way[i + 1]; p.pos.set(lerp(a[0], b[0], t), lerp(a[1], b[1], t) + Math.sin(k * 40) * 0.015, lerp(a[2], b[2], t)); p.lean = -1.15 * Math.min(1, k * 4); p.yaw = -0.1 + Math.sin(k * 9) * 0.5; p.size = 1; p.dirty = true; }, ease.linear);
     audio.sfx('plip'); await f.pieces.fly(p, p.home, 0.5, 0.7); p.where = 'home'; audio.sfx('clap', { gain: 0.4, pitch: -4 });
   }

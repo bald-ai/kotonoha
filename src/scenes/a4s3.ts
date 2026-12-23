@@ -24,6 +24,7 @@ export const SHOTS = {
   rack: { look: [-2.35, 0.98, 1.2], yaw: -14, pitch: 9, fov: 26, frame: [5.4, 3.04], parallax: 0.4 },
   plank: { look: [4.4, 0.6, 2.9], yaw: 8, pitch: 25, fov: 27, frame: [8.0, 4.5], parallax: 0.5 },
   spring: { look: [7.5, 1.15, -3.3], yaw: 12, pitch: 14, fov: 27, frame: [8.0, 4.5], parallax: 0.5 },
+  bath: { look: [7.45, 0.62, -3.35], yaw: 6, pitch: 13, fov: 26, frame: [3.7, 2.08], parallax: 0.4 },
   cup: { look: [1.05, 0.88, 2.4], yaw: -44, pitch: 7, fov: 26, frame: [3.9, 2.2], parallax: 0.4 },
   /** Beru taps; the stand is out of the way on the right. */
   hammer: { look: [-2.0, 0.92, -1.45], yaw: -58, pitch: 10, fov: 26, frame: [5.0, 2.8], parallax: 0.4 },
