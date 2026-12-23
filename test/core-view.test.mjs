@@ -58,3 +58,13 @@ test('the camera comes to rest, and wakes up for everything it answers to', () =
   // At rest it is where it would have been without the rest: 9 m to the right, outside the dead zone.
   const p = { x: 0, y: 0 }; assert.ok(c.project(t.pos.x, 0.5, t.pos.z, p)); assert.ok(p.x > 0 && p.x < 700, `she is in the picture (${p.x})`);
 });
+
+test('a texture read that only some pixels need carries its own level (textureLod with lodN / lodP)', async () => {
+  // Direct3D pulls plain texture() reads out of their branch and makes every pixel on the screen pay for every material.
+  const { WORLD_FRAG } = await load('src/core/look.ts'), bad = []; let depth = 0;
+  for (const line of WORLD_FRAG.slice(WORLD_FRAG.lastIndexOf('void main()')).split('\n')) {
+    if ((depth > 1 || /^\s*(?:\}?\s*else\s+)?if\s*\(/.test(line)) && /\btexture\(/.test(line)) bad.push(line.trim().slice(0, 140));
+    depth += line.split('{').length - line.split('}').length;
+  }
+  assert.deepEqual(bad, []);
+});

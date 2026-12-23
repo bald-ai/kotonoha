@@ -91,8 +91,10 @@ for (const [k, what] of [['Buffer', 'buffers'], ['Texture', 'textures'], ['Verte
 
 const flat = (v) => (typeof v === 'number' ? [v] : v === null || v === undefined ? undefined : ArrayBuffer.isView(v) ? Array.from(v) : v.elements ? v.elements : v.isTexture ? undefined : 'w' in v ? [v.x, v.y, v.z, v.w] : 'z' in v ? [v.x, v.y, v.z] : 'y' in v ? [v.x, v.y] : undefined);
 class Element2 extends EventTarget {
-  style = {}; classList = { add() {}, remove() {}, toggle() {} }; children = []; tagName;
+  style = { setProperty() {}, removeProperty() {} }; classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } }; children = []; tagName;
   constructor(tag) { super(); this.tagName = tag.toUpperCase(); }
+  getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 60, width: 100, height: 60 }; } querySelector() { return null; } focus() {} blur() {} contains() { return false; } closest() { return null; } matches() { return false; } insertBefore(x) { this.children.push(x); return x; } replaceChildren(...x) { this.children = x; } removeAttribute() {} getAttribute() { return null; } animate() { return { finished: Promise.resolve(), cancel() {} }; }
+  dataset = {}; textContent = ''; innerHTML = ''; offsetWidth = 100; offsetHeight = 60;
   append(...x) { this.children.push(...x); } appendChild(x) { this.children.push(x); return x; } remove() {} setAttribute() {} querySelectorAll() { return []; } setPointerCapture() {}
   getContext(kind) { if (kind === 'webgl2') return (this.gl ??= new FakeGL(this)); return (this.g2 ??= new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ width: 1, addColorStop() {}, data: new Uint8ClampedArray(4) })), set: (t, k, v) => { t[k] = v; return true; } })); }
 }

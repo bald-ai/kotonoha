@@ -7,7 +7,7 @@
  * One mass = one flat colour shape on top + one shaded shape for its side. That contrast is what makes a picture readable
  * at the size of a stamp, so prefer a few big masses at clearly different heights (0.6 m and more) to one bumpy terrain.
  */
-import { Geo, clamp, fbm2, hash3, inPoly, lerp, mix, noise3, smoothstep, type Col, type Part, type V2, type V3 } from '../geo';
+import { Geo, clamp, fbm2, hash3, inPoly, len2, lerp, mix, noise3, smoothstep, type Col, type Part, type V2, type V3 } from '../geo';
 import { ShapeUtils, Vector2 } from 'three';
 import { area, cells, distTo, inset, normals, outline, type Pt } from './shape';
 import { INK } from '../../core/look-palette';
@@ -121,7 +121,7 @@ export interface Run { p: V2[]; n: V2[]; h: number[]; closed: boolean; bottom: n
 export function rockFace(g: Geo, r: Run): Part {
   const m = r.p.length, end = r.closed ? m - 1 : m, D = r.drop, hi0 = r.color ?? r.P.rock, h = (a: number, b: number, c: number) => hash3(a, b, c, r.seed);
   const block: number[] = [], start: number[] = []; for (let i = 0, k = 0; i < end; k++) { const w = 2 + Math.floor(h(k, 1, 1) * 3.4); start.push(i); for (let j = 0; j < w && i < end; j++, i++) block.push(k); }
-  const level = clamp(Math.round(D / 1.25), 1, 4), reach = Math.min(1, D / 1.6), calm = (x: number, z: number) => { let q = 1; for (const c of r.notches ?? []) q = Math.min(q, smoothstep(c.r * 0.8, c.r + 0.9, Math.hypot(x - c.x, z - c.z))); return q; };
+  const level = clamp(Math.round(D / 1.25), 1, 4), reach = Math.min(1, D / 1.6), calm = (x: number, z: number) => { let q = 1; for (const c of r.notches ?? []) q = Math.min(q, smoothstep(c.r * 0.8, c.r + 0.9, len2(x - c.x, z - c.z))); return q; };
   return g.group(() => {
     const spot = (i: number, k: number) => { // offsets of one column of block k: [down, out, colour, shade][]
       const j = i % m, [x, z] = r.p[j], quiet = calm(x, z), edge = (r.closed ? 1 : Math.min(1, i / 1.5, (end - 1 - i) / 1.5)) * quiet, tone = 0.84 + 0.3 * h(k, 21, 0), hi = mix(hi0, r.P.rock2, 0.55 * h(k, 22, 0)), lo = mix(hi, r.P.rock2, 0.8);
@@ -154,7 +154,7 @@ export function rockFace(g: Geo, r: Run): Part {
 
 /** Fitted dry stone, no two alike: joints wander, big stones span two courses, small ones fill in. */
 export function wallFace(g: Geo, r: Run, o: { /** a full ink line round every stone. Default false: joints are drawn as thin creases */ joints?: boolean } = {}): Part {
-  const S = [0]; for (let i = 1; i < r.p.length; i++) S.push(S[i - 1] + Math.hypot(r.p[i][0] - r.p[i - 1][0], r.p[i][1] - r.p[i - 1][1]));
+  const S = [0]; for (let i = 1; i < r.p.length; i++) S.push(S[i - 1] + len2(r.p[i][0] - r.p[i - 1][0], r.p[i][1] - r.p[i - 1][1]));
   const L = S[S.length - 1], D = r.drop, base = r.color ?? r.P.stone, batter = 0.18, h = (a: number, b: number, c: number) => hash3(a, b, c, r.seed);
   const at = (u: number, down: number, out: number): V3 => { let i = 0; const q = clamp(u, 0, L); while (i < S.length - 2 && S[i + 1] < q) i++; const f = S[i + 1] > S[i] ? (q - S[i]) / (S[i + 1] - S[i]) : 0, a = r.p[i], b = r.p[i + 1], na = r.n[i], nb = r.n[i + 1], w = out + (down / D) * batter * Math.min(D, 2.5); return [lerp(a[0], b[0], f) + lerp(na[0], nb[0], f) * w, lerp(r.h[i], r.h[i + 1], f) - down, lerp(a[1], b[1], f) + lerp(na[1], nb[1], f) * w]; };
   return g.group(() => {
@@ -167,7 +167,7 @@ export function wallFace(g: Geo, r: Run, o: { /** a full ink line round every st
     const joint = (j: number, u: number) => (j <= 0 ? capH : j >= n ? D : capH + j * rowH + noise3(u * 0.55, j * 3.7, 0.5, r.seed) * rowH * 0.42);
     const stone = (corners: [number, number][], out: number, c: Col, sh: number, cap: boolean) => {
       const cx = corners.reduce((q, p) => q + p[0], 0) / corners.length, cy = corners.reduce((q, p) => q + p[1], 0) / corners.length, m = corners.length;
-      const ring = (k: number, w: number) => corners.map(([a, b]) => { const dx = cx - a, dy = cy - b, l = Math.hypot(dx, dy) || 1, q = Math.min(k, l * 0.4) / l; return g.v(...at(a + dx * q, cap && b < 0.02 ? 0 : b + dy * q, w)); });
+      const ring = (k: number, w: number) => corners.map(([a, b]) => { const dx = cx - a, dy = cy - b, l = len2(dx, dy) || 1, q = Math.min(k, l * 0.4) / l; return g.v(...at(a + dx * q, cap && b < 0.02 ? 0 : b + dy * q, w)); });
       const s = g.begin({ kind: 'stone', word: r.word, color: c, shade: sh, id: one }), back = ring(0.014, -0.02), face = ring(0.05, out);
       for (let e = 0; e < m; e++) { const f = (e + 1) % m; g.q(back[e], back[f], face[f], face[e]); }
       for (let e = 1; e + 1 < m; e++) g.t(face[0], face[e], face[e + 1]);
