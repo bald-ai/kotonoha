@@ -42,7 +42,7 @@ function bones(p: Part): void {
 }
 
 function model(word: number): Geo {
-  const g = new Geo(23), id = g.newId(), ROCK = '#97492f', TOP = '#5d251d', FOOT = '#b5734a';
+  const g = new Geo(23), id = g.newId(), ROCK = '#8a4029', TOP = '#54201a', FOOT = '#ad6840';
   g.paint({ color: ROCK, kind: 'rock', word, line: 'bold' });
   bones(g.sheet(54, 20, (u, v) => { const p = slope(-u * TAU, -0.12 + 3.12 * Math.pow(v, 0.85)); return p; }, { closedU: true, id }).flip().shade(0.75, 1).gradient(FOOT, TOP, 'y', 0.05, 0.85));
   // the crater: a rim, a throat, and an ember that never went out

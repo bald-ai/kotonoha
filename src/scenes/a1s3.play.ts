@@ -115,7 +115,7 @@ export class Play {
   /** The picture that belongs to where she is. */
   private where(): string {
     const p = this.ctx.player.pos, { g } = this;
-    if (g.is('mori')) { if (!this.up) return 'deep'; return p.z < -9.5 ? 'top' : 'canopy'; }
+    if (g.is('mori')) { if (!this.up) return p.y > 1.4 ? 'deep' : 'walk'; return p.z < -9.5 ? 'top' : 'canopy'; }
     if (this.wide > 0) return 'main';
     if (p.y > 1.4) return this.ctx.named('休火山') && Math.hypot(p.x - AT.lift[0], p.z - AT.lift[2]) < 0.9 ? 'main' : 'hill';
     return !g.is('rest') && Math.abs(p.x - 1.4) < 5.2 && p.z < 7.2 ? 'guard' : 'walk';
@@ -185,7 +185,7 @@ export class Play {
       b.lookAt(null); await b.play('tip'); if (!free()) continue;
       b.settle('stand'); b.lookAt([...AT.ringG]); await b.play('feel'); if (!free()) continue;
       if (round % 2 === 0) { void this.voice().say('木'); await ctx.wait(1.0); if (!free()) continue; }
-      b.lookAt([...AT.bench]); await b.play('longing'); if (!free()) continue;
+      b.lookAt([...AT.bench]); if (near(9)) g.saw('休', 'longing'); await b.play('longing'); if (!free()) continue;  // as others look at cake
       b.lookAt(near(9) ? ctx.player : null); await b.play('no'); round++;
     }
   }
@@ -250,7 +250,7 @@ export class Play {
     await this.scene(async () => {
       await ctx.cam.play('guard', 0.7);
       audio.sfx('grow'); audio.sfx('leaves', { delay: 0.5 }); ctx.cam.shake(0.22, 0.6); this.dust(AT.ringG[0], AT.ringG[2] + 0.4);
-      const tree = v.his.grow(1.5); await ctx.wait(0.25); b.lookAt([AT.ringG[0], 4, AT.ringG[2]]); void b.play('jolt'); v.fx.many('leaf', 16, [AT.ringG[0], 4.4, AT.ringG[2]], { v: [0, 0.4, 0.4], kick: 1.5, g: 0.9, life: 3.2, size: 0.10, delay: 0.7, over: 0.8, colors: ['#cf4c28', '#e67c35', '#f3b552'] });
+      const tree = v.his.grow(1.5); await ctx.wait(0.25); b.lookAt([AT.ringG[0], 4, AT.ringG[2]]); void b.play('jolt'); void this.her.play('surprise'); v.fx.many('leaf', 16, [AT.ringG[0], 4.4, AT.ringG[2]], { v: [0, 0.4, 0.4], kick: 1.5, g: 0.9, life: 3.2, size: 0.10, delay: 0.7, over: 0.8, colors: ['#cf4c28', '#e67c35', '#f3b552'] });
       await tree; await ctx.wait(0.35);
       b.lookAt(null); b.settle('stand'); await b.play('both');                     // nobody is looking
       v.staff.lean(); b.hasStaff = false; audio.sfx('pole', { gain: 0.35 });       // put away properly: he is on duty
