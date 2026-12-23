@@ -1,17 +1,18 @@
 /** Small holy buildings. The roof is the silhouette: big, heavy, and swept forward over whoever stands at the steps. */
-import { Geo, mix, type Col, type V2, type V3 } from '../geo';
-import { bar, built, palOf, type Built, type PropOpts } from './common';
+import { Geo, mix, type Col, type Kind, type V2, type V3 } from '../geo';
+import { PIGMENT } from '../../core/look-palette';
+import { bar, built, lineOf, palOf, type Built, type PropOpts } from './common';
 import { shimenawa } from './paper';
 
 /** A thick roof running along X whose slope follows `profile` ([z, y] from the front eave over the ridge to the back eave). Ends lift a little. */
-export function sweptRoof(g: Geo, profile: readonly V2[], halfX: number, thick: number, o: { color: Col; edge?: Col; word?: number; lift?: number; kind?: 'wood' | 'stone' }): void {
-  const n = 10, m = profile.length, lift = o.lift ?? 0.1, up = (u: number) => lift * Math.abs(u) ** 3, X = (i: number) => (i / n) * 2 - 1, c = { kind: o.kind ?? ('wood' as const), word: o.word ?? 0 };
+export function sweptRoof(g: Geo, profile: readonly V2[], halfX: number, thick: number, o: { color: Col; edge?: Col; word?: number; lift?: number; kind?: Kind }): void {
+  const n = 10, m = profile.length, lift = o.lift ?? 0.1, up = (u: number) => lift * Math.abs(u) ** 3, X = (i: number) => (i / n) * 2 - 1, c = { kind: o.kind ?? ('roof' as const), word: o.word ?? 0 }, run = [0]; for (let k = 1; k < m; k++) run.push(run[k - 1] + Math.hypot(profile[k][0] - profile[k - 1][0], profile[k][1] - profile[k - 1][1]) * 0.55);
   // The profile runs from front to back, so its left-hand normal points out of the roof.
   const P = (i: number, k: number, d: number): V3 => { const u = X(i), a = profile[Math.max(0, k - 1)], b = profile[Math.min(m - 1, k + 1)], dz = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dz, dy) || 1; return [u * halfX * (1 + 0.03 * Math.abs(u)), profile[k][1] + up(u) - (dz / l) * d, profile[k][0] + (dy / l) * d]; };
   // Top skin, underside, and the thick edge all round.
-  const skin = (d: number, flip: boolean, col: Col, sh: number) => { const s = g.begin({ ...c, color: col, shade: sh }), id: number[][] = []; for (let i = 0; i <= n; i++) id.push(profile.map((_, k) => g.v(...P(i, k, d)))); for (let i = 0; i < n; i++) for (let k = 0; k < m - 1; k++) { const q: [number, number, number, number] = [id[i][k], id[i + 1][k], id[i + 1][k + 1], id[i][k + 1]]; if (flip) g.q(q[3], q[2], q[1], q[0]); else g.q(...q); } g.end(s).smooth(50); };
-  skin(0, false, o.color, 1); skin(-thick, true, mix(o.color, '#3a2c28', 0.5), 0.5);
-  const e = g.begin({ ...c, color: o.edge ?? mix(o.color, '#3a2c28', 0.25) }), rim = (a: V3, b: V3, a2: V3, b2: V3) => { const v = [g.v(...a2), g.v(...b2), g.v(...b), g.v(...a)]; g.q(v[0], v[1], v[2], v[3]); };
+  const skin = (d: number, flip: boolean, col: Col, sh: number) => { const s = g.begin({ ...c, color: col, shade: sh }), id: number[][] = []; for (let i = 0; i <= n; i++) id.push(profile.map((_, k) => g.v(...P(i, k, d), X(i) * halfX, run[k]))); for (let i = 0; i < n; i++) for (let k = 0; k < m - 1; k++) { const q: [number, number, number, number] = [id[i][k], id[i + 1][k], id[i + 1][k + 1], id[i][k + 1]]; if (flip) g.q(q[3], q[2], q[1], q[0]); else g.q(...q); } g.end(s).smooth(50); };
+  skin(0, false, o.color, 1); skin(-thick, true, mix(o.color, PIGMENT.barkDeep, 0.5), 0.5);
+  const e = g.begin({ ...c, color: o.edge ?? mix(o.color, PIGMENT.barkDeep, 0.25) }), rim = (a: V3, b: V3, a2: V3, b2: V3) => { const v = [g.v(...a2), g.v(...b2), g.v(...b), g.v(...a)]; g.q(v[0], v[1], v[2], v[3]); };
   for (let i = 0; i < n; i++) { rim(P(i, 0, 0), P(i + 1, 0, 0), P(i, 0, -thick), P(i + 1, 0, -thick)); rim(P(i + 1, m - 1, 0), P(i, m - 1, 0), P(i + 1, m - 1, -thick), P(i, m - 1, -thick)); }
   for (let k = 0; k < m - 1; k++) { rim(P(n, k, 0), P(n, k + 1, 0), P(n, k, -thick), P(n, k + 1, -thick)); rim(P(0, k + 1, 0), P(0, k, 0), P(0, k + 1, -thick), P(0, k, -thick)); }
   g.end(e);
@@ -47,7 +48,7 @@ export function shrine(g: Geo, o: ShrineOpts = {}): Built {
     for (const x of [-1, 1]) for (const q of [-1, 1]) g.box(0.075 * k, 0.78 * k, 0.075 * k, { ...w, color: post }).rotX(q * 0.62).move(x * W * 0.82, ry + 0.02 * k, -q * 0.06 * k);
     for (const x of [-0.45, 0, 0.45]) g.cyl(0.07 * k, 0.07 * k, 0.5 * k, { ...w, sides: 8, color: post }).rotX(Math.PI / 2).move(x * W, ry + 0.24 * k, -0.25 * k);
     if (o.rope !== false) shimenawa(g, [-W * 0.45, yb - 0.1 * k, zp + 0.09 * k], [W * 0.45, yb - 0.1 * k, zp + 0.09 * k], { ...o, paper: 2, r: 0.045 * k, sag: 0.1 * k, size: 0.3 * k });
-  });
+  }, lineOf(o));
   const X = W * 0.88, Z0 = -D * 0.85, Z1 = D * 1.08;
   return built(part, { block: [[[-X, Z0], [X, Z0], [X, Z1], [-X, Z1]]], lights: lit ? [{ at: [0, y0 + hW * 0.55, D * 0.4], r: 2.1 * k }] : [], at: { step: [0, 0.24 * k, D * 1.0], front: [0, 0, D * 1.08 + 0.9], door: [0, y0, D * 0.36] } });
 }

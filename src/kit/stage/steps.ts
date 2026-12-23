@@ -7,7 +7,7 @@
  * Every tread is made of one to three rough slabs, wide and shallow, the way old mountain stairs are. They are the lightest
  * thing on the ground on purpose: a stair is where the eye should walk before the feet do.
  */
-import { Geo, clamp, hash3, lerp, mix, noise3, type Col, type Part, type V2, type V3 } from '../geo';
+import { Geo, clamp, hash3, lerp, mix, noise3, type Col, type Line, type Part, type V2, type V3 } from '../geo';
 import { line as openLine, lengthOf, pointAt, sideways, type Pt } from './shape';
 import { PAL, type Palette } from './palette';
 import { paint } from './land';
@@ -24,6 +24,8 @@ export interface StepsOpts {
   color?: Col;
   /** Show solid sides down to the foot (free-standing stairs). false = shallow stones on a slope. Default true. */
   solid?: boolean;
+  /** Weight of the ink line. Default 'thin'. */
+  line?: Line;
   seed?: number;
 }
 export interface Way { part: Part; /** middle line for nav.path */ nav: V3[]; /** nav width */ width: number; foot: V3; top: V3 }
@@ -50,7 +52,7 @@ export function steps(g: Geo, pts: readonly Pt[], y0: number, y1: number, o: Ste
         put(g.extrude(o8, deep, { bevel: 0.028, color: col, kind: 'stone', word, noBase: true, crease: 30 }).move(0, top - deep + dy, 0).shade(lerp(1, 0.55, clamp(deep / 1.6, 0, 1)), 1));
       }
     }
-  });
+  }, { line: o.line ?? 'thin' });
   const A = path[0], B = path[path.length - 1], c0 = pointAt(path, 0), c1 = pointAt(path, 1), out = 0.55;
   nav.push([A[0] - c0.dx * out, y0, A[1] - c0.dz * out], [A[0], y0, A[1]]);
   const mids = Math.max(1, Math.round(L / 1.2)); for (let i = 1; i < mids; i++) { const c = pointAt(path, i / mids); nav.push([c.x, y0 + (H * i) / mids, c.z]); }
@@ -62,7 +64,7 @@ export interface TrailOpts { width?: number | ((t: number) => number); color?: C
 /** A worn strip that lies on the ground. height = the ground's own height(x, z). No outline: it is a wash, not a thing. */
 export function trail(g: Geo, pts: readonly Pt[], height: (x: number, z: number) => number, o: TrailOpts = {}): Part {
   const G = (o.pal ?? PAL.autumn).ground, path = openLine(pts, 0.3), s = sideways(path), W = typeof o.width === 'function' ? o.width : () => (o.width as number | undefined) ?? 1.3, seed = o.seed ?? 9, rough = o.rough ?? 0.16, c1 = o.color ?? G.path, c2 = o.edge ?? mix(c1, G.turf, 0.55), n = path.length;
-  const b = g.begin({ kind: 'ground', color: c1, word: o.word ?? 0, id: o.id ?? 0 }), rows: number[][] = [];
+  const b = g.begin({ kind: 'ground', line: 'thin', color: c1, word: o.word ?? 0, id: o.id ?? 0 }), rows: number[][] = [];
   for (let i = 0; i < n; i++) {
     const [x, z] = path[i], t = i / (n - 1), w = W(t) / 2, ends = Math.min(1, 0.3 + Math.min(i, n - 1 - i) * 0.24);
     rows.push([-1, -0.62, 0, 0.62, 1].map((k) => { const e = k * w * ends * (1 + (Math.abs(k) === 1 ? noise3(i * 0.22, k * 3, 0, seed) * rough * 2 : 0)), px = x + s[i][0] * e, pz = z + s[i][1] * e, v = g.v(px, height(px, pz) + (Math.abs(k) === 1 ? 0.004 : 0.018), pz); paint(g, v, Math.abs(k) === 1 ? c2 : mix(c1, c2, 0.25 * Math.max(0, noise3(x, k, z, seed)))); return v; }));
@@ -81,6 +83,6 @@ export function steppingStones(g: Geo, pts: readonly Pt[], height: number | ((x:
       g.extrude(ring, 0.14 + proud, { bevel: 0.03, color: mix(o.color ?? G.stone, G.stone2, h(6)), kind: 'stone', word: o.word ?? 0, noBase: true, crease: 50 }).rotY(a0).move(x, y - 0.14, z);
       nav.push([x, y + proud, z]);
     }
-  });
+  }, { line: 'thin' });
   return { part, nav, width: Math.max(0.6, size), foot: nav[0], top: nav[nav.length - 1] };
 }

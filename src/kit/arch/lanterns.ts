@@ -1,6 +1,7 @@
 /** Things that hold a light. Every one returns its lamp in `lights`: Stage passes it on to ctx.light, which glows at night. */
 import { Geo, TAU, mix, type Col, type V2, type V3 } from '../geo';
-import { built, palOf, type Built, type PropOpts } from './common';
+import { INK } from '../../core/look-palette';
+import { built, lineOf, palOf, type Built, type PropOpts } from './common';
 import { hang } from './paper';
 
 /** Six- or four-sided roof with corners that turn up. */
@@ -11,8 +12,8 @@ export function hipRoof(g: Geo, sides: number, r: number, h: number, o: { color:
     return [Math.sin(a) * R, h * Math.pow(t, sag) * 1 + curl * r * c * (1 - t) ** 3 + dy, Math.cos(a) * R];
   };
   g.sheet(n, 5, (u, v) => P(Math.round(u * n), v), { closedU: true, color: o.color, kind: o.kind ?? 'stone', word: o.word ?? 0 }).smooth(42);
-  g.sheet(n, 1, (u, v) => { const k = Math.round(u * n), a = P(k, 0, 0, v ? 0 : -r * 0.1); return a; }, { closedU: true, color: mix(o.color, '#30303a', 0.18), kind: o.kind ?? 'stone', word: o.word ?? 0 });
-  g.sheet(n, 1, (u, v) => { const k = Math.round(u * n); return v ? P(k, 0, 0, -r * 0.1) : ([P(k, 0)[0] * 0.3, 0.0, P(k, 0)[2] * 0.3] as const); }, { closedU: true, color: o.under ?? mix(o.color, '#30303a', 0.35), kind: o.kind ?? 'stone', word: o.word ?? 0, }).shade(0.55, 0.55);
+  g.sheet(n, 1, (u, v) => { const k = Math.round(u * n), a = P(k, 0, 0, v ? 0 : -r * 0.1); return a; }, { closedU: true, color: mix(o.color, INK.slate, 0.18), kind: o.kind ?? 'stone', word: o.word ?? 0 });
+  g.sheet(n, 1, (u, v) => { const k = Math.round(u * n); return v ? P(k, 0, 0, -r * 0.1) : ([P(k, 0)[0] * 0.3, 0.0, P(k, 0)[2] * 0.3] as const); }, { closedU: true, color: o.under ?? mix(o.color, INK.slate, 0.35), kind: o.kind ?? 'stone', word: o.word ?? 0, }).shade(0.55, 0.55);
 }
 
 export interface LanternOpts extends PropOpts { /** Default 1.9 (kasuga), 1.0 (yukimi) */ height?: number; /** 'kasuga' = tall, on a post. 'yukimi' = low with a wide roof on curved legs, for the edge of water and for snow */ kind?: 'kasuga' | 'yukimi'; /** Has a flame. Default true */ lit?: boolean; moss?: number }
@@ -23,7 +24,7 @@ export function stoneLantern(g: Geo, o: LanternOpts = {}): Built {
   const part = g.group(() => {
     const box = (y: number, r: number, h: number) => {
       yBox = y + h / 2;
-      g.prism(6, r, h, { ...c, color: mix(S, '#3a3a44', 0.35), shade: 0.75 }).move(0, y, 0);
+      g.prism(6, r, h, { ...c, color: mix(S, INK.slate, 0.35), shade: 0.75 }).move(0, y, 0);
       for (let i = 0; i < 6; i++) { // corner posts and what is cut into each side
         const a = (i / 6) * TAU, b = a + Math.PI / 6, ap = r * Math.cos(Math.PI / 6);
         g.box(r * 0.26, h, r * 0.26, { ...c, color: S }).rotY(b).move(Math.sin(b) * r * 0.94, y, Math.cos(b) * r * 0.94);
@@ -48,7 +49,7 @@ export function stoneLantern(g: Geo, o: LanternOpts = {}): Built {
       g.group(() => hipRoof(g, 6, 0.45 * k, 0.25 * k, { color: mix(S, P.ground.moss, (o.moss ?? 0.3) * 0.5), word, curl: 0.22 })).move(0, 1.46 * k, 0);
       jewel(1.68 * k, 0.95 * k);
     }
-  });
+  }, lineOf(o));
   return built(part, { block: [{ x: 0, z: 0, r: 0.34 * k }], lights: o.lit === false ? [] : [{ at: [0, yBox, 0], r: 1.9 * Math.max(0.6, k) }], at: { flame: [0, yBox, 0], front: [0, 0, 0.9 * k + 0.2] } });
 }
 
@@ -59,16 +60,16 @@ export function paperLantern(g: Geo, o: PropOpts & { r?: number; shape?: 'round'
   const part = g.group(() => {
     g.lathe(pr, { sides: 14, crease: 80, color: o.color ?? B.glow, kind: o.lit === false ? 'paper' : 'emissive', word }).move(0, y0, 0);
     for (const y of [y0 - r * 0.1, y0 + h]) g.cyl(r * 0.5, r * 0.5, r * 0.16, { sides: 12, color: B.black, kind: 'wood', word }).move(0, y, 0);
-    g.tube([[0, 0, 0], [0, -cord, 0]], 0.012, { sides: 4, color: B.black, word });
+    g.tube([[0, 0, 0], [0, -cord, 0]], 0.012, { sides: 4, color: B.black, line: 'thin', word });
     g.cone(r * 0.12, r * 0.7, { sides: 5, color: B.red, kind: 'cloth', word }).swayUp(0.3).rotZ(Math.PI).move(0, y0 - r * 0.1, 0);
-  });
+  }, lineOf(o));
   return built(part, { lights: o.lit === false ? [] : [{ at: [0, y0 + h / 2, 0], r: r * 7 }], faces: { front: { at: [0, y0 + h / 2, r * 1.01], normal: [0, 0, 1], up: [0, 1, 0], w: r * 1.2, h: h * 0.7 } } });
 }
 /** Lanterns on a cord between two points. */
 export function lanternLine(g: Geo, a: V3, b: V3, o: PropOpts & { n?: number; r?: number; sag?: number; colors?: readonly Col[]; lit?: boolean; shape?: 'round' | 'tall' } = {}): Built {
   const n = o.n ?? 6, m = 20, pts = hang(a, b, o.sag ?? 0.5, m), yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]), out: Built = built(null as never);
   out.part = g.group(() => {
-    g.tube(pts, 0.016, { sides: 4, color: palOf(o).built.black, kind: 'cloth', word: o.word ?? 0 });
+    g.tube(pts, 0.016, { sides: 4, color: palOf(o).built.black, kind: 'cloth', line: 'thin', word: o.word ?? 0 });
     for (let i = 0; i < n; i++) { const p = pts[Math.round(((i + 0.5) / n) * m)], l = paperLantern(g, { ...o, ...(o.colors ? { color: o.colors[i % o.colors.length] } : {}) }); l.part.rotY(yaw).move(p[0], p[1], p[2]); for (const q of l.lights) out.lights.push({ ...q, at: [p[0], p[1] + q.at[1], p[2]] }); const f = l.faces.front; out.faces['l' + i] = { ...f, at: [p[0] + Math.sin(yaw) * f.at[2], p[1] + f.at[1], p[2] + Math.cos(yaw) * f.at[2]], normal: [Math.sin(yaw), 0, Math.cos(yaw)] }; }
   });
   return out;

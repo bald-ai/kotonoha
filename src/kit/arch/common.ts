@@ -7,7 +7,7 @@
  *
  * With a Stage this is one line: st.put(torii, { height: 4.6 }, [6, -4], -0.4).
  */
-import { Geo, type Brush, type Col, type Part, type V2, type V3 } from '../geo';
+import { Geo, type Brush, type Col, type Line, type Part, type V2, type V3 } from '../geo';
 import { PAL, type Palette } from '../stage/palette';
 
 /** A flat place for writing: middle, unit normal, unit up, size in metres. */
@@ -25,7 +25,9 @@ export interface Built {
   /** Named places: where to stand, where something hangs or sits. */
   at: Record<string, V3>;
 }
-export interface PropOpts { /** reveal channel, from ctx.ch('門') */ word?: number; pal?: Palette; seed?: number }
+export interface PropOpts { /** reveal channel, from ctx.ch('門') */ word?: number; pal?: Palette; seed?: number; /** Weight of its ink line. 'bold' for the one landmark of a picture, 'use' for what the player can use now, 'thin' for scenery. Default 'normal'. */ line?: Line }
+/** What the outer group of a prop is painted with: the line weight, inherited by every piece that does not set its own. */
+export const lineOf = (o: PropOpts): Brush => ({ line: o.line ?? 'normal' });
 
 export const built = (part: Part, o: Partial<Omit<Built, 'part'>> = {}): Built => ({ part, block: [], walk: [], lights: [], faces: {}, at: {}, ...o });
 export const palOf = (o: PropOpts): Palette => o.pal ?? PAL.autumn;

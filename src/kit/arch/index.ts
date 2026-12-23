@@ -7,3 +7,5 @@ export * from './bridges';
 export * from './stones';
 export * from './shrine';
 export * from './things';
+export * from './shore';
+export * from './posts';

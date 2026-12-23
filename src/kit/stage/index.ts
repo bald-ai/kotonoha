@@ -1,7 +1,7 @@
 /**
  * STAGE — compose a place from a few curves, with floors, blockers and lamps wired up for you.
  *
- *   const st = new Stage(ctx, { shot: shots.main, pal: PAL.autumn });
+ *   const st = new Stage(ctx, { shot: shots.main, pal: 'trailhead' });
  *   const low  = st.land([[-12, 9], [8, 10], [6, 1], [-11, 2]], { y: 0 });
  *   const high = st.land([[1, 2], [12, 1], [12, -9], [2, -8]], { y: 1.4, side: 'wall' });
  *   st.steps([[0, 5], [2.4, 1]], low, high, { width: 2.4 });     // finds the edge of the upper ground by itself
@@ -20,7 +20,7 @@ import type { NavPiece } from '../../core/nav';
 import type { SceneCtx } from '../../core/scene';
 import { place, type Built } from '../arch/common';
 import { landShape, type Land, type LandOpts } from './land';
-import { PAL, type Palette } from './palette';
+import { PAL, type Palette, type PaletteName } from './palette';
 import { steps, steppingStones, trail, type StepsOpts, type StonesOpts, type TrailOpts, type Way } from './steps';
 import { distTo, lengthOf, line as openLine, type Pt } from './shape';
 import { Lens } from './lens';
@@ -37,7 +37,7 @@ export * from './palette';
 type Height = Land | number;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Maker = (g: Geo, o?: any) => Built;
-export interface StageOpts { pal?: Palette; seed?: number; /** The shot the place is composed for: gives st.lens, and edges that face away from it are not built */ shot?: Shot }
+export interface StageOpts { /** A set of pigments or its name: 'trailhead', 'ferry', ... (docs/ART.md §3) */ pal?: Palette | PaletteName; seed?: number; /** The shot the place is composed for: gives st.lens, and edges that face away from it are not built */ shot?: Shot }
 export interface PutOpts { /** Height; default: the highest ground at that place. */ y?: number; scale?: number; /** Which mesh it goes into. Default 'built'. */ into?: string; /** Feet cannot pass. Default true. */ block?: boolean; /** Its floors (bridge decks) become walkable. Default true. */ walk?: boolean; /** Its lamps glow. Default true. */ light?: boolean; lightWord?: number }
 
 export class Stage {
@@ -50,7 +50,7 @@ export class Stage {
   private late: (() => void)[] = [];
   private done_ = false;
   private readonly seed: number;
-  constructor(readonly ctx: SceneCtx, o: StageOpts = {}) { this.pal = o.pal ?? PAL.autumn; this.seed = o.seed ?? 1; const s = o.shot ?? ctx.def?.shots.main; this.lens = new Lens(s ?? { look: [0, 0, 0], frame: [16, 9] }); if (o.shot) this.view = [Math.sin(this.lens.facing), Math.cos(this.lens.facing)]; }
+  constructor(readonly ctx: SceneCtx, o: StageOpts = {}) { this.pal = typeof o.pal === 'string' ? PAL[o.pal] : o.pal ?? PAL.autumn; this.seed = o.seed ?? 1; const s = o.shot ?? ctx.def?.shots.main; this.lens = new Lens(s ?? { look: [0, 0, 0], frame: [16, 9] }); if (o.shot) this.view = [Math.sin(this.lens.facing), Math.cos(this.lens.facing)]; }
 
   /** The mesh called `name` (one draw call each). 'ground' and 'built' exist by default; use others to split far or hidden regions. */
   geo(name = 'built'): Geo { let g = this.geos.get(name); if (!g) this.geos.set(name, (g = new Geo(this.seed + this.geos.size * 17))); return g; }

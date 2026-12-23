@@ -1,25 +1,38 @@
 /**
- * Pigments for ground and buildings, one set per act. Source colours of the "Living ink" look: the shader lays them on paper,
- * so they are a little stronger here than on screen. Change a set in one place and every scene of the act follows.
+ * Pigments for ground and buildings. Everything comes from the game's paint box (src/core/look-palette.ts): no hex values here.
+ *   PAL.autumn, river, town, summit   one set per act
+ *   PAL.trailhead, PAL.ferry ...      one set per place, made from PALETTE.<place>: its ground, its built, its accent
  */
-import type { Col } from '../geo';
+import { INK, PALETTE, PIGMENT as P, type PlaceName, type Palette as Paints } from '../../core/look-palette';
+import { mix, type Col } from '../geo';
 
 export interface Ground { /** top of the ground */ turf: Col; /** patches in it */ turf2: Col; /** worn, bare */ path: Col; earth: Col; rock: Col; rock2: Col; moss: Col; /** cut stone: steps, walls, lanterns */ stone: Col; stone2: Col; sand: Col; bed: Col }
-export interface Built { wood: Col; wood2: Col; /** old, silver wood */ grey: Col; /** gates, railings */ red: Col; black: Col; roof: Col; roof2: Col; plaster: Col; paper: Col; rope: Col; gold: Col; iron: Col; glow: Col; cloth: Col; tile: Col }
+export interface Built { wood: Col; wood2: Col; /** old, silver wood */ grey: Col; /** gates, railings */ red: Col; black: Col; roof: Col; roof2: Col; /** thatch and mats */ straw: Col; plaster: Col; paper: Col; rope: Col; gold: Col; iron: Col; glow: Col; cloth: Col; tile: Col; /** the dark face a sign stands on */ slate: Col }
 export interface Palette { ground: Ground; built: Built }
 
 const built: Built = {
-  wood: '#a86a3c', wood2: '#7d4a2c', grey: '#a89a86', red: '#d8532f', black: '#2c2630', roof: '#5b7686', roof2: '#46606f', plaster: '#f0e6cf', paper: '#fbf4e2',
-  rope: '#e3c98c', gold: '#d9a441', iron: '#4a4a55', glow: '#ffca72', cloth: '#3a5fae', tile: '#41607a',
+  wood: P.wood, wood2: P.woodDeep, grey: mix(P.clay, P.stoneDeep, 0.55), red: P.vermilion, black: INK.sumi, roof: P.roof, roof2: mix(P.roof, P.indigo, 0.45), straw: P.straw, plaster: P.gofun, paper: INK.paper,
+  rope: P.straw, gold: P.goldLeaf, iron: INK.slate, glow: P.lantern, cloth: P.gentian, tile: mix(P.roof, P.slate, 0.4), slate: INK.slate,
 };
-/** Act I: moss, ochre and blue shadows. */
-const autumn: Palette = { built, ground: { turf: '#d2c178', turf2: '#a9b678', path: '#ecdcb2', earth: '#b98a57', rock: '#a9a79c', rock2: '#7f8c93', moss: '#7da266', stone: '#c9c2b0', stone2: '#a8a496', sand: '#e6d3a4', bed: '#8a8468' } };
-/** Act II: wet greens, indigo stone. */
-const river: Palette = { built: { ...built, wood: '#8f7458', wood2: '#63503f', roof: '#c3a868', roof2: '#9c824c' }, ground: { turf: '#86ab86', turf2: '#5f9484', path: '#cfc3a0', earth: '#8b7a63', rock: '#8a99a2', rock2: '#5f7484', moss: '#5f9a78', stone: '#a9b4b8', stone2: '#87959c', sand: '#d4c8a4', bed: '#6f7f7c' } };
-/** Act III: snow over dark wood, warm light. */
-const town: Palette = { built: { ...built, wood: '#8a5a42', wood2: '#5c3a34', roof: '#48526e', roof2: '#363f58', plaster: '#e9dcc6' }, ground: { turf: '#cfd6e2', turf2: '#b7c2d6', path: '#dfe3ea', earth: '#7d7078', rock: '#8f97a8', rock2: '#69738c', moss: '#8a9aa0', stone: '#b9bfcb', stone2: '#959db0', sand: '#d6d8de', bed: '#66708a' } };
-/** Act IV: high, bare, dawn. */
-const summit: Palette = { built, ground: { turf: '#d9d8d2', turf2: '#c3cbd4', path: '#e9e4da', earth: '#a39a94', rock: '#aeb2bd', rock2: '#8590a6', moss: '#9fb09a', stone: '#d2d0ca', stone2: '#adb0b6', sand: '#e4dccb', bed: '#8d98a8' } };
+const ground = (turf: Col, turf2: Col, o: Partial<Ground> = {}): Ground => ({ turf, turf2, path: mix(P.sand, P.gofun, 0.35), earth: P.earth, rock: mix(P.stoneDeep, P.slate, 0.25), rock2: P.slate, moss: P.moss, stone: P.stone, stone2: P.stoneDeep, sand: P.sand, bed: mix(P.slate, P.clay, 0.35), ...o });
+const snow = { path: mix(P.gofun, P.sand, 0.4), earth: mix(P.earth, P.slate, 0.4), moss: mix(P.moss, P.mist, 0.4), stone: mix(P.stone, P.mist, 0.4), sand: P.mist };
 
-export const PAL = { autumn, river, town, summit } as const;
+const acts = {
+  /** Act I: sand, moss, blue shadows. */
+  autumn: { ground: ground(mix(P.sand, P.willow, 0.3), mix(P.moss, P.willow, 0.45)), built },
+  /** Act II: wet greens, indigo stone. */
+  river: { ground: ground(P.malachitePale, mix(P.moss, P.malachite, 0.4), { rock: mix(P.slate, P.azuritePale, 0.35), rock2: mix(P.slate, P.indigo, 0.35), stone: mix(P.stone, P.azuritePale, 0.25), stone2: mix(P.stoneDeep, P.slate, 0.35) }), built: { ...built, wood: mix(P.wood, P.stoneDeep, 0.3), wood2: mix(P.woodDeep, P.slate, 0.25), roof: mix(P.straw, P.stoneDeep, 0.25), roof2: mix(P.ochre, P.woodDeep, 0.4) } },
+  /** Act III: snow over dark wood, warm light. */
+  town: { ground: ground(P.gofun, P.mist, { ...snow, rock: mix(P.slate, P.mist, 0.3), rock2: mix(P.slate, P.indigo, 0.4) }), built: { ...built, wood: mix(P.wood, P.woodDeep, 0.4), wood2: P.barkDeep, roof: mix(P.roof, P.indigo, 0.5), roof2: P.indigo } },
+  /** Act IV: high, bare, dawn. */
+  summit: { ground: ground(P.gofun, P.mist, { ...snow, rock: mix(P.stoneDeep, P.azuritePale, 0.35) }), built },
+} satisfies Record<string, Palette>;
+
+/** A set made from the paint box of one place. */
+export function placePal(name: PlaceName): Palette {
+  const q: Paints = PALETTE[name], act = q.ground === P.gofun ? (q.accent === P.ember || q.accent === P.lantern ? acts.town : acts.summit) : q.water === P.azurite || q.water === P.lapis || q.water === P.azuritePale ? acts.river : acts.autumn;
+  return { ground: { ...act.ground, turf: q.ground, turf2: q.ground2 }, built: act.built };
+}
+type Names = keyof typeof acts | PlaceName;
+export const PAL: Record<Names, Palette> = { ...acts, ...(Object.fromEntries((Object.keys(PALETTE) as PlaceName[]).map((n) => [n, placePal(n)])) as Record<PlaceName, Palette>) };
 export type PaletteName = keyof typeof PAL;

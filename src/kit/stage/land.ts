@@ -10,6 +10,7 @@
 import { Geo, clamp, fbm2, hash3, inPoly, lerp, mix, noise3, smoothstep, type Col, type Part, type V2, type V3 } from '../geo';
 import { ShapeUtils, Vector2 } from 'three';
 import { area, cells, distTo, inset, normals, outline, type Pt } from './shape';
+import { INK } from '../../core/look-palette';
 import { PAL, type Palette } from './palette';
 
 /** What an edge looks like. 'none' = nothing (the ground goes on under something else). */
@@ -78,7 +79,7 @@ export function landShape(pts: readonly Pt[], o: LandOpts = {}, id = 200): Land 
   const topId = id, notches = o.notches ?? [], draw = (g: Geo) => g.group(() => {
     // --- top
     const c1 = o.color ?? P.turf, c2 = o.color2 ?? P.turf2;
-    const s = g.begin({ color: c1, kind: 'ground', word, id: topId }), at = new Map<number, number>();
+    const s = g.begin({ color: c1, kind: 'ground', line: 'thin', word, id: topId }), at = new Map<number, number>();
     const vert = (p: V2) => {
       const k = Math.round(p[0] * 256) * 65536 + Math.round(p[1] * 256); let v = at.get(k);
       if (v === undefined) {
@@ -141,12 +142,12 @@ export function rockFace(g: Geo, r: Run): Part {
     const count = start.length;
     for (let k = 0; k < count; k++) {
       const i0 = start[k], i1 = k + 1 < count ? start[k + 1] : r.closed ? m - 1 : end - 1; if (i1 <= i0) continue;
-      let s = g.begin({ kind: 'stone', word: r.word, color: hi0 }), prev: number[] | null = null;
+      let s = g.begin({ kind: 'rock', word: r.word, color: hi0 }), prev: number[] | null = null;
       for (let i = i0; i <= i1; i++) { const c = put(i, spot(i, k)); if (prev) join(prev, c, i); prev = c; }
       g.end(s).smooth(18);
       // The crack: this block's last column to the next block's first one.
       const next = k + 1 < count ? k + 1 : r.closed ? 0 : -1; if (next < 0) continue;
-      s = g.begin({ kind: 'stone', word: r.word, color: hi0 }); join(put(i1, spot(i1, k), 0.55), put(i1, spot(next === 0 ? 0 : i1, next), 0.55), 0); g.end(s).smooth(18);
+      s = g.begin({ kind: 'rock', word: r.word, color: hi0 }); join(put(i1, spot(i1, k), 0.55), put(i1, spot(next === 0 ? 0 : i1, next), 0.55), 0); g.end(s).smooth(18);
     }
   });
 }
@@ -157,7 +158,7 @@ export function wallFace(g: Geo, r: Run, o: { /** a full ink line round every st
   const L = S[S.length - 1], D = r.drop, base = r.color ?? r.P.stone, batter = 0.18, h = (a: number, b: number, c: number) => hash3(a, b, c, r.seed);
   const at = (u: number, down: number, out: number): V3 => { let i = 0; const q = clamp(u, 0, L); while (i < S.length - 2 && S[i + 1] < q) i++; const f = S[i + 1] > S[i] ? (q - S[i]) / (S[i + 1] - S[i]) : 0, a = r.p[i], b = r.p[i + 1], na = r.n[i], nb = r.n[i + 1], w = out + (down / D) * batter * Math.min(D, 2.5); return [lerp(a[0], b[0], f) + lerp(na[0], nb[0], f) * w, lerp(r.h[i], r.h[i + 1], f) - down, lerp(a[1], b[1], f) + lerp(na[1], nb[1], f) * w]; };
   return g.group(() => {
-    const core = g.begin({ kind: 'stone', word: r.word, color: mix(r.P.rock2, '#2a2a33', 0.4), shade: 0.3 }), K = Math.max(1, Math.ceil(L / 0.7));
+    const core = g.begin({ kind: 'stone', word: r.word, color: mix(r.P.rock2, INK.sumi, 0.4), shade: 0.3 }), K = Math.max(1, Math.ceil(L / 0.7));
     let pa = g.v(...at(0, 0.02, -0.02)), pb = g.v(...at(0, D, -0.02));
     for (let k = 1; k <= K; k++) { const u = (k / K) * L, a = g.v(...at(u, 0.02, -0.02)), b = g.v(...at(u, D, -0.02)); g.t(pb, b, a); g.t(pb, a, pa); pa = a; pb = b; }
     g.end(core);
@@ -192,7 +193,7 @@ export function wallFace(g: Geo, r: Run, o: { /** a full ink line round every st
 export function slope(g: Geo, r: Run, run: number, top: Col, foot: Col): Part {
   const m = r.closed ? r.p.length - 1 : r.p.length, D = r.drop, rows = run > 0.5 ? [0, 0.06, 0.22, 0.5, 0.8, 1] : [0, 0.08, 0.4, 1], hi = r.color ?? top;
   return g.group(() => {
-    const s = g.begin({ kind: 'ground', word: r.word, color: top, id: r.topId }), grid: number[][] = [];
+    const s = g.begin({ kind: 'ground', line: 'thin', word: r.word, color: top, id: r.topId }), grid: number[][] = [];
     for (let i = 0; i < m; i++) {
       const [x, z] = r.p[i], [nx, nz] = r.n[i];
       grid.push(rows.map((t) => {
