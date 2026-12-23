@@ -209,13 +209,13 @@ Pressing any control lights its letters one by one and she says the word.
 |---|---|---|
 | **A0 dark** | `act3.open`. Chika stands at the front window, grey, no flame, snow on a cap too big for her. Console dead: a press gives a dull knock, the snow on her cap slides. **Leaf 火 on Chika** → 光 (3.5). She put a leaf on a person before: 木 on the guard, I-3 | A1 |
 | | another leaf on Chika: 木 → 休, she leans on a little pine that pops up and snores louder · 山 → 仙, a long white beard, she floats 10 cm up and meditates for 3 s · 口 → 兄, a moustache, she tells you off in her sleep · 水 → splash, the paper droops, dries again · others slide off her cap. All real characters with 人 | A0 |
-| **A1 round** | 12 s, skippable (`s31.check`). She jumps to attention and points: ドア… ライト… Then her arm goes to the fox, then to you, a question: テガミ？ … テガミ、ヨシ！ Then you: アナタ… She looks for your badge. None. Takes a blank one out of her bag, pins it to your scarf, steps back: アナタ… ヨシ！ (`s31.badge`) | A2 |
+| **A1 round** | 12 s, skippable (`s31.check`). She jumps to attention and points, first at herself: チカ、ヨシ！ (it says so on her badge: 名, チカ). Then ドア… ライト… Then her arm goes to the fox, then to you, a question: テガミ？ … テガミ、ヨシ！ Then you: アナタ… She looks for your badge. None. Takes a blank one out of her bag, pins it to your scarf, steps back: アナタ… ヨシ！ (`s31.badge`) | A2 |
 | **A2 door** | ドア！ She presses the middle of the sticker. Nothing. While she shakes the console the **fox walks across it and steps on ベル**: ding, two letters light, ベル！ (`acc.3`). *So that is how it works.* Needs 閉 → ドア、ヨシ！ | A3 |
 | **A3 light** | needs ライト → **the wow** (3.5) → ライト、ヨシ！ | A4 |
 | **A4 go** | needs スタート → スタート、ヨシ！ | A5 |
 | **A5 ride** | 24 s, all controls work. First **the stops, as on every Japanese train**. She points at the things themselves: down through a gap in the clouds at the river, a thread of silver, ahead at the moon, up at the black mountain. カワ… ツキ… ヤマ…, letter by letter on her face, and *ka-wa, tsu-ki, ya-ma* are words you brought with you from the river. So the next stop really is the moon. Then free play: advertisements, bell, stopping in mid-air, lamp off (secret). The fox sleeps in the envelope | A6 |
 | **A6 bump** | the car nudges the buffer: boing … boing … Needs ストップ. No hurry, it boings until she does | A7 |
-| **A7 out** | needs 開 → ドア、ヨシ！ (spine build: Chika stamps the notebook, go to `a3s4`) | B0 |
+| **A7 out** | needs 開 → ドア、ヨシ！ | B0 |
 
 ### 3.5 The two big moments
 **光 (minute 1).** The leaf 火 sinks into the dark paper head. The wick catches. For 1.2 s the picture *is* the sign: her flame the fire on top, her body with its legs apart the person below, and behind her on the white, huge and soft, the strokes settle into 光. First amber of the act.
@@ -267,7 +267,7 @@ Likely wrong turns: all buttons before lighting Chika (dull knocks, snow slides 
 - Toast five times: a tower. A round snow-bird moves in on top.
 - The framed bill ハシ: she crossed those chopsticks (II-2). Beru looks at her. She looks at the moon.
 
-**Accept when:** 光 within the first minute without help in 3 of 4 blind tests · the console cannot get stuck in any order of presses · the night flood runs without a dropped frame · Part A can be entered alone and exit to `a3s4` (spine).
+**Accept when:** 光 within the first minute without help in 3 of 4 blind tests · the console cannot get stuck in any order of presses · the night flood runs without a dropped frame · panel, `need`, round and night also work without the car (§7.1).
 
 ---
 
@@ -524,6 +524,7 @@ Wrong turns: グルグル in the hand first (the arm sprays snow over her); キ�
 
 ### 6.1 Layout
 The square above the street. A big dark fir, stalls all around; behind the balustrade the town falls away into the valley.
+**`src/scenes/a3s4.plan.ts` decides positions** (a tighter square, the stalls on a terrace: better than mine). The numbers here are the tested first proposal; what counts are the *Must hold* lines below.
 ```
  x   -20                -10                  0                  10                 20
      |          (the town below, mountains, sky)                       KAREL leans in
@@ -567,7 +568,12 @@ The square above the street. A big dark fir, stalls all around; behind the balus
 | looking stone | 0, 0, 12.6 | the postcard view |
 
 **Shots:** `main` look [0, 3.4, −1] frame [42, 23.6] yaw 0 pitch 21 · `walk` look [0, 2.4, 1.5] frame [21.3, 12] yaw 0 pitch 18, follow 1, limit x −9…9, z −4…7 · `arch` look [−13.6, 2.7, 9.5] frame [14, 7.9] yaw −8 pitch 10 · `stall` look [−11.4, 1.95, −4.4] frame [12.8, 7.2] yaw 13 pitch 8 · `words` look [11.6, 2.2, −3] frame [11, 6.2] yaw 0 pitch 8 · `tree` look [0, 6.2, −4] frame [26, 14.6] yaw 0 pitch 6 · `foot` look [1.4, 1.2, −1] frame [9, 5] yaw 0 pitch 10 · `crane` look [0, 8, −8] frame [60, 34] yaw 0 pitch 3 · `warm` look [2.4, 1.35, 1] frame [2.6, 1.46] yaw 0 pitch 2 · `sky` look [0, 13, −12] frame [52, 29] yaw 0 pitch −4 · `stairs` look [13.8, 5.4, −10.6] frame [23, 13] yaw −35 pitch 4.
-**Must hold:** in `main` no stall sign is covered by the tree, and every string of lights can be followed with the eye to the trunk; in `stall` the marks 大 中 小, all nine cups and the whole order board are in one picture; in `stairs` the lit tree, the white fox and the first lamps to the summit.
+**Must hold:**
+- In `main` no stall sign is covered by the tree, and every string of lights can be followed with the eye to the trunk.
+- In `stall` the marks 大 中 小, all nine cups and the whole order board are in one picture.
+- In `stairs` the lit tree, the white fox and the first lamps to the summit are in one picture, and nothing covers the foot of the stairs.
+- She can be seen wherever she can walk and wherever she has to stand, at all six stalls too. The four troublemakers: the cloth behind the arch's letters, the order board, the roofs of the two big stalls, the enormous man.
+- Noel is in the picture from the first minute. Nobody points it out.
 **Closed floor** (`blocked` in layout.json): behind Moka's stall, the order board, the tree and the word stall. The corner behind the word stall opens with M9.
 
 ### 6.2 Colour script
@@ -689,7 +695,7 @@ Wrong turns: she serves by number only (toasts to the children); she puts 火 in
 ### 6.8 Hints
 | | Look | Think | Show |
 |---|---|---|---|
-| arch | the fox by the three lamps | the torn poster from the cabin blows past: a fir, クリス… | マ rolls to your feet |
+| arch | the fox by the three lamps | the torn poster (cabin or fuse box) blows past: a fir, クリス… | マ rolls to your feet |
 | orders | the fox under a row that is still open | one child holds up three fingers sideways; 三 on the board glows | Moka's shelf glows at the right cups |
 | words | the fox (from afar) looks at the seller's mouth | his breath stands still in the air as 言 for 2 s | the stone 言 slides to the frame |
 | star | the fox looks at the dark socket | in the fox's breath a small picture of the first panel: ス タ ー ト | the ト of トイレ falls off |
@@ -714,14 +720,41 @@ In M6 to M8 the fox is no help. It has its back to you. Chika and Noel do it.
 
 ## 7. III-4 without III-1 to III-3: the spine build
 
-III-4 comes right after II-3 on the spine, so she arrives without a single katakana. Three additions make it complete; two of them are pieces of later scenes built early, not throw-away work.
+III-4 comes right after II-3 on the spine, so she arrives without a single katakana. An opening at the arch, one more string and a few introductions make it complete: about 19 minutes. Save at M0.
 
-1. **It opens in the cabin.** Build Part A of III-1 (§3.4: one small set, Chika, the panel) together with III-4. States A0 to A7 as written, with the exit to `a3s4` instead of the Moon Station. 4½ minutes: 光, 閉, the night, 25 letters by voice and light, アナタ… ヨシ！, the blank badge, the advertisements. It is the act's opening wow, and III-4 needs exactly what it teaches: スタート as the first word she drives with, ト ス マ ラ, the raindrops on ガ.
-   *If even that cannot be built in time:* the same state machine on a fuse box beside the arch, Chika dark next to it. ドア = the arch's paper screens (開/閉 under the sticker), ライト = her head and the night, ベル = the market bell, スタート / ストップ = a little merry-go-round.
-2. **The stalls get their own set.** In the full build the signs of `marketSet(name)` are known from the street. Here M2 has a third string: 4 to 6 signs lie in the snow at 5.6, 0, 1.2; hang them on the stalls M1 to M6; Chika's walk judges the set as a whole (same component as III-2). Evidence with the cabin's letters only: at least two signs read completely, one solution, second sighting in the cabin's advertisements. The three strings count 一つ, また 一つ, また 一つ.
-3. **People introduce themselves here.** Taro (Chika calls him, collar タロ), Noel, the word-seller. **Moka**: his last cup and the envelope he falls asleep over (T1b) happen at his stall before the orders. No Karel: his place at the balustrade is dark mountains, his present and lines are left out. The couple, the turtle and the hut do not need their history to be funny.
+### 7.1 The opening at the arch (3½ minutes; skipped when `cabinDone` is set)
+Part A of III-1 without the cable car: same person, same panel, same rule, same wow. Panel, `need`, 光, the round and the night are built once and used again in the cabin.
 
-**When III-1, III-2 and III-3 land:** three flags. `cabinDone` → no cabin before the market. `streetDone` → the stalls hang and are lit on arrival, T1b is not repeated, the turtle appears. `robotDone` → Karel carries the tree in. A save from the spine build stays valid; new places lie *behind* her and are offered as an optional walk back down (Beru's bell rings from below).
+**The picture:** white nothing, a dark arch, and a conductor who has gone out.
+| Thing | Where | What |
+|---|---|---|
+| Chika | at the right post, beside the box | grey, no flame, snow on a cap too big for her |
+| fuse box | on the right post | the panel of §3.4: sticker **ドア** over two stone buttons · **ライト** · rope **ベル** · **スタート** · **ストップ**. On its side a torn poster: a fir with lights, クリス… |
+| merry-go-round | left of the way in | six wooden animals under snow, one of them a rabbit; a little gate, open; round the rim of its roof 4 to 6 enamel advertisements, `marketSet(name)` + trade mark. **It is the dynamo of the arch:** nobody has wound it up, so nothing here has current |
+| signpost | left post | the three rows of §3.1: 川 かわ カワ · 月 つき ツキ · 山 やま ヤマ |
+
+`need = gateOpen ? ドア : !lamp ? ライト : !turning ? スタート : foxRiding ? ストップ : none`. Every 7 s Chika points at the *thing* she needs (the little gate, the white all around, the merry-go-round, the fox) and names it.
+| State | Trigger → what happens | Next |
+|---|---|---|
+| **O0 dark** | as A0: `act3.open`, **火 on Chika → 光**, the same answers to 木 山 口 水 | O1 |
+| **O1 round** | as A1: チカ、ヨシ！ … テガミ、ヨシ！ … アナタ… ヨシ！ and the badge with empty sockets | O2 |
+| **O2 door** | she points at the little gate: open, full of snow. ドア！ She presses the middle of the sticker. Nothing. **The fox jumps up on the box and its paw lands on ベル**: ding, two letters light, ベル！ (`acc.3`). Needs 閉 → clack, the snow slides off the animals. ドア、ヨシ！ | O3 |
+| **O3 light** | needs ライト → **the night**, the wow of §3.5. Then, very proud, she names what has come back, glove out: **カワ… ツキ… ヤマ…** A thread of silver far below, the moon, the black mountain. The three rows of the signpost light with her: six letters, confirmed for everybody | O4 |
+| **O4 go** | needs スタート → the merry-go-round groans, shakes off its snow, turns. With the first round the letters of the arch flicker on: ク リ ス ▢ ス. The advertisements pass like signs from a train: トマト… ブーツ… スキー… (hover or tap one: everything holds its breath until she has read it) | O5 |
+| **O5 the fox** | has got on. It sits on the rabbit. First round: chin up. Second: less so. Third: both ears flat. ストップ！ No hurry, it goes round until she presses. ストップ → a long sigh, everything tilts. The fox gets off, walks in a beautiful curve and sits down in a heap of snow. The arch keeps its light, it is wound up now | M1 |
+
+Other presses: 開 swings the gate open again (while it turns: ダメ！) · ライト with the gate open: a flash in your face, she hides behind her gloves, ライト？！ · スタート with the gate open: a jerk, she stamps her foot, ドア！ · スタート in the white: ライト！ · ストップ while it stands: brake hiss, she nods politely · ベル always: ding, and a very old voice far down in the valley answers "hai!". From O5 on everything stays a toy. Hints: §3.8, rows A0 and A2 to A7.
+
+**What she has now:** the same 25 letters as after the cabin; スタート as the first word she ever drove with; every stall word seen once. **What she feels:** everybody has a name, only she has not.
+
+### 7.2 The stalls get their own set
+In the full build the signs of `marketSet(name)` are known from the street. Here M2 has a third string: 4 to 6 signs lie in the snow; hang them on the stalls; Chika's walk judges the set as a whole (same component as III-2). Evidence with the letters of the opening only: at least two signs can be read completely, one solution, and she has seen the words go round on the merry-go-round. The three strings count 一つ, また 一つ, また 一つ.
+
+### 7.3 People introduce themselves here
+Taro (Chika calls him, collar タロ), Noel, the word-seller. **Moka**: his last cup and the envelope he falls asleep over (T1b) happen at his stall before the orders. No Karel: his place at the balustrade is dark mountains, his present and lines are left out. The couple, the turtle and the hut do not need their history to be funny.
+
+### 7.4 When III-1, III-2 and III-3 land
+Three flags, set when she leaves those scenes. `cabinDone` → no opening, straight to M0. `streetDone` → the stalls hang and are lit on arrival, T1b is not repeated, the turtle appears. `robotDone` → Karel plants the tree. A save from the spine build stays valid; new places lie *behind* her and are offered as an optional walk back down (Beru's bell rings from below).
 
 **Letter words with their home here:** コーヒー, ノム (Moka) · 読む, 言 (the word stall) · メリークリスマス · and 小, 中, 一つ, また again.
 **Evidence, spine.** Arch: ス ト ラ マ known, ク リ said. Orders: スープ トースト アイス readable; コーヒー ココア ケーキ by Moka's voice, the long marks and the cups in front of him. Words: no kana needed; ラッキー readable. Star: the first word she drove with. Garland: ク リ ス マ from the arch, メ is the only new one, "○rii kurisumasu". Presents: チカ テガミ known, タロ called, ノエル matched by its tag. Name: every letter hangs in the square.
@@ -765,11 +798,11 @@ III-4 comes right after II-3 on the spine, so she arrives without a single katak
 | ドア ライト スタート ストップ ベル | console, 5 labels | Chika points at the thing and says it | pressing | car 2; スタート is the key of III-4; ベル is Beru |
 | スープ トースト アイス | machine | Beru's ス…, the heap; letters from the panel | the thing comes out | order board III-4 |
 | カメラ ピアノ コーヒー ホテル | parcels on the sled | loose signs, windows | set | カメ; コーヒー on the board; lamps of the name |
-| `marketSet` (4 to 6) | cabin advertisements | signs in the street (spine: on the square) | set | stalls, ト from トマト, lamps of the name |
+| `marketSet` (4 to 6) | advertisements in the cabin (spine: on the merry-go-round) | signs in the street (spine: on the square) | set | stalls, ト from トマト, lamps of the name |
 | スライド トイレ | their dark signs | rails / the hopping man | the thing works | トイレ in III-4 |
 | ロボット カレル | Chika's whisper / his badge | stencil / he spells it himself | R5 | presents |
 | ハート (ノート コート) | drawers | the hollow on the board | opening | 心 in Act IV |
-| クリスマス | torn poster in the cabin | arch, Chika's クリス… | arch | garland, last line of the letter |
+| クリスマス | torn poster in the cabin (spine: on the fuse box) | arch, Chika's クリス… | arch | garland, last line of the letter |
 | ノエル | present's tag | the lamp's own tag | delivery | warms the envelope |
 | 光 | worn mark over the cabin window | the dark lantern person | joining | 見 兄 |
 | 閉 | under the sticker | next to 開 from I-5 | the door | notebook button |
@@ -824,7 +857,9 @@ Size: S under 2 hours, M half a day, L a day of an agent. **Spine** = needed for
 
 | Props | Spine | Reuse |
 |---|---|---|
-| cable car, console, station sign | yes | car used twice |
+| panel · sign with three rows | yes | on the arch's fuse box and in the cabin · at both stations and on the arch |
+| merry-go-round with advertisements on its rim | yes | stays on the square as a toy |
+| cable car | no | used twice |
 | Moka's stall, word stall, 6 small stalls (one model, six roofs), tables | yes | small stalls = shop fronts of III-2 without the house |
 | fir with bulbs, garland, star | yes | same fir in III-2 |
 | arch, switch box, plate, brazier, hut, presents, summit stairs | yes | hut in III-2 |
@@ -858,7 +893,7 @@ III-1: car 2's console → automatic ride; Chika's leaf reactions except 木 and
 4. Order board, four rows as in 6.4 (thin spaces, particle on the word before it). Please check スープ 大 一つと as board style.
 5. Station sign 川 かわ カワ · 月 つき ツキ · 山 やま ヤマ; Chika calls the stops on the ride: カワ… ツキ… ヤマ…. Stamp 月 ツキ + date.
 6. Plate 一つ、また 一つ. Banner メリークリスマス. Moka: コーーー… ヒー。 · サムイ？ コーヒー、ノム？ and コーヒー written downwards.
-7. Chika: {thing}、ヨシ！ · アレ？ · ダメ！ · テガミ？ · アナタハ？ · ナマエ！ · イッテラッシャイ！ Beru: ゼロ。 ワン！ ハイ！ Karel: ワタシハ ロボット。 カレル！ アナタハ？ Others: ドウゾ！ トイレ！ ワッ！ Romaji of ハ as a particle is "wa" here too.
+7. Chika: {thing}、ヨシ！ (also チカ、ヨシ！ at herself) · アレ？ · ダメ！ · テガミ？ · アナタハ？ · ナマエ！ · イッテラッシャイ！ Beru: ゼロ。 ワン！ ハイ！ Karel: ワタシハ ロボット。 カレル！ アナタハ？ Others: ドウゾ！ トイレ！ ワッ！ Romaji of ハ as a particle is "wa" here too.
 8. Tags {name}へ for チカ タロ カレル テガミ ノエル; heard "chika e".
 9. `LAMP_IN_KANJI`: イ in 休 (truth: イ is the left side of 伊, the same 亻 as in 休; history).
 10. Not used by this act: ブレーキ, 日 + 生 = 星, and the sockets 耳 and 足. If 足 is needed later, the plan in III-3 can carry it.
@@ -885,7 +920,7 @@ III-1: car 2's console → automatic ride; Chika's leaf reactions except 木 and
 - From memory, please confirm: カメラ−ラ, パンダ−ダ and スキ/キス are common Japanese word jokes; Japanese stations have ink stamps for visitors' notebooks; railway people tap wheels with a long hammer and listen; trains call out their stops.
 
 ## 14. Risks
-1. **III-4 carries too much.** It is the emotional peak, the market, two joinings and, on the spine, the cabin on top. If it feels long in the first playtest, turn the arch into a cutscene and drop row 1's cake, not the envelope.
+1. **III-4 carries too much.** It is the emotional peak, the market, two joinings and, on the spine, the opening on top. If it feels long in the first playtest, turn the arch into a cutscene and drop row 1's cake, not the envelope.
 2. The name lives or dies by two seconds of drawing: brown ink coming out of paper. Prototype *that* first, with テレザ and アナタ, before anything else of the act.
 3. イ inside 休 is the hardest idea. If blind players do not get it by the second hint, let the イ hang visibly crooked, in the same brass as the lamps, from the start.
 4. Karel's twelve loops are cheap one by one and expensive together. Start with the four that solve something.
