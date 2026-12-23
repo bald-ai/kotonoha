@@ -58,7 +58,7 @@ export class Play {
     this.blocks.push(ctx.nav.block([[-1.62, 2.35], [1.62, 2.35], [1.62, 3.55], [-1.62, 3.55]]));
     const bed = Grove.bed(); this.bedBlock = ctx.nav.block({ x: bed.at[0], z: bed.at[2], r: 0.62 }, { on: false });
     for (const [x, z] of v.wood.trunks) this.trunks.push(ctx.nav.block({ x, z, r: 0.3 }, { on: false, y: [-1, 5] }));
-    this.crowns = ctx.nav.path([[AT.lift[0], Y.top, AT.lift[2]], ...v.wood.path.map(([x, z]): V3 => [x, Y.top, z]), [3.3, Y.top, -13.9]], 1.9, { on: false });
+    this.crowns = ctx.nav.path([[AT.lift[0], Y.top, AT.lift[2]], ...v.wood.path.map(([x, z]): V3 => [x, Y.top, z]), [4.55, Y.top, -12.75], [5.5, Y.top, -13.9]], 1.9, { on: false }); // past the stone, on its right
     this.perch = ctx.nav.area([[-0.8, -2.9], [0.8, -2.9], [0.8, -1.3], [-0.8, -1.3]], Y.top, { on: false });
     this.hillBlock = ctx.nav.block({ x: AT.hill[0], z: AT.hill[2], r: 2.95 }, { y: [1, 5] });
     this.floors();
