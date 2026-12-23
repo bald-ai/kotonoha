@@ -47,6 +47,8 @@ export interface LandOpts {
   notches?: Notch[];
   /** An ink line along the top edge. Default true, except for banks and shores. */
   line?: boolean;
+  /** Side 'wall': joints are only washed in, without ink round every stone. For big walls that stand behind somebody: a mass, not a pattern. */
+  calm?: boolean;
   seed?: number;
 }
 export interface Notch { x: number; z: number; r: number }
@@ -103,7 +105,7 @@ export function landShape(pts: readonly Pt[], o: LandOpts = {}, id = 200): Land 
     for (let k = 0; k < n;) {
       const a = (i0 + k) % n, kind = kinds[a]; let m = 1; while (k + m < n && kinds[(a + m) % n] === kind) m++;
       const whole = m === n, idx = Array.from({ length: m + 1 }, (_, i) => (a + i) % n);
-      const run: Run = { p: idx.map((i) => line[i]), n: idx.map((i) => nor[i]), h: idx.map((i) => height(line[i][0], line[i][1])), closed: whole, bottom: y - drop, drop, seed: seed + a, word, P, color: o.sideColor, topId: lined ? undefined : topId, turf: c1, notches };
+      const run: Run = { p: idx.map((i) => line[i]), n: idx.map((i) => nor[i]), h: idx.map((i) => height(line[i][0], line[i][1])), closed: whole, bottom: y - drop, drop, seed: seed + a, word, P, color: o.sideColor, topId: lined ? undefined : topId, turf: c1, notches, calm: o.calm };
       if (kind === 'rock') rockFace(g, run); else if (kind === 'wall') wallFace(g, run); else if (kind === 'bank') slope(g, run, 0.95, P.turf2, mix(P.earth, P.rock, 0.45)); else if (kind === 'shore') slope(g, run, 3.2, P.sand, P.bed); else if (kind === 'cut') slope(g, run, 0.12, mix(P.earth, P.rock, 0.35), mix(P.earth, P.rock2, 0.6));
       k += m;
     }
@@ -115,7 +117,7 @@ const b255 = (x: number) => Math.round(clamp(x, 0, 1) * 255);
 export function paint(g: Geo, v: number, c: Col, shade = 1): void { const q = mix(c, c, 0), i = v * 4; g.col[i] = b255(q[0]); g.col[i + 1] = b255(q[1]); g.col[i + 2] = b255(q[2]); g.col[i + 3] = b255(shade); }
 
 /** A stretch of edge, left to right as seen from outside. */
-export interface Run { p: V2[]; n: V2[]; h: number[]; closed: boolean; bottom: number; drop: number; seed: number; word: number; P: Palette['ground']; color?: Col | undefined; /** set = melts into this object, no line at the edge */ topId?: number | undefined; turf: Col; notches?: readonly Notch[] }
+export interface Run { p: V2[]; n: V2[]; h: number[]; closed: boolean; bottom: number; drop: number; seed: number; word: number; P: Palette['ground']; color?: Col | undefined; /** set = melts into this object, no line at the edge */ topId?: number | undefined; turf: Col; notches?: readonly Notch[]; /** see LandOpts.calm */ calm?: boolean | undefined }
 
 /** Chiselled rock: leaning blocks with cracks between them, ledges with moss, darker towards the foot. Every block has its own ink line. */
 export function rockFace(g: Geo, r: Run): Part {
@@ -158,11 +160,11 @@ export function wallFace(g: Geo, r: Run, o: { /** a full ink line round every st
   const L = S[S.length - 1], D = r.drop, base = r.color ?? r.P.stone, batter = 0.18, h = (a: number, b: number, c: number) => hash3(a, b, c, r.seed);
   const at = (u: number, down: number, out: number): V3 => { let i = 0; const q = clamp(u, 0, L); while (i < S.length - 2 && S[i + 1] < q) i++; const f = S[i + 1] > S[i] ? (q - S[i]) / (S[i + 1] - S[i]) : 0, a = r.p[i], b = r.p[i + 1], na = r.n[i], nb = r.n[i + 1], w = out + (down / D) * batter * Math.min(D, 2.5); return [lerp(a[0], b[0], f) + lerp(na[0], nb[0], f) * w, lerp(r.h[i], r.h[i + 1], f) - down, lerp(a[1], b[1], f) + lerp(na[1], nb[1], f) * w]; };
   return g.group(() => {
-    const core = g.begin({ kind: 'stone', word: r.word, color: mix(r.P.rock2, INK.sumi, 0.4), shade: 0.3 }), K = Math.max(1, Math.ceil(L / 0.7));
+    const one = o.joints ? undefined : g.newId(), core = g.begin(r.calm ? { kind: 'stone', word: r.word, color: mix(r.P.rock2, INK.sumi, 0.30), shade: 0.45, id: one } : { kind: 'stone', word: r.word, color: mix(r.P.rock2, INK.sumi, 0.4), shade: 0.3 }), K = Math.max(1, Math.ceil(L / 0.7));
     let pa = g.v(...at(0, 0.02, -0.02)), pb = g.v(...at(0, D, -0.02));
     for (let k = 1; k <= K; k++) { const u = (k / K) * L, a = g.v(...at(u, 0.02, -0.02)), b = g.v(...at(u, D, -0.02)); g.t(pb, b, a); g.t(pb, a, pa); pa = a; pb = b; }
     g.end(core);
-    const one = o.joints ? undefined : g.newId(), capH = 0.17, n = Math.max(1, Math.round((D - capH) / 0.46)), rowH = (D - capH) / n;
+    const capH = 0.17, n = Math.max(1, Math.round((D - capH) / 0.46)), rowH = (D - capH) / n;
     // Height of joint number j at u: the lines between the courses wander.
     const joint = (j: number, u: number) => (j <= 0 ? capH : j >= n ? D : capH + j * rowH + noise3(u * 0.55, j * 3.7, 0.5, r.seed) * rowH * 0.42);
     const stone = (corners: [number, number][], out: number, c: Col, sh: number, cap: boolean) => {

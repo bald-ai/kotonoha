@@ -12,6 +12,9 @@
 //   … --film 6 --every 0.2 --from 5                         the film begins 5 s after `--then`
 //   node tools/photo.mjs a3s1 --count --size 320x180          no pictures: programs, textures and read-backs per step of the play file (should be none)
 //   node tools/photo.mjs a3s1 --play                          the whole play file, a picture after every step (one sheet)
+//   … --take '{"0":["as-is"],"12":["main",{"pitch":16,"frame":[30,17]}]}'   plays the play file and takes only these pictures: after step 12 from the shot
+//                                                             "main" and with the camera as it stands but lower and closer (a file name works, too)
+//   … --dir /tmp/x                                          every picture as a file of its own as well (000-start.png …)
 //   _kit_sheet --id sheet     a test scene whose file has another name than the scene
 //   --eval "js"  runs before the picture: app, ctx, game, step   --film 9 --each "js"  runs before every picture of a film (also b = the hand, i)      --thumb  adds the 240 px stamp      --root dir  another worktree
 // Be kind to the machine: it runs with low priority and paints with one thread; ask for small pictures.
@@ -73,12 +76,14 @@ if (o.count) {
 // ── to the moment that is wanted
 const ctx = () => app.ctx, run = new Function('app', 'ctx', 'game', 'store', 'step', `return (async () => { ${o.eval ?? ''} })()`);
 const each = new Function('app', 'ctx', 'game', 'store', 'step', 'b', 'i', `return (async () => { ${o.each ?? ''} })()`);
-if (o.play || o.until) { const l = stepsOf(id), n = o.until ? Number(o.until) : l.length; if (o.play) { await b.settle(); await snap('start'); } for (const s of l.slice(0, n)) { await b.do(s); if (o.play) await snap(s); } }
+const take = o.take ? (typeof json(o.take) === 'object' ? json(o.take) : JSON.parse(fs.readFileSync(o.take, 'utf8'))) : null, many = !!(o.play || take);
+const shoot = async (i, s) => { if (!take) { if (o.play) await snap(s); return; } for (const [k, c] of (take[i] ?? []).entries()) { if (c === 'as-is') { await snap(`${i} ${s}`); continue; } const was = app.cam.shot; app.cam.cut(c); await step(0.05); app.cam.cut(c); await snap(`${i} ${s} · ${typeof c === 'string' ? c : k}`); app.cam.cut(was); } };
+if (many || o.until) { const l = stepsOf(id), n = o.until ? Number(o.until) : take ? Math.max(...Object.keys(take).map(Number)) : l.length; if (many) { await b.settle(); await shoot(0, 'start'); } for (const [i, s] of l.slice(0, n).entries()) { try { await b.do(s); } catch (e) { problems.push(`stopped at "${s}": ${String(e.message).slice(0, 200)}`); if (many) await snap(`STOPPED ${s}`); break; } await shoot(i + 1, s); } }
 if (o.do) for (const s of String(o.do).split(';').map((x) => x.trim()).filter(Boolean)) await b.do(s);
 if (o.named !== undefined) { ctx().reveal.all(false); for (const w of String(o.named).split(',').filter(Boolean)) ctx().reveal.set(ctx().ch(w), 1); }
 if (o.at) { const p = String(o.at).split(',').map(Number); app.player.place(p, o.yaw !== undefined ? (Number(o.yaw) * Math.PI) / 180 : undefined); }
 if (o.mood) app.mood.set(typeof json(o.mood) === 'object' ? json(o.mood) : (await import(pathToFileURL(path.join(root, 'test/_load.mjs')).href).then((m) => m.load('src/core/mood.ts'))).MOODS[o.mood]);
-if (!o.play) {
+if (!many) {
   const played = o.do || o.until, states = o.state ? [o.state] : played || o.named !== undefined || o.film || o.eval ? ['as-is'] : ['ink', 'colour'], cams = o.cam === 'all' ? Object.keys(app.cam.shots) : typeof json(o.cam) === 'object' ? [json(o.cam)] : o.cam ? String(o.cam).split(',') : [played || o.film ? 'as-is' : 'main'];
   for (const c of cams) for (const s of states) {
     if (s !== 'as-is') ctx().reveal.all(s === 'colour'); if (c !== 'as-is') app.cam.cut(c); await run(app, ctx(), game, store, step); await step(Number(o.t ?? (o.film ? 0 : 0.5)));
@@ -86,6 +91,7 @@ if (!o.play) {
   }
 }
 // ── one sheet
+if (typeof o.dir === 'string') { fs.mkdirSync(o.dir, { recursive: true }); for (const [i, s] of shots.entries()) await sharp(s.data, { raw: { width: s.width, height: s.height, channels: 3 } }).png().toFile(path.join(o.dir, `${String(i).padStart(3, '0')}-${s.name.replace(/[^\p{L}\p{N}]+/gu, '_').slice(0, 40)}.png`)); }
 const n = shots.length, cols = n === 1 ? 1 : n <= 4 ? 2 : Math.ceil(Math.sqrt(n)), k = Math.min(1, Number(o.sheet ?? 1920) / (cols * W)), tw = Math.round(W * k), th = Math.round(H * k), rows = Math.ceil(n / cols), out = path.resolve(o.out ?? `/tmp/photo/${id}.png`); fs.mkdirSync(path.dirname(out), { recursive: true });
 const tiles = []; for (let i = 0; i < n; i++) { const s = shots[i], raw = { raw: { width: s.width, height: s.height, channels: 3 } }, left = (i % cols) * (tw + 6), top = Math.floor(i / cols) * (th + 6); tiles.push({ input: await sharp(s.data, raw).resize(tw, th).png().toBuffer(), left, top }); if (n > 1) tiles.push({ input: Buffer.from(`<svg width="${tw}" height="20"><text x="7" y="14" font-family="sans-serif" font-size="12" fill="#ff3b30" stroke="#fff" stroke-width="2.4" paint-order="stroke">${s.name.replace(/[<&]/g, ' ')}</text></svg>`), left, top }); if (o.thumb) tiles.push({ input: await sharp(s.data, raw).resize(240).extend({ top: 2, left: 2, right: 2, bottom: 2, background: '#fff' }).png().toBuffer(), left: left + tw - 244, top: top + th - Math.round((240 * H) / W) - 4 }); }
 let img = sharp({ create: { width: cols * tw + (cols - 1) * 6, height: rows * th + (rows - 1) * 6, channels: 3, background: '#111' } }).composite(tiles);

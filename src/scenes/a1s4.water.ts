@@ -28,12 +28,12 @@ const SKY = /* glsl */ `
 float cloudAt(vec2 q) { float a = textureLod(uNoise, q * vec2(.21, .56) + vec2(uTime * .0012, .31), 0.).r, b = textureLod(uNoise, q * vec2(.55, 1.30) + vec2(uTime * .0020, .07), 0.).g, c = textureLod(uNoise, q * vec2(1.7, 3.1) + .5, 0.).b; return a * .68 + b * .27 + c * .05; }
 vec3 eveningSky(vec3 R, vec2 P) {
   float e = clamp(R.y, 0., 1.);
-  // low down it is apricot, then rose, then for a moment the green that nobody believes when it is painted
-  vec3 c = mix(vec3(1., .70, .44), vec3(.985, .60, .58), smoothstep(.16, .30, e)); c = mix(c, vec3(.99, .74, .66), smoothstep(.30, .38, e)); c = mix(c, vec3(.86, .89, .74), smoothstep(.37, .45, e)); c = mix(c, vec3(.58, .81, .78), smoothstep(.45, .60, e)); c = mix(c, vec3(.42, .68, .76), smoothstep(.62, .95, e));
-  vec2 q = P * vec2(.055, .10) + R.xz / max(e, .16) * vec2(.9, 1.3); float k = cloudAt(q), up = cloudAt(q + vec2(.10, -.34));
-  float body = smoothstep(.535, .550, k), lit = clamp((k - up) * 9. + .55, 0., 1.), rim = smoothstep(.512, .535, k) * (1. - body);
-  c = mix(c, c * vec3(.93, .74, .78), rim * .8); c = mix(c, mix(vec3(.93, .58, .62), vec3(1., .95, .86), smoothstep(.30, .62, lit)), body * .94);
-  vec3 S = normalize(vec3(-.40, .36, -.87)); float s = max(dot(normalize(R), S), 0.); c = mix(c, vec3(1., .92, .66), clamp(pow(s, 30.) * .50 + smoothstep(.9925, .9945, s), 0., 1.));
+  // one long wipe of the brush: apricot low down, cream, and overhead the green that nobody believes when it is painted. A few thin clouds, never more than a breath
+  vec3 c = mix(vec3(1., .70, .42), vec3(1., .80, .60), smoothstep(.20, .345, e)); c = mix(c, vec3(.97, .90, .74), smoothstep(.345, .40, e)); c = mix(c, vec3(.66, .85, .82), smoothstep(.40, .475, e)); c = mix(c, vec3(.40, .69, .77), smoothstep(.475, .80, e));
+  vec2 q = P * vec2(.040, .11) + R.xz / max(e, .16) * vec2(.55, 1.9); float k = cloudAt(q), up = cloudAt(q + vec2(.06, -.30));
+  float body = smoothstep(.535, .625, k), lit = clamp((k - up) * 7. + .60, 0., 1.);
+  c = mix(c, mix(vec3(.98, .77, .66), vec3(1., .96, .88), smoothstep(.25, .65, lit)), body * .55);
+  vec3 S = normalize(vec3(-.40, .36, -.87)); float s = max(dot(normalize(R), S), 0.); c = mix(c, vec3(1., .93, .70), clamp(pow(s, 30.) * .50 + smoothstep(.9925, .9945, s), 0., 1.));
   return c;
 }`;
 
@@ -112,7 +112,7 @@ export class Water {
       head: `uniform float uLevel;${INSIDE}`, uniforms: { uLevel: this.level, ...(more.uniforms as Record<string, { value: number }>) },
       vert: 'wp.y = 2. * uLevel - wp.y; n.y = -n.y; wp.x += .035 * sin(wp.y * 7. + uTime * 1.6) * smoothstep(0., .8, uLevel - wp.y); vZ = vec2(.5 - .5 * projectionMatrix[2][2], .5 * projectionMatrix[3][2]);',
       frag: `{ float t2 = (uLevel - uEye.y) / min(W.y - uEye.y, -.001); vec3 S = uEye + (W - uEye) * t2; if (W.y > uLevel || !inField(S.xz)) discard; gl_FragDepth = vZ.x + vZ.y / (dep * t2) - 3.4e-4 + 1.0e-4 * min(dep * (1. - t2), 3.); /* on the surface, and still in order among themselves */
-        C = mix(C, vec3(1., .74, .68), .30 + .28 * smoothstep(.2, 1.7, uLevel - W.y)); tone *= .35; shadeOf = .16; line *= .40; }`,
+        C = mix(C, vec3(1., .84, .68), .26 + .28 * smoothstep(.2, 1.7, uLevel - W.y)); tone *= .35; shadeOf = .16; line *= .40; }`,
     });
     m.vertexShader = m.vertexShader.replace('out vec2 vUv;', 'out vec2 vUv; flat out vec2 vZ;'); m.fragmentShader = m.fragmentShader.replace('in vec2 vUv;', 'in vec2 vUv; flat in vec2 vZ;');
     return this.ctx.own(m);

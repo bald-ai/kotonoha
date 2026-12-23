@@ -11,7 +11,7 @@ import { ease } from '../core/ease';
 import { fx } from '../fx';
 import { lerp, type V3 } from '../kit/geo';
 import { buildLand, floorAt, type Valley, type Words } from './a1s4.land';
-import { AT, CROSS, HER, HOME, POND, Y, rim } from './a1s4.plan';
+import { AT, CROSS, HER, HOME, POND, STACKS, Y, rim } from './a1s4.plan';
 import { Furrows, Mist, Through, soil } from './a1s4.plough';
 import { green } from './a1s4.green';
 import { Band, Kite, Plug, buildThings, racks, strawBoot, type Things } from './a1s4.props';
@@ -71,7 +71,9 @@ export class Terraces {
     this.water = new Water(ctx, w); await ctx.breathe();
     for (const p of [this.mother.body, this.child.body, this.her.body]) this.water.person(p);
     this.water.thing(this.v.things.tub); await ctx.breathe();
-    racks(ctx, w, [{ at: [-4.6, 1.5, -13.6], yaw: 0.10, n: 15 }, { at: [3.6, 2.3, -17.0], yaw: -0.02, n: 13 }, { at: [-15.6, 2.3, -14.4], yaw: 0.72, n: 11 }, { at: [-3.0, 3.15, -21.0], yaw: 0.0, n: 18 }, { at: [-20.4, 3.15, -14.6], yaw: 0.86, n: 9 }]);
+    // two racks, far apart, and between them straw in ones, twos and threes
+    racks(ctx, w, [{ at: [-4.9, 1.5, -13.6], yaw: 0.10, n: 13 }, { at: [-20.4, 3.15, -14.6], yaw: 0.86, n: 9 }],
+      STACKS);
     await green(ctx, w, this.v); await ctx.breathe();
     ctx.onUpdate((dt) => this.update(dt));
     return this;
@@ -82,7 +84,7 @@ export class Terraces {
     const { child, kite, father, mother } = this, th = this.v.things;
     child.body.point('chest', WAIST, this.hand); kite.update(dt, this.hand, this.ctx.mood.num('wind')); this.plug.update(dt); this.water.update(); this.through.update(dt);
     // the slip hangs on the string an arm above its head
-    this.t2.copy(kite.string.b.value).sub(this.hand).normalize(); this.slip.pos.copy(this.hand).addScaledVector(this.t2, 1.62); this.slip.pos.y -= 0.02;
+    this.t2.copy(kite.string.b.value).sub(this.hand).normalize(); this.slip.pos.copy(this.hand).addScaledVector(this.t2, 2.0); this.slip.pos.y -= 0.02;
     // the bucket is in its arms, or stands where it was put down
     this.hug += (this.hugging - this.hug) * Math.min(1, dt * 7); const b = th.bucket, s = Math.sin(child.yaw), c = Math.cos(child.yaw), k = this.hug;
     if (this.keepBucket) { b.position.set(lerp(AT.bucket[0], child.pos.x + s * SKIN, k), lerp(0, child.pos.y + 0.10, k), lerp(AT.bucket[2], child.pos.z + c * SKIN, k)); b.rotation.y = child.yaw * k; }
@@ -99,11 +101,11 @@ export class Terraces {
 
   /** The slab falls from the warm stone, turning, onto the ledge. */
   async drop(): Promise<void> {
-    const a = this.v.things.carved.at, p = rim(133.5, POND.r + 0.86), q = this.fallen.pos;
+    const a = this.v.things.carved.at, p = rim(115, POND.r + 0.80), q = this.fallen.pos;
     fx.puff([a[0], a[1], a[2]], { size: 0.35, n: 5, quiet: true });
     await this.ctx.tween(1.1, (k) => { q.set(lerp(a[0], p[0], k) + 0.16 * Math.sin(k * 9) * (1 - k), lerp(a[1] + 0.2, Y.ledge + 0.36, k * k * (3 - 2 * k)), lerp(a[2], p[1], k)); }, ease.linear);
   }
-  dropped(): void { const p = rim(133.5, POND.r + 0.86); this.fallen.pos.set(p[0], Y.ledge + 0.36, p[1]); }
+  dropped(): void { const p = rim(115, POND.r + 0.80); this.fallen.pos.set(p[0], Y.ledge + 0.36, p[1]); }
   /** All stones in the valley hop: whoever is not held down by something. */
   hopAll(h = 0.16): void { const { child, plug } = this; if (!child.air) child.hop(h * 1.5); this.rock = Math.max(this.rock, 0.8); plug.shake(); this.kite.nod(); }
 

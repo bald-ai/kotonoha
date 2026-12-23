@@ -103,10 +103,10 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
   await ctx.breathe();
   bank(g, curve(WAYOUT.map(([x, z]): V3 => [x, 0, z]), 26).map((p): V2 => [p[0], p[2]]), 1.55, Y.ledge + 0.05, 2.0, { color: '#7f9f5c', grass: '#dcc88e', word: w.field, seed: 7, round: 0.1 });
   // ── the right side: the terrace with the tub, and the round ledge under the dam
-  const low = st.land([[7.9, -10.9], [7.75, -8.8], [8.0, -6.9], [9.2, -5.6], [11.4, -4.9], [14.6, -4.6], [18.6, -4.9], [25, -6.2], [34, -7.5], [34, -16], [20, -16], [9, -14]], { y: Y.low, side: 'wall', drop: 2.6, relief: 0.04, walk: false, word: w.strength, color: '#cfc98a', color2: '#a9c48a', sideColor: '#c3b79e', cell: 1.4 });
+  const low = st.land([[7.9, -10.9], [7.75, -8.8], [8.0, -6.9], [9.2, -5.6], [11.4, -4.9], [14.6, -4.6], [18.6, -4.9], [25, -6.2], [34, -7.5], [34, -16], [20, -16], [9, -14]], { y: Y.low, side: 'wall', drop: 2.6, relief: 0.04, walk: false, word: w.strength, color: '#cfc98a', color2: '#a9c48a', sideColor: '#c3b79e', cell: 1.4, calm: true });
   await ctx.breathe();
   const L = POND.r + 1.02, arc = (a0: number, a1: number, n: number, R: number): V2[] => Array.from({ length: n + 1 }, (_, i) => rim(lerp(a0, a1, i / n), R));
-  const ledge = st.land([...arc(232, 72, 12, L), [18.4, -8.3], [21.5, -9.4], [28, -11], [36, -13], [36, -24], [16, -26], [9.6, -22]], { y: Y.ledge, side: 'wall', drop: 2.4, relief: 0, walk: false, word: w.strength, color: '#d9d2a4', color2: '#b9c993', sideColor: '#c9bfa8', cell: 1.4 });
+  const ledge = st.land([...arc(232, 72, 12, L), [18.4, -8.3], [21.5, -9.4], [28, -11], [36, -13], [36, -24], [16, -26], [9.6, -22]], { y: Y.ledge, side: 'wall', drop: 2.4, relief: 0, walk: false, word: w.strength, color: '#d9d2a4', color2: '#b9c993', sideColor: '#c9bfa8', cell: 1.4, calm: true });
   await ctx.breathe();
   dam(st.geo('built'), w);
   await ctx.breathe();
@@ -134,11 +134,11 @@ const PATHS: readonly (readonly [number, number, number, number])[] = [[-15, 7.6
 /** A round wall of fitted stone, two metres high, full to the brim. */
 function dam(g: Geo, w: Words): void {
   const a0 = 236, a1 = 18, n = 46, H = Y.dam - Y.ledge, pts = Array.from({ length: n + 1 }, (_, i) => rim(lerp(a0, a1, i / n), POND.r)), nor = pts.map(([x, z]): V2 => { const dx = x - POND.at[0], dz = z - POND.at[1], l = Math.hypot(dx, dz); return [dx / l, dz / l]; });
-  wallFace(g, { p: pts, n: nor, h: pts.map(() => Y.dam), closed: false, bottom: Y.ledge, drop: H + 0.1, seed: 11, word: w.strength, P: { stone: '#d2c8b2', stone2: '#b9ad95', moss: '#8fae72', rock2: '#d3c7ae', rock: '#a59f90' } as never, turf: '#a9c48a' });
+  wallFace(g, { p: pts, n: nor, h: pts.map(() => Y.dam), closed: false, bottom: Y.ledge, drop: H + 0.1, seed: 11, word: w.strength, P: { stone: '#d2c8b2', stone2: '#b9ad95', moss: '#8fae72', rock2: '#d3c7ae', rock: '#a59f90' } as never, turf: '#a9c48a', calm: true });
   // its rim, and the water behind it
   g.sheet(60, 2, (u, v) => { const p = rim(u * 360, POND.r + 0.06 - v * 0.62); return [p[0], Y.dam + (v > 0.9 ? -0.05 : 0.0), p[1]]; }, { closedU: true, kind: 'stone', color: '#d8cfba', word: w.strength, line: 'thin' });
   g.sheet(60, 1, (u, v) => { const p = rim(u * 360, POND.r - 0.56 - v * 0.03); return [p[0], Y.dam - 0.05 - v * 0.6, p[1]]; }, { closedU: true, kind: 'stone', color: '#8e8371', word: w.strength, line: 'thin' });
-  g.extrude(Array.from({ length: 40 }, (_, i) => { const p = rim((i / 40) * 360, POND.r - 0.5); return [p[0], p[1]] as V2; }), 0.05, { kind: 'water', sway: 1, color: P.water, word: w.field, noBase: true, line: 'thin' }).move(0, Y.pond, 0);
+  g.extrude(Array.from({ length: 40 }, (_, i) => { const p = rim((i / 40) * 360, POND.r - 0.5); return [p[0], p[1]] as V2; }), 0.05, { kind: 'water', sway: 1, color: P.water, word: w.field, noBase: true, line: 'thin' }).move(0, Y.pond, 0).tint((_x, _y, z) => mix('#a4d0dc', '#ffdcb8', clamp((POND.at[1] + 3.6 - z) / 7.2, 0, 1)));
 }
 
 /** What stands behind the valley: a mountain with a little snow, hills in the haze. */

@@ -35,7 +35,9 @@ export function crag(g: Geo, o: Crag): Ledge[] {
       };
       const n = Math.max(4, Math.round(w * 1.1)), dk = clamp(o.dark?.(um) ?? 0, 0, 1), tone = mix(mix(o.color, '#5d5750', 0.10 + 0.22 * r()), '#37342f', dk * 0.75);
       const rows = [0, breaks[0] * 0.5, breaks[0], breaks[0] + 0.012, (breaks[0] + breaks[1]) / 2, breaks[1], breaks[1] + 0.012, (breaks[1] + 1) / 2, 0.93, 1];
-      g.sheet(n, rows.length - 1, (u, v) => at(u, rows[Math.round(v * (rows.length - 1))]), { color: tone, kind: 'rock' }).smooth(24).shade(0.55, 1).tint((x, y) => { const m = noise2(x * 0.45 + seed, y * 0.3) * 0.5 + 0.5; return mix(mix(tone, '#4b463f', 0.3 * smoothstep(4.5, -0.5, y)), P.ground2, 0.6 * smoothstep(0.55, 0.75, m) * (1 - dk)); });
+      // painted from the brow downwards: the brush is full up there and runs dry on the way, so the foot is nearly bare paper. In front of it stand small things that must be seen
+      const pale = (y: number): number => smoothstep(0.62, 0.02, (y - foot) / (h - foot)) * (1 - 0.6 * dk);
+      g.sheet(n, rows.length - 1, (u, v) => at(u, rows[Math.round(v * (rows.length - 1))]), { color: tone, kind: 'rock', line: 'thin' }).smooth(24).shade(1, 0.70).tint((x, y) => { const m = noise2(x * 0.45 + seed, y * 0.3) * 0.5 + 0.5; return mix(mix(tone, P.ground2, 0.5 * smoothstep(0.55, 0.78, m) * (1 - dk)), '#e6dfd2', 0.62 * pale(y)); });
       // moss on top, a soft pillow that hangs over the edge a little
       g.sheet(n, 3, (u, v) => { const p = at(u, 1), b = v * cap; return [p[0] - nx * (b - 0.22), p[1] + 0.3 * Math.sin(Math.min(1, v * 1.5) * Math.PI * 0.5) + (v < 0.05 ? -0.35 - 0.3 * hash3(Math.round(u * n), 3, seed) : 0) + b * 0.12, p[2] - nz * (b - 0.22)]; }, { color: mix(P.ground2, '#4c7a62', 0.25 + dk * 0.4), kind: 'ground', line: 'thin' });
       { const p = at(0.5, 1); tops.push({ at: [p[0] - nx * 1.5, p[1] + 0.25, p[2] - nz * 1.5], w, h, face: at }); }
@@ -53,13 +55,13 @@ export async function buildLand(ctx: SceneCtx, extra?: (g: Geo) => void): Promis
   await ctx.breathe();
 
   // The rock. Two walls on each side: a low one in front, a high one behind, like curtains drawn back from the gate.
-  const rock = mix(mix(P.built2, PIGMENT.stone, 0.6), PIGMENT.stoneDeep, 0.3), w = ctx.geo(4);
+  const rock = mix(mix(mix(P.built2, PIGMENT.stone, 0.6), PIGMENT.stoneDeep, 0.3), '#aab0c0', 0.42), w = ctx.geo(4);
   w.paint({ line: 'normal' });
   const left = crag(w, { path: [[-46, 6], [-37, 0.5], [-29, -4.5], [-23.5, -6.2], [-18, -7.6], [-13, -7.4], [-9.6, -7.7], [-8.6, -10.8]], top: (u) => lerp(16, 8.4, smoothstep(0.1, 0.8, u)), seed: 1, color: rock, dark: (u) => smoothstep(0.5, 0.05, u) });
-  const leftHigh = crag(w, { path: [[-46, -6], [-30, -11], [-19, -13.5], [-10.4, -12.4], [-9.0, -15]], top: (u) => lerp(27, 13.2, smoothstep(0.1, 0.95, u)), seed: 2, color: mix(rock, '#a9b3b8', 0.35), rib: 1.8, pillar: [3, 7], dark: (u) => 0.5 * smoothstep(0.5, 0.1, u) });
+  const leftHigh = crag(w, { path: [[-46, -6], [-30, -11], [-19, -13.5], [-10.4, -12.4], [-9.0, -15]], top: (u) => lerp(27, 13.2, smoothstep(0.1, 0.95, u)), seed: 2, color: mix(rock, '#b9c4d2', 0.5), rib: 1.8, pillar: [3, 7], dark: (u) => 0.5 * smoothstep(0.5, 0.1, u) });
   await ctx.breathe();
   const right = crag(w, { path: [[8.6, -10.8], [9.6, -7.7], [12.4, -7.2], [17, -7.9], [22, -6.0], [28, -4.6], [36, -0.5], [46, 6]], top: (u) => lerp(9.4, 15.0, smoothstep(0.2, 0.9, u)), seed: 3, color: rock, dark: (u) => smoothstep(0.5, 0.95, u) });
-  const rightHigh = crag(w, { path: [[9.0, -15], [10.4, -12.2], [18, -13.2], [29, -11], [46, -6]], top: (u) => lerp(14.4, 23, smoothstep(0, 0.8, u)), seed: 4, color: mix(rock, '#a9b3b8', 0.35), rib: 1.8, pillar: [3, 7], dark: (u) => 0.5 * smoothstep(0.55, 0.95, u) });
+  const rightHigh = crag(w, { path: [[9.0, -15], [10.4, -12.2], [18, -13.2], [29, -11], [46, -6]], top: (u) => lerp(14.4, 23, smoothstep(0, 0.8, u)), seed: 4, color: mix(rock, '#b9c4d2', 0.5), rib: 1.8, pillar: [3, 7], dark: (u) => 0.5 * smoothstep(0.55, 0.95, u) });
   ctx.add(w);
   await ctx.breathe();
 

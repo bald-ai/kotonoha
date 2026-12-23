@@ -39,7 +39,7 @@ export class Kite {
   readonly mesh: Mesh; readonly string: Cord;
   private readonly sign: ReturnType<typeof ink.signs>;
   /** Where it wants to be, and where it is. */
-  readonly home = new Vector3(-6.6, 8.5, -9.4); readonly pos = new Vector3(-6.6, 8.5, -9.4);
+  readonly home = new Vector3(-6.6, 9.9, -9.4); readonly pos = new Vector3(-6.6, 9.9, -9.4);
   yaw = 0.06; private t = 1.7; private vx = 0; private vy = 0; private dip = 0; private dipV = 0;
   /** Its paper cannot be seen while she looks through it. */
   hidden = false;
@@ -145,14 +145,14 @@ export async function buildThings(ctx: SceneCtx, w: Words, st: Stage): Promise<T
   const u = st.geo('built'), corners: V3[] = [[-6.05, 0, -0.25], [6.75, 0, -0.95]].map(([x, z]) => {
     u.box(0.44, 0.62, 0.30, { kind: 'stone', color: '#cfc7b4', word: w.field, bevel: 0.05 }).noise(0.012, 5, x).move(x, -0.06, z); return [x, 0.34, z + 0.165] as V3; });
   const a = (131 * Math.PI) / 180, ka = -a + Math.PI / 2, kp = rim(131, POND.r + 0.20), carved: V3 = [kp[0] + Math.cos(a) * 0.125, Y.ledge + 1.46, kp[1] + Math.sin(a) * 0.125];
-  u.box(0.92, 0.80, 0.20, { kind: 'stone', color: '#d59a5e', word: CH_ALWAYS, bevel: 0.07 }).noise(0.02, 3, 4).tint((x, y) => mix('#d9a266', '#c1814a', 0.5 + 0.5 * Math.sin(x * 9 + y * 7))).rotY(ka).move(kp[0], Y.ledge + 1.06, kp[1]);
+  u.box(0.92, 0.80, 0.20, { kind: 'stone', color: '#efbf86', word: CH_ALWAYS, bevel: 0.07 }).noise(0.02, 3, 4).tint((x, y) => mix('#f3c88f', '#e2ab6d', 0.5 + 0.5 * Math.sin(x * 9 + y * 7))).rotY(ka).move(kp[0], Y.ledge + 1.06, kp[1]);
   // the hole the plug sits in
   const H = Water.HOLE, ha = ((HER.deg - 9.5) * Math.PI) / 180; u.extrude(circle(0.17, 12), 0.03, { kind: 'matte', color: '#2b2730', word: CH_ALWAYS, line: 'thin' }).rotX(Math.PI / 2).rotY(-ha + Math.PI / 2).move(H[0] + Math.cos(ha) * 0.045, H[1], H[2] + Math.sin(ha) * 0.045);
   return { post, scarecrow: crow, bath, tub: tm, plough: pm, bucket: bm, looks, corners, carved: { at: carved, yaw: ka } };
 }
 
-/** Rice hung up to dry over long poles, thick as thatch: small straw roofs without a house, on every terrace. */
-export function racks(ctx: SceneCtx, w: Words, at: readonly { at: V3; yaw: number; n: number }[]): void {
+/** Rice hung up to dry over long poles, thick as thatch: small straw roofs without a house. And straw that already stands on its own feet: a crowd of little people in skirts, [x, y, z, size]. */
+export function racks(ctx: SceneCtx, w: Words, at: readonly { at: V3; yaw: number; n: number }[], stacks: readonly (readonly [number, number, number, number])[] = []): void {
   const g = ctx.geo(44), r = rng(9), STEP = 0.27;
   for (const k of at) {
     const L = k.n * STEP;
@@ -168,5 +168,11 @@ export function racks(ctx: SceneCtx, w: Words, at: readonly { at: V3; yaw: numbe
       g.rod([-L / 2, 1.33, 0], [L / 2, 1.33, 0], 0.09, { sides: 6, color: '#c08f3c', kind: 'straw', word: w.field, line: 'thin' });
     }).rotY(k.yaw).move(k.at[0], k.at[1], k.at[2]);
   }
+  for (const [i, [x, y, z, k]] of stacks.entries()) g.group(() => {
+    const id = g.newId();
+    g.lathe([[0.50, -0.05], [0.53, 0.04], [0.45, 0.32], [0.31, 0.70], [0.17, 1.00], [0.135, 1.06], [0.15, 1.12], [0.10, 1.20], [0, 1.22]], { sides: 11, crease: 60, kind: 'straw', color: '#dcae52', word: w.field, line: 'normal', id }).noise(0.035, 2.4, i + 3).shade(0.5, 1).tint((_x, h) => mix('#b98534', '#f2cf7a', h / 1.2));
+    for (let j = 0; j < 9; j++) { const a = (j / 9) * TAU + i, q = 0.13 + 0.10 * r(); g.rod([Math.cos(a) * 0.05, 1.08, Math.sin(a) * 0.05], [Math.cos(a) * q, 1.34 + 0.16 * r(), Math.sin(a) * q], 0.022, { sides: 3, color: '#ecc974', kind: 'straw', word: w.field, line: 'thin', id }); }
+    g.tube(circle(0.150, 10).map(([a, b]): V3 => [a, 1.06, b]), 0.028, { closed: true, sides: 5, color: '#8f6a34', kind: 'straw', word: w.field, line: 'thin' });
+  }).rotY(i * 1.3).rotX(0.05 * Math.sin(i * 2.1)).rotZ(0.06 * Math.cos(i * 1.7)).scale(k, k, k).move(x, y, z);
   ctx.add(g);
 }

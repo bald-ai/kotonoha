@@ -61,13 +61,13 @@ export async function dress(ctx: SceneCtx, l: Ledges): Promise<{ mouth: V3; ear:
   // ---- the rock, drawn with the brush: long dry strokes down the side that turns from the light, a crack or two, red ivy over the edge
   const hatch = (p: Ledge, count: number, dark: number): void => {
     for (let i = 0; i < count; i++) { // hemp-fibre strokes
-      const u = 1 - Math.pow(r(), 1.7) * 0.8, k0 = r.range(0.55, 0.99), len = r.range(0.18, 0.5), pts: V3[] = [0, 0.25, 0.5, 0.75, 1].map((t) => { const q = p.face(Math.min(0.99, u + 0.03 * Math.sin(t * 5 + i)), Math.max(0.03, k0 - len * t)); return [q[0], q[1], q[2] + 0.09]; });
+      const u = 1 - Math.pow(r(), 1.7) * 0.8, k0 = r.range(0.72, 0.99), len = r.range(0.14, 0.34), pts: V3[] = [0, 0.25, 0.5, 0.75, 1].map((t) => { const q = p.face(Math.min(0.99, u + 0.03 * Math.sin(t * 5 + i)), Math.max(0.03, k0 - len * t)); return [q[0], q[1], q[2] + 0.09]; });
       n.ink.line(pts, r.range(0.12, 0.34), { dark: dark * r.range(0.6, 1.1), dry: r.range(0.55, 0.85), taper0: 0.1, taper1: 0.7, color: '#4a4450', tint: 0.55 });
     }
-    if (r.chance(0.75)) { const u = r.range(0.2, 0.75); let x = u; const pts: V3[] = Array.from({ length: 7 }, (_, i) => { x += r.bell() * 0.07; const q = p.face(Math.min(0.96, Math.max(0.04, x)), 0.97 - i * 0.12); return [q[0], q[1], q[2] + 0.08]; }); n.ink.line(pts, 0.13, { dark: 0.85, dry: 0.15, taper0: 0.05, taper1: 0.85, color: '#2b262b', tint: 0.4 }); }
+    if (r.chance(0.45)) { const u = r.range(0.2, 0.75); let x = u; const pts: V3[] = Array.from({ length: 7 }, (_, i) => { x += r.bell() * 0.07; const q = p.face(Math.min(0.96, Math.max(0.04, x)), 0.97 - i * 0.12); return [q[0], q[1], q[2] + 0.08]; }); n.ink.line(pts, 0.11, { dark: 0.55, dry: 0.25, taper0: 0.05, taper1: 0.85, color: '#2b262b', tint: 0.4 }); }
   };
-  for (const p of [...l.left, ...l.right]) if (Math.abs(p.at[0]) < 31) hatch(p, 7, 0.62);
-  for (const p of [...l.leftHigh, ...l.rightHigh]) if (Math.abs(p.at[0]) < 34) hatch(p, 5, 0.42);
+  for (const p of [...l.left, ...l.right]) if (Math.abs(p.at[0]) < 31) hatch(p, 3, 0.40);
+  for (const p of [...l.leftHigh, ...l.rightHigh]) if (Math.abs(p.at[0]) < 34) hatch(p, 2, 0.28);
   const ivy = (p: Ledge, u0: number, u1: number, strands: number, long: number, c: readonly string[]): void => {
     for (let i = 0; i < strands; i++) {
       const u = r.range(u0, u1), end = 1 - (long / p.h) * r.range(0.35, 1), pts: V3[] = [0, 0.33, 0.66, 1].map((t) => { const q = p.face(Math.min(0.98, Math.max(0.02, u + 0.05 * Math.sin(t * 4 + i * 2))), lerp(1, end, t)); return [q[0], q[1] + 0.05, q[2] + 0.2]; });

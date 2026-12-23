@@ -68,7 +68,7 @@ export class Play {
     ['子', '子', '子', '子', '女', '男'].forEach((c, i) => onFace(`post${i + 1}`, c, th.post.faces[`n${i}`], 0.165, 'paint', { where: 'post', notice: 3.5, ...read('post', [AT.post[0], AT.post[2]]) }));
     const curtain = (f: Face): Face => ({ ...f, at: [f.at[0] + f.normal[0] * 0.045, f.at[1], f.at[2] + f.normal[2] * 0.045] });
     onFace('bath.left', '男', curtain(th.bath.faces.left), 0.42, 'paint', { color: '#f6efdc', where: 'bath', notice: 5, use: () => { void this.door(0); } }); onFace('bath.right', '女', curtain(th.bath.faces.right), 0.42, 'paint', { color: '#f6efdc', where: 'bath', notice: 5, use: () => { void this.door(1); } });
-    g.sign({ id: 'dam', text: '力', at: th.carved.at, yaw: th.carved.yaw, size: 0.52, style: 'carved', color: '#5b2f1c', notice: 5 });
+    g.sign({ id: 'dam', text: '力', at: th.carved.at, yaw: th.carved.yaw, size: 0.52, style: 'carved', color: '#2a1a16', notice: 5 });
     th.corners.forEach((at, i) => g.sign({ id: `corner${i + 1}`, text: '田', at, size: 0.32, style: 'carved', where: 'corners', notice: 4 }));
     for (const k of ['father', 'mother', 'child', 'secret'] as const) { const f = th.looks[k].faces.top; g.sign({ id: `look.${k}`, text: '人', at: [f.at[0], f.at[1] + 0.02, f.at[2]], size: 0.40, lean: Math.PI / 2, style: 'carved', color: '#e9e2cf', where: `look.${k}`, touch: false }); }
     await ctx.breathe();
@@ -103,7 +103,7 @@ export class Play {
     void v; if (len2(ctx.player.pos.x - AT.spawn[0], ctx.player.pos.z - AT.spawn[2]) < 0.6) { g.fox.show([AT.spawn[0] - 1.05, 0, AT.spawn[2] - 0.75], 1.3); g.fox.follow(); } // beside her, not in front of her
     this.goals(); this.score(); this.look(7);
     // it begins with a word in the sky. From there one follows the string down
-    const first = !FACTS.some((f) => is[f]) && !g.is('look.child') && !g.is('came'); if (first) { ctx.cam.cut({ ...SHOTS.main, look: [-6.4, 7.7, -8.6], frame: [12.5, 7.0], pitch: 11 }); void ctx.opened.then(() => { g.mark('came'); void ctx.cam.play('main', 6.5); }); } else ctx.cam.cut(is.water && !is.dear ? 'glide' : 'main');
+    const first = !FACTS.some((f) => is[f]) && !g.is('look.child') && !g.is('came'); if (first) { ctx.cam.cut({ ...SHOTS.main, look: [-6.1, 8.75, -8.6], frame: [12.8, 7.2], pitch: 9 }); void ctx.opened.then(() => { g.mark('came'); void ctx.cam.play('main', 6.5); }); } else ctx.cam.cut(is.water && !is.dear ? 'glide' : 'main');
     void (async () => {
       await ctx.opened; this.open = true; this.wantShot = first ? 'main' : '';
       if (!is.ploughed) void g.tell('s14.arrive');
@@ -213,7 +213,7 @@ export class Play {
   private strength(): void {
     const { g, v } = this, need = () => !g.has('力') && !is.strong;
     g.hint({ id: 'lift', open: () => need() && !is.lifted, look: () => ({ at: { pos: v.mother.pos, lift: 1.1 }, thing: 'warm stone in the wall' }), show: () => { this.use('mother'); }, about: { verb: 'ask', needs: 'the one who holds the wall', kanji: '力 looks like an arm', funny: 'she lifts the wall to show it' } });
-    g.leaf({ sign: '力', at: v.fallen, size: 0.40, lean: 0.75, thing: 'leaf on the ledge', when: () => is.lifted && this.leafUp, stand: up(128, 0.76) });
+    g.leaf({ sign: '力', at: v.fallen, size: 0.40, lean: 0.75, thing: 'leaf on the ledge', when: () => is.lifted && this.leafUp, stand: up(120, 0.62) });
     // 力 is something one can wear. The ring is the end of her scarf
     g.ring({
       id: 'scarf', at: { pos: this.ringAt }, r: 0.30, thing: 'ring at the end of your scarf', clue: { at: v.v.things.carved.at, name: 'warm stone in the wall' }, wants: ['力'],
@@ -310,9 +310,9 @@ export class Play {
       id: 'family', when: () => !this.brushing,
       about: { verb: 'name', needs: '女 男 子', kanji: 'each of them is seen from where the other one stands', funny: 'the wall sags a finger, the kite dips' },
       tags: [
-        { id: 'mother', is: '女', at: v3(rim(161.5, POND.r + 0.62), Y.ledge + 1.72), cord: 0.32, size: 0.56, thing: 'blank slip at the wall', leaves: true, clue: post, stand: up(136.5, 0.76), from: [AT.mother[0], Y.ledge + 0.6, AT.mother[2]] },
+        { id: 'mother', is: '女', at: v3(rim(164.5, POND.r + 0.62), Y.ledge + 1.98), cord: 0.32, size: 0.56, thing: 'blank slip at the wall', leaves: true, clue: post, stand: up(136.5, 0.76), from: [AT.mother[0], Y.ledge + 0.6, AT.mother[2]] },
         { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.55, offset: [-1.35, 0, 0.1] }, cord: 0.10, size: 0.62, thing: 'blank slip in the field', leaves: true, clue: post, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92) },
-        { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, thing: 'blank slip on the string', leaves: true, clue: post, stand: low(AT.child[0] + 0.55, AT.child[2] + 1.15) },
+        { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, thing: 'blank slip on the string', leaves: true, clue: post, stand: low(AT.child[0] + 1.42, AT.child[2] + 0.30) },
       ],
       wrong: () => { v.plug.shake(); v.kite.nod(); audio.sfx('creak', { gain: 0.6, pitch: -5 }); audio.sfx('pebbles', { gain: 0.4 }); const h = Water.HOLE; fx.water([h[0] - 0.12, h[1], h[2] + 0.1], { size: 0.22, n: 5, floor: Y.ledge }); this.cast.sag(); },
       right: async (s) => { await this.free(); if (g.looking) await g.looking.leave(true); if (!is.family) await this.reunion(s); },

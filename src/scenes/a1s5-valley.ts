@@ -27,20 +27,29 @@ const EDGE = 13.6;
 const floorAt = (d: number): number => (d < 14 ? 0 : lerp(0, -9.4, smoothstep(12, 44, d)) + Math.max(0, d - 45) * 0.122);
 export const valleyLand = (x: number, z: number): number => {
   const d = EYE[2] - z, side = Math.abs(x + 1.5 * Math.sin(z * 0.05)), w = lerp(13, 24, smoothstep(40, 110, d));
-  return floorAt(d) + smoothstep(w, w + 26, side) * (11 + 5 * fbm2(x * 0.04, z * 0.04, 3, 2)) * smoothstep(16, 46, d) + 0.5 * fbm2(x * 0.12, z * 0.12, 3, 7) * smoothstep(16, 34, d);
+  return floorAt(d) + smoothstep(w, w + 26, side) * (11 + 5 * fbm2(x * 0.04, z * 0.04, 3, 2)) * smoothstep(16, 46, d) + 0.5 * fbm2(x * 0.12, z * 0.12, 3, 7) * smoothstep(16, 34, d) * smoothstep(0.23, 0.36, Math.abs(x) / Math.max(d, 1));
 };
 /** Where a line of sight (tangents tx, ty) meets the floor. */
 function land(tx: number, ty: number): V3 {
   if (ty < -EYE[1] / EDGE) { const n = EYE[1] / -ty; return [EYE[0] + tx * n, 0.06, EYE[2] - n]; } // on the level ground right behind the gate
   let d = 30;
   for (let i = 0; i < 24; i++) { const y = EYE[1] + ty * d, f = floorAt(d); d += clamp((y - f) / Math.max(0.05, 0.122 - ty), -8, 8); }
-  return [EYE[0] + tx * d, floorAt(d) + 0.05, EYE[2] - d];
+  return [EYE[0] + tx * d, floorAt(d) + 0.22, EYE[2] - d];
 }
 
-const RIVER_FRAG = /* glsl */ `
+/** Seen through the open gate the same water is a river: the arms swing, they grow wider as they come nearer, and far back they leave a lake in which the moon lies. */
+const RIVER_VERT = /* glsl */ `wp.x += uShift; if (uClose < .5 && col.r < .97) { float q = -wp.z, a = clamp(wp.x * .2, -1., 1.); wp.x += -(uv.y - .5) * mix(8.6, .6, smoothstep(56., 98., q)) + (1.15 * sin(q * .125 + a * 2.4) + .5 * sin(q * .27 + a * 4.)) * smoothstep(99., 86., q); }`;
+const RIVER_FRAG = (): string => /* glsl */ `
+  bool lake = vCol.r > .97; if (uClose < .5 ? W.z > ${(EYE[2] - EDGE - 9).toFixed(2)} || (!lake && W.z < -97.) : lake) discard;   // the ends that lie on the level ground belong to the picture in the crack only, the lake to the other one
   { float al = vUv.x, ac = abs(vUv.y * 2. - 1.), n1 = texture(uNoise, vec2(al * .035 - uTime * .018, vUv.y * .35)).r, q = vUv.y * 7. + (n1 - .5) * 3.4, f = abs(fract(q) - .5) * 2.;
     float run = sin(al * .55 - uTime * 1.3 + floor(q) * 2.1) * .5 + .5, strand = smoothstep(.32 + .3 * run, .12, f), glit = smoothstep(.70, .86, texture(uNoise, vec2(al * .22 - uTime * .05, vUv.y * 1.7 + uTime * .013)).g);
     vec3 day = mix(vec3(.50, .66, .78), vec3(.93, .96, .95), strand), nite = mix(vec3(1.9, 1.85, 1.6), vec3(4.6, 4.1, 3.3), strand * .55 + glit * .5) * (1. - .35 * smoothstep(.7, 1., ac));
+    if (uClose < .5) {                                                             // moonlight on it: broken into short level strokes, brightest in the middle, where the moon stands
+      float r1 = texture(uNoise, vec2(W.x * .050 + uTime * .011, W.z * .11)).r, r2 = texture(uNoise, vec2(W.x * .090 - uTime * .009, W.z * .30 + .4)).g, dash = smoothstep(.52, .60, r1 * .45 + r2 * .55), glade = exp(-pow((W.x - .6) * (lake ? .13 : .16), 2.));
+      if (ac + (r1 - .5) * .8 > .94) discard;
+      nite = mix(vec3(1.50, 1.66, 1.80), vec3(2.5, 2.6, 2.5), smoothstep(.35, .65, r1)); nite = mix(nite, vec3(4.6, 4.2, 3.4), dash * (.12 + .88 * glade)); nite *= 1. - .30 * smoothstep(.55, .95, ac);
+      if (lake) nite = mix(nite, vec3(5.2, 4.7, 3.8), exp(-pow(length(vec2((W.x - .6) * .30, (W.z + 98.) * .40)), 2.)));      // the moon lies in it
+    }
     C = mix(day, nite, uNight.x); tone = .10 * strand * (1. - uNight.x) + .02; line = vAux.w * .5; fog *= .35; }`;
 
 export class Valley {
@@ -48,6 +57,8 @@ export class Valley {
   readonly boat: Mesh;
   /** Metres to the side. While she looks through the crack the river goes along with her eye: behind the wood lies one still picture. */
   readonly shift = { value: 0 };
+  /** 1 while she looks through the crack: then the three lines come right up to the gate, as the sign wants it. */
+  readonly close = { value: 0 };
   private t = 0;
   private readonly way: V3[];
   constructor(ctx: SceneCtx, ch: number) {
@@ -64,7 +75,7 @@ export class Valley {
     tree.group(() => { tree.cone(0.62, 1.5, { sides: 6 }).move(0, 0.4, 0); tree.cone(0.46, 1.2, { sides: 6 }).move(0, 1.15, 0); tree.cone(0.1, 0.5, { sides: 4, color: '#39403c' }); }, { oneId: true }).shade(0.35, 1);
     const near = (x: number, z: number, m: number): boolean => { const d = EYE[2] - z, tx = x / d, ty = (floorAt(d) - EYE[1]) / d; for (const s of this.strokes) for (let i = 1; i < s.length; i++) { const [ax, ay] = s[i - 1], [bx, by] = s[i], l2 = (bx - ax) ** 2 + (by - ay) ** 2, k = clamp(((tx - ax) * (bx - ax) + (ty - ay) * (by - ay)) / l2, 0, 1); if (Math.hypot(tx - lerp(ax, bx, k), (ty - lerp(ay, by, k)) * 0.6) < m) return true; } return false; };
     const list: { at: V3; scale: number; yaw: number; bright: number }[] = [];
-    for (let i = 0; i < 900 && list.length < 430; i++) { const d = 40 + 74 * r(), x = (r() - 0.5) * lerp(46, 104, (d - 40) / 74), z = EYE[2] - d; const s = r.range(0.8, 1.6) * lerp(0.9, 1.4, (d - 40) / 74); if (near(x, z, 0.031) || hides(x, z, 3 * s)) continue; list.push({ at: [x, valleyLand(x, z) - 0.2, z], scale: s, yaw: r() * 6, bright: r.range(0.75, 1.15) }); }
+    for (let i = 0; i < 900 && list.length < 430; i++) { const d = 40 + 74 * r(), x = (r() - 0.5) * lerp(46, 104, (d - 40) / 74), z = EYE[2] - d; const s = r.range(0.8, 1.6) * lerp(0.9, 1.4, (d - 40) / 74); if (near(x, z, 0.044) || hides(x, z, 3 * s) || (z < -89 && z > -107)) continue; list.push({ at: [x, valleyLand(x, z) - 0.2, z], scale: s, yaw: r() * 6, bright: r.range(0.75, 1.15) }); }
     // (not into the shadow map: it would stretch over the whole valley)
     const box = ctx.bounds.clone(); ctx.instances(tree, list, { shadow: false }); ctx.bounds.copy(box);
     ctx.mesh(new Mesh(g.bake(), MAT.world));
@@ -77,7 +88,8 @@ export class Valley {
       if (cut > 0) { const A = run[cut - 1], B = { p: land(lerp(s[cut - 1][0], s[cut][0], 0.5), -EYE[1] / EDGE - 1e-4), u: run[cut].u }, m = 14; run.splice(cut, 0, ...Array.from({ length: m }, (_, i) => { const k = Math.pow((i + 1) / (m + 1), 0.8), x = lerp(A.p[0], B.p[0], k), z = lerp(A.p[2], B.p[2], k); return { p: [x, valleyLand(x, z) + 0.35, z] as V3, u: lerp(A.u, B.u, k) }; }), B); }
       w.ribbon(run.map((q) => q.p), (t) => { const q = run[Math.round(t * (run.length - 1))], d = EYE[2] - q.p[2]; return d * 0.036 * (0.72 + 0.5 * Math.pow(Math.abs(q.u * 2 - 1), 2)) * (1 + 0.1 * Math.sin(q.u * 9)); }, { double: false });
     }
-    ctx.mesh(new Mesh(w.bake(), ctx.own(worldMaterial({ uniforms: { uShift: this.shift }, head: 'uniform float uShift;', vert: 'wp.x += uShift;', frag: RIVER_FRAG }))));
+    w.ribbon([[-44, floorAt(94) + 0.2, -99], [-20, floorAt(92) + 0.24, -98], [0, floorAt(92) + 0.24, -97.5], [24, floorAt(93) + 0.24, -98.5], [48, floorAt(95) + 0.2, -100]], (t) => 9 + 5 * Math.sin(t * Math.PI), { color: '#ffffff', double: false });
+    ctx.mesh(new Mesh(w.bake(), ctx.own(worldMaterial({ uniforms: { uShift: this.shift, uClose: this.close }, head: 'uniform float uShift, uClose;', vert: RIVER_VERT, frag: RIVER_FRAG() }))));
     this.way = this.strokes[1].map(([tx, ty]) => land(tx, ty)).filter((p) => EYE[2] - p[2] > 60);
     const l = new Geo(94); l.paint({ word: 63, kind: 'emissive', color: '#ffd98c', line: 'thin' }); l.sphere(0.34, { seg: 8 }).move(0, 0.7, 0); l.plate([[-0.9, 0], [0.9, 0], [0.6, -0.3], [-0.6, -0.3]], 0.5, { kind: 'wood', color: '#2c2a33' }).move(0, 0.3, 0);
     this.boat = ctx.prop(l, { shadow: false }); this.update(0);

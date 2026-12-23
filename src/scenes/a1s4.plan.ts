@@ -45,7 +45,7 @@ export const HER = { deg: 147.6, yaw: Math.atan2(CROSS[0] - POND.at[0], CROSS[1]
 const her = rim(HER.deg, POND.r + 0.44), at3 = (p: V2, y: number): V3 => [p[0], y, p[1]];
 
 export const AT = {
-  spawn: [-13.6, 0, 7.4], post: [-12.0, 0, 8.4],
+  spawn: [-12.5, 0, 6.9], post: [-13.7, 0, 8.3],
   child: [-10.2, 0, 3.0], lookChild: [-10.9, 0.02, 5.6], bucket: [-10.78, 0, 3.42],
   plough: [-6.9, 0, -3.0], father: [CROSS[0], Y.mud, CROSS[1]], lookFather: [2.45, Y.mud + 0.06, -3.75],
   mother: at3(her, Y.ledge), lookMother: at3(rim(124, POND.r + 0.56), Y.ledge + 0.03), tub: [9.35, Y.low, -7.6],
@@ -77,6 +77,9 @@ export const STEPS: readonly { y: number; line: readonly V2[] }[] = [
   { y: 7.35, line: [[-47, -9.6], [-41.6, -13.6], [-35.6, -20.6], [-29.4, -29.4], [-24.0, -37.0], [-20.0, -44.0], [-17.4, -51.0], [-16.0, -60.0]] },
 ];
 
+/** Straw that stands about on the terraces in ones, twos and threes: x, height of the floor, z, size. */
+export const STACKS: readonly (readonly [number, number, number, number])[] = [[3.3, 1.5, -14.3, 1.05], [4.6, 1.5, -14.7, 0.86], [-13.9, 1.5, -12.2, 1.0], [-0.6, 2.3, -17.3, 0.98], [0.7, 2.3, -17.9, 0.84], [-1.5, 2.3, -18.0, 0.78], [-9.4, 2.3, -16.6, 0.95], [6.0, 3.15, -21.4, 1.0], [-6.4, 3.15, -21.4, 0.92], [-7.6, 3.15, -21.0, 0.78], [-17.0, 3.15, -17.6, 0.9], [1.2, 4.05, -26.0, 0.95], [-11.8, 4.05, -25.2, 0.9], [-12.9, 4.05, -24.9, 0.76]];
+
 /** The sign as it lies over the valley when one looks down from the kite: h metres above the ground, and yet exactly on the strokes below. */
 const EYE: V3 = [-0.3, 39, 0.5], STROKES = 0.35;
 export const over = (h: number): { at: V3; size: number } => { const s = (EYE[1] - h) / (EYE[1] - STROKES); return { at: [EYE[0] + (MIDDLE[0] - EYE[0]) * s, h, EYE[2] + (MIDDLE[1] - EYE[2]) * s], size: SIDE * s }; };
@@ -84,7 +87,7 @@ export const over = (h: number): { at: V3; size: number } => { const s = (EYE[1]
 const lens = { fov: 26, yaw: -4 } as const;
 export const SHOTS = {
   /** The whole valley. It opens here; the big moments are seen from here. */
-  main: { ...lens, look: [-0.7, 1.7, -3.4], pitch: 20.5, frame: [36, 20.25], parallax: 0.7, tall: { look: [-0.4, 5.6, -3.4], frame: [32.5, 50] } },
+  main: { ...lens, look: [-1.1, 3.6, -3.4], pitch: 15, frame: [36.6, 20.6], parallax: 0.7, tall: { look: [-0.4, 5.6, -3.4], pitch: 20.5, frame: [32.5, 50] } },
   /** From the flat stones: father to mother, mother to child, and down through the kite. */
   her: { eye: [CROSS[0] + 0.9, 1.45, CROSS[1] + 0.35], look: [her[0], Y.ledge + 0.72, her[1]], fov: 13, parallax: 0 },
   kid: { eye: [her[0] + 0.25, Y.ledge + 1.32, her[1] + 0.62], look: [AT.child[0], 0.52, AT.child[2]], fov: 4.8, parallax: 0 },
@@ -107,7 +110,7 @@ export const SHOTS = {
   /** Four pieces of evening sky, a tub, a child. */
   glide: { ...lens, look: [-0.75, 0.55, -4.45], pitch: 24, frame: [13.2, 7.4], parallax: 0.6, tall: { look: [-0.9, 1.6, -4.45], frame: [8.8, 14.6] } },
   /** The first look from the child's stone: up at the kite. Then it goes up the string. */
-  up: { eye: [-11.2, 1.05, 6.3], look: [-6.6, 8.3, -9.4], fov: 17, parallax: 0 },
+  up: { eye: [-11.2, 1.05, 6.3], look: [-6.6, 9.6, -9.4], fov: 17, parallax: 0 },
 } as const satisfies Record<string, Shot>;
 
 /** A sign held up against something far away: it hangs half way between the eye and the thing, and looks as big as the thing. */
