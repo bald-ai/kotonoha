@@ -109,7 +109,7 @@ function ghosts(ctx: SceneCtx, wave: IUniform): InstancedMesh {
     const z = -16 - Math.pow(far(), 0.8) * 46, x = far.range(-34, 34) * (1 + (-z - 16) * 0.012); if ((x > 1.5 && x < 20 && z > -25) || (Math.abs(x) < 3 && z > -22)) continue;
     const k = far.range(0.62, 1.4); list.push({ at: [x, 0, z], scale: [k, 1, k], yaw: far() * TAU, tilt: [far.range(-0.02, 0.02), far.range(-0.03, 0.03)], bright: far.range(0.9, 1.1) });
   }
-  const o = { inst: true, uniforms: { uWave: wave }, head: 'uniform vec4 uWave;', vert: `{ float g = clamp((uWave.z - distance(instanceMatrix[3].xz, uWave.xy)) / 9., 0., 1.); wp.y = mix(wp.y, -7. + (wp.y + 7.) * .30, g * g * (3. - 2. * g)); }` };
+  const o = { inst: true, uniforms: { uWood: wave }, head: 'uniform vec4 uWood;', vert: `{ float g = clamp((uWood.z - distance(instanceMatrix[3].xz, uWood.xy)) / 9., 0., 1.); wp.y = mix(wp.y, -7. + (wp.y + 7.) * .30, g * g * (3. - 2. * g)); }` };
   const m = ctx.instances(g, list, { material: ctx.own(worldMaterial(o)), depth: ctx.own(depthMaterial(o)), shadow: false });
   m.frustumCulled = false; return m;
 }

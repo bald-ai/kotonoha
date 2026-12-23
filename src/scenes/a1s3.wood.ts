@@ -15,14 +15,14 @@ import { pad } from '../kit/nature/trees';
 import { AT, Y } from './a1s3.plan';
 
 const OVER = /* glsl */ `float over(float k) { k = clamp(k, 0., 1.) - 1.; return 1. + 2.9 * k * k * k + 1.9 * k * k; }`;
-const HEAD = `uniform vec4 uWave;\n${OVER}`; // xz of the stone, radius of the wave, metres a tree needs to grow
+const HEAD = `uniform vec4 uWood;\n${OVER}`; // xz of the stone, radius of the wave, metres a tree needs to grow
 /** One tree is 1 high, foot at the origin. sway marks the crown. */
 const TREE = /* glsl */ `
-  { vec3 foot = instanceMatrix[3].xyz, q = position, old = (instanceMatrix * vec4(q, 1.)).xyz; float g = (uWave.z - distance(foot.xz, uWave.xy)) / uWave.w, up = over(g / .62);
+  { vec3 foot = instanceMatrix[3].xyz, q = position, old = (instanceMatrix * vec4(q, 1.)).xyz; float g = (uWood.z - distance(foot.xz, uWood.xy)) / uWood.w, up = over(g / .62);
     if (aux.y > 20.) { float s = g < .30 ? 0. : over((g - .30) / .55); vec3 C = vec3(0., .80, 0.); q = C + (q - C) * s; q.y += (up - 1.) * .80; } else { q.y *= up; q.xz *= mix(.3, 1., clamp(g * 1.4, 0., 1.)); }
     if (g <= 0.) q *= 0.;
     wp += (instanceMatrix * vec4(q, 1.)).xyz - old; }`;
-const CARD = /* glsl */ `{ float g = (uWave.z - distance(iPos.xz, uWave.xy)) / uWave.w - .42 - iRot.z * .35, s = g <= 0. ? 0. : over(g / .42); c += normalize(iNor.xyz - 128.) * (s - 1.) * .7; gr *= s; }`;
+const CARD = /* glsl */ `{ float g = (uWood.z - distance(iPos.xz, uWood.xy)) / uWood.w - .42 - iRot.z * .35, s = g <= 0. ? 0. : over(g / .42); c += normalize(iNor.xyz - 128.) * (s - 1.) * .7; gr *= s; }`;
 
 type Tone = 0 | 1 | 2 | 3;
 const TONES: readonly { heart: string; leaf: readonly string[] }[] = [
@@ -36,15 +36,15 @@ const FAR: readonly Cushion[] = [[0.0, 0.87, 0.05, 0.62, 0.115], [0.50, 0.755, 0
 interface Tree { x: number; z: number; y: number; h: number; r: number; tone: Tone; yaw: number; far?: boolean }
 
 export class Wood {
-  private readonly u: { uWave: { value: Vector4 } };
-  private readonly v = { uWave: { value: new Vector4(AT.lift[0], AT.lift[2], 400, 11) } };
+  private readonly u: { uWood: { value: Vector4 } };
+  private readonly v = { uWood: { value: new Vector4(AT.lift[0], AT.lift[2], 400, 11) } };
   private readonly all: Mesh[] = [];
   private readonly near: Mesh[] = [];
   private on = false; private fr = true;
-  get wave(): number { return this.u.uWave.value.z; }
-  set wave(r: number) { this.u.uWave.value.z = r; }
+  get wave(): number { return this.u.uWood.value.z; }
+  set wave(r: number) { this.u.uWood.value.z = r; }
   /** The same for the trees between the lens and the clearing: they come up a moment later, towards us. */
-  set waveFront(r: number) { this.v.uWave.value.z = r; }
+  set waveFront(r: number) { this.v.uWood.value.z = r; }
   get front(): boolean { return this.fr; }
   set front(v: boolean) { this.fr = v; for (const m of this.near) m.visible = this.on && v; this.ctx.app.shadows.dirty = true; }
   show(v: boolean): void { this.on = v; for (const m of this.all) m.visible = v; this.front = this.fr; }
@@ -53,7 +53,7 @@ export class Wood {
   /** xz of the stone, radius of the wave, metres a tree needs to grow. Shared with everything that makes room for the new wood. */
   static waveUniform(): { value: Vector4 } { return { value: new Vector4(AT.lift[0], AT.lift[2], 0, 11) }; }
   constructor(private readonly ctx: SceneCtx, private readonly o: { word: number; height: (x: number, z: number) => number; wave: { value: Vector4 } }) {
-    this.u = { uWave: o.wave };
+    this.u = { uWood: o.wave };
     this.mats = [this.u, this.v].map((u) => ({ mat: ctx.own(worldMaterial({ inst: true, uniforms: u, head: HEAD, vert: TREE })), dep: ctx.own(depthMaterial({ inst: true, uniforms: u, head: HEAD, vert: TREE })), card: ctx.own(leafMaterial({ uniforms: u, head: HEAD, leaf: CARD })) }));
   }
 
