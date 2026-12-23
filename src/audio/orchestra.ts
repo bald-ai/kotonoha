@@ -143,7 +143,7 @@ class Strip {
 
 export class Orchestra {
   readonly theme: Theme; private sr: number; private rng: Rng; private strips: Record<string, Strip> = {}; private chords: Record<string, Chord> = {}; private scale: number[];
-  private q: Go[] = []; private qi = 0; private pos = 0; private secStart = 0; private secName = ''; private nextBar = 0; private bars: number[] = []; private bar = 0; private form: string[] = []; private fi = -1; private mode = ''; private want = ''; private near = ''; private tags = new Set<string>(); private nFolk = 8; private nLay: number; private heat = 0.5; private wind: Wind; private wl = new Float32Array(BLOCK); private wr = new Float32Array(BLOCK); private wg = 0; private passes: Record<string, number> = {};
+  private q: Go[] = []; private qi = 0; private pos = 0; private secStart = 0; private secName = ''; private nextBar = 0; private bars: number[] = []; private bar = 0; private form: string[] = []; private fi = -1; private mode = ''; private want = ''; private near = ''; private tags = new Map<string, number>(); private nFolk = 8; private nLay: number; private heat = 0.5; private wind: Wind; private wl = new Float32Array(BLOCK); private wr = new Float32Array(BLOCK); private wg = 0; private passes: Record<string, number> = {};
   /** What is playing, for tools and tests. */
   log?: (t: number, what: string) => void;
   onNote?: (t: number, part: string, m: number, d: number, v: number) => void;
@@ -157,11 +157,11 @@ export class Orchestra {
   }
 
   layers(n: number): void { this.nLay = n; }
-  /** One mood, or several joined with +. near: the one the player stands closest to; the others move into the background. */
-  mood(m: string, near = ''): void { this.want = m; this.near = near; this.tags = new Set(m.split('+').filter(Boolean)); }
+  /** One mood, or several joined with +, each with a loudness if you like: 'winter:1+spring:0.25'. near: the one the player stands closest to; the others move into the background. */
+  mood(m: string, near = ''): void { this.want = m; this.near = near; this.tags = new Map(m === 'all' ? [] : m.split('+').filter(Boolean).map((x) => { const [k, v] = x.split(':'); return [k, v === undefined ? 1 : +v]; })); this.trim(); }
   /** How many people have given their note to the tune of the act (0..8). */
   folk(n: number): void { this.nFolk = n; }
-  intensity(x: number): void { this.heat = clamp(x, 0, 1); }
+  intensity(x: number): void { this.heat = clamp(x, 0, 1); this.trim(); }
   private plan(): string { const { theme: t, nLay: n } = this; if (n <= 0 && t.void) return '~void'; if (this.want && t.moods?.[this.want]) return this.want; let k = -1; t.stages?.forEach(([min], i) => { if (n >= min) k = i; }); return k < 0 ? '' : '~' + k; }
   private formOf(plan: string): string { const t = this.theme; return plan === '~void' ? t.void! : plan === '' ? t.form : plan[0] === '~' ? t.stages![+plan.slice(1)][1] : t.moods![plan]; }
   private active(d: PartDef): boolean { return this.nLay >= d.lay && this.nLay <= (d.until ?? 999) && (!d.tag || !this.tags.size || this.tags.has(d.tag)); }
@@ -204,13 +204,15 @@ export class Orchestra {
     this.bars = []; for (let b = 0; b <= bars; b++) this.bars.push(this.secStart + Math.round(at(b * B) * sr)); this.bar = 0; this.nextBar = this.bars[0];
   }
 
+  /** Loudness by excitement and by nearness; reaches the players at once, softly. */
+  private trim(): void { for (const k in this.strips) { const s = this.strips[k]; s.heat = db((s.def.hot ?? 0) * (this.heat - 0.5) * 2 - (s.def.tag && this.near && s.def.tag !== this.near ? 8 : 0)) * (s.def.tag && this.tags.size ? this.tags.get(s.def.tag) ?? 0 : 1); } }
   /** At every bar line: who plays from here on? */
   private atBar(): void {
     const end = this.bar === this.bars.length - 1;
     if (end || (this.bar > 0 && this.plan() !== this.mode)) { const t = this.bars[this.bar]; this.q = this.q.slice(this.qi).filter((e) => e.t < t); this.qi = 0; this.secStart = t; this.begin(); }
-    const now = this.bars[this.bar];
+    const now = this.bars[this.bar]; this.trim();
     for (const k in this.strips) {
-      const s = this.strips[k], a = this.active(s.def); s.heat = db((s.def.hot ?? 0) * (this.heat - 0.5) * 2 - (s.def.tag && this.near && s.def.tag !== this.near ? 8 : 0));
+      const s = this.strips[k], a = this.active(s.def);
       if (a && !s.on && s.kind === 'pad') for (const e of this.q) if (e.s === s && e.t < now && e.t + e.d * this.sr > now + this.sr) { const c = { ...e, t: now, d: e.d - (now - e.t) / this.sr }; s.play(c, 0); }
       if (!a && s.on) s.leave(); s.on = a;
     }

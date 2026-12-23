@@ -102,6 +102,9 @@ export function* cueSound(name: Cue, act: Act, step: number, sr: number, rack: R
   if (name === 'name') return tail(yield* go(15, { box: 'mf -:3 D5 | A5:2 B5 F#5 | F#5 E5 B4:2 | D5 E5:3 | -:4 |', soft: 'mp -:4 | - F#4 A4 D5 | - G4 B4 D5 | - A4 B4 E5 | - A4 D5 F#5 |', low: 'mf -:4 | D2:4 | G2:4 | A2:4 | D2:4 |', pad: 'mp -:3 [A3 D4 F#4]:1 | [A3 D4 F#4]:4 | [B3 D4 F#4]:4 | [A3 D4 E4]:4 | [A3 D4 F#4 A4]:4 |', bow: 'mp -:4 | -:4 | [B3 D4 F#4]:4 | [A3 D4 E4]:4 | [A3 D4 F#4 A4]:4 |', rin: 'p -:4 | D5:4 | -:4 | -:4 | D6:4 |', cel: 'p -:4 | -:4 | -:4 | -:4 | - F#6 A6 D7 |' }, 76, 0.5), 3, -20);
   if (name === 'treelight') return tail(yield* go(10.5, { box: 'mf -:.5 E5:.25 A5:.25 B5:.25 C#6:.25 E6:.25 F#6:.25 A6:2 | F#6:1.5 E6:.5 D6:1.5 C#6:.5 | B5:1.5 A5:.5 F#5:2 |', cel: 'mp -:1 A5:.25 B5:.25 C#6:.25 E6:.25 F#6:.25 A6:.25 C#7:1.5 | - A6:.5 F#6:.5 - E6:.5 C#6:.5 | - F#6:.5 D6:.5 A6:2 |', soft: 'mf {A2..A4}:2 [E4 A4 C#5]:2 | [D3 A3 F#4]:2 [A3 E4 C#5]:2 | [B3 F#4 A4]:2 [E3 B3 F#4]:2 |', low: 'f -:2 A2:2 | D3:2 A2:2 | B2:2 E2:2 |', bow: 'mf - [A3 C#4 E4 A4]:3 | [A3 D4 F#4]:2 [A3 E4 A4]:2 | [B3 D4 F#4 A4]:2 [B3 D4 F#4 A4]:2 |', pad: 'mf [A3 C#4 E4]:4 | [A3 D4 F#4]:2 [A3 C#4 E4]:2 | [B3 D4 F#4]:4 |', suzu: 'o.......x...x... / x...x...x...x... / x...x...x.......', taiko: 'x.......X....... / o............... / o...............', chime: 'mp -:2 E7:2 | -:4 | A7:4 |' }, 92, 0.6), 2.8, -18);
   if (name === 'gather') return yield* gather(sr, go);
+  if (name === 'wave') return yield* wave(sr, go);
+  // the fox folds itself again, quickly this time: ear, ear, nose, tail (0, 0.28, 0.56, 0.9 s); the tune is the same as when it opened, and it does not stop one note early
+  if (name === 'refold') { const s = yield* go(4, { box: 'mf D5:.28 A5:.28 B5:.34 D6:3.1 |', soft: 'mp D4:.28 A4:.28 B4:.34 [D4 F#4 A4]:3.1 |', cel: 'mp -:1.1 F#6:.16 A6:.16 D7:2.58 |' }, 60, 0.1); blend(s, paper(sr, [0, 0.28, 0.56, 0.9], 4), 1); return tail(s, 1.2, -24); }
   return yield* wind(sr, go);
 }
 
@@ -120,10 +123,10 @@ function* gather(sr: number, go: Go): Work<Float32Array<ArrayBuffer>[]> {
 }
 type Go = (sec: number, p: Record<string, string>, bpm?: number, human?: number) => Work<Studio>;
 /**
- * The end of the world, second by second as in docs/acts/act1.md: 0.0 everything holds its breath, 0.3 the wind hits, 0.6 the signs come off, 1.0 to 3.4 the colour is dragged
+ * The wave alone, second by second as in docs/acts/act1.md, for whoever wants to time the drums before it with 'gather': 0.0 everything holds its breath, 0.3 the wind hits, 0.6 the signs come off, 1.0 to 3.4 the colour is dragged
  * across the picture, 3.6 stillness, one high glass note, and then nothing.
  */
-function* wind(sr: number, go: Go): Work<Float32Array<ArrayBuffer>[]> {
+function* wave(sr: number, go: Go): Work<Float32Array<ArrayBuffer>[]> {
   const T = 8.5, stop = 3.55, e = (t: number): number => (t < 0.28 ? 0 : t < stop ? 0.55 + 0.45 * smooth((t - 0.28) / 2.4) : 0), r = new Rng(8), w = new Studio(sr, T, 4242, true);
   const s = yield* go(T, { koto: 'f -:.6 {B4..D4}:.4 {F#5..B4}:.35 {D6..F#4}:.4 {B5..D4}:.4 {F#6..B4}:.45 {B3..B6}:.9 -:.5 | -:4 |', box: 'mf -:.6 D5:.3 A5:.3 B5:.3 D6:.22 A6:.22 B6:.22 D7:.16 A6:.16 B6:.16 D7:.9 -:.46 | -:4 |', taiko: '.X.x.x.xxxxXXX.. / ................', bow: 'f -:.3 [B2 F#3 B3 D4 G4]:3.2 -:.5 | -:4 |', chime: 'mf -:3.6 F#7:.4 | -:4 |', rin: 'mp -:3.62 F#6:.38 | -:4 |' }, 60, 0.5);
   for (const p of [-0.8, 0.8]) { w.noise(0, T, 'bp', (t) => 330 + 1500 * e(t) + 90 * Math.sin(t * 7 + p), 1.3, 0.8, e, p); yield; w.noise(0, T, 'bp', (t) => 900 + 4600 * e(t), 0.6, 0.4, (t) => e(t) ** 1.5, -p); yield; w.noise(0, T, 'lp', (t) => 110 + 160 * e(t), 0.8, 0.8, e, p); yield; }
@@ -132,4 +135,21 @@ function* wind(sr: number, go: Go): Work<Float32Array<ArrayBuffer>[]> {
   w.noise(stop - 0.1, 3.5, 'bp', 5200, 0.5, 0.05, [0.05, 0.2, 3.2]); const cut = (t: number): number => (t < stop ? 1 : t < stop + 0.05 ? 1 - (t - stop) / 0.05 : 0); w.shape((t) => (t < stop ? 1 : cut(t) + (1 - cut(t)) * 0.35));
   const keep = s.l.slice(), keepR = s.r.slice(), dry = (t: number): number => (t < 3.5 ? 1 : 0); for (let i = 0; i < s.n; i++) { const t = i / sr, k = t < 3.5 ? 1 : t < 3.58 ? 1 - (t - 3.5) / 0.08 : dry(t); s.l[i] = keep[i] * (t < 3.6 ? k : 1); s.r[i] = keepR[i] * (t < 3.6 ? k : 1); }
   blend(s, w, 0.75); s.shape((t) => 1 - smooth((t - T + 2) / 2)).level(-16); return [s.l, s.r];
+}
+
+/**
+ * The end of the world in three bars of 3.2 s and a silence (the prologue is cut to it): the three notes, asked faster and faster; strings torn loose and blown upwards; drums rolling up from below; one great wave,
+ * and then the paper is white. The last two seconds are silence on purpose.
+ */
+function* wind(sr: number, go: Go): Work<Float32Array<ArrayBuffer>[]> {
+  const T = 14, top = 9.6;
+  const s = yield* go(T, {
+    box: 'mp D5 A5 B5 - | D5:.6 A5:.6 B5:.8 D5:.5 A5:.5 B5:1 | D5:.4 A5:.4 B5:.4 D6:.35 A6:.35 B6:.35 D6:.25 A6:.25 B6:.25 D6:.2 A6:.2 B6:.6 |', koto: 'mp -:4 | -:2 {B4..D4}:.8 -:.2 {F#5..B4}:.6 -:.4 | {D6..D4}:.6 {B5..F#4}:.5 {F#6..D5}:.5 {A5..D4}:.4 {D6..F#4}:.4 {B4..B6}:.8 {D4..D7}:.8 |',
+    low: 'mf B2:4 | G2:4 | E2:2 F#2:2 |', taiko: '........,....... / o.....o...o.o.o. / x.x.xxxxXxXXXXXX', bow: 'mp [B3 D4 F#4]:4 | [B3 D4 G4]:4 | [B3 C#4 F#4 B4]:4 |', bell: 'mf -:4 | -:4 | -:4 |', flute: 'mf -:4 | -:4 | (F#4:.6 B4:.6 D5:.6 F#5%:1.8) -:.4 |',
+  }, 75, 0.8), w = new Studio(sr, T, 4242, true), r = new Rng(8), g = (t: number): number => 0.12 + 0.88 * smooth(t / top) ** 1.6;
+  for (const p of [-0.7, 0.7]) { w.noise(0, T, 'bp', (t) => 240 + 1250 * g(t) + 70 * Math.sin(t * 3.1 + p), 1.5, 0.5, (t) => g(t) * (0.8 + 0.2 * Math.sin(t * 2.3 + p)), p); yield; w.noise(0, T, 'bp', (t) => 700 + 4200 * g(t), 0.6, 0.22, (t) => g(t) ** 1.6, -p); yield; w.noise(0, T, 'lp', (t) => 90 + 130 * g(t), 0.8, 0.5, g, p); yield; w.noise(0, T, 'bp', (t) => mtof(66) * (1 + 0.5 * smooth((t - 4) / 6)), 24, 0.16, (t) => g(t) ** 2, p); yield; }
+  // everything written flies past: tags, papers, shop signs
+  w.grains(2.4, 7.4, (t) => 3 + 34 * smooth(t / 7) ** 2, (t) => { const p = r.r(-1, 1); w.noise(t, r.r(0.1, 0.32), 'bp', (u) => r.r(1500, 2400) + 5200 * u, 0.9, 0.16 * g(t), [0.05, 0.05, 0.1], p); if (r.chance(0.3)) w.modes(t, r.r(500, 1500), [[1, 0, 0.09], [1.7, -5, 0.05]], 0.05, p, 0.6); });
+  const cut = (t: number): number => (t < top ? 1 : 1 - smooth((t - top) / 0.5)); s.shape((t) => (t < top - 0.1 ? 1 : 1 - smooth((t - top + 0.1) / 0.28))); w.shape((t) => (t < top ? 1 : 0.9 * cut(t) + 0.1 * (1 - smooth((t - top) / 2.4))));
+  for (let i = 0; i < s.n; i++) { s.l[i] = s.l[i] * 0.9 + w.l[i] * 0.55; s.r[i] = s.r[i] * 0.9 + w.r[i] * 0.55; } s.level(-17, false); return [s.l, s.r];
 }

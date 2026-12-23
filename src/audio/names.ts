@@ -23,8 +23,9 @@ export const CUES = [
   'secret',     // a hidden extra, a joke found
   'colour',     // a big flood of colour, 6 s (use with sfx 'flood')
   // ---- the great moments, timed second by second as in docs/acts ----
-  'gather',     // prologue P4: lights go out, slow drum, wind rising, up to 11 s; 'wind' cuts it off
-  'wind',       // prologue P6: 0.3 it hits, 0.6 signs fly, 1.0-3.4 the colour goes, 3.6 stillness and one glass note, then nothing
+  'wind',       // prologue, one piece: bar 1 (0 s) the lanterns go out, bar 2 (3.2 s) the page, bar 3 (6.4 s) the wave, 9.6 s white, nothing
+  'gather',     // … or in two: slow drum and wind rising, up to 11 s, until 'wave' cuts it off
+  'wave',       // 0.3 it hits, 0.6 signs fly, 1.0-3.4 the colour goes, 3.6 stillness and one glass note, then nothing
   'fold',       // the page folds itself: ear, ear, nose, tail (0, 0.5, 1.0, 1.55 s)
   'onetree',    // I-1: creak, climbing plucked notes, 2.0 the first full chord, 2.6 the root, 4.5 leaves
   'forest',     // I-3: 0.5 three struck notes, 1.2 the biggest drum, every string climbs, 4.2 one long chord
@@ -42,6 +43,7 @@ export const CUES = [
   'sunrise',    // IV-2: 0.8 s nothing, the big bell, then a bar of stone (4 s), river (6.4 s), lanterns (9.5 s) as they light up
   'twist',      // 手紙 てがみ テガミ: all three peoples say it together for the first time
   'unfold',     // tail, nose, ear, ear (0, 0.8, 1.6, 2.4 s): the fox is a letter again
+  'refold',     // ear, ear, nose, tail, quickly (0, 0.28, 0.56, 0.9 s): it is back
   'delivered',  // the three notes, and at last the fourth
   'whole',      // the light walks over all twelve lines: the whole letter in five seconds
 ] as const;
@@ -50,8 +52,8 @@ export type Cue = (typeof CUES)[number];
 export const SFX = [
   // feet: opts.on = 'stone' | 'wood' | 'grass' | 'snow' | 'water' | 'leaves' | 'paper'
   'step', 'land',
-  // paper and fox
-  'fold', 'unfold', 'flutter', 'foxstep', 'foxhop', 'fox', 'ear', 'cough', 'sneeze', 'sniff', 'page', 'leaf',
+  // paper and fox. 'unfoldstep' has four takes: { take: 0..3 } = tail, nose, ear, ear
+  'fold', 'unfold', 'unfoldstep', 'flutter', 'foxstep', 'foxhop', 'fox', 'ear', 'cough', 'sneeze', 'sniff', 'page', 'leaf',
   // ink
   'brushdown', 'brushup', 'inkdrop', 'flood', 'stamp',
   // words and puzzles
@@ -69,8 +71,8 @@ export const SFX = [
   // Lantern town
   'switch', 'lever', 'ding', 'cabledoor', 'beep', 'whirr', 'clank', 'coin', 'sparkle', 'rocket', 'ornament', 'snore', 'bark',
   // big and small things the acts asked for
-  'purr', 'pebbles', 'cork', 'giantstep', 'heart', 'knock', 'donn', 'wring', 'honk', 'breathe', 'hiccup', 'crow', 'screw', 'buzz', 'relay', 'bump', 'peel', 'icecrack', 'tray', 'scorch',
-  'whistle', 'letters', 'melt', 'chip', 'plank', 'laugh', 'pen', 'gong', 'creak', 'tub', 'leaves', 'wings',
+  'purr', 'pebbles', 'cork', 'giantstep', 'heart', 'tok', 'knock', 'slap', 'glass', 'row', 'ribbit', 'lacquer', 'xylo', 'wring', 'honk', 'breathe', 'hiccup', 'crow', 'screw', 'buzz', 'relay', 'bump', 'peel', 'freeze', 'crack', 'roll', 'pop', 'snip', 'sweep', 'scrape', 'dig', 'tray', 'scorch',
+  'whistle', 'letters', 'melt', 'chip', 'laugh', 'pen', 'gong', 'creak', 'tub', 'leaves', 'wings',
   // jokes
   'pof', 'boing', 'pon', 'quack', 'whoosh',
 ] as const;
@@ -79,7 +81,7 @@ export type Ground = 'stone' | 'wood' | 'grass' | 'snow' | 'water' | 'leaves' | 
 export type Voice = 'stone' | 'river' | 'lantern' | 'robot' | 'frog' | 'fox' | 'gate' | 'child';
 
 /** Sounds that stay on until they are turned down again. */
-export const LOOPS = ['wind', 'river', 'rain', 'fire', 'insects', 'crowd', 'cablecar', 'snow', 'waterfall', 'cicadas', 'frogs', 'generator', 'neon', 'clock', 'heart'] as const;
+export const LOOPS = ['wind', 'river', 'rain', 'fire', 'insects', 'crowd', 'cablecar', 'snow', 'waterfall', 'cicadas', 'crickets', 'birds', 'frogs', 'generator', 'neon', 'clock', 'heart'] as const;
 export type Loop = (typeof LOOPS)[number];
 
 export interface SfxOpts {
@@ -88,5 +90,6 @@ export interface SfxOpts {
   /** -1 left … 1 right: where the thing is on the screen. */ pan?: number;
   /** Semitones up or down, e.g. to make big things sound big. */ pitch?: number;
   /** Seconds from now. */ delay?: number;
+  /** A certain take instead of a random one. */ take?: number;
 }
 export interface AudioSettings { music: number; sfx: number; muted: boolean }

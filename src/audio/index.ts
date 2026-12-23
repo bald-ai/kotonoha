@@ -37,11 +37,11 @@ const loud = (v: number): number => Math.max(0, Math.min(1, v)) ** 1.6;
 
 /** How far the theme steps back for a cue, and for how long. */
 const DUCK: Record<Cue, [level: number, sec: number]> = {
-  found: [0.8, 1], word: [0.72, 1.4], solved: [0.3, 4], tegami: [0.4, 2], fox: [0.7, 1], act: [0, 11], secret: [0.6, 1.4], colour: [0.45, 4], gather: [0, 11], wind: [0, 9], fold: [0.25, 3.4], onetree: [0, 7], forest: [0, 8], ride: [0.15, 3], almost: [0, 10], dear: [0, 5], steps: [0, 11],
+  found: [0.8, 1], word: [0.72, 1.4], solved: [0.3, 4], tegami: [0.4, 2], fox: [0.7, 1], act: [0, 11], secret: [0.6, 1.4], colour: [0.45, 4], gather: [0, 11], wind: [0, 14], wave: [0, 9], refold: [0, 3], fold: [0.25, 3.4], onetree: [0, 7], forest: [0, 8], ride: [0.15, 3], almost: [0, 10], dear: [0, 5], steps: [0, 11],
   deep: [0, 6], moon: [0.15, 7], scale: [0, 7], treelight: [0, 9], name: [0, 14], shrink: [0, 4], climb: [0, 7], sunrise: [0, 14], twist: [0, 6], unfold: [0, 7], delivered: [0, 7], whole: [0, 8],
 };
 /** Cues made ahead of time, because a place will need them. */
-const SOON: Partial<Record<SceneMusic, Cue[]>> = { title: ['gather', 'wind'], prologue: ['gather', 'wind', 'fold'], trailhead: ['onetree'], grove: ['forest'], terraces: ['ride', 'almost', 'dear'], gate: ['steps'], ferry: ['act', 'deep'], finale: ['moon'], cablecar: ['act'], market: ['scale', 'treelight', 'name'], seasons: ['act'], steles: ['shrink', 'climb', 'sunrise'], elders: ['twist'], tree: ['unfold', 'delivered', 'whole'] };
+const SOON: Partial<Record<SceneMusic, Cue[]>> = { title: ['wind'], prologue: ['wind', 'fold'], trailhead: ['onetree'], grove: ['forest'], terraces: ['ride', 'almost', 'dear'], gate: ['steps'], ferry: ['act', 'deep'], finale: ['moon'], cablecar: ['act'], market: ['scale', 'treelight', 'name'], seasons: ['act'], steles: ['shrink', 'climb', 'sunrise'], elders: ['twist'], tree: ['unfold', 'refold', 'delivered', 'whole'] };
 const BASIC: Cue[] = ['found', 'solved', 'tegami', 'fox', 'secret', 'colour'];
 /** Effects every scene uses; everything else is made the first time a scene asks for it. */
 const STOCK = ['step:paper', 'step:snow', 'step:stone', 'step:wood', 'step:grass', 'step:leaves', 'foxstep', 'fox', 'fold', 'ear', 'leaf', 'page', 'hang', 'unhang', 'wrong', 'click', 'hover', 'open', 'close', 'tick', 'inkdrop', 'brushdown', 'brushup', 'say:stone', 'say:river', 'say:lantern', 'say:fox', 'plip', 'windtest', 'right', 'flood', 'fuse', 'stamp'];
@@ -137,6 +137,8 @@ class Engine {
   private tell(q: { layers?: number; mood?: string; near?: string; folk?: number; heat?: number }): void { if (this.deck) this.post!({ t: 'set', id: this.deck.id, ...q }); }
   layers(n: number, of?: number): void { const v = share(n, of); if (v === this.want.layers) return; if (v === 0) this.step = 0; this.want.layers = v; this.tell({ layers: v }); }
   mood(m: string, near = ''): void { if (m !== this.want.mood || near !== this.want.near) { this.want.mood = m; this.want.near = near; this.tell({ mood: m, near }); } }
+  /** The same as mood, with a loudness 0..1 for each: mix({ winter: 1, spring: 0.25 }). */
+  mix(w: Record<string, number>): void { const m = Object.keys(w).filter((k) => w[k] > 0.01).map((k) => `${k}:${w[k].toFixed(2)}`).join('+'); this.mood(m || '-'); }
   folk(n: number): void { if (n !== this.want.folk) { this.want.folk = n; this.tell({ folk: n }); } }
   intensity(x: number): void { if (Math.abs(x - this.want.heat) > 0.02) { this.want.heat = x; this.tell({ heat: x }); } }
   hush(level: number, sec = 0.6): void { if (this.ctx) { this.to(this.still.gain, level, sec); this.to(this.loops.gain, level, sec); } }
@@ -175,11 +177,11 @@ class Engine {
     const c = this.ctx; if (!c || this.hidden || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name, m = SOUNDS[k]; if (!m) return;
     const s = this.shelfOf(k), now = c.currentTime; if (now - s.at < m.gap / 1000 && !o.delay) return; s.at = now; s.used = now;
     const go = (): void => {
-      if (c.currentTime > now + 0.2) return; const have: number[] = []; s.a.forEach((b, i) => { if (b && i !== s.last) have.push(i); }); const i = have.length ? have[Math.floor(Math.random() * have.length)] : s.last, b = s.a[i]; if (!b) return; s.last = i;
+      if (c.currentTime > now + 0.2) return; const have: number[] = []; s.a.forEach((b, i) => { if (b && i !== s.last) have.push(i); }); const i = o.take !== undefined && s.a[o.take] ? o.take : have.length ? have[Math.floor(Math.random() * have.length)] : s.last, b = s.a[i]; if (!b) return; s.last = i;
       const src = c.createBufferSource(), g = c.createGain(), r = c.createGain(), p = c.createStereoPanner(); src.buffer = b; src.playbackRate.value = 2 ** (((o.pitch ?? 0) + (Math.random() * 2 - 1) * m.vary) / 12); g.gain.value = (o.gain ?? 1) * (0.9 + Math.random() * 0.16); r.gain.value = m.send; p.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0)) * 0.8;
       src.connect(g).connect(p).connect(this.fx); p.connect(r).connect(this.fxRoom); src.onended = () => { g.disconnect(); p.disconnect(); r.disconnect(); }; src.start(c.currentTime + (o.delay ?? 0));
     };
-    if (s.a.some(Boolean)) go(); else this.late.set(k, go); this.fetch(k, !s.a.some(Boolean));
+    const ready = o.take !== undefined ? !!s.a[o.take] : s.a.some(Boolean); if (ready) go(); else { this.late.set(k, go); if (o.take !== undefined && !s.asked.has(o.take)) { s.asked.add(o.take); this.post!({ t: 'sound', key: k, take: o.take }, true); } } this.fetch(k, !ready);
   }
   loop(name: Loop, level: number, fade = 1.2): void {
     this.loopWant.set(name, level); const c = this.ctx; if (!c) { if (this.on && level > 0 && !this.loopBuf.has(name) && !this.asked.has('loop' + name)) { this.asked.add('loop' + name); this.post!({ t: 'loop', name }); } return; } const l = this.live.get(name);
