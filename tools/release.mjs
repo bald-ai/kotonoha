@@ -4,6 +4,8 @@
 //   node tools/release.mjs partial-1               build it from this tree (clean, on main), check it, copy it to /home/claude/releases/ as the next candidate
 //   node tools/release.mjs partial-1 --draft       from whatever is here now, into dist/, without copying: does it hold together?
 //   node tools/release.mjs --check file.html       only the checks, for any file
+//   node tools/release.mjs --evidence file.html --release partial-1      pictures of every place in both states at 1920x1080, film strip of the first
+//                                                  flood, numbers of every place (docs/PERF.md and the keeper's probe), all next to the file. Takes a while
 //   options: --scenes a,b   other scenes than in tools/releases.json     --no-request   don't write the request form
 //
 // What is in a release: tools/releases.json (scenes, closing card). The full run of the bot is tools/fullrun.mjs, numbers are tools/perf.mjs.
@@ -96,7 +98,8 @@ async function check(file, scenes, dir) {
 const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 
 // ───────────────────────────────────────────────────────────────── main
-if (o.check) {
+if (o.evidence) evidence(path.resolve(String(o.evidence)), JSON.parse(fs.readFileSync(path.join(root, 'tools/releases.json'), 'utf8'))[String(o.release ?? 'partial-1')].scenes);
+else if (o.check) {
   if (slot()) { const f = path.resolve(String(o.check)), rows = await check(f, o.scenes ? String(o.scenes).split(',') : null, null); console.log(`sha256 ${sha(f)}`); process.exit(rows.every((r) => r[1]) ? 0 : 1); }
 } else {
   const name = o._[0], all = JSON.parse(fs.readFileSync(path.join(root, 'tools/releases.json'), 'utf8')), def = all[name];
@@ -124,6 +127,24 @@ function slot() {
   if (process.env.KOTONOHA_SLOT) return true;
   const r = spawnSync(path.join(root, 'tools/slot.sh'), [process.execPath, me, ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, KOTONOHA_SLOT: '1' } });
   process.exit(r.status ?? 1);
+}
+/** What the keeper wants to see for A5 and A6. Every step waits for its own turn in the browser queue. */
+function evidence(file, scenes) {
+  const dir = file.replace(/\.html$/, ''), run = (...a) => { console.log(`\n$ node ${a.map((x) => path.relative(root, x).length < x.length && path.isAbsolute(x) ? path.relative(root, x) : x).join(' ')}`); return spawnSync(process.execPath, a, { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', cwd: root }); };
+  fs.mkdirSync(dir, { recursive: true });
+  const jobs = [...scenes.flatMap((s) => ['ink', 'colour'].map((state) => ({ scene: s, state, size: '1920x1080', t: 3, out: path.join(dir, `${s}-${state}.png`) }))), ...(scenes.includes('a1s1') ? [{ scene: 'a1s1', flood: '山', strip: 9, every: 0.45, size: '1280x720', out: path.join(dir, 'first-flood.png') }] : [])];
+  if (!o['no-pictures']) { fs.writeFileSync(path.join(dir, 'pictures.json'), JSON.stringify(jobs)); console.log(run(path.join(root, 'tools/shot.mjs'), '--script', path.join(dir, 'pictures.json'), '--file', file, '--no-build').stdout); }
+  if (!o['no-numbers']) {
+    const r = run(path.join(root, 'tools/perf.mjs'), ...scenes, '--file', file, '--no-build', '--md', path.join(root, 'docs/PERF.md')); console.log(r.stdout); fs.writeFileSync(path.join(dir, 'perf.txt'), r.stdout);
+    const probe = '/home/claude/gate/probe.mjs', lines = [];
+    if (fs.existsSync(probe)) for (const s of scenes) for (const state of ['ink', 'colour']) {
+      const p = spawnSync(path.join(root, 'tools/slot.sh'), [process.execPath, probe, file, '--offline', '--w', '320', '--h', '180', '--warm', '8000', '--frames', '600', '--hash', `scene=${s}&state=${state}&fresh`], { encoding: 'utf8' });
+      try { const j = JSON.parse(p.stdout); lines.push(`| ${s} | ${state} | ${j.jsMs.p50} | ${j.jsMs.p95} | ${j.drawCalls.max} | ${j.triangles.max} | ${j.texUploads.max + j.bufUploads.max} | ${j.linksInSteady.max} | ${j.syncCalls.max} | ${j.sampledAllocBytesPerFrame} | ${j.errors.length + j.console.length} | ${j.networkRequests.length} |`); } catch { lines.push(`| ${s} | ${state} | probe failed: ${String(p.stderr).split('\n')[0].slice(0, 120)} |`); }
+      console.log(lines[lines.length - 1]);
+    }
+    if (lines.length) fs.appendFileSync(path.join(root, 'docs/PERF.md'), `\n## The same file through the keeper's probe\n\`/home/claude/gate/probe.mjs FILE --offline --w 320 --h 180 --warm 8000 --frames 600 --hash scene=…&state=…&fresh\` · file ${path.basename(file)} · sha256 ${sha(file)} · ${now()}\n\n| place | state | JS median ms | JS 95% ms | draw calls | triangles | uploads | compiles | read-backs | bytes/frame | console lines | requests |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n${lines.join('\n')}\n`);
+  }
+  console.log(`\neverything is in ${dir}`);
 }
 /** docs/GATE.md §6, with everything filled in that a machine knows. The rest is marked with ▢. */
 function request(file, hash, def, scenes, rows, n) {
