@@ -15,7 +15,7 @@ const ORDERS = {
     | walk -17,1.6 | use lamp:ホテル:1 & | use socket:ホテル:1 | walk -13,1.6 | use lamp:カメラ:2 | wait 14 | use kame | use lamp:カメラ:0 | @la | use socket:gate | until out | walk 0,1 | @swap | use post | walk -7,3 & | look S | leave | walk 5.5,2.6 & | walk 15.7,-3.4 | wait 2 | expect left`,
 };
 // what nobody has to find: スキ over the ski shop, タ from the guitar in the hotel (ホタル), a target instead of tomatoes; every lamp goes back into its own gap
-ORDERS.secrets = `${LOWER} | @right | use switch2 | until upper | use lamp:スキー:2 | until suki | use socket:スキー:2 | use lamp:トマト:0 | wait 3 | use socket:トマト:0 | use lamp:ギター:1 & | walk -8,1.6 & | use lamp:ホテル:1 & | until hotaru | wait 4 | use lamp:ホテル:0 | use socket:ホテル:0
+ORDERS.secrets = `${LOWER} | @right | use switch2 | until upper | use lamp:スキー:2 & | until suki | use socket:スキー:2 | use lamp:トマト:0 & | wait 3 | use socket:トマト:0 | use lamp:ギター:1 & | walk -8,1.6 & | use lamp:ホテル:1 & | until hotaru | wait 4 | use lamp:ホテル:0 & | use socket:ホテル:0
     | walk -17,1.6 & | use lamp:カメラ:2 & | walk 14.6,0.6 & | use socket:gate | use plate & | use socket:hut | until out | walk 15.7,-3.4 | wait 2 | expect left`;
 // a child with ten fingers: sixty lamps, gaps and signs at random. No lamp may get lost, and after that the fox alone must be able to bring the story to its end
 for (const k of [1, 2, 3]) ORDERS[`mess${k}`] = `${LOWER} | @right | use switch2 | until upper | @mess${k} | fox | until out | walk 5.5,2.6 & | walk 15.7,-3.4 | wait 2 | expect left`;
