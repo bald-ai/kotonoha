@@ -5,7 +5,9 @@
 import { audio } from '../audio/index.ts';
 import type { Courier } from '../chars';
 import { LanternOne, LOOKS, type LanternAct, type LanternLook } from '../chars/lantern';
-import type { Spot } from '../core/actor';
+import { Vector3 } from 'three';
+import { spotOf, type Spot } from '../core/actor';
+import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import { stage, type Stage, type Voice } from '../game';
 import type { Lamp, LampLetters, Lights } from '../game/lamps';
@@ -87,5 +89,12 @@ export class Town {
   /** Whatever she holds goes home by itself. */
   back(): void { const h = this.drop(); if (h) { audio.sfx('unhang', { gain: 0.6 }); h.back(); } }
   place(): void { const h = this.hand; if (!h) return; const p = this.her.pos, a = this.her.yaw; h.follow(p.x + Math.sin(a) * h.ahead, p.y + this.her.air + h.up, p.z + Math.cos(a) * h.ahead, a); }
+  /** The street is long: for anything more than a few steps away she runs, and when a key is held down she gets faster (as in the valley of I-4). */
+  legs(): void {
+    const { ctx, her } = this, walk = her.walkTo.bind(her), v0 = her.speed, own = her as { walkTo?: Courier['walkTo'] }, goal = new Vector3(); let fast = false, held = 0;
+    her.walkTo = (to, o = {}) => { spotOf(to, her.pos.y, goal); fast = o.speed === undefined && !o.free && goal.distanceTo(her.pos) > 6.5; return walk(to, fast ? { ...o, speed: 4.4 } : o); };
+    ctx.onUpdate((dt) => { const a = ctx.app.input.axis, keys = !ctx.app.input.locked && (a.x || a.y); held = keys ? Math.min(1.6, held + dt) : 0; her.speed = v0 + 1.8 * ease.soft(Math.max(0, held - 0.6)); her.running = (fast && her.walking) || held > 1.1; });
+    ctx.own({ dispose: () => { delete own.walkTo; her.speed = v0; her.running = false; } });
+  }
   goTo(to: V2 | V3, face?: Spot | number): Promise<boolean> { return this.her.walkTo(to as Spot, face === undefined ? {} : { face }); }
 }

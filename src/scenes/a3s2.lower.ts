@@ -15,7 +15,7 @@ import { knife, sled } from '../kit/arch';
 import { PAL } from '../kit/stage/palette';
 import type { Town, Who } from './a3s2.crew';
 import type { Parcel } from './a3s2.goods';
-import { C, LOWER, onShop, P, SHOPS } from './a3s2.plan';
+import { C, G, LOWER, onShop, P, SHOPS } from './a3s2.plan';
 import { MIRROR } from './a3s2.street';
 import type { Place, Sign, Signs } from './a3s2.signs';
 
@@ -150,7 +150,7 @@ export class Lower {
       const x = SHOPS[i].at[0], b = this.signs[i]; void cam.play({ ...cam.shots.row, look: [Math.max(-14.9, Math.min(-9.7, x + 1.0)), 1.95, 0.6] }, i ? 1.7 : 1.3, i ? ease.inOut : ease.soft); await c.walkTo([x + (i < 3 ? 1.75 : -1.75), 0, 2.35], { speed: 4.2 });
       this.wake(i); await t.call(onShop(i, SHOPS[i].win.x, 1.5, 0), b.word, { yoshi: true, quick: true, lamps: b.lamps });
     }
-    audio.cue('solved'); void cam.play('lower', 2.2); this.set.told(); t.g.confirm([...LOWER], 'lower', { quiet: true }); await ctx.wait(0.5); await this.parcels(); void this.cupOf();
+    audio.cue('solved'); void t.L.fade(G.low, 1, 2.4, 'climb'); void cam.play('lower', 2.2); this.set.told(); t.g.confirm([...LOWER], 'lower', { quiet: true }); await ctx.wait(0.5); await this.parcels(); void this.cupOf();
   }
   /** One shop: the light comes from its window, the colour from its light, and somebody stretches. */
   private wake(i: number): void {
@@ -212,7 +212,7 @@ export class Lower {
   restore(): void {
     const { t, s } = this, w = t.windows; for (let i = 0; i < 4; i++) { w.thing(i, s.shops[i].it); }
     if (!this.solved) { for (const b of this.signs) { const i = this.set.tagOf(b.word); if (i !== null) { b.where = Number(i); s.lay(b, s.hook(b.where)); } } this.nap(); MIRROR.uWet.value = DRY; if (t.is('arrived')) this.seat(); else t.chika.place([-19.2, 0, 5.9], 2.6); this.putSled(P.sled1); if (this.set.full) void t.ctx.opened.then(() => this.ready()); return; }
-    MIRROR.uWet.value = 1; t.ctx.reveal.set(C.box, 1); this.lever(0); this.signs.forEach((b, i) => { b.where = i; b.on = true; s.lay(b, s.hook(i)); t.lit(b.lamps, 1); w.named(i, 1); w.light(i, 1, 0); w.sign(i, 1); t.ctx.reveal.set(SHOPS[i].word, 1); t.lamp(C.lit + i, true); s.open(i); s.obey(i, true); });
+    MIRROR.uWet.value = 1; t.L.set(G.low, 1); t.ctx.reveal.set(C.box, 1); this.lever(0); this.signs.forEach((b, i) => { b.where = i; b.on = true; s.lay(b, s.hook(i)); t.lit(b.lamps, 1); w.named(i, 1); w.light(i, 1, 0); w.sign(i, 1); t.ctx.reveal.set(SHOPS[i].word, 1); t.lamp(C.lit + i, true); s.open(i); s.obey(i, true); });
     if (!t.is('cup')) { t.chika.place([-13.4, 0, 2.6], 0); this.putSled(P.sled1); void t.ctx.opened.then(() => t.ctx.wait(0.4)).then(() => this.cupOf()); return; }
     for (const p of this.labels) { this.gone.add(p); p.grow = 0; p.show(); } s.blinks = true;
     if (!t.is('sled')) { t.chika.place([-14.9, 0, 4.6], 1.5); this.putSled(P.sled1); void t.ctx.opened.then(() => this.haul()); } else { this.putSled(P.sled2); t.chika.place(P.chika2, 0); }

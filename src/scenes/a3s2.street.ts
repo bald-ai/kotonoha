@@ -232,6 +232,20 @@ export function things(ctx: SceneCtx): Street {
   return { gate, hut, leaf, post };
 }
 
+/** Small paper lanterns on iron hooks along the edge of both terraces: the first thing between us and the street. They wake with their street. */
+export function lanterns(ctx: SceneCtx, L: Lights, low: number, high: number): void {
+  const g = ctx.geo(33); g.paint({ word: C.box });
+  const one = (x: number, y: number, z: number, group: number, t: number, post: boolean, side: 1 | -1): void => {
+    if (post) { g.box(0.17, 0.62, 0.17, { color: Q.stoneDeep, kind: 'stone', bevel: 0.03, line: 'thin' }).move(x, y, z); snowCap(g, 0.15, 0.11).paint({ word: C.box }).move(x, y + 0.6, z); }
+    const top = y + 1.42; g.tube(curve([[x, y + 0.6, z], [x, top - 0.1, z], [x + side * 0.08, top, z], [x + side * 0.24, top - 0.02, z]], 8), 0.018, { sides: 5, color: IRON, kind: 'metal', line: 'thin' }); g.rod([x + side * 0.24, top - 0.02, z], [x + side * 0.24, top - 0.12, z], 0.008, { sides: 4, color: IRON, kind: 'metal', line: 'thin' });
+    const X = x + side * 0.24, Y = top - 0.44, w = L.paper; w.paint({ kind: 'paper', word: 63, line: 'normal' }); L.mark(w.lathe([[0.05, 0], [0.105, 0.03], [0.128, 0.12], [0.128, 0.19], [0.105, 0.28], [0.05, 0.31]], { sides: 12, color: '#ffe0b0', kind: 'paper' }).move(X, Y, z), group, t);
+    for (const e of [0, 0.3]) g.cyl(0.056, 0.056, 0.024, { sides: 10, color: INK.slate, kind: 'metal', line: 'thin' }).move(X, Y - 0.012 + e, z); snowCap(g, 0.085, 0.06).paint({ word: C.box }).move(X, Y + 0.315, z); L.glow([X, Y + 0.15, z + 0.05], 0.72, '#ffa648', group, t);
+  };
+  // never in front of a sign in the snow, a parcel, the cup or the man beside it
+  one(-19.75, 0, 7.3, low, 0.1, true, 1); one(-5.35, 0, 7.3, low, 0.8, true, -1); ([[0, -1], [2, 1], [6, 1], [8, 1], [10, -1]] as const).forEach(([k, side], i) => one(P.stairs.x1 + 0.35 + k * 2.05, UP + 0.02, 6.42, high, 0.05 + i * 0.2, false, side));
+  ctx.add(g);
+}
+
 const MOON = /* glsl */ `
 vec2 q = (vUv - .5) * 2.; float r = length(q), e = min(length((q - vec2(.18, -.16)) / vec2(.36, .30)), length((q + vec2(.26, -.22)) / vec2(.22, .20))); e = min(e, length((q + vec2(.05, .48)) / vec2(.42, .13)));
 C = shine(mix(vec3(.98, .945, .85), vec3(.66, .73, .80), smoothstep(1.2, .72, e + (nz.g - .5) * .6) * .62) * (.90 + .14 * nf.g) * (1. - .16 * smoothstep(.55, 1., r)), N, W); tone = 0.; fog = 0.; lum = 0.; line *= .4;`;

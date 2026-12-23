@@ -98,7 +98,7 @@ export class Upper {
   }
 
   /** There is current everywhere now. From the top of the hill down to the valley the panes light up, one behind the other: a river of light. */
-  private async river(): Promise<void> { const { t } = this; for (let i = 0; i < 16; i++) audio.sfx('rin', { gain: 0.10 + 0.05 * Math.sin(i), pitch: 17 - i * 1.4, delay: i * 0.2, pan: 0.7 - i * 0.09 }); await t.L.fade(G.far, 1, 3.5, 'climb'); }
+  private async river(): Promise<void> { const { t } = this; for (let i = 0; i < 16; i++) audio.sfx('rin', { gain: 0.10 + 0.05 * Math.sin(i), pitch: 17 - i * 1.4, delay: i * 0.2, pan: 0.7 - i * 0.09 }); void t.L.fade(G.posts, 1, 2.2, 'climb'); await t.L.fade(G.far, 1, 3.5, 'climb'); }
 
   // ───────────────────────────────────────── the toy
 
@@ -113,6 +113,6 @@ export class Upper {
   restore(): void {
     const { t, s } = this, w = t.windows; this.signs.forEach((b, k) => { s.lay(b, s.hook(4 + k)); });
     if (!this.solved) { for (const b of this.boxes) { const i = this.set.tagOf(b.word); if (i !== null) { b.where = Number(i); b.p.pos.set(...this.door(b.where)); b.p.yaw = b.p.roll = 0; b.p.show(); } } if (this.open && this.set.full) void t.ctx.opened.then(() => this.ready()); return; }
-    t.L.set(G.far, 1); t.ctx.reveal.set(C.post, 1); this.lever(0); for (const b of this.boxes) { b.where = 'air'; b.p.grow = 0; b.p.show(); } this.signs.forEach((b, k) => { const i = 4 + k; b.on = true; t.lit(b.lamps, 1); w.thing(i, s.shops[i].it); w.named(i, 1); w.light(i, 1, 0); w.sign(i, 1); t.ctx.reveal.set(SHOPS[i].word, 1); t.lamp(C.lit + i, true); s.open(i); s.obey(i, true); });
+    t.L.set(G.far, 1); t.L.set(G.posts, 1); t.ctx.reveal.set(C.post, 1); this.lever(0); for (const b of this.boxes) { b.where = 'air'; b.p.grow = 0; b.p.show(); } this.signs.forEach((b, k) => { const i = 4 + k; b.on = true; t.lit(b.lamps, 1); w.thing(i, s.shops[i].it); w.named(i, 1); w.light(i, 1, 0); w.sign(i, 1); t.ctx.reveal.set(SHOPS[i].word, 1); t.lamp(C.lit + i, true); s.open(i); s.obey(i, true); });
   }
 }

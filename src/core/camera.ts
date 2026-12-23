@@ -147,7 +147,7 @@ export class CameraRig {
       const lim = Math.max(1, (this.aspect * s[7]) / s[6]), hw = (s[6] / 2) * lim * s[11], hd = ((s[7] / 2) / Math.max(0.25, Math.sin(s[4]))) * s[12];
       const er = r > hw ? r - hw : r < -hw ? r + hw : 0, eb = b > hd ? b - hd : b < -hd ? b + hd : 0;
       x = this.ox + (er * cy + eb * sy) * f; z = this.oz + (-er * sy + eb * cy) * f;
-      const L = this.shot.limit;
+      const L = (this.aspect < 0.85 && this.shot.tall?.limit) || this.shot.limit;
       if (L) { x = clamp(s[0] + x, L[0], L[2]) - s[0]; z = clamp(s[2] + z, L[1], L[3]) - s[2]; }
       y = (p.y - this.floorY) * 0.8 * f;
     } else { x = y = z = 0; }
