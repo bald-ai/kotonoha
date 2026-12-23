@@ -84,6 +84,7 @@ export class Play {
     ctx.on('step', (e) => { if (e.who !== 'player' || e.surface !== 'leaves') return; v.fx.many('leaf', 2, [e.x, Y.top + 0.12, e.z], { v: [0, 0.9, 0.2], kick: 0.7, g: 1.6, life: 1.5, size: 0.10, spread: 0.2, colors: ['#cf4c28', '#e67c35', '#f3b552', '#b5342a'] }); });
     ctx.onUpdate((dt) => this.every(dt));
     ctx.zone([[3.4, -23], [9, -23], [9, -19.4], [3.4, -19.4]], { enter: () => { if (is.mori && this.up) void g.next(); } });
+    ctx.interact({ id: 'exit', at: [AT.exit[0], Y.top + 0.7, AT.exit[2]], r: 1.4, stand: [AT.exit[0], AT.exit[2] - 0.2], label: 'On, up the mountain', priority: -0.3, when: () => is.mori && this.up && !this.show, use: () => undefined });
   }
 
   /** Which ground is open, from the facts. Also after a reload, before she is put down. */
@@ -600,6 +601,14 @@ export class Play {
       if (is.rest) { audio.sfx('snore', { pitch: -5, gain: 0.4 }); await b.play('mumble'); return; }
       if (this.acting || !is.woke) return;
       const mine = this.stageIsMine(); b.lookAt(ctx.player); await b.play('point'); if (!mine()) return; void this.voice().say('人'); await b.play('no'); this.done(mine);
+    } });
+    // the way she came: she knocks on the dark, and it knocks back
+    ctx.interact({ id: 'tunnel', at: [AT.tunnel[0], 1.1, AT.tunnel[2] + 0.2], r: 1.0, stand: [-9.0, 3.2], priority: -0.4, when: () => !this.show && !this.up, use: async () => {
+      await this.her.play('knock'); audio.sfx('knock'); for (let i = 1; i < 5; i++) audio.sfx('knock', { gain: 0.42 / i, pitch: -2 * i, delay: 0.28 + i * 0.34, pan: -0.5 }); void g.fox.do('tilt'); await ctx.wait(1.5); await this.her.play('peek');
+    } });
+    // the oldest tree of the grove wears a rope: one bows
+    ctx.interact({ id: 'cedar', at: [AT.cedar[0], AT.cedar[1] + 1.8, AT.cedar[2]], r: 1.5, stand: [9.5, -3.4], priority: -0.4, when: () => !this.show && is.rest && !this.up, use: async () => {
+      await this.her.play('bow'); audio.sfx('leaves', { gain: 0.6 }); v.fx.many('leaf', 12, [AT.cedar[0] - 0.6, 8.2, AT.cedar[2] + 1.2], { v: [-0.3, -0.2, 0.3], kick: 0.9, g: 0.7, life: 4.2, size: 0.11, spread: 1.4, colors: ['#7d9a5a', '#a5b36a', '#e0a94a'] }); await ctx.wait(1.4);
     } });
     let pokes = 0;
     ctx.interact({ id: 'hill', at: { pos: h.pos }, lift: 1.6, r: 1.25, near: 3.4, priority: -0.3, when: () => !this.show && is.rest && !this.up, use: async () => {

@@ -186,7 +186,7 @@ export class Shrine {
     });
 
     // [13] on
-    ctx.interact({ id: 'exit', at: [0, SILL + 1.5, BACK - 0.2], r: 1.7, stand: [0, BACK - 2.4], when: () => this.did.met && !this.busy, use: () => { this.leave(); } });
+    ctx.interact({ id: 'exit', at: [0, SILL + 1.5, BACK - 0.2], r: 1.7, stand: [0, BACK - 2.4], label: 'On, into the light', when: () => this.did.met && !this.busy, use: () => { this.leave(); } });
     ctx.zone([[-3.4, BACK + 6.4], [3.4, BACK + 6.4], [3.4, BACK + 3], [-3.4, BACK + 3]], { enter: () => { void this.farewell(); } });
     ctx.zone([[-1.5, BACK - 1.6], [1.5, BACK - 1.6], [1.5, BACK - 4], [-1.5, BACK - 4]], { enter: () => { if (this.did.met) this.leave(); } });
   }
