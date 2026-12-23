@@ -38,7 +38,7 @@ export function crag(g: Geo, o: Crag): void {
   });
 }
 
-export async function buildLand(ctx: SceneCtx): Promise<void> {
+export async function buildLand(ctx: SceneCtx, extra?: (g: Geo) => void): Promise<void> {
   const g = ctx.geo(3);
   g.paint({ kind: 'ground', color: P.ground, line: 'thin' });
   g.terrain(84, 40, 72, 40, land, { skirt: -3, tint: (x, z) => { const road = smoothstep(3.4, 1.9, Math.abs(x)), moss = clamp(fbm2(x * 0.16, z * 0.16, 3, 8) * 1.4 + 0.35, 0, 1); return mix(mix(PIGMENT.sand, P.ground2, moss * 0.75), PIGMENT.clay, road * 0.6); } });
@@ -68,6 +68,6 @@ export async function buildLand(ctx: SceneCtx): Promise<void> {
     }
     z -= d;
   }
-  ctx.add(f, { shadow: false });
-  void hash3;
+  extra?.(f);
+  ctx.add(f);
 }

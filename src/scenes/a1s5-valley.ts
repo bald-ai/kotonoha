@@ -1,0 +1,131 @@
+/**
+ * What is behind the gate (scene 1-5): a night valley with one river in three arms, and from the crack it is the sign 川.
+ * The arms are the strokes of 川, thrown from the eye at the crack onto the valley floor, so the picture is exact there and still reads from the road.
+ *
+ * Also here: Peep, the dark wood she looks along when her eye is at the crack. What the crack has shown stays on the wood as pale ink.
+ */
+import { Mesh } from 'three';
+import type { SceneCtx } from '../core/scene';
+import { MAT, worldMaterial } from '../core/materials';
+import { ink } from '../ink/app';
+import { glyph, INK_READ, INK_TILE, NOISE } from '../ink';
+import { Geo, clamp, fbm2, lerp, mix, rng, smoothstep, type V2, type V3 } from '../kit/geo';
+
+/** Eye at the crack, and how far the head can move to each side. */
+export const EYE: V3 = [0, 1.7, -5.6];
+export const SLIDE = 0.42;
+/** Moon: place and radius. It hangs behind the roof, peeks in at the top of the crack, and stands in the doorway from the looking stone. */
+export const MOON = { at: [0, 30, -60] as V3, r: 7.2 };
+/** Width of the crack. */
+export const CRACK = 0.2;
+const DOOR = -7.38;
+
+/** The box of the sign as seen from the crack: tangents. x: -0.21 .. 0.21, y: from the far end down to the near end. */
+const SIGN = { x: 0.225, top: -0.012, low: -0.262 };
+/** Valley floor along the line of sight: distance from the eye -> height. */
+const floorAt = (d: number): number => (d < 14 ? 0 : lerp(0, -9.4, smoothstep(12, 44, d)) + Math.max(0, d - 45) * 0.122);
+export const valleyLand = (x: number, z: number): number => {
+  const d = EYE[2] - z, side = Math.abs(x + 1.5 * Math.sin(z * 0.05)), w = lerp(13, 24, smoothstep(40, 110, d));
+  return floorAt(d) + smoothstep(w, w + 26, side) * (11 + 5 * fbm2(x * 0.04, z * 0.04, 3, 2)) * smoothstep(16, 46, d) + 0.5 * fbm2(x * 0.12, z * 0.12, 3, 7) * smoothstep(16, 34, d);
+};
+/** Where a line of sight (tangents tx, ty) meets the floor. */
+function land(tx: number, ty: number): V3 {
+  let d = 30;
+  for (let i = 0; i < 24; i++) { const y = EYE[1] + ty * d, f = floorAt(d); d += clamp((y - f) / Math.max(0.05, 0.122 - ty), -8, 8); }
+  return [EYE[0] + tx * d, floorAt(d) + 0.05, EYE[2] - d];
+}
+
+const RIVER_FRAG = /* glsl */ `
+  { float al = vUv.x, ac = abs(vUv.y * 2. - 1.), n1 = texture(uNoise, vec2(al * .035 - uTime * .018, vUv.y * .35)).r, q = vUv.y * 7. + (n1 - .5) * 3.4, f = abs(fract(q) - .5) * 2.;
+    float run = sin(al * .55 - uTime * 1.3 + floor(q) * 2.1) * .5 + .5, strand = smoothstep(.32 + .3 * run, .12, f), glit = smoothstep(.70, .86, texture(uNoise, vec2(al * .22 - uTime * .05, vUv.y * 1.7 + uTime * .013)).g);
+    vec3 day = mix(vec3(.50, .66, .78), vec3(.93, .96, .95), strand), nite = mix(vec3(1.9, 1.85, 1.6), vec3(4.6, 4.1, 3.3), strand * .55 + glit * .5) * (1. - .35 * smoothstep(.7, 1., ac));
+    C = mix(day, nite, uNight.x); tone = .10 * strand * (1. - uNight.x) + .02; line = vAux.w * .5; fog *= .35; }`;
+
+export class Valley {
+  /** One lantern on the water, far below. */
+  readonly boat: Mesh;
+  private t = 0;
+  private readonly way: V3[];
+  constructor(ctx: SceneCtx, ch: number) {
+    const g = new Geo(91); g.paint({ word: ch, kind: 'ground', line: 'thin', color: '#6f8f7d' });
+    // the floor and its slopes: starts right behind the gate, a path leads down
+    g.sheet(44, 40, (u, v) => { const d = 6 + 150 * Math.pow(v, 1.5), x = (u - 0.5) * lerp(24, 210, Math.pow(v, 1.2)), z = EYE[2] - d; return [x, valleyLand(x, z), z]; }, { color: '#6f8f7d' }).tint((x, y, z) => { const d = EYE[2] - z, n = fbm2(x * 0.09, z * 0.09, 3, 4); return mix(mix('#87a68c', '#5f8078', clamp(n + 0.5, 0, 1)), '#39566b', smoothstep(-6, 6, y) * smoothstep(26, 60, d) * 0.7); });
+    // hills close the valley, one behind the other
+    for (const [z, h, x0, c] of [[-118, 22, -46, '#4a6a86'], [-124, 26, 52, '#4a6a86'], [-150, 34, -14, '#6d8aa6'], [-158, 30, 60, '#7f9ab4'], [-160, 27, -84, '#7f9ab4']] as const) g.sheet(26, 5, (u, v) => { const a = (u - 0.5) * 2, y = h * Math.pow(Math.max(0, 1 - Math.abs(a)), 0.8) * (0.86 + 0.24 * fbm2(u * 5 + x0, 1, 3, 3)); return [x0 + a * 62, lerp(-6, y - 3, v), z + (1 - v) * 16]; }, { color: c, kind: 'rock' });
+    // dark woods along the banks: rows of tips, so that the arms stand bright between them
+    const r = rng(12), tree = new Geo(92); tree.paint({ kind: 'foliage', color: '#3c5f5c', word: ch, line: 'thin' });
+    tree.group(() => { tree.cone(0.62, 1.5, { sides: 6 }).move(0, 0.4, 0); tree.cone(0.46, 1.2, { sides: 6 }).move(0, 1.15, 0); tree.cone(0.1, 0.5, { sides: 4, color: '#39403c' }); }, { oneId: true }).shade(0.35, 1);
+    const near = (x: number, z: number, m: number): boolean => { const d = EYE[2] - z, tx = x / d, ty = (floorAt(d) - EYE[1]) / d; for (const s of this.strokes) for (let i = 1; i < s.length; i++) { const [ax, ay] = s[i - 1], [bx, by] = s[i], l2 = (bx - ax) ** 2 + (by - ay) ** 2, k = clamp(((tx - ax) * (bx - ax) + (ty - ay) * (by - ay)) / l2, 0, 1); if (Math.hypot(tx - lerp(ax, bx, k), (ty - lerp(ay, by, k)) * 0.6) < m) return true; } return false; };
+    const list: { at: V3; scale: number; yaw: number; bright: number }[] = [];
+    for (let i = 0; i < 900 && list.length < 430; i++) { const d = 40 + 74 * r(), x = (r() - 0.5) * lerp(46, 104, (d - 40) / 74), z = EYE[2] - d; if (near(x, z, 0.031)) continue; const s = r.range(0.9, 1.9) * lerp(0.9, 1.5, (d - 40) / 74); list.push({ at: [x, valleyLand(x, z) - 0.2, z], scale: s, yaw: r() * 6, bright: r.range(0.75, 1.15) }); }
+    // (not into the shadow map: it would stretch over the whole valley)
+    const box = ctx.bounds.clone(); ctx.instances(tree, list, { shadow: false }); ctx.bounds.copy(box);
+    ctx.mesh(new Mesh(g.bake(), MAT.world));
+
+    // the river: three strokes of the brush
+    const w = new Geo(93); w.paint({ word: ch, kind: 'matte', color: '#dfe9ee', line: 'normal' });
+    for (const s of this.strokes) {
+      const pts = s.map(([tx, ty]) => land(tx, ty)), n = pts.length;
+      w.ribbon(pts, (t) => { const p = pts[Math.min(n - 1, Math.round(t * (n - 1)))], d = EYE[2] - p[2]; return d * 0.036 * (0.72 + 0.5 * Math.pow(Math.abs(t * 2 - 1), 2)) * (1 + 0.1 * Math.sin(t * 9)); }, { double: false });
+    }
+    ctx.mesh(new Mesh(w.bake(), ctx.own(worldMaterial({ frag: RIVER_FRAG }))));
+    this.way = this.strokes[1].map(([tx, ty]) => land(tx, ty));
+    const l = new Geo(94); l.paint({ word: 63, kind: 'emissive', color: '#ffd98c', line: 'thin' }); l.sphere(0.34, { seg: 8 }).move(0, 0.7, 0); l.plate([[-0.9, 0], [0.9, 0], [0.6, -0.3], [-0.6, -0.3]], 0.5, { kind: 'wood', color: '#2c2a33' }).move(0, 0.3, 0);
+    this.boat = ctx.prop(l, { shadow: false }); this.update(0);
+  }
+  /** Strokes of 川 as tangents from the eye, far end first. */
+  readonly strokes: V2[][] = glyph('川').strokes.map((s) => {
+    const c = s.curve, n = (c.length - 2) / 6, out: V2[] = [], m = 14;
+    for (let k = 0; k < n; k++) for (let j = k ? 1 : 0; j <= m; j++) { const t = j / m, a = (1 - t) ** 3, b = 3 * t * (1 - t) ** 2, e = 3 * t * t * (1 - t), f = t ** 3, o = k * 6, x = a * c[o] + b * c[o + 2] + e * c[o + 4] + f * c[o + 6], y = a * c[o + 1] + b * c[o + 3] + e * c[o + 5] + f * c[o + 7]; out.push([(x - 0.5) * 2 * SIGN.x, lerp(SIGN.top, SIGN.low, (y - 0.12) / 0.77)]); }
+    return out;
+  });
+  update(dt: number): void {
+    this.t += dt; const w = this.way, k = 0.5 + 0.42 * Math.sin(this.t * 0.045 + 1.2), f = k * (w.length - 1), i = Math.min(w.length - 2, Math.floor(f)), u = f - i, a = w[i], b = w[i + 1];
+    this.boat.position.set(lerp(a[0], b[0], u) + 0.5, lerp(a[1], b[1], u) + 0.05 * Math.sin(this.t * 1.7), lerp(a[2], b[2], u)); this.boat.rotation.z = 0.05 * Math.sin(this.t * 1.1);
+  }
+}
+const SEEN = 32;
+/**
+ * The wood on both sides of the crack, seen from a hand's breadth. Its shader draws 川 in pale ink wherever the crack has already passed:
+ * for every spot of wood it asks what lies behind it, and whether that direction has been seen.
+ */
+export class Peep {
+  readonly mesh: Mesh;
+  /** What has been seen, by direction, 0..1. */
+  readonly seen = { value: new Float32Array(SEEN) };
+  private readonly show = { value: 0 };
+  private readonly slot = { value: 0 };
+  constructor(ctx: SceneCtx) {
+    const g = new Geo(95); g.paint({ kind: 'wood', color: '#4a3026', word: 63, line: 'normal' });
+    for (const s of [-1, 1]) g.quad([s < 0 ? -3.4 : CRACK / 2, 0, 0], [s < 0 ? -CRACK / 2 : 3.4, 0, 0], [s < 0 ? -CRACK / 2 : 3.4, 4.6, 0], [s < 0 ? -3.4 : CRACK / 2, 4.6, 0]);
+    this.slot.value = ink.big.slot('川');
+    const a = ink.big.uniforms, m = ctx.own(worldMaterial({
+      uniforms: { tInk: a.tInk, uInkGrid: a.uInkGrid, uSeen: this.seen, uShow: this.show, uSlot: this.slot },
+      head: /* glsl */ `
+uniform float uSeen[${SEEN}]; uniform float uShow; uniform float uSlot;`,
+      surface: /* glsl */ `
+        vec2 d = (W.xy - uEye.xy) / (uEye.z - W.z); float px = max(length(dFdx(d)), length(dFdy(d)));
+        float s = clamp((d.x + .30) / .60, 0., 1.) * ${SEEN - 1}., i = floor(s), k = mix(uSeen[int(i)], uSeen[min(int(i) + 1, ${SEEN - 1})], s - i);
+        float gr = texture(uPaperT, vec2(W.y * .55 + 2., W.x * 1.9)).a, kn = texture(uNoise, W.xy * vec2(.9, .22)).r;
+        C = mix(vec3(.17, .105, .085), vec3(.31, .20, .145), smoothstep(.35, .75, gr * .6 + kn * .5)); C *= .82 + .36 * smoothstep(.9, .0, abs(W.x) * .5); extra = 0.;
+        vec2 b = vec2((d.x / ${SIGN.x.toFixed(4)}) * .5 + .5, .12 + .77 * (d.y - (${SIGN.top.toFixed(4)})) / (${(SIGN.low - SIGN.top).toFixed(4)}));
+        if (k > .01 && abs(b.x - .5) < .56 && abs(b.y - .5) < .56) { vec4 t4 = texture(tInk, inkUv(b, uSlot)); Ink q = readInk(t4, px * ${(0.5 / SIGN.x).toFixed(3)}, 1., .5, 0.); float a = q.cover * (1. - exp(-2.7 * q.load)) * k * uShow; C = mix(C, vec3(.80, .74, .62), a * .82); emitInk = a; }
+      `,
+      frag: 'tone *= 1. - .8 * emitInk; C *= mix(1., 2.6, uNight.x * (.35 + .65 * emitInk));',
+    }));
+    m.fragmentShader = m.fragmentShader.replace('void main() {', `${NOISE}\n${INK_READ}\n${INK_TILE}\nfloat emitInk = 0.;\nvoid main() {`);
+    this.mesh = ctx.prop(g, { shadow: false, material: m }); this.mesh.position.set(0, 0, DOOR + 0.75); this.mesh.visible = false;
+  }
+  /** Looks through the crack from eye x. Returns how many of the three lines have been seen. */
+  look(eyeX: number, dt: number): number {
+    const z = EYE[2] - this.mesh.position.z, s = this.seen.value, a = (-CRACK / 2 - eyeX) / z, b = (CRACK / 2 - eyeX) / z;
+    for (let i = 0; i < SEEN; i++) { const d = (i / (SEEN - 1)) * 0.6 - 0.3; if (d > a - 0.008 && d < b + 0.008) s[i] = Math.min(1, s[i] + dt * 4.5); }
+    this.show.value = Math.min(1, this.show.value + dt * 2);
+    let n = 0; for (const x of LINES) { let m = 1; for (let i = 0; i < SEEN; i++) { const d = (i / (SEEN - 1)) * 0.6 - 0.3; if (Math.abs(d - x) < 0.022) m = Math.min(m, s[i]); } if (m > 0.85) n++; }
+    return n;
+  }
+  all(): void { this.seen.value.fill(1); }
+  hide(): void { this.mesh.visible = false; this.show.value = 0; }
+}
+/** Directions of the three lines, for counting them. */
+const LINES = [-0.13, 0.002, 0.135];
