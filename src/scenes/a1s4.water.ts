@@ -84,13 +84,15 @@ export class Water {
     // out of the wall in a bow, over the ledge, onto the terrace · past the tub · over the edge, onto the bank and in
     const p1: V3[] = [out(-0.1, H[1]), out(0.5, H[1] + 0.02), out(1.15, H[1] - 0.42), out(1.75, H[1] - 1.35), out(2.15, H[1] - 2.5), out(2.35, Y.low + 0.10)], foot = p1[p1.length - 1];
     const lip: V3 = [8.02, Y.low + 0.05, -7.55], p2: V3[] = [foot, [lerp(foot[0], lip[0], 0.45), Y.low + 0.07, lerp(foot[2], lip[2], 0.5) - 0.12], lip], p3: V3[] = [lip, [7.55, Y.low - 0.35, -7.36], [7.22, 1.35, -7.22], [7.02, Y.bank + 0.10, -7.12], [6.55, Y.bank + 0.04, -6.98], [6.05, Y.water + 0.03, -6.8]];
-    let s0 = 0; const way = (pts: readonly V3[], n: number, r: (t: number) => number, kind: 'waterfall' | 'water', flat: number): void => {
-      const c = curve(pts, n), seg = g.tube(c, (t) => r(t), { sides: 7, kind, color: PIGMENT.azuritePale, word: w.field, line: 'thin' }); let L = 0; for (let i = 1; i < c.length; i++) L += Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1], c[i][2] - c[i - 1][2]);
+    let s0 = 0; const way = (pts: readonly V3[], n: number, r: (t: number) => number, flat: number): void => {
+      const c = curve(pts, n), seg = g.tube(c, (t) => r(t), { sides: 7, kind: 'matte', color: PIGMENT.azuritePale, word: w.field, line: 'thin' }); let L = 0; for (let i = 1; i < c.length; i++) L += Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1], c[i][2] - c[i - 1][2]);
       if (flat < 1) seg.warp((p) => { const y = Y.low + 0.06; p[1] = y + (p[1] - y) * flat; }); const uv = g.uvs; for (let v = seg.v0; v < seg.v1; v++) uv[v * 2] += s0; s0 += L;
     };
-    way(p1, 16, (t) => 0.11 + 0.17 * t + 0.03 * noise2(t * 9, 1), 'waterfall', 1); way(p2, 8, (t) => 0.42 + 0.10 * Math.sin(t * 5), 'water', 0.16); way(p3, 16, (t) => 0.30 + 0.10 * t + 0.04 * noise2(t * 8, 5), 'waterfall', 1);
+    way(p1, 16, (t) => 0.11 + 0.17 * t + 0.03 * noise2(t * 9, 1), 1); way(p2, 8, (t) => 0.42 + 0.10 * Math.sin(t * 5), 0.16); way(p3, 16, (t) => 0.30 + 0.10 * t + 0.04 * noise2(t * 8, 5), 1);
     this.length = s0;
-    const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({ head: 'uniform vec2 uRun;', uniforms: { uRun: this.run }, vert: 'n = normalize(n + vec3(0., .4, .2));', surface: 'if (vUv.x > uRun.y + (nf.g - .5) * .7 || vUv.x < uRun.x + (nf.r - .5) * .7) discard;' })) });
+    const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({ head: 'uniform vec2 uRun;', uniforms: { uRun: this.run }, vert: 'n = normalize(n + vec3(0., .4, .2));', surface: /* glsl */ `if (vUv.x > uRun.y + (nf.g - .5) * .7 || vUv.x < uRun.x + (nf.r - .5) * .7) discard;
+      { float al = vUv.x - uTime * 3.2, k = textureLod(uNoise, vec2(al * .050, vUv.y * .80), 0.).r * .62 + textureLod(uNoise, vec2(al * .11 + .3, vUv.y * 2.1), 0.).g * .38, head = smoothstep(.9, .0, uRun.y - vUv.x);
+        C = mix(vec3(.40, .66, .80), vec3(.70, .86, .92), smoothstep(.40, .50, k)); C = mix(C, vec3(1.), max(smoothstep(.505, .535, k), head)); C /= max(uKey, vec3(.35)); ao = 1.; }`, frag: 'shadeOf = .06; tone *= .4;' })) });
     m.frustumCulled = false; m.visible = false; return m;
   }
   /** From where to where the way down is wet, in metres from the hole. */
