@@ -43,14 +43,17 @@ Erik=エリク Hynek=ヒネク Ivo=イヴォ Jáchym=ヤーヒム Jonáš=ヨナ
 Sebastian=セバスティアン Denis=デニス Alexandr=アレクサンドル Vlastimil=ヴラスティミル Radovan=ラドヴァン Tadeáš=タデアーシュ Eduard=エドゥアルト
 Terka=テルカ Terezka=テレスカ Bára=バーラ Barča=バルチャ Bářa=バージャ Kája=カーヤ Káťa=カーチャ Kačka=カチカ Verča=ヴェルチャ Lucka=ルツカ Míša=ミーシャ Zuzka=ズスカ
 Anička=アニチカ Áňa=アーニャ Maruška=マルシュカ Evička=エヴィチカ Majka=マイカ Maja=マヤ Mája=マーヤ Peťa=ペチャ Vendy=ヴェンディ Niki=ニキ Naty=ナティ Klárka=クラールカ Ála=アーラ Kika=キカ Eli=エリ
-Honza=ホンザ Kuba=クバ Tom=トム Ondra=オンドラ Vojta=ヴォイタ Pepa=ペパ Jirka=イルカ Míra=ミーラ Dan=ダン Kryša=クリシャ Matouš=マトウシュ`,
+Honza=ホンザ Kuba=クバ Tom=トム Ondra=オンドラ Vojta=ヴォイタ Pepa=ペパ Jirka=イルカ Míra=ミーラ Dan=ダン Kryša=クリシャ Matouš=マトウシュ
+Adrian=アドリアン Adriana=アドリアナ Albert=アルベルト Antonie=アントニエ Charlotta=シャルロッタ Eliáš=エリアーシュ Eliza=エリザ Gabriel=ガブリエル Hubert=フベルト Hugo=フゴ Ida=イダ Jesika=ジェシカ Jessika=ジェシカ Julián=ユリアーン Leonard=レオナルト
+Luky=ルキ Mariana=マリアナ Melánie=メラーニエ Nicol=ニコル Oskar=オスカル Otto=オットー Paula=パウラ Péťa=ペーチャ Roberta=ロベルタ Roland=ロラント Simon=シモン Valentin=ヴァレンティン Světlana=スヴィエトラナ Tobiáš=トビアーシュ Vincent=ヴィンツェント Vláďa=ヴラージャ`,
   sk: `
 Zuzana=ズザナ Katarína=カタリーナ Kristína=クリスティーナ Lucia=ルツィア Natália=ナターリア Viktória=ヴィクトーリア Mária=マーリア Alexandra=アレクサンドラ
 Sofia=ソフィア Žofia=ジョフィア Adela=アデラ Júlia=ユーリア Ľubica=リュビツァ Ľudmila=リュドミラ Nadežda=ナジェジュダ Oľga=オリガ Renáta=レナータ Silvia=シルヴィア
 Stanislava=スタニスラヴァ Tatiana=タティアナ Terézia=テレージア Timea=ティメア Vanda=ヴァンダ Viera=ヴィエラ Alžbeta=アルジュベタ Bianka=ビアンカ Emília=エミーリア
 Patrícia=パトリーツィア Paulína=パウリーナ Dáša=ダーシャ Miroslava=ミロスラヴァ Eliška=エリシュカ Ivana=イヴァナ Jana=ヤナ Eva=エヴァ Lenka=レンカ Barbora=バルボラ
 Ján=ヤーン Juraj=ユライ Peter=ペテル Jozef=ヨゼフ Matej=マテイ Andrej=アンドレイ Ľuboš=リュボシュ Štefan=シュテファン Pavol=パヴォル Miloš=ミロシュ Rastislav=ラスティスラフ
-Dušan=ドゥシャン Branislav=ブラニスラフ Róbert=ローベルト Marián=マリアーン Tomáš=トマーシュ Lukáš=ルカーシュ Michal=ミハル Marek=マレク`,
+Dušan=ドゥシャン Branislav=ブラニスラフ Róbert=ローベルト Marián=マリアーン Tomáš=トマーシュ Lukáš=ルカーシュ Michal=ミハル Marek=マレク
+Štefánia=シュテファーニア Ľubomír=リュボミール`,
   pl: `
 Anna=アンナ Maria=マリア Katarzyna=カタジナ Małgorzata=マウゴジャタ Agnieszka=アグニェシュカ Barbara=バルバラ Ewa=エヴァ Krystyna=クリスティナ Elżbieta=エルジュビェタ
 Magdalena=マグダレナ Joanna=ヨアンナ Aleksandra=アレクサンドラ Zofia=ゾフィア Monika=モニカ Teresa=テレサ Natalia=ナタリア Julia=ユリア Karolina=カロリナ Marta=マルタ
@@ -60,7 +63,11 @@ Urszula=ウルシュラ Wanda=ヴァンダ Bożena=ボジェナ Danuta=ダヌタ
 Lucyna=ルツィナ Marzena=マジェナ Renata=レナタ Róża=ルジャ Łucja=ウツィア Kasia=カシャ Gosia=ゴシャ Asia=アシャ Basia=バシャ Ola=オラ Ania=アニャ Zosia=ゾシャ
 Jan=ヤン Andrzej=アンジェイ Piotr=ピョートル Krzysztof=クシシュトフ Stanisław=スタニスワフ Tomasz=トマシュ Paweł=パヴェウ Michał=ミハウ Marcin=マルチン Jakub=ヤクプ
 Łukasz=ウカシュ Zbigniew=ズビグニェフ Jerzy=イェジー Tadeusz=タデウシュ Mateusz=マテウシュ Dariusz=ダリウシュ Mariusz=マリウシュ Wojciech=ヴォイチェフ Ryszard=リシャルト
-Grzegorz=グジェゴシュ Kacper=カツペル Maciej=マチェイ Rafał=ラファウ Szymon=シモン Bartosz=バルトシュ`,
+Grzegorz=グジェゴシュ Kacper=カツペル Maciej=マチェイ Rafał=ラファウ Szymon=シモン Bartosz=バルトシュ
+Aleksander=アレクサンデル Aniela=アニェラ Antoni=アントニ Bartek=バルテク Bartłomiej=バルトウォミェイ Bogdan=ボグダン Bolesław=ボレスワフ Bronisław=ブロニスワフ Celina=ツェリナ Cezary=ツェザリ Czesław=チェスワフ Damian=ダミアン Daria=ダリア Dawid=ダヴィト Dominika=ドミニカ Ewelina=エヴェリナ Franciszek=フランチシェク Gabriela=ガブリエラ
+Genowefa=ゲノヴェファ Hania=ハニャ Helena=ヘレナ Henryk=ヘンリク Ignacy=イグナツィ Iga=イガ Jacek=ヤツェク Janusz=ヤヌシュ Jarosław=ヤロスワフ Joasia=ヨアシャ Józef=ユゼフ Józefina=ユゼフィナ Karol=カロル Kazimierz=カジミェシュ Kornelia=コルネリア Lech=レフ Leszek=レシェク Lidia=リディア Lucjan=ルツィアン Ludwik=ルドヴィク
+Magda=マグダ Małgosia=マウゴシャ Marcelina=マルツェリナ Marianna=マリアンナ Marysia=マリシャ Michalina=ミハリナ Mieczysław=ミェチスワフ Mikołaj=ミコワイ Mirosław=ミロスワフ Nikodem=ニコデム Patryk=パトリク Przemysław=プシェミスワフ Radosław=ラドスワフ Rozalia=ロザリア Sławomir=スワヴォミル Stanisława=スタニスワヴァ Stefan=ステファン Szczepan=シュチェパン
+Teodor=テオドル Tomek=トメク Tosia=トシャ Tymoteusz=ティモテウシュ Wacław=ヴァツワフ Waldemar=ヴァルデマル Wiesław=ヴィエスワフ Wiktor=ヴィクトル Wiola=ヴィオラ Witek=ヴィテク Witold=ヴィトルト Władysław=ヴワディスワフ Włodzimierz=ヴウォジミェシュ Wojtek=ヴォイテク Zdzisław=ズジスワフ Zdzisława=ズジスワヴァ Zenon=ゼノン Zuzia=ズジャ Zygmunt=ジグムント`,
   de: `
 Anna=アンナ Emma=エマ Mia=ミア Hannah=ハンナ Hanna=ハンナ Sophie=ゾフィー Sophia=ゾフィア Lena=レナ Lea=レア Laura=ラウラ Julia=ユリア Lisa=リーザ Leonie=レオニー Sarah=ザーラ
 Johanna=ヨハンナ Katharina=カタリーナ Katrin=カトリン Charlotte=シャルロッテ Clara=クララ Klara=クララ Luisa=ルイーザ Luise=ルイーゼ Marie=マリー Greta=グレタ Frieda=フリーダ Ida=イーダ
@@ -71,7 +78,13 @@ Theresa=テレーザ Vanessa=ヴァネッサ Verena=ヴェレーナ Yvonne=イ�
 Lukas=ルーカス Leon=レオン Finn=フィン Jonas=ヨナス Paul=パウル Max=マックス Felix=フェリックス Maximilian=マクシミリアン Moritz=モーリッツ Tobias=トビアス Sebastian=セバスティアン
 Stefan=シュテファン Thomas=トーマス Michael=ミヒャエル Andreas=アンドレアス Matthias=マティアス Christian=クリスティアン Alexander=アレクサンダー Johannes=ヨハネス Hans=ハンス
 Peter=ペーター Jürgen=ユルゲン Klaus=クラウス Wolfgang=ヴォルフガング Günther=ギュンター Uwe=ウーヴェ Jens=イェンス Florian=フローリアン Philipp=フィリップ Simon=ジーモン
-Benjamin=ベンヤミン Fabian=ファビアン Niklas=ニクラス Markus=マルクス Karl=カール Friedrich=フリードリヒ Heinrich=ハインリヒ Julian=ユリアン Jakob=ヤーコプ Elias=エリアス Oskar=オスカー Anton=アントン`,
+Benjamin=ベンヤミン Fabian=ファビアン Niklas=ニクラス Markus=マルクス Karl=カール Friedrich=フリードリヒ Heinrich=ハインリヒ Julian=ユリアン Jakob=ヤーコプ Elias=エリアス Oskar=オスカー Anton=アントン
+Anneliese=アンネリーゼ Annelise=アンネリーゼ Ännchen=エンヒェン Diethard=ディートハルト Bärbel=ベルベル Bastian=バスティアン Björn=ビョルン Brigitte=ブリギッテ Dieter=ディーター Dietrich=ディートリヒ Dörte=デルテ Eberhard=エーベルハルト Eckhard=エックハルト Elke=エルケ Erich=エーリヒ Ernst=エルンスト Eugen=オイゲン Franz=フランツ Frida=フリーダ Fritz=フリッツ Gabriele=ガブリエーレ Georg=ゲオルク Gerd=ゲルト Gerda=ゲルダ
+Gerhard=ゲルハルト Gertrud=ゲルトルート Gisela=ギーゼラ Gottfried=ゴットフリート Götz=ゲッツ Gretchen=グレートヒェン Gretel=グレーテル Günter=ギュンター Hannelore=ハンネローレ Hannes=ハンネス Hänsel=ヘンゼル Harald=ハラルト Hedwig=ヘートヴィヒ Heinz=ハインツ Helmut=ヘルムート Hendrik=ヘンドリク Herbert=ヘルベルト Hermann=ヘルマン Hilde=ヒルデ Hildegard=ヒルデガルト Holger=ホルガー Horst=ホルスト Hubert=フーベルト
+Ilse=イルゼ Inge=インゲ Ingeborg=インゲボルク Irmgard=イルムガルト Isolde=イゾルデ Jannik=ヤニク Joachim=ヨアヒム Jochen=ヨッヘン Jörg=イェルク Jutta=ユッタ Kai=カイ Karoline=カロリーネ Kathrin=カトリン Kerstin=ケルスティン Kilian=キリアン Konrad=コンラート Konstantin=コンスタンティン Kristin=クリスティン Kurt=クルト Lieselotte=リーゼロッテ
+Lothar=ロータル Ludwig=ルートヴィヒ Luis=ルイス Manfred=マンフレート Mareike=マライケ Margarete=マルガレーテ Margarethe=マルガレーテ Margit=マルギット Marianne=マリアンネ Marlene=マルレーネ Marlon=マーロン Mats=マッツ Mechthild=メヒティルト Natascha=ナターシャ Nico=ニコ Olaf=オーラフ Otto=オットー Rainer=ライナー Regina=レギーナ Reiner=ライナー
+Reinhard=ラインハルト Reinhold=ラインホルト Roland=ローラント Rosemarie=ローゼマリー Rüdiger=リューディガー Siegfried=ジークフリート Sigmund=ジークムント Stephan=シュテファン Svenja=スヴェーニャ Swantje=スヴァンチェ Theodor=テオドール Thorsten=トルステン Till=ティル Torsten=トルステン Ulrich=ウルリヒ Ulrike=ウルリーケ Volker=フォルカー Walter=ヴァルター Waltraud=ヴァルトラウト
+Werner=ヴェルナー Wiebke=ヴィープケ Wilhelm=ヴィルヘルム Winfried=ヴィンフリート Yannick=ヤニック Zacharias=ツァハリアス`,
   en: `
 Emma=エマ Olivia=オリヴィア Ava=エイヴァ Isabella=イザベラ Sophia=ソフィア Charlotte=シャーロット Mia=ミア Amelia=アメリア Harper=ハーパー Evelyn=イヴリン Abigail=アビゲイル
 Emily=エミリー Elizabeth=エリザベス Ella=エラ Grace=グレース Chloe=クロエ Victoria=ヴィクトリア Lily=リリー Hannah=ハンナ Zoe=ゾーイ Lucy=ルーシー Alice=アリス Ruby=ルビー
@@ -89,7 +102,23 @@ Christopher=クリストファー Daniel=ダニエル Matthew=マシュー Antho
 Kevin=ケヴィン Brian=ブライアン George=ジョージ Edward=エドワード Jason=ジェイソン Jacob=ジェイコブ Nicholas=ニコラス Eric=エリック Jonathan=ジョナサン Justin=ジャスティン
 Scott=スコット Benjamin=ベンジャミン Samuel=サミュエル Frank=フランク Alexander=アレクサンダー Patrick=パトリック Jack=ジャック Henry=ヘンリー Peter=ピーター Adam=アダム
 Nathan=ネイサン Harry=ハリー Oliver=オリヴァー Oscar=オスカー Leo=レオ Luke=ルーク Max=マックス Ryan=ライアン Sam=サム Simon=サイモン Toby=トビー Tom=トム Tim=ティム Ben=ベン
-Alex=アレックス Chris=クリス Nick=ニック Mike=マイク Dan=ダン Will=ウィル Kyle=カイル Dylan=ディラン Ethan=イーサン Noah=ノア Liam=リアム Logan=ローガン Lucas=ルーカス Mason=メイソン Martin=マーティン Philip=フィリップ`,
+Alex=アレックス Chris=クリス Nick=ニック Mike=マイク Dan=ダン Will=ウィル Kyle=カイル Dylan=ディラン Ethan=イーサン Noah=ノア Liam=リアム Logan=ローガン Lucas=ルーカス Mason=メイソン Martin=マーティン Philip=フィリップ
+Aaron=アーロン Ada=エイダ Addison=アディソン Adrian=エイドリアン Agatha=アガサ Aidan=エイダン Aiden=エイデン Alan=アラン Alana=アラナ Albert=アルバート Alexis=アレクシス Alfie=アルフィー Alfred=アルフレッド Alison=アリソン Allan=アラン Allen=アレン Allison=アリソン Alyssa=アリッサ
+Andy=アンディ Angela=アンジェラ Angelina=アンジェリーナ Angie=アンジー Angus=アンガス Antonia=アントニア April=エイプリル Archie=アーチー Aria=アリア Arnold=アーノルド Arthur=アーサー Austin=オースティン Autumn=オータム Barney=バーニー Barry=バリー Beatrice=ベアトリス Becky=ベッキー Bernadette=バーナデット Beth=ベス Bethany=ベサニー Beverly=ビヴァリー
+Bill=ビル Billy=ビリー Blake=ブレイク Bob=ボブ Bobby=ボビー Bonnie=ボニー Brad=ブラッド Bradley=ブラッドリー Brandon=ブランドン Brenda=ブレンダ Brent=ブレント Brett=ブレット Brianna=ブリアンナ Bridget=ブリジット Brittany=ブリタニー Bruce=ブルース Bryan=ブライアン Bryce=ブライス Caleb=ケイレブ Cameron=キャメロン Camilla=カミラ
+Candice=キャンディス Cara=カーラ Carla=カーラ Caroline=キャロライン Carolyn=キャロリン Carrie=キャリー Carter=カーター Cassandra=カサンドラ Cathy=キャシー Cecilia=セシリア Celeste=セレステ Celia=シーリア Chad=チャド Charlie=チャーリー Cheryl=シェリル Ciara=シアラ Cindy=シンディ Clara=クララ Clark=クラーク Clifford=クリフォード Clint=クリント Clive=クライヴ
+Cole=コール Colin=コリン Connor=コナー Constance=コンスタンス Cooper=クーパー Courtney=コートニー Craig=クレイグ Crystal=クリスタル Curtis=カーティス Cynthia=シンシア Damon=デイモン Daphne=ダフネ Darren=ダレン Dave=デイヴ Dawn=ドーン Dean=ディーン Debbie=デビー Deborah=デボラ Declan=デクラン Delilah=デライラ Denise=デニース Dennis=デニス Derek=デレク
+Diane=ダイアン Dominic=ドミニク Don=ドン Donald=ドナルド Doris=ドリス Dorothy=ドロシー Douglas=ダグラス Duncan=ダンカン Dwight=ドワイト Earl=アール Ed=エド Eddie=エディ Edith=イーディス Edwin=エドウィン Eileen=アイリーン Elaine=エレイン Eliza=イライザ Ellie=エリー Elliot=エリオット Elliott=エリオット Elsie=エルシー Emmeline=エメリン Ernest=アーネスト
+Esme=エズミー Esther=エスター Evan=エヴァン Evie=イーヴィー Faye=フェイ Felicity=フェリシティ Finley=フィンリー Florence=フローレンス Francis=フランシス Fred=フレッド Freddie=フレディ Gail=ゲイル Gareth=ガレス Garrett=ギャレット Gary=ゲイリー Gavin=ギャヴィン Geoffrey=ジェフリー Gerald=ジェラルド Geraldine=ジェラルディン Gertrude=ガートルード Gilbert=ギルバート
+Gillian=ジリアン Gina=ジーナ Glen=グレン Glenn=グレン Gloria=グロリア Gordon=ゴードン Graham=グレアム Grant=グラント Greg=グレッグ Gregory=グレゴリー Hailey=ヘイリー Haley=ヘイリー Harold=ハロルド Harriet=ハリエット Harrison=ハリソン Harvey=ハーヴィー Hilary=ヒラリー Hillary=ヒラリー Howard=ハワード Hugh=ヒュー Hugo=ヒューゴ Hunter=ハンター Ian=イアン Iain=イアン
+Imogen=イモージェン Irene=アイリーン Isaac=アイザック Isabel=イザベル Isla=アイラ Jackie=ジャッキー Jacqueline=ジャクリーン Jade=ジェイド Jake=ジェイク Janet=ジャネット Janice=ジャニス Jeff=ジェフ Jeffrey=ジェフリー Jeremy=ジェレミー Jerry=ジェリー Jesse=ジェシー Jill=ジル Jim=ジム Jimmy=ジミー Joanna=ジョアンナ Jocelyn=ジョスリン Joe=ジョー Joel=ジョエル
+Johnny=ジョニー Jordan=ジョーダン Josh=ジョシュ Jude=ジュード Kathleen=キャスリーン Kathryn=キャスリン Kathy=キャシー Keira=キーラ Keith=キース Kelsey=ケルシー Ken=ケン Kendra=ケンドラ Kenneth=ケネス Kenny=ケニー Kristen=クリステン Knox=ノックス Kylie=カイリー Lance=ランス Larry=ラリー Lawrence=ローレンス Lee=リー Leonard=レナード Leslie=レスリー Lindsay=リンジー Lindsey=リンジー
+Lloyd=ロイド Lois=ロイス Lorraine=ロレイン Louie=ルーイ Luna=ルナ Lydia=リディア Mabel=メイベル Mackenzie=マッケンジー Mckenzie=マッケンジー Maisie=メイジー Malcolm=マルコム Mandy=マンディ Marcus=マーカス Marilyn=マリリン Marjorie=マージョリー Marvin=マーヴィン Matt=マット Maureen=モーリーン Maurice=モーリス Mercy=マーシー Meredith=メレディス Mildred=ミルドレッド Miles=マイルズ Millie=ミリー
+Miranda=ミランダ Mitchell=ミッチェル Mollie=モリー Muriel=ミュリエル Myra=マイラ Nathaniel=ナサニエル Neil=ニール Niamh=ニーヴ Nicolas=ニコラス Nigel=ナイジェル Norma=ノーマ Norman=ノーマン Olive=オリーヴ Owen=オーウェン Parker=パーカー Peggy=ペギー Penny=ペニー Percy=パーシー Perry=ペリー Phil=フィル Phillip=フィリップ Piper=パイパー Preston=プレストン
+Quentin=クエンティン Quincy=クインシー Quinn=クイン Ralph=ラルフ Ray=レイ Raymond=レイモンド Reginald=レジナルド Reuben=ルーベン Rhonda=ロンダ Rhys=リース Riley=ライリー Rita=リタ Rob=ロブ Roberta=ロバータ Robin=ロビン Rodney=ロドニー Roger=ロジャー Rory=ローリー Ross=ロス Rowan=ローワン Roxanne=ロクサーヌ Rupert=ルパート Russell=ラッセル
+Sabrina=サブリナ Sadie=セイディー Saoirse=シアーシャ Savannah=サヴァンナ Sean=ショーン Seth=セス Shane=シェーン Shannon=シャノン Shaun=ショーン Shawn=ショーン Sheila=シーラ Shirley=シャーリー Sienna=シエナ Sierra=シエラ Siobhan=シボーン Skye=スカイ Sonia=ソニア Spencer=スペンサー Stacey=ステイシー Stacy=ステイシー Stanley=スタンリー Steve=スティーヴ
+Stewart=スチュワート Stuart=スチュアート Summer=サマー Suzie=スージー Sydney=シドニー Sylvia=シルヴィア Tabitha=タビサ Tammy=タミー Tara=タラ Ted=テッド Teddy=テディ Terence=テレンス Terrence=テレンス Terry=テリー Tess=テス Tessa=テッサ Theodore=セオドア Timothy=ティモシー Todd=トッド Tony=トニー Travis=トラヴィス Trevor=トレヴァー Trisha=トリシャ
+Tristan=トリスタン Tyler=タイラー Vera=ヴェラ Vicky=ヴィッキー Victor=ヴィクター Vincent=ヴィンセント Vivienne=ヴィヴィアン Walter=ウォルター Warren=ウォーレン Wayne=ウェイン Wesley=ウェズリー Whitney=ホイットニー Willa=ウィラ Wren=レン Wyatt=ワイアット Xavier=ゼイヴィア Yolanda=ヨランダ Yvette=イヴェット Zachary=ザカリー Zack=ザック Zara=ザラ Zelda=ゼルダ`,
   fr: `
 Marie=マリー Camille=カミーユ Léa=レア Manon=マノン Chloé=クロエ Emma=エマ Inès=イネス Sarah=サラ Louise=ルイーズ Jade=ジャド Juliette=ジュリエット Alice=アリス Lina=リナ
 Zoé=ゾエ Julie=ジュリー Lucie=リュシー Pauline=ポーリーヌ Margaux=マルゴー Margot=マルゴ Marion=マリオン Mathilde=マティルド Claire=クレール Charlotte=シャルロット Élise=エリーズ Elise=エリーズ
@@ -99,7 +128,8 @@ Sylvie=シルヴィー Virginie=ヴィルジニー Colette=コレット Odette=�
 Éloïse=エロイーズ Fleur=フルール Adèle=アデル Agathe=アガット Agnès=アニエス Nicole=ニコル Michelle=ミシェル Danielle=ダニエル Corinne=コリンヌ Martine=マルティーヌ
 Pierre=ピエール Jean=ジャン Louis=ルイ Nicolas=ニコラ Antoine=アントワーヌ Julien=ジュリアン Alexandre=アレクサンドル François=フランソワ Philippe=フィリップ Michel=ミシェル
 Olivier=オリヴィエ Guillaume=ギヨーム Hugo=ユゴー Jules=ジュール Gabriel=ガブリエル Luc=リュック Marc=マルク Mathieu=マチュー Maxime=マキシム Sébastien=セバスチャン
-Vincent=ヴァンサン Théo=テオ Étienne=エティエンヌ Benoît=ブノワ Christophe=クリストフ Laurent=ローラン Henri=アンリ Jacques=ジャック Clément=クレマン Émile=エミール Rémi=レミ Yves=イヴ`,
+Vincent=ヴァンサン Théo=テオ Étienne=エティエンヌ Benoît=ブノワ Christophe=クリストフ Laurent=ローラン Henri=アンリ Jacques=ジャック Clément=クレマン Émile=エミール Rémi=レミ Yves=イヴ
+Chantal=シャンタル Charles=シャルル Cécile=セシル Denise=ドゥニーズ Florence=フロランス Irène=イレーヌ Jacqueline=ジャクリーヌ Lola=ローラ Lucas=リュカ Noé=ノエ Raphaël=ラファエル Solène=ソレーヌ Théa=テア Valentin=ヴァランタン Yann=ヤン`,
   es: `
 María=マリア Carmen=カルメン Lucía=ルシア Sofía=ソフィア Isabel=イサベル Ana=アナ Laura=ラウラ Marta=マルタ Elena=エレナ Cristina=クリスティナ Paula=パウラ Sara=サラ Pilar=ピラール
 Dolores=ドロレス Mercedes=メルセデス Rosa=ロサ Alba=アルバ Carla=カルラ Valeria=バレリア Valentina=バレンティナ Camila=カミラ Daniela=ダニエラ Gabriela=ガブリエラ Natalia=ナタリア
@@ -129,11 +159,15 @@ Eszter=エステル Zsófia=ジョーフィア Katalin=カタリン Ágnes=ア�
 Astrid=アストリッド Linnea=リネア Elsa=エルサ Signe=シグネ Liv=リーヴ Sanna=サンナ Aino=アイノ Björk=ビョーク Sigrid=シグリッド Solveig=ソルヴェイグ Freja=フレイヤ Saga=サーガ Lars=ラース Magnus=マグヌス Erik=エリック Nils=ニルス
 Aisha=アイシャ Fatima=ファティマ Leila=レイラ Layla=ライラ Yasmin=ヤスミン Amina=アミナ Zahra=ザフラ Noor=ヌール Nour=ヌール Mariam=マリアム Salma=サルマ Priya=プリヤ Ananya=アナンヤ Mei=メイ Ling=リン Omar=オマル Ali=アリ
 Elif=エリフ Zeynep=ゼイネプ Ayşe=アイシェ Emine=エミネ Deniz=デニズ Eleni=エレニ Ioana=ヨアナ Andreea=アンドレーア Mihaela=ミハエラ Elena=エレナ Milica=ミリツァ Jelena=イェレナ Ivana=イヴァナ Snežana=スネジャナ
-Ana=アナ Maja=マヤ Tina=ティナ Nika=ニカ Lara=ララ Luka=ルカ Mateja=マテヤ Beatriz=ベアトリス João=ジョアン Inês=イネス Leonor=レオノール`,
+Ana=アナ Maja=マヤ Tina=ティナ Nika=ニカ Lara=ララ Luka=ルカ Mateja=マテヤ Beatriz=ベアトリス João=ジョアン Inês=イネス Leonor=レオノール
+Ánh=アイン Ân=アン Bảo=バオ Bích=ビック Bình=ビン Cẩm=カム Châu=チャウ Chi=チー Cường=クオン Đan=ダン Đăng=ダン Đạt=ダット Diễm=ジエム Diệu=ジウ Dung=ズン Đức=ドゥック Dương=ズオン Duyên=ズエン Giang=ザン Hải=ハイ Hân=ハン Hạnh=ハイン Hào=ハオ Hậu=ハウ Hiếu=ヒエウ Hòa=ホア Hoài=ホアイ Hoàng=ホアン Hồng=ホン Hưng=フン Huy=フイ
+Khánh=カイン Khoa=コア Kiên=キエン Kiều=キエウ Lâm=ラム Lệ=レ Liên=リエン Lợi=ロイ Ly=リー My=ミー Mỹ=ミー Ngân=ンガン Nghĩa=ギア Nguyễn=グエン Nguyên=グエン Nguyệt=グエット Nhã=ニャー Nhật=ニャット Nhi=ニー Như=ニュー Nhung=ニュン Oanh=オアイン Phong=フォン Phúc=フック Phượng=フオン Quân=クアン Quang=クアン Quế=クエ Quyên=クエン
+Sen=セン Sương=スオン Tài=タイ Tâm=タム Tân=タン Thái=タイ Thắng=タン Thành=タイン Thi=ティ Thị=ティ Thiên=ティエン Thịnh=ティン Thoa=トア Thơ=トー Thư=トゥー Thuận=トゥアン Thương=トゥオン Thủy=トゥイ Thúy=トゥイ Tiên=ティエン Tiến=ティエン Tín=ティン Toàn=トアン Trà=チャー Trâm=チャム Trân=チャン Trí=チー Trinh=チン Trúc=チュック Trung=チュン Tú=トゥー Tường=トゥオン
+Uyên=ウエン Vi=ヴィー Việt=ヴィエット Vinh=ヴィン Vũ=ヴー Xuân=スアン Ý=イー Freya=フレイヤ Søren=セーレン Bjørn=ビョルン Jørgen=ヨルゲン`,
 };
 
 const lower = (s: string): string => s.normalize('NFC').toLocaleLowerCase('cs');
-const bare = (s: string): string => lower(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/ß/g, 'ss');
+const bare = (s: string): string => lower(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss');
 
 interface Entry {
   name: string;
@@ -330,7 +364,7 @@ function guessLang(name: string): NameLang {
   if (/ñ/.test(name)) return 'es';
   if (/[èêëàâçîïûùœ]/.test(name)) return 'fr';
   if (/^gi|cc|gg|zz|gli|chi/.test(name)) return 'it';
-  if (/sh|th|ee|oo|ck|w|y$/.test(name)) return 'en';
+  if (/sh|th|ee|oo|ck|w|y$|^c[aloru]/.test(name)) return 'en'; // no Czech name begins with ca, co, cl, cr, cu: Corinna is コリンナ, not ツォリンナ
   return 'cs';
 }
 
