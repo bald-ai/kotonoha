@@ -341,6 +341,11 @@ export class Opening {
 
   // ───────────────────────────────────────── the arch
 
+  /** Only the two paper screens, down again or up (the toy: a3s4.toy.ts). */
+  async pull(down: boolean, seconds = 0.8): Promise<void> {
+    audio.sfx('whoosh', { gain: 0.5 }); for (const s of this.screens) s.visible = true; const y = land(P_ARCH[0], P_ARCH[2]);
+    await this.m.ctx.tween(seconds, (t) => { const k = down ? 1 - t : t; for (const s of this.screens) { s.scale.y = Math.max(0.02, 1 - k); s.position.y = y + k * 3.86; } }, ease.inOut); if (!down) for (const s of this.screens) s.visible = false;
+  }
   /** Screens and cloth roll up together; the letters stay hanging in the air. */
   async rollUp(seconds = 1.5): Promise<void> {
     if (seconds > 0) audio.sfx('whoosh');

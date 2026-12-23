@@ -15,6 +15,7 @@ import { Goods } from './a3s4.goods';
 import { gift } from './a3s4.gift';
 import { Market } from './a3s4.market';
 import { NIGHT_AIR, Opening, WHITE_AIR } from './a3s4.opening';
+import { Toy } from './a3s4.toy';
 import { Gate } from './a3s4.gate';
 import { Stalls } from './a3s4.stalls';
 import { Orders } from './a3s4.orders';
@@ -52,7 +53,7 @@ export default defineScene({
     m.take({ L, letters, fir, close, cast }); const me = gift(); m.her.dress({ hair: me.hair, coat: me.coat }); m.her.badge = true;
     // in the order of play: the fox helps with the first puzzle that is open
     const opening = new Opening(m); opening.build(); if (!m.full) opening.ring(); await ctx.breathe();
-    const gate = new Gate(m, opening); gate.build();
+    const gate = new Gate(m, opening); gate.build(); const toy = new Toy(m, opening); toy.build();
     const stalls = new Stalls(m, goods); stalls.build(); await ctx.breathe();
     const orders = new Orders(m, goods); orders.build(); await ctx.breathe();
     const words = new Words(m, goods); words.build(); await ctx.breathe();
@@ -65,7 +66,7 @@ export default defineScene({
     stalls.strung = orders.strung = words.strung = (k) => { void hub.strung(k); };
     orders.onEmptyHands = () => stalls.put(); words.warm = (w) => name.slip(w); hub.after = () => { void gifts.bells(); }; hub.fire = (k, s) => words.fire(k, s); gifts.after = () => { void name.almost(); };
     here.set(ctx, { m, opening, gate, stalls, orders, words, hub, gifts, name, peaks });
-    Object.defineProperty(ctx, 'market', { value: { m, L, letters, fir, cast, close, name, hub, gifts, stalls, orders, words, opening, gate }, configurable: true }); // for tests and pictures
+    Object.defineProperty(ctx, 'market', { value: { m, L, letters, fir, cast, close, name, hub, gifts, stalls, orders, words, opening, gate, toy }, configurable: true }); // for tests and pictures
 
     // ── where feet may go
     const nav = ctx.nav; nav.area(SQUARE, town.land); nav.area(YARD, town.land); nav.path([byArch(0, 2), byArch(0, 0), byArch(0, -2.6), [-9.6, 0, 3.4]], 3.4);

@@ -104,7 +104,8 @@ export class Stalls {
     if (here) { this.set.take(String(i)); here.at = 'heap'; void this.move(here, here.home, 0.05, 0.30, 0.9, 1.4); }
     this.set.put(String(i), b.word); b.at = i; void m.her.play('hang'); await this.move(b, this.spot(i), stallYaw(i), 0, 0.6, 0.5); audio.sfx('hang'); m.g.saw(b.word, `hook`);
     m.g.progress();
-    if (this.set.full) { await m.ctx.wait(0.5); if (this.set.full && !this.busy) await this.walk(); }
+    if (this.set.full) { await m.ctx.wait(0.5); if (this.set.full && !this.busy) await this.walk(); return; }
+    void m.ctx.wait(0.8).then(() => { if (!m.hand && !this.busy && !this.done && !m.ctx.app.input.locked) void m.ctx.cam.play('walk', 1.6); }); // the other boards lie in the snow behind her: step back and show them
   }
 
   /** Chika walks the row. */
