@@ -199,12 +199,12 @@ export const INK_BLACK: XYZ = [0.055, 0.06, 0.075];
 export class InkGlyphs {
   readonly mesh: Mesh<InstancedBufferGeometry, RawShaderMaterial>;
   count = 0;
-  private readonly pos: InstancedBufferAttribute;
-  private readonly rot: InstancedBufferAttribute;
-  private readonly ink: InstancedBufferAttribute;
-  private readonly col: InstancedBufferAttribute;
+  private pos: InstancedBufferAttribute;
+  private rot: InstancedBufferAttribute;
+  private ink: InstancedBufferAttribute;
+  private col: InstancedBufferAttribute;
 
-  constructor(readonly atlas: InkSource, readonly capacity = 256, options: { glow?: boolean; depth?: Record<string, IUniform> } = {}) {
+  constructor(readonly atlas: InkSource, public capacity = 256, options: { glow?: boolean; depth?: Record<string, IUniform> } = {}) {
     const g = new InstancedBufferGeometry(), at = (n: number) => { const a = new InstancedBufferAttribute(new Float32Array(capacity * n), n); a.setUsage(DynamicDrawUsage); return a; };
     g.setAttribute('corner', new BufferAttribute(new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), 2));
     g.setIndex([0, 2, 1, 1, 2, 3]);
@@ -221,9 +221,22 @@ export class InkGlyphs {
     this.mesh.frustumCulled = false;
   }
 
+  /** More characters than somebody thought: twice the room, once. A full buffer must never stop the game. (A new geometry, so that the renderer builds its record anew.) */
+  private grow(): void {
+    if (this.capacity >= 4096) { this.count--; return; } // the last one is written over
+    if (__DEV__) console.warn(`InkGlyphs: ${this.capacity} characters are not enough here`, new Error().stack);
+    this.capacity *= 2;
+    const old = this.mesh.geometry, g = new InstancedBufferGeometry(), bigger = (name: string, a: InstancedBufferAttribute): InstancedBufferAttribute => {
+      const b = new InstancedBufferAttribute(new Float32Array(this.capacity * 4), 4); (b.array as Float32Array).set(a.array as Float32Array); b.setUsage(DynamicDrawUsage); g.setAttribute(name, b); return b;
+    };
+    g.setAttribute('corner', new BufferAttribute(new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), 2)); g.setIndex([0, 2, 1, 1, 2, 3]);
+    this.pos = bigger('iPos', this.pos); this.rot = bigger('iRot', this.rot); this.ink = bigger('iInk', this.ink); this.col = bigger('iCol', this.col);
+    g.instanceCount = this.count; this.mesh.geometry = g; old.dispose();
+  }
+
   /** Adds a character, returns its index. */
   add(char: string, p: GlyphPlace): number {
-    if (this.count >= this.capacity) throw new Error('InkGlyphs is full');
+    if (this.count >= this.capacity) this.grow();
     const i = this.count++;
     this.mesh.geometry.instanceCount = this.count;
     this.place(i, p.position, p.rotation, p.size);

@@ -54,6 +54,7 @@ export class Pair {
   readonly at: Record<Who, Post> = { day: 'seat', night: 'seat' };
   private readonly errand: Record<Who, number> = { day: 0, night: 0 };
   private readonly marks: InkGlyphs;
+  private readonly asked = new Map<string, number>();
   /** The cup stands on its foot, full to the brim. Otherwise it stands upside down: nothing in it. */
   full = false;
   private drip = 1;
@@ -185,8 +186,10 @@ export class Pair {
   }
   /** The question mark, small, in the free corner of 人. */
   private ask(w: Who, spot: number, live: boolean): void {
-    const p = NOTE[w][spot], i = this.marks.add('？', { position: [p[0] + 0.25, p[1] + 0.2, p[2] + 0.055], size: 0.34, style: 'carved', color: [0.2, 0.19, 0.22], progress: live ? 0 : 1 });
-    if (live) this.ctx.after(0.35, () => { void this.ctx.tween(0.35, (k) => this.marks.setProgress(i, k), ease.out); });
+    const p = NOTE[w][spot], key = `${w}${spot}`, was = this.asked.get(key); if (was !== undefined && !live) return; // one mark per corner, however often he asks
+    const i = was ?? this.marks.add('？', { position: [p[0] + 0.25, p[1] + 0.2, p[2] + 0.055], size: 0.34, style: 'carved', color: [0.2, 0.19, 0.22], progress: live ? 0 : 1 });
+    this.asked.set(key, i);
+    if (live) { this.marks.setProgress(i, 0); this.ctx.after(0.35, () => { void this.ctx.tween(0.35, (k) => this.marks.setProgress(i, k), ease.out); }); }
   }
   /** After a reload: the notes are still there. */
   notes(w: Who): void { for (const t of ['人？', ...NAMES[w]]) void this.voice(w).say(t, { now: true }); this.ask(w, 0, false); }
