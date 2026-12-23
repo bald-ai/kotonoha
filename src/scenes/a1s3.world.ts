@@ -6,7 +6,7 @@ import { store } from '../core/store';
 import type { V3 } from '../kit/geo';
 import { buildPlace, type Place, type Words } from './a1s3.place';
 import { AT, Y } from './a1s3.plan';
-import { Guard, LEAN } from './a1s3.guard';
+import { carve, Guard, LEAN } from './a1s3.guard';
 import { Hill, TIPS } from './a1s3.hill';
 import { carpets, GrowTree, treeModel } from './a1s3.trees';
 import { Wood } from './a1s3.wood';
@@ -44,7 +44,7 @@ export class Grove {
   async build(): Promise<this> {
     const { ctx } = this, w = (this.w = { rest: ctx.ch('休'), hill: ctx.ch('火山'), calm: ctx.ch('休火山'), one: ctx.ch('一'), two: ctx.ch('二'), three: ctx.ch('三'), grove: ctx.ch('林'), wood: ctx.ch('森') });
     // people first: while there is no floor plan yet, nobody has to look for a place on it
-    this.guard = ctx.actor(new Guard({ word: w.rest }), [...AT.guard], 0); await ctx.breathe();
+    await carve(() => ctx.breathe()); await ctx.breathe(); this.guard = ctx.actor(new Guard({ word: w.rest }), [...AT.guard], 0); await ctx.breathe();
     this.hill = ctx.actor(new Hill({ word: w.hill }), [...AT.hill], 0); await ctx.breathe();
     this.clay = ctx.actor(new Guard({ word: CH_ALWAYS }), [AT.ringG[0], 0.06, AT.ringG[2]], 0); this.clay.scale = 0.40; this.clay.visible = false; await ctx.breathe();
     for (const a of [this.guard, this.hill, this.clay]) a.nav = null; // they stand where we say, floor or no floor
@@ -87,10 +87,10 @@ export class Grove {
 
   // ─────────────────────────────────────────── the guard
   /** His place at the tree, his back in its bark. */
-  static bed(): { at: V3; yaw: number } { const yaw = -0.98; return { at: [AT.ringG[0] + Math.sin(yaw) * LEAN.out, 0, AT.ringG[2] + Math.cos(yaw) * LEAN.out], yaw }; }
+  static bed(): { at: V3; yaw: number } { const yaw = -0.98; return { at: [AT.ringG[0] + Math.sin(yaw) * LEAN.out, 0, AT.ringG[2] + Math.cos(yaw) * LEAN.out + 0.34], yaw }; } // a hand's breadth in front of the trunk: the low bough passes behind his head, not through it
   asleep(): void { const b = Grove.bed(); this.guard.hasStaff = false; this.guard.place(b.at, b.yaw); this.guard.settle('sleep'); this.staff.lie(); this.snore(); }
-  /** Small 休 rise from sleeping heads. */
-  snore(): void { const b = Grove.bed(); this.zGuard.over([b.at[0] + 0.15, 2.95, b.at[2] - 0.35], 1); }
+  /** Small 休 rise from his nose, in front of the pale wall and not in front of his dark tree. */
+  snore(): void { const b = Grove.bed(); this.zGuard.over([b.at[0] + 0.1, 2.5, b.at[2] + 0.75], 1, true, [-1.2, 2.3]); }
 
   /** Everything as it is after these things have happened. For coming back, and for pictures. */
   apply(s: { rest: boolean; named: boolean; calm: boolean; t: readonly [boolean, boolean, boolean]; wood: boolean }): void {

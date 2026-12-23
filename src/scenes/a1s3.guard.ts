@@ -72,7 +72,8 @@ export function staffModel(g: Geo): Part {
   });
 }
 
-function model(word: number): Geo {
+/** Built in five parts, so that a scene can take a breath between them. */
+function* model(word: number): Generator<void, Geo> {
   const g = new Geo(41), STONE = '#c4bba6', DARK = '#8a8272', N = plan(1, 1, 1).length, V = 15;
   g.paint({ color: STONE, kind: 'stone', word, line: 'bold' });
   const body = g.newId();
@@ -81,6 +82,7 @@ function model(word: number): Geo {
     const [y, w, d] = at(Math.pow(v, 0.92)), groove = ramp(y, 0.10, 0.35) * (1 - ramp(y, 2.45, 2.72)), p = plan(w, d, groove)[Math.round(u * N) % N];
     const q: [number, number, number] = [p[0], y, p[1]]; weather(q, y); return q;
   }, { closedU: true, id: body }).smooth(26).shade(0.55, 1).gradient('#a79e8a', STONE, 'y', 0, 0.35));
+  yield;
   // moss: a mop that nobody has cut since he was put here
   g.group(() => {
     g.sheet(26, 5, (u, v) => {
@@ -92,6 +94,7 @@ function model(word: number): Geo {
   }, { color: '#74b088', kind: 'foliage', joint: j.cap, oneId: true }).shade(0.35, 1);
   // ── face
   for (const s of [1, -1]) {
+    yield;
     const L = s > 0 ? j.lidL : j.lidR, B = s > 0 ? j.browL : j.browR, x = s * 0.265;
     g.sphere(0.158, { seg: 14, color: '#fbf7ee', kind: 'paper', joint: j.top, line: 'normal' }).scale(1.04, 1, 0.72).move(x, 2.05, 0.335);
     g.sphere(0.074, { seg: 12, color: '#1b191d', kind: 'ink', word: CH_ALWAYS, joint: j.eyes, line: 'thin' }).scale(1, 1.12, 0.35).move(x, 2.04, 0.452);
@@ -107,6 +110,7 @@ function model(word: number): Geo {
   g.tube(curve([[-0.225, -0.040, -0.012], [-0.12, 0.012, 0.004], [0, 0.026, 0.008], [0.12, 0.012, 0.004], [0.225, -0.040, -0.012]], 10), 0.019, { sides: 5, color: '#2a262b', kind: 'ink', word: CH_ALWAYS, joint: j.line, line: 'thin' }).move(0, 1.60, 0.418);
   g.sphere(1, { seg: 18, color: '#2a2230', kind: 'ink', word: CH_ALWAYS, joint: j.mouth, line: 'normal' }).scale(0.20, 0.15, 0.024).move(0, 1.60, 0.418);
   g.sphere(1, { seg: 12, color: '#c08a82', kind: 'skin', word: CH_ALWAYS, joint: j.mouth, line: 'thin' }).scale(0.115, 0.062, 0.016).move(0.008, 1.535, 0.436);
+  yield;
   // ── arms: stone sausages, straight down. Hands with one thumb each
   for (const s of [1, -1]) {
     const A = s > 0 ? j.armL : j.armR, F = s > 0 ? j.foreL : j.foreR, H = s > 0 ? j.handL : j.handR, id = g.newId(), x = s * 0.86;
@@ -122,6 +126,7 @@ function model(word: number): Geo {
     g.ico(0.075, 1).scale(1.2, 0.9, 0.8).move(0.20, 0.915, 0.445);
     for (const [dx, l] of [[-0.03, 0.30], [0.05, 0.25]] as const) g.tube(curve([[0.20 + dx * 0.6, 0.90, 0.455], [0.20 + dx * 1.6, 0.90 - l * 0.5, 0.475], [0.20 + dx * 2.2, 0.90 - l, 0.455]], 5), (t) => 0.026 + 0.022 * t * t, { sides: 5 });
   }, { color: '#dcae58', kind: 'straw', line: 'normal' }));
+  yield;
   // cracks and chisel marks: he has stood here for a while
   const cut = (pts: readonly V2[], w: number) => bones(g.tube(curve(pts.map(([x, y]) => front(x, y, -w * 0.25)), pts.length * 3), (t) => w * Math.sin(Math.PI * (0.10 + 0.86 * t)), { sides: 4, color: '#3a353a', kind: 'ink', id: body, line: 'thin' }));
   cut([[0.70, 0.36], [0.58, 0.50], [0.60, 0.62], [0.47, 0.76]], 0.013); cut([[0.60, 0.62], [0.68, 0.70]], 0.009); cut([[-0.72, 1.36], [-0.60, 1.27], [-0.55, 1.13]], 0.012); cut([[-0.34, 0.24], [-0.41, 0.40], [-0.33, 0.53], [-0.36, 0.64]], 0.012); cut([[0.52, 2.46], [0.60, 2.34], [0.57, 2.24]], 0.010);
@@ -133,8 +138,11 @@ function model(word: number): Geo {
 
 /** The slab is cut once. A second one (the small one out of clay) is the same shape in another colour channel. */
 let cutOnce: BufferGeometry | null = null;
+/** Cuts him ahead of time, a part between two breaths. Not needed: whoever does not call it gets him in one piece, 60 ms the first time. */
+export async function carve(breathe: () => Promise<unknown>): Promise<void> { if (cutOnce) return; const m = model(0); for (let r = m.next(); ; r = m.next()) { if (r.done) { cutOnce ??= r.value.bake(); return; } await breathe(); } }
+function whole(): BufferGeometry { const m = model(0); for (;;) { const r = m.next(); if (r.done) return r.value.bake(); } }
 function shape(word: number): BufferGeometry {
-  const from = cutOnce ?? (cutOnce = model(0).bake()), g = from.clone(), a = g.getAttribute('aux') as BufferAttribute, d = a.array as Uint8Array;
+  const from = cutOnce ?? (cutOnce = whole()), g = from.clone(), a = g.getAttribute('aux') as BufferAttribute, d = a.array as Uint8Array;
   for (let i = 0; i < d.length; i += 4) if ((d[i] & 63) === 0) d[i] = (d[i] & 192) | word;
   g.boundingBox = from.boundingBox?.clone() ?? null; g.boundingSphere = from.boundingSphere?.clone() ?? null;
   return g;

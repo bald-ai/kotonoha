@@ -49,11 +49,14 @@ export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promi
   const st = new Stage(ctx, { shot: SHOTS.main, seed: 3 });
   // ── ground
   const low = st.land(LAND.low, { y: Y.low, side: 'none', relief: 0.10, color: P.ground2, color2: P.ground, cell: 1.5, walk: false });
+  await ctx.breathe();
   const SIDE = '#cbc4b2';
   const terrace = st.land(LAND.terrace, { y: Y.terrace, side: 'rock', sideColor: SIDE, relief: 0.07, walk: false, color: '#d8c294', color2: P.ground });
+  await ctx.breathe();
   const shoulder = st.land(LAND.shoulder, { y: Y.shoulder, side: 'rock', sideColor: SIDE, relief: 0.25, walk: false, color: P.ground, color2: P.ground2 });
   const ledge = st.land(LAND.ledge, { y: Y.ledge, side: 'rock', sideColor: SIDE, relief: 0.08, walk: false, color: P.ground2, color2: P.ground });
   const cliff = st.land(LAND.cliff, { y: Y.top, side: 'rock', sideColor: SIDE, drop: 9, relief: 0.12, walk: false, color: P.ground, color2: P.ground2 });
+  await ctx.breathe();
   ctx.nav.area(FEET.low, low.height); const upper = ctx.nav.area(FEET.upper, terrace.height), top = ctx.nav.area(FEET.top, cliff.height);
   const way = st.steps([STAIRS.from, STAIRS.to], low, terrace, { width: STAIRS.w, kind: 'slabs' });
   st.trail([[AT.spawn[0], AT.spawn[2]], [-6.6, 4.4], [-3.2, 3.9], [0, 4.6]], { width: 1.3 });

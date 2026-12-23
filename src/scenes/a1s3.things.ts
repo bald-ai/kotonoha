@@ -2,7 +2,7 @@
  * I-3, things that move: the stone that goes up with her, the staff he forgets to hold, what comes up when she plants the wrong word,
  * the small 休 休 休 over a sleeping head, moss and mushrooms under two trees that have found each other.
  */
-import { InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, Vector3, Vector4, type IUniform } from 'three';
+import { InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, Vector2, Vector3, Vector4, type IUniform } from 'three';
 import type { Courier } from '../chars';
 import type { Placement, SceneCtx } from '../core/scene';
 import { FX_HIDE } from '../core/look';
@@ -115,7 +115,7 @@ export class Sprouts {
 // ───────────────────────────────────────────────────────────── 休 休 休
 
 const VH = /* glsl */ `precision highp float; precision highp int;
-in vec3 position; in vec4 iA; uniform mat4 viewMatrix, projectionMatrix; uniform float uTime; uniform vec4 uAt; uniform vec2 uOn; out vec2 vB; out vec2 vI; out float vDep;`;
+in vec3 position; in vec4 iA; uniform mat4 viewMatrix, projectionMatrix; uniform float uTime; uniform vec4 uAt; uniform vec2 uOn, uDrift; out vec2 vB; out vec2 vI; out float vDep;`;
 /** Where others write z z z. Everything happens in the shader: no upload, nothing to update. */
 export class Snores {
   private readonly u: Record<string, IUniform>;
@@ -123,15 +123,16 @@ export class Snores {
   constructor(ctx: SceneCtx, n = 3) {
     const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set([i / n, (i * 0.61) % 1, 0, 0], i * 4); g.setAttribute('iA', new InstancedBufferAttribute(a, 4)); g.instanceCount = n;
-    this.u = { uAt: { value: new Vector4() }, uOn: { value: { x: 0, y: ink.atlas.slot('休'), isVector2: true } } };
+    this.u = { uAt: { value: new Vector4() }, uOn: { value: { x: 0, y: ink.atlas.slot('休'), isVector2: true } }, uDrift: { value: new Vector2(1, 1.9) } };
     const m = fxMaterial(VH + /* glsl */ `
-void main() { float u = fract(uTime / 6.9 + iA.x), s = uAt.w * mix(.20, .62, sqrt(u)) * smoothstep(0., .09, u); vec4 v = viewMatrix * vec4(uAt.xyz + vec3(.18 + u * .9 + .16 * sin(u * 9. + iA.y * 6.), u * 1.9, 0.), 1.);
+void main() { float u = fract(uTime / 6.9 + iA.x), s = uAt.w * mix(.20, .62, sqrt(u)) * smoothstep(0., .09, u); vec4 v = viewMatrix * vec4(uAt.xyz + vec3(uDrift.x * (.18 + u * .9) + .16 * sin(u * 9. + iA.y * 6.), u * uDrift.y, 0.), 1.);
   float an = .22 * sin(u * 7. + iA.y * 5.); v.xy += mat2(cos(an), sin(an), -sin(an), cos(an)) * position.xy * s; vDep = -v.z; vB = vec2(position.x, -position.y) * .5 + .5; vI = vec2(smoothstep(0., .10, u) * smoothstep(1., .66, u) * uOn.x, u); gl_Position = uOn.x < .01 ? vec4(2.) : projectionMatrix * v; }`, /* glsl */ `precision highp float; precision highp int; layout(location = 0) out vec4 o; in vec2 vB; in vec2 vI; in float vDep; uniform vec2 uOn;` + FX_HIDE + NOISE + INK_READ + INK_TILE + /* glsl */ `
-void main() { Ink k = readInk(texture(tInk, inkUv(vB, uOn.y)), fwidth(vB.x), 1., vnoise(gl_FragCoord.xy * .35), .01); float a = k.cover * (.62 + .38 * k.load) * vI.x; if (a < .01 || hiddenAt(vDep)) discard; o = vec4(vec3(.10, .095, .12) * a, a); }`, { uTime: U.uTime, tB: U.tB, uUse: U.uUse, uOut: U.uOut, ...ink.atlas.uniforms, ...this.u });
+void main() { vec4 g = texture(tInk, inkUv(vB, uOn.y)); Ink k = readInk(g, fwidth(vB.x), 1., vnoise(gl_FragCoord.xy * .35), .01); float a = k.cover * (.62 + .38 * k.load) * vI.x;
+  float rim = smoothstep(.10, .34, g.b) * .82 * vI.x, all = a + rim * (1. - a); if (all < .01 || hiddenAt(vDep)) discard; o = vec4(vec3(.10, .095, .12) * a + vec3(.985, .965, .92) * rim * (1. - a), all); }`, { uTime: U.uTime, tB: U.tB, uUse: U.uUse, uOut: U.uOut, ...ink.atlas.uniforms, ...this.u });
     this.mesh = new Mesh(g, ctx.own(m)); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; this.mesh.visible = false; ctx.fx.add(this.mesh); ctx.own(g);
   }
-  /** Over whose head, how big. on = false: he is awake. */
-  over(at: V3, size = 1, on = true): void { (this.u.uAt.value as Vector4).set(at[0], at[1], at[2], size); this.u.uOn.value.x = on ? 1 : 0; this.mesh.visible = on; }
+  /** Over whose head, how big. on = false: he is awake. drift: which way they float, metres to the side and up. A thin rim of paper keeps them readable in front of dark wood. */
+  over(at: V3, size = 1, on = true, drift: readonly [number, number] = [1, 1.9]): void { (this.u.uAt.value as Vector4).set(at[0], at[1], at[2], size); (this.u.uDrift.value as Vector2).set(drift[0], drift[1]); this.u.uOn.value.x = on ? 1 : 0; this.mesh.visible = on; }
 }
 
 // ───────────────────────────────────────────────────────────── under the two trees

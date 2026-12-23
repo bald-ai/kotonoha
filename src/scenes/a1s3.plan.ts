@@ -24,7 +24,8 @@ export const SHOTS = {
   main: { ...lens, look: [0.2, 4.7, -3.3], pitch: 15, frame: [32, 18], parallax: 0.7 },
   /** Walking in the clearing. */
   walk: { ...lens, look: [-1.6, 2.5, 2.4], pitch: 15, frame: [19.2, 10.8], follow: 0.8, dead: [0.2, 0.25], limit: [-6.4, 1.6, 3.6, 5] },
-  guard: { ...lens, look: [1.6, 2.15, 3], pitch: 10, frame: [14.4, 8.1], parallax: 0.6 },
+  /** High enough that his head stays in front of the pale wall and the looking stone does not sit on it like a hat. */
+  guard: { ...lens, look: [2.1, 2.7, 3], pitch: 17, frame: [15.2, 8.55], parallax: 0.6 },
   hill: { ...lens, look: [0, 5.1, -5.4], pitch: 15, frame: [20.4, 11.5], parallax: 0.7 },
   canopy: { fov: 24, yaw: 16, look: [0.4, 11.0, -6], pitch: 5.5, frame: [25, 14.1] },
   /** The ride up: close to her, trunks rushing down past the lens. The camera rises 0.8 of her height, so this one looks low on paper. */

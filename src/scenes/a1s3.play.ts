@@ -56,10 +56,11 @@ export class Play {
     this.words3 = ink.signs(ctx, 3); await ctx.breathe(); // painted now, shown later
     g.signs.stampRoom(8, '#8c7a5c', '休');
     // ── writing in the world
-    const onFace = (id: string, text: string, f: Face, size: number, style: 'paint' | 'carved', more: { notice?: number; use?: () => void } = {}) => g.sign({ id, text, at: [f.at[0] + f.normal[0] * 0.025, f.at[1] + f.normal[1] * 0.025, f.at[2] + f.normal[2] * 0.025], size, yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(f.normal[1]), style, ...more });
-    onFace('bench', '休', p.bench.faces.back, 0.52, 'carved');
-    onFace('edge', '林', p.hayashi.faces.front, 0.66, 'paint'); onFace('cliff', '森', p.mori.faces.front, 0.80, 'paint', { notice: 30 });
-    (['一', '二', '三'] as const).forEach((n, i) => onFace(`kerb${i + 1}`, n, p.pits[i + 1].faces.kerb, 0.25, 'paint'));
+    const onFace = (id: string, text: string, f: Face, size: number, style: 'paint' | 'carved', more: { notice?: number; when?: () => boolean } = {}) => g.sign({ id, text, at: [f.at[0] + f.normal[0] * 0.025, f.at[1] + f.normal[1] * 0.025, f.at[2] + f.normal[2] * 0.025], size, yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(f.normal[1]), style, ...more });
+    const when = () => !this.up; // from the treetops nobody can point at what lies under the leaves
+    onFace('bench', '休', p.bench.faces.back, 0.52, 'carved', { when });
+    onFace('edge', '林', p.hayashi.faces.front, 0.66, 'paint', { when }); onFace('cliff', '森', p.mori.faces.front, 0.80, 'paint', { notice: 30 });
+    (['一', '二', '三'] as const).forEach((n, i) => onFace(`kerb${i + 1}`, n, p.pits[i + 1].faces.kerb, 0.25, 'paint', { when }));
     this.milestone(p.echo.faces.front);
 
     await ctx.breathe();
@@ -284,8 +285,9 @@ export class Play {
     v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); this.fact('rest'); this.done(mine);
     this.floors(); this.goals(); this.score(); game.openJoining();
     this.look(6); void this.home(1.8); void g.tell('s13.rest');
-    let joined = false; g.onJoin(() => { joined = true; return false; });
-    g.nudge('nud.fuse', { draw: 'drag', until: () => joined || is.mori, after: 7 });
+    // A hint, not a notice board: gone when she has joined two signs, when she climbs the stairs (up there the hill needs the room), or when it has been read.
+    let read = false; g.onJoin(() => { read = true; return false; }); ctx.after(16.5, () => { read = true; });
+    g.nudge('nud.fuse', { draw: 'drag', until: () => read || is.mori || ctx.player.pos.y > 1, after: 7 });
   }
 
   // ───────────────────────────────────────────────────────────── the hill
@@ -547,7 +549,7 @@ export class Play {
   private bench(): void {
     const { ctx, g, v } = this, b = v.place.bench, L = b.at.sitL, f = b.faces.back.normal, yaw = Math.atan2(f[0], f[2]);
     let sitting = false;
-    ctx.interact({ id: 'bench', at: [L[0], 0.7, L[2]], r: 0.85, stand: [L[0] + f[0] * 0.75, L[2] + f[2] * 0.75], when: () => !sitting, use: async () => {
+    ctx.interact({ id: 'bench', at: [L[0], 0.7, L[2]], r: 0.85, stand: [L[0] + f[0] * 0.75, L[2] + f[2] * 0.75], when: () => !sitting && !this.up, use: async () => {
       const p = this.her; sitting = true; await p.turnTo(yaw); for (const n of b.nav) n.on = false; audio.sfx('step', { on: 'stone' });
       const x0 = p.pos.x, z0 = p.pos.z; p.settle('sit'); p.hop(0.22); await ctx.tween(0.34, (k) => { p.pos.x = x0 + (L[0] - x0) * k; p.pos.z = z0 + (L[2] - z0) * k; p.pos.y = L[1] * k; }, ease.linear);
       audio.sfx('breathe'); v.fx.many('steam', 4, [L[0] + f[0] * 0.25, L[1] + 0.72, L[2] + f[2] * 0.25], { v: [f[0] * 0.5, 0.18, f[2] * 0.5], life: 1.3, size: 0.13, over: 0.5, color: '#fbf7ed' });
@@ -587,7 +589,7 @@ export class Play {
   /** Everything that answers when she touches it. */
   private touches(): void {
     const { ctx, g, v } = this, b = v.guard, h = v.hill;
-    ctx.interact({ id: 'guard', at: { pos: b.pos }, lift: 1.5, r: 1.05, near: 2.0, priority: -0.2, when: () => !this.show, use: async () => {
+    ctx.interact({ id: 'guard', at: { pos: b.pos }, lift: 1.5, r: 1.05, near: 2.0, priority: -0.2, when: () => !this.show && !this.up, use: async () => {
       if (is.rest) { audio.sfx('snore', { pitch: -5, gain: 0.4 }); await b.play('mumble'); return; }
       if (this.acting || !is.woke) return;
       const mine = this.stageIsMine(); b.lookAt(ctx.player); await b.play('point'); if (!mine()) return; void this.voice().say('人'); await b.play('no'); this.done(mine);
