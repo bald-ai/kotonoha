@@ -1,0 +1,250 @@
+/**
+ * Paper in the world: leaves of washi and blank slips on a string. One draw call for all of them, the sign is soaked into the paper by the same
+ * shader, so it bends and swings with it. Swinging, curling and shivering happen on the graphics card; the CPU only touches a sheet that changes.
+ *
+ * Scenes don't use this directly: stage(ctx).leaf / .set / .ring do.
+ *
+ *   const s = sheets.add({ at: [0, 1.4, 2], glyph: '山' });     // a leaf, hanging by its stem from that point
+ *   s.set({ shape: 0, glyph: '' });                              // now a blank slip
+ *   await s.fly([3, 2, 0], 0.8);                                 // flutters over there
+ *
+ * SIZE. Wide pictures show 45 pixels per metre: a leaf of honest size would be 16 pixels. So sheets never get smaller on the screen than `minPx`;
+ * up close they have their true size.
+ */
+import { Color, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, Vector4, BufferAttribute, BufferGeometry, Sphere, type RawShaderMaterial } from 'three';
+import type { SceneCtx } from '../core/scene';
+import { ease } from '../core/ease';
+import { worldMaterial } from '../core/materials';
+import { CH_ALWAYS, rgb, type Col, type V3 } from '../kit/geo';
+import { INK_READ, INK_TILE, NOISE, type InkAtlas } from '../ink';
+
+const NX = 6, NY = 11;
+/** Half width of a leaf (heart shape, tip down) and of a slip, for v = 0 (bottom) .. 1 (top), in units of the height. */
+const leafHalf = (v: number): number => 0.47 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(v, 0.72) * 0.94 + 0.012)), 0.6);
+const slipHalf = (v: number): number => (v > 0.93 ? 0.21 - (v - 0.93) * 1.5 : 0.21);
+
+function sheetGeometry(): BufferGeometry {
+  const pos: number[] = [], alt: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+    const v = j / NY, u = (i / NX) * 2 - 1;
+    // the heart: the top edge dips in the middle
+    pos.push(u * leafHalf(v), v - 1 - (j === NY ? 0.05 * (1 - Math.abs(u)) - 0.03 * Math.abs(u) : 0), 0);
+    alt.push(u * slipHalf(v), v - 1, u, v);
+    if (j < NY && i < NX) { const a = j * (NX + 1) + i; idx.push(a, a + 1, a + NX + 2, a, a + NX + 2, a + NX + 1); }
+  }
+  // the string: four corners, z = 1
+  const s = pos.length / 3;
+  for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { pos.push(x, y, 1); alt.push(0, 0, 0, 0); }
+  idx.push(s, s + 1, s + 2, s, s + 2, s + 3);
+  const g = new BufferGeometry(), n = pos.length / 3, col = new Uint8Array(n * 4).fill(255), aux = new Uint8Array(n * 4), nor = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { aux[i * 4] = CH_ALWAYS; aux[i * 4 + 2] = 4; aux[i * 4 + 3] = 40; nor[i * 3 + 2] = 1; }
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new BufferAttribute(nor, 3));
+  g.setAttribute('color', new BufferAttribute(col, 4, true)); g.setAttribute('aux', new BufferAttribute(aux, 4)); g.setAttribute('slip', new BufferAttribute(new Float32Array(alt), 4));
+  g.setIndex(idx);
+  return g;
+}
+
+const V_HEAD = /* glsl */ `
+in vec4 slip;    // position as a slip (xy), -1..1 across, 0..1 up
+in vec4 iInk;    // tile (-1 = blank), progress, shape (0 slip, 1 leaf), length of the string
+in vec4 iAct;    // shiver, swing, tint, light of its own
+in vec4 iTint;   // colour, height of the sheet
+uniform vec4 uPaper2;  // pixels per metre at distance 1, smallest height in pixels, gust, spare
+out vec2 vBox; flat out vec4 vInk; flat out vec4 vTint; out vec2 vLeaf; flat out float vOwn;
+`;
+const V_BODY = /* glsl */ `
+{
+  vec3 hang = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz;
+  float px = uPaper2.x / max(1., dot(hang - uEye, uFwd));
+  float size = iTint.a * max(1., uPaper2.y / max(1., iTint.a * px)), cord = iInk.w * size / iTint.a;
+  bool line = position.z > .5;
+  vec2 q2 = line ? vec2(position.x * .55 / px, -cord * position.y) : mix(slip.xy, position.xy, iInk.z) * size - vec2(0., cord);
+  float ph = iaux.y * .0246, along = -q2.y / (size + cord + .001);
+  float gust = uWind.y * .5 + uPaper2.z;
+  // swing around the knot, curl of the paper, shiver
+  float a = (sin(uTime * 1.7 + ph) * .10 + sin(uTime * 2.9 + ph * 3.1) * .04) * (.35 + gust) + iAct.y * sin(uTime * 5.2 + ph) + gust * .10;
+  float b = (sin(uTime * 1.3 + ph * 1.7) * .12) * (.4 + gust) + iAct.y * .6 * cos(uTime * 4.1 + ph);
+  a += iAct.x * .14 * sin(uTime * 47. + ph * 9.);
+  float hung = step(.001, iInk.w);
+  a *= mix(.45, 1., hung); b *= mix(.35, 1., hung);
+  vec3 q = vec3(q2, 0.);
+  float bend = line ? 0. : (slip.z * slip.z - .3) * .10 * size + sin(uTime * 2.3 + ph + slip.w * 3.) * .035 * size * (1. - slip.w) * (.6 + gust) + iAct.x * .03 * size * sin(uTime * 61. + slip.w * 7.);
+  q.z += bend;
+  q = vec3(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a), q.z);
+  q = vec3(q.x, q.y * cos(b) - q.z * sin(b), q.y * sin(b) + q.z * cos(b));
+  mat3 R = mat3(normalize(instanceMatrix[0].xyz), normalize(instanceMatrix[1].xyz), normalize(instanceMatrix[2].xyz));
+  float grow = length(instanceMatrix[0].xyz);
+  wp = hang + R * (q * grow);
+  n = normalize(R * vec3(-slip.z * .35, 0., 1.));
+  // Where the sign sits: a square in the middle of the leaf, a little higher on a slip.
+  float side = mix(.40, .60, iInk.z), mid = mix(.46, .575, iInk.z);
+  vec2 local = mix(slip.xy, position.xy, iInk.z);
+  vBox = vec2(local.x / side + .5, .5 - (local.y + 1. - mid) / side);
+  vLeaf = vec2(slip.z, line ? -1. : slip.w); vInk = iInk; vTint = vec4(iTint.rgb, iAct.z); vOwn = iAct.w;
+}
+`;
+const F_HEAD = /* glsl */ `
+in vec2 vBox; flat in vec4 vInk; flat in vec4 vTint; in vec2 vLeaf; flat in float vOwn;
+${NOISE}
+${INK_READ}
+${INK_TILE}
+`;
+const F_BODY = /* glsl */ `
+{
+  vec3 washi = vec3(.965, .935, .865) * (.93 + .13 * nA.r);
+  if (vLeaf.y < -.5) { base = vec3(.62, .20, .14); emit = .5; }                                   // red string
+  else {
+    float rib = abs(vLeaf.x), vein = smoothstep(.05, .0, rib) + .6 * smoothstep(.10, .0, abs(fract(vLeaf.y * 5. - rib * 1.1) - .5) - .42) * step(.06, rib);
+    base = mix(washi, vTint.rgb * (.90 + .16 * nA.r), vTint.a);
+    base *= 1. - vein * .10 * vInk.z * smoothstep(1., .5, rib);
+    base = mix(base, base * vec3(.86, .74, .56), smoothstep(.80, 1., rib) * .55 * vInk.z);             // a warm edge, so that it stands out on paper
+    if (vInk.x >= 0. && max(abs(vBox.x - .5), abs(vBox.y - .5)) < .57) {
+      vec4 g = texture(tInk, inkUv(vBox, vInk.x), -.7);
+      float px = max(length(dFdx(vBox)), length(dFdy(vBox)));
+      Ink k = readInk(g, px, vInk.y, .5, 0.);
+      base = mix(base, vec3(.055, .06, .075), k.cover * (1. - exp(-3.2 * k.load)));
+    }
+    emit = vOwn;
+  }
+}
+`;
+
+export interface SheetOptions {
+  at: V3;
+  glyph?: string;
+  /** 1 = leaf (default), 0 = slip. */
+  shape?: number;
+  /** Height in metres. Default 0.42. */
+  size?: number;
+  /** Length of the string it hangs on; 0 (default) = held by its stem. */
+  cord?: number;
+  /** Radians: which way it looks (0 = towards the viewer), and how far it leans back (positive) or lies down (PI / 2). */
+  yaw?: number;
+  lean?: number;
+  roll?: number;
+  color?: Col;
+  /** 0 = plain paper, 1 = all in its colour. */
+  tint?: number;
+  visible?: boolean;
+}
+const m4 = new Matrix4(), qa = new Quaternion(), qb = new Quaternion(), qc = new Quaternion(), sv = new Vector3(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
+const p0 = new Vector3(), p1 = new Vector3();
+
+export class Sheet {
+  readonly pos = new Vector3();
+  yaw = 0; lean = 0; roll = 0; size = 0.42; shape = 1; cord = 0; grow = 1; progress = 1; shiver = 0; swing = 0; tint = 0; light = 0.86;
+  readonly color = new Color(1, 1, 1);
+  private slot = -1;
+  private text = '';
+  /** Follows something that moves: a beetle, her bag. */
+  follow: { readonly pos: Vector3 } | null = null;
+  readonly offset = new Vector3();
+  constructor(private readonly owner: Sheets, readonly index: number) {}
+  get glyph(): string { return this.text; }
+  set glyph(g: string) { if (g === this.text) return; this.text = g; this.slot = g ? this.owner.atlas.slot([...g][0]) : -1; this.owner.atlas.flush(); this.touch(); }
+  get visible(): boolean { return this.grow > 0; }
+  set visible(v: boolean) { this.grow = v ? Math.max(this.grow, 1) : 0; this.touch(); }
+  set(o: Partial<SheetOptions>): this {
+    if (o.at) this.pos.set(o.at[0], o.at[1], o.at[2]);
+    if (o.shape !== undefined) this.shape = o.shape;
+    if (o.size !== undefined) this.size = o.size;
+    if (o.cord !== undefined) this.cord = o.cord;
+    if (o.yaw !== undefined) this.yaw = o.yaw;
+    if (o.lean !== undefined) this.lean = o.lean;
+    if (o.roll !== undefined) this.roll = o.roll;
+    if (o.color !== undefined) { const c = rgb(o.color); this.color.setRGB(c[0], c[1], c[2]); }
+    if (o.tint !== undefined) this.tint = o.tint;
+    if (o.glyph !== undefined) this.glyph = o.glyph;
+    if (o.visible !== undefined) this.visible = o.visible;
+    return this.touch();
+  }
+  /** Say that something changed. */
+  touch(): this { this.owner.write(this, this.slot); return this; }
+  /** Flutters to a place in an arc. */
+  async fly(to: V3 | { readonly pos: Vector3 }, seconds = 0.8, o: { yaw?: number; lean?: number; roll?: number; size?: number; cord?: number; up?: number } = {}): Promise<void> {
+    const c = this.owner.ctx, from = this.pos.clone(), goal = 'pos' in to ? to.pos : new Vector3(to[0], to[1], to[2]), y0 = this.yaw, l0 = this.lean, r0 = this.roll, s0 = this.size, c0 = this.cord;
+    const y1 = o.yaw ?? y0, l1 = o.lean ?? 0, r1 = o.roll ?? 0, s1 = o.size ?? s0, c1 = o.cord ?? 0, up = o.up ?? 0.5 + from.distanceTo(goal) * 0.12;
+    this.follow = null;
+    await c.tween(seconds, (k) => {
+      const w = Math.sin(k * Math.PI);
+      this.pos.lerpVectors(from, goal, k); this.pos.y += w * up; this.pos.x += Math.sin(k * 9) * 0.12 * w;
+      this.yaw = y0 + (y1 - y0) * k + Math.sin(k * 7) * 0.5 * w; this.lean = l0 + (l1 - l0) * k + Math.sin(k * 11) * 0.35 * w; this.roll = r0 + (r1 - r0) * k + Math.sin(k * 6) * 0.6 * w;
+      this.size = s0 + (s1 - s0) * k; this.cord = c0 + (c1 - c0) * k;
+      this.touch();
+    }, ease.inOut);
+  }
+  /** A wrong answer: a quick shudder, nothing else. */
+  async shudder(seconds = 0.6): Promise<void> { await this.owner.ctx.tween(seconds, (k) => { this.shiver = Math.sin(Math.min(1, k * 1.6) * Math.PI) * (1 - k * 0.5); this.touch(); }, ease.linear); this.shiver = 0; this.touch(); }
+  /** One push of wind. */
+  async push(amount = 0.35, seconds = 1.4): Promise<void> { await this.owner.ctx.tween(seconds, (k) => { this.swing = amount * (1 - k) * (1 - k) * Math.min(1, k * 8); this.touch(); }, ease.linear); this.swing = 0; this.touch(); }
+  async tintTo(color: Col, amount = 0.72, seconds = 0.9): Promise<void> { const c = rgb(color), t0 = this.tint; this.color.setRGB(c[0], c[1], c[2]); await this.owner.ctx.tween(seconds, (k) => { this.tint = t0 + (amount - t0) * k; this.touch(); }); }
+  async growTo(to: number, seconds = 0.35): Promise<void> { const g0 = this.grow; await this.owner.ctx.tween(seconds, (k) => { this.grow = g0 + (to - g0) * k; this.touch(); }, to > g0 ? ease.back : ease.in); }
+  free(): void { this.grow = 0; this.text = ''; this.slot = -1; this.follow = null; this.shiver = this.swing = this.tint = 0; this.touch(); this.owner.release(this); }
+}
+
+export class Sheets {
+  readonly mesh: InstancedMesh;
+  private readonly list: Sheet[] = [];
+  private readonly spare: Sheet[] = [];
+  private readonly ink: InstancedBufferAttribute;
+  private readonly act: InstancedBufferAttribute;
+  private readonly tintA: InstancedBufferAttribute;
+  private readonly view = new Vector4(1000, 46, 0, 0);
+  /** Smallest height on the screen in CSS pixels. */
+  minPx = 50;
+  /** Extra wind for a moment, 0..1. */
+  gust = 0;
+
+  constructor(readonly ctx: SceneCtx, readonly atlas: InkAtlas, readonly capacity = 40) {
+    const g = sheetGeometry(), at = () => new InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+    this.ink = at(); this.act = at(); this.tintA = at();
+    g.setAttribute('iInk', this.ink); g.setAttribute('iAct', this.act); g.setAttribute('iTint', this.tintA);
+    this.mesh = ctx.instances(g, Array.from({ length: capacity }, () => ({ at: [0, 0, 0] as V3 })), { material: ctx.own(paperMaterial(atlas, this.view)), shadow: false });
+    this.mesh.frustumCulled = false; this.mesh.boundingSphere = new Sphere(new Vector3(), 1e4); this.mesh.count = 0;
+    ctx.onUpdate(() => this.update());
+  }
+  add(o: SheetOptions): Sheet {
+    let s = this.spare.pop();
+    if (!s) {
+      if (this.list.length >= this.capacity) throw new Error(`Scene ${this.ctx.id}: more than ${this.capacity} sheets of paper`);
+      s = new Sheet(this, this.list.length); this.list.push(s); this.mesh.count = this.list.length;
+    }
+    s.grow = 1; s.progress = 1; s.size = 0.42; s.shape = 1; s.cord = s.yaw = s.lean = s.roll = s.tint = 0; s.light = 0.86;
+    return s.set(o);
+  }
+  release(s: Sheet): void { if (!this.spare.includes(s)) this.spare.push(s); }
+  /** Paint the signs ahead of time, so that nothing is painted during play. */
+  async warm(chars: Iterable<string>): Promise<void> { for (const _ of this.atlas.warm(chars)) await this.ctx.breathe(); }
+
+  write(s: Sheet, slot: number): void {
+    const i = s.index;
+    qa.setFromAxisAngle(Y, s.yaw); qb.setFromAxisAngle(X, -s.lean); qc.setFromAxisAngle(Z, s.roll);
+    m4.compose(s.pos, qa.multiply(qb).multiply(qc), sv.setScalar(Math.max(1e-4, s.grow)));
+    m4.toArray(this.mesh.instanceMatrix.array, i * 16); this.mesh.instanceMatrix.needsUpdate = true;
+    this.ink.setXYZW(i, slot, s.progress, s.shape, s.cord); this.act.setXYZW(i, s.shiver, s.swing, s.tint, s.light); this.tintA.setXYZW(i, s.color.r, s.color.g, s.color.b, s.size);
+    this.ink.needsUpdate = this.act.needsUpdate = this.tintA.needsUpdate = true;
+  }
+  private update(): void {
+    const c = this.ctx.app, cam = c.cam;
+    this.view.x = c.height / (2 * Math.tan((cam.cam.fov * Math.PI) / 360)); this.view.y = this.minPx; this.view.z = this.gust;
+    for (let i = 0; i < this.list.length; i++) {
+      const s = this.list[i]; if (!s.follow) continue;
+      p0.copy(s.follow.pos).add(s.offset);
+      if (p0.distanceToSquared(s.pos) > 1e-8) { s.pos.copy(p0); s.touch(); }
+    }
+  }
+  /** Middle of the paper, for clicks and labels. */
+  middle(s: Sheet, out: Vector3): Vector3 {
+    const cam = this.ctx.app.cam, px = cam.pixelsPerMetre(s.pos.x, s.pos.y, s.pos.z), k = Math.max(1, this.minPx / Math.max(1, s.size * px));
+    p1.set(0, -(s.cord + s.size * 0.5) * k, 0); qa.setFromAxisAngle(Y, s.yaw); qb.setFromAxisAngle(X, -s.lean); qc.setFromAxisAngle(Z, s.roll);
+    return out.copy(p1.applyQuaternion(qa.multiply(qb).multiply(qc))).add(s.pos);
+  }
+}
+
+function paperMaterial(atlas: InkAtlas, view: Vector4): RawShaderMaterial {
+  // The hooks are the same text in both stages, so the declarations are filled in per stage afterwards.
+  const m = worldMaterial({ inst: true, double: true, head: 'PAPER_HEAD', vert: V_BODY, surface: F_BODY, uniforms: { ...atlas.uniforms, uPaper2: { value: view } } });
+  m.vertexShader = m.vertexShader.replace('PAPER_HEAD', V_HEAD); m.fragmentShader = m.fragmentShader.replace('PAPER_HEAD', F_HEAD);
+  m.name = 'paper';
+  return m;
+}
