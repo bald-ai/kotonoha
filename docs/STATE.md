@@ -47,3 +47,5 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - Art bake-off decided: base C "Living ink" + borrowings, see ART-DECISION.md. Courier stays white paper + red scarf until III-4 (story writer's idea, approved).
 - Artist roles now: art-c a6c0760cb14203515 = ART LEAD (src/core/look, ART.md) | art-b a4a4aa14b06c6160c = stage + architecture kit (src/kit/arch, stage) | art-a a5f55431f20fc60d7 = nature kit (src/kit/nature) | art-d ae2311c8f6034b14a = characters (src/chars)
 - STORY.md is superb: "read it twice"; the voice/narrator is him (never says I before the letter); three elders fell out over はし.
+- 08:47 machine full (load 28): toolkit people (ink, audio, nature, stage, engine) told to close round 1 and report; fast lane = /home/claude/first.txt; /home/claude/governor.sh renices by worktree (start again if it died). Agents with isolation "remote" are not permitted here.
+- Round 2 plan: stage (a4a4aa14b06c6160c) + look (a6c0760cb14203515) review compositions of every scene; engine whole-game perf pass; audio/ink/nature lists from their mail files.
