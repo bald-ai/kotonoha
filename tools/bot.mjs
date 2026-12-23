@@ -48,7 +48,15 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
     dom: async (k, wait = 8) => {
       let last = null;
       for (let t = 0; t < wait; t += 0.1) {
-        const p = await page.evaluate((name) => { for (const e of document.querySelectorAll('[data-k]')) { if (e.dataset.k !== name) continue; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, top = document.elementFromPoint(x, y); if (r.width > 1 && top && e.contains(top)) return { x, y }; } return null; }, k);
+        const p = await page.evaluate((name) => {
+          for (const e of document.querySelectorAll('[data-k]')) {
+            if (e.dataset.k !== name) continue; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, top = document.elementFromPoint(x, y); if (r.width > 1 && top && e.contains(top)) return { x, y };
+            // More than nine leaves: the one she wants is a turn away.
+            if (e.disabled && e.closest('.fan')) return { turn: parseFloat(e.style.getPropertyValue('--x')) > 0 ? 'option:more' : 'option:less' };
+          }
+          return null;
+        }, k);
+        if (p?.turn) { last = null; await b.dom(p.turn, 3); await b.step(0.4); await page.waitForTimeout(250); continue; }
         if (p && last && Math.hypot(p.x - last.x, p.y - last.y) < 0.6) { await b.tap(p.x, p.y); return; }
         last = p; await b.step(0.1); await page.waitForTimeout(40);
       }
