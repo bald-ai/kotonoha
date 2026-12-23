@@ -14,6 +14,7 @@ import { FALL, Trailhead } from './a1s1.flow';
 import { cliff, distance, falls, floor, foam, ground, holders, plants, river, terrain } from './a1s1.land';
 import { Beetle, blank, drops, eatenLeaf, Heron, hush, ring } from './a1s1.life';
 import type { Courier } from '../chars';
+import { fx as magic } from '../fx';
 import { AT, LOOK, WATER } from './a1s1.plan';
 import { deck, props } from './a1s1.props';
 import { root, rootDeck, tree } from './a1s1.tree';
@@ -27,7 +28,7 @@ export default defineScene({
   base: 'manual',
   mood: { ...MOODS.autumnDay, sunYaw: -62, sunPitch: 26, fogNear: 46, fogFar: 420, wind: 0.45, leaves: 0, horizon: 0.5, discX: 0.30, discY: 0.80, discR: 0.055 },
   shots: {
-    main: { look: [0, 4.6, -6], yaw: 0, pitch: 8.7, fov: 31, frame: [41.9, 23.6], parallax: 0.6 },
+    main: { look: [-0.3, 4.6, -6], yaw: 0, pitch: 8.7, fov: 31, frame: [43.8, 24.6], parallax: 0.6 },
     play: { look: [-4, 3.5, -1], yaw: 0, pitch: 8, fov: 31, frame: [29, 16.3], follow: 0.85, dead: [0.22, 0.2], limit: [-9.5, -4, 8.5, 2.5], parallax: 0.7 },
     west: { look: [-12.2, 3.0, 8], yaw: 0, pitch: 6.1, fov: 31, frame: [13.8, 7.76], parallax: 0.6 },
     meet: { look: [-12.4, 1.15, 7.4], yaw: 0, pitch: 7, fov: 30, frame: [8.2, 4.6], parallax: 0.5 },
@@ -36,6 +37,8 @@ export default defineScene({
     falls: { look: [3, 2.9, -12], yaw: 0, pitch: 7, fov: 24, frame: [15, 8.4], parallax: 0.5 },
     plug: { look: [3.15, 4.75, -11.6], yaw: 0, pitch: 2, fov: 24, frame: [6.2, 3.5], parallax: 0.4 },
     her: { look: [-3.22, 0.88, 7.1], yaw: -66, pitch: 10.5, fov: 26, frame: [5.7, 3.2], parallax: 0.4 },
+    heron: { look: [9.2, 1.42, 2.9], yaw: -46, pitch: 4.5, fov: 26, frame: [6.6, 3.71], parallax: 0.5 },
+    big: { look: [13.6, 1.4, 4.7], yaw: -6, pitch: 9, fov: 26, frame: [5.7, 3.2], parallax: 0.5 },
     lookA: LOOK.A, lookB: LOOK.B, lookC: LOOK.C,
   },
   spawns: { south: { at: [-18.5, 0, 10], yaw: 95 }, gate: { at: [16.7, 2, -4.3], yaw: 200 } },
@@ -66,7 +69,7 @@ export default defineScene({
     ];
     ctx.nav.area([[-20.5, 12.6], [-5.1, 12.6], [-5.1, -10.4], [-20.5, -10.4]], ground);
     for (const b of made.block) ctx.nav.block(b);
-    for (const [x, z, r] of [[-20.2, 0.6, 0.9], [AT.smallA[0], AT.smallA[2], 1.25], [-13.2, 3.8, 0.5], [-5.2, 9.9, 0.75], [AT.tree[0], AT.tree[2], 0.6], [AT.mile3[0], AT.mile3[2], 0.3], [10.4, 6.6, 0.8], [-4.0, -2.3, 0.75], [-1.75, -1.2, 1.35], [-3.4, -5.0, 0.9]] as const) ctx.nav.block({ x, z, r });
+    for (const [x, z, r] of [[-20.2, 0.6, 0.9], [AT.smallA[0], AT.smallA[2], 1.25], [-13.2, 3.8, 0.5], [-4.75, 10.1, 0.75], [AT.tree[0], AT.tree[2], 0.6], [AT.mile3[0], AT.mile3[2], 0.3], [10.4, 6.6, 0.8], [-4.0, -2.3, 0.75], [-1.75, -1.2, 1.35], [-3.4, -5.0, 0.9]] as const) ctx.nav.block({ x, z, r });
 
     // ── who lives here
     const beetle = ctx.actor(new Beetle(-12.2, 1.9, 1.45)), heron = ctx.actor(new Heron(), [AT.heron[0], ground(AT.heron[0], AT.heron[2]) - 0.1, AT.heron[2]], -0.7);
@@ -123,7 +126,7 @@ function pineCone(ctx: SceneCtx, g: Stage): void {
     await her.turnTo([-20.2, 0.6]); void her.play('knock'); await ctx.wait(0.55); audio.sfx('knock'); await ctx.wait(0.5);
     const x = her.pos.x, z = her.pos.z, hat = her.pos.y + 1.22; m.visible = true;
     await ctx.tween(0.62, (k) => { m.position.set(x, 5.4 + (hat - 5.4) * k * k, z); m.rotation.set(k * 5, k * 3, 0); }, (t) => t);
-    audio.sfx('tok'); void her.play('surprise');
+    audio.sfx('tok'); magic.rays([x, hat, z], { size: 0.4, n: 7, quiet: true }); void her.play('surprise');
     const X = x + 0.75, Z = z + 0.35, Y = ground(X, Z) + 0.06;
     await ctx.tween(0.5, (k) => { m.position.set(x + (X - x) * k, hat + (Y - hat) * k + Math.sin(k * Math.PI) * 0.35, z + (Z - z) * k); m.rotation.set(5 + k * 7, 3, k * 4); }, (t) => t);
     audio.sfx('pebbles', { pitch: -5 }); await ctx.tween(0.35, (k) => { m.position.x = X + 0.22 * k; m.position.y = Y + Math.abs(Math.sin(k * Math.PI)) * 0.08; }, (t) => t);

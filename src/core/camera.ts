@@ -116,13 +116,20 @@ export class CameraRig {
   /** Glide to a shot; resolves on arrival. A new move or cut also resolves it. */
   play(shot: string | Partial<Shot>, seconds = 2, e: Ease = ease.soft): Promise<void> {
     this.shot = this.resolve(shot); this.finish();
-    this.a.set(this.s); this.write(this.b, this.shot);
+    // From the picture as it is now, following included, in one line to the picture as it will be with her in it. (Following used to fade in and out at its own pace and swung the camera past its goal.)
+    const s = this.s, w = this.share; s[0] += this.ox * w; s[1] += this.oy * w; s[2] += this.oz * w;
+    this.a.set(s); this.write(this.b, this.shot);
     // Turn the short way round.
     while (this.b[3] - this.a[3] > Math.PI) this.b[3] -= Math.PI * 2;
     while (this.b[3] - this.a[3] < -Math.PI) this.b[3] += Math.PI * 2;
-    this.t = 0; this.d = Math.max(seconds, 1e-3); this.e = e; this.still = false;
+    this.t = this.k = 0; this.d = Math.max(seconds, 1e-3); this.e = e; this.still = false;
+    this.ox = this.oy = this.oz = 0; this.follow(1, true);
     return new Promise((r) => { this.done = r; });
   }
+  /** How far the move is, 0..1, eased. */
+  private k = 0;
+  /** How much of the following counts in the picture: all of it at rest, as much as the move has done on the way, nothing with a fixed eye. */
+  private get share(): number { return (1 - this.s[13]) * (this.d > 0 ? this.k : 1); }
   /** Is a move in progress? */
   get moving(): boolean { return this.d > 0; }
   private finish(): void { const f = this.done; this.done = null; if (f) f(); }
@@ -132,7 +139,7 @@ export class CameraRig {
   resize(w: number, h: number): void { this.still = false; this.w = w; this.h = h; const tall = this.aspect < 0.85; this.aspect = w / h; if (this.moving) this.write(this.b, this.shot); else if (tall !== this.aspect < 0.85 || this.shot.eye) this.write(this.s, this.shot); }
 
   private follow(dt: number, snap: boolean): void {
-    const s = this.s, f = s[8], p = this.target?.pos;
+    const s = this.d > 0 ? this.b : this.s, f = s[8], p = this.target?.pos; // on the way: for the shot she will be in
     let x = 0, y = 0, z = 0;
     if (f > 0 && p) {
       const cy = Math.cos(s[3]), sy = Math.sin(s[3]); // camera sits at (sin yaw, cos yaw)
@@ -174,7 +181,7 @@ export class CameraRig {
     if (this.resting()) return;
     if (this.d > 0) {
       this.t += dt;
-      const k = this.e(Math.min(1, this.t / this.d));
+      const k = (this.k = this.e(Math.min(1, this.t / this.d)));
       for (let i = 0; i < N; i++) s[i] = this.a[i] + (this.b[i] - this.a[i]) * k;
       if (this.t >= this.d) { this.d = 0; this.finish(); }
     }
@@ -196,7 +203,7 @@ export class CameraRig {
     const yaw = s[3] + this.lx * 0.022 * par, pitch = s[4] - this.ly * 0.014 * par;
     const half = Math.tan((s[5] * D) / 2), z = 1 + (this.zoomNow - 1) * free;
     this.dist = Math.max(s[7] / 2 / half, s[6] / 2 / (half * this.aspect)) / z;
-    this.look.set(s[0] + this.ox * free, s[1] + this.oy * free, s[2] + this.oz * free);
+    const w = this.share; this.look.set(s[0] + this.ox * w, s[1] + this.oy * w, s[2] + this.oz * w);
     if (s[14]) { const k = clamp(this.px + this.sway, -1, 1); this.sx = this.ease1(this.sx, k * s[14], 5, this.dt, 1e-4); this.look.x += Math.cos(yaw) * this.sx; this.look.z -= Math.sin(yaw) * this.sx; } else this.sx = 0;
     if (this.quake > 0) { const q = this.quake * Math.min(1, this.quakeT * 3) * this.dist * 0.004, t = this.clock * 34; this.look.x += Math.sin(t) * q; this.look.y += Math.sin(t * 1.31 + 1) * q; }
     const cp = Math.cos(pitch), sp = Math.sin(pitch);

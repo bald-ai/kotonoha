@@ -8,6 +8,7 @@ import { audio } from '../audio/index.ts';
 import { CH, gain, SmallStone, type Courier } from '../chars';
 import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
+import { fx as magic } from '../fx';
 import { game, stage, type Stage } from '../game';
 import type { TagSet } from '../game/hang';
 import type { Look } from '../game/look';
@@ -197,7 +198,7 @@ export class Trailhead {
     void fx.turnTo([her.pos.x, her.pos.z]); fx.lookAt(null);
     void her.play('surprise');
     const eat = fx.play('eat');
-    for (let i = 1; i <= 3; i++) { await ctx.wait(0.36); p.leaf.bite(i / 3); audio.sfx('leaf', { pitch: 4 + i * 2, gain: 0.7 }); }
+    for (let i = 1; i <= 3; i++) { await ctx.wait(0.36); p.leaf.bite(i / 3); audio.sfx('leaf', { pitch: 4 + i * 2, gain: 0.7 }); magic.scraps([v.x, v.y, v.z], { n: 4, size: 0.22, color: '#f6ecd2', floor: v.y - 0.4, quiet: true }); }
     hold = false; off(); m.visible = false;
     void g.tell('fox.leaf');
     await eat;
@@ -268,7 +269,7 @@ export class Trailhead {
       await ctx.cam.play('small', 1.9);
       void small.play('joy'); audio.sfx('say', { who: 'stone', pitch: 3 });
       await ctx.wait(1.3);
-      for (const n of [1, 2]) { void small.play('stamp', { speed: 1.7 }); await ctx.wait(0.26); await g.signs.stamp('山', STAMP.yama[n], { size: 0.6, where: 'small', yaw: n === 1 ? -0.2 : 0.24 }); }
+      for (const n of [1, 2]) { void small.play('stamp', { speed: 1.7 }); await ctx.wait(0.26); { const q = STAMP.yama[n]; magic.dust([q[0], ground(q[0], q[2]) + 0.02, q[2]], 'ground', { n: 5 }); } await g.signs.stamp('山', STAMP.yama[n], { size: 0.6, where: 'small', yaw: n === 1 ? -0.2 : 0.24 }); }
       void her.play('bow');
       void ctx.cam.play('close', 1.1);
       small.side = 1; small.lookAt(f.body); await ctx.wait(0.35); void small.play('point'); await ctx.wait(0.8);     // that one. For you
@@ -322,7 +323,7 @@ export class Trailhead {
     small.relax(); small.lookAt(null); small.place([top[0], top[1] + 0.14, top[2]], SECRET.yaw); small.settle('proud');
     await ctx.wait(1.5);
     audio.sfx('say', { who: 'stone', pitch: 2 }); void small.play('pat'); await ctx.wait(1.1);        // this. Me
-    g.mark('stone'); audio.sfx('sparkle');
+    g.mark('stone'); magic.sparkle([at[0], at[1] + 0.5, at[2]], { size: 1.5, n: 9 });
     g.confirm('石', 'dolmen', { at: [at[0], at[1] + 0.4, at[2]] });
     g.take('石', [at[0], at[1], at[2]]);
     await ctx.wait(0.8); void small.play('joy');
@@ -370,7 +371,7 @@ export class Trailhead {
     audio.sfx('pebbles'); m.visible = false; small.strain = 1;
     await ctx.wait(0.22);
     // He flies like a cork.
-    audio.sfx('cork'); ctx.cam.shake(0.25, 0.4); small.settle('stand'); void small.play('pop'); drops.at([SEAT.notch[0], SEAT.notch[1], SEAT.notch[2] + 0.4], { strength: 1.1, spread: 1.6 });
+    audio.sfx('cork'); ctx.cam.shake(0.25, 0.4); small.settle('stand'); void small.play('pop'); drops.at([SEAT.notch[0], SEAT.notch[1], SEAT.notch[2] + 0.4], { strength: 1.1, spread: 1.6 }); magic.rays([SEAT.notch[0], SEAT.notch[1] + 0.2, SEAT.notch[2] + 0.5], { size: 1.0, n: 11, quiet: true });
     void ctx.cam.play('falls', 1.0);
     void ctx.tween(0.55, (k) => { p.falls[1].scale.y = Math.max(0.001, k); }, ease.in).then(() => { const m = p.foam[1]; m.visible = true; void ctx.tween(0.4, (k) => m.scale.setScalar(0.2 + 0.8 * k), ease.back); });
     void r.flood(FALL[1], fallTop(1), { seconds: 1.0, reach: 11 });
@@ -432,7 +433,7 @@ export class Trailhead {
     await ctx.wait(1.3);
     void g.tell('name.1');
     await ctx.wait(1.9);
-    void her.play('delight'); void g.fox.do('joy');
+    void her.play('delight'); void g.fox.do('joy'); magic.leaves([P.x + 0.1, P.y + 1.25, P.z + 0.15], { n: 22, size: 0.62, floor: P.y });
     await round;
     this.put('mile', -0.55);
     void ctx.mood.to({ windYaw: 80, leaves: 0.35, wind: 0.45 }, 3);
@@ -448,14 +449,15 @@ export class Trailhead {
     g.mark('heron');
     await ctx.cutscene(async () => {
       her.lookAt(p.heron); void her.play('surprise');
-      await ctx.wait(0.7);
+      await ctx.wait(0.45); void ctx.cam.play('heron', 1.9); await ctx.wait(0.25);
       her.running = true; const sp = her.speed; her.speed = 4.4;
       await her.walkTo([AT.heron[0] - 0.2, AT.heron[2] + 1.15], { face: p.heron });
       her.running = false; her.speed = sp;
       void her.play('reach'); await ctx.wait(0.5);
       p.heron.up = 1; audio.sfx('wings', { gain: 0.4 });
       await ctx.wait(1.5);
-      p.heron.fly(); audio.sfx('wings'); her.scarf.mood = 'up'; await ctx.wait(1.3); her.scarf.mood = 'sad'; void her.play('sad'); await ctx.wait(1.6); her.relax(); her.scarf.mood = 'free'; her.lookAt(null);
+      p.heron.fly(); audio.sfx('wings'); magic.feathers([AT.heron[0], ground(AT.heron[0], AT.heron[2]) + 0.9, AT.heron[2]], { n: 3 }); her.scarf.mood = 'up'; await ctx.wait(1.3); her.scarf.mood = 'sad'; void her.play('sad'); await ctx.wait(1.6); her.relax(); her.scarf.mood = 'free'; her.lookAt(null);
+      void ctx.cam.play('play', 1.8); await ctx.wait(0.5);
     });
   }
   /** The word he never let go of. */
@@ -463,14 +465,19 @@ export class Trailhead {
     const { ctx, g, small, her } = this;
     if (g.is('big') || !this.valley.done) return;
     g.mark('big');
-    small.lookAt(null); small.side = -1;
-    void small.play('大', { times: 3 }); audio.sfx('say', { who: 'stone', pitch: -4 });
-    await ctx.wait(0.9);
     const at: V3 = [STAMP.dai[0], ground(STAMP.dai[0], STAMP.dai[2]) + 0.01, STAMP.dai[2]];
-    await g.signs.stamp('大', at, { size: 1.0, where: 'small' });
-    void her.turnTo([at[0], at[2]]);
-    void g.tell('s11.big');
-    await ctx.wait(1.4);
+    small.lookAt(null); small.side = -1;
+    await ctx.cutscene(async () => {
+      her.lookAt(small); void ctx.cam.play('big', 1.7);
+      await ctx.wait(1.0);
+      void small.play('大', { times: 3 }); audio.sfx('say', { who: 'stone', pitch: -4 });
+      await ctx.wait(0.9);
+      magic.dust([at[0], at[1] + 0.02, at[2]], 'ground', { n: 7, size: 0.24 }); await g.signs.stamp('大', at, { size: 1.0, where: 'small' });
+      void her.turnTo([at[0], at[2]]);
+      void g.tell('s11.big');
+      await ctx.wait(1.9);
+      her.lookAt(null); void ctx.cam.play('play', 1.8);
+    });
     g.take('大', at);
   }
 }

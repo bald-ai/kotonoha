@@ -31,3 +31,13 @@ test('and back again: main follows and zooms as before', () => {
   r.cut('C'); r.cut('main'); for (let i = 0; i < 400; i++) r.update(1 / 60);
   near(r.cam.position.distanceTo(a), 0, 0.3);
 });
+test('from following her to a close-up and back: straight there, never past it', () => {
+  const r = new CameraRig(); r.resize(1600, 900); r.target = { pos: { x: 12.6, y: 0.8, z: 3.6 } };
+  r.shots = { play: { look: [-4, 3.5, -1], yaw: 0, pitch: 8, fov: 31, frame: [29, 16.3], follow: 0.85, dead: [0.22, 0.2], limit: [-9.5, -4, 8.5, 2.5] }, big: { look: [13.6, 1.4, 4.7], yaw: -6, pitch: 9, fov: 26, frame: [5.7, 3.2] } };
+  r.cut('play'); for (let i = 0; i < 200; i++) r.update(1 / 60);
+  let last = r.look.x; near(last, 8.5, 0.05);
+  void r.play('big', 1.7); for (let i = 0; i < 110; i++) { r.update(1 / 60); assert.ok(r.look.x >= last - 1e-3 && r.look.x < 13.61, `${r.look.x} after ${last}`); last = r.look.x; }
+  near(last, 13.6, 0.01);
+  void r.play('play', 1.8); let low = 99; for (let i = 0; i < 240; i++) { r.update(1 / 60); low = Math.min(low, r.look.x); }
+  near(r.look.x, 8.5, 0.05); assert.ok(low > 8.2, `swings out to ${low}`);
+});
