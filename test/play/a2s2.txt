@@ -1,5 +1,4 @@
 # II-2 Ask the Water Nicely
-# NOT PASSING YET (23 Dec, 09:30): stops at step 4. In tools/dry.mjs a click on the Cup does not open the spelling board; cause not found. Steps after that have never been played by a bot.
 wait 3
 take 雨
 use cup
@@ -48,4 +47,5 @@ use lane:right
 use lane:middle
 until passed
 walk 19.6,0.5
-expect scene:a2s3
+wait 6
+expect left

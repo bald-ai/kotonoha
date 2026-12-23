@@ -162,6 +162,7 @@ node tools/dry.mjs --all --ledger          # the whole climb from the cover, the
 node tools/bot.mjs a1s1 --shots /tmp/x     # the same in a real browser with the real interface; a picture after every step, --film: every second
 ```
 `dry` runs the real engine, paths, clicks on the picture, puzzles, story and saving on a stand-in page. It cannot see pictures, fonts or what a page covers, so finish with one `bot` run.
+The players wait until nothing is going on. A show of your own that they cannot see: `ctx.app.report('pool', () => (ctx.gone ? null : { busy: … }))`; whatever calls itself `busy` is waited for. When a step leads to the next place, end the file with `expect left`.
 It also fails when something gives a meaning away before she knows it. State for your own checks: `__k.state().game`.
 
 ## 5. For the interface lead

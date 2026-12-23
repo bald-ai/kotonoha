@@ -34,10 +34,11 @@ export function steps(b, { film = false, touch = false } = {}) {
   b.shots ??= 0; b.clicks ??= 0; b.shot ??= async () => { /* no pictures */ };
   /** Turn the clock until nothing is going on any more. A leaf that wants to be written on gets its strokes: Space held down. */
   b.settle = async (limit = 120) => { // the longest set piece (the name, III-4) takes a good minute
-    let calm = 0, t = 0, s0, brush = false;
+    let calm = 0, t = 0, s0, brush = false, away = 0; const from = (await st()).scene;
     for (; t < limit; t += 0.25) {
-      await step(0.25); s0 = await st(); if (b.filming || (film && t % 1 === 0.5)) await b.shot(b.filming || 'film'); // b.filming = 'name': four pictures a second from now on
-      const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.some((x) => x !== 'ui') || s0.busy || s0.heard?.busy || g.flying > 0 || [...(g.sets ?? []), ...(g.stones ?? [])].some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
+      await step(0.25); s0 = await st(); if (s0.scene !== from && s0.scene && (away += 0.25) > 4) return s0; // another place: what happens there belongs to its own steps
+      if (b.filming || (film && t % 1 === 0.5)) await b.shot(b.filming || 'film'); // b.filming = 'name': four pictures a second from now on
+      const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.some((x) => x !== 'ui') || s0.busy || Object.values(s0).some((x) => x?.busy === true) || g.flying > 0 || [...(g.sets ?? []), ...(g.stones ?? [])].some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
       calm = busy ? 0 : calm + 1; if (calm >= 3) return s0;
       if (t > 20 && b.from && s0.scene !== b.from) return s0; // the story has gone on: what keeps the next place busy (IV-4 is one long locked scene) is not ours
       const w = s0.locked.includes('write'); if (brush && (!w || t % 3 === 0)) { await b.key('Space', 'up'); brush = false; } if (w && !brush) { await b.key('Space', 'down'); brush = true; }

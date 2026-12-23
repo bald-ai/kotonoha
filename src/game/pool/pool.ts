@@ -90,6 +90,7 @@ export class EchoPool {
     this.hand = ctx.actor(new Hand(o.hand), [w.at[0] + o.handAt[0], w.at[1], w.at[2] + o.handAt[1]]); this.hand.nav = null; this.hand.level = w.at[1]; this.hand.scale = o.handSize; this.hand.fx.uHandFx.value.z = 1; this.hand.pos.y = w.at[1] - 3 * o.handSize;
     this.bank = new Bank(ctx, { ...o.bank, water: w, drops: tools.drops, size: k, tapped: (l) => { void this.tapped(l); } });
     ctx.onUpdate((dt) => this.update(dt));
+    ctx.app.report(`pool ${o.id}`, () => (ctx.gone ? null : { open: this.open, busy: this.open && !this.asking })); // the bots wait until it asks again
     // while she spells, the water and every floating stone can be touched
     ctx.interact({ id: `${o.id}:water`, at: [w.at[0], w.at[1], w.at[2] - w.r * 0.25], r: w.r * 0.95, remote: true, priority: 0.5, when: () => this.asking, use: () => { if (this.text) this.letGo(); else { w.ring(w.at[0], w.at[2] + w.r * 0.2, 0.9); audio.sfx('plip'); } } });
     for (let i = 0; i < 10; i++) { const p = new Vector3(); ctx.onUpdate(() => { if (this.asking && i < this.stones.length) this.stones.spot(i, this.stones.length, p); }); ctx.interact({ id: `${o.id}:stone${i}`, at: { pos: p }, lift: 0, r: w.r * 0.17, remote: true, priority: 0.9, when: () => this.asking && i < this.stones.length, use: () => { this.touch(i); } }); }

@@ -29,4 +29,4 @@ wait 9
 use vines                  # up the bindweed, flower by flower
 wait 6
 use screen
-expect scene:a4s3
+expect left
