@@ -10,7 +10,7 @@
  * Whoever acts sets goals and moves x, y; everything else (steps, tail, ears, blinking, breathing) happens by itself.
  * There is no camera, no light and no browser in here: tools/theatre.mjs draws the same puppets as SVG.
  */
-import type { Vector3 } from 'three';
+import { Vector3 } from 'three';
 import type { WorldMaterialOptions } from '../../core/materials';
 import { Puppet, Rig, type Joint } from '../../core/puppet';
 import { Geo, type Col, type Kind, type V2, type V3 } from '../../kit/geo';
@@ -89,7 +89,6 @@ export function cutRig(d: CutDef): Rig {
 // sprung numbers
 const TURN = 0, LEAN = 1, SQ = 2, SIZE = 3, JAW = 4, EYE = 5, LX = 6, LY = 7, JOY = 8, PUFF = 9, GHOST = 10, N = 11;
 const FREQ = [13, 13, 19, 12, 22, 30, 14, 14, 24, 14, 8], DAMP = [0.72, 0.55, 0.42, 0.6, 0.62, 0.9, 0.9, 0.9, 0.9, 0.4, 1];
-const p0 = { x: 0, y: 0, z: 0 };
 export interface Place { x: number; y: number; z: number; /** turn */ a: number; /** size, mirrored when negative */ sx: number; sy: number }
 
 export class Cut {
@@ -130,10 +129,12 @@ export class Cut {
   private blink = 0; private nextBlink = 2;
   private shown = false;
   readonly at = { x: 0, y: 0, z: 0 };
+  /** Where 0, 0 of the stage is in the world. */
+  base: { readonly x: number; readonly y: number; readonly z: number } = ZERO;
 
-  constructor(readonly def: CutDef, o: { word?: number; words?: Readonly<Record<string, number>>; line?: 'thin' | 'normal' | 'bold'; block?: number; material?: WorldMaterialOptions; rig?: Rig } = {}) {
-    const rig = o.rig ?? cutRig(def);
-    this.puppet = new Puppet(rig, cutGeometry(def, rig, o), { ...o.material, double: true });
+  constructor(readonly def: CutDef, o: { word?: number; words?: Readonly<Record<string, number>>; line?: 'thin' | 'normal' | 'bold'; block?: number; material?: WorldMaterialOptions; /** the same drawing once more: shares the mesh */ like?: Cut } = {}) {
+    const rig = o.like?.puppet.rig ?? cutRig(def);
+    this.puppet = new Puppet(rig, o.like?.puppet.mesh.geometry ?? cutGeometry(def, rig, o), { ...o.material, double: true });
     this.j = this.puppet.j as Record<string, Joint>;
     for (const q of def.pieces) {
       if (q.off) this.offs.push(this.j[q.id]);
@@ -228,7 +229,7 @@ export class Cut {
     }
     def.live?.(this);
     this.pose?.(this, dt);
-    this.at.x = this.x; this.at.y = this.y + this.lift; this.at.z = this.z;
+    this.at.x = this.base.x + this.x; this.at.y = this.base.y + this.y + this.lift; this.at.z = this.base.z + this.z;
     this.puppet.place(this.at, 0, 1);
   }
   /** How it moves over the floor: the whole sheet. Legs are its own business (live). */
@@ -255,14 +256,14 @@ export class Cut {
   /** Where one of its spots is right now, with turn and size, for things that sit on it. */
   spot(name: string, out: Place): Place {
     const s = this.def.spots[name] ?? this.def.spots.back ?? (['root', 0, this.def.h * 0.6] as Spot), P = this.puppet;
-    P.point(s[0], [s[1], s[2], 0], O as Vector3); P.point(s[0], [s[1] + 0.1, s[2], 0], X as Vector3); P.point(s[0], [s[1], s[2] + 0.1, 0], Y as Vector3);
+    q3[0] = s[1]; q3[1] = s[2]; P.point(s[0], q3, O); q3[0] = s[1] + 0.1; P.point(s[0], q3, X); q3[0] = s[1]; q3[1] = s[2] + 0.1; P.point(s[0], q3, Y);
     const ex = (X.x - O.x) * 10, ey = (X.y - O.y) * 10, fx = (Y.x - O.x) * 10, fy = (Y.y - O.y) * 10, det = ex * fy - ey * fx, k = s[4] ?? 1;
     out.x = O.x; out.y = O.y; out.z = O.z; out.a = Math.atan2(-fx, fy) + (s[3] ?? 0) * Math.sign(det || 1); out.sx = Math.hypot(ex, ey) * Math.sign(det || 1) * k; out.sy = Math.hypot(fx, fy) * k;
     return out;
   }
   dispose(): void { this.puppet.dispose(); }
 }
-const vec = () => ({ x: 0, y: 0, z: 0, set(x: number, y: number, z: number) { this.x = x; this.y = y; this.z = z; return this; } });
-const O = vec(), X = vec(), Y = vec(), TAU = Math.PI * 2;
+const O = new Vector3(), X = new Vector3(), Y = new Vector3(), TAU = Math.PI * 2;
+const ZERO = { x: 0, y: 0, z: 0 };
+const q3: [number, number, number] = [0, 0, 0];
 export const frac = (x: number): number => x - Math.floor(x);
-void p0;

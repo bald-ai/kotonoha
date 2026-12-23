@@ -1,10 +1,10 @@
 /** The same puppets as SVG, for looking at drawings and acting without a browser (tools/theatre.mjs). Not part of the game. */
-import type { Vector3 } from 'three';
+import { Vector3 } from 'three';
 import type { Col } from '../../kit/geo';
 import type { Cut } from './cut';
 
 const hex = (c: Col): string => (typeof c === 'string' ? c : typeof c === 'number' ? `#${c.toString(16).padStart(6, '0')}` : `rgb(${c.map((x) => Math.round(x * 255)).join(',')})`);
-const o = { x: 0, y: 0, z: 0, set(x: number, y: number, z: number) { this.x = x; this.y = y; this.z = z; return this; } } as unknown as Vector3;
+const o = new Vector3();
 /** All visible pieces, far to near. */
 export function drawCuts(cuts: readonly Cut[], px: number, X: (x: number) => number, Y: (y: number) => number): string {
   const all: { z: number; s: string }[] = [];
