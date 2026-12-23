@@ -1,0 +1,84 @@
+/**
+ * Speech, always shown, never heard (docs/STORY.md §1.3).
+ *   Stone Folk    one sign, cut into the ground in front of them. It stays. A word the wind has taken leaves an empty square.
+ *   River Folk    what is heard, beat by beat, above the hiragana. It fades.
+ *   Lantern Folk  the same with katakana. It flickers.
+ *
+ *   const small = g.speaker({ id: 'small', name: 'the small stone', folk: 'stone', at: stone, stamps: [[-9.6, 0, 3.6], [-8.8, 0, 3.9]], keeps: ['大'] });
+ *   await small.say('山');
+ *   const nagi = g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: otter.pos, lift: 1.9 } });
+ *   await nagi.say('n.first');                       // a checked line from src/lang/lines.ts
+ *   await nagi.say({ text: 'かわ', romaji: 'kawa' });
+ *
+ * Lines wait for each other. Nothing locks her: she can walk away in the middle, and a line that is far behind her closes itself.
+ */
+import { Vector3 } from 'three';
+import { audio } from '../audio/index.ts';
+import { spoken } from '../lang';
+import type { V3 } from '../kit/geo';
+import { signsIn, wordsIn } from './dict';
+import { game } from './game';
+import type { Said, SayLine, Speaker } from './ports';
+import { whereTo, type Stage, type Where } from './stage';
+
+export interface SpeakerDef {
+  id: string;
+  /** English, for the list of what was said. */
+  name: string;
+  folk: Speaker;
+  /** The mouth: where bubbles point to. */
+  at: Where;
+  /** Stone Folk: where they cut their signs, one after another, the oldest is used again. */
+  stamps?: readonly V3[];
+  stampSize?: number;
+  /** Stone Folk: words the wind did not get. Everything else leaves an empty square until she knows it. */
+  keeps?: readonly string[];
+  /** Pitch of the little voice, semitones. */
+  pitch?: number;
+}
+export interface FreeLine { text: string; romaji?: string; words?: readonly string[]; hold?: number | 'click' }
+const p = new Vector3();
+
+export class Voice {
+  private n = 0;
+  private open: Said | null = null;
+  constructor(readonly stage: Stage, readonly def: SpeakerDef) {}
+  private static queue = new WeakMap<Stage, Promise<void>>();
+
+  /** One line: a sign for stone people, an id of src/lang/lines.ts, or free text. Resolves when it has been said (stone) or read. */
+  say(line: string | FreeLine, o: { now?: boolean; hold?: number | 'click' } = {}): Promise<void> {
+    const run = () => this.speak(line, o);
+    if (o.now) return run();
+    const q = (Voice.queue.get(this.stage) ?? Promise.resolve()).then(run);
+    Voice.queue.set(this.stage, q);
+    return q;
+  }
+  private async speak(line: string | FreeLine, o: { hold?: number | 'click' }): Promise<void> {
+    const d = this.def, st = this.stage, l: FreeLine = typeof line !== 'string' ? line : /^[a-z]/.test(line) ? spoken(line) : { text: line };
+    if (d.folk === 'stone') { await this.cut(l.text); return; }
+    const ids = l.words ?? wordsIn(l.text), at = 'pos' in d.at ? { pos: d.at.pos, lift: (d.at.lift ?? 0) + (d.at.offset?.[1] ?? 0) } : d.at;
+    const say: SayLine = { who: d.folk, text: l.text, ...(l.romaji !== undefined ? { romaji: l.romaji } : {}), words: l.text.split(/[\s　]+/).map((t) => ({ text: t })), ...((o.hold ?? l.hold) !== undefined ? { hold: o.hold ?? l.hold } : {}), onBeat: (n) => audio.sfx('say', { who: voice(d.folk), pitch: (d.pitch ?? 0) + ((n * 5) % 7) - 3 }) };
+    st.saidHere.push({ at, line: say }); if (st.saidHere.length > 40) st.saidHere.shift();
+    game.lex.see(l.text, `${st.place}:${d.id}`, { heard: true, words: ids });
+    const s = game.ui.say(at, say); this.open = s;
+    let over = false;
+    void s.done.then(() => { over = true; });
+    // She has walked away: don't talk behind her back.
+    void st.ctx.until(() => over || p.copy(whereTo(d.at, p)).distanceTo(st.ctx.player.pos) > 16).then(() => { if (!over) s.close(); });
+    await s.done;
+    this.open = null;
+  }
+  /** Stone Folk. */
+  private async cut(text: string): Promise<void> {
+    const d = this.def, st = this.stage, spots = d.stamps ?? [], sign = signsIn(text)[0] ?? '', taken = !!sign && !(d.keeps ?? []).includes(sign) && !game.lex.knows(sign);
+    whereTo(d.at, p);
+    const at: V3 = spots.length ? spots[this.n % spots.length] : [p.x + 0.2 + (this.n % 2) * 0.75, st.ctx.player.pos.y, p.z + 0.9 + (this.n % 3) * 0.12];
+    this.n++;
+    await st.signs.stamp(text, at, { ...(d.stampSize ? { size: d.stampSize } : {}), taken, where: d.id });
+    st.saidHere.push({ at, line: { who: 'stone', text: taken ? '' : text, romaji: '' } });
+    await st.ctx.wait(0.5);
+  }
+  /** Stop in the middle of the line. */
+  hush(): void { this.open?.close(); }
+}
+const voice = (f: Speaker): 'stone' | 'river' | 'lantern' | 'robot' | 'frog' | 'fox' => (f === 'child' ? 'lantern' : f === 'summit' ? 'stone' : f);

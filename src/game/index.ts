@@ -1,0 +1,11 @@
+/** What scenes import: `import { stage } from '../game'`. Documentation: docs/SYSTEMS.md. */
+export { stage, type Stage, type StageOptions, type Target, type Puzzle, type Where, type LeafDef } from './stage';
+export { game, installGame, type Game } from './game';
+export type { SetDef, TagDef, TagSet } from './hang';
+export type { Ring, RingAct, RingDef } from './ring';
+export type { Look, LookDef } from './look';
+export type { SignDef, WrittenSign } from './signs';
+export type { FreeLine, SpeakerDef, Voice } from './speech';
+export { FOX_ACTS, FOX_POSES, type Fox, type FoxAct, type FoxBody, type FoxPose } from './fox';
+export { str, strs, hasStr, type StrId } from './strings';
+export type * from './ports';

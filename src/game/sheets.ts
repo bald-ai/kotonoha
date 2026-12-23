@@ -20,7 +20,7 @@ import { INK_READ, INK_TILE, NOISE, type InkAtlas } from '../ink';
 
 const NX = 6, NY = 11;
 /** Half width of a leaf (heart shape, tip down) and of a slip, for v = 0 (bottom) .. 1 (top), in units of the height. */
-const leafHalf = (v: number): number => 0.47 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(v, 0.72) * 0.94 + 0.012)), 0.6);
+const leafHalf = (v: number): number => (v < 0.6 ? 0.47 * (1 - Math.pow(1 - v / 0.6, 1.55)) : 0.47 * Math.sqrt(Math.max(0, 1 - 0.94 * Math.pow((v - 0.6) / 0.4, 2.6))));
 const slipHalf = (v: number): number => (v > 0.93 ? 0.21 - (v - 0.93) * 1.5 : 0.21);
 
 function sheetGeometry(): BufferGeometry {
@@ -47,7 +47,7 @@ function sheetGeometry(): BufferGeometry {
 const V_HEAD = /* glsl */ `
 in vec4 slip;    // position as a slip (xy), -1..1 across, 0..1 up
 in vec4 iInk;    // tile (-1 = blank), progress, shape (0 slip, 1 leaf), length of the string
-in vec4 iAct;    // shiver, swing, tint, light of its own
+in vec4 iAct;    // shiver, swing, tint, light of its own (+ 2 = turns towards the eye) 
 in vec4 iTint;   // colour, height of the sheet
 uniform vec4 uPaper2;  // pixels per metre at distance 1, smallest height in pixels, gust, spare
 out vec2 vBox; flat out vec4 vInk; flat out vec4 vTint; out vec2 vLeaf; flat out float vOwn;
@@ -58,7 +58,7 @@ const V_BODY = /* glsl */ `
   float px = uPaper2.x / max(1., dot(hang - uEye, uFwd));
   float size = iTint.a * max(1., uPaper2.y / max(1., iTint.a * px)), cord = iInk.w * size / iTint.a;
   bool line = position.z > .5;
-  vec2 q2 = line ? vec2(position.x * .55 / px, -cord * position.y) : mix(slip.xy, position.xy, iInk.z) * size - vec2(0., cord);
+  vec2 q2 = line ? vec2(position.x * 1.1 / px, -cord * position.y) : mix(slip.xy, position.xy, iInk.z) * size - vec2(0., cord);
   float ph = iaux.y * .0246, along = -q2.y / (size + cord + .001);
   float gust = uWind.y * .5 + uPaper2.z;
   // swing around the knot, curl of the paper, shiver
@@ -73,14 +73,15 @@ const V_BODY = /* glsl */ `
   q = vec3(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a), q.z);
   q = vec3(q.x, q.y * cos(b) - q.z * sin(b), q.y * sin(b) + q.z * cos(b));
   mat3 R = mat3(normalize(instanceMatrix[0].xyz), normalize(instanceMatrix[1].xyz), normalize(instanceMatrix[2].xyz));
-  float grow = length(instanceMatrix[0].xyz);
+  float grow = length(instanceMatrix[0].xyz), face = step(1.5, iAct.w);
+  if (face > .5) { vec2 e = normalize(uEye.xz - hang.xz + 1e-4); R = mat3(e.y, 0., -e.x, 0., 1., 0., e.x, 0., e.y) * R; }
   wp = hang + R * (q * grow);
   n = normalize(R * vec3(-slip.z * .35, 0., 1.));
   // Where the sign sits: a square in the middle of the leaf, a little higher on a slip.
   float side = mix(.40, .60, iInk.z), mid = mix(.46, .575, iInk.z);
   vec2 local = mix(slip.xy, position.xy, iInk.z);
   vBox = vec2(local.x / side + .5, .5 - (local.y + 1. - mid) / side);
-  vLeaf = vec2(slip.z, line ? -1. : slip.w); vInk = iInk; vTint = vec4(iTint.rgb, iAct.z); vOwn = iAct.w;
+  vLeaf = vec2(slip.z, line ? -1. : slip.w); vInk = iInk; vTint = vec4(iTint.rgb, iAct.z); vOwn = iAct.w - 2. * face;
 }
 `;
 const F_HEAD = /* glsl */ `
@@ -118,6 +119,8 @@ export interface SheetOptions {
   size?: number;
   /** Length of the string it hangs on; 0 (default) = held by its stem. */
   cord?: number;
+  /** Turns towards the eye by itself, like paper on a string. Default true; then `yaw` is a turn away from the eye. */
+  face?: boolean;
   /** Radians: which way it looks (0 = towards the viewer), and how far it leans back (positive) or lies down (PI / 2). */
   yaw?: number;
   lean?: number;
@@ -132,7 +135,7 @@ const p0 = new Vector3(), p1 = new Vector3();
 
 export class Sheet {
   readonly pos = new Vector3();
-  yaw = 0; lean = 0; roll = 0; size = 0.42; shape = 1; cord = 0; grow = 1; progress = 1; shiver = 0; swing = 0; tint = 0; light = 0.86;
+  yaw = 0; lean = 0; roll = 0; size = 0.42; shape = 1; cord = 0; grow = 1; progress = 1; shiver = 0; swing = 0; tint = 0; light = 0.86; face = true;
   readonly color = new Color(1, 1, 1);
   private slot = -1;
   private text = '';
@@ -149,6 +152,7 @@ export class Sheet {
     if (o.shape !== undefined) this.shape = o.shape;
     if (o.size !== undefined) this.size = o.size;
     if (o.cord !== undefined) this.cord = o.cord;
+    if (o.face !== undefined) this.face = o.face;
     if (o.yaw !== undefined) this.yaw = o.yaw;
     if (o.lean !== undefined) this.lean = o.lean;
     if (o.roll !== undefined) this.roll = o.roll;
@@ -209,7 +213,7 @@ export class Sheets {
       if (this.list.length >= this.capacity) throw new Error(`Scene ${this.ctx.id}: more than ${this.capacity} sheets of paper`);
       s = new Sheet(this, this.list.length); this.list.push(s); this.mesh.count = this.list.length;
     }
-    s.grow = 1; s.progress = 1; s.size = 0.42; s.shape = 1; s.cord = s.yaw = s.lean = s.roll = s.tint = 0; s.light = 0.86;
+    s.grow = 1; s.progress = 1; s.size = 0.42; s.shape = 1; s.cord = s.yaw = s.lean = s.roll = s.tint = 0; s.light = 0.86; s.face = true;
     return s.set(o);
   }
   release(s: Sheet): void { if (!this.spare.includes(s)) this.spare.push(s); }
@@ -221,7 +225,7 @@ export class Sheets {
     qa.setFromAxisAngle(Y, s.yaw); qb.setFromAxisAngle(X, -s.lean); qc.setFromAxisAngle(Z, s.roll);
     m4.compose(s.pos, qa.multiply(qb).multiply(qc), sv.setScalar(Math.max(1e-4, s.grow)));
     m4.toArray(this.mesh.instanceMatrix.array, i * 16); this.mesh.instanceMatrix.needsUpdate = true;
-    this.ink.setXYZW(i, slot, s.progress, s.shape, s.cord); this.act.setXYZW(i, s.shiver, s.swing, s.tint, s.light); this.tintA.setXYZW(i, s.color.r, s.color.g, s.color.b, s.size);
+    this.ink.setXYZW(i, slot, s.progress, s.shape, s.cord); this.act.setXYZW(i, s.shiver, s.swing, s.tint, s.light + (s.face ? 2 : 0)); this.tintA.setXYZW(i, s.color.r, s.color.g, s.color.b, s.size);
     this.ink.needsUpdate = this.act.needsUpdate = this.tintA.needsUpdate = true;
   }
   private update(): void {
@@ -236,7 +240,7 @@ export class Sheets {
   /** Middle of the paper, for clicks and labels. */
   middle(s: Sheet, out: Vector3): Vector3 {
     const cam = this.ctx.app.cam, px = cam.pixelsPerMetre(s.pos.x, s.pos.y, s.pos.z), k = Math.max(1, this.minPx / Math.max(1, s.size * px));
-    p1.set(0, -(s.cord + s.size * 0.5) * k, 0); qa.setFromAxisAngle(Y, s.yaw); qb.setFromAxisAngle(X, -s.lean); qc.setFromAxisAngle(Z, s.roll);
+    p1.set(0, -(s.cord + s.size * 0.5) * k, 0); qa.setFromAxisAngle(Y, s.yaw + (s.face ? Math.atan2(cam.cam.position.x - s.pos.x, cam.cam.position.z - s.pos.z) : 0)); qb.setFromAxisAngle(X, -s.lean); qc.setFromAxisAngle(Z, s.roll);
     return out.copy(p1.applyQuaternion(qa.multiply(qb).multiply(qc))).add(s.pos);
   }
 }

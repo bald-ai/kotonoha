@@ -1,0 +1,20 @@
+# the workshop: every building block once
+take 山
+take 川
+take 木
+take 人
+look peak
+hang 山 valley/peak
+leave
+hang 木 valley/brook      # wrong on purpose
+hang 川 valley/tree
+hang 人 valley/me
+back valley/brook
+hang 川 valley/brook
+hang 木 valley/tree
+expect set:valley
+expect known:山
+put 人 rest/0
+put 木 rest/1
+expect ring:rest=休
+expect rested

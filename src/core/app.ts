@@ -226,14 +226,19 @@ export class App {
   // ---------------------------------------------------------------- player control
 
   private aimT = 0;
+  /** A module may take a click (or the use key: x, y < 0) before anyone else, e.g. while she holds a leaf. Return true when it did something with it. */
+  onClick: ((i: Interactable | null, x: number, y: number) => boolean) | null = null;
+  /** She stands still and looks (looking stones): clicks on things work, clicks on the ground don't make her walk. */
+  rooted = false;
   private press(x: number, y: number): void {
     if (this.input.locked || !this.ctx || this.held.size) return;
     const i = this.ctx.items.pick(x, y, this.cam, this.input.touch);
+    if (this.onClick?.(i, x, y)) return;
     if (i) { this.use(i); return; }
     this.walkTowards(x, y, true);
   }
   private walkTowards(x: number, y: number, tell: boolean): void {
-    const c = this.ctx; if (!c) return;
+    const c = this.ctx; if (!c || this.rooted) return;
     this.cam.ray(x, y, o, d);
     if (!c.nav.pick(o, d, this.player.pos, hit)) return;
     this.using = null;
@@ -243,6 +248,7 @@ export class App {
   private useNearest(): void {
     if (this.input.locked || !this.ctx || this.held.size) return;
     const i = this.ctx.items.nearest(this.player.pos, this.player.yaw);
+    if (this.onClick?.(i, -1, -1)) return;
     if (i) this.use(i);
   }
   /** The player goes there and uses it. */
@@ -295,6 +301,8 @@ export class App {
   setPlayer(a: Actor): void { this.player = a; this.cam.target = a; }
   /** Someone who travels with the player from scene to scene (the fox). They appear beside the spawn point. */
   addCompanion(a: Actor): void { this.crew.push(a); if (this.ctx) this.ctx.actor(a, [this.player.pos.x + 0.8, this.player.pos.y, this.player.pos.z + 0.4]); }
+  /** The same companion in another body. */
+  replaceCompanion(old: Actor, now: Actor): void { const i = this.crew.indexOf(old); if (i < 0) { this.addCompanion(now); return; } this.crew[i] = now; if (this.ctx) { this.ctx.dismiss(old); this.ctx.actor(now, [old.pos.x, old.pos.y, old.pos.z], old.yaw); } }
   keeps(a: Actor): boolean { return a === this.player || this.crew.includes(a); }
 
   private ready = new Map<string, SceneCtx>();

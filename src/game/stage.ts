@@ -1,0 +1,380 @@
+/**
+ * Stage: everything a scene needs to build puzzles. One per visit, made in build():
+ *
+ *   async build(ctx) {
+ *     const g = stage(ctx);
+ *     g.leaf({ sign: '川', at: [-2.4, 0.5, 8.8] });
+ *     g.sign({ id: 'post', text: '川', at: [0, 1, 3], size: 0.4, style: 'carved' });
+ *     g.set({ id: 'valley', tags: [{ id: 'falls', is: '川', at: [2.7, 2.3, 1], thing: 'broken bridge' }, …] });
+ *   }
+ *
+ * docs/SYSTEMS.md has the whole list with examples. Everything here saves itself: a reload brings back leaves, tags, rings, stamps and progress.
+ */
+import { Vector3 } from 'three';
+import { audio } from '../audio/index.ts';
+import type { Actor, Spot } from '../core/actor';
+import { bus } from '../core/events';
+import type { Interactable } from '../core/interact';
+import type { SceneCtx } from '../core/scene';
+import { store } from '../core/store';
+import type { V2, V3 } from '../kit/geo';
+import { ink } from '../ink/app';
+import type { InkWrite } from '../ink/app';
+import type { Item } from './bag';
+import type { Fox } from './fox';
+import { game } from './game';
+import { TagSet, type SetDef } from './hang';
+import { Ladder, type Step } from './ladder';
+import { Look, type LookDef } from './look';
+import type { Anchor, SayLine } from './ports';
+import { Ring, type RingDef } from './ring';
+import { Sheets, type Sheet } from './sheets';
+import { Signs, type SignDef, type WrittenSign } from './signs';
+import { Voice, type SpeakerDef } from './speech';
+import { fill, hasStr, str, strs, type StrId } from './strings';
+import { WindLines } from './windlines';
+
+/** A place: a point, or something that moves (an actor, a beetle), with a height above it and a shift. */
+export type Where = V3 | { readonly pos: Vector3; readonly lift?: number; readonly offset?: V3 };
+export function whereTo(w: Where, out: Vector3): Vector3 {
+  if ('pos' in w) { out.copy(w.pos); out.y += w.lift ?? 0; if (w.offset) { out.x += w.offset[0]; out.y += w.offset[1]; out.z += w.offset[2]; } return out; }
+  return out.set(w[0], w[1], w[2]);
+}
+export const v3 = (v: Vector3): V3 => [v.x, v.y, v.z];
+
+/** Anything a leaf can be brought to. */
+export interface Target {
+  readonly id: string;
+  /** Middle, for clicks. Kept up to date by its owner. */
+  readonly pos: Vector3;
+  /** Where the leaf flies to. */
+  readonly knot: () => V3;
+  readonly size: number;
+  readonly cord: number;
+  readonly r?: number;
+  /** Shown while dragging, only if it gives nothing away. */
+  readonly name?: string;
+  readonly stand?: V2;
+  readonly only?: readonly string[];
+  readonly purpose: 'hang' | 'set' | 'give' | 'change';
+  active(): boolean;
+  /** What is written on it now. */
+  text(): string;
+  /** Id of the leaf that is here. */
+  current(): string | null;
+  /** The leaf has arrived. The target keeps the sheet or frees it. */
+  take(item: string, sheet: Sheet): Promise<void> | void;
+  back?(): void;
+  /** Clicked with empty hands. Default: open the fan. */
+  touch?(): void;
+  /** She has nothing to hang here yet. */
+  flutter?(): void;
+}
+/** Something the fox can help with. Sets, rings and looks register themselves; add your own with g.hint(). */
+export interface Puzzle {
+  readonly id: string;
+  /** Can she work on it now, and is it not done yet? */
+  open(): boolean;
+  /** Where the fox should look, and how the thing is called in the hint line. */
+  look(): { at: Where; thing: string } | null;
+  /** Step 2: a clue and the thing it belongs to. The fox walks between them. */
+  think?(): { a: Where; aName: string; b: Where; bName: string; line?: string } | null;
+  /** Step 3: does it. */
+  show?(): Promise<void> | void;
+  /** Own lines instead of the usual ones, one for each step: ids of strings. */
+  readonly lines?: readonly (StrId | null)[];
+}
+export interface LeafDef {
+  sign: string;
+  at: Where;
+  id?: string;
+  /** Metres. Default 0.42. */
+  size?: number;
+  /** Lies back: 0 = upright (default 0.25), 1.3 = nearly flat on the ground. */
+  lean?: number;
+  /** Hangs on a string of this length. */
+  cord?: number;
+  stand?: V2;
+  when?: () => boolean;
+  /** Runs when she has taken it. */
+  taken?: () => void | Promise<void>;
+  /** 'the reeds', for the fox. */
+  thing?: string;
+}
+export interface StageOptions {
+  /** Titles: 'auto' (default) when she arrives, 'later' when you call g.card(). */
+  card?: 'auto' | 'later';
+  /** 'with' (default) walks with her · 'later' hidden until g.fox.show(...) · 'none' */
+  fox?: 'with' | 'later' | 'none';
+  /** Most sheets of paper at once (tags, leaves, flying ones). Default 40. */
+  sheets?: number;
+  /** Most written characters. Default 80. */
+  signs?: number;
+  /** Signs that will appear only later: painted ahead of time. */
+  warm?: string;
+}
+
+const stages = new WeakMap<SceneCtx, Stage>();
+/** The stage of a scene; made on the first call. */
+export function stage(ctx: SceneCtx, o: StageOptions = {}): Stage { let s = stages.get(ctx); if (!s) { s = new Stage(ctx, o); stages.set(ctx, s); } return s; }
+export const stageOf = (ctx: SceneCtx | null): Stage | null => (ctx ? (stages.get(ctx) ?? null) : null);
+
+const t1 = new Vector3(), t2 = new Vector3();
+
+export class Stage {
+  readonly sheets: Sheets;
+  readonly wind: WindLines;
+  readonly place: string;
+  readonly targets: Target[] = [];
+  readonly sets: TagSet[] = [];
+  readonly rings: Ring[] = [];
+  readonly looks: Look[] = [];
+  readonly voices: Voice[] = [];
+  readonly saidHere: { at: Anchor; line: SayLine }[] = [];
+  private readonly puzzles: Puzzle[] = [];
+  private readonly things = new Map<string, Target>();
+  private readonly ladder = new Ladder();
+  private written: Signs | null = null;
+  private asking = 0;
+  /** She stands on this looking stone. */
+  looking: Look | null = null;
+  helpNow: { step: 0 | 1 | 2 | 3; text: string } | null = null;
+
+  constructor(readonly ctx: SceneCtx, readonly o: StageOptions) {
+    this.place = game.placeId(ctx);
+    this.sheets = new Sheets(ctx, ink.atlas, o.sheets ?? 40);
+    this.wind = new WindLines(ctx);
+    ctx.onUpdate((dt) => this.update(dt));
+    ctx.on('word:named', () => this.progress());
+    if (o.warm) for (const c of o.warm) if (c.trim()) ink.atlas.slot(c);
+  }
+
+  // ───────────────────────────────────────── words and things in the world
+
+  /** A leaf she can pick up. Not there any more when she has it. */
+  leaf(d: LeafDef): Sheet {
+    const id = d.id ?? d.sign, c = this.ctx, s = this.sheets.add({ at: v3(whereTo(d.at, t1)), glyph: d.sign, size: d.size ?? 0.42, lean: d.lean ?? 0.25, cord: d.cord ?? 0 });
+    if ('pos' in d.at) { s.follow = d.at; s.offset.set(d.at.offset?.[0] ?? 0, (d.at.lift ?? 0) + (d.at.offset?.[1] ?? 0), d.at.offset?.[2] ?? 0); }
+    const free = () => !game.bag.has(d.sign) && (d.when?.() ?? true), pos = new Vector3();
+    s.visible = free();
+    c.onUpdate(() => { if (s.glyph !== d.sign) return; const f = free(); if (f !== s.visible) { s.visible = f; if (f) { s.grow = 0.01; void s.growTo(1); } } if (f) this.sheets.middle(s, pos); });
+    c.interact({ id: `leaf:${id}`, at: { pos }, lift: 0, r: 0.5, stand: d.stand, near: 1.1, priority: 0.3, when: free, use: async () => {
+      if (game.bag.has(d.sign)) return;
+      audio.sfx('leaf');
+      s.follow = null;
+      this.take(d.sign, v3(pos));
+      await s.fly([c.player.pos.x, c.player.pos.y + 0.75, c.player.pos.z], 0.45, { size: 0.2, up: 0.35 });
+      s.free();
+      await d.taken?.();
+    } });
+    if (d.thing) this.hint({ id: `leaf:${id}`, open: free, look: () => ({ at: d.at, thing: d.thing! }), show: () => { const i = c.items.get(`leaf:${id}`); if (i) void c.app.use(i); } });
+    return s;
+  }
+  /** Give her something at once. */
+  take(item: string | Item, from?: V3): boolean { const got = game.gain(item, from ? { at: from } : undefined); if (got) this.progress(); return got; }
+  has(sign: string): boolean { return game.bag.has(sign); }
+  /** Does she know what it means (kanji, word) or how it sounds (kana)? */
+  knows(sign: string): boolean { return game.lex.knows(sign); }
+
+  /** Something written in the world: carved, painted, luminous. She can point at it and see what she knows about it. */
+  sign(d: SignDef): WrittenSign { return (this.written ??= new Signs(this, this.o.signs ?? 80)).add(d); }
+  get signs(): Signs { return (this.written ??= new Signs(this, this.o.signs ?? 80)); }
+
+  /** Tags that ask "what is this?". Judged together, in silence, by the wind. */
+  set(d: SetDef): TagSet { const s = new TagSet(this, d); this.sets.push(s); this.puzzles.push(s); return s; }
+  /** A gold ring that asks "what should this be?". The world obeys at once. */
+  ring(d: RingDef): Ring { const r = new Ring(this, d); this.rings.push(r); this.puzzles.push(r); return r; }
+  /** A looking stone: from here the world spells something. */
+  look(d: LookDef): Look { const l = new Look(this, d); this.looks.push(l); if (l.asks) this.puzzles.push(l); return l; }
+  /** Somebody who says something. */
+  speaker(d: SpeakerDef): Voice { const v = new Voice(this, d); this.voices.push(v); return v; }
+
+  /** Somebody or something that takes leaves (or things) from her hand: 火 for the lantern girl, soup for the stationmaster. Return false to send it back. */
+  receiver(d: { id: string; at: Where; r?: number; stand?: V2; only?: readonly string[]; name?: string; when?: () => boolean; touch?: () => void; take: (item: string, glyph: string) => boolean | void | Promise<boolean | void> }): Target {
+    const pos = whereTo(d.at, new Vector3()), t: Target = {
+      id: `give:${d.id}`, pos, knot: () => v3(whereTo(d.at, t1)), size: 0.34, cord: 0, r: d.r ?? 0.7, purpose: 'give', active: d.when ?? (() => true), text: () => '', current: () => null, ...(d.name ? { name: d.name } : {}), ...(d.stand ? { stand: d.stand } : {}), ...(d.only ? { only: d.only } : {}), ...(d.touch ? { touch: d.touch } : {}),
+      take: async (item, sheet) => { const glyph = game.bag.glyph(item); if (glyph) game.lex.see(glyph, `${this.place}:${d.id}`); const ok = await d.take(item, glyph); if (ok === false) { await sheet.shudder(0.4); await this.home(sheet); } else { await sheet.growTo(0, 0.25); sheet.free(); } },
+    };
+    if ('pos' in d.at) this.ctx.onUpdate(() => { whereTo(d.at, pos); });
+    return this.addTarget(t);
+  }
+  /** Register anything that takes leaves. Sets and rings do it themselves. */
+  addTarget(t: Target): Target {
+    this.targets.push(t); this.things.set(t.id, t);
+    this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, priority: 0.2, when: () => t.active(), use: () => { this.touch(t); } });
+    return t;
+  }
+
+  // ───────────────────────────────────────── the hand
+
+  /** Where in this place is this leaf hanging right now? For the marks in the fan. */
+  spotOf(item: string): string | null { for (const t of this.targets) if (t.current() === item) return t.id; return null; }
+  targetAt(x: number, y: number): Target | null {
+    const c = this.ctx, i = c.items.pick(x, y, c.cam, c.app.input.touch), t = i && this.things.get(i.id);
+    return t && t.active() ? t : (this.looking?.tag && this.looking.tag.active() ? this.looking.tag : null);
+  }
+  /** Something asks for this sign with a tag here, so only the wind may confirm it. */
+  asksFor(sign: string): boolean { return this.sets.some((s) => !s.done && s.def.tags.some((t) => ([] as string[]).concat(t.is as string | string[]).includes(sign))); }
+  private joinHooks: ((char: string, parts: readonly string[]) => boolean | void)[] = [];
+  /** Signs joined in the hand. Return true when this place was waiting for it (then no other effect plays). */
+  onJoin(fn: (char: string, parts: readonly string[]) => boolean | void): void { this.joinHooks.push(fn); }
+  joined(char: string, parts: readonly string[]): boolean { let yes = false; for (const f of this.joinHooks) if (f(char, parts)) yes = true; return yes; }
+  handChanged(id: string | null): void { for (const s of this.sets) s.beckon(id !== null); this.looking?.lay(id ? game.bag.glyph(id) : ''); }
+
+  /** App.onClick: first say in every click on the picture. */
+  click(i: Interactable | null, x: number, y: number): boolean {
+    const held = game.held(), t = i ? this.things.get(i.id) : undefined;
+    if (this.asking && !t) game.ui.dismiss();
+    if (held) {
+      if (t?.active()) { game.hold(null); void this.bring(t, held); return true; }
+      const only = this.looking?.tag;
+      if (!i && only?.active()) { game.hold(null); void this.bring(only, held); return true; }
+      if (i) { game.hold(null); this.joke(held, v3(i.pos), i.def.r ?? 0.7); return true; }
+      game.hold(null);
+      return !!this.looking;
+    }
+    if (this.looking && !i) { const w = this.ctx.app.width; if (x < 0 || x < w * 0.07 || x > w * 0.93) void this.looking.leave(); return true; }
+    return false;
+  }
+  /** She called something what it isn't. A known word makes it try for two seconds, an unknown one says nothing. */
+  joke(item: string, at: V3, size: number): void {
+    const g = game.bag.glyph(item);
+    if (g && this.knows(g) && game.gag) void game.gag(g, { at, size, ctx: this.ctx }); else { audio.sfx('leaf'); this.fox.shrug(); }
+  }
+  touch(t: Target): void {
+    const held = game.held();
+    if (held) { game.hold(null); void this.bring(t, held); return; }
+    if (t.touch) { t.touch(); return; }
+    void this.choose(t);
+  }
+  /** Opens the fan at a target. She keeps walking there meanwhile. */
+  async choose(t: Target): Promise<void> {
+    const leaves = game.leaves({ only: t.only, at: t.id }), current = t.current();
+    game.ui.dismiss();
+    this.approach(t);
+    if (!leaves.length && !current) { t.flutter?.(); audio.sfx('leaf'); return; }
+    this.asking++; this.ladder.busy();
+    try {
+      const a = await game.ui.chooseLeaf({ leaves, at: t, ...(current ? { current } : {}), purpose: t.purpose });
+      if (!a || !t.active()) return;
+      if ('takeBack' in a) { t.back?.(); audio.sfx('unhang'); return; }
+      await this.bring(t, a.leaf);
+    } finally { this.asking--; }
+  }
+  private approach(t: Target): void {
+    const p = this.ctx.player, d = Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z);
+    if (this.looking) return;
+    if (t.stand) { if (Math.hypot(t.stand[0] - p.pos.x, t.stand[1] - p.pos.z) > 0.3) void p.walkTo(t.stand, { face: v3(t.pos) }); } else if (d > 2.4) void p.walkTo([t.pos.x, p.pos.y, t.pos.z], { near: 1.5, face: v3(t.pos) }); else void p.turnTo([t.pos.x, t.pos.z]);
+  }
+  /** Her hand. */
+  hand(): V3 { const p = this.ctx.player; return [p.pos.x + Math.sin(p.yaw) * 0.25, p.pos.y + 0.72, p.pos.z + Math.cos(p.yaw) * 0.25]; }
+  /** Leaves on their way right now. */
+  flying = 0;
+  /** The leaf flies from her hand to the target. */
+  async bring(t: Target, item: string): Promise<void> { this.flying++; try { await this.carry(t, item); } finally { this.flying--; } }
+  private async carry(t: Target, item: string): Promise<void> {
+    if (!t.active()) return;
+    this.approach(t); this.ladder.busy();
+    game.bag.look(item);
+    const s = this.sheets.add({ at: this.hand(), glyph: game.bag.glyph(item), size: 0.16 }), k = this.front(t.knot()), d = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z);
+    audio.sfx('flutter');
+    await s.fly(k, Math.min(1.1, 0.45 + d * 0.05), { size: t.size, cord: t.cord });
+    if (!t.active()) { await this.home(s); return; }
+    await t.take(item, s);
+    this.progress();
+  }
+  /** A hand's breadth in front of it, seen from the camera: an arriving leaf never slides behind the paper that is there. */
+  private front(k: V3): V3 { const e = this.ctx.cam.cam.position, l = Math.hypot(e.x - k[0], e.y - k[1], e.z - k[2]) || 1; return [k[0] + ((e.x - k[0]) / l) * 0.06, k[1] + ((e.y - k[1]) / l) * 0.06, k[2] + ((e.z - k[2]) / l) * 0.06]; }
+  /** Back into her bag. */
+  async home(s: Sheet): Promise<void> { audio.sfx('unhang'); await s.fly(this.hand(), 0.6, { size: 0.14, up: 0.6 }); s.free(); }
+
+  // ───────────────────────────────────────── writing
+
+  /** The writing moment. `stroke(i, last)` runs as each stroke comes to rest: let it wake its own piece of the world. */
+  async brush(char: string, o: InkWrite & { stroke?: (i: number, last: boolean) => void } = {}): Promise<void> {
+    const { stroke, ...rest } = o;
+    game.ui.dismiss(); game.hold(null);
+    store.add('brushed');
+    await ink.write(char, { ...rest, color: rest.color ?? game.tint(char), hooks: { ...rest.hooks, settle: (i, last) => { rest.hooks?.settle?.(i, last); stroke?.(i, last); } } });
+    this.progress();
+  }
+
+  // ───────────────────────────────────────── story: flags, lines, goals
+
+  private key(name: string): string { return `${this.ctx.id}.${name}`; }
+  /** One-time facts of this place: g.mark('river'), g.is('river'). Marking counts as progress and saves. */
+  mark(name: string, value: boolean | number | string = true): void { if (store.get(this.key(name)) === value) return; store.set(this.key(name), value); this.progress(); }
+  is(name: string): boolean { return store.is(this.key(name)); }
+  num(name: string): number { return store.num(this.key(name)); }
+  /** Runs fn once per climb. */
+  once(name: string, fn: () => void | Promise<void>): void { if (this.is(name)) return; this.mark(name); void fn(); }
+  /** A line of the narrator (docs/STORY.md). Shown once, one after another, never in the way. */
+  tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number } = {}): Promise<void> { return game.tell(id, o); }
+  /** First-time help with a small drawing; gone as soon as `until` is true. Not shown when it already is. */
+  nudge(id: StrId, o: { draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint'; at?: Where; until: () => boolean; after?: number }): void {
+    if (store.is(`nud.${id}`)) return;
+    void (async () => {
+      await this.ctx.opened; await this.ctx.wait(o.after ?? 1.5);
+      if (o.until()) { store.set(`nud.${id}`); return; }
+      game.ui.nudge({ text: str(id), ...(o.draw ? { draw: o.draw } : {}), ...(o.at ? { at: o.at } : {}) });
+      await this.ctx.until(o.until);
+      store.set(`nud.${id}`); game.ui.nudge(null);
+    })();
+  }
+  goal(text: string | null): void { game.setGoal(text); }
+  card(): Promise<void> { return game.card(); }
+  /** On to the next place that exists (docs: src/game/climb.ts). */
+  next(spawn?: string): Promise<void> { return game.next(spawn); }
+
+  // ───────────────────────────────────────── help
+
+  /** Something useful happened: hints start from the beginning, and the game remembers where she is. */
+  progress(): void { this.ladder.progress(); this.helpNow = null; game.checkpoint(); }
+  /** Your own puzzle for the fox. The first open one in the order they were made is the one it helps with. */
+  hint(p: Puzzle): void { this.puzzles.push(p); }
+  /** The one she should be working on. */
+  current(): Puzzle | null { for (const p of this.puzzles) if (p.open()) return p; return null; }
+  askHelp(): void { if (this.ctx.app.input.locked) return; void this.help(this.ladder.ask()); }
+  setHints(level: 1 | 2 | 3): void { this.ladder.level = level; }
+  get fox(): Fox { return game.foxFor(this); }
+
+  private async help(step: Step): Promise<void> {
+    const p = this.current(); if (!p) { this.ladder.progress(); return; }
+    const l = p.look(), th = p.think?.() ?? null, own = p.lines?.[step - 1], thing = l?.thing ?? '';
+    const line = (prefix: string, vars?: Record<string, string>) => { const a = strs(prefix); return fill(a[store.add(`n.${prefix}`) % a.length], vars); };
+    const say = (text: string) => { this.helpNow = { step, text }; game.ui.hint(text, step); };
+    store.add('hints'); store.add(`hints.${this.ctx.id}.${p.id}`);
+    if (step === 1) { if (!l) return; say(own ? str(own) : line('hint.look', { thing })); await this.fox.pointAt(whereTo(l.at, t1)); return; }
+    if (step === 2) {
+      if (th) { say(th.line ?? (own ? str(own) : hasStr('hint.sit3') ? str('hint.sit3', { a: th.aName, b: th.bName }) : '')); await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2)); return; }
+      if (l) { say(own ? str(own) : str('hint.sit1', { thing })); await this.fox.sit(this.near(whereTo(l.at, t1)), { look: v3(whereTo(l.at, t2)) }); }
+      return;
+    }
+    say(own ? str(own) : line('hint.do'));
+    void this.fox.do('nudge');
+    await p.show?.();
+    this.ladder.progress();
+  }
+  private near(p: Vector3): Spot { const s = p.clone(); this.ctx.nav.snap(s, this.fox.at); return [s.x, s.y, s.z]; }
+
+  // ───────────────────────────────────────── every frame
+
+  private seeT = 0;
+  private update(dt: number): void {
+    const c = this.ctx, a = c.app;
+    if (game.stage !== this) return;
+    this.fox.update(dt);
+    if (!a.input.locked && !a.input.axis.x && !a.input.axis.y && c.time > 2) { const s = this.ladder.tick(dt); if (s) void this.help(s); }
+    if (this.looking) this.looking.update(dt);
+    this.seeT -= dt;
+    if (this.seeT <= 0) { this.seeT = 0.4; this.written?.watch(); }
+  }
+  /** Called once when the place opens. */
+  open(): void { void this.fox; for (const s of this.sets) s.opened(); bus.emit('book:changed'); }
+  /** Everybody who is standing around: for jokes and gags. */
+  get people(): readonly Actor[] { return this.ctx.actors; }
+  report(): Record<string, unknown> {
+    const p = this.current();
+    return { looking: this.looking?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), puzzle: p?.id ?? null, idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
+  }
+}

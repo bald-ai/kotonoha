@@ -211,6 +211,12 @@ export class Lexicon {
     if (r?.ok && k) { w.meaning = k.meanings[0]; w.story = k.story.text; if (k.note) w.note = k.note; }
     return w;
   }
+  /** The page of the book for something written: 山, やま, コーヒー. */
+  pageOf(text: string): BookWord | null {
+    const e = this.pick(text), r = e && !this.hidden(e.id) ? this.d.words[e.id] : undefined;
+    if (e && r) return this.page(e, this.linked(e) ? 'both' : scriptOfText(text) === 'kanji' ? 'k' : 'm');
+    return this.d.signs[text] && scriptOf(text) === 'kanji' ? this.signPage(text) : null;
+  }
   /** Everything she has met, grouped by the place where she met it first. */
   book(list: readonly { readonly place: SceneId; readonly title: string; readonly act: number }[]): BookPlace[] {
     const d = this.d, rows: { n: number; place: SceneId; w: BookWord }[] = [];

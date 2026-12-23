@@ -1,0 +1,246 @@
+/**
+ * Game: the one object behind the puzzles. Knows what she carries and knows, where she is on the climb, and talks to the interface (ports.ts).
+ * main.ts calls installGame(app) once. Scenes never use it directly: they get a Stage, see stage.ts.
+ */
+import { audio } from '../audio/index.ts';
+import type { App } from '../core/app';
+import { bus } from '../core/events';
+import type { SceneCtx } from '../core/scene';
+import { store } from '../core/store';
+import { ink, tintOf } from '../ink/app';
+import { fuse, joinKanji } from '../lang';
+import type { SceneId } from '../lang/types';
+import { Bag, type Item } from './bag';
+import { climbOf, nextPlace, opensAct, placeDef, placeTitle, type PlaceDef } from './climb';
+import { entryOf, signsIn } from './dict';
+import { Lexicon } from './lexicon';
+import { NullUi, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type SignView, type UiPort } from './ports';
+import { hasStr, str, strs, type StrId } from './strings';
+import { Fox, PaperFox, type FoxBody } from './fox';
+import { stageOf, type Stage } from './stage';
+
+/** What happens when she calls a thing something it is not: a two-second joke (docs/acts/act1.md §0.7). The effects are plugged in with game.gag = … */
+export type Gag = (sign: string, on: { readonly at: readonly [number, number, number]; readonly size: number; readonly ctx: SceneCtx }) => Promise<void> | void;
+/** Something happens wherever she is when she joins two signs that nobody asked for (§0.6). */
+export type Extra = (sign: string, ctx: SceneCtx) => Promise<void> | void;
+
+interface Here { v: number; scene: string; x: number; z: number; yaw: number; been: string[]; done: boolean }
+const here0 = (): Here => ({ v: 1, scene: '', x: 0, z: 0, yaw: 0, been: [], done: false });
+
+export class Game implements GamePort {
+  ui: UiPort = new NullUi();
+  readonly lex: Lexicon;
+  readonly bag: Bag;
+  /** The fox's mind. Its body comes from src/chars: game.setFox(new RealFox()). */
+  readonly foxMind: Fox;
+  gag: Gag | null = null;
+  extra: Extra | null = null;
+  private hand: string | null = null;
+  private goalText: string | null = null;
+  private dirty = false;
+
+  constructor(readonly app: App) {
+    this.foxMind = new Fox(new PaperFox());
+    app.addCompanion(this.foxMind.body);
+    app.onClick = (i, x, y) => this.stage?.click(i, x, y) ?? false;
+    const changed = () => { this.dirty = true; };
+    this.lex = new Lexicon(store, changed);
+    this.bag = new Bag(store, changed);
+    // Many small changes in one frame are one message.
+    app.late.push(() => { if (this.dirty) { this.dirty = false; bus.emit('book:changed'); } });
+    bus.on('scene:enter', (e) => this.entered(e.id, e.from));
+    bus.on('scene:leave', () => { this.hold(null); this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); if (this.place) this.bag.leave(this.place.place); });
+    bus.on('word:named', (e) => { this.layers(); this.stage?.signs.fill(e.word); });
+    bus.on('hover', (e) => this.hovered(e.id));
+    bus.on('action', (e) => { if (e.name === 'hint') this.askHelp(); if (e.name === 'menu' && this.hand) this.hold(null); });
+  }
+  attach(ui: UiPort): void { this.ui = ui; }
+  /** The puzzles of the place on stage; null in places that never asked for a stage. */
+  get stage(): Stage | null { return stageOf(this.app.ctx); }
+  /** Swap the fox's body, before the first scene. */
+  setFox(body: FoxBody): void { this.app.replaceCompanion(this.foxMind.body, body); this.foxMind.body = body; }
+  /** The fox, told which place it is in. The first call in a place decides whether it walks with her. */
+  foxFor(s: Stage): Fox {
+    const f = this.foxMind;
+    if (f.ctx !== s.ctx && this.app.ctx === s.ctx) { f.ctx = s.ctx; if ((s.o.fox ?? 'with') === 'with') f.follow(); else f.hide(); }
+    return f;
+  }
+
+  // ───────────────────────────────────────── where she is
+
+  get have(): readonly string[] { return this.app.sceneIds; }
+  /** Row of the climb table for the scene on stage. Test scenes have none. */
+  get place(): PlaceDef | null { return this.app.ctx ? (placeDef(this.app.ctx.id) ?? null) : null; }
+  /** Place id for situations: 'a1.trailhead', or the scene's own id in test scenes. */
+  placeId(ctx: SceneCtx): SceneId { return (placeDef(ctx.id)?.place ?? ctx.id) as SceneId; }
+  private get here(): Here { return store.section('here', here0); }
+
+  private entered(id: string, from: string | null): void {
+    const p = placeDef(id), h = this.here, ctx = this.app.ctx;
+    if (ctx && !this.stage) this.foxMind.hide();
+    if (ctx && !from && h.scene === id && (h.x || h.z)) { // the page was reloaded: stand where she stood
+      const v = this.app.player.pos; v.set(h.x, v.y, h.z);
+      if (ctx.nav.snap(v)) this.app.player.place([v.x, v.y, v.z], h.yaw);
+      this.app.cam.cut('main');
+    }
+    h.scene = id;
+    this.stage?.open();
+    if (!p) return;
+    if (!h.been.includes(id)) h.been.push(id);
+    audio.scene(p.music); this.layers();
+    this.checkpoint();
+    if (this.stage?.o.card === 'later') return;
+    void this.card(from);
+  }
+  /** Title of an act, or the small name of a place. */
+  async card(from: string | null = null): Promise<void> {
+    const p = this.place; if (!p) return;
+    if (opensAct(p, from ? (placeDef(from) ?? null) : null) && hasStr(`act${p.act}.name`)) { audio.cue('act'); await this.ui.card({ kind: 'act', act: p.act, title: str(`act${p.act}.name` as StrId), line: str(`act${p.act}.line` as StrId) }); }
+    if (!p.secret) await this.ui.card({ kind: 'scene', act: p.act, sign: p.sign, title: placeTitle(p) });
+  }
+  private layers(): void { const c = this.app.ctx; if (c && c.def.words?.length) audio.layers(c.namedCount, c.def.words.length); }
+  /** Something meaningful changed: remember it, and where she stands. */
+  checkpoint(): void {
+    const c = this.app.ctx, h = this.here, p = this.app.player;
+    if (c) { h.scene = c.id; h.x = Math.round(p.pos.x * 100) / 100; h.z = Math.round(p.pos.z * 100) / 100; h.yaw = Math.round(p.yaw * 100) / 100; }
+    store.touch();
+  }
+  /** On to the next place that exists. At the end of what is built: a closing card. */
+  async next(spawn?: string): Promise<void> {
+    const c = this.app.ctx; if (!c) return;
+    const n = nextPlace(c.id, this.have);
+    if (n) { this.here.x = this.here.z = 0; await this.app.go(n.id, spawn); return; }
+    if (placeDef(c.id)?.secret) this.here.done = true;
+    store.touch();
+    await this.ui.card({ kind: 'end', title: 'KOTONOHA', line: 'The path goes on. It is still being drawn.', options: [{ id: 'cover', text: str('pause.cover') }] });
+  }
+
+  // ───────────────────────────────────────── the voice
+
+  private told: Promise<void> = Promise.resolve();
+  /** A line of the narrator, by id. Once per climb, one after another. Returns when it has gone. */
+  tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number } = {}): Promise<void> {
+    const flag = `told.${id}`;
+    if (!o.again && store.is(flag)) return Promise.resolve();
+    store.set(flag);
+    return (this.told = this.told.then(() => this.ui.narrate(str(id, o.vars), { hold: o.hold })));
+  }
+  /** One of several lines that mean the same, a different one each time. */
+  tellOne(prefix: string): Promise<void> { const l = strs(prefix), n = store.add(`n.${prefix}`) - 1; return (this.told = this.told.then(() => this.ui.narrate(l[n % l.length]))); }
+
+  // ───────────────────────────────────────── GamePort: carrying
+
+  private onNow = (id: string): string | undefined => this.stage?.spotOf(id) ?? undefined;
+  private knownNow = (glyph: string): boolean => this.lex.knows(glyph);
+  leaves(o: { only?: readonly string[]; at?: string } = {}): LeafView[] { const c = this.app.ctx; return this.bag.view(c ? this.placeId(c) : 'prologue', this.onNow, this.knownNow, o); }
+  /** She gets something. A leaf counts as met, but it is no clue. */
+  gain(item: string | Item, from?: { readonly at: readonly [number, number, number] }): boolean {
+    const c = this.app.ctx, place = c ? this.placeId(c) : 'prologue';
+    if (!this.bag.add(item, place)) return false;
+    const it: Item = typeof item === 'string' ? { id: item, glyph: item } : item;
+    if (it.glyph) this.lex.see(it.glyph, `${place}:~leaf`);
+    const v = this.leaves().find((l) => l.id === it.id);
+    if (v) this.ui.leafGained(v, from?.at);
+    audio.cue('found'); this.checkpoint();
+    return true;
+  }
+  hold(id: string | null): void {
+    if (id !== null && !this.bag.has(id)) id = null;
+    if (this.hand === id) return;
+    this.hand = id;
+    if (id) { this.bag.look(id); audio.sfx('leaf'); }
+    this.stage?.handChanged(id);
+    bus.emit('hand:changed', { id });
+  }
+  held(): string | null { return this.hand; }
+  over(x: number, y: number): string | null { const t = this.stage?.targetAt(x, y); return t ? (t.name ?? '') : null; }
+  drop(id: string, x: number, y: number): boolean {
+    const s = this.stage, t = s?.targetAt(x, y);
+    if (!s || !t || !this.bag.has(id)) return false;
+    this.hold(null); void s.bring(t, id);
+    return true;
+  }
+  canJoin(): boolean { return store.is('join.open'); }
+  /** From now on she can join signs in the hand (1-3). */
+  openJoining(): void { store.set('join.open'); }
+  join(ids: readonly string[]): JoinAnswer {
+    const c = this.app.ctx, parts = ids.map((i) => this.bag.glyph(i) || i), f = fuse(parts), word = f ? undefined : joinKanji(parts), char = f?.result ?? word?.kanji;
+    if (!char || !c) { audio.sfx('wrong'); this.stage?.fox.shrug(); return { reason: strs('fuse.no')[store.add('n.fuse.no') % strs('fuse.no').length] }; }
+    const situation = `${this.placeId(c)}:joined`, fresh = !this.lex.knows(char);
+    for (const p of parts) this.lex.see(p, situation);
+    this.bag.add(char, this.placeId(c));
+    // What two known signs make is plain to see: joining confirms it, unless a tag here still asks for it.
+    if (fresh && !this.stage?.asksFor(char)) { for (const w of this.lex.confirm([char], situation)) this.ui.wordConfirmed(w); }
+    audio.sfx('fuse');
+    const asked = this.stage?.joined(char, parts) ?? false;
+    if (!asked && fresh) { audio.cue('secret'); void this.extra?.(char, c); void this.tell('fuse.extra'); }
+    this.stage?.progress(); this.checkpoint();
+    const v = this.lex.lookup(char);
+    return { char, ...(v?.meaning ? { meaning: v.meaning } : {}) };
+  }
+
+  // ───────────────────────────────────────── GamePort: knowing
+
+  lookup(text: string): SignView | null { return this.lex.lookup(text); }
+  setGuess(key: string, text: string): void { this.lex.guess(key, text); }
+  kana() { return this.lex.kana(); }
+  private get visited(): { place: SceneId; title: string; act: number; id: string }[] { const been = this.here.been; return climbOf(this.have).filter((p) => been.includes(p.id) && (!p.secret || this.here.done)).map((p) => ({ id: p.id, place: p.place, title: placeTitle(p), act: p.act })); }
+  book(): BookPlace[] {
+    const l = this.visited.map(({ place, title, act }) => ({ place, title, act })), c = this.app.ctx;
+    if (c && !placeDef(c.id)) l.push({ place: this.placeId(c), title: c.def.title ?? c.id, act: 1 });
+    return this.lex.book(l);
+  }
+  tree() { return { leaves: this.lex.leaves, of: this.wordsInBuild }; }
+  private get wordsInBuild(): number { return Math.max(this.lex.leaves, climbOf(this.have).length * 5); }
+  pictures() { return this.shots; }
+  /** Small prints for the book: game.shots.push({ id, caption }). */
+  readonly shots: { id: string; caption: string; was?: string }[] = [];
+  envelope(): string { return String(store.get('envelope') ?? ''); }
+  goal(): string | null { return this.goalText; }
+  setGoal(text: string | null): void { if (text === this.goalText) return; this.goalText = text; this.ui.goal(text); }
+  said() { return this.stage?.saidHere ?? []; }
+
+  // ───────────────────────────────────────── GamePort: help and the climb
+
+  help() { return this.stage?.helpNow ?? null; }
+  askHelp(): void { this.stage?.askHelp(); }
+  climb(): 'new' | 'going' | 'done' { return this.here.done ? 'done' : this.here.been.length ? 'going' : 'new'; }
+  places() { return this.visited.map(({ id, title, act }) => ({ id, title, act })); }
+  async begin(fresh = false): Promise<void> {
+    if (fresh) store.reset();
+    const id = this.here.scene && this.have.includes(this.here.scene) ? this.here.scene : (climbOf(this.have)[0]?.id ?? this.have[0]);
+    if (this.app.ctx?.id === id && !fresh) this.app.begin(); else await this.app.go(id);
+  }
+  async visit(id: string): Promise<void> { this.here.x = this.here.z = 0; await this.app.go(id); }
+
+  /** The pointer is on something: tell the interface what may be shown about it. Tags and rings never show the name of the thing, that would be the answer. */
+  private hovered(id: string | null): void {
+    const c = this.app.ctx, i = id && c ? c.items.get(id) : undefined, s = this.stage;
+    if (!i || !c) { this.ui.hover(null); return; }
+    const t = s?.targets.find((x) => x.id === id), w = s?.signs.signOf(i.id), text = t ? t.text() : (w?.text ?? i.def.sign ?? (i.id.startsWith('leaf:') ? '' : ''));
+    if (w && s) { const n = s.signs; const it = n.entry(i.id); if (it) n.notice(it); }
+    const signs = text ? this.signs(text) : [];
+    if (!signs.length && !i.def.label && t) { this.ui.hover(null); return; }
+    if (!signs.length && !i.def.label) { this.ui.hover(null); return; }
+    this.ui.hover({ at: { pos: i.pos }, ...(i.def.label ? { label: i.def.label } : {}), ...(signs.length ? { signs } : {}) });
+  }
+  /** What a card may show about the signs written on something. */
+  signs(text: string): SignView[] { const whole = entryOf(text) ? this.lookup(text) : null; if (whole) return [whole]; return signsIn(text).map((c) => this.lookup(c)).filter((v): v is SignView => v !== null); }
+  /** Tell the player what a word means now: the label at the thing, the stamp in the book. */
+  confirm(texts: readonly string[], situation: string, at?: readonly [number, number, number]): void {
+    const news = this.lex.confirm(texts, situation);
+    for (const w of news) this.ui.wordConfirmed(w);
+    if (at && news[0]?.meaning) this.ui.label({ at, kanji: news[0].kanji ? news[0].glyph : undefined, kana: news[0].kana, meaning: news[0].meaning, seconds: 4 });
+  }
+  /** Colour a leaf takes once its word is known. */
+  tint(text: string): string { return tintOf([...text][0] ?? ""); }
+
+  /** For bots and the keeper: __k.state().game */
+  report(): unknown {
+    return { hand: this.hand, bag: this.leaves().map((l) => l.id), goal: this.goalText, known: this.lex.knownKanji().join(''), ...(this.stage ? this.stage.report() : {}) };
+  }
+}
+
+/** Set by installGame(), before the first scene is built. */
+export let game!: Game;
+export function installGame(app: App): Game { game = new Game(app); app.report('game', () => game.report()); return game; }

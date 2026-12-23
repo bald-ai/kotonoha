@@ -6,6 +6,8 @@ import { installPostcard } from './core/postcard';
 import { params } from './core/params';
 import { store } from './core/store';
 import { installChars } from './chars';
+import { DevUi } from './game/devui';
+import { game as theGame, installGame } from './game/game';
 import { installInk } from './ink/app';
 
 const app = new App(document.getElementById('view') as HTMLCanvasElement, document.getElementById('ui') as HTMLElement);
@@ -17,6 +19,8 @@ async function main(): Promise<void> {
   installChars(app);
   installPostcard(app);
   installInk(app);
+  const game = installGame(app);
+  game.attach(new DevUi(app, game)); // until src/ui is here: game.attach(installUI(app, game))
   if (params.tier !== null) app.resize(params.tier);
   if (params.scale !== null) { app.governor.locked = true; app.pipe.setScale(params.scale); }
   app.run();
@@ -28,4 +32,5 @@ async function main(): Promise<void> {
 }
 const ready = main();
 installDebug(app, ready);
+Object.defineProperty((window as unknown as { __k: object }).__k, 'game', { get: () => theGame }); // for bots: tools/bot.mjs
 ready.catch((e) => console.error('start-up failed', e));

@@ -1,0 +1,241 @@
+/**
+ * Hang a word: tags in the world. The rules are in sets.ts; this is what she sees.
+ *
+ *   g.set({
+ *     id: 'valley',
+ *     tags: [
+ *       { id: 'falls', is: '川', at: [2.75, 2.35, 1], thing: 'broken bridge', from: [3, 2, -12] },
+ *       { id: 'tree', is: '木', at: [-5.6, 1.55, -2.7], thing: 'dead twig' },
+ *       { id: 'me', is: '人', at: { pos: ctx.player.pos, lift: 0.95 }, thing: 'end of your scarf' },
+ *     ],
+ *     wrong: () => heron.tuck(),
+ *     right: async (s) => { await ctx.cam.play('falls', 1.2); await s.give('falls'); … },   // leave it out for the usual: one after another
+ *   });
+ */
+import { Vector3 } from 'three';
+import { audio } from '../audio/index.ts';
+import { store } from '../core/store';
+import type { V2, V3 } from '../kit/geo';
+import { game } from './game';
+import type { StrId } from './strings';
+import { newSet, WordSet, type SetSave } from './sets';
+import type { Sheet } from './sheets';
+import { v3, whereTo, type Puzzle, type Stage, type Target, type Where } from './stage';
+
+export interface TagDef {
+  id: string;
+  /** The sign or word that belongs here. Several = each of them is right. */
+  is: string | readonly string[];
+  /** Where the string is tied. */
+  at: Where;
+  /** What the thing is called in the fox's hint lines ('broken bridge'). Never shown on the tag. */
+  thing: string;
+  /** Colour channel that floods. Default: `is`. null = none. */
+  word?: string | null;
+  /** Where the colour starts. Default: the tag. */
+  from?: V3;
+  cord?: number;
+  size?: number;
+  stand?: V2;
+  /** Best clue, for the fox: { at: signpost, name: 'signpost' }. */
+  clue?: { at: Where; name: string };
+}
+export interface SetDef {
+  id: string;
+  tags: readonly TagDef[];
+  /** The tags are there only while this is true. */
+  when?: () => boolean;
+  /** 'wind' (default): reads the set as soon as every tag has a leaf. 'hand': you call set.test(), e.g. when she throws a switch. */
+  judge?: 'wind' | 'hand';
+  /** Your own order of events when everything is right. Call s.give(tag) for each word; what you leave out follows by itself. */
+  right?: (s: TagSet) => void | Promise<void>;
+  /** After every word has been given back. */
+  done?: () => void | Promise<void>;
+  /** Not all right: one harmless thing in the scenery reacts. `texts` = what hangs there, in the order of the tags. */
+  wrong?: (miss: number, texts: readonly string[]) => void | Promise<void>;
+  /** true: words she knows already wait on a wrong tag like any other. Default: they turn into a two-second joke and come back. */
+  knownMayWait?: boolean;
+  /** Which signs may be hung here. Default: everything she has. */
+  only?: readonly string[];
+  /** What is confirmed instead of the single signs: ['火山'] for two slips 火 + 山. */
+  confirms?: readonly string[];
+  /** false: the narrator says nothing about misses. */
+  voice?: boolean;
+  flood?: { seconds?: number; reach?: number };
+}
+const SIZE = 0.62, CORD = 0.3;
+const saves = () => store.section('sets', () => ({}) as Record<string, SetSave>);
+const tmp = new Vector3();
+
+class Tag implements Target {
+  readonly id: string;
+  readonly pos = new Vector3();
+  readonly purpose = 'hang' as const;
+  readonly sheet: Sheet;
+  readonly size: number;
+  readonly cord: number;
+  readonly stand?: V2;
+  readonly only?: readonly string[];
+  given = false;
+  constructor(readonly owner: TagSet, readonly def: TagDef, readonly index: number) {
+    this.id = `tag:${owner.def.id}/${def.id}`; this.size = def.size ?? SIZE; this.cord = def.cord ?? CORD;
+    if (def.stand) this.stand = def.stand;
+    if (owner.def.only) this.only = owner.def.only;
+    this.sheet = owner.stage.sheets.add({ at: v3(whereTo(def.at, tmp)), shape: 0, size: this.size, cord: this.cord });
+    if ('pos' in def.at) { this.sheet.follow = def.at; this.sheet.offset.set(def.at.offset?.[0] ?? 0, (def.at.lift ?? 0) + (def.at.offset?.[1] ?? 0), def.at.offset?.[2] ?? 0); }
+  }
+  get right(): readonly string[] { return ([] as string[]).concat(this.def.is as string | string[]); }
+  knot = (): V3 => v3(this.sheet.pos);
+  active(): boolean { return this.owner.usable; }
+  text(): string { const l = this.current(); return l ? game.bag.glyph(l) || l.replace(/^\*/, '') : ''; }
+  current(): string | null { return this.owner.set.leafOn(this.def.id); }
+  take(item: string, s: Sheet): Promise<void> { return this.owner.hang(this, item, s); }
+  back(): void { this.owner.takeDown(this); }
+  flutter(): void { void this.sheet.push(0.5, 1.2); }
+  /** Show the leaf that hangs here, without any fuss. */
+  dress(glyph: string): void { this.sheet.set({ glyph, shape: glyph ? 1 : 0 }); }
+}
+
+export class TagSet implements Puzzle {
+  readonly tags: Tag[];
+  readonly set: WordSet;
+  /** The wind is reading, or giving words back. */
+  busy = false;
+  /** Every tag has a leaf: the stillness before the wind. */
+  private still = false;
+  private round = 0;
+  constructor(readonly stage: Stage, readonly def: SetDef) {
+    const key = `${stage.ctx.id}/${def.id}`, all = saves();
+    all[key] ??= newSet();
+    this.set = new WordSet(def.tags.map((t) => ({ id: t.id, is: ([] as string[]).concat(t.is as string | string[]) })), (l) => game.bag.glyph(l) || l, all[key], () => store.touch());
+    this.tags = def.tags.map((t, i) => new Tag(this, t, i));
+    for (const t of this.tags) stage.addTarget(t);
+    stage.ctx.onUpdate(() => { const on = this.there; for (const t of this.tags) { if (t.sheet.visible !== on) { t.sheet.grow = on ? 0.01 : 0; t.sheet.touch(); if (on) void t.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(t.sheet, t.pos); } });
+  }
+  get id(): string { return `set:${this.def.id}`; }
+  get done(): boolean { return this.set.done; }
+  private get there(): boolean { return this.set.done || (this.def.when?.() ?? true); }
+  /** Can she hang something here now? */
+  get usable(): boolean { return !this.set.done && !this.busy && this.there; }
+  tag(id: string): Tag { const t = this.tags.find((x) => x.def.id === id); if (!t) throw new Error(`Set "${this.def.id}": no tag "${id}"`); return t; }
+  /** What hangs on the tags, in order; '' = empty. */
+  texts(): string[] { return this.tags.map((t) => t.text()); }
+
+  /** From the saved game: leaves back on their tags, words that were given back in colour. */
+  opened(): void {
+    const c = this.stage.ctx;
+    for (const t of this.tags) {
+      const g = t.text(); t.dress(g);
+      if (!this.set.done) continue;
+      t.given = true; t.sheet.set({ color: game.tint(g), tint: 0.62 });
+      const w = this.channel(t); if (w && !c.named(w)) { store.set(`named.${c.id}.${w}`); c.reveal.set(c.ch(w), 1); }
+    }
+    if (this.set.done) game.lex.confirm(this.confirms(), this.situation);
+  }
+  private get situation(): string { return `${this.stage.place}:${this.def.id}`; }
+  private confirms(): string[] { return this.def.confirms ? [...this.def.confirms] : this.tags.map((t) => t.right[0]); }
+  private channel(t: Tag): string | null { const w = t.def.word === undefined ? t.right[0] : t.def.word; return w && this.stage.ctx.def.words?.includes(w) ? w : null; }
+
+  /** Leaf in the hand: empty tags stir. */
+  beckon(on: boolean): void { if (!on || !this.usable) return; for (const t of this.tags) if (!t.current()) void t.sheet.push(0.22, 1.1); }
+
+  // ───────────────────────────────────────── hanging
+
+  async hang(t: Tag, item: string, s: Sheet): Promise<void> {
+    const glyph = game.bag.glyph(item) || item;
+    // A word she knows can't be a guess: it does its best to be what she called it, and comes back.
+    if (!this.def.knownMayWait && game.lex.knows(glyph) && !t.right.includes(glyph)) {
+      const at = v3(t.pos);
+      if (game.gag) { void game.gag(glyph, { at, size: 0.8, ctx: this.stage.ctx }); await this.stage.ctx.wait(1.6); } else { await s.shudder(); }
+      await this.stage.home(s);
+      return;
+    }
+    const { out } = this.set.put(t.def.id, item);
+    if (out && out !== item) { const old = this.stage.sheets.add({ at: v3(s.pos), glyph: game.bag.glyph(out) || out, size: t.size }); void this.stage.home(old); }
+    t.dress(glyph); s.free(); audio.sfx('hang'); void t.sheet.push(0.35);
+    game.lex.see(glyph, `${this.stage.place}:~tag`);
+    this.stage.progress();
+    this.round++;
+    const next = this.tags.find((x) => !x.current());
+    if (next) { void this.stage.wind.send(v3(t.pos), v3(next.pos)).then(() => { if (!next.current()) void next.sheet.push(0.5, 1.6); audio.sfx('flutter', { gain: 0.4 }); }); return; }
+    if ((this.def.judge ?? 'wind') === 'wind') void this.test(0.8);
+  }
+  takeDown(t: Tag): void {
+    const l = this.set.take(t.def.id); if (!l) return;
+    this.round++;
+    const s = this.stage.sheets.add({ at: v3(t.sheet.pos), glyph: game.bag.glyph(l) || l, size: t.size, cord: t.cord });
+    t.dress(''); void this.stage.home(s); void t.sheet.push(0.3);
+    this.stage.progress();
+  }
+
+  // ───────────────────────────────────────── judging
+
+  /** The wind reads the whole set. Returns true when everything is right. */
+  async test(wait = 0): Promise<boolean> {
+    const { ctx, sheets } = this.stage, round = this.round;
+    if (this.set.done || this.busy || !this.set.full) return false;
+    if (wait) { this.still = true; await ctx.wait(wait); this.still = false; if (round !== this.round || this.busy || !this.set.full) return false; } // she changed her mind
+    this.busy = true;
+    game.ui.dismiss();
+    audio.sfx('windtest');
+    if ((this.def.judge ?? 'wind') === 'wind') {
+      for (let i = 0; i + 1 < this.tags.length; i++) void this.stage.wind.send(v3(this.tags[i].pos), v3(this.tags[i + 1].pos), { seconds: 0.9, delay: i * 0.12, width: 4 });
+      if (this.tags.length === 1) { const p = this.tags[0].pos; void this.stage.wind.send([p.x - 4, p.y + 1, p.z + 1], [p.x + 4, p.y + 0.6, p.z - 1], { seconds: 1, width: 4 }); }
+      void ctx.tween(1.5, (k) => { sheets.gust = Math.sin(k * Math.PI) * 0.9; });
+      for (const t of this.tags) void t.sheet.push(0.45, 1.5);
+      await ctx.wait(1.05);
+    }
+    const v = this.set.judge();
+    store.save();
+    if (v.right) { await this.award(); this.busy = false; return true; }
+    audio.sfx('wrong');
+    this.stage.fox.shrug();
+    await Promise.all(this.tags.map((t) => t.sheet.shudder(0.6)));
+    void this.def.wrong?.(v.misses, this.texts());
+    if (v.drop) {
+      // Help from the third miss on: the first leaf that is wrong lets go.
+      const t = this.tag(v.drop), l = this.set.take(v.drop);
+      if (this.def.voice !== false) void game.tell('wind.point', { again: v.misses === 3 });
+      if (l) { const s = this.stage.sheets.add({ at: v3(t.sheet.pos), glyph: game.bag.glyph(l) || l, size: t.size, cord: t.cord }), y = ctx.player.pos.y + 0.1; t.dress(''); await s.fly([s.pos.x + 0.3, y + t.size, s.pos.z + 0.35], 1.1, { lean: 1.1, up: 0.1 }); await ctx.wait(0.35); void this.stage.home(s); }
+    } else if (this.def.voice !== false && v.misses <= 2) void game.tellOne('wind.no');
+    this.busy = false;
+    game.checkpoint();
+    return false;
+  }
+  private async award(): Promise<void> {
+    const c = this.stage.ctx;
+    game.lex.confirm(this.confirms(), this.situation);
+    audio.sfx('right'); this.stage.fox.cheer();
+    if (this.def.right) await this.def.right(this);
+    for (const t of this.tags) if (!t.given) { void this.give(t.def.id); await c.wait(1.2); }
+    audio.cue('solved');
+    this.stage.progress(); store.save();
+    await this.def.done?.();
+  }
+  /** One word comes back: its thing floods with colour, the leaf takes the colour, the label shows, a note rises. Resolves when the flood has passed. */
+  async give(id: string, o: { from?: V3; seconds?: number; reach?: number } = {}): Promise<void> {
+    const t = this.tag(id), c = this.stage.ctx, g = t.right[0], w = this.channel(t);
+    if (t.given) return;
+    t.given = true;
+    audio.cue('word');
+    void t.sheet.push(0.4); void t.sheet.tintTo(game.tint(g), 0.62);
+    const page = game.lex.lookup(g);
+    if (page?.meaning) game.ui.label({ at: { pos: t.pos }, ...(page.script === 'kanji' ? { kanji: g } : { kana: g }), meaning: page.meaning, seconds: 4 });
+    const book = game.lex.pageOf(g); if (book) game.ui.wordConfirmed(book);
+    if (w) await c.name(w, o.from ?? t.def.from ?? v3(t.pos), { ...this.def.flood, ...(o.seconds ? { seconds: o.seconds } : {}), ...(o.reach ? { reach: o.reach } : {}) });
+  }
+
+  // ───────────────────────────────────────── for the fox
+
+  open(): boolean { return this.usable; }
+  private needy(): Tag | null { const id = this.set.firstOpen(); return id ? this.tag(id) : null; }
+  look() { const t = this.needy(); return t ? { at: { pos: t.pos }, thing: t.def.thing } : null; }
+  think() { const t = this.needy(); return t?.def.clue ? { a: t.def.clue.at, aName: t.def.clue.name, b: { pos: t.pos } as Where, bName: t.def.thing } : null; }
+  async show(): Promise<void> {
+    const t = this.needy(); if (!t) return;
+    const leaf = t.right.find((g) => game.bag.has(g));
+    if (leaf) await this.stage.bring(t, leaf);
+  }
+  readonly lines?: readonly (StrId | null)[];
+  report(): unknown { return { id: this.def.id, done: this.set.done, busy: this.busy || this.still, open: this.usable, misses: this.set.save.misses, tries: this.set.save.tries, on: { ...this.set.save.on }, tags: this.def.tags.map((t) => ({ id: t.id, is: ([] as string[]).concat(t.is as string | string[]) })) }; }
+}

@@ -1,0 +1,146 @@
+# SYSTEMS: how to build puzzles
+
+Owner: puzzle systems lead. Code: `src/game`. Working example with every block: `src/scenes/_systems.ts` (`#scene=systems`).
+Rules of play come from `docs/acts/act1.md` §0; what she may be told from GATE B5, B11, B19. Missing something? Write to `/home/claude/mail/systems.md`.
+
+## 1. Five minutes
+
+```ts
+import { stage } from '../game';
+
+export default defineScene({
+  id: 'a1s1', words: ['山', '川', '木', '人'], shots: {...}, spawns: {...}, mood: {...},
+  async build(ctx) {
+    const g = stage(ctx, { warm: '山川木人大' });      // warm: signs that will appear later. Painted now, so nothing hitches in play
+    // … ground, props, nav …
+    g.sign({ id: 'signpost', text: '山', at: [-13.6, 2.1, 7.7], size: 0.4, style: 'carved' });       // a clue
+    g.leaf({ sign: '川', at: [-2.4, 0.9, 8.8], thing: 'reeds' });                                    // a leaf to find
+    const valley = g.set({ id: 'valley', tags: [
+      { id: 'falls', is: '川', at: [2.75, 2.35, 1], thing: 'broken bridge', from: [3, 2, -12] },
+      { id: 'tree',  is: '木', at: [-5.6, 1.55, -2.7], thing: 'dead twig' },
+      { id: 'me',    is: '人', at: { pos: ctx.player.pos, lift: 1.5, offset: [0.35, 0, 0] }, thing: 'end of your scarf' },
+    ] });
+    g.look({ id: 'B', at: [2.2, 1.4, 3], shot: { eye: [2.2, 2.85, 3], look: [3, 2.6, -12], fov: 34 }, spells: '川', fit: { at: [3.3, 2.6, -11.7], size: 6 }, tag: valley.tag('falls') });
+  },
+  async start(ctx) { const g = stage(ctx); await ctx.opened; void g.tell('s11.arrive'); },
+});
+```
+
+Then write `test/play/a1s1.txt` (one step per line) and run `node tools/bot.mjs a1s1 --shots /tmp/a1s1`. A scene counts as playable when `--reload` passes too.
+
+**Everything here saves itself**: found leaves, what hangs where, misses, rings, given words, where she stands. For your own facts use `g.mark('river')` / `g.is('river')`.
+`start()` runs again after a reload, so begin it with `if (g.is('river')) { …put things as they are now… }`.
+
+## 2. The blocks
+
+| Block | Call | What the player gets |
+|---|---|---|
+| Clue | `g.sign({ id, text, at, size, style })` | Writing in the world. Pointing at it shows what she knows. Seen from close by it counts as a situation |
+| Leaf | `g.leaf({ sign, at, thing, when?, taken? })` | Picks it up, it goes into her bag. Never used up. `at: { pos }` follows something that moves |
+| Tags | `g.set({ id, tags, right?, wrong?, done? })` | "What is this?" The wind reads the whole set, in silence |
+| Ring | `g.ring({ id, at or slots, signs?, makes?, wants? })` | "What should this be?" The world obeys at once |
+| Somebody takes it | `g.receiver({ id, at, take })` | 火 for the lantern girl, soup for the stationmaster |
+| Looking stone | `g.look({ id, at, shot, spells?, fit?, tag? })` | From here the world spells a sign |
+| Speech | `g.speaker({ id, name, folk, at }).say('n.first')` | Stone: cut into the ground. River, Lantern: bubble, beat by beat |
+| Brush | `await g.brush('山', { at, stroke: (i, last) => … })` | The writing moment. `stroke` runs as each stroke comes to rest |
+| Voice | `g.tell('s11.arrive')` | One line of the narrator, once per climb, waits its turn |
+| First-time help | `g.nudge('nud.tag', { draw: 'click', at, until: () => … })` | Not shown when she has already done it |
+| Joining in the hand | `game.openJoining()`, `g.onJoin((char) => …)` | Drop one leaf on another |
+| Goal | `g.goal('Find a way across.')` | For the book |
+| Fox | `g.fox.sit(at)`, `.follow()`, `.sleep(at)`, `.do('sneeze')`, `.hide()`, `.show(at)` | |
+| Own puzzle for the fox | `g.hint({ id, open, look, think?, show? })` | |
+| On | `g.next()` | The next place that exists |
+
+Situations are named by the ids you give (`a1.trailhead:signpost`). **Two clues with different ids = two situations**, which is what GATE B5 counts. Use `where: 'milestones'` to let several signs count as one.
+
+### 2.1 Tags
+
+```ts
+g.set({
+  id: 'valley', tags: [...],
+  when: () => g.is('path'),                       // tags appear only then
+  wrong: (miss, texts) => heron.tuck(),           // one harmless thing reacts. Never point at a tag
+  right: async (s) => {                           // your own order of events; leave it out for the usual one-after-another
+    await ctx.cam.play('falls', 1.2);
+    await s.give('falls');                        // colour from `from`, label, stamp, rising note. Resolves when the flood has passed
+    await ctx.cam.play('main', 1.4);
+  },                                              // tags you did not give are given for you
+  done: () => { g.mark('river'); },
+});
+```
+- `is` may be a word (`'かわ'`) or several right answers (`['日', '月']`). Every sign and word that hangs there is confirmed when the set is right; kana words also teach the sound of each sign in them.
+- The colour channel is `is`; use `word: '川'` for another one, `word: null` for none.
+- A word she **already knows** on a wrong tag becomes a two-second joke and comes back (no guessing with old words). `knownMayWait: true` switches that off.
+- Two slips on one string (火 + 山): two tags close together, `confirms: ['火山']`, `knownMayWait: true`; `wrong` gets the texts, so 山火 can be its own scene.
+- `judge: 'hand'` when somebody else is the judge (Chika's switch): call `await set.test()`.
+- From the third miss the first wrong leaf falls. Lines `wind.no*` and `wind.point` come by themselves; `voice: false` for silence.
+
+### 2.2 Rings
+
+```ts
+g.ring({ id: 'guard', at: [3.9, 0.9, 3], thing: 'empty ring', wants: ['木'], signs: {
+  木: async (a) => { … tree grows … ; a.ring.solved(); g.mark('asleep'); },
+  水: () => wave(), 月: () => nod(),                 // funny answers. Everything else: joke, and the leaf pops out
+} });
+g.ring({ id: 'sky', slots: [[-0.9, 9.4, -12.4], [0.9, 9.4, -12.4]], makes: { 明: async () => {…} } });     // two hollows: the parts melt together
+g.ring({ id: 'gate', at: [0, 2.9, -7.4], fixed: ['門'], keep: true, makes: { 問: (a) => ask(a.live), 聞: …, 間: …, 開: … } });
+```
+- `keep: true`: the leaf stays in and is there again after a reload; your handler is then called with `a.live === false` (jump to the end, no show). Without `keep` the ring is free again afterwards, so remember the result with `g.mark()`.
+- `wants` (list or function) is what solves it now: for the fox and the bot. `a.ring.solved()` ends its interest.
+- Only real characters are made (`src/lang` `fuse()`). One that nobody asked for is still made, and she keeps it.
+- `drawn: false` if you model the ring yourself. `layout: 'tb'` for hollows on top of each other.
+
+### 2.3 Speech
+
+```ts
+const small = g.speaker({ id: 'small', name: 'the small stone', folk: 'stone', at: stone, stamps: [[-9.6, 0, 3.6], [-8.8, 0, 3.9]], keeps: ['大'] });
+g.signs.stampRoom(8, '#9a978d', '山');               // in build(), before anybody stamps: how many, colour of the ground, word channel
+await small.say('山');                              // she doesn't know it yet: an empty square. It fills by itself when she gives the word back
+const nagi = g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: otter.pos, lift: 1.9 } });
+await nagi.say('n.first');                          // checked lines: src/lang/lines.ts. Lines wait for each other
+void nagi.say({ text: 'かわ', romaji: 'kawa' }, { now: true });
+```
+Speech never locks her. Walk 16 m away and the line closes.
+
+### 2.4 The fox helps
+
+Looks, tags, leaves (with `thing`) and rings (with `wants`) register themselves in the order you make them; the fox always helps with the **first open one**. So build them in the order of play.
+45 s without progress → it looks · 80 s → it walks from the `clue` to the thing · 120 s, or a third call → it does it, "by accident". H, or a click on the fox, takes the next step at once.
+Give tags and rings a `clue: { at, name }` for the second step. `thing` and `name` fill "The fox is looking at the {thing}": say what it *looks like*, never what it *is* ("dead twig", not "tree").
+
+### 2.5 Things that are not signs
+`g.take({ id: 'soup', pic: 'soup', label: 'hot soup', here: true })`: exists once, stays behind when she leaves the place. `game.bag.remove('soup')`, `game.bag.has('soup')`.
+
+## 3. Rules that keep it a game
+1. A meaning is never shown before she has worked it out: no English name on a tag, no `label` that gives it away.
+2. A sign with a tag in the scene is confirmed only by the wind; one without a tag by the first real thing it does in a ring.
+3. Every order of play must work. Test yours with `--wild`.
+4. Nothing allocates per frame. Everything here obeys that; keep your `update()` clean.
+
+## 4. The bot
+```bash
+node tools/bot.mjs a1s1 --shots /tmp/x     # plays test/play/a1s1.txt with real clicks; a picture after every step
+node tools/bot.mjs a1s1 --reload           # F5 after every step: nothing may be lost
+node tools/bot.mjs a1s1 --random 20        # blind guessing: tries per set. GATE B5 wants at least 3 times what a thinking player needs
+node tools/bot.mjs a1s1 --help-only        # only the fox: must reach the end
+node tools/bot.mjs a1s1 --wild 120         # nonsense for two minutes: no error, nothing stuck
+node tools/bot.mjs --all                   # the whole climb in one save, then the ledger of signs
+```
+The step words are listed at the top of `tools/bot.mjs`. State for your own checks: `__k.state().game`.
+
+## 5. For the interface lead
+`src/game/ports.ts` is the border; its header has the rules. `installGame(app)` runs in main.ts, then `game.attach(installUI(app, game))` replaces the plain stand-in (`devui.ts`).
+A question (`chooseLeaf`, `spell`, `choose`) may be withdrawn at any time with `dismiss()`: resolve with null.
+
+## 6. For the character artist
+The fox's mind is `src/game/fox.ts`. A body is an `Actor` with `pose(name)` and `act(name)`; names and lengths are in `FOX_POSES` and `FOX_ACTS`. Plug it in with `game.setFox(new Fox())`.
+
+## 7. Inside
+| File | |
+|---|---|
+| `lexicon.ts`, `dict.ts` | what she has met, noted, knows. Two faces per word: 山 shows no sound and yama no meaning until both are known |
+| `sets.ts`, `hollows.ts`, `ladder.ts`, `bag.ts`, `climb.ts` | the rules, without pictures. Tested in `test/game-*.test.mjs` |
+| `stage.ts` + `hang.ts`, `ring.ts`, `look.ts`, `signs.ts`, `speech.ts` | the same in the world |
+| `sheets.ts` | all paper in one draw call; the sign is in the paper's shader. Never smaller than 50 px on the screen |
+| `strings.ts` | every English line, from the ```` ```strings ```` blocks of the documents: `node tools/strings.mjs` after changing one |
+| `game.ts` | what holds it together, and the interface's view of it |

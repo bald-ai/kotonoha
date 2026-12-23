@@ -1,0 +1,203 @@
+/**
+ * Rings and hollows: "what should this be?". She puts a sign in, the world obeys at once. Rules in hollows.ts.
+ *
+ *   g.ring({
+ *     id: 'guard', at: [3.9, 0.6, 3],
+ *     signs: { 木: async () => { … a tree grows … }, 水: () => wave(), 月: () => nod() },     // one hollow: what each sign does here
+ *   });
+ *   g.ring({
+ *     id: 'mirror', slots: [[-0.9, 9.4, -12.5], [0.9, 9.4, -12.5]],                           // two hollows: they fuse
+ *     makes: { 明: async () => { … } },
+ *   });
+ *   g.ring({ id: 'gate', at: [0, 2.9, -7.4], fixed: ['門'], keep: true, makes: { 問: ask, 聞: listen, 間: part, 開: open } });
+ *
+ * A sign this place has no use for becomes a two-second joke and pops out. A real character nobody asked for is still made and shown.
+ */
+import { Vector3 } from 'three';
+import { audio } from '../audio/index.ts';
+import { ease } from '../core/ease';
+import { store } from '../core/store';
+import { ink } from '../ink/app';
+import { CH_ALWAYS, circle, type V2, type V3 } from '../kit/geo';
+import type { Layout } from '../lang/types';
+import { game } from './game';
+import { Hollows, newHollow, type HollowSave } from './hollows';
+import type { Sheet } from './sheets';
+import { v3, whereTo, type Puzzle, type Stage, type Target, type Where } from './stage';
+
+export interface RingAct { /** false right after a reload: jump to the end, no show. */ readonly live: boolean; readonly ring: Ring; readonly sign: string }
+type Act = (a: RingAct) => void | Promise<void>;
+export interface RingDef {
+  id: string;
+  /** Middle of the ring, for one hollow. */
+  at?: Where;
+  /** Several hollows, in the order of the parts. */
+  slots?: readonly Where[];
+  /** Parts that are there already: ['門']. */
+  fixed?: readonly string[];
+  /** Only this arrangement counts: 'tb' for hollows on top of each other. */
+  layout?: Layout;
+  /** What single signs do here. */
+  signs?: Readonly<Record<string, Act>>;
+  /** What characters made here do. */
+  makes?: Readonly<Record<string, Act>>;
+  /** Any other sign or character. Return true when you did something with it. */
+  other?: (sign: string, made: boolean) => boolean | void | Promise<boolean | void>;
+  /** Taken out again by her. */
+  emptied?: () => void;
+  /** Leaves stay in the ring (the gate). Default false: they are used up and the ring is free again. */
+  keep?: boolean;
+  /** What solves it, for the fox: the signs to put in, in order. */
+  wants?: readonly string[] | (() => readonly string[] | null);
+  /** What it is called in hint lines: 'empty ring'. */
+  thing?: string;
+  clue?: { at: Where; name: string };
+  only?: readonly string[];
+  when?: () => boolean;
+  /** Radius in metres. Default 0.42. */
+  r?: number;
+  /** false: you draw the ring yourself. */
+  drawn?: boolean;
+  stand?: V2;
+  /** Radians around the vertical axis for the drawn ring. */
+  yaw?: number;
+}
+const saves = () => store.section('hollows', () => ({}) as Record<string, HollowSave>);
+const tmp = new Vector3();
+
+class Slot implements Target {
+  readonly id: string;
+  readonly pos = new Vector3();
+  readonly purpose = 'set' as const;
+  readonly size: number;
+  readonly cord = 0;
+  readonly stand?: V2;
+  readonly only?: readonly string[];
+  sheet: Sheet | null = null;
+  constructor(readonly ring: Ring, readonly at: Where, readonly n: number) {
+    this.id = ring.def.slots ? `ring:${ring.def.id}/${n}` : `ring:${ring.def.id}`; this.size = (ring.def.r ?? 0.42) * 1.35;
+    if (ring.def.stand) this.stand = ring.def.stand;
+    if (ring.def.only) this.only = ring.def.only;
+    whereTo(at, this.pos);
+  }
+  /** The stem: half a leaf above the middle. */
+  knot = (): V3 => { whereTo(this.at, tmp); return [tmp.x, tmp.y + this.size / 2, tmp.z + 0.03]; };
+  active(): boolean { return this.ring.usable; }
+  text(): string { return this.ring.hollows.save.in[this.n] ?? ''; }
+  current(): string | null { return this.ring.hollows.save.in[this.n]; }
+  take(item: string, s: Sheet): Promise<void> { return this.ring.put(this, game.bag.glyph(item) || item, s); }
+  back(): void { this.ring.takeOut(this); }
+  show(glyph: string | null): void {
+    if (!glyph) { this.sheet?.free(); this.sheet = null; return; }
+    if (!this.sheet) this.sheet = this.ring.stage.sheets.add({ at: this.knot(), glyph, size: this.size }); else this.sheet.glyph = glyph;
+    if ('pos' in this.at) { this.sheet.follow = this.at; this.sheet.offset.set(this.at.offset?.[0] ?? 0, (this.at.lift ?? 0) + (this.at.offset?.[1] ?? 0) + this.size / 2, (this.at.offset?.[2] ?? 0) + 0.03); }
+  }
+}
+
+export class Ring implements Puzzle {
+  readonly slots: Slot[];
+  readonly hollows: Hollows;
+  busy = false;
+  constructor(readonly stage: Stage, readonly def: RingDef) {
+    const at = def.slots ?? (def.at ? [def.at] : []), key = `${stage.ctx.id}/${def.id}`, all = saves();
+    if (!at.length) throw new Error(`Ring "${def.id}" needs at or slots`);
+    all[key] ??= newHollow(at.length);
+    this.hollows = new Hollows({ slots: at.length, ...(def.fixed ? { fixed: def.fixed } : {}), ...(def.layout ? { layout: def.layout } : {}), alone: Object.keys(def.signs ?? {}) }, all[key], () => store.touch());
+    this.slots = at.map((w, i) => new Slot(this, w, i));
+    for (const s of this.slots) stage.addTarget(s);
+    if (def.drawn !== false) this.draw();
+    if (at.some((w) => 'pos' in w)) stage.ctx.onUpdate(() => { for (const s of this.slots) whereTo(s.at, s.pos); });
+    void stage.ctx.opened.then(() => this.restore());
+  }
+  get id(): string { return `ring:${this.def.id}`; }
+  get usable(): boolean { return !this.busy && (this.def.when?.() ?? true); }
+  /** The character it shows now, or null. */
+  get value(): string | null { return this.hollows.result()?.char ?? null; }
+
+  private draw(): void {
+    const c = this.stage.ctx, r = this.def.r ?? 0.42, g = c.geo(31);
+    // A gold ring with a leaf-shaped hollow: the rim, and a thin dark leaf inside it.
+    g.tube(circle(r, 28).map(([x, z]) => [x, z, 0] as V3), r * 0.085, { closed: true, sides: 6, color: '#d9a93c', kind: 'metal', word: CH_ALWAYS });
+    g.plate(Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * Math.PI * 2, q = r * (0.78 - 0.12 * Math.cos(a)) * (1 + 0.16 * Math.exp(-(((a - Math.PI) / 0.4) ** 2))); return [Math.sin(a) * q * 0.92, Math.cos(a) * q] as V2; }), 0.012, { color: '#efe6d0', kind: 'paper', word: CH_ALWAYS }).move(0, 0, -0.03);
+    const geo = g.bake();
+    for (const s of this.slots) {
+      const m = c.prop(geo, { shadow: false }); m.rotation.y = this.def.yaw ?? 0;
+      c.onUpdate(() => { m.position.copy(s.pos); const on = this.def.when?.() ?? true; if (m.visible !== on) m.visible = on; });
+    }
+  }
+  private restore(): void {
+    if (!this.def.keep) { this.hollows.clear(); return; }
+    this.hollows.save.in.forEach((g, i) => this.slots[i].show(g));
+    const m = this.hollows.result(); if (m) void this.obey(m.char, false);
+  }
+  private act(sign: string): Act | undefined { return this.def.makes?.[sign] ?? this.def.signs?.[sign]; }
+  private async obey(sign: string, live: boolean): Promise<boolean> { const f = this.act(sign); if (!f) return false; await f({ live, ring: this, sign }); return true; }
+
+  async put(slot: Slot, glyph: string, s: Sheet): Promise<void> {
+    const c = this.stage.ctx, situation = `${this.stage.place}:${this.def.id}`, old = this.hollows.put(slot.n, glyph);
+    s.free(); slot.show(glyph); audio.sfx('hang');
+    if (old) { const o = this.stage.sheets.add({ at: slot.knot(), glyph: old, size: slot.size }); void this.stage.home(o); }
+    game.lex.see(glyph, situation);
+    this.stage.progress();
+    const m = this.hollows.result();
+    if (!m) {
+      if (!this.hollows.full) return; // it waits for its other half
+      await this.refuse(slot, glyph);
+      return;
+    }
+    this.busy = true;
+    const joined = m.parts.length > 1;
+    if (joined && this.slots.length > 1) await this.melt(m.parts, m.char);
+    else audio.sfx(joined ? 'fuse' : 'right');
+    this.hollows.made(m.char);
+    // A sign without a tag in this place is confirmed by the first real thing it does.
+    if (!this.stage.asksFor(m.char) && !game.lex.knows(m.char)) game.confirm([m.char], situation, v3(slot.pos));
+    if (joined) game.bag.add(m.char, game.placeId(c));
+    let used = await this.obey(m.char, true);
+    if (!used) used = (await this.def.other?.(m.char, joined)) === true;
+    if (!used && joined) { audio.cue('secret'); void game.extra?.(m.char, c); void game.tell('fuse.extra'); }
+    if (used) this.stage.fox.cheer();
+    this.busy = false;
+    if (!this.def.keep) this.clear();
+    this.stage.progress();
+  }
+  /** Nothing in this place obeys: two seconds of trying, then the leaf pops out. */
+  private async refuse(slot: Slot, glyph: string): Promise<void> {
+    const c = this.stage.ctx;
+    this.busy = true;
+    const used = (await this.def.other?.(glyph, false)) === true;
+    if (!used) {
+      if (game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at: v3(slot.pos), size: 0.8, ctx: c }); else void slot.sheet?.shudder(0.5);
+      await c.wait(used ? 0 : 1.6);
+    }
+    this.busy = false;
+    if (!used || !this.def.keep) this.pop(slot);
+  }
+  private pop(slot: Slot): void { const g = this.hollows.take(slot.n); slot.show(null); if (g) { const s = this.stage.sheets.add({ at: slot.knot(), glyph: g, size: slot.size }); void this.stage.home(s); } }
+  takeOut(slot: Slot): void { this.pop(slot); this.def.emptied?.(); this.stage.progress(); }
+  /** Empty the ring. */
+  clear(): void { this.hollows.clear(); for (const s of this.slots) s.show(null); }
+  /** The parts slide together into the new sign, between the hollows. */
+  private async melt(parts: readonly string[], char: string): Promise<void> {
+    const c = this.stage.ctx, mid = new Vector3(), n = this.slots.length;
+    for (const s of this.slots) mid.add(s.pos);
+    mid.divideScalar(n);
+    const span = this.slots[0].pos.distanceTo(this.slots[n - 1].pos), size = Math.max(0.7, span * 0.75), cam = c.cam;
+    const seats = this.slots.map((s) => { tmp.copy(s.pos).sub(mid); return { x: 0.5 + tmp.dot(cam.right) / size, y: 0.5 - tmp.dot(cam.up) / size, size: (s.size * 0.6) / size }; });
+    for (const s of this.slots) void s.sheet?.growTo(0, 0.25);
+    const show = await ink.fuse(c, { parts: [...parts], result: char, place: { position: [mid.x, mid.y, mid.z + 0.1], size }, ...(this.def.fixed ? {} : { seats }) });
+    c.after(1.6, () => show.remove());
+    void ease;
+  }
+
+  // ───────────────────────────────────────── for the fox
+
+  private wants(): readonly string[] | null { const w = this.def.wants; return typeof w === 'function' ? w() : (w ?? null); }
+  open(): boolean { const w = this.wants(); return !!w && this.usable && !this.stage.is(`${this.def.id}.solved`) && w.some((g, i) => this.hollows.save.in[i] !== g); }
+  look() { return { at: this.slots[0].at, thing: this.def.thing ?? 'ring' }; }
+  think() { return this.def.clue ? { a: this.def.clue.at, aName: this.def.clue.name, b: this.slots[0].at, bName: this.def.thing ?? 'ring' } : null; }
+  async show(): Promise<void> { const w = this.wants(); if (!w) return; for (let i = 0; i < w.length; i++) if (this.hollows.save.in[i] !== w[i] && game.bag.has(w[i])) { await this.stage.bring(this.slots[i], w[i]); return; } }
+  /** The puzzle is over: the fox stops caring about it. */
+  solved(): void { this.stage.mark(`${this.def.id}.solved`); }
+  report(): unknown { return { id: this.def.id, open: this.open(), usable: this.usable, in: [...this.hollows.save.in], made: [...this.hollows.save.made], value: this.value, wants: this.wants() }; }
+}
