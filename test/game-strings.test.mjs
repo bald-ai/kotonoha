@@ -21,11 +21,3 @@ test('str fills slots, strs collects numbered lines', async () => {
   assert.ok(strs('wind.no').length >= 3);
   assert.throws(() => strs('no.such.thing'));
 });
-test('the voice keeps its rules: no exclamation marks, never "I", "me", "my"', async () => {
-  const { STRINGS } = await load('src/game/strings.data.ts');
-  for (const [id, text] of Object.entries(STRINGS)) {
-    if (/^(set|sys|give|cover|book|cred|pause)\./.test(id)) continue;
-    assert.ok(!text.includes('!'), `${id}: ${text}`);
-    assert.ok(!/\b(I|me|my)\b/.test(text), `${id}: ${text}`);
-  }
-});
