@@ -90,13 +90,22 @@ for (const [k, what] of [['Buffer', 'buffers'], ['Texture', 'textures'], ['Verte
 }
 
 const flat = (v) => (typeof v === 'number' ? [v] : v === null || v === undefined ? undefined : ArrayBuffer.isView(v) ? Array.from(v) : v.elements ? v.elements : v.isTexture ? undefined : 'w' in v ? [v.x, v.y, v.z, v.w] : 'z' in v ? [v.x, v.y, v.z] : 'y' in v ? [v.x, v.y] : undefined);
+/** A 2D drawing context that draws nothing and measures everything the same. */
+const pixels = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(Math.max(4, w * h * 4)) });
+const pen = (canvas) => new Proxy({
+  canvas, measureText: (t) => ({ width: String(t).length * 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2, actualBoundingBoxLeft: 0, actualBoundingBoxRight: 10, fontBoundingBoxAscent: 9, fontBoundingBoxDescent: 3 }),
+  getImageData: (x, y, w, h) => pixels(w, h), createImageData: (w, h) => pixels(w, h), isPointInPath: () => false,
+}, { get: (t, k) => (k in t ? t[k] : () => ({ width: 1, addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } });
+class Path { }
+for (const k of ['moveTo', 'lineTo', 'bezierCurveTo', 'quadraticCurveTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'closePath', 'addPath']) Path.prototype[k] = () => {};
 class Element2 extends EventTarget {
   style = { setProperty() {}, removeProperty() {} }; classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } }; children = []; tagName;
   constructor(tag) { super(); this.tagName = tag.toUpperCase(); }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 60, width: 100, height: 60 }; } querySelector() { return null; } focus() {} blur() {} contains() { return false; } closest() { return null; } matches() { return false; } insertBefore(x) { this.children.push(x); return x; } replaceChildren(...x) { this.children = x; } removeAttribute() {} getAttribute() { return null; } animate() { return { finished: Promise.resolve(), cancel() {} }; }
   dataset = {}; textContent = ''; innerHTML = ''; offsetWidth = 100; offsetHeight = 60;
   append(...x) { this.children.push(...x); } appendChild(x) { this.children.push(x); return x; } remove() {} setAttribute() {} querySelectorAll() { return []; } setPointerCapture() {}
-  getContext(kind) { if (kind === 'webgl2') return (this.gl ??= new FakeGL(this)); return (this.g2 ??= new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ width: 1, addColorStop() {}, data: new Uint8ClampedArray(4) })), set: (t, k, v) => { t[k] = v; return true; } })); }
+  getContext(kind) { if (kind === 'webgl2') return (this.gl ??= new FakeGL(this)); return (this.g2 ??= pen(this)); }
+  width = 300; height = 150; toDataURL() { return 'data:,'; } toBlob(f) { f(null); }
 }
 
 /** Puts window, document, location, frames and localStorage where the game looks for them. `saved` = what localStorage holds. */
@@ -108,6 +117,7 @@ export function world({ hash = '', w = 1280, h = 720, saved = new Map() } = {}) 
   set('window', page); set('document', doc); set('location', { hash: '#' + hash }); set('MessageChannel', class { constructor() { const a = this.port1 = { onmessage: null }; this.port2 = { postMessage: (d) => setImmediate(() => a.onmessage?.({ data: d })) }; } }); // (the real one would keep Node awake)
   set('requestAnimationFrame', (f) => { queue.push([++id, f]); return id; }); set('cancelAnimationFrame', (i) => { queue = queue.filter((q) => q[0] !== i); });
   set('localStorage', { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => { saved.set(k, String(v)); }, removeItem: (k) => { saved.delete(k); } });
+  for (const [k, v] of Object.entries({ Path2D: Path, OffscreenCanvas: class extends Element2 { constructor(a, b) { super('canvas'); this.width = a; this.height = b; } }, Image: class extends Element2 { constructor() { super('img'); } }, FontFace: class { async load() { return this; } }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) })) if (!(k in G)) set(k, v);
   const settle = (n = 3) => new Promise((r) => { const f = () => (n-- > 0 ? setImmediate(f) : r()); f(); });
   return {
     window: page, document: doc, saved, settle, canvas: new Element2('canvas'), ui: new Element2('div'),

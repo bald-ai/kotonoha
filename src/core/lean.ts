@@ -125,10 +125,11 @@ export class Lean {
     this.clean();
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.disable(gl.RASTERIZER_DISCARD);
     gl.colorMask(true, true, true, true); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clearDepth(1); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
+    this.depthMask = 1; this.blend = 'off'; this.front = 1;
   }
-  /** Forget cached state without touching the GPU. */
+  /** Forget cached state without touching the GPU. In the middle of a frame blending may be on: it is unknown now, not off. */
   clean(): void {
-    this.prog = null; this.vao = null; this.unit = -1; this.side = this.depthTest = this.offset = -1; this.depthMask = 1; this.blend = 'off'; this.front = 1;
+    this.prog = null; this.vao = null; this.unit = -1; this.side = this.depthTest = this.offset = this.depthMask = -1; this.blend = '?'; this.front = 0;
     this.units.fill(null);
     this.gl.bindVertexArray(null);
   }
@@ -182,7 +183,7 @@ export class Lean {
         this.setFront(det < 0 ? -1 : 1);
       }
       if (rec.still) this.setFront(1);
-    }
+    } else this.setFront(1); // people have no model matrix, and may follow something mirrored
     if (this.vao !== rec.vao) { gl.bindVertexArray(rec.vao); this.vao = rec.vao; }
     for (let i = 0; i < rec.attrs.length; i++) if (rec.bufs[i].v !== rec.attrs[i].version) this.fill(rec.attrs[i], rec.bufs[i], gl.ARRAY_BUFFER);
     if (rec.ib.v !== rec.index.version) { this.fill(rec.index, rec.ib, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(rec.vao); this.vao = rec.vao; }
