@@ -263,6 +263,8 @@ export class Stage {
   click(i: Interactable | null, x: number, y: number): boolean {
     const held = game.held(), t = i ? this.things.get(i.id) : undefined;
     if (this.asking && !t) game.ui.dismiss();
+    const view = this.looking?.tag;                       // the use key on a looking stone means the one tag in that view, whatever stands next to her
+    if (x < 0 && view?.active()) { if (held) { game.hold(null); void this.bring(view, held); } else if (!this.asking) void this.choose(view); return true; }
     if (held) {
       if (t?.active()) { game.hold(null); void this.bring(t, held); return true; }
       const only = this.looking?.tag;

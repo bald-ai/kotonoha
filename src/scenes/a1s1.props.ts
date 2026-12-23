@@ -1,6 +1,7 @@
 /** 1-1: the things she meets on the way. Bridge, looking stones, signpost, milestones, rocks that hold the dead wood, steps and gate. */
 import type { Mesh } from 'three';
 import { circle, clamp, curve, hash3, lerp, mix, rng, TAU, type Geo, type V3 } from '../kit/geo';
+import { INK } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
 import { bar, milestone, place, stoneLantern, torii, type Footprint } from '../kit/arch';
 import { PAL as P, steppingStones, steps, type Way } from '../kit/stage';
@@ -55,7 +56,7 @@ export function lookingStone(S: Stage, g: Geo, id: string, at: V3, word: number,
   const n = 18, seed = Math.round(at[0] * 7 + at[2] * 3 + 60), rim = circle(r, n).map(([x, z], i) => { const k = 1 + 0.05 * (hash3(i, 1, 2, seed) - 0.5) * 2; return [x * k, z * k] as const; });
   g.group(() => {
     g.extrude(rim, 0.17, { bevel: 0.035, color: mix(G.stone, '#ffffff', 0.25), kind: 'stone', word, crease: 30, line: 'use' }).move(0, -0.05, 0);
-    g.extrude(rim.map(([x, z]) => [x * 0.86, z * 0.86] as const), 0.012, { color: mix(G.rock2, '#1f2a44', 0.72), kind: 'stone', word }).move(0, 0.115, 0);
+    g.extrude(rim.map(([x, z]) => [x * 0.86, z * 0.86] as const), 0.012, { color: INK.slate, kind: 'matte', word }).move(0, 0.115, 0);
     for (const s of [-1, 1]) g.extrude(circle(0.055, 9, 0.105).map(([x, z]) => [x + s * 0.082, z + r * 0.44] as const), 0.008, { color: '#c9c2b0', kind: 'stone', word }).move(0, 0.125, 0);
   }).move(at[0], at[1], at[2]);
   if (mossy) for (let i = 0; i < 9; i++) { const a = 1.6 + i * 0.42, k = r * (0.72 + 0.3 * hash3(i, 2, 1)); g.ico(1, 2, { color: i % 3 ? G.moss : mix(G.moss, '#ffffff', 0.2), kind: 'foliage', word, line: 'thin' }).scale(0.16 + 0.07 * hash3(i, 1, 1), 0.06, 0.13).move(at[0] + Math.cos(a) * k, at[1] + 0.13, at[2] + Math.sin(a) * k); }
@@ -64,12 +65,12 @@ export function lookingStone(S: Stage, g: Geo, id: string, at: V3, word: number,
 
 /** Three stone arms on a post: 山 points up, 川 to the water, 木 to the far bank. */
 function signpost(S: Stage, g: Geo, word: number): void {
-  const p = AT.signpost, y0 = ground(p[0], p[2]), dark = mix(G.rock2, '#1f2a44', 0.72), stone = G.stone;
+  const p = AT.signpost, y0 = ground(p[0], p[2]), dark = INK.slate, stone = G.stone;
   const board = (pts: [number, number][], at: V3, rz: number, glyph: string, gx: number, size: number, yaw: number) => {
     const c = Math.cos(yaw), s = Math.sin(yaw), cr = Math.cos(rz), sr = Math.sin(rz);
     g.group(() => {
       g.plate(pts, 0.13, { bevel: 0.022, color: stone, kind: 'stone', word, crease: 30 });
-      g.plate(pts.map(([x, y]) => { const mx = pts.reduce((q, a) => q + a[0], 0) / pts.length, my = pts.reduce((q, a) => q + a[1], 0) / pts.length; return [mx + (x - mx) * 0.86, my + (y - my) * 0.80] as [number, number]; }), 0.02, { color: dark, kind: 'stone', word }).move(0, 0, 0.068);
+      g.plate(pts.map(([x, y]) => { const mx = pts.reduce((q, a) => q + a[0], 0) / pts.length, my = pts.reduce((q, a) => q + a[1], 0) / pts.length; return [mx + (x - mx) * 0.86, my + (y - my) * 0.80] as [number, number]; }), 0.02, { color: dark, kind: 'matte', word }).move(0, 0, 0.068);
     }).rotZ(rz).rotY(yaw).move(at[0], at[1], at[2]);
     const lx = gx * cr, ly = gx * sr;
     S.sign({ id: `signpost.${glyph}`, text: glyph, at: [at[0] + lx * c + 0.088 * s, at[1] + ly, at[2] - lx * s + 0.088 * c], size, yaw, style: 'paint', color: GOLD, where: 'signpost', notice: 5 });

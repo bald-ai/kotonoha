@@ -60,8 +60,8 @@ export const pull = (p: V3, d: number): V3 => { const k = d / 19; return [EYE_C[
 export const timber = (n: number): V3[] => treeStroke(n).map((p) => pull(p, DEPTH[n]));
 
 // ------------------------------------------------------------------ 石, the secret
-/** Three stones on the rise behind the old pine. Seen from the mossy looking stone they are 石; from everywhere else they are rubble. */
-const DIR: V2 = [-0.8, -0.6], FAR = 6.6, SIZE = 2.7;
+/** Three stones on the rise behind the old pine. Seen from the mossy looking stone they are 石; from everywhere else, end-on, they are rubble. */
+const DIR: V2 = [-0.995, -0.1], FAR = 6.6, SIZE = 2.7;
 export const SECRET = { at: [-17, 0, -7.5] as V3, size: SIZE, far: FAR, yaw: Math.atan2(-DIR[0], -DIR[1]) } as const;
 /** A point of the sign's own box (x right, y down, 0..1), `deep` metres behind its plane. y = height of the ground there. */
 export const secretAt = (x: number, y: number, floor: number, deep = 0): V3 => { const k = (FAR + deep) / FAR, u = (x - 0.46) * SIZE * k, d = FAR + deep; return [SECRET.at[0] + DIR[0] * d - DIR[1] * u, floor + (0.90 - y) * SIZE * k, SECRET.at[2] + DIR[1] * d + DIR[0] * u]; };

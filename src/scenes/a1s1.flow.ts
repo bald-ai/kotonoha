@@ -101,6 +101,7 @@ export class Trailhead {
     // ── the secret: nobody points at it
     const hill = ground(secretAt(0.46, 0.9, 0)[0], secretAt(0.46, 0.9, 0)[2]), mid = secretAt(0.46, 0.5, hill), e0 = ground(SECRET.at[0], SECRET.at[2]);
     g.look({ id: 'S', at: [SECRET.at[0], e0 + 0.12, SECRET.at[2]], drawn: false, mossy: true, shot: { eye: [SECRET.at[0], e0 + 1.45, SECRET.at[2]], look: mid, fov: 30, parallax: 0 }, when: free, seconds: 1.4, enter: () => this.secret(mid) });
+    for (const v of ['B', 'C']) { const i = ctx.items.get(`look:${v}`); if (i) i.def.priority = 0.3; }      // from far away the stone and its tag are one spot: the view comes first
     // He is in the next place whenever the camera comes back.
     ctx.on('use:start', (e) => { if (e.id === 'look:B' && !this.valley.done) this.put('notch', 0.02); if (e.id === 'look:C' && !this.valley.done) { this.put('tree', -1.45); void this.p.hush.to(1, 1.5); } });
 

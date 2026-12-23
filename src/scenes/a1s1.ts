@@ -31,9 +31,9 @@ export default defineScene({
     play: { look: [-4, 3.5, -1], yaw: 0, pitch: 8, fov: 31, frame: [29, 16.3], follow: 0.85, dead: [0.22, 0.2], limit: [-9.5, -4, 8.5, 2.5], parallax: 0.7 },
     west: { look: [-12.2, 3.0, 8], yaw: 0, pitch: 6.1, fov: 31, frame: [13.8, 7.76], parallax: 0.6 },
     meet: { look: [-12.4, 1.15, 7.4], yaw: 0, pitch: 7, fov: 30, frame: [8.2, 4.6], parallax: 0.5 },
-    small: { look: [-11.6, 1.08, -2.4], yaw: 2, pitch: 9, fov: 26, frame: [6.9, 3.88], parallax: 0.5 },
+    small: { look: [-12.0, 1.08, -2.4], yaw: 5, pitch: 9, fov: 26, frame: [6.9, 3.88], parallax: 0.5 },
     close: { look: [-11.75, 1.42, -2.9], yaw: 4, pitch: 6, fov: 24, frame: [3.5, 1.97], parallax: 0.4 },
-    falls: { look: [3, 2.6, -12], yaw: 0, pitch: 4, fov: 24, frame: [15, 8.4], parallax: 0.5 },
+    falls: { look: [3, 2.9, -12], yaw: 0, pitch: 7, fov: 24, frame: [15, 8.4], parallax: 0.5 },
     plug: { look: [3.15, 4.75, -11.6], yaw: 0, pitch: 2, fov: 24, frame: [6.2, 3.5], parallax: 0.4 },
     her: { look: [-2.62, 0.88, 7.1], yaw: -66, pitch: 10.5, fov: 26, frame: [5.7, 3.2], parallax: 0.4 },
     lookA: LOOK.A, lookB: LOOK.B, lookC: LOOK.C,
@@ -75,7 +75,7 @@ export default defineScene({
     here.set(ctx, new Trailhead(ctx, { beetle, heron, blank: blank(ctx, turf), hush: hush(ctx), ring: ring(ctx), drops: drops(ctx), tree: wood, root: bridgeRoot, falls: water, foam: white, leaf: eatenLeaf(ctx), west, east, pebble, three: made.pebbles[2] }));
     const t = here.get(ctx)!;
 
-    pineCone(ctx, g);
+    pineCone(ctx, g); koi(ctx, g, (at, o) => t.p.drops.at(at, o));
 
     // ── what happens where she walks
     ctx.zone([[7.2, 11], [12.5, 11], [12.5, -1.5], [7.2, -1.5]], { enter: () => { void t.letter(); } });
@@ -127,5 +127,24 @@ function pineCone(ctx: SceneCtx, g: Stage): void {
     const X = x + 0.75, Z = z + 0.35, Y = ground(X, Z) + 0.06;
     await ctx.tween(0.5, (k) => { m.position.set(x + (X - x) * k, hat + (Y - hat) * k + Math.sin(k * Math.PI) * 0.35, z + (Z - z) * k); m.rotation.set(5 + k * 7, 3, k * 4); }, (t) => t);
     audio.sfx('pebbles', { pitch: -5 }); await ctx.tween(0.35, (k) => { m.position.x = X + 0.22 * k; m.position.y = Y + Math.abs(Math.sin(k * Math.PI)) * 0.08; }, (t) => t);
+  } });
+}
+
+/** Once the river runs somebody lives in it. */
+function koi(ctx: SceneCtx, g: Stage, splash: (at: V3, o: { strength: number; spread: number; size?: number }) => void): void {
+  const q = ctx.geo(98), her = ctx.player as Courier; q.paint({ kind: 'matte', color: '#fbf3e4', word: ctx.ch('川'), line: 'normal' });
+  q.group(() => {
+    q.sphere(0.15, { seg: 12 }).scale(0.62, 0.72, 1.7).tint((x, y, z) => (Math.sin(z * 21 + 1) + x * 5 + y * 3 > 0.35 ? '#e2612c' : undefined));
+    for (const s of [-1, 1]) { q.tri([0, 0, -0.22], [0, s * 0.13, -0.42], [0, 0, -0.33], { double: true, color: '#e2612c' }); q.tri([s * 0.08, -0.02, 0.08], [s * 0.22, -0.06, -0.02], [s * 0.08, -0.03, -0.02], { double: true }); }
+    q.tri([0, 0.09, 0.09], [0, 0.19, -0.06], [0, 0.08, -0.12], { double: true, color: '#e2612c' });
+  }, { oneId: true });
+  for (const s of [-1, 1]) q.sphere(0.014, { seg: 5, color: '#15121a', word: 63 }).move(s * 0.066, 0.035, 0.17);
+  const m = ctx.prop(q, { shadow: 'live' }); m.visible = false; m.rotation.order = 'YXZ';
+  ctx.interact({ id: 'koi', at: [2.4, WATER, 6.6], r: 1.5, stand: [-1.72, 6.9], label: 'The river', priority: -0.5, when: () => ctx.named('川') && g.looking === null && !m.visible, use: async () => {
+    await her.turnTo([2.4, 6.6]); void her.play('peek'); await ctx.wait(0.5);
+    const a: V3 = [1.0, WATER, 7.4], b: V3 = [3.5, WATER, 5.9]; m.visible = true; m.rotation.y = Math.atan2(b[0] - a[0], b[2] - a[2]);
+    audio.sfx('splash', { gain: 0.6 }); splash(a, { strength: 0.8, spread: 0.7 });
+    await ctx.tween(1.05, (k) => { m.position.set(a[0] + (b[0] - a[0]) * k, WATER - 0.25 + Math.sin(k * Math.PI) * 1.55, a[2] + (b[2] - a[2]) * k); m.rotation.x = -1.05 + k * 2.1; m.rotation.z = Math.sin(k * 14) * 0.12; }, (t) => t);
+    m.visible = false; audio.sfx('splash', { pitch: -3 }); splash(b, { strength: 1.0, spread: 1.0 }); void her.play('delight');
   } });
 }

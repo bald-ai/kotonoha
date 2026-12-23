@@ -1,6 +1,7 @@
 /** 1-1: ground, river, cliff, falls, far mountain, plants. What the ground is made of; the things on it are in a1s1.props.ts. */
 import { clamp, fbm2, inPoly, lerp, noise2, noise3, rng, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
 import { land, trail, type Pt } from '../kit/stage';
+import { PALETTE } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
 import { Nature, PAL, Water } from '../kit/nature';
 import { clump } from '../kit/nature/trees';
@@ -179,7 +180,7 @@ export function distance(n: Nature, word: number): void {
 /** One cross-section of a rock: height, middle x, middle z, half width x, half width z. */
 export type Ring5 = readonly [number, number, number, number, number];
 /** A weathered rock through a few cross-sections: cut by planes, moss on its head, dry brush down its flanks. The top is flat enough to carry something. */
-export function outcrop(n: Nature, rows: readonly Ring5[], o: { seed: number; word: number; moss?: number; color?: string }): void {
+export function outcrop(n: Nature, rows: readonly Ring5[], o: { seed: number; word: number; moss?: number; color?: string; /** dry brush: how many strokes, their width in metres and length as a share of the height */ brush?: readonly [number, readonly [number, number], readonly [number, number]] }): void {
   const r = rng(o.seed), s = r() * 60, y0 = rows[0][0], y1 = rows[rows.length - 1][0], cuts: [number, number, number, number][] = [];
   for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + r() * 0.7, y = r.range(-0.22, 0.30), k = Math.sqrt(1 - y * y); cuts.push([Math.cos(a) * k, y, Math.sin(a) * k, r.range(0.80, 0.96)]); }
   const at = (t: number, k: number): number => { let i = 1; while (i < rows.length - 1 && rows[i][0] < lerp(y0, y1, t)) i++; const a = rows[i - 1], b = rows[i], q = clamp((lerp(y0, y1, t) - a[0]) / (b[0] - a[0]), 0, 1); return lerp(a[k], b[k], q * q * (3 - 2 * q)); };
@@ -190,7 +191,8 @@ export function outcrop(n: Nature, rows: readonly Ring5[], o: { seed: number; wo
   };
   const m = o.moss ?? 0.5;
   n.g.ico(1, 3, { kind: 'stone', color: o.color ?? PAL.rock[1], word: o.word, line: 'normal' }).warp(shape).smooth(26).tint((x, y, z) => { const k = (y - y0) / (y1 - y0) + noise3(x * 1.7, y * 1.6, z * 1.7, 9) * 0.22; return k > 1.12 - m * 0.42 ? PAL.moss[k > 1.2 - m * 0.4 ? 2 : 0] : y < WATER + 0.22 ? PAL.moss[1] : undefined; }).shade(0.5, 1);
-  for (let i = 0; i < 26; i++) { const a = r.range(-2.7, 2.0), v = r.range(0.35, 0.94), l = r.range(0.10, 0.26); n.ink.line([0, 0.4, 0.7, 1].map((k) => { const y = (v - l * k) * 2 - 1, w = Math.sqrt(Math.max(0.04, 1 - y * y)), q: [number, number, number] = [Math.sin(a + k * 0.1) * w, y, Math.cos(a + k * 0.1) * w]; shape(q); return [q[0] + Math.sin(a) * 0.03, q[1], q[2] + 0.04] as V3; }), r.range(0.03, 0.07), { dark: r.range(0.35, 0.7), dry: 0.6, taper0: 0.12, taper1: 0.75, word: o.word }); }
+  const [count, wide, long] = o.brush ?? [26, [0.03, 0.07], [0.10, 0.26]];
+  for (let i = 0; i < count; i++) { const a = r.range(-2.7, 2.0), v = r.range(0.35, 0.94), l = r.range(long[0], long[1]); n.ink.line([0, 0.4, 0.7, 1].map((k) => { const y = (v - l * k) * 2 - 1, w = Math.sqrt(Math.max(0.04, 1 - y * y)), q: [number, number, number] = [Math.sin(a + k * 0.1) * w, y, Math.cos(a + k * 0.1) * w]; shape(q); return [q[0] + Math.sin(a) * 0.03, q[1], q[2] + 0.04] as V3; }), r.range(wide[0], wide[1]), { dark: r.range(0.35, 0.7), dry: 0.6, taper0: 0.12, taper1: 0.75, word: o.word }); }
 }
 
 /** White rocks that carry the dead wood, and the ledge he stands on. None of them may stand in front of a piece as seen from look C. */
@@ -208,12 +210,26 @@ function bush(n: Nature, at: V3, r: number, word: number, seed: number): void {
   n.stand(at, { word, seed }, (q) => { for (let i = 0; i < 3; i++) { const u = i - 1; clump(n, q, [u * r * 0.62, r * (0.42 - 0.08 * Math.abs(u)), q.bell() * r * 0.2], r * 0.62, r * 0.52, r * 0.5, { colors: ['#1f5145', '#24604f', '#2f7d68', '#3f8a6e'], shape: 'dab', size: r * 0.12, count: 64, id: 244, solid: '#1c463c', sway: 0.12 }); } });
 }
 
+/** Blue gentians: the one cold spark in the grass. */
+function gentians(n: Nature, at: V3, count: number, word: number, seed: number): void {
+  n.stand(at, { word, seed }, (r) => {
+    for (let i = 0; i < count; i++) {
+      const x = r.bell() * 0.42, z = r.bell() * 0.26, h = r.range(0.15, 0.30), l = r.range(-0.35, 0.35), tip: V3 = [x + l * h * 0.6, h, z];
+      n.ink.line([[x, -0.03, z], [x + l * h * 0.2, h * 0.55, z], tip], 0.018, { dark: 0.7, taper1: 0.1, sway: 0.25, color: '#5b8a55', tint: 0.8, word });
+      for (const s of [-1, 1]) n.ink.line([[x + l * h * 0.1, h * 0.3, z], [x + s * 0.05, h * 0.5, z + 0.01], [x + s * 0.085, h * 0.44, z + 0.015]], 0.022, { dark: 0.55, taper0: 0.15, taper1: 0.8, sway: 0.2, color: '#5b8a55', tint: 0.8, word });
+      for (let k = 0; k < 2; k++) n.leaf.add([tip[0] + r.bell() * 0.02, tip[1] - k * 0.045, tip[2] + 0.02 + k * 0.01], 0.046 * r.range(0.8, 1.15), { shape: 'blossom', color: k ? '#2f4f9a' : PALETTE.trailhead.spare, rot: r() * TAU, thin: 0.25, normal: [0, 0.5, 0.8], sway: 0.25, word });
+    }
+  });
+}
+
 /** Everything that grows and lies about. */
 export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: number; ki: number }): Promise<void> {
   const G = ground;
   // the frame on the left: old pines, dark, leaning in
+  const v0 = n.g.nv;
   n.pine([-20.2, G(-20.2, 0.6), 0.6], { seed: 7, h: 12.5, lean: 0.1, yaw: 3.0, word: W.ki });
   n.pine([-24.6, G(-24.6, -3.6), -3.6], { seed: 3, h: 9, word: W.ki, lean: 0.1 });
+  for (let v = v0 * 4; v < n.g.nv * 4; v += 4) { const c = n.g.col, k = c[v + 1] > c[v] ? 0.66 : 0.82; c[v] *= k; c[v + 1] *= k; c[v + 2] *= k; }      // the frame is dark, in ink and in colour
   n.pine([-18.6, G(-18.6, -11.0), -11.0], { seed: 9, h: 3.7, word: W.ki, lean: -0.1 });
   await ctx.breathe();
   // on the brow of the cliff
@@ -222,12 +238,13 @@ export async function plants(ctx: SceneCtx, n: Nature, W: { yama: number; kawa: 
   n.maple([4.45, brow(4.45) - 0.05, -13.2], { h: 2.5, seed: 5, word: W.ki, lean: 0.15, carpet: 0 }); n.maple([-1.3, brow(-1.3) - 0.05, -13.1], { h: 2.3, seed: 8, word: W.ki, lean: -0.25, carpet: 0 });
   await ctx.breathe();
   bush(n, [-10.7, G(-10.7, 4.85), 4.85], 0.66, W.ki, 3); bush(n, [-9.35, G(-9.35, 5.35), 5.35], 0.5, W.ki, 5); bush(n, [-14.0, G(-14.0, 3.6), 3.6], 0.7, W.ki, 7);
-  n.rock([AT.smallA[0], G(AT.smallA[0], AT.smallA[2]) - 0.25, AT.smallA[2]], { r: 1.28, seed: 31, word: W.yama, moss: 0.45 });
+  { const [x, y, z] = AT.smallA, g0 = G(x, z); outcrop(n, [[g0 - 0.35, x, z, 1.62, 1.22], [g0 + 0.25, x + 0.03, z, 1.52, 1.12], [y - 0.42, x - 0.05, z, 1.22, 0.92], [y - 0.03, x - 0.02, z - 0.05, 0.70, 0.52]], { seed: 31, word: W.yama, moss: 0.62, brush: [46, [0.014, 0.034], [0.14, 0.36]] }); }
   // rocks: white boulders in the stream and along the shores
   const rocks: readonly [number, number, number, number, ('boulder' | 'slab' | 'stand' | 'crag')?][] = [[-0.2, -9.6, 0.8, 1], [4.4, -9.9, 0.55, 2], [7.4, -9.2, 0.9, 3], [1.9, -7.2, 0.5, 4], [5.4, 5.8, 0.75, 5], [0.9, 8.6, 0.55, 6], [6.4, 9.6, 0.7, 7], [-1.0, 0.2, 0.6, 8], [7.6, -0.6, 0.7, 9], [-5.2, 9.9, 0.8, 10], [-13.2, 3.8, 0.55, 11], [10.4, 6.6, 0.8, 12]];
   for (const [x, z, R, s, form] of rocks) n.rock([x, x > shoreL(z) && x < shoreR(z) ? WATER - R * 0.35 : G(x, z) - R * 0.18, z], { r: R, seed: s, word: W.yama, moss: 0.35, form });
   await ctx.breathe();
   n.meadow([[-20, 12.5], [-1.8, 12.5], [-2.4, 2], [-3.6, -4], [-5, -12.6], [-20, -12]], 150, { seed: 21, h: 0.34, word: W.ki, where: (x, z) => (onPath(x, z) > 0.05 ? 0 : 0.35 + 0.65 * smoothstep(-0.1, 0.4, noise2(x * 0.3, z * 0.3, 7))) });
   n.meadow([[8.8, 11], [20, 11], [20, -9], [10.5, -9]], 90, { seed: 22, h: 0.36, word: W.ki, where: (x, z) => (onPath(x, z) > 0.05 ? 0 : 0.8) });
-  for (const [x, z, h] of [[-1.95, 9.8, 1.5], [-2.7, 10.7, 1.7], [9.6, 9.4, 1.6], [10.6, 10.4, 1.9], [9.0, 7.4, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
+  gentians(n, [-8.55, G(-8.55, 6.75), 6.75], 13, W.ki, 5); gentians(n, [12.35, G(12.35, 5.75), 5.75], 11, W.ki, 9); gentians(n, [-16.2, G(-16.2, -4.9), -4.9], 9, W.ki, 14);
+  for (const [x, z, h] of [[-5.7, 11.7, 1.35], [-6.7, 12.2, 1.55], [-1.95, 9.8, 1.5], [-2.7, 10.7, 1.7], [9.6, 9.4, 1.6], [10.6, 10.4, 1.9], [9.0, 7.4, 1.2]] as const) n.pampas([x, G(x, z) - 0.1, z], { h, word: W.ki, seed: Math.round(x * 5 + z * 3 + 90) });
 }
