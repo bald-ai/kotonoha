@@ -223,21 +223,22 @@ export class TagSet implements Puzzle {
     game.lex.confirm(this.confirms(), this.situation);
     audio.sfx('right'); this.stage.fox.cheer();
     if (this.def.right) await safely(`${this.id} right`, () => this.def.right!(this));
-    for (const t of this.tags) if (!t.given) { void this.give(t.def.id); await c.wait(1.2); }
+    const left = this.tags.filter((t) => !t.given); // their labels must not lie on top of each other
+    for (const t of left) { void this.give(t.def.id, { label: t === left[left.length - 1] ? 4 : 1.7 }); await c.wait(1.2); }
     audio.cue('solved');
     this.stage.progress();
     if (this.def.done) await safely(`${this.id} done`, () => this.def.done!());
     this.set.told(); store.save();
   }
   /** One word comes back: its thing floods with colour, the leaf takes the colour, the label shows, a note rises. Resolves when the flood has passed. */
-  async give(id: string, o: { from?: V3; seconds?: number; reach?: number } = {}): Promise<void> {
+  async give(id: string, o: { from?: V3; seconds?: number; reach?: number; /** Seconds the label stays. Default 4. */ label?: number } = {}): Promise<void> {
     const t = this.tag(id), c = this.stage.ctx, g = t.right[0], w = this.channel(t);
     if (t.given) return;
     t.given = true;
     audio.cue('word');
     void t.sheet.push(0.4); void t.sheet.tintTo(game.tint(g), 0.62);
     const page = game.lex.lookup(g);
-    if (page?.meaning) game.ui.label({ at: { pos: t.pos }, ...(page.script === 'kanji' ? { kanji: g } : { kana: g }), meaning: page.meaning, seconds: 4 });
+    if (page?.meaning) game.ui.label({ at: { pos: t.pos }, ...(page.script === 'kanji' ? { kanji: g } : { kana: g }), meaning: page.meaning, seconds: o.label ?? 4 });
     const book = game.lex.pageOf(g); if (book) game.ui.wordConfirmed(book);
     if (w) await c.name(w, o.from ?? t.def.from ?? v3(t.pos), { ...this.def.flood, ...(o.seconds ? { seconds: o.seconds } : {}), ...(o.reach ? { reach: o.reach } : {}) });
   }

@@ -45,13 +45,13 @@ export class Game implements GamePort {
   private goalText: string | null = null;
   private dirty = false;
   /** She was put back at her last checkpoint. */
-  private back = false;
+  private returned = false;
 
   constructor(readonly app: App) {
     app.addCompanion(this.foxMind.body);
     app.onClick = (i, x, y) => this.stage?.click(i, x, y) ?? false;
     // After a reload, or behind the cover, she stands where she stood. Another entrance asked for by name wins.
-    app.where = (id, spawn) => { const h = this.here; this.back = h.at && h.scene === id && (!spawn || spawn === store.spawn); return this.back ? h : null; };
+    app.where = (id, spawn) => { const h = this.here; this.returned = h.at && h.scene === id && (!spawn || spawn === store.spawn); return this.returned ? h : null; };
     const changed = () => { this.dirty = true; };
     this.lex = new Lexicon(store, changed);
     this.bag = new Bag(store, changed);
@@ -61,7 +61,10 @@ export class Game implements GamePort {
     bus.on('scene:leave', () => { this.hold(null); this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); if (this.place) this.bag.leave(this.place.place); });
     bus.on('word:named', (e) => { this.layers(); this.stage?.signs.fill(e.word); });
     bus.on('hover', (e) => { if (e.id === null && this.reading) return; this.reading = 0; this.hovered(e.id); });
-    bus.on('action', (e) => { if (e.name === 'hint') this.askHelp(); if (e.name === 'menu' && this.hand) this.hold(null); });
+    // Closing the page, or looking at something else: she will stand exactly here when she comes back.
+    const leave = () => { if (app.ctx && this.here.scene === app.ctx.id) { this.checkpoint(); store.save(); } };
+    bus.on('pause', leave); if (typeof window !== 'undefined') window.addEventListener('pagehide', leave);
+    bus.on('action', (e) => { if (e.name === 'hint') this.askHelp(); });
   }
   attach(ui: UiPort): void { this.ui = ui; }
   /** The puzzles of the place on stage; null in places that never asked for a stage. */
@@ -86,11 +89,11 @@ export class Game implements GamePort {
     const p = placeDef(id), h = this.here, ctx = this.app.ctx, her = this.app.player;
     if (ctx && !this.stage) this.foxMind.hide();
     // The checkpoint was out of reach while start() had not opened its bridges yet, and the scene has not put her anywhere itself: try again.
-    if (ctx && this.back && her.pos.distanceTo(this.app.door) < 0.01 && Math.hypot(her.pos.x - h.x, her.pos.z - h.z) > 0.5) {
+    if (ctx && this.returned && her.pos.distanceTo(this.app.door) < 0.01 && Math.hypot(her.pos.x - h.x, her.pos.z - h.z) > 0.5) {
       const v = her.pos.clone().set(h.x, h.y, h.z);
       if (ctx.nav.snap(v)) { her.place([v.x, v.y, v.z], h.yaw); this.app.cam.cut('main'); }
     }
-    this.back = false; h.scene = id;
+    this.returned = false; h.scene = id;
     this.stage?.open();
     if (!p) return;
     if (!h.been.includes(id)) h.been.push(id);
@@ -234,6 +237,7 @@ export class Game implements GamePort {
 
   help() { return this.stage?.helpNow ?? null; }
   askHelp(): void { this.stage?.askHelp(); }
+  back(): boolean { const l = this.stage?.looking; if (this.hand) { this.hold(null); return true; } if (!l) return false; void l.leave(); return true; }
   climb(): 'new' | 'going' | 'done' { return this.here.done ? 'done' : this.here.been.length ? 'going' : 'new'; }
   places() { return this.visited.map(({ id, title, act }) => ({ id, title, act })); }
   /** The place where her climb is now: the last checkpoint, or the very first page. */

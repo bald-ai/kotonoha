@@ -60,7 +60,7 @@ export class Ui implements UiPort {
     if (settings.get().picture !== 'auto') applyQuality(app, settings.get().picture);
     // Clicks on buttons never reach the canvas, so the page tells the sound module itself.
     app.ui.addEventListener('pointerdown', () => { if (!this.woke) { this.woke = true; bus.emit('gesture'); } }, { capture: true });
-    bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else this.menu.show(); } else if (e.name === 'book') this.openBook(); });
+    bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else if (!this.game.back()) this.menu.show(); } else if (e.name === 'book') this.openBook(); });
     bus.on('scene:enter', () => { this.playing = true; this.refresh(); });
     bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
     // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).

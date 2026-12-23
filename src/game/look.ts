@@ -70,7 +70,6 @@ export class Look implements Puzzle {
     if (def.drawn !== false) this.draw();
     c.interact({ id: `look:${def.id}`, at: [x, y + 0.15, z], r: 0.75, stand: [x, z], when: () => stage.looking !== this && (def.when?.() ?? true), use: () => { void this.enter(); } });
     if (def.fit) { this.glyph = ink.signs(c, 1, { big: true }); this.n = this.glyph.add('一', { position: def.fit.at, size: def.fit.size, opacity: 0, style: 'ink' }); }
-    c.on('action', (e) => { if (e.name === 'menu' && stage.looking === this) void this.leave(); });
   }
   get id(): string { return `look:${this.def.id}`; }
   get about(): About | undefined { return this.def.about; }

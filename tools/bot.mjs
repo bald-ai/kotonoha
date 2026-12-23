@@ -5,7 +5,7 @@
 //   node tools/bot.mjs a1s1 --reload        the same, but the page is reloaded after every step: nothing may be lost
 //   node tools/bot.mjs a1s1 --touch         with a finger instead of a mouse
 //   node tools/bot.mjs a1s1 --size 1280x720 window size (default 1280x720)
-//   node tools/bot.mjs a1s1 --shots dir     a picture after every step   --film: also in between
+//   node tools/bot.mjs a1s1 --shots dir     a picture after every step   --film: also one every second in between
 //   node tools/bot.mjs a1s1 --random 20     hangs leaves blindly, 20 times from the start: how many tries does each set of tags take?
 //   node tools/bot.mjs a1s1 --help-only     never thinks: calls the fox until everything is solved (hints must lead to the end)
 //   node tools/bot.mjs a1s1 --wild 120      120 seconds of random clicks, keys and drags: errors? stuck?
@@ -56,9 +56,10 @@ async function session(scene, { hash = '', fresh = false } = {}) {
   b.settle = async (limit = 45) => {
     let calm = 0, t = 0, s0;
     for (; t < limit; t += 0.25) {
-      await step(0.25); s0 = await st();
-      const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.length || s0.busy || g.flying > 0 || (g.sets ?? []).some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
+      await step(0.25); s0 = await st(); if (o.film && t % 1 === 0.5) await b.shot('film');
+      const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.length || s0.busy || g.flying > 0 || [...(g.sets ?? []), ...(g.stones ?? [])].some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
       calm = busy ? 0 : calm + 1; if (calm >= 3) return s0;
+      if (t > 1.5 && s0.locked.includes('write')) return s0; // a leaf wants to be written on: that is the next step
     }
     throw new Stuck(`still busy after ${limit} s: ${JSON.stringify({ walking: s0.player.walking, using: s0.using, locked: s0.locked, busy: s0.busy, sets: s0.game?.sets?.map((x) => [x.id, x.busy]) })}`);
   };
@@ -108,7 +109,7 @@ async function session(scene, { hash = '', fresh = false } = {}) {
       case 'look': await b.click(`look:${a[0]}`); break;
       case 'leave': await page.keyboard.press('Escape'); break;
       case 'walk': { const [x, z] = a[0].split(',').map(Number); await page.evaluate(([x2, z2]) => { void window.__k.app.player.walkTo([x2, z2]); }, [x, z]); break; }
-      case 'write': { for (let t = 0; t < 40; t++) { const open = await page.evaluate(() => window.__k.app.input.lockNames.includes('write')); if (!open && t > 2) break; if (t === 0) { await step(1.5); await page.keyboard.down('Space'); } await step(0.5); } await page.keyboard.up('Space'); break; }
+      case 'write': { for (let t = 0; t < 40; t++) { const open = await page.evaluate(() => window.__k.app.input.lockNames.includes('write')); if (!open && t > 2) break; if (t === 0) { await step(1.5); await page.keyboard.down('Space'); } await step(0.5); if (o.film && t % 2 === 1) await b.shot('write'); } await page.keyboard.up('Space'); break; }
       case 'say': await b.dom('say'); break;
       case 'option': await b.dom(`option:${a[0]}`); break;
       case 'spell': for (const c of a[0]) { await b.dom(`spell:${c}`); await step(0.1); } await b.dom('spell:go'); break;
@@ -207,7 +208,8 @@ try {
     } else if (o.wild) {
       const b = await session(id, { fresh: true }), sec = o.wild === true ? 60 : Number(o.wild); let seed = Number(o.seed ?? 1); const R = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000);
       for (let t = 0; t < sec;) { const r = R(), x = R() * W, y = R() * H; if (r < 0.6) await b.tap(x, y); else if (r < 0.7) await b.page.keyboard.press(['h', 'b', 'Escape', 'e', 'Space'][Math.floor(R() * 5)]); else if (r < 0.85) { const k = ['w', 'a', 's', 'd'][Math.floor(R() * 4)]; await b.page.keyboard.down(k); await b.step(0.6); await b.page.keyboard.up(k); t += 0.6; } else { const items = (await b.st()).items.filter((i) => i.active && i.onScreen); if (items.length) { const i = items[Math.floor(R() * items.length)]; await b.tap(i.x, i.y); } } const btn = R() < 0.3 ? b.page.locator('[data-k]:visible') : null, n = btn ? await btn.count() : 0; if (n) await btn.nth(Math.floor(R() * n)).click({ timeout: 300 }).catch(() => {}); await b.step(0.5); t += 0.5; if (errors(b).length) break; }
-      await b.page.keyboard.press('Escape'); const s = await b.st(); say(`${id}: ${sec} s of nonsense, ${b.clicks} clicks, ${errors(b).length} errors, scene ${s.scene}, locks [${s.locked}]`); for (const e of errors(b).slice(0, 5)) say('  ' + e); if (errors(b).length) code = 1; await b.settle(60); await b.close();
+      for (let k = 0; k < 4 && (k === 0 || (await b.st()).locked.includes('ui')); k++) { await b.page.keyboard.press('Escape'); await b.step(1); } // out of whatever page is open
+      const s = await b.st(); say(`${id}: ${sec} s of nonsense, ${b.clicks} clicks, ${errors(b).length} errors, scene ${s.scene}, locks [${s.locked}]`); for (const e of errors(b).slice(0, 5)) say('  ' + e); if (errors(b).length) code = 1; await b.settle(60); await b.close();
     } else if (o['help-only']) {
       const b = await session(id, { fresh: true }); let n = 0;
       for (; n < 120; n++) { const s = await b.st(); const leaf = s.items.find((i) => i.active && i.id.startsWith('leaf:')); if (leaf && n % 4 === 0) { await b.click(leaf.id); await b.settle(); continue; } if (!s.game.puzzle) break; await b.do('help'); await b.step(6); }

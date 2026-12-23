@@ -21,6 +21,7 @@ import type { V3 } from '../kit/geo';
 import { hasEntry } from './dict';
 import { game } from './game';
 import type { Strip, StripPart } from './ports';
+import { safely } from './safely';
 import type { Stage } from './stage';
 import { Board, newStones, shapeOf, textOf, type StoneSave, type Word } from './stones';
 import type { WrittenSign } from './signs';
@@ -115,10 +116,12 @@ export class Steles {
     this.stage.progress(); this.speak(id, 0.35); this.def.changed?.(this);
   }
   /** The world starts to move. A newer change replaces one that has not started yet. */
-  private speak(id: string, after: number): void { this.timers.get(id)?.(); this.timers.set(id, this.stage.ctx.after(after, () => { void this.def.stones[id].says(this.board.words(id), true); })); }
+  private speak(id: string, after: number): void { const old = this.timers.get(id); if (old) { old(); this.moving--; } this.moving++; this.timers.set(id, this.stage.ctx.after(after, () => { this.timers.delete(id); void safely(`stone ${id}`, () => this.def.stones[id].says(this.board.words(id), true)).then(() => { this.moving--; }); })); }
+  /** How many stones are being obeyed right now. */
+  private moving = 0;
   /** For your own g.hint(): where the stone is. */
   where(id: string): V3 { const f = this.faces.find((x) => x.id === id); if (!f) throw new Error(`steles: no stone "${id}"`); return f.at; }
-  report(): unknown { return { near: this.near?.id ?? null, tray: [...this.board.tray], says: Object.fromEntries(Object.keys(this.def.stones).map((k) => [k, this.board.words(k)])) }; }
+  report(): unknown { return { near: this.near?.id ?? null, busy: this.moving > 0, tray: [...this.board.tray], says: Object.fromEntries(Object.keys(this.def.stones).map((k) => [k, this.board.words(k)])) }; }
 }
 const LEX: Readonly<Record<string, string>> = { yama: 'yama', kawa: 'kawa', hi: 'hi.sun', hana: 'hana.flower', kami: 'kami.paper', ame: 'ame.rain', hashi: 'hashi.bridge', wa: 'p.wa', ga: 'p.ga', no: 'p.no', ni: 'p.ni', o: 'p.o', mo: 'p.mo', to: 'p.to' };
 /** Stele word → page in the book. */

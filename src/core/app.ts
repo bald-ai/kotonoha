@@ -127,7 +127,12 @@ export class App {
   private resume(): void { if (!this.wasRunning) return; this.wasRunning = false; bus.emit('resume'); this.run(); }
 
   /** Freeze the world behind a full-screen page: nothing is updated or drawn until every hold is released. */
-  hold(name: string): () => void { this.held.add(name); return () => { this.held.delete(name); }; }
+  hold(name: string): () => void {
+    this.held.add(name);
+    if (!this.stopping) { this.stopping = true; this.hovering(); for (let i = 0; i < this.late.length; i++) this.late[i](0); this.stopping = false; } // cards and marks see that everything stops now
+    return () => { this.held.delete(name); };
+  }
+  private stopping = false;
 
   /** One frame. real = seconds on the wall clock: menus and the ink between scenes run on it, so they never crawl on a slow computer. */
   frame(dt: number, draw: boolean, real = dt): void {

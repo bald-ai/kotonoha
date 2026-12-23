@@ -300,6 +300,8 @@ export interface GamePort {
   // ── help: also key H and a click on the fox
   help(): { readonly step: 0 | 1 | 2 | 3; readonly text: string } | null;
   askHelp(): void;
+  /** Esc was pressed and no question is open. True when the game had something of its own to leave first (a leaf in the hand, a looking stone): then no rest page. */
+  back(): boolean;
 
   // ── the climb
   /** new = first visit · going = there is a saved climb · done = she has read the letter */

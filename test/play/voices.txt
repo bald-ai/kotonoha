@@ -6,9 +6,10 @@ walk 4.6,1
 use beru
 expect beru
 walk -2.6,0.2
-slot 2
-tile ookii
+slot 2                    # only one tile fits: it swaps at once
 expect big
+tile hikui
+slot 2
 use plate:door
 expect turned
 take 火
