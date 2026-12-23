@@ -105,7 +105,7 @@ if (kind == 15) {
 }
 if (kind == 13 && vGnd < .5) { // ice: light inside, pale edges, a few cracks. Before it has a name it is almost bare paper
   float fr = pow(1. - abs(dot(N, uFwd)), 1.4), cr = abs(texture(uNoise, W.xy * .62 + W.z * .41).g - .5), wh = smoothstep(.018, .0, cr); C = mix(vec3(.46, .74, .80), vec3(.93, .985, 1.), sat(fr * 1.2 + wh * .8 + (nz.r - .5) * .5));
-  C = lay(C * .62, N); tone = .07 + .16 * smoothstep(.55, .15, fr) * nz.g + .34 * wh; shadeOf = 0.;
+  C = mix(lay(C * .60, N), shine(C * vec3(.70, .82, .92), N, W), .70); tone = .07 + .16 * smoothstep(.55, .15, fr) * nz.g + .34 * wh; shadeOf = 0.;
 }
 if (W.y < -21. && kind != 3 && kind != 15 && kind != 14) { // the valley: its own colours, whatever the snow and the moon say
   if (kind == 2) { float run = texture(uNoise, vec2(vUv.x * .055 - uTime * .012, vUv.y * .5)).g, gl = texture(uNoise, W.xz * vec2(.035, .30) + vec2(uTime * .006, 0.)).r * (.55 + .9 * texture(uNoise, W.xz * vec2(.021, .043) + .37).g); C = mix(vec3(.045, .065, .17), vec3(.12, .17, .36), smoothstep(.35, .7, run)) + vec3(.85, .86, .80) * smoothstep(.64, .74, gl) * exp(-pow((W.x + 3.) / 8., 2.)) * .55; } // ink, with the moon on it

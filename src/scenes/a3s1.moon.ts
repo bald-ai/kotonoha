@@ -31,7 +31,7 @@ export class Moon {
   readonly board: Board; readonly ride: Ride;
   hand: Item | null = null; hot = false;
   private items = {} as Record<Item, Mesh>; private shown = {} as Record<Kind, Mesh>; private lamps = {} as Record<Kind, Lamp[]>;
-  private lever!: Mesh; private frost!: Mesh; private icicle!: Mesh; private counter!: Mesh; private page!: Mesh; private bird!: Mesh; private box!: Mesh;
+  private lever!: Mesh; private frost!: Mesh; private icicle!: Mesh; private counter!: Mesh; private page!: Mesh; private tool!: Mesh; private mark!: Mesh; private moonlet!: Mesh; private date: number[] = []; private bird!: Mesh; private box!: Mesh;
   private glyphs!: InkGlyphs; private digits: number[] = []; private needle!: Mesh; private held2 = NaN; private seal: number[] = [];
   private ice!: InstancedMesh; private lumpsAt: ReturnType<typeof lumps>['at'] = []; private burst = -1;
   private heap!: InstancedMesh; private heaped = 0; private tower!: InstancedMesh; private toasts = 0; private drops: V3 = [0, 0, 0];
@@ -68,7 +68,7 @@ export class Moon {
     ctx.add(stone, { material: night.mat });
     this.needle = thing((g) => { g.plate([[-0.016, -0.05], [0.016, -0.05], [0.004, 0.155], [-0.004, 0.155]], 0.012, { color: '#20222c', kind: 'metal', line: 'thin' }); g.cyl(0.026, 0.026, 0.02, { sides: 10, color: Q.goldLeaf, kind: 'metal' }).rotX(Math.PI / 2); }); this.needle.position.set(mx, dy, dz + 0.045);
     this.lever = thing((g) => { g.rod([0, 0, 0], [0, 0, 0.40], 0.028, { color: Q.goldLeaf, kind: 'metal' }); g.sphere(0.075, { seg: 12, color: Q.vermilion, kind: 'wood', line: 'use' }).move(0, 0, 0.43); }); this.lever.position.set(lx, ly + 0.79, lz + 0.08);
-    const G = (this.glyphs = ink.signs(ctx, 16)); G.add('火', { position: [lx, ly + 1.27, lz + 0.125], size: 0.30, style: 'paint', color: GOLD, wet: 0 }); G.add('水', { position: [lx, ly + 0.30, lz + 0.125], size: 0.28, style: 'paint', color: GOLD, wet: 0 }); G.text('ハシ', { position: HUT.bill, size: 0.135, vertical: true, style: 'ink', wet: 0 });
+    const G = (this.glyphs = ink.signs(ctx, 24)); G.add('火', { position: [lx, ly + 1.27, lz + 0.125], size: 0.30, style: 'paint', color: GOLD, wet: 0 }); G.add('水', { position: [lx, ly + 0.30, lz + 0.125], size: 0.28, style: 'paint', color: GOLD, wet: 0 }); G.text('ハシ', { position: HUT.bill, size: 0.135, vertical: true, style: 'ink', wet: 0 });
     ctx.interact({ id: 'lever', at: [lx, ly + 0.85, lz + 0.3], r: 0.42, stand: [lx + 0.05, lz + 1.05], when: () => m.is('out') && !m.busy && !m.is('in2'), use: () => { void m.her.play('reach'); void this.turn(!this.hot); } });
     this.frost = thing((g) => { for (let i = 0; i < 22; i++) { const up = r.chance(0.6), x = up ? r.range(-0.92, 0.92) : r.range(-0.62, 0.62), y = up ? 2.49 : 0.55 * S; g.cone(0.022 + r() * 0.02, 0.09 + r() * 0.16, { sides: 5, color: '#dff1f6', kind: 'glass', line: 'thin' }).rotX(Math.PI).move(mx + x, my + y, mz + 0.62 + r() * 0.05); } }, { word: C.ground });
     ctx.interact({ id: 'bill', at: [HUT.bill[0], HUT.bill[1], HUT.bill[2] + 0.05], r: 0.32, stand: [HUT.bill[0] + 0.1, HUT.bill[2] + 0.95], quiet: true, sign: 'ハシ', when: () => m.is('out') && !m.busy, use: () => this.bill() });
@@ -82,7 +82,12 @@ export class Moon {
     this.icicle = prop2(ctx, (g) => { g.paint({ word: 63 }); for (const [x, h] of [[0, 0.13], [0.03, 0.07], [-0.03, 0.08]] as const) g.cone(0.014, h, { sides: 5, color: '#dff1f6', kind: 'glass', line: 'thin' }).rotX(Math.PI).move(x, 0, 0); }); this.counter = thing((g) => { g.box(0.25, 0.15, 0.08, { color: Q.goldLeaf, kind: 'metal', bevel: 0.022 }); g.box(0.20, 0.095, 0.012, { color: Q.gofun, kind: 'paper', line: 'thin' }).move(0, 0.028, 0.042); g.cyl(0.026, 0.026, 0.045, { sides: 8, color: Q.vermilion }).move(0.06, 0.15, 0); }, { word: C.soup });
     this.digits = ['ゼ', 'ロ'].map((c) => G.add(c, { position: [0, -50, 0], size: 0.088, style: 'ink', wet: 0 })); // his counter has counted passengers for a hundred years
     // the page of her notebook that gets the stamp
-    this.page = prop2(ctx, (g) => { g.paint({ word: 63 }); g.box(1.24, 0.02, 0.86, { color: '#6d3a2c', kind: 'cloth', bevel: 0.006, line: 'bold' }).move(0, -0.012, 0); g.sheet(8, 4, (u, v) => [(u - 0.5) * 1.16, 0.015 + 0.035 * Math.abs(Math.sin((u - 0.5) * 6)), (0.5 - v) * 0.78], { color: '#f6edd8', kind: 'paper', double: true, line: 'bold' }); g.box(0.02, 0.05, 0.8, { color: Q.vermilionDeep, kind: 'cloth' }).move(0, 0, 0); }); this.seal = ['ツ', 'キ'].map((c) => G.add(c, { position: [0, -50, 0], size: 0.13, style: 'paint', color: [0.80, 0.20, 0.10], wet: 0 }));
+    this.page = prop2(ctx, (g) => { g.paint({ word: 63 }); g.box(1.24, 0.02, 0.86, { color: '#6d3a2c', kind: 'cloth', bevel: 0.006, line: 'bold' }).move(0, -0.012, 0); g.sheet(8, 4, (u, v) => [(u - 0.5) * 1.16, 0.015 + 0.035 * Math.abs(Math.sin((u - 0.5) * 6)), (0.5 - v) * 0.78], { color: '#e4e1da', kind: 'letter', double: true, line: 'bold' }); g.box(0.02, 0.05, 0.8, { color: Q.vermilionDeep, kind: 'cloth' }).move(0, 0, 0); }); this.seal = ['月', 'ツ', 'キ'].map((c, i) => G.add(c, { position: [0, -50, 0], size: i ? 0.115 : 0.27, style: 'paint', color: i ? [0.74, 0.17, 0.08] : [0.985, 0.955, 0.88], wet: 0 }));
+    this.date = [...today()].map((c) => G.add(c, { position: [0, -50, 0], size: 0.078, style: 'ink', wet: 0 }));
+    // the station's stamp: a block as large as a slice of bread, a turned handle. What it leaves on paper, and what it leaves on a fox
+    this.tool = prop2(ctx, (g) => { g.paint({ word: 63 }); g.box(0.37, 0.085, 0.37, { color: '#8a2f1c', kind: 'cloth', bevel: 0.014, line: 'bold' }); g.box(0.32, 0.03, 0.32, { color: '#a07a34', kind: 'cloth', bevel: 0.008 }).move(0, 0.085, 0); g.lathe([[0.085, 0], [0.05, 0.05], [0.042, 0.15], [0.062, 0.21], [0.088, 0.27], [0.072, 0.33], [0, 0.352]], { sides: 18, color: '#7a4a2c', kind: 'cloth', line: 'bold' }).move(0, 0.112, 0); });
+    this.mark = prop2(ctx, (g) => { g.paint({ word: 63 }); const e = (r: number, y: number, h: number, color: string): void => { g.plate(Array.from({ length: 28 }, (_, i): V2 => { const a = (i / 28) * 6.2832, k = r / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) ** 0.72; return [Math.cos(a) * k * (1 + 0.012 * Math.sin(i * 7.3)), Math.sin(a) * k * (1 + 0.012 * Math.cos(i * 5.1))]; }), h, { color, kind: 'letter', line: 'thin' }).rotX(-Math.PI / 2).move(0, y, 0); }; e(0.178, 0, 0.004, '#96210f'); e(0.160, 0.004, 0.003, '#d8c2a6'); e(0.149, 0.007, 0.003, '#96210f'); }); // ('letter' = paper that no snow ever lies on)
+    this.moonlet = prop2(ctx, (g) => { g.paint({ word: 63 }); g.plate(Array.from({ length: 16 }, (_, i): V2 => { const a = (i / 16) * 6.2832; return [Math.cos(a) * 0.060, Math.sin(a) * 0.060]; }), 0.006, { color: '#96210f', kind: 'letter', line: 'thin' }).rotX(-Math.PI / 2); const c: V2[] = []; for (let i = 0; i <= 8; i++) { const a = -1.9 + (i / 8) * 3.8; c.push([Math.cos(a) * 0.040, Math.sin(a) * 0.040]); } for (let i = 8; i >= 0; i--) { const a = -1.9 + (i / 8) * 3.8; c.push([Math.cos(a) * 0.029 - 0.014, Math.sin(a) * 0.031]); } g.plate(c, 0.005, { color: '#fff6e6', kind: 'letter', line: 'thin' }).rotX(-Math.PI / 2).move(0, 0.005, 0); });
     for (const [id, who, lift, stand] of [['beru', m.beru, 1.0, [BY[0] - 1.02, BY[2] + 0.62]], ['chika', m.chika, 0.7, [RUB[0] - 0.55, RUB[2] + 0.85]]] as const) ctx.interact({ id, at: who as never, lift, r: 0.5, stand: stand as V2, when: () => m.is('out') && !m.busy && this.hand !== null && !(id === 'beru' && this.solved), priority: 0.1, use: () => this.give(id) });
     this.box = prop2(ctx, (g) => { g.paint({ word: C.car2 }); g.box(0.5, 0.42, 1.0, { color: '#7a4a35', kind: 'wood', bevel: 0.02 }); });
     // floors
@@ -94,7 +99,7 @@ export class Moon {
   }
 
   restore(): void {
-    const { m } = this, { ctx, beru } = m; this.counter.visible = false; this.icicle.visible = false; this.page.visible = false;
+    const { m } = this, { ctx, beru } = m; this.counter.visible = false; this.icicle.visible = false; this.page.visible = this.tool.visible = this.mark.visible = false; this.moonlet.visible = m.is('stamped');
     this.hot = m.is('hot'); this.setLever(this.hot ? 1 : 0); this.frost.visible = !this.hot && m.is('night'); for (const k of KINDS) if (m.is(k + '.seen')) this.shown[k].visible = true;
     this.toasts = Math.min(5, m.g.num('toasts')); this.stack();
     beru.place(BY, -0.42);
@@ -183,7 +188,7 @@ export class Moon {
       await ctx.cutscene(async () => {
         this.now = 'beru'; void ctx.cam.play('beru', 1.6); beru.settle('stand'); void beru.play('sip'); audio.hush(1.6, 0.6); await ctx.wait(1.5); beru.flame = 0.45; audio.sfx('light', { pitch: -7 }); await ctx.wait(0.5);
         for (let i = 0; i < 5; i++) { audio.sfx('glass', { pitch: i * 3, gain: 0.5 }); ctx.cam.shake(0.03, 0.12); await ctx.wait(0.17); } audio.sfx('crack'); await ctx.wait(0.35); audio.sfx('crack', { pitch: 4 }); await ctx.wait(0.22);
-        this.burst = 0; audio.sfx('pof'); audio.sfx('glass', { pitch: -5 }); ctx.cam.shake(0.10, 0.4); beru.flame = 1.35; audio.sfx('fire'); audio.cue('word'); this.icicle.visible = false; void beru.play('joy'); void chika.play('fall');
+        this.burst = 0; void m.flood(C.ice, [BY[0], BY[1] + 0.4, BY[2]], 0.35, 5); audio.sfx('pof'); audio.sfx('glass', { pitch: -5 }); ctx.cam.shake(0.10, 0.4); beru.flame = 1.35; audio.sfx('fire'); audio.cue('word'); this.icicle.visible = false; void beru.play('joy'); void chika.play('fall');
         void m.give('スープ', [BY[0], BY[1] + 0.8, BY[2]], { seconds: 1.8, reach: 9 }); m.lamp(C.litFire, true, [BY[0], BY[1] + 1.4, BY[2]]); void m.flood(C.beruHut, P.hut, 1.8, 7); m.lamp(C.litHut, true); m.confirm('スープ', 'beru'); await ctx.wait(1.9);
         this.iceBlock.on = false; void m.say('beru', 'スープ… ヨシ！', { hold: 0.8, romaji: 'suupu… yoshi!' }); void beru.play('salute'); await ctx.wait(1.9); chika.settle('stand');
         await this.stampIt();
@@ -191,16 +196,32 @@ export class Moon {
     } finally { this.solvedNow(); m.busy = false; }
     void this.after();
   }
-  private solvedNow(): void { const { m } = this, { beru } = m; this.ice.visible = false; this.iceBlock.on = false; this.icicle.visible = false; this.counter.visible = false; this.page.visible = false; for (const i of this.seal) this.glyphs.place(i, [0, -50, 0], undefined, 0.1); beru.flame = 0.75; beru.settle('stand'); beru.stop(); m.chika.settle('stand'); m.mark('stamped'); m.lamp(C.litFire, true); m.lamp(C.litHut, true); m.ctx.reveal.set(C.beruHut, 1); m.g.fox.body.nav = m.ctx.nav; m.g.fox.follow(); }
+  private solvedNow(): void { const { m } = this, { beru } = m; this.ice.visible = false; this.iceBlock.on = false; this.icicle.visible = false; this.counter.visible = false; this.page.visible = this.tool.visible = this.mark.visible = false; for (const i of [...this.seal, ...this.date]) this.glyphs.place(i, [0, -50, 0], undefined, 0.1); this.moonlet.visible = true; m.her.scarf.mood = 'free'; m.her.lookAt(null); m.chika.lookAt(null); beru.flame = Math.max(0.22, Math.min(0.75, beru.flame)); if (!m.busy || beru.flame < 0.3) beru.flame = 0.75; beru.settle('stand'); beru.stop(); m.chika.settle('stand'); m.chika.flame = 1; m.mark('stamped'); m.lamp(C.litFire, true); m.lamp(C.litHut, true); m.ctx.reveal.set(C.beruHut, 1); m.g.fox.body.nav = m.ctx.nav; m.g.fox.follow(); }
   /** He sees her. He looks at his counter. He looks at her. ワン！ Then the stamp, and whoever sits on the page gets one too. */
   private async stampIt(): Promise<void> {
     const { m } = this, { ctx, beru, her } = m, f = m.g.fox; await beru.turnTo(-0.25); beru.lookAt(null); void ctx.cam.play('tally', 1.3); void beru.play('tally'); await ctx.wait(0.45); void m.say('beru', 'be.zero', { hold: 0.5 }); await ctx.wait(1.5); her.lookAt(beru); await ctx.wait(1.0);
     this.count('ワン'); audio.sfx('tick', { gain: 1 }); audio.sfx('ding', { delay: 0.12 }); m.g.saw('ワン', 'counter'); await ctx.wait(0.55); void ctx.cam.play('beru', 0.9); void beru.play('joy'); await m.say('beru', 'be.one', { hold: 0.9 }); m.confirm('ゼロ'); m.confirm('ワン');
-    const at: V3 = [BY[0] - 0.55, BY[1] + 0.02, BY[2] + 1.05], pg = this.page; void m.chika.walkTo([BY[0] + 1.05, BY[1], BY[2] + 0.75]).then(() => m.chika.turnTo(at[0] < 0 ? 0 : -1.2)); if (Math.hypot(her.pos.x - at[0], her.pos.z - at[2]) < 1.25) void her.walkTo([at[0] - 1.05, at[1], at[2] - 0.25] as never, { face: beru }); pg.visible = true; pg.position.set(...at); pg.rotation.y = 0.12; audio.sfx('page'); void ctx.tween(0.35, (k) => pg.scale.setScalar(Math.max(0.01, k)), ease.back);
-    f.body.nav = null; void f.sit([at[0] + 0.30, at[1] + 0.04, at[2]], { speed: 2.8 }); await beru.walkTo([at[0] + 0.02, at[1], at[2] - 0.70]); await beru.turnTo([at[0], at[2]] as never); void beru.play('stamp'); await ctx.wait(0.44);
-    fx.stamp([at[0] - 0.30, at[1] + 0.05, at[2] - 0.02], '月', { size: 0.40, lie: 'ground', seconds: 6 }); ctx.cam.shake(0.05, 0.2); this.seal.forEach((i, k) => this.glyphs.place(i, [at[0] - 0.36 + k * 0.13, at[1] + 0.065, at[2] + 0.27], [-0.7071, 0, 0, 0.7071], 0.12)); await ctx.wait(1.0); void beru.play('stamp'); await ctx.wait(0.44);
-    fx.stamp([f.at.x, f.at.y + 0.28, f.at.z + 0.1], '月', { size: 0.24, seconds: 4 }); audio.sfx('sneeze'); void f.do('shiver'); m.mark('stamped'); m.print('a3s1.stamp', 'One passenger'); await ctx.wait(1.4);
+    const at: V3 = [BY[0] - 0.55, BY[1] + 0.02, BY[2] + 1.05], pg = this.page, on = (x: number, y: number, z: number): V3 => [at[0] + x * Math.cos(TURN) + z * Math.sin(TURN), at[1] + y, at[2] - x * Math.sin(TURN) + z * Math.cos(TURN)];
+    void m.chika.walkTo([BY[0] + 0.62, BY[1], BY[2] + 0.62]).then(() => { void m.chika.turnTo(-0.9); m.chika.lookAt(at); }); if (Math.hypot(her.pos.x - at[0], her.pos.z - at[2]) < 1.5) void her.walkTo([at[0] - 1.12, at[1], at[2] + 0.10] as never, { face: beru }); her.scarf.mood = 'up'; her.lookAt(at);
+    pg.visible = true; pg.position.set(...at); pg.rotation.y = TURN; audio.sfx('page'); void ctx.tween(0.35, (k) => pg.scale.setScalar(Math.max(0.01, k)), ease.back);
+    f.body.nav = null; await Promise.all([Promise.race([f.sit(on(0.31, 0.04, 0.02), { speed: 3.0, look: beru }), ctx.wait(2.6)]), beru.walkTo([at[0] + 0.02, at[1], at[2] - 0.78]).then(() => beru.turnTo([at[0], at[2]] as never))]);
+    void ctx.cam.play('page', 1.15); { const a = beru.flame, b = m.chika.flame; void ctx.tween(1.0, (k) => { beru.flame = lerp(a, 0.22, k); m.chika.flame = lerp(b, 0.42, k); }); } await ctx.wait(0.75); // (two lamps right over a white page: they hold their breath) f.look([at[0], at[1] + 1.2, at[2] - 0.4]);
+    const lay = (i: number, p: V3, size: number): void => this.glyphs.place(i, p, FLAT, size);
+    await this.stampOn(on(-0.25, 0.045, -0.06), 0.42, () => { this.mark.visible = true; this.mark.position.set(...on(-0.25, 0.050, -0.06)); this.mark.rotation.y = TURN; }, () => { lay(this.seal[0], on(-0.25, 0.066, -0.06), 0.27); });
+    lay(this.seal[1], on(-0.315, 0.062, 0.235), 0.115); lay(this.seal[2], on(-0.195, 0.062, 0.235), 0.115); this.date.forEach((i, k) => lay(i, on(-0.515, 0.062, (k - (this.date.length - 1) / 2) * 0.088), 0.078)); audio.sfx('pen', { gain: 0.5 }); await ctx.wait(0.55);
+    // whoever sits on a page belongs to it
+    const b = f.at, back: V3 = [b.x, b.y + 0.12, b.z - 0.02]; f.look([b.x, b.y + 1.4, b.z]); await this.stampOn(back, 0.62, () => { f.settle('flat'); this.moonlet.visible = true; }, () => { void f.do('shiver'); }); audio.sfx('sneeze'); m.mark('stamped'); m.print('a3s1.stamp', 'One passenger'); await ctx.wait(0.9); f.settle('sit'); await ctx.wait(0.7); void f.do('offended'); await ctx.wait(0.9); her.scarf.mood = 'free'; her.lookAt(null); m.chika.lookAt(null); m.chika.flame = 1; void ctx.tween(0.8, (k) => { beru.flame = lerp(0.22, 0.75, k); });
   }
+  /** It takes aim, comes down with all its weight, rocks once, and goes up again. */
+  private async stampOn(p: V3, aim: number, hit: () => void, off: () => void): Promise<void> {
+    const { ctx, beru } = this.m, o = this.tool; o.visible = true; o.rotation.set(0, TURN, 0); o.scale.setScalar(1); void beru.play('stamp', { speed: 0.62 } as never);
+    await ctx.tween(0.42, (k) => o.position.set(p[0], p[1] + lerp(1.7, aim, k), p[2] - 0.45 * (1 - k)), ease.out); await ctx.tween(0.20, (k) => { o.position.y = p[1] + aim + 0.05 * Math.sin(k * Math.PI * 0.5); });
+    await ctx.tween(0.11, (k) => { o.position.y = p[1] + (aim + 0.05) * (1 - k * k); }, ease.linear); hit(); audio.sfx('stamp', { gain: 1 }); audio.sfx('thud', { gain: 0.6 }); ctx.cam.shake(0.09, 0.22); fx.puff([p[0], p[1] + 0.02, p[2] + 0.16], { quiet: true, size: 0.3 });
+    await ctx.tween(0.40, (k) => { o.scale.y = 1 - 0.20 * Math.sin(Math.min(1, k * 2.2) * Math.PI); o.rotation.z = 0.07 * Math.sin(k * Math.PI * 2); o.rotation.x = 0.05 * Math.sin(k * Math.PI * 2 + 1.2) * (1 - k); }, ease.linear);
+    let up = false; await ctx.tween(0.46, (k) => { const h = 1.7 * k * k; o.position.set(p[0], p[1] + h, p[2] - 0.45 * k); if (!up && h > 0.13) { up = true; off(); } }, ease.linear); if (!up) off(); o.visible = false;
+  }
+  /** The red moon on the fox's back goes where the back goes. */
+  private ride3(): void { const o = this.moonlet, q = this.m.g.fox.body.body; q.point('hips', BACK0, v4); const x = v4.x, y = v4.y, z = v4.z; q.point('chest', BACK1, v4); const dx = v4.x - x, dy = v4.y - y, dz = v4.z - z; o.position.set((v4.x + x) / 2, (v4.y + y) / 2, (v4.z + z) / 2); e4.set(-Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)), Math.atan2(dx, dz), 0, 'YXZ'); o.quaternion.setFromEuler(e4); }
 
   // ───────────────────────────────────────── the second car
 
@@ -251,6 +272,7 @@ export class Moon {
     if (this.counter.visible) { beru.body.point('handL', PALM, v4); const o = this.counter, k = v4.x + v4.y * 7 + v4.z * 13 + beru.yaw * 3; o.position.copy(v4); o.position.y -= 0.05; o.rotation.y = beru.yaw; if (!(Math.abs(k - this.held2) <= 1e-4)) { this.held2 = k; this.dial(o.position, beru.yaw); } }
     else if (this.held2 === this.held2) { this.held2 = NaN; for (const i of this.digits) this.glyphs.place(i, [0, -50, 0], undefined, 0.088); }
     if (this.box.visible) { c.to([1.62, FLOORY, 0.10], v4); this.box.position.copy(v4); this.box.rotation.z = c.swing; }
+    if (this.moonlet.visible) this.ride3();
     if (this.icicle.visible) { beru.body.point('head', NOSE, v4); this.icicle.position.copy(v4); }
     if (this.hand === 'soup+' || this.hand === 'toast+') { this.steam -= dt; if (this.steam < 0) { this.steam = 1.3; const o = this.items[this.hand]; fx.smoke([o.position.x, o.position.y + 0.3, o.position.z], { size: 0.5, quiet: true }); } }
     if (this.burst >= 0) { this.burst += dt; const t = this.burst; for (let i = 0; i < this.lumpsAt.length; i++) { const p = this.lumpsAt[i], a = Math.atan2(p.at[0], p.at[2]), v = 2.2 + (i % 4) * 0.5, y = Math.max(-p.at[1] + 0.06, (2.6 + (i % 3) * 0.6) * t - 5.4 * t * t); this.lump(i, Math.max(0.0001, 0.62 * (1 - Math.max(0, t - 0.9) / 0.7)), Math.sin(a) * v * Math.min(t, 0.9), y, Math.cos(a) * v * Math.min(t, 0.9), t * (5 + i)); } this.ice.instanceMatrix.needsUpdate = true; if (t > 1.6) { this.burst = -1; this.ice.visible = false; } }
@@ -274,4 +296,8 @@ export class Moon {
   private now = 'moon'; private puff = 0; private readonly lampWas = new Vector3(0, -99, 0); private readonly headWas = new Vector3(0, -99, 0);
 }
 const prop2 = (ctx: Crew['ctx'], fn: (g: Geo) => void): Mesh => { const g = new Geo(170); fn(g); const m = ctx.prop(g, { shadow: false }); m.visible = false; return m; };
+/** The page lies a little askew. */
+const TURN = 0.12, FLAT: [number, number, number, number] = [-Math.SQRT1_2 * Math.cos(TURN / 2), Math.SQRT1_2 * Math.sin(TURN / 2), Math.SQRT1_2 * Math.sin(TURN / 2), Math.SQRT1_2 * Math.cos(TURN / 2)], BACK0: V3 = [0, 0.262, -0.085], BACK1: V3 = [0, 0.268, 0.045];
+/** The day, as on every station's stamp: 十二月二十四日. */
+const today = (): string => { const d = new Date(), n = '〇一二三四五六七八九', k = (x: number): string => (x >= 20 ? n[Math.floor(x / 10)] : '') + (x >= 10 ? '十' : '') + (x % 10 ? n[x % 10] : ''); return `${k(d.getMonth() + 1)}月${k(d.getDate())}日`; };
 const LAMP2: V3 = [1.26, 2.5, 0.1], PALM: V3 = [0.205, 0.42, 0.10], NOSE: V3 = [0, 1.165, 0.205];

@@ -72,6 +72,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   east: { look: [14.3, 7.8, -1.2], yaw: -4, pitch: 8, fov: 20, frame: [10.9, 6.13], tall: { frame: [6.2, 9.2] } },
   machine: { look: [9.8, 7.3, -3.3], yaw: 0, pitch: 5, fov: 20, frame: [6.0, 3.375], tall: { frame: [4.2, 6.2] } },
   beru: { look: [11.75, 6.98, -0.6], yaw: 3, pitch: 7, fov: 20, frame: [5.5, 3.1], tall: { frame: [3.6, 5.3] } },
+  page: { look: [11.46, 6.10, 0.26], yaw: 4, pitch: 47, fov: 20, frame: [2.25, 1.27], parallax: 0.4, tall: { frame: [1.75, 2.6] } },
   tally: { look: [11.72, 6.98, -0.6], yaw: 3, pitch: 5, fov: 20, frame: [3.5, 1.97], tall: { frame: [2.7, 4.0] } },
   cabin2: { look: [DOCK2.at[0], DOCK2.at[1] + 1.58, DOCK2.at[2]], ...INSIDE },
   /** two faces at the front window, on the way up */
