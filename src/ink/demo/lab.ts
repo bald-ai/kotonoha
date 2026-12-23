@@ -33,7 +33,7 @@ const quad = new Mesh(new PlaneGeometry(2, 2), new RawShaderMaterial({
 quad.frustumCulled = false;
 const cam = new Camera();
 
-function sheet(text: string, tile: number, cols: number, opt: { progress?: number; debug?: number; seed?: number; thirst?: number; weight?: number; half?: boolean } = {}): string {
+function sheet(text: string, tile: number, cols: number, opt: { progress?: number; debug?: number; seed?: number; thirst?: number; weight?: number; half?: boolean; from?: number; count?: number } = {}): string {
   const chars = [...text], rows = Math.ceil(chars.length / cols), W = cols * tile, H = rows * tile;
   renderer.setSize(W, H, false);
   const rt = new WebGLRenderTarget(W, H, { format: RGBAFormat, type: opt.half === false ? UnsignedByteType : HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
@@ -42,7 +42,7 @@ function sheet(text: string, tile: number, cols: number, opt: { progress?: numbe
   chars.forEach((c, i) => {
     if (c === ' ') return;
     const s = shapeGlyph(glyph(c), { seed: opt.seed ?? i + 1, thirst: opt.thirst, weight: opt.weight });
-    painter.paint(s, rt, { x: (i % cols) * tile, y: H - tile - Math.floor(i / cols) * tile, w: tile, h: tile }, { pad });
+    painter.paint(s, rt, { x: (i % cols) * tile, y: H - tile - Math.floor(i / cols) * tile, w: tile, h: tile }, { pad, from: opt.from, count: opt.count });
   });
   const u = (quad.material as RawShaderMaterial).uniforms;
   u.map.value = rt.texture; u.uPx.value = (1 + 2 * pad) / tile; u.uSize.value.set(W, H); u.uProgress.value = opt.progress ?? 1; u.uDebug.value = opt.debug ?? 0;

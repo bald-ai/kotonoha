@@ -167,7 +167,7 @@ export class WritePad {
     if (this.active) this.end();
     this.measure(); this.allocate();
     this.options = options; this.char = char;
-    const def = glyph(char), ideal = this.ideal = shapeGlyph(def, { seed: (char.codePointAt(0)! % 89) + 3, thirst: 0.4 });
+    const def = glyph(char), ideal = this.ideal = shapeGlyph(def, { seed: (char.codePointAt(0)! % 89) + 3, thirst: 0.5 });
     this.count = Math.min(MAX, ideal.strokes); this.current = 0; this.patience = 1; this.misses = 0; this.helped = this.skipped = false;
     this.live.data.fill(0); this.live.strokes = 0; this.live.seed = ideal.seed; this.settleT.fill(-1); this.wild = -1; this.n = 0; this.drawing = false;
     this.clock = 0; this.total = 0; this.idle = 0; this.hint = 0; this.auto = 0; this.holding = false; this.rush = false; this.gap = 0; this.shown = 0; this.lift = 1; this.press = 0;
@@ -313,7 +313,7 @@ export class WritePad {
     }
     // Hint: the stroke to write is tinted, a brighter spot runs along it while nothing happens.
     const g = u.uGuide.value, t0 = ideal.times[k * 2] / ideal.duration, t1 = ideal.times[k * 2 + 1] / ideal.duration;
-    if (g.x !== t0) { g.x = t0; g.y = t1; this.dirty = true; }
+    if (g.x !== t0) { g.x = t0; g.y = t1 + 0.055 / ideal.duration; this.dirty = true; } // the sides of a stroke arrive a little after its tip
     if (!this.drawing && this.auto === 0) {
       this.hint += dt / (0.55 + 1.1 * (ideal.times[k * 2 + 1] - ideal.times[k * 2]));
       if (this.hint > 2.1) this.hint = 0;
@@ -428,7 +428,7 @@ export class WritePad {
       const p = at + i * STRIDE, m = Math.hypot(ox[i], oy[i]), keep = KEEP * Math.min(1, 0.085 / Math.max(1e-6, m)); // at most 2 % of the square
       to[p] += ox[i] * keep; to[p + 1] += oy[i] * keep;
       to[p + 2] *= 1 + clamp((from[p + 2] * footless(d, at, i) / Math.max(1e-4, id[p + 2] * footless(id, at, i)) - 1) * 0.16, -0.10, 0.12);
-      to[p + 4] = id[p + 4] * 0.6 + from[p + 4] * 0.4; to[p + 6] = Math.min(this.clock, from[p + 6]);
+      to[p + 4] = clamp(id[p + 4] * 0.92 + from[p + 4] * 0.3); to[p + 6] = Math.min(this.clock, from[p + 6]);
     }
     this.settleT[k] = 0; this.current = k + 1; this.hint = 0; this.gap = 0;
     this.touch();
@@ -601,7 +601,7 @@ export class WritePad {
   private allocate(): void {
     const r = this.renderer;
     if (!this.sheet) {
-      this.tex = bakeLeaf(r, Math.min(2048, 2 ** Math.round(Math.log2(Math.max(512, this.box * this.dpr * 2)))));
+      this.tex = bakeLeaf(r, this.box * this.dpr * 2 > 1100 ? 2048 : 1024);
       this.sheet = new LeafSheet(this.tex);
       this.sheet.shadow.renderOrder = 101; this.sheet.mesh.renderOrder = 102;
       this.root.add(this.sheet.shadow, this.sheet.mesh);

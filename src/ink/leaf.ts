@@ -76,7 +76,7 @@ void main() {
 
   if (uWhat > 0.5) { o = vec4(clamp(tooth, 0.0, 1.0), max(long1, max(long2 * 0.8, fine * 0.55)), veins, clamp(d / 0.5 + 0.1, 0.0, 1.0)); return; }
 
-  vec3 c = vec3(0.965, 0.945, 0.895);
+  vec3 c = vec3(0.992, 0.973, 0.925);
   c *= 0.965 + 0.05 * cloud;                                             // uneven pulp
   c = mix(c, vec3(1.0, 0.99, 0.95), long1 * 0.50 + long2 * 0.22);        // long bright kozo fibres
   c = mix(c, vec3(0.80, 0.73, 0.60), fine * 0.10 * h21(ivec2(p * 60.0)) + dust * 0.05);
@@ -98,7 +98,7 @@ export interface LeafTextures { leaf: Texture; body: Texture; dispose(): void }
 /** Bakes the leaf. `size` pixels square: about the leaf's height on screen. */
 export function bakeLeaf(renderer: WebGLRenderer, size = 1024): LeafTextures {
   const make = (n: number) => new WebGLRenderTarget(n, n, { format: RGBAFormat, type: UnsignedByteType, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false, anisotropy: 4 });
-  const a = make(size), b = make(size);
+  const a = make(size), b = make(Math.min(1024, size));
   const mat = new RawShaderMaterial({
     glslVersion: GLSL3, blending: NoBlending, depthTest: false, depthWrite: false, uniforms: { uWhat: { value: 0 }, uSpan: { value: LEAF_SPAN } }, fragmentShader: BAKE,
     vertexShader: 'in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -190,20 +190,20 @@ void main() {
   vec4 g = texture(tInk, iuv, -0.3);
   float px = max(length(dFdx(vBox)), length(dFdy(vBox)));
   float since = uInkMap.w - g.g * uInkMap.z, age = since < -0.02 ? 99.0 : max(0.0, since), pooled = g.a, soaked = 1.0 - exp(-age * 2.6);
-  float sd = (g.b * 2.0 - 1.0) * INK_RANGE - 0.0022 + soaked * (0.0022 + 0.0032 * pooled) + ((body.g - 0.22) * 0.0075 * (0.35 + pooled) + (body.r - 0.5) * 0.0042) * (0.3 + 0.7 * soaked);
+  float sd = (g.b * 2.0 - 1.0) * INK_RANGE - 0.0022 + soaked * (0.0022 + 0.0032 * pooled) + ((body.g - 0.22) * 0.0095 * (0.35 + pooled) + (body.r - 0.5) * 0.0042) * (0.3 + 0.7 * soaked);
   float soft = max(px * 0.62, 0.0008), cover = smoothstep(-soft, soft, sd);
   float load = g.r * (1.0 + 0.12 * pooled) + 0.10 * smoothstep(0.011, 0.0, sd) * smoothstep(0.35, 0.7, g.r) * soaked;
-  float feather = smoothstep(-0.013, 0.0, sd) * (1.0 - cover) * (0.25 + 0.75 * body.g) * (0.35 + pooled) * 0.30 * soaked * step(0.02, g.b);
+  float feather = smoothstep(-0.013, 0.0, sd) * (1.0 - cover) * (0.25 + 0.75 * body.g) * (0.35 + pooled) * 0.42 * soaked * step(0.02, g.b);
   float wet = exp(-age * 0.85) * (0.45 + 0.55 * pooled) * cover * uMood.z;
   vec3 c = paper * exp(-(cover * load + feather * 0.55) * vec3(2.95, 2.80, 2.60) * (1.0 + 0.30 * wet));
   if (wet > 0.02 && !back) {
-    vec2 e = vec2(1.5 / float(textureSize(tInk, 0).x), 0.0);
+    vec2 e = vec2(3.0 / float(textureSize(tInk, 0).x), 0.0);
     vec2 slope = vec2(texture(tInk, iuv + e.xy).b - g.b, texture(tInk, iuv + e.yx).b - g.b) / e.x * uInkMap.x;
-    float dome = smoothstep(0.030, 0.0, sd);                            // the drop bulges towards its edge
+    float dome = smoothstep(0.042, 0.0, sd);                            // the drop bulges towards its edge
     vec3 n = normalize(vec3(-slope.x * dome * 0.115 + (body.r - 0.5) * 0.10, -slope.y * dome * 0.115 + (body.g - 0.3) * 0.05, 1.0));
     vec3 h = normalize(vec3(-0.50, 0.62, 1.0));
     float shine = pow(max(0.0, dot(n, h)), 26.0);
-    c += vec3(0.80, 0.86, 0.95) * wet * (shine * 0.62 + 0.035) * smoothstep(0.0, 0.004, sd) * smoothstep(0.2, 0.6, g.r);
+    c += vec3(0.80, 0.86, 0.95) * wet * (shine * 0.80 + 0.045) * smoothstep(0.0, 0.004, sd) * smoothstep(0.2, 0.6, g.r);
   }
 
   c *= clamp(0.62 + 0.38 * light, 0.42, 1.12) * uMood.w;

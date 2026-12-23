@@ -117,7 +117,7 @@ void main() {
   float a = seed.x * 6.2832, out1 = (0.16 + 0.62 * seed.y) * (1.0 - exp(-t * 3.6));
   vec2 p = uBurst.xy + vec2(cos(a), sin(a) * 0.85) * out1 + vec2(sin(t * 5.0 + seed.x * 40.0) * 0.030, -0.16 * t * t + 0.10 * t) + uWay * t;
   float spin = t * (4.0 + 9.0 * seed.z) + seed.x * 20.0, flip = cos(spin), roll = seed.y * 6.2832 + t * 2.0;
-  float size = mix(0.007, 0.021, seed.z * seed.z) * uBurst.w * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.6, u);
+  float size = mix(0.0045, 0.023, seed.z * seed.z * seed.z) * uBurst.w * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.6, u);
   vec2 q = corner * vec2(max(0.18, abs(flip)), 1.0) * size;
   vC = corner; vK = vec3(flip, seed.xz);
   gl_Position = projectionMatrix * (modelViewMatrix * vec4(p + mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * q, 0.0, 1.0));
@@ -128,21 +128,22 @@ in vec2 vC; flat in vec3 vK;
 uniform vec3 uGold;
 out vec4 o;
 void main() {
-  // a torn scrap, not a disc
-  float an = atan(vC.y, vC.x), r = length(vC) * (1.0 + 0.24 * sin(an * 3.0 + vK.y * 30.0) + 0.14 * sin(an * 5.0 + vK.z * 50.0));
-  float a = 1.0 - smoothstep(0.66, 0.78, r);
+  // a torn scrap of leaf: a few straight cuts at random angles
+  float r = 0.0, an = vK.y * 40.0;
+  for (int i = 0; i < 5; i++) { r = max(r, dot(vC, vec2(cos(an), sin(an))) / (0.42 + 0.42 * fract(sin(an * 7.1) * 43.7))); an += 0.9 + 0.75 * fract(vK.z * 17.0 + float(i) * 0.37); }
+  float a = 1.0 - smoothstep(0.90, 1.0, r);
   if (a <= 0.0) discard;
   vec3 c = uGold * mix(0.72, 1.18, smoothstep(-0.2, 0.9, vK.x)) + pow(max(0.0, vK.x), 14.0) * 0.45;
   o = vec4(c * a, a);
 }`;
 
-/** One reusable burst of about fifty scraps. */
+/** One reusable burst of gold scraps. */
 export class Gold {
   readonly mesh: Mesh<InstancedBufferGeometry, RawShaderMaterial>;
   readonly burst = { value: new Vector4(0, 0, 99, 0) };
   readonly way = { value: new Vector2() };
   readonly tint = { value: new Vector3(0.93, 0.74, 0.36) };
-  constructor(count = 52) {
+  constructor(count = 72) {
     const g = new InstancedBufferGeometry(), seed = new Float32Array(count * 4);
     for (let i = 0; i < seed.length; i++) seed[i] = hash(i, 91);
     g.setAttribute('corner', new BufferAttribute(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2)); g.setIndex([0, 1, 2, 2, 1, 3]);

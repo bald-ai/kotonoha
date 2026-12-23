@@ -26,10 +26,12 @@ in vec4 a0; in vec4 a1;       // this sample:  x y r u | dry pool t id
 in vec4 b0; in vec4 b1;       // next sample
 in vec2 p3; in float i3;      // sample after that
 out vec2 vP;                  // everything the fragment shader needs is in brush space
-flat out vec4 vA; flat out vec4 vAe; flat out vec4 vB; flat out vec4 vBe;
+flat out vec4 vA; flat out vec4 vAe; flat out vec4 vB; flat out vec4 vBe; flat out vec2 vBreak;
 ${FOOT}
 const float MARGIN = 0.05 * K;
 vec2 perp(vec2 v) { return vec2(-v.y, v.x); }
+// The radius is a profile: exactly as wide as asked at every point of the line, so that tips stay sharp. Smooth joints share
+// a seam; where the line breaks sharply (the head of a stroke) both pieces get a round end instead, which fills the corner.
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   if (floor(a1.w) != floor(b1.w) || a1.w < 0.0 || b1.w < 0.0) return;
@@ -43,11 +45,12 @@ void main() {
   float r = max(a0.z, b0.z) + MARGIN;
   vec2 side = perp(d), p;
   float turn = el > 1e-6 ? dot(e / el, d) : -1.0;
-  if (open || turn < 0.3) p = here + (end ? d : -d) * r + side * corner.y * r;       // round end: leave room for it
+  if (open || turn < 0.87) p = here + (end ? d : -d) * r + side * corner.y * r;       // round end: leave room for it
   else {
     vec2 m = normalize(side + perp(e / el));
     p = here + m * (corner.y * r / max(0.4, dot(m, side))) + (end ? d : -d) * 0.0012;   // a hair of overlap: no cracks
   }
+  vBreak = vec2(i0 >= 0.0 && floor(i0) == floor(a1.w), i3 >= 0.0 && floor(i3) == floor(a1.w));   // does the stroke go on before / after this piece?
   vP = p; vA = vec4(a, a0.zw); vAe = a1; vB = vec4(b, b0.zw); vBe = b1;
   gl_Position = vec4((MI * p) * uBox.xy + uBox.zw, 0.0, 1.0);
 }`;
@@ -57,14 +60,14 @@ precision highp float;
 uniform float uSeed, uDetail;
 uniform vec2 uWhen;            // time channel = x + y * seconds
 in vec2 vP;
-flat in vec4 vA; flat in vec4 vAe; flat in vec4 vB; flat in vec4 vBe;
+flat in vec4 vA; flat in vec4 vAe; flat in vec4 vB; flat in vec4 vBe; flat in vec2 vBreak;
 out vec4 o;
 #define INK_RANGE 0.05
 ${FOOT}
 ${NOISE}
 void main() {
   vec2 ba = vB.xy - vA.xy, pa = vP - vA.xy, paper = MI * vP;
-  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0);
+  float raw = dot(pa, ba) / max(dot(ba, ba), 1e-9), h = clamp(raw, 0.0, 1.0);
   vec2 q = pa - ba * h; float d = length(q);
   vec2 n = d > 1e-6 ? q / d : vec2(0.0, 1.0);
   float r = mix(vA.z, vB.z, h), sd = (r - d) / length(n * M);
@@ -72,7 +75,8 @@ void main() {
   float side = ba.x * q.y - ba.y * q.x >= 0.0 ? 1.0 : -1.0;
   float u = mix(vA.w, vB.w, h);
   vec4 e = mix(vAe, vBe, h);
-  float dry = e.x, pool = e.y, id = floor(vAe.w), R = fract(vAe.w) / 8.0;
+  float over = (raw < 0.0 ? -raw * vBreak.x : max(0.0, raw - 1.0) * vBreak.y) * length(ba) / r;      // round end inside a stroke: lay it in softly
+  float dry = e.x, pool = e.y * (1.0 - smoothstep(0.1, 0.9, over)), id = floor(vAe.w), R = fract(vAe.w) / 8.0;
   float s = id * 17.31 + uSeed * 5.17, c = side * d / R, along = u / R;
 
   // Hairs of the brush: long tracks along the stroke, narrow across it.
@@ -83,7 +87,8 @@ void main() {
   float track = clump * 0.42 + hair * 0.36 + fine * 0.22;
 
   // Edges: a slow wobble per side, a finer one where the brush runs dry.
-  float rough = (vnoise(vec2(along * 0.45 + s, side * 7.0 + s)) - 0.5) * 0.07 + (hair - 0.5) * (0.02 + 0.2 * dry) + (tooth - 0.5) * (0.012 + 0.16 * dry);
+  float lively = smoothstep(0.35, 0.8, vnoise(vec2(along * 0.8 + s * 3.0, side * 5.0 + 2.0)));      // rough in places, clean in others
+  float rough = (vnoise(vec2(along * 0.45 + s, side * 7.0 + s)) - 0.5) * 0.07 + (hair - 0.5) * (0.02 + 0.2 * dry) + (tooth - 0.5) * (0.010 + 0.05 * lively + 0.15 * dry);
   sd += rough * min(r, R) + pool * 0.05 * R;
 
   float edge = clamp(d / r, 0.0, 1.0), calm = 1.0 - 0.75 * pool;
@@ -91,6 +96,7 @@ void main() {
   float got = track + (tooth - 0.5) * (0.12 + 0.5 * dry);
   float cover = smoothstep(-0.07, 0.09, got - need);
   float tone = 0.78 + (0.34 * (track - 0.5) + 0.12 * (tooth - 0.5)) * calm + 0.16 * pool - 0.22 * dry;
+  tone *= 1.0 - 0.18 * smoothstep(0.1, 0.9, over);
   float inside = smoothstep(-0.004, 0.004, sd);
   float t = uWhen.x + uWhen.y * (e.z + (edge * edge * 0.35 + (hair - 0.5) * 0.5) * R * 0.6);    // the tip leads, the sides follow
 

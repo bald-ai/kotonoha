@@ -146,7 +146,7 @@ function pressure(def: StrokeDef, out: Float32Array, base: number, L: number, W:
     const x = out[b] - out[a], y = out[b + 1] - out[a + 1], d = Math.hypot(x, y) || 1;
     dirX[i] = x / d; dirY[i] = y / d;
   }
-  const reach = 1.36, tip = 0.1; // how far the tip points out of the belly, and how blunt it is
+  const reach = 1.42, tip = 0.08; // how far the tip points out of the belly, and how blunt it is
   const swing = def.end === End.Hook ? hookSwing(out, base, hookAt, hookX, hookY, soft ? 0.95 : 0.6) : 0;
   for (let i = 0; i < SAMPLES; i++) {
     const p = base + i * STRIDE, tx = dirX[i], ty = dirY[i], s = out[p + 3], left = L - s, flat = Math.abs(tx) * (1 - smooth(0.25, 0.75, Math.abs(ty))); // 1 = horizontal
