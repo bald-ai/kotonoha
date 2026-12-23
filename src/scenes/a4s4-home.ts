@@ -11,7 +11,7 @@
  */
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Vector3, type Mesh, type RawShaderMaterial } from 'three';
 import { audio } from '../audio/index.ts';
-import { Fox, FoxSheet } from '../chars';
+import { CH, Fox, FoxSheet } from '../chars';
 import type { Shot } from '../core/camera';
 import { ease } from '../core/ease';
 import { bus } from '../core/events';
@@ -82,7 +82,7 @@ class Home {
 
   /** From the tree on the summit back over every lamp, through the snow and through the glass. */
   private keys: Key[] = [
-    { t: 0, eye: [TOP[0] - 1.6, TOP[1] + 5.4, TOP[2] + 17], look: [TOP[0], TOP[1] + 5.9, TOP[2]], fov: 38 }, { t: 0.13, eye: [TOP[0] - 1.8, TOP[1] + 6.2, TOP[2] + 24], look: [TOP[0], TOP[1] + 5.6, TOP[2]], fov: 37 }, { t: 0.46, eye: [3.6, 12.0, -96], look: [6.4, 7.6, TOP[2]], fov: 33 },
+    { t: 0, eye: [TOP[0] - 1.6, TOP[1] + 5.0, TOP[2] + 19], look: [TOP[0], TOP[1] + 5.1, TOP[2]], fov: 40 }, { t: 0.13, eye: [TOP[0] - 1.8, TOP[1] + 6.0, TOP[2] + 26], look: [TOP[0], TOP[1] + 5.0, TOP[2]], fov: 38 }, { t: 0.46, eye: [3.6, 12.0, -96], look: [6.4, 7.6, TOP[2]], fov: 33 },
     { t: 0.76, eye: [0.9, 6.6, -26], look: [2.8, 5.2, -110], fov: 29 }, { t: 0.88, eye: [0.2, 5.4, 1.0], look: [0.5, 4.1, -40], fov: 27 }, { t: 1, eye: [0, 2.95 + 20.29 * Math.sin(0.096), 20.29 * Math.cos(0.096)], look: [0, 2.95, 0], fov: 25 },
   ];
   private frame(k: number): Shot {
@@ -92,7 +92,7 @@ class Home {
   private async back(): Promise<void> {
     const { ctx } = this; if (calm()) { ctx.cam.cut('main'); await ctx.wait(1); return; }
     this.p.deep.mesh.visible = true; await ctx.wait(1.4); ctx.after(3.6, () => { audio.scene(null, { fade: 3.4 } as never); audio.loop('wind', 0, 3); audio.loop('fire', 0, 1); }); ctx.after(5.4, () => { audio.loop('snow', 0.55, 2.5); audio.loop('clock', 0.5, 2.5); });
-    await ctx.tween(8.2, (k) => { ctx.cam.cut(this.frame(k)); }, ease.inOut); ctx.cam.cut('main'); this.p.deep.mesh.visible = false;
+    await ctx.tween(8.2, (k) => { ctx.cam.cut(this.frame(k)); }, ease.inOut); ctx.cam.cut('main'); await ctx.tween(1.2, (k) => { this.p.deep.amount = 1 - k; }); this.p.deep.mesh.visible = false;
   }
   /** It comes along the sill, turns three times on the loose end, and goes to sleep. Then two lines. */
   private async lies(): Promise<void> {
@@ -234,7 +234,7 @@ export default defineScene({
   },
   spawns: { sill: { at: [0, -60, 0] } },
   async build(ctx) {
-    jump('a4s4-home'); ctx.reveal.set(0, 1);
+    jump('a4s4-home'); ctx.reveal.set(0, 1); ctx.reveal.set(CH.fox, 1);
     const far = await farVillage(ctx, (i) => LAMP_CH + i); await ctx.breathe();
     const tree = new Night(ctx, { only: true, at: [TOP[0], TOP[1] + 7.1 * TREE - 0.4, TOP[2] + 1.5], size: TREE, capacity: 180 }), words = herWords(178);
     await tree.warm(words.map((w) => w.text), () => ctx.breathe()); for (const w of words) tree.rise(w.text, [0, 0, 0], -1000, 1); tree.set({ tree: 1, feast: 1, light: 0.8 });

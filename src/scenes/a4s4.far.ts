@@ -11,7 +11,9 @@ import { ground, house, lampGeo, lampSpots, SUMMIT, type Ends } from './prologue
 
 /** Prologue metres to the metres of the window. */
 export const AWAY: V3 = [-1.6, -18.6, -68];
-export const there = (x: number, y: number, z: number): V3 => [x + AWAY[0], y + AWAY[1], z + AWAY[2]];
+/** The village stands on a hill of its own, so that its lights look over the sill. */
+const hill = (z: number): number => 3.6 * smoothstep(-46, -17, z);
+export const there = (x: number, y: number, z: number): V3 => [x + AWAY[0], y + AWAY[1] + hill(z), z + AWAY[2]];
 export const TOP: V3 = there(...SUMMIT);
 
 export interface Far { /** x, y, z of the light of every lantern, summit first */ readonly lamps: readonly V3[]; /** 0..1 each */ lamp(i: number, power: number): void; readonly windows: readonly V3[] }
@@ -32,7 +34,7 @@ export async function farVillage(ctx: SceneCtx, light: (i: number) => number): P
   // the mountain: more columns where the path is; uv carries the distance to it and the height
   const m = ctx.geo(4), path: V2[] = [...spots.map((p) => [p[0], p[2]] as const), [1.3, -4]];
   m.sheet(92, 60, (u, v) => { const z = lerp(-8, -122, Math.pow(v, 0.94)), s = u * 2 - 1, e = 0.36 * s + 0.64 * s * s * s, c = lerp(3, 8, v), x = c + e * lerp(44, 90, v); return [x, ground(x, z), z]; }, { kind: 'matte', color: '#31508a', id: 40, line: 'thin' });
-  for (let v = 0; v < m.nv; v++) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.uvs[v * 2] = Math.min(12, segDist(path, x, z)); m.uvs[v * 2 + 1] = smoothstep(0.5, 28, y); if (z > -19) m.uvs[v * 2] = Math.min(m.uvs[v * 2], Math.max(0, (-12 - z) * 0.5)); m.pos[v * 3] = x + AWAY[0]; m.pos[v * 3 + 1] = y + AWAY[1]; m.pos[v * 3 + 2] = z + AWAY[2]; }
+  for (let v = 0; v < m.nv; v++) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.uvs[v * 2] = Math.min(12, segDist(path, x, z)); m.uvs[v * 2 + 1] = smoothstep(0.5, 28, y); if (z > -19) m.uvs[v * 2] = Math.min(m.uvs[v * 2], Math.max(0, (-12 - z) * 0.5)); m.pos[v * 3] = x + AWAY[0]; m.pos[v * 3 + 1] = y + AWAY[1] + hill(z); m.pos[v * 3 + 2] = z + AWAY[2]; }
   ctx.add(m, { material: ctx.own(mountainMaterial()), shadow: false }); await ctx.breathe();
 
   // the village
@@ -42,7 +44,7 @@ export async function farVillage(ctx: SceneCtx, light: (i: number) => number): P
     const c = Math.cos((yaw * Math.PI) / 180), s = Math.sin((yaw * Math.PI) / 180), at = (lx: number, ly: number, lz: number): V3 => [x + lx * c + lz * s, ly, z - lx * s + lz * c];
     const pane = (lx: number, ly: number, pw: number, ph: number): void => { a.g.box(pw + 0.24, ph + 0.2, 0.08, { color: '#2a2230', kind: 'wood', line: 'thin' }).move(lx, ly - 0.1, d / 2 - 0.02).rotY((yaw * Math.PI) / 180).move(x, 0, z); a.g.box(pw, ph, 0.08, { color: '#ffd98c', kind: 'emissive', line: 'thin' }).move(lx, ly, d / 2 + 0.03).rotY((yaw * Math.PI) / 180).move(x, 0, z); a.g.box(0.06, ph, 0.06, { color: '#2a2230', kind: 'wood', line: 'thin' }).move(lx, ly, d / 2 + 0.09).rotY((yaw * Math.PI) / 180).move(x, 0, z); const p = at(lx, ly + ph / 2, d / 2 + 0.5); windows.push(there(p[0], p[1] + y, p[2])); };
     if (i % 3 !== 1) { pane(w * (i % 2 ? 0.20 : -0.22), 0.75, 1.5, 0.95); if (i % 2 === 0) pane(w * 0.24, 0.75, 1.1, 0.95); } pane(0, wall + 0.75, 0.95, 0.75);
-    for (let v = v0; v < a.g.nv; v++) { a.g.pos[v * 3] += AWAY[0]; a.g.pos[v * 3 + 1] += y + AWAY[1]; a.g.pos[v * 3 + 2] += AWAY[2]; } for (let v = s0; v < a.sn.nv; v++) { a.sn.pos[v * 3] += AWAY[0]; a.sn.pos[v * 3 + 1] += y + AWAY[1]; a.sn.pos[v * 3 + 2] += AWAY[2]; }
+    for (let v = v0; v < a.g.nv; v++) { a.g.pos[v * 3] += AWAY[0]; a.g.pos[v * 3 + 1] += y + AWAY[1] + hill(z); a.g.pos[v * 3 + 2] += AWAY[2]; } for (let v = s0; v < a.sn.nv; v++) { a.sn.pos[v * 3] += AWAY[0]; a.sn.pos[v * 3 + 1] += y + AWAY[1] + hill(z); a.sn.pos[v * 3 + 2] += AWAY[2]; }
   });
   ctx.add(a.g, { shadow: false }); ctx.add(a.sn, { material: snowMat, shadow: false }); await ctx.breathe();
   windows.forEach((p) => ctx.light(p, { r: 1.9, color: '#ffab48' }));

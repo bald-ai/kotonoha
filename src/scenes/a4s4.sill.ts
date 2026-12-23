@@ -31,7 +31,8 @@ export const FLAME_CH = 36;
 export const ROOM = /* glsl */ `
 { vec3 L = vec3(-6.9, 2.35, 2.7) - W; float d = length(L); L /= d; float wr = .5 + .5 * dot(N, L), a = wr * wr / (1. + d * d * .013), b = .58 + .42 * dot(N, normalize(vec3(-.30, .62, .72))), c = max(dot(N, normalize(vec3(.12, .58, -.80))), 0.);
   float fl = (1. + .040 * sin(uTime * 7.3) * sin(uTime * 2.7 + 1.) + .018 * sin(uTime * 17.)) * uCandle, sh2 = 1. - .50 * clamp(shadeOf, 0., 1.); if (kind == 4 || kind == 22) C /= 1. + .5 * uNight.x; if (kind == 5) C /= 1. + .6 * uNight.x;
-  vec3 E = vec3(1.02, .74, .45) * a * fl * sh2 + mix(vec3(.20, .23, .34), vec3(.52, .46, .41), uCandle) * b * mix(1., sh2, .55) + mix(vec3(.16, .26, .52), vec3(.08, .15, .32), uCandle) * c; C = mix(C, vec3(.075, .060, .085), wrote_); vec3 lit = C * E * mix(1.12, 1., wrote_); if (lum > 0.) lit = mix(lit, C * vec3(1.02, .86, .62) * mix(.35, 1., uCandle), lum); lit = lit / (1. + max(max(lit.r, lit.g), lit.b) * .50) * 1.18;
+  vec3 E = vec3(1.20, .98, .72) * a * fl * sh2 + mix(vec3(.20, .23, .34), vec3(.58, .53, .48), uCandle) * b * mix(1., sh2, .55) + mix(vec3(.16, .26, .52), vec3(.08, .14, .28), uCandle) * c; C = mix(C, vec3(.075, .060, .085), wrote_); vec3 lit = C * E * mix(1.12, 1., wrote_); if (lum > 0.) lit = mix(lit, C * vec3(1.02, .86, .62) * mix(.35, 1., uCandle), lum); lit = lit / (1. + max(max(lit.r, lit.g), lit.b) * .50) * 1.18;
+  { vec3 gl = vec3(.90, .54, .234) * uNight.x; lit = mix(lit, (lit + .5 * gl) / (1. + gl), step(.5, lit)); }   // the print adds amber to whatever is bright at night (look.ts): what stands here is the colour that is meant in the end
   float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oA = vec4(lit, tone * .9); oB = vec4(iz, vAux.x, floodAt(W, vRev, vRevX.x), floor(sat(line * .5) * 31. + .5) + min(sl * 12., .96)); return; }`;
 /** 1 = the candle burns, 0 = somebody has blown it out. One number for everything in the room. */
 export const candle = { value: 1 };
@@ -65,7 +66,7 @@ function room(ctx: SceneCtx, material: RawShaderMaterial): void {
   ctx.add(g, { material });
   // snow against the glass outside, higher in the corners
   const s = ctx.geo(12);
-  s.sheet(72, 8, (u, v) => { const x = lerp(-9, 9, u), c = Math.pow(Math.abs(x) / 9, 3.2), h = 0.36 + 0.95 * c + 0.16 * noise2(x * 0.7, 1, 4) + 0.07 * noise2(x * 2.1, 5, 4); return [x, 0.1 + h * Math.sin(Math.min(1, v * 1.25) * Math.PI * 0.5), -2.75 - v * 1.4]; }, { kind: 'snow', color: SNOW });
+  s.sheet(72, 8, (u, v) => { const x = lerp(-9, 9, u), c = Math.pow(Math.abs(x) / 9, 3.2), h = 0.22 + 0.95 * c + 0.13 * noise2(x * 0.7, 1, 4) + 0.07 * noise2(x * 2.1, 5, 4); return [x, 0.1 + h * Math.sin(Math.min(1, v * 1.25) * Math.PI * 0.5), -2.75 - v * 1.4]; }, { kind: 'snow', color: SNOW });
   ctx.add(s, { shadow: false });
 }
 

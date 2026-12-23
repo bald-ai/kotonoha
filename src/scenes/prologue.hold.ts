@@ -28,6 +28,36 @@ const S = 0.034; // one unit of the big hands of the last chapter, here
 
 const mix = (a: string, b: string, k: number): V3 => { const n = (s: string) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255), x = n(a), y = n(b); return [x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k, x[2] + (y[2] - x[2]) * k]; };
 
+/** The envelope, its flap and the end of the scarf, in metres on the plane of the picture. The last but one picture of the game (a4s4.cover.ts) is made of the same three. */
+export function coverParts(): { body: Geo; flap: Geo; tail: Geo } {
+  // The envelope: a body with the seams of its folded sides, a pointed flap, and inside a lining the colour of what it smells of.
+  const { w, h } = ENVELOPE, X = w / 2, Y = h / 2, e = new Geo(6), f = new Geo(7), white = '#fffaf0', lining = '#e9964a';
+  e.group(() => {
+    e.box(w, h, 0.004, { color: white, kind: 'paper', bevel: 0.0015, word: CH_ALWAYS, line: 'bold' }).move(0, -Y, 0);
+    for (const s of [-1, 1]) e.tri([s * X * 0.99, -Y * 0.98, 0.0031], [s * X * 0.03, -0.004, 0.0032], [s * X * 0.99, Y * 0.98, 0.0031], { double: true, color: white, kind: 'paper', word: CH_ALWAYS, line: 'thin' });
+    e.tri([-X * 0.97, -Y * 0.985, 0.0036], [X * 0.97, -Y * 0.985, 0.0036], [0, 0.006, 0.0040], { double: true, color: '#fdf6e8', kind: 'paper', word: CH_ALWAYS, line: 'thin' });
+    // where the sides meet: two folds, drawn with a dry pen
+    for (const s of [-1, 1]) { const a = [s * X * 0.975, -Y * 0.955] as const, b = [s * 0.004, 0.0035] as const, d = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (-(b[1] - a[1]) / d) * 0.00042, ny = ((b[0] - a[0]) / d) * 0.00042; e.quad([a[0] - nx, a[1] - ny, 0.0043], [b[0] - nx * 0.5, b[1] - ny * 0.5, 0.0043], [b[0] + nx * 0.5, b[1] + ny * 0.5, 0.0043], [a[0] + nx, a[1] + ny, 0.0043], { double: true, color: '#8d8076', kind: 'paper', word: CH_ALWAYS, line: 'thin', id: 0 }); }
+    e.box(w * 0.965, 0.006, 0.0022, { color: lining, kind: 'paper', word: CH_ALWAYS, line: 'thin' }).move(0, Y - 0.0045, -0.0012);
+  });
+  // the flap hangs from the upper edge; its inside is lined
+  f.group(() => {
+    const n = 9, tip = (t: number): V3 => [(t * 2 - 1) * X * 0.985, -(1 - Math.min(1, Math.hypot(t * 2 - 1, 0.09))) * h * 0.62, 0]; // a point that has been rounded off
+    f.sheet(n * 2, 1, (u, v) => { const p = tip(1 - u); return [p[0], p[1] * v, 0.0004]; }, { color: white, kind: 'paper', word: CH_ALWAYS, line: 'normal' });
+    f.sheet(n * 2, 1, (u, v) => { const p = tip(u); return [p[0] * 0.965, p[1] * v * 0.95, -0.0004]; }, { color: lining, kind: 'paper', word: CH_ALWAYS, line: 'thin' });
+  });
+  // The end of her scarf, blown into the picture from below. The only red in it.
+  const t = new Geo(10), path = curve([[0.075, -0.262, 0.05], [0.155, -0.212, 0.045], [0.235, -0.164, 0.03], [0.332, -0.139, 0.01]], 26), W = 0.048;
+  t.group(() => {
+    const at2 = (u: number): { p: V3; n: V2 } => { const f = u * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)), a = path[i], b = path[i + 1], g = f - i, d = Math.hypot(b[0] - a[0], b[1] - a[1]); return { p: [a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g, a[2] + (b[2] - a[2]) * g], n: [-(b[1] - a[1]) / d, (b[0] - a[0]) / d] }; };
+    const band = (u0: number, u1: number, color: string) => t.sheet(Math.max(2, Math.round((u1 - u0) * 34)), 5, (u, v) => { const k = lerp(u0, u1, u), q = at2(k), w = (v - 0.5) * W * (0.86 + 0.18 * k); return [q.p[0] + q.n[0] * w, q.p[1] + q.n[1] * w, q.p[2] + 0.004 * Math.sin(v * Math.PI)]; }, { color, kind: 'cloth', word: CH_ALWAYS, double: true });
+    t.sheet(10, 5, (u, v) => { const w = (v - 0.5) * W * 0.86, x = lerp(-0.03, 0.0755, u), y = lerp(-0.66, -0.2618, u) - 0.03 * Math.sin(u * Math.PI); return [x - w * 0.93, y + w * 0.36, 0.05 + 0.004 * Math.sin(v * Math.PI)]; }, { color: INK.scarf, kind: 'cloth', word: CH_ALWAYS, double: true });
+    band(0, 0.86, INK.scarf); band(0.86, 0.925, INK.paper); band(0.925, 1, INK.scarf);
+    for (let i = 0; i < 9; i++) { const q = at2(1), w = ((i + 0.5) / 9 - 0.5) * W * 1.02, x = q.p[0] + q.n[0] * w, y = q.p[1] + q.n[1] * w; t.tri([x + q.n[0] * 0.0026, y + q.n[1] * 0.0026, q.p[2]], [x - q.n[0] * 0.0026, y - q.n[1] * 0.0026, q.p[2]], [x + 0.017, y + 0.004 + 0.002 * Math.sin(i * 7), q.p[2]], { double: true, color: INK.scarf, kind: 'cloth', word: CH_ALWAYS }); }
+  }, { oneId: true, line: 'bold' });
+  return { body: e, flap: f, tail: t };
+}
+
 export class Hold {
   readonly page: LetterPage;
   readonly at = { left: place(), right: place(), env: place(), flap: place(), page: place({ on: false }) };
@@ -52,33 +82,9 @@ export class Hold {
       h.arm.tube(curve([[3.3 * s, -13.5, 4.4], [2.7 * s, -9.6, 2.9], [1.62 * s, -5.6, 1.18], [1.45 * s, -5.0, 0.94]], 12), (k) => lerp(1.7, 1.27, k), { sides: 22, color: coat, kind: 'cloth', word: CH_ALWAYS, caps: false });
        this.arms.push(ctx.prop(h.arm, { material: knit, shadow: false })); this.thumbs.push(ctx.prop(h.thumb, { material: knit, shadow: false })); }
     for (const m of [...this.arms, ...this.thumbs]) m.scale.setScalar(S);
-    // The envelope: a body with the seams of its folded sides, a pointed flap, and inside a lining the colour of what it smells of.
-    const { w, h } = ENVELOPE, X = w / 2, Y = h / 2, e = new Geo(6), f = new Geo(7), white = '#fffaf0', lining = '#e9964a';
-    e.group(() => {
-      e.box(w, h, 0.004, { color: white, kind: 'paper', bevel: 0.0015, word: CH_ALWAYS, line: 'bold' }).move(0, -Y, 0);
-      for (const s of [-1, 1]) e.tri([s * X * 0.99, -Y * 0.98, 0.0031], [s * X * 0.03, -0.004, 0.0032], [s * X * 0.99, Y * 0.98, 0.0031], { double: true, color: white, kind: 'paper', word: CH_ALWAYS, line: 'thin' });
-      e.tri([-X * 0.97, -Y * 0.985, 0.0036], [X * 0.97, -Y * 0.985, 0.0036], [0, 0.006, 0.0040], { double: true, color: '#fdf6e8', kind: 'paper', word: CH_ALWAYS, line: 'thin' });
-      // where the sides meet: two folds, drawn with a dry pen
-      for (const s of [-1, 1]) { const a = [s * X * 0.975, -Y * 0.955] as const, b = [s * 0.004, 0.0035] as const, d = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (-(b[1] - a[1]) / d) * 0.00042, ny = ((b[0] - a[0]) / d) * 0.00042; e.quad([a[0] - nx, a[1] - ny, 0.0043], [b[0] - nx * 0.5, b[1] - ny * 0.5, 0.0043], [b[0] + nx * 0.5, b[1] + ny * 0.5, 0.0043], [a[0] + nx, a[1] + ny, 0.0043], { double: true, color: '#8d8076', kind: 'paper', word: CH_ALWAYS, line: 'thin', id: 0 }); }
-      e.box(w * 0.965, 0.006, 0.0022, { color: lining, kind: 'paper', word: CH_ALWAYS, line: 'thin' }).move(0, Y - 0.0045, -0.0012);
-    });
-    // the flap hangs from the upper edge; its inside is lined
-    f.group(() => {
-      const n = 9, tip = (t: number): V3 => [(t * 2 - 1) * X * 0.985, -(1 - Math.min(1, Math.hypot(t * 2 - 1, 0.09))) * h * 0.62, 0]; // a point that has been rounded off
-      f.sheet(n * 2, 1, (u, v) => { const p = tip(1 - u); return [p[0], p[1] * v, 0.0004]; }, { color: white, kind: 'paper', word: CH_ALWAYS, line: 'normal' });
-      f.sheet(n * 2, 1, (u, v) => { const p = tip(u); return [p[0] * 0.965, p[1] * v * 0.95, -0.0004]; }, { color: lining, kind: 'paper', word: CH_ALWAYS, line: 'thin' });
-    });
+    const { body: e, flap: f, tail: t } = coverParts();
     const paper = ctx.own(envelopeMaterial());
     this.env = ctx.prop(e, { shadow: false, material: paper }); this.flap = ctx.prop(f, { shadow: false, material: paper });
-    // The end of her scarf, blown into the picture from below. The only red in it.
-    const t = new Geo(10), path = curve([[0.075, -0.262, 0.05], [0.155, -0.212, 0.045], [0.235, -0.164, 0.03], [0.332, -0.139, 0.01]], 26), W = 0.048;
-    t.group(() => {
-      const at2 = (u: number): { p: V3; n: V2 } => { const f = u * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)), a = path[i], b = path[i + 1], g = f - i, d = Math.hypot(b[0] - a[0], b[1] - a[1]); return { p: [a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g, a[2] + (b[2] - a[2]) * g], n: [-(b[1] - a[1]) / d, (b[0] - a[0]) / d] }; };
-      const band = (u0: number, u1: number, color: string) => t.sheet(Math.max(2, Math.round((u1 - u0) * 34)), 5, (u, v) => { const k = lerp(u0, u1, u), q = at2(k), w = (v - 0.5) * W * (0.86 + 0.18 * k); return [q.p[0] + q.n[0] * w, q.p[1] + q.n[1] * w, q.p[2] + 0.004 * Math.sin(v * Math.PI)]; }, { color, kind: 'cloth', word: CH_ALWAYS, double: true });
-      t.sheet(10, 5, (u, v) => { const w = (v - 0.5) * W * 0.86, x = lerp(-0.03, 0.0755, u), y = lerp(-0.66, -0.2618, u) - 0.03 * Math.sin(u * Math.PI); return [x - w * 0.93, y + w * 0.36, 0.05 + 0.004 * Math.sin(v * Math.PI)]; }, { color: INK.scarf, kind: 'cloth', word: CH_ALWAYS, double: true });
-      band(0, 0.86, INK.scarf); band(0.86, 0.925, INK.paper); band(0.925, 1, INK.scarf);
-      for (let i = 0; i < 9; i++) { const q = at2(1), w = ((i + 0.5) / 9 - 0.5) * W * 1.02, x = q.p[0] + q.n[0] * w, y = q.p[1] + q.n[1] * w; t.tri([x + q.n[0] * 0.0026, y + q.n[1] * 0.0026, q.p[2]], [x - q.n[0] * 0.0026, y - q.n[1] * 0.0026, q.p[2]], [x + 0.017, y + 0.004 + 0.002 * Math.sin(i * 7), q.p[2]], { double: true, color: INK.scarf, kind: 'cloth', word: CH_ALWAYS }); }
-    }, { oneId: true, line: 'bold' });
     const cloth = ctx.own(worldMaterial({ double: true, frag: NO_SHADOW + 'C *= 1.25;', vert: '{ float k = smoothstep(.10, .36, position.x), s = uTime * 2.1; vec3 up = normalize(vec3(0., .81, -.59)); wp += up * k * (.0095 * sin(position.x * 21. - s) + .0045 * sin(position.x * 37. - s * 1.7 + 1.)) + vec3(0., .59, .81) * k * .012 * sin(position.x * 17. - s * .9 + 2.); }' }));
     this.tail = ctx.prop(t, { shadow: false, material: cloth });
     this.tail.position.copy(this.root.position); this.tail.quaternion.setFromEuler(this.root.rotation);
