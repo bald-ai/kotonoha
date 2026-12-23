@@ -47,3 +47,12 @@ export function meadow(n: N, r: Rng, poly: readonly V2[], count: number, o: Tuft
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   for (let i = 0, t = 0; i < count && t < count * 20; t++) { const x = r.range(x0, x1), z = r.range(z0, z1); let c = false; for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) { const p = poly[a], q = poly[b]; if (p[1] > z !== q[1] > z && x < ((q[0] - p[0]) * (z - p[1])) / (q[1] - p[1]) + p[0]) c = !c; } if (!c || (o.where && r() > o.where(x, z))) continue; i++; tuft(n, r, P(x, n.ground(x, z), z), { ...o, h: (o.h ?? 0.32) * r.range(0.6, 1.3) }); }
 }
+
+export interface ReedOpts { h?: number; count?: number; /** width of the clump */ w?: number; /** brown cat's tails */ heads?: boolean }
+/** 葦. Reeds at the water's edge: upright, a few snapped. */
+export function reeds(n: N, r: Rng, o: ReedOpts = {}): void {
+  const h = o.h ?? 1.3, m = o.count ?? 16, w = o.w ?? 1.1, C = n.season === 'autumn' || n.season === 'winter' ? ['#b59a55', '#a08a4c', '#c9b06a'] : ['#7f9f56', '#93b068', '#6c8f50'];
+  for (let i = 0; i < m; i++) { const x = r.bell() * w * 0.6, z = r.bell() * w * 0.3, l = h * r.range(0.55, 1.15), a = r.range(-0.12, 0.22), col = r.pick(C), snap = r.chance(0.16); if (snap) { const y = l * r.range(0.45, 0.7), s = r.sign(); n.ink.line([P(x, -0.05, z), P(x + a * y, y, z)], h * 0.030, { dark: 0.7, taper1: 0.1, sway: 0.15, color: col, tint: 0.8, word: n.word }); n.ink.line([P(x + a * y, y, z), P(x + a * y + s * l * 0.36, y - l * 0.16, z + 0.02)], h * 0.026, { dark: 0.6, taper0: 0.05, taper1: 0.6, sway: 0.25, color: col, tint: 0.8, word: n.word }); continue; }
+    n.ink.line([P(x, -0.05, z), P(x + a * l * 0.4, l * 0.5, z), P(x + a * l, l, z)], h * 0.030, { dark: 0.7, taper0: 0.05, taper1: 0.45, sway: 0.4, color: col, tint: 0.8, word: n.word }); const s = r.sign(), y = l * r.range(0.25, 0.6); n.ink.line([P(x + a * y, y, z), P(x + a * y + s * l * 0.12, y + l * 0.30, z + 0.01), P(x + a * y + s * l * 0.34, y + l * 0.34, z + 0.02)], h * 0.036, { dark: 0.55, taper0: 0.15, taper1: 0.85, sway: 0.4, color: col, tint: 0.8, word: n.word });
+    if (o.heads !== false && r.chance(0.35)) n.ink.line([P(x + a * l * 0.86, l * 0.86, z + 0.01), P(x + a * l * 1.02, l * 1.02, z + 0.01)], h * 0.075, { dark: 0.85, taper0: 0.25, taper1: 0.25, sway: 0.4, color: '#7a4a2c', tint: 0.8, word: n.word }); }
+}

@@ -100,16 +100,16 @@ const len = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const VERT = /* glsl */ `
 precision highp float; precision highp int;
 in vec4 position; in vec4 aTan, aStr, aCol; in float aMix;
-uniform mat4 viewMatrix, projectionMatrix; uniform float uTime, uLook, uViewH; uniform vec4 uWind, uAir, uFog; uniform vec3 uEye, uFwd, uInk, uPaper; uniform sampler2D uNoise;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uTime, uLook, uViewH; uniform vec4 uWind, uAir, uFog; uniform vec3 uEye, uFwd, uInk, uPaper; uniform sampler2D uNoise;
 ${REVEAL_GLSL}
 ${AIR_GLSL}
 out vec3 vS; out vec4 vP; out vec3 vC;
 void main() {
-  vec3 w = position.xyz + sway(position.xyz, aTan.w);
+  mat4 M = modelMatrix; M[0][3] = 0.; vec3 c = (M * vec4(position.xyz, 1.)).xyz, w = c + sway(c, aTan.w); float ms = length(M[1].xyz);
   float d = dot(w - uEye, uFwd);
   vec4 v = viewMatrix * vec4(w, 1.);
-  vec3 t = mat3(viewMatrix) * aTan.xyz; vec2 q = normalize(t.xy + vec2(1e-5, 0.)), n = vec2(-q.y, q.x);
-  float k = uViewH * .5 * projectionMatrix[1][1] / -v.z, hw = abs(position.w) * k, fade = min(1., hw / .5), s = sign(position.w);
+  vec3 t = mat3(viewMatrix) * (mat3(M) * aTan.xyz); vec2 q = normalize(t.xy + vec2(1e-5, 0.)), n = vec2(-q.y, q.x);
+  float k = uViewH * .5 * projectionMatrix[1][1] / -v.z, hw = abs(position.w) * ms * k, fade = min(1., hw / .5), s = sign(position.w);
   hw = max(hw, .5); v.xy += n * s * (hw + 1.) / k;
   vec3 ink = mix(uInk, aCol.rgb * mix(1., .72, aStr.z), aMix);   // the composite shows it grey until the thing below it is named
   float lum = dot(aCol.rgb, vec3(.3, .59, .11));

@@ -24,6 +24,12 @@ const ITEMS: Record<string, Item> = {
   river: { frame: [14, 9], look: 0.2, pitch: 24, build: (n, _c, w) => { w.river([[-7.5, 0.03, -3.5], [-3, 0.03, -1.2], [0.5, 0.03, -1.8], [3.5, 0.03, 0.8], [2.2, 0.03, 3.6], [5.5, 0.03, 6.5]], (t) => 1.5 + t * 1.6); for (const [x, z, q, s] of [[-2.6, -0.1, 0.5, 1], [2.2, -1.2, 0.7, 2], [4.9, 1.2, 0.45, 3], [0.4, 2.6, 0.6, 4]] as const) n.rock([x, z], { r: q, seed: s }); n.meadow([[-7, -6], [7, -6], [7, 5], [-7, 5]], 60, { seed, h: 0.4 }); } },
   falls: { frame: [16, 11], look: 4.4, pitch: 8, build: (n, _c, w) => { n.kawa([0, -1.5], w, { seed }); w.pool([0, 0.05, 2.0], 5.6, { rz: 2.2 }); n.rock([-4.4, 2.4], { r: 0.9, seed: 3 }); n.rock([4.6, 2.2], { r: 1.0, seed: 5 }); n.pine([5.6, -0.6], { h: 4.2, seed: 6 }); } },
   pool: { frame: [8, 5.4], look: 0, pitch: 34, build: (n, ctx, w) => { const p = w.pool([-1.7, 0.05, 0], 1.7); w.pool([2.1, 0.05, 0.2], 1.5, { ice: true }); p.drop(-1.9, 0.2); (window as unknown as { DROP: unknown }).DROP = p; void ctx; for (let i = 0; i < 9; i++) { const a = i * 0.72; n.rock([-1.7 + Math.cos(a) * 1.95, Math.sin(a) * 1.95], { r: 0.28 + (i % 3) * 0.09, seed: i + 2 }); } } },
+  bamboo: { frame: [8, 7.4], look: 3.2, build: (n) => { n.bamboo([0, 0], { h: 6, seed }); } },
+  willow: { frame: [9, 7], look: 2.6, build: (n) => { n.willow([0, 0], { h: 5.4, seed }); } },
+  cherry: { frame: [8.4, 7], look: 2.6, build: (n) => { n.cherry([0, 0], { h: 5, seed }); } },
+  plum: { frame: [6, 5], look: 1.8, build: (n) => { n.plum([0, 0], { h: 3.6, seed }); } },
+  persimmon: { frame: [7, 6.2], look: 2.4, build: (n) => { n.persimmon([0, 0], { h: 4.6, seed }); } },
+  wood: { frame: [9, 6], look: 1.4, build: (n) => { n.stump([-2.6, 0.6], { seed }); n.stump([-1.5, 1.5], { r: 0.24, seed: 2 }); n.timber([-3.4, 0.35, -1], [0.4, 0.8, -1.4], 0.25, { seed: 3 }); n.ki([2, 0], { h: 4.2, seed, roots: true }); n.reeds([-0.2, 1.6], { seed }); n.reeds([0.9, 1.9], { seed: 4, h: 1.0 }); } },
   rocks: { frame: [7, 4.4], look: 0.8, build: (n) => { n.rock([-1.7, 0], { r: 0.95, seed }); n.rock([0.2, 0.7], { r: 0.45, seed: seed + 1 }); n.rock([0.9, -0.5], { r: 0.8, form: 'stand', seed: seed + 2 }); n.rock([2.5, 0.2], { r: 0.75, form: 'crag', seed: seed + 3 }); n.rock([-0.2, 1.6], { r: 0.7, form: 'slab', seed: seed + 4 }); } },
   grass: { frame: [7, 4.4], look: 0.8, build: (n) => { n.pampas([-1.8, 0], { seed }); n.pampas([-0.9, -0.5], { seed: seed + 1, h: 1.4 }); n.meadow([[-3, -1], [3, -1], [3, 2], [-3, 2]], 40, { seed, h: 0.34 }); n.tuft([1.6, 0], { h: 0.8, blades: 14, seed }); } },
 };

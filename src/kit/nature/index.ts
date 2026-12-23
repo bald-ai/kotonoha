@@ -12,6 +12,14 @@ export class Nature extends NatureBase {
   /** 杉 */ cedar(at: V2 | V3, o: PlantOpts & T.CedarOpts = {}): Part { return this.stand(at, o, (r) => T.cedar(this, r, o)); }
   /** The tree that stands like 木. Face it to the camera with yaw. */ ki(at: V2 | V3, o: PlantOpts & T.KiOpts = {}): Part { return this.stand(at, o, (r) => T.ki(this, r, o)); }
   /** 林 (2) or 森 (3), read from the camera side. */ kiGroup(at: V2 | V3, count: 2 | 3, o: PlantOpts & T.KiOpts = {}): Part { return this.stand(at, o, () => { for (const [i, t] of T.kiGroup(count, o.h ?? 5).entries()) { const { seed, yaw, scale, ...rest } = o; void yaw; void scale; this.ki(t.at, { ...rest, seed: (seed ?? 1) * 7 + i, h: t.h, width: t.width, dot: t.dot }); } }); }
+  /** 竹 */ bamboo(at: V2 | V3, o: PlantOpts & T.BambooOpts = {}): Part { return this.stand(at, o, (r) => T.bamboo(this, r, o)); }
+  /** 柳 */ willow(at: V2 | V3, o: PlantOpts & T.WillowOpts = {}): Part { return this.stand(at, o, (r) => T.willow(this, r, o)); }
+  /** 桜 */ cherry(at: V2 | V3, o: PlantOpts & T.BlossomOpts = {}): Part { return this.stand(at, o, (r) => T.cherry(this, r, o)); }
+  /** 梅 */ plum(at: V2 | V3, o: PlantOpts & T.BlossomOpts = {}): Part { return this.stand(at, o, (r) => T.plum(this, r, o)); }
+  /** 柿 */ persimmon(at: V2 | V3, o: PlantOpts & { h?: number; fruit?: number } = {}): Part { return this.stand(at, o, (r) => T.persimmon(this, r, o)); }
+  /** A dead bough from a to b (world positions), radius in metres. */ timber(a: V3, b: V3, radius: number, o: PlantOpts & T.TimberOpts = {}): Part { return this.stand([0, 0, 0], o, (r) => T.timber(this, r, a, b, radius, o)); }
+  stump(at: V2 | V3, o: PlantOpts & { r?: number; h?: number } = {}): Part { return this.stand(at, o, (r) => T.stump(this, r, o)); }
+  /** 葦 */ reeds(at: V2 | V3, o: PlantOpts & D.ReedOpts = {}): Part { return this.stand(at, o, (r) => D.reeds(this, r, o)); }
   /** 石 */ rock(at: V2 | V3, o: PlantOpts & D.RockOpts = {}): Part { return this.stand(at, o, (r) => D.rock(this, r, o)); }
   /** 薄 */ pampas(at: V2 | V3, o: PlantOpts & D.PampasOpts = {}): Part { return this.stand(at, o, (r) => D.pampas(this, r, o)); }
   /** 山, a relief that faces +Z: put it far away, turn it to the camera. */ yama(at: V2 | V3, o: PlantOpts & F.YamaOpts = {}): Part { return this.distant(at, o, (r) => F.yama(this, r, o)); }

@@ -114,10 +114,10 @@ out vec2 vLf; flat out vec2 vLs;
 vec3 leafSway(vec3 p, float sw) { float along = dot(p.xz, uWind.xz), gust = .5 + .5 * sin(uWind.w * 1.1 - along * .35 + sin(uWind.w * .37 + p.x * .11) * 2.), lean = uWind.y * (.35 + .65 * gust), fl = sin(uTime * 5.3 + dot(p, vec3(2.1, 1.3, 1.7))) * .35 + sin(uTime * 2.1 + dot(p, vec3(.9, .4, 1.1))) * .65; return vec3(uWind.x, 0., uWind.z) * sw * (lean * .55 + fl * .10 * (.3 + uWind.y)) + vec3(0., sw * fl * .05 * (.3 + uWind.y) - sw * lean * .10, 0.); }`;
 /** Replaces what the world shader worked out for a plain vertex: centre of the leaf, wind, then a card in the picture plane. */
 const VERT_BODY = /* glsl */ `
-  { vec3 c = iPos.xyz + leafSway(iPos.xyz, sw); float gr = 1.;
-    if (iRot.w > .5) { gr = clamp((vRev.w - distance(iPos.xyz, vRev.xyz) - iRot.z * 1.3) / 1.5, 0., 1.); if (vRevX.x < 0.) gr = 1. - gr; gr -= 1.; gr = 1. + gr * gr * (2.7 * gr + 1.7); }
+  { mat4 M = modelMatrix; float open = 1. - M[0][3], gr = 1.; M[0][3] = 0.; vec3 at = (M * vec4(iPos.xyz, 1.)).xyz, c = at + leafSway(at, sw);
+    if (iRot.w > .5) { gr = clamp((vRev.w - distance(at, vRev.xyz) - iRot.z * 1.3) / 1.5, 0., 1.); if (vRevX.x < 0.) gr = 1. - gr; gr -= 1.; gr = 1. + gr * gr * (2.7 * gr + 1.7); }
     float ra = iRot.x * 6.2832 + sw * (.25 + uWind.y) * .55 * sin(uTime * 2.3 + iPos.x * 3. + iPos.y * 2.), cs = cos(ra), sn = sin(ra);
-    vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w * gr; q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+    vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w * gr * open * length(M[1].xyz); q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
     vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), T = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     wp = c + R * q.x + T * q.y; n = normalize(iNor.xyz - 128.); vLf = position.xy; vLs = vec2(iNor.w, iRot.z); }`;
 const FRAG_HEAD = /* glsl */ `in vec2 vLf; flat in vec2 vLs;\n${SHAPES}`;
@@ -139,16 +139,16 @@ export function leafMaterial(): RawShaderMaterial {
 const INK_VERT = /* glsl */ `
 precision highp float; precision highp int;
 in vec3 position; in vec4 iPos, color, aux, iNor, iRot;
-uniform mat4 viewMatrix, projectionMatrix; uniform float uTime, uLook; uniform vec4 uWind, uAir, uFog, uNight; uniform vec3 uEye, uFwd, uInk;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uTime, uLook; uniform vec4 uWind, uAir, uFog, uNight; uniform vec3 uEye, uFwd, uInk;
 ${REVEAL_GLSL}
 ${AIR_GLSL}
 out vec2 vP; out vec4 vC; flat out vec2 vS;
 void main() {
-  float sw = aux.y / 255.; vec3 c = iPos.xyz + sway(iPos.xyz, sw); float d = dot(c - uEye, uFwd);
+  float sw = aux.y / 255.; mat4 M = modelMatrix; float open = 1. - M[0][3]; M[0][3] = 0.; vec3 c = (M * vec4(iPos.xyz, 1.)).xyz; c += sway(c, sw); float d = dot(c - uEye, uFwd);
   float ra = iRot.x * 6.2832 + sw * .4 * sin(uTime * 2.1 + iPos.x * 3. + iPos.y * 2.), cs = cos(ra), sn = sin(ra);
-  vec4 v = viewMatrix * vec4(c, 1.); vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w; v.xy += vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+  vec4 v = viewMatrix * vec4(c, 1.); vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w * open * length(M[1].xyz); v.xy += vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
   float white = uNight.y * smoothstep(.3, .9, (iNor.y - 128.) / 127.) * .8;
-  vP = position.xy; vS = vec2(iRot.z, iNor.w); vC = vec4(mix(mix(uInk, color.rgb, .72), vec3(.93, .95, .98), white), color.a * (1. - air(c, d)));
+  vP = position.xy; vS = vec2(iRot.z, iNor.w); vC = vec4(mix(mix(uInk, color.rgb, 0.72), vec3(.93, .95, .98), white), color.a * (1. - air(c, d)));
   gl_Position = projectionMatrix * vec4(v.xyz * .994, 1.);
 }`;
 const INK_FRAG = /* glsl */ `

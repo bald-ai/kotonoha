@@ -7,13 +7,17 @@ const make = (fn, season = 'autumn') => { const n = new Nature({}, { season, wor
 // [name, build, most triangles one of them may cost]
 const PLANTS = [
   ['pine', (n) => n.pine([0, 0], { seed: 2 }), 11000], ['ki', (n) => n.ki([0, 0], { seed: 2 }), 4500], ['maple', (n) => n.maple([0, 0], { seed: 2 }), 7500],
-  ['cedar', (n) => n.cedar([0, 0], { seed: 2 }), 2200], ['far cedar', (n) => n.cedar([0, 0], { seed: 2, far: true }), 420], ['rock', (n) => n.rock([0, 0], { seed: 2 }), 1500], ['pampas', (n) => n.pampas([0, 0], { seed: 2 }), 1400],
+  ['cedar', (n) => n.cedar([0, 0], { seed: 2 }), 2200], ['far cedar', (n) => n.cedar([0, 0], { seed: 2, far: true }), 420], ['rock', (n) => n.rock([0, 0], { seed: 2 }), 1500], ['pampas', (n) => n.pampas([0, 0], { seed: 2 }), 1400], ['reeds', (n) => n.reeds([0, 0], { seed: 2 }), 400],
+  ['bamboo', (n) => n.bamboo([0, 0], { seed: 2 }), 4500], ['willow', (n) => n.willow([0, 0], { seed: 2 }), 7500], ['cherry', (n) => n.cherry([0, 0], { seed: 2 }), 8500], ['plum', (n) => n.plum([0, 0], { seed: 2 }), 2600], ['persimmon', (n) => n.persimmon([0, 0], { seed: 2 }), 7000],
+  ['森', (n) => n.kiGroup([0, 0], 3, { seed: 2 }), 13000], ['timber', (n) => n.timber([0, 0, 0], [4, 1, 0], 0.3, { seed: 2 }), 700], ['stump', (n) => n.stump([0, 0], { seed: 2 }), 500],
+  ['山', (n) => n.yama([0, 0], { seed: 2 }), 6500], ['ridge', (n) => n.ridge([0, 0], { seed: 2, trees: 30 }), 1200], ['cliff', (n) => n.cliff([0, 0], { seed: 2 }), 1500], ['cloud', (n) => n.cloud([0, 0], { seed: 2 }), 80],
 ];
-const sum = (n) => { const h = (a, k) => { let s = 0; for (let i = 0; i < k; i++) s = (s * 31 + Math.round(a[i] * 1000)) | 0; return s; }; return [h(n.g.pos, n.g.nv * 3), h(n.ink.pos, n.ink.nv * 4), h(n.leaf.pos, n.leaf.n * 4), h(n.needle.pos, n.needle.n * 4)].join(); };
+const farOf = (n) => n.farG;
+const sum = (n) => { const h = (a, k) => { let s = 0; for (let i = 0; i < k; i++) s = (s * 31 + Math.round(a[i] * 1000)) | 0; return s; }; return [h(farOf(n).pos, farOf(n).nv * 3), h(n.g.pos, n.g.nv * 3), h(n.ink.pos, n.ink.nv * 4), h(n.leaf.pos, n.leaf.n * 4), h(n.needle.pos, n.needle.n * 4)].join(); };
 
 for (const [name, fn, cap] of PLANTS) for (const season of SEASONS) test(`${name} in ${season}: finite, within budget, repeatable`, () => {
   const a = make(fn, season);
-  for (const [arr, k] of [[a.g.pos, a.g.nv * 3], [a.ink.pos, a.ink.nv * 4], [a.leaf.pos, a.leaf.n * 4], [a.needle.pos, a.needle.n * 4]]) for (let i = 0; i < k; i++) assert.ok(Number.isFinite(arr[i]), `${name}: broken vertex ${i}`);
+  for (const [arr, k] of [[a.farG.pos, a.farG.nv * 3], [a.g.pos, a.g.nv * 3], [a.ink.pos, a.ink.nv * 4], [a.leaf.pos, a.leaf.n * 4], [a.needle.pos, a.needle.n * 4]]) for (let i = 0; i < k; i++) assert.ok(Number.isFinite(arr[i]), `${name}: broken vertex ${i}`);
   assert.ok(a.tris > 0 && a.tris <= cap, `${name}: ${a.tris} triangles, cap ${cap}`);
   assert.equal(sum(a), sum(make(fn, season)));
 });

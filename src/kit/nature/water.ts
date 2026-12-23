@@ -11,7 +11,7 @@
  */
 import { BufferAttribute, BufferGeometry, GLSL3, RawShaderMaterial, type Mesh } from 'three';
 import { curve, fbm2, KIND, lerp, rgb, TAU, type Col, type V3 } from '../geo';
-import { GLOBALS, WORLD_FRAG, WORLD_VERT } from '../../core/look';
+import { WORLD_FRAG, WORLD_VERT } from '../../core/look';
 import { U } from '../../core/materials';
 import type { SceneCtx } from '../../core/scene';
 import { PAL } from './pal';
@@ -70,34 +70,37 @@ export class Water {
   }
 }
 
-/** Lines are drawn after light and flood (hook //#FRAG), so they can be ink on the blank sheet and foam on blue. k = 0 blank .. 1 named. */
+/**
+ * Replaces what the look worked out for the surface (hook //#FRAG, the last word before the pigment layer). Two readings of one drawing:
+ * unnamed = ink lines on bare paper, standing still; named = the same lines left as paper in blue pigment, running.
+ */
 const FRAG = /* glsl */ `
-  { float al = vFlow.x, ac = vFlow.y, half_ = vFlow.w; int w = int(vFlow.z + .5);
-    float t = uTime * k, ln = 0., soft = 0.;                         // unnamed water stands still
-    if (w <= 1) {
-      float fall = float(w), m = ac * half_, gap = mix(.46, .30, fall) * max(1., half_ * mix(.55, 1.2, fall));
-      float q = m / gap + (nB.g - .5) * mix(1.5, .5, fall), i = floor(q), f = abs(fract(q) - .5), h = fract(sin(i * 37.7 + vAux.w) * 91.7);
-      float ph = al * mix(.55, .9, fall) * (.8 + .5 * h) + h * 17. - mod(t * mix(1.1, 4.6, fall) * (.8 + .4 * h), 6.2832 * 50.);
-      float br = smoothstep(mix(-.15, -.6, fall), 1., sin(ph)) * (.65 + .35 * sin(al * .31 + i * 2.)), wd = mix(.15, .24, fall) * br, aa = fwidth(q) * .8;
-      ln = smoothstep(wd + aa, wd - aa, f) * step(.02, br) * smoothstep(1., .88, abs(ac));
-      float edge = (1. - abs(ac)) * half_; soft = (1. - fall) * smoothstep(.16, .10, edge + (nA.g - .5) * .10);
-      ln = max(ln, soft); ln *= smoothstep(1.4, .5, fwidth(q));
-    } else if (w == 2) {
-      float px = fwidth(wp.x) + fwidth(wp.z);
-      for (int i = 0; i < 4; i++) { vec4 d = uDrops[i]; float age = uTime - d.z; if (age > 6. || d.w <= 0.) continue; float r = distance(wp.xz, d.xy), a = d.w * exp(-age * .40); for (int j = 0; j < 3; j++) { float R = age * .75 - float(j) * .34; if (R > .02) ln = max(ln, a * smoothstep(.030 + px, .030, abs(r - R - (nA.g - .5) * .05)) * (1. - float(j) * .25)); } }
-      float e = (1. - ac) * half_; ln = max(ln, .9 * smoothstep(.045 + px, .045, abs(e - .13 - .03 * sin(uTime * .9 * k + nB.b * 9.))) * smoothstep(.42, .55, nA.b + .15));
-      vec2 gq = vec2(wp.x * .55 + wp.z * .2, wp.z * 2.4 + (nB.g - .5) * 2.2); float gl = abs(fract(gq.y) - .5), gh = fract(sin(floor(gq.y) * 71.3) * 437.5), gb = smoothstep(.35, 1., sin(gq.x * (1.2 + gh) + gh * 40. - uTime * .25 * k)) * .13; ln = max(ln, smoothstep(gb + fwidth(gq.y), gb, gl) * step(.01, gb) * .55 * smoothstep(.99, .80, ac));
-    } else {
-      vec2 c = wp.xz * 1.1 + (nA.gb - .5) * .5, i = floor(c), f = fract(c); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = fract(sin(vec2(dot(i + g, vec2(127.1, 311.7)), dot(i + g, vec2(269.5, 183.3)))) * 43758.5); float d = length(g + o - f); if (d < d1) { d2 = d1; d1 = d; } else d2 = min(d2, d); }
-      ln = smoothstep(.045, .015, d2 - d1) * .75; inkAmt *= .8;
+  { float al = vFlow.x, ac = vFlow.y, hw = vFlow.w, k = smoothstep(-6., 40., flood), T = mod(uTime, 600.) * k, ln = 0., shore = 0., deepen = 0.; int w = int(vFlow.z + .5);
+    if (w <= 1) {                                                   // river, falls: lines along the current, broken like a carver lifting the blade
+      float fall = float(w), m = ac * hw, gap = mix(.46, .30, fall) * max(1., hw * mix(.55, 1.2, fall));
+      float q = m / gap + (nz.g - .5) * mix(1.9, .5, fall), i = floor(q), f = abs(fract(q) - .5), h = fract(sin(i * 37.7 + vAux.x) * 91.7);
+      float ph = al * mix(.55, .9, fall) * (.8 + .5 * h) + h * 17. - T * mix(1.1, 4.6, fall) * (.8 + .4 * h);
+      float br = smoothstep(mix(-.15, -.6, fall), 1., sin(ph)) * (.65 + .35 * sin(al * .31 + i * 2.)), wd = mix(.17, .24, fall) * br, aa = fwidth(q) * .8;
+      ln = smoothstep(wd + aa, wd - aa, f) * step(.02, br) * smoothstep(1., .86, abs(ac)) * smoothstep(1.4, .5, fwidth(q));
+      float edge = (1. - abs(ac)) * hw; shore = (1. - fall) * smoothstep(.20, .12, edge + (nf.g - .5) * .14); deepen = (1. - fall) * smoothstep(.0, .55, 1. - abs(ac));
+    } else if (w == 2) {                                            // pool: level strokes, a line that follows the bank, rings
+      float px = fwidth(W.x) + fwidth(W.z);
+      for (int i = 0; i < ${DROPS}; i++) { vec4 d = uDrops[i]; float age = uTime - d.z; if (age > 6. || d.w <= 0.) continue; float r = distance(W.xz, d.xy), a = d.w * exp(-age * .40); for (int j = 0; j < 3; j++) { float R = age * .75 - float(j) * .34; if (R > .02) ln = max(ln, a * smoothstep(.030 + px, .030, abs(r - R - (nf.g - .5) * .05)) * (1. - float(j) * .25)); } }
+      float e = (1. - ac) * hw; shore = .9 * smoothstep(.050 + px, .050, abs(e - .13 - .03 * sin(uTime * .9 * k + nz.r * 9.))) * smoothstep(.40, .55, nz.g + .12); deepen = smoothstep(1., .35, ac);
+      vec2 gq = vec2(W.x * .55 + W.z * .2, W.z * 2.4 + (nz.g - .5) * 2.4); float gl = abs(fract(gq.y) - .5), gh = fract(sin(floor(gq.y) * 71.3) * 437.5), gb = smoothstep(.35, 1., sin(gq.x * (1.2 + gh) + gh * 40. - T * .25)) * .13; ln = max(ln, smoothstep(gb + fwidth(gq.y), gb, gl) * step(.01, gb) * .6 * smoothstep(.99, .80, ac));
+    } else {                                                        // ice: a net of cracks
+      vec2 c = W.xz * 1.1 + (nf.gr - .5) * .5, i = floor(c), f = fract(c); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = fract(sin(vec2(dot(i + g, vec2(127.1, 311.7)), dot(i + g, vec2(269.5, 183.3)))) * 43758.5); float d = length(g + o - f); if (d < d1) { d2 = d1; d1 = d; } else d2 = min(d2, d); }
+      ln = smoothstep(.050, .015, d2 - d1) * .8;
     }
-    vec3 foam = mix(vec3(.97, .96, .91), vec3(.70, .80, .88), uSky.x);
-    if (w == 1) c = mix(c, mix(uPaper, vec3(.35, .58, .74) * mix(1., .6, uSky.x), k * .9), ln * mix(.0, .75, k)); 
-    c = mix(c, mix(mix(c, uInk, .55), foam, k), ln * (w == 1 ? mix(.75, .0, k) : .9)); }`;
+    vec3 foam = mix(vec3(.985, .975, .93), vec3(1.35, 1.45, 1.55), uNight.x), body = vCol.rgb;
+    float still = (1. - k), shade = 1. - sh;
+    if (w == 1) { C = mix(foam, vec3(.42, .64, .80), ln * .55); tone = still * ln * .42 + .03 + shade * .10; }
+    else { C = mix(body * mix(1.30, .92, deepen), body, .35) * (.92 + .16 * nz.r); C = mix(C, foam, max(ln, shore) * .92); tone = max(ln, shore) * mix(.52, .0, k) + (1. - max(ln, shore)) * (.05 + .12 * deepen * nz.r + shade * .20); if (w == 3) tone *= .8; }
+    line = vAux.w * .8; }`;
 export function waterMaterial(drops: { value: Float32Array }): RawShaderMaterial {
   return new RawShaderMaterial({
     glslVersion: GLSL3, uniforms: { ...U, uDrops: drops },
-    vertexShader: GLOBALS + WORLD_VERT.replace('//#HEAD', 'in vec4 aFlow; out vec4 vFlow;').replace('//#VERT', 'vFlow = aFlow;'),
-    fragmentShader: GLOBALS + WORLD_FRAG.replace('//#HEAD', `in vec4 vFlow; uniform vec4 uDrops[${DROPS}];`).replace('//#SURFACE', 'water = false; hi *= .35;').replace('//#FRAG', () => FRAG),
+    vertexShader: WORLD_VERT.replace('//#HEAD', 'in vec4 aFlow; out vec4 vFlow;').replace('//#VERT', 'vFlow = aFlow;'),
+    fragmentShader: WORLD_FRAG.replace('//#HEAD', `in vec4 vFlow; uniform vec4 uDrops[${DROPS}];`).replace('//#SURFACE', 'kind = 99;').replace('//#FRAG', () => FRAG),
   });
 }
