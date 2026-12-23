@@ -467,14 +467,15 @@ export class Flow {
     game.lex.see('間', `${this.g.place}:gap`);
   }
   private peepOut(): void {
-    const { peep, gate } = this.p, c = this.ctx; peep.hide(); c.player.visible = true; c.cam.sway = 0; this.doors.setOpacity(0, this.doorText ? 1 : 0); gate.now.gap = gate.goal.gap = this.sign === '日' || this.sign === '月' ? 1 : 0; void c.mood.to(LATE, 0.7); audio.loop('river', this.told ? 0 : 0.3);
+    const { peep, gate } = this.p, c = this.ctx; peep.hide(); c.player.visible = true; c.cam.sway = 0; this.p.valley.shift.value = 0; this.doors.setOpacity(0, this.doorText ? 1 : 0); gate.now.gap = gate.goal.gap = this.sign === '日' || this.sign === '月' ? 1 : 0; void c.mood.to(LATE, 0.7); audio.loop('river', this.told ? 0 : 0.3);
   }
   /** Her head follows the pointer. Without one (keys only) it sways by itself, so that nobody misses a line. */
   private peeping(nx: number, dt: number): void {
     const { peep } = this.p, c = this.ctx, g = this.g;
     if (Math.abs(nx - this.lastX) > 0.004) { this.lastX = nx; this.stillT = 0; } else this.stillT += dt;
     if (this.stillT > 3.5 && !g.is('seen')) { this.driftT += dt; c.cam.sway = damp(c.cam.sway, Math.sin(this.driftT * 0.6) * 1.05 - c.cam.px, 3, dt); } else { this.driftT = 0; c.cam.sway = damp(c.cam.sway, 0, 4, dt); }
-    const n = peep.look(c.cam.cam.position.x - EYE[0], dt);
+    const off = c.cam.cam.position.x - EYE[0]; this.p.valley.shift.value = off;
+    const n = peep.look(off, dt);
     if (n > this.lines) { this.lines = n; audio.sfx('rin', { pitch: n * 2, gain: 0.7 }); }
     if (n >= 3 && !g.is('seen')) { g.mark('seen'); audio.cue('found'); game.lex.see('川', `${g.place}:gap`); }
   }

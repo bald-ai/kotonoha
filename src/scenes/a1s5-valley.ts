@@ -46,6 +46,8 @@ const RIVER_FRAG = /* glsl */ `
 export class Valley {
   /** One lantern on the water, far below. */
   readonly boat: Mesh;
+  /** Metres to the side. While she looks through the crack the river goes along with her eye: behind the wood lies one still picture. */
+  readonly shift = { value: 0 };
   private t = 0;
   private readonly way: V3[];
   constructor(ctx: SceneCtx, ch: number) {
@@ -75,7 +77,7 @@ export class Valley {
       if (cut > 0) { const A = run[cut - 1], B = { p: land(lerp(s[cut - 1][0], s[cut][0], 0.5), -EYE[1] / EDGE - 1e-4), u: run[cut].u }, m = 14; run.splice(cut, 0, ...Array.from({ length: m }, (_, i) => { const k = Math.pow((i + 1) / (m + 1), 0.8), x = lerp(A.p[0], B.p[0], k), z = lerp(A.p[2], B.p[2], k); return { p: [x, valleyLand(x, z) + 0.35, z] as V3, u: lerp(A.u, B.u, k) }; }), B); }
       w.ribbon(run.map((q) => q.p), (t) => { const q = run[Math.round(t * (run.length - 1))], d = EYE[2] - q.p[2]; return d * 0.036 * (0.72 + 0.5 * Math.pow(Math.abs(q.u * 2 - 1), 2)) * (1 + 0.1 * Math.sin(q.u * 9)); }, { double: false });
     }
-    ctx.mesh(new Mesh(w.bake(), ctx.own(worldMaterial({ frag: RIVER_FRAG }))));
+    ctx.mesh(new Mesh(w.bake(), ctx.own(worldMaterial({ uniforms: { uShift: this.shift }, head: 'uniform float uShift;', vert: 'wp.x += uShift;', frag: RIVER_FRAG }))));
     this.way = this.strokes[1].map(([tx, ty]) => land(tx, ty)).filter((p) => EYE[2] - p[2] > 60);
     const l = new Geo(94); l.paint({ word: 63, kind: 'emissive', color: '#ffd98c', line: 'thin' }); l.sphere(0.34, { seg: 8 }).move(0, 0.7, 0); l.plate([[-0.9, 0], [0.9, 0], [0.6, -0.3], [-0.6, -0.3]], 0.5, { kind: 'wood', color: '#2c2a33' }).move(0, 0.3, 0);
     this.boat = ctx.prop(l, { shadow: false }); this.update(0);

@@ -21,7 +21,7 @@ export const AFTER = { handL: [-15.6, 0, 3.4] as V3, handR: [15.6, 0, 3.4] as V3
 export const SLABS = [{ at: [-3.3, 0, 1.6] as V3, size: 2.3 }, { at: [3.3, 0, 3.2] as V3, size: 2.3 }, { at: [-3.4, 0, 5.4] as V3, size: 2.3 }, { at: [3.3, 0, -1.2] as V3, size: 2.1 }, { at: [-10.3, 0.02, -4.2] as V3, size: 1.3 }] as const;
 
 /** The moon. It rises beside the roof while she is busy; when the gate has turned it stands behind it, exactly in the open door as seen from the stone in the road, and nowhere else. */
-export const MOON = { rise: [42, 35, -60] as V3, door: [0, 26, -60] as V3, r: 5.6 };
+export const MOON = { rise: [42, 36.2, -60] as V3, door: [0, 26, -60] as V3, r: 5 };
 
 /** She arrives in the last sun: long shadows run to the rock. */
 export const DUSK = { ...MOODS.goldenHour, sunYaw: -34, sunPitch: 24, disc: 2 };
