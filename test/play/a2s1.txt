@@ -29,6 +29,7 @@ use word:kame
 use board:kame
 use word:me
 use board:me
+wait 3
 write
 until risen
 wait 2

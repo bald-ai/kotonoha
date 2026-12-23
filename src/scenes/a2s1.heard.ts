@@ -120,6 +120,8 @@ export interface HeardSetDef {
   when?: () => boolean;
   /** 'wind' (default) or 'now' = the only light and the only hook. */
   judge?: 'wind' | 'now';
+  /** Its answer is a whole journey: whoever watches from outside need not wait for the end of it. */
+  long?: boolean;
   hung?: (word: string, board: string) => void; taken?: (word: string) => void;
   /** While the wind passes (about a second). */
   test?: () => void;
@@ -141,7 +143,7 @@ export class Word {
   constructor(readonly def: WordDef) { this.signs = beats(def.text); this.sounds = toBeatRomaji(def.text).split('-'); }
 }
 export class HeardSet {
-  readonly rules: WordSet; busy = false; private round = 0;
+  readonly rules: WordSet; busy = false; idle = 0; private round = 0;
   constructor(readonly h: Heard, readonly def: HeardSetDef) {
     const all = store.section('heard', () => ({}) as Record<string, SetSave>), key = `${h.ctx.id}/${def.id}`; all[key] ??= newSet();
     this.rules = new WordSet(def.words.map((w) => ({ id: w, is: [def.is[w]] })), (b) => b, all[key], () => store.touch());
@@ -150,7 +152,7 @@ export class HeardSet {
   get open(): boolean { return !this.done && !this.busy && (this.def.when?.() ?? true); }
   boardOf(word: string): string | null { return this.rules.leafOn(word); }
   /** Everything about this set as if it had been solved (coming back to the place). */
-  finish(): void { for (const w of this.def.words) this.rules.save.on[w] = this.def.is[w]; this.rules.save.done = true; }
+  finish(): void { for (const w of this.def.words) this.rules.save.on[w] = this.def.is[w]; this.rules.save.done = this.rules.save.told = true; }
   touched(): number { return ++this.round; }
   get now(): number { return this.round; }
 }
@@ -313,7 +315,7 @@ export class Heard {
       void c.tween(1.7, (k) => { this.gust = Math.sin(k * Math.PI); }, ease.linear);
       await c.wait(1.25);
     }
-    const v = s.rules.judge(); store.save();
+    const v = s.rules.judge(); if (v.right) s.rules.told(); store.save();
     if (v.right) {
       const order = s.def.words.map((w) => this.words.get(w)!).sort((a, b) => a.board!.pos.x - b.board!.pos.x);
       for (const w of order) { audio.cue('word'); w.lights.forEach((l) => { l.hueTo = 1; l.litTo = 1; l.vy += 0.9; }); if (this.water) this.water.ring(w.board!.pos.x, w.board!.pos.z + 0.3, 0.7); await c.wait(s.def.judge === 'now' ? 0.35 : 0.42); }
@@ -396,6 +398,8 @@ export class Heard {
 
   private update(dt: number): void {
     this.t += dt; const { t } = this, inp = this.ctx.app.input, cam = this.ctx.cam;
+    // she came back while the wind was still on its way: it reads now
+    for (const s of this.sets) { if (this.flying || !s.open || !s.rules.unread) { s.idle = 0; continue; } s.idle += dt; if (s.idle > 1.4) { s.idle = 0; void this.judge(s, s.now); } }
     for (const w of this.words.values()) {
       const s = this.setOf(w), on = !w.board && this.here(w) && !!s && !s.done && (s.busy || s.open), p = w.def.at(), n = w.lights.length, size = w.def.size ?? 0.68, gap = size * 1.08; w.there = on;
       const who = w.def.who?.() ?? p; w.pos.set((p[0] + who[0]) / 2, (p[1] + who[1]) / 2, (p[2] + who[2]) / 2);
@@ -443,7 +447,8 @@ export class Heard {
   }
   private knocked = 0;
 
-  report(): unknown { return { held: this.held?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => ({ id: s.def.id, open: s.open, done: s.done, busy: s.busy, misses: s.rules.save.misses, tries: s.rules.save.tries, on: { ...s.rules.save.on }, words: s.def.words, boards: s.def.boards })) }; }
+  /** `long`: a set whose answer is a whole journey; nobody has to wait for its end. */
+  report(): unknown { return { busy: this.flying > 0 || this.sets.some((s) => (s.open && s.rules.unread) || (s.busy && !(s.def.long && s.done))), held: this.held?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => ({ id: s.def.id, open: s.open, done: s.done, busy: s.busy, misses: s.rules.save.misses, tries: s.rules.save.tries, on: { ...s.rules.save.on }, words: s.def.words, boards: s.def.boards })) }; }
   /** For the mirror. */
   get body(): InstancedMesh { return this.mesh; }
 }

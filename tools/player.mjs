@@ -37,7 +37,7 @@ export function steps(b, { film = false, touch = false } = {}) {
     let calm = 0, t = 0, s0, brush = false;
     for (; t < limit; t += 0.25) {
       await step(0.25); s0 = await st(); if (film && t % 1 === 0.5) await b.shot('film');
-      const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.length || s0.busy || g.flying > 0 || [...(g.sets ?? []), ...(g.stones ?? [])].some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
+      const g = s0.game ?? {}, busy = s0.player.walking || s0.using || s0.locked.length || s0.busy || s0.heard?.busy || g.flying > 0 || [...(g.sets ?? []), ...(g.stones ?? [])].some((x) => x.busy) || (g.rings ?? []).some((x) => !x.usable && x.busy);
       calm = busy ? 0 : calm + 1; if (calm >= 3) return s0;
       const w = s0.locked.includes('write'); if (brush && (!w || t % 3 === 0)) { await b.key('Space', 'up'); brush = false; } if (w && !brush) { await b.key('Space', 'down'); brush = true; }
     }

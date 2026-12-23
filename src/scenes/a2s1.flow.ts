@@ -131,10 +131,10 @@ export class Flow {
     h.word({ id: 'kame', text: 'かめ', at: () => this.floating(), thing: 'two lights over the island', when: () => this.lightK > 0, say: () => this.point([0.9, 0.75, -0.9], 0, 'pole') });
     h.word({ id: 'me', text: 'め', at: () => [AT.head[0] + 0.15, 2.55 + 0.05 * Math.sin(this.t * 1.7), AT.head[2] + 0.6], r: 0.7, thing: 'light over the boulder', when: () => this.meK > 0, say: () => this.point([AT.head[0] + 0.3, 1.5, AT.head[2] + 0.7], 0, 'pole') });
     this.ki = h.set({ id: 'ki', words: ['ki'], boards: ['ki'], is: { ki: 'ki' }, judge: 'now', when: () => this.state === 1 && !this.busy, right: () => this.tree() });
-    this.kawa = h.set({ id: 'kawa', words: ['kawa'], boards: ['kawa'], is: { kawa: 'kawa' }, judge: 'now', when: () => this.state === 2 && !this.busy, right: () => this.river() });
-    this.four = h.set({ id: 'four', words: ['frogs', 'gama', 'crab', 'kachi'], boards: ['moon', 'garden', 'crab', 'raft', 'wani', 'kame'], is: { frogs: 'moon', gama: 'garden', crab: 'crab', kachi: 'raft' }, when: () => this.state === 4 && !this.busy,
+    this.kawa = h.set({ id: 'kawa', long: true, words: ['kawa'], boards: ['kawa'], is: { kawa: 'kawa' }, judge: 'now', when: () => this.state === 2 && !this.busy, right: () => this.river() });
+    this.four = h.set({ id: 'four', long: true, words: ['frogs', 'gama', 'crab', 'kachi'], boards: ['moon', 'garden', 'crab', 'raft', 'wani', 'kame'], is: { frogs: 'moon', gama: 'garden', crab: 'crab', kachi: 'raft' }, when: () => this.state === 4 && !this.busy,
       hung: (id, b) => { const r = this.riders.get(id as RiderId)!; r.want = true; for (const q of r.who) q.a.lookAt(h.boards.get(b)!.def.at); this.sync(r); }, taken: (id) => { const r = this.riders.get(id as RiderId)!; r.want = false; for (const q of r.who) q.a.lookAt(null); this.sync(r); }, wrong: (n, drop) => this.lost(n, drop as RiderId | null), right: () => this.run(5) });
-    this.kame = h.set({ id: 'kame', words: ['kame', 'me'], boards: ['kame', 'me'], is: { kame: 'kame', me: 'me' }, judge: 'now', when: () => this.state === 7 && !this.busy,
+    this.kame = h.set({ id: 'kame', long: true, words: ['kame', 'me'], boards: ['kame', 'me'], is: { kame: 'kame', me: 'me' }, judge: 'now', when: () => this.state === 7 && !this.busy,
       hung: (id) => { if (id === 'me') { this.turtle.lid = 0.12; audio.sfx('thud', { gain: 0.5 }); this.ctx.after(0.35, () => { if (this.state === 7) this.turtle.lid = 0; }); } }, right: () => this.eye() });
     void open;
   }
@@ -190,6 +190,7 @@ export class Flow {
   /** Everything as it stands when state n begins. */
   place(n: number): void {
     const { ctx, nagi, boat, sky, water, turtle } = this, her = this.her, wet = n >= 3;
+    for (const [w, i] of WORDS) if (n > i && !ctx.named(w)) { ctx.flags.set(`named.${ctx.id}.${w}`, true); ctx.reveal.set(ctx.ch(w), 1); }       // she left in the middle of a flood
     sky.night = wet ? 1 : 0; water.speed = wet ? 1 : 0; ctx.mood.set({ ...NIGHT, ...(wet ? OPEN : CLOSED), ...(n >= 6 ? MOONLIT : {}) }); water.mist = 1; sky.mist = wet ? 1 : 2; this.unveil(wet ? 1 : 0);
     sky.moon = water.moon = n >= 6 ? 1 : 0; this.lightK = 0; this.meK = 0; this.passed = n >= 3 ? n : 0;
     audio.layers(n >= 6 ? 6 : n >= 4 ? 2 : n >= 3 ? 1 : 0, 6);
@@ -225,9 +226,9 @@ export class Flow {
 
   /** Tests and pictures: go straight to the beginning of state n. */
   jump(n: number): void {
-    const f = this.ctx.flags, id = this.ctx.id, done = (h: HeardSet, on: boolean) => { if (on) h.finish(); else { h.rules.save.done = false; h.rules.save.on = {}; } for (const w of h.def.words) { const W = this.h.words.get(w)!; if (W.board) W.board.word = null; W.board = on ? this.h.boards.get(h.def.is[w])! : null; if (W.board) W.board.word = W; } };
+    const f = this.ctx.flags, id = this.ctx.id, done = (h: HeardSet, on: boolean) => { if (on) h.finish(); else { h.rules.save.done = h.rules.save.told = false; h.rules.save.on = {}; } for (const w of h.def.words) { const W = this.h.words.get(w)!; if (W.board) W.board.word = null; W.board = on ? this.h.boards.get(h.def.is[w])! : null; if (W.board) W.board.word = W; } };
     for (const [i, m] of [[0, 'woke'], [3, 'up'], [5, 'tour'], [6, 'wani'], [7, 'eye'], [8, 'risen']] as const) f.set(`${id}.${m}`, n > i); f.set(`${id}.queue`, n > 4); done(this.ki, n > 1); done(this.kawa, n > 2); done(this.four, n > 4); done(this.kame, n > 7);
-    const words = [['き', 1], ['かわ', 2], ['かさ', 5], ['かに', 5], ['にわ', 5], ['つき', 5], ['わに', 6], ['かめ', 8]] as const; for (const [w, i] of words) { f.set(`named.${id}.${w}`, n > i); this.ctx.reveal.set(this.ctx.ch(w), n > i ? 1 : 0); }
+    for (const [w, i] of WORDS) { f.set(`named.${id}.${w}`, n > i); this.ctx.reveal.set(this.ctx.ch(w), n > i ? 1 : 0); }
     this.ctx.script.clear(); game.lex.confirm(['き', 'か', 'わ', 'に', 'つ', 'さ', 'め'].slice(0, n > 7 ? 7 : n > 4 ? 6 : n > 2 ? 3 : n > 1 ? 1 : 0), 'jump'); this.busy = true; this.trip = false; this.place(n); void this.run(n);
   }
   async run(n: number): Promise<void> {
@@ -500,6 +501,8 @@ export class Flow {
   }
 }
 const PLATES: readonly V2[] = SIGN_PLATES;
+/** After which state a word has its colour. */
+const WORDS = [['き', 1], ['かわ', 2], ['かさ', 5], ['かに', 5], ['にわ', 5], ['つき', 5], ['わに', 6], ['かめ', 8]] as const;
 import { Matrix4 } from 'three';
 const M = new Matrix4(), X = new Vector3();
 void SHELL;
