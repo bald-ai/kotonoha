@@ -1,6 +1,6 @@
 # PARTIAL 1: what the playtesters stumbled over, and what became of it
 
-Prologue, I-1, I-2, I-3. Sources: `blind1.log`, `blind2.log`, `open1.log`, `keeper.log` (all on rc3, c4b7bc4), `keeper4.log` (rc4), `keeper5.log` to `keeper8.log` (rc5), GATE-LOG entries 5 and 6 and the art reviews in the mail.
+Prologue, I-1, I-2, I-3. Sources: `blind1.log`, `blind2.log`, `open1.log`, `keeper.log` (all on rc3, c4b7bc4), `keeper4.log` (rc4), `keeper5.log` to `keeper8.log` (rc5), `keeper9.log` to `keeper13.log` (rc6, rc7; for the last five I looked at the pictures, they have few words), GATE-LOG entries 5 and 6 and the art reviews in the mail.
 The blind players and open1 were stopped in I-2. The end of I-2 and all of I-3 have been seen by the goal keeper only, who is not blind.
 Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and what was not.
 
@@ -23,6 +23,8 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | Act card on top of the smallest stone, 8 s long (all) | Below the picture, smaller, 4 to 5 s |
 | Two lines of text on top of each other (open1, blind2) | The old one goes first |
 | Two leaves laid together do nothing before I-3 (keeper) | They lean towards each other, and part |
+| **A leaf that is in her hand already, or that she drags, does not go into a planting ring when it lands on the stones** (found while I followed two silent clicks in keeper12; nobody had written it down) | The second click area on the ground knew only the bare click. A held 木 was a tree for two seconds, as if it were the wrong leaf; a dragged leaf flew home. Now all three ways mean the same, in I-3 and at the beds of IV-1. Both test players can take the leaf first or drag it (`--first hand`, `--first drag`) |
+| The way out of a close view needs two clicks with a leaf in the hand, and then the leaf is gone (keeper13, steps 6 and 7) | One click leads out and she keeps the leaf. Esc still goes one step at a time |
 
 ## Prologue
 
@@ -71,7 +73,7 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | Basin, bowl, upturned cup, lantern, door say nothing (open1, blind1, blind2) | One last drop, cold soot, she lifts the cup and looks under it, the door shivers; later water, fire, a ring on the moon |
 | "nothing says that the disc on the roof takes a leaf" (blind2) | It winks at the leaf she carries for it, more often when she holds it |
 | **The moon fell off the mirror** (keeper) | The scene at the door cannot start any more once the mirror has opened, and a leaf waits before a mirror that is only busy |
-| Click on the mirror sent her to the door (keeper) | The mirror remembers the click |
+| Click on the mirror sent her to the door (keeper; keeper12, step 3, on its rim) | The mirror remembers the click while the sky is changing, and the whole disc answers. Before, only the inner 0.95 m of 1.72 m did |
 | "the thin one is not here" when both wake (keeper) | First a picture with both of them in it, then close |
 | The shadows that write went too quickly (open1) | 3 s to look instead of 1.3 |
 | The leaves in her hand cover her | She writes on the sky from the foot of the steps: above the fan, and half as far to walk |
@@ -102,6 +104,7 @@ From e3f0ec3 to 431cf94 (16:43) the notes on the step of I-2 lay on top of each 
 Candidate 7 (f198924, approved 18:08) ends with 431cf94 and the cure of systems for two signs on one place. Only on main, for the next build:
 
 * the first glade closed at its lower edge before the first word, and the writing hint at the foot of the page: **the two faults that the message to the user calls known** (198e7ec, 7b35b25),
+* **the leaf in the hand or dragged goes into a planting ring in I-3, the whole mirror of I-2 answers, one click leads out of a close view (41e4c32). The first of these can mislead a player of candidate 7: she should click the ring first and then choose,**
 * strokes by tapping, a slab that starts empty (7b35b25),
 * the jokes and the wind inside the close views, the light bucket of the snowman (d97a87a),
 * the way on in I-3 from the picture of the milestone (0fb793d),
@@ -132,8 +135,11 @@ Candidate 7 (f198924, approved 18:08) ends with 431cf94 and the cure of systems 
 | Real browser, by hand | 7b35b25 | the writing hint from the wide picture, taps in front of the leaf |
 | `gate/overlap.mjs` | 7b35b25 | I-2, I-3: no two signs on one place |
 | Every floor against the real camera | 198e7ec | 0 spots outside or under the buttons |
+| `dry.mjs --all --first hand` and `--first drag`, new | 41e4c32 | the whole climb, 18 places, passes both ways. Counter-check without the repair: I-3 is stuck both ways |
+| `dry.mjs --touch` again | 41e4c32 | I-1, I-2, I-3 pass |
+| Real browser again after the performance work, `bot.mjs` | 6073ccc | prologue 12, I-1 27, I-2 25, I-3 34 steps to their end, no errors. Pictures of every step of prologue, I-1 and I-3 and of the first 22 of I-2 looked at. Four earlier attempts broke off, three at I-2 and one at I-3: one because the kernel killed my browser for memory (`dmesg`, same process number), two in the second of such a kill, one because a screenshot took longer than 30 s. The game reported no error in any of them |
 | Garbage while nothing happens | 0fb793d | I-1 3203, I-3 3977 bytes a frame (limit 4096) |
 | After the performance work on actors, start and close views (bca5f0f), with the scarf | the commit of this line | `dry.mjs` prologue, I-1, I-2, I-3 pass, 12 shader programs translate, one picture of each place looked at |
 | Endless sounds from place to place | 600130b | none is left over (found by a2s4: river, waterfall, birds, fire, snow and wind ran on in the next places; candidate 7 still has river and waterfall in I-2) |
 
-**Not checked.** Nobody has listened to a single sound. I have tried a finger only in Node; systems reports the way from the cover through IV-3 in real Chrome with nothing but a finger, on builds of 16:40 and 17:03, before my last changes. `perf.mjs` has not run on these places since the changes. The joke in the close views and the wind across them I have seen as films from Node, not in a browser. And no blind player has played any repaired version: what the three testers say is about rc3, and the keeper, who played rc4 to rc7, is not blind. The scarf in small pictures I have seen in still pictures from Node only. The build of the whole game had 5,122,319 bytes at 18:40, over the target of 4 MB.
+**Not checked.** Nobody has listened to a single sound. I have tried a finger only in Node; systems reports the way from the cover through IV-3 in real Chrome with nothing but a finger, on builds of 16:40 and 17:03, before my last changes. `perf.mjs` has not run on these places since the changes. The joke in the close views and the wind across them I have seen as films from Node, not in a browser. And no blind player has played any repaired version: what the three testers say is about rc3, and the keeper, who played rc4 to rc7, is not blind. What 41e4c32 changed has been played in Node only, not in a browser. The build of the whole game had 5,122,319 bytes at 18:40, over the target of 4 MB.
