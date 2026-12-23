@@ -11,7 +11,7 @@
  *   h.L.x += ...                      // h.L, h.R: extra shift and turn of each hand (x right, y up, z towards the eye)
  *   h.dress({ coat: '#4a7a9a' })      // her colours
  */
-import { Object3D, type BufferAttribute } from 'three';
+import { Object3D, Vector2, type BufferAttribute } from 'three';
 import { Geo, curve, lerp, mix, type Brush, type Col, type Part, type V3 } from '../kit/geo';
 import { INK as INKS, PIGMENT as P } from '../core/look-palette';
 import { Joint, Rig } from '../core/puppet';
@@ -29,11 +29,19 @@ const RIG = new Rig([
 type J = (typeof RIG.names)[number];
 const j = RIG.id, round = (t: number, tip: number) => (t > 1 - tip ? Math.sqrt(Math.max(0, 1 - ((t - 1 + tip) / tip) ** 2)) : 1);
 
+/** Outline ids of the two mittens (palm; +1 is the thumb): the knitting shows there. */
+const WOOL: [number, number] = [0, 0];
+/** Stitches: small slanted pairs in columns, seen only from close by. uv.x runs along the hand in metres, uv.y once round it. */
+const KNIT = /* glsl */ `
+  { float i_ = min(abs(vAux.x - uWool.x - .5), abs(vAux.x - uWool.y - .5));
+    if (i_ < .9) { vec2 q_ = vec2(uv.y * 24., uv.x * 190.); float c_ = abs(fract(q_.x) - .5) * 2., r_ = fract(q_.y + c_ * .72), g_ = smoothstep(.70, 1., c_) * .55 + smoothstep(.24, .0, min(r_, 1. - r_)) * .60, n_ = smoothstep(1.9, .6, dep) * clamp(1.4 - fwidth(q_.y) * 2.2, 0., 1.);
+      C *= 1. - .26 * g_ * n_; extra = .20 * g_ * n_; } }
+`;
 function model(coat: Col, dark: boolean): Geo {
   const night = (c: Col, k: number): Col => mix(c, INKS.sumi, k), g = new Geo(91).paint({ line: 'bold', word: CH.dress, kind: 'cloth' }), wool: Col = dark ? night(P.azurite, 0.10) : INKS.paper, cloth: Col = dark ? night(P.indigo, 0.35) : coat, trim: Col = dark ? P.mist : INKS.paper;
   for (const s of [1, -1]) {
     // modelled for a hand on the right edge of the paper, whose edge is at x = 0 here; the paper lies at z = 0
-    const m = (p: V3): V3 => [p[0] * s, p[1], p[2]], H = s > 0 ? j.handR : j.handL, T = s > 0 ? j.thumbR : j.thumbL, id = g.newId(), b = (o: Brush): Brush => ({ ...o, joint: H });
+    const m = (p: V3): V3 => [p[0] * s, p[1], p[2]], H = s > 0 ? j.handR : j.handL, T = s > 0 ? j.thumbR : j.thumbL, id = g.newId(), b = (o: Brush): Brush => ({ ...o, joint: H }); WOOL[s > 0 ? 0 : 1] = id;
     const parts: Part[] = [];
     // palm and fingers: one soft bag behind the paper, its side looks out beside it
     parts.push(g.tube(curve([[0.040, -0.082, -0.014], [0.036, -0.046, -0.026], [0.022, -0.004, -0.033], [0.002, 0.034, -0.034], [-0.012, 0.050, -0.032]].map((p) => m(p as unknown as V3)), 16), (t) => lerp(0.031, 0.0435, Math.min(1, t * 2.6)) * round(t, 0.42) + 0.0008, { ...b({ color: wool, id }), sides: 18 }));
@@ -73,7 +81,7 @@ export class Hands extends Performer<J, HandsAct> {
   readonly hold = new Object3D();
   private coat: Col; private night: boolean;
   constructor(o: { coat?: Col; dark?: boolean } = {}) {
-    super('hands', RIG, model(o.coat ?? DEFAULT_LOOK.coat, !!o.dark).bake(), 'hold'); this.coat = o.coat ?? DEFAULT_LOOK.coat; this.night = !!o.dark; this.root.add(this.hold);
+    super('hands', RIG, model(o.coat ?? DEFAULT_LOOK.coat, !!o.dark).bake(), 'hold', { head: 'uniform vec2 uWool;', surface: KNIT, uniforms: { uWool: { value: new Vector2(WOOL[0], WOOL[1]) } } }); this.coat = o.coat ?? DEFAULT_LOOK.coat; this.night = !!o.dark; this.root.add(this.hold);
     this.spring(26, 1, 'root', 'env'); this.spring(15, 0.7, 'flap'); this.spring(18, 0.85, 'handL', 'handR', 'thumbL', 'thumbR');
   }
   dress(o: { coat?: Col }): this { if (o.coat) this.coat = o.coat; this.repaint(); return this; }
