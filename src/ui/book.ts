@@ -38,6 +38,8 @@ export class Book {
   private shut: (() => void) | null = null;
   private list: Spread[] = [];
   private at = 0;
+  /** Upright window: there is only room for one page, so every page is a leaf of its own. */
+  private narrow = false;
   private busy = false;
   private stage!: HTMLElement;
   private em = 16;
@@ -53,7 +55,7 @@ export class Book {
     const d = this.desk, free = d.stage.hold('book'), unlock = d.stage.input.lock('ui');
     const root = el('div', 'nb'), book = el('div', 'nb-book'); this.root = root; this.stage = el('div', 'nb-pages');
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str('book.title'));
-    this.list = this.spreads();
+    this.narrow = d.stage.width <= d.stage.height; root.classList.toggle('narrow', this.narrow); this.list = this.spreads();
     let to = this.list.findIndex((s) => s.key === memory().at);
     if (typeof where === 'string') to = this.list.findIndex((s) => s.tab === where);
     else if (where) { to = this.findWord(where.word); } else { const fresh = this.news(); if (fresh >= 0) to = fresh; }
@@ -92,8 +94,13 @@ export class Book {
     const out: Spread[] = [{ key: 'tree', tab: 'tree', wide: true, left: () => this.tree(), right: () => el('div') }], book = this.game.book();
     if (!book.length) out.push({ key: 'words', tab: 'words', left: () => this.empty('emp.words'), right: () => el('div', 'nb-in') });
     for (const p of book) for (let k = 0; k * PER_PAGE < p.words.length; k++) out.push({ key: `${p.place}.${k}`, tab: 'words', left: () => this.place(p, k), right: () => this.word(p) });
+    const pics = this.game.pictures(), none = () => el('div');
+    if (this.narrow) {
+      out.push({ key: 'sounds', tab: 'sounds', left: () => this.shell(), right: none }, { key: 'sounds.2', tab: 'sounds', left: () => this.house(), right: none });
+      for (let k = 0; k === 0 || k * 2 < pics.length; k++) out.push({ key: `pictures.${k}`, tab: 'pictures', left: () => this.pictures(k * 2), right: none });
+      out.push({ key: 'envelope', tab: 'envelope', left: () => this.envelope(), right: none }); return out;
+    }
     out.push({ key: 'sounds', tab: 'sounds', left: () => this.shell(), right: () => this.house() });
-    const pics = this.game.pictures();
     for (let k = 0; k === 0 || k * 4 < pics.length; k++) out.push({ key: `pictures.${k}`, tab: 'pictures', left: () => this.pictures(k * 4), right: () => this.pictures(k * 4 + 2) });
     out.push({ key: 'envelope', tab: 'envelope', left: () => this.envelopeText(), right: () => this.envelope() });
     return out;
@@ -118,7 +125,8 @@ export class Book {
     const fwd = i > this.at, was = this.list[this.at], s = this.list[i]; this.at = i; this.desk.sfx('page');
     const old = [...this.stage.children] as HTMLElement[], oldL = old.find((x) => x.classList.contains('l'))!, oldR = old.find((x) => x.classList.contains('r'));
     const L = this.page('l', s.left(), s.wide), R = s.wide ? null : this.page('r', s.right());
-    if (settings.calm || was.wide || s.wide) { // the tree goes across the fold: lay one picture over the other
+    this.root.classList.remove('detail');
+    if (settings.calm || was.wide || s.wide || this.narrow) { // the tree goes across the fold: lay one picture over the other
       for (const x of [L, R]) if (x) { x.classList.add('soft'); this.stage.append(x); }
       this.busy = true; void this.desk.wait(0.03).then(() => { for (const x of [L, R]) x?.classList.add('in'); }); void this.desk.wait(settings.calm ? 0.12 : 0.36).then(() => { for (const x of old) x.remove(); for (const x of [L, R]) x?.classList.remove('soft', 'in'); this.busy = false; }); this.marks(); return;
     }

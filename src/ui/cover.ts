@@ -27,7 +27,7 @@ export class Cover {
     brush.width = Math.round(px * 1.3 * k); brush.height = Math.round(px * 3.15 * k); brush.style.width = `${px * 1.3}px`; brush.style.height = `${px * 3.15}px`; brush.setAttribute('aria-hidden', 'true');
     const seal = el('div', 'cover-seal seal', svg('0 0 100 100', `<path d="${sealPath(8, 10, 1.6)}" fill="var(--shu)"/>`)); for (const c of 'ことのは') seal.append(inkGlyph(c, rem() * 1.12, { color: '#fff4e0', weight: 1.5, hairs: false }));
     name.append(el('span', 'sr', str('cover.title')), brush, seal);
-    const latin = el('div', 'cover-latin', str('cover.title'));
+    const title = str('cover.title'), latin = el('div', 'cover-latin it', title[0] + title.slice(1).toLowerCase()); latin.setAttribute('aria-hidden', 'true');
     const menu = el('nav', 'cover-menu');
     root.append(el('div', 'cover-title', name, latin), menu);
     d.full.append(root); d.show(root);
