@@ -1,6 +1,86 @@
 # UI: the interface
 
-Owner: interface lead. Work in progress; the words below are already final text.
+Everything in the DOM: `src/ui/**`, `src/index.html`, `assets/fonts/**`, `tools/fonts.py`, `tools/uishot.mjs`. The border to the game is `src/game/ports.ts`:
+the game says **what and when**, the interface decides **how**. Scenes never touch the DOM; they call `game.ui.…` (or the shorter `stage(ctx).tell()` of docs/SYSTEMS.md).
+
+## 1. The idea
+
+The interface is cut from the same paper as the world. Three voices, and no fourth:
+
+| Voice | What it says | How |
+|---|---|---|
+| **Print** | the narrator, buttons, titles | IM Fell Double Pica, roman and italic: metal type pressed into paper |
+| **Pencil** | small Japanese, and everything *she* writes | Klee One SemiBold: letter shapes for learners |
+| **Brush** | every sign that matters | our own strokes (`src/ink`), drawn once on a small canvas. A sign in the notebook is the same hand as on the stone |
+
+- **Vermilion** (`--shu`) only for the seal, the thread and what is chosen. Never for decoration.
+- Two materials: `.paper` (torn washi: pale fibres outside, the sheet inside) and `.block` (a printed field with a carved key line). No rounded boxes, no glass, no borders.
+- A button is a **word with a brush line under it** (`.btn`). The line grows when she points at it. A choice among several is **circled**, as on a Japanese form (`circled()` in `menu.ts`).
+- Quiet: while she plays there are three marks on the picture (notebook seal, bag, a rest). They step back for cutscenes, the brush and any question.
+- **It learns with her** (`learn.ts`): once she knows 休 the rest mark carries it, 閉 closes the notebook, 上 下 turn its pages, 小 中 大 are the sizes of the text, 見 読 書 開 聞 stand beside what a click will do.
+- Everything scales like a print: `1rem` = 16 px at 1280 x 720, 24 px at 1080p, 48 px at 4K. Text is never under 16 px, targets never under 44 px. "Bigger text" multiplies `--t1 --t2 --t3`.
+
+## 2. For scene builders
+
+```ts
+game.ui.narrate(str('i1.3'))                    // one line at the lower edge; a new one replaces the old one
+game.ui.say(at, { who: 'river', text: 'てがみが いる！', romaji: 'tegami ga iru!', onBeat: (n) => ring(n) })   // await said.done
+game.ui.nudge({ text: str('nud.walk'), draw: 'walk' })        // walk keys click drag hold book hint; null takes it away
+game.ui.hover({ at, label: 'An old bell', action: 'Ring', signs: [game.lookup('山')] })
+game.ui.label({ at, kanji: '山', kana: 'やま', meaning: 'mountain' })
+await game.ui.chooseLeaf({ leaves, at, current, purpose: 'hang' })        // { leaf } | { takeBack } | null
+await game.ui.choose({ at, text: 'She holds out a cup.', options: [{ id: 'a', text: 'Take it' }] })
+await game.ui.spell({ signs, marks: ['rain'], max: 5, leaves, rings, start, bare, changed, control })
+game.ui.strip({ id, parts, tray, slot, tile })                // the sentence of a stele; parts[].turn 0..1 turns a plate, 0.5 = it hangs half way
+game.ui.readCard({ at, base: '手紙', kana: 'てがみ', romaji: 'tegami', meaning: 'letter', giver: 'from the fox' })   // one word of the page
+game.ui.caption('…')  /  caption(['first', 'second'])  /  caption(null)          // a line that stays; two texts fade into each other
+bus.emit('picture', { id: 'nagi' })                           // keeps a small print of the picture on screen for the notebook (ids: game.pictures())
+```
+
+- Anchors are a point `[x, y, z]` or `{ pos: Vector3, lift }`; pins follow them once per frame without reading layout.
+- The marks hide by themselves while an input lock named `cutscene`, `scene`, `ink`, `write` or `title` is held.
+- `settings.get()` (`src/ui/settings.ts`) can be read by everybody: `help`, `brush`, `furigana`, `english`, `picture`; `settings.calm` = less movement (her choice or the computer's). Event `settings` when something changed.
+- `gift()` (`src/ui/gift.ts`) is what the giver filled in; plain data, no DOM.
+- Writing by hand: `BrushPad`, `drawNote(ctx, strokes, x, y, width)` in `pad.ts`. The page of the letter flat on the page: `LetterPage` in `letter.ts`.
+- Paper, brush and signs for your own DOM: `el('div', 'paper m', el('i', 'shade'))`, sizes `t s m l v`; `inkGlyph('山', px)`, `InkWriter` (writes itself), `verticalForm()` classes `v-bar v-corner v-small` for upright lines.
+- **Bots** press real buttons. `data-k`: `leaf:<id>` `back` `close` `say` `book` `bag` `menu` `mute` `option:<id>` `slot:<n>` `tile:<id>` `spell:<sign>` `spell:go` `word:<id>` `sign:<text>`.
+
+## 3. Keys and touch
+
+Everything works by click alone, touch alone and keyboard alone. Arrows walk through whatever is open, Enter takes it, Esc closes it, Backspace takes a leaf back.
+B or J opens the notebook, H calls the fox, Esc the rest page. In the spelling board romaji picks the sounds (`ku-da-sa-i`), 1 to 9 the leaves.
+`onKeys()` in `desk.ts` is a stack: the thing opened last hears a key first.
+
+## 4. The giver's page
+
+A page for the person who gives the game: her name (with our guesses how it is written in katakana, correctable), her hair and coat, his name, a note typed or written by hand,
+the drink in line 11, the whole letter behind a spoiler door, and her own copy of the file.
+**Ways in** (none of them is visible anywhere in the game): `#giver` at the end of the address; the word `giver` typed on the cover; a finger held on the red seal of the cover for four seconds.
+A door comes first and asks the wrong person to turn back; its first button is "Turn back".
+
+The copy is the same single file with the settings inside `<script id="gift" type="application/json">`. In a preview or a sandbox the browser gives out no files; the page then says what to do.
+What he types is also kept in this browser (`localStorage` `kotonoha.gift`). Tests: `#name=テレザ&hair=%23d2a75c&coat=…&from=…&note=…`.
+
+## 5. Fonts
+
+`python3 tools/fonts.py` reads all strings (`src/game`, `src/ui`, `src/lang`, `src/scenes`, docs with word lists), cuts the three fonts down to them and writes `assets/fonts/*.woff2` (budget 450 KB, now about 322 KB).
+Czech, Polish and other Central European letters that Klee lacks are composed there from their parts, so that every name can be typed. `test/ui-fonts.test.mjs` fails when a text needs a letter that is missing: run the script again.
+Both families are under the SIL Open Font License (`assets/fonts/OFL.txt`).
+
+## 6. Looking at it without the game
+
+`src/ui/demo/lab.ts` shows every screen over a still picture:
+
+```
+tools/slot.sh node tools/uishot.mjs fan --bg /abs/picture.png --out /tmp/fan.png [--w 390 --h 844 --dpr 2 --touch --night --still --hash "tab=words&full=1"]
+```
+Pages: `materials talk talk2 nudges act end fan bag many kinds marks spell spell2 slips read plate choose strip menu settings letterset save credits postcard cover book giver letter`.
+`full=1` = somebody who knows everything, `climb=new|going|done` for the cover, `tab=` for the notebook.
+
+## 7. What it costs
+
+Closed pages do not exist: they are built when opened and thrown away when closed. Per frame there is one loop over the pins (Typed OM, writes only when something moved by a quarter pixel) and one look at the input locks.
+Signs are painted once and cached; a page full of them dries in portions of 7 ms (`later.ts`). Animations use only `transform` and `opacity`. Time comes from `app.script`, so tests can stop it.
 
 ## Words that are not in STORY.md
 Compiled into `src/game/strings.data.ts` by `node tools/strings.mjs`, like everything else. Same voice.
