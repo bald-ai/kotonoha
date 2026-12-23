@@ -269,7 +269,7 @@ pro.7 | Well.   # white, silence, two seconds after the last colour has gone
 pro.8 | The words are gone. So is the letter.
 pro.9 | You still have your scarf. It is too long for one person.   # the wind pulls it uphill like a flag
 pro.light | One window is still lit.   # she goes for the mountain before she has asked at the house
-pro.10 | The wind went up the mountain. So do you.   # control starts here
+pro.10 | The wind goes up the mountain. So do you.   # control starts here
 ```
 
 ### Acts
@@ -283,7 +283,7 @@ act3.line | They collect words from far away. They say them loudly.
 act4.name | The Summit
 act4.line | Nobody lives here. Everybody used to meet here.
 act1.open | Everything is still here. Only the names are gone.
-act1.close1 | It is made of paper. It had not thought about rain.   # it steps out under the gate, gets one drop on the nose, comes straight back into the bag
+act1.close1 | The fox is made of paper. It had not thought about rain.   # it steps out under the gate, gets one drop on the nose, comes straight back into the bag
 act1.close2 | It gets into your envelope. It fits exactly.
 act2.open | You cannot read this. But you can hear it.
 act2.close | Above the trees, somebody switches on the night.
@@ -327,8 +327,8 @@ scene.4-4 | A Letter   # NEVER listed anywhere before it appears with 手紙 at 
 ### In the scenes
 At most three lines a scene. If a scene works without one, leave it out.
 ```strings
-s11.arrive | A very small stone. It has waited a long time for company.
-s11.bow | Old things wake up here. It pays to be polite.   # she bows, the stone opens one eye
+s11.arrive | A very small stone. It has waited a long time for visitors.
+s11.bow | Old things wake up here. It is better to be polite.   # she bows, the stone opens one eye
 s11.big | It has one favourite word. It needs both arms for it.
 s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
@@ -353,30 +353,39 @@ s23.together | They have dinner together. Nobody knows what they talk about.
 s24.arrive | He says everything in one breath. He is turning blue.
 s24.breathe | There is air between the words. Nobody had told him.
 s2f.ne | She puts one small sound at the end. It means: you see it too.
-s2f.ask | She asks if Tegami has read it. The fox studies the sky.
+s2f.ask | She asks if Tegami has read it. The fox finds the sky interesting.
 s31.arrive | The timetable is a hundred years old. You are the first passenger.
 s31.check | She points at things and says what they are. It is her job.
 s31.badge | The badge has room for a name. It is empty.
 s32.arrive | He drinks his own coffee to stay awake. It is not working.
 s32.cup | It is his last cup. He gives it to you.
-s33.arrive | It lit every lamp in town, every evening. It knew them all.
+s33.arrive | It lit every lamp in town, every evening. It knew them all by name.
 s33.forgot | Then it forgot their names.
 s33.plate | Robot is what he is. Karel is who he is.
 s33.fox | The fox is afraid of fire. It stays.
 s34.arrive | It is dark. In the dark you have to say your name.
 s34.noel | This one says it does not work. Nobody ever read its name.
+s34.box | The fox sits very straight. It knows who this one is for.   # hint while she carries the present テガミへ, step 1
+s34.label | The fox has read the label twice. It has no questions.   # the same, step 2
 s34.almost | Everybody has a present now. Almost everybody.
 s41.arrive | Four kinds of weather. The fox has an opinion about each.
 s41.touch1 | It wants to be touched. It is afraid to be touched.
 s41.touch2 | You know the feeling.
 s42.arrive | The stone believes what is written on it. So does the world.
+s42.you | The fox looks from the stone to you and back. For exercise.   # hint: 人は 小さい
 s42.lake | The lake is expensive now. You did write that.
 s42.giant | The view is good up there. But nobody can reach him.
 s42.iru | One small word, and it is looking at you.
 s43.arrive | Once a year they climb up here to not speak to each other.
-s43.know | You know all three. None of them mentioned it.
-s43.stones | They have been writing with the same stones all along.
+s43.know | You know all three. None of them ever mentioned the others.
+s43.stones | All this time they were writing with the same stones.
+s43.plank | The fox walks from his stone to hers and back. For exercise.   # hint: 箸 and 橋
 s43.tag | One tag left.
+s43.drops1 | Nagi points at the two drops. The fox hides behind your legs.   # the last word: the fox does not help with this one
+s43.drops2 | The two drops are loose. Without them the sound is lighter.
+s43.half1 | Nagi points at the end of your sleeve. The fox makes itself small.
+s43.half2 | Two short words are left. You have known both for a long time.
+s43.help3 | Nagi does it for you. The fox looks at something else.
 rev.why | It was never an accident.
 del.1 | Delivered.
 let.may | This one you may open.
@@ -388,7 +397,7 @@ end.2 | The other one is mine.   # three seconds after end.1. The only "mine" in
 
 ### The fox
 ```strings
-fox.meet | A small fox. It looks as if you were late.
+fox.meet | A small fox. It looks at you as if you were late.
 fox.leaf | There were two signs on that leaf. The fox has eaten it.
 fox.name | Everyone calls it Tegami. So that is its name, you decide.   # Act II, after the second person has said it
 fox.brush | It runs from your hand. It comes back for your brush.
@@ -396,8 +405,8 @@ fox.hand1 | It has seen hands before.
 fox.hand2 | It smells your mitten. Then it gets into the bag instead.
 fox.hand3 | One paw in your hand. It looks at the paw, surprised.
 fox.hand4 | It comes close. Not that close.
-fox.box | It likes that box. It always sits on the sign.
-fox.light | It walks around every lamp. It has its reasons.
+fox.box | It likes these boxes. It always sits on the sign.
+fox.light | It keeps away from every lamp. It has its reasons.
 fox.between | The fox sits down between the two. It is comfortable there.   # 手 and 紙 side by side before IV-3
 fox.tag | It does not want to be that.   # any leaf on its tag before IV-3
 pool.tegami | The pool looks at the fox. The fox shakes its head.   # she spells てがみ before IV-3
@@ -418,15 +427,17 @@ nud.back | You can take it down again. Nobody saw.
 nud.wind | Every tag has a leaf. Here comes the wind.
 nud.write | Follow the light with your brush. Nobody checks.
 nud.fuse | Push two signs together. Some of them know each other.
+nud.light | Take the light to the board. One light for every sound.   # II-1, the very first word she hears
 nud.hear | One light for every sound.
 nud.spell | Put the sounds on the water, one by one.
-nud.rain | Two drops of rain, and the sound gets heavier.
-nud.play | The puppets do what is written. They never argue.
+nud.rain | Touch a sound again. Two drops of rain make it heavier.
+nud.play | Move the words, then pull the cord. The puppets never argue.
+nud.knot | Touch a gap, and the knot moves there. Then they read again.   # II-4, the sign at the gate
 nud.cut | Show him where to breathe.
 nud.say | Read it out loud. Slowly. You may know it already.
 nud.stele | Change a word. Then look behind you.
 nud.book | Your notebook. You can write your own guesses in it.
-nud.hint | Stuck? Sit down. The fox gets bored and starts to help.
+nud.hint | Stuck? Ask the fox. It helps, by accident.
 ```
 
 ### Answers from the world
@@ -447,22 +458,28 @@ fuse.extra | You did not need that one. It is still true.
 |---|---|
 | はし → chopsticks | `s22.sticks`, then `s22.big` when she sees the 大 carved on them. ("Well." is taken: it belongs to the end of the world.) |
 | かみ → paper | *Paper. The fox pretends not to know it.* |
-| かわうそ | *The ferrywoman. She was only taking a nap.* (Nagi is a she) |
+| かわうそ | *It is Nagi. She was only taking a nap.* |
 | みかん | *A small orange. Children write secret messages with the juice.* ("orange", like the envelope) |
 
 ### Hint lines
-She sits down (or 45 seconds pass with nothing done). Three steps, always in this order. The voice reports what the fox does and then denies that it means anything. Never an instruction. After §1.5 every one of these lines reads differently.
+She clicks the fox or presses H, or 45 seconds pass with nothing done. Three steps, always in this order: where to look, what belongs together, and then it does it. The voice reports what the fox does and then denies that it means anything. Never an instruction. The line must be true for what the picture shows: a fox in a bag cannot walk (`hint.nose`, `hint.eyes`), and names of things (`thing`, `aName`, `bName` in the scenes) stand after “the”: *the {thing}*, so no “somebody”, no “the other”, no “his”. After §1.5 every one of these lines reads differently.
 ```strings
 hint.look1 | The fox is looking at the {thing}. It is probably nothing.
-hint.look2 | One paper ear points at the {thing}. The other one denies it.
+hint.look2 | One paper ear points at the {thing}. The other ear knows nothing.
 hint.look3 | The fox has been looking at the {thing} for some time now.
 hint.sit1 | The fox sits down next to the {thing}. It could have sat anywhere.
 hint.sit2 | The fox is sitting on the leaf you need. It is not even warm.
 hint.sit3 | The fox walks from the {a} to the {b} and back. For exercise.
-hint.do1 | The fox pushes a leaf towards you and looks the other way.
+hint.do1 | The fox does it for you and looks the other way.
 hint.do2 | The fox has done it for you. It was an accident.
 hint.do3 | The fox sighs. Then it shows you. By accident.
+hint.nose | A paper nose points at the {thing}. It is only the wind.   # step 2 while the fox rides in her bag: it cannot sit down anywhere
+hint.eyes | The fox looks from the {a} to the {b} and back. For exercise.   # the same, with two things
 hint.orange | The envelope still smells of oranges.   # III-4, first hint
+hint.snore | Something in your bag is snoring.   # III-4, second hint while the envelope is still in the bag
+hint.wake | You look into the bag. Somebody has to get out first.   # third
+hint.warm | Paper talks when it is warm. Not hot. Warm.   # III-4, second hint with the envelope in her hands
+hint.noel | The smallest lamp holds its flame a little higher.   # third: Noel does it, the fox has its back to her
 ```
 
 ### Leafbook and empty states
@@ -474,22 +491,22 @@ book.pictures | Pictures
 book.envelope | The envelope
 emp.tree | A tree in winter. It is waiting for leaves.
 emp.words | No words yet. The wind has them.
-emp.kana.river | Empty boxes. The River Folk know what goes here.
-emp.kana.lantern | More empty boxes. These ones have corners.
+emp.kana.river | An empty shell. The River Folk know what goes on it.
+emp.kana.lantern | A dark house. Every sound lights a window.
 emp.pictures | Nothing has happened yet. It is early.
 emp.envelope | Blank on both sides. It smells a little of oranges.
 emp.guess | Your guess
 ```
 **Pictures:** the book keeps one small print from every place, with a caption in her hand. Most are just fun to look back at. Four of them exist for beat 9.
 ```strings
-pic.nagi.a | "Tegami is here. Your Tegami?"
-pic.nagi.b | "A letter. Your letter?"
-pic.frogs.a | "A fox?" "No. That's Tegami."
-pic.frogs.b | "A fox?" "No. It's a letter."
-pic.moon.a | "Has Tegami read it?"
-pic.moon.b | "Have you read the letter?"
-pic.chika.a | "Door, good. Light, good. Tegami, good."
-pic.chika.b | "Door, good. Light, good. Letter, good."
+pic.nagi.a | “Tegami is here. Your Tegami?”
+pic.nagi.b | “A letter. Your letter?”
+pic.frogs.a | “A fox?” “No. That’s Tegami.”
+pic.frogs.b | “A fox?” “No. It’s a letter.”
+pic.moon.a | “Has Tegami read it?”
+pic.moon.b | “Have you read the letter?”
+pic.chika.a | “Door, good. Light, good. Tegami, good.”
+pic.chika.b | “Door, good. Light, good. Letter, good.”
 ```
 
 ### Menus, settings, system
@@ -515,7 +532,7 @@ set.motion | Less movement
 set.again | Start again from the first snow
 set.again.ask | All the words will blow away again. Are you sure?
 set.again.yes | Let them go
-set.again.no | Hold on to them
+set.again.no | Keep them
 rest.1 | A good place to stop. The snow keeps your footprints.   # at a small fire, every 15 to 20 minutes
 rest.2 | The fox is asleep. You could be, too.
 part.end | The path goes on from here. It is still being drawn.   # closing card of a partial build
@@ -558,8 +575,8 @@ cred.her | {name} — is home. The scarf is long enough.
 cred.fox | 手紙 — has been read. It would like to be read again.
 cred.told | Told by {from}   # his name. Without one: Told by someone who loves you
 cred.kanjivg | Brush strokes after KanjiVG by Ulrich Apel, CC BY-SA 3.0
-cred.tech | Drawn with three.js. Letters: {fonts}, Open Font License
-cred.rest | Pictures, music and snow made in code, for this
+cred.tech | Drawn with three.js. Fonts: {fonts}, Open Font License
+cred.rest | The pictures, the music and the snow are made of code
 ```
 
 ### The page after the credits
@@ -734,11 +751,11 @@ One landscape page, brush, vertical, read from right to left, no gaps between wo
 ### The second reading
 She can always open it again (`cover.read`). Now a few small notes wait on the things themselves:
 ```strings
-re.moon | In Japan this is also a shy way to say: I love you. Now think of the ferrywoman.
-re.love | Big, and to like. Nobody taught you that one.
-re.you | There is no word for "I" in this sentence. Only for you.
+re.moon | In Japan this is also a shy way to say: I love you. Now think of Nagi.
+re.love | “Big” and “like”. Nobody taught you that one.
+re.you | There is no word for “I” in this sentence. Only for you.
 re.envelope | It was never blank.
-re.scarf | They say a red thread ties two people together. It can tangle. It does not break.
+re.scarf | They say a red thread ties two people together. It can get knots. It does not break.
 ```
 (So Nagi told Gama, right in front of her, in Act II. That is why he took so long to answer.)
 
@@ -785,23 +802,24 @@ And he comes in from the kitchen with two cups of coffee.
 
 ### For him (the text that goes with the file, ten lines)
 ```strings
-give.1 | Fill in the giver's page: her name, her hair, her coat, your name. One minute.
+give.1 | Try it first, on the computer she will use. Ten minutes are enough. Then make a fresh one for her.
 give.2 | Write a few words for the back of the letter. By hand, if you can.
 give.3 | Read the letter first. It speaks in your name, and it says that you love her.
 give.4 | Give it on a computer, sound on, lights low. A mouse or a finger is enough.
 give.5 | She finds her name about two thirds of the way up. Be in the room.
 give.6 | She can stop at any time. The same browser remembers where she was.
-give.7 | If she is stuck, tell her to sit down. The fox will help.
+give.7 | If she is stuck, tell her to click on the fox. It helps.
 give.8 | If she asks what Tegami means, you have no idea.
 give.9 | The voice that tells the story is yours. She finds out in the last line.
-give.10 | When three old friends stop not speaking, put the kettle on. You have fifteen minutes.
+give.10 | When three old friends start to talk again, go to the kitchen. You have fifteen minutes.
 ```
 
 ### The giver's page
 ```strings
 gp.title | For the one who gives this
+gp.intro | Fill in what you like, then press “Make the gift”. You get one file: the whole game, with her name in it. That file is the present.   # under the title: what this page is for, in one reading
 gp.name | Her name, the way you call her
-gp.kata | In Japanese letters. This is our best guess. Please check it.
+gp.kata | In Japanese letters, and how they sound. Take the one that sounds right.
 gp.hair | Her hair
 gp.coat | Her coat
 gp.from | Your name
@@ -809,7 +827,7 @@ gp.note | A few words for the back of the letter. Any language.
 gp.draw | Or write them by hand, here
 gp.read | Read the letter first. It gives the ending away.
 gp.make | Make the gift
-gp.done | Done. This is the file for her. Keep this page to yourself.
+gp.done | Done. Kotonoha.html is her present. Look in your downloads. Keep this page to yourself.
 ```
 
 ---

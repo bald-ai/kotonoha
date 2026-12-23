@@ -20,9 +20,10 @@ export interface LetterOptions {
   /** She touches a word. */ word?: (t: LetterToken, line: LetterLine, box: HTMLElement) => void;
   /** Edge of one sign in CSS pixels. */ size?: number;
 }
-const DRINK: Record<string, readonly [string, string]> = { コーヒー: ['コーヒー', 'coffee'], ココア: ['ココア', 'cocoa'], おちゃ: ['おちゃ', 'tea'], ワイン: ['ワイン', 'wine'], ビール: ['ビール', 'beer'] };
+/** What the letter can invite her to: as it stands in the letter, and in English. */
+export const DRINK: Record<string, readonly [string, string]> = { コーヒー: ['コーヒー', 'coffee'], ココア: ['ココア', 'cocoa'], おちゃ: ['おちゃ', 'tea'], ワイン: ['ワイン', 'wine'], ビール: ['ビール', 'beer'] };
 /** Line 11 with the drink he has chosen. */
-export function letterLines(g: Gift): readonly LetterLine[] { const d = DRINK[g.drink]; if (!d || g.drink === 'コーヒー') return LETTER; return LETTER.map((l) => (l.id !== 'l11' ? l : { ...l, english: l.english.replace('coffee', d[1]), tokens: l.tokens.map((t) => (t.word === 'koohii' || t.text === 'コーヒー' ? { ...t, text: d[0], kana: d[0], romaji: '', gloss: d[1] } : t)) })); }
+export function letterLines(g: Gift): readonly LetterLine[] { const d = DRINK[g.drink]; if (!d || g.drink === 'コーヒー') return LETTER; return LETTER.map((l) => (l.id !== 'l11' ? l : { ...l, english: l.english.replace('some coffee', g.drink === 'ビール' ? 'a beer' : `some ${d[1]}`), tokens: l.tokens.map((t) => (t.word === 'koohii' || t.text === 'コーヒー' ? { ...t, text: d[0], kana: d[0], romaji: '', gloss: d[1] } : t)) })); }
 
 export class LetterPage {
   readonly root: HTMLElement;

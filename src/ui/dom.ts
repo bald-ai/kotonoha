@@ -8,10 +8,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...k
   for (const k of kids) if (k) e.append(k);
   return e;
 }
+/** Quotes as a printer sets them: “ ” ‘ ’. The texts of the dictionary are typed with straight ones. */
+export const curly = (text: string): string => (/['"]/.test(text) ? text.replace(/(^|[\s([“])'(?=\S)/g, '$1‘').replace(/'/g, '’').replace(/(^|[\s([‘])"(?=\S)/g, '$1“').replace(/"/g, '”') : text);
 /** English text that may contain **strong** Japanese: kana and kanji runs are wrapped so that they get the right font and language. */
 export function words(text: string, cls = ''): HTMLSpanElement {
   const s = el('span', cls);
-  for (const part of text.split(/([\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+)/)) { if (!part) continue; if (/[\u3000-\u9fff\uff00-\uffef]/.test(part)) s.append(ja(part)); else s.append(part); }
+  for (const part of curly(text).split(/([\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+)/)) { if (!part) continue; if (/[\u3000-\u9fff\uff00-\uffef]/.test(part)) s.append(ja(part)); else s.append(part); }
   return s;
 }
 /** The sentences of a text. (No look-behind: older Safaris would refuse the whole file.) */

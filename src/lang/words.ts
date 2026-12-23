@@ -183,7 +183,7 @@ const ROWS: readonly Row[] = [
   ['p.no', '', 'の', 'no', "of, 's", 'particle', 'core', '', 'a2.ferry', 0],
   ['p.to', '', 'と', 'to', 'and, with', 'particle', 'core', '', 'a2.theatre', 0],
   ['p.mo', '', 'も', 'mo', 'too, also', 'particle', 'core', '', 'a2.theatre', 0],
-  ['p.e', '', 'へ', 'e', 'to, toward', 'particle', 'core', '', 'a2.ferry', 0, '', 'Written へ, heard "e". The one sign that is the same in both kana.'],
+  ['p.e', '', 'へ', 'e', 'to, toward', 'particle', 'core', '', 'a2.ferry', 0, '', 'Written へ, heard "e". The River Folk and the Lantern Folk write it the same way.'],
   ['p.yori', '', 'より', 'yori', 'from', 'particle', 'core', '', 'a3.market', 0, '', 'On gift tags and at the end of letters: サンタより, from Santa.'],
   ['desu', '', 'です', 'desu', 'is', 'copula', 'core', '', 'a2.pools', 0],
 ];

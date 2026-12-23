@@ -1,0 +1,125 @@
+# REVIEW-EN.md: the English, read by somebody who did not write it
+
+English editor, 23 Dec, 17:30 to 21:00. **Contains the ending.** Read: TEAM, VISION, STORY, UI, the four act designs, the playtests; then every English string that is really in the game: `src/game/strings.data.ts` (380 lines), `src/scenes`, `src/ui`, `src/game`, `src/lang`.
+Every change below is done, unless it says *Open*. Lines of the narrator were changed in the documents (` ```strings ` blocks), names of things in the scene files, the dictionary in `src/lang`. No Japanese was touched, no id was renamed, nothing was deleted.
+
+**Verdict.** The voice holds. Dry, short, warm; the best lines were left alone. What was weak lay beside the voice: names of things in the hints (written by twelve hands, for people who know what a *notch*, a *slat*, a *vine* and *reeds* are), hints that said something the picture did not show, a few buttons that did not say what they do, and five places where the secret looked out.
+
+---
+
+## 1. Slips of the secret
+
+| # | Where | What was wrong | Now |
+|---|---|---|---|
+| 1 | Settings, page "The letter" (`set.furi.touch`, `set.english.tap`) | "When **I** touch a word", "When **I** ask". The first "I" of the game must be the last line of the Letter. This page can be opened in IV-4 before she has read it | "When you touch a word", "When you ask" |
+| 2 | Bag, 手 pushed onto 紙 before IV-3 | the answer came from the pot for all failures: "These two have nothing to say to each other." Untrue, and she remembers it. The right line (`fox.between`) had been written, and no code used it | "The fox sits down between the two. It is comfortable there." (`game.ts`, `join()`) |
+| 3 | IV-3, the last word | the hints said that the fox helps: "The fox does it for you". It must not help with its own name (STORY §2) | lines of their own: Nagi points, the fox hides behind her legs (`s43.drops1`, `.drops2`, `.half1`, `.half2`, `.help3`) |
+| 4 | Settings, after a climb was pasted in (`save.ok`) | "**There you are.**" is the key line of III-4 (`name.3`). Whoever moves to another computer hears it from a settings page | "Welcome back. The snow kept your place." |
+| 5 | Settings (`set.furi`), note of へ | "kanji", "kana": two of the forbidden words of the classroom | "The small signs beside the big ones"; "The River Folk and the Lantern Folk write it the same way." |
+
+Looked at and clean: `act3.close` ("You have lost your own letter": the one from the envelope, not the fox), the notes of てがみ and だいすき (never shown, the lexicon keeps them back), the captions of the notebook before and after, "letter" in `after.*` and on the cover (only after the ending), every label and hint name.
+
+## 2. Hints: true, and in words she knows
+
+The hint lines are built from a sentence and a name: "The fox is looking at the **{thing}**." So the name must work after "the", and it must be a word she can find in the picture. Rules now in STORY, "Hint lines".
+
+**The sentences**
+
+| id | Old | New | Why |
+|---|---|---|---|
+| hint.do1 | The fox pushes a leaf towards you and looks the other way. | The fox does it for you and looks the other way. | in most puzzles no leaf is pushed, the thing is simply done |
+| hint.look2 | …The other one denies it. | …The other ear knows nothing. | *deny* is no word for a tired evening |
+| hint.nose, hint.eyes *(new)* | | A paper nose points at the {thing}. It is only the wind. · The fox looks from the {a} to the {b} and back. For exercise. | in II-1, II-2, II-4 and II-F the fox rides in her bag: "The fox sits down next to…" and "The fox walks from…" described something that did not happen |
+| hint.orange, .snore, .wake, .warm, .noel | step 1 and step 2 were the same line, step 3 a general one | The envelope still smells of oranges. · Something in your bag is snoring. · You look into the bag. Somebody has to get out first. · Paper talks when it is warm. Not hot. Warm. · The smallest lamp holds its flame a little higher. | III-4, the envelope: the most beautiful moment of the act had the weakest help |
+| s34.box, s34.label *(new)* | "The fox is looking at the somebody." | The fox sits very straight. It knows who this one is for. · The fox has read the label twice. It has no questions. | the present for the fox: it cannot look at itself |
+| s42.you *(new)* | …to the courier and back | The fox looks from the stone to you and back. For exercise. | she is "you", never "the courier" |
+| s43.plank *(new)* | "from the his stone to the hers" | The fox walks from his stone to hers and back. For exercise. | grammar |
+| nud.light, nud.knot *(new)* | | Take the light to the board. One light for every sound. · Touch a gap, and the knot moves there. Then they read again. | two places where a new thing has to be done and nothing said so (II-1 first board, II-4 gate) |
+| nud.rain | Two drops of rain, and the sound gets heavier. | Touch a sound again. Two drops of rain make it heavier. | says what to do |
+| nud.play | The puppets do what is written. They never argue. | Move the words, then pull the cord. The puppets never argue. | says what to do |
+
+**The names**
+
+| Place | Old | New |
+|---|---|---|
+| I-1 | stake · reeds · dead twig · flat stone at the end of the stepping stones | wooden stick · tall grass · dry branch · flat stone at the end of the stone path |
+| I-3 | "from the smoke to the smoke" · empty planting ring | left tag on the rope, right tag on the rope (clues: smoke, shape of the hill) · empty ring of stones |
+| I-4 | the one pair of arms, the the other · post with the notches · blank slip | woman, child · post with the marks · blank tag |
+| I-5 | stone with its eyes shut, stone with a hand to its head · blank slip · A long trunk | stone with the big ears · blank tag · A long wooden bar |
+| II-1 | stone with a lever | stone with a handle |
+| II-2 | round stone, rain stone · whirl on the small bowl · pool | old round stone · spiral on the small bowl · big pool |
+| II-3 | little round tags, round tags · new plate on the ledge | small round signs · new word on the shelf |
+| II-4 | Find out why everybody is in towels. | Find out why they are all wearing towels. |
+| III-1 | conductor, dark conductor, dark head · stone lever · chattering teeth · button that begins like them | girl with the cap · stone switch on the machine · teeth that say “su su su” · button that begins with “su” |
+| III-2 | old plate | old sign |
+| III-3 | square peg · hollow in the chest · its forehead, its chest | square thing · hole where a heart would be · the robot’s forehead, the robot’s chest |
+| III-4 | way in · mouth of the old man · last socket · empty half of the mark on your badge | entrance · old man’s mouth · empty place for a lamp · empty half of your badge |
+| IV-1 | dry vine | dry plant on the rock |
+| IV-2 | other bank · word on the needle · glow | other side of the water · word on the high rock · light |
+| IV-3 | the what they are muttering · wet slat · pale stain · empty hollow · long plank | three open mouths · wet piece of wood · pale mark · empty hole beside the water · long board |
+
+One name for one thing, everywhere: **tag** (never slip), **sign** (never plate), **leaf**, **bag**, **notebook**, **stamp**, **label** (only on jars and presents).
+
+## 3. The narrator
+
+| id | Old | New | Why |
+|---|---|---|---|
+| pro.10 | The wind went up the mountain. So do you. | The wind goes up the mountain. So do you. | the story is in the present; *went … do* does not fit together |
+| act1.close1 | It is made of paper. It had not thought about rain. | The fox is made of paper. It had not thought about rain. | first line after a cut: who is "it"? |
+| s11.arrive | …a long time for company. | …a long time for visitors. | *company* is a firm in every schoolbook |
+| s11.bow | It pays to be polite. | It is better to be polite. | idiom |
+| s2f.ask | The fox studies the sky. | The fox finds the sky interesting. | *study* reads as school; the new one is drier |
+| s33.arrive | It knew them all. | It knew them all by name. | makes the next line ("Then it forgot their names.") land |
+| s43.know | None of them mentioned it. | None of them ever mentioned the others. | *it* pointed at nothing |
+| s43.stones | They have been writing with the same stones all along. | All this time they were writing with the same stones. | *all along* is an idiom; the rest is easier |
+| fox.meet | It looks as if you were late. | It looks at you as if you were late. | the old one was not English |
+| fox.box | It likes that box. | It likes these boxes. | there is more than one |
+| fox.light | It walks around every lamp. | It keeps away from every lamp. | *walks around* also means circling it, the opposite |
+| s15.goal.face | Four words sit in the wrong places. Give them back. | …Put them back. | nobody took them |
+| fin.trace | Touch one, and it lies under your brush. | Touch one, and paint over it. | says what to do |
+| re.love | Big, and to like. | “Big” and “like”. | reads as a list of words, not as a sentence with a hole |
+| re.moon | Now think of the ferrywoman. | Now think of Nagi. | she knows her by name; the word *ferrywoman* never came before |
+| re.scarf | It can tangle. | It can get knots. | easier, and a red thread with knots is a picture |
+| emp.kana.river, .lantern | Empty boxes. … More empty boxes. These ones have corners. | An empty shell. The River Folk know what goes on it. · A dark house. Every sound lights a window. | the pages are a turtle shell and a house now, not boxes |
+| nud.hint *(unused)* | Stuck? Sit down. The fox gets bored and starts to help. | Stuck? Ask the fox. It helps, by accident. | nobody can sit down in the game |
+
+## 4. Buttons, settings, the notebook
+
+| id | Old | New |
+|---|---|---|
+| spell.go | Let it go | Ask the water *(it is the button that sends the word off; "let it go" also means "forget it")* |
+| set.picture, .auto, .light, .full | Picture: As this computer likes it · Light · Fine · Everything | Picture quality: The computer decides · Fast · Fine · Finest |
+| set.full | Whole screen | Full screen |
+| set.again.no | Hold on to them | Keep them |
+| book.prev | Page before | Previous page |
+| fan.none | The wind was thorough. | The wind did a good job. |
+| cred.tech, cred.rest | Letters: … · Pictures, music and snow made in code, for this | Fonts: … · The pictures, the music and the snow are made of code |
+
+Quotes are set as a printer sets them (“ ” ’) in all lines, and `words()` in `src/ui/dom.ts` now does it for the dictionary too (*It’s cold, isn’t it.*).
+
+## 5. The ending and the giver's page
+
+- **The Letter**: the translation is right and was left alone. The drink of the giver was built by hand ("some beer"): now "Let’s have a beer." as in the last picture.
+- **What he sees first** had no word about what this page is for. New under the title (`gp.intro`): *Fill in what you like, then press “Make the gift”. You get one file: the whole game, with her name in it. That file is the present.*
+- **What to try first** (`give.1`, was "Fill in the giver's page…", which is what he is doing already): *Try it first, on the computer she will use. Ten minutes are enough. Then make a fresh one for her.*
+- **The drinks** were offered in Japanese only (コーヒー ココア おちゃ ワイン ビール). He cannot read that. Now: coffee, cocoa, tea, wine, beer.
+- `give.7` told him to tell her to **sit down**. That does not exist. Now: *If she is stuck, tell her to click on the fox. It helps.*
+- `give.10` "stop not speaking, put the kettle on" → *When three old friends start to talk again, go to the kitchen. You have fifteen minutes.*
+- `gp.done` names the file and where it is; `gp.web` tells him how to come back; `gp.kata` says what to do with the guesses ("Take the one that sounds right.").
+
+## 6. The dictionary (`src/lang`)
+
+Hard words replaced, the jokes kept: *hilarious* → very funny · *a nugget of gold* → a small piece of gold · *buckwheat noodles, hot* → hot noodles · *two inches tall* → as tall as your thumb · *red and festive* → as red as if it were going to a party · *the wind gets up* → wakes up · *It does not ring a bell* → Then it asks another frog. No. · *fibres* → tiny threads · *the sprig above them* → the small sign · *an awning* → a roof of cloth · *transforms itself* → changes · *glimpsed in a gateway* → in a gateway · *Lamp, good!* → Light, good! (as everywhere else). The answer of the theatre "In Japanese the action always comes last." → "The action always comes last." (nobody in the game says *Japanese* before the last act).
+`Candy: Not what the rice needs` → *Not what you meant*: there is no rice in II-2.
+
+## 7. Rhythm
+
+Counted in the code: most places have two to four lines and long pauses, I-1 has the most (eight lines, four small instructions, spread over about ten minutes). Nothing had to be cut. The titles and the first lines are pairs ("The Cat Loves the Fish" / "The cat loves the fish. It always ends the same way."): the title sets it up, the line pays it off. Left alone.
+
+## 8. For the lead to decide
+
+1. **"A postcard from this computer"** (Settings, `post.*`) is a test tool about speed. It is also in *her* copy. I would hide it when the page carries a gift (`isPersonal()`).
+2. **Nothing tells her that she may ask.** A click on the fox or the key H gives help, and only the small label "Ask the fox" says so when the pointer is on it. `nud.hint` is ready ("Stuck? Ask the fox. It helps, by accident."). I would show it once, after the first hint that came by itself, when no other instruction is on the screen.
+3. **The first line of the Letter** in English stands in the present; the Japanese says that it *was written* (see REVIEW-JA). Both are fine; it is his voice, so it is your choice.
+4. "It's cold, isn't it." and "The moon is beautiful, isn't it." have a full stop instead of a question mark. I kept it: he is not asking.
+5. **Lines that no code uses**: `act4.open`, `fox.brush`, `fox.hand1–3`, `fox.tag`, `nud.back`, `nud.wind`, `nud.say`, `nud.book`, `nud.hint`, `hint.sit2`, `rest.1`, `rest.2`, `sys.back`, `sys.idle`, `sys.more`. Two of them are too good to lose: "You are back. The fox pretends it did not wait." (`sys.back`, when the window comes back after a while) and "A good place to stop. The snow keeps your footprints." (`rest.1`, end of an act).

@@ -639,7 +639,7 @@ Idle cost: 30 frames a second are enough here, snow in the shader, nothing else 
 ### 4.10 Lines of the last scenes
 Everything else that is said here is in STORY.md. `from.*` stands small on the card of a word she has read: who gave it to her (STORY §5).
 ```strings
-fin.trace | These are your words. Touch one, and it lies under your brush.
+fin.trace | These are your words. Touch one, and paint over it.
 fin.down | Put the brush down
 cred.someone | someone who loves you   # Told by …, when he has not written his name
 from.stone | from the small stone

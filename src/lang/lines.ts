@@ -118,7 +118,7 @@ const ROWS: readonly Row[] = [
   ['ch.whoareyou', 'Chika', 'a3.cablecar', 'アナタハ？', 'anata wa?', 'And you?'],
   ['be.one', 'Beru', 'a3.cablecar', 'ワン！', 'wan!', 'one!'],
   ['ch.self', 'Chika, pointing at herself', 'a3.cablecar', 'チカ、ヨシ！', 'chika, yoshi!', 'Chika, good!'],
-  ['ch.round', 'Chika', 'a3.cablecar', 'ドア、ヨシ！ ライト、ヨシ！ ベル、ヨシ！', 'doa, yoshi! raito, yoshi! beru, yoshi!', 'Door, good! Lamp, good! Bell, good!'],
+  ['ch.round', 'Chika', 'a3.cablecar', 'ドア、ヨシ！ ライト、ヨシ！ ベル、ヨシ！', 'doa, yoshi! raito, yoshi! beru, yoshi!', 'Door, good! Light, good! Bell, good!'],
   ['ch.you', 'Chika', 'a3.cablecar', 'アナタ… ヨシ！', 'anata… yoshi!', 'You… good!'],
   ['ch.tegami', 'Chika', 'a3.cablecar', 'テガミ、ヨシ！', 'tegami, yoshi!', 'Tegami, good!', 'Letter, good!'],
   ['ch.stops', 'Chika, calling out the stops', 'a3.cablecar', 'カワ… ツキ… ヤマ…', 'kawa… tsuki… yama…', 'River… Moon… Mountain…'],

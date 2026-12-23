@@ -286,7 +286,7 @@ function understand(tiles: readonly Tile[]): SentenceResult {
   const early = tiles.findIndex((t, i) => i < end && isPredicate(t));
   if (early >= 0) {
     if (isPredicate(last) || last?.kind === 'adj') throw new Stuck('two-actions', 'Two things happen at once here. One sentence, one action.', early);
-    throw new Stuck('action-last', 'In Japanese the action always comes last.', early);
+    throw new Stuck('action-last', 'The action always comes last.', early);
   }
   if (last === undefined || last.kind === 'particle') throw new Stuck('no-action', 'And then? Something has to happen at the end.', end);
   if (last.kind === 'noun') throw new Stuck('no-action', 'And then? Something has to happen at the end.', end);

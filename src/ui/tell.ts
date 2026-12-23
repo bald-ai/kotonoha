@@ -6,7 +6,7 @@ import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '..
 import { str } from '../game/strings';
 import { inkGlyph } from './brush';
 import { readingTime, sheetTall, type Desk } from './desk';
-import { asked, el, ja, leave, rem, sentencesOf, svg, verse, words } from './dom';
+import { asked, curly, el, ja, leave, rem, sentencesOf, svg, verse, words } from './dom';
 import type { Pin } from './pins';
 import { verticalForm } from '../lang/kana';
 import { verbSign } from './learn';
@@ -32,7 +32,7 @@ export function signGloss(s: SignView, px: number, seed = 1): HTMLElement {
   for (const c of s.glyph) g.append(inkGlyph(c, px, { seed: seed++ }));
   e.append(g);
   const t = el('span', 'gloss-text');
-  if (s.state === 'known') { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); if (s.meaning) t.append(el('span', 'gloss-mean', s.meaning)); }
+  if (s.state === 'known') { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); if (s.meaning) t.append(el('span', 'gloss-mean', curly(s.meaning))); }
   else if (s.guess) { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); t.append(el('span', 'gloss-guess pencil', asked(s.guess))); }
   else { if (s.sound) t.append(el('span', 'gloss-sound it', s.sound)); t.append(el('span', 'gloss-none', '')); }
   e.append(t);
@@ -101,7 +101,7 @@ export class Teller {
     if (l.kanji) for (const [i, c] of [...l.kanji].entries()) sign.append(inkGlyph(c, r * 2.9, { seed: i + 3 }));
     if (l.kanji) e.append(sign);
     if (l.kana) e.append(ja(l.kana, 'label-kana'));
-    e.append(el('span', 'label-mean', l.meaning), svg('0 0 40 40', '<circle cx="9" cy="20" r="2.6" class="hole"/><path d="M9 20C2 10-4 4-16-2" class="thread"/>', 'label-string'));
+    e.append(el('span', 'label-mean', curly(l.meaning)), svg('0 0 40 40', '<circle cx="9" cy="20" r="2.6" class="hole"/><path d="M9 20C2 10-4 4-16-2" class="thread"/>', 'label-string'));
     const p = d.pins.add(e, l.at, { dy: -0.4 });
     d.show(e);
     d.after((l.seconds ?? 4) + 0.6, () => { e.classList.remove('on'); leave(e, 'out', 800); d.pins.free(p); });

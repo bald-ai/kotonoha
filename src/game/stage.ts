@@ -87,7 +87,7 @@ export interface Puzzle {
   readonly id: string;
   /** Can she work on it now, and is it not done yet? */
   open(): boolean;
-  /** Where the fox should look, and how the thing is called in the hint line. */
+  /** Where the fox should look, and how the thing is called in the hint line. It stands after “the”, whoever reads it is “you”: 'flat stone', 'end of your scarf'. */
   look(): { at: Where; thing: string } | null;
   /** Step 2: a clue and the thing it belongs to. The fox walks between them. */
   think?(): { a: Where; aName: string; b: Where; bName: string; line?: string } | null;
@@ -435,7 +435,8 @@ export class Stage {
     if (step === 1) { if (!l) return; say(own ? str(own) : line('hint.look', { thing }), l.at); if (!p.act || (await p.act(1)) === false) await this.fox.pointAt(whereTo(l.at, t1)); return; }
     if (step === 2) {
       if (!l) return;
-      if (own || !th) say(own ? str(own) : str('hint.sit1', { thing }), l.at); else say(th.line ?? str('hint.sit3', { a: th.aName, b: th.bName }), th.a, th.b);
+      const feet = this.fox.here; // while it rides in her bag it can only look and point: the line says what the picture shows
+      if (own || !th) say(own ? str(own) : str(feet ? 'hint.sit1' : 'hint.nose', { thing }), l.at); else say(th.line ?? str(feet ? 'hint.sit3' : 'hint.eyes', { a: th.aName, b: th.bName }), th.a, th.b);
       let drawn = false;
       const draw = async (): Promise<void> => {
         const sign = p.sign?.(); if (drawn || !sign) return; drawn = true;

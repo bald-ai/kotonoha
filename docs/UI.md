@@ -102,10 +102,10 @@ hud.out | Step back
 hud.fox | Ask the fox
 hud.menu | A short rest
 fan.back | Take it down
-fan.none | The bag is empty. The wind was thorough.
+fan.none | The bag is empty. The wind did a good job.
 fan.more | More
 fan.less | Back
-spell.go | Let it go
+spell.go | Ask the water
 spell.undo | Take the last one back
 spell.rain | Two drops of rain
 spell.bubble | One bubble
@@ -114,28 +114,28 @@ close | Close
 set.yes | Yes
 set.no | No
 set.mute | No sound at all
-set.picture | Picture
-set.picture.auto | As this computer likes it
-set.picture.light | Light
+set.picture | Picture quality
+set.picture.auto | The computer decides
+set.picture.light | Fast
 set.picture.fine | Fine
-set.picture.full | Everything
-set.full | Whole screen
+set.picture.full | Finest
+set.full | Full screen
 set.credits | Who made this
 set.letter | The letter
 set.letter.about | How you would like to read it.
-set.furi | The small signs beside the kanji
-set.furi.touch | When I touch a word
+set.furi | The small signs beside the big ones
+set.furi.touch | When you touch a word
 set.furi.all | Always
 set.english | What a line says, in English
 set.english.line | After every line
-set.english.tap | When I ask
+set.english.tap | When you ask
 save.title | Take your climb with you
 save.about | Everything you know, as one long word. Paste it into the game on another computer.
 save.copy | Copy it
 save.copied | Copied. Keep it somewhere dry.
 save.paste | Paste a climb here
 save.load | Go on from there
-save.ok | There you are. The snow kept your place.
+save.ok | Welcome back. The snow kept your place.
 save.no | This is not a climb from this mountain.
 post.title | A postcard from this computer
 post.about | One line about how smoothly the mountain runs here.
@@ -148,18 +148,18 @@ book.quiet | Nobody here says it out loud.
 book.met | You have met it here:
 book.write | See it written
 book.next | Next page
-book.prev | Page before
+book.prev | Previous page
 book.back | All the words
 book.close | Close the notebook
 gp.gate | This page is for the person who gives the game. If somebody gave it to you, please turn back. It spoils the best part.
 gp.gate.yes | Come in
 gp.gate.no | Turn back
-gp.name.none | Without a name, the envelope says "To you".
-gp.from.none | Without a name, the letter ends with "from someone who loves you".
-gp.drink | What the letter invites her to
+gp.name.none | Without a name, the envelope says “To you”.
+gp.from.none | Without a name, the letter ends with “from someone who loves you”.
+gp.drink | What the letter invites her to drink
 gp.undo | One stroke back
 gp.clear | A clean sheet
 gp.how | How to give it
-gp.again | If you open it to try it, make a fresh one for her afterwards. Every new copy begins with the closed envelope.
-gp.web | This page sits inside another page and cannot make a file. Open the downloaded game on your computer, and come back to this page there.
+gp.again | If you play it yourself, make a fresh one for her after that. Every new copy begins with the closed envelope.
+gp.web | This page lies inside another page and cannot save a file. Download the game and open it on your computer. On the first picture, type the word giver, and you are here again.
 ```

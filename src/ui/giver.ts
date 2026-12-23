@@ -13,7 +13,7 @@ import { onKeys, typing, type Desk } from './desk';
 import { button, el, ja, leave, rem, svg, words } from './dom';
 import { cleanGift, COAT, DRINKS, draft, gift, HAIR, saveDraft, type Gift } from './gift';
 import { inkLater } from './later';
-import { letterBack, LetterPage } from './letter';
+import { DRINK, letterBack, LetterPage } from './letter';
 import { circled } from './menu';
 import { BrushPad } from './pad';
 
@@ -48,7 +48,7 @@ export class Giver {
   private page(root: HTMLElement, shut: () => void): void {
     const d = this.desk, start = cleanGift(draft() ?? gift()); let g: Gift = { ...start };
     const sheet = el('div', 'gv-sheet'), form = el('form', 'gv-form paper l', el('i', 'shade')), side = el('div', 'gv-side'), env = el('div', 'gv-env paper v', el('i', 'shade')), figure = el('div', 'gv-figure');
-    form.addEventListener('submit', (e) => e.preventDefault()); form.append(el('h1', 'gv-title', words(str('gp.title'))));
+    form.addEventListener('submit', (e) => e.preventDefault()); form.append(el('h1', 'gv-title', words(str('gp.title'))), el('p', 'gv-small', words(str('gp.intro'))));
     const change = (c: Partial<Gift>) => { g = { ...g, ...c }; saveDraft(g); show(); };
     const show = () => { // the envelope and the figure answer to every letter he types
       const e = envelope(g.name, g.kana ? { override: g.kana } : {}), px = Math.min(rem() * 3.4, (rem() * 17) / e.glyphs.length), col = el('div', 'gv-to'); let i = 0;
@@ -74,7 +74,7 @@ export class Giver {
     person('gp.from', 'gp.kata', 'gp.from.none', 'from', 'fromKana');
     const note = el('textarea', 'gv-input gv-note pencil'); note.rows = 3; note.maxLength = 160; note.value = g.note; note.setAttribute('aria-label', str('gp.note')); note.addEventListener('input', () => change({ note: note.value })); field('gp.note', note);
     const drawn = field('gp.draw'), host = el('div', 'gv-pad paper m'); const pad = new BrushPad(host, { ratio: 1.9, strokes: g.drawing, change: (s) => change({ drawing: s }), speed: (v) => { void v; } }); drawn.append(host, el('div', 'gv-row left', button('btn small', str('gp.undo'), () => pad.undo(), words(str('gp.undo'))), button('btn small', str('gp.clear'), () => pad.clear(), words(str('gp.clear')))));
-    field('gp.drink', circled(str('gp.drink'), DRINKS.map((v) => ({ value: v as string, text: v })), () => g.drink, (v) => change({ drink: v }), () => d.sfx('tick')));
+    field('gp.drink', circled(str('gp.drink'), DRINKS.map((v) => ({ value: v as string, text: DRINK[v][1] })), () => g.drink, (v) => change({ drink: v }), () => d.sfx('tick')));
 
     // The letter, behind its own small door.
     const spoiler = el('div', 'gv-field gv-spoiler'), lid = button('btn', str('gp.read'), () => { const open = spoiler.classList.toggle('open'); d.sfx(open ? 'unfold' : 'fold'); inside.replaceChildren(); if (open) { const page = new LetterPage({ gift: g, lying: true, english: true, furigana: true, fold: 'open', size: rem() * 1.75 }); inside.append(page.root, letterBack(g, Math.min(rem() * 24, spoiler.clientWidth * 0.8))); inside.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, words(str('gp.read'))), inside = el('div', 'gv-inside'); lid.dataset.k = 'option:letter'; spoiler.append(lid, inside); form.append(spoiler);

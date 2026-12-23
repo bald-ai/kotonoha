@@ -14,7 +14,7 @@ import { CHART_ROWS, FUSIONS, KANA, kana as kanaOf } from '../lang';
 import { InkWriter, inkGlyph } from './brush';
 import { sealPath } from './cut';
 import { onKeys, typing, type Desk } from './desk';
-import { asked, button, el, ja, leave, rem, sentences, svg, verse, words } from './dom';
+import { asked, button, curly, el, ja, leave, rem, sentences, svg, verse, words } from './dom';
 import { forgetLater, inkLater, inkWord } from './later';
 import { knows } from './learn';
 import { snaps } from './snaps';
@@ -175,7 +175,7 @@ export class Book {
     const show = p.words.slice(part * PER_PAGE, (part + 1) * PER_PAGE), now = this.picked.get(p.place) ?? show[0]?.id; if (now) this.picked.set(p.place, now);
     show.forEach((w, i) => {
       const n = [...w.glyph].length, b = button(`nb-word ${w.state}`, w.glyph, () => { this.picked.set(p.place, w.id); for (const x of grid.children) x.classList.toggle('now', x === b); this.desk.sfx('click', { gain: 0.6 }); this.showWord(p); }, inkWord(w.glyph, this.em * (n === 1 ? 3.7 : n === 2 ? 2.5 : n === 3 ? 1.85 : Math.min(1.5, 6.3 / n)), { seed: i + 2 }));
-      b.dataset.k = `word:${w.id}`; b.append(w.state === 'known' ? el('span', 'nb-mean', w.meaning ?? '') : w.guess ? el('span', 'nb-guess pencil', asked(w.guess)) : el('span', 'nb-none'));
+      b.dataset.k = `word:${w.id}`; b.append(w.state === 'known' ? el('span', 'nb-mean', curly(w.meaning ?? '')) : w.guess ? el('span', 'nb-guess pencil', asked(w.guess)) : el('span', 'nb-none'));
       if (w.state === 'known') { const st = this.stamp(p.act, i); b.append(st); if (!done.has(w.id)) { st.classList.add('fresh'); void this.desk.wait(0.75 + i * 0.05).then(() => { st.classList.add('down'); this.desk.sfx('stamp', { gain: 0.5 }); }); memory().stamped.push(w.id); store.touch(); } }
       if (w.id === now) b.classList.add('now'); grid.append(b);
     });

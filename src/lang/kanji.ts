@@ -251,7 +251,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '閃', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['flash'], readings: [kun('ひらめ', 'く')], strokes: 10,
-    layout: 'in', parts: [p('門'), p('人')], story: { truth: 'history', text: 'Somebody glimpsed in a gateway. There, and gone: a flash.' },
+    layout: 'in', parts: [p('門'), p('人')], story: { truth: 'history', text: 'Somebody in a gateway. There, and gone: a flash.' },
   },
   {
     char: '閑', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['quiet', 'leisure'], readings: [on('かん')], strokes: 12,
@@ -269,7 +269,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '金', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['gold, metal', 'money'], readings: [on('きん'), kun('かね')], strokes: 8,
-    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a roof, and two nuggets hidden in the earth below it.' },
+    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a roof, and two small pieces of gold hidden in the earth below it.' },
     note: 'The two dots may really have been bits of metal.',
   },
 
@@ -296,12 +296,12 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '紙', act: 2, scene: 'a2.pools', tier: 'core', meanings: ['paper'], readings: [kun('かみ')], strokes: 10,
-    layout: 'lr', parts: [p('糸'), p('氏')], story: { truth: 'history', text: 'Thread on the left, because paper is made of fibres.' },
+    layout: 'lr', parts: [p('糸'), p('氏')], story: { truth: 'history', text: 'Thread on the left, because paper is made of tiny threads.' },
     note: 'The right side is there for its sound.',
   },
   {
     char: '花', act: 2, scene: 'a2.pools', tier: 'core', meanings: ['flower', 'blossom'], readings: [kun('はな')], strokes: 7,
-    layout: 'tb', parts: [p('艹'), p('化')], story: { truth: 'playful', text: 'Think of a plant that transforms itself: a flower.' },
+    layout: 'tb', parts: [p('艹'), p('化')], story: { truth: 'playful', text: 'Think of a plant that changes: a flower.' },
     note: 'The top is "plant". The bottom does mean "change", but it is there for its sound.',
   },
   {
@@ -408,7 +408,7 @@ export const KANJI: readonly Kanji[] = [
   // ───────────────────────── Act III · Christmas market and the envelope
   {
     char: '売', act: 3, scene: 'a3.market', tier: 'core', meanings: ['sell, for sale'], readings: [kun('う', 'る')], strokes: 7,
-    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a market stall: a sign on top, an awning, two legs.' },
+    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a market stall: a sign on top, a roof of cloth, two legs.' },
     note: 'In its older shape, 賣, it said: goods going out.',
   },
   {
@@ -549,7 +549,7 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '葉', act: 4, scene: 'a4.elders', tier: 'core', meanings: ['leaf'], readings: [kun('は')], strokes: 12,
-    layout: 'tb', parts: [p('艹'), p('世'), p('木')], story: { truth: 'history', text: 'Leaves on top of a tree. The sprig above them says: a plant.' },
+    layout: 'tb', parts: [p('艹'), p('世'), p('木')], story: { truth: 'history', text: 'Leaves on top of a tree. The small sign above them says: a plant.' },
   },
   {
     char: '思', act: 4, scene: 'a4.tree', tier: 'extra', meanings: ['think of', 'feel'], readings: [kun('おも', 'う')], strokes: 9,

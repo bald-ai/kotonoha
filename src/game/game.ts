@@ -210,7 +210,11 @@ export class Game implements GamePort {
   openJoining(): void { store.set('join.open'); }
   join(ids: readonly string[]): JoinAnswer {
     const c = this.app.ctx, parts = ids.map((i) => this.bag.glyph(i) || i), f = fuse(parts), word = f ? undefined : joinKanji(parts), char = f?.result ?? word?.kanji;
-    if (!char || !c) { audio.sfx('wrong'); this.stage?.fox.shrug(); return { reason: strs('fuse.no')[store.add('n.fuse.no') % strs('fuse.no').length] }; }
+    if (!char || !c) {
+      this.stage?.fox.shrug();
+      if (parts.length === 2 && parts.includes('手') && parts.includes('紙')) { audio.sfx('leaf'); return { reason: str('fox.between') }; } // the one pair of which nobody says that it does not fit (docs/STORY.md §1.4)
+      audio.sfx('wrong'); return { reason: strs('fuse.no')[store.add('n.fuse.no') % strs('fuse.no').length] };
+    }
     const situation = `${this.placeId(c)}:joined`, fresh = !this.lex.knows(char);
     for (const p of parts) this.lex.see(p, situation);
     this.lex.made(char, parts, situation);
