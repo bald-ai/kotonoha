@@ -10,7 +10,8 @@
  * Timing (STORY.md §2): the joke is in the pause. It freezes before it reacts, one ear moves first, it never looks into the camera.
  */
 import { Vector3 } from 'three';
-import { CH_ALWAYS, Geo, type FaceOpts, type V3 } from '../kit/geo';
+import { CH_ALWAYS, Geo, mix, type FaceOpts, type V3 } from '../kit/geo';
+import { INK as INKS, PIGMENT } from '../core/look-palette';
 import { Rig } from '../core/puppet';
 import { U } from '../core/materials';
 import type { Actor } from '../core/actor';
@@ -27,7 +28,7 @@ const RIG = new Rig([
   ['tag', 't1', [0, 0.196, -0.160]],
 ]);
 type J = (typeof RIG.names)[number];
-const j = RIG.id, PAPER = '#f8f3e7', INNER = '#e6d8c6', INK = '#1f1b22';
+const j = RIG.id, PAPER = INKS.paper, INNER = mix(INKS.paper, PIGMENT.earth, 0.22), INK = INKS.sumi;
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -44,7 +45,7 @@ class Fold {
 }
 
 function model(): Geo {
-  const g = new Geo(77); g.paint({ color: PAPER, kind: 'paper', word: CH.fox });
+  const g = new Geo(77); g.paint({ color: PAPER, kind: 'paper', word: CH.fox, line: 'bold' });
   const part = (joint: number, c: V3, o: FaceOpts = {}) => new Fold(g, { joint, id: g.newId(), ...o }, c);
   // ── body: two rigid halves and a waist that bends
   const T: V3[] = [[0, 0.232, 0.112], [0, 0.262, 0.050], [0, 0.236, -0.028], [0, 0.254, -0.100], [0, 0.218, -0.156]];

@@ -5,13 +5,14 @@
  * It is also her voice: she never speaks, the scarf does. mood:
  *   'free' in the wind · 'up' straight up, surprise · 'shy' wrapped once more, short · 'sad' drags · 'dance' both ends dance · 'flag' pulled towards `pull`
  */
+import { INK } from '../core/look-palette';
 import type { V3 } from '../kit/geo';
-import { CH_ALWAYS, Geo, lerp } from '../kit/geo';
+import { CH_ALWAYS, Geo, lerp, mix } from '../kit/geo';
 import { U } from '../core/materials';
 import { Puppet, Rig } from '../core/puppet';
 
 const LONG = 15, SHORT = 9, N = LONG + SHORT; // 24 joints: the most a puppet can have
-export const RED = '#d2231f', RED_DEEP = '#b01a1c';
+export const RED = INK.scarf, RED_DEEP = mix(INK.scarf, INK.sumi, 0.2);
 export type ScarfMood = 'free' | 'up' | 'shy' | 'sad' | 'dance' | 'flag';
 
 export interface ScarfSize { long: number; short: number; width: number }

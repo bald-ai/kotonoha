@@ -27,7 +27,7 @@ const KOISHI: Build = { h: 0.42, hips: [0, 0.015, 0], chest: [0, 0.10, 0], head:
 export type SmallStoneAct = '山' | '川' | '木' | '人' | '大' | '小' | 'search' | 'letter' | 'almost' | 'plug' | 'pop' | 'proud';
 
 function koishi(rig: Rig<FJ>, w?: number): Geo {
-  const g = new Geo(21), j = rig.id, id = g.newId();
+  const g = new Geo(21).paint({ line: 'bold' }), j = rig.id, id = g.newId();
   const egg = spine(g.lathe([[0, 0], [0.095, 0.002], [0.135, 0.030], [0.160, 0.085], [0.164, 0.140], [0.150, 0.205], [0.118, 0.270], [0.070, 0.318], [0, 0.338]], { sides: 18, color: P.stone, kind: 'stone', word: w, id }).scale(1, 1, 0.94), j, 0.03, 0.10, 0.19).shade(0.72, 1);
   const s = new Skin(g, egg); face(g, s, KOISHI, j, { rx: 0.0155, ry: 0.0215, m: 0.021, word: w, id, cheeks: [0.094, 0.128, 0.018, 0.012] });
   for (const k of [1, -1] as const) pebbleArm(g, KOISHI, j, k, 0.026, { color: P.stone, kind: 'stone', word: w, fist: 1.3 });
@@ -75,7 +75,7 @@ const DAY: Build = { h: 1.3, hips: [0, 0.05, 0], chest: [0, 0.38, 0], head: [0, 
 export type KeeperAct = 'light' | 'pour' | 'miss' | 'see';
 
 function dayKeeper(rig: Rig<FJ>, w?: number): Geo {
-  const g = new Geo(31), j = rig.id, id = g.newId(), skin = '#e3cfa4';
+  const g = new Geo(31).paint({ line: 'bold' }), j = rig.id, id = g.newId(), skin = '#e3cfa4';
   const body = spine(g.lathe([[0, 0], [0.30, 0], [0.44, 0.04], [0.545, 0.20], [0.580, 0.42], [0.555, 0.66], [0.470, 0.88], [0.330, 1.05], [0.16, 1.14], [0, 1.16]], { sides: 22, color: skin, kind: 'stone', word: w, id }).scale(1.02, 1, 0.95), j, 0.06, 0.38, 0.72).shade(0.7, 1);
   const s = new Skin(g, body); face(g, s, DAY, j, { rx: 0.040, ry: 0.054, m: 0.066, word: w, id, cheeks: [0.285, 0.690, 0.066, 0.046], cheek: '#ee9a66' });
   // a flat hat: a river stone he found once and never took off again
@@ -89,7 +89,7 @@ function dayKeeper(rig: Rig<FJ>, w?: number): Geo {
 const NIGHT: Build = { h: 1.9, hips: [-0.02, 0.08, 0.03], chest: [0.165, 0.64, -0.12], head: [0.225, 1.10, -0.17], eye: [0.284, 1.300, 0.0], eyeR: [0.116, 1.300, 0.0], mouth: [0.205, 1.178, 0.0], hat: [0.06, 1.62, -0.05], off: 0.215, arm: [[0.240, 0.960, -0.060], 0.33, 0.36], leg: [[0.10, 0.10, 0.08], [0.10, 0, 0.19]], lap: [0.18, 0.76, 0.28], hang: 0.10, extra: [['hat', [-0.21, 1.80, 0.10]]], walk: 'shuffle' };
 
 function nightKeeper(rig: Rig<FJ>, w?: number): Geo {
-  const g = new Geo(41), j = rig.id, id = g.newId(), skin = '#cfd8dc';
+  const g = new Geo(41).paint({ line: 'bold' }), j = rig.id, id = g.newId(), skin = '#cfd8dc';
   // the crescent: thin at the feet, full in the middle, and the tip coming round again
   const path = curve([[-0.06, 0.0, 0.10], [0.055, 0.28, 0.0], [0.170, 0.66, -0.12], [0.225, 1.05, -0.17], [0.180, 1.40, -0.13], [0.035, 1.68, -0.02], [-0.155, 1.84, 0.10]], 20), R = [0.140, 0.215, 0.285, 0.285, 0.228, 0.140, 0.045];
   const body = spine(g.tube(path, (t) => { const u = t * 6, i = Math.min(5, Math.floor(u)); return R[i] + (R[i + 1] - R[i]) * (u - i); }, { sides: 16, color: skin, kind: 'stone', word: w, id }), j, 0.08, 0.64, 1.12).shade(0.7, 1);
@@ -127,7 +127,7 @@ export class NightKeeper extends Keeper { constructor(o: FolkOptions = {}) { sup
 const KID: Build = { h: 0.95, hips: [0, 0.03, 0], chest: [0, 0.16, 0], head: [0, 0.32, 0], eye: [0.125, 0.520, 0.3], mouth: [0, 0.425, 0.3], hat: [0, 0.80, 0], arm: [[0.150, 0.300, 0.050], 0.125, 0.135], leg: [[0.080, 0.10, 0.02], [0.080, 0, 0.05]], lap: [0, 0.24, 0.24], hang: 0.45, extra: [['hat', [0, 0.86, 0]]], walk: 'step' };
 export type ChildAct = '好' | 'reachUp' | 'armsOut' | 'legs';
 function child(rig: Rig<FJ>, w?: number): Geo {
-  const g = new Geo(51), j = rig.id, id = g.newId(), skin = '#e9dcc0';
+  const g = new Geo(51).paint({ line: 'bold' }), j = rig.id, id = g.newId(), skin = '#e9dcc0';
   spine(g.lathe([[0, 0.02], [0.10, 0.02], [0.155, 0.06], [0.175, 0.14], [0.155, 0.24], [0.115, 0.33], [0, 0.36]], { sides: 14, color: '#c9b48c', kind: 'stone', word: w }), j, 0.04, 0.14, 0.30);
   const head = g.lathe([[0, 0.265], [0.12, 0.272], [0.235, 0.315], [0.318, 0.400], [0.350, 0.500], [0.335, 0.610], [0.268, 0.715], [0.155, 0.790], [0, 0.815]], { sides: 22, color: skin, kind: 'stone', word: w, id, joint: j.head }).scale(1, 1, 0.94).shade(0.75, 1);
   const s = new Skin(g, head); face(g, s, KID, j, { rx: 0.030, ry: 0.042, m: 0.036, word: w, id, cheeks: [0.205, 0.440, 0.044, 0.030] });

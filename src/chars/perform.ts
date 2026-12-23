@@ -13,6 +13,7 @@
  */
 import type { BufferGeometry } from 'three';
 import { Actor } from '../core/actor';
+import type { PuppetOptions } from '../core/materials';
 import { Joint, Puppet, type Rig } from '../core/puppet';
 
 export const TAU = Math.PI * 2;
@@ -66,7 +67,7 @@ export abstract class Performer<J extends string, A extends string> extends Acto
   /** Snap to the goal pose on the next frame instead of gliding there (after a cut). */
   cutNow = true;
 
-  constructor(name: string, rig: Rig<J>, geometry: BufferGeometry, base: A, o: { surface?: string; head?: string } = {}) {
+  constructor(name: string, rig: Rig<J>, geometry: BufferGeometry, base: A, o: PuppetOptions = {}) {
     super(name);
     this.body = new Puppet(rig, geometry, o);
     this.names = rig.names;

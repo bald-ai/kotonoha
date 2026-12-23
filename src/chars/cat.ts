@@ -23,7 +23,7 @@ type J = (typeof RIG.names)[number];
 const j = RIG.id;
 
 function model(w?: number): Geo {
-  const g = new Geo(61), fur: Brush = { color: '#f6ecd8', kind: 'cloth', word: w }, ink: Brush = { color: INK.sumi, kind: 'ink', word: CH_ALWAYS }, soft = '#d98a43', dark = '#4a3b38', id = g.newId();
+  const g = new Geo(61).paint({ line: 'bold' }), fur: Brush = { color: '#f6ecd8', kind: 'cloth', word: w }, ink: Brush = { color: INK.sumi, kind: 'ink', word: CH_ALWAYS }, soft = '#d98a43', dark = '#4a3b38', id = g.newId();
   // patches: she is three colours, and only the dark one shows before anything has a name
   const coat = (x: number, y: number, z: number) => { const back = y > 0.215 - 0.10 * Math.max(0, 0.06 - z); if (z < -0.10 && y > 0.205 && x < 0.075) return dark; if (z > -0.07 && z < 0.09 && back && x > -0.02) return soft; return undefined; };
   const R = [0.030, 0.082, 0.112, 0.108, 0.096, 0.085, 0.060], body = curve([[0, 0.195, -0.262], [0, 0.192, -0.215], [0, 0.184, -0.120], [0, 0.180, -0.010], [0, 0.190, 0.085], [0, 0.222, 0.150], [0, 0.262, 0.185]], 16);

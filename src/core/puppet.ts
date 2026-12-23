@@ -15,7 +15,7 @@
  */
 import { BufferGeometry, Mesh, type RawShaderMaterial, type Vector3 } from 'three';
 import type { V3 } from '../kit/geo';
-import { JOINTS_MAX, puppetMaterials } from './materials';
+import { JOINTS_MAX, puppetMaterials, type PuppetOptions } from './materials';
 
 export type JointDef<N extends string = string> = readonly [name: N, parent: string | null, at: V3];
 
@@ -59,7 +59,7 @@ export class Puppet<N extends string = string> {
   protected data = new Float32Array(JOINTS_MAX * 12);
 
   /** `surface`: GLSL as in worldMaterial(), for characters with a special skin. */
-  constructor(readonly rig: Rig<N>, geometry: BufferGeometry, o: { surface?: string; head?: string } = {}) {
+  constructor(readonly rig: Rig<N>, geometry: BufferGeometry, o: PuppetOptions = {}) {
     this.list = rig.names.map(() => new Joint());
     this.j = Object.fromEntries(rig.names.map((n, i) => [n, this.list[i]])) as Record<N, Joint>;
     if (!geometry.getAttribute('bone')) throw new Error('Puppet: no part of the geometry has a joint (paint with { joint: rig.id.head })');
