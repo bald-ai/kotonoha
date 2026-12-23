@@ -10,11 +10,12 @@ import { climbOf, CLIMB, placeTitle } from '../game/climb';
 import { str } from '../game/strings';
 import { hasGlyph } from '../ink';
 import { CHART_ROWS, KANA, kana as kanaOf } from '../lang';
-import { InkWriter } from './brush';
+import { InkWriter, inkGlyph } from './brush';
 import { sealPath } from './cut';
 import { onKeys, typing, type Desk } from './desk';
-import { button, el, ja, leave, svg, words } from './dom';
+import { button, el, ja, leave, rem, svg, words } from './dom';
 import { forgetLater, inkLater, inkWord } from './later';
+import { knows } from './learn';
 import { snaps } from './snaps';
 import { verticalForm } from '../lang/kana';
 import { settings } from './settings';
@@ -62,8 +63,9 @@ export class Book {
     for (const t of TABS) { const b = button(`nb-tab t-${t}`, str(`book.${t}`), () => { const i = this.list.findIndex((s) => s.tab === t); if (i >= 0) this.go(i); }, words(str(`book.${t}`))); b.dataset.k = `option:${t}`; tabs.append(b); }
     const back = button('nb-turn prev', str('book.prev'), () => this.go(this.at - 1), svg('0 0 60 60', '<path class="corner" d="M4 60C6 34 16 16 40 4 34 24 26 44 4 60z"/><path class="corner-l" d="M4 60C6 34 16 16 40 4"/>')), next = button('nb-turn next', str('book.next'), () => this.go(this.at + 1), svg('0 0 60 60', '<path class="corner" d="M56 60C54 34 44 16 20 4 26 24 34 44 56 60z"/><path class="corner-l" d="M56 60C54 34 44 16 20 4"/>'));
     back.dataset.k = 'option:prev'; next.dataset.k = 'option:next';
-    const close = button('nb-close', str('book.close'), () => this.close(), svg('0 0 40 40', '<path d="M10 9c7 6 13 13 20 22M30 9C23 16 17 23 10 31"/>')); close.dataset.k = 'close';
-    book.append(el('i', 'nb-under l'), el('i', 'nb-under'), el('i', 'nb-edge l'), el('i', 'nb-edge r'), tabs, this.stage, back, next, el('i', 'nb-ribbon'), this.cover());
+    const close = button('nb-close', str('book.close'), () => this.close(), knows(this.game, '閉') ? inkGlyph('閉', rem() * 1.9, { color: '#fbf2df', weight: 1.1 }) : svg('0 0 40 40', '<path d="M10 9c7 6 13 13 20 22M30 9C23 16 17 23 10 31"/>')); close.dataset.k = 'close';
+    if (knows(this.game, '上', '下')) { back.append(inkGlyph('上', rem() * 1.05, { color: '#8d7a58', weight: 1.2 })); next.append(inkGlyph('下', rem() * 1.05, { color: '#8d7a58', weight: 1.2 })); }
+    book.append(el('i', 'nb-under l'), el('i', 'nb-under'), el('i', 'nb-edge l'), el('i', 'nb-edge r'), tabs, this.stage, back, next, this.cover());
     root.append(book, close); d.full.append(root);
     this.em = parseFloat(getComputedStyle(book).fontSize) || 16;
     this.fill(); d.show(root); d.sfx('open'); d.sfx('page', { delay: 0.25 });

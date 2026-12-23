@@ -6,10 +6,11 @@
  * Every word can be pointed at: what she knows about it comes up by itself (sign card).
  */
 import type { Anchor, Said, SayLine } from '../game/ports';
+import { str } from '../game/strings';
 import { heardBeats, toRomaji } from '../lang';
 import { inkGlyph } from './brush';
 import { onKeys, readingTime, type Desk } from './desk';
-import { button, el, leave, svg } from './dom';
+import { button, el, leave, rem, svg } from './dom';
 import { settings } from './settings';
 
 interface Beat { text: string; sound: string; end: boolean }
@@ -29,7 +30,7 @@ export class Speech {
   say(at: Anchor, line: SayLine): Said {
     const d = this.desk, kind = line.who === 'stone' || line.who === 'summit' ? 'stone' : line.who === 'lantern' || line.who === 'robot' ? 'lantern' : 'river';
     const rows = split(line), box = el('div', `say ${kind} ${line.who}`), body = el('div', 'say-body');
-    const px = Math.round(parseFloat(getComputedStyle(document.documentElement).fontSize) * (kind === 'stone' ? 3.7 : line.text.length > 14 ? 1.72 : 2.1));
+    const px = Math.round(rem() * (kind === 'stone' ? 3.7 : line.text.length > 14 ? 1.72 : 2.1));
     const color = kind === 'stone' ? '#f3ead3' : kind === 'river' ? '#fbf6e8' : '#ffe9b0';
     const lamps: HTMLElement[] = [];
     let n = 0;
@@ -79,7 +80,7 @@ export class Speech {
     const d = this.desk, calm = settings.calm, gap = kind === 'stone' ? 0.42 : kind === 'river' ? 0.21 : 0.15;
     let hurry = false;
     if (line.hold === 'click') {
-      const go = button('say-more', 'Go on', () => { if (!hurry) hurry = true; else said.close(); }); go.dataset.k = 'say';
+      const go = button('say-more', str('say.next'), () => { if (!hurry) hurry = true; else said.close(); }); go.dataset.k = 'say';
       box.append(go);
       stops.push(onKeys((e) => { if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !(document.activeElement instanceof HTMLButtonElement && document.activeElement !== go)) { go.click(); return true; } return false; }));
     }

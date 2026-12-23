@@ -3,9 +3,8 @@ import { bus } from '../core/events';
 import type { Card } from '../game/ports';
 import { inkGlyph } from './brush';
 import { onKeys, readingTime, type Desk } from './desk';
-import { button, el, leave, svg, words } from './dom';
+import { button, el, leave, rem, svg, words } from './dom';
 
-const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 /** The sign of each act, for cards that don't bring their own. */
 const ACT_SIGN = ['', '石', '川', '光', '山'];
 

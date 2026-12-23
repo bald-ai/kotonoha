@@ -33,3 +33,5 @@ export function leave(e: HTMLElement, cls = 'out', ms = 420): void {
   setTimeout(end, ms);
 }
 export const wait = (ms: number): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
+/** One rem in CSS pixels: 16 at 1280 x 720, 24 at 1080p. Ask when something is built, never per frame. */
+export const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;

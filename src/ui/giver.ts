@@ -10,14 +10,13 @@ import { envelope } from '../lang/letter';
 import { nameReadings, toRomaji, beats } from '../lang';
 import { canGiveFile, giveFile } from './copy';
 import { onKeys, typing, type Desk } from './desk';
-import { button, el, ja, leave, svg, words } from './dom';
+import { button, el, ja, leave, rem, svg, words } from './dom';
 import { cleanGift, COAT, DRINKS, draft, gift, HAIR, saveDraft, type Gift } from './gift';
 import { inkLater } from './later';
 import { letterBack, LetterPage } from './letter';
 import { circled } from './menu';
 import { BrushPad } from './pad';
 
-const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
 export class Giver {
   private root: HTMLElement | null = null;

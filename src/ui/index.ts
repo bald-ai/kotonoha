@@ -5,11 +5,13 @@
 import type { App } from '../core/app';
 import { bus } from '../core/events';
 import { postcardLine } from '../core/postcard';
+import { str } from '../game/strings';
 import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GamePort, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../game/ports';
 import { Book } from './book';
 import { card } from './cards';
 import { Cover, type CoverChoice } from './cover';
 import { Desk } from './desk';
+import { el, words } from './dom';
 import { loadFonts } from './fonts';
 import { gift } from './gift';
 import { Giver } from './giver';
@@ -45,7 +47,7 @@ export class Ui implements UiPort {
   constructor(readonly app: App, readonly game: GamePort) {
     settings.apply(); if (gift().set) (app.player as { dress?(c: { hair: string; coat: string }): void }).dress?.({ hair: gift().hair, coat: gift().coat });
     this.ready = Promise.all([loadFonts(), makePaper(() => app.nextFrame())]).then(() => undefined);
-    this.desk = new Desk(app, game);
+    this.desk = new Desk(app, game); app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
     this.book = new Book(this.desk, game); installSnaps(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });

@@ -9,12 +9,14 @@ import type { GamePort } from '../game/ports';
 import { str, type StrId } from '../game/strings';
 import { STROKE_CREDIT } from '../ink';
 import { onKeys, typing, type Desk } from './desk';
-import { button, el, leave, svg, words } from './dom';
+import { button, el, leave, rem, svg, words } from './dom';
 import { FONT_CREDIT } from './fonts';
 import { step } from './hand';
+import { knows } from './learn';
 import { settings, type Settings } from './settings';
+import { inkGlyph } from './brush';
 
-type Page = 'settings' | 'save' | 'credits' | 'postcard' | 'again';
+type Page = 'settings' | 'letter' | 'save' | 'credits' | 'postcard' | 'again';
 export interface MenuHooks { book(): void; cover(): void; postcard(): string; quality(q: Settings['picture']): void }
 
 /** A choice in a row: the one that counts is circled with the brush, as on a Japanese form. */
@@ -79,14 +81,21 @@ export class Menu {
     switch (p) {
       case 'settings': return [[
         slide('set.music', 'music'), slide('set.sound', 'sfx'), el('div', 'set-row', mute),
-        row('set.text', circled(str('set.text'), [{ value: 0, text: 'A' }, { value: 1, text: 'A' }, { value: 2, text: 'A' }] as { value: 0 | 1 | 2; text: string }[], () => settings.get().text, (v) => settings.set({ text: v }), tick)),
+        row('set.text', circled(str('set.text'), ([0, 1, 2] as const).map((v) => ({ value: v, text: knows(this.game, '小', '中', '大') ? '小中大'[v] : 'A' })), () => settings.get().text, (v) => settings.set({ text: v }), tick)),
         row('set.motion', circled(str('set.motion'), yes, () => settings.calm, (v) => settings.set({ calm: v }), tick)),
-        el('div', 'set-links', link('save.title', 'save'), link('set.again', 'again')),
+        el('div', 'set-links', link('save.title', 'save'), link('set.again', 'again'), this.game.climb() === 'done' || store.scene.startsWith('a4s4') ? link('set.letter', 'letter') : null),
       ], [
         row('set.hints', circled(str('set.hints'), ([1, 2, 3] as const).map((v) => ({ value: v, text: str(`set.hints.${v}` as StrId) })), () => settings.get().help, (v) => settings.set({ help: v }), tick)),
-        row('set.brush', circled(str('set.brush'), (['guided', 'free', 'skip'] as const).map((v) => ({ value: v, text: str(`set.brush.${v}` as StrId) })), () => settings.get().brush, (v) => settings.set({ brush: v }), tick)),
+        row('set.brush', ...(knows(this.game, '書') ? [inkGlyph('書', rem() * 1.5, { weight: 1.12 })] : []), circled(str('set.brush'), (['guided', 'free', 'skip'] as const).map((v) => ({ value: v, text: str(`set.brush.${v}` as StrId) })), () => settings.get().brush, (v) => settings.set({ brush: v }), tick)),
         row('set.picture', circled(str('set.picture'), (['auto', 'light', 'fine', 'full'] as const).map((v) => ({ value: v, text: str(`set.picture.${v}` as StrId) })), () => settings.get().picture, (v) => { settings.set({ picture: v }); this.hooks.quality(v); }, tick)),
         el('div', 'set-links', document.fullscreenEnabled ? button('btn small', str('set.full'), () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined); }, words(str('set.full'))) : null, link('set.credits', 'credits'), link('post.title', 'postcard')),
+      ]];
+      case 'letter': return [[
+        words(str('set.letter'), 'page-title'), el('p', 'page-text', words(str('set.letter.about'))),
+        row('set.furi', circled(str('set.furi'), [{ value: false, text: str('set.furi.touch') }, { value: true, text: str('set.furi.all') }], () => settings.get().furigana, (v) => settings.set({ furigana: v }), tick)),
+      ], [
+        row('set.english', circled(str('set.english'), [{ value: 'line' as const, text: str('set.english.line') }, { value: 'tap' as const, text: str('set.english.tap') }], () => settings.get().english, (v) => settings.set({ english: v }), tick)),
+        el('div', 'set-links', link('pause.settings', 'settings')),
       ]];
       case 'save': {
         const out = el('textarea', 'save-text'); out.readOnly = true; out.rows = 7; out.value = store.export(); out.setAttribute('aria-label', str('save.title'));

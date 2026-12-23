@@ -16,13 +16,12 @@ import { beats, CHART_ROWS, kana as kanaOf, KANA, toRomaji } from '../lang';
 import { drawSamples, inkGlyph } from './brush';
 import { thingArt } from './things';
 import { onKeys, typing, type Desk } from './desk';
-import { button, el, ja, leave, svg, words } from './dom';
+import { button, el, ja, leave, rem, svg, words } from './dom';
 import { leafArt } from './leaf';
 import { settings } from './settings';
 import { leafTint } from './tint';
 import type { Pin } from './pins';
 
-const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const hashOf = (s: string): number => { let h = 7; for (const c of s) h = (h * 31 + (c.codePointAt(0) ?? 0)) % 9973; return h; };
 
 /** What she carries, as she holds it: the sign on its leaf, lamp or tile, and small under it what she knows or thinks. */
@@ -160,7 +159,7 @@ export class Hand {
 
   spell(a: SpellAsk): Promise<SpellAnswer | null> {
     return new Promise((done) => {
-      const d = this.desk, root = el('div', `spell${a.bare ? ' bare' : ''}`), pool = el('div', 'spell-pool'), written = el('div', 'spell-text'), sound = el('div', 'spell-sound it paper t'), board = el('div', 'spell-board paper m', el('i', 'shade')), rows = el('div', 'spell-rows');
+      const d = this.desk, root = el('div', `spell${a.bare ? ' bare' : ''}`), pool = el('div', 'spell-pool'), written = el('div', 'spell-text'), word = el('div', 'spell-word'), sound = el('div', 'spell-sound it paper t'), board = el('div', 'spell-board paper m', el('i', 'shade')), rows = el('div', 'spell-rows');
       let text = '', leaf: string | null = null, over = false, typed = '';
       const MARK = { rain: 'dakuten', bubble: 'handakuten' } as const, own = new Set(a.signs.map((s) => s.glyph));
       const marked = (c: string, m: 'rain' | 'bubble'): string => { const k = kanaOf(c); if (!k) return ''; if (k.mark === MARK[m]) return k.base; return KANA.find((x) => x.base === k.base && x.script === k.script && x.mark === MARK[m])?.char ?? ''; };
@@ -169,9 +168,9 @@ export class Hand {
       const set = (t: string, l: string | null, from?: { x: number; y: number }) => {
         text = t; leaf = l; const open = Math.max(beats(text).length, Math.min(a.max, a.rings?.(leaf) ?? a.max));
         if (!a.bare) {
-          let i = 0; written.replaceChildren();
-          for (const b of beats(text)) { const r = el('span', 'spell-ring'); for (const c of b) r.append(inkGlyph(c, rem() * 3, { seed: ++i, color: '#fdf8ea', weight: 1.1, thirst: 0.15 })); written.append(r); }
-          for (let k = beats(text).length; k < open; k++) written.append(el('span', 'spell-ring empty'));
+          let i = 0; word.replaceChildren(sound); written.replaceChildren(word);
+          for (const b of beats(text)) { const r = el('span', 'spell-ring'); for (const c of b) r.append(inkGlyph(c, rem() * 3, { seed: ++i, color: '#fdf8ea', weight: 1.1, thirst: 0.15 })); word.append(r); }
+          for (let k = beats(text).length; k < open; k++) word.append(el('span', 'spell-ring empty'));
           const lv = leaf ? a.leaves?.find((x) => x.id === leaf) : undefined; if (lv) written.append(el('span', 'spell-leaf', leafFace(lv, this.game.lookup(lv.glyph), rem() * 4.4)));
           sound.replaceChildren(...(text ? [toRomaji(text)] : []));
         }
@@ -190,7 +189,7 @@ export class Hand {
       const undo = button('spell-undo', str('spell.undo'), () => { typed = ''; d.sfx('unhang'); if (text) set([...text].slice(0, -1).join(''), leaf); else set(text, null); }, svg('0 0 32 32', '<path d="M12 9l-6 6 6 6M7 15h12a7 7 0 0 1 0 13h-3"/>')); undo.dataset.k = 'back';
       const go = button('btn', str('spell.go'), () => { d.sfx('pool'); end({ text, leaf }); }, str('spell.go')); go.dataset.k = 'spell:go';
       rows.append(el('span', 'spell-tools', undo, ...marks.map((m) => m[1]), go)); board.append(rows);
-      if (!a.bare) { pool.append(sound, written); root.append(pool); } root.append(board); d.play.append(root); this.ask(q); d.show(root); d.sfx('open');
+      if (!a.bare) { pool.append(written); root.append(pool); } root.append(board); d.play.append(root); this.ask(q); d.show(root); d.sfx('open');
       // Typing romaji picks the sounds: k-a, s-h-i. か with rain on it is typed g-a.
       const spelled = new Map<string, string>(); const learn = (r: string, c: string) => { if (r && !spelled.has(r)) spelled.set(r, c); };
       for (const s of a.signs) { const k = kanaOf(s.glyph); if (!k || k.mark === 'small') continue; learn(k.romaji, s.glyph); for (const m of a.marks) { const x = marked(s.glyph, m); if (x && kanaOf(x)?.mark === MARK[m]) learn(kanaOf(x)!.romaji, x); } }

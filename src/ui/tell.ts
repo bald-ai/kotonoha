@@ -5,12 +5,12 @@
 import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '../game/ports';
 import { inkGlyph } from './brush';
 import { readingTime, type Desk } from './desk';
-import { el, ja, leave, svg, words } from './dom';
+import { el, ja, leave, rem, svg, words } from './dom';
 import type { Pin } from './pins';
 import { verticalForm } from '../lang/kana';
+import { verbSign } from './learn';
 import { settings } from './settings';
 
-const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
 /** Little drawings, all in one hand: ink line, one touch of vermilion where the finger goes. Box 0 0 64 48. */
 const DRAW: Record<NonNullable<Nudge['draw']>, string> = {
@@ -97,7 +97,7 @@ export class Teller {
     if (!c || (!c.label && !c.action && !c.signs?.length)) return;
     const e = el('div', 'slip paper t', el('i', 'shade'));
     if (c.signs?.length) { const row = el('div', 'slip-signs'), px = rem() * (c.signs.length > 4 ? 1.7 : 2.3); c.signs.slice(0, 12).forEach((s, i) => row.append(signGloss(s, px, i + 1))); e.append(row); }
-    if (c.label || c.action) { const t = el('div', 'slip-text'); if (c.label) t.append(words(c.label, 'slip-label')); if (c.action) { const a = el('span', 'slip-act it'); if (!this.desk.stage.input.touch) a.append(svg('0 0 20 20', '<path d="M4 3l11 8-5 .8 2.700 5-2.300 1.200L7.800 13 4 16z"/>', 'slip-hand')); a.append(c.action); t.append(a); } e.append(t); }
+    if (c.label || c.action) { const t = el('div', 'slip-text'); if (c.label) t.append(words(c.label, 'slip-label')); if (c.action) { const a = el('span', 'slip-act it'); const sign = verbSign(this.desk.game, c.action); if (sign) a.append(inkGlyph(sign, rem() * 1.25, { color: '#8f1f13', weight: 1.2 })); else if (!this.desk.stage.input.touch) a.append(svg('0 0 20 20', '<path d="M4 3l11 8-5 .8 2.700 5-2.300 1.200L7.800 13 4 16z"/>', 'slip-hand')); a.append(c.action); t.append(a); } e.append(t); }
     this.slip = e; this.slipPin = this.desk.pins.add(e, c.at, { dy: -1.1, keep: 0.8 });
     this.desk.show(e);
   }

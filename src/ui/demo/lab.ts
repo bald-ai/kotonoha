@@ -75,6 +75,8 @@ const pages: Record<string, () => void | Promise<void>> = {
   menu: () => { menu.show(); },
   settings: () => { menu.show('settings'); },
   save: () => { menu.show('save'); },
+  letterset: () => { menu.show('letter'); },
+  slips: () => { tell.hover({ at: P(0.5, 0.45), label: 'The old bell', action: 'Look' }); void hand.spell({ signs: KANA.filter((k) => k.script === 'hira' && k.mark === 'plain').map((k): SignView => ({ glyph: k.char, script: 'hira', state: 'known', sound: k.romaji })), marks: ['rain', 'bubble'], max: 4, leaves: game.leaves().slice(0, 6), rings: () => 3, start: { text: 'かわ', leaf: '*山' }, changed: () => {} }); },
   credits: () => { menu.show('credits'); },
   postcard: () => { menu.show('postcard'); },
   marks: () => { marks.show(true); marks.confirmed(); void tell.narrate('A very small stone. It has waited a long time for company.', { hold: 60 }); },

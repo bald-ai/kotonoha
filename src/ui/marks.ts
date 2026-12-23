@@ -6,12 +6,12 @@ import { bus } from '../core/events';
 import type { Anchor, GamePort, LeafView } from '../game/ports';
 import { str } from '../game/strings';
 import { inkGlyph } from './brush';
-import { LEAF_BOX, leafShape, sealPath } from './cut';
+import { leafShape, sealPath } from './cut';
 import type { Desk } from './desk';
-import { button, el, svg } from './dom';
+import { button, el, rem, svg } from './dom';
 import { flyLeaf, leafFace } from './hand';
+import { knows } from './learn';
 
-const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const BAG = '<path class="bg-strap" d="M20 34C24 8 60 2 78 30"/><path class="bg-back" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0z"/><path class="bg-peek" d="M34 40C30 22 40 12 52 8c4 12 2 24-6 34z"/><path class="bg-flap" d="M10 35c22-8 60-8 82-1l-3 26c-20 9-56 10-76 1z"/><path class="bg-line" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0zM10 35l3 26c20 9 56 8 76-1l3-26M20 34C24 8 60 2 78 30"/><path class="bg-knot" d="M46 58c2-5 11-5 12 0s-1 11-6 11-8-6-6-11z"/>';
 
 export class Marks {
@@ -29,8 +29,8 @@ export class Marks {
   }
   /** As soon as she knows 休, the button says it (docs/LANGUAGE.md §4: the interface learns with her). */
   refresh(): void {
-    const knows = this.game.lookup('休')?.state === 'known', s = this.menu.querySelector('.mn-sign')!, want = knows ? '休' : '||';
-    if (s.getAttribute('data-now') !== want) { s.setAttribute('data-now', want); s.replaceChildren(knows ? inkGlyph('休', rem() * 1.75, { weight: 1.15 }) : svg('0 0 40 40', '<path d="M13 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0zM24 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0z"/>')); }
+    const rest = knows(this.game, '休'), s = this.menu.querySelector('.mn-sign')!, want = rest ? '休' : '||';
+    if (s.getAttribute('data-now') !== want) { s.setAttribute('data-now', want); s.replaceChildren(rest ? inkGlyph('休', rem() * 1.75, { weight: 1.15 }) : svg('0 0 40 40', '<path d="M13 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0zM24 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0z"/>')); }
     const leaves = this.game.leaves(); this.bag.classList.toggle('empty', !leaves.length); this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
   }
   show(on: boolean): void { this.root.classList.toggle('on', on); }
@@ -48,4 +48,3 @@ export class Marks {
   confirmed(): void { this.desk.sfx('stamp', { gain: 0.7 }); this.bump(this.book); this.book.classList.add('new'); }
   read(): void { this.book.classList.remove('new'); }
 }
-export { LEAF_BOX };

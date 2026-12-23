@@ -5,11 +5,10 @@
 import type { LeafView, Strip, StripPart } from '../game/ports';
 import { inkGlyph } from './brush';
 import { onKeys, typing, type Desk } from './desk';
-import { button, el, leave } from './dom';
+import { button, el, leave, rem } from './dom';
 import { step } from './hand';
 import { signGloss } from './tell';
 
-const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 type Tile = Strip['tray'][number];
 
 export class StripView {

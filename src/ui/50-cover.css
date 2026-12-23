@@ -23,3 +23,9 @@
 .places-way{list-style:none;margin:0;padding:0;max-height:calc(92vh - 8.5rem);overflow-y:auto;pointer-events:auto;scrollbar-width:thin;scrollbar-color:var(--sumi-3) transparent} .places-act{color:var(--sumi-2);font-size:var(--t2);margin:.5rem 0 0} .places-act:first-child{margin-top:0} .places-one{margin-left:-.8rem;line-height:1}
 .places-sheet>.btn{margin:.5rem 0 0 -.8rem}
 @media (max-width:760px),(orientation:portrait){.cover-title{right:auto;left:50%;translate:-50% 0;top:calc(3.4rem + env(safe-area-inset-top))}.places-sheet{padding:2rem 1.6rem 1.4rem 2rem}.places-hill{display:none}}
+/* an upright phone: it works, but the mountain is wide */
+.cover-small{display:none;position:absolute;left:50%;translate:-50% 0;bottom:calc(10.4rem + env(safe-area-inset-bottom));align-items:center;gap:.7rem;width:max-content;max-width:88vw;padding:.55rem 1.3rem .6rem .9rem;color:var(--sumi);text-shadow:none;font-size:var(--t2);line-height:1.2} .cover-small .tell-draw{flex:none;width:3.4rem;height:2.6rem}
+@media (max-width:560px) and (orientation:portrait){.cover-small{display:flex}}
+/* a window too small for anything */
+.tiny{display:none;position:absolute;inset:0;z-index:99;background:#1a2036;color:#efe6d2;font-size:16px;font-style:italic;text-align:center;place-items:center;padding:1rem;pointer-events:auto}
+@media (max-width:279px),(max-height:219px){.tiny{display:grid}}

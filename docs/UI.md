@@ -28,6 +28,14 @@ set.picture.fine | Fine
 set.picture.full | Everything
 set.full | Whole screen
 set.credits | Who made this
+set.letter | The letter
+set.letter.about | How you would like to read it.
+set.furi | The small signs beside the kanji
+set.furi.touch | When I touch a word
+set.furi.all | Always
+set.english | What a line says, in English
+set.english.line | After every line
+set.english.tap | When I ask
 save.title | Take your climb with you
 save.about | Everything you know, as one long word. Paste it into the game on another computer.
 save.copy | Copy it
