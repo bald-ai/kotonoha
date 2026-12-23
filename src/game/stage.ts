@@ -62,6 +62,8 @@ export interface Target {
   readonly name?: string;
   readonly stand?: V2;
   readonly only?: readonly string[];
+  /** A second place that takes the same click: the stones on the ground under a leaf in the air. */
+  readonly foot?: { readonly pos: Vector3; readonly r: number };
   readonly purpose: 'hang' | 'set' | 'give' | 'change';
   /** The puzzle it belongs to is solved. */
   readonly over?: boolean;
@@ -249,6 +251,7 @@ export class Stage {
   addTarget(t: Target): Target {
     this.targets.push(t); this.things.set(t.id, t);
     this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
+    if (t.foot) this.ctx.interact({ id: `${t.id}:foot`, at: { pos: t.foot.pos }, lift: 0, r: t.foot.r, remote: true, pointer: true, quiet: true, priority: 0.1, when: () => t.active(), use: () => { this.touch(t); } });
     return t;
   }
 

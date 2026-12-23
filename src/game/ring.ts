@@ -70,6 +70,8 @@ export interface RingDef {
   soon?: () => boolean;
   /** Radius in metres. Default 0.42. */
   r?: number;
+  /** The leaf hangs above, but the thing one wants to click is on the ground: a second place that takes the same click. */
+  foot?: { readonly at: Where; readonly r?: number };
   /** false: you draw the ring yourself. */
   drawn?: boolean;
   stand?: V2;
@@ -91,11 +93,13 @@ class Slot implements Target {
   readonly cord = 0;
   readonly stand?: V2;
   readonly only?: readonly string[];
+  readonly foot?: { readonly pos: Vector3; readonly r: number };
   sheet: Sheet | null = null;
   constructor(readonly ring: Ring, readonly at: Where, readonly n: number) {
     this.id = ring.def.slots ? `ring:${ring.def.id}/${n}` : `ring:${ring.def.id}`; this.size = (ring.def.r ?? 0.42) * 1.35; this.r = Math.max(0.55, (ring.def.r ?? 0.42) * 1.1);
     if (ring.def.stand) this.stand = ring.def.stand;
     if (ring.def.only) this.only = ring.def.only;
+    if (ring.def.foot && n === 0) { const v = new Vector3(); whereTo(ring.def.foot.at, v); this.foot = { pos: v, r: ring.def.foot.r ?? 0.9 }; }
     whereTo(at, this.pos);
   }
   /** The stem: half a leaf above the middle. */

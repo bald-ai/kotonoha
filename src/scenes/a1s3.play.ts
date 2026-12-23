@@ -233,7 +233,7 @@ export class Play {
     });
     const shine = (what: 'sun' | 'moon') => v.sprouts.flower(what, [C[0], 0.1, C[2] + 0.05], what === 'sun' ? 2.2 : 3.2, () => { audio.sfx(what === 'sun' ? 'chime' : 'bell', { gain: 0.5 }); });
     g.ring({
-      id: 'guard', at: [AT.ringG[0], 0.95, AT.ringG[2] + 0.1], drawn: false, r: 0.46, stand: [5.35, 4.35], thing: 'empty planting ring', clue: { at: [...p3(v.place.bench.faces.back)], name: 'bench' },
+      id: 'guard', at: [AT.ringG[0], 0.95, AT.ringG[2] + 0.1], foot: { at: [AT.ringG[0], 0.12, AT.ringG[2] + 0.2], r: 0.95 }, drawn: false, r: 0.46, stand: [5.35, 4.35], thing: 'empty planting ring', clue: { at: [...p3(v.place.bench.faces.back)], name: 'bench' },
       when: () => !is.rest && !this.show, wants: ['木'],
       about: { verb: 'plant', needs: '木', kanji: '人 beside 木 is 休', funny: 'every wrong word wakes him up a little more, except the moon' },
       signs: {
@@ -407,7 +407,7 @@ export class Play {
     const { g, ctx, v } = this, P = PLACE[i];
     const many = (n: number) => async () => { await this.plant(i, n); };
     g.ring({
-      id: TREES[i], at: [P[0], P[1] + 0.95, P[2] + 0.1], drawn: false, r: 0.46, stand: [AT.lift[0], AT.lift[2] + 0.05], thing: 'empty planting ring', clue: { at: v.place.hayashi.faces.front.at, name: 'stone with the small trees' },
+      id: TREES[i], at: [P[0], P[1] + 0.95, P[2] + 0.1], foot: { at: [P[0], P[1] + 0.12, P[2] + 0.2], r: 0.95 }, drawn: false, r: 0.46, stand: [AT.lift[0], AT.lift[2] + 0.05], thing: 'empty planting ring', clue: { at: v.place.hayashi.faces.front.at, name: 'stone with the small trees' },
       when: () => is.rest && !is[DONE[i]] && !is.mori && !this.show, wants: () => (ctx.named('休火山') ? ['木'] : null),
       about: { verb: 'plant', needs: '木', kanji: '木 + 木 is 林, and a third one makes 森', funny: 'tree, burnt match, ash' },
       signs: { 木: many(1), 林: many(2), 森: many(3) },
