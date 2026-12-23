@@ -190,9 +190,11 @@ export class Orchestra {
   private begin(): void {
     const { theme: th, sr, rng } = this, plan = this.plan();
     if (this.fi < 0 || plan !== this.mode) { this.mode = plan; this.form = this.formOf(plan).trim().split(/\s+/); this.lot = this.form[0] === '?'; if (this.lot) this.form.shift(); this.fi = 0; this.been = []; }
-    else if (!this.lot && this.fi === this.form.length - 1 && !th.steady && new Set(this.form).size > 2) { this.form = [...new Set(this.form)].filter((x) => x !== 'O'); this.lot = true; this.been = []; this.fi = rng.i(this.form.length - 1); } // once in the order in which it was written, then by lot, and the curtain (O) opens only once
+    else if (!this.lot && this.fi === this.form.length - 1 && !th.steady && new Set(this.form).size > 2) { // once in the order in which it was written, then by lot, and the curtain (O) opens only once
+      const was = [...new Set(this.form.reverse())]; this.form = was.filter((x) => x !== 'O').reverse(); this.lot = true; this.been = was.filter((x) => x !== 'O').slice(0, Math.floor((this.form.length * 2) / 3)).map((x) => this.form.indexOf(x)).reverse(); do this.fi = rng.i(this.form.length); while (this.been.includes(this.fi));
+    }
     else if (this.lot) do this.fi = rng.i(this.form.length); while (this.been.includes(this.fi)); else this.fi = (this.fi + 1) % this.form.length;
-    if (this.lot) { this.been.push(this.fi); if (this.been.length > this.form.length >> 1) this.been.shift(); }
+    if (this.lot) { this.been.push(this.fi); if (this.been.length > Math.floor((this.form.length * 2) / 3)) this.been.shift(); } // (nothing comes again before two thirds of the others have been there)
     const name = this.form[this.fi], sec = th.sec[name]; if (!sec) throw new Error(`no section ${name}`); this.secName = name; this.dress(sec);
     const pass = (this.passes[name] = (this.passes[name] ?? 0) + 1), B = th.beats, scored = Object.values(sec.p).filter((t) => t[0] !== '@' && t.includes('|') && !/^[Xxo,.\s|/]+$/.test(t)), bars = sec.bars ?? (sec.ch ? length(sec.ch) : length(scored[0]));
     const spb = 60 / (th.bpm * (sec.tempo ?? 1)), T = bars * B, rit = sec.rit ?? 0.05, rb = Math.min(T, B * 1.5), human = th.human ?? 1, sw = th.swing ?? 0;
