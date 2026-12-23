@@ -32,6 +32,7 @@ const CUP = { koohii: 'mug', kokoa: 'mug', ocha: 'bowl', wain: 'wine', biiru: 'b
 /** What lights the page: the night (red, green, blue), the lantern below on the left, the leaves above. */
 const LIGHT = { night: [0.93, 0.945, 0.985, 0.30, 0.20, 0.07, 0], alone: [0.77, 0.80, 0.90, 0.42, 0.285, 0.10, 0], tree: [0.90, 0.90, 0.92, 0.20, 0.14, 0.06, 0.24] } as const;
 
+const FRAME = { main: [14.6, 9.2], far: [15, 13.2], bloom: [16, 14.6], close: [14.6, 8.5] } as const; type Wide = keyof typeof FRAME;
 /** What a word has left in the night once it has been read. */
 const WORD_IS: Partial<Record<string, Partial<NightState>>> = { 'l1:yoru': { stars: 1 }, 'l2:yama': { hill: 1 }, 'l2:kawa': { river: 1 }, 'l5:ki': { tree: 1 }, 'l5:hayashi': { grove: 1 }, 'l5:mori': { wood: 1 }, 'l7:tsuki': { moon: 1 }, 'l11:koohii': { steam: 1 }, 'l8:anata': { name: 1 } };
 
@@ -43,10 +44,10 @@ export default defineScene({
   id: 'a4s4-letter', base: 'manual',
   mood: { ...MOODS.moonNight, disc: 0, horizon: -0.4, snowfall: 0, wind: 0.2, skyLow: '#2b3f6b', skyHigh: '#0f1a3c', light: '#7d6349', shade: '#1f2a47', sunYaw: -38, sunPitch: 24 },
   shots: {
-    main: { look: [0, -0.35, 0], yaw: 0, pitch: 4, fov: 24, frame: [14.6, 9.2], parallax: 0.35 },
-    far: { look: [0, 1.25, 0], yaw: 0, pitch: 2, fov: 28, frame: [15, 13.2], parallax: 0.35 },
-    bloom: { look: [0, 2.1, 0], yaw: 0, pitch: 1.5, fov: 28, frame: [16, 14.6], parallax: 0.35 },
-    close: { look: [0, -0.62, 0], yaw: 0, pitch: 4, fov: 24, frame: [14.6, 8.5], parallax: 0.3 },
+    main: { look: [0, -0.35, 0], yaw: 0, pitch: 4, fov: 24, frame: FRAME.main, parallax: 0.35 },
+    far: { look: [0, 1.25, 0], yaw: 0, pitch: 2, fov: 28, frame: FRAME.far, parallax: 0.35 },
+    bloom: { look: [0, 2.1, 0], yaw: 0, pitch: 1.5, fov: 28, frame: FRAME.bloom, parallax: 0.35 },
+    close: { look: [0, -0.62, 0], yaw: 0, pitch: 4, fov: 24, frame: FRAME.close, parallax: 0.3 },
   },
   spawns: { envelope: { at: [0, -40, 0] } },
   async build(ctx) {
@@ -114,7 +115,7 @@ class Reading {
     const inside = p === 'inside' || p === 'walk' || p === 'back';
     if (inside) { page.open = 1; hands.glow = 0; night.set({ light: p === 'inside' ? 0.10 : 1, moon: p === 'inside' ? 0 : 1, steam: 0, ...(p === 'inside' && last.words < this.word('l8') ? { name: 0 } : {}) }); }
     if (p === 'walk' || p === 'back') { night.set({ bloom: 1, light: 1, feast: 1 }); this.s.snow.petals = 0.6; } else this.s.snow.petals = 0;
-    this.ctx.cam.cut(inside ? (p === 'inside' ? 'close' : 'bloom') : n >= this.word('l3') + 1 ? 'far' : 'main');
+    this.base = inside ? (p === 'inside' ? 'close' : 'bloom') : n >= this.word('l4') ? 'far' : 'main'; this.ctx.cam.cut(this.base);
     audio.scene(null); audio.loop('snow', 0.6);
   }
   /** Two cups stand where there is room beside the page, or under it. */
@@ -150,7 +151,7 @@ class Reading {
   private async read(from: number, to: number): Promise<void> {
     const { ctx, r, order } = this, { page } = this.s;
     for (let i = Math.max(from, last.words); i < to; i++) {
-      const w = order[i]; r.next = w; this.shine(w);
+      const w = order[i]; r.next = w; this.shine(w); this.approach(w);
       await r.touched();
       r.next = null; if (this.over.captionText) this.over.caption(null); last.words = i + 1; this.leaf(w, this.t); audio.read(w.i, w.giver);
       await this.word_(w);
@@ -172,8 +173,8 @@ class Reading {
 
   /** What a single word does. */
   private async word_(w: Word): Promise<void> {
-    const { ctx } = this, { night, hands, snow } = this.s, line = this.s.page.layout.lines[w.line].id;
-    switch (`${line}:${w.id}`) {
+    const { ctx } = this, { night, hands, snow } = this.s, line = this.s.page.layout.lines[w.line].id, key = `${line}:${w.id}`, look = !!this.near && !w.last && (key in WORD_IS || key === 'l1:fuyu'); if (look) this.cam(this.base, 0.9);
+    switch (key) {
       case 'l1:fuyu': night.set({ breath: 0 }); night.go({ breath: 1 }, 3.4); break;
       case 'l1:yoru': night.go({ stars: 1 }, 2.6); audio.sfx('sparkle', { gain: 0.4 }); break;
       case 'l2:yama': night.go({ hill: 1 }, 2.2, { ease: ease.inOut }); audio.sfx('brushdown'); break;
@@ -188,11 +189,11 @@ class Reading {
       case 'l10:daisuki': await this.bigLike(w); break;
       default: break;
     }
-    void ctx; void hands; void snow;
+    if (look) await ctx.wait(2.2); void hands; void snow;
   }
   /** What a whole line does, and then its English. Until it has begun, a touch does nothing. */
   private async line(i: number): Promise<void> {
-    const { ctx } = this, { page, night, hands, snow, words } = this.s, l = page.layout.lines[i], wait = (s: number) => ctx.wait(s);
+    const { ctx } = this, { page, night, hands, snow, words } = this.s, l = page.layout.lines[i], wait = (s: number) => ctx.wait(s); if (this.near) this.cam(this.base, 1);
     let before = 0.9, after = 0.5;
     switch (l.id) {
       case 'l1': { // the column writes itself once more. Nobody is there
@@ -220,7 +221,16 @@ class Reading {
     const { night, hands } = this.s, id = this.s.page.layout.lines[i].id;
     if (id === 'l3') night.set({ dot: 1 }); if (id === 'l6') hands.glow = 0.25; if (id === 'l12') night.set({ feast: 1, name: 1 }); if (id === 'l8') night.lonely = 1;
   }
-  private cam(shot: string, s: number): void { if (this.calm) this.ctx.cam.cut(shot); else void this.ctx.cam.play(shot, s); }
+  private cam(shot: Wide, s: number): void { this.base = shot; this.near = null; if (this.calm) this.ctx.cam.cut(shot); else void this.ctx.cam.play(shot, s); }
+  private base: Wide = 'main'; private near: readonly [number, number] | null = null;
+  /** On a small window the lens comes to the word that is waiting, so that a sign is never smaller than a finger can find. For everything that happens in the sky it goes back. */
+  private approach(w: Word): void {
+    const { ctx } = this, { page } = this.s, W = ctx.app.width, H = ctx.app.height, f = FRAME[this.base], least = ctx.app.input.touch ? 26 : 23, now = Math.min(W / f[0], H / f[1]) * SCALE; if (now >= least * 0.92) return;
+    const q = least / SCALE, fw = W / q, fh = H / q, fx = page.halfWidth * SCALE + 0.5 - fw / 2, fy = page.layout.h * SCALE * 0.5 + 0.4 - fh / 2, in_ = (v: number, r: number): number => Math.min(r, Math.max(-r, v)); page.point((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, this.v);
+    let x = 0, y = REST[1] + Math.min(0.62, Math.max(0, -fy) * 0.36); const old = this.near;
+    if (fx > 0) x = old && Math.abs(this.v.x - old[0]) < fw * 0.30 ? old[0] : in_(this.v.x - fw * 0.20, fx); if (fy > 0) y = old && Math.abs(this.v.y - old[1]) < fh * 0.32 ? old[1] : REST[1] + in_(this.v.y - fh * 0.12 - REST[1], fy);
+    if (old && Math.abs(x - old[0]) < 0.02 && Math.abs(y - old[1]) < 0.02) return; this.near = [x, y]; const shot = { look: [x, y, 0] as V3, yaw: 0, pitch: 4, fov: 24, frame: [fw, fh] as const, parallax: 0.15 }; if (this.calm) ctx.cam.cut(shot); else void ctx.cam.play(shot, old ? 0.55 : 1.1);
+  }
 
   // ───────────────────────────────────────── the fold
   private async fold(): Promise<void> {
