@@ -52,7 +52,7 @@ export class Leaves {
     const q = i * 4, k = i * N, c = rgb(o.color ?? '#8a9a5a'), n = o.normal ?? [0, 0.6, 0.8], nl = Math.hypot(n[0], n[1], n[2]) || 1, a = this.a;
     this.pos[q] = p[0]; this.pos[q + 1] = p[1]; this.pos[q + 2] = p[2]; this.pos[q + 3] = size;
     a[k] = c[0] * 255; a[k + 1] = c[1] * 255; a[k + 2] = c[2] * 255; a[k + 3] = clamp(o.shade ?? 1, 0, 1) * 255;
-    a[k + 4] = o.word ?? 0; // line rank 0: thin a[k + 5] = clamp(o.sway ?? 0.3, 0, 1) * 255; a[k + 6] = KIND.foliage; a[k + 7] = o.id ?? 0;
+    a[k + 4] = o.word ?? 0; /* line rank 0: thin */ a[k + 5] = clamp(o.sway ?? 0.3, 0, 1) * 255; a[k + 6] = KIND.foliage; a[k + 7] = o.id ?? 0;
     a[k + 8] = (n[0] / nl) * 127 + 128; a[k + 9] = (n[1] / nl) * 127 + 128; a[k + 10] = (n[2] / nl) * 127 + 128; a[k + 11] = SHAPE[o.shape ?? 'dab'];
     a[k + 12] = ((((o.rot ?? 0) / TAU) % 1) + 1) % 1 * 255; a[k + 13] = clamp(1 - (o.thin ?? 0), 0.12, 1) * 255; a[k + 14] = (i * 97) & 255; a[k + 15] = 0;
     return this;
