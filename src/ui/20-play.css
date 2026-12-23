@@ -48,7 +48,7 @@
 .say{opacity:0;transition:opacity .25s;padding:.2rem}
 .say.on{opacity:1} .say.out{opacity:0;transition-duration:.5s}
 .say-body{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.1rem .85rem;max-width:min(31rem,84vw)}
-.say-word{position:relative;display:flex;pointer-events:auto;cursor:help} .say-word:hover,.say-word.peek{z-index:4} .say.waits{pointer-events:auto;cursor:pointer} .waits .say-word{cursor:pointer}
+.say-word{position:relative;display:flex;pointer-events:auto;cursor:var(--cur-default,default)} .say-word:hover,.say-word.peek{z-index:4} .say.waits{pointer-events:auto;cursor:var(--cur-pointer,pointer)} .waits .say-word{cursor:var(--cur-pointer,pointer)}
 .say-gloss{position:absolute;left:50%;top:calc(100% + .45rem);translate:-50% 0;padding:.22rem .85rem .32rem;color:var(--sumi);white-space:nowrap;opacity:0;transition:opacity .16s;pointer-events:none} .say-word:hover .say-gloss,.say-word.peek .say-gloss{opacity:1} .say-gloss .gloss-text{margin:0;font-size:var(--t2);max-width:none} .say-gloss .gloss-sign{display:none} .say-beat{display:grid;justify-items:center;position:relative} .say-glyphs{display:flex;margin:0 .02rem}
 .say-sound{font-style:italic;font-size:var(--t1);line-height:1;margin-top:.22rem;padding:0 .12rem}
 .say-more{position:absolute;right:-.7rem;bottom:-.7rem;width:2.75rem;height:2.75rem;opacity:0;font-size:0!important}

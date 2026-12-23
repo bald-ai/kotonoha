@@ -86,6 +86,6 @@ export class Input {
   get lockNames(): string[] { return [...this.locks]; }
   /** Is this lock held? For questions asked every frame. */
   holds(name: string): boolean { return this.locks.has(name); }
-  cursor(kind: string): void { if (this.cur !== kind) { this.cur = kind; this.el.style.cursor = kind; } }
+  cursor(kind: string): void { if (this.cur !== kind) { this.cur = kind; this.el.style.cursor = `var(--cur-${kind}, ${kind})`; } }
   private cur = '';
 }

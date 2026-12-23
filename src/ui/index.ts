@@ -13,7 +13,6 @@ import { Cover, type CoverChoice } from './cover';
 import { Desk } from './desk';
 import { el, words } from './dom';
 import { loadFonts } from './fonts';
-import { gift } from './gift';
 import { Giver } from './giver';
 import { Hand } from './hand';
 import { Marks } from './marks';
@@ -48,7 +47,7 @@ export class Ui implements UiPort {
   private playing = false;
 
   constructor(readonly app: App, readonly game: GamePort) {
-    settings.apply(); if (gift().set) (app.player as { dress?(c: { hair: string; coat: string }): void }).dress?.({ hair: gift().hair, coat: gift().coat });
+    settings.apply();
     this.ready = Promise.all([loadFonts(), makePaper(() => app.nextFrame())]).then(() => undefined);
     this.desk = new Desk(app, game); app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);

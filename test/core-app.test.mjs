@@ -68,7 +68,7 @@ test('a click is answered in the next picture, then she goes there and uses it',
 test('a click on the ground makes her walk there; the pointer over a thing is noticed', async () => {
   s.click(640, 600); s.frame(); const to = said('walk:click').at(-1); assert.ok(to); await s.walk(8);
   const p = app.player.pos; assert.ok(Math.hypot(p.x - to.x, p.z - to.z) < 0.6, `${p.x},${p.z} instead of ${to.x},${to.z}`);
-  const i = item('stone'); s.fire(s.canvas, 'pointermove', { clientX: i.x, clientY: i.y, pointerId: 1, pointerType: 'mouse' }); await s.walk(0.3); assert.equal(app.state().hover, 'stone'); assert.equal(s.canvas.style.cursor, 'pointer');
+  const i = item('stone'); s.fire(s.canvas, 'pointermove', { clientX: i.x, clientY: i.y, pointerId: 1, pointerType: 'mouse' }); await s.walk(0.3); assert.equal(app.state().hover, 'stone'); assert.match(s.canvas.style.cursor, /pointer/);
 });
 
 test('a page in front holds the world; releasing it goes on', async () => {

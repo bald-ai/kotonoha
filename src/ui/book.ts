@@ -161,7 +161,7 @@ export class Book {
     if (!n) box.append(el('p', 'nb-caption it', words(str('emp.tree'))));
     // Point at a leaf and it says its word.
     let now = -1;
-    const over = (e: PointerEvent) => { const r = W / 1000, x = e.offsetX / r, y = e.offsetY / r; let b = -1, m = 17; for (let i = 0; i < n; i++) { const q = Math.hypot(t.twigs[i].x - x, t.twigs[i].y - 9 - y); if (q < m) { m = q; b = i; } } if (b === now) return; now = b; slip.classList.toggle('on', b >= 0); c.style.cursor = b >= 0 ? 'pointer' : ''; if (b >= 0) { const w = all[b].w; slip.replaceChildren(signGloss(asSign(w), this.em * 2.2)); slip.style.transform = `translate(${t.twigs[b].x * r}px,${(t.twigs[b].y - 24) * r}px) translate(-50%,-100%)`; this.desk.sfx('hover', { gain: 0.4 }); } };
+    const over = (e: PointerEvent) => { const r = W / 1000, x = e.offsetX / r, y = e.offsetY / r; let b = -1, m = 17; for (let i = 0; i < n; i++) { const q = Math.hypot(t.twigs[i].x - x, t.twigs[i].y - 9 - y); if (q < m) { m = q; b = i; } } if (b === now) return; now = b; slip.classList.toggle('on', b >= 0); c.style.cursor = b >= 0 ? 'var(--cur-pointer,pointer)' : ''; if (b >= 0) { const w = all[b].w; slip.replaceChildren(signGloss(asSign(w), this.em * 2.2)); slip.style.transform = `translate(${t.twigs[b].x * r}px,${(t.twigs[b].y - 24) * r}px) translate(-50%,-100%)`; this.desk.sfx('hover', { gain: 0.4 }); } };
     c.addEventListener('pointermove', over); c.addEventListener('pointerdown', over); c.addEventListener('pointerleave', () => { now = -1; slip.classList.remove('on'); });
     c.addEventListener('click', () => { if (now >= 0) { const i = this.findWord(all[now].w.id); if (i >= 0) this.go(i); } });
     box.append(slip); return box;
