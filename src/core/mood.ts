@@ -15,16 +15,16 @@ export interface MoodSpec {
   fog: Col;
   /** ...from `fogNear` to `fogFar` metres behind the point the camera looks at. */
   fogNear: number; fogFar: number;
-  /** Mist lying in the valleys: how thick (0..1) and up to which height. */
+  /** Mist in the valleys behind the place where people walk: how thick (0..1) and up to which height. It lets the feet of far things dissolve. */
   mist: number; mistTop: number;
-  /** Where the light comes from, degrees. yaw 0 = from the viewer's side (+Z), 90 = from the right (+X). */
+  /** Where the light comes from, degrees. yaw 0 = from the viewer's side (+Z), 90 = from the right (+X), beyond +-100 = from behind the picture. pitch 20..38 gives long shadows. */
   sunYaw: number; sunPitch: number;
   /** Strength of cast shadows, 0..1. */
   cast: number;
-  /** 1 = night on the right half of the world (x > 0), day on the left. Uses ambient and key; keep `night` at 0. */
+  /** 1 = moonlight on the right half of the world (x > 0), daylight on the left. Keep `night` at 0. */
   split: number;
-  /** Night light on the pigment: from the whole sky, and from the moon. Only counts when night > 0. */
-  ambient: Col; key: Col;
+  /** Colour of everything in full light and in the deepest shade, as a multiplier on the pigment. By day shade is thin azurite: shadows are painted blue. */
+  light: Col; shade: Col;
   /** Sun or moon, left as bare paper in the sky: on 0..1, place in picture heights from the bottom left, radius. */
   disc: number; discX: number; discY: number; discR: number;
   /** Height of the far ridges, 0..1 of the picture. */
@@ -51,21 +51,33 @@ type NumKey = { [K in keyof MoodSpec]: MoodSpec[K] extends number ? K : never }[
 type ColKey = Exclude<keyof MoodSpec, NumKey>;
 
 const BASE: MoodSpec = {
-  skyLow: '#ffd694', skyHigh: '#3d70b0', fog: '#dbe6e2', fogNear: 14, fogFar: 80, mist: 0, mistTop: 0,
-  sunYaw: -42, sunPitch: 41, cast: 1, split: 0, ambient: '#21324e', key: '#3d4f69', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, margin: 9,
+  skyLow: '#ffd694', skyHigh: '#3d70b0', fog: '#f6eedc', fogNear: 14, fogFar: 85, mist: 0.75, mistTop: 0.6,
+  sunYaw: -56, sunPitch: 33, cast: 1, split: 0, light: '#fffaf0', shade: '#a6b1da', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, margin: 9,
   night: 0, glow: 0.8, wind: 0.35, windYaw: 80,
-  leaf: '#c8452c', leafMix: 0, snow: 0, snowfall: 0, rain: 0, petals: 0, leaves: 0, sparks: 0, paper: '#fbf7ed', ink: '#1b191d',
+  leaf: '#cf4c28', leafMix: 0, snow: 0, snowfall: 0, rain: 0, petals: 0, leaves: 0, sparks: 0, paper: '#fbf7ed', ink: '#1b191d',
 };
-const NIGHT: MoodSpec = { ...BASE, night: 1, glow: 1, ink: '#090d18', sunYaw: -134, sunPitch: 52, fog: '#8fa6cf' };
+const NIGHT: MoodSpec = { ...BASE, night: 1, glow: 1, ink: '#090d18', skyLow: '#2f4474', skyHigh: '#121d42', fog: '#3f5680', light: '#5673a4', shade: '#22334f', sunYaw: -132, sunPitch: 38 };
 
-/** Starting points. Spread one and change what you need. */
+/** Starting points. Spread one and change what you need. The un-named world shows only ink and paper, whatever the mood. */
 export const MOODS = {
   day: BASE,
-  autumnDay: { ...BASE, leaves: 0.35 },
-  goldenHour: { ...BASE, skyLow: '#ffc073', skyHigh: '#8a86b8', fog: '#f1d9b8', sunPitch: 22, sunYaw: -62, discY: 0.68, discR: 0.075 },
+  // hours
+  dawn: { ...BASE, skyLow: '#ffc4a0', skyHigh: '#8ba0d6', fog: '#fbe6d8', light: '#fff0e2', shade: '#aeb0de', sunPitch: 21, sunYaw: 128, discX: 1.25, discY: 0.64, discR: 0.075 },
+  goldenHour: { ...BASE, skyLow: '#ffb968', skyHigh: '#a27a98', fog: '#fbdcb4', light: '#ffeacb', shade: '#9c94c8', sunPitch: 22, sunYaw: -118, discY: 0.68, discR: 0.08 },
+  dusk: { ...BASE, night: 0.45, glow: 0.9, ink: '#141322', skyLow: '#f0a07e', skyHigh: '#3d4785', fog: '#b59cb6', light: '#d9b6bf', shade: '#5f619f', sunPitch: 20, sunYaw: -126, disc: 0 },
   moonNight: { ...NIGHT },
-  snowNight: { ...NIGHT, snow: 0.9, snowfall: 0.6 },
-  dawn: { ...BASE, skyLow: '#ffc9ad', skyHigh: '#7f97cf', fog: '#f0dcd6', sunPitch: 18, sunYaw: 65, snow: 0.6, discX: 1.3, discY: 0.62 },
+  /** Act III: many small lamps, no moon. */
+  lanternNight: { ...NIGHT, glow: 1.15, disc: 0, skyLow: '#33396e', skyHigh: '#10153a', fog: '#39457a', light: '#4d6098', shade: '#1f2849' },
+  // weather
+  rain: { ...BASE, skyLow: '#d6dce0', skyHigh: '#7d92a8', fog: '#dbe1e4', fogNear: 7, fogFar: 50, mist: 0.9, mistTop: 1, light: '#dbe2e7', shade: '#8a99b6', sunPitch: 52, disc: 0, rain: 0.8, wind: 0.5 },
+  rainNight: { ...NIGHT, skyLow: '#364a6c', skyHigh: '#18233f', fog: '#42587a', fogNear: 7, fogFar: 50, mist: 0.9, mistTop: 1, light: '#5d7694', shade: '#27384c', disc: 0, rain: 0.8, wind: 0.5 },
+  snowDay: { ...BASE, skyLow: '#e6ebf1', skyHigh: '#96b1d0', fog: '#f0f4f8', light: '#fbfdff', shade: '#a3b7e0', snow: 1, snowfall: 0.5, sunPitch: 26, disc: 0 },
+  snowNight: { ...NIGHT, snow: 0.95, snowfall: 0.6 },
+  // seasons
+  spring: { ...BASE, skyLow: '#fddccb', skyHigh: '#86b1d6', fog: '#fcf0e8', light: '#fffaf5', shade: '#b4b8e2', leaf: '#f3c6cd', leafMix: 0.85, petals: 0.5 },
+  summer: { ...BASE, skyLow: '#dfeecf', skyHigh: '#2a74b4', fog: '#ecf5ec', light: '#fffef0', shade: '#8bacd0', leaf: '#4a9468', leafMix: 0.85, sunPitch: 38 },
+  autumnDay: { ...BASE, leaves: 0.35 },
+  winter: { ...BASE, skyLow: '#e6ebf1', skyHigh: '#96b1d0', fog: '#f0f4f8', light: '#fbfdff', shade: '#a3b7e0', snow: 1, leaf: '#d9dde2', leafMix: 0.6, sunPitch: 26, disc: 0 },
   blank: { ...BASE },
 } satisfies Record<string, MoodSpec>;
 
@@ -73,6 +85,7 @@ const KEYS = Object.keys(BASE) as (keyof MoodSpec)[];
 const at: Record<string, number> = {};
 let size = 0;
 for (const k of KEYS) { at[k] = size; size += typeof BASE[k] === 'number' ? 1 : 3; }
+at.key = at.light; at.ambient = at.shade; // the names core/app.ts asks for
 
 export class Mood {
   /** Current values, flat. Read with num() and col(). */
@@ -89,7 +102,7 @@ export class Mood {
 
   num(k: NumKey): number { return this.cur[at[k]]; }
   /** Copies a colour into out (any object with r,g,b or x,y,z). */
-  col(k: ColKey, out: { setRGB(r: number, g: number, b: number): unknown } | { set(x: number, y: number, z: number): unknown }): void {
+  col(k: ColKey | 'key' | 'ambient', out: { setRGB(r: number, g: number, b: number): unknown } | { set(x: number, y: number, z: number): unknown }): void {
     const i = at[k], c = this.cur;
     if ('setRGB' in out) out.setRGB(c[i], c[i + 1], c[i + 2]); else out.set(c[i], c[i + 1], c[i + 2]);
   }

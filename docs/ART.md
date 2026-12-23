@@ -1,8 +1,7 @@
 # ART: how to make a place look like the game
 
 Owner: art lead. Judged against `docs/ART-DECISION.md`. Shaders: `src/core/look.ts`. Paint box: `src/core/look-palette.ts`. Moods: `src/core/mood.ts`.
-Reference scene (coming with the new pass graph): `node tools/shot.mjs --scene look`. If something looks right there and wrong in your scene, the scene is wrong.
-The brush field `line` and the kinds `rock roof straw pattern gold` arrive with the same landing; everything else here works today.
+**Reference scene:** `node tools/shot.mjs --scene look` (`src/scenes/_look.ts`): every kind, every mood. If something looks right there and wrong in your scene, the scene is wrong. If it looks wrong there, tell me.
 
 ## 0. The idea in five lines
 

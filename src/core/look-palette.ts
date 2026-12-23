@@ -5,7 +5,7 @@
  */
 export const INK = {
   /** Fresh sumi: warm black. */ sumi: '#1b191d', /** Washed-out ink. */ grey: '#8b8680', /** Bare paper. */ paper: '#fbf7ed', /** The one red that is never lost. */ scarf: '#d3141a',
-  /** Leaf for the one accent on things that can be used. */ gold: '#e0b050', /** Dark stone for signs: gold or bare-paper strokes on it reach 4.5:1 in every state. */ slate: '#4a4d52',
+  /** Leaf for the one accent on things that can be used. */ gold: '#e0b050', /** Dark stone for signs: gold or bare-paper strokes on it reach 4.5:1 in every state. */ slate: '#2c2f35',
 } as const;
 
 /** Mineral pigments. The whole game is painted with these; each act takes a handful. */
