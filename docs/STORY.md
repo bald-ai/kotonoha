@@ -482,8 +482,8 @@ emp.guess | Your guess
 ```
 **Pictures:** the book keeps one small print from every place, with a caption in her hand. Most are just fun to look back at. Four of them exist for beat 9.
 ```strings
-pic.nagi.a | "Tegami is here! Your Tegami?"
-pic.nagi.b | "A letter! Your letter?"
+pic.nagi.a | "Tegami is here. Your Tegami?"
+pic.nagi.b | "A letter. Your letter?"
 pic.frogs.a | "A fox?" "No. That's Tegami."
 pic.frogs.b | "A fox?" "No. It's a letter."
 pic.moon.a | "Has Tegami read it?"
