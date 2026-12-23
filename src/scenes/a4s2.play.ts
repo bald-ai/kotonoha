@@ -242,8 +242,8 @@ export class Play {
       tag.visible = true; this.tagOn = 'M'; audio.sfx('boing', { pitch: 3 }); audio.sfx('ding', { delay: 0.1 }); const x = HILL[0] + 2.3, z = HILL[1] + 1.6, y = w.groundOnHill(x, z); this.her.lookAt([x, y + 0.9, z]); this.g.fox.look([x, y + 0.9, z]);
       await ctx.tween(0.35, (k) => { tag.position.set(this.lamp.ox + x, y + 2.2 * k, z); tag.scale.setScalar(Math.max(0.01, 2.0 * k)); tag.rotation.set(0, 0, 0.25 * (1 - k)); }, ease.back);
       await ctx.wait(0.85); this.her.lookAt(null); this.g.fox.look(ctx.player); if (!alive()) { this.tagging(); return; }
-      audio.cue('climb'); ctx.cam.shake(0.25, 1.2); void ctx.tween(0.9, () => { tag.position.x += 0.12; tag.position.y += 0.13; tag.rotation.z -= 0.14; }, ease.linear).then(() => { this.tagging(); }); await ctx.wait(0.4); if (!alive()) return;
-    } else if (up) audio.cue('climb'); else if (down) { audio.sfx('whoosh', { pitch: -5 }); audio.sfx('thud', { delay: 2.2, pitch: -8 }); } else audio.sfx(s.M === '小' ? 'pof' : 'grow', { pitch: s.M === '大' ? -5 : 0 });
+      audio.cue('climb'); this.cueEnd = ctx.time + 6.8; ctx.cam.shake(0.25, 1.2); void ctx.tween(0.9, () => { tag.position.x += 0.12; tag.position.y += 0.13; tag.rotation.z -= 0.14; }, ease.linear).then(() => { this.tagging(); }); await ctx.wait(0.4); if (!alive()) return;
+    } else if (up) { audio.cue('climb'); this.cueEnd = ctx.time + 6.8; } else if (down) { audio.sfx('whoosh', { pitch: -5 }); audio.sfx('thud', { delay: 2.2, pitch: -8 }); } else audio.sfx(s.M === '小' ? 'pof' : 'grow', { pitch: s.M === '大' ? -5 : 0 });
     if (up || down) ctx.cam.shake(0.18, 2.2);
     this.g.confirm(up ? '高い' : was.M === '低' || s.M === '低' ? '低い' : FULL[s.M] ?? '山', 'mountain', { quiet: !(up || was.M === '低') });
     w.apply(s, true); w.snoring = s.M === '大'; this.snore(); this.ways.set(s, !w.width.moving); this.tagging(); this.light(2.4); this.river(false);
@@ -273,7 +273,7 @@ export class Play {
     }
     if (!live) { w.fire(false, false, 0); w.day.jump(3); w.wake(false); this.stones.hours(true, false); this.light(0); return; }
     // all sound stops. One stroke on the big bell. Then the sky is wiped in three pulls
-    const first = this.see('dawn'); this.lock(true); this.near = null; this.show(); audio.hush(0, 0.4); audio.cue('sunrise'); w.fire(false, false, 1); this.film = true; void ctx.cam.play(this.s.at === 'top' ? 'dawn' : this.shot(), 4.5, ease.inOut);
+    const first = this.see('dawn'); this.lock(true); this.near = null; this.show(); audio.hush(0, 0.4); audio.cue('sunrise'); this.cueEnd = ctx.time + 12.5; w.fire(false, false, 1); this.film = true; void ctx.cam.play(this.s.at === 'top' ? 'dawn' : this.shot(), 4.5, ease.inOut);
     await ctx.wait(0.8); if (!on()) { this.film = false; return; } w.day.to(3, 6.4, ease.linear); this.light(5.4); w.wake(true);
     await ctx.wait(1.6); if (!on()) return; this.stones.hours(true); scarf.mood = 'dance'; void this.g.fox.do('joy');
     await ctx.wait(first ? 4.0 : 2.0); if (!on()) return; this.lock(false); this.place(); audio.hush(1, 2);
@@ -283,11 +283,13 @@ export class Play {
   private async hotFeet(j: number): Promise<void> { for (let i = 0; i < 9 && j === this.sj && !this.ctx.gone; i++) { this.her.hop(0.17); if (this.g.fox.here) this.g.fox.body.hop(0.22); await this.ctx.wait(0.40 + (i % 3) * 0.09); } }
 
   /** The last picture: both sentences are true, letter for letter the lines she will read later in another hand. */
+  private cueEnd = 0;
   private async finish(): Promise<void> {
     if (!goal(this.s) || this.done || this.world.busy || this.unlock || this.skyNow !== 'dawn') return;
-    const ctx = this.ctx; save().done = true; store.touch(); this.turn(null); this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud');
+    const ctx = this.ctx; save().done = true; store.touch(); this.turn(null);
     for (let i = 0; i < 4; i++) audio.sfx('row', { gain: 0.35, pan: 0.75, delay: 0.6 + i * 1.1 }); void this.hail('かわ！', 'kawa!');
-    await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.g.goal('The path goes on over the clouds.');
+    const left = this.cueEnd - ctx.time; if (left > 0) await ctx.wait(left); if (ctx.gone) return; // the mountain has its last bars, somebody far below has his river, and then it is solved
+    this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud'); await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.g.goal('The path goes on over the clouds.');
     await ctx.wait(9); game.ui.caption(null);
   }
   /** Shows the way on. Set by the scene. */
