@@ -82,7 +82,10 @@ export class Hold {
     const cloth = ctx.own(worldMaterial({ double: true, frag: NO_SHADOW + 'C *= 1.25;', vert: '{ float k = smoothstep(.10, .36, position.x), s = uTime * 2.1; vec3 up = normalize(vec3(0., .81, -.59)); wp += up * k * (.0095 * sin(position.x * 21. - s) + .0045 * sin(position.x * 37. - s * 1.7 + 1.)) + vec3(0., .59, .81) * k * .012 * sin(position.x * 17. - s * .9 + 2.); }' }));
     this.tail = ctx.prop(t, { shadow: false, material: cloth });
     this.tail.position.copy(this.root.position); this.tail.quaternion.setFromEuler(this.root.rotation);
-    const b = new Geo(11); b.sheet(1, 1, (u, v) => [(u - 0.5) * 2.8, (v - 0.5) * 3.6, 0], { kind: 'sky', id: 0, word: CH_ALWAYS }); for (let i = 0; i < b.nv; i++) { b.uvs[i * 2] = b.pos[i * 3]; b.uvs[i * 2 + 1] = b.pos[i * 3 + 1]; }
+    // The painted night: upright behind her hands, and from where it would go into the snow on it lies on the ground towards us, so that the crane sees no edge of it.
+    const b = new Geo(11), sn = Math.sin((pitch * Math.PI) / 180), cs = Math.cos((pitch * Math.PI) / 180), low = -(at[1] - 0.26 * sn - 0.06) / cs;
+    b.sheet(1, 36, (u, v) => { const x = (u - 0.5) * 2.8, y = (v - 0.5) * 3.6; return y >= low ? [x, y, 0] : [x, low - (low - y) * sn, (low - y) * cs]; }, { kind: 'sky', id: 0, word: CH_ALWAYS });
+    for (let i = 0; i < b.nv; i++) { const v = Math.floor(i / 2) / 36; b.uvs[i * 2] = b.pos[i * 3]; b.uvs[i * 2 + 1] = (v - 0.5) * 3.6; }
     this.back = ctx.prop(b, { shadow: false, material: ctx.own(veilMaterial(this.veilU)) });
     this.back.position.set(0, 0, -0.26).applyQuaternion(this.root.quaternion).add(this.root.position); this.back.quaternion.copy(this.root.quaternion);
     this.flakes = new NearSnow(ctx, 150, { mid: [at[0] + 0.05, at[1] + 0.17, at[2] + 0.20], box: [0.95, 0.62, 0.62], lens: [0.0021, 0.10, 0.26], speed: [0.030, -0.105, 0.012] });

@@ -105,6 +105,7 @@ export const veilMaterial = (u: { uVeil: IUniform<number>; uWarm: IUniform<numbe
     S *= 1. - .42 * smoothstep(.16, .46, e);
     vec2 q = P * 74., k = floor(q); float h = fract(sin(dot(k, vec2(41.3, 289.1))) * 4375.5), h2 = fract(h * 57.3); vec2 f = abs(fract(q) - .5 - (vec2(h2, fract(h * 91.7)) - .5) * .7);
     S += vec3(.62, .70, .90) * step(max(f.x, f.y), .035 + .05 * h2) * step(.965, h) * (.35 + .65 * max(0., sin(uTime * (.8 + h2 * 1.4) + h * 40.)));      // crystals
+    S = mix(vec3(.46, .47, .64), S, smoothstep(.05, .95, uVeil));                                                    // it is lifted like a wash: paler and paler, then holes
     oA = vec4(S, .05 + .10 * smoothstep(.40, .75, b.a)); oB = vec4(24. / dep, 0., 900., 0.); return; }`,
 });
 
