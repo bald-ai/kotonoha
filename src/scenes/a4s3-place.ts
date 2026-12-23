@@ -36,9 +36,10 @@ export const POOL_Y = 0.20;
 export const GATE: V3 = [-8.6, 0, 5.6];
 
 const segDist = (x: number, z: number, a: V2, b: V2): number => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z); };
-export const ditchAt = (x: number, z: number): number => { let d = 99; for (let i = 1; i < DITCH.length; i++) d = Math.min(d, segDist(x, z, DITCH[i - 1], DITCH[i])); return d; };
+let dx1 = NaN, dz1 = NaN, dv = 99, bx1 = NaN, bv = 0;   // the last answers: height and colour of a vertex ask the same thing
+export const ditchAt = (x: number, z: number): number => { if (x < -2.6 || x > 9.6 || z < -4.8) return 99; if (x === dx1 && z === dz1) return dv; let d = 99; for (let i = 1; i < DITCH.length; i++) d = Math.min(d, segDist(x, z, DITCH[i - 1], DITCH[i])); dx1 = x; dz1 = z; dv = d; return d; };
 /** The brink behind the bench: beyond it there is only cloud. */
-export const brink = (x: number): number => -5.35 - 0.55 * Math.sin(x * 0.42 + 0.8) - 0.35 * noise2(x * 0.8, 3) - smoothstep(5, 9, x) * 1.6 + smoothstep(-7, -13, x) * 5;
+export const brink = (x: number): number => { if (x === bx1) return bv; bx1 = x; return bv = -5.35 - 0.55 * Math.sin(x * 0.42 + 0.8) - 0.35 * noise2(x * 0.8, 3) - smoothstep(5, 9, x) * 1.6 + smoothstep(-7, -13, x) * 5; };
 /** Height of the ground without the ditch. */
 function plain(x: number, z: number): number {
   const r = Math.hypot(x, z), flat = smoothstep(3.1, 6.5, r);
@@ -58,16 +59,17 @@ export interface Place { sky: Sky; land: typeof land; /** channel of the fire an
 
 /** Everything that never moves. Channels: 0 = the summit, `fire` = hearth, bench and the floor inside the ring. */
 export async function summitPlace(ctx: SceneCtx, fire: number): Promise<Place> {
-  const sky = new Sky(ctx);
+  const sky = new Sky(ctx); await ctx.breathe();
   // ── the ground: snow, with a ring of swept sand
   const g = ctx.geo(3), ring = (x: number, z: number) => smoothstep(3.55, 2.85, Math.hypot(x, z) + 0.45 * noise2(x * 1.3, z * 1.3, 4)), foot = (x: number, z: number) => { const d = segDist(x, z, [-13, 7.6], [-6.2, 4.2]), e = segDist(x, z, [-6.2, 4.2], [-1.6, 3.2]), f = segDist(x, z, [6.6, 3.9], [20, 1.4]); return smoothstep(0.85, 0.2, Math.min(d, e, f) + 0.35 * noise2(x * 1.7, z * 1.7, 8)); };
   const snow = g.newId(); g.paint({ kind: 'snow', color: P.gofun, line: 'thin', id: snow });
-  g.terrain(48, 32, 120, 80, (x, z) => land(x, z - 0), { tint: (x, z) => {
+  g.terrain(48, 32, 96, 64, land, { keep: (x, z) => brink(x) - z < 7 && x > -21 + z * 0.1, tint: (x, z) => {
     const k = ring(x, z), d = ditchAt(x, z), t = foot(x, z), over = brink(x) - z;
     if (d < 0.62 && z > -3.5) return mix('#8d8577', '#b9ad97', smoothstep(0.3, 0.6, d));
     if (over > 0.35) return mix('#a9b4c4', '#7f8ca4', smoothstep(0.3, 3, over));
     return mix(mix(P.gofun, '#dfe5ec', t * 0.9), '#d8c39c', k * 0.92);
   } });
+  await ctx.breathe();
   // the ditch has its own banks: a lip of snow, then wet earth
   const line = curve(DITCH.map(([x, z]) => [x, 0, z] as V3), 46), side = line.map((p, i): V2 => { const a = line[Math.max(0, i - 1)], b2 = line[Math.min(line.length - 1, i + 1)], dx = b2[0] - a[0], dz = b2[2] - a[2], l = Math.hypot(dx, dz) || 1; return [dz / l, -dx / l]; });
   const cut: readonly V2[] = [[-1.12, -0.02], [-0.78, 0.030], [-0.56, 0.045], [-0.455, -0.005], [-0.43, -0.10], [-0.41, -0.40], [0.41, -0.40], [0.43, -0.10], [0.455, -0.005], [0.56, 0.045], [0.78, 0.030], [1.12, -0.02]];
@@ -100,9 +102,11 @@ export async function summitPlace(ctx: SceneCtx, fire: number): Promise<Place> {
   // ── rocks along the brink, the spring, a pine that has seen a lot of wind
   const n = new Nature(ctx, { season: 'winter', ground: land, seed: 11 }), r = rng(21), cold = { color: '#8b95a3', moss: 0 };
   for (const [x, q, form] of [[-11.2, 1.15, 'crag'], [-10.0, 0.62, 'boulder'], [-7.1, 0.42, 'boulder'], [-6.3, 0.95, 'crag'], [-5.5, 0.38, 'slab'], [-3.5, 0.30, 'boulder'], [3.6, 0.34, 'slab'], [4.4, 0.55, 'boulder'], [12.6, 0.9, 'crag']] as const) { const z = brink(x) - 0.10 - q * 0.25; n.rock([x, land(x, z) - q * 0.10, z], { r: q, form, yaw: x * 2.1, seed: Math.round(x * 31) + 700, ...cold, color: r.pick(['#8b95a3', '#9aa3ae']) }); }
+  await ctx.breathe();
   // the spring: a split rock, taller than Nagi
   for (const [x, z, q, form, sd] of [[8.6, -5.0, 1.55, 'crag', 3], [7.35, -5.05, 1.15, 'crag', 8], [9.9, -4.5, 1.25, 'boulder', 5], [8.0, -4.55, 0.62, 'boulder', 12], [9.0, -3.75, 0.48, 'slab', 14], [7.05, -4.2, 0.45, 'boulder', 17]] as const) n.rock([x, land(x, z) - 0.15, z], { r: q, form, seed: sd, yaw: sd, ...cold, color: q > 1 ? '#7f8b9b' : '#8b95a3' });
   for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.35, q = 0.24 + 0.10 * r(), x = SPRING.at[0] - 0.25 + Math.sin(a) * 1.28, z = SPRING.at[2] + 0.18 + Math.cos(a) * 0.98; if (z > SPRING.at[2] - 0.5) n.rock([x, POOL_Y - 0.14, z], { r: q, form: 'boulder', seed: 40 + i, yaw: i, ...cold, color: '#9aa3ae' }); }
+  await ctx.breathe();
   n.pine([10.6, land(10.6, -6.2), -6.2], { h: 6.4, lean: -0.42, arm: -0.42, seed: 9, boughs: 6, yaw: 0.2 });
   for (const [x, z, q, sd] of [[-10.6, 2.6, 0.9, 31], [-9.4, 1.5, 0.5, 33], [12.6, 5.6, 0.8, 35], [6.9, 5.4, 0.35, 36], [3.3, 6.4, 0.42, 37], [-5.4, -3.9, 0.5, 38]] as const) n.rock([x, land(x, z) - 0.08, z], { r: q, seed: sd, yaw: sd, ...cold });
   await ctx.breathe();

@@ -135,10 +135,9 @@ export class Pieces {
   }
   /** Out of her hands to a place. `name` = what p.where says afterwards. */
   async put(p: Piece, to: Pose, name: string): Promise<void> {
-    const her = this.ctx.player as Courier;
-    if (this.held === p) { this.held = null; her.settle('stand'); }
-    p.where = 'busy'; void her.play('reach', { speed: 1.7 });
-    await this.fly(p, to, 0.34, 0.16);
+    const her = this.ctx.player as Courier, mine = this.held === p;
+    if (mine) { this.held = null; her.settle('stand'); void her.play('reach', { speed: 1.7 }); }
+    p.where = 'busy'; await this.fly(p, to, mine ? 0.34 : 0.75, mine ? 0.16 : 0.85);
     p.where = name; this.sound(p); this.land(p);
   }
   /** Back to where it came from. */

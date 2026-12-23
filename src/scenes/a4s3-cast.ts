@@ -16,6 +16,8 @@ import { RING, SEATS, polar, type Who } from './a4s3-place';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Elder = Folk<any>;
 const D = Math.PI / 180;
+/** Where the small stone is found at the end. */
+export const NEXT_TO_NAGI = 135;
 
 /** What only these three do, sitting here once a year. Written on the common body language, so it fits a pebble, a haystack and a bell. */
 const ACTS: Record<string, Clip<Elder>> = {
@@ -67,11 +69,15 @@ export class Elders {
     const k = new SmallStone({ word: ch.koishi }) as unknown as Elder; await ctx.breathe(); const n = new Nagi({ word: ch.nagi, scale: 0.94 }); n.staff = 'none'; await ctx.breathe();
     const b = new Beru({ word: ch.beru, scale: 0.94 }) as unknown as Elder & { flame: number }; await ctx.breathe(); return new Elders(ctx, k, n, b);
   }
-  /** Turn one of them to an angle at once (0..180). */
+  /**
+   * Turn one of them to an angle at once (0..180). The small stone is a case of his own: nobody has ever seen him move. As long as the others only
+   * peep he sits in front and turns less than they do. When they are face to face he is suddenly sitting next to Nagi, and his place is free.
+   */
   put(who: Who, deg = this.angle[who]): void {
-    const s = SEATS[who], e = this[who], p = polar(s.deg, RING.seat, RING.h);
-    this.angle[who] = deg; e.pos.set(p[0], p[1], p[2]); e.yaw = (s.deg + s.dir * deg) * D;
+    const s = SEATS[who], e = this[who], moved = who === 'koishi' && deg >= 135, at = moved ? NEXT_TO_NAGI : s.deg, p = polar(at, RING.seat, RING.h);
+    this.angle[who] = deg; e.pos.set(p[0], p[1], p[2]); e.yaw = (moved ? at + 180 + (180 - deg) : s.deg + s.dir * (who === 'koishi' ? Math.min(62, deg * 0.7) : deg)) * D; if (moved !== this.away) { if (who === 'koishi') { this.away = moved; e.cutNow = true; } }
   }
+  private away = false;
   get turn(): number { return this.angle.nagi; }
   set turn(deg: number) { for (const [who] of this.list) this.put(who, deg); }
   all(fn: (e: Elder, who: Who, i: number) => void): void { this.list.forEach(([who, e], i) => fn(e, who, i)); }

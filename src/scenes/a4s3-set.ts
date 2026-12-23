@@ -33,7 +33,7 @@ export const PIECES: readonly PieceDef[] = [
   // his mother's two children
   def('me', 'め', 'slat', { at: [4.55, land(4.35, 1.9), 1.9], yaw: -0.2, lean: -0.1 }, true), def('me2', 'メ', 'lamp', { at: [-4.15, land(-4.15, -0.35), -0.35], yaw: 0.1 }, true),
   // two ends of a bridge
-  def('chop', '箸', 'stone', ground(-12, 3.05, -4), true), def('bridge', '橋', 'stone', { at: [3.15, land(3.15, 4.05) - 0.02, 4.05], yaw: 0.12, lean: -0.1 }, true),
+  def('chop', '箸', 'stone', { at: [0.35, land(0.35, 3.55) - 0.02, 3.55], yaw: 0.02, lean: -0.1 }, true), def('bridge', '橋', 'stone', { at: [1.35, land(1.35, 3.95) - 0.02, 3.95], yaw: 0.06, lean: -0.1 }, true),
   // the word for words
   def('say', '言', 'stone', ground(-20, 2.95), true), def('leaf', '葉', 'leaf', { at: [0, 0, 0] }, true),
   def('ko', 'こ', 'slat', ground(82, 2.9), true), def('to', 'と', 'slat', ground(88, 2.9), true), def('ha', 'は', 'slat', ground(94, 2.9), true),
@@ -48,7 +48,7 @@ export const PIECES: readonly PieceDef[] = [
 export interface Tin { box: Mesh; lid: Mesh; inside: Mesh; at: V3; yaw: number; /** ink numbers in f.writing.signs; the first is the gap (never filled by itself) */ gap: number; stain: number; open: number }
 export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-1.70, 0, 2.42] as V3 } as const;
 /** Where cups stand: on the rim of the hearth, one in front of each, and hers on the flat stone by the stand. */
-export const CUPS: readonly V3[] = [polar(-24, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(97, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(222, HEARTH.r - 0.12, HEARTH.h - 0.012), [1.14, 0.30, 2.50]];
+export const CUPS: readonly V3[] = [polar(140, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(97, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(222, HEARTH.r - 0.12, HEARTH.h - 0.012), [1.14, 0.30, 2.50]];
 /** A stone in the hollow on this bank (a = hers, b = the far one). The sign looks at the viewer, the plank rests on its head. */
 export const hollow = (k: 'a' | 'b'): Pose => { const p = PLANK[k]; return { at: [p[0], land(p[0], p[2]) - 0.05, p[2]], yaw: 0, lean: 0 }; };
 export const PLANK_Y = Math.max(land(PLANK.a[0], PLANK.a[2]), land(PLANK.b[0], PLANK.b[2])) - 0.05 + 0.41 + 0.04;
@@ -115,7 +115,7 @@ export class Fireside {
     ]);
     this.steam.on[0] = 0.8;
     // over her cup the steam can write: lines over a round mouth
-    this.steamSign = signs.add('言', { position: [CUPS[3][0], CUPS[3][1] + 0.46, CUPS[3][2]], size: 0.52, style: 'ink', color: [0.24, 0.30, 0.42], opacity: 0, progress: 0.0001, wet: 0.8 });
+    this.steamSign = signs.add('言', { position: [CUPS[3][0], CUPS[3][1] + 0.56, CUPS[3][2]], rotation: [0, Math.sin(-0.28), 0, Math.cos(-0.28)], size: 0.72, style: 'ink', color: [0.24, 0.30, 0.42], opacity: 0, progress: 0.0001, wet: 0.8 });
     for (let i = 0; i < 2; i++) { const d = c.geo(96); d.sphere(0.036, { seg: 9, color: '#7fc0dc', kind: 'metal', word: 63 }).scale(1, 1.25, 1); const o = c.prop(d); o.visible = false; this.dropsOf.push(o); }
     const eg = c.geo(97); eg.box(0.34, 0.22, 0.014, { bevel: 0.004, color: '#fbf4e2', kind: 'letter', word: 63 }); eg.tube([[-0.165, 0.215, 0.009], [0, 0.105, 0.012], [0.165, 0.215, 0.009]], 0.0035, { sides: 3, color: '#8a7f70', word: 63 }); eg.sphere(0.024, { seg: 10, color: P.vermilion, kind: 'matte', word: 63 }).scale(1, 1, 0.35).move(0, 0.108, 0.013); this.envelope = c.prop(eg, { shadow: 'live' }); this.envelope.visible = false;
     c.onUpdate(() => { const o = this.envelope, h = this.holder; if (!h) return; const a = Math.sin(h.yaw), b = Math.cos(h.yaw); o.position.set(h.pos.x + a * 0.40, h.pos.y + 0.60, h.pos.z + b * 0.40); o.rotation.set(-0.25, h.yaw, 0); });

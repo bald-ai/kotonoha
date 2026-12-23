@@ -20,12 +20,13 @@ export const SHOTS = {
   rack: { look: [-2.35, 0.98, 1.2], yaw: -14, pitch: 9, fov: 26, frame: [5.4, 3.04], parallax: 0.4 },
   plank: { look: [4.4, 0.6, 2.9], yaw: 8, pitch: 25, fov: 27, frame: [8.0, 4.5], parallax: 0.5 },
   spring: { look: [7.5, 1.15, -3.3], yaw: 12, pitch: 14, fov: 27, frame: [8.0, 4.5], parallax: 0.5 },
-  cup: { look: [1.1, 0.80, 2.3], yaw: 0, pitch: 10, fov: 26, frame: [3.9, 2.2], parallax: 0.4 },
+  cup: { look: [1.2, 0.86, 2.4], yaw: -32, pitch: 7, fov: 26, frame: [3.9, 2.2], parallax: 0.4 },
   /** Beru taps; the stand is out of the way on the right. */
   hammer: { look: [-2.0, 0.92, -1.45], yaw: -58, pitch: 10, fov: 26, frame: [5.0, 2.8], parallax: 0.4 },
   /** Two faces, close. */
   nagi: { look: [1.75, 1.0, -0.2], yaw: 42, pitch: 8, fov: 26, frame: [4.4, 2.48], parallax: 0.4 },
-  koishi: { look: [-0.55, 0.78, 1.8], yaw: -8, pitch: 9, fov: 26, frame: [3.6, 2.03], parallax: 0.4 },
+  koishi: { look: [-0.62, 0.86, 1.8], yaw: 30, pitch: 7, fov: 26, frame: [3.3, 1.86], parallax: 0.4 },
+  almost: { look: [1.45, 0.92, -1.2], yaw: -9, pitch: 9, fov: 26, frame: [3.9, 2.2], parallax: 0.4 },
   /** One white thing with one blank tag. */
   tag: { look: [-1.2, 0.42, 3.1], yaw: 14, pitch: 13, fov: 26, frame: [3.4, 1.91], parallax: 0.4 },
 } satisfies Record<string, Shot>;
@@ -40,7 +41,7 @@ export default defineScene({
   spawns: { south: { at: GATE, yaw: 100 } },
   next: ['a4s4'],
   async build(ctx) {
-    const f = await fireside(ctx); evenings.set(ctx, new Evening(ctx, f));
+    const f = await fireside(ctx); const ev = new Evening(ctx, f); evenings.set(ctx, ev); ev.restore();
     // looking at things while building: #scene=a4s3&look&hour=2&turn=90&act=cold, or &end
     if (params.get('look') === null && params.get('end') === null) return;
     evenings.delete(ctx); if (params.get('end') !== null) endState(f);
