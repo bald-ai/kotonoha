@@ -12,6 +12,7 @@
  */
 import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
+import type { Ground } from '../audio/names';
 import type { Actor, Spot } from '../core/actor';
 import { ease } from '../core/ease';
 import { bus } from '../core/events';
@@ -127,6 +128,8 @@ export interface StageOptions {
   signs?: number;
   /** Signs that will appear only later: painted ahead of time. */
   warm?: string;
+  /** What her steps sound like once the ground has its colour back (before that: paper; in snow: snow). See steps.ts. false = silence. */
+  ground?: Ground | ((x: number, z: number) => Ground) | false;
 }
 
 const stages = new WeakMap<SceneCtx, Stage>();

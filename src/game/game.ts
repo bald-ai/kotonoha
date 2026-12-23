@@ -18,6 +18,7 @@ import { Lexicon } from './lexicon';
 import { NullUi, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type SignView, type UiPort } from './ports';
 import { hasStr, str, strs, type StrId } from './strings';
 import { FoxMind } from './fox';
+import { installSteps } from './steps';
 import { stageOf, type Stage } from './stage';
 
 /** What happens when she calls a thing something it is not: a two-second joke (docs/acts/act1.md §0.7). The effects are plugged in with game.gag = … */
@@ -49,6 +50,7 @@ export class Game implements GamePort {
 
   constructor(readonly app: App) {
     app.addCompanion(this.foxMind.body);
+    installSteps(app, () => this.stage);
     app.onClick = (i, x, y) => this.stage?.click(i, x, y) ?? false;
     // After a reload, or behind the cover, she stands where she stood. Another entrance asked for by name wins.
     app.where = (id, spawn) => { const h = this.here; this.returned = h.at && h.scene === id && (!spawn || spawn === store.spawn); return this.returned ? h : null; };
@@ -105,7 +107,7 @@ export class Game implements GamePort {
   /** Title of an act, or the small name of a place. */
   async card(from: string | null = null): Promise<void> {
     const p = this.place; if (!p) return;
-    if (!store.is(`card.act${p.act}`) && opensAct(p, from ? (placeDef(from) ?? null) : null) && hasStr(`act${p.act}.name`)) { store.set(`card.act${p.act}`); audio.cue('act'); await this.ui.card({ kind: 'act', act: p.act, title: str(`act${p.act}.name` as StrId), line: str(`act${p.act}.line` as StrId) }); }
+    if (!store.is(`card.act${p.act}`) && opensAct(p, from ? (placeDef(from) ?? null) : null) && hasStr(`act${p.act}.name`)) { store.set(`card.act${p.act}`); audio.cue('act'); this.titled = true; this.ui.hover(null); await this.ui.card({ kind: 'act', act: p.act, title: str(`act${p.act}.name` as StrId), line: str(`act${p.act}.line` as StrId) }); this.titled = false; }
     if (!p.secret) await this.ui.card({ kind: 'scene', act: p.act, sign: p.sign, title: placeTitle(p) });
   }
   private layers(): void { const c = this.app.ctx; if (c && c.def.words?.length) audio.layers(c.namedCount, c.def.words.length); }
@@ -256,7 +258,9 @@ export class Game implements GamePort {
   async visit(id: string): Promise<void> { this.here.at = false; await this.app.go(id); }
 
   /** The pointer is on something: tell the interface what may be shown about it. Tags and rings never show the name of the thing, that would be the answer. */
+  private titled = false; // the title of an act fills the picture: no cards on top of it
   private hovered(id: string | null): void {
+    if (this.titled) return;
     const c = this.app.ctx, i = id && c ? c.items.get(id) : undefined, s = this.stage;
     if (!i || !c) { this.ui.hover(null); return; }
     const t = s?.targets.find((x) => x.id === id), w = s?.signs.signOf(i.id), text = t ? t.text() : (w?.text ?? i.def.sign ?? '');
@@ -280,7 +284,7 @@ export class Game implements GamePort {
     const news = this.lex.confirm(texts, situation);
     if (quiet) return;
     for (const w of news) this.ui.wordConfirmed(w);
-    if (at && news[0]?.meaning) this.ui.label({ at, kanji: news[0].kanji ? news[0].glyph : undefined, kana: news[0].kana, meaning: news[0].meaning, seconds: 4 });
+    if (at && news[0]?.meaning) this.ui.label({ at, kanji: news[0].kanji ? news[0].glyph : undefined, kana: news[0].kana, meaning: this.lookup(news[0].glyph)?.meaning ?? news[0].meaning, seconds: 4 }); // 一 alone is "one", not "one, one thing"
   }
   /** The word that was only a name until now (IV-3). Lifts the secrecy, confirms both faces, shows the ordinary label. */
   reveal(id: string, at?: readonly [number, number, number]): void {
