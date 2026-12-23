@@ -275,7 +275,7 @@ export function mother(g: Geo, word: number): { part: Part; sign: V3; size: numb
     for (const k of [1, -1]) g.poly([[k * 0.006, 0.515, 0.228], [k * 0.070, 0.492, 0.236], [k * 0.052, 0.415, 0.262], [k * 0.022, 0.430, 0.262]], { double: true, color: P.azurite, kind: 'cloth' });
     g.sphere(0.026, { seg: 8, color: P.azurite, kind: 'cloth' }).move(0, 0.512, 0.236);
   }, { word, kind: 'stone' });
-  return { part, sign: [0, 0.335, 0.272], size: 0.21 };
+  return { part, sign: [0, 0.335, 0.272], size: 0.235 };
 }
 /** A folded cloth for the head: nobody goes into a hot spring without one. */
 export const towel = (g: Geo): Part => g.group(() => { g.box(0.21, 0.040, 0.13, { bevel: 0.012, color: P.gofun, kind: 'cloth' }); g.box(0.215, 0.012, 0.135, { bevel: 0.004, color: P.azuritePale, kind: 'cloth' }).move(0, 0.014, 0); }, { word: CH_ALWAYS });
