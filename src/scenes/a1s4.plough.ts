@@ -115,6 +115,16 @@ void main() { vec2 p = vec2(vP.x * uP.z, vP.y); p.x += uP.y * .02 * (1. + p.y); 
   }
 }
 
+/** A breath of mist that stands still in the air for a moment: something pale to write on. */
+export class Mist {
+  private readonly mesh: Mesh; private readonly u = { value: new Float32Array([0, 0, 0, 1]) }; private readonly k = { value: new Float32Array([0, 0]) };
+  constructor(readonly ctx: SceneCtx) {
+    const m = (this.mesh = ctx.mesh(new Mesh(new PlaneGeometry(2, 2), ctx.own(fxMaterial('precision highp float; in vec3 position; uniform vec4 uM; uniform mat4 viewMatrix, projectionMatrix; out vec2 vP; void main() { vP = position.xy; vec4 c = viewMatrix * vec4(uM.xyz, 1.); c.xy += position.xy * uM.w * vec2(1.35, .82); gl_Position = projectionMatrix * c; }', /* glsl */ `precision highp float; in vec2 vP; uniform vec2 uA; layout(location = 0) out vec4 o;
+void main() { float a = atan(vP.y, vP.x), r = length(vP) * (1. + .07 * sin(a * 3. + uA.y * .5) + .05 * sin(a * 7. - uA.y * .35) + .03 * sin(a * 13.)), k = smoothstep(1., .55, r) * uA.x; k = clamp(k * 1.25, 0., 1.) * .90; o = vec4(vec3(1., .975, .915) * k, k); }`, { uM: this.u, uA: this.k }))), 'fx'));
+    m.frustumCulled = false; m.visible = false;
+  }
+  async at(p: readonly [number, number, number], size: number, seconds: number): Promise<void> { const { u, k, mesh, ctx } = this, a = u.value; a[0] = p[0]; a[1] = p[1]; a[2] = p[2]; a[3] = size * 0.5; mesh.visible = true; await ctx.tween(seconds, (t) => { k.value[1] = t * seconds; k.value[0] = Math.min(1, t * seconds / 0.7, (1 - t) * seconds / 0.9); }, (t) => t); mesh.visible = false; }
+}
 /** Earth flies where the plough goes. */
 export function soil(x: number, z: number, yaw: number, speed: number): void {
   const s = Math.min(1, speed / 7), R = fx.rnd; for (let i = 0; i < 2; i++) { const side = i ? 1 : -1, a = yaw + Math.PI / 2 * side + (R() - 0.5) * 0.9, v = 1.1 + 1.6 * R() * s; fx.blobs.add(x, Y.ridge, z, Math.sin(a) * v, 1.6 + 1.8 * R(), Math.cos(a) * v, { color: R() < 0.5 ? '#7a5233' : '#a07048', kind: 'matte', size: 0.07 + 0.08 * R(), pull: 9, life: 0.55 + 0.25 * R(), from: 1, to: 0.6, floor: Y.mud + 0.05 }, R(), 0); }

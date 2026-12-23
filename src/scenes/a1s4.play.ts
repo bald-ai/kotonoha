@@ -22,7 +22,7 @@ import { FIELD } from './a1s4.land';
 import { AT, CLIMB, CROSS, HER, POND, SHOTS, Y, over, rim } from './a1s4.plan';
 import { harness } from './a1s4.plough';
 import { Water } from './a1s4.water';
-import { EVENING, GOLD, OPEN, Terraces } from './a1s4.world';
+import { EVENING, FACE, GOLD, OPEN, Terraces } from './a1s4.world';
 import { Cast } from './a1s4.cast';
 
 const FACTS = ['fist', 'lifted', 'heavy', 'strong', 'ploughed', 'family', 'water', 'dear', 'hugs'] as const;
@@ -224,7 +224,7 @@ export class Play {
   private async wear(): Promise<void> {
     const { ctx, g, v } = this, her = this.her;
     await this.scene(async () => {
-      void ctx.cam.play(this.shot({ look: [her.pos.x, her.pos.y + 1.0, her.pos.z], pitch: 11, frame: [7.4, 4.2] }), 0.6);
+      this.aside(); void her.turnTo(0.25); void ctx.cam.play(this.shot({ look: [her.pos.x, her.pos.y + 1.0, her.pos.z], pitch: 11, frame: [7.4, 4.2] }), 0.6);
       audio.sfx('flutter'); await her.play('take'); v.band.wear(true); audio.sfx('wring', { gain: 0.6 }); fx.rays([her.pos.x, her.pos.y + 1.0, her.pos.z + 0.2], { size: 0.5, n: 7, quiet: true }); await ctx.wait(0.45);
       her.hop(0.42); audio.sfx('whoosh', { gain: 0.3 }); await ctx.wait(0.56);
       // one stamp, and all stones in the valley hop
@@ -233,6 +233,8 @@ export class Play {
     }, { home: 1.8 });
     v.band.wear(true); this.fact('strong'); this.goals(); this.score(); void g;
   }
+  /** Out of the picture, please: it sits down beside her instead of in front of her. */
+  private aside(): void { const f = this.g.fox, p = this.her.pos; if (f.here && len2(f.at.x - p.x, f.at.z - p.z) < 1.6 && f.at.z > p.z - 0.2) void f.sit([p.x - 1.5, p.y, p.z - 0.25], { look: this.her }).then(() => { this.ctx.after(3, () => f.follow()); }); }
   /** Other words, worn. The ones she knows do their best. */
   private async worn(sign: string): Promise<boolean> {
     const { ctx, g } = this, her = this.her, p = her.pos; if (!g.knows(sign)) return false;
@@ -252,10 +254,11 @@ export class Play {
     g.hint({ id: 'man', open: () => is.ploughed && !g.has('男') && g.has('田') && g.has('力'), look: () => ({ at: { pos: v.kite.pos }, thing: 'sign on the kite' }), think: () => ({ a: [CROSS[0], 0.5, CROSS[1]], aName: 'field', b: [-0.6, 0.5, 5.2], bName: 'thick rope' }), sign: () => '男', show: () => { game.join(['田', '力']); }, about: { verb: 'join', needs: '田 力', kanji: 'the field above, the rope below: 男', funny: 'the kite tries to look over its own edge' } });
     g.onJoin((c) => { if (c !== '男') return false; v.kite.nod(); this.cast.up(); return true; });
   }
+  private brushing = false;
   /** She is a very small person with a plough, and the pointer is a very big brush. */
   async plough(): Promise<void> {
     if (this.show) return; const { ctx, g, v } = this, her = this.her, f = v.father, spot = { x: 0, z: 0, yaw: 0 }, nav = her.nav;
-    this.show++; this.near = null; const unlock = ctx.app.input.lock('cutscene'); let plopped = false;
+    this.show++; this.near = null; this.brushing = true; const unlock = ctx.app.input.lock('cutscene'); let plopped = false;
     try {
       this.cast.quiet(true); harness(her, true, { x: -0.9, z: 0 }); her.settle('plough'); audio.sfx('creak', { gain: 0.5 }); audio.sfx('whoosh', { gain: 0.5, delay: 0.3 });
       const up = ctx.cam.play(SHOTS.kite, 2.6); await ctx.wait(1.35); v.through.show(true); v.kite.hidden = true; her.nav = null; v.furrow(0, 0, 0, spot); f.settle('stuck'); f.lookAt(her); await up; g.saw('田', 'above'); unlock();
@@ -273,14 +276,14 @@ export class Play {
       try {
         if (!plopped) this.plop();
         audio.sfx('right'); await ctx.wait(0.5);
-        v.through.show(false); v.kite.hidden = false; harness(her, false, { x: 0, z: 0 }); her.settle('stand'); her.nav = nav; v.v.things.plough.position.set(7.4, 0.02, -1.6); v.v.things.plough.rotation.y = 0.5; her.place([5.3, Y.bank, -2.05], -1.2);
+        v.through.show(false); v.kite.hidden = false; this.brushing = false; harness(her, false, { x: 0, z: 0 }); her.settle('stand'); her.nav = nav; v.v.things.plough.position.set(7.4, 0.02, -1.6); v.v.things.plough.rotation.y = 0.5; her.place([5.3, Y.bank, -2.05], -1.2);
         await ctx.cam.play('field', 1.7); void this.cast.offered(); await f.play('boot'); audio.sfx('laugh', { gain: 0.4 });
         // all this is his: four squares
         void f.play('田'); audio.cue('colour'); audio.sfx('flood'); void ctx.cam.play('main', 3.2);
         g.confirm('田', 'field', { at: [CROSS[0], 2.7, CROSS[1]] }); g.take('田', [CROSS[0], 1.2, CROSS[1]]); await ctx.name('田', [CROSS[0], 0.3, CROSS[1]], { seconds: 4.6, reach: 74 });
       } finally { lock2(); }
       this.fact('ploughed');
-    } finally { unlock(); her.nav = nav; harness(her, false, { x: 0, z: 0 }); her.settle('stand'); this.show--; this.cast.quiet(false); }
+    } finally { unlock(); this.brushing = false; her.nav = nav; harness(her, false, { x: 0, z: 0 }); her.settle('stand'); this.show--; this.cast.quiet(false); }
     this.goals(); this.score(); this.look(7); void this.home(1.8); void g.tell('s14.plough');
   }
   /** Where the second line crosses the first the mud lets go. */
@@ -295,7 +298,7 @@ export class Play {
   private tags(looks: Record<'father' | 'mother' | 'child', LookDef>): void {
     const { ctx, g, v } = this, post: { at: V3; name: string } = { at: [AT.post[0], 1.5, AT.post[2]], name: 'post with the notches' };
     this.family = g.set({
-      id: 'family',
+      id: 'family', when: () => !this.brushing,
       about: { verb: 'name', needs: '女 男 子', kanji: 'each of them is seen from where the other one stands', funny: 'the wall sags a finger, the kite dips' },
       tags: [
         { id: 'mother', is: '女', at: v3(rim(161.5, POND.r + 0.62), Y.ledge + 1.72), cord: 0.32, size: 0.56, thing: 'blank slip at the wall', leaves: true, clue: post, stand: up(136.5, 0.76), from: [AT.mother[0], Y.ledge + 0.6, AT.mother[2]] },
@@ -365,7 +368,7 @@ export class Play {
       // 6.0 boing, over the edge, boing, 8.5 and it is out on the field
       v.sound(T, 'boing'); v.sound(T, 'tub'); ctx.cam.shake(0.3, 0.3); v.rock = 1.6; v.aboard = true; mother.settle('tub'); audio.cue('ride'); void leap;
       void ctx.cam.play('glide', 2.9); const q = { x: 0, y: 0, z: 0 }; let fell = false, last = false;
-      const put = (k: number) => { v.ride(k, q); tub.position.set(q.x, q.y, q.z); v.tubY = q.y; mother.pos.set(q.x, q.y + 0.09, q.z); mother.yaw = HER.yaw + 0.2 + (Math.PI * 2 + 1.55) * k * k; tub.rotation.y = mother.yaw; };
+      const put = (k: number) => { v.ride(k, q); tub.position.set(q.x, q.y, q.z); v.tubY = q.y; mother.pos.set(q.x, q.y + 0.09, q.z); mother.yaw = lerp(HER.yaw + 0.2, FACE + Math.PI * 2, k * (2 - k)); tub.rotation.y = mother.yaw; };
       await ctx.tween(3.0, (k) => { put(0.76 * k); if (!fell && k > 0.53) { fell = true; v.sound([6, 0.3, -7], 'boing', { pitch: -3 }); fx.water([6, 0.35, -6.95], { size: 1.0, n: 16, floor: 0.25 }); fx.ring([6, Y.water, -6.95], { size: 1.6, n: 3, quiet: true }); v.rock = 1.5; } if (!last && k > 0.90) { last = true; v.sound([0.6, 0.3, -6.2], 'boing', { pitch: 3 }); v.rock = 1.2; } }, ease.linear);
       // all noise stops: he has found out how to hold it with one bare foot
       audio.loop('waterfall', 0, 0.7); foam(); void ctx.tween(0.9, (k) => { water.wet(water.length * k, water.length); }, ease.linear); fx.ring([q.x, Y.water, q.z], { size: 1.4, n: 3, quiet: true }); audio.cue('almost');
@@ -391,15 +394,15 @@ export class Play {
   }
   /** The last stroke is its two arms. */
   private async dear(): Promise<void> {
-    if (this.show || is.dear) return; const { ctx, g, v } = this, { mother, child } = v, tub = v.v.things.tub, A = AT.gap, B = AT.there, mid: V3 = [(AT.arms[0] + B[0]) / 2, 2.55, -5.15];
+    if (this.show || is.dear) return; const { ctx, g, v } = this, { mother, child } = v, tub = v.v.things.tub, A = AT.gap, B = AT.there, mid: V3 = [(AT.arms[0] + B[0]) / 2, 2.75, -5.15];
     this.show++; this.cast.quiet(true); void ctx.cam.play('glide', 0.8);
     try {
       await ctx.wait(0.7); await g.brush('好', { given: 5, at: [mid[0], 1.0, mid[2]], size: 1.5 });
       await ctx.cutscene(async () => {
         void ctx.cam.play(this.shot({ look: [-1.0, 1.1, -5.0], pitch: 20, frame: [10.2, 5.75] }), 2.4); audio.hush(0.4, 0.4); child.settle('armsOut'); mother.settle('armsTo');
         await ctx.tween(2.1, (k) => { tub.position.set(lerp(A[0], B[0], k), v.tubY, lerp(A[2], B[2], k)); }); audio.hush(1, 0.4);
-        audio.sfx('tub', { gain: 0.6 }); v.rock = 0.7; child.grip = 0.3; child.hop(0.22); void ctx.tween(0.3, (k) => { child.pos.x = lerp(AT.arms[0], B[0] + 0.62, k); child.pos.z = lerp(AT.arms[2], B[2] + 0.36, k); }); child.settle('hug'); mother.settle('hug'); mother.lids(0.1);
-        const sign = await ink.fuse(ctx, { parts: ['女', '子'], result: '好', place: { position: mid, size: 1.75 }, contact: () => { audio.cue('dear'); audio.sfx('flood'); void ctx.mood.to(GOLD, 5); void ctx.name('好', [mid[0], 0.8, mid[2]], { seconds: 4.6, reach: 80 }); fx.petals([mid[0], 2.2, mid[2]], { n: 14, color: '#f3c46a' }); } });
+        audio.sfx('tub', { gain: 0.6 }); v.rock = 0.7; child.grip = 0.3; child.hop(0.22); void ctx.tween(0.32, (k) => { child.pos.x = lerp(AT.arms[0], B[0] + 0.66, k); child.pos.z = lerp(AT.arms[2], B[2] + 0.50, k); child.yaw = lerp(OPEN, -1.75, k); }).then(() => v.embrace()); mother.settle('hug');
+        v.mist([mid[0], mid[1], mid[2] - 0.4], 2.9, 5.2); const sign = await ink.fuse(ctx, { parts: ['女', '子'], result: '好', place: { position: mid, size: 2.0 }, contact: () => { audio.cue('dear'); audio.sfx('flood'); void ctx.mood.to(GOLD, 5); void ctx.name('好', [mid[0], 0.8, mid[2]], { seconds: 4.6, reach: 80 }); fx.petals([mid[0], 2.2, mid[2]], { n: 14, color: '#f3c46a' }); } });
         g.confirm('好', 'arms', { at: [mid[0], mid[1] - 0.2, mid[2]] }); void ctx.cam.play('main', 4.4); await ctx.wait(3.4); sign.remove();
       }, { skip: true });
       g.confirm('好', 'arms', { quiet: true }); if (!ctx.named('好')) ctx.reveal.set(ctx.ch('好'), 1); this.fact('dear'); v.apply(this.state()); this.goals(); this.score();
@@ -414,9 +417,9 @@ export class Play {
     if (is.hugs) return; const { ctx, g, v } = this, { child, mother } = v, her = this.her, B = AT.there;
     await this.scene(async () => {
       this.cast.quiet(true); if (len2(her.pos.x - AT.watch[0], her.pos.z - AT.watch[2]) > 1.2) her.place([...AT.watch], -0.6); her.lookAt(child); g.fox.show([...AT.foxWatch], -0.7); void g.fox.sit([...AT.foxWatch], { look: child });
-      void ctx.cam.play(this.shot({ look: [0.5, 1.0, -3.6], pitch: 19, frame: [11.4, 6.4] }), 1.6); child.pos.set(B[0] + 0.62, Y.ridge, B[2] + 0.42); child.settle('hug'); await ctx.wait(0.9); mother.settle('tub'); mother.lookAt(child);
+      void ctx.cam.play(this.shot({ look: [0.5, 1.0, -3.6], pitch: 19, frame: [11.4, 6.4] }), 1.6); v.embrace(); await ctx.wait(1.1); mother.settle('tub'); mother.lookAt(child);
       const says = async (to: V3, yaw: number, grip: number, o: { hold?: number } = {}): Promise<void> => { child.settle('stand'); child.lookAt(null); await child.walkTo(to, { free: true, speed: 2.6 }); child.yaw = yaw; child.grip = grip; child.settle('hug'); audio.sfx('heart', { gain: 0.35 }); await child.play('好'); await ctx.wait(o.hold ?? 0.25); };
-      await says([B[0] + 0.55, Y.ridge, B[2] + 0.78], Math.PI + 0.55, 0.42); audio.sfx('tub', { gain: 0.4 }); v.rock = 0.5;
+      await says([B[0] + 0.30, Y.ridge, B[2] + 0.82], Math.PI + 0.25, 0.42); audio.sfx('tub', { gain: 0.4 }); v.rock = 0.5;
       for (const p of [[-0.1, Y.ridge, -4.68], [0.62, Y.ridge, -3.4]] as V3[]) { child.settle('stand'); await child.walkTo(p, { free: true, speed: 3 }); }
       void her.play('surprise'); await says([AT.watch[0] - 0.36, Y.bank, AT.watch[2] + 0.04], Math.PI / 2, 0.10);
       const f = g.fox.at; g.fox.settle('innocent'); await says([f.x - 0.42, Y.bank, f.z + 0.02], Math.PI / 2, 0.12, { hold: 0 });

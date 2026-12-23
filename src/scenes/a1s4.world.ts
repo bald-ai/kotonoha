@@ -12,7 +12,7 @@ import { fx } from '../fx';
 import { lerp, type V3 } from '../kit/geo';
 import { buildLand, floorAt, type Valley, type Words } from './a1s4.land';
 import { AT, CROSS, HER, POND, Y, rim } from './a1s4.plan';
-import { Furrows, Through, soil } from './a1s4.plough';
+import { Furrows, Mist, Through, soil } from './a1s4.plough';
 import { green } from './a1s4.green';
 import { Band, Kite, Plug, buildThings, racks, strawBoot, type Things } from './a1s4.props';
 import { Water } from './a1s4.water';
@@ -25,11 +25,15 @@ export const GOLD: Partial<MoodSpec> = { ...EVENING, skyLow: '#ffc069', skyHigh:
 const SKIN = 0.30;
 /** The child faces us when it opens its arms, only its head turns to her: a round head, two arms, that is 子. */
 export const OPEN = -0.28;
+/** She sits in the tub half turned to us, half to the child. */
+export const FACE = 0.98;
 
 export class Terraces {
   w!: Words; v!: Valley & { things: Things };
   mother!: Mother; father!: Father; child!: Child;
   kite!: Kite; water!: Water; furrows!: Furrows; through!: Through; band!: Band; plug!: Plug; boot!: ReturnType<typeof strawBoot>;
+  private haze!: Mist;
+  mist(at: V3, size: number, seconds: number): void { void this.haze.at(at, size, seconds); }
   /** Where the string is tied: round the child's middle. */
   private readonly hand = new Vector3();
   /** His open hand, and her teeth: leaves hang there. */
@@ -61,7 +65,7 @@ export class Terraces {
     this.v = await buildLand(ctx, w, (st) => buildThings(ctx, w, st)); await ctx.breathe();
     this.kite = new Kite(ctx, w); await ctx.breathe();
     this.furrows = new Furrows(ctx, w); await ctx.breathe();
-    this.through = new Through(ctx); this.band = new Band(ctx, this.her); this.plug = new Plug(ctx, w); this.boot = strawBoot(ctx, w); await ctx.breathe();
+    this.through = new Through(ctx); this.haze = new Mist(ctx); this.band = new Band(ctx, this.her); this.plug = new Plug(ctx, w); this.boot = strawBoot(ctx, w); await ctx.breathe();
     this.water = new Water(ctx, w); await ctx.breathe();
     for (const p of [this.mother.body, this.child.body, this.her.body]) this.water.person(p);
     this.water.thing(this.v.things.tub); await ctx.breathe();
@@ -118,17 +122,19 @@ export class Terraces {
   /** Everything as it is after these things have happened. For coming back, and for pictures. */
   apply(s: { ploughed: boolean; family: boolean; water: boolean; dear: boolean; strong: boolean }): void {
     const { mother, father, child, water, plug, v, ctx } = this, tub = v.things.tub;
-    this.band.wear(s.strong && !s.water); this.furrows.set(s.ploughed ? 1 : 0);
+    this.band.wear(s.strong); this.furrows.set(s.ploughed ? 1 : 0);
     if (s.ploughed) { this.boot.visible = true; father.boots = false; v.things.plough.position.set(7.4, 0.02, -1.6); v.things.plough.rotation.y = 0.5; }
     if (s.ploughed && !s.family) { father.settle('stand'); father.stop(); father.pos.set(CROSS[0], Y.ridge, CROSS[1]); father.yaw = -0.45; }
     if (s.family) { const p = rim(HER.deg, POND.r + 0.44); father.pos.set(p[0], Y.ledge, p[1]); father.yaw = HER.yaw; father.settle('dam'); ctx.mood.set(EVENING); mother.pos.set(...AT.jump); mother.yaw = HER.yaw + 0.2; mother.settle('stand'); }
     if (s.water) {
-      water.full(); water.mirror(true); water.wet(0, 0); v.mud.visible = false; plug.lie([7.4, 0.1, -3.2]); this.afloat = true; mother.settle(s.dear ? 'tub' : 'armsTo'); mother.yaw = Math.PI / 2 - 0.35; this.aboard = true;
+      water.full(); water.mirror(true); water.wet(0, 0); v.mud.visible = false; plug.lie([7.4, 0.1, -3.2]); this.afloat = true; mother.settle(s.dear ? 'tub' : 'armsTo'); mother.yaw = FACE; this.aboard = true;
       const at: V3 = s.dear ? AT.there : AT.gap; tub.position.set(...at); this.tubY = at[1]; this.keepBucket = false; v.things.bucket.position.set(...AT.bucket);
       child.pos.set(...AT.arms); child.yaw = OPEN; child.settle('armsOut'); child.lookAt(mother); this.kite.home.set(AT.arms[0] + 2.2, 7.4, AT.arms[2] - 9.5); this.kite.pos.copy(this.kite.home);
     }
-    if (s.dear) { child.settle('hug'); child.grip = 0.3; ctx.mood.set(GOLD); }
+    if (s.dear) { this.embrace(); ctx.mood.set(GOLD); }
   }
+  /** The child has its arms round as much of her as it can reach. */
+  embrace(): void { const { child } = this, B = AT.there; child.stop(); child.pos.set(B[0] + 0.66, Y.ridge, B[2] + 0.50); child.yaw = -1.75; child.lookAt(null); child.grip = 0.3; child.settle('hug'); }
   /** One foot on the new bank after the other. */
   sound(at: V3, name: Parameters<typeof audio.sfx>[0], o: Parameters<typeof audio.sfx>[1] = {}): void { fx.sound(name, at, o); }
 }

@@ -105,14 +105,15 @@ export class Band {
   constructor(ctx: SceneCtx, readonly her: Courier) {
     const g = ctx.geo(72), j = (her.body.rig.id as Record<string, number>).head, red = INK.scarf;
     g.paint({ color: red, kind: 'cloth', word: CH_ALWAYS, joint: j, line: 'normal' });
-    g.tube(Array.from({ length: 22 }, (_, i): V3 => { const a = (i / 22) * TAU; return [Math.sin(a) * 0.178, 0.868 + 0.010 * Math.cos(a), Math.cos(a) * 0.172 - 0.004]; }), 0.020, { closed: true, sides: 6 }).scale(1, 1, 1);
-    const k: V3 = [0.118, 0.876, 0.132]; g.sphere(0.030, { seg: 8 }).scale(1.15, 0.95, 0.9).move(...k);
-    for (const [dx, dy] of [[0.105, 0.085], [0.135, 0.005]] as const) g.sheet(1, 4, (u, v) => { const q = v * v * 0.03; return [k[0] + dx * v + (u - 0.5) * -0.020 * dy / 0.085, k[1] + dy * v - q + (u - 0.5) * 0.050 * (0.6 + 0.6 * v), k[2] + 0.02 + 0.015 * Math.sin(v * 4)]; }, { double: true });
+    g.tube(Array.from({ length: 22 }, (_, i): V3 => { const a = (i / 22) * TAU; return [Math.sin(a) * 0.170, 0.866 + 0.012 * Math.cos(a), Math.cos(a) * 0.164 - 0.004]; }), 0.019, { closed: true, sides: 6 });
+    const k: V3 = [0.120, 0.880, 0.120]; g.sphere(0.034, { seg: 8 }).scale(1.15, 0.95, 0.9).move(...k);
+    for (const [dx, dy] of [[0.125, 0.115], [0.165, 0.020]] as const) g.sheet(1, 4, (u, v) => { const q = v * v * 0.03; return [k[0] + dx * v + (u - 0.5) * -0.020 * dy / 0.085, k[1] + dy * v - q + (u - 0.5) * 0.050 * (0.6 + 0.6 * v), k[2] + 0.02 + 0.015 * Math.sin(v * 4)]; }, { double: true });
     const uJ = (her.body.mesh.material as RawShaderMaterial).uniforms.uJ;
     this.mesh = new Mesh(g.bake(), ctx.own(worldMaterial({ defines: { PUPPET: 1, JOINTS: JOINTS_MAX }, double: true, uniforms: { uJ: uJ as { value: Float32Array } } })));
     this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; this.mesh.visible = false; ctx.scene.add(this.mesh);
   }
-  wear(on: boolean): void { this.mesh.visible = on; }
+  /** The hat goes on her back meanwhile. (Every new place dresses her again by itself.) */
+  wear(on: boolean): void { if (on === this.mesh.visible) return; this.mesh.visible = on; this.her.wearing(on ? 'back' : 'hat'); this.her.chosen = on; }
 }
 
 /** One straw boot. It has decided to stay in the field. Later it floats, and that suits it. */

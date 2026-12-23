@@ -111,7 +111,7 @@ export class Water {
       ...(more.defines ? { defines: more.defines } : {}), double: true,
       head: `uniform float uLevel;${INSIDE}`, uniforms: { uLevel: this.level, ...(more.uniforms as Record<string, { value: number }>) },
       vert: 'wp.y = 2. * uLevel - wp.y; n.y = -n.y; wp.x += .035 * sin(wp.y * 7. + uTime * 1.6) * smoothstep(0., .8, uLevel - wp.y); vZ = vec2(.5 - .5 * projectionMatrix[2][2], .5 * projectionMatrix[3][2]);',
-      frag: `{ float t2 = (uLevel - uEye.y) / min(W.y - uEye.y, -.001); vec3 S = uEye + (W - uEye) * t2; if (W.y > uLevel || !inField(S.xz)) discard; gl_FragDepth = vZ.x + vZ.y / (dep * t2) - 1.6e-4;
+      frag: `{ float t2 = (uLevel - uEye.y) / min(W.y - uEye.y, -.001); vec3 S = uEye + (W - uEye) * t2; if (W.y > uLevel || !inField(S.xz)) discard; gl_FragDepth = vZ.x + vZ.y / (dep * t2) - 3.4e-4 + 1.0e-4 * min(dep * (1. - t2), 3.); /* on the surface, and still in order among themselves */
         C = mix(C, vec3(1., .74, .68), .30 + .28 * smoothstep(.2, 1.7, uLevel - W.y)); tone *= .35; shadeOf = .16; line *= .40; }`,
     });
     m.vertexShader = m.vertexShader.replace('out vec2 vUv;', 'out vec2 vUv; flat out vec2 vZ;'); m.fragmentShader = m.fragmentShader.replace('in vec2 vUv;', 'in vec2 vUv; flat in vec2 vZ;');
