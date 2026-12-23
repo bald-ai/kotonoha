@@ -262,7 +262,7 @@ export class Name {
     const open = (k: number): void => { this.curtain.scale.set(1 + 0.25 * k, Math.max(0.02, 1 - k), 1 + 0.6 * k); this.curtain.position.y = P.stairs[1] - 0.5 * k; if (k >= 1) this.curtain.visible = false; };
     if (!live) { open(1); L.set(G.stairs, 1); m.lamp(C.litStairs, true); void f.sit(step); f.body.stop(); f.body.place(step, -0.75); f.settle('sit'); return; }
     this.busy = true; await ctx.cutscene(async () => {
-      this.badge.visible = false; this.glyphs.setOpacity(this.g0 + 1, 0); for (const l of this.sock) l.hide(); this.near = 0; f.body.stop(); f.body.place(step, -0.75); f.settle('sit'); f.look(m.her);
+      this.badge.visible = false; this.glyphs.setOpacity(this.g0 + 1, 0); for (const l of this.sock) l.hide(); this.near = 0; void f.sit(step); f.body.stop(); f.body.place(step, -0.75); f.settle('sit'); f.look(m.her);
       await ctx.cam.play('stairs', 3.2, ease.inOut); audio.sfx('snowfall'); audio.sfx('whoosh', { gain: 0.6, pitch: -5 }); await ctx.tween(1.5, open, (t) => t * t); audio.sfx('pof'); await ctx.wait(0.7); m.mark('stairs'); void m.lamp(C.litStairs, true, step); void L.fade(G.stairs, 1, 3.4, 'climb'); for (let i = 0; i < 6; i++) audio.sfx('light', { gain: 0.35, pitch: i * 2, delay: i * 0.55 }); await ctx.wait(2.6);
       c.nav = ctx.nav; c.stop(); c.place([11.6, land(11.6, -4.6), -4.6], 0.4); c.settle('salute'); c.lookAt(m.her); void m.say('chika', 'イッテラッシャイ！', { hold: 1.4, romaji: 'itterasshai!' }); audio.sfx('whistle', { gain: 0.4 }); await ctx.wait(2.4); void m.g.tell('act3.close'); await ctx.wait(2.0); await ctx.cam.play('walk', 2.6, ease.inOut);
     }); this.busy = false; m.g.goal(null); m.g.progress();
