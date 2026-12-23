@@ -21,7 +21,7 @@ import { RED, Scarf, at3 } from './scarf';
 
 const RIG = new Rig([
   ['hips', null, [0, 0.24, 0]], ['chest', 'hips', [0, 0.40, 0]], ['wrap', 'chest', [0, 0.655, 0]], ['head', 'chest', [0, 0.665, 0]],
-  ['hat', 'head', [0, 0.90, -0.02]], ['eyes', 'head', [0, 0.782, 0.13]], ['smile', 'head', [0, 0.722, 0.14]], ['oh', 'head', [0, 0.722, 0.14]], ['hair', 'head', [0, 0.82, -0.05]],
+  ['hat', 'head', [0, 0.90, -0.02]], ['eyes', 'head', [0, 0.782, 0.13]], ['smile', 'head', [0, 0.733, 0.14]], ['oh', 'head', [0, 0.731, 0.14]], ['hair', 'head', [0, 0.82, -0.05]],
   ['armL', 'chest', [0.112, 0.605, 0]], ['handL', 'armL', [0.178, 0.505, 0.01]], ['armR', 'chest', [-0.112, 0.605, 0]], ['handR', 'armR', [-0.178, 0.505, 0.01]],
   ['legL', 'hips', [0.066, 0.215, 0]], ['bootL', 'legL', [0.068, 0.10, 0]], ['legR', 'hips', [-0.066, 0.215, 0]], ['bootR', 'legR', [-0.068, 0.10, 0]],
   ['hem', 'hips', [0, 0.33, 0]], ['bag', 'hips', [0.17, 0.44, -0.04]], ['hood', 'head', [0, 0.70, -0.10]], ['nose', 'bag', [0.215, 0.40, -0.05]], ['shade', 'head', [0, 0.80, 0.05]], ['badge', 'chest', [-0.088, 0.512, 0.150]], ['mitt', 'handR', [-0.225, 0.425, 0.018]],
@@ -84,14 +84,14 @@ function model(look: CourierLook, dark: boolean): Geo {
     const dot = (x: number, y: number, rx: number, ry: number, joint: number, color: Col, up: number, id: number) => { const p = on(x, y, up); return g.sphere(1, { seg: 10, color, kind: 'ink', word: CH_ALWAYS, joint, id }).scale(rx, ry, 0.006).rotY(Math.atan2(x, 0.14)).at(p); };
     const e = g.newId();
     for (const s of [1, -1]) { dot(s * 0.056, -0.012, 0.0165, 0.0265, j.eyes, INK, 0.001, e); dot(s * 0.056 + 0.0055, -0.001, 0.0052, 0.0068, j.eyes, '#fffaf0', 0.0062, e); }
-    g.tube(curve([[-0.017, 0, 0], [-0.008, -0.0062, 0.002], [0.008, -0.0062, 0.002], [0.017, 0, 0]], 6), 0.0033, { sides: 4, color: '#5a2a2a', kind: 'ink', word: CH_ALWAYS, joint: j.smile, id: e }).at(on(0, -0.071, 0.001));
-    g.sphere(1, { seg: 10, color: '#5a2a2a', kind: 'ink', word: CH_ALWAYS, joint: j.oh, id: e }).scale(0.0135, 0.0165, 0.005).at(on(0, -0.074, 0.001));
+    g.tube(curve([[-0.017, 0, 0], [-0.008, -0.0062, 0.002], [0.008, -0.0062, 0.002], [0.017, 0, 0]], 6), 0.0033, { sides: 4, color: '#5a2a2a', kind: 'ink', word: CH_ALWAYS, joint: j.smile, id: e }).at(on(0, -0.061, 0.001));
+    g.sphere(1, { seg: 10, color: '#5a2a2a', kind: 'ink', word: CH_ALWAYS, joint: j.oh, id: e }).scale(0.0135, 0.0165, 0.005).at(on(0, -0.064, 0.001));
     // hair: straight fringe, a bob that swings
     const h = g.newId(), Rr = 0.166, hc: V3 = [0, 0.800, -0.004], col = look.hair;
     const hp = (th: number, ph: number, r = Rr): V3 => [hc[0] + Math.sin(th) * Math.cos(ph) * r * 1.04, hc[1] + Math.sin(ph) * r * 0.98, hc[2] + Math.cos(th) * Math.cos(ph) * r];
     const open = 0.92;
-    g.sheet(16, 6, (u, v) => { const th = open + u * (TAU - 2 * open), ph = deg(88) - v * deg(140), q = hp(th, Math.max(ph, deg(-18)), Rr); const drop = Math.max(0, deg(-18) - ph); return [q[0] * (1 - drop * 0.06), q[1] - drop * 0.155, q[2] * (1 - drop * 0.04)]; }, { color: col, word: W, joint: j.hair, id: h, double: true });
-    g.sheet(8, 3, (u, v) => { const th = -open + u * 2 * open, cut = deg(24) - 0.10 * Math.cos((u - 0.42) * 5.2) * 0.9; return hp(th, deg(88) - v * (deg(88) - cut), Rr + 0.004 * v); }, { color: col, word: W, joint: j.head, id: h, double: true });
+    g.sheet(16, 6, (u, v) => { const th = open + u * (TAU - 2 * open), ph = deg(90) - v * deg(142), q = hp(th, Math.max(ph, deg(-18)), Rr); const drop = Math.max(0, deg(-18) - ph); return [q[0] * (1 - drop * 0.06), q[1] - drop * 0.155, q[2] * (1 - drop * 0.04)]; }, { color: col, word: W, joint: j.hair, id: h, double: true });
+    g.sheet(8, 3, (u, v) => { const th = -open + u * 2 * open, cut = deg(24) - 0.10 * Math.cos((u - 0.42) * 5.2) * 0.9; return hp(th, deg(90) - v * (deg(90) - cut), Rr + 0.004 * v); }, { color: col, word: W, joint: j.head, id: h, double: true });
     // a few locks, so the fringe is not a helmet
     for (const [a, w, l] of [[-0.80, 0.24, 0.045], [-0.42, 0.26, 0.030], [-0.05, 0.24, 0.022], [0.34, 0.26, 0.032], [0.74, 0.26, 0.047]] as const) { const y0 = deg(26), p0 = hp(a - w / 2, y0, Rr + 0.005), p1 = hp(a + w / 2, y0, Rr + 0.005), p2 = hp(a + 0.05, y0 - l / Rr - 0.10, Rr + 0.004); g.tri(p0, p2, p1, { double: true, color: col, word: W, joint: j.head, id: h }); }
     // hat: straw, pushed back so that we can see who it is
@@ -263,7 +263,7 @@ export class Courier extends Performer<J, CourierAct> {
     // leans into the rope. If nothing moves, the boots run on the spot
     plough: { d: 0, f: (p, t) => { const s = wave(t, 1.9), c = wave(t, 1.9, 0.25), k = 1 - p.gait; p.g.hips.rx = 0.42; p.g.chest.rx = 0.20; p.g.head.rx = -0.34; p.arm(1, -0.75, 0.10, 0.35); p.arm(-1, -0.75, 0.10, 0.35); p.g.legL.rx = -0.35 + s * 0.75 * k; p.g.legR.rx = -0.35 - s * 0.75 * k; p.g.bootL.rx = Math.max(0, -c) * 0.6 * k; p.g.bootR.rx = Math.max(0, c) * 0.6 * k; p.g.hips.y = -0.02 + Math.abs(c) * 0.012 * k; p.g.eyes.sy = 0.25; p.mouth(0.6); }, k: 1.4, eyes: false, walk: true },
     // one open hand, low, and not a finger moves
-    palm: { d: 0, f: (p, t) => { p.kneel(0.85); const b = wave(t, 0.2); p.to(-1, -0.050, 0.545 + b * 0.002, 0.250); p.g.handR.ry -= 1.2; p.to(1, 0.120, 0.420, 0.120); p.g.chest.rx = 0.16; p.g.head.rx = 0.22; p.g.head.rz = -0.06; p.mouth(0.9); }, k: 0.8, eyes: false },
+    palm: { d: 0, f: (p, t) => { p.kneel(0.85); const b = wave(t, 0.2); p.to(-1, -0.040, 0.600 + b * 0.002, 0.252, 1, 1.12); p.g.handR.rx += 0.35; p.g.handR.ry -= 0.9; p.to(1, 0.120, 0.420, 0.120); p.g.chest.rx = 0.24; p.g.head.rx = 0.16; p.g.head.rz = -0.06; p.mouth(0.9); }, k: 0.8, eyes: false },
     // breathes into her mittens
     breath: { d: 3.0, f: (p, t) => { const k = hold(t, 0.1, 0.45, 2.4, 2.9), b = hold(t, 0.6, 0.8, 1.2, 1.4) + hold(t, 1.6, 1.8, 2.1, 2.3); p.to(1, 0.030, 0.690, 0.185, k); p.to(-1, -0.030, 0.690, 0.185, k); p.g.head.rx = 0.12 * k + 0.05 * b; p.g.chest.y = 0.004 * b; p.g.eyes.sy = 1 - 0.9 * k; p.mouth(1 - b, b * 0.55); }, eyes: false },
     stumble: { d: 1.0, f: (p, t) => { const k = bump(t, 0, 0.5); p.g.hips.rx = 0.40 * k; p.g.chest.rx = 0.25 * k; p.both(-0.9 * k, 0.9 * k, 0.1); p.g.legL.rx = -0.8 * k; p.g.hat.rx = 0.30 * bump(t, 0.15, 0.7); p.mouth(1 - k, k * 0.8); }, k: 1.6 },

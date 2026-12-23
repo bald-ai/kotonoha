@@ -192,7 +192,7 @@ export class Fox extends Performer<J, FoxAct> {
     // comes nearer, against its better judgement: low, neck long, ears not sure. Walk it slowly (speed 0.35)
     wary: { d: 0, f: (p, t) => { const g = p.g, b = wave(t, 0.7); g.hips.y = -0.030; g.chest.y = -0.020; g.chest.rx = 0.10; g.foreL.rx = g.foreR.rx = -0.22; g.thighL.rx = g.thighR.rx = -0.30; g.footL.rx = g.footR.rx = 0.50; g.neck.rx = 0.52; g.neck.z = 0.012; g.head.rx = -0.34 + b * 0.02; g.head.z = 0.016; p.ears(0.55, 0.16); g.earL.rx = -0.18 + 0.12 * b; p.tail(-0.38, 0.06, wave(t, 0.4) * 0.12); }, walk: true, k: 1.1, eyes: false },
     // its forehead in her hand. Everything lets go at once, from the ears to the tail
-    palm: { d: 0, f: (p, t) => { p.seat(0.72); const g = p.g, b = wave(t, 0.17); g.chest.rx += 0.14; g.neck.rx = 0.86 + b * 0.012; g.neck.z = 0.020; g.head.rx = 0.30 + b * 0.02; g.head.rz = 0.10; g.head.z = 0.012; p.ears(0.92 + b * 0.05, 0.40); p.eyelid(0); g.chest.sy = 1 + b * 0.02; p.tail(0.30, 0.06, 0.45 + wave(t, 0.22) * 0.22); }, k: 0.7, eyes: false },
+    palm: { d: 0, f: (p, t) => { p.seat(0.66); const g = p.g, b = wave(t, 0.17); g.chest.rx += 0.24; g.neck.rx = 0.98 + b * 0.012; g.neck.z = 0.022; g.head.rx = 0.34 + b * 0.02; g.head.rz = 0.10; g.head.z = 0.012; p.ears(0.92 + b * 0.05, 0.40); p.eyelid(0); g.chest.sy = 1 + b * 0.02; p.tail(0.30, 0.06, 0.45 + wave(t, 0.22) * 0.22); }, k: 0.7, eyes: false },
     // one paw. The other paw. There are words on them
     paws: { d: 4.6, f: (p, t) => { p.seat(1); const g = p.g, a = hold(t, 0.3, 0.75, 1.75, 2.1), b = hold(t, 2.3, 2.75, 3.75, 4.2), w = 0.18 * (hold(t, 0.8, 0.95, 1.6, 1.8) + hold(t, 2.8, 2.95, 3.6, 3.8)); g.foreL.rx = 0.80 - 1.62 * a; g.pawL.rx = 0.55 * a; g.foreR.rx = 0.80 - 1.62 * b; g.pawR.rx = 0.55 * b; g.head.rx = 0.34 + 0.34 * Math.max(a, b); g.head.ry = 0.30 * a - 0.30 * b; g.head.rz = -0.14 * a + 0.14 * b; g.neck.rx += 0.10 * Math.max(a, b); g.eyes.sx = g.eyes.sy = 1 + w; p.ears(-0.12, 0.04); }, k: 1.1, eyes: false },
     // writes on the ground with the wet tip of its tail and watches over its shoulder, as if somebody else were doing it
@@ -215,6 +215,10 @@ export class Fox extends Performer<J, FoxAct> {
     this.slide = null;
   }
   private slide: ((dt: number) => void) | null = null;
+  /** Where it has to stand so that its forehead lies in her palm (she: settle('palm'), it: settle('palm')). `away` = metres before that, on the same line. */
+  palmSpot(her: Actor, away = 0): { x: number; z: number; yaw: number } {
+    const q = this.size || this.scale, d = 0.266 * her.scale + 0.245 * q + away, s = 0.079 * her.scale + 0.010 * q, y = her.yaw; return { x: her.pos.x + Math.sin(y) * d - Math.cos(y) * s, z: her.pos.z + Math.cos(y) * d + Math.sin(y) * s, yaw: y + Math.PI };
+  }
   private size = 0;
   /** Into the envelope (or her bag) at this place: a hop, and it is as small as a folded sheet. Then it is hidden. `rest` 1 = stays visible, asleep. */
   async into(x: number, y: number, z: number, o: { small?: number; rest?: boolean } = {}): Promise<void> {

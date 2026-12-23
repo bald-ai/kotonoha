@@ -26,20 +26,29 @@ const heavy = (f: Folk<never>): void => { f['spring'](11, 0.9, 'hips', 'chest', 
 const KOISHI: Build = { h: 0.42, hips: [0, 0.015, 0], chest: [0, 0.10, 0], head: [0, 0.19, 0], eye: [0.053, 0.176, 0.14], mouth: [0, 0.118, 0.15], hat: [0, 0.27, 0], arm: [[0.138, 0.158, 0.035], 0.070, 0.072], lap: [0, 0.10, 0.19], hang: 0.42, extra: [['hat', [0.01, 0.40, 0]]], walk: 'shuffle' };
 export type SmallStoneAct = '山' | '川' | '木' | '人' | '大' | '小' | 'search' | 'letter' | 'almost' | 'plug' | 'pop' | 'proud';
 
-function koishi(rig: Rig<FJ>, w?: number): Geo {
+function koishi(rig: Rig<FJ>, w?: number, giant = false): Geo {
   const g = new Geo(21).paint({ line: 'bold' }), j = rig.id, id = g.newId();
   const egg = spine(g.lathe([[0, 0], [0.095, 0.002], [0.135, 0.030], [0.160, 0.085], [0.164, 0.140], [0.150, 0.205], [0.118, 0.270], [0.070, 0.318], [0, 0.338]], { sides: 18, color: P.stone, kind: 'stone', word: w, id }).scale(1, 1, 0.94), j, 0.03, 0.10, 0.19).shade(0.72, 1);
   const s = new Skin(g, egg); face(g, s, KOISHI, j, { rx: 0.0155, ry: 0.0215, m: 0.021, word: w, id, cheeks: [0.094, 0.128, 0.018, 0.012] });
   for (const k of [1, -1] as const) pebbleArm(g, KOISHI, j, k, 0.026, { color: P.stone, kind: 'stone', word: w, fist: 1.3 });
-  mop(g, { c: [0, 0.222, -0.012], r: [0.196, 0.186, 0.190], front: 0.252, back: 0.075, strands: 11, joint: j.hat, word: w, color: P.moss, tip: P.willow, seed: 3, fat: 0.10, part: 1.15 });
+  mop(g, { c: [0, 0.222, -0.012], r: [0.196, 0.186, 0.190], front: 0.252, back: 0.075, strands: giant ? 21 : 11, joint: j.hat, word: w, color: P.moss, tip: P.willow, seed: 3, fat: 0.10, part: 1.15 });
   sprout(g, [0.01, 0.395, 0], 0.115, j.x1, { word: w });
+  // eight metres tall, his moss is a wood: firs, a red maple, grass, and somebody has moved in
+  if (giant) {
+    const R = g.rnd.fork(8), at = (a: number, d: number): V3 => { const x = Math.sin(a) * d, z = Math.cos(a) * d; return [x * 0.196, 0.222 + 0.186 * Math.sqrt(Math.max(0, 1 - d * d)) * 1.02, z * 0.190 - 0.012]; };
+    for (let i = 0; i < 16; i++) { const p = at(1.2 + i * 2.4, 0.22 + 0.55 * R()), h = R.range(0.020, 0.036); g.group(() => { for (const [q, r, l] of [[0.0, 0.30, 0.55], [0.32, 0.24, 0.45], [0.60, 0.16, 0.42]] as const) g.cone(h * r, h * l, { sides: 6 }).move(p[0], p[1] - 0.004 + h * q, p[2]); }, { color: i % 5 === 2 ? P.pine : P.malachite, kind: 'cloth', word: w, joint: j.hat, oneId: true, line: 'thin' }); }
+    { const p = at(4.4, 0.42); g.group(() => { g.rod([p[0], p[1] - 0.004, p[2]], [p[0] + 0.003, p[1] + 0.018, p[2]], 0.0014, { sides: 4, color: P.bark }); for (const [x, y, z, r] of [[0, 0.026, 0, 0.012], [0.009, 0.021, 0.003, 0.009], [-0.008, 0.022, -0.002, 0.009]] as const) g.sphere(r, { seg: 6 }).move(p[0] + x, p[1] + y, p[2] + z); }, { color: P.maple, kind: 'cloth', word: w, joint: j.hat, oneId: true, line: 'thin' }); }
+    for (let i = 0; i < 60; i++) { const p = at(R() * 6.283, 0.15 + 0.8 * R()), a = R() * 6.283, h = R.range(0.006, 0.013), c = Math.cos(a) * 0.0022, q = Math.sin(a) * 0.0022; g.tri([p[0] - c, p[1] - 0.002, p[2] - q], [p[0] + c, p[1] - 0.002, p[2] + q], [p[0] + p[0] * 0.03, p[1] + h, p[2] + p[2] * 0.03], { double: true, color: P.willow, kind: 'cloth', word: w, joint: j.hat, id: 0, line: 'thin' }); }
+    for (let i = 0; i < 14; i++) { const a = R.range(-1.3, 1.3), y = R.range(0.04, 0.12), k = Math.sin(a) * 0.150; if (Math.abs(k) < 0.04 && y > 0.09) continue; try { s.drop(k, y, R.range(0.006, 0.016), R.range(0.004, 0.010), { color: i % 3 ? P.stoneDeep : P.moss, kind: 'stone', word: w, joint: j.hips, id, up: 0.0004, thick: 0.0012, tilt: R() }); } catch { /* beside the stone */ } }
+  }
   return g;
 }
 export class SmallStone extends Folk<SmallStoneAct> {
   /** 'plug': 0 comfortable .. 1 about to burst. */
   strain = 0;
-  constructor(o: FolkOptions = {}) {
-    super('koishi', KOISHI, (r) => koishi(r, o.word).bake(), STONE_ACTS);
+  /** `giant`: for the evening when he is eight metres tall: his moss is a wood then. Set scale, and timeScale to about 0.35. */
+  constructor(o: FolkOptions & { giant?: boolean } = {}) {
+    super('koishi', KOISHI, (r) => koishi(r, o.word, o.giant).bake(), STONE_ACTS);
     this.scale = o.scale ?? 1; this.speed = 0.5; this.stride = 0.10; heavy(this as unknown as Folk<never>); this.spring(7.5, 0.26, 'hat'); this.spring(9, 0.22, 'x1');
   }
   /** Arms as brush strokes: out from the body, then a bend, stretched by `len`. */

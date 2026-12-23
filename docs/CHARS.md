@@ -31,6 +31,7 @@ Acts without an end (poses) can be settled into; the others play once.
 
 - **Fox, poses:** stand · sit · lie · sleep (curled) · sulk (back to you, one ear listening: turn it round yourself) · innocent (studies the sky) · flat (plays dead) · proud (may walk) · point (nose at lookAt() target) · wary (comes nearer, not sure: walk it with speed 0.35) · palm (its forehead in a hand) · small (folded to an envelope).
   **Once:** sniff · tilt · sneeze · cough · eat · shiver · shake (wet) · joy (spins) · leap · push (a leaf, looks the other way) · paw · paws (looks at one, then the other) · offended · listen · yawn · bow · scratch · back · nod · look · peep · draw (with the wet tip of its tail; `fox.tipAt(v)` is on the ground from 0.5 to 2.9 s).
+  Forehead in her palm: both `settle('palm')`, `her.bare = true`, and `fox.palmSpot(her, away)` says where it stands (x, z, yaw).
   `await fox.into(x, y, z)` hops into the envelope and is gone, `await fox.outOf(x, y, z)` peeps, jumps out, is offended.
 - **Courier, poses:** stand · sit · sleep · holdOut (both hands) · carry · write (kneels) · hug · shy · sad · think · read (a page, head down) · show (up against the light) · lookup (how high is that?) · slapped (a page in the face, arms out) · warm (an envelope before her face) · point · plough (pulls; boots run on the spot when nothing moves) · palm (kneels, one open hand).
   **Once:** look · shiver · tug · pat (the bag) · bow · reach · hang · surprise · delight · give (both hands, small bow) · wave · knock · mitten (takes the right one off: bare from 1.0 s) · nod · shake · peek · stumble · upside (turns the page round, `her.twist` ends at PI) · grab (jumps after something, misses) · empty (the mitten closes on nothing) · hands (whose are these? turns them over) · check (envelope, badge, twice) · take (from the ground, has it at 1.0 s) · around (after her own back, like a dog after its tail) · boot (shakes a wet one) · breath (into her mittens)
@@ -53,7 +54,8 @@ Everybody (class `Folk`, one skeleton) knows:
 - **once (play):** wake (one eye, then the other) · look · nod · shake · bow · stamp (the blow lands at 0.45 s) · clap · wave · give · pat · sip · laugh · joy · surprise · yawn · shiver · angry · salute · tip (falls asleep sideways, catches itself) · peek · call · listen · talk · faint · scratch · knock
 
 And their own:
-- **SmallStone:** 山 川 木 人 大 小 (says the sign with his body: `stone.play('山')`) · search · letter (turns it over twice, gives it back upside down) · almost (has no sign for this) · plug (pose, `strain` 0..1) · pop · proud
+- **Everybody:** `who.timeScale` below 1 = slow and heavy (a giant is not a big small one, it is a slow one)
+- **SmallStone** (`{ giant: true }`: his moss is a wood, for the evening when he is eight metres tall)**:** 山 川 木 人 大 小 (says the sign with his body: `stone.play('山')`) · search · letter (turns it over twice, gives it back upside down) · almost (has no sign for this) · plug (pose, `strain` 0..1) · pop · proud
 - **DayKeeper, NightKeeper:** light (fire is there at 1.5 s) · pour · miss (looks at the empty seat) · see (so that is who you are)
 - **Child:** `settle('hug')` with `grip` = half the width of the thing in front of it · 好 (squeezes it) · reachUp · armsOut · legs
 - **Cat:** poses loaf sit lie sleep knead stand; once stretch yawn blink wash look one (opens one eye) shove (pushes something off an edge) pounce miss; `shine` = eyes in the dark; `await cat.sitOn(fox)`, `cat.getUp()`
@@ -81,6 +83,7 @@ gama.wind = 1; gama.can = false;                                   // the balloo
 - **Mother** (I-4): dam (pose: her back holds the pond, `strain` 0..1) 力 (lifts it a hand higher) down (looks far down, `side`) over (hands the wall over like a baby) leapIn (into the tub) tub armsTo teeth
 - **Father** (I-4): stuck (pose, `deep` metres in the mud) heave (pulls at his own leg) fist (opens it: something in it from 1.1 s) 田 (all this is mine) plop (out, `boots` = false) dam breathIn (makes himself thin) wavesUp boot
 - **Hen({ look: 'white' | 'brown' }), Duck, Sparrow, Crow, Heron:** poses stand sit sleep swim oneleg; once peck look tilt call flap preen startle shake lay (the egg is there at 1.5 s) bow hop. `bird.beakAt(v)`
+- **Koi({ look: 'red' | 'gold' | 'ink' })** (y = 0 is the water): swim rest; leap gulp dart turn. **Crab** (walks sideways by itself): stand threat hide dance; snip wave look. **Beetle:** stand fly; lift wings feel tip
 - **Karel** (III-3, 8 m, sits 5 m): poses off (nobody in) sit stand bend; once getUp jerk (ドキッ) snow pat lamp (lit at 1.6 s) spell (カ レ ル) me you wag wave nod happy. The three sockets run at the same time and over everything else: `k.sound('口' | '手' | '目', 'ワン' | 'ゴロ' | 'グル' | 'キラ' | null, once)`. `k.heart` 0..1, `k.beat()`, `k.rattle`, `k.beam` (0..1 for your light), `k.eyeAt(v)`, `k.grip` (in the long hand), `k.pole`
 - **Nagi, Frog('か' | 'え' | 'る'), Kachi, Gama:** river.ts, by a2s1. Lantern people: src/scenes/a3s4.folk.ts. Beru: beru.ts, by a4s3 (own acts: feed, tock, proudly; beru.flame, beru.hammer). Guard and hill: a1s3.
 

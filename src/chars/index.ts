@@ -11,6 +11,7 @@ export { Karel, type KarelAct, type Socket, type Sound } from './karel';
 export { FoxSheet, PAGE_RATIO } from './sheet';
 export { Folk, folkRig, type Build, type FJ, type FolkAct, type FolkOptions } from './folk';
 export { Frog, Gama, Kachi, Nagi, POLE, type FrogAct, type FrogSign, type GamaAct, type KachiAct, type NagiAct } from './river';
+export { Beetle, Crab, Koi, type BeetleAct, type CrabAct, type KoiAct } from './critters';
 export { Father, Mother, type FatherAct, type MotherAct } from './family';
 export { Child, DayKeeper, Gardener, NightKeeper, SmallStone, type ChildAct, type KeeperAct, type SmallStoneAct } from './stone';
 

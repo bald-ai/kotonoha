@@ -64,6 +64,8 @@ export abstract class Performer<J extends string, A extends string> extends Acto
   private over: ((ok: boolean) => void) | null = null;
   /** Counts blinks and glances. */
   protected count = 0;
+  /** Weight: below 1 everything it does takes longer, springs and all. A giant is not a big small one, it is a slow one. */
+  timeScale = 1;
   /** Snap to the goal pose on the next frame instead of gliding there (after a cut). */
   cutNow = true;
 
@@ -109,6 +111,7 @@ export abstract class Performer<J extends string, A extends string> extends Acto
   protected after(_dt: number): void { /* nothing */ }
 
   protected override animate(dt: number): void {
+    dt *= this.timeScale;
     const goals = this.goals, n = goals.length;
     for (let i = 0; i < n; i++) goals[i].zero();
     const b = this.clips[this.base] as Clip<this>, a = this.act ? (this.clips[this.act] as Clip<this>) : null;

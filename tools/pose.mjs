@@ -6,7 +6,7 @@
 //   node tools/pose.mjs "cat:wash" --strip 10 --every 0.2            film strip
 //   node tools/pose.mjs "courier:walk"                               walk and run work for everybody
 //   node tools/pose.mjs "courier+fox+koishi:bow+sit+stand" --gap 0.8 a group in one picture
-//   options: --yaw 25 --pitch 14 --state ink|colour --tile 320 --cols 6 --zoom 1.2 --small (60 px tall) --lift 0.8 --eval "a.heart = 1" --out file.png
+//   options: --yaw 25 --pitch 14 --state ink|colour --tile 320 --cols 6 --zoom 1.2 --small (60 px tall) --lift 0.8 --places "x,z,yaw;x,z,yaw" --eval "a.heart = 1" --cast src/other/cast.ts --out file.png
 import path from 'node:path';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -16,7 +16,7 @@ import { load } from '../test/_load.mjs';
 const o = { _: [] }; for (let a = process.argv.slice(2), i = 0; i < a.length; i++) if (a[i].startsWith('--')) { const k = a[i].slice(2); o[k] = a[i + 1] === undefined || a[i + 1].startsWith('--') ? true : a[++i]; } else o._.push(a[i]);
 const sharp = createRequire('/opt/npm-tools/node_modules/')('sharp'), root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 globalThis.location ??= { hash: '' };
-const { CAST } = await load('src/chars/cast.ts');
+const { CAST } = await load(o.cast ?? 'src/chars/cast.ts');
 const T = Number(o.tile ?? 320), SS = 2, N = T * SS, colour = (o.state ?? 'colour') === 'colour', W = 1, ALWAYS = 63;
 const deg = Math.PI / 180, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const PAPER = [251, 247, 237], INK = [27, 25, 29], SUN = (() => { const y = -55 * deg, p = 42 * deg; return [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)]; })();
@@ -75,7 +75,7 @@ for (const part of String(o._[0]).split(';')) {
     const [name, at] = w.split('@'), each = name.split('+'), yaw = Number(o.yaw ?? 25) * deg, h = Math.max(...casts.map((c) => c.h)), t = at === undefined ? 1.2 : Number(at), strip = o.strip ? Number(o.strip) : 1, every = Number(o.every ?? 0.15);
     let from = 0, walk = false;
     const people = casts.map((c, i) => {
-      const a = c.make(W), act = each[Math.min(i, each.length - 1)]; if (a.acts.includes('stand')) a.settle('stand'); a.place([(i - mid) * gap, Number(o.lift ?? 0), 0], yaw); a.t = 0.4; if (o.set) for (const kv of String(o.set).split(',')) { const [k, v] = kv.split('='); a[k] = Number.isNaN(Number(v)) ? v : Number(v); }
+      const a = c.make(W), act = each[Math.min(i, each.length - 1)]; if (a.acts.includes('stand')) a.settle('stand'); const own = o.places ? String(o.places).split(';')[i]?.split(',').map(Number) : null; a.place(own ? [own[0], Number(o.lift ?? 0), own[1]] : [(i - mid) * gap, Number(o.lift ?? 0), 0], own ? own[2] * deg : yaw); a.t = 0.4; if (o.set) for (const kv of String(o.set).split(',')) { const [k, v] = kv.split('='); a[k] = Number.isNaN(Number(v)) ? v : Number(v); }
       if (o.scale) a.scale = Number(o.scale); if (o.eval) new Function('a', 'i', String(o.eval))(a, i);
       const run = act === 'run'; if (run || act === 'walk') { walk = true; if ('running' in a) a.running = run; a.yaw = yaw; void a.walkTo([a.pos.x + Math.sin(yaw) * 60, 0, Math.cos(yaw) * 60], { free: true, speed: a.speed * (run ? 1.6 : 1) }); from = 1.1; } else { if (!a.acts.includes(act)) throw new Error(`${names[i]} cannot "${act}": ${a.acts.join(' ')}`); const d = a.clips[act].d; if (!(d > 0)) a.settle(act); void a.play(act); }
       return a;
