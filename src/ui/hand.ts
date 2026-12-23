@@ -44,7 +44,7 @@ export function leafFace(leaf: LeafView, know: SignView | null, size: number): H
 }
 
 /** What her hands have learned. Saved with the climb. */
-const craft = (): { joined: number } => store.section('hand', () => ({ joined: 0 }));
+const craft = (): { joined: number; /** how often the bag has explained it */ told?: number } => store.section('hand', () => ({ joined: 0 }));
 
 interface Question { close(): void }
 
@@ -100,8 +100,8 @@ export class Hand {
   openBag(): void {
     const d = this.desk, g = this.game, fan = new Fan(d, g, g.leaves()), table = el('div', 'fuse');
     fan.root.prepend(table); fan.root.classList.add('bag');
-    // The lesson stands where her fingers are, until two signs have become one for the first time.
-    const tip = g.canJoin() && !craft().joined ? el('div', 'fan-tip paper s', el('i', 'shade'), picture('drag'), verse(str('nud.fuse'))) : null; if (tip) fan.root.append(tip);
+    // The lesson stands where her fingers are, until two signs have become one for the first time. Three times is enough: it lies across the picture.
+    const tip = g.canJoin() && !craft().joined && (craft().told = (craft().told ?? 0) + 1) <= 3 ? el('div', 'fan-tip paper s', el('i', 'shade'), picture('drag'), verse(str('nud.fuse'))) : null; if (tip) fan.root.append(tip);
     const bag = { fan, table, tip, busy: false, close: () => { if (this.bag !== bag) return; this.bag = null; offKeys(); this.answered(q); fan.close(); } }, q: Question = { close: bag.close };
     this.ask(q); this.bag = bag;
     fan.onPick = (id) => {

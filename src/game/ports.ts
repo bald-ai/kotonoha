@@ -225,7 +225,7 @@ export interface UiPort {
   /** Stamped into the book. */
   wordConfirmed(w: BookWord): void;
   /** What the fox is up to: step 1 look, 2 think, 3 show. `at`: the things it is busy with; the line keeps off them. */
-  hint(text: string, step: 1 | 2 | 3, at?: readonly Anchor[]): void;
+  hint(text: string, step: 1 | 2 | 3, at?: readonly Anchor[], /** what she is here for, as a small line above it */ aim?: string): void;
   /** What she is trying to do, for the book and the pause page. null = nothing in particular. */
   goal(text: string | null): void;
   /** Show, replace or roll up (null) the sentence strip. Called again after every change. */
@@ -340,7 +340,7 @@ export class NullUi implements UiPort {
   label(_l: WordLabel): void { /* nothing */ }
   leafGained(_l: LeafView): void { /* nothing */ }
   wordConfirmed(_w: BookWord): void { /* nothing */ }
-  hint(_t: string, _s: 1 | 2 | 3, _at?: readonly Anchor[]): void { /* nothing */ }
+  hint(_t: string, _s: 1 | 2 | 3, _at?: readonly Anchor[], _aim?: string): void { /* nothing */ }
   goal(_t: string | null): void { /* nothing */ }
   strip(_s: Strip | null): void { /* nothing */ }
   card(c: Card): Promise<string | void> { return Promise.resolve(c.options?.[0]?.id); }

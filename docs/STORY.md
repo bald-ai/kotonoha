@@ -348,7 +348,9 @@ s22.sticks | You asked for a bridge. You got chopsticks. This has happened befor
 s22.big | Somebody small was very proud of these.
 s22.quarrel | Somebody should have laughed. Nobody did.
 s22.cross | They make quite a good bridge.
+s22.wet | Your bag is full of paper. You stay where it is dry.
 s23.arrive | The cat loves the fish. It always ends the same way.
+s23.wood | He wants a forest. He has one tree.
 s23.together | They have dinner together. Nobody knows what they talk about.
 s24.arrive | He says everything in one breath. He is turning blue.
 s24.breathe | There is air between the words. Nobody had told him.
@@ -360,6 +362,8 @@ s31.badge | The badge has room for a name. It is empty.
 s32.arrive | He drinks his own coffee to stay awake. It is not working.
 s32.cup | It is his last cup. He gives it to you.
 s33.arrive | It lit every lamp in town, every evening. It knew them all by name.
+s33.once | Once does not last long. Twice might.
+s33.dark | It is too dark up here to read anything.
 s33.forgot | Then it forgot their names.
 s33.plate | Robot is what he is. Karel is who he is.
 s33.fox | The fox is afraid of fire. It stays.
@@ -622,6 +626,8 @@ hint.sit3 | The fox walks from the {a} to the {b} and back. For exercise.
 hint.do1 | The fox does it for you and looks the other way.
 hint.do2 | The fox has done it for you. It was an accident.
 hint.do3 | The fox sighs. Then it shows you. By accident.
+hint.offer1 | The fox could do it for you. You only have to ask again.
+hint.offer2 | The fox knows how it goes. If you ask again, it will have an accident.
 hint.nose | A paper nose points at the {thing}. It is only the wind.   # step 2 while the fox rides in her bag: it cannot sit down anywhere
 hint.eyes | The fox looks from the {a} to the {b} and back. For exercise.   # the same, with two things
 hint.sit4 | The fox walks from the {a} to the {b}. It thinks they should meet.   # sit3, sit4, sit5 take turns, so do sit1 and sit6, eyes, eyes2 and sit5, nose and nose2: the same joke five times in one evening is none

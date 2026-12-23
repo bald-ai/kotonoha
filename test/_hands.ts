@@ -66,7 +66,7 @@ export class Hands implements UiPort {
   label(l: WordLabel): void { const w = l.kanji ?? l.kana ?? ''; this.note('label', `${w}  ${l.kana && l.kanji ? `${l.kana}  ` : ''}${l.meaning}`); if (w && !this.game.lex.knows(w)) this.problems.push(`a label says ${w} = "${l.meaning}" before she knows it`); }
   leafGained(l: LeafView, _from?: Anchor): void { this.note('leaf', l.glyph || l.label || l.id); }
   wordConfirmed(w: BookWord): void { this.note('book', `${w.glyph}${w.meaning ? `  ${w.meaning}` : ''}${w.kana && w.kana !== w.glyph ? `  ${w.kana}` : ''}`); }
-  hint(text: string, step: 1 | 2 | 3): void { this.note(`fox ${step}`, text); }
+  hint(text: string, step: 1 | 2 | 3, _at?: unknown, aim?: string): void { this.note(`fox ${step}`, aim ? `[${aim}] ${text}` : text); }
   goal(t: string | null): void { if (t) this.note('goal', t); }
   strip(s: Strip | null): void {
     const i = this.open.findIndex((o) => o.name === 'strip'); if (i >= 0) this.open.splice(i, 1);

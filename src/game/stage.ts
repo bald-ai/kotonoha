@@ -391,14 +391,18 @@ export class Stage {
   tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number; high?: boolean } = {}): Promise<void> { return game.tell(id, o); }
   private nudging = 0;
   /** First-time help with a small drawing; gone as soon as `until` is true. Not shown when it already is. */
-  nudge(id: StrId, o: { draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint'; at?: Where; until: () => boolean; after?: number; /** At most this long: for a remark that teaches nothing. */ seconds?: number }): void {
+  nudge(id: StrId, o: { draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint'; at?: Where; until: () => boolean; after?: number; /** Once, and at most this long: for a remark that teaches nothing. Without it the help lies there for 20 s and comes back twice, 40 s later, while it is still needed. */ seconds?: number }): void {
     if (store.is(`nud.${id}`)) return;
     void (async () => {
       await this.ctx.opened; await this.ctx.wait(o.after ?? 1.5);
       if (o.until()) { store.set(`nud.${id}`); return; }
-      game.ui.nudge({ text: str(id), ...(o.draw ? { draw: o.draw } : {}), ...(o.at ? { at: o.at } : {}) }); this.nudging++;
-      const end = this.ctx.time + (o.seconds ?? Infinity); await this.ctx.until(() => o.until() || this.ctx.time > end);
-      this.nudging--; store.set(`nud.${id}`); game.ui.nudge(null);
+      for (let n = 0; n < 3 && !o.until() && !this.ctx.gone; n++) {
+        if (n) { const again = this.ctx.time + 40; await this.ctx.until(() => o.until() || this.ctx.time > again); if (o.until()) break; }
+        game.ui.nudge({ text: str(id), ...(o.draw ? { draw: o.draw } : {}), ...(o.at ? { at: o.at } : {}) }); this.nudging++;
+        const end = this.ctx.time + (o.seconds ?? 20); await this.ctx.until(() => o.until() || this.ctx.time > end);
+        this.nudging--; game.ui.nudge(null); if (o.seconds) break;
+      }
+      store.set(`nud.${id}`);
     })();
   }
   /** What she wants now, for the pause page: g.goal('goal.2-3.a'). Only for places that are not in goals.ts. A place that she has left has nothing to say any more. */
@@ -453,15 +457,30 @@ export class Stage {
       this.nudge('nud.hint', { draw: 'hint', ...(this.fox.here ? { at: { pos: this.fox.at, lift: 0.9 } } : {}), until: () => store.is('fox.asked') || !p.open(), after: 0, seconds: 10 });
     });
   }
+  /** What has been said about a puzzle so far: how far up, between which two things, how often she has asked, and whether the fox has offered to do it. */
+  private readonly told = new Map<string, { step: number; about: string; asked: number; offered: boolean }>();
+  /**
+   * Never the same hint twice. Everything useful she does sets the ladder back to its start, but the puzzle is often still the same one: then the next
+   * hint goes on where the last one stopped, unless the fox has two other things to point at by now. By itself it says 1 and 2, once each. When she asks:
+   * what is new; at her first question also 2 again, in other words (she may have missed it); then 'offer', and only after that 3, the answer. 0 = nothing new.
+   */
+  private rung(p: Puzzle, s: Step, asked: boolean): 0 | Step | 'offer' {
+    if (this.ladder.level === 3) return s; // it cannot keep a secret
+    const th = p.think?.() ?? null, about = th ? `${th.aName}|${th.bName}` : p.look()?.thing ?? '', t = this.told.get(p.id) ?? { step: 0, about: '', asked: 0, offered: false }; this.told.set(p.id, t); if (asked) t.asked++;
+    const news = t.step < 2 ? ((t.step + 1) as Step) : t.about !== about ? 2 : 0;
+    if (news) { t.step = news; t.about = about; if (news === 2) t.offered = false; return news; }
+    if (!asked) return 0; if (t.asked === 1) return 2;
+    if (!t.offered) { t.offered = true; return 'offer'; } return 3;
+  }
   get fox(): FoxMind { return game.foxFor(this); }
 
-  private async help(step: Step, asked = false): Promise<void> {
+  private async help(rung: Step, asked = false): Promise<void> {
     const p = this.current(); if (!p) { this.ladder.progress(); return; }
-    if (!asked) this.mayAsk(p);
     if (asked && this.looking) { await this.looking.leave(); if (game.stage !== this || !p.open()) return; } // from there she cannot see the fox
-    const l = p.look(), th = p.think?.() ?? null, own = p.lines?.[step - 1], thing = l?.thing ?? '';
+    const now = this.rung(p, rung, asked); if (!now) return; if (!asked) this.mayAsk(p);
+    const step: Step = now === 'offer' ? 3 : now, l = p.look(), th = p.think?.() ?? null, own = p.lines?.[step - 1], thing = l?.thing ?? '';
     const line = (prefix: string, vars?: Record<string, string>) => { const a = strs(prefix); return fill(a[store.add(`n.${prefix}`) % a.length], vars); };
-    const say = (text: string, ...at: Where[]) => { this.helpNow = { step, text }; game.ui.hint(text, step, at); };
+    const say = (text: string, ...at: Where[]) => { this.helpNow = { step, text }; game.ui.hint(text, step, at, step === 1 ? game.goal() ?? undefined : undefined); }; // first of all: what it is about
     game.diary.hint(`${this.ctx.id}/${p.id}`);
     if (step === 1) { if (!l) return; say(own ? str(own) : line('hint.look', { thing }), l.at); if (!p.act || (await p.act(1)) === false) await this.fox.pointAt(whereTo(l.at, t1)); return; }
     if (step === 2) {
@@ -483,8 +502,9 @@ export class Stage {
       await draw();
       return;
     }
+    if (now === 'offer') { say(line('hint.offer'), ...(l ? [l.at] : [])); void this.fox.do('tilt'); return; }
     say(own ? str(own) : line('hint.do'), ...(l ? [l.at] : []));
-    void this.fox.do('push');
+    void this.fox.do('push'); this.told.delete(p.id);
     await p.show?.();
     this.ladder.progress();
   }

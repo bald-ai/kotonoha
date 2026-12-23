@@ -79,7 +79,7 @@ export class EchoPool {
   /** Two drops can make a sound heavier (E10). */
   marks = false;
   /** Leaves that are lying about here and may be laid beside a word. Default: all of hers. */
-  leaves: () => readonly LeafView[] = () => game.leaves().filter((l) => l.glyph.length === 1 && l.kind === 'leaf' && soundsOf(l.glyph) > 0).slice(-9);
+  leaves: () => readonly LeafView[] = () => game.leaves().filter((l) => l.glyph.length === 1 && l.kind === 'leaf' && soundsOf(l.glyph) > 0).slice(0, 9);
   /** Asleep: the stones only float, nothing answers. */
   asleep: (() => boolean) | null = null;
   open = false; busy = false;

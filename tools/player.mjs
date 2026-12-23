@@ -229,7 +229,7 @@ export async function reload(b) {
   const flags = Object.keys(a.flags).filter((f) => a.flags[f] && !z.flags[f] && !/^(n\.|nud|told)/.test(f)); if (flags.length) bad(`flags ${flags.map((f) => `${f}: ${JSON.stringify(a.flags[f])} -> ${JSON.stringify(z.flags[f])}`).join(', ')}`);
 }
 /** Never thinks: picks up leaves and calls the fox until nothing is left to solve. Hints must lead to the end (GATE B11). */
-export async function onlyFox(b, max = 160) {
+export async function onlyFox(b, max = 240) { // (four questions for one puzzle: look, think, shall I?, done)
   let n = 0, quiet = 0; const from = (await b.settle(120)).scene;
   for (; n < max; ) {
     const s = await b.st(); if (s.scene !== from) break; const leaf = s.items.find((i) => i.active && i.onScreen && i.id.startsWith('leaf:'));

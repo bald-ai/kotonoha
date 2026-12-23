@@ -27,6 +27,16 @@ function tree(id: string, at: V2, depth: number, k: number, flip: boolean, cols:
     { id: `${id}T`, on: id, z: z(depth) + 3, at: [at[0], at[1] + 2.0 * k], p: f(crown(0.05, 2.66, 1.06, 0.66, 13, 0.4)), c: cols[0], part: 3, deco: tufts(0.05, 2.66, 1.06, 0.66, cols[2]).map((q) => ({ p: f(q.p as V2[]), c: q.c })) },
   ];
 }
+/** Where a tree belongs: only its outline, in dashes, pencilled on the back wall. `at` and `k` as in tree(). */
+function planned(id: string, at: V2, k: number, flip: boolean, part: 0 | 1 | 2): Piece {
+  const oval3 = [[-1.0, 1.86, 0.78, 0.44], [1.02, 2.10, 0.80, 0.46], [0.05, 2.66, 1.06, 0.66]] as const, within = (x: number, y: number, not: number): boolean => oval3.some(([cx, cy, rx, ry], i) => i !== not && ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 0.98);
+  const dashes: V2[][] = [], f = (p: V2[]): V2[] => (flip ? flipX(p) : p).map(([a, b]) => [at[0] + a * k, at[1] + b * k] as const);
+  const walk = (line: readonly V2[], hidden: (x: number, y: number) => boolean): void => { let run: V2[] = [], l = 0; const end = (): void => { if (run.length > 1) dashes.push(f(brush([run[0], run[run.length >> 1], run[run.length - 1]], 0.055 / k, { blunt: 0.85, n: 5 }))); run = []; }; for (let i = 1; i < line.length; i++) { const [a, b] = line[i], [c, d] = line[i - 1]; l += Math.hypot(a - c, b - d); if (l % 0.36 < 0.22 && !hidden(a, b)) run.push([a, b]); else end(); } end(); };
+  oval3.forEach(([cx, cy, rx, ry], i) => { walk(Array.from({ length: 91 }, (_, j): V2 => { const a = (j / 90) * Math.PI * 2, r = 1 + 0.05 * S(a * 5 + i); return [cx + Math.cos(a) * rx * r, cy + S(a) * ry * r]; }), (x, y) => within(x, y, i)); });
+  for (const line of [[[-0.30, 0], [-0.17, 0.35], [-0.12, 1.0], [-0.55, 1.45]], [[0.36, 0], [0.20, 0.35], [0.16, 0.98], [0.60, 1.46]]] as const) walk(open(line, 40), (x, y) => within(x, y, -1));
+  const [p, ...rest] = dashes; return { id, z: z(-2.86), at, p, c: PENCIL, part, deco: rest.map((q) => ({ p: q, c: PENCIL })) };
+}
+const PENCIL = '#8593a6';
 /** Treetops in a row, from wall to wall. */
 function canopy(y: number, h: number, n: number, seed: number): V2[] {
   const p: Pt[] = [[-5.0, 0, 1], [-5.0, y * 0.9, 1]];
@@ -72,6 +82,8 @@ export const curls = (x: number, y: number, s: number, c: string): Deco[] => [{ 
 const SKY: CutDef = {
   id: 'heaven', w: 9.4, h: 4.2, mass: 0, gait: 'float', speed: 1, stride: 1, spots: {},
   pieces: [
+    // (on the sheet of the sky because the one of the land has no joint left)
+    planned('plan1', [2.55, 0], 1.0, false, 0), planned('plan2', [-2.75, 0], 0.92, true, 1), planned('plan3', [-0.10, 0], 0.80, false, 2),
     { id: 'burst', z: z(-2.93), at: [0.1, 2.5], c: '#ffe9a6', kind: 'emissive', part: 0, p: burst(0.1, 2.5, 1.5, 4.2, 18), deco: [{ p: burst(0.1, 2.5, 1.0, 2.6, 18, 0.17), c: '#fff6d2', kind: 'emissive' }] },
     { id: 'rays', z: z(-2.94), at: [0, -0.1], c: '#ffdf9a', kind: 'emissive', part: 1, p: smooth([[-0.4, -0.1, 1], [-0.4, 0, 1], [0.4, 0, 1], [0.4, -0.1, 1]], 9), deco: Array.from({ length: 9 }, (_, i) => { const a = ((12 + i * 19.5) * Math.PI) / 180, w = 0.075; return { p: [[Math.cos(a - w) * 1.3, -0.1 + S(a - w) * 1.3], [Math.cos(a - w) * 5.4, -0.1 + S(a - w) * 5.4], [Math.cos(a + w) * 5.4, -0.1 + S(a + w) * 5.4], [Math.cos(a + w) * 1.3, -0.1 + S(a + w) * 1.3]] as V2[], c: '#ffd98c' }; }) },
     { id: 'half', z: z(-2.90), at: [0, 0], c: '#f0713f', kind: 'emissive', part: 2, p: smooth([[-1.25, 0, 1], [-1.08, 0.62], [-0.62, 1.08], [0, 1.25], [0.62, 1.08], [1.08, 0.62], [1.25, 0, 1]], 0.12) },
@@ -110,8 +122,9 @@ const LAYERS: Readonly<Record<string, readonly string[]>> = {
   木: ['tree1'], 林: ['tree1', 'tree2'], 森: ['tree1', 'tree2', 'wood', 'far', 'sideL', 'sideR'], 山: ['peaks'], 川: ['river', 'river2'], 水: ['river', 'river2'], 火: ['fire'], 雨: ['cloudL', 'cloudR'], 雪: ['whiteL', 'whiteR', 'drift'],
   日: ['sun'], 月: ['crescent'], 明: ['sun', 'crescent', 'burst'], 朝: ['rays', 'half', 'mist1', 'mist2'], 夜: ['hillL', 'hillR'], 花: ['branch'], 橋: ['bridge'], 門: ['gate'], 間: ['gate'], 聞: ['gate'], 問: ['gate'], 開: ['gate'], 閉: ['gate'], 田: ['field'], 男: ['field'], 石: ['stone'], 休: ['tree1'], 人: [],
   火山: ['peaks', 'fire'], 光: ['burst'], 炎: ['fire', 'burst'], 雷: ['cloudL', 'cloudR', 'burst'], 岩: ['stone'], 庭: ['stone', 'tree2'], 竹: ['tree2'],
+  '?1': ['plan1'], '?2': ['plan2'], '?3': ['plan3'], // no cards: the pencilled places for trees
 };
-export const PICTURED: readonly string[] = Object.keys(LAYERS);
+export const PICTURED: readonly string[] = Object.keys(LAYERS).filter((c) => !c.startsWith('?'));
 /** Grows from here: ground things stand up, hanging things come down, bodies swell. */
 const HOW: Readonly<Record<string, 'up' | 'down' | 'swell' | 'rise' | 'side'>> = { sun: 'rise', crescent: 'down', cloudL: 'down', cloudR: 'down', whiteL: 'down', whiteR: 'down', burst: 'swell', rays: 'swell', half: 'up', branch: 'side', mist1: 'side', mist2: 'side', sideL: 'side', sideR: 'side' };
 
@@ -145,6 +158,8 @@ export class Scenery {
     this.fall.snow = cards.includes('雪') ? 1 : 0; this.fall.rain = cards.includes('雨') ? 1 : 0; this.fall.petals = cards.includes('花') ? 1 : 0;
   }
   has(card: string): boolean { return this.cards.includes(card); }
+  /** The pencilled places give a jerk: here, please. */
+  beg(): void { let n = 0; for (const l of this.list) if (l.on && l.id.startsWith('plan')) { l.v = 2.6; l.k = Math.max(l.k, 0.999) - 0.002; l.wait = 0.12 * n++; } }
   update(dt: number): void {
     this.t += dt; const h = Math.min(dt, 0.033);
     for (const l of this.list) {

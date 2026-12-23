@@ -178,7 +178,11 @@ export class Game implements GamePort {
 
   private onNow = (id: string): string | undefined => this.stage?.spotOf(id) ?? undefined;
   private knownNow = (glyph: string): boolean => this.lex.knows(glyph);
-  leaves(o: { only?: readonly string[]; at?: string } = {}): LeafView[] { const c = this.app.ctx; return this.bag.view(c ? this.placeId(c) : 'prologue', this.onNow, this.knownNow, o); }
+  /** What has been in front of her in this place lies on top of the bag, and then what she found last: with forty leaves nobody turns five pages for a tree that hangs right there. */
+  leaves(o: { only?: readonly string[]; at?: string } = {}): LeafView[] {
+    const c = this.app.ctx, p = c ? this.placeId(c) : 'prologue', v = this.bag.view(p, this.onNow, this.knownNow, o); if (v.length < 9) return v;
+    const top = (l: LeafView): boolean => !!l.here || (l.glyph !== '' && [...l.glyph].every((s) => this.lex.metIn(s, p))); return [...v.filter(top), ...v.filter((l) => !top(l)).reverse()];
+  }
   /** She gets something. A leaf counts as met, but it is no clue. */
   gain(item: string | Item, from?: { readonly at: readonly [number, number, number] }): boolean {
     const c = this.app.ctx, place = c ? this.placeId(c) : 'prologue';

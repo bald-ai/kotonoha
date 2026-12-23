@@ -58,10 +58,11 @@ export class Teller {
   }
 
   /** One line at a time. A new one takes the place of the old one. high: at the upper edge, because something happens below. */
-  narrate(text: string, o: { hold?: number; draw?: NonNullable<Nudge['draw']>; cls?: string; high?: boolean } = {}): Promise<void> {
+  narrate(text: string, o: { hold?: number; draw?: NonNullable<Nudge['draw']>; cls?: string; high?: boolean; /** a small line above it: what it is all about */ aim?: string } = {}): Promise<void> {
     const after = !!this.stop; this.stop?.(); if (after) for (const l of [this.line, this.high]) for (const old of l.children) old.classList.add('quick');      // two sheets on top of each other are read by nobody
     const d = this.desk, strip = el('div', `narr-strip paper s ${o.cls ?? ''}${after ? ' next' : ''}`, el('i', 'shade')), t = el('span', 'narr-text');
     if (o.draw) strip.append(picture(o.draw));
+    if (o.aim) t.append(words(o.aim, 'aim'));
     // Word after word, as somebody says it.
     let i = 0;
     for (const line of sentencesOf(text)) {
@@ -96,9 +97,9 @@ export class Teller {
     this.desk.show(e);
   }
   /** The fox shows something: its line goes to the upper edge when that is where the line would lie. */
-  hint(text: string, at: readonly Anchor[] = []): void {
+  hint(text: string, at: readonly Anchor[] = [], aim?: string): void {
     const { stage, pins } = this.desk, on = { x: 0, y: 0 }, low = at.some((a) => pins.where(a, on) && on.y > stage.height * 0.62), top = at.some((a) => pins.where(a, on) && on.y < stage.height * 0.2);
-    void this.narrate(text, { draw: 'hint', cls: 'fox', hold: readingTime(text) + 1.2, high: low && !top });
+    void this.narrate(text, { draw: 'hint', cls: 'fox', hold: readingTime(aim ? `${aim} ${text}` : text) + 1.2, high: low && !top, ...(aim ? { aim } : {}) });
   }
 
   // ───────────────────────── a word has come back

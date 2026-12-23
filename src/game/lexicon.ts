@@ -50,6 +50,8 @@ export class Lexicon {
 
   // ───────────────────────────────────────── meeting
 
+  /** Has this sign been in front of her in this place? */
+  metIn(sign: string, place: string): boolean { const r = this.d.signs[sign], p = `${place}:`; return !!r && (r.at.some((s) => s.startsWith(p)) || !!r.u?.some((s) => s.startsWith(p))); }
   /**
    * Something Japanese is in front of her. Records every sign in it and the words it is made of (found by themselves in a spaced line;
    * pass `words` when a spelling is ambiguous). Returns true when anything was new. Call it as often as you like.

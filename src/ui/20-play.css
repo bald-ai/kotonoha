@@ -116,3 +116,5 @@
 .calm .narr-strip,.calm .act-sheet,.calm .end-sheet,.calm .sc-sign,.calm .sc-name{transform:none!important}
 @media (max-width:640px){.act-sheet{flex-direction:column;gap:1.1rem;padding:1.7rem 1.6rem 1.8rem;text-align:center}.narr{bottom:calc(5.4rem + env(safe-area-inset-bottom))}.narr-strip,.narr-strip.fox{padding-inline:1.1rem;max-width:90vw}.nudge.free{bottom:calc(10rem + env(safe-area-inset-bottom));width:88vw}}
 @media (max-height:480px){.end-draw{max-height:5rem;margin-bottom:.4rem}.end-sheet{padding:1.3rem 2.4rem 1rem}.end-row{margin-top:.5rem}.end-small{margin-top:.4rem}}
+/* What she is here for: the small line above the first word of the fox. */
+.narr-text .aim { display: block; font-size: .84em; opacity: .72; margin-bottom: .16em; }

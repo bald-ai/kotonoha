@@ -56,6 +56,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   robot: { look: [rx + 0.85, 3.42, rz + 1.7], yaw: 3, pitch: 6.5, fov: 20, frame: [16, 9], tall: { frame: [8.4, 12.5], look: [rx + 0.4, 3.8, rz + 1.7] } },
   board: { look: [rx, 2.35 * S, rz + 1.6 * S], yaw: 0, pitch: 6, fov: 20, frame: [7.6, 4.28], tall: { frame: [5.2, 7.8] } },
   arm: { look: [6.9, 3.2, -2.6], yaw: 4, pitch: 9, fov: 20, frame: [18.2, 10.25], tall: { frame: [10, 15] } },
+  /** What it is all for: the arm, the heap, and something red in the black shed behind it. */
+  want: { look: [10.4, 3.5, -3.4], yaw: 0, pitch: 7, fov: 20, frame: [17.6, 9.9], tall: { frame: [10.4, 15.6] } },
   /** Its eye and the black shed in one picture. */
   both: { look: [8.3, 4.1, -4.2], yaw: 2, pitch: 6, fov: 20, frame: [22, 12.4], tall: { frame: [14.5, 21.8] } },
   /** The silence has come down and lies on its shoulders. */

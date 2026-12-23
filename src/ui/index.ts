@@ -90,7 +90,7 @@ export class Ui implements UiPort {
   label(l: WordLabel): void { this.teller.label(l); }
   leafGained(leaf: LeafView, from?: Anchor): void { void this.marks.gained(leaf, from); }
   wordConfirmed(_w: BookWord): void { this.marks.confirmed(); }
-  hint(text: string, _step: 1 | 2 | 3, at?: readonly Anchor[]): void { this.teller.hint(text, at); }
+  hint(text: string, _step: 1 | 2 | 3, at?: readonly Anchor[], aim?: string): void { this.teller.hint(text, at, aim); }
   goal(_text: string | null): void { /* the rest page and the notebook ask game.goal() when they open */ }
   strip(s: Strip | null): void { this.sentence.set(s); }
   card(c: Card): Promise<string | void> { return card(this.desk, c, (p) => this.menu.show(p)); }
