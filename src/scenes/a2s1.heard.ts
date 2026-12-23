@@ -1,0 +1,448 @@
+/**
+ * Heard words (docs/acts/act2.md §1.1 to §1.3). River people write what they hear, so a word is first a string of paper lights, one for every
+ * sound, with the sound written on it. She hangs the string under a board, and finds out which sign says what.
+ *
+ *   const h = new Heard(ctx, g, { water });
+ *   h.board({ id: 'moon', text: 'つき', at: [-7.4, 2.5, -10.6], size: 1.5 });
+ *   h.word({ id: 'frogs', text: 'つき', at: () => [x, y, z], thing: 'three frogs' });
+ *   h.set({ id: 'four', words: ['frogs', …], boards: ['moon', …], is: { frogs: 'moon', … }, when: () => g.is('up'), right: async () => {…}, wrong: async (miss) => {…} });
+ *
+ * What it does by itself
+ *   tap a string, tap a board (or the other way round, or drag): the lights fly over and hang under the signs, blue = her guess
+ *   the same sign on every other board shows the same light, smaller. Two different sounds under one sign knock together: tok, tok
+ *   when every string of a set hangs the wind reads it: all right = blue turns to amber, board after board; not right = they only sway;
+ *   from the third miss on the first wrong string goes home (WordSet in src/game/sets.ts; the words are its tags, the boards its leaves)
+ *   a sign she knows carries its amber light for ever, on every board in the place
+ * Keys: the nearest speaker with E / Enter, then left and right choose a board, Enter hangs, Esc puts the string back.
+ *
+ * All lights are one draw call (plus one for their glow); nothing is made during play.
+ */
+import {
+  BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Quaternion, Vector3, type InstancedMesh, type IUniform, type RawShaderMaterial,
+} from 'three';
+import { audio } from '../audio/index.ts';
+import { damp, ease } from '../core/ease';
+import { bus } from '../core/events';
+import { FX_HIDE } from '../core/look';
+import { fxMaterial, U, worldMaterial } from '../core/materials';
+import type { SceneCtx } from '../core/scene';
+import { store } from '../core/store';
+import { game } from '../game/game';
+import { newSet, WordSet, type SetSave } from '../game/sets';
+import type { Stage } from '../game/stage';
+import type { InkGlyphs } from '../ink';
+import { ink } from '../ink/app';
+import { CH_ALWAYS, Geo, type V3 } from '../kit/geo';
+import { beats, toBeatRomaji } from '../lang';
+import type { Lagoon } from './a2s1.water';
+
+const MAX = 72, TILES = 8, ROWS = 4;
+
+// ---------------------------------------------------------------- what the lights look like
+
+const V_HEAD = 'in vec4 iLit; in vec4 iCord; out vec4 vLit; out vec3 vObj;';
+/** iLit: syllable, light 0..1, hue (-1 blue, 0 paper, 1 amber), size. iCord: string up to the hook, then the way to the next light. Threads: z = 10 (up) or 11 (to the next). */
+const V_BODY = /* glsl */ `
+{ vLit = iLit; vObj = position;
+  if (position.z > 9.) {
+    vec3 top = (instanceMatrix * vec4(0., .54, 0., 1.)).xyz, end = top + (position.z > 10.5 ? iCord.yzw : vec3(0., iCord.x, 0.)); float s = position.y, L = distance(top, end);
+    vec3 c = mix(top, end, s); if (position.z > 10.5) c.y -= L * .16 * 4. * s * (1. - s); vec3 d = normalize(end - top + vec3(1e-4, 1e-4, 0.)), side = normalize(cross(d, uFwd));
+    wp = c + side * position.x * .013 * step(.02, L); vObj = vec3(9.); n = -uFwd;
+  } }`;
+const F_HEAD = 'in vec4 vLit; in vec3 vObj; uniform sampler2D uSyl;';
+const F_BODY = /* glsl */ `
+{ float iz = 24. / dep; vec3 V = normalize(uEye - W);
+  if (vObj.x > 8.) { oA = vec4(vec3(.62, .52, .40), .85); oB = vec4(iz, 0., 900., 0.); return; }
+  float lit = vLit.y, hue = vLit.z, face = max(dot(N, V), 0.), am = max(hue, 0.), bl = max(-hue, 0.), up = vObj.y;
+  if (luma(C) < .4) { oA = vec4(mix(C, C + vec3(.30, .15, .04) * am, lit), .74); oB = vec4(iz, vAux.x, 900., 14.); return; }
+  float core = smoothstep(.15, 1., face) * (.80 + .20 * (1. - abs(up) * 1.6)), rib = smoothstep(.34, .46, abs(fract(up * 9.) - .5)) * smoothstep(.95, .45, abs(up) * 1.9);
+  vec3 pap = mix(vec3(.80, .79, .76), vec3(.985, .965, .91), core), amb = mix(vec3(.90, .46, .15), vec3(1., .92, .66), pow(core, 1.35)), blu = mix(vec3(.20, .42, .80), vec3(.80, .92, 1.), pow(core, 1.2));
+  vec3 col = mix(mix(pap, blu, bl * (.35 + .65 * lit)), amb, am * (.35 + .65 * lit)); col *= 1. - rib * .13; col *= .94 + .14 * nf.r;
+  // the sound, written on the paper
+  if (vObj.z > 0. && vLit.x >= 0.) {
+    vec2 b = vec2(vObj.x / .92 + .5, .5 - (up + .01) / .74); 
+    if (b.x > .01 && b.x < .99 && b.y > .01 && b.y < .99) { vec2 cell = vec2(mod(vLit.x, ${TILES}.), floor(vLit.x / ${TILES}. + .001)); float t = texture(uSyl, (cell + b) / vec2(${TILES}., ${ROWS}.), -.7).r; col = mix(col, mix(vec3(.10, .09, .12), vec3(.16, .07, .03), am), smoothstep(.28, .62, t) * .94); }
+  }
+  oA = vec4(col, .05 + .10 * (1. - face)); oB = vec4(iz, vAux.x, 900., 15.); return; }`;
+
+const G_VERT = /* glsl */ `
+precision highp float; in vec3 position; in vec4 iAt; in vec4 iLit; uniform mat4 viewMatrix, projectionMatrix; uniform float uTime; out vec2 vP; out vec3 vC; out float vDep;
+void main() { float k = iLit.y * abs(iLit.z), f = .95 + .05 * sin(uTime * 6. + iAt.x * 5.) * sin(uTime * 2.7 + iAt.z); vP = position.xy; vC = (iLit.z > 0. ? vec3(1., .58, .20) : vec3(.26, .50, .95)) * k * f;
+  vec4 p = viewMatrix * vec4(iAt.xyz, 1.); vDep = -p.z - iAt.w * .7; p.xy += position.xy * iAt.w * 2.5 * step(.01, k); gl_Position = projectionMatrix * p; }`;
+const G_FRAG = 'precision highp float;' + FX_HIDE + /* glsl */ `
+in vec2 vP; in vec3 vC; in float vDep; uniform vec4 uNight; layout(location = 0) out vec4 o;
+void main() { float r = length(vP), a = max(0., 1. - r); if (a <= 0. || hiddenAt(vDep)) discard; a = a * a * (.20 + .75 * a * a); o = vec4(vC * a * uNight.x, 0.); }`;
+
+/** One paper light. Moves like something hanging on a string. */
+class Light {
+  x = 0; y = -60; z = 0; vx = 0; vy = 0; vz = 0; tx = 0; ty = 0; tz = 0;
+  size = 0; sizeTo = 0; lit = 0; litTo = 0.75; hue = 0; hueTo = 0; tile = -1; cord = 0; swing = 0; knock = 0; delay = 0; stiff = 1;
+  next: Light | null = null; link = 0;
+  constructor(readonly i: number, readonly phase: number) {}
+  to(x: number, y: number, z: number): void { this.tx = x; this.ty = y; this.tz = z; }
+  jump(): void { this.x = this.tx; this.y = this.ty; this.z = this.tz; this.vx = this.vy = this.vz = 0; this.size = this.sizeTo; this.lit = this.litTo; this.hue = this.hueTo; }
+}
+
+export interface BoardDef {
+  id: string; text: string;
+  /** Middle of the signs, and the edge of one sign in metres. */
+  at: V3; size: number; yaw?: number;
+  /** Can a string be hung here? false: it only shows what is known (the umbrella stand, the woodpecker's door). */
+  hang?: boolean;
+  /** Size of a light under it, share of the sign. */
+  light?: number;
+  /** Not there yet. */
+  when?: () => boolean;
+  /** What the board is called in the fox's hint lines. */
+  thing?: string;
+  /** Click ball, metres. */
+  r?: number;
+  /** Runs when it is tapped and there is nothing to hang. */
+  tap?: () => void | Promise<void>;
+}
+export interface WordDef {
+  id: string; text: string;
+  /** Middle of the string while it waits with whoever says it. */
+  at: () => V3;
+  /** 'three frogs' */
+  thing: string;
+  /** Who can be tapped to take the string: a point and a radius. Default: the string. */
+  who?: () => V3; r?: number;
+  when?: () => boolean;
+  /** Said again whenever it is taken: gestures, mouths. */
+  say?: () => void;
+  size?: number;
+}
+export interface HeardSetDef {
+  id: string; words: readonly string[]; boards: readonly string[]; is: Readonly<Record<string, string>>;
+  when?: () => boolean;
+  /** 'wind' (default) or 'now' = the only light and the only hook. */
+  judge?: 'wind' | 'now';
+  hung?: (word: string, board: string) => void; taken?: (word: string) => void;
+  /** While the wind passes (about a second). */
+  test?: () => void;
+  right?: () => void | Promise<void>;
+  /** Not right. `drop` = the word that goes home, from the third miss on. Resolves when she may go on. */
+  wrong?: (miss: number, drop: string | null) => void | Promise<void>;
+}
+
+interface Slot { sign: string; a: Light; b: Light; hx: number; hy: number; hz: number }
+export class Board {
+  readonly slots: Slot[] = []; first = 0; word: Word | null = null;
+  readonly pos = new Vector3(); readonly mid = new Vector3(); shown = 1; readonly quat = new Quaternion();
+  constructor(readonly def: BoardDef) { this.pos.set(...def.at); }
+  get size(): number { return this.def.size; }
+  get lightSize(): number { return this.def.size * (this.def.light ?? 0.74); }
+}
+export class Word {
+  readonly lights: Light[] = []; readonly signs: string[]; readonly sounds: string[]; readonly pos = new Vector3(); board: Board | null = null; there = false; pulse = 0;
+  constructor(readonly def: WordDef) { this.signs = beats(def.text); this.sounds = toBeatRomaji(def.text).split('-'); }
+}
+export class HeardSet {
+  readonly rules: WordSet; busy = false; private round = 0;
+  constructor(readonly h: Heard, readonly def: HeardSetDef) {
+    const all = store.section('heard', () => ({}) as Record<string, SetSave>), key = `${h.ctx.id}/${def.id}`; all[key] ??= newSet();
+    this.rules = new WordSet(def.words.map((w) => ({ id: w, is: [def.is[w]] })), (b) => b, all[key], () => store.touch());
+  }
+  get done(): boolean { return this.rules.done; }
+  get open(): boolean { return !this.done && !this.busy && (this.def.when?.() ?? true); }
+  boardOf(word: string): string | null { return this.rules.leafOn(word); }
+  /** Everything about this set as if it had been solved (coming back to the place). */
+  finish(): void { for (const w of this.def.words) this.rules.save.on[w] = this.def.is[w]; this.rules.save.done = true; }
+  touched(): number { return ++this.round; }
+  get now(): number { return this.round; }
+}
+
+const tmp = new Vector3(), dir = new Vector3(), org = new Vector3(), Q0: [number, number, number, number] = [0, 0, 0, 1], P0: [number, number, number] = [0, 0, 0];
+
+export class Heard {
+  readonly boards = new Map<string, Board>(); readonly words = new Map<string, Word>(); readonly sets: HeardSet[] = [];
+  /** The string in her hand. */
+  held: Word | null = null;
+  /** She tapped a board first. */
+  wants: Board | null = null;
+  /** Extra wind on the lights, 0..1. */
+  gust = 0;
+  private readonly lights: Light[] = []; private readonly mesh: InstancedMesh; private readonly glow: Mesh;
+  private readonly lit: InstancedBufferAttribute; private readonly cord: InstancedBufferAttribute; private readonly at: InstancedBufferAttribute;
+  private readonly signs: InkGlyphs; private readonly syl = new Map<string, number>(); private readonly pen: CanvasRenderingContext2D; private readonly tex: IUniform<WebGLTexture | null> = { value: null };
+  private focus = -1; private keysOff: (() => void) | null = null; private t = 0; private flying = 0;
+  readonly water: Lagoon | null;
+
+  constructor(readonly ctx: SceneCtx, readonly g: Stage, o: { water?: Lagoon; signs?: number; font?: string } = {}) {
+    this.water = o.water ?? null;
+    this.signs = ink.signs(ctx, o.signs ?? 64);
+    // the sounds, written once into a small texture
+    const c = document.createElement('canvas'); c.width = TILES * 128; c.height = ROWS * 128; this.pen = c.getContext('2d')!; this.pen.fillStyle = '#000'; this.pen.fillRect(0, 0, c.width, c.height);
+    this.font = o.font ?? "italic 400 84px Fell, 'IM Fell Double Pica', Georgia, serif";
+    // geometry: a round paper lantern with black rims, and two threads
+    const k = ctx.geo(71); k.paint({ word: CH_ALWAYS, line: 'normal' });
+    k.group(() => {
+      k.lathe([[0.17, -0.455], [0.35, -0.385], [0.465, -0.20], [0.495, 0], [0.465, 0.20], [0.35, 0.385], [0.17, 0.455]], { sides: 14, crease: 180, color: '#ffffff', kind: 'paper' });
+      k.cyl(0.19, 0.19, 0.07, { sides: 10, color: '#1b191d', kind: 'wood' }).move(0, -0.52, 0); k.cyl(0.19, 0.19, 0.07, { sides: 10, color: '#1b191d', kind: 'wood' }).move(0, 0.45, 0);
+    });
+    for (const z of [10, 11]) { const s = k.begin({ kind: 'matte', color: '#fff', line: 'thin' }); let p = -1; for (let i = 0; i <= 8; i++) { const a = k.v(-1, i / 8, z), b = k.v(1, i / 8, z); if (p >= 0) k.q(p, p + 1, b, a); p = a; } k.end(s); if (z === 10) void 0; }
+    const geo = k.bake(), zero = () => new InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
+    this.lit = zero(); this.cord = zero(); this.at = zero();
+    geo.setAttribute('iLit', this.lit); geo.setAttribute('iCord', this.cord);
+    const m = worldMaterial({ inst: true, double: true, head: 'LIGHT_HEAD', vert: V_BODY, surface: F_BODY, uniforms: { uSyl: this.tex as IUniform } });
+    m.vertexShader = m.vertexShader.replace('LIGHT_HEAD', V_HEAD); m.fragmentShader = m.fragmentShader.replace('LIGHT_HEAD', F_HEAD);
+    // where a light hangs, and nothing else, is what the mirror and the shadow need
+    this.mesh = ctx.instances(geo, Array.from({ length: MAX }, () => ({ at: [0, -60, 0] as V3 })), { material: ctx.own(m), shadow: false }); this.mesh.frustumCulled = false; this.mesh.name = 'lights';
+    const q = new InstancedBufferGeometry(); q.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('iAt', this.at); q.setAttribute('iLit', this.lit); q.instanceCount = MAX;
+    this.glow = new Mesh(q, ctx.own(fxMaterial(G_VERT, G_FRAG, { uTime: U.uTime, uNight: U.uNight, ...ctx.app.pipe.fxUniforms }) as RawShaderMaterial)); this.glow.frustumCulled = false; ctx.mesh(this.glow, 'fx');
+    for (let i = 0; i < MAX; i++) this.lights.push(new Light(i, i * 2.399));
+    ctx.onUpdate((dt) => this.update(dt));
+    ctx.on('walk:click', () => { this.release(); this.wants = null; });
+    ctx.on('action', (e) => { if (e.name === 'menu') this.release(); });
+    const back = () => this.upload(); ctx.app.canvas.addEventListener('webglcontextrestored', back);
+    ctx.own({ dispose: () => { ctx.app.canvas.removeEventListener('webglcontextrestored', back); this.keysOff?.(); if (this.tex.value) ctx.app.pipe.gl.deleteTexture(this.tex.value); } });
+    game.app.report('heard', () => this.report());
+  }
+  private readonly font: string;
+  private used = 0;
+  private light(): Light { const l = this.lights[this.used++]; if (!l) throw new Error(`Scene ${this.ctx.id}: more than ${MAX} lights`); return l; }
+  private tile(s: string): number { let i = this.syl.get(s); if (i === undefined) { i = this.syl.size; if (i >= TILES * ROWS) throw new Error('heard: too many different sounds'); this.syl.set(s, i); } return i; }
+  /** After the last board and word: writes the sounds. Wait for the font first (ui/fonts loadFonts). */
+  async ready(fonts?: Promise<unknown>): Promise<void> {
+    try { await fonts; } catch { /* the fallback font will do */ }
+    const p = this.pen; p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.font = this.font;
+    for (const [s, i] of this.syl) { const x = (i % TILES) * 128, y = Math.floor(i / TILES) * 128; p.fillStyle = '#000'; p.fillRect(x, y, 128, 128); p.fillStyle = '#fff'; p.strokeStyle = '#fff'; p.lineWidth = 1.6; const w = p.measureText(s).width, k = Math.min(1, 112 / w); p.save(); p.translate(x + 64, y + 82); p.scale(k, 1); p.fillText(s, 0, 0); p.strokeText(s, 0, 0); p.restore(); }
+    this.upload(); this.refresh(true);
+  }
+  private upload(): void {
+    const gl = this.ctx.app.pipe.gl, T = gl.TEXTURE_2D, t = (this.tex.value = gl.createTexture()!);
+    gl.activeTexture(gl.TEXTURE0 + 15); gl.bindTexture(T, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(T, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, this.pen.canvas); gl.generateMipmap(T);
+    gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.ctx.app.pipe.lean.unit15();
+  }
+
+  // ---------------------------------------------------------------- boards, words, sets
+
+  board(d: BoardDef): Board {
+    const b = new Board(d), cs = [...d.text], n = cs.length; this.boards.set(d.id, b);
+    b.first = this.signs.count;
+    for (let i = 0; i < n; i++) { this.signs.add(cs[i], { position: d.at, size: d.size, style: 'ink', hand: cs.indexOf(cs[i]) < i ? 1 : 0, wet: 0.2 }); b.slots.push({ sign: cs[i], a: this.light(), b: this.light(), hx: 0, hy: 0, hz: 0 }); }
+    this.place(b, d.at, d.yaw ?? 0);
+    this.ctx.interact({ id: `board:${d.id}`, at: { pos: b.mid }, lift: 0, r: d.r ?? d.size * (0.62 + 0.45 * n), remote: true, priority: 0.1, sign: d.text, when: () => this.live(b), use: () => this.tapBoard(b) });
+    return b;
+  }
+  /** Boards on something that moves: call it when it has moved. `quat` turns the board as a whole. */
+  place(b: Board, at: V3, yaw = 0, quat?: Quaternion): void {
+    const s = b.size, n = b.slots.length, q = b.quat; if (quat) q.copy(quat); else q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
+    b.pos.set(at[0], at[1], at[2]); Q0[0] = q.x; Q0[1] = q.y; Q0[2] = q.z; Q0[3] = q.w;
+    for (let i = 0; i < n; i++) {
+      const o = b.slots[i], hx = (i - (n - 1) / 2) * s * 1.02;
+      tmp.set(hx, 0, s * 0.05).applyQuaternion(q); P0[0] = at[0] + tmp.x; P0[1] = at[1] + tmp.y; P0[2] = at[2] + tmp.z; this.signs.place(b.first + i, P0, Q0, s * 0.94);
+      tmp.set(hx + s * 0.06, -s * 0.76, s * 0.10).applyQuaternion(q); o.hx = at[0] + tmp.x; o.hy = at[1] + tmp.y; o.hz = at[2] + tmp.z;
+    }
+    b.mid.set(at[0], at[1] - s * 0.35, at[2]);
+  }
+  /** How much of a board's writing is there, 0..1. */
+  show(b: Board, k: number): void { b.shown = k; for (let i = 0; i < b.slots.length; i++) this.signs.setOpacity(b.first + i, k); }
+  word(d: WordDef): Word {
+    const w = new Word(d); this.words.set(d.id, w);
+    for (const s of w.sounds) { const l = this.light(); l.tile = this.tile(s); l.sizeTo = 0; w.lights.push(l); }
+    for (let i = 0; i + 1 < w.lights.length; i++) w.lights[i].next = w.lights[i + 1];
+    this.ctx.interact({ id: `word:${d.id}`, at: { pos: w.pos }, lift: 0, r: d.r ?? 0.95, remote: true, priority: 0.25, when: () => !w.board && this.setOf(w)?.open === true && this.here(w), use: () => this.tapWord(w) });
+    return w;
+  }
+  set(d: HeardSetDef): HeardSet { const s = new HeardSet(this, d); this.sets.push(s); for (const w of d.words) { const b = s.boardOf(w); if (b) { const W = this.words.get(w)!, B = this.boards.get(b); if (B) { W.board = B; B.word = W; } } } return s; }
+  setOf(w: Word): HeardSet | null { for (const s of this.sets) if (s.def.words.includes(w.def.id)) return s; return null; }
+  private here(w: Word): boolean { return w.def.when?.() ?? true; }
+  private openSet(b: Board): HeardSet | null { for (const s of this.sets) if (s.open && s.def.boards.includes(b.def.id)) return s; return null; }
+  private live(b: Board): boolean { return b.shown > 0.5 && (b.def.when?.() ?? true) && (!!this.openSet(b) || !!b.def.tap); }
+  sound(sign: string): string { return toBeatRomaji(sign); }
+
+  // ---------------------------------------------------------------- her hands
+
+  private tapWord(w: Word): void {
+    const s = this.setOf(w); if (!s?.open || w.board) return;
+    this.g.progress();
+    if (this.held === w) { this.release(); return; }
+    w.def.say?.(); this.speak(w);
+    const target = this.wants ?? (s.def.judge === 'now' && s.def.boards.length === 1 ? this.boards.get(s.def.boards[0])! : null);
+    if (target && s.def.boards.includes(target.def.id)) { this.wants = null; this.hang(w, target); return; }
+    this.take(w);
+  }
+  private take(w: Word): void {
+    this.release(); this.held = w; this.focus = -1; w.pulse = 1; audio.sfx('leaf');
+    for (const l of w.lights) { l.litTo = 1; l.stiff = 1.5; }
+    this.listen(true); this.drag = this.ctx.app.input.down; this.dragX = this.ctx.app.input.x; this.dragY = this.ctx.app.input.y;
+  }
+  private drag = false; private dragX = 0; private dragY = 0;
+  /** Puts the string back where it came from. */
+  release(): void { const w = this.held; if (!w) return; this.held = null; this.listen(false); for (const l of w.lights) { l.litTo = 0.75; l.stiff = 1; } audio.sfx('unhang', { gain: 0.6 }); }
+  private tapBoard(b: Board): void | Promise<void> {
+    const s = this.openSet(b); this.g.progress();
+    if (!s) return b.def.tap?.();
+    if (this.held && s.def.words.includes(this.held.def.id)) { this.hang(this.held, b); return; }
+    if (b.word) { const w = b.word; this.unhang(w); this.take(w); return; }
+    const left = s.def.words.filter((x) => !this.words.get(x)!.board && this.here(this.words.get(x)!));
+    if (left.length === 1) { const w = this.words.get(left[0])!; this.speak(w); this.hang(w, b); return; }
+    // the board first: every string that could come here stirs
+    this.wants = b; audio.sfx('leaf'); for (const x of left) { const w = this.words.get(x)!; w.pulse = 1; for (const l of w.lights) l.vy += 1.6; }
+  }
+  private unhang(w: Word): void { const s = this.setOf(w)!, b = w.board; if (!b) return; s.rules.take(w.def.id); s.touched(); w.board = null; b.word = null; s.def.taken?.(w.def.id); audio.sfx('unhang'); this.refresh(); }
+  /** Hangs a string under a board. Whoever hung there goes home. */
+  hang(w: Word, b: Board): void {
+    const s = this.setOf(w); if (!s?.open) return;
+    if (this.held === w) { this.held = null; this.listen(false); }
+    this.wants = null;
+    if (w.board === b) return;
+    if (b.word && b.word !== w) { const o = b.word; o.board = null; s.rules.take(o.def.id); s.def.taken?.(o.def.id); b.word = null; }
+    if (w.board) w.board.word = null;
+    s.rules.put(w.def.id, b.def.id); w.board = b; b.word = w; const round = s.touched();
+    this.flying++;
+    w.lights.forEach((l, i) => { l.delay = i * 0.13; l.stiff = 1; l.litTo = 0.95; this.ctx.after(0.42 + i * 0.13, () => { if (w.board !== b) return; audio.beat(w.signs[i], 0.8, this.pan(l.tx, l.ty, l.tz)); audio.sfx('hang', { gain: 0.5, pan: this.pan(l.tx, l.ty, l.tz), pitch: i * 2 }); l.vy -= 0.8; }); });
+    this.g.progress(); game.lex.see(w.def.text, `${this.g.place}:~string`, { heard: true });
+    s.def.hung?.(w.def.id, b.def.id);
+    this.refresh();
+    this.ctx.after(0.55 + w.lights.length * 0.13, () => { this.flying--; if (s.now === round && s.rules.full) void this.judge(s, round); });
+  }
+  private async judge(s: HeardSet, round: number): Promise<void> {
+    const c = this.ctx;
+    if (s.def.judge !== 'now') { await c.wait(0.45); if (s.now !== round || !s.rules.full || s.busy || s.done) return; }
+    s.busy = true; this.release(); this.wants = null; store.save();
+    if (s.def.judge !== 'now') {
+      audio.sfx('windtest'); s.def.test?.();
+      const list = s.def.words.map((w) => this.words.get(w)!.board!).sort((a, b) => a.pos.x - b.pos.x);
+      for (let i = 0; i + 1 < list.length; i++) void this.g.wind.send([list[i].pos.x, list[i].pos.y + 0.6, list[i].pos.z + 0.4], [list[i + 1].pos.x, list[i + 1].pos.y + 0.6, list[i + 1].pos.z + 0.4], { seconds: 1, delay: i * 0.14, width: 4 });
+      void c.tween(1.7, (k) => { this.gust = Math.sin(k * Math.PI); }, ease.linear);
+      await c.wait(1.25);
+    }
+    const v = s.rules.judge(); store.save();
+    if (v.right) {
+      const order = s.def.words.map((w) => this.words.get(w)!).sort((a, b) => a.board!.pos.x - b.board!.pos.x);
+      for (const w of order) { audio.cue('word'); w.lights.forEach((l) => { l.hueTo = 1; l.litTo = 1; l.vy += 0.9; }); if (this.water) this.water.ring(w.board!.pos.x, w.board!.pos.z + 0.3, 0.7); await c.wait(s.def.judge === 'now' ? 0.35 : 0.42); }
+      const signs = [...new Set(order.flatMap((w) => w.signs))];
+      this.g.confirm(signs, `boards-${s.def.id}`, { quiet: true });
+      this.refresh();
+      if (s.def.judge !== 'now') { audio.sfx('right'); audio.cue('solved'); }
+      this.g.progress();
+      await s.def.right?.();
+      s.busy = false; store.save();
+      return;
+    }
+    audio.sfx('wrong'); this.g.fox.shrug();
+    let drop: string | null = null;
+    if (v.drop) drop = v.drop;
+    await s.def.wrong?.(v.misses, drop);
+    if (drop) { const w = this.words.get(drop)!; s.busy = false; this.unhang(w); }
+    s.busy = false; this.refresh(); game.checkpoint();
+  }
+  /** Says a word once more: its lights glow one after the other, each with its note. */
+  speak(w: Word): void { w.lights.forEach((l, i) => { this.ctx.after(i * 0.24, () => { l.lit = 1.15; l.vy += 0.7; audio.beat(w.signs[i], 0.7, this.pan(l.x, l.y, l.z)); audio.sfx('say', { who: 'river', gain: 0.5, pitch: i * 2, pan: this.pan(l.x, l.y, l.z) }); }); }); }
+
+  // ---------------------------------------------------------------- keyboard
+
+  private listen(on: boolean): void {
+    this.keysOff?.(); this.keysOff = null; if (!on) return;
+    const f = (e: KeyboardEvent) => {
+      const w = this.held; if (!w || this.ctx.app.input.locked) return;
+      const list = this.setOf(w)!.def.boards.map((b) => this.boards.get(b)!).sort((a, b) => a.pos.x - b.pos.x), n = list.length;
+      const d = e.code === 'ArrowRight' || e.code === 'KeyD' ? 1 : e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 0;
+      if (d) this.focus = this.focus < 0 ? (d > 0 ? 0 : n - 1) : (this.focus + d + n) % n;
+      else if ((e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') && this.focus >= 0) this.hang(w, list[this.focus]);
+      else if (e.code === 'Escape') this.release(); else return;
+      e.preventDefault(); e.stopImmediatePropagation();
+    };
+    window.addEventListener('keydown', f, { capture: true }); this.keysOff = () => window.removeEventListener('keydown', f, { capture: true });
+  }
+  private aim(w: Word): Board | null {
+    const s = this.setOf(w)!;
+    if (this.focus >= 0) { const list = s.def.boards.map((b) => this.boards.get(b)!).sort((a, b) => a.pos.x - b.pos.x); return list[this.focus] ?? null; }
+    const h = this.ctx.app.hover?.id; if (h?.startsWith('board:')) { const id = h.slice(6); if (s.def.boards.includes(id)) return this.boards.get(id)!; }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- which light hangs where
+
+  /** Works out every light from the rules: what is known, what hangs, what follows from it on the other boards. */
+  refresh(now = false): void {
+    const guess = (sign: string, not: Board): string[] => { const out: string[] = []; for (const w of this.words.values()) if (w.board && w.board !== not) w.signs.forEach((_, i) => { if (w.board!.slots[i]?.sign === sign && !out.includes(w.sounds[i])) out.push(w.sounds[i]); }); return out; };
+    for (const b of this.boards.values()) b.slots.forEach((o, i) => {
+      const known = this.known(o.sign) ? this.sound(o.sign) : null, mine = b.word ? b.word.sounds[i] : null, list: { s: string; hue: number; k: number }[] = [];
+      if (known !== null && known !== mine) list.push({ s: known, hue: 1, k: 1 });
+      if (known === null) for (const s of guess(o.sign, b)) if (s !== mine && list.length < 2) list.push({ s, hue: -1, k: 0.68 });
+      const clash = list.length + (mine !== null ? 1 : 0) > 1;
+      for (const [n, l] of [o.a, o.b].entries()) {
+        const x = list[n], on = !!x && b.shown > 0.5; l.sizeTo = on ? b.lightSize * x.k : 0; if (!on) continue;
+        if (l.tile !== this.tile(x.s) || l.size < 0.05) { l.tile = this.tile(x.s); l.hue = l.hueTo = x.hue; l.lit = 0; } else l.hueTo = x.hue;
+        l.litTo = x.hue > 0 ? 0.95 : 0.75; const side = clash ? (mine !== null ? -0.27 : n ? 0.27 : -0.27) : 0; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize * x.k, side * b.lightSize); if (l.size < 0.05) { l.x = l.tx; l.y = l.ty; l.z = l.tz; }
+      }
+      if (b.word) { const l = b.word.lights[i]; if (l) { l.sizeTo = b.lightSize; l.hueTo = known === mine ? 1 : -1; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize, (clash ? 0.27 : 0) * b.lightSize); l.link = 0; } }
+    });
+    if (now) for (const l of this.lights) l.jump();
+  }
+  private under(l: Light, o: Slot, size: number, dx: number): void { l.cord = size * 0.10; l.to(o.hx + dx, o.hy - size * 0.54 - l.cord, o.hz + 0.02); }
+  known(sign: string): boolean { return game.lex.knows(sign); }
+  private pan(x: number, y: number, z: number): number { const p = { x: 0, y: 0 }; this.ctx.cam.project(x, y, z, p); return Math.max(-1, Math.min(1, (p.x / this.ctx.app.width) * 2 - 1)); }
+
+  /** The light of a sign jumps to every board that has it, one after the other. */
+  async spread(signs: readonly string[], from: V3, gap = 0.12): Promise<void> {
+    const list: { l: Light; s: string }[] = [];
+    this.refresh();
+    for (const b of this.boards.values()) if (b.shown > 0.5) for (const o of b.slots) if (signs.includes(o.sign) && !b.word) list.push({ l: o.a, s: o.sign });
+    list.sort((a, b) => Math.hypot(a.l.tx - from[0], a.l.tz - from[2]) - Math.hypot(b.l.tx - from[0], b.l.tz - from[2]));
+    for (const { l } of list) { l.x = from[0]; l.y = from[1]; l.z = from[2]; l.size = 0; l.lit = 1.2; l.delay = 9; }
+    for (const { l, s } of list) { l.delay = 0; l.vy = 3.5; this.ctx.after(0.5, () => { audio.beat(s, 0.7, this.pan(l.tx, l.ty, l.tz)); if (this.water) this.water.ring(l.tx, l.tz + 0.2, 0.5); }); await this.ctx.wait(gap); }
+    await this.ctx.wait(0.7);
+  }
+
+  // ---------------------------------------------------------------- every frame
+
+  private update(dt: number): void {
+    this.t += dt; const { t } = this, inp = this.ctx.app.input, cam = this.ctx.cam;
+    for (const w of this.words.values()) {
+      const s = this.setOf(w), on = !w.board && this.here(w) && !!s && !s.done && (s.busy || s.open), p = w.def.at(), n = w.lights.length, size = w.def.size ?? 0.68, gap = size * 1.08; w.there = on;
+      const who = w.def.who?.() ?? p; w.pos.set((p[0] + who[0]) / 2, (p[1] + who[1]) / 2, (p[2] + who[2]) / 2);
+      w.pulse = damp(w.pulse, 0, 1.6, dt);
+      if (w.board) continue;
+      let x = p[0], y = p[1], z = p[2], held = this.held === w, target: Board | null = null;
+      if (held) {
+        target = this.aim(w);
+        if (!target && this.focus < 0 && inp.over && !inp.touch || (held && this.drag && inp.down && Math.hypot(inp.x - this.dragX, inp.y - this.dragY) > 14)) { // follows the pointer at the depth of its owner
+          const far = (p[0] - cam.cam.position.x) * cam.fwd.x + (p[1] - cam.cam.position.y) * cam.fwd.y + (p[2] - cam.cam.position.z) * cam.fwd.z; cam.ray(inp.x, inp.y - 26, org, dir); const k = (far - 3) / (dir.x * cam.fwd.x + dir.y * cam.fwd.y + dir.z * cam.fwd.z); x = org.x + dir.x * k; y = Math.max(0.7, org.y + dir.y * k); z = org.z + dir.z * k;
+        } else y += 0.45;
+        if (this.drag && !inp.down) { this.drag = false; if (Math.hypot(inp.x - this.dragX, inp.y - this.dragY) > 14) { const i = this.ctx.items.pick(inp.x, inp.y, cam, inp.touch); if (i?.id.startsWith('board:') && this.setOf(w)!.def.boards.includes(i.id.slice(6))) { this.hang(w, this.boards.get(i.id.slice(6))!); continue; } this.release(); held = false; } }
+      }
+      for (let i = 0; i < n; i++) {
+        const l = w.lights[i]; l.sizeTo = on ? size * (held ? 1.12 : 1) : 0; l.hueTo = held ? -1 : -0.55; if (!held) l.litTo = 0.62 + 0.38 * w.pulse; l.knock = 0;
+        if (target) { const o = target.slots[Math.min(i, target.slots.length - 1)]; this.under(l, o, target.lightSize, (i - Math.min(i, target.slots.length - 1)) * target.lightSize * 0.5); l.sizeTo = target.lightSize * 0.94; l.link = 0; continue; }
+        l.cord = 0; l.link = i + 1 < n ? 1 : 0;
+        l.to(x + (i - (n - 1) / 2) * gap, y + Math.sin(t * 1.25 + i * 1.1 + w.def.id.length) * 0.05, z);
+        if (l.size < 0.03) { l.x = l.tx; l.y = l.ty - 0.35; l.z = l.tz; l.vx = l.vy = l.vz = 0; l.hue = l.hueTo; }
+      }
+    }
+    this.move(dt);
+  }
+  private move(dt: number): void {
+    const M = this.mesh.instanceMatrix.array as Float32Array, A = this.lit.array as Float32Array, C = this.cord.array as Float32Array, P = this.at.array as Float32Array, { t, gust } = this;
+    const steps = Math.max(1, Math.ceil(dt / 0.017)), h = dt / steps;
+    for (let i = 0; i < this.used; i++) {
+      const l = this.lights[i], o = i * 16, q = i * 4;
+      if (l.delay > 0) l.delay -= dt; else {
+        const w = 7.4 * l.stiff, w2 = w * w, z = 2 * 0.72 * w;
+        for (let s = 0; s < steps; s++) { l.vx += ((l.tx - l.x) * w2 - l.vx * z) * h; l.vy += ((l.ty - l.y) * w2 - l.vy * z) * h; l.vz += ((l.tz - l.z) * w2 - l.vz * z) * h; l.x += l.vx * h; l.y += l.vy * h; l.z += l.vz * h; }
+      }
+      l.size = damp(l.size, l.sizeTo, 9, dt); l.lit = damp(l.lit, l.litTo, 4.5, dt); l.hue = damp(l.hue, l.hueTo, 4, dt);
+      const near = l.size > 0.02, kn = l.knock ? Math.sin(t * 8.6 + (l.i & 1) * Math.PI) * 0.10 * Math.max(0, Math.sin(t * 1.35)) : 0;
+      const a = Math.max(-0.7, Math.min(0.7, -l.vx * 0.10 + Math.sin(t * 1.15 + l.phase) * (0.045 + 0.16 * gust) + gust * 0.10 + kn)), c = Math.cos(a) * l.size, s = Math.sin(a) * l.size, piv = l.cord > 0 ? (l.cord + l.size * 0.54) : 0;
+      // hangs from its hook: turns around the hook, not around its own middle
+      const px = l.x + Math.sin(a) * piv, py = near ? l.y + (1 - Math.cos(a)) * piv : -60, pz = l.z;
+      M[o] = c; M[o + 1] = s; M[o + 2] = 0; M[o + 4] = -s; M[o + 5] = c; M[o + 6] = 0; M[o + 8] = 0; M[o + 9] = 0; M[o + 10] = l.size; M[o + 12] = px; M[o + 13] = py; M[o + 14] = pz;
+      A[q] = l.tile; A[q + 1] = l.lit; A[q + 2] = l.hue; A[q + 3] = l.size; P[q] = px; P[q + 1] = py; P[q + 2] = pz; P[q + 3] = l.size;
+      const nx = l.next; C[q] = l.cord; if (nx && l.link && near) { C[q + 1] = nx.x - l.x; C[q + 2] = (nx.y + nx.size * 0.54) - (l.y + l.size * 0.54); C[q + 3] = nx.z - l.z; } else C[q + 1] = C[q + 2] = C[q + 3] = 0;
+      if (this.water) this.water.shine(i, px, near ? py : 0, pz, near && py > 0 ? l.lit * (l.hue > 0 ? l.hue : l.hue * 0.8) : 0, l.size * 0.42);
+      if (l.knock && near && Math.sin(t * 1.35) > 0.2 && (l.i & 1) === 0) { const k = Math.floor((t * 8.6) / Math.PI); if (k !== this.knocked) { this.knocked = k; audio.sfx('tok', { gain: 0.35, pan: this.pan(px, py, pz) }); } }
+    }
+    this.mesh.instanceMatrix.needsUpdate = this.lit.needsUpdate = this.cord.needsUpdate = this.at.needsUpdate = true;
+  }
+  private knocked = 0;
+
+  report(): unknown { return { held: this.held?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => ({ id: s.def.id, open: s.open, done: s.done, busy: s.busy, misses: s.rules.save.misses, tries: s.rules.save.tries, on: { ...s.rules.save.on }, words: s.def.words, boards: s.def.boards })) }; }
+  /** For the mirror. */
+  get body(): InstancedMesh { return this.mesh; }
+}
+void bus; void Geo;
