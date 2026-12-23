@@ -76,7 +76,7 @@ export const hillMaterial = () => lampMaterial({
     C *= .92 + .22 * nz.g; bare = C; }`,
   frag: /* glsl */ `
   { float open = smoothstep(.10, -.08, seam), g = max(uInner.y, uInner.z) * (1. - .88 * uBeam.y), breath = .94 + .06 * sin(uTime * .9 + vHi.x * 3.); vec3 kl = max(mix(uKey, uAmb, max(shadeOf, 0.)), vec3(.06));
-    C = mix(bare * mix(1., .80, uBeam.y), vec3(.98, .99, 1.), white); tone = mix(max(tone, .50 + .20 * nz.r), tone * .55, white); line *= 1. - rimW;
+    C = mix(bare * mix(vec3(1.), vec3(1.55, 1.40, 1.15), uBeam.y), vec3(.98, .99, 1.), white); tone = mix(max(tone, .50 + .20 * nz.r), tone * .55, white); line *= 1. - rimW;
     C += bare * inside(seam, uInner.z) * exp(-max(seam, 0.) * 1.7) * g * (1. - uBeam.y) * 2.2 / kl * .5;
     C = mix(C, inside(seam, uInner.z) * mix(2.3, 1., uBeam.y) * breath / kl, open * g); tone *= 1. - .92 * open * g; lampK *= 1. - open * g; }`,
 });

@@ -84,7 +84,7 @@ const SURFACE = /* glsl */ `
 const FRAG = /* glsl */ `
   { C *= mix(vec3(1.), vec3(.61, .70, .82), uNight.x);                             // the mood's moonlight is made for her and the fox: they have to be found. The land lies deeper in the night
     if (kind == 9) line *= smoothstep(1.0, 1.16, length((W.xz - uHillE.xy) * uHillE.zw));
-    float up = max(dot(N, normalize(uMoon.xyz - W)), 0.), k = lampK * (1. - lampS) * (.26 + .74 * up) * uHaze.w; C *= 1. + uGlow.rgb * k * (1. - uBeam.y); if (kind == 4) { C = min(C * (1. + 1.5 * uNight.x), vec3(3.2, 2.7, 1.9)); tone *= .35; }
+    float up = max(dot(N, normalize(uMoon.xyz - W)), 0.), k = lampK * (1. - lampS) * (.26 + .74 * up) * uHaze.w; C *= 1. + uGlow.rgb * k * (1. - uBeam.y); if (kind == 4) { C = min(C * (1. + 1.5 * uNight.x), vec3(3.2, 2.7, 1.9)) * mix(vec3(1.), vec3(1.42, 1.36, 1.16), uBeam.y); tone *= .35; }
     if (uHaze.x > 0.) { float hz = uHaze.x * smoothstep(uHaze.y, uHaze.z, dep - uLook + (nz.r - .5) * 9.); tone *= 1. - hz; line *= 1. - hz; if (uHazeC.w > .5 && hz > .55) flood = -900.; C = mix(C, uHazeC.rgb / max(mix(uKey, uAmb, max(shadeOf, 0.)), vec3(.05)), hz); } }
 `;
 export interface LampOptions { head?: string; vhead?: string; fhead?: string; vert?: string; surface?: string; frag?: string; uniforms?: Record<string, IUniform>; double?: boolean }

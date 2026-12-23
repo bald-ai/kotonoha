@@ -29,7 +29,7 @@ export type StoneId = keyof typeof STONES;
 
 export const FOX: V2 = [-11.92, 2.46], FOX_EAST: V2 = [-7.02, 2.60], SPAWN: V2 = [-11.22, 3.06];
 /** Places of the small stone. 0..3: closer every time nobody looks, 3 = beside A, in front of the recess. 4: at her knee on the other bank. 5, 6: where there is room when she stands on 3. */
-export const KID: readonly V2[] = [[-11.36, 1.72], [-11.42, 2.0], [-11.40, 2.28], [-11.10, 2.52], [-8.05, 3.12], [-9.98, 3.62], [-11.5, 3.35]];
+export const KID: readonly V2[] = [[-11.36, 1.72], [-11.42, 2.0], [-11.40, 2.28], [-11.62, 2.56], [-8.05, 3.12], [-9.98, 3.62], [-11.5, 3.35], [-11.10, 2.52]];
 export const KOISHI = KID[0];
 /** Where the giant sits down: behind the corner, at the edge of the picture. */
 export const SEAT: V2 = [-14.0, -2.6];
@@ -63,19 +63,19 @@ export const SHOTS = {
   // the whole plateau: only for a look round
   plateau: { look: [0.6, 2.8, -1.4], yaw: 0, pitch: 13, fov: FOV, frame: [31, 17.4], follow: 0, tall: { frame: [17, 24], follow: 0.95, dead: [0.2, 0.5], limit: [-9, -2, 9, 1.2] } },
   // the stone corner at normal size: knee-high stones, and somebody who reaches to her knee
-  corner: { look: [-10.0, 0.95, 1.3], yaw: 0, pitch: 13, fov: FOV, frame: [11.8, 6.65], follow: 0.6, dead: [0.2, 0.5], limit: [-11.2, 0, -9.7, 1.8], tall: { frame: [9, 12.6] } },
+  corner: { look: [-10.0, 0.52, 1.3], yaw: 0, pitch: 13, fov: FOV, frame: [12.2, 6.87], follow: 0.6, dead: [0.2, 0.5], limit: [-11.2, 0, -9.7, 1.8], tall: { frame: [9, 12.6] } },
   // his minute: he is as tall as the trees
-  minute: { look: [-5.4, 3.4, -1.6], yaw: 0, pitch: 11, fov: FOV, frame: [31.6, 17.8], follow: 0, tall: { frame: [16, 22] } },
+  minute: { look: [-5.4, 2.6, -1.6], yaw: 0, pitch: 11, fov: FOV, frame: [32.8, 18.45], follow: 0, tall: { frame: [16, 22] } },
   // a moon on a molehill, between two stones that say so
-  hill: { look: [3.6, 1.55, -1.5], yaw: 0, pitch: 14, fov: FOV, frame: [21, 11.8], follow: 0.5, dead: [0.3, 0.5], limit: [0.6, -2.4, 6.4, 0], tall: { frame: [12, 17], follow: 0.95, limit: [-3, -2.4, 9, 0] } },
+  hill: { look: [3.6, 1.05, -1.5], yaw: 0, pitch: 14, fov: FOV, frame: [22, 12.4], follow: 0.5, dead: [0.3, 0.5], limit: [0.6, -2.4, 6.4, 0], tall: { frame: [12, 17], follow: 0.95, limit: [-3, -2.4, 9, 0] } },
   // the same, when the hill is fat and happy and the moon lies higher
-  hillbig: { look: [3.6, 2.35, -1.5], yaw: 0, pitch: 14, fov: FOV, frame: [23.6, 13.3], follow: 0.4, dead: [0.3, 0.5], limit: [1.4, -2.4, 5.6, 0], tall: { frame: [13, 18.4], follow: 0.95, limit: [-3, -2.4, 9, 0] } },
+  hillbig: { look: [3.6, 1.75, -1.5], yaw: 0, pitch: 14, fov: FOV, frame: [24.8, 13.95], follow: 0.4, dead: [0.3, 0.5], limit: [1.4, -2.4, 5.6, 0], tall: { frame: [13, 18.4], follow: 0.95, limit: [-3, -2.4, 9, 0] } },
   tarn: { look: [17.3, 0.75, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { frame: [10, 14] } },
   tiny: { look: [-21.2, 2.35, 2], yaw: 0, pitch: 9, fov: FOV, frame: [26.4, 14.85], follow: 0.9, dead: [0.2, 0.4], limit: [-21.8, 1, 8.8, 3], tall: { frame: [22, 30.8], dead: [0.1, 0.4] } },
   giant: { look: [-7.8, 0.75, 2.4], yaw: 0, pitch: 24, fov: FOV, frame: [13.5, 7.6], follow: 0 },
   top: { look: [5.6, PEAK + 0.15, -2.4], yaw: 0, pitch: 7, fov: FOV, frame: [16, 9], follow: 0, tall: { frame: [10.5, 15] } },
   // the moon has come along and sits on the last stone
-  topmoon: { look: [5.6, PEAK + 1.45, -2.4], yaw: 0, pitch: 6, fov: FOV, frame: [21, 11.8], follow: 0, tall: { frame: [12, 17] } },
+  topmoon: { look: [5.6, PEAK + 0.95, -2.4], yaw: 0, pitch: 6, fov: FOV, frame: [21.6, 12.15], follow: 0, tall: { frame: [12, 17] } },
   far: { look: [5.8, 23.0, -8], yaw: 0, pitch: 5, fov: FOV, frame: [100, 56.2], follow: 0 },
   dawn: { look: [5.6, PEAK + 3.4, -2.4], yaw: 0, pitch: 4, fov: FOV, frame: [30, 16.9], follow: 0 },
 } satisfies Record<string, Shot>;

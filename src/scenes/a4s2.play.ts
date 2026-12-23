@@ -251,7 +251,7 @@ export class Play {
       this.film = true; void ctx.cam.play('far', 3.0, ease.inOut); await ctx.wait(7.2); this.film = false; if (!alive()) return; this.rest(3); void this.frame(2.4);
     } else { this.where(); void this.frame(up || down ? 2.4 : 1.4); }
     const j2 = ++this.job; await ctx.until(() => j2 !== this.job || !(w.hk.moving || w.hy.moving || w.lift.moving)); if (j2 !== this.job || !alive()) return;
-    if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) { void this.g.fox.do('scratch'); if (this.see('along')) { this.rest(5); void this.g.tell('s42.moon'); } } } if (down) { audio.sfx('land'); this.splash(); } void this.finish();
+    if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) { void this.g.fox.do('scratch'); if (this.see('along')) { this.rest(9); void this.g.tell('s42.moon').then(() => { this.calm = Math.min(this.calm, this.ctx.time + 0.4); }); } } } if (down) { audio.sfx('land'); this.splash(); } void this.finish();
   }
 
   // ───────────────────────────────────────── morning, volcano, one red disc
@@ -368,13 +368,13 @@ export class Play {
   private async wish(job: number): Promise<void> {
     const k = this.kid, ctx = this.ctx, ok = () => job === k.job && !ctx.gone; if (this.s.k > 0 || this.s.A === '大' || small(this.s)) return;
     await this.sneak(3, 0.9, job, () => k.body.pose('stand')); if (!ok()) return; for (let n = 0; ok(); n++) { k.lookAt([this.lamp.ox + STONES.A.at[0], STONES.A.at[1] + 0.2]); await ctx.wait(1.5); if (!ok()) return; k.lookAt(this.her); await ctx.wait(1.3); if (!ok()) return; if (n % 2 === 0) { k.face(k.x + 1.2, k.z + 8); k.lookAt([this.lamp.ox + k.x + 2.4, k.z + 12]); k.body.pose('arms'); // so that everybody can see what he would like to be
-      if (n < 2) void this.voice().say('大'); if (!n && this.see('wish')) void this.near2([-10.98, 0.60, 2.6], 5.4, 5.2, ok); await ctx.wait(3.2); if (!ok()) return; k.body.pose('stand'); } await ctx.wait(2 + (n % 3) * 2.5); }
+      if (n < 2) void this.voice().say('大'); if (!n && this.see('wish')) void this.near2([-11.25, 0.52, 2.6], 5.4, 5.2, ok); await ctx.wait(3.2); if (!ok()) return; k.body.pose('stand'); } await ctx.wait(2 + (n % 3) * 2.5); }
   }
   private voices: ReturnType<Stage['speaker']>[] = [];
   /** 0: from the corner, cut into the snow at his feet · 1: from far up · 2: huge, while she is tiny */
   private voice(i: 0 | 1 | 2 = 0) {
     const k = this.kid.body, flat = { pos: k.pos, lift: 0.5 };
-    return (this.voices[i] ??= this.g.speaker(i === 2 ? { id: 'small', name: 'the small stone', folk: 'stone', at: flat, stamps: [[-24.2, 1.05, 0.9]], stampSize: 2.4, stampLean: 1.12, keeps: ['大', '小'] } : i ? { id: 'small', name: 'the small stone, as tall as the trees', folk: 'stone', at: { pos: k.pos, lift: 5 }, stamps: [[-12.9, 0.42, 2.5], [-11.75, 0.42, 3.1], [-14.1, 0.42, 3.3]], stampSize: 0.98, stampLean: 1.05, keeps: ['小', '大'] } : { id: 'small', name: 'the small stone', folk: 'stone', at: flat, stamps: [[-11.62, 0.19, 2.86]], stampSize: 0.44, stampLean: 1.05, keeps: ['大', '小'] }));
+    return (this.voices[i] ??= this.g.speaker(i === 2 ? { id: 'small', name: 'the small stone', folk: 'stone', at: flat, stamps: [[-24.2, 1.05, 0.9]], stampSize: 2.4, stampLean: 1.12, keeps: ['大', '小'] } : i ? { id: 'small', name: 'the small stone, as tall as the trees', folk: 'stone', at: { pos: k.pos, lift: 5 }, stamps: [[-12.9, 0.42, 2.5], [-11.75, 0.42, 3.1], [-14.1, 0.42, 3.3]], stampSize: 0.98, stampLean: 1.05, keeps: ['小', '大'] } : { id: 'small', name: 'the small stone', folk: 'stone', at: flat, stamps: [[-12.06, 0.19, 3.22]], stampSize: 0.44, stampLean: 1.05, keeps: ['大', '小'] }));
   }
   /** What he was about to give her is hers, however the moment ended. */
   private deliver(): void { this.t.takai.visible = this.t.naka.visible = false; if (this.coming.has('高')) this.got('高'); if (this.coming.has('中')) this.got('中'); }
@@ -508,7 +508,7 @@ export class Play {
     const s = this.s, w = this.world, ctx = this.ctx, k = this.kid; this.shown = s; this.here = reach(s); if (this.seen('night')) ctx.reveal.set(0, 1);
     w.apply(s, false); w.snoring = s.M === '大'; this.stones.show(s); this.stones.sync(s); w.tarn(s.W, false); this.skyNow = 'night'; w.fire(false, false, 0); w.day.jump(0); w.sleep(); this.light(0); void this.sun(false); if (this.skyNow === 'night') { this.stones.hours(false, false); this.day = false; } if (this.skyNow === 'fire' || this.skyNow === 'disc') w.fire(this.skyNow === 'fire', this.skyNow === 'disc', 0);
     this.tagging(); this.press(); this.low = this.lowTo; k.flatten(s.A === '低'); k.body.flat = s.A === '低' ? 1 : 0; k.settle(); k.group = GROUP.west; this.tree = !s.fir; this.t.takai.visible = this.t.naka.visible = this.t.ki.visible = false;
-    if (s.A === '大') this.sit(false); else { const i = small(s) ? (s.k ? 3 : 0) : s.k === 0 ? 3 : 3; this.kidAt(i, 0.6); k.body.pose(s.A === '高' ? 'proud' : s.k === 0 && small(s) ? 'arms' : 'stand'); }
+    if (s.A === '大') this.sit(false); else { this.kidAt(small(s) ? (s.k ? 7 : 0) : 3, 0.6); k.body.pose(s.A === '高' ? 'proud' : s.k === 0 && small(s) ? 'arms' : 'stand'); }
     this.ways.set(s); if (this.done) this.path?.(false);
   }
   /** False until she stands where the state says. The engine rehearses frames before that, with her at the entrance: where she is then means nothing. */
@@ -532,7 +532,9 @@ export class Play {
     this.kid.live(dt); this.kid.update(dt);
     st.ride(); if (w.busy) st.moved();
     // clickable things follow the world
-    for (let i = 0; i < this.spots.length; i++) { const q = this.spots[i], a = STONES[q.id], grp = GROUPS[q.id]; w.at(a.at[0], a.h * 0.5, a.at[1] + 0.1, grp, q.pos); q.def.r = Math.max(0.34, a.h * 0.52 * S); q.near = 1.2 + a.w * 0.36 * S; w.at(a.at[0], 0, a.at[1], grp, v); q.stand[0] = v.x + (q.id === 'M' ? -0.75 : q.id === 'T' ? -0.05 : q.id === 'C1' ? 0.08 + 0.0247 * S * S : q.id === 'C2' ? -0.08 - 0.0247 * S * S : 0.08); q.stand[1] = v.z + (q.id === 'T' ? 2.0 : S > 5 && a.w < 0.35 ? 0.55 : Math.max(0.62, 0.35 + a.w * 0.9 * S)); /* small as she is, she stands beside the river stones, at the water */ }
+    for (let i = 0; i < this.spots.length; i++) { const q = this.spots[i], a = STONES[q.id], grp = GROUPS[q.id]; w.at(a.at[0], a.h * 0.5, a.at[1] + 0.1, grp, q.pos); q.def.r = Math.max(0.34, a.h * 0.52 * S); q.near = 1.2 + a.w * 0.36 * S; w.at(a.at[0], 0, a.at[1], grp, v); const own = S > 0.5 && S < 2 && a.h < 1.2; /* as tall as she is: she stands beside it, or she would hide it */
+      q.stand[0] = v.x + (q.id === 'M' ? -0.75 : q.id === 'T' ? -0.05 : own ? (q.id === 'A' || q.id === 'C1' ? -0.44 : 0.44) : q.id === 'C1' ? 0.08 + 0.0247 * S * S : q.id === 'C2' ? -0.08 - 0.0247 * S * S : q.id === 'B' && S > 5 ? 0.38 * S : 0.08); /* (B: where she will stand beside it when she has grown) */
+      q.stand[1] = v.z + (q.id === 'T' ? 2.0 : own ? 0.42 : S > 5 && a.w < 0.35 ? 0.55 : Math.max(0.62, 0.35 + a.w * 0.9 * S)); /* small as she is, she stands beside the river stones, at the water */ }
     // 人は 低い
     if (this.low !== this.lowTo) { this.low += (this.lowTo - this.low) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.low - this.lowTo) < 0.004) { this.low = this.lowTo; if (!this.low) this.soft[3] = 0; } }
     if (this.low > 0) { const u = this.soft; u.fill(0); u[0] = p.pos.x; u[1] = p.pos.y; u[2] = p.pos.z; u[3] = 0.62; u[4] = 1.15; u[5] = 0.95; u[6] = -1; u[7] = 1; u[8] = 1 + 0.32 * this.low; u[9] = 1 - 0.50 * this.low; u[10] = 1 + 0.32 * this.low; u[20] = 1; }
