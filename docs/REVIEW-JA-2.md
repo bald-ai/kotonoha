@@ -1,6 +1,6 @@
 # REVIEW-JA-2.md: the second and last reading of the Japanese
 
-Second Japanese editor, 23 Dec, 17:50 to 20:00. **Contains the ending.** The first review (`REVIEW-JA.md`) read the documents and `src/lang`. This one read **what is in the game**: every Japanese string in the code (7,019 places, 441 different signs), and more than 200 pictures from play-throughs of all nineteen places. State of the code: main at 00a9397 (19:28); what changed while I was reading was read again at the end.
+Second Japanese editor, 23 Dec, 18:47 to 20:00. **Contains the ending.** The first review (`REVIEW-JA.md`) read the documents and `src/lang`. This one read **what is in the game**: every Japanese string in the code (7,019 places, 441 different signs), and more than 200 pictures from play-throughs of all nineteen places. State of the code: main at 00a9397 (19:28). What changed after my first reading was read again, also the lines that others had not landed yet at 19:50 (only one is new: かわ？ ない！ in IV-2, right and funny).
 
 *Done* = changed by me, on main. *Open* = somebody has to decide. *Taste* = the game is right without it.
 
@@ -70,6 +70,7 @@ Columns from right to left, 、。 upper right, ー upright, ょ small and to th
 | Politeness | River Folk です/ます, Lantern Folk short katakana words, Stone Folk pictures only, robot デス, theatre as in a picture book, letter as above |
 | Kimono | left side over right in the pool, the garden and the stones' clothes (in the code; in the pictures the figures are too small to see it) |
 | Names | about 920 tried before and after. 122 Vietnamese ones against the customary spelling: 117 first guesses right, the other five defensible |
+| The stage of II-3 | 97 sentences made by the machine at random, read one by one: Japanese, romaji and English agree, also the jokes with いる and ある (つきが いる: *…and it is alive*; さかなが ある: *…a stuffed one*) |
 | Tests | `test/lang.test.mjs`, `test/lang-text.test.mjs`: 45 of 45. IV-3 and IV-4 played from start to end without a browser after my changes: 48 and 43 steps, no error |
 
 ## 4. What was read
@@ -84,6 +85,7 @@ Columns from right to left, 、。 upper right, ー upright, ょ small and to th
 
 ## 5. What I am not sure of
 
+- Two labels at the fire of IV-3 have lost their first sign: ［　］ント and ［　］ぶくろ. Putting テ and 手 back is an extra, and whoever does not do it still has the two torn words at the edge of the last scene. As a joke (both missing signs are heard *te*) it is right; the world would look more healed if they were whole after the word is out. For a4s3 and a4s4 to decide.
 - Pitch accent is not taught and not claimed anywhere, and the notes of the kana are a melody, not an accent. はし (bridge) and はし (chopsticks) sound the same in the game. In Tokyo they differ. That is a simplification, not a mistake.
 - Whether 山 with its three peaks, 門 with its two doors and so on "are" pictures is as certain as such things get. For 好 and 名 the scholars disagree (first review, §4), and the game says so only in the notebook. For a beginner that is the right place.
 - The rare trees 椿 榎 楸 柊 of IV-1: the split into season and tree is a Japanese joke of long standing and right for all four. 楸 is a tree most Japanese could not name.
