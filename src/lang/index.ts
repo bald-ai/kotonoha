@@ -15,3 +15,4 @@ export { PHRASES, SOUNDS, say, type SoundWord, type Speaker, type Phrase as Spok
 export * from './curriculum';
 export * from './lines';
 export * from './market';
+export * from './ribbon';

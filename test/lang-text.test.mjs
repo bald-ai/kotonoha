@@ -230,7 +230,7 @@ test('steles: every ready-made pair changes one word and stays natural', () => {
 
 const strip = (s) => s.replace(/[！。？…、\s!.?,]/g, '');
 /** は and へ as particles, and the greetings that end in one, are heard differently */
-const heard = (kana) => L.toRomaji(strip(kana.replace(/こんばんは/g, 'こんばんわ').replace(/これは /g, 'これわ ').replace(/ねこは /g, 'ねこわ ').replace(/てがみは /g, 'てがみわ ').replace(/にわには/g, 'にわにわ').replace(/やまへ /g, 'やまえ ').replace(/ワタシハ /g, 'ワタシワ ').replace(/アナタハ/g, 'アナタワ')));
+const heard = (kana) => L.toRomaji(strip(kana.replace(/こんばんは/g, 'こんばんわ').replace(/これは /g, 'これわ ').replace(/ねこは /g, 'ねこわ ').replace(/てがみは /g, 'てがみわ ').replace(/にわには/g, 'にわにわ').replace(/やまへ /g, 'やまえ ').replace(/ワタシハ /g, 'ワタシワ ').replace(/アナタハ/g, 'アナタワ').replace(/ここでは /g, 'ここでわ ')));
 
 test('phrases and lines: romaji agrees with the kana, each people keeps to its script', () => {
   assert.equal(new Set(L.PHRASES.map((p) => p.id)).size, L.PHRASES.length);
@@ -252,7 +252,7 @@ test('phrases and lines: romaji agrees with the kana, each people keeps to its s
       assert.equal(l.romaji, '', `${l.id}: Stone Folk have no sounds`);
       assert.ok(L.kanji(signs[0]), l.id);
     }
-    if (act === 2) assert.ok(signs.every((c) => L.isHira(c)), l.id);
+    if (act === 2) assert.ok(signs.every((c) => L.isHira(c) || c === 'ー'), l.id);
     if (act === 3) assert.ok(signs.every((c) => L.isKata(c)), l.id);
   }
   for (const s of L.SOUNDS) assert.equal(L.toRomaji(s.kata), s.romaji, s.kata);
@@ -344,4 +344,48 @@ test('手 and 紙 stay silent until the word has been found', () => {
   assert.equal(L.joinKanji(['手', '紙'], true)?.id, 'tegami');
   assert.equal(L.fuse(['手', '紙']), undefined);
   assert.equal(L.echo('てがみ'), undefined);
+});
+
+// ───────────────────────── The ribbon
+
+test('ribbon: the chickens have exactly one way out, and the traps are real words', () => {
+  const R = L.CHICKENS;
+  const n = [...R.text].length;
+  const read = (knots, stones) => L.cutRibbon(R, knots, stones);
+  // knots: にわ|に|は|にわ|にわとり|が|いる with the stones 二 and 羽 on the middle niwa
+  const right = read([2, 3, 4, 6, 10, 11], { 4: '二', 5: '羽' });
+  assert.deepEqual(right.map((p) => p.stones || p.kana), ['にわ', 'に', 'は', '二羽', 'にわとり', 'が', 'いる']);
+  assert.equal(right[2].romaji, 'wa');
+  assert.ok(L.ribbonSolved(R, right));
+  assert.ok(L.ribbonSolved(R, read([2, 4, 6, 10], { 4: '二', 5: '羽' })), 'には and がいる may stay together');
+  assert.ok(L.ribbonSolved(R, read([2, 3, 4, 6, 10, 11], { 0: '庭', 4: '二', 5: '羽', 6: '庭', 8: '鳥' })), '庭 and 庭鳥 are welcome');
+  assert.ok(!L.ribbonSolved(R, read([2, 3, 4, 6, 10, 11])), 'without the picture nobody knows which niwa');
+  const clay = read([2, 3, 6, 10, 11]);
+  assert.equal(clay[2].what, 'haniwa');
+  assert.ok(!L.ribbonSolved(R, clay));
+  assert.equal(read([1, 3])[1].what, 'crocodile');
+  assert.equal(read([], { 0: '鳥' }).length, 1, 'a stone that does not match does not stick');
+  // all ways to cut without stones: count the ones that leave no limp cloth, and what they say
+  let alive = 0;
+  const say = new Set();
+  for (let m = 0; m < 1 << (n - 1); m++) {
+    const pieces = read([...Array(n - 1).keys()].filter((i) => m & (1 << i)).map((i) => i + 1));
+    // わ (a hoop) and と (a door) are toys: single signs that happen to be words
+    if (pieces.some((p) => p.what === undefined || p.what === 'hoop' || p.what === 'door')) continue;
+    alive++;
+    if (pieces.some((p) => p.what === 'chicken') && pieces.at(-1).what === 'there') say.add(pieces.map((p) => p.what).filter((w) => !['in', 'topic', 'who', 'there'].includes(w)).join(' '));
+    assert.ok(!L.ribbonSolved(R, pieces), 'never solved without 二羽');
+  }
+  assert.ok(alive > 10 && alive < 200, `${alive} ways leave no limp cloth`);
+  assert.deepEqual([...say].sort(), ['crocodile garden chicken', 'crocodile haniwa chicken', 'garden garden chicken', 'garden haniwa chicken']);
+});
+
+test('ribbon: plums and peaches, and the sign at the gate', () => {
+  const P = L.PLUMS;
+  assert.ok(L.ribbonSolved(P, L.cutRibbon(P, [3, 4, 6, 7, 9, 10])));
+  assert.ok(!L.ribbonSolved(P, L.cutRibbon(P, [1, 3, 4, 6, 7, 9, 10])));
+  for (const r of L.GATE_SIGN.readings) {
+    const cloths = [...L.GATE_SIGN.text];
+    assert.ok(r.text.replace(/ /g, '').endsWith(cloths.slice(r.knot).join('')), r.english);
+  }
 });

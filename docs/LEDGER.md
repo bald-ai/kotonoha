@@ -4,7 +4,7 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-1031 entries.
+1100 entries.
 
 ## What is new in each place
 | Place | Pictures | Signs with a sound | Words |
@@ -15,18 +15,18 @@ What the player really met, where and how often, is recorded while playing: `led
 | The Grove | 林 森 休 本 仙 | – | – |
 | Rice terraces | 田 力 男 女 子 好 畑 犬 | – | – |
 | The Great Gate | 門 口 耳 手 問 聞 間 開 閂 閉 閃 閑 閊 土 金 | – | – |
-| The Ferry | 上 下 島 | や ま か わ き ひ と つ ふ た み っ ず に あ な い る し ょ う ゆ が は の へ | やま · かわ · き · ひとつ · ふたつ · みっつ · つき · みず · みみ · にわ · かに · わに · あなた · いる · いきましょう · ない · ゆき · たかい · が · は · の · へ |
-| Echo Pools | 橋 紙 花 雨 雲 雫 雷 | も り ち ら お こ ん く て め だ さ む で す | ひと · いし · ひ · ひ · はやし · もり · た · ちから · おとこ · おんな · こ · もん · くち · て · はな · あめ · かみ · おりがみ · はし · この · しま · ください · さむい · め · おおきい · ちいさい · です |
-| The Paper Theatre | 朝 夜 雪 来 | ね よ じ え を | やすむ · すき · きつね · よむ · かく · ある · また · でも · だから · きました · いっしょに · はじめましょう · おわり · いいえ · みる · うえ · した · なか · よる · あさ · を · に · と · も |
-| Two Chickens in the Garden | 庭 羽 鳥 鳴 | – | とり · にわ · にわとり |
-| Fireworks over the river | – | び れ | はなび · きれい · ね · よみました |
+| The Ferry | 上 下 島 | や ま か わ き ひ と つ ふ た み っ ず に さ め よ あ な い る し ょ う ゆ が は の へ | やま · かわ · き · ひとつ · ふたつ · みっつ · つき · みず · みみ · にわ · かに · わに · かさ · かめ · きつつき · よっつ · あなた · いる · いきましょう · ない · ゆき · たかい · が · は · の · へ |
+| Echo Pools | 橋 紙 花 雨 雲 雫 雷 | も り ち ら お こ ん く て だ む で す | ひと · いし · ひ · ひ · はやし · もり · た · ちから · おとこ · おんな · こ · もん · くち · て · はな · あめ · かみ · おりがみ · はし · この · しま · ください · さむい · め · おおきい · ちいさい · です |
+| The Paper Theatre | 朝 夜 雪 来 | ね べ え そ じ を | やすむ · すき · ねこ · さかな · たべる · かえる · そら · きつね · よむ · かく · ある · また · でも · だから · きました · いっしょに · はじめましょう · おわり · いいえ · みる · うえ · した · なか · よる · あさ · を · に · と · も |
+| Two Chickens in the Garden | 庭 羽 鳥 鳴 | – | はにわ · きもの · はきもの · いちわ · とり · にわ · にわとり |
+| Fireworks over the river | – | ば び れ | ひばな · はなび · きれい · ね · よみました |
 | Cable car | 光 灯 | – | – |
 | Shop street | 中 小 | コ ー ヒ | コーヒー · のみましょう |
 | The Robot | 目 足 心 見 兄 | – | – |
 | Christmas market | 売 言 読 夕 名 前 星 | メ リ ク ス マ | なまえ · メリー · クリスマス · より |
 | Garden of Four Seasons | 春 夏 秋 冬 今 氷 椛 椿 榎 楸 柊 | – | なる · はる · なつ · あき · ふゆ · いま · たね · こおり |
 | The Steles | 高 低 天 峠 旦 風 嵐 凩 凪 凧 | げ | あかるい · おとな · ひくい · とうげ |
-| The Three Elders | 箸 葉 | ほ ば | にほん · おんなで · いいます · ことば · は |
+| The Three Elders | 箸 葉 | ほ | にほん · おんなで · いいます · ことば · は |
 | The Tree of Words | 思 | ろ | おもう · こころ |
 
 ## The Letter: where every word was met
@@ -126,6 +126,14 @@ On the twelve-place spine; the last column is its home in the full game.
 | かに | kani | crab | a2.ferry, Nagi |
 | にわ | niwa | garden | a2.ferry, Nagi |
 | ひとつ、ふたつ、みっつ | hitotsu, futatsu, mittsu | one, two, three | a2.ferry, Nagi |
+| ひとつ、ふたつ、みっつ、よっつ | hitotsu, futatsu, mittsu, yottsu | one, two, three, four | a2.ferry, Nagi |
+| かに！ | kani! | A crab! | a2.ferry, Nagi |
+| かさ | kasa | umbrella | a2.ferry, Nagi |
+| かめ | kame | turtle | a2.ferry, Nagi |
+| め | me | eye | a2.ferry, Nagi |
+| わに | wani | crocodile | a2.ferry, Nagi |
+| つき | tsuki | moon | a2.ferry, Nagi, for the frogs |
+| きつつき | kitsutsuki | woodpecker | a2.ferry, the woodpecker |
 | やまへ いきましょう。 | yama e ikimashou. | Let's go to the mountain. | a2.ferry, Nagi |
 | はし？ ない！ | hashi? nai! | A bridge? There is none! | a2.ferry, Nagi |
 | あめ？ | ame? | rain? candy? | a2.pools, frogs |
@@ -133,9 +141,26 @@ On the twelve-place spine; the last column is its home in the full game.
 | はしを ください | hashi o kudasai | A hashi, please. // later: A bridge, please. Or: chopsticks, please. | a2.pools, old note on a post |
 | おおきい！ | ookii! | big! | a2.pools, frogs |
 | ちいさい！ | chiisai! | small! | a2.pools, frogs |
+| て！ | te! | The Hand! | a2.pools, frogs |
+| はし | hashi | edge | a2.pools, on the rim ropes |
+| この はし わたるべからず | kono hashi wataru bekarazu | Do not cross this bridge. // later: Do not cross on this edge. | a2.pools, Nagi's sign |
 | かみです。 | kami desu. | I am a kami: a god, hair, paper. | a2.pools, the thing in the pool |
 | はじめましょう！ | hajimemashou! | Let's begin! | a2.theatre, Kachi |
 | ねこが きました。 | neko ga kimashita. | The cat came. | a2.theatre, Kachi |
+| ねこと さかな | neko to sakana | The Cat and the Fish | a2.theatre, title board |
+| さかなが きました。 | sakana ga kimashita. | The fish came. | a2.theatre, Kachi |
+| つきが きました。 | tsuki ga kimashita. | The moon came. | a2.theatre, Kachi |
+| ねこが さかなを たべます。 | neko ga sakana o tabemasu. | The cat eats the fish. | a2.theatre, Kachi |
+| ねこの なかに つきが ある。 | neko no naka ni tsuki ga aru. | The moon is inside the cat. | a2.theatre, Kachi |
+| つきが そらに かえる。 | tsuki ga sora ni kaeru. | The moon goes home to the sky. | a2.theatre, Kachi and the frogs |
+| かく | kaku | to draw, to write | a2.theatre, Kachi |
+| みます。 | mimasu. | looks at | a2.theatre, Kachi |
+| のります。 | norimasu. | rides on | a2.theatre, Kachi |
+| ねます。 | nemasu. | sleeps | a2.theatre, Kachi |
+| なにを？ | nani o? | What? | a2.theatre, the audience |
+| どこに？ | doko ni? | Where to? | a2.theatre, the audience |
+| はな！ | hana! | Flowers! | a2.theatre, the audience |
+| いっしょに！ | issho ni! | Together! | a2.finale, the three frogs |
 | ねこは さかなが すきです。だから、たべます。 | neko wa sakana ga suki desu. dakara, tabemasu. | The cat loves the fish. So it eats it. | a2.theatre, Kachi |
 | でも… | demo… | but… | a2.theatre, Kachi |
 | また… | mata… | again… | a2.theatre, Kachi |
@@ -146,6 +171,16 @@ On the twelve-place spine; the last column is its home in the full game.
 | いいえ。てがみです。 | iie. tegami desu. | No. That's Tegami. // later: No. It's a letter. | a2.theatre, the other frog |
 | にわにはにわにわとりがいる | niwaniwaniwaniwatorigairu | In the garden there are two chickens. | a2.garden, Gama |
 | にわには にわ にわとりが いる | niwa ni wa niwa niwatori ga iru | In the garden there are two chickens. | a2.garden, Gama |
+| にわとりの いえ | niwatori no ie | the chickens' house | a2.garden, board on the henhouse |
+| ここで はきものを ぬいで ください | koko de hakimono o nuide kudasai | Please take off your shoes here. | a2.garden, Gama's sign, as he meant it |
+| ここでは きものを ぬいで ください | koko de wa kimono o nuide kudasai | Here, please take off your kimono. | a2.garden, Gama's sign, as the guests read it |
+| いちわ | ichiwa | one bird | a2.garden, Gama |
+| にわ | niwa | two birds | a2.garden, Gama |
+| はにわ | haniwa | a clay man from an old tomb | a2.garden, the clay man |
+| ひとつ、また ひとつ。 | hitotsu, mata hitotsu. | One, and then another. | a2.garden, Gama |
+| こけこっこー！ | kokekokkoo! | cock-a-doodle-doo | a2.garden, the cock |
+| すもももももももものうち | sumomo mo momo mo momo no uchi | Plums and peaches are both kinds of peach. | a2.garden, the greengrocer |
+| たまや！ かぎや！ | tamaya! kagiya! | names of two old firework makers. People still shout them | a2.finale, people on the boats |
 | ありがとう。 | arigatou. | Thank you. | a2.garden, Gama |
 | つきが きれいですね。 | tsuki ga kirei desu ne. | The moon is beautiful, isn't it. // later: In Japan this is also a shy way to say: I love you. | a2.finale, Nagi |
 | そうですね。 | sou desu ne. | Yes, it is. | a2.finale, Gama |
@@ -474,6 +509,23 @@ On the twelve-place spine; the last column is its home in the full game.
 | にわ | niwa | garden | picture a2.garden, sound a2.ferry |
 | かに | kani | crab | sound a2.ferry |
 | わに | wani | crocodile | sound a2.ferry |
+| かさ | kasa | umbrella | sound a2.ferry |
+| かめ | kame | turtle | sound a2.ferry |
+| きつつき | kitsutsuki | woodpecker | sound a2.ferry |
+| ねこ | neko | cat | sound a2.theatre |
+| さかな | sakana | fish | sound a2.theatre |
+| たべる | taberu | eat | sound a2.theatre |
+| かえる | kaeru | go home | sound a2.theatre |
+| そら | sora | sky | sound a2.theatre |
+| 火花 | ひばな · hibana | sparks | picture a2.finale, sound a2.finale |
+| ひばな | hibana | sparks | picture a2.finale, sound a2.finale |
+| はにわ | haniwa | clay figure from an old tomb | sound a2.garden |
+| きもの | kimono | kimono | sound a2.garden |
+| はきもの | hakimono | shoes | sound a2.garden |
+| 一羽 | いちわ · ichiwa | one (bird) | picture a2.garden, sound a2.garden |
+| いちわ | ichiwa | one (bird) | picture a2.garden, sound a2.garden |
+| 四つ | よっつ · yottsu | four, four things | picture a1.trailhead, sound a2.ferry |
+| よっつ | yottsu | four, four things | picture a1.trailhead, sound a2.ferry |
 | きつね | kitsune | fox | sound a2.theatre |
 | 花 | はな · hana | flower | picture a2.pools, sound a2.pools |
 | はな | hana | flower | picture a2.pools, sound a2.pools |
@@ -846,6 +898,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | ぞう | zou | elephant |  |
 | おに | oni | ogre |  |
 | おばけ | obake | ghost |  |
+| きつつき | kitsutsuki | woodpecker |  |
+| はさみ | hasami | scissors |  |
 | いし | ishi | stone |  |
 | ほし | hoshi | star |  |
 | ほん | hon | book |  |
@@ -873,6 +927,10 @@ On the twelve-place spine; the last column is its home in the full game.
 | いちご | ichigo | strawberry |  |
 | きのこ | kinoko | mushroom |  |
 | おちゃ | ocha | tea |  |
+| なみ | nami | wave |  |
+| にじ | niji | rainbow |  |
+| にじ | niji | two o'clock |  |
+| はなみ | hanami | looking at blossom |  |
 | もり | mori | forest |  |
 | そら | sora | sky |  |
 | いけ | ike | pond |  |
@@ -885,6 +943,15 @@ On the twelve-place spine; the last column is its home in the full game.
 | あさ | asa | morning |  |
 | かげ | kage | shadow |  |
 | ふるいけ | furuike | old pond |  |
+| あか | aka | red |  |
+| あお | ao | blue |  |
+| くろ | kuro | black |  |
+| きみ | kimi | you |  |
+| きみ | kimi | egg yolk |  |
+| あい | ai | indigo |  |
+| あい | ai | love |  |
+| あし | ashi | leg, foot |  |
+| あし | ashi | reed |  |
 | て | te | hand |  |
 | くち | kuchi | mouth |  |
 | ひと | hito | person |  |
@@ -913,6 +980,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | からおけ | karaoke | karaoke |  |
 | かわいい | kawaii | cute |  |
 | ばか | baka | idiot |  |
+| おはよう | ohayou | good morning |  |
+| おやすみ | oyasumi | good night |  |
 | ありがとう | arigatou | thank you |  |
 | さようなら | sayounara | goodbye |  |
 | はい | hai | yes |  |

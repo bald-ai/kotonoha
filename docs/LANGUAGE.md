@@ -255,6 +255,15 @@ Filled as they land. **Rule:** if this list and an act doc disagree, this list w
 - 水は 大きい, 人は 低い and similar are grammatical but odd (`twist: 'odd'`). As a toy that answers with a visual joke they are fine; never use one as a solution or a ready-made inscription.
 - こと + は = ことば is a second true rehearsal of the raindrop rule. 
 
+**Act II (`act2.md`, read 07:31): the Japanese is right, and three of its puzzles are ones every Japanese reader will smile at** (このはしわたるべからず, ここではきものをぬいでください, にわにはにわにわとりがいる). Answers to its questions:
+- ねこの なかに つきが ある: natural for a moon inside a cat. つきが そらに かえる。: natural in a picture book.
+- 火花 (ひばな, sparks) for 火 and 花 the wrong way round: real word, and it catches its raindrops too (はな → ばな).
+- すももも ももも もものうち cuts as すもも・も・もも・も・もも・の・うち (`PLUMS`).
+- All lines are in `lines.ts`, all new pool words in `echo.ts`, both ribbons in `ribbon.ts` (`cutRibbon`, `ribbonSolved`, `GATE_SIGN`).
+- きみ is "you" and also "egg yolk", あし is "leg" and also "reed", にじ is "rainbow" and also "two o'clock": added as second results, free jokes.
+- 林 森 人 日 on the beam: please make them certain, not optional (K1 with 木 beside an empty hook → 林 is perfect). The Letter needs their sounds: はやし, もり, ひと.
+- Hearing は as "ha" inside はきもの and "wa" alone is the cleanest lesson on は anyone could wish for.
+
 **Act III (`act3.md`, read 07:18): the Japanese is right.** Notes:
 - Order board: 「スープ 大 一つと トースト 三つ」 is good slip style. Counting beyond nine is not needed, `orderSlip()` stops there on purpose.
 - ワタシハ ロボット。 in katakana is exactly how robots talk in Japanese comics.

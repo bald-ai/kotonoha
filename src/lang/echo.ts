@@ -203,7 +203,10 @@ const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R
   ['おに', 'oni', ['ogre', 'ogre', 'An ogre. It has lost its glasses.', 2]],
   ['おばけ', 'obake', ['ghost', 'ghost', 'A ghost. It screams, sees you, and hides.', 2]],
 
+  ['きつつき', 'kitsutsuki', ['woodpecker', 'woodpecker', 'A woodpecker. It knocks before it comes in.', 2]],
+
   // ── Things
+  ['はさみ', 'hasami', ['scissors', 'scissors', 'Snip.', 2]],
   ['いし', 'ishi', ['stone', 'stone', 'A stone. It floats. It does not know it should not.', 1]],
   ['ほし', 'hoshi', ['star', 'star', 'A star. It hisses a little in the water.', 1]],
   ['ほん', 'hon', ['book', 'book', 'A book. Every page is wet. Every page is blank.', 2]],
@@ -235,6 +238,9 @@ const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R
   ['おちゃ', 'ocha', ['tea', 'tea', 'A cup of hot tea. You both sit for a while.', 2]],
 
   // ── Outside
+  ['なみ', 'nami', ['wave', 'wave', 'One wave. It tidies up.', 3]],
+  ['にじ', 'niji', ['rainbow', 'rainbow', 'A rainbow, by night. It is a little grey, and proud.', 3], ['twooclock', "two o'clock", 'Somewhere a clock strikes two.', 3]],
+  ['はなみ', 'hanami', ['hanami', 'looking at blossom', 'Everybody sits down under a tree that is not there. Somebody has brought tea.', 3]],
   ['もり', 'mori', ['forest', 'forest', 'A forest of water. Small waves nest in it.', 2]],
   ['そら', 'sora', ['sky', 'sky', 'The sky, upside down.', 3]],
   ['いけ', 'ike', ['pond', 'pond', 'A pond, in the pond.', 3]],
@@ -248,7 +254,14 @@ const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R
   ['かげ', 'kage', ['shadow', 'shadow', 'Your shadow. It waves first.', 3]],
   ['ふるいけ', 'furuike', ['oldpond', 'old pond', 'An old pond. A frog jumps in. The sound of water.', 2]],
 
+  ['あか', 'aka', ['red', 'red', 'Red. It borrows a little from your scarf.', 3]],
+  ['あお', 'ao', ['blue', 'blue', 'Blue. It was blue already. Now it is sure.', 3]],
+  ['くろ', 'kuro', ['black', 'black', 'Black. Who put out the moon?', 3]],
+
   // ── You
+  ['きみ', 'kimi', ['you', 'you', 'You.', 3], ['yolk', 'egg yolk', 'An egg yolk, very round, very yellow.', 3]],
+  ['あい', 'ai', ['indigo', 'indigo', 'Indigo, all the way down.', 3], ['ai-love', 'love', 'Look at the moon in the water, quickly.', 3]],
+  ['あし', 'ashi', ['leg', 'leg, foot', 'Two fingers go for a walk.', 3], ['reed', 'reed', 'A reed. It bends, and says nothing.', 3]],
   ['て', 'te', ['hand', 'hand', 'A hand comes up and waves.', 1]],
   ['くち', 'kuchi', ['mouth', 'mouth', 'A mouth. It tells you a secret, but it is all bubbles.', 2]],
   ['ひと', 'hito', ['person', 'person', 'A person looks up at you. It is you.', 3]],
@@ -279,6 +292,8 @@ const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R
   ['からおけ', 'karaoke', ['karaoke', 'karaoke', 'The frogs already know this one.', 3]],
   ['かわいい', 'kawaii', ['cute', 'cute', 'The pool blushes.', 3]],
   ['ばか', 'baka', ['idiot', 'idiot', 'The pool splashes you.', 3]],
+  ['おはよう', 'ohayou', ['goodmorning', 'good morning', 'The pool yawns.', 3]],
+  ['おやすみ', 'oyasumi', ['goodnight', 'good night', 'The pool puts its lights out. Then it peeks.', 3]],
   ['ありがとう', 'arigatou', ['thanks', 'thank you', 'You are welcome, says the pool.', 3]],
   ['さようなら', 'sayounara', ['goodbye', 'goodbye', 'The pool waves. You are still here. It is awkward.', 3]],
   ['はい', 'hai', ['yes', 'yes', 'Yes, says the pool. Yes what?', 3]],
