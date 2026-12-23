@@ -15,6 +15,7 @@ import { gift } from './a4s4.gift';
 import { KNIT, hand } from './a4s4.hands';
 import { layoutLetter } from './a4s4.layout';
 import { LetterPage } from './a4s4.page';
+import { NO_SHADOW, envelopeMaterial, veilMaterial } from './prologue.paint';
 import { NearSnow } from './prologue.wind';
 
 export interface Place { x: number; y: number; z: number; /** turned in the picture, radians */ r: number; /** leaning towards us */ tilt: number; on: boolean }
@@ -35,14 +36,15 @@ export class Hold {
   size = 1;
   private readonly root = new Object3D();
   private readonly arms: Mesh[] = []; private readonly thumbs: Mesh[] = [];
-  private readonly env: Mesh; private readonly flap: Mesh; private readonly tail: Mesh; private readonly flakes: NearSnow;
+  private readonly env: Mesh; private readonly flap: Mesh; private readonly tail: Mesh; private readonly flakes: NearSnow; private readonly back: Mesh;
+  private readonly veilU = { uVeil: { value: 1 }, uWarm: { value: 1 } };
   private readonly q = new Quaternion(); private readonly e = new Euler(0, 0, 0, 'ZYX'); private readonly o = new Object3D(); private readonly k: number;
   private near = false; private clock = 0;
 
   constructor(ctx: SceneCtx, at: V3, pitch: number) {
     const night = (c: string, k: number) => mix(c, INK.sumi, k), coat = night(P.indigo, 0.30), wool = mix(P.azurite, P.mist, 0.22), trim = mix(P.azurite, P.mist, 0.50);
     this.root.position.set(...at); this.root.rotation.x = (-pitch * Math.PI) / 180; this.root.updateMatrix();
-    const knit = ctx.own(worldMaterial({ uniforms: { uKnit: { value: [30, 6.2] }, uBand: { value: [0.62, 0.62, 9, 1] }, uBandC: { value: mix(P.azurite, P.mist, 0.72) }, uInner: { value: [0, 0, 0, 0] } }, head: 'uniform vec2 uKnit; uniform vec4 uBand; uniform vec3 uBandC; uniform vec4 uInner;', surface: 'float t0_ = 0.;' + KNIT, frag: 'tone = 1. - (1. - tone) * (1. - t0_ * .16);' }));
+    const knit = ctx.own(worldMaterial({ uniforms: { uKnit: { value: [30, 6.2] }, uBand: { value: [0.62, 0.62, 9, 1] }, uBandC: { value: mix(P.azurite, P.mist, 0.72) }, uInner: { value: [0, 0, 0, 0] } }, head: 'uniform vec2 uKnit; uniform vec4 uBand; uniform vec3 uBandC; uniform vec4 uInner;', surface: 'float t0_ = 0.;' + KNIT, frag: 'tone = 1. - (1. - tone) * (1. - t0_ * .16);' + NO_SHADOW }));
     for (const s of [-1, 1] as const) { const h = hand(s, coat, wool, trim); this.arms.push(ctx.prop(h.arm, { material: knit, shadow: false })); this.thumbs.push(ctx.prop(h.thumb, { material: knit, shadow: false })); }
     for (const m of [...this.arms, ...this.thumbs]) m.scale.setScalar(S);
     // The envelope: a body with the seams of its folded sides, a pointed flap, and inside a lining the colour of what it smells of.
@@ -59,20 +61,23 @@ export class Hold {
       f.sheet(n * 2, 1, (u, v) => { const p = tip(1 - u); return [p[0], p[1] * v, 0.0004]; }, { color: white, kind: 'paper', word: CH_ALWAYS, line: 'normal' });
       f.sheet(n * 2, 1, (u, v) => { const p = tip(u); return [p[0] * 0.965, p[1] * v * 0.95, -0.0004]; }, { color: lining, kind: 'paper', word: CH_ALWAYS, line: 'thin' });
     });
-    const paper = ctx.own(worldMaterial({ frag: 'C *= vec3(1.42, 1.38, 1.30); lum = max(lum, .22 * uNight.x); tone *= .5;' }));
+    const paper = ctx.own(envelopeMaterial());
     this.env = ctx.prop(e, { shadow: false, material: paper }); this.flap = ctx.prop(f, { shadow: false, material: paper });
     // The end of her scarf, blown into the picture from below. The only red in it.
-    const t = new Geo(10), path = curve([[0.085, -0.262, 0.05], [0.165, -0.182, 0.045], [0.245, -0.118, 0.03], [0.335, -0.082, 0.01]], 26), W = 0.050;
+    const t = new Geo(10), path = curve([[0.075, -0.262, 0.05], [0.155, -0.212, 0.045], [0.235, -0.164, 0.03], [0.332, -0.139, 0.01]], 26), W = 0.048;
     t.group(() => {
       const at2 = (u: number): { p: V3; n: V2 } => { const f = u * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)), a = path[i], b = path[i + 1], g = f - i, d = Math.hypot(b[0] - a[0], b[1] - a[1]); return { p: [a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g, a[2] + (b[2] - a[2]) * g], n: [-(b[1] - a[1]) / d, (b[0] - a[0]) / d] }; };
       const band = (u0: number, u1: number, color: string) => t.sheet(Math.max(2, Math.round((u1 - u0) * 34)), 5, (u, v) => { const k = lerp(u0, u1, u), q = at2(k), w = (v - 0.5) * W * (0.86 + 0.18 * k); return [q.p[0] + q.n[0] * w, q.p[1] + q.n[1] * w, q.p[2] + 0.004 * Math.sin(v * Math.PI)]; }, { color, kind: 'cloth', word: CH_ALWAYS, double: true });
       band(0, 0.86, INK.scarf); band(0.86, 0.925, INK.paper); band(0.925, 1, INK.scarf);
       for (let i = 0; i < 9; i++) { const q = at2(1), w = ((i + 0.5) / 9 - 0.5) * W * 1.02, x = q.p[0] + q.n[0] * w, y = q.p[1] + q.n[1] * w; t.tri([x + q.n[0] * 0.0026, y + q.n[1] * 0.0026, q.p[2]], [x - q.n[0] * 0.0026, y - q.n[1] * 0.0026, q.p[2]], [x + 0.017, y + 0.004 + 0.002 * Math.sin(i * 7), q.p[2]], { double: true, color: INK.scarf, kind: 'cloth', word: CH_ALWAYS }); }
     }, { oneId: true, line: 'bold' });
-    const cloth = ctx.own(worldMaterial({ double: true, vert: '{ float k = smoothstep(.10, .36, position.x), s = uTime * 2.1; vec3 up = normalize(vec3(0., .81, -.59)); wp += up * k * (.0125 * sin(position.x * 21. - s) + .006 * sin(position.x * 37. - s * 1.7 + 1.)) + vec3(0., .59, .81) * k * .012 * sin(position.x * 17. - s * .9 + 2.); }' }));
+    const cloth = ctx.own(worldMaterial({ double: true, frag: NO_SHADOW + 'C *= 1.25;', vert: '{ float k = smoothstep(.10, .36, position.x), s = uTime * 2.1; vec3 up = normalize(vec3(0., .81, -.59)); wp += up * k * (.0095 * sin(position.x * 21. - s) + .0045 * sin(position.x * 37. - s * 1.7 + 1.)) + vec3(0., .59, .81) * k * .012 * sin(position.x * 17. - s * .9 + 2.); }' }));
     this.tail = ctx.prop(t, { shadow: false, material: cloth });
     this.tail.position.copy(this.root.position); this.tail.quaternion.setFromEuler(this.root.rotation);
-    this.flakes = new NearSnow(ctx, 90, { mid: [at[0] + 0.05, at[1] + 0.17, at[2] + 0.20], box: [0.95, 0.62, 0.62], lens: [0.0021, 0.10, 0.26], speed: [0.030, -0.105, 0.012] });
+    const b = new Geo(11); b.sheet(1, 1, (u, v) => [(u - 0.5) * 2.6, (v - 0.5) * 1.7, 0], { kind: 'sky', id: 0, word: CH_ALWAYS }); for (let i = 0; i < b.nv; i++) { b.uvs[i * 2] = b.pos[i * 3]; b.uvs[i * 2 + 1] = b.pos[i * 3 + 1]; }
+    this.back = ctx.prop(b, { shadow: false, material: ctx.own(veilMaterial(this.veilU)) });
+    this.back.position.set(0, 0, -0.26).applyQuaternion(this.root.quaternion).add(this.root.position); this.back.quaternion.copy(this.root.quaternion);
+    this.flakes = new NearSnow(ctx, 150, { mid: [at[0] + 0.05, at[1] + 0.17, at[2] + 0.20], box: [0.95, 0.62, 0.62], lens: [0.0021, 0.10, 0.26], speed: [0.030, -0.105, 0.012] });
     this.page = new LetterPage(ctx, { layout: layoutLetter(gift()), scale: 0.01 }); this.page.open = 0; this.page.width = SHEET.w; this.k = this.page.at.scale.x;
     this.page.sky(0.84, 0.90, 1.04);
     this.reset(); this.close(false); this.page.visible = false;
@@ -81,12 +86,18 @@ export class Hold {
   /** Envelope in both hands, flap closed, page inside. */
   reset(): void {
     const { at } = this, X = ENVELOPE.w / 2;
-    Object.assign(at.left, place({ x: -X, y: -0.012 })); Object.assign(at.right, place({ x: X, y: -0.012 })); Object.assign(at.env, place()); Object.assign(at.flap, place()); Object.assign(at.page, place({ on: false }));
+    Object.assign(at.left, place({ x: -X, y: -0.012 })); Object.assign(at.right, place({ x: X, y: -0.012 })); Object.assign(at.env, place()); Object.assign(at.flap, place()); Object.assign(at.page, place({ on: false })); this.scarf(0);
     this.stiff(0); this.page.book = 0; this.page.flag = 0; this.page.flutter(0); this.page.wrap(0); this.size = 1;
   }
   /** 0 = it bows between her hands and breathes, 1 = pressed flat, in the envelope: nothing written is to be seen from outside. */
   stiff(k: number): void { const p = this.page; p.belly = 0.8 * (1 - k); p.curl = 0.5 * (1 - k); p.breath = 0.05 * (1 - k); p.inkAmount = 1 - k; }
-  close(on: boolean): void { this.near = on; this.tail.visible = this.flakes.mesh.visible = on; if (!on) for (const m of [...this.arms, ...this.thumbs, this.env, this.flap]) m.visible = false; }
+  /** The painted night behind her hands: 1 there, 0 dissolved. */
+  veil(k: number): void { this.veilU.uVeil.value = k; this.back.visible = this.near && k > 0.01; }
+  /** The end of the scarf: 0 in the picture, 1 blown out of it, down and to the left. */
+  scarf(k: number): void { this.tail.position.set(-0.34 * k, -0.16 * k, 0).applyQuaternion(this.root.quaternion).add(this.root.position); this.tail.visible = this.near && k < 0.99; }
+  /** How warm the lantern is in the corner. */
+  set warm(k: number) { this.veilU.uWarm.value = k; }
+  close(on: boolean): void { this.near = on; this.tail.visible = this.flakes.mesh.visible = on; this.back.visible = on && this.veilU.uVeil.value > 0.01; if (!on) for (const m of [...this.arms, ...this.thumbs, this.env, this.flap]) m.visible = false; }
   get isClose(): boolean { return this.near; }
 
   private set(o: Object3D, a: Place, x = 0, y = 0, z = 0): void {

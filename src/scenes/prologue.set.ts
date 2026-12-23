@@ -43,7 +43,7 @@ export class View {
 
 interface HouseSpec { x: number; z: number; yaw: number; w: number; d: number; wall: number; pitch: number }
 /** She waits here, seen from behind. */
-export const HER: V3 = [0, 0, 7];
+export const HER: V3 = [0, 0, 6.1];
 export const LAST: HouseSpec = { x: -7.7, z: -2.4, yaw: 22, w: 5.1, d: 6.6, wall: 1.85, pitch: 48 };
 export const SHOP: HouseSpec = { x: 9.0, z: -0.8, yaw: -10, w: 5.6, d: 5.0, wall: 2.15, pitch: 26 };
 export const NEAR: HouseSpec = { x: -13.2, z: 6.2, yaw: 62, w: 6.0, d: 8, wall: 2.3, pitch: 50 };

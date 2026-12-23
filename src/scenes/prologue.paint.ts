@@ -47,6 +47,9 @@ export const snowMaterial = (inst = false) => worldMaterial({
   { tone *= mix(.22, .56, sat(flood * .1 + .5)); float gl = step(.965, nf.a) * step(.80, texture(uNoise, W.xz * 2.7 + W.y).a); C += gl * lanterns(W, N) * uNight.x * .5; }`,
 });
 
+/** Wool and cloth close to the lens: soft light from above, no hard shadow of something she cannot see. */
+export const NO_SHADOW = 'shadeOf = clamp(.62 - .5 * dot(N, normalize(vec3(.35, .70, .62))), .12, .9);';
+
 /** Trees under snow: it lies on everything that looks up a little, the dark green shows underneath. */
 export const snowyMaterial = (inst = false) => worldMaterial({
   inst,
@@ -79,4 +82,33 @@ export const glassMaterial = (u: GlassUniforms) => worldMaterial({
   }
   ao *= uGlow; C = mix(C, C * vec3(.50, .56, .72), gone_);`,
   frag: 'C = mix(C, vec3(.16, .070, .040), dark_ * uGlow); lum *= 1. - dark_; tone += dark_ * .25 * uGlow; { vec2 e = min(uv, vec2(1.9, 1.14) - uv); lum *= mix(.80, 1., smoothstep(0., .45, min(e.x, e.y))); }',
+});
+
+/**
+ * Behind her hands: snow at night, out of focus, with the warm edge of her lantern in one corner. `uVeil` 1 = there, 0 = gone; in between it dissolves
+ * like a wash while the hood passes the lens, so that nobody sees the painted ground give way to the real one. uv in metres from the middle.
+ */
+export const veilMaterial = (u: { uVeil: IUniform<number>; uWarm: IUniform<number> }) => worldMaterial({
+  uniforms: u, head: 'uniform float uVeil, uWarm;',
+  frag: /* glsl */ `
+  { vec2 P = uv; vec4 a = texture(uNoise, P * .50 + .23), b = texture(uNoise, P * 1.55 + a.rg * .10), c = texture(uNoise, P * 5.2 + b.gr * .05);
+    if (a.b * .55 + b.g * .45 > uVeil * 1.5 - .25) discard;
+    float n = a.r * .58 + b.r * .42, d = length((P - vec2(.46, -.235)) * vec2(1., 1.2)), e = length((P - vec2(.06, .01)) * vec2(.86, 1.3));
+    vec3 S = mix(vec3(.052, .080, .200), vec3(.120, .182, .385), smoothstep(.30, .70, n + P.y * .22 - P.x * .10));
+    S = mix(S, vec3(.175, .250, .480), smoothstep(.56, .72, b.g * .6 + c.r * .4) * .32);                              // soft lumps of snow
+    S += (vec3(.62, .345, .120) * exp(-d * d * 7.) * (.86 + .28 * a.g) + vec3(.12, .062, .060) * exp(-d * d * 2.6)) * uWarm;
+    S *= 1. - .42 * smoothstep(.16, .46, e);
+    vec2 q = P * 74., k = floor(q); float h = fract(sin(dot(k, vec2(41.3, 289.1))) * 4375.5), h2 = fract(h * 57.3); vec2 f = abs(fract(q) - .5 - (vec2(h2, fract(h * 91.7)) - .5) * .7);
+    S += vec3(.62, .70, .90) * step(max(f.x, f.y), .035 + .05 * h2) * step(.965, h) * (.35 + .65 * max(0., sin(uTime * (.8 + h2 * 1.4) + h * 40.)));      // crystals
+    oA = vec4(S, .05 + .10 * smoothstep(.40, .75, b.a)); oB = vec4(24. / dep, 0., 900., 0.); return; }`,
+});
+
+/** The envelope: the same white as the page, lit by the same lantern. Her scarf and her mittens go without cast shadows close by. */
+export const envelopeMaterial = () => worldMaterial({
+  double: true,
+  frag: /* glsl */ `
+  { vec4 f = texture(uPaperT, W.xy * 3.1 + W.z), g = texture(uNoise, W.xy * 2.3 + .2); bool white = C.b > .6; float up = .80 + .22 * max(dot(N, normalize(vec3(.25, .75, .60))), 0.);
+    vec3 L = vec3(.76, .82, .95) * up + vec3(.24, .135, .035) * smoothstep(-.10, .24, W.x);
+    vec3 P = white ? vec3(.985, .955, .895) * (1. + (f.r - .5) * .07 + (g.r - .5) * .06) : C * .66 * (1. + (f.r - .5) * .16);
+    pigment(P, .04 + (1. - ao) * .25, W, N, dep, 0., vAux.x, line, flood, vRevX.x, 0.); oA.rgb = P * L * (.86 + .14 * ao); return; }`,
 });

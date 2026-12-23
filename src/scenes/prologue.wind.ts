@@ -2,7 +2,7 @@
  * What the wind carries: snow close to the lens, every written sign of the village (and of the whole country behind us), and her footprints.
  * Three meshes, three draw calls, all motion in the shaders; the scene only turns a few numbers.
  */
-import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector2, Vector3, Vector4 } from 'three';
+import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector2, Vector3, Vector4 } from 'three';
 import { Geo, rng, type V3 } from '../kit/geo';
 import { FX_HIDE } from '../core/look';
 import { fxMaterial, paintMaterial, U } from '../core/materials';
@@ -36,10 +36,10 @@ void main() {
   gl_Position = projectionMatrix * e;
 }`;
 const SNOW_FRAG = `precision highp float;` + FX_HIDE + /* glsl */ `
-in vec2 vP; in float vA, vDep, vLong; uniform vec3 uTint; layout(location = 0) out vec4 o;
+in vec2 vP; in float vA, vDep, vLong; uniform vec3 uTint; uniform float uBody; layout(location = 0) out vec4 o;   // uBody: 0 = it only adds light, 1 = it covers what is behind it
 void main() {
   float k = 1. + vLong, x = max(abs(vP.x) * k - vLong, 0.), d = length(vec2(x, vP.y)); if (d > 1. || vA < .02 || hiddenAt(vDep)) discard;
-  float a = smoothstep(1., .25, d) * vA; o = vec4(uTint * a, a);
+  float a = smoothstep(1., .25, d) * vA; o = vec4(uTint * a, a * uBody);
 }`;
 
 /** Flakes between the lens and her. Slow and soft; in the storm they fly level. */
@@ -49,12 +49,14 @@ export class NearSnow {
   private readonly gone = new Vector3();
   private readonly how = new Vector2(1, 1);
   readonly tint = new Vector3(0.90, 0.94, 1);
+  /** By night a flake only adds light; on white paper it has to be darker than the paper: 1. */
+  readonly body = { value: 0.3 };
   readonly mesh: Mesh;
   constructor(ctx: SceneCtx, n = 260, o: { mid?: V3; box?: V3; lens?: V3; speed?: V3 } = {}) {
     if (o.speed) this.speed.set(...o.speed);
     const g = quad(), r = rng(91), s = new Float32Array(n * 4); for (let i = 0; i < s.length; i++) s[i] = r();
     g.setAttribute('seed', new InstancedBufferAttribute(s, 4)); g.instanceCount = n;
-    this.mesh = ctx.mesh(still(new Mesh(g, ctx.own(fxMaterial(SNOW_VERT, SNOW_FRAG, { ...ctx.app.pipe.fxUniforms, uTime: U.uTime, uGone: { value: this.gone }, uSpeed: { value: this.speed }, uMid: { value: new Vector3(...(o.mid ?? [0, 4.2, 13])) }, uBox: { value: new Vector3(...(o.box ?? [26, 13, 17])) }, uLens: { value: new Vector3(...(o.lens ?? [0.018, 1.2, 4])) }, uHow: { value: this.how }, uTint: { value: this.tint } })))), 'fx'); ctx.own(g);
+    this.mesh = ctx.mesh(still(new Mesh(g, ctx.own(fxMaterial(SNOW_VERT, SNOW_FRAG, { ...ctx.app.pipe.fxUniforms, uTime: U.uTime, uGone: { value: this.gone }, uSpeed: { value: this.speed }, uMid: { value: new Vector3(...(o.mid ?? [0, 4.2, 13])) }, uBox: { value: new Vector3(...(o.box ?? [26, 13, 17])) }, uLens: { value: new Vector3(...(o.lens ?? [0.018, 1.2, 4])) }, uHow: { value: this.how }, uTint: { value: this.tint }, uBody: this.body })))), 'fx'); ctx.own(g);
   }
   amount(share: number, size = 1): void { this.how.set(share, size); }
   update(dt: number): void { this.gone.addScaledVector(this.speed, dt); }
@@ -218,4 +220,32 @@ export class Star {
   }
   /** 0 out, 1 burning, more = just being lit. */
   set power(k: number) { this.u.x = Math.min(1.4, k); this.u.y = 5.2 * (0.6 + 0.4 * k); }
+}
+
+// ---------------------------------------------------------------- smoke over the last house
+
+const SMOKE_VERT = /* glsl */ `
+precision highp float;
+in vec2 st; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 uAt; uniform float uTime, uLean; out vec2 vS; out float vDep;
+void main() {
+  float t = st.y, s = uTime; vec3 p = uAt + vec3(t * t * (1.5 + 5. * uLean) + (.10 + .42 * t) * sin(t * 5.2 - s * .55) * t, t * 4.6 * (1. - .35 * min(uLean, 1.)), 0.);
+  vec4 v = viewMatrix * vec4(p, 1.); v.x += st.x * (.13 + .85 * pow(t, .8)); vS = st; vDep = -v.z; gl_Position = projectionMatrix * v;
+}`;
+const SMOKE_FRAG = `precision highp float;` + FX_HIDE + /* glsl */ `
+in vec2 vS; in float vDep; uniform sampler2D uNoise; uniform float uTime, uSmoke; uniform vec4 uNight; layout(location = 0) out vec4 o;
+void main() {
+  if (uSmoke < .01 || hiddenAt(vDep)) discard;
+  float t = vS.y, a = texture(uNoise, vec2(vS.x * .10 + .3, t * .34 - uTime * .045)).r, b = texture(uNoise, vec2(vS.x * .23 + .1, t * .9 - uTime * .085)).g, e = 1. - smoothstep(.30 + .55 * a, 1., abs(vS.x));
+  float k = e * smoothstep(.28, .66, a * .55 + b * .45 + .10 * (1. - t)) * smoothstep(0., .07, t) * pow(1. - t, 1.35) * uSmoke;
+  vec3 c = mix(vec3(.42, .42, .45), mix(vec3(.80, .62, .52), vec3(.42, .50, .68), smoothstep(0., .30, t)), uNight.x); k *= mix(.55, .62, uNight.x); o = vec4(c * k, k);
+}`;
+/** Somebody is still up: a thread of smoke. */
+export class Smoke {
+  readonly amount = { value: 1 }; readonly lean = { value: 0.12 };
+  constructor(ctx: SceneCtx, at: V3) {
+    const n = 22, g = new BufferGeometry(), st = new Float32Array((n + 1) * 4), ix: number[] = [];
+    for (let i = 0; i <= n; i++) { st.set([-1, i / n, 1, i / n], i * 4); if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+    g.setAttribute('st', new BufferAttribute(st, 2)); g.setIndex(ix);
+    ctx.mesh(still(new Mesh(g, ctx.own(fxMaterial(SMOKE_VERT, SMOKE_FRAG, { ...ctx.app.pipe.fxUniforms, uTime: U.uTime, uNoise: U.uNoise, uNight: U.uNight, uAt: { value: new Vector3(...at) }, uLean: this.lean, uSmoke: this.amount })))), 'fx'); ctx.own(g);
+  }
 }
