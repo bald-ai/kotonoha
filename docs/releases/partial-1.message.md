@@ -1,11 +1,10 @@
 **The first part of the game is ready for you to try.** It's a part for testing, not the finished gift, and I keep building while you play.
 
-Open it in Chrome or Edge on a computer: either the web page or the file `kotonoha-partial-1.html`, which also works without internet. The first start can take a few seconds. Plan 15 to 20 minutes.
+Open it in Chrome or Edge on a computer: either the web page or the file `kotonoha-partial-1.html`, which also works without internet. (On a Mac, a double click may open Safari, which I couldn't test. Use Chrome there.) The first start can take a few seconds. Plan 15 to 20 minutes.
 
 **In it:** the title, the prologue and the first three places, with music and sounds made in code. It ends with a closing card.
 **Missing:** the other 14 of the 18 places, the ending, and her name in the story. All of them are being built.
-**Known problems:** in the two close-up views at the river and at the tree it isn't obvious how to get out (press Esc or click the edge of the picture), and a brush stroke that goes the wrong way gets no reaction.
-**Not tested:** a real graphics card (this machine has none), Safari, Firefox, phones and tablets. Nobody has listened to the music yet: you'll be the first.
+**Not tested:** a real graphics card (this machine has none), Safari, Firefox, phones and tablets. Nobody has listened to the music yet: you'll be the first. Three testers and the goal keeper played it here, but only the keeper has played the third place by hand.
 
 Five questions, short answers are fine:
 1. Press P in the game, copy the line it shows and send it to me. It tells me how smoothly it runs on your computer.
