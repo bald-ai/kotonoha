@@ -730,20 +730,20 @@ Part A of III-1 without the cable car: same person, same panel, same rule, same 
 |---|---|---|
 | Chika | at the right post, beside the box | grey, no flame, snow on a cap too big for her |
 | fuse box | on the right post | the panel of §3.4: sticker **ドア** over two stone buttons · **ライト** · rope **ベル** · **スタート** · **ストップ**. On its side a torn poster: a fir with lights, クリス… |
-| merry-go-round | left of the way in | six wooden animals under snow, one of them a rabbit; a little gate, open; round the rim of its roof 4 to 6 enamel advertisements, `marketSet(name)` + trade mark. **It is the dynamo of the arch:** nobody has wound it up, so nothing here has current |
+| merry-go-round | left of the way in | wooden animals under snow, one of them a rabbit, and one little coach, **its door hanging open** (a door, not a gate: a gate would be ゲート); like the old one on Letná in Prague. Round the rim of its roof 4 to 6 enamel advertisements, `marketSet(name)` + trade mark. **It is the dynamo of the arch:** nobody has wound it up, so nothing here has current |
 | signpost | left post | the three rows of §3.1: 川 かわ カワ · 月 つき ツキ · 山 やま ヤマ |
 
-`need = gateOpen ? ドア : !lamp ? ライト : !turning ? スタート : foxRiding ? ストップ : none`. Every 7 s Chika points at the *thing* she needs (the little gate, the white all around, the merry-go-round, the fox) and names it.
+`need = doorOpen ? ドア : !lamp ? ライト : !turning ? スタート : foxRiding ? ストップ : none`. Every 7 s Chika points at the *thing* she needs (the door of the coach, the white all around, the merry-go-round, the fox) and names it.
 | State | Trigger → what happens | Next |
 |---|---|---|
 | **O0 dark** | as A0: `act3.open`, **火 on Chika → 光**, the same answers to 木 山 口 水 | O1 |
 | **O1 round** | as A1: チカ、ヨシ！ … テガミ、ヨシ！ … アナタ… ヨシ！ and the badge with empty sockets | O2 |
-| **O2 door** | she points at the little gate: open, full of snow. ドア！ She presses the middle of the sticker. Nothing. **The fox jumps up on the box and its paw lands on ベル**: ding, two letters light, ベル！ (`acc.3`). Needs 閉 → clack, the snow slides off the animals. ドア、ヨシ！ | O3 |
+| **O2 door** | she points at the door of the coach: open, full of snow. ドア！ She presses the middle of the sticker. Nothing. **The fox jumps up on the box and its paw lands on ベル**: ding, two letters light, ベル！ (`acc.3`). Needs 閉 → clack, the snow slides off the animals. ドア、ヨシ！ | O3 |
 | **O3 light** | needs ライト → **the night**, the wow of §3.5. Then, very proud, she names what has come back, glove out: **カワ… ツキ… ヤマ…** A thread of silver far below, the moon, the black mountain. The three rows of the signpost light with her: six letters, confirmed for everybody | O4 |
 | **O4 go** | needs スタート → the merry-go-round groans, shakes off its snow, turns. With the first round the letters of the arch flicker on: ク リ ス ▢ ス. The advertisements pass like signs from a train: トマト… ブーツ… スキー… (hover or tap one: everything holds its breath until she has read it) | O5 |
 | **O5 the fox** | has got on. It sits on the rabbit. First round: chin up. Second: less so. Third: both ears flat. ストップ！ No hurry, it goes round until she presses. ストップ → a long sigh, everything tilts. The fox gets off, walks in a beautiful curve and sits down in a heap of snow. The arch keeps its light, it is wound up now | M1 |
 
-Other presses: 開 swings the gate open again (while it turns: ダメ！) · ライト with the gate open: a flash in your face, she hides behind her gloves, ライト？！ · スタート with the gate open: a jerk, she stamps her foot, ドア！ · スタート in the white: ライト！ · ストップ while it stands: brake hiss, she nods politely · ベル always: ding, and a very old voice far down in the valley answers "hai!". From O5 on everything stays a toy. Hints: §3.8, rows A0 and A2 to A7.
+Other presses: 開 swings the door open again (while it turns: ダメ！) · ライト with the door open: a flash in your face, she hides behind her gloves, ライト？！ · スタート with the door open: a jerk, she stamps her foot, ドア！ · スタート in the white: ライト！ · ストップ while it stands: brake hiss, she nods politely · ベル always: ding, and a very old voice far down in the valley answers "hai!". From O5 on everything stays a toy. Hints: §3.8, rows A0 and A2 to A7.
 
 **What she has now:** the same 25 letters as after the cabin; スタート as the first word she ever drove with; every stall word seen once. **What she feels:** everybody has a name, only she has not.
 
@@ -933,7 +933,7 @@ III-1: car 2's console → automatic ride; Chika's leaf reactions except 木 and
 - ドキッ once, ドキドキ again and again: the standard description of doubled sound words ([grammar note](https://elon.io/grammar/japanese/adverbs/onomatopoeia-giongo-gitaigo)). しーん for silence is an everyday word ([Wikipedia](https://en.wikipedia.org/wiki/Gitaigo)).
 - イ is the left half of 伊: `src/lang/kana.ts`. 光, 見, 兄, 名, 読, 売, 言: truth labels in `src/lang/kanji.ts`; 読, 売 and 言 are *playful*.
 - *Robot*: Karel Čapek's play R.U.R., 1920; the word was his brother Josef's (`loanwords.ts`).
-- From memory, please confirm: カメラ−ラ, パンダ−ダ and スキ/キス are common Japanese word jokes; Japanese stations have ink stamps for visitors' notebooks; railway people tap wheels with a long hammer and listen; trains call out their stops.
+- From memory, please confirm: カメラ−ラ, パンダ−ダ and スキ/キス are common Japanese word jokes; Japanese stations have ink stamps for visitors' notebooks; railway people tap wheels with a long hammer and listen; trains call out their stops; the old merry-go-round on Letná has horses and little cars.
 
 ## 14. Risks
 1. **III-4 carries too much.** It is the emotional peak, the market, two joinings and, on the spine, the opening on top. If it feels long in the first playtest, turn the arch into a cutscene and drop row 1's cake, not the envelope.
