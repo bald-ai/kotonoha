@@ -254,7 +254,8 @@ class Fan {
   onDrag: (id: string, x: number, y: number) => boolean = () => false;
   /** Dropped at a place on the page, or on another leaf. false = it goes back into the hand. */
   onDrop: (id: string, x: number, y: number, on?: string) => boolean = () => false;
-  private readonly size = rem() * 7.3;
+  /** --fan in 00-tokens.css */
+  private readonly size = rem() * (innerHeight <= 480 ? 5.5 : 7.3);
   constructor(private readonly desk: Desk, private readonly game: GamePort, leaves: readonly LeafView[], private readonly current?: string) {
     this.root.setAttribute('role', 'group'); this.root.append(this.hold);
     this.fill(leaves);

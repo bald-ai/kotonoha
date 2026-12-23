@@ -60,10 +60,15 @@ const stage: Stage = {
   input: { lock: () => () => {}, touch: q.has('touch') }, mood: { num: () => (q.has('night') ? 1 : 0) }, hold: () => () => {},
 };
 let last = 0; const tick = (t: number) => { requestAnimationFrame(tick); const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t; script.update(dt); for (const f of late) f(dt); }; requestAnimationFrame(tick);
-const game = mockGame(), desk = new Desk(stage, game), speech = new Speech(desk), tell = new Teller(desk);
-const hand = new Hand(desk, game), marks = new Marks(desk, game, { book: () => {}, bag: () => hand.toggleBag(), menu: () => {} }), strip = new StripView(desk), menu = new Menu(desk, game, { book: () => {}, cover: () => {}, quality: () => {}, postcard: () => 'KOTONOHA 1a2b3c4 | Intel(R) Iris(R) Xe Graphics | screen 1536x864 @1.25 | painted 1920x1080 | 60 Hz | median 16.7 ms | worst 1% 17.1 ms | longest 21.0 ms | on time 99.8% of 7200 | scene a1s2 built in 212 ms' });
-const P = (x: number, y: number): Anchor => [x, y, 0];
+const game = mockGame();
+let desk!: Desk, speech!: Speech, tell!: Teller, hand!: Hand, marks!: Marks, strip!: StripView, menu!: Menu;
+/** A fresh interface on an empty page. */
+function mount(): void {
+desk = new Desk(stage, game); speech = new Speech(desk); tell = new Teller(desk);
+hand = new Hand(desk, game); marks = new Marks(desk, game, { book: () => {}, bag: () => hand.toggleBag(), menu: () => {} }); strip = new StripView(desk); menu = new Menu(desk, game, { book: () => {}, cover: () => {}, quality: () => {}, postcard: () => 'KOTONOHA 1a2b3c4 | Intel(R) Iris(R) Xe Graphics | screen 1536x864 @1.25 | painted 1920x1080 | 60 Hz | median 16.7 ms | worst 1% 17.1 ms | longest 21.0 ms | on time 99.8% of 7200 | scene a1s2 built in 212 ms' });
 Object.assign(window, { hand, marks, strip, desk, speech, tell, game, settings, card, P });
+}
+const P = (x: number, y: number): Anchor => [x, y, 0];
 
 const pages: Record<string, () => void | Promise<void>> = {
   materials,
@@ -110,4 +115,10 @@ const pages: Record<string, () => void | Promise<void>> = {
   end: () => { void card(desk, { kind: 'end', title: 'The path goes on from here. It is still being drawn.', line: 'Thank you for walking this far.', options: [{ id: 'cover', text: 'Back to the cover' }, { id: 'stay', text: 'Look around a little' }] }); },
   nudges: () => { (['walk', 'keys', 'click', 'drag', 'hold', 'book', 'hint'] as const).forEach((draw, i) => { const e = document.createElement('div'); void e; tell.nudge({ text: ['Click where you want to go. Your boots know the rest.', 'Or use the keys.', 'You can take it down again. Nobody saw.', 'Push two signs together. Some of them know each other.', 'Hold the button and keep still.', 'Your notebook. You can write your own guesses in it.', 'Stuck? Sit down. The fox gets bored and starts to help.'][i], draw, at: P(0.25 + (i % 2) * 0.45, 0.2 + Math.floor(i / 2) * 0.21) }); (tell as unknown as { nudged: null }).nudged = null; }); },
 };
-void (async () => { settings.apply(); await loadFonts(); await makePaper(); await pages[q.get('page') ?? 'materials'](); (window as unknown as { __ready: boolean }).__ready = true; })();
+/** Another page in the same window: lab('book', 'tab=words'). For tools/uicheck.mjs, which looks at all of them. */
+async function lab(name: string, hash = ''): Promise<void> {
+  for (const k of [...q.keys()]) if (k !== 'touch' && k !== 'bg') q.delete(k); for (const h of hash.split('&')) if (h) { const i = h.indexOf('='); q.set(i < 0 ? h : h.slice(0, i), i < 0 ? '' : decodeURIComponent(h.slice(i + 1))); }
+  ui.replaceChildren(); mount(); await pages[name]();
+}
+Object.assign(window, { lab, labPages: Object.keys(pages) });
+void (async () => { settings.apply(); await loadFonts(); await makePaper(); mount(); await pages[q.get('page') ?? 'materials'](); (window as unknown as { __ready: boolean }).__ready = true; })();

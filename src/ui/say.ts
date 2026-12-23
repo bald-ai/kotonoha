@@ -11,6 +11,7 @@ import { heardBeats, toRomaji } from '../lang';
 import { inkGlyph } from './brush';
 import { onKeys, readingTime, type Desk } from './desk';
 import { button, el, leave, rem, svg } from './dom';
+import { signGloss } from './tell';
 import { settings } from './settings';
 
 interface Beat { text: string; sound: string; end: boolean }
@@ -37,7 +38,7 @@ export class Speech {
     for (const row of rows) {
       const w = el('span', 'say-word');
       const word = row.map((b) => b.text).join('').replace(/[。、！？!?…「」]/g, '');
-      w.dataset.sign = word; w.dataset.k = `sign:${word}`;
+      w.dataset.k = `sign:${word}`; this.point(w, line.words?.length === rows.length ? line.words[rows.indexOf(row)].text : word, line.who);
       for (const b of row) {
         const cell = el('span', 'say-beat'), glyphs = el('span', 'say-glyphs');
         for (const c of b.text) glyphs.append(inkGlyph(c, /[。、！？!?…「」]/.test(c) ? Math.round(px * 0.8) : px, { color, seed: ++n, weight: kind === 'lantern' ? 1.12 : undefined, thirst: kind === 'river' ? 0.2 : 0.3 }));
@@ -76,12 +77,25 @@ export class Speech {
     return said;
   }
 
+  /** Point at a word (or tap it) and see what she knows about it: the meaning, her own pencil note, or an empty line. Never tested, always there. */
+  private point(w: HTMLElement, word: string, who: SayLine['who']): void {
+    let made = false;
+    const make = () => {
+      if (made) return; made = true; const g = this.desk.game;
+      const s = g.lookup(word) ?? (word.length > 1 && /[はがをにのともへで]$/.test(word) ? g.lookup([...word].slice(0, -1).join('')) : null);
+      if (!s || (!(s.state === 'known' && s.meaning) && !s.guess && s.script !== 'kanji')) return;
+      w.append(el('span', 'say-gloss paper t', el('i', 'shade'), signGloss({ ...s, glyph: '', ...(who === 'stone' ? {} : { sound: undefined }) }, 0)));
+    };
+    w.addEventListener('pointerenter', make);
+    w.addEventListener('click', (e) => { if (!this.desk.stage.input.touch) return; make(); if (!w.querySelector('.say-gloss')) return; e.stopPropagation(); w.classList.add('peek'); this.desk.after(3, () => w.classList.remove('peek')); });
+  }
+
   private async play(line: SayLine, kind: string, lamps: HTMLElement[], box: HTMLElement, said: Said, stops: (() => void)[], over: () => boolean): Promise<void> {
     const d = this.desk, calm = settings.calm, gap = kind === 'stone' ? 0.42 : kind === 'river' ? 0.21 : 0.15;
     let hurry = false;
     if (line.hold === 'click') {
       const go = button('say-more', str('say.next'), () => { if (!hurry) hurry = true; else said.close(); }); go.dataset.k = 'say';
-      box.append(go);
+      box.append(go); box.classList.add('waits'); box.addEventListener('click', (e) => { if (e.target !== go) go.click(); });
       stops.push(onKeys((e) => { if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !(document.activeElement instanceof HTMLButtonElement && document.activeElement !== go)) { go.click(); return true; } return false; }));
     }
     await d.wait(calm ? 0.05 : kind === 'stone' ? 0.24 : 0.3);

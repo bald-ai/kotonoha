@@ -60,3 +60,8 @@
   .nb-leaf.fwd,.nb-leaf.bwd{left:0;transform-origin:0 50%} .nb-leaf.bwd.go{transform:rotateY(-180deg)} .nb-page.wide .nb-canvas{width:28em!important;height:17.36em!important}
   .nb[data-tab=sounds] .nb-page.r,.nb[data-tab=pictures] .nb-page.r,.nb[data-tab=envelope] .nb-page.r{opacity:1;pointer-events:auto;transform:none}
 }
+/* a phone held sideways: the book is wide and low, its pages scroll, the pictures in it are smaller */
+@media (max-height:480px) and (min-aspect-ratio:1/1){
+  .nb-book{font-size:min(14.500px,95vw/64);height:calc(100vh - 4.4rem);margin-top:2.6rem} .nb-in{overflow-y:auto;scrollbar-width:none} .nb-close{top:.2rem;right:.2rem}
+  .nb-tree,.nb-shell,.nb-house,.nb-pictures,.nb-env{zoom:.66;overflow:hidden} .nb-shell,.nb-house{left:50%!important;right:auto;width:31em;margin-left:-15.500em}
+}
