@@ -16,7 +16,7 @@ await fox.shy(her);                  // the hand joke: freezes, one ear, and it 
 fox.wag = 1;                         // tail: 0 still .. 1 pleased
 fox.noseAt(v);                       // world position of its nose (leaf in its mouth, a drop of rain)
 
-her.scarf.mood = 'dance';            // free · up (surprise) · shy · sad (drags) · dance · flag (set her.scarf.pull = direction)
+her.scarf.mood = 'dance';            // free · up (surprise) · shy · sad (drags) · dance · flag (set her.scarf.pull = direction). With mood.wind 0 it sinks and hangs still
 her.hand.add(mesh);                  // follows her right mitten
 her.nose = 1;                        // the fox looks out of her bag
 her.wearing('hat' | 'back' | 'hood' | 'none');     // 'back' from III-4 on: hat on her back, hair free
@@ -36,7 +36,7 @@ Acts without an end (poses) can be settled into; the others play once.
 - **Courier, poses:** stand · sit · sleep · holdOut (both hands) · carry · write (kneels) · hug · shy · sad · think · read (a page, head down) · show (up against the light) · lookup (how high is that?) · slapped (a page in the face, arms out) · warm (an envelope before her face) · point · plough (pulls; boots run on the spot when nothing moves) · palm (kneels, one open hand).
   **Once:** look · shiver · tug · pat (the bag) · bow · reach · hang · surprise · delight · give (both hands, small bow) · wave · knock · mitten (takes the right one off: bare from 1.0 s) · nod · shake · peek · stumble · upside (turns the page round, `her.twist` ends at PI) · grab (jumps after something, misses) · empty (the mitten closes on nothing) · hands (whose are these? turns them over) · check (envelope, badge, twice) · take (from the ground, has it at 1.0 s) · around (after her own back, like a dog after its tail) · boot (shakes a wet one) · breath (into her mittens)
 
-Left alone for a while she looks about, shivers, tugs the scarf, pats the bag. The fox turns one ear, never both.
+Left alone for a while she looks about, shivers, tugs the scarf, pats the bag. The fox turns one ear, never both. Its paws never go below the ground (pos.y), so put it at the height of the ground; the blank tag hangs, or rests on the ground while it sits. Something that hangs on the tag: `fox.body.point('tag', [0, 0.10, -0.16], out)`.
 
 ## The villagers
 
@@ -44,7 +44,7 @@ Left alone for a while she looks about, shivers, tugs the scarf, pats the bag. T
 import { Cat, Child, DayKeeper, NightKeeper, SmallStone } from '../chars';
 const k = ctx.actor(new DayKeeper({ word: ctx.ch('日') }), [-6.4, 1.2, -11]);   // word = the reveal channel that gives him his colours
 k.settle('sleep');  await k.play('wake');  k.lookAt(her);  await k.play('pat');
-k.hold.add(cup);                      // Object3D between both hands (k.hand = right hand only); k.twist / k.flip turn it
+k.hold.add(cup);                      // Object3D between both hands (k.hand = right hand only); k.twist / k.flip turn it  With nothing in them their places are not worked out (this.busyHands = true in a class that reads hand.position itself)
 k.side = -1;  k.settle('offer');      // hold it out sideways. side also steers pat, tip, peek, listen
 k.beat = 0.5; k.settle('groove');     // hops in time (also 'jump', 'dance'); k.phase shifts it
 ```
@@ -103,10 +103,10 @@ fox.letter(tPage);                                       // the living fox can w
 // play: fox settled in 'sit', then swap (same picture)
 inside.at(fox); fox.visible = false; inside.visible = true;
 await inside.unfold();                                   // or tween inside.open 0..5 yourself: tail, nose, ear, ear, flat
-inside.tip = 0;                                          // the ink at the tail has left the paper as one drop
+inside.tip = 0;                                          // the ink at the tail has left the paper as one drop (an open page never shows it: it rises again while the tail folds)
 await outside.fold(true); outside.visible = false; fox.visible = true; fox.ink = 1; fox.play('sneeze');
 ```
-`width` (metres) and `yaw` (0 = its top edge points away from the viewer) say how the flat page lies. The tag on its thread is not part of the sheet.
+`width` (metres) and `yaw` (0 = its top edge points away from the viewer) say how the flat page lies. The tag on its thread is not part of the sheet. Closed, it is lit and shaded exactly like the living fox, so change places at `open` 0; both must be named (or not) alike.
 
 ## Colour
 
@@ -127,6 +127,8 @@ Without a browser, in a second (shape, pose, outlines, both states):
 node tools/pose.mjs "fox:sit,sneeze@1.3;koishi:山,川" --state ink          # one tile per act
 node tools/pose.mjs "cat:wash" --strip 10 --every 0.2                       # film strip
 node tools/pose.mjs "courier+fox+koishi:bow+sit+stand" --gap 0.8 --small 1  # a group, at 60 pixels
+node tools/pose.mjs "courier:stand" --wind 0.9,90 --strip 12 --pan 0.6      # wind: strength, direction; --ss 1 = hard one-pixel lines as in the game (finds eyes where there are none)
+node tools/photo.mjs _kit_chars --id chars --cam main                       # the real look without a browser
 node tools/sheetview.mjs in 0,1,2,3,4,4.4,5                                 # the unfolding
 ```
 Do the shaders compile? (Mesa, real GLSL ES 3 errors, no browser, no queue; also for whole scenes)
