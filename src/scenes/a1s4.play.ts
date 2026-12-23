@@ -99,13 +99,14 @@ export class Play {
   start(): void {
     const { ctx, g, v } = this;
     void v; if (len2(ctx.player.pos.x - AT.spawn[0], ctx.player.pos.z - AT.spawn[2]) < 0.6) { g.fox.show([AT.spawn[0] - 1.05, 0, AT.spawn[2] - 0.75], 1.3); g.fox.follow(); } // beside her, not in front of her
-    this.goals(); this.score(); this.look(6);
-    ctx.cam.cut(is.water && !is.dear ? 'glide' : 'main');
+    this.goals(); this.score(); this.look(7);
+    // it begins with a word in the sky. From there one follows the string down
+    const first = !FACTS.some((f) => is[f]) && !g.is('look.child') && !g.is('came'); if (first) { ctx.cam.cut({ ...SHOTS.main, look: [-6.4, 7.7, -8.6], frame: [12.5, 7.0], pitch: 11 }); void ctx.opened.then(() => { g.mark('came'); void ctx.cam.play('main', 6.5); }); } else ctx.cam.cut(is.water && !is.dear ? 'glide' : 'main');
     void (async () => {
-      await ctx.opened; this.open = true; this.wantShot = '';
+      await ctx.opened; this.open = true; this.wantShot = first ? 'main' : '';
       if (!is.ploughed) void g.tell('s14.arrive');
       this.cast.start();
-      if (is.dear && !is.hugs) void this.everybody();
+      if (is.dear && !is.hugs) void this.everybody(); else if (is.hugs) this.cast.after();
     })();
   }
   goals(): void { this.g.goal(is.hugs ? GOAL.on : is.water ? GOAL.gap : is.ploughed ? GOAL.tags : is.heavy && !is.strong ? GOAL.heavy : is.strong ? GOAL.field : GOAL.who); }
@@ -408,7 +409,7 @@ export class Play {
         await ctx.tween(2.1, (k) => { tub.position.set(lerp(A[0], B[0], k), v.tubY, lerp(A[2], B[2], k)); mother.yaw = tub.rotation.y = lerp(FACE, NEAR, k); }); audio.hush(1, 0.4);
         audio.sfx('tub', { gain: 0.6 }); v.rock = 0.7; child.grip = 0.3; child.hop(0.22); void ctx.tween(0.32, (k) => { child.pos.x = lerp(AT.arms[0], B[0] + 0.66, k); child.pos.z = lerp(AT.arms[2], B[2] + 0.50, k); child.yaw = lerp(OPEN, -1.75, k); }).then(() => v.embrace()); mother.lookAt(null); mother.settle('hug');
         v.mist([mid[0], mid[1], mid[2] - 0.4], 2.9, 5.2); const sign = await ink.fuse(ctx, { parts: ['女', '子'], result: '好', place: { position: mid, size: 2.0 }, contact: () => { audio.cue('dear'); audio.sfx('flood'); void ctx.mood.to(GOLD, 5); void ctx.name('好', [mid[0], 0.8, mid[2]], { seconds: 4.6, reach: 80 }); fx.petals([mid[0], 2.2, mid[2]], { n: 14, color: '#f3c46a' }); } });
-        g.confirm('好', 'arms', { at: [mid[0], mid[1] - 0.2, mid[2]] }); void ctx.cam.play('main', 4.4); await ctx.wait(3.4); sign.remove();
+        g.confirm('好', 'arms', { at: [mid[0], mid[1] - 0.2, mid[2]] }); await ctx.wait(0.7); g.keep('dear', 'Two metres. And then none.'); await ctx.wait(0.2); void ctx.cam.play('main', 4.4); await ctx.wait(3.4); sign.remove();
       }, { skip: true });
       g.confirm('好', 'arms', { quiet: true }); if (!ctx.named('好')) ctx.reveal.set(ctx.ch('好'), 1); this.fact('dear'); v.apply(this.state()); this.goals(); this.score();
     } finally { this.show--; }

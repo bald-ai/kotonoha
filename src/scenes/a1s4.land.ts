@@ -10,7 +10,7 @@ import { bigRope } from '../kit/arch';
 import { CH_ALWAYS, clamp, curve, fbm2, hash3, inPoly, lerp, mix, noise2, rng, smoothstep, type Geo, type V2, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
 import { PAL, Stage, distTo, wallFace, type Land } from '../kit/stage';
-import { POND, SHOTS, STEPS, Y, rim, stroke } from './a1s4.plan';
+import { POND, SHOTS, STEPS, WAYOUT, Y, rim, stroke } from './a1s4.plan';
 
 const P = PALETTE.terraces, EARTH = '#8d6238', MUD = '#7a5338', GRASS = '#86ad6a', BANKTOP = '#dcb264';
 export interface Words { field: number; strength: number; man: number; woman: number; child: number; fond: number }
@@ -74,6 +74,8 @@ function staircase(g: Geo, w: Words): { y: number; front: V2[]; back: V2[] }[] {
   return out;
 }
 
+const v3 = ([x, z]: V2): V3 => [x, Y.ledge + 0.04, z];
+
 export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) => Promise<T>): Promise<Valley & { things: T }> {
   // walls with pale joints: they are only the background of somebody
   const pal = { ...PAL.terraces, ground: { ...PAL.terraces.ground, rock2: '#d3c7ae' } }, st = new Stage(ctx, { shot: SHOTS.main, pal, seed: 4 }), g = st.geo('ground');
@@ -93,6 +95,7 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
   await ctx.breathe();
   const paddies = staircase(g, w);
   await ctx.breathe();
+  bank(g, curve(WAYOUT.map(([x, z]): V3 => [x, 0, z]), 26).map((p): V2 => [p[0], p[2]]), 1.55, Y.ledge + 0.05, 2.0, { color: '#7f9f5c', grass: '#dcc88e', word: w.field, seed: 7, round: 0.1 });
   // ── the right side: the terrace with the tub, and the round ledge under the dam
   const low = st.land([[7.9, -10.9], [7.75, -8.8], [8.0, -6.9], [9.2, -5.6], [11.4, -4.9], [14.6, -4.6], [18.6, -4.9], [25, -6.2], [34, -7.5], [34, -16], [20, -16], [9, -14]], { y: Y.low, side: 'wall', drop: 2.6, relief: 0.04, walk: false, word: w.strength, color: '#cfc98a', color2: '#a9c48a', sideColor: '#c3b79e', cell: 1.4 });
   await ctx.breathe();
@@ -115,7 +118,7 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
   const nav = ctx.nav; nav.area([[-15.0, 9.6], [15.6, 9.6], [16.2, 1.0], [15.6, -3.6], [9.6, -4.4], [7.5, -6.2], [7.0, -9.8], [-4.6, -9.6], [-9.6, -7.9], [-13.2, -4.6], [-15.4, 1.4]], floorAt);
   nav.area([[8.5, -8.6], [8.6, -7.2], [9.7, -6.2], [11.8, -5.5], [14.8, -5.2], [18.4, -5.5], [19.2, -7.6], [17.2, -8.2], [15.6, -7.6], [13.0, -7.9], [10.6, -8.9]], Y.low);
   nav.area([...arc(142, 66, 14, POND.r + 0.80), [18.0, -8.9], [18.6, -10.6], ...arc(50, 142, 16, POND.r + 0.22)], Y.ledge);
-  const past = nav.area([...arc(196, 138, 12, POND.r + 0.80), ...arc(138, 196, 12, POND.r + 0.22)], Y.ledge, { on: false }), exit = nav.path([[...rim(192, POND.r + 0.5), 0], [8.0, 0, 0]].map((_, i): V3 => (i ? [7.2, Y.ledge + 0.05, -17.6] : [rim(190, POND.r + 0.5)[0], Y.ledge, rim(190, POND.r + 0.5)[1]])).concat([[4.6, Y.ledge + 0.1, -19.4]]), 1.3, { on: false });
+  const past = nav.area([...arc(196, 138, 12, POND.r + 0.80), ...arc(138, 196, 12, POND.r + 0.22)], Y.ledge, { on: false }), exit = nav.path([v3(rim(186, POND.r + 0.55)), v3(rim(199, POND.r + 0.62)), ...WAYOUT.slice(1, 5).map(v3)], 1.25, { on: false });
   return { st, low, ledge, mud, way: { ledge: past, exit }, height: (x, z) => floorAt(x, z), paddies, things: got };
 }
 

@@ -185,7 +185,7 @@ export class Cast {
   stretch(): void { const { child, mother } = this.v; void (async () => { while (is.water && !is.dear) { await this.ctx.wait(3.2); if (this.p.show || this.still) { this.still = false; continue; } child.hop(0.10); audio.sfx('say', { who: 'child', gain: 0.25, pitch: 4 }); await this.ctx.wait(0.7); this.v.rock = Math.max(this.v.rock, 0.5); fx.ring([mother.pos.x, Y.water, mother.pos.z], { size: 1.0, n: 2, quiet: true }); audio.sfx('plip', { gain: 0.3 }); } })(); }
   /** What is left to do for a family that has everything. */
   after(): void {
-    const { v, ctx } = this, { mother, child, father } = v; this.still = false; mother.settle('tub'); child.settle('hug');
+    const { v, ctx } = this, { mother, child, father } = v; this.still = false; mother.settle('tub'); child.settle('hug'); v.kite.home.set(-6.2, 8.6, -11.5);
     void (async () => { let n = 0; for (;;) { await ctx.wait(4.4); if (this.p.show) continue; n++; if (n % 2) { child.settle('hug'); child.grip = 0.4; await child.play('好'); } else { mother.lookAt(n % 4 ? child : father); await father.play('nod'); } } })();
   }
 

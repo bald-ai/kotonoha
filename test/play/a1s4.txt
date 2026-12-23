@@ -37,6 +37,6 @@ until hugs
 expect known:好
 walk 10.7,-3.0
 walk 13.3,-8.8
-walk 9.0,-15.3
-walk 5.0,-19.2
+walk 9.6,-16.0
+walk 4.3,-19.8
 wait 3

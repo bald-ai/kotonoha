@@ -50,7 +50,7 @@ export const AT = {
   plough: [-6.9, 0, -3.0], father: [CROSS[0], Y.mud, CROSS[1]], lookFather: [2.45, Y.mud + 0.06, -3.75],
   mother: at3(her, Y.ledge), lookMother: at3(rim(124, POND.r + 0.56), Y.ledge + 0.03), tub: [9.35, Y.low, -7.6],
   scarecrow: [-11.6, 0, -4.4], secret: [-11.7, 0.02, 0.4], bath: [12.4, 0, 4.1],
-  exit: [5.0, Y.ledge + 0.2, -19.2],
+  exit: [4.3, Y.ledge + 0.04, -19.85],
   /** Where she puts herself to watch the water come: on the front bank, right. The fox beside her. */
   watch: [1.95, Y.bank, -1.80], foxWatch: [2.75, Y.bank, -1.86],
   /** On the ploughed bank, left of the crossing: here the child holds out its arms. The tub stops short of it, and then comes the rest of the way. */
@@ -58,6 +58,8 @@ export const AT = {
   /** Where she jumps from, one terrace above the tub. */
   jump: at3(rim(130.7, POND.r + 0.78), Y.ledge),
 } as const satisfies Record<string, V3>;
+/** The way out: a trodden bank that leaves the ledge behind the pond and goes off between the terraces. */
+export const WAYOUT: readonly V2[] = [[10.0, -15.6], [8.6, -17.0], [6.6, -18.4], [4.3, -19.85], [1.7, -21.8], [-1.4, -24.4], [-4.4, -28.2]];
 /** He wades out of his field and up to her: ten minutes, for him. */
 export const CLIMB: readonly V3[] = [[3.4, Y.ridge, -5.0], [6.3, Y.bank, -5.2], [7.6, 0, -3.6], [10.4, 0, -0.7], [10.9, Y.low, -5.6], [12.9, Y.low, -5.3], [13.3, Y.ledge, -8.8], at3(rim(118, POND.r + 0.60), Y.ledge), at3(rim(131, POND.r + 0.52), Y.ledge)];
 
