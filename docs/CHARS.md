@@ -87,9 +87,9 @@ gama.wind = 1; gama.can = false;                                   // the balloo
 - **Karel** (III-3, 8 m, sits 5 m): poses off (nobody in) sit stand bend; once getUp jerk (ドキッ) snow pat lamp (lit at 1.6 s) spell (カ レ ル) me you wag wave nod happy. The three sockets run at the same time and over everything else: `k.sound('口' | '手' | '目', 'ワン' | 'ゴロ' | 'グル' | 'キラ' | null, once)`. `k.heart` 0..1, `k.beat()`, `k.rattle`, `k.beam` (0..1 for your light), `k.eyeAt(v)`, `k.grip` (in the long hand), `k.pole`
 - **Nagi, Frog('か' | 'え' | 'る'), Kachi, Gama:** river.ts, by a2s1. Lantern people: src/scenes/a3s4.folk.ts. Beru: beru.ts, by a4s3 (own acts: feed, tock, proudly; beru.flame, beru.hammer). Guard and hill: a1s3.
 
-## Close up: her hands and the envelope
+## Close up: her hands
 
-`new Hands({ coat, dark })` (hands.ts) at her real size: mittens, cuffs, sleeves, the envelope with its flap. Place it where the middle of the envelope should be, then tween numbers: `tilt` (leans back towards the eye) · `gap` (half the width of what she holds) · `flap` 0..1 · `thumbs` 0..1 (let go) · `cold`, `laugh` · `envelope = false` and `hold.add(page)`. `h.L`, `h.R` = extra shift and turn of each hand. Acts: hold, let (poses), press, startle.
+One pair for the whole game: `src/scenes/a4s4.hands.ts` (by a4s4; the prologue uses the same ones, so that the first picture and the last but one are the same).
 
 ## The fox is a letter
 

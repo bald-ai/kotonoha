@@ -7,7 +7,6 @@ import { Courier } from './courier';
 import { Beetle, Crab, Koi } from './critters';
 import { Father, Mother } from './family';
 import { Fox } from './fox';
-import { Hands } from './hands';
 import { Karel } from './karel';
 import { LanternOne, LOOKS } from './lantern';
 import { Frog, Gama, Kachi, Nagi } from './river';
@@ -20,8 +19,6 @@ export const CAST: Record<string, { make: (w: number) => Actor; h: number; tris:
   courier: { make: () => new Courier(), h: 1.12, tris: 6600 },
   courier3: { make: () => new Courier().wearing('back'), h: 1.12, tris: 6600 },
   prologue: { make: () => new Courier({ dark: true }), h: 1.1, tris: 6600 },
-  hands: { make: () => new Hands(), h: 0.36, tris: 10000 },
-  handsDark: { make: () => new Hands({ dark: true }), h: 0.36, tris: 10000 },
   fox: { make: () => new Fox(), h: 0.80, tris: 1500 },
   koishi: { make: (word) => new SmallStone({ word }), h: 0.56, tris: 2600 },
   koishiGiant: { make: (word) => new SmallStone({ word, giant: true }), h: 0.56, tris: 6000 },
