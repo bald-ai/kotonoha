@@ -50,7 +50,7 @@ export const P = {
   drift: [-12.4, 0, 4.9] as V3,
   sled1: [-17.1, 0, 5.7] as V3, sled2: [8.7, UP, 4.9] as V3,
   switch1: [-19.55, 0, 1.9] as V3, switch2: [-0.75, UP, 1.2] as V3,
-  rest: [9.5, UP, -1.6] as V3, restW: 3.7, plate: [9.5, UP + 1.68, -1.42] as V3,
+  rest: [9.5, UP, -1.6] as V3, restW: 3.7, plate: [9.5, UP + 1.68, -1.29] as V3,
   fir: [9.5, UP, -3.5] as V3, firH: 9.2,
   gate: [15.7, UP, -0.8] as V3, gateSign: [16.65, UP + 3.42, -0.28] as V3,
   keeper: [14.35, UP, 2.3] as V3, cup: [13.2, UP, 3.05] as V3, hut: [17.7, UP, 3.3] as V3, hutYaw: -0.30,

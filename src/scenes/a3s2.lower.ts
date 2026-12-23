@@ -88,7 +88,9 @@ export class Lower {
 
   /** Chika sits on her parcels, with her boots over the end of the sled, until there is something to do. */
   private seat(): void { const c = this.t.chika; if (this.solved) return; c.stop(); c.nav = null; c.place(SEAT, 1.2); c.settle('sit'); this.seated = true; }
-  private seated = false;
+  private seated = false; private cold = 7;
+  /** It is cold up there. She says so now and then, long before anybody asks. */
+  update(dt: number): void { const { t } = this; if (!this.seated || t.busy || this.solved || t.ctx.app.input.locked) return; this.cold -= dt; if (this.cold > 0) return; this.cold = 27; void t.say('chika', 'サムイ…', { act: 'shiver', romaji: 'samui…', hold: 1.2 }); }
   private async down(): Promise<void> {
     if (!this.seated) return; this.seated = false; const { ctx } = this.t, c = this.t.chika, to: V3 = [SEAT[0] + 1.35, 0, SEAT[2] - 0.15]; c.settle('stand'); await ctx.tween(0.3, (k) => { c.pos.set(lerp(SEAT[0], to[0], k), lerp(SEAT[1], 0, k * k) + Math.sin(k * Math.PI) * 0.22, lerp(SEAT[2], to[2], k)); }, ease.linear); audio.sfx('pof', { gain: 0.25 }); c.nav = ctx.nav; c.place(to, 1.2);
   }
