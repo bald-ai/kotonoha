@@ -149,7 +149,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ begin, or go on
   async start(): Promise<void> {
-    const { ctx, g } = this, s = this.state; audio.loop('river', 0.35); audio.loop('insects', 0.25); this.sky.moon = 0; this.sky.veil = 0.42; this.water.moon = 0;
+    const { ctx, g } = this, s = this.state; audio.loop('river', 0.35); audio.loop('insects', 0.25); ctx.own({ dispose: () => { for (const l of ['river', 'insects', 'fire'] as const) audio.loop(l, 0); audio.intensity(0.5); } }); /* they stay until somebody ends them, and up there it is winter */ this.sky.moon = 0; this.sky.veil = 0.42; this.water.moon = 0;
     { const p = String(store.get(`${ctx.id}.pics`) ?? '__'); for (const h of [0, 1]) { const c = s >= 1 ? '花火'[h] : p[h]; if (c && c !== '_') void this.picture(h, c, true); } } if (s === 1) [...String(store.get(`${ctx.id}.holes`) ?? '')].forEach((c, h) => { if (c !== '_') this.sounds.put(Number(c), h, true); }); if (s >= 1) { ctx.reveal.set(ctx.ch('花火'), 1); this.tube.hum = 1; } if (s >= 2) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.sounds.change(0, 'び'); } if (s >= 3) this.after();
     await ctx.opened; if (s === 0) await this.argue(); else if (s === 1) await this.sounding(); else if (s === 2) await this.lineUp(); else if (s === 3) await this.quiet(); else await this.snow();
   }

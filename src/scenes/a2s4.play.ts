@@ -290,7 +290,7 @@ export class Play {
   }
   /** The first garden: colour, night, and the moon behind torn clouds. */
   private async bloom(from: V3): Promise<void> {
-    const { ctx, sky, water } = this; audio.cue('colour'); audio.sfx('flood'); this.learn('にわ', [this.cloths[0].x + 0.6, 6.4, -3]); void ctx.name('にわ', from, { seconds: 3.4, reach: 46 }); void ctx.tween(2.4, (k) => { water.speed = k; }); void ctx.tween(4.2, (k) => { sky.night = k; }, ease.linear); void ctx.wait(1.6).then(() => ctx.tween(4.5, (k) => { sky.moon = Math.max(sky.moon, k); water.moon = Math.max(water.moon, k * k); }, ease.linear)); void this.her.play('delight'); await ctx.wait(0.4);
+    const { ctx, sky, water } = this; audio.cue('colour'); audio.sfx('flood'); audio.loop('insects', 0.30, 4); this.learn('にわ', [this.cloths[0].x + 0.6, 6.4, -3]); void ctx.name('にわ', from, { seconds: 3.4, reach: 46 }); void ctx.tween(2.4, (k) => { water.speed = k; }); void ctx.tween(4.2, (k) => { sky.night = k; }, ease.linear); void ctx.wait(1.6).then(() => ctx.tween(4.5, (k) => { sky.moon = Math.max(sky.moon, k); water.moon = Math.max(water.moon, k * k); }, ease.linear)); void this.her.play('delight'); await ctx.wait(0.4);
   }
 
   // ═══════════════════════════════════════════════════════════════ 2: his first full breath
@@ -391,7 +391,7 @@ export class Play {
     this.small.snap(); S.settle(); R.settle(); this.lamps.jump();
   }
   async start(): Promise<void> {
-    const n = this.state, { ctx, g } = this; this.busy = true; this.place(n); this.her.nose = 0.6; await ctx.opened;
+    const n = this.state, { ctx, g } = this; this.busy = true; this.place(n); audio.loop('river', 0.16); audio.loop('insects', ctx.named('にわ') ? 0.30 : 0.05); ctx.own({ dispose: () => { audio.loop('river', 0); audio.loop('insects', 0); audio.hush(1, 0.1); } }); /* a garden at night, water all round it; before it has its name there is hardly a sound */ this.her.nose = 0.6; await ctx.opened;
     if (n === 0 && g.num('signknot') === GATE_SIGN.right) { await this.dressed(); return; } // the page was closed while they were getting dressed
     if (n === 0) {
       this.busy = false; g.goal('Find out why everybody is in towels.'); for (const a of [this.ka, this.e, this.ru, this.kachi]) void (a as Kachi).play('shiver');
