@@ -134,6 +134,7 @@ uniform vec4 uFog;           // mist colour (named world), a = strength at full 
 uniform vec4 uAir;           // fog near, fog far (metres behind the look plane), mist amount, mist top
 uniform float uLook;         // distance from the camera to the look plane
 uniform float uPpm;          // paper pixels per metre at the look plane
+uniform float uMpp;          // metres per target pixel, one metre away
 layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB;
 float sat(float x) { return clamp(x, 0., 1.); }
 // how far a thing has gone into the mist: 0 here, 1 untouched paper
@@ -180,6 +181,10 @@ uniform sampler2DShadow uShadowS; uniform sampler2DShadow uShadowD;
 uniform vec4 uLeaf;      // season tint for foliage, a = amount
 //#HEAD
 float luma(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
+// Inside a branch always read with lodN / lodP, never with plain texture(): Direct3D would pull such reads out of the branch and make
+// every pixel pay for every material. s = repeats of the texture per metre.
+float lodN(float s, float dep) { return log2(max(s * 512. * dep * uMpp, 1.)); }
+float lodP(float s, float dep) { return log2(max(s * 1024. * dep * uMpp, 1.)); }
 void main() {
   vec3 W = vWp.xyz, N = normalize(vN); float dep = vWp.w;
   if (dot(N, normalize(uEye - W)) < -.12) N = -N;
@@ -196,7 +201,7 @@ void main() {
   float dk = luma(C), ink = .76 * smoothstep(.56, .06, dk) + .15 * smoothstep(.30, .15, dk);                                 // dark things are painted dark before they have a colour; the rest stays paper
   vec3 so = (nf.rgb - .5) * vec3(.0022, .0022, 0.);
   float sh = texture(uShadowS, clamp(vS + so, 0., 1.));
-  if (abs(vD.x - .5) < .5 && abs(vD.y - .5) < .5 && vD.z < 1.) sh = min(sh, texture(uShadowD, vD));
+  if (abs(vD.x - .5) < .5 && abs(vD.y - .5) < .5 && vD.z < 1.) sh = min(sh, textureLod(uShadowD, vD, 0.));
   sh = mix(1., sh, uDay2.x);
   float nl = min(max(dot(N, uSun), 0.) * mix(1., .62 / max(uSun.y, .25), .75), 1.); if (kind == 1) sh = mix(.35, 1., sh);   // a low sun still lights the ground
   float t = 1. - (.62 * nl * sh + .38 * (.5 + .5 * N.y)); t += (nf.r - .5) * .20 + (nz.g - .5) * .12 + (1. - ao) * .34;
@@ -207,17 +212,17 @@ void main() {
     C = mix(C, C * vec3(1.05, .95, .80), smoothstep(.42, .70, nf.g * .5 + nz.r * .5) * .5); extra = .11 * smoothstep(.5, 1., pool); t -= .06 + (1. - ao) * .26; ink *= .5;
   } else if (kind == 1) {                                                          // leaves in clumps
     C = mix(C, uLeaf.rgb * (.55 + .75 * luma(C)), uLeaf.a);
-    vec4 lf = texture(uNoise, vec2(dot(W.xz, vec2(-uFwd.z, uFwd.x)), W.y) * 1.05 + nf.rg * .05); float near = smoothstep(9., 26., 900. / dep);
+    vec4 lf = textureLod(uNoise, vec2(dot(W.xz, vec2(-uFwd.z, uFwd.x)), W.y) * 1.05 + nf.rg * .05, lodN(1.05, dep)); float near = smoothstep(9., 26., 900. / dep);
     float rim = smoothstep(.34, .60, lf.b) * near, own = (lf.a - .5) * near; C *= 1. + own * .34; C = mix(C, C * C * 1.05, rim * .55); extra = rim * .17 + .05 * near * lf.a; t += own * .24 + (nf.r - .5) * .16; ink *= 1. + own * .9;
   } else if (kind == 16) {                                                         // cliffs and mountains: hemp-fibre strokes running down the slope
     float k = dep - uLook > 14. ? .30 : 1.; vec2 q = vec2(dot(W.xz, normalize(vec2(-uFwd.z, uFwd.x)) + N.xz * .35), W.y + dot(N.xz, W.xz) * .15) * k;
-    float side = smoothstep(.36, .80, t), s1 = texture(uPaperT, vec2(q.y * .055 + nz.g * .10, q.x * .150 + (nz.r - .5) * .05)).a, s2 = texture(uPaperT, vec2(q.y * .021 + .37, q.x * .046 + (nz.g - .5) * .04)).a;
+    float side = smoothstep(.36, .80, t), s1 = textureLod(uPaperT, vec2(q.y * .055 + nz.g * .10, q.x * .150 + (nz.r - .5) * .05), lodP(.12 * k, dep)).a, s2 = textureLod(uPaperT, vec2(q.y * .021 + .37, q.x * .046 + (nz.g - .5) * .04), lodP(.04 * k, dep)).a;
     float where = smoothstep(.40, .62, nz.g * .55 + nz.r * .45 + (side - .5) * .40); extra = smoothstep(.55, .70, s1) * where * (.10 + .30 * side) + smoothstep(.58, .74, s2) * (.05 + .20 * side);
     C = mix(C, C * vec3(1.18, 1.10, .92), smoothstep(.45, .75, nf.g) * .5 * (1. - side)); t += (s2 - .5) * .14;
   } else if (kind == 2) {                                                          // water: untouched paper with flowing lines
     bool still = vAux.y > .5;
     float v = still ? fract(W.z * .21) : uv.y, u = still ? W.x : uv.x;
-    float w1 = texture(uNoise, vec2(u * .040 - uTime * .010, v * .16)).r, w2 = texture(uNoise, vec2(u * .058 - uTime * .015, floor(v * 9. + (w1 - .5) * 3.) * .137)).g;
+    float w1 = textureLod(uNoise, vec2(u * .040 - uTime * .010, v * .16), 0.).r, w2 = textureLod(uNoise, vec2(u * .058 - uTime * .015, floor(v * 9. + (w1 - .5) * 3.) * .137), 0.).g;
     float q = v * 9. + (w1 - .5) * 3.0, l = abs(fract(q) - .5) * 2., sw = smoothstep(.44, .70, w2), pxl = fwidth(q);
     float strand = (1. - smoothstep(.05 + .13 * sw, .05 + .13 * sw + max(.07, pxl), l)) * smoothstep(.40, .56, w2) * sat(1.3 - pxl * 1.2);
     float edge = still ? .5 : min(v, 1. - v), bank = smoothstep(.16, .0, edge + (w1 - .5) * .10);
@@ -232,17 +237,17 @@ void main() {
   else if (kind == 17) {                                                           // straw: coils and spokes
     float r = abs(fract(uv.y * 11.) - .5) * 2., s = abs(fract(uv.x * 46. + floor(uv.y * 11.) * .5) - .5) * 2.; extra = (smoothstep(.78, .95, r) * .18 + smoothstep(.80, .96, s) * .10) * smoothstep(8., 46., 900. / dep); C *= .95 + .12 * nf.g;
   } else if (kind == 5) { float k = sin(uv.x * 9. + uv.y * 3.) * .5 + .5; t += .10 * k - .06; ink *= .5; C *= 1. + .6 * uNight.x; }                        // cloth
-  else if (kind == 6) { float s1 = texture(uNoise, W.xz * .23 + W.y * .2).g; extra = smoothstep(.55, .70, s1) * .07; C = mix(C, vec3(.52, .68, .53), .45 * smoothstep(.56, .74, nz.r * .5 + s1 * .5) * smoothstep(.3, .8, N.y)); ink *= mix(.6, 1.08, smoothstep(.30, .15, dk)); }
+  else if (kind == 6) { float s1 = textureLod(uNoise, W.xz * .23 + W.y * .2, lodN(.25, dep)).g; extra = smoothstep(.55, .70, s1) * .07; C = mix(C, vec3(.52, .68, .53), .45 * smoothstep(.56, .74, nz.r * .5 + s1 * .5) * smoothstep(.3, .8, N.y)); ink *= mix(.6, 1.08, smoothstep(.30, .15, dk)); }
   else if (kind == 21) { float g = smoothstep(.2, .9, nl * sh + (nf.g - .5) * .6); C *= .90 + .26 * g; ink *= .25; t = min(t, .62); lum = max(lum, .55); }                 // leaf: bells, signs, the one accent
   else if (kind == 10) { C *= .80 + .45 * smoothstep(.3, .9, nl * sh + (nf.r - .5) * .4); }
   else if (kind == 13) { C = mix(C, vec3(1.), .30 + .30 * step(.5, fract((W.x + W.y) * .8 + nz.r * .3))); ink *= .3; }
   else if (kind == 12) t = min(t, .43);                                            // skin
-  else if (kind == 19) { float v = texture(uPaperT, vec2(W.y * .05 + uTime * .06, W.x * .9)).a; extra = smoothstep(.56, .75, v) * .22 * (1. - uNight.x); C = vec3(.985, .98, .96) * (1. + .9 * uNight.x); t = .2; ink = 0.; fog *= .7; }
+  else if (kind == 19) { float v = textureLod(uPaperT, vec2(W.y * .05 + uTime * .06, W.x * .9), lodP(.6, dep)).a; extra = smoothstep(.56, .75, v) * .22 * (1. - uNight.x); C = vec3(.985, .98, .96) * (1. + .9 * uNight.x); t = .2; ink = 0.; fog *= .7; }
   else if (kind == 20) {                                                           // checked cloth
     vec2 q = uv * vec2(17., 5.6); q.x += .5 * mod(floor(q.y), 2.); vec2 f = abs(fract(q) - .5); float e = .035, k = max(smoothstep(.055 + e, .055, f.x) * step(f.y, .17), smoothstep(.055 + e, .055, f.y) * step(f.x, .17)) * smoothstep(28., 60., 900. / dep); C = mix(C, vec3(.93, .92, .88), k * .85); ink *= 1. - .9 * k;
-  } else if (kind == 18) { float r = abs(fract(uv.y * 9.) - .5) * 2., s = texture(uPaperT, vec2(uv.y * .3, uv.x * 1.7)).a; extra = smoothstep(.74, .94, r) * .25 + smoothstep(.5, .7, s) * .16; }    // roof courses
+  } else if (kind == 18) { float r = abs(fract(uv.y * 9.) - .5) * 2., s = textureLod(uPaperT, vec2(uv.y * .3, uv.x * 1.7), lodP(.25, dep)).a; extra = smoothstep(.74, .94, r) * .25 + smoothstep(.5, .7, s) * .16; }    // roof courses
   else if (kind == 4 || kind == 22) { C *= 1. + .5 * uNight.x; ink *= .4; t = min(t, .80); }                                                                               // paper
-  else if (kind == 7) { float s = texture(uPaperT, vec2(uv.y * .35 + W.y * .1, uv.x * .8 + W.x * .2)).a; extra = smoothstep(.52, .72, s) * .20; }          // wood grain
+  else if (kind == 7) { float s = textureLod(uPaperT, vec2(uv.y * .35 + W.y * .1, uv.x * .8 + W.x * .2), lodP(.6, dep)).a; extra = smoothstep(.52, .72, s) * .20; }          // wood grain
 
 #ifndef PUPPET                                                                       // people shake the snow off
   if (uNight.y > 0. && kind != 2 && kind != 3 && kind != 15) { float s = smoothstep(.52, .70, N.y + (nf.g - .5) * .5) * uNight.y * (kind == 22 ? 0. : kind == 5 ? .2 : 1.); C = mix(C, vec3(.98, .99, 1.), s); ink *= 1. - s; extra *= 1. - .8 * s; }
@@ -399,7 +404,7 @@ void main() { o = vec4(texture(tSrc, vUv * uUse).rgb, 1.); }`;
  */
 export const FX_HIDE = /* glsl */ `
 uniform sampler2D tB; uniform vec2 uUse; uniform vec2 uOut;
-bool hiddenAt(float dep) { return 24. / dep < texture(tB, gl_FragCoord.xy / uOut * uUse).x * .996; }
+bool hiddenAt(float dep) { return 24. / dep < textureLod(tB, gl_FragCoord.xy / uOut * uUse, 0.).x * .996; }
 `;
 
 /** A drop of ink where the player clicked: rings run outwards on the ground, or around a thing. Goes into the pigment layer (paintMaterial). */

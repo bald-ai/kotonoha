@@ -49,6 +49,7 @@ export const U = {
   uAir: { value: new Vector4() },
   uLook: { value: 30 },
   uPpm: { value: 60 },
+  uMpp: { value: 0.0004 },
   uLeaf: { value: new Vector4() },
   uPaper: { value: new Vector3(0.985, 0.968, 0.928) },
   uInk: { value: new Vector3(0.105, 0.098, 0.115) },

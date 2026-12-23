@@ -236,7 +236,7 @@ export class App {
     const c = this.cam, m = this.mood, ctx = this.ctx, r = ctx?.reveal, dt = this.time - this.lastT, lx = c.cam.position.x + c.fwd.x * c.dist, ly = c.cam.position.y + c.fwd.y * c.dist, lz = c.cam.position.z + c.fwd.z * c.dist;
     this.lastT = this.time;
     U.uTime.value = this.time;
-    U.uEye.value.copy(c.cam.position); U.uFwd.value.copy(c.fwd); U.uLook.value = c.dist; U.uPpm.value = 900 / c.tall;
+    U.uEye.value.copy(c.cam.position); U.uFwd.value.copy(c.fwd); U.uLook.value = c.dist; U.uPpm.value = 900 / c.tall; U.uMpp.value = c.tall / (c.dist * U.uRes.value.w);
     U.uPan.value.x = c.panX; U.uPan.value.y = c.panY;
     if (r) { U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uAllNamed.value = r.allNamed ? 1 : 0; }
     U.uNight.value.w = ctx ? ctx.marks(lx, ly, lz, dt) : 0;
