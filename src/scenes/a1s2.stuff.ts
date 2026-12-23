@@ -62,9 +62,15 @@ export const lightMaterial = (): RawShaderMaterial => worldMaterial({ frag: /* g
   { float n_ = max(uNight.x, uDay2.y * smoothstep(-.35, .35, W.x)), r_ = length((W.xy - vec2(0., 3.4)) * vec2(.52, .34)); vec3 l_ = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.);
     C = mix(vec3(1., .985, .92), vec3(1., .87, .56), smoothstep(.15, 1.05, r_ + (nz.r - .5) * .3)); vec3 k_ = mix(vec3(1.), mix(l_, vec3(.34, .45, .64), uDay2.y), n_); C = C / max(k_, vec3(.05)); lum = 0.; shadeOf = 0.; tone = .02; line = 0.; }` });
 
-/** Flames that lick instead of leaning in the wind. */
+/** Flames that lick instead of leaning in the wind: a heart of gold, vermilion tips, the same by day and by night. */
 export const flameMaterial = (): RawShaderMaterial => worldMaterial({
   vert: 'float h_ = max(position.y, 0.); wp.x += sin(uTime * 7.1 - h_ * 4.2 + position.x * 9.) * .11 * h_; wp.z += sin(uTime * 5.3 - h_ * 3.1) * .05 * h_; wp.y += sin(uTime * 9.7 + position.x * 13.) * .06 * h_;',
+  frag: /* glsl */ `
+  { float nt_ = mix(uNight.x, smoothstep(-.35, .35, halfOf(W)), uDay2.y), hot = uv.y * 1.08 - (vCol.g - .48) * .95 + (1. - abs(dot(N, uFwd))) * .26 + (nf.g - .5) * .34 + sin(uTime * 7. - uv.y * 5. + vCol.g * 20.) * .05;
+    vec3 T = mix(vec3(1., .87, .42), vec3(1., .62, .15), smoothstep(.02, .34, hot)); T = mix(T, vec3(.94, .33, .08), smoothstep(.32, .66, hot)); T = mix(T, vec3(.80, .14, .06), smoothstep(.66, 1.05, hot));
+    // whatever light falls on it is taken out again: it shines by itself
+    vec3 k_ = mix(uKey, vec3(.34, .45, .64), nt_ * uDay2.y) * (1. + .55 * nt_ * max(-dot(N, uFwd), 0.)) + lanterns(W, N) * nt_;
+    C = T * mix(1., 1.45, nt_) / max(k_, vec3(.05)); lum = 0.; shadeOf = 0.; tone = .02 + .16 * smoothstep(.3, 1., hot); }`,
 });
 
 /** Water that arrives: 0..1 along its bed. */
@@ -75,13 +81,32 @@ export const waterMaterial = (which: 'ring' | 'spill'): RawShaderMaterial => wor
   frag: which === 'ring' ? /* glsl */ `{ float a = atan(W.x + 1.1, ${f(SAND.z)} - W.z) / 3.14159; if (abs(a) + (nz.g - .5) * .05 > uRun * 1.04) discard; }` : 'if (uv.x > uRun * 9.2 + (nz.g - .5) * .3) discard;',
 });
 
-/** The fan of light that falls out of the open door. */
+/**
+ * The light that falls out of the open door. It reads the depth of the picture and lands on what is really there: the tops of steps and stones catch it,
+ * their fronts stay in the shade, everybody gets a bright edge, and whoever stands in it throws a long shadow towards us.
+ */
 export const rayU = { value: 0 };
+/** Who stands in the light, four at most: x, z, half his width, 1 = there. */
+export const rayWho = { value: new Float32Array(16) };
 export const rayMaterial = (fx: Record<string, IUniform>): RawShaderMaterial => fxMaterial(/* glsl */ `
-precision highp float; in vec3 position; in vec2 uv; out vec2 vU; out float vDep; uniform mat4 viewMatrix; uniform mat4 projectionMatrix;
-void main() { vec4 v = viewMatrix * vec4(position, 1.); vU = uv; vDep = -v.z - .5; gl_Position = projectionMatrix * v; }`, 'precision highp float;' + FX_HIDE + /* glsl */ `
-in vec2 vU; in float vDep; uniform float uRay; uniform float uTime; layout(location = 0) out vec4 o;
-void main() { if (uRay < .01 || hiddenAt(vDep)) discard; float x = abs(vU.x * 2. - 1.), a = (1. - smoothstep(.55, 1., x)) * pow(1. - vU.y, 1.4) * (.82 + .18 * sin(vU.x * 40. + sin(uTime * .7) * 2.)); o = vec4(vec3(1., .90, .62) * a * uRay * .55, 0.); }`, { ...fx, uRay: rayU, uTime: U.uTime });
+precision highp float; in vec3 position; out vec3 vW; flat out vec3 vEye; flat out vec3 vFwd; uniform mat4 viewMatrix; uniform mat4 projectionMatrix;
+void main() { mat3 r = mat3(viewMatrix); vEye = -transpose(r) * viewMatrix[3].xyz; vFwd = -vec3(r[0].z, r[1].z, r[2].z); vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, 'precision highp float;' + FX_HIDE + /* glsl */ `
+in vec3 vW; flat in vec3 vEye; flat in vec3 vFwd; uniform float uRay; uniform vec4 uRayWho[4]; uniform float uTime; layout(location = 0) out vec4 o;
+void main() {
+  if (uRay < .01) discard;
+  vec2 size = vec2(textureSize(tB, 0)), uv = gl_FragCoord.xy / uOut * uUse, k = uOut / (uUse * size); vec3 dy = dFdy(vW) * k.y * 1.5;
+  // the surface under this pixel, and the ones just above and below it: lying flat or standing up?
+  float d0 = 24. / max(textureLod(tB, uv, 0.).x, 1e-3), d1 = 24. / max(textureLod(tB, uv + vec2(0., 1.5) / size, 0.).x, 1e-3), d2 = 24. / max(textureLod(tB, uv - vec2(0., 1.5) / size, 0.).x, 1e-3);
+  vec3 r0 = vW - vEye, r1 = r0 + dy, r2 = r0 - dy, P = vEye + r0 * (d0 / dot(r0, vFwd)), A = vEye + r1 * (d1 / dot(r1, vFwd)), B = vEye + r2 * (d2 / dot(r2, vFwd));
+  float lies = smoothstep(.8, 2.4, (B.z - A.z) / (abs(A.y - B.y) + .9 * length(dy) * d0 / dot(r0, vFwd))), z = P.z + 10.2, wide = (1.75 + .30 * z) * (.25 + .75 * uRay), t = clamp(z / 13., 0., 1.), a = 0.;
+  if (z > 0.) {
+    a = smoothstep(1., mix(.94, .55, t), abs(P.x) / wide) * pow(1. - t, .95) * mix(.12, 1., lies) * smoothstep(5.6, 4.4, P.y - z * .1) * (.90 + .10 * sin(P.x * 3.1 / wide * 6. + sin(uTime * .6) * 1.5));
+    for (int i = 0; i < 4; i++) { vec4 q = uRayWho[i]; float s = P.z - q.y; if (q.w < .5 || s < .12) continue; float x = P.x * (q.y + 13.) / (P.z + 13.), e = .05 + .045 * s; a *= 1. - .88 * smoothstep(q.z + e, q.z - e, abs(x - q.x)) * exp(-s * .085); }
+  }
+  // and a glow in the air in front of the door
+  vec3 Q = vEye + r0 * ((-10.3 - vEye.z) / r0.z); float g = length(vec2(max(abs(Q.x) - 1.5, 0.) * .55, max(abs(Q.y - 3.5) - 1.9, 0.) * .5)); a = max(a, 0.) * .85 + .20 * exp(-g * g * 1.6 - g * .9) * step(-10.4, P.z);
+  o = vec4(vec3(1., .88, .56) * a * uRay, 0.);
+}`, { ...fx, uRay: rayU, uRayWho: rayWho, uTime: U.uTime });
 
 /** Whoever walks over the raked sand leaves prints. They stay while she is here; the oldest go first. */
 export class Prints {

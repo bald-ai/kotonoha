@@ -506,7 +506,9 @@ void main() {
 }`;
 export const HALO_FRAG = `precision highp float;` + FX_HIDE + /* glsl */ `
 in vec2 vP; in vec3 vC; in float vDep; layout(location = 0) out vec4 o;
-void main() { float r = length(vP), a = max(0., 1. - r); if (a <= 0. || hiddenAt(vDep)) discard; a = a * a * (.30 + .9 * a * a * a); o = vec4(vC * a, a * .55); }`;
+void main() { // what stands a little in front of the lamp comes out of the glow softly: a hard cut would draw a patch on every round body
+  float r = length(vP), a = max(0., 1. - r); if (a <= 0.) discard; a *= smoothstep(-.8, 0., 24. / max(textureLod(tB, gl_FragCoord.xy / uOut * uUse, 0.).x, 1e-4) - vDep); if (a < .004) discard;
+  a = a * a * (.30 + .9 * a * a * a); o = vec4(vC * a, a * .55); }`;
 
 /** Weather: a box of falling things that travels with the camera. All motion happens here. */
 export const DRIFT_VERT = /* glsl */ `

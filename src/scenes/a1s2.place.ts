@@ -174,7 +174,8 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   const doors: Place['doors'] = [leaf(-1), leaf(1)];
   const lg = ctx.geo(30); lg.quad([-2, sill, gz - 0.35], [2, sill, gz - 0.35], [2, top, gz - 0.35], [-2, top, gz - 0.35], { color: '#fff8e2', kind: 'emissive', word: 63, line: 'thin', id: 0 });
   const light = ctx.prop(lg, { shadow: false, material: lightMaterial() }); light.visible = false;
-  const ry = ctx.geo(31); ry.sheet(1, 12, (u, v) => { const q = 0.9 + v * 1.9; return [(u * 2 - 1) * 1.9 * q, v < 0.24 ? sill + 0.02 : v < 0.5 ? lerp(TERRACE + 0.03, 0.03, clamp((v - 0.24) / 0.26, 0, 1)) + 0.16 : 0.12, gz + 0.5 + v * 13]; });
+  // the light reads what is under it, so its own shape is only a window in front of everything that can catch it
+  const ry = ctx.geo(31); ry.quad([-7.5, -1, 3.4], [7.5, -1, 3.4], [7.5, 9, 3.4], [-7.5, 9, 3.4]);
   const rays = ctx.mesh(new Mesh(ry.bake(), rayMaterial(ctx.app.pipe.fxUniforms)), 'fx'); rays.visible = false; rays.frustumCulled = false;
 
   await ctx.breathe();
@@ -238,13 +239,13 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   bg.lathe([[0, 0.2], [0.34, 0.2], [0.56, 0.4], [0.68, 0.66], [0.72, 0.7], [0.68, 0.76], [0.6, 0.74], [0.5, 0.52], [0, 0.44]], { sides: 20, crease: 44, color: P.vermilionDeep, kind: 'metal', word: W.fire, line: 'bold' });
   for (let i = 0; i < 5; i++) { const a = i * 1.27; bg.rod([Math.sin(a) * 0.42, 0.62, Math.cos(a) * 0.42], [-Math.sin(a) * 0.3, 0.76 + i * 0.03, -Math.cos(a) * 0.3], 0.07, { sides: 6, color: P.barkDeep, kind: 'wood', word: W.fire, line: 'thin' }); }
   const bowl = ctx.prop(bg); bowl.position.set(AT.fire[0], TERRACE + 0.18, AT.fire[2]);
-  const fl = ctx.geo(9); for (const [x, z, h, r, c] of [[0, 0, 1.35, 0.34, '#f27a2a'], [0.2, 0.1, 0.95, 0.22, '#f9a53c'], [-0.22, 0.08, 0.86, 0.22, '#ee6a26'], [0.02, 0.2, 0.66, 0.18, '#ffd978']] as const) fl.lathe([[0, 0], [r * 0.8, h * 0.12], [r, h * 0.3], [r * 0.62, h * 0.6], [0, h]], { sides: 9, crease: 80, color: c, kind: 'emissive', word: W.fire, line: 'normal' }).cuts(6).bend(0.6, x * 30 + 0.6).swayUp(0.4, 1.3).move(x, 0, z);
+  const fl = ctx.geo(9); for (const [x, z, h, r, c] of [[0, 0, 1.35, 0.34, '#f27a2a'], [0.2, 0.1, 0.95, 0.22, '#f9a53c'], [-0.22, 0.08, 0.86, 0.22, '#ee6a26'], [0.02, 0.2, 0.66, 0.18, '#ffd978']] as const) fl.lathe([[0, 0], [r * 0.8, h * 0.12], [r, h * 0.3], [r * 0.62, h * 0.6], [0, h]], { sides: 9, crease: 80, color: c, kind: 'matte', word: W.fire, line: 'normal' }).cuts(6).bend(0.6, x * 30 + 0.6).swayUp(0.4, 1.3).move(x, 0, z);
   const flames = ctx.prop(fl, { material: flameMaterial(), shadow: false }); bowl.add(flames); flames.position.set(0, 0.68, 0); flames.visible = false;
   ctx.light([AT.fire[0], TERRACE + 1.4, AT.fire[2]], { r: 3.4, color: '#ff9a45', word: W.fire });
   const wt = ctx.geo(10), wp = { color: '#17395d', kind: 'matte', word: W.water, line: 'normal' } as const;       // dark in the white picture, so that everybody sees it is full
   wt.lathe([[0.40, -0.03], [0.44, 0.01], [0.38, 0.09], [0.27, 0.155], [0.14, 0.195], [0, 0.205]], { sides: 18, crease: 70, ...wp });
   for (const [a, len] of [[0.35, 0.42], [-0.5, 0.26], [1.1, 0.18]] as const) { const sx = Math.sin(a), cz2 = Math.cos(a), at2 = (y: number): V3 => { const rr = 0.475 - Math.max(0, -y - 0.02) * 0.24; return [sx * rr, y, cz2 * rr]; }; wt.tube([at2(0.02), at2(-len * 0.4), at2(-len * 0.8), at2(-len)], (v) => 0.030 + 0.030 * v * v, { sides: 6, ...wp }); }
-  wt.plate(Array.from({ length: 16 }, (_, i) => { const t2 = i < 9 ? i / 8 : (15 - i) / 6 - 0.0, r = i < 9 ? 0.105 : 0.082, o2 = i < 9 ? 0 : 0.045, a = -1.35 + t2 * 2.7; return [Math.cos(a) * r - o2, Math.sin(a) * r] as V2; }), 0.012, { color: '#fff6d8', kind: 'emissive', word: 63, line: 'thin' }).rotX(-0.62).move(0.06, 0.16, 0.235);
+  wt.plate(Array.from({ length: 16 }, (_, i) => { const t2 = i < 9 ? i / 8 : (15 - i) / 6 - 0.0, r = i < 9 ? 0.105 : 0.082, o2 = i < 9 ? 0 : 0.045, a = -1.35 + t2 * 2.7; return [Math.cos(a) * r - o2, Math.sin(a) * r] as V2; }), 0.012, { color: '#fffdf2', kind: 'paper', word: 63, line: 'thin' }).rotX(-0.92).move(0.05, 0.152, 0.318);
   const water = ctx.prop(wt, { shadow: false }); cup.add(water); water.position.set(0, 0.72, 0); water.visible = false;
 
   // 水 comes back: over the rim, along the terrace, down beside the steps and once around the sand

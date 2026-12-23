@@ -19,7 +19,7 @@ import { APART, AT, BACK, LIGHT, SHADOW, STAKES, TERRACE } from './a1s2.data';
 import { NAMES, other, Pair, seatOf, sideOf, SILL, type Cast, type Who } from './a1s2.pair';
 import type { Place } from './a1s2.place';
 import type { Sky, SkyKind } from './a1s2.sky';
-import { discU, discX, rayU, runU, sandU } from './a1s2.stuff';
+import { discU, discX, rayU, rayWho, runU, sandU } from './a1s2.stuff';
 
 type Real = 'none' | 'day' | 'night' | 'both';
 type RGB = [number, number, number];
@@ -80,7 +80,7 @@ export class Shrine {
     this.recall();
     this.puzzles();
     this.toys();
-    ctx.onUpdate((dt) => this.life(dt));
+    ctx.onUpdate((dt) => { this.life(dt); if (place.rays.visible) this.shade(); });
     ctx.on('scene:leave', () => audio.loop('river', 0, 1));       // a loop would follow her to the next place
   }
   /** The picture for where she is: near the step the camera comes closer, the sand needs room. */
@@ -463,7 +463,7 @@ export class Shrine {
       this.mark('met'); audio.folk(3);
       void ctx.cam.play('main', 3.6);
       await this.doors(true);
-      for (const w of ['day', 'night'] as const) { const k = this.keeper[w], e = sideOf(w); void (async () => { await k.walkTo([e * 1.8, TERRACE, BACK + 2.45], { free: true, speed: 1.6, face: -e * 0.5 }); await ctx.until(() => k.gait < 0.03); k.settle('sit'); k.lookAt(this.keeper[other(w)]); })(); }
+      for (const w of ['day', 'night'] as const) { const k = this.keeper[w], e = sideOf(w); void (async () => { await k.walkTo([e * 1.8, TERRACE, BACK + 2.45], { free: true, speed: 1.6, face: -e * 0.32 }); await ctx.until(() => k.gait < 0.03); k.settle('sit'); k.lookAt(this.keeper[other(w)]); })(); }
       await ctx.wait(0.6);
       this.busy = false; g.fox.follow();
     });
@@ -486,6 +486,13 @@ export class Shrine {
     light.visible = rays.visible = true; this.way.on = true;
     for (const id of ['door.left', 'door.right']) this.g.signs.entry(`sign:${id}`)?.opacity(0);
     if (live) await this.ctx.tween(2.6, set, ease.inOut); else set(1);
+  }
+
+  /** Everybody who stands in the light of the open door throws a long shadow. */
+  private shade(): void {
+    const a = rayWho.value, { keeper: { day, night }, g, ctx } = this;
+    a[0] = day.pos.x; a[1] = day.pos.z; a[2] = 0.72; a[3] = 1; a[4] = night.pos.x; a[5] = night.pos.z; a[6] = 0.42; a[7] = 1;
+    a[8] = ctx.player.pos.x; a[9] = ctx.player.pos.z; a[10] = 0.3; a[11] = 1; a[12] = g.fox.body.pos.x; a[13] = g.fox.body.pos.z; a[14] = 0.16; a[15] = g.fox.here ? 1 : 0;
   }
 
   // ───────────────────────────────────────────────────────────── the cat
@@ -571,7 +578,7 @@ export class Shrine {
     rayU.value = 0; this.way.on = false;
     if (met) {
       this.put(place.cup, [0.42, TERRACE, BACK + 3.2]); this.put(place.bowl, [-0.42, TERRACE, BACK + 3.2]);
-      for (const w of ['day', 'night'] as const) { const e = sideOf(w), k = keeper[w]; pair.stand(k, [e * 1.8, TERRACE, BACK + 2.45], -e * 0.5); k.lookAt(keeper[other(w)]); }
+      for (const w of ['day', 'night'] as const) { const e = sideOf(w), k = keeper[w]; pair.stand(k, [e * 1.8, TERRACE, BACK + 2.45], -e * 0.32); k.lookAt(keeper[other(w)]); }
       void this.doors(false);
     }
     // what they have said stays in the ground
