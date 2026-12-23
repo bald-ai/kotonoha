@@ -58,7 +58,7 @@ export class Name {
     this.other = ['チ', 'カ'].map((c) => letters.add(c, { at: [0, -9, 0], size: 0.25, word: 63, color: '#ffc04d', lit: 1, tag: 'badge' }).hide());
     const s = Math.min(0.25, 1.06 / N); this.sock = this.letters.map((c) => { const l = letters.add(c, { at: [0, -9, 0], size: s, word: 63, color: '#ffc04d', tag: 'badge' }); l.ink = 0; return l.hide(); });
     this.sky = this.letters.map((c) => letters.add(c, { at: [0, -9, 0], size: 0.4, word: 63, color: '#ffb24d', tag: 'sky' }).hide());
-    for (const [x, y, z, r] of [[0.70, 0.70, 1.10, 0.62], [-0.50, 0.55, 1.05, 0.50]] as const) /* just enough to take the blue out of the night: a coat must keep the colour he chose for her */ ctx.light([SPOT[0] + x, y, SPOT[1] + z], { r, color: '#e0a468', word: C.litHer });
+    for (const [x, y, z, r] of [[0.78, 0.35, 1.20, 0.78], [-0.10, 0.02, 1.45, 0.75]] as const) /* just enough to take the blue out of the night: a coat must keep the colour he chose for her. Neither glow hangs before a face */ ctx.light([SPOT[0] + x, y, SPOT[1] + z], { r, color: '#e0a468', word: C.litHer });
     // ── names in the dark: whoever has one
     this.gold = ink.signs(ctx, 14, { glow: true }); this.gold.mesh.visible = false;
     for (const [who, text] of [['chika', 'チカ'], ['moka', 'モカ'], ['taro', 'タロ'], ['noel', 'ノエル'], ['bag', 'テガミ']] as const) { const first = this.gold.count; for (const c of text) this.gold.add(c, { position: [0, -9, 0], size: 0.24, style: 'paint', color: [1, 0.78, 0.36], opacity: 0, wet: 0 }); this.seats.push({ who, first, n: [...text].length }); }
