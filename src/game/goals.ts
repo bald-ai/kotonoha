@@ -57,7 +57,7 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.2-3.g', ['home'], 'open5'],
     ['goal.2-3.h', ['and'], 'open6'],
     ['goal.2-3.i', ['paint'], 'open7'],
-    ['goal.2-3.j', null, 'open8'],
+    ['goal.2-3.j', ['road'], 'open8'],
   ],
   a2s4: [
     ['goal.2-4.a', ['gate']],

@@ -54,7 +54,7 @@ export class Play {
     const all = c.flags.is('a2s2.all') ? [...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'] : null, stones = () => all ?? this.cast.have();
     this.cup = new EchoPool(c, this.tools, { id: 'cup', water: water.cup, size: 1.4, hand: W.ame, handSize: 0.98, handAt: [0, -0.15], shot: 'cup', show: 'cupup', stand: () => (this.wetNow ? this.nearDry() : [CUP.x + 1.75, CUP.z + 1.0]), stones, home: () => this.shot(), bank: { rim: CUP.r * 1.28, ground: land, most: 8, heads: () => [...this.cast.frogs, this.cast.kachi, this.her], perches: [[this.d.note[0], this.d.note[1] + 0.55, this.d.note[2]], [this.d.frogStone[0] + 0.3, this.d.frogStone[1] + 0.02, this.d.frogStone[2]]], spots: [[-14.3, 0, 1.6], [-13.0, 0, 0.9], [-11.6, 0, 0.8], [-10.9, 0, 1.0], [-11.2, 0, 6.4], [-14.7, 0, 3.4], [-14.5, 0, 5.0], [-8.5, 0, 4.8], [-12.9, 0, 5.8]] } });
     await c.breathe(); this.moon = new EchoPool(c, this.tools, { id: 'moon', water: water.moon, size: 6, hand: W.te, handSize: 6, handAt: [0.4, -4.4], shot: 'moonpool', show: 'hand', stand: () => (this.wetNow ? this.nearDry() : this.her.pos.x > POOL.x ? [rimX(RIM_R, 0.6) + 0.95, 0.6] : [rimX(RIM_L, 1.0) - 0.95, 1.0]), stones, home: () => this.shot(), bank: { rim: POOL.r * 1.1, ground: land, most: 3, spots: [[-9, 0, -3], [12, 0, -3]] } });
-    this.moon.asleep = () => !this.is('hand'); await c.breathe();
+    this.moon.asleep = () => !this.is('hand'); this.moon.slept = () => this.callIt(); await c.breathe();
     this.way = new Crossing(c, W, this.tools, water.moon); this.tools.world.folk = () => this.cast.folk; this.tools.world.base = () => this.air();
 
     await c.breathe();
@@ -354,7 +354,7 @@ export class Play {
     if (F('sign')) { this.board.visible = true; for (const s of this.boardText) void s.write(0.01); if (!F('passed')) this.stand(0); } else if (F('bridge')) void c.opened.then(() => this.nagiComes());
     if (F('passed')) void this.file(false); if (this.wetNow) { const d = this.nearDry(); this.her.place([d[0], land(...d), d[1]]); this.her.settle('hug'); }
     c.zone([[18.2, -4], [21, -4], [21, 5], [18.2, 5]], { enter: () => { if (this.is('passed')) void g.next(); } }); // she need not wait for the others, who are still crossing
-    void c.opened.then(async () => { await g.tell('s22.arrive'); });
+    void c.opened.then(() => g.tell('s22.arrive'));
   }
   private noteT = 0; private kaT = 6; private dryT = 3;
   /** Seen from so high up the moon would only be a slice between two cliffs: there it lies in the water and nowhere else. */

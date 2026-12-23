@@ -170,7 +170,7 @@ export class Flow {
     hear('ki', 1, 'ki', '木'); hear('kawa', 2, 'kawa', '川');
     g.hint({ id: 'crank', open: () => this.state === 3 && !this.busy, look: () => ({ at: { pos: this.crank.pos }, thing: 'stone with a handle' }), think: () => ({ a: { pos: this.boat.pos }, aName: 'boat that does not move', b: { pos: this.crank.pos }, bName: 'stone at the end of its rope' }), show: () => this.turnCrank(), about: { verb: 'turn a crank', needs: ['上', '下'], kanji: '上', funny: 'splash: Nagi is wet' } as never });
     const next = (): RiderId | null => (['gama', 'crab', 'frogs', 'kachi'] as const).find((id) => this.four.boardOf(id) !== this.four.def.is[id]) ?? null;
-    g.hint({ id: 'four', open: () => this.state === 4 && !this.busy && this.riders.get('kachi')!.here, look: () => ({ at: at(LAND.garden.board), thing: 'board with the red gate behind it' }), think: () => ({ a: at(AT.standBoard), aName: 'empty umbrella stand', b: at(LAND.raft.board), bName: 'raft on the water' }),
+    g.hint({ id: 'four', open: () => this.state === 4 && !this.busy && this.riders.get('kachi')!.here, look: () => ({ at: at(LAND.garden.board), thing: 'board with the small gate behind it' }), think: () => ({ a: at(AT.standBoard), aName: 'empty umbrella stand', b: at(LAND.raft.board), bName: 'raft on the water' }),
       show: async () => { const id = next(); if (id) await show(id, this.four.def.is[id])(); }, about: { verb: 'hang a heard word', needs: ['か', 'わ', 'き'], kanji: '月', funny: 'seaweed hats, a heron at the oar' } as never });
     g.hint({ id: 'wani', open: () => this.state === 6 && !this.busy, look: () => ({ at: [-6.2, 0.4, -2.8], thing: 'four logs' }), think: () => ({ a: at(LAND.wani.board), aName: 'board beside the water', b: [-6.2, 0.4, -2.8], bName: 'logs with eyes' }), show: () => this.bow(), about: { verb: 'read a word', needs: ['わ', 'に'], kanji: null, funny: null } as never });
     g.hint({ id: 'kame', open: () => this.state === 7 && !this.busy && !this.kame.done, look: () => ({ at: at(AT.head), thing: 'big rock' }), think: () => ({ a: at(AT.me), aName: 'tiny board', b: hook('kame'), bName: 'board on the island' }), show: async () => { if (!word('kame').board) await show('kame', 'kame')(); else await show('me', 'me')(); }, about: { verb: 'hang a heard word', needs: ['か'], kanji: '島', funny: 'the boulder twitches' } as never });
@@ -355,7 +355,7 @@ export class Flow {
   private async showTree(): Promise<void> {
     const { nagi, ctx, h } = this, b = STONES.ki.board; this.busy = false; nagi.lookAt(null); this.aim.set(AT.willow[0], 2.8, AT.willow[2]); nagi.settle('pole'); await ctx.wait(0.7);
     nagi.tip(v); this.mouth.copy(v); void this.say.say({ text: 'き', romaji: 'ki' }, { now: true }); h.speak(h.words.get('ki')!); await this.fly(this.mouth, [b[0] + 0.88, b[1] - 1.05, b[2] + 0.16]); nagi.settle('ride');
-    this.g.nudge('nud.light', { at: b, draw: 'click', until: () => this.state !== 1 }); void this.tink(1);
+    this.g.nudge('nud.light', { at: [b[0], b[1] + 0.95, b[2]], /* over the board, not on its writing */ draw: 'click', until: () => this.state !== 1 }); void this.tink(1);
   }
   /** It bumps against the hook. It would so much like to hang there. */
   private async tink(n: number): Promise<void> { while (this.state === n && !this.ctx.gone) { await this.ctx.wait(2.6); if (this.state !== n || this.h.held || this.busy) continue; audio.sfx('tok', { gain: 0.35, pan: -0.4 }); await this.ctx.wait(0.24); audio.sfx('tok', { gain: 0.25, pitch: 2, pan: -0.4 }); } }

@@ -210,7 +210,14 @@ export class EchoPool {
   }
   /** A click anywhere: everything three times as fast, until this answer is over. */
   private impatient(): () => void { const f = () => { this.rate = 3; }; window.addEventListener('pointerdown', f, { passive: true }); return () => window.removeEventListener('pointerdown', f); }
-  private async asleepNow(): Promise<void> { const w = this.o.water; w.stir = 0; await this.pause(0.5); w.ring(w.at[0], w.at[2], 0.5); audio.sfx('bubble', { pitch: -10 }); this.tools.drops.splash(w.at[0], w.at[1], w.at[2], 0.25, 5); await this.pause(1.0); this.stones.clear(); await this.pause(0.4); }
+  /** It sleeps, and any other word does not wake it: something large breathes out down there. Then `slept`: whoever knows better may say so. */
+  private async asleepNow(): Promise<void> {
+    const w = this.o.water, x = w.at[0] + this.o.handAt[0], z = w.at[2] + this.o.handAt[1]; w.stir = 0.15; await this.pause(0.3);
+    for (let i = 0; i < 3; i++) { w.ring(x, z, 1.0 - i * 0.2); audio.sfx('bubble', { pitch: -13 + i, gain: 0.6 }); this.tools.drops.splash(x, w.at[1], z, 0.55, 9); await this.pause(0.42); }
+    audio.sfx('snore', { gain: 0.35 }); w.stir = 0; await this.pause(0.6); this.stones.clear(); await this.slept?.(); await this.pause(0.3);
+  }
+  /** After any word but the one that wakes it. */
+  slept: (() => Promise<void>) | null = null;
 
   /** The Hand breaks the surface. */
   async up(pose: HandAct, seconds = this.o.size > 2 ? 0.9 : 0.5): Promise<void> {

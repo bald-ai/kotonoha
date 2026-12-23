@@ -12,6 +12,7 @@ import { Frog, gain, Kachi, Nagi } from '../chars';
 import type { Hand } from '../game/pool/hand';
 import { ease } from '../core/ease';
 import type { Interactable } from '../core/interact';
+import { fx } from '../fx';
 import { MOODS, type MoodSpec } from '../core/mood';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
@@ -99,12 +100,25 @@ export class Story {
     this.row = g.speaker({ id: 'crowd', name: 'the front row', folk: 'river', at: [0.15, 1.0, 5.75] });
     this.fr = frogs.map((f, i) => g.speaker({ id: `frog${i}`, name: 'one of the frogs', folk: 'river', at: { pos: f.pos, lift: 1.15 }, pitch: (i - 1) * 3 }));
     this.bellies = ink.signs(ctx, 3); frogs.forEach((f) => { this.bellies.add(f.sign, { position: [0, -9, 0], size: f.signSize, wet: 1 } as never); });
-    ctx.onUpdate((dt) => { if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); for (let i = 0; i < 3; i++) { frogs[i].signAt(v, qt); v.toArray(AT3); qt.toArray(AT4); this.bellies.place(i, AT3, AT4, BELLY[i]); } });
+    ctx.onUpdate((dt) => { this.makeRoom(dt); this.lead(dt); if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); for (let i = 0; i < 3; i++) { frogs[i].signAt(v, qt); v.toArray(AT3); qt.toArray(AT4); this.bellies.place(i, AT3, AT4, BELLY[i]); } });
     this.lampGlow = c.glows.add(); this.catGlow = c.glows.add(); this.fireGlow = c.glows.add(); this.hookGlow = HOOK_X.map(() => c.glows.add());
     this.wire();
   }
   /** Where the camera rests: on the rail; when the road is open, a little wider, so that she sees it. */
   private rest(seconds: number): void { void this.ctx.cam.play(this.step >= 8 ? 'free' : 'rail', seconds); }
+  private leadT = 0; private lit = 0;
+  /** The play is over and the stage is hers. When she does nothing with it for a while, or walks to the end of the boards, the road of the moon shows its first steps, one light after the other. */
+  private lead(dt: number): void {
+    const p = this.ctx.player.pos, t = this.c.t; if (this.step < 8 || !t.rail.open || t.playing || !this.hands) { this.leadT = 0; return; }
+    if ((this.leadT += dt * (p.x > 8.6 && p.z < 2.2 ? 6 : 1)) < 22) return; this.leadT = 21.3;
+    const u = (this.lit++ % 7) / 6; fx.sparkle([AT.road[0] + 0.4 + (AT.away[0] - AT.road[0]) * u * 0.55, 0.35, AT.road[2] + (AT.away[2] - AT.road[2]) * u * 0.55], { size: 0.8 + u * 0.7, n: 7, quiet: this.lit % 7 !== 1 });
+  }
+  private inFront = 0;
+  /** She never stands before the words one needs: after a moment she goes back to her place beside the stage. */
+  private makeRoom(dt: number): void {
+    const her = this.ctx.player, t = this.c.t, p = her.pos; if (!this.hands || !t.rail.open || t.playing || her.walking || Math.abs(p.x) > 6.9 || p.z > 4.6) { this.inFront = 0; return; }
+    if ((this.inFront += dt) > 1.5) { this.inFront = 0; void her.walkTo([AT.her[0], AT.her[1], AT.her[2]], { face: [0, 0, 0] }); }
+  }
   get step(): number { return this.g.num('step'); }
   set step(n: number) { if (n > this.step) this.g.mark('step', n); }
 
@@ -182,7 +196,7 @@ export class Story {
     later('script', [FRAME.at[0], FRAME.at[1] + 0.4, FRAME.at[2]], 1.35, () => this.step < 6, 'page', () => { void this.c.kachi.play('proclaim'); void this.say('ka.love'); });
     ctx.interact({ id: 'kachi.wish', at: this.c.kachi, lift: 0.9, r: 0.7, remote: true, quiet: true, priority: -0.1, when: () => this.hands && !t.playing && this.step !== 5, use: async () => { if (this.asleep) { void this.say({ text: 'ぐう…', romaji: 'guu…' }, 0.8); return; } if (this.step === 1) this.wish(); else { void this.c.kachi.play('proclaim'); await this.say('ka.love'); } } });
     const stops: Interactable[] = [t.pulls]; for (const id of ['tag:stage/stand', 'tag:stage/beam0', 'tag:stage/beam1', 'tag:stage/beam2', 'frog:ka', 'frog:e', 'frog:ru', ...DRAWERS.map((d) => `drawer:${d}`), 'drawer:kaku', 'drawer:yomu']) { const it = ctx.items.get(id); if (it) stops.push(it); } t.rail.extra = stops;
-    ctx.interact({ id: 'exit', at: { position: new Vector3(AT.road[0] + 0.5, 0.2, AT.road[2]) }, r: 1.1, priority: 0.2, when: () => this.step >= 8 && t.rail.open, use: () => this.leave() });
+    ctx.interact({ id: 'exit', at: { position: new Vector3(AT.road[0] + 0.5, 0.2, AT.road[2]) }, r: 1.9, remote: true, priority: 0.2, when: () => this.step >= 8 && t.rail.open, use: () => this.leave() });
     ctx.zone([[AT.road[0] - 0.7, AT.road[2] - 1.5], [AT.road[0] + 2, AT.road[2] - 1.5], [AT.road[0] + 2, AT.road[2] + 1.5], [AT.road[0] - 0.7, AT.road[2] + 1.5]], { enter: () => { if (this.step >= 8 && t.rail.open) void this.leave(); } }); // walking there is enough
     // To the right of the stage the picture opens up: there lies the road, and the fox sits beside it. (From close by it was beyond the edge, and nobody without keys got away from here.)
     const wide = (on: boolean) => (): void => { if (this.step >= 8 && t.rail.open && !t.playing) void ctx.cam.play(on ? 'main' : 'rail', 1.6); };
@@ -399,7 +413,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     const eater = t.show.make(who as ActorId); if (Math.abs(eater.x + 0.6) > 0.1) void t.show.walk(eater, -0.6, { speed: 0.7 }).then(() => { eater.look(0, 0.2); }); // whoever has eaten it stands in the middle, in its own light
     if (!g.is('gone')) {
       void ctx.cam.play('main', 2.4); await ctx.wait(1.6); void g.fox.sit([3.6, 0, 3.4], { pose: 'innocent' });
-      const say = (n: number, at: V3): void => { if (n % 2 === 0 || n > 9) void g.speaker({ id: `home${n}`, name: 'somebody going home', folk: 'river', at }).say({ text: 'かえる…', romaji: 'kaeru…' }, { now: true, hold: 1.6 }); audio.sfx('say', { who: 'river', gain: 0.4, pan: Math.max(-1, Math.min(1, at[0] / 12)), pitch: -2 + (n % 3) * 2 }); audio.sfx('row', { gain: 0.25, pan: Math.max(-1, Math.min(1, at[0] / 12)) }); };
+      const say = (n: number, at: V3): void => { if (n % 3 === 0 && n < 10) /* everybody says it, but only two flags at a time, and none in front of the frogs, who wear the same word */ void g.speaker({ id: `home${n}`, name: 'somebody going home', folk: 'river', at }).say({ text: 'かえる…', romaji: 'kaeru…' }, { now: true, hold: 1.6 }); audio.sfx('say', { who: 'river', gain: 0.4, pan: Math.max(-1, Math.min(1, at[0] / 12)), pitch: -2 + (n % 3) * 2 }); audio.sfx('row', { gain: 0.25, pan: Math.max(-1, Math.min(1, at[0] / 12)) }); };
       void ctx.cam.play('quiet', 15); const going = crowd.goHome(8.5, say); g.saw('かえる', 'crowd', { heard: true }); await ctx.wait(3.2);
       void kachi.walkTo([-6.15, 0, 2.75], { speed: 0.9 }); void ctx.player.walkTo([5.5, 0, 3.2], { face: [2.4, 0, 1] }); await ctx.wait(1.2); const kana = kanaOf(who); eater.look(0, 0.4); void this.say(who === 'neko' ? 'ka.inside' : { text: `${kana}の なかに つきが ある。` }, 2.4); await ctx.wait(3.6); await going; g.mark('gone');
     } else { crowd.away(); kachi.place([-6.15, 0, 2.75], 0.5); void ctx.player.walkTo([5.5, 0, 3.2], { face: [2.4, 0, 1] }); }
@@ -442,7 +456,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
       g.confirm('かえる', 'frogs', { at: [2.4, 2.4, 1.2] }); void this.say('ka.home', 2.2); await ctx.wait(0.9);
       const e = s.eater ?? s.make('neko'), m0 = s.spot(e, 'mouth'); audio.sfx('hiccup'); e.look(0, 0.6); e.jaw = 1.7; e.sq = 0.1; await ctx.wait(0.45);
       // out it rolls, no bigger than a melon
-      const mo = heaven.moon; heaven.bites.n = 0; mo.eye = 1; mo.scared = 0; mo.show(); ctx.reveal.set(ctx.ch('つき'), 1); const p0: V3 = [m0.x + e.dir * 0.2, 1.72 + m0.y, 0.5]; heaven.at = { x: p0[0], y: p0[1], z: p0[2] }; heaven.size = 0.36 / MOON_SIZE; heaven.light = 0.35; mo.snap(); s.wardrobe.lose(e); s.eater = null; this.glowing(false); audio.sfx('pon', { pitch: 4 }); audio.sfx('rise');
+      const mo = heaven.moon; heaven.bites.n = 0; mo.eye = 1; mo.scared = 0; mo.show(); ctx.reveal.set(ctx.ch('つき'), 1); const p0: V3 = [m0.x + e.dir * 0.2, 1.72 + m0.y, 0.5]; heaven.at = { x: p0[0], y: p0[1], z: p0[2] }; heaven.size = 0.36 / MOON_SIZE; heaven.light = 0.35; heaven.update(0); mo.snap(); /* first small and in the mouth, then at once: it once stood in front of the stage as large as in the sky */ s.wardrobe.lose(e); s.eater = null; this.glowing(false); audio.sfx('pon', { pitch: 4 }); audio.sfx('rise');
       await ctx.tween(0.7, (k) => { heaven.at = { x: p0[0] + e.dir * 0.7 * k, y: p0[1] + 0.5 * k * k, z: 0.5 + 0.9 * k }; heaven.size = (0.36 + 0.34 * k) / MOON_SIZE; }, ease.out); e.jaw = 0; e.sq = 0; e.look(0.4, 1); e.eye = 1.3;
       audio.hush(1, 0.4); audio.cue('moon'); const a: V3 = [heaven.at.x, heaven.at.y, heaven.at.z], b: V3 = [a[0] + 1.5, 11.5, 5], c: V3 = [15, 30, -34], d = AT.moon; void ctx.cam.play('sky', 5.2); frogs.forEach((f) => { f.settle('moon'); });
       await ctx.tween(5.4, (k) => {
@@ -581,15 +595,16 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   /** What the fox helps with, in the order of the evening (act2.md, "Help"). */
   hints(): void {
     const { g, c } = this, { t } = c, stand: V3 = [7, 4.4, 0.8], beam: V3 = [0, 6.5, 0.5], bring = async (sign: string, id: string): Promise<void> => { const q = g.targets.find((x) => x.id === id); if (q && game.bag.has(sign)) await g.bring(q, sign); };
-    const p = (id: string, open: () => boolean, at: V3, thing: string, a: V3 | { pos: Vector3; lift: number }, aName: string, sign: string | null, show: () => void | Promise<void>, about: { verb: string; needs: string; kanji: string; funny: string }): void => { g.hint({ id, open, look: () => ({ at, thing }), think: () => ({ a, aName, b: at, bName: thing }), ...(sign ? { sign: () => sign } : {}), show, about: about as never }); };
+    const p = (id: string, open: () => boolean, at: V3 | { pos: Vector3; lift: number }, thing: string, a: V3 | { pos: Vector3; lift: number }, aName: string, sign: string | null, show: () => void | Promise<void>, about: { verb: string; needs: string; kanji: string; funny: string }): void => { g.hint({ id, open, look: () => ({ at, thing }), think: () => ({ a, aName, b: at, bName: thing }), ...(sign ? { sign: () => sign } : {}), show, about: about as never }); };
     p('wood', () => this.step === 1 && this.hands, [-1.4, 3.4, -1], 'empty places beside the tree', [2.5, 2.6, -1], 'lonely paper tree', '木', () => bring('木', this.beam[2] ? 'tag:stage/beam0' : 'tag:stage/beam2'), { verb: 'hang', needs: 'a tree beside a tree, as she planted them in the grove', kanji: '木 木 is a grove, 木 木 木 a wood, 人 beside 木 is rest', funny: 'the whole house falls asleep' });
-    p('come', () => this.step === 2 && this.hands, stand, 'empty card stand', [-7.4, 1.4, 1.6], 'last three cards', '来', () => (t.cards.char(STAND) === '来' ? this.next() : bring('来', 'tag:stage/stand')), { verb: 'put', needs: 'three cards nobody can read and a stand for whoever is next', kanji: '来 is come, 朝 morning, 夜 night: their pictures say it', funny: 'nobody comes, politely' });
+    p('come', () => this.step === 2 && this.hands, stand, 'empty frame in the right door', [-7.4, 1.4, 1.6], 'theatre man', '来', () => (t.cards.char(STAND) === '来' ? this.next() : bring('来', 'tag:stage/stand')), { verb: 'put', needs: 'three cards nobody can read and a stand for whoever is next', kanji: '来 is come, 朝 morning, 夜 night: their pictures say it', funny: 'nobody comes, politely' });
     p('swap', () => this.step === 3 && this.hands && !t.playing, [-1.6, 1.2, 1], 'small round signs', [-2.8, 1.2, 1], 'lamp', null, () => this.swapTags(), { verb: 'swap', needs: 'the lamp and the hook that the round tags let down', kanji: 'reading ねこ and さかな on the plates', funny: 'a fish with ears' });
-    p('night', () => this.step === 4 && !g.is('night') && this.hands, beam, 'row of picture cards', [-7.4, 1.4, 1.6], 'drawer', '夜', () => bring('夜', 'tag:stage/beam2'), { verb: 'hang', needs: 'who is only about when it is dark?', kanji: '夜 beside 日 on the beam; 月 beside 日 is too bright', funny: 'everybody covers their eyes' });
-    p('moon', () => this.step === 4 && g.is('night') && !g.is('moon') && this.hands, stand, 'card stand', { pos: this.ctx.player.pos, lift: 0.9 }, 'leaf that makes people come', '来', () => (t.cards.char(STAND) === '来' ? this.next() : bring('来', 'tag:stage/stand')), { verb: 'call', needs: '来 once more, now that somebody else is about', kanji: '来', funny: 'five different leaves' });
+    p('night', () => this.step === 4 && !g.is('night') && this.hands, { pos: this.ctx.items.get('tag:stage/beam2')!.pos, lift: 0 }, 'last card over the stage', [0.6, 0.5, 7.0], 'lanterns in the audience', '夜', () => bring('夜', 'tag:stage/beam2'), { verb: 'hang', needs: 'who is only about when it is dark?', kanji: '夜 beside 日 on the beam; 月 beside 日 is too bright', funny: 'everybody covers their eyes' });
+    p('moon', () => this.step === 4 && g.is('night') && !g.is('moon') && this.hands, stand, 'frame in the right door', { pos: this.ctx.player.pos, lift: 0.9 }, 'leaf that makes people come', '来', () => (t.cards.char(STAND) === '来' ? this.next() : bring('来', 'tag:stage/stand')), { verb: 'call', needs: '来 once more, now that somebody else is about', kanji: '来', funny: 'five different leaves' });
     p('eat', () => this.step === 4 && g.is('moon') && this.hands && !t.playing, [0, 0.6, 1], 'new word on the shelf', [0, 3.4, 0], 'paper moon', null, () => this.serveMoon(), { verb: 'swap', needs: 'something on the ledge that is not an actor', kanji: 'つき', funny: 'the real moon has a bite in it' });
     p('home', () => this.step === 5 && this.home && this.hands, [2.4, 1.2, 1], 'three empty hooks', [0.1, 0.4, 5.7], 'three frogs', null, () => this.tapFrog(this.nextFrog()), { verb: 'spell', needs: 'the word everybody said as they left', kanji: 'none: sounds only', funny: 'the cat hiccups a flash of light' });
-    p('paint', () => this.step === 7 && this.blank, stand, 'blank card', [6.6, 2.9, 0.9], 'drawer', 'と', () => { const i = this.ctx.items.get('brush'); if (i) void i.def.use(); }, { verb: 'write', needs: 'the drawer that is called かく', kanji: 'none: the sound と, from the title of the play', funny: 'Kachi paints it himself, badly' });
+    p('paint', () => this.step === 7 && this.blank, stand, 'blank card', [6.6, 2.9, 0.9], 'upper drawer', 'と', () => { const i = this.ctx.items.get('brush'); if (i) void i.def.use(); }, { verb: 'write', needs: 'the drawer that is called かく', kanji: 'none: the sound と, from the title of the play', funny: 'Kachi paints it himself, badly' });
+    p('road', () => this.step >= 8 && t.rail.open && this.hands && !t.playing, [AT.road[0] + 0.5, 0.3, AT.road[2]], 'road of light on the water', [10.4, 2.6, 2.4], 'last lamp on the boards', null, () => this.leave(), { verb: 'walk on', needs: 'the light that the moon lays on the water', kanji: 'none', funny: 'every sentence she can think of, as long as she likes' });
     p('and', () => this.step === 6 && this.hands && !t.playing, [0, 1.2, 1], 'small round signs', [0, 7.5, 1.8], 'title board', null, () => this.lastHelp(), { verb: 'swap', needs: 'the title of the play, and the empty frame over すき', kanji: '好 belongs over すき', funny: 'the fish moves its chair' });
   }
   private nextFrog(): number { const n = this.hung.findIndex((x, i) => x !== i); if (n < 0) return 0; const wrong = this.hung[n]; return wrong !== null ? wrong : n; }

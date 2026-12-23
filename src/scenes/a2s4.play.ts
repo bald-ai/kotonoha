@@ -399,7 +399,7 @@ export class Play {
     if (n === 0) {
       this.busy = false; for (const a of [this.ka, this.e, this.ru, this.kachi]) void (a as Kachi).play('shiver');
       if (!g.is('called')) { await ctx.wait(1.2); if (this.state !== 0) return; void this.shout(); await ctx.wait(4.2); if (this.state !== 0) return; if (!this.busy) { void this.says.kachi.say('ga.kimono'); void this.kachi.play('nod'); } g.mark('called'); }
-      g.nudge('nud.knot', { draw: 'click', at: { pos: this.signGaps[4] }, until: () => this.state !== 0 || g.num('signknot') > 0, after: 3 }); return;
+      g.nudge('nud.knot', { draw: 'click', at: { pos: this.signGaps[4], lift: 0.75 }, /* over the banner */ until: () => this.state !== 0 || g.num('signknot') > 0, after: 3 }); return;
     }
     if (n === 1) { await this.run1(); return; } if (n === 2) { this.busy = false; await this.solve(); return; } if (n === 3) { await this.eggs(); return; } await this.water4(g.is('afloat') ? false : true);
   }

@@ -108,7 +108,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s3 | `home` | goal.2-3.g | The moon is in the cat. Get it back into the sky. | the moon is in the cat (`open5`), until the frogs hang there as かえる |
 | a2s3 | `and` | goal.2-3.h | Find an ending in which nobody gets eaten. | the last card (`open6`), until the two have dinner together |
 | a2s3 | `paint` | goal.2-3.i | The last card is still white. Paint it. | `open7`, until the last card is painted |
-| a2s3 | - | goal.2-3.j | The play is over. Follow the road of the moon. | the theatre is hers (`open8`), until she leaves |
+| a2s3 | `road` | goal.2-3.j | The play is over. Follow the road of the moon. | the theatre is hers (`open8`), until she leaves |
 
 ## II-4 · Where to Breathe
 
