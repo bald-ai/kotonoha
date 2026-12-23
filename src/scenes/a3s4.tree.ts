@@ -90,9 +90,10 @@ const FIR = /* glsl */ `
 if (kind == 1) {
   float v = vUv.y, u = vUv.x, rim = v + .055 * sin(u * 8. + W.y * 5. + W.x) + (nz.r - .5) * .26 + (nf.g - .5) * .10;
   own *= .86 + .26 * nf.a; own = mix(own * .50, own * 1.12, smoothstep(.10, .85, v));
-  float lie = texture(uNoise, vec2(atan(W.x, W.z + 4.7) * .55, W.y * .21)).r, sn = smoothstep(.70, .80, rim) * smoothstep(1.02, .93, v + (nf.r - .5) * .14) * smoothstep(.10, .42, N.y) * smoothstep(.40, .56, lie + (nz.b - .5) * .3) * uNight.y;
+  float lie = texture(uNoise, vec2(atan(W.x, W.z + 4.7) * .55, W.y * .21)).r, sn = smoothstep(.70, .80, rim) * smoothstep(1.02, .93, v + (nf.r - .5) * .14) * smoothstep(.10, .42, N.y) * smoothstep(.44, .60, lie + (nz.b - .5) * .07) * uNight.y;
   C = mix(own, vec3(.90, .94, 1.), sn);
   tone = max(tone * .8, .74 * pow(1. - luma(own), 1.5) * (1. - sn) * (.85 + .3 * nz.g));
+  tone *= 1. - .8 * sn;
   float gl = uFir[0] * smoothstep(uFir[1] - .55, uFir[1] + .35, W.y) * uNight.x;
   if (gl > 0.) { C = mix(C, shine(mix(own * vec3(1.58, 1.42, 1.06) + vec3(.050, .030, .0) * v, vec3(1., .92, .80) * .92, sn), N, W), gl * .88); tone *= 1. - .25 * gl; }
 }`;

@@ -256,14 +256,14 @@ export function square(ctx: SceneCtx): void {
 
   // the switch: a red box on a post with one fat button, cables running to the tree
   g.group(() => {
-    const word = C.tree;
+    const word = C.switch;
     g.box(0.16, 0.8, 0.16, { color: IRON, kind: 'metal', word, bevel: 0.02 });
     g.box(1.0, 0.62, 0.42, { color: Q.vermilionDeep, kind: 'wood', word, bevel: 0.05, line: 'use' }).move(0, 0.72, 0);
     g.box(1.76, 0.58, 0.2, { color: WOOD_D, kind: 'wood', word, bevel: 0.03, line: 'bold' }).move(0, 1.44, -0.05);
     snowSlab(g, 1.94, 0.44, 0.17, { seed: 3 }).paint({ word }).move(0, 2.02, -0.05);
     g.lathe([[0.24, 0], [0.25, 0.05], [0.2, 0.06]], { sides: 18, color: '#d59a44', kind: 'metal', word }).rotX(Math.PI / 2).move(0, 1.02, 0.2);
   }).at(P.switch);
-  g.tube(curve([[0.35, 0.5, 0.2], [0.7, 0.04, 0.1], [0.9, 0.05, -1.0], [0.4, 0.05, -1.9], [0.2, 0.34, -2.7]], 14), 0.035, { sides: 5, color: IRON, kind: 'metal', word: C.tree });
+  g.tube(curve([[0.35, 0.5, 0.2], [0.7, 0.04, 0.1], [0.9, 0.05, -1.0], [0.4, 0.05, -1.9], [0.2, 0.34, -2.7]], 14), 0.035, { sides: 5, color: IRON, kind: 'metal', word: C.switch });
 
   // ring around the tree, fence, and the old plate
   g.group(() => {

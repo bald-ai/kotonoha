@@ -93,10 +93,11 @@ const SHEET_FRAG = /* glsl */ `
   float far = .10 + .10 * exp(-q.y * -1.2) * 0.;
   // an envelope is folded: a flap at the back above, one seam down the middle, both only seen against the light
   float seam = 0.; if (uSheetLook[1] > .5) { seam = smoothstep(.016, .004, abs((q.x - .62) * asp)) * .30 + smoothstep(.010, .002, abs(q.y - .115 - .015 * sin(q.x * 3.14))) * .5 + step(q.y, .115) * .16 + step(.62, q.x) * .07; }
-  float lightK = k * (core * 1.05 + skirt * .62) * thin * (1. - seam * .55);
+  float below = exp(-(1. - q.y) * 3.1) * (.55 + .45 * k) * step(.001, uHot.z);                     // the flame itself stands right under the paper
+  float lightK = (k * (core * 1.20 + skirt * .82) + below * .46) * thin * (1. - seam * .55);
   vec3 cold = sheet * vec3(.56, .60, .71) * (.86 + .22 * cl.g) * (1. - seam * .12);
   vec3 warm = mix(vec3(.90, .46, .17), vec3(1.0, .80, .46), sat(core * .95 + skirt * .22)) * sheet;
-  vec3 night = mix(cold, warm * 1.10, sat(lightK * 1.12));
+  vec3 night = mix(cold, warm * (1.12 + .30 * core * k), sat(lightK * 1.15));
   // brown and curling where the fire was too big
   float corner = uSheetLook[3] * smoothstep(.62, .0, length(vec2((1. - q.x) * asp, 1. - q.y)) * 1.6 + (cl.r - .5) * .5 + (1. - uSheetLook[3]) * .5); night = mix(night, vec3(.34, .19, .09), corner * .92);
   C = uNight.x > .02 ? shine(night, N, W) : sheet; tone = mix(tone * .35, .0, sat(lightK)); lum = 0.; }`;

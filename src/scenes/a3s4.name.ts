@@ -28,7 +28,7 @@ import { land, onMoka, onWords, toWorld, WORDSTALL } from './a3s4.town';
 /** Where she stands when it gets quiet. */
 const SPOT: V2 = [-1.85, 0.75];
 /** Size of a letter in the sky, and how high they hang. */
-const SKY = (n: number): number => Math.min(4.3, 30 / n), HIGH = 16.4;
+const SKY = (n: number): number => Math.min(4.3, 30 / n), HIGH = 15.8;
 export class Name {
   private badge!: Mesh; private gap!: Mesh; private hers!: Mesh; private other: Lamp[] = []; private sock: Lamp[] = []; private sky: Lamp[] = []; private glyphs!: InkGlyphs; private g0 = 0; private gold!: InkGlyphs; private paper!: Mesh; private edge!: Mesh; private curtain!: Mesh; private readonly seats: { who: FolkId | 'bag'; first: number; n: number }[] = [];
   private readonly hollow = new Vector3(); private readonly at = new Vector3(); private near = 0; private busy = false; private low = 0; private drift = 0; private homesFrom = 0;
@@ -69,7 +69,7 @@ export class Name {
     const { letters, close, goods, env } = this.m, list: { word: string; pick: number; y: number }[] = []; close.paper.dress({ kind: 'envelope', signs: env.glyphs, h: 1.02 }); close.pose(1); const v = new Vector3(); this.homesFrom = letters.list.length;
     env.glyphs.forEach((gl, i) => {
       if (gl.to || gl.char === '・') { this.homeOf.push({ sign: -1, pick: 0 }); return; }
-      const h = homeSign(gl.char, goods.words.map((w) => w.kata), this.m.full), cs = [...h.word], old = list.findIndex((x) => x.word === h.word);
+      const h = homeSign(gl.char, goods.words.map((w) => w.kata), this.m.street), cs = [...h.word], old = list.findIndex((x) => x.word === h.word);
       if (old >= 0) { const used = this.homeOf.filter((x) => x.sign === old).map((x) => x.pick), free = cs.findIndex((c, k) => c === gl.char && !used.includes(k)); this.homeOf.push({ sign: old, pick: free >= 0 ? free : h.pick }); return; }
       this.homeOf.push({ sign: list.length, pick: h.pick }); list.push({ ...h, y: close.paper.world(0.5, close.paper.at(i).y, v).y });
     });
@@ -97,7 +97,7 @@ export class Name {
   }
   /** The lamps of the square sink low. */
   private async sink(k: number, s: number): Promise<void> {
-    const m = this.m, { ctx, L } = m, a = this.low, on = Float32Array.from(L.on), full = SHINING.map((g) => (this.low > 0 ? on[g] / (1 - 0.72 * this.low) : on[g])); if (s > 0) audio.hush(1 - 0.85 * k, s); this.hub.fire?.(k > 0 ? 0.55 : 1, Math.max(0.05, s));
+    const m = this.m, { ctx, L } = m, a = this.low, on = Float32Array.from(L.on), full = SHINING.map((g) => (this.low > 0 ? on[g] / (1 - 0.72 * this.low) : on[g])); if (s > 0) audio.hush(1 - 0.85 * k, s); this.hub.fire?.(k > 0 ? 0.42 : 0.75, Math.max(0.05, s));
     const set = (q: number): void => { this.low = a + (k - a) * q; SHINING.forEach((g, i) => { L.on[g] = full[i] * (1 - 0.72 * this.low); }); for (const id of CROWD) m.cast[id].flame = 1 - 0.45 * this.low; for (const l of m.letters.list) if (l.word !== 63 && l.visible && l.ink > 0) { l.lit = 1 - 0.62 * this.low; l.touch(); } };
     for (const c of POOLS) { if (k > 0) ctx.reveal.set(c, 0); else void ctx.reveal.flood(c, [0, 0.3, 0], { seconds: 1.8, reach: 26 }); } if (s > 0) await ctx.tween(s, set); else set(1);
   }
@@ -166,7 +166,7 @@ export class Name {
   /** A blink of ink between the square and the picture from close by. */
   private async blink(mid: () => void, close = 0.7, open = 1.5): Promise<void> { const w = this.m.ctx.app.pipe.P.uWipe.value, { ctx } = this.m; w.y = 0.6; w.z = 1; await ctx.tween(close, (k) => { w.x = Math.min(0.999, k); }, ease.soft); mid(); await ctx.wait(0.12); await ctx.tween(open, (k) => { w.x = 1 - k; }, ease.soft); w.x = 0; }
   private toClose(what: 'name' | 'slip'): void {
-    const { ctx, L, close, cast, letters } = this.m, n = cast.noel; this.saved = { on: Float32Array.from(L.on), pos: [n.pos.x, n.pos.y, n.pos.z], yaw: n.yaw, scale: n.scale, disc: this.m.ctx.mood.num('disc') }; L.on.fill(0); L.on[G.cage] = 0.55; if (what === 'name') letters.limit(); close.show(what); close.pose(1); ctx.reveal.set(C.close, 1); ctx.mood.set({ disc: 0 });
+    const { ctx, L, close, cast, letters } = this.m, n = cast.noel; this.saved = { on: Float32Array.from(L.on), pos: [n.pos.x, n.pos.y, n.pos.z], yaw: n.yaw, scale: n.scale, disc: this.m.ctx.mood.num('disc') }; L.on.fill(0); L.on[G.cage] = 0.72; if (what === 'name') letters.limit(); close.show(what); close.pose(1); ctx.reveal.set(C.close, 1); ctx.mood.set({ disc: 0 });
     if (what === 'name') { n.nav = null; n.stop(); n.scale = CloseUp.NOEL; n.settle('stand'); n.place(close.noel(), 0); n.lookAt(null); n.flame = 0.85; } ctx.cam.cut('warm');
   }
   private toSquare(shot: Parameters<Market['ctx']['cam']['cut']>[0]): void {

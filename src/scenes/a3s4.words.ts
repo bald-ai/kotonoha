@@ -112,8 +112,8 @@ export class Words {
   private shown: { remove(): void } | null = null;
   /** The fire flares up, and brown signs come out of blank paper, from the lower edge upwards. */
   private async bloom(live = true): Promise<void> {
-    const m = this.m, { ctx } = m, f = this.fu.uFire.value; this.written.mesh.visible = true; if (!live) { f[0] = 1; for (const s of this.slipAt) for (let k = 0; k < s.n; k++) this.written.setOpacity(s.first + k, 1); return; }
-    void ctx.cam.play({ look: [7.6, 1.95, -0.9], yaw: -14, pitch: 6, frame: [9.6, 5.4], follow: 0 }, 1.6); audio.sfx('fire'); audio.loop('fire', 0.6); m.lamp(C.litFire, true, [P.fire[0], 1, P.fire[2]]); void ctx.tween(1.2, (k) => { f[0] = 0.35 + 1.1 * k; }).then(() => ctx.tween(2.5, (k) => { f[0] = 1.45 - 0.45 * k; }));
+    const m = this.m, { ctx } = m, f = this.fu.uFire.value; this.written.mesh.visible = true; if (!live) { f[0] = 0.75; for (const s of this.slipAt) for (let k = 0; k < s.n; k++) this.written.setOpacity(s.first + k, 1); return; }
+    void ctx.cam.play({ look: [7.6, 1.95, -0.9], yaw: -14, pitch: 6, frame: [9.6, 5.4], follow: 0 }, 1.6); audio.sfx('fire'); audio.loop('fire', 0.6); m.lamp(C.litFire, true, [P.fire[0], 1, P.fire[2]]); void ctx.tween(1.2, (k) => { f[0] = 0.35 + 1.1 * k; }).then(() => ctx.tween(2.5, (k) => { f[0] = 1.45 - 0.70 * k; }));
     void m.flood(C.words, [P.fire[0], 0.8, P.fire[2]], { seconds: 3.4, reach: 9 }); void m.flood(C.seller, [P.fire[0], 0.8, P.fire[2]], { seconds: 3.4, reach: 9 }); audio.sfx('scorch');
     await ctx.wait(0.5); m.lamp(C.litWords, true, onWords([0, 2, 0.8]));
     await ctx.tween(3.0, (t) => { this.slipAt.forEach((s, i) => { const near = Math.hypot(s.p[0] - P.fire[0], s.p[2] - P.fire[2]) / 6; for (let k = 0; k < s.n; k++) { const d = near * 0.5 + (1 - k / s.n) * 0.16 + (i % 5) * 0.02; this.written.setOpacity(s.first + k, Math.max(0, Math.min(1, (t - d) / 0.26))); } }); }, ease.linear);
@@ -123,17 +123,19 @@ export class Words {
   /** スキ, read from the wrong side of the paper. */
   private async children(): Promise<void> {
     const m = this.m, { ctx } = m, g = m.cast.girl, b = m.cast.boy, paper = m.close.paper; g.nav = b.nav = null;
-    void ctx.cam.play({ look: [4.75, 0.85, -0.9], yaw: 0, pitch: 5, frame: [4.3, 2.42], follow: 0 }, 1.8);
-    b.settle('offer'); await b.walkTo(on(5.55, -1.25), { free: true, speed: 1.4, face: -1.3 }); await g.turnTo(1.3); const s = this.goods.add('envelope', [5.25, 0.78, -1.1], { size: 0.8 }); await ctx.wait(0.4); await s.hop([4.95, 0.95, -0.95], 0.5, 0.15); b.settle('shy'); void b.turnTo(1.9); // he looks away
+    // in the open snow between the tree and the fire: she on the left, he comes from the right, the paper over her head
+    const X = 3.35, Z = -0.75; g.nav = null; void g.walkTo(on(X, Z), { free: true, speed: 1.3, face: 0.2 });
+    void ctx.cam.play({ look: [X + 0.42, 0.92, Z], yaw: 0, pitch: 4.5, frame: [3.7, 2.08], fov: 24, follow: 0 }, 1.8);
+    b.settle('offer'); await b.walkTo(on(X + 0.95, Z - 0.05), { free: true, speed: 1.5, face: -1.4 }); await g.turnTo(1.35); const s = this.goods.add('envelope', [X + 0.62, 0.86, Z + 0.08], { size: 0.9 }); await ctx.wait(0.4); await s.hop([X + 0.25, 1.0, Z + 0.1], 0.5, 0.15); b.settle('shy'); void b.turnTo(1.9); // he looks away
     await ctx.wait(0.5); this.goods.free(s);
     // she turns to us and holds it over her own little flame
-    g.settle('hold'); await g.turnTo(0.0); const top = 0.55 * 0.92 + 0.4 * 0.92; paper.dress({ kind: 'slip', signs: [{ char: 'ス' }, { char: 'キ' }], h: 0.52, aspect: 0.5 }); paper.mesh.position.set(g.pos.x, land(g.pos.x, g.pos.z) + top + 0.34, g.pos.z + 0.18); paper.mesh.rotation.set(-0.12, 0, 0.02); paper.mesh.visible = true; paper.heat(0.5, 0.86, 0);
+    g.settle('hold'); await g.turnTo(0.0); const top = 0.55 * 0.92 + 0.4 * 0.92; paper.dress({ kind: 'slip', signs: [{ char: 'ス' }, { char: 'キ' }], h: 0.66, aspect: 0.54 }); paper.mesh.position.set(g.pos.x, land(g.pos.x, g.pos.z) + top + 0.40, g.pos.z + 0.16); paper.mesh.rotation.set(-0.12, 0, 0.02); paper.mesh.visible = true; paper.heat(0.5, 0.86, 0);
     await ctx.tween(0.7, (k) => paper.heat(0.5, 0.9 - 0.1 * k, k)); audio.sfx('scorch');
-    for (const i of [1, 0]) { /* from below upwards, where her flame is */ await ctx.tween(1.1, (k) => { paper.done[i] = k; const a = paper.at(i); paper.heat(0.5, a.y + 0.12 * (1 - k), 1); }, ease.linear); }
+    for (const i of [1, 0]) { /* from below upwards, where her flame is */ await ctx.tween(1.25, (k) => { paper.done[i] = k; const a = paper.at(i); paper.heat(0.5, a.y + 0.12 * (1 - k), 1); }, ease.linear); }
     audio.beat('ス'); audio.beat('キ', 1, 0, 0.35); m.g.saw('スキ', 'slip'); await ctx.wait(1.1);
     g.look; void g.play('surprise'); g.flame = 1.5; g.settle('shy'); (g.body.mesh.material as { uniforms?: unknown }); await ctx.wait(0.7);
     // he stands behind the paper. Her light comes through it: he reads it the other way round
-    void b.walkTo(on(4.75, -2.0), { free: true, speed: 1.6, face: 0 }).then(() => { b.settle('peer'); }); await ctx.wait(1.5); audio.beat('キ'); audio.beat('ス', 1, 0, 0.3); await m.say('boy', 'キス？', { act: 'huh', hold: 0.7 });
+    void b.walkTo(on(X + 0.42, Z - 0.62), { free: true, speed: 1.6, face: -0.35 }).then(() => { b.settle('peer'); }); await ctx.wait(1.5); audio.beat('キ'); audio.beat('ス', 1, 0, 0.3); await m.say('boy', 'キス？', { act: 'huh', hold: 0.7 });
     b.flame = 1.9; b.gape = 1; await ctx.wait(0.5); audio.sfx('boing'); void b.play('fall').then(() => { b.settle('lie'); }); await ctx.wait(0.85); audio.sfx('pof'); void g.play('laugh'); await ctx.wait(1.4);
     paper.mesh.visible = false; g.settle('shy'); b.flame = 1.2; b.gape = 0; m.mark('kids'); await this.slip();
   }
@@ -156,7 +158,7 @@ export class Words {
   restore(): void {
     const m = this.m; if (m.is('read')) { this.glyphs.setOpacity(this.stones[3].glyph, 0); const [fx, fy, fz] = WORDSTALL.frame; this.stones[3].item.pos.set(...onWords([fx - 0.32, fy, fz + 0.10])); this.stones[3].item.size = 1.12; this.stones[3].item.lean = 0; this.stones[3].item.touch(); (m.g.signs.entry('sign:frame') as { opacity(k: number): void } | null)?.opacity(0); this.glyphs.add('読', { position: onWords([fx, fy, fz + 0.16]), rotation: quat(this.yaw), size: 0.92, style: 'paint', color: gold }); void this.bloom(false); m.ctx.reveal.set(C.words, 1); m.ctx.reveal.set(C.seller, 1); m.lamp(C.litFire, true); m.lamp(C.litWords, true); audio.loop('fire', 0.5); }
     if (m.is('read') && !m.is('kids')) void m.ctx.opened.then(() => m.ctx.cutscene(() => this.children()));
-    if (m.is('kids')) { const b = m.cast.boy; b.nav = null; b.place(on(5.35, -1.55), -0.6); b.settle('shy'); m.cast.girl.settle('shy'); }
+    if (m.is('kids')) { const b = m.cast.boy; b.nav = null; b.place(on(3.95, -1.3), -0.5); b.settle('shy'); const g = m.cast.girl; g.nav = null; g.place(on(3.35, -0.75), 0.3); g.settle('shy'); }
     if (m.is('kids') && !this.done) { const h = m.her.pos; this.given = this.goods.add('envelope', [h.x, h.y + 0.9, h.z], { size: 0.75 }); this.hold(); }
     if (this.done) m.L.set(G.words, 1);
   }

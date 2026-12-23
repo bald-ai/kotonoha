@@ -42,8 +42,8 @@ export class Hub {
       const lit = g.sign({ id: `plate.${i}l`, text: t, at: onPlate([x, 0.80, 0.115]), size: 0.215, yaw: 0.22, style: 'glow', color: '#ffcf70', touch: false }); lit.opacity(0); this.plate.push(lit);
     }
     // ── the switch: a fat button, and over it ス タ ー and a hole
-    this.sockets = ['ス', 'タ', 'ー', 'ト'].map((c, i) => letters.add(c, { at: onBox([(i - 1.5) * SOCK, 1.735, 0.075]), size: 0.39, word: C.tree, color: '#ffc04d', tag: `sock${i}` })); this.sockets[3].ink = 0; this.sockets[3].touch();
-    const k = new Geo(152); k.lathe([[0.175, 0], [0.185, 0.05], [0.16, 0.10], [0.05, 0.125], [0, 0.125]], { sides: 22, color: '#e8492c', kind: 'metal', word: C.tree, line: 'use' }).rotX(Math.PI / 2);
+    this.sockets = ['ス', 'タ', 'ー', 'ト'].map((c, i) => letters.add(c, { at: onBox([(i - 1.5) * SOCK, 1.735, 0.075]), size: 0.39, word: C.switch, color: '#ffc04d', tag: `sock${i}` })); this.sockets[3].ink = 0; this.sockets[3].touch();
+    const k = new Geo(152); k.lathe([[0.175, 0], [0.185, 0.05], [0.16, 0.10], [0.05, 0.125], [0, 0.125]], { sides: 22, color: '#e8492c', kind: 'metal', word: C.switch, line: 'use' }).rotX(Math.PI / 2);
     this.button = ctx.prop(k, { shadow: false }); this.button.position.set(...onBox([0, 1.02, 0.245])); L.glow(onBox([0, 1.02, 0.45]), 0.62, '#ff7a4a', G.button);
     const stand: readonly [number, number] = [BOX[0] - 0.95, BOX[2] + 0.75];
     ctx.interact({ id: 'switch', at: onBox([0, 1.05, 0.3]), r: 0.42, stand, when: () => m.is('arch') && !m.is('tree') && !this.busy && !m.carries('lamp'), use: () => this.press() });
@@ -83,8 +83,8 @@ export class Hub {
     m.g.progress();
   }
   private async hum(live = true): Promise<void> {
-    const m = this.m, { ctx, L } = m; audio.loop('neon', 0.35); for (let i = 0; i < 3; i++) { const l = this.sockets[i]; if (live) void ctx.wait(i * 0.2).then(() => m.glow(l, 0.45, 0.5)); else { l.lit = 0.45; l.touch(); } } L.set(G.button, live ? 0 : 1); if (!live) return;
-    void ctx.reveal.flood(C.tree, onBox([0, 1.2, 0]), { seconds: 0.01, reach: 0.01 });
+    const m = this.m, { ctx, L } = m; audio.loop('neon', 0.35); for (let i = 0; i < 3; i++) { const l = this.sockets[i]; if (live) void ctx.wait(i * 0.2).then(() => m.glow(l, 0.45, 0.5)); else { l.lit = 0.45; l.touch(); } } L.set(G.button, live ? 0 : 1); if (!live) { ctx.reveal.set(C.switch, 1); return; }
+    void ctx.reveal.flood(C.switch, onBox([0, 1.6, 0]), { seconds: 1.6, reach: 5 });
     await ctx.cam.play({ look: [0, 1.75, 0], frame: [9.6, 5.4], yaw: 0, pitch: 9, follow: 0 }, 1.8); void L.fade(G.button, 1, 0.9); const c = m.chika; await c.walkTo([1.25, 0, 1.1], { speed: 3.0 }); void c.turnTo([0, 0.3] as never); void c.play('point'); await ctx.wait(1.4); c.lookAt(m.her); await ctx.cam.play('walk', 1.5);
   }
   private async knock(): Promise<void> { const m = this.m; audio.sfx('knock'); await m.ctx.wait(0.5); void this.voice.say({ text: 'ハイッテマス！', romaji: 'haittemasu!', words: [] }, { now: true, hold: 0.8 }); await m.ctx.wait(0.6); }
@@ -188,7 +188,7 @@ export class Hub {
   /** A ring of colour runs from the foot of the tree over the square, the roofs, the valley, up the mountain. */
   private async ring(): Promise<void> {
     const m = this.m, { ctx, L } = m; audio.cue('treelight'); audio.sfx('flood'); audio.hush(1, 0.8); audio.layers(6, 6); audio.loop('crowd', 0.6); audio.loop('fire', 0.4);
-    for (const c of PLACES) if (!ctx.reveal.isOpen(c)) void ctx.reveal.flood(c, FOOT, { seconds: 3.0, reach: 30 }); void ctx.reveal.flood(C.town, FOOT, { seconds: 5.0, reach: 125 }); void ctx.mood.to({ paper: MOODS.snowNight.paper }, 1.6); void ctx.wait(0.5).then(() => this.fire?.(1.15, 0.7));
+    for (const c of PLACES) if (!ctx.reveal.isOpen(c)) void ctx.reveal.flood(c, FOOT, { seconds: 3.0, reach: 30 }); void ctx.reveal.flood(C.town, FOOT, { seconds: 5.0, reach: 125 }); void ctx.mood.to({ paper: MOODS.snowNight.paper }, 1.6); void ctx.wait(0.5).then(() => this.fire?.(0.8, 0.7));
     for (const c of LIT) void ctx.reveal.flood(c, FOOT, { seconds: 2.6, reach: 30 }); void ctx.tween(1.6, (k) => { L.on[G.star] = 1.55 - 0.45 * k; L.on[G.tree] = 1.4 - 0.4 * k; L.on[G.ember] = 1.5 - 0.5 * k; });
     const at: readonly (readonly [number, number])[] = [[G.strStalls, 0.1], [G.strMoka, 0.1], [G.strWords, 0.1], [G.tabA, 0.35], [G.tabC, 0.4], [G.tabB, 0.45], [G.words, 0.5], [G.moka, 0.55], [G.stalls, 0.6], [G.tabD, 0.65], [G.hut, 0.8], [G.box, 1.1], [G.ride, 1.1], [G.arch, 1.0], [G.fire, 0.5]];
     for (const [g, t] of at) void ctx.wait(t).then(() => L.fade(g, 1, 0.35)); void ctx.wait(1.0).then(() => L.fade(G.town, 1, 3.6, 'climb'));
@@ -212,6 +212,6 @@ export class Hub {
   }
 }
 /** Places that get their colour with the great ring, and lamps that only give light. Noel is not among them. */
-const PLACES = [C.ground, C.arch, C.stalls, C.moka, C.words, C.tabA, C.tabB, C.tabC, C.tabD, C.box, C.ride, C.post, C.seller, C.kids, C.hut, C.taro, C.gifts, C.stairs];
+const PLACES = [C.ground, C.arch, C.stalls, C.moka, C.words, C.tabA, C.tabB, C.tabC, C.tabD, C.box, C.ride, C.post, C.seller, C.kids, C.hut, C.taro, C.gifts, C.stairs, C.switch];
 const LIT = [C.litArch, C.litStalls, C.litMoka, C.litWords, C.litA, C.litB, C.litC, C.litD, C.litTree, C.litChika, C.litHut, C.litBox, C.litFire];
 void byArch;

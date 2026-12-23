@@ -52,6 +52,8 @@ export class Market implements Pack {
   mark(k: string): void { this.g.mark(k); }
   /** The scenes before this one are in the build and she has walked through them. */
   get full(): boolean { return store.is('cabinDone'); }
+  /** She has seen the lamp street, so its signs may stand beside her letters. */
+  get street(): boolean { return store.is('streetDone'); }
 
   // ───────────────────────────────────────── speaking
 

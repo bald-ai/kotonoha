@@ -2,10 +2,9 @@
  * III-4, M5: presents (docs/acts/act3.md §6.4). Sleigh bells, a shadow over the moon, thump. Every tag ends in へ, "to": the one letter that
  * looks the same by the river and in the lantern town. She is the courier. And one present is for somebody nobody knows.
  */
-import { Mesh, Vector3 } from 'three';
+import { type Mesh, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
-import { MAT } from '../core/materials';
 import type { InkGlyphs } from '../ink';
 import { Geo, type V2, type V3 } from '../kit/geo';
 import { C, P } from './a3s4.plan';
@@ -53,7 +52,8 @@ export class Gifts {
     const pl = (o: V2[]): void => { s.plate(o, 0.05); };
     pl([[-2.0, 0.35], [-1.7, 0.95], [-1.35, 0.55], [-0.4, 0.5], [-0.15, 0.95], [0.15, 0.9], [0.0, 0.2], [-0.4, 0.0], [-1.6, 0.0]]); pl([[-1.95, -0.28], [0.35, -0.28], [0.62, -0.02], [0.5, 0.04], [0.28, -0.18], [-1.95, -0.18]]); pl([[-1.35, 0.5], [-1.4, 1.1], [-1.05, 1.45], [-0.75, 1.1], [-0.7, 0.5]]); s.sphere(0.24, { seg: 10 }).scale(1, 1, 0.2).move(-1.02, 1.55, 0); pl([[-1.28, 1.66], [-0.76, 1.66], [-1.3, 2.05]]);
     for (const x of [1.4, 2.7, 4.0]) { pl([[x - 0.5, 0.75], [x + 0.35, 0.82], [x + 0.62, 1.3], [x + 0.95, 1.35], [x + 0.9, 1.12], [x + 0.72, 1.08], [x + 0.5, 0.45], [x - 0.45, 0.42]]); for (const [a, b] of [[-0.42, -0.75], [-0.25, -0.1], [0.35, 0.85], [0.42, 0.25]] as const) pl([[x + a - 0.05, 0.5], [x + a + 0.05, 0.5], [x + b + 0.04, -0.12], [x + b - 0.04, -0.12]]); for (const k of [0, 0.14]) pl([[x + 0.62 + k, 1.28], [x + 0.68 + k, 1.28], [x + 0.5 + k, 1.9], [x + 0.44 + k, 1.9]]); pl([[x + 0.4, 1.62], [x + 0.78, 1.78], [x + 0.78, 1.72], [x + 0.42, 1.56]]); }
-    s.rod([0, 0.6, 0], [4.4, 0.85, 0], 0.02); this.sleigh = new Mesh(s.bake(), MAT.world); ctx.mesh(this.sleigh, 'world'); this.sleigh.frustumCulled = false; this.sleigh.visible = false;
+    s.rod([0, 0.6, 0], [4.4, 0.85, 0], 0.02); this.sleigh = ctx.prop(s, { shadow: false }); this.sleigh.frustumCulled = false; this.sleigh.visible = false;
+    ctx.light([P.noel[0], 0.5, P.noel[2] + 0.22], { r: 0.8, color: '#ffbe6a', word: C.litNoel });
 
     g.hint({ id: 'gifts', about: { verb: 'deliver', needs: 'the tag, へ which she knows from the river, and names people have called', funny: 'Taro runs off with every box' }, open: () => this.here && !this.done, look: () => { const t = this.next(); if (!t) return null; if (m.carries('gift')) return { at: { pos: t.d.who === 'tegami' ? g.fox.at : m.cast[t.d.who].pos, lift: 0.5 }, thing: t.d.who === 'noel' ? 'small dark lamp under the tree' : t.d.who === 'taro' ? 'collar of the tin dog' : 'somebody' }; return { at: t.home, thing: 'box in the snow' }; },
       think: () => { const t = this.next(); return t && t.d.who === 'noel' ? { a: { pos: t.pos, lift: 0.5 }, aName: 'last box', b: { pos: m.cast.noel.pos, lift: 0.3 }, bName: 'small dark lamp under the lowest branch' } : null; }, show: async () => { const t = this.next(); if (!t) return; if (!m.carries('gift', t.d.who)) { if (m.hand) this.lay(); await m.goTo(t.home); await this.take(t); } if (t.d.who !== 'tegami') await m.goTo(this.to(t.d.who)); await this.give(t.d.who); } });
@@ -76,7 +76,7 @@ export class Gifts {
       void ctx.cam.play('crane', 2.2); for (let i = 0; i < 12; i++) audio.sfx('chime', { gain: 0.22 + i * 0.02, pitch: i % 2 ? 5 : 7, delay: i * 0.22, pan: -0.8 + i * 0.13 }); await ctx.wait(1.1);
       const s = this.sleigh, c = ctx.cam, D = 74, look = (nx: number, ny: number): Vector3 => { const cam = c.cam, tan = Math.tan((cam.fov * Math.PI) / 360); return new Vector3().copy(c.fwd).addScaledVector(c.right, nx * tan * cam.aspect).addScaledVector(c.up, ny * tan).multiplyScalar(D).add(cam.position); };
       s.visible = true; s.rotation.y = 0; for (const id of ['kidA', 'kidB', 'kidC', 'girl'] as const) void m.cast[id].play('surprise');
-      await ctx.tween(2.8, (k) => { const p = look(-1.15 + 2.3 * k, 0.78 + Math.sin(k * Math.PI) * 0.05); s.position.copy(p); s.scale.setScalar(1.15); s.rotation.z = Math.cos(k * Math.PI) * 0.10; }, ease.linear); s.visible = false;
+      await ctx.tween(2.8, (k) => { const p = look(-1.05 + 1.3 * k, 0.70 + Math.sin(k * Math.PI) * 0.10); s.position.copy(p); s.scale.setScalar(1.35); s.rotation.z = Math.cos(k * Math.PI) * 0.10; }, ease.linear); s.visible = false;
       m.mark('bells'); void ctx.cam.play('foot', 1.3); await ctx.wait(0.7);
       for (const t of this.gifts) { t.item.pos.set(t.home[0], 7, t.home[2]); t.item.show(); void t.item.hop(t.home, 0.42, 0).then(() => { audio.sfx('pof'); this.show(t); }); await ctx.wait(0.26); }
       await ctx.wait(1.3); m.cast.chika.nav = ctx.nav; void m.cast.chika.walkTo([1.75, 0, 0.55], { speed: 3.2 }).then(() => { m.cast.chika.lookAt(m.her); void m.cast.chika.play('point'); void m.say('chika', 'アナタ！', { hold: 0.7 }); }); await ctx.wait(1.2); await ctx.cam.play('walk', 1.6);
@@ -95,13 +95,15 @@ export class Gifts {
     const m = this.m, { ctx } = m, c = m.hand; if (c?.kind !== 'gift' || this.busy) return; const t = this.gifts.find((x) => x.d.who === c.id)!; this.busy = true;
     try {
       if (id !== t.d.who) { await this.wrong(id, t); return; }
-      m.drop(); void m.her.play('give'); t.label.visible = false; for (let i = 0; i < t.n; i++) this.tags.setOpacity(t.first + i, 0);
+      if (id !== 'noel') this.release(t);
       m.mark(`gift.${id}`); await ctx.cutscene(async () => { if (id === 'chika') await this.forChika(t); else if (id === 'taro') await this.forTaro(t); else if (id === 'tegami') await this.forFox(t); else await this.forNoel(t); });
       m.g.confirm(t.d.tag.slice(0, -1), `gift.${id}`, { quiet: id === 'tegami' }); if (id !== 'tegami') m.g.confirm('へ', 'tags', { quiet: true });
     } finally { this.busy = false; }
     m.g.progress(); if (this.done) this.after?.();
   }
   after: (() => void) | null = null;
+  /** Out of her hands. */
+  private release(t: Gift): void { const m = this.m; if (m.carries('gift')) m.drop(); void m.her.play('give'); t.label.visible = false; for (let i = 0; i < t.n; i++) this.tags.setOpacity(t.first + i, 0); }
   private async open(t: Gift, at: V3): Promise<Item> { const m = this.m; await t.item.hop(at, 0.5, 0.4); audio.sfx('page'); await m.ctx.tween(0.35, (k) => { t.item.squash = 1 + Math.sin(k * 14) * 0.12; t.item.touch(); }); t.item.hide(); audio.sfx('pop'); return this.goods.add(t.d.inside, [at[0], at[1] + 0.1, at[2]], { size: 1.35 }); }
 
   private async forChika(t: Gift): Promise<void> { // a brass whistle. For somebody who whistles through her fingers all day
@@ -128,15 +130,15 @@ export class Gifts {
   }
   private async turn(): Promise<void> {
     const m = this.m, { ctx } = m, n = m.cast.noel; m.mark('noel.tag');
-    await ctx.cutscene(async () => { void ctx.cam.play({ look: [n.pos.x - 0.35, 0.52, n.pos.z + 0.3], frame: [3.5, 1.97], yaw: 0, pitch: 7, follow: 0 }, 1.6); await n.turnTo(m.her); n.settle('stand'); this.tag(); await ctx.wait(0.5); audio.sfx('snowfall', { gain: 0.5 }); void m.g.tell('s34.noel'); m.g.saw('ノエル', 'noeltag'); for (const [i, c] of [...'ノエル'].entries()) audio.beat(c, 0.7, 0, 0.3 + i * 0.2); await ctx.wait(1.6); void n.play('huh'); await ctx.wait(1.4); await ctx.cam.play('walk', 1.6); });
+    await ctx.cutscene(async () => { void ctx.cam.play({ look: [n.pos.x, 0.56, n.pos.z + 0.3], frame: [2.9, 1.63], yaw: 0, pitch: 6, follow: 0, fov: 30 }, 1.6); if (Math.abs(m.her.pos.x - n.pos.x) < 0.75 && m.her.pos.z > n.pos.z) await m.her.walkTo([n.pos.x - 0.92, 0, n.pos.z + 0.42], { near: 0.05, face: n as never }); await n.turnTo(-0.15); n.settle('stand'); this.tag(); await ctx.wait(0.5); audio.sfx('snowfall', { gain: 0.5 }); void m.g.tell('s34.noel'); m.g.saw('ノエル', 'noeltag'); for (const [i, c] of [...'ノエル'].entries()) audio.beat(c, 0.7, 0, 0.3 + i * 0.2); await ctx.wait(1.6); void n.play('huh'); await ctx.wait(1.4); await ctx.cam.play('walk', 1.6); });
   }
   private tag(): void { const n = this.m.cast.noel, a = n.yaw, z = 0.205 * n.scale + 0.02, y = 0.40 * n.scale; const x = n.pos.x + Math.sin(a) * z, Z = n.pos.z + Math.cos(a) * z, Y = n.pos.y + y; this.noelTag.visible = true; this.noelTag.position.set(x, Y, Z); this.noelTag.rotation.set(-0.1, a, 0); for (let i = 0; i < 3; i++) { const d = (i - 1) * 0.088; this.tags.place(this.noelText + i, [x + Math.cos(a) * d + Math.sin(a) * 0.012, Y, Z - Math.sin(a) * d + Math.cos(a) * 0.012], [0, Math.sin(a / 2), 0, Math.cos(a / 2)], 0.092); this.tags.setOpacity(this.noelText + i, 1); } }
   private untag(): void { this.noelTag.visible = false; for (let i = 0; i < 3; i++) this.tags.setOpacity(this.noelText + i, 0); }
   private async forNoel(t: Gift): Promise<void> {
     const m = this.m, { ctx } = m, n = m.cast.noel, c = m.chika; if (!m.is('noel.tag')) await this.turn();
-    void ctx.cam.play({ look: [n.pos.x - 0.25, 0.62, n.pos.z + 0.35], frame: [4.3, 2.42], yaw: 0, pitch: 7, follow: 0 }, 1.3); const f: V3 = [n.pos.x + Math.sin(n.yaw) * 0.42, n.pos.y + 0.05, n.pos.z + Math.cos(n.yaw) * 0.42]; n.settle('hold'); const w = await this.open(t, f); w.size = 0.8; w.touch(); this.wick = w; void n.play('surprise'); await ctx.wait(1.1);
+    void ctx.cam.play({ look: [n.pos.x, 0.60, n.pos.z + 0.3], frame: [3.3, 1.86], yaw: 0, pitch: 6, follow: 0, fov: 30 }, 1.6); await m.her.walkTo([n.pos.x - 0.92, 0, n.pos.z + 0.42], { near: 0.05, face: n as never }); void n.turnTo(-0.5); await ctx.wait(0.25); this.release(t); const f: V3 = [n.pos.x + Math.sin(n.yaw) * 0.42, n.pos.y + 0.05, n.pos.z + Math.cos(n.yaw) * 0.42]; n.settle('hold'); const w = await this.open(t, f); w.size = 0.8; w.touch(); this.wick = w; void n.play('surprise'); await ctx.wait(1.1);
     // Chika stands to attention, for somebody half her size
-    void c.walkTo([n.pos.x + 0.85, 0, n.pos.z + 0.75], { speed: 3 }); await w.hop([n.pos.x, n.pos.y + 0.53 * n.scale + 0.12, n.pos.z], 0.5, 0.2, { size: 0.42 }); w.hide(); await ctx.wait(0.5); void c.turnTo(n); c.settle('salute'); await m.say('chika', 'ノエル、ヨシ！', { hold: 0.9 });
+    void c.walkTo([n.pos.x + 0.98, 0, n.pos.z + 0.35], { speed: 3 }); await w.hop([n.pos.x, n.pos.y + 0.53 * n.scale + 0.12, n.pos.z], 0.5, 0.2, { size: 0.42 }); w.hide(); await ctx.wait(0.5); void c.turnTo(n); c.settle('salute'); await m.say('chika', 'ノエル、ヨシ！', { hold: 0.9 });
     n.settle('stand'); audio.hush(0.35, 0.5); void n.play('puff'); await ctx.wait(1.25); audio.sfx('light', { gain: 0.7, pitch: 7 }); for (const k of [0.25, 0.08, 0.5, 0.3, 0.8]) { n.flame = k; await ctx.wait(0.11); } audio.hush(1, 1.4);
     m.lamp(C.litNoel, true, [n.pos.x, 0.4, n.pos.z]); void m.give('ノエル', [n.pos.x, 0.4, n.pos.z], { seconds: 1.6, reach: 3 }); void ctx.tween(1.2, (k) => { n.flame = 0.8 + 0.2 * k; }); void n.play('jump'); c.settle('stand'); await ctx.wait(0.9); for (const id of ['kidA', 'kidB', 'kidC', 'she', 'girl', 'chika'] as const) void m.cast[id].play('clap'); audio.sfx('clap', { gain: 0.6 }); void m.say('noel', 'ノエル！', { act: 'laugh', hold: 0.9 }); this.untag(); await ctx.wait(1.6); await ctx.cam.play('walk', 1.6);
   }

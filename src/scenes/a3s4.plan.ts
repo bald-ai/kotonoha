@@ -12,7 +12,7 @@ import type { V2, V3 } from '../kit/geo';
 export const WORDS = ['光', 'クリスマス', 'トマト', '三', '読', 'スタート', 'ノエル', '名'] as const;
 export const C = {
   ground: 0, chika: 1, arch: 2, stalls: 3, moka: 4, words: 5, tree: 6, noel: 7, town: 9,
-  tabA: 10, tabB: 11, tabC: 12, tabD: 13, box: 14, ride: 15, post: 16, seller: 17, kids: 18, hut: 19, taro: 20, gifts: 21, stairs: 22, close: 23,
+  tabA: 10, tabB: 11, tabC: 12, tabD: 13, box: 14, ride: 15, post: 16, seller: 17, kids: 18, hut: 19, taro: 20, gifts: 21, stairs: 22, close: 23, switch: 24,
   // lamps without a surface of their own: light that can be switched off (ctx.light with this channel)
   litArch: 40, litStalls: 41, litMoka: 42, litWords: 43, litA: 44, litB: 45, litC: 46, litD: 47, litTree: 48, litChika: 49, litNoel: 50, litHut: 51, litBox: 52, litFire: 53, litStairs: 54, litHer: 55,
 } as const;
@@ -40,7 +40,7 @@ export const P = {
   chika: byArch(2.95, 1.9), box: byArch(4.75, 0.7), post: byArch(-3.45, 0.75), ride: byArch(-6.0, 2.7), lamps: [byArch(-1.3, 2.5), byArch(0.0, 3.1), byArch(1.25, 2.4)],
   /** Where Chika works once the arch is open. */
   chika2: [-3.0, 0, -0.8] as V3,
-  gifts: [[-1.7, -1.7], [-0.75, -1.2], [0.95, -1.35], [1.9, -1.0], [-2.6, -1.0]] as V2[],
+  gifts: [[-2.7, -1.45], [-1.95, -0.95], [-1.2, -1.35], [2.75, -1.55]] as V2[],
 };
 
 export const shots: { main: Shot } & Record<string, Shot> = {
@@ -57,9 +57,9 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   treetop: { look: [0, 8.75, -4.6], yaw: 0, pitch: 1.5, frame: [9.4, 5.3], fov: 20, follow: 0 },
   garland1: { look: [0, 6.5, -3.4], yaw: 0, pitch: 3, frame: [10.2, 5.75], fov: 20, follow: 0 },
   garland2: { look: [0, 3.75, -3.0], yaw: 0, pitch: 6, frame: [12, 6.75], fov: 20, follow: 0 },
-  foot: { look: [0.6, 1.3, -1.2], yaw: 0, pitch: 9, frame: [9.6, 5.4], fov: 20 },
+  foot: { look: [0.35, 1.35, -1.4], yaw: 0, pitch: 7, frame: [9.2, 5.18], fov: 36, follow: 0 },
   crane: { look: [0, 6.4, -6], yaw: 0, pitch: 10.5, frame: [38, 21.4], fov: 24, follow: 0 },
-  sky: { look: [0, 9.5, -6], yaw: 0, pitch: 7, frame: [40.5, 22.8], fov: 24, follow: 0 },
+  sky: { look: [0, 8.7, -6], yaw: 0, pitch: 7, frame: [40.5, 22.8], fov: 24, follow: 0 },
   stairs: { look: [12.6, 2.2, -5.6], yaw: 14, pitch: 9, frame: [14, 7.9], fov: 20 },
   switch: { look: [0, 1.4, 0.3], yaw: 0, pitch: 7, frame: [6.2, 3.5], fov: 20 },
 };
