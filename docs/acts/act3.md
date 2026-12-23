@@ -1,7 +1,8 @@
 # ACT III: THE LANTERN FOLK (katakana)
 
 Owner: designer of Act III. In step with VISION v2.1, STORY v1.3, LANGUAGE v2, GATE (B4 B5 B6 B11 B19), ART-DECISION and the engine on main (scene ids `a3s1`…`a3s4`, shots, nav, `ctx.interact`, reveal channels, `src/game/ports.ts`).
-Voice lines are quoted by their id from STORY.md, never retyped. If something here is not clear enough to build without asking, that is a bug in this file: tell me.
+Voice lines are quoted by their id from STORY.md, never retyped. Coordinates, shots and floors are also in [`act3/layout.json`](act3/layout.json): import them, don't retype. Every shot was projected through the engine's camera formula before it went in here; grey-box pictures: [III-1](act3/s1.png) · [III-2](act3/s2.png) · [III-3](act3/s3.png) · [III-4](act3/s4.png).
+If something here is not clear enough to build without asking, that is a bug in this file: tell me.
 
 0 The act in one page · 1 Rules of the act · 2 Any name · 3 III-1 One Passenger · 4 III-2 Strong Coffee · 5 III-3 It Used to Know Everybody · 6 III-4 Say It in the Dark · 7 III-4 without III-1 to III-3 (spine build) · 8 Ledgers · 9 Difficulty curve · 10 Systems, props, people, what to cut first · 11 Japanese needed · 12 Sound · 13 Facts · 14 Risks
 
@@ -94,13 +95,13 @@ The giver sets the name; it arrives here in katakana, up to 8 signs; default **�
 
 - `N = beats(name).length`, 2 to 8. A ・ between two names is a small dot and has no socket.
 - **`marketSet(name)`: 4 to 6 shop words**, the same list in III-1 (little advertisements in the cabin), III-2 (upper street) and III-4 (stalls). Rules:
-  1. Every katakana of the name stands on at least one sign that hangs in III-4. Fixed there: クリスマス メリークリスマス スタート トイレ コーヒー ココア ケーキ スープ トースト アイス サムイ ノム モカ チカ タロ ノエル テガミ. What is missing is covered by loanwords from the pool.
+  1. Every katakana of the name stands on at least one sign that hangs in III-4. Fixed there: クリスマス メリークリスマス スタート コーヒー ココア ケーキ スープ トースト アイス サムイ ノム モカ チカ タロ ノエル テガミ. What is missing is covered by loanwords from the pool. (トイレ hangs there too, but it never counts: nobody's name is spelled by the toilet.)
   2. Fill up with トマト ブーツ スキー ギター カップ to at least 4 words, at least 2 of them fillers. トマト is always in: III-4 needs its ト. Fillers use only letters from the cabin, so **every set has at least two signs she can read completely**; the rest falls into place.
   3. No word with イ, and ラ only if nothing else works (III-2 hides those two lamps).
   4. **Exactly one solution** when only confirmed letters are visible. If not, take the next candidate.
-- **Tested** on all 800 names in `src/lang/names.ts`: 798 get such a set (4 words for 651 names, 5 for 110, 6 for 37), always one solution. The other two (Zbigniew, Grzegorz), and any letter no word contains (ゥ), are solved in the story: **Chika paints the missing lamp herself** and hangs it on the tree's fence.
+- **Tested** on all 800 names in `src/lang/names.ts`: 797 get such a set (4 words for 634 names, 5 for 123, 6 for 40), always one solution, always at least two signs she can read completely. The other three (Zbigniew, Grzegorz, Violet), and any letter no word contains (ゥ), are solved in the story: **Chika paints the missing lamp herself** and hangs it on the tree's fence.
 - A guessing robot needs 8 tries on average for a set of 4, 13 for 5, 18 for 6 (judged as a whole, help from the third miss). A person who reads needs 1 or 2.
-- **Pictures needed.** Every pool word needs a paper-cut silhouette (parcel stamp, lit window, Leafbook). **These 35 words serve all 798 names**, so draw them and not all 170:
+- **Pictures needed.** Every pool word needs a paper-cut silhouette (parcel stamp, lit window, Leafbook). **These 35 words serve all 797 names**, so draw them and not all 170:
   ジュース マフィン シュトーレン ゼリー デザート チーズ ハム ピザ サラダ ヨーグルト バナナ ベル ソファ タオル フォーク セーター シャツ ボタン ウール ヘルメット ギター ワルツ ポルカ アンテナ カヌー ホテル ヴェネツィア ゲート ジョーカー ペン パンダ ヤク ユニコーン ドラゴン ゾンビ, plus the fillers. **Once we know her name only 1 to 3 of them matter: polish those.**
 - Each word carries a **trade mark** from its tag: fork (food, drink), note (music), hanger (clothes), wheel (travel, machine), paw (animal, myth), ball (play), house (home, place), pen (letter). Small, on the advertisement and on the shop sign: a second clue beside the letters.
 - If a pool word equals one of III-2's four fixed shops (ホテル), the upper street takes the next filler instead.
@@ -108,7 +109,7 @@ The giver sets the name; it arrives here in katakana, up to 8 signs; default **�
 | Name | Set | | Name | Set |
 |---|---|---|---|---|
 | アナタ | バナナ トマト ブーツ スキー | | エリシュカ | シュトーレン トマト ブーツ スキー |
-| テレザ | ピザ トマト ブーツ スキー | | ヴェロニカ | ヴェネツィア ユニコーン トマト ブーツ |
+| テレザ | シュトーレン ピザ トマト ブーツ | | ヴェロニカ | ヴェネツィア ユニコーン トマト ブーツ |
 | カテジナ | ジュース バナナ トマト ブーツ | | エマ | トマト ブーツ スキー ギター |
 
 ```ts
@@ -131,17 +132,17 @@ const fits = (sign, word, known) => sign.length === word.length && [...sign].eve
 Two ledges over a gorge, joined by a cable; we stand in front (south). In all maps 2 characters are 1 m across and 1 line is 1.25 m deep; empty lines are left out, the tables count.
 ```
  x   -20                -10                  0                  10                 20
-     |                                           (( full moon, far behind ))          ~
+     |                                                   (( full moon, far behind ))  ~
      |                                                                        to town~~
  -10 |                                                                              ~~
-  -5 |                                                   ...................     ~
-     |                                                   ....[MACHINE]......    ~~
-     |                                                   ............(heap).   ~~
-     |                                                  [SIGN].............. <CAR 2>
-  +0 |                                                   ........Beru.......
-     | ..................                        ~~~~~~~~..land.............
-     | ...[SIGN].........              ~~~~~~~~~~~       ...................
-     | ..................    ~~~~~~~~~~~
+  -5 |                                               .......................     ~
+     |                                               .[SIGN].[MACHINE]......    ~~
+     |                                               .......lever....(heap).   ~~
+     |                                               ....................... <CAR 2>
+  +0 |                                               ..............Beru.....
+     | ..................                     ~~~~~~~..land.................
+     | ...[SIGN].........            ~~~~~~~~~~      .......................
+     | ..................    ~~~~~~~~~
   +5 | ..in>.............<CAR 1>
      | ..................
  +10 |                      sea of clouds, 20 m below
@@ -151,21 +152,23 @@ Two ledges over a gorge, joined by a cable; we stand in front (south). In all ma
 | lower station | floor x −19.5…−11, z 1…8, y 0 | wooden deck, snow, one lamp post |
 | `sign1` | −16.5, 0, 2 | enamel station sign 3.2 × 2.4 m, three rows (below) |
 | `car1` | −8.8, 0.2, 4.5, hung from the cable | 4.4 × 2.6 × 3 m. **Near wall cut away**: we look in as into a doll's house. Door on the left end, front window on the right end, over it a worn gold mark: 光 |
-| `console` | back wall of the car, x −10.2…−7.2, y 1.0…1.9 | faces us. Letters 0.22 m high |
-| `ads` | above the back windows, y 2.4 | 4 to 6 small enamel plates: `marketSet(name)` + trade mark |
+| `console` | back wall of the car, x −10.3…−7.1, y 1.15…1.5: above her head, so that she never stands in front of a button | faces us. Letters 0.2 m high |
+| `ads` | above the back windows, y 2.7 | 4 to 6 small enamel plates: `marketSet(name)` + trade mark |
 | `poster` | left end of the car | half torn: a fir tree with lights, under it クリス… |
 | `bench` | right of the console | the empty envelope lies here during the ride |
-| cable 1 | (−8.8, 0.2, 4.5) → (4.6, 6.2, 1.2) | 24 s ride |
-| Moon Station | top of a rock pillar, floor x 5.5…14.5, z −5…2.5, **y 6** | three small snowy firs, buffer at the left edge |
-| `sign2` | 6.6, 6, −1.6 | the same sign, the marker on the middle name |
-| `machine` | 9.4, 6, −3.8 | vending machine, brass, wood and paper, 1.9 × 1 × 2.4 m, faces us. Three blank windows, three big buttons, a tray; on its left side a stone lever |
-| `heap` | 12.8, 6, −2.2 | about 20 frozen soup bowls, a spoon stuck in each |
-| `beru` | 10.6, 6, −0.4 | the stationmaster, in ice up to the chest. One hand salutes, the other holds a hand counter |
+| cable 1 | (−8.8, 0.2, 4.5) → (2.2, 6.2, 1.2) | 24 s ride |
+| Moon Station | top of a rock pillar, floor x 3.4…14.5, z −5…2.5, **y 6** | three small snowy firs, buffer at the left edge |
+| `sign2` | 5.3, 6, −3.6 | the same sign, the marker on the middle name |
+| `machine` | 9.9, 6, −3.8 | vending machine, brass, wood and paper, 1.9 × 1 × 2.4 m, faces us. Three blank windows, three big buttons, a tray; on its left side, at 8.7, a stone lever with 火 above and 水 below |
+| `heap` | 12.8, 6, −2.3 | about 20 frozen soup bowls, a spoon stuck in each |
+| `beru` | 11.4, 6, −0.6 | the stationmaster, in ice up to the chest. One hand salutes, the other holds a hand counter |
 | `bill` | on the hut wall behind him | framed, unpaid: ハシ |
-| `car2`, cable 2 | 17, 6.2, −1.5 → (26, 17, −16) | same car, console in another order |
-| moon | 8, 17, −45, radius 7 | behind the pillar: the backlit goal |
+| `car2`, cable 2 | 17, 6.2, −1.5 → (38, 16, −68) | same car, console in another order |
+| moon | 12, 4.6, −45, radius 6.4 | stands exactly behind the Moon Station in `night` and `moon`: the backlit goal |
+| town | 34…47, 11…14, −72 | black houses on the shoulder of a black mountain. No light in any of them |
 
-**Shots:** `main` look [−11, 2.4, 3] frame [22, 12.4] yaw −10 pitch 16 · `cabin` look [−8.6, 1.5, 4.2] frame [6.6, 3.7] yaw 0 pitch 7 · `night` look [3, 5, −3] frame [46, 26] yaw −6 pitch 10 · `ride` follows the car, frame [20, 11.2] yaw −10 pitch 12 · `moon` look [10, 8.4, −1.4] frame [17, 9.6] yaw 0 pitch 12 · `machine` look [9.2, 7.2, −3.4] frame [5.4, 3] yaw 0 pitch 4 · `up` look [19, 12, −6] frame [40, 22] yaw 14 pitch 4.
+**Shots:** `main` look [−11, 2.4, 3] frame [22, 12.4] yaw −10 pitch 16 · `cabin` look [−8.6, 1.5, 4.2] frame [6.6, 3.7] yaw 0 pitch 7 · `night` look [3, 5, −3] frame [46, 26] yaw −6 pitch 10 · `ride` follows the car, frame [20, 11.2] yaw −10 pitch 12 · `moon` look [9.6, 8.2, −1.4] frame [18, 10.1] yaw 0 pitch 11 · `machine` look [9.7, 7.2, −3.4] frame [5.4, 3] yaw 0 pitch 4 · `up` look [23, 12, −14] frame [46, 26] yaw −10 pitch 5.
+**Must hold:** in `night` the dark car, the lit machine under the moon and the black town form one rising line; no person ever covers a button in `cabin`.
 **Nav:** two areas (the ledges) and the car floor; ramps between them are on while the car is docked with an open door.
 
 **The station sign: the act's Rosetta stone.** Three rows, made by three peoples together; the first two rows she can read:
@@ -293,18 +296,18 @@ The street climbs from left to right in two terraces. All shop fronts face us.
 ```
 | Id | Where | What |
 |---|---|---|
-| terraces | lower x −20…−5, z 0.5…7, y 0 · upper x −1.5…14.5, z −0.5…6, **y 2** · stairs between | thick snow on the roofs, one low light behind the gate, long blue shadows |
-| `F1`…`F4` | x −17.8, −14.2, −10.6, −7; z −0.5; each 3.4 m wide | big paper window 2.4 × 1.8 m with the *thing* as an ink drawing: **camera on a tripod · grand piano · steaming cup (Moka's café; in the window three cups under gold marks 大 中 小) · bed under a moon**. Empty sign hook above, y 3.1 |
-| `drift` | −12.4, 0, 5 | four sign boards stuck in the snow like cards in a hand, all readable from `lower`: ホテル コーヒー カメラ ピアノ |
-| `sled` | −17.2, 0, 6.2 | Chika's sled. Four labelled parcels, and 4 to 6 small ones without a label but with a picture stamp |
-| `B1`, `B2` | −19.2, 0, 2.4 and −0.8, 2, 1.4 | big knife switches on poles |
+| terraces | lower x −20…−5, z 0.5…7, y 0 · upper x −1.5…19, z −0.5…6, **y 2** · stairs between | thick snow on the roofs, one low light behind the gate, long blue shadows |
+| `F1`…`F4` | x −17.8, −14.2, −10.6, −7; z −0.5; each 3.4 m wide | big paper window 2.4 × 1.8 m with the *thing* as an ink drawing: **camera on a tripod · grand piano · steaming cup (Moka's café; in the window three cups under gold marks 大 中 小) · bed under a moon**. Empty sign hook at y 2.6, **hanging from the eaves in front of the snow**: higher up, the thick roof would hide the sign from our camera |
+| `drift` | −12.4, 0, 4.9 | four sign boards stuck in the snow like cards in a hand, all readable from `lower`: ホテル コーヒー カメラ ピアノ |
+| `sled` | −17, 0, 6.2 | Chika's sled. Four labelled parcels, and 4 to 6 small ones without a label but with a picture stamp |
+| `B1`, `B2` | −19.4, 0, 2 and −0.9, 2, 1.3 | big knife switches on poles |
 | `G1`…`G6` | see map, y 2; G5 and G6 are carts, used only for sets of 5 and 6 | the signs of `marketSet(name)` hang here already, unlit, with trade mark. Windows empty: blank paper |
-| `rest` | 9.4, 2, −1.6, 3.6 m wide | the shop that never opens. Shutter down, on it an old plate: right half **木**, carved, gold; left half **イ**, a brass lantern letter hung on a nail (somebody once mended the broken plate). It swings and squeaks. Together: 休 |
-| `gate` | 17, 2, −0.5 | tall sliding gate on rails, frozen sign ス▢イド |
-| `keeper` | 14, 2, 2.2 | the gatekeeper, legs crossed, hopping. Beside him an empty cup from Moka, knee high, marked **大** |
-| `hut` | 17.4, 2, 3.6 | a wooden hut with a heart-shaped hole in the door and a dark sign ト▢レ |
-| post box | −4.4, 0.6, 5.8, on the stairs | old, empty. She bows to it. The fox sits on the word (optional) |
-| looking stone | −3.6, 0.3, 6.6 | as in Act I: stand on it, see the whole street |
+| `rest` | 9.5, 2, −1.6, 3.7 m wide | the shop that never opens. Shutter down, on it an old plate: right half **木**, carved, gold; left half **イ**, a brass lantern letter hung on a nail (somebody once mended the broken plate). It swings and squeaks. Together: 休 |
+| `gate` | 17, 2, −0.8 | tall sliding gate on rails, frozen sign ス▢イド |
+| `keeper` | 14.6, 2, 2.4 | the gatekeeper, legs crossed, hopping. Beside him an empty cup from Moka, knee high, marked **大** |
+| `hut` | 17.6, 2, 3.4 | a wooden hut with a heart-shaped hole in the door and a dark sign ト▢レ |
+| post box | −2.2, 1.5, 5.9, at the top of the stairs | old, empty. She bows to it. The fox sits on the word (optional) |
+| looking stone | −3.4, 0.9, 6.5 | as in Act I: stand on it, see the whole street |
 
 **Shots:** `main` look [−1, 3.2, 0.5] frame [41, 23] yaw −12 pitch 20 · `lower` look [−12.4, 1.9, 1.4] frame [18, 10.1] yaw −6 pitch 14 · `upper` look [5.6, 4, 0.6] frame [18.5, 10.4] yaw −6 pitch 14 · `gate` look [13.4, 4, 0.6] frame [16, 9] yaw −6 pitch 12.
 
@@ -399,7 +402,7 @@ Wrong turns: ラ into the hut (tiger); she looks for イ on every lit sign (ther
 **Time** 11½ minutes.
 
 ### 5.1 Layout
-The yard behind the gate. Night, no wind, no light. The robot sits against its tower, four metres of snow and rust (`s33.arrive`).
+The yard behind the gate. Night, no wind, no light. The robot sits against its tower, five metres of snow and rust (`s33.arrive`).
 ```
  x   -20                -10                  0                  10                 20
      |                S H I I N  (3 letters, 3 m tall, hanging in the air)
@@ -416,18 +419,19 @@ The yard behind the gate. Night, no wind, no light. The robot sits against its t
 ```
 | Id | Where | What |
 |---|---|---|
-| `robot` | 2, 0, −3.5, turned slightly right | sitting 4 m high (standing 6.5). A face like a stove door with one round window for an eye. One arm long enough for a street lamp (it lies to the right), one very short. A lamplighter's pole on its back. ロボット stencilled on the long arm |
-| `board` | on its chest, reached from a snow step at 2, 0.6, 0.4 | three round sockets in a row under gold stone marks: **手 目 口**. Below, a heart-shaped hollow, its mark worn: **心**. Sockets breathe while she holds a sound |
+| `robot` | 2, 0, −3.5, turned slightly right | sitting 5.2 m high (standing 8). A face like a stove door with one round window for an eye. One arm long enough for a street lamp (it lies to the right), one very short. A lamplighter's pole on its back. ロボット stencilled on the long arm |
+| `board` | on its chest at y 2, reached from a snow step at 2, 0.8, 0.5 | three round sockets in a row under gold stone marks: **手 目 口**. Below, a heart-shaped hollow, its mark worn: **心**. Sockets breathe while she holds a sound |
 | `plan` | −2.8, 0, 2.2 | a drawing of the robot on a post, thin lines from the parts to the marks 手 目 口; torn off where the chest is |
 | `taro` | −8, 0, 3 | tin dog on wheels, one of them square; collar タロ |
 | sources | `barrel` −13, 0, −3 on a little ramp · `wheel` −4.8, 0, −6.4, a wind wheel on a pole · `icelamp` −7.6, 0, −1, a lamp frozen into an icicle | |
-| `heap` | 11, 0, −2, radius 2.5 | snow blocking the shed; now and then a spark of red glimmers behind it, high up in the dark. The long arm's hand rests beside it at 6.6, 0, −1.4 |
-| `crank` | 7.9, 1.2, −3.4, shed wall, in reach of the same hand | an empty square peg: the handle is missing |
-| shed | x 9…17.6, z −9.6…−3.6, 7 m high, front open like a doll's house | black inside. `lift` 14.6, 0…4.6, −5.4. High up on the back wall three drawers: ノート 11.4, コート 13.3, ハート 15.2 at y 5.8 |
-| `shiin` | x −6…8, y 9.5, z −9 | シ ー ン, grey, carved from frost, snow lying on them |
-| teapot | −3.4, 0, 4.6, on Chika's sled | for R4 |
+| `heap` | 11.2, 0, −1.8, radius 2.5 | snow blocking the shed; now and then a spark of red glimmers behind it, high up in the dark. The long arm's hand rests beside it at 7, 0, −1.3 |
+| `crank` | 7.9, 1.25, −3.4, shed wall, in reach of the same hand | an empty square peg: the handle is missing |
+| shed | x 9…17.6, z −9.6…−3.6, 7 m high, front open like a doll's house | black inside. `lift` 14.6, 0…4.75, −5.6. High up on the back wall three drawers: ノート 11.4, コート 13.3, ハート 15.2 at y 5.8 |
+| `shiin` | x −5.2, 0.6, 6.4, y 10.6, z −9; each 3.6 m high | シ ー ン, grey, carved from frost, snow lying on them |
+| teapot | −3.4, 0, 4.8, on Chika's sled | for R4 |
 
-**Shots:** `main` look [1, 4, −2.5] frame [37, 21] yaw 8 pitch 13 · `board` look [2, 1.9, −1.2] frame [6.4, 3.6] yaw 0 pitch 5 · `shed` look [12.8, 3.2, −6] frame [15.5, 8.7] yaw 0 pitch 8 · `heart` look [2, 2.4, −1] frame [9, 5] yaw 4 pitch 6 · `face` look [2.4, 3.8, 0] frame [7, 3.9] yaw 10 pitch 4.
+**Shots:** `main` look [1, 4, −2.5] frame [37, 21] yaw 8 pitch 13 · `board` look [2, 2.2, −1.4] frame [6.8, 3.8] yaw 0 pitch 5 · `shed` look [12.8, 3.2, −6] frame [15.5, 8.7] yaw 0 pitch 8 · `heart` look [2, 3, −1] frame [11, 6.2] yaw 4 pitch 6 · `face` look [2.2, 4.5, −1] frame [7.4, 4.2] yaw 8 pitch 3.
+**Must hold:** シーン and the robot are in one picture; the heap covers the way into the shed completely.
 
 ### 5.2 Colour script
 Navy, black, white paper, grey frost. Sound-shapes are the first colours: ワン orange, ゴロ earth brown, グル teal, キラ pale gold. The eye throws the first beam. ドキドキ: heart-red pulses out of the chest, one ring per beat, and every ring leaves colour: rust, brass, old blue paint. Last: amber window light from the town, far below.
@@ -525,47 +529,49 @@ The square above the street. A big dark fir, stalls all around; behind the balus
 ```
  x   -20                -10                  0                  10                 20
      |          (the town below, mountains, sky)
-     |------------------------------------------------------------------summit stairs^
-     |   ..........................[M2]..............[M3]...........................
- -10 |   ..................[M1]..............................[M4]...................
+     |-----------------------------------------------------------------summit stairs^
+     |   .......................[M2]....................[M3]........................
+ -10 |   ................[M1]..................................[M4].................
      |   .....................................................................[HUT].
-  -5 |   .[ MOKA + shelf ]..........................................................
-     |   .................................* TREE *...............[ WORD STALL ].....
-     |   .................[orders].................Noel.............................
+  -5 |   ...........................................................................
+     |   [ MOKA + shelf ].................* TREE *...............[ WORD STALL ].....
+     |   ..................[orders]................Noel.............................
      |   .....................................................fire..................
   +0 |   .........................plate.............................................
-     |   .[M6]............................[SWITCH]............girl boy..............
-     |   ................(A) couple..............Taro.........................[M5]..
+     |   .................................[SWITCH].............girl boy.......[M5]..
+     |   ...............(A) couple...............Taro...............................
   +5 |   ...........................................................................
-     |   ..........................................(C) big man......................
-     |   ....[== ARCH ==].........(B) three kids....................................
-     |   ........................................................(D) snowman........
- +10 |   ...........................................................................
-     |            in^
+     |   ....................................................................[M6]...
+     |   ..............................................(C) big man..................
+     |   ........................(B) three kids.....................................
+ +10 |   .......................................................(D) snowman.........
+     |   ..[== ARCH ==].............................................................
+     |   .......in^.................................................................
 ```
 | Id | Where | What |
 |---|---|---|
-| square | floor, circle of radius 17 cut at z −12 and 11.5, y 0 | trodden snow; raised ring 0.3 m around the tree |
-| `arch` | posts −16.2 and −10.8, z 7.5; sign at y 5 | lamp sign クリス▢ス, letters 0.95 m; two roll-up paper screens close the way in |
-| `tree` | 0, 0, −4; 13 m high, radius 4.2 at the bottom | up to 400 paper bulbs in a spiral, the banner **メリークリスマス** wound around it as a garland of 8 lamps, a star on top |
+| square | floor x −18.5…18.5, z −11.8…13.6, y 0 | trodden snow; raised ring 0.3 m around the tree |
+| `arch` | posts −17.2 and −12, z 11.2; sign at y 4.4 | lamp sign クリス▢ス, letters 0.95 m; two roll-up paper screens close the way in. In the front corner, so that it hides nothing |
+| `tree` | 0, 0, −4; 13 m high, radius 4.2 at the bottom | up to 400 paper bulbs in a spiral; the banner as two garlands across the front, read from the top: **メリー** (y 8.1) and **クリスマス** (y 4.5), 8 lamps of 1.15 m; a star on top |
 | `switch` | 0, 0, 0.8 | box with one fat button, above it lamp sockets ス タ ー ▢ |
-| `plate` | −4.8, 0, −0.6 | old wooden plate at the tree's fence: **一つ、また 一つ** |
-| `moka` | −14.2, 0, −4.6, 7 m wide | Moka's stall. Shelf in three rows (coffee, cocoa, soup) and three columns under gold marks **大 中 小**: nine cups. On the counter cake, toast, an ice box. Banner サムイ？ コーヒー、ノム？ and beside it a **tall flag, コーヒー written downwards: here the long mark ー stands upright**, as it will on the envelope |
-| `orders` | −8.2, 0, −2.6 | the old order board, four rows (6.4) |
-| tables | A −7.8, 3.2 · B −2.4, 7.2 · C 5.2, 6.2 · D 11.8, 8.6 | A a couple, B three children, C one enormous man on a tiny stool, D the snowman, away from the fire |
-| `words` | 12.9, 0, −3.8, 4 m | the word-seller. Over the counter a stone frame, right half **売**, left half empty. Strings of blank paper slips. A crate of mandarins. `fire`, a brazier, at 9, 0, −1.4 |
-| `M1`…`M6` | see map | stalls of `marketSet(name)`: thing as a lit paper cut-out, lamp sign above, on each counter a small gold **売** |
+| `plate` | −4.6, 0, −0.6 | old wooden plate at the tree's fence: **一つ、また 一つ** |
+| `moka` | −14.4, 0, −3.4 (counter), 7 m wide | Moka's stall. Shelf in three rows (coffee, cocoa, soup) and three columns under gold marks **大 中 小**: nine cups, 0.5, 0.36 and 0.24 m high. The roof is high (y 3.6) or it would cover the marks. On the counter cake, toast, an ice box. Banner サムイ？ コーヒー、ノム？ and beside it, at −10.4, a **tall flag, コーヒー written downwards: here the long mark ー stands upright**, as it will on the envelope |
+| `orders` | −7.7, 0, −3 | the old order board, 3.9 m wide, four rows (6.4) |
+| tables | A −8.4, 3.6 · B −3.2, 8.4 · C 6.8, 7.6 · D 11.4, 10.2 | A a couple, B three children, C one enormous man on a tiny stool, D the snowman, away from the fire |
+| `words` | 12.9, 0, −3.2 (counter), 4.4 m wide | the word-seller. On the roof a stone frame, 1.7 m wide: right half **売**, left half empty. Strings of blank paper slips. A crate of mandarins. `fire`, a brazier, at 9, 0, −1.4 |
+| `M1`…`M6` | −9.6, −10.2 · −6, −11.2 · 6, −11.2 · 9.6, −10.2 · 17.2, 1.6 · 16.6, 6.6 | stalls of `marketSet(name)`: thing as a lit paper cut-out, lamp sign above, on each counter a small gold **売** |
 | `noel` | 3.6, 0, −2 | the smallest lamp, 45 cm, grey, mended with tape, boots too big. Sits under the lowest branch with its back to us and tries to light. Fff. ダメ… |
 | `hut` | 17, 0, −7.4 | the hut from III-2, lamp sign トイレ, the ト is `loose`. Occupied |
 | strings | Moka → tree, words → tree, stalls → tree | 14 paper bulbs each, dark |
 | balustrade | z −12.6 | behind it the roofs of the street, mountains, sky |
 | `stairs` | 16.4, 0…3, −12.6 | up to the summit, behind a curtain of snow |
-| looking stone | 0, 0, 10.6 | the postcard view |
+| looking stone | 0, 0, 12.6 | the postcard view |
 
-**Shots:** `main` look [0, 3.4, −1] frame [42, 23.6] yaw 0 pitch 21 · `arch` look [−13.5, 3, 7.5] frame [13, 7.3] yaw 8 pitch 12 · `stall` look [−12, 1.8, −4] frame [10.4, 5.9] yaw 0 pitch 8 · `words` look [11.6, 2.2, −3] frame [11, 6.2] yaw 0 pitch 8 · `tree` look [0, 6.2, −4] frame [26, 14.6] yaw 0 pitch 6 · `foot` look [1.4, 1.2, −1] frame [9, 5] yaw 0 pitch 10 · `crane` look [0, 8, −8] frame [60, 34] yaw 0 pitch 3 · `warm` look [2.4, 1.35, 1] frame [2.6, 1.46] yaw 0 pitch 2 · `sky` look [0, 13, −12] frame [52, 29] yaw 0 pitch −4 · `stairs` look [14, 2, −9] frame [14, 7.9] yaw 14 pitch 10.
+**Shots:** `main` look [0, 3.4, −1] frame [42, 23.6] yaw 0 pitch 21 · `arch` look [−13.6, 2.7, 9.5] frame [14, 7.9] yaw −8 pitch 10 · `stall` look [−11.4, 1.95, −4.4] frame [12.8, 7.2] yaw 13 pitch 8 · `words` look [11.6, 2.2, −3] frame [11, 6.2] yaw 0 pitch 8 · `tree` look [0, 6.2, −4] frame [26, 14.6] yaw 0 pitch 6 · `foot` look [1.4, 1.2, −1] frame [9, 5] yaw 0 pitch 10 · `crane` look [0, 8, −8] frame [60, 34] yaw 0 pitch 3 · `warm` look [2.4, 1.35, 1] frame [2.6, 1.46] yaw 0 pitch 2 · `sky` look [0, 13, −12] frame [52, 29] yaw 0 pitch −4 · `stairs` look [14, 2, −9] frame [14, 7.9] yaw 14 pitch 10.
+**Must hold:** in `main` no stall sign is covered by the tree, and every string of lights can be followed with the eye to the trunk; in `stall` the marks 大 中 小, all nine cups and the whole order board are in one picture.
 
 ### 6.2 Colour script
-Navy sky, white paper market, grey guests. Arch: magenta on snow, the ground gets its blue. Each string that lights carries amber to the trunk. Each table gets its own warm circle. Word stall: orange and brown. Tree: fir-green from the bottom up, then gold, then everything: roofs, valley, mountains. **The player last:** hair, coat and boots in the colours the giver chose.
+Navy sky, white paper market, grey guests. Arch: magenta on snow, the ground gets its blue. Each string that lights carries amber to the trunk. Each table gets its own warm circle. Word stall: orange and brown. Tree: from the star down, fir-green and gold, then along the ground to everything: roofs, valley, mountains. **The player last:** hair, coat and boots in the colours the giver chose.
 
 ### 6.3 Letters and words
 | | |
@@ -643,16 +649,17 @@ The seller gives the player a blank slip, ドウゾ！ Click slip, click brazier
 | **M9 the stairs** | The curtain of snow comes down from the summit stairs. The fox already sits on the third step, the last white thing in the world. Chika salutes: イッテラッシャイ。 (*Go, and come back.*) Then the voice, `act3.close`, and the lamps up to the summit come on, one by one | `a4s1` |
 
 ### 6.5 The wow: the lighting (45 s, control comes back after 30)
+The star was already burning, so the light starts there and **pours down**: star, tree, ground, town. (Downwards also lets the garland be read the right way.)
 | Second | Picture | Sound |
 |---|---|---|
 | 0 | she presses; four lamps, four beats: su-ta-a-to | click, relay |
 | 1 | **everything goes out.** Strings, stalls, arch, every head down to an ember. Stars. Snow. The one star on top, a red heart in Karel's chest | the hum dies. Only snow |
-| 3 | one bulb at the foot. On the plate: 一つ | one note |
+| 3 | one bulb, just under the star. On the plate: 一つ | one note, high |
 | 4 | another: また 一つ | the next note |
-| 5 to 9 | and another, and another, faster, running up in a spiral; behind them the fir turns green | a scale that forgets to stop |
-| 9 to 19 | the garland, one lamp per beat, climbing: メ リ ー ク リ ス マ ス. Every letter known. She reads it as it comes | each kana its own note: a melody she has never heard and knows |
-| 19.5 | the star flares; one breath of nothing | silence |
-| 20 | a ring of colour runs out from the tree over the square, the roofs, down the valley to the cable car, up the mountain | the whole orchestra, bells, a choir without words |
+| 5 to 9 | and another, and another, faster, running down in a spiral; behind them the fir turns green | a scale that forgets to stop |
+| 9 to 19 | the garland, one lamp per beat: メ リ ー, and a ring lower ク リ ス マ ス. Every letter known. She reads it as it comes | each kana its own note: a melody she has never heard and knows |
+| 19.5 | the light reaches the snow; one breath of nothing | silence |
+| 20 | a ring of colour runs out from the foot of the tree over the square, the roofs, down the valley to the cable car, up the mountain | the whole orchestra, bells, a choir without words |
 | 21 to 32 | shot `crane`. All heads at full flame, on every paper face at once: メリークリスマス！ The turtle arrives, with the photographer on its back. Flash | |
 | 32 to 45 | settles into the calm, glowing market | the theme, soft |
 
@@ -660,10 +667,10 @@ The seller gives the player a blank slip, ドウゾ！ Click slip, click brazier
 
 ### 6.6 The peak: the name (about 2 minutes, at her own speed)
 Shot `warm`. Below, Noel's small flame in Chika's two gloves, Chika's eyes shut. Above, the player's hands and the blank envelope, **upright, as Japanese envelopes are**, two thirds of the height of the picture; the name will run downwards. Behind them, dark and still, the market with its signs. Snow. All voices have stopped. One low held note. **No voice line, no hint, no music, no sound written beside anything.**
-0. While it is dark, move the signs she will need into the picture: the home sign of each letter of the name, on an arc 8 to 12 m behind the envelope, left to right in the order of the name. Nobody can see that we do this.
+0. While it is dark, move the signs she will need into the picture, 9 m behind the envelope: the home sign of each letter stands **beside that letter, at its height**, in turn left and right (see `act3/s4.png`; up to 8 fit). Longer words are drawn smaller. Nobody can see that we do this.
 1. **She moves the warmth herself.** Pointer (or finger) = where the flame is under the paper: a soft amber glow through the washi. It works only near the *next* sign, from the top down, so that the name comes in order. Holding still anywhere on the paper is enough: the glow drifts there by itself.
 2. After about 1.6 s of warmth the sign is there: brown, a little uneven, from the inside of the paper outward, as scorch does. It locks with one soft note, its own.
-3. In the same moment, in the dark behind, **the lamp that taught her this letter** lights up on its sign, only that one: ホ**テ**ル, ピ**ザ**. If she rests on the brown sign, or touches it, its sound appears, small, as everywhere in the game. So nothing depends on memory, and nothing is said unless she asks.
+3. In the same moment, in the dark behind, **the lamp that taught her this letter** lights up on its sign, only that one: ホ**テ**ル, ピ**ザ**, シュトー**レ**ン. If she rests on the brown sign, or touches it, its sound appears, small, as everywhere in the game. So nothing depends on memory, and nothing is said unless she asks.
 4. Next sign. The lamps of the market lean into the picture from both sides, a little further with each one. By the second or third she will know. We do nothing at all to help her know.
 5. After the last one へ, *to* (from the presents). The held note ends. She lowers the envelope. The fox has crept up to see; for a second Noel's light shines through it, and there are faint lines inside. It steps back.
 6. On her badge the empty sockets light, one, two, three. **Colour runs out of the badge over the player**: coat, hair, boots, 2.4 s. She looks at her own hands. `name.3`.
