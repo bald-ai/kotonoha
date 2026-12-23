@@ -1,3 +1,20 @@
 # Lead's state file (re-read after any context loss)
-- Start 2026-12-23 06:14 Prague. No final handoff before 18:14. Goal keeper must approve every handoff.
-- See GOAL.md, VISION.md, TEAM.md.
+- Start 2026-12-23 06:14 Prague. No final handoff before 18:14. Goal keeper must approve every handoff (partial too).
+- See GOAL.md, VISION.md, TEAM.md. Main repo /home/claude/kotonoha (branch main). Worktrees /home/claude/wt/<name>.
+
+## Agents (SendMessage to agentId to resume)
+wave 1, launched ~06:28
+- keeper (goal keeper): a6519b4b5fa331012  -> docs/GATE.md, docs/GATE-LOG.md
+- art-a woodblock: a5f55431f20fc60d7 | art-b bold: a4a4aa14b06c6160c | art-c ink wash: a6c0760cb14203515 | art-d paper theatre: ae2311c8f6034b14a  -> /home/claude/bakeoff/{a,b,c,d}/ due 07:55
+- engine lead: a44b40e70020e1da6 (src/core, src/kit/geo.ts, tools, ARCH.md)
+- language lead: ac8458722aa3824d1 (src/lang, LANGUAGE.md)
+- story: acaf3590fee2bb559 (STORY.md)
+- design act1: a703136323969c64d | act2: ae79b609e5ede68c3 | act3: a3e4a671d8708d3ef | act4: a9e60ee0bad48569f  (docs/acts/actN.md)
+- ink/brush: afa8a530b7d8561ba (src/ink)
+- audio: ae00132b607595f35 (src/audio, WAVs in /home/claude/audio-preview)
+
+## Next (lead)
+1. When bake-off is in: look at the 5 shots of each, pick, tell engine lead; write ART.md (art bible) 
+2. Wave 2: characters, environment kit, UI/Leafbook/HUD, puzzle-systems (tags, leaves, fuse, dialogue), scene builders act 1
+3. Vertical slice (Prologue + 1-1 + 1-2) -> keeper gate A -> send to user for testing -> keep building
+4. Ask user (non-blocking) for her name, his name, a note. Default works without.
