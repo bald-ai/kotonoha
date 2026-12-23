@@ -29,7 +29,7 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | Door and dark house do not answer (blind1, open1) | The door is knocked at and leads to the window. Shop, barrel, milestone and snowman answer, before and after the wind |
 | No way to put the letter down (blind1, blind2) | A third click, or one beside it, does |
 | "Upside down" still there when the letter is upright again (blind1) | The line goes with the turn |
-| "The way up stops at the first lantern without a word" (blind1) | She shakes her head, the window flickers, somebody moves behind it, and once it is said: "One window is still lit." |
+| The way up stops at the first lantern, without a word, before one has been at the window (blind1) | She shakes her head, the window flickers, somebody moves behind it, and once it is said: "One window is still lit." |
 | Envelope wide in her hands, tall in the notebook (all) | Wide in both |
 | Black doorway, scratch in the snow, thumbs like cut-off tubes, the shadow behind the window | Sliding doors, clean snow, thumbs that grow out of the hand, a neck and shoulders |
 
@@ -45,7 +45,7 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | "I cannot see myself" behind a tag and a leaf (blind1, 108) | In wide pictures they hang beside her, never over her |
 | Her close-up: "an old gentleman" (blind1) | The hat stays on, the scarf leaves the face free |
 | A heap of blurry yellow flakes (blind1, 179) | The plume grass stands out of the flight of the camera |
-| "A leaf of the river hangs there, but does it fit?" (open1, blind1) | What is hung in a view lies over it for three seconds: the middle stroke falls on the dry groove |
+| A leaf hung in a view gave no sign whether it fits (open1, blind1) | What is hung in a view lies over it for three seconds: the middle stroke falls on the dry groove |
 | The scene of the little stone at the gate was wiped away (open1) | The way out waits until he has finished |
 | Her face behind his milestone (blind2, 095) | She walks to a place beside him |
 | "That was my discovery and the game took it" (blind2) | Milestones: only *tok, tok* for who walks past, the word for who stops or touches them |
@@ -56,14 +56,14 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 
 | Stumble | Now |
 |---|---|
-| "I walk to the cat and the camera shows the temple" (open1, blind1) | The close picture belongs to the middle of the step and slides along; at the cat, the basin and the lantern the wide one stays |
+| "I walk to the sleeping cat and the camera shows the temple" (open1; blind1 the same) | The close picture belongs to the middle of the step and slides along; at the cat, the basin and the lantern the wide one stays |
 | The cat does not react (blind2, open1) | A picture of its own: she strokes it, it kneads |
 | "I have no moon leaf. Where is it?" (open1, blind2) | Under the cat the end of a leaf hangs over the stone, and the feet of the sign on it are to be seen |
 | Basin, bowl, upturned cup, lantern, door say nothing (open1, blind1, blind2) | One last drop, cold soot, she lifts the cup and looks under it, the door shivers; later water, fire, a ring on the moon |
-| "Nothing says that the disc takes a leaf" (blind2) | It winks at the leaf she carries for it, more often when she holds it |
+| "nothing says that the disc on the roof takes a leaf" (blind2) | It winks at the leaf she carries for it, more often when she holds it |
 | **The moon fell off the mirror** (keeper) | The scene at the door cannot start any more once the mirror has opened, and a leaf waits before a mirror that is only busy |
 | Click on the mirror sent her to the door (keeper) | The mirror remembers the click |
-| "The thin one is not here" when both wake (keeper) | First a picture with both of them in it, then close |
+| "the thin one is not here" when both wake (keeper) | First a picture with both of them in it, then close |
 | The shadows that write went too quickly (open1) | 3 s to look instead of 1.3 |
 | The leaves in her hand cover her | She writes on the sky from the foot of the steps: above the fan, and half as far to walk |
 

@@ -46,7 +46,8 @@ export interface FreeLine { text: string; romaji?: string; words?: readonly stri
 const p = new Vector3();
 
 export class Voice {
-  private n = 0;
+  /** Which of its places the next sign goes to (stone folk with `stamps`). Set it when a sign has a place of its own. */
+  n = 0;
   private open: Said | null = null;
   constructor(readonly stage: Stage, readonly def: SpeakerDef) {}
   private static queue = new WeakMap<Stage, Promise<void>>();

@@ -181,9 +181,11 @@ export class Pair {
   /** He cuts one sign. */
   say(w: Who, text: string, spot = 0): Promise<void> {
     void this.keeper[w].play('stamp');
-    this.ctx.after(0.42, () => { void this.voice(w).say(text, { now: true }); if (text.endsWith('？')) this.ask(w, spot, true); });
+    this.ctx.after(0.42, () => { this.write(w, text, spot); if (text.endsWith('？')) this.ask(w, spot, true); });
     return this.ctx.wait(1.05);
   }
+  /** Every note has its own place in the step, whoever comes back and however often: two signs on one stone would be a third sign (人 and 日: 囚). */
+  private write(w: Who, text: string, spot = 0): void { const v = this.voice(w); v.n = text.startsWith('人') ? spot : 1 + NAMES[w].indexOf(text); void v.say(text, { now: true }); }
   /** The question mark, small, in the free corner of 人. */
   private ask(w: Who, spot: number, live: boolean): void {
     const p = NOTE[w][spot], key = `${w}${spot}`, was = this.asked.get(key); if (was !== undefined && !live) return; // one mark per corner, however often he asks
@@ -192,5 +194,5 @@ export class Pair {
     if (live) { this.marks.setProgress(i, 0); this.ctx.after(0.35, () => { void this.ctx.tween(0.35, (k) => this.marks.setProgress(i, k), ease.out); }); }
   }
   /** After a reload: the notes are still there. */
-  notes(w: Who): void { for (const t of ['人？', ...NAMES[w]]) void this.voice(w).say(t, { now: true }); this.ask(w, 0, false); }
+  notes(w: Who): void { for (const t of ['人？', ...NAMES[w]]) this.write(w, t); this.ask(w, 0, false); }
 }
