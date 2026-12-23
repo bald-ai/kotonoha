@@ -260,9 +260,9 @@ export class Name {
   private skyAt(i: number, st: number): V3 { const n = this.letters.length; return [(i - (n - 1) / 2) * st, HIGH - ((i - (n - 1) / 2) / Math.max(1.5, n / 2)) ** 2 * 0.9, -9.5]; }
   /** Where that letter has been hanging all evening. */
   private start(c: string, i: number): V3 { for (const [w, l] of this.m.signs) if (w !== 'トイレ') { const x = l.find((q) => q.char === c && q.visible); if (x) return [x.pos.x, x.pos.y, x.pos.z]; } const l = this.m.fir.garland.find((q) => q.char === c); if (l) return [l.pos.x, l.pos.y, l.pos.z]; const p = this.m.cast[CROWD[(i * 5) % CROWD.length]].pos; return [p.x, p.y + 1.6, p.z]; }
-  /** It stays until she clicks. */
+  /** It stays until she clicks. For a while nothing else is in the picture, no notebook, no bag; when they come back, she may go on. */
   private async lookUp(): Promise<void> {
-    const m = this.m, { ctx } = m, input = ctx.app.input; let go = false; const off = bus.on('action', () => { go = true; }); await ctx.wait(1.5); const n = input.presses; await ctx.until(() => go || input.down || input.presses !== n || input.axis.x !== 0 || input.axis.y !== 0); off(); for (const id of CROWD) m.cast[id].lookAt(null); m.her.lookAt(null); audio.hush(1, 2.0); void ctx.mood.to({ disc: 1, discX: 0.5, discY: 0.885 }, 3.0); await this.way();
+    const m = this.m, { ctx } = m, input = ctx.app.input; let go = false, pure = true; const off = bus.on('action', () => { go = true; }), unlock = input.lock('cutscene'), free = (): void => { if (pure) { pure = false; unlock(); } }; ctx.own({ dispose: free }); void ctx.wait(16).then(free); await ctx.wait(1.5); const n = input.presses; await ctx.until(() => go || input.down || input.presses !== n || input.axis.x !== 0 || input.axis.y !== 0); off(); free(); for (const id of CROWD) m.cast[id].lookAt(null); m.her.lookAt(null); audio.hush(1, 2.0); void ctx.mood.to({ disc: 1, discX: 0.5, discY: 0.885 }, 3.0); await this.way();
   }
 
   // ───────────────────────────────────────── M9: go, and come back

@@ -306,7 +306,7 @@ export function square(ctx: SceneCtx): void {
 export const GATE = { half: 2.45, signY: 4.74, lamp: 0.92, gap: 1.02, openH: 3.9 };
 /** A point given in the arch's own directions (r, y, d) in the world. */
 export const onArch = (r: number, y: number, d: number): V3 => byArch(r, d, y);
-export function arch(ctx: SceneCtx): void {
+export function arch(ctx: SceneCtx, into?: Geo): void {
   const g = ctx.geo(61), H = GATE.half;
   g.paint({ word: C.arch });
   g.group(() => {
@@ -331,7 +331,7 @@ export function arch(ctx: SceneCtx): void {
     // low wall left and right, so that one sees where the market begins
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = s * (H + 1.0 + i * 0.95); g.box(0.1, 1.0, 0.1, { color: WOOD_D, kind: 'wood' }).move(x, 0, -0.1); g.box(0.98, 0.1, 0.07, { color: WOOD, kind: 'wood' }).move(x, 0.72, -0.1); g.box(0.98, 0.1, 0.07, { color: WOOD, kind: 'wood' }).move(x, 0.36, -0.1); snowCap(g, 0.1, 0.1).move(x, 1.0, -0.1); }
   }).rotY(ARCH_YAW).at(ARCH);
-  ctx.add(g);
+  if (into) into.merge(g); else ctx.add(g);
 
 }
 

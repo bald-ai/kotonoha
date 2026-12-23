@@ -35,7 +35,7 @@ export class Opening {
   arch: Lamp[] = [];
   private calling = 0; private busy = false; private bells = 0;
   private readonly beamU = { uBeam: { value: new Float32Array([0, 0]) } };
-  constructor(readonly m: Market) {}
+  constructor(readonly m: Market, private readonly front: Geo) {}
 
   // ───────────────────────────────────────── what is there
 

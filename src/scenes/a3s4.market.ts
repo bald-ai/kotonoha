@@ -2,6 +2,7 @@
  * III-4: the thread that runs through the scene. Holds what every part needs (people, lamps, tree, close-up, puzzles, her name) and the few
  * things they all do: somebody speaks, Chika points and calls, the player carries something, a group of lamps comes on.
  */
+import { Vector3 } from 'three';
 import type { SceneCtx } from '../core/scene';
 import type { Spot } from '../core/actor';
 import { audio } from '../audio/index.ts';
@@ -16,7 +17,7 @@ import type { Cast } from './a3s4.cast';
 import type { CloseUp } from './a3s4.close';
 import type { FolkId, LanternAct } from './a3s4.folk';
 import { G, type Lamp, type LampLetters, type Lights } from './a3s4.lamps';
-import { C } from './a3s4.plan';
+import { ARCH, byArch, C } from './a3s4.plan';
 import type { Fir } from './a3s4.tree';
 import { land } from './a3s4.town';
 import { gift } from './a3s4.gift';
@@ -59,9 +60,15 @@ export class Market implements Pack {
 
   voice(id: FolkId): Voice {
     let v = this.voices.get(id);
-    if (!v) { const a = this.cast[id]; v = this.g.speaker({ id, name: NAMES[id] ?? id, folk: id === 'taro' ? 'lantern' : 'lantern', at: { pos: a.pos, lift: a.top + 0.22 }, pitch: PITCH[id] ?? 0 }); this.voices.set(id, v); }
+    if (!v) { const a = this.cast[id]; v = this.g.speaker({ id, name: NAMES[id] ?? id, folk: 'lantern', at: { pos: id === 'chika' ? this.mouth : a.pos, lift: a.top + 0.22 }, pitch: PITCH[id] ?? 0 }); this.voices.set(id, v); }
     return v;
   }
+  /** Over whom Chika's words stand. At the fuse box they move over the blank screens of the arch: the letters she calls out must stay free. */
+  private readonly mouth = new Vector3();
+  update(): void { const c = this.cast.chika.pos, k = this.full || this.is('arch') ? 0 : 1; this.mouth.set(c.x + ASIDE[0] * k, c.y, c.z + ASIDE[1] * k); this.cull(); }
+  /** Whoever is not in the picture is not drawn. (The renderer cannot know: their bodies move in the shader.) */
+  private cull(): void { const { app, cam } = this.ctx, s = this.spot, W = app.width, H = app.height; for (const id in this.cast) { const a = this.cast[id as FolkId], p = a.pos, r = 2.6 * cam.pixelsPerMetre(p.x, p.y, p.z), on = a.visible && cam.project(p.x, p.y, p.z, s) && s.x > -r && s.x < W + r && s.y > -r && s.y < H + r; for (const q of a.puppets) if (q.visible !== on) q.visible = on; } }
+  private readonly spot = { x: 0, y: 0 };
   /** Where something is on the screen, for the ear. */
   pan(x: number): number { return Math.max(-0.8, Math.min(0.8, (x - this.ctx.cam.cam.position.x) / 14)); }
   /** A line. `act` goes with it. Resolves when it has been read. */
@@ -114,6 +121,7 @@ export class Market implements Pack {
   on(x: number, z: number): V3 { return [x, land(x, z), z]; }
   goTo(to: V2 | V3, face?: Spot | number): Promise<boolean> { return this.her.walkTo(to as Spot, face === undefined ? {} : { face }); }
 }
+const ASIDE = ((p): readonly [number, number] => [p[0] - ARCH[0], p[2] - ARCH[2]])(byArch(-1.45, 0));
 const NAMES: Partial<Record<FolkId, string>> = { chika: 'Chika', noel: 'the smallest lamp', moka: 'Moka', seller: 'the word-seller', kidA: 'a child', kidB: 'a child', kidC: 'a child', she: 'a guest', he: 'a guest', big: 'the enormous man', girl: 'a girl', boy: 'a boy', taro: 'Taro', snowman: 'the snowman' };
 const PITCH: Partial<Record<FolkId, number>> = { chika: 4, noel: 11, moka: -7, seller: -3, kidA: 8, kidB: 9, kidC: 10, she: 2, he: -3, big: -12, girl: 7, boy: 5, taro: 3 };
 export { C, G };

@@ -45,14 +45,14 @@ export default defineScene({
     town.moka(ctx); await ctx.breathe();
     town.wordStall(ctx); await ctx.breathe();
     town.square(ctx); await ctx.breathe();
-    town.arch(ctx); await ctx.breathe();
+    const front = ctx.geo(62); town.arch(ctx, front); await ctx.breathe(); // arch and yard are one mesh
     const peaks = (await town.far(ctx)).peaks; await ctx.breathe();
     const fir = new Fir(ctx); await fir.build(L, letters, m.small); await ctx.breathe();
     const close = new CloseUp(ctx, L), goods = new Goods(ctx); await ctx.breathe();
     const cast = await makeCast(ctx); await ctx.breathe();
     m.take({ L, letters, fir, close, cast }); const me = gift(); m.her.dress({ hair: me.hair, coat: me.coat }); m.her.badge = true;
     // in the order of play: the fox helps with the first puzzle that is open
-    const opening = new Opening(m); opening.build(); if (!m.full) opening.ring(); await ctx.breathe();
+    const opening = new Opening(m, front); opening.build(); if (!m.full) opening.ring(); await ctx.breathe();
     const gate = new Gate(m, opening); gate.build(); const toy = new Toy(m, opening); toy.build();
     const stalls = new Stalls(m, goods); stalls.build(); await ctx.breathe();
     const orders = new Orders(m, goods); orders.build(); await ctx.breathe();
@@ -91,6 +91,6 @@ export default defineScene({
     if (again) void h.gifts.bells();
   },
   update(dt, ctx) {
-    const h = here.get(ctx); if (!h) return; h.peaks.visible = ctx.cam.fwd.y > -0.2; h.opening.update(dt); h.words.update(); h.name.update(dt);
+    const h = here.get(ctx); if (!h) return; h.peaks.visible = ctx.cam.fwd.y > -0.2; h.m.update(); h.opening.update(dt); h.words.update(); h.name.update(dt);
   },
 });

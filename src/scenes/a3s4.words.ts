@@ -169,7 +169,7 @@ export class Words {
   /** The brazier burns higher or goes out. */
   fire(k: number, seconds: number): void { const f = this.fu.uFire.value, a = f[0]; void this.m.ctx.tween(seconds, (q) => { f[0] = a + (k - a) * q; }); }
   /** She may walk about with the slip: it follows her. */
-  update(): void { if (this.m.carries('paper', 'slip')) this.m.place(); }
+  update(): void { if (this.breath.visible && this.m.is('tree')) this.breath.visible = false; if (this.m.carries('paper', 'slip')) this.m.place(); }
 }
 const quat = (a: number): readonly [number, number, number, number] => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
 const quatYX = (a: number, x: number): readonly [number, number, number, number] => { const sy = Math.sin(a / 2), cy = Math.cos(a / 2), sx = Math.sin(x / 2), cx = Math.cos(x / 2); return [cy * sx, sy * cx, -sy * sx, cy * cx]; };

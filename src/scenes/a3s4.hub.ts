@@ -6,12 +6,15 @@ import type { Mesh } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
 import { MOODS } from '../core/mood';
+import { store } from '../core/store';
+import { fx } from '../fx';
 import type { WrittenSign } from '../game/signs';
 import { Geo, type V3 } from '../kit/geo';
 import { byArch, C, P } from './a3s4.plan';
 import { G, type Lamp } from './a3s4.lamps';
 import type { FolkId } from './a3s4.folk';
 import type { Market } from './a3s4.market';
+import { Turtle } from './a3s2.turtle';
 import { land, onStall, toWorld } from './a3s4.town';
 
 const BOX = P.switch, SOCK = 0.41;
@@ -28,6 +31,9 @@ export class Hub {
   /** The lamp in her hand, or in the last socket. */
   private stolen: { word: string; i: number; lamp: Lamp; from: V3; yaw: number; lean: number; size: number } | null = null;
   constructor(readonly m: Market) {}
+  /** カメ from the lamp street: a camera until she took the ラ away. It is slow, but it comes. */
+  private kame: Turtle | null = null;
+  private async photo(first = false): Promise<void> { const m = this.m, k = this.kame; if (!k) return; if (!first) { await k.turnTo(m.her); void m.her.play('wave'); } void k.play('flash'); await m.ctx.wait(0.5); audio.sfx('switch', { pitch: 6, gain: first ? 0.8 : 1 }); fx.rays([k.pos.x, k.pos.y + 0.65, k.pos.z], { size: first ? 2.6 : 0.9, quiet: true }); await m.ctx.wait(1.2); void k.play('blink'); }
   private get ready(): boolean { return [0, 1, 2].every((n) => this.m.is(`str.${n}`)); }
   /** The box hums and waits for a press. */
   private get live(): boolean { return this.ready && !this.m.is('tree') && !this.busy; }
@@ -49,6 +55,7 @@ export class Hub {
     ctx.interact({ id: 'switch', at: onBox([0, 1.05, 0.3]), r: 0.42, stand, when: () => m.is('arch') && !m.is('tree') && !this.busy && !m.carries('lamp'), use: () => this.press() });
     ctx.interact({ id: 'socket', at: onBox([1.5 * SOCK, 1.735, 0.2]), r: 0.34, stand, priority: 0.3, when: () => this.live && m.is('star') && m.carries('lamp'), use: () => this.screwIn() });
     ctx.interact({ id: 'plate', at: onPlate([0, 0.8, 0.1]), r: 0.6, when: () => m.is('arch'), use: async () => { void m.her.play('look'); await ctx.wait(0.5); } });
+    if (store.is('a3s2.kame')) { this.kame = ctx.actor(new Turtle(C.gifts), [KAME[0], 0, KAME[1] + 2.2], Math.PI); this.kame.nav = null; this.kame.visible = false; ctx.interact({ id: 'kame', at: { pos: this.kame.pos }, lift: 0.35, r: 0.42, near: 1.0, when: () => m.is('tree') && !this.busy, use: () => this.photo() }); }
     // ── トイレ. Somebody is in there
     this.hut = letters.text('トイレ', { at: onHut([0, 2.86, 0.84]), size: 0.46, yaw: P.hutYaw, word: C.hut, color: '#9fd8ff', lit: 1, tag: 'hut' }); m.signs.set('トイレ', this.hut); this.hut[0].roll = -0.13; this.hut[0].touch();
     const rail = m.small; rail.paint({ word: C.hut, kind: 'metal', color: '#3d3f4a' }); for (const s of [-1, 1]) rail.rod(onHut([s * 0.62, 2.45, 0.80]), onHut([s * 0.62, 2.86, 0.80]), 0.022); rail.rod(onHut([-0.78, 2.86, 0.79]), onHut([0.78, 2.86, 0.79]), 0.022);
@@ -197,7 +204,8 @@ export class Hub {
     m.her.lookAt(null); void m.her.play('surprise'); await ctx.wait(0.5); void ctx.cam.play('crane', 5.2, ease.inOut);
     await ctx.wait(1.6); for (const [i, id] of (['chika', 'she', 'moka', 'big', 'kidA'] as const).entries()) void ctx.wait(i * 0.35).then(() => m.say(id, 'メリークリスマス！', { hold: 2.2 }));
     for (const id of CROWD) if (id !== 'moka' && id !== 'snowman') void m.pose(id, 'cheer', 6.5); m.g.confirm('メリークリスマス', 'tree', { at: STAR, quiet: true }); void m.g.fox.do('joy');
-    await ctx.wait(7.4); for (const id of CROWD) { const w = m.cast[id]; void ctx.tween(1.2, (k) => { w.flame = 1.35 - 0.35 * k; }); } void ctx.tween(2, (k) => { L.on[G.sky] = 1.5 - 0.5 * k; }); await ctx.cam.play('main', 3.0); await ctx.wait(0.6);
+    if (this.kame) { const k = this.kame; k.visible = true; void k.walkTo([KAME[0], 0, KAME[1]], { free: true, speed: 0.95 }).then(() => { k.settle('sit'); return this.photo(true); }); }
+    void ctx.wait(4.6).then(() => m.g.keep('tree', 'メリークリスマス！')); await ctx.wait(7.4); for (const id of CROWD) { const w = m.cast[id]; void ctx.tween(1.2, (k) => { w.flame = 1.35 - 0.35 * k; }); } void ctx.tween(2, (k) => { L.on[G.sky] = 1.5 - 0.5 * k; }); await ctx.cam.play('main', 3.0); await ctx.wait(0.6);
   }
   /** Before the name every borrowed lamp flies home, so that all signs are whole. */
   whole(live = true): void { const s = this.stolen; this.stolen = null; this.sockets[3].ink = 1; if (s) { if (live) void this.flyHome(s); else { s.lamp.pos.set(...s.from); s.lamp.yaw = s.yaw; s.lamp.lean = s.lean; s.lamp.size = s.size; s.lamp.touch(); } } this.sockets[3].lit = this.sockets[0].lit; this.sockets[3].touch(); }
@@ -208,9 +216,12 @@ export class Hub {
     if (m.is('star')) L.set(G.star, 1);
     if (m.is('to')) { this.sockets[3].ink = 1; this.sockets[3].touch(); }
     if (!m.is('tree')) { if (this.ready) void this.hum(false); return; }
+    if (this.kame) { this.kame.visible = true; this.kame.place([KAME[0], 0, KAME[1]], 0.3); this.kame.settle('sit'); }
     for (const c of [...PLACES, ...LIT, C.town, C.tree]) ctx.reveal.set(c, 1); for (const g of [G.arch, G.stalls, G.moka, G.words, G.tree, G.star, G.hut, G.fire, G.town, G.tabA, G.tabB, G.tabC, G.tabD, G.box, G.ride, G.ember]) L.set(g, 1); m.fir.warm(1, 1); m.lit(m.fir.garland, 1); m.lit(this.sockets, 1);
   }
 }
+/** Where the old camera sits down. */
+const KAME: readonly [number, number] = [0.9, 4.9];
 /** Places that get their colour with the great ring, and lamps that only give light. Noel is not among them. */
 const PLACES = [C.ground, C.arch, C.stalls, C.moka, C.words, C.tabA, C.tabB, C.tabC, C.tabD, C.box, C.ride, C.post, C.seller, C.kids, C.hut, C.taro, C.gifts, C.stairs, C.switch];
 const LIT = [C.litArch, C.litStalls, C.litMoka, C.litWords, C.litA, C.litB, C.litC, C.litD, C.litTree, C.litChika, C.litHut, C.litBox, C.litFire];

@@ -106,8 +106,8 @@ export class Orders {
     if (!m.carries('tray')) m.carry({ kind: 'tray', id: 'tray', up: 0.50, ahead: 0.44, follow: (x, y, z, a) => this.layout(x, y, z, a) });
     const item = this.goods.add(t.kind, from, { size: t.size ? SCALE[t.size] : 1 }); this.tray.push({ t, item }); this.moving.add(item); m.place();
     const s = this.slots[this.tray.length - 1]; audio.sfx('tray', { pitch: this.tray.length }); void item.hop([s.x, s.y - 0.03, s.z], 0.45, 0.35).then(() => { this.moving.delete(item); });
-    // Moka half wakes and names it
-    void m.say('moka', NAME[t.kind] ?? '', { hold: 0.9, ...(t.kind === 'coffee' ? { romaji: 'kooo… hii.' } : {}), words: [] }); m.g.saw(PLAIN[t.kind] ?? '', 'moka'); if (!this.napping) { this.napping = true; void m.ctx.wait(0.2).then(() => { this.napping = false; }); }
+    // Moka half wakes and names it. A second one of the same only gets a nod
+    if (this.tray[this.tray.length - 2]?.t.kind === t.kind) void m.cast.moka.play('nod'); else void m.say('moka', NAME[t.kind] ?? '', { hold: 0.9, ...(t.kind === 'coffee' ? { romaji: 'kooo… hii.' } : {}), words: [] }); m.g.saw(PLAIN[t.kind] ?? '', 'moka'); if (!this.napping) { this.napping = true; void m.ctx.wait(0.2).then(() => { this.napping = false; }); }
     m.g.progress();
   }
   /** Lets her put down whatever else she carries. */
@@ -121,6 +121,7 @@ export class Orders {
 
   private async arrive(): Promise<void> {
     const m = this.m, { ctx } = m; if (m.is('moka.met')) return; m.mark('moka.met');
+    if (m.street) { await ctx.cutscene(async () => { const mo = m.cast.moka; await ctx.wait(0.6); mo.lookAt(m.her); mo.settle('peer'); mo.shut = 0; await ctx.wait(0.7); void mo.play('laugh'); audio.sfx('fire', { gain: 0.3 }); await m.say('moka', 'コーヒー！', { act: 'wave', hold: 1.0 }); m.g.saw('コーヒー', 'mokasays'); void m.her.play('bow'); await ctx.wait(1.2); mo.lookAt(null); mo.settle('lean'); }); this.met = true; m.g.progress(); return; } // they know each other from the lamp street: his last cup was there
     await ctx.cutscene(async () => { // he sees her shiver and gives her his last cup; then he tries to read the envelope, and falls asleep over it
       const mo = m.cast.moka, h = HOME.moka; await ctx.wait(0.7); void m.her.play('shiver'); audio.sfx('snore'); await ctx.wait(1.3); mo.settle('peer'); mo.shut = 0; await m.say('moka', 'サムイ？ コーヒー、ノム？', { hold: 1.0 }); m.g.saw('コーヒー', 'mokasays');
       void m.g.tell('s32.cup'); const cup = this.goods.add('coffee', onMoka([0.62, 1.2, 0.5]), { size: 0.74 }), p = m.her.pos; void mo.play('reach'); await cup.hop([p.x + 0.1, p.y + 0.66, p.z + 0.2], 0.9, 0.35); void m.her.play('bow'); await ctx.wait(1.2); this.goods.free(cup); audio.sfx('fire', { gain: 0.3 });
