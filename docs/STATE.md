@@ -19,7 +19,8 @@ wave 2, launched 07:06
 
 wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree = id)
 - prologue: a9ac4d2b13c22cec9 | a1s1: a26ed5cab63599268 | a1s2: a9355d51feb311407
-- to launch when kits have landed: a1s3, a1s5 (spine), then a2s1-3, a3s4, a4s1, a4s3, a4s4; later a1s4 a2s4 a3s1-3 a4s2
+- a1s3: a902f0c430ddcb39f | a1s5: a1d7e79492d37f903 (07:29) | a2s1 a2s2 a2s3 launched 07:32 (ids: see ledger below)
+- to launch next: a3s4, a4s1, a4s3, a4s4 (spine); later a1s4 a2s4(+a2f) a3s1-3 a4s2
 - to launch when look has landed: VFX + word gags (act1.md §0.7, fuse extras §0.6)
 - agents cannot message each other; mail folder /home/claude/mail/<name>.md; I relay urgent things
 
