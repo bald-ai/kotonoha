@@ -1,0 +1,40 @@
+# II-1, the ferry. A haystack, two old stones, a crank, four passengers, four logs, one island.
+until woke
+wait 3
+use word:ki
+until named.a2s1.き
+wait 3
+use word:kawa
+until named.a2s1.かわ
+wait 8
+use crank
+until up
+until queue
+# the toad wants ni-wa: only one board ends in わ
+use word:gama
+use board:garden
+use word:crab
+use board:crab
+use word:frogs
+use board:moon
+# かさ and かめ sound alike so far; the empty umbrella stand settles it
+use word:kachi
+use board:raft
+until tour
+wait 12
+use logs
+until wani
+wait 14
+use word:kame
+use board:kame
+use word:me
+use board:me
+write
+until risen
+wait 2
+# home first: a starfish
+use way.down
+until starfish
+wait 1
+use way.up
+expect scene:a2s2
