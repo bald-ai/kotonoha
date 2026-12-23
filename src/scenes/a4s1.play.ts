@@ -271,7 +271,7 @@ export class Play {
       if (s.planted && E === '夏' && !this.g.is('board')) void this.tellBoard();
       if (!c.named(present(s.t)[0] ?? '') || fresh.length) for (const w of fresh) if (!c.named(w)) void c.name(w, from ?? c.player);
     }
-    if (live && this.ever.length === 4 && !this.g.is('four')) { this.g.mark('four'); c.after(4, () => { audio.cue('secret'); this.g.confirm(YEAR.map((w) => FUSED[w]), 'plates', { quiet: true }); }); } // four real trees: a page for the book
+    if (live && this.ever.length === 4 && !this.g.is('four')) { this.g.mark('four'); c.after(4, () => { audio.cue('secret'); this.g.confirm(YEAR.map((w) => FUSED[w]), 'plates', { quiet: true, gift: true }); }); } // four real trees: a page for the book
     this.weather(live ? 2.2 : 0);
     this.ears.changed?.(was, live, from);
     if (live && all && !solved(was)) void this.year();
