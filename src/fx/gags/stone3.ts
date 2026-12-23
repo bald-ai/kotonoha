@@ -158,7 +158,7 @@ gag('閉', {
   cues: [[0.30, 'clap', { pitch: -3 }], [0.74, 'gate', { gain: 0.25, pitch: 12 }], [1.12, 'clap', { gain: 0.6, pitch: 2 }], [1.60, 'cabledoor', { gain: 0.4, pitch: 3 }]],
   act(a, t) {
     const o = 1 - fall(t, 0.08, 0.30), gap = 0.20 * hold(t, 0.72, 0.84, 1.06, 1.12), out = ramp(t, 1.58, 1.84), w = Math.max(1, (a.W * 1.12) / a.S), h = ((a.H * 1.08) / a.S) / 1.02, s = Math.max(h, 0.7); if (t < 1.85 && t > 0.08) for (let i = 0; i < 2; i++) { const d = i ? 1 : -1; a.size(w * 0.82, s).mid(i, d * (w * 0.255 + 1.5 * o + gap + 1.6 * out), 0.0, 0.10, 1); } a.soft.squash(hit(t, 0.30, 0.06) + hit(t, 1.12, 0.03));
-    const f = a.face; here(a, t); const p = hold(t, 0.76, 0.84, 1.06, 1.1); f.gap = 0.2; f.x = -0.2 * f.s * p; f.r = 1; f.lx = 0.7 * hold(t, 0.9, 0.95, 1.02, 1.06); f.wide = 1 + 0.1 * p; f.mouth = p > 0.1 ? '' : 'flat'; f.brows = p > 0.1 ? 0 : 1; f.up = 0.3; f.blink(t, 1.74);
+    const f = a.face; here(a, t); const p = hold(t, 0.76, 0.84, 1.06, 1.1); f.gap = 0.2; f.x -= 0.2 * f.s * p; f.r = 1; f.lx = 0.7 * hold(t, 0.9, 0.95, 1.02, 1.06); f.wide = 1 + 0.1 * p; f.mouth = p > 0.1 ? '' : 'flat'; f.brows = p > 0.1 ? 0 : 1; f.up = 0.3; f.blink(t, 1.74);
   },
 });
 gag('閃', {

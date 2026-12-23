@@ -22,7 +22,7 @@ import { bakeProps, Cast, type Prop, type PropUse } from './cast';
 import { Face } from './face';
 import type { FloatStyle } from './signs';
 import type { Magic } from './magic';
-import { probe, type Thing } from './probe';
+import { gaze, type Thing } from './probe';
 import { Soft } from './soft';
 
 export type Cue = readonly [at: number, name: Sfx, o?: Pick<SfxOpts, 'gain' | 'pitch' | 'who' | 'on'>];
@@ -61,7 +61,7 @@ export class Act {
   private now: Ready | null = null;
   private cue = 0; private ev = 0;
   private done: (() => void) | null = null;
-  private faceY = 0.5; private faceS = 1; private canFace = true;
+  private tipX = 0; private tipZ = 0; private faceX = 0; private faceY = 0.5; private faceS = 1; private canFace = true; private canMask = false;
   constructor(readonly app: App, readonly m: Magic, private readonly soften: boolean) {}
   get playing(): boolean { return this.now !== null; }
 
@@ -74,7 +74,7 @@ export class Act {
     const px = c.pixelsPerMetre(k.x, k.y + k.h * 0.5, k.z) * (900 / this.app.height), own = this.person ? k.h * 0.74 : Math.min(2.4, Math.max(0.4, (k.w + Math.min(k.h, k.w * 2.2)) * 0.5));
     this.S = size || Math.max(own, 82 / Math.max(px, 1));
     // The face: on the middle of a stone, in the crown of a tree, above the paper that hangs in front; none on a thin post.
-    const s = Math.min(this.S * 0.95, k.w * 1.3); let y = k.h > k.w * 1.5 ? k.h - k.w * 0.55 : k.h * 0.56; this.canFace = !this.person && k.w > 0.24 && k.h > 0.2 && s * px > 26;
+    let s = Math.min(this.S * 0.95, k.w * 1.3), y = k.h > k.w * 1.5 ? k.h - k.w * 0.55 : k.h * 0.56; this.faceX = 0; this.tipX = k.tip?.x ?? 0; this.tipZ = k.tip?.z ?? 0; if (k.face) { y = k.face.y; this.faceX = k.face.x; s = Math.min(s, k.face.size * 1.45); } this.canFace = !this.person && k.w > 0.24 && k.h > 0.2 && s * px > 26; this.canMask = this.person && this.soften && k.h * 0.42 * px > 20;
     if (!Number.isNaN(k.paper) && Math.abs(y - k.paper) < 0.34 + s * 0.2) { y = k.paper + 0.36 + s * 0.22; if (y > k.h) this.canFace = false; }
     this.faceY = y; this.faceS = s; this.props.pull.value = this.face.cast.pull.value = Math.max(k.front, 0.05) + 0.06;
     const o = this.soft; o.on = this.soften; o.fx = k.x; o.fy = k.y; o.fz = k.z; o.h = k.h; o.block = k.block; o.people = this.person; o.rx = c.right.x; o.rz = c.right.z; o.r = this.person ? Math.max(0.42, k.w * 0.6) : k.part ? k.w * 0.32 : k.w * 0.72 + 0.1; o.outer = o.r * (k.part ? 2.2 : 1.25) + 0.05; o.rest();
@@ -96,36 +96,41 @@ export class Act {
   }
   private frame(t: number): void {
     const r = this.now!, d = r.def, k = this.thing, o = this.soft; if (k.actor) { k.x = o.fx = k.actor.pos.x; k.y = o.fy = k.actor.pos.y + k.actor.air; k.z = o.fz = k.actor.pos.z; }
-    o.rx = this.app.cam.right.x; o.rz = this.app.cam.right.z; o.rest(); this.face.calm(); this.face.x = 0; this.face.y = this.faceY; this.face.z = 0; this.face.s = this.faceS; this.face.tilt = 0;
+    o.rx = this.app.cam.right.x; o.rz = this.app.cam.right.z; o.rest(); this.face.calm(); this.face.x = this.faceX; this.face.y = this.faceY; this.face.z = 0; this.face.s = this.faceS; this.face.tilt = 0;
+    if (this.person) gaze(k, o.rx, o.rz, this.see);
     this.props.begin(k.x, k.y, k.z, o.rx, o.rz); this.face.cast.begin(k.x, k.y, k.z, o.rx, o.rz);
-    d.act(this, t); if (this.soften) this.props.pull.value = this.face.cast.pull.value = Math.max(k.front, 0.05) * Math.max(1, o.sn * (1 + Math.max(0, o.belly))) + 0.06; if (!this.canFace) this.face.on = 0; this.face.pose(t); if (this.soften) o.write(this.app);
+    d.act(this, t); if (this.soften) this.props.pull.value = this.face.cast.pull.value = Math.max(k.front, 0.05) * Math.max(1, o.sn * (1 + Math.max(0, o.belly))) + 0.06; this.face.mask = 0; if (this.canMask) this.mask(k); else if (!this.canFace) this.face.on = 0; this.face.pose(t); if (this.soften) o.write(this.app);
     const q = d.cues; if (q) while (this.cue < q.length && q[this.cue][0] <= t) { const c = q[this.cue++]; this.at(0, this.H, 0, P); this.m.sound(c[1], P, c[2]); }
     const e = d.fx; if (e) while (this.ev < e.length && e[this.ev][0] <= t) e[this.ev++][1](this, this.m);
   }
+
+  /** People have a face of their own. They only borrow the bubble, the sweat, and, if they look at us, a very big mouth. */
+  private mask(k: Thing): void { const f = this.face, yaw = k.actor?.yaw ?? 0, e = this.app.cam.cam.position, dx = e.x - k.x, dz = e.z - k.z, L = Math.hypot(dx, dz) || 1; f.mask = (Math.sin(yaw) * dx + Math.cos(yaw) * dz) / L > 0.45 ? 2 : 1; f.x = this.see.x; f.y = this.see.y; f.z = this.see.z; f.s = this.see.s; }
 
   /** Stretch for the next prop only: a.size(1, 0.5).top(0, …). */
   size(x: number, y = 1, z = 1): this { this.props.size(x, y, z); return this; }
 
   // ───────────────────────────────────────── placing props. x, y, z and s in units of S; rz turns in the picture, ry around the upright, rx towards you
   /** Measured from the top of the thing. */
-  top(i: number, x: number, y: number, z: number, s = 1, rz = 0, ry = 0, rx = 0): void { const S = this.S; this.props.put(i, x * S, this.H + y * S, z * S, s * S, rz, ry, rx); }
+  top(i: number, x: number, y: number, z: number, s = 1, rz = 0, ry = 0, rx = 0): void { const S = this.S; this.props.put(i, this.tipX + x * S, this.H + y * S, this.tipZ + z * S, s * S, rz, ry, rx); }
   /** From its foot, on the ground. */
   foot(i: number, x: number, y: number, z: number, s = 1, rz = 0, ry = 0, rx = 0): void { const S = this.S; this.props.put(i, x * S, y * S, z * S, s * S, rz, ry, rx); }
   /** From the middle of its body. */
   mid(i: number, x: number, y: number, z: number, s = 1, rz = 0, ry = 0, rx = 0): void { const S = this.S; this.props.put(i, x * S, this.H * 0.5 + y * S, z * S, s * S, rz, ry, rx); }
   /** On its face (or where it would be): for moustaches, glasses, noses. Use { p, front: true }. */
-  on(i: number, x: number, y: number, s = 1, rz = 0, ry = 0, rx = 0, z = 0.05): void { const S = this.head; this.props.put(i, x * S, this.eyes + y * S, z * S, s * S, rz, ry, rx); }
+  on(i: number, x: number, y: number, s = 1, rz = 0, ry = 0, rx = 0, z = 0.05): void { const S = this.head, e = this.see, me = this.person; this.props.put(i, (me ? e.x : this.faceX) + x * S, this.eyes + y * S, (me ? e.z : 0) + z * S, s * S, rz, ry, rx); }
   /** On its side: d = -1 left, 1 right; x counts outwards from its edge, h = how high, 0..1. */
   side(i: number, d: number, x: number, h: number, s = 1, rz = 0, ry = 0, rx = 0, z = 0): void { const S = this.S; this.props.put(i, d * (this.W * 0.5 + x * S), this.H * h, z * S, s * S, rz, ry, rx); }
   /** Height of the eyes above the foot, and the size of the face. */
-  get eyes(): number { return this.person ? this.H * 0.70 : this.faceY; }
-  get head(): number { return this.person ? this.H * 0.42 : this.faceS; }
+  get eyes(): number { return this.person ? this.see.y : this.faceY; }
+  get head(): number { return this.person ? this.see.s : this.faceS; }
+  private readonly see = { x: 0, y: 0, z: 0, s: 1 };
   /** World point: right, up, near in metres from the foot. */
   at(x: number, y: number, z: number, out: [number, number, number] = [0, 0, 0]): [number, number, number] { const k = this.thing, r = this.app.cam.right; out[0] = k.x + r.x * x - r.z * z; out[1] = k.y + y; out[2] = k.z + r.z * x + r.x * z; return out; }
   /** The same point, but in front of everything that is drawn on the face: for signs on a card. */
   pulled(x: number, y: number, z: number): V3 { const p = this.at(x, y, z), e = this.app.cam.cam.position, d = Math.hypot(e.x - p[0], e.y - p[1], e.z - p[2]) || 1, k = (this.props.pull.value + 0.04) / d; p[0] += (e.x - p[0]) * k; p[1] += (e.y - p[1]) * k; p[2] += (e.z - p[2]) * k; return p; }
   /** World point above the head, in units of S. */
-  above(y = 0, x = 0): V3 { return this.at(x * this.S, this.H + y * this.S, 0); }
+  above(y = 0, x = 0): V3 { return this.at(this.tipX + x * this.S, this.H + y * this.S, 0); }
   /** World point in front of the middle. */
   belly(y = 0.5, x = 0): V3 { return this.at(x * this.S, this.H * y, this.thing.front); }
   /** Point on the ground beside it. */
@@ -135,7 +140,6 @@ export class Act {
   /** The fox does something meanwhile, if it is here. */
   foxes(act: string): void { for (const x of this.ctx.actors) if (x.name === 'fox' && x.visible) { const f = x as unknown as { acts?: readonly string[]; play?: (n: string) => unknown }; if (f.acts?.includes(act)) void f.play?.(act); } }
   /** A sign drifts off from above its head. */
-  sign(char: string, x: number, y: number, o: FloatStyle = {}): void { const p = this.at(x * this.S, this.H + y * this.S, 0.1), k = this.S; this.m.signs.add(char, p[0], p[1], p[2], { ...o, color: o.color ?? this.m.ink(p), size: (o.size ?? 0.34) * k, up: (o.up ?? 0.5) * k, right: (o.right ?? 0) * k, sway: (o.sway ?? 0.05) * k }); }
+  sign(char: string, x: number, y: number, o: FloatStyle = {}): void { const p = this.at(x * this.S, this.H + y * this.S, 0.1), k = Math.max(this.S, 0.62); this.m.signs.add(char, p[0], p[1], p[2], { ...o, color: o.color ?? this.m.ink(p), size: (o.size ?? 0.34) * k, up: (o.up ?? 0.5) * k, right: (o.right ?? 0) * k, sway: (o.sway ?? 0.05) * k }); }
 }
 const P: [number, number, number] = [0, 0, 0];
-void probe;

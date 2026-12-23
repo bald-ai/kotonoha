@@ -92,7 +92,7 @@ gag('見', {
   act(a, t) {
     // It looks far to the left, far to the right, and then, very near: you.
     const k = pop(t, 0.12) * (1 - ramp(t, 1.60, 1.70)), dn = ramp(t, 1.48, 1.64), pan = -hold(t, 0.34, 0.44, 0.60, 0.68) + hold(t, 0.66, 0.78, 0.94, 1.02), z = pop(t, 1.08, 1.1) * (1 - ramp(t, 1.42, 1.50)); a.on(0, 0.10 * pan, -0.05 - 0.55 * dn, k * (1.22 + 0.22 * z), -0.10 * pan, 0.35 * pan, 0, 0.12); const s = a.soft; s.lean = 0.22 * pan; s.x = 0.10 * a.S * pan; s.bow = 0.35 * z; s.squash(-0.08 * hold(t, 0.3, 0.4, 1, 1.05) + hit(t, 1.10, 0.07));
-    const f = a.face; here(a, t); const g = k * (1 - dn); f.gap = 0.2 + (0.105 + 0.055 * z) * g; f.x = 0.10 * pan * a.head; f.wide = 1 + 0.46 * g + 0.22 * z; f.dot = 1 + 0.15 * g - 0.3 * hold(t, 1.10, 1.14, 1.24, 1.30) + 0.25 * hold(t, 1.28, 1.34, 1.44, 1.5); f.lx = 0.8 * pan; f.mouth = t < 1.08 ? 'flat' : t < 1.5 ? 'oh' : 'wavy'; f.brows = 1; f.up = 0.9 * g; if (t > 1.5) { f.lx = -1.1; f.ly = 0.5; } f.blush = ramp(t, 1.3, 1.45); f.sweat = ramp(t, 1.5, 1.58); f.blink(t, 1.36);
+    const f = a.face; here(a, t); const g = k * (1 - dn); f.gap = 0.2 + (0.105 + 0.055 * z) * g; f.x += 0.10 * pan * a.head; f.wide = 1 + 0.46 * g + 0.22 * z; f.dot = 1 + 0.15 * g - 0.3 * hold(t, 1.10, 1.14, 1.24, 1.30) + 0.25 * hold(t, 1.28, 1.34, 1.44, 1.5); f.lx = 0.8 * pan; f.mouth = t < 1.08 ? 'flat' : t < 1.5 ? 'oh' : 'wavy'; f.brows = 1; f.up = 0.9 * g; if (t > 1.5) { f.lx = -1.1; f.ly = 0.5; } f.blush = ramp(t, 1.3, 1.45); f.sweat = ramp(t, 1.5, 1.58); f.blink(t, 1.36);
   },
 });
 gag('兄', {

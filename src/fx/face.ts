@@ -63,6 +63,8 @@ export class Face {
   mouth: Mouth = ''; mw = 1; mh = 1; mx = 0; my = 0;
   blush = 0; sweat = 0; sweatY = 0; bubble = 0; bubbleX = 0.1;
   gap = 0.2;
+  /** 0 = a whole face; for people, who have one: 1 = only sweat and the bubble of sleep, 2 = a big open mouth, too. */
+  mask = 0;
 
   constructor() {
     const L: Prop[] = []; L[J.eyeL] = L[J.eyeR] = eye; L[J.pupL] = L[J.pupR] = pupil; L[J.lidL] = L[J.lidR] = lid; L[J.shutL] = L[J.shutR] = shut; L[J.tightL] = tight(1); L[J.tightR] = tight(-1); L[J.browL] = L[J.browR] = brow; L[J.flat] = flat; L[J.smile] = smile; L[J.oh] = oh; L[J.big] = big; L[J.wavy] = wavy; L[J.blushL] = L[J.blushR] = blush; L[J.sweat] = sweat; L[J.bubble] = bubble;
@@ -78,7 +80,7 @@ export class Face {
   pose(t: number): void {
     const c = this.cast, on = this.on > 0.01; this.mesh.visible = c.group.visible = on; if (!on) return;
     c.push(this.x, this.y, this.z, this.s * this.on, this.roll, 0, this.tilt);
-    for (const d of [-1, 1] as const) {
+    if (!this.mask) for (const d of [-1, 1] as const) {
       const L = d < 0, k = L ? this.l : this.r, x = d * this.gap, open = k > 0.16, w = this.wide;
       if (open) {
         c.size(w, w * Math.min(1, 0.25 + k * 0.75)).put(L ? J.eyeL : J.eyeR, x, 0, 0);
@@ -90,7 +92,7 @@ export class Face {
       if (this.blush > 0.01) c.put(L ? J.blushL : J.blushR, d * (this.gap + 0.12), -0.215, 0.004, this.blush);
     }
     const mx = this.mx, my = -0.26 + this.my;
-    if (this.mouth === 'flat') c.size(this.mw, this.mh).put(J.flat, mx, my, 0.01); else if (this.mouth === 'smile' || this.mouth === 'frown') c.size(this.mw, this.mh).put(J.smile, mx, my, 0.01, 1, this.mouth === 'frown' ? Math.PI : 0); else if (this.mouth === 'oh') c.size(this.mw, this.mh).put(J.oh, mx, my - 0.02, 0.01); else if (this.mouth === 'big') c.size(this.mw, this.mh).put(J.big, mx, my + 0.08, 0.02); else if (this.mouth === 'wavy') c.size(this.mw, this.mh).put(J.wavy, mx, my, 0.01);
+    if (this.mask && !(this.mask > 1 && this.mouth === 'big')) { /* they keep their own */ } else if (this.mouth === 'flat') c.size(this.mw, this.mh).put(J.flat, mx, my, 0.01); else if (this.mouth === 'smile' || this.mouth === 'frown') c.size(this.mw, this.mh).put(J.smile, mx, my, 0.01, 1, this.mouth === 'frown' ? Math.PI : 0); else if (this.mouth === 'oh') c.size(this.mw, this.mh).put(J.oh, mx, my - 0.02, 0.01); else if (this.mouth === 'big') c.size(this.mw, this.mh).put(J.big, mx, my + 0.08, 0.02); else if (this.mouth === 'wavy') c.size(this.mw, this.mh).put(J.wavy, mx, my, 0.01);
     if (this.sweat > 0.01) c.put(J.sweat, 0.47, 0.2 - this.sweatY, 0.05, this.sweat, -0.25);
     if (this.bubble > 0.01) c.put(J.bubble, this.bubbleX, -0.13, 0.12, this.bubble, -0.95);
     c.pop();
