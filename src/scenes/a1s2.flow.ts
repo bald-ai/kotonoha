@@ -434,8 +434,11 @@ export class Shrine {
       // four eyes open, and each sees that the other is awake
       for (const w of ['day', 'night'] as const) { const k = this.keeper[w]; k.stop(); k.relax(); k.settle(pair.at[w] === 'seat' ? 'sit' : 'stand'); }
       await ctx.wait(0.7);
+      // music and wind hold their breath; in the silence two notes, one from each of them
+      fx?.hush(2.7); await ctx.wait(0.35);
       day.lookAt(night); night.lookAt(day); void day.turnTo(1.0); void night.turnTo(-1.0);
-      void day.play('see'); void night.play('see'); await ctx.wait(3);
+      audio.sfx('rin', { gain: 0.4 }); audio.sfx('rin', { gain: 0.32, pitch: 12, delay: 0.62 });
+      void day.play('see'); void night.play('see'); await ctx.wait(2.9);
       // he fetches the cup, she fetches the fire
       const go = async (w: Who) => {
         const k = this.keeper[w], e = sideOf(w), thing = w === 'day' ? place.cup : place.bowl;

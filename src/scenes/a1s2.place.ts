@@ -262,7 +262,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   const stones = new Stones(ctx);
   await ctx.breathe();
 
-  await plants(ctx, ink);
+  await plants(ctx);
   ink.mesh(ctx);
   return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], stones, tips, basin, cup, bowl, flames, water, ring, spill };
 }
@@ -289,7 +289,7 @@ function goldenFloor(n: Nature, at: V2, h: number, seed: number): void {
   });
 }
 
-async function plants(ctx: SceneCtx, ink: Strokes): Promise<void> {
+async function plants(ctx: SceneCtx): Promise<void> {
   // The two great trees draw no shadow of their own: it would lie across the writing on the sand. Smaller ones stand in for it.
   const big = new Nature(ctx, { seed: 4, ground });
   big.pine([AT.pine[0], AT.pine[2]], { h: 12.2, seed: 11, lean: 0.10, age: 0.8, boughs: 7 });
@@ -303,9 +303,13 @@ async function plants(ctx: SceneCtx, ink: Strokes): Promise<void> {
   const n = new Nature(ctx, { seed: 9, ground });
   n.rock([-13.1, 9.9], { r: 1.25, seed: 3, moss: 0.8 }); n.rock([-11.2, 10.7], { r: 0.6, seed: 5 }); n.rock([13.3, 9.7], { r: 1.35, seed: 8, moss: 0.7 }); n.rock([11.5, 10.6], { r: 0.55, seed: 9 });
   n.rock([-15.3, -4.6], { r: 0.95, seed: 12, moss: 0.9 }); n.rock([14.7, -4.4], { r: 0.8, seed: 14 }); n.rock([15.9, -3.9], { r: 0.42, seed: 15 });
+  await ctx.breathe();
   n.pampas([-12, 9.1], { h: 1.9, seed: 2, stems: 9 }); n.pampas([12.4, 8.8], { h: 1.7, seed: 7, stems: 8, yaw: Math.PI }); n.pampas([-16.6, 3.0], { h: 1.9, seed: 4 });
+  await ctx.breathe();
   n.meadow([[-19, 12], [19, 12], [19, -5.4], [-19, -5.4]], 80, { h: 0.3, where: (x, z) => (rim(x, z) > 1.16 && Math.abs(x) > 3.4 ? 0.25 + 0.75 * smoothstep(9, 16, Math.abs(x)) : 0) });
+  await ctx.breathe();
   n.ridge([-31, -5.2, -36], { w: 46, h: 9, seed: 3, trees: 36, color: '#7fa79a' }); n.ridge([33, -5.6, -38], { w: 48, h: 9.4, seed: 7, trees: 34, color: '#7a9fa8' });
+  await ctx.breathe();
   n.done();
-  void ink;
+  await ctx.breathe();
 }
