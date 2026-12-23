@@ -223,6 +223,8 @@ export class Flow {
     if (this.doorK !== d || this.wrote < 0) { if (this.doorText) this.doors.setProgress(0, Math.max(0.0001, this.doorK)); this.doors.setOpacity(0, this.doorText ? 1 : this.doorK); }
     this.wrote = 1;
   }
+  /** A character she has made for the first time counts as a word of this place: the music gets another voice, mouth and ears fill with colour. */
+  private made(c: string, live: boolean): void { const x = this.ctx; if (x.named(c)) return; if (live) void x.name(c, [this.ringAt.x, this.ringAt.y, this.ringAt.z], { seconds: 1.8, reach: 16 }); else { x.flags.set(`named.${x.id}.${c}`); x.reveal.set(x.ch(c), 1); } }
   /** The leaf in the ring sinks into the gate. */
   private melt(live: boolean): void { const s = this.ring.slots[0].sheet; if (!s) return; if (live) void s.growTo(0, 0.45); else { s.grow = 0; s.touch(); } }
   /** Whatever the ring made it do, it stops. */
@@ -339,7 +341,7 @@ export class Flow {
   private get question(): string { return this.asked >= 2 ? '水？' : '人？'; }
   private async ask(live: boolean): Promise<void> {
     const { gate } = this.p, c = this.ctx, my = live ? this.run : ++this.run;
-    this.say('問', '', !live); this.melt(live); gate.feel('ask'); if (!live) { gate.settle(); void this.nag(my); return; }
+    this.say('問', '', !live); this.melt(live); this.made('問', live); gate.feel('ask'); if (!live) { gate.settle(); void this.nag(my); return; }
     audio.sfx('gate'); await c.wait(0.55); if (my !== this.run) return;
     if (this.told) { await this.call('川。', SLAB.what); return; }
     if (this.asked < 2) { for (const i of SLAB.who) { await this.call('人？', i); if (my !== this.run) return; if (i === 0) this.g.mark('asked', 1); await c.wait(0.42); if (my !== this.run) return; } }
@@ -375,7 +377,7 @@ export class Flow {
 
   private async listen(live: boolean): Promise<void> {
     const { gate } = this.p, c = this.ctx, my = live ? this.run : ++this.run;
-    this.say('聞', '耳', !live); this.melt(live); gate.feel('listen'); if (!live) { gate.settle(); if (this.slip.value) void this.read(this.slip.value); return; }
+    this.say('聞', '耳', !live); this.melt(live); this.made('聞', live); gate.feel('listen'); if (!live) { gate.settle(); if (this.slip.value) void this.read(this.slip.value); return; }
     audio.sfx('fold'); audio.sfx('creak', { gain: 0.5 }); await c.wait(0.9); if (my !== this.run) return;
     if (this.asked && !this.told && this.slip.value) { await this.read(this.slip.value); return; }
     if (!this.asked) { // nobody has asked anything yet: it hears the wind
@@ -437,7 +439,7 @@ export class Flow {
 
   private async crack(live: boolean): Promise<void> {
     const { gate, blade } = this.p, c = this.ctx;
-    this.say('間', this.sign || '日', !live); this.melt(live); gate.feel('curious', { gap: 1, ring: 0, brow: 0.2, hat: 0 }); blade.goal = 1;
+    this.say('間', this.sign || '日', !live); this.melt(live); this.made('間', live); gate.feel('curious', { gap: 1, ring: 0, brow: 0.2, hat: 0 }); blade.goal = 1;
     if (!live) { gate.settle(); blade.settle(); return; }
     audio.sfx('gate'); audio.sfx('creak', { delay: 0.2 }); await c.wait(0.5); audio.sfx('chime', { gain: 0.7 }); c.cam.shake(0.1, 0.4);
     if (!this.told) audio.loop('river', 0.3); await c.wait(0.8);

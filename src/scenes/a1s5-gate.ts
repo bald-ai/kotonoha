@@ -68,9 +68,10 @@ const roofAt = (u: number, v: number, side: number, drop = 0): V3 => {
   return [u * lerp(8.9, M.roofHalf, k), M.eave + (M.ridge - M.eave) * Math.pow(1 - v, 1.55) + 1.35 * Math.pow(a, 3.4) * (0.25 + 0.75 * v * v) - drop, side * (4.7 * v + 0.25 * a * a * v)];
 };
 
-function model(word: number): Geo {
+export interface GateWords { /** 門 */ word: number; /** Channel of the mouth (問) and of the ears (聞): they come in ink and fill with colour when she makes them. */ mouth?: number; ears?: number }
+function model(W: GateWords): Geo {
   const g = new Geo(51), id = RIG.id, C = GATE;
-  g.paint({ word, kind: 'wood', color: C.red, line: 'bold', joint: id.body });
+  g.paint({ word: W.word, kind: 'wood', color: C.red, line: 'bold', joint: id.body });
   const mirror = (f: (s: -1 | 1) => void): void => { f(-1); f(1); };
 
   // ---- the eight strokes of 門
@@ -192,7 +193,7 @@ function model(word: number): Geo {
     soft(stroke(g, [W + 0.1, y1 + 0.3], [W - 0.06, y0 - 0.25], 0.86, 0.62, { head: 0.18, tail: 0.1, waist: 0.88, n: 10 }).move(0, 0, 0.72));
     stroke(g, [-W - 0.25, y1 + 0.02], [W + 0.3, y1 + 0.12], 0.8, 0.66, { head: 0.1, tail: 0.16, waist: 0.88, joint: id.mouth }).move(0, 0, 0.78);
     stroke(g, [-W - 0.05, y0 - 0.04], [W + 0.08, y0 + 0.04], 0.82, 0.7, { head: 0.08, tail: 0.12, waist: 0.88, joint: id.lip }).move(0, 0, 0.8);
-  }, { joint: id.mouth });
+  }, { joint: id.mouth, word: W.mouth ?? W.word });
 
   // ---- ears: two paper fans that fold out from behind the posts
   mirror((s) => {
@@ -204,7 +205,7 @@ function model(word: number): Geo {
         g.rod([px, py, z - 0.02], P(r1 + 0.12, a0, -0.02), 0.075, { sides: 5, color: C.redDark, line: 'normal' });
       }
       const q = 0.2 + 4 * 0.17; g.rod([px, py, -0.4 - from * 0.12], [px + s * Math.sin(q) * 5.8, py + Math.cos(q) * 5.8, -0.4 - from * 0.12], 0.11, { sides: 6, color: C.red, line: 'normal' });
-    }, { joint });
+    }, { joint, word: W.ears ?? W.word });
     g.sphere(0.42, { seg: 9, color: C.gold, kind: 'gold', joint: a, line: 'normal' }).scale(1, 1, 0.7).move(px, py, -0.2);
   });
 
@@ -310,7 +311,7 @@ export class Gate {
   earTurn = 0;
   private seen = new Float32Array(26);
 
-  constructor(o: { word: number }) { this.body = new Puppet(RIG, model(o.word).bake()); this.settle(); }
+  constructor(o: GateWords) { this.body = new Puppet(RIG, model(o).bake()); this.settle(); }
 
   feel(m: Feeling, o: Partial<Pose> = {}): void { this.mood = m; Object.assign(this.goal, FEEL[m], o); }
   /** Jump to the goal without moving there (after a reload). */

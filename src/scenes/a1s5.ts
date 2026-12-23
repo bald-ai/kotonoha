@@ -47,7 +47,7 @@ export default defineScene({
     });
     await dress(ctx, ledges);
     await ctx.breathe();
-    const gate = new Gate({ word: W.gate });
+    const gate = new Gate({ word: W.gate, mouth: ctx.ch('問'), ears: ctx.ch('聞') });
     ctx.scene.add(gate.body.mesh); ctx.castStill.add(gate.body.shadow); ctx.own(gate);
     await ctx.breathe();
     const bar = ctx.prop(barModel(W.gate)); bar.position.set(...HOME.bar);
