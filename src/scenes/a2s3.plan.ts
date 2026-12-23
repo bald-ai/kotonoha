@@ -35,8 +35,12 @@ export const SHOTS = {
   free: { look: [2.0, 4.15, 0], yaw: 0, pitch: 2.7, fov: 23, frame: [21.4, 12], parallax: 0.5 },
   play: { look: [0, 3.7, -0.6], yaw: 0, pitch: 2.4, fov: 22, frame: [12.6, 7.1], parallax: 0.5 },
   sky: { look: [9.5, 11.5, -20], yaw: -5, pitch: -1.5, fov: 30, frame: [31, 17.4], parallax: 0.6 },
+  /** the dark minute: closer and closer while they leave */
+  quiet: { look: [-0.2, 3.0, 1], yaw: 1.5, pitch: 5.6, fov: 26, frame: [22, 12.4], parallax: 0.6 },
   /** K5: the rail with its three empty hooks, and three bellies in front of it */
   home: { look: [-0.55, 1.42, 2.6], yaw: 0, pitch: 7, fov: 24, frame: [15.4, 8.66], parallax: 0.6 },
+  /** her, when the puppet has bowed */
+  her: { look: [8.7, 1.15, 2.2], yaw: 6, pitch: 6, fov: 22, frame: [7.2, 4.05], parallax: 0.5 },
   /** the end of the evening: two on the bank */
   bank: { look: [-8.2, 2.6, 2.2], yaw: 6, pitch: 5, fov: 24, frame: [15, 8.4], parallax: 0.6 },
   faces: { look: [0.2, 0.25, 5.8], yaw: 180, pitch: 9, fov: 24, frame: [10.6, 6], parallax: 0.6 },
