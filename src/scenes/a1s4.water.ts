@@ -25,14 +25,15 @@ bool inField(vec2 p) { return p.x > -5.15 + (p.y + 8.0) * .165 && p.x < 6.72 - (
 
 /** The evening above the valley, as it lies in the water. R = the reflected ray (up), P = where on the surface. */
 const SKY = /* glsl */ `
+float cloudAt(vec2 q) { float a = textureLod(uNoise, q * vec2(.21, .56) + vec2(uTime * .0012, .31), 0.).r, b = textureLod(uNoise, q * vec2(.55, 1.30) + vec2(uTime * .0020, .07), 0.).g, c = textureLod(uNoise, q * vec2(1.7, 3.1) + .5, 0.).b; return a * .68 + b * .27 + c * .05; }
 vec3 eveningSky(vec3 R, vec2 P) {
   float e = clamp(R.y, 0., 1.);
-  vec3 c = mix(vec3(1., .66, .42), vec3(.965, .62, .60), smoothstep(.10, .33, e)); c = mix(c, vec3(.97, .78, .66), smoothstep(.33, .43, e)); c = mix(c, vec3(.80, .87, .73), smoothstep(.43, .56, e)); c = mix(c, vec3(.60, .79, .77), smoothstep(.58, .95, e));
-  vec2 q = P * .030 + R.xz / max(e, .14) * .62;
-  float a = textureLod(uNoise, q * vec2(.075, .21) + vec2(uTime * .0011, .31), 0.).r, b = textureLod(uNoise, q * vec2(.19, .47) + vec2(uTime * .0016, .07), 0.).g, k = a * .72 + b * .34;
-  float body = smoothstep(.555, .585, k), rim = smoothstep(.52, .56, k) * (1. - body), top = smoothstep(.60, .70, k);
-  c = mix(c, vec3(.90, .52, .55), rim * .55); c = mix(c, mix(vec3(.99, .80, .72), vec3(1., .94, .84), top), body * .92);
-  vec3 S = normalize(vec3(-.40, .30, -.87)); float s = max(dot(normalize(R), S), 0.); c = mix(c, vec3(1., .90, .62), clamp(pow(s, 26.) * .55 + smoothstep(.9915, .9945, s), 0., 1.));
+  // low down it is apricot, then rose, then for a moment the green that nobody believes when it is painted
+  vec3 c = mix(vec3(1., .70, .44), vec3(.985, .60, .58), smoothstep(.16, .30, e)); c = mix(c, vec3(.99, .74, .66), smoothstep(.30, .38, e)); c = mix(c, vec3(.86, .89, .74), smoothstep(.37, .45, e)); c = mix(c, vec3(.58, .81, .78), smoothstep(.45, .60, e)); c = mix(c, vec3(.42, .68, .76), smoothstep(.62, .95, e));
+  vec2 q = P * vec2(.055, .10) + R.xz / max(e, .16) * vec2(.9, 1.3); float k = cloudAt(q), up = cloudAt(q + vec2(.10, -.34));
+  float body = smoothstep(.535, .550, k), lit = clamp((k - up) * 9. + .55, 0., 1.), rim = smoothstep(.512, .535, k) * (1. - body);
+  c = mix(c, c * vec3(.93, .74, .78), rim * .8); c = mix(c, mix(vec3(.93, .58, .62), vec3(1., .95, .86), smoothstep(.30, .62, lit)), body * .94);
+  vec3 S = normalize(vec3(-.40, .36, -.87)); float s = max(dot(normalize(R), S), 0.); c = mix(c, vec3(1., .92, .66), clamp(pow(s, 30.) * .50 + smoothstep(.9925, .9945, s), 0., 1.));
   return c;
 }`;
 
@@ -54,7 +55,7 @@ export class Water {
   constructor(readonly ctx: SceneCtx, readonly w: Words) {
     ENTRY.forEach(([x, z], i) => this.fill.set([x, z, 0, 0], i * 4));
     // ── the surface, a patch between the middle lines of the banks
-    const g = ctx.geo(51), L = stroke(1, 30), top = stroke(2, 60), k = top.findIndex((p, i) => i > 20 && p[1] > top[i - 1][1] + 0.05), T = top.slice(0, k), R = top.slice(k), B = stroke(5, 30), at = (l: readonly V2[], t: number): V2 => { const f = Math.min(0.9999, Math.max(0, t)) * (l.length - 1), i = Math.floor(f); return [lerp(l[i][0], l[i + 1][0], f - i), lerp(l[i][1], l[i + 1][1], f - i)]; }, c = [at(T, 0), at(T, 1), at(B, 0), at(B, 1)];
+    const g = ctx.geo(51), B = stroke(5, 30), to = (l: readonly V2[], e: V2): V2[] => [...l.filter((p) => p[1] < e[1] - 0.1), e], L = to(stroke(1, 40), B[0]), top = stroke(2, 60), k = top.findIndex((p, i) => i > 20 && p[1] > top[i - 1][1] + 0.05), T = top.slice(0, k), R = to(top.slice(k), B[B.length - 1]), at = (l: readonly V2[], t: number): V2 => { const f = Math.min(0.9999, Math.max(0, t)) * (l.length - 1), i = Math.floor(f); return [lerp(l[i][0], l[i + 1][0], f - i), lerp(l[i][1], l[i + 1][1], f - i)]; }, c = [at(T, 0), at(T, 1), at(B, 0), at(B, 1)];
     g.sheet(28, 18, (u, v2) => { const v = 1 - v2, t = at(T, u), b = at(B, u), l = at(L, v), r = at(R, v), f = (j: 0 | 1): number => (1 - v) * t[j] + v * b[j] + (1 - u) * l[j] + u * r[j] - ((1 - u) * (1 - v) * c[0][j] + u * (1 - v) * c[1][j] + (1 - u) * v * c[2][j] + u * v * c[3][j]); return [f(0), 0, f(1)]; }, { kind: 'matte', color: '#f3b9a8', word: w.field, line: 'thin' });
     const o = {
       head: `uniform vec4 uFill[4]; uniform float uLevel;\nint cellOf(vec2 p) { return (p.x > ${CROSS[0].toFixed(2)} ? 0 : 2) + (p.y > -4.25 - (p.x + 4.82) * .0883 ? 1 : 0); }`, uniforms: { uFill: { value: this.fill }, uLevel: this.level },
@@ -108,8 +109,8 @@ export class Water {
       ...(more.defines ? { defines: more.defines } : {}), double: true,
       head: `uniform float uLevel;${INSIDE}`, uniforms: { uLevel: this.level, ...(more.uniforms as Record<string, { value: number }>) },
       vert: 'wp.y = 2. * uLevel - wp.y; n.y = -n.y; wp.x += .035 * sin(wp.y * 7. + uTime * 1.6) * smoothstep(0., .8, uLevel - wp.y); vZ = vec2(.5 - .5 * projectionMatrix[2][2], .5 * projectionMatrix[3][2]);',
-      frag: `{ float t2 = (uLevel - uEye.y) / min(W.y - uEye.y, -.001); vec3 S = uEye + (W - uEye) * t2; if (W.y > uLevel || !inField(S.xz)) discard; gl_FragDepth = vZ.x + vZ.y / (dep * t2) - 1.5e-5;
-        C = mix(C, vec3(.86, .60, .58), .26 + .30 * smoothstep(.2, 1.6, uLevel - W.y)); tone = tone * .85 + .05; shadeOf = .45; line *= .45; }`,
+      frag: `{ float t2 = (uLevel - uEye.y) / min(W.y - uEye.y, -.001); vec3 S = uEye + (W - uEye) * t2; if (W.y > uLevel || !inField(S.xz)) discard; gl_FragDepth = vZ.x + vZ.y / (dep * t2) - 1.6e-4;
+        C = mix(C, vec3(1., .74, .68), .30 + .28 * smoothstep(.2, 1.7, uLevel - W.y)); tone *= .35; shadeOf = .16; line *= .40; }`,
     });
     m.vertexShader = m.vertexShader.replace('out vec2 vUv;', 'out vec2 vUv; flat out vec2 vZ;'); m.fragmentShader = m.fragmentShader.replace('in vec2 vUv;', 'in vec2 vUv; flat in vec2 vZ;');
     return this.ctx.own(m);

@@ -73,7 +73,7 @@ export class Cast {
   /** First she lifts her chin: there is something between her teeth. Then she shows how one is strong. */
   async meetMother(): Promise<void> {
     const { ctx, g, v } = this, m = v.mother; if (this.busy.mother) return;
-    const mine = this.take('mother'); m.lookAt(this.her);
+    const mine = this.take('mother'); m.lookAt(this.her); this.p.closer('mum', [this.her.pos.x, this.her.pos.z], 6);
     try {
       if (!g.has('子') && !this.asked) { this.asked = true; audio.sfx('say', { who: 'stone', pitch: -3 }); await m.play('teeth'); return; }
       m.lookAt([AT.plough[0], 0.5, AT.plough[2]]); await ctx.wait(0.7); if (!mine()) return; m.lookAt(this.her); await ctx.wait(0.45); if (!mine()) return;
@@ -102,7 +102,7 @@ export class Cast {
   }
   gave(k: 'father' | 'mother'): void {
     if (k === 'father') { this.offering = false; this.busy.father = false; const f = this.v.father; void f.play('nod'); f.lookAt(this.v.mother); this.ctx.after(1.0, () => { if (!is.family && !this.still && !this.p.show) void f.play('wavesUp'); }); }
-    else { void this.v.mother.play('nod'); audio.sfx('breathe', { gain: 0.4, pitch: -4 }); }
+    else { void this.v.mother.play('nod'); audio.sfx('breathe', { gain: 0.4, pitch: -4 }); this.p.closer('mum', [this.her.pos.x, this.her.pos.z], 3); }
     this.p.goals();
   }
   private async fatherDay(): Promise<void> {

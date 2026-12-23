@@ -23,6 +23,8 @@ export const EVENING: Partial<MoodSpec> = { ...DAY, sunYaw: -64, sunPitch: 15, s
 export const GOLD: Partial<MoodSpec> = { ...EVENING, skyLow: '#ffc069', skyHigh: '#c99a86', fog: '#ffdba0', light: '#ffe0a0', shade: '#a48bb4', glow: 1 };
 
 const SKIN = 0.30;
+/** The child faces us when it opens its arms, only its head turns to her: a round head, two arms, that is 子. */
+export const OPEN = -0.28;
 
 export class Terraces {
   w!: Words; v!: Valley & { things: Things };
@@ -122,7 +124,7 @@ export class Terraces {
     if (s.water) {
       water.full(); water.mirror(true); water.wet(0, 0); v.mud.visible = false; plug.lie([7.4, 0.1, -3.2]); this.afloat = true; mother.settle(s.dear ? 'tub' : 'armsTo'); mother.yaw = Math.PI / 2 - 0.35; this.aboard = true;
       const at: V3 = s.dear ? AT.there : AT.gap; tub.position.set(...at); this.tubY = at[1]; this.keepBucket = false; v.things.bucket.position.set(...AT.bucket);
-      child.pos.set(...AT.arms); child.yaw = -Math.PI / 2 + 0.55; child.settle('armsOut'); this.kite.home.set(AT.arms[0] + 2.2, 7.4, AT.arms[2] - 9.5); this.kite.pos.copy(this.kite.home);
+      child.pos.set(...AT.arms); child.yaw = OPEN; child.settle('armsOut'); child.lookAt(mother); this.kite.home.set(AT.arms[0] + 2.2, 7.4, AT.arms[2] - 9.5); this.kite.pos.copy(this.kite.home);
     }
     if (s.dear) { child.settle('hug'); child.grip = 0.3; ctx.mood.set(GOLD); }
   }

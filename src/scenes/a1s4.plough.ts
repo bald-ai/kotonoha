@@ -17,7 +17,7 @@ import { game } from '../game';
 import { ink } from '../ink/app';
 import { Geo, clamp, lerp, type V2 } from '../kit/geo';
 import { NEW, bank, type Words } from './a1s4.land';
-import { MIDDLE, SIDE, Y } from './a1s4.plan';
+import { Y, over } from './a1s4.plan';
 
 const EARTH = '#8d6238', GRASS = '#dcb264', o3 = new Vector3(), d3 = new Vector3();
 
@@ -104,7 +104,7 @@ void main() { vec2 p = vec2(vP.x * uP.z, vP.y); p.x += uP.y * .02 * (1. + p.y); 
   vec3 b = mix(vec3(.66, .50, .25), vec3(.90, .76, .46), smoothstep(-.03, .02, min(abs(p.x - w), abs(p.x + w)) - .012)); float knot = smoothstep(.012, .004, abs(abs(p.y - .1) - .52)); b *= 1. - .45 * knot;
   c = mix(c, vec4(vec3(.45, .36, .22), 1.), thin); c = mix(c, vec4(b, 1.), bone); float shade = in_ * smoothstep(.16, .0, w - abs(p.x)) * .16; c.rgb *= 1. - shade; c.a = max(c.a, shade); o = c * uP.x; }`, { uP: this.u }))), 'fx');
     this.pane.frustumCulled = false; this.pane.visible = false;
-    this.sign = ink.signs(ctx, 1, { big: true }); this.sign.add('男', { position: [MIDDLE[0], 2.2, MIDDLE[1]], size: SIDE, rotation: [-Math.SQRT1_2, 0, 0, Math.SQRT1_2], opacity: 0, color: [0.13, 0.11, 0.14], style: 'ink' });
+    this.sign = ink.signs(ctx, 1, { big: true }); const o = over(2.2); this.sign.add('男', { position: o.at, size: o.size, rotation: [-Math.SQRT1_2, 0, 0, Math.SQRT1_2], opacity: 0, color: [0.13, 0.11, 0.14], style: 'ink' });
   }
   show(on: boolean): void { this.want = on ? 1 : 0; }
   private pale0 = -1;

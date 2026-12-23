@@ -73,6 +73,10 @@ export const STEPS: readonly { y: number; line: readonly V2[] }[] = [
   { y: 7.35, line: [[-47, -9.6], [-41.6, -13.6], [-35.6, -20.6], [-29.4, -29.4], [-24.0, -37.0], [-20.0, -44.0], [-17.4, -51.0], [-16.0, -60.0]] },
 ];
 
+/** The sign as it lies over the valley when one looks down from the kite: h metres above the ground, and yet exactly on the strokes below. */
+const EYE: V3 = [-0.3, 39, 0.5], STROKES = 0.35;
+export const over = (h: number): { at: V3; size: number } => { const s = (EYE[1] - h) / (EYE[1] - STROKES); return { at: [EYE[0] + (MIDDLE[0] - EYE[0]) * s, h, EYE[2] + (MIDDLE[1] - EYE[2]) * s], size: SIDE * s }; };
+
 const lens = { fov: 26, yaw: -4 } as const;
 export const SHOTS = {
   /** The whole valley. It opens here; the big moments are seen from here. */
@@ -80,11 +84,13 @@ export const SHOTS = {
   /** From the flat stones: father to mother, mother to child, and down through the kite. */
   her: { eye: [CROSS[0] + 0.9, 1.45, CROSS[1] + 0.35], look: [her[0], Y.ledge + 0.72, her[1]], fov: 13, parallax: 0 },
   kid: { eye: [her[0] + 0.25, Y.ledge + 1.32, her[1] + 0.62], look: [AT.child[0], 0.52, AT.child[2]], fov: 4.8, parallax: 0 },
-  kite: { eye: [-0.3, 39, 0.5], look: [-0.3, 0, 0.5], fov: 30, parallax: 0 },
+  kite: { eye: EYE, look: [EYE[0], 0, EYE[2]], fov: 30, parallax: 0 },
   /** Walking about below. */
   walk: { ...lens, look: [0, 1.6, -0.6], pitch: 17, frame: [20.6, 11.6], follow: 0.85, dead: [0.20, 0.25], limit: [-8.0, -6.0, 8.6, 4.0] },
   /** Up at the wall: she, the ledge, the tub below it, and far down the field. */
   wall: { ...lens, yaw: -14, look: [8.9, 3.3, -8.4], pitch: 19, frame: [19.4, 10.9] },
+  /** Round the pond and away. */
+  exit: { ...lens, yaw: -14, look: [8.2, 5.6, -15.6], pitch: 16, frame: [17.5, 9.8] },
   /** Close enough to see what she has between her teeth. */
   mum: { ...lens, yaw: -17, look: [11.0, 5.35, -10.5], pitch: 13, frame: [11.6, 6.5] },
   /** At the edge of the field, close enough to see a face. */

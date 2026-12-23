@@ -133,7 +133,7 @@ export async function buildThings(ctx: SceneCtx, w: Words, st: Stage): Promise<T
   await ctx.breathe();
   const stone = (p: V3, mossy = false, r = 0.52): Built => st.put(lookingStone, { r, mossy, line: 'use' }, [p[0], p[1], p[2]], 0, { into: 'use', block: false });
   const looks = { child: stone(AT.lookChild), father: stone(AT.lookFather), mother: stone(AT.lookMother), secret: stone(AT.secret, true) };
-  const t = ctx.geo(41); tub(t, { r: 0.74, h: 0.52, line: 'use' }); const tm = ctx.prop(t); tm.position.set(...AT.tub);
+  const t = ctx.geo(41); tub(t, { r: 0.74, h: 0.52, line: 'use', word: w.woman }); const tm = ctx.prop(t); tm.position.set(...AT.tub);
   const p = ctx.geo(42); plough(p, { line: 'use' }); const pm = ctx.prop(p); pm.position.set(...AT.plough); pm.rotation.y = 1.5;
   const b = ctx.geo(43), B = mix(P.built, PIGMENT.persimmon, 0.45);
   b.group(() => { b.lathe([[0, 0.01], [0.13, 0], [0.165, 0.26], [0.145, 0.26], [0.12, 0.04], [0, 0.04]], { sides: 12, crease: 30, color: B, kind: 'wood', word: CH_ALWAYS }); for (const y of [0.07, 0.19]) b.tube(circle(0.137 + y * 0.115, 14).map(([x, z]): V3 => [x, y, z]), 0.012, { closed: true, sides: 4, color: '#7c5236', kind: 'wood', word: CH_ALWAYS, line: 'thin' }); b.tube(Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * Math.PI; return [Math.cos(a) * 0.155, 0.25 + Math.sin(a) * 0.15, 0]; }), 0.011, { sides: 4, color: '#7c5236', kind: 'wood', word: CH_ALWAYS, line: 'thin' }); });

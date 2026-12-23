@@ -19,10 +19,10 @@ import { ink } from '../ink/app';
 import type { Face } from '../kit/arch';
 import { inPoly, len2, lerp, type V2, type V3 } from '../kit/geo';
 import { FIELD } from './a1s4.land';
-import { AT, CLIMB, CROSS, HER, MIDDLE, POND, SHOTS, SIDE, Y, rim } from './a1s4.plan';
+import { AT, CLIMB, CROSS, HER, POND, SHOTS, Y, over, rim } from './a1s4.plan';
 import { harness } from './a1s4.plough';
 import { Water } from './a1s4.water';
-import { EVENING, GOLD, Terraces } from './a1s4.world';
+import { EVENING, GOLD, OPEN, Terraces } from './a1s4.world';
 import { Cast } from './a1s4.cast';
 
 const FACTS = ['fist', 'lifted', 'heavy', 'strong', 'ploughed', 'family', 'water', 'dear', 'hugs'] as const;
@@ -43,7 +43,9 @@ export class Play {
   show = 0;
   private open = false; private wantShot = ''; private wide = 0; private wx = 0; private wz = 0;
   /** A closer picture of something she has clicked, until she walks on. */
-  private near: { shot: string; x: number; z: number } | null = null;
+  private near: { shot: string; x: number; z: number; t: number } | null = null;
+  /** For a while, or until she walks on. */
+  closer(shot: string, at: V2, seconds = 99): void { this.near = { shot, x: at[0], z: at[1], t: seconds }; }
   private family!: TagSet; private readonly ringAt = new Vector3();
   private leafUp = false;
   private get her(): Courier { return this.ctx.player as Courier; }
@@ -62,7 +64,7 @@ export class Play {
     g.signs.stampRoom(10, '#a8977a', '力');
     // ── writing in the world
     const onFace = (id: string, text: string, f: Face, size: number, style: 'paint' | 'carved', more: { where?: string; notice?: number; use?: () => void } = {}) => g.sign({ id, text, at: [f.at[0] + f.normal[0] * 0.022, f.at[1] + f.normal[1] * 0.022, f.at[2] + f.normal[2] * 0.022], size, yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(f.normal[1]), style, ...more });
-    const read = (shot: string, at: V2) => ({ use: () => { this.near = { shot, x: at[0], z: at[1] }; } });
+    const read = (shot: string, at: V2) => ({ use: () => this.closer(shot, at) });
     ['子', '子', '子', '子', '女', '男'].forEach((c, i) => onFace(`post${i + 1}`, c, th.post.faces[`n${i}`], 0.165, 'paint', { where: 'post', notice: 3.5, ...read('post', [AT.post[0], AT.post[2]]) }));
     onFace('bath.left', '男', th.bath.faces.left, 0.40, 'paint', { where: 'bath', notice: 5, use: () => { void this.door(0); } }); onFace('bath.right', '女', th.bath.faces.right, 0.40, 'paint', { where: 'bath', notice: 5, use: () => { void this.door(1); } });
     g.sign({ id: 'dam', text: '力', at: th.carved.at, yaw: th.carved.yaw, size: 0.52, style: 'carved', color: '#5b2f1c', notice: 5 });
@@ -115,10 +117,10 @@ export class Play {
   /** The picture that belongs to where she is. */
   private where(): string {
     const p = this.ctx.player.pos;
-    if (is.water && !is.dear) return p.y > 1.8 ? 'wall' : 'glide';
+    if (is.water && !is.dear) return p.y > 1.2 ? 'wall' : 'glide';
     if (this.near) return this.near.shot;
     if (this.wide > 0) return 'main';
-    if (p.y > 3.6) return !is.family && len2(p.x - AT.mother[0], p.z - AT.mother[2]) < 4.3 ? 'mum' : 'wall';
+    if (p.y > 1.2) return p.z < -14.6 ? 'exit' : 'wall';
     return 'walk';
   }
   async home(seconds = 1.6): Promise<void> { this.wantShot = this.where(); await this.ctx.cam.play(this.wantShot, seconds); }
@@ -127,7 +129,7 @@ export class Play {
   private every(dt: number): void {
     const { ctx, g } = this, p = ctx.player.pos, r = ctx.cam.right; this.ringAt.set(p.x + r.x * 0.46, p.y + 1.22, p.z + r.z * 0.46 + 0.1);
     if (this.wide > 0) { this.wide -= dt; if (len2(p.x - this.wx, p.z - this.wz) > 2.4) this.wide = 0; }
-    if (this.near && len2(p.x - this.near.x, p.z - this.near.z) > 2.6) this.near = null;
+    if (this.near && ((this.near.t -= dt) < 0 || len2(p.x - this.near.x, p.z - this.near.z) > 2.6)) this.near = null;
     if (!this.show && !g.looking && this.open) { const w = this.where(); if (w !== this.wantShot) { this.wantShot = w; void ctx.cam.play(w, this.near ? 1.1 : 1.8); } }
   }
   /** Until whatever is going on is over: two scenes never play into each other. */
@@ -164,7 +166,7 @@ export class Play {
     g.look(mother);
     // ── up the string, and down again through the paper
     const child: LookDef = {
-      id: 'child', at: here('child'), drawn: false, shot: SHOTS.up, spells: '男', seconds: 1.3, thing: 'flat stone beside the child', fit: { at: [MIDDLE[0], 2.4, MIDDLE[1]], size: SIDE }, when: () => !is.family,
+      id: 'child', at: here('child'), drawn: false, shot: SHOTS.up, spells: '男', seconds: 1.3, thing: 'flat stone beside the child', fit: over(2.4), when: () => !is.family,
       enter: () => this.upTheString(child), leave: () => { v.through.show(false); v.kite.hidden = false; },
       about: { verb: 'look', needs: 'to look through the kite', kanji: 'the whole valley is 男: the field is 田, the rope is 力', funny: 'the dot in the middle waves' },
     };
@@ -328,7 +330,7 @@ export class Play {
       await father.turnTo(HER.yaw); father.pos.y = Y.ledge;
       // she hands it over the way one hands over a baby
       mother.side = 1; father.lookAt(mother); await ctx.cam.play(this.shot({ look: [10.6, 5.75, -10.7], yaw: -20, pitch: 10, frame: [8.6, 4.85] }), 1.2);
-      const over = mother.play('over'); await ctx.wait(1.5); father.settle('dam'); audio.sfx('creak', { gain: 0.5, pitch: -4 }); void fx.dust([father.pos.x, Y.ledge + 0.05, father.pos.z], 'ground', { n: 4 }); await over;
+      const hands = mother.play('over'); await ctx.wait(1.5); father.settle('dam'); audio.sfx('creak', { gain: 0.5, pitch: -4 }); void fx.dust([father.pos.x, Y.ledge + 0.05, father.pos.z], 'ground', { n: 4 }); await hands;
       mother.settle('stand'); mother.lookAt(null); const a = rim(HER.deg, POND.r + 0.44), fx0 = father.pos.x, fz0 = father.pos.z, y0 = father.yaw;
       void ctx.tween(1.3, (k) => { father.pos.x = lerp(fx0, a[0], k); father.pos.z = lerp(fz0, a[1], k); father.yaw = lerp(y0, HER.yaw, k); }); await mother.walkTo(AT.jump, { free: true, speed: 1.5 }); await mother.turnTo(HER.yaw + 0.2);
       // she lets go. Nothing happens
@@ -374,7 +376,7 @@ export class Play {
   /** Down the new bank, arms already out. */
   private childRuns(): void {
     const { v, ctx } = this, c = v.child, A = AT.arms; v.kite.home.set(A[0] + 2.2, 7.4, A[2] - 9.5); c.settle('stand'); c.lookAt(null);
-    void (async () => { for (const p of [[-7.4, 0, -0.6], [-5.4, Y.bank, -4.15], [-4.4, Y.ridge, -4.3], A] as V3[]) await c.walkTo(p, { free: true, speed: 5.4 }); void c.turnTo(-Math.PI / 2 + 0.55); c.settle('reachUp'); })();
+    void (async () => { for (const p of [[-7.4, 0, -0.6], [-5.4, Y.bank, -4.15], [-4.4, Y.ridge, -4.3], A] as V3[]) await c.walkTo(p, { free: true, speed: 5.4 }); void c.turnTo(OPEN); c.settle('reachUp'); })();
     let n = 0; const off = ctx.every(0.12, () => { audio.sfx('step', { on: 'grass', gain: 0.25, pitch: 6 + (n % 2) }); if (++n > 24) off(); });
   }
 
@@ -435,7 +437,7 @@ export class Play {
 
   /** The doors of the bath house. It does not matter which one. */
   private async door(n: 0 | 1): Promise<void> {
-    const { ctx } = this, x = AT.bath[0] + (n ? 0.85 : -0.85), z = AT.bath[2] + 1.2; if (this.show) return; this.near = { shot: 'bath', x: AT.bath[0], z: AT.bath[2] + 1.6 };
+    const { ctx } = this, x = AT.bath[0] + (n ? 0.85 : -0.85), z = AT.bath[2] + 1.2; if (this.show) return; this.closer('bath', [AT.bath[0], AT.bath[2] + 1.6]);
     audio.sfx('knock'); await ctx.wait(0.5); await this.cast.flung([x, 0.9, z], n);
   }
   /** Mossy stone: arms and legs spread, 大. Then a crow sits down beside its head. */
