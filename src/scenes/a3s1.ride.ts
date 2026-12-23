@@ -59,15 +59,15 @@ export class Ride {
     if (this.push > 0) { this.push = Math.max(0, this.push - dt * 1.4); dx += 0.2 * Math.sin((1 - this.push) * Math.PI * 2.5) * this.push; }
     car.pos.x += dx;
     // a pendulum: it leans back when it starts, forward when it stops
-    this.sv += (-this.swing * 2.6 - this.sv * 0.55 - acc * 0.42) * dt; this.swing += this.sv * dt; this.swing = Math.max(-0.05, Math.min(0.05, this.swing));
-    car.swing = this.swing + 0.0035 * Math.sin(this.t * 0.8) * Math.min(1, this.speed * 2 + 0.25); car.gauge = this.speed / max; car.run += this.speed * dt + (this.atEnd ? 0 : 0);
+    this.sv += (-this.swing * 2.6 - this.sv * 0.55 - acc * 0.42) * dt; this.swing += this.sv * dt; this.swing = Math.max(-0.05, Math.min(0.05, this.swing)); if (Math.abs(this.swing) < 2e-5 && Math.abs(this.sv) < 2e-5) this.swing = this.sv = 0; // at the platform it comes to rest, and then costs nothing
+    car.swing = this.swing + 0.0035 * Math.sin(this.t * 0.8) * Math.min(1, this.speed * 2 + (this.u > 0 && this.u < 1 ? 0.25 : 0)); car.gauge = this.speed / max; car.run += this.speed * dt + (this.atEnd ? 0 : 0);
     const { wheel1, wheel2 } = this.land, turn = (this.want ? max : this.speed) * dt / 1.25; if (this.buffer && this.speed + this.want > 0) { if (wheel1) wheel1.rotation.z -= turn; if (wheel2) wheel2.rotation.z -= turn; }
-    car.settle2(); this.sweep(dt);
+    car.settle2(); if (this.pass >= 0) this.sweep(dt);
     const f = this.m.ctx.cam.floorY, { from: a, to: b } = this, v = this.speed / (3.2 * len); // the camera follows a little late: so it is told where the car will be then
     this.anchor.pos.set(car.pos.x - dx + this.lead + (b[0] - a[0]) * v, f + (car.pos.y - this.base + (b[1] - a[1]) * v) / 0.8, car.pos.z + (b[2] - a[2]) * v);
   }
   private sweep(dt: number): void {
-    if (this.pass < 0) return; this.pass += dt; const T = 3.4, { car, clouds } = this; let on = false;
+    this.pass += dt; const T = 3.4, { car, clouds } = this; let on = false;
     clouds.forEach((c, i) => { const k = (this.pass - i * 0.55) / T, v = k > 0 && k < 1; c.visible = v; if (v) { on = true; c.position.set(car.pos.x + lerp(24, -26, k), car.pos.y + [0.3, 1.2, -0.4][i], car.pos.z + [3.6, -3.4, 5.4][i]); } });
     if (!on && this.pass > 0.1) this.pass = this.pass > T ? -1 : this.pass;
   }

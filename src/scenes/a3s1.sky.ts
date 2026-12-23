@@ -20,7 +20,7 @@ const N = {
   /** x how far the beam has run, y how fast the night runs away from it, z 1 = the beam has filled up, w 0 paper, 1 on its way, 2 night */ uNt2: { value: new Vector4(0, 0.7, 0, 0) },
   /** the hole in the clouds: x, z, how wide it is open 0..1, drift of the clouds in metres */ uGap: { value: new Vector4(-8, -26, 0, 0) },
   /** x the Milky Way 0..1, y the fox made of stars 0..1, z, w where it stands on the backdrop */ uSky: { value: new Vector4(0.3, 0, -10, 2) },
-  uMoon: { value: new Vector4(P.moon[0], P.moon[1], P.moon[2], P.moonR) },
+  uMoon: { value: new Vector4(P.moon[0], P.moon[1], P.moon[2], P.moonR) }, /** how high the rabbit is in the air */ uHop: { value: 0 },
 };
 const FRONT = /* glsl */ `
 uniform vec4 uNt; uniform vec4 uNt2;
@@ -36,7 +36,7 @@ precision highp float;
 in vec3 position; out vec2 vUv; out vec3 vRay; uniform mat4 viewMatrix; uniform mat4 projectionMatrix;
 void main() { vUv = position.xy * .5 + .5; vRay = transpose(mat3(viewMatrix)) * vec3((position.xy + vec2(projectionMatrix[2][0], projectionMatrix[2][1])) / vec2(projectionMatrix[0][0], projectionMatrix[1][1]), -1.); gl_Position = vec4(position.xy, .99999, 1.); }`; // a hair before the engine's own sky
 const BACK_FRAG = GLOBALS + PIGMENT + FRONT + /* glsl */ `
-in vec2 vUv; in vec3 vRay; uniform vec4 uPan; uniform float uAspect; uniform float uPx; uniform vec4 uMoon; uniform vec4 uSky;
+in vec2 vUv; in vec3 vRay; uniform vec4 uPan; uniform float uAspect; uniform float uPx; uniform vec4 uMoon; uniform vec4 uSky; uniform float uHop;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float seg(vec2 p, vec2 a, vec2 b, float k) { vec2 d = b - a, q = p - a; float t = clamp(dot(q, d) / dot(d, d), 0., 1.); return t > k ? 9. : length(q - d * t); }
 void main() {
@@ -58,6 +58,12 @@ void main() {
     float a = smoothstep(size, size * .35, length(d)); if (i == 2) { vec2 e = abs(d); a = max(a, smoothstep(size * 4.4 * tw, 0., e.x + e.y * 7.) + smoothstep(size * 4.4 * tw, 0., e.y + e.x * 7.)); }
     S += a * keep * mix(1., tw, .8) * (i == 0 ? .65 : 1.) * mix(vec3(.86, .92, 1.), vec3(1., .88, .66), step(.72, h.z));
   }
+  // now and then one falls
+  float fall = fract(uTime / 19. + .35) * 19.;
+  if (fall < 1.) {
+    float id = floor(uTime / 19. + .35); vec2 dir = normalize(vec2(-1., -.38 - .3 * h21(vec2(id, 5.)))), from = vec2(mix(-50., 45., h21(vec2(id, 3.1))), mix(17., 34., h21(vec2(id, 7.7)))), q = B - from - dir * fall * 30.; float al = -dot(q, dir), ac = abs(dot(q, vec2(-dir.y, dir.x))) / one;
+    S += vec3(1., .97, .88) * step(0., al) * smoothstep(11. * min(fall * 2.5, 1.), 0., al) * smoothstep(1.7, .4, ac) * sin(fall * 3.1416) * 1.5;
+  }
   C += S * clear * (.72 + .5 * uSky.x);
   // six of them are a fox. Only when it is really dark
   if (uSky.y > 0.) {
@@ -70,8 +76,8 @@ void main() {
   vec2 m = (M.xy - uMoon.xy) / uMoon.w; float r = length(m) + (nz.g - .5) * .012, px = fwidth(M.y) * uPx / uMoon.w, halo = exp(-max(r - 1., 0.) * 1.15), ring = exp(-pow((r - 2.35) / .16, 2.)) * .5;
   C += (vec3(.42, .46, .58) * halo * (.55 + .6 * nz.r) + vec3(.12, .14, .19) * ring * (.4 + nz.g)) * smoothstep(.98, 1.02, r);
   if (r < 1.1) {
-    vec2 w = m + (texture(uNoise, m * .35 + .7).rg - .5) * .10; float e = length((w - vec2(.16, -.14)) / vec2(.33, .27)); e = min(e, length((w - vec2(-.20, .17)) / vec2(.17, .16)));
-    vec2 k = mat2(.94, .34, -.34, .94) * (w - vec2(-.10, .47)); e = min(e, length(k / vec2(.065, .20))); k = mat2(.99, -.12, .12, .99) * (w - vec2(-.31, .46)); e = min(e, length(k / vec2(.06, .19))); e = min(e, length((w - vec2(-.50, -.32)) / vec2(.15, .19))); e = min(e, length((w - vec2(-.02, -.42)) / vec2(.44, .07)));
+    vec2 w = m + (texture(uNoise, m * .35 + .7).rg - .5) * .10, w0 = w; w.y -= uHop * .11; float e = length((w - vec2(.16, -.14)) / vec2(.33, .27)); e = min(e, length((w - vec2(-.20, .17)) / vec2(.17, .16)));
+    vec2 k = mat2(.94, .34, -.34, .94) * (w - vec2(-.10, .47)); e = min(e, length(k / vec2(.065, .20))); k = mat2(.99, -.12, .12, .99) * (w - vec2(-.31, .46)); e = min(e, length(k / vec2(.06, .19))); e = min(e, length((w0 - vec2(-.50, -.32)) / vec2(.15, .19))); e = min(e, length((w0 - vec2(-.02, -.42)) / vec2(.44, .07)));
     float mare = smoothstep(1.12, .82, e) * (.6 + .5 * nz.r); vec3 mc = mix(vec3(1., .982, .925), vec3(.80, .835, .885), mare * .62) * (.95 + .10 * nz.r); mc *= 1. - .16 * smoothstep(.72, 1., r) * smoothstep(-.4, .9, dot(m, vec2(.7, -.7)));
     C = mix(C, mc, 1. - smoothstep(1. - px, 1. + px, r));
   }
@@ -149,6 +155,8 @@ void main() {
   }
   /** The headlamp's light in the air. power 0 = off. */
   shine(from: Vector3, dir: V3, power: number, length = 26): void { this.ray.a.value.set(from.x, from.y, from.z, power); this.ray.d.value.set(dir[0], dir[1], dir[2], length); }
+  /** The rabbit in the moon jumps, 0..1. */
+  hop(k: number): void { N.uHop.value = k; }
   /** 0..1: the clouds over the valley part. */
   gap(k: number): void { N.uGap.value.z = k; }
   drift(m: number): void { N.uGap.value.w = m; }

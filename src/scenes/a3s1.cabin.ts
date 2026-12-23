@@ -30,10 +30,10 @@ export class Cabin {
   readonly board: Board; readonly ride: Ride;
   /** The door she came in by, and the one at the other end. */ open = { L: true, R: false };
   /** The conductor's head shines ahead. */ lamp = false;
-  private calling = 0; private bells = 0; private bangs = 0; private quick = 0; private rang = -9; private dark = 0; private still = false;
+  private calling = -0; private bells = 0; private bangs = 0; private quick = 0; private rang = -9; private dark = 0; private still = false; private snore = 3.5; private tick = 0;
   private cap!: Mesh; private pine!: Mesh; private beard!: Mesh; private lump!: Mesh; private letter!: Mesh; private veil!: Mesh; private readonly veilU = { uK: { value: 0 } };
   private floors!: { low: NavPiece; high: NavPiece; inL: NavPiece; inR: NavPiece };
-  private litCar; private litChika;
+  private litCar; private litChika; private readonly lampWas = new Vector3(0, -99, 0); private readonly headWas = new Vector3(0, -99, 0);
   /** Part B begins. */ arrived: () => void = () => { /* set by the scene */ };
 
   constructor(readonly m: Crew, readonly land: Partial<Land>) {
@@ -59,6 +59,8 @@ export class Cabin {
     const nav = ctx.nav, strip = (d: V3, a: number, b: number): readonly (readonly [number, number])[] => [[d[0] + a, d[2] - 0.35], [d[0] + b, d[2] - 0.35], [d[0] + b, d[2] + 0.52], [d[0] + a, d[2] + 0.52]];
     this.floors = { low: nav.area(floorAt(DOCK.low, true), DOCK.low[1] + FLOORY), high: nav.area(floorAt(DOCK.high, true), DOCK.high[1] + FLOORY, { on: false }), inL: nav.area(strip(DOCK.low, -2.75, -1.6), DOCK.low[1] + FLOORY), inR: nav.area(strip(DOCK.high, 1.5, 2.75), DOCK.high[1] + FLOORY, { on: false }) };
     this.ring();
+    // the rabbit in the moon has heard that
+    ctx.interact({ id: 'moon', at: P.moon, r: P.moonR, remote: true, quiet: true, priority: -0.8, when: () => m.is('night') && !m.busy && !this.hopping, use: () => this.rabbit() });
     m.g.hint({ id: 'car', about: { verb: 'press and watch', needs: 'Chika points at the thing and says what it is; the letters light with her voice', kanji: '開 and 閉 under the paper', funny: 'the flash in her face; snow on the fox' }, open: () => m.is('badge') && !m.is('out') && !m.busy && this.need !== null, look: () => ({ at: { pos: m.chika.pos, lift: 0.7 }, thing: 'conductor' }), think: () => null, show: () => this.help() });
     void car;
   }
@@ -175,6 +177,13 @@ export class Cabin {
     if (this.lamp) { chika.flame = 1; m.lamp(C.litCar, true); m.lamp(C.litChika, true); if (this.dark > 0) { void this.dawn(); if (m.travelling && ctx.cam.shot !== ctx.cam.shots.river && ctx.cam.shot !== ctx.cam.shots.yama && m.is('yama')) void this.along('cabinGo', 2.2); } this.dark = 0; void chika.play('nod'); }
     else { chika.flame = 0.12; m.lamp(C.litCar, false); m.lamp(C.litChika, false); this.dark = 0.001; if (m.travelling) void this.starlight(); }
     void ctx.tween(0.5, (k) => { car.lamp = this.lamp ? k : 1 - k; });
+  }
+  private hopping = false;
+  /** Whoever points at the moon gets an answer. */
+  private async rabbit(): Promise<void> {
+    const { m } = this, { ctx, night } = m; this.hopping = true; m.her.lookAt(P.moon); m.g.saw('月', 'moon');
+    for (let i = 0; i < 3; i++) { await ctx.tween(0.46, (k) => night.hop(Math.sin(k * Math.PI)), ease.linear); audio.sfx('tok', { pitch: -9 - (i % 2) * 3, gain: 0.34, pan: m.pan(P.moon[0]) }); await ctx.wait(0.14); }
+    night.hop(0); if (!m.busy && !m.is('soup')) void m.good('ツキ'); await ctx.wait(1.2); m.her.lookAt(null); this.hopping = false;
   }
   /** The secret of the ride: without a lamp the river of stars comes out, and six of them are a fox. */
   private async starlight(): Promise<void> {
@@ -338,17 +347,22 @@ export class Cabin {
     void m.good('ドア'); await ctx.wait(0.8); m.busy = false; this.arrived();
   }
 
-  // ───────────────────────────────────────── every frame
+  private async comeDown(): Promise<void> {
+    const { m } = this, { ctx, car, chika } = m, f = m.g.fox; f.body.nav = null; await f.sit([P.sign1[0] + 1.5, 0, P.sign1[2] + 1.3], { speed: 3.2 }); f.body.nav = ctx.nav; await f.sit(car.to3([0.78, FLOORY, 0.36]), { look: chika, speed: 2.6 }); f.look([chika.pos.x, chika.pos.y + 1.0, chika.pos.z]);
+  }
+
+  // ───────────────────────────────────────── every frame. (No closures in here: they would make garbage sixty times a second.)
 
   update(dt: number): void {
     const { m } = this, { car, chika, ctx, night } = m, r = this.ride, out = m.is('out');
     r.update(dt); m.carry(); this.board.update();
-    car.to(LAMP, spot); this.litCar.move(spot.x, spot.y, spot.z); this.litChika.move(chika.pos.x, chika.pos.y + chika.air + 0.9, chika.pos.z + 0.1); this.litChika.power = (chika.flame > 0.5 ? 1 : 0.3) * (m.lean ? 0.35 : 1);
-    if (this.letter.visible) { car.to(SEAT, spot); this.letter.position.set(spot.x, spot.y + 0.01, spot.z); this.letter.rotation.z = car.swing; if (m.travelling && !m.g.fox.body.walking) { const f = m.g.fox.body.pos; if (Math.hypot(f.x - spot.x, f.z - spot.z) < 0.3) f.y = spot.y + 0.07; } }
+    car.to(LAMP, spot); if (spot.distanceToSquared(this.lampWas) > 1e-4) { this.lampWas.copy(spot); this.litCar.move(spot.x, spot.y, spot.z); } spot.copy(chika.pos); spot.y += chika.air + 0.9; spot.z += 0.1; if (spot.distanceToSquared(this.headWas) > 1e-5) { this.headWas.copy(spot); this.litChika.move(spot.x, spot.y, spot.z); } this.litChika.power = (chika.flame > 0.5 ? 1 : 0.3) * (m.lean ? 0.35 : 1);
+    if (this.letter.visible) { car.to(SEAT, spot); this.letter.position.set(spot.x, spot.y + 0.01, spot.z); this.letter.rotation.z = car.swing; if (m.travelling && !m.g.fox.body.walking) { const f = m.g.fox.body.pos, a = f.x - spot.x, b = f.z - spot.z; if (a * a + b * b < 0.09) f.y = spot.y + 0.07; } }
     if (m.is('night') && !out && !m.busy) { head.set(chika.pos.x + 0.35, chika.pos.y + 0.86, chika.pos.z); night.shine(head, DIR, this.lamp ? 1 : 0); }
     if (this.dark > 0 && !this.lamp) this.dark += dt;
+    if (!m.is('lit') && !m.busy) { this.snore -= dt; if (this.snore < 0) { this.snore = 6.8; audio.sfx('snore', { pitch: 5, gain: this.inside ? 0.30 : 0.13, pan: m.pan(chika.pos.x) }); } } // fast asleep on her feet
     // the fox looks for her from the sign's roof and is inside before she is
-    if (this.waits && !m.is('lit') && Math.hypot(m.her.pos.x - m.g.fox.at.x, m.her.pos.z - m.g.fox.at.z) < 2.1 + (this.inside ? 9 : 0)) { this.waits = false; const f = m.g.fox; void (async () => { f.body.nav = null; await f.sit([P.sign1[0] + 1.5, 0, P.sign1[2] + 1.3], { speed: 3.2 }); f.body.nav = ctx.nav; await f.sit(car.to3([0.78, FLOORY, 0.36]), { look: chika, speed: 2.6 }); f.look([chika.pos.x, chika.pos.y + 1.0, chika.pos.z]); })(); }
+    this.tick = (this.tick + 1) & 7; if (this.waits && !this.tick && !m.is('lit')) { const a = m.her.pos.x - m.g.fox.at.x, b = m.her.pos.z - m.g.fox.at.z, r = this.inside ? 11.1 : 2.1; if (a * a + b * b < r * r) { this.waits = false; void this.comeDown(); } }
     if (out || !m.is('badge') || m.busy) { this.calling = 0; return; }
     const n = this.need; this.calling = n ? this.calling + dt : 0; if (this.calling > CALL && !ctx.app.input.locked && !(this.dark > 0 && this.dark < 15)) { this.calling = 0; void this.wants(n); }
   }

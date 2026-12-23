@@ -247,7 +247,7 @@ export class Moon {
 
   update(dt: number): void {
     const { m } = this, { ctx, beru, chika } = m, c = m.car2; this.ride.update(dt); if (m.is('go2')) m.carry(); this.board.update(); this.hold();
-    c.to(LAMP2, v4); this.litCar2.move(v4.x, v4.y, v4.z); this.litBeru.move(beru.pos.x, beru.pos.y + 1.45, beru.pos.z + 0.1); this.litBeru.power = Math.min(1, beru.flame + 0.1);
+    c.to(LAMP2, v4); if (v4.distanceToSquared(this.lampWas) > 1e-4) { this.lampWas.copy(v4); this.litCar2.move(v4.x, v4.y, v4.z); } if (beru.pos.distanceToSquared(this.headWas) > 1e-5) { this.headWas.copy(beru.pos); this.litBeru.move(beru.pos.x, beru.pos.y + 1.45, beru.pos.z + 0.1); } this.litBeru.power = Math.min(1, beru.flame + 0.1);
     if (this.counter.visible) { beru.body.point('handL', PALM, v4); const o = this.counter, k = v4.x + v4.y * 7 + v4.z * 13 + beru.yaw * 3; o.position.copy(v4); o.position.y -= 0.05; o.rotation.y = beru.yaw; if (!(Math.abs(k - this.held2) <= 1e-4)) { this.held2 = k; this.dial(o.position, beru.yaw); } }
     else if (this.held2 === this.held2) { this.held2 = NaN; for (const i of this.digits) this.glyphs.place(i, [0, -50, 0], undefined, 0.088); }
     if (this.box.visible) { c.to([1.62, FLOORY, 0.10], v4); this.box.position.copy(v4); this.box.rotation.z = c.swing; }
@@ -261,6 +261,7 @@ export class Moon {
       this.rub -= dt; if (this.rub < 0 && !chika.walking) { this.rub = 2.6; void chika.play('reach'); }
       return;
     }
+    this.puff -= dt; if (this.puff < 0) { this.puff = 1.5; fx.smoke([P.hut[0] + 0.72, P.hut[1] + 3.55, P.hut[2] - 0.2], { size: 0.75, quiet: true }); } // somebody has lit a fire in there
     if (this.inCar && !m.is('go2')) { this.calling += dt; if (this.calling > 7) { this.calling = 0; void this.wants(); } }
   }
   /** What his counter shows. */
@@ -270,7 +271,7 @@ export class Moon {
   private look(): void {
     const { m } = this, c = m.ctx.cam, x = m.her.pos.x, want = this.inCar ? 'cabin2' : this.solved ? (x > 7.4 ? 'east' : 'moon') : x > (c.shot === c.shots.stage ? 6.6 : 7.5) && m.is('zero') ? 'stage' : 'moon'; if (this.now === want) return; this.now = want; void c.play(want, want === 'moon' ? 2.0 : 1.7);
   }
-  private now = 'moon';
+  private now = 'moon'; private puff = 0; private readonly lampWas = new Vector3(0, -99, 0); private readonly headWas = new Vector3(0, -99, 0);
 }
 const prop2 = (ctx: Crew['ctx'], fn: (g: Geo) => void): Mesh => { const g = new Geo(170); fn(g); const m = ctx.prop(g, { shadow: false }); m.visible = false; return m; };
 const LAMP2: V3 = [1.26, 2.5, 0.1], PALM: V3 = [0.205, 0.42, 0.10], NOSE: V3 = [0, 1.165, 0.205];
