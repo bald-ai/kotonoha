@@ -53,6 +53,8 @@ export interface SetDef {
   done?: () => void | Promise<void>;
   /** Not all right: one harmless thing in the scenery reacts. `texts` = what hangs there, in the order of the tags. */
   wrong?: (miss: number, texts: readonly string[]) => void | Promise<void>;
+  /** All tags are full: read them yourself first. Return true when what hangs there was worth an answer of its own (山火, a wildfire): no miss is counted. */
+  reads?: (texts: readonly string[], s: TagSet) => boolean | void | Promise<boolean | void>;
   /** true: words she knows already wait on a wrong tag like any other. Default: they turn into a two-second joke and come back. */
   knownMayWait?: boolean;
   /** Which signs may be hung here. Default: everything she has. */
@@ -168,6 +170,9 @@ export class TagSet implements Puzzle {
     this.stage.progress();
   }
 
+  /** All leaves let go and fly home: the tags are blank again. */
+  clear(): void { for (const t of this.tags) if (t.current()) this.takeDown(t); }
+
   // ───────────────────────────────────────── judging
 
   /** The wind reads the whole set. Returns true when everything is right. */
@@ -185,6 +190,7 @@ export class TagSet implements Puzzle {
       for (const t of this.tags) void t.sheet.push(0.45, 1.5);
       await ctx.wait(1.05);
     }
+    if (this.def.reads && !this.tags.every((t) => this.set.isRight(t.def.id)) && (await this.def.reads(this.texts(), this)) === true) { this.busy = false; return false; }
     const v = this.set.judge();
     store.save();
     if (v.right) { await this.award(); this.busy = false; return true; }

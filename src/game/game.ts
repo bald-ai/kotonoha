@@ -12,7 +12,7 @@ import { fuse, joinKanji } from '../lang';
 import type { SceneId } from '../lang/types';
 import { Bag, type Item } from './bag';
 import { climbOf, nextPlace, opensAct, placeDef, placeTitle, type PlaceDef } from './climb';
-import { entryOf, signsIn } from './dict';
+import { entry, entryOf, signsIn } from './dict';
 import { Lexicon } from './lexicon';
 import { NullUi, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type SignView, type UiPort } from './ports';
 import { hasStr, str, strs, type StrId } from './strings';
@@ -58,7 +58,7 @@ export class Game implements GamePort {
   /** The fox, told which place it is in. The first call in a place decides whether it walks with her. */
   foxFor(s: Stage): FoxMind {
     const f = this.foxMind;
-    if (f.ctx !== s.ctx && this.app.ctx === s.ctx) { f.ctx = s.ctx; if ((s.o.fox ?? 'with') === 'with') f.follow(); else f.hide(); }
+    if (f.ctx !== s.ctx && this.app.ctx === s.ctx) { f.ctx = s.ctx; const how = s.o.fox ?? 'with'; if (how === 'with') f.follow(); else if (how === 'bag') f.bag(); else f.hide(); }
     return f;
   }
 
@@ -223,11 +223,23 @@ export class Game implements GamePort {
   /** What a card may show about the signs written on something. */
   signs(text: string): SignView[] { const whole = entryOf(text) ? this.lookup(text) : null; if (whole) return [whole]; return signsIn(text).map((c) => this.lookup(c)).filter((v): v is SignView => v !== null); }
   /** Tell the player what a word means now: the label at the thing, the stamp in the book. */
-  confirm(texts: readonly string[], situation: string, at?: readonly [number, number, number]): void {
+  confirm(texts: readonly string[], situation: string, at?: readonly [number, number, number], quiet = false): void {
     const news = this.lex.confirm(texts, situation);
+    if (quiet) return;
     for (const w of news) this.ui.wordConfirmed(w);
     if (at && news[0]?.meaning) this.ui.label({ at, kanji: news[0].kanji ? news[0].glyph : undefined, kana: news[0].kana, meaning: news[0].meaning, seconds: 4 });
   }
+  /** The word that was only a name until now (IV-3). Lifts the secrecy, confirms both faces, shows the ordinary label. */
+  reveal(id: string, at?: readonly [number, number, number]): void {
+    const e = entry(id), c = this.app.ctx, where = `${c ? this.placeId(c) : 'a4.elders'}:revealed`;
+    this.lex.unlock(id);
+    const news = this.lex.confirm([e.kanji, e.kana].filter(Boolean), where), w = news[news.length - 1];
+    if (w) this.ui.wordConfirmed(w);
+    if (at) this.ui.label({ at, ...(e.kanji ? { kanji: e.kanji } : {}), kana: e.kana, meaning: e.meaning, seconds: 4 });
+    this.checkpoint();
+  }
+  /** She has read the letter: from now on climb() says 'done' and the cover shows the window. */
+  finished(): void { this.here.done = true; store.touch(); store.save(); bus.emit('book:changed'); }
   /** Colour a leaf takes once its word is known. */
   tint(text: string): string { return tintOf([...text][0] ?? ""); }
 

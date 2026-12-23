@@ -16,7 +16,7 @@ import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { spoken } from '../lang';
 import type { V3 } from '../kit/geo';
-import { signsIn, wordsIn } from './dict';
+import { beats, signsIn, wordsIn } from './dict';
 import { game } from './game';
 import type { Said, SayLine, Speaker } from './ports';
 import { whereTo, type Stage, type Where } from './stage';
@@ -35,6 +35,8 @@ export interface SpeakerDef {
   keeps?: readonly string[];
   /** Pitch of the little voice, semitones. */
   pitch?: number;
+  /** Called as each beat is heard: n, the sign that carries it, the whole line. For rings on water, stones that pop up. */
+  beat?: (n: number, sign: string, line: string) => void;
 }
 export interface FreeLine { text: string; romaji?: string; words?: readonly string[]; hold?: number | 'click' }
 const p = new Vector3();
@@ -56,8 +58,9 @@ export class Voice {
   private async speak(line: string | FreeLine, o: { hold?: number | 'click' }): Promise<void> {
     const d = this.def, st = this.stage, l: FreeLine = typeof line !== 'string' ? line : /^[a-z]/.test(line) ? spoken(line) : { text: line };
     if (d.folk === 'stone') { await this.cut(l.text); return; }
+    const units = beats(l.text).filter((b) => signsIn(b).length > 0);
     const ids = l.words ?? wordsIn(l.text), at = 'pos' in d.at ? { pos: d.at.pos, lift: (d.at.lift ?? 0) + (d.at.offset?.[1] ?? 0) } : d.at;
-    const say: SayLine = { who: d.folk, text: l.text, ...(l.romaji !== undefined ? { romaji: l.romaji } : {}), words: l.text.split(/[\s　]+/).map((t) => ({ text: t })), ...((o.hold ?? l.hold) !== undefined ? { hold: o.hold ?? l.hold } : {}), onBeat: (n) => audio.sfx('say', { who: voice(d.folk), pitch: (d.pitch ?? 0) + ((n * 5) % 7) - 3 }) };
+    const say: SayLine = { who: d.folk, text: l.text, ...(l.romaji !== undefined ? { romaji: l.romaji } : {}), words: l.text.split(/[\s　]+/).map((t) => ({ text: t })), ...((o.hold ?? l.hold) !== undefined ? { hold: o.hold ?? l.hold } : {}), onBeat: (n) => { audio.sfx('say', { who: voice(d.folk), pitch: (d.pitch ?? 0) + ((n * 5) % 7) - 3 }); d.beat?.(n, units[n] ?? '', l.text); } };
     st.saidHere.push({ at, line: say }); if (st.saidHere.length > 40) st.saidHere.shift();
     game.lex.see(l.text, `${st.place}:${d.id}`, { heard: true, words: ids });
     const s = game.ui.say(at, say); this.open = s;

@@ -5,6 +5,7 @@ export type { SetDef, TagDef, TagSet } from './hang';
 export type { Ring, RingAct, RingDef } from './ring';
 export type { Look, LookDef } from './look';
 export type { SignDef, WrittenSign } from './signs';
+export type { Plate, PlateDef, Slip, SlipDef } from './slips';
 export type { FreeLine, SpeakerDef, Voice } from './speech';
 export type { FoxAct, FoxMind } from './fox';
 export { str, strs, hasStr, type StrId } from './strings';

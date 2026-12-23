@@ -30,6 +30,7 @@ import type { Anchor, SayLine } from './ports';
 import { Ring, type RingDef } from './ring';
 import { Sheets, type Sheet } from './sheets';
 import { Signs, type SignDef, type WrittenSign } from './signs';
+import { Plate, Slip, type PlateDef, type SlipDef } from './slips';
 import { Voice, type SpeakerDef } from './speech';
 import { fill, hasStr, str, strs, type StrId } from './strings';
 import { WindLines } from './windlines';
@@ -81,6 +82,8 @@ export interface Puzzle {
   think?(): { a: Where; aName: string; b: Where; bName: string; line?: string } | null;
   /** Step 3: does it. */
   show?(): Promise<void> | void;
+  /** Your own act for step 1 (look) or 2 (think) instead of the fox walking there: things on the water, a fox in the bag. Return false for the usual. */
+  act?(step: 1 | 2): boolean | void | Promise<boolean | void>;
   /** Own lines instead of the usual ones, one for each step: ids of strings. */
   readonly lines?: readonly (StrId | null)[];
 }
@@ -96,6 +99,8 @@ export interface LeafDef {
   cord?: number;
   stand?: V2;
   when?: () => boolean;
+  /** Your own way of picking it up (peeled off the sand, pulled out of a hand). The default flight to her bag follows unless you return true. */
+  pick?: (sheet: Sheet) => boolean | void | Promise<boolean | void>;
   /** Runs when she has taken it. */
   taken?: () => void | Promise<void>;
   /** 'the reeds', for the fox. */
@@ -104,8 +109,8 @@ export interface LeafDef {
 export interface StageOptions {
   /** Titles: 'auto' (default) when she arrives, 'later' when you call g.card(). */
   card?: 'auto' | 'later';
-  /** 'with' (default) walks with her · 'later' hidden until g.fox.show(...) · 'none' */
-  fox?: 'with' | 'later' | 'none';
+  /** 'with' (default) walks with her · 'bag' rides in her bag, nose out · 'later' hidden until g.fox.show(...) or .follow() · 'none' */
+  fox?: 'with' | 'bag' | 'later' | 'none';
   /** Most sheets of paper at once (tags, leaves, flying ones). Default 40. */
   sheets?: number;
   /** Most written characters. Default 80. */
@@ -162,8 +167,9 @@ export class Stage {
       if (game.bag.has(d.sign)) return;
       audio.sfx('leaf');
       s.follow = null;
+      const own = d.pick ? await d.pick(s) : false;
       this.take(d.sign, v3(pos));
-      await s.fly([c.player.pos.x, c.player.pos.y + 0.75, c.player.pos.z], 0.45, { size: 0.2, up: 0.35 });
+      if (own !== true) await s.fly([c.player.pos.x, c.player.pos.y + 0.75, c.player.pos.z], 0.45, { size: 0.2, up: 0.35 });
       s.free();
       await d.taken?.();
     } });
@@ -198,6 +204,18 @@ export class Stage {
     if ('pos' in d.at) this.ctx.onUpdate(() => { whereTo(d.at, pos); });
     return this.addTarget(t);
   }
+  /** One blank slip on a string that you judge yourself: the gate's question. What hangs there is saved. */
+  slip(d: SlipDef): Slip { return new Slip(this, d); }
+  /** A word on a pin that turns over when she clicks it: ある / いる. Pointing at it shows the card like any other sign. */
+  plate(d: PlateDef): Plate { return new Plate(this, d); }
+
+  /** She has understood it, outside a set: the thing itself has shown her. '木', 'かわ', 'か'. `at` shows the label there; quiet = no stamp, no label. */
+  confirm(texts: string | readonly string[], where: string, o: { at?: V3; quiet?: boolean } = {}): void { game.confirm(typeof texts === 'string' ? [texts] : texts, `${this.place}:${where}`, o.at, o.quiet); this.progress(); }
+  /** Somebody called a picture by its name (yo-ru! at 夜): the sound slot of the leaf fills. */
+  sound(text: string, where: string): void { if (game.lex.sound(text, `${this.place}:${where}`)) { const w = game.lex.pageOf(text); if (w) game.ui.wordConfirmed(w); this.progress(); } }
+  /** Something Japanese was in front of her without a sign object: a shadow on the sand, a puppet play. */
+  saw(text: string, where: string, o: { heard?: boolean; words?: readonly string[] } = {}): void { game.lex.see(text, `${this.place}:${where}`, o); }
+
   /** Register anything that takes leaves. Sets and rings do it themselves. */
   addTarget(t: Target): Target {
     this.targets.push(t); this.things.set(t.id, t);
@@ -344,8 +362,9 @@ export class Stage {
     const line = (prefix: string, vars?: Record<string, string>) => { const a = strs(prefix); return fill(a[store.add(`n.${prefix}`) % a.length], vars); };
     const say = (text: string) => { this.helpNow = { step, text }; game.ui.hint(text, step); };
     store.add('hints'); store.add(`hints.${this.ctx.id}.${p.id}`);
-    if (step === 1) { if (!l) return; say(own ? str(own) : line('hint.look', { thing })); await this.fox.pointAt(whereTo(l.at, t1)); return; }
+    if (step === 1) { if (!l) return; say(own ? str(own) : line('hint.look', { thing })); if (!p.act || (await p.act(1)) === false) await this.fox.pointAt(whereTo(l.at, t1)); return; }
     if (step === 2) {
+      if (p.act && l) { say(own ? str(own) : th ? (th.line ?? str('hint.sit3', { a: th.aName, b: th.bName })) : str('hint.sit1', { thing })); if ((await p.act(2)) !== false) return; }
       if (th) { say(th.line ?? (own ? str(own) : hasStr('hint.sit3') ? str('hint.sit3', { a: th.aName, b: th.bName }) : '')); await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2)); return; }
       if (l) { say(own ? str(own) : str('hint.sit1', { thing })); await this.fox.sit(this.near(whereTo(l.at, t1)), { look: v3(whereTo(l.at, t2)) }); }
       return;

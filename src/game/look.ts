@@ -42,6 +42,8 @@ export interface LookDef {
   /** Called when she has arrived / when she leaves. */
   enter?: () => void | Promise<void>;
   leave?: () => void;
+  /** Every frame while she stands here. nx, ny = pointer -1..1 (with shot.slide this is where her head is). */
+  update?: (nx: number, ny: number, dt: number) => void;
   /** Seconds the camera takes. Default 1.2. */
   seconds?: number;
   /** For the fox: is finding this view a puzzle of its own? Default: yes, if it spells something. */
@@ -113,6 +115,7 @@ export class Look implements Puzzle {
   update(dt: number): void {
     const c = this.stage.ctx, a = c.app, f = this.def.fit;
     if (a.input.axis.x || a.input.axis.y) { void this.leave(); return; }
+    this.def.update?.(a.input.nx, a.input.ny, dt);
     if (!f || !this.glyph) return;
     // The leaf hangs at the pointer and slides home when it is nearly right.
     const right = this.shownSign === this.def.spells, near = Math.hypot(a.input.nx, a.input.ny) < 0.35;

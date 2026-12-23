@@ -43,8 +43,15 @@ export interface RingDef {
   makes?: Readonly<Record<string, Act>>;
   /** Any other sign or character. Return true when you did something with it. */
   other?: (sign: string, made: boolean) => boolean | void | Promise<boolean | void>;
-  /** Taken out again by her. */
-  emptied?: () => void;
+  /** Is the world ready to obey? Return false and the sign goes in, but nothing is confirmed and no handler runs: `early` does (手 in the gate too soon). */
+  ready?: (sign: string) => boolean;
+  early?: (sign: string) => void | Promise<void>;
+  /** A sign was just laid in, before anything happens. */
+  put?: (sign: string, ring: Ring) => void;
+  /** It came out again: she took it back, or it popped out. */
+  out?: (sign: string, ring: Ring) => void;
+  /** Clicked while something lies in it. Return true when that was enough (the next actor, please); otherwise the fan opens. */
+  tap?: (sign: string, ring: Ring) => boolean | void;
   /** Leaves stay in the ring (the gate). Default false: they are used up and the ring is free again. */
   keep?: boolean;
   /** What solves it, for the fox: the signs to put in, in order. */
@@ -87,6 +94,7 @@ class Slot implements Target {
   current(): string | null { return this.ring.hollows.save.in[this.n]; }
   take(item: string, s: Sheet): Promise<void> { return this.ring.put(this, game.bag.glyph(item) || item, s); }
   back(): void { this.ring.takeOut(this); }
+  touch(): void { const g = this.current(); if (g && this.ring.def.tap?.(g, this.ring)) { audio.sfx('click'); return; } void this.ring.stage.choose(this); }
   show(glyph: string | null): void {
     if (!glyph) { this.sheet?.free(); this.sheet = null; return; }
     if (!this.sheet) this.sheet = this.ring.stage.sheets.add({ at: this.knot(), glyph, size: this.size }); else this.sheet.glyph = glyph;
@@ -130,8 +138,8 @@ export class Ring implements Puzzle {
     this.hollows.save.in.forEach((g, i) => this.slots[i].show(g));
     const m = this.hollows.result(); if (m) void this.obey(m.char, false);
   }
-  private act(sign: string): Act | undefined { return this.def.makes?.[sign] ?? this.def.signs?.[sign]; }
-  private async obey(sign: string, live: boolean): Promise<boolean> { const f = this.act(sign); if (!f) return false; await f({ live, ring: this, sign }); return true; }
+  private actFor(sign: string): Act | undefined { return this.def.makes?.[sign] ?? this.def.signs?.[sign]; }
+  private async obey(sign: string, live: boolean): Promise<boolean> { const f = this.actFor(sign); if (!f) return false; await f({ live, ring: this, sign }); return true; }
 
   async put(slot: Slot, glyph: string, s: Sheet): Promise<void> {
     const c = this.stage.ctx, situation = `${this.stage.place}:${this.def.id}`, old = this.hollows.put(slot.n, glyph);
@@ -139,10 +147,16 @@ export class Ring implements Puzzle {
     if (old) { const o = this.stage.sheets.add({ at: slot.knot(), glyph: old, size: slot.size }); void this.stage.home(o); }
     game.lex.see(glyph, situation);
     this.stage.progress();
+    this.def.put?.(glyph, this);
     const m = this.hollows.result();
     if (!m) {
       if (!this.hollows.full) return; // it waits for its other half
       await this.refuse(slot, glyph);
+      return;
+    }
+    if (this.def.ready && !this.def.ready(m.char)) {
+      this.busy = true; await this.def.early?.(m.char); this.busy = false;
+      if (!this.def.keep) this.pop(slot);
       return;
     }
     this.busy = true;
@@ -173,8 +187,12 @@ export class Ring implements Puzzle {
     this.busy = false;
     if (!used || !this.def.keep) this.pop(slot);
   }
-  private pop(slot: Slot): void { const g = this.hollows.take(slot.n); slot.show(null); if (g) { const s = this.stage.sheets.add({ at: slot.knot(), glyph: g, size: slot.size }); void this.stage.home(s); } }
-  takeOut(slot: Slot): void { this.pop(slot); this.def.emptied?.(); this.stage.progress(); }
+  /** The leaf hops out and goes back into her bag. Without a slot: all of them. */
+  pop(slot?: Slot): void {
+    if (!slot) { for (const s of this.slots) this.pop(s); return; }
+    const g = this.hollows.take(slot.n); slot.show(null); if (g) this.def.out?.(g, this); if (g) { const s = this.stage.sheets.add({ at: slot.knot(), glyph: g, size: slot.size }); void this.stage.home(s); }
+  }
+  takeOut(slot: Slot): void { this.pop(slot); this.stage.progress(); }
   /** Empty the ring. */
   clear(): void { this.hollows.clear(); for (const s of this.slots) s.show(null); }
   /** The parts slide together into the new sign, between the hollows. */

@@ -118,6 +118,13 @@ export class Lexicon {
     const r = this.d.words[e.id]; if (r) { r.m ??= situation; r.ok ??= situation; }
     this.touch();
   }
+  /** Somebody said out loud what a kanji is called (yo-ru! at the picture 夜): its sound slot fills. Only when she knows the picture. Returns true when it was new. */
+  sound(text: string, situation: string): boolean {
+    const e = this.pick(text) ?? entryOf(text), r = e && this.d.words[e.id];
+    if (!e || !r?.k || r.m || this.hidden(e.id)) return false;
+    this.tell(e.id, situation);
+    return true;
+  }
   /** Kanji: its meaning. Kana: its sound. Word (as written, or its id): its meaning. */
   knows(key: string): boolean {
     const d = this.d;
@@ -226,7 +233,7 @@ export class Lexicon {
       const add = (face: 'k' | 'm' | 'both') => rows.push({ n: r.n, place: placeOf(r.at[0]), w: this.page(e, face) });
       if (this.linked(e)) add('both'); else { if (r.f & KANJI_FACE) add('k'); if (r.f & (KANA_FACE | HEARD)) add('m'); }
     }
-    for (const c in d.signs) if (scriptOf(c) === 'kanji' && d.signs[c].at.length) { const e = entryOf(c); if (!e || !((d.words[e.id]?.f ?? 0) & KANJI_FACE)) rows.push({ n: d.signs[c].n, place: placeOf(d.signs[c].at[0]), w: this.signPage(c) }); }
+    for (const c in d.signs) if (kanji(c) && d.signs[c].at.length) { const e = entryOf(c); if (!e || !((d.words[e.id]?.f ?? 0) & KANJI_FACE)) rows.push({ n: d.signs[c].n, place: placeOf(d.signs[c].at[0]), w: this.signPage(c) }); }
     rows.sort((a, b) => a.n - b.n);
     return list.map((p) => ({ place: p.place, title: p.title, act: p.act, words: rows.filter((r) => r.place === p.place).map((r) => r.w) })).filter((p) => p.words.length > 0);
   }

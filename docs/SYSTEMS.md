@@ -41,6 +41,8 @@ Then write `test/play/a1s1.txt` (one step per line) and run `node tools/bot.mjs 
 | Ring | `g.ring({ id, at or slots, signs?, makes?, wants? })` | "What should this be?" The world obeys at once |
 | Somebody takes it | `g.receiver({ id, at, take })` | 火 for the lantern girl, soup for the stationmaster |
 | Looking stone | `g.look({ id, at, shot, spells?, fit?, tag? })` | From here the world spells a sign |
+| One slip you judge | `g.slip({ id, at, when?, hung: (sign, slip) => … })` | The gate's question. `slip.blow([x, y, z])` blows the leaf off, it goes home by itself |
+| Plate | `g.plate({ id, at, sides: ['ある', 'いる'], turned: (word, live) => … })` | A word on a pin, a click turns it over |
 | Speech | `g.speaker({ id, name, folk, at }).say('n.first')` | Stone: cut into the ground. River, Lantern: bubble, beat by beat |
 | Brush | `await g.brush('山', { at, stroke: (i, last) => … })` | The writing moment. `stroke` runs as each stroke comes to rest |
 | Voice | `g.tell('s11.arrive')` | One line of the narrator, once per climb, waits its turn |
@@ -72,6 +74,7 @@ g.set({
 - The colour channel is `is`; use `word: '川'` for another one, `word: null` for none.
 - A word she **already knows** on a wrong tag becomes a two-second joke and comes back (no guessing with old words). `knownMayWait: true` switches that off.
 - Two slips on one string (火 + 山): two tags close together, `confirms: ['火山']`, `knownMayWait: true`; `wrong` gets the texts, so 山火 can be its own scene.
+- `reads: (texts, s) => …` runs before the judging when the set is full but not right. Return true if it was worth an answer of its own (山火, a wildfire): no miss is counted. `s.clear()` sends all leaves home and the slips are blank again.
 - `judge: 'hand'` when somebody else is the judge (Chika's switch): call `await set.test()`.
 - From the third miss the first wrong leaf falls. Lines `wind.no*` and `wind.point` come by themselves; `voice: false` for silence.
 
@@ -88,6 +91,9 @@ g.ring({ id: 'gate', at: [0, 2.9, -7.4], fixed: ['門'], keep: true, makes: { �
 - `keep: true`: the leaf stays in and is there again after a reload; your handler is then called with `a.live === false` (jump to the end, no show). Without `keep` the ring is free again afterwards, so remember the result with `g.mark()`.
 - `wants` (list or function) is what solves it now: for the fox and the bot. `a.ring.solved()` ends its interest.
 - Only real characters are made (`src/lang` `fuse()`). One that nobody asked for is still made, and she keeps it.
+- Hooks, all optional: `put(sign)` at once, before anything happens · `out(sign)` when it leaves · `ready(sign)` return false and nothing is confirmed, `early(sign)` runs instead (手 before the gate is told) · `other(sign, made)` for any sign without a handler, return true if you used it (then it stays with `keep`, else it pops out) · `tap(sign)` a click on a filled ring, return true to keep the fan shut ("next one, please").
+- `ring.pop()` sends the leaf home, `ring.clear()` just empties it, `ring.value` is the character it shows, `only: ['好']` limits the fan.
+- Rings lying on the ground: `drawn: false`, the leaf stands upright at `at`. `stand` is where she stands while the leaf sails over (8 m is fine).
 - `drawn: false` if you model the ring yourself. `layout: 'tb'` for hollows on top of each other.
 
 ### 2.3 Speech
@@ -102,14 +108,25 @@ void nagi.say({ text: 'かわ', romaji: 'kawa' }, { now: true });
 ```
 Speech never locks her. Walk 16 m away and the line closes.
 
-### 2.4 The fox helps
+Extras of a speaker: `beat: (n, sign, line) => …` as each sound is heard (rings on your water, stones that pop up) · `pitch` in semitones.
+
+### 2.4 Confirming without tags
+`g.confirm('木', 'crown', { at: [x, y, z] })` the thing itself has shown her what it means (or how a kana sounds: `g.confirm(['あ', 'め'], 'pool')`) · `{ quiet: true }` for bonus pages, no stamp, no label.
+`g.saw('火', 'shadow')` it was in front of her without a `g.sign`: counts as a situation. · `g.sound('夜', 'crowd')` somebody called the picture by its name: the empty sound slot of the leaf fills.
+`game.reveal('tegami', at)` lifts the secret word (IV-3), both faces, ordinary label. · `game.finished()` she has read the letter.
+
+### 2.5 The fox helps
 
 Looks, tags, leaves (with `thing`) and rings (with `wants`) register themselves in the order you make them; the fox always helps with the **first open one**. So build them in the order of play.
 45 s without progress → it looks · 80 s → it walks from the `clue` to the thing · 120 s, or a third call → it does it, "by accident". H, or a click on the fox, takes the next step at once.
+`stage(ctx, { fox: 'bag' })`: it rides in her bag. Where the fox can't walk, give your `g.hint()` an `act(step)` that shows the thing in its own way.
 Give tags and rings a `clue: { at, name }` for the second step. `thing` and `name` fill "The fox is looking at the {thing}": say what it *looks like*, never what it *is* ("dead twig", not "tree").
 
-### 2.5 Things that are not signs
+### 2.6 Things that are not signs
 `g.take({ id: 'soup', pic: 'soup', label: 'hot soup', here: true })`: exists once, stays behind when she leaves the place. `game.bag.remove('soup')`, `game.bag.has('soup')`.
+
+### 2.7 What is saved, and where (don't save it twice)
+Store sections `lexicon`, `bag`, `sets`, `hollows`, `slips`, `here`; flags `named.<scene>.<word>` (engine), `<scene>.look.<id>`, `<scene>.<ring>.solved`, `<scene>.plate.<id>`, `told.<line>`, `nud.<line>`. Everything of your own: `g.mark()`.
 
 ## 3. Rules that keep it a game
 1. A meaning is never shown before she has worked it out: no English name on a tag, no `label` that gives it away.
