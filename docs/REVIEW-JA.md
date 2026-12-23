@@ -150,7 +150,7 @@ Main source: the [character database of the Chinese University of Hong Kong](htt
 
 ## 6. Stroke order and shapes
 
-I drew 169 signs from the game's own stroke data (76 kanji, 93 kana) with numbered strokes and compared them with the school order.
+I drew 168 signs from the game's own stroke data (75 kanji, 93 kana) with numbered strokes and compared them with the school order.
 **All right.** That includes the ones people get wrong: 上 upright first · 田 upright before level · 耳 right side last · 書 long upright last · 氷 dot second · 来 · 母 dots before the bar · 庭 廷 before its sweep · や small dot second · も hook first · せ right side second · ヲ two bars, then the sweep · ネ · ホ · シ and ン rising, ツ and ソ falling.
 **Shapes are Japanese,** not Chinese: 雪 middle bar does not stick out · 冬 two dots the same way · 今 with a level stroke · 花 葉 three strokes on top · 言 · 箸 with its dot (the official form since 2010, 15 strokes).
 
@@ -161,4 +161,5 @@ I drew 169 signs from the game's own stroke data (76 kanji, 93 kana) with number
 - 耳: right side last is KanjiVG's order and the one I know from school books. I could not open the Ministry's handbook of 1958 to point at the page.
 - Whether anybody ever called aburidashi a *winter* pastime in print. Mandarins and braziers say yes, the sources say nothing. Leave it unsaid.
 - The rules for names outside the table are guesses: an initial ("Kateřina M.") becomes ム, *Ching* becomes キング. The giver's page shows the result and lets him correct it. That is enough, if he reads it.
+- The notebook page with the kanji's note under the story (finding 16): the longest pair is 140 characters, shorter than what 東 already has, but I have not seen a picture of it. Interface has been asked to look once.
 - Signs in scenes that are not built yet. `node tools/lang-list.mjs --check` finds new Japanese; somebody has to look at it.
