@@ -249,7 +249,26 @@ export const KANJI: readonly Kanji[] = [
     layout: 'in', parts: [p('門'), p('山')], story: { truth: 'history', text: 'A mountain in a gateway: stuck.' },
   },
 
+  // ───────────────────────── Act II · The Ferry
+  {
+    char: '上', act: 2, scene: 'a2.ferry', tier: 'core', meanings: ['up, above', 'on top'], readings: [kun('うえ'), kun('かみ')], strokes: 3,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A mark above the line: up.' },
+  },
+  {
+    char: '下', act: 2, scene: 'a2.ferry', tier: 'core', meanings: ['down, below', 'under'], readings: [kun('した'), kun('しも')], strokes: 3,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A mark below the line: down.' },
+  },
+  {
+    char: '島', act: 2, scene: 'a2.ferry', tier: 'extra', meanings: ['island'], readings: [kun('しま')], strokes: 10,
+    layout: 'tb', parts: [p('鳥', 'bird-top'), p('山')], story: { truth: 'history', text: 'A bird resting on a mountain, out in the water: an island.' },
+    note: 'The bird has its feet tucked in.',
+  },
+
   // ───────────────────────── Act II · Echo Pools
+  {
+    char: '橋', act: 2, scene: 'a2.pools', tier: 'core', meanings: ['bridge'], readings: [kun('はし')], strokes: 16,
+    layout: 'lr', parts: [p('木'), p('喬')], story: { truth: 'history', text: 'Wood, next to a sign for "tall and bent": an arched bridge.' },
+  },
   {
     char: '紙', act: 2, scene: 'a2.pools', tier: 'core', meanings: ['paper'], readings: [kun('かみ')], strokes: 10,
     layout: 'lr', parts: [p('糸'), p('氏')], story: { truth: 'history', text: 'Thread on the left, because paper is made of fibres.' },
@@ -278,10 +297,111 @@ export const KANJI: readonly Kanji[] = [
     note: 'The lower part was not a field at first. It was a picture of thunder rolling, round and round.',
   },
 
-  // ───────────────────────── Act III · the envelope
+  // ───────────────────────── Act II · The Paper Theatre (backdrop cards)
+  {
+    char: '朝', act: 2, scene: 'a2.theatre', tier: 'core', meanings: ['morning'], readings: [kun('あさ')], strokes: 12,
+    layout: 'lr', parts: [p('𠦝'), p('月')], story: { truth: 'history', text: 'The sun rises through the grass while the moon is still in the sky.' },
+  },
+  {
+    char: '夜', act: 2, scene: 'a2.theatre', tier: 'core', meanings: ['night'], readings: [kun('よる')], strokes: 8,
+    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a person under a roof, with the evening moon beside them.' },
+    note: 'The moon, 夕, really is in there.',
+  },
+  {
+    char: '雪', act: 2, scene: 'a2.theatre', tier: 'core', meanings: ['snow'], readings: [kun('ゆき')], strokes: 11,
+    layout: 'tb', parts: [p('雨'), p('ヨ')], story: { truth: 'playful', text: 'Think of rain that you can sweep up with a broom.' },
+    note: 'The lower part may well be what is left of a broom. But it was there for its sound.',
+  },
+
+  // ───────────────────────── Act II · Two Chickens in the Garden
+  {
+    char: '庭', act: 2, scene: 'a2.garden', tier: 'core', meanings: ['garden'], readings: [kun('にわ')], strokes: 10,
+    layout: 'in', parts: [p('广'), p('廷')], story: { truth: 'history', text: 'The edge of a roof, and an open court beside the house: a garden.' },
+  },
+  {
+    char: '羽', act: 2, scene: 'a2.garden', tier: 'core', meanings: ['feather, wing', 'used to count birds'], readings: [kun('わ'), kun('はね')], strokes: 6,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'Two feathers, side by side.' },
+    note: 'Birds are counted in wings. 二羽 is two birds. So, for some reason, are rabbits.',
+  },
+  {
+    char: '鳥', act: 2, scene: 'a2.garden', tier: 'core', meanings: ['bird'], readings: [kun('とり')], strokes: 11,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A bird: head, eye, feathers, and feet below.' },
+  },
+  {
+    char: '鳴', act: 2, scene: 'a2.garden', tier: 'extra', meanings: ['sing, crow, cry'], readings: [kun('な', 'く')], strokes: 14,
+    layout: 'lr', parts: [p('口'), p('鳥')], story: { truth: 'history', text: 'A mouth and a bird: it sings.' },
+  },
+
+  // ───────────────────────── Act III · Cable car
+  {
+    char: '光', act: 3, scene: 'a3.cablecar', tier: 'core', meanings: ['light'], readings: [kun('ひかり')], strokes: 6,
+    layout: 'tb', parts: [p('火', 'fire-top'), p('人', '儿')], story: { truth: 'history', text: 'A person with fire above their head: light.' },
+  },
+  {
+    char: '灯', act: 3, scene: 'a3.cablecar', tier: 'extra', meanings: ['lamp'], readings: [kun('ひ'), on('とう')], strokes: 6,
+    layout: 'lr', parts: [p('火'), p('丁')], story: { truth: 'playful', text: 'Think of a flame beside a lamp post.' },
+    note: 'The post is there for its sound.',
+  },
+
+  // ───────────────────────── Act III · Shop street (cup sizes)
+  {
+    char: '大', act: 3, scene: 'a3.street', tier: 'core', meanings: ['big'], readings: [kun('おお', 'きい'), on('だい')], strokes: 3,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A person with arms and legs spread wide: this big!' },
+  },
+  {
+    char: '中', act: 3, scene: 'a3.street', tier: 'core', meanings: ['middle', 'inside'], readings: [kun('なか'), on('ちゅう')], strokes: 4,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A pole straight through the middle.' },
+  },
+  {
+    char: '小', act: 3, scene: 'a3.street', tier: 'core', meanings: ['small'], readings: [kun('ちい', 'さい'), on('しょう')], strokes: 3,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'Three tiny grains: small.' },
+  },
+
+  // ───────────────────────── Act III · The Robot (its sockets)
+  {
+    char: '目', act: 3, scene: 'a3.robot', tier: 'core', meanings: ['eye'], readings: [kun('め')], strokes: 5,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'An eye, standing on its end.' },
+  },
+  {
+    char: '足', act: 3, scene: 'a3.robot', tier: 'core', meanings: ['foot, leg'], readings: [kun('あし')], strokes: 7,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A knee on top, and a foot below.' },
+  },
+  {
+    char: '心', act: 3, scene: 'a3.robot', tier: 'core', meanings: ['heart'], readings: [kun('こころ')], strokes: 4,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A heart, drawn from life.' },
+  },
+  {
+    char: '見', act: 3, scene: 'a3.robot', tier: 'core', meanings: ['see, look'], readings: [kun('み', 'る')], strokes: 7,
+    layout: 'tb', parts: [p('目'), p('人', '儿')], story: { truth: 'history', text: 'A person who is all eye: to see.' },
+  },
+  {
+    char: '兄', act: 3, scene: 'a3.robot', tier: 'extra', meanings: ['big brother'], readings: [kun('あに')], strokes: 5,
+    layout: 'tb', parts: [p('口'), p('人', '儿')], story: { truth: 'history', text: 'A person with a big mouth, telling everybody what to do: the big brother.' },
+  },
+
+  // ───────────────────────── Act III · Christmas market and the envelope
+  {
+    char: '売', act: 3, scene: 'a3.market', tier: 'core', meanings: ['sell, for sale'], readings: [kun('う', 'る')], strokes: 7,
+    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a market stall: a sign on top, an awning, two legs.' },
+    note: 'In its older shape, 賣, it said: goods going out.',
+  },
+  {
+    char: '言', act: 3, scene: 'a3.market', tier: 'core', meanings: ['say', 'word'], readings: [kun('こと'), kun('い', 'う')], strokes: 7,
+    layout: 'tb', parts: [p('亖'), p('口')], story: { truth: 'playful', text: 'Think of a mouth, with words rising out of it.' },
+    note: 'The mouth is really a mouth. What the lines above it were, nobody quite agrees.',
+  },
+  {
+    char: '読', act: 3, scene: 'a3.market', tier: 'core', meanings: ['read'], readings: [kun('よ', 'む')], strokes: 14,
+    layout: 'lr', parts: [p('言'), p('売')], story: { truth: 'playful', text: 'Think of words on a market stall: you pick them up, and read.' },
+    note: 'The right side is really there for its sound.',
+  },
+  {
+    char: '夕', act: 3, scene: 'a3.market', tier: 'core', meanings: ['evening'], readings: [kun('ゆう')], strokes: 3,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A thin moon, just risen: evening.' },
+  },
   {
     char: '名', act: 3, scene: 'a3.market', tier: 'core', meanings: ['name'], readings: [kun('な')], strokes: 6,
-    layout: 'tb', parts: [p('夕'), p('口')], story: { truth: 'tradition', text: 'Evening and a mouth. In the dark you cannot see each other, so you say your name.' },
+    layout: 'tb', parts: [p('夕'), p('口')], story: { truth: 'history', text: 'Evening and a mouth. In the dark you cannot see each other, so you say your name.' },
     note: 'It also looks exactly like タ and ロ: Taro, the most ordinary name in Japan.',
   },
   {
@@ -290,19 +410,20 @@ export const KANJI: readonly Kanji[] = [
     note: 'In 名前, "name".',
   },
   {
-    char: '夕', act: 3, scene: 'a3.market', tier: 'extra', meanings: ['evening'], readings: [kun('ゆう')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A thin moon, just risen: evening.' },
+    char: '星', act: 3, scene: 'a3.market', tier: 'extra', meanings: ['star'], readings: [kun('ほし')], strokes: 9,
+    layout: 'tb', parts: [p('日'), p('生')], story: { truth: 'playful', text: 'Think of a tiny sun, just born.' },
+    note: 'The top was once three stars. The lower half, "be born", is there for its sound.',
   },
 
   // ───────────────────────── Act IV · Garden of Four Seasons
   {
     char: '春', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['spring'], readings: [kun('はる')], strokes: 9,
-    layout: 'tb', parts: [p('𡗗'), p('日')], story: { truth: 'history', text: 'Plants pushing up, and the sun.' },
+    layout: 'tb', parts: [p('𡗗'), p('日')], story: { truth: 'history', text: 'Plants pushing up, and the sun: spring.' },
   },
   {
     char: '夏', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['summer'], readings: [kun('なつ')], strokes: 10,
-    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a big hat on top and dancing feet below: a summer festival.' },
-    note: 'It began as a drawing of a person. Nobody is sure what the person was doing.',
+    layout: 'single', parts: [], story: { truth: 'history', text: 'It began as a person with the sun above their head: summer.' },
+    note: 'The sun has worn off since. The legs are still walking at the bottom.',
   },
   {
     char: '秋', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['autumn'], readings: [kun('あき')], strokes: 9,
@@ -311,58 +432,30 @@ export const KANJI: readonly Kanji[] = [
   },
   {
     char: '冬', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['winter'], readings: [kun('ふゆ')], strokes: 5,
-    layout: 'tb', parts: [p('夂'), p('冫')], story: { truth: 'history', text: 'The end of a thread, and two drops of ice: the year runs out.' },
+    layout: 'tb', parts: [p('夂'), p('冫')], story: { truth: 'history', text: 'The end of a rope, and two drops of ice: the year runs out.' },
   },
   {
-    char: '雪', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['snow'], readings: [kun('ゆき')], strokes: 11,
-    layout: 'tb', parts: [p('雨'), p('ヨ')], story: { truth: 'tradition', text: 'Rain you can sweep. The lower part is what is left of a broom.' },
+    char: '今', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['now'], readings: [kun('いま')], strokes: 4,
+    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a small roof you have just stepped under: now.' },
+    note: 'It began as a drawing of a closed mouth, and was borrowed for its sound.',
+  },
+  {
+    char: '氷', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['ice'], readings: [kun('こおり')], strokes: 5,
+    layout: 'mark', parts: [p('水'), p('丶')], story: { truth: 'history', text: 'Water, with one small crystal on it: ice.' },
   },
   {
     char: '椛', act: 4, scene: 'a4.seasons', tier: 'extra', meanings: ['red autumn leaves'], readings: [kun('もみじ')], strokes: 11, madeInJapan: true,
     layout: 'lr', parts: [p('木'), p('花')], story: { truth: 'history', text: 'A tree that flowers in autumn: its leaves turn red.' },
   },
-  {
-    char: '今', act: 4, scene: 'a4.seasons', tier: 'core', meanings: ['now'], readings: [kun('いま')], strokes: 4,
-    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a small roof you have just stepped under: now.' },
-  },
 
   // ───────────────────────── Act IV · The Steles
   {
-    char: '大', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['big'], readings: [kun('おお', 'きい')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A person with arms and legs spread wide: this big!' },
-  },
-  {
-    char: '小', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['small'], readings: [kun('ちい', 'さい')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'Three tiny grains: small.' },
-  },
-  {
     char: '高', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['high, tall', 'expensive'], readings: [kun('たか', 'い')], strokes: 10,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A tower over a gate: high. For things in a shop it means expensive.' },
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A tower over a gate: high. In a shop it means expensive.' },
   },
   {
     char: '低', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['low'], readings: [kun('ひく', 'い')], strokes: 7,
     layout: 'lr', parts: [p('人', '亻'), p('氐')], story: { truth: 'history', text: 'A person, and a line drawn at the very bottom: low.' },
-  },
-  {
-    char: '上', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['above', 'top, up'], readings: [kun('うえ')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A mark above the line.' },
-  },
-  {
-    char: '下', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['below', 'bottom, down'], readings: [kun('した')], strokes: 3,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A mark below the line.' },
-  },
-  {
-    char: '中', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['inside', 'middle'], readings: [kun('なか')], strokes: 4,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A pole straight through the middle.' },
-  },
-  {
-    char: '夜', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['night'], readings: [kun('よる')], strokes: 8,
-    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of a person under a roof, with the evening moon beside them.' },
-    note: 'The moon, 夕, really is in there.',
-  },
-  {
-    char: '朝', act: 4, scene: 'a4.steles', tier: 'core', meanings: ['morning'], readings: [kun('あさ')], strokes: 12,
-    layout: 'lr', parts: [p('𠦝'), p('月')], story: { truth: 'history', text: 'The sun rises through the grass while the moon is still in the sky.' },
   },
   {
     char: '天', act: 4, scene: 'a4.steles', tier: 'extra', meanings: ['heaven', 'sky'], readings: [on('てん')], strokes: 4,
@@ -400,37 +493,35 @@ export const KANJI: readonly Kanji[] = [
 
   // ───────────────────────── Act IV · The Elders and the Tree of Words
   {
-    char: '言', act: 4, scene: 'a4.elders', tier: 'core', meanings: ['say', 'word'], readings: [kun('こと'), kun('い', 'う')], strokes: 7,
-    layout: 'tb', parts: [p('亖'), p('口')], story: { truth: 'playful', text: 'Think of a mouth, with words rising out of it.' },
-    note: 'The mouth is really a mouth. What the lines above it were, nobody quite agrees.',
-  },
-  {
     char: '葉', act: 4, scene: 'a4.elders', tier: 'core', meanings: ['leaf'], readings: [kun('は')], strokes: 12,
     layout: 'tb', parts: [p('艹'), p('世'), p('木')], story: { truth: 'history', text: 'Leaves on top of a tree. The sprig above them says: a plant.' },
-  },
-  {
-    char: '心', act: 4, scene: 'a4.tree', tier: 'core', meanings: ['heart', 'mind'], readings: [kun('こころ')], strokes: 4,
-    layout: 'single', parts: [], story: { truth: 'history', text: 'A heart.' },
-  },
-  {
-    char: '読', act: 4, scene: 'a4.tree', tier: 'core', meanings: ['read'], readings: [kun('よ', 'む')], strokes: 14,
-    layout: 'lr', parts: [p('言'), p('売')], story: { truth: 'playful', text: 'Think of words on a market stall: you pick them up, and read.' },
-    note: 'The right side means "sell", but it is only there for its sound.',
-  },
-  {
-    char: '書', act: 4, scene: 'a4.tree', tier: 'core', meanings: ['write'], readings: [kun('か', 'く')], strokes: 10,
-    layout: 'tb', parts: [p('聿'), p('曰')], story: { truth: 'history', text: 'The top is a hand holding a brush: write.' },
   },
   {
     char: '思', act: 4, scene: 'a4.tree', tier: 'core', meanings: ['think of', 'feel'], readings: [kun('おも', 'う')], strokes: 9,
     layout: 'tb', parts: [p('田'), p('心')], story: { truth: 'history', text: 'A head and a heart: to think of someone.' },
     note: 'The top looks like a rice field. It began as a drawing of the top of a head.',
   },
+  {
+    char: '書', act: 4, scene: 'a4.tree', tier: 'core', meanings: ['write'], readings: [kun('か', 'く')], strokes: 10,
+    layout: 'tb', parts: [p('聿'), p('曰')], story: { truth: 'history', text: 'The top is a hand holding a brush: write.' },
+  },
 ];
 
-/** Parts that are not characters the player learns, or shapes that known characters take inside others. */
+/**
+ * Parts that are not characters the player learns, or shapes that known characters take inside others.
+ * Do not print these as text: several (𡗗 𠦝 亖 氐, fire-top, bird-top) exist in few fonts or in none.
+ * Draw them with the strokes of the character they belong to: see partStrokes().
+ */
 export const COMPONENTS: ReadonlyArray<{ char: string; strokes: number; label: string; is?: string }> = [
   { char: '亻', strokes: 2, label: 'person, at the side', is: '人' },
+  { char: '儿', strokes: 2, label: 'person, underneath', is: '人' },
+  { char: 'fire-top', strokes: 4, label: 'fire, on top', is: '火' },
+  { char: 'bird-top', strokes: 7, label: 'bird, feet tucked in', is: '鳥' },
+  { char: '喬', strokes: 12, label: 'tall and bent' },
+  { char: '广', strokes: 3, label: 'edge of a roof' },
+  { char: '廷', strokes: 7, label: 'open court' },
+  { char: '丁', strokes: 2, label: 'post' },
+  { char: '生', strokes: 5, label: 'be born' },
   { char: '艹', strokes: 3, label: 'plant' },
   { char: '化', strokes: 4, label: 'change' },
   { char: '糸', strokes: 6, label: 'thread' },
@@ -473,8 +564,8 @@ export interface Fusion {
   alt?: string;
 }
 
-/** Characters whose parts the player never holds as separate pieces. */
-const NOT_FUSABLE = new Set(['夏', '今', '言', '春', '冬', '朝', '低', '書', '葉', '読', '紙', '花', '秋', '雲', '雪', '閉', '犬']);
+/** Characters whose parts are never handed out as separate pieces: their pieces are shapes, not things. */
+const NOT_FUSABLE = new Set(['春', '朝', '低', '書', '葉', '言', '庭']);
 
 export const FUSIONS: readonly Fusion[] = [
   ...KANJI.filter((k) => k.parts.length > 0 && !NOT_FUSABLE.has(k.char)).map(
@@ -483,15 +574,6 @@ export const FUSIONS: readonly Fusion[] = [
   { result: '森', parts: ['林', '木'], layout: 'tri', alt: 'One more tree.' },
   { result: '間', parts: ['門', '月'], layout: 'in', alt: 'The way it was written long ago: moonlight through the crack.' },
   { result: '開', parts: ['閂', '手'], layout: 'in', alt: 'Hands under the bar.' },
-  // Pieces that only exist as finds of their own, for whoever hands them out
-  { result: '花', parts: ['艹', '化'], layout: 'tb' },
-  { result: '紙', parts: ['糸', '氏'], layout: 'lr' },
-  { result: '秋', parts: ['禾', '火'], layout: 'lr' },
-  { result: '雪', parts: ['雨', 'ヨ'], layout: 'tb' },
-  { result: '雲', parts: ['雨', '云'], layout: 'tb' },
-  { result: '読', parts: ['言', '売'], layout: 'lr' },
-  { result: '閉', parts: ['門', '才'], layout: 'in' },
-  { result: '犬', parts: ['大', '丶'], layout: 'mark' },
 ];
 
 /** Real characters with ugly meanings. fuse() treats them as "no such character" and nobody ever finds out. */
@@ -530,6 +612,23 @@ export function fuse(parts: readonly string[], layout?: Layout): Fusion | undefi
   const same = found.filter((f) => (layout === undefined || f.layout === layout) && f.parts.every((q, i) => q === parts[i]));
   if (same.length > 0) return same[0];
   return layout === undefined ? found[0] : found.find((f) => f.layout === layout);
+}
+
+/**
+ * Which strokes belong to which part, 0-based and end-exclusive, in writing order.
+ * Lets the ink engine fly the parts together. undefined for 東 (its strokes interleave) and for plain pictures.
+ */
+export function partStrokes(char: string): ReadonlyArray<{ part: string; shape: string; from: number; to: number }> | undefined {
+  const k = BY_CHAR.get(char);
+  if (!k || k.parts.length === 0 || char === '東') return undefined;
+  let at = 0;
+  return k.parts.map((q) => {
+    const shape = q.as ?? q.part;
+    const n = COMPONENTS.find((c) => c.char === shape)?.strokes ?? BY_CHAR.get(shape)?.strokes ?? 0;
+    const from = at;
+    at += n;
+    return { part: q.part, shape, from, to: at };
+  });
 }
 
 /** Every piece that could still lead somewhere, given what is already on the anvil. For gentle hints. */
