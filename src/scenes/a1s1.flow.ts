@@ -477,7 +477,7 @@ export class Trailhead {
   async big(): Promise<void> {
     const { ctx, g, small, her } = this;
     if (g.is('big') || !this.valley.done) return;
-    g.mark('big');
+    g.mark('big'); her.stop();                                        // a friend is speaking: her feet wait, too
     const at: V3 = [STAMP.dai[0], ground(STAMP.dai[0], STAMP.dai[2]) + 0.01, STAMP.dai[2]];
     small.lookAt(null); small.side = -1;
     await ctx.cutscene(async () => {

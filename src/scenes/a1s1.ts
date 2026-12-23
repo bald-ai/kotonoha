@@ -83,7 +83,7 @@ export default defineScene({
     // ── what happens where she walks
     ctx.zone([[7.2, 11], [12.5, 11], [12.5, -1.5], [7.2, -1.5]], { enter: () => { void t.letter(); } });
     ctx.zone([[11.6, 9], [16, 9], [16, 1.4], [11.6, 1.4]], { enter: () => { void t.big(); } });
-    ctx.zone([[14.6, -5.2], [19.4, -5.2], [19.4, -8.4], [14.6, -8.4]], { enter: () => { if (t.valley.done) void g.next(); } });
+    ctx.zone([[14.6, -5.2], [19.4, -5.2], [19.4, -8.4], [14.6, -8.4]], { enter: () => { if (t.valley.done) void ctx.until(() => !ctx.app.input.holds('cutscene')).then(() => g.next()); } });
     ctx.zone([[-5.9, 13], [-5.0, 13], [-5.0, -11], [-5.9, -11]], { enter: () => { if (!ctx.named('山')) { ctx.player.stop(); void (ctx.player as Courier).play('peek'); } } });
     miles(ctx, g, made.pebbles);
     // Behind the cover ("Go on"): the place as she left it. Before the first word only the glade is drawn, and the lens stays on that side of the blank paper.
@@ -113,7 +113,7 @@ function miles(ctx: SceneCtx, g: Stage, stones: Mesh[][]): void {
     g.mark(`mile${list[list.length - 1]}`);
     for (const i of list) { void hop(i); g.confirm(sign[i], 'mile', { at: top(i) }); await ctx.wait(1.3); }
   };
-  at.forEach((p, i) => ctx.interact({ id: `mile${i + 1}`, at: [p[0], ground(p[0], p[2]) + 0.6, p[2]], r: 0.55, near: 2.2, label: 'A milestone', priority: -0.3, when: () => g.is('met') && g.looking === null, use: () => hop(i) }));
+  at.forEach((p, i) => ctx.interact({ id: `mile${i + 1}`, at: [p[0], ground(p[0], p[2]) + 0.6, p[2]], r: 0.55, near: 1.35, label: 'A milestone', priority: -0.3, when: () => g.is('met') && g.looking === null && !(i === 2 && g.is('whole')), use: async () => { await hop(i); if (ctx.named('山')) void know(i === 2 ? [2] : [0, 1]); } }));
   const near = (x: number, z: number, r: number): V2[] => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
   ctx.zone(near(AT.mile2[0], AT.mile2[2], 1.7), { enter: () => { if (ctx.named('山')) void know([0, 1]); } });
   ctx.zone(near(AT.mile3[0], AT.mile3[2], 1.9), { enter: () => { void know([2]); } });

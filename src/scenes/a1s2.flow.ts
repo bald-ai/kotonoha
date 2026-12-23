@@ -206,21 +206,24 @@ export class Shrine {
       const now = there(); if (now !== on) { on = now; tip.visible = on; if (on) { tip.scale.setScalar(0.01); void ctx.tween(0.7, (k) => tip.scale.setScalar(Math.max(0.01, k)), ease.back); } }
       if (on) { t += dt; const gust = Math.max(0, Math.sin(t * 1.15)) ** 4; tip.rotation.z = gust * (0.26 + 0.07 * Math.sin(t * 21)); }
     });
+    const pull = async () => {
+      if (!there()) return;
+      const S = 6.4, foot = at[2] + 2.7, s = g.sheets.add({ at: [at[0], 0.14, foot - S], glyph: sign, size: S, lean: 1.54, face: false }), { mood } = ctx; this.busy = true; tip.visible = on = false;
+      // it turns about its lower edge, like a page
+      const lay = (a: number): void => { s.lean = a; s.pos.y = 0.12 + S * Math.cos(a); s.pos.z = foot - S * Math.sin(a); s.touch(); };
+      lay(1.54); audio.sfx('peel'); ctx.player.lookAt([at[0], 3, at[2]]);
+      await ctx.tween(0.8, (k) => { s.shiver = 0.3 * (1 - k); lay(lerp(1.54, 0.12, k)); mood.set({ cast: 1 - 0.9 * k }); }, ease.back);
+      g.take(sign, [at[0], 3, at[2]]); await ctx.wait(0.35);
+      if (this.aloft) audio.sfx('pebbles', { gain: 0.4 }); void ctx.tween(1.3, (k) => mood.set({ cast: 0.1 + 0.9 * k }));
+      await s.fly(g.hand(), 0.7, { size: 0.3, up: 0.9, lean: 0.1 }); s.free(); ctx.player.lookAt(null); ctx.player.hop(0.18);
+      await ctx.wait(0.6); this.busy = false;
+    };
     ctx.interact({
       id: `leaf:${sign}`, at: [at[0], 0.1, at[2] + 0.2], r: 2.6, stand: [end[0] + (when === 'day' ? 0.55 : -0.2), end[2] + 0.75], priority: 0.1, when: there,
-      use: async () => {
-        if (!there()) return;
-        const S = 6.4, foot = at[2] + 2.7, s = g.sheets.add({ at: [at[0], 0.14, foot - S], glyph: sign, size: S, lean: 1.54, face: false }), { mood } = ctx; this.busy = true; tip.visible = on = false;
-        // it turns about its lower edge, like a page
-        const lay = (a: number): void => { s.lean = a; s.pos.y = 0.12 + S * Math.cos(a); s.pos.z = foot - S * Math.sin(a); s.touch(); };
-        lay(1.54); audio.sfx('peel'); ctx.player.lookAt([at[0], 3, at[2]]);
-        await ctx.tween(0.8, (k) => { s.shiver = 0.3 * (1 - k); lay(lerp(1.54, 0.12, k)); mood.set({ cast: 1 - 0.9 * k }); }, ease.back);
-        g.take(sign, [at[0], 3, at[2]]); await ctx.wait(0.35);
-        if (this.aloft) audio.sfx('pebbles', { gain: 0.4 }); void ctx.tween(1.3, (k) => mood.set({ cast: 0.1 + 0.9 * k }));
-        await s.fly(g.hand(), 0.7, { size: 0.3, up: 0.9, lean: 0.1 }); s.free(); ctx.player.lookAt(null); ctx.player.hop(0.18);
-        await ctx.wait(0.6); this.busy = false;
-      },
+      use: pull,
     });
+    // the loose corner is what glitters: a click on it means the same
+    ctx.interact({ id: `tip:${sign}`, at: [end[0], 0.25, end[2]], r: 1.0, stand: [end[0] + (when === 'day' ? 0.55 : -0.2), end[2] + 0.75], priority: 0.4, quiet: true, when: there, use: pull });
     g.hint({ id: `leaf:${sign}`, open: there, look: () => ({ at: end, thing: 'writing on the sand' }), show: () => { const i = ctx.items.get(`leaf:${sign}`); if (i) void ctx.app.use(i); } });
   }
 

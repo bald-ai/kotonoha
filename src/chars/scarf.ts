@@ -113,7 +113,8 @@ export class Scarf extends Puppet<string> {
       if (m === 'dance') { const d = t * 9 + (long ? 0 : Math.PI); ay += (9 + Math.sin(d - k * 5) * 26) * s * (0.3 + k); ax += Math.cos(d * 0.5) * 9 * s * k; }
       // A strong wind that way: the cloth streams along `pull`, and waves run through it from the neck to the end, across the picture, so that one sees them.
       if (m === 'flag') { const w = t * 9.5 - k * (long ? 7.6 : 4.6) + (long ? 0 : 1.7), a = (Math.sin(w) + 0.45 * Math.sin(w * 0.53 + 1.1)) * (0.30 + 1.10 * k) * 30 * s; ax += pull[0] * 26 * s + fx * a; ay += pull[1] * 26 * s + fy * a; az += pull[2] * 26 * s + fz * a; }
-      if (m === 'up') { ax *= 0.15; az *= 0.15; }
+      // surprise: it shoots up, but it is a ribbon, not a rod: it goes up in a zigzag
+      if (m === 'up') { const F = U.uFwd.value, l = Math.sqrt(F.x * F.x + F.z * F.z) || 1, z = Math.sin(k * (long ? 13 : 8) - t * 7 + (long ? 0 : 2)) * 34 * s * (0.35 + 0.65 * k); ax = ax * 0.15 - (F.z / l) * z; az = az * 0.15 + (F.x / l) * z; }
       const vx = (p[o] - q[o]) * drag, vy = (p[o + 1] - q[o + 1]) * drag, vz = (p[o + 2] - q[o + 2]) * drag;
       q[o] = p[o]; q[o + 1] = p[o + 1]; q[o + 2] = p[o + 2];
       p[o] += vx + ax * hh; p[o + 1] += vy + ay * hh; p[o + 2] += vz + az * hh;
