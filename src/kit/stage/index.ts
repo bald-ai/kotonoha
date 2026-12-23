@@ -112,6 +112,12 @@ export class Stage {
   private notch(l: Land, way: readonly V2[], half: number): void {
     for (let i = 1; i < way.length; i++) for (let k = 0; k <= 6; k++) { const x = way[i - 1][0] + ((way[i][0] - way[i - 1][0]) * k) / 6, z = way[i - 1][1] + ((way[i][1] - way[i - 1][1]) * k) / 6; if (distTo(l.outline, x, z) < 0.5) l.notches.push({ x, z, r: half + 0.35 }); }
   }
+  /** done() in slices: `await st.finish()` pauses between the pieces (ground masses, then meshes), so that no block of the build gets long. */
+  async finish(): Promise<void> {
+    for (const f of this.late.splice(0)) { f(); await this.ctx.breathe(); }
+    for (const [name, g] of [...this.geos]) if (g.tris) { this.ctx.add(g, { shadow: !name.startsWith('far') }); this.geos.delete(name); await this.ctx.breathe(); }
+    this.done();
+  }
   /** Hands everything to the scene. Call once, at the end. Meshes named 'far...' cast no shadow. */
   done(): void {
     if (this.done_) throw new Error('Stage.done() was called twice');

@@ -8,7 +8,7 @@
  * Asleep he leans BACKWARDS: put his back to a tree, 1.05 m in front of its middle (LEAN), and he fits.
  */
 import type { BufferAttribute, BufferGeometry } from 'three';
-import { CH_ALWAYS, Geo, clamp, curve, noise3, type Part, type V2, type V3 } from '../kit/geo';
+import { CH_ALWAYS, Geo, clamp, curve, len3, noise3, type Part, type V2, type V3 } from '../kit/geo';
 import { Rig } from '../core/puppet';
 import { Performer, type Clip } from '../chars';
 
@@ -151,7 +151,7 @@ export class Guard extends Performer<J, GuardAct> {
   private thudAt = -1; private thudIs: 'foot' | 'staff' = 'foot';
 
   constructor(o: { word?: number } = {}) {
-    super('guard', RIG, shape(o.word ?? 0), 'stand');
+    super('guard', RIG, shape(o.word ?? 0), 'stand', { surface: 'N = normalize(N + uSun * .55);' }); // he stands with his back to the light, but he is who one looks at
     this.speed = 1.5; this.stride = 0.30;
     this.spring(15, 0.75, 'hips', 'mid'); this.spring(16, 0.7, 'top'); this.spring(14, 0.6, 'cap', 'staff'); this.spring(26, 0.95, 'lidL', 'lidR', 'eyes', 'mouth', 'line'); this.spring(20, 0.75, 'browL', 'browR'); this.spring(17, 0.72, 'foreL', 'foreR');
   }
@@ -167,12 +167,12 @@ export class Guard extends Performer<J, GuardAct> {
   /** Elbow about there, hand exactly there (metres, as he stands at rest), k = how far on the way. The forearm may stretch a little. */
   private put(side: 1 | -1, k: number, ex: number, ey: number, ez: number, hx: number, hy: number, hz: number): void {
     const a = side > 0 ? this.g.armL : this.g.armR, f = side > 0 ? this.g.foreL : this.g.foreR, sx = side * 0.86, sy = 1.52, L1 = 0.46, L2 = 0.475;
-    let ux = (ex - sx) * k, uy = 1.06 + (ey - 1.06) * k - sy, uz = ez * k; const l1 = L1 / (Math.hypot(ux, uy, uz) || 1); ux *= l1; uy *= l1; uz *= l1;
+    let ux = (ex - sx) * k, uy = 1.06 + (ey - 1.06) * k - sy, uz = ez * k; const l1 = L1 / (len3(ux, uy, uz) || 1); ux *= l1; uy *= l1; uz *= l1;
     hx = sx + (hx - sx) * k; hy = 0.585 + (hy - 0.585) * k; hz *= k;
     const A = Math.acos(clamp(-uy / L1, -1, 1)), Y = A < 1e-3 ? 0 : Math.atan2(ux, uz);
     a.rx = -A; a.ry = Y; a.rz = 0;
     // the forearm, seen from the upper arm
-    const vx = hx - sx - ux, vy = hy - sy - uy, vz = hz - uz, l2 = Math.hypot(vx, vy, vz) || 1, cy = Math.cos(Y), sn = Math.sin(Y), cx = Math.cos(-A), sr = Math.sin(-A);
+    const vx = hx - sx - ux, vy = hy - sy - uy, vz = hz - uz, l2 = len3(vx, vy, vz) || 1, cy = Math.cos(Y), sn = Math.sin(Y), cx = Math.cos(-A), sr = Math.sin(-A);
     const px = vx * cy - vz * sn, q = vx * sn + vz * cy, py = vy * cx + q * sr, pz = -vy * sr + q * cx, B = Math.acos(clamp(-py / l2, -1, 1));
     f.rx = -B; f.ry = B < 1e-3 ? 0 : Math.atan2(px, pz); f.rz = 0; f.sy = clamp((l2 - 0.10) / (L2 - 0.10), 0.7, 2.6); (side > 0 ? this.g.handL : this.g.handR).sy = 1 / f.sy;
   }
@@ -265,6 +265,9 @@ export class Guard extends Performer<J, GuardAct> {
     // while his hands are busy the pole leans on his shoulder
     g.staff.sx = g.staff.sy = g.staff.sz = 1 - k * 0.999;
   }
+
+  /** Nobody pays for a guard who is not there. */
+  override update(dt: number): void { if (this.visible) super.update(dt); }
 
   /** Two tiny feet under two tons: the slab rocks from one to the other. */
   protected legs(w: number): void {

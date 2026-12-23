@@ -10,7 +10,7 @@ import { MOODS } from '../core/mood';
 import { store } from '../core/store';
 import { game, stage, type Stage } from '../game';
 import { ink } from '../ink/app';
-import type { V3 } from '../kit/geo';
+import { len2, type V3 } from '../kit/geo';
 import type { Face } from '../kit/arch';
 import { LETTER } from '../lang';
 import type { NavPiece } from '../core/nav';
@@ -21,6 +21,10 @@ import { Life } from './a1s3.life';
 const TREES = ['r1', 'r2', 'r3'] as const, DONE = ['t1', 't2', 't3'] as const, WORDS = ['one', 'two', 'three'] as const;
 const PLACE = [AT.r1, AT.r2, AT.r3] as const;
 type I = 0 | 1 | 2;
+/** The facts of this place, kept at hand: asked many times a frame, and asking the store builds a key every time. */
+const FACTS = ['rest', 'woke', 'mori', 't1', 't2', 't3', 'hayashi', 'echo', 'below'] as const;
+type Fact = (typeof FACTS)[number];
+const is = Object.fromEntries(FACTS.map((f) => [f, false])) as Record<Fact, boolean>;
 
 export class Play {
   readonly g: Stage;
@@ -34,18 +38,22 @@ export class Play {
   private hopping = false; private wantShot = ''; private wide = 7; private wx = 0; private wz = 0;
   private up = false; private open = false;
   /** She has left the stone once since it went up: now it may show that it can be used. */
-  private stepped = false;
+  private stepped = false; private ground = 'ground';
+  private eyeing = false; private met = false;
   private words3!: ReturnType<typeof ink.signs>;
   private get her(): Courier { return this.ctx.player as Courier; }
 
   constructor(readonly ctx: SceneCtx, readonly v: Grove) { this.g = stage(ctx, { warm: '人木休火山林森水月日明本' }); }
 
+  private fact(f: Fact, yes = true): void { is[f] = yes; this.g.mark(f, yes); }
+
   // ───────────────────────────────────────────────────────────── build
 
-  build(): void {
+  async build(): Promise<void> {
     const { ctx, g, v } = this, p = v.place, cast = v.guard;
-    this.up = g.is('mori') && !g.is('below');
-    this.words3 = ink.signs(ctx, 3); // painted now, shown later
+    for (const f of FACTS) is[f] = g.is(f);
+    this.up = is.mori && !is.below; this.ground = ctx.player.surface;
+    this.words3 = ink.signs(ctx, 3); await ctx.breathe(); // painted now, shown later
     g.signs.stampRoom(8, '#8c7a5c', '休');
     // ── writing in the world
     const onFace = (id: string, text: string, f: Face, size: number, style: 'paint' | 'carved', more: { notice?: number; use?: () => void } = {}) => g.sign({ id, text, at: [f.at[0] + f.normal[0] * 0.025, f.at[1] + f.normal[1] * 0.025, f.at[2] + f.normal[2] * 0.025], size, yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(f.normal[1]), style, ...more });
@@ -54,6 +62,7 @@ export class Play {
     (['一', '二', '三'] as const).forEach((n, i) => onFace(`kerb${i + 1}`, n, p.pits[i + 1].faces.kerb, 0.25, 'paint'));
     this.milestone(p.echo.faces.front);
 
+    await ctx.breathe();
     // ── feet: he is in the way, and later the wood is
     this.blocks.push(ctx.nav.block([[-1.62, 2.35], [1.62, 2.35], [1.62, 3.55], [-1.62, 3.55]]));
     const bed = Grove.bed(); this.bedBlock = ctx.nav.block({ x: bed.at[0], z: bed.at[2], r: 0.62 }, { on: false });
@@ -64,19 +73,20 @@ export class Play {
     this.floors();
 
     // ── what she can do, in the order of play
-    this.bench(); this.ringGuard(); this.hillNames(); this.hillRests();
+    this.bench(); this.ringGuard(); await ctx.breathe(); this.hillNames(); this.hillRests(); await ctx.breathe();
     for (const i of [0, 1, 2] as const) this.ringTree(i);
     this.onward(); this.secret(); this.touches();
 
-    new Life(ctx, v, g, p.stumps);
+    await ctx.breathe(); new Life(ctx, v, g, p.stumps); await ctx.breathe();
     cast.onThud = (what) => { audio.sfx(what === 'foot' ? 'giantstep' : 'pole', { gain: what === 'foot' ? 0.45 : 0.5 }); if (what === 'foot') ctx.cam.shake(0.12, 0.25); };
+    ctx.on('step', (e) => { if (e.who !== 'player' || e.surface !== 'leaves') return; v.fx.many('leaf', 2, [e.x, Y.top + 0.12, e.z], { v: [0, 0.9, 0.2], kick: 0.7, g: 1.6, life: 1.5, size: 0.10, spread: 0.2, colors: ['#cf4c28', '#e67c35', '#f3b552', '#b5342a'] }); });
     ctx.onUpdate((dt) => this.every(dt));
-    ctx.zone([[3.4, -23], [9, -23], [9, -19.4], [3.4, -19.4]], { enter: () => { if (g.is('mori') && this.up) void g.next(); } });
+    ctx.zone([[3.4, -23], [9, -23], [9, -19.4], [3.4, -19.4]], { enter: () => { if (is.mori && this.up) void g.next(); } });
   }
 
   /** Which ground is open, from the facts. Also after a reload, before she is put down. */
   private floors(): void {
-    const { g, v } = this, rest = g.is('rest'), mori = g.is('mori');
+    const { g, v } = this, rest = is.rest, mori = is.mori;
     v.place.stairs.on = v.place.upper.on = rest; for (const b of this.blocks) b.on = !rest; this.bedBlock.on = rest;
     v.place.top.on = this.crowns.on = this.perch.on = mori && this.up; for (const t of this.trunks) t.on = mori; this.hillBlock.on = !mori;
   }
@@ -85,40 +95,40 @@ export class Play {
 
   start(): void {
     const { ctx, g, v } = this, named = ctx.named('火山'), calm = ctx.named('休火山');
-    v.apply({ rest: g.is('rest'), named, calm, t: [g.is('t1'), g.is('t2'), g.is('t3')], wood: g.is('mori') });
-    if (!g.is('mori')) ctx.reveal.set(0, g.is('rest') ? this.daylight : 0);
-    if (g.is('mori')) { v.wood.front = this.up; v.lift.y = this.up ? Y.top : Y.terrace; this.evening(0); }
+    v.apply({ rest: is.rest, named, calm, t: [is.t1, is.t2, is.t3], wood: is.mori });
+    if (!is.mori) ctx.reveal.set(0, is.rest ? this.daylight : 0);
+    if (is.mori) { v.wood.front = this.up; v.lift.y = this.up ? Y.top : Y.terrace; this.evening(0); }
     this.floors();
-    if (!g.is('rest')) v.guard.settle(g.is('woke') ? 'cross' : 'doze');
+    if (!is.rest) { v.guard.settle(is.woke ? 'cross' : 'doze'); if (!is.woke) this.dozing(true); }
     this.goals(); this.score(); this.look(7);
-    ctx.cam.cut(this.where());
+    if (this.where() === 'main' && !is.woke) { ctx.cam.cut({ ...ctx.cam.shots.main, look: [0.2, 6.1, -3.3], frame: [36.5, 20.5] }); void ctx.opened.then(() => ctx.cam.play('main', 6.5)); } else ctx.cam.cut(this.where());
     void (async () => {
       await ctx.opened; this.open = true; this.wantShot = this.where();
-      if (!g.is('rest')) void g.tell('s13.arrive');
+      if (!is.rest) void g.tell('s13.arrive');
       void this.duty(); void this.snoring();
-      if (DONE.filter((t) => g.is(t)).length > 1 && !g.is('hayashi')) { g.confirm('林', 'trees', { quiet: true }); g.take('林'); g.mark('hayashi'); }
+      if (DONE.filter((t) => is[t]).length > 1 && !is.hayashi) { g.confirm('林', 'trees', { quiet: true }); g.take('林'); this.fact('hayashi'); }
       // Everything was there already but the wood has not come up: a reload in the middle of the great moment.
-      if (g.is('t1') && g.is('t2') && g.is('t3') && !g.is('mori')) void this.forest();
+      if (is.t1 && is.t2 && is.t3 && !is.mori) void this.forest();
     })();
   }
   private goals(): void {
     const { g, ctx } = this;
-    g.goal(g.is('mori') ? 'Walk over the treetops.' : !g.is('rest') ? 'Get past the guard.' : ctx.named('休火山') ? 'Three empty rings, and nobody to stop you.' : 'Find out what is wrong with the small hill.');
+    g.goal(is.mori ? 'Walk over the treetops.' : !is.rest ? 'Get past the guard.' : ctx.named('休火山') ? 'Three empty rings, and nobody to stop you.' : 'Find out what is wrong with the small hill.');
   }
   /** The first word brings the light back: violet shade, warm sun on white paper. Every further one lets a little more colour into it. */
-  private get daylight(): number { const { g, ctx } = this; return [0.05, 0.08, 0.11, 0.15, 0.20][[ctx.named('火山'), ctx.named('休火山'), g.is('t1') || g.is('t2') || g.is('t3'), g.is('hayashi')].filter(Boolean).length]; }
+  private get daylight(): number { const { g, ctx } = this; return [0.05, 0.08, 0.11, 0.15, 0.20][[ctx.named('火山'), ctx.named('休火山'), is.t1 || is.t2 || is.t3, is.hayashi].filter(Boolean).length]; }
   /** One more voice in the round for everything that has come back. */
-  private score(): void { const { g, ctx } = this; if (g.is('rest') && !g.is('mori') && !this.show) ctx.reveal.tint(0, this.daylight); audio.layers([g.is('rest'), ctx.named('火山'), ctx.named('休火山'), g.is('t1'), g.is('t2'), g.is('mori')].filter(Boolean).length, 6); }
+  private score(): void { const { g, ctx } = this; if (is.rest && !is.mori && !this.show) ctx.reveal.tint(0, this.daylight); audio.layers([is.rest, ctx.named('火山'), ctx.named('休火山'), is.t1, is.t2, is.mori].filter(Boolean).length, 6); }
 
   // ───────────────────────────────────────────────────────────── the camera
 
   /** The picture that belongs to where she is. */
   private where(): string {
     const p = this.ctx.player.pos, { g } = this;
-    if (g.is('mori')) { if (!this.up) return p.y > 1.4 ? 'deep' : 'walk'; return p.z < -9.5 ? 'top' : 'canopy'; }
+    if (is.mori) { if (!this.up) return p.y > 1.4 ? 'deep' : 'walk'; return p.z < -9.5 ? 'top' : 'canopy'; }
     if (this.wide > 0) return 'main';
-    if (p.y > 1.4) return this.ctx.named('休火山') && Math.hypot(p.x - AT.lift[0], p.z - AT.lift[2]) < 0.9 ? 'main' : 'hill';
-    return !g.is('rest') && Math.abs(p.x - 1.4) < 5.2 && p.z < 7.2 ? 'guard' : 'walk';
+    if (p.y > 1.4) return this.ctx.named('休火山') && len2(p.x - AT.lift[0], p.z - AT.lift[2]) < 0.9 ? 'main' : 'hill';
+    return !is.rest && Math.abs(p.x - 1.4) < 5.2 && p.z < 7.2 ? 'guard' : 'walk';
   }
   /** Back to it after a scene. */
   private async home(seconds = 1.6): Promise<void> { this.wantShot = this.where(); await this.ctx.cam.play(this.wantShot, seconds); }
@@ -126,11 +136,12 @@ export class Play {
   private look(seconds: number): void { this.wide = seconds; const p = this.ctx.player.pos; this.wx = p.x; this.wz = p.z; }
 
   private every(dt: number): void {
-    const { ctx, g } = this, p = ctx.player.pos;
-    if (this.wide > 0) { this.wide -= dt; if (Math.hypot(p.x - this.wx, p.z - this.wz) > 2.2 && this.wide < 5) this.wide = 0; }
+    const { ctx, g } = this, p = ctx.player.pos, soft = this.up && p.y > 7 && p.z > -12.7 ? 'leaves' : this.ground; if (ctx.player.surface !== soft) ctx.player.surface = soft;
+    if (this.wide > 0) { this.wide -= dt; if (len2(p.x - this.wx, p.z - this.wz) > 2.2 && this.wide < 5) this.wide = 0; }
     if (!this.show && !g.looking && this.open) { const w = this.where(); if (w !== this.wantShot) { this.wantShot = w; void ctx.cam.play(w, 1.7); } }
-    if (!g.is('rest')) this.inTheWay();
-    if (!this.stepped && g.is('mori') && !this.show && Math.hypot(p.x - AT.lift[0], p.z - AT.lift[2]) > 3) this.stepped = true;
+    if (!is.rest) this.inTheWay();
+    const h = this.v.hill, eye = p.y > 1.4 && !this.up && h.base !== 'sleep' && !this.show; if (eye !== this.eyeing) { this.eyeing = eye; h.lookAt(eye ? ctx.player : null); if (eye && !this.met) { this.met = true; void h.play('peek'); } }
+    if (!this.stepped && is.mori && !this.show && len2(p.x - AT.lift[0], p.z - AT.lift[2]) > 3) this.stepped = true;
   }
   /** Until whatever is going on is over: two scenes never play into each other. */
   private async free(): Promise<void> { if (this.show) await this.ctx.until(() => this.show === 0); }
@@ -143,18 +154,20 @@ export class Play {
   // ───────────────────────────────────────────────────────────── the guard who is not tired
 
   /** The guard is needed: whatever he was doing gives up at its next beat. Ask the answer after every wait: is it still my turn? */
-  private stageIsMine(): () => boolean { const t = ++this.turn; this.acting = true; return () => t === this.turn; }
+  private stageIsMine(): () => boolean { if (!is.rest) this.dozing(false); const t = ++this.turn; this.acting = true; return () => t === this.turn; }
   private done(mine: () => boolean): void { if (mine()) this.acting = false; }
 
   /** She tries to slip past: he hops along with her, as long as she likes. */
   private inTheWay(): void {
     const { ctx, v } = this, h = ctx.player.pos, b = v.guard;
     if (this.hopping || this.acting) return;
-    const near = h.z < 5.0 && Math.abs(h.x) < 3.2 && this.g.is('woke'), x = near ? Math.max(-0.82, Math.min(0.82, h.x * 0.8)) : 0;
+    const near = h.z < 5.0 && Math.abs(h.x) < 3.2 && is.woke, x = near ? Math.max(-0.82, Math.min(0.82, h.x * 0.8)) : 0;
     if (Math.abs(x - b.pos.x) < 0.42) return;
     this.hopping = true; const x0 = b.pos.x; b.hop(0.24); audio.sfx('scrape', { gain: 0.25 });
     void ctx.tween(0.30, (k) => { b.pos.x = x0 + (x - x0) * k; }, ease.linear).then(() => { audio.sfx('giantstep', { gain: 0.5 }); ctx.cam.shake(0.14, 0.2); this.dust(b.pos.x, b.pos.z + 0.3); this.hopping = false; });
   }
+  /** Small 休 rise from a sleeping head, also from one that denies it. */
+  private dozing(on: boolean): void { const b = this.v.guard.pos; this.v.zGuard.over([b.x + 0.2, b.y + 2.95, b.z + 0.1], 0.86, on); }
   private dust(x: number, z: number): void { this.v.fx.many('ash', 5, [x, 0.08, z], { v: [0, 0.35, 0.2], kick: 0.9, size: 0.17, life: 0.7, color: '#cbbf9f', spread: 0.5 }); }
 
   private readonly voice = () => (this.said ??= this.g.speaker({ id: 'guard', name: 'the guard', folk: 'stone', at: { pos: this.v.guard.pos, lift: 3.0 }, stamps: [[-1.5, 0.02, 4.75], [1.35, 0.02, 4.85], [-0.25, 0.02, 5.35]], stampSize: 0.62, keeps: ['人', '木', '休'] }));
@@ -162,15 +175,15 @@ export class Play {
 
   /** His day. Every step can be interrupted by what she plants. */
   private async duty(): Promise<void> {
-    const { ctx, g, v } = this, b = v.guard, free = () => !this.acting && !g.is('rest');
-    const near = (d: number) => Math.hypot(ctx.player.pos.x - b.pos.x, ctx.player.pos.z - b.pos.z) < d;
+    const { ctx, g, v } = this, b = v.guard, free = () => !this.acting && !is.rest;
+    const near = (d: number) => len2(ctx.player.pos.x - b.pos.x, ctx.player.pos.z - b.pos.z) < d;
     let round = 0;
-    while (!g.is('rest')) {
+    while (!is.rest) {
       if (!free()) { await ctx.wait(0.3); continue; }
-      if (!g.is('woke')) {
-        if (!near(5.2)) { await ctx.wait(0.25); continue; }
+      if (!is.woke) {
+        if (!near(5.2)) { if (near(11)) g.saw('休', 'asleep'); await ctx.wait(0.25); continue; }
         // As if SHE had been asleep.
-        const mine = this.stageIsMine(); g.mark('woke'); b.lookAt(ctx.player); audio.sfx('hiccup', { pitch: -9 }); await b.play('jolt'); if (!mine()) continue;
+        const mine = this.stageIsMine(); this.fact('woke'); this.dozing(false); v.fx.many('dot', 9, [b.pos.x + 0.6, 3.7, b.pos.z + 0.4], { v: [0, 0.3, 0], kick: 1.6, g: 3, life: 0.5, size: 0.06, spread: 0.5, color: '#1b191d' }); b.lookAt(ctx.player); audio.sfx('hiccup', { pitch: -9 }); await b.play('jolt'); if (!mine()) continue;
         b.settle('cross'); void this.voice().say('人'); await b.play('point'); if (!mine()) continue;
         await b.play('stamp'); if (!mine()) continue;
         await b.play('no'); this.done(mine);
@@ -181,8 +194,8 @@ export class Play {
       // Not tired. Not at all.
       b.settle('stand'); audio.sfx('breathe', { pitch: -12 }); await b.play('yawn'); if (!free()) continue;
       if (round) void g.fox.do('yawn');  // it is catching
-      b.settle('doze'); await ctx.wait(1.3); if (!free()) continue;
-      b.lookAt(null); await b.play('tip'); if (!free()) continue;
+      b.settle('doze'); this.dozing(true); await ctx.wait(1.3); if (!free()) { this.dozing(false); continue; }
+      b.lookAt(null); await b.play('tip'); this.dozing(false); if (!free()) continue;
       b.settle('stand'); b.lookAt([...AT.ringG]); await b.play('feel'); if (!free()) continue;
       if (round % 2 === 0) { void this.voice().say('木'); await ctx.wait(1.0); if (!free()) continue; }
       b.lookAt([...AT.bench]); if (near(9)) g.saw('休', 'longing'); await b.play('longing'); if (!free()) continue;  // as others look at cake
@@ -193,7 +206,7 @@ export class Play {
   private async snoring(): Promise<void> {
     const { ctx, g } = this;
     for (let i = 0; ; i++) {
-      await ctx.wait(4.6); if (this.show || !g.is('rest')) continue;
+      await ctx.wait(4.6); if (this.show || !is.rest) continue;
       const calm = ctx.named('休火山'); audio.sfx('snore', { pitch: calm && i % 2 ? 7 : -5, gain: 0.22, pan: calm && i % 2 ? -0.1 : 0.25 });
       if (i % 5 === 3) void this.v.guard.play('mumble');
       if (calm && i % 7 === 5) void this.v.hill.play('dream');
@@ -204,7 +217,7 @@ export class Play {
   private ringGuard(): void {
     const { g, v, ctx } = this, b = v.guard, C: V3 = [AT.ringG[0], 0.08, AT.ringG[2]];
     const act = (fn: () => Promise<void>) => async (a: { ring: { clear(): void } }) => {
-      const mine = this.stageIsMine(); this.show++; g.mark('woke'); void ctx.cam.play('guard', 0.8); a.ring.clear(); audio.sfx('dig', { gain: 0.5 }); b.lookAt(C); b.settle('cross');
+      const mine = this.stageIsMine(); this.show++; this.fact('woke'); void ctx.cam.play('guard', 0.8); a.ring.clear(); audio.sfx('dig', { gain: 0.5 }); b.lookAt(C); b.settle('cross');
       try { await fn(); } finally { this.show--; this.done(mine); }
     };
     const wet = act(async () => {
@@ -215,7 +228,7 @@ export class Play {
     const shine = (what: 'sun' | 'moon') => v.sprouts.flower(what, [C[0], 0.1, C[2] + 0.05], what === 'sun' ? 2.2 : 3.2, () => { audio.sfx(what === 'sun' ? 'chime' : 'bell', { gain: 0.5 }); });
     g.ring({
       id: 'guard', at: [AT.ringG[0], 0.95, AT.ringG[2] + 0.1], drawn: false, r: 0.46, stand: [5.35, 4.35], thing: 'empty planting ring', clue: { at: [...p3(v.place.bench.faces.back)], name: 'bench' },
-      when: () => !g.is('rest') && !this.show, wants: ['木'],
+      when: () => !is.rest && !this.show, wants: ['木'],
       about: { verb: 'plant', needs: '木', kanji: '人 beside 木 is 休', funny: 'every wrong word wakes him up a little more, except the moon' },
       signs: {
         木: async (a) => { a.ring.clear(); await this.rests(); a.ring.solved(); },
@@ -267,11 +280,11 @@ export class Play {
       await ctx.wait(1.5);
     }, { home: 0 });
     // Skipped or watched: from here on it is like this.
-    v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); g.mark('rest'); this.done(mine);
+    v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); this.fact('rest'); this.done(mine);
     this.floors(); this.goals(); this.score(); game.openJoining();
     this.look(6); void this.home(1.8); void g.tell('s13.rest');
     let joined = false; g.onJoin(() => { joined = true; return false; });
-    g.nudge('nud.fuse', { draw: 'drag', until: () => joined || g.is('mori'), after: 7 });
+    g.nudge('nud.fuse', { draw: 'drag', until: () => joined || is.mori, after: 7 });
   }
 
   // ───────────────────────────────────────────────────────────── the hill
@@ -279,7 +292,7 @@ export class Play {
   private hillNames(): void {
     const { ctx, g, v } = this, h = v.hill;
     g.set({
-      id: 'hill', when: () => g.is('rest'), knownMayWait: true, confirms: ['火山'],
+      id: 'hill', when: () => is.rest, knownMayWait: true, confirms: ['火山'],
       about: { verb: 'name', needs: '火 山', kanji: '火山 is a mountain, 山火 is a fire: the last sign says what it is', funny: 'the grass on it burns, or it poses as a painting' },
       tags: [
         { id: 'left', is: '火', word: null, at: { pos: v.rope[0] }, cord: 0.14, size: 0.60, thing: 'smoke', clue: { at: { pos: v.breath.at }, name: 'smoke' }, stand: [-1.45, -3.0] },
@@ -376,7 +389,7 @@ export class Play {
       await ctx.wait(1.6);
     }, { home: 0 });
     h.settle('sleep'); void v.spill('calm', 0.01); g.confirm('休火山', 'hill', { quiet: true }); audio.hush(1, 1.5); this.goals(); this.score(); this.look(5); void this.home(1.8);
-    if (g.is('t1') && g.is('t2') && g.is('t3')) void this.forest();
+    if (is.t1 && is.t2 && is.t3) void this.forest();
   }
 
   // ───────────────────────────────────────────────────────────── one, two, three
@@ -386,7 +399,7 @@ export class Play {
     const many = (n: number) => async () => { await this.plant(i, n); };
     g.ring({
       id: TREES[i], at: [P[0], P[1] + 0.95, P[2] + 0.1], drawn: false, r: 0.46, stand: [AT.lift[0], AT.lift[2] + 0.05], thing: 'empty planting ring', clue: { at: v.place.hayashi.faces.front.at, name: 'stone with the small trees' },
-      when: () => g.is('rest') && !g.is(DONE[i]) && !g.is('mori') && !this.show, wants: () => (ctx.named('休火山') ? ['木'] : null),
+      when: () => is.rest && !is[DONE[i]] && !is.mori && !this.show, wants: () => (ctx.named('休火山') ? ['木'] : null),
       about: { verb: 'plant', needs: '木', kanji: '木 + 木 is 林, and a third one makes 森', funny: 'tree, burnt match, ash' },
       signs: { 木: many(1), 林: many(2), 森: many(3) },
       other: async (s) => { if (s === '火' || s === '水' || s === '休') { v.fx.many(s === '火' ? 'flame' : s === '水' ? 'drop' : 'leaf', 14, [P[0], P[1] + 0.3, P[2]], { v: [0, s === '水' ? 3 : 1, 0], kick: 0.6, g: s === '水' ? 8 : 0, life: 0.9, size: s === '水' ? 0.08 : 0.24, over: 0.6, color: '#5c97c4' }); audio.sfx(s === '火' ? 'light' : s === '水' ? 'splash' : 'leaves'); if (s === '火' && !ctx.named('休火山')) { void v.hill.play('sky'); } await ctx.wait(1.2); return true; } return false; },
@@ -399,16 +412,16 @@ export class Play {
     await this.free();
     if (!ctx.named('休火山')) { await this.burns(i); return; }
     // The hill is asleep: it stays.
-    const spots = [i, ...([0, 1, 2] as I[]).filter((k) => k !== i)].filter((k) => !g.is(DONE[k])).slice(0, count);
+    const spots = [i, ...([0, 1, 2] as I[]).filter((k) => k !== i)].filter((k) => !is[DONE[k]]).slice(0, count);
     this.show++; void ctx.cam.play('main', 0.9);
     try {
-      const last = DONE.filter((t) => !g.is(t)).length <= spots.length;
-      await Promise.all(spots.map(async (k, n) => { await ctx.wait(n * 0.35); await this.grows(k, 1.5); void v.spill(WORDS[k]); g.mark(DONE[k]); }));
-      for (const r of g.rings) if (r.def.id === 'r1' || r.def.id === 'r2' || r.def.id === 'r3') if (g.is(DONE[TREES.indexOf(r.def.id)])) r.solved();
+      const last = DONE.filter((t) => !is[t]).length <= spots.length;
+      await Promise.all(spots.map(async (k, n) => { await ctx.wait(n * 0.35); await this.grows(k, 1.5); void v.spill(WORDS[k]); this.fact(DONE[k]); }));
+      for (const r of g.rings) if (r.def.id === 'r1' || r.def.id === 'r2' || r.def.id === 'r3') if (is[DONE[TREES.indexOf(r.def.id)]]) r.solved();
       this.score();
-      if (!last) { const up = [0, 1, 2].filter((k) => g.is(DONE[k])); if (up.length === 2 && !g.is('hayashi')) await this.pair(up[0] as I, up[1] as I); }
-      if (last) { if (!g.is('hayashi')) { g.confirm('林', 'trees', { quiet: true }); g.take('林'); g.mark('hayashi'); } await this.forest(); }
-    } finally { this.show--; if (!g.is('mori')) { this.look(3); void this.home(1.6); } }
+      if (!last) { const up = [0, 1, 2].filter((k) => is[DONE[k]]); if (up.length === 2 && !is.hayashi) await this.pair(up[0] as I, up[1] as I); }
+      if (last) { if (!is.hayashi) { g.confirm('林', 'trees', { quiet: true }); g.take('林'); this.fact('hayashi'); } await this.forest(); }
+    } finally { this.show--; if (!is.mori) { this.look(3); void this.home(1.6); } }
   }
   private async grows(i: I, seconds: number): Promise<void> {
     const { ctx, v } = this, P = PLACE[i];
@@ -446,7 +459,7 @@ export class Play {
     void ctx.tween(1.6, (k) => { const s = Math.sin(k * Math.PI) * 0.16; v.trees[l].lean(s); v.trees[r].lean(-s); }, ease.linear);
     const size = 3.4, dx = Math.min(1.0, (R[0] - L[0]) / 2 / size);
     const sign = await ink.fuse(ctx, { parts: ['木', '木'], result: '林', speed: 0.8, place: { position: mid, size }, seats: [{ x: 0.5 - dx, y: 0.62, size: 0.62 }, { x: 0.5 + dx, y: 0.62, size: 0.62 }], contact: () => audio.cue('word') });
-    g.confirm('林', 'trees', { at: [mid[0], mid[1] - 0.6, mid[2]] }); g.take('林', mid); g.mark('hayashi');
+    g.confirm('林', 'trees', { at: [mid[0], mid[1] - 0.6, mid[2]] }); g.take('林', mid); this.fact('hayashi');
     const M: V3 = [mid[0], Y.terrace, mid[2] + 0.5]; void ctx.name('林', M, { reach: 12, seconds: 2.4 }); audio.sfx('bubble', { delay: 0.3 }); void ctx.tween(2.4, (k) => { v.moss.r = 0.3 + 12 * k; }); for (let k = 0; k < 9; k++) ctx.after(0.5 + k * 0.16, () => audio.sfx('pop', { pitch: k * 1.5, gain: 0.35 }));
     ctx.after(1.5, () => sign.remove()); await ctx.wait(2.2); v.moss.r = 99;
   }
@@ -456,16 +469,16 @@ export class Play {
   /** The great moment. Seconds as in docs/acts/act1.md §4, "Wow". */
   private async forest(): Promise<void> {
     const { ctx, g, v } = this, p = this.her, h = v.hill, W = v.w, r = ctx.reveal;
-    if (g.is('mori')) return;
+    if (is.mori) return;
     this.show++;
-    if (Math.hypot(p.pos.x - AT.lift[0], p.pos.z - AT.lift[2]) > 0.5) await Promise.race([p.walkTo([AT.lift[0], AT.lift[2]], { near: 0.1 }), ctx.wait(4)]);
+    if (len2(p.pos.x - AT.lift[0], p.pos.z - AT.lift[2]) > 0.5) await Promise.race([p.walkTo([AT.lift[0], AT.lift[2]], { near: 0.1 }), ctx.wait(4)]);
     const done = () => {
-      v.wood.show(true); v.wood.wave = v.wood.waveFront = 400; v.lift.y = Y.top; for (let c = 0; c <= 8; c++) r.set(c, 1); this.up = true; g.mark('mori'); g.mark('below', false); store.set(`named.${ctx.id}.森`); for (const w of ['一', '二', '三', '林']) store.set(`named.${ctx.id}.${w}`);
+      v.wood.show(true); v.wood.wave = v.wood.waveFront = 400; v.lift.y = Y.top; for (let c = 0; c <= 8; c++) r.set(c, 1); v.dry(); this.up = true; this.fact('mori'); this.fact('below', false); store.set(`named.${ctx.id}.森`); for (const w of ['一', '二', '三', '林']) store.set(`named.${ctx.id}.${w}`);
       h.place([...NEST], 0.35); v.breath.size = 0.75; v.shafts.warm = 1; this.floors();
     };
     await ctx.cutscene(async () => {
       const t0 = ctx.time, at = (t: number) => ctx.until(() => ctx.time - t0 >= t);
-      const L = AT.lift; p.stop(); if (Math.hypot(p.pos.x - L[0], p.pos.z - L[2]) > 0.75 || p.pos.y < 1.4) p.place([L[0], Y.terrace + 0.12, L[2]], 0); else void p.turnTo(0);
+      const L = AT.lift; p.stop(); if (len2(p.pos.x - L[0], p.pos.z - L[2]) > 0.75 || p.pos.y < 1.4) p.place([L[0], Y.terrace + 0.12, L[2]], 0); else void p.turnTo(0);
       g.fox.show([L[0] + 0.55, Y.terrace + 0.12, L[2] + 0.35], 0); g.fox.settle('stand');
       audio.cue('forest'); audio.hush(0, 0.2); void r.drain(0, [L[0], Y.terrace, L[2]], { seconds: 1.0, reach: 50 }); // even the light goes: back to ink v.breath.smoke = 0; void ctx.mood.to({ wind: 0 }, 0.3); void ctx.cam.play('main', 0.5);
       void h.play('peek'); void p.play('look');
@@ -474,7 +487,7 @@ export class Play {
       const C: V3 = [0.1, 9.6, -5.2], size = 6.4, seat = (P: V3, y: number) => { const q = { x: 0, y: 0 }, o = { x: 0, y: 0 }, e = { x: 0, y: 0 }; ctx.cam.project(P[0], y, P[2], q); ctx.cam.project(C[0], C[1], C[2], o); ctx.cam.project(C[0], C[1] + size, C[2], e); const s = Math.max(1, o.y - e.y); return { x: 0.5 + (q.x - o.x) / s, y: 0.5 + (q.y - o.y) / s, size: 0.46 }; };
       const sign = ink.fuse(ctx, { parts: ['木', '木', '木'], result: '森', speed: 0.70, place: { position: C, size }, seats: [seat(AT.r3, Y.ledge + 4.6), seat(AT.r1, Y.terrace + 4.4), seat(AT.r2, Y.terrace + 4.4)] });
       // 1.2 a stamp the size of the clearing
-      await at(1.2); audio.sfx('stamp'); ctx.cam.shake(1.0, 0.7); g.mark('t1'); g.mark('t2'); g.mark('t3');
+      await at(1.2); audio.sfx('stamp'); ctx.cam.shake(1.0, 0.7); this.fact('t1'); this.fact('t2'); this.fact('t3');
       v.fx.many('dot', 26, [C[0], C[1] - 1.2, C[2] + 1], { v: [0, 0, 1.2], kick: 5, g: 5, life: 0.8, size: 0.14, spread: 2, color: '#17151a' });
       const flood = [0, W.rest, W.hill, W.calm, W.one, W.two, W.three, W.grove, W.wood];
       const from = flood.map((c) => [r.a[c * 4 + 3], c] as const);
@@ -504,7 +517,7 @@ export class Play {
   }
   /** The sky opens. */
   private evening(seconds: number): void {
-    void this.ctx.mood.to({ ...(this.up ? { fogNear: 26, fogFar: 170, mist: 0.75, mistTop: 5.6, disc: 1, discX: 1.04, discY: 0.625, discR: 0.078, horizon: 0.52 } : { fogNear: 8, fogFar: 46, mist: 0.6, mistTop: -0.4, disc: 0, horizon: 0.3 }) }, seconds);
+    void this.ctx.mood.to({ ...(this.up ? { fogNear: 26, fogFar: 170, mist: 0.75, mistTop: 5.6, disc: 1, discX: 1.04, discY: 0.625, discR: 0.078, horizon: 0.52, leaves: 0.22 } : { fogNear: 8, fogFar: 46, mist: 0.6, mistTop: -0.4, disc: 0, horizon: 0.3, leaves: 0.45 }) }, seconds);
   }
 
   /** The stone goes down again, and up again: the wood from inside. */
@@ -515,7 +528,7 @@ export class Play {
     try {
       await p.walkTo([L[0], down ? Y.top : Y.terrace, L[2]], { near: 0.12 }); await p.turnTo(0);
       const unlock = ctx.app.input.lock('ride'), y0 = v.lift.y, fox = g.fox.body; g.fox.show([L[0] + 0.55, y0 + 0.12, L[2] + 0.35], 0); g.fox.settle('stand');
-      audio.sfx('rise', { pitch: down ? -9 : -5 }); this.up = !down; g.mark('below', down); v.wood.front = false; void ctx.cam.play(down ? 'deep' : 'ride', 1.6); this.evening(1.6);
+      audio.sfx('rise', { pitch: down ? -9 : -5 }); this.up = !down; this.fact('below', down); v.wood.front = false; void ctx.cam.play(down ? 'deep' : 'ride', 1.6); this.evening(1.6);
       await ctx.tween(2.0, (k) => { const y = y0 + (to - y0) * ease.inOut(k); v.lift.y = y; p.pos.y = y + 0.12; fox.pos.y = y + 0.12; }, ease.linear);
       audio.sfx('giantstep', { gain: 0.4 }); this.floors(); p.place([L[0], to, L[2]], 0); v.wood.front = this.up; unlock(); g.fox.follow();
     } finally { this.show--; void this.home(1.3); }
@@ -523,8 +536,8 @@ export class Play {
 
   /** After the great moment there is nothing left to solve, but there is a way to find. */
   private onward(): void {
-    const { ctx, g } = this, to = (): { at: V3; thing: string; go: V3 } => (!this.up ? { at: [AT.lift[0], Y.terrace + 0.3, AT.lift[2]], thing: 'flat stone that went up with you', go: [AT.lift[0], Y.terrace, AT.lift[2]] } : !g.is('echo') ? { at: [AT.echo[0], Y.top + 1.2, AT.echo[2]], thing: 'old milestone on the cliff', go: [AT.echo[0], Y.top, AT.echo[2] + 1.6] } : { at: [AT.exit[0], Y.top + 0.6, AT.exit[2]], thing: 'path behind the milestone', go: [AT.exit[0], Y.top, AT.exit[2]] });
-    g.hint({ id: 'onward', open: () => g.is('mori') && !this.show, look: () => { const t = to(); return { at: t.at, thing: t.thing }; }, show: async () => { if (!this.up) { await this.ride(); return; } await ctx.player.walkTo(to().go); } });
+    const { ctx, g } = this, to = (): { at: V3; thing: string; go: V3 } => (!this.up ? { at: [AT.lift[0], Y.terrace + 0.3, AT.lift[2]], thing: 'flat stone that went up with you', go: [AT.lift[0], Y.terrace, AT.lift[2]] } : !is.echo ? { at: [AT.echo[0], Y.top + 1.2, AT.echo[2]], thing: 'old milestone on the cliff', go: [AT.echo[0], Y.top, AT.echo[2] + 1.6] } : { at: [AT.exit[0], Y.top + 0.6, AT.exit[2]], thing: 'path behind the milestone', go: [AT.exit[0], Y.top, AT.exit[2]] });
+    g.hint({ id: 'onward', open: () => is.mori && !this.show, look: () => { const t = to(); return { at: t.at, thing: t.thing }; }, show: async () => { if (!this.up) { await this.ride(); return; } await ctx.player.walkTo(to().go); } });
   }
 
   // ───────────────────────────────────────────────────────────── smaller things
@@ -539,14 +552,14 @@ export class Play {
       audio.sfx('breathe'); v.fx.many('steam', 4, [L[0] + f[0] * 0.25, L[1] + 0.72, L[2] + f[2] * 0.25], { v: [f[0] * 0.5, 0.18, f[2] * 0.5], life: 1.3, size: 0.13, over: 0.5, color: '#fbf7ed' });
       void g.fox.sleep([L[0] + f[0] * 0.62 + 0.18, 0, L[2] + f[2] * 0.62]); g.once('bench', () => undefined);
       // as long as she likes: the next step gets her up
-      const sx = p.pos.x, sz = p.pos.z; void ctx.until(() => Math.hypot(p.pos.x - sx, p.pos.z - sz) > 0.35 || p.walking).then(() => { g.fox.follow(); return ctx.until(() => Math.hypot(p.pos.x - sx, p.pos.z - sz) > 2.3 || p.pos.y > 2); }).then(() => { sitting = false; for (const n of b.nav) n.on = true; });
+      const sx = p.pos.x, sz = p.pos.z; void ctx.until(() => len2(p.pos.x - sx, p.pos.z - sz) > 0.35 || p.walking).then(() => { g.fox.follow(); return ctx.until(() => len2(p.pos.x - sx, p.pos.z - sz) > 2.3 || p.pos.y > 2); }).then(() => { sitting = false; for (const n of b.nav) n.on = true; });
     } });
   }
   /** 本: the tree, and a line at its foot. */
   private secret(): void {
     const { ctx, g, v } = this, s = v.place.secret, T = AT.ringG;
     g.look({
-      id: 'root', at: [AT.secret[0], s.at.stand[1] - 0.12, AT.secret[2]], drawn: false, mossy: true, when: () => g.is('rest') && !this.show && !(g.is('mori') && this.up), seconds: 1.4,
+      id: 'root', at: [AT.secret[0], s.at.stand[1] - 0.12, AT.secret[2]], drawn: false, mossy: true, when: () => is.rest && !this.show && !(is.mori && this.up), seconds: 1.4,
       shot: { eye: [AT.secret[0] + 0.25, 1.22, AT.secret[2] + 0.18], look: [T[0], 2.3, T[2]], fov: 52 },
       enter: () => { ctx.after(0.7, () => { g.confirm('本', 'root', { at: [T[0], 4.9, T[2]] }); g.once('hon', () => { audio.cue('secret'); g.take('本', [T[0], 2.6, T[2]]); }); }); },
     });
@@ -556,27 +569,27 @@ export class Play {
     lines.forEach((t, i) => { const x = (0.5 - i) * size * 1.12, m = [...t].length; g.sign({ id: `echo${i}`, text: t, where: 'milestone', at: [f.at[0] + Math.cos(yaw) * x + f.normal[0] * 0.02, f.at[1] + ((n - m) * size) / 2, f.at[2] - Math.sin(yaw) * x + f.normal[2] * 0.02], size, vertical: true, yaw, lean: Math.asin(f.normal[1]), style: 'carved', color: '#d8cfb8', notice: 3.2 }); });
     const read = async () => {
       const p = ctx.player; this.show++; void ctx.cam.play('echo', 1.5); void p.walkTo([AT.echo[0] + 1.12, AT.echo[2] + 0.75], { face: [AT.echo[0], Y.top + 1.3, AT.echo[2]] }); void g.fox.sit([AT.echo[0] - 0.95, Y.top, AT.echo[2] + 0.75], { pose: 'proud', look: [AT.echo[0], Y.top + 1.4, AT.echo[2]] });
-      if (!g.is('echo')) { g.mark('echo'); await ctx.wait(1.9); void g.tell('s13.echo'); }
-      await ctx.wait(0.6); const x = p.pos.x, z = p.pos.z; await ctx.wait(1); await ctx.until(() => Math.hypot(p.pos.x - x, p.pos.z - z) > 0.9); this.show--; g.fox.follow(); void this.home(1.2);
+      if (!is.echo) { this.fact('echo'); await ctx.wait(1.9); void g.tell('s13.echo'); }
+      await ctx.wait(0.6); const x = p.pos.x, z = p.pos.z; await ctx.wait(1); await ctx.until(() => len2(p.pos.x - x, p.pos.z - z) > 0.9); this.show--; g.fox.follow(); void this.home(1.2);
     };
-    let open = false; const once = () => { if (open || !this.up || !g.is('mori')) return; open = true; void read().then(() => { ctx.after(2, () => { open = false; }); }); };
+    let open = false; const once = () => { if (open || !this.up || !is.mori) return; open = true; void read().then(() => { ctx.after(2, () => { open = false; }); }); };
     ctx.interact({ id: 'echo', at: [AT.echo[0], Y.top + 0.6, AT.echo[2]], r: 0.8, stand: [AT.echo[0] + 1.12, AT.echo[2] + 0.75], when: () => this.up && !open, use: once });
-    ctx.zone([[6.4, -15.7], [8.9, -15.7], [8.9, -13.9], [6.4, -13.9]], { enter: () => { if (!g.is('echo')) once(); } });
+    ctx.zone([[6.4, -15.7], [8.9, -15.7], [8.9, -13.9], [6.4, -13.9]], { enter: () => { if (!is.echo) once(); } });
   }
   /** Everything that answers when she touches it. */
   private touches(): void {
     const { ctx, g, v } = this, b = v.guard, h = v.hill;
     ctx.interact({ id: 'guard', at: { pos: b.pos }, lift: 1.5, r: 1.05, near: 2.0, priority: -0.2, when: () => !this.show, use: async () => {
-      if (g.is('rest')) { audio.sfx('snore', { pitch: -5, gain: 0.4 }); await b.play('mumble'); return; }
-      if (this.acting || !g.is('woke')) return;
+      if (is.rest) { audio.sfx('snore', { pitch: -5, gain: 0.4 }); await b.play('mumble'); return; }
+      if (this.acting || !is.woke) return;
       const mine = this.stageIsMine(); b.lookAt(ctx.player); await b.play('point'); if (!mine()) return; void this.voice().say('人'); await b.play('no'); this.done(mine);
     } });
     let pokes = 0;
-    ctx.interact({ id: 'hill', at: { pos: h.pos }, lift: 1.6, r: 1.25, near: 3.4, priority: -0.3, when: () => !this.show && g.is('rest') && !this.up, use: async () => {
+    ctx.interact({ id: 'hill', at: { pos: h.pos }, lift: 1.6, r: 1.25, near: 3.4, priority: -0.3, when: () => !this.show && is.rest && !this.up, use: async () => {
       if (ctx.named('休火山')) { audio.sfx('snore', { pitch: 7, gain: 0.35 }); await h.play('dream'); return; }
       const say = pokes++ % 3; audio.sfx(say === 2 ? 'whistle' : 'honk', { pitch: -9, gain: 0.35 }); h.lookAt(ctx.player); await h.play(say === 0 ? 'huff' : say === 1 ? 'peek' : 'sky'); h.lookAt(null);
     } });
-    ctx.interact({ id: 'lift', at: { position: v.lift.at }, lift: 0.1, r: 0.8, stand: undefined, priority: -0.1, when: () => this.stepped && g.is('mori') && !this.show, use: () => this.ride() });
+    ctx.interact({ id: 'lift', at: { position: v.lift.at }, lift: 0.1, r: 0.8, stand: undefined, priority: -0.1, when: () => this.stepped && is.mori && !this.show, use: () => this.ride() });
   }
 }
 /** Overshoots by `s`, then settles. */

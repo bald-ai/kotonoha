@@ -62,13 +62,22 @@ export class Grove {
     ]);
     this.breath = new Breath(ctx); this.fx = new Bursts(ctx); this.birds = new Flock(ctx);
     const [ra, rb, tc] = TIPS, rc: V3 = [tc[0], tc[1] - 0.44, tc[2] + 0.04];
-    ctx.onUpdate((dt) => { const h = this.hill, b = this.breath; h.crater(b.at); h.body.point('mid', ra, this.rope[0]); h.body.point('mid', rb, this.rope[1]); h.body.point('mid', rc, this.rope[2]); b.smoke = h.base === 'sleep' && !h.act ? 0 : h.smoke; b.ring = h.base === 'sleep' && !h.act ? 1 : 0; b.update(dt, ctx.reveal.strength(w.hill)); });
+    ctx.onUpdate((dt) => { const h = this.hill, b = this.breath; h.crater(b.at); this.hang(ra, 0); this.hang(rb, 1); this.hang(rc, 2); b.smoke = h.base === 'sleep' && !h.act ? 0 : h.smoke; b.ring = h.base === 'sleep' && !h.act ? 1 : 0; b.update(dt, ctx.reveal.strength(w.hill)); });
     return this;
   }
 
+  /** Paper on the twigs follows the big movements, not every breath: whatever moves has to be sent to the graphics card again. */
+  private hang(rest: V3, i: 0 | 1 | 2): void {
+    const h = this.hill, p = this.rope[i]; h.body.point('mid', rest, this.now);
+    if (this.now.distanceToSquared(p) > (h.act ? 0.0001 : h.base === 'sleep' ? 0.02 : 0.002)) p.copy(this.now);
+  }
+  private readonly now = new Vector3();
+
   // ─────────────────────────────────────────── colour
-  /** The puddle round a tree: colour that has run out over the ground and stopped. */
-  private pool(ch: number, at: V3, r: number): void { const a = this.ctx.reveal.a, i = ch * 4; a[i] = at[0]; a[i + 1] = at[1]; a[i + 2] = at[2]; a[i + 3] = r; this.ctx.reveal.b[ch * 2] = 1; }
+  /** The puddle round a tree: colour that has run out over the ground and stopped. Things that stand in it have their colour, too. */
+  private pool(ch: number, at: V3, r: number): void { const w = this.w, n = [w.rest, w.calm, w.one, w.two, w.three].indexOf(ch); if (n >= 0) this.place.pools[n * 4 + 2] = r; const a = this.ctx.reveal.a, i = ch * 4; a[i] = at[0]; a[i + 1] = at[1]; a[i + 2] = at[2]; a[i + 3] = r; this.ctx.reveal.b[ch * 2] = 1; }
+  /** Once everything has its colour the pools are only ground like any other. */
+  dry(): void { for (let n = 0; n < 5; n++) this.place.pools[n * 4 + 2] = 40; }
   /** It spreads to its full size. */
   async spill(which: 'rest' | 'one' | 'two' | 'three' | 'calm', seconds = 2.4): Promise<void> {
     const ch = this.w[which], at: V3 = which === 'rest' ? AT.ringG : which === 'one' ? AT.r1 : which === 'two' ? AT.r2 : which === 'three' ? AT.r3 : AT.hill, R = REACH[which] + (which === 'calm' ? 0 : 0);
@@ -92,7 +101,7 @@ export class Grove {
     ([['one', AT.r1], ['two', AT.r2], ['three', AT.r3]] as const).forEach(([k, at], i) => { if (s.t[i]) { this.trees[i].set(1); this.pool(w[k], at, REACH[k]); } });
     if (s.t[0] && s.t[1]) { r.set(w.grove, 1); this.moss.r = 99; }
     if (s.wood) {
-      for (let c = 0; c <= 8; c++) r.set(c, 1);
+      for (let c = 0; c <= 8; c++) r.set(c, 1); this.dry();
       this.wood.show(true); this.wood.wave = this.wood.waveFront = 400; this.hill.place([...NEST], 0.35); this.breath.size = 0.75; this.shafts.warm = 1; this.lift.y = Y.top;
     }
   }

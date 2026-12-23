@@ -7,7 +7,7 @@ import { audio } from '../audio/index.ts';
 import type { SceneCtx } from '../core/scene';
 import { ease } from '../core/ease';
 import type { Stage } from '../game';
-import { CH_ALWAYS, circle, type Geo, type V3 } from '../kit/geo';
+import { CH_ALWAYS, circle, len2, type Geo, type V3 } from '../kit/geo';
 import { AT, Y } from './a1s3.plan';
 import type { Grove } from './a1s3.world';
 
@@ -73,10 +73,10 @@ export class Life {
     if (this.wait < 0) { if (this.knocks < 7) { this.knocks++; this.wait = 0.085; if (this.knocks % 2) audio.sfx('knock', { gain: 0.10, pitch: 9, pan: -0.5 }); } else { this.knocks = 0; this.wait = 5.4 + (Math.floor(t) % 4); } }
     const hit = this.knocks > 0 && this.knocks < 7 && this.knocks % 2 === 1 ? 1 : 0; this.head(this.puff > 0 ? -0.6 : hit); if (this.puff > 0) this.peck.rotation.y = TURN + 1.5 * Math.sin(this.puff * Math.PI);
     // the squirrel looks out of a stump, sees her, and was never there
-    const h = ctx.player.pos, s = this.stumps[this.spot], near = Math.hypot(h.x - s[0], h.z - s[2]) < 2.1 && Math.abs(h.y - s[1]) < 2;
+    const h = ctx.player.pos, s = this.stumps[this.spot], near = len2(h.x - s[0], h.z - s[2]) < 2.1 && Math.abs(h.y - s[1]) < 2;
     this.seen -= dt;
     if (near && this.want) { this.want = 0; this.seen = 4; audio.sfx('pop', { gain: 0.3, pitch: 4 }); }
-    else if (this.seen < 0) { if (this.want) { this.want = 0; this.seen = 3.5; } else if (this.out < 0.02) { this.spot = (this.spot + 1 + (Math.floor(t * 7) % (this.stumps.length - 1))) % this.stumps.length; const q = this.stumps[this.spot]; if (Math.hypot(h.x - q[0], h.z - q[2]) > 2.6 && !up) { this.want = 1; this.seen = 6.5; } else this.seen = 1; } }
+    else if (this.seen < 0) { if (this.want) { this.want = 0; this.seen = 3.5; } else if (this.out < 0.02) { this.spot = (this.spot + 1 + (Math.floor(t * 7) % (this.stumps.length - 1))) % this.stumps.length; const q = this.stumps[this.spot]; if (len2(h.x - q[0], h.z - q[2]) > 2.6 && !up) { this.want = 1; this.seen = 6.5; } else this.seen = 1; } }
     this.out += (this.want - this.out) * Math.min(1, dt * (this.want ? 7 : 16)); if (this.out < 0.004) this.out = 0;
     const on = this.out > 0.01; if (this.squirrel.visible !== on) this.squirrel.visible = this.tail.visible = on;
     if (on) { const q = this.stumps[this.spot], k = ease.out(this.out) * 1.25; this.squirrel.position.set(q[0], q[1] - 0.45 * (1 - this.out), q[2]); this.squirrel.scale.set(1.25, k, 1.25); this.squirrel.rotation.y = 0.5 * Math.sin(Math.floor(t * 0.7) * 2.4); this.tail.position.copy(this.squirrel.position); this.tail.scale.copy(this.squirrel.scale); this.tail.rotation.set(0.10 * Math.sin(t * 9) * (Math.sin(t * 1.3) > 0.4 ? 1 : 0), this.squirrel.rotation.y, 0); }
