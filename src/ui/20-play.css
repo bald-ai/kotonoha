@@ -34,7 +34,7 @@
 .slip.on{opacity:1} .slip.out{opacity:0;transition-duration:.12s}
 .slip-signs{display:flex;justify-content:center;gap:.8rem;padding:.25rem .1rem .15rem}
 .slip-text{display:flex;gap:.7rem;justify-content:center;align-items:baseline} .slip-act{color:var(--shu-deep)}
-.slip-act .ink-glyph{margin:-.3rem .1rem -.3rem -.2rem!important} .slip-hand{width:.85em;height:.85em;margin-right:.22em;vertical-align:-.08em;fill:var(--shu)}
+.slip-key{align-self:center;display:grid;place-items:center;width:1.45rem;height:1.45rem;font-size:1.02rem;line-height:1;color:var(--fibre);background:var(--sumi);clip-path:polygon(4% 8%,52% 2%,96% 5%,99% 50%,95% 95%,46% 99%,5% 94%,0 48%)} .slip-act .ink-glyph{margin:-.3rem .1rem -.3rem -.2rem!important} .slip-hand{width:.85em;height:.85em;margin-right:.22em;vertical-align:-.08em;fill:var(--shu)}
 .gloss{display:inline-grid;justify-items:center;align-content:start;min-width:2.4rem} .gloss-sign{display:flex}
 .gloss-text{display:grid;justify-items:center;font-size:var(--t1);line-height:1.12;margin-top:.12rem;max-width:9rem;text-align:center} .gloss-sound{color:var(--sumi-2)} .gloss-guess{font-size:.96em} .gloss-none{width:1.9rem;height:.8rem;border-bottom:.09rem dashed var(--sumi-3)}
 
