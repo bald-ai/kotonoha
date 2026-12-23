@@ -90,7 +90,7 @@ const LAY = /* glsl */ `
 vec3 lay(vec3 w, vec3 N) { if (uNight.x < .02) return w; float m = max(w.r, max(w.g, w.b)); return mix(w, w / (1.30 - .45 * min(m, 1.9)) / max(uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.), vec3(.03)), uNight.x); }`;
 const FRAG = /* glsl */ `
 float nAt = nightAt(gl_FragCoord.xy / uPx), dry = smoothstep(-11., -17.6, W.x), seen = max(smoothstep(.34, .60, dry * 1.25 - (1. - dry) * .55 * abs(nf.g - .45) * 4. ) * smoothstep(-9., -2.5, W.y) * smoothstep(-13., -9., W.z), smoothstep(-6., 50., nAt)); // the ropes run dry in the white like a brush
-tone *= seen; line *= seen; if (vGnd > .5) flood = nAt;
+if (kind == 14 || kind == 15) seen = smoothstep(-6., 50., nAt); tone *= seen; line *= seen; if (vGnd > .5) flood = nAt;
 if (kind == 15) {
   float up = vUv.y, leaf = mix(.5, fract(sin(dot(floor(W.xy * vec2(1.3, 1.5) * 26. / dep), vec2(12.98, 78.2))) * 437.5), smoothstep(30., 52., dep)), /* laid on in leaves, like the clouds of old screens; close by they would look like a fault */ mx = uMoonX + (W.z + 45.) * -.13, road = exp(-pow((W.x - mx) / (6. - W.z * .085), 2.)), high = smoothstep(.60, .99, up + (nf.g - .5) * .14);
   C = mix(vec3(.145, .165, .315), vec3(.30, .34, .53), smoothstep(.10, .85, up + (nz.r - .5) * .40)); C = mix(C, vec3(.60, .655, .83), high * (.50 + .50 * nz.g)); C *= (.94 + .12 * leaf) * mix(vec3(.80, .83, .92), vec3(1.), .35 + .65 * road);

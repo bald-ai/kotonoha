@@ -68,6 +68,8 @@ export class Board {
   }
   /** The knife switch stays where it was put. */
   knife(on: boolean, s = 0.2): void { audio.sfx('switch', { pitch: on ? 0 : -3 }); void this.m.ctx.tween(s, (q) => this.car.press('light', on ? q : 1 - q)); }
+  /** All writing of this car, there or not. */
+  show(on: boolean): void { this.marks.mesh.visible = on; for (const l of Object.values(this.lamps).flat()) if (on) l.show(); else l.hide(); }
   /** The gold in the old mark over the front: 0 worn .. 1 as new. */
   gild(k: number): void { this.marks.setOpacity(this.worn, 0.55 + 0.45 * k); }
   /** What was under the paper comes to light. */

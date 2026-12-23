@@ -530,7 +530,7 @@ void main() {
   float a = uFall.w > 0. ? t * uFall.w * (.6 + seed.y) + seed.x * 6.28 : (viewMatrix * vec4(uWind.x, 0., uWind.z, 0.)).x * (.10 + uWind.y * .42), b = t * uFall.w * .7 * (.5 + seed.z) + seed.y * 6.28;
   vec2 q = position.xy * vec2(1., uShape.x); q.y *= mix(1., abs(sin(b)) * .85 + .15, uShape.y);
   q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q;
-  vec4 e = viewMatrix * vec4(p, 1.); vDep = -e.z;
+  vec4 e = viewMatrix * vec4(p, 1.); vDep = -e.z; edge *= smoothstep(.30, .62, vDep / max(1., -(viewMatrix * vec4(uCentre, 1.)).z));      // nothing as large as a coin right before the lens
   float big = seed.w / max(uShape.w, .01);
   e.xy += q * uFall.z * (.45 + 1.1 * big * big * big) * on * edge;
   vC = mix(uTintA, uTintB, fract(seed.x * 7.3)) * (.85 + .15 * sin(b)); if (uRound < .5) vC = mix(vec3(.40, .47, .55), vC, uNight.x);       // rain: dark lines on light paper, light ones at night

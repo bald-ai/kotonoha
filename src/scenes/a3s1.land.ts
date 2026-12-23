@@ -14,7 +14,7 @@ import type { Night } from './a3s1.sky';
 import { IRON, SNOW, snowCap, snowSlab } from './a3s4.town';
 
 const PAL = PALETTE.cableCar, TIMBER = '#6b4a37', TIMBER2 = '#513629', ROCK = '#56607a', BRASS = { color: Q.goldLeaf, kind: 'metal' as const };
-export interface Land { /** the big wheels: turn them with the ride */ wheel1: Mesh; wheel2: Mesh; /** what only exists once there is a night: ink strokes, writing. `far` first, `late` when the beam has closed over the station */ far: (Mesh | null)[]; late: ((on: boolean) => void)[]; sign1: Built; sign2: Built; machine: Built }
+export interface Land { /** the rope across, 0..1 of it */ rope: (k: number) => void; /** the big wheels: turn them with the ride */ wheel1: Mesh; wheel2: Mesh; /** what only exists once there is a night: ink strokes, writing. `far` first, `late` when the beam has closed over the station */ far: (Mesh | null)[]; late: ((on: boolean) => void)[]; sign1: Built; sign2: Built; machine: Built }
 
 /** The rope of the first car, sagging a little: height over x. */
 export const rope1 = (x: number): number => { const a = DOCK.low, b = DOCK.high, t = (x - a[0]) / (b[0] - a[0]); return lerp(a[1], b[1], t) + CAR.hang - (t > 0 && t < 1 ? 0.0 : 0); };
@@ -128,7 +128,7 @@ export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>, own: Stro
   // the machine; its stone lever stands beside it, older than all the brass
   out.machine = place(vending(g, { word: C.machine, glow: C.machine, lit: false, line: 'normal' }), P.machine, 0); snowSlab(g, 2.0, 1.02, 0.2, { seed: 12, sag: 0.12, round: 0.3 }).move(P.machine[0], Y + 2.45, P.machine[2]);
   hut(g); const t = new Nature(ctx, { season: 'winter', seed: 9, word: C.ground }); P.firs.forEach((p, i) => t.fir([p[0], p[1] - 0.05, p[2]], { h: [3.6, 2.7, 2.3][i], seed: 11 + i, snow: 0.95 })); t.fir([15.0, Y - 0.05, -4.3], { h: 3.2, seed: 21, snow: 0.9 });
-  g.merge(t.g); ctx.add(g, { material: night.mat }); out.far = []; const inkUp = t.ink.mesh(ctx); out.late = [(on) => { if (inkUp) inkUp.visible = on; }];
+  g.merge(t.g); ctx.add(g, { material: night.mat }); out.far = [];
   out.wheel2 = ctx.prop(wheel(R), { material: night.mat, shadow: false }); out.wheel2.position.set(P.wheel2[0], top - R, DOCK.high[2]);
   // the ropes, drawn with a brush: a mesh this thin would break into dashes
   const k = { dark: 0.95, dry: 0, word: C.ground, tint: 0.2, taper0: 0, taper1: 0 }, y0 = DOCK.low[1] + CAR.hang, sag = (a: V3, b: V3, s: number, n = 24): V3[] => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - s * 4 * u * (1 - u), lerp(a[2], b[2], u)] as V3; });
@@ -138,9 +138,12 @@ export function upper(ctx: SceneCtx, night: Night, out: Partial<Land>, own: Stro
     own.line(Array.from({ length: 13 }, (_, i) => cut(x0 + lerp(from - 0.05, to, i / 12), up1)), w, { ...k, dry: 0.62, w: (u) => Math.max(0.10, 1 - u ** 1.6) * (0.9 + 0.1 * Math.sin(u * 47)) });
   }
   own.mesh(ctx);
-  c.line([cut(x1, 0), DOCK.high.map((q, i) => (i === 1 ? top : q)) as unknown as V3, [P.wheel2[0], top, DOCK.high[2]]], 0.075, { ...k, w: () => 1 }); c.line(sag(cut(x1, 0.42), [P.wheel2[0], top + 0.62, DOCK.high[2]], 0.25), 0.036, { ...k, w: () => 1 });
+  // the rope that crosses the white: it shoots out of the car's lamp, first the strong one, then the thin one
+  const rope = new Strokes(), end: V3 = [DOCK.high[0], top, DOCK.high[2]], along = (n: number, f: (u: number) => V3): V3[] => Array.from({ length: n + 1 }, (_, i) => f(i / n)), from = cut(x1, 0);
+  rope.line([...along(46, (u) => [lerp(from[0], end[0], u), lerp(from[1], end[1], u), end[2]] as V3), [P.wheel2[0], top, end[2]]], 0.075, { ...k, w: () => 1 }); rope.line(sag(cut(x1, 0.42), [P.wheel2[0], top + 0.02, end[2]], 0.25, 46), 0.036, { ...k, w: () => 1 });
+  const line = rope.mesh(ctx), all = rope.ni; out.rope = (q) => { if (!line) return; line.visible = q > 0.01; line.geometry.setDrawRange(0, q >= 1 ? Infinity : Math.floor((all / 6) * q) * 6); };
   const a = DOCK2.at, b = DOCK2.end, u = 1.35, far: V3 = [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + CAR.hang, lerp(a[2], b[2], u)], near: V3 = [13.9, a[1] + CAR.hang - 0.02, a[2]];
-  c.line([near, [a[0], a[1] + CAR.hang, a[2]], [b[0], b[1] + CAR.hang, b[2]], far], 0.075, { ...k, w: () => 1 }); c.line(sag([near[0], near[1] + 0.5, near[2]], [far[0], far[1] + 0.5, far[2]], 0.6), 0.036, { ...k, w: () => 1 }); out.far.push(c.mesh(ctx));
+  t.ink.line([near, [a[0], a[1] + CAR.hang, a[2]], [b[0], b[1] + CAR.hang, b[2]], far], 0.075, { ...k, w: () => 1 }); t.ink.line(sag([near[0], near[1] + 0.5, near[2]], [far[0], far[1] + 0.5, far[2]], 0.6), 0.036, { ...k, w: () => 1 }); out.far.push(c.mesh(ctx)); const inkUp = t.ink.mesh(ctx); out.late = [(on) => { if (inkUp) inkUp.visible = on; }]; // the second rope waits until the beam has closed over it
 }
 
 /** The stationmaster's hut: a little wooden house with one window. What hangs beside the window is an unpaid bill. */

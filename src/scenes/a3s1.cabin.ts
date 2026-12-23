@@ -269,7 +269,7 @@ export class Cabin {
         void ctx.wait(1.5).then(() => this.appear(true, false)); void ctx.wait(3.35).then(() => this.appear(true, true));
         // last of all, in the dark: one small lit box on a rock, under the moon
         void ctx.wait(4.1).then(() => { audio.sfx('ding', { pitch: 5, gain: 0.3 }); m.lamp(C.litMachine, true); void m.flood(C.machine, [P.machine[0], P.machine[1] + 1, P.machine[2]], 0.9, 6); });
-        await ctx.tween(4.3, (k) => { const t = k * 4.3; night.spread(2700 * Math.min(1, t / 2.6) ** 1.35 + 900 * Math.max(0, t - 2.6), smoothstep(2.35, 3.7, t)); if (t > 3.2) night.shine(head(), dir, Math.min(1, (t - 3.2) / 0.9)); }, ease.linear);
+        await ctx.tween(4.3, (k) => { const t = k * 4.3; const run = 2700 * Math.min(1, t / 2.6) ** 1.35 + 900 * Math.max(0, t - 2.6); night.spread(run, smoothstep(2.35, 3.7, t)); this.land.rope?.(Math.min(1, run / 760)); if (t > 3.2) night.shine(head(), dir, Math.min(1, (t - 3.2) / 0.9)); }, ease.linear);
         night.set(true); this.appear(true, true); ctx.reveal.set(C.ground, 1); audio.loop('snow', 0.22); audio.loop('wind', 0.30); c.flame = 1; await ctx.wait(2.1);
         c.settle('stand'); await ctx.cam.play('cabin', 2.2); await m.call(car.to3([9, 1.5, -0.2]), 'ライト', { yoshi: true });
       }, { skip: true });
@@ -281,7 +281,7 @@ export class Cabin {
     const { m } = this, { ctx, night, car, chika } = m; night.set(true); night.stars(0.3, 0); ctx.mood.set(NIGHT_AIR); ctx.reveal.set(C.ground, 1); ctx.reveal.set(C.machine, 1); m.lamp(C.litMachine, true); m.lamp(C.litCar, true); car.lamp = 1; this.lamp = true; chika.flame = 1; chika.settle('stand'); audio.loop('snow', 0.22); audio.loop('wind', 0.30);
     this.appear(true, true);
   }
-  private appear(on: boolean, late: boolean): void { const { m, land } = this; for (const o of land.far ?? []) if (o) o.visible = on; if (late) { m.car2.visible = m.beru.visible = on; for (const f of land.late ?? []) f(on); } }
+  private appear(on: boolean, late: boolean): void { const { m, land } = this; for (const o of land.far ?? []) if (o) o.visible = on; land.rope?.(on ? 1 : 0); if (late) { m.car2.visible = m.beru.visible = on; for (const f of land.late ?? []) f(on); } }
   /** Nothing but paper. */
   dayless(): void { const { m } = this; m.night.set(false); m.ctx.mood.set(WHITE_AIR); m.ctx.reveal.set(C.ground, 0); this.appear(false, true); audio.loop('snow', 0.4); }
 
