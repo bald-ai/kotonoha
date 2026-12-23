@@ -30,6 +30,7 @@ const ROSE = '#ff86a8', HUES = [ROSE, '#ff9a72', '#ff86a8', '#f59bd0'];
 const LEFT: Readonly<Record<string, { it?: string; verb: Verb }>> = {
   カメ: { it: 'turtle', verb: 'walk' }, マト: { it: 'target', verb: 'dart' }, スキ: { it: 'heart', verb: 'love' }, ホタル: { verb: 'gaze' }, パン: { it: 'loaf', verb: 'eat' }, アノ: { verb: 'shy' }, カラ: { verb: 'miss' },
 };
+const NOBODY = { it: '', verb: 'miss' } as const;
 const WORD = new Map<string, Loanword>(LOANWORDS.map((w) => [w.kata, w]));
 /** What a sign tells a keeper to do. */
 export function verbOf(word: string): Verb {
@@ -42,6 +43,7 @@ const v = new Vector3();
 export class Signs {
   readonly list: Sign[] = []; readonly shops: Shop[];
   /** The lamp in her hand, and the socket it belongs to. */ away: { lamp: Lamp; from: Sign; i: number } | null = null;
+  /** The turtle has gone for a walk: カメ finds an empty window. */ strolled = false;
   /** Somebody waits for a change of this sign (gate, hut, plate). */ readonly watch = new Map<Sign, () => void | Promise<void>>();
   /** A shop has changed what it does. */ changed: (i: number, text: string) => void = () => { /* set by the scene */ };
   private flick = 0; private wobble = 0;
@@ -83,7 +85,7 @@ export class Signs {
   obey(i: number, quiet = false): void {
     const { t } = this, w = t.windows, shop = this.shops[i], s = this.at(i); if (!shop.open) return; shop.quiet = quiet ? 3 : 0;
     if (!s) { shop.mood = 'gaze'; w.act(i, 'gaze'); w.light(i, 0.55, 0.5); w.sign(i, 0); return; }
-    const text = this.text(s), left = LEFT[text], same = text === shop.own, whole = WORD.has(text), real = whole || !!left || hiddenIn(s.word).some((h) => h.kata === text);
+    const text = this.text(s), left = text === 'カメ' && this.strolled ? NOBODY : LEFT[text], same = text === shop.own, whole = WORD.has(text), real = whole || !!left || hiddenIn(s.word).some((h) => h.kata === text);
     w.light(i, 1, 0.4); for (const l of s.lamps) if (l) void t.glow(l, real ? 1 : 0.22, 0.25); w.sign(i, real ? 1 : 0.3); if (!real) audio.sfx('buzz', { gain: 0.35, pan: t.pan(SHOPS[i].at[0]) });
     const verb: Verb = left ? left.verb : same ? shop.verb : whole ? verbOf(text) : 'read', it = left?.it ?? shop.it; shop.mood = same ? 'idle' : verb; shop.next = same ? 3.2 : 0;
     if (w.list[i].it !== it && !(quiet && w.list[i].it === '')) { w.thing(i, it, true); if (!quiet) audio.sfx('page', { gain: 0.4 }); } else w.thing(i, it);

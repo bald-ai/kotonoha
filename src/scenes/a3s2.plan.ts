@@ -59,7 +59,7 @@ export const P = {
 
 export const shots: { main: Shot } & Record<string, Shot> = {
   main: { look: [-0.6, 3.5, 0.5], yaw: -12, pitch: 19, fov: 20, frame: [41, 23], tall: { frame: [31, 42], look: [1.4, 9.0, 0.5] } },
-  lower: { look: [-12.4, 2.05, 1.4], yaw: -6, pitch: 14, fov: 20, frame: [17, 9.56], follow: 0.35, limit: [-13.2, 0.9, -10.6, 2.2], tall: { frame: [10, 14.6], follow: 1, limit: [-16.5, 0.6, -7.5, 3] } },
+  lower: { look: [-12.4, 2.05, 1.4], yaw: -6, pitch: 14, fov: 20, frame: [17, 9.56], follow: 0.35, limit: [-12.5, 0.9, -10.6, 2.2], tall: { frame: [10, 14.6], follow: 1, limit: [-16.5, 0.6, -7.5, 3] } },
   upper: { look: [5.6, 4.1, 0.6], yaw: -6, pitch: 14, fov: 20, frame: [18.2, 10.24], follow: 0.35, limit: [4.6, 0.2, 7.0, 1.6], tall: { frame: [10.5, 15.4], follow: 1, limit: [1, 0, 10.5, 2.4] } },
   gate: { look: [13.5, 4.05, 0.6], yaw: -6, pitch: 12, fov: 20, frame: [15.6, 8.78], follow: 0.25, limit: [12.9, 0.2, 14.2, 1.2], tall: { frame: [9.6, 14], follow: 1, limit: [10.5, 0, 16, 2] } },
   /** Chika's walk along the row: it glides with her. */
