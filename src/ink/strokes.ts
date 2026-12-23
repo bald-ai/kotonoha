@@ -8,11 +8,13 @@ export const STROKE_CREDIT = 'Stroke data: KanjiVG © Ulrich Apel, kanjivg.tagai
 /** How the brush leaves the paper. */
 export const enum End { Stop, Sweep, Press, Hook, Flick, Dot, Ring, Lift }
 /** How it lands. */
-export const enum Start { Press, Soft, Thin }
+export const enum Start { Press, Soft, Thin, Join }
 
 export interface StrokeDef {
   start: Start;
   end: End;
+  /** The stroke stops on another stroke, so it needs no foot of its own. */
+  joined: boolean;
   /** Recommended full width of the line, in box units. */
   width: number;
   /** Turns within the stroke: position along it (0..1) and angle in radians. */
@@ -64,7 +66,7 @@ export function glyph(char: string): GlyphDef {
     for (let i = 0; i < turns; i++, o += 2) corners.push({ u: at(o) / 63, turn: (at(o + 1) / 63) * Math.PI });
     const curve = new Float32Array((cubics * 3 + 1) * 2);
     for (let i = 0; i < curve.length; i++, o += 2) curve[i] = ((at(o) * 64 + at(o + 1)) / 4095) * 1.25 - 0.125;
-    strokes.push({ start: kind >> 3, end: kind & 7, width, corners, curve });
+    strokes.push({ start: (kind >> 3) & 3, end: kind & 7, joined: kind > 31, width, corners, curve });
   }
   const def: GlyphDef = { char, strokes, components: readComponents(char, strokes) };
   cache.set(char, def);

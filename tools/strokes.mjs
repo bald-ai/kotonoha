@@ -177,6 +177,13 @@ function findCorners({ pts, len }) {
   return out;
 }
 
+/** Distance from a point to the nearest stroke already on the paper. */
+function touches(all, si, p) {
+  let best = 99;
+  all.forEach((o, i) => { if (i < si) for (const q of o.pts) best = Math.min(best, Math.hypot(q.x - p.x, q.y - p.y)); });
+  return best;
+}
+
 /** How far the nearest other stroke runs alongside this one (robust: a low percentile over the stroke). */
 function clearance(all, si) {
   const me = all[si].pts, near = [];
@@ -221,7 +228,8 @@ function compileGlyph(c, svg) {
     if (kanji) w = Math.min(w, Math.max(3.1, clearance(even, i) * 0.6));
     if (!kanji && (e === 'd' || e === 'o') && i >= n - 2 && c.normalize('NFD').length > 1) w *= e === 'o' ? 0.5 : 0.74; // ゛ ゜
     else if (e === 'o') w *= 0.62;
-    return { path: s.path, end: e, type: s.type[0] ?? '', sub: s.type[1] ?? '', w, corners: findCorners(even[i]).slice(0, 7), len: even[i].len };
+    const pts = even[i].pts, head = touches(even, i, pts[0]), tail = touches(even, i, pts.at(-1));
+    return { path: s.path, end: e, w, corners: findCorners(even[i]).slice(0, 7), startsOn: head < 0.36 * w, startsNear: head < 0.9 * w, endsOn: tail < 0.45 * w };
   });
   // One group per named element; split elements (kvg:part) are joined again.
   const merged = [];
@@ -237,14 +245,15 @@ function compileGlyph(c, svg) {
 // ---------------------------------------------------------------------------------------------- packing
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-const START = { press: 0, soft: 1, thin: 2 };
+const START = { press: 0, soft: 1, thin: 2, join: 3 };
 const END = { t: 0, l: 1, r: 2, h: 3, u: 4, d: 5, o: 6, f: 7 };
 
-/** Inner strokes that start on another stroke are laid in gently; ㇏ starts with the bare tip. */
+/** Strokes that begin on another stroke grow out of it; ㇏ starts with the bare tip; kana are laid in gently. */
 function startOf(c, s) {
   if (s.end === 'r') return START.thin;
-  if (isHira(c) || s.end === 'o') return START.soft;
-  if (s.type === '㇐' && s.sub === 'a') return START.soft;
+  if (s.end === 'd') return START.press;
+  if (s.startsOn) return START.join;
+  if (isHira(c) || s.end === 'o' || s.startsNear) return START.soft;
   return START.press;
 }
 
@@ -255,7 +264,7 @@ function pack(glyphs) {
   for (const g of glyphs) {
     six(g.strokes.length);
     for (const s of g.strokes) {
-      six(startOf(g.char, s) * 8 + END[s.end]);
+      six((s.endsOn && s.end === 't' ? 32 : 0) + startOf(g.char, s) * 8 + END[s.end]);
       six(Math.min(63, Math.round((s.w / BOX) * 512)));
       const cubics = (s.path.length - 2) / 6;
       six(cubics); six(s.corners.length);
@@ -319,6 +328,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
 /* FORMAT (DATA): one character per 6 bits, alphabet A-Za-z0-9-_
      glyph  := strokeCount stroke*
-     stroke := start*8+end  width*512  cubicCount  cornerCount  (cornerU*63 turn/pi*63)*  point{3*cubicCount+1}
+     stroke := joined*32+start*8+end  width*512  cubicCount  cornerCount  (cornerU*63 turn/pi*63)*  point{3*cubicCount+1}
      point  := x x y y, 12 bits each, box coordinate = v/4095*1.25-0.125 (so ink may leave the box a little); y grows downwards
    COMPONENTS: "休亻=人:0-1,木:2-5;…" element, optional original form, stroke ranges (inclusive, joined by +). */
