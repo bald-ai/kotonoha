@@ -59,8 +59,8 @@ async function title(page) {
 /** The same inside <iframe sandbox="allow-scripts">, where localStorage throws. */
 async function sandboxed(file) {
   const dir = fs.mkdtempSync('/tmp/kotonoha-frame-'), host = path.join(dir, 'host.html'); fs.copyFileSync(file, path.join(dir, 'game.html'));
-  fs.writeFileSync(host, '<!DOCTYPE html><title>frame</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style><iframe sandbox="allow-scripts" src="game.html"></iframe>');
-  const s = await open({ file: host, w: 960, h: 540, manual: false });
+  fs.writeFileSync(host, '<!DOCTYPE html><title>frame</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style><iframe sandbox="allow-scripts" src="game.html#scale=0.5"></iframe>');
+  const s = await open({ file: host, w: 960, h: 540, manual: false, hash: '' });
   const f = await (await s.page.waitForSelector('iframe')).contentFrame(); let r;
   try {
     const throws = await f.evaluate(() => { try { void localStorage.length; return false; } catch { return true; } });
@@ -71,7 +71,7 @@ async function sandboxed(file) {
 }
 /** Everything with sound taken out of the browser. */
 async function silent(file) {
-  const s = await open({ file, w: 640, h: 360, manual: false, init: () => { delete globalThis.AudioContext; delete globalThis.webkitAudioContext; } });
+  const s = await open({ file, w: 960, h: 540, manual: false, hash: 'scale=0.5', init: () => { delete globalThis.AudioContext; delete globalThis.webkitAudioContext; } });
   let r; try { await title(s.page); r = [!s.page.problems.length, `starts without any sound system; ${s.page.problems.length} console errors${s.page.problems.length ? `: ${s.page.problems[0].slice(0, 200)}` : ''}`]; } catch (e) { r = [false, e.message.split('\n')[0]]; }
   await s.close(); return r;
 }
