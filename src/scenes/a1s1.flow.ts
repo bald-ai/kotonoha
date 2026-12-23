@@ -255,7 +255,7 @@ export class Trailhead {
   private async nameMountain(s: TagSet): Promise<void> {
     const { ctx, g, p, small, her } = this, r = ctx.reveal, ch = ctx.ch('山');
     const free = ctx.app.input.lock('cutscene');
-    g.nudge('nud.write', { draw: 'hold', at: [-10.51, 1.35, 3], until: () => ctx.named('山'), after: 1 });       // low in the picture, under the sign she writes
+    g.nudge('nud.write', { draw: 'hold', until: () => ctx.named('山'), after: 1 });       // at the foot of the page, under the sign she writes, from whatever picture she hung the leaf
     // Every stroke lets a little more blue soak into the summit.
     r.set(ch, 0); const a = r.a, i = ch * 4; let soaked = 0, goal = 0;
     a[i] = SUMMIT[0]; a[i + 1] = SUMMIT[1]; a[i + 2] = SUMMIT[2];

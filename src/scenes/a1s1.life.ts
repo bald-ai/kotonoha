@@ -37,7 +37,7 @@ export function blank(ctx: SceneCtx, id: number): Blank {
   g.sheet(1, 1, (u, v) => [lerp(EDGE - FADE, EDGE, u), lerp(-6, 30, v), BACK], { kind: 'paper', color: '#ffffff', word: 0, id, double: true });
   const m = ctx.prop(g, { shadow: false, material: ctx.own(worldMaterial({ uniforms: { uOpen: open, uThin: thin }, head: 'uniform vec4 uOpen; uniform float uThin;', surface: FRAY, frag: PAPER, double: true })) });
   // From look A the mountain must be whole, all three peaks of it: on the way there the far sheet thins out to nothing.
-  ctx.onUpdate(() => { if (!m.visible || opening) return; const c = ctx.cam.cam.position; thin.value = 1 - smoothstep(3.5, 9, Math.hypot(c.x - E[0], c.y - E[1], c.z - E[2])); });
+  let at = -1; ctx.onUpdate(() => { if (!m.visible || opening || at === ctx.cam.version) return; at = ctx.cam.version; const c = ctx.cam.cam.position; thin.value = 1 - smoothstep(3.5, 9, Math.hypot(c.x - E[0], c.y - E[1], c.z - E[2])); });
   return {
     async open(seconds = 1.35) { opening = true; await ctx.tween(seconds, (k) => { const c = ctx.cam.cam, t = Math.tan((c.fov * Math.PI) / 360); open.value.x = 0.1 + 1.5 * k; open.value.z = t * c.aspect; open.value.w = t; }, ease.linear); m.visible = false; },
     set(on) { m.visible = !on; open.value.x = on ? 9 : -1; },

@@ -43,3 +43,18 @@ test('free: who thinks for a long time gets the guide, too', async () => {
   await run(5); assert.ok(guide() > 0.9);
   await draw('木', 0); assert.equal(guide(), 0); pad.skip(); await run(3); void pad.close(); await run(1.5); assert.equal(pad.active, false);
 });
+const tap = async () => { const p = pad.place, e = { clientX: p.x, clientY: p.y, pointerId: 1, pointerType: 'mouse', button: 0, timeStamp: (now += 40) }; at.fire(at.canvas, 'pointerdown', e); pad.update(1 / 60); at.fire(at.canvas, 'pointerup', { ...e, timeStamp: (now += 60) }); await run(0.3); };
+test('guided: who only taps is not left alone: the third tap writes the stroke, and from then on every tap', async () => {
+  pad.free = false; const done = pad.write('木', { leave: false }); await run(1.6);
+  await tap(); await tap(); await run(2); assert.equal(pad.current, 0, 'two taps: nothing yet');
+  await tap(); await run(1.6); assert.equal(pad.current, 1);
+  await tap(); await run(1.6); assert.equal(pad.current, 2);
+  await draw('木', 2); assert.equal(pad.current, 3, 'her own stroke still counts');
+  await tap(); await run(1.6); assert.equal(pad.current, 3, 'she can do it herself: one tap means nothing again');
+  await draw('木', 3); await run(2); const r = await done; void pad.close(); await run(1.5); assert.deepEqual([r.misses, r.helped], [0, true]);
+});
+test('free: three taps bring the guide, not the stroke', async () => {
+  pad.free = true; void pad.write('木', { leave: false }); await run(1.6);
+  await tap(); await tap(); assert.equal(guide(), 0); await tap(); assert.ok(guide() > 0.9); await run(2); assert.equal(pad.current, 0);
+  pad.skip(); await run(3); void pad.close(); await run(1.5); pad.free = false;
+});

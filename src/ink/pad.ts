@@ -113,6 +113,8 @@ export class WritePad {
   private wild = -1;       // time since a stroke went wrong
   private patience = 1;
   private misses = 0;
+  /** Taps instead of strokes. Whoever only clicks is not left alone in front of the leaf: from the third tap on every tap lets the brush write one stroke. */
+  private taps = 0; private offer = false;
   /** With `free`: the stroke whose guide has come back. */
   private shownFor = -1;
   private helped = false; private skipped = false;
@@ -187,7 +189,7 @@ export class WritePad {
     this.measure(); this.allocate();
     this.options = options; this.char = char;
     const def = glyph(char), ideal = this.ideal = shapeGlyph(def, { seed: (char.codePointAt(0)! % 89) + 3, thirst: 0.5 });
-    this.count = Math.min(MAX, ideal.strokes); this.current = 0; this.patience = 1; this.misses = 0; this.shownFor = -1; this.helped = this.skipped = false;
+    this.count = Math.min(MAX, ideal.strokes); this.current = 0; this.patience = 1; this.misses = 0; this.taps = 0; this.offer = false; this.shownFor = -1; this.helped = this.skipped = false;
     this.live.data.fill(0); this.live.seed = this.lost.seed = ideal.seed; this.settleT.fill(-1); this.wild = -1; this.pen.n = 0; this.drawing = false; this.front = 0;
     this.clock = 0; this.total = 0; this.idle = 0; this.hint = 0; this.auto = 0; this.holding = false; this.rush = false; this.gap = 0; this.shown = 0; this.lift = 1; this.press = 0;
     this.painter.paint(ideal, this.guide!, null, { pad: PAD });
@@ -357,7 +359,7 @@ export class WritePad {
     } else if (g.z !== -1) { g.z = -1; this.dirty = true; }
 
     if (this.drawing) this.drawLive(dt);
-    else if (this.holding || this.rush || this.auto > 0) this.writeForHer(dt);
+    else if (this.holding || this.rush || this.offer || this.auto > 0) this.writeForHer(dt);
   }
 
   /** Nobody is holding the brush: it shows in the air how the stroke goes. */
@@ -405,7 +407,8 @@ export class WritePad {
     // "Nobody checks", says the game, and it keeps its word: whatever she draws, a zigzag too, slides into the stroke that belongs there. Only a tap is not a stroke. (Somebody who has switched the guide off wants to know: there a miss is a miss, three times.)
     if (!m.ok && (this.misses >= 3 ? pen.length > 0.08 : !this.free && pen.length > 0.20)) { m.ok = true; m.reach = m.used = 1; m.backwards = false; }
     this.hooks.strokeEnd?.(k, m.ok);
-    if (!m.ok) { this.goWild(); if (pen.length > 0.03) { this.misses++; this.patience += 0.4; this.shownFor = k; } this.hint = 0; return; }
+    if (!m.ok) { this.goWild(); if (pen.length > 0.03) { this.misses++; this.patience += 0.4; this.shownFor = k; } else if (++this.taps >= 3) { if (this.free) this.shownFor = k; else this.offer = true; } this.hint = 0; return; }
+    this.taps = 0;
     if (m.used < 0.95) this.goWild(); // what went too far sinks into the paper
     pen.resample(this.live.data, k * LEN, SAMPLES, ideal.data, m.used, m.reach);
     this.accept(k, m.reach, m.backwards);
@@ -469,7 +472,7 @@ export class WritePad {
     const ideal = this.ideal!, k = this.current, at = k * LEN, id = ideal.data, d = this.live.data, t0 = ideal.times[k * 2], t1 = ideal.times[k * 2 + 1];
     if (this.auto === 0) {
       this.gap -= dt; if (this.gap > 0) return;
-      this.hooks.strokeStart?.(k, id[at], id[at + 1]); this.helped = true;
+      this.hooks.strokeStart?.(k, id[at], id[at + 1]); this.helped = true; this.offer = false;
       this.front = 0; this.lay(at, 0);
     }
     const now = Math.min(t1, t0 + this.auto + dt * (this.rush ? 7 : 1.12));

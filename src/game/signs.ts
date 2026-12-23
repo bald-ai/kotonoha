@@ -131,7 +131,7 @@ export class Signs {
     // Whatever stood in this place gives way: two signs on top of each other read as a third one (人 on 日 looks like 囚, a prisoner).
     let s = this.stamps.find((x) => Math.abs(x.at[1] - at[1]) < 0.3 && Math.hypot(x.at[0] - at[0], x.at[2] - at[2]) < Math.max(size, x.size) * 0.55);
     if (!s) { const i = this.stamps.length < n ? this.stamps.length : -1; s = i < 0 ? this.stamps.reduce((a, b) => (a.age < b.age ? a : b)) : new Stamp(i, this.plain.add('一', { position: at, size, progress: 0, style: 'carved', color: CARVED })); if (i >= 0) this.stamps.push(s); }
-    s.age = c.time; s.text = text; s.at = at; s.size = size; s.where = o.where ?? 'stamp'; s.taken = o.taken ?? false;
+    s.age = c.time; s.text = text; s.at = at; s.size = size; s.where = o.where ?? 'stamp'; s.taken = o.taken ?? false; s.full = false; s.run++;
     const sign = signsIn(text)[0] ?? text, m = this.slabs, a = m.instanceMatrix.array, k0 = s.i * 16;
     e.set(0, o.yaw ?? 0, 0); q.setFromEuler(e);
     this.plain.setChar(s.glyph, sign); this.plain.setProgress(s.glyph, 0);
@@ -143,7 +143,11 @@ export class Signs {
     if (!s.taken) await this.carve(s);
     return s;
   }
-  private async carve(s: Stamp): Promise<void> { s.full = true; await this.stage.ctx.tween(0.4, (k) => this.plain.setProgress(s.glyph, k), ease.out); this.stage.signs.seenStamp(s); }
+  private async carve(s: Stamp): Promise<void> {
+    const run = s.run; s.full = true;
+    await this.stage.ctx.tween(0.4, (k) => { if (run === s.run) this.plain.setProgress(s.glyph, k); }, ease.out);      // (cut over meanwhile: an empty square stays empty)
+    if (run === s.run) this.stage.signs.seenStamp(s);
+  }
   /** Takes every stamp off the ground again (the world has changed its size, or it has snowed). */
   sweep(): void { const m = this.slabs; if (!m) return; m.instanceMatrix.array.fill(0); m.instanceMatrix.needsUpdate = true; for (const s of this.stamps) { s.at = [0, -90, 0]; s.text = ''; this.plain.setProgress(s.glyph, 0); this.plain.place(s.glyph, s.at, undefined, 0.001); } }
   seenStamp(s: Stamp): void { game.lex.see(s.text, `${this.stage.place}:${s.where}`); }
@@ -151,7 +155,7 @@ export class Signs {
   fill(sign: string): void { for (const s of this.stamps) if (!s.full && signsIn(s.text)[0] === sign) void this.carve(s); }
 }
 export class Stamp {
-  text = ''; at: V3 = [0, 0, 0]; size = 0.6; where = ''; taken = false; full = false; age = 0;
+  text = ''; at: V3 = [0, 0, 0]; size = 0.6; where = ''; taken = false; full = false; age = 0; /** Counts how often it has been cut anew. */ run = 0;
   constructor(readonly i: number, readonly glyph: number) {}
 }
 void scriptOf;
