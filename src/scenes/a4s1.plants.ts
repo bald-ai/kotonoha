@@ -108,10 +108,10 @@ export function seasonTree(k: Kit, at: V3, zone: 'S' | 'E' | 'W' | 'N', seed: nu
 
 export function scenery(k: Kit): void {
   const B: S4<Shape> = ['blossom', 'dab', 'maple', 'dab'], M: S4<Shape> = ['dab', 'maple', 'maple', 'dab'];
-  tree(k, P(13.4, land(13.4, 3.6), 3.6), { h: 5.6, cols: LEAF.cherry, shape: B, seed: 4, lean: -0.16, wide: 1.1, layers: 17, count: 58, zone: 'E', fallen: 70 });
+  tree(k, P(14.3, land(14.3, 2.2), 2.2), { h: 5.8, cols: LEAF.cherry, shape: B, seed: 4, lean: -0.16, wide: 1.1, layers: 17, count: 58, zone: 'E', fallen: 70 });
   tree(k, P(10.4, LEDGE, -6.3), { h: 4.3, cols: LEAF.cherry, shape: B, seed: 9, lean: 0.05, wide: 1.15, layers: 14, count: 52, zone: 'N', fallen: 30 });
   tree(k, P(-6.0, LEDGE, -8.2), { h: 3.9, cols: LEAF.maple, shape: M, seed: 12, lean: 0.10, wide: 1.2, layers: 13, count: 54, zone: 'N', fallen: 40 });
-  tree(k, P(-13.6, land(-13.6, 1.2), 1.2), { h: 4.4, cols: LEAF.gold, shape: ['dab', 'dab', 'ginkgo', 'dab'], seed: 15, lean: 0.12, wide: 0.95, layers: 13, count: 50, zone: 'W', fallen: 50, leaf: 0.030 });
+  tree(k, P(-14.6, land(-14.6, 7.4), 7.4), { h: 4.9, cols: LEAF.gold, shape: ['dab', 'dab', 'ginkgo', 'dab'], seed: 15, lean: 0.10, wide: 0.95, layers: 13, count: 50, zone: 'W', fallen: 60, leaf: 0.030 });
 }
 
 /** The old plum on the islet: white in spring, and in winter one single blossom (that one is a leaf she can take, drawn by the puzzle). */
@@ -146,8 +146,8 @@ export function meadow(k: Kit): void {
   // spring flowers in the grass; in autumn small blue bells
   for (const [x, z] of [...scatter(outline(-7, 5.4, 6.4, 10.6), 90, 0.24, r, free), ...scatter(outline(5.6, -3.4, 14, 10), 110, 0.24, r, free), ...scatter(outline(-14.5, -2, -8.6, 7), 50, 0.24, r, free)]) { const y = land(x, z), q = r(); c.add(P(x, y + r.range(0.08, 0.2), z), r.range(0.045, 0.075), { c: [q < 0.45 ? '#f6cf4d' : q < 0.7 ? '#fffaf0' : q < 0.9 ? '#8f7fc6' : '#ee8fa6', q < 0.3 ? '#fffaf0' : null, q > 0.75 ? '#4f6fc4' : null, null], shape: ['blossom', 'blossom', 'plum', 'dab'], normal: P(0, 0.8, 0.6), rot: r() * TAU, thin: r() * 0.3, sway: 0.3, wait: 0.15 + r() * 0.5 }); }
   // low round bushes: pink azaleas, dark green, rust, cushions of snow
-  for (const [x, z, q] of [[7.4, -3.2, 0.62], [8.3, -3.5, 0.5], [11.7, -2.9, 0.55], [12.3, 2.9, 0.6], [11.6, 3.3, 0.42], [10.8, 6.6, 0.62], [11.7, 7.0, 0.5], [6.9, 5.4, 0.4], [-9.6, -2.0, 0.46], [-13.0, 4.7, 0.6], [-12.2, 5.4, 0.46], [-5.9, 7.5, 0.4], [3.9, 6.0, 0.42], [12.9, -3.3, 0.5]] as const) bush(k, r, P(x, land(x, z), z), q);
-  for (const [x, z, q] of [[-7.0, -5.9, 0.44], [7.7, -5.5, 0.5], [8.5, -5.6, 0.36], [-1.4, -7.7, 0.4], [3.6, -7.3, 0.34], [13.2, -4.6, 0.6]] as const) bush(k, r, P(x, LEDGE, z), q);
+  for (const [x, z, q] of [[7.6, -3.7, 0.55], [9.0, -3.8, 0.62], [10.6, -3.4, 0.5], [13.3, 0.9, 0.6], [12.6, 6.4, 0.66], [13.6, 6.0, 0.5], [6.9, 6.0, 0.44], [-9.9, -1.5, 0.46], [-13.4, 4.0, 0.52], [-12.7, 8.6, 0.6], [-6.6, 9.3, 0.4], [3.6, 6.3, 0.42], [13.4, -2.9, 0.5], [12.6, 10.8, 0.7], [-3.9, 11.6, 0.6], [4.0, 11.2, 0.55]] as const) bush(k, r, P(x, land(x, z), z), q);
+  for (const [x, z, q] of [[-7.0, -5.7, 0.44], [7.7, -5.5, 0.5], [8.5, -5.6, 0.36], [1.0, -7.4, 0.44], [6.0, -7.6, 0.40], [13.2, -4.6, 0.6]] as const) bush(k, r, P(x, LEDGE, z), q);
   // snow that has slid together
   for (const [x, y, z, a, b] of [[-3.0, -9, 9.9, 1.4, 0.34], [4.4, -9, 9.7, 1.7, 0.36], [9.8, -9, 8.4, 1.5, 0.34], [7.0, -9, -3.6, 1.2, 0.3], [11.8, -9, -3.3, 1.4, 0.4], [-9.4, -9, -2.9, 0.8, 0.3], [-13.0, -9, 2.6, 1.0, 0.3], [-6.4, LEDGE, -7.4, 1.0, 0.26], [0.4, LEDGE, -7.6, 1.3, 0.26], [8.4, LEDGE, -7.0, 1.4, 0.3], [-2.4, TOP, -9.4, 0.9, 0.22], [5.2, TOP, -9.2, 0.9, 0.22]] as const) { const Y = y < -1 ? land(x, z) : y, p = g.ico(1, 3, { kind: 'snow', color: '#f7fafe', line: 'thin' }).noise(0.18, 1.3, x * 7).scale(a, b, a * 0.55).move(x, Y, z); g.sea(p, { c: [null, null, null, '#f7fafe'], root: P(x, Y - b * 0.6, z), wait: 0.1 + r() * 0.2 }); }
 }

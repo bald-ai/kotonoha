@@ -17,17 +17,17 @@ export const QUARTERS: readonly Quarter[] = ['S', 'E', 'W', 'N'];
 export const AT = {
   spawn: [0.2, 0, 9.3] as V3,
   /** the four season trees */
-  S: [2.0, 0, 6.9] as V3, E: [8.7, 0, 4.0] as V3, W: [-10.3, 0, 2.7] as V3, N: [2.3, LEDGE, -6.35] as V3,
-  /** old gate stone with one line of the letter */ old: [-2.2, 0, 8.5] as V3,
-  /** the stone that will sweep, and his plate */ gardener: [-4.6, 0, 6.5] as V3, plate: [-3.7, 0, 7.5] as V3,
-  /** the stone that writes down what time of year it is */ writer: [5.2, 0, 7.6] as V3,
-  /** the pond's own tag */ tag: [-0.9, 0, 5.75] as V3,
+  S: [1.8, 0, 7.2] as V3, E: [10.7, 0, 4.5] as V3, W: [-10.0, 0, 4.7] as V3, N: [4.6, LEDGE, -6.2] as V3,
+  /** old gate stone with one line of the letter */ old: [-1.9, 0, 9.0] as V3,
+  /** the stone that will sweep, and his plate */ gardener: [-5.1, 0, 7.25] as V3, plate: [-3.8, 0, 8.3] as V3,
+  /** the stone that writes down what time of year it is */ writer: [9.0, 0, 9.5] as V3,
+  /** the pond's own tag */ tag: [0.55, 0, 5.85] as V3,
   islet: [-2.2, 0, 0.5] as V3, plum: [-2.6, 0.4, 0.2] as V3,
-  bed: [9.5, 1.35, -1.1] as V3, box: [12.2, 0, 0.7] as V3, board: [7.0, 0, 1.9] as V3, poles: [12.7, 0, -1.9] as V3,
+  bed: [8.6, 1.35, -1.3] as V3, box: [7.6, 0, 3.1] as V3, board: [6.3, 0, -2.6] as V3, poles: [12.2, 0, -1.6] as V3,
   /** where the persimmon goes over the edge */ slide: [5.1, 0, 0.7] as V3,
-  cave: [-11.6, 0, -3.5] as V3, hole: [-8.2, LEDGE, -6.5] as V3, bear: [-11.6, 0, -2.9] as V3, bearSun: [-10.4, 0, -0.4] as V3,
-  vines: [5.0, LEDGE, -7.9] as V3, screen: [0.9, TOP, -10.2] as V3, falls: [-4.3, LEDGE, -5.0] as V3,
-  snowman: [-5.4, 0, 8.6] as V3,
+  cave: [-12.2, 0, -3.4] as V3, hole: [-8.2, LEDGE, -6.5] as V3, bear: [-12.1, 0, -2.45] as V3, bearSun: [-12.6, 0, 1.2] as V3,
+  vines: [-1.5, LEDGE, -8.35] as V3, screen: [0.9, TOP, -10.2] as V3, falls: [-4.3, LEDGE, -5.0] as V3,
+  snowman: [-5.5, 0, 9.9] as V3,
 } as const;
 
 const plan = (p: readonly V2[], n: number, closed = false): V2[] => curve(p.map(([x, z]) => [x, 0, z] as V3), n, closed).map((q) => [q[0], q[2]] as V2);
@@ -56,8 +56,8 @@ export const isle = (x: number, z: number): number => Math.hypot((x - AT.islet[0
 
 /** Trodden ways. */
 export const WAYS: readonly (readonly V2[])[] = [
-  plan([[0.1, 13], [0.3, 9.4], [1.0, 8.0], [3.2, 7.3], [6.0, 6.0], [7.3, 4.4], [7.1, 2.4], [6.2, 1.0], [7.6, 0.2]], 40), plan([[7.2, 2.6], [9.4, 2.4], [11.6, 1.5], [12.0, -0.6]], 14), plan([[0.3, 8.8], [-2.2, 7.7], [-4.2, 7.4]], 10),
-  plan([[-9.6, 4.2], [-9.9, 2.0], [-11, 0], [-11.6, -3]], 12),
+  plan([[0.1, 13], [0.2, 10], [1.1, 8.5], [3.4, 7.7], [6.2, 6.6], [8.2, 5.2], [8.6, 3.4], [7.4, 1.6], [6.4, 0.6], [7.0, -0.2]], 40), plan([[8.6, 3.2], [10.4, 2.6], [11.9, 1.4], [12.0, -0.3]], 14), plan([[0.0, 9.6], [-2.2, 7.9], [-4.4, 7.7]], 10),
+  plan([[-9.6, 4.6], [-9.7, 2.4], [-10.6, 0.2], [-12.0, -2.2]], 12),
 ];
 /** 0 grass .. 1 bare earth. */
 export function wear(x: number, z: number): number {
@@ -70,7 +70,7 @@ export function land(x: number, z: number): number {
   let y = lerp(-1.1, 0, smoothstep(-0.9, 0.4, s)) + smoothstep(0.4, 3, s) * (0.10 + soft) + 0.5 * smoothstep(10.5, 15, x) * smoothstep(3, -3, z);
   const i = isle(x, z); if (i < 1.3) y = Math.max(y, lerp(0.42, -1.2, smoothstep(0.5, 1.28, i)));
   const b = Math.hypot((x - AT.bed[0]) / 2.7, (z - AT.bed[2]) / 2.15), up = AT.bed[1] * smoothstep(1.35, 0.6, b); // the mound of the bed, with a long slope to the west
-  const slope = AT.bed[1] * 0.98 * smoothstep(5.0, 8.3, x) * smoothstep(1.7, 0.5, Math.abs(z - lerp(0.7, -0.7, smoothstep(5, 8.4, x)))) * smoothstep(12, 10, x);
+  const slope = AT.bed[1] * 0.98 * smoothstep(4.9, 7.6, x) * smoothstep(1.7, 0.5, Math.abs(z - lerp(0.7, -0.9, smoothstep(4.9, 7.8, x)))) * smoothstep(11, 9, x);
   return Math.max(y, y + (up - Math.max(y, 0)) * smoothstep(0, 0.2, up), slope > 0.02 ? slope : -9);
 }
 

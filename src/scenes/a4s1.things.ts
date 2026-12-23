@@ -1,5 +1,5 @@
 /** What people have put into the garden: the folding screen, trellis, poles, bed, box, boards, stones; and the gold mist between the seasons. */
-import { milestone, place, signStone, stele } from '../kit/arch';
+import { milestone, place, signStone, stele, type Face } from '../kit/arch';
 import { circle, clamp, curve, lerp, rng, TAU, type Col, type Part, type Rng, type V2, type V3 } from '../kit/geo';
 import { limb } from '../kit/nature/trees';
 import { AT, LEDGE, TOP, WATER, land } from './a4s1.data';
@@ -86,7 +86,15 @@ const mixHex = (a: string, b: string, t: number): string => { const m = parseInt
 
 // ---------------------------------------------------------------- wood, bamboo, water
 
-export function fittings(k: Kit): void {
+export const BOX = { w: 1.75, h: 0.62, d: 0.72, yaw: 0.10 } as const, BOARD = { w: 2.1, h: 0.88, yaw: 0.06 } as const;
+/** The lid of the seed box, hinged at the back: built around its hinge. */
+export function boxLid(g: SGeo): void {
+  g.group(() => { g.box(BOX.w + 0.14, 0.07, BOX.d + 0.14, { kind: 'wood', color: '#a87446', bevel: 0.02 }).move(0, 0, BOX.d / 2 + 0.02); for (const x of [-1, 1]) g.box(0.10, 0.05, BOX.d + 0.10, { kind: 'wood', color: '#8a5a3c' }).move(x * (BOX.w / 2 - 0.2), 0.06, BOX.d / 2 + 0.02); g.box(0.62, 0.03, 0.56, { kind: 'paper', color: '#fbf8ef' }).move(0, 0.065, BOX.d / 2 + 0.02); }); g.sea(g.all(), { zone: 'place' });
+}
+
+/** Flat places for writing. */
+export interface Faces { writer: Face; plate: Face; box: Face; lid: Face; board: Face; old: Face; tag: Face }
+export function fittings(k: Kit): Faces {
   const { g, c, s } = k, r = rng(23), BAM = '#b9b06a';
   // the fall from the ledge, and in winter what is left of it
   const [fx, , fz] = AT.falls, fall = g.sheet(8, 12, (u, v) => { const t = 1 - v, x = (u - 0.5) * (1.05 + 0.35 * t), y = lerp(LEDGE + 0.02, WATER - 0.03, Math.pow(t, 0.9)); return P(fx + x + 0.05 * Math.sin(t * 9 + u * 5), y, fz + 0.05 + 0.55 * Math.pow(t, 0.55) - 0.35 * Math.pow(2 * u - 1, 2)); }, { kind: 'waterfall', color: '#f2f7f5', line: 'thin' });
@@ -109,21 +117,25 @@ export function fittings(k: Kit): void {
   climber(k, rng(37), [0, 1].map((i) => { const f = feet[i]; return [0, 0.25, 0.5, 0.75, 1].map((t, q): V3 => P(lerp(f[0], top[0], t) + 0.08 * Math.sin(q * 2.4 + i * 2), lerp(f[1], top[1], t), lerp(f[2], top[2], t) + 0.08)); }), 'E', [0.26, 1, 0.8, 0], py, 2.35, 0.115);
 
   // seed box, board, old stone, the stone that writes, the small one that says 石が ある
-  const wood = (x: number, z: number, fn: () => void, yaw = 0): Part => { const p = g.group(fn).rotY(yaw).move(x, land(x, z), z); g.sea(p, {}); return p; };
-  wood(AT.box[0], AT.box[2], () => { g.box(1.06, 0.60, 0.62, { kind: 'wood', color: '#b98455', bevel: 0.03 }).move(0, 0.05, 0); for (const x of [-0.44, 0.44]) g.box(0.10, 0.66, 0.66, { kind: 'wood', color: '#8a5a3c', bevel: 0.015 }).move(x, 0.03, 0); g.box(0.96, 0.42, 0.03, { kind: 'wood', color: '#3f3a3c' }).move(0, 0.14, 0.315); }, -0.12);
-  wood(AT.board[0], AT.board[2], () => { for (const x of [-0.42, 0.42]) g.box(0.09, 1.45, 0.09, { kind: 'wood', color: '#7c5236', bevel: 0.015 }).move(x, -0.05, 0); g.box(1.30, 0.62, 0.06, { kind: 'wood', color: '#3f3a3c', bevel: 0.015 }).move(0, 0.66, 0.06); g.plate([[-0.78, 0], [0.78, 0], [0.60, 0.17], [-0.60, 0.17]], 0.30, { kind: 'wood', color: '#8a5a3c' }).move(0, 1.32, 0.02); }, 0.05);
-  const [ox, , oz] = AT.old; g.sea(place(milestone(g, { old: true, height: 1.45, width: 0.46 }), P(ox, land(ox, oz), oz), 0.12).part, {});
-  const [wx, , wz] = AT.writer; g.sea(place(stele(g, { width: 2.5, height: 0.92 }), P(wx, land(wx, wz) - 0.06, wz), -0.10).part, {});
-  const [qx, , qz] = AT.plate; g.sea(place(signStone(g, { height: 0.72, width: 1.28, depth: 0.34, lean: 0.20 }), P(qx, land(qx, qz), qz), 0.10).part, {});
+  const wood = (x: number, z: number, fn: () => void, yaw = 0): V3 => { const y = land(x, z), p = g.group(fn).rotY(yaw).move(x, y, z); g.sea(p, {}); return P(x, y, z); };
+  const face = (o: V3, yaw: number, x: number, y: number, z: number, w: number, h: number): Face => ({ at: P(o[0] + x * Math.cos(yaw) + z * Math.sin(yaw), o[1] + y, o[2] + z * Math.cos(yaw) - x * Math.sin(yaw)), normal: P(Math.sin(yaw), 0, Math.cos(yaw)), up: P(0, 1, 0), w, h });
+  // the seed box: writing on its front, the season on its slanting lid (the lid is a prop, a4s1.play.ts opens it)
+  const bo = wood(AT.box[0], AT.box[2], () => { g.box(BOX.w, BOX.h, BOX.d, { kind: 'wood', color: '#b98455', bevel: 0.03 }); for (const x of [-1, 1]) g.box(0.13, BOX.h + 0.05, BOX.d + 0.06, { kind: 'wood', color: '#8a5a3c', bevel: 0.015 }).move(x * (BOX.w / 2 - 0.05), -0.02, 0); g.box(BOX.w - 0.30, BOX.h - 0.12, 0.03, { kind: 'wood', color: '#3f3a3c' }).move(0, 0.06, BOX.d / 2 + 0.012); g.box(BOX.w - 0.2, 0.03, BOX.d - 0.1, { kind: 'matte', color: '#2a2326' }).move(0, BOX.h - 0.05, 0); }, BOX.yaw);
+  // the board that knows what becomes of a seed
+  const bd = wood(AT.board[0], AT.board[2], () => { for (const x of [-0.72, 0.72]) g.box(0.11, 1.72, 0.11, { kind: 'wood', color: '#7c5236', bevel: 0.015 }).move(x, -0.05, 0); g.box(BOARD.w, BOARD.h, 0.07, { kind: 'wood', color: '#3f3a3c', bevel: 0.015 }).move(0, 0.62, 0.07); g.plate([[-1.22, 0], [1.22, 0], [0.98, 0.20], [-0.98, 0.20]], 0.34, { kind: 'wood', color: '#8a5a3c' }).move(0, 1.56, 0.02); }, BOARD.yaw);
+  const [ox, , oz] = AT.old, old = place(milestone(g, { old: true, height: 1.45, width: 0.46 }), P(ox, land(ox, oz), oz), 0.08); g.sea(old.part, {});
+  const [wx, , wz] = AT.writer, wr = place(stele(g, { width: 5.3, height: 1.12 }), P(wx, land(wx, wz) - 0.18, wz), -0.07); g.sea(wr.part, {});
+  const [qx, , qz] = AT.plate, ps = place(signStone(g, { height: 0.98, width: 2.9, depth: 0.40, lean: 0, shape: 'round' }), P(qx, land(qx, qz) - 0.05, qz), 0.06); g.sea(ps.part, {});
   // the pond's tag on a stake
-  const [tx, , tz] = AT.tag, ty = land(tx, tz); g.sea(g.group(() => { g.rod(P(tx, ty - 0.2, tz), P(tx + 0.03, ty + 1.0, tz), 0.035, { sides: 6, kind: 'wood', color: '#7c5236' }); g.box(0.50, 0.56, 0.035, { kind: 'paper', color: '#fbf8ef', bevel: 0.008 }).move(tx + 0.03, ty + 0.62, tz + 0.05); }), { zone: 'S' });
+  const [tx, , tz] = AT.tag, ty = land(tx, tz); g.sea(g.group(() => { g.rod(P(tx, ty - 0.2, tz), P(tx + 0.03, ty + 1.42, tz), 0.040, { sides: 6, kind: 'wood', color: '#7c5236' }); g.box(0.76, 0.82, 0.04, { kind: 'paper', color: '#fbf8ef', bevel: 0.008, line: 'bold' }).move(tx + 0.03, ty + 0.58, tz + 0.06); }), { zone: 'S' });
   void s; void circle;
+  return { writer: wr.faces.front, plate: ps.faces.front, box: face(bo, BOX.yaw, 0, 0.06 + (BOX.h - 0.12) / 2, BOX.d / 2 + 0.045, BOX.w - 0.34, BOX.h - 0.16), lid: face(bo, BOX.yaw, 0, BOX.h, 0, BOX.w, BOX.d), board: face(bd, BOARD.yaw, 0, 0.62 + BOARD.h / 2, 0.13, BOARD.w - 0.16, BOARD.h - 0.14), old: old.faces.front, tag: face(P(tx + 0.03, ty, tz), 0, 0, 0.99, 0.10, 0.70, 0.76) };
 }
 
 // ---------------------------------------------------------------- what grows in the bed
 
 /** Where the giant fruit hangs, touching the slope. */
-export const FRUIT: V3 = [7.55, 0, 0.35];
+export const FRUIT: V3 = [6.65, 0, 0.30];
 /** Four plants in one place (zone 'bed'): sprout, young tree, tree with its fruit, bare tree. Nothing while the bed is empty (state 4). */
 export function bed(k: Kit, r: Rng): void {
   const { g, s, c, n } = k, [bx, , bz] = AT.bed, y = land(bx, bz) + 0.05, root = P(bx, y, bz), zone: Zone = 'bed', BR = '#6e5145';
