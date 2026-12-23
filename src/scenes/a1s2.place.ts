@@ -70,15 +70,15 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   const ink = new Strokes(), oval = (k: number, n: number, d = 0): V2[] => Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; return [SAND.x + Math.cos(a) * (SAND.rx * k + d), SAND.z + Math.sin(a) * (SAND.rz * k + d)] as const; });
 
   // ---------------------------------------------------------------- ground: moss around a stage of sand
-  const g = ctx.geo(1);
-  g.terrain(72, 40, 60, 34, ground, {
-    kind: 'ground', color: C.ground, line: 'thin', skirt: -1,
+  const g = ctx.geo(1), gid = g.newId();
+  for (const e of [-1, 1]) { g.terrain(72, 40, 60, 34, ground, { // in two bites, so that the picture can move in between
+    kind: 'ground', color: C.ground, line: 'thin', skirt: -1, id: gid, keep: (_x, z) => z * e > 0,
     tint: (x, z) => {
       const r = rim(x, z), n = fbm2(x * 0.2, z * 0.2, 3, 3), way = Math.abs(z - 8.2 - Math.sin(x * 0.35) * 0.7), onWay = x < -9 ? smoothstep(1.5, 0.8, way) : 0, step = smoothstep(3.6, 2.6, Math.abs(x)) * smoothstep(0.5, -0.6, z);
       const moss = smoothstep(1.62, 1.12, r + n * 0.2) + smoothstep(0.0, 0.34, n) * 0.6 + smoothstep(12.5, 18, Math.abs(x)) * 0.8;
       return mix(mix(P.sand, P.clay, clamp(0.35 + n * 0.8, 0, 1)), mix(P.moss, C.ground2, clamp(0.45 + n, 0, 1)), clamp(moss, 0, 1) * (1 - Math.max(onWay, step) * 0.85));
     },
-  });
+  }); await ctx.breathe(); }
   g.extrude(oval(1, 96, 0.62), 0.03, { color: P.stoneDeep, kind: 'stone', line: 'thin', noBase: true, shade: 0.55 });
   ctx.add(g);
   await ctx.breathe();
@@ -302,9 +302,7 @@ async function plants(ctx: SceneCtx): Promise<void> {
   big.done({ shadow: false });
   await ctx.breathe();
   const n = new Nature(ctx, { seed: 9, ground });
-  n.rock([-13.1, 9.9], { r: 1.25, seed: 3, moss: 0.8 }); n.rock([-11.2, 10.7], { r: 0.6, seed: 5 }); n.rock([13.3, 9.7], { r: 1.35, seed: 8, moss: 0.7 }); n.rock([11.5, 10.6], { r: 0.55, seed: 9 });
-  n.rock([-15.3, -4.6], { r: 0.95, seed: 12, moss: 0.9 }); n.rock([14.7, -4.4], { r: 0.8, seed: 14 }); n.rock([15.9, -3.9], { r: 0.42, seed: 15 });
-  await ctx.breathe();
+  for (const [x, z, o] of [[-13.1, 9.9, { r: 1.25, seed: 3, moss: 0.8 }], [-11.2, 10.7, { r: 0.6, seed: 5 }], [13.3, 9.7, { r: 1.35, seed: 8, moss: 0.7 }], [11.5, 10.6, { r: 0.55, seed: 9 }], [-15.3, -4.6, { r: 0.95, seed: 12, moss: 0.9 }], [14.7, -4.4, { r: 0.8, seed: 14 }], [15.9, -3.9, { r: 0.42, seed: 15 }]] as const) { n.rock([x, z], o); await ctx.breathe(); }
   n.pampas([-12, 9.1], { h: 1.9, seed: 2, stems: 9 }); n.pampas([12.4, 8.8], { h: 1.7, seed: 7, stems: 8, yaw: Math.PI }); n.pampas([-16.6, 3.0], { h: 1.9, seed: 4 });
   await ctx.breathe();
   n.meadow([[-19, 12], [19, 12], [19, -5.4], [-19, -5.4]], 80, { h: 0.3, where: (x, z) => (rim(x, z) > 1.16 && Math.abs(x) > 3.4 ? 0.25 + 0.75 * smoothstep(9, 16, Math.abs(x)) : 0) });

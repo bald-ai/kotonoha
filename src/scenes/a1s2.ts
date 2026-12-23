@@ -75,7 +75,7 @@ export default defineScene({
       g.fox.show([-11.6, 0, 5.6], 1.5);
       await ctx.opened;
       // it trots straight across the perfectly raked sand, and then it sees what it has done
-      void (async () => { await g.fox.sit([1.15, 0, 5.2], { speed: 3.2, look: AT.leaf as never }); if (g.has('日')) return; await g.fox.do('sniff'); g.fox.look([-6, 0, 5.4]); await ctx.wait(1.6); if (!g.has('日')) { g.fox.settle('innocent'); await ctx.wait(3); g.fox.settle('sit'); } })();
+      void (async () => { await g.fox.sit([1.15, 0, 5.2], { speed: 3.2, look: AT.leaf as never }); if (g.has('日') || ctx.gone) return; await g.fox.do('sniff'); if (ctx.gone) return; g.fox.look([-6, 0, 5.4]); await ctx.wait(1.6); if (!g.has('日')) { g.fox.settle('innocent'); await ctx.wait(3); g.fox.settle('sit'); } })();
       await ctx.until(() => g.has('日'));
       g.fox.follow();
     }
