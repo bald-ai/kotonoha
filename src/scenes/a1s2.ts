@@ -7,7 +7,7 @@ import { MOODS } from '../core/mood';
 import { stage } from '../game';
 import { PIGMENT } from '../core/look-palette';
 import { AT, BACK, SAND, TERRACE, WALK } from './a1s2.data';
-import { AIR, Shrine } from './a1s2.flow';
+import { AIR, cast, PORCH, Shrine } from './a1s2.flow';
 import { buildPlace } from './a1s2.place';
 import { Sky } from './a1s2.sky';
 import { Koi, Prints } from './a1s2.stuff';
@@ -23,6 +23,7 @@ export default defineScene({
   mood: CALM,
   shots: {
     main: { look: [0, 3.85, -4], yaw: 0, pitch: 10, fov: 28, frame: [37, 20.8], parallax: 0.6 },
+    porch: { look: [0, 4.75, BACK + 1], yaw: 0, pitch: 8, fov: 26, frame: [25.6, 14.4], parallax: 0.5 },
     crane: { look: [0, 0, 3.4], yaw: 0, pitch: 46, fov: 28, frame: [29.4, 16.5], parallax: 0.5 },
     mirror: { look: [0, 8.4, BACK], yaw: 0, pitch: 2, fov: 24, frame: [17, 9.6] },
     // both look past the stones in the air: one from the left at him, one from the right at her
@@ -36,7 +37,9 @@ export default defineScene({
 
   async build(ctx) {
     const g = stage(ctx, { warm: '日月火水明人川山木', sheets: 24 }), sky = new Sky(ctx, this.shots.main);
+    await ctx.breathe();
     const place = await buildPlace(ctx);
+    await ctx.breathe();
     // where feet may go
     ctx.nav.area(WALK.yard, 0);
     ctx.nav.ramp([0, 0, BACK + 5.9], [0, TERRACE, BACK + 3.7], 4.8);
@@ -49,8 +52,11 @@ export default defineScene({
     for (const e of [-1, 1]) ctx.nav.block([[e * 2.65, BACK + 4.1], [e * 3.3, BACK + 4.1], [e * 3.3, BACK + 6.4], [e * 2.65, BACK + 6.4]]);
     g.signs.stampRoom(10, PIGMENT.stoneDeep);
     new Prints(ctx);
+    ctx.zone([[-30, PORCH], [30, PORCH], [30, -30], [-30, -30]], { enter: () => { if (!ctx.app.input.locked && !g.looking) void s.home(); }, leave: () => { if (!ctx.app.input.locked && !g.looking) void s.home(); } });
     U.uDay2.value.z = 1.9; U.uDay2.value.w = SAND.z; ctx.own({ dispose() { U.uDay2.value.z = 0; } });
-    const s = new Shrine(ctx, sky, place); s.way = way; made.set(ctx, s);
+    await ctx.breathe();
+    const s = new Shrine(ctx, sky, place, await cast(ctx)); s.way = way; made.set(ctx, s);
+    await ctx.breathe();
     const koi = new Koi(ctx); s.fish = (on) => koi.show(on);
     for (const id of ['ring:sky', 'ring:both/0', 'ring:both/1']) (ctx.items.get(id)!.def as { r?: number }).r = 1.55;       // the whole disc is the button
     (globalThis as Record<string, unknown>).__shrine = s;

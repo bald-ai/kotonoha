@@ -88,7 +88,7 @@ vec4 nightAt(vec2 p, float milky) {
   C *= 1. + (pp.b - .5) * .30;
   // stars: cut gold and silver dust, denser along a slanting river
   float riv = 0.;
-  { vec2 q = p - vec2(.889, .80); q = vec2(dot(q, vec2(.90, .43)), dot(q, vec2(-.43, .90))); float bend = q.y - .045 * sin(q.x * 5.) + (ng.r - .5) * .10; riv = exp(-bend * bend * 190.) * (.55 + .9 * ng.g); C += milky * riv * vec3(.30, .38, .50) * (.8 + .4 * pp.a); }
+  { vec2 q = p - vec2(.889, .80); q = vec2(dot(q, vec2(.90, .43)), dot(q, vec2(-.43, .90))); float bend = q.y - .045 * sin(q.x * 5.) + (ng.r - .5) * .10; riv = exp(-bend * bend * 190.) * (.55 + .9 * ng.g); C += milky * riv * vec3(.52, .60, .72) * (.7 + .6 * pp.a); }
   for (int i = 0; i < 2; i++) {
     float k = i == 0 ? 46. : 21.; vec2 q = p * k, c = floor(q), f = fract(q) - .5; float r = h1(c + float(i) * 17.), r2 = h1(c + 31.), r3 = h1(c + 57.);
     float lit = step(i == 0 ? .86 - milky * riv * .55 : .90, r) * smoothstep(.12, .42, Y + r2 * .2); vec2 o = (vec2(r2, r3) - .5) * .7, d = abs(f - o); float sz = (i == 0 ? .055 : .040) * (.6 + r2);

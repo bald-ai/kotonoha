@@ -114,7 +114,7 @@ export class Signs {
     this.slabs.frustumCulled = false;
   }
   /** Cuts a sign into the ground. Resolves after the *tok*. */
-  async stamp(text: string, at: V3, o: { size?: number; yaw?: number; taken?: boolean; where?: string } = {}): Promise<Stamp> {
+  async stamp(text: string, at: V3, o: { size?: number; yaw?: number; /** 0 = flat on the ground (default), PI / 2 = upright, on a wall. */ lean?: number; taken?: boolean; where?: string } = {}): Promise<Stamp> {
     if (!this.slabs) throw new Error(`Scene ${this.stage.ctx.id}: call g.signs.stampRoom(n) in build() before anybody stamps`);
     const n = this.slabs.count, c = this.stage.ctx, size = o.size ?? 0.62;
     let s = this.stamps.find((x) => x.text === text && x.at[0] === at[0] && x.at[2] === at[2]);
@@ -123,10 +123,10 @@ export class Signs {
     const sign = signsIn(text)[0] ?? text, m = this.slabs, a = m.instanceMatrix.array, k0 = s.i * 16;
     e.set(0, o.yaw ?? 0, 0); q.setFromEuler(e);
     this.plain.setChar(s.glyph, sign); this.plain.setProgress(s.glyph, 0);
-    e.set(-Math.PI / 2, o.yaw ?? 0, 0); q.setFromEuler(e);
-    this.plain.place(s.glyph, [at[0], at[1] + 0.035, at[2]], [q.x, q.y, q.z, q.w], size * 0.8);
-    const cy = Math.cos(o.yaw ?? 0), sy = Math.sin(o.yaw ?? 0);
-    await c.tween(0.16, (k) => { const g = size * (0.6 + 0.4 * k), y = at[1] + (1 - k) * 0.5; a[k0] = cy * g; a[k0 + 1] = 0; a[k0 + 2] = -sy * g; a[k0 + 4] = 0; a[k0 + 5] = g; a[k0 + 6] = 0; a[k0 + 8] = sy * g; a[k0 + 9] = 0; a[k0 + 10] = cy * g; a[k0 + 12] = at[0]; a[k0 + 13] = y; a[k0 + 14] = at[2]; a[k0 + 15] = 1; m.instanceMatrix.needsUpdate = true; }, ease.in);
+    const lean = o.lean ?? 0, cy = Math.cos(o.yaw ?? 0), sy = Math.sin(o.yaw ?? 0), cl = Math.cos(lean), sl = Math.sin(lean), nx = sy * sl, nz = cy * sl; // n = out of the stone
+    e.set(lean - Math.PI / 2, o.yaw ?? 0, 0); q.setFromEuler(e);
+    this.plain.place(s.glyph, [at[0] + nx * 0.035, at[1] + cl * 0.035, at[2] + nz * 0.035], [q.x, q.y, q.z, q.w], size * 0.8);
+    await c.tween(0.16, (k) => { const g = size * (0.6 + 0.4 * k), d = (1 - k) * 0.5; a[k0] = cy * g; a[k0 + 1] = 0; a[k0 + 2] = -sy * g; a[k0 + 4] = nx * g; a[k0 + 5] = cl * g; a[k0 + 6] = nz * g; a[k0 + 8] = sy * cl * g; a[k0 + 9] = -sl * g; a[k0 + 10] = cy * cl * g; a[k0 + 12] = at[0] + nx * d; a[k0 + 13] = at[1] + cl * d; a[k0 + 14] = at[2] + nz * d; a[k0 + 15] = 1; m.instanceMatrix.needsUpdate = true; }, ease.in);
     audio.sfx('stamp');
     if (!s.taken) await this.carve(s);
     return s;

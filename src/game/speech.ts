@@ -30,6 +30,8 @@ export interface SpeakerDef {
   at: Where;
   /** Stone Folk: where they cut their signs, one after another, the oldest is used again. */
   stamps?: readonly V3[];
+  /** PI / 2: he cuts into an upright stone face instead of the ground. */
+  stampLean?: number;
   stampSize?: number;
   /** Stone Folk: words the wind did not get. Everything else leaves an empty square until she knows it. */
   keeps?: readonly string[];
@@ -77,7 +79,7 @@ export class Voice {
     whereTo(d.at, p);
     const at: V3 = spots.length ? spots[this.n % spots.length] : [p.x + 0.2 + (this.n % 2) * 0.75, st.ctx.player.pos.y, p.z + 0.9 + (this.n % 3) * 0.12];
     this.n++;
-    await st.signs.stamp(text, at, { ...(d.stampSize ? { size: d.stampSize } : {}), taken, where: d.id });
+    await st.signs.stamp(text, at, { ...(d.stampSize ? { size: d.stampSize } : {}), ...(d.stampLean ? { lean: d.stampLean } : {}), taken, where: d.id });
     st.saidHere.push({ at, line: { who: 'stone', text: taken ? '' : text, romaji: '' } });
     await st.ctx.wait(0.5);
   }
