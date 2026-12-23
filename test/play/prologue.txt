@@ -1,0 +1,11 @@
+# The prologue as she plays it: the envelope, the page, the last window, the wind, the white.
+wait 14          # the lens rises, the lanterns are lit up to the star, two lines
+use flap
+use page         # upside down
+use fold
+until read
+use milestone    # she bows to stones
+use window       # he shakes his head, the light goes out; then the wind
+until white
+use up
+expect scene:a1s1

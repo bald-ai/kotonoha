@@ -1,18 +1,431 @@
-/** PROLOGUE · One Letter Left. docs/acts/act1.md §1, docs/STORY.md §1.6 and §3. The street is in prologue.set.ts. */
-import { defineScene } from '../core/scene';
-import { MOODS } from '../core/mood';
-import { HER, SHOT, buildStreet, ground } from './prologue.set';
+/**
+ * PROLOGUE · One Letter Left. docs/acts/act1.md §1, docs/STORY.md §1.6 and §3.
+ *
+ *   1 cover    two mittens, a blank envelope. "Open": the lens rises back over her head, and up the mountain the lanterns are lit, one by one, to the star on top
+ *   2 letter   the flap lifts by itself. She opens it. A page she cannot read, also not upside down
+ *   3 window   the first steps are hers: the last lit window. Somebody leans over the page, shakes his head. The light goes out
+ *   4 dark     fourteen lanterns, from the summit down to her; the wind; the page is gone. Cut to the music (cue 'wind', 9.6 s to the white)
+ *   5 wave     every sign flies up the mountain, and the colour runs after them. White. Silence
+ *   6 white    "Well." An envelope for the bag, a scarf that points uphill, footprints of ink
+ *
+ * Saved in prologue.s: 1 opened, 2 the page is out, 3 read, 4 the window is dark, 5 white (and as flags: prologue.open .out .read .dark .white).
+ * Coming back starts at the beginning of the step she was in.
+ */
+import { CH, type Courier } from '../chars';
+import { audio } from '../audio/index.ts';
+import { MOODS, type MoodSpec } from '../core/mood';
+import type { Shot } from '../core/camera';
+import { ease, type Ease } from '../core/ease';
+import { defineScene, type SceneCtx } from '../core/scene';
+import { store } from '../core/store';
+import { stage, type Stage } from '../game';
+import { clamp, lerp, smoothstep, type V3 } from '../kit/geo';
+import { ENVELOPE, Hold, SHEET } from './prologue.hold';
+import { BARREL, HER, LAMPS, LAST, LAST_LAMP, LIGHT_CH, MILESTONE, NEAR, PANE, SHOP, SHOT, SNOWMAN, SUMMIT, buildStreet, ground, inHouse, type Street } from './prologue.set';
+import { Footprints, NearSnow, Plop, Star, Words } from './prologue.wind';
+
+/** Where the mittens hold the page: so that the thumbs lie on the word for 'letter' in line 1, whichever way up it is. */
+const GRIP = [SHEET.w / 2 - 0.026, -0.0155] as const;
+const D = Math.PI / 180, PITCH = 36, HOLD: V3 = [0, 0.56, 6.62];
+export const NIGHT: Partial<MoodSpec> = { ...MOODS.snowNight, snow: 0, disc: 0, fogNear: 60, fogFar: 300, wind: 0.22, windYaw: 78, paper: '#fbf7ed' };
+export const WHITE: Partial<MoodSpec> = { night: 0, ink: '#1b191d', light: '#fffaf0', shade: '#aab4da', snowfall: 0.12, wind: 0.5, windYaw: 165 };
+/** Looking down at her hands: only the paper is bright. */
+const DIM: Partial<MoodSpec> = { light: '#2a3f6e', shade: '#101a36' }, UNDIM: Partial<MoodSpec> = { light: NIGHT.light!, shade: NIGHT.shade! };
+/** Two mittens and an envelope, seen with her own eyes. The upper right and the lower fifth stay calm: that is where the title writes itself. */
+export const COVER: Shot = { look: [0.062, 0.560, 6.62], yaw: 0, pitch: PITCH, fov: 30, frame: [0.62, 0.349], parallax: 0.4 };
+const HANDS: Shot = { ...COVER, look: [0, 0.575, 6.62], frame: [0.50, 0.281] };
+/** The page picture: it fills 86 % of the height. */
+export const PAGE: Shot = { ...COVER, look: [0, 0.560, 6.62], frame: [0.446, 0.251] };
+/** Close to her, while the wind has the page. */
+const NEAR_HER: Shot = { ...SHOT, look: [1.05, 1.22, 4.4], frame: [9.0, 5.06], pitch: 4.2, parallax: 0.6 };
+const KNOCK = inHouse(LAST, PANE.x + 0.55, 0, LAST.d / 2 + 0.86);
+const UNDER_LAMP: V3 = [0.55, 0, 5.75];
+const STEPS = ['', 'open', 'out', 'read', 'dark', 'white'];
+
+interface Key { t: number; eye: V3; look: V3; fov: number }
+const eyeOf = (s: Shot): V3 => { const p = (s.pitch ?? 0) * D, y = (s.yaw ?? 0) * D, th = Math.tan(((s.fov ?? 20) * D) / 2), d = Math.max(s.frame![1] / 2 / th, s.frame![0] / 2 / (th * (16 / 9))); return [s.look[0] + Math.sin(y) * Math.cos(p) * d, s.look[1] + Math.sin(p) * d, s.look[2] + Math.cos(y) * Math.cos(p) * d]; };
+const key = (t: number, s: Shot): Key => ({ t, eye: eyeOf(s), look: s.look, fov: s.fov ?? 20 });
+/** From her eyes, up and back over her shoulder, until she is small. */
+const RISE: Key[] = [key(0, COVER), { t: 0.16, eye: [0.17, 1.22, 7.50], look: [0.02, 0.60, 6.62], fov: 32 }, { t: 0.42, eye: [0.30, 2.05, 10.6], look: [0, 1.0, 5.4], fov: 34 }, { t: 0.72, eye: [0.10, 3.60, 17.8], look: [0, 2.0, 0.5], fov: 32 }, key(1, SHOT)];
+const DOWN: Key[] = [key(0, SHOT), { t: 0.35, eye: [0.14, 3.0, 13.4], look: [0, 1.2, 3.6], fov: 32 }, { t: 0.78, eye: [0.10, 1.30, 7.9], look: [0, 0.62, 6.5], fov: 32 }, key(1, HANDS)];
+/** Notes for thirteen lanterns, from her up to the summit: the scale of the prologue, as distances from the A of 'ding'. */
+const UP = [-10, -8, -7, -3, -2, 2, 4, 5, 9, 10, 14, 16, 17];
+
+class Prologue {
+  st!: Street; words!: Words; late!: Words; plop!: Plop; star!: Star; snow!: NearSnow; feet!: Footprints; hold!: Hold; g!: Stage;
+  /** What is going on, for bots and tests. */
+  now = 'cover';
+  private readonly shot: { eye: [number, number, number]; look: [number, number, number]; fov: number; parallax: number } = { eye: [0, 0, 0], look: [0, 0, 0], fov: 30, parallax: 0 };
+  constructor(readonly ctx: SceneCtx) {}
+  get her() { return this.ctx.player as unknown as Courier; }
+
+  async build(): Promise<void> {
+    const { ctx } = this;
+    ctx.reveal.set(0, 1);
+    this.g = stage(ctx, { card: 'later', fox: 'none', sheets: 2, signs: 4 });
+    this.st = await buildStreet(ctx);
+    this.words = new Words(ctx, this.st.signs, SUMMIT); this.late = new Words(ctx, [], SUMMIT, 8); this.plop = new Plop(ctx); this.star = new Star(ctx, this.st.starAt); this.snow = new NearSnow(ctx); this.feet = new Footprints(ctx);
+    await ctx.breathe();
+    this.hold = new Hold(ctx, HOLD, PITCH); this.hold.page.lamp([LAST_LAMP[0], 1.35, LAST_LAMP[2]], 1.4, [0.42, 0.26, 0.10]);
+    await this.hold.page.paint();
+    ctx.nav.area([[-9.4, 9.4], [10, 9.4], [10, 5.6], [5, 3.4], [2.6, -4.4], [0.4, -4.4], [-1.6, 2.2], [-4.3, 2.6], [-8.6, 5.2]], ground);
+    for (const [x, , z, r] of [[...BARREL, 0.5], [...MILESTONE, 0.4], [...SNOWMAN, 0.42], [...LAST_LAMP, 0.24], [1.35, 0, -4.4, 0.24]] as const) ctx.nav.block({ x, z, r });
+    ctx.on('step', (e) => { if (e.who === 'player') this.feet.add(e.x, ground(e.x, e.z), e.z, ctx.player.yaw); });
+    ctx.on('scene:backdrop', () => this.toCover()); ctx.on('scene:enter', () => this.arrive());
+    ctx.own({ dispose: () => { this.her.dark = false; this.her.wearing('hat'); } }); // the next place wants her by day
+    ctx.app.report('prologue', () => ({ now: this.now, s: store.num('prologue.s'), want: this.want }));
+    this.trail(); this.things();
+    ctx.onUpdate((dt) => this.update(dt));
+  }
+  /** She has come up the road from the lower edge of the picture. */
+  private trail(): void { for (let i = 0; i < 17; i++) { const t = i / 16, x = -0.75 * (1 - t) ** 1.6 + 0.05 * Math.sin(i * 1.3), z = 13.8 - 6.5 * t; this.feet.add(x, ground(x, z), z, Math.PI - 0.12 * (1 - t), 0.9); } }
+  private opening = false;
+  private update(dt: number): void {
+    const { ctx } = this;
+    this.snow.update(dt);
+    for (const w of [this.words, this.late]) if (w.fly.value >= 0 && w.fly.value < w.over + 1) w.fly.value += dt;
+    if (this.inHand) this.carry();
+    if (this.her.scarf.mood === 'flag') { const t = ctx.time, p = this.her.scarf.pull; p[0] = 0.78 + 0.16 * Math.sin(t * 5.1); p[1] = 0.58 + 0.34 * Math.sin(t * 6.7 + 1); p[2] = -0.2 + 0.3 * Math.sin(t * 4.3 + 2); }
+    if (this.now === 'cover' && !this.opening) this.st.lamp(LAMPS - 1, 0.32 + 0.02 * Math.sin(ctx.time * 7) + 0.015 * Math.sin(ctx.time * 17.3));
+  }
+
+  // ───────────────────────────────────────── small tools
+  /** A click, a finger, Space or Enter, even while the world is locked. */
+  private tap(seconds = 0): { done: Promise<boolean>; off: () => void } {
+    const { ctx } = this; let end: (hit: boolean) => void = () => undefined;
+    const done = new Promise<boolean>((r) => { end = r; }), down = () => fin(true), off = ctx.on('action', (e) => { if (e.name === 'use') fin(true); });
+    const fin = (hit: boolean) => { window.removeEventListener('pointerdown', down, true); off(); end(hit); };
+    window.addEventListener('pointerdown', down, true); ctx.own({ dispose: () => fin(false) });
+    if (seconds) void ctx.wait(seconds).then(() => fin(false));
+    return { done, off: () => fin(false) };
+  }
+  private mark(n: number): void { if (store.num('prologue.s') < n) { store.set('prologue.s', n); store.set(`prologue.${STEPS[n]}`, true); store.save(); } }
+  /** Cubic path through keys. */
+  private async fly(keys: readonly Key[], seconds: number, e: Ease = ease.soft, each?: (k: number) => void): Promise<void> {
+    const s = this.shot, n = keys.length, m = (i: number, f: 'eye' | 'look', c: number): number => { const a = keys[Math.max(0, i - 1)], b = keys[Math.min(n - 1, i + 1)]; return (b[f][c] - a[f][c]) / (b.t - a.t || 1); };
+    await this.ctx.tween(seconds, (k) => {
+      let i = 0; while (i < n - 2 && keys[i + 1].t < k) i++;
+      const a = keys[i], b = keys[i + 1], h = b.t - a.t, t = clamp((k - a.t) / h, 0, 1), t2 = t * t, t3 = t2 * t, A = 2 * t3 - 3 * t2 + 1, B = t3 - 2 * t2 + t, C = -2 * t3 + 3 * t2, E = t3 - t2;
+      for (let c = 0; c < 3; c++) { s.eye[c] = A * a.eye[c] + B * h * m(i, 'eye', c) + C * b.eye[c] + E * h * m(i + 1, 'eye', c); s.look[c] = A * a.look[c] + B * h * m(i, 'look', c) + C * b.look[c] + E * h * m(i + 1, 'look', c); }
+      s.fov = lerp(a.fov, b.fov, t); s.parallax = smoothstep(0.3, 1, k); this.ctx.cam.cut(s as unknown as Shot); each?.(k);
+    }, e);
+  }
+  /** Lines leave by themselves; a click hurries them. */
+  private async line(id: Parameters<Stage['tell']>[0], hold: number): Promise<void> { const t = this.tap(); await Promise.race([this.g.tell(id, { hold }), t.done]); t.off(); }
+  /** The star on the top: its light on the snow and its rays. */
+  private shine(k: number): void { this.st.star(k); this.star.power = k; }
+  private look(at: V3 | null): void { this.ctx.player.lookAt(at); }
+
+  /** Nobody is meant to know yet who she is: a dark shape, hood up, and a red scarf. */
+  private arrive(): void { const { ctx, her } = this; her.dark = true; her.wearing('hood'); her.span = SHEET.w / 2; for (const c of [0, CH.dress]) ctx.reveal.set(c, 1); for (const a of ctx.actors) if (a !== ctx.player) a.visible = false; }
+
+  // ───────────────────────────────────────── 1 cover
+  private toCover(): void {
+    const { ctx, st } = this; this.now = 'cover';
+    this.arrive(); ctx.player.visible = false;
+    this.hold.reset(); this.hold.close(true); ctx.cam.cut(COVER);
+    for (let i = 0; i < LAMPS - 1; i++) st.lamp(i, 0);
+    st.lamp(LAMPS - 1, 0.34); this.shine(0); ctx.mood.set(DIM);
+  }
+  private async cover(): Promise<void> {
+    const { ctx, st } = this;
+    this.toCover();
+    await ctx.cutscene(async () => {
+      await ctx.wait(0.05); this.toCover();                          // the game has put her where she stood; the lens stays with the hands
+      await ctx.wait(0.6);
+      audio.loop('snow', 0.5, 2); audio.loop('wind', 0.16, 3);
+      this.opening = true; const lit = this.light(); void ctx.mood.to(UNDIM, 2.6);
+      await this.fly(RISE, 5.0, ease.inOut, (k) => { ctx.player.visible = k > 0.05; if (k > 0.55 && this.hold.isClose) this.hold.close(false); st.lamp(LAMPS - 1, lerp(0.34, 1, smoothstep(0.02, 0.2, k))); });
+      ctx.cam.cut('main'); this.mark(1);
+      await lit; await ctx.wait(0.7);
+      await this.line('pro.1', 2.6); await ctx.wait(0.35);
+      await this.line('pro.2', 3.4); await ctx.wait(0.4);
+    }, { skip: true });
+    this.allLit();
+  }
+  /** Somebody lights the way up the mountain, bend by bend, while the lens moves back; the last light is a star. */
+  private async light(): Promise<void> {
+    const { ctx, st } = this;
+    await ctx.wait(1.75);
+    for (let n = 0; n < LAMPS - 1; n++) {
+      const i = LAMPS - 2 - n, top = i === 0; void ctx.tween(top ? 0.9 : 0.42, (k) => st.lamp(i, k < 0.3 ? k * 4.4 : 1.32 - 0.32 * smoothstep(0.3, 1, k)), ease.linear);
+      if (n < 2) audio.sfx('light', { gain: 0.5 });
+      audio.sfx('ding', { take: 0, pitch: UP[n], gain: top ? 0.8 : 0.34 + 0.02 * n, pan: clamp((st.lights[i][0] - 4) * 0.05, -0.6, 0.6) });
+      if (top) { audio.sfx('sparkle', { gain: 0.5, delay: 0.1 }); await ctx.tween(1.1, (k) => this.shine(k < 0.25 ? k * 6 : lerp(1.5, 1, smoothstep(0.25, 1, k))), ease.linear); } else await ctx.wait(0.30 - 0.010 * n);
+    }
+  }
+  private allLit(): void { for (let i = 0; i < LAMPS; i++) this.st.lamp(i, 1); this.shine(1); this.ctx.player.visible = true; }
+
+  // ───────────────────────────────────────── 2 letter
+  private turns = 0; private up = 0; private since = 0; private touched = 0; private folded = false;
+  /** What a click means in the close-up. */
+  private want: '' | 'flap' | 'page' = '';
+  private readonly foldAt: [number, number, number] = [0, 0, 0];
+  private async letter(): Promise<void> {
+    const { ctx, hold } = this, h = hold.at, pg = hold.page;
+    this.allLit(); this.now = 'flap';
+    const grip = (b: number, a = 1) => { for (const [p, s] of [[h.left, -1], [h.right, 1]] as const) { p.x = s * lerp(ENVELOPE.w / 2, GRIP[0], b); p.y = lerp(-0.012, GRIP[1], b); p.z = 0.030 * a; } };
+    const lens = (k: number) => this.st.lamp(LAMPS - 1, lerp(1, 0.34, smoothstep(0.35, 0.95, k)));   // close by, her lantern is only a warm edge
+    if (store.num('prologue.s') < 2) {
+      const free = ctx.app.input.lock('letter');
+      this.her.settle('holdOut'); hold.reset(); void ctx.mood.to(DIM, 2.4);
+      await this.fly(DOWN, 2.6, ease.inOut, (k) => { lens(k); if (k > 0.6 && !hold.isClose) hold.close(true); ctx.player.visible = k < 0.93; });
+      // By itself. Twice.
+      let last = 0; const lift = (to: number, s: number, e: Ease = ease.inOut) => { const from = h.flap.tilt, me = ++last; return ctx.tween(s, (k) => { if (me === last) h.flap.tilt = lerp(from, to, k); }, e); };
+      await ctx.wait(0.5); audio.sfx('leaf'); await lift(-0.42, 0.45); await ctx.wait(0.25); await lift(-0.10, 0.3); await ctx.wait(0.35);
+      void this.g.tell('pro.3', { hold: 3.4 }); audio.sfx('leaf', { pitch: 2 }); await lift(-0.72, 0.5); void lift(-0.40, 0.8);
+      free(); this.want = 'flap';
+      await ctx.until(() => this.want !== 'flap');
+      // Of course she does.
+      const lock = ctx.app.input.lock('page');
+      audio.sfx('page'); void lift(-3.35, 0.42, ease.out); await ctx.wait(0.22);
+      // Out it comes, folded once, on its side; turns upright, opens.
+      h.page.on = true; h.page.r = Math.PI / 2; h.page.z = -0.0012; pg.book = 1; h.page.y = 0; hold.stiff(1);
+      await ctx.tween(0.5, (k) => { h.page.y = 0.132 * k; }, ease.inOut);
+      audio.sfx('page', { pitch: 2, delay: 0.25 });
+      void ctx.cam.play(PAGE, 1.1);
+      await ctx.tween(0.95, (k) => {
+        const a = smoothstep(0, 0.55, k), b = smoothstep(0.25, 1, k);
+        h.page.y = lerp(0.132, 0, a); h.page.z = lerp(-0.0012, 0.030, smoothstep(0, 0.4, k)); h.page.r = (Math.PI / 2) * (1 - smoothstep(0.05, 0.75, k)); pg.book = 1 - b; hold.stiff(1 - smoothstep(0.35, 0.8, k));
+        h.env.y = h.flap.y = -0.30 * smoothstep(0.1, 0.9, k); grip(b, a);
+        for (const p of [h.left, h.right]) { p.y -= 0.03 * Math.sin(a * Math.PI); p.tilt = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.9; }
+      }, ease.linear);
+      this.mark(2); void this.g.tell('pro.4', { hold: 3 });
+      lock();
+    }
+    // The page picture. This is also where a reload brings her back to.
+    this.now = 'page'; hold.close(true); ctx.player.visible = false; h.env.on = h.flap.on = false; Object.assign(h.page, { on: true, x: 0, y: 0, z: 0.030, r: 0 }); pg.book = 0; hold.stiff(0); grip(1); lens(1); h.left.tilt = h.right.tilt = 0;
+    if (!ctx.cam.moving) ctx.cam.cut(PAGE);
+    ctx.mood.set(DIM);
+    await ctx.wait(0.4);
+    this.since = this.touched = ctx.time; this.turns = 0; this.folded = false; this.want = 'page'; this.aim();
+    await ctx.until(() => { const t = ctx.time - this.since; return this.up === 0 && ((t > 10 && this.turns > 0 && ctx.time - this.touched > 3.2) || t > 16 + this.turns * 1.5 || t > 26); });
+    this.want = ''; this.now = 'back';
+    const lock2 = ctx.app.input.lock('page');
+    audio.sfx('page', { pitch: -2 });
+    const yl = h.left.y; await ctx.tween(0.7, (k) => { h.page.y = -0.24 * k; h.left.y = lerp(yl, -0.26, k); h.right.y = GRIP[1] - 0.24 * k; }, ease.in);
+    this.mark(3); hold.close(false); hold.reset(); ctx.player.visible = true; this.take(true); void ctx.mood.to(UNDIM, 2);
+    await this.fly(DOWN.map((k) => ({ ...k, t: 1 - k.t })).reverse(), 2.4, ease.inOut, (k) => lens(1 - k));
+    ctx.cam.cut('main'); lock2();
+  }
+  private aim(): void { const u = this.turns % 2 ? 1 : -1, x = 0.0666 * u; this.foldAt[0] = HOLD[0] + x; this.foldAt[1] = HOLD[1] + 0.02; this.foldAt[2] = HOLD[2] + 0.03; }
+  /** She turns it round, to be sure. */
+  private async turn(): Promise<void> {
+    if (this.up) return; this.up = 1; this.turns++; this.touched = this.ctx.time;
+    const h = this.hold.at, from = h.page.r, to = from + Math.PI, y0 = h.left.y, y1 = this.turns % 2 ? 0.012 : GRIP[1]; audio.sfx('page', { pitch: 1 });
+    if (this.turns === 1) void this.ctx.wait(0.8).then(() => this.g.tell('pro.5', { hold: 3.4 }));
+    // Round it goes with a little too much swing; the hands let go, wait for it, take it again.
+    await this.ctx.tween(1.05, (k) => {
+      const t = clamp(k / 0.72, 0, 1), a = t * t * (3 - 2 * t), s = Math.sin(clamp(k / 0.80, 0, 1) * Math.PI), over = k > 0.72 ? 0.055 * Math.sin(((k - 0.72) / 0.28) * Math.PI) : 0;
+      h.page.r = lerp(from, to, a) + over; h.page.y = 0.006 * s;
+      for (const [p, g] of [[h.left, -1], [h.right, 1]] as const) { p.x = g * (GRIP[0] + 0.052 * s); p.y = (g < 0 ? lerp(y0, y1, a) : GRIP[1]) + g * 0.034 * Math.sin(clamp(k / 0.8, 0, 1) * Math.PI * 2) * s; p.r = -g * 0.32 * s + over; p.tilt = 0.85 * s; }
+    }, ease.linear);
+    h.page.r = to % (Math.PI * 2); this.aim(); this.up = 0; this.touched = this.ctx.time;
+  }
+  private async fold(): Promise<void> {
+    if (this.up) return; this.up = 1; this.folded = true; this.touched = this.ctx.time; const pg = this.hold.page; audio.sfx('flutter', { gain: 0.6 }); void this.g.tell('pro.6', { hold: 3.2 });
+    await this.ctx.tween(1.1, (k) => { pg.tremble = 0.9 * Math.sin(Math.min(1, k * 1.6) * Math.PI) ** 0.7 * (1 - k); }, ease.linear); pg.tremble = 0; this.up = 0;
+  }
+
+  // ───────────────────────────────────────── 3 window
+  /** The page is in her hands while she walks. */
+  private inHand = false; private lifted = 0;
+  private take(on: boolean): void { const p = this.hold.page; this.inHand = on; p.visible = on; p.flag = 0; p.wrap(0); p.flutter(on ? 0.45 : 0, 5); this.her.settle(on ? 'read' : 'stand'); if (on) this.carry(); }
+  /** Between her mittens; `lifted` = held up and turned towards the window. */
+  private carry(): void {
+    const h = this.her.hold, y = this.ctx.player.yaw, k = this.lifted; h.updateWorldMatrix(true, false); h.getWorldPosition(this.hold.pos);
+    this.hold.rot.set(-0.42 * (1 - k), y + Math.PI * (1 - k), 0);
+  }
+  private things(): void {
+    const { ctx, st } = this, busy = () => this.now === 'window' && !ctx.gone, look = this.foldAt;
+    ctx.interact({ id: 'flap', at: HOLD, r: 0.5, remote: true, quiet: true, when: () => this.want === 'flap', use: () => { this.want = ''; } });
+    ctx.interact({ id: 'page', at: HOLD, r: 0.5, remote: true, quiet: true, when: () => this.want === 'page' && this.up === 0, use: () => { void this.turn(); } });
+    for (const [i, up] of [0.06, 0, -0.06].entries()) { const at = { get x() { return look[0]; }, get y() { return look[1] + up * Math.cos(PITCH * D); }, get z() { return look[2] - up * Math.sin(PITCH * D); } }; ctx.interact({ id: `fold${i || ''}`, at: { pos: at } as never, lift: 0, r: 0.032, remote: true, quiet: true, priority: 0.6, when: () => this.want === 'page' && this.up === 0 && !this.folded && (this.turns > 0 || ctx.time - this.since > 6), use: () => { void this.fold(); } }); }
+    ctx.interact({ id: 'window', at: st.windowAt, r: 1.05, stand: [KNOCK[0], KNOCK[2]], when: busy, use: () => this.knock() });
+    // Everything else answers, too: she is a polite person.
+    const dark = (id: string, at: V3, stand: V3) => ctx.interact({ id, at, r: 1.0, stand: [stand[0], stand[2]], when: busy, use: async () => { audio.sfx('knock', { pitch: -3 }); await this.her.play('knock'); await ctx.wait(0.45); audio.sfx('snowfall'); await this.plop.fall(ctx.player.pos); audio.sfx('pof'); void this.her.play('surprise'); await ctx.wait(1.5); void this.her.play('shake'); await ctx.wait(0.35); await this.plop.shake(); this.look(st.windowAt); } });
+    dark('shop', inHouse(SHOP, -0.4, 1.2, SHOP.d / 2 + 0.2), inHouse(SHOP, -0.6, 0, SHOP.d / 2 + 0.75));
+    dark('near', inHouse(NEAR, 0.9, 1.3, NEAR.d / 2), [-8.4, 0, 6.6]);
+    ctx.interact({ id: 'barrel', at: [BARREL[0], 0.6, BARREL[2]], r: 0.6, stand: [BARREL[0] + 0.35, BARREL[2] + 0.95], when: busy, use: async () => { await this.her.play('peek'); audio.sfx('tok', { pitch: 7 }); await this.her.play('shiver'); } });
+    ctx.interact({ id: 'milestone', at: [MILESTONE[0], 0.7, MILESTONE[2]], r: 0.7, stand: [MILESTONE[0] - 0.5, MILESTONE[2] + 0.9], when: busy, use: () => this.her.play('bow').then(() => undefined) });
+    ctx.interact({ id: 'snowman', at: [SNOWMAN[0], 0.6, SNOWMAN[2]], r: 0.6, stand: [SNOWMAN[0] - 0.55, SNOWMAN[2] + 0.8], when: busy, use: () => this.her.play('bow').then(() => undefined) });
+    // The mountain can wait: there is still a light down here.
+    ctx.interact({ id: 'path', at: [1.7, 1.5, -5.2], r: 1.6, stand: [2.1, 1.6], when: busy, use: async () => { await this.her.play('look'); await this.her.play('shake'); this.look(st.windowAt); await ctx.wait(0.6); } });
+    ctx.interact({ id: 'up', at: [1.4, 1.2, -4.6], r: 1.9, stand: [1.25, -4.2], when: () => this.now === 'leave', use: () => this.leave() });
+  }
+  private async search(): Promise<void> {
+    const { ctx, st } = this;
+    this.now = 'window'; this.allLit(); this.take(true); this.look(st.windowAt);
+    this.g.nudge('nud.walk', { draw: 'walk', until: () => ctx.player.walked > 0.6 || this.now !== 'window', after: 0.8 });
+    // The window calls: it flickers, and after a while somebody moves behind it.
+    let t = 0, seen = 0;
+    const off = ctx.every(0.1, () => { if (this.now !== 'window') return; t += 0.1; const f = t % 5.2; st.window(f < 0.5 ? 0.82 + 0.18 * Math.cos(f * 25) : 1, 0.8); if (t > 12 + seen * 11) { seen++; void this.pass(); } });
+    await ctx.until(() => this.now === 'dark');
+    off();
+  }
+  /** Somebody crosses the room. */
+  private async pass(): Promise<void> { const f = this.st.glass.uFig.value; await this.ctx.tween(3.2, (k) => { if (this.now !== 'window') return; f.set(lerp(-0.35, 2.25, k), 0.60 + 0.02 * Math.abs(Math.sin(k * 16)), 1, 0.42 * Math.sin(k * Math.PI)); }, ease.linear); if (this.now === 'window') f.w = 0; }
+  private async knock(): Promise<void> {
+    const { ctx, st, her } = this, f = st.glass.uFig.value, h = st.glass.uFig2.value;
+    this.now = 'knock'; this.look(null);
+    await ctx.cutscene(async () => {
+      void ctx.cam.play('window', 1.6);
+      await ctx.wait(0.35); audio.sfx('knock'); await her.play('knock');
+      f.set(-0.2, 0.66, 1, 0); h.set(0, 0, 0, 0);
+      await ctx.tween(1.3, (k) => { f.set(lerp(-0.25, 0.78, k), 0.66 + 0.025 * Math.abs(Math.sin(k * 9)), 1, smoothstep(0, 0.9, k)); }, ease.out);
+      her.settle('show'); st.window(1, 0.4); await ctx.tween(0.45, (k) => { this.lifted = k; }, ease.out);
+      // He leans over it for a long time. One way, the other way.
+      await ctx.tween(0.7, (k) => { f.x = lerp(0.78, 0.98, k); f.y = 0.66 - 0.10 * k; h.x = 0.30 * k; }, ease.inOut); await ctx.wait(1.0);
+      await ctx.tween(0.45, (k) => { h.x = lerp(0.30, -0.42, k); f.x = lerp(0.98, 1.02, k); }, ease.inOut); await ctx.wait(0.8);
+      await ctx.tween(0.4, (k) => { h.x = lerp(-0.42, 0, k); f.x = lerp(1.02, 0.82, k); f.y = lerp(0.56, 0.66, k); }, ease.inOut); await ctx.wait(0.35);
+      // No.
+      await ctx.tween(1.5, (k) => { f.z = Math.cos(k * Math.PI * 4); h.set(0.05 * Math.sin(k * 25), 1.16 + 0.05 * Math.sin(k * 30), 0.62, smoothstep(0.1, 0.25, k) * (1 - smoothstep(0.85, 1, k))); }, ease.linear);
+      f.z = 1; await ctx.wait(0.4);
+      await ctx.tween(0.7, (k) => { f.w = 1 - k; f.x = lerp(0.82, 0.45, k); }, ease.in);
+      void ctx.tween(0.5, (k) => { this.lifted = 1 - k; }); her.settle('read');
+      await ctx.tween(0.35, (k) => st.window(k < 0.3 ? 1.12 : 1 - k), ease.linear); st.window(0); audio.sfx('snuff', { pan: -0.4 });
+      this.mark(4);
+      await ctx.wait(0.5);
+    }, { skip: true });
+    this.lifted = 0; f.w = 0; st.window(0); this.mark(4);
+    await ctx.wait(1.0); this.now = 'dark';
+  }
+
+  // ───────────────────────────────────────── 4 dark: cut to the music. 0 = the summit lantern
+  private async dark(): Promise<void> {
+    const { ctx, st, her } = this;
+    this.now = 'dark'; this.lifted = 0;
+    await ctx.cutscene(async () => {
+      void ctx.cam.play('main', 2.2); this.take(true); st.window(0); this.look(null);
+      await ctx.player.walkTo(UNDER_LAMP, { speed: 1.9 }); await ctx.player.turnTo([SUMMIT[0], SUMMIT[2]]);
+      await ctx.wait(0.9);
+      audio.cue('wind'); const t0 = ctx.time, at = (t: number) => ctx.until(() => ctx.time - t0 >= t);
+      audio.loop('snow', 0, 2);
+      void ctx.mood.to({ wind: 0.9, snowfall: 0.9 }, 5.5);
+      void ctx.tween(6, (k) => { this.snow.speed.set(lerp(0.25, -3.2, k), lerp(-0.62, -1.1, k), lerp(0.05, -1.8, k)); }, ease.in);
+      // Thirteen of them, from the star down. The last one is hers.
+      void at(0.2).then(() => ctx.tween(0.35, (k) => this.shine(1 - k), ease.in));
+      for (let i = 0; i < LAMPS - 1; i++) void at(0.25 + 3.1 * (1 - Math.pow(1 - i / (LAMPS - 2), 1.6))).then(() => this.snuff(i));
+      await at(0.75); her.settle('lookup'); this.look([SUMMIT[0], 16, SUMMIT[2]]);
+      await at(3.0); her.settle('read'); this.look(null);
+      await at(3.35); await this.lose(at);
+    });
+    await this.wave();
+  }
+  private async snuff(i: number): Promise<void> {
+    const { ctx, st } = this, p = st.lights[i]; audio.sfx('snuff', { pitch: 6 - i, pan: clamp(p[0] * 0.03, -1, 1), gain: 0.35 + 0.05 * i });
+    await ctx.tween(0.24, (k) => st.lamp(i, k < 0.35 ? 1 + 0.35 * k : Math.max(0, 1 - (k - 0.35) * 1.6)), ease.linear); st.lamp(i, 0);
+  }
+  /** The page stands up in her hands. She has it. She has it! She has it on her face. */
+  private async lose(at: (t: number) => Promise<void>): Promise<void> {
+    const { ctx, hold, her, st } = this, p = ctx.player, pg = hold.page, up = SHEET.h / 2;
+    void ctx.cam.play(NEAR_HER, 1.5, ease.inOut);
+    audio.sfx('flutter');
+    const hx = p.pos.x, hz = p.pos.z, hy = p.pos.y, front = (d: number, y: number) => { hold.pos.set(p.pos.x + Math.sin(p.yaw) * d, hy + y, p.pos.z + Math.cos(p.yaw) * d); };
+    // Held at two corners, beating like a flag.
+    this.inHand = false; pg.flutter(1.2, 11); const y1 = hold.pos.y - hy;
+    void ctx.tween(0.55, (k) => { pg.flag = k; hold.rot.set(lerp(-0.42, 0.20, k), Math.PI, 0); front(0.27, lerp(y1, 0.55 + up, k)); }, ease.back);
+    // The lamp beside her is fighting, too.
+    void ctx.tween(2.9, (k) => st.lamp(LAMPS - 1, 0.72 + 0.28 * Math.sin(k * 60) * Math.sin(k * 23)), ease.linear);
+    // Click, or not: the wind does not wait.
+    const t = this.tap(1.15); await Promise.race([t.done, at(4.75)]); t.off();
+    audio.sfx('page');
+    await ctx.tween(0.16, (k) => { front(0.27, lerp(0.55 + up, 0.56, k)); pg.flag = 1 - k; pg.flutter(1.2 - k); }, ease.out);
+    await ctx.wait(0.30);
+    // Slap. It turns her right round, arms out.
+    this.now = 'slap'; audio.sfx('slap'); her.settle('slapped');
+    const y0 = p.yaw, spin = Math.PI * 0.94;
+    await ctx.tween(0.30, (k) => { p.yaw = y0 + spin * k; const q = smoothstep(0, 0.3, k); front(lerp(0.27, 0.175, q), lerp(0.56, 0.80, q)); hold.rot.set(0, p.yaw, 0.12 * k); pg.wrap(q, 0.17); }, ease.out);
+    await ctx.tween(0.55, (k) => { p.yaw = y0 + spin + 0.10 * Math.sin(k * 15) * (1 - k); front(0.175, 0.80 + 0.012 * Math.sin(k * 20)); hold.rot.set(0, p.yaw, 0.12 * Math.cos(k * 14)); pg.flutter(0.35, 16); }, ease.linear);
+    // Off it peels, and up, and up.
+    audio.sfx('flutter'); const s: V3 = [hold.pos.x, hold.pos.y, hold.pos.z], e: V3 = [SUMMIT[0], SUMMIT[1] + 0.6, SUMMIT[2]], c1: V3 = [hx - 1.7, hy + 3.3, hz + 1.3], c2: V3 = [3, 12.5, -34], ry = hold.rot.y;
+    void ctx.tween(1.95, (k) => {
+      const q = 1 - k; pg.wrap(Math.max(0, 1 - k * 8), 0.17); pg.flag = smoothstep(0.02, 0.15, k) * 0.8; pg.flutter(1.6, 13);
+      const f = (i: number) => s[i] * q * q * q + 3 * c1[i] * q * q * k + 3 * c2[i] * q * k * k + e[i] * k * k * k;
+      hold.pos.set(f(0) + Math.sin(k * 17) * 0.9 * q * smoothstep(0, 0.2, k), f(1), f(2)); hold.rot.set(Math.sin(k * 11) * 0.8, ry + Math.sin(k * 7) * 0.7, k * 9); hold.size = 1 + 8 * k * k;
+    }, ease.in).then(() => { pg.visible = false; hold.size = 1; });
+    void ctx.cam.play('main', 1.25, ease.inOut); her.settle('stand'); await ctx.player.turnTo([SUMMIT[0], SUMMIT[2]]);
+    void her.play('grab');
+    await at(6.3);
+  }
+
+  // ───────────────────────────────────────── 5 wave. 0 = 6.3 s of the cue, 3.3 = white
+  private async wave(): Promise<void> {
+    const { ctx, st } = this;
+    this.now = 'wave';
+    await ctx.cutscene(async () => {
+      void ctx.tween(0.2, (k) => st.lamp(LAMPS - 1, 1 - k), ease.linear).then(() => st.lamp(LAMPS - 1, 0)); audio.sfx('snuff', { pitch: -9, gain: 1 });
+      await ctx.wait(0.3);
+      void ctx.mood.to({ wind: 2.4, windYaw: 168 }, 0.7); void ctx.tween(0.5, (k) => { this.snow.speed.set(lerp(-3.2, -9, k), lerp(-1.1, -0.4, k), lerp(-1.8, -12, k)); }, ease.out); ctx.cam.shake(0.5, 2.6);
+      await ctx.wait(0.3); this.words.fly.value = 0;
+      await ctx.wait(0.4);
+      await ctx.tween(2.3, (k) => this.drain(k), ease.linear);
+      this.blank(1.4);
+    });
+    this.mark(5);
+  }
+  /** How far the white has come, 0..1. In the picture the edge moves evenly: slowly down the mountain, in one leap over the wood behind the roofs, slowly through the street. */
+  private drain(k: number): void {
+    const { a, b } = this.ctx.reveal, r = k < 0.5 ? lerp(0, 66, Math.pow(k / 0.5, 1.15)) : k < 0.6 ? lerp(66, 94, (k - 0.5) / 0.1) : lerp(94, 124, (k - 0.6) / 0.4);
+    for (const c of [0, CH.dress]) { const o = c * 4; a[o] = SUMMIT[0]; a[o + 1] = SUMMIT[1]; a[o + 2] = SUMMIT[2]; a[o + 3] = r; b[c * 2] = -1; }
+  }
+  /** Paper and line. */
+  private blank(seconds: number): void {
+    const { ctx, st } = this;
+    for (const c of [0, CH.dress]) ctx.reveal.set(c, 0);
+    for (let i = 0; i < LAMPS; i++) st.lamp(i, 0); st.window(0); this.shine(0);
+    this.snow.speed.set(-0.5, -0.4, -0.6); this.snow.amount(0.25, 0.8); this.snow.tint.set(0.62, 0.62, 0.66);
+    void ctx.mood.to(WHITE, seconds); audio.loop('wind', 0, 0.2); audio.loop('snow', 0, 0.2); this.feet.tone(0.10, 0.09, 0.11, 0.95);
+    this.take(false);
+  }
+
+  // ───────────────────────────────────────── 6 white
+  private async white(): Promise<void> {
+    const { ctx, her } = this;
+    this.now = 'white';
+    await ctx.cutscene(async () => {
+      her.settle('lookup');
+      await ctx.wait(0.4); audio.sfx('glass'); await ctx.wait(1.9);
+      her.settle('stand');
+      await this.line('pro.7', 2.0); await ctx.wait(0.5);
+      void her.play('empty'); await this.line('pro.8', 3.6);
+      void ctx.cam.play({ ...SHOT, look: [1.0, 1.9, 2], frame: [12.8, 7.2], pitch: 5 } as Shot, 3.0);
+      her.scarf.mood = 'flag'; await this.line('pro.9', 4.0);
+      void her.play('pat'); await ctx.wait(1.4);
+      void ctx.cam.play('main', 2.4); her.scarf.mood = 'free';
+    }, { skip: true });
+    this.leaving();
+  }
+  private leaving(): void {
+    const { ctx } = this;
+    // Late ones come past her and up the mountain, again and again: that way.
+    let t = 2; ctx.every(0.1, () => { if (this.now === 'leave' && (t -= 0.1) <= 0) { t = 7; this.late.fly.value = 0; audio.sfx('flutter', { gain: 0.35 }); } });
+    this.now = 'leave'; ctx.cam.play('main', 1.2).catch(() => undefined); void this.g.tell('pro.10', { hold: 4 });
+    ctx.zone([[-1.2, -3.2], [4, -3.2], [4, -7], [-1.2, -7]], { enter: () => { void this.leave(); } });
+  }
+  private async leave(): Promise<void> { if (this.now !== 'leave') return; this.now = 'gone'; await this.g.next(); }
+
+  /** The whole evening, from where she left it. */
+  async run(): Promise<void> {
+    const { ctx } = this, s = store.num('prologue.s');
+    this.arrive();
+    if (ctx.app.params.state === 'ink') { this.words.fly.value = 1e3; this.blank(0); this.now = 'still'; return; }
+    if (s >= 5) { this.words.fly.value = 1e3; this.blank(0); ctx.player.place(UNDER_LAMP, Math.PI); await ctx.wait(0.05); this.leaving(); return; }
+    if (s >= 1) await ctx.wait(0.05); else await this.cover();
+    if (s < 3) await this.letter();
+    if (s < 4) await this.search(); else { ctx.player.place([-3.6, 0, 4.6], Math.PI * 0.9); this.st.window(0); }
+    await this.dark();
+    await this.white();
+  }
+}
+const live = new WeakMap<SceneCtx, Prologue>();
 
 export default defineScene({
   id: 'prologue', title: 'One Letter Left', base: 'manual',
-  mood: { ...MOODS.snowNight, snow: 0, disc: 0, fogNear: 60, fogFar: 300, wind: 0.22 },
-  shots: { main: SHOT },
+  mood: NIGHT,
+  shots: { main: SHOT, cover: COVER, hands: HANDS, page: PAGE, close: NEAR_HER, window: { look: [-5.35, 1.45, 1.6], yaw: 12, pitch: 5, fov: 26, frame: [7.4, 4.16], parallax: 0.6 } },
   spawns: { street: { at: HER, yaw: 180 } },
   next: ['a1s1'],
-  async build(ctx) {
-    ctx.reveal.set(0, 1);
-    await buildStreet(ctx);
-    ctx.nav.area([[-9.4, 9.4], [10, 9.4], [10, 5.6], [5, 3.4], [2.6, -4.4], [0.4, -4.4], [-1.6, 2.2], [-4.3, 2.6], [-8.6, 5.2]], ground);
-  },
-  start() { /* the flow comes next */ },
+  async build(ctx) { const p = new Prologue(ctx); live.set(ctx, p); await p.build(); (globalThis as Record<string, unknown>).__pro = p; },
+  start: (ctx) => live.get(ctx)!.run(),
 });

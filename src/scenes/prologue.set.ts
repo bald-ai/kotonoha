@@ -6,14 +6,13 @@
  *
  * One sentence: a very small person under a mountain that fills the sky. Everything is placed by eye in the picture `SHOT` (see View).
  */
-import type { Mesh, RawShaderMaterial } from 'three';
 import { Geo, curve, fbm2, lerp, noise2, rng, smoothstep, type Part, type V2, type V3 } from '../kit/geo';
 import type { Shot } from '../core/camera';
 import { worldMaterial } from '../core/materials';
 import { PIGMENT as P } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
 import { Nature } from '../kit/nature';
-import { mountainMaterial, skyMaterial, snowMaterial } from './prologue.paint';
+import { glassMaterial, glassUniforms, mountainMaterial, skyMaterial, snowMaterial, snowyMaterial, type GlassUniforms } from './prologue.paint';
 
 const D = Math.PI / 180;
 
@@ -79,25 +78,31 @@ export function mountain(x: number, z: number): number {
   }
   return m + 0.35 * fbm2(x * 0.22, z * 0.14, 3, 9);
 }
-const near2 = (x: number, z: number, h: HouseSpec) => { const c = Math.cos(h.yaw * D), s = Math.sin(h.yaw * D), dx = x - h.x, dz = z - h.z, u = Math.abs(dx * c - dz * s) - h.w / 2, v = Math.abs(dx * s + dz * c) - h.d / 2; return Math.hypot(Math.max(0, u), Math.max(0, v)) + Math.min(0, Math.max(u, v)); };
+const near2 = (x: number, z: number, h: HouseSpec) => { if (Math.abs(x - h.x) + Math.abs(z - h.z) > 14) return 9; const c = Math.cos(h.yaw * D), s = Math.sin(h.yaw * D), dx = x - h.x, dz = z - h.z, u = Math.abs(dx * c - dz * s) - h.w / 2, v = Math.abs(dx * s + dz * c) - h.d / 2; return Math.hypot(Math.max(0, u), Math.max(0, v)) + Math.min(0, Math.max(u, v)); };
 /** The trodden way: from under the lower edge of the picture past her to the mouth of the path. */
-const WAY: V2[] = curve([[-0.9, 0, 23], [-0.4, 0, 15], [0.1, 0, 7], [0.5, 0, 1.5], [1.3, 0, -4.6]], 24).map((p) => [p[0], p[2]]);
+const WAY: V2[] = curve([[-0.9, 0, 23], [-0.4, 0, 15], [0.1, 0, 7], [0.5, 0, 1.5], [1.3, 0, -4.6]], 10).map((p) => [p[0], p[2]]);
 const segDist = (l: readonly V2[], x: number, z: number) => { let d = 1e9; for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], bx = l[i][0] - ax, bz = l[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1))); d = Math.min(d, Math.hypot(ax + bx * t - x, az + bz * t - z)); } return d; };
 /** Ground under the feet. The same function is used for the snow, the walls and the boots. */
 export function ground(x: number, z: number): number {
   let y = 0.10 * fbm2(x * 0.16 + 3, z * 0.16, 3, 4) + 0.05 * noise2(x * 0.7, z * 0.55, 3);
   // Snow is piled up along the walls, trodden down where people walk.
   let w = 9; for (const h of [LAST, SHOP, NEAR]) w = Math.min(w, near2(x, z, h));
-  y += 0.42 * Math.exp(-Math.max(0, w) * 1.5) - 0.10 * Math.exp(-((segDist(WAY, x, z) / 1.05) ** 2));
+  if (w < 6) y += 0.42 * Math.exp(-Math.max(0, w) * 1.5);
+  if (x > -5 && x < 5 && z > -8) y -= 0.10 * Math.exp(-((segDist(WAY, x, z) / 1.05) ** 2));
   y += 0.35 * smoothstep(9, 15, Math.abs(x)) + 0.5 * smoothstep(12, 20, z) * smoothstep(1.6, 6, Math.abs(x + 0.6));
   const k = smoothstep(-6.5, -17, z);
   return k > 0 ? lerp(y, Math.max(y * 0.5 + 0.045 * (-6 - z), mountain(x, z)), k) : y;
 }
 
-/** Fourteen lanterns, from the summit down to her. Places in the picture for the mountain, on the ground for the last two. */
-const TRAIL: V2[] = [[0.5785, 0.088], [0.5600, 0.122], [0.6010, 0.157], [0.5460, 0.196], [0.6170, 0.238], [0.5330, 0.284], [0.6270, 0.334], [0.5250, 0.388], [0.6120, 0.440], [0.5330, 0.492], [0.5880, 0.541], [0.5420, 0.584]];
+/**
+ * Fourteen lanterns, from the summit down to her. Places in the picture for the mountain, on the ground for the last two.
+ * They climb in bends that grow narrower towards the top: whoever looks a little longer sees a Christmas tree of lights, with its star on the summit.
+ */
+const TRAIL: V2[] = [[0.5785, 0.088], [0.5650, 0.124], [0.5975, 0.161], [0.5450, 0.202], [0.6170, 0.247], [0.5260, 0.296], [0.6340, 0.349], [0.5080, 0.405], [0.6460, 0.460], [0.5180, 0.505], [0.5760, 0.548], [0.5480, 0.588]];
 export const LAMPS = 14;
-export function lampSpots(): V3[] { const v = new View(); return [...TRAIL.map(([x, y]) => v.hit(x, y + 0.012, ground, 30)), [1.35, ground(1.35, -4.4), -4.4], [1.95, ground(1.95, 5.1), 5.1]]; }
+/** The one she stands under. */
+export const LAST_LAMP: V3 = [1.42, 0, 4.9];
+export function lampSpots(): V3[] { const v = new View(); return [...TRAIL.map(([x, y]) => v.hit(x, y + 0.012, ground, 30)), [1.35, ground(1.35, -4.4), -4.4], [LAST_LAMP[0], ground(LAST_LAMP[0], LAST_LAMP[2]), LAST_LAMP[2]]]; }
 
 // ---------------------------------------------------------------- building
 
@@ -173,15 +178,18 @@ export interface Street {
   readonly lights: readonly V3[];
   /** 0..1.. each: how bright a lantern burns. */
   lamp(i: number, power: number): void;
-  /** How bright the last window is. */
-  window(power: number): void;
+  /** The light over the summit lantern: 1 = as it stands there, 1.5 = the moment it is lit. */
+  star(power: number): void;
+  readonly starAt: V3;
+  /** How bright the last window is; `halo` = the haze around it, thinner when somebody is to be seen behind the paper. */
+  window(power: number, halo?: number): void;
   readonly windowAt: V3;
-  readonly glass: RawShaderMaterial;
-  readonly pane: Mesh;
+  /** The paper of the window and the shadow behind it. */
+  readonly glass: GlassUniforms;
   readonly signs: readonly Sign[];
 }
 
-/** Reveal channels of the lights, so that their halos can be switched one by one. */
+/** Reveal channels of the lights, so that their halos can be switched one by one: 14 lanterns, window, star, light on the snow under the window. */
 export const LIGHT_CH = 20;
 
 export async function buildStreet(ctx: SceneCtx): Promise<Street> {
@@ -192,11 +200,11 @@ export async function buildStreet(ctx: SceneCtx): Promise<Street> {
 
   // 1. Snow under everything, near and far.
   const g = ctx.geo(3), id = 40;
-  g.sheet(92, 72, (u, v) => { const z = lerp(24, -10.4, Math.pow(v, 0.9)), x = (u - 0.5) * lerp(30, 62, v); return [x, ground(x, z), z]; }, { kind: 'snow', color: SNOW, id, line: 'thin' });
+  g.sheet(76, 58, (u, v) => { const z = lerp(24, -10.4, Math.pow(v, 0.9)), x = (u - 0.5) * lerp(30, 62, v); return [x, ground(x, z), z]; }, { kind: 'snow', color: SNOW, id, line: 'thin' });
   ctx.add(g, { material: snowMat });
   await ctx.breathe();
   // The mountain. More columns where the path is; uv carries the distance to it and the height.
-  const m = ctx.geo(4), path: V2[] = [...spots.slice(0, 13).map((p) => [p[0], p[2]] as const), [1.3, -4]], NU = 150, NV = 104;
+  const m = ctx.geo(4), path: V2[] = [...spots.slice(0, 13).map((p) => [p[0], p[2]] as const), [1.3, -4]], NU = 118, NV = 84;
   m.sheet(NU, NV, (u, v) => { const z = lerp(-9.6, -122, Math.pow(v, 0.94)), s = u * 2 - 1, e = 0.36 * s + 0.64 * s * s * s, c = lerp(3, 8, v), x = c + e * lerp(33, 88, v); return [x, ground(x, z), z]; }, { kind: 'matte', color: '#31508a', id, line: 'thin' });
   for (let v = 0; v < m.nv; v++) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.uvs[v * 2] = z < -4 ? Math.min(12, segDist(path, x, z)) : 0; m.uvs[v * 2 + 1] = Math.max(smoothstep(0.5, 28, y), 0); if (z > -17) m.uvs[v * 2] = Math.min(m.uvs[v * 2], Math.max(0, (-10.4 - z) * 0.5)); }
   ctx.add(m, { material: ctx.own(mountainMaterial()), shadow: false });
@@ -262,20 +270,22 @@ export async function buildStreet(ctx: SceneCtx): Promise<Street> {
   ctx.add(c); ctx.add(cs, { material: snowMat });
   await ctx.breathe();
 
-  // 4. Trees: an old pine that frames the picture, cedars like a dark wall behind the roofs, a wood on the slopes.
-  const n = new Nature(ctx, { season: 'winter', ground, seed: 3 });
-  n.pine([11.6, 1.2], { h: 7.4, seed: 4, arm: -0.62, age: 1, lean: -0.10 });
-  for (const [x, z, h, far] of [[-3.9, -12.5, 7.6, 0], [-5.6, -14.5, 9.0, 1], [-8.0, -16, 8.4, 1], [-10.6, -15, 9.4, 1], [-18, -14, 9, 1], [6.2, -17, 7.4, 1], [11.6, -18, 9.2, 1], [13.6, -17, 8.2, 1], [18.6, -16.5, 9.8, 1]] as const) n.cedar([x, z], { h, far: !!far, seed: Math.round(x * 7 + 99) });
-  n.done();
+  // 4. Trees: cedars like a dark wall behind the roofs, a wood of firs on the slopes.
+  const whites = ctx.own(snowyMaterial(true));
+  const one = (o: { h: number; seed: number }) => { const t = new Nature(ctx, { season: 'winter' }); t.cedar([0, 0, 0], o); return t.g; };
+  const near = (list: readonly (readonly [number, number, number])[]) => list.map(([x, z, h], i) => ({ at: [x, ground(x, z) - 0.2, z] as const, yaw: i * 2.1 + x, scale: [h / 9, h / 9 * (1 + 0.05 * Math.sin(i * 3)), h / 9] as const, bright: 0.9 + 0.12 * Math.sin(i * 5 + x) }));
+  ctx.instances(one({ h: 9, seed: 99 }), near([[-4.0, -12.5, 7.4], [-8.2, -16, 8.6], [-18, -14, 9.2], [9.4, -18.5, 9.4], [14.6, -17, 8.4]]), { material: whites });
+  ctx.instances(one({ h: 9, seed: 14 }), near([[-5.8, -14.5, 9.4], [-10.8, -15, 9.0], [-14.4, -17, 8.0], [12.2, -18, 8.0], [19, -16.5, 9.9]]), { material: whites });
   await ctx.breathe();
-  const t = new Nature(ctx, { season: 'winter', seed: 8 }); t.cedar([0, 0, 0], { h: 5, far: true, seed: 3 });
-  const wood: { at: V3; yaw: number; scale: number; bright: number }[] = [];
-  for (let i = 0; i < 2600 && wood.length < 250; i++) {
-    const z = r.range(-19, -76), x = r.range(-1, 1) * lerp(34, 74, (-z - 19) / 57) + 4, d = segDist(path, x, z), y = ground(x, z);
-    if (d < 6.5 + (-z) * 0.05 || y > 15 || fbm2(x * 0.055 + 9, z * 0.045, 3, 2) < 0.02 + 0.26 * smoothstep(6, 15, y)) continue;
-    wood.push({ at: [x, y - 0.3, z], yaw: r.range(0, 6), scale: r.range(0.62, 1.12), bright: r.range(0.8, 1.05) });
+  const t = new Nature(ctx, { season: 'winter', seed: 8 }); t.fir([0, 0, 0], { h: 5, far: true, seed: 3 });
+  const wood: { at: V3; yaw: number; scale: readonly [number, number, number]; bright: number }[] = [];
+  for (let i = 0; i < 2600 && wood.length < 270; i++) {
+    const z = r.range(-19, -76), x = r.range(-1, 1) * lerp(34, 74, (-z - 19) / 57) + 4;
+    if (fbm2(x * 0.055 + 9, z * 0.045, 3, 2) < 0.02) continue;
+    const d = segDist(path, x, z), y = d < 6.5 - z * 0.05 ? 99 : ground(x, z); if (y > 15 || fbm2(x * 0.055 + 9, z * 0.045, 3, 2) < 0.02 + 0.26 * smoothstep(6, 15, y)) continue;
+    const k = r.range(0.7, 1.15); wood.push({ at: [x, y - 0.3, z], yaw: r.range(0, 6), scale: [k * 0.8, k * r.range(1.0, 1.35), k * 0.8], bright: r.range(0.8, 1.05) });
   }
-  ctx.instances(t.g, wood, { shadow: false });
+  ctx.instances(t.g, wood, { shadow: false, material: whites });
   await ctx.breathe();
 
   // 5. The lanterns. One instanced mesh; each burns by its own number.
@@ -286,17 +296,22 @@ export async function buildStreet(ctx: SceneCtx): Promise<Street> {
   const lights: V3[] = spots.map((p, i) => [p[0], p[1] + 1.32 * scaleOf(i), p[2]]);
   lights.forEach((p, i) => ctx.light(p, { r: i === 13 ? 2.0 : i === 12 ? 2.4 : lerp(4.6, 2.6, i / 11), color: '#ffb455', word: LIGHT_CH + i }));
 
-  // 6. The last lit window. A pane of its own, because a shadow will move behind it.
-  const glow = { value: 1 }, paneMat = ctx.own(worldMaterial({ uniforms: { uGlow: glow }, head: 'uniform float uGlow;', surface: 'ao *= uGlow;' }));
+  // 6. The last lit window. A pane of its own, because somebody lives behind it.
+  const glass = glassUniforms(), paneMat = ctx.own(glassMaterial(glass));
   const pg = ctx.geo(9); pg.box(PANE.w, PANE.h, 0.02, { color: '#ffd98c', kind: 'emissive', line: 'thin' }).rotY(LAST.yaw * D);
-  const pane = ctx.prop(pg, { material: paneMat, shadow: false }); pane.position.set(...inHouse(LAST, PANE.x, PANE.y, LAST.d / 2 + 0.07));
+  ctx.prop(pg, { material: paneMat, shadow: false }).position.set(...inHouse(LAST, PANE.x, PANE.y, LAST.d / 2 + 0.07));
   const windowAt = inHouse(LAST, PANE.x, PANE.y + 0.55, LAST.d / 2 + 0.1), spill = inHouse(LAST, PANE.x, 0.6, LAST.d / 2 + 1.7);
-  ctx.light(windowAt, { r: 2.6, color: '#ffb050', word: LIGHT_CH + 14 }); ctx.light(spill, { r: 2.4, color: '#ff9e45', word: LIGHT_CH + 14 });
-  for (let i = 0; i < 15; i++) ctx.reveal.set(LIGHT_CH + i, 1);
+  ctx.light(windowAt, { r: 1.9, color: '#ffab48', word: LIGHT_CH + 14 }); ctx.light(spill, { r: 1.9, color: '#ff9640', word: LIGHT_CH + 16 });
+  const starAt: V3 = [lights[0][0], lights[0][1] + 0.6, lights[0][2] + 0.5]; ctx.light(starAt, { r: 6.6, color: '#ffd184', word: LIGHT_CH + 15 });
+  // A light is as bright as the radius of its own channel says (metres / 2, measured from itself): that dims halo and glow on the snow together.
+  const dim = (i: number, p: V3, k: number) => { const c = LIGHT_CH + i, a = ctx.reveal.a, o = c * 4; if (k <= 0.01) { ctx.reveal.set(c, 0); return; } ctx.reveal.set(c, 1); if (k >= 0.99) return; a[o] = p[0]; a[o + 1] = p[1]; a[o + 2] = p[2]; a[o + 3] = 2 * k; };
+  for (let i = 0; i < 17; i++) ctx.reveal.set(LIGHT_CH + i, 1);
+  dim(15, starAt, 0.62);
 
   return {
-    lights, windowAt, glass: paneMat, pane, signs,
-    lamp(i, p) { lit.value[i] = p; ctx.reveal.set(LIGHT_CH + i, p > 0.02 ? Math.min(1, p) : 0); },
-    window(p) { glow.value = p; ctx.reveal.set(LIGHT_CH + 14, p > 0.02 ? Math.min(1, p) : 0); },
+    lights, windowAt, starAt, glass, signs,
+    lamp(i, p) { lit.value[i] = p; dim(i, lights[i], p); },
+    star(p) { dim(15, starAt, p * 0.62); },
+    window(p, halo = p) { glass.uGlow.value = p; dim(14, windowAt, halo); dim(16, spill, p); },
   };
 }

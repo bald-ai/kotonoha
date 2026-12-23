@@ -372,7 +372,7 @@ void main() {
   // the sheet itself: paint and line stop short of the edge. This edge belongs to the screen, it does not move.
   if (uMargin > 0.) {
     vec2 ed = min(S0, vec2(uAspect, 1.) * 900. - S0); float e = min(ed.x, ed.y) - uMargin + (pap.g - .5) * uMargin * 1.5 + (nz.r - .5) * uMargin * .8;
-    vec3 sheet = mix(uPaper, vec3(.50, .55, .66), uNight.x * .55) * (1. + gr * .06); col = mix(sheet, col * (1. - .22 * exp(-max(e, 0.) / 5.)), smoothstep(-.8, 1.4, e));
+    vec3 sheet = mix(uPaper, vec3(.50, .55, .66), uNight.x * .55 * pig) * (1. + gr * .06); col = mix(sheet, col * (1. - .22 * exp(-max(e, 0.) / 5.)), smoothstep(-.8, 1.4, e));
   }
   // The wipe between scenes: a wet, ragged brush front.
   if (uWipe.x > 0.) {

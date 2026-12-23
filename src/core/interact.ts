@@ -27,6 +27,8 @@ export interface InteractDef {
   near?: number;
   /** Works from anywhere, without walking there. */
   remote?: boolean;
+  /** No ring of ink where it is used (close-ups). */
+  quiet?: boolean;
   /** Shown by the UI on hover. */
   label?: string;
   /** The Japanese sign on it, if any: the hover card shows what the player already knows (or guessed) about it. */

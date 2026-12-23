@@ -288,7 +288,7 @@ export class App {
     const f = i.def, p = this.player, c = this.ctx;
     if (!c || !i.active) return;
     this.using = i;
-    this.drops.add(i.pos.x, i.pos.y, i.pos.z, Math.max(0.35, (f.r ?? 0.7) * 1.1), true);
+    if (!f.quiet) this.drops.add(i.pos.x, i.pos.y, i.pos.z, Math.max(0.35, (f.r ?? 0.7) * 1.1), true);
     bus.emit('use:start', { id: i.id });
     if (!f.remote) {
       const near = f.stand ? 0.05 : (f.near ?? (f.r ?? 0.7) + 0.5);

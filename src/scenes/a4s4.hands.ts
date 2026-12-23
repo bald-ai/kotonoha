@@ -15,7 +15,7 @@ import type { LetterPage } from './a4s4.page';
 const WOOL = '#f3ead6', TRIM = '#f4e7cb';
 
 /** Knitted wool on tubes: uv.x runs along the arm in metres, uv.y once around. */
-const KNIT = /* glsl */ `
+export const KNIT = /* glsl */ `
   if (kind == 5) {
     float along = uv.x, round_ = uv.y; vec2 q = vec2(round_ * uKnit.x, along * uKnit.y); float cx = abs(fract(q.x) - .5) * 2., row = fract(q.y + cx * .55);
     float gap = smoothstep(.80, 1., cx) * .55 + smoothstep(.16, .0, min(row, 1. - row)) * .42 + smoothstep(.12, .0, cx) * .20, fade = smoothstep(9., 3.2, dep * .16);
@@ -31,21 +31,21 @@ function tube(g: Geo, path: readonly V3[], r: (t: number) => number, o: { color:
 const round = (t: number, tip = 0.16): number => (t > 1 - tip ? Math.sqrt(Math.max(0, 1 - ((t - 1 + tip) / tip) ** 2)) : 1);
 
 /** One hand. Its own axes: the wrist at the origin, fingers up (+y), the paper towards -x (for the right hand), viewer at +z, the paper at z = 0. */
-function hand(side: 1 | -1, coat: Col): { arm: Geo; thumb: Geo } {
+export function hand(side: 1 | -1, coat: Col, wool: Col = WOOL, trim: Col = TRIM): { arm: Geo; thumb: Geo } {
   const m = (p: V3): V3 => [p[0] * side, p[1], p[2]], a = new Geo(31), t = new Geo(32);
   a.group(() => {
     // the back of the hand and the four fingers: one soft bag of wool behind the paper, its outer edge looks out beside it
     const palm = curve([m([0.14, -0.62, -0.34]), m([0.12, 0.05, -0.62]), m([-0.02, 0.85, -0.86]), m([-0.34, 1.60, -0.96]), m([-0.66, 2.05, -0.98])], 24);
-    tube(a, palm, (k) => lerp(0.60, 0.80, smoothstep(0, 0.4, k)) * round(k, 0.32) + 0.001, { color: WOOL, sides: 24 });
+    tube(a, palm, (k) => lerp(0.60, 0.80, smoothstep(0, 0.4, k)) * round(k, 0.32) + 0.001, { color: wool, sides: 24 });
     // the heel of the thumb comes round the edge to the front
-    tube(a, curve([m([0.10, -0.66, -0.12]), m([0.16, -0.22, 0.02]), m([0.12, 0.16, 0.14]), m([-0.04, 0.46, 0.18])], 14), (k) => lerp(0.50, 0.42, k) * round(k, 0.45) + 0.001, { color: WOOL });
+    tube(a, curve([m([0.10, -0.66, -0.12]), m([0.16, -0.22, 0.02]), m([0.12, 0.16, 0.14]), m([-0.04, 0.46, 0.18])], 14), (k) => lerp(0.50, 0.42, k) * round(k, 0.45) + 0.001, { color: wool });
   }, { oneId: true });
   // ribbed cuff, trim, sleeve
-  a.group(() => { tube(a, curve([m([0.20, -1.30, -0.22]), m([0.17, -0.95, -0.26]), m([0.13, -0.50, -0.30])], 12), (k) => 0.55 + 0.03 * Math.sin(k * 26) + 0.05 * Math.sin(k * Math.PI), { color: WOOL, sides: 24 }); }, { oneId: true });
-  tube(a, curve([m([0.26, -1.64, -0.16]), m([0.23, -1.44, -0.19]), m([0.20, -1.22, -0.22])], 8), (k) => 0.70 + 0.07 * Math.sin(k * Math.PI), { color: TRIM, sides: 24 });
+  a.group(() => { tube(a, curve([m([0.20, -1.30, -0.22]), m([0.17, -0.95, -0.26]), m([0.13, -0.50, -0.30])], 12), (k) => 0.55 + 0.03 * Math.sin(k * 26) + 0.05 * Math.sin(k * Math.PI), { color: wool, sides: 24 }); }, { oneId: true });
+  tube(a, curve([m([0.26, -1.64, -0.16]), m([0.23, -1.44, -0.19]), m([0.20, -1.22, -0.22])], 8), (k) => 0.70 + 0.07 * Math.sin(k * Math.PI), { color: trim, sides: 24 });
   a.group(() => { tube(a, curve([m([1.55, -5.4, 1.1]), m([1.05, -4.0, 0.62]), m([0.56, -2.7, 0.12]), m([0.28, -1.54, -0.14])], 16), (k) => lerp(1.30, 0.78, k) + 0.05 * Math.sin(k * 17), { color: coat, sides: 26 }); }, { oneId: true });
   // the thumb, from its root, lying on the paper and pointing up
-  t.group(() => { tube(t, curve([[0, -0.30, -0.02], m([-0.03, 0.08, 0.06]), m([-0.10, 0.62, 0.06]), m([-0.22, 1.14, -0.02])], 18), (k) => lerp(0.37, 0.32, k) * round(k, 0.34) + 0.001, { color: WOOL, sides: 18 }); }, { oneId: true });
+  t.group(() => { tube(t, curve([[0, -0.30, -0.02], m([-0.03, 0.08, 0.06]), m([-0.10, 0.62, 0.06]), m([-0.22, 1.14, -0.02])], 18), (k) => lerp(0.37, 0.32, k) * round(k, 0.34) + 0.001, { color: wool, sides: 18 }); }, { oneId: true });
   return { arm: a, thumb: t };
 }
 

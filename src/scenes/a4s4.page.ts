@@ -117,7 +117,7 @@ precision highp float; precision highp int;
 in vec2 vS; in vec3 vN; in vec3 vWp; out vec4 o;
 uniform vec4 uPg; uniform vec4 uBend; uniform vec3 uEye; uniform float uTime; uniform sampler2D tPage; uniform sampler2D tCell; uniform vec2 uCells;
 uniform vec4 uWhen[19]; uniform vec4 uTint[4]; uniform vec4 uPen; uniform vec4 uFade2; uniform vec4 uGlow; uniform vec4 uGlowK; uniform float uDim; uniform sampler2D tNote; uniform float uNote; uniform vec4 uPart;
-uniform highp sampler2D tDepth; uniform vec2 uUse, uScreen; uniform float uFade; uniform mat4 projectionMatrix;
+uniform highp sampler2D tDepth; uniform vec2 uUse, uScreen; uniform float uFade, uGap; uniform mat4 projectionMatrix;
 ${NOISE}
 ${INK_READ}
 float metres(float z) { return projectionMatrix[3][2] / (z * 2.0 - 1.0 + projectionMatrix[2][2]); }
@@ -127,7 +127,7 @@ void main() {
     vec4 t = texture(tNote, vec2(vS.x / uPg.x, 1. - vS.y / uPg.y), -.6); if (t.a < .01) discard; o = t * uNote * uFade * uFade2.x; return;
   }
   { float b = vS.x - uPg.z - uPg.w; if (b > 0. && uPg.w * cos(uBend.x) + b < 0.) discard; }   // still under the other half of the pleat
-  if (metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).r) < metres(gl_FragCoord.z) - .12) discard;
+  { float d = metres(gl_FragCoord.z); if (metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).r) < d - uGap - .0012 * d) discard; }
   vec2 S = vS; float px = max(length(dFdx(vS)), length(dFdy(vS)));
   if (uPart.w > 0.) {                                                               // two halves of a word, on their way to each other
     vec2 a = vec2(-.62, -.10) * uPart.z, b = vec2(.58, .12) * uPart.z; vec4 ca = texelFetch(tCell, ivec2((vS - a) * ${CELL}.), 0) * 255., cb = texelFetch(tCell, ivec2((vS - b) * ${CELL}.), 0) * 255., c0 = texelFetch(tCell, ivec2(vS * ${CELL}.), 0) * 255.;
@@ -232,11 +232,11 @@ export class LetterPage {
       uSkyL: { value: new Vector3(0.30, 0.34, 0.46) }, uLampP: { value: new Vector4(-4, 1, 5, 7) }, uLampC: { value: new Vector3(0.62, 0.42, 0.20) }, uTreeL: { value: new Vector4(1, 0.86, 0.58, 0) },
       tCrease: { value: null }, uCrease: { value: new Vector2(0, 0) },
     };
-    const geo = pageGrid(L), pipe = ctx.app.pipe, app = ctx.app;
+    const geo = pageGrid(L), pipe = ctx.app.pipe, app = ctx.app, at = this.at;
     this.paper = new Mesh(geo, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAPER_VERT, fragmentShader: PAPER_FRAG, uniforms: this.u, side: DoubleSide, blending: NoBlending }));
     this.lettering = new Mesh(geo, fxMaterial(INK_VERT, INK_FRAG, {
       ...shape, ...light, ...this.ink.uniforms, uEye: U.uEye, uTime: U.uTime, uWind: U.uWind, uSun: U.uSun, uFwd: U.uFwd, uWhen: { value: this.when }, uTint: { value: this.tint }, uPen: { value: this.pen }, uFade2: { value: this.fade }, uDim: { value: 1 }, tNote: { value: null }, uNote: { value: 0 }, uPart: { value: this.halves },
-      tDepth: { get value() { return pipe.depth; }, set value(_) { /* not ours */ } }, uUse: { value: pipe.use }, uScreen: { value: pipe.screen }, uFade: { get value() { return 1 - Math.min(1, app.cover * 1.6); }, set value(_) { /* not ours */ } },
+      tDepth: { get value() { return pipe.depth; }, set value(_) { /* not ours */ } }, uUse: { value: pipe.use }, uScreen: { value: pipe.screen }, uGap: { get value() { return at.scale.x * 0.3; }, set value(_) { /* a third of a sign, whatever the size of the sheet */ } }, uFade: { get value() { return 1 - Math.min(1, app.cover * 1.6); }, set value(_) { /* not ours */ } },
     }));
     for (const m of [this.paper, this.lettering]) { m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.matrixWorld = this.at.matrixWorld; }
     // Lean calls a mesh "still" when it stands at the origin the first time it is drawn; this one never does.
