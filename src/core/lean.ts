@@ -22,7 +22,7 @@ const SLOTS: Record<string, number> = { position: 0, normal: 1, color: 2, aux: 3
 /** Textures that everyone uses keep their unit, so switching programs doesn't rebind them. */
 const UNITS: Record<string, number> = { uNoise: 0, uShadowS: 1, uShadowD: 2, uPaperT: 3, uSheet: 4 };
 
-interface Uni { loc: WebGLUniformLocation; type: number; array: boolean; unit: number; box: IUniform }
+interface Uni { loc: WebGLUniformLocation; type: number; array: boolean; unit: number; box: IUniform; /** the value is a raw WebGLTexture (all shared ones are) */ host: boolean }
 interface Prog {
   p: WebGLProgram; vs: WebGLShader; fs: WebGLShader; linked: boolean; name: string;
   infos: { name: string; loc: WebGLUniformLocation; type: number; array: boolean; unit: number }[];
@@ -201,7 +201,7 @@ export class Lean {
     if (p.pass !== this.pass) { p.pass = this.pass; if (p.view) gl.uniformMatrix4fv(p.view, false, this.viewM); if (p.proj) gl.uniformMatrix4fv(p.proj, false, this.projM); }
     if (p.frame !== this.frame) { p.frame = this.frame; p.mat = null; for (let i = 0; i < mat.shared.length; i++) this.set(mat.shared[i]); }
     if (p.mat !== mat) { p.mat = mat; for (let i = 0; i < mat.own.length; i++) this.set(mat.own[i]); }
-    for (let i = 0; i < mat.tex.length; i++) { const u = mat.tex[i], t = this.raw(u.box.value as Texture | WebGLTexture | null); if (this.units[u.unit] !== t) this.bind(u.unit, t); }
+    for (let i = 0; i < mat.tex.length; i++) { const u = mat.tex[i], t = u.host ? ((u.box.value as WebGLTexture | null) ?? this.white) : this.raw(u.box.value as Texture | WebGLTexture | null); if (this.units[u.unit] !== t) this.bind(u.unit, t); }
     // fixed-function state
     const side = m.side; if (side !== this.side) { if (side === DoubleSide) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(side === BackSide ? gl.FRONT : gl.BACK); } this.side = side; }
     const dt = m.depthTest ? 1 : 0; if (dt !== this.depthTest) { if (dt) gl.enable(gl.DEPTH_TEST); else gl.disable(gl.DEPTH_TEST); this.depthTest = dt; }
@@ -299,7 +299,7 @@ export class Lean {
     for (const i of mat.prog.infos) {
       const box = m.uniforms[i.name];
       if (!box) throw new Error(`Shader "${mat.prog.name}" uses uniform ${i.name}, but the material has no value for it`);
-      const u: Uni = { loc: i.loc, type: i.type, array: i.array, unit: i.unit, box };
+      const u: Uni = { loc: i.loc, type: i.type, array: i.array, unit: i.unit, box, host: this.global.has(box) };
       if (i.unit >= 0) mat.tex.push(u); else if (this.global.has(box)) mat.shared.push(u); else mat.own.push(u);
     }
     m.addEventListener('dispose', () => { this.mats.delete(m); });

@@ -36,7 +36,7 @@ export interface SceneDef {
   spawns: Record<string, SpawnPoint>;
   /** 'steps' (default): the unnamed ground gains a little colour with every word found. 'manual': you drive channel 0 yourself. */
   base?: 'steps' | 'manual';
-  /** Scenes that can follow from here; the first one is prepared while the player stands still. */
+  /** Scenes that can follow from here (for the climb page and tests). They need no preparing: building is faster than the ink closes. */
   next?: readonly string[];
   /** Make everything. Call `await ctx.breathe()` between big pieces so the ink animation stays smooth. */
   build(ctx: SceneCtx): void | Promise<void>;
@@ -118,7 +118,8 @@ export class SceneCtx {
 
   constructor(readonly app: App, readonly def: SceneDef) {
     this.opened = new Promise((r) => { this.openedNow = r; });
-    (def.words ?? []).forEach((w, i) => this.chans.set(w, i + 1));
+    (def.words ?? []).forEach((w, i) => { this.chans.set(w, i + 1); if (store.is(`named.${def.id}.${w}`)) this.found.add(w); });
+    this.on('flag', (e) => { const k = `named.${def.id}.`; if (e.key.startsWith(k)) { if (e.value) this.found.add(e.key.slice(k.length)); else this.found.delete(e.key.slice(k.length)); } });
     if ((def.words?.length ?? 0) > CH_ALWAYS - 1) throw new Error(`Scene ${def.id}: more than ${CH_ALWAYS - 1} words`);
     for (const s of [this.scene, this.fx, this.paint, this.ink, this.castStill, this.castLive]) s.matrixWorldAutoUpdate = false;
     this.scene.add(this.moving);
@@ -138,8 +139,9 @@ export class SceneCtx {
     if (c === undefined) throw new Error(`Scene ${this.id}: "${word}" is not in words: [${[...this.chans.keys()].join(' ')}]`);
     return c;
   }
-  /** Has the player named it (now or on an earlier visit)? */
-  named(word: string): boolean { return store.is(`named.${this.id}.${word}`); }
+  /** Has the player named it (now or on an earlier visit)? Cheap: fine to ask every frame. */
+  named(word: string): boolean { return this.found.has(word); }
+  private found = new Set<string>();
   /** Words of this scene that are named. */
   get namedCount(): number { let n = 0; for (const w of this.chans.keys()) if (this.named(w)) n++; return n; }
   /** The word is understood: its colour floods out from `at`, it is remembered, and everyone is told. Resolves when the flood has passed. */
@@ -271,8 +273,12 @@ export class SceneCtx {
   until(cond: () => boolean): Promise<void> { return this.script.until(cond); }
   after(seconds: number, fn: () => void): () => void { return this.script.after(seconds, fn); }
   every(seconds: number, fn: () => void): () => void { return this.script.every(seconds, fn); }
-  /** Cutscene: the player can't walk or click until fn is done. The view keeps moving. */
-  async cutscene(fn: () => Promise<void>): Promise<void> { const unlock = this.app.input.lock('cutscene'); try { await fn(); } finally { unlock(); } }
+  /** Cutscene: the player can't walk or click until fn is done. The view keeps moving. `skip: true`: the player may run it to its end at once. */
+  async cutscene(fn: () => Promise<void>, o: { skip?: boolean } = {}): Promise<void> {
+    const unlock = this.app.input.lock('cutscene'), p = fn();
+    if (o.skip) this.app.skippable(p);
+    try { await p; } finally { unlock(); }
+  }
   /** A sound by name, optionally at a place. */
   sfx(name: string, at?: V3): void { bus.emit('sfx', at ? { name, at } : { name }); }
   /** Leave for another scene. */
@@ -301,7 +307,7 @@ export class SceneCtx {
   marks(x: number, y: number, z: number, dt: number): number {
     const u = U.uUsable.value, l = this.items.list; let n = 0;
     for (let i = 0; i < l.length && n < 16; i++) {
-      const it = l[i]; it.seen = damp(it.seen, it.active ? 1 : 0, 5, dt);
+      const it = l[i]; it.seen = damp(it.seen, it.on ? 1 : 0, 5, dt);
       if (it.seen < 0.02) continue;
       const o = n++ * 4; u[o] = it.pos.x; u[o + 1] = it.pos.y; u[o + 2] = it.pos.z; u[o + 3] = Math.floor(Math.max(1.2, (it.def.r ?? 0.7) * 1.8) * 100) + Math.min(0.98, it.seen);
     }

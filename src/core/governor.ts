@@ -23,6 +23,16 @@ export class Governor {
   locked = false;
 
   get scale(): number { return Governor.STEPS[this.level]; }
+  /** Seconds of good running at full scale since the last change, and how many frames were late in them. */
+  private good = 0;
+  private goodLate = 0;
+  private goodN = 0;
+  /** Could the picture be bigger? True after 20 seconds without trouble, if the graphics card (where it can be asked) would still have room. */
+  roomFor(factor: number): boolean {
+    return this.scale === 1 && this.good > 20 && this.goodLate / Math.max(1, this.goodN) < 0.01 && (this.gpu <= 0 || this.gpu * factor < this.period * 0.6);
+  }
+  /** The picture size was changed from outside: watch afresh from full scale. */
+  restart(): void { this.level = Governor.STEPS.length - 1; this.patience = 2.5; this.triedUp = false; this.good = this.goodLate = this.goodN = 0; this.clear(); }
   /** Start lower on machines that are likely to struggle. */
   start(level: number): void { this.level = Math.max(0, Math.min(Governor.STEPS.length - 1, level)); }
 
@@ -32,8 +42,8 @@ export class Governor {
     this.hist[this.n++ % this.hist.length] = iv;
     if (this.n >= 24 && this.n % 12 === 0) this.learn();
     if (this.locked) return false;
-    this.seen++; this.calm += iv / 1000;
-    if (iv > this.period * 1.45) this.late++;
+    this.seen++; this.calm += iv / 1000; this.good += iv / 1000; this.goodN++;
+    if (iv > this.period * 1.45) { this.late++; this.goodLate++; }
     if (this.seen < 30) return false;
     const missed = this.late / this.seen;
     const heavy = this.gpu > 0 && this.gpu > this.period * 0.92;
@@ -59,7 +69,7 @@ export class Governor {
   private costOfUp(): number { const a = Governor.STEPS[this.level], b = Governor.STEPS[Math.min(this.level + 1, Governor.STEPS.length - 1)]; return (b * b) / (a * a); }
   /** Engine warm-up: run the arithmetic without changing anything. */
   practise(): void { const p = this.period, k = this.known; this.learn(); this.period = p; this.known = k; }
-  private clear(): void { this.late = this.seen = 0; this.calm = 0; }
+  private clear(): void { this.late = this.seen = 0; this.calm = 0; this.good = this.goodLate = this.goodN = 0; }
   /** The refresh period is the shortest interval that keeps coming back. Longer ones are believed only when we can't draw any less. */
   private learn(): void {
     const m = Math.min(this.n, this.hist.length);

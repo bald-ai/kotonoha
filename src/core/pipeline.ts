@@ -12,6 +12,7 @@
  * Targets are only (re)allocated behind the ink between scenes. The quick reaction to a slow frame is to use a smaller part of them.
  */
 import { ColorManagement, GLSL3, NoBlending, RawShaderMaterial, Scene, Vector2, Vector4, type IUniform, type PerspectiveCamera } from 'three';
+import { GpuTimer } from './gputimer';
 import { Lean } from './lean';
 import { COMPOSITE_FRAG, EDGE_FRAG, FULL_VERT, PRESENT_FRAG, SKY_FRAG, SKY_VERT, WASH_FRAG } from './look';
 import { U } from './materials';
@@ -32,6 +33,7 @@ export class Pipeline {
   readonly gl: WebGL2RenderingContext;
   readonly lean: Lean;
   readonly shadows: Shadows;
+  readonly timer: GpuTimer;
   /** Canvas size in device pixels. */
   readonly screen = new Vector2(1, 1);
   /** Size of the targets we paint into. */
@@ -70,7 +72,7 @@ export class Pipeline {
     this.gl = gl;
     if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('This graphics driver cannot draw into half-float targets');
     this.lean = new Lean(gl, new Set<IUniform>(Object.values(U)));
-    this.shadows = new Shadows(this.lean);
+    this.shadows = new Shadows(this.lean); this.timer = new GpuTimer(gl);
     this.edge = fullMaterial(EDGE_FRAG, U); this.wash = fullMaterial(WASH_FRAG, U); this.print = fullMaterial(COMPOSITE_FRAG, { ...U, ...this.P }); this.present = fullMaterial(PRESENT_FRAG, this.Q);
     this.sky = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: U, depthTest: true, depthWrite: false, blending: NoBlending });
     this.letters.matrixWorldAutoUpdate = false;
@@ -78,7 +80,7 @@ export class Pipeline {
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => {
       this.lost = false; this.lean.forget(); gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float'); this.shadows.make(); makePaper(this.lean);
-      const { x, y } = this.screen; this.screen.set(0, 0); this.tex = []; this.fbo = []; this.resize(x, y); this.onRestored?.();
+      const { x, y } = this.screen; this.screen.set(0, 0); this.tex = []; this.fbo = []; this.resize(x, y); this.timer.reset(); this.onRestored?.();
     });
   }
 

@@ -9,7 +9,8 @@
     "check": "tsc --noEmit -p tsconfig.json",
     "test": "node --test test/*.test.mjs",
     "shot": "node tools/shot.mjs",
-    "perf": "node tools/perf.mjs"
+    "perf": "node tools/perf.mjs",
+    "soak": "node tools/soak.mjs"
   },
   "dependencies": {
     "@types/three": "^0.188.0",

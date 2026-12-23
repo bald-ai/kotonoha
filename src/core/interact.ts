@@ -45,7 +45,10 @@ export class Interactable {
   readonly pos = new Vector3();
   constructor(readonly def: InteractDef) { this.track(); }
   get id(): string { return this.def.id; }
+  /** Can it be used? Asks `when()` now. */
   get active(): boolean { return this.enabled && (!this.def.when || this.def.when()); }
+  /** The same, as it was at the start of this frame. */
+  on = false;
   track(): void {
     const a = this.def.at;
     if ('pos' in a) { this.pos.copy(a.pos); this.pos.y += this.def.lift ?? 0.6; } else if ('position' in a) { this.pos.copy(a.position); this.pos.y += this.def.lift ?? 0; } else this.pos.set(a[0], a[1] + (this.def.lift ?? 0), a[2]);
@@ -58,11 +61,11 @@ export class Interactables {
   readonly list: Interactable[] = [];
   add(def: InteractDef): Interactable {
     if (this.list.some((i) => i.id === def.id)) throw new Error(`Interactable "${def.id}" exists already in this scene`);
-    const i = new Interactable(def); this.list.push(i); return i;
+    const i = new Interactable(def); i.on = i.active; this.list.push(i); return i;
   }
   remove(i: Interactable): void { const k = this.list.indexOf(i); if (k >= 0) this.list.splice(k, 1); }
   get(id: string): Interactable | undefined { for (const i of this.list) if (i.id === id) return i; return undefined; }
-  update(): void { for (const i of this.list) i.track(); }
+  update(): void { for (let k = 0; k < this.list.length; k++) { const i = this.list[k]; i.track(); i.on = i.active; } }
 
   /** Radius of the click target on screen, in CSS pixels. */
   static screenRadius(i: Interactable, cam: CameraRig, touch: boolean): number { return Math.max(touch ? 34 : 24, (i.def.r ?? 0.7) * cam.pixelsPerMetre(i.pos.x, i.pos.y, i.pos.z)); }
@@ -71,7 +74,7 @@ export class Interactables {
   pick(x: number, y: number, cam: CameraRig, touch: boolean): Interactable | null {
     let best: Interactable | null = null, bs = 1;
     for (const i of this.list) {
-      if (!i.active || !cam.project(i.pos.x, i.pos.y, i.pos.z, p)) continue;
+      if (!i.on || !cam.project(i.pos.x, i.pos.y, i.pos.z, p)) continue;
       const d = Math.hypot(p.x - x, p.y - y) / Interactables.screenRadius(i, cam, touch);
       if (d > 1) continue;
       const s = d - (i.def.priority ?? 0) * 2;
@@ -83,7 +86,7 @@ export class Interactables {
   nearest(at: Vector3, yaw: number, reach = 2.4): Interactable | null {
     let best: Interactable | null = null, bs = Infinity;
     for (const i of this.list) {
-      if (!i.active) continue;
+      if (!i.on) continue;
       const dx = i.pos.x - at.x, dz = i.pos.z - at.z, d = Math.hypot(dx, dz), limit = i.def.remote ? reach * 2 : reach + (i.def.r ?? 0.7) * 0.5;
       if (d > limit) continue;
       const front = d < 0.3 ? 1 : (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d, s = d - front * 0.8 - (i.def.priority ?? 0);

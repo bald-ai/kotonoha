@@ -33,7 +33,7 @@ const hook = () => {
   const tri = (m, c, i = 1) => { S.calls++; if (m === 4) S.tris += (c / 3) * i; };
   // Full-screen passes by area: a quarter-size pass counts 1/16; the sky is depth tested and only fills what nothing covers, so it doesn't count.
   let area = 1, most = 1, depth = false;
-  w('viewport', (x) => { area = x[2] * x[3]; if (area > most && area !== 2048 * 2048 && area !== 1024 * 1024) most = area; });
+  w('viewport', (x) => { area = x[2] * x[3]; const c = document.getElementById('view'); most = Math.max(1, c.width * c.height); });
   w('enable', (x) => { if (x[0] === 2929) depth = true; }); w('disable', (x) => { if (x[0] === 2929) depth = false; });
   w('drawArrays', (x) => { tri(x[0], x[2]); if (x[2] === 3 && !depth) S.full += area / most; }); w('drawElements', (x) => tri(x[0], x[1]));
   w('drawArraysInstanced', (x) => tri(x[0], x[2], x[3])); w('drawElementsInstanced', (x) => tri(x[0], x[1], x[4]));

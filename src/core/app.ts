@@ -16,7 +16,7 @@ import type { Interactable } from './interact';
 import { MAT, U } from './materials';
 import { Mood } from './mood';
 import { params, type Params } from './params';
-import { Pipeline } from './pipeline';
+import { Pipeline, TIERS } from './pipeline';
 import { SceneCtx, type SceneDef } from './scene';
 import { Script } from './script';
 import { FrameStats } from './stats';
@@ -73,7 +73,7 @@ export class App {
     window.addEventListener('resize', () => { this.sizeDirty = true; });
     document.addEventListener('visibilitychange', () => (document.hidden ? this.pause() : this.resume()));
     window.addEventListener('pagehide', () => store.save());
-    bus.on('action', (e) => { if (e.name === 'use') this.useNearest(); });
+    bus.on('action', (e) => { if (e.name === 'use') this.useNearest(); else if (e.name === 'skip') void this.skip(); });
     this.pipe.onRestored = () => { this.moodSeen = 0; this.shadows.dirty = true; };
     this.resize();
   }
@@ -137,7 +137,7 @@ export class App {
     this.sliceStart = t0;
     this.script.update(real);
     if (!this.held.size || this.frames < 2) {
-      this.live(dt);
+      if (!this.rushing) this.live(dt);
       for (let i = 0; i < this.over.length; i++) this.over[i].update(dt);
       if (draw) this.draw();
     } else {
@@ -169,6 +169,21 @@ export class App {
   /** See SceneCtx.breathe(). */
   breathe(): Promise<void> { return performance.now() - this.sliceStart < this.buildBudget ? Promise.resolve() : this.nextFrame(); }
 
+  private skipping: Promise<void> | null = null;
+  private rushing = false;
+  /** Engine: a cutscene that app.skip() may run to its end. */
+  skippable(p: Promise<void>): void {
+    this.skipping = p; bus.emit('cutscene', { on: true });
+    const end = () => { if (this.skipping === p) { this.skipping = null; bus.emit('cutscene', { on: false }); } };
+    p.then(end, end);
+  }
+  /** Run the cutscene that is playing to its end, now: same script, same result, only without watching. */
+  async skip(): Promise<void> {
+    const p = this.skipping; if (!p || this.rushing) return;
+    let done = false; const end = () => { done = true; }; p.then(end, end);
+    this.rushing = true;
+    try { for (let i = 0; !done && i < 9000; i++) { this.live(1 / 30); await macro(); if (i % 40 === 39) await this.nextFrame(); } } finally { this.rushing = false; }
+  }
   /** Test clock: advance by hand. Promises that become due run between the steps. */
   async step(seconds: number, o2: { dt?: number; draw?: boolean } = {}): Promise<void> {
     const dt = o2.dt ?? 1 / 60, n = Math.max(1, Math.round(seconds / dt));
@@ -194,7 +209,7 @@ export class App {
     // Under a closed ink cover nothing changes: leave the last picture on the screen and give the time to loading.
     if (this.cover >= 1 && this.coveredAt === p.screen.x * 1e5 + p.screen.y) return;
     this.coveredAt = this.cover >= 1 ? p.screen.x * 1e5 + p.screen.y : 0;
-    p.begin();
+    p.begin(); p.timer.begin();
     this.uniforms();
     if (c && this.cover < 1) {
       c.matrices();
@@ -205,6 +220,7 @@ export class App {
     }
     p.finish(c && this.cover < 1 ? c.fx : null, this.cam.cam);
     this.overlay();
+    p.timer.end(); this.governor.gpu = p.timer.ms;
   }
   private overlay(): void { for (let i = 0; i < this.over.length; i++) if (this.over[i].active) this.over[i].render(); }
   /** Radius around the player in which moving things have sharp shadows. */
@@ -369,6 +385,7 @@ export class App {
       w.z = how.ink ?? (this.mood.num('night') > 0.5 ? 1 : 0); w.y = 0.5 + (this.frames % 7) * 0.9; w.w = (this.frames % 13) * 0.077;
       if (this.ctx && !cut) await this.script.tween(0.75, (k) => { w.x = k; }, ease.soft);
       w.x = 1;
+      this.retier();
       const next = await this.build(id, 14);
       this.mark(`${id} built`);
       const old = this.ctx; this.ctx = null;
@@ -386,6 +403,18 @@ export class App {
       }
       this.mark(`${id} open`);
     } finally { unlock(); this.busy = false; }
+  }
+  /** Picture quality: 'auto', or a fixed tier 0..2 (2.1 / 3.8 / 8.3 million pixels). Takes effect behind the next ink, or at once with `now`. */
+  setQuality(q: 'auto' | 0 | 1 | 2, now = false): void { this.quality = q; if (q !== 'auto' && now) { this.resize(q); this.governor.restart(); } }
+  private quality: 'auto' | 0 | 1 | 2 = params.tier === null ? 'auto' : (params.tier as 0 | 1 | 2);
+  private bestTier = TIERS.length - 1;
+  /** Behind the ink: a sharper picture when the machine has shown that it has room, a smaller one when it struggled. */
+  private retier(): void {
+    const g = this.governor, p = this.pipe, t = p.tier; let to: number = t;
+    if (this.quality !== 'auto') to = this.quality;
+    else if (g.scale < 1 && t > 0) { to = t - 1; this.bestTier = to; } // tried, too much: remember
+    else if (t < this.bestTier && p.screen.x * p.screen.y > TIERS[t] * 1.05 && g.roomFor(Math.min(TIERS[t + 1], p.screen.x * p.screen.y) / TIERS[t])) to = t + 1;
+    if (to !== t) { this.resize(to); g.restart(); p.timer.reset(); }
   }
   private adopt(c: SceneCtx, spawn?: string): void {
     const f = c.def, name = spawn && f.spawns[spawn] ? spawn : Object.keys(f.spawns)[0], s = f.spawns[name];
