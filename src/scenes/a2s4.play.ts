@@ -90,6 +90,8 @@ export class Play {
     const area = (id: string, p: Parameters<typeof ctx.nav.area>[0]) => { this.areas[id] = ctx.nav.area(p, (x, z) => Math.max(G, land(x, z)), { on: false }); }; for (const [k, p] of Object.entries(WALK)) area(k, p); const x = AT.gate[0]; area('gate', [[x - 0.95, 6.6], [x + 0.95, 6.6], [x + 0.95, 10.8], [x - 0.95, 10.8]]);
     for (const s of [AT.stoneNiwa, AT.stoneTori]) ctx.nav.block({ x: s[0], z: s[2], r: 0.7 }); for (const s of [AT.nest1, AT.nest2]) ctx.nav.block({ x: s[0], z: s[2], r: 0.85 });
     this.plums = new Plums(ctx, g, this.signs, this.lamps, () => this.state === 0 && !this.busy); await ctx.breathe(); this.words(); this.things(); this.help();
+    // open from the start: otherwise the engine finds her last place only after start(), and cuts to the main picture while she still stands in the street
+    this.walk(...(this.state === 0 ? ['street'] : ['front', 'left', 'right']));
     const sp = (id: string, name: string, a: Actor, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos: a.pos, lift }, pitch }); this.says = { gama: g.speaker({ id: 'gama', name: 'Gama', folk: 'river', at: { pos: this.mouthAt, lift: 0 }, pitch: -7 }), kachi: g.speaker({ id: 'kachi', name: 'Kachi', folk: 'river', at: { pos: this.readAt, lift: 0 }, pitch: 2 }), frogs: sp('frogs', 'the three frogs', this.e, 1.35, 5), clay: sp('clay', 'the clay man', this.clay, 2.15, -3), cock: sp('cock', 'one of the chickens', this.hens[1], 1.25, 9) };
     easy(ctx, [this.gama, this.ka, this.e, this.ru, this.kachi, this.god, this.hens[0], this.hens[1], this.bird, this.clay, this.crocs]);
     ctx.onUpdate((dt) => this.update(dt)); ctx.app.report('garden', () => (ctx.gone ? null : { busy: this.busy || this.talking, state: this.state, sign: this.sign.knotList(), knots: this.ribbon.knotList(), stones: this.ribbon.stones.filter((s) => s.on).map((s) => `${s.at}${s.sign}`), garden: Object.entries(this.now).filter(([, on]) => on).map(([k]) => k) }));
@@ -295,10 +297,10 @@ export class Play {
   private async solve(): Promise<void> {
     const { ctx, g, gama, ribbon: R, her } = this; if (this.busy) return; this.busy = true; g.mark('solved'); game.hold(null); const slow = this.pieces;
     await ctx.cutscene(async () => {
-      audio.hush(0, 0.9); void ctx.cam.play('gama', 2.2); gama.settle('stand'); gama.lookAt(null); for (const l of R.lamps) l.litTo = 0.12; R.lit.fill(0); await ctx.wait(0.7);
+      audio.hush(0, 0.9); this.blueTo = 0.95; void ctx.cam.play('gama', 2.2); gama.settle('stand'); gama.lookAt(null); for (const l of R.lamps) l.litTo = 0.12; R.lit.fill(0); await ctx.wait(0.7);
       // everything is drawn in with it
       audio.sfx('breathe', { gain: 1, pitch: -4 }); void gama.play('breath', { speed: 0.40 }); await ctx.tween(2.7, (k) => { gama.wind = k; R.gust = Math.sin(k * Math.PI) * 0.55; this.lamps.gust = R.gust; }, ease.linear); R.gust = this.lamps.gust = 0; await ctx.wait(0.55);
-      audio.hush(1, 1.6); void ctx.cam.play('main', 5.2); void gama.play('ribbon', { speed: 0.16 }); void ctx.tween(5.5, (k) => { this.blue.value = 1 - k; this.blueTo = 0; });
+      audio.hush(1, 1.6); void ctx.cam.play('main', 5.2); void gama.play('ribbon', { speed: 0.16 }); { const b0 = this.blue.value; void ctx.tween(5.5, (k) => { this.blue.value = this.blueTo = b0 * (1 - k); }); } // the colour leaves him while he speaks
       for (const x of slow) { const cells = [...x.kana]; for (let i = 0; i < cells.length; i++) { const c = x.at + i, l = R.lamps[c]; l.hueTo = 1; l.litTo = 1; l.lit = 1.5; l.vy += 1.2; R.lit[c] = 1; audio.beat(R.text[c], 1, g.pan([this.cloths[c].x, 3, -3])); audio.beat(R.text[c], 0.5, 0, 0.02); await ctx.wait(0.27); } audio.cue('word'); await ctx.wait(0.42); }
       gama.wind = 0; audio.cue('solved'); audio.sfx('right');
       const h = this.hens; for (const [w, p] of [['にわ', [0, 1, 0]], ['にわとり', [AT.nest1[0], 1, AT.nest1[2]]], ['とり', [AT.stoneWa[0], 1, AT.stoneWa[2]]]] as const) void ctx.name(w, p as unknown as V3, { seconds: 2.2, reach: 22 });

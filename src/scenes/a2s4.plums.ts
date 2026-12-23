@@ -38,7 +38,7 @@ export class Plums {
     const R = this.ribbon; for (let i = 0; i <= R.n; i++) this.gaps.push(new Vector3()); const st = (): boolean => this.there && this.free() && !this.busy;
     ctx.interact({ id: 'stall', at: [X, G + 1.5, Z], r: 1.15, stand: [X - 1.3, Z + 1.5], priority: -0.1, when: () => st() && !this.near, use: async () => { audio.sfx('say', { who: 'river', gain: 0.5, pitch: 2 }); if (this.won) await this.says.say('fr.plums'); } });
     for (let i = 1; i < R.n; i++) ctx.interact({ id: `plum:${i}`, at: { pos: this.gaps[i] }, lift: 0, r: 0.15, remote: true, priority: 0.4, quiet: true, when: () => st() && this.near && !this.won, use: () => { R.knot(i, !R.isKnot(i)); audio.sfx(R.isKnot(i) ? 'hang' : 'unhang', { gain: 0.6 }); g.mark('plums', R.knotList().join(',')); void this.read(); } });
-    ctx.zone([[X - 1.7, Z + 0.8], [X + 1.9, Z + 0.8], [X + 1.9, Z + 2.5], [X - 1.7, Z + 2.5]], { enter: () => { if (this.there && this.free()) { this.near = true; this.out = game.closeUp(() => { void ctx.player.walkTo([X - 3.4, G, Z + 2.2]); }); void ctx.cam.play('stall', 1.5); void this.read(); } }, leave: () => { if (this.near) { this.away(); if (this.there && this.free()) void ctx.cam.play('gate', 1.5); } } }); ctx.nav.block({ x: X - 0.6, z: Z, r: 0.85 }); ctx.nav.block({ x: X + 0.7, z: Z, r: 0.85 });
+    ctx.nav.block({ x: X - 0.6, z: Z, r: 0.85 }); ctx.nav.block({ x: X + 0.7, z: Z, r: 0.85 });
     ctx.onUpdate((dt) => this.update(dt));
   }
   /** As it was when she closed the page. */
@@ -55,8 +55,14 @@ export class Plums {
     if (!right || this.won || this.run !== run) return; this.won = this.busy = true; g.mark('fruit'); g.saw('もも', 'grocer'); audio.cue('secret'); void ctx.reveal.flood(CH, [X - 0.9, G + 1.0, Z], { seconds: 1.8, reach: 4.5 }); audio.sfx('flood', { gain: 0.5 }); for (let i = 0; i < 4; i++) { const k = i & 1 ? 7 + (i >> 1) : i >> 1; this.on[k] = 0.001; audio.sfx('pop', { pitch: 3 + i * 2, gain: 0.6 }); await ctx.wait(0.22); } fx?.gold([X + 0.93, G + 1.1, Z + 0.1], { n: 10 }); (ctx.player as unknown as { nose: number }).nose = 1; audio.sfx('sniff', { gain: 0.5 }); await this.says.say('fr.plums'); (ctx.player as unknown as { nose: number }).nose = 0.6; this.busy = false;
   }
   private jump(kind: 0 | 1, n: number): void { for (let i = 0; i < 7; i++) if ((i + n) % 2 === 0 || n === 0) this.hop[kind * 7 + i] = 0.55 + 0.05 * i; audio.sfx('boing', { gain: 0.25, pitch: kind * 4 + n * 2 }); }
+  /** Is she standing at the stall? Asked anew all the time: after a reload she may be there from the first moment on. */
+  private look(): void {
+    const { ctx } = this, p = ctx.player.pos, here = p.x > X - 1.7 && p.x < X + 1.9 && p.z > Z + 0.8 && p.z < Z + 2.5;
+    if (here && !this.near && this.free()) { this.near = true; this.out = game.closeUp(() => { void ctx.player.walkTo([X - 3.4, G, Z + 2.2]); }); void ctx.cam.play('stall', 1.5); void this.read(); }
+    else if (!here && this.near) { this.away(); if (this.free()) void ctx.cam.play('gate', 1.5); }
+  }
   private update(dt: number): void {
-    if (!this.there) return; this.t += dt; const R = this.ribbon; for (let i = 1; i < R.n; i++) R.gap(i, this.gaps[i]); const h = this.ctx.app.hover?.id ?? ''; R.hover = h.startsWith('plum:') ? Number(h.slice(5)) : 0;
+    if (!this.there) return; this.look(); this.t += dt; const R = this.ribbon; for (let i = 1; i < R.n; i++) R.gap(i, this.gaps[i]); const h = this.ctx.app.hover?.id ?? ''; R.hover = h.startsWith('plum:') ? Number(h.slice(5)) : 0;
     for (let k = 0; k < N; k++) {
       const kind = k < 7 ? 0 : 1, i = k % 7, m = this.fruit[kind].instanceMatrix.array as Float32Array, q = HEAP[i], bx = X + (kind ? 0.05 : -0.88), o = i * 16; if (this.hop[k] > 0) this.hop[k] = Math.max(0, this.hop[k] - dt); const u = Math.min(1, this.hop[k] / 0.5), y = this.hop[k] > 0 && this.hop[k] <= 0.5 ? Math.sin(u * Math.PI) * 0.26 : 0; let x = bx + q[0], z = Z + 0.02 + q[2], yy = G + (kind ? 0.95 : 0.985) + q[1] + y;
       if (this.on[k] > 0) { this.on[k] = Math.min(1, this.on[k] + dt / 0.7); const e = this.on[k], w = e * e * (3 - 2 * e), t = PLATE[(kind * 2 + i) % 4]; x += (X + 0.93 + t[0] - x) * w; z += (Z + 0.06 + t[2] - z) * w; yy += (G + 0.87 - yy) * w + Math.sin(e * Math.PI) * 0.55; } m[o + 12] = x; m[o + 13] = yy; m[o + 14] = z;
