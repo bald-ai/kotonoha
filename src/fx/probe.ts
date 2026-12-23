@@ -2,7 +2,7 @@
  * Probe: "what is that?" The game calls a joke with a point and a size. This finds the thing that is really there: a person, or the object whose
  * surface is nearest, how high and wide it is, where the ground is and how far its front stands out. Looked up once per place and remembered.
  */
-import { Matrix4, Vector3, type InstancedMesh, type Mesh, type Object3D } from 'three';
+import { Matrix4, Vector3, type BufferGeometry, type InstancedMesh, type Mesh, type Object3D } from 'three';
 import type { Actor } from '../core/actor';
 import type { SceneCtx } from '../core/scene';
 import { KIND } from '../kit/geo';
@@ -64,9 +64,25 @@ function place(m: Mesh, i: number, out: Matrix4): Matrix4 { if (i < 0) return ou
 const reach = (m: Matrix4, r: number): number => { const e = m.elements; return r * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10])); };
 /** Runs fn for every copy of the mesh that could lie within `far` of p. */
 function copies(m: Mesh, p: Vector3, far: number, fn: (i: number) => void): void {
-  const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const s = g.boundingSphere!, n = (m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).count : 0;
-  for (let i = n ? 0 : -1; i < n; i++) { place(m, i, mw); q.copy(s.center).applyMatrix4(mw); if (q.distanceTo(p) < reach(mw, s.radius) + far) fn(i); }
+  const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const s = g.boundingSphere!, I = m as InstancedMesh;
+  if (!I.isInstancedMesh) { place(m, -1, mw); q.copy(s.center).applyMatrix4(mw); if (q.distanceTo(p) < reach(mw, s.radius) + far) fn(-1); return; }
+  // thousands of leaves and stones: look at where they stand first, and only then at how they are turned
+  const M = I.instanceMatrix.array, big = s.radius + s.center.length(), k = reach(m.matrixWorld, 1); at0.copy(p).applyMatrix4(inv.copy(m.matrixWorld).invert());
+  for (let i = 0, o = 0; i < I.count; i++, o += 16) { const dx = M[o + 12] - at0.x, dy = M[o + 13] - at0.y, dz = M[o + 14] - at0.z, r = far / k + big * Math.sqrt(Math.max(M[o] * M[o] + M[o + 1] * M[o + 1] + M[o + 2] * M[o + 2], M[o + 4] * M[o + 4] + M[o + 5] * M[o + 5] + M[o + 6] * M[o + 6], M[o + 8] * M[o + 8] + M[o + 9] * M[o + 9] + M[o + 10] * M[o + 10])); if (dx * dx + dy * dy + dz * dz < r * r) fn(i); }
 }
+const at0 = new Vector3();
+
+/** Boxes round every 48 triangles of a mesh, made once: whoever looks for something skips whole boxes instead of single triangles. */
+const CL = 48, made = new WeakMap<BufferGeometry, Float32Array>();
+export function boxes(g: BufferGeometry): Float32Array {
+  let b = made.get(g); if (b) return b; const P = g.getAttribute('position').array, X = g.index!.array, n = Math.ceil(X.length / 3 / CL); b = new Float32Array(n * 6);
+  for (let c = 0; c < n; c++) { let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; for (let t = c * CL * 3, e = Math.min(X.length, t + CL * 3); t < e; t++) { const v = X[t] * 3, x = P[v], y = P[v + 1], z = P[v + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } b[c * 6] = x0; b[c * 6 + 1] = y0; b[c * 6 + 2] = z0; b[c * 6 + 3] = x1; b[c * 6 + 4] = y1; b[c * 6 + 5] = z1; }
+  made.set(g, b); return b;
+}
+/** Is box c farther than r from (x, y, z)? */
+const out = (b: Float32Array, c: number, x: number, y: number, z: number, r: number): boolean => { const o = c * 6, dx = x < b[o] ? b[o] - x : x > b[o + 3] ? x - b[o + 3] : 0, dy = y < b[o + 1] ? b[o + 1] - y : y > b[o + 4] ? y - b[o + 4] : 0, dz = z < b[o + 2] ? b[o + 2] - z : z > b[o + 5] ? z - b[o + 5] : 0; return dx * dx + dy * dy + dz * dz > r * r; };
+/** Everything that has to be ready before the first joke in a scene; a generator, so that it can take its time. */
+export function* prepare(ctx: SceneCtx): Generator<void> { const L: Mesh[] = []; solids(ctx.scene, (m) => { if (!m.geometry.getAttribute('iPos')) L.push(m); }); for (const m of L) { if (made.has(m.geometry)) continue; boxes(m.geometry); if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); yield; } }
 
 function nearest(ctx: SceneCtx, p: Vector3, far: number): void {
   best.d = far * far; best.mesh = null; best.block = -1; const at = new Vector3();
@@ -74,8 +90,9 @@ function nearest(ctx: SceneCtx, p: Vector3, far: number): void {
     if (m.geometry.getAttribute('iPos')) return;
     copies(m, p, far, (i) => {
       place(m, i, mw); const k = reach(mw, 1); at.copy(p).applyMatrix4(inv.copy(mw).invert());
-      const P = m.geometry.getAttribute('position').array, A = m.geometry.getAttribute('aux').array, X = m.geometry.index!.array; let r = Math.sqrt(best.d) / k;
+      const P = m.geometry.getAttribute('position').array, A = m.geometry.getAttribute('aux').array, X = m.geometry.index!.array, B = boxes(m.geometry); let r = Math.sqrt(best.d) / k;
       for (let t = 0; t < X.length; t += 3) {
+        if (t % (CL * 3) === 0) while (t < X.length && out(B, t / (CL * 3), at.x, at.y, at.z, r)) t += CL * 3; if (t >= X.length) break;
         const u = X[t] * 3, v = X[t + 1] * 3, w = X[t + 2] * 3;
         if ((P[u] > at.x + r && P[v] > at.x + r && P[w] > at.x + r) || (P[u] < at.x - r && P[v] < at.x - r && P[w] < at.x - r) || (P[u + 1] > at.y + r && P[v + 1] > at.y + r && P[w + 1] > at.y + r) || (P[u + 1] < at.y - r && P[v + 1] < at.y - r && P[w + 1] < at.y - r) || (P[u + 2] > at.z + r && P[v + 2] > at.z + r && P[w + 2] > at.z + r) || (P[u + 2] < at.z - r && P[v + 2] < at.z - r && P[w + 2] < at.z - r)) continue;
         const o = (u / 3) * 4; if (SKIP.has(A[o + 2])) continue;
@@ -91,8 +108,9 @@ function floorAt(ctx: SceneCtx, x: number, z: number, below: number): number {
   let y = -Infinity;
   solids(ctx.scene, (m) => {
     if (m.geometry.getAttribute('iPos') || (m as InstancedMesh).isInstancedMesh) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox();
-    const P = g.getAttribute('position').array, A = g.getAttribute('aux').array, X = g.index!.array, e = m.matrixWorld.elements; if (e[0] !== 1 || e[10] !== 1) return; const px = x - e[12], pz = z - e[14], bb = g.boundingBox!; if (px < bb.min.x || px > bb.max.x || pz < bb.min.z || pz > bb.max.z) return;
+    const P = g.getAttribute('position').array, A = g.getAttribute('aux').array, X = g.index!.array, e = m.matrixWorld.elements; if (e[0] !== 1 || e[10] !== 1) return; const px = x - e[12], pz = z - e[14], bb = g.boundingBox!; if (px < bb.min.x || px > bb.max.x || pz < bb.min.z || pz > bb.max.z) return; const B = boxes(g);
     for (let t = 0; t < X.length; t += 3) {
+      if (t % (CL * 3) === 0) { while (t < X.length) { const c = (t / CL) * 2; if (px < B[c] || px > B[c + 3] || pz < B[c + 2] || pz > B[c + 5]) t += CL * 3; else break; } if (t >= X.length) break; }
       const o = X[t] * 4; if (A[o + 2] !== KIND.ground && A[o + 2] !== KIND.snow && A[o + 2] !== KIND.water) continue;
       const u = X[t] * 3, v = X[t + 1] * 3, w = X[t + 2] * 3, x0 = P[u], x1 = P[v], x2 = P[w]; if ((x0 > px && x1 > px && x2 > px) || (x0 < px && x1 < px && x2 < px)) continue;
       const z0 = P[u + 2], z1 = P[v + 2], z2 = P[w + 2], D = (z1 - z2) * (x0 - x2) + (x2 - x1) * (z0 - z2); if (Math.abs(D) < 1e-9) continue;
@@ -104,31 +122,28 @@ function floorAt(ctx: SceneCtx, x: number, z: number, below: number): number {
 }
 
 // ───────────────────────────────────────────── where does a face fit?
-const MOST = 5000, tri = new Float32Array(MOST * 9), mine = new Uint8Array(MOST), G = 9, good = new Uint8Array(G * G); let tris = 0;
-/** All solid triangles around p, in the world; `own` says which of them belong to the thing itself. */
-function gather(ctx: SceneCtx, p: Vector3, far: number, own: (m: Mesh, i: number, block: number, kind: number) => boolean): void {
-  tris = 0; const at = new Vector3();
+const G = 9, seen = new Float32Array(G * G), good = new Uint8Array(G * G), W3 = new Float32Array(9);
+/**
+ * Looks at the thing from the eye e: draws everything round p into a tiny picture of 9 x 9 cells that covers the upright plane (w wide, h high) through its foot,
+ * and marks the cells where the thing itself is in front. `own` says which triangles belong to it.
+ */
+function view(ctx: SceneCtx, r: Thing, p: Vector3, far: number, e: Vector3, rx: number, rz: number, w: number, h: number, slack: number, own: (m: Mesh, i: number, block: number, kind: number) => boolean): void {
+  const D = -(r.x - e.x) * rz + (r.z - e.z) * rx, L = Math.hypot(r.x - e.x, r.y + h / 2 - e.y, r.z - e.z), deep = 1 / (1 + slack / L), at = new Vector3(); seen.fill(deep); good.fill(0);
   solids(ctx.scene, (m) => { if (m.geometry.getAttribute('iPos')) return; copies(m, p, far, (i) => {
-    place(m, i, mw); const k = reach(mw, 1), r = far / k; at.copy(p).applyMatrix4(inv.copy(mw).invert()); const P = m.geometry.getAttribute('position').array, A = m.geometry.getAttribute('aux').array, X = m.geometry.index!.array;
-    for (let t = 0; t < X.length && tris < MOST; t += 3) {
-      const u = X[t] * 3, v = X[t + 1] * 3, w = X[t + 2] * 3; if (Math.min(P[u], P[v], P[w]) > at.x + r || Math.max(P[u], P[v], P[w]) < at.x - r || Math.min(P[u + 1], P[v + 1], P[w + 1]) > at.y + r || Math.max(P[u + 1], P[v + 1], P[w + 1]) < at.y - r || Math.min(P[u + 2], P[v + 2], P[w + 2]) > at.z + r || Math.max(P[u + 2], P[v + 2], P[w + 2]) < at.z - r) continue;
-      const o = (u / 3) * 4; if (A[o + 2] === KIND.sky) continue; const n = tris * 9; a.set(P[u], P[u + 1], P[u + 2]).applyMatrix4(mw).toArray(tri, n); a.set(P[v], P[v + 1], P[v + 2]).applyMatrix4(mw).toArray(tri, n + 3); a.set(P[w], P[w + 1], P[w + 2]).applyMatrix4(mw).toArray(tri, n + 6); mine[tris++] = !SKIP.has(A[o + 2]) && own(m, i, Math.floor(A[o + 3] / 4), A[o + 2]) ? 1 : 0;
+    place(m, i, mw); const k = reach(mw, 1), R = far / k, E = mw.elements; at.copy(p).applyMatrix4(inv.copy(mw).invert()); const P = m.geometry.getAttribute('position').array, A = m.geometry.getAttribute('aux').array, X = m.geometry.index!.array, B = boxes(m.geometry);
+    for (let t = 0; t < X.length; t += 3) {
+      if (t % (CL * 3) === 0) { while (t < X.length && out(B, t / (CL * 3), at.x, at.y, at.z, R)) t += CL * 3; if (t >= X.length) break; }
+      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity, bad = false;
+      for (let c = 0; c < 3; c++) { const o = X[t + c] * 3, x = P[o], y = P[o + 1], z = P[o + 2], X1 = E[0] * x + E[4] * y + E[8] * z + E[12] - e.x, Y1 = E[1] * x + E[5] * y + E[9] * z + E[13] - e.y, Z1 = E[2] * x + E[6] * y + E[10] * z + E[14] - e.z, n = -X1 * rz + Z1 * rx, q1 = D / n; if (!(q1 > 0) || q1 > 40) { bad = true; break; } const tx = e.x + X1 * q1 - r.x, tz = e.z + Z1 * q1 - r.z, u = ((tx * rx + tz * rz) / w + 0.5) * G, v = ((e.y + Y1 * q1 - r.y) / h) * G; W3[c * 3] = u; W3[c * 3 + 1] = v; W3[c * 3 + 2] = q1; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+      if (bad || u1 < 0 || u0 > G || v1 < 0 || v0 > G) continue; const i0 = Math.max(0, Math.ceil(u0 - 0.5)), i1 = Math.min(G - 1, Math.floor(u1 - 0.5)), j0 = Math.max(0, Math.ceil(v0 - 0.5)), j1 = Math.min(G - 1, Math.floor(v1 - 0.5)); if (i0 > i1 || j0 > j1) continue;
+      const o = X[t] * 4, kind = A[o + 2]; if (kind === KIND.sky) continue; const ax = W3[0], ay = W3[1], bx = W3[3], by = W3[4], cx = W3[6], cy = W3[7], S = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (S > -1e-6 && S < 1e-6) continue;
+      for (let j = j0; j <= j1; j++) for (let l = i0; l <= i1; l++) { const x = l + 0.5, y = j + 0.5, wa = ((bx - x) * (cy - y) - (by - y) * (cx - x)) / S, wb = ((cx - x) * (ay - y) - (cy - y) * (ax - x)) / S, wc = 1 - wa - wb; if (wa < 0 || wb < 0 || wc < 0) continue; const d = wa * W3[2] + wb * W3[5] + wc * W3[8], g = j * G + l; if (d > seen[g]) { seen[g] = d; good[g] = !SKIP.has(kind) && own(m, i, Math.floor(A[o + 3] / 4), kind) ? 1 : 0; } }
     }
   }); });
 }
-/** First thing that a look from e towards t meets: 1 = the thing itself, 0 = something else or nothing. */
-function sees(e: Vector3, t: Vector3, slack: number): number {
-  const dx = t.x - e.x, dy = t.y - e.y, dz = t.z - e.z, L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; let first = 1 + slack / L, who = 0;
-  for (let i = 0; i < tris; i++) {
-    const o = i * 9, ax = tri[o], ay = tri[o + 1], az = tri[o + 2], e1x = tri[o + 3] - ax, e1y = tri[o + 4] - ay, e1z = tri[o + 5] - az, e2x = tri[o + 6] - ax, e2y = tri[o + 7] - ay, e2z = tri[o + 8] - az, hx = dy * e2z - dz * e2y, hy = dz * e2x - dx * e2z, hz = dx * e2y - dy * e2x, D = e1x * hx + e1y * hy + e1z * hz; if (D > -1e-9 && D < 1e-9) continue;
-    const f = 1 / D, sx = e.x - ax, sy = e.y - ay, sz = e.z - az, u = f * (sx * hx + sy * hy + sz * hz); if (u < 0 || u > 1) continue; const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = f * (dx * qx + dy * qy + dz * qz); if (v < 0 || u + v > 1) continue; const k = f * (e2x * qx + e2y * qy + e2z * qz); if (k > 0 && k < first) { first = k; who = mine[i]; }
-  }
-  return who;
-}
-/** Looks at the thing from the camera through a grid and finds the widest free patch near (x0, y0), the usual place of a face. */
-function patch(r: Thing, e: Vector3, rx: number, rz: number, w: number, h: number, x0: number, y0: number, slack: number): { x: number; y: number; size: number } {
-  const t = new Vector3(), dx = w / G, dy = h / G; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = (i + 0.5) * dx - w / 2, y = (j + 0.5) * dy; t.set(r.x + rx * x, r.y + y, r.z + rz * x); good[j * G + i] = sees(e, t, slack); }
-  let bx = 0, by = 0, most = 0, bs = -Infinity;
+/** The widest free patch near (x0, y0), the usual place of a face. */
+function patch(w: number, h: number, x0: number, y0: number): { x: number; y: number; size: number } {
+  const dx = w / G, dy = h / G; let bx = 0, by = 0, most = 0, bs = -Infinity;
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { if (!good[j * G + i]) continue; let d = Math.min((i + 0.5) * dx, (G - i - 0.5) * dx, (j + 0.5) * dy, (G - j - 0.5) * dy); for (let l = 0; l < G; l++) for (let k = 0; k < G; k++) if (!good[l * G + k]) d = Math.min(d, Math.max(Math.abs(k - i) * dx - dx / 2, Math.abs(l - j) * dy - dy / 2)); const x = (i + 0.5) * dx - w / 2, y = (j + 0.5) * dy, s = Math.min(d, 0.55) - 0.22 * Math.hypot(x - x0, y - y0); if (s > bs) { bs = s; most = d; bx = x; by = y; } }
   return { x: bx, y: by, size: most * 2 };
 }
@@ -136,9 +151,11 @@ function patch(r: Thing, e: Vector3, rx: number, rz: number, w: number, h: numbe
 const known = new Map<string, Thing>(); let where = '';
 const actorHeight = (x: Actor): number => { const p = x.puppets[0]; if (!p) return 0.9 * x.scale; const g = p.mesh.geometry; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox!.max.y * x.scale; };
 
+/** Joints of the head and of everything that hangs on it (hat, hair, ears), or null: then the whole body counts. A pole in the hand is no height. */
+function headOf(p: { rig: { names: readonly string[]; parent: ArrayLike<number> } }): Uint8Array | null { const n = p.rig.names, h = n.indexOf('head'); if (h < 0) return null; const f = new Uint8Array(n.length); f[h] = 1; for (let i = h + 1; i < n.length; i++) if (p.rig.parent[i] >= 0 && f[p.rig.parent[i]]) f[i] = 1; return f; }
 /** How high somebody is in this very pose, and where the crown of the head is. */
 function pose(act: Actor): { h: number; x: number; z: number } | null {
-  let top = -Infinity, x = 0, z = 0, n = 0; for (const p of act.puppets) { if (!p.mesh.visible) continue; const P = p.mesh.geometry.getAttribute('position').array, B = p.mesh.geometry.getAttribute('bone')?.array, J = (p as unknown as { data: Float32Array }).data; if (!B || !J) continue; for (let pass = 0; pass < 2; pass++) for (let i = 0, k = 0; k < P.length; i += 4, k += 3) { const m = B[i] * 12, y = J[m + 4] * P[k] + J[m + 5] * P[k + 1] + J[m + 6] * P[k + 2] + J[m + 7]; if (!pass) { if (y > top) top = y; } else if (y > top - 0.12) { x += J[m] * P[k] + J[m + 1] * P[k + 1] + J[m + 2] * P[k + 2] + J[m + 3]; z += J[m + 8] * P[k] + J[m + 9] * P[k + 1] + J[m + 10] * P[k + 2] + J[m + 11]; n++; } } }
+  let top = -Infinity, x = 0, z = 0, n = 0; for (const p of act.puppets) { if (!p.mesh.visible) continue; const P = p.mesh.geometry.getAttribute('position').array, B = p.mesh.geometry.getAttribute('bone')?.array, J = (p as unknown as { data: Float32Array }).data; if (!B || !J) continue; const H = headOf(p); if (!H && act.puppets.length > 1 && n) continue; for (let pass = 0; pass < 2; pass++) for (let i = 0, k = 0; k < P.length; i += 4, k += 3) { if (H && !H[B[i]]) continue; const m = B[i] * 12, y = J[m + 4] * P[k] + J[m + 5] * P[k + 1] + J[m + 6] * P[k + 2] + J[m + 7]; if (!pass) { if (y > top) top = y; } else if (y > top - 0.12) { x += J[m] * P[k] + J[m + 1] * P[k + 1] + J[m + 2] * P[k + 2] + J[m + 3]; z += J[m + 8] * P[k] + J[m + 9] * P[k + 1] + J[m + 10] * P[k + 2] + J[m + 11]; n++; } } }
   return n && top - act.pos.y > 0.1 && top - act.pos.y < 4 ? { h: top - act.pos.y, x: x / n - act.pos.x, z: z / n - act.pos.z } : null;
 }
 function eyesOf(act: Actor): Eyes | undefined {
@@ -173,8 +190,9 @@ export function probe(ctx: SceneCtx, at: readonly [number, number, number], size
   if (m) {
     // How big is it? Everything with the same outline block, as long as it is not at the other end of the world.
     const lo = new Vector3(Infinity, Infinity, Infinity), hi = new Vector3(-Infinity, -Infinity, -Infinity), P = m.geometry.getAttribute('position').array, A = m.geometry.getAttribute('aux').array, X = m.geometry.index!.array, inst = best.inst, block = best.block; place(m, inst, mw);
-    let R0 = Infinity, R1 = -Infinity, F = -Infinity;
+    let R0 = Infinity, R1 = -Infinity, F = -Infinity; const B = boxes(m.geometry), near0 = at0.copy(mid0).applyMatrix4(inv.copy(mw).invert()), rr = 6 / reach(mw, 1);
     for (let t = 0; t < X.length; t += 3) {
+      if (t % (CL * 3) === 0) { while (t < X.length && out(B, t / (CL * 3), near0.x, near0.y, near0.z, rr)) t += CL * 3; if (t >= X.length) break; }
       const o = X[t] * 4; if (Math.floor(A[o + 3] / 4) !== block || SKIP.has(A[o + 2])) continue;
       a.fromArray(P, X[t] * 3).applyMatrix4(mw); b.fromArray(P, X[t + 1] * 3).applyMatrix4(mw); c.fromArray(P, X[t + 2] * 3).applyMatrix4(mw);
       if (Math.hypot(Math.max(0, Math.min(a.x, b.x, c.x) - mid0.x, mid0.x - Math.max(a.x, b.x, c.x)), Math.max(0, Math.min(a.z, b.z, c.z) - mid0.z, mid0.z - Math.max(a.z, b.z, c.z))) > 2.6) continue;
@@ -195,7 +213,7 @@ export function probe(ctx: SceneCtx, at: readonly [number, number, number], size
     // Too big to take part as a whole: the spot under the word does it alone.
     if ((r.w > 4.2 && r.h > 2) || r.w > 6 || (p.y - r.y > 3.4 && r.h > 5)) { const s = Math.max(size, 0.8); r.part = true; r.x = p.x; r.z = p.z; r.y = p.y - s * 0.9; r.h = s * 1.8; r.w = s * 1.8; r.block = -1; r.front = 0.3; }
     // A face goes where there is something to see of it: not between the posts of a gate, not in the air beside a rock.
-    if (r.w > 0.3 && !leafy) { const e = ctx.app.cam.cam.position, mid = new Vector3(r.x, r.y + r.h / 2, r.z), any = r.part, usual = r.h > r.w * 1.5 ? r.h - r.w * 0.55 : r.h * 0.56; gather(ctx, mid, Math.hypot(r.w, r.h) * 0.5 + 0.5, (x, i, bl, kind) => (any ? kind !== KIND.paper && kind !== KIND.letter : x === m && i === inst && bl === block)); r.face = patch(r, e, rx, rz, r.w, r.h, 0, usual, Math.max(0.3, r.w * 0.6)); if (any && r.face.size > 0.05) { const s = r.face.size; r.h = r.w = Math.min(r.w, Math.max(0.6, s * 1.5)); r.x += rx * r.face.x; r.z += rz * r.face.x; r.y += r.face.y - r.h * 0.56; r.face = { x: 0, y: r.h * 0.56, size: s }; } } }
+    if (r.w > 0.3 && !leafy) { const e = ctx.app.cam.cam.position, mid = new Vector3(r.x, r.y + r.h / 2, r.z), any = r.part, usual = r.h > r.w * 1.5 ? r.h - r.w * 0.55 : r.h * 0.56; view(ctx, r, mid, Math.hypot(r.w, r.h) * 0.5 + 0.5, e, rx, rz, r.w, r.h, Math.max(0.3, r.w * 0.6), (x, i, bl, kind) => (any ? kind !== KIND.paper && kind !== KIND.letter : x === m && i === inst && bl === block)); r.face = patch(r.w, r.h, 0, usual); if (any && r.face.size > 0.05) { const s = r.face.size; r.h = r.w = Math.min(r.w, Math.max(0.6, s * 1.5)); r.x += rx * r.face.x; r.z += rz * r.face.x; r.y += r.face.y - r.h * 0.56; r.face = { x: 0, y: r.h * 0.56, size: s }; } } }
   }
   if (!m) r.face = { x: 0, y: r.h * 0.56, size: 0 };
   if (!Number.isNaN(paper)) r.paper = paper - r.y;

@@ -14,7 +14,7 @@ import type { SceneCtx } from '../core/scene';
 import type { Fox } from '../chars';
 import { Act, type ActDef } from './act';
 import { Magic } from './magic';
-import { probe } from './probe';
+import { prepare, probe } from './probe';
 import { EXTRAS, GAGS } from './registry';
 import { FloatingSigns } from './signs';
 import { refuse } from './refuse';
@@ -45,11 +45,16 @@ export class Gags {
   }
   /** Something happens beside her, wherever she is. */
   extra(sign: string, ctx: SceneCtx): Promise<void> {
-    const d = EXTRAS.get(sign); if (!d || ctx.gone) return Promise.resolve(); const p = this.app.player, c = this.app.cam, s = { x: 0, y: 0 }, at = p.pos.clone();
+    const d = EXTRAS.get(sign), p = this.app.player; if (ctx.gone) return Promise.resolve();
+    if (!d) return this.play(sign, { at: [p.pos.x, p.pos.y + 0.55, p.pos.z], size: 0.7, ctx }); // a join that everybody needs somewhere, only not here: she tries it on herself
+    const c = this.app.cam, s = { x: 0, y: 0 }, at = p.pos.clone();
     // On the side of the picture where there is more room, as near as the ground allows.
     c.project(p.pos.x, p.pos.y, p.pos.z, s); const side = s.x < this.app.width * 0.55 ? 1 : -1; at.addScaledVector(c.right, side * 1.55); at.x += c.right.z * -0.25; at.z += c.right.x * 0.25; if (!ctx.nav.empty) ctx.nav.snap(at, p.pos); if (Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < 0.8) { at.copy(p.pos).addScaledVector(c.right, side * 1.2); }
     this.event.v[15] = side; const px = c.pixelsPerMetre(at.x, at.y, at.z) * (900 / this.app.height), S = Math.max(1, 96 / Math.max(1, px));
-    const r = this.event.play(this.ready(d, this.event), { who: 'thing', actor: null, x: at.x, y: at.y, z: at.z, h: S, w: S, block: -1, front: 0.1, paper: NaN, part: false }, ctx, S); this.event.v[15] = side; return r;
+    const r = this.event.play(this.ready(d, this.event), { who: 'thing', actor: null, x: at.x, y: at.y, z: at.z, h: S, w: S, block: -1, front: 0.1, paper: NaN, part: false }, ctx, S); this.event.v[15] = side;
+    // She turns towards it, a little towards us, too, and looks; so does the fox.
+    const to: [number, number, number] = [at.x, at.y + 0.55 * S, at.z]; if (!p.walking) void p.turnTo([at.x - c.right.z * 1.1, at.y, at.z + c.right.x * 1.1]); for (const x of ctx.actors) if (x === p || (x.name === 'fox' && x.visible)) x.lookAt(to);
+    return r.then(() => { if (!ctx.gone) for (const x of ctx.actors) if (x === p || x.name === 'fox') x.lookAt(null); });
   }
   stop(): void { this.act.stop(); this.event.stop(); }
   update(dt: number): void { this.act.update(dt); this.event.update(dt); }
@@ -71,18 +76,18 @@ export let gags!: Gags;
 export function installFx(app: App, game?: { gag: unknown; extra: unknown }): Gags {
   fx = new Magic(app); gags = new Gags(app, fx);
   if (game) { game.gag = (sign: string, on: On) => gags.play(sign, on); game.extra = (sign: string, ctx: SceneCtx) => gags.extra(sign, ctx); }
-  const g = gags, m = fx; let work: Generator<void> | null = null;
+  const g = gags, m = fx; let work: Generator<void> | null = null, scout: Generator<void> | null = null;
   bus.on('scene:enter', () => attach()); bus.on('scene:backdrop', () => attach());
   const attach = (): void => {
     const c = app.ctx; if (!c) return; m.ctx = c; if (!m.signs) m.signs = new FloatingSigns(app);
-    for (const x of [m.blobs.mesh, m.flakes.mesh]) c.scene.add(x); c.fx.add(m.marks.mesh, m.winds.mesh);
+    for (const x of [m.blobs.mesh, m.flakes.mesh]) c.scene.add(x); c.fx.add(m.marks.mesh, m.winds.mesh); scout = prepare(c);
   };
   bus.on('scene:leave', () => { g.stop(); });
   bus.on('step', (e) => m.step(e.who, e.surface, e.x, e.z));
   app.late.push((dt) => {
     if (m.ctx !== app.ctx) { if (m.ctx) { g.stop(); m.clear(); } m.ctx = null; attach(); }
     // About two milliseconds of preparation per frame until everything is there.
-    if (work && !app.params.manual) { const t = performance.now(); while (performance.now() - t < 2) if (work.next().done) { work = null; break; } }
+    if (work && !app.params.manual) { const t = performance.now(); while (performance.now() - t < 2) if (work.next().done) { work = null; break; } } else if (scout && !app.params.manual) { const t = performance.now(); while (performance.now() - t < 1) if (scout.next().done) { scout = null; break; } }
     m.update(dt); g.update(dt);
   });
   work = g.warm();
