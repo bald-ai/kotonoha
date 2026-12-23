@@ -9,7 +9,7 @@
  *
  * Timing (STORY.md §2): the joke is in the pause. It freezes before it reacts, one ear moves first, it never looks into the camera.
  */
-import { Vector3 } from 'three';
+import { BufferAttribute, Vector3, type Texture } from 'three';
 import { CH_ALWAYS, Geo, mix, type FaceOpts, type V3 } from '../kit/geo';
 import { INK as INKS, PIGMENT } from '../core/look-palette';
 import { Rig } from '../core/puppet';
@@ -17,6 +17,7 @@ import { U } from '../core/materials';
 import type { Actor } from '../core/actor';
 import { CH } from './channels';
 import { Performer, TAU, bump, dice, hold, ramp, wave, type Clips } from './perform';
+import { LETTER_SKIN, foxPage } from './sheet';
 
 // Standing: back 26 cm high, ears at 53, tail tip behind. Built facing +Z.
 const RIG = new Rig([
@@ -226,6 +227,18 @@ export class Fox extends Performer<J, FoxAct> {
     const e = U.uEye.value, side = Math.sin(Math.atan2(e.x - this.pos.x, e.z - this.pos.z) - this.yaw); if (Math.abs(side) > 0.25) this.tagSide = side > 0 ? -1 : 1;
     g.tag.x = this.tagSide * 0.030; g.tag.rz = this.tagSide * 0.18; g.tag.rx = -(g.hips.rx + g.t1.rx) + 0.05;
   }
+  /**
+   * It is a letter. After this the real writing can be seen on it: `ink` 0 not at all · 0.1 shining through from inside · 1 written on the outside.
+   * Call it while a scene is being built (it makes a shader). tPage: the ink picture of the page, from LetterInk.
+   */
+  letter(tPage: Texture): this {
+    this.body.mesh.geometry.setAttribute('uv', new BufferAttribute(foxPage(this.body.mesh.geometry.getAttribute('position').count), 2));
+    this.body.reskin({ uniforms: { tPage: { value: tPage }, uWrite: this.write }, ...LETTER_SKIN }); return this;
+  }
+  /** How much of the writing is seen, 0..1. */
+  get ink(): number { return this.write.value; }
+  set ink(k: number) { this.write.value = k; }
+  private readonly write = { value: 0 };
   /** Where its nose is: for a leaf in its mouth, a drop on its nose. */
   noseAt(out: Vector3 = v): Vector3 { return this.body.point('head', [0, 0.284, 0.285], out); }
 }

@@ -109,6 +109,8 @@ export class Puppet<N extends string = string> {
     const m = this.data, t = this.rig.id[joint] * 12, x = at[0], y = at[1], z = at[2];
     return out.set(m[t] * x + m[t + 1] * y + m[t + 2] * z + m[t + 3], m[t + 4] * x + m[t + 5] * y + m[t + 6] * z + m[t + 7], m[t + 8] * x + m[t + 9] * y + m[t + 10] * z + m[t + 11]);
   }
+  /** Another skin for the same body (makes a shader: only while a scene is being built). */
+  reskin(o: PuppetOptions): void { const old = this.mesh.material as RawShaderMaterial, [mat, depth] = puppetMaterials(this.data, o); depth.dispose(); this.mesh.material = mat; old.dispose(); }
   /** Geometry may be shared between puppets: pass false to keep it. */
   dispose(geometry = true): void {
     if (geometry) this.mesh.geometry.dispose();
