@@ -43,6 +43,17 @@ test('programs always know the present light, colours, camera and wind', async (
   gl.check = false; assert.deepEqual(gl.stale, []);
 });
 
+test('every pass looks from the right place: camera for the picture, sun for the shadows', async () => {
+  const P = app.pipe, sh = P.shadows, c = app.cam.cam, seen = new Set(), wrong = [], bind = gl.bindFramebuffer, drawn = gl.drawn; let fbo = null;
+  gl.bindFramebuffer = (t, f) => { fbo = f; }; gl.drawn = function (...a) {
+    const from = fbo === sh.stat.fbo ? ['still shadows', sh.statView.v, sh.statView.p] : fbo === sh.dyn.fbo ? ['live shadows', sh.dynView.v, sh.dynView.p] : ['picture', c.matrixWorldInverse.elements, c.projectionMatrix.elements];
+    for (const [name, want] of [['viewMatrix', from[1]], ['projectionMatrix', from[2]]]) { const u = this.prog.uniforms.find((x) => x.name === name); if (!u) continue; seen.add(from[0]); if (!u.loc.value || [...want].some((x, i) => Math.fround(x) !== u.loc.value[i])) wrong.push(`${from[0]}: ${name}`); }
+    return drawn.apply(this, a);
+  };
+  try { s.click(500, 560); await s.walk(1); sh.dirty = true; await s.walk(0.2); void app.cam.play('tree', 0.5); await s.walk(1); void app.cam.play('main', 0.5); await s.walk(3); sh.dirty = true; s.run(0.1); } finally { delete gl.bindFramebuffer; delete gl.drawn; }
+  void bind; assert.deepEqual([...new Set(wrong)], []); assert.deepEqual([...seen].sort(), ['live shadows', 'picture', 'still shadows']);
+});
+
 test('a flood of colour uploads and compiles nothing', async () => {
   const c = await s.count(async () => { void app.ctx.name('山', [0, 0, 0]); await s.walk(4); }); assert.equal(c.uploads + c.links + c.reads, 0); assert.ok(app.ctx.named('山')); assert.equal(said('word:named').at(-1).word, '山');
 });
