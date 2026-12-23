@@ -6,7 +6,7 @@
  *   wood.show(true); wood.wave = 12;                   // every tree within 12 m of the stone is up or on its way
  *   wood.front = false;                                // the trees between the lens and the clearing (only wanted from above)
  */
-import { Vector4, type Mesh } from 'three';
+import { Vector4, type Mesh, type RawShaderMaterial } from 'three';
 import type { SceneCtx, Placement } from '../core/scene';
 import { depthMaterial, worldMaterial } from '../core/materials';
 import { Geo, clamp, lerp, rng, TAU, type Rng, type V2, type V3 } from '../kit/geo';
@@ -44,13 +44,15 @@ export class Wood {
   private readonly v = { uWood: { value: new Vector4(AT.lift[0], AT.lift[2], 400, 11) } };
   private readonly all: Mesh[] = [];
   private readonly near: Mesh[] = [];
+  /** What throws their shadows: [the wood, the trees in front]. */
+  private readonly casts: Mesh[] = [];
   private on = false; private fr = true;
   get wave(): number { return this.u.uWood.value.z; }
   set wave(r: number) { this.u.uWood.value.z = r; }
   /** The same for the trees between the lens and the clearing: they come up a moment later, towards us. */
   set waveFront(r: number) { this.v.uWood.value.z = r; }
   get front(): boolean { return this.fr; }
-  set front(v: boolean) { this.fr = v; for (const m of this.near) m.visible = this.on && v; this.ctx.app.shadows.dirty = true; }
+  set front(v: boolean) { this.fr = v; for (const m of this.near) m.visible = this.on && v; this.casts[0].visible = this.on; this.casts[1].visible = this.on && v; this.ctx.app.shadows.dirty = true; }
   show(v: boolean): void { this.on = v; for (const m of this.all) m.visible = v; this.front = this.fr; }
 
   private readonly mats;
@@ -105,8 +107,9 @@ export class Wood {
       if (!far) for (const s of [1, -1]) g.tube([[0, 0.56, 0], [s * 0.36, 0.63, 0.05], [s * 0.72, 0.70, 0.10]], (t) => 0.062 * (1 - 0.6 * t), { sides: 4, color: '#6a4338', kind: 'wood', id: wood, caps: false, line: 'thin' });
       (far ? FAR : FULL).forEach((c, i) => pad({ g } as Nature, [c[0], c[1], c[2]], c[3], c[4], c[3] * 0.94, { color: C.heart, id, seed: i + tone * 3, sway: 0.16, low: 0.42, nu: 7, amp: 0.12, lobes: far ? 4 : 5 }));
       g.all().paint({ word: this.o.word });
-      to.push(ctx.instances(g, mine.map((t): Placement => ({ at: [t.x, t.y, t.z], yaw: t.yaw, scale: [t.r, t.h, t.r], bright: r.range(0.92, 1.1) })), { material: M.mat, depth: M.dep })); await ctx.breathe();
+      to.push(ctx.instances(g, mine.map((t): Placement => ({ at: [t.x, t.y, t.z], yaw: t.yaw, scale: [t.r, t.h, t.r], bright: r.range(0.92, 1.1) })), { material: M.mat, shadow: false })); await ctx.breathe();
     }
+    this.casts.push(this.shade(list, M)); await ctx.breathe();
     const l = new Leaves();
     for (const t of list) {
       const C = TONES[t.tone].leaf, cs = Math.cos(t.yaw), sn = Math.sin(t.yaw), P = t.far ? FAR : FULL, m = t.far ? 22 : 62;
@@ -117,6 +120,15 @@ export class Wood {
       }
     }
     to.push(ctx.add(l.bake(), { material: M.card, shadow: false }));
+  }
+
+  /** One plain tree of 120 triangles for every painted one of 630 throws the shadows, all of them in one call: nobody can tell, and the light redraws them in every frame while the wood grows. */
+  private shade(list: readonly Tree[], M: { mat: RawShaderMaterial; dep: RawShaderMaterial }): Mesh {
+    const g = new Geo(52), { ctx } = this;
+    g.tube([[0, -0.03, 0], [0.02, 0.86, 0]], (t) => 0.127 * (1.25 - 0.75 * t), { sides: 5, kind: 'wood', caps: false });
+    for (const [x, y, z, r, up] of FULL) g.lathe([[0, -up * 0.45], [r, up * 0.12], [0, up]], { sides: 7, crease: 180, sway: 0.16 }).move(x, y, z);
+    const m = ctx.instances(g, list.map((t): Placement => ({ at: [t.x, t.y, t.z], yaw: t.yaw, scale: [t.r, t.h, t.r] })), { material: M.mat, depth: M.dep });
+    m.visible = false; return ctx.castStill.children[ctx.castStill.children.length - 1] as Mesh;
   }
 
   /** Crowns to the horizon, the further the calmer. */

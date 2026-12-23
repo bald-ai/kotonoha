@@ -142,7 +142,8 @@ export class Moss {
   private readonly u = { uMoss: { value: new Vector4(0, -4.4, 0, 0) } };
   private readonly parts: Mesh[] = [];
   get r(): number { return this.u.uMoss.value.z; }
-  set r(v: number) { this.u.uMoss.value.z = v; const on = v > 0.01; for (const p of this.parts) if (p.visible !== on) p.visible = on; this.ctx.app.shadows.dirty = true; }
+  set r(v: number) { this.u.uMoss.value.z = v; const on = v > 0.01; for (const p of this.parts) if (p.visible !== on) p.visible = on; if (this.cast.visible !== on) this.cast.visible = on; this.ctx.app.shadows.dirty = true; }
+  private readonly cast: Mesh;
   constructor(private readonly ctx: SceneCtx, word: number, height: (x: number, z: number) => number) {
     const vert = /* glsl */ `{ vec3 f = instanceMatrix[3].xyz; float k = clamp((uMoss.z - distance(f.xz, uMoss.xy)) / 1.6, 0., 1.), t = k - 1., s = k <= 0. ? 0. : 1. + 2.9 * t * t * t + 1.9 * t * t; wp = f + (wp - f) * s; }`;
     const o = { inst: true, uniforms: this.u, head: 'uniform vec4 uMoss;', vert }, mat = ctx.own(worldMaterial(o)), dep = ctx.own(depthMaterial(o)), r = rng(31);
@@ -151,7 +152,8 @@ export class Moss {
     const spots: V3[] = []; for (let i = 0; i < 90 && spots.length < 44; i++) { const x = r.range(-7.8, 7.8), z = -4.5 + r.bell() * 2.6 - 0.02 * x * x; if (Math.hypot(x, z + 6.6) < 3.5 || Math.hypot(x, z + 2.1) < 1.35 || [AT.r1, AT.r2].some((p) => Math.hypot(x - p[0], z - p[2]) < 1.15) || z > -1.2) continue; spots.push([x, height(x, z), z]); }
     const a: Placement[] = [], b: Placement[] = [];
     for (const [i, p] of spots.entries()) { a.push({ at: p, yaw: r() * TAU, scale: r.range(0.6, 1.35), bright: r.range(0.9, 1.15) }); if (i % 2 === 0) for (let k = 0, m = 1 + Math.floor(r() * 3); k < m; k++) { const t = r() * TAU, d = r.range(0.25, 0.55), q = r.range(0.5, 1.15); b.push({ at: [p[0] + Math.cos(t) * d, p[1] + 0.02, p[2] + Math.sin(t) * d], yaw: r() * TAU, scale: q, tilt: [r.bell() * 0.15, r.bell() * 0.15] }); } }
-    this.parts.push(ctx.instances(cushion, a, { material: mat, depth: dep }), ctx.instances(shroom, b, { material: mat, depth: dep })); this.r = 0;
+    this.parts.push(ctx.instances(cushion, a, { material: mat, depth: dep })); this.cast = ctx.castStill.children[ctx.castStill.children.length - 1] as Mesh;
+    this.parts.push(ctx.instances(shroom, b, { material: mat, shadow: false })); this.r = 0;
   }
 }
 
