@@ -855,6 +855,22 @@ Size: S under 2 hours, M half a day, L a day of an agent. **Spine** = needed for
 | vending machine | no | S | 3 buttons × lever |
 | sound-shapes and robot board | no | M | tokens in two hands, three looping channels |
 
+**With the blocks that exist** (docs/SYSTEMS.md):
+| In this act | Call |
+|---|---|
+| a street or a row of stalls; Chika judges when she touches the switch (or, on the spine, by herself when the last sign hangs) | `g.set({ judge: 'hand', voice: false, only: […the signs of this set], right, wrong })`, then `await set.test()`. Her walk is `right`, the flicker and アレ？ is `wrong` |
+| 火 and the others on the dark conductor | `g.ring({ id: 'chika', at: her head, drawn: false, fixed: ['人'], layout: 'tb', wants: ['火'], makes: { 光, 兄 }, signs: { 木, 山, 水 } })`; 休 and 仙 are real, too, but side by side: play them from `signs` |
+| ▢売 | `g.ring({ fixed: ['売'], layout: 'lr', wants: ['言'], only: ['木', '水', '火', '言'], makes: { 読 }, signs: { 木, 水, 火 } })` |
+| her badge | `g.ring({ fixed: ['夕'], layout: 'tb', wants: ['口'], makes: { 名 } })` |
+| the robot's forehead | `g.ring({ fixed: ['人'], layout: 'tb', keep: true, wants: ['目'], makes: { 見, 光, 兄 } })` |
+| cups, slips, boxes, sounds, the heart, lamps in her hand | `g.take(…)`; the person or the socket that gets them is a `g.receiver({ take })` that returns `false` when it comes back to her |
+| lantern faces, Karel's stove door | `g.speaker({ folk: 'lantern' })`, `'robot'`, with the ids of `src/lang/lines.ts` |
+| station signs, advertisements, order board | `g.sign`, every one with its own id: two ids are two situations |
+| the postcard view | `g.look` with shot `main` |
+| levers, gate, Noel, envelope | `g.hint({ id, open, look, think, show })` with the texts of the hint tables; in M6 to M8 the fox is in `sulk` and Chika and Noel give the hints |
+
+**New for this act:** `LampSign` (a sign whose letters come out and go back, read again after every change), two sounds that click together in the hand, the tray, warm paper, the tree.
+
 | Props | Spine | Reuse |
 |---|---|---|
 | panel · sign with three rows | yes | on the arch's fuse box and in the cabin · at both stations and on the arch |
