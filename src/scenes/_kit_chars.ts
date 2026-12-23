@@ -6,16 +6,23 @@ import { defineScene, type SceneCtx } from '../core/scene';
 import { MOODS } from '../core/mood';
 import type { Actor } from '../core/actor';
 import type { Shot } from '../core/camera';
-import { Courier, Fox, PARTS, CH, type Performer } from '../chars';
+import { Cat, Child, Courier, DayKeeper, Fox, NightKeeper, PARTS, CH, SmallStone, type Performer } from '../chars';
 
 type Any = Performer<string, string>;
+/** One channel gives everybody but her their colours. */
+const W = 1;
 const CAST: Record<string, () => Actor> = {
   courier: () => new Courier(),
   courier3: () => new Courier().wearing('back'),
   prologue: () => new Courier({ dark: true }),
   fox: () => new Fox(),
+  koishi: () => new SmallStone({ word: W }),
+  day: () => new DayKeeper({ word: W }),
+  night: () => new NightKeeper({ word: W }),
+  child: () => new Child({ word: W }),
+  cat: () => new Cat({ word: W }),
 };
-const HIGH: Record<string, number> = { fox: 0.62, courier: 1.12, courier3: 1.12, prologue: 1.1 };
+const HIGH: Record<string, number> = { fox: 0.62, courier: 1.12, courier3: 1.12, prologue: 1.1, koishi: 0.56, day: 1.42, night: 2.0, child: 1.02, cat: 0.56 };
 
 interface StageOpts { yaw?: number; zoom?: number; pitch?: number; small?: boolean; face?: number }
 
@@ -32,6 +39,7 @@ export default defineScene({
     const get = (id: string): Any => { let a = cast.get(id); if (!a) { const make = CAST[id]; if (!make) throw new Error(`no character "${id}": ${Object.keys(CAST).join(' ')}`); a = ctx.actor(make(), [0, 0, 0]) as Any; cast.set(id, a); } return a; };
     const colour = ctx.app.params.state === 'colour';
     for (const p of PARTS) ctx.reveal.set(CH[p], colour && p !== 'fox' ? 1 : 0);
+    ctx.reveal.set(W, colour ? 1 : 0);
     let i = 0, track: Any | null = null, trackShot: Shot = { look: [0, 0, 0], frame: [2, 2] };
     ctx.onUpdate(() => { if (track) ctx.cam.cut({ ...trackShot, look: [track.pos.x, trackShot.look[1], track.pos.z] }); });
     for (const id of Object.keys(CAST)) { const a = get(id); a.place([-2.4 + i++ * 1.35, 0, 0], 0.3); ctx.interact({ id, at: a, r: 0.6, label: id, remote: true, use: async () => { const n = a.acts, k = ((a as { k?: number }).k = ((a as { k?: number }).k ?? -1) + 1) % n.length; void a.play(n[k]); } }); }

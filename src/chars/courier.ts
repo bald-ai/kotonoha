@@ -206,11 +206,11 @@ export class Courier extends Performer<J, CourierAct> {
     if (this.gait < 0.05 && !this.act && this.base === 'stand') {
       // Left alone she looks about: a glance, a rest, a glance.
       this.glance += dt;
-      if (this.glance > this.glanceAt) { this.glance = 0; const n = ++this.beat; this.glanceAt = 1.6 + dice(n) * 3.2; const on = dice(n, 1) > 0.35; this.gy = on ? (dice(n, 2) - 0.5) * 1.5 : 0; this.gp = on ? (dice(n, 3) - 0.6) * 0.45 : 0; if (n % 7 === 5) void this.play('shiver'); else if (n % 9 === 7) void this.play('tug'); else if (n % 11 === 9) void this.play('pat'); }
+      if (this.glance > this.glanceAt) { this.glance = 0; const n = ++this.count; this.glanceAt = 1.6 + dice(n) * 3.2; const on = dice(n, 1) > 0.35; this.gy = on ? (dice(n, 2) - 0.5) * 1.5 : 0; this.gp = on ? (dice(n, 3) - 0.6) * 0.45 : 0; if (n % 7 === 5) void this.play('shiver'); else if (n % 9 === 7) void this.play('tug'); else if (n % 11 === 9) void this.play('pat'); }
     } else { this.glance = 0; this.gy = this.gp = 0; }
     const looking = Math.abs(this.lookYaw) + Math.abs(this.lookPitch) > 0.02;
     if (this.eyesOn) { const y = looking ? this.lookYaw : this.gy, p = looking ? this.lookPitch : this.gp; g.head.ry += y * 0.78; g.chest.ry += y * 0.16; g.head.rx += p * 0.9; g.eyes.x += y * 0.012; g.eyes.y -= p * 0.012; g.hat.ry -= y * 0.04; }
-    this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 2.2 + dice(++this.beat, 5) * 3.6; if (this.blinkAt < 0.11 && g.eyes.sy > 0.3) g.eyes.sy = 0.08;
+    this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 2.2 + dice(++this.count, 5) * 3.6; if (this.blinkAt < 0.11 && g.eyes.sy > 0.3) g.eyes.sy = 0.08;
     // what sits on her head
     const h = g.hat; h.rx -= 0.20;
     if (this.head === 'back') { h.rx = -1.52 - g.head.rx * 0.6; h.y = -0.235; h.z = -0.185; h.ry = 0; h.sx = h.sy = h.sz = 0.92; } else if (this.head !== 'hat') h.sx = h.sy = h.sz = 0.0001;

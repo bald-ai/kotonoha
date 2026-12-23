@@ -216,9 +216,9 @@ export class Fox extends Performer<J, FoxAct> {
     if (this.slide) this.slide(dt);
     if (this.eyesOn) { g.head.ry += this.lookYaw * 0.78; g.neck.ry += this.lookYaw * 0.20; g.head.rx += this.lookPitch * 0.8; g.head.rz += this.lookYaw * 0.10; g.eyes.x = this.lookYaw * 0.004; }
     // One ear turns by itself now and then, never both.
-    this.earAt -= dt; this.earT += dt; if (this.earAt < 0) { const n = ++this.beat; this.earAt = 1.2 + dice(n) * 3.4; this.earSide = dice(n, 1) > 0.5 ? 1 : -1; this.earT = 0; }
+    this.earAt -= dt; this.earT += dt; if (this.earAt < 0) { const n = ++this.count; this.earAt = 1.2 + dice(n) * 3.4; this.earSide = dice(n, 1) > 0.5 ? 1 : -1; this.earT = 0; }
     if (this.earT < 0.5 && this.gait < 0.3) { const e = this.earSide > 0 ? g.earL : g.earR, k = bump(this.earT, 0, 0.16) + 0.6 * bump(this.earT, 0.2, 0.34); e.rx -= 0.38 * k; e.ry += this.earSide * -0.35 * k; }
-    this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 2.4 + dice(++this.beat, 5) * 4; if (this.blinkAt < 0.10 && g.eyes.sy > 0.3) g.eyes.sy = 0.07;
+    this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 2.4 + dice(++this.count, 5) * 4; if (this.blinkAt < 0.10 && g.eyes.sy > 0.3) g.eyes.sy = 0.07;
     if (this.hopAt >= 0) { this.hopAt -= dt; if (this.hopAt < 0) this.hop(this.hopH); }
     if (this.hop2 >= 0) { this.hop2 -= dt; if (this.hop2 < 0) this.hop(0.10); }
     // The tag hangs on the side it does not show you.

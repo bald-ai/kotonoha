@@ -1,0 +1,158 @@
+/**
+ * Stone Folk. Roadside stones that woke up. They have no sounds: what they say, they say with the whole body or stamp into the ground.
+ *
+ *   new SmallStone({ word })     say a sign: play('山' | '川' | '木' | '人' | '大' | '小')
+ *   new DayKeeper({ word })      round, squat, 1.3 m, wide awake by day
+ *   new NightKeeper({ word })    tall, thin, leaning back like a crescent, 1.9 m
+ *   new Child({ word })          all head; hugs whatever comes along: child.settle('hug'); child.grip = half the width of the thing
+ *
+ * Weight is the joke: they move late, all at once, and stop dead.
+ */
+import { Geo, curve, type Part, type V3 } from '../kit/geo';
+import type { Rig } from '../core/puppet';
+import { Skin, P, face, feet, mop, pebbleArm, sprout } from './clay';
+import { Folk, bump, hold, pose, ramp, wave, type Build, type FJ, type FolkOptions } from './folk';
+import type { Clips } from './perform';
+
+/** Hang a body on hips, chest and head: soft bends at the two joints above the ground. */
+export function spine(p: Part, j: Record<FJ, number>, y0: number, y1: number, y2: number): Part {
+  const { pos, bon } = p.g; p.g.boned = true;
+  for (let v = p.v0; v < p.v1; v++) { const y = pos[v * 3 + 1], o = v * 4, lo = y < y1, t = lo ? (y - y0) / (y1 - y0) : (y - y1) / (y2 - y1), k = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); bon[o] = lo ? j.hips : j.chest; bon[o + 1] = lo ? j.chest : j.head; bon[o + 2] = Math.round(k * 255); }
+  return p;
+}
+const heavy = (f: Folk<never>): void => { f['spring'](11, 0.9, 'hips', 'chest', 'head'); };
+
+// ───────────────────────────────────────────────────────────── the small stone
+const KOISHI: Build = { h: 0.42, hips: [0, 0.015, 0], chest: [0, 0.10, 0], head: [0, 0.19, 0], eye: [0.053, 0.176, 0.14], mouth: [0, 0.118, 0.15], hat: [0, 0.27, 0], arm: [[0.138, 0.158, 0.035], 0.070, 0.072], lap: [0, 0.10, 0.19], hang: 0.42, extra: [['hat', [0.01, 0.40, 0]]], walk: 'shuffle' };
+export type SmallStoneAct = '山' | '川' | '木' | '人' | '大' | '小' | 'search' | 'letter' | 'almost' | 'plug' | 'pop' | 'proud';
+
+function koishi(rig: Rig<FJ>, w?: number): Geo {
+  const g = new Geo(21), j = rig.id, id = g.newId();
+  const egg = spine(g.lathe([[0, 0], [0.095, 0.002], [0.135, 0.030], [0.160, 0.085], [0.164, 0.140], [0.150, 0.205], [0.118, 0.270], [0.070, 0.318], [0, 0.338]], { sides: 18, color: P.stone, kind: 'stone', word: w, id }).scale(1, 1, 0.94), j, 0.03, 0.10, 0.19).shade(0.72, 1);
+  const s = new Skin(g, egg); face(g, s, KOISHI, j, { rx: 0.0155, ry: 0.0215, m: 0.021, word: w, id, cheeks: [0.094, 0.128, 0.018, 0.012] });
+  for (const k of [1, -1] as const) pebbleArm(g, KOISHI, j, k, 0.026, { color: P.stone, kind: 'stone', word: w, fist: 1.3 });
+  mop(g, { c: [0, 0.222, -0.012], r: [0.196, 0.186, 0.190], front: 0.252, back: 0.075, strands: 11, joint: j.hat, word: w, color: P.moss, tip: P.willow, seed: 3, fat: 0.10, part: 1.15 });
+  sprout(g, [0.01, 0.395, 0], 0.115, j.x1, { word: w });
+  return g;
+}
+export class SmallStone extends Folk<SmallStoneAct> {
+  /** 'plug': 0 comfortable .. 1 about to burst. */
+  strain = 0;
+  constructor(o: FolkOptions = {}) {
+    super('koishi', KOISHI, (r) => koishi(r, o.word).bake(), STONE_ACTS);
+    this.scale = o.scale ?? 1; this.speed = 0.5; this.stride = 0.10; heavy(this as unknown as Folk<never>); this.spring(7.5, 0.26, 'hat'); this.spring(9, 0.22, 'x1');
+  }
+  /** Arms as brush strokes: out from the body, then a bend, stretched by `len`. */
+  stroke(out: number, bend: number, len: number, fwd = 0): void { const { armL, armR, handL, handR } = this.g; armL.rz = out; armR.rz = -out; handL.rz = bend; handR.rz = -bend; handL.rx = handR.rx = 0; armL.rx = armR.rx = -fwd; armL.sy = armR.sy = len; }
+}
+type S = SmallStone;
+const STONE_ACTS: Clips<never, SmallStoneAct> = {
+  // three points: the head in the middle, an arm on either side
+  山: { d: 2.6, f: (p: S, t) => { const k = hold(t, 0.12, 0.30, 2.1, 2.5), sh = wave(t, 13) * 0.02 * hold(t, 0.5, 0.7, 1.8, 2.1); p.hang(); p.stroke(0.42 + 1.06 * k, 1.60 * k, 1 + 0.55 * k); p.g.handL.sy = p.g.handR.sy = 1 + 0.75 * k; p.g.hips.sy = 1 + 0.10 * k; p.g.head.y = 0.012 * k; p.g.head.rx = -0.10 * k; p.g.armL.rz += sh; p.g.armR.rz += sh; p.lids(1 + 0.1 * k); p.lips(0.8); p.g.x1.sy = 1 + 0.5 * k; }, k: 2, eyes: false },
+  // lies down on his side and lets three fingers hang into the stream
+  川: { d: 3.4, f: (p: S, t) => { const k = hold(t, 0.1, 0.5, 2.8, 3.3), q = wave(t, 1.3) * hold(t, 0.8, 1.0, 2.5, 2.7); p.hang(); p.g.hips.rz = -1.18 * k; p.g.hips.y = 0.075 * k; p.g.hips.x = -0.02 * k; p.g.armR.rz += (-0.75 + 0.18 * q) * k; p.g.armR.sy = 1 + 0.4 * k; p.g.handR.rz = 0.25 * q * k; p.g.armL.rz += 0.9 * k; p.g.head.rz = 0.30 * k; p.lids(1 - 0.45 * k); p.lips(1.2); }, k: 1.4, eyes: false },
+  // a tree: stiff as wood, two branches that hang a little
+  木: { d: 2.8, f: (p: S, t) => { const k = hold(t, 0.1, 0.24, 2.3, 2.7); p.hang(); p.stroke(0.42 + 0.78 * k, -0.22 * k, 1 + 0.55 * k); p.g.hips.sy = 1 + 0.16 * k; p.g.hips.sx = p.g.hips.sz = 1 - 0.07 * k; p.g.hips.rz = wave(t, 0.7) * 0.045 * k; p.lids(1); p.lips(0.6); p.g.x1.sy = 1 + 0.35 * k; }, k: 2.2, eyes: false },
+  // you. Yes, you
+  人: { d: 2.4, f: (p: S, t) => { const k = hold(t, 0.12, 0.24, 1.9, 2.3), n = bump(t, 0.7, 0.95) + bump(t, 1.05, 1.3); p.hang(); p.reach(-1, -0.17, 0.15, 0.40 + 0.05 * n, k); p.g.armR.sy = 1 + 0.35 * k; p.g.chest.rx = 0.10 * k + 0.05 * n; p.g.chest.ry = 0.28 * k; p.g.head.ry = -0.26 * k; p.lips(1.1); }, k: 2, eyes: false },
+  // both arms as wide as they go, and he looks down to the river, not at himself
+  大: { d: 3.2, f: (p: S, t) => { const k = hold(t, 0.15, 0.38, 2.6, 3.1), a = hold(t, 0.8, 1.1, 2.4, 2.7); p.hang(); p.stroke(0.42 + 1.12 * k, 0.10 * k, 1 + 0.9 * k); p.g.hips.sy = 1 + 0.08 * k; p.g.head.ry = p.side * 0.85 * a; p.g.head.rx = 0.06 * a; p.g.x1.sy = 1 + 0.6 * k; p.lids(1 - 0.35 * a); p.lips(1 + 0.3 * a); p.g.hat.y = 0.012 * k; }, k: 1.7, eyes: false },
+  小: { d: 2.8, f: (p: S, t) => { const k = hold(t, 0.2, 0.7, 2.2, 2.7); p.hang(); p.stroke(0.42 + 0.10 * k, -0.15 * k, 1 - 0.25 * k); p.g.hips.sy = 1 - 0.24 * k; p.g.hips.sx = p.g.hips.sz = 1 - 0.08 * k; p.g.head.rx = 0.26 * k; p.g.x1.sy = 1 - 0.55 * k; p.g.x1.rz = 0.8 * k; p.lids(1 - 0.4 * k); p.lips(0.6); }, eyes: false },
+  // looks under every single leaf
+  search: { d: 4.4, f: (p: S, t) => { const at = (a: number, s: 1 | -1) => { const k = hold(t, a, a + 0.25, a + 0.85, a + 1.1), l = hold(t, a + 0.3, a + 0.45, a + 0.8, a + 0.95); p.g.hips.rz += -s * 0.34 * k; p.g.hips.rx += 0.20 * k; p.g.head.ry += s * 0.5 * k; p.g.head.rx += 0.22 * k; p.reach(s, s * 0.25, 0.02 + 0.16 * l, 0.16, k); }; p.hang(); at(0.1, 1); at(1.25, -1); at(2.4, 1); p.g.head.rx -= 0.2 * hold(t, 3.6, 3.75, 4.1, 4.35); p.g.head.ry += 0.5 * hold(t, 3.6, 3.75, 4.1, 4.35); p.lips(0.7); }, k: 1.8, eyes: false },
+  // turns the letter over, and over, and gives it back upside down
+  letter: { d: 4.6, begin: (p: S) => { p.twist = 0; }, f: (p: S, t) => { const k = hold(t, 0.05, 0.4, 4.0, 4.5), g = hold(t, 3.3, 3.7, 4.2, 4.5); p.hang(); p.both(0, 0.17 - 0.03 * g, 0.20 + 0.08 * g, 0.12, k); p.flip = (ramp(t, 0.8, 1.2) + ramp(t, 1.8, 2.2)) * Math.PI; p.twist = ramp(t, 2.7, 3.1) * Math.PI; p.g.head.rx = 0.20 * k - 0.24 * g; p.g.head.rz = 0.22 * hold(t, 1.25, 1.4, 1.7, 1.8) - 0.22 * hold(t, 2.25, 2.4, 2.6, 2.7); p.lids(1); p.lips(0.8); }, k: 1.5, eyes: false },
+  // lifts his arm to say it, stops, looks at his feet: there is no sign for this
+  almost: { d: 3.2, f: (p: S, t) => { const a = ramp(t, 0.2, 0.6) * (1 - ramp(t, 1.5, 2.2)), n = ramp(t, 1.5, 2.2) * (1 - ramp(t, 2.8, 3.2)); p.hang(); p.reach(1, 0.20, 0.40, 0.08, a); p.g.head.rx = -0.12 * a + 0.36 * n; p.g.x1.rz = 0.7 * n; p.lids(1 - 0.35 * n); p.lips(1 - 0.4 * n - 0.6 * hold(t, 0.6, 0.7, 1.4, 1.5), 0.7 * hold(t, 0.6, 0.7, 1.4, 1.5)); }, eyes: false },
+  // a cork in a waterfall
+  plug: { d: 0, f: (p: S, t) => { const k = p.strain, s = wave(t, 11 + 6 * k) * (0.008 + 0.03 * k); p.hang(0.5 + 0.6 * k); p.g.hips.sx = 1.02 + 0.20 * k; p.g.hips.sz = 1 + 0.16 * k; p.g.hips.sy = 0.98 - 0.08 * k; p.g.hips.rz = s; p.g.head.rz = -s; p.g.hat.y = 0.02 * k; p.wide(0.25 * k); p.lips(1 - k, k * 0.7); }, k: 1.8, eyes: false },
+  pop: { d: 1.5, f: (p: S, t) => { const k = hold(t, 0, 0.06, 1.0, 1.4); p.hang(); p.stroke(0.42 + 2.1 * k, 0.2 * k, 1 + 0.6 * k); p.g.hips.sy = 1 + 0.26 * k; p.g.hips.sx = p.g.hips.sz = 1 - 0.10 * k; p.g.hat.y = 0.05 * k; p.g.hips.rz = wave(t, 1.8) * 0.25 * k; p.wide(0.35 * k); p.lips(0, 1.3); }, k: 2.6, eyes: false },
+  proud: { d: 0, f: (p: S, t) => { p.breathe(wave(t, 0.25), 2); const h = 0.42; p.reach(1, h * 0.36, h * 0.30, 0.03); p.reach(-1, -h * 0.36, h * 0.30, 0.03); p.g.chest.rx = -0.14; p.g.head.rx = -0.08; p.lids(0.18); p.lips(1.3); p.g.x1.sy = 1.4; }, eyes: false },
+};
+
+// ───────────────────────────────────────────────────────────── the two keepers
+const DAY: Build = { h: 1.3, hips: [0, 0.05, 0], chest: [0, 0.38, 0], head: [0, 0.68, 0], eye: [0.150, 0.800, 0.5], mouth: [0, 0.665, 0.55], hat: [0, 1.05, 0], arm: [[0.462, 0.640, 0.250], 0.245, 0.265], leg: [[0.21, 0.10, 0.28], [0.21, 0, 0.42]], lap: [0, 0.50, 0.66], hang: 0.30, extra: [['hat', [0.30, 1.17, 0.18]]], walk: 'shuffle' };
+export type KeeperAct = 'light' | 'pour' | 'miss' | 'see';
+
+function dayKeeper(rig: Rig<FJ>, w?: number): Geo {
+  const g = new Geo(31), j = rig.id, id = g.newId(), skin = '#e3cfa4';
+  const body = spine(g.lathe([[0, 0], [0.30, 0], [0.44, 0.04], [0.545, 0.20], [0.580, 0.42], [0.555, 0.66], [0.470, 0.88], [0.330, 1.05], [0.16, 1.14], [0, 1.16]], { sides: 22, color: skin, kind: 'stone', word: w, id }).scale(1.02, 1, 0.95), j, 0.06, 0.38, 0.72).shade(0.7, 1);
+  const s = new Skin(g, body); face(g, s, DAY, j, { rx: 0.040, ry: 0.054, m: 0.066, word: w, id, cheeks: [0.285, 0.690, 0.066, 0.046], cheek: '#ee9a66' });
+  // a flat hat: a river stone he found once and never took off again
+  g.lathe([[0, 0], [0.36, 0], [0.505, 0.030], [0.535, 0.070], [0.49, 0.115], [0.33, 0.158], [0.12, 0.185], [0, 0.19]], { sides: 22, color: '#c98f4a', kind: 'stone', word: w, joint: j.hat, crease: 50 }).noise(0.012, 3).rotX(-0.05).rotZ(-0.07).move(0, 1.005, -0.02);
+  g.group(() => { for (const [x, y, z, r] of [[0.23, 1.165, 0.15, 0.13], [0.34, 1.135, 0.03, 0.10], [0.13, 1.185, 0.02, 0.09]] as const) g.sphere(r, { seg: 9 }).scale(1, 0.42, 1).noise(0.018, 9).move(x, y, z); }, { color: P.moss, kind: 'cloth', word: w, joint: j.hat, oneId: true });
+  sprout(g, [0.30, 1.19, 0.12], 0.20, j.x1, { word: w, color: P.willow });
+  for (const k of [1, -1] as const) pebbleArm(g, DAY, j, k, 0.092, { color: skin, kind: 'stone', word: w, fist: 1.16 });
+  feet(g, DAY, j, [0.155, 0.10, 0.20], { color: '#cdb183', kind: 'stone', word: w });
+  return g;
+}
+const NIGHT: Build = { h: 1.9, hips: [-0.02, 0.08, 0.03], chest: [0.165, 0.64, -0.12], head: [0.225, 1.10, -0.17], eye: [0.284, 1.300, 0.0], eyeR: [0.116, 1.300, 0.0], mouth: [0.205, 1.178, 0.0], hat: [0.06, 1.62, -0.05], off: 0.215, arm: [[0.240, 0.960, -0.060], 0.33, 0.36], leg: [[0.10, 0.10, 0.08], [0.10, 0, 0.19]], lap: [0.18, 0.76, 0.28], hang: 0.10, extra: [['hat', [-0.21, 1.80, 0.10]]], walk: 'shuffle' };
+
+function nightKeeper(rig: Rig<FJ>, w?: number): Geo {
+  const g = new Geo(41), j = rig.id, id = g.newId(), skin = '#cfd8dc';
+  // the crescent: thin at the feet, full in the middle, and the tip coming round again
+  const path = curve([[-0.06, 0.0, 0.10], [0.055, 0.28, 0.0], [0.170, 0.66, -0.12], [0.225, 1.05, -0.17], [0.180, 1.40, -0.13], [0.035, 1.68, -0.02], [-0.155, 1.84, 0.10]], 20), R = [0.140, 0.215, 0.285, 0.285, 0.228, 0.140, 0.045];
+  const body = spine(g.tube(path, (t) => { const u = t * 6, i = Math.min(5, Math.floor(u)); return R[i] + (R[i + 1] - R[i]) * (u - i); }, { sides: 16, color: skin, kind: 'stone', word: w, id }), j, 0.08, 0.64, 1.12).shade(0.7, 1);
+  const s = new Skin(g, body); face(g, s, NIGHT, j, { rx: 0.030, ry: 0.044, m: 0.046, word: w, id });
+  for (const k of [1, -1]) s.drop(0.204 + k * 0.158, 1.188, 0.036, 0.026, { color: '#b7a9d3', kind: 'skin', word: w, joint: j.head, id, up: 0.001, thick: 0.004 });
+  // a nightcap of moss with a round end
+  const v0 = g.nv, cap = curve([[0.148, 1.475, -0.110], [0.065, 1.64, -0.045], [-0.085, 1.82, 0.05], [-0.24, 1.84, 0.11], [-0.38, 1.70, 0.12], [-0.415, 1.47, 0.11]], 16);
+  g.tube(cap, (t) => 0.232 * (1 - t) ** 0.8 * (t < 0.03 ? 1.06 : 1) + 0.028, { sides: 12, color: P.azurite, kind: 'cloth', word: w, joint: j.hat }).tint((x, y) => (y < 1.55 && x > -0.20 ? P.azuritePale : undefined));
+  for (let v = v0; v < g.nv; v++) { const k = Math.min(1, Math.max(0, (-0.10 - g.pos[v * 3]) / 0.18)), o = v * 4; g.bon[o + 1] = j.x1; g.bon[o + 2] = Math.round(255 * k * k * (3 - 2 * k)); }
+  g.ico(0.080, 1, { color: P.azuritePale, kind: 'cloth', word: w, joint: j.x1 }).noise(0.02, 14).move(-0.418, 1.42, 0.11);
+  for (const k of [1, -1] as const) pebbleArm(g, NIGHT, j, k, 0.064, { color: skin, kind: 'stone', word: w, fist: 1.2 });
+  feet(g, NIGHT, j, [0.095, 0.07, 0.17], { color: '#b9c4cc', kind: 'stone', word: w });
+  return g;
+}
+abstract class Keeper extends Folk<KeeperAct> {
+  constructor(name: string, b: Build, geo: (r: Rig<FJ>) => Geo, o: FolkOptions) {
+    super(name, b, (r) => geo(r).bake(), KEEPER_ACTS); this.scale = o.scale ?? 1; heavy(this as unknown as Folk<never>); this.spring(9, 0.8, 'hat'); this.speed = 0.75; this.stride = 0.30; this.curious = 0.8;
+  }
+}
+type K = Keeper;
+const KEEPER_ACTS: Clips<never, KeeperAct> = {
+  // strikes a light between his hands and blows on it: the fire is there at 1.5 s
+  light: { d: 3.2, f: (p: K, t) => { const h = p.m.h, [x, y, z] = p.m.lap, k = hold(t, 0.1, 0.4, 2.7, 3.1), s = Math.max(0, wave(t, 2.6)) * hold(t, 0.4, 0.5, 1.4, 1.5), b = hold(t, 1.6, 1.8, 2.4, 2.6); p.hang(); p.reach(1, x + h * (0.05 + 0.06 * s), y + h * (0.02 + 0.05 * s), z + h * 0.04, k); p.reach(-1, x - h * 0.05, y, z + h * 0.04, k); p.g.chest.rx = 0.14 * k + 0.05 * b; p.g.head.rx = 0.16 * k; p.lips(1 - b, b * 0.6); p.lids(0.8); }, k: 1.5, eyes: false },
+  // fills the cup: one hand holds it, the other pours, and the tongue would be out if he had one
+  pour: { d: 3.0, f: (p: K, t) => { const h = p.m.h, [x, y, z] = p.m.lap, k = hold(t, 0.1, 0.5, 2.4, 2.9), a = hold(t, 0.6, 0.9, 1.9, 2.2); p.hang(); p.reach(1, x + h * 0.02, y, z + h * 0.04, k); p.reach(-1, x - h * 0.08, y + h * (0.10 + 0.10 * a), z + h * 0.03, k); p.g.handR.rz = 0.8 * a; p.g.chest.rx = 0.10 * k; p.g.head.rx = 0.18 * k; p.g.head.rz = 0.10 * a; p.lids(0.7); p.lips(0.8); }, eyes: false },
+  // looks at the empty seat beside him, for a while
+  miss: { d: 3.6, f: (p: K, t) => { const k = hold(t, 0.3, 0.9, 2.9, 3.5), s = p.side, d = hold(t, 1.8, 2.3, 2.9, 3.4); p.hang(-0.05); p.breathe(wave(t, 0.2)); p.g.head.ry = s * 0.85 * k; p.g.chest.ry = s * 0.22 * k; p.g.head.rx = 0.20 * d; p.lids(1 - 0.4 * d); p.lips(1 - 0.35 * k); }, eyes: false },
+  // so that is who you are
+  see: { d: 3.0, f: (p: K, t) => { const k = hold(t, 0.35, 0.45, 2.5, 2.9), n = bump(t, 1.4, 1.75) * 0.8; p.hang(0.12 * k); p.wide(0.22 * k); if (t > 2.0) p.lids(1 - 0.85 * hold(t, 2.0, 2.1, 2.6, 2.8)); p.g.head.rx = -0.05 * k + 0.2 * n; p.g.chest.rx = 0.06 * k; p.lips(1 - 0.7 * k * (t < 1.4 ? 1 : 0) + 0.3 * (t > 1.4 ? k : 0), t < 1.4 ? 0.5 * k : 0); }, k: 1.6 },
+};
+export class DayKeeper extends Keeper { constructor(o: FolkOptions = {}) { super('day', DAY, (r) => dayKeeper(r, o.word), o); this.side = 1; } }
+export class NightKeeper extends Keeper { constructor(o: FolkOptions = {}) { super('night', NIGHT, (r) => nightKeeper(r, o.word), o); this.side = -1; this.spring(5.5, 0.3, 'x1'); } }
+
+// ───────────────────────────────────────────────────────────── the child
+const KID: Build = { h: 0.95, hips: [0, 0.03, 0], chest: [0, 0.16, 0], head: [0, 0.32, 0], eye: [0.125, 0.520, 0.3], mouth: [0, 0.425, 0.3], hat: [0, 0.80, 0], arm: [[0.150, 0.300, 0.050], 0.125, 0.135], leg: [[0.080, 0.10, 0.02], [0.080, 0, 0.05]], lap: [0, 0.24, 0.24], hang: 0.45, extra: [['hat', [0, 0.86, 0]]], walk: 'step' };
+export type ChildAct = '好' | 'reachUp' | 'armsOut' | 'legs';
+function child(rig: Rig<FJ>, w?: number): Geo {
+  const g = new Geo(51), j = rig.id, id = g.newId(), skin = '#e9dcc0';
+  spine(g.lathe([[0, 0.02], [0.10, 0.02], [0.155, 0.06], [0.175, 0.14], [0.155, 0.24], [0.115, 0.33], [0, 0.36]], { sides: 14, color: '#c9b48c', kind: 'stone', word: w }), j, 0.04, 0.14, 0.30);
+  const head = g.lathe([[0, 0.265], [0.12, 0.272], [0.235, 0.315], [0.318, 0.400], [0.350, 0.500], [0.335, 0.610], [0.268, 0.715], [0.155, 0.790], [0, 0.815]], { sides: 22, color: skin, kind: 'stone', word: w, id, joint: j.head }).scale(1, 1, 0.94).shade(0.75, 1);
+  const s = new Skin(g, head); face(g, s, KID, j, { rx: 0.030, ry: 0.042, m: 0.036, word: w, id, cheeks: [0.205, 0.440, 0.044, 0.030] });
+  g.group(() => { for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283, c = Math.cos(a), q = Math.sin(a); g.tri([c * 0.10, 0.785, q * 0.10], [Math.cos(a + 1.1) * 0.10, 0.785, Math.sin(a + 1.1) * 0.10], [c * 0.085, 0.72, q * 0.12 + 0.03], { double: true }); } g.sphere(0.115, { seg: 10 }).scale(1, 0.55, 1).noise(0.014, 12).move(0, 0.80, 0); }, { color: P.moss, kind: 'cloth', word: w, joint: j.hat, oneId: true });
+  sprout(g, [0, 0.85, 0], 0.16, j.x1, { word: w, leaves: 3 });
+  for (const k of [1, -1] as const) pebbleArm(g, KID, j, k, 0.044, { color: skin, kind: 'stone', word: w, fist: 1.2 });
+  feet(g, KID, j, [0.070, 0.055, 0.10], { color: '#c9b48c', kind: 'stone', word: w });
+  return g;
+}
+export class Child extends Folk<ChildAct> {
+  /** Half the width of whatever it is hugging, metres. */
+  grip = 0.10;
+  constructor(o: FolkOptions = {}) { super('child', KID, (r) => child(r, o.word).bake(), CHILD_ACTS); this.scale = o.scale ?? 1; this.speed = 1.7; this.stride = 0.20; this.spring(13, 0.6, 'head'); this.spring(8, 0.24, 'x1'); }
+}
+type C = Child;
+const cuddle = (p: C, t: number, k: number): void => { const b = wave(t, 0.26), w = p.grip, r = Math.min(0.24, 0.05 + w); p.breathe(b, 1.4); p.reach(1, 0.10 + w, 0.30, 0.10 + r, k); p.reach(-1, -0.10 - w, 0.26, 0.10 + r, k); p.g.armL.sy = p.g.armR.sy = 1 + (0.25 + w) * k; p.g.head.ry = 0.95 * k; p.g.head.rz = 0.10 * k; p.g.head.rx = 0.04 + b * 0.012; p.g.chest.rx = 0.08 * k; p.lids(1 - 0.92 * k); p.lips(1.5); };
+const CHILD_ACTS: Clips<never, ChildAct> = {
+  // squeezes it with everything it has: this one is good
+  好: { d: 2.2, f: (p: C, t) => { const k = hold(t, 0, 0.12, 1.9, 2.2), s = hold(t, 0.35, 0.5, 1.3, 1.6); cuddle(p, t, 1); p.g.hips.sx = 1 + 0.05 * s; p.g.hips.sy = 1 - 0.06 * s; p.g.head.rz = 0.10 + wave(t, 2.2) * 0.13 * s; p.g.hips.y = Math.abs(wave(t, 2.2)) * 0.022 * s; p.lips(1.5 + 0.3 * s * k); }, k: 1.6, eyes: false },
+  // up! up!
+  reachUp: { d: 0, f: (p: C, t) => { const s = Math.abs(wave(t, 1.5)); p.g.hips.y = s * 0.035; p.reach(1, 0.17, 0.92, 0.12); p.reach(-1, -0.17, 0.92, 0.12); p.g.armL.sy = p.g.armR.sy = 1.5; p.g.head.rx = -0.30; p.lids(1.05); p.lips(0, 0.8 + 0.3 * s); }, k: 1.5 },
+  // the two arms of 子, as far as they go
+  armsOut: { d: 0, f: (p: C, t) => { const b = wave(t, 0.5); p.hang(); p.g.armL.rz = 1.50 + b * 0.04; p.g.armR.rz = -1.50 - b * 0.04; p.g.handL.rx = p.g.handR.rx = -0.05; p.g.armL.sy = p.g.armR.sy = 1.7; p.g.head.rx = -0.10; p.g.chest.rx = 0.10; p.wide(0.10); p.lips(1.5); }, k: 1.5 },
+  // changes the leg it stands on
+  legs: { d: 1.4, f: (p: C, t) => { const k = bump(t, 0.1, 0.65), q = bump(t, 0.65, 1.3); p.g.hips.rz += 0.10 * k - 0.10 * q; p.g.legL.y = 0.05 * k; p.g.legR.y = 0.05 * q; p.g.hips.y += 0.012 * (k + q); }, walk: true },
+};
+Object.assign(CHILD_ACTS, { hug: pose<ChildAct>((p, t) => cuddle(p as C, t, 1), { eyes: false }) });
+export type StoneV3 = V3;

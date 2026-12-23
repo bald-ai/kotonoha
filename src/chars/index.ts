@@ -4,6 +4,9 @@ export { Performer, type Clip } from './perform';
 export { Scarf, type ScarfMood } from './scarf';
 export { Courier, DEFAULT_LOOK, type CourierAct, type CourierLook, type Headwear } from './courier';
 export { Fox, type FoxAct } from './fox';
+export { Cat, type CatAct } from './cat';
+export { Folk, folkRig, type Build, type FJ, type FolkAct, type FolkOptions } from './folk';
+export { Child, DayKeeper, NightKeeper, SmallStone, type ChildAct, type KeeperAct, type SmallStoneAct } from './stone';
 
 import type { App } from '../core/app';
 import { bus } from '../core/events';

@@ -58,6 +58,8 @@ export class Actor {
   /** Where the head should turn, relative to the body, radians: driven by lookAt(). */
   lookYaw = 0;
   lookPitch = 0;
+  /** Height of its eyes above its feet: small ones look up, tall ones look down. */
+  eyeLevel = 0.9;
   /** Seconds since this actor appeared, with a random start so a crowd doesn't move in step. */
   t = 0;
   /** Plain meshes for props and simple actors; moves along. Puppets go through wear(). */
@@ -80,7 +82,7 @@ export class Actor {
   private crossing = false;
   private stuck = 0;
   private retried = false;
-  private lookTo: { readonly pos: Vector3 } | null = null;
+  private lookTo: { readonly pos: Vector3; readonly eyeLevel?: number } | null = null;
   private lookFix: Vector3 | null = null;
   private mx = 0;
   private mz = 0;
@@ -171,7 +173,7 @@ export class Actor {
       const dx = t.x - this.pos.x, dz = t.z - this.pos.z, d = Math.hypot(dx, dz);
       y = angleDiff(this.yaw, Math.atan2(dx, dz));
       if (Math.abs(y) > 2.2) y = 0; else y = Math.max(-1.1, Math.min(1.1, y));
-      p = Math.max(-0.5, Math.min(0.5, -Math.atan2(t.y + (this.lookTo ? 0.9 : 0) - (this.pos.y + 0.9), Math.max(d, 0.3))));
+      p = Math.max(-0.5, Math.min(0.5, -Math.atan2(t.y + (this.lookTo ? this.lookTo.eyeLevel ?? 0.9 : 0) - (this.pos.y + this.eyeLevel), Math.max(d, 0.3))));
     }
     this.lookYaw = damp(this.lookYaw, y, 6, dt); this.lookPitch = damp(this.lookPitch, p, 6, dt);
   }

@@ -62,7 +62,7 @@ export abstract class Performer<J extends string, A extends string> extends Acto
   private actT = 0; private baseT = 0; private speedOf = 1; private left = 1;
   private over: ((ok: boolean) => void) | null = null;
   /** Counts blinks and glances. */
-  protected beat = 0;
+  protected count = 0;
   /** Snap to the goal pose on the next frame instead of gliding there (after a cut). */
   cutNow = true;
 

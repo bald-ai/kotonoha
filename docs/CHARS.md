@@ -34,6 +34,27 @@ Acts without an end (poses) can be settled into; the others play once.
 
 Left alone for a while she looks about, shivers, tugs the scarf, pats the bag. The fox turns one ear, never both.
 
+## The villagers
+
+```ts
+import { Cat, Child, DayKeeper, NightKeeper, SmallStone } from '../chars';
+const k = ctx.actor(new DayKeeper({ word: ctx.ch('日') }), [-6.4, 1.2, -11]);   // word = the reveal channel that gives him his colours
+k.settle('sleep');  await k.play('wake');  k.lookAt(her);  await k.play('pat');
+k.hold.add(cup);                      // Object3D between both hands (k.hand = right hand only); k.twist / k.flip turn it
+k.side = -1;  k.settle('offer');      // hold it out sideways. side also steers pat, tip, peek, listen
+k.beat = 0.5; k.settle('groove');     // hops in time (also 'jump', 'dance'); k.phase shifts it
+```
+
+Everybody (class `Folk`, one skeleton) knows:
+- **poses (settle):** stand · sit · sleep · doze (fights it, snaps upright) · sad · warm (hands to a fire) · holdOut · offer · carry · hug · push · pull · doorsleep (forehead on a door) · cross · think · groove · jump · dance · weep · down (on its back) · read · point (at what is in front)
+- **once (play):** wake (one eye, then the other) · look · nod · shake · bow · stamp (the blow lands at 0.45 s) · clap · wave · give · pat · sip · laugh · joy · surprise · yawn · shiver · angry · salute · tip (falls asleep sideways, catches itself) · peek · call · listen · talk · faint · scratch · knock
+
+And their own:
+- **SmallStone:** 山 川 木 人 大 小 (says the sign with his body: `stone.play('山')`) · search · letter (turns it over twice, gives it back upside down) · almost (has no sign for this) · plug (pose, `strain` 0..1) · pop · proud
+- **DayKeeper, NightKeeper:** light (fire is there at 1.5 s) · pour · miss (looks at the empty seat) · see (so that is who you are)
+- **Child:** `settle('hug')` with `grip` = half the width of the thing in front of it · 好 (squeezes it) · reachUp · armsOut · legs
+- **Cat:** poses loaf sit lie sleep knead stand; once stretch yawn blink wash look one (opens one eye) shove (pushes something off an edge) pounce miss; `shine` = eyes in the dark; `await cat.sitOn(fox)`, `cat.getUp()`
+
 ## Colour
 
 Channels 57 to 60 belong to people (`CH` in channels.ts), scenes use 1 to 56. Scarf, eyes, nose and the ink on the tail are always there. The story state is saved as flags `her.skin`, `her.cheeks`, `her.dress`, `her.fox`.

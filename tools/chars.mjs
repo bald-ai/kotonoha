@@ -4,6 +4,7 @@
 //   node tools/chars.mjs sheet  fox  sit,sniff,sulk            one tile per pose   -> shots/chars/fox-sit,sniff,sulk.png
 //   node tools/chars.mjs strip  fox  sneeze 10 0.12            ten frames, 0.12 s apart
 //   node tools/chars.mjs small  courier,fox                    how it reads at 60 pixels
+//   node tools/chars.mjs mixed  "cat:sit,loaf;night:stand"       different acts per character in one picture
 //   options: --state ink|colour  --mood moonNight  --yaw 40  --tile 360  --zoom 1.2  --t 1.2  --out file.png  --no-build
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,9 +27,10 @@ let bad = 0;
 try {
   await boot(page);
   const jobs = mode === 'strip' ? Array.from({ length: Number(n) }, (_, i) => ({ act: what, t: i * Number(every), name: `${(i * Number(every)).toFixed(2)}` })) : what.split(',').map((w) => { const [act, t] = w.split('@'); return { act, t: t === undefined ? Number(o.t ?? 1.2) : Number(t), name: w }; });
-  const tiles = [];
+  const tiles = [], one = (w) => { const [act, t] = w.split('@'); return { act, t: t === undefined ? Number(o.t ?? 1.2) : Number(t), name: w }; };
   let last = null;
-  for (const c of who.split(',')) for (const j of jobs) {
+  const list = mode === 'mixed' ? who.split(';').flatMap((q) => { const [c, a] = q.split(':'); return a.split(',').map((w) => [c, one(w)]); }) : who.split(',').flatMap((c) => jobs.map((j) => [c, j]));
+  for (const [c, j] of list) {
     const again = mode !== 'strip' || !last;
     await page.evaluate(async ([c, j, o, again, step, mode]) => {
       const k = window.__k; k.app.ui.style.visibility = 'hidden';
@@ -38,11 +40,11 @@ try {
       k.draw();
     }, [c, j, o, again, Number(every), mode]);
     last = j;
-    tiles.push([await page.screenshot({ type: 'png' }), `${who.includes(',') ? c + ' ' : ''}${j.name}`]);
+    tiles.push([await page.screenshot({ type: 'png' }), `${who.includes(',') || mode === 'mixed' ? c + ' ' : ''}${j.name}`]);
   }
   const cols = Number(o.cols ?? Math.min(tiles.length, Math.max(1, Math.round(Math.sqrt(tiles.length * 1.7))))), rows = Math.ceil(tiles.length / cols);
   const label = (t) => Buffer.from(`<svg width="${T}" height="24"><text x="6" y="17" font-family="sans-serif" font-size="14" fill="#a33">${t.replace(/[<&]/g, '')}</text></svg>`);
-  const out = path.resolve(o.out ?? path.join(root, 'shots/chars', `${who}-${mode}-${what}.png`));
+  const out = path.resolve(o.out ?? path.join(root, 'shots/chars', `${mode === 'mixed' ? 'mixed' : who}-${mode}-${what}.png`));
   fs.mkdirSync(path.dirname(out), { recursive: true });
   await sharp({ create: { width: cols * T, height: rows * T, channels: 3, background: '#777' } })
     .composite(tiles.flatMap(([input, name], i) => [{ input, left: (i % cols) * T, top: Math.floor(i / cols) * T }, { input: label(name), left: (i % cols) * T, top: Math.floor(i / cols) * T }])).png().toFile(out);

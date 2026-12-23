@@ -23,6 +23,7 @@ const run = (make, tris) => {
 test('courier: all acts', () => run(() => new chars.Courier(), 6000));
 test('courier, prologue: all acts', () => run(() => new chars.Courier({ dark: true }), 6000));
 test('fox: all acts', () => run(() => new chars.Fox(), 1500));
+for (const [name, tris] of Object.entries({ SmallStone: 2600, DayKeeper: 2600, NightKeeper: 2800, Child: 2400, Cat: 2600 })) test(`${name}: all acts`, () => run(() => new chars[name]({ word: 3 }), tris));
 test('an act resolves true when it ends and false when it is replaced', async () => {
   const f = new chars.Fox();
   const a = f.play('nod'); for (let i = 0; i < 120; i++) f.update(1 / 60);
