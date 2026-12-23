@@ -59,6 +59,8 @@ export class CameraRig {
   shots: Record<string, Shot> = {};
   /** Distance from the camera to the look point. */
   dist = 30;
+  /** Raised whenever the picture has moved, however little. */
+  version = 0;
   readonly right = new Vector3(1, 0, 0);
   readonly up = new Vector3(0, 1, 0);
   readonly fwd = new Vector3(0, 0, -1);
@@ -106,7 +108,7 @@ export class CameraRig {
   }
   /** Jump to a shot. */
   cut(shot: string | Partial<Shot>): void {
-    this.shot = this.resolve(shot); this.d = 0; this.write(this.s, this.shot); this.finish();
+    this.shot = this.resolve(shot); this.d = 0; this.write(this.s, this.shot); this.finish(); this.still = false;
     this.follow(1, true);
     this.apply();
     this.lastLook.copy(this.look); this.panX = this.panY = 0;
@@ -118,16 +120,16 @@ export class CameraRig {
     // Turn the short way round.
     while (this.b[3] - this.a[3] > Math.PI) this.b[3] -= Math.PI * 2;
     while (this.b[3] - this.a[3] < -Math.PI) this.b[3] += Math.PI * 2;
-    this.t = 0; this.d = Math.max(seconds, 1e-3); this.e = e;
+    this.t = 0; this.d = Math.max(seconds, 1e-3); this.e = e; this.still = false;
     return new Promise((r) => { this.done = r; });
   }
   /** Is a move in progress? */
   get moving(): boolean { return this.d > 0; }
   private finish(): void { const f = this.done; this.done = null; if (f) f(); }
   /** A bump: 0.2 = a door slams, 1 = an earthquake. */
-  shake(amount: number, seconds = 0.5): void { this.quake = Math.max(this.quake, amount); this.quakeT = seconds; }
+  shake(amount: number, seconds = 0.5): void { this.still = false; this.quake = Math.max(this.quake, amount); this.quakeT = seconds; }
 
-  resize(w: number, h: number): void { this.w = w; this.h = h; const tall = this.aspect < 0.85; this.aspect = w / h; if (this.moving) this.write(this.b, this.shot); else if (tall !== this.aspect < 0.85 || this.shot.eye) this.write(this.s, this.shot); }
+  resize(w: number, h: number): void { this.still = false; this.w = w; this.h = h; const tall = this.aspect < 0.85; this.aspect = w / h; if (this.moving) this.write(this.b, this.shot); else if (tall !== this.aspect < 0.85 || this.shot.eye) this.write(this.s, this.shot); }
 
   private follow(dt: number, snap: boolean): void {
     const s = this.s, f = s[8], p = this.target?.pos;
@@ -143,23 +145,44 @@ export class CameraRig {
       y = (p.y - this.floorY) * 0.8 * f;
     } else { x = y = z = 0; }
     const l = snap ? 1e3 : 3.2;
-    this.ox = damp(this.ox, x, l, dt); this.oy = damp(this.oy, y, l * 0.7, dt); this.oz = damp(this.oz, z, l, dt);
+    this.ox = this.ease1(this.ox, x, l, dt, 1e-4); this.oy = this.ease1(this.oy, y, l * 0.7, dt, 1e-4); this.oz = this.ease1(this.oz, z, l, dt, 1e-4);
   }
+  // --- a camera at rest costs nothing
+  /** Nothing is on its way any more. */
+  private still = false;
+  /** Where the things were that the camera answers to: target, floor, pointer, zoom. */
+  private seen = new Float64Array(8);
+  /** damp() that arrives: the last bit, which nobody can see, is skipped. */
+  private ease1(a: number, b: number, lambda: number, dt: number, near: number): number { if (Math.abs(b - a) < near) return b; this.still = false; return damp(a, b, lambda, dt); }
+  private same(i: number, v: number): boolean { if (this.seen[i] === v) return true; this.seen[i] = v; return false; }
+  /** Engine: work the next frame out even if nothing has changed. */
+  wake(): void { this.still = false; }
+  /** Everything has settled and nothing the camera answers to has moved: the picture stays exactly as it is. */
+  private resting(): boolean {
+    const p = this.target?.pos; let same = true;
+    if (p) { same = this.same(0, p.x) && same; same = this.same(1, p.y) && same; same = this.same(2, p.z) && same; }
+    same = this.same(3, this.floorY) && same; same = this.same(4, this.px) && same; same = this.same(5, this.py) && same; same = this.same(6, this.zoom) && same; same = this.same(7, this.sway) && same;
+    return same && this.still && this.quakeT <= 0;
+  }
+  /** With `slide`: added to the pointer, for scenes that move the head by themselves (somebody who plays without one). */
+  sway = 0;
   /** Height the shot was composed for; the picture rises and sinks with the player relative to it. */
   floorY = 0;
 
   update(dt: number): void {
     const s = this.s; this.clock += dt; this.dt = dt;
+    if (this.resting()) return;
     if (this.d > 0) {
       this.t += dt;
       const k = this.e(Math.min(1, this.t / this.d));
       for (let i = 0; i < N; i++) s[i] = this.a[i] + (this.b[i] - this.a[i]) * k;
       if (this.t >= this.d) { this.d = 0; this.finish(); }
     }
+    this.still = this.d <= 0;
     this.follow(dt, false);
-    this.lx = damp(this.lx, this.px * s[10], 2.4, dt); this.ly = damp(this.ly, this.py * s[10], 2.4, dt);
-    this.zoomNow = damp(this.zoomNow, this.zoom, 8, dt);
-    if (this.quakeT > 0) { this.quakeT -= dt; if (this.quakeT <= 0) this.quake = 0; } 
+    this.lx = this.ease1(this.lx, this.px * s[10], 2.4, dt, 5e-4); this.ly = this.ease1(this.ly, this.py * s[10], 2.4, dt, 5e-4);
+    this.zoomNow = this.ease1(this.zoomNow, this.zoom, 8, dt, 1e-4);
+    if (this.quakeT > 0) { this.still = false; this.quakeT -= dt; if (this.quakeT <= 0) this.quake = 0; }
     this.apply();
     const h = Math.max(1e-3, 2 * Math.tan((s[5] * D) / 2) * this.dist), l = this.lastLook, k = this.look, dx = k.x - l.x, dy = k.y - l.y, dz = k.z - l.z;
     this.panX += (dx * this.right.x + dy * this.right.y + dz * this.right.z) / h; this.panY += (dx * this.up.x + dy * this.up.y + dz * this.up.z) / h;
@@ -168,12 +191,13 @@ export class CameraRig {
   /** Metres of world that fit into the height of the picture. */
   get tall(): number { return 2 * Math.tan((this.s[5] * D) / 2) * this.dist; }
   private apply(): void {
+    this.version++;
     const s = this.s, cam = this.cam, free = 1 - s[13], par = Math.min(1, s[10] + free); // a fixed eye is exact on arrival: nothing left over from following, zooming or the pointer
     const yaw = s[3] + this.lx * 0.022 * par, pitch = s[4] - this.ly * 0.014 * par;
     const half = Math.tan((s[5] * D) / 2), z = 1 + (this.zoomNow - 1) * free;
     this.dist = Math.max(s[7] / 2 / half, s[6] / 2 / (half * this.aspect)) / z;
     this.look.set(s[0] + this.ox * free, s[1] + this.oy * free, s[2] + this.oz * free);
-    if (s[14]) { const k = clamp(this.px, -1, 1); this.sx = damp(this.sx, k * s[14], 5, this.dt); this.look.x += Math.cos(yaw) * this.sx; this.look.z -= Math.sin(yaw) * this.sx; } else this.sx = 0;
+    if (s[14]) { const k = clamp(this.px + this.sway, -1, 1); this.sx = this.ease1(this.sx, k * s[14], 5, this.dt, 1e-4); this.look.x += Math.cos(yaw) * this.sx; this.look.z -= Math.sin(yaw) * this.sx; } else this.sx = 0;
     if (this.quake > 0) { const q = this.quake * Math.min(1, this.quakeT * 3) * this.dist * 0.004, t = this.clock * 34; this.look.x += Math.sin(t) * q; this.look.y += Math.sin(t * 1.31 + 1) * q; }
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     this.fwd.set(-Math.sin(yaw) * cp, -sp, -Math.cos(yaw) * cp);

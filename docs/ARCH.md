@@ -67,7 +67,7 @@ The ground (channel 0) gains some colour with every word; `base: 'manual'` if yo
 
 **Floors.** `ctx.nav.area(outline, y or (x,z)=>y)`, `.ramp(a, b, width)`, `.path(points, width)`, `.block({x, z, r})` or `.block(outline)`, `.link(a, b, { kind: 'hop' | 'climb' })`. All return a handle with `.on` to switch it. Draw the area where the FEET may be, about 0.3 m inside walls. Clicks anywhere go to the nearest reachable spot, so nobody gets stuck.
 
-**Time.** `await ctx.wait(s)`, `ctx.tween(s, k => ..., ease.back)`, `ctx.until(() => ...)`, `ctx.every`, `ctx.after`, `ctx.cutscene(async () => {...})` (no clicks meanwhile). When the player leaves, everything still waiting is dropped: code after the `await` never runs, nothing to clean up.
+**Time.** `await ctx.wait(s)`, `ctx.tween(s, k => ..., ease.back)`, `ctx.until(() => ...)`, `ctx.every`, `ctx.after`, `ctx.cutscene(async () => {...})` (no clicks meanwhile). `ctx.cutscene(fn, { skip: true })` may be skipped by the player: the same script runs to its end at once, with the same result (`app.skip()`, bus event `cutscene` with `on`). When the player leaves, everything still waiting is dropped: code after the `await` never runs, nothing to clean up.
 
 **Camera.** `ctx.cam.play('altar', 2)` glides, `.cut('main')` jumps, `.play({ frame: [7, 4] }, 1.5)` same shot closer, `.shake(0.3)`. A shot says what must be IN the picture (`frame`: metres around `look`); the distance follows from the window shape. `tall: {...}` changes it for upright phones. `ctx.shotZone(outline, 'altar')` switches when the player walks in.
 
@@ -129,10 +129,12 @@ Someone who travels along: `app.addCompanion(fox)`. The courier: `app.setPlayer(
 - `bus.on('hover' | 'use:start' | 'walk:click' | 'word:named' | 'scene:enter' | 'step' | 'sfx' | 'action' | 'gesture', ...)`. Add your own event types by module augmentation (see `events.ts`).
 - Title screen: `await app.go(id, spawn, { backdrop: true })` runs a live scene without input, music events, start() or save. `app.begin()` turns it into the game (start() and `scene:enter` happen then).
 - Save: `store.section('book', () => ({...defaults}))` returns your own saved object; call `store.touch()` after changing it. `store.export()` / `import()` make a text the player can keep.
-- Picture quality: `app.resize(tier)` with 0..2 (2.1 / 3.8 / 8.3 million pixels), behind the ink or from a menu. `governor.locked = true; pipe.setScale(0.5..1)` pins the dynamic resolution.
+- Picture quality: `app.setQuality('auto')` (default) or `0 | 1 | 2` (2.1 / 3.8 / 8.3 million pixels), taken over behind the next ink, or at once with `app.setQuality(1, true)`. 'auto' starts at 0, goes up a tier when the measured frame time leaves room and comes back when it was too much. Inside a tier the governor lowers the resolution in steps when frames come late.
 - Writing in the world, the writing sheet, fusions: `import { ink } from '../ink/app'` (docs/INK.md). Textures you paint yourself: `InkGpu.target()` in `src/ink/gpu.ts`; meshes that use them go into `ctx.fx` (see-through layer), `pipe.letters`, or use `worldMaterial`.
 - `app.report('puzzles', () => [...])` makes your state visible to bots and to the keeper through `__k.state()`.
 - Whoever draws Japanese draws `shown(ch)` / `shownText(s)` from `core/blind.ts` (blindfold build), or goes through src/ink, which does it.
+- Who takes a click first: `app.onClick = (item, x, y) => boolean` (she holds something), `app.rooted = true` (she stands and looks: things can be clicked, the ground not).
+- Every click gets a drop of ink in the very next picture by itself. More of them: `app.drops.add(x, y, z, radius, strong)`.
 - P shows the performance postcard; `installPostcard(app, line => ...)` presents it your own way.
 
 ## 7. Performance rules (docs/GATE.md B8 is the law; `node tools/perf.mjs` checks it)
@@ -142,8 +144,10 @@ Someone who travels along: `app.addCompanion(fox)`. The courier: `app.setPlayer(
 3. Nothing new for the GPU during play: no geometry, texture, material or canvas made after build(). Make it in build(), hide it with `visible = false`.
 4. All motion of many things belongs in the vertex shader (`sway`, `instances`, weather). CPU only for characters and a few props.
 5. `await ctx.breathe()` between pieces of build(): no block over 50 ms, whole build under 400 ms.
-6. No full-screen effect of your own. Two passes and 16 texture reads per pixel are all we have, and the look uses them.
-7. DOM: only `transform` and `opacity` may change per frame. No blur filters, no big box-shadows on moving things.
+6. No full-screen effect of your own. Three passes and 16 texture reads per pixel are all we have, and the look uses them.
+7. In a shader, a texture read inside `if (...)` must be `textureLod(...)`. A plain `texture()` needs its neighbours' coordinates, so Windows (Direct3D) moves it out of the branch and does it for every pixel on the screen. `lodN(scale, depth)` in look.ts gives the right level for the noise, `lodP` for the paper.
+8. A prop that never stops moving gets `shadow: 'live'` or `false`. Otherwise it has the whole still shadow map drawn again in every frame (`perf.mjs` says so).
+9. DOM: only `transform` and `opacity` may change per frame. No blur filters, no big box-shadows on moving things.
 
 ## 8. Pictures and tests
 
@@ -153,11 +157,18 @@ node tools/shot.mjs --scene a1s1 --cam '{"yaw":60,"frame":[6,3.4]}' --at 3,-2   
 node tools/shot.mjs --scene a1s1 --flood 木 --strip 9 --every 0.4                    # film strip of a flood
 node tools/shot.mjs --scene a1s1 --click bell --t 1 --ui                             # use something first, show buttons
 node tools/shot.mjs --script shots.json                                              # many pictures in one browser: much faster
+node tools/shot.mjs --scene a1s1 --times                                             # where the time went
 ```
-It builds first, waits for a browser slot, never runs the loop. Look at the picture with the Read tool.
+It builds first, waits for a browser slot, never runs the loop. Look at the picture with the Read tool. Slots are scarce: one `--script` with ten pictures needs a fraction of the time of ten runs, and pictures of the same scene, state and size reuse the running game.
+
+```bash
+node tools/perf.mjs a1s1            # budgets, both colour states. Exit code 1 when one is broken
+node tools/perf.mjs a1s1 --who      # names the functions that allocate
+node tools/soak.mjs --scene a1s1 --minutes 2 --seed 3     # a cat on the keyboard: clicks, keys, resizing, a lost graphics card. Fails on errors and on dead ends
+```
 
 Address switches (`src/core/params.ts`): `#scene=a1s2&state=ink&t=12`, `&spawn=gate`, `&flags=a,b=2`, `&fresh`, `&cut`, `&blind=7`, `&manual`.
-In the console or a bot: `__k.state()`, `await __k.goto('a1s2')`, `await __k.click('bell')`, `await __k.walk([3, 0, 1])`, `await __k.name('木')`, `await __k.step(2)`, `__k.stop()`. `tools/chrome.mjs` opens the game for your own scripts.
+In the console or a bot: `__k.state()`, `await __k.goto('a1s2')`, `await __k.click('bell')`, `await __k.walk([3, 0, 1])`, `await __k.name('木')`, `await __k.step(2)`, `__k.stop()`, `__k.perf()`, `__k.app.times` (what happened when during start-up). `tools/chrome.mjs` opens the game for your own scripts.
 Unit tests: `test/*.test.mjs` with `const { X } = await load('src/...ts')` from `./_load.mjs`.
 
 ## 9. The look: "Living ink"

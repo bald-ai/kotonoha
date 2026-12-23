@@ -11,9 +11,9 @@
  * Budget (docs/GATE.md B8): at most 3 full-screen passes and 16 texture reads per pixel, about 2.1 million pixels to start with.
  * Targets are only (re)allocated behind the ink between scenes. The quick reaction to a slow frame is to use a smaller part of them.
  */
-import { ColorManagement, GLSL3, NoBlending, RawShaderMaterial, Scene, Vector2, Vector4, type IUniform, type PerspectiveCamera } from 'three';
+import { ColorManagement, GLSL3, NoBlending, RawShaderMaterial, Scene, Vector2, Vector4, type IUniform } from 'three';
 import { GpuTimer } from './gputimer';
-import { Lean } from './lean';
+import { Lean, type View } from './lean';
 import { COMPOSITE_FRAG, EDGE_FRAG, FULL_VERT, PRESENT_FRAG, SKY_FRAG, SKY_VERT, WASH_FRAG } from './look';
 import { U } from './materials';
 import { makePaper } from './paper';
@@ -139,29 +139,29 @@ export class Pipeline {
   begin(): void { this.lean.begin(); }
   private mips(t: WebGLTexture | null): void { if (this.lean.dry) return; const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + 15); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); this.lean.unit15(); }
   /** Pigment and ink. */
-  world(scene: Scene, paint: Scene, ink: Scene, cam: PerspectiveCamera): void {
-    const { gl, lean, vw, vh } = this, v = cam.matrixWorldInverse.elements, p = cam.projectionMatrix.elements;
+  world(scene: Scene, paint: Scene, ink: Scene, eye: View): void {
+    const { gl, lean, vw, vh } = this;
     lean.into(this.world_, vw, vh); lean.writeDepth();
     if (!lean.dry) { gl.clearBufferfv(gl.COLOR, 0, C0); gl.clearBufferfv(gl.COLOR, 1, C1); gl.clearBufferfv(gl.DEPTH, 0, ONE); }
-    lean.draw(scene, v, p);
+    lean.see(scene, eye);
     lean.full(this.sky);
     // Brush strokes in colour go into the pigment only: depth tested, but they leave ids, depth and flood alone.
     // (Their own framebuffer: some drivers write rubbish into a second attachment that is only switched off.)
-    if (paint.children.length) { lean.into(this.paint_, vw, vh); lean.draw(paint, v, p); }
+    if (paint.children.length) { lean.into(this.paint_, vw, vh); lean.see(paint, eye); }
     this.mips(U.tA.value);
     lean.into(this.ink_, vw, vh); lean.full(this.edge);
-    if (ink.children.length) lean.draw(ink, v, p);
+    if (ink.children.length) lean.see(ink, eye);
     this.mips(U.tE.value);
     lean.into(this.wash_, Math.ceil(vw / 4), Math.ceil(vh / 4)); lean.full(this.wash);
   }
   /** Print it, add what floats in front, put it on the screen. */
-  finish(fx: Scene | null, cam: PerspectiveCamera): void {
-    const { lean } = this, v = cam.matrixWorldInverse.elements, p = cam.projectionMatrix.elements;
+  finish(fx: Scene | null, eye: View): void {
+    const { lean } = this;
     if (this.proof) lean.into(this.proof, this.vw, this.vh); else lean.into(null, this.screen.x, this.screen.y);
     lean.full(this.print);
-    if (fx) for (let i = 0; i < fx.children.length; i++) if (fx.children[i].visible) { lean.draw(fx, v, p); break; }
+    if (fx) for (let i = 0; i < fx.children.length; i++) if (fx.children[i].visible) { lean.see(fx, eye); break; }
     if (this.proof) { lean.into(null, this.screen.x, this.screen.y); lean.full(this.present); }
-    if (this.letters.children.length) lean.draw(this.letters, v, p);
+    if (this.letters.children.length) lean.see(this.letters, eye);
   }
   /** Start compiling what every picture needs. */
   compile(): void { for (const m of [this.edge, this.wash, this.print, this.present, this.sky]) this.lean.compileMaterial(m); }

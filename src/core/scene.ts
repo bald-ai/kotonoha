@@ -211,6 +211,7 @@ export class SceneCtx {
   mesh<M extends Mesh>(m: M, layer: 'world' | 'paint' | 'ink' | 'fx' = 'world', depth?: RawShaderMaterial): M {
     m.matrixAutoUpdate = false; m.updateMatrix(); m.matrixWorld.copy(m.matrix); m.matrixWorldAutoUpdate = false;
     (layer === 'world' ? this.scene : layer === 'paint' ? this.paint : layer === 'ink' ? this.ink : this.fx).add(m);
+    if (layer === 'fx') this.owned.push(m.geometry); // the other layers are cleared as a whole; this one also holds the weather
     if (depth) {
       const inst = (m as unknown as InstancedMesh).isInstancedMesh, c = inst ? new InstancedMesh(m.geometry, depth, (m as unknown as InstancedMesh).count) : new Mesh(m.geometry, depth);
       if (inst) { (c as unknown as InstancedMesh).instanceMatrix = (m as unknown as InstancedMesh).instanceMatrix; (c as unknown as InstancedMesh).boundingSphere = (m as unknown as InstancedMesh).boundingSphere; }
@@ -301,7 +302,7 @@ export class SceneCtx {
     this.items.update();
     if (this.navSeen !== this.nav.version) { this.navSeen = this.nav.version; for (const a of this.actors) a.rescue(); }
     const p = this.player.pos;
-    for (const z of this.zones) { const now = inPoly(z.poly, p.x, p.z); if (now !== z.in) { z.in = now; if (now) z.enter?.(); else z.leave?.(); } }
+    for (let i = 0; i < this.zones.length; i++) { const z = this.zones[i], now = inPoly(z.poly, p.x, p.z); if (now !== z.in) { z.in = now; if (now) z.enter?.(); else z.leave?.(); } }
   }
   /** For the shaders: lanterns near the look point, and what can be used right now (its lines are drawn double). Returns the number of lanterns. */
   marks(x: number, y: number, z: number, dt: number): number {
@@ -319,8 +320,8 @@ export class SceneCtx {
   /** World matrices of everything that moves; asks for a new still shadow map when a still prop moved. */
   matrices(): void {
     this.moving.updateMatrixWorld();
-    for (const r of this.props) {
-      if (r.live) continue;
+    for (let k = 0; k < this.props.length; k++) {
+      const r = this.props[k]; if (r.live) continue;
       const w = r.mesh.matrixWorld.elements, l = r.last, v = r.mesh.visible ? 1 : 0;
       let same = l[16] === v;
       for (let i = 0; i < 16; i++) { const f = Math.fround(w[i]); if (l[i] !== f) { l[i] = f; same = false; } }

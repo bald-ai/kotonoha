@@ -93,6 +93,8 @@ export class Weather {
       d.x += w.x * k; d.y += w.z * k;
     }
   }
+  /** Back to where it was when the game started: pictures for tests can be repeated exactly. */
+  rewind(): void { this.seen = 0; for (const i of this.items) ((i.mesh.material as RawShaderMaterial).uniforms.uDrift.value as Vector2).set(0, 0); }
   get meshes(): Mesh[] { return this.items.map((i) => i.mesh); }
 }
 

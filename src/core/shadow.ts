@@ -2,29 +2,55 @@
  * One light, two shadow maps: a big one for everything that stands still, drawn once and kept, and a small sharp one that
  * follows the characters and is redrawn every frame. The shader takes the darker of the two.
  */
-import { Matrix4, OrthographicCamera, Vector3, type Box3, type Scene } from 'three';
-import type { Lean } from './lean';
+import { Vector3, type Box3, type Scene } from 'three';
+import { View, type Lean } from './lean';
 import { U } from './materials';
 
-const HALF = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-const p = new Vector3(), q = new Vector3(), up = new Vector3(0, 1, 0);
 const ONE = new Float32Array([1]);
 interface Map2 { fbo: WebGLFramebuffer; tex: WebGLTexture; size: number }
+
+/**
+ * Looking down the light. The directions only change when the sun moves; following someone means changing three numbers, so that is
+ * all we do. (three's cameras would build, take apart and invert five matrices for it.)
+ */
+export class LightView extends View {
+  private readonly vm = new Float32Array(16);
+  private readonly pm = new Float32Array(16);
+  private cx = NaN; private cy = NaN; private cz = NaN; private w = 0; private h = 0; private d = 0;
+  /** r, u, f: right, up and towards the light. */
+  turn(r: Vector3, u: Vector3, f: Vector3): void {
+    const m = this.vm; m[0] = r.x; m[4] = r.y; m[8] = r.z; m[1] = u.x; m[5] = u.y; m[9] = u.z; m[2] = f.x; m[6] = f.y; m[10] = f.z; m[15] = 1; this.cx = NaN;
+  }
+  /** A box in light space: middle x, y, nearest z, half width, half height, depth. `out`: world to 0..1 in the shadow map, for the shaders. */
+  aim(cx: number, cy: number, cz: number, w: number, h: number, d: number, out: { elements: number[] }): void {
+    if (cx === this.cx && cy === this.cy && cz === this.cz && w === this.w && h === this.h && d === this.d) return;
+    this.cx = cx; this.cy = cy; this.cz = cz; this.w = w; this.h = h; this.d = d;
+    const v = this.vm, p = this.pm, e = out.elements, z = -2 / d;
+    v[12] = -cx; v[13] = -cy; v[14] = -cz;
+    p[0] = 1 / w; p[5] = 1 / h; p[10] = z; p[14] = -1; p[15] = 1;
+    for (let c = 0; c < 3; c++) { e[c * 4] = v[c * 4] / w / 2; e[c * 4 + 1] = v[c * 4 + 1] / h / 2; e[c * 4 + 2] = (v[c * 4 + 2] * z) / 2; e[c * 4 + 3] = 0; }
+    e[12] = 0.5 - cx / w / 2; e[13] = 0.5 - cy / h / 2; e[14] = (-cz * z) / 2; e[15] = 1;
+    this.set(v, p);
+  }
+  /** Someone else changed `out`: write it again next time. */
+  forget(): void { this.cx = NaN; }
+}
 
 export class Shadows {
   private stat!: Map2;
   private dyn!: Map2;
-  private statCam = new OrthographicCamera();
-  private dynCam = new OrthographicCamera();
+  private statView = new LightView();
+  private dynView = new LightView();
   private sun = new Vector3();
+  // right, up and towards the light
+  private r = new Vector3(1, 0, 0); private u = new Vector3(0, 0, -1); private f = new Vector3(0, 1, 0);
   /** Set when something in the static map moved or the light turned. */
   dirty = true;
   /** How often the static map was redrawn (perf tool). */
   redraws = 0;
 
   constructor(private lean: Lean, private statSize = 2048, private dynSize = 1024) {
-    this.statCam.matrixAutoUpdate = this.dynCam.matrixAutoUpdate = false;
-    this.make();
+    this.turn(); this.make();
   }
   /** (Re)create the maps. */
   make(): void {
@@ -45,52 +71,41 @@ export class Shadows {
   }
 
   /** Light direction; a tiny change is ignored so the static map is not redrawn for nothing. */
-  aim(sun: Vector3): void { if (this.sun.distanceToSquared(sun) > 1e-6) { this.sun.copy(sun); this.dirty = true; } }
+  aim(sun: Vector3): void { if (this.sun.distanceToSquared(sun) > 1e-6) { this.sun.copy(sun); this.turn(); this.dirty = true; } }
+  private turn(): void {
+    const { r, u, f } = this;
+    if (this.sun.lengthSq() > 0) f.copy(this.sun).normalize();
+    if (Math.abs(f.y) > 0.99) r.set(f.y, -f.x, 0); else r.set(f.z, 0, -f.x); // level, and square to the light
+    r.normalize(); u.crossVectors(f, r);
+    this.statView.turn(r, u, f); this.dynView.turn(r, u, f);
+  }
 
   drawStatic(scene: Scene, box: Box3): void {
-    const c = this.statCam;
-    box.getCenter(q);
-    this.place(c, q, p.copy(box.max).sub(box.min).length() / 2 + 0.01);
-    // Tighten to the box as the light sees it.
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+    // The box as the light sees it.
+    const { r, u, f } = this; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < 8; i++) {
-      p.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(c.matrixWorldInverse);
-      x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
+      const x = i & 1 ? box.max.x : box.min.x, y = i & 2 ? box.max.y : box.min.y, z = i & 4 ? box.max.z : box.min.z, a = r.x * x + r.y * y + r.z * z, b = u.x * x + u.y * y + u.z * z, c = f.x * x + f.y * y + f.z * z;
+      x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); z0 = Math.min(z0, c); z1 = Math.max(z1, c);
     }
-    c.left = x0 - 0.2; c.right = x1 + 0.2; c.bottom = y0 - 0.2; c.top = y1 + 0.2; c.near = -z1 - 0.5; c.far = -z0 + 0.5;
-    this.draw(this.stat, scene, c, U.uShS.value, false);
+    this.statView.aim((x0 + x1) / 2, (y0 + y1) / 2, z1 + 0.5, (x1 - x0) / 2 + 0.2, (y1 - y0) / 2 + 0.2, z1 - z0 + 1, U.uShS.value);
+    this.draw(this.stat, scene, this.statView, false);
     this.dirty = false;
     this.redraws++;
   }
   /** Characters around `at`, within `radius` metres. */
   drawDynamic(scene: Scene, at: Vector3, radius: number): void {
-    const c = this.dynCam;
-    this.place(c, at, radius * 3);
-    // Move in whole texels, so edges don't crawl while the view follows someone.
-    const px = (radius * 2) / this.dyn.size;
-    p.copy(at).applyMatrix4(c.matrixWorldInverse);
-    // The light camera looks straight at `at`; shift by the part of a texel that `at` is off the world grid.
-    q.set(0, 0, 0).applyMatrix4(c.matrixWorldInverse);
-    const ox = q.x - Math.round(q.x / px) * px, oy = q.y - Math.round(q.y / px) * px;
-    c.left = -radius + ox; c.right = radius + ox; c.bottom = -radius + oy; c.top = radius + oy; c.near = 0.1; c.far = radius * 6;
-    this.draw(this.dyn, scene, c, U.uShD.value, true);
+    // Move in whole texels, so edges don't crawl while the view follows someone; in depth in steps of half a metre.
+    const { r, u, f } = this, px = (radius * 2) / this.dyn.size, x = at.x, y = at.y, z = at.z;
+    this.dynView.aim(Math.round((r.x * x + r.y * y + r.z * z) / px) * px, Math.round((u.x * x + u.y * y + u.z * z) / px) * px, (Math.round((f.x * x + f.y * y + f.z * z) * 2) / 2) + radius * 3, radius, radius, radius * 6, U.uShD.value);
+    this.draw(this.dyn, scene, this.dynView, true);
   }
   /** No characters: park the map where nothing samples it. */
-  noDynamic(): void { U.uShD.value.makeTranslation(9, 9, 9); }
+  noDynamic(): void { U.uShD.value.makeTranslation(9, 9, 9); this.dynView.forget(); }
 
-  private place(c: OrthographicCamera, at: Vector3, back: number): void {
-    c.position.copy(this.sun).multiplyScalar(back).add(at);
-    if (Math.abs(this.sun.y) > 0.99) c.up.set(0, 0, 1); else c.up.copy(up);
-    c.updateMatrix(); // lookAt() reads the position from the matrix
-    c.lookAt(at);
-    c.updateMatrix(); c.updateMatrixWorld(true);
-  }
-  private draw(m: Map2, scene: Scene, cam: OrthographicCamera, out: Matrix4, cull: boolean): void {
-    cam.updateProjectionMatrix();
-    out.multiplyMatrices(HALF, cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+  private draw(m: Map2, scene: Scene, view: View, cull: boolean): void {
     const l = this.lean;
     l.into(m.fbo, m.size, m.size); l.writeDepth();
     if (!l.dry) l.gl.clearBufferfv(l.gl.DEPTH, 0, ONE);
-    l.draw(scene, cam.matrixWorldInverse.elements, cam.projectionMatrix.elements, cull);
+    l.see(scene, view, cull);
   }
 }

@@ -8,6 +8,7 @@ import { clamp, Geo } from '../kit/geo';
 import { Actor } from './actor';
 import { CameraRig } from './camera';
 import { ease } from './ease';
+import { View } from './lean';
 import { bus } from './events';
 import { Drops, Weather } from './fx';
 import { Governor, steadyDt } from './governor';
@@ -120,7 +121,7 @@ export class App {
     }
     const dt = this.stopped ? 0 : clamp(steadyDt(iv, this.governor.period) / 1000, 0, 0.05);
     this.frame(dt, true, Math.min(iv / 1000, 0.25));
-    if (this.practice > 0 && this.shown && !this.held.size && this.ctx) { this.practiceEnd ||= now + 2500; if (now < this.practiceEnd) this.stretch(); else this.practice = 0; }
+    if (this.practice > 0 && this.shown) this.rehearse(now);
   };
   private pause(): void { if (!this.running) return; cancelAnimationFrame(this.raf); this.running = false; this.wasRunning = true; store.save(); bus.emit('pause'); }
   private wasRunning = false;
@@ -150,7 +151,7 @@ export class App {
       // The world holds its breath: print the last picture again (one pass), and only when something in front of it has changed.
       let fresh = false;
       for (let i = 0; i < this.over.length; i++) { this.over[i].update(dt); if (this.over[i].needsRender) fresh = true; }
-      if (draw && fresh && !this.pipe.lost) { this.pipe.begin(); this.pipe.finish(this.ctx ? this.ctx.fx : null, this.cam.cam); this.overlay(); }
+      if (draw && fresh && !this.pipe.lost) { this.pipe.begin(); this.pipe.finish(this.ctx ? this.ctx.fx : null, this.eye); this.overlay(); }
     }
     this.frames++;
     this.busyMs = performance.now() - t0;
@@ -173,7 +174,11 @@ export class App {
   private sliceStart = 0;
   private buildBudget = 10;
   /** See SceneCtx.breathe(). */
-  breathe(): Promise<void> { return performance.now() - this.sliceStart < this.buildBudget ? Promise.resolve() : this.nextFrame(); }
+  breathe(): Promise<void> {
+    if (performance.now() - this.sliceStart < this.buildBudget) return Promise.resolve();
+    const t = this.onBreathe; if (!t) return this.nextFrame();
+    t.stop(); return this.nextFrame().then(() => t.start()); // the wait for the next picture is not work
+  }
 
   private skipping: Promise<void> | null = null;
   private rushing = false;
@@ -204,31 +209,40 @@ export class App {
   private coveredAt = 0;
   private shown = false;
   draw(): void {
-    const p = this.pipe, c = this.ctx;
+    const p = this.pipe, c = this.ctx, covered = this.cover >= 1;
     if (p.lost) return;
     if (!this.shown) {
       // Before the first scene there is nothing to draw: the page behind the canvas is paper-coloured, and the first use of the big
       // composite shader would only hold up loading.
-      if (!c || this.cover >= 1) return;
+      if (!c || covered) return;
       this.shown = true; this.canvas.style.visibility = 'visible';
     }
     // Under a closed ink cover nothing changes: leave the last picture on the screen and give the time to loading.
-    if (this.cover >= 1 && this.coveredAt === p.screen.x * 1e5 + p.screen.y) return;
-    this.coveredAt = this.cover >= 1 ? p.screen.x * 1e5 + p.screen.y : 0;
-    p.begin(); p.timer.begin();
+    if (covered && this.coveredAt === p.screen.x * 1e5 + p.screen.y) return;
+    this.coveredAt = covered ? p.screen.x * 1e5 + p.screen.y : 0;
+    p.timer.begin();
+    this.picture(!covered);
+    p.timer.end(); this.governor.gpu = p.timer.ms;
+  }
+  /** All passes. open: is there anything to see behind the ink? */
+  private picture(open: boolean): void {
+    const p = this.pipe, c = this.ctx;
+    p.begin();
     this.uniforms();
-    if (c && this.cover < 1) {
+    if (c && open) {
       c.matrices();
       const sh = p.shadows;
       if (sh.dirty && !p.lean.dry) sh.drawStatic(c.castStill, c.bounds);
       if (c.castLive.children.length) { const at = this.cam.target ? this.cam.target.pos : this.player.pos; sh.drawDynamic(c.castLive, at, this.liveReach); } else sh.noDynamic();
-      p.world(c.scene, c.paint, c.ink, this.cam.cam);
+      p.world(c.scene, c.paint, c.ink, this.eye);
     }
-    p.finish(c && this.cover < 1 ? c.fx : null, this.cam.cam);
+    p.finish(c && open ? c.fx : null, this.eye);
     this.overlay();
-    p.timer.end(); this.governor.gpu = p.timer.ms;
   }
   private overlay(): void { for (let i = 0; i < this.over.length; i++) if (this.over[i].active) this.over[i].render(); }
+  /** The camera as the drawing code wants it. */
+  private readonly eye = new View();
+  private eyeVer = -1;
   /** Radius around the player in which moving things have sharp shadows. */
   liveReach = 9;
 
@@ -236,15 +250,19 @@ export class App {
     const c = this.cam, m = this.mood, ctx = this.ctx, r = ctx?.reveal, dt = this.time - this.lastT, lx = c.cam.position.x + c.fwd.x * c.dist, ly = c.cam.position.y + c.fwd.y * c.dist, lz = c.cam.position.z + c.fwd.z * c.dist;
     this.lastT = this.time;
     U.uTime.value = this.time;
-    U.uEye.value.copy(c.cam.position); U.uFwd.value.copy(c.fwd); U.uLook.value = c.dist; U.uPpm.value = 900 / c.tall; U.uMpp.value = c.tall / (c.dist * U.uRes.value.w);
-    U.uPan.value.x = c.panX; U.uPan.value.y = c.panY;
+    if (c.version !== this.eyeVer) {
+      this.eyeVer = c.version; this.eye.set(c.cam.matrixWorldInverse.elements, c.cam.projectionMatrix.elements);
+      U.uEye.value.copy(c.cam.position); U.uFwd.value.copy(c.fwd); U.uLook.value = c.dist; U.uPpm.value = 900 / c.tall;
+      U.uPan.value.x = c.panX; U.uPan.value.y = c.panY;
+    }
+    U.uMpp.value = 900 / (U.uPpm.value * c.dist * U.uRes.value.w); // metres per pixel at one metre; changes with the resolution, too
     if (r) { U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uAllNamed.value = r.allNamed ? 1 : 0; }
     U.uNight.value.w = ctx ? ctx.marks(lx, ly, lz, dt) : 0;
-    const wy = m.num('windYaw') * DEG, w = m.num('wind');
-    U.uWind.value.set(Math.sin(wy), w, Math.cos(wy), U.uWind.value.w + dt * (0.6 + w * 1.6));
+    const wind = U.uWind.value; wind.w += dt * (0.6 + wind.y * 1.6);
     this.weather.update(m, lx, ly + 3, lz);
     if (this.moodSeen === m.version) return;
     this.moodSeen = m.version;
+    const wy = m.num('windYaw') * DEG; wind.x = Math.sin(wy); wind.y = m.num('wind'); wind.z = Math.cos(wy);
     const y = m.num('sunYaw') * DEG, p = m.num('sunPitch') * DEG, nt = m.num('night'), n = U.uNight.value;
     sun.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
     U.uSun.value.copy(sun); this.pipe.shadows.aim(sun);
@@ -324,8 +342,12 @@ export class App {
     // Keep the button down and the courier follows the pointer.
     if (n.down && n.held > 0.22 && !this.using) { this.aimT -= dt; if (this.aimT <= 0) { this.aimT = 0.12; this.walkTowards(n.x, n.y, false); } } else this.aimT = 0;
   }
+  private hx = -1; private hy = -1; private hv = -1;
   private hovering(): void {
     const n = this.input;
+    // Looking up what is under the pointer is only worth it when the pointer or the picture has moved; things that come and go are noticed a few frames later.
+    if (n.nx === this.hx && n.ny === this.hy && this.cam.version === this.hv && this.frames % 6) return;
+    this.hx = n.nx; this.hy = n.ny; this.hv = this.cam.version;
     let h: Interactable | null = null;
     if (this.ctx && !n.locked && !this.held.size) {
       if (n.over && !n.touch) h = this.ctx.items.pick(n.x, n.y, this.cam, false);
@@ -347,8 +369,8 @@ export class App {
   private ready = new Map<string, SceneCtx>();
   private building: Promise<SceneCtx> | null = null;
   private busy = false;
-  /** Main-thread time of the last scene build, and its longest single block, in ms. */
-  buildStats = { id: '', total: 0, longest: 0 };
+  /** Main-thread time of the last scene build in ms: all of it, the longest single block, and every block between two breaths. */
+  buildStats: { id: string; total: number; longest: number; blocks: readonly number[] } = { id: '', total: 0, longest: 0, blocks: [] };
 
   private async build(id: string, budget: number): Promise<SceneCtx> {
     const have = this.ready.get(id); if (have) { this.ready.delete(id); return have; }
@@ -363,7 +385,7 @@ export class App {
       c.finishBuild();
       t.stop();
       this.onBreathe = null;
-      this.buildStats = { id, total: t.total, longest: t.longest };
+      this.buildStats = { id, total: t.total, longest: t.longest, blocks: t.blocks };
       return c;
     })();
     this.building = job;
@@ -432,6 +454,7 @@ export class App {
     const f = c.def, name = spawn && f.spawns[spawn] ? spawn : Object.keys(f.spawns)[0], door = f.spawns[name], p = back && new Vector3(back.x, back.y, back.z);
     const s = p && c.nav.snap(p) ? { at: [p.x, p.y, p.z] as const, yaw: back!.yaw / DEG } : door;
     this.ctx = c;
+    if (params.manual || params.t !== null) { this.time = this.lastT = 0; U.uWind.value.w = 0; this.weather.rewind(); } // the same picture every time, however long loading took
     this.mood.set({ ...(f.mood ?? {}) });
     this.cam.shots = f.shots; this.cam.target = this.player;
     c.restoreWords();
@@ -451,7 +474,8 @@ export class App {
     const lean = this.pipe.lean, roots = [c.scene, c.paint, c.ink, c.fx, c.castStill, c.castLive], todo: Mesh[] = [];
     this.uniforms(); c.matrices();
     lean.compile(...roots);
-    while (!lean.compiled()) await this.nextFrame();
+    if (!params.manual) this.practice = Math.max(this.practice, 400);
+    while (!lean.compiled()) { this.drill(6); await this.nextFrame(); }
     this.mark('scene compiled');
     for (const r of roots) r.traverse((o2) => { if ((o2 as Mesh).isMesh) todo.push(o2 as Mesh); });
     let n = 0;
@@ -460,21 +484,32 @@ export class App {
     // One hidden drawing of everything: the first real one then has nothing left to prepare.
     this.pipe.begin(); this.shadows.drawStatic(c.castStill, c.bounds);
     await this.nextFrame();
+    // The ink is still closed: a good moment to practise. The first scene gets a little longer.
+    for (const end = performance.now() + (this.practice > 400 ? 120 : 60); this.practice > 0 && performance.now() < end; ) { this.drill(12); await this.nextFrame(); }
+    this.practiceEnd = performance.now() + 4000;
     this.mark('scene warm');
   }
   /**
-   * Browsers run new code slowly and wastefully until it has been called about a thousand times. In the first seconds of play every frame
-   * therefore exercises the frame code a few more times, with a stopped clock and without drawing. Over after 2.5 seconds.
+   * Practice. Browsers run new code slowly, and with a lot of garbage, until it has been called some five hundred times: for code that runs
+   * once per frame that would be the first ten seconds of play. So the frame code is exercised beforehand, with a stopped clock and
+   * without drawing: while shaders compile, while the ink is closed, and then in the pauses between frames for a few seconds more.
    */
-  private practice = 900;
+  private practice = params.manual ? 0 : 900;
   private practiceEnd = 0;
-  private stretch(): void {
-    const lean = this.pipe.lean, t = performance.now();
-    const w = this.pipe.P.uWipe.value, x = w.x; if (x >= 1) return;
+  private drill(ms: number): void {
+    if (!this.ctx || this.held.size || this.rushing || this.pipe.lost) return;
+    const lean = this.pipe.lean, end = performance.now() + ms;
     lean.dry = true;
-    for (let i = 0; i < 12 && this.practice > 0 && performance.now() - t < 1.6; i++) { this.practice--; this.live(0); this.governor.practise(); if (this.practice % 3 === 0) this.draw(); }
-    lean.dry = false;
+    try { while (this.practice > 0 && performance.now() < end) { this.practice--; this.cam.wake(); this.live(0); this.governor.practise(); if (this.practice % 3 === 0) this.picture(true); } } finally { lean.dry = false; }
   }
+  private asked = false;
+  private rehearse(now: number): void {
+    if (now > this.practiceEnd) { this.practice = 0; return; }
+    if (typeof requestIdleCallback === 'undefined') { this.drill(1.6); return; } // Safari
+    if (!this.asked) { this.asked = true; requestIdleCallback(this.pause1); }
+  }
+  /** The browser has nothing to do until the next frame. */
+  private pause1 = (d: IdleDeadline): void => { this.asked = false; if (this.running) this.drill(Math.min(8, d.timeRemaining() - 2)); };
 
   /** Compile everything that every scene needs, once. */
   async boot(): Promise<void> {
@@ -518,7 +553,7 @@ function warmMeshes(): Mesh[] {
 }
 /** Measures how long building blocks the page between two breaths. */
 class BlockTimer {
-  total = 0; longest = 0; private t = 0;
+  total = 0; longest = 0; readonly blocks: number[] = []; private t = -1;
   start(): void { this.t = performance.now(); }
-  stop(): void { const x = performance.now() - this.t; this.total += x; this.longest = Math.max(this.longest, x); }
+  stop(): void { if (this.t < 0) return; const x = performance.now() - this.t; this.t = -1; this.total += x; this.longest = Math.max(this.longest, x); this.blocks.push(Math.round(x)); }
 }

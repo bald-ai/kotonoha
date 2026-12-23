@@ -8,6 +8,7 @@
  *   - RawShaderMaterial with GLSL3: uniforms, defines, side, depthTest/Write, polygonOffset, NoBlending or CustomBlending
  *   - textures: three Texture / CanvasTexture / DataTexture, raw WebGLTexture (src/ink/gpu.ts makes targets that can be painted into)
  * New buffers, programs and textures are made when first drawn; warm() does it ahead of time.
+ * A program is told a camera or a shared uniform only when that has changed since it was last told: in a quiet picture almost nothing is sent.
  *
  * three's own renderer is not in the game at all: it would add 350 KB.
  */
@@ -22,18 +23,48 @@ const SLOTS: Record<string, number> = { position: 0, normal: 1, color: 2, aux: 3
 /** Textures that everyone uses keep their unit, so switching programs doesn't rebind them. */
 const UNITS: Record<string, number> = { uNoise: 0, uShadowS: 1, uShadowD: 2, uPaperT: 3, uSheet: 4 };
 
-interface Uni { loc: WebGLUniformLocation; type: number; array: boolean; unit: number; box: IUniform; /** the value is a raw WebGLTexture (all shared ones are) */ host: boolean }
+interface Uni { loc: WebGLUniformLocation; type: number; array: boolean; unit: number; box: IUniform; /** the value is a raw WebGLTexture (all shared ones are) */ host: boolean; /** place in Prog.told */ k: number; src: Shared | null }
+/** A uniform that every material shares, and how often it has changed. */
+interface Shared { box: IUniform; ver: number; frame: number; x: number; y: number; z: number; w: number; copy: Float32Array | null }
 interface Prog {
   p: WebGLProgram; vs: WebGLShader; fs: WebGLShader; linked: boolean; name: string;
   infos: { name: string; loc: WebGLUniformLocation; type: number; array: boolean; unit: number }[];
   attribs: { name: string; loc: number; type: number }[];
   sig: string; model: WebGLUniformLocation | null; view: WebGLUniformLocation | null; proj: WebGLUniformLocation | null;
-  pass: number; frame: number; mat: Mat | null; still: boolean;
+  /** What this program was told last: the view, and each shared uniform's version. */
+  view_: View | null; viewVer: number; told: Int32Array;
+  frame: number; mat: Mat | null; still: boolean;
 }
 interface Mat { prog: Prog; shared: Uni[]; own: Uni[]; tex: Uni[]; frame: number }
 interface Buf { b: WebGLBuffer; v: number }
-interface Rec { geo: BufferGeometry; sig: string; vao: WebGLVertexArrayObject; attrs: (BufferAttribute | InterleavedBuffer)[]; bufs: Buf[]; index: BufferAttribute; ib: Buf; itype: number; isize: number; still: boolean; inst: boolean }
+interface Rec { /** for still meshes: the view they were last tested against, and the answer */ view: View | null; viewVer: number; out: boolean; geo: BufferGeometry; sig: string; vao: WebGLVertexArrayObject; attrs: (BufferAttribute | InterleavedBuffer)[]; bufs: Buf[]; index: BufferAttribute; ib: Buf; itype: number; isize: number; still: boolean; inst: boolean }
 interface GeoRec { vaos: WebGLVertexArrayObject[]; bufs: WebGLBuffer[]; dead: boolean }
+
+/** Somewhere to look from: two matrices and the planes around what is seen. */
+export class View {
+  readonly v = new Float32Array(16);
+  readonly p = new Float32Array(16);
+  readonly planes = new Float32Array(24);
+  /** Raised by every set(). */
+  ver = 0;
+  /** Column-major arrays of 16. Call it only when something has changed. */
+  set(view: ArrayLike<number>, proj: ArrayLike<number>): void {
+    const v = this.v, p = this.p, o = this.planes, m = CLIP;
+    for (let i = 0; i < 16; i++) { v[i] = view[i]; p[i] = proj[i]; }
+    for (let i = 0; i < 16; i++) m[i] = cell(p, v, i & 3, i & 12);
+    for (let i = 0; i < 6; i++) plane(m, o, i);
+    this.ver++;
+  }
+}
+const CLIP = new Float32Array(16), NOTHING = new Int32Array(0);
+// Small and called often: the browser turns these into machine code within a few frames.
+const cell = (p: Float32Array, v: Float32Array, r: number, c: number): number => p[r] * v[c] + p[4 + r] * v[c + 1] + p[8 + r] * v[c + 2] + p[12 + r] * v[c + 3];
+const plane = (m: Float32Array, o: Float32Array, i: number): void => {
+  const a = i >> 1, s = i & 1 ? -1 : 1, x = m[3] + s * m[a], y = m[7] + s * m[4 + a], z = m[11] + s * m[8 + a], w = m[15] + s * m[12 + a], l = 1 / Math.sqrt(x * x + y * y + z * z), k = i * 4;
+  o[k] = x * l; o[k + 1] = y * l; o[k + 2] = z * l; o[k + 3] = w * l;
+};
+/** Is a ball completely outside? */
+const beyond = (p: Float32Array, x: number, y: number, z: number, r: number): boolean => { for (let i = 0; i < 24; i += 4) if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < -r) return true; return false; };
 
 export class Lean {
   /** Counted since begin(). */
@@ -56,10 +87,11 @@ export class Lean {
   private unit = -1;
   private side = -1; private depthTest = -1; private depthMask = -1; private offset = -1; private blend = ''; private front = 1;
   private frame = 0;
-  private pass = 0;
+  private view: View = new View();
+  private shared = new Map<IUniform, Shared>();
+  /** Version numbers are never used twice, whichever uniform they belong to. */
+  private tick = 0;
   private f1 = new Float32Array(1); private f2 = new Float32Array(2); private f3 = new Float32Array(3); private f4 = new Float32Array(4); private f9 = new Float32Array(9); private f16 = new Float32Array(16);
-  private viewM = new Float32Array(16); private projM = new Float32Array(16);
-  private planes = new Float32Array(24);
   /** Do everything except the actual drawing and clearing: exercises the JavaScript without giving the graphics card work. */
   dry = false;
 
@@ -67,6 +99,7 @@ export class Lean {
     this.par = gl.getExtension('KHR_parallel_shader_compile');
     gl.getExtension('EXT_color_buffer_float');
     this.white = this.makeWhite();
+    for (const box of global) this.shared.set(box, { box, ver: ++this.tick, frame: -1, x: NaN, y: NaN, z: NaN, w: NaN, copy: null });
   }
   private makeWhite(): WebGLTexture {
     const gl = this.gl, t = gl.createTexture()!;
@@ -80,7 +113,7 @@ export class Lean {
     this.alive.geometries = this.alive.textures = this.alive.programs = 0;
     this.tri = null; this.prog = null; this.vao = null; this.units.fill(null);
     this.par = this.gl.getExtension('KHR_parallel_shader_compile'); this.gl.getExtension('EXT_color_buffer_float'); // extensions have to be asked for again
-    this.white = this.makeWhite(); this.tri = null; this.par = this.gl.getExtension('KHR_parallel_shader_compile'); this.gl.getExtension('EXT_color_buffer_float');
+    this.white = this.makeWhite();
   }
 
   // ---------------------------------------------------------------- frame
@@ -105,49 +138,36 @@ export class Lean {
   writeDepth(): void { if (this.depthMask !== 1) { this.gl.depthMask(true); this.depthMask = 1; } }
 
   /** Draw everything under root. view and proj are column-major arrays of 16. */
-  draw(root: Object3D, view: ArrayLike<number>, proj: ArrayLike<number>, cull = true): void {
-    const v = this.viewM, p = this.projM;
-    for (let i = 0; i < 16; i++) { v[i] = view[i]; p[i] = proj[i]; }
-    this.pass++;
-    if (cull) this.frustum();
-    this.walk(root, cull);
-  }
-  private frustum(): void {
-    const v = this.viewM, p = this.projM, o = this.planes, m = this.f16;
-    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) m[c * 4 + r] = p[r] * v[c * 4] + p[4 + r] * v[c * 4 + 1] + p[8 + r] * v[c * 4 + 2] + p[12 + r] * v[c * 4 + 3];
-    for (let i = 0; i < 6; i++) {
-      const a = i >> 1, s = i & 1 ? -1 : 1, x = m[3] + s * m[a], y = m[7] + s * m[4 + a], z = m[11] + s * m[8 + a], w = m[15] + s * m[12 + a], l = 1 / Math.sqrt(x * x + y * y + z * z);
-      o[i * 4] = x * l; o[i * 4 + 1] = y * l; o[i * 4 + 2] = z * l; o[i * 4 + 3] = w * l;
-    }
-  }
+  draw(root: Object3D, view: ArrayLike<number>, proj: ArrayLike<number>, cull = true): void { this.loose.set(view, proj); this.see(root, this.loose, cull); }
+  private loose = new View();
+  /** The same for a view that is used again and again: programs hear about it only when it has changed, and what is out of sight is remembered. */
+  see(root: Object3D, view: View, cull = true): void { this.view = view; this.walk(root, cull); }
   private walk(o: Object3D, cull: boolean): void {
     if (!o.visible) return;
     if ((o as Mesh).isMesh) this.mesh(o as Mesh, cull);
     const k = o.children;
     for (let i = 0; i < k.length; i++) this.walk(k[i], cull);
   }
-  private outside(m: Mesh, still: boolean): boolean {
-    const s = (m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).boundingSphere : m.geometry.boundingSphere;
+  private outside(m: Mesh, rec: Rec): boolean {
+    const view = this.view, s = (m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).boundingSphere : m.geometry.boundingSphere;
     if (!s) return false;
-    let x = s.center.x, y = s.center.y, z = s.center.z, r = s.radius;
-    if (!still) {
-      const e = m.matrixWorld.elements, a = e[0] * x + e[4] * y + e[8] * z + e[12], b = e[1] * x + e[5] * y + e[9] * z + e[13], c = e[2] * x + e[6] * y + e[10] * z + e[14];
-      r *= Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
-      x = a; y = b; z = c;
+    // (0.6: wind and the reveal wave move things a little)
+    if (rec.still) {
+      if (rec.view !== view || rec.viewVer !== view.ver) { rec.view = view; rec.viewVer = view.ver; rec.out = beyond(view.planes, s.center.x, s.center.y, s.center.z, s.radius + 0.6); }
+      return rec.out;
     }
-    r += 0.6; // wind and the reveal wave move things a little
-    const p = this.planes;
-    for (let i = 0; i < 24; i += 4) if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < -r) return true;
-    return false;
+    const e = m.matrixWorld.elements, x = s.center.x, y = s.center.y, z = s.center.z;
+    const r = s.radius * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
+    return beyond(view.planes, e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14], r + 0.6);
   }
 
   private mesh(m: Mesh, cull: boolean): void {
     const gl = this.gl, geo = m.geometry, material = m.material as RawShaderMaterial, mat = this.mats.get(material) ?? this.material(material);
-    if (!mat.prog.linked && !this.finish(mat.prog, true)) return;
+    if (!mat.prog.linked && !this.finish(mat.prog, !this.dry)) return;
     if (!mat.shared) this.bindUniforms(mat, material);
     let rec = this.meshes.get(m);
     if (!rec || rec.geo !== geo || rec.sig !== mat.prog.sig) rec = this.record(m, mat.prog);
-    if (cull && m.frustumCulled && this.outside(m, rec.still)) return;
+    if (cull && m.frustumCulled && this.outside(m, rec)) return;
     const n = Math.min(geo.drawRange.count, rec.index.count - geo.drawRange.start);
     const inst = rec.inst ? ((m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).count : (geo as InstancedBufferGeometry).instanceCount) : 1;
     if (n <= 0 || inst <= 0) return;
@@ -178,7 +198,7 @@ export class Lean {
   /** Full-screen triangle with this material (its depth settings count: the sky uses them). */
   full(material: RawShaderMaterial): void {
     const gl = this.gl, mat = this.mats.get(material) ?? this.material(material);
-    if (!mat.prog.linked && !this.finish(mat.prog, true)) return;
+    if (!mat.prog.linked && !this.finish(mat.prog, !this.dry)) return;
     if (!mat.shared) this.bindUniforms(mat, material);
     this.use(material, mat);
     if (!this.tri) {
@@ -198,9 +218,9 @@ export class Lean {
   private use(m: RawShaderMaterial, mat: Mat): void {
     const gl = this.gl, p = mat.prog;
     if (this.prog !== p) { gl.useProgram(p.p); this.prog = p; }
-    if (p.pass !== this.pass) { p.pass = this.pass; if (p.view) gl.uniformMatrix4fv(p.view, false, this.viewM); if (p.proj) gl.uniformMatrix4fv(p.proj, false, this.projM); }
-    if (p.frame !== this.frame) { p.frame = this.frame; p.mat = null; for (let i = 0; i < mat.shared.length; i++) this.set(mat.shared[i]); }
-    if (p.mat !== mat) { p.mat = mat; for (let i = 0; i < mat.own.length; i++) this.set(mat.own[i]); }
+    const w = this.view; if (p.view_ !== w || p.viewVer !== w.ver) { p.view_ = w; p.viewVer = w.ver; if (p.view) gl.uniformMatrix4fv(p.view, false, w.v); if (p.proj) gl.uniformMatrix4fv(p.proj, false, w.p); }
+    if (p.frame !== this.frame) { p.frame = this.frame; p.mat = null; for (let i = 0; i < mat.shared.length; i++) this.tell(p, mat.shared[i]); }
+    if (p.mat !== mat) { p.mat = mat; for (let i = 0; i < mat.own.length; i++) { const u = mat.own[i]; this.set(u); p.told[u.k] = 0; } }
     for (let i = 0; i < mat.tex.length; i++) { const u = mat.tex[i], t = u.host ? ((u.box.value as WebGLTexture | null) ?? this.white) : this.raw(u.box.value as Texture | WebGLTexture | null); if (this.units[u.unit] !== t) this.bind(u.unit, t); }
     // fixed-function state
     const side = m.side; if (side !== this.side) { if (side === DoubleSide) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(side === BackSide ? gl.FRONT : gl.BACK); } this.side = side; }
@@ -209,6 +229,12 @@ export class Lean {
     const po = m.polygonOffset ? m.polygonOffsetFactor : 0; if (po !== this.offset) { if (po) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(m.polygonOffsetFactor, m.polygonOffsetUnits); } else gl.disable(gl.POLYGON_OFFSET_FILL); this.offset = po; }
     const key = m.blending === NoBlending || (!m.transparent && m.blending === NormalBlending) ? 'off' : m.uuid;
     if (key !== this.blend) { this.blend = key; if (key === 'off') gl.disable(gl.BLEND); else this.setBlend(m); }
+  }
+  /** Send a shared uniform if this program doesn't know the latest value. */
+  private tell(p: Prog, u: Uni): void {
+    const s = u.src!;
+    if (s.frame !== this.frame) { s.frame = this.frame; if (changed(s)) s.ver = ++this.tick; }
+    if (p.told[u.k] !== s.ver) { p.told[u.k] = s.ver; this.set(u); }
   }
   private setBlend(m: RawShaderMaterial): void {
     const gl = this.gl; gl.enable(gl.BLEND);
@@ -259,7 +285,7 @@ export class Lean {
       gl.attachShader(prog, a); gl.attachShader(prog, b);
       for (const n in SLOTS) gl.bindAttribLocation(prog, SLOTS[n], n);
       gl.linkProgram(prog);
-      p = { p: prog, vs: a, fs: b, linked: false, name: m.name || m.type, infos: [], attribs: [], sig: '', model: null, view: null, proj: null, pass: -1, frame: -1, mat: null, still: false };
+      p = { p: prog, vs: a, fs: b, linked: false, name: m.name || m.type, infos: [], attribs: [], sig: '', model: null, view: null, proj: null, view_: null, viewVer: -1, told: NOTHING, frame: -1, mat: null, still: false };
       this.progs.set(key, p); this.alive.programs++;
     }
     const mat = { prog: p, shared: null, own: null, tex: null, frame: -1 } as unknown as Mat;
@@ -291,15 +317,16 @@ export class Lean {
     const odd = p.attribs.filter((a) => SLOTS[a.name] !== a.loc);
     p.sig = odd.length ? odd.map((a) => a.name + a.loc).sort().join() : 'std';
     gl.deleteShader(p.vs); gl.deleteShader(p.fs);
+    p.told = new Int32Array(p.infos.length);
     p.linked = true;
     return true;
   }
   private bindUniforms(mat: Mat, m: RawShaderMaterial): void {
     mat.shared = []; mat.own = []; mat.tex = [];
-    for (const i of mat.prog.infos) {
-      const box = m.uniforms[i.name];
+    for (let k = 0; k < mat.prog.infos.length; k++) {
+      const i = mat.prog.infos[k], box = m.uniforms[i.name];
       if (!box) throw new Error(`Shader "${mat.prog.name}" uses uniform ${i.name}, but the material has no value for it`);
-      const u: Uni = { loc: i.loc, type: i.type, array: i.array, unit: i.unit, box, host: this.global.has(box) };
+      const u: Uni = { loc: i.loc, type: i.type, array: i.array, unit: i.unit, box, host: this.global.has(box), k, src: this.shared.get(box) ?? null };
       if (i.unit >= 0) mat.tex.push(u); else if (this.global.has(box)) mat.shared.push(u); else mat.own.push(u);
     }
     m.addEventListener('dispose', () => { this.mats.delete(m); });
@@ -366,7 +393,7 @@ export class Lean {
     const e = m.matrixWorld.elements; let still = !m.matrixWorldAutoUpdate;
     for (let i = 0; i < 16; i++) if (e[i] !== IDENTITY[i]) still = false;
     const wide = index.array instanceof Uint32Array;
-    const rec: Rec = { geo, sig: p.sig, vao, attrs, bufs, index, ib, itype: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, isize: wide ? 4 : 2, still, inst };
+    const rec: Rec = { geo, sig: p.sig, vao, attrs, bufs, index, ib, itype: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, isize: wide ? 4 : 2, still, inst, view: null, viewVer: -1, out: false };
     this.meshes.set(m, rec);
     return rec;
   }
@@ -436,5 +463,22 @@ export class Lean {
   }
 }
 const list = (v: unknown): boolean => ArrayBuffer.isView(v) || Array.isArray(v);
+/** Does a shared uniform hold something else than when we last looked? Remembers what it holds now. */
+function changed(s: Shared): boolean {
+  const v = s.box.value as unknown;
+  if (typeof v === 'number') { if (v === s.x) return false; s.x = v; return true; }
+  if (v === null || v === undefined) return false;
+  const a = v instanceof Float32Array ? v : (v as { elements?: number[] }).elements;
+  if (a) {
+    if (!s.copy || s.copy.length !== a.length) { s.copy = new Float32Array(a.length).fill(NaN); }
+    return a instanceof Float32Array ? differs(a, s.copy) : differsD(a, s.copy);
+  }
+  const q = v as { x: number; y: number; z?: number; w?: number }, z = q.z ?? 0, w = q.w ?? 0;
+  if (q.x === s.x && q.y === s.y && z === s.z && w === s.w) return false;
+  s.x = q.x; s.y = q.y; s.z = z; s.w = w; return true;
+}
+function differs(a: Float32Array, b: Float32Array): boolean { let d = false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { b[i] = a[i]; d = true; } return d; }
+/** (three's matrices are lists of doubles) */
+function differsD(a: number[], b: Float32Array): boolean { let d = false; for (let i = 0; i < a.length; i++) { const x = Math.fround(a[i]); if (x !== b[i]) { b[i] = x; d = true; } } return d; }
 const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const STD = Object.entries(SLOTS).map(([name, loc]) => ({ name, loc, type: 0 }));

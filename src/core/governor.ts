@@ -10,7 +10,8 @@ export class Governor {
   private level = Governor.STEPS.length - 1;
   /** Best guess of the display's frame time in ms. */
   period = 1000 / 60;
-  private hist = new Float32Array(48);
+  /** The last frame intervals in 1/32 ms: whole numbers, so that counting them makes no garbage. */
+  private hist = new Int32Array(48);
   private n = 0;
   private late = 0;
   private seen = 0;
@@ -39,8 +40,8 @@ export class Governor {
   /** One frame took `iv` ms (from requestAnimationFrame timestamps). Returns true when the scale changed. */
   frame(iv: number): boolean {
     if (iv <= 0 || iv > 250) { this.late = this.seen = 0; return false; } // paused, tab switch, scene build
-    this.hist[this.n++ % this.hist.length] = iv;
-    if (this.n >= 24 && this.n % 12 === 0) this.learn();
+    this.hist[this.n++ % this.hist.length] = (iv * 32 + 0.5) | 0;
+    if (this.n >= 24 && this.n % (this.known ? 48 : 12) === 0) this.learn();
     if (this.locked) return false;
     this.seen++; this.calm += iv / 1000; this.good += iv / 1000; this.goodN++;
     if (iv > this.period * 1.45) { this.late++; this.goodLate++; }
@@ -72,26 +73,24 @@ export class Governor {
   private clear(): void { this.late = this.seen = 0; this.calm = 0; this.good = this.goodLate = this.goodN = 0; }
   /** The refresh period is the shortest interval that keeps coming back. Longer ones are believed only when we can't draw any less. */
   private learn(): void {
-    const m = Math.min(this.n, this.hist.length);
-    let best = 1e9;
-    for (let i = 0; i < m; i++) {
-      const v = this.hist[i];
-      if (v < 3 || v >= best) continue;
-      let same = 0;
-      for (let j = 0; j < m; j++) if (Math.abs(this.hist[j] - v) < v * 0.12) same++;
-      if (same >= m * 0.2) best = v;
-    }
-    if (best > 1e8) return;
+    const m = Math.min(this.n, this.hist.length), need = m / 5;
+    let best = 1 << 20;
+    for (let i = 0; i < m; i++) { const v = this.hist[i]; if (v >= 96 && v < best && this.like(v, m) >= need) best = v; }
+    if (best === 1 << 20) return;
     let s = 0, c = 0;
-    for (let i = 0; i < m; i++) if (Math.abs(this.hist[i] - best) < best * 0.12) { s += this.hist[i]; c++; }
-    const p = snapPeriod(s / c);
+    for (let i = 0; i < m; i++) if (near(this.hist[i], best)) { s += this.hist[i]; c++; }
+    const p = snapPeriod(s / c / 32);
     // Slower than any display means that we are the slow part: that says nothing about the display.
     if (p < this.period * 0.95 || (!this.known && p < 21)) this.period = p;
     else if (p > this.period * 1.08 && this.level === 0) { this.period = p; this.patience = 2.5; this.clear(); }
     this.known = true;
   }
+  /** How many of the last intervals were about this long? */
+  private like(v: number, m: number): number { let n = 0; for (let j = 0; j < m; j++) if (near(this.hist[j], v)) n++; return n; }
 }
 
+/** Within 12 %. */
+const near = (a: number, b: number): boolean => (a > b ? a - b : b - a) * 25 < b * 3;
 const RATES = [240, 165, 144, 120, 100, 90, 75, 60, 50];
 /** 16.71 -> 16.667 */
 function snapPeriod(ms: number): number {
