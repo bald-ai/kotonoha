@@ -31,7 +31,9 @@ export class Cast {
     await c.breathe(); this.kachi = c.actor(new Kachi({ word: W.kami }), at(CUP.x + 2.65, CUP.z - 0.75), -0.45);
     await c.breathe(); this.nagi = c.actor(new Nagi({ word: W.kami }), [AT.boat[0] - 0.1, WATER + 0.18, AT.boat[1] - 0.6], 0.25); this.nagi.nav = null; this.nagi.staff = 'none';
     await c.breathe();
-    this.dry = ([[12.4, -8.3, 0.75, 'か'], [15.8, -3.2, 0.62, 'え'], [16.6, 6.2, 0.68, 'る'], [-13.8, -7.4, 0.6, 'か']] as const).map(([x, z, k, s]) => frog(s, at(x, z), x > 0 ? -0.6 : 0.4, k, W.rain));
+    this.dry = ([[12.4, -8.3, 0.75, 'か'], [15.8, -3.2, 0.62, 'え'], [16.6, 6.2, 0.68, 'る'], [-17.4, -5.2, 0.6, 'か']] as const).map(([x, z, k, s]) => frog(s, at(x, z), x > 0 ? -0.6 : 0.4, k, W.rain));
+    // they walk where the story says: the floor plan is hers alone, and it is closed while it pours
+    for (const a of [this.ka, this.e, this.ru, this.kachi, this.nagi, ...this.dry]) a.nav = null;
     const near = () => this.pool, voice = (id: string, name: string, a: Actor, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos: a.pos, lift }, pitch, beat: (n, sign) => { this.land(n, sign, near()); } });
     this.says = { ka: voice('ka', 'the flat frog', this.ka, 0.75, -2), e: voice('e', 'the round frog', this.e, 0.95, 0), ru: voice('ru', 'the long frog', this.ru, 1.15, 4), kachi: voice('kachi', 'the theatre man', this.kachi, 1.75, -4), nagi: voice('nagi', 'Nagi', this.nagi, 1.95, -6), dry: voice('dry', 'the dry frogs', this.dry[0], 0.8, 7) };
     this.settle();

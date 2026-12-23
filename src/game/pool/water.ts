@@ -15,6 +15,7 @@ import { damp } from '../../core/ease';
 import { U, worldMaterial } from '../../core/materials';
 import type { SceneCtx } from '../../core/scene';
 import { rgb, TAU, type Col, type V3 } from '../../kit/geo';
+import { OWN_HEAD, ownEnd } from './night';
 
 const RINGS = 10;
 export interface PoolWaterOpts {
@@ -27,20 +28,22 @@ export interface PoolWaterOpts {
   moon?: V3;
 }
 
-const HEAD = /* glsl */ `
+const HEAD = OWN_HEAD + /* glsl */ `
 uniform vec4 uPool;            // x, z, radius, stir phase
 uniform vec4 uRings[${RINGS}]; // x, z, start time, strength
 uniform vec4 uLit;             // x, z, radius, strength of the light from below
 uniform vec4 uMoonIn;          // x, z, radius (world), strength
 uniform vec4 uFeel;            // stir, rain, awake, love
+uniform vec4 uWrist;           // x, z, radius, strength of the foam round something that stands in the water
 uniform vec3 uDeepC; uniform vec3 uPaleC; uniform vec3 uLitC;
 `;
 const FRAG = /* glsl */ `
+  float foam = 0., mo = 0., lg_ = 0.;
   {
     vec2 p = (W.xz - uPool.xy) / uPool.z; float r = length(p), a = atan(p.y, p.x), R = uPool.z, px = fwidth(p.x) + fwidth(p.y) * .35;
     vec4 n1 = texture(uNoise, W.xz / R * .19 + vec2(uTime * .006, uTime * .004)), n2 = texture(uNoise, vec2(p.x * .33, p.y * 1.05) + vec2(uTime * .010, 0.));
     float dep2 = smoothstep(1.05, .10, r + (n1.r - .5) * .55);                                  // 0 at the edge .. 1 over the deep
-    float foam = 0., dark = 0.;
+    float dark = 0.;
     // the whirl: strokes of a brush that follow a spiral, almost still while it sleeps
     float s = a * .47746 + log(max(r, .02)) * 1.55 + uPool.w + (n1.g - .5) * .30, q = abs(fract(s) - .5) * 2., wd = mix(.05, .16, uFeel.x) * smoothstep(.02, .25, r) * smoothstep(1.02, .85, r);
     float br = smoothstep(.42, .62, texture(uNoise, vec2(floor(s) * .37 + r * .33 - uTime * .01, a * .12)).g);
@@ -58,28 +61,28 @@ const FRAG = /* glsl */ `
     }
     // rain: every cell has its own drop
     if (uFeel.y > .01) { vec2 c = W.xz * (2.0 / sqrt(R)) , ic = floor(c), fc = fract(c) - .5; for (int j = 0; j < 2; j++) { vec2 o = ic + float(j) * 17.3; float h = fract(sin(dot(o, vec2(12.99, 78.23))) * 437.5), h2 = fract(h * 57.3), t2 = fract(uTime * (.75 + .5 * h) + h2); vec2 e = fc - (vec2(h, h2) - .5) * .55; float l = abs(length(e) - t2 * .42); foam = max(foam, uFeel.y * step(h2, .75) * (1. - t2) * .85 * smoothstep(.035 + px * R, .012, l)); } }
+    // a collar of foam round whatever stands in the water, scalloped like a wave's edge
+    if (uWrist.w > .01) { vec2 q3 = (W.xz - uWrist.xy) / uWrist.z; float l = length(q3), a3 = atan(q3.y, q3.x), sc = 1.26 + .17 * abs(sin(a3 * 4.5 + uTime * .9)) + .10 * (n2.r - .5); foam = max(foam, uWrist.w * max(smoothstep(sc + px * 3., sc - px * 3., l), .8 * smoothstep(.05 + px * 3., .02, abs(l - sc - .16 - .06 * sin(uTime * 2. + a3 * 3.))))); }
     // the wet edge
     foam = max(foam, .75 * smoothstep(.030 + px, .008, abs(r - .965 + (n1.r - .5) * .05)) * smoothstep(.35, .6, n1.g + .1));
     // the moon lies in it, cut into slices by the ripples
-    float mo = 0.;
     if (uMoonIn.w > 0.) { float sl = floor(W.z / uMoonIn.z * 7. + (n2.g - .5)), sh2 = (texture(uNoise, vec2(sl * .173, uTime * .035)).r - .5) * (.55 + .9 * uFeel.x), m2 = length(vec2((W.x - uMoonIn.x) / uMoonIn.z + sh2 * (.4 + abs(W.z - uMoonIn.y) / uMoonIn.z), (W.z - uMoonIn.y) / uMoonIn.z * 1.0));
       mo = smoothstep(1.03, .97, m2) * uMoonIn.w * (1. - .85 * dark); }
     // light from below
     vec2 lp = (W.xz - uLit.xy) / uLit.z; float ld = length(lp), lg = uLit.w * exp(-ld * ld * 1.6), rays = smoothstep(.45, .85, texture(uNoise, vec2(atan(lp.y, lp.x) * .8, ld * .22 - uTime * .22)).g);
     lg *= .72 + .55 * rays * smoothstep(1.7, .3, ld);
-    float nt2 = uNight.x, sh3 = mix(.72, 1., sh);
+    lg_ = lg; float nt2 = uNight.x, sh3 = mix(.72, 1., sh);
     vec3 deepC = mix(uDeepC, vec3(.86, .42, .55), uFeel.w * .75), paleC = mix(uPaleC, vec3(.98, .72, .78), uFeel.w * .75);
     C = mix(paleC, deepC, dep2) * sh3 * (1. + .30 * (n2.r - .5)); C = mix(C, C * .55, dark);
-    vec3 inv = mix(vec3(1.), 1. / max(uAmb + uKey * max(uSun.y, 0.), vec3(.03)), nt2);              // what I write here is what the night shows
-    C = mix(C, vec3(.86, .94, 1.) * inv * mix(1., .72, nt2), foam);
-    C = mix(C, vec3(1., .97, .86) * inv * mix(1., 1.25, nt2), mo * (1. - foam * .3)); C = mix(C, uLitC * inv * mix(1., 1.05, nt2), clamp(lg, 0., 1.) * .92);
+    C = mix(C, mix(vec3(.88, .95, 1.), vec3(.66, .80, .95), nt2), foam);
+    C = mix(C, vec3(1., .975, .89), mo * (1. - foam * .3)); C = mix(C, uLitC, clamp(lg, 0., 1.) * .92); ownC = C;
     tone = mix(.66, .93, dep2) * (1. + .12 * (n2.r - .5)); tone = mix(tone, .98, dark * .7); tone *= 1. - max(max(foam, mo * .97), clamp(lg, 0., 1.) * .95);
     line = 0.;
-  }`;
+  }` + ownEnd('max(.30, max(max(foam, mo), clamp(lg_, 0., 1.)))');
 
 export class PoolWater {
   readonly mesh: Mesh;
-  private readonly u: { uPool: { value: Vector4 }; uRings: { value: Float32Array }; uLit: { value: Vector4 }; uMoonIn: { value: Vector4 }; uFeel: { value: Vector4 }; uDeepC: { value: readonly number[] }; uPaleC: { value: readonly number[] }; uLitC: { value: number[] } };
+  private readonly u: { uPool: { value: Vector4 }; uRings: { value: Float32Array }; uLit: { value: Vector4 }; uMoonIn: { value: Vector4 }; uFeel: { value: Vector4 }; uWrist: { value: Vector4 }; uDeepC: { value: readonly number[] }; uPaleC: { value: readonly number[] }; uLitC: { value: number[] } };
   private next = 0;
   /** Goals. The water follows them softly. */
   glow = 0; stir = 0; rain = 0; love = 0;
@@ -89,7 +92,7 @@ export class PoolWater {
     const [x, y, z] = o.at, m = o.moon;
     this.u = {
       uPool: { value: new Vector4(x, z, o.r, 0) }, uRings: { value: new Float32Array(RINGS * 4) }, uLit: { value: new Vector4(x, z, o.r * 0.35, 0) },
-      uMoonIn: { value: m ? new Vector4(x + m[0] * o.r, z + m[1] * o.r, m[2] * o.r, 1) : new Vector4(0, 0, 1, 0) }, uFeel: { value: new Vector4() },
+      uMoonIn: { value: m ? new Vector4(x + m[0] * o.r, z + m[1] * o.r, m[2] * o.r, 1) : new Vector4(0, 0, 1, 0) }, uFeel: { value: new Vector4() }, uWrist: { value: new Vector4(x, z, 1, 0) },
       uDeepC: { value: rgb(o.deep ?? '#16255a') }, uPaleC: { value: rgb(o.pale ?? '#3b69a8') }, uLitC: { value: [...rgb('#cfeaf2')] },
     };
     const g = ctx.geo(7), n = 48, rows = 6, edge = o.edge ?? (() => 1);
@@ -102,6 +105,8 @@ export class PoolWater {
   ring(x: number, z: number, strength = 1): void { const d = this.u.uRings.value, i = this.next * 4; d[i] = x; d[i + 1] = z; d[i + 2] = U.uTime.value; d[i + 3] = strength; this.next = (this.next + 1) % RINGS; }
   /** Where the light from below stands, and how wide it is (metres). */
   glowAt(x: number, z: number, radius: number, color?: Col): void { const l = this.u.uLit.value; l.x = x; l.y = z; l.z = radius; if (color !== undefined) { const c = rgb(color), v = this.u.uLitC.value; v[0] = c[0]; v[1] = c[1]; v[2] = c[2]; } }
+  /** Foam round something that stands in the water: a wrist, a big cat. */
+  collar(x: number, z: number, r: number, k: number): void { this.u.uWrist.value.set(x, z, r, k); }
   get inside(): (x: number, z: number) => boolean { return (x, z) => Math.hypot(x - this.at[0], z - this.at[2]) < this.r * 0.98; }
   private update(dt: number): void {
     const f = this.u.uFeel.value, l = this.u.uLit.value;

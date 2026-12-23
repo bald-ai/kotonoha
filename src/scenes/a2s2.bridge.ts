@@ -9,6 +9,7 @@ import { worldMaterial } from '../core/materials';
 import type { NavPiece } from '../core/nav';
 import type { SceneCtx } from '../core/scene';
 import type { Hand } from '../game/pool/hand';
+import { OWN_HEAD, ownEnd } from '../game/pool/night';
 import type { PoolTools } from '../game/pool/pool';
 import type { PoolWater } from '../game/pool/water';
 import { CH_ALWAYS, lerp, type Geo, type V2, type V3 } from '../kit/geo';
@@ -26,12 +27,17 @@ const D0 = x0 + 0.55, D1 = x1 - 0.55, PLANK = (D1 - D0) / N, WIDE = 3.7;
 
 const top = (x: number): number => { const t = Math.max(0, Math.min(1, (x - x0 + 0.5) / L)); return BASE + thick(t); };
 
+/** Colours along the stick, from the thick end: [to, colour]. Lacquer with gold rings, hard edges. */
+const BANDS: readonly (readonly [number, string])[] = [[0.115, '#c4301f'], [0.128, '#eab84c'], [0.137, '#1e1a20'], [0.143, '#eab84c'], [0.300, '#1e1a20'], [0.309, '#eab84c'], [0.918, '#b9271d'], [0.927, '#eab84c'], [1, '#1e1a20']];
 function stick(g: Geo, word: number): void {
-  const S = 26, s = g.begin({ color: '#b9271d', kind: 'gold', word, line: 'bold', id: g.newId() }), rows: number[][] = [];
-  for (let i = 0; i <= S; i++) { const t = i / S, r = thick(t), x = -L / 2 + t * L, b = 0.24 * r, ring = [[r, r - b], [r - b, r], [b - r, r], [-r, r - b], [-r, b - r], [b - r, -r], [r - b, -r], [r, b - r]]; rows.push(ring.map(([z, y]) => g.v(x, y, z))); }
-  for (let i = 0; i < S; i++) for (let k = 0; k < 8; k++) { const j = (k + 1) % 8; g.q(rows[i][k], rows[i + 1][k], rows[i + 1][j], rows[i][j]); }
-  for (const [i, f] of [[0, 1], [S, -1]] as const) { const r = thick(i / S), c = g.v(-L / 2 + (i / S) * L - f * r * 0.12, 0, 0); for (let k = 0; k < 8; k++) { const j = (k + 1) % 8; if (f > 0) g.t(c, rows[i][k], rows[i][j]); else g.t(c, rows[i][j], rows[i][k]); } }
-  g.end(s).flat().tint((x) => { const t = (x + L / 2) / L; return t < 0.115 ? '#c4301f' : t < 0.128 || (t > 0.138 && t < 0.143) || (t > 0.30 && t < 0.308) ? '#e9b64a' : t < 0.30 ? '#1e1a20' : t > 0.93 ? '#1e1a20' : t > 0.922 ? '#e9b64a' : undefined; });
+  let t0 = 0; const id = g.newId();
+  for (const [t1, color] of BANDS) {
+    const n = Math.max(1, Math.round((t1 - t0) / 0.045)), s = g.begin({ color, kind: 'gold', word, line: 'bold', id }), rows: number[][] = [];
+    for (let i = 0; i <= n; i++) { const t = t0 + ((t1 - t0) * i) / n, r = thick(t), x = -L / 2 + t * L, b = 0.24 * r, ring = [[r, r - b], [r - b, r], [b - r, r], [-r, r - b], [-r, b - r], [b - r, -r], [r - b, -r], [r, b - r]]; rows.push(ring.map(([z, y]) => g.v(x, y, z))); }
+    for (let i = 0; i < n; i++) for (let k = 0; k < 8; k++) { const j = (k + 1) % 8; g.q(rows[i][k], rows[i + 1][k], rows[i + 1][j], rows[i][j]); }
+    for (const [t, row, f] of [[t0, rows[0], 1], [t1, rows[n], -1]] as const) { if (t > 0 && t < 1) continue; const r = thick(t), c = g.v(-L / 2 + t * L - f * r * 0.12, 0, 0); for (let k = 0; k < 8; k++) { const j = (k + 1) % 8; if (f > 0) g.t(c, row[k], row[j]); else g.t(c, row[j], row[k]); } }
+    g.end(s).flat(); t0 = t1;
+  }
 }
 
 export class Crossing {
@@ -42,11 +48,11 @@ export class Crossing {
   private readonly lift = new Float32Array(N).fill(-60);
   state: 0 | 1 | 2 = 0;
   constructor(readonly ctx: SceneCtx, readonly W: Channels, readonly tools: PoolTools, readonly water: PoolWater) {
-    const U = { uArc: this.arc, uRail: this.rail, uLamp: this.lamp }, head = 'uniform float uArc; uniform float uRail; uniform float uLamp;';
+    const U = { uArc: this.arc, uRail: this.rail, uLamp: this.lamp }, head = OWN_HEAD + 'uniform float uArc; uniform float uRail; uniform float uLamp;';
     const bow = `{ float q = clamp((wp.x - ${MID.toFixed(3)}) / ${HALF.toFixed(3)}, -1., 1.); wp.y += uArc * (1. - q * q); }`;
     // lacquer keeps its colour at night: it is the only thing that has any
-    const own = `if (uNight.x > 0.) { vec3 li = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.); C *= mix(vec3(1.), .86 / max(li, vec3(.05)), uNight.x * .80); }`;
-    const mat = ctx.own(worldMaterial({ uniforms: U, head, vert: bow, surface: `if (kind == 21) { float hl = smoothstep(.55, .95, N.y) * smoothstep(.35, .55, nf.r + .25 * sin(W.x * 1.3)); C = mix(C, C * 1.25 + .10, hl * .55); kind = 0; } ` + own }));
+    const own = `ownC = C;`, keep = ownEnd('.72');
+    const mat = ctx.own(worldMaterial({ uniforms: U, head, vert: bow, surface: `if (kind == 21) { float hl = smoothstep(.55, .95, N.y) * smoothstep(.35, .55, nf.r + .25 * sin(W.x * 1.3)); C = mix(C, C * 1.25 + .10, hl * .55); kind = 0; } ` + own, frag: keep }));
     this.sticks = [-1, 1].map((k, i) => {
       const g = ctx.geo(41 + i); stick(g, W.hashi);
       // weed that has been growing on them since the quarrel
@@ -54,7 +60,7 @@ export class Crossing {
       const m = ctx.prop(g, { material: mat, shadow: false }); m.position.set(MID, BASE, Z + k * APART); m.visible = false; return m;
     });
     const g = ctx.geo(43); g.box(PLANK - 0.035, 0.085, WIDE, { color: '#c23a28', kind: 'wood', word: W.bridge, bevel: 0.018 }).cuts(2, 'z');
-    const inst = ctx.own(worldMaterial({ inst: true, uniforms: U, head, vert: bow, surface: own }));
+    const inst = ctx.own(worldMaterial({ inst: true, uniforms: U, head, vert: bow, surface: own, frag: keep }));
     this.planks = ctx.instances(g, Array.from({ length: N }, (_, i) => ({ at: [D0 + (i + 0.5) * PLANK, -60, Z] as V3, bright: 0.92 + 0.16 * ((i * 7) % 5) / 4 })), { material: inst, shadow: false }); this.planks.frustumCulled = false; this.planks.visible = false;
     const r = ctx.geo(44), R = '#c8412c', posts = 9;
     for (const s of [-1, 1]) {
@@ -62,7 +68,7 @@ export class Crossing {
         if (i % 2 === 1) { r.lathe([[0.07, 0], [0.15, 0.05], [0.165, 0.18], [0.14, 0.31], [0.06, 0.36]], { sides: 12, color: '#ffc46b', kind: 'emissive', word: W.bridge }).move(x, y + 1.24, z); r.cyl(0.075, 0.075, 0.035, { sides: 9, color: '#2a2328', word: W.bridge }).move(x, y + 1.585, z); r.cyl(0.075, 0.075, 0.03, { sides: 9, color: '#2a2328', word: W.bridge }).move(x, y + 1.215, z); } }
       for (const [h, t] of [[0.86, 0.075], [0.48, 0.05]] as const) r.tube(Array.from({ length: 25 }, (_, i): V3 => { const x = lerp(D0 + 0.05, D1 - 0.05, i / 24); return [x, top(x) + 0.08 + h, z]; }), t, { sides: 7, color: R, kind: 'wood', word: W.bridge });
     }
-    const railMat = ctx.own(worldMaterial({ uniforms: U, head, vert: `{ float t0 = clamp((wp.x - ${(x0 - 0.5).toFixed(3)}) / ${L.toFixed(3)}, 0., 1.), y0 = ${BASE.toFixed(3)} + mix(.31, .135, t0) + .08, k = clamp(uRail * 1.6 - abs(wp.x - ${MID.toFixed(3)}) / ${HALF.toFixed(3)} * .6, 0., 1.); wp.y = y0 + (wp.y - y0) * k - (1. - step(.001, k)) * 80.; } ` + bow, surface: own + ' if (kind == 3) { emit = .9 * uLamp; }' }));
+    const railMat = ctx.own(worldMaterial({ uniforms: U, head, vert: `{ float t0 = clamp((wp.x - ${(x0 - 0.5).toFixed(3)}) / ${L.toFixed(3)}, 0., 1.), y0 = ${BASE.toFixed(3)} + mix(.31, .135, t0) + .08, k = clamp(uRail * 1.6 - abs(wp.x - ${MID.toFixed(3)}) / ${HALF.toFixed(3)} * .6, 0., 1.); wp.y = y0 + (wp.y - y0) * k - (1. - step(.001, k)) * 80.; } ` + bow, surface: own + ' if (kind == 3) { emit = .9 * uLamp; }', frag: ownEnd('kind == 3 ? 0. : .72') }));
     this.rails = ctx.prop(r, { material: railMat, shadow: false }); this.rails.visible = false;
     for (let i = 1; i < posts; i += 2) for (const s of [-1, 1]) { const x = lerp(D0 + 0.2, D1 - 0.2, i / (posts - 1)); ctx.light([x, top(x) + 1.5 + ARCH * (1 - ((x - MID) / HALF) ** 2), Z + s * (WIDE / 2 - 0.12)], { r: 1.5, word: W.bridge }); }
     // floors: the two sticks, later the deck with room for three lanes

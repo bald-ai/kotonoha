@@ -89,7 +89,7 @@ export class Bank {
   }
   /** Through the air to a point, in a bow. Lands with a little squash. */
   async hop(l: Live, to: V3, o: { high?: number; seconds?: number; spin?: number; rate?: () => number } = {}): Promise<void> {
-    const t = l.thing; t.follow = null; t.water = null; t.ground = null; t.pose = 'stand'; const a = t.pos.clone(), d = Math.hypot(to[0] - a.x, to[2] - a.z), y = to[1], high = o.high ?? 0.35 * this.o.size + d * 0.22, yaw0 = t.yaw, yaw1 = o.spin ? yaw0 + o.spin : Math.atan2(to[0] - a.x, to[2] - a.z) * 0.8;
+    const t = l.thing; t.follow = null; t.water = null; t.ground = null; t.pose = 'stand'; const a = t.pos.clone(), d = Math.hypot(to[0] - a.x, to[2] - a.z), y = to[1], high = o.high ?? 0.12 * this.o.size + d * 0.10, yaw0 = t.yaw, yaw1 = o.spin ? yaw0 + o.spin : Math.atan2(to[0] - a.x, to[2] - a.z) * 0.8;
     const turn = o.spin ? yaw1 - yaw0 : Math.atan2(Math.sin(yaw1 - yaw0), Math.cos(yaw1 - yaw0)); t.poke(0.2);
     await this.ctx.tween((o.seconds ?? 0.42 + d * 0.05) / (o.rate?.() ?? 1), (k) => { t.pos.set(a.x + (to[0] - a.x) * k, a.y + (y - a.y) * k + 4 * high * k * (1 - k), a.z + (to[2] - a.z) * k); t.yaw = yaw0 + turn * k; }, ease.linear);
     t.poke(-0.30);

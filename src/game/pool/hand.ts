@@ -17,6 +17,7 @@ import { Rig, type JointDef } from '../../core/puppet';
 import { bump, hold, Performer, ramp, wave, type Clips } from '../../chars/perform';
 import { Geo, smoothstep, type V3 } from '../../kit/geo';
 import { ease } from '../../core/ease';
+import { OWN_HEAD, ownEnd } from './night';
 
 type Finger = 'i' | 'm' | 'r' | 'p';
 /** Finger: base, length, thickness, lean outwards. Palm faces the viewer, thumb on the right. */
@@ -58,9 +59,9 @@ function model(word: number): Geo {
     }
     for (let k = 0; k < R; k++) for (let i = 0; i < M; i++) g.q(rr[k] + i, rr[k] + i + 1, rr[k + 1] + i + 1, rr[k + 1] + i);
     g.end(s);
-    // three claws of foam at the tip, as the printmakers cut a breaking wave
-    const tip = P(1.0), up: V3 = [P(1)[0] - P(0.9)[0], P(1)[1] - P(0.9)[1], P(1)[2] - P(0.9)[2]], ul = Math.hypot(...up);
-    for (let c = 0; c < 4; c++) { const a = seed + c * 1.7, r = w * (0.62 - c * 0.07), ox = Math.sin(a) * w * 0.62, oz = Math.cos(a) * w * 0.62, k = -0.05 * c + 0.01; const part = g.ico(r, 1, { id, joint: J0 + 2, color: '#f4f8f6' }); part.move(tip[0] + n[0] * ox + b[0] * oz + up[0] / ul * w * (k * 4 + 0.1), tip[1] + n[1] * ox + b[1] * oz + up[1] / ul * w * (k * 4 + 0.1), tip[2] + n[2] * ox + b[2] * oz + up[2] / ul * w * (k * 4 + 0.1)); for (let v = part.v0; v < part.v1; v++) { g.col[v * 4 + 3] = 0; g.uvs[v * 2] = 9; } }
+    // the tip breaks into foam: a few small bubbles sunk into it, so that the edge is a wave's and not a bone's
+    const tip = P(0.97), up: V3 = [P(1)[0] - P(0.9)[0], P(1)[1] - P(0.9)[1], P(1)[2] - P(0.9)[2]], ul = Math.hypot(...up);
+    for (let c = 0; c < 6; c++) { const a = seed + c * 1.13, r = w * (0.40 - c * 0.035), ox = Math.sin(a) * w * 0.50, oz = Math.cos(a) * w * 0.50, k = (c % 3) * 0.45 - 0.55; const part = g.ico(r, 1, { id, joint: J0 + 2, color: '#f4f8f6' }); part.move(tip[0] + n[0] * ox + b[0] * oz + up[0] / ul * w * k, tip[1] + n[1] * ox + b[1] * oz + up[1] / ul * w * k, tip[2] + n[2] * ox + b[2] * oz + up[2] / ul * w * k); for (let v = part.v0; v < part.v1; v++) { g.col[v * 4 + 3] = 0; g.uvs[v * 2] = 9; } }
   };
   for (const f of ['i', 'm', 'r', 'p'] as const) { const { at, len, w } = F[f]; finger((t) => [at[0], at[1] + len * t, at[2]], [1, 0, 0], [0, 0, 1], len, w, j[f + '0'], at[0] * 20); }
   finger((t) => tp(t), [T.dir[1], -T.dir[0], 0], [0, 0, 1], T.len, T.w, j.t0, 1);
@@ -68,7 +69,7 @@ function model(word: number): Geo {
 }
 const bumpAt = (t: number, c: number, w: number): number => Math.exp(-(((t - c) / w) ** 2));
 
-const HEAD_F = /* glsl */ `uniform vec4 uHandFx; // x = how much of it is still water (0) or quiet (1), y = flash, z = metres per unit, w = own light at night
+const HEAD_F = OWN_HEAD + /* glsl */ `uniform vec4 uHandFx; // x = how much of it is still water (0) or quiet (1), y = flash, z = metres per unit, w = own light at night
 `;
 const SURFACE = /* glsl */ `
   { float al = uv.x, ar = uv.y, tm = uTime * .55, tip = 1. - ao; ao = 1.;
@@ -82,10 +83,10 @@ const SURFACE = /* glsl */ `
     float foam = smoothstep(.36, .52, tip + (a2.g - .5) * .55); if (al > 8.) foam = 1.;
     float scal = smoothstep(.30, .42, tip + (a2.g - .5) * .55) * (1. - foam);
     C = mix(C, deep * .8, scal); C = mix(C, vec3(.95, .975, .97), max(ln * .92, foam)); C = mix(C, vec3(1.), uHandFx.y);
-    if (uNight.x > 0.) { vec3 li = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.); C *= mix(vec3(1.), .82 / max(li, vec3(.05)), uHandFx.w * uNight.x); }
+    ownC = C;
   }`;
 /** Un-named it is almost bare paper: only its lines are drawn. */
-const FRAG = /* glsl */ `tone *= mix(.42, 1., smoothstep(-20., 40., flood));`;
+const FRAG = /* glsl */ `tone *= mix(.42, 1., smoothstep(-20., 40., flood));` + ownEnd('uHandFx.w');
 
 export type HandAct = 'open' | 'offer' | 'cup' | 'fist' | 'pinch' | 'point' | 'scissors' | 'ring' | 'listen' | 'shrug' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'thumb' | 'legs' | 'beak' | 'rest' | 'wave' | 'five' | 'wag' | 'squeeze' | 'twitch' | 'crack' | 'snip' | 'tap' | 'empty' | 'chop' | 'heart' | 'hide';
 

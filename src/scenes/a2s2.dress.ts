@@ -1,5 +1,5 @@
 /** II-2 Echo Pools: everything people have put there. Old signs, a red pair of bridge posts with nothing between them, a rope that says "edge" every few metres. */
-import { bridgePost, farStage, noticePost, place, postBox, punt, ropeLine, signStone } from '../kit/arch';
+import { bridgePost, farStage, noticePost, place, postBox, punt, ropeLine, signStone, stoneLantern } from '../kit/arch';
 import type { Built } from '../kit/arch/common';
 import { PIGMENT } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
@@ -13,7 +13,7 @@ type F = Built['faces'][string];
 /** Writing that lies on a face of a prop. */
 const lie = (f: F): { at: V3; yaw: number; lean: number } => ({ at: [f.at[0] + f.normal[0] * 0.02, f.at[1] + f.normal[1] * 0.02, f.at[2] + f.normal[2] * 0.02], yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(Math.max(-1, Math.min(1, f.normal[1]))) });
 
-export interface Dressed { /** stone of the flower bed */ hana: V3; /** opens the flowers, 0 .. 40 m from the bowl */ bloom: { value: number }; /** the open end of the box: the fox sits there */ box: V3; note: V3; rain: V3; /** top of the rain stone */ frogStone: V3; te: V3; kyo: V3; ki: V3 }
+export interface Dressed { /** stone of the flower bed */ hana: V3; /** opens the flowers, 0 .. 40 m from the bowl */ bloom: { value: number }; /** 0 = the two rocks are dry .. 1 = soaked */ wet: { value: number }; /** the open end of the box: the fox sits there */ box: V3; note: V3; rain: V3; /** top of the rain stone */ frogStone: V3; te: V3; kyo: V3; ki: V3 }
 
 /** A leaning rock on two others: the only roof over there. */
 function shelter(g: Geo, at: V3, word: number): void {
@@ -51,7 +51,9 @@ export async function dress(ctx: SceneCtx, g: Stage, W: Channels): Promise<Dress
   const put = (b: Built): Built => { for (const f of b.block) blocks.block(f); return b; };
   // ── rain stone, under the willow
   const rs = put(place(signStone(m, { shape: 'round', height: 1.45, width: 1.15, word: W.ame, seed: 4, line: 'bold' }), on(AT.rain), 0.30)); out.rain = on(AT.rain); const top: V3 = [AT.rain[0] - 0.02, land(...AT.rain) + 1.40, AT.rain[1] - 0.05]; stoneFrog(m, top, W.ame); out.frogStone = top;
-  if (rs.faces.front) out.rain = lie(rs.faces.front).at;
+  { const f = lie(rs.faces.front); out.rain = f.at; g.sign({ id: 'stone.rain', text: '雨', at: [f.at[0], f.at[1] + 0.05, f.at[2]], yaw: f.yaw, lean: f.lean, size: 0.56, style: 'carved' }); }
+  // ── one warm lamp beside the bowl: at night it is her stage
+  { const l = put(place(stoneLantern(m, { height: 1.62, word: W.ame }), on(AT.lamp), 0.2)); for (const q of l.lights) ctx.light(q.at, { r: 3.4, color: q.color, word: W.ame }); }
   // ── the post box and the note
   const pb = put(place(postBox(m, { word: W.kami }), on(AT.post), 0.35)); out.box = pb.at.sit;
   const np = put(place(noticePost(m, { style: 'plain', w: 0.62, h: 0.92, y: 1.32, word: W.kami }), on(AT.note), 0.22)); { const f = lie(np.faces.board); out.note = f.at; g.sign({ id: 'note', text: 'はしを', at: [f.at[0] + 0.13, f.at[1], f.at[2]], yaw: f.yaw, size: 0.235, vertical: true, style: 'ink', where: 'note' }); g.sign({ id: 'note2', text: 'ください', at: [f.at[0] - 0.13, f.at[1] - 0.02, f.at[2] + 0.03], yaw: f.yaw, size: 0.205, vertical: true, style: 'ink', where: 'note' }); }
@@ -64,19 +66,21 @@ export async function dress(ctx: SceneCtx, g: Stage, W: Channels): Promise<Dress
   const rope = (rim: readonly V2[], side: number, a: number, b: number, boards: readonly number[]) => { const p: V3[] = []; for (let i = 0; i <= 10; i++) { const z = lerp(a, b, i / 10), x = rimX(rim, z) + side * 0.42; p.push([x, land(x, z), z]); } const r = ropeLine(m, curve(p, 14), { every: 1.7, h: 0.62, boards, word: W.kami, seed: 3 }); boards.forEach((_, i) => { const f = lie(r.faces['board' + i]); g.sign({ id: `rim${side}${a}${i}`, text: 'はし', at: f.at, yaw: f.yaw, size: 0.165, style: 'ink', where: 'rim' }); }); };
   rope(RIM_L, -1, -0.9, 6.6, [0.16, 0.62]); rope(RIM_R, 1, -0.9, 6.6, [0.12, 0.6]); rope(RIM_L, -1, -5.9, -12, [0.3]); rope(RIM_R, 1, -5.9, -12, [0.3]);
   // ── the flower bed: a stone, a board, and buds that wait
-  const hs = put(place(signStone(m, { shape: 'point', height: 0.95, word: W.hana, seed: 12 }), on(AT.flowers), 0.25)); { const f = lie(hs.faces.front); out.hana = f.at; m.group(() => { m.box(0.52, 0.26, 0.035, { color: '#d9b57a', kind: 'wood', bevel: 0.008 }); m.box(0.05, 0.5, 0.04, { color: '#7a5a3a', kind: 'wood' }).move(0, -0.34, -0.02); }, { word: W.hana }).rotY(0.15).move(AT.flowers[0] + 0.85, land(...AT.flowers) + 0.50, AT.flowers[1] + 0.15); g.sign({ id: 'board.hana', text: 'はな', at: [AT.flowers[0] + 0.86, land(...AT.flowers) + 0.63, AT.flowers[1] + 0.19], yaw: 0.15, size: 0.20, style: 'ink' }); }
+  const hs = put(place(signStone(m, { shape: 'point', height: 0.95, word: W.hana, seed: 12 }), on(AT.flowers), 0.25)); { const f = lie(hs.faces.front); out.hana = f.at; g.sign({ id: 'stone.hana', text: '花', at: [f.at[0], f.at[1] - 0.02, f.at[2]], yaw: f.yaw, lean: f.lean, size: 0.36, style: 'carved' }); m.group(() => { m.box(0.52, 0.26, 0.035, { color: '#d9b57a', kind: 'wood', bevel: 0.008 }); m.box(0.05, 0.5, 0.04, { color: '#7a5a3a', kind: 'wood' }).move(0, -0.34, -0.02); }, { word: W.hana }).rotY(0.15).move(AT.flowers[0] + 0.85, land(...AT.flowers) + 0.50, AT.flowers[1] + 0.15); g.sign({ id: 'board.hana', text: 'はな', at: [AT.flowers[0] + 0.86, land(...AT.flowers) + 0.63, AT.flowers[1] + 0.19], yaw: 0.15, size: 0.20, style: 'ink' }); }
   out.bloom = blossoms(ctx, W);
   await ctx.breathe();
   shelter(m, on(AT.shelter), W.rain); blocks.block({ x: AT.shelter[0] + 1.12, z: AT.shelter[1] - 0.15, r: 0.7 }); blocks.block({ x: AT.shelter[0] - 1.15, z: AT.shelter[1] - 0.75, r: 0.5 });
-  // ── two pale rocks with half a sign each: too dry to read until it rains, and then dark and wet
-  for (const [k, p, seed, yaw] of [['ki', AT.ki, 5, 0.14], ['kyo', AT.kyo, 11, -0.02]] as const) {
-    const at = on(p, -0.12); m.group(() => {
-      m.ico(1, 3, { kind: 'rock', color: '#4d5c66', line: 'bold' }).noise(0.13, 1.2 + seed * 0.02).scale(1.12, 1.30, 0.62).move(0, 1.12, -0.42);
-      m.extrude([[-0.80, 0.18], [0.78, 0.14], [0.86, 0.9], [0.74, 1.62], [0.42, 2.02], [-0.30, 2.06], [-0.76, 1.70], [-0.88, 0.86]], 0.16, { kind: 'stone', color: '#5b6b76', bevel: 0.05 }).rotX(Math.PI / 2).rotX(-0.10).move(0, 0, 0.10);
-      m.ico(1, 1, { kind: 'ground', color: '#6da06a', line: 'thin' }).noise(0.12, 2).scale(0.75, 0.16, 0.42).move(-0.2, 2.34, -0.42);
-      for (const [x, r] of [[-1.05, 0.26], [1.02, 0.2], [0.7, 0.14]] as const) m.ico(r, 1, { kind: 'rock', color: '#5b6b76' }).noise(0.1, 3).move(x, 0.12, 0.25);
-    }, { word: W.rain }).rotY(yaw).move(at[0], at[1], at[2]); blocks.block({ x: p[0], z: p[1] - 0.3, r: 1.0 }); out[k] = [p[0] + Math.sin(yaw) * 0.30, at[1] + 1.10, p[1] + 0.32];
+  // ── two rocks with half a sign each: pale and too dry to read until it rains, and then dark and wet
+  const h2 = ctx.geo(36);
+  for (const [k, p, yaw, sd] of [['ki', AT.ki, 0.14, 1], ['kyo', AT.kyo, -0.02, 2]] as const) {
+    const at = on(p, -0.1), q = sd === 1 ? 1 : -1; h2.group(() => {
+      // a slab split off the cliff: straight at the back, one shoulder lower than the other
+      h2.extrude(([[-1.02, 0], [1.00, 0], [1.10, 0.75], [0.98, 1.55], [0.62, 2.12], [0.10, 2.36], [-0.46, 2.20], [-0.94, 1.62], [-1.12, 0.80]] as V2[]).map(([x, y]) => [x * q, -y] as V2), 0.72, { kind: 'rock', color: '#4d5c66', bevel: 0.10, line: 'bold' }).rotX(Math.PI / 2).noise(0.07, 1.7).rotX(-0.10).move(0, 0, -0.66);
+      h2.extrude(([[-0.80, 0.22], [0.78, 0.18], [0.86, 0.95], [0.72, 1.60], [0.36, 1.98], [-0.28, 1.92], [-0.74, 1.52], [-0.86, 0.86]] as V2[]).map(([x, y]) => [x * q, -y] as V2), 0.05, { kind: 'stone', color: '#43525c', bevel: 0.02, line: 'thin' }).rotX(Math.PI / 2).rotX(-0.10).move(0, 0, 0.08);
+      for (const [x, z, r] of [[-1.15, 0.2, 0.30], [1.12, 0.15, 0.24], [0.72, 0.42, 0.16], [-0.62, 0.40, 0.13]] as const) h2.ico(r, 1, { kind: 'rock', color: '#5b6b76', line: 'thin' }).noise(0.12, 3).scale(1.2, 0.8, 1).move(x * q, 0.08, z);
+    }, { word: W.rain }).rotY(yaw).move(at[0], at[1], at[2]); blocks.block({ x: p[0], z: p[1] - 0.3, r: 1.05 }); out[k] = [p[0] + Math.sin(yaw) * 0.2, at[1] + 1.10, p[1] + 0.12];
   }
+  out.wet = { value: 0 }; ctx.add(h2, { material: ctx.own(worldMaterial({ uniforms: { uWet: out.wet }, head: 'uniform float uWet;', surface: 'C = mix(vec3(.80, .79, .74) * (.94 + .12 * nf.r), C, uWet);' })) });
   // ── Nagi's boat on the lower water
   place(punt(m, { word: W.te, pole: false }), [AT.boat[0], WATER + 0.12, AT.boat[1]], 1.35);
   ctx.add(m); await ctx.breathe();

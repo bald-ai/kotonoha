@@ -7,17 +7,19 @@ import { PoolWater } from '../game/pool/water';
 import { stage } from '../game';
 import { dress } from './a2s2.dress';
 import { NIGHT, Play } from './a2s2.play';
-import { buildPlace, CUP, POOL, RIM_L, RIM_R, rimX as rim, WATER } from './a2s2.place';
+import { buildPlace, CUP, POOL, WATER } from './a2s2.place';
 
 export default defineScene({
   id: 'a2s2',
   title: 'Ask the Water Nicely',
   words: ['あめ', '雨', 'かみ', 'て', 'はし', '木', '橋', 'かさ', 'おりがみ', 'はな'],
+  base: 'manual',
   mood: NIGHT,
   shots: {
-    main: { look: [-5, 1.6, 0], yaw: 7, pitch: 15, fov: 20, frame: [28, 15.75], follow: 0.85, limit: [-7, -1.5, 9, 1.5] },
+    main: { look: [-5, 1.6, 0], yaw: 7, pitch: 15, fov: 20, frame: [26.6, 14.96], follow: 0.85, limit: [-7, -1.5, 9, 1.5] },
     wide: { look: [1, 2.2, 0], yaw: 7, pitch: 15, fov: 20, frame: [44, 24.7] },
     cup: { look: [-11.6, 0.45, 4.0], yaw: 7, pitch: 23, fov: 20, frame: [7.4, 4.16] },
+    cupup: { look: [-11.55, 0.86, 3.8], yaw: 7, pitch: 21, fov: 20, frame: [6.1, 3.43] },
     moonpool: { look: [1.8, -1.5, -1], yaw: 7, pitch: 16, fov: 20, frame: [25, 14] },
     hand: { look: [1.8, 1.9, -1], yaw: 7, pitch: 13, fov: 20, frame: [26, 14.6] },
     bridge: { look: [1.5, 0.9, -3.4], yaw: 7, pitch: 12, fov: 20, frame: [20, 11.2] },
@@ -27,11 +29,7 @@ export default defineScene({
     const W = { ame: ctx.ch('あめ'), rain: ctx.ch('雨'), kami: ctx.ch('かみ'), te: ctx.ch('て'), hashi: ctx.ch('はし'), ki: ctx.ch('木'), bridge: ctx.ch('橋'), kasa: ctx.ch('かさ'), ori: ctx.ch('おりがみ'), hana: ctx.ch('はな') };
     const g = stage(ctx, { fox: 'bag', warm: '雨紙花木喬橋手大あめてかみはしをくださいおり' });
     await buildPlace(ctx, W); const d = await dress(ctx, g, W);
-    const moon = new PoolWater(ctx, { at: [POOL.x, WATER, POOL.z], r: POOL.r * 1.02, word: W.te, moon: [0.12, -0.22, 0.17] }), cup = new PoolWater(ctx, { at: [CUP.x, CUP.y + 0.06, CUP.z], r: CUP.r, word: W.ame });
-    // the lower water: runs out of the bowl towards the viewer
-    const w = ctx.geo(9);
-    w.sheet(8, 24, (u, v) => { const z = 23 - v * 18.4, a = rim(RIM_L, z) - 0.8, b = rim(RIM_R, z) + 0.8; return [a + (b - a) * u, WATER - 0.05, z]; }, { kind: 'water', color: '#27407a', word: W.te, line: 'thin' });
-    ctx.add(w, { shadow: false }); await ctx.breathe();
+    const moon = new PoolWater(ctx, { at: [POOL.x, WATER, POOL.z], r: POOL.r * 1.02, word: W.te, moon: [0.40, -0.24, 0.17] }), cup = new PoolWater(ctx, { at: [CUP.x, CUP.y + 0.06, CUP.z], r: CUP.r, word: W.ame });
     plays.set(ctx, await new Play(ctx, g, W, d, { cup, moon }).build());
   },
   start(ctx) { plays.get(ctx)!.start(); },

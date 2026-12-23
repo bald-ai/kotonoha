@@ -3,6 +3,7 @@ import { GLSL3, RawShaderMaterial, Vector4, type IUniform } from 'three';
 import { WORLD_FRAG, WORLD_VERT } from '../../core/look';
 import { JOINTS_MAX, U } from '../../core/materials';
 import { rgb, type Col } from '../../kit/geo';
+import { OWN_HEAD, ownEnd } from './night';
 
 export type Print = 'none' | 'dots' | 'waves' | 'stripes' | 'checks' | 'rings' | 'grain' | 'scales';
 const PRINT: Record<Print, number> = { none: 0, dots: 1, waves: 2, stripes: 3, checks: 4, rings: 5, grain: 6, scales: 7 };
@@ -18,7 +19,7 @@ export function paperFx(p?: PrintOpts): PaperFx {
   return { uFx: { value: new Vector4(1, 0, 0, 0.78) }, uPat: { value: p ? new Vector4(PRINT[p.kind], p.scale, p.amount ?? 0.8, p.side ? 1 : 0) : new Vector4(0, 1, 0, 0) }, uPatC: { value: rgb(p?.color ?? '#ffffff') } };
 }
 
-const HEAD_F = /* glsl */ `in vec3 vRest; uniform vec4 uFx; uniform vec4 uPat; uniform vec3 uPatC;
+const HEAD_F = OWN_HEAD + /* glsl */ `in vec3 vRest; uniform vec4 uFx; uniform vec4 uPat; uniform vec3 uPatC;
 float printed(vec2 q) {
   int k = int(uPat.x + .5); q *= uPat.y; vec2 px = fwidth(q) * .8; float a = max(px.x, px.y);
   if (k == 1) { q.x += .5 * mod(floor(q.y), 2.); float d = length(fract(q) - .5); return smoothstep(.27 + a, .27 - a, d); }
@@ -41,10 +42,9 @@ const SURFACE = /* glsl */ `
       C = mix(C, C * vec3(.80, .84, .90), uFx.y * .55);
     }
     C = mix(C, vec3(1.), uFx.z);
-    if (uNight.x > 0.) { vec3 li = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.); C *= mix(vec3(1.), 1. / max(li, vec3(.05)), uFx.w * uNight.x * .92); }
+    ownC = C * .97;
   }`;
-/** The night in WORLD_FRAG brightens kind 4 by half again; the numbers above are meant to be seen as written. */
-const FRAG = /* glsl */ `if (kind == 4) C /= 1. + .5 * uNight.x; line = max(line, (kind == 4 ? .78 : .5) * (.70 + .55 * nf.r) * step(3.5, vAux.x) * (1. - fog));`;
+const FRAG = /* glsl */ `line = max(line, (kind == 4 ? .56 : .42) * (.70 + .55 * nf.r) * step(3.5, vAux.x) * (1. - fog));` + ownEnd('uFx.w');
 
 // made once: the renderer finds the program again by these very strings
 const VS = WORLD_VERT.replace('//#HEAD', 'out vec3 vRest;').replace('//#VERT', 'vRest = position;');

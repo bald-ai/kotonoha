@@ -76,9 +76,8 @@ const model = (id: string, h: number, b: Beast, m: Partial<Model> = {}): Model =
 const calico: Beast = {
   hip: 0.40, len: 0.78, wide: 0.15, head: [0, 0.76, 0.52], big: 0.42, snout: 0.44, cheek: 0.50, coat: '#f7efdf', belly: '#fbf6ea', socks: '#fbf6ea', ears: 'tri', ear: '#d9772f', earIn: '#f2b8a8', nose: '#d9807a', tail: 'up', tailC: '#2f2a2e', tip: '#2f2a2e', arch: 0.05, leg: 0.05,
   patch: (i, low) => (low ? '#fbf6ea' : ['#f7efdf', '#d9772f', '#2f2a2e', '#d9772f'][i]),
-  extra: (f, a) => { // whiskers, and one black patch round the left eye side of the crown
+  extra: (f, a) => { // one black patch round the left eye side of the crown
     f.on('head', [a.head[0], a.head[1], a.head[2] - 0.2]).paint('#2f2a2e').f(a.top, a.temple, [a.brow[0] + 0.02, a.brow[1] + 0.03, a.brow[2] - 0.03]);
-    for (const y of [0.015, -0.03]) for (const x of [1, -1]) f.on('head').paint('#5a5054').leaf([x * 0.06, a.nose[1] - 0.02 + y * 0.6, a.nose[2] - 0.05], [x * 0.30, a.nose[1] + 0.02 + y * 2, a.nose[2] - 0.10], [x * 0.30, a.nose[1] + 0.012 + y * 2, a.nose[2] - 0.10]);
   },
 };
 // ───────────────────────────────────────── the monkey, straight from its bath, towel on its head

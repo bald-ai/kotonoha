@@ -13,6 +13,7 @@ import type { SceneCtx } from '../../core/scene';
 import { ink } from '../../ink/app';
 import { INK_READ, INK_TILE, NOISE } from '../../ink';
 import { CH_ALWAYS, type V3 } from '../../kit/geo';
+import { OWN_HEAD, ownEnd } from './night';
 
 const N = 20, RINGS = 10;
 const m4 = new Matrix4(), q = new Quaternion(), sv = new Vector3(), Z = new Vector3(0, 0, 1);
@@ -21,15 +22,14 @@ const V_HEAD = 'in vec4 iSign; out vec2 vBox; flat out vec4 vSign;';
 const V_BODY = /* glsl */ `{ vec3 c = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz; float ph = iaux.y * .9, S = length(instanceMatrix[0].xyz); vec3 d = wp - c;
   float f = iSign.w; wp.y += (sin(uTime * 1.5 + ph) * .10 + sin(uTime * 2.3 + ph * 2.) * .05) * S * .32 * f; wp.y += d.x * sin(uTime * 1.2 + ph) * .10 * f;
   vBox = vec2(d.x / S, (d.y * .93 - d.z * .37) / S) ; vBox = vec2(vBox.x / .235 * .5 + .5, .5 - (vBox.y + .004) / .235 * .5); vSign = iSign; }`;
-const F_HEAD = /* glsl */ `in vec2 vBox; flat in vec4 vSign;
+const F_HEAD = OWN_HEAD + /* glsl */ `in vec2 vBox; flat in vec4 vSign;
 ${NOISE}
 ${INK_READ}
 ${INK_TILE}`;
 const F_BODY = /* glsl */ `{ base = mix(vec3(.93, .90, .82), vec3(.80, .78, .72), smoothstep(.35, .75, nf.g)) * (.95 + .10 * nz.r); base = mix(base, base * vec3(.70, .75, .84), smoothstep(.10, -.35, N.y) * .8); base *= 1. - .10 * smoothstep(.62, .66, abs(fract(W.y * 9. + nz.g * 3.) - .5) * 2.);
   float pp = 1.; if (vSign.x >= 0. && max(abs(vBox.x - .5), abs(vBox.y - .5)) < .57) { vec4 g = texture(tInk, inkUv(vBox, vSign.x), -.7); float px = max(length(dFdx(vBox)), length(dFdy(vBox))); Ink k = readInk(g, px, 1., .5, 0.); pp = 1. - k.cover * (1. - exp(-3.4 * k.load)); }
-  if (uNight.x > 0.) { vec3 li = uAmb * (1. + .55 * max(N.z, 0.)) + uKey * max(dot(N, uSun), 0.); base *= mix(vec3(1.), .80 / max(li, vec3(.05)), uNight.x * .9); }
-  base = mix(vec3(.05, .055, .07), base, pp); ao = 1.; }`;
-const F_FRAG = /* glsl */ `tone *= .45; if (vSign.x >= 0. && max(abs(vBox.x - .5), abs(vBox.y - .5)) < .57) { vec4 g = texture(tInk, inkUv(vBox, vSign.x), -.7); float px = max(length(dFdx(vBox)), length(dFdy(vBox))); Ink k = readInk(g, px, 1., .5, 0.); float w2 = k.cover * (1. - exp(-3.4 * k.load)); C = mix(C, vec3(.03, .03, .045), w2); tone = mix(tone, .98, w2); } line = max(line, .9);`;
+  base = mix(vec3(.05, .055, .07), base, pp); ao = 1.; ownC = base * .90; }`;
+const F_FRAG = /* glsl */ `tone *= .45; if (vSign.x >= 0. && max(abs(vBox.x - .5), abs(vBox.y - .5)) < .57) { vec4 g = texture(tInk, inkUv(vBox, vSign.x), -.7); float px = max(length(dFdx(vBox)), length(dFdy(vBox))); Ink k = readInk(g, px, 1., .5, 0.); float w2 = k.cover * (1. - exp(-3.4 * k.load)); C = mix(C, vec3(.03, .03, .045), w2); tone = mix(tone, .98, w2); } line = max(line, .9);` + ownEnd('.9');
 
 class Stone { i = 0; sign = ''; x = 0; y = -99; z = 0; s = 0; roll = 0; float = 0; slot = -1; free = true; want = -1 }
 
@@ -48,7 +48,7 @@ export class PoolStones {
     const geo = g.bake(); this.sign = new InstancedBufferAttribute(new Float32Array(N * 4).fill(-1), 4); this.sign.setUsage(DynamicDrawUsage); geo.setAttribute('iSign', this.sign as unknown as BufferAttribute);
     this.mesh = ctx.instances(geo, Array.from({ length: N }, () => ({ at: [0, -99, 0] as V3 })), { shadow: false, material: mat }); this.mesh.frustumCulled = false; this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); this.mesh.visible = false;
     for (let i = 0; i < N; i++) { const s = new Stone(); s.i = i; this.all.push(s); this.write(s); }
-    const h = ctx.geo(22); h.tube(Array.from({ length: 28 }, (_, i): V3 => { const a = (i / 28) * Math.PI * 2; return [Math.cos(a) * 0.185, 0, Math.sin(a) * 0.150]; }), 0.0065, { sides: 4, closed: true, color: '#f6fbff', kind: 'emissive', word: CH_ALWAYS, line: 'thin', id: 0 });
+    const h = ctx.geo(22); h.tube(Array.from({ length: 28 }, (_, i): V3 => { const a = (i / 28) * Math.PI * 2; return [Math.cos(a) * 0.185, 0, Math.sin(a) * 0.150]; }), 0.0075, { sides: 4, closed: true, color: '#f6fbff', kind: 'letter', word: CH_ALWAYS, line: 'thin', id: 0 });
     this.ringMesh = ctx.instances(h, Array.from({ length: RINGS }, () => ({ at: [0, -99, 0] as V3 })), { shadow: false }); this.ringMesh.frustumCulled = false; this.ringMesh.instanceMatrix.setUsage(DynamicDrawUsage); this.ringMesh.visible = false;
   }
   /** Place n of a word of `len`: a gentle bow in the front half of the bowl, two rows when it is long. */

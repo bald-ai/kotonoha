@@ -22,7 +22,7 @@ import type { LeafView, SignView, SpellAnswer } from '../ports';
 import type { Sheet } from '../sheets';
 import { stage, type Stage } from '../stage';
 import { Fall } from './fall';
-import { Drops, Sheets40 } from './fx';
+import { Crown, Drops, Sheets40 } from './fx';
 import { Hand, type HandAct } from './hand';
 import { Bank, type BankOptions, type Live } from './life';
 import { hasModel, type ModelId } from './models';
@@ -31,8 +31,8 @@ import type { PoolWater } from './water';
 import { promising, reply, soundsOf, type Reply, type Way } from './words';
 import { World } from './world';
 
-export interface PoolTools { drops: Drops; fall: Fall; sheets: Sheets40; world: World }
-export function poolTools(ctx: SceneCtx): PoolTools { const drops = new Drops(ctx), fall = new Fall(ctx); return { drops, fall, sheets: new Sheets40(ctx), world: new World(ctx, drops, fall) }; }
+export interface PoolTools { drops: Drops; crown: Crown; fall: Fall; sheets: Sheets40; world: World }
+export function poolTools(ctx: SceneCtx): PoolTools { const drops = new Drops(ctx), fall = new Fall(ctx); return { drops, crown: new Crown(ctx), fall, sheets: new Sheets40(ctx), world: new World(ctx, drops, fall) }; }
 
 export interface PoolOptions {
   id: string;
@@ -108,10 +108,13 @@ export class EchoPool {
   // ───────────────────────────────────────── time that can run three times as fast
   private update(dt: number): void {
     this.now += dt * this.rate;
+    // the wrist stands in foam, and water runs off everything that has just come up
+    const h0 = this.hand, w0 = this.o.water, u = h0.visible ? Math.max(0, Math.min(1, h0.up * 1.6)) : 0; w0.collar(h0.pos.x, h0.pos.z, 0.185 * h0.scale, u);
+    if (u > 0.3) { this.wetT += dt; if ((this.dripT -= dt) < 0) { this.dripT = this.wetT < 1.6 ? 0.07 : 0.32; h0.hold(this.wetT % 0.5 < 0.25 ? 'palm' : 'top', v); const k = this.o.handSize; this.tools.drops.drop([v.x + Math.sin(this.now * 41) * 0.22 * k, v.y - 0.12 * k, v.z + Math.cos(this.now * 37) * 0.12 * k], [0, -0.2, 0], 0.020 * Math.pow(k, 0.75), w0.at[1]); } if ((this.ringT -= dt) < 0) { this.ringT = 0.55; w0.ring(h0.pos.x, h0.pos.z, 0.42); } } else this.wetT = 0;
     // bubbles while she spells: the water knows something
     if (this.open && this.bub > 0 && (this.bubT -= dt) < 0) { this.bubT = this.bub === 2 ? 0.22 : 0.7; const w = this.o.water, a = this.now * 7.3; w.ring(w.at[0] + Math.sin(a) * w.r * 0.3, w.at[2] - w.r * 0.2 + Math.cos(a * 1.7) * w.r * 0.2, 0.25); if (this.bub === 2) audio.sfx('bubble', { gain: 0.25, pitch: this.o.size > 2 ? -8 : 2 }); }
   }
-  private bubT = 0;
+  private bubT = 0; private dripT = 0; private wetT = 0; private ringT = 0;
   pause(s: number): Promise<void> { const end = this.now + s; return this.ctx.until(() => this.now >= end); }
   tween(s: number, f: (k: number) => void, e: Ease = ease.inOut): Promise<void> { const t0 = this.now; return this.ctx.until(() => { const k = Math.min(1, (this.now - t0) / s); f(e(k)); return k >= 1; }); }
 
@@ -177,7 +180,7 @@ export class EchoPool {
   private async catch(leaf: string): Promise<void> {
     this.peeping = false; const h = this.hand, w = this.o.water, g = this.glyph(leaf), k = this.o.size; h.stand = 0.42; h.settle('pinch'); void h.rise(0.45); audio.sfx('rise', { gain: 0.6 }); w.ring(h.pos.x, h.pos.z, 0.9);
     this.dropLeaf(false); const s = this.g.sheets.add({ at: this.g.hand(), glyph: g, size: 0.40 * k }); this.leafSheet = s; const pos = new Vector3(); h.hold('pinch', pos); pos.y = w.at[1] + 0.95 * this.o.handSize;
-    await s.fly([pos.x, pos.y, pos.z], 0.5, { size: 0.42 * k }); if (this.leafSheet !== s) return; const n = soundsOf(g); this.stones.rings(n); audio.sfx('leaf');
+    await s.fly([pos.x, pos.y, pos.z], 0.5, { size: 0.42 * k }); if (this.leafSheet !== s || this.busy) return; const n = soundsOf(g); this.stones.rings(n); audio.sfx('leaf');
     s.follow = { pos: h.pos }; s.offset.set(-0.30 * this.o.handSize, 1.42 * this.o.handSize, 0.12 * k); await this.ctx.wait(0.35); if (this.leafSheet !== s) return;
     if (n) { for (let i = 1; i <= Math.min(5, n); i++) { h.settle(`c${i}` as HandAct); audio.sfx('tok', { pitch: i * 2 }); await this.ctx.wait(0.26); if (this.leafSheet !== s) return; } } else void h.play('shrug');
   }
@@ -205,7 +208,7 @@ export class EchoPool {
 
   /** The Hand breaks the surface. */
   async up(pose: HandAct, seconds = this.o.size > 2 ? 0.9 : 0.5): Promise<void> {
-    const h = this.hand, w = this.o.water, k = this.o.size, x = h.pos.x, z = h.pos.z; h.stand = 0.42; h.settle(pose); w.ring(x, z, 1.4); audio.sfx('rise', { pitch: k > 2 ? -9 : 0 }); if (k > 2) audio.sfx('splash', { pitch: -9 }); this.tools.drops.splash(x, w.at[1], z, k > 2 ? 3.4 : 0.8, k > 2 ? 60 : 24); if (k > 2) this.ctx.cam.shake(0.05, 0.5);
+    const h = this.hand, w = this.o.water, k = this.o.size, x = h.pos.x, z = h.pos.z; h.stand = 0.42; h.settle(pose); w.ring(x, z, 1.4); audio.sfx('rise', { pitch: k > 2 ? -9 : 0 }); if (k > 2) audio.sfx('splash', { pitch: -9 }); this.tools.drops.splash(x, w.at[1], z, k > 2 ? 3.4 : 0.95, k > 2 ? 70 : 34); this.tools.crown.burst([x, w.at[1], z], this.o.handSize * 0.78, k > 2 ? 1.25 : 0.72); if (k > 2) this.ctx.cam.shake(0.05, 0.5);
     await h.rise(seconds / this.rate); w.ring(x, z, 0.8); h.hold('top', v); this.tools.drops.drip(v.x, v.y - 0.3 * this.o.handSize, v.z, this.o.handSize * 0.7, w.at[1], k > 2 ? 22 : 9, 1.1);
   }
   async down(seconds = this.o.size > 2 ? 0.8 : 0.45): Promise<void> { const h = this.hand, w = this.o.water; w.ring(h.pos.x, h.pos.z, 1.0); audio.sfx('sink', { gain: 0.7, pitch: this.o.size > 2 ? -9 : 0 }); await h.sink(seconds / this.rate); }
@@ -255,7 +258,7 @@ export class EchoPool {
     if (h.up > 0.05) void this.down(); return l;
   }
   private carryUnder(l: Live): void { const w = this.o.water; l.thing.pos.set(w.at[0], w.at[1] - 0.35 * this.o.size, w.at[2]); }
-  private splash(k: number): void { const w = this.o.water; w.ring(w.at[0], w.at[2], 1.3); this.tools.drops.splash(w.at[0], w.at[1], w.at[2], k * (this.o.size > 2 ? 3.5 : 1), this.o.size > 2 ? 50 : 20); audio.sfx('splash', { pitch: this.o.size > 2 ? -9 : 3, gain: 0.7 }); }
+  private splash(k: number): void { const w = this.o.water; w.ring(w.at[0], w.at[2], 1.3); this.tools.crown.burst([w.at[0], w.at[1], w.at[2]], this.o.handSize * 0.8, this.o.size > 2 ? 1.2 : 0.75); this.tools.drops.splash(w.at[0], w.at[1], w.at[2], k * (this.o.size > 2 ? 3.5 : 1), this.o.size > 2 ? 50 : 20); audio.sfx('splash', { pitch: this.o.size > 2 ? -9 : 3, gain: 0.7 }); }
   private heart(): void { if (this.bank.list.filter((l) => l.id === 'carp' && l.where === 'pool').length < 2) return; const w = this.o.water; w.love = 1; this.tools.fall.go('hearts', [w.at[0], w.at[1], w.at[2]], w.r * 1.2, 4); void this.ctx.wait(5).then(() => { w.love = 0; }); }
   /** Who gets the hair? People first, the one that is nearest; every second time a thing. */
   private nearestHead() { const p = this.bank.o.heads?.() ?? [], w = this.o.water.at; let best = null as (typeof p)[number] | null, d = 1e9; for (const a of p) { const e = Math.hypot(a.pos.x - w[0], a.pos.z - w[2]) + this.bank.list.filter((l) => l.on === a).length * 2.5; if (e < d) { d = e; best = a; } } return best; }

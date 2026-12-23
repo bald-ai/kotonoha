@@ -7,7 +7,7 @@
 import { curve, fbm2, Geo, lerp, noise2, noise3, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
 import { PALETTE, PIGMENT } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
-import { Nature } from '../kit/nature';
+import { Nature, Water } from '../kit/nature';
 
 export const WATER = -1.7;
 export const POOL = { x: 1.5, z: -1, r: 6.4 } as const;
@@ -16,12 +16,12 @@ export const CUP = { x: -11.4, z: 4.2, r: 1.08, y: 0.5 } as const;
 export const SPAN = { z: -3.4, x0: -7.2, x1: 10.3 } as const;
 /** Where things stand. y is found by land(). */
 export const AT = {
-  rain: [-15.9, 2.9], willow: [-17.6, 0.4], post: [-18.3, 5.6], note: [-7.7, 0.2], te: [-6.55, 3.5], ki: [-8.7, -5.7], kyo: [12.1, -5.7], shelter: [12.9, 2.6], flowers: [-9.6, 9.0], brella: [-8.3, 4.9], boat: [1.2, 9.8], exit: [20.2, 0.4],
+  rain: [-15.9, 2.9], willow: [-17.6, 0.4], post: [-18.3, 5.6], note: [-7.7, 0.2], te: [-6.55, 3.5], ki: [-8.7, -5.7], kyo: [12.1, -5.7], shelter: [12.9, 2.6], flowers: [-9.6, 9.0], brella: [-8.3, 4.9], boat: [1.2, 9.8], lamp: [-13.75, 1.75], exit: [20.2, 0.4],
 } as const satisfies Record<string, V2>;
 
 /** Edges of the two banks, from the back to the front. */
 const LEFT: V2[] = [[-4.4, -19], [-4.7, -14], [-5.0, -9.5], [-5.5, -6], [-6.05, -2.8], [-6.0, 0.6], [-5.1, 3.3], [-3.7, 5.1], [-2.7, 6.7], [-2.6, 8.6], [-3.6, 10.8], [-5.2, 13.2], [-6.6, 17], [-7.4, 22]];
-const RIGHT: V2[] = [[7.2, -19], [7.7, -14], [8.0, -9.5], [8.5, -6], [9.05, -2.8], [9.0, 0.6], [8.1, 3.3], [6.6, 5.0], [5.6, 6.5], [5.4, 8.6], [6.4, 10.8], [8.0, 13.2], [9.3, 17], [10.2, 22]];
+const RIGHT: V2[] = [[12.6, -19], [11.0, -14], [9.3, -9.5], [8.7, -6], [9.05, -2.8], [9.0, 0.6], [8.1, 3.3], [6.6, 5.0], [5.6, 6.5], [5.4, 8.6], [6.4, 10.8], [8.0, 13.2], [9.3, 17], [10.2, 22]];
 const smooth = (p: readonly V2[], n: number, seed: number): V2[] => curve(p.map(([x, z]) => [x, 0, z] as const), n).map(([x, , z], i) => [x + 0.22 * noise2(i * 0.7, seed) + 0.08 * noise2(i * 2.3, seed + 4), z] as const);
 export const RIM_L = smooth(LEFT, 78, 3), RIM_R = smooth(RIGHT, 78, 9);
 export const rimX = (rim: readonly V2[], z: number): number => { for (let i = 1; i < rim.length; i++) if (rim[i][1] >= z) { const a = rim[i - 1], b = rim[i]; return lerp(a[0], b[0], (z - a[1]) / (b[1] - a[1] || 1)); } return rim[rim.length - 1][0]; };
@@ -84,12 +84,15 @@ export async function buildPlace(ctx: SceneCtx, W: Channels): Promise<void> {
 
   const n = new Nature(ctx, { word: W.rain, season: 'summer', ground: land, seed: 5 });
   // ── far: cliffs left and right of the gap, pines on them, the thread of a waterfall
-  n.cliff([-13, -1.0, -21], { w: 20, h: 11, color: '#5f7a80', seed: 3, yaw: 0.25 });
-  await ctx.breathe(); n.cliff([18, -1.0, -22], { w: 22, h: 9, color: '#5f7a80', seed: 8, yaw: -0.3 });
-  const f = ctx.geo(4); f.sheet(4, 14, (u, v) => { const t = 1 - v; return [-5.4 + (u - 0.5) * (0.36 + 0.30 * t) + 0.10 * Math.sin(t * 9), 7.4 - 9.3 * t, -18.2 + 0.5 * Math.pow(t, 0.6)]; }, { kind: 'waterfall', color: '#eef3ee', word: W.te, line: 'thin', double: true }); ctx.add(f, { shadow: false });
+  n.cliff([-14.4, -1.0, -21], { w: 20, h: 11, color: '#5f7a80', seed: 3, yaw: 0.25 });
+  await ctx.breathe(); n.cliff([22.5, -1.0, -22], { w: 22, h: 9, color: '#5f7a80', seed: 8, yaw: -0.3 });
+  // the thread of a waterfall behind the pool, and the lower water that runs out of it towards the viewer
+  const w = new Water(ctx, { word: W.te, color: '#3a6a9c', deep: '#1f3f74' });
+  const f = ctx.geo(4); f.sheet(4, 14, (u, v) => { const t = 1 - v; return [-6.8 + (u - 0.5) * (0.36 + 0.34 * t) + 0.10 * Math.sin(t * 9), 7.4 - 9.3 * t, -18.2 + 0.5 * Math.pow(t, 0.6)]; }, { kind: 'waterfall', color: '#eef3ee', word: W.te, line: 'thin', double: true }); ctx.add(f, { shadow: false });
+  w.river([[1.5, WATER - 0.05, 4.4], [1.5, WATER - 0.05, 9], [1.7, WATER - 0.05, 14], [2.2, WATER - 0.05, 24]], (t) => 8.6 + 6 * t, { speed: 0.5, steps: 26 }); w.done(); await ctx.breathe();
   n.ridge([4, -16, -58], { w: 100, h: 13, seed: 2, trees: 30, color: '#6f94ae' });
-  for (const [x, z, h, s, a] of [[-13.5, -11.5, 6.2, 2, 0.5], [-18.6, -7.5, 7, 5, 0], [-9.3, -13.2, 5, 9, 0], [14.6, -10.5, 6.4, 4, -0.45], [19.6, -7, 7.2, 7, 0], [11.0, -13.4, 4.6, 11, 0], [23.5, 1.5, 6.5, 13, 0], [-22.5, 1, 6.8, 15, 0]] as const) { n.pine([x, z], { h, seed: s, ...(a ? { arm: a } : {}) }); await ctx.breathe(); }
-  n.willow([AT.willow[0], AT.willow[1]], { h: 4.6, lean: 0.25, seed: 3, word: W.ame, strands: 16 });
+  for (const [x, z, h, s, a] of [[-16.8, -9.2, 9.0, 5, 0.5], [-10.4, -11.4, 3.5, 9, 0], [19.6, -9.4, 8.2, 7, -0.45], [14.4, -11.6, 3.6, 11, 0], [23.8, 1.0, 5.4, 13, 0]] as const) { n.pine([x, z], { h, seed: s, ...(a ? { arm: a } : {}) }); await ctx.breathe(); }
+  n.willow([AT.willow[0], AT.willow[1]], { h: 5.2, lean: 0.35, seed: 3, word: W.ame });
   await ctx.breathe();
   // ── near: rocks along the edges
   for (const [x, z, q, s] of [[-6.9, 2.2, 0.55, 1], [-4.4, 6.6, 0.7, 2], [-5.6, 11.6, 0.9, 3], [7.3, 5.9, 0.9, 4], [8.4, 11.4, 1.1, 5], [10.4, 0.8, 0.6, 6], [-15.8, 0.4, 0.9, 7], [-8.7, 7.6, 0.45, 8], [16.4, 3.6, 1.0, 9]] as const) n.rock([x, z], { r: q, seed: s, form: s % 3 ? 'boulder' : 'crag' });

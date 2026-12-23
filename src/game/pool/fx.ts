@@ -52,6 +52,37 @@ export class Drops {
   drip(x: number, y: number, z: number, k: number, floor: number, n = 8, seconds = 1.2): void { for (let i = 0; i < n; i++) this.drop([x + r.bell() * k * 0.5, y + r.bell() * k * 0.2, z + r.bell() * k * 0.3], [r.bell() * 0.15, 0, r.bell() * 0.15], r.range(0.015, 0.034) * Math.pow(k, 0.7), floor, '#cfe6f2', r() * seconds); }
 }
 
+/** The moment something breaks the surface: a crown of water tongues with claws of foam, as the printmakers cut a wave. One draw call, only while it stands. */
+const TONGUES = 17;
+const CROWN_V = /* glsl */ `
+precision highp float; in vec3 position; in vec4 iSeed; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform float uTime; uniform vec3 uFwd; uniform vec3 uEye; uniform vec4 uAt; uniform vec4 uGo;
+out vec2 vP; flat out vec4 vS; out float vDep; out float vT;
+void main() {
+  float t = clamp((uTime - uGo.x) / uGo.y - iSeed.w * .12, 0., 1.), S = uAt.w, a = iSeed.x, h = S * (.42 + .62 * iSeed.y) * sin(3.1416 * pow(t, .62)), r = S * (.30 + .62 * t * (.6 + .5 * iSeed.z)), w = S * (.105 + .06 * iSeed.z) * (1. - .45 * t);
+  vec3 o = vec3(cos(a), 0., sin(a) * .92), base = uAt.xyz + o * r, dir = normalize(vec3(0., 1., 0.) + o * (.35 + 1.1 * t)), side = normalize(cross(uFwd, vec3(0., 1., 0.)));
+  float y = position.y; vec3 p = base + dir * h * y + o * h * .55 * y * y * t + side * position.x * w; vP = vec2(position.x, y); vS = iSeed; vT = t; vDep = dot(p - uEye, uFwd); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+}`;
+const CROWN_F = `precision highp float;` + FX_HIDE + /* glsl */ `
+in vec2 vP; flat in vec4 vS; in float vDep; in float vT; layout(location = 0) out vec4 o;
+void main() {
+  if (vT <= 0. || vT >= 1. || hiddenAt(vDep - .06 * vDep / 24.)) discard; float y = vP.y, x = vP.x + .16 * sin(y * 5. + vS.x * 7.), w = mix(.95, .40, smoothstep(0., .8, y)), d = abs(x) - w * (1. - smoothstep(.80, .86, y) * .4), body = 1. - smoothstep(-.03, .03, max(d, y - .86));
+  float claw = 9.; for (int i = 0; i < 4; i++) { float k = float(i); vec2 c = vec2(-.42 + .29 * k + .05 * sin(vS.x * 9. + k), .84 + .085 * sin(k * 2.3 + vS.y * 6.)); claw = min(claw, length((vP - c) * vec2(.62, 2.6)) - .20); } claw = min(claw, length((vP - vec2(.55 * sin(vS.x * 5.), .985)) * vec2(.9, 4.2)) - .11);
+  float foam = 1. - smoothstep(-.03, .03, claw), a = max(body, foam); if (a < .02) discard;
+  float lines = smoothstep(.10, .03, abs(fract(x * 1.7 + y * .7 + vS.y * 3.) - .5) - .06), edge = max(smoothstep(-.17, -.03, max(d, y - .86)) * (1. - foam), smoothstep(-.085, -.01, claw) * foam);
+  vec3 c = mix(vec3(.17, .38, .68), vec3(.52, .74, .88), smoothstep(.1, .8, y)); c = mix(c, vec3(.93, .97, 1.), lines * .8); c = mix(c, vec3(.97, .985, 1.), foam); c = mix(c, vec3(.07, .12, .28), edge * .85); a *= smoothstep(1., .72, vT) ; o = vec4(c * a, a);
+}`;
+export class Crown {
+  private readonly at = { value: new Vector4(0, -99, 0, 1) }; private readonly go = { value: new Vector4(-1e4, 1, 0, 0) }; private readonly mesh: Mesh;
+  constructor(ctx: SceneCtx) {
+    const g = new InstancedBufferGeometry(), q = rng(31), s = new Float32Array(TONGUES * 4); for (let i = 0; i < TONGUES; i++) { s[i * 4] = ((i + q() * 0.7) / TONGUES) * 6.283; s[i * 4 + 1] = q(); s[i * 4 + 2] = q(); s[i * 4 + 3] = q(); }
+    g.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 0.5, 0, -1, 0.5, 0, 1, 1.1, 0, -1, 1.1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5]); g.setAttribute('iSeed', new InstancedBufferAttribute(s, 4)); g.instanceCount = TONGUES;
+    this.mesh = new Mesh(g, ctx.own(fxMaterial(CROWN_V, CROWN_F, { uTime: U.uTime, uFwd: U.uFwd, uEye: U.uEye, tB: U.tB, uUse: U.uUse, uOut: U.uOut, uAt: this.at, uGo: this.go }))); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; ctx.fx.add(this.mesh); ctx.own({ dispose: () => g.dispose() });
+    ctx.onUpdate(() => { this.mesh.visible = U.uTime.value < this.go.value.x + this.go.value.y * 1.2; });
+  }
+  /** size = height of the highest tongue, metres. */
+  burst(at: V3, size: number, seconds = 0.8): void { this.at.value.set(at[0], at[1], at[2], size); this.go.value.set(U.uTime.value, seconds, 0, 0); }
+}
+
 /** Forty sheets go up like a fountain and come down like snow, and lie there. */
 const SHEETS = 40;
 export class Sheets40 {
