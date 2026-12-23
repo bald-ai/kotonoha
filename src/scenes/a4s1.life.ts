@@ -39,7 +39,7 @@ export class BearLife {
   constructor(readonly ctx: SceneCtx, readonly play: Play) {
     const ch = ctx.ch('熊'), b = (this.bear = new Bear({ word: ch }));
     const g = new Geo(3); g.lathe([[0.10, 0], [0.12, 0.02], [0.22, 0.10], [0.25, 0.17], [0.225, 0.17], [0.19, 0.09], [0, 0.04]], { sides: 18, kind: 'wood', color: '#8c3b26', word: ch, line: 'bold' }); this.bowl = new Mesh(g.bake(), MAT.world); this.bowl.position.set(0, -0.05, 0.05); b.hold.add(this.bowl);
-    const f = new Geo(4); f.sheet(10, 3, (u, w) => { const a = (u - 0.5) * 2.0, r = 0.06 + w * 0.36; return P(Math.sin(a) * r, Math.cos(a) * r, 0.02 * Math.sin(u * 40)); }, { double: true, kind: 'paper', color: '#e9d08a', word: ch }); f.rod(P(0, -0.12, 0), P(0, 0.10, 0), 0.016, { sides: 5, kind: 'wood', color: '#7c5236', word: ch }); this.fan = new Mesh(f.bake(), MAT.world); this.fan.position.set(0, 0.12, 0.05); b.hand.add(this.fan);
+    const f = new Geo(4); f.sheet(10, 3, (u, w) => { const a = (u - 0.5) * 2.0, r = 0.06 + w * 0.36; return P(Math.sin(a) * r, Math.cos(a) * r, 0.02 * Math.sin(u * 40)); }, { double: true, kind: 'paper', color: '#e9d08a', word: ch }); f.rod(P(0, -0.12, 0), P(0, 0.10, 0), 0.016, { sides: 5, kind: 'wood', color: '#7c5236', word: ch }); this.fan = new Mesh(f.bake(), MAT.world); this.fan.position.set(0, 0.06, 0.05); this.fan.rotation.order = 'YXZ'; b.hand.add(this.fan);
     ctx.actor(b, this.home(), 0); b.place(this.home(), 0);
     const h = new Geo(5); calyx(h); this.hat = ctx.prop(h, { shadow: false }); this.hat.visible = false;
     this.voice = play.g.speaker({ id: 'bear', name: 'the bear', folk: 'summit', at: { pos: b.pos, lift: 2.2 }, pitch: -9 });
@@ -62,11 +62,12 @@ export class BearLife {
     const b = this.bear, w = this.season, sat = this.play.s.fruit === 'eaten', act: BearAct = sat ? (['happy', 'fan', 'happy', 'sunsleep', 'happy'] as const)[w] : (['hungry', 'fan', 'stuck', 'den', 'den'] as const)[w];
     this.girth = sat ? [1.08, 1.02, 1.30, 1.12, 1.05][w] : [0.84, 1, 1.32, 1.08, 1.05][w];
     this.bowl.visible = act === 'hungry'; this.fan.visible = act === 'fan';
-    b.yaw = act === 'fan' ? 1.35 : sat ? 0.35 : 0; if (!quiet && act !== 'den' && act !== 'fan') void b.play('up'); b.settle(act);
+    b.yaw = act === 'fan' ? -1.35 : sat ? 0.35 : 0; if (!quiet && act !== 'den' && act !== 'fan') void b.play('up'); b.settle(act);
     if (this.said < this.ctx.time - 3) this.said = this.ctx.time - 9; // he will be heard soon
   }
   private update(dt: number): void {
     const b = this.bear, c = this.ctx; this.look(); b.girth += (this.girth - b.girth) * Math.min(1, dt * 2.2);
+    if (this.fan.visible) this.fan.rotation.set(0, 1.2, 0.42 * Math.sin(c.time * 8.5));
     this.hat.visible = this.hatOn && this.season < 5; if (this.hatOn) { b.body.point('hat', [0.03, 1.60, 0.05], v); this.hat.position.copy(v); this.hat.rotation.set(b.body.j.head.rx + b.body.j.hips.rx, b.yaw, 0.12 + b.body.j.head.rz); }
     // グーグー: a snore in winter, a stomach in spring. The same word
     if (!this.busy && (this.season === 3 || (this.season === 0 && this.play.s.fruit !== 'eaten')) && c.time - this.said > 17) { const p = c.player.pos; if (Math.hypot(p.x - b.pos.x, p.z - b.pos.z) < 17) this.growl(); else this.said = c.time - 12; }

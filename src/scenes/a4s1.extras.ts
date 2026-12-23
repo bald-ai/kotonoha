@@ -148,13 +148,17 @@ export class Snowman {
 
 /** She is up. The screen folds open, she sits down, and somebody comes close. Not that close. She can go whenever she likes. */
 export async function evening(ctx: SceneCtx, play: Play): Promise<void> {
-  const p = ctx.player as Courier, f = play.g.fox, S = AT.screen, seat: V3 = [S[0] - 0.55, TOP, S[2] + 0.85]; let here = true;
-  const still = () => here && !ctx.gone && !play.over && !p.walking && Math.hypot(p.pos.x - seat[0], p.pos.z - seat[2]) < 0.8;
-  void ctx.cam.play('top', 3.2); await play.unfold(); if (play.over || ctx.gone) return;
-  if (!(await p.walkTo(seat, { face: 0.25 }))) return; await ctx.wait(0.3); if (!still()) return;
-  p.settle('sit'); void f.sit([seat[0] + 1.15, TOP, seat[2] + 0.05], { look: p }); await ctx.wait(2.6); if (!still()) return;
-  void f.body.play('sniff'); void play.g.tell('fox.hand4'); await ctx.wait(1.4); if (!still()) return;
-  p.lookAt(f.body); void p.play('hands'); await ctx.wait(1.1); if (!still()) return; await f.shy(); await ctx.wait(1.6); if (!still()) return;
-  void play.g.tell('s41.touch1'); await ctx.wait(3.6); if (!still()) return; void play.g.tell('s41.touch2'); f.look(p); await ctx.wait(3); p.lookAt(null); here = false;
-  void f.sit([S[0] + 0.35, TOP, S[2] - 0.55], { look: p }); // it knows the way. It would never say so
+  const p = ctx.player as Courier, f = play.g.fox, S = AT.screen, seat: V3 = [S[0] - 0.55, TOP, S[2] + 0.85], gone = () => ctx.gone || play.over;
+  const still = () => !gone() && !p.walking && Math.hypot(p.pos.x - seat[0], p.pos.z - seat[2]) < 0.8, pause = async (s: number) => { await ctx.wait(s); return still(); };
+  void ctx.cam.play('top', 3.2); await play.unfold(); if (gone()) return;
+  if (!(await p.walkTo(seat, { face: 0.25 })) || !(await pause(0.3))) return;
+  p.settle('sit'); void ctx.cam.play('two', 9); // slowly closer, while nothing happens
+  void (async () => {
+    void f.sit([seat[0] + 1.15, TOP, seat[2] + 0.05], { look: p }); if (!(await pause(2.6))) return;
+    void f.body.play('sniff'); void play.g.tell('fox.hand4'); if (!(await pause(1.4))) return;
+    p.lookAt(f.body); void p.play('hands'); if (!(await pause(1.1))) return; await f.shy(); if (!(await pause(1.6))) return;
+    void play.g.tell('s41.touch1'); if (!(await pause(3.6))) return; void play.g.tell('s41.touch2'); f.look(p); if (!(await pause(3))) return; p.lookAt(null);
+    void f.sit([S[0] + 0.35, TOP, S[2] - 0.55], { look: p }); // it knows the way. It would never say so
+  })();
+  await ctx.until(() => !still()); if (!gone()) { p.lookAt(null); void ctx.cam.play('top', 1.8); }
 }

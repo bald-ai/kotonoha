@@ -5,7 +5,7 @@ import { limb } from '../kit/nature/trees';
 import { INK } from '../core/look-palette';
 import { AT, LEDGE, TOP, WATER, land } from './a4s1.data';
 import { clump, climber, type Kit } from './a4s1.plants';
-import type { S4, SGeo, Zone } from './a4s1.season';
+import { PANEL_TURN, type S4, type SGeo, type Zone } from './a4s1.season';
 
 const P = (x: number, y: number, z: number): V3 => [x, y, z];
 const one = <T>(i: number, v: T): S4<T | null> => [0, 1, 2, 3].map((k) => (k === i ? v : null)) as unknown as S4<T | null>;
@@ -28,13 +28,15 @@ export function mist(g: SGeo): void {
   for (const [x, y, z, w] of [[7.0, 1.15, -3.9, 3.0], [10.7, 1.35, -3.2, 3.2], [14.2, 1.5, -2.0, 2.8]] as const) band('mistEN', x, y, z, w);
   for (const [x, y, z, w] of [[-8.6, 2.6, -4.3, 2.4], [-11.4, 3.5, -3.4, 3.0], [-14.4, 3.7, -1.8, 2.4]] as const) band('mistWN', x, y, z, w);
   for (const [zone, x, y, z, w] of [['mistSN', -4.0, 1.4, -4.7, 4.2], ['mistSN', 4.4, 1.2, -4.3, 3.4], ['mistEN', 12.6, 2.7, -3.2, 4.0], ['mistEN', 8.6, 2.5, -3.9, 2.6], ['mistWN', -9.6, 3.9, -3.8, 3.4], ['mistSW', -12.6, 1.3, 1.0, 2.4], ['mistSE', 7.6, 1.0, 1.4, 2.6], ['mistSE', 3.8, 0.35, 8.9, 2.6], ['mistWN', -5.4, 5.3, -9.4, 3.4], ['mistEN', 8.4, 5.4, -9.6, 3.6]] as const) band(zone, x, y, z, w, true);
+  // behind the screen the steps go up into gold cloud: nobody sees where they end
+  for (const [x, y, z, w] of [[0.2, TOP + 1.05, -14.7, 2.9], [1.9, TOP + 0.70, -13.8, 1.7], [1.2, TOP + 1.36, -15.5, 3.2]] as const) band('mistSN', x, y, z, w, true);
 }
 
 // ---------------------------------------------------------------- the folding screen
 
-export const PANEL = { w: 1.56, h: 2.9, turn: 0.2 } as const;
+export const PANEL = { w: 1.56, h: 2.9, turn: PANEL_TURN, open: 0.98 } as const;
 /** Middle of a panel's foot and its turn; 春 is on the right, as Japanese screens are read. */
-export const panelAt = (i: number): { at: V3; yaw: number } => ({ at: P(AT.screen[0] + (1.5 - i) * PANEL.w * Math.cos(PANEL.turn), TOP + 0.05, AT.screen[2] + (i % 2 ? 0.1 : -0.1)), yaw: (i % 2 ? 1 : -1) * PANEL.turn });
+export const panelAt = (i: number): { at: V3; yaw: number } => ({ at: P(AT.screen[0] + (1.5 - i) * PANEL.w * Math.cos(PANEL.turn), TOP + 0.05, AT.screen[2]), yaw: (i % 2 ? 1 : -1) * PANEL.turn });
 /** The frame of a panel, built around its foot (they are props: at the end they fold open). */
 export function panelFrame(g: SGeo): void {
   const { w, h } = PANEL, c = { kind: 'wood' as const, color: '#4a2f2c' };
@@ -68,7 +70,7 @@ export function paintings(k: Kit): void {
       hill(0.62, 0.50, '#3f86b8', '#8fc6d8', 0.02, 0.05); hill(0.34, 0.42, '#2b6aa6', '#5fa3cc', 0.026, 0.04);
       for (let q = 0; q < 26; q++) { const x = r.range(-0.6, 0.6), l = r.range(0.7, 1.25); spot(x, 0.35 + l * 0.42, l * 0.52, r.pick(['#2f7d5a', '#4a9468', '#3b8d63']), 'blade', { rot: r.range(-0.22, 0.22), thin: 0 }); }
       for (const [x, y] of [[-0.42, 1.42], [-0.12, 1.78], [0.18, 1.30], [0.44, 1.62], [0.05, 1.05]] as const) { spot(x, y + 0.08, 0.13, '#5a63c4', 'oval', { rot: 0, thin: 0.1 }); for (const a of [-1.9, 1.9, -2.6, 2.6]) spot(x + Math.sin(a) * 0.09, y + Math.cos(a) * 0.05, 0.12, r.pick(['#3f4bb0', '#6f78d0']), 'oval', { rot: a, thin: 0.2 }); spot(x, y - 0.02, 0.035, '#f4cf4a', 'dab'); }
-      spot(0.36, 2.35, 0.17, '#fdfaf0', 'dab', { thin: 0 });
+      spot(-0.34, 2.38, 0.17, '#fdfaf0', 'dab', { thin: 0 }); // the other upper corner is for the sign
     } else if (i === 2) { // a red maple branch before the full moon, pampas
       c.add(on(0.18, 2.05, 0.035), 0.42, { c: col('#fff8e2'), shape: 'needles' as never, zone, sway: 0, thin: 0, rot: 0, normal: P(0, 0, 1), wait: 0.1, kind: 'matte' });
       hill(0.30, 0.52, '#b5743a', '#dca155', 0.02, 0.08);
@@ -117,19 +119,19 @@ export function fittings(k: Kit): Faces {
   climber(k, rng(37), [0, 1].map((i) => { const f = feet[i]; return [0, 0.25, 0.5, 0.75, 1].map((t, q): V3 => P(lerp(f[0], top[0], t) + 0.08 * Math.sin(q * 2.4 + i * 2), lerp(f[1], top[1], t), lerp(f[2], top[2], t) + 0.08)); }), 'E', [0.26, 1, 0.8, 0], py, 2.35, 0.115);
 
   // seed box, board, old stone, the stone that writes, the small one that says 石が ある
-  const wood = (x: number, z: number, fn: () => void, yaw = 0): V3 => { const y = land(x, z), p = g.group(fn).rotY(yaw).move(x, y, z); g.sea(p, {}); return P(x, y, z); };
+  const wood = (x: number, z: number, fn: () => void, yaw = 0, y = land(x, z)): V3 => { const p = g.group(fn).rotY(yaw).move(x, y, z); g.sea(p, {}); return P(x, y, z); };
   const face = (o: V3, yaw: number, x: number, y: number, z: number, w: number, h: number): Face => ({ at: P(o[0] + x * Math.cos(yaw) + z * Math.sin(yaw), o[1] + y, o[2] + z * Math.cos(yaw) - x * Math.sin(yaw)), normal: P(Math.sin(yaw), 0, Math.cos(yaw)), up: P(0, 1, 0), w, h });
   // the seed box: writing on its front, the season on its slanting lid (the lid is a prop, a4s1.play.ts opens it)
   const bo = wood(AT.box[0], AT.box[2], () => { g.box(BOX.w, BOX.h, BOX.d, { kind: 'wood', color: '#b98455', bevel: 0.03 }); for (const x of [-1, 1]) g.box(0.13, BOX.h + 0.05, BOX.d + 0.06, { kind: 'wood', color: '#8a5a3c', bevel: 0.015 }).move(x * (BOX.w / 2 - 0.05), -0.02, 0); g.box(BOX.w - 0.30, BOX.h - 0.12, 0.03, { kind: 'matte', color: INK.slate }).move(0, 0.06, BOX.d / 2 + 0.012); g.box(BOX.w - 0.2, 0.03, BOX.d - 0.1, { kind: 'matte', color: '#2a2326' }).move(0, BOX.h - 0.05, 0); }, BOX.yaw);
   // the board that knows what becomes of a seed
-  const bd = wood(AT.board[0], AT.board[2], () => { for (const x of [-0.66, 0.66]) g.box(0.11, 1.78, 0.11, { kind: 'wood', color: '#7c5236', bevel: 0.015 }).move(x, -0.05, 0); g.box(BOARD.w, BOARD.h, 0.07, { kind: 'matte', color: INK.slate, bevel: 0.015 }).move(0, 0.62, 0.07); g.plate([[-1.12, 0], [1.12, 0], [0.90, 0.20], [-0.90, 0.20]], 0.34, { kind: 'wood', color: '#8a5a3c' }).move(0, 1.56, 0.02); }, BOARD.yaw);
+  const bd = wood(AT.board[0], AT.board[2], () => { for (const x of [-0.66, 0.66]) g.box(0.11, 2.95, 0.11, { kind: 'wood', color: '#7c5236', bevel: 0.015 }).move(x, -1.22, 0); g.box(BOARD.w, BOARD.h, 0.07, { kind: 'matte', color: INK.slate, bevel: 0.015 }).move(0, 0.62, 0.07); g.plate([[-1.12, 0], [1.12, 0], [0.90, 0.20], [-0.90, 0.20]], 0.34, { kind: 'wood', color: '#8a5a3c' }).move(0, 1.56, 0.02); }, BOARD.yaw, 0); // it stands in the corner of the pond, clear of the fruit
   const [ox, , oz] = AT.old, old = place(signStone(g, { height: 1.42, width: 1.16, depth: 0.34, lean: 0, shape: 'slab', seed: 4 }), P(ox, land(ox, oz) - 0.04, oz), 0.05); g.sea(old.part, {});
   const [wx, , wz] = AT.writer, wr = place(stele(g, { width: 4.9, height: 1.12 }), P(wx, land(wx, wz) - 0.18, wz), -0.07); g.sea(wr.part, {});
   const [qx, , qz] = AT.plate, ps = place(signStone(g, { height: 0.98, width: 2.9, depth: 0.40, lean: 0, shape: 'round' }), P(qx, land(qx, qz) - 0.05, qz), 0.06); g.sea(ps.part, {});
   // the pond's tag on a stake
   const [tx, , tz] = AT.tag, ty = land(tx, tz); g.sea(g.group(() => { g.rod(P(tx, ty - 0.2, tz), P(tx + 0.03, ty + 1.42, tz), 0.040, { sides: 6, kind: 'wood', color: '#7c5236' }); g.box(0.76, 0.82, 0.04, { kind: 'paper', color: '#fbf8ef', bevel: 0.008, line: 'bold' }).move(tx + 0.03, ty + 0.58, tz + 0.06); }), { zone: 'S' });
   // behind the screen: broad steps that go up into the light
-  for (let i = 0; i < 6; i++) { const p = g.box(2.5 - i * 0.12, 0.30, 0.62, { kind: 'stone', color: i % 2 ? '#cfc7b4' : '#c2b9a6', bevel: 0.03 }).move(AT.screen[0] + 0.05 * Math.sin(i * 2), TOP - 0.24 + i * 0.24, AT.screen[2] - 2.2 - i * 0.56); g.sea(p, { zone: 'N' }); }
+  for (let i = 0; i < 6; i++) { const p = g.box(2.5 - i * 0.16, 0.30, 0.62, { kind: 'stone', color: i % 2 ? '#e2d3ae' : '#d6c49c', bevel: 0.03 }).move(AT.screen[0] + 0.05 * Math.sin(i * 2), TOP - 0.24 + i * 0.24, AT.screen[2] - 2.2 - i * 0.56); g.sea(p, { zone: 'N' }); }
   // a little plate where the poles meet, at the highest point of the garden's edge
   const ply = land(AT.poles[0], AT.poles[2]) + 2.86; g.sea(g.group(() => { g.box(0.56, 0.60, 0.045, { kind: 'matte', color: '#5b3b2c' }).move(AT.poles[0], ply - 0.30, AT.poles[2] + 0.10); g.box(0.48, 0.52, 0.02, { kind: 'paper', color: '#fbf3de' }).move(AT.poles[0], ply - 0.26, AT.poles[2] + 0.125); }), { zone: 'E' });
   void s; void circle;

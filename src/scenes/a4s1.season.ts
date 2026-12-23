@@ -38,6 +38,8 @@ export type States = Partial<Record<Zone, number>>;
 const ZONES = 20, WORDS = 5, LAYERS = 5;
 /** Metres per second. */
 export const SPEED = 13;
+/** How far the panels of the screen are folded while it stands closed (radians, left and right by turns). */
+export const PANEL_TURN = 0.2;
 /** Half the width of the bare band, in metres. */
 const BAND = 1.05;
 /** The longest a thing waits after the front has passed before it starts to grow, and the time it takes. */
@@ -49,7 +51,7 @@ const LAG = 2.2, GROW = 0.62;
 const CASTS = (z: number): boolean => z < 8 || z === ZONE.bed;
 
 export class Seasons {
-  readonly uniforms = { uSeaB: { value: new Float32Array(WORDS * 4).fill(NONE) }, uSeaL: { value: new Float32Array(LAYERS * 4).fill(-1) }, uSeaS: { value: new Float32Array(LAYERS * WORDS * 4).fill(-1) }, /** How far the halves of the four plates stand apart, 0..1. */ uGap: { value: new Float32Array(4).fill(1) } };
+  readonly uniforms = { uSeaB: { value: new Float32Array(WORDS * 4).fill(NONE) }, uSeaL: { value: new Float32Array(LAYERS * 4).fill(-1) }, uSeaS: { value: new Float32Array(LAYERS * WORDS * 4).fill(-1) }, /** How far the halves of the four plates stand apart, 0..1. */ uGap: { value: new Float32Array(4).fill(1) }, /** The four panels of the screen: where each stood (x, z), where it is now (x), which way it looks now. Their paintings go with them. */ uPan: { value: new Float32Array(16) } };
   /** What every zone is, or is turning into. */
   readonly goal = new Float32Array(ZONES).fill(NONE);
   private n = 0;
@@ -128,7 +130,11 @@ export const SEA_VERT = DECL + /* glsl */ `
 flat out vec3 vSea;      // state behind the newest front, zone (31 = by place), shape behind it
 flat out float vShA;     // shape before it
 out vec3 vColB;
+uniform vec4 uPan[4];    // the panels of the screen: where one stood (x, z), where it is now (x), which way it looks now
 vec3 gBlow;              // where the front pushes loose things
+bool onPanel(int z) { return z > 7 && z < 12; }
+vec2 panTurn(vec2 d, int z) { float a = uPan[z - 8].w - ((z & 1) == 1 ? 1. : -1.) * ${PANEL_TURN.toFixed(3)}, c = cos(a), s = sin(a); return vec2(d.x * c + d.y * s, d.y * c - d.x * s); }
+vec3 panned(vec3 p, int z) { p.xz = panTurn(p.xz - uPan[z - 8].xy, z) + uPan[z - 8].zy; return p; }
 float seaSize(float s, vec4 a0, vec4 a1, vec4 a2, vec4 a3, float bare) { return s < .5 ? a0.a : s < 1.5 ? a1.a : s < 2.5 ? a2.a : s < 3.5 ? a3.a : bare; }
 vec3 seaCol(float s, vec4 a0, vec4 a1, vec4 a2, vec4 a3, vec3 bare) { return s < .5 ? a0.rgb : s < 1.5 ? a1.rgb : s < 2.5 ? a2.rgb : s < 3.5 ? a3.rgb : bare; }
 float backOut(float x) { float c = x - 1.; return 1. + 2.9 * c * c * c + 1.9 * c * c; }
@@ -166,6 +172,7 @@ const GEO_VERT = /* glsl */ `
     if (ax.z > 59.5) { wp.x += (mod(ax.z, 2.) > .5 ? ${GAP.toFixed(2)} : -${GAP.toFixed(2)}) * uGap[z & 3]; ax.z = ax.z > 61.5 ? 4. : 0.; }
     vec2 s = seaSides(wp, z); vec3 bare = col.rgb / br;
     vColB = seaCol(s.y, aS0, aS1, aS2, aS3, bare) * br; col.rgb = seaCol(s.x, aS0, aS1, aS2, aS3, bare) * br;
+    if (onPanel(z)) { wp = panned(wp, z); n.xz = panTurn(n.xz, z); }
     vSea = vec3(s.y, zf, 0.); vShA = 0.; }`;
 
 /** Fragment: which season is this pixel in, how far is the front, what does the season do to stone, earth, light. */
@@ -362,7 +369,9 @@ const CARD_VERT = /* glsl */ `
     float ra = iRot.x * 6.2832 + sw * (.25 + uWind.y) * .55 * age + dot(gBlow, vec3(4.)), cs = cos(ra), sn = sin(ra);
     vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w * g; q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs); q.y *= 1. - iShp.z * .0026;
     vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), T = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-    wp = c + R * q.x + T * q.y; n = normalize(iNor.xyz - 128.); vLf = position.xy; vLs = iRot.z;
+    n = normalize(iNor.xyz - 128.);
+    if (onPanel(z)) { float a = uPan[z - 8].w; c = panned(c, z); R = vec3(cos(a), 0., -sin(a)); T = vec3(0., 1., 0.); n.xz = panTurn(n.xz, z); } // painted on, so it is foreshortened with its panel
+    wp = c + R * q.x + T * q.y; vLf = position.xy; vLs = iRot.z;
     vec2 s = seaSides(root, z); vColB = seaCol(s.y, aS0, aS1, aS2, aS3, col.rgb); col.rgb = seaCol(s.x, aS0, aS1, aS2, aS3, col.rgb);
     vSea = vec3(s.y, mod(iNor.w, 32.), shapeIn(s.y)); vShA = shapeIn(s.x); }`;
 /**
@@ -377,6 +386,7 @@ const DRIFT_VERT = /* glsl */ `
     for (int i = 0; i < ${LAYERS}; i++) { float k = seaTo(i, z); if (uSeaL[i].w >= 0. && k > -.5) { float d = uSeaL[i].w - distance(p, uSeaL[i].xyz); if (d > 0.) now = k; g *= smoothstep(0., 1.2, abs(d)); } }
     g *= now < .5 ? step(me, .50) : now < 1.5 ? step(me, .13) * (.6 + .4 * sin(t * 3. + me * 90.)) : now < 2.5 ? step(me, .30) : now < 3.5 ? 1. : 0.;
     g *= smoothstep(-.4, .1, p.y) * smoothstep(8.8, 7.6, p.y) * (now < .5 ? aS0.a : now < 1.5 ? aS1.a : now < 2.5 ? aS2.a : aS3.a);
+    g *= smoothstep(4., 9.5, dot(p - uEye, uFwd)); // not right in front of the lens
     float turn = now > 2.5 ? 0. : t * (1. + me2 * 2.) + me * 60., ra = turn * .7, cs = cos(ra), sn = sin(ra), flat_ = now > 2.5 ? 1. : .35 + .65 * abs(sin(turn));
     vec2 q = position.xy * iPos.w * g * vec2(flat_, 1.); q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
     vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), T = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -452,10 +462,10 @@ void main() {
   float g = grown(root, z, step(31.5, zw), aPiv.w - zw, aS0, aS1, aS2, aS3);
   vec3 w = mix(root, position.xyz, g) + sway(position.xyz, aTan.w) * g; vec2 sd = seaSides(root, z); float now = seaBase(z);
   for (int i = 0; i < ${LAYERS}; i++) { float t = seaTo(i, z); if (uSeaL[i].w >= 0. && t > -.5 && uSeaL[i].w > distance(w, uSeaL[i].xyz)) now = t; }
-  vec3 col = seaCol(now, aS0, aS1, aS2, aS3, aCol.rgb);
+  vec3 col = seaCol(now, aS0, aS1, aS2, aS3, aCol.rgb), along = aTan.xyz; if (onPanel(z)) { w = panned(w, z); along.xz = panTurn(along.xz, z); }
   float d = dot(w - uEye, uFwd);
   vec4 v = viewMatrix * vec4(w, 1.);
-  vec3 t = mat3(viewMatrix) * aTan.xyz; vec2 q = normalize(t.xy + vec2(1e-5, 0.)), n = vec2(-q.y, q.x);
+  vec3 t = mat3(viewMatrix) * along; vec2 q = normalize(t.xy + vec2(1e-5, 0.)), n = vec2(-q.y, q.x);
   float k = uViewH * .5 * projectionMatrix[1][1] / -v.z, hw = abs(position.w) * k * min(g, 1.), fade = min(1., hw / .5), s = sign(position.w);
   hw = max(hw, .5); v.xy += n * s * (hw + 1.) / k;
   float lum = dot(col, vec3(.3, .59, .11));

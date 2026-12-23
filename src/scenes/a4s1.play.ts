@@ -138,10 +138,11 @@ export class Play {
     ctx.interact({ id: 'persimmon', at: { position: this.fruit.position }, r: 0.95, stand: [FRUIT[0] - 0.35, FRUIT[2] + 1.5], when: () => this.fruitAt === 'tree' && this.reach('A'), use: () => this.snip() });
 
     // ---- leaves she finds
-    const planted = (w: Sign) => this.s.planted && this.now.E === w, B = AT.bed;
-    this.leaf('春', { at: p.blossom, size: 0.46, cord: 0.16, when: () => this.now.S === '冬', reach: 'I', stand: [AT.plum[0] + 0.75, AT.plum[2] + 0.95], near: 1.4 });
-    this.leaf('夏', { at: P(B[0] + 0.02, by + 1.02, B[2] + 0.1), size: 0.46, when: () => planted('春'), after: 1.6, reach: 'A', stand: [B[0] - 0.4, B[2] + 1.7], near: 1.6 });
-    this.leaf('秋', { at: P(B[0] + 0.05, by + 3.75, B[2] + 0.3), size: 0.50, tint: '#e2622b', when: () => planted('夏'), after: 2.2, reach: 'A', stand: [B[0] + 0.1, B[2] + 1.75], near: 1.8, high: true });
+    // (each goes by the season that has REACHED its place: the state is ahead of the picture while a front is still on its way)
+    const planted = (is: boolean) => this.s.planted && is, B = AT.bed;
+    this.leaf('春', { at: p.blossom, size: 0.46, cord: 0.16, when: (here) => here === 3, reach: 'I', stand: [AT.plum[0] + 0.75, AT.plum[2] + 0.95], near: 1.4 });
+    this.leaf('夏', { at: P(B[0] + 0.02, by + 1.02, B[2] + 0.1), size: 0.46, when: (here) => planted(here === 0), after: 1.6, reach: 'A', stand: [B[0] - 0.4, B[2] + 1.7], near: 1.6 });
+    this.leaf('秋', { at: P(B[0] + 0.05, by + 3.75, B[2] + 0.3), size: 0.50, tint: '#e2622b', when: (here) => planted(here === 1), after: 1.3, reach: 'A', stand: [B[0] + 0.1, B[2] + 1.75], near: 1.8, high: true });
 
     // ---- ways
     this.floors();
@@ -160,7 +161,7 @@ export class Play {
   private readonly panel: number[];
   private readonly paper: Writing['g'];
   /** Each painting is signed with its season, in the upper corner where a painter writes. It moves with its panel. */
-  private panelSign(i: number): void { const m = this.p.panels[i], y = m.rotation.y, c = Math.cos(y), s = Math.sin(y), x = PANEL.w / 2 - 0.36, z = 0.095; this.paper.place(this.panel[i], [m.position.x + x * c + z * s, m.position.y + PANEL.h - 0.46, m.position.z + z * c - x * s], [0, Math.sin(y / 2), 0, Math.cos(y / 2)], 0.44); }
+  private panelSign(i: number): void { const m = this.p.panels[i], y = m.rotation.y, a = panelAt(i).at; this.p.sea.uniforms.uPan.value.set([a[0], a[2], m.position.x, y], i * 4); const c = Math.cos(y), s = Math.sin(y), x = PANEL.w / 2 - 0.36, z = 0.095; this.paper.place(this.panel[i], [m.position.x + x * c + z * s, m.position.y + PANEL.h - 0.46, m.position.z + z * c - x * s], [0, Math.sin(y / 2), 0, Math.cos(y / 2)], 0.44); }
 
   // ───────────────────────────────────────── state
 
@@ -365,12 +366,12 @@ export class Play {
 
   // ───────────────────────────────────────── leaves
 
-  private leaf(w: Sign, o: { at: V3; size: number; when: () => boolean; reach: PlaceId; stand: V2; near: number; cord?: number; tint?: string; after?: number; high?: boolean }): void {
+  private leaf(w: Sign, o: { at: V3; size: number; when: (here: number) => boolean; reach: PlaceId; stand: V2; near: number; cord?: number; tint?: string; after?: number; high?: boolean }): void {
     const c = this.ctx, g = this.g, s = g.sheets.add({ at: o.at, glyph: w, size: o.size, lean: 0.1, cord: o.cord ?? 0, visible: false, ...(o.tint ? { color: o.tint, tint: 0.62 } : {}) }), pos = new Vector3(...o.at); let on = false, since = 0;
     this.found.set(w, s);
     c.onUpdate((dt) => {
-      const want = this.opened && !this.s.got.includes(w) && o.when(); since = want ? since + dt : 0;
-      const show = want && (since > (o.after ?? 1.2) || !this.p.sea.running); if (show !== on) { on = show; if (show) { s.set({ at: o.at, visible: true }); s.grow = 0.01; void s.growTo(1, 0.6); if (c.time > 3) audio.sfx('leaf', { pitch: 4 }); } else if (!taking) void s.growTo(0, 0.25); }
+      const want = this.opened && !this.s.got.includes(w) && o.when(this.p.sea.here(o.at[0], o.at[1], o.at[2])); since = want ? since + dt : 0;
+      const show = want && (since > (o.after ?? 0.6) || !this.p.sea.running); if (show !== on) { on = show; if (show) { s.set({ at: o.at, visible: true }); s.grow = 0.01; void s.growTo(1, 0.6); if (c.time > 3) audio.sfx('leaf', { pitch: 4 }); } else if (!taking) void s.growTo(0, 0.25); }
       if (on) g.sheets.middle(s, pos);
     });
     let taking = false;
@@ -568,8 +569,8 @@ export class Play {
   private folded = false;
   async unfold(): Promise<void> {
     if (this.folded) return; this.folded = true; const c = this.ctx; this.beyond.on = true; this.g.goal('The screen is open.'); audio.sfx('creak'); audio.sfx('open');
-    // two and two: each pair closes like a book and moves to its side
-    await c.tween(2.2, (k) => { this.p.panels.forEach((m, i) => { const a = panelAt(i), side = i < 2 ? 1 : -1, inner = i === 1 || i === 2, t = ease.inOut(k), turn = (i % 2 ? 1 : -1) * lerp(PANEL.turn, 1.36, t), edge = AT.screen[0] + side * (PANEL.w * 2 * Math.cos(PANEL.turn) + 0.15), w = (PANEL.w / 2) * Math.cos(turn); m.rotation.y = turn; m.position.set(lerp(a.at[0], edge - side * w * (inner ? 3 : 1), t), a.at[1], a.at[2]); this.panelSign(i); }); }, ease.linear);
+    // two and two: each pair folds and moves to its side, and the year stands open like a gate
+    await c.tween(2.2, (k) => { this.p.panels.forEach((m, i) => { const a = panelAt(i), side = i < 2 ? 1 : -1, inner = i === 1 || i === 2, t = ease.inOut(k), turn = (i % 2 ? 1 : -1) * lerp(PANEL.turn, PANEL.open, t), edge = AT.screen[0] + side * (PANEL.w * 2 * Math.cos(PANEL.turn) + 0.15), w = (PANEL.w / 2) * Math.cos(turn); m.rotation.y = turn; m.position.set(lerp(a.at[0], edge - side * w * (inner ? 3 : 1), t), a.at[1], a.at[2]); this.panelSign(i); }); }, ease.linear);
   }
   get over(): boolean { return this.ended; }
 

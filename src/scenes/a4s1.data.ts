@@ -23,7 +23,7 @@ export const AT = {
   /** the stone that writes down what time of year it is */ writer: [8.1, 0, 9.3] as V3,
   /** the pond's own tag */ tag: [0.2, 0, 5.8] as V3,
   islet: [-2.2, 0, 0.5] as V3, plum: [-2.6, 0.4, 0.2] as V3,
-  bed: [8.6, 1.35, -1.3] as V3, box: [7.6, 0, 3.1] as V3, board: [5.35, 0, -2.95] as V3, poles: [12.2, 0, -1.6] as V3,
+  bed: [8.6, 1.35, -1.3] as V3, box: [7.6, 0, 3.1] as V3, board: [4.5, 0, -2.95] as V3, poles: [12.2, 0, -1.6] as V3,
   /** where the persimmon goes over the edge */ slide: [5.1, 0, 0.7] as V3,
   cave: [-9.95, 0, -3.65] as V3, hole: [-7.9, LEDGE, -6.4] as V3, bear: [-9.95, 0, -2.85] as V3, bearSun: [-9.3, 0, 2.1] as V3,
   vines: [-1.5, LEDGE, -8.35] as V3, screen: [0.9, TOP, -10.2] as V3, falls: [-4.3, LEDGE, -5.0] as V3,

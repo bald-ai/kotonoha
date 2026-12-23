@@ -46,7 +46,7 @@ export default defineScene({
   shots: {
     main: { ...near([-0.2, 3.3, -0.4], 28.4), frame: [28.4, 16] },
     all: { ...near([-0.2, 3.9, -0.8], 31), frame: [31, 17.4] },
-    plate: near([-2.9, 1.0, 8.0], 10.5), pond: near([-2.6, 1.2, 2.2], 16), bed: near([7.8, 2.3, 0.2], 14), bear: near([-8.4, 1.8, -0.6], 13), top: near([0.9, 6.2, -9.6], 11.5, 11), old: near([-1.45, 0.75, 9.4], 4.4, 12), box: near([7.6, 0.7, 3.2], 6),
+    plate: near([-2.9, 1.0, 8.0], 10.5), pond: near([-2.6, 1.2, 2.2], 16), bed: near([7.8, 2.3, 0.2], 14), bear: near([-7.3, 1.8, -0.6], 13), top: near([0.9, 6.2, -9.6], 11.5, 11), two: near([0.9, 5.95, -9.6], 8.2, 9), old: near([-1.45, 0.75, 9.4], 4.4, 12), box: near([7.6, 0.7, 3.2], 6),
     roll: { ...near([4, 1.6, 0.4], 17), follow: 1, dead: [0.12, 0.2], limit: [-6.6, -0.6, 4.4, 1.4] },
   },
   spawns: { south: { at: AT.spawn, yaw: 180 }, screen: { at: [AT.screen[0], 4.9, AT.screen[2] + 0.7], yaw: 0 } },
