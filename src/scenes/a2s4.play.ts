@@ -66,7 +66,7 @@ export class Play {
     const { ctx } = this, ch = (s: string) => ctx.ch(s), g = (this.g = stage(ctx, { fox: 'bag', warm: '庭二羽鳥一鳴', sheets: 8, signs: 24, ground: (x, z) => (z > 8.9 ? 'stone' : x > 9 ? 'water' : 'grass') }));
     this.sky = new Sky(ctx, { main: SHOTS.main, horizon: SKY.horizon, moon: SKY.moon, peak: SKY.peak }); this.water = new Lagoon(ctx, ch('にわ'), [{ x: 0.5, z: 3, rx: 10.4, rz: 11 }], SHOTS.main, this.sky.moonDir); this.water.mist = 1; this.sky.veil = 0.8;
     this.garden = await buildGarden(ctx, { gate: ch('はきもの'), niwa: ch('にわ'), tori: ch('とり'), hen: ch('にわとり'), light: CH_LIGHT }); await ctx.breathe();
-    this.lamps = new Lamps(ctx, 44); this.signs = ink.signs(ctx, 60); this.big = ctx.light([AT.lantern[0], AT.lantern[1] - 0.55, AT.lantern[2] + 0.75], { r: 2.5 }); this.big.power = 0; { const t = new Tube(ctx, CH_TUBE, [AT.raft[0], 0, AT.raft[2]]); t.match.visible = false; this.water.mirror(t.raft); this.water.mirror(t.barrel); }
+    this.lamps = new Lamps(ctx, 44); this.signs = ink.signs(ctx, 60); this.big = ctx.light([AT.lantern[0], AT.lantern[1] + 0.75, AT.lantern[2] + 0.75], { r: 2.6 }); this.big.power = 0; { const t = new Tube(ctx, CH_TUBE, [AT.raft[0], 0, AT.raft[2]]); t.match.visible = false; this.water.mirror(t.raft); this.water.mirror(t.barrel); }
     this.sign = new Ribbon(ctx, { text: GATE_SIGN.text, word: ch('はきもの'), cell: 1.0, half: 0.47, size: 0.82, a: AT.signA, b: AT.signB, sag: 0.34, signs: this.signs, lamps: this.lamps, sounds: GATE_SOUNDS, lamp: 0.50, slack: 0.22 });
     this.ribbon = new Ribbon(ctx, { text: CHICKENS.text, word: 63, cell: 1.16, half: 0.56, size: 0.94, a: AT.ribbonA, b: AT.ribbonB, sag: 0.72, signs: this.signs, lamps: this.lamps, sounds: SOUNDS, lamp: 0.60, slack: 0.30 }); this.lamps.tile('ha'); await ctx.breathe();
     for (const m of this.garden.solids) this.water.mirror(m);
@@ -87,13 +87,15 @@ export class Play {
     const area = (id: string, p: Parameters<typeof ctx.nav.area>[0]) => { this.areas[id] = ctx.nav.area(p, (x, z) => Math.max(G, land(x, z)), { on: false }); }; for (const [k, p] of Object.entries(WALK)) area(k, p); const x = AT.gate[0]; area('gate', [[x - 0.95, 6.6], [x + 0.95, 6.6], [x + 0.95, 10.8], [x - 0.95, 10.8]]);
     for (const s of [AT.stoneNiwa, AT.stoneTori]) ctx.nav.block({ x: s[0], z: s[2], r: 0.7 }); for (const s of [AT.nest1, AT.nest2]) ctx.nav.block({ x: s[0], z: s[2], r: 0.85 });
     this.plums = new Plums(ctx, g, this.signs, this.lamps, () => this.state === 0 && !this.busy); await ctx.breathe(); this.words(); this.things(); this.help();
-    const sp = (id: string, name: string, a: Actor, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos: a.pos, lift }, pitch }); this.says = { gama: g.speaker({ id: 'gama', name: 'Gama', folk: 'river', at: { pos: this.mouthAt, lift: 0 }, pitch: -7 }), kachi: sp('kachi', 'Kachi', this.kachi, 2.0, 2), frogs: sp('frogs', 'the three frogs', this.e, 1.35, 5), clay: sp('clay', 'the clay man', this.clay, 2.15, -3), cock: sp('cock', 'one of the chickens', this.hens[1], 1.25, 9) };
+    const sp = (id: string, name: string, a: Actor, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos: a.pos, lift }, pitch }); this.says = { gama: g.speaker({ id: 'gama', name: 'Gama', folk: 'river', at: { pos: this.mouthAt, lift: 0 }, pitch: -7 }), kachi: g.speaker({ id: 'kachi', name: 'Kachi', folk: 'river', at: { pos: this.readAt, lift: 0 }, pitch: 2 }), frogs: sp('frogs', 'the three frogs', this.e, 1.35, 5), clay: sp('clay', 'the clay man', this.clay, 2.15, -3), cock: sp('cock', 'one of the chickens', this.hens[1], 1.25, 9) };
     ctx.onUpdate((dt) => this.update(dt)); ctx.app.report('garden', () => (ctx.gone ? null : { busy: this.busy || this.talking, state: this.state, sign: this.sign.knotList(), knots: this.ribbon.knotList(), stones: this.ribbon.stones.filter((s) => s.on).map((s) => `${s.at}${s.sign}`), garden: Object.entries(this.now).filter(([, on]) => on).map(([k]) => k) }));
     g.onJoin((c) => { if (c !== '鳴') return false; void this.crow(); return true; });
     await this.lamps.ready(loadFonts());
   }
   /** Behind the wall, and later in his face. */
-  private readonly mouthAt = new Vector3(-1.9, 3.0, 8.6);
+  private readonly mouthAt = new Vector3(-8.0, 6.35, 9.6);
+  /** Kachi reads the sign aloud. Outside both speak into the open sky: the row of cloths below is what she has to look at. */
+  private readonly readAt = new Vector3(-0.3, 6.35, 9.6);
 
   /** Signs that stand about, and boards. */
   private words(): void {
@@ -257,9 +259,9 @@ export class Play {
   }
   private walk(...on: string[]): void { for (const k in this.areas) { const w = on.includes(k); if (this.areas[k].on !== w) this.areas[k].on = w; } }
   /** The street is behind us. */
-  private indoors(): void { this.inside = true; const q = this.garden; q.front.visible = q.leaves[0].visible = q.leaves[1].visible = false; this.sign.hidden = true; this.plums.show(false); for (const l of q.gateLights) l.power = 0; for (const s of this.wear.sandals) s.visible = false; this.wear.boots.visible = this.wear.onRack.visible = false; this.walk('front', 'left', 'right'); }
+  private indoors(): void { this.inside = true; this.readAt.set(7.75, G + 2.2, 6.75); const q = this.garden; q.front.visible = q.leaves[0].visible = q.leaves[1].visible = false; this.sign.hidden = true; this.plums.show(false); for (const l of q.gateLights) l.power = 0; for (const s of this.wear.sandals) s.visible = false; this.wear.boots.visible = this.wear.onRack.visible = false; this.walk('front', 'left', 'right'); }
   /** Where the guests sit and watch. */
-  private seats(now: boolean): void { const s: readonly (readonly [Actor, V3, number])[] = [[this.ka, [-7.75, G, 6.45], 2.6], [this.e, [-6.65, G, 6.95], 2.8], [this.ru, [-5.75, G, 7.2], 2.95], [this.kachi, [7.75, G, 6.75], -2.75], [this.god, [6.75, G, 7.15], -2.6]]; for (const [i, [a, p, yaw]] of s.entries()) { if (now) { a.stop(); a.place(p, yaw); } else { a.place([AT.gate[0] + (i % 2 ? 0.4 : -0.4), G, 7.9 + i * 0.5], Math.PI); void a.walkTo(p, { free: true, speed: 3.2, face: yaw }); } } }
+  private seats(now: boolean): void { const s: readonly (readonly [Actor, V3, number])[] = [[this.ka, [-7.75, G, 5.55], 2.5], [this.e, [-6.65, G, 6.0], 2.7], [this.ru, [-5.75, G, 6.25], 2.85], [this.kachi, [7.75, G, 6.75], -2.75], [this.god, [6.75, G, 7.15], -2.6]]; for (const [i, [a, p, yaw]] of s.entries()) { if (now) { a.stop(); a.place(p, yaw); } else { a.place([AT.gate[0] + (i % 2 ? 0.4 : -0.4), G, 7.9 + i * 0.5], Math.PI); void a.walkTo(p, { free: true, speed: 3.2, face: yaw }); } } }
 
   // ═══════════════════════════════════════════════════════════════ 1: one breath
   private async run1(): Promise<void> {
@@ -372,7 +374,7 @@ export class Play {
     const saved = String(ctx.flags.get(`${ctx.id}.knots`) ?? ''), st = String(ctx.flags.get(`${ctx.id}.stones`) ?? ''); if (n >= 1) { for (const q of saved.split(',').filter(Boolean)) R.knot(Number(q), true); for (const q of st.split(',').filter(Boolean)) { const m = /^(\d+)(.)$/.exec(q); if (m) R.stone(Number(m[1]), m[2], STONE_KANA[m[2]]?.length ?? 1); } }
     this.open = n > 0 ? 1 : 0; this.fold = n > 0 ? 1 : 0; for (const [i, k] of (['ka', 'e', 'ru', 'kachi'] as const).entries()) { wear.towels(k, n === 0); wear.kimono(k, n > 0); const p = AT.guests[k]; wear.sandal(i, [p[0], p[1] + 0.02, p[2] + 0.05], this.garden.shelf[i < 3 ? i : 3]); } wear.sandal(4, [AT.guests.god[0], G + 0.02, AT.guests.god[2] + 0.05], this.garden.shelf[4]);
     const night = ctx.named('にわ'); sky.night = night ? 1 : 0; sky.moon = water.moon = night ? 1 : 0; water.speed = night ? 1 : 0; for (const h of this.hens) h.timeScale = 0.0001; this.bird.timeScale = 0.0001;
-    if (n === 0) { this.inside = false; this.plums.restore(); for (const l of this.garden.gateLights) l.power = 1; this.walk('street'); ctx.cam.cut('gate'); this.gama.place([-1.9, G, 7.4], Math.PI); } else { this.indoors(); this.seats(true); ctx.cam.cut(n === 4 ? 'out' : 'main'); gama.place(AT.gama, 0.55); this.mouthAt.set(gama.pos.x + 0.6, gama.pos.y + 1.5, gama.pos.z); if (this.her.pos.z > 8) this.her.place([-2.3, G, 5.9], 2.6); }
+    if (n === 0) { this.inside = false; this.mouthAt.set(-8.0, 6.35, 9.6); this.readAt.set(-0.3, 6.35, 9.6); this.plums.restore(); for (const l of this.garden.gateLights) l.power = 1; this.walk('street'); ctx.cam.cut('gate'); this.gama.place([-1.9, G, 7.4], Math.PI); } else { this.indoors(); this.seats(true); ctx.cam.cut(n === 4 ? 'out' : 'main'); gama.place(AT.gama, 0.55); this.mouthAt.set(gama.pos.x + 0.6, gama.pos.y + 1.5, gama.pos.z); if (this.her.pos.z > 8) this.her.place([-2.3, G, 5.9], 2.6); }
     this.blue.value = n === 1 ? 1 : 0; this.blueTo = this.blue.value;
     if (n >= 1) { const p = this.pieces; this.now = { ...NOTHING }; if (n > 1) { for (const x of p) void this.answers(x, true); this.now.there = true; this.wakes(true); for (const c of [CH_LIGHT, CH_CROC, CH_CLAY, CH_BIRD, CH_HEN]) ctx.reveal.set(c, 1); const [a, b] = this.hens; a.place([AT.nest1[0], G + 0.28, AT.nest1[2]], 0.35); b.place([AT.nest2[0], G + 0.28, AT.nest2[2]], -0.35); a.visible = b.visible = true; R.lit.fill(1); for (const l of R.lamps) { l.hueTo = 1; l.litTo = 1; } } }
     if (n === 4) { R.lie(1, AFLOAT); for (const [i, h] of this.hens.entries()) h.place(i ? [AT.nest2[0] - 0.6, G, AT.nest2[2] + 1.5] : [AT.nest1[0] - 0.4, G, AT.nest1[2] + 1.7], 0.2); }

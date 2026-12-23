@@ -156,7 +156,7 @@ export class Play {
     const { ctx, g } = this; this.busy = true; this.tug = 1; for (const f of this.frogs) { f.settle('hangOn'); } this.ka.yaw = 1.35; this.e.yaw = 1.15; this.ru.yaw = 1.5; this.nagi.lookAt(this.e); this.gama.settle('sit'); this.kachi.settle('stand');
     const first = !g.is('met');
     await ctx.cutscene(async () => {
-      if (first) await ctx.wait(1.6); void ctx.cam.play('tube', first ? 3.6 : 1.2); void this.her.walkTo([-5.1, DECK, -3.3], { face: AT.tube, speed: 2.4 }); await ctx.wait(first ? 2.2 : 0.6);
+      if (first) await ctx.wait(3.6); void ctx.cam.play('tube', first ? 3.6 : 1.2); /* first a long look at all of it, while the title is there */ void this.her.walkTo([-5.1, DECK, -3.3], { face: AT.tube, speed: 2.4 }); await ctx.wait(first ? 2.2 : 0.6);
       for (let i = 0; i < 3; i++) { const f = this.frogs[i]; audio.beat('ひ', 0.9, -0.2); audio.sfx('ribbit', { pitch: 4 + i * 3, gain: 0.7 }); void f.play('argue', { speed: 1.3 }); if (i === 0) void this.says.frogs.say({ text: 'ひ！ ひ！ ひ！', romaji: 'hi! hi! hi!' }, { now: true }); if (i === 1) { this.flame = 1; audio.sfx('light', { gain: 0.8 }); } await ctx.wait(0.75); for (const x of this.frogs) if (x.base !== 'hangOn') x.settle('hangOn'); }
       g.sound('火', 'match'); g.saw('ひ', 'match', { heard: true }); await ctx.wait(0.7); audio.sfx('snuff', { gain: 0.6 }); this.flame = 0; await ctx.wait(0.3);
     }, { skip: true });

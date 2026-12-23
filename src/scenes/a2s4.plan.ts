@@ -41,7 +41,7 @@ export const AT = {
   /** Outside, right of the shoe shelf: x, z */ stall: [2.05, 10.5] as V2,
   pine: [-8.6, G, -3.9] as V3, pole: [9.0, G, -4.0] as V3,
   ribbonA: [-7.35, 5.15, -3.4] as V3, ribbonB: [8.55, 4.95, -3.5] as V3,
-  lantern: [-6.15, 3.55, -1.9] as V3,
+  lantern: [-9.75, 2.75, -2.3] as V3,
   gama: [-5.1, G + 0.16, 1.6] as V3,
   house: [7.75, G, -5.7] as V3, nest1: [5.35, G, -2.55] as V3, nest2: [7.75, G, -2.2] as V3,
   stoneNiwa: [-8.55, G, 3.35] as V3, stoneWa: [2.75, G, -5.25] as V3, stoneTori: [10.05, G, -3.3] as V3,
