@@ -188,7 +188,7 @@ extra('凩', {
 extra('凪', {
   props: [R.sea, N.dragonfly, N.dragonWing, N.dragonWing, N.dragonWing],
   cues: [[0.08, 'hush'], [2.55, 'plip', { gain: 0.35 }], [4.10, 'windtest', { gain: 0.3, pitch: 6 }]],
-  fx: [her(1.2, 'breath'), [2.55, (a, m) => m.ring(a.ground(0.15, 0.25), { size: 0.45, quiet: true })], fox(1.0, 'listen')],
+  fx: [[0.05, (_a, m) => m.hush(4.2)], her(1.2, 'breath'), [2.55, (a, m) => m.ring(a.ground(0.15, 0.25), { size: 0.45, quiet: true })], fox(1.0, 'listen')],
   act(a, t) {
     // The wind stops. For five seconds the whole mountain is as flat as a plate. A dragonfly stands in the air and thinks nothing at all.
     const k = ramp(t, 0.06, 0.6) * (1 - ramp(t, 4.3, 4.75)); a.size(1.35 * k, 1, 1.05 * k).foot(0, 0, 0.005, 0.1, k > 0.02 ? 1 : 0); const inn = ramp(t, 0.9, 1.25), dip = bump(t, 2.35, 2.75), go = fall(t, 3.95, 4.35), x = mix(1.6, 0.15, inn) - 1.9 * go * away(a), y = 0.62 - 0.50 * dip + 0.8 * go + 0.008 * wave(t, 2), s = 1.45 * pop(t, 0.88, 2) * (1 - ramp(t, 4.25, 4.36)), b = 0.25 * Math.sin(t * 90); a.foot(1, x, y, 0.2, s, 0.12 - 0.3 * dip); a.foot(2, x + 0.05 * s, y + 0.02, 0.18, s, 0.35 + b, 0, -0.5); a.foot(3, x + 0.02 * s, y + 0.02, 0.18, s, 0.10 + b, 0, -0.5); a.foot(4, x + 0.04 * s, y, 0.24, s * 0.9, -0.15 - b, 0, 0.9);

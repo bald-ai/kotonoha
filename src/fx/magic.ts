@@ -133,9 +133,14 @@ export class Magic {
     if (r.kind === 'ink') this.mark('blot', x, y + a, z, 0, -0.1, 0, INKDOT, 0); else this.bit(false, x, y + a, z, b, b, a, r.kind === 'gold' || n % 3 === 0 ? GOLDBIT : r.kind === 'petal' ? PETALBIT : LEAFBIT[n % 3], 0);
   }
 
+  private quiet = -1;
+  /** The wind stops: music and loops fall silent for a moment and come back by themselves. Does nothing while a scene is silent on its own account. */
+  hush(seconds: number): void { const g = (audio as unknown as { still?: { gain: { value: number } } }).still; if (!g || g.gain.value < 0.9) return; audio.hush(0, 0.25); this.quiet = this.app.time + seconds; }
+  private unhush(): void { if (this.quiet < 0) return; this.quiet = -1; audio.hush(1, 0.8); }
+
   // ───────────────────────────────────────── engine side
-  update(dt: number): void { this.follow(dt); this.blobs.update(); this.flakes.update(); this.marks.update(); this.winds.update(); this.signs?.update(); }
-  clear(): void { this.blobs.clear(); this.flakes.clear(); this.marks.clear(); this.winds.clear(); for (const r of this.runs) { r.pos = null; r.left = 0; } }
+  update(dt: number): void { if (this.quiet > 0 && this.app.time > this.quiet) this.unhush(); this.follow(dt); this.blobs.update(); this.flakes.update(); this.marks.update(); this.winds.update(); this.signs?.update(); }
+  clear(): void { this.unhush(); this.blobs.clear(); this.flakes.clear(); this.marks.clear(); this.winds.clear(); for (const r of this.runs) { r.pos = null; r.left = 0; } }
 }
 interface Run { pos: Vector3 | null; x: number; y: number; z: number; left: number; kind: string; gap: number; i: number }
 const P2 = { x: 0, y: 0 }, D3: [number, number, number] = [0, 0, 0];

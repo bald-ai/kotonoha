@@ -211,7 +211,7 @@ gag('凩', {
 gag('凪', {
   props: [free(R.sea), free(R.butterfly), free(R.butterWing), free(R.butterWing)],
   cues: [[0.06, 'hush', { gain: 0.8 }], [0.92, 'plip', { gain: 0.35 }], [1.62, 'snuff', { gain: 0.9, pitch: 3 }]],
-  fx: [[0.92, (a, m) => m.ring(a.ground(0.55, 0.65), { size: 0.35 * a.S, quiet: true })], [1.64, (a, m) => { m.puff(a.at(0, a.eyes - 0.26 * a.S, a.thing.front + 0.2), { size: 0.26 * a.S, n: 6, quiet: true }); m.ring(a.ground(0, 0.8), { size: 0.9 * a.S, quiet: true }); }]],
+  fx: [[0.05, (_a, m) => m.hush(1.5)], [0.92, (a, m) => m.ring(a.ground(0.55, 0.65), { size: 0.35 * a.S, quiet: true })], [1.64, (a, m) => { m.puff(a.at(0, a.eyes - 0.26 * a.S, a.thing.front + 0.2), { size: 0.26 * a.S, n: 6, quiet: true }); m.ring(a.ground(0, 0.8), { size: 0.9 * a.S, quiet: true }); }]],
   act(a, t) {
     // Not a breath of wind. Nothing moves. It does not move, either. It is getting rather red.
     const w = Math.max(1.35, a.W / a.S * 1.3), k = ramp(t, 0.04, 0.22) * (1 - ramp(t, 1.78, 1.92)); a.size(w * k, 1, w * k * 0.75).foot(0, 0, 0.01, 0.08, k > 0.02 ? 1 : 0); const x = mix(-1.3, 1.5, line(t, 0.4, 1.6)), fl = 0.25 + 1.05 * Math.abs(Math.sin(t * 20)), y = 0.45 + 0.08 * Math.sin(t * 6); if (t > 0.4 && t < 1.6) { a.top(1, x, y, 0.2, 0.9, -0.4); a.top(2, x, y, 0.2, 0.9, -0.4, -fl); a.top(3, x, y, 0.2, 0.9, -0.4, PI + fl); }
