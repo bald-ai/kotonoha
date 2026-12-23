@@ -5,14 +5,16 @@
 import type { App } from './app';
 
 export function postcardLine(app: App): string {
-  const gl = app.pipe.ctx, ext = gl.getExtension('WEBGL_debug_renderer_info');
+  const gl = app.pipe.gl, ext = gl.getExtension('WEBGL_debug_renderer_info');
   let card = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).replace(/^ANGLE \((.*)\)$/, '$1').replace(/\s*Direct3D11.*$/, '').replace(/, or similar$/, '');
   if (card.length > 90) card = card.slice(0, 90);
   const s = app.stats.summary(app.governor.period), p = app.pipe, ms = (x: number) => x.toFixed(1);
   return `KOTONOHA ${__BUILD__} | ${card} | screen ${Math.round(app.width)}x${Math.round(app.height)} @${window.devicePixelRatio || 1} | painted ${Math.round(p.size.x * p.use.x)}x${Math.round(p.size.y * p.use.y)} | ${Math.round(1000 / app.governor.period)} Hz | median ${ms(s.median)} ms | worst 1% ${ms(s.worst1)} ms | longest ${ms(s.longest)} ms | on time ${(s.onTime * 100).toFixed(1)}% of ${s.frames} | scene ${app.ctx?.id ?? '-'} built in ${Math.round(app.buildStats.total)} ms`;
 }
 
-export function installPostcard(app: App): { toggle(): void } {
+/** P shows it. Pass `show` to present the line your own way (the UI module does). */
+export function installPostcard(app: App, show?: (line: string) => void): { toggle(): void } {
+  if (show) { const t = () => show(postcardLine(app)); onP(t, () => null); return { toggle: t }; }
   let box: HTMLDivElement | null = null;
   const toggle = () => {
     if (box) { box.remove(); box = null; return; }
@@ -31,6 +33,9 @@ export function installPostcard(app: App): { toggle(): void } {
     box.append(h, t, b, x);
     app.ui.append(box);
   };
-  window.addEventListener('keydown', (e) => { if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement && e.target !== box?.querySelector('textarea'))) toggle(); });
+  onP(toggle, () => box?.querySelector('textarea') ?? null);
   return { toggle };
+}
+function onP(fn: () => void, own: () => Element | null): void {
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyP' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement && e.target !== own())) fn(); });
 }

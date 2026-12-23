@@ -2,25 +2,18 @@
  * One light, two shadow maps: a big one for everything that stands still, drawn once and kept, and a small sharp one that
  * follows the characters and is redrawn every frame. The shader takes the darker of the two.
  */
-import {
-  DepthFormat, DepthTexture, LessEqualCompare, LinearFilter, Matrix4, NearestFilter, OrthographicCamera, RedFormat, Scene, UnsignedIntType, Vector3, WebGLRenderTarget,
-  type Box3, type WebGLRenderer,
-} from 'three';
+import { Matrix4, OrthographicCamera, Vector3, type Box3, type Scene } from 'three';
+import type { Lean } from './lean';
 import { U } from './materials';
 
-function depthTarget(size: number): WebGLRenderTarget {
-  const depthTexture = new DepthTexture(size, size, UnsignedIntType);
-  depthTexture.format = DepthFormat;
-  depthTexture.compareFunction = LessEqualCompare;
-  depthTexture.minFilter = depthTexture.magFilter = LinearFilter;
-  return new WebGLRenderTarget(size, size, { format: RedFormat, minFilter: NearestFilter, magFilter: NearestFilter, generateMipmaps: false, depthTexture });
-}
 const HALF = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 const p = new Vector3(), q = new Vector3(), up = new Vector3(0, 1, 0);
+const ONE = new Float32Array([1]);
+interface Map2 { fbo: WebGLFramebuffer; tex: WebGLTexture; size: number }
 
 export class Shadows {
-  private statRT: WebGLRenderTarget;
-  private dynRT: WebGLRenderTarget;
+  private stat!: Map2;
+  private dyn!: Map2;
   private statCam = new OrthographicCamera();
   private dynCam = new OrthographicCamera();
   private sun = new Vector3();
@@ -29,13 +22,26 @@ export class Shadows {
   /** How often the static map was redrawn (perf tool). */
   redraws = 0;
 
-  constructor(private gl: WebGLRenderer, statSize = 2048, private dynSize = 1024) {
-    this.statRT = depthTarget(statSize);
-    this.dynRT = depthTarget(dynSize);
-    gl.initRenderTarget(this.statRT); gl.initRenderTarget(this.dynRT); // so the shader never samples a texture that isn't there yet
+  constructor(private lean: Lean, private statSize = 2048, private dynSize = 1024) {
     this.statCam.matrixAutoUpdate = this.dynCam.matrixAutoUpdate = false;
-    U.uShadowS.value = this.statRT.depthTexture;
-    U.uShadowD.value = this.dynRT.depthTexture;
+    this.make();
+  }
+  /** (Re)create the maps. */
+  make(): void {
+    this.stat = this.target(this.statSize); this.dyn = this.target(this.dynSize);
+    U.uShadowS.value = this.stat.tex; U.uShadowD.value = this.dyn.tex; this.dirty = true;
+  }
+  private target(size: number): Map2 {
+    const gl = this.lean.gl, tex = gl.createTexture()!, fbo = gl.createFramebuffer()!, T = gl.TEXTURE_2D;
+    gl.bindTexture(T, tex); gl.texStorage2D(T, 1, gl.DEPTH_COMPONENT24, size, size);
+    gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); // with comparison: four taps blended for free
+    gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(T, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(T, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, T, tex, 0);
+    gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+    gl.clearBufferfv(gl.DEPTH, 0, ONE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(T, null);
+    return { fbo, tex, size };
   }
 
   /** Light direction; a tiny change is ignored so the static map is not redrawn for nothing. */
@@ -44,8 +50,7 @@ export class Shadows {
   drawStatic(scene: Scene, box: Box3): void {
     const c = this.statCam;
     box.getCenter(q);
-    const r = p.copy(box.max).sub(box.min).length() / 2 + 0.01;
-    this.place(c, q, r);
+    this.place(c, q, p.copy(box.max).sub(box.min).length() / 2 + 0.01);
     // Tighten to the box as the light sees it.
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < 8; i++) {
@@ -53,8 +58,7 @@ export class Shadows {
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
     }
     c.left = x0 - 0.2; c.right = x1 + 0.2; c.bottom = y0 - 0.2; c.top = y1 + 0.2; c.near = -z1 - 0.5; c.far = -z0 + 0.5;
-    c.updateProjectionMatrix();
-    this.draw(this.statRT, scene, c, U.uShS.value);
+    this.draw(this.stat, scene, c, U.uShS.value, false);
     this.dirty = false;
     this.redraws++;
   }
@@ -63,30 +67,30 @@ export class Shadows {
     const c = this.dynCam;
     this.place(c, at, radius * 3);
     // Move in whole texels, so edges don't crawl while the view follows someone.
-    const px = (radius * 2) / this.dynSize;
+    const px = (radius * 2) / this.dyn.size;
     p.copy(at).applyMatrix4(c.matrixWorldInverse);
-    const ox = Math.round(p.x / px) * px - p.x, oy = Math.round(p.y / px) * px - p.y;
+    // The light camera looks straight at `at`; shift by the part of a texel that `at` is off the world grid.
+    q.set(0, 0, 0).applyMatrix4(c.matrixWorldInverse);
+    const ox = q.x - Math.round(q.x / px) * px, oy = q.y - Math.round(q.y / px) * px;
     c.left = -radius + ox; c.right = radius + ox; c.bottom = -radius + oy; c.top = radius + oy; c.near = 0.1; c.far = radius * 6;
-    c.updateProjectionMatrix();
-    this.draw(this.dynRT, scene, c, U.uShD.value);
+    this.draw(this.dyn, scene, c, U.uShD.value, true);
   }
   /** No characters: park the map where nothing samples it. */
   noDynamic(): void { U.uShD.value.makeTranslation(9, 9, 9); }
 
   private place(c: OrthographicCamera, at: Vector3, back: number): void {
     c.position.copy(this.sun).multiplyScalar(back).add(at);
-    c.up.copy(Math.abs(this.sun.y) > 0.99 ? p.set(0, 0, 1) : up);
+    if (Math.abs(this.sun.y) > 0.99) c.up.set(0, 0, 1); else c.up.copy(up);
     c.updateMatrix(); // lookAt() reads the position from the matrix
     c.lookAt(at);
     c.updateMatrix(); c.updateMatrixWorld(true);
   }
-  private draw(rt: WebGLRenderTarget, scene: Scene, cam: OrthographicCamera, out: Matrix4): void {
+  private draw(m: Map2, scene: Scene, cam: OrthographicCamera, out: Matrix4, cull: boolean): void {
+    cam.updateProjectionMatrix();
     out.multiplyMatrices(HALF, cam.projectionMatrix).multiply(cam.matrixWorldInverse);
-    const g = this.gl;
-    g.setRenderTarget(rt);
-    g.state.buffers.depth.setMask(true);
-    g.clear(true, true, false);
-    g.render(scene, cam);
+    const l = this.lean;
+    l.into(m.fbo, m.size, m.size); l.writeDepth();
+    l.gl.clearBufferfv(l.gl.DEPTH, 0, ONE);
+    l.draw(scene, cam.matrixWorldInverse.elements, cam.projectionMatrix.elements, cull);
   }
-  dispose(): void { this.statRT.dispose(); this.dynRT.dispose(); this.statRT.depthTexture?.dispose(); this.dynRT.depthTexture?.dispose(); }
 }

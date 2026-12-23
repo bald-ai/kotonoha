@@ -29,6 +29,8 @@ export interface InteractDef {
   remote?: boolean;
   /** Shown by the UI on hover. */
   label?: string;
+  /** The Japanese sign on it, if any: the hover card shows what the player already knows (or guessed) about it. */
+  sign?: string;
   /** Only there while this is true. */
   when?: () => boolean;
   /** Wins over others that overlap on screen. Default 0. */

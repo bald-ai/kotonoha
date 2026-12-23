@@ -60,6 +60,8 @@ export class Lean {
   private f1 = new Float32Array(1); private f2 = new Float32Array(2); private f3 = new Float32Array(3); private f4 = new Float32Array(4); private f9 = new Float32Array(9); private f16 = new Float32Array(16);
   private viewM = new Float32Array(16); private projM = new Float32Array(16);
   private planes = new Float32Array(24);
+  /** Do everything except the actual drawing: warms up the JavaScript engine behind the ink. */
+  dry = false;
   /** Set by the pipeline once somebody asked for three's renderer. */
   three: WebGLRenderer | null = null;
 
@@ -165,6 +167,7 @@ export class Lean {
     for (let i = 0; i < rec.attrs.length; i++) if (rec.bufs[i].v !== rec.attrs[i].version) this.fill(rec.attrs[i], rec.bufs[i], gl.ARRAY_BUFFER);
     if (rec.ib.v !== rec.index.version) this.fill(rec.index, rec.ib, gl.ELEMENT_ARRAY_BUFFER);
     this.calls++; this.tris += (n / 3) * inst;
+    if (this.dry) return;
     if (rec.inst) gl.drawElementsInstanced(gl.TRIANGLES, n, rec.itype, geo.drawRange.start * rec.isize, inst); else gl.drawElements(gl.TRIANGLES, n, rec.itype, geo.drawRange.start * rec.isize);
   }
   private setFront(f: number): void { if (this.front !== f) { this.front = f; this.gl.frontFace(f < 0 ? this.gl.CW : this.gl.CCW); } }
@@ -183,7 +186,7 @@ export class Lean {
     }
     if (this.vao !== this.tri) { gl.bindVertexArray(this.tri); this.vao = this.tri; }
     this.calls++; this.tris++;
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!this.dry) gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   private tri: WebGLVertexArrayObject | null = null;
 
@@ -215,15 +218,16 @@ export class Lean {
   }
 
   private set(u: Uni): void {
-    const gl = this.gl, v = u.box.value as never as number & Float32Array & { x: number; y: number; z: number; w: number; r: number; g: number; b: number; elements: ArrayLike<number> };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const gl = this.gl, v = u.box.value as any; // number, typed array, or one of three's vector, colour and matrix classes
     if (v === null || v === undefined) return;
     switch (u.type) {
       case 0x1406: if (u.array) gl.uniform1fv(u.loc, v); else { this.f1[0] = v; gl.uniform1fv(u.loc, this.f1); } return;
-      case 0x8b50: if (ArrayBuffer.isView(v) || Array.isArray(v)) gl.uniform2fv(u.loc, v); else { const f = this.f2; f[0] = v.x; f[1] = v.y; gl.uniform2fv(u.loc, f); } return;
-      case 0x8b51: if (ArrayBuffer.isView(v) || Array.isArray(v)) gl.uniform3fv(u.loc, v); else { const f = this.f3; if (v.r !== undefined) { f[0] = v.r; f[1] = v.g; f[2] = v.b; } else { f[0] = v.x; f[1] = v.y; f[2] = v.z; } gl.uniform3fv(u.loc, f); } return;
-      case 0x8b52: if (ArrayBuffer.isView(v) || Array.isArray(v)) gl.uniform4fv(u.loc, v); else { const f = this.f4; f[0] = v.x; f[1] = v.y; f[2] = v.z; f[3] = v.w; gl.uniform4fv(u.loc, f); } return;
+      case 0x8b50: if (list(v)) gl.uniform2fv(u.loc, v); else { const f = this.f2; f[0] = v.x; f[1] = v.y; gl.uniform2fv(u.loc, f); } return;
+      case 0x8b51: if (list(v)) gl.uniform3fv(u.loc, v); else { const f = this.f3; if (v.r !== undefined) { f[0] = v.r; f[1] = v.g; f[2] = v.b; } else { f[0] = v.x; f[1] = v.y; f[2] = v.z; } gl.uniform3fv(u.loc, f); } return;
+      case 0x8b52: if (list(v)) gl.uniform4fv(u.loc, v); else { const f = this.f4; f[0] = v.x; f[1] = v.y; f[2] = v.z; f[3] = v.w; gl.uniform4fv(u.loc, f); } return;
       case 0x8b5b: { const e = v.elements ?? v, f = this.f9; for (let i = 0; i < 9; i++) f[i] = e[i]; gl.uniformMatrix3fv(u.loc, false, f); return; }
-      case 0x8b5c: if (ArrayBuffer.isView(v)) gl.uniformMatrix4fv(u.loc, false, v); else { const e = v.elements ?? v, f = this.f16; for (let i = 0; i < 16; i++) f[i] = e[i]; gl.uniformMatrix4fv(u.loc, false, f); } return;
+      case 0x8b5c: if (list(v)) gl.uniformMatrix4fv(u.loc, false, v); else { const e = v.elements ?? v, f = this.f16; for (let i = 0; i < 16; i++) f[i] = e[i]; gl.uniformMatrix4fv(u.loc, false, f); } return;
       case 0x1404: case 0x8b56: gl.uniform1i(u.loc, Number(v)); return;
       case 0x1405: gl.uniform1ui(u.loc, Number(v)); return;
       case 0x8b53: gl.uniform2i(u.loc, v.x, v.y); return;
@@ -424,5 +428,6 @@ export class Lean {
     return (m.geometry.index?.count ?? 0) / 3;
   }
 }
+const list = (v: unknown): boolean => ArrayBuffer.isView(v) || Array.isArray(v);
 const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const STD = Object.entries(SLOTS).map(([name, loc]) => ({ name, loc, type: 0 }));

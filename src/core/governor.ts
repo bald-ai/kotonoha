@@ -57,6 +57,8 @@ export class Governor {
     return false;
   }
   private costOfUp(): number { const a = Governor.STEPS[this.level], b = Governor.STEPS[Math.min(this.level + 1, Governor.STEPS.length - 1)]; return (b * b) / (a * a); }
+  /** Engine warm-up: run the arithmetic without changing anything. */
+  practise(): void { const p = this.period, k = this.known; this.learn(); this.period = p; this.known = k; }
   private clear(): void { this.late = this.seen = 0; this.calm = 0; }
   /** The refresh period is the shortest interval that keeps coming back. Longer ones are believed only when we can't draw any less. */
   private learn(): void {

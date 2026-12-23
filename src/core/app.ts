@@ -66,6 +66,7 @@ export class App {
     document.addEventListener('visibilitychange', () => (document.hidden ? this.pause() : this.resume()));
     window.addEventListener('pagehide', () => store.save());
     bus.on('action', (e) => { if (e.name === 'use') this.useNearest(); });
+    this.pipe.onRestored = () => { this.moodSeen = 0; this.shadows.dirty = true; };
     this.resize();
   }
   get shadows() { return this.pipe.shadows; }
@@ -127,19 +128,24 @@ export class App {
     this.sliceStart = t0;
     this.script.update(dt);
     if (!this.held.size || this.frames < 2) {
-      this.time += dt;
-      this.control(dt);
-      this.ctx?.update(dt);
-      this.cam.px = this.input.over || this.input.touch ? clamp(this.input.nx, -1, 1) : 0; this.cam.py = this.input.over || this.input.touch ? clamp(this.input.ny, -1, 1) : 0;
-      this.cam.update(dt);
-      if (this.ctx) this.ctx.reveal.update(dt);
-      this.mood.update(dt);
-      this.hovering();
-      for (let i = 0; i < this.late.length; i++) this.late[i](dt);
+      this.live(dt);
       if (draw) this.draw();
     }
     this.frames++;
     this.busyMs = performance.now() - t0;
+  }
+  /** Move the world on by dt. */
+  private live(dt: number): void {
+    const n = this.input;
+    this.time += dt;
+    this.control(dt);
+    this.ctx?.update(dt);
+    this.cam.px = n.over || n.touch ? clamp(n.nx, -1, 1) : 0; this.cam.py = n.over || n.touch ? clamp(n.ny, -1, 1) : 0;
+    this.cam.update(dt);
+    if (this.ctx) this.ctx.reveal.update(dt);
+    this.mood.update(dt);
+    this.hovering();
+    for (let i = 0; i < this.late.length; i++) this.late[i](dt);
   }
   /** Resolves on the next frame. */
   nextFrame(): Promise<void> { return new Promise((r) => { this.waiters.push(r); }); }
@@ -159,9 +165,14 @@ export class App {
   /** 0 = clear picture, 1 = covered in ink. */
   get cover(): number { return this.pipe.P.uWipe.value.x; }
   private moodSeen = 0;
+  private coveredAt = 0;
   draw(): void {
-    const p = this.pipe, c = this.ctx, gl = p.gl;
-    gl.info.reset();
+    const p = this.pipe, c = this.ctx;
+    if (p.lost) return;
+    // Under a closed ink cover nothing changes: leave the last picture on the screen and give the time to loading.
+    if (this.cover >= 1 && this.coveredAt === p.screen.x * 1e5 + p.screen.y) return;
+    this.coveredAt = this.cover >= 1 ? p.screen.x * 1e5 + p.screen.y : 0;
+    p.begin();
     this.uniforms();
     if (c && this.cover < 1) {
       c.matrices();
@@ -299,8 +310,22 @@ export class App {
   }
   private onBreathe: BlockTimer | null = null;
 
-  /** Close the ink, swap the scene, open the ink. */
-  async go(id: string, spawn?: string, how: { ink?: number; cut?: boolean } = {}): Promise<void> {
+  private waiting: { c: SceneCtx; from: string | null; spawn: string; unlock: () => void } | null = null;
+  /** The player pressed start: the scene behind the title becomes the game. Its start() runs now and 'scene:enter' is sent. */
+  begin(): void {
+    const w = this.waiting; if (!w) return;
+    this.waiting = null; w.unlock(); this.enter(w.c, w.spawn, w.from);
+  }
+  private enter(c: SceneCtx, spawn: string, from: string | null): void {
+    const s = c.def.start?.(c, spawn);
+    if (s) s.catch((err: unknown) => console.error(`start of "${c.id}"`, err));
+    bus.emit('scene:enter', { id: c.id, from });
+  }
+  /**
+   * Close the ink, swap the scene, open the ink.
+   * cut: no ink. ink: 0 = paper, 1 = black ink. backdrop: only show it (title screen); the scene starts when begin() is called.
+   */
+  async go(id: string, spawn?: string, how: { ink?: number; cut?: boolean; backdrop?: boolean } = {}): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     const unlock = this.input.lock('scene'), from = this.ctx?.id ?? null, w = this.pipe.P.uWipe.value, cut = how.cut || params.cut;
@@ -315,10 +340,10 @@ export class App {
       if (old) { old.dispose(); }
       this.adopt(next, spawn);
       await this.warm(next);
-      store.setScene(id, spawn ?? '');
-      const start = next.def.start?.(next, spawn ?? Object.keys(next.def.spawns)[0]);
-      if (start) start.catch((err: unknown) => console.error(`start of "${id}"`, err));
-      bus.emit('scene:enter', { id, from });
+      const door = spawn && next.def.spawns[spawn] ? spawn : Object.keys(next.def.spawns)[0];
+      this.waiting?.unlock(); this.waiting = null;
+      if (how.backdrop) { this.waiting = { c: next, from, spawn: door, unlock: this.input.lock('title') }; bus.emit('scene:backdrop', { id }); }
+      else { store.setScene(id, spawn ?? ''); this.enter(next, door, from); }
       if (cut) { w.x = 0; next.openedNow(); } else {
         void this.script.wait(0.45).then(() => unlock());
         await this.script.tween(1.05, (k) => { w.x = 1 - k; }, ease.soft);
@@ -345,44 +370,45 @@ export class App {
   }
   /** Compile what is new and push the meshes to the GPU while the ink still covers the picture, a few per frame. */
   private async warm(c: SceneCtx): Promise<void> {
-    const gl = this.pipe.gl, cam = this.cam.cam;
+    const lean = this.pipe.lean, roots = [c.scene, c.fx, c.castStill, c.castLive], todo: Mesh[] = [];
     this.uniforms(); c.matrices();
-    gl.setRenderTarget(this.pipe.target);
-    for (const s of [c.scene, c.fx, c.castStill, c.castLive]) await this.compile(s);
-    gl.setRenderTarget(this.pipe.target);
-    const kids = c.scene.children.filter((k) => (k as Mesh).isMesh) as Mesh[];
+    lean.compile(...roots);
+    while (!lean.compiled()) await this.nextFrame();
+    for (const r of roots) r.traverse((o2) => { if ((o2 as Mesh).isMesh) todo.push(o2 as Mesh); });
     let n = 0;
-    for (const k of kids) { const was = k.visible; k.visible = false; warmList.push([k, was]); }
-    for (const [k, was] of warmList) {
-      k.visible = true; const cull = k.frustumCulled; k.frustumCulled = false;
-      gl.setRenderTarget(this.pipe.target); gl.render(c.scene, cam);
-      k.frustumCulled = cull; k.visible = false; void was;
-      n += k.geometry.index?.count ?? 0;
-      if (n > 120000) { n = 0; await this.nextFrame(); }
-    }
-    for (const [k, was] of warmList) k.visible = was;
-    warmList.length = 0;
+    for (const m of todo) { n += 2000 + lean.upload1(m); if (n > 60000) { n = 0; await this.nextFrame(); } }
     await this.nextFrame();
+    // One hidden drawing of everything: the first real one then has nothing left to prepare.
+    this.pipe.begin(); this.shadows.drawStatic(c.castStill, c.bounds);
+    await this.nextFrame();
+    if (!this.limber) { this.limber = true; await this.stretch(); }
   }
+  private limber = false;
+  /**
+   * Browsers run new code slowly and wastefully until it has been called some hundred times. Do that behind the first ink, with a stopped
+   * clock and without drawing, so that the first minute of play is as smooth as the tenth.
+   */
+  private async stretch(): Promise<void> {
+    const lean = this.pipe.lean, w = this.pipe.P.uWipe.value, x = w.x, seen = this.frames, t0 = performance.now();
+    for (let done = 0; done < 700;) {
+      const t = performance.now();
+      lean.dry = true; w.x = 0;
+      while (done < 700 && performance.now() - t < 12) { done++; this.live(0); this.governor.practise(); if (done % 4 === 0) this.draw(); }
+      lean.dry = false; w.x = x;
+      await this.nextFrame();
+    }
+    this.frames = seen + 1;
+    this.stretchMs = performance.now() - t0;
+  }
+  stretchMs = 0;
 
-  /** Shaders for everything in a scene, without blocking where the browser can do that. */
-  private async compile(s: Scene): Promise<void> {
-    const gl = this.pipe.gl;
-    if (gl.extensions.has('KHR_parallel_shader_compile')) await gl.compileAsync(s, this.cam.cam); else gl.compile(s, this.cam.cam);
-  }
   /** Compile everything that every scene needs, once. */
   async boot(): Promise<void> {
-    const gl = this.pipe.gl;
-    const all = new Scene(), fx = new Scene();
-    all.matrixWorldAutoUpdate = fx.matrixWorldAutoUpdate = false;
-    for (const m of warmMeshes()) all.add(m);
-    for (const m of this.weather.meshes) fx.add(m);
-    this.uniforms();
-    gl.setRenderTarget(this.pipe.target);
-    const jobs = [this.compile(all), this.compile(fx)];
-    gl.setRenderTarget(null);
-    for (const p of this.pipe.passes) jobs.push(this.compile(p.scene));
-    await Promise.all(jobs);
+    const all = new Scene();
+    for (const m of [...warmMeshes(), ...this.weather.meshes]) all.add(m);
+    this.pipe.compile(); this.pipe.lean.compile(all);
+    while (!this.pipe.lean.compiled()) await this.nextFrame();
+    for (const m of this.weather.meshes) { this.pipe.lean.upload1(m); m.removeFromParent(); }
   }
 
   // ---------------------------------------------------------------- for tests and tools
@@ -401,7 +427,6 @@ export class App {
     return r;
   }
 }
-const warmList: [Mesh, boolean][] = [];
 const round = (x: number) => Math.round(x * 1000) / 1000;
 const chan = typeof MessageChannel === 'undefined' ? null : new MessageChannel();
 let macroDone: (() => void) | null = null;

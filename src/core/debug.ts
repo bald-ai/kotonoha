@@ -45,9 +45,9 @@ export function installDebug(app: App, ready: Promise<void>): void {
     draw: () => { app.draw(); },
     postcard: () => postcardLine(app),
     perf: () => {
-      const i = app.pipe.gl.info;
+      const i = app.pipe.lean;
       return {
-        scene: app.ctx?.id, calls: i.render.calls, triangles: i.render.triangles, programs: i.programs?.length ?? 0, geometries: i.memory.geometries, textures: i.memory.textures, frameMs: app.busyMs, frames: app.frames,
+        scene: app.ctx?.id, calls: i.calls, triangles: i.tris, programs: i.alive.programs, geometries: i.alive.geometries, textures: i.alive.textures, frameMs: app.busyMs, frames: app.frames,
         size: [app.pipe.size.x, app.pipe.size.y], use: app.pipe.use.x, screen: [app.pipe.screen.x, app.pipe.screen.y], shadowRedraws: app.shadows.redraws, build: app.buildStats, meshes: app.ctx?.scene.children.length ?? 0,
       };
     },

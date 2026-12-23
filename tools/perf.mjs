@@ -90,17 +90,17 @@ for (const id of ids) {
   const p = await page.evaluate(() => __k.perf());
   // Come and go three times: everything a scene made must disappear again.
   const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; };
-  const h0 = await heap(), m0 = await page.evaluate(() => { const m = __k.app.pipe.gl.info.memory; return [m.geometries, m.textures]; });
+  const h0 = await heap(), m0 = await page.evaluate(() => { const m = __k.app.pipe.lean.alive; return [m.geometries, m.textures]; });
   for (let i = 0; i < 3; i++) await page.evaluate((id) => __k.goto(id), id);
   await page.waitForTimeout(300);
-  const h1 = await heap(), m1 = await page.evaluate(() => { const m = __k.app.pipe.gl.info.memory; return [m.geometries, m.textures]; }), again = await page.evaluate(() => __k.perf().build);
+  const h1 = await heap(), m1 = await page.evaluate(() => { const m = __k.app.pipe.lean.alive; return [m.geometries, m.textures]; }), again = await page.evaluate(() => __k.perf().build);
   const worst = (k) => Math.max(ink[k], flood[k], col[k]);
   const row = { id, calls: worst('calls'), tris: worst('tris'), passes: worst('passes'), js50: Math.max(ink.js50, col.js50), js95: Math.max(ink.js95, col.js95), alloc: Math.max(ink.alloc, col.alloc), uploads: worst('uploads'), links: worst('links'), sync: worst('sync'), build: Math.min(p.build.total, again.total), block: Math.min(p.build.longest, again.longest), leak: (h1 - h0) / 3 / 1024, geo: m1[0] - m0[0], tex: m1[1] - m0[1], errors: page.problems.length };
   table.push(row);
   for (const k of ['calls', 'passes', 'alloc', 'uploads', 'links', 'sync', 'build', 'block', 'js50', 'js95']) check(id, k, row[k], LIMIT[k]);
   check(id, 'triangles', row.tris, LIMIT.tris); if (row.geo > 0 || row.tex > 0) fail.push(`${id}: leaks ${row.geo} geometries and ${row.tex} textures in three visits`); check(id, 'heap growth per visit (KB)', row.leak, 300);
   if (page.problems.length) { fail.push(`${id}: console errors: ${page.problems.slice(0, 3).join(' | ').slice(0, 400)}`); }
-  if (o.who) { console.log(`\n${id}: bytes per frame by function (steady, colour state)`); for (const [k, v] of col.who) console.log(String(v).padStart(7) + '  ' + k); }
+  if (o.who) for (const [t, m] of [['first seconds, ink state', ink], ['later, colour state', col]]) { console.log(`\n${id}: ${Math.round(m.alloc)} bytes per frame by function (${t})`); for (const [k, v] of m.who) console.log(String(v).padStart(7) + '  ' + k); }
   await s.close();
 }
 check('file', 'size in bytes', size, LIMIT.size);

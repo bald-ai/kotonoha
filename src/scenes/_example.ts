@@ -2,7 +2,7 @@
  * EXAMPLE SCENE — copy this file to start a new one. It shows everything a scene usually needs, in the order you need it.
  * Open it with #scene=example (add &state=colour to see it fully named).
  */
-import { circle, curve, fbm2, rng, scatter, type V2 } from '../kit/geo';
+import { curve, fbm2, rng, scatter, type V2 } from '../kit/geo';
 import { defineScene } from '../core/scene';
 import { MOODS } from '../core/mood';
 
@@ -89,8 +89,9 @@ export default defineScene({
     ctx.nav.block({ x: 2.6, z: 5.2, r: 0.3 });
 
     // 9. Things to click.
-    const stone = ctx.prop(ctx.geo(9).group(() => {}).g, { shadow: 'still' });
-    stone.geometry = (() => { const s = ctx.geo(9); s.ico(0.5, 2, { color: '#97938a', kind: 'stone' }).noise(0.18, 1.6).scale(1, 0.8, 0.8).smooth(30); return s.bake(); })();
+    const s = ctx.geo(9);
+    s.ico(0.5, 2, { color: '#97938a', kind: 'stone' }).noise(0.18, 1.6).scale(1, 0.8, 0.8).smooth(30);
+    const stone = ctx.prop(s);                             // a prop has its own position and may move
     stone.position.set(-2.2, land(-2.2, 6.4) + 0.3, 6.4);
     ctx.nav.block({ x: -2.2, z: 6.4, r: 0.45 });
     ctx.interact({ id: 'stone', at: stone, r: 0.6, label: 'A round stone', use: async () => { ctx.player.hop(0.2); await ctx.tween(0.6, (k) => { stone.rotation.z = -k * Math.PI * 0.5; stone.position.x = -2.2 + k * 0.7; }); } });
@@ -103,7 +104,6 @@ export default defineScene({
     }) });
     ctx.interact({ id: 'river', at: [3.4, WATER, 2.3], r: 1.2, label: 'Name the river', when: () => !ctx.named('川'), use: () => ctx.name('川', [3.4, WATER, 2.3]) });
     ctx.interact({ id: 'hills', at: [2, 5, -17], r: 3, remote: true, label: 'Name the mountains', when: () => !ctx.named('山'), use: () => ctx.name('山', [2, 2, -14], { reach: 60 }) });
-    void circle;
   },
 
   async start(ctx) {

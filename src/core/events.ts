@@ -13,8 +13,10 @@ import type { Flag } from './store';
 export interface Events {
   /** The first click, tap or key press. Start audio here. */
   gesture: undefined;
-  /** A scene is on screen and playable. */
+  /** A scene is on stage and playable. */
   'scene:enter': { id: string; from: string | null };
+  /** A scene runs behind the title screen: no music, no title card, no input. 'scene:enter' follows when app.begin() is called. */
+  'scene:backdrop': { id: string };
   /** About to leave (the ink is closing). */
   'scene:leave': { id: string; to: string };
   /** A word was understood and its colour starts to flood out. */

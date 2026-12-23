@@ -12,7 +12,7 @@
  * Make them once in build(), never during play, and prefer a `kind` over a new material whenever that will do.
  */
 import {
-  CustomBlending, DoubleSide, FrontSide, GLSL3, Matrix4, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor, type IUniform, type Texture,
+  CustomBlending, DoubleSide, FrontSide, GLSL3, Matrix4, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor, type IUniform,
 } from 'three';
 import { DEPTH_FRAG, GLOBALS, WORLD_FRAG, WORLD_VERT } from './look';
 
@@ -30,9 +30,9 @@ export const U = {
   uRevX: { value: new Float32Array(128) },
   uShS: { value: new Matrix4() },
   uShD: { value: new Matrix4() },
-  uShadowS: { value: null as Texture | null },
-  uShadowD: { value: null as Texture | null },
-  uNoise: { value: null as Texture | null },
+  uShadowS: { value: null as WebGLTexture | null },
+  uShadowD: { value: null as WebGLTexture | null },
+  uNoise: { value: null as WebGLTexture | null },
   uLight: { value: new Vector3(1, 1, 1) },
   uShade: { value: new Vector3(0.6, 0.6, 0.7) },
   uPaper: { value: new Vector3(1, 1, 1) },
