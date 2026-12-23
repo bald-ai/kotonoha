@@ -48,7 +48,7 @@ const POOL = { head: 'uniform vec4 uPool[5];', surface: /* glsl */ `
 export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promise<Place> {
   const st = new Stage(ctx, { shot: SHOTS.main, seed: 3 });
   // ── ground
-  const low = st.land(LAND.low, { y: Y.low, side: 'none', relief: 0.10, color: P.ground2, color2: P.ground, cell: 1.5, walk: false });
+  const low = st.land(LAND.low, { y: Y.low, side: 'none', relief: 0.10, color: P.ground2, color2: P.ground, cell: 1.5, step: 2, walk: false });
   await ctx.breathe();
   const SIDE = '#cbc4b2';
   const terrace = st.land(LAND.terrace, { y: Y.terrace, side: 'rock', sideColor: SIDE, relief: 0.07, walk: false, color: '#d8c294', color2: P.ground });
