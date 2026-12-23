@@ -104,7 +104,7 @@ export function landShape(pts: readonly Pt[], o: LandOpts = {}, id = 200): Land 
       const a = (i0 + k) % n, kind = kinds[a]; let m = 1; while (k + m < n && kinds[(a + m) % n] === kind) m++;
       const whole = m === n, idx = Array.from({ length: m + 1 }, (_, i) => (a + i) % n);
       const run: Run = { p: idx.map((i) => line[i]), n: idx.map((i) => nor[i]), h: idx.map((i) => height(line[i][0], line[i][1])), closed: whole, bottom: y - drop, drop, seed: seed + a, word, P, color: o.sideColor, topId: lined ? undefined : topId, turf: c1, notches };
-      if (kind === 'rock') rockFace(g, run); else if (kind === 'wall') wallFace(g, run); else if (kind === 'bank') slope(g, run, 0.95, P.turf2, P.earth); else if (kind === 'shore') slope(g, run, 3.2, P.sand, P.bed); else if (kind === 'cut') slope(g, run, 0.12, P.earth, mix(P.earth, P.rock2, 0.55));
+      if (kind === 'rock') rockFace(g, run); else if (kind === 'wall') wallFace(g, run); else if (kind === 'bank') slope(g, run, 0.95, P.turf2, mix(P.earth, P.rock, 0.45)); else if (kind === 'shore') slope(g, run, 3.2, P.sand, P.bed); else if (kind === 'cut') slope(g, run, 0.12, mix(P.earth, P.rock, 0.35), mix(P.earth, P.rock2, 0.6));
       k += m;
     }
   });
@@ -131,7 +131,7 @@ export function rockFace(g: Geo, r: Run): Part {
       let o = push + 0.04 + u * skew * 0.4;
       for (let q = 1; q <= level; q++) {
         const at = Math.min(D - 0.1 - (level - q) * 0.08, D * ((q - 0.3) / level) * (0.74 + 0.52 * h(k, q, 7)) + 0.14 + u * skew * 0.4), t = at / D, ledge = Math.max(0, h(k, q, 9) - 0.2) * 0.95 * reach;
-        V(at, o, mix(hi, lo, t * 0.8), lerp(0.98, 0.66, t)); V(at + 0.04 + ledge * 0.12, o + ledge, mix(mix(hi, lo, t), r.P.moss, ledge > 0.1 ? 0.7 : 0.1), lerp(1.05, 0.85, t));
+        V(at, o, mix(hi, lo, t * 0.8), lerp(0.98, 0.66, t)); V(at + 0.04 + ledge * 0.12, o + ledge, mix(mix(hi, lo, t), r.P.moss, ledge > 0.1 ? 0.4 : 0.05), lerp(1.05, 0.85, t));
         o += ledge + 0.06 + 0.12 * h(k, q, 11);
       }
       V(D, o + 0.1, lo, 0.4);

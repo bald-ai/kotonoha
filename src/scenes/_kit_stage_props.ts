@@ -1,6 +1,6 @@
 /**
- * GALLERY of the props in src/kit/arch, one plinth each. #scene=kitprops --cam <name>
- * Only the plinth the camera looks at is visible. Contact sheet: python3 has no part in this: node tools/shot.mjs --script <json> with many cams.
+ * GALLERY of everything in src/kit/arch and of the edges and ways of src/kit/stage, one plinth at a time. #scene=kitprops --cam <name>
+ * All plinths stand at the origin; only the one the camera asks for is visible. Contact sheet: node tools/shot.mjs --script <json> with one job per name.
  */
 import { MOODS } from '../core/mood';
 import { defineScene } from '../core/scene';
@@ -8,42 +8,57 @@ import type { Shot } from '../core/camera';
 import { PIGMENT as C } from '../core/look-palette';
 import { circle, type Geo } from '../kit/geo';
 import * as A from '../kit/arch';
-import { inset } from '../kit/stage';
+import { inset, land, steps, steppingStones, trail } from '../kit/stage';
 import type { Mesh } from 'three';
 
 type Make = (g: Geo, word: number) => A.Built;
-interface Station { make: Make; /** frame height */ h: number; /** look height */ y: number; yaw?: number; x?: number; pitch?: number; floor?: number }
+interface Station { make: Make; /** frame height */ h: number; /** look height */ y: number; yaw?: number; x?: number; pitch?: number; /** below 0 = it stands in water, 'none' = brings its own ground */ floor?: number | 'none' }
 const row = (g: Geo, list: readonly [(g: Geo) => A.Built, number, number?, number?][]): A.Built => { const all = list.map(([f, x, z, yaw]) => A.place(f(g), [x, 0, z ?? 0], yaw ?? 0)); return { ...all[0], lights: all.flatMap((b) => b.lights) }; };
 
-const STATIONS: Record<string, Station> = {
+export const STATIONS: Record<string, Station> = {
+  torii: { make: (g, word) => A.torii(g, { word }), h: 6.4, y: 2.5, yaw: 18 },
+  toriiDark: { make: (g, word) => row(g, [[(q) => A.torii(q, { word, style: 'dark', height: 3.8 }), -2.4], [(q) => A.torii(q, { word, style: 'stone', height: 3.4, rope: false }), 2.4]]), h: 6, y: 1.9, yaw: 12 },
+  lanterns: { make: (g, word) => row(g, [[(q) => A.stoneLantern(q, { word }), -0.8], [(q) => A.stoneLantern(q, { word, kind: 'yukimi' }), 0.9, 0.3, 0.3]]), h: 3, y: 0.95, yaw: 12 },
+  bridge: { make: (g, word) => A.archBridge(g, { word }), h: 4.6, y: 0.9, yaw: 22, floor: -0.7 },
+  plank: { make: (g, word) => row(g, [[(q) => A.plankBridge(q, { word }), 0], [(q) => A.slabBridge(q, { word }), 0, 2.4, 0.1]]), h: 4, y: 0.4, yaw: 24, floor: -0.3 },
+  signs: { make: (g, word) => row(g, (['slab', 'tall', 'round', 'point'] as const).map((shape, i) => [(q: Geo) => A.signStone(q, { word, shape, seed: i + 2, height: [1.8, 2, 1.3, 1.7][i] }), (i - 1.5) * 1.75] as const)), h: 4, y: 0.95, yaw: 10 },
+  marks: { make: (g, word) => row(g, [[(q) => A.milestone(q, { word }), -2.2], [(q) => A.milestone(q, { word, old: true, height: 2.1, width: 0.6, seed: 3 }), -0.6], [(q) => A.seat(q, { word, mark: 'sun' }), 0.9, 0.3], [(q) => A.seat(q, { word, mark: 'moon' }), 2.3, 0.3]]), h: 3.6, y: 0.9, yaw: 10 },
+  stele: { make: (g, word) => A.stele(g, { word }), h: 3.6, y: 1.1, yaw: 14 },
+  shrine: { make: (g, word) => A.shrine(g, { word }), h: 4.6, y: 1.6, yaw: 28 },
+  mirror: { make: (g, word) => A.skyMirror(g, { word }), h: 4.4, y: 1.6, yaw: 16 },
+  water: { make: (g, word) => row(g, [[(q) => A.basin(q, { word }), -1.2], [(q) => A.fire(q, { word }), 0.8, -0.3], [(q) => A.fire(q, { word, kind: 'bowl' }), 1.9, 0.5]]), h: 3.2, y: 0.8, yaw: 12 },
+  inkstone: { make: (g, word) => A.inkstone(g, { word }), h: 3.6, y: 0.4, yaw: 22, pitch: 18 },
+  paper: { make: (g, word) => { const a = A.tagLine(g, [-3.2, 2, 0], [-0.6, 2.1, 0], { word, n: 5 }), b = A.lanternLine(g, [-0.2, 2.2, 0], [3, 2.2, 0], { word, n: 4 }); return { ...a, lights: b.lights }; }, h: 3.6, y: 1.5, yaw: 8 },
+  edges: { floor: 'none', h: 7.6, y: 0.9, yaw: 0, make: (g) => g && (['rock', 'wall', 'bank', 'cut'] as const).map((side, i) => land(g, [[-6.4 + i * 3.3, 1.2, '!'], [-3.4 + i * 3.3, 1.2, '!'], [-3.5 + i * 3.3, -2, '!'], [-6.3 + i * 3.3, -2, '!']], { y: 1.6, side, drop: 1.6, seed: 3 + i })) && A.built(g.group(() => {})) },
+  cliff: { floor: 'none', h: 9, y: 2.2, yaw: 14, make: (g) => { land(g, [[-7, 1], [-2, 2.4], [3, 1.2], [8, 2], [8, -5], [-7, -5]], { y: 4.4, side: 'rock', drop: 4.6, seed: 5 }); return A.built(g.group(() => {})); } },
+  ways: { h: 6, y: 0.7, yaw: 6, make: (g) => { land(g, [[-6, -1.5], [6, -1.5], [6, -4.5], [-6, -4.5]], { y: 1.4, side: 'rock', drop: 1.4 }); steps(g, [[-3.6, 2.2], [-3.4, -1.3]], 0, 1.4, { width: 2 }); steps(g, [[0, 2.4], [0.2, -1.3]], 0, 1.4, { width: 1.6, kind: 'logs' }); steps(g, [[3.4, 2], [3.4, -1.3]], 0, 1.4, { width: 1.7, kind: 'blocks' }); trail(g, [[-3.4, 5.5], [-2.6, 3.6], [-3.6, 2.4]], () => 0.004); steppingStones(g, [[4.6, 5], [2.2, 4], [0.2, 2.6]], 0.01); return A.built(g.group(() => {})); } },
   pier: { make: (g, word) => A.place(A.pier(g, { word }), [-1.6, 0, -5.4]), h: 6.4, y: 0.2, yaw: 38, pitch: 15, floor: -1.1 },
   boats: { make: (g, word) => row(g, [[(q) => A.punt(q, { word }), -1.6, 0, 0.9], [(q) => A.raft(q, { word }), 2.2, 0.3, 0.5]]), h: 4.6, y: 0.3, yaw: 10, pitch: 20, floor: -0.12 },
-  posts: { make: (g, word) => row(g, [[(q) => A.bridgePost(q, { word, rail: 1 }), -1.9, 0], [(q) => A.bridgePost(q, { word, style: 'old', height: 1.1 }), -0.4, -0.3], [(q) => A.mooringStone(q, { word }), 1.0, 0.1], [(q) => A.umbrellaStand(q, { word, n: 0 }), 2.7, -0.2], [(q) => A.umbrellaStand(q, { word, n: 3 }), 4.0, 0.1]]), h: 3.6, y: 0.8, x: 1, yaw: 8 },
+  posts: { make: (g, word) => row(g, [[(q) => A.bridgePost(q, { word, rail: 1 }), -2.9, 0], [(q) => A.bridgePost(q, { word, style: 'old', height: 1.1 }), -1.4, -0.3], [(q) => A.mooringStone(q, { word }), 0, 0.1], [(q) => A.umbrellaStand(q, { word, n: 0 }), 1.6, -0.2], [(q) => A.umbrellaStand(q, { word, n: 3 }), 3, 0.1]]), h: 3.8, y: 0.8, yaw: 8 },
   umbrellas: { make: (g, word) => row(g, [[(q) => { const u = A.umbrella(q, { word, r: 0.8 }); u.part.rotX(0.5).move(0, 1.5, 0); return u; }, -1.6], [(q) => { const u = A.umbrella(q, { word, r: 0.8, color: C.azurite, open: 0.6 }); u.part.move(0, 1.6, 0); return u; }, 0.1], [(q) => { const u = A.umbrella(q, { word, r: 0.8, color: C.ochre, ring: false }); u.part.rotX(1.75).move(0, 0.8, 0); return u; }, 2]]), h: 3, y: 0.9, yaw: 5 },
   lamps: { make: (g, word) => row(g, [[(q) => A.poleLantern(q, { word }), -2], [(q) => A.poleLantern(q, { word, style: 'box' }), 0], [(q) => A.poleLantern(q, { word, style: 'twin' }), 1.9]]), h: 4.4, y: 1.5, yaw: 8 },
-  boards: { make: (g, word) => row(g, [[(q) => A.noticePost(q, { word }), -1.9], [(q) => A.noticePost(q, { word, style: 'plain' }), -0.4, 0.2], [(q) => A.postBox(q, { word }), 0.95, 0.1], [(q) => A.stake(q, { word }), 2, 0.3]]), h: 3, y: 0.9, yaw: 6 },
+  boards: { make: (g, word) => row(g, [[(q) => A.noticePost(q, { word }), -1.6], [(q) => A.noticePost(q, { word, style: 'plain' }), -0.2, 0.2], [(q) => A.postBox(q, { word }), 1.1, 0.1], [(q) => A.stake(q, { word }), 2.1, 0.3]]), h: 3, y: 0.9, yaw: 6 },
   signpost: { make: (g, word) => row(g, [[(q) => A.signpost(q, { word, arms: [{ to: 'up' }, { to: 0.2 }, { to: 2.9 }] }), -0.8], [(q) => A.signpost(q, { word, arms: [{ to: 0 }] }), 1.9, 0.2]]), h: 4, y: 1.3, yaw: 6 },
-  bench: { make: (g, word) => row(g, [[(q) => A.bench(q, { word }), -1.7], [(q) => A.bench(q, { word, style: 'wood', width: 1.6 }), 1, -0.1], [(q) => A.stump(q, { word }), 2.6, 0.3], [(q) => A.stump(q, { word, r: 0.24, h: 0.26, seed: 4 }), 3.3, 0.6]]), h: 3.2, y: 0.6, x: 0.5, yaw: 12, pitch: 16 },
-  rings: { make: (g, word) => row(g, [[(q) => A.plantingRing(q, { word }), -1.7], [(q) => A.lookingStone(q, { word }), 0.4, 0.2], [(q) => A.lookingStone(q, { word, mossy: true, seed: 3 }), 2.1, 0.2]]), h: 3.2, y: 0.2, x: 0.1, yaw: 8, pitch: 24 },
+  bench: { make: (g, word) => row(g, [[(q) => A.bench(q, { word }), -1.7], [(q) => A.bench(q, { word, style: 'wood', width: 1.6 }), 0.8, -0.1], [(q) => A.stump(q, { word }), 2.2, 0.3], [(q) => A.stump(q, { word, r: 0.24, h: 0.26, seed: 4 }), 2.9, 0.6]]), h: 3.4, y: 0.6, yaw: 12, pitch: 16 },
+  rings: { make: (g, word) => row(g, [[(q) => A.plantingRing(q, { word }), -1.7], [(q) => A.lookingStone(q, { word }), 0.4, 0.2], [(q) => A.lookingStone(q, { word, mossy: true, seed: 3 }), 2.1, 0.2]]), h: 3.2, y: 0.2, yaw: 8, pitch: 24 },
   rope: { make: (g, word) => A.ropeLine(g, [[-3.4, 0, 0.8], [-1.2, 0, 0.2], [1.2, 0, 0.5], [3.4, 0, -0.4]], { word, boards: [0.12, 0.5, 0.88] }), h: 3.4, y: 0.6, yaw: 5 },
   farStage: { make: (g, word) => A.farStage(g, { word }), h: 7, y: 2, yaw: 12 },
 };
-const names = Object.keys(STATIONS), spot = (i: number): [number, number] => [(i % 4) * 20, Math.floor(i / 4) * -20];
-const shots = Object.fromEntries(names.map((n, i): [string, Shot] => { const s = STATIONS[n], [x, z] = spot(i); return [n, { look: [x + (s.x ?? 0), s.y, z], yaw: s.yaw ?? 12, pitch: s.pitch ?? 13, fov: 20, frame: [s.h * 1.78, s.h] }]; })) as Record<string, Shot>;
-const plinths: { m: Mesh[]; x: number; z: number }[] = [];
+const names = Object.keys(STATIONS), meshes: Mesh[][] = [];
+// A hair of depth in the look point tells update() which plinth is wanted.
+const shots = Object.fromEntries(names.map((n, i): [string, Shot] => { const s = STATIONS[n], look = [s.x ?? 0, s.y, 0.0001 * i] as const; return [n, { look, yaw: s.yaw ?? 12, pitch: s.pitch ?? 13, fov: 20, frame: [s.h * 1.78, s.h] }]; })) as Record<string, Shot>;
 
 export default defineScene({
   id: 'kitprops', title: 'Props', words: ['物'], mood: { ...MOODS.goldenHour, sunYaw: -60, sunPitch: 34, leaves: 0 },
   shots: { main: shots[names[0]], ...shots },
   spawns: { start: { at: [200, 0, 0], yaw: 0 } },
   async build(ctx) {
-    plinths.length = 0; const w = ctx.ch('物');
+    meshes.length = 0; const w = ctx.ch('物');
     for (let i = 0; i < names.length; i++) {
-      const s = STATIONS[names[i]], g = ctx.geo(100 + i), [x, z] = spot(i), b = s.make(g, w), f = s.floor ?? 0; g.all().move(x, 0, z);
-      for (const l of b.lights) ctx.light([l.at[0] + x, l.at[1], l.at[2] + z], { r: l.r, ...(l.color ? { color: l.color } : {}) });
-      if (f < 0) g.extrude(circle(7.4, 36), 0.1, { color: C.stream, kind: 'water', sway: 1, line: 'thin' }).move(x, f < -0.5 ? f : -0.1, z); else g.extrude(inset(circle(7, 36), 0), 0.5, { bevel: 0.1, color: C.sand, kind: 'ground', line: 'thin' }).move(x, -0.5, z);
-      plinths.push({ m: [ctx.add(g)], x, z }); await ctx.breathe();
+      const s = STATIONS[names[i]], g = ctx.geo(100 + i), b = s.make(g, w), f = s.floor ?? 0; void b;
+      const p = ctx.geo(300 + i); if (f !== 'none') { if (f < 0) p.extrude(circle(9, 40), 0.1, { color: C.stream, kind: 'water', sway: 1, line: 'thin' }).move(0, f < -0.5 ? f : -0.1, 0); else p.extrude(inset(circle(8, 40), 0), 0.5, { bevel: 0.1, color: C.sand, kind: 'ground', line: 'thin' }).move(0, -0.5, 0); } else p.extrude(circle(12, 40), 0.1, { color: C.sand, kind: 'ground', line: 'thin' }).move(0, -0.12, 0);
+      meshes.push([ctx.prop(g, { shadow: 'live' }), ctx.prop(p, { shadow: false })]); await ctx.breathe();
     }
   },
-  update(_dt, ctx) { const l = ctx.cam.shot.look; for (const p of plinths) { const on = Math.hypot(l[0] - p.x, l[2] - p.z) < 6; for (const m of p.m) m.visible = on; } },
+  update(_dt, ctx) { const k = Math.round(ctx.cam.shot.look[2] / 0.0001); meshes.forEach((l, i) => { for (const m of l) m.visible = i === k; }); },
 });

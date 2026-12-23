@@ -19,7 +19,7 @@ export interface ToriiOpts extends PropOpts {
 /** faces.board; at.through = the middle of the opening, at.front / at.back = 1.4 m before and behind it, at.rope. */
 export function torii(g: Geo, o: ToriiOpts = {}): Built {
   const H = o.height ?? 4.6, S = H * (o.span ?? 0.74), B = palOf(o).built, G = palOf(o).ground, st = o.style ?? 'red', word = o.word ?? 0, stone = st === 'stone', kind = stone ? 'stone' : 'wood';
-  const main = stone ? G.stone : st === 'wood' ? B.grey : st === 'dark' ? mix(PIGMENT.bengara, PIGMENT.lapis, 0.4) : B.red, cap = stone ? G.stone2 : st === 'wood' ? B.wood2 : B.black;
+  const main = stone ? G.stone : st === 'wood' ? B.grey : st === 'dark' ? mix(PIGMENT.bengara, PIGMENT.lapis, 0.16) : B.red, cap = stone ? G.stone2 : st === 'wood' ? B.wood2 : B.black;
   const R = H * 0.052, yN = H * 0.715, hN = H * 0.068, yS = H * 0.875, x0 = S / 2;
   const lift = (x: number, half: number, k: number) => k * Math.abs(x / half) ** 2.5;
   const beam = (half: number, y: number, h: number, d: number, k: number, color: string | number | readonly [number, number, number]) => bar(g, Array.from({ length: 17 }, (_, i) => { const x = (i / 8 - 1) * half; return [x, y + lift(x, half, k), 0] as const; }), d, (t) => h * (1 + 0.16 * Math.abs(t * 2 - 1) ** 3), { color, kind, word });

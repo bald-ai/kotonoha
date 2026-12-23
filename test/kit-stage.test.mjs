@@ -14,6 +14,11 @@ const PROPS = {
   archBridge: [(g) => arch.archBridge(g), 3400], plankBridge: [(g) => arch.plankBridge(g), 1800], slabBridge: [(g) => arch.slabBridge(g), 200],
   signStone: [(g) => arch.signStone(g), 900], milestone: [(g) => arch.milestone(g, { old: true }), 900], seat: [(g) => arch.seat(g, { mark: 'moon' }), 500], stele: [(g) => arch.stele(g), 400],
   shrine: [(g) => arch.shrine(g), 3600], skyMirror: [(g) => arch.skyMirror(g), 2200], basin: [(g) => arch.basin(g), 900], fire: [(g) => arch.fire(g), 1800], inkstone: [(g) => arch.inkstone(g, { slots: 3 }), 600],
+  pier: [(g) => arch.pier(g), 3200], bridgePost: [(g) => arch.bridgePost(g, { rail: 1 }), 700], mooringStone: [(g) => arch.mooringStone(g), 1700], hull: [(g) => arch.hull(g), 900], punt: [(g) => arch.punt(g), 1500], raft: [(g) => arch.raft(g), 1100],
+  umbrella: [(g) => arch.umbrella(g), 650], umbrellaStand: [(g) => arch.umbrellaStand(g, { n: 3 }), 1900], hookLamp: [(g) => arch.poleLantern(g), 900], boxLamp: [(g) => arch.poleLantern(g, { style: 'box' }), 900], twinLamp: [(g) => arch.poleLantern(g, { style: 'twin' }), 1500],
+  notice: [(g) => arch.noticePost(g), 500], noticePlain: [(g) => arch.noticePost(g, { style: 'plain' }), 400], signpost: [(g) => arch.signpost(g, { arms: [{ to: 'up' }, { to: 0.3 }, { to: 2.8 }] }), 700], postBox: [(g) => arch.postBox(g), 900], stake: [(g) => arch.stake(g), 200],
+  bench: [(g) => arch.bench(g), 500], benchWood: [(g) => arch.bench(g, { style: 'wood' }), 500], stump: [(g) => arch.stump(g), 350], plantingRing: [(g) => arch.plantingRing(g), 1100], lookingStone: [(g) => arch.lookingStone(g, { mossy: true }), 700],
+  ropeLine: [(g) => arch.ropeLine(g, [[-4, 0, 0], [0, 0, 1], [4, 0, 0]], { boards: [0.2, 0.8] }), 1800], farStage: [(g) => arch.farStage(g), 1500],
   tag: [(g) => arch.tag(g), 120], tagLine: [(g) => arch.tagLine(g, [0, 2, 0], [3, 2, 0]), 900],
 };
 for (const [name, [make, budget]] of Object.entries(PROPS)) test(`prop ${name}`, () => {

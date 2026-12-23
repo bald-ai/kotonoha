@@ -1,6 +1,6 @@
 # STAGE: ground, ways and buildings
 
-Owner: stage designer. Code: `src/kit/stage` (ground, ways, composing), `src/kit/arch` (buildings and props). See them all: `#scene=kitstage`.
+Owner: stage designer. Code: `src/kit/stage` (ground, ways, composing), `src/kit/arch` (buildings and props). See them all: `#scene=kitprops --cam <name>`, a composed place: `#scene=kitstage`.
 
 ## 1. A place in ten lines
 
@@ -9,7 +9,7 @@ import { Stage } from '../kit/stage';
 import { torii, archBridge, stoneLantern, signStone, shrine } from '../kit/arch';
 
 build(ctx) {
-  const W = { gate: ctx.ch('門'), river: ctx.ch('川') }, st = new Stage(ctx, { shot: shots.main });
+  const W = { gate: ctx.ch('門'), river: ctx.ch('川') }, st = new Stage(ctx, { shot: shots.main, pal: 'trailhead' });
   const low  = st.land([[-14, 12], [14, 12], [13, 4], [-13, 3]], { y: 0, side: 'bank' });          // [x, z] points, any order
   const high = st.land([[14, 5], [6, 2], [3.5, -4], [14, -7]], { y: 1.7, side: 'rock' });           // '!' as third value = sharp corner
   st.steps([[1, 7], [5, 0]], low, high, { width: 2.4 });        // rough line; it ends where the high ground begins
@@ -22,6 +22,7 @@ build(ctx) {
 ```
 
 `st.height(x, z)`, `st.on(x, z)` give the ground. `land.height`, `land.outline`, `land.walk` are for scattering plants. `land.nav.on = false` closes a floor. `st.geo('far')` is one more mesh (names starting with `far` cast no shadow); everything else goes into two: `ground` and `built`.
+`pal` = the name of a place in `look-palette.ts` ('trailhead', 'ferry', 'shops' ...) or of an act ('autumn', 'river', 'town', 'summit').
 
 ## 2. How to make it a picture
 
@@ -53,7 +54,7 @@ Low shots (`pitch` 9 to 14, `fov` 20 to 24) make things monumental; steep ones (
 
 `{ part, block, walk, lights, faces, at }`, all moved together by `st.put` (or `place()` without a Stage).
 `faces.front` etc. = a flat place for writing: `{ at, normal, up, w, h }`; `faceQuat(f)` turns it into the rotation `InkGlyphs` wants. Sign faces are dark slate on purpose (contrast 4.5:1).
-Every builder takes `word` (reveal channel), `pal`, `seed`.
+Every builder takes `word` (reveal channel), `pal`, `seed` and `line` (`'bold'` for the one landmark of a picture, `'use'` for what can be used now, `'thin'` for scenery).
 
 | File | Builders |
 |---|---|
@@ -62,8 +63,13 @@ Every builder takes `word` (reveal channel), `pal`, `seed`.
 | bridges | `archBridge`, `plankBridge`, `slabBridge` |
 | stones | `signStone` (slab, tall, round, point), `milestone` (`old: true` = the tall mossy one), `seat` (sun, moon), `stele` |
 | shrine | `shrine`, `sweptRoof` |
-| things | `skyMirror` + `mirrorDisc`, `basin`, `fire` (basket, bowl), `inkstone` (2 or 3 slots), `ropeRail` |
+| things | `skyMirror` + `mirrorDisc`, `basin`, `fire` (basket, bowl), `inkstone` (2 or 3 slots) |
+| shore | `pier` (runs out along +Z, brings its floor), `bridgePost` (red, old; `rail` = a broken stub), `mooringStone`, `hull` (any wooden boat: length, width, bow, sheer; `half(t)`, `rim(t, side)` to build on), `punt`, `raft`, `umbrella` (`open` 0..1), `umbrellaStand` |
+| posts | `poleLantern` (hook, box, twin), `noticePost` (roof, plain), `signpost` (arms), `postBox` (the same in every act; the fox sits on `at.sit`, on `faces.top`), `stake`, `bench` (stone with `faces.back`, wood), `stump`, `plantingRing` (`faces.kerb`), `lookingStone` (`faces.top`), `farStage` (background) |
 | paper | `rope`, `shimenawa`, `shide`, `tag`, `tagLine` |
+
+Along a line: `ropeLine(g, points, { every, boards: [0.2, 0.8] })` = low posts, a rope, little boards (`faces.board0` ...); it blocks the way. `ropeRail(g, posts)` = one post at each point you give.
+Snow: `mood.snow` whitens roofs and tops by itself; don't model snow on them.
 
 Moving parts: draw them into their own Geo and use `ctx.prop`.
 

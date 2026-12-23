@@ -2,195 +2,391 @@
 {
 "scene": "kitstage",
 "state": "colour",
-"size": "1600x900",
-"out": "shots/m-col.png"
+"size": "1000x562",
+"out": "shots/k/main.png"
 },
 {
 "scene": "kitstage",
+"state": "ink",
+"size": "1000x562",
+"out": "shots/k/main-ink.png"
+},
+{
+"scene": "kitprops",
 "state": "colour",
 "cam": "torii",
 "size": "640x360",
 "out": "shots/k/torii.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
-"cam": "toriiStone",
+"cam": "toriiDark",
 "size": "640x360",
-"out": "shots/k/toriiStone.png"
+"out": "shots/k/toriiDark.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "lanterns",
 "size": "640x360",
 "out": "shots/k/lanterns.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "bridge",
 "size": "640x360",
 "out": "shots/k/bridge.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "plank",
 "size": "640x360",
 "out": "shots/k/plank.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "signs",
 "size": "640x360",
 "out": "shots/k/signs.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "marks",
 "size": "640x360",
 "out": "shots/k/marks.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "stele",
 "size": "640x360",
 "out": "shots/k/stele.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "shrine",
 "size": "640x360",
 "out": "shots/k/shrine.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "mirror",
 "size": "640x360",
 "out": "shots/k/mirror.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "water",
 "size": "640x360",
 "out": "shots/k/water.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "inkstone",
 "size": "640x360",
 "out": "shots/k/inkstone.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "colour",
 "cam": "paper",
 "size": "640x360",
 "out": "shots/k/paper.png"
 },
 {
-"scene": "kitstage",
-"state": "ink",
-"size": "1600x900",
-"out": "shots/m-ink.png"
+"scene": "kitprops",
+"state": "colour",
+"cam": "edges",
+"size": "640x360",
+"out": "shots/k/edges.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
+"state": "colour",
+"cam": "cliff",
+"size": "640x360",
+"out": "shots/k/cliff.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "ways",
+"size": "640x360",
+"out": "shots/k/ways.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "pier",
+"size": "640x360",
+"out": "shots/k/pier.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "boats",
+"size": "640x360",
+"out": "shots/k/boats.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "posts",
+"size": "640x360",
+"out": "shots/k/posts.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "umbrellas",
+"size": "640x360",
+"out": "shots/k/umbrellas.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "lamps",
+"size": "640x360",
+"out": "shots/k/lamps.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "boards",
+"size": "640x360",
+"out": "shots/k/boards.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "signpost",
+"size": "640x360",
+"out": "shots/k/signpost.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "bench",
+"size": "640x360",
+"out": "shots/k/bench.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "rings",
+"size": "640x360",
+"out": "shots/k/rings.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "rope",
+"size": "640x360",
+"out": "shots/k/rope.png"
+},
+{
+"scene": "kitprops",
+"state": "colour",
+"cam": "farStage",
+"size": "640x360",
+"out": "shots/k/farStage.png"
+},
+{
+"scene": "kitprops",
 "state": "ink",
 "cam": "torii",
 "size": "640x360",
 "out": "shots/k/torii-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
-"cam": "toriiStone",
+"cam": "toriiDark",
 "size": "640x360",
-"out": "shots/k/toriiStone-ink.png"
+"out": "shots/k/toriiDark-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "lanterns",
 "size": "640x360",
 "out": "shots/k/lanterns-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "bridge",
 "size": "640x360",
 "out": "shots/k/bridge-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "plank",
 "size": "640x360",
 "out": "shots/k/plank-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "signs",
 "size": "640x360",
 "out": "shots/k/signs-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "marks",
 "size": "640x360",
 "out": "shots/k/marks-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "stele",
 "size": "640x360",
 "out": "shots/k/stele-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "shrine",
 "size": "640x360",
 "out": "shots/k/shrine-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "mirror",
 "size": "640x360",
 "out": "shots/k/mirror-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "water",
 "size": "640x360",
 "out": "shots/k/water-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "inkstone",
 "size": "640x360",
 "out": "shots/k/inkstone-ink.png"
 },
 {
-"scene": "kitstage",
+"scene": "kitprops",
 "state": "ink",
 "cam": "paper",
 "size": "640x360",
 "out": "shots/k/paper-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "edges",
+"size": "640x360",
+"out": "shots/k/edges-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "cliff",
+"size": "640x360",
+"out": "shots/k/cliff-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "ways",
+"size": "640x360",
+"out": "shots/k/ways-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "pier",
+"size": "640x360",
+"out": "shots/k/pier-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "boats",
+"size": "640x360",
+"out": "shots/k/boats-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "posts",
+"size": "640x360",
+"out": "shots/k/posts-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "umbrellas",
+"size": "640x360",
+"out": "shots/k/umbrellas-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "lamps",
+"size": "640x360",
+"out": "shots/k/lamps-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "boards",
+"size": "640x360",
+"out": "shots/k/boards-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "signpost",
+"size": "640x360",
+"out": "shots/k/signpost-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "bench",
+"size": "640x360",
+"out": "shots/k/bench-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "rings",
+"size": "640x360",
+"out": "shots/k/rings-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "rope",
+"size": "640x360",
+"out": "shots/k/rope-ink.png"
+},
+{
+"scene": "kitprops",
+"state": "ink",
+"cam": "farStage",
+"size": "640x360",
+"out": "shots/k/farStage-ink.png"
 }
 ]
