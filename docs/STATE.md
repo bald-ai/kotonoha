@@ -94,3 +94,9 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - PARTIAL 1 candidate 7 = rc6 + that one commit: /home/claude/releases/kotonoha-partial-1-rc7.html sha c07f5c64… 2,709,794 bytes. All 7 checks ok. Request sent 17:56. Climb with pictures: /tmp/rc7-fullrun.log.
 - To do because of it: a SOUND LEAD must check the sound of the whole game in play (levels, cues, silence in III-3, density of steps), offline render of a play-through; cost of the worker at start-up.
 - Performance lead aa28a31e48d02f849 and art director aa120eaee28021575 started ~17:05. perf is in first.txt.
+
+## 18:10 PARTIAL 1 DELIVERED (candidate 7, approved by the keeper 18:08, GATE-LOG entry 6)
+- Files sent: /home/claude/releases/kotonoha-partial-1.html (sha c07f5c64…) + /home/claude/gate/bundle/kotonoha-source.bundle. Artifact (private): slug 171ca049-902c-4f82-9939-ab50eeef3ee8, version 1798045735-ee70, https://claude.ai/artifact/3rXg9L6mEGRYB7pKyoSS3h, title Kotonoha, icon leaf. Next build: republish the SAME slug (base_version = last version).
+- Publish warning: file saving (src/ui/copy.ts giver's page, src/scenes/a4s4.answer.ts her answer as png) does nothing inside the artifact viewer. The giver's page already says so (gp.web); a4s4.answer must not offer it there.
+- Message sent word for word as in /home/claude/gate/partial-1.message.approved.md; asks for her first name and device.
+- The conversation goes on: NEXT = whole game with sound, all 18 places, gift-ready by noon on the 24th. New agents: a4s2 builder adafbde98b898912d (since 17:58), sound lead aa29a6824683141cb (since 18:02). a3s3 finished 18:02.
