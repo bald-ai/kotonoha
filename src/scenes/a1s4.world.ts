@@ -18,8 +18,8 @@ import { Band, Kite, Plug, buildThings, racks, strawBoot, type Things } from './
 import { Water } from './a1s4.water';
 
 /** Late in the day, and then the evening that comes while he wades uphill. */
-export const DAY: Partial<MoodSpec> = { ...MOODS.goldenHour, sunYaw: -128, sunPitch: 25, cast: 0.9, wind: 0.35, leaves: 0, fogNear: 10, fogFar: 60, mist: 0.8, mistTop: -1.5, horizon: 0.80, discX: 0.72, discY: 0.90, discR: 0.05 };
-export const EVENING: Partial<MoodSpec> = { ...DAY, sunYaw: -112, sunPitch: 15, skyLow: '#ffb38a', skyHigh: '#8fbfb9', fog: '#f8cdb4', light: '#ffd6a6', shade: '#8f83bb', discY: 0.845 };
+export const DAY: Partial<MoodSpec> = { ...MOODS.goldenHour, sunYaw: -80, sunPitch: 24, cast: 0.9, wind: 0.35, leaves: 0, fogNear: 10, fogFar: 60, mist: 0.8, mistTop: -1.5, horizon: 0.80, discX: 0.72, discY: 0.90, discR: 0.05 };
+export const EVENING: Partial<MoodSpec> = { ...DAY, sunYaw: -64, sunPitch: 15, skyLow: '#ffb38a', skyHigh: '#8fbfb9', fog: '#f8cdb4', light: '#ffd6a6', shade: '#8f83bb', discY: 0.845 };
 export const GOLD: Partial<MoodSpec> = { ...EVENING, skyLow: '#ffc069', skyHigh: '#c99a86', fog: '#ffdba0', light: '#ffe0a0', shade: '#a48bb4', glow: 1 };
 
 const SKIN = 0.30;

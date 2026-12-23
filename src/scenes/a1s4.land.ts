@@ -9,7 +9,7 @@ import { PALETTE, PIGMENT } from '../core/look-palette';
 import { bigRope } from '../kit/arch';
 import { CH_ALWAYS, clamp, curve, fbm2, hash3, inPoly, lerp, mix, noise2, rng, smoothstep, type Geo, type V2, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
-import { Stage, distTo, wallFace, type Land } from '../kit/stage';
+import { PAL, Stage, distTo, wallFace, type Land } from '../kit/stage';
 import { POND, SHOTS, STEPS, Y, rim, stroke } from './a1s4.plan';
 
 const P = PALETTE.terraces, EARTH = '#8d6238', MUD = '#7a5338', GRASS = '#86ad6a', BANKTOP = '#dcb264';
@@ -21,7 +21,7 @@ export const BANKS: readonly (readonly V2[])[] = [stroke(1, 24), stroke(2, 44), 
 export const NEW: readonly (readonly V2[])[] = [stroke(3, 40), stroke(4, 56)];
 /** The rope: strokes 6 and 7. */
 export const ROPE: readonly (readonly V2[])[] = [stroke(6, 44), stroke(7, 34)];
-const BANK_W = 0.60, ROPE_R = 0.36;
+const BANK_W = 0.52, ROPE_R = 0.36;
 const thin = (l: readonly V2[], k: number): V2[] => l.filter((_, i) => i % k === 0 || i === l.length - 1), T = { banks: BANKS.map((l) => thin(l, 4)), rope: ROPE.map((l) => thin(l, 4)) };
 const far = (ls: readonly (readonly V2[])[], x: number, z: number): number => { let d = 1e9; for (const l of ls) d = Math.min(d, distTo(l, x, z, false)); return d; };
 /** Inside of the big field: a line down the middle of the banks. */
@@ -75,7 +75,8 @@ function staircase(g: Geo, w: Words): { y: number; front: V2[]; back: V2[] }[] {
 }
 
 export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) => Promise<T>): Promise<Valley & { things: T }> {
-  const st = new Stage(ctx, { shot: SHOTS.main, pal: 'terraces', seed: 4 }), g = st.geo('ground');
+  // walls with pale joints: they are only the background of somebody
+  const pal = { ...PAL.terraces, ground: { ...PAL.terraces.ground, rock2: '#d3c7ae' } }, st = new Stage(ctx, { shot: SHOTS.main, pal, seed: 4 }), g = st.geo('ground');
   // ── the floor of the valley: grass, trodden paths, a hole for the field
   const path = (x: number, z: number): number => { let d = 9; for (const [ax, az, bx, bz] of PATHS) { const ux = bx - ax, uz = bz - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1); d = Math.min(d, Math.hypot(x - ax - ux * t, z - az - uz * t)); } return smoothstep(1.15, 0.35, d + 0.35 * noise2(x * 0.7, z * 0.7, 3)); };
   g.terrain(64, 30, 60, 30, (x, z) => (inPoly(FIELD, x, z + 1.0) && far(T.banks, x, z + 1.0) > 0.5 ? -0.3 : plain(x, z + 1.0)), { kind: 'ground', line: 'thin', color: P.ground2, skirt: -1.5, tint: (x, z) => { const m = smoothstep(-0.25, 0.35, fbm2(x * 0.14, z * 0.14, 3, 12)); return mix(mix('#a9c48a', '#d9c98c', m), PIGMENT.sand, 0.75 * path(x, z + 1.0)); } }).move(0, 0, 1.0);
@@ -120,7 +121,7 @@ const PATHS: readonly (readonly [number, number, number, number])[] = [[-15, 7.6
 /** A round wall of fitted stone, two metres high, full to the brim. */
 function dam(g: Geo, w: Words): void {
   const a0 = 236, a1 = 18, n = 46, H = Y.dam - Y.ledge, pts = Array.from({ length: n + 1 }, (_, i) => rim(lerp(a0, a1, i / n), POND.r)), nor = pts.map(([x, z]): V2 => { const dx = x - POND.at[0], dz = z - POND.at[1], l = Math.hypot(dx, dz); return [dx / l, dz / l]; });
-  wallFace(g, { p: pts, n: nor, h: pts.map(() => Y.dam), closed: false, bottom: Y.ledge, drop: H + 0.1, seed: 11, word: w.strength, P: { stone: '#d2c8b2', stone2: '#b9ad95', moss: '#8fae72', rock2: '#8e8371', rock: '#a59f90' } as never, turf: '#a9c48a' });
+  wallFace(g, { p: pts, n: nor, h: pts.map(() => Y.dam), closed: false, bottom: Y.ledge, drop: H + 0.1, seed: 11, word: w.strength, P: { stone: '#d2c8b2', stone2: '#b9ad95', moss: '#8fae72', rock2: '#d3c7ae', rock: '#a59f90' } as never, turf: '#a9c48a' });
   // its rim, and the water behind it
   g.sheet(60, 2, (u, v) => { const p = rim(u * 360, POND.r + 0.06 - v * 0.62); return [p[0], Y.dam + (v > 0.9 ? -0.05 : 0.0), p[1]]; }, { closedU: true, kind: 'stone', color: '#d8cfba', word: w.strength, line: 'thin' });
   g.sheet(60, 1, (u, v) => { const p = rim(u * 360, POND.r - 0.56 - v * 0.03); return [p[0], Y.dam - 0.05 - v * 0.6, p[1]]; }, { closedU: true, kind: 'stone', color: '#8e8371', word: w.strength, line: 'thin' });

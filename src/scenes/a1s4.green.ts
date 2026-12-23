@@ -6,7 +6,7 @@ import type { SceneCtx } from '../core/scene';
 import { rng, type V2, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
 import type { Valley, Words } from './a1s4.land';
-import { ROPE } from './a1s4.land';
+import { BANKS, ROPE } from './a1s4.land';
 import { AT, Y } from './a1s4.plan';
 
 const GOLDS = ['#eab846', '#f2ca62', '#dca238', '#e6b04a', '#f6d67c'];
@@ -27,6 +27,16 @@ export async function green(ctx: SceneCtx, w: Words, v: Valley): Promise<void> {
     }
     if (k % 2) await ctx.breathe();
   }
+  // ── the banks of the field: grass on both sides, straw on top. Nobody has ever measured them
+  for (const [k, l] of BANKS.entries()) for (let i = 1; i < l.length; i++) {
+    const a = l[i - 1], b = l[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L;
+    for (let j = 0; j < Math.max(1, Math.round(L / 0.16)); j++) for (const s of [-1, 1]) {
+      const t = r(), q = s * r.range(0.30, 0.66), x = a[0] + (b[0] - a[0]) * t + nx * q, z = a[1] + (b[1] - a[1]) * t + nz * q, h = r.range(0.15, 0.27) * (Math.abs(q) > 0.5 ? 1.15 : 0.8);
+      n.leaf.add([x, v.height(x, z) + h * 0.7, z], h, { shape: 'hill', color: r.pick(k === 1 ? ['#9aa84e', '#b9b355', '#c9ab4e'] : ['#8fa24a', '#aeb052', '#d0b45a']), shade: r.range(0.6, 1), rot: r.bell() * 0.3, normal: [0, 0.8, 0.5], sway: 0.35, word: w.field, grow: true });
+    }
+    if (i % 3 === 0) { const s = (i + k) % 2 ? 1 : -1, x = a[0] + nx * 0.62 * s, z = a[1] + nz * 0.62 * s; n.tuft([x, v.height(x, z), z], { h: r.range(0.2, 0.34), blades: 6 } as never); }
+  }
+  await ctx.breathe();
   // ── grass that has found a place
   const tuft = (x: number, z: number, h: number, more: Record<string, unknown> = {}): void => { n.tuft([x, v.height(x, z), z], { h, blades: 5, ...more } as never); };
   for (const [i, l] of ROPE.entries()) for (let k = 3; k < l.length - 1; k += 5) { const [x, z] = l[k], s = (k + i) % 2 ? 1 : -1; tuft(x + 0.55 * s + r.bell() * 0.1, z + 0.45 + r.bell() * 0.15, r.range(0.20, 0.34)); }

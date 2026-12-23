@@ -31,7 +31,7 @@ export const stroke = (i: number, n = 40): V2[] => curve(RAW[i - 1].map(([u, v])
 
 /** Heights. */
 export const Y = {
-  /** mud of the big field */ mud: 0.05, /** the old banks round it */ bank: 0.46, /** the two new ones */ ridge: 0.36, /** the water, when it has come */ water: 0.27,
+  /** mud of the big field */ mud: 0.05, /** the old banks round it */ bank: 0.38, /** the two new ones */ ridge: 0.34, /** the water, when it has come */ water: 0.27,
   /** one terrace below her: the washtub */ low: 2.5, /** the ledge she stands on */ ledge: 4.7, /** top of the dam */ dam: 6.9, /** the water behind it */ pond: 6.62,
 } as const;
 
@@ -82,9 +82,11 @@ export const SHOTS = {
   kid: { eye: [her[0] + 0.25, Y.ledge + 1.32, her[1] + 0.62], look: [AT.child[0], 0.52, AT.child[2]], fov: 4.8, parallax: 0 },
   kite: { eye: [-0.3, 39, 0.5], look: [-0.3, 0, 0.5], fov: 30, parallax: 0 },
   /** Walking about below. */
-  walk: { ...lens, look: [0, 1.7, -0.6], pitch: 17, frame: [23, 12.9], follow: 0.85, dead: [0.20, 0.25], limit: [-7.0, -5.5, 7.6, 4.0] },
+  walk: { ...lens, look: [0, 1.6, -0.6], pitch: 17, frame: [20.6, 11.6], follow: 0.85, dead: [0.20, 0.25], limit: [-8.0, -6.0, 8.6, 4.0] },
   /** Up at the wall: she, the ledge, the tub below it, and far down the field. */
   wall: { ...lens, yaw: -14, look: [8.9, 3.3, -8.4], pitch: 19, frame: [19.4, 10.9] },
+  /** Close enough to see what she has between her teeth. */
+  mum: { ...lens, yaw: -17, look: [11.0, 5.35, -10.5], pitch: 13, frame: [11.6, 6.5] },
   /** At the edge of the field, close enough to see a face. */
   field: { ...lens, look: [0.4, 1.0, -4.7], pitch: 21, frame: [15.6, 8.8] },
   child: { ...lens, look: [-9.6, 1.25, 2.6], pitch: 13, frame: [11.4, 6.4] },

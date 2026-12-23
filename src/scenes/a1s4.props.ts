@@ -54,7 +54,8 @@ export class Kite {
       // two long tails
       for (const s of [-1, 1]) g.sheet(1, 14, (a, b) => [s * W * 0.36 + (a - 0.5) * 0.16 + 0.10 * Math.sin(b * 7 + s), -H / 2 - b * 3.0, 0.12 * Math.sin(b * 9 + s * 2)], { double: true, kind: 'cloth', color: paper, word: CH_ALWAYS, line: 'thin' }).swayUp(0).tint(() => undefined);
     });
-    this.mesh = ctx.prop(g, { shadow: 'live' });
+    // paper against the light: it glows, whichever side one sees
+    this.mesh = ctx.prop(g, { shadow: 'live', material: ctx.own(worldMaterial({ double: true, frag: 'shadeOf = .07; if (kind == 4) C = mix(C, vec3(1., .92, .72), .30);' })) });
     this.sign = ink.signs(ctx, 1); this.sign.add('男', { position: [0, -90, 0], size: 2.0, color: [0.07, 0.065, 0.08], style: 'ink' });
     this.string = new Cord(ctx, { r: 0.022, sag: 0.05, color: '#6a5b50' });
   }
@@ -69,7 +70,7 @@ export class Kite {
     const roll = -0.10 * Math.sin(t * 0.63 + 0.5) - this.vx * 0.07, pitch = 0.30 + 0.06 * Math.sin(t * 1.3) * (0.5 + wind);
     e.set(pitch, this.yaw, roll); q.setFromEuler(e); this.mesh.position.copy(p); this.mesh.quaternion.copy(q); this.mesh.visible = !this.hidden;
     v.set(0, 0.02, 0.20).applyQuaternion(q).add(p); this.at[0] = v.x; this.at[1] = this.hidden ? -90 : v.y; this.at[2] = v.z; this.rot[0] = q.x; this.rot[1] = q.y; this.rot[2] = q.z; this.rot[3] = q.w; this.sign.place(0, this.at, this.rot, 2.0);
-    v.set(0, 0.1, 0.12).applyQuaternion(q).add(p); this.string.b.value.copy(v); this.string.a.value.copy(hand); this.string.mesh.visible = !this.hidden;
+    v.set(0, -Kite.H * 0.40, 0.14).applyQuaternion(q).add(p); this.string.b.value.copy(v); this.string.a.value.copy(hand); this.string.mesh.visible = !this.hidden;
   }
 }
 
@@ -140,7 +141,7 @@ export async function buildThings(ctx: SceneCtx, w: Words, st: Stage): Promise<T
   // ── four small stones at the corners of his field, and one in the wall beside her. She has her back against that one: it kept its colour
   const u = st.geo('built'), corners: V3[] = [[-5.25, 0, 0.05], [6.55, 0, -0.95]].map(([x, z]) => {
     u.box(0.44, 0.62, 0.30, { kind: 'stone', color: '#cfc7b4', word: w.field, bevel: 0.05 }).noise(0.012, 5, x).move(x, -0.06, z); return [x, 0.34, z + 0.165] as V3; });
-  const a = (131.5 * Math.PI) / 180, ka = -a + Math.PI / 2, kp = rim(131.5, POND.r + 0.07), carved: V3 = [kp[0] + Math.cos(a) * 0.105, Y.ledge + 1.30, kp[1] + Math.sin(a) * 0.105];
+  const a = (131.5 * Math.PI) / 180, ka = -a + Math.PI / 2, kp = rim(131.5, POND.r + 0.17), carved: V3 = [kp[0] + Math.cos(a) * 0.125, Y.ledge + 1.30, kp[1] + Math.sin(a) * 0.125];
   u.box(0.92, 0.80, 0.20, { kind: 'stone', color: '#d59a5e', word: CH_ALWAYS, bevel: 0.07 }).noise(0.02, 3, 4).tint((x, y) => mix('#d9a266', '#c1814a', 0.5 + 0.5 * Math.sin(x * 9 + y * 7))).rotY(ka).move(kp[0], Y.ledge + 0.90, kp[1]);
   // the hole the plug sits in
   const H = Water.HOLE, ha = ((HER.deg - 9.5) * Math.PI) / 180; u.extrude(circle(0.17, 12), 0.03, { kind: 'matte', color: '#2b2730', word: CH_ALWAYS, line: 'thin' }).rotX(Math.PI / 2).rotY(-ha + Math.PI / 2).move(H[0] + Math.cos(ha) * 0.045, H[1], H[2] + Math.sin(ha) * 0.045);

@@ -118,7 +118,7 @@ export class Play {
     if (is.water && !is.dear) return p.y > 1.8 ? 'wall' : 'glide';
     if (this.near) return this.near.shot;
     if (this.wide > 0) return 'main';
-    if (p.y > 3.6) return 'wall';
+    if (p.y > 3.6) return !is.family && len2(p.x - AT.mother[0], p.z - AT.mother[2]) < 4.3 ? 'mum' : 'wall';
     return 'walk';
   }
   async home(seconds = 1.6): Promise<void> { this.wantShot = this.where(); await this.ctx.cam.play(this.wantShot, seconds); }
@@ -297,7 +297,7 @@ export class Play {
       about: { verb: 'name', needs: '女 男 子', kanji: 'each of them is seen from where the other one stands', funny: 'the wall sags a finger, the kite dips' },
       tags: [
         { id: 'mother', is: '女', at: v3(rim(161.5, POND.r + 0.62), Y.ledge + 1.72), cord: 0.32, size: 0.56, thing: 'blank slip at the wall', leaves: true, clue: post, stand: up(136.5, 0.76), from: [AT.mother[0], Y.ledge + 0.6, AT.mother[2]] },
-        { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.32, offset: [-0.98, 0, 0.35] }, cord: 0.10, size: 0.62, thing: 'blank slip in the field', leaves: true, clue: post, stand: low(CROSS[0] - 0.9, CROSS[1] + 1.7) },
+        { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.55, offset: [-1.35, 0, 0.1] }, cord: 0.10, size: 0.62, thing: 'blank slip in the field', leaves: true, clue: post, stand: low(CROSS[0] - 0.9, CROSS[1] + 1.7) },
         { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, thing: 'blank slip on the string', leaves: true, clue: post, stand: low(AT.child[0] + 0.55, AT.child[2] + 1.15) },
       ],
       wrong: () => { v.plug.shake(); v.kite.nod(); audio.sfx('creak', { gain: 0.6, pitch: -5 }); audio.sfx('pebbles', { gain: 0.4 }); const h = Water.HOLE; fx.water([h[0] - 0.12, h[1], h[2] + 0.1], { size: 0.22, n: 5, floor: Y.ledge }); this.cast.sag(); },
