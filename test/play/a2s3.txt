@@ -56,5 +56,6 @@ until open8
 expect ended
 use drawer:thing
 use drawer:act
-use exit
-until closed
+walk 12.1,-4.8          # the road lies beyond the edge of the picture
+wait 6
+expect left
