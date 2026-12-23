@@ -105,6 +105,7 @@ const pen = (canvas) => new Proxy({
 class Path { }
 for (const k of ['moveTo', 'lineTo', 'bezierCurveTo', 'quadraticCurveTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'closePath', 'addPath']) Path.prototype[k] = () => {};
 class Element2 extends EventTarget {
+  addEventListener(t, f, o) { super.addEventListener(t, f, o === true ? { capture: true } : o); } removeEventListener(t, f, o) { super.removeEventListener(t, f, o === true ? { capture: true } : o); }
   style = { setProperty() {}, removeProperty() {} }; classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } }; children = []; tagName;
   constructor(tag) { super(); this.tagName = tag.toUpperCase(); }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 60, width: 100, height: 60 }; } querySelector() { return null; } focus() {} blur() {} contains() { return false; } closest() { return null; } matches() { return false; } insertBefore(x) { this.children.push(x); return x; } replaceChildren(...x) { this.children = x; } removeAttribute() {} getAttribute() { return null; } animate() { return { finished: Promise.resolve(), cancel() {} }; }
@@ -116,7 +117,9 @@ class Element2 extends EventTarget {
 
 /** Puts window, document, location, frames and localStorage where the game looks for them. `saved` = what localStorage holds. */
 export function world({ hash = '', w = 1280, h = 720, saved = new Map() } = {}) {
-  const G = globalThis, page = new EventTarget(), doc = Object.assign(new EventTarget(), { hidden: false, createElement: (t) => new Element2(t), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], fonts: { add() {}, load: async () => [], check: () => true, ready: Promise.resolve() }, body: new Element2('body'), documentElement: new Element2('html') });
+  // Node does not take a listener off again that was added with `true`; browsers do.
+  class Target extends EventTarget { addEventListener(t, f, o) { super.addEventListener(t, f, o === true ? { capture: true } : o); } removeEventListener(t, f, o) { super.removeEventListener(t, f, o === true ? { capture: true } : o); } }
+  const G = globalThis, page = new Target(), doc = Object.assign(new Target(), { hidden: false, createElement: (t) => new Element2(t), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], fonts: { add() {}, load: async () => [], check: () => true, ready: Promise.resolve() }, body: new Element2('body'), documentElement: new Element2('html') });
   let queue = [], id = 0, now = 0;
   Object.assign(page, { innerWidth: w, innerHeight: h, devicePixelRatio: 1 });
   const set = (k, v) => Object.defineProperty(G, k, { value: v, configurable: true, writable: true });

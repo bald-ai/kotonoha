@@ -251,7 +251,7 @@ export async function ledger(b, guessTries, say) {
 /** The whole climb: place after place as long as there are play files. */
 export async function climb(b, o, say) {
   let total = 0;
-  for (let guard = 0; guard < 40; guard++) {
+  for (let guard = 0; guard < Number(o.places ?? 40); guard++) {
     const s = await b.st(); if (!s.scene || !playable(s.scene)) { say(`${s.scene}: no play file, stop here`); break; }
     const t0 = Date.now(); total += await play(b, s.scene, o);
     for (let t = 0; (await b.st()).scene === s.scene && t < 20; t++) await b.step(0.5);
@@ -265,7 +265,8 @@ export async function command(o, { name, session, sets, say = (...a) => console.
   const vsay = o.verbose ? say : undefined, result = {}; let code = 0;
   try {
     if (o.all) {
-      const b = await session(null, { fresh: false }); result.steps = await climb(b, { reload: o.reload, heap: o.heap, say: vsay }, say);
+      const b = await session(null, { fresh: false }); result.steps = await climb(b, { reload: o.reload, heap: o.heap, places: o.places, say: vsay }, say);
+      if (o.leaks && b.leaks) { for (const l of await b.leaks()) say(l); await b.close(); return 0; }
       result.ledger = await ledger(b, (await sets()).guessTries, say); await b.close();
     } else {
       const id = o._[0]; if (!id) { console.error(`which scene? node tools/${name}.mjs a1s1`); return 2; }

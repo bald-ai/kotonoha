@@ -12,6 +12,7 @@
 //   node tools/dry.mjs a1s1 --garbage       who makes garbage while she stands still: bytes per frame by function (GATE B8: 4096)
 //   node tools/dry.mjs a1s1 --read          also prints everything that was said, shown and stamped, with the time
 //   node tools/dry.mjs --all --heap         the climb, and after every place what is still held in memory (GATE B8: at the end 1.2 times the first place at most)
+//   node tools/dry.mjs --all --places 5 --leaks   after five places: who still holds the ones that are over? (tools/leaks.mjs)
 //   --verbose  --ledger  --keep  --until n  --size 1280x720  --touch  --json file  --profile (where the time goes)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -40,15 +41,19 @@ async function page() {
   const say = (x) => (x instanceof Error ? x.stack.split('\n').slice(0, 4).join(' ') : typeof x === 'string' ? x : JSON.stringify(x));
   for (const k of ['error', 'warn']) console[k] = (...a) => { said.push((k === 'warn' ? 'warning: ' : '') + a.map(say).join(' ')); };
   process.on('unhandledRejection', (e) => said.push('uncaught: ' + say(e)));
+  const born = new Set(Object.keys(globalThis));
   const g = (await import(pathToFileURL(file).href)).begin(at.canvas, at.ui), { app, game, hands } = g, CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' };
   let up = false; g.ready.then(() => { up = true; }, (e) => { up = true; said.push('start-up failed: ' + say(e)); });
   for (let t = 0; !up; t++) { app.frame(1 / 30, false); await at.settle(0); if (t > 20000) { said.push('the game did not start'); break; } }
   const point = (x, y) => ({ clientX: x, clientY: y, pointerId: 1, pointerType: touch ? 'touch' : 'mouse', button: 0 });
   const key = (type, k) => at.fire(at.window, type, { code: CODE[k] ?? k, key: k === 'Space' ? ' ' : k, repeat: false, ctrlKey: false, metaKey: false, altKey: false });
+  // What a place hangs on the window by hand keeps the whole place in memory after it is over.
+  const dead = (x, deep = 1) => { try { return !!x && typeof x === 'object' && ((x.gone === true && !!x.def && !!x.script) || x.ctx?.gone === true || (deep > 0 && Object.values(x).some((y) => dead(y, deep - 1)))); } catch { return false; } };
+  const handles = () => { for (const k of Object.keys(globalThis)) if (!born.has(k) && dead(globalThis[k])) { born.add(k); said.push(`window.${k} still holds a place that is over: use ctx.expose('${k}', …)`); } };
   const can = {
     st: () => JSON.parse(JSON.stringify(app.state())),
     // One picture at the end of every step, for a graphics card that only checks: is anything drawn that was thrown away? (She was invisible from I-5 on once.)
-    step: async (sec) => { await app.step(sec, { dt: 1 / 30, draw: false }); app.frame(0, true); },
+    step: async (sec) => { await app.step(sec, { dt: 1 / 30, draw: false }); app.frame(0, true); handles(); },
     tap: (x, y) => { const p = point(x, y); at.fire(at.canvas, 'pointermove', p); at.fire(at.canvas, 'pointerdown', p); at.fire(at.canvas, 'pointerup', p); },
     move: (x, y) => { at.fire(at.canvas, 'pointermove', point(x, y)); }, top: (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, touch)?.id ?? null, dom: null }),
     key: (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
@@ -63,6 +68,7 @@ async function page() {
       switch (name) { case 'join': return game.join(a); case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
     },
     close: () => { at.fire(at.window, 'pagehide'); return [...at.saved]; },
+    leaks: async () => (await import('./leaks.mjs')).whoHolds(),
     /** What is still held after the rubbish has been taken out: script objects and typed arrays in MB, things on the graphics card. */
     heap: async () => {
       const v8 = await import('node:v8'), vm = await import('node:vm'); v8.setFlagsFromString('--expose-gc'); const gc = vm.runInNewContext('gc'); gc(); await new Promise((r) => { setTimeout(r, 20); }); gc();
@@ -118,7 +124,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       call: (name, a) => ask('call', name, a),
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start(['cover&manual&cut', ...(String(scene ?? '').match(/(?:name|kana)=[^&]*/g) ?? [])].join('&'), saved); }, // F5 keeps the address, and with it her name
       close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
-      buttons: () => ask('buttons'), heap: () => ask('heap'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
+      buttons: () => ask('buttons'), heap: () => ask('heap'), leaks: () => ask('leaks'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
     };
     steps(b); void verbose;
     if (!scene) await b.enter();
