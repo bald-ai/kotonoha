@@ -236,7 +236,7 @@ File `/home/claude/releases/kotonoha-partial-1-rc5.html`, 2,707,009 bytes, sha25
 - **I-2:** the moon stays in the second mirror while he walks to the door; the loose corner of the paper takes the click.
 - **I-1:** the arrow at the upper left puts the leaf away and then leads out of the close view, mouse only; a stroke drawn backwards counts. The first colour comes.
 - **Three climbs: fine** (84, 83 and 82 real clicks). The soak of the lead stayed in the prologue for all of its five minutes, so it proves little.
-- **My own random player** (`/home/claude/gate/wild.mjs`: clicks, keys, drags, resizes, hidden tab, 14 reloads) spent 37 minutes of play in all four places: no exception, no console line. Somebody who only clicks and never draws can sit in front of the writing leaf for more than 90 seconds.
+- **My own random player** (`/home/claude/gate/wild.mjs`: clicks, keys, drags, resizes, hidden tab, 14 reloads) spent 37 minutes of play in all four places: no exception, no console line. Twice it sat in front of the writing leaf for more than 90 seconds, because it hardly ever draws; whether a person finds a way past the leaf without drawing is not checked.
 - **A10:** wake-ups at 17:31, 18:46, 20:16 and 22:16 exist, none for the night yet. The bundle is complete and contains 0998e6d.
 
 Small, not in the way of candidate 6: when she hangs the first leaf from the wide picture instead of from the looking stone, the hint "Follow the light" lies across the sign that she is writing.
