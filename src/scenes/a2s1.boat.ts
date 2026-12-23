@@ -90,7 +90,7 @@ export class Boat {
   carrier: ((p: Vector3) => void) | null = null;
 
   constructor(readonly ctx: SceneCtx, word: number, group: Object3D | null = null) {
-    this.light = ctx.light([0, 3, 0], { r: 3.6, color: '#ffb04e', word });
+    this.light = ctx.light([0, 3, 0], { r: 4.8, color: '#ffb04e', word });
     const g = ctx.geo(31); hull(g, word); this.hull = ctx.prop(g, { shadow: false }); this.hull.name = 'ferry';
     const m = ctx.geo(33); mast(m, word); this.mast = ctx.prop(m, { shadow: false }); this.mast.name = 'mast';
     // The sail hangs from y = 0 downwards; rolled up it is a thick sausage on the yard.
