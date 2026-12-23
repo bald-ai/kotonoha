@@ -242,21 +242,23 @@ export class LastEvening {
     for (let i = 0; i < 4; i++) ctx.after([0, 0.8, 1.6, 2.4][i], () => audio.sfx('unfoldstep', { take: i })); ctx.after(2.9, () => { void this.cam('page', 2.8); });
     await s.unfold(); s.open = 5; this.flat(true); await ctx.wait(2.6);                                         // the eye was the last thing. Now it is a dot of ink in a line of writing
     // couriers do not read letters: she looks away at once, and the page slips into its envelope by itself
-    this.now = 'slip'; this.flat(false); void this.cam('open', 1.4); this.look(her, null); her.settle('stand'); void her.turnTo(-160 * D); await ctx.wait(0.4); await this.slip(s); void ctx.tween(1.2, (k) => this.glow(1, 0.5 * (1 - k)));
+    this.now = 'slip'; void this.cam('open', 1.4); this.look(her, null); her.settle('stand'); void her.turnTo(-160 * D); await ctx.wait(0.4); await this.slip(); void ctx.tween(1.2, (k) => this.glow(1, 0.5 * (1 - k)));
     store.set('her.fox', true); last.phase = 'doubt'; void this.g.card(); await ctx.wait(3.6); return 'doubt';
   }
   /** While it lies there open it is the letter itself, sharp down to the last stroke. */
   private flat(on: boolean): void {
     const { letter: p, inside: s } = this; s.visible = !on; p.visible = on; if (!on) return;
-    p.open = 1; p.name = 1; p.book = 0; p.belly = p.curl = p.breath = 0; p.width = s.width; p.exact = true; p.sky(0.99, 0.985, 0.97); p.lamp([-1.4, 1.2, 4.0], 2.4, [0.06, 0.04, 0.02]); p.at.position.set(s.pos.x, s.pos.y + 0.014, s.pos.z); p.at.rotation.set(-Math.PI / 2, 0, 0);
+    p.open = 1; p.name = 1; p.book = 0; p.belly = p.curl = p.breath = 0; p.width = s.width; p.exact = true; p.sky(1.16, 1.17, 1.22); p.lamp([-1.4, 1.2, 4.0], 2.4, [0.06, 0.04, 0.02]); p.at.position.set(s.pos.x, s.pos.y + 0.014, s.pos.z); p.at.rotation.set(-Math.PI / 2, 0, 0);
   }
   private heartAt: V3 = [0, -9, 0];
   /** The envelope comes out of her bag and leans in the snow; the page folds itself in the middle and goes in from above. */
-  private async slip(s: FoxSheet): Promise<void> {
-    const { ctx, env } = this, x = s.pos.x + 0.02, z = s.pos.z + 0.10, g = land(x, z), lean = -0.62; this.envAt = 'air'; env.scale.setScalar(1.18); const bag: V3 = [HER[0] + 0.1, 0.45, HER[2] + 0.16]; audio.sfx('flutter', { gain: 0.5 });
-    const w0 = s.width, z0 = s.pos.z, y0 = s.pos.y; void ctx.tween(0.7, (k) => { s.pos.y = y0 + 0.30 * k; s.width = lerp(w0, 0.36, k); s.pos.z = lerp(z0, z - 0.06, k); s.pose(); }, ease.inOut);
-    await ctx.tween(0.7, (k) => { env.position.set(lerp(bag[0], x, k), lerp(bag[1], g + 0.105, k) + Math.sin(k * Math.PI) * 0.22, lerp(bag[2], z, k)); env.rotation.set(lean * k, (1 - k) * 2.6, 0.03 * k); }, ease.inOut); audio.sfx('page', { pitch: 2 });
-    await ctx.tween(0.55, (k) => { s.pos.y = lerp(y0 + 0.30, g + 0.12, k); s.width = lerp(0.36, 0.25, k); s.pose(); }, ease.in); s.visible = false; s.pos.y = y0; s.pos.z = z0; s.width = w0; audio.sfx('fold'); void ctx.tween(0.32, (k) => env.scale.setScalar(1.18 * (1 + 0.05 * Math.sin(k * Math.PI)))); await ctx.wait(0.5);
+  private async slip(): Promise<void> {
+    const { ctx, env, letter: p } = this, x = p.at.position.x, y0 = p.at.position.y, z0 = p.at.position.z, z = z0 + 0.10, g = land(x, z), lean = -0.62, w0 = p.width, up = new Vector3(), bag: V3 = [HER[0] + 0.1, 0.45, HER[2] + 0.16]; this.envAt = 'air'; env.scale.setScalar(1.18); audio.sfx('flutter', { gain: 0.5 });
+    // where the folded sheet hangs over its envelope: d metres above, along the way it leans, and just behind it
+    const over = (d: number): Vector3 => up.set(0, d, -0.011).applyEuler(env.rotation).add(env.position);
+    void ctx.tween(0.95, (k) => { p.book = k; }, ease.inOut); void ctx.tween(0.95, (k) => { p.at.rotation.set(lerp(-Math.PI / 2, lean, k), 0, 0.03 * k); over(0.27); p.at.position.set(lerp(x, up.x, k), lerp(y0, up.y, k) + Math.sin(k * Math.PI) * 0.06, lerp(z0, up.z, k)); p.width = lerp(w0, 0.42, k); }, ease.inOut);
+    await ctx.tween(0.7, (k) => { env.position.set(lerp(bag[0], x + 0.02, k), lerp(bag[1], g + 0.105, k) + Math.sin(k * Math.PI) * 0.22, lerp(bag[2], z, k)); env.rotation.set(lean * k, (1 - k) * 2.6, 0.03 * k); }, ease.inOut); await ctx.wait(0.3); audio.sfx('page', { pitch: 2 });
+    await ctx.tween(0.5, (k) => { p.at.position.copy(over(0.27 * (1 - k))); }, ease.in); p.visible = false; p.book = 0; audio.sfx('fold'); void ctx.tween(0.32, (k) => env.scale.setScalar(1.18 * (1 + 0.05 * Math.sin(k * Math.PI)))); await ctx.wait(0.5);
   }
 
   /** The one sad picture of the game. */
@@ -291,7 +293,7 @@ export class LastEvening {
   private lay(k = 0): void { const p = this.letter, h = p.layout.h * p.at.scale.x, lean = lerp(-0.80, -Math.PI / 2, k), g = land(SPOT[0], SPOT[2]); p.at.position.set(SPOT[0] + 0.02, g + 0.012 + (h / 2) * Math.cos(lean) * (1 - k), SPOT[2] + 0.05 * (1 - k)); p.at.rotation.set(lean, 0.05 * (1 - k), -0.035 * (1 - k)); }
   private async still(): Promise<Phase | null> {
     const { ctx, her, outside, hollow, f, fox, touch, letter } = this; this.now = 'still'; ctx.mood.set(MOON); ctx.reveal.set(CH.fox, 1); fox.visible = this.inside.visible = outside.visible = false; her.stop(); her.place([HER[0] - 0.02, 0, HER[2] - 0.12], EAST + 0.12); her.bare = true; her.settle('palm'); this.look(her, SPOT); this.leafAt = this.envAt = 'none'; this.snow.amount = 1; this.snow.speed = 0.7;
-    letter.visible = true; letter.open = 1; letter.name = 1; letter.book = 0; letter.belly = 0.25; letter.curl = 0.35; letter.breath = 0.03; letter.width = 1.02; letter.exact = true; letter.sky(0.90, 0.92, 0.98); letter.lamp([-1.4, 1.2, 4.0], 2.4, [0.20, 0.13, 0.05]); this.lay();
+    letter.visible = true; letter.open = 1; letter.name = 1; letter.book = 0; letter.belly = 0.25; letter.curl = 0.35; letter.breath = 0.03; letter.width = 1.02; letter.exact = true; letter.sky(1.02, 1.05, 1.14); letter.lamp([-1.4, 1.2, 4.0], 2.4, [0.22, 0.14, 0.05]); this.lay();
     hollow.put(SPOT[0], land(SPOT[0], SPOT[2]), SPOT[2] + 0.16, 0.60, 0.20); hollow.show = 0.75; this.paws.clear(); f.three.all((e) => { e.settle('sit' as never); void e.turnTo([-0.8, 0, 5.4]); e.lookAt(her); }); fox.place(SPOT, WEST);
     ctx.cam.cut('still'); audio.scene(null, { fade: 0.2 } as never); audio.hush(1, 0.2); audio.loop('snow', 0.22, 1); audio.loop('fire', 0.07, 1); await ctx.wait(2.4); this.strip(0); this.now = 'plate';
     // nothing hurries her. Never a word
