@@ -3,6 +3,7 @@
  * and the slip that appears next to whatever the pointer is on. None of them ever blocks her.
  */
 import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '../game/ports';
+import { str } from '../game/strings';
 import { inkGlyph } from './brush';
 import { readingTime, type Desk } from './desk';
 import { el, ja, leave, rem, svg, words } from './dom';
@@ -76,7 +77,10 @@ export class Teller {
   nudge(n: Nudge | null): void {
     if (this.nudged) { this.nudged.classList.remove('on'); leave(this.nudged, 'out', 500); if (this.nudgePin) this.desk.pins.free(this.nudgePin); this.nudged = this.nudgePin = null; }
     if (!n) return;
-    const e = el('div', 'nudge paper s', el('i', 'shade')); if (n.draw) e.append(picture(n.draw)); e.append(words(n.text, 'nudge-text'));
+    // With a finger nobody clicks, and there are no keys. The story has words for that.
+    const finger = this.desk.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches); if (finger && n.draw === 'keys') return;
+    const text = finger && n.text === str('nud.walk') ? str('nud.walk.touch') : n.text, draw = finger && n.draw === 'click' ? 'hold' : n.draw;
+    const e = el('div', 'nudge paper s', el('i', 'shade')); if (draw) e.append(picture(draw)); e.append(words(text, 'nudge-text'));
     this.nudged = e;
     if (n.at) this.nudgePin = this.desk.pins.add(e, n.at, { dy: -0.7 }); else { e.classList.add('free'); this.desk.play.append(e); }
     this.desk.show(e);
