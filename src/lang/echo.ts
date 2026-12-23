@@ -194,7 +194,7 @@ const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R
   ['うさぎ', 'usagi', ['rabbit', 'rabbit', 'A rabbit. It has just come from the moon and is out of breath.', 2]],
   ['たぬき', 'tanuki', ['tanuki', 'raccoon dog', 'A teapot. No: a raccoon dog, pretending.', 2]],
   ['きつね', 'kitsune', ['fox', 'fox', 'A fox, a real one. Tegami hides behind you.', 1]],
-  ['かわうそ', 'kawauso', ['otter', 'otter', 'It is Nagi. She was only taking a nap.', 1]],
+  ['かわうそ', 'kawauso', ['otter', 'otter', 'The woman from the boat. She was only taking a nap.', 1]],
   ['ふくろう', 'fukurou', ['owl', 'owl', 'An owl. It turns its head the whole way round, to be sure.', 2]],
   ['むし', 'mushi', ['bug', 'bug', 'A beetle, very shiny, very important.', 3]],
   ['あり', 'ari', ['ant', 'ant', 'An ant. It carries the pool two steps to the left.', 3]],

@@ -145,7 +145,7 @@ const ROWS: readonly Row[] = [
   ['miru', '見る', 'みる', 'miru', 'see, look at', 'verb', 'core', 'a3.robot', 'a2.theatre', 0],
   ['namae', '名前', 'なまえ', 'namae', 'name', 'noun', 'core', 'a3.market', 'a3.market', 0],
   ['koohii', '', 'コーヒー', 'koohii', 'coffee', 'noun', 'core', '', 'a3.street', 1],
-  ['nomimashou', '', 'のみましょう', 'nomimashou', "let's drink", 'verb', 'core', '', 'a3.street', 0, '', 'ノム, drink, comes from Moka. ましょう, let\'s, from the ferry and the theatre.'],
+  ['nomimashou', '', 'のみましょう', 'nomimashou', "let's drink", 'verb', 'core', '', 'a3.street', 0, '', 'ノム, drink, comes from the man with the coffee. ましょう, let\'s, from the boat and the theatre.'],
   ['merii', '', 'メリー', 'merii', 'merry', 'interj', 'core', '', 'a3.market', 0],
   ['kurisumasu', '', 'クリスマス', 'kurisumasu', 'Christmas', 'noun', 'core', '', 'a3.market', 1],
 

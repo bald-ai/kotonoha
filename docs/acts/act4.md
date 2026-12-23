@@ -643,15 +643,15 @@ fin.trace | These are your words. Touch one, and paint over it.
 fin.down | Put the brush down
 cred.someone | someone who loves you   # Told by …, when he has not written his name
 from.stone | from the small stone
-from.night | from the night keeper
-from.grove | from the Grove
+from.night | from the stone that sleeps all day   # 月, I-2
+from.grove | from the guard who is not tired   # 林 森, I-3
 from.garden | from the garden
-from.nagi | from Nagi
+from.nagi | from the woman in the boat   # names of characters are team names: she never hears Nagi, Kachi, Gama, Moka before the credits
 from.frogs | from the frogs
-from.kachi | from Kachi
+from.kachi | from the puppet theatre
 from.brush | from your own brush
 from.market | from the market
-from.moka | from Moka
+from.moka | from the man with the coffee
 from.elders | from three old friends
 from.fox | from the fox
 from.nobody | from nobody. You found it yourself

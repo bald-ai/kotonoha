@@ -286,7 +286,7 @@ export class Play {
       g.mark('hung');
     }
     R.hidden = false; this.blueTo = 1; g.goal('Show him where to breathe.'); this.busy = false; this.idle = 6;
-    if (this.g.num('tries') === 0) g.nudge('nud.cut', { draw: 'click', at: { pos: this.gaps[2] }, until: () => g.num('tries') > 0 || this.state !== 1, after: 2 }); else void this.speak();
+    if (this.g.num('tries') === 0) g.nudge('nud.cut', { draw: 'click', at: { pos: this.gaps[2] }, until: () => g.num('tries') > 0 || this.state !== 1, after: 5 }); else void this.speak();
   }
   /** The first garden: colour, night, and the moon behind torn clouds. */
   private async bloom(from: V3): Promise<void> {

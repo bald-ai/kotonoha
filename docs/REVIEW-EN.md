@@ -13,7 +13,7 @@ Every change below is done, unless it says *Open*. Lines of the narrator were ch
 |---|---|---|---|
 | 1 | Settings, page "The letter" (`set.furi.touch`, `set.english.tap`) | "When **I** touch a word", "When **I** ask". The first "I" of the game must be the last line of the Letter. This page can be opened in IV-4 before she has read it | "When you touch a word", "When you ask" |
 | 2 | Bag, 手 pushed onto 紙 before IV-3 | the answer came from the pot for all failures: "These two have nothing to say to each other." Untrue, and she remembers it. The right line (`fox.between`) had been written, and no code used it | "The fox sits down between the two. It is comfortable there." (`game.ts`, `join()`) |
-| 3 | IV-3, the last word | the hints said that the fox helps: "The fox does it for you". It must not help with its own name (STORY §2) | lines of their own: Nagi points, the fox hides behind her legs (`s43.drops1`, `.drops2`, `.half1`, `.half2`, `.help3`) |
+| 3 | IV-3, the last word | the hints said that the fox helps: "The fox does it for you". It must not help with its own name (STORY §2) | lines of their own: the woman from the boat points, the fox hides behind her legs (`s43.drops1`, `.drops2`, `.half1`, `.half2`, `.help3`) |
 | 4 | Settings, after a climb was pasted in (`save.ok`) | "**There you are.**" is the key line of III-4 (`name.3`). Whoever moves to another computer hears it from a settings page | "Welcome back. The snow kept your place." |
 | 5 | Settings (`set.furi`), note of へ | "kanji", "kana": two of the forbidden words of the classroom | "The small signs beside the big ones"; "The River Folk and the Lantern Folk write it the same way." |
 
@@ -30,7 +30,7 @@ The hint lines are built from a sentence and a name: "The fox is looking at the 
 | hint.do1 | The fox pushes a leaf towards you and looks the other way. | The fox does it for you and looks the other way. | in most puzzles no leaf is pushed, the thing is simply done |
 | hint.look2 | …The other one denies it. | …The other ear knows nothing. | *deny* is no word for a tired evening |
 | hint.nose, hint.eyes *(new)* | | A paper nose points at the {thing}. It is only the wind. · The fox looks from the {a} to the {b} and back. For exercise. | in II-1, II-2, II-4 and II-F the fox rides in her bag: "The fox sits down next to…" and "The fox walks from…" described something that did not happen |
-| hint.sit4, .sit5, .sit6, .eyes2, .nose2 *(new)* | the second step had one sentence for all 80 puzzles: "…and back. For exercise." | …It thinks they should meet. · First the {a}, then the {b}. The fox is not saying anything. · …It likes the view. · …It has to point somewhere. They take turns with the old ones | the same joke five times in one evening is none; and "they should meet" says a little more to somebody who is really stuck |
+| hint.sit4, .sit5, .sit6, .eyes2, .nose2 *(new)* | the second step had one sentence for almost every puzzle: "…and back. For exercise." | …It thinks they should meet. · First the {a}, then the {b}. The fox is not saying anything. · …It likes the view. · …It has to point somewhere. They take turns with the old ones | the same joke five times in one evening is none; and "they should meet" says a little more to somebody who is really stuck |
 | hint.orange, .snore, .wake, .warm, .noel | step 1 and step 2 were the same line, step 3 a general one | The envelope still smells of oranges. · Something in your bag is snoring. · You look into the bag. Somebody has to get out first. · Paper talks when it is warm. Not hot. Warm. · The smallest lamp holds its flame a little higher. | III-4, the envelope: the most beautiful moment of the act had the weakest help |
 | s34.box, s34.label *(new)* | "The fox is looking at the somebody." | The fox sits very straight. It knows who this one is for. · The fox has read the label twice. It has no questions. | the present for the fox: it cannot look at itself |
 | s42.you *(new)* | …to the courier and back | The fox looks from the stone to you and back. For exercise. | she is "you", never "the courier" |
@@ -79,7 +79,8 @@ One name for one thing, everywhere: **tag** (never slip), **sign** (never plate)
 | s15.goal.face | Four words sit in the wrong places. Give them back. | …Put them back. | nobody took them |
 | fin.trace | Touch one, and it lies under your brush. | Touch one, and paint over it. | says what to do |
 | re.love | Big, and to like. | “Big” and “like”. | reads as a list of words, not as a sentence with a hole |
-| re.moon | Now think of the ferrywoman. | Now think of Nagi. | she knows her by name; the word *ferrywoman* never came before |
+| re.moon | Now think of the ferrywoman. | Now think of the woman in the boat. | the word *ferrywoman* never came before |
+| from.nagi, .kachi, .moka, .night, .grove (slips on the words of the Letter: who gave it to her) | from Nagi · from Kachi · from Moka · from the night keeper · from the Grove | from the woman in the boat · from the puppet theatre · from the man with the coffee · from the stone that sleeps all day · from the guard who is not tired | **the names Nagi, Kachi, Gama and Moka are never said or written in the game before the credits.** In the middle of the Letter she would have asked herself who that is |
 | re.scarf | It can tangle. | It can get knots. | easier, and a red thread with knots is a picture |
 | emp.kana.river, .lantern | Empty boxes. … More empty boxes. These ones have corners. | An empty shell. The River Folk know what goes on it. · A dark house. Every sound lights a window. | the pages are a turtle shell and a house now, not boxes |
 | nud.hint *(unused)* | Stuck? Sit down. The fox gets bored and starts to help. | Stuck? Ask the fox. It helps, by accident. | nobody can sit down in the game |
@@ -115,16 +116,15 @@ Hard words replaced, the jokes kept: *hilarious* → very funny · *a nugget of 
 
 ## 7. Rhythm
 
-Counted in the code: most places have two to four lines and long pauses, I-1 has the most (eight lines and four small instructions). Nothing had to be cut. The titles and the first lines are pairs ("The Cat Loves the Fish" / "The cat loves the fish. It always ends the same way."): the title sets it up, the line pays it off. Left alone.
+Counted in the code: most places have two to four lines and long pauses, I-1 has the most (eight lines and four small instructions). Nothing had to be cut. Two instructions came while a line of the narrator was still being read and wait for it now: *Hang it on something* (I-1, 2.5 → 7 s after the small stone has woken up; it is the first puzzle of the game, and three texts came within six seconds) and *Show him where to breathe* (II-4, 2 → 5 s). The titles and the first lines are pairs ("The Cat Loves the Fish" / "The cat loves the fish. It always ends the same way."): the title sets it up, the line pays it off. Left alone.
 
 ## 8. For the lead to decide
 
 1. **"A postcard from this computer"** (Settings, `post.*`) is a test tool about speed. It is also in *her* copy. I would hide it when the page carries a gift (`isPersonal()`).
 2. **Nothing tells her that she may ask.** A click on the fox or the key H gives help, and only the small label "Ask the fox" says so when the pointer is on it. `nud.hint` is ready ("Stuck? Ask the fox. It helps, by accident."). I would show it once, after the first hint that came by itself, when no other instruction is on the screen.
-3. **The first line of the Letter** in English stands in the present; the Japanese says that it *was written* (see REVIEW-JA). Both are fine; it is his voice, so it is your choice.
-4. "It's cold, isn't it." and "The moon is beautiful, isn't it." have a full stop instead of a question mark. I kept it: he is not asking.
-5. **Lines that no code uses**: `act4.open`, `fox.brush`, `fox.hand1–3`, `fox.tag`, `nud.back`, `nud.wind`, `nud.say`, `nud.book`, `nud.hint`, `hint.sit2`, `rest.1`, `rest.2`, `sys.back`, `sys.idle`, `sys.more`. Two of them are too good to lose: "You are back. The fox pretends it did not wait." (`sys.back`, when the window comes back after a while) and "A good place to stop. The snow keeps your footprints." (`rest.1`, end of an act).
-6. **The way in to the giver's page** (type *giver* on the first picture, or keep a finger on the red seal for four seconds) stands nowhere in the game, on purpose. He has to be told together with the file. One sentence is enough: *Open the file, type the word giver, and follow the page.*
+3. "It's cold, isn't it." and "The moon is beautiful, isn't it." have a full stop instead of a question mark. I kept it: he is not asking.
+4. **Lines that no code uses**: `act4.open`, `fox.brush`, `fox.hand1–3`, `fox.tag`, `nud.back`, `nud.wind`, `nud.say`, `nud.book`, `nud.hint`, `hint.sit2`, `rest.1`, `rest.2`, `sys.back`, `sys.idle`, `sys.more`. Two of them are too good to lose: "You are back. The fox pretends it did not wait." (`sys.back`, when the window comes back after a while) and "A good place to stop. The snow keeps your footprints." (`rest.1`, end of an act).
+5. **The way in to the giver's page** (type *giver* on the first picture, or keep a finger on the red seal for four seconds) stands nowhere in the game, on purpose. He has to be told together with the file. One sentence is enough: *Open the file, type the word giver, and follow the page.*
 
 ## 9. How it was checked
 

@@ -381,11 +381,11 @@ s43.know | You know all three. None of them ever mentioned the others.
 s43.stones | All this time they were writing with the same stones.
 s43.plank | The fox walks from his stone to hers and back. For exercise.   # hint: 箸 and 橋
 s43.tag | One tag left.
-s43.drops1 | Nagi points at the two drops. The fox hides behind your legs.   # the last word: the fox does not help with this one
+s43.drops1 | The woman from the boat points at the two drops. The fox hides behind your legs.   # the last word: the fox does not help with this one
 s43.drops2 | The two drops are loose. Without them the sound is lighter.
-s43.half1 | Nagi points at the end of your sleeve. The fox makes itself small.
+s43.half1 | The woman from the boat points at the end of your sleeve. The fox makes itself small.
 s43.half2 | Two short words are left. You have known both for a long time.
-s43.help3 | Nagi does it for you. The fox looks at something else.
+s43.help3 | She does it for you. The fox looks at something else.
 rev.why | It was never an accident.
 del.1 | Delivered.
 let.may | This one you may open.
@@ -458,7 +458,7 @@ fuse.extra | You did not need that one. It is still true.
 |---|---|
 | はし → chopsticks | `s22.sticks`, then `s22.big` when she sees the 大 carved on them. ("Well." is taken: it belongs to the end of the world.) |
 | かみ → paper | *Paper. The fox pretends not to know it.* |
-| かわうそ | *It is Nagi. She was only taking a nap.* |
+| かわうそ | *The woman from the boat. She was only taking a nap.* |
 | みかん | *A small orange. Children write secret messages with the juice.* ("orange", like the envelope) |
 
 ### Hint lines
@@ -756,7 +756,7 @@ One landscape page, brush, vertical, read from right to left, no gaps between wo
 ### The second reading
 She can always open it again (`cover.read`). Now a few small notes wait on the things themselves:
 ```strings
-re.moon | In Japan this is also a shy way to say: I love you. Now think of Nagi.
+re.moon | In Japan this is also a shy way to say: I love you. Now think of the woman in the boat.
 re.love | “Big” and “like”. Nobody taught you that one.
 re.you | There is no word for “I” in this sentence. Only for you.
 re.envelope | It was never blank.

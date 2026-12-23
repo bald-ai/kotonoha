@@ -249,7 +249,7 @@ export class Trailhead {
       free();
     } else void small.play('山');
     if (g.has('山') && !game.held()) game.hold('山');                  // the sign lies over the mountain
-    g.nudge('nud.hang', { draw: 'click', at: [AT.tagA[0] - 0.40, AT.tagA[1] - 0.24, AT.tagA[2]], until: () => this.mountain.done, after: 2.5 });
+    g.nudge('nud.hang', { draw: 'click', at: [AT.tagA[0] - 0.40, AT.tagA[1] - 0.24, AT.tagA[2]], until: () => this.mountain.done, after: 7 }); // when the two lines about the small stone have been read
   }
 
   // ───────────────────────────────────────── 5: the first flood
