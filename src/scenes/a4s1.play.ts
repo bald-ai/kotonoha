@@ -255,10 +255,10 @@ export class Play {
   /** A sentence has been in front of her. */
   private wrote(text: string, where: string): void { this.g.saw(text, where); this.g.saidHere.push({ at: this.p.faces.writer.at, line: { who: 'summit', text, romaji: '' } }); }
   private async tellBoard(): Promise<void> {
-    const c = this.ctx, b = this.text.board; await c.wait(1.6); if (c.gone) return;
-    await b.write('たねが\n木に なる。', 2.2, () => audio.sfx('brushdown', { gain: 0.4 })); this.wrote('たねが 木に なる。', 'board'); await c.wait(3.2); if (c.gone) return;
+    const c = this.ctx, b = this.text.board; await c.wait(1.2); if (c.gone) return;
+    await b.write('たねが\n木に なる。', 1.8, () => audio.sfx('brushdown', { gain: 0.4 })); this.wrote('たねが 木に なる。', 'board'); await c.wait(2.4); if (c.gone) return;
     this.g.confirm('なる', 'board', { quiet: true });
-    await b.write('木は\n高い。', 1.7, () => audio.sfx('brushdown', { gain: 0.4 })); this.wrote('木は 高い。', 'board2'); await c.wait(1.2); if (c.gone) return;
+    await b.write('木は\n高い。', 1.3, () => audio.sfx('brushdown', { gain: 0.4 })); this.wrote('木は 高い。', 'board2'); await c.wait(0.6); if (c.gone) return;
     this.g.confirm('高', 'board', { at: [AT.board[0], 2.2, AT.board[2]] });
   }
 

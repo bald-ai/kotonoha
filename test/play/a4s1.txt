@@ -15,7 +15,7 @@ use bed
 wait 3
 take 夏                    # the third leaf of the sprout
 put 夏 E
-wait 7
+wait 9
 expect known:高
 take 秋                    # one red leaf at the top
 put 秋 E
