@@ -22,4 +22,6 @@ use drop:hi
 until sounds
 until shown
 until quiet
+until closed
+wait 4
 expect left

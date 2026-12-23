@@ -7,7 +7,7 @@
  *   3  smoke, the moon, two old neighbours, a very long pause
  *   4  one last spark does not go out. It is snow
  */
-import { Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3, Vector4 } from 'three';
 import { audio } from '../audio/index.ts';
 import { Frog, Gama, Kachi, Nagi, type Courier } from '../chars';
 import { damp, ease } from '../core/ease';
@@ -31,7 +31,7 @@ import { Glows } from './a2s3.crowd';
 import { Sky } from './a2s4.sky';
 import { evening, HUES, Show, STEP, type Hue } from './a2f.fire';
 import { AT, BANK, BOATS, DECK, SHOTS, SKY, TABLE, WALK } from './a2f.plan';
-import { bankY, buildBank, Everybody, KX, Sounds, Tube } from './a2f.things';
+import { bankY, buildBank, Everybody, KX, PICNIC, Sounds, Tube } from './a2f.things';
 
 export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#7f97cb', shade: '#2d4170', fog: '#3f5b88', fogNear: 34, fogFar: 150, mist: 0.3, mistTop: 0.16, wind: 0.22, windYaw: 95, sunYaw: 158, sunPitch: 34, horizon: 0 };
 export const WORDS = ['花火'] as const;
@@ -60,15 +60,15 @@ export class Play {
     for (const s of ['か', 'え', 'る']) this.signs.add(s, { position: [0, -50, 0], size: 0.4, style: 'ink', wet: 0 }); for (const at of [AT.holeA, AT.holeB]) this.signs.add('花', { position: [at[0], at[1], at[2] + 0.07], size: 0.68, style: 'ink', wet: 0.3, opacity: 0 });
     // people
     const frog = (s: 'か' | 'え' | 'る', p: V3, yaw: number) => ctx.actor(new Frog(s, { word: on, scale: 1.45 }), p, yaw); this.ka = frog('か', AT.ka, 1.2); await ctx.breathe(); this.e = frog('え', AT.e, 0.9); await ctx.breathe(); this.ru = frog('る', AT.ru, 1.5); await ctx.breathe();
-    this.nagi = ctx.actor(new Nagi({ word: on, scale: 1.42 }), [-0.35, DECK, -4.75], -1.3); this.nagi.staff = 'none'; await ctx.breathe(); this.gama = ctx.actor(new Gama({ word: on, scale: 1.45 }), AT.gama, Math.PI); this.gama.can = false; await ctx.breathe(); this.kachi = ctx.actor(new Kachi({ word: on, scale: 1.25 }), [-8.9, bankY(-8.9, 8.2), 8.2], Math.PI - 0.2); this.kachi.sticks = false; await ctx.breathe();
+    this.nagi = ctx.actor(new Nagi({ word: on, scale: 1.42 }), [-0.35, DECK, -4.75], -1.3); this.nagi.staff = 'none'; this.nagi.body.reskin({ uniforms: { uSoot: { value: this.soot } }, head: 'uniform vec4 uSoot;', surface: '{ float q = smoothstep(.66, .24, distance(W, uSoot.xyz) + .10 * (nz.r - .5)) * uSoot.w; if (luma(C) < .86) C = mix(C, vec3(.050, .046, .056), q * .95); }' }); await ctx.breathe(); this.gama = ctx.actor(new Gama({ word: on, scale: 1.45 }), AT.gama, Math.PI + 1.5); this.gama.can = false; await ctx.breathe(); this.kachi = ctx.actor(new Kachi({ word: on, scale: 1.25 }), [-8.9, bankY(-8.9, 8.2), 8.2], Math.PI - 0.2); this.kachi.sticks = false; await ctx.breathe();
     this.turtle = ctx.actor(new Turtle(on), AT.turtle, -1.25); this.turtle.scale = 0.72; this.turtle.set({ lid: 1, rise: 0.42, neck: 0.9, swim: 0.15, stone: 1, birds: 1 }); await ctx.breathe(); for (const a of [...this.frogs, this.nagi, this.gama, this.kachi, this.turtle]) a.nav = null; this.water.mirrorPuppet(this.turtle.body);
     // light: lanterns, and small ones that move
     this.glows = new Glows(ctx, 40); for (const [i, l] of this.all.lights.entries()) { const k = this.glows.add(); this.glows.set(k, l.x, l.y, l.z, 0.85, 0.55); if (l.z < 6) this.water.shine(5 + i, l.x, l.y, l.z, 0.85, 0.27); } this.flameG = this.glows.add(); this.sparkG = this.glows.add(); this.plates0 = this.glows.add(); for (let i = 1; i < 11; i++) this.glows.add();
-    this.raftLight = ctx.light([AT.raft[0] - 2.24, 2.5, AT.raft[2] - 1.22], { r: 1.7 }); this.flash = ctx.light([0, 12, 46], { r: 70, color: '#ffc36a' }); this.flash.power = 0; // behind the viewer: only its light is seen for (const i of [0, 3, 6, 9]) { const l = this.all.lights[i]; if (l) this.boatLights.push(ctx.light([l.x, l.y, l.z], { r: 1.9 })); }
+    this.raftLight = ctx.light([AT.raft[0] - 2.24, 2.5, AT.raft[2] - 1.22], { r: 1.7 }); ctx.light([PICNIC[0] + 0.72, BANK + 0.25, PICNIC[1] + 0.75], { r: 1.25 }); this.flash = ctx.light([0, 12, 46], { r: 70, color: '#ffc36a' }); this.flash.power = 0; /* behind the viewer: only its light is seen */ for (const i of [0, 3, 6, 9]) { const l = this.all.lights[i]; if (l) this.boatLights.push(ctx.light([l.x, l.y, l.z], { r: 1.9 })); }
     afloat(ctx, { path: [[-24, 0.16, -21], [-9, 0.16, -13.5], [6, 0.16, -12.5], [25, 0.16, -20]], count: 26, seconds: 240, width: 3.4, size: 0.24 }); afloat(ctx, { path: [[17, 0.14, -2], [8, 0.14, 1.6], [-1, 0.14, 1.2], [-13, 0.14, 3.0]], count: 9, seconds: 200, width: 1.6, size: 0.20 });
     await ctx.breathe();
     // the evening
-    const s = (this.show = new Show(ctx, AT.muzzle)); evening(s, TABLE, (c) => WORD.includes(c) || game.lex.knows(c), { burst: (at, r, hue) => this.burst(at, r, hue), sing: (c, row, i, at) => this.sing(c, row, i, at), row: (n) => this.row(n), all: () => this.whole(), last: () => { audio.sfx('gong', { gain: 0.5 }); } }); s.done(); await ctx.breathe();
+    const s = (this.show = new Show(ctx, AT.muzzle)); evening(s, TABLE, (c) => WORD.includes(c) || game.lex.knows(c), { fly: (at, r) => { const k = Math.min(1, r / 11); audio.sfx('rocket', { gain: 0.35 + 0.6 * k, pan: at[0] / 24, pitch: 5 - 8 * k }); }, burst: (at, r, hue) => this.burst(at, r, hue), sing: (c, row, i, at) => this.sing(c, row, i, at), row: (n) => this.row(n), all: () => this.whole(), last: () => { audio.sfx('gong', { gain: 0.5 }); } }); s.done(); await ctx.breathe();
     // floors
     ctx.nav.area([...WALK.raft], () => DECK); ctx.nav.area([...WALK.pier], (x, z) => (z > 6.3 ? BANK + 0.02 : DECK)); ctx.nav.area([...WALK.bank], bankY); ctx.nav.block({ x: AT.tube[0], z: AT.tube[2], r: 0.95 });
     this.puzzles(); const sp = (id: string, name: string, pos: Vector3, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos, lift }, pitch }); this.says = { nagi: sp('nagi', 'Nagi', this.nagi.pos, 2.05, 0), gama: sp('gama', 'Gama', this.gama.pos, 1.9, -7), frogs: sp('frogs', 'the three frogs', this.e.pos, 1.55, 5), boats: g.speaker({ id: 'boats', name: 'people on the boats', folk: 'river', at: [2.2, 2.2, -9], pitch: 2 }) };
@@ -85,10 +85,10 @@ export class Play {
     g.hint({ id: 'tube', open: () => this.state === 0 && this.hands, sign: () => (this.pics[0] === '花' ? '火' : '花'), about: { verb: 'join', needs: '花 + 火, in this order', kanji: 'two pictures make one word: a flower of fire', funny: '火花, sparks: no more eyebrows' }, look: () => { const h = this.pics[0] === '花' ? 1 : 0; return { at: h ? AT.holeB : AT.holeA, thing: h ? 'right square hole in the tube' : 'left square hole in the tube' }; }, show: async () => { const h = this.pics[0] === '花' ? 1 : 0; if (this.pics[h]) await this.picture(h, null); await this.picture(h, h ? '火' : '花'); } });
     for (let i = 0; i < 5; i++) ctx.interact({ id: `sound:${i}`, at: { pos: this.sounds.at[i] }, lift: 0, r: 0.42, remote: true, quiet: true, priority: 0.25, sign: LIGHTS[i], when: () => this.state === 1 && this.hands && !this.wet, use: () => this.hang(i) });
     // the hole with ひ in it, once it only wants its two drops. The water beside it will do, too, and the bucket
-    ctx.interact({ id: 'drop:hi', at: [AT.tube[0] + KX[2], DECK + 1.12, AT.tube[2] + 0.75], r: 0.5, remote: true, priority: 0.5, when: () => this.wet && this.hands, use: () => this.twoDrops() }); ctx.interact({ id: 'drop:bucket', at: [AT.raft[0] + 2.2, DECK + 0.35, AT.raft[2] + 0.95], r: 0.55, remote: true, priority: 0.2, when: () => this.wet && this.hands, use: () => this.twoDrops() });
+    ctx.interact({ id: 'drop:hi', at: [AT.tube[0] + KX[2], DECK + 1.12, AT.tube[2] + 0.75], r: 0.5, remote: true, priority: 0.5, when: () => this.wet && this.hands, use: () => { void this.twoDrops(); } }); ctx.interact({ id: 'drop:bucket', at: [AT.raft[0] + 2.2, DECK + 0.35, AT.raft[2] + 0.95], r: 0.55, remote: true, priority: 0.2, when: () => this.wet && this.hands, use: () => { void this.twoDrops(); } });
     ctx.interact({ id: 'gama', at: this.gama, lift: 0.8, r: 0.8, remote: true, when: () => this.hands, use: async () => { void this.gama.play('relief'); audio.sfx('breathe', { gain: 0.5 }); await ctx.wait(0.9); } }); ctx.interact({ id: 'nagi', at: this.nagi, lift: 0.9, r: 0.7, remote: true, when: () => this.hands, use: async () => { void this.nagi.play('sniff'); audio.sfx('sniff'); await ctx.wait(0.9); } });
     for (const [i, f] of [this.ka, this.e, this.ru].entries()) ctx.interact({ id: `frog:${i}`, at: f, lift: 0.7, r: 0.55, remote: true, sign: f.sign, when: () => this.hands, use: async () => { audio.sfx('ribbit', { pitch: i * 3, pan: g.pan(f) }); void f.play('gasp'); await ctx.wait(0.7); } });
-    g.hint({ id: 'sounds', open: st(1), about: { verb: 'spell', needs: 'は な ひ, and two drops', funny: 'a paper flower on a wire that hangs its head' }, look: () => (this.wet ? { at: [AT.tube[0] + KX[2], DECK + 1.1, AT.tube[2] + 0.8], thing: 'last round hole' } : { at: [AT.tube[0] + KX[Math.max(0, this.word().indexOf(''))], DECK + 1.1, AT.tube[2] + 0.8], thing: 'empty round hole' }), show: async () => { if (this.wet) { await this.twoDrops(); return; } const w = this.word(), i = w.findIndex((c, k) => c !== WORD[k]); if (i < 0) return; if (w[i]) { await this.hang(LIGHTS.indexOf(w[i])); return; } await this.hang(LIGHTS.indexOf(WORD[i])); } });
+    g.hint({ id: 'sounds', open: st(1), about: { verb: 'spell', needs: 'は な ひ, and two drops', funny: 'a paper flower on a wire that hangs its head' }, look: () => (this.wet ? { at: [AT.tube[0] + KX[2], DECK + 1.1, AT.tube[2] + 0.8], thing: 'last round hole' } : { at: [AT.tube[0] + KX[Math.max(0, this.word().indexOf(''))], DECK + 1.1, AT.tube[2] + 0.8], thing: 'empty round hole' }), show: async () => { if (this.wet) { void this.twoDrops(); return; } const w = this.word(), i = w.findIndex((c, k) => c !== WORD[k]); if (i < 0) return; if (w[i]) { await this.hang(LIGHTS.indexOf(w[i])); return; } await this.hang(LIGHTS.indexOf(WORD[i])); } });
   }
   // ───────────────────────────────────────── two pictures side by side
   private readonly pics: (string | null)[] = [null, null];
@@ -119,6 +119,7 @@ export class Play {
     if (this.flame > 0.01) { v.set(1.05, 0.16, 0).applyEuler(m.rotation).add(m.position); glows.set(this.flameG, v.x, v.y + 0.05, v.z + 0.1, 0.55 + 0.06 * Math.sin(t * 23), this.flame * (0.85 + 0.15 * Math.sin(t * 31)), 1, 0.72, 0.34); if (Math.random() < dt * 5) fx?.sparkle([v.x, v.y + 0.1, v.z + 0.1], { n: 1 } as never); } else if (this.flame > -1) { glows.set(this.flameG, 0, -9, 0, 0.1, 0); this.flame = -1; }
     // the fuse: from the match, round the foot of the tube, up into it
     if (this.spark >= 0) { const k = this.spark, a = AT.match, b = AT.tube; if (k < 0.5) { const u = k * 2; v.set(a[0] + 0.7 + (b[0] - 0.4 - a[0] - 0.7) * u, DECK + 0.62 - 0.5 * Math.sin(u * Math.PI) - 0.1 * u, a[2] + (b[2] + 0.75 - a[2]) * u); } else { const u = (k - 0.5) * 2; v.set(b[0] - 0.4 + 0.9 * u, DECK + 0.5 + 0.3 * u, b[2] + 0.72); } glows.set(this.sparkG, v.x, v.y, v.z + 0.1, 0.5 + 0.15 * Math.sin(t * 40), 1, 1, 0.8, 0.45); if (Math.random() < dt * 26) fx?.sparkle([v.x, v.y, v.z + 0.1], { n: 2 } as never); } else if (this.spark > -2) { glows.set(this.sparkG, 0, -9, 0, 0.1, 0); this.spark = -2; }
+    if (this.soot.w > 0) { const n = this.nagi; this.soot.x = n.pos.x + Math.sin(n.yaw) * 0.26; this.soot.y = n.pos.y + 1.60; this.soot.z = n.pos.z + Math.cos(n.yaw) * 0.26; }
     // bellies
     this.frogs.forEach((f, i) => { f.signAt(v, q0); P0[0] = v.x; P0[1] = v.y; P0[2] = v.z; Q0[0] = q0.x; Q0[1] = q0.y; Q0[2] = q0.z; Q0[3] = q0.w; this.signs.place(5 + i, P0, Q0, f.signSize); f.voice = damp(f.voice, 0, 7, dt); if (this.inWater > 0) f.pos.y = -0.62 * this.inWater + 0.05 * Math.sin(t * 1.7 + i * 2) + 0.12 * f.voice; });
     // what a burst leaves: light on everything, a road on the water
@@ -131,7 +132,7 @@ export class Play {
   /** Something bursts. */
   private burst(at: V3, r: number, hue: Hue): void {
     const c = HUES[hue], k = Math.min(1, r / 11), i = this.next++ % 6, B = this.bursts, o = i * 5; this.sky.flash(at[0], at[1], at[2], 0.55 + 1.5 * k, 0.24 + 0.50 * k, c[0], c[1], c[2]); this.burstK = Math.max(this.burstK, 0.45 + 0.6 * k); B[o] = at[0]; B[o + 1] = 7; B[o + 2] = Math.max(-26, at[2]); B[o + 3] = (hue === 3 ? -1 : 1) * 0; B[o + 3] = 0.55 + 0.45 * k; B[o + 4] = 0.9 + 2.6 * k;
-    audio.sfx('rocket', { gain: 0.35 + 0.6 * k, pan: at[0] / 24, pitch: 5 - 8 * k, delay: 0 }); if (r > 7) { this.ctx.cam.shake(0.10); this.all.joy = 1; this.ctx.after(1.6, () => { this.all.joy = 0; }); } this.sky.veil = Math.min(0.92, this.sky.veil + 0.035 + 0.03 * k);
+    if (r > 7) { this.ctx.cam.shake(0.10); this.all.joy = 1; this.ctx.after(1.6, () => { this.all.joy = 0; }); } this.sky.veil = Math.min(0.92, this.sky.veil + 0.035 + 0.03 * k);
   }
   /** The frogs sing it, each on its own note. */
   private sing(c: string, row: number, i: number, at: V3): void { audio.beat(c, 1, at[0] / 26); audio.beat(c, 0.5, at[0] / 26, 0.03); const f = this.frogs[(row + i) % 3]; f.voice = 1; void f.play('sing', { speed: 1.4 }); audio.sfx('pop', { gain: 0.35, pitch: i * 2, pan: at[0] / 26 }); this.sky.flash(at[0], at[1], at[2], 0.22, 0.20, 1, 0.85, 0.55); this.burstK = Math.max(this.burstK, 0.30); this.sky.veil = Math.min(0.92, this.sky.veil + 0.004); }
@@ -141,7 +142,7 @@ export class Play {
   // ═══════════════════════════════════════════════════════════════ begin, or go on
   async start(): Promise<void> {
     const { ctx, g } = this, s = this.state; audio.loop('river', 0.35); audio.loop('insects', 0.25); this.boats(true); this.sky.moon = 0; this.sky.veil = 0.42; this.water.moon = 0;
-    { const p = String(store.get(`${ctx.id}.pics`) ?? '__'); for (const h of [0, 1]) { const c = s >= 1 ? '花火'[h] : p[h]; if (c && c !== '_') void this.picture(h, c, true); } } if (s >= 1) { ctx.reveal.set(ctx.ch('花火'), 1); this.tube.hum = 1; } if (s >= 2) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.sounds.change(0, 'び'); } if (s >= 3) this.after();
+    { const p = String(store.get(`${ctx.id}.pics`) ?? '__'); for (const h of [0, 1]) { const c = s >= 1 ? '花火'[h] : p[h]; if (c && c !== '_') void this.picture(h, c, true); } } if (s === 1) [...String(store.get(`${ctx.id}.holes`) ?? '')].forEach((c, h) => { if (c !== '_') this.sounds.put(Number(c), h, true); }); if (s >= 1) { ctx.reveal.set(ctx.ch('花火'), 1); this.tube.hum = 1; } if (s >= 2) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.sounds.change(0, 'び'); } if (s >= 3) this.after();
     await ctx.opened; if (s === 0) await this.argue(); else if (s === 1) await this.sounding(); else if (s === 2) await this.lineUp(); else if (s === 3) await this.quiet(); else await this.snow();
   }
   private boats(_on: boolean): void { /* they are here all evening */ }
@@ -162,26 +163,27 @@ export class Play {
     const { ctx, g, nagi } = this; const at: V3 = [AT.tube[0] + 0.5, AT.muzzle[1] - 0.1, AT.tube[2] + 0.5]; audio.sfx('fire', { gain: 0.9 }); g.saw('ひばな', 'tube'); nagi.lookAt([at[0], at[1], at[2]]);
     for (let i = 0; i < 9; i++) ctx.after(i * 0.09, () => { fx?.gold([at[0] + 0.25 * Math.sin(i * 2), at[1] - i * 0.12, at[2] + 0.2], { n: 5 }); fx?.sparkle([nagi.pos.x - 0.25, nagi.pos.y + 1.5, nagi.pos.z + 0.2], { n: 3 } as never); audio.sfx('sparkle', { gain: 0.3, pitch: i }); }); this.raftLight.power = 2; await ctx.wait(0.55); void nagi.play('surprise'); void this.says.boats.say({ text: 'ひばな', romaji: 'hibana' }, { now: true }); await ctx.wait(0.5); this.raftLight.power = 1; fx?.puff([nagi.pos.x - 0.1, nagi.pos.y + 1.45, nagi.pos.z + 0.35], { size: 0.8 }); this.bald(true); audio.sfx('pof'); g.confirm('火花', 'tube', { quiet: true }); await ctx.wait(1.0); for (const f of this.frogs) void f.play('laugh'); void nagi.play('innocent'); audio.sfx('laugh', { gain: 0.5 }); await ctx.wait(1.6); nagi.lookAt(null); ctx.after(20, () => this.bald(false));
   }
-  /** Nagi without eyebrows. */
-  private bald(on: boolean): void { const j = this.nagi.body.j as unknown as Record<string, { sx: number } | undefined>; void j; this.soot = on ? 1 : 0; }
-  soot = 0;
+  /** Nagi was very close. Two white eyes are left, no eyebrows. */
+  private bald(on: boolean): void { const s = this.soot, a = s.w; void this.ctx.tween(on ? 0.12 : 2.5, (k) => { s.w = a + ((on ? 1 : 0) - a) * k; }); }
+  private readonly soot = new Vector4(0, -9, 0, 0);
 
   // ═══════════════════════════════════════════════════════════════ 1: three sounds, two drops
   private async sounding(): Promise<void> {
     const { ctx, g } = this; this.tug = this.tug || 1; for (const f of this.frogs) f.settle('hangOn'); this.gama.settle('sit'); void ctx.cam.play('tube', 1.6); this.hands = true; this.busy = false; g.goal('Tell the tube how it is said.'); if (g.is('wilted')) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.tube.out = this.tube.droop = 1; this.wetNow(); }
-    else g.nudge('nud.tag', { draw: 'click', at: { pos: this.sounds.at[4] }, until: () => this.word().some(Boolean) || this.state !== 1, after: 6 });
+    else g.nudge('nud.tag', { draw: 'click', at: { pos: this.sounds.at[4] }, until: () => this.word().some(Boolean) || this.state !== 1, after: 6 }); if (this.word().every(Boolean)) await this.reads();
   }
   /** From the water into the first free hole, or out of its hole again. */
   private async hang(i: number): Promise<void> {
     const { ctx, sounds: S, g } = this; if (i < 0 || !this.hands) return; g.progress(); const c = LIGHTS[i]; audio.beat(c, 0.9, g.pan([S.at[i].x, 1, S.at[i].z]));
-    if (S.hole(i) !== null) { S.put(i, null); audio.sfx('unhang'); audio.sfx('plip', { delay: 0.55 }); ctx.after(0.6, () => this.water.ring(S.at[i].x, S.at[i].z, 0.7)); return; }
-    const h = [0, 1, 2].find((k) => S.inHole(k) < 0); if (h === undefined) return; this.water.ring(S.at[i].x, S.at[i].z, 0.8); S.put(i, h); audio.sfx('leaf', { gain: 0.6 }); await ctx.wait(0.62); audio.sfx('hang'); this.tube.shake(0.012); this.tube.bump(0.01); if (this.word().every(Boolean)) await this.reads();
+    if (S.hole(i) !== null) { S.put(i, null); this.keep(); audio.sfx('unhang'); audio.sfx('plip', { delay: 0.55 }); ctx.after(0.6, () => this.water.ring(S.at[i].x, S.at[i].z, 0.7)); return; }
+    const h = [0, 1, 2].find((k) => S.inHole(k) < 0); if (h === undefined) return; this.water.ring(S.at[i].x, S.at[i].z, 0.8); S.put(i, h); this.keep(); audio.sfx('leaf', { gain: 0.6 }); await ctx.wait(0.62); audio.sfx('hang'); this.tube.shake(0.012); this.tube.bump(0.01); if (this.word().every(Boolean)) await this.reads();
   }
+  private keep(): void { this.g.mark('holes', [0, 1, 2].map((h) => { const i = this.sounds.inHole(h); return i < 0 ? '_' : i; }).join('')); }
   private async reads(): Promise<void> {
     const { ctx, g, sounds: S, tube } = this, w = this.word().join(''); this.hands = false; await ctx.wait(0.35); for (let h = 0; h < 3; h++) { const i = S.inHole(h); S.lit[i] = 1.3; audio.beat(LIGHTS[i], 1); await ctx.wait(0.26); }
     if (w === 'はなひ') { await this.wilt(); return; }
     tube.shake(0.03); audio.sfx('cough', { pitch: -9 }); fx?.puff([AT.muzzle[0], AT.muzzle[1] + 0.1, AT.muzzle[2]], { size: 1.1 }); if (w.startsWith('はな')) { tube.out = 0.7; ctx.after(1.0, () => { tube.out = 0; }); audio.sfx('boing', { gain: 0.5 }); } for (const f of this.frogs) void f.play('shake'); await ctx.wait(1.2);
-    for (let h = 0; h < 3; h++) { const i = S.inHole(h); if (w.startsWith('はな') && h < 2) continue; if (i >= 0) { S.put(i, null); S.lit[i] = 0.6; audio.sfx('plip', { delay: 0.5 + h * 0.1 }); } } this.hands = true; g.progress();
+    for (let h = 0; h < 3; h++) { const i = S.inHole(h); if (w.startsWith('はな') && h < 2) continue; if (i >= 0) { S.put(i, null); S.lit[i] = 0.6; audio.sfx('plip', { delay: 0.5 + h * 0.1 }); } } this.keep(); this.hands = true; g.progress();
   }
   /** It hums, it coughs, and what comes out is made of paper. */
   private async wilt(): Promise<void> {
@@ -208,7 +210,7 @@ export class Play {
   private async lineUp(): Promise<void> {
     const { ctx, g, tube, her, nagi, gama } = this, [ka, e, ru] = this.frogs; this.busy = true; this.hands = false; g.goal(null); const line: readonly V3[] = [[-5.15, DECK, -3.75], [-4.45, DECK, -3.75], [-3.75, DECK, -3.75]];
     await ctx.cutscene(async () => {
-      this.tug = 0; for (const f of this.frogs) f.settle('stand'); void nagi.walkTo([-5.4, DECK, -2.9], { free: true, speed: 2.8 }).then(() => nagi.walkTo([-5.6, BANK, 7.6], { free: true, speed: 3.4 })).then(() => nagi.walkTo([AT.nagi[0], BANK, AT.nagi[2]], { free: true, speed: 2.8, face: Math.PI })); void her.walkTo([-5.5, DECK, 6.8], { speed: 3.4 }).then(() => her.walkTo([AT.seat[0], BANK, AT.seat[2]], { speed: 3.2, face: Math.PI }));
+      this.tug = 0; for (const f of this.frogs) f.settle('stand'); void nagi.walkTo([-5.4, DECK, -2.9], { free: true, speed: 2.8 }).then(() => nagi.walkTo([-5.6, BANK, 7.6], { free: true, speed: 3.4 })).then(() => nagi.walkTo([AT.nagi[0], BANK, AT.nagi[2]], { free: true, speed: 2.8, face: Math.PI - 0.8 })); void her.walkTo([-5.5, DECK, 6.8], { speed: 3.4 }).then(() => her.walkTo([AT.seat[0], BANK, AT.seat[2]], { speed: 3.2, face: Math.PI }));
       void ctx.cam.play('tube', 1.2); ka.lookAt(e); e.lookAt(ru); ru.lookAt(ka); await ctx.wait(0.9); for (const [i, f] of this.frogs.entries()) { f.lookAt(null); void f.walkTo(line[i], { free: true, speed: 2.4, face: 0.25 }); } await ctx.wait(1.3);
       // か え る, for the second time in their lives
       for (const [i, f] of this.frogs.entries()) { void f.play('belly'); audio.beat(f.sign, 1, -0.3 + i * 0.1); await ctx.wait(0.30); } g.saw('かえる', 'raft'); await ctx.wait(0.8); void this.says.frogs.say('fr.together', { now: true }); for (const f of this.frogs) f.settle('carry'); const m = tube.match; m.rotation.set(0, 0, 0.10); void ctx.tween(0.7, (k) => { m.position.set(-4.35 + 0.2 * k, DECK + 0.86 + 0.12 * k, -3.32); }); await ctx.wait(1.0); this.flame = 1; audio.sfx('light'); await ctx.wait(0.7);
@@ -217,18 +219,18 @@ export class Play {
     this.dive(true); this.flame = 0; this.spark = -1; tube.match.visible = false; await this.loud();
   }
   /** Better in the water. Only the heads look out. */
-  private dive(now = false): void { const at: readonly V3[] = [[-0.6, 0, -1.0], [0.75, 0, -0.55], [2.1, 0, -1.0]]; for (const [i, f] of this.frogs.entries()) { f.settle('stand'); f.stop(); f.lookAt(null); if (now) { f.place([at[i][0], 0, at[i][2]], 2.6 + i * 0.15); f.air = 0; this.inWater = 1; continue; } const a = f.pos.clone(); audio.sfx('splash', { delay: 0.45 + i * 0.12, gain: 0.7 }); void this.ctx.tween(0.55 + i * 0.1, (k) => { f.pos.set(a.x + (at[i][0] - a.x) * k, a.y * (1 - k) + Math.sin(k * Math.PI) * 1.2 - 0.62 * k, a.z + (at[i][2] - a.z) * k); f.yaw = 0.25 + 2.35 * k; }, ease.linear).then(() => { fx?.splash([at[i][0], 0.1, at[i][2]], { size: 0.8 } as never); this.water.ring(at[i][0], at[i][2], 1); if (i === 2) this.inWater = 1; }); } }
+  private dive(now = false): void { const at: readonly V3[] = [[1.35, 0, -0.7], [2.45, 0, -0.2], [3.55, 0, -0.8]]; for (const [i, f] of this.frogs.entries()) { f.settle('stand'); f.stop(); f.lookAt(null); if (now) { f.place([at[i][0], 0, at[i][2]], 2.6 + i * 0.15); f.air = 0; this.inWater = 1; continue; } const a = f.pos.clone(); audio.sfx('splash', { delay: 0.45 + i * 0.12, gain: 0.7 }); void this.ctx.tween(0.55 + i * 0.1, (k) => { f.pos.set(a.x + (at[i][0] - a.x) * k, a.y * (1 - k) + Math.sin(k * Math.PI) * 1.2 - 0.62 * k, a.z + (at[i][2] - a.z) * k); f.yaw = 0.25 + 2.35 * k; }, ease.linear).then(() => { fx?.splash([at[i][0], 0.1, at[i][2]], { size: 0.8 } as never); this.water.ring(at[i][0], at[i][2], 1); if (i === 2) this.inWater = 1; }); } }
   private async loud(): Promise<void> {
-    const { ctx, g, show, her, nagi, gama, tube } = this; this.busy = true; ctx.app.rooted = true; nagi.stop(); nagi.place([AT.nagi[0], BANK, AT.nagi[2]], Math.PI); nagi.settle('sit'); gama.place(AT.gama, Math.PI); gama.settle('sit'); her.stop(); her.place([AT.seat[0], BANK, AT.seat[2]], Math.PI); her.settle('sit'); her.nose = 0.45; tube.hum = 0; void ctx.cam.play('main', 0.01); void ctx.mood.to({ stars: 1 } as never, 1); audio.scene('finale'); audio.mood('loud'); audio.layers(1, 1); audio.intensity(1); this.sky.veil = 0.12; this.all.awe = 1;
+    const { ctx, g, show, her, nagi, gama, tube } = this; this.busy = true; ctx.app.rooted = true; nagi.stop(); nagi.place([AT.nagi[0], BANK, AT.nagi[2]], Math.PI - 0.8); nagi.settle('sit'); gama.place(AT.gama, Math.PI + 1.5); gama.settle('sit'); her.stop(); her.place([AT.seat[0], BANK, AT.seat[2]], Math.PI); her.settle('sit'); her.nose = 0.45; tube.hum = 0; void ctx.cam.play('main', 0.01); void ctx.mood.to({ stars: 1 } as never, 1); audio.scene('finale'); audio.mood('loud'); audio.layers(1, 1); audio.intensity(1); this.sky.veil = 0.12; this.all.awe = 1;
     const faster = (): void => { this.fast = 1.6; }; ctx.app.canvas.addEventListener('pointerdown', faster); window.addEventListener('keydown', faster);
     try { await ctx.cutscene(async () => {
-      show.start(0); tube.shake(0.05); audio.sfx('rocket', { gain: 1, pitch: -5, delay: 1.5 }); fx?.smoke([AT.muzzle[0], AT.muzzle[1] + 0.2, AT.muzzle[2]], { size: 1.6 } as never); ctx.cam.shake(0.08); await ctx.until(() => show.clock > 3.5); void this.says.boats.say('boats', { now: true }); await ctx.until(() => show.clock > show.end - 0.05);
+      show.start(0); tube.shake(0.05); fx?.smoke([AT.muzzle[0], AT.muzzle[1] + 0.2, AT.muzzle[2]], { size: 1.6 } as never); ctx.cam.shake(0.08); await ctx.until(() => show.clock > 3.5); void this.says.boats.say('boats', { now: true }); await ctx.until(() => show.clock > show.end - 0.05);
     }, { skip: true }); } finally { ctx.app.canvas.removeEventListener('pointerdown', faster); window.removeEventListener('keydown', faster); }
     g.confirm([...ALL], 'fireworks', { quiet: true }); g.mark('shown'); show.stop(); this.after(); this.busy = false; await ctx.wait(1.3); await this.quiet();
   }
   /** Everything as it is when the noise is over. */
   private after(): void {
-    const { nagi, gama, her, tube, sky } = this; this.tug = 0; this.flame = 0; this.spark = -1; tube.match.visible = false; tube.hum = 0; this.plate.fill(1); this.inWater = 1; for (const f of this.frogs) f.settle('stand'); this.dive(true); nagi.place([AT.nagi[0], BANK, AT.nagi[2]], Math.PI); nagi.settle('sit'); gama.place(AT.gama, Math.PI); gama.settle('sit'); her.place([AT.seat[0], BANK, AT.seat[2]], Math.PI); her.settle('sit'); her.nose = 0.6; this.ctx.app.rooted = true; this.all.joy = 0; this.all.awe = 0; sky.veil = 0.92; this.sky.moon = 1; if (this.g.is('quiet')) { sky.veil = 0; this.water.moon = 1; }
+    const { nagi, gama, her, tube, sky } = this; this.tug = 0; this.flame = 0; this.spark = -1; tube.match.visible = false; tube.hum = 0; this.plate.fill(1); this.inWater = 1; for (const f of this.frogs) f.settle('stand'); this.dive(true); nagi.place([AT.nagi[0], BANK, AT.nagi[2]], Math.PI - 0.8); nagi.settle('sit'); gama.place(AT.gama, Math.PI + 1.5); gama.settle('sit'); her.place([AT.seat[0], BANK, AT.seat[2]], Math.PI); her.settle('sit'); her.nose = 0.6; this.ctx.app.rooted = true; this.all.joy = 0; this.all.awe = 0; sky.veil = 0.92; this.sky.moon = 1; if (this.g.is('quiet')) { sky.veil = 0; this.water.moon = 1; }
   }
 
   // ═══════════════════════════════════════════════════════════════ 3: nobody says anything
@@ -238,22 +240,27 @@ export class Play {
       void ctx.cam.play('main', 1.5); await ctx.wait(1.6); void ctx.tween(8.5, (k) => { sky.veil = 0.92 * (1 - k); }, ease.linear); void ctx.wait(3.4).then(() => ctx.tween(5.5, (k) => { water.moon = k; }, ease.linear)); await ctx.wait(3.8); void ctx.cam.play('bank', 5.5); await ctx.wait(4.6); audio.cue('moon'); await ctx.wait(0.8);
       await this.says.nagi.say('n.moon'); await ctx.wait(4.6); void gama.play('relief'); await ctx.wait(1.4); await this.says.gama.say('ga.yes'); g.keep('moon'); await ctx.wait(0.8); await g.tell('s2f.ne'); await ctx.wait(1.6);
       // and then, with her chin, at the fox
-      nagi.lookAt(her); void nagi.play('toFox'); her.nose = 1; await ctx.wait(1.2); await this.says.nagi.say('n.read'); g.fox.show([AT.seat[0] - 0.95, BANK, AT.seat[2] - 0.05], Math.PI); her.nose = 0; void g.fox.sit([AT.seat[0] - 0.95, BANK, AT.seat[2] - 0.05]); audio.sfx('foxhop', { gain: 0.5 }); g.fox.look([AT.seat[0] + 5, 22, -30]); await g.tell('s2f.ask'); await ctx.wait(1.8); nagi.lookAt(null);
+      nagi.lookAt(her); void nagi.play('toFox'); her.nose = 1; await ctx.wait(1.2); await this.says.nagi.say('n.read'); void ctx.cam.play('fox', 2.6); await ctx.wait(1.0); this.foxOut(); audio.sfx('foxhop', { gain: 0.5 }); await g.tell('s2f.ask'); await ctx.wait(1.6); nagi.lookAt(null);
     }, { skip: true });
     sky.veil = 0; water.moon = 1; g.mark('quiet'); this.busy = false; await ctx.wait(1.3); await this.snow();
   }
 
+  /** Out of the bag, and very interested in the sky. */
+  private foxOut(): void { const { fox } = this.g; this.her.nose = 0; fox.show([AT.seat[0] - 1.02, BANK, AT.seat[2] + 0.1], -2.05); fox.settle('sit'); fox.body.lookAt([-6, 16, -22]); }
+
   // ═══════════════════════════════════════════════════════════════ 4: the last spark
   private async snow(): Promise<void> {
-    const { ctx, g, sky, her, glows } = this; this.busy = true; this.hands = false; if (!g.fox.here) { g.fox.show([AT.seat[0] - 0.95, BANK, AT.seat[2] - 0.05], Math.PI); g.fox.settle('sit'); }
+    const { ctx, g, sky, her, glows } = this; this.busy = true; this.hands = false; if (!g.fox.here) this.foxOut();
     await ctx.cutscene(async () => {
-      void ctx.cam.play('bank', 2); const G = this.sparkG, to: V3 = [AT.seat[0] - 0.95, BANK + 1.0, AT.seat[2] - 0.25]; audio.sfx('sparkle', { gain: 0.25 });
-      await ctx.tween(6.2, (k) => { const s = Math.sin(k * 9) * 0.5 * (1 - k * 0.7), white = Math.max(0, (k - 0.45) / 0.4), w = Math.min(1, white); glows.set(G, to[0] + 1.6 * (1 - k) + s, to[1] + 6.4 * (1 - k), to[2] - 2.6 * (1 - k), 0.30 - 0.08 * w, 1, 1, 0.76 + 0.22 * w, 0.36 + 0.64 * w); }, ease.linear); void g.fox.do('sneeze'); glows.set(G, 0, -9, 0, 0.1, 0); audio.sfx('snowfall', { gain: 0.7 }); void her.play('look'); void ctx.mood.to({ snowfall: 0.55, rain: 0 }, 3.5); await ctx.wait(1.8);
+      void ctx.cam.play('fox', 2); const G = this.sparkG, f0 = g.fox.body, to: V3 = [f0.pos.x - 0.24, BANK + 0.72, f0.pos.z + 0.05]; audio.sfx('sparkle', { gain: 0.25 });
+      // one spark does not go out. On its way down it loses its colour, and lands on a nose
+      await ctx.tween(6.4, (k) => { const s = Math.sin(k * 8) * 0.42 * (1 - k), w = Math.min(1, Math.max(0, (k - 0.5) / 0.35)); glows.set(G, to[0] + 0.9 * (1 - k) + s, to[1] + 3.6 * (1 - k), to[2] - 0.8 * (1 - k), 0.17 - 0.05 * w, 1, 1, 0.76 + 0.22 * w, 0.36 + 0.64 * w); }, ease.linear); glows.set(G, 0, -9, 0, 0.1, 0); f0.lookAt(null); await ctx.wait(0.5); audio.sfx('sneeze', { gain: 0.6 }); void g.fox.do('sneeze'); await ctx.wait(1.0); audio.sfx('snowfall', { gain: 0.8 }); void her.play('look'); her.lookAt([5, 12, -10]); void ctx.mood.to({ snowfall: 0.85 }, 3.5); void ctx.cam.play('bank', 4.2); this.nagi.lookAt([1, 9, -6]); this.gama.lookAt([5, 9, -6]); await ctx.wait(3.4);
       // か え る go home, in the right order
-      void ctx.cam.play('main', 3.2); const f = this.frogs, out: readonly V3[] = [[-5.3, DECK, -2.7], [-5.6, BANK, 7.5], [-14, BANK, 8.3]]; for (const [i, x] of f.entries()) { ctx.after(i * 0.75, () => { this.inWater = 0; x.place([-4.6 + i * 0.1, DECK, -2.9], -1.4); this.water.ring(-4.4, -2.6, 0.9); void (async () => { for (const p of out) await x.walkTo(p, { free: true, speed: 2.7 }); })(); audio.beat(x.sign, 0.8, -0.4); }); } await ctx.wait(4.4); audio.scene(null);
-      void ctx.cam.play('up', 5.0); await ctx.wait(1.4); audio.sfx('switch', { gain: 0.5 }); void ctx.tween(4.6, (k) => { sky.lamps = k; }, ease.linear); await g.tell('act2.close'); await ctx.wait(2.6);
+      void ctx.cam.play('home', 2.6); const f = this.frogs; for (const [i, x] of f.entries()) ctx.after(i * 0.5, () => { x.place([-5.4, DECK, 3.4], 0); void x.walkTo([-3.85 + i * 1.25, bankY(-3.8 + i * 1.25, 8.5), 8.5], { free: true, speed: 2.9, face: 0.05 }); }); this.inWater = 0; await ctx.wait(3.1);
+      for (const x of f) { void x.play('belly'); audio.beat(x.sign, 1, -0.3); await ctx.wait(0.36); } void this.says.frogs.say({ text: 'かえる', romaji: 'kaeru' }, { now: true, hold: 1.2 }); await ctx.wait(1.9); for (const x of f) void x.play('bow'); await ctx.wait(1.3); for (const [i, x] of f.entries()) ctx.after(i * 0.32, () => { void x.walkTo([-14, BANK, 9.0], { free: true, speed: 2.5 }); }); await ctx.wait(2.2); audio.scene(null);
+      void ctx.cam.play('up', 4.6); await ctx.wait(2.6); audio.sfx('switch', { gain: 0.5 }); void ctx.tween(4.6, (k) => { sky.lamps = k; }, ease.linear); await g.tell('act2.close'); await ctx.wait(2.8);
     }, { skip: true });
-    ctx.mood.set({ snowfall: 0.55 }); sky.lamps = 1; g.mark('closed'); g.fox.bag(); ctx.app.rooted = false; await g.next();
+    ctx.mood.set({ snowfall: 0.85 }); sky.lamps = 1; g.mark('closed'); g.fox.bag(); ctx.app.rooted = false; await g.next();
   }
 }
 /** Eleven plates that show towards us. */

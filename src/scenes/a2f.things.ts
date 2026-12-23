@@ -37,6 +37,8 @@ function tube(g: Geo, word: number): void {
     }, {}).move(0, 0, z);
   }, { word });
 }
+/** The stand with the dumplings, and the jar beside it. */
+export const PICNIC = [2.85, 8.35] as const;
 /** Where the three round holes sit, across the board. */
 export const KX = [-0.74, -0.16, 0.45] as const;
 
@@ -139,16 +141,24 @@ export class Everybody {
 
 // ---------------------------------------------------------------- the bank
 
-export const bankY = (x: number, z: number): number => BANK + 0.10 * fbm2(x * 0.22, z * 0.3, 2, 6) - 0.95 * smoothstep(7.25, 6.35, z + 0.35 * fbm2(x * 0.5, 1.7, 2, 2)) - 1.5 * smoothstep(12.2, 14.5, z);
+export const bankY = (x: number, z: number): number => BANK + 0.10 * fbm2(x * 0.22, z * 0.3, 2, 6) - 0.95 * smoothstep(7.25, 6.35, z + 0.35 * fbm2(x * 0.5, 1.7, 2, 2)) - 1.5 * smoothstep(16.0, 17.6, z);
 export async function buildBank(ctx: SceneCtx, word: number): Promise<Mesh[]> {
-  const g = ctx.geo(88), nx = 74, nz = 16, X = 34, r = rng(31), solids: Mesh[] = [];
-  { const s = g.begin({ kind: 'ground', color: '#5f8a6a', word, line: 'thin' }), rows: number[][] = []; for (let k = 0; k <= nz; k++) { const z = 6.1 + (8.6 * k) / nz; rows.push(Array.from({ length: nx + 1 }, (_, i) => { const x = -X + (2 * X * i) / nx; return g.v(x, bankY(x, z), z, x, z); })); } for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) g.q(rows[k + 1][i], rows[k + 1][i + 1], rows[k][i + 1], rows[k][i]); g.end(s).tint((x, y, z) => { const n = fbm2(x * 0.5, z * 0.7, 3, 8); return y < BANK - 0.35 && z < 8 ? '#77705c' : mix('#5f8a6a', n > 0 ? '#8aa66a' : '#3f6e60', Math.min(1, Math.abs(n) * 2.2)); }).shade(0.7, 1); }
+  const g = ctx.geo(88), nx = 74, nz = 20, X = 34, r = rng(31), solids: Mesh[] = [];
+  { const s = g.begin({ kind: 'ground', color: '#5f8a6a', word, line: 'thin' }), rows: number[][] = []; for (let k = 0; k <= nz; k++) { const z = 6.1 + 11.6 * Math.pow(k / nz, 1.25); rows.push(Array.from({ length: nx + 1 }, (_, i) => { const x = -X + (2 * X * i) / nx; return g.v(x, bankY(x, z), z, x, z); })); } for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) g.q(rows[k + 1][i], rows[k + 1][i + 1], rows[k][i + 1], rows[k][i]); g.end(s).tint((x, y, z) => { const n = fbm2(x * 0.5, z * 0.7, 3, 8); return y < BANK - 0.35 && z < 8 ? '#77705c' : mix('#5f8a6a', n > 0 ? '#8aa66a' : '#3f6e60', Math.min(1, Math.abs(n) * 2.2)); }).shade(0.7, 1); }
+  // tonight is for looking at the moon: a stand with dumplings, piled up like stars, three stems of pampas grass in a jar, a lantern between two seats
+  { const [x, z] = PICNIC, y = bankY(x, z), w = { word: CH_ALWAYS }; g.group(() => {
+    g.box(0.56, 0.035, 0.50, { color: '#e6cfa0', kind: 'wood', bevel: 0.008, line: 'normal' }).move(0, 0.26, 0); g.box(0.40, 0.26, 0.36, { color: '#dcc08c', kind: 'wood', bevel: 0.01, line: 'normal' }).move(0, 0, 0); for (const [dx, dz, bw, bd] of [[0, 0.25, 0.60, 0.03], [0, -0.25, 0.60, 0.03], [0.29, 0, 0.03, 0.5], [-0.29, 0, 0.03, 0.5]] as const) g.box(bw, 0.07, bd, { color: '#e6cfa0', kind: 'wood', line: 'thin' }).move(dx, 0.27, dz);
+    const R = 0.075; for (const [n, h] of [[3, 0], [2, 1], [1, 2]] as const) for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) g.sphere(R, { seg: 9, color: '#fbf6ea', kind: 'skin', line: 'normal' }).move((i - (n - 1) / 2) * R * 1.95, 0.30 + R + h * R * 1.5, (k - (n - 1) / 2) * R * 1.95);
+    g.lathe([[0, 0], [0.09, 0], [0.13, 0.12], [0.10, 0.26], [0.055, 0.32], [0.07, 0.36], [0.05, 0.36], [0.04, 0.30]], { sides: 12, color: '#5d7f9c', kind: 'matte', line: 'normal' }).move(-0.62, 0, -0.05);
+    g.lathe([[0.06, 0], [0.13, 0.02], [0.155, 0.16], [0.13, 0.30], [0.06, 0.32]], { sides: 12, color: '#ffca73', kind: 'emissive', line: 'normal' }).move(0.72, 0.05, 0.65); for (const q of [0.02, 0.36]) g.cyl(0.075, 0.075, 0.035, { sides: 10, color: '#2a2024', line: 'thin' }).move(0.72, q, 0.65);
+  }, w).move(x, y, z); }
   // the pier: planks on short posts, a little crooked
   { const [x0, z0, x1, z1] = [-5.72, 7.3, -5.42, -2.75], m = 24; for (let i = 0; i < m; i++) { const t = i / (m - 1), x = lerp(x0, x1, t), z = lerp(z0, z1, t); g.box(1.12 + r.range(-0.08, 0.08), 0.06, 0.36, { color: mix(LIGHT, CEDAR, r()), kind: 'wood', bevel: 0.01, line: 'normal', word: CH_ALWAYS }).rotY(r.range(-0.03, 0.03)).move(x, DECK - 0.03 + (BANK - DECK + 0.02) * smoothstep(0.12, 0, t), z); } for (let i = 0; i < 4; i++) { const t = 0.12 + i * 0.26, z = lerp(z0, z1, t), x = lerp(x0, x1, t); for (const s of [-0.50, 0.50]) g.cyl(0.075, 0.065, 1.35, { sides: 7, color: DARK, kind: 'wood', word: CH_ALWAYS }).move(x + s, -0.65, z); } }
   solids.push(ctx.add(g, { shadow: false })); await ctx.breathe();
-  const n = new Nature(ctx, { seed: 12, word, season: 'summer', ground: bankY }); n.willow([-14.1, 9.4], { h: 10.5, lean: 0.24, strands: 170, seed: 3 }); await ctx.breathe();
-  for (const [x, z, h] of [[10.4, 8.4, 2.6], [11.4, 9.3, 3.1], [9.6, 9.8, 2.1], [12.2, 8.0, 2.4], [-9.7, 7.6, 1.7]] as const) n.pampas([x, z], { h, stems: 7, seed: Math.round(x * 5) }); for (const [x, z, h] of [[-3.6, 6.5, 1.3], [-7.6, 6.4, 1.5], [8.3, 6.4, 1.4], [3.0, 6.3, 0.9]] as const) n.reeds([x, 0.05, z], { h, count: 11, w: 1.0 });
-  for (let i = 0; i < 26; i++) { const x = -10.5 + i * 0.84 + r.range(-0.3, 0.3); n.tuft([x, 7.1 + r.range(-0.15, 0.4)], { h: r.range(0.28, 0.62), seed: 40 + i }); } for (const [x, z, q] of [[-8.6, 6.8, 0.42], [6.9, 6.7, 0.50], [0.2, 6.6, 0.36], [-2.1, 6.75, 0.30]] as const) n.rock([x, 0.1, z], { r: q, moss: 0.5, seed: Math.round(x * 7) });
+  const n = new Nature(ctx, { seed: 12, word, season: 'summer', ground: bankY }); n.willow([-14.3, 9.4], { h: 13.2, lean: 0.20, strands: 170, seed: 3 }); await ctx.breathe();
+  for (const [x, z, h] of [[10.4, 8.4, 1.9], [11.3, 9.0, 2.3], [-10.2, 7.8, 1.6]] as const) n.pampas([x, z], { h, stems: 7, seed: Math.round(x * 5) }); for (const [x, z, h] of [[-3.6, 6.5, 1.3], [-7.6, 6.4, 1.5], [8.3, 6.4, 1.4], [3.0, 6.3, 0.9]] as const) n.reeds([x, 0.05, z], { h, count: 11, w: 1.0 });
+  for (let i = 0; i < 34; i++) { const x = -11 + i * 0.68 + r.range(-0.3, 0.3); n.tuft([x, 7.05 + r.range(-0.15, 0.35)], { h: r.range(0.35, 0.8), blades: 8, seed: 40 + i }); } for (let i = 0; i < 40; i++) { const x = r.range(-10, 10), z = r.range(9.4, 12); n.tuft([x, z], { h: r.range(0.25, 0.55), blades: 7, seed: 90 + i }); } for (const [x, z, q] of [[-8.6, 6.8, 0.42], [6.9, 6.7, 0.50], [0.2, 6.6, 0.36], [-2.1, 6.75, 0.30]] as const) n.rock([x, 0.1, z], { r: q, moss: 0.5, seed: Math.round(x * 7) });
+  n.pampas([PICNIC[0] - 0.62, bankY(PICNIC[0], PICNIC[1]) + 0.30, PICNIC[1] - 0.05], { h: 1.15, stems: 4, seed: 5 });
   await ctx.breathe(); const d = n.done(); if (d.solid) solids.push(d.solid); await ctx.breathe(); return solids;
 }
 void Quaternion;

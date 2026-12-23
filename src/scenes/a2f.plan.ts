@@ -17,12 +17,16 @@ export const SHOTS = {
   /** The tube, two square holes, and three frogs who all hold the same match. */
   tube: { look: [-2.75, 1.72, -4.4], yaw: 4, pitch: 5, fov: 26, frame: [11.4, 6.42], parallax: 0.5 },
   /** Two old neighbours. */
-  bank: { look: [2.9, 2.35, 8.2], yaw: -3, pitch: 1.5, fov: 26, frame: [10.6, 5.96], parallax: 0.4 },
-  /** Above the trees somebody switches on the night. */
-  up: { look: [3.4, 8.4, 0], yaw: 0, pitch: -6, fov: 28, frame: [26, 14.6], parallax: 0.4 },
+  bank: { look: [3.35, 3.05, 8.2], yaw: -3, pitch: -1.5, fov: 26, frame: [10.9, 6.13], parallax: 0.4 },
+  /** Somebody studies the sky. */
+  fox: { look: [5.35, 1.72, 8.6], yaw: -5, pitch: 0, fov: 26, frame: [5.7, 3.2], parallax: 0.3 },
+  /** Three frogs go home, in the right order. */
+  home: { look: [-2.6, 2.35, 8.4], yaw: 3, pitch: 0.5, fov: 26, frame: [9.4, 5.29], parallax: 0.4 },
+  /** Above the trees somebody switches on the night. A longer lens from the same place. */
+  up: { look: [5.87, 6.8, -3.2], yaw: -9, pitch: -4.5, fov: 17, frame: [20, 11.25], parallax: 0.3 },
 } satisfies Record<string, Shot> & { main: Shot };
 
-export const SKY = { horizon: 0.262, moon: [0.93, 0.655, 0.066], peak: [1.36, 0.205, 0.235, 0.55] } as const;
+export const SKY = { horizon: 0.262, moon: [1.02, 0.64, 0.066], peak: [1.36, 0.205, 0.235, 0.55] } as const;
 
 export const DECK = 0.42, BANK = 0.62;
 export const AT = {

@@ -10,6 +10,7 @@ import { audio } from '../audio/index.ts';
 import { Frog, Gama, Hen, Kachi, Sparrow, type Courier } from '../chars';
 import type { Actor } from '../core/actor';
 import { ease } from '../core/ease';
+import type { Light } from '../core/fx';
 import { MOODS } from '../core/mood';
 import type { SceneCtx } from '../core/scene';
 import { fx } from '../fx';
@@ -31,6 +32,7 @@ import { Lamps } from './a2s4.lamps';
 import { AFLOAT, AT, G, SHOTS, SKY, WALK } from './a2s4.plan';
 import { Ribbon } from './a2s4.ribbon';
 import { Sky } from './a2s4.sky';
+import { Tube } from './a2f.things';
 import { Haniwa, Small, Wardrobe, type Guest } from './a2s4.things';
 
 export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#93aed6', shade: '#354d79', fog: '#8ea8cc', fogNear: 16, fogFar: 95, mist: 0.5, mistTop: 0.2, wind: 0.24, windYaw: 95, sunYaw: 158, sunPitch: 31, horizon: 0 };
@@ -38,7 +40,7 @@ export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#93aed6', shade: '#3
 const STREET = { sunYaw: -54, sunPitch: 33 };
 export const WORDS = ['はきもの', 'にわ', 'わに', 'はにわ', 'とり', 'にわとり', 'いる', '庭', '二羽', '鳥'] as const;
 /** Reveal channels of things that are no words: the big lantern. */
-const CH_LIGHT = 41, CH_CROC = 42, CH_CLAY = 43, CH_BIRD = 44, CH_HEN = 45;
+const CH_LIGHT = 41, CH_CROC = 42, CH_CLAY = 43, CH_BIRD = 44, CH_HEN = 45, /** a raft with something big on it: it has no name yet */ CH_TUBE = 46;
 const GATE_SOUNDS = ['ko', 'ko', 'de', 'wa', 'ki', 'mo', 'no', 'o', 'nu', 'i', 'de', 'ku', 'da', 'sa', 'i'], SOUNDS = ['ni', 'wa', 'ni', 'wa', 'ni', 'wa', 'ni', 'wa', 'to', 'ri', 'ga', 'i', 'ru'];
 /** The words that are said while they hang together: は in はにわ is "ha". */
 const soundOf = (p: RibbonPiece, i: number): string => (p.kana === 'はにわ' && i === 0 ? 'ha' : SOUNDS[p.at + i]);
@@ -62,7 +64,7 @@ export class Play {
     const { ctx } = this, ch = (s: string) => ctx.ch(s), g = (this.g = stage(ctx, { fox: 'bag', warm: '庭二羽鳥一鳴', sheets: 8, signs: 24, ground: (x, z) => (z > 8.9 ? 'stone' : x > 9 ? 'water' : 'grass') }));
     this.sky = new Sky(ctx, { main: SHOTS.main, horizon: SKY.horizon, moon: SKY.moon, peak: SKY.peak }); this.water = new Lagoon(ctx, ch('にわ'), [{ x: 0.5, z: 3, rx: 10.4, rz: 11 }], SHOTS.main, this.sky.moonDir); this.water.mist = 1; this.sky.veil = 0.8;
     this.garden = await buildGarden(ctx, { gate: ch('はきもの'), niwa: ch('にわ'), tori: ch('とり'), hen: ch('にわとり'), light: CH_LIGHT }); await ctx.breathe();
-    this.lamps = new Lamps(ctx, 32); this.signs = ink.signs(ctx, 40);
+    this.lamps = new Lamps(ctx, 32); this.signs = ink.signs(ctx, 40); this.big = ctx.light([AT.lantern[0], AT.lantern[1] - 0.55, AT.lantern[2] + 0.5], { r: 3.6 }); this.big.power = 0; { const t = new Tube(ctx, CH_TUBE, [AT.raft[0], 0, AT.raft[2]]); t.match.visible = false; this.water.mirror(t.raft); this.water.mirror(t.barrel); }
     this.sign = new Ribbon(ctx, { text: GATE_SIGN.text, word: ch('はきもの'), cell: 1.0, half: 0.47, size: 0.82, a: AT.signA, b: AT.signB, sag: 0.34, signs: this.signs, lamps: this.lamps, sounds: GATE_SOUNDS, lamp: 0.50, slack: 0.22 });
     this.ribbon = new Ribbon(ctx, { text: CHICKENS.text, word: 63, cell: 1.16, half: 0.56, size: 0.94, a: AT.ribbonA, b: AT.ribbonB, sag: 0.72, signs: this.signs, lamps: this.lamps, sounds: SOUNDS, lamp: 0.60, slack: 0.30 }); this.lamps.tile('ha'); await ctx.breathe();
     for (const m of this.garden.solids) this.water.mirror(m);
@@ -139,7 +141,7 @@ export class Play {
     if (gone('there')) this.wakes(false);
     for (const k of Object.keys(was) as (keyof Now)[]) if (!next[k]) was[k] = false;
   }
-  private big = this.lightAt(); private lightAt(): { power: number } { return { power: 0 }; }
+  private big!: Light;
   /** This piece has been said. */
   private async answers(p: RibbonPiece, quick = false): Promise<void> {
     const { ctx, g, now, small, garden } = this, gv = garden.gravel, sfx = (n: Parameters<typeof audio.sfx>[0], at: V3, o = {}) => { if (!quick) audio.sfx(n, { pan: g.pan(at), ...o }); };
@@ -376,6 +378,7 @@ export class Play {
   }
   async start(): Promise<void> {
     const n = this.state, { ctx, g } = this; this.busy = true; this.place(n); this.her.nose = 0.6; await ctx.opened;
+    if (n === 0 && g.num('signknot') === GATE_SIGN.right) { await this.dressed(); return; } // the page was closed while they were getting dressed
     if (n === 0) {
       this.busy = false; g.goal('Find out why everybody is in towels.'); for (const a of [this.ka, this.e, this.ru, this.kachi]) void (a as Kachi).play('shiver');
       if (!g.is('called')) { await ctx.wait(1.2); if (this.state !== 0) return; void this.shout(); await ctx.wait(4.2); if (this.state !== 0) return; if (!this.busy) { void this.says.kachi.say('ga.kimono'); void this.kachi.play('nod'); } g.mark('called'); }

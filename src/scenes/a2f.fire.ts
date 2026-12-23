@@ -133,11 +133,11 @@ export class Show {
 
 /** First row of the table, seconds from row to row, from sign to sign, and when everything comes at once. */
 export const SONG = 8.2, ROW = 2.25, STEP = 0.35;
-export interface Heard { /** a big or a small one bursts */ burst(at: V3, r: number, hue: Hue): void; /** somebody sings a sign */ sing(c: string, row: number, i: number, at: V3): void; /** the row n begins */ row(n: number): void; /** the whole table */ all(): void; /** the last and biggest */ last(): void }
+export interface Heard { /** something whistles on its way up: 1.15 s before it bursts */ fly(at: V3, r: number): void; /** a big or a small one bursts */ burst(at: V3, r: number, hue: Hue): void; /** somebody sings a sign */ sing(c: string, row: number, i: number, at: V3): void; /** the row n begins */ row(n: number): void; /** the whole table */ all(): void; /** the last and biggest */ last(): void }
 const LANES = [17.2, 11.9, 6.6] as const, Z = -24;
 /** One golden flower for everybody. Then the table of sounds, five to a row. Then all of it at once. */
 export function evening(s: Show, rows: readonly string[], known: (c: string) => boolean, on: Heard): void {
-  const boom = (at: V3, t: number, o: Parameters<Show['flower']>[2]) => { s.flower(at, t, o); s.at(t, () => on.burst(at, o?.r ?? 4, o?.hue ?? 0)); };
+  const boom = (at: V3, t: number, o: Parameters<Show['flower']>[2]) => { s.flower(at, t, o); s.at(Math.max(0, t - 1.15), () => on.fly(at, o?.r ?? 4)); s.at(t, () => on.burst(at, o?.r ?? 4, o?.hue ?? 0)); };
   boom([0.5, 12.6, -27], 2.7, { r: 13.5, rays: 440, kind: 'willow', rise: 1.8, w: 0.135, life: 6.6 }); s.flower([0.5, 12.6, -27], 2.7, { r: 6, rays: 110, hue: 5, rise: 0, w: 0.11, life: 2.4 }); s.flower([0.5, 12.6, -27], 2.95, { r: 2.6, rays: 40, hue: 1, rise: 0, w: 0.09, life: 1.6 });
   boom([-15.5, 10.4, -31], 5.3, { r: 5.0, hue: 2, hue2: 0, rays: 100 }); boom([15.8, 12.2, -31], 6.0, { r: 5.6, hue: 3, hue2: 1, rays: 110 }); boom([-6.5, 16.2, -33], 6.8, { r: 4.2, hue: 4, hue2: 1, rays: 84 });
   rows.forEach((row, n) => {
