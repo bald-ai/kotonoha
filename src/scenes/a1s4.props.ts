@@ -10,7 +10,6 @@ import { INK, PALETTE, PIGMENT } from '../core/look-palette';
 import { ink } from '../ink/app';
 import { bathHouse, heightPost, lookingStone, plough, scarecrow, tub, type Built } from '../kit/arch';
 import { CH_ALWAYS, Geo, TAU, circle, lerp, mix, rng, type V2, type V3 } from '../kit/geo';
-import { Nature } from '../kit/nature';
 import type { Stage } from '../kit/stage';
 import type { Words } from './a1s4.land';
 import { AT, CROSS, HER, POND, Y, rim } from './a1s4.plan';
@@ -148,20 +147,22 @@ export async function buildThings(ctx: SceneCtx, w: Words, st: Stage): Promise<T
   return { post, scarecrow: crow, bath, tub: tm, plough: pm, bucket: bm, looks, corners, carved: { at: carved, yaw: ka } };
 }
 
-/** Racks with sheaves of rice hung up to dry: straw-coloured roofs on every terrace. */
+/** Rice hung up to dry over long poles, thick as thatch: small straw roofs without a house, on every terrace. */
 export function racks(ctx: SceneCtx, w: Words, at: readonly { at: V3; yaw: number; n: number }[]): void {
-  const g = ctx.geo(44), r = rng(9);
+  const g = ctx.geo(44), r = rng(9), STEP = 0.27;
   for (const k of at) {
-    const L = k.n * 0.42;
+    const L = k.n * STEP;
     g.group(() => {
-      for (const s of [-1, 0, 1]) for (const d of [-1, 1]) g.rod([s * L / 2, -0.1, d * 0.34], [s * L / 2, 1.18, -d * 0.03], 0.03, { sides: 5, color: PIGMENT.woodDeep, kind: 'wood', word: 0, line: 'thin' });
-      g.rod([-L / 2 - 0.2, 1.08, 0], [L / 2 + 0.2, 1.08, 0], 0.035, { sides: 5, color: BAMBOO, kind: 'wood', word: 0, line: 'thin' });
+      for (const s of k.n > 12 ? [-1, 0, 1] : [-1, 1]) for (const d of [-1, 1]) g.rod([s * (L / 2 + 0.10), -0.1, d * 0.42], [s * (L / 2 + 0.10), 1.42, -d * 0.05], 0.035, { sides: 5, color: PIGMENT.woodDeep, kind: 'wood', word: 0, line: 'thin' });
+      g.rod([-L / 2 - 0.35, 1.26, 0], [L / 2 + 0.35, 1.26, 0], 0.04, { sides: 5, color: BAMBOO, kind: 'wood', word: 0, line: 'thin' });
       const id = g.newId();
-      for (let i = 0; i < k.n; i++) { const x = (i + 0.5 - k.n / 2) * 0.42 + r.bell() * 0.03, h = r.range(0.62, 0.74); for (const d of [-1, 1]) g.sheet(4, 2, (a, b) => [x + (a - 0.5) * lerp(0.20, 0.44, b), 1.14 - h * b, d * (0.05 + 0.20 * b) + 0.05 * Math.sin(a * Math.PI) * d], { double: true, kind: 'straw', color: mix(P.built, '#f0cf7c', 0.5 * r()), word: w.field, line: 'thin', id }).shade(0.75, 1); }
+      for (let i = 0; i < k.n; i++) {
+        const x = (i + 0.5 - k.n / 2) * STEP + r.bell() * 0.03, h = r.range(0.84, 0.98), c = mix('#d9a63f', '#f0cf7c', 0.6 * r());
+        for (const d of [-1, 1]) g.sheet(3, 3, (a, b) => [x + (a - 0.5) * lerp(0.24, 0.40, b), 1.33 - h * b, d * (0.04 + 0.30 * b) + 0.07 * Math.sin(a * Math.PI) * d], { double: true, kind: 'straw', color: c, word: w.field, line: 'thin', id }).shade(0.62, 1);
+      }
+      // the thick ridge where the sheaves are tied
+      g.rod([-L / 2, 1.33, 0], [L / 2, 1.33, 0], 0.09, { sides: 6, color: '#c08f3c', kind: 'straw', word: w.field, line: 'thin' });
     }).rotY(k.yaw).move(k.at[0], k.at[1], k.at[2]);
   }
   ctx.add(g);
 }
-
-/** The persimmon tree at the edge of the picture. */
-export function persimmon(ctx: SceneCtx, at: V3, o: { h: number; yaw?: number; seed?: number }): void { const n = new Nature(ctx, { season: 'autumn', seed: 4 }); n.persimmon(at, { h: o.h, yaw: o.yaw ?? 0, seed: o.seed ?? 3, fruit: 1.2 }); n.done(); }

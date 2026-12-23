@@ -1,0 +1,46 @@
+/**
+ * I-4, what grows. Rice on every terrace: it is not there until 田 has its name, then it opens, row after row, as the flood runs up the hill. Grass along
+ * the banks and the rope, silver grass, a crooked pine, cedars behind the pond, a persimmon tree beside the bath house.
+ */
+import type { SceneCtx } from '../core/scene';
+import { rng, type V2, type V3 } from '../kit/geo';
+import { Nature } from '../kit/nature';
+import type { Valley, Words } from './a1s4.land';
+import { ROPE } from './a1s4.land';
+import { AT, Y } from './a1s4.plan';
+
+const GOLDS = ['#eab846', '#f2ca62', '#dca238', '#e6b04a', '#f6d67c'];
+
+export async function green(ctx: SceneCtx, w: Words, v: Valley): Promise<void> {
+  const n = new Nature(ctx, { word: w.field, season: 'autumn', seed: 14, ground: v.height }), r = rng(21);
+  // ── rice, in rows that follow the edge of each terrace
+  for (const [k, s] of v.paddies.entries()) {
+    const f = s.front, b = s.back; if (k > 6) break;
+    for (let i = 0; i < f.length - 1; i++) {
+      const L = Math.hypot(f[i + 1][0] - f[i][0], f[i + 1][1] - f[i][1]), D = Math.hypot(b[i][0] - f[i][0], b[i][1] - f[i][1]), step = 0.40 + 0.05 * k, m = Math.max(1, Math.round(L / step));
+      if (f[i][0] < -27 || f[i][1] < -27) continue;
+      for (let d = 0.42; d < D - 0.3; d += 0.46 + 0.07 * k) for (let j = 0; j < m; j++) {
+        const t = (j + 0.5 * (Math.round(d * 10) % 2)) / m, x0 = f[i][0] + (f[i + 1][0] - f[i][0]) * t, z0 = f[i][1] + (f[i + 1][1] - f[i][1]) * t, x1 = b[i][0] + (b[i + 1][0] - b[i][0]) * t, z1 = b[i][1] + (b[i + 1][1] - b[i][1]) * t, q = d / D, x = x0 + (x1 - x0) * q + r.bell() * 0.05, z = z0 + (z1 - z0) * q + r.bell() * 0.04;
+        if (r.chance(0.04)) continue; const h = r.range(0.38, 0.52);
+        n.leaf.add([x, s.y + h * 0.86, z], h, { shape: 'ears', color: r.pick(GOLDS), shade: r.range(0.70, 1), rot: r.bell() * 0.14, normal: [0, 0.75, 0.6], sway: 0.4, word: w.field, grow: true });
+      }
+    }
+    if (k % 2) await ctx.breathe();
+  }
+  // ── grass that has found a place
+  const tuft = (x: number, z: number, h: number, more: Record<string, unknown> = {}): void => { n.tuft([x, v.height(x, z), z], { h, blades: 5, ...more } as never); };
+  for (const [i, l] of ROPE.entries()) for (let k = 3; k < l.length - 1; k += 5) { const [x, z] = l[k], s = (k + i) % 2 ? 1 : -1; tuft(x + 0.55 * s + r.bell() * 0.1, z + 0.45 + r.bell() * 0.15, r.range(0.20, 0.34)); }
+  const edge: readonly V2[] = [[-5.7, -1.9], [-5.9, -4.4], [-5.5, -6.7], [-3.4, -0.4], [-1.1, -0.9], [2.2, -1.1], [4.1, -1.0], [6.7, -2.3], [7.1, -4.7], [6.9, -0.6], [-12.9, 1.5], [-13.2, -1.6], [-12.4, -5.6], [-8.6, -6.3], [-7.9, 0.6], [-13.6, 5.1], [-8.2, 6.6], [-4.6, 8.3], [2.6, 8.5], [9.2, 7.6], [9.6, 1.4], [8.4, -2.2], [-12.9, 9.0], [12.4, -2.4], [-10.6, -7.0]];
+  for (const [x, z] of edge) { tuft(x, z, r.range(0.24, 0.42)); if (r.chance(0.55)) tuft(x + r.range(-0.4, 0.4), z + r.range(0.12, 0.3), r.range(0.16, 0.28)); }
+  await ctx.breathe();
+  // ── silver grass at the ends of the picture
+  for (const [x, y, z, h, s] of [[-15.2, 0, -1.9, 1.75, 1], [-14.4, 0, -0.6, 1.35, 2], [12.5, 0, -3.5, 1.5, 3], [-15.9, 0, 8.7, 1.8, 4], [21.0, Y.low, -5.6, 1.7, 5]] as const) n.pampas([x, y, z], { h, seed: s } as never);
+  await ctx.breathe();
+  // ── dark against so much light: a pine that has leaned into the wind all its life, and cedars behind the water
+  n.pine([-20.6, 1.5, -4.6], { h: 7.2, lean: 0.34, arm: 1, seed: 5, word: w.strength } as never); await ctx.breathe();
+  for (const [x, z, h, s] of [[21.0, -21.5, 9.5, 1], [23.4, -19.6, 8.2, 2], [18.6, -23.6, 8.8, 3], [25.6, -22.4, 9.8, 4]] as const) n.cedar([x, Y.ledge - 0.2, z], { h, seed: s, word: w.strength } as never);
+  await ctx.breathe();
+  n.persimmon([14.9, 0, 0.9], { h: 5.6, yaw: 2.6, seed: 2, fruit: 1.25 }); void AT;
+  n.done();
+}
+export type { V3 };

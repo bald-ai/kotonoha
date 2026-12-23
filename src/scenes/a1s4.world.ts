@@ -13,7 +13,8 @@ import { lerp, type V3 } from '../kit/geo';
 import { buildLand, floorAt, type Valley, type Words } from './a1s4.land';
 import { AT, CROSS, HER, POND, Y, rim } from './a1s4.plan';
 import { Furrows, Through, soil } from './a1s4.plough';
-import { Band, Kite, Plug, buildThings, persimmon, racks, strawBoot, type Things } from './a1s4.props';
+import { green } from './a1s4.green';
+import { Band, Kite, Plug, buildThings, racks, strawBoot, type Things } from './a1s4.props';
 import { Water } from './a1s4.water';
 
 /** Late in the day, and then the evening that comes while he wades uphill. */
@@ -62,8 +63,8 @@ export class Terraces {
     this.water = new Water(ctx, w); await ctx.breathe();
     for (const p of [this.mother.body, this.child.body, this.her.body]) this.water.person(p);
     this.water.thing(this.v.things.tub); await ctx.breathe();
-    racks(ctx, w, [{ at: [-5.4, 1.5, -14.3], yaw: 0.12, n: 7 }, { at: [2.2, 2.3, -17.6], yaw: -0.02, n: 8 }, { at: [-14.6, 2.3, -16.6], yaw: 0.75, n: 6 }, { at: [-3.5, 3.15, -21.8], yaw: 0.0, n: 9 }]);
-    persimmon(ctx, [15.4, 0, 9.0], { h: 6.4, yaw: 2.6, seed: 2 }); await ctx.breathe();
+    racks(ctx, w, [{ at: [-4.6, 1.5, -13.6], yaw: 0.10, n: 15 }, { at: [3.6, 2.3, -17.0], yaw: -0.02, n: 13 }, { at: [-15.6, 2.3, -14.4], yaw: 0.72, n: 11 }, { at: [-3.0, 3.15, -21.0], yaw: 0.0, n: 18 }, { at: [-20.4, 3.15, -14.6], yaw: 0.86, n: 9 }]);
+    await green(ctx, w, this.v); await ctx.breathe();
     ctx.onUpdate((dt) => this.update(dt));
     return this;
   }

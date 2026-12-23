@@ -12,7 +12,7 @@ import { Nature } from '../kit/nature';
 import { Stage, distTo, wallFace, type Land } from '../kit/stage';
 import { POND, SHOTS, STEPS, Y, rim, stroke } from './a1s4.plan';
 
-const P = PALETTE.terraces, EARTH = '#7d5537', MUD = '#8f6845', GRASS = '#86ad6a', BANKTOP = '#7f8a4e';
+const P = PALETTE.terraces, EARTH = '#8d6238', MUD = '#7a5338', GRASS = '#86ad6a', BANKTOP = '#dcb264';
 export interface Words { field: number; strength: number; man: number; woman: number; child: number; fond: number }
 
 /** The three old banks, seen from above: strokes 1, 2 and 5. */
@@ -40,7 +40,7 @@ export function bank(g: Geo, line: readonly V2[], w: number, top: number, foot: 
   const prof: readonly (readonly [number, number])[] = [[-1, 0], [-0.80, 0.55], [-0.50, 0.94], [-0.12, 1], [0.30, 0.97], [0.55, 0.88], [0.82, 0.50], [1, 0]], n = line.length, m = prof.length, seed = o.seed ?? 3, end = o.round ?? 0.5;
   let L = 0; const run = line.map((p, i) => (i ? (L += Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1])) : 0));
   g.sheet(n - 1, m - 1, (u, v) => {
-    const i = Math.round(u * (n - 1)), k = Math.round(v * (m - 1)), p = line[i], a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, s = run[i];
+    const i = Math.round(u * (n - 1)), k = Math.round((1 - v) * (m - 1)), p = line[i], a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, s = run[i];
     const e = Math.min(1, Math.sqrt(clamp(Math.min(s, L - s) / end, 0, 1)) * 0.9 + 0.1), wide = w * e * (1 + 0.13 * noise2(s * 0.9 + seed, k * 1.7)), q = prof[k][0] * wide, h = prof[k][1] * (0.35 + 0.65 * e) * (1 + 0.09 * noise2(s * 0.7, seed + 9));
     return [p[0] - (dz / l) * q, foot + (top - foot) * h, p[1] + (dx / l) * q];
   }, { kind: 'ground', color: o.color, word: o.word, line: 'normal', ...(o.id ? { id: o.id } : {}) }).shade(0.55, 1).tint((x, y, z) => mix(o.color, o.grass, smoothstep(0.35, 0.9, (y - foot) / (top - foot)) * (0.35 + 0.65 * smoothstep(-0.2, 0.35, noise2(x * 0.9, z * 0.9, seed)))));
@@ -52,8 +52,10 @@ export interface Valley {
   mud: Mesh;
   /** Ways that open later. */
   way: { ledge: NavPiece; exit: NavPiece };
-  /** Plants the rice everywhere: it opens as the colour of 田 passes. */
+  /** Height of the ground down here. */
   height: (x: number, z: number) => number;
+  /** The terraces: front and back edge of each paddy, for the rice (a1s4.green.ts). */
+  paddies: { y: number; front: V2[]; back: V2[] }[];
 }
 
 /** Fronts of the terraces all round: one mesh, flowing like contour lines. */
@@ -82,11 +84,11 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
   const mg = ctx.geo(9), r = rng(5);
   // ── mud: wet, clods and puddles
   { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of FIELD) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    mg.sheet(26, 16, (u, v) => { const x = lerp(x0, x1, u), z = lerp(z1, z0, v); return [x, Y.mud + 0.05 * noise2(x * 1.3, z * 1.3, 2) + 0.03 * noise2(x * 3.1, z * 2.7, 4) - (inPoly(FIELD, x, z) ? 0 : 0.35), z]; }, { kind: 'ground', color: MUD, line: 'thin', word: w.field }).tint((x, _y, z) => mix(MUD, '#c39a63', 0.6 * smoothstep(-0.1, 0.5, noise2(x * 0.8, z * 0.8, 8)))).shade(0.8, 1);
+    mg.sheet(26, 16, (u, v) => { const x = lerp(x0, x1, u), z = lerp(z1, z0, v); return [x, Y.mud + 0.05 * noise2(x * 1.3, z * 1.3, 2) + 0.03 * noise2(x * 3.1, z * 2.7, 4) - (inPoly(FIELD, x, z) ? 0 : 0.35), z]; }, { kind: 'ground', color: MUD, line: 'thin', word: w.field }).tint((x, _y, z) => mix(MUD, '#94683f', 0.6 * smoothstep(-0.1, 0.5, noise2(x * 0.8, z * 0.8, 8)))).shade(0.8, 1);
     for (let i = 0; i < 46; i++) { const x = r.range(x0, x1), z = r.range(z0, z1); if (!inPoly(FIELD, x, z) || far(T.banks, x, z) < 0.8) continue; const q = r.range(0.05, 0.13); mg.ico(1, 1, { kind: 'ground', color: mix(MUD, '#5f432e', r() * 0.5), line: 'thin', word: w.field }).scale(q * 1.6, q * 0.8, q).noise(0.05, 5, i).rotY(r() * 3).move(x, Y.mud + 0.02, z); } }
   const mud = ctx.prop(mg);
   await ctx.breathe();
-  staircase(g, w);
+  const paddies = staircase(g, w);
   await ctx.breathe();
   // ── the right side: the terrace with the tub, and the round ledge under the dam
   const low = st.land([[7.9, -10.9], [7.75, -8.8], [8.0, -6.9], [9.2, -5.6], [11.4, -4.9], [14.6, -4.6], [18.6, -4.9], [25, -6.2], [34, -7.5], [34, -16], [20, -16], [9, -14]], { y: Y.low, side: 'wall', drop: 2.6, relief: 0.04, walk: false, word: w.strength, color: '#cfc98a', color2: '#a9c48a', sideColor: '#c3b79e', cell: 1.4 });
@@ -109,7 +111,7 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
   nav.area([[8.5, -8.6], [8.6, -7.2], [9.7, -6.2], [11.8, -5.5], [14.8, -5.2], [18.4, -5.5], [19.2, -7.6], [17.2, -8.2], [15.6, -7.6], [13.0, -7.9], [10.6, -8.9]], Y.low);
   nav.area([...arc(142, 66, 14, POND.r + 0.80), [18.0, -8.9], [18.6, -10.6], ...arc(50, 142, 16, POND.r + 0.22)], Y.ledge);
   const past = nav.area([...arc(196, 138, 12, POND.r + 0.80), ...arc(138, 196, 12, POND.r + 0.22)], Y.ledge, { on: false }), exit = nav.path([[...rim(192, POND.r + 0.5), 0], [8.0, 0, 0]].map((_, i): V3 => (i ? [7.2, Y.ledge + 0.05, -17.6] : [rim(190, POND.r + 0.5)[0], Y.ledge, rim(190, POND.r + 0.5)[1]])).concat([[4.6, Y.ledge + 0.1, -19.4]]), 1.3, { on: false });
-  return { st, low, ledge, mud, way: { ledge: past, exit }, height: (x, z) => floorAt(x, z), things: got };
+  return { st, low, ledge, mud, way: { ledge: past, exit }, height: (x, z) => floorAt(x, z), paddies, things: got };
 }
 
 /** Trodden lines in the grass. */

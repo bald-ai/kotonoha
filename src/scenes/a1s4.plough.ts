@@ -19,7 +19,7 @@ import { Geo, clamp, lerp, type V2 } from '../kit/geo';
 import { NEW, bank, type Words } from './a1s4.land';
 import { MIDDLE, SIDE, Y } from './a1s4.plan';
 
-const EARTH = '#8a5d3a', GRASS = '#a88352', o3 = new Vector3(), d3 = new Vector3();
+const EARTH = '#8d6238', GRASS = '#dcb264', o3 = new Vector3(), d3 = new Vector3();
 
 export class Furrows {
   /** The two new banks. 0 = not there, 1 = whole. */
