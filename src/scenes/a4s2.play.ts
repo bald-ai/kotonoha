@@ -458,8 +458,10 @@ export class Play {
     if (s.A === '大') this.sit(false); else { const i = small(s) ? (s.k ? 3 : 0) : s.k === 0 ? 3 : 3; this.kidAt(i, 0.6); k.body.pose(s.A === '高' ? 'proud' : s.k === 0 && small(s) ? 'arms' : 'stand'); }
     this.ways.set(s); this.afloat = this.done; if (this.done) this.path?.(false);
   }
+  /** False until she stands where the state says. The engine rehearses frames before that, with her at the entrance: where she is then means nothing. */
+  private awake = false;
   /** She and the fox are on their feet: life begins. */
-  begin(): void { const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.ctx.cam.cut(this.shot()); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
+  begin(): void { this.awake = true; const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.ctx.cam.cut(this.shot()); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
 
   update(dt: number): void {
     const w = this.world, p = this.ctx.player, st = this.stones, still = w.width.moving; w.update(dt); const S = w.s;
@@ -470,7 +472,7 @@ export class Play {
       const q = 1 - Math.exp(-dt * 4.5); if (this.s.at === 'top') { h[0] += (Math.min(LEDGE.x1 - 0.8, Math.max(LEDGE.x0 + 1.9, h[0])) - h[0]) * q; h[1] += (Math.min(LEDGE.z1 - 0.55, Math.max(-1.5, h[1])) - h[1]) * q; }
       const flat = S > 0.8 && S < 1.3, west = this.s.at === 'west' ? GROUP.west : GROUP.east, y = flat ? Math.max(0, w.groundOnHill(h[0], h[1])) : 0; if (this.fresh) { this.fresh = false; this.lag = p.pos.y - y * S; } this.lag *= Math.exp(-dt * 6); w.at(h[0], y, h[1], west, p.pos); p.pos.y += this.lag;
       const f = this.g.fox; if (f.here && !this.foxAt && flat) { const fx = h[0] - 0.95, fz = h[1] + 0.3; w.at(fx, Math.max(0, w.groundOnHill(fx, fz)), fz, west, f.body.pos); f.body.pos.y += this.lag; }
-    } else { this.side(); this.keys(dt); }
+    } else if (this.awake) { this.side(); this.keys(dt); }
     if (this.foxAt) { const b = this.g.fox.body, a = this.foxAt; w.at(a[0], this.foxUp, a[1], a[0] < riverX(a[1]) ? GROUP.west : GROUP.east, b.pos); }
     this.g.fox.body.scale = Math.max(0.125, S);
     this.kid.live(dt); this.kid.update(dt);

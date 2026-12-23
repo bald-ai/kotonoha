@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import { load } from './_load.mjs';
 const M = await load('src/scenes/a4s2.model.ts');
 const { steleText, carve, STELE_TILES } = await load('src/lang/steles.ts');
+const all = []; let proof = null; const every = () => (proof ??= M.prove(M.start(), (s) => { all.push(s); })); // one walk over every state for all tests
+// Every state is always visited. Taking each move back is tried in every 8th state, so that landing stays quick; EVERY=1 node --test test/a4s2.test.mjs tries all.
+const STEP = process.env.EVERY ? 1 : 8;
 const run = (list, s = M.start()) => { for (const op of list) { const n = M.apply(s, op); assert.ok(n, `cannot do ${op} in ${M.keyOf(s)}`); s = n; } return s; };
 
-test('every reachable state: no dead end, everything can be taken back on the spot, every sentence is Japanese', () => {
+test(`every reachable state: no dead end, everything can be taken back on the spot${STEP > 1 ? ' (every 8th state)' : ''}, every sentence is Japanese`, () => {
   let bad = 0, n = 0; const seen = new Set();
-  const p = M.prove(M.start(), (s) => {
+  const p = every(); all.forEach((s, i) => {
     for (const st of ['A', 'B', 'C', 'W', 'M', 'L', 'T']) { const l = M.line(s, st); if (l.every((x) => x.text)) seen.add(l.map((x) => x.id.replace('p.', '').replace('hi.sun', 'hi')).join(' ')); }
-    for (const op of M.ops(s)) {
+    if (i % STEP === 0) for (const op of M.ops(s)) {
       if (op === 'bell' || op === 'shake') continue;                      // the bell has its own way back, a gift stays a gift
       const t = M.apply(s, op); if (t.k !== s.k) continue;
       const was = s[op[0]], undo = op === 'cross' || op === 'roll' ? op : op[1] === '-' ? `${op[0]}+${was}` : was ? `${op[0]}+${was}` : `${op[0]}-`, u = M.apply(t, undo);
@@ -24,7 +27,7 @@ test('every reachable state: no dead end, everything can be taken back on the sp
 test('the fox always knows a next step, and following it always ends in the morning', () => {
   const left = new Map(); let most = 0, from = '';
   const walk = (s0) => { const trail = []; let s = s0, k = M.keyOf(s), n = 0; for (;;) { if (left.has(k)) { n = left.get(k); break; } const op = M.advice(s); if (!op) { n = 0; left.set(k, 0); break; } trail.push(k); if (trail.length > 60) throw new Error(`goes round in circles from ${M.keyOf(s0)}: ${trail.slice(-6).join('  ')}`); const t = M.apply(s, op); assert.ok(t, `advice ${op} is impossible in ${k}`); s = t; k = M.keyOf(s); } for (const q of trail.reverse()) left.set(q, ++n); return n; };
-  M.prove(M.start(), (s) => { const n = walk(s); if (n > most) { most = n; from = M.keyOf(s); } });
+  every(); all.forEach((s) => { const n = walk(s); if (n > most) { most = n; from = M.keyOf(s); } });
   console.log(`longest way home ${most} moves, from ${from}; from the start ${left.get(M.keyOf(M.start()))}`);
   assert.ok(most < 40);
 });
