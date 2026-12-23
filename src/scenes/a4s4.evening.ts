@@ -44,6 +44,8 @@ const REACH = 0.60;
 /** How far away it stands after so many seconds of holding still (docs/acts/act4.md, holdStill). */
 const NEARER: readonly (readonly [number, number])[] = [[0, 1.6], [0.9, 1.3], [1.6, 1.0], [2.6, 0.6], [3.2, 0.3], [3.8, 0]];
 const RATE = 72 / 60;
+/** Where the thread of its tag is tied, in its rest pose (src/chars/fox.ts), and how small the leaf is that hangs there. */
+const KNOT: V3 = [0, 0.196, -0.160], SMALL = 0.70;
 /** Channels of lights that are only there for a moment. */
 const GLOW = 30;
 
@@ -110,13 +112,13 @@ export class LastEvening {
   private update(dt: number): void {
     this.clock += dt; const { leaf, env, her, fox } = this, t = this.clock;
     if (this.leafAt === 'hand') { her.hand.getWorldPosition(this.v); leaf.position.set(this.v.x + 0.03, this.v.y + 0.10, this.v.z + 0.02); leaf.rotation.set(-0.42, 0.10 + 0.03 * Math.sin(t * 1.3), 0.06); }
-    else if (this.leafAt === 'tag') { const p = this.tag(); const b = this.flutter; leaf.position.set(p.x, p.y - 0.155 - 0.02 * b, p.z + 0.05); leaf.rotation.set(-0.10 + b * 0.45 * Math.sin(t * 13), 0.14 + b * 0.55 * Math.sin(t * 9.1 + 1), b * 0.42 * Math.sin(t * 11.3) + 0.04 * Math.sin(t * 1.7)); }
+    else if (this.leafAt === 'tag') { const p = this.tag(); const b = this.flutter; leaf.scale.setScalar(SMALL); leaf.position.set(p.x, p.y - 0.125 - 0.02 * b, p.z + 0.06); leaf.rotation.set(-0.10 + b * 0.45 * Math.sin(t * 13), 0.14 + b * 0.55 * Math.sin(t * 9.1 + 1), b * 0.42 * Math.sin(t * 11.3) + 0.04 * Math.sin(t * 1.7)); }
     leaf.visible = this.leafAt !== 'none';
     if (this.envAt === 'hands') { her.hold.getWorldPosition(this.v); env.position.copy(this.v); env.position.y += 0.03; env.rotation.set(-0.16, her.yaw, 0); } env.visible = this.envAt !== 'none';
     void fox;
   }
   /** The knot of its tag. */
-  private tag(): Vector3 { return this.fox.body.point('tag', [0, 0.02, 0], this.w); }
+  private tag(): Vector3 { return this.fox.body.point('tag', KNOT, this.w); }
 
   /** A picture of one moment, without anything happening: for composing (node tools/sketch.mjs a4s4 --flags a4s4.show=hand). */
   show(what: string): void {
@@ -208,10 +210,10 @@ export class LastEvening {
     // it turns round and shows her the blank tag
     this.look(fox, null); await fox.turnTo(EAST); fox.settle('sulk'); await ctx.wait(0.35); this.look(fox, her); this.now = 'ask'; f.three.all((e, _w, i) => { e.lookAt([e.pos.x + (i - 1) * 3, 6, -9]); });
     let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; if (n === 0 && t > 8) { n = 1; this.look(fox, null); ctx.after(0.8, () => this.look(fox, her)); } if (n === 1 && t > 20) { n = 2; const x = fox.pos.x; void ctx.tween(1.1, (k) => { fox.pos.x = lerp(x, HER[0] + 0.52, k); }, ease.inOut); } if (n === 2 && t > 45) { n = 3; void f.three.koishi.play('nod' as never); } });
-    await touch.on(() => { const p = this.tag(); this.v.set(p.x, p.y - 0.09, p.z); return this.v; }, 0.20, { near: (on) => { fox.flat = 0; void ctx.tween(0.18, (k) => { fox.perk = on ? k : 1 - k; }); audio.sfx('ear', { gain: 0.35 }); } }); off();
+    await touch.on(() => { const p = this.tag(); this.v.set(p.x, p.y - 0.07, p.z); return this.v; }, 0.20, { near: (on) => { fox.flat = 0; void ctx.tween(0.18, (k) => { fox.perk = on ? k : 1 - k; }); audio.sfx('ear', { gain: 0.35 }); } }); off();
     // it hangs. The wind comes back, tries it, and it holds
     this.now = 'hung'; const from = leaf.position.clone(), r = [leaf.rotation.x, leaf.rotation.y, leaf.rotation.z]; this.leafAt = 'air'; audio.sfx('hang');
-    await ctx.tween(0.7, (k) => { const p = this.tag(); leaf.position.lerpVectors(from, p, k); leaf.position.y += Math.sin(k * Math.PI) * 0.14 - 0.155 * k; leaf.position.z += 0.05 * k; leaf.rotation.set(lerp(r[0], -0.1, k), lerp(r[1], 0.14, k), r[2] * (1 - k)); }, ease.inOut); this.leafAt = 'tag';
+    await ctx.tween(0.7, (k) => { const p = this.tag(); leaf.position.lerpVectors(from, p, k); leaf.position.y += Math.sin(k * Math.PI) * 0.14 - 0.125 * k; leaf.position.z += 0.06 * k; leaf.scale.setScalar(lerp(1, SMALL, k)); leaf.rotation.set(lerp(r[0], -0.1, k), lerp(r[1], 0.14, k), r[2] * (1 - k)); }, ease.inOut); this.leafAt = 'tag';
     await ctx.wait(0.8); this.snow.speed = 1; ctx.mood.to({ wind: 0.35 }, 0.6); audio.sfx('windtest', { gain: 0.7 }); this.look(fox, null); void ctx.tween(1.9, (k) => { this.flutter = Math.sin(Math.min(1, k * 1.15) * Math.PI); }, ease.linear); await ctx.wait(2.2); this.flutter = 0; ctx.mood.to({ wind: 0.12 }, 1.5); await ctx.wait(0.7);
     return 'open';
   }

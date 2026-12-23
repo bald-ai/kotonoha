@@ -47,7 +47,7 @@ export default defineScene({
   },
   async start(ctx) {
     ctx.player.visible = false; here(ctx, 'a4s4-home', 'home');
-    const over = new Overlay(ctx); ctx.app.input.lock('cutscene');
+    const over = new Overlay(ctx); ctx.app.input.lock('cutscene'); ctx.app.report('home', () => ({ now: last.phase === 'window' ? 'window' : 'quiet' }));
     audio.scene('credits'); audio.loop('clock', 0.7); audio.loop('snow', 0.8);
     await ctx.opened;
     if (last.phase === 'window') { await ctx.wait(1.5); await over.narrate(str('end.1')); await ctx.wait(3); await over.narrate(str('end.2'), 5); last.phase = 'home'; }
