@@ -9,6 +9,7 @@ import { audio } from '../audio/index.ts';
 import { DEFAULT_LOOK } from '../chars';
 import { ease } from '../core/ease';
 import { MOODS } from '../core/mood';
+import type { Shot } from '../core/camera';
 import { defineScene, type SceneCtx } from '../core/scene';
 import { game } from '../game';
 import { str } from '../game/strings';
@@ -115,11 +116,11 @@ class Reading {
     const inside = p === 'inside' || p === 'walk' || p === 'back';
     if (inside) { page.open = 1; hands.glow = 0; night.set({ light: p === 'inside' ? 0.10 : 1, moon: p === 'inside' ? 0 : 1, steam: 0, ...(p === 'inside' && last.words < this.word('l8') ? { name: 0 } : {}) }); }
     if (p === 'walk' || p === 'back') { night.set({ bloom: 1, light: 1, feast: 1 }); this.s.snow.petals = 0.6; } else this.s.snow.petals = 0;
-    this.base = inside ? (p === 'inside' ? 'close' : 'bloom') : n >= this.word('l4') ? 'far' : 'main'; this.ctx.cam.cut(this.base);
+    this.base = inside ? (p === 'inside' ? 'close' : 'bloom') : n >= this.word('l4') ? 'far' : 'main'; this.cam(this.base, 0);
     audio.scene(null); audio.loop('snow', 0.6);
   }
   /** Two cups stand where there is room beside the page, or under it. */
-  private table(): void { const a = this.ctx.app.width / Math.max(1, this.ctx.app.height); if (a > 1.62) this.s.night.table(Math.min(8.35, 6.5 * a - 3.2), -3.75, 0.98); else if (a > 1.02) this.s.night.table(0, -5.35, 0.8); else this.s.night.table(0, -7.4, 1.35); }
+  private table(): void { const a = this.ctx.app.width / Math.max(1, this.ctx.app.height); if (a > 1.62) this.s.night.table(Math.min(8.35, 6.5 * a - 3.2), -3.75, 0.98); else if (a > 1.02) this.s.night.table(0, -5.35, 0.8); else this.s.night.table(0, -6.35, 1.0); }
   /** Place in the reading order after which a line is complete. */
   private word(line: string): number { const l = this.s.page.layout.lines.find((q) => q.id === line)!; return this.order.indexOf(this.s.page.layout.words[l.first + l.count - 1]) + 1; }
 
@@ -221,13 +222,18 @@ class Reading {
     const { night, hands } = this.s, id = this.s.page.layout.lines[i].id;
     if (id === 'l3') night.set({ dot: 1 }); if (id === 'l6') hands.glow = 0.25; if (id === 'l12') night.set({ feast: 1, name: 1 }); if (id === 'l8') night.lonely = 1;
   }
-  private cam(shot: Wide, s: number): void { this.base = shot; this.near = null; if (this.calm) this.ctx.cam.cut(shot); else void this.ctx.cam.play(shot, s); }
+  private cam(shot: Wide, s: number): void { this.base = shot; this.near = null; const w = this.wide(shot); if (this.calm || s <= 0) this.ctx.cam.cut(w); else void this.ctx.cam.play(w, s); }
+  /** The same picture for an upright window: the page low, near her hands, and the whole height above it for the sky. */
+  private wide(name: Wide): string | Shot {
+    const { ctx } = this, { page } = this.s, a = ctx.app.width / Math.max(1, ctx.app.height), f = FRAME[name]; if (a >= 1.45) return name;
+    const w = a < 1 && name === 'bloom' ? 21 : a < 1 && name === 'far' ? 17 : f[0], p = ctx.cam.shots[name], low = REST[1] - page.layout.h * SCALE * 0.5 - (a < 1 ? 2.9 : 1.6); return { ...p, look: [0, Math.max(p.look[1], low + w / a / 2), 0], frame: [w, f[1]] };
+  }
   private base: Wide = 'main'; private near: readonly [number, number] | null = null;
   /** On a small window the lens comes to the word that is waiting, so that a sign is never smaller than a finger can find. For everything that happens in the sky it goes back. */
   private approach(w: Word): void {
-    const { ctx } = this, { page } = this.s, W = ctx.app.width, H = ctx.app.height, f = FRAME[this.base], least = ctx.app.input.touch ? 26 : 23, now = Math.min(W / f[0], H / f[1]) * SCALE; if (now >= least * 0.92) return;
+    const { ctx } = this, { page } = this.s, W = ctx.app.width, H = ctx.app.height, b = this.wide(this.base), f = typeof b === 'string' ? FRAME[this.base] : b.frame!, least = ctx.app.input.touch ? 26 : 23, now = Math.min(W / f[0], H / f[1]) * SCALE; if (now >= least * 0.92) return;
     const q = least / SCALE, fw = W / q, fh = H / q, fx = page.halfWidth * SCALE + 0.5 - fw / 2, fy = page.layout.h * SCALE * 0.5 + 0.4 - fh / 2, in_ = (v: number, r: number): number => Math.min(r, Math.max(-r, v)); page.point((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, this.v);
-    let x = 0, y = REST[1] + Math.min(0.62, Math.max(0, -fy) * 0.36); const old = this.near;
+    let x = 0, y = REST[1] + Math.max(0, -fy) * (W < H ? 0.74 : 0.36); const old = this.near;
     if (fx > 0) x = old && Math.abs(this.v.x - old[0]) < fw * 0.30 ? old[0] : in_(this.v.x - fw * 0.20, fx); if (fy > 0) y = old && Math.abs(this.v.y - old[1]) < fh * 0.32 ? old[1] : REST[1] + in_(this.v.y - fh * 0.12 - REST[1], fy);
     if (old && Math.abs(x - old[0]) < 0.02 && Math.abs(y - old[1]) < 0.02) return; this.near = [x, y]; const shot = { look: [x, y, 0] as V3, yaw: 0, pitch: 4, fov: 24, frame: [fw, fh] as const, parallax: 0.15 }; if (this.calm) ctx.cam.cut(shot); else void ctx.cam.play(shot, old ? 0.55 : 1.1);
   }
