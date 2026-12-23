@@ -31,5 +31,5 @@ expect known:森
 walk 2.0,-9.8
 walk 7.3,-14.5
 until echo
-walk 5.2,-20.2
+use exit                      # between the two lanterns
 wait 3

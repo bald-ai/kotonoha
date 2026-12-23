@@ -40,6 +40,8 @@ export class Play {
   /** She has left the stone once since it went up: now it may show that it can be used. */
   private stepped = false; private ground = 'ground';
   private eyeing = false; private met = false;
+  /** She stands before the old milestone: the way on answers from there, too. */
+  private reading = false;
   private words3!: ReturnType<typeof ink.signs>;
   private get her(): Courier { return this.ctx.player as Courier; }
 
@@ -84,7 +86,7 @@ export class Play {
     ctx.on('step', (e) => { if (e.who !== 'player' || e.surface !== 'leaves') return; v.fx.many('leaf', 2, [e.x, Y.top + 0.12, e.z], { v: [0, 0.9, 0.2], kick: 0.7, g: 1.6, life: 1.5, size: 0.10, spread: 0.2, colors: ['#cf4c28', '#e67c35', '#f3b552', '#b5342a'] }); });
     ctx.onUpdate((dt) => this.every(dt));
     ctx.zone([[3.4, -23], [9, -23], [9, -19.4], [3.4, -19.4]], { enter: () => { if (is.mori && this.up) void g.next(); } });
-    ctx.interact({ id: 'exit', at: [AT.exit[0], Y.top + 0.7, AT.exit[2]], r: 1.4, stand: [AT.exit[0], AT.exit[2] - 0.2], label: 'On, up the mountain', priority: -0.3, when: () => is.mori && this.up && !this.show, use: () => undefined });
+    ctx.interact({ id: 'exit', at: [AT.exit[0], Y.top + 0.7, AT.exit[2]], r: 1.4, stand: [AT.exit[0], AT.exit[2] - 0.2], label: 'On, up the mountain', priority: -0.3, when: () => is.mori && this.up && (!this.show || this.reading), use: () => undefined });
   }
 
   /** Which ground is open, from the facts. Also after a reload, before she is put down. */
@@ -586,11 +588,11 @@ export class Play {
       g.sign({ ...look, id: `echo${i}.`, text: c.end, at: at(x + size * 0.60, top - (c.t.length + 0.5 - 0.60) * size), touch: false, notice: 0 });
     });
     const read = async () => {
-      const p = ctx.player, seat: V2 = [AT.echo[0] + 1.12, AT.echo[2] + 0.75]; this.show++; void ctx.cam.play('echo', 1.5); let came = false; void p.walkTo([seat[0], seat[1]], { face: [AT.echo[0], Y.top + 1.3, AT.echo[2]] }).then(() => { came = true; }); void g.fox.sit([AT.echo[0] - 0.95, Y.top, AT.echo[2] + 0.75], { pose: 'proud', look: [AT.echo[0], Y.top + 1.4, AT.echo[2]] });
+      const p = ctx.player, seat: V2 = [AT.echo[0] + 1.12, AT.echo[2] + 0.75]; this.show++; this.reading = true; void ctx.cam.play('echo', 1.5); let came = false; void p.walkTo([seat[0], seat[1]], { face: [AT.echo[0], Y.top + 1.3, AT.echo[2]] }).then(() => { came = true; }); void g.fox.sit([AT.echo[0] - 0.95, Y.top, AT.echo[2] + 0.75], { pose: 'proud', look: [AT.echo[0], Y.top + 1.4, AT.echo[2]] });
       // The close picture lasts as long as she stands here. Whoever goes on at once takes it along: nobody walks out of the picture.
       const off = () => came && len2(p.pos.x - seat[0], p.pos.z - seat[1]) > 0.9;
       if (!is.echo) { this.fact('echo'); for (let t = 0; t < 1.9 && !off(); t += 0.1) await ctx.wait(0.1); if (!off()) void g.tell('s13.echo'); }
-      await ctx.wait(0.3); await ctx.until(off); this.show--; g.fox.follow(); void this.home(1.2);
+      await ctx.wait(0.3); await ctx.until(off); this.show--; this.reading = false; g.fox.follow(); void this.home(1.2);
     };
     let open = false; const once = () => { if (open || !this.up || !is.mori) return; open = true; void read().then(() => { ctx.after(2, () => { open = false; }); }); };
     ctx.interact({ id: 'echo', at: [AT.echo[0], Y.top + 0.6, AT.echo[2]], r: 0.8, stand: [AT.echo[0] + 1.12, AT.echo[2] + 0.75], when: () => this.up && !open, use: once });
