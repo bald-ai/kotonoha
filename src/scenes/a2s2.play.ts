@@ -93,8 +93,10 @@ export class Play {
     c.interact({ id: 'moon2', at: [POOL.x + 3.4, WATER, POOL.z + 2], r: 2.6, remote: true, when: free, use: () => { void this.visit(this.moon); } });
     for (const p of [this.cup, this.moon]) { p.before = (r, a) => this.answer(p, r, a.leaf); p.arrived = (l, r) => this.comment(p, l, r); p.opened = () => this.twoDrops(p); }
   }
-  private async visit(p: EchoPool): Promise<void> { if (this.show) return; this.hurry = p.busy; await this.ctx.until(() => !p.busy && !this.talking); this.hurry = false; if (this.show) return; this.g.nudge('nud.spell', { draw: 'click', until: () => this.is('spelled'), after: 1.2 }); await p.visit(); }
-  private hurry = false; private talking = false;
+  private async visit(p: EchoPool): Promise<void> {
+    if (this.show || this.hurry) return; this.hurry = true; p.rate = 3; for (const s of Object.values(this.cast.says)) s.hush(); if (![...this.cast.have()].length) this.cast.give('あめて'); await this.ctx.until(() => !p.busy && !this.tricking); p.rate = 1; this.hurry = false; if (this.show) return; this.g.nudge('nud.spell', { draw: 'click', until: () => this.is('spelled'), after: 1.2 }); await p.visit();
+  }
+  private hurry = false; private talking = false; private tricking = false;
 
   /** The scene looks at every answer first. */
   private async answer(p: EchoPool, r: Reply, leaf: string | null): Promise<boolean> {
@@ -127,14 +129,14 @@ export class Play {
   // ───────────────────────────────────────── E1: the frogs show how it is done
   private trickT = 2.0; private turn = 0;
   private async trick(): Promise<void> {
-    const c = this.ctx, k = this.cast, p = this.cup, stop = () => this.hurry || p.open || this.show; this.talking = true; k.pool = p;
+    const c = this.ctx, k = this.cast, p = this.cup, stop = () => this.hurry || p.open || this.show; this.talking = this.tricking = true; k.pool = p;
     try {
       await k.says.ka.say('fr.ame'); if (stop()) return; await c.wait(0.2); await k.says.e.say('fr.ame'); if (stop()) return;
       // two stones have popped up. る rolls them back in
       k.give('あめ'); void k.ru.play('roll'); await c.wait(0.5); p.o.water.stir = 0.8; await p.stones.sink((_, s, x, z) => { p.o.water.ring(x, z, 0.6); audio.beat(s, 0.8); }); if (stop()) return;
       p.busy = true; const l = p.bank.make((['candy', 'candy2', 'candy3', 'candy4'] as const)[this.turn % 4], 'candy', 'あめ'); p.carry(l, 'palm'); await p.up('cup'); p.hand.settle('offer'); await p.unfold(l, 0.7); await c.wait(0.3); await this.swallow(l);
       for (const f of k.frogs) { f.side = 1; void c.wait(0.12 * k.frogs.indexOf(f)).then(() => f.play('highfive')); } await c.wait(0.35); void p.hand.play('five'); audio.sfx('clap'); void k.says.ru.say('fr.hand'); k.give('て'); await c.wait(1.0); await p.down(); p.busy = false; await k.collect();
-    } finally { p.busy = false; p.o.water.stir = 0; if (!p.open) p.stones.clear(); this.turn++; k.settle(); this.wetPoses(); this.talking = false; }
+    } finally { p.busy = false; p.o.water.stir = 0; if (!p.open) p.stones.clear(); this.turn++; k.settle(); this.wetPoses(); this.talking = this.tricking = false; }
   }
 
   // ───────────────────────────────────────── E2: a cloud the size of a cushion
@@ -154,7 +156,7 @@ export class Play {
   }
   /** He folds one: it comes out as a ball. What he wants is written with a stone that nobody has. */
   private async kachiFolds(): Promise<void> { const k = this.cast.kachi; this.talking = true; try { await k.play('foldBall'); if (this.busyAnywhere) return; this.cast.pool = this.cup; await this.cast.say('kachi', { text: 'おりがみ', romaji: 'origami' }); this.g.mark('heardOri'); void k.play('despair'); } finally { this.talking = false; } }
-  private get busyAnywhere(): boolean { return this.cup.open || this.moon.open || this.show; }
+  private get busyAnywhere(): boolean { return this.cup.open || this.moon.open || this.show || this.hurry; }
 
   // ───────────────────────────────────────── E5: the Moon Pool wakes up
   private async wake(p: EchoPool): Promise<void> {
@@ -205,7 +207,7 @@ export class Play {
     const c = this.ctx, big = p === this.moon, h = p.hand, w = p.o.water, her = this.her; this.show = true; p.caption('A paper umbrella. It opens itself.'); const l = this.cup.bank.make('umbrella', 'umbrella', 'かさ'), t = l.thing; if (l.item) l.item.enabled = false; const over = (out: Vector3) => out.set(her.pos.x + 0.10, her.pos.y + 0.50, her.pos.z + 0.10);
     if (big) {
       const side = her.pos.x > POOL.x ? 1 : -1, x0 = h.pos.x, z0 = h.pos.z; h.pos.x = w.at[0] + side * 3.4; h.pos.z = 0.2; t.follow = () => { h.hold('pinch', v); t.pos.set(v.x, v.y - t.h * 1.05, v.z); }; void c.cam.play('hand', 1.2); await p.up('pinch', 1.2); await p.unfold(l, 1.2); await c.wait(0.3);
-      const lean0 = h.leanZ; await c.tween(1.5, (k) => { h.leanZ = lean0 - side * 0.62 * k; h.leanX = 0.25 * k; }); h.hold('pinch', v); const a = v.clone(); let k2 = 0; t.follow = () => { over(v2); t.pos.set(a.x + (v2.x - a.x) * k2, a.y - t.h * 1.05 + (v2.y - a.y + t.h * 1.05) * k2, a.z + (v2.z - a.z) * k2); }; void c.cam.play(side > 0 ? 'main' : 'main', 1.6); await c.tween(0.9, (k) => { k2 = k; });
+      const lean0 = h.leanZ; await c.tween(1.5, (k) => { h.leanZ = lean0 - side * 0.62 * k; h.leanX = 0.25 * k; }); h.hold('pinch', v); const a = v.clone(); let k2 = 0; t.follow = () => { over(v2); t.pos.set(a.x + (v2.x - a.x) * k2, a.y - t.h * 1.05 + (v2.y - a.y + t.h * 1.05) * k2, a.z + (v2.z - a.z) * k2); }; void c.cam.play({ look: [her.pos.x - side * 1.6, 1.7, her.pos.z - 0.4], yaw: 7, pitch: 15, fov: 20, frame: [12.5, 7.03], follow: 0 }, 1.5); await c.tween(0.9, (k) => { k2 = k; });
       this.dryAgain(t, l.n); await c.wait(1.4); void h.play('thumb'); await c.wait(1.0); h.settle('open'); await c.tween(0.8, (k) => { h.leanZ = -side * 0.62 * (1 - k); h.leanX = 0.25 * (1 - k); }); await p.down(); h.pos.x = x0; h.pos.z = z0; h.leanX = h.leanZ = 0;
     } else { p.carry(l, 'palm'); await p.up('cup'); h.settle('offer'); await p.unfold(l); await p.pause(0.4); await this.cup.bank.hop(l, [her.pos.x + 0.1, her.pos.y + 0.5, her.pos.z + 0.1], { high: 1.0, seconds: 0.8 }); void h.play('wave'); this.dryAgain(t, l.n); await c.wait(1.0); await p.down(); }
     this.show = false; p.leave();
@@ -258,10 +260,15 @@ export class Play {
   }
 
   // ───────────────────────────────────────── E12: this ha-shi
-  private gate: NavPiece | null = null; private body: NavPiece | null = null;
+  private gate: NavPiece | null = null;
   private guard(): void {
-    const c = this.ctx, x = Crossing.mid, z = SPAN.z; this.gate = c.nav.block([[x - 0.35, z - 2.2], [x + 0.35, z - 2.2], [x + 0.35, z + 2.2], [x - 0.35, z + 2.2]], { on: false }); this.body = c.nav.block({ x, z: z + 1.35, r: 0.55 }, { on: false });
-    c.on('walk:click', (e) => { if (!this.guarding || this.show) return; const on = this.way.on(e), side = on && Math.abs(e.z - z) > 0.72 ? (Math.sign(e.z - z) as -1 | 1) : 0, near = this.her.pos.x < x; if (side) { void this.dash(side); return; } if (e.x < x === near) return; if (this.lane === 0) { this.asked++; void this.knock(); } else void this.pass(); });
+    const c = this.ctx, x = Crossing.mid, z = SPAN.z; this.gate = c.nav.block([[x - 0.35, z - 2.2], [x + 0.35, z - 2.2], [x + 0.35, z + 2.2], [x - 0.35, z + 2.2]], { on: false });
+    for (const [n, s] of [['left', -1], ['middle', 0], ['right', 1]] as const) c.interact({ id: `lane:${n}`, at: { pos: new Vector3(x - 2.3, 1.3, z + s * 1.3) }, lift: 0, r: 0.62, remote: true, priority: 0.1, when: () => this.guarding && !this.show, use: () => { this.tryLane(s, true); } });
+    c.on('walk:click', (e) => { if (!this.guarding || this.show) return; const side = this.way.on(e) && Math.abs(e.z - z) > 0.72 ? (Math.sign(e.z - z) as -1 | 1) : 0, near = this.her.pos.x < x; if (side || e.x < x !== near) this.tryLane(side, false); });
+  }
+  private tryLane(side: -1 | 0 | 1, walk: boolean): void {
+    const x = Crossing.mid, z = SPAN.z, near = this.her.pos.x < x ? -1 : 1; if (walk && (side || this.lane === 0)) void this.her.walkTo([x + near * 1.5, z + side * 1.2], { face: [x, z + side * 1.2] });
+    if (side) void this.dash(side); else if (this.lane === 0) { this.asked++; void this.knock(); } else void this.pass();
   }
   private get guarding(): boolean { return this.is('sign') && !this.is('passed'); }
   /** She stamps up the bank, plants a board and reads it out, one knock for every sound. */
@@ -269,7 +276,7 @@ export class Play {
     const c = this.ctx, n = this.cast.nagi, x = Crossing.mid, z = SPAN.z; this.show = true; void c.cam.play('bridge', 1.8); n.nav = c.nav; n.staff = 'hands'; n.place([SPAN.x0 - 2.6, land(SPAN.x0 - 2.6, z + 4.6), z + 4.6], 2.6); n.settle('ride'); await n.walkTo([this.boardAt[0] - 0.1, this.boardAt[2] + 0.75], { speed: 1.9, free: true, face: Math.PI }); await n.play('stamp'); this.board.visible = true; audio.sfx('thud'); audio.sfx('knock'); this.g.mark('sign'); for (const s of this.boardText) void s.write(0.5); await c.wait(0.5); await n.turnTo(0.3);
     let i = 0; const knock = c.every(0.27, () => { if (i++ < 12) audio.sfx('knock', { pitch: i % 3 }); }); await this.cast.says.nagi.say('n.sign'); knock(); this.cast.give('このはしわたるべからず'); await n.walkTo([SPAN.x0 - 1.0, z], { speed: 2.0, free: true }); await n.walkTo([x, this.way.height(x), z], { speed: 2.0, free: true, face: -Math.PI / 2 }); this.stand(0); n.settle('cross'); this.show = false; void c.cam.play('main', 1.6);
   }
-  private stand(lane: -1 | 0 | 1): void { this.lane = lane; const n = this.cast.nagi, x = Crossing.mid, z = SPAN.z + lane * 1.32; n.nav = null; n.pos.set(x, this.way.height(x), z); if (this.gate) this.gate.on = lane === 0; if (this.body) { this.body.on = false; } this.ctx.nav.touch(); n.settle('cross'); void n.turnTo(this.her.pos.x < x ? -Math.PI / 2 : Math.PI / 2); }
+  private stand(lane: -1 | 0 | 1): void { this.lane = lane; const n = this.cast.nagi, x = Crossing.mid, z = SPAN.z + lane * 1.32; n.nav = null; n.pos.set(x, this.way.height(x), z); if (this.gate) this.gate.on = lane === 0; this.ctx.nav.touch(); n.settle('cross'); void n.turnTo(this.her.pos.x < x ? -Math.PI / 2 : Math.PI / 2); }
   /** She is there first. */
   private async dash(side: -1 | 1): Promise<void> { const n = this.cast.nagi; if (this.lane === side || this.dashing) return; this.dashing = true; const x = Crossing.mid; n.settle('ride'); await n.walkTo([x, this.way.height(x), SPAN.z + side * 1.32], { free: true, speed: 4.6 }); this.stand(side); this.dashing = false; audio.sfx('giantstep', { gain: 0.4, pitch: 9 }); void n.play('stamp'); void this.cast.says.nagi.say({ text: 'はし！', romaji: 'hashi!' }, { now: true }); }
   private dashing = false;
@@ -293,7 +300,7 @@ export class Play {
     const c = this.ctx, k = this.cast, g = this.g, F = this.is.bind(this); if (F('sticks')) for (const q of [0, 1]) void this.daiSigns[q].write(0.01);
     this.way.set(F('bridge') ? 2 : F('sticks') ? 1 : 0); if (F('rain')) { c.mood.set(RAIN); this.wetWorld(false); audio.loop('rain', 0.8); } if (F('drops')) this.cup.marks = this.moon.marks = true; this.her.nose = F('hand') ? 1 : 0.6; this.moon.o.water.stir = 0;
     if (F('kasa')) { const l = this.cup.bank.make('umbrella', 'umbrella', 'かさ'); l.thing.unfolded = 1; l.thing.fx.uFx.value.set(1, 0, 0, 0.4); if (l.item) l.item.enabled = false; this.umb = l.thing; this.holdUmbrella(); }
-    if (F('kami')) this.tools.sheets.go([CUP.x, 1, CUP.z], [k.kachi.pos.x - 0.7, land(k.kachi.pos.x, k.kachi.pos.z) + 0.01, k.kachi.pos.z + 1.0], 1.15, true);
+    this.cup.restore(); if (F('kami')) this.tools.sheets.go([CUP.x, 1, CUP.z], [k.kachi.pos.x - 0.7, land(k.kachi.pos.x, k.kachi.pos.z) + 0.01, k.kachi.pos.z + 1.0], 1.15, true);
     if (F('sign')) { this.board.visible = true; for (const s of this.boardText) void s.write(0.01); if (!F('passed')) this.stand(0); } else if (F('bridge')) void c.opened.then(() => this.nagiComes());
     if (F('passed')) void this.file(false); if (this.wetNow) { const d = this.nearDry(); this.her.place([d[0], land(...d), d[1]]); this.her.settle('hug'); }
     c.zone([[18.2, -4], [21, -4], [21, 5], [18.2, 5]], { enter: () => { if (this.is('passed') && !this.show) void g.next(); } });
@@ -306,6 +313,8 @@ export class Play {
     this.trickT -= dt; if (this.trickT < 0 && near && !this.is('rain')) { this.trickT = this.is('spelled') ? 45 : 12; void this.trick(); return; }
     this.kaT -= dt; if (this.kaT < 0 && near && !this.is('origami')) { this.kaT = this.is('kami') ? 24 : 15; this.talking = true; if (this.is('kami')) { void this.kachiFolds(); return; } void (async () => { k.pool = this.cup; void k.kachi.play('drawer'); await k.say('kachi', { text: 'かみ…', romaji: 'kami…' }); })().finally(() => { this.talking = false; }); return; }
     this.noteT -= dt; if (this.noteT < 0 && !this.is('sticks') && (this.is('kami') || Math.hypot(her.x - AT.note[0], her.z - AT.note[1]) < 3.4) && her.x < 0) { this.noteT = 26; this.talking = true; void this.readNote().finally(() => { this.talking = false; }); return; }
+    // with the keys: she walks down the middle by herself
+    if (this.guarding && !this.dashing) { const x = Crossing.mid, dz = her.z - SPAN.z; if (Math.abs(her.x - x) < 2.4 && Math.abs(dz) > 0.8 && this.her.gait > 0.3) void this.dash(dz > 0 ? 1 : -1); else if (this.lane !== 0 && Math.abs(her.x - x) < 0.5 && Math.abs(dz) < 0.8) { void this.pass(); return; } }
     this.dryT -= dt; if (this.dryT < 0 && this.is('crossed') && !this.is('rain') && her.x > 6) { this.dryT = 13; this.talking = true; k.pool = this.moon; for (const d of k.dry) void d.play('sing'); void k.say('dry', 'fr.ame').finally(() => { this.talking = false; }); }
   }
   /** はしを ください. He reads it, looks at the gap, points. */

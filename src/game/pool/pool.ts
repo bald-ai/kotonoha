@@ -18,14 +18,14 @@ import type { SceneCtx } from '../../core/scene';
 import type { V2, V3 } from '../../kit/geo';
 import { ECHO } from '../../lang/echo';
 import { game } from '../game';
-import type { LeafView, SignView, SpellAsk } from '../ports';
+import type { LeafView, SignView, SpellAnswer } from '../ports';
 import type { Sheet } from '../sheets';
 import { stage, type Stage } from '../stage';
 import { Fall } from './fall';
 import { Drops, Sheets40 } from './fx';
 import { Hand, type HandAct } from './hand';
 import { Bank, type BankOptions, type Live } from './life';
-import type { ModelId } from './models';
+import { hasModel, type ModelId } from './models';
 import { PoolStones } from './stones';
 import type { PoolWater } from './water';
 import { promising, reply, soundsOf, type Reply, type Way } from './words';
@@ -56,9 +56,8 @@ export interface PoolOptions {
   bank: Omit<BankOptions, 'water' | 'drops' | 'size'>;
 }
 /** What she has let go: a word, and maybe a picture beside it. */
-export interface Asked { text: string; leaf: string | null }
+export type Asked = SpellAnswer;
 const v = new Vector3(), dirV = new Vector3(), ray = new Vector3();
-type AnyAsk = SpellAsk & { leaves?: readonly LeafView[]; rings?(l: string | null): number; start?: Asked; bare?: boolean; control?(c: { set(text: string, leaf: string | null): void; go(): void }): void };
 const RAIN: Readonly<Record<string, string>> = Object.fromEntries([...'かきくけこさしすせそたちつてとはひふへほ'].map((c, i) => [c, 'がぎぐげござじずぜぞだぢづでどばびぶべぼ'[i]]));
 const BUBBLE: Readonly<Record<string, string>> = Object.fromEntries([...'ばびぶべぼ'].map((c, i) => [c, 'ぱぴぷぺぽ'[i]]));
 
@@ -75,7 +74,7 @@ export class EchoPool {
   /** Two drops can make a sound heavier (E10). */
   marks = false;
   /** Leaves that are lying about here and may be laid beside a word. Default: all of hers. */
-  leaves: () => readonly LeafView[] = () => game.leaves().filter((l) => l.glyph.length === 1 && l.kind === 'leaf');
+  leaves: () => readonly LeafView[] = () => game.leaves().filter((l) => l.glyph.length === 1 && l.kind === 'leaf' && soundsOf(l.glyph) > 0).slice(-9);
   /** Asleep: the stones only float, nothing answers. */
   asleep: (() => boolean) | null = null;
   open = false; busy = false;
@@ -92,7 +91,7 @@ export class EchoPool {
     this.bank = new Bank(ctx, { ...o.bank, water: w, drops: tools.drops, size: k, tapped: (l) => { void this.tapped(l); } });
     ctx.onUpdate((dt) => this.update(dt));
     // while she spells, the water and every floating stone can be touched
-    ctx.interact({ id: `${o.id}:water`, at: [w.at[0], w.at[1], w.at[2] - w.r * 0.25], r: w.r * 0.95, remote: true, priority: 0.5, when: () => this.asking && this.text.length > 0, use: () => { this.letGo(); } });
+    ctx.interact({ id: `${o.id}:water`, at: [w.at[0], w.at[1], w.at[2] - w.r * 0.25], r: w.r * 0.95, remote: true, priority: 0.5, when: () => this.asking, use: () => { if (this.text) this.letGo(); else { w.ring(w.at[0], w.at[2] + w.r * 0.2, 0.9); audio.sfx('plip'); } } });
     for (let i = 0; i < 10; i++) { const p = new Vector3(); ctx.onUpdate(() => { if (this.asking && i < this.stones.length) this.stones.spot(i, this.stones.length, p); }); ctx.interact({ id: `${o.id}:stone${i}`, at: { pos: p }, lift: 0, r: w.r * 0.17, remote: true, priority: 0.9, when: () => this.asking && i < this.stones.length, use: () => { this.touch(i); } }); }
   }
   private get key(): string { return `${this.ctx.id}.pool.${this.o.id}`; }
@@ -100,6 +99,10 @@ export class EchoPool {
   times(kana: string): number { return this.ctx.flags.num(`${this.key}.n.${kana}`); }
   /** Everything that has ever come out here. */
   get seen(): readonly string[] { return String(this.ctx.flags.get(`${this.key}.seen`) ?? '').split(' ').filter(Boolean); }
+
+  /** What stands on the bank is there again after a reload. */
+  private keep(): void { this.ctx.flags.set(`${this.key}.bank`, this.bank.list.filter((l) => l.where === 'bank' && l.id !== 'umbrella').map((l) => `${l.thing.model.id}:${l.id}`).join(' ')); }
+  restore(): void { if (this.o.size > 2) return; for (const x of String(this.ctx.flags.get(`${this.key}.bank`) ?? '').split(' ').filter(Boolean).slice(-8)) { const [m, id] = x.split(':'); if (!hasModel(m)) continue; const l = this.bank.make(m, id, Bank.kana(id)), s = this.bank.spot(), t = l.thing; t.unfolded = 1; t.fx.uFx.value.x = 1; t.fx.uFx.value.y = 0; this.bank.put(l, s); } }
 
   // ───────────────────────────────────────── time that can run three times as fast
   private update(dt: number): void {
@@ -133,17 +136,17 @@ export class EchoPool {
 
   private signs(): SignView[] { const out: SignView[] = []; for (const s of this.o.stones?.() ?? game.lex.kana().hira) out.push(game.lookup(s) ?? { glyph: s, script: 'hira', state: 'seen' }); return out; }
   private async ask(): Promise<Asked | null> {
-    const ui = game.ui as unknown as { spell(a: AnyAsk): Promise<Asked | string | null> }; let start: Asked = this.again ?? { text: '', leaf: null }; this.again = null;
+    let start: Asked = this.again ?? { text: '', leaf: null }; this.again = null;
     for (;;) {
-      this.asking = true; this.goNow = false; this.ctl = null; const have = new Set(this.signs().map((s) => s.glyph)), cur = { ...start };
-      const got = await ui.spell({
+      this.asking = true; this.goNow = false; this.ctl = null; const have = new Set(this.signs().map((s) => s.glyph));
+      const got = await game.ui.spell({
         signs: this.signs(), marks: this.marks ? ['rain', 'bubble'] : [], max: 10, bare: true, start, leaves: this.leaves(), rings: (l) => (l ? Math.max(1, soundsOf(this.glyph(l))) : 10), control: (c) => { this.ctl = c; },
-        changed: (text: string, leaf?: string | null, from?: { x: number; y: number }) => { cur.text = text; if (leaf !== undefined) cur.leaf = leaf; this.changed(cur.text, cur.leaf, have, from); },
+        changed: (text, leaf, from) => { this.changed(text, leaf, have, from); },
       });
       this.asking = false; const re = this.again as Asked | null;
       if (re) { this.again = null; start = re; if (this.goNow) return re; continue; }
       if (got === null) { this.changed('', null, have); return null; }
-      return typeof got === 'string' ? { text: got, leaf: cur.leaf } : got;
+      return got;
     }
   }
   private glyph(leaf: string): string { return game.bag.glyph(leaf) || leaf; }
@@ -191,7 +194,7 @@ export class EchoPool {
       if ((await this.before?.(r, asked)) !== true) {
         if (r.kind === 'silent') { w.stir = 0; await this.pause(1.6); } else if (r.kind === 'nothing') await this.nothing(r); else await this.present(r);
       }
-      if (r.kind === 'answer') this.g.progress(); await this.after?.(r, asked);
+      if (r.kind === 'answer') { this.keep(); this.g.progress(); } await this.after?.(r, asked);
     } finally { stop(); this.rate = 1; this.busy = false; w.stir = this.open ? 0.35 : 0; w.glow = 0; }
     return r;
   }
@@ -212,7 +215,7 @@ export class EchoPool {
   }
   /** Rides on the Hand. */
   carry(l: Live, how: 'palm' | 'pinch' | 'top'): void { const h = this.hand; l.where = 'hand'; l.thing.ground = null; l.thing.water = null; l.thing.follow = (t) => { h.hold(how, t.pos); if (how === 'pinch') t.pos.y -= t.h * this.o.size * 0.98; }; }
-  caption(text: string | null): void { const u = game.ui as unknown as { caption?(t: string | null): void; narrate(t: string, o?: { hold?: number }): Promise<void> }; if (u.caption) { u.caption(text); if (text) { const n = ++this.cap; void this.ctx.wait(4.6).then(() => { if (n === this.cap) u.caption!(null); }); } } else if (text) void u.narrate(text, { hold: 3 }); }
+  caption(text: string | null): void { game.ui.caption(text); if (text) { const n = ++this.cap; void this.ctx.wait(4.6).then(() => { if (n === this.cap) game.ui.caption(null); }); } }
   private cap = 0;
 
   /** The show. */

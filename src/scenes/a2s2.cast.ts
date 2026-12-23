@@ -1,5 +1,5 @@
 /** II-2 Echo Pools: who lives there, and how their words land on the water. */
-import { Vector3, type Object3D } from 'three';
+import { Mesh } from 'three';
 import { audio } from '../audio/index.ts';
 import type { Actor } from '../core/actor';
 import type { SceneCtx } from '../core/scene';
@@ -10,7 +10,10 @@ import type { EchoPool } from '../game/pool/pool';
 import type { Voice } from '../game/speech';
 import type { Stage } from '../game/stage';
 import { signsIn } from '../game/dict';
-import type { V3 } from '../kit/geo';
+import { worldMaterial } from '../core/materials';
+import { INK_READ, INK_TILE, NOISE } from '../ink';
+import { ink } from '../ink/app';
+import { CH_ALWAYS, type V3 } from '../kit/geo';
 import { AT, CUP, land, WATER, type Channels } from './a2s2.place';
 
 /** Sounds with two drops on them are written with the stone she has: the light says ga, the stone says か. */
@@ -32,7 +35,12 @@ export class Cast {
     this.settle();
   }
   settle(): void { this.ka.settle('handOut'); this.e.settle('gape'); this.ru.settle('stand'); this.kachi.settle('scrap'); this.nagi.settle('cold'); for (const d of this.dry) d.settle('handOut'); }
-  private belly(_f: Frog): void { /* the sign is part of the frog's own drawing when the character artist lands it */ }
+  /** The sign on a belly: a scrap of the frog's own skin with ink on it. It moves with him and costs one small draw call. */
+  private belly(f: Frog): void {
+    const c = this.ctx, g = c.geo(61), k = f.signSize / 2; g.sheet(4, 4, (u, v) => { const x = (u - 0.5) * 2 * k, y = (v - 0.5) * 2 * k; return [x, y, 0.012 - (x * x + y * y) * 0.55]; }, { kind: 'ink', color: '#1c2420', word: CH_ALWAYS, id: 0 });
+    const m = c.own(worldMaterial({ uniforms: { ...ink.atlas.uniforms, uSlot: { value: ink.atlas.slot(f.sign) } }, head: `uniform float uSlot;`, surface: '', frag: `{ vec2 b2 = vec2(uv.x, 1. - uv.y); vec4 g2 = texture(tInk, inkUv(b2, uSlot), -.7); float px = max(length(dFdx(b2)), length(dFdy(b2))); Ink k2 = readInk(g2, px, 1., .5, 0.); if (k2.cover < .45) discard; C = vec3(.055, .075, .06); tone = .97; line = 0.; }` })); m.fragmentShader = m.fragmentShader.replace('uniform float uSlot;', () => `uniform float uSlot;\n${NOISE}\n${INK_READ}\n${INK_TILE}`);
+    const q = new Mesh(g.bake(), m); q.frustumCulled = false; f.belly.add(q);
+  }
   get frogs(): readonly Frog[] { return [this.ka, this.e, this.ru]; }
   /** Everybody on this side who can wear, sing, bow. */
   get folk(): readonly Actor[] { return [this.ka, this.e, this.ru, this.kachi]; }
@@ -59,4 +67,3 @@ export class Cast {
   /** All three at once. */
   chorus(line: string): void { void this.says.e.say(line); for (const f of this.frogs) void this.ctx.wait(f === this.e ? 0 : 0.12).then(() => f.play('gasp')); }
 }
-const v = new Vector3(); void v; export type { Object3D };

@@ -4,15 +4,15 @@ import { add, mid, type Fold } from '../fold';
 import type { Model } from '../thing';
 
 const TAU = Math.PI * 2;
-const ring = (n: number, r: number, y: number, o: { k?: number; t?: number; z?: number; x?: number } = {}): V3[] => Array.from({ length: n }, (_, i) => { const a = ((i + (o.t ?? 0)) / n) * TAU; return [Math.sin(a) * r + (o.x ?? 0), y, Math.cos(a) * r * (o.k ?? 1) + (o.z ?? 0)]; });
+export const ring = (n: number, r: number, y: number, o: { k?: number; t?: number; z?: number; x?: number } = {}): V3[] => Array.from({ length: n }, (_, i) => { const a = ((i + (o.t ?? 0)) / n) * TAU; return [Math.sin(a) * r + (o.x ?? 0), y, Math.cos(a) * r * (o.k ?? 1) + (o.z ?? 0)]; });
 /** A disc that faces the viewer. */
-const face = (n: number, r: number, c: V3, t = 0): V3[] => Array.from({ length: n }, (_, i) => { const a = ((i + t) / n) * TAU; return [c[0] + Math.sin(a) * r, c[1] + Math.cos(a) * r, c[2]]; });
-const band = (f: Fold, A: V3[], B: V3[], col?: (i: number) => Col): void => { for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length; if (col) f.paint(col(i)); f.f(A[i], A[j], B[j], B[i]); } };
-const cap = (f: Fold, A: V3[], p: V3, col?: (i: number) => Col): void => { for (let i = 0; i < A.length; i++) { if (col) f.paint(col(i)); f.f(A[i], A[(i + 1) % A.length], p); } };
-const M = (id: string, h: number, joints: Model['joints'], make: Model['make'], m: Partial<Model> = {}): Model => ({ id, h, joints, make, gait: 'hop', pose: 0, speed: 1.0, ...m });
+export const face = (n: number, r: number, c: V3, t = 0): V3[] => Array.from({ length: n }, (_, i) => { const a = ((i + t) / n) * TAU; return [c[0] + Math.sin(a) * r, c[1] + Math.cos(a) * r, c[2]]; });
+export const band = (f: Fold, A: V3[], B: V3[], col?: (i: number) => Col): void => { for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length; if (col) f.paint(col(i)); f.f(A[i], A[j], B[j], B[i]); } };
+export const cap = (f: Fold, A: V3[], p: V3, col?: (i: number) => Col): void => { for (let i = 0; i < A.length; i++) { if (col) f.paint(col(i)); f.f(A[i], A[(i + 1) % A.length], p); } };
+export const M = (id: string, h: number, joints: Model['joints'], make: Model['make'], m: Partial<Model> = {}): Model => ({ id, h, joints, make, gait: 'hop', pose: 0, speed: 1.0, ...m });
 /** Two small feet, for things that were never meant to walk. */
-const feet = (y: number, x = 0.07): Model['joints'] => [['bl', 'body', [x, y, 0.02], 'x', 130, 1], ['br', 'body', [-x, y, 0.02], 'x', 130, 1]];
-const shoes = (f: Fold, y: number, x = 0.07, c: Col = '#3a3038'): void => { for (const [j, s] of [['bl', 1], ['br', -1]] as const) f.paint(c).limb(j, [s * x, y, 0.02], [s * x, 0.03, 0.02], 0.018, 0.016).f([s * x - 0.035, 0, -0.01], [s * x + 0.035, 0, -0.01], [s * x + 0.03, 0, 0.10], [s * x - 0.03, 0, 0.10]).f([s * x - 0.035, 0, -0.01], [s * x + 0.035, 0, -0.01], [s * x, 0.045, 0.02]).f([s * x - 0.03, 0, 0.10], [s * x + 0.03, 0, 0.10], [s * x, 0.045, 0.02]).f([s * x + 0.035, 0, -0.01], [s * x + 0.03, 0, 0.10], [s * x, 0.045, 0.02]).f([s * x - 0.035, 0, -0.01], [s * x - 0.03, 0, 0.10], [s * x, 0.045, 0.02]); };
+export const feet = (y: number, x = 0.07): Model['joints'] => [['bl', 'body', [x, y, 0.02], 'x', 130, 1], ['br', 'body', [-x, y, 0.02], 'x', 130, 1]];
+export const shoes = (f: Fold, y: number, x = 0.07, c: Col = '#3a3038'): void => { for (const [j, s] of [['bl', 1], ['br', -1]] as const) f.paint(c).limb(j, [s * x, y, 0.02], [s * x, 0.03, 0.02], 0.018, 0.016).f([s * x - 0.035, 0, -0.01], [s * x + 0.035, 0, -0.01], [s * x + 0.03, 0, 0.10], [s * x - 0.03, 0, 0.10]).f([s * x - 0.035, 0, -0.01], [s * x + 0.035, 0, -0.01], [s * x, 0.045, 0.02]).f([s * x - 0.03, 0, 0.10], [s * x + 0.03, 0, 0.10], [s * x, 0.045, 0.02]).f([s * x + 0.035, 0, -0.01], [s * x + 0.03, 0, 0.10], [s * x, 0.045, 0.02]).f([s * x - 0.035, 0, -0.01], [s * x - 0.03, 0, 0.10], [s * x, 0.045, 0.02]); };
 
 // ───────────────────────────────────────── the words of the scene
 const RED = '#cf3a26', GOLD = '#e8b84a', LACQ = '#a82a1e';
@@ -20,7 +20,7 @@ export function stick(f: Fold, joint: string, x: number, len: number, w: number,
   const sec = (y: number, r: number): V3[] => ring(4, r, y, { x, z, t: 0.5 }), a = sec(0, w * 0.45), b = sec(len * 0.66, w * 0.82), c = sec(len * 0.70, w * 0.84), d = sec(len * 0.90, w * 0.98), e = sec(len, w);
   f.on(joint, [x, len / 2, z]).paint(RED); band(f, a, b, (i) => (i % 2 ? RED : LACQ)); f.paint(GOLD); band(f, b, c, (i) => (i % 2 ? GOLD : '#c8932f')); band(f, c, d, (i) => (i % 2 ? RED : LACQ)); band(f, d, e, (i) => (i % 2 ? GOLD : '#c8932f')); f.paint(LACQ).about([x, len * 0.9, z]).f(...e).about([x, len * 0.1, z]).f(...a);
 }
-const fruit = (id: string, h: number, c: Col, c2: Col, o: { squash?: number; leaf?: Col; tip?: number; stem?: boolean; print?: Model['print']; face?: boolean; seam?: boolean; n?: number } = {}): Model => M(id, h, [['body', null, [0, 0.05, 0]], ['leaf', 'body', [0, 0.78, 0], 'x', 150, 2]], (f) => {
+export const fruit = (id: string, h: number, c: Col, c2: Col, o: { squash?: number; leaf?: Col; tip?: number; stem?: boolean; print?: Model['print']; face?: boolean; seam?: boolean; n?: number } = {}): Model => M(id, h, [['body', null, [0, 0.05, 0]], ['leaf', 'body', [0, 0.78, 0], 'x', 150, 2]], (f) => {
   const n = o.n ?? 8, k = o.squash ?? 1, R = [[0.16, 0.0], [0.38, 0.16], [0.46, 0.40], [0.36, 0.66], [0.13, 0.78 + (o.tip ?? 0)]].map(([r, y], i) => ring(n, r, y * k, { t: (i % 2) * 0.5 })); f.on('body', [0, 0.4 * k, 0]);
   for (let i = 0; i < 4; i++) { const A = R[i], B = R[i + 1], s = i % 2 ? 1 : 0; for (let q = 0; q < n; q++) { const j = (q + 1) % n, t = i / 3; f.paint(mix(c2, c, Math.min(1, t * 1.4))); if (s) f.f(A[q], A[j], B[j]).f(A[q], B[j], B[q]); else f.f(A[q], A[j], B[q]).f(A[j], B[j], B[q]); } }
   f.paint(c2).f(...R[0]); f.paint(c); cap(f, R[4], [0, 0.76 * k + (o.tip ?? 0) * 1.4, 0]);

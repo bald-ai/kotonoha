@@ -1,0 +1,50 @@
+# II-2 Ask the Water Nicely
+wait 3
+take 雨
+use cup
+spell あめ              # candy, as often as she likes
+spell あめ+雨           # the little cloud
+until rain1
+spell かみ              # hair
+spell かみ              # a small god
+press Escape
+take 紙
+use cup
+spell かみ+紙
+until kami
+press Escape
+until note              # Kachi reads the note
+use cup
+spell はし              # a pair to eat with
+press Escape
+use moon
+spell て
+until hand
+spell はし
+until sticks
+walk 12.6,1.0
+until crossed
+use moon2
+spell あめ+雨
+write
+until rain
+use moon2
+spell かさ
+until kasa
+take 喬
+walk -8.2,-4.0
+put 喬 bridge
+use cup
+spell おりがみ
+until origami
+press Escape
+use moon
+spell はし+橋
+until bridge
+until sign
+use lane:left
+use lane:right
+use lane:middle
+until passed
+walk 19.6,0.5
+expect scene:a2s3

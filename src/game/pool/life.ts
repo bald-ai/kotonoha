@@ -100,6 +100,8 @@ export class Bank {
     await this.hop(l, [s[0], y, s[2]], { rate }); l.where = 'bank'; l.thing.ground = this.o.ground; audio.sfx('step', { on: 'grass', gain: 0.8 }); this.o.drops.drip(s[0], y + 0.2, s[2], 0.4, y, 5, 0.3);
     void l.thing.turnTo(l.thing.model.pose ?? 0.4); this.free(l, 0.8 + R() * 1.5); this.tidy();
   }
+  /** Stands there already. */
+  put(l: Live, s: V3): void { const t = l.thing; t.follow = null; t.water = null; t.pos.set(s[0], this.o.ground(s[0], s[2]), s[2]); t.ground = this.o.ground; t.yaw = t.model.pose ?? 0.4; l.where = 'bank'; this.free(l, 1 + R() * 4); }
   private free(l: Live, after = 1.5): void { l.busy = false; l.next = this.t + after; }
   /** Never more than eight: the oldest goes home. */
   tidy(): void { const most = this.o.most ?? 8, here = this.list.filter((l) => l.where !== 'gone' && l.where !== 'hand'); for (let i = 0; i < here.length - most; i++) if (!here[i].busy) void this.home(here[i]); }

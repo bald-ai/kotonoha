@@ -3,6 +3,7 @@
  * Results without a line here come as a wet parcel with the word on its label; words that do not exist get a line of ECHO_NOTHING and a shadow animal.
  */
 import { echo, ECHO_NOTHING, echoAlmost, echoWord, ECHO, type EchoResult } from '../../lang/echo';
+import { entryOf } from '../dict';
 import type { HandAct } from './hand';
 import type { ModelId } from './models';
 
@@ -43,6 +44,10 @@ export const WAYS: Readonly<Record<string, Way>> = {
   origami: t('cat', 'palm', 'paper', 'light'), wave: w('wave'), rainbow: w('rainbow'), hanami: w('petals'), cherry: w('petals'), night: w('night'), morning: w('dawn'), oldpond: w('plop'), sky: w('star'), red: w('warm'), blue: w('glow'), black: w('dark'), you: h('point'), indigo: w('night'), 'ai-love': w('heart', 'heart'), leg: h('legs'),
   hand: h('wave', 'five', 'fist', 'scissors', 'open'), mouth: h('beak'), voice: h('listen'), song: w('song'), sound: w('plop'), strength: h('fist'), person: h('point'), face: h('point'), shadow: h('wave'), sushi: t(['sushi', 'sushi2', 'sushi3'], 'swim', 'food', 'water'), karate: h('chop'),
   tsunami: w('no', 'wag'), haiku: w('plop'), karaoke: w('song'), cute: w('cute'), idiot: w('splash'), goodmorning: w('dawn', 'wave'), goodnight: w('sleep', 'wave'), thanks: w('thanks'), goodbye: w('bye', 'wave'), yes: w('nod', 'thumb'), miso: w('warm'), wasabi: w('bubbles'),
+  tree: t('tree', 'up', 'plant', 'shelter'), leaf: t('leaf', 'swim', 'light', 'water'), rose: t('rose', 'grow', 'flower', 'plant'), shell: t('shell', 'up', 'small', 'water'), riceball: t('riceball', 'palm', 'food'), mushroom: t('mushroom', 'up', 'plant', 'small'), fire: t('fire', 'grow', 'light'), mountain: t('mountain', 'up', 'big'), house: t('house', 'up', 'shelter'), castle: t('castle', 'up', 'shelter', 'big'),
+  feather: t('feather', 'sky', 'light'), spring: t('spring', 'up', 'tool'), clothes: t('shirt', 'up', 'wear', 'light'), kimono: t('kimono', 'up', 'wear', 'light'), snake: t('snake', 'up', 'scary'), book: t('book', 'up', 'paper'), manga: t('book', 'up', 'paper'), stamp: t('stamp', 'palm', 'paper', 'light'), ticket: t('stamp', 'palm', 'paper', 'light'), shoes: t('shoes', 'up', 'wear'), socks: t('socks', 'up', 'wear'),
+  tooth: t('tooth', 'palm', 'small'), cloud: t('cloud', 'sky', 'light', 'sky'), bread: t('bread', 'palm', 'food'), dumplings: t('dumplings', 'palm', 'food'), mochi: t('dumplings', 'palm', 'food'), noodles: t('noodles', 'palm', 'food'), tea: t('tea', 'palm', 'food'), ricewine: t('tea', 'palm', 'food'), bonsai: t('bonsai', 'up', 'plant'), pine: t('bonsai', 'up', 'plant'), chair: t('chair', 'up', 'ride'),
+  bug: t('bug', 'palm', 'bug', 'small'), ant: t('ant', 'palm', 'bug', 'small'), cicada: t('bug', 'palm', 'bug', 'small'), kotatsu: t('kotatsu', 'up', 'shelter'), bamboo: t('bamboo', 'grow', 'plant'), bambooshoot: t('bamboo', 'grow', 'plant'), clock: t('clock', 'up', 'tool'), train: t('train', 'up', 'ride'), gold: t('gold', 'palm', 'round'), treasure: t('gold', 'palm', 'round'), plum: t('plum', 'palm', 'food', 'round'), otter: t('otter', 'up', 'friend'), forest: { ...t('tree', 'up', 'plant'), two: 'tree' },
 };
 
 // ───────────────────────────────────────────────────────────────── asking
@@ -76,6 +81,6 @@ export function reply(text: string, leaf: string | null, times: (kana: string) =
   return { kind: 'answer', text, kana, result: e.result, way: WAYS[e.result.id] ?? null, polite, stoneIgnored: e.stoneIgnored };
 }
 /** How many sounds does the word have that this picture means here? The Hand counts them on its fingers. 0 = it cannot say. */
-export function soundsOf(leaf: string): number { for (const e of ECHO) for (const r of e.results) if (r.kanji === leaf) return [...e.kana].length; return 0; }
+export function soundsOf(leaf: string): number { for (const e of ECHO) for (const r of e.results) if (r.kanji === leaf) return [...e.kana].length; return [...(entryOf(leaf)?.kana ?? '')].length; }
 /** Is there still a word that begins like this, with the signs she has? For the bubbles. */
 export function promising(text: string, have: ReadonlySet<string>): 0 | 1 | 2 { if (!text) return 0; if (spelled(text)) return 2; const l = loud(text); for (const [k, kana] of BY_LOUD) if (k.startsWith(l) && [...loud(kana)].every((c) => have.has(c))) return 1; return 0; }

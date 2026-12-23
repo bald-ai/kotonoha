@@ -86,7 +86,7 @@ const SURFACE = /* glsl */ `
 /** Un-named it is almost bare paper: only its lines are drawn. */
 const FRAG = /* glsl */ `tone *= mix(.42, 1., smoothstep(-20., 40., flood));`;
 
-export type HandAct = 'open' | 'offer' | 'cup' | 'fist' | 'pinch' | 'point' | 'scissors' | 'ring' | 'listen' | 'shrug' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'thumb' | 'legs' | 'beak' | 'rest' | 'wave' | 'five' | 'wag' | 'squeeze' | 'twitch' | 'crack' | 'snip' | 'tap' | 'empty' | 'chop' | 'heart';
+export type HandAct = 'open' | 'offer' | 'cup' | 'fist' | 'pinch' | 'point' | 'scissors' | 'ring' | 'listen' | 'shrug' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'thumb' | 'legs' | 'beak' | 'rest' | 'wave' | 'five' | 'wag' | 'squeeze' | 'twitch' | 'crack' | 'snip' | 'tap' | 'empty' | 'chop' | 'heart' | 'hide';
 
 export class Hand extends Performer<J, HandAct> {
   readonly fx = { uHandFx: { value: new Vector4(0, 0, 1, 0.55) } };
@@ -147,6 +147,8 @@ export class Hand extends Performer<J, HandAct> {
     // opens, empty, shows both sides
     empty: { d: 2.6, f: (p, t) => { const o = ramp(t, 0.35, 0.75); p.all(1 - 0.92 * o, 1 - 0.94 * o, 1 - 0.93 * o, 1 - 0.88 * o, 0.10 * o); p.thumb(1 - o, 0.7 * (1 - o), 0.4 * o); p.g.arm.ry = Math.PI * ramp(t, 1.05, 1.45) + Math.PI * ramp(t, 1.9, 2.25); } },
     chop: { d: 1.0, f: (p, t) => { const k = ramp(t, 0.32, 0.42) * (1 - ramp(t, 0.6, 0.95)), a = hold(t, 0.0, 0.25, 0.32, 0.40); p.all(0.02, 0.02, 0.02, 0.02, -0.06); p.thumb(0.9, 0.4); p.g.palm.ry = 1.5; p.g.arm.rz = 0.35 * a - 0.75 * k; p.g.palm.rz = 0.25 * a - 0.45 * k; }, k: 1.5 },
+    // it cannot look
+    hide: { d: 0, f: (p, t) => { p.all(0.62, 0.60, 0.62, 0.66, -0.04); p.thumb(0.9, 0.5); p.g.palm.rx = 0.95 + 0.04 * wave(t, 0.4); p.g.arm.rx = 0.18; p.g.palm.rz = 0.06 * wave(t, 3.1); } },
     // thumb and finger make a small heart
     heart: { d: 0, f: (p) => { p.all(0.70, 1, 1, 1); p.g.i0.rx = 0.55; p.g.i0.rz = -0.35; p.g.i1.rx = 1.1; p.g.i2.rx = 0.7; p.thumb(0.42, 0.10); p.g.t0.rx = 0.55; p.g.palm.rz = -0.18; } },
   };
