@@ -24,6 +24,9 @@ LATIN = (''.join(chr(c) for c in range(0x20, 0x7f))
 KANA = ''.join(chr(c) for c in range(0x3041, 0x3097)) + ''.join(chr(c) for c in range(0x30a1, 0x30fb))
 JA_MARKS = '、。・ー々〆〜～…‥「」『』（）【】〈〉《》！？：；＝゠゛゜ゝゞヽヾ　―〇' + '０１２３４５６７８９'
 
+SCHOOL = ('一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六'
+  '引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話'
+  '愛暗飲運駅横央温開階寒感漢館岸起客急球去橋業曲局銀苦具君軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和')
 FONTS = [  # file in assets, family folder, source file, which characters
   ('klee.woff2', 'kleeone', 'KleeOne-SemiBold.ttf', 'ja'),   # Japanese in small sizes, and everything the player writes herself (so it needs Latin too)
   ('fell.woff2', 'imfelldoublepica', 'IMFELLDoublePica-Regular.ttf', 'la'),
@@ -43,7 +46,14 @@ def used():
             if f == 'glyphs.txt': s = '\n'.join(l for l in s.split('\n') if not l.startswith('#'))
             elif f.endswith('.ts'): s = strip_comments(s)
             chars |= set(s)
-    return {c for c in chars if ord(c) > 0x7e}
+    # Room to grow, so that a new line in a scene rarely needs a new font: everything in the documents, everything the brush can write,
+    # and the kanji of the first two school years.
+    for base, _, files in os.walk(os.path.join(ROOT, 'docs')):
+        for f in files:
+            if f.endswith('.md'): chars |= {c for c in open(os.path.join(base, f), encoding='utf8').read() if is_ja(c)}
+    p = os.path.join(ROOT, 'assets/strokes/strokes.ts')
+    if os.path.exists(p): chars |= {c for c in re.search(r"CHARS\s*=\s*(['\"`])(.*?)\1", open(p, encoding='utf8').read(), re.S).group(2) if is_ja(c)}
+    return {c for c in chars | set(SCHOOL) if ord(c) > 0x7e}
 
 # Klee has the accents but not every accented letter. She may write her notes in Czech or Polish, so the missing ones are put together
 # from Klee's own parts. (accent glyph, how: top = centred above, tick = small hook to the right, tail = below right, comma = below)
