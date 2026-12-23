@@ -25,7 +25,7 @@ export class World {
   base: () => Partial<MoodSpec> = () => ({});
   private arc: Mesh | null = null; private readonly uArc = { value: 0 };
   constructor(readonly ctx: SceneCtx, readonly drops: Drops, readonly fall: Fall) {}
-  private everybody(act: string): void { for (const a of this.folk()) { const p = a as Player; if (a.visible && typeof p.play === 'function') void this.ctx.wait(Math.abs(Math.sin(a.pos.x * 9)) * 0.4).then(() => p.play(act)); } }
+  private everybody(act: string): void { for (const a of this.folk()) { const p = a as Player & { acts?: string[] }, can = [act, 'groove', 'clap', 'bow'].find((x) => p.acts?.includes(x)); if (a.visible && can) void this.ctx.wait(Math.abs(Math.sin(a.pos.x * 9)) * 0.4).then(() => p.play(can)); } } // not everybody can sing
   private her(act: string): void { void (this.ctx.player as Player).play?.(act); }
   private async mood(m: Partial<MoodSpec>, there: number, stay: number, back: number): Promise<void> { const c = this.ctx; await c.mood.to(m, there); await c.wait(stay); void c.mood.to(this.base(), back); }
 
