@@ -19,7 +19,6 @@ import { ease } from '../core/ease';
 import type { MoodSpec } from '../core/mood';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
-import { fx } from '../fx';
 import { game, stage, type Stage } from '../game';
 import { str } from '../game/strings';
 import { ink } from '../ink/app';
@@ -82,7 +81,7 @@ export class LastEvening {
     this.lit = ink.signs(ctx, 6, { glow: true }); for (const c of '手紙心') this.lit.add(c, { position: [0, -9, 0], size: 0.3, color: [1, 0.82, 0.55], opacity: 0 }); this.heartSign = 2;
     this.leaf = this.chewed(); this.env = this.envelope(); this.drop = this.ink();
     this.book = new OldBook(ctx); await this.book.paint(() => ctx.breathe());
-    for (const c of [GLOW, GLOW + 1]) ctx.reveal.set(c, 0); ctx.light([(HER[0] + REACH + HER[0]) / 2 + 0.16, 0.42, HER[2]], { r: 0.62, color: '#ffb469', word: GLOW }); ctx.light([SPOT[0], 0.35, SPOT[2]], { r: 0.8, color: '#ffc27a', word: GLOW + 1 });
+    for (const c of [GLOW, GLOW + 1]) ctx.reveal.set(c, 0); ctx.light([(HER[0] + REACH + HER[0]) / 2 + 0.16, 0.42, HER[2]], { r: 0.62, color: '#ffb469', word: GLOW }); ctx.light([SPOT[0], 0.22, SPOT[2]], { r: 0.85, color: '#ffdcb0', word: GLOW + 1 });
     f.three.all((e) => { (e as unknown as { clips: Record<string, Clip<Elder>> }).clips.there ??= this.there(); });
     ctx.onUpdate((dt) => this.update(dt));
     ctx.app.report('evening', () => ({ phase: last.phase, now: this.now, at: this.touch?.where ?? null, calm: +this.quiet.toFixed(2), fox: +(this.fox.pos.x - HER[0] - REACH).toFixed(2) }));
@@ -104,7 +103,7 @@ export class LastEvening {
 
   /** Light inside the paper, 0..1: what opens there is a letter, and it shines like a lamp while it does. */
   private readonly inner = { value: 0 };
-  private shining(s: FoxSheet): FoxSheet { const m = s.mesh.material as RawShaderMaterial; m.uniforms.uInner = this.inner; m.fragmentShader = m.fragmentShader.replace('void main() {', 'uniform float uInner;\nvoid main() {').replace(/\}\s*$/, '  oA.rgb = mix(oA.rgb, min(C, vec3(1.)) * vec3(1.03, .985, .90), uInner);\n}'); return s; }
+  private shining(s: FoxSheet): FoxSheet { const m = s.mesh.material as RawShaderMaterial; m.uniforms.uInner = this.inner; m.fragmentShader = m.fragmentShader.replace('void main() {', 'uniform float uInner;\nvoid main() {').replace(/\}\s*$/, '  oA.rgb = mix(oA.rgb, min(C, vec3(1.)) * vec3(1.02, .995, .960), uInner);\n}'); return s; }
 
   /** An arm stretched out to a place in the world, for people on a bench. */
   private there(): Clip<Elder> {
@@ -114,7 +113,7 @@ export class LastEvening {
     } };
   }
   /** A light of the moment, 0..1. */
-  private glow(i: number, k: number): void { const { ctx } = this, c = GLOW + i, a = ctx.reveal.a, o = c * 4; if (k <= 0.01) { ctx.reveal.set(c, 0); return; } ctx.reveal.set(c, 1); if (k > 0.99) return; const p = i ? [SPOT[0], 0.35, SPOT[2]] : [(HER[0] + REACH + HER[0]) / 2 + 0.16, 0.42, HER[2]]; a[o] = p[0]; a[o + 1] = p[1]; a[o + 2] = p[2]; a[o + 3] = 2 * k; }
+  private glow(i: number, k: number): void { const { ctx } = this, c = GLOW + i, a = ctx.reveal.a, o = c * 4; if (k <= 0.01) { ctx.reveal.set(c, 0); return; } ctx.reveal.set(c, 1); if (k > 0.99) return; const p = i ? [SPOT[0], 0.22, SPOT[2]] : [(HER[0] + REACH + HER[0]) / 2 + 0.16, 0.42, HER[2]]; a[o] = p[0]; a[o + 1] = p[1]; a[o + 2] = p[2]; a[o + 3] = 2 * k; }
 
   // ───────────────────────────────────────── what holds on to what
   private leafAt: 'none' | 'hand' | 'tag' | 'air' = 'none'; private envAt: 'none' | 'hands' | 'air' = 'none'; private flutter = 0; private clock = 0;
@@ -238,13 +237,18 @@ export class LastEvening {
     this.now = 'bow'; void this.cam('bow', 2.0); await ctx.wait(1.0); void fox.play('bow'); await ctx.wait(1.0); f.three.all((e, _w, i) => { ctx.after(i * 0.28, () => { void e.play('bow' as never); }); }); await ctx.wait(1.0); this.look(her, SPOT); await ctx.wait(1.6);
     // it opens. Once, and never again
     this.now = 'unfold'; audio.scene(null, { fade: 0.4 } as never); audio.loop('fire', 0.04, 1); void this.cam('open', 1.8); fox.settle('sit'); void fox.turnTo(WEST + 0.35); await ctx.wait(1.6); const s = inside; s.at(fox); s.open = 0; s.tip = 1; s.eye = 1; s.faint = fox.ink; s.dark = 1; s.pose(); s.visible = true; fox.visible = false;
-    audio.cue('unfold'); void ctx.tween(3.4, (k) => { this.inner.value = Math.min(1, 0.15 + 0.95 * k); this.glow(1, 0.5 + 0.49 * k); }, ease.linear); ctx.after(3.75, () => fx.gold([SPOT[0], 0.20, SPOT[2]], { size: 0.42, n: 18, quiet: true })); ctx.after(4.6, () => { void ctx.tween(2, (k) => { this.inner.value = 1 - 0.12 * k; }); });
+    audio.cue('unfold'); void ctx.tween(3.4, (k) => { this.inner.value = Math.min(1, 0.15 + 0.95 * k); this.glow(1, 0.5 + 0.42 * k); }, ease.linear); ctx.after(4.6, () => { void ctx.tween(2, (k) => { this.inner.value = 1 - 0.12 * k; }); });
     ctx.after(0.55, () => { fox.tipAt(this.v); const x = this.v.x, z = this.v.z, y0 = Math.max(0.10, this.v.y), g = land(x, z); void ctx.tween(0.5, (k) => { s.tip = 1 - k; }); drop.visible = true; void ctx.tween(0.42, (k) => { drop.position.set(x, lerp(y0, g + 0.01, k * k), z); }, ease.linear).then(() => { drop.visible = false; audio.sfx('inkdrop'); this.heartAt = [x + 0.10, g + 0.02, z + 0.12]; lit.place(this.heartSign, this.heartAt, [-0.7071, 0, 0, 0.7071], 0.26); lit.setColor(this.heartSign, 0.07, 0.065, 0.10); void ctx.tween(0.8, (k) => { lit.setProgress(this.heartSign, Math.max(0.001, k)); lit.setOpacity(this.heartSign, 0.95); }).then(() => ctx.wait(2.2)).then(() => ctx.tween(1.8, (k) => lit.setOpacity(this.heartSign, 0.95 * (1 - k)))); }); });
     for (let i = 0; i < 4; i++) ctx.after([0, 0.8, 1.6, 2.4][i], () => audio.sfx('unfoldstep', { take: i })); ctx.after(2.9, () => { void this.cam('page', 2.8); });
-    await s.unfold(); s.open = 5; await ctx.wait(2.6);                                         // the eye was the last thing. Now it is a dot of ink in a line of writing
+    await s.unfold(); s.open = 5; this.flat(true); await ctx.wait(2.6);                                         // the eye was the last thing. Now it is a dot of ink in a line of writing
     // couriers do not read letters: she looks away at once, and the page slips into its envelope by itself
-    this.now = 'slip'; void this.cam('open', 1.4); this.look(her, null); her.settle('stand'); void her.turnTo(-160 * D); await ctx.wait(0.4); await this.slip(s); void ctx.tween(1.2, (k) => this.glow(1, 0.5 * (1 - k)));
+    this.now = 'slip'; this.flat(false); void this.cam('open', 1.4); this.look(her, null); her.settle('stand'); void her.turnTo(-160 * D); await ctx.wait(0.4); await this.slip(s); void ctx.tween(1.2, (k) => this.glow(1, 0.5 * (1 - k)));
     store.set('her.fox', true); last.phase = 'doubt'; void this.g.card(); await ctx.wait(3.6); return 'doubt';
+  }
+  /** While it lies there open it is the letter itself, sharp down to the last stroke. */
+  private flat(on: boolean): void {
+    const { letter: p, inside: s } = this; s.visible = !on; p.visible = on; if (!on) return;
+    p.open = 1; p.name = 1; p.book = 0; p.belly = p.curl = p.breath = 0; p.width = s.width; p.exact = true; p.sky(0.99, 0.985, 0.97); p.lamp([-1.4, 1.2, 4.0], 2.4, [0.06, 0.04, 0.02]); p.at.position.set(s.pos.x, s.pos.y + 0.014, s.pos.z); p.at.rotation.set(-Math.PI / 2, 0, 0);
   }
   private heartAt: V3 = [0, -9, 0];
   /** The envelope comes out of her bag and leans in the snow; the page folds itself in the middle and goes in from above. */
@@ -257,7 +261,7 @@ export class LastEvening {
 
   /** The one sad picture of the game. */
   private async doubt(): Promise<Phase | null> {
-    const { ctx, paws, hollow, fox } = this; this.now = 'doubt'; this.her.place(HER, -165 * D); this.her.settle('stand'); fox.visible = this.inside.visible = false; this.leafAt = this.envAt = 'none'; this.env.visible = this.leaf.visible = false; this.f.writing.sync(); this.snow.amount = 1; this.snow.speed = 0.6; this.glow(1, 0); ctx.mood.set(MOON); this.f.three.all((e) => e.settle('sit' as never));
+    const { ctx, paws, hollow, fox } = this; this.now = 'doubt'; this.her.place(HER, -165 * D); this.her.settle('stand'); fox.visible = this.inside.visible = this.letter.visible = false; this.leafAt = this.envAt = 'none'; this.env.visible = this.leaf.visible = false; this.f.writing.sync(); this.snow.amount = 1; this.snow.speed = 0.6; this.glow(1, 0); ctx.mood.set(MOON); this.f.three.all((e) => e.settle('sit' as never));
     const y = land(SPOT[0], SPOT[2]); hollow.put(SPOT[0], y, SPOT[2], 0.23, 0.17); hollow.show = 1; paws.clear(); paws.walk([3.0, 4.86], [SPOT[0] + 0.26, SPOT[2] - 0.05], land); audio.scene(null, { fade: 0.2 } as never); audio.loop('fire', 0, 0.3); audio.loop('snow', 0.25, 0.5);
     ctx.cam.cut('doubt'); if (!this.calm) void ctx.cam.play('doubt2', 4.2); await ctx.wait(3.3); return 'deliver1';
   }
