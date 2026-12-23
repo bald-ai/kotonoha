@@ -6,7 +6,7 @@ import type { InstancedMesh, IUniform } from 'three';
 import type { Placement, SceneCtx } from '../core/scene';
 import { depthMaterial, worldMaterial } from '../core/materials';
 import type { NavPiece } from '../core/nav';
-import { Geo, curve, hash3, rng, TAU, type V2, type V3 } from '../kit/geo';
+import { Geo, curve, mix, noise3, rng, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
 import { PALETTE, PIGMENT } from '../core/look-palette';
 import { Stage, type Land } from '../kit/stage';
 import { bench, lookingStone, milestone, plantingRing, shimenawa, signStone, type Built } from '../kit/arch';
@@ -31,9 +31,9 @@ export interface Place {
 
 /** A round piece of ground with its own colour channel, laid over the big one: the puddle of colour round a tree. */
 function puddle(g: Geo, land: Land, c: V3, r: number, word: number, color: string, color2: string): void {
-  const n = 26, m = 5;
-  g.sheet(n, m, (u, v) => { const a = u * TAU, q = r * v * (1 + 0.10 * Math.sin(a * 3 + c[0]) + 0.05 * Math.sin(a * 7)), x = c[0] + Math.cos(a) * q, z = c[2] - Math.sin(a) * q; return [x, land.height(x, z) + 0.05, z]; }, { closedU: true, color, kind: 'ground', word, id: land.id, line: 'thin' })
-    .tint((x, _y, z) => (hash3(Math.round(x * 1.7), Math.round(z * 1.7), 3) > 0.55 ? color2 : undefined));
+  const n = 28, m = 7;
+  g.sheet(n, m, (u, v) => { const a = u * TAU, q = r * v * (1 + 0.10 * Math.sin(a * 3 + c[0]) + 0.05 * Math.sin(a * 7)), x = c[0] + Math.cos(a) * q, z = c[2] - Math.sin(a) * q; return [x, land.height(x, z) + 0.05, z]; }, { closedU: true, color, kind: 'ground', word, id: land.id, line: 'thin' }).flip()
+    .tint((x, _y, z) => mix(color, color2, smoothstep(-0.22, 0.30, noise3(x * 0.62, 1.5, z * 0.62, 3))));
 }
 /** `wave`: the wave of the new wood (xz of its middle, radius), so that the old ghosts can make room for it. */
 export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promise<Place> {

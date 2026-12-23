@@ -91,9 +91,10 @@ void main() {
 }`, /* glsl */ `
 in vec2 vP; in vec3 vI; in float vDep; uniform vec4 uAmt;
 void main() {
-  float r = length(vP), an = atan(vP.y, vP.x), n = texture(uNoise, vec2(an * .32 + vI.y, r * .2 + vI.x * .3)).r; float d = abs(r - 1. + (n - .5) * .26), w = mix(.30, .15, vI.x) * (.60 + .8 * n);
-  float body = smoothstep(w, w * .72, d), line = smoothstep(w * 1.05, w * .92, d) * smoothstep(w * .70, w * .88, d) * smoothstep(.28, .5, texture(uNoise, vec2(an * .4 - vI.y, vI.y + r * .5)).g + .06); float a = vI.z * uAmt.y; if (max(body, line) * a < .01 || hiddenAt(vDep)) discard;
-  vec3 c = mix(vec3(.99, .975, .94), vec3(.74, .70, .74), smoothstep(-.1, 1., -sin(an)) * .6 + smoothstep(.35, 1., (r - 1.) / w * -.5 + .5) * .25); c = mix(c, vec3(.17, .155, .18), line * .72); float k = max(body * .90, line * .8) * a; o = vec4(c * k, k);
+  float r = length(vP), an = atan(vP.y, vP.x), s = vI.y * 40., n = texture(uNoise, vP * .13 + vI.y * 3.).r - .5;
+  float lump = abs(sin(an * 4.5 + s + n * 2.)) * .55 + abs(sin(an * 3.5 - s * 1.7)) * .45, w = mix(.30, .17, vI.x) * (.62 + .62 * lump), d = abs(r - 1. + n * .16) / w;   // d = 1 at the edge
+  float body = smoothstep(1., .80, d), rim = smoothstep(1.06, .96, d) * smoothstep(.74, .93, d) * smoothstep(.30, .62, .5 + n + .28 * sin(an * 2. + s)), a = vI.z * uAmt.y; if (max(body, rim) * a < .01 || hiddenAt(vDep)) discard;
+  float under = smoothstep(.25, -.75, vP.y / max(r, .01)) * .55 + smoothstep(.2, 1., d) * .30; vec3 c = mix(vec3(.995, .985, .955), vec3(.70, .67, .73), under); c = mix(c, vec3(.20, .18, .21), rim * .62); float k = max(body * .90, rim * .7) * a; o = vec4(c * k, k);
 }`, this.u);
   }
   update(dt: number, named: number): void {
@@ -140,7 +141,7 @@ void main() {
     vec2 q = vP; float h = q.y * .5 + .5, f = texture(uNoise, vec2(vI.y * 7., uTime * .9 - h * .22)).r - .5; q.x += f * h * 1.1; float w = .80 * sqrt(max(h, 0.)) * pow(max(1. - h, 0.), .85) * 1.85, d = w - abs(q.x); if (d < 0.) discard; a = smoothstep(0., .05, d) * smoothstep(1., .8, u);
     c = d > .26 ? vec3(1., .93, .62) : d > .11 ? vec3(1., .69, .25) : vec3(.93, .38, .15); }
   else if (vK == 2) { a = smoothstep(1., .55, max(abs(vP.x) + .35 * vP.y * vP.y, abs(vP.y))) * smoothstep(1., .6, u); }
-  else if (vK == 4) { float d = 1. - max(abs(vP.x) * 1.15 + .4 * vP.y * vP.y, abs(vP.y)); if (d < 0.) discard; a = 1.; c = d < .20 ? vec3(.14, .16, .22) : vC; }
+  else if (vK == 4) { float h = vP.y * .5 + .5, w = 1.05 * pow(max(h, 0.), 1.25) * sqrt(max(1. - h, 0.)) * 1.75, d = w - abs(vP.x); if (d < 0.) discard; a = 1.; c = d < .13 ? vec3(.14, .17, .25) : mix(vC, vec3(.96, .98, 1.), smoothstep(.22, .10, length((vP - vec2(-.16, .42)) * vec2(1., .7)))); } // a drop: heavy head, thin tail
   else if (vK == 5) { float an = atan(vP.x, vP.y + .1), k = an / .88, i = floor(k + .5), d = abs(k - i) * 2., L = i == 0. ? 1. : abs(i) < 1.5 ? .92 : abs(i) < 2.5 ? .66 : .34, R = mix(.24, L, pow(max(1. - d * 1.02, 0.), 1.35)); if (length(vP + vec2(0., .1)) > R) discard; a = smoothstep(1., .85, u); }
   else { a = smoothstep(1., .8, r + (texture(uNoise, vP * .2 + vI.y).r - .5) * .3); }
   if (a < .01) discard; o = vec4(c * a, a);

@@ -7,7 +7,7 @@ import type { V3 } from '../kit/geo';
 import { buildPlace, type Place, type Words } from './a1s3.place';
 import { AT, Y } from './a1s3.plan';
 import { Guard, LEAN } from './a1s3.guard';
-import { Hill, ROPE, slope } from './a1s3.hill';
+import { Hill, TIPS } from './a1s3.hill';
 import { carpets, GrowTree } from './a1s3.trees';
 import { Wood } from './a1s3.wood';
 import { Breath, Bursts, Flock, Shafts } from './a1s3.fx';
@@ -49,7 +49,7 @@ export class Grove {
     this.clay = ctx.actor(new Guard({ word: CH_ALWAYS }), [AT.ringG[0], 0.06, AT.ringG[2]], 0); this.clay.scale = 0.40; this.clay.visible = false; await ctx.breathe();
     for (const a of [this.guard, this.hill, this.clay]) a.nav = null; // they stand where we say, floor or no floor
     const wave = Wood.waveUniform(); this.place = await buildPlace(ctx, w, wave); await ctx.breathe();
-    this.his = new GrowTree(ctx, [...AT.ringG], { h: 5.1, seed: 2, yaw: 0.5 }); await ctx.breathe();
+    this.his = new GrowTree(ctx, [...AT.ringG], { h: 5.1, seed: 2 }); await ctx.breathe();
     this.trees = [new GrowTree(ctx, [...AT.r1], { h: 5.3, seed: 4 }), new GrowTree(ctx, [...AT.r2], { h: 5.4, seed: 5 }), new GrowTree(ctx, [...AT.r3], { h: 5.6, seed: 6 })]; await ctx.breathe();
     const { low, terrace, st } = this.place, up = (x: number, z: number) => st.height(x, z);
     carpets(ctx, [{ at: [...AT.ringG], r: 4.4, count: 90, word: w.rest, height: low.height }, { at: [...AT.r1], r: 3.3, count: 60, word: w.one, height: terrace.height }, { at: [...AT.r2], r: 3.3, count: 60, word: w.two, height: terrace.height }, { at: [...AT.r3], r: 2.8, count: 40, word: w.three, height: up }]);
@@ -60,7 +60,7 @@ export class Grove {
       { at: [-6.4, 0, 3.4], w: 1.7, a: 0.40, l: 24 }, { at: [-1.6, 1.2, 1.2], w: 0.9, a: 0.30, l: 24 }, { at: [4.6, 2.4, -3.0], w: 1.9, a: 0.40, l: 22 }, { at: [-5.0, 2.4, -7.6], w: 1.3, a: 0.32, l: 22 }, { at: [8.6, 0, 3.6], w: 1.2, a: 0.28, l: 26 }, { at: [-8.0, 2, -16], w: 2.6, a: 0.38, l: 28 }, { at: [-17, 0, -24], w: 3.0, a: 0.34, l: 30 },
     ]);
     this.breath = new Breath(ctx); this.fx = new Bursts(ctx); this.birds = new Flock(ctx);
-    const [ra, rb, rc] = [slope(-0.21, ROPE, 0.09), slope(0.21, ROPE, 0.09), slope(-0.74, ROPE - 0.36, 0.34)];
+    const [ra, rb, tc] = TIPS, rc: V3 = [tc[0], tc[1] - 0.44, tc[2] + 0.04];
     ctx.onUpdate((dt) => { const h = this.hill, b = this.breath; h.crater(b.at); h.body.point('mid', ra, this.rope[0]); h.body.point('mid', rb, this.rope[1]); h.body.point('mid', rc, this.rope[2]); b.smoke = h.base === 'sleep' && !h.act ? 0 : h.smoke; b.ring = h.base === 'sleep' && !h.act ? 1 : 0; b.update(dt, ctx.reveal.strength(w.hill)); });
     return this;
   }

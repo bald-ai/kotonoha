@@ -95,7 +95,7 @@ export class Wood {
       const g = new Geo(31 + tone), id = g.newId(), wood = g.newId(), C = TONES[tone];
       g.tube([[0, -0.03, 0], [0.03, 0.3, 0], [-0.03, 0.62, 0], [0.02, 0.86, 0]], (t) => 0.127 * (1.25 - 0.75 * t), { sides: 6, color: '#6a4338', kind: 'wood', id: wood, caps: false, line: 'thin' });
       if (!far) for (const s of [1, -1]) g.tube([[0, 0.56, 0], [s * 0.36, 0.63, 0.05], [s * 0.72, 0.70, 0.10]], (t) => 0.062 * (1 - 0.6 * t), { sides: 4, color: '#6a4338', kind: 'wood', id: wood, caps: false, line: 'thin' });
-      (far ? FAR : FULL).forEach((c, i) => pad({ g } as Nature, [c[0], c[1], c[2]], c[3], c[4], c[3] * 0.94, { color: C.heart, id, lobes: 5, seed: i + tone * 3, sway: 0.16, low: 0.42, nu: 8, amp: 0.15 }));
+      (far ? FAR : FULL).forEach((c, i) => pad({ g } as Nature, [c[0], c[1], c[2]], c[3], c[4], c[3] * 0.94, { color: C.heart, id, seed: i + tone * 3, sway: 0.16, low: 0.42, nu: 7, amp: 0.12, lobes: far ? 4 : 5 }));
       g.all().paint({ word: this.o.word });
       to.push(ctx.instances(g, mine.map((t): Placement => ({ at: [t.x, t.y, t.z], yaw: t.yaw, scale: [t.r, t.h, t.r], bright: r.range(0.92, 1.1) })), { material: M.mat, depth: M.dep }));
     }
@@ -116,7 +116,7 @@ export class Wood {
     const { ctx } = this;
     for (const [k, col] of (['#cb552d', '#e08c3d', '#bb4429', '#e6ab4c'] as const).entries()) {
       const s = new Geo(60 + k), id = s.newId(), mine: Placement[] = [];
-      pad({ g: s } as Nature, [0, 0, 0], 0.72, 0.62, 0.72, { color: col, id, lobes: 5, seed: 3 + k, sway: 0.08, low: 0.5, nu: 9, amp: 0.18 }); pad({ g: s } as Nature, [0.55, -0.16, 0.38], 0.52, 0.42, 0.5, { color: col, id, lobes: 5, seed: 6 + k, sway: 0.08, low: 0.5, nu: 8, amp: 0.18 });
+      pad({ g: s } as Nature, [0, 0, 0], 0.72, 0.62, 0.72, { color: col, id, lobes: 4, seed: 3 + k, sway: 0.08, low: 0.5, nu: 8, amp: 0.18 }); pad({ g: s } as Nature, [0.55, -0.16, 0.38], 0.52, 0.42, 0.5, { color: col, id, lobes: 4, seed: 6 + k, sway: 0.08, low: 0.5, nu: 7, amp: 0.18 });
       s.all().paint({ word: this.o.word, line: 'thin' });
       const N = [84, 78, 72, 30][k];
       for (let i = 0; i < N; i++) {

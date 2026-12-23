@@ -6,7 +6,7 @@
  *   await hill.play('spit');  hill.settle('sleep');  hill.crater(v)   // where the smoke comes from
  */
 import { Vector3 } from 'three';
-import { CH_ALWAYS, Geo, clamp, curve, lerp, noise3, rng, type Part, type V2, type V3 } from '../kit/geo';
+import { CH_ALWAYS, Geo, clamp, curve, hash3, lerp, noise3, rng, type Part, type V2, type V3 } from '../kit/geo';
 import { Rig } from '../core/puppet';
 import { Performer, type Clip } from '../chars';
 
@@ -24,8 +24,10 @@ const RIG = new Rig([
 type J = (typeof RIG.names)[number];
 const j = RIG.id;
 export const HILL = { r: 2.95, h: 3.0 } as const;
-/** Height of the rope round its belly. What used to be white paper strips are blank slips now. */
+/** Height of the rope round its belly. */
 export const ROPE = 1.17;
+/** Bamboo twigs stuck under the rope, as for wishes in July: their tips hold the two slips and the ring away from the slope. Left slip, right slip, ring. */
+export const TIPS: readonly V3[] = [[-0.42, 1.36, 2.46], [0.40, 1.34, 2.46], [-1.62, 1.44, 1.94]];
 
 // height, radius: the long line of a famous mountain, on a very small one
 const LINE: readonly V2[] = [[-0.12, 3.02], [0.0, 2.95], [0.22, 2.50], [0.55, 2.10], [1.0, 1.71], [1.5, 1.36], [2.0, 1.08], [2.45, 0.90], [2.75, 0.82], [2.93, 0.79], [3.0, 0.70]];
@@ -63,6 +65,11 @@ function model(word: number): Geo {
   const knot = (a: number): V3 => slope(a, ROPE + 0.05 * Math.cos(a) + 0.02 * Math.sin(a * 6), 0.045);
   for (const k of [0, 1, 2]) bones(g.tube(Array.from({ length: 74 }, (_, i): V3 => { const a = (i / 74) * TAU, t = a * 30 + (k / 3) * TAU, p = knot(a), n = Math.sin(a), c = Math.cos(a); return [p[0] + n * Math.cos(t) * 0.032, p[1] + Math.sin(t) * 0.032, p[2] + c * Math.cos(t) * 0.032]; }), 0.034, { closed: true, sides: 4, color: k ? '#dcb872' : '#cfa65e', kind: 'straw', line: 'thin', word: CH_ALWAYS, id: 201 }));
   for (const a of [-1.15, 1.02]) { const p = knot(a); bones(g.cone(0.085, 0.30, { sides: 7, color: '#dcb872', kind: 'straw', word: CH_ALWAYS, line: 'thin' }).move(p[0] * 1.05, p[1] - 0.30, p[2] * 1.05)); }
+  for (const [i, t] of TIPS.entries()) {
+    const a = Math.atan2(t[0], t[2]), b = slope(a, ROPE + 0.02, -0.12), twig = curve([b, [(b[0] + t[0]) / 2, 1.44, (b[2] + t[2]) / 2], [t[0], t[1] + 0.03, t[2]], [t[0] * 1.03, t[1] - 0.02, t[2] + 0.10]], 9), o = { joint: j.mid, word: CH_ALWAYS, line: 'thin' as const };
+    g.tube(twig, (k) => 0.021 - 0.010 * k, { sides: 5, color: '#8a9a4c', kind: 'wood', ...o });
+    for (const [k, s, l] of [[4, 1, 0.24], [5, -1, 0.21], [7, 1, 0.19], [8, -1, 0.16]] as const) { const p = twig[k], w = s * (0.5 + 0.25 * hash3(i, k, 2)); g.plate([[0, 0], [l * 0.35, 0.032], [l, 0.0], [l * 0.35, -0.026]], 0.008, { color: k % 2 ? '#6f9a55' : '#8db263', kind: 'foliage', ...o }).rotX(-1.1).rotY(-Math.PI / 2 + w).rotX(-0.25).move(p[0], p[1], p[2]); }
+  }
   // brush strokes down the ribs, longest in the shade
   const r = rng(9);
   for (let i = 0; i < 26; i++) { const a = r() * TAU, y0 = r.range(1.3, 2.75), l = r.range(0.5, 1.3); if (Math.cos(a) > 0.80 && y0 > 1.2 && y0 - l < 1.9) continue; const pts: V3[] = [0, 0.33, 0.66, 1].map((t) => slope(a + t * 0.05 * r.sign(), y0 - l * t, -0.006)); bones(g.tube(curve(pts, 7), (t) => 0.024 * Math.sin(Math.PI * (0.08 + 0.85 * t)), { sides: 3, color: '#54271f', kind: 'ink', id, line: 'thin' })); }

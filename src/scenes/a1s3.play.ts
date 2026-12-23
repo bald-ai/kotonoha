@@ -208,8 +208,8 @@ export class Play {
       try { await fn(); } finally { this.show--; this.done(mine); }
     };
     const wet = act(async () => {
-      audio.sfx('rise'); v.fx.many('drop', 34, C, { v: [-3.6, 5.6, 0.3], kick: 1.5, g: 11, life: 0.85, size: 0.10, over: 0.5, color: '#4b87b8', colors: ['#4b87b8', '#7fb2d2', '#cfe3ec'] });
-      await ctx.wait(0.55); audio.sfx('splash'); v.fx.many('drop', 26, [b.pos.x + 0.3, 2.1, b.pos.z + 0.5], { v: [-0.6, 1.4, 1.6], kick: 2.2, g: 10, life: 0.8, size: 0.08, color: '#7fb2d2' });
+      audio.sfx('rise'); for (let i = 0; i < 9; i++) v.fx.many('drop', 6, C, { v: [-3.9 + i * 0.10, 5.2 + i * 0.12, 0.35], kick: 0.55, g: 11, life: 0.95, size: 0.135, delay: i * 0.055, spread: 0.24, colors: ['#3f78ab', '#5c97c4', '#8fc0da', '#dcecf2'] }); v.fx.many('steam', 5, [C[0] - 0.4, 0.5, C[2]], { v: [-1.4, 1.6, 0], kick: 0.6, life: 0.9, size: 0.34, color: '#e6f0f4', over: 0.3 });
+      await ctx.wait(0.55); audio.sfx('splash'); v.fx.many('drop', 30, [b.pos.x + 0.3, 2.1, b.pos.z + 0.5], { v: [-0.6, 1.4, 1.6], kick: 2.4, g: 10, life: 0.8, size: 0.10, colors: ['#5c97c4', '#8fc0da', '#dcecf2'] }); v.fx.many('steam', 6, [b.pos.x + 0.2, 2.0, b.pos.z + 0.6], { v: [-0.3, 0.8, 0.8], kick: 0.9, life: 0.8, size: 0.4, color: '#e6f0f4' });
       await b.play('wipe'); audio.sfx('pole'); await b.play('salute');
     });
     const shine = (what: 'sun' | 'moon') => v.sprouts.flower(what, [C[0], 0.1, C[2] + 0.05], what === 'sun' ? 2.2 : 3.2, () => { audio.sfx(what === 'sun' ? 'chime' : 'bell', { gain: 0.5 }); });
@@ -295,7 +295,7 @@ export class Play {
           g.confirm('山火', 'hill', { at: [AT.hill[0], 6.4, AT.hill[2]] }); await ctx.wait(1.0); s.clear(); void ctx.tween(5, (k) => { h.grass = k; }); this.show--; return true;
         }
         if (t === '大山') { // 大山鳴動して鼠一匹: the great mountain rumbles, and out comes one mouse.
-          this.show++; void ctx.cam.play('hill', 0.6); h.lookAt(null); h.settle('proud'); audio.sfx('rise', { pitch: -9 }); audio.sfx('drum', { delay: 0.9, gain: 0.7 }); audio.sfx('drum', { delay: 1.5, gain: 0.8 }); audio.sfx('drum', { delay: 2.0, gain: 0.9 });
+          this.show++; void ctx.cam.play({ look: [0.3, 4.5, -5.4], frame: [14.4, 8.1], yaw: 0, pitch: 13, fov: 26, follow: 0, limit: undefined }, 0.9); h.lookAt(null); h.settle('proud'); audio.sfx('rise', { pitch: -9 }); audio.sfx('drum', { delay: 0.9, gain: 0.7 }); audio.sfx('drum', { delay: 1.5, gain: 0.8 }); audio.sfx('drum', { delay: 2.0, gain: 0.9 });
           for (let i = 0; i < 6; i++) ctx.after(0.3 + i * 0.35, () => ctx.cam.shake(0.25 + i * 0.12, 0.4));
           await ctx.tween(2.6, (k) => { h.scale = 1 + 0.30 * ease.soft(k) + 0.012 * Math.sin(k * 90) * k; }, ease.linear); await ctx.wait(0.45);
           audio.sfx('pof', { gain: 0.6 }); await ctx.tween(0.25, (k) => { h.scale = 1.30 - 0.36 * k; }, ease.in); await ctx.tween(0.3, (k) => { h.scale = 0.94 + 0.06 * k; }); h.scale = 1;
@@ -303,7 +303,7 @@ export class Play {
         }
         if (t === '山水') { // A painted landscape. It holds perfectly still.
           this.show++; void ctx.cam.play({ look: [0, 4.6, -5.4], frame: [13, 7.3], yaw: 0, pitch: 13, fov: 26, follow: 0, limit: undefined }, 0.7); audio.sfx('bell', { gain: 0.5 }); audio.loop('waterfall', 0.35); const smoke = h.smoke;
-          for (let i = 0; i < 16; i++) v.fx.many('drop', 3, [1.05, 4.35, -5.55], { v: [0.5, 0.1, 0.55], kick: 0.12, g: 3.4, life: 0.95, size: 0.05, delay: 0.2 + i * 0.13, colors: ['#dfeaf0', '#a9c6da', '#7fa9c6'] });
+          void v.sprouts.pine(2.6); for (let i = 0; i < 26; i++) v.fx.many('drop', 3, [0.98, 4.25, -5.50], { v: [0.42, 0.0, 0.52], kick: 0.07, spread: 0.10, g: 3.0, life: 1.05, size: 0.075, delay: 0.2 + i * 0.085, colors: ['#eef5f7', '#c3dbe8', '#8fb6d0'] });
           v.fx.many('steam', 12, [0, 2.7, -3.9], { v: [0.12, 0.05, 0], kick: 0.2, life: 3, size: 0.75, spread: 2.3, color: '#fbf7ed' });
           await h.play('noble'); h.smoke = smoke; audio.loop('waterfall', 0); g.confirm('山水', 'hill', { at: [AT.hill[0], 6.4, AT.hill[2]] }); await h.play('huff'); s.clear(); this.show--; void this.home(1.2); return true;
         }
