@@ -171,7 +171,7 @@ export class Lexicon {
     }
     const e = this.pick(text);
     if (!e) return null;
-    if (this.hidden(e.id)) return { glyph: text, script: scriptOfText(text), state: 'known', sound: 'Tegami' };
+    if (this.hidden(e.id)) return e.id === 'tegami' && scriptOfText(text) !== 'kanji' ? { glyph: text, script: scriptOfText(text), state: 'known', sound: 'Tegami' } : null;
     const r = d.words[e.id], written = scriptOfText(text) === 'kanji';
     if (!r || !(r.f & (written ? KANJI_FACE : KANA_FACE | HEARD))) return null;
     const known = !!(written ? r.k : r.m), v: Mutable<SignView> = { glyph: text, script: scriptOfText(text), state: known ? 'known' : note ? 'guessed' : 'seen' };

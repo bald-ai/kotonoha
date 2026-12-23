@@ -11,8 +11,9 @@ const PLACES = [{ place: 'a1.trailhead', title: 'T', act: 1 }, { place: 'a2.ferr
 test('dictionary: finds words by writing, takes particles off, knows scripts', () => {
   assert.equal(D.entryOf('山').id, 'yama');
   assert.equal(D.entryOf('休').id, 'yasumu');
-  assert.equal(D.entryOf('コーヒー').id, 'k.coffee');
-  assert.equal(D.entry('coffee').id, 'k.coffee');
+  assert.equal(D.entryOf('ホテル').id, 'k.hotel');
+  assert.equal(D.entry('hotel').id, 'k.hotel');
+  assert.equal(D.entryOf('コーヒー'), D.entry('k.coffee'), 'a core word that is also a foreign word is one word');
   assert.throws(() => D.entry('nonsense'));
   assert.deepEqual(D.wordsIn('かわは おおきい。'), ['kawa', 'p.wa', 'ookii']);
   assert.deepEqual(D.signsIn('かに、かわ！'), ['か', 'に', 'わ']);
@@ -81,6 +82,7 @@ test('Tegami stays a name until it is unlocked', () => {
   const { lex } = make();
   lex.see('てがみが いる', 'a2.ferry:nagi', { heard: true });
   assert.deepEqual(lex.lookup('てがみ'), { glyph: 'てがみ', script: 'hira', state: 'known', sound: 'Tegami' });
+  assert.equal(lex.lookup('手紙'), null, 'the two signs side by side say nothing yet');
   assert.ok(!JSON.stringify(lex.book(PLACES)).includes('letter'));
   assert.ok(!lex.book(PLACES).some((p) => p.words.some((w) => w.id.startsWith('tegami'))));
   lex.unlock('tegami');

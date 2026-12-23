@@ -15,8 +15,8 @@ export interface Entry {
   readonly small: boolean;
 }
 
-/** Until the Elders this is a name and nothing else (docs/LANGUAGE.md §3, GATE B19). */
-export const SECRET: ReadonlySet<string> = new Set(['tegami']);
+/** Never listed and never explained before the end: Tegami is a name until the Elders (docs/LANGUAGE.md §3, GATE B19), 大好き is the one word nobody teaches. */
+export const SECRET: ReadonlySet<string> = new Set(['tegami', 'daisuki']);
 
 const BY_ID = new Map<string, Entry>(), BY_KANJI = new Map<string, Entry>(), BY_KANA = new Map<string, Entry[]>();
 const SMALL = new Set(['particle', 'copula', 'det', 'interj']);
@@ -27,8 +27,8 @@ function put(e: Entry): void {
   const l = BY_KANA.get(e.kana); if (l) l.push(e); else BY_KANA.set(e.kana, [e]);
 }
 for (const w of WORDS) put({ id: w.id, kanji: w.kanji ?? '', kana: w.kana, romaji: w.romaji, meaning: w.meaning, literal: w.literal, note: w.note, core: w.tier === 'core', small: SMALL.has(w.pos) });
-// Foreign words get their own prefix: 'star' could be anything, 'k.star' is スター.
-for (const w of LOANWORDS) put({ id: `k.${w.id}`, kanji: '', kana: w.kata, romaji: w.romaji, meaning: w.english, note: w.twist ?? (w.from ? `From ${w.from}` : undefined), core: false, small: false });
+// Foreign words get their own prefix: 'star' could be anything, 'k.star' is スター. A core word that is also a foreign word (コーヒー) is one word with two ids.
+for (const w of LOANWORDS) { const same = BY_KANA.get(w.kata)?.[0]; if (same) BY_ID.set(`k.${w.id}`, same); else put({ id: `k.${w.id}`, kanji: '', kana: w.kata, romaji: w.romaji, meaning: w.english, note: w.twist ?? (w.from ? `From ${w.from}` : undefined), core: false, small: false }); }
 
 export function entry(id: string): Entry {
   const e = BY_ID.get(id) ?? BY_ID.get(`k.${id}`);
