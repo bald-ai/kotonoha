@@ -1,0 +1,24 @@
+/* Colours, type and sizes of the interface. The whole interface scales like a print: 1rem = 16 px at 1280 x 720, 24 px at 1080p. */
+:root{
+  --washi:#f1ead8; --washi-old:#e3d8bf; --fibre:#fdfaf1; --sumi:#241f26; --sumi-2:#5a5157; --sumi-3:#8d8379;
+  --shu:#c1301f; --shu-deep:#8f1f13; --ai:#27476e; --kachi:#17233c; --akari:#ffd487; --kin:#c79a3e; --koke:#6d7b46;
+  --shade:36 26 30;
+  --print:'Fell','Klee',Palatino,Georgia,serif; --pencil:'Klee','Fell','Yu Kyokasho','Hiragino Maru Gothic ProN',sans-serif; --ja:'Klee','Yu Kyokasho','Hiragino Mincho ProN','Yu Mincho',serif;
+  --ts:1; --t1:calc(1.06rem*var(--ts)); --t2:calc(1.25rem*var(--ts)); --t3:calc(1.55rem*var(--ts)); --t4:2.2rem; --t5:3.3rem;
+  --out:cubic-bezier(.2,.8,.25,1); --in:cubic-bezier(.5,0,.8,.4); --back:cubic-bezier(.3,1.5,.5,1);
+}
+html{font-size:clamp(16px,min(2.222vh,1.25vw),72px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Under lamplight paper is never white. */
+#ui.night{--washi:#e8dcc3; --washi-old:#d6c8a9; --fibre:#f6ecd6; --shade:10 8 22}
+#ui{font-family:var(--print);font-size:var(--t2);line-height:1.36;color:var(--sumi);font-kerning:normal;font-variant-ligatures:common-ligatures;font-synthesis:none;-webkit-user-select:none;user-select:none;z-index:5}
+#ui *{box-sizing:border-box}
+#ui button,#ui input,#ui textarea,#ui select{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;border-radius:0;letter-spacing:inherit}
+#ui button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#ui button,#ui input,#ui textarea,#ui a,#ui [tabindex]{pointer-events:auto}
+#ui :focus{outline:none}
+#ui [hidden]{display:none!important}
+.ja{font-family:var(--ja);font-weight:600;letter-spacing:.02em}
+.pencil{font-family:var(--pencil);font-weight:600;color:#4b4650}
+.it{font-style:italic}
+.ink-glyph{display:inline-block;vertical-align:middle;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

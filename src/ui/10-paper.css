@@ -1,0 +1,26 @@
+/* Sheets: .paper = torn washi (pale fibres outside, the sheet inside), .block = a printed field with a carved key line. */
+.paper,.block{position:relative;isolation:isolate}
+.paper::before,.paper::after,.block::before,.block::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.paper::before{background:var(--fibre);clip-path:var(--torn-m-o)}
+.paper::after{background:var(--washi-grain) 0 0/27rem 27rem,var(--sheet,var(--washi));clip-path:var(--torn-m-i)}
+.paper.s::before{clip-path:var(--torn-s-o)} .paper.s::after{clip-path:var(--torn-s-i)}
+.paper.t::before{clip-path:var(--torn-t-o)} .paper.t::after{clip-path:var(--torn-t-i)}
+.paper.l::before{clip-path:var(--torn-l-o)} .paper.l::after{clip-path:var(--torn-l-i)}
+.paper.v::before{clip-path:var(--torn-v-o)} .paper.v::after{clip-path:var(--torn-v-i)}
+.block::before{background:var(--line,var(--sumi));clip-path:var(--cut-m-o)}
+.block::after{background:var(--wood-grain) 0 0/21rem 21rem,var(--field,var(--washi));clip-path:var(--cut-m-i)}
+.block.s::before{clip-path:var(--cut-s-o)} .block.s::after{clip-path:var(--cut-s-i)}
+.block.l::before{clip-path:var(--cut-l-o)} .block.l::after{clip-path:var(--cut-l-i)}
+.block.v::before{clip-path:var(--cut-v-o)} .block.v::after{clip-path:var(--cut-v-i)}
+/* The shadow of a sheet lying on the picture: one soft, one close. Its own element, so that nothing has to be filtered. */
+.shade{position:absolute;inset:.5rem .45rem .35rem;z-index:-2;pointer-events:none;box-shadow:0 .16rem .3rem .28rem rgb(var(--shade)/.2),0 .6rem 1.5rem .3rem rgb(var(--shade)/.26)}
+.s>.shade,.t>.shade{inset:.3rem;box-shadow:0 .1rem .2rem .16rem rgb(var(--shade)/.2),0 .35rem .8rem .12rem rgb(var(--shade)/.24)}
+/* Leaves */
+.leaf-art{display:block;width:100%;height:100%;overflow:visible}
+.lf-shade{fill:rgb(var(--shade)/.24);transform:translate(1.6px,4.2px)}
+.lf-rim{fill:var(--fibre)} .lf-blade{fill:var(--washi)} .lf-veins,.lf-rib{fill:none;stroke:#cdbf9f;stroke-width:.9;stroke-linecap:round} .lf-rib{stroke-width:1.7} .lf-stem{fill:none;stroke:#b9a67f;stroke-width:3;stroke-linecap:round}
+.named .lf-veins,.named .lf-rib{stroke:rgb(255 246 226/.5)} .named .lf-stem{stroke:#8d6a45}
+/* A seal: vermilion paste, a little of it always missing. */
+.seal{position:relative;display:inline-grid;place-items:center}
+.seal>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.seal>:not(svg){position:relative}
