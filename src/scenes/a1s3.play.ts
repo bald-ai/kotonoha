@@ -30,9 +30,11 @@ export class Play {
   private acting = false;
   private readonly blocks: NavPiece[] = [];
   private readonly trunks: NavPiece[] = [];
-  private bedBlock!: NavPiece; private crowns!: NavPiece; private perch!: NavPiece;
+  private bedBlock!: NavPiece; private crowns!: NavPiece; private perch!: NavPiece; private hillBlock!: NavPiece;
   private hopping = false; private wantShot = ''; private wide = 7; private wx = 0; private wz = 0;
   private up = false; private open = false;
+  /** She has left the stone once since it went up: now it may show that it can be used. */
+  private stepped = false;
   private words3!: ReturnType<typeof ink.signs>;
   private get her(): Courier { return this.ctx.player as Courier; }
 
@@ -58,6 +60,7 @@ export class Play {
     for (const [x, z] of v.wood.trunks) this.trunks.push(ctx.nav.block({ x, z, r: 0.3 }, { on: false, y: [-1, 5] }));
     this.crowns = ctx.nav.path([[AT.lift[0], Y.top, AT.lift[2]], ...v.wood.path.map(([x, z]): V3 => [x, Y.top, z]), [3.3, Y.top, -13.9]], 1.9, { on: false });
     this.perch = ctx.nav.area([[-0.8, -2.9], [0.8, -2.9], [0.8, -1.3], [-0.8, -1.3]], Y.top, { on: false });
+    this.hillBlock = ctx.nav.block({ x: AT.hill[0], z: AT.hill[2], r: 2.95 }, { y: [1, 5] });
     this.floors();
 
     // ── what she can do, in the order of play
@@ -75,7 +78,7 @@ export class Play {
   private floors(): void {
     const { g, v } = this, rest = g.is('rest'), mori = g.is('mori');
     v.place.stairs.on = v.place.upper.on = rest; for (const b of this.blocks) b.on = !rest; this.bedBlock.on = rest;
-    v.place.top.on = this.crowns.on = this.perch.on = mori && this.up; for (const t of this.trunks) t.on = mori;
+    v.place.top.on = this.crowns.on = this.perch.on = mori && this.up; for (const t of this.trunks) t.on = mori; this.hillBlock.on = !mori;
   }
 
   // ───────────────────────────────────────────────────────────── start
@@ -83,6 +86,7 @@ export class Play {
   start(): void {
     const { ctx, g, v } = this, named = ctx.named('火山'), calm = ctx.named('休火山');
     v.apply({ rest: g.is('rest'), named, calm, t: [g.is('t1'), g.is('t2'), g.is('t3')], wood: g.is('mori') });
+    if (!g.is('mori')) ctx.reveal.set(0, g.is('rest') ? this.daylight : 0);
     if (g.is('mori')) { v.wood.front = this.up; v.lift.y = this.up ? Y.top : Y.terrace; this.evening(0); }
     this.floors();
     if (!g.is('rest')) v.guard.settle(g.is('woke') ? 'cross' : 'doze');
@@ -100,8 +104,10 @@ export class Play {
     const { g, ctx } = this;
     g.goal(g.is('mori') ? 'Walk over the treetops.' : !g.is('rest') ? 'Get past the guard.' : ctx.named('休火山') ? 'Plant three trees.' : 'Plant something up there.');
   }
+  /** The first word brings the light back: violet shade, warm sun on white paper. Every further one lets a little more colour into it. */
+  private get daylight(): number { const { g, ctx } = this; return [0.05, 0.08, 0.11, 0.15, 0.20][[ctx.named('火山'), ctx.named('休火山'), g.is('t1') || g.is('t2') || g.is('t3'), g.is('hayashi')].filter(Boolean).length]; }
   /** One more voice in the round for everything that has come back. */
-  private score(): void { const { g, ctx } = this; audio.layers([g.is('rest'), ctx.named('火山'), ctx.named('休火山'), g.is('t1'), g.is('t2'), g.is('mori')].filter(Boolean).length, 6); }
+  private score(): void { const { g, ctx } = this; if (g.is('rest') && !g.is('mori') && !this.show) ctx.reveal.tint(0, this.daylight); audio.layers([g.is('rest'), ctx.named('火山'), ctx.named('休火山'), g.is('t1'), g.is('t2'), g.is('mori')].filter(Boolean).length, 6); }
 
   // ───────────────────────────────────────────────────────────── the camera
 
@@ -123,6 +129,7 @@ export class Play {
     if (this.wide > 0) { this.wide -= dt; if (Math.hypot(p.x - this.wx, p.z - this.wz) > 2.2 && this.wide < 5) this.wide = 0; }
     if (!this.show && !g.looking && this.open) { const w = this.where(); if (w !== this.wantShot) { this.wantShot = w; void ctx.cam.play(w, 1.7); } }
     if (!g.is('rest')) this.inTheWay();
+    if (!this.stepped && g.is('mori') && !this.show && Math.hypot(p.x - AT.lift[0], p.z - AT.lift[2]) > 3) this.stepped = true;
   }
   /** A scene of its own: input rests, the camera is ours, and it can be skipped. */
   private async scene(fn: () => Promise<void>, o: { skip?: boolean; home?: number } = {}): Promise<void> {
@@ -245,14 +252,14 @@ export class Play {
       // The staff slides. The whole wood holds its breath. He goes on sleeping.
       await v.staff.slide((h) => { audio.sfx('clap', { gain: 0.5 * h, pitch: -4 }); audio.sfx('pole', { gain: 0.6 * h }); });
       await ctx.wait(0.7); audio.sfx('snore', { pitch: -5, gain: 0.5 }); audio.hush(1, 1.5);
-      const at: V3 = [3.35, 6.75, 3.2];
-      const sign = await ink.fuse(ctx, { parts: ['人', '木'], result: '休', place: { position: at, size: 2.3 }, seats: [{ x: -0.02, y: 0.62, size: 0.62 }, { x: 0.92, y: 0.40, size: 0.86 }], contact: () => { audio.cue('word'); void v.spill('rest'); } });
+      const at: V3 = [3.35, 6.75, 3.2]; void ctx.cam.play({ look: [2.7, 3.75, 3], yaw: 0, pitch: 9, fov: 26, frame: [18.4, 10.35], follow: 0, limit: undefined }, 1.1); await ctx.wait(0.35);
+      const sign = await ink.fuse(ctx, { parts: ['人', '木'], result: '休', place: { position: at, size: 2.3 }, seats: [{ x: -0.02, y: 0.62, size: 0.62 }, { x: 0.92, y: 0.40, size: 0.86 }], contact: () => { audio.cue('word'); audio.sfx('flood'); void v.spill('rest'); void ctx.reveal.flood(0, [AT.ringG[0], 0.5, AT.ringG[2]], { seconds: 4.5, reach: 60, strength: this.daylight }); } });
       g.confirm('休', 'guard', { at: [at[0], at[1] + 0.2, at[2]] }); g.take('休', at); v.snore();
       ctx.after(1.7, () => sign.remove());
       await ctx.wait(1.5);
     }, { home: 0 });
     // Skipped or watched: from here on it is like this.
-    v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); g.mark('rest'); this.acting = false;
+    v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); g.mark('rest'); this.acting = false;
     this.floors(); this.goals(); this.score(); game.openJoining();
     this.look(6); void this.home(1.8); void g.tell('s13.rest');
     let joined = false; g.onJoin(() => { joined = true; return false; });
@@ -434,14 +441,14 @@ export class Play {
     if (g.is('mori')) return;
     this.show++;
     const done = () => {
-      v.wood.show(true); v.wood.wave = 400; v.lift.y = Y.top; for (let c = 0; c <= 8; c++) r.set(c, 1); this.up = true; g.mark('mori'); g.mark('below', false); store.set(`named.${ctx.id}.森`); for (const w of ['一', '二', '三', '林']) store.set(`named.${ctx.id}.${w}`);
+      v.wood.show(true); v.wood.wave = v.wood.waveFront = 400; v.lift.y = Y.top; for (let c = 0; c <= 8; c++) r.set(c, 1); this.up = true; g.mark('mori'); g.mark('below', false); store.set(`named.${ctx.id}.森`); for (const w of ['一', '二', '三', '林']) store.set(`named.${ctx.id}.${w}`);
       h.place([...NEST], 0.35); v.breath.size = 0.75; v.shafts.warm = 1; this.floors();
     };
     await ctx.cutscene(async () => {
       const t0 = ctx.time, at = (t: number) => ctx.until(() => ctx.time - t0 >= t);
       const L = AT.lift; p.stop(); if (Math.hypot(p.pos.x - L[0], p.pos.z - L[2]) > 0.75 || p.pos.y < 1.4) p.place([L[0], Y.terrace + 0.12, L[2]], 0); else void p.turnTo(0);
       g.fox.show([L[0] + 0.55, Y.terrace + 0.12, L[2] + 0.35], 0); g.fox.settle('stand');
-      audio.cue('forest'); audio.hush(0, 0.2); v.breath.smoke = 0; void ctx.mood.to({ wind: 0 }, 0.3); void ctx.cam.play('main', 0.5);
+      audio.cue('forest'); audio.hush(0, 0.2); void r.drain(0, [L[0], Y.terrace, L[2]], { seconds: 1.0, reach: 50 }); // even the light goes: back to ink v.breath.smoke = 0; void ctx.mood.to({ wind: 0 }, 0.3); void ctx.cam.play('main', 0.5);
       void h.play('peek'); void p.play('look');
       // 0.5 three 木 rise out of three crowns and slide together, two below, one above
       await at(0.45);
@@ -452,14 +459,15 @@ export class Play {
       v.fx.many('dot', 26, [C[0], C[1] - 1.2, C[2] + 1], { v: [0, 0, 1.2], kick: 5, g: 5, life: 0.8, size: 0.14, spread: 2, color: '#17151a' });
       const flood = [0, W.rest, W.hill, W.calm, W.one, W.two, W.three, W.grove, W.wood];
       const from = flood.map((c) => [r.a[c * 4 + 3], c] as const);
-      const wave = ctx.tween(3.4, (k) => { const m = 3 + k * 88; for (const [r0, c] of from) { const i = c * 4; if (c === 0 || c === W.wood || r0 < 60) { r.a[i] = L[0]; r.a[i + 1] = Y.terrace; r.a[i + 2] = L[2]; r.a[i + 3] = Math.max(m + 4, 0.01); r.b[c * 2] = 1; } } }, ease.linear);
+      const wave = ctx.tween(3.4, (k) => { const m = 3 + k * 80 + 300 * k ** 4; for (const [r0, c] of from) { const i = c * 4; if (c === 0 || c === W.wood || r0 < 60) { r.a[i] = L[0]; r.a[i + 1] = Y.terrace; r.a[i + 2] = L[2]; r.a[i + 3] = Math.max(m + 4, 0.01); r.b[c * 2] = 1; } } }, ease.linear);
       // 1.3 the wood
-      await at(1.3); v.wood.show(true); v.wood.front = false; v.wood.wave = 0; v.shafts.warm = 1; audio.sfx('leaves', { gain: 0.8 }); audio.loop('birds', 0.25);
+      await at(1.3); v.wood.show(true); v.wood.front = false; v.wood.wave = 0; v.wood.waveFront = 0; v.shafts.warm = 1; audio.sfx('leaves', { gain: 0.8 }); audio.loop('birds', 0.25);
       const rise = ctx.tween(3.1, (k) => { v.wood.wave = 2 + 20 * 3.1 * k + 60 * k * k * k; }, ease.linear);
       void sign.then((s) => { ctx.after(0.05, () => s.remove()); });
       // 1.5 the stone under her feet goes up with it
       await at(1.5); this.up = true; const y0 = v.lift.y, hx = h.pos.x, hy = h.pos.y, hz = h.pos.z; void ctx.cam.play('ride', 0.75); audio.sfx('rise', { pitch: -7 }); g.fox.settle('stand');
-      void p.play('surprise'); void ctx.after(1.35, () => { v.wood.front = true; void ctx.cam.play('canopy', 1.45, ease.soft); });
+      void p.play('surprise'); void ctx.after(1.35, () => { void ctx.cam.play('canopy', 1.45, ease.soft); });
+      void ctx.after(1.75, () => { v.wood.front = true; audio.sfx('leaves', { pitch: -3 }); void ctx.tween(1.25, (k) => { v.wood.waveFront = 3 + 46 * k; }, ease.linear).then(() => { v.wood.waveFront = 400; }); }); // and now towards us
       const fox = g.fox.body;
       await ctx.tween(2.35, (k) => {
         const e = back(k, 0.9), y = y0 + (Y.top - y0) * e; v.lift.y = y; p.pos.y = y + 0.12; fox.pos.y = y + 0.12;
@@ -477,7 +485,7 @@ export class Play {
   }
   /** The sky opens. */
   private evening(seconds: number): void {
-    void this.ctx.mood.to({ ...(this.up ? { fogNear: 26, fogFar: 170, mist: 0.75, mistTop: 5.6, disc: 1, discX: 0.70, discY: 0.60, discR: 0.085, horizon: 0.52 } : { fogNear: 8, fogFar: 46, mist: 0.6, mistTop: -0.4, disc: 0, horizon: 0.3 }) }, seconds);
+    void this.ctx.mood.to({ ...(this.up ? { fogNear: 26, fogFar: 170, mist: 0.75, mistTop: 5.6, disc: 1, discX: 1.04, discY: 0.625, discR: 0.078, horizon: 0.52 } : { fogNear: 8, fogFar: 46, mist: 0.6, mistTop: -0.4, disc: 0, horizon: 0.3 }) }, seconds);
   }
 
   /** The stone goes down again, and up again: the wood from inside. */
@@ -501,11 +509,12 @@ export class Play {
     const { ctx, g, v } = this, b = v.place.bench, L = b.at.sitL, f = b.faces.back.normal, yaw = Math.atan2(f[0], f[2]);
     let sitting = false;
     ctx.interact({ id: 'bench', at: [L[0], 0.7, L[2]], r: 0.85, stand: [L[0] + f[0] * 0.75, L[2] + f[2] * 0.75], when: () => !sitting, use: async () => {
-      const p = this.her; sitting = true; await p.turnTo(yaw); audio.sfx('step', { on: 'stone' });
+      const p = this.her; sitting = true; await p.turnTo(yaw); for (const n of b.nav) n.on = false; audio.sfx('step', { on: 'stone' });
       const x0 = p.pos.x, z0 = p.pos.z; p.settle('sit'); p.hop(0.22); await ctx.tween(0.34, (k) => { p.pos.x = x0 + (L[0] - x0) * k; p.pos.z = z0 + (L[2] - z0) * k; p.pos.y = L[1] * k; }, ease.linear);
       audio.sfx('breathe'); v.fx.many('steam', 4, [L[0] + f[0] * 0.25, L[1] + 0.72, L[2] + f[2] * 0.25], { v: [f[0] * 0.5, 0.18, f[2] * 0.5], life: 1.3, size: 0.13, over: 0.5, color: '#fbf7ed' });
       void g.fox.sleep([L[0] + f[0] * 0.62 + 0.18, 0, L[2] + f[2] * 0.62]); g.once('bench', () => undefined);
-      const sx = p.pos.x, sz = p.pos.z; await ctx.until(() => Math.hypot(p.pos.x - sx, p.pos.z - sz) > 0.35 || p.walking); sitting = false; if (!g.is('mori')) g.fox.follow();
+      // as long as she likes: the next step gets her up
+      const sx = p.pos.x, sz = p.pos.z; void ctx.until(() => Math.hypot(p.pos.x - sx, p.pos.z - sz) > 0.35 || p.walking).then(() => { g.fox.follow(); return ctx.until(() => Math.hypot(p.pos.x - sx, p.pos.z - sz) > 0.75); }).then(() => { sitting = false; for (const n of b.nav) n.on = true; });
     } });
   }
   /** 本: the tree, and a line at its foot. */
@@ -519,14 +528,14 @@ export class Play {
   }
   private milestone(f: Face): void {
     const { ctx, g } = this, text = LETTER.find((l) => l.echo?.act === 1)!, whole = text.tokens.map((t) => t.text).join(''), cut = whole.indexOf('、') + 1, lines = [whole.slice(0, cut), whole.slice(cut)], n = Math.max(...lines.map((l) => [...l].length)), size = Math.min(f.w * 0.42, (f.h * 0.98) / n), yaw = Math.atan2(f.normal[0], f.normal[2]);
-    lines.forEach((t, i) => { const x = (0.5 - i) * size * 1.12, m = [...t].length; g.sign({ id: `echo${i}`, text: t, where: 'milestone', at: [f.at[0] + Math.cos(yaw) * x + f.normal[0] * 0.02, f.at[1] + ((n - m) * size) / 2, f.at[2] - Math.sin(yaw) * x + f.normal[2] * 0.02], size, vertical: true, yaw, lean: Math.asin(f.normal[1]), style: 'carved', notice: 3.2 }); });
+    lines.forEach((t, i) => { const x = (0.5 - i) * size * 1.12, m = [...t].length; g.sign({ id: `echo${i}`, text: t, where: 'milestone', at: [f.at[0] + Math.cos(yaw) * x + f.normal[0] * 0.02, f.at[1] + ((n - m) * size) / 2, f.at[2] - Math.sin(yaw) * x + f.normal[2] * 0.02], size, vertical: true, yaw, lean: Math.asin(f.normal[1]), style: 'carved', color: '#d8cfb8', notice: 3.2 }); });
     const read = async () => {
-      const p = ctx.player; this.show++; void ctx.cam.play('echo', 1.5); void g.fox.sit([AT.echo[0] - 0.95, Y.top, AT.echo[2] + 0.75], { pose: 'proud', look: [AT.echo[0], Y.top + 1.4, AT.echo[2]] });
-      if (!g.is('echo')) { g.mark('echo'); await ctx.wait(1.6); void g.tell('s13.echo'); }
-      const x = p.pos.x, z = p.pos.z; await ctx.wait(1); await ctx.until(() => Math.hypot(p.pos.x - x, p.pos.z - z) > 0.9); this.show--; g.fox.follow(); void this.home(1.2);
+      const p = ctx.player; this.show++; void ctx.cam.play('echo', 1.5); void p.walkTo([AT.echo[0] + 1.12, AT.echo[2] + 0.75], { face: [AT.echo[0], Y.top + 1.3, AT.echo[2]] }); void g.fox.sit([AT.echo[0] - 0.95, Y.top, AT.echo[2] + 0.75], { pose: 'proud', look: [AT.echo[0], Y.top + 1.4, AT.echo[2]] });
+      if (!g.is('echo')) { g.mark('echo'); await ctx.wait(1.9); void g.tell('s13.echo'); }
+      await ctx.wait(0.6); const x = p.pos.x, z = p.pos.z; await ctx.wait(1); await ctx.until(() => Math.hypot(p.pos.x - x, p.pos.z - z) > 0.9); this.show--; g.fox.follow(); void this.home(1.2);
     };
     let open = false; const once = () => { if (open || !this.up || !g.is('mori')) return; open = true; void read().then(() => { ctx.after(2, () => { open = false; }); }); };
-    ctx.interact({ id: 'echo', at: [AT.echo[0], Y.top + 0.6, AT.echo[2]], r: 0.8, stand: [AT.echo[0] - 0.1, AT.echo[2] + 1.35], when: () => this.up && !open, use: once });
+    ctx.interact({ id: 'echo', at: [AT.echo[0], Y.top + 0.6, AT.echo[2]], r: 0.8, stand: [AT.echo[0] + 1.12, AT.echo[2] + 0.75], when: () => this.up && !open, use: once });
     ctx.zone([[6.4, -15.7], [8.9, -15.7], [8.9, -13.9], [6.4, -13.9]], { enter: () => { if (!g.is('echo')) once(); } });
   }
   /** Everything that answers when she touches it. */
@@ -542,7 +551,7 @@ export class Play {
       if (ctx.named('休火山')) { audio.sfx('snore', { pitch: 7, gain: 0.35 }); await h.play('dream'); return; }
       const say = pokes++ % 3; audio.sfx(say === 2 ? 'whistle' : 'honk', { pitch: -9, gain: 0.35 }); h.lookAt(ctx.player); await h.play(say === 0 ? 'huff' : say === 1 ? 'peek' : 'sky'); h.lookAt(null);
     } });
-    ctx.interact({ id: 'lift', at: { position: v.lift.at }, lift: 0.1, r: 0.8, stand: undefined, priority: -0.1, when: () => g.is('mori') && !this.show, use: () => this.ride() });
+    ctx.interact({ id: 'lift', at: { position: v.lift.at }, lift: 0.1, r: 0.8, stand: undefined, priority: -0.1, when: () => this.stepped && g.is('mori') && !this.show, use: () => this.ride() });
   }
 }
 /** Overshoots by `s`, then settles. */

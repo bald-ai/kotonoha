@@ -15,7 +15,7 @@ export const AT = {
   hayashi: [-2.75, Y.terrace, -1.0], lift: [0, Y.terrace, -2.1], hill: [0, Y.terrace, -6.6],
   r1: [-5.9, Y.terrace, -4.2], r2: [5.9, Y.terrace, -4.2], r3: [0, Y.ledge, -11.3],
   mori: [3.7, Y.top, -13.9], echo: [7.6, Y.top, -16.2], exit: [5.2, Y.top, -20.0],
-  secret: [8.4, 0, 6.0], cedar: [11.6, Y.terrace, -4.6],
+  secret: [7.9, 0, 7.75], cedar: [11.6, Y.terrace, -4.6],
 } as const satisfies Record<string, V3>;
 
 const lens = { fov: 26, yaw: 0 } as const;
@@ -27,13 +27,14 @@ export const SHOTS = {
   guard: { ...lens, look: [1.6, 2.15, 3], pitch: 10, frame: [14.4, 8.1], parallax: 0.6 },
   hill: { ...lens, look: [0, 5.1, -5.4], pitch: 15, frame: [20.4, 11.5], parallax: 0.7 },
   canopy: { fov: 24, yaw: 16, look: [0.4, 11.0, -6], pitch: 5.5, frame: [25, 14.1] },
-  /** The ride up: close to her, trunks rushing down past the lens. */
-  ride: { fov: 30, yaw: 9, look: [0.2, 4.4, -2.6], pitch: 7, frame: [13, 7.3] },
+  /** The ride up: close to her, trunks rushing down past the lens. The camera rises 0.8 of her height, so this one looks low on paper. */
+  ride: { fov: 30, yaw: 9, look: [0.2, 2.2, -2.4], pitch: 7, frame: [14, 7.9], follow: 1, dead: [1, 1] },
   /** In front of the old milestone. */
-  echo: { fov: 22, yaw: -4, look: [7.55, 9.75, -16.1], pitch: 5, frame: [5.4, 3.04] },
+  echo: { fov: 22, yaw: -4, look: [7.72, 9.62, -16.1], pitch: 5, frame: [5.5, 3.1] },
   /** After the wood has come: down among the trunks again. */
   deep: { fov: 40, yaw: 0, look: [0, 3.9, -2.2], pitch: 9, frame: [21, 11.8], parallax: 0.7 },
-  top: { fov: 24, yaw: 4, look: [5.0, 10.1, -15.4], pitch: 11, frame: [18, 10.1], follow: 0.55, limit: [1.5, -18, 7.5, -8] },
+  /** On the cliff. (She is 8.4 m up; the camera adds 0.8 x follow of that by itself.) */
+  top: { fov: 24, yaw: 4, look: [5.0, 6.4, -15.4], pitch: 11, frame: [18, 10.1], follow: 0.55, limit: [1.5, -18, 7.5, -8] },
 } as const satisfies Record<string, Shot>;
 
 /** Outlines of the ground masses. */
@@ -43,6 +44,12 @@ export const LAND = {
   shoulder: [[-22, 5.4], [-15.2, 4.9], [-12.6, 3.3], [-11.0, 2.0], [-8.9, 0.7], [-8.3, -1.6], [-9.2, -4.4], [-12, -8.4], [-22, -10]],
   ledge: [[-4.2, -9.1], [-1.4, -8.6], [1.6, -8.9], [4.4, -9.3], [4.8, -12.6], [0, -14], [-4.6, -13]],
   cliff: [[2.6, -13.3], [5.2, -12.4], [8.4, -12.7], [11.6, -11.6], [16.4, -12.2], [22, -10.6], [24, -24], [3.4, -25], [2.0, -18]],
+} as const satisfies Record<string, readonly V2[]>;
+/** Where feet may go. Only what the camera likes to show: small floors are found faster, too. */
+export const FEET = {
+  low: [[-10.0, 3.0], [-8.4, 2.4], [-6.9, 1.0], [-4.2, 1.2], [-1.9, 0.9], [1.9, 0.9], [4.6, 1.3], [7.4, 0.9], [10.4, 1.7], [12.4, 3.4], [12.2, 7.4], [9.4, 9.0], [-6.2, 9.0], [-9.6, 8.0], [-10.4, 5.4]],
+  upper: [[-8.6, 0.2], [-6.8, -0.5], [-4.2, -0.2], [-1.9, -0.5], [1.9, -0.4], [4.6, -0.1], [7.4, -0.5], [10.2, 0.2], [10.2, -5.6], [8.2, -8.4], [3.4, -8.2], [-3.4, -8.2], [-7.8, -7.8]],
+  top: [[2.9, -13.7], [5.2, -12.9], [8.4, -13.2], [11.2, -12.4], [11.6, -17.5], [9.2, -22.4], [4.0, -22.6], [2.7, -18]],
 } as const satisfies Record<string, readonly V2[]>;
 /** Outlines for the feet (the kit makes its own for low, terrace and cliff). */
 export const STAIRS = { from: [0, 2.7], to: [0, -0.6], w: 2.7 } as const;

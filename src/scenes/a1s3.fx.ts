@@ -13,7 +13,8 @@ const HIDE = { tB: U.tB, uUse: U.uUse, uOut: U.uOut };
 const VH = /* glsl */ `precision highp float; precision highp int;
 in vec3 position; uniform mat4 viewMatrix, projectionMatrix; uniform float uTime; uniform vec3 uEye, uFwd; uniform vec4 uWind;`;
 const FH = /* glsl */ `precision highp float; precision highp int; layout(location = 0) out vec4 o; uniform float uTime; uniform sampler2D uNoise;` + FX_HIDE + /* glsl */ `
-float gap(float dep) { return 24. / max(texture(tB, gl_FragCoord.xy / uOut * uUse).x, 1e-4) - dep; }   // metres of air behind this card`;
+float gap(float dep) { return 24. / max(texture(tB, gl_FragCoord.xy / uOut * uUse).x, 1e-4) - dep; } // metres of air behind this card
+`;
 const base = (): Record<string, IUniform> => ({ uTime: U.uTime, uEye: U.uEye, uFwd: U.uFwd, uWind: U.uWind, uNoise: U.uNoise, ...HIDE });
 function stage(ctx: SceneCtx, g: InstancedBufferGeometry, vert: string, frag: string, u: Record<string, IUniform>): Mesh {
   const m = new Mesh(g, ctx.own(fxMaterial(VH + vert, FH + frag, { ...base(), ...u }))); m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; ctx.fx.add(m); ctx.own(g); return m;

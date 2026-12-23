@@ -72,14 +72,14 @@ export function staffModel(g: Geo): Part {
 }
 
 function model(word: number): Geo {
-  const g = new Geo(41), STONE = '#a39c8c', DARK = '#6f685c', N = plan(1, 1, 1).length, V = 15;
+  const g = new Geo(41), STONE = '#c4bba6', DARK = '#8a8272', N = plan(1, 1, 1).length, V = 15;
   g.paint({ color: STONE, kind: 'stone', word, line: 'bold' });
   const body = g.newId();
   // ── the slab
   bones(g.sheet(N, V, (u, v) => {
     const [y, w, d] = at(Math.pow(v, 0.92)), groove = ramp(y, 0.10, 0.35) * (1 - ramp(y, 2.45, 2.72)), p = plan(w, d, groove)[Math.round(u * N) % N];
     const q: [number, number, number] = [p[0], y, p[1]]; weather(q, y); return q;
-  }, { closedU: true, id: body }).smooth(26).shade(0.55, 1).gradient('#8a8373', STONE, 'y', 0, 0.35));
+  }, { closedU: true, id: body }).smooth(26).shade(0.55, 1).gradient('#a79e8a', STONE, 'y', 0, 0.35));
   // moss: a mop that nobody has cut since he was put here
   g.group(() => {
     g.sheet(26, 5, (u, v) => {

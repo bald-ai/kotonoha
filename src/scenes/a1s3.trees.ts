@@ -52,8 +52,10 @@ export class GrowTree {
     n.ki([...foot], { h: o.h, seed: o.seed, tint: o.tint ?? 'red', width: o.width ?? 1, dot: o.dot ?? false, leafy: o.leafy ?? 1.7, ...(o.yaw ? { yaw: o.yaw } : {}) });
     // more leaves than the tree in the kit has, but only where the four strokes end: it stays the sign
     const r = rng(o.seed * 7 + 3), H = o.h, W = o.width ?? 1, cs = Math.cos(o.yaw ?? 0), sn = Math.sin(o.yaw ?? 0);
-    for (const [x, y, z, q] of [[0.005, 1.00, 0, 0.135], [-0.075, 0.93, 0.03, 0.095], [0.085, 0.925, -0.02, 0.10], [-0.425 * W, 0.695, 0, 0.115], [-0.33 * W, 0.725, 0.03, 0.07], [0.445 * W, 0.735, 0, 0.12], [0.34 * W, 0.755, 0.03, 0.075], [-0.435 * W, 0.295, 0.03, 0.10], [0.455 * W, 0.305, 0.03, 0.105]] as const)
-      clump(n as never, r, [foot[0] + (x * cs + z * sn) * H, foot[1] + y * H, foot[2] + (z * cs - x * sn) * H], q * 1.25 * H, q * 0.62 * H, q * 0.95 * H, { colors: (o.tint === 'gold' ? PAL.gold : PAL.maple).autumn, shape: 'maple', size: H * 0.021, count: Math.round(560 * q), id: 0, sway: 0.35, loose: 0.22 });
+    n.g.group(() => {
+      for (const [x, y, z, q] of [[0.005, 1.00, 0, 0.135], [-0.075, 0.93, 0.03, 0.095], [0.085, 0.925, -0.02, 0.10], [-0.425 * W, 0.695, 0, 0.115], [-0.33 * W, 0.725, 0.03, 0.07], [0.445 * W, 0.735, 0, 0.12], [0.34 * W, 0.755, 0.03, 0.075], [-0.435 * W, 0.295, 0.03, 0.10], [0.455 * W, 0.305, 0.03, 0.105]] as const)
+        clump(n as never, r, [foot[0] + (x * cs + z * sn) * H, foot[1] + y * H, foot[2] + (z * cs - x * sn) * H], q * 1.25 * H, q * 0.62 * H, q * 0.95 * H, { colors: (o.tint === 'gold' ? PAL.gold : PAL.maple).autumn, shape: 'maple', size: H * 0.021, count: Math.round(560 * q), id: 0, sway: 0.35, loose: 0.22 });
+    }).paint({ word: n.word });
     this.u.uFoot.value.set(foot[0], foot[1], foot[2], o.h);
     const m: RawShaderMaterial = worldMaterial({ uniforms: this.u, head: HEAD, vert: WOOD, surface: CHAR }), d = depthMaterial({ uniforms: this.u, head: HEAD, vert: WOOD }), l = leafMaterial({ uniforms: this.u, head: HEAD, leaf: LEAF, surface: CHAR });
     ctx.own(m); ctx.own(d); ctx.own(l);

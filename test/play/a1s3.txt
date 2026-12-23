@@ -1,4 +1,5 @@
 # 1-3 The Guard Is Not Tired
+wait 11                       # the card of the act, when the place is opened directly
 use bench
 wait 3
 walk 2.6,5.2                  # close to him: he wakes with a jolt

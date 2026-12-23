@@ -55,11 +55,12 @@ export class Staff {
   readonly mesh: Mesh;
   private readonly ctx: SceneCtx;
   /** Where its foot stands, and which way it falls: across the foot of the tree as seen from the mossy stone. */
-  static readonly foot: V3 = [AT.ringG[0] + 1.62, 0.03, AT.ringG[2] - 0.86];
-  static readonly along = Math.atan2(0.82, -0.565);
+  private static readonly view = Math.atan2(AT.secret[0] - AT.ringG[0], AT.secret[2] - AT.ringG[2]);
+  static readonly along = Staff.view;
+  static readonly foot: V3 = [AT.ringG[0] + Math.sin(Staff.view) * 0.92 + Math.cos(Staff.view) * 1.62, 0.03, AT.ringG[2] + Math.cos(Staff.view) * 0.92 - Math.sin(Staff.view) * 1.62];
   constructor(ctx: SceneCtx) { this.ctx = ctx; const g = ctx.geo(9); staffModel(g).paint({ word: CH_ALWAYS }); this.mesh = ctx.prop(g); this.mesh.visible = false; }
   /** tilt: 0 = upright, PI / 2 = on the ground. */
-  private pose(tilt: number, y = 0): void { const m = this.mesh, F = Staff.foot; m.visible = true; m.rotation.set(0, -Staff.along, -tilt); m.position.set(F[0], F[1] + y, F[2]); this.ctx.app.shadows.dirty = true; }
+  private pose(tilt: number, y = 0): void { const m = this.mesh, F = Staff.foot; m.visible = true; m.rotation.set(0, Staff.along, tilt); m.position.set(F[0], F[1] + y, F[2]); this.ctx.app.shadows.dirty = true; }
   lean(): void { this.pose(0.44); }
   lie(): void { this.pose(Math.PI / 2 - 0.055, 0.17); }
   /** It thinks about it. Then it goes. `clack` at every bounce. */

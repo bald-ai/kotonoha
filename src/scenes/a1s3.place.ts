@@ -12,13 +12,13 @@ import { Stage, type Land } from '../kit/stage';
 import { bench, lookingStone, milestone, plantingRing, shimenawa, signStone, type Built } from '../kit/arch';
 import { Nature } from '../kit/nature';
 import { limb } from '../kit/nature/trees';
-import { AT, LAND, SHOTS, STAIRS, Y } from './a1s3.plan';
+import { AT, FEET, LAND, SHOTS, STAIRS, Y } from './a1s3.plan';
 
 const P = PALETTE.grove, STONE = PIGMENT.stone;
 export interface Words { rest: number; hill: number; calm: number; one: number; two: number; three: number; grove: number; wood: number }
 export interface Place {
   st: Stage; low: Land; terrace: Land; cliff: Land;
-  hayashi: Built; mori: Built; echo: Built; bench: Built; secret: Built;
+  hayashi: Built; mori: Built; echo: Built; bench: Built & { nav: NavPiece[] }; secret: Built;
   /** Planting rings: his, one, two, three. */
   pits: readonly [Built, Built, Built, Built];
   /** Tops of the stumps, for whoever lives in them. */
@@ -32,19 +32,20 @@ export interface Place {
 /** A round piece of ground with its own colour channel, laid over the big one: the puddle of colour round a tree. */
 function puddle(g: Geo, land: Land, c: V3, r: number, word: number, color: string, color2: string): void {
   const n = 26, m = 5;
-  g.sheet(n, m, (u, v) => { const a = u * TAU, q = r * v * (1 + 0.10 * Math.sin(a * 3 + c[0]) + 0.05 * Math.sin(a * 7)), x = c[0] + Math.cos(a) * q, z = c[2] - Math.sin(a) * q; return [x, land.height(x, z) + 0.014 + 0.02 * (1 - v), z]; }, { closedU: true, color, kind: 'ground', word, id: land.id, line: 'thin' })
+  g.sheet(n, m, (u, v) => { const a = u * TAU, q = r * v * (1 + 0.10 * Math.sin(a * 3 + c[0]) + 0.05 * Math.sin(a * 7)), x = c[0] + Math.cos(a) * q, z = c[2] - Math.sin(a) * q; return [x, land.height(x, z) + 0.05, z]; }, { closedU: true, color, kind: 'ground', word, id: land.id, line: 'thin' })
     .tint((x, _y, z) => (hash3(Math.round(x * 1.7), Math.round(z * 1.7), 3) > 0.55 ? color2 : undefined));
 }
 /** `wave`: the wave of the new wood (xz of its middle, radius), so that the old ghosts can make room for it. */
 export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promise<Place> {
   const st = new Stage(ctx, { shot: SHOTS.main, seed: 3 });
   // ── ground
-  const low = st.land(LAND.low, { y: Y.low, side: 'none', relief: 0.10, color: P.ground2, color2: P.ground, cell: 1.5, margin: 1 });
+  const low = st.land(LAND.low, { y: Y.low, side: 'none', relief: 0.10, color: P.ground2, color2: P.ground, cell: 1.5, walk: false });
   const SIDE = '#cbc4b2';
-  const terrace = st.land(LAND.terrace, { y: Y.terrace, side: 'rock', sideColor: SIDE, relief: 0.07, color: '#d8c294', color2: P.ground });
+  const terrace = st.land(LAND.terrace, { y: Y.terrace, side: 'rock', sideColor: SIDE, relief: 0.07, walk: false, color: '#d8c294', color2: P.ground });
   const shoulder = st.land(LAND.shoulder, { y: Y.shoulder, side: 'rock', sideColor: SIDE, relief: 0.25, walk: false, color: P.ground, color2: P.ground2 });
   const ledge = st.land(LAND.ledge, { y: Y.ledge, side: 'rock', sideColor: SIDE, relief: 0.08, walk: false, color: P.ground2, color2: P.ground });
-  const cliff = st.land(LAND.cliff, { y: Y.top, side: 'rock', sideColor: SIDE, drop: 9, relief: 0.12, color: P.ground, color2: P.ground2 });
+  const cliff = st.land(LAND.cliff, { y: Y.top, side: 'rock', sideColor: SIDE, drop: 9, relief: 0.12, walk: false, color: P.ground, color2: P.ground2 });
+  ctx.nav.area(FEET.low, low.height); const upper = ctx.nav.area(FEET.upper, terrace.height), top = ctx.nav.area(FEET.top, cliff.height);
   const way = st.steps([STAIRS.from, STAIRS.to], low, terrace, { width: STAIRS.w, kind: 'slabs' });
   st.trail([[AT.spawn[0], AT.spawn[2]], [-6.6, 4.4], [-3.2, 3.9], [0, 4.6]], { width: 1.3 });
   const g = st.geo('ground');
@@ -73,7 +74,7 @@ export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promi
   // ── everything that grows, and has no name any more
   const n = new Nature(ctx, { word: 0, seed: 5, ground: (x, z) => st.height(x, z) }), r = rng(11);
   const stumps: V3[] = [];
-  for (const [x, z, R] of [[-3.6, 1.6, 0.34], [7.0, 6.9, 0.40], [-1.9, 7.2, 0.30], [9.6, 2.6, 0.36], [6.7, 8.8, 0.30], [-3.9, -3.2, 0.36], [3.3, -2.6, 0.30], [8.6, -2.0, 0.40], [-8.3, 7.7, 0.40], [3.2, -9.8, 0.26], [9.2, -8.2, 0.36], [-6.8, -8.6, 0.34], [12.3, 4.9, 0.5]] as const) { const h = R * r.range(0.9, 1.4); n.stump([x, z], { r: R, h, seed: Math.round(x * 3 + 40) }); if (z > -4 && Math.abs(x) < 10) stumps.push([x, st.height(x, z) + h * 0.86, z]); }
+  for (const [x, z, R] of [[-3.6, 1.6, 0.34], [10.6, 6.9, 0.40], [-1.9, 7.2, 0.30], [9.6, 2.6, 0.36], [5.2, 8.9, 0.30], [-3.9, -3.2, 0.36], [3.3, -2.6, 0.30], [8.6, -2.0, 0.40], [-8.3, 7.7, 0.40], [3.2, -9.8, 0.26], [9.2, -8.2, 0.36], [-6.8, -8.6, 0.34], [12.3, 4.9, 0.5]] as const) { const h = R * r.range(0.9, 1.4); n.stump([x, z], { r: R, h, seed: Math.round(x * 3 + 40) }); if (z > -4 && Math.abs(x) < 10) stumps.push([x, st.height(x, z) + h * 0.86, z]); }
   for (const [x, z, R, form] of [[-7.4, 1.9, 0.5, 'boulder'], [-12.4, 5.2, 0.9, 'boulder'], [6.6, 1.0, 0.45, 'boulder'], [10.4, 1.6, 0.7, 'boulder'], [-3.2, 0.9, 0.35, 'boulder'], [13.6, 3.6, 1.0, 'crag'], [1.9, -13.2, 0.6, 'boulder'], [10.4, -15.0, 0.6, 'boulder'], [2.2, 1.0, 0.3, 'boulder']] as const) n.rock([x, z], { r: R, form, seed: Math.round(x * 5 + 90) });
   n.meadow([[-9, 9.5], [12, 10], [12, 1.6], [2.4, 1.4], [-6.4, 1.6]], 46, { h: 0.34, where: (x, z) => (Math.hypot(x, z - 3.6) < 2.2 ? 0 : 0.8) });
   n.meadow([[-8, -0.6], [10, -0.8], [11, -9], [-8, -9]], 40, { h: 0.30, where: (x, z) => (Math.hypot(x, z + 6.6) < 3.4 || Math.hypot(x, z + 2) < 1.6 ? 0 : 0.7) });
@@ -83,7 +84,7 @@ export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promi
   await ctx.breathe();
   st.done();
   void shoulder;
-  return { st, low, terrace, cliff, hayashi, mori, echo, bench: seat, secret, pits, stumps, ghosts: ghosts(ctx, wave), stairs: way.piece, upper: terrace.nav!, top: cliff.nav! };
+  return { st, low, terrace, cliff, hayashi, mori, echo, bench: seat, secret, pits, stumps, ghosts: ghosts(ctx, wave), stairs: way.piece, upper, top };
 }
 
 /** The great cedars: too tall for the picture. Only their trunks are in it, and the last low boughs at the upper edge. */

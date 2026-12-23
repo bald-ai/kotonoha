@@ -37,22 +37,24 @@ interface Tree { x: number; z: number; y: number; h: number; r: number; tone: To
 
 export class Wood {
   private readonly u: { uWave: { value: Vector4 } };
+  private readonly v = { uWave: { value: new Vector4(AT.lift[0], AT.lift[2], 400, 11) } };
   private readonly all: Mesh[] = [];
   private readonly near: Mesh[] = [];
   private on = false; private fr = true;
   get wave(): number { return this.u.uWave.value.z; }
   set wave(r: number) { this.u.uWave.value.z = r; }
+  /** The same for the trees between the lens and the clearing: they come up a moment later, towards us. */
+  set waveFront(r: number) { this.v.uWave.value.z = r; }
   get front(): boolean { return this.fr; }
   set front(v: boolean) { this.fr = v; for (const m of this.near) m.visible = this.on && v; this.ctx.app.shadows.dirty = true; }
   show(v: boolean): void { this.on = v; for (const m of this.all) m.visible = v; this.front = this.fr; }
 
-  private readonly mat; private readonly dep; private readonly card;
+  private readonly mats;
   /** xz of the stone, radius of the wave, metres a tree needs to grow. Shared with everything that makes room for the new wood. */
   static waveUniform(): { value: Vector4 } { return { value: new Vector4(AT.lift[0], AT.lift[2], 0, 11) }; }
   constructor(private readonly ctx: SceneCtx, private readonly o: { word: number; height: (x: number, z: number) => number; wave: { value: Vector4 } }) {
     this.u = { uWave: o.wave };
-    this.mat = worldMaterial({ inst: true, uniforms: this.u, head: HEAD, vert: TREE }); this.dep = depthMaterial({ inst: true, uniforms: this.u, head: HEAD, vert: TREE }); this.card = leafMaterial({ uniforms: this.u, head: HEAD, leaf: CARD });
-    for (const m of [this.mat, this.dep, this.card]) ctx.own(m);
+    this.mats = [this.u, this.v].map((u) => ({ mat: ctx.own(worldMaterial({ inst: true, uniforms: u, head: HEAD, vert: TREE })), dep: ctx.own(depthMaterial({ inst: true, uniforms: u, head: HEAD, vert: TREE })), card: ctx.own(leafMaterial({ uniforms: u, head: HEAD, leaf: CARD })) }));
   }
 
   /** Builds everything. A few breaths. */
@@ -76,6 +78,8 @@ export class Wood {
     await ctx.breathe();
     this.plant(trees, r, this.all); await ctx.breathe(); this.plant(front, r, this.near); this.all.push(...this.near); await ctx.breathe();
     this.sea(r); await ctx.breathe();
+    // the floor of the wood behind: dark, so that the gaps between the trunks have a depth
+    const f = new Geo(9); f.sheet(10, 9, (u, v) => { const x = -52 + u * 57, z = -13.2 - v * 74; return [x, 0.5 + 0.5 * Math.sin(x * 0.4) * Math.sin(z * 0.3), z]; }, { color: '#6e3626', kind: 'ground', word: this.o.word, line: 'thin' }).shade(0.7, 1); this.all.push(ctx.add(f, { shadow: false }));
     this.show(false);
     return this;
   }
@@ -85,15 +89,15 @@ export class Wood {
   readonly path: readonly V2[] = [[0.25, -4.1], [0.75, -6.0], [1.35, -7.9], [2.05, -9.8], [2.75, -11.6]];
 
   private plant(list: readonly Tree[], r: Rng, to: Mesh[]): void {
-    const { ctx } = this;
+    const { ctx } = this, M = this.mats[to === this.near ? 1 : 0];
     for (const far of [false, true]) for (let tone = 0; tone < 4; tone++) {
       const mine = list.filter((t) => t.tone === tone && !!t.far === far); if (!mine.length) continue;
       const g = new Geo(31 + tone), id = g.newId(), wood = g.newId(), C = TONES[tone];
       g.tube([[0, -0.03, 0], [0.03, 0.3, 0], [-0.03, 0.62, 0], [0.02, 0.86, 0]], (t) => 0.127 * (1.25 - 0.75 * t), { sides: 6, color: '#6a4338', kind: 'wood', id: wood, caps: false, line: 'thin' });
       if (!far) for (const s of [1, -1]) g.tube([[0, 0.56, 0], [s * 0.36, 0.63, 0.05], [s * 0.72, 0.70, 0.10]], (t) => 0.062 * (1 - 0.6 * t), { sides: 4, color: '#6a4338', kind: 'wood', id: wood, caps: false, line: 'thin' });
-      (far ? FAR : FULL).forEach((c, i) => pad({ g } as Nature, [c[0], c[1], c[2]], c[3], c[4], c[3] * 0.94, { color: C.heart, id, lobes: 5, seed: i + tone * 3, sway: 0.16, low: 0.42, nu: far ? 8 : 9, amp: 0.15 }));
+      (far ? FAR : FULL).forEach((c, i) => pad({ g } as Nature, [c[0], c[1], c[2]], c[3], c[4], c[3] * 0.94, { color: C.heart, id, lobes: 5, seed: i + tone * 3, sway: 0.16, low: 0.42, nu: 8, amp: 0.15 }));
       g.all().paint({ word: this.o.word });
-      to.push(ctx.instances(g, mine.map((t): Placement => ({ at: [t.x, t.y, t.z], yaw: t.yaw, scale: [t.r, t.h, t.r], bright: r.range(0.92, 1.1) })), { material: this.mat, depth: this.dep }));
+      to.push(ctx.instances(g, mine.map((t): Placement => ({ at: [t.x, t.y, t.z], yaw: t.yaw, scale: [t.r, t.h, t.r], bright: r.range(0.92, 1.1) })), { material: M.mat, depth: M.dep }));
     }
     const l = new Leaves();
     for (const t of list) {
@@ -104,7 +108,7 @@ export class Wood {
         l.add([t.x + px * cs + pz * sn, t.y + (c[1] + v * c[4] * q * 1.04) * t.h, t.z + pz * cs - px * sn], r.range(0.17, 0.32), { shape: 'maple', color: C[Math.floor(hi * C.length)], shade: clamp(0.35 + v * 0.55 + (c[1] - 0.75), 0.1, 1), rot: r() * TAU, thin: r() * 0.4, normal: [nx * 0.9, v * 0.8 + 0.4, nz * 0.7 + 0.2], sway: 0.3, word: this.o.word, id: 0 });
       }
     }
-    to.push(ctx.add(l.bake(), { material: this.card, shadow: false }));
+    to.push(ctx.add(l.bake(), { material: M.card, shadow: false }));
   }
 
   /** Crowns to the horizon, the further the calmer. */
@@ -119,7 +123,7 @@ export class Wood {
         const d = 24 + Math.pow(r(), 1.55) * 210, a = r.range(-2.35, 0.75), x = Math.sin(a) * d * 0.95, z = -Math.cos(a) * d - 4; if (z > -24 && x > -30 && x < 26) continue; const w = lerp(2.5, 8.6, clamp(d / 200, 0, 1)) * r.range(0.8, 1.3);
         mine.push({ at: [x, 6.9 + r.range(-0.8, 0.9) - d * 0.012 + Math.sin(x * 0.05 + z * 0.03) * 1.5, z], scale: [w, w * 0.46, w], yaw: r() * TAU, bright: r.range(0.9, 1.12) });
       }
-      const m = ctx.instances(s, mine, { material: this.mat, shadow: false }); m.frustumCulled = false; this.all.push(m);
+      const m = ctx.instances(s, mine, { material: this.mats[0].mat, shadow: false }); m.frustumCulled = false; this.all.push(m);
     }
   }
 }

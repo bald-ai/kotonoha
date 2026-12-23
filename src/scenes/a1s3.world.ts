@@ -44,13 +44,14 @@ export class Grove {
   async build(): Promise<this> {
     const { ctx } = this, w = (this.w = { rest: ctx.ch('休'), hill: ctx.ch('火山'), calm: ctx.ch('休火山'), one: ctx.ch('一'), two: ctx.ch('二'), three: ctx.ch('三'), grove: ctx.ch('林'), wood: ctx.ch('森') });
     const wave = Wood.waveUniform(); this.place = await buildPlace(ctx, w, wave); await ctx.breathe();
-    this.his = new GrowTree(ctx, [...AT.ringG], { h: 5.1, seed: 2, yaw: 0.36 }); await ctx.breathe();
+    this.his = new GrowTree(ctx, [...AT.ringG], { h: 5.1, seed: 2, yaw: 0.5 }); await ctx.breathe();
     this.trees = [new GrowTree(ctx, [...AT.r1], { h: 5.3, seed: 4 }), new GrowTree(ctx, [...AT.r2], { h: 5.4, seed: 5 }), new GrowTree(ctx, [...AT.r3], { h: 5.6, seed: 6 })]; await ctx.breathe();
     const { low, terrace, st } = this.place, up = (x: number, z: number) => st.height(x, z);
     carpets(ctx, [{ at: [...AT.ringG], r: 4.4, count: 90, word: w.rest, height: low.height }, { at: [...AT.r1], r: 3.3, count: 60, word: w.one, height: terrace.height }, { at: [...AT.r2], r: 3.3, count: 60, word: w.two, height: terrace.height }, { at: [...AT.r3], r: 2.8, count: 40, word: w.three, height: up }]);
     this.wood = await new Wood(ctx, { word: w.wood, height: up, wave }).build(); await ctx.breathe();
     this.guard = ctx.actor(new Guard({ word: w.rest }), [...AT.guard], 0); this.hill = ctx.actor(new Hill({ word: w.hill }), [...AT.hill], 0); await ctx.breathe();
     this.clay = ctx.actor(new Guard({ word: CH_ALWAYS }), [AT.ringG[0], 0.06, AT.ringG[2]], 0); this.clay.scale = 0.40; this.clay.visible = false; await ctx.breathe();
+    for (const a of [this.guard, this.hill, this.clay]) a.nav = null; // they stand where we say, floor or no floor
     this.lift = new Lift(ctx, w.wood); this.staff = new Staff(ctx); this.sprouts = new Sprouts(ctx); this.dirt = new Soot(ctx); await ctx.breathe();
     this.moss = new Moss(ctx, w.grove, up); this.zGuard = new Snores(ctx); await ctx.breathe();
     this.shafts = new Shafts(ctx, LIGHT.sunYaw, LIGHT.sunPitch, [
@@ -89,7 +90,7 @@ export class Grove {
     if (s.t[0] && s.t[1]) { r.set(w.grove, 1); this.moss.r = 99; }
     if (s.wood) {
       for (let c = 0; c <= 8; c++) r.set(c, 1);
-      this.wood.show(true); this.wood.wave = 400; this.hill.place([...NEST], 0.35); this.breath.size = 0.75; this.shafts.warm = 1; this.lift.y = Y.top;
+      this.wood.show(true); this.wood.wave = this.wood.waveFront = 400; this.hill.place([...NEST], 0.35); this.breath.size = 0.75; this.shafts.warm = 1; this.lift.y = Y.top;
     }
   }
 }

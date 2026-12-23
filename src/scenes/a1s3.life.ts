@@ -12,17 +12,21 @@ import { AT, Y } from './a1s3.plan';
 import type { Grove } from './a1s3.world';
 
 const INK = '#26222b';
+/** The woodpecker sits on the right edge of its trunk, beak to the left: a bird is a profile. */
+const TURN = -Math.PI / 2 + 0.18;
 /** Facing +Z, 1 long, feet at the origin. */
 function bird(g: Geo, o: { back: string; belly: string; cap?: string; word: number }): void {
   const w = { word: o.word, line: 'normal' as const }, id = g.newId();
   g.sphere(1, { seg: 12, color: o.back, kind: 'matte', id, ...w }).scale(0.23, 0.22, 0.34).rotX(-0.5).move(0, 0.36, 0);
   g.sphere(1, { seg: 10, color: o.belly, kind: 'matte', id, word: o.word, line: 'thin' }).scale(0.18, 0.19, 0.22).move(0, 0.30, 0.13);
+  if (o.cap === '#c8372c') for (const s of [-1, 1]) for (const k of [0, 1, 2]) g.sphere(1, { seg: 6, color: o.belly, kind: 'matte', id, word: o.word, line: 'thin' }).scale(0.02, 0.022, 0.10 - k * 0.018).rotX(-0.5 - 0.2).move(s * 0.222, 0.44 - k * 0.075, -0.02 - k * 0.03);
   g.plate([[-0.09, 0], [0.09, 0], [0.13, -0.42], [0, -0.48], [-0.13, -0.42]], 0.035, { color: INK, kind: 'matte', ...w }).rotX(0.62).move(0, 0.24, -0.24);
   for (const s of [-1, 1]) { g.plate([[0, 0.12], [0.10, 0.04], [0.06, -0.30], [-0.06, -0.22]], 0.03, { color: INK, kind: 'matte', word: o.word, line: 'thin' }).rotX(0.45).rotY(s * 1.25).move(s * 0.21, 0.40, -0.03); g.rod([s * 0.07, 0.16, 0.05], [s * 0.08, 0, 0.09], 0.018, { sides: 4, color: INK, kind: 'ink', word: CH_ALWAYS, line: 'thin' }); }
 }
 function head(g: Geo, o: { back: string; belly: string; cap?: string; word: number; beak: number }): void {
   const id = g.newId();
   g.sphere(1, { seg: 12, color: o.back, kind: 'matte', id, word: o.word }).scale(0.155, 0.15, 0.165); g.sphere(1, { seg: 8, color: o.belly, kind: 'matte', id, word: o.word, line: 'thin' }).scale(0.12, 0.09, 0.10).move(0, -0.045, 0.085);
+  if (o.beak > 0.15) for (const s of [-1, 1]) g.sphere(1, { seg: 7, color: o.belly, kind: 'matte', id, word: o.word, line: 'thin' }).scale(0.03, 0.06, 0.085).move(s * 0.128, -0.02, 0.035);
   if (o.cap) g.sphere(1, { seg: 10, color: o.cap, kind: 'matte', id, word: o.word, line: 'thin' }).scale(0.115, 0.075, 0.135).move(0, 0.105, -0.025);
   g.cone(0.035, o.beak, { sides: 6, color: INK, kind: 'ink', word: CH_ALWAYS, line: 'thin' }).rotX(Math.PI / 2).move(0, 0, 0.13);
   for (const s of [-1, 1]) g.sphere(0.022, { seg: 6, color: INK, kind: 'ink', word: CH_ALWAYS, line: 'thin' }).move(s * 0.108, 0.035, 0.092);
@@ -41,8 +45,8 @@ export class Life {
     for (const s of [-1, 1]) { e.cone(0.032, 0.095, { sides: 5, color: S, kind: 'matte', word: v.w.wood }).move(s * 0.06, 0.495, 0.03); e.sphere(0.017, { seg: 6, color: INK, kind: 'ink', word: CH_ALWAYS, line: 'thin' }).move(s * 0.070, 0.440, 0.118); e.sphere(1, { seg: 6, color: S, kind: 'matte', word: v.w.wood, line: 'thin' }).scale(0.03, 0.055, 0.035).move(s * 0.05, 0.275, 0.135); } e.sphere(0.014, { seg: 6, color: INK, kind: 'ink', word: CH_ALWAYS, line: 'thin' }).move(0, 0.412, 0.166); e.sphere(1, { seg: 8, color: '#8a5a34', kind: 'wood', word: v.w.wood }).scale(0.045, 0.055, 0.045).move(0, 0.29, 0.175);
     const t = f.newId(); f.tube([[0, 0.02, -0.08], [0, 0.10, -0.24], [0, 0.32, -0.30], [0, 0.52, -0.22], [0, 0.60, -0.32]], (k) => 0.045 + 0.10 * Math.sin(Math.PI * Math.min(1, k * 0.86 + 0.06)), { sides: 9, color: '#b8693a', kind: 'matte', word: v.w.wood, id: t });
     this.pecker = ctx.prop(a, { shadow: false }); this.peck = ctx.prop(b, { shadow: false }); this.dozer = ctx.prop(c, { shadow: false }); this.dozing = ctx.prop(d, { shadow: false }); this.squirrel = ctx.prop(e, { shadow: false }); this.tail = ctx.prop(f, { shadow: false });
-    const k = 0.95, P: V3 = [-9.72, Y.shoulder + 2.7, -4.98]; for (const m of [this.pecker, this.peck]) m.scale.setScalar(k);
-    this.pecker.position.set(P[0], P[1], P[2]); this.pecker.rotation.set(-1.0, Math.PI - 0.55, 0); this.head(0);
+    const k = 0.95, P: V3 = [-9.25, Y.shoulder + 2.9, -5.30]; for (const m of [this.pecker, this.peck]) m.scale.setScalar(k);
+    this.pecker.position.set(P[0], P[1], P[2]); this.pecker.rotation.set(-1.12, TURN, 0); this.head(0);
     ctx.interact({ id: 'woodpecker', at: P, r: 0.75, remote: true, priority: -0.5, use: () => { audio.sfx('flutter'); this.knocks = 0; this.wait = 2.2; this.puff = 1; } });
     ctx.interact({ id: 'squirrel', at: { position: this.squirrel.position }, lift: 0.3, r: 0.5, remote: true, priority: -0.4, when: () => this.out > 0.5, use: () => { this.want = 0; this.seen = 5; audio.sfx('pop', { gain: 0.5 }); } });
     ctx.interact({ id: 'sleepy bird', at: { position: this.dozer.position }, lift: 0.3, r: 0.5, remote: true, priority: -0.4, when: () => this.dozer.visible, use: () => { audio.sfx('wings', { gain: 0.3 }); this.puff = 1; } });
@@ -59,7 +63,7 @@ export class Life {
     g.sign({ id: 'snail', text: 'の', at: [at[0], at[1] - 0.30 + 0.56 * k, at[2] + 0.175 * k + 0.07], size: 0.23, style: 'ink', notice: 0 });
   }
   /** The woodpecker's head: k = 1 beak in the bark. */
-  private head(k: number): void { const m = this.peck, p = this.pecker.position; m.position.set(p.x + 0.10 - 0.05 * k, p.y + 0.50 - 0.03 * k, p.z + 0.34 - 0.20 * k); m.rotation.set(-0.25 + 0.5 * k, Math.PI - 0.55, 0); }
+  private head(k: number): void { const m = this.peck, p = this.pecker.position; m.position.set(p.x + 0.42 - 0.15 * k, p.y + 0.50 - 0.02 * k, p.z + 0.02); m.rotation.set(-0.30 + 0.42 * k, TURN, 0); }
 
   private update(dt: number): void {
     const { v, ctx } = this, up = v.wood.wave > 100, t = ctx.time;
@@ -67,7 +71,7 @@ export class Life {
     if (this.puff > 0) this.puff = Math.max(0, this.puff - dt * 0.8);
     this.wait -= dt;
     if (this.wait < 0) { if (this.knocks < 7) { this.knocks++; this.wait = 0.085; if (this.knocks % 2) audio.sfx('knock', { gain: 0.10, pitch: 9, pan: -0.5 }); } else { this.knocks = 0; this.wait = 5.4 + (Math.floor(t) % 4); } }
-    const hit = this.knocks > 0 && this.knocks < 7 && this.knocks % 2 === 1 ? 1 : 0; this.head(this.puff > 0 ? -0.6 : hit); if (this.puff > 0) this.peck.rotation.y = Math.PI - 0.55 + 1.9 * Math.sin(this.puff * Math.PI);
+    const hit = this.knocks > 0 && this.knocks < 7 && this.knocks % 2 === 1 ? 1 : 0; this.head(this.puff > 0 ? -0.6 : hit); if (this.puff > 0) this.peck.rotation.y = TURN + 1.5 * Math.sin(this.puff * Math.PI);
     // the squirrel looks out of a stump, sees her, and was never there
     const h = ctx.player.pos, s = this.stumps[this.spot], near = Math.hypot(h.x - s[0], h.z - s[2]) < 2.1 && Math.abs(h.y - s[1]) < 2;
     this.seen -= dt;
