@@ -13,7 +13,7 @@ import { ease } from '../core/ease';
 import type { Actor } from '../core/actor';
 import { lerp, type V3 } from '../kit/geo';
 import { Elders } from './a4s3-cast';
-import { bill, cup, Fire, fitting, kettle, lid, mother, onSignal, plank, rack, Rider, signal, Steam, sweets, TIN, tin, towel, type TinName } from './a4s3-things';
+import { bill, cup, Fire, fitting, kettle, lid, mother, onSignal, plank, rack, Rider, sack, signal, Steam, sweets, TIN, tin, towel, type TinName } from './a4s3-things';
 import { HEARTH, land, PLANK, polar, POST, RACK, RING, SPRING, summitPlace, type Place } from './a4s3-place';
 import { Pieces, type PieceDef, type Pose, type Stuff } from './a4s3-pieces';
 
@@ -42,11 +42,13 @@ export const PIECES: readonly PieceDef[] = [
   def('te2', 'テ', 'lamp', lampAt(0), true), def('ga2', 'ガ', 'lamp', lampAt(0), true), def('mi4', 'ミ', 'lamp', lampAt(1), true),
   ...([['dog', '犬', -3.62, 2.75], ['paper', '紙', -3.02, 3.40], ['flower', '花', -2.38, 3.02], ['water2', '水', -1.72, 3.62], ['hand', '手', -1.06, 3.18], ['heart', '心', -0.36, 3.74], ['fire2', '火', 0.34, 3.34]] as const).map(([id, gl, x, z], i) => def(id, gl, 'stone', { at: [x, land(x, z) - 0.02, z], yaw: (i - 3) * -0.03, lean: -0.1 }, true)),
   // whatever else goes into the spring
-  def('toy', '天', 'stone', ground(-50, 3.0, -8), true), def('toy1', 'て', 'slat', { at: [4.55, land(4.35, 1.9), 1.9], yaw: -0.2, lean: -0.1 }, true), def('toy2', 'テ', 'lamp', { at: [-4.45, land(-4.45, 0.15), 0.15], yaw: 0.1 }, true),
+  def('toy', '天', 'stone', { at: [-4.15, land(-4.15, 2.25) - 0.02, 2.25], yaw: 0.12, lean: -0.1 }, true), def('toy1', 'て', 'slat', { at: [4.55, land(4.35, 1.9), 1.9], yaw: -0.2, lean: -0.1 }, true), def('toy2', 'テ', 'lamp', { at: [-4.45, land(-4.45, 0.15), 0.15], yaw: 0.1 }, true),
 ];
 
 export interface Tin { box: Mesh; lid: Mesh; inside: Mesh; at: V3; yaw: number; /** ink numbers in f.writing.signs; the first is the gap (never filled by itself) */ gap: number; stain: number; open: number }
 export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-1.70, 0, 2.42] as V3 } as const;
+/** The sack stands behind the stand, where he thinks nobody looks. */
+export const SACK: V3 = [-4.05, 0, 1.55];
 /** Where cups stand: on the rim of the hearth, one in front of each, and hers on the flat stone by the stand. */
 export const CUPS: readonly V3[] = [polar(140, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(97, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(222, HEARTH.r - 0.12, HEARTH.h - 0.012), [1.14, 0.30, 2.50]];
 /** A stone in the hollow on this bank (a = hers, b = the far one). The sign looks at the viewer, the plank rests on its head. */
@@ -70,7 +72,7 @@ export class Fireside {
     const c = this.ctx, fire = this.place.fire, signs = this.writing.signs, rest = (): Promise<void> => c.breathe();
     this.three = await Elders.make(c, CHAN); await rest();
     // ── what never moves: the stand, the signal, a flat stone for her cup
-    const g = c.geo(71); rack(g, fire); signal(g, CHAN.beru).move(POST.at[0], land(POST.at[0], POST.at[2]) - 0.05, POST.at[2]).rotY(0);
+    const g = c.geo(71); rack(g, fire); sack(g, CHAN.koishi).rotY(0.4).move(SACK[0], land(SACK[0], SACK[2]), SACK[2]); signal(g, CHAN.beru).move(POST.at[0], land(POST.at[0], POST.at[2]) - 0.05, POST.at[2]).rotY(0);
     g.ico(0.36, 2, { color: P.stone, kind: 'stone', word: fire }).noise(0.05, 2.4, 3).scale(1.15, 0.46, 0.90).warp((p) => { if (p[1] > 0.13) p[1] = 0.13 + (p[1] - 0.13) * 0.08; }).smooth(40).move(CUPS[3][0], 0.16, CUPS[3][2]);
     c.add(g);
     await rest(); this.fire = new Fire(c); c.light([0, 1.0, 0], { r: 3.0, color: '#ffa852', word: fire }); c.light([RACK.at[0] + 0.06, 1.30, RACK.at[2] + 0.62], { r: 1.5, color: '#ffc26a', word: CHAN.lit });

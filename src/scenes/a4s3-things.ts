@@ -185,6 +185,15 @@ export function mother(g: Geo, word: number): { part: Part; sign: V3; size: numb
 /** A folded cloth for the head: nobody goes into a hot spring without one. */
 export const towel = (g: Geo): Part => g.group(() => { g.box(0.21, 0.040, 0.13, { bevel: 0.012, color: P.gofun, kind: 'cloth' }); g.box(0.215, 0.012, 0.135, { bevel: 0.004, color: P.azuritePale, kind: 'cloth' }).move(0, 0.014, 0); }, { word: CH_ALWAYS });
 
+/** The small stone's sack. Nobody knows how much is in it, he least of all. */
+export function sack(g: Geo, word: number): Part {
+  return g.group(() => {
+    g.lathe([[0, 0], [0.20, 0], [0.255, 0.045], [0.270, 0.130], [0.235, 0.235], [0.180, 0.300], [0.196, 0.345], [0.214, 0.372], [0.150, 0.352], [0, 0.330]], { sides: 16, crease: 40, color: '#b98f5e', kind: 'cloth' }).jitter(0.012, 4);
+    g.tube(Array.from({ length: 14 }, (_, i): V3 => { const a = (i / 14) * TAU; return [Math.sin(a) * 0.188, 0.302 + 0.006 * Math.sin(a * 3), Math.cos(a) * 0.188]; }), 0.012, { closed: true, sides: 5, color: P.vermilionDeep, kind: 'cloth' });
+    for (const [x, z, r] of [[-0.06, 0.03, 0.085], [0.075, -0.03, 0.075], [0.03, 0.085, 0.062]] as const) g.ico(r, 1, { color: '#5b606c', kind: 'stone' }).noise(0.1, 3, r * 99).scale(1, 0.72, 1).move(x, 0.375, z);
+  }, { word });
+}
+
 /** Beru's bill, in a frame, for a hundred years. */
 export function bill(g: Geo, word: number): Part {
   return g.group(() => { for (const [x, y, w, h] of [[0, 0, 0.50, 0.036], [0, 0.364, 0.50, 0.036], [-0.232, 0.036, 0.036, 0.328], [0.232, 0.036, 0.036, 0.328]] as const) g.box(w, h, 0.034, { bevel: 0.007, color: '#5b3a2c', kind: 'wood' }).move(x, y, 0); g.box(0.44, 0.34, 0.008, { color: '#f4e6c4', kind: 'paper' }).move(0, 0.030, 0); }, { word });
