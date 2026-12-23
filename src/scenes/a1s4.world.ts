@@ -27,6 +27,8 @@ const SKIN = 0.30;
 export const OPEN = -0.28;
 /** She sits in the tub half turned to us, half to the child. */
 export const FACE = 0.98;
+/** With the child in her arms one sees her face. */
+export const NEAR = 0.42;
 
 export class Terraces {
   w!: Words; v!: Valley & { things: Things };
@@ -127,7 +129,7 @@ export class Terraces {
     if (s.ploughed && !s.family) { father.settle('stand'); father.stop(); father.pos.set(CROSS[0], Y.ridge, CROSS[1]); father.yaw = -0.45; }
     if (s.family) { const p = rim(HER.deg, POND.r + 0.44); father.pos.set(p[0], Y.ledge, p[1]); father.yaw = HER.yaw; father.settle('dam'); ctx.mood.set(EVENING); mother.pos.set(...AT.jump); mother.yaw = HER.yaw + 0.2; mother.settle('stand'); }
     if (s.water) {
-      water.full(); water.mirror(true); water.wet(0, 0); v.mud.visible = false; plug.lie([7.4, 0.1, -3.2]); this.afloat = true; mother.settle(s.dear ? 'tub' : 'armsTo'); mother.yaw = FACE; this.aboard = true;
+      water.full(); water.mirror(true); water.wet(0, 0); v.mud.visible = false; plug.lie([7.4, 0.1, -3.2]); this.afloat = true; mother.settle(s.dear ? 'tub' : 'armsTo'); mother.yaw = s.dear ? NEAR : FACE; this.aboard = true;
       const at: V3 = s.dear ? AT.there : AT.gap; tub.position.set(...at); this.tubY = at[1]; this.keepBucket = false; v.things.bucket.position.set(...AT.bucket);
       child.pos.set(...AT.arms); child.yaw = OPEN; child.settle('armsOut'); child.lookAt(mother); this.kite.home.set(AT.arms[0] + 2.2, 7.4, AT.arms[2] - 9.5); this.kite.pos.copy(this.kite.home);
     }
