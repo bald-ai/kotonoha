@@ -6,7 +6,7 @@ import { disc, stroke } from './face';
 
 const INK = '#1d181e', PAPER = '#fbf7ee', SKIN = '#f3cfa9';
 export const arc = (r: number, a0: number, a1: number, n: number, x = 0, y = 0, ry = r): V2[] => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [x + Math.cos(a) * r, y + Math.sin(a) * ry]; });
-type K = 'matte' | 'skin' | 'paper' | 'wood' | 'cloth' | 'emissive' | 'metal' | 'stone' | 'straw' | 'ink' | 'gold' | 'glass' | 'snow';
+type K = 'matte' | 'skin' | 'paper' | 'wood' | 'cloth' | 'emissive' | 'metal' | 'stone' | 'straw' | 'ink' | 'gold' | 'glass' | 'snow' | 'pattern' | 'letter';
 export const cut = (g: Geo, pts: readonly V2[], color: Col, d = 0.08, kind: K = 'matte') => g.plate(pts, d, { color, kind, bevel: Math.min(0.02, d * 0.3) });
 
 // ───────────────────────────────────────────── writing and reading

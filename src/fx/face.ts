@@ -47,6 +47,8 @@ export class Face {
   readonly mesh: Mesh;
   /** 0 = no face at all, 1 = there it is. */
   on = 0;
+  /** It stays where it is, whatever the body does. */
+  still = false;
   /** Where and how big: metres in the frame of the joke. */
   x = 0; y = 0; z = 0; s = 1; tilt = 0; roll = 0;
   /** 1 open .. 0 shut, each eye. */
@@ -71,7 +73,7 @@ export class Face {
     this.mesh = this.cast.mesh(bakeProps(L.map((p) => ({ p, front: true })), 9), false);
   }
   /** Back to a calm face that looks at you, eyes open; still hidden. */
-  calm(): void { this.on = 0; this.tilt = this.roll = 0; this.l = this.r = this.wide = this.dot = this.mw = this.mh = 1; this.lx = this.ly = this.cross = this.heavy = this.brows = this.up = this.frown = this.one = this.mx = this.my = this.blush = this.sweat = this.sweatY = this.bubble = 0; this.bubbleX = 0.1; this.happy = this.tight = false; this.mouth = ''; this.gap = 0.2; }
+  calm(): void { this.on = 0; this.still = false; this.tilt = this.roll = 0; this.l = this.r = this.wide = this.dot = this.mw = this.mh = 1; this.lx = this.ly = this.cross = this.heavy = this.brows = this.up = this.frown = this.one = this.mx = this.my = this.blush = this.sweat = this.sweatY = this.bubble = 0; this.bubbleX = 0.1; this.happy = this.tight = false; this.mouth = ''; this.gap = 0.2; }
   /** Both eyes: 1 open, 0 shut. */
   eyes(k: number): void { this.l = this.r = k; }
   /** Blinks at time b. */

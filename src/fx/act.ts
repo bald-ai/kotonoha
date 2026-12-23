@@ -100,7 +100,7 @@ export class Act {
     o.rx = this.app.cam.right.x; o.rz = this.app.cam.right.z; o.rest(); this.face.calm(); this.face.x = this.faceX; this.face.y = this.faceY; this.face.z = 0; this.face.s = this.faceS; this.face.tilt = 0;
     if (this.person) gaze(k, o.rx, o.rz, this.see);
     this.props.begin(k.x, k.y, k.z, o.rx, o.rz); this.face.cast.begin(k.x, k.y, k.z, o.rx, o.rz);
-    d.act(this, t); if (this.soften) this.props.pull.value = this.face.cast.pull.value = Math.max(k.front, 0.05) * Math.max(1, o.sn * (1 + Math.max(0, o.belly))) + 0.06; this.face.mask = 0; if (this.canMask) this.mask(k); else if (!this.canFace) this.face.on = 0; this.face.pose(t); if (this.soften) o.write(this.app);
+    d.act(this, t); if (this.soften) this.props.pull.value = this.face.cast.pull.value = Math.max(k.front, 0.05) * Math.max(1, o.sn * (1 + Math.max(0, o.belly))) + 0.06; this.face.mask = 0; if (this.canMask) this.mask(k); else if (!this.canFace) this.face.on = 0; this.face.cast.still.value = this.face.still ? 1 : 0; this.face.pose(t); if (this.soften) o.write(this.app);
     const q = d.cues; if (q) while (this.cue < q.length && q[this.cue][0] <= t) { const c = q[this.cue++]; this.at(0, this.H, 0, P); this.m.sound(c[1], P, c[2]); }
     const e = d.fx; if (e) while (this.ev < e.length && e[this.ev][0] <= t) e[this.ev++][1](this, this.m);
   }

@@ -15,7 +15,7 @@ const NOSOFT = new Set([2, 8, 9, 14, 15, 19]); // ground, snow, water, sky, clou
  * One mesh. joints: matrices of a puppet or of a joke's props · e: its place in the world · inst, iaux, n: instances · acts: 'props' (bone.w says how), 'people', 'thing'
  * · always: it brings its own colour · floor: nothing is drawn below this height (the stage has no ground of its own).
  */
-function draw(geo, { joints = null, pull = 0, base = 0, always = false, e = null, inst = null, iaux = null, n: many = 1, acts = 'thing', floor = -1e9, named = null } = {}) {
+function draw(geo, { joints = null, pull = 0, base = 0, always = false, e = null, inst = null, iaux = null, n: many = 1, acts = 'thing', floor = -1e9, named = null, still = 0 } = {}) {
   const a = geo.attributes; if (!a.position || !a.color || !a.aux || a.position.itemSize !== 3 || !geo.index) return; const p = a.position.array, c = a.color.array, x = a.aux.array, b = joints && a.bone ? a.bone.array : null, I = geo.index.array, n = a.position.count, Q = new Float32Array(n * 3), P = new Float32Array(n * 3), v = [0, 0, 0], w = [0, 0, 0], u = U.uSoft.value, on = u[3] > 0, people = u[7] > 0.5;
   const put = (m, t, q, o) => { for (let r = 0; r < 3; r++) o[r] = m[t + r * 4] * q[0] + m[t + r * 4 + 1] * q[1] + m[t + r * 4 + 2] * q[2] + m[t + r * 4 + 3]; }, col4 = (m, t, q, o) => { for (let r = 0; r < 3; r++) o[r] = m[t + r] * q[0] + m[t + 4 + r] * q[1] + m[t + 8 + r] * q[2] + m[t + 12 + r]; };
   for (let k = 0; k < many; k++) {
@@ -23,7 +23,7 @@ function draw(geo, { joints = null, pull = 0, base = 0, always = false, e = null
     for (let i = 0; i < n; i++) {
       v[0] = p[i * 3]; v[1] = p[i * 3 + 1]; v[2] = p[i * 3 + 2];
       if (b) { const s = [...v]; put(joints, b[i * 4] * 12, s, v); const mix = acts === 'props' ? 0 : b[i * 4 + 2] / 255; if (mix > 0) { put(joints, b[i * 4 + 1] * 12, s, w); for (let r = 0; r < 3; r++) v[r] += (w[r] - v[r]) * mix; } if (e) { const s2 = [...v]; col4(e, 0, s2, v); } } else { if (inst) { const s = [...v]; col4(inst, k * 16, s, v); } if (e) { const s = [...v]; col4(e, 0, s, v); } }
-      if (acts === 'props') { const f = b[i * 4 + 3]; if (f % 2 < 0.5) soft(v); if (f > 1.5) { const d = v.map((q, j) => q - cam.eye[j]), l = 1 - pull / Math.max(Math.hypot(...d), 1); for (let r = 0; r < 3; r++) v[r] = cam.eye[r] + d[r] * l; } } else if (on && (acts === 'people' ? people : !people && !NOSOFT.has(x[i * 4 + 2]) && (u[6] < 0 || x[i * 4 + 2] === 1 || Math.floor(idOf(x[i * 4 + 3]) / 4) === u[6]))) soft(v);
+      if (acts === 'props') { const f = b[i * 4 + 3]; if (f % 2 < 0.5 && still < 0.5) soft(v); if (f > 1.5) { const d = v.map((q, j) => q - cam.eye[j]), l = 1 - pull / Math.max(Math.hypot(...d), 1); for (let r = 0; r < 3; r++) v[r] = cam.eye[r] + d[r] * l; } } else if (on && (acts === 'people' ? people : !people && !NOSOFT.has(x[i * 4 + 2]) && (u[6] < 0 || x[i * 4 + 2] === 1 || Math.floor(idOf(x[i * 4 + 3]) / 4) === u[6]))) soft(v);
       Q.set(v, i * 3); proj(v[0], v[1], v[2], P, i);
     }
     for (let t = 0; t < I.length; t += 3) {
@@ -35,7 +35,7 @@ function draw(geo, { joints = null, pull = 0, base = 0, always = false, e = null
   }
 }
 /** The same for the bare stage of the flip book. */
-const mesh = (geo, joints, pull, base, always) => draw(geo, { joints, pull, base, always, acts: joints ? 'props' : 'thing', floor: -0.004 });
+const mesh = (geo, joints, pull, base, always, still = 0) => draw(geo, { joints, pull, base, always, still, acts: joints ? 'props' : 'thing', floor: -0.004 });
 /** Leaf cards of trees: one dab each. */
 function leaves(a, n, e) { const p = a.iPos.array, c = a.color.array, x = a.aux.array, P = [0, 0, 0], v = [0, 0, 0]; for (let j = 0; j < n; j++) { const X = p[j * 4], Y = p[j * 4 + 1], Z = p[j * 4 + 2]; v[0] = e[0] * X + e[4] * Y + e[8] * Z + e[12]; v[1] = e[1] * X + e[5] * Y + e[9] * Z + e[13]; v[2] = e[2] * X + e[6] * Y + e[10] * Z + e[14]; soft(v); proj(v[0], v[1], v[2], P, 0); if (!(P[2] > 0.1)) continue; const w = ink ? 0 : 1; dab(P[0], P[1], p[j * 4 + 3] * 0.8 * cam.k / P[2], [0, 1, 2].map((s) => (w ? c[j * 4 + s] / 255 : 0.9)), 1, P[2], 5000 + x[j * 4 + 3]); } }
 const dab = (x, y, r, c, al, z = 0, id = 0) => { for (let j = Math.max(0, Math.floor(y - r)); j <= Math.min(W - 1, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(W - 1, x + r); i++) { if ((i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2 > r * r) continue; const q = j * W + i; if (z && z > zb[q]) continue; if (id) { zb[q] = z; ids[q] = id; } for (let k = 0; k < 3; k++) rgb[q * 3 + k] += (c[k] - rgb[q * 3 + k]) * al; } };

@@ -5,5 +5,6 @@ import './stone4';
 import './stone5';
 import './stone6';
 import './words';
+import './kana';
 import './events1';
 import './events2';

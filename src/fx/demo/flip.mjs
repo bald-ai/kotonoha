@@ -43,7 +43,7 @@ const ready = (d, a) => { if (!made.has(d)) made.set(d, a.bake(d, made.size + 1)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), P0 = pencil({ W, U, sharp, ink: !!o.ink }), { mesh, bits, marks } = P0; Object.assign(P0.cam, cam); cam = P0.cam;
 async function frame(geo) {
   P0.clear(); P0.ground(shadows); if (geo) mesh(geo, null, 0, 1000, false); if (extra) { const g = herGeo; g.attributes.position.array.set(herPos); mesh(g, null, 0, 2000, false); }
-  for (const a of [gagAct, event]) { if (!a.playing) continue; for (const c of [a.props, a.face.cast]) { if (!c.group.visible) continue; for (const q of c.group.children) if (q.visible) mesh(q.geometry, c.data, c.pull.value, c === a.props ? 3000 : 4000, true); } }
+  for (const a of [gagAct, event]) { if (!a.playing) continue; for (const c of [a.props, a.face.cast]) { if (!c.group.visible) continue; for (const q of c.group.children) if (q.visible) mesh(q.geometry, c.data, c.pull.value, c === a.props ? 3000 : 4000, true, c.still.value); } }
   bits(m.blobs, 6000); bits(m.flakes, 7000); P0.lines(); marks(m.marks); return P0.print(signs, app.time, T);
 }
 let shadows = []; const herGeo = girl(), herRest = Float32Array.from(herGeo.attributes.position.array), herPos = Float32Array.from(herRest);

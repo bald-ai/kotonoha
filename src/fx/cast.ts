@@ -14,7 +14,7 @@ export type Prop = (g: Geo) => Part | void;
 export interface PropUse { p: Prop; /** does not move with the soft body (a bucket in the air) */ free?: boolean; /** always in front of the thing (a face, a moustache) */ front?: boolean }
 
 const VERT = /* glsl */ `
-  { float q = floor(bone.w + .5); if (mod(q, 2.) < .5 && uSoft[0].w > 0.) wp = soft(wp); if (q > 1.5) { vec3 e = wp - uEye; wp = uEye + e * (1. - uPull / max(length(e), 1.)); } }`;
+  { float q = floor(bone.w + .5); if (mod(q, 2.) < .5 && uStill < .5 && uSoft[0].w > 0.) wp = soft(wp); if (q > 1.5) { vec3 e = wp - uEye; wp = uEye + e * (1. - uPull / max(length(e), 1.)); } }`;
 
 /** One geometry for a list of props; prop i hangs on joint i. */
 export function bakeProps(list: readonly (Prop | PropUse)[], seed = 1): BufferGeometry {
@@ -39,12 +39,14 @@ export class Cast {
   readonly depth: RawShaderMaterial;
   /** Metres by which front props are pulled towards the eye. */
   readonly pull = { value: 0 };
+  /** 1 = nothing here moves with the soft body for the moment (two eyes that stay when the rest is gone). */
+  readonly still = { value: 0 };
   private readonly stack = Array.from({ length: 6 }, () => new Float32Array(M));
   private top = 0;
   private qx = 1; private qy = 1; private qz = 1;
 
   constructor(readonly name: string) {
-    this.mat = worldMaterial({ defines: { PUPPET: 1, JOINTS: JOINTS_MAX, OWN_SOFT: 1 }, head: 'uniform float uPull;', vert: VERT, uniforms: { uJ: { value: this.data }, uPull: this.pull } });
+    this.mat = worldMaterial({ defines: { PUPPET: 1, JOINTS: JOINTS_MAX, OWN_SOFT: 1 }, head: 'uniform float uPull; uniform float uStill;', vert: VERT, uniforms: { uJ: { value: this.data }, uPull: this.pull, uStill: this.still } });
     this.mat.name = `fx ${name}`; this.depth = puppetMaterials(this.data)[1];
     for (const g of [this.group, this.shadows]) { g.visible = false; g.matrixAutoUpdate = g.matrixWorldAutoUpdate = false; }
   }
