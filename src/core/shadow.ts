@@ -92,14 +92,14 @@ export class Shadows {
     this.dirty = false;
     this.redraws++;
   }
-  /** Characters around `at`, within `radius` metres. */
-  drawDynamic(scene: Scene, at: Vector3, radius: number): void {
+  /** Characters around `at`, within `radius` metres. Before anything is drawn in this frame: programs look at shared uniforms once per frame. */
+  follow(at: Vector3, radius: number): void {
     // Move in whole texels, so edges don't crawl while the view follows someone; in depth in steps of half a metre.
     const { r, u, f } = this, px = (radius * 2) / this.dyn.size, x = at.x, y = at.y, z = at.z;
     this.dynView.aim(Math.round((r.x * x + r.y * y + r.z * z) / px) * px, Math.round((u.x * x + u.y * y + u.z * z) / px) * px, (Math.round((f.x * x + f.y * y + f.z * z) * 2) / 2) + radius * 3, radius, radius, radius * 6, U.uShD.value);
-    this.draw(this.dyn, scene, this.dynView, true);
   }
-  /** No characters: park the map where nothing samples it. */
+  drawDynamic(scene: Scene): void { this.draw(this.dyn, scene, this.dynView, true); }
+  /** Instead of follow() when there are no characters: park the map where nothing samples it. */
   noDynamic(): void { U.uShD.value.makeTranslation(9, 9, 9); this.dynView.forget(); }
 
   private draw(m: Map2, scene: Scene, view: View, cull: boolean): void {

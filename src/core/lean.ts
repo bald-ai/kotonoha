@@ -226,7 +226,7 @@ export class Lean {
     const side = m.side; if (side !== this.side) { if (side === DoubleSide) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(side === BackSide ? gl.FRONT : gl.BACK); } this.side = side; }
     const dt = m.depthTest ? 1 : 0; if (dt !== this.depthTest) { if (dt) gl.enable(gl.DEPTH_TEST); else gl.disable(gl.DEPTH_TEST); this.depthTest = dt; }
     const dm = m.depthWrite ? 1 : 0; if (dm !== this.depthMask) { gl.depthMask(!!dm); this.depthMask = dm; }
-    const po = m.polygonOffset ? m.polygonOffsetFactor : 0; if (po !== this.offset) { if (po) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(m.polygonOffsetFactor, m.polygonOffsetUnits); } else gl.disable(gl.POLYGON_OFFSET_FILL); this.offset = po; }
+    const po = m.polygonOffset ? m.id : 0; if (po !== this.offset) { if (po) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(m.polygonOffsetFactor, m.polygonOffsetUnits); } else gl.disable(gl.POLYGON_OFFSET_FILL); this.offset = po; }
     const key = m.blending === NoBlending || (!m.transparent && m.blending === NormalBlending) ? 'off' : m.uuid;
     if (key !== this.blend) { this.blend = key; if (key === 'off') gl.disable(gl.BLEND); else this.setBlend(m); }
   }

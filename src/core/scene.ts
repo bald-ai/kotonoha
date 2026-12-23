@@ -305,7 +305,7 @@ export class SceneCtx {
     for (let i = 0; i < this.zones.length; i++) { const z = this.zones[i], now = inPoly(z.poly, p.x, p.z); if (now !== z.in) { z.in = now; if (now) z.enter?.(); else z.leave?.(); } }
   }
   /** For the shaders: lanterns near the look point, and what can be used right now (its lines are drawn double). Returns the number of lanterns. */
-  marks(x: number, y: number, z: number, dt: number): number {
+  marks(at: Vector3, dt: number): number {
     const u = U.uUsable.value, l = this.items.list; let n = 0;
     for (let i = 0; i < l.length && n < 16; i++) {
       const it = l[i]; if (it.def.quiet) continue;
@@ -314,7 +314,7 @@ export class SceneCtx {
       const o = n++ * 4; u[o] = it.pos.x; u[o + 1] = it.pos.y; u[o + 2] = it.pos.z; u[o + 3] = Math.floor(Math.max(1.2, (it.def.r ?? 0.7) * 1.8) * 100) + Math.min(0.98, it.seen);
     }
     for (let o = n * 4 + 3; o < 64; o += 4) u[o] = 0;
-    return this.halos.light(x, y, z, this.reveal);
+    return this.halos.light(at, this.reveal);
   }
   private navSeen = 0;
   /** World matrices of everything that moves; asks for a new still shadow map when a still prop moved. */

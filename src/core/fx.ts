@@ -34,12 +34,12 @@ export class Halos {
   private best = new Int16Array(LANTERNS_MAX);
   private dist = new Float32Array(LANTERNS_MAX);
   /** Hands the nearest lanterns to the shaders. Returns how many. */
-  light(x: number, y: number, z: number, reveal: Reveal): number {
+  light(at: Vector3, reveal: Reveal): number {
     const { pos, col, best, dist } = this, out = U.uLan.value; let n = 0;
     for (let i = 0; i * 4 < pos.length; i++) {
       const o = i * 4, k = reveal.reached(Math.round(col[o + 3] * 255), pos[o], pos[o + 1], pos[o + 2]);
       if (k <= 0) continue;
-      const d = (pos[o] - x) ** 2 + (pos[o + 1] - y) ** 2 + (pos[o + 2] - z) ** 2;
+      const dx = pos[o] - at.x, dy = pos[o + 1] - at.y, dz = pos[o + 2] - at.z, d = dx * dx + dy * dy + dz * dz;
       let j = Math.min(n, LANTERNS_MAX - 1);
       if (n === LANTERNS_MAX && d >= dist[j]) continue;
       while (j > 0 && dist[j - 1] > d) { dist[j] = dist[j - 1]; best[j] = best[j - 1]; j--; }
@@ -80,9 +80,9 @@ export class Weather {
   }
   /** Moves the weather into the scene that is on screen. */
   attach(scene: Scene): void { for (const i of this.items) scene.add(i.mesh); }
-  update(mood: Mood, x: number, y: number, z: number): void {
+  update(mood: Mood, at: Vector3): void {
     const dt = Math.min(0.1, Math.max(0, U.uTime.value - this.seen)); this.seen = U.uTime.value;
-    this.centre.set(x, y, z);
+    this.centre.x = at.x; this.centre.y = at.y + 3; this.centre.z = at.z;
     for (const i of this.items) {
       const a = i.def.amount(mood);
       i.mesh.visible = a > 0.01;

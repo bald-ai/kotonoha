@@ -232,9 +232,10 @@ export class App {
     this.uniforms();
     if (c && open) {
       c.matrices();
-      const sh = p.shadows;
+      const sh = p.shadows, live = c.castLive.children.length > 0;
+      if (live) sh.follow(this.cam.target ? this.cam.target.pos : this.player.pos, this.liveReach); else sh.noDynamic();
       if (sh.dirty && !p.lean.dry) sh.drawStatic(c.castStill, c.bounds);
-      if (c.castLive.children.length) { const at = this.cam.target ? this.cam.target.pos : this.player.pos; sh.drawDynamic(c.castLive, at, this.liveReach); } else sh.noDynamic();
+      if (live) sh.drawDynamic(c.castLive);
       p.world(c.scene, c.paint, c.ink, this.eye);
     }
     p.finish(c && open ? c.fx : null, this.eye);
@@ -244,23 +245,26 @@ export class App {
   /** The camera as the drawing code wants it. */
   private readonly eye = new View();
   private eyeVer = -1;
+  private eyeRes = 0;
+  /** The middle of the picture, in the world. */
+  private readonly lookAt = new Vector3();
   /** Radius around the player in which moving things have sharp shadows. */
   liveReach = 9;
 
   private uniforms(): void {
-    const c = this.cam, m = this.mood, ctx = this.ctx, r = ctx?.reveal, dt = this.time - this.lastT, lx = c.cam.position.x + c.fwd.x * c.dist, ly = c.cam.position.y + c.fwd.y * c.dist, lz = c.cam.position.z + c.fwd.z * c.dist;
+    const c = this.cam, m = this.mood, ctx = this.ctx, r = ctx?.reveal, dt = this.time - this.lastT, at = this.lookAt;
     this.lastT = this.time;
     U.uTime.value = this.time;
     if (c.version !== this.eyeVer) {
       this.eyeVer = c.version; this.eye.set(c.cam.matrixWorldInverse.elements, c.cam.projectionMatrix.elements);
       U.uEye.value.copy(c.cam.position); U.uFwd.value.copy(c.fwd); U.uLook.value = c.dist; U.uPpm.value = 900 / c.tall;
-      U.uPan.value.x = c.panX; U.uPan.value.y = c.panY;
+      U.uPan.value.x = c.panX; U.uPan.value.y = c.panY; at.copy(c.cam.position).addScaledVector(c.fwd, c.dist); this.eyeRes = 0;
     }
-    U.uMpp.value = 900 / (U.uPpm.value * c.dist * U.uRes.value.w); // metres per pixel at one metre; changes with the resolution, too
+    if (U.uRes.value.w !== this.eyeRes) { this.eyeRes = U.uRes.value.w; U.uMpp.value = c.tall / (c.dist * this.eyeRes); } // metres per pixel at one metre
     if (r) { U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uAllNamed.value = r.allNamed ? 1 : 0; }
-    U.uNight.value.w = ctx ? ctx.marks(lx, ly, lz, dt) : 0;
+    U.uNight.value.w = ctx ? ctx.marks(at, dt) : 0;
     const wind = U.uWind.value; wind.w += dt * (0.6 + wind.y * 1.6);
-    this.weather.update(m, lx, ly + 3, lz);
+    this.weather.update(m, at);
     if (this.moodSeen === m.version) return;
     this.moodSeen = m.version;
     const wy = m.num('windYaw') * DEG; wind.x = Math.sin(wy); wind.y = m.num('wind'); wind.z = Math.cos(wy);
