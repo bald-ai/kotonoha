@@ -34,7 +34,7 @@ export class Hub {
   /** カメ from the lamp street: a camera until she took the ラ away. It is slow, but it comes. */
   private kame: Turtle | null = null;
   private async photo(first = false): Promise<void> { const m = this.m, k = this.kame; if (!k) return; if (!first) { await k.turnTo(m.her); void m.her.play('wave'); } void k.play('flash'); await m.ctx.wait(0.5); audio.sfx('switch', { pitch: 6, gain: first ? 0.8 : 1 }); fx.rays([k.pos.x, k.pos.y + 0.65, k.pos.z], { size: first ? 2.6 : 0.9, quiet: true }); await m.ctx.wait(1.2); void k.play('blink'); }
-  private get ready(): boolean { return [0, 1, 2].every((n) => this.m.is(`str.${n}`)); }
+  private get ready(): boolean { const m = this.m; return m.is('str.0') && m.is('str.1') && m.is('str.2'); }
   /** The box hums and waits for a press. */
   private get live(): boolean { return this.ready && !this.m.is('tree') && !this.busy; }
 

@@ -49,7 +49,9 @@ export class Market implements Pack {
   take(p: Pack): void { Object.assign(this, p); }
   get her(): Courier { return this.ctx.player as Courier; }
   get chika() { return this.cast.chika; }
-  is(k: string): boolean { return this.g.is(k); }
+  /** Asked hundreds of times in every frame: the full name of a flag is put together only once. */
+  is(k: string): boolean { let f = this.keys.get(k); if (f === undefined) this.keys.set(k, (f = `a3s4.${k}`)); return store.is(f); }
+  private readonly keys = new Map<string, string>();
   mark(k: string): void { this.g.mark(k); }
   /** The scenes before this one are in the build and she has walked through them. */
   get full(): boolean { return store.is('cabinDone'); }
@@ -66,9 +68,22 @@ export class Market implements Pack {
   /** Over whom Chika's words stand. At the fuse box they move over the blank screens of the arch: the letters she calls out must stay free. */
   private readonly mouth = new Vector3();
   update(): void { const c = this.cast.chika.pos, k = this.full || this.is('arch') ? 0 : 1; this.mouth.set(c.x + ASIDE[0] * k, c.y, c.z + ASIDE[1] * k); this.cull(); }
-  /** Whoever is not in the picture is not drawn. (The renderer cannot know: their bodies move in the shader.) */
-  private cull(): void { const { app, cam } = this.ctx, s = this.spot, W = app.width, H = app.height; const shut = this.is('arch') ? null : this.full ? BEHIND : BEHIND_BOX; for (const id in this.cast) { const a = this.cast[id as FolkId], p = a.pos, r = 2.6 * cam.pixelsPerMetre(p.x, p.y, p.z), on = a.visible && !shut?.has(id) && cam.project(p.x, p.y, p.z, s) && s.x > -r && s.x < W + r && s.y > -r && s.y < H + r; for (const q of a.puppets) if (q.visible !== on) q.visible = on; } }
-  private readonly spot = { x: 0, y: 0 };
+  /**
+   * Whoever is not in the picture is not drawn (the renderer cannot know: their bodies move in the shader), and whoever sits behind the closed arch
+   * sleeps. Looked at again when the view moves, when the arch opens, and four times a second.
+   */
+  private cull(): void {
+    const { app, cam } = this.ctx, shut = this.is('arch') ? null : this.full ? BEHIND : BEHIND_BOX, p = cam.cam.position, f = cam.fwd, e = this.eye;
+    if (shut === this.shut && ++this.rest < 15 && Math.abs(p.x - e[0]) + Math.abs(p.y - e[1]) + Math.abs(p.z - e[2]) < 0.03 && Math.abs(f.x - e[3]) + Math.abs(f.y - e[4]) + Math.abs(f.z - e[5]) < 0.003) return;
+    e[0] = p.x; e[1] = p.y; e[2] = p.z; e[3] = f.x; e[4] = f.y; e[5] = f.z; this.rest = 0; const s = this.spot, W = app.width, H = app.height; if (!this.folk.length) this.folk.push(...(Object.keys(this.cast) as FolkId[]));
+    for (const id of this.folk) {
+      const a = this.cast[id], q = a.pos, hid = shut !== null && shut.has(id), r = 2.6 * cam.pixelsPerMetre(q.x, q.y, q.z), on = a.visible && !hid && cam.project(q.x, q.y, q.z, s) && s.x > -r && s.x < W + r && s.y > -r && s.y < H + r;
+      for (const b of a.puppets) if (b.visible !== on) b.visible = on;
+      if (shut !== this.shut) { const u = a as { update?: unknown }; if (hid) u.update = asleep; else delete u.update; }
+    }
+    this.shut = shut;
+  }
+  private readonly spot = { x: 0, y: 0 }; private readonly eye = new Float32Array(6); private readonly folk: FolkId[] = []; private rest = 99; private shut: ReadonlySet<string> | null = null;
   /** Where something is on the screen, for the ear. */
   pan(x: number): number { return Math.max(-0.8, Math.min(0.8, (x - this.ctx.cam.cam.position.x) / 14)); }
   /** A line. `act` goes with it. Resolves when it has been read. */
@@ -122,6 +137,7 @@ export class Market implements Pack {
   goTo(to: V2 | V3, face?: Spot | number): Promise<boolean> { return this.her.walkTo(to as Spot, face === undefined ? {} : { face }); }
 }
 const ASIDE = ((p): readonly [number, number] => [p[0] - ARCH[0], p[2] - ARCH[2]])(byArch(-1.45, 0));
+const asleep = (): void => { /* nobody can see them breathe */ };
 /** Who sits behind the paper screens (and behind the fuse box) while the arch is shut. */
 const BEHIND: ReadonlySet<string> = new Set(['she', 'he', 'noel', 'moka']), BEHIND_BOX: ReadonlySet<string> = new Set([...BEHIND, 'kidA', 'kidB', 'kidC']);
 const NAMES: Partial<Record<FolkId, string>> = { chika: 'Chika', noel: 'the smallest lamp', moka: 'Moka', seller: 'the word-seller', kidA: 'a child', kidB: 'a child', kidC: 'a child', she: 'a guest', he: 'a guest', big: 'the enormous man', girl: 'a girl', boy: 'a boy', taro: 'Taro', snowman: 'the snowman' };
