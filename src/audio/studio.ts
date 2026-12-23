@@ -88,9 +88,10 @@ export class Studio {
   }
   private peak(): number { let p = 1e-9; for (const c of [this.l, this.r]) for (let i = 0; i < this.n; i++) { const a = Math.abs(c[i]); if (a > p) p = a; } return p; }
   /** Normalise to a peak in dB. */
-  done(peak: number, tidy = true): this { const p = this.peak(); return this.finish(db(peak) / p, p, tidy); }
+  done(peak: number, tidy = true): this { this.eq('hp', 26, 0.6); const p = this.peak(); return this.finish(db(peak) / p, p, tidy); }
   /** Normalise to a loudness: the loudest 0.4 s (K-weighted, as in broadcast) gets `lufs`, unless the peak would pass -4 dB. This is how all effects stay in proportion. */
   level(lufs: number, tidy = true): this {
+    this.eq('hp', 30, 0.6); // nothing below hearing: it only eats headroom
     const { sr } = this, p = this.peak(), w = Math.round(0.4 * sr), hop = Math.round(0.05 * sr), e = new Float64Array(Math.ceil(this.n / hop) + 9); let best = 1e-15;
     for (const c of this.stereo ? [this.l, this.r] : [this.l]) { const a = new Biquad('hs', 1500, 0.707, sr, 4), b = new Biquad('hp', 38, 0.5, sr); for (let i = 0; i < this.n; i++) { const y = b.tick(a.tick(c[i])); e[Math.floor(i / hop)] += y * y; } }
     for (let i = 0; i + 8 <= e.length; i++) { let s = 0; for (let k = 0; k < 8; k++) s += e[i + k]; if (s / w > best) best = s / w; }

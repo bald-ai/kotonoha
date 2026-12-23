@@ -36,7 +36,7 @@ export const CUES = [
   'deep',       // II-1: the eye of the turtle, one very low note, bell and breath
   'moon',       // II-F: "tsuki ga kirei desu ne", five notes on a flute
   'scale',      // III-4: a scale that forgets to stop, 6 s, for the bulbs running up the tree
-  'treelight',  // III-4: the star: everybody at once, 10 s
+  'treelight',  // III-4: the star: everybody on the first beat, 12 s and a long end
   'name',       // her name rises: the first line of the letter, slowly, with the light on (15 s)
   'shrink',     // IV-2: the world shrinks, a gong slides up into a plink at 2.5 s
   'climb',      // IV-2: rumble and one long bowed note rising, 3.2 s the lantern mountain

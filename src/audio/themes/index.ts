@@ -11,11 +11,11 @@ import { elders, seasons, steles, summit, tree } from './summit.ts';
 export const LAYERS = 7;
 export const THEMES: Record<SceneMusic, Theme> = {
   title, prologue,
-  trailhead: { ...stone, form: 'A A2 B K A C B A2' },
+  trailhead: { ...stone, gain: -0.5, form: 'A A2 B K A C B A2' },
   shrine: { ...stone, bpm: 60, form: 'S M SM A2 S M B SM', moods: { day: 'S A2', night: 'M C', both: 'SM B' } },
-  grove: { ...stone, bpm: 72, form: 'R R A2 R K R B' }, // one tree, two trees, a wood
-  terraces: { ...stone, form: 'T T2 T A T2 K' },
-  gate: { ...stone, bpm: 64, form: 'W B W A2 W K' },
+  grove: { ...stone, gain: -1, bpm: 72, form: 'R R A2 R K R B' }, // one tree, two trees, a wood
+  terraces: { ...stone, gain: -1.2, form: 'T T2 T A T2 K' },
+  gate: { ...stone, gain: -0.7, bpm: 64, form: 'W B W A2 W K' },
   ferry: river, pools, theatre, garden, finale,
   cablecar, shops: lantern, robot, market,
   seasons, steles, elders, tree,
