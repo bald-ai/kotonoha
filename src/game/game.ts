@@ -32,6 +32,7 @@ const here0 = (): Here => ({ v: 2, scene: '', at: false, x: 0, y: 0, z: 0, yaw: 
 /** What stays when she starts again. */
 const KEEP = ['settings', 'gift'];
 
+const nothing = (): object => ({});
 export class Game implements GamePort {
   ui: UiPort = new NullUi();
   readonly lex: Lexicon;
@@ -282,9 +283,9 @@ export class Game implements GamePort {
   async begin(fresh = false): Promise<void> {
     const a = this.app;
     if (fresh) {
-      const keep = KEEP.map((n) => [n, store.section(n, () => ({}))] as const), before = this.here.done || this.here.before;
+      const keep = KEEP.map((n) => [n, store.section(n, nothing)] as const), before = this.here.done || this.here.before;
       store.reset();
-      for (const [n, v] of keep) Object.assign(store.section(n, () => ({})), v);
+      for (const [n, v] of keep) Object.assign(store.section(n, nothing), v);
       this.here.before = before; bus.emit('book:changed');
     }
     // Through the cover picture, because the first scene begins with it. Built anew even if she is there already: it is another story now.

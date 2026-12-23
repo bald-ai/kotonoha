@@ -173,5 +173,6 @@ export class Pipeline {
   /** Start compiling what every picture needs. */
   compile(close = false): void { for (const m of [this.edge, this.wash, this.print, this.brush]) this.lean.compileMaterial(m); if (this.proof) this.lean.compileMaterial(this.present); if (!close) this.compileRest(); }
   /** What a close view (SceneCtx.only) at full resolution doesn't need. */
-  compileRest(): void { for (const m of [this.present, this.sky]) this.lean.compileMaterial(m); }
+  compileRest(): void { for (const m of this.others) this.lean.compileMaterial(m); }
+  get others(): RawShaderMaterial[] { return [this.present, this.sky]; }
 }

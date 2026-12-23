@@ -482,7 +482,10 @@ export class Lean {
 
   /** Start compiling every material under these roots. */
   compile(...roots: Object3D[]): void { for (const r of roots) r.traverse((o) => { const m = o as Mesh; if (m.isMesh && !this.mats.get(m.material as RawShaderMaterial)) this.material(m.material as RawShaderMaterial); }); }
-  compileMaterial(m: RawShaderMaterial): void { if (!this.mats.get(m)) this.material(m); }
+  /** Starts the program of a material. Returns whether it is a new one. */
+  compileMaterial(m: RawShaderMaterial): boolean { if (this.mats.get(m)) return false; const n = this.progs.size; this.material(m); return this.progs.size > n; }
+  /** Does this browser compile in the background? Otherwise it stands still at the first question about any program until all that were asked for are done. */
+  get background(): boolean { return this.par !== null; }
   /** Are all started programs usable? Never waits when the browser compiles in the background; otherwise works for about 10 ms per call. */
   compiled(): boolean {
     const t = performance.now(); let all = true;

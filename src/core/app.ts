@@ -551,7 +551,7 @@ export class App {
     for (const r of [c.scene, c.paint, c.ink, c.fx, c.castStill, c.castLive]) sort(r, true);
     this.hurried = !!few;
     if (!first) lean.compile(this.common); if (!few) this.pipe.compileRest();
-    for (const m of now) lean.compileMaterial(m.material as RawShaderMaterial);
+    for (const m of now) if (lean.compileMaterial(m.material as RawShaderMaterial) && !lean.background && !first) { await this.turn(); lean.compiled(); } // (one at a time: see Lean.background)
     if (!params.manual) this.practice = Math.max(this.practice, 1500);
     while (!lean.compiled()) { if (!first) this.drill(6); await this.turn(); }
     this.mark('scene compiled');
@@ -565,17 +565,28 @@ export class App {
     if (!first) for (const end = performance.now() + (this.practised < 900 ? 120 : 60); this.practice > 0 && performance.now() < end; ) { this.drill(12); await this.turn(); }
     this.practiceEnd = performance.now() + 30000; // in idle moments only: it takes a second of work in all
     this.mark('scene warm');
-    if (first) void this.settle(c, rest); else { this.through = true; this.settledNow(); }
+    if (first) void this.settle(c, rest); else { this.through = true; this.settledNow(); void this.goOn(); }
   }
   /** The cover is up: now, a little per frame, what is not in the first picture. */
   private async settle(c: SceneCtx, rest: Mesh[]): Promise<void> {
-    const lean = this.pipe.lean; await c.opened; lean.compile(this.common); this.pipe.compileRest(); for (const m of [MAT.world, MAT.worldDepth, ...MAT.puppet]) lean.compileMaterial(m); for (const m of rest) lean.compileMaterial(m.material as RawShaderMaterial);
-    const pause = (): Promise<void> => (this.wanted ? macro() : this.nextFrame());
+    const lean = this.pipe.lean, pause = (): Promise<void> => (this.wanted ? macro() : this.nextFrame()); await c.opened;
+    // One program per picture: asked for all at once they would hold up the title, which is just being written.
+    const mats = new Set<RawShaderMaterial>([...this.pipe.others, MAT.world, MAT.worldDepth, ...MAT.puppet]); this.common.traverse((o) => { if ((o as Mesh).isMesh) mats.add((o as Mesh).material as RawShaderMaterial); }); for (const m of rest) mats.add(m.material as RawShaderMaterial);
+    for (const m of mats) if (lean.compileMaterial(m)) { await pause(); lean.compiled(); }
     while (!lean.compiled()) await pause();
     let n = 0; for (const m of rest) { n += 4000 + lean.upload1(m); if (n > 24000) { n = 0; await pause(); } }
     for (const job of c.rest.splice(0)) { if (c.gone) break; await job(); }
-    this.hurried = this.wanted = false; this.through = true; this.mark('settled'); this.settledNow();
+    this.hurried = this.wanted = false; this.through = true; this.mark('settled'); this.settledNow(); void this.goOn();
   }
+  private readonly after: (() => unknown)[] = [];
+  /** Work for the time behind the title, when the first picture has everything it needs: fonts, paper, pencil, sound, jokes. One thing after the other, each begins in a picture of its own, so that the title never stands still. */
+  behind(job: () => unknown): void { this.after.push(job); if (this.through) void this.goOn(); }
+  private async goOn(): Promise<void> {
+    if (this.going) return; this.going = true;
+    for (let job = this.after.shift(); job; job = this.after.shift()) { if (!params.manual) await this.nextFrame(); try { await job(); } catch (err) { console.error('behind the title', err); } }
+    this.going = false;
+  }
+  private going = false;
   /** She has pressed start: what is left of settling does not wait for pictures any more (a computer without a graphics card shows one in two seconds). */
   hasten(): void { this.wanted = !this.through; }
   private wanted = false; private through = false;

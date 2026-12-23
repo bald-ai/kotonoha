@@ -85,7 +85,7 @@ export class Ink {
     app.over.push(this.pad, { active: false, needsRender: false, update: () => this.tick(), render() { /* nothing to show */ } });
     bus.on('resize', ({ w, h }) => { if (this.pad.active) this.pad.resize(w, h, gpu.gl.drawingBufferWidth / w); });
     // Bake the leaf as soon as the first picture is up, so that the first one does not hitch. Tools that turn the crank by hand wait until it is needed.
-    if (!app.params.manual) void app.settled.then(() => this.prepare());
+    if (!app.params.manual) app.behind(() => this.prepare());
     app.canvas.addEventListener('webglcontextrestored', () => { // after the pipeline has made its own things again
       gpu.restore(); this.atlas.repaint(); this.large?.repaint(); this.pad.restore();
       app.draw(); // the world may be held behind the leaf: it needs its picture back too

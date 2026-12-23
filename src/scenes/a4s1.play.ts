@@ -53,6 +53,7 @@ export interface Ears { changed?(was: Garden, live: boolean, from: V3 | null): v
 type FruitAt = 'none' | 'tree' | 'moving' | 'bear' | 'gone';
 const PANELS = ['panel0', 'panel1', 'panel2', 'panel3'] as const;
 
+const nowhere = (): { x?: number; z?: number } => ({}); // (out here: the store remembers it, and with it everything it can see)
 export class Play {
   readonly g: Stage;
   private state: Garden = start();
@@ -232,7 +233,7 @@ export class Play {
 
   /** The save knows x and z, not the storey. Runs after the game has put her where she stood. */
   storey(): void {
-    const c = this.ctx, p = c.player, y = this.g.num('floor'), h = store.section('here', () => ({}) as { x?: number; z?: number });
+    const c = this.ctx, p = c.player, y = this.g.num('floor'), h = store.section('here', nowhere);
     if (y && h.x !== undefined && h.z !== undefined && Math.abs(p.pos.y - y) > 1) p.place([h.x, y, h.z]);
     this.under = quarterOf(p.pos.x, p.pos.y, p.pos.z); this.p.sea.jump({ sky: zones(this.s, this.ever, this.under).sky! }); this.weather(0);
   }

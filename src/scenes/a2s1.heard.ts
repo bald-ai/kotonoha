@@ -151,10 +151,11 @@ export class Word {
   readonly lights: Light[] = []; readonly signs: string[]; readonly sounds: string[]; readonly pos = new Vector3(); board: Board | null = null; there = false; pulse = -0; set: HeardSet | null = null;
   constructor(readonly def: WordDef) { this.signs = beats(def.text); this.sounds = toBeatRomaji(def.text).split('-'); }
 }
+const none = (): Record<string, SetSave> => ({}); // (out here: the store remembers it, and with it everything it can see)
 export class HeardSet {
   readonly rules: WordSet; busy = false; idle = 0; private round = 0;
   constructor(readonly h: Heard, readonly def: HeardSetDef) {
-    const all = store.section('heard', () => ({}) as Record<string, SetSave>), key = `${h.ctx.id}/${def.id}`; all[key] ??= newSet();
+    const all = store.section('heard', none), key = `${h.ctx.id}/${def.id}`; all[key] ??= newSet();
     this.rules = new WordSet(def.words.map((w) => ({ id: w, is: [def.is[w]] })), (b) => b, all[key], () => store.touch());
   }
   get done(): boolean { return this.rules.done; }

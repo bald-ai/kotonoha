@@ -107,7 +107,7 @@ export function installFx(app: App, game?: { gag: unknown; extra: unknown }): Ga
     m.update(dt); g.update(dt);
   });
   // Every joke is made ahead of time, in the pauses between frames. (One that is wanted before that is made when it is played.) The first picture is more urgent.
-  void app.settled.then(() => app.chore((function* () { yield* g.warm(); warm = true; })()));
+  app.behind(() => app.chore((function* () { yield* g.warm(); warm = true; })()));
   app.report('fx', () => ({ gag: g.act.playing ? Math.round(g.act.t * 100) / 100 : null, extra: g.event.playing ? Math.round(g.event.t * 100) / 100 : null, warm }));
   return g;
 }

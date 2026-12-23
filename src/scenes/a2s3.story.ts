@@ -66,6 +66,7 @@ const v = new Vector3(), qt = new Quaternion();
 /** Lent out every frame, never kept. */
 const AT3: [number, number, number] = [0, 0, 0], AT4: [number, number, number, number] = [0, 0, 0, 1];
 
+const unseen = (): Record<string, 1> => ({}); // (out here: the store remembers it, and with it everything it can see)
 export class Story {
   readonly g: Stage;
   readonly beam: (string | null)[] = [null, null, null];
@@ -392,7 +393,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     this.rest(1.2); await t.fresh();
   }
   /** In the free show the narrator reads out what the row meant, once for every new one. */
-  private watched(k: string, english: string): void { const seen = store.section('a2s3.plays', () => ({}) as Record<string, 1>); if (seen[k]) return; seen[k] = 1; store.touch(); if (english) void game.ui.narrate(english); if (Object.keys(seen).length % 10 === 0) { audio.cue('secret'); this.react('clap', 1); } }
+  private watched(k: string, english: string): void { const seen = store.section('a2s3.plays', unseen); if (seen[k]) return; seen[k] = 1; store.touch(); if (english) void game.ui.narrate(english); if (Object.keys(seen).length % 10 === 0) { audio.cue('secret'); this.react('clap', 1); } }
 
   // ───────────────────────────────────────────────────────────────── K5: the dark
   /** The three frogs are the only ones left, and they look at her. */

@@ -37,7 +37,7 @@ async function main(): Promise<void> {
   app.run();
   // Sound: music begins with her first click, tap or key. The workshop wants a processor of its own for some seconds, so it starts when the first
   // picture is up, or with that click if she is faster. A still picture (#t=…) needs none.
-  if (params.t === null) void Promise.race([app.settled, new Promise<void>((r) => { for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => r(), { capture: true, once: true }); })]).then(() => audio.init());
+  if (params.t === null) void Promise.race([new Promise<void>((r) => { app.behind(r); }), new Promise<void>((r) => { for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => r(), { capture: true, once: true }); })]).then(() => audio.init());
   const door = !params.scene && params.t === null && (!params.manual || params.has('cover'));
   await app.boot(door && !params.manual && game.climb() === 'new'); // the very first cover is two hands and an envelope
   // The front door. Tests and bots go straight into a scene: #scene=…, or #manual without #cover (then: where she stopped, else the first one).

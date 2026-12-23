@@ -54,7 +54,7 @@ export class Store {
   /** All flags, for debugging. */
   flags(): Readonly<Record<string, Flag>> { return this.data.flags; }
 
-  /** A module's own saved object. Missing fields are filled in from init(), so old saves keep working. Ask again after a load. */
+  /** A module's own saved object. Missing fields are filled in from init(), so old saves keep working. Ask again after a load. init is remembered for the whole game: write it at the top of a module, never inside a place (it would keep that place in memory). */
   section<T extends object>(name: string, init: () => T): T {
     const have = this.data.sec[name];
     if (have && typeof have === 'object') {

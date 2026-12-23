@@ -12,7 +12,7 @@ export async function whoHolds(what = 'SceneCtx', most = 12) {
   for (let h = 0; h < z; h++) {
     const i = q[h];
     for (let k = first[i]; k < first[i + 1]; k++) {
-      const t = eT[E[k * ef]], name = E[k * ef + 1]; if (t === 'weak' || (t === 'internal' && /weak/i.test(T[name] ?? ''))) continue;
+      const t = eT[E[k * ef]], name = E[k * ef + 1]; if (t === 'weak' || (t === 'internal' && /weak/i.test(T[name] ?? '') && Number(/^part of key .*?@(\d+)\)/.exec(T[name])?.[1]) !== N[i * nf + 2])) continue; // (what a WeakMap keeps for a key is held by that key)
       const j = E[k * ef + 2] / nf; if (from[j] < 0) { from[j] = i; via[j] = k; q[z++] = j; }
     }
   }
