@@ -526,6 +526,7 @@ sys.nosave | This browser will not remember where you were. Leave the page open.
 meta.title | Kotonoha
 meta.about | A mountain in winter. Nobody can read the signs.   # link preview. No fox, no letter
 cover.go | Go on   # when there is a saved climb
+cover.home | おかえり。   # after the end, every time she opens the file. The answer to Chika's いってらっしゃい. No translation unless she taps it
 cover.read | Read it again   # after the end
 cover.walk | Walk up again
 cover.answer | Write back
@@ -668,7 +669,7 @@ Speech is shown, never a voice. Stone: one sign at a time. River and Lantern: wh
 
 ## 5. The Letter
 
-Merged from the language lead's draft and mine. The same page in the prologue and at the end. In the prologue two mittens hold it by its edges, and what must not be seen is under them or in the fold: nowhere does 手紙, 好き or a name show.
+The text lives in `src/lang/letter.ts` (language lead); this section says what it is for. Merged from the language lead's draft and mine. The same page in the prologue and at the end. In the prologue two mittens hold it by its edges, and what must not be seen is under them or in the fold: nowhere does 手紙, 好き or a name show.
 
 | | Japanese | English | |
 |---|---|---|---|
@@ -683,7 +684,7 @@ Merged from the language lead's draft and mine. The same page in the prologue an
 | 8 | この手紙を読む人は、あなたです。 | *The one who reads this letter is you.* | **inside the fold** |
 | 9 | だから、言います。 | *So I will say it.* | **inside the fold** |
 | 10 | あなたが大好きです。 | *I love you.* | **inside the fold** |
-| 11 | さむいですね。コーヒーを飲みましょう。 | *It's cold, isn't it. Let's have some coffee.* | Moka |
+| 11 | さむいですね。コーヒーをのみましょう。 | *It's cold, isn't it. Let's have some coffee.* | Moka |
 | 12 | メリークリスマス。 | *Merry Christmas.* | **echo**, Act III: the banner |
 | foot | **{FROM}より** | *From {from}* | under her left thumb in the prologue |
 
@@ -814,7 +815,7 @@ gp.done | Done. This is the file for her. Keep this page to yourself.
 ## 7. For the others
 
 ### Japanese needed (language lead)
-- **New for the Letter:** でも · 来ました · きれい · ね · だから · 言います · さむい · 飲みましょう (ましょう first in いきましょう, はじめましょう) · 大好き (never taught, never listed: she finds it) · より · あなたが好きな人より (both readings are attested; please confirm the wording).
+- **New for the Letter:** でも · 来ました · きれい · ね · だから · 言います · さむい · のみましょう (ましょう first in いきましょう, はじめましょう) · 大好き (never taught, never listed: she finds it) · より · あなたが好きな人より (both readings are attested; please confirm the wording).
 - **For the characters:** ください · ない · いいえ · いきましょう · はじめましょう · おわり · いっしょに · そうですね · よみましたか · ヨシ · ゼロ ワン · サムイ ノム · ダメ · スキ キス · いってらっしゃい (in Lantern letters).
 - **No longer needed:** 思う. 花 and 雪 are in the picture, not in the text.
 - **Homes to change in `words.ts`,** so that the test "letter ⊆ taught" passes on the 12-place spine. Checked against main at 07:08: these have no entry there yet, or live in a place that is off the spine.
