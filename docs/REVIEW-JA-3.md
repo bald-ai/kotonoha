@@ -146,7 +146,7 @@ Compared: `git diff 6353998..main` (src, STORY, docs/acts, docs/design), and wha
 ### What people say and what words do
 | String | Read | Means | Place | |
 |---|---|---|---|---|
-| signs on things (`obey.ts`), about 70 | not spoken | the thing does what the sign says | everywhere (feel) | ok: each does something a Japanese would expect. Taste: 川 thrown at the night sky is 天の川, the Milky Way, as in I-2; here it rains |
+| signs on things (`obey.ts`), 60 signs | not spoken | the thing does what the sign says | everywhere (feel) | ok: each does something a Japanese would expect. Taste: 川 thrown at the night sky is 天の川, the Milky Way, as in I-2; here it rains |
 | き · かわ | ki · kawa | tree · river | II-1, Nagi | ok |
 | わに | wani | crocodile | II-1, board | ok |
 | いか いす ねこ はさみ おにぎり | ika isu neko hasami onigiri | squid, chair, cat, scissors, rice ball | II-2, wishes | ok |
@@ -166,7 +166,7 @@ Compared: `git diff 6353998..main` (src, STORY, docs/acts, docs/design), and wha
 | サムイ… スキ… キス？ ピカピカ！ ガタガタ… ドウゾ！ | samui… suki… kisu? pikapika! gatagata… douzo! | cold… I like… kiss? shining! rattle… here you are! | III-4 | ok |
 | ヒトツ！ マタ ヒトツ！ · 一つ · また 一つ | hitotsu! mata hitotsu! | one! and another! | III-4 | ok |
 | ハイッテマス！ メリークリスマス！ イッテラッシャイ！ アレ？ ダメ… | haittemasu! … itterasshai! are? dame… | Occupied! Merry Christmas! Go, and come back! Huh? No good… | III-2, III-4 | ok |
-| the stall signs with one letter of another one | none is a word | | III-4 | told, 1 |
+| the stall signs with one letter of another one (836 different ones for all names) | no sense intended | with the patch: nothing coarse, and no foreign word she knows. A few short ones are words by chance (ハシ, タン, ザル): harmless | III-4 | told, 1 |
 | コーヒー and ホテル change places | koohii · hoteru | coffee · hotel | III-2 | ok |
 | たかい！ · ひくい？ · かわ？ | takai! · hikui? · kawa? | High! (and: expensive!) · Low? · A river? | IV-2 | ok |
 | 大きい · 葉 with は above it | ookii · ha | big · leaf | IV-2, IV-3 | ok |
