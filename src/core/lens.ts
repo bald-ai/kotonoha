@@ -80,7 +80,7 @@ export class Lens {
     if (!this.on || !this.touched || shot.eye || shot.near === false || !named(c, shot) || s.flood || this.open > 0) { a[4] = s.flood ? 1.25 : 0.8; return; }
     if (s.act[3] > 0 && s.act[4] > 0) { this.f.set(s.act[0], s.act[1] + s.act[4] * 0.5, s.act[2]); this.both(c, p, this.f, Math.max(s.act[4] * 0.6, s.act[3]), ACT, s.covered); a[4] = 1.3; return; }
     if (s.scripted) { a[4] = 0.9; return; }
-    if (this.hold > 0) { this.both(c, p, this.at, this.size, SPEAK, s.covered); return; }
+    if (this.hold > 0) { this.there(c, p, this.at, this.size, s.covered); return; }
     if (s.using || (this.linger > 0 && this.had)) { if (this.far) this.there(c, p, this.last, this.lastR, s.covered); else this.both(c, p, this.last, this.lastR, WORK, s.covered); return; }
     this.had = false; if (s.her.walking) this.far = false; if (this.far) { a[4] = 0.7; return; } // she works from where she stands, on things all over the picture: the next one may be anywhere
     if (this.quiet > (s.finger ? 2.5 : 5)) { a[4] = 0.42; return; }
@@ -88,9 +88,9 @@ export class Lens {
   }
   /** Her alone, a little below the middle. */
   private on1(c: CameraRig, p: Vector3, tall: number, covered: boolean): void { const a = c.ask; a[0] = p.x; a[1] = p.y + 0.55 + tall * (covered ? -0.05 : 0.12) * c.up.y; a[2] = p.z; a[3] = tall; }
-  /** A thing that she uses from afar: she and it when both fit into half of the picture, otherwise the thing. */
+  /** A place where something happens, or a thing that she uses from afar: she and it when both fit into half of the picture, otherwise the thing. */
   private there(c: CameraRig, p: Vector3, q: Vector3, r: number, covered: boolean): void {
-    const a = c.ask; this.both(c, p, q, r, WORK, covered); if (a[3] < c.whole * 0.55) return; const T = Math.max(6.4, r * 3.4); a[0] = q.x; a[1] = q.y + T * (covered ? -0.08 : 0); a[2] = q.z; a[3] = T;
+    const a = c.ask; this.both(c, p, q, r, SPEAK, covered); if (a[3] < c.whole * 0.55) return; const T = Math.max(6.4, r * 3.4); a[0] = q.x; a[1] = q.y + T * (covered ? -0.08 : 0); a[2] = q.z; a[3] = T;
   }
   /** Her and a thing. */
   private both(c: CameraRig, p: Vector3, q: Vector3, r: number, tall: number, covered: boolean): void {

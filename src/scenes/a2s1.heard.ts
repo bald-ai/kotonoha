@@ -315,7 +315,7 @@ export class Heard {
     w.lights.forEach((l, i) => { l.delay = i * 0.13; l.stiff = 1; l.litTo = 0.95; this.ctx.after(0.42 + i * 0.13, () => { if (w.board !== b) return; audio.beat(w.signs[i], 0.8, this.pan(l.tx, l.ty, l.tz)); audio.sfx('hang', { gain: 0.5, pan: this.pan(l.tx, l.ty, l.tz), pitch: i * 2 }); l.vy -= 0.8; }); });
     this.g.progress(); game.lex.see(w.def.text, `${this.g.place}:~string`, { heard: true });
     s.def.hung?.(w.def.id, b.def.id);
-    this.refresh();
+    this.refresh(); const near = w.lights[0]; if (near) this.ctx.app.lens.look([near.tx, near.ty + 0.7, near.tz], 1.9, 1.3); // does it fit? The camera goes and looks
     this.ctx.after(0.55 + w.lights.length * 0.13, () => { this.flying--; if (s.now === round && s.rules.full) void this.judge(s, round); });
   }
   private async judge(s: HeardSet, round: number): Promise<void> {
