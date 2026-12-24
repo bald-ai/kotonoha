@@ -94,7 +94,7 @@ export class Ride {
 
   arrive(live: boolean): void {
     const { p, ctx } = this, e = p.engine; p.up = true; p.mark('top'); p.shift = 0; p.track = UP; p.wire.hide(); this.brushed = p.g.num('brushed'); this.heap(); p.settle(); ctx.cam.floorY = 0; e.effort = 0; e.mood('hope'); e.face = 2.7; ctx.mood.set({ wind: 0.08, snowfall: 0.35 }); p.sky.at(TOP.x - 26, 23, 0.72, 0.9, -7, 40, TOP.x + 34); this.beam(0); p.her.nav = ctx.nav; p.g.fox.body.nav = ctx.nav; p.her.settle('stand'); p.her.lookAt(null);
-    if (live) { p.her.place([TOP.x + 1.0, 0, 3.0], 1); p.her.scarf.reset(); p.g.fox.show([TOP.x + 1.8, 0, 3.4]); p.g.fox.follow(); p.g.progress(); } p.beru.place([TOP.x - 3.4, 0, 2.6], 0.6); p.beru.settle('stand'); ctx.cam.target = p.her; ctx.cam.cut('top'); if (p.is('far')) this.restoreFar();
+    if (live) { p.her.place([TOP.x + 1.0, 0, 3.0], 1); p.her.scarf.reset(); p.g.fox.show([TOP.x + 1.8, 0, 3.4]); p.g.fox.follow(); p.g.progress(); } p.beru.place([TOP.x - 7.4, 0, 2.7], 0.5); p.beru.settle('stand'); ctx.cam.target = p.her; ctx.cam.cut('top'); if (p.is('far')) this.restoreFar();
   }
   /** Three strokes with the mitten, from the wrong end; then she leans on it with both hands. */
   private async brush(): Promise<void> {

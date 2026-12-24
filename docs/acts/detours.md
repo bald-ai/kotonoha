@@ -7,6 +7,7 @@ Places of `docs/EXPANSION.md` that lie beside the road. Only the lines stand her
 ```strings
 scene.3-d | Nothing Begins with N
 d3.arrive | The night train has been ready for a hundred years. It only has to be put in the right order.
+d3.name | Its name is Train. So far it is only an engine.
 d3.same | The same sign on both sides. Now they do not want to let go.
 d3.alone | It leaves on time every night. Nobody has ever come along.
 d3.n | He has looked for a hundred years. No word begins like this.

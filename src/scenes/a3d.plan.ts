@@ -37,11 +37,11 @@ export const HOME = { toilet: f(1.4), door: f(5.5), soup: f(10.7), pudding: b(-1
 
 export const P = {
   platform: { x0: -9.5, x1: 15, z0: 6.5, z1: 9.4, y: -1.2 },
-  her: [6.0, -1.2, 7.3] as V3, beru: [7.7, -1.2, 7.25] as V3,
-  engine: [-6.5, FRONT.y, FRONT.z] as V3, shed: [-9.4, 0.24, -6.2] as V3, list: [-6.35, 3.05, -4.42] as V3, lever: [-3.6, 0.24, 0.5] as V3,
+  her: [5.5, -1.2, 7.3] as V3, beru: [6.9, -1.2, 7.25] as V3, back: [8.45, -1.2, 7.35] as V3,
+  engine: [-6.5, FRONT.y, FRONT.z] as V3, shed: [-9.4, 0.24, -6.2] as V3, list: [-6.35, 3.05, -4.42] as V3, lever: [-2.15, 0.24, 0.5] as V3,
   signal: [-3.95, 1.25, -5.0] as V3,
   /** where the ground ends and the viaduct begins */ edge: -13.5,
-  /** the wire on which the whole train hangs once more, as one word */ wire: { x0: -4.5, y: 4.95, z: -8.3, step: 0.70, size: 0.60 },
+  /** the wire on which the whole train hangs once more, as one word */ wire: { x0: -3.75, y: 4.95, z: -8.3, step: 0.70, size: 0.60 },
 } as const;
 /** One arch of the viaduct, and how many of them. */
 export const BAY = { w: 6.8, n: 18, deep: 34 } as const;
@@ -52,9 +52,9 @@ export const SIGNAL = { size: 0.46, y0: 2.45, step: 0.49, z: 0.13, arm: 3.02 } a
 export const TOP = { x: -1500, y: 0, z: 0 } as const;
 
 export const shots: { main: Shot } & Record<string, Shot> = {
-  main: { look: [1.4, 1.55, 0], yaw: 0, pitch: 14, fov: 24, frame: [21, 11.8], tall: { look: [2.6, 1.5, 0], frame: [12, 18] } },
+  main: { look: [1.4, 1.42, 0], yaw: 0, pitch: 14, fov: 24, frame: [21.4, 12.04], tall: { look: [2.6, 1.5, 0], frame: [12, 18] } },
   joint: { look: [2.0, 0.4, 5], yaw: 0, pitch: 12, fov: 24, frame: [9.6, 5.4], tall: { frame: [6.4, 9] } },
-  shed: { look: [-6.3, 2.35, -2.6], yaw: 0, pitch: 11, fov: 24, frame: [9.2, 5.2], tall: { frame: [6.6, 10] } },
+  shed: { look: [-5.75, 2.3, -2.6], yaw: 0, pitch: 11, fov: 24, frame: [9.9, 5.6], tall: { frame: [6.6, 10] } },
   signal: { look: [-2.1, 3.0, -5.6], yaw: 0, pitch: 11, fov: 24, frame: [8.4, 4.72], tall: { frame: [5.6, 8.4] } },
   head: { look: [-21, 0.6, 5], yaw: -8, pitch: 7, fov: 24, frame: [16, 9], tall: { frame: [10, 15] } },
   bridge: { look: [-42, -3.4, 5], yaw: -5, pitch: 5, fov: 24, frame: [44, 24.75], tall: { frame: [30, 46] } },
@@ -67,5 +67,6 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   top: { look: [-1498.6, 2.7, 0], yaw: 0, pitch: 8, fov: 24, frame: [18.5, 10.4], tall: { frame: [11, 17] } },
   end: { look: [-1498.0, 1.5, 0], yaw: 0, pitch: 9, fov: 24, frame: [12, 6.75], tall: { frame: [8, 12] } },
 };
-export const spawns = { start: { at: [6.0, P.platform.y, 7.3] as V3, yaw: 180 } };
-export const PLATFORM: V2[] = [[P.platform.x0 + 0.4, P.platform.z0 + 0.45], [P.platform.x1 - 0.4, P.platform.z0 + 0.45], [P.platform.x1 - 0.4, P.platform.z1 - 0.3], [P.platform.x0 + 0.4, P.platform.z1 - 0.3]];
+export const spawns = { start: { at: [5.5, P.platform.y, 7.3] as V3, yaw: 180 } };
+/** Where feet may go: never below the picture. */
+export const PLATFORM: V2[] = [[P.platform.x0 + 0.4, P.platform.z0 + 0.4], [9.3, P.platform.z0 + 0.4], [9.3, 7.95], [P.platform.x0 + 0.4, 7.95]];

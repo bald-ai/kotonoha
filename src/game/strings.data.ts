@@ -833,6 +833,7 @@ export const STRINGS = {
   "map.back": "Back to where you were",
   "scene.3-d": "Nothing Begins with N",
   "d3.arrive": "The night train has been ready for a hundred years. It only has to be put in the right order.",
+  "d3.name": "Its name is Train. So far it is only an engine.",
   "d3.same": "The same sign on both sides. Now they do not want to let go.",
   "d3.alone": "It leaves on time every night. Nobody has ever come along.",
   "d3.n": "He has looked for a hundred years. No word begins like this.",
@@ -853,4 +854,10 @@ export const STRINGS = {
   "goal.3-d.f": "One car is left, and one engine. Say it.",
   "goal.3-d.g": "The engine still looks behind itself. Look there, too.",
   "pic.d3train": "One very long word.",
+  "fork.first": "Two ways. One is longer. It is not the wrong one.",
+  "goal.fork": "Two ways. Both signs can be read.",
+  "map.title": "The mountain",
+  "map.new": "Some of these lamps were not here before.",
+  "map.go": "Walk there",
+  "map.back": "Back to where you were",
 } as const;

@@ -211,7 +211,7 @@ export class Play {
   /** Everybody thinks that it belongs in front. */
   private async alone(): Promise<void> {
     const { ctx, engine: e, g } = this, shots = ctx.cam.shots, n = this.train.length, headX = this.at(0, n), nose = headX - PITCH; await ctx.cutscene(async () => {
-      e.mood('proud'); e.look(this.beru.pos); void this.beru.play('salute'); await this.say('ヨシ！', 'yoshi!'); e.look(null); audio.sfx('honk'); void this.hum('ポーッ！', 'poo!', 0.4); await ctx.wait(0.5); await this.roll(e, -19, 1.9, ease.in);
+      e.mood('proud'); e.look(this.beru.pos); void this.beru.play('salute'); await this.say('ヨシ！', 'yoshi!'); e.look(null); audio.sfx('honk'); void this.hum('ポッポー！', 'poppoo!', 0.4); await ctx.wait(0.5); await this.roll(e, -19, 1.9, ease.in);
       // at the head of the train, on the bridge. It backs up: behind it stands ン
       e.pos.set(nose - 15, MAIN.y, MAIN.z); e.face = 2.6; ctx.cam.cut({ ...shots.head, look: [nose + 0.6, 0.7, 5] }); await this.roll(e, nose - 0.05, 2.4, ease.out); await this.bump(e, 2); e.mood('hope'); await this.hum('ンンン？', 'nnn?', 0.5); const a = e.lamps[3], b = this.cars.light.lamps[0]; for (let i = 0; i < 3; i++) { a.lit = b.lit = 1.5; a.size = b.size = 0.68; a.touch(); b.touch(); audio.sfx('tick', { gain: 0.5, pitch: i ? 0 : 3 }); await ctx.wait(0.24); a.lit = 0.25; b.lit = 0.6; a.size = b.size = 0.56; a.touch(); b.touch(); await ctx.wait(0.22); } b.lit = 1; b.touch();
       // it has not noticed
@@ -228,7 +228,7 @@ export class Play {
     void this.g.fox.do('push'); await ctx.tween(0.5, (k) => this.setLever(0.22 * Math.sin(k * Math.PI))); audio.sfx('tick'); await ctx.wait(1.0); await ctx.cam.play('main', 1.5);
   }
   private async poke(): Promise<void> {
-    const { engine: e, ctx } = this; e.jolt(1); if (this.train.includes('engine')) { audio.sfx('honk'); return; } if (this.low) { e.mood('hope'); await this.hum('ンンン？', 'nnn?'); return; } if (!this.is('alone')) { e.look(this.her.pos); await this.hum('ンンン…', 'nnn…'); e.look(null); return; }
+    const { engine: e, ctx } = this; e.jolt(1); if (this.train.includes('engine')) { audio.sfx('honk'); return; } if (this.low) { e.mood('hope'); await this.hum('ンンン？', 'nnn?'); return; } if (!this.is('alone')) { e.look(this.her.pos); await this.hum('ンンン…', 'nnn…'); void this.g.tell('d3.name'); e.look(null); return; }
     const c = (['start', 'pudding'] as const).find((q) => !this.train.includes(q)); if (c && !this.is('tried')) { await this.behind(c); return; } e.face = 2.7; e.mood('hope'); await this.hum('ンンン？', 'nnn?'); e.mood('sad'); e.face = null; await ctx.wait(0.3);
   }
   private async readList(): Promise<void> { const { ctx } = this; await ctx.cam.play('shed', 1.2); this.g.saw('ン', 'list'); void this.g.tell('d3.n'); await ctx.wait(3.4); await ctx.cam.play('main', 1.4); }

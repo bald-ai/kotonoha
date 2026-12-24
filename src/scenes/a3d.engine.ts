@@ -21,7 +21,7 @@ import { HUE, IRON, IRON2, SIDE, WOOD_D } from './a3d.cars';
 import { C, PITCH, ROW } from './a3d.plan';
 
 export type Mood = 'proud' | 'hope' | 'sad' | 'push' | 'glad' | 'wide' | 'sleep';
-const NECK: V3 = [-0.66, 1.16, 0], FACE = -1.10, R1 = 0.40, R2 = 0.24, X1 = 0.42, X2 = -0.72, L = 2.9, RED = Q.vermilionDeep, RED2 = mix(Q.vermilionDeep, INK.sumi, 0.28) as unknown as string, BRASS = { color: Q.goldLeaf, kind: 'metal' as const };
+const NECK: V3 = [-0.66, 1.16, 0], FACE = -1.10, R1 = 0.40, R2 = 0.24, X1 = 0.42, X2 = -0.72, L = 2.9, RED = '#cf5431', RED2 = mix('#b5452a', INK.sumi, 0.22) as unknown as string, BRASS = { color: Q.goldLeaf, kind: 'metal' as const };
 const RIG = new Rig([
   ['root', null, [0, 0, 0]], ['w1', 'root', [X1, R1, 0]], ['w2', 'root', [X2, R2, 0]], ['w3', 'root', [1.12, R2, 0]], ['rod', 'root', [X1, R1, 0]], ['body', 'root', [0.2, 0.4, 0]], ['neck', 'body', NECK], ['head', 'neck', NECK],
   ['eyes', 'head', [FACE - 0.10, 1.24, 0]], ['smile', 'head', [FACE - 0.1, 1.06, 0]], ['frown', 'head', [FACE - 0.1, 1.06, 0]], ['oh', 'head', [FACE - 0.1, 1.06, 0]], ['stack', 'body', [-0.28, 1.58, 0]], ['whistle', 'body', [0.10, 1.66, 0]], ['tail', 'body', [1.42, 1.0, 0]],
@@ -50,6 +50,7 @@ function model(): BufferGeometry {
   g.sheet(8, 10, (u, v) => { const x = lerp(1.60, 0.34, u), z = (v - 0.5) * 1.72; return [x, 2.14 + 0.14 * Math.cos((z / 0.86) * 1.3) + 0.02 * Math.cos((u - 0.5) * 3), z]; }, { color: IRON, kind: 'metal', double: true, line: 'bold' }); g.box(1.22, 0.035, 0.04, { ...BRASS, line: 'thin' }).move(0.97, 2.155, 0.84); g.box(0.60, 0.05, 0.06, { ...BRASS, line: 'thin' }).move(0.98, 1.60, 0.67);
   // 力, polished every evening: a plate of slate on the cab (the sign itself is written by the scene)
   g.box(0.44, 0.44, 0.04, { color: INK.slate, kind: 'stone', bevel: 0.012, line: 'normal' }).move(0.98, 1.08, 0.68);
+  { const p = (u: number, w: number): V3 => [0.98 + (u - 0.5) * 0.36, 1.12 + w * 0.36, 0.705], q = { ...BRASS, line: 'thin' as const, sides: 5 }; g.tube(curve([p(0.12, 0.66), p(0.55, 0.69), p(0.84, 0.70), p(0.83, 0.40), p(0.74, 0.08), p(0.58, 0.16)], 16), 0.017, q); g.tube(curve([p(0.47, 0.96), p(0.45, 0.62), p(0.32, 0.30), p(0.10, 0.04)], 10), (t) => 0.018 - 0.008 * t, q); }
   // coal, the hook nobody has ever used, buffers
   g.ico(0.30, 2, { color: '#2a2832', kind: 'rock' }).noise(0.10, 3).scale(0.8, 0.5, 1.6).move(1.42, 1.02, 0); g.group(() => { g.tube(curve([[0, 0, 0], [0.14, 0.01, 0], [0.22, 0.08, 0], [0.17, 0.16, 0], [0.11, 0.12, 0]], 8), 0.03, { sides: 6 }); }, { ...BRASS, joint: j.tail }).move(1.50, 0.50, 0);
   for (const s of [-1, 1]) for (const z of [-0.5, 0.5]) { const x = s < 0 ? -1.40 : 1.50; g.cyl(0.05, 0.05, 0.12, { color: IRON, kind: 'metal', sides: 8 }).rotZ(-s * Math.PI / 2).move(x, 0.56, z); g.cyl(0.125, 0.125, 0.035, { ...BRASS, sides: 14, bevel: 0.01 }).rotZ(-s * Math.PI / 2).move(x + s * 0.12, 0.56, z); }
@@ -70,7 +71,7 @@ function model(): BufferGeometry {
 const HEAD = 'uniform vec4 uGo;', SURF = /* glsl */ `W -= uGo.xyz; nz = texture(uNoise, W.xz * .070 + W.y * vec2(.043, .064)); nf = texture(uNoise, W.xy * .29 + W.z * vec2(.18, .235));`, FRAG = /* glsl */ `W += uGo.xyz; if (kind == 3) { lum *= uGo.w; C = mix(vec3(.50, .52, .60), C, min(uGo.w, 1.)); }`;
 interface Pose { pitch: number; eye: number; mouth: 'smile' | 'frown' | 'oh'; flame: number; squash: number; stack: number; roll: number }
 const POSES: Record<Mood, Pose> = {
-  proud: { pitch: -0.14, eye: 0.82, mouth: 'smile', flame: 1, squash: 1.03, stack: 0, roll: 0 }, hope: { pitch: -0.02, eye: 1.25, mouth: 'oh', flame: 1.1, squash: 1.02, stack: 0, roll: 0.10 }, sad: { pitch: 0.42, eye: 0.55, mouth: 'frown', flame: 0.42, squash: 0.93, stack: 0.22, roll: 0.08 },
+  proud: { pitch: -0.14, eye: 0.82, mouth: 'smile', flame: 1, squash: 1.03, stack: 0, roll: 0 }, hope: { pitch: -0.02, eye: 1.25, mouth: 'oh', flame: 1.1, squash: 1.02, stack: 0, roll: 0.10 }, sad: { pitch: 0.17, eye: 0.62, mouth: 'frown', flame: 0.42, squash: 0.93, stack: 0.22, roll: 0.08 },
   push: { pitch: 0.06, eye: 0.08, mouth: 'frown', flame: 0.9, squash: 0.96, stack: -0.12, roll: 0 }, glad: { pitch: -0.10, eye: 0.14, mouth: 'smile', flame: 1.35, squash: 1.04, stack: 0, roll: 0.14 }, wide: { pitch: -0.05, eye: 1.55, mouth: 'oh', flame: 1.4, squash: 1.06, stack: 0, roll: 0 }, sleep: { pitch: 0.30, eye: 0.07, mouth: 'smile', flame: 0.35, squash: 0.95, stack: 0.10, roll: 0.05 },
 };
 
@@ -108,7 +109,7 @@ export class Engine extends Actor {
     let yaw = 0.95, pitch = 0; if (this.face !== null) yaw = this.face; else if (this.looking) { const dx = this.to.x - (this.pos.x - 0.7), dz = this.to.z - this.pos.z, dy = this.to.y - (this.pos.y + 1.16); yaw = Math.max(-0.5, Math.min(2.75, Math.atan2(dz, -dx))); if (dz < 0 && dx > 0) yaw = 2.75; pitch = -Math.max(-0.4, Math.min(0.4, Math.atan2(dy, Math.hypot(dx, dz)))) * 0.7; }
     this.yawNow = damp(this.yawNow, yaw, 4.5, dt); this.pitchNow = damp(this.pitchNow, pitch, 5, dt); this.rollNow = n.roll;
     const br = Math.sin(t * 1.9), e = this.effort, sh = e * Math.sin(t * 47) * 0.010; q.body.sy = n.squash * (1 + 0.010 * br) + this.wob * 0.05; q.body.sx = 2 - n.squash - this.wob * 0.02; q.body.y = sh; q.body.rz = this.wob * 0.05;
-    q.neck.ry = this.yawNow * 0.35; q.head.ry = this.yawNow * 0.65; q.head.rz = -(n.pitch + this.pitchNow) * -1; q.head.rx = this.rollNow * Math.sin(t * 0.9) * 0.6 + this.rollNow * 0.4; q.head.y = -0.10 * Math.max(0, n.pitch) + this.wob * 0.04;
+    q.neck.ry = this.yawNow * 0.35; q.head.ry = this.yawNow * 0.65; q.head.rz = -(n.pitch + this.pitchNow) * -1; q.head.rx = this.rollNow * Math.sin(t * 0.9) * 0.6 + this.rollNow * 0.4; q.head.y = -0.55 * Math.max(0, n.pitch) + this.wob * 0.04;
     const blink = t % 3.9 < 0.12 ? 0.08 : 1; q.eyes.sy = Math.max(0.06, n.eye * blink); q.eyes.sz = 1 + Math.max(0, n.eye - 1) * 0.5; q.eyes.y = 0.012 * Math.sin(t * 0.7); const m = w.mouth; q.smile.sx = q.smile.sy = q.smile.sz = m === 'smile' ? 1 : 0.001; q.frown.sx = q.frown.sy = q.frown.sz = m === 'frown' ? 1 : 0.001; q.oh.sx = q.oh.sy = q.oh.sz = m === 'oh' ? 1 : 0.001;
     q.stack.rz = n.stack + this.wob * 0.12; q.stack.sy = 1 + 0.05 * Math.max(0, Math.sin(t * 5)) * (0.3 + e) - Math.abs(n.stack) * 0.2; q.whistle.y = 0;
     const a = -this.rolled / R1; q.w1.rz = a; q.w2.rz = q.w3.rz = -this.rolled / R2; q.rod.x = (Math.cos(a) - 1) * R1 * 0.52; q.rod.y = Math.sin(a) * R1 * 0.52;

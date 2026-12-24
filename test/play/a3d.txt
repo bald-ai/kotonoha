@@ -28,5 +28,5 @@ use heap
 use heap
 use heap
 until far
-walk -189,3
+walk -1489,3
 expect left

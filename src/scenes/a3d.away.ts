@@ -3,9 +3,8 @@ import { Mesh, Vector4 } from 'three';
 import type { SceneCtx } from '../core/scene';
 import { worldMaterial } from '../core/materials';
 import { INK } from '../core/look-palette';
-import { curve, Geo, lerp, rng, type V2, type V3 } from '../kit/geo';
+import { curve, Geo, lerp, noise2, type V2, type V3 } from '../kit/geo';
 import { perStage } from '../kit/shine';
-import { bank } from './a3s1.land';
 import { BAY, C, MAIN } from './a3d.plan';
 import type { Sky } from './a3d.sky';
 import { bay } from './a3d.vale';
@@ -19,10 +18,16 @@ export async function clouds(ctx: SceneCtx, sky: Sky): Promise<void> {
   const g = ctx.geo(51); g.paint({ word: C.ground }); rails(g, x0 - n * BAY.w, x0, MAIN.y, MAIN.z, { sleepers: 0 }); ctx.add(g, { shadow: false }); const f = ctx.geo(52); f.paint({ word: C.ground });
   await sea(ctx, f, CLOUDS, [11, 8.4, 1.5, -5, -11, -17.5, -25, -34, -45, -58, -73, -90, -108], 62, -8.6); ctx.add(f, { material: sky.far, shadow: false });
 }
-/** Row behind row of clouds, cut from paper, and a floor under them. */
+/** Row behind row of clouds, long and low, each with starlight on its back, and a floor under them. */
 export async function sea(ctx: SceneCtx, f: Geo, cx: number, rows: readonly number[], w: number, y: number): Promise<void> {
-  const r = rng(41); for (const [k, z] of rows.entries()) { const near = Math.min(0, z), half = 5.4 - near * 0.085, a = cx - w + near * 0.85, b = cx + w - near * 0.85; for (let x = a + (k % 2) * half * 0.8, i = 0; x < b; x += half * r.range(1.45, 2.05), i++) bank(f, x, (z > 6 ? y - 1.6 : y) + r.range(-0.7, 0.7) + near * 0.020, z + r.range(-0.6, 0.6), half * r.range(2.2, 3.4), half * r.range(0.62, 0.95), 5 + (i % 3), i % 2 > 0, 100 * k + i, z < -20 ? 3 : 5); if (k % 3 === 2) await ctx.breathe(); }
-  f.quad([cx - 260, y - 4.4, 40], [cx + 260, y - 4.4, 40], [cx + 260, y - 4.4, -138], [cx - 260, y - 4.4, -138], { kind: 'matte', color: '#2a3868', line: 'thin' });
+  const arc = (t: number): number => { const q = t - Math.floor(t); return Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)); };
+  for (const [k, z] of rows.entries()) {
+    const back = Math.max(0, -z), half = w + back * 0.85, n = Math.round((2 * half) / (0.72 + back * 0.006)), big = 15 + back * 0.05, low = y - Math.max(0, z) * 0.16 + back * 0.012, deep = 3.1 + back * 0.012, tall = 1.5 - 0.004 * back;
+    // long banks with small ones on their backs: the crest is all one sees of a row, so all the points are there
+    const crest = (x: number): number => { const t = x / big + 0.55 * noise2(x * 0.05, k * 3.7) + k * 0.61, a = arc(t), u = x / (4.1 + (k % 3) * 0.7) + 0.5 * noise2(x * 0.17, k * 5.1) + k * 0.37; return low + tall * (a + 0.42 * arc(u) * (0.35 + 0.65 * a) + 0.12 * arc(u * 2.3 + 0.2)); };
+    f.sheet(n, 2, (u, v) => { const x = cx - half + u * 2 * half, c = crest(x); return [x, v > 0.9 ? c : v > 0.3 ? c - deep * 0.42 : low - deep, z - v * 0.05]; }, { kind: 'cloud', color: '#1c2850', line: 'thin' }); if (k % 3 === 2) await ctx.breathe();
+  }
+  f.quad([cx - 260, y - 4.4, 40], [cx + 260, y - 4.4, 40], [cx + 260, y - 4.4, -138], [cx - 260, y - 4.4, -138], { kind: 'matte', color: '#1a2450', line: 'thin' });
 }
 
 /** Outline of the fox as it sits, seen from the side, looking to the left. One metre tall, feet at 0. */

@@ -184,7 +184,7 @@ const ROWS: readonly Row[] = [
   ['gate', 'ゲート', 'geeto', 'gate', 'a turnstile', 1, 'place travel'],
   ['resort', 'リゾート', 'rizooto', 'resort', 'a ski resort sign', 1, 'place'],
   ['tent', 'テント', 'tento', 'tent', 'a tent', 1, 'place travel'],
-  ['ndjamena', 'ンジャメナ', 'njamena', "N'Djamena, the capital of Chad", 'a small yellow railcar', 3, 'place', undefined, 'Every child in Japan who has ever lost the game of last signs knows this city.'],
+  ['ndjamena', 'ンジャメナ', 'njamena', "N'Djamena, the capital of Chad", 'a small yellow railcar', 3, 'place', undefined, 'In Japan this city is famous for one thing: in the game of last signs it is the way out after ン.'],
   ['fence', 'フェンス', 'fensu', 'fence', 'a fence', 1, 'place'],
 
   // ── play
@@ -199,7 +199,7 @@ const ROWS: readonly Row[] = [
   ['picnic', 'ピクニック', 'pikunikku', 'picnic', 'a picnic basket', 1, 'play'],
   ['prince', 'プリンス', 'purinsu', 'prince', 'somebody with a crown', 1, 'play'],
   ['print', 'プリント', 'purinto', 'print', 'a picture in a frame', 1, 'letter', undefined, 'At school it is any sheet of paper that is handed out.'],
-  ['top', 'トップ', 'toppu', 'top', 'an arm that points straight up', 1, 'place'],
+  ['top', 'トップ', 'toppu', 'top', 'an arm that points straight up', 1, 'place', undefined, 'Also the one in front: first place.'],
   ['party', 'パーティー', 'paatii', 'party', 'a party hat', 1, 'play market'],
   ['musical', 'ミュージカル', 'myuujikaru', 'musical', 'a stage with a moon', 1, 'play'],
 
