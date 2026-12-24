@@ -29,5 +29,6 @@ goal.3-d.d | The engine has to be last. It needs a sign to hold on to.
 goal.3-d.e | The pudding has room for one more lamp. Two are loose.
 goal.3-d.f | One car is left, and one engine. Say it.
 goal.3-d.g | The engine still looks behind itself. Look there, too.
-pic.d3train | One very long word.
+pic.train.a | One very long word.
+pic.d2moon.a | Found.
 ```

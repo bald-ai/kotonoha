@@ -75,7 +75,7 @@ export class Ride {
     // ── the picture for the wall: over the viaduct, with everything she has done beneath it
     this.seated = true; this.foxAt = false; f.show([0, 0, 0]); f.body.nav = null; f.settle('sit'); f.look(null); f.body.yaw = -0.5; her.stop(); her.nav = null as never; her.settle('sit'); her.yaw = -0.15; her.scarf.reset(); void ctx.mood.to({ wind: 0.75, windYaw: 90, snowfall: 0.2 }, 1); p.beru.settle('stand'); p.beru.yaw = -0.4;
     p.wire.hide(); this.set(YARD, -8); this.freeze(true); p.sky.at(-46, 4.5, 0.86, 0, -16, 36); this.wide = true; let cx = -58; this.speed = this.goal = 3.5; this.cut('bridge', cx); this.along = (dt) => { cx -= dt * 0.9; this.anchor.pos.x = cx; };
-    await ctx.wait(7.5); void p.g.tell('d3.view'); await ctx.wait(3.6); p.g.keep('train', 'pic.d3train'); await ctx.wait(1.6);
+    await ctx.wait(7.5); void p.g.tell('d3.view'); await ctx.wait(3.6); p.g.keep('train'); await ctx.wait(1.6);
     // closer, and down: small lights go by under the arches
     { const s = ctx.cam.shots.under; void ctx.cam.play({ ...s, look: [cx, s.look[1], s.look[2]], follow: 1, dead: [0, 0] }, 3.4); } await ctx.wait(6.4);
     // ── the open door

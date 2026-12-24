@@ -183,7 +183,7 @@ goal.1-d.e | The word on the hill needs one more line. Get it over there.
 goal.1-d.f | It keeps coming back. Make it stay.
 goal.1-d.g | The torch is cold. Light it.
 goal.1-d.h | The path goes on over there. You still have a dot.
-pic.d1hill | It was a hill all day.
+pic.d1hill.a | It was a hill all day.
 ```
 
 ### 3.5 Music and sound
@@ -323,7 +323,7 @@ goal.3-d.d | The engine has to be last. It needs a sign to hold on to.
 goal.3-d.e | The pudding has room for one more lamp. Two are loose.
 goal.3-d.f | One car is left, and one engine. Say it.
 goal.3-d.g | The engine still looks behind itself. Look there, too.
-pic.d3train | One very long word.
+pic.train.a | One very long word.
 ```
 Speech (language lead: `lines.ts`): Beru `シュッパツ、シンコウ！` (*shuppatsu, shinkou*, what Japanese train crews really call when the signal is clear) · `スミマセン。` · `ヨシ！` · `ゼロ。` when the engine comes back alone. Engine `ンンン…` · `ンンン？` · whistle `ポッポー！` (what every child in Japan says for a steam engine; `ポーッ` would read *poo* in our letters). Passenger of the hut `コンコン` (knocks back; also what a fox says), then `ハイッテマス！`. Family `ユキ！ ユキ！`. At the game `エート…` · `ン！` · `アハハ！`.
 
@@ -475,7 +475,7 @@ goal.2-d.f | He owes you a treasure. Read what stands in front of the fireflies.
 goal.2-d.g | The chest is empty. It says so. Do something about that.
 goal.2-d.h | One word on the old board is not finished.
 goal.2-d.i | Twenty friends, and a moon. Close your eyes if you want to go on.
-pic.d2moon | Found.
+pic.d2moon.a | Found.
 ```
 Speech (language lead): frogs `たまご ぬき！` `ねぎ ぬき！` `そば！` `たぬき！` · crab `へい、おまち！` `へい、たぬき いっちょう！` · from the wood `もう いいよ。` `まあだだよ。` `もう いいかい？` · he `ぽん！` `まいった！` (*you win*) · on the hill `ぽんぽこ ぽん` · all `みつかった！` · all at once `みつけた！` (she thinks it, the board says it).
 
@@ -594,7 +594,7 @@ goal.3-c.e | Only staff may open it. Find some.
 goal.3-c.f | A thousand umbrellas. Count them so that they can go home.
 goal.3-c.g | Everything has been counted. Almost everybody, too.
 goal.3-c.h | The chute has something for you.
-pic.d3cmoon | One, one, one, one, one.
+pic.d3cmoon.a | One, one, one, one, one.
 ```
 Speech (language lead): Beru `イチマイ！` `イッポン！` `イチワ！` `イッパイ！` `イッピキ！` `ヒトリ。` `フタリ！` `ニワ` `サンワ` · with the late stamps `イチダイ！` `イッサツ！` `イッソク！` `イットウ！` · the cat says nothing in any shape.
 
@@ -730,7 +730,7 @@ goal.4-d.e | The tea is ready. There is one tail you have not tried yet.
 goal.4-d.f | There are fifteen cups. Somebody should come.
 goal.4-d.g | They are all here, and they are all asleep. After that: tea, for everybody.
 goal.4-d.h | You can stay as long as you like. The path goes on behind the house.
-pic.d4table | They had been there for a while.
+pic.d4table.a | They had been there for a while.
 ```
 Speech (language lead): `おいしい！` `オイシイ！` · guest words of their own when 言います is set (each has one in STORY §4) · flag texts are the words themselves.
 
@@ -847,7 +847,7 @@ goal.2-e.d | She is afraid of thunder. She likes cats. Look at the two words.
 goal.2-e.e | Her cat has no tail. The mountain has no light.
 goal.2-e.f | Everything is plugged in. But what does it say on the roof?
 goal.2-e.g | Her valley stands on the window sill. You may.
-pic.d5cloud | It purrs.
+pic.d5cloud.a | It purrs.
 ```
 Speech (language lead): thunder `ごろごろ…` · girl `こわい…` (*scary*) → `かわいい！` (*sweet*: ko-wa-i, ka-wa-i-i, one sound changed and one breath longer; everybody who learns Japanese mixes them up once) → `ねこ！` · frogs `おへそ！` · father `ごろ… ごろ…` · signs in the valley as above.
 
