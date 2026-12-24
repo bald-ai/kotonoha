@@ -34,7 +34,11 @@ until bridge
 # they try to begin, three times; then the kettle sings
 wait 13
 use kettle
-until tea
+use cup:2
+use cup:3                  # her own? Three people cough
+use cup:0
+use cup:1
+until tea                  # nobody pours for himself: they do it, all three together
 use piece:leaf
 use rack:left
 use piece:leaf

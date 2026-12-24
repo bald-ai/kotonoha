@@ -125,13 +125,13 @@ export class Play {
    */
   private far = false; private farX = 0; private farZ = 0;
   readonly valley = new Vector3();
-  write(): void { if (this.shut || this.s.at !== 'top' || !this.here.includes('C')) return; const p = this.ctx.player; this.calm = 0; this.far = true; this.farX = p.pos.x; this.farZ = p.pos.z; void p.lookAt(this.valley); this.clicked = 'C'; this.turn('C'); }
+  write(): void { if (this.shut || this.s.at !== 'top' || !this.here.includes('C')) return; const p = this.ctx.player; this.calm = 0; this.far = true; this.farX = p.pos.x; this.farZ = p.pos.z; void p.lookAt(this.valley); void p.turnTo(Math.atan2(this.valley.x - p.pos.x, 2.6)); this.clicked = 'C'; this.turn('C'); }
   private sailing = 0;
   private async sail(word: How, job: number): Promise<void> {
-    const t = this.t.sail, ctx = this.ctx, p = ctx.player.pos, n = ++this.sailing, a = [p.x + 0.15, p.y + 0.95, p.z + 0.25] as const, sec = word ? 2.7 : 0.5; this.landed = ctx.time + sec;
+    const t = this.t.sail, ctx = this.ctx, p = ctx.player.pos, n = ++this.sailing, a = [p.x + 0.15, p.y + 0.95, p.z + 0.25] as const, sec = word ? 3.1 : 0.5; this.landed = ctx.time + sec - 0.1;
     if (word) {
       t.say(FULL[word]); t.visible = true; audio.sfx('flutter'); audio.sfx('whoosh', { gain: 0.35, pitch: 5 });
-      await ctx.tween(sec, (k) => { if (n !== this.sailing) return; const q = this.valley, e = k * k * (3 - 2 * k), sway = Math.sin(k * 11) * 0.30 * (1 - k); t.put(a[0] + (q.x - a[0]) * e + sway * 0.4, a[1] + (q.y - a[1]) * e + Math.sin(k * Math.PI) * 1.15 + Math.cos(k * 9) * 0.10 * (1 - k), a[2] + (q.z - a[2]) * e, 0.34 * (1 - e) + 0.035, sway * 0.9, sway * 0.7); }, ease.linear);
+      await ctx.tween(sec, (k) => { if (n !== this.sailing) return; const q = this.valley, e = k * k * (3 - 2 * k), sway = Math.sin(k * 11) * 0.30 * (1 - k); t.put(a[0] + (q.x - a[0]) * e + sway * 0.4, a[1] + (q.y - a[1]) * e + Math.sin(k * Math.PI) * 1.15 + Math.cos(k * 9) * 0.10 * (1 - k), a[2] + (q.z - a[2]) * e ** 5 + 0.55 * Math.sin(k * Math.PI), 0.36 * (1 - e) ** 0.8 + 0.055, sway * 0.9, sway * 0.7); }, ease.linear);
       if (n !== this.sailing) return; t.visible = false; audio.sfx('plip', { gain: 0.6, pan: 0.7 }); fx.ring([this.valley.x, this.valley.y, this.valley.z], { size: 0.5 });
     } else await ctx.wait(sec);
     if (job !== this.wj || ctx.gone) return; const s = this.s; audio.sfx(s.C === '大' ? 'splash' : s.C === '小' ? 'sink' : s.C === '低' ? 'sink' : s.C === '高' ? 'ding' : 'pool', { pan: 0.7, gain: 0.6 });
@@ -199,6 +199,7 @@ export class Play {
     if (now.k === 1 && was.k === 0) this.coming.add('高'); if (now.k === 2 && was.k === 1) this.coming.add('中'); if (now.fir !== was.fir) this.coming.add('木');
     if (this.near && !this.here.some((k) => stoneOf(k) === this.near)) this.turn(null); else this.show();
     this.aim();
+    if (slot === 'C' && was.at === 'top' && isWord(op)) this.landed = this.ctx.time + 9;      // (down there nothing happens before the word has arrived: sail())
     // the world
     this.pending.push(op); const job = ++this.wj; this.ctx.after(op === 'cross' ? 0 : 0.35, () => { if (job === this.wj) void this.react(job); });
     return true;

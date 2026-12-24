@@ -137,7 +137,8 @@ export class Evening {
     for (const [who, e] of f.three.list) ctx.interact({ id: `elder:${who}`, at: e, lift: who === 'koishi' ? 0.35 : 0.95, r: who === 'koishi' ? 0.36 : 0.5, ...(who === 'beru' ? { stand: STAND.hammer } : { near: who === 'koishi' ? 2.1 : 1.6 }), priority: who === 'beru' ? 0.1 : 0, when: () => this.free && this.part > 0 && this.part < 6, use: () => (who === 'beru' && (this.carrying || (this.held?.stuff === 'stone' && this.part > 2 && this.part < 5)) ? (this.carrying ? this.hammer() : this.toy('hammer')) : this.poke(who, e)) });
     for (const k of ['a', 'b'] as const) { const h = hollow(k); ctx.interact({ id: `hollow:${k}`, at: [h.at[0], h.at[1] + 0.15, h.at[2]], r: 0.42, stand: STAND.a, priority: 0.2, when: () => this.free && this.part === 3 && !this.at(k) && (this.held?.id === 'chop' || this.held?.id === 'bridge'), use: () => this.bed(k) }); }
     ctx.interact({ id: 'plank', at: f.plank, lift: 0.1, r: 0.75, stand: STAND.a, priority: 0.1, sign: 'はし', when: () => this.free && this.part === 3 && !this.held, use: () => this.lay() });
-    ctx.interact({ id: 'kettle', at: [KETTLE[0], KETTLE[1] - 0.40, KETTLE[2]], r: 0.42, stand: STAND.kettle, priority: 0.4, when: () => this.free && this.part === 4 && this.sung && !this.is('tea'), use: () => this.tea() });
+    ctx.interact({ id: 'kettle', at: [KETTLE[0], KETTLE[1] - 0.40, KETTLE[2]], r: 0.42, stand: STAND.kettle, priority: 0.4, when: () => this.free && this.part === 4 && this.sung && !this.is('cups') && !this.is('tea'), use: () => this.tea() });
+    for (const i of [0, 1, 2, 3] as const) ctx.interact({ id: `cup:${i}`, at: f.cups[i], lift: 0.12, r: 0.34, near: 3.4, priority: 0.5, when: () => this.free && this.part === 4 && this.is('cups') && !this.is('tea') && !this.is(`pour${i}`), use: () => (i === 3 ? this.mine() : this.pour(i)) });
     for (const [k, r, text] of [['tent', 0.62, 'ント'], ['pole', 0.55, 'ぶくろ']] as const) { const l = f.labels[k]; ctx.interact({ id: `label:${k}`, at: [l.at[0] + 0.3, l.at[1], l.at[2]], r, near: 1.5, priority: 0.05, sign: text, when: () => this.free && this.part > 0 && this.part < 5 && !this.is(`mend.${k}`), use: () => this.mend(k) }); }
     ctx.interact({ id: 'sack', at: [SACK[0], 0.25, SACK[2]], r: 0.34, near: 1.0, priority: 0.15, when: () => this.free && this.part >= 3 && this.part < 5, use: () => this.dig() });
     // what lies about with a sign on it: his chopsticks snap when she tries them, the tea and the supper are only there to be read
@@ -227,7 +228,7 @@ export class Evening {
     for (const p of P.list) { const on = here.includes(p.id); p.show = on ? 1 : 0; p.where = on ? 'home' : 'gone'; p.set(p.home); }
     if (n === 3) this.plankHome();
     if (n >= 4) { this.laid(); this.bridgeOpen(true); }
-    if (n === 4) { this.stand('say', 'stone', 0, 1); this.sung = true; if (this.is('tea')) { this.cupsOut(); this.leafInCup(); } if (this.is('words')) { this.stand('say', 'stone', 0, 2); this.stand('leaf', 'stone', 1, 2); this.wordSlats(); f.icicle.visible = true; } }
+    if (n === 4) { this.stand('say', 'stone', 0, 1); this.sung = true; if (this.is('tea')) { this.cupsOut(); this.leafInCup(); } else if (this.is('cups')) { for (const c of f.cups) c.visible = true; for (const i of [0, 1, 2]) if (this.is(`pour${i}`)) f.steam.on[3 + i] = 0.7; this.wait4(); } if (this.is('words')) { this.stand('say', 'stone', 0, 2); this.stand('leaf', 'stone', 1, 2); this.wordSlats(); f.icicle.visible = true; } }
     if (n >= 5) { this.cupsOut(); f.board.visible = true; for (const [i, id] of (['te', 'ga', 'mi3'] as const).entries()) f.fit(id, 'slat', i, 3); for (const [i, id] of (['te2', 'ga2', 'mi4'] as const).entries()) f.fit(id, 'lamp', i, 3); r.set(CHAN.lit, 1); if (this.is('drops')) { P.write(P.get('ga'), 'か'); this.apart(1); } }
     if (n === 6) tagFull(f);
     f.packed(n >= 5 ? 1 : 0);
@@ -546,16 +547,55 @@ export class Evening {
     void t.koishi.play('begin'); const s = P.get('say'); s.set({ at: [t.koishi.pos.x - 0.1, 0.5, t.koishi.pos.z + 0.2], size: 0.4 }); s.show = 1; s.where = 'busy'; await ctx.wait(1.2); audio.sfx('scrape'); await P.fly(s, { ...fitting('stone', 0, 1), size: 1 }, 0.8, 0.8); s.where = 'rack:stone0'; audio.sfx('stamp'); t.koishi.lookAt(null);
     this.quietCam = false; this.sing(); await ctx.wait(1.2); t.all((e) => { void e.play('shift'); });
   }
-  private sing(): void { const { ctx, f } = this; this.sung = true; f.steam.on[2] = 1; audio.sfx('whistle', { gain: 0.5 }); const stop = ctx.every(5.5, () => { if (this.is('tea')) { stop(); return; } if (this.free) { audio.sfx('whistle', { gain: 0.35 }); void ctx.tween(0.8, (k) => { f.kettle.rotation.z = Math.sin(k * 40) * 0.05 * (1 - k); }, ease.linear); } }); }
+  private sing(): void { const { ctx, f } = this; this.sung = true; f.steam.on[2] = 1; audio.sfx('whistle', { gain: 0.5 }); const stop = ctx.every(5.5, () => { if (this.is('cups') || this.is('tea')) { stop(); return; } if (this.free) { audio.sfx('whistle', { gain: 0.35 }); void ctx.tween(0.8, (k) => { f.kettle.rotation.z = Math.sin(k * 40) * 0.05 * (1 - k); }, ease.linear); } }); }
   private cupsOut(): void { const f = this.f; for (const c of f.cups) c.visible = true; for (let i = 3; i < 7; i++) f.steam.on[i] = 0.7; f.steam.on[2] = 0.45; }
   private leafInCup(): void { const p = this.f.pieces.get('leaf'), c = this.f.cups[3].position; p.home = { at: [c.x + 0.015, c.y + 0.045, c.z], yaw: 0.05, lean: -0.12, roll: -0.16, size: 0.62 }; p.set(p.home); p.show = 1; if (p.where === 'gone') p.where = 'home'; }
-  /** Four cups. Over hers the steam stands still: lines over a round mouth. */
+  /**
+   * Four empty cups. She pours for the three, and each of them drinks and has seen nothing. Then her own is left, and nobody pours for himself: three people cough.
+   * One hand goes to the kettle, a second, a third. The first thing they do together in a hundred years, one step before they find the word for it, and they
+   * do it because she left something undone. Nobody says a word about it, the voice neither.
+   */
   private async tea(): Promise<void> {
-    const { ctx, f, g, her } = this, k0 = f.kettle.rotation.z;
+    const { ctx, f, g, her } = this;
     await this.show(async () => {
-      g.mark('tea'); void her.play('reach'); audio.sfx('open'); void ctx.tween(1.6, (k) => { f.kettle.rotation.z = k0 - Math.sin(k * Math.PI) * 0.30; });
-      for (const [i, c] of f.cups.entries()) { const y = c.position.y; c.visible = true; void ctx.tween(0.34, (k) => { c.position.y = y + (1 - k) * 0.5; c.scale.setScalar(0.3 + 0.7 * k); }, ease.back); audio.sfx('glass', { pitch: i * 3, gain: 0.6 }); ctx.after(0.3, () => audio.sfx('plip', { gain: 0.5 })); await ctx.wait(0.28); }
-      this.cupsOut(); f.three.all((e) => { void e.play('sip' as never); }); await ctx.wait(0.8);
+      g.mark('cups'); void her.play('reach'); audio.sfx('open');
+      for (const [i, c] of f.cups.entries()) { const y = c.position.y; c.visible = true; void ctx.tween(0.34, (k) => { c.position.y = y + (1 - k) * 0.5; c.scale.setScalar(0.3 + 0.7 * k); }, ease.back); audio.sfx('glass', { pitch: i * 3, gain: 0.6 }); await ctx.wait(0.28); }
+      f.three.all((e) => { void e.play('over'); }); await ctx.wait(0.5);
+    });
+  }
+  /** The kettle goes to a cup, fills it, and hangs on its hook again. */
+  private async fill4(i: number, slow = 1): Promise<void> {
+    const { ctx, f } = this, k = f.kettle, c = f.cups[i].position, a = k.position.clone(), z0 = k.rotation.z, bx = c.x + 0.34, by = c.y + 0.92, bz = c.z + 0.06, go = (t: number): void => { k.position.set(lerp(a.x, bx, t), lerp(a.y, by, t) + Math.sin(t * Math.PI) * 0.28, lerp(a.z, bz, t)); };
+    audio.sfx('creak', { gain: 0.25, pitch: 6 }); await ctx.tween(0.62 * slow, go, ease.inOut); await ctx.tween(0.26, (t) => { k.rotation.z = z0 + 0.62 * t; }, ease.out);
+    for (let n = 0; n < 5; n++) audio.sfx('plip', { gain: 0.45, pitch: n * 2 - 3, delay: n * 0.13 }); audio.sfx('pool', { gain: 0.25, pitch: 7 }); void ctx.tween(0.9, (t) => { f.steam.on[3 + i] = 0.7 * t; }); await ctx.wait(0.78);
+    await ctx.tween(0.2, (t) => { k.rotation.z = z0 + 0.62 * (1 - t); }); await ctx.tween(0.55 * slow, (t) => go(1 - t), ease.inOut); k.position.copy(a); k.rotation.z = z0; audio.sfx('tok', { gain: 0.3 });
+  }
+  /** For one of the three. He drinks, and the horizon is very interesting. */
+  private async pour(i: 0 | 1 | 2): Promise<void> {
+    const { ctx, f, g, her } = this, t = f.three, who = [t.koishi, t.nagi, t.beru][i];
+    await this.show(async () => {
+      g.mark(`pour${i}`); void her.play('reach'); await this.fill4(i); void who.play('sip' as never); audio.sfx('breathe', { gain: 0.2 }); await ctx.wait(0.35); t.all((e) => { if (e !== who) void e.play('over'); });
+      if (i !== 0 && !this.is('pour0')) { const c = f.cups[0].position, x = c.x; void ctx.tween(0.18, (k) => { c.x = x + 0.10 * k; }); audio.sfx('scrape', { gain: 0.35, pitch: 7 }); }      // his cup has come a little nearer. Nobody has seen him do it
+      await ctx.wait(0.5);
+    });
+    this.wait4();
+  }
+  private async ahem(): Promise<void> { const { ctx, f } = this; f.three.all((e, _w, i) => { ctx.after(i * 0.30, () => { void e.play('ahem'); audio.sfx('cough', { pitch: [-9, -5, -2][i], gain: 0.6, pan: [-0.1, 0.35, -0.4][i] }); }); }); await ctx.wait(1.5); }
+  /** Her own cup. Oh no. */
+  private async mine(): Promise<void> {
+    if (this.served) { await this.together(); return; } const { ctx, f, her } = this, k = f.kettle, y = k.position.y;
+    await this.show(async () => { void her.play('reach'); await ctx.tween(0.35, (t) => { k.position.y = y + 0.10 * t; k.rotation.y = 0.5 + 0.25 * t; }); await this.ahem(); await ctx.tween(0.25, (t) => { k.position.y = y + 0.10 * (1 - t); k.rotation.y = 0.75 - 0.25 * t; }); audio.sfx('tok', { gain: 0.3 }); });
+  }
+  private get served(): boolean { return this.is('pour0') && this.is('pour1') && this.is('pour2'); }
+  /** All three have tea. If she does nothing now, that is exactly right. */
+  private wait4(): void { if (this.served && !this.is('tea')) this.ctx.after(3.6, () => { if (this.free && this.part === 4 && !this.is('tea')) void this.together(); }); }
+  /** Over her cup the steam stands still then: lines over a round mouth. */
+  private async together(): Promise<void> {
+    if (this.is('tea')) return; const { ctx, f, g, her } = this, t = f.three;
+    await this.show(async () => {
+      g.mark('tea'); void this.cam('three', 1.4); void her.play('reach'); await ctx.wait(0.5); await this.ahem(); await ctx.wait(0.9);
+      for (const [n, e] of [t.beru, t.nagi, t.koishi].entries()) ctx.after(n * 0.26, () => { void e.play('fetch'); audio.sfx('scrape', { gain: 0.25, pitch: 4 + n * 2 }); }); await ctx.wait(1.12); audio.sfx('clap', { gain: 0.35, pitch: 6 }); await ctx.wait(1.6);
+      t.all((e) => { void e.play('together'); }); audio.sfx('chime', { gain: 0.35 }); await ctx.wait(0.45); await this.fill4(3, 1.35); this.cupsOut(); t.all((e) => { void e.play('sip' as never); }); await ctx.wait(0.8);
       void her.walkTo([1.46, 1.68], { face: [2.12, 2.3] }); void g.fox.sit([3.05, 1.15], { speed: 3.4, look: [2.12, 0.5, 2.3] }); void this.cam('cup', 1.6); await ctx.wait(1.4); audio.sfx('breathe', { gain: 0.3 }); await f.breath(ctx, 1); this.leafInCup(); const p = f.pieces.get('leaf'); p.show = 0; void f.pieces.grow(p, 1, 0.5); audio.sfx('plip'); await ctx.wait(1.9); void f.breath(ctx, 0); g.fox.follow(); void this.cam('ring', 1.4); await ctx.wait(0.8);
     });
   }
@@ -677,7 +717,7 @@ export class Evening {
       }) });
     g.hint({ id: 'plank', open: () => this.part === 3, look: () => ({ at: this.at('a') || this.at('b') ? hollow(this.at('a') ? 'b' : 'a').at : f.plank.position.toArray() as V3, thing: this.at('a') || this.at('b') ? 'empty hole beside the water' : 'long board' }), think: () => ({ a: { pos: up('chop').pos, lift: 0.2 }, aName: 'his stone', b: { pos: up('bridge').pos, lift: 0.2 }, bName: 'hers', line: str('s43.plank') }), sign: () => '橋', about: { verb: 'put', needs: 'his stone and hers, one at each end', kanji: '橋 and 箸, one sound', funny: 'the fox flies' },
       show: () => this.help(async () => { for (const k of ['a', 'b'] as const) if (!this.at(k)) { const p = [up('chop'), up('bridge')].find((x) => x.where === 'home' || x.where === 'held'); if (!p) return; if (this.held !== p) await this.shove(this.at3(p)); await this.bed(k, p); return; } await this.shove(f.plank.position.toArray() as V3); await this.lay(); }) });
-    g.hint({ id: 'tea', open: () => this.part === 4 && this.sung && !this.is('tea'), look: () => ({ at: [KETTLE[0], 1.4, KETTLE[2]], thing: 'singing kettle' }), show: () => this.help(() => this.tea()) });
+    g.hint({ id: 'tea', open: () => this.part === 4 && this.sung && !this.is('tea'), look: () => { const i = [0, 1, 2].find((n) => !this.is(`pour${n}`)); return this.is('cups') && i !== undefined ? { at: f.cups[i].position.toArray() as V3, thing: 'empty cup' } : { at: [KETTLE[0], 1.4, KETTLE[2]], thing: 'singing kettle' }; }, show: () => this.help(async () => { const i = ([0, 1, 2] as const).find((n) => !this.is(`pour${n}`)); if (!this.is('cups')) await this.tea(); else if (i !== undefined) await this.pour(i); else await this.together(); }) });
     g.hint({ id: 'words', open: () => this.part === 4 && this.is('tea') && !this.is('words'), look: () => ({ at: f.cups[3].position.toArray() as V3, thing: 'leaf in your cup' }), think: () => ({ a: f.cups[3].position.toArray() as V3, aName: 'leaf', b: rack, bName: 'stone that stopped talking' }), sign: () => '葉', about: { verb: 'put', needs: 'the leaf on the right side of the stone', kanji: '言 + 葉', funny: 'three tilted heads' }, show: () => push('leaf', 1) });
     g.hint({ id: 'drops', open: () => this.part === 4 && this.is('words'), look: () => ({ at: { pos: f.icicle.position }, thing: 'icicle' }), think: () => ({ a: { pos: f.icicle.position }, aName: 'two drops', b: { pos: up('ha').pos, lift: 0.2 }, bName: 'last piece of wood' }), show: () => this.help(async () => { const at = up('ha').pos; await this.shove([at.x, 0, at.z + 0.2]); await this.drip(); }) });
     // The last word it does not help with. It hides behind her legs, and the others do what they can

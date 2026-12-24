@@ -47,6 +47,12 @@ const ACTS: Record<string, Clip<Elder>> = {
   bristle: { d: 3.0, f: (p, t) => { seat(p, t); const k = hold(t, 0.0, 0.08, 1.9, 2.8), q = wave(t, 9) * bump(t, 0, 0.9), h = p.m.h; p.g.hat.sy = 1 + 0.75 * k + 0.12 * q; p.g.hat.sx = p.g.hat.sz = 1 - 0.10 * k; p.g.hat.y = h * 0.05 * k; p.g.x1.rz = 0.25 * q; const u = hold(t, 0.7, 0.95, 1.8, 2.3); p.reach(1, h * 0.26, h * 1.02, h * 0.06, u); p.reach(-1, -h * 0.26, h * 1.02, h * 0.06, u); p.wide(0.35 * k); p.lips(1.3 - 0.9 * bump(t, 0, 0.6), 0.9 * bump(t, 0, 0.6)); p.g.hips.y += h * 0.05 * bump(t, 0, 0.25); }, k: 2, eyes: false },
   // ... ha?
   tilting: { d: 1.9, f: (p, t) => { seat(p, t); const k = hold(t, 0.05, 0.4, 1.4, 1.8); p.g.head.rz = 0.42 * k; p.g.chest.rz = 0.08 * k; p.wide(0.12 * k); p.lips(1 - k, 0.5 * k); }, k: 1.4, eyes: false },
+  // ahem: it comes from very far down, and nobody has done it
+  ahem: { d: 1.1, f: (p, t) => { seat(p, t); const h = p.m.h, a = bump(t, 0.02, 0.30) + 0.7 * bump(t, 0.34, 0.60), m = p.m.mouth; p.reach(-1, m[0] - h * 0.03, m[1] - h * 0.05, m[2] + h * 0.06, hold(t, 0, 0.12, 0.72, 1.0)); p.g.head.rx = 0.16 * a; p.g.chest.rx = 0.07 * a; p.g.hips.y += h * 0.02 * a; p.lids(0.5); p.lips(0.6, 0.5 * a); }, k: 2, eyes: false },
+  // a hand goes out to the handle. It meets two others there, and was never away
+  fetch: { d: 1.5, f: (p, t) => { seat(p, t); const h = p.m.h, s = p.m.arm[0], k = hold(t, 0.04, 0.34, 0.66, 0.76), j = bump(t, 0.70, 0.95); p.reach(-1, -p.side * h * 0.02, s[1] + h * 0.20, s[2] + h * 0.92, k); p.g.chest.rx = 0.12 * k - 0.10 * j; p.g.head.rx = -0.10 * k; p.g.hips.y += h * 0.03 * j; p.wide(0.25 * k + 0.35 * j); p.lips(1 - 0.6 * j, 0.6 * j); }, k: 2.2, eyes: false },
+  // and then all of them, with both hands
+  together: { d: 4.2, f: (p, t) => { seat(p, t); const h = p.m.h, s = p.m.arm[0], k = hold(t, 0.08, 0.5, 3.4, 4.0), q = wave(t, 1.6) * 0.02 * h * k; for (const o of [1, -1] as const) p.reach(o, o * h * 0.09, s[1] + h * 0.22 + q, s[2] + h * 0.88, k); p.g.chest.rx = 0.12 * k; p.g.head.rx = -0.10 * k; p.g.hips.y += h * 0.02 * k; p.wide(0.15 * k); p.lips(1.1 * k + 1 - k); }, k: 1.5, eyes: false },
   // arm to the fox (side), arm to her
   yours: { d: 3.4, f: (p, t) => { seat(p, t); const h = p.m.h, s = p.m.arm[0], a = hold(t, 0.1, 0.35, 1.3, 1.6), b = hold(t, 1.7, 1.95, 3.0, 3.3); p.reach(-1, -h * 0.35, s[1] - h * 0.18, s[2] + h * 0.8, a); p.reach(-1, h * 0.12, s[1] + h * 0.02, s[2] + h, b); p.g.head.ry = -0.35 * a + 0.12 * b; p.g.chest.rx = 0.07 * (a + b); p.lips(1.2); }, k: 1.5, eyes: false },
 };
