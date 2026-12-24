@@ -41,14 +41,14 @@ const WORK = 5.4, SPEAK = 5.0, ACT = 4.8, WALK = 8.4, REST = 9.6;
 export class Lens {
   /** false = always the whole picture (setting "less movement"). */
   on = true;
-  private since = 0; private touched = false; private open = 0; private linger = 0; private quiet = 0;
+  private since = 0; private touched = false; private open = 0; private linger = 0; private quiet = 0; private far = false;
   private readonly at = new Vector3(); private size = 0; private hold = 0;
   private readonly last = new Vector3(); private lastR = 0; private had = false;
   /** Something is being shown: nothing else should ask to be looked at. */
   get busy(): boolean { return this.hold > 0 || this.open > 0; }
   private readonly f = new Vector3(); private readonly e = new Vector3(); private readonly q = new Float64Array(5); private room = 0; private checkT = 0;
   /** A new place: the whole picture first. */
-  arrive(): void { this.room = this.checkT = 0; this.q.fill(0); this.since = this.quiet = this.open = this.hold = this.linger = 0; this.touched = this.had = false; }
+  arrive(): void { this.room = this.checkT = 0; this.q.fill(0); this.since = this.quiet = this.open = this.hold = this.linger = 0; this.touched = this.had = this.far = false; }
   /** Look there for so long (and at her, when she is not far away). size: how big the thing is, metres. */
   look(at: V3 | Vector3, seconds: number, size = 0.8): void { if ('x' in at) this.at.copy(at); else this.at.set(at[0], at[1], at[2]); this.size = size; this.hold = Math.max(seconds, 0.1); }
   /** Everything, for so long. */
@@ -75,19 +75,24 @@ export class Lens {
   private aim(dt: number, s: LensSees): void {
     const c = s.cam, a = c.ask, p = s.her.pos, shot = c.shot; this.since += dt; this.open -= dt; this.hold -= dt; this.linger -= dt;
     if (s.using || s.her.walking || s.act[3] > 0) { this.quiet = 0; if (this.since > 1 && !s.scripted) this.touched = true; } else this.quiet += dt;
-    if (s.using) { this.last.copy(s.using.pos); this.lastR = s.using.def.r ?? 0.7; this.had = true; this.linger = 1.5; }
+    if (s.using) { this.far = !!s.using.def.remote; this.last.copy(s.using.pos); this.lastR = s.using.def.r ?? 0.7; this.had = true; this.linger = this.far ? 2.2 : 1.5; }
     a[3] = 0; a[4] = 1; a[5] = s.free && !s.using ? 1 : 0;
     if (!this.on || !this.touched || shot.eye || shot.near === false || !named(c, shot) || s.flood || this.open > 0) { a[4] = s.flood ? 1.25 : 0.8; return; }
     if (s.act[3] > 0 && s.act[4] > 0) { this.f.set(s.act[0], s.act[1] + s.act[4] * 0.5, s.act[2]); this.both(c, p, this.f, Math.max(s.act[4] * 0.6, s.act[3]), ACT, s.covered); a[4] = 1.3; return; }
     if (s.scripted) { a[4] = 0.9; return; }
     if (this.hold > 0) { this.both(c, p, this.at, this.size, SPEAK, s.covered); return; }
-    if (s.using || (this.linger > 0 && this.had)) { this.both(c, p, this.last, this.lastR, WORK, s.covered); return; }
-    this.had = false; if (this.quiet > (s.finger ? 2.5 : 5)) { a[4] = 0.42; return; }
+    if (s.using || (this.linger > 0 && this.had)) { if (this.far) this.there(c, p, this.last, this.lastR, s.covered); else this.both(c, p, this.last, this.lastR, WORK, s.covered); return; }
+    this.had = false; if (s.her.walking) this.far = false; if (this.far) { a[4] = 0.7; return; } // she works from where she stands, on things all over the picture: the next one may be anywhere
+    if (this.quiet > (s.finger ? 2.5 : 5)) { a[4] = 0.42; return; }
     this.on1(c, p, s.her.walking ? WALK : Math.max(REST, c.whole * 0.62), s.covered); a[4] = s.her.walking ? 0.8 : 0.6;
   }
   /** Her alone, a little below the middle. */
   private on1(c: CameraRig, p: Vector3, tall: number, covered: boolean): void { const a = c.ask; a[0] = p.x; a[1] = p.y + 0.55 + tall * (covered ? -0.05 : 0.12) * c.up.y; a[2] = p.z; a[3] = tall; }
-  /** Her and a thing. When she is far from it: the thing. */
+  /** A thing that she uses from afar: she and it when both fit into half of the picture, otherwise the thing. */
+  private there(c: CameraRig, p: Vector3, q: Vector3, r: number, covered: boolean): void {
+    const a = c.ask; this.both(c, p, q, r, WORK, covered); if (a[3] < c.whole * 0.55) return; const T = Math.max(6.4, r * 3.4); a[0] = q.x; a[1] = q.y + T * (covered ? -0.08 : 0); a[2] = q.z; a[3] = T;
+  }
+  /** Her and a thing. */
   private both(c: CameraRig, p: Vector3, q: Vector3, r: number, tall: number, covered: boolean): void {
     const a = c.ask, dx = q.x - p.x, dy = q.y - (p.y + 0.55), dz = q.z - p.z, x = Math.abs(dx * c.right.x + dy * c.right.y + dz * c.right.z), y = Math.abs(dx * c.up.x + dy * c.up.y + dz * c.up.z);
     const T = Math.max(tall, r * 2.7, (x + r + 0.9) / (c.wide * 0.80), (y + r + 1.0) / 0.80), k = r > 2 ? 0.5 + Math.min(0.3, (r - 2) * 0.1) : 0.5;
