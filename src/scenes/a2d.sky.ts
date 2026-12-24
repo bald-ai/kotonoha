@@ -33,25 +33,25 @@ void main() {
   vec4 nz = texture(uNoise, p * vec2(1.1, 1.6) + .13), ng = texture(uNoise, p * vec2(3.1, 4.6) + vec2(uTime * .0011, .4)), pp = texture(uPaperT, p * vec2(1.9, 5.));
   float n = nz.r - .5, m = nz.g - .5, y = p.y + n * .10;
   float d = length((p - uMoonAt.xy) * vec2(1., 1.02)) / uMoonAt.z, li = uMoonAt.w, back = uAct.y;
-  // air: a pale breath over the ground, deep blue above the crowns
-  vec3 C = mix(vec3(.36, .55, .62), vec3(.115, .235, .355), smoothstep(-.02, .30, y)); C = mix(C, vec3(.045, .085, .200), smoothstep(.22, .72, y + (pp.a - .5) * .10));
-  float glow = exp(-max(d - .9, 0.) * .95) * li, far = exp(-max(d - .9, 0.) * .30) * li, low = back * exp(-abs(p.x - .02) * 2.1) * smoothstep(.36, -.06, y);
-  C += vec3(.30, .36, .34) * low + vec3(.42, .38, .24) * glow * (.65 + .7 * nz.g) + vec3(.10, .15, .17) * far;
+  // air: a pale breath over the ground, then blue, then nearly nothing
+  vec3 C = mix(vec3(.205, .395, .450), vec3(.070, .175, .275), smoothstep(-.03, .22, y)); C = mix(C, vec3(.022, .052, .135), smoothstep(.16, .60, y + (pp.a - .5) * .06));
+  float q0 = max(d - .92, 0.), glow = exp(-q0 * 2.0) * li, wide = exp(-q0 * .62) * li, low = back * exp(-abs(p.x - .02) * 2.6) * smoothstep(.30, -.05, y);
+  C += vec3(.17, .25, .26) * low + vec3(.60, .47, .22) * glow * (.75 + .5 * nz.g) + vec3(.070, .125, .140) * wide;
   float tone = 0.;
   // four rows, from the mist to us
-  vec2 a = row(p + vec2(.31, 0.), .0125, .0016, 11.), b = row(p, .021, .0033, 37.), c = row(p + vec2(.11, 0.), .046, .0068, 71.), e = row(p + vec2(.07, 0.), .115, .0125, 5.);
-  float open = smoothstep(1.25, 2.1, d) * .85 + .15;                                              // in front of the moon the wood keeps back
-  open = mix(1., open, li);
-  C = mix(C, mix(vec3(.29, .47, .54), vec3(.10, .21, .31), smoothstep(.0, .45, y)) + vec3(.10, .10, .06) * glow, a.x * .62 * open); tone += a.y * .10;
-  C = mix(C, mix(vec3(.20, .38, .44), vec3(.075, .165, .255), smoothstep(-.02, .40, y)) + vec3(.08, .08, .04) * glow, b.x * .78 * open); tone = max(tone, b.y * .20);
-  float mist = smoothstep(.16, -.03, y + m * .08); C = mix(C, vec3(.34, .52, .58) + vec3(.16, .15, .10) * (glow + low), mist * .55); tone *= 1. - mist * .7;
-  C = mix(C, mix(vec3(.105, .255, .300), vec3(.042, .110, .180), smoothstep(-.02, .36, y)) + vec3(.05, .05, .02) * glow, c.x * .92 * open); tone = max(tone, c.y * .34);
-  C = mix(C, vec3(.030, .085, .125), e.x * .96 * open * smoothstep(-.10, .02, p.y)); tone = max(tone, e.y * .46 + e.x * .05);
+  vec2 a = row(p + vec2(.31, 0.), .0190, .0021, 11.), b = row(p, .031, .0040, 37.), c = row(p + vec2(.11, 0.), .062, .0078, 71.), e = row(p + vec2(.07, 0.), .150, .0125, 5.);
+  float open = mix(1., smoothstep(1.02, 1.75, d), li);                                            // before the moon the wood keeps back
+  float up = smoothstep(.0, .42, y);
+  C = mix(C, mix(vec3(.155, .320, .385), vec3(.045, .115, .200), up) + vec3(.16, .13, .06) * glow, a.x * .75 * open); C = mix(C, C * 1.25 + vec3(.02, .04, .04), a.y * .25 * open); tone += a.y * .10;
+  float mist = smoothstep(.13, -.03, y + m * .08); C = mix(C, vec3(.20, .385, .435) + vec3(.20, .16, .08) * glow + vec3(.06, .09, .09) * low, mist * .60);
+  C = mix(C, mix(vec3(.095, .235, .295), vec3(.030, .085, .155), up) + vec3(.13, .10, .05) * glow, b.x * .88 * open); C = mix(C, C * 1.35 + vec3(.015, .03, .03), b.y * .30 * open); tone = max(tone, b.y * .20); tone *= 1. - mist * .7;
+  C = mix(C, mix(vec3(.050, .150, .195), vec3(.018, .055, .110), up) + vec3(.09, .07, .03) * glow, c.x * .96 * open); C = mix(C, C * 1.7 + vec3(.02, .045, .045), c.y * .35 * open); tone = max(tone, c.y * .34);
+  C = mix(C, vec3(.016, .050, .085), e.x * .97 * open * smoothstep(-.10, .02, p.y)); C = mix(C, vec3(.07, .15, .18), e.y * .30 * open * (1. - smoothstep(.2, .5, p.y))); tone = max(tone, e.y * .46 + e.x * .05);
   // crowns: brush marks that hang down, thick above, single leaves below
-  { vec2 q = p * vec2(9., 5.2); float lf = texture(uNoise, q * .33 + 5.).r * .6 + ng.g * .4, th = smoothstep(.17, .62, p.y + (nz.b - .5) * .12), k = smoothstep(.70 - .40 * th, .76 - .36 * th, lf + (pp.a - .5) * .10) * step(.02, th);
-    C = mix(C, mix(vec3(.050, .140, .165), vec3(.022, .060, .105), smoothstep(.2, .7, p.y)) + vec3(.10, .10, .05) * glow, k * .90 * mix(1., open, .8)); tone = max(tone, k * (.10 + .16 * lf)); }
-  C *= 1. + (pp.a - .5) * .10 + (pp.b - .5) * .12;
-  float under = smoothstep(.0, -.07, p.y + m * .03); C = mix(C, vec3(.24, .42, .46) + vec3(.20, .17, .09) * (glow + low), under); tone *= 1. - under;
+  { vec2 q = p * vec2(15., 7.); float lf = texture(uNoise, q * .33 + 5.).r * .55 + texture(uNoise, q * 1.1 + 2.).g * .45, th = smoothstep(.14, .56, p.y + (nz.b - .5) * .10), k = smoothstep(.71 - .40 * th, .75 - .38 * th, lf) * step(.02, th);
+    C = mix(C, mix(vec3(.028, .090, .120), vec3(.012, .034, .075), smoothstep(.2, .6, p.y)) + vec3(.12, .10, .05) * glow, k * .92 * mix(1., open, .85)); tone = max(tone, k * (.10 + .16 * lf)); }
+  C *= 1. + (pp.b - .5) * .10;
+  float under = smoothstep(.0, -.07, p.y + m * .03); C = mix(C, vec3(.140, .305, .335) + vec3(.22, .17, .08) * glow + vec3(.08, .10, .09) * low, under); tone *= 1. - under;
   float f = uAct.x, flood = f <= 0. ? -900. : f >= 1. ? 900. : (f * 1.9 - .35 - p.y * .9 - m * .4 - abs(p.x) * .30) * 460.;
   oA = vec4(C, tone); oB = vec4(24. / vDep, 0., clamp(flood, -900., 900.), 0.);
 }`;
@@ -70,8 +70,9 @@ float rabbit(vec2 q) {
 }
 void main() {
   vec2 q = vP * 1.03; vec4 nz = texture(uNoise, q * .22 + .3), nf = texture(uNoise, q * .9 + .1), pp = texture(uPaperT, q * vec2(.35, .8)); float r = length(q), w = (nz.g - .5) * .020; if (r + w > 1.) discard;
-  vec3 C = mix(vec3(1., .885, .575), vec3(1., .985, .885), smoothstep(-.95, .75, q.y + (nz.r - .5) * .9)); C = mix(C, vec3(.965, .80, .47), smoothstep(.74, 1., r) * .42 + smoothstep(.04, -.04, rabbit(q * .92 + (nf.rg - .5) * .05)) * .34);
-  C *= 1. + (nf.r - .5) * .12 + (pp.a - .5) * .10; C *= 1.02 + .05 * uDiscA.x; float rim = smoothstep(.985, .995, r + w);
+  vec3 C = mix(vec3(1., .880, .560), vec3(1., .975, .860), smoothstep(-.95, .75, q.y + (nz.r - .5) * .9)); C = mix(C, vec3(.985, .760, .385), smoothstep(.62, 1., r) * .55);
+  float ear = smoothstep(.05, -.05, rabbit(q * .96 + (nf.rg - .5) * .07)), sea = smoothstep(.52, .70, nz.r * .55 + nf.g * .45) * smoothstep(1., .6, r); C = mix(C, vec3(.93, .70, .36), ear * .62 + sea * .16 * (1. - ear));
+  C *= 1. + (nf.r - .5) * .10; C *= 1.0 + .06 * uDiscA.x; float rim = smoothstep(.985, .995, r + w);
   oA = vec4(C, rim * .10); oB = vec4(24. / vDep, 7., 900., .3 * rim);
 }`;
 

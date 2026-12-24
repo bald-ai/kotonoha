@@ -33,8 +33,8 @@ function body(g: Geo, rig: Rig<FJ>, w: number, q: number): void {
   const trunk = g.lathe([[0, 0.045], [0.19, 0.055], [0.275, 0.12], [0.322, 0.22], [0.332, 0.32], [0.312, 0.43], [0.262, 0.54], [0.205, 0.625], [0.14, 0.68], [0, 0.70]], { ...fur, sides: seg(22), crease: 80 }).scale(1, 1, 0.93).skin(j.hips, j.chest, 'y', 0.18, 0.62);
   void trunk;
   // the belly is a thing of its own: it is what he makes music on
-  const bel = g.newId(); g.sphere(1, { color: CREAM, kind: 'cloth', word: w, id: bel, seg: seg(18), joint: j.x3, line: 'normal' }).scale(0.262, 0.262, 0.150).move(0, 0.345, 0.205);
-  { const n: V3[] = [[-0.022, 0.352, 0.3525], [0, 0.340, 0.3560], [0.022, 0.352, 0.3525]]; g.tube(n, 0.0062, { color: '#8a6242', kind: 'ink', word: w, sides: 4, joint: j.x3, id: bel + 1, line: 'thin' }); }
+  const bel = g.newId(); g.sphere(1, { color: CREAM, kind: 'cloth', word: w, id: bel, seg: seg(26), joint: j.x3, line: 'normal' }).scale(0.255, 0.262, 0.158).move(0, 0.340, 0.198);
+  { const n: V3[] = [[-0.024, 0.352, 0.3545], [0, 0.338, 0.3585], [0.024, 0.352, 0.3545]]; g.tube(n, 0.0062, { color: '#8a6242', kind: 'ink', word: w, sides: 4, joint: j.x3, id: bel + 1, line: 'thin' }); }
   // head: wide, with ruffs on both cheeks. Whoever is seen from far away is known by them
   const hid = g.newId(), H: Brush = { ...fur, id: hid, joint: j.head }, head = g.sphere(1, { ...H, seg: seg(20) }).scale(0.240, 0.186, 0.196).move(0, 0.812, 0.025), s = new Skin(g, head);
   for (const e of [1, -1]) {
@@ -44,13 +44,13 @@ function body(g: Geo, rig: Rig<FJ>, w: number, q: number): void {
     // the mask hangs down to the sides: always a little sorry
     s.drop(e * 0.100, 0.800, 0.084, 0.060, { color: DARK, kind: 'cloth', word: w, joint: j.head, id: hid + 2, up: 0.004, thick: 0.013, tilt: -e * 0.62, seg: seg(14), line: 'thin' });
     s.drop(e * 0.088, 0.900, 0.058, 0.024, { color: CREAM, kind: 'cloth', word: w, joint: j.head, id: hid + 3, up: 0.004, thick: 0.008, tilt: e * 0.20, seg: seg(10), line: 'thin' });
-    const J = e > 0 ? j.eyeL : j.eyeR; s.drop(e * 0.083, 0.822, 0.043, 0.050, { color: '#fffaf0', kind: 'letter', word: CH_ALWAYS, joint: J, id: hid + 3, up: 0.017, thick: 0.014, seg: seg(12), line: 'thin' });
-    s.drop(e * 0.079, 0.820, 0.027, 0.034, { color: INK.sumi, kind: 'ink', word: CH_ALWAYS, joint: J, id: 0, up: 0.028, thick: 0.010, seg: seg(10) }); if (q > 0.8) s.drop(e * 0.079 + 0.009, 0.834, 0.0095, 0.0110, { color: '#fffaf0', kind: 'letter', word: CH_ALWAYS, joint: J, id: 0, up: 0.0375, thick: 0.005, seg: 7 });
+    const J = e > 0 ? j.eyeL : j.eyeR; s.drop(e * 0.083, 0.822, 0.039, 0.046, { color: '#fffaf0', kind: 'letter', word: CH_ALWAYS, joint: J, id: hid + 3, up: 0.017, thick: 0.014, seg: seg(12), line: 'thin' });
+    s.drop(e * 0.079, 0.820, 0.0275, 0.0345, { color: INK.sumi, kind: 'ink', word: CH_ALWAYS, joint: J, id: 0, up: 0.028, thick: 0.010, seg: seg(10) }); if (q > 0.8) s.drop(e * 0.079 + 0.009, 0.834, 0.0095, 0.0110, { color: '#fffaf0', kind: 'letter', word: CH_ALWAYS, joint: J, id: 0, up: 0.0375, thick: 0.005, seg: 7 });
   }
   // muzzle, nose, and a mouth that is a small wave
   const m = g.newId(); g.sphere(1, { color: CREAM, kind: 'cloth', word: w, id: m, seg: seg(13), joint: j.head, line: 'normal' }).scale(0.104, 0.066, 0.080).move(0, 0.742, 0.192);
   g.sphere(1, { color: INK.sumi, kind: 'ink', word: CH_ALWAYS, seg: seg(10), joint: j.head, id: 0 }).scale(0.041, 0.028, 0.026).move(0, 0.779, 0.262); if (q > 0.8) g.sphere(1, { color: '#fffaf0', kind: 'letter', word: CH_ALWAYS, seg: 6, joint: j.head, id: 0 }).scale(0.011, 0.007, 0.005).move(0.011, 0.791, 0.284);
-  if (q > 0.8) g.tube([[-0.046, 0.728, 0.256], [-0.026, 0.710, 0.269], [0, 0.726, 0.274], [0.026, 0.710, 0.269], [0.046, 0.728, 0.256]], 0.0052, { color: INK.sumi, kind: 'ink', word: CH_ALWAYS, sides: 4, joint: j.smile, id: 0 });
+  if (q > 0.8) g.tube(curve([[-0.050, 0.733, 0.254], [-0.040, 0.715, 0.262], [-0.022, 0.708, 0.270], [-0.005, 0.722, 0.275], [0, 0.733, 0.276], [0.005, 0.722, 0.275], [0.022, 0.708, 0.270], [0.040, 0.715, 0.262], [0.050, 0.733, 0.254]], 17), 0.0050, { color: INK.sumi, kind: 'ink', word: CH_ALWAYS, sides: 4, joint: j.smile, id: 0 });
   g.sphere(1, { color: '#6b2323', kind: 'ink', word: CH_ALWAYS, seg: seg(11), joint: j.oh, id: 0 }).scale(0.046, 0.044, 0.018).move(0, 0.712, 0.262); if (q > 0.8) g.sphere(1, { color: '#e98a7c', kind: 'skin', word: w, seg: 8, joint: j.oh, id: 0 }).scale(0.029, 0.020, 0.010).move(0, 0.694, 0.276);
   // the leaf. Without it he can do nothing at all
   { const L = g.newId(), n = 7, wide = [0.002, 0.052, 0.082, 0.090, 0.076, 0.045, 0.002], at = (i: number, e: number): V3 => { const t = i / (n - 1), y = 0.985 + 0.215 * t - 0.05 * t * t, z = 0.075 - 0.225 * t + 0.09 * t * t; return [e * wide[i] * 1.05, y - 0.020 * e * e, z + 0.030 * Math.abs(e)]; };
@@ -123,12 +123,13 @@ const POSE = /* glsl */ `
 
 /** Up to 21 of them (that is how many fit into one drawing without a buffer being sent). */
 export class Troop {
+  /** Light of the moon behind them, 0..1. */ readonly rim = { value: 0 };
   readonly mesh: InstancedMesh; readonly pose: Float32Array; private readonly m: Float32Array; private readonly paw: Float32Array;
   constructor(ctx: SceneCtx, o: { word: number; count: number }) {
-    const g = ctx.geo(173); body(g, rig, o.word, 0.62); const n = o.count, own: WorldMaterialOptions = { inst: true, head: '#ifdef TROOP_V\nin vec4 bone; in vec4 iPose;\n#endif', vert: POSE }, m = worldMaterial(own), d = depthMaterial(own);
+    const g = ctx.geo(173); body(g, rig, o.word, 0.62); const n = o.count, own: WorldMaterialOptions = { inst: true, head: 'uniform float uRim;\n#ifdef TROOP_V\nin vec4 bone; in vec4 iPose;\n#endif', vert: POSE, uniforms: { uRim: this.rim }, surface: 'C *= 1. + uRim * vec3(2.4, 1.9, 1.0) * pow(1. - max(dot(N, normalize(uEye - W)), 0.), 2.2) * smoothstep(-.3, .5, N.y);' }, m = worldMaterial(own), d = depthMaterial(own);
     for (const x of [m, d]) x.vertexShader = x.vertexShader.replace('#ifdef TROOP_V', '#if 1'); m.fragmentShader = m.fragmentShader.replace('#ifdef TROOP_V', '#if 0'); d.fragmentShader = d.fragmentShader.replace('#ifdef TROOP_V', '#if 0');
     const geo = g.bake(), p = new InstancedBufferAttribute(new Float32Array(n * 4), 4); geo.setAttribute('iPose', p);
-    this.mesh = ctx.instances(geo, Array.from({ length: n }, () => ({ at: [0, -40, 0] as V3 })), { material: ctx.own(live(m, ['instanceMatrix', 'iPose'])), depth: ctx.own(live(d, ['instanceMatrix', 'iPose'])) }); this.mesh.frustumCulled = false; this.mesh.name = 'troop';
+    this.mesh = ctx.instances(geo, Array.from({ length: n }, (_, i) => ({ at: [0, -40, 0] as V3, bright: [1, 0.84, 1.14, 0.93, 1.06][i % 5] })), { material: ctx.own(live(m, ['instanceMatrix', 'iPose'])), depth: ctx.own(live(d, ['instanceMatrix', 'iPose'])) }); this.mesh.frustumCulled = false; this.mesh.name = 'troop';
     this.pose = p.array as Float32Array; this.m = this.mesh.instanceMatrix.array as Float32Array; this.paw = new Float32Array(n * 2);
     ctx.onUpdate((dt) => { const e = Math.exp(-dt * 8.5), P = this.paw, q = this.pose; for (let i = 0; i < n; i++) { P[i * 2] *= e; P[i * 2 + 1] *= e; const k = i * 4, h = P[i * 2] + P[i * 2 + 1]; q[k] = P[i * 2]; q[k + 1] = P[i * 2 + 1]; q[k + 3] += ((h > 0.25 ? 1 : 0) - q[k + 3]) * Math.min(1, dt * 14); } });
   }

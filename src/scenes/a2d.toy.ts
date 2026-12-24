@@ -28,7 +28,7 @@ export class Toy {
   constructor(readonly p: Play) {}
   async build(): Promise<void> {
     const { p } = this, { ctx, plates } = p; PLACES.forEach(([x, z], i) => {
-      this.at.push(new Vector3(x, land(x, z) + 0.55, z)); this.rows.push(plates.row({ id: `t${i}`, text: 'いろはにほ', at: [x, 0.46, z + 0.92], size: 0.44, legs: 0.36, floor: 0, shown: 0, when: () => this.open(i) }));
+      this.at.push(new Vector3(x, land(x, z) + 0.55, z)); this.rows.push(plates.row({ id: `t${i}`, text: 'いろはにほ', at: [x, 0.52, z + 0.95], size: 0.52, legs: 0.40, floor: 0, shown: 0, when: () => this.open(i) }));
       ctx.interact({ id: `toy:${i}`, at: { pos: this.at[i] }, lift: 0, r: 0.62, near: 1.25, when: () => this.open(i), use: () => this.poke(i) });
     });
     this.note = plates.row({ id: 'where', text: 'いろはにほへとち', at: [9.3, 2.55, 1.0], size: 0.42, bare: true, floor: 0, shown: 0 }); await ctx.breathe();
@@ -43,7 +43,7 @@ export class Toy {
   /** After the last picture, or when she comes back another evening. */
   begin(): void {
     const { p } = this, { g } = p; this.ready = true; if (g.num('round') > 0) { // they are hiding again, and somewhere somebody giggles
-      const s = String(store.get('a2d.sat') ?? ''); for (let i = 0; i < 21; i++) if (i !== 10 && !s.includes(`,${i},`)) { p.band.here[i] = false; p.troop.away(i); } p.ctx.cam.cut('main'); p.band.start(); void g.tell('d2.again'); audio.sfx('laugh', { gain: 0.25, pitch: 8, delay: 1.6, pan: 0.5 });
+      const s = String(store.get('a2d.sat') ?? ''); for (let i = 0; i < 21; i++) if (i !== 10 && !s.includes(`,${i},`)) { p.band.here[i] = false; p.troop.away(i); } p.ctx.cam.cut('play'); p.band.start(); void g.tell('d2.again'); audio.sfx('laugh', { gain: 0.25, pitch: 8, delay: 1.6, pan: 0.5 });
     } else { p.band.start(); }
   }
 
@@ -55,9 +55,9 @@ export class Toy {
       // when all of them have been found, everybody hides again
       if (first || this.sat.length >= 20) { for (let i = 0; i < 21; i++) { if (i === 10 || !p.band.here[i]) continue; p.band.here[i] = false; if (i % 3 === 0) audio.sfx('pon', { gain: 0.25, pitch: 6 - (i % 5), delay: i * 0.05 }); p.troop.away(i); } void g.tell('d2.again'); }
       for (let k = 0; k < 10; k++) { audio.beat('ひふみよいむなやことと'[k], 0.8, 0.5); this.lamps = k + 1; audio.sfx('light', { gain: 0.25, pitch: k }); await ctx.wait(first ? 0.42 : 0.24); }
-      this.deal(n); her.settle('stand'); await Promise.race([p.says.all.say('d2.ready', { now: true }), ctx.wait(1.5)]); void her.turnTo(0); void ctx.cam.play('main', 1.6); await ctx.wait(1.2);
+      this.deal(n); her.settle('stand'); await Promise.race([p.says.all.say('d2.ready', { now: true }), ctx.wait(1.5)]); void her.turnTo(0); void ctx.cam.play('play', 1.6); await ctx.wait(1.2);
     }, { skip: true });
-    her.settle('stand'); if (!this.now) this.deal(n); this.lamps = 10; void ctx.cam.play('main', 0.8); p.band.play = true; this.busy = false; g.progress();
+    her.settle('stand'); if (!this.now) this.deal(n); this.lamps = 10; void ctx.cam.play('play', 0.8); p.band.play = true; this.busy = false; g.progress();
   }
   /** How many lamps burn along the path. */
   lamps = 0;
@@ -86,7 +86,7 @@ export class Toy {
   private async over(): Promise<void> {
     const { p } = this, { ctx, g } = p; this.busy = true; g.mark('round', this.now!.n); await ctx.wait(1.6); await ctx.cutscene(async () => {
       audio.sfx('right'); void Promise.race([p.says.all.say('d2.found', { now: true }), ctx.wait(2)]); for (let i = 0; i < COUNT; i++) this.rows[i].show = 0; this.note.show = 0; this.things.forEach((t) => { if (t) void t.do('cheer'); }); await ctx.wait(0.9); void ctx.cam.play('moon', 2.2); p.band.loud = 1.25; if (this.sat.length >= 20) { audio.cue('solved'); fx?.gold([2, 4, -12], { n: 24, size: 3 }); } await ctx.wait(7.5); p.band.loud = 1;
-    }, { skip: true }); p.band.loud = 1; this.clear(); this.lamps = 0; void ctx.cam.play('main', 1.8); this.busy = false; g.progress(); void this.hints;
+    }, { skip: true }); p.band.loud = 1; this.clear(); this.lamps = 0; void ctx.cam.play('play', 1.8); this.busy = false; g.progress(); void this.hints;
   }
   update(_dt: number): void { /* the things move by themselves */ }
 }

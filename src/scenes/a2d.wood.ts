@@ -4,13 +4,14 @@
  *   wood.part   0 = closed .. 1 = open              wood.beat   a drum has been hit: the whole wood gives way for a moment
  *   wood.stem(i) of the thirteen near ones: .shake(k) · .fur 0..1 · .here 0..1 (0 = pon, gone)
  */
-import type { InstancedMesh } from 'three';
-import { depthMaterial, worldMaterial, type WorldMaterialOptions } from '../core/materials';
+import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, type InstancedMesh } from 'three';
+import { FX_HIDE } from '../core/look';
+import { depthMaterial, fxMaterial, U, worldMaterial, type WorldMaterialOptions } from '../core/materials';
 import type { Placement, SceneCtx } from '../core/scene';
 import { Geo, rng, smoothstep, type V2, type V3 } from '../kit/geo';
 import { CURTAIN_Z, GAP_X, HILL, land, STEMS } from './a2d.plan';
 
-const JADE = ['#79b487', '#58989a', '#a3bd74'] as const, NODE = ['#3d7458', '#2f6470', '#6d8a44'] as const, POWDER = ['#d2e8c4', '#bfe0de', '#e6edbd'] as const, BLADE = ['#5da070', '#3f8a72', '#8db35e', '#2f7d68'] as const;
+const JADE = ['#86c08c', '#6fb0ab', '#a9c47c'] as const, NODE = ['#477f60', '#3d7a80', '#6d8a44'] as const, POWDER = ['#e2f0cf', '#d3ecec', '#eef2c6'] as const, BLADE = ['#86bd7c', '#6fb091', '#a8c670', '#4f9680'] as const;
 
 /** One stem of 14 m: rings with a dark line and a breath of white powder under it; branches in twos, blades in threes and fives. */
 export function culm(g: Geo, o: { seed: number; h?: number; r?: number; joints?: number; sides?: number; look: number; leaves: number; low?: number; word: number; line?: 'thin' | 'normal' | 'bold' }): void {
@@ -53,7 +54,21 @@ const PLATED = (n: number): string => /* glsl */ `
   wp.xz = c.xz + r * fat; wp.x += S.x * h * h * .010 * sin(uTime * 26.) + S.x * .05 * sin(h * 1.7 + uTime * 19.); wp = swing(wp, c, seed);
   if (S.z < .999) { wp.y = c.y + (wp.y - c.y) * S.z * S.z; wp.xz = c.xz + (wp.xz - c.xz) * (1. + 2.2 * S.z * (1. - S.z)); if (S.z < .02) wp = vec3(0., -60., 0.); } }`;
 
+/** Moonlight between the stems: bars that slant down through the air, and where each of them ends a pale pool lies on the moss. x, z of the pool, width, how far it leans. */
+const BEAMS: readonly (readonly [x: number, z: number, w: number, lean: number, k: number])[] = [[-1.7, -2.6, 1.5, 3.3, 1], [3.6, -5.4, 2.1, 3.0, 0.9], [7.6, -2.0, 1.2, 3.4, 0.8], [-6.0, -6.4, 1.8, 2.8, 0.8], [0.9, -7.6, 1.0, 2.9, 0.7], [9.6, -6.6, 1.3, 3.0, 0.7], [4.4, 0.6, 1.1, 3.6, 0.75], [-3.4, 1.2, 1.0, 3.5, 0.6]];
+const BEAM_V = /* glsl */ `
+precision highp float; in vec3 position; in vec4 iP; in vec2 iQ; uniform mat4 viewMatrix, projectionMatrix; out vec2 vP; out float vDep; out vec2 vK;
+void main() { vec3 w; float flat_ = position.z; vP = position.xy; vK = vec2(iQ.y, flat_);
+  if (flat_ > .5) w = vec3(iP.x + position.x * iP.z * 1.15, .10, iP.y - position.y * iP.z * .62); else { float h = (position.y * .5 + .5) * 11.; w = vec3(iP.x + position.x * iP.z * (.62 + .035 * h) + iQ.x * h * .11, .05 + h, iP.y - h * .16); }
+  vec4 v = viewMatrix * vec4(w, 1.); vDep = -v.z - .05; gl_Position = projectionMatrix * v; }`;
+const BEAM_F = `precision highp float;` + FX_HIDE + /* glsl */ `in vec2 vP; in float vDep; in vec2 vK; uniform float uTime; uniform float uOn; uniform sampler2D uNoise; layout(location = 0) out vec4 o;
+void main() { if (uOn < .004 || hiddenAt(vDep)) discard; float a;
+  if (vK.y > .5) { float n = texture(uNoise, vP * .23 + vK.x * 3.).r, r = length(vP) + (n - .5) * .75; a = smoothstep(1., .35, r) * .30; }
+  else { float y = vP.y * .5 + .5, n = texture(uNoise, vec2(vP.x * .20 + uTime * .006 + vK.x * 7., vP.y * .035)).r, e = 1. - abs(vP.x); a = smoothstep(0., .55, e) * (.35 + 1.1 * smoothstep(.32, .68, n)) * smoothstep(.0, .10, y) * smoothstep(1., .45, y) * .125; }
+  o = vec4(vec3(.70, .93, .90) * a * vK.x * uOn, 0.); }`;
+
 export class Wood {
+  /** How much moonlight falls through the crowns. */ readonly beams = { value: 0 };
   readonly u = { value: new Float32Array([0, 0, 0, 0]) }; readonly stems = { value: new Float32Array(STEMS.length * 4) }; readonly near: InstancedMesh[] = []; plated!: InstancedMesh;
   private readonly kick = new Float32Array(STEMS.length);
   constructor(readonly ctx: SceneCtx, readonly word: number) { for (let i = 0; i < STEMS.length; i++) { this.stems.value[i * 4 + 2] = 1; this.stems.value[i * 4 + 3] = 1; } }
@@ -68,11 +83,13 @@ export class Wood {
     const { ctx, word } = this, R = rng(7), own = (vert: string, more: WorldMaterialOptions = {}): [WorldMaterialOptions] => [{ inst: true, uniforms: { uWood: this.u as never, ...more.uniforms }, head: SWING + (more.head ?? ''), vert, ...(more.surface ? { surface: more.surface } : {}) }];
     // ── two kinds of stems for everything that stands about: the curtain, the sides, the far wood behind the hill
     const lists: Placement[][] = [[], [], []], put = (x: number, z: number, k: number, o: Partial<Placement> = {}): void => { lists[k].push({ at: [x, land(x, z) - 0.05, z], yaw: R.range(0, 6.28), scale: R.range(0.86, 1.18), ...o }); };
-    for (let i = 0; i < 74; i++) { const x = -14.6 + (i / 73) * 33 + R.range(-0.16, 0.16), row = i % 3; put(x, CURTAIN_Z - row * 0.62 + R.range(-0.2, 0.2), i % 5 === 0 ? 1 : i % 2, { bright: [1.08, 0.86, 0.72][row] }); }
+    for (let i = 0; i < 74; i++) { const x = -14.6 + (i / 73) * 33 + R.range(-0.16, 0.16), row = i % 3; put(x, CURTAIN_Z - row * 0.62 + R.range(-0.2, 0.2), i % 5 === 0 ? 1 : i % 2, { bright: [1.06, 0.95, 0.86][row] }); }
     // the sides of the clearing: dark and close
-    for (let i = 0; i < 26; i++) { const e = i % 2 ? 1 : -1, t = R(), z = 1.0 - t * 15, x = e < 0 ? -9.0 - t * 3.0 - R.range(0, 3.2) : 12.6 + t * 2.6 + R.range(0, 3.2); if (e > 0 && z > -1.5) continue; put(x, z, i % 3 ? 0 : 1, { bright: R.range(0.66, 0.92) }); }
+    for (let i = 0; i < 26; i++) { const e = i % 2 ? 1 : -1, t = R(), z = 1.0 - t * 15, x = e < 0 ? -9.0 - t * 3.0 - R.range(0, 3.2) : 12.6 + t * 2.6 + R.range(0, 3.2); if (e > 0 && z > -1.5) continue; put(x, z, i % 3 ? 0 : 1, { bright: R.range(0.70, 0.95) }); }
     // behind the hill, left and right of the moon
     for (let i = 0; i < 46; i++) { const e = i % 2 ? 1 : -1, x = HILL.x + e * (6.2 + Math.pow(R(), 0.8) * 19), z = -19.5 - R.range(0, 9); put(x, z, 2, { scale: R.range(0.9, 1.25), bright: R.range(0.75, 1.05) }); }
+    // and a few that dare to stand in front of it
+    for (const [x, z, k] of [[-3.3, -20.4, 0.9], [-2.2, -22.5, 0.75], [6.9, -21.2, 0.85], [8.3, -19.6, 1.05]] as const) put(x, z, 2, { scale: k, bright: 0.8 });
     for (const [k, l] of lists.entries()) {
       const g = ctx.geo(310 + k); culm(g, k < 2 ? { seed: 11 + k * 5, look: k, leaves: 10, word, r: 0.092, joints: 12, sides: 6, low: 4.6 } : { seed: 31, look: 1, leaves: 8, word, joints: 10, sides: 5, r: 0.105, line: 'thin', low: 5.5 }); await ctx.breathe();
       const [o] = own(NEAR), m = ctx.instances(g, l, { material: ctx.own(worldMaterial(o)), ...(k < 2 ? { depth: ctx.own(depthMaterial(o)) } : { shadow: false }) }); m.frustumCulled = false; m.name = `bamboo ${k}`; this.near.push(m); await ctx.breathe();
@@ -81,6 +98,9 @@ export class Wood {
     { const g = ctx.geo(315); culm(g, { seed: 23, look: 0, leaves: 10, word, r: 0.105, joints: 14, sides: 8, low: 4.4, line: 'bold' });
       const [o] = own(PLATED(STEMS.length), { head: `uniform vec4 uStem[${STEMS.length}];`, uniforms: { uStem: this.stems as never }, surface: '/* */' }); delete o.surface;
       this.plated = ctx.instances(g, STEMS.map(([x, z], i) => ({ at: [x, land(x, z) - 0.05, z] as V3, yaw: i * 1.7, scale: 1 + 0.10 * Math.sin(i * 2.3), bright: 1 + 0.08 * Math.sin(i * 1.3) })), { material: ctx.own(worldMaterial(o)), depth: ctx.own(depthMaterial(o)) }); this.plated.frustumCulled = false; this.plated.name = 'stems'; }
+    { const g = new InstancedBufferGeometry(), q = [-1, -1, 1, -1, 1, 1, -1, 1], v: number[] = []; for (const f of [0, 1]) for (let i = 0; i < 4; i++) v.push(q[i * 2], q[i * 2 + 1], f); g.setAttribute('position', new BufferAttribute(new Float32Array(v), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+      g.setAttribute('iP', new InstancedBufferAttribute(new Float32Array(BEAMS.flatMap(([x, z, w]) => [x, z, w, 0])), 4)); g.setAttribute('iQ', new InstancedBufferAttribute(new Float32Array(BEAMS.flatMap(([, , , l, k]) => [l, k])), 2)); g.instanceCount = BEAMS.length;
+      const m = new Mesh(g, ctx.own(fxMaterial(BEAM_V, BEAM_F, { uTime: U.uTime, uNoise: U.uNoise, uOn: this.beams, tB: U.tB, uUse: U.uUse, uOut: U.uOut }))); m.frustumCulled = false; m.name = 'moonbeams'; ctx.mesh(m, 'fx'); }
     ctx.onUpdate((dt) => { const u = this.u.value; u[1] *= Math.exp(-dt * 5.2); const s = this.stems.value; for (let i = 0; i < this.kick.length; i++) { this.kick[i] = this.kick[i] < 0.004 ? 0 : this.kick[i] * Math.exp(-dt * 3.6); s[i * 4] = this.kick[i]; } });
   }
 }
