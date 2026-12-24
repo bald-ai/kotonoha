@@ -32,7 +32,7 @@ export class Marks {
     this.root.append(this.out, el('div', 'marks-low', this.book, this.bag), this.menu); desk.play.append(this.root);
     bus.on('book:changed', () => this.refresh()); this.refresh();
   }
-  private had = false; private told = '';
+  private had = false; private readonly told = new Set<string>();
   /** As soon as she knows 休, the button says it (docs/LANGUAGE.md §4: the interface learns with her). */
   refresh(): void {
     const rest = knows(this.game, '休'), s = this.menu.querySelector('.mn-sign')!, want = rest ? '休' : '||';
@@ -40,12 +40,16 @@ export class Marks {
     const leaves = this.game.leaves(); this.bag.classList.toggle('empty', !leaves.length);
     // The first evening she carries nothing yet: a mark comes when there is something in it.
     this.bag.classList.toggle('none', !leaves.length && !this.had); this.book.classList.toggle('none', !this.game.book().some((p) => p.words.length)); this.had ||= leaves.length > 0; this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
-    // A sheet has come from the printer (src/ui/print): the notebook stirs, once for each.
-    const sheet = ready(this.game).find((x) => fresh(x.id)); if (sheet && sheet.id !== this.told) { this.told = sheet.id; this.bump(this.book); this.book.classList.add('new'); this.desk.sfx('page', { gain: 0.5 }); }
+    this.printed();
   }
   /** In a close view all marks stand in one row at the upper left, with the way out. */
   wayOut(on: boolean): void { this.out.classList.toggle('none', !on); this.out.disabled = !on; this.desk.play.classList.toggle('close', on); this.desk.pins.close = on; }
-  show(on: boolean): void { this.root.classList.toggle('on', on); this.desk.pins.marks = on; }
+  show(on: boolean): void { this.root.classList.toggle('on', on); this.desk.pins.marks = on; if (on) this.printed(); }
+  /** A sheet has come from the printer (src/ui/print): the notebook stirs, once for each. Never in a scene, least of all in the last one: it waits until the marks are back. */
+  private printed(): void {
+    if (!this.root.classList.contains('on')) return; const come = ready(this.game).filter((x) => fresh(x.id) && !this.told.has(x.id)); if (!come.length) return;
+    for (const x of come) this.told.add(x.id); this.bump(this.book); this.book.classList.add('new'); this.desk.sfx('page', { gain: 0.5 });
+  }
   private bump(b: HTMLElement): void { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
   /** A leaf comes out of the world and goes into the bag. */
   async gained(leaf: LeafView, from?: Anchor): Promise<void> {
