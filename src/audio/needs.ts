@@ -20,7 +20,7 @@ export const NEEDS: Partial<Record<SceneMusic, string>> = {
   market: 'flutter fire foxhop light pof whistle bell switch cabledoor thud relay clank whirr dig screw buzz pon whoosh bark tray ornament snore snuff scorch boing sparkle clap bump chime pop snowfall rin slap heart',
   seasons: 'foxhop creak switch pebbles flutter knock snowfall glass wings scrape sparkle sweep snore freeze crack grow dig pop leaves chime whoosh rin snip roll purr sniff pof pon',
   steles: 'pop tok pool sink creak whoosh land:snow foxhop grow gong giantstep thud flutter leaves snowfall sparkle pof boing ding land:paper hush chime pole splash row rin pon snore bell fire wings snuff quack',
-  elders: 'hush clap sparkle ornament roll light fire boing scrape tok thud splash bubble melt pof knock chip ding pop pole foxhop creak snowfall laugh breathe whistle glass freeze bark split flutter heart pen',
+  elders: 'hush clap sparkle ornament roll light fire boing scrape tok thud splash bubble melt pof knock chip ding pop pole foxhop creak snowfall laugh breathe whistle glass freeze bark split flutter heart pen cough chime plip',
   tree: 'cough clap melt unfoldstep flutter snowfall tok sneeze',
 };
 /** … and the signs of the kana whose note is heard there (audio.beat). */
