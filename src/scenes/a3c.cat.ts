@@ -84,7 +84,7 @@ export type { Long };
 
 type FaceJ = { head: number; jaw: number; eyeL: number; eyeR: number; earL: number; earR: number };
 /** The same face as in src/chars/cat.ts, where it is explained; at the same place: middle of the head (0, .308, .205). */
-function face(g: Geo, j: FaceJ, w: number): void {
+export function face(g: Geo, j: FaceJ, w: number): void {
   const fur: Brush = { color: CREAM, kind: 'cloth', word: w, line: 'bold' }, ink: Brush = { color: INK.sumi, kind: 'ink', word: CH_ALWAYS };
   const head = g.sphere(0.098, { ...fur, seg: 16, joint: j.head, id: g.newId() }).scale(1.16, 0.92, 0.94).move(0, 0.308, 0.205), hid = g.aux[head.v0 * 4 + 3];
   head.tint((x, y) => (x > 0.012 && y > 0.322 ? DARK : x < -0.030 && y > 0.332 ? SOFT : undefined)); const s = new Skin(g, head);

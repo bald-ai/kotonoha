@@ -7,7 +7,7 @@
  *
  * Any stamp fits anything at any time; what it does is a joke, and nothing is ever lost. Whatever is solved is a flag; restore() puts everything where the flags say.
  */
-import { Vector3, type Mesh } from 'three';
+import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { Beru } from '../chars/beru';
 import type { Courier } from '../chars';
@@ -27,6 +27,7 @@ import { C, G1, LEDGE, P, shots, WALK, WORDS } from './a3c.plan';
 import type { Rabbit, RabbitAct } from './a3c.rabbit';
 import type { Goods } from './a3c.shapes';
 import type { Sky } from './a3c.sky';
+import { BIRDS, inGlass, type Small } from './a3c.small';
 import { Tags, type Tag } from './a3c.tags';
 import type { Umbrellas } from './a3c.umbrellas';
 
@@ -35,12 +36,12 @@ export class CountedBeru extends Beru {
   form = { x: 1, y: 1, z: 1, up: 0, wobble: 0 };
   protected override face(dt: number): void { super.face(dt); const h = this.g.hips, f = this.form, t = this.t; h.sx *= f.x; h.sy *= f.y; h.sz *= f.z; h.y += f.up * (0.35 + 0.05 * Math.sin(t * 6)); h.rz += f.wobble * Math.sin(t * 2.1) * 0.12; }
 }
-export interface Parts { ctx: SceneCtx; g: Stage; L: Lights; T: Tags; cats: LostCats; beru: CountedBeru; rabbit: Rabbit; goods: Goods; umb: Umbrellas; hall: Hall; out: Out; sky: Sky }
+export interface Parts { ctx: SceneCtx; g: Stage; L: Lights; T: Tags; cats: LostCats; beru: CountedBeru; rabbit: Rabbit; goods: Goods; umb: Umbrellas; hall: Hall; out: Out; sky: Sky; sm: Small }
 const FLOORY = 0, v = new Vector3(), BENCH: V3 = [P.bench[0] + 0.1, P.benchTop + 0.02, P.bench[2] + 0.04], EDGE: V3 = [-3.05, G1, -1.72], MOUTHSIDE: V3 = [4.75, G1, -1.75], TOPCAT: V3 = [2.75, LEDGE, -3.62], ONDESK: V3 = [P.desk[0] - 0.55, 0.98, P.desk[2] + 0.02];
 type Need = 'door' | 'over' | 'pour' | 'up' | 'staff' | 'fly' | 'one' | 'two' | 'cat';
 
 export class Play {
-  /** A show is running. */ busy = false; readonly her: Courier; readonly beru: Voice; private bridge!: NavPiece; private ropeLink!: NavPiece; private top!: NavPiece; private view = ''; private viewT = 0; inHand = false; private still = 0; private flight = -1; private moonT = -1; private counted = 0; private glassFace: Mesh | null = null;
+  /** A show is running. */ busy = false; readonly her: Courier; readonly beru: Voice; private bridge!: NavPiece; private ropeLink!: NavPiece; private top!: NavPiece; private view = ''; private viewT = 0; inHand = false; private still = 0; private flight = -1; private moonT = -1; private counted = 0;
   tagCat!: Tag; tagRabbit!: Tag; tagKasa!: Tag; tagBeru!: Tag;
   /** The chute (a3c.chute.ts) begins here. */ onEnd: (live: boolean) => void = () => { /* later */ };
   constructor(readonly p: Parts) { this.her = p.ctx.player as Courier; this.beru = p.g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: p.beru.pos, lift: 1.95 }, pitch: -3 }); }
@@ -58,6 +59,7 @@ export class Play {
     // tags: things that some clerk has counted long ago, and the rest
     const flatTag = (id: string, at: V3, was: Stamp | undefined, i: number): void => { T.add({ id, at, size: 0.27, thread: [-0.1, 0.24], ...(was ? { was } : {}), act: (s, live) => this.thing(i, s, live), out: () => this.thing(i, '', true), when: () => this.inside && !this.is('flown') && !this.busy }); };
     SHELVED.forEach((s, i) => { this.p.goods.put(i, SLOTS[i].at, (i % 3 - 1) * 0.12); if (s.was) { /* it stands there as it is: counted rightly */ } flatTag(s.id, SLOTS[i].tag, s.was, i); });
+    BIRDS.forEach((b, i) => { T.add({ id: `bird${i}`, at: b.tag, size: 0.24, was: '羽', thread: [-0.08, 0.22], act: (s, live) => { if (live) { this.call(s); puff(ctx, [b.x, P.perch[1] + 0.25, P.perch[2] + 0.2], 0.5); audio.sfx(s === '羽' ? 'quack' : 'pof'); } }, when: () => this.inside && !this.is('flown') && !this.busy }); });
     const fixed = (id: string, at: V3, was: Stamp, say: () => void): void => { T.add({ id, at, size: 0.24, was, act: (s, live) => { if (live) { this.call(s); say(); } }, when: () => !this.busy }); }; // the clue outside
     fixed('mat', [P.door[0] - 0.95, 0.42, P.door[2] + 0.95], '枚', () => { puff(ctx, [P.door[0], 0.1, P.door[2] + 0.8], 0.6); }); fixed('brolly', [P.stand[0] - 0.28, 0.62, P.stand[2] + 0.22], '本', () => { puff(ctx, [P.stand[0], 0.7, P.stand[2]], 0.6); });
     this.tagCat = T.add({ id: 'cat', at: [0, 0, 0], size: 0.30, loose: true, thread: [-0.32, 0.12], act: (s, live) => this.cat(s, live), out: () => this.cat('', true), when: () => !this.busy && (!this.is('flown') || this.is('two')), soon: () => this.busy });
@@ -178,7 +180,9 @@ export class Play {
     await this.light(true); void L;
   }
   /** Through the window in the pipe one sees it go by: fur, fur, a face, fur. */
-  private async gulp(): Promise<void> { const { ctx } = this.p; await ctx.wait(1.5); void this.glassFace; }
+  private async gulp(): Promise<void> {
+    const { ctx, sm } = this.p, S = sm.stream.value, c = sm.glass; sm.flow.visible = true; c.visible = true; c.yaw = 0; await ctx.tween(3.1, (k) => { S[0] = k * 5.2; S[1] = Math.max(0, (k - 0.74) * 5.2); S[2] = k; const q = (k - 0.26) / 0.42; c.visible = q > -0.1 && q < 1.12; inGlass(Math.max(0, Math.min(1, q)), c.pos); c.pos.z += 0.05; c.turn = 2.55 + 0.35 * q; }, ease.linear); sm.flow.visible = false; c.visible = false;
+  }
   /** Beru gets his handle. The stove roars, the lamps wake up, shelf by shelf up to the roof. */
   private async light(live: boolean): Promise<void> {
     const { ctx, g, L, beru, hall, cats } = this.p, at: V3 = [P.stove[0], 1.0, P.stove[2] + 1.2], ch = [C.stove, C.low, C.pipe, C.mid, C.high, C.cupboard, C.top, C.birds, C.beru, C.rabbit];
