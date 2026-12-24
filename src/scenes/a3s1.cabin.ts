@@ -30,7 +30,7 @@ export class Cabin {
   readonly board: Board; readonly ride: Ride;
   /** The door she came in by, and the one at the other end. */ open = { L: true, R: false };
   /** The conductor's head shines ahead. */ lamp = false;
-  private calling = -0; private bells = 0; private bangs = 0; private quick = 0; private rang = -9; private dark = 0; private still = false; private snore = 3.5; private wick = 0.6; private tick = 0;
+  private calling = -0; private bells = 0; private bangs = 0; private quick = 0; private rang = -9; private dark = 0; private still = false; private snore = 3.5; private wick = 0.6; private dip = 0; private tick = 0;
   private cap!: Mesh; private pine!: Mesh; private beard!: Mesh; private stache!: Mesh; private nimbus!: Mesh; private lump!: Mesh; private letter!: Mesh; private veil!: Mesh; private readonly veilU = { uK: { value: 0 } };
   private floors!: { low: NavPiece; high: NavPiece; inL: NavPiece; inR: NavPiece };
   private litCar; private litChika; private readonly lampWas = new Vector3(0, -99, 0); private readonly headWas = new Vector3(0, -99, 0);
@@ -47,7 +47,7 @@ export class Cabin {
   build(): void {
     const { m } = this, { ctx } = m, car = m.car, prop = (fn: (g: Geo) => void, word: number = C.chika): Mesh => { const g = new Geo(120); g.paint({ word }); fn(g); return ctx.prop(g, { shadow: false }); };
     this.ride.build(); this.ride.bumped = (n) => { if (m.is('out')) return; if (n === 1) { m.mark('u', 1); void ctx.wait(0.5).then(() => { if (this.need === 'stop') void this.wants('stop'); }); } m.chika.hop(0.07); m.her.hop(0.05); if (n === 1) void m.chika.play('surprise'); };
-    this.cap = prop((g) => { snowCap(g, 0.27, 0.17).paint({ word: C.chika }); }); this.pine = prop((g) => { for (let i = 0; i < 4; i++) g.cone(0.34 - i * 0.07, 0.36, { sides: 10, color: Q.pine, kind: 'foliage' }).move(0, 0.12 + i * 0.2, 0); g.cyl(0.04, 0.05, 0.16, { sides: 6, color: Q.bark, kind: 'wood' }); }, C.ground); this.pine.visible = false;
+    this.cap = prop((g) => { snowCap(g, 0.27, 0.17).paint({ word: C.chika }); }); this.cap.rotation.order = 'YXZ'; this.pine = prop((g) => { for (let i = 0; i < 4; i++) g.cone(0.34 - i * 0.07, 0.36, { sides: 10, color: Q.pine, kind: 'foliage' }).move(0, 0.12 + i * 0.2, 0); g.cyl(0.04, 0.05, 0.16, { sides: 6, color: Q.bark, kind: 'wood' }); }, C.ground); this.pine.visible = false;
     this.beard = prop((g) => { g.sheet(8, 7, (u, v) => { const w = 0.125 * (1 - v * 0.86) * (1 + 0.10 * Math.sin(v * 9)); return [(u - 0.5) * 2 * w + Math.sin(v * 5) * 0.014, -v * 0.44, 0.012 - v * 0.02 - Math.abs(u - 0.5) * 0.10 + 0.03 * Math.sin(v * 3)]; }, { color: '#fbfbf6', kind: 'paper', double: true, line: 'bold' }); for (const s of [-1, 1]) for (const k of [0, 1, 2]) g.rod([s * (0.03 + k * 0.025), -0.05, 0.03], [s * (0.015 + k * 0.010), -0.30 + k * 0.06, 0.03], 0.0035, { sides: 4, color: '#1b1820', line: 'thin' }); }); this.beard.visible = false;
     this.nimbus = prop((g) => { for (const [x, y, z, r] of [[-0.33, 0.03, 0.02, 0.15], [-0.13, 0.09, 0.02, 0.21], [0.14, 0.08, 0.02, 0.20], [0.35, 0.03, 0.02, 0.14], [-0.02, 0.02, 0.17, 0.19], [0.22, 0.0, 0.14, 0.15], [-0.24, 0.0, 0.13, 0.15]] as const) g.sphere(r, { seg: 14, color: '#fdfdfa', kind: 'paper', line: 'thin' }).scale(1, 0.72, 0.9).move(x, y, z); }); this.nimbus.visible = false;
     this.stache = prop((g) => { for (const s of [-1, 1]) g.plate(([[0, -0.012], [0.035, -0.030], [0.080, -0.020], [0.135, 0.030], [0.122, 0.046], [0.080, 0.016], [0.035, 0.014], [0, 0.012]] as V2[]).map((q): V2 => [q[0] * s, q[1]]), 0.02, { color: '#1b1820', kind: 'matte', bevel: 0.006, line: 'bold' }); }, 63); this.stache.visible = false;
@@ -126,7 +126,7 @@ export class Cabin {
       if (k === 'light') { // the blade falls back, and the lamp over her tries, twice. Something else has to burn first
         const { car } = m; this.board.knife(true, 0.12); await ctx.wait(0.16); for (const q of [0.42, 0.2]) { audio.sfx('relay', { gain: 0.6, pitch: q > 0.3 ? 0 : -4 }); await ctx.tween(0.2, (u) => { car.lamp = q * Math.sin(u * Math.PI); }); await ctx.wait(0.09); } car.lamp = 0; this.board.knife(false, 0.3);
       }
-      audio.sfx('knock', { pitch: -4 }); void chika.play('nod'); await ctx.tween(0.55, (q) => { this.cap.rotation.z = Math.sin(q * Math.PI * 2) * 0.14 * (1 - q); this.cap.position.y = chika.pos.y + chika.top - 0.02 - 0.02 * Math.sin(q * Math.PI); }); return;
+      audio.sfx('knock', { pitch: -4 }); void chika.play('nod'); await ctx.tween(0.55, (q) => { this.cap.rotation.z = Math.sin(q * Math.PI * 2) * 0.14 * (1 - q); this.dip = 0.02 * Math.sin(q * Math.PI); }); return;
     }
     const knob: Knob = k === 'paper' || k === 'open' || k === 'shut' ? 'door' : k; if (knob !== 'door') { m.g.saw(LABEL[knob], 'car'); void m.spell(this.board.lamps[knob]); }
     this.busyFor(k); // (one thing at a time, but the bell always rings)
@@ -220,7 +220,7 @@ export class Cabin {
         山: () => this.near(async () => { // the hermit on his cloud
           const y = chika.pos.y, b = this.beard, c = this.nimbus; chika.settle('sit'); b.visible = c.visible = true; audio.sfx('sparkle', { gain: 0.4 }); audio.sfx('rin', { pitch: -5, gain: 0.5 });
           await ctx.tween(3.6, (k) => { const h = smoothstep(0, 0.22, k) * smoothstep(1, 0.86, k); chika.pos.y = y + 0.42 * h + 0.025 * Math.sin(k * 15) * h; this.wear(b, 0.60); b.scale.setScalar(Math.max(0.01, smoothstep(0, 0.12, k))); c.position.set(chika.pos.x, chika.pos.y - 0.10, chika.pos.z + 0.02); c.scale.set(1.15 * h + 0.01, 0.9 * h + 0.01, 1.1 * h + 0.01); this.wear(this.cap, chika.top - 0.02, 0); }, ease.linear);
-          chika.pos.y = y; b.visible = c.visible = false; audio.sfx('thud', { gain: 0.35 }); fx.puff([chika.pos.x, y + 0.1, chika.pos.z + 0.2], { quiet: true }); chika.settle('droop'); this.cap.position.set(chika.pos.x, y + chika.top - 0.02, chika.pos.z); this.cap.rotation.set(0, 0, 0); await ctx.wait(0.5);
+          chika.pos.y = y; b.visible = c.visible = false; audio.sfx('thud', { gain: 0.35 }); fx.puff([chika.pos.x, y + 0.1, chika.pos.z + 0.2], { quiet: true }); chika.settle('droop'); this.cap.rotation.set(0, 0, 0); await ctx.wait(0.5);
         }),
         水: () => this.near(async () => { audio.sfx('splash'); fx.water(up()); void chika.play('shiver'); await ctx.wait(1.3); void chika.play('shiver'); audio.sfx('sneeze', { pitch: 3 }); await ctx.wait(1.3); }),
       },
@@ -236,13 +236,13 @@ export class Cabin {
     const { m } = this, { ctx, car, chika } = m; m.mark('lit'); m.busy = true; this.waits = false;
     try {
       await ctx.cutscene(async () => {
-        const at = (): V3 => [chika.pos.x, chika.pos.y + 0.95, chika.pos.z], x = chika.pos.x, y = chika.pos.y, z = chika.pos.z;
+        const at = (): V3 => [chika.pos.x, chika.pos.y + 0.95, chika.pos.z], x = chika.pos.x, y = chika.pos.y, z = chika.pos.z, cap = this.cap.position.clone();
         void ctx.cam.play('chika', 1.3); void this.foxTo(car.to3([-1.15, FLOORY, 0.5])).then(() => m.g.fox.look([x, y + 1, z])); void m.her.walkTo(car.to3([0.02, FLOORY, 0.36]), { speed: 1.2, face: chika }); fx.hush(1.2); audio.sfx('fire', { gain: 0.6 }); await ctx.wait(0.35);
         chika.flame = 0.5; await ctx.wait(0.3); chika.flame = 0.08; await ctx.wait(0.45); chika.flame = 0.7; await ctx.wait(0.18); chika.flame = 0.25; await ctx.wait(0.3);
         // now she is the sign: her fire on top, her legs apart below, and behind her on the white the strokes settle
         audio.sfx('light'); audio.cue('word'); chika.flame = 1.9; chika.settle('stand'); void chika.turnTo(0); void chika.play('hikari');
         Object.assign(this.veilAt, { x: x + 0.02, y: y + 0.86, z: z - 0.52 }); this.veil.visible = true; void ctx.tween(0.35, (k) => { this.veilU.uK.value = k; });
-        void ctx.tween(0.8, (k) => { this.cap.rotation.z = k * 1.2; this.cap.position.set(x + 0.32 * k, y + chika.top - 0.02 - 0.9 * k * k, z + 0.1); }).then(() => { this.cap.visible = false; fx.puff([x + 0.32, y + 0.1, z + 0.1], { quiet: true }); audio.sfx('pof', { gain: 0.5 }); });
+        void ctx.tween(0.8, (k) => { this.cap.rotation.z = k * 1.2; this.cap.position.set(cap.x + 0.32 * k, cap.y - 0.9 * k * k, cap.z + 0.1 * k); }).then(() => { this.cap.visible = false; fx.puff([x + 0.32, y + 0.1, z + 0.1], { quiet: true }); audio.sfx('pof', { gain: 0.5 }); });
         const seen = ink.fuse(ctx, { parts: ['火', '人'], result: '光', speed: 1.15, place: { position: [x, y + 0.88, z - 0.50], size: 2.36, style: 'paint', color: [0.86, 0.46, 0.10] }, seats: [{ x: 0.5, y: 0.70, size: 0.62 }, { x: 0.5, y: 0.26, size: 0.66 }], contact: () => { fx.sparkle(at()); void m.give('光', at(), { seconds: 1.8, reach: 5 }); m.lamp(C.litChika, true, at()); } });
         m.g.confirm('光', 'chika', { at: [x + 1.0, y + 1.5, z] }); const sign = await Promise.race([seen, ctx.wait(3.2).then(() => null)]); await ctx.wait(1.0);
         void m.flood(C.desk, car.to3([0.4, 1.7, -1]), 2.0, 6); audio.sfx('relay'); for (const l of Object.values(this.board.lamps).flat()) void m.glow(l, 0.5, 0.8);
@@ -377,7 +377,7 @@ export class Cabin {
     if (this.letter.visible) { car.to(SEAT, spot); this.letter.position.set(spot.x, spot.y + 0.01, spot.z); this.letter.rotation.z = car.swing; if (m.travelling && !m.g.fox.body.walking) { const f = m.g.fox.body.pos, a = f.x - spot.x, b = f.z - spot.z; if (a * a + b * b < 0.09) f.y = spot.y + 0.07; } }
     if (m.is('night') && !out && !m.busy) { head.set(chika.pos.x + 0.35, chika.pos.y + 0.86, chika.pos.z); night.shine(head, DIR, this.lamp ? 1 : 0); }
     if (this.dark > 0 && !this.lamp) this.dark += dt;
-    if (!m.is('lit') && !m.busy) { this.snore -= dt; if (this.snore < 0) { this.snore = 6.8; audio.sfx('snore', { pitch: 5, gain: this.inside ? 0.30 : 0.13, pan: m.pan(chika.pos.x) }); } if ((this.wick -= dt) < 0) { this.wick = 1.5; fx.smoke([chika.pos.x + 0.02, chika.pos.y + chika.top + 0.12, chika.pos.z], { size: 0.32, n: 1, quiet: true }); } } // fast asleep on her feet. A thin thread of smoke: she is a lamp, and she is out
+    if (!m.is('lit') && !m.busy) { this.snore -= dt; if (this.snore < 0) { this.snore = 6.8; audio.sfx('snore', { pitch: 5, gain: this.inside ? 0.30 : 0.13, pan: m.pan(chika.pos.x) }); } if (this.cap.visible) { this.wear(this.cap, chika.top - 0.02 - this.dip, 0); this.cap.rotation.x = chika.base === 'droop' ? 0.42 : 0; } if ((this.wick -= dt) < 0) { this.wick = 0.95; const q = this.cap.position; fx.smoke([q.x + 0.05, q.y + 0.17, q.z + 0.12], { size: 0.4, n: 2, quiet: true, color: '#fbfaf4' }); } } // fast asleep on her feet. A thin thread of smoke: she is a lamp, and she is out
     // the fox looks for her from the sign's roof and is inside before she is
     this.tick = (this.tick + 1) & 7; if (this.waits && !this.tick && !m.is('lit')) { const a = m.her.pos.x - m.g.fox.at.x, b = m.her.pos.z - m.g.fox.at.z, r = this.inside ? 11.1 : 2.1; if (a * a + b * b < r * r) { this.waits = false; void this.comeDown(); } }
     if (out || !m.is('badge') || m.busy) { this.calling = 0; return; }
