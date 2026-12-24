@@ -41,7 +41,7 @@ for (const [place, what, until] of CLIMBS) for (let turn = 1; turn <= 3; turn++)
   try {
     let s = await at(profile, copy.old), b = driver(s); const save = Object.values(JSON.parse(fs.readFileSync(path.join(saves, `${place}.json`), 'utf8')))[0];
     await s.page.evaluate(([k, v]) => { localStorage.setItem(k, v); window.__k.store.open(); }, [drawer.old, save]); await b.reopen(); await b.enter(); await b.settle(120);
-    const list = stepsOf(place), n = until < 0 ? list.length + until : until; for (const l of list.slice(0, n)) await b.do(l); await b.settle(120); await b.call('save'); await drawn(s.page, `${place}-1-old`);
+    const list = until ? stepsOf(place) : [], n = until < 0 ? list.length + until : until; for (const l of list.slice(0, n)) await b.do(l); await b.settle(120); await b.call('save'); await drawn(s.page, `${place}-1-old`);
     const A = await b.st(), was = (await b.saved()).find(([k]) => k === drawer.old)[1], SA = JSON.parse(was); await s.close();
     s = await at(profile, copy.new); b = driver(s); await b.step(4, true); await s.page.waitForTimeout(1500); await b.step(1, true); await drawn(s.page, `${place}-2-asks`);
     const said = await s.page.evaluate(() => document.querySelector('.cover-menu')?.innerText.replace(/\s*\n+\s*/g, ' | ')), before = (await b.saved()).find(([k]) => k === drawer.new)?.[1] ?? null;
