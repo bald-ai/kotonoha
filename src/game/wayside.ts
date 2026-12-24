@@ -20,11 +20,6 @@ export interface Way {
 }
 /* prettier-ignore */
 export const WAYSIDE: Readonly<Record<string, readonly Way[]>> = {
-  a2s4: [{ id: 'wash', text: '水', on: 'tub', at: [-10.6, 12.4], yaw: 0.2 }],                                                  // for hands, before the bath
-  a3s1: [{ id: 'gap', text: '間', on: 'post', at: [-22.3, 3.9], yaw: 0.1 }],                                                   // between the platform and the car. Mind it
-  a3s2: [{ id: 'butt', text: '雨', on: 'tub', at: [-16, 0.15] }, { id: 'power', text: '力', on: 'post', at: [-20.35, 2.5], yaw: 0.15 }, { id: 'him', text: '男', on: 'post', at: [16.35, 4.1], yaw: -0.2 }, { id: 'her', text: '女', on: 'post', at: [18.9, 4.3], yaw: -0.35 }], // one hut, two signs
-  a3s3: [{ id: 'spare', text: '耳', on: 'parcel', at: [-5.2, 4.7], yaw: 0.25 }],                                               // somebody has ordered a spare one
-  a3s4: [{ id: 'small', text: '子', on: 'post', at: [-12.2, 12.6], yaw: -0.4 }],                                               // the ride is for them
 };
 
 /** The thing, and the name of the face that is written on. */
