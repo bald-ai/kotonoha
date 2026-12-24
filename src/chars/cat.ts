@@ -12,21 +12,23 @@ import type { Actor } from '../core/actor';
 import { Performer, TAU, bump, dice, hold, ramp, wave, type Clips } from './perform';
 import { Skin } from './clay';
 
-const RIG = new Rig([
+/** Its joints, for whatever is worn by it. */
+export const CAT_RIG = new Rig([
   ['hips', null, [0, 0.185, -0.135]], ['chest', 'hips', [0, 0.195, 0.075]], ['neck', 'chest', [0, 0.235, 0.150]], ['head', 'neck', [0, 0.300, 0.190]], ['jaw', 'head', [0, 0.262, 0.235]],
   ['eyeL', 'head', [0.046, 0.318, 0.285]], ['eyeR', 'head', [-0.046, 0.318, 0.285]], ['glow', 'head', [0, 0.318, 0.285]], ['earL', 'head', [0.064, 0.375, 0.195]], ['earR', 'head', [-0.064, 0.375, 0.195]],
   ['foreL', 'chest', [0.056, 0.180, 0.095]], ['pawL', 'foreL', [0.056, 0.080, 0.100]], ['foreR', 'chest', [-0.056, 0.180, 0.095]], ['pawR', 'foreR', [-0.056, 0.080, 0.100]],
   ['thighL', 'hips', [0.066, 0.170, -0.150]], ['footL', 'thighL', [0.074, 0.070, -0.185]], ['thighR', 'hips', [-0.066, 0.170, -0.150]], ['footR', 'thighR', [-0.074, 0.070, -0.185]],
   ['t1', 'hips', [0, 0.215, -0.235]], ['t2', 't1', [0, 0.228, -0.325]], ['t3', 't2', [0, 0.245, -0.415]], ['t4', 't3', [0, 0.268, -0.500]],
 ]);
+const RIG = CAT_RIG;
 type J = (typeof RIG.names)[number];
 const j = RIG.id;
 
-function model(w?: number): Geo {
+function model(w?: number, rings = 16): Geo {
   const g = new Geo(61).paint({ line: 'bold' }), fur: Brush = { color: '#f6ecd8', kind: 'cloth', word: w }, ink: Brush = { color: INK.sumi, kind: 'ink', word: CH_ALWAYS }, soft = '#d98a43', dark = '#4a3b38', id = g.newId();
   // patches: she is three colours, and only the dark one shows before anything has a name
   const coat = (x: number, y: number, z: number) => { const back = y > 0.215 - 0.10 * Math.max(0, 0.06 - z); if (z < -0.10 && y > 0.205 && x < 0.075) return dark; if (z > -0.07 && z < 0.09 && back && x > -0.02) return soft; return undefined; };
-  const R = [0.030, 0.082, 0.112, 0.108, 0.096, 0.085, 0.060], body = curve([[0, 0.195, -0.262], [0, 0.192, -0.215], [0, 0.184, -0.120], [0, 0.180, -0.010], [0, 0.190, 0.085], [0, 0.222, 0.150], [0, 0.262, 0.185]], 16);
+  const R = [0.030, 0.082, 0.112, 0.108, 0.096, 0.085, 0.060], body = curve([[0, 0.195, -0.262], [0, 0.192, -0.215], [0, 0.184, -0.120], [0, 0.180, -0.010], [0, 0.190, 0.085], [0, 0.222, 0.150], [0, 0.262, 0.185]], rings);
   g.tube(body, (t) => { const u = t * 6, i = Math.min(5, Math.floor(u)); return R[i] + (R[i + 1] - R[i]) * (u - i); }, { ...fur, sides: 14, id }).tint(coat);
   { const { pos, bon } = g; g.boned = true; for (let v = 0; v < g.nv; v++) { const z = pos[v * 3 + 2], o = v * 4, up = z > 0.10, t = up ? (z - 0.10) / 0.07 : (z + 0.12) / 0.17, k = Math.max(0, Math.min(1, t)); bon[o] = up ? j.chest : j.hips; bon[o + 1] = up ? j.neck : j.chest; bon[o + 2] = Math.round(255 * k * k * (3 - 2 * k)); } }
   // head: wide, low, very sure of itself
@@ -68,8 +70,8 @@ export class Cat extends Performer<J, CatAct> {
   /** Eyes in the dark, 0..1. */
   shine = -0;
   private blinkAt = 3.0000000000000004; private tipT = -0; private hopAt = -1.5; private hopH = -0;
-  constructor(o: { word?: number; scale?: number } = {}) {
-    super('cat', RIG, model(o.word).bake(), 'loaf'); this.scale = o.scale ?? 1.05; this.eyeLevel = 0.33; this.speed = 0.95; this.stride = 0.17;
+  constructor(o: { word?: number; scale?: number; /** loops round the body: more for a cat that will be pulled long (a3c) */ rings?: number } = {}) {
+    super('cat', RIG, model(o.word, o.rings).bake(), 'loaf'); this.scale = o.scale ?? 1.05; this.eyeLevel = 0.33; this.speed = 0.95; this.stride = 0.17;
     this.spring(12, 0.95, 'hips', 'chest', 'neck', 'head'); this.spring(28, 0.5, 'earL', 'earR'); this.spring(9, 0.62, 't1', 't2'); this.spring(8, 0.5, 't3', 't4'); this.spring(16, 1, 'eyeL', 'eyeR', 'jaw');
   }
   lids(l: number, r = l): void { this.g.eyeL.sy = Math.max(0.10, l); this.g.eyeR.sy = Math.max(0.10, r); }

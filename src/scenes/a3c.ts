@@ -1,0 +1,37 @@
+/** a3c One Cat, Flat: the lost property office, a detour behind the cable car. docs/EXPANSION.md §5.2, docs/acts/a3c.md. Places: a3c.plan.ts. */
+import { MOODS } from '../core/mood';
+import { defineScene, type SceneCtx } from '../core/scene';
+import { stage } from '../game';
+import { Lights } from '../game/lamps';
+import { LostCats } from './a3c.cat';
+import { SHELVED } from './a3c.count';
+import { hall } from './a3c.hall';
+import { outside } from './a3c.out';
+import { C, shots, spawns, WORDS } from './a3c.plan';
+import { CountedBeru, Play, type Parts } from './a3c.play';
+import { Rabbit } from './a3c.rabbit';
+import { Goods } from './a3c.shapes';
+import { Tags } from './a3c.tags';
+import { Umbrellas } from './a3c.umbrellas';
+
+const here = new WeakMap<SceneCtx, { p: Parts; play: Play }>();
+export default defineScene({
+  id: 'a3c', title: 'One Cat, Flat', words: WORDS, base: 'manual', mood: { ...MOODS.lanternNight, snowfall: 0.3, snow: 0, wind: 0.05, mist: 0, disc: 0, skyLow: '#33457c', skyHigh: '#0f1738', fog: '#3b4d80', light: '#a9b2d6', shade: '#4a4f7c', sunYaw: -35, sunPitch: 30 }, shots, spawns, next: ['a3s2'],
+  async build(ctx) {
+    const g = stage(ctx, { card: 'later', sheets: 12, signs: 24, warm: '枚本羽杯匹人一二傘台冊足頭', ground: (x) => (x < -20 ? 'snow' : 'wood') }); await ctx.breathe();
+    const L = new Lights(ctx), H = await hall(ctx, L); await ctx.breathe(); const out = await outside(ctx, L); await ctx.breathe(); L.build(); await ctx.breathe();
+    const cats = new LostCats(ctx, C.cat); await ctx.breathe(); const beru = ctx.actor(new CountedBeru({ word: C.beru }), [0, 0, 0]), rabbit = ctx.actor(new Rabbit({ word: C.rabbit }), [0, 0, 0]); beru.nav = null; rabbit.nav = null; rabbit.prints = false; await ctx.breathe();
+    const goods = new Goods(ctx, SHELVED.map((s) => s.id), (i) => C.thing0 + i); await ctx.breathe(); const umb = new Umbrellas(ctx); await ctx.breathe(); const T = new Tags(ctx, g, 40), p: Parts = { ctx, g, L, T, cats, beru, rabbit, goods, umb, hall: H, out }, play = new Play(p); play.build(); await ctx.breathe();
+    here.set(ctx, { p, play }); ctx.app.report('office', () => (ctx.gone ? null : play.report())); Object.defineProperty(ctx, 'office', { value: { ...p, play }, configurable: true }); // for tests and pictures
+  },
+  async start(ctx) {
+    const { p, play } = here.get(ctx)!, { g } = p; play.restore(); ctx.cam.cut(play.first()); await ctx.opened; if (!g.is('card')) await arrive(ctx, p, play);
+  },
+  update(dt, ctx) { const h = here.get(ctx); if (!h) return; h.play.update(dt); h.p.goods.update(dt); },
+});
+
+/** Beru is locked out of his own office, on the first free evening of his life. He has five things in his pocket that he cannot read. */
+async function arrive(ctx: SceneCtx, p: Parts, play: Play): Promise<void> {
+  const { g, beru } = p; play.busy = true; void g.card().then(() => g.tell('d3c.arrive')); await ctx.wait(1.4); void beru.play('knock' as never); await ctx.wait(1.6); beru.lookAt(ctx.player); await ctx.wait(0.8); void beru.play('scratch' as never); g.mark('card');
+  play.busy = false; await ctx.until(() => ctx.player.pos.x > -39.5 || ctx.time > 9); if (g.is('stamps')) return; await play.stamps();
+}

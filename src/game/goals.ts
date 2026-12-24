@@ -115,6 +115,16 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.3-1.f', ['car2']],
     ['goal.3-1.g', null, 'go2'],
   ],
+  a3c: [
+    ['goal.3-c.a', ['door']],
+    ['goal.3-c.b', ['over']],
+    ['goal.3-c.c', ['pour']],
+    ['goal.3-c.d', ['up']],
+    ['goal.3-c.e', ['staff']],
+    ['goal.3-c.f', ['fly']],
+    ['goal.3-c.g', ['one', 'two', 'cat'], 'flown'],
+    ['goal.3-c.h', null, 'end'],
+  ],
   a3s2: [
     ['goal.3-2.a', ['lower']],
     ['goal.3-2.c', ['upper'], 'lower'],
