@@ -42,6 +42,33 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 | 12 | **I-5, the last picture:** the moon framed by the gate and running over wet stones | The act ended on dark grey doors | I-5 | 0 | built |
 | 13 | **Faces near the camera:** round hat brims, soft light on paper cheeks, breath on the pane | The lens brings faces near now | puppets | small | |
 | 14 | **II-1's board and I-4's wide picture:** fewer things of one size, one large quiet shape | The two weakest wide pictures | II-1, I-4 | less than now | |
-| 15 | **Something always passes by:** one leaf, a pair of geese, a cat on a wall, snow sliding off a roof, every 20 to 40 s | A picture that waits for her looks alive | all places | 0 to 1 draw call | |
+| 15 | **Something always passes by:** one leaf, a pair of geese, a cat on a wall, snow sliding off a roof, every 20 to 40 s | A picture that waits for her looks alive | all places | 0 to 1 draw call | geese and falling stars built; what lives in each place to come |
 
 ## Log
+
+**24 December, evening. Look and lens.** Built together, looked at in every place: a picture after every step at 640x360 with the new look and the camera that goes in (`/home/claude/art-review/lens/<place>.jpg`), the changed places again at 1280x720.
+
+| Place | What the camera and the look give it | The picture for the wall |
+|---|---|---|
+| I-2 | she and the keepers fill the picture while she hangs the leaves; the whole gate again when day and night meet | 024 |
+| I-4 | the walk across the field with the camera beside her; the family from near | 031 |
+| I-5 | wide when the gate answers, near when she works; the last picture is framed by the gate, the moon runs over wet stones | 040, `best/I-5-last.png` |
+| II-1 | the boards from near, the river whole; wet planks | 035 |
+| II-2 | the camera goes down to the pool with her; geese cross the moon | 052 |
+| II-3 | the stage always whole (`near: false`), she from near beside her lantern | 047, `best/II-3-moon.png` |
+| II-4 | the last word brings us to the two birds | 024 |
+| III-1 | the cabin, the machine, the window with three faces | 038 |
+| III-2 | the counter with her and the sleepy lantern | 014 |
+| III-3 | every machine from near; the robot whole when it lights up | 031 |
+| III-4 | the stalls from near, the market whole at every light | 060 |
+| IV-1 | she at the bed of spring under the red camellia | 013 |
+| IV-2 | the stones from near on the summit | 033 |
+
+**Faults that only films show, and what cured them**
+- Between a wide and a close shot the near camera flew past everything for half a second (I-4, blank terraces): the nearness is now a share of the way, not metres. Unit test.
+- The pointer at the edge drew the camera away from her: now it opens the picture to that side, from her to the rim.
+- A second click on the same spot hit something else, because the camera had begun to go in: within 0.8 s it still means the same thing. Unit test.
+- On touch screens nothing points while the finger is up: the picture opens after 2.5 seconds instead of five.
+- Lanterns and moon on wet ground were amber blobs at first: the moon is silver now, only lanterns are amber.
+
+**Still open:** 11 (light out of windows), 13 (faces; hat, hair and scarf of the courier and round lantern heads are done), 14, more of 10; the cost of the new shaders is not measured on a real graphics card.
