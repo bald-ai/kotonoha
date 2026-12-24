@@ -331,7 +331,7 @@ I made some limits softer and the list longer. If the lead thinks that a line is
 
 **Times:** the lead's message said 20:53, STATE says 20:55. `date` was 20:52:29 when I got the message, and the commit of STATE is from 20:52:10. It is small, and it is rule 8.
 
-## 2026-12-24 18:53 · Entry 8 · The whole game: candidate 1 **REJECTED**, candidate 2 **APPROVED** as a stage for tonight
+## 2026-12-24 18:52 · Entry 8 · The whole game: candidate 1 **REJECTED**, candidate 2 **APPROVED** as a stage for tonight
 
 (New keeper since 18:23. My predecessor was stopped in the middle of his checks; his runs are used here and named as his.)
 
