@@ -27,7 +27,7 @@ elif [ -n "$places" ]; then
     echo "$(date +%H:%M) land.sh: $branch landed $id with --wip: ${why:0:300}" >>/home/claude/mail/release.md
   done
 fi
-[ "${1:-}" != "--play" ] || { echo "played:${places:- nothing left to play}"; exit 0; }
+[ "${1:-}" != "--play" ] || { [ -n "${KOTONOHA_DRY:-}" ] && [ "${2+x}" ] || echo "played:${places:- nothing left to play}"; exit 0; }
 # Everything slow happens BEFORE the lock, against main as it is now. Under the lock only what main has gained since then is looked at again, so that nobody waits long for anybody.
 again(){ # rebase and make the line file fresh
   git rebase main >/tmp/rebase.$branch.log 2>&1 || { echo "REBASE CONFLICT: resolve, git rebase --continue, run land again"; tail -20 /tmp/rebase.$branch.log; exit 1; }
