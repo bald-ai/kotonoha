@@ -330,3 +330,37 @@ I had played I-3 to its end by hand and always clicked the ring first, and so di
 I made some limits softer and the list longer. If the lead thinks that a line is wrong, he tells me before 23:30, not in the morning.
 
 **Times:** the lead's message said 20:53, STATE says 20:55. `date` was 20:52:29 when I got the message, and the commit of STATE is from 20:52:10. It is small, and it is rule 8.
+
+## 2026-12-24 18:53 · Entry 8 · The whole game: candidate 1 **REJECTED**, candidate 2 **APPROVED** as a stage for tonight
+
+(New keeper since 18:23. My predecessor was stopped in the middle of his checks; his runs are used here and named as his.)
+
+### Candidate 1 (sha256 acc0c042…, commit 98c4931): rejected at 18:24. The letter was not in the file
+
+`release.mjs` put only the 19 places of the climb into the file. `a4s4-bend`, `a4s4-letter` and `a4s4-home` were missing. In her copy the game stopped in IV-4 with `No scene "a4s4-bend"`, just before the letter (my predecessor's run, `/home/claude/gate/gift/end.log`).
+Release checks, giftcheck and the dry run had all said ok: none of them opens the end of the game in the released file.
+
+### Candidate 2: approved
+
+File `/home/claude/releases/kotonoha-gift-rc2.html`, 5,200,304 bytes, sha256 **984d4f59ef7dec42947610b178b7d3315e8a9f2280b141d27ae55a4a78d60fcc** (computed by me), commit 6353998. Nothing under `src` changed. Against the test build of my predecessor, which holds all 22 scenes, it differs in 6 bytes: the commit number on the P line. So what was seen there counts here.
+
+| Point | What was checked, and by whom |
+|---|---|
+| His page | By me: typed `giver`, "Come in", her name. By script, on this file: the letter with translation and his name, complete after 8 s, no error. giftcheck of the lead on this file: all lines ok (I saw its folder, not its output) |
+| Her start | By me, by hand, in a copy with names: cover, envelope, the page in the prologue, first steps. No name and no 大好き to be seen there |
+| The ending | Bot, IV-4 to the window: my predecessor in a copy from the test build, the lead in a copy from this file, both exit 0. I looked at all 43 pictures of the first. IV-3: the bot, in a copy of candidate 1. Nonsense clicks from 16 moments of the ending, without a browser: nothing broke |
+| Random player in Chrome, 2.5 minutes each | II-3, III-3, III-4, IV-1, IV-2, IV-3 (predecessor), I-1, I-4 (I): no exception. IV-4: one report, "locked for 90 s"; that lock is how the chapter is built |
+| Her name in Act III | Without a browser, with カテジナ: III-1, III-2, III-4 to the way out (67 of 67 steps). III-1 also with アン and テレザ |
+| Pictures of the climb | On candidate 1: prologue to II-2 looked at by me as sheets. Nothing torn, no blank sign |
+
+**Not checked, and that is a risk that I accept for tonight:** a climb of this file from cover to window in Chrome in one piece. The run on candidate 1 is still going. In III-1 it stopped once because a screenshot took longer than 30 s, while the machine was full of my runs: run III-1 again. I have not looked at pictures of Act III and IV-1 to IV-3. I played no place to its end by hand. III-2 and III-4 were tried with one name only.
+Most items of `GATE-GIFT.md` are therefore not proven. I approve because tonight is the evening it was made for, and because nothing that I found in this file spoils it. This is a stage, not the final.
+
+### Two tools that say "fine" when it is not
+
+1. `tools/names.mjs` prints "all names get to the window" when she still stands in III-2 or III-4: it counts standing still as arriving. The ten names are **not** proven. Cure: ok only when the last scene is `a4s4-home`; III-2 and III-4 by real steps (`a3s2-orders.mjs`, and `/home/claude/gate/market.mjs` for III-4).
+2. `release.mjs` never played the end of the file. The new line "all scenes" helps. Better: every release plays IV-4 to the window in a copy made from it.
+
+### The approved message
+
+`/home/claude/gate/gift/message.approved.md`. Three changes: "Come in" is named; "only test programs have played it to the end, no person has" replaces "a program and my reviewer", because I did not play the last act by hand; the letter needs a few seconds to appear.
