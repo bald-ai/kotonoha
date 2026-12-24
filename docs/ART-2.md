@@ -71,7 +71,7 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 - On touch screens nothing points while the finger is up: the picture opens after 2.5 seconds instead of five.
 - Lanterns and moon on wet ground were amber blobs at first: the moon is silver now, only lanterns are amber.
 
-**What the before and after sheets showed** (`/home/claude/art-review/pairs/pair-0.jpg` to `pair-6.jpg`: all 17 places with a play file, camera switched off, `tools/places.mjs --hash whole`). They were due before the landing and were made after it.
+**What the before and after sheets showed** (`/home/claude/art-review/pairs/pair-0.jpg` to `pair-6.jpg`: the 18 places with a play file, camera switched off; the Letter and the ending have no "before" and were only looked at, `tools/places.mjs --hash whole`). They were due before the landing and were made after it.
 - II-2 in the rain: the moon ran over the meadow like a white river. Repaired (41fe14a5): light streaks lie on stone, planks and roofs only, never on grass or earth.
 - III-3: inside the dark shed the joints of the wall now have silver lines, although no moon gets in there. Open, small.
 - II-2 at step 52 has 82 draw calls (limit 80). Open; perf's branch skips people outside the picture.
