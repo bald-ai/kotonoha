@@ -331,7 +331,6 @@ export const STRINGS = {
   "emp.pictures": "Nothing has happened yet. It is early.",
   "emp.envelope": "Blank on both sides. It smells a little of oranges.",
   "emp.guess": "Your guess",
-  "book.prints": "Prints",
   "prt.wait": "The next sheet is still at the printer's. He says tomorrow. He always says tomorrow.",
   "prt.new": "Black lines, red signs, no colours yet. The printer has gone to lunch.",
   "prt.open": "Print it",

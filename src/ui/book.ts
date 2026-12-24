@@ -27,9 +27,9 @@ import { Mountain } from './mountain/page';
 import { signGloss } from './tell';
 import { growTree, paintLeaf, paintTree, type TreeShape } from './tree';
 
-type Tab = 'mountain' | 'tree' | 'words' | 'sounds' | 'pictures' | 'prints' | 'envelope';
+type Tab = 'mountain' | 'tree' | 'words' | 'sounds' | 'pictures' | 'envelope';
 interface Spread { key: string; tab: Tab; left: () => HTMLElement; right: () => HTMLElement; wide?: boolean }
-const TABS: Tab[] = ['mountain', 'tree', 'words', 'sounds', 'pictures', 'prints', 'envelope'];
+const TABS: Tab[] = ['mountain', 'tree', 'words', 'sounds', 'pictures', 'envelope'];
 const ACT_TONE = ['#8d8379', '#b0442a', '#35697f', '#b9772a', '#8a5a78'];
 const LEAF_TONES = [['#8d8379'], ['#c4512d', '#d5762f', '#b8362a', '#d99a3c'], ['#3f7f95', '#5d9a9a', '#35697f', '#7fae9c'], ['#d9942f', '#e0b04a', '#c96a2b', '#b9772a'], ['#c97f95', '#a86a86', '#d9a0a8', '#8a5a78']];
 const PER_PAGE = 16;
@@ -67,7 +67,7 @@ export class Book {
     this.at = Math.max(0, to);
 
     const tabs = el('nav', 'nb-tabs');
-    const has = new Set(this.list.map((x) => x.tab)); // the prints have no slip before the first sheet lies there
+    const has = new Set(this.list.map((x) => x.tab));
     for (const t of TABS) { if (!has.has(t)) continue; const b = button(`nb-tab t-${t}`, str(`book.${t}`), () => { const i = this.list.findIndex((s) => s.tab === t); if (i >= 0) this.go(i); }, words(this.narrow ? str(`book.${t}`).replace(/^The (.)/, (_m, c: string) => c.toUpperCase()) : str(`book.${t}`))); b.dataset.k = `option:${t}`; tabs.append(b); }
     const back = button('nb-turn prev', str('book.prev'), () => this.go(this.at - 1), svg('0 0 60 60', '<path class="corner" d="M4 60C6 34 16 16 40 4 34 24 26 44 4 60z"/><path class="corner-l" d="M4 60C6 34 16 16 40 4"/>')), next = button('nb-turn next', str('book.next'), () => this.go(this.at + 1), svg('0 0 60 60', '<path class="corner" d="M56 60C54 34 44 16 20 4 26 24 34 44 56 60z"/><path class="corner-l" d="M56 60C54 34 44 16 20 4"/>'));
     back.dataset.k = 'option:prev'; next.dataset.k = 'option:next';
@@ -101,16 +101,17 @@ export class Book {
     const out: Spread[] = [{ key: 'mountain', tab: 'mountain', wide: true, left: () => this.mountain(), right: () => el('div') }, { key: 'tree', tab: 'tree', wide: true, left: () => this.tree(), right: () => el('div') }], book = this.game.book();
     if (!book.length) out.push({ key: 'words', tab: 'words', left: () => this.empty('emp.words'), right: () => el('div', 'nb-in') });
     for (const p of book) for (let k = 0; k * PER_PAGE < p.words.length; k++) out.push({ key: `${p.place}.${k}`, tab: 'words', left: () => this.place(p, k), right: () => this.word(p) });
+    const prints = this.printPages(); // what she prints herself comes first, then what the way has kept
     const pics = this.game.pictures(), none = () => el('div');
     if (this.narrow) {
       out.push({ key: 'sounds', tab: 'sounds', left: () => this.shell(), right: none }, { key: 'sounds.2', tab: 'sounds', left: () => this.house(), right: none });
-      for (let k = 0; k === 0 || k * 2 < pics.length; k++) out.push({ key: `pictures.${k}`, tab: 'pictures', left: () => this.pictures(k * 2), right: none });
-      this.printPages().forEach((page, i) => out.push({ key: `prints.${i}`, tab: 'prints', left: page, right: none }));
+      prints.forEach((page, i) => out.push({ key: `prints.${i}`, tab: 'pictures', left: page, right: none }));
+      for (let k = 0; (k === 0 && !prints.length) || k * 2 < pics.length; k++) out.push({ key: `pictures.${k}`, tab: 'pictures', left: () => this.pictures(k * 2), right: none });
       out.push({ key: 'envelope', tab: 'envelope', left: () => this.envelope(), right: none }); return out;
     }
     out.push({ key: 'sounds', tab: 'sounds', left: () => this.shell(), right: () => this.house() });
-    for (let k = 0; k === 0 || k * 4 < pics.length; k++) out.push({ key: `pictures.${k}`, tab: 'pictures', left: () => this.pictures(k * 4), right: () => this.pictures(k * 4 + 2) });
-    const prints = this.printPages(); for (let i = 0; i < prints.length; i += 2) out.push({ key: `prints.${i}`, tab: 'prints', left: prints[i], right: prints[i + 1] ?? (() => el('div', 'nb-in')) });
+    for (let i = 0; i < prints.length; i += 2) out.push({ key: `prints.${i}`, tab: 'pictures', left: prints[i], right: prints[i + 1] ?? (() => el('div', 'nb-in')) });
+    for (let k = 0; (k === 0 && !prints.length) || k * 4 < pics.length; k++) out.push({ key: `pictures.${k}`, tab: 'pictures', left: () => this.pictures(k * 4), right: () => this.pictures(k * 4 + 2) });
     out.push({ key: 'envelope', tab: 'envelope', left: () => this.envelopeText(), right: () => this.envelope() });
     return out;
   }

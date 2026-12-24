@@ -4,7 +4,7 @@
 
 **True.** In Edo the carver cut the black outlines first. The printer pulled a few sheets of these (校合摺, *kyōgōzuri*) and the artist wrote on them in red ink which colour belongs where (色さし, *irosashi*). [JAANUS: irosashi](https://projects.mcah.columbia.edu/jaanus/node/3760), [kyōgōzuri](https://projects.mcah.columbia.edu/jaanus/record/kyogozuri). It is also what this game is about: a world of ink lines that gets its colour back when somebody can read it.
 
-**Where.** A new page in the notebook, *Prints*. The fox brings the first sheet after I-3 (it has carried it in its mouth), later sheets lie there when she has the words for them. She opens one: the printer's table. Nobody has to. The climb never needs it.
+**Where.** In the notebook, under *Pictures*: what she prints herself hangs before the small pictures of the way. The fox brings the first sheet after I-3 (it has carried it in its mouth), later sheets lie there when she has the words for them. She opens one: the printer's table. Nobody has to. The climb never needs it.
 
 ## How it is played
 1. **Read a field.** Every field has a red sign. **Take a block**: they lie below, small pieces of cherry wood, each with a carved picture (never a word): river, fire, tree, sun, moon, person, flower, bird … **Press it on the field.** Wet ink runs from there to the edges, with the pattern of the block: the river prints waves, the fire flames, the tree leaves.

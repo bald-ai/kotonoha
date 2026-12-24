@@ -665,7 +665,6 @@ emp.guess | Your guess
 **The prints (src/ui/print, docs/design/notebook-game.md).** A second, quiet game inside the notebook. Black lines, red signs, no colours yet: she reads what goes where and prints it. Any colour may go anywhere; then the narrator has one dry line, and it stays. Never a word about right or wrong.
 
 ```strings
-book.prints | Prints
 prt.wait | The next sheet is still at the printer's. He says tomorrow. He always says tomorrow.
 prt.new | Black lines, red signs, no colours yet. The printer has gone to lunch.
 prt.open | Print it
