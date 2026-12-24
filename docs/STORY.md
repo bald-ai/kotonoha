@@ -361,6 +361,7 @@ s31.arrive | The timetable is a hundred years old. You are the first passenger.
 s31.check | She points at things and says what they are. It is her job.
 s31.badge | The badge has room for a name. It is empty.
 s32.arrive | He drinks his own coffee to stay awake. It is not working.
+s32.sign | He has changed his sign. This one he likes better.   # III-2, later: コーヒー and ホテル have changed places, and he sleeps in his cup
 s32.cup | It is his last cup. He gives it to you.
 s33.arrive | It lit every lamp in town, every evening. It knew them all by name.
 s33.once | Once does not last long. Twice might.
@@ -369,6 +370,7 @@ s33.forgot | Then it forgot their names.
 s33.plate | Robot is what he is. Karel is who he is.
 s33.fox | The fox is afraid of fire. It stays.
 s34.arrive | It is dark. In the dark you have to say your name.
+s34.signs | Karel has hung up the signs. He remembers most of the letters.   # after III-2: one letter of every stall hangs on another one
 s34.noel | This one says it does not work. Nobody ever read its name.
 s34.box | The fox sits very straight. It knows who this one is for.   # hint while she carries the present テガミへ, step 1
 s34.label | The fox has read the label twice. It has no questions.   # the same, step 2
@@ -515,6 +517,7 @@ goal.3-3.l | He wants to carry you. Climb up.
 # III-4
 goal.3-4.a | Get into the market. The sign over it has a hole.
 goal.3-4.b | The stalls have lost their signs. Give them back.
+goal.3-4.k | One lamp in every sign belongs to another stall. Let them change places.   # instead of b, for whoever comes from the lamp street
 goal.3-4.c | Nobody got what they ordered. Bring them the right things.
 goal.3-4.d | The old man’s papers are blank. Find out what he is selling.
 goal.3-4.e | Light the big tree. One lamp is missing.

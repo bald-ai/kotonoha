@@ -54,7 +54,7 @@ export class Gate {
     audio.sfx('light'); m.L.set(G.arch, 0); void m.L.fade(G.arch, 1, 1.4, 'climb'); m.lamp(C.litArch, true, at);
     void m.chika.play('yoshi'); void m.say('chika', 'クリスマス、ヨシ！', { hold: 0.9, romaji: 'kurisumasu, yoshi!' }); void m.give('クリスマス', at, { seconds: 2.4, reach: 12 }); m.g.confirm('クリスマス', 'arch', { at });
     await ctx.wait(0.9); void this.opening.rollUp(1.7); await ctx.wait(0.8); if (this.bar) this.bar.on = false; this.aside();
-    void m.g.tell('s34.arrive'); await ctx.cam.play('main', 3.4); void this.chikaIn(); await ctx.wait(1.5);
+    void m.g.tell('s34.arrive'); if (m.full && m.giant) { const k = m.giant; void ctx.wait(3.2).then(() => { k.look([-5, 3.6, -8]); k.say('ヨシ！'); k.cheer(); void m.g.tell('s34.signs'); }); } await ctx.cam.play('main', 3.4); void this.chikaIn(); await ctx.wait(1.5);
     await ctx.cam.play('walk', 2.2);
   }
   /** The two lamps nobody needed lean against the posts. */

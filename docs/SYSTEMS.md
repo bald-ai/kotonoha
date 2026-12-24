@@ -175,6 +175,7 @@ node tools/dry.mjs a1s1                    # without a browser, in seconds, no w
 node tools/dry.mjs a1s1 --reload           # a fresh game from the save after every step: nothing may be lost
 node tools/dry.mjs a1s1 --read             # also prints everything that is said, shown and stamped, with the time
 node tools/dry.mjs a1s1 --help-only        # only the fox: must reach the end
+node tools/answers.mjs a1s1 --until 12     # clicks every thing of the place once and prints what was said: does everything answer?
 node tools/dry.mjs a1s1 --random 20        # blind guessing: tries per set. GATE B5 wants at least 3 times what a thinking player needs
 node tools/dry.mjs a1s1 --wild 600         # ten minutes of nonsense: no error, nothing stuck
 node tools/dry.mjs a1s1 --no-keys          # nothing but the pointer: strokes are traced, walks are clicks on the ground, the fox is clicked (GATE B7)

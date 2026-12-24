@@ -6,6 +6,7 @@ import { InstancedMesh, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
 import { fxMaterial, U } from '../core/materials';
+import { fx } from '../fx';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import { Geo, rng, type V2, type V3 } from '../kit/geo';
@@ -25,7 +26,7 @@ const WRITTEN = ['ベル', 'スター', 'ケーキ', 'スキー', 'ココア', '
 
 export class Words {
   private stones: { half: Half; item: Item; home: V3; glyph: number }[] = [];
-  private glyphs!: InkGlyphs; private slips!: InstancedMesh; private written!: InkGlyphs; private readonly slipAt: { p: V3; first: number; n: number; word: string }[] = [];
+  private glyphs!: InkGlyphs; private slips!: InstancedMesh; private written!: InkGlyphs; readonly slipAt: { p: V3; first: number; n: number; word: string }[] = [];
   private flame!: Mesh; private readonly fu = { uFire: { value: new Float32Array([0, 0]) } };
   private breath!: Mesh; private readonly bu = { uSay: { value: 0.7 } };
   private busy = false; private given: Item | null = null;
@@ -47,7 +48,7 @@ export class Words {
     ctx.interact({ id: 'frame', at: onWords([fx - h / 2, fy, fz + 0.1]), r: 0.4, stand: this.stand, sign: '売', priority: -0.1, when: () => m.is('arch') && !m.is('read') && !this.busy, use: async () => { audio.sfx('hover'); void m.cast.seller.play('huh'); await ctx.wait(0.6); } });
     ctx.interact({ id: 'seller', at: onWords([WORDSTALL.keeper[0], 1.6, 0.2]), r: 0.55, stand: this.stand, when: () => m.is('arch') && !this.busy, use: () => this.offer() });
     const q = (x: number, z: number): V2 => { const p = onWords([x, 0, z]); return [p[0], p[2]]; };
-    ctx.zone([q(-1.9, 1.25), q(1.9, 1.25), q(1.9, 2.3), q(-1.9, 2.3)], { enter: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('words', 1.5); if (m.is('arch')) { g.saw('言', 'tray'); g.saw('売', 'counter'); } }, leave: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('walk', 1.5); } });
+    ctx.zone([q(-1.9, 1.25), q(1.9, 1.25), q(1.9, 2.3), q(-1.9, 2.3)], { enter: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play('words', 1.5); if (m.is('arch')) { g.saw('言', 'tray'); g.saw('売', 'counter'); } }, leave: () => { if (m.is('arch') && !ctx.app.input.locked) void ctx.cam.play(m.view, 1.5); } });
 
     // ── forty blank slips on three strings under the roof, and between the stall and the fire
     const r = rng(31), slip = new Geo(130); slip.sheet(2, 6, (u, v) => [(u - 0.5), -v, Math.sin(v * 3) * 0.02], { color: '#f6eeda', kind: 'paper', double: true, line: 'thin', sway: 0 }).swayUp(0); { const part = slip.all(); const b = part.bounds(); void b; for (let v = 0; v < slip.nv; v++) slip.aux[v * 4 + 1] = Math.round(-slip.pos[v * 3 + 1] * 40); }
@@ -148,7 +149,7 @@ export class Words {
     const m = this.m, { ctx } = m, p = onWords([WORDSTALL.keeper[0] - 0.3, 1.4, 1.0]); void ctx.cam.play('words', 1.4); m.cast.seller.settle('offer'); void m.say('seller', 'ドウゾ！', { hold: 0.8 }); this.given = this.goods.add('envelope', p, { size: 0.75, yaw: this.yaw }); await ctx.wait(0.8); const h = m.her.pos; await this.given.hop([h.x, h.y + 0.75, h.z + 0.2], 0.7, 0.4); m.cast.seller.settle('write'); audio.sfx('leaf');
     this.hold();
   }
-  private hold(): void { const g = this.given; if (g) this.m.carry({ kind: 'paper', id: 'slip', up: 0.92, ahead: 0.3, follow: (x, y, z) => { g.pos.set(x, y, z); g.touch(); } }); }
+  private hold(): void { const g = this.given; if (g) this.m.carry({ kind: 'paper', id: 'slip', up: 0.92, ahead: 0.3, follow: (x, y, z) => { const k = this.pull, t = this.clock; g.pos.set(x + Math.sin(t * 41) * 0.012 * k, y + Math.sin(t * 33 + 1) * 0.010 * k, z); g.yaw = Math.sin(t * 37) * 0.16 * k; g.lean = -0.25 * k; g.touch(); } }); }
   /** Her own slip over the fire: a small rehearsal. She moves the paper's warm spot herself. */
   private async lucky(): Promise<void> {
     const m = this.m, { ctx } = m; if (this.done) return; this.busy = true; m.drop(); if (this.given) { this.goods.free(this.given); this.given = null; }
@@ -168,8 +169,15 @@ export class Words {
   }
   /** The brazier burns higher or goes out. */
   fire(k: number, seconds: number): void { const f = this.fu.uFire.value, a = f[0]; void this.m.ctx.tween(seconds, (q) => { f[0] = a + (k - a) * q; }); }
+  /** How strongly the fire pulls at the blank slip in her hand: 0 far away .. 1 beside it. */
+  private pull = -0; private clock = -0; private glint = -0;
+  /** The stall is bright and looks done, but her slip is still blank: the fire asks for it. Every few seconds a glint over the basket; when she comes near, the paper trembles and the flame stretches. */
+  private asks(dt: number): void {
+    const m = this.m, f = this.fu.uFire.value, h = m.her.pos, d = Math.hypot(h.x - P.fire[0], h.z - P.fire[2]); this.clock += dt; this.pull += (Math.max(0, Math.min(1, (4.6 - d) / 3.2)) - this.pull) * Math.min(1, dt * 4); f[0] = 0.75 + 0.18 * Math.max(0, Math.sin(this.clock * 1.6)) + 0.55 * this.pull;
+    if ((this.glint -= dt) > 0 || m.ctx.app.input.locked) return; this.glint = 2.8; fx.sparkle([P.fire[0], 1.35, P.fire[2] + 0.3], { size: 0.75, n: 9, quiet: true }); if (this.pull > 0.25) audio.sfx('scorch', { gain: 0.25 }); fx.sparkle([h.x, h.y + 1.0, h.z + 0.35], { size: 0.3, n: 4, quiet: true, delay: 0.5 });
+  }
   /** She may walk about with the slip: it follows her. */
-  update(): void { if (this.breath.visible && this.m.is('tree')) this.breath.visible = false; if (this.m.carries('paper', 'slip')) this.m.place(); }
+  update(dt: number): void { if (this.breath.visible && this.m.is('tree')) this.breath.visible = false; if (this.m.carries('paper', 'slip')) { if (!this.busy) this.asks(dt); this.m.place(); } }
 }
 const quat = (a: number): readonly [number, number, number, number] => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
 const quatYX = (a: number, x: number): readonly [number, number, number, number] => { const sy = Math.sin(a / 2), cy = Math.cos(a / 2), sx = Math.sin(x / 2), cx = Math.cos(x / 2); return [cy * sx, sy * cx, -sy * sx, cy * cx]; };

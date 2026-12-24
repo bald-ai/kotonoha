@@ -44,3 +44,31 @@ So: **show that there is more, never say what. Let her say it first. Give the to
 | 10 | **The mirror stays a toy** when the door is open | I-2 | built, played |
 
 Rule for all of it: whoever only wants to go on never meets a new gate, a new text to read or a longer way.
+
+---
+
+### Act III (owner: a3s4)
+
+## III-1 One Passenger
+- **Best:** the headlamp paints the night, and the fox gets the station's stamp on its bottom.
+- **Weakest:** the first minute. Nothing she presses does anything until the sleeper is lit, and a sleeping person in a cap is not seen as a lamp that is out.
+- **Lean forward:** the second ride asks for exactly the same four presses. Let the world outside answer once more: something to find in the clouds, something that waves back.
+- *Built:* a thread of smoke over the sleeping conductor: she is a lamp, and she is out. *Idea:* the second ride turned round (Chika points, she finds the word).
+
+## III-2 Strong Coffee
+- **Best:** the ラ leaves カメラ and a turtle walks out of the shop. イ out of 休, and a fir breaks through the roof.
+- **Weakest:** four clever decisions at the first four shops, and the street says nothing at all until the big switch is pulled.
+- **Lean forward:** whoever is behind a window should look at what she hangs over his door, before anybody says whether it is right.
+- *Built:* a keeper looks up when a sign is hung over his door. In the upper street every parcel is taken in and tried on at once (somebody wears a banana). Moka hangs ホテル over his own door and goes to bed.
+
+## III-3 It Used to Know Everybody
+- **Best:** her own heartbeat, taken from herself, goes into his chest. Then he lights the teapot, because he has forgotten who is a lamp.
+- **Weakest:** a sound in a place that does not want it, or on a thing instead of the robot: no answer. She was sure that グルグル belongs on the crank, and she was nearly right.
+- **Lean forward:** every sound does something to every thing in the yard. A yard full of nonsense that she makes herself.
+- *Built:* sounds given to Chika, to the snowman and to the teapot do something. Chika, clicked, points at what is next. *Idea:* the rest of the yard.
+
+## III-4 Say It in the Dark
+- **Best:** all lights go out, the star, the light runs down the tree letter by letter, and she can read it.
+- **Weakest:** the presents (4:42 min from door to door, nobody said who he is), and the same four words on the same four pictures for the third time.
+- **Lean forward:** in the dark everybody says his name, and she has none. And forty slips of paper with words on them: what happens if one reads them?
+- *Built:* the roll-call in the dark, and she has no name; whoever has one says it when she comes near with a present. The four signs hang from the start, but each has a lamp of another one in it: she reads, and puts the letters right (when she has come through the street; opened alone, the place still has its boards in the snow). Forty slips that do what they say. Everybody has something to say, and the red button brings the dark back.

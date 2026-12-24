@@ -46,6 +46,7 @@ export const P = {
 export const shots: { main: Shot } & Record<string, Shot> = {
   main: { look: [0, 4.6, -0.5], yaw: 0, pitch: 16.5, fov: 20, frame: [26.7, 15], follow: 0.55, limit: [-2.6, -1.2, 2.6, 1.4], tall: { frame: [17, 24], look: [0, 4.8, -0.5], follow: 0.9, limit: [-7, -2, 7, 3] } },
   walk: { look: [0, 3.55, -0.2], yaw: 0, pitch: 17, fov: 20, frame: [23.2, 13.05], follow: 1, limit: [-4.6, -1.6, 4.6, 2.6], dead: [0.3, 0.28], tall: { frame: [13, 19], limit: [-8, -2, 8, 4] } },
+  feast: { look: [0.4, 2.0, 0.5], yaw: 0, pitch: 14, fov: 20, frame: [15.2, 8.55], follow: 1, limit: [-7.6, -2.4, 7.6, 3.4], dead: [0.3, 0.26], tall: { frame: [9.5, 14], limit: [-9, -2, 9, 4] } },
   arch: { look: byArch(-0.55, 0.6, 2.75), yaw: (ARCH_YAW * 180) / Math.PI, pitch: 8, fov: 20, frame: [16.6, 9.35], follow: 0.25, limit: [-19, 3, -12, 10], tall: { frame: [11, 16] } },
   board: { look: byArch(3.6, 0.9, 1.75), yaw: (ARCH_YAW * 180) / Math.PI, pitch: 5, fov: 20, frame: [7.6, 4.3] },
   night: { look: byArch(1.2, -5, 5.2), yaw: (ARCH_YAW * 180) / Math.PI, pitch: 5, fov: 24, frame: [31, 17.4] },
@@ -53,6 +54,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   words: { look: [8.9, 1.95, -1.3], yaw: -30, pitch: 5, frame: [9.6, 5.4], fov: 34 },
   left: { look: [-5.6, 2.35, -5.3], yaw: 24, pitch: 14, frame: [16.8, 9.45], fov: 20, follow: 0.2, limit: [-6.6, -5.8, -4.6, -4.8] },
   right: { look: [5.6, 2.35, -5.3], yaw: -24, pitch: 14, frame: [16.8, 9.45], fov: 20, follow: 0.2, limit: [4.6, -5.8, 6.6, -4.8] },
+  /** All the little stalls beside each other, close enough to read. */
+  row: { look: [0, 3.0, -7.4], yaw: 0, pitch: 9, frame: [19.2, 10.8], fov: 20, follow: 0, tall: { frame: [19.2, 28] } },
   tree: { look: [0, 5.2, -4.6], yaw: 0, pitch: 5, frame: [22, 12.4], fov: 20 },
   treetop: { look: [0, 8.75, -4.6], yaw: 0, pitch: 1.5, frame: [9.4, 5.3], fov: 20, follow: 0 },
   garland1: { look: [0, 6.5, -3.4], yaw: 0, pitch: 3, frame: [10.2, 5.75], fov: 20, follow: 0 },

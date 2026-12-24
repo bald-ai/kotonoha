@@ -84,7 +84,7 @@ export class Orders {
     ctx.interact({ id: 'moka', at: onMoka([MOKA.keeper[0], 1.75, 0.2]), r: 0.6, stand: this.stand, label: undefined, when: () => m.is('arch') && !this.busy, use: () => this.ask() });
     ctx.interact({ id: 'stand', at: onMoka([-0.6, 1.0, 1.0]), r: 1.6, stand: this.stand, priority: -0.3, when: () => m.is('arch') && !this.close && !(this.done && this.ok('D')), use: () => { /* she walks up to the counter, that is all */ } });
     const q = (x: number, z: number): V2 => { const p = onMoka([x, 0, z]); return [p[0], p[2]]; };
-    ctx.zone([q(-2.6, 1.2), q(2.6, 1.2), q(2.6, 2.3), q(-2.6, 2.3)], { enter: () => { if (!m.is('arch')) return; this.close = true; if (!ctx.app.input.locked) void ctx.cam.play('stall', 1.5); void this.arrive(); }, leave: () => { if (!this.close) return; this.close = false; if (!ctx.app.input.locked) void ctx.cam.play('walk', 1.5); } });
+    ctx.zone([q(-2.6, 1.2), q(2.6, 1.2), q(2.6, 2.3), q(-2.6, 2.3)], { enter: () => { if (!m.is('arch')) return; this.close = true; if (!ctx.app.input.locked) void ctx.cam.play('stall', 1.5); void this.arrive(); }, leave: () => { if (!this.close) return; this.close = false; if (!ctx.app.input.locked) void ctx.cam.play(m.view, 1.5); } });
     ctx.onUpdate(() => { if (m.carries('tray')) m.place(); this.lean(); });
     g.hint({ id: 'orders', about: { verb: 'read an order', needs: '大 中 小 above the shelf; 一 二 三 from the milestones; how many people sit there, and how big they are', kanji: 'sizes and numbers are stone signs, Moka cannot read them', funny: 'children on coffee' }, open: () => m.is('arch') && !this.done, look: () => ({ at: onBoard([0, 1.4, 0]), thing: 'long board with four rows' }),
       think: () => { const t = this.next(); return t ? { a: onBoard([0, BOARD.rowY[ROWS.findIndex((r) => r.table === t)], 0]), aName: 'board', b: [P[t][0], 1, P[t][2]], bName: t === 'B' ? 'three children' : t === 'C' ? 'enormous man' : 'two at the small table' } : null; }, show: () => this.helpOut() });
@@ -135,7 +135,7 @@ export class Orders {
   }
   /** He reads a row aloud and leaves holes where the stone signs are. */
   private async ask(): Promise<void> {
-    const m = this.m, open = ROWS.map((r, i) => ({ r, i })).filter((x) => !this.ok(x.r.table)); if (!open.length) { void m.cast.moka.play('yawn'); return; }
+    const m = this.m, open = ROWS.map((r, i) => ({ r, i })).filter((x) => !this.ok(x.r.table)); if (!open.length) { void m.say('moka', m.called.heard && this.reads++ % 2 ? 'モカ…' : 'コーヒー、ノム？', { act: 'yawn', hold: 1.8 }); await m.ctx.wait(1.2); return; }
     const { r, i } = open[this.reads++ % open.length]; this.rowOn[i].opacity(1);
     await m.say('moka', r.text.replace(/[大中小]|[一二三]つと?/g, '…').replace(/(… ?)+/g, '… '), { act: 'yawn', hold: 1.2, words: [] });
   }
@@ -148,7 +148,7 @@ export class Orders {
     const m = this.m, { ctx } = m, who = WHO[t].map((w) => m.cast[w]);
     for (const w of who) w.lookAt(m.her);
     if (!m.carries('tray') || !this.tray.length) { // nothing to give: they show how they feel about what they have
-      if (t === 'A') { for (const w of who) void w.play('sigh'); } else if (t === 'B') { who.forEach((w, i) => { void ctx.wait(i * 0.15).then(() => w.play('look')); }); } else if (t === 'C') { audio.sfx('drum', { gain: 0.5, pitch: -6 }); void who[0].play('sigh'); } else void who[0].play('shiver'); await ctx.wait(0.8); return;
+      if (t === 'A') { for (const w of who) void w.play('sigh'); } else if (t === 'B') { who.forEach((w, i) => { void ctx.wait(i * 0.15).then(() => w.play('look')); }); } else if (t === 'C') { audio.sfx('drum', { gain: 0.5, pitch: -6 }); void who[0].play('sigh'); } else void who[0].play('shiver'); await ctx.wait(1.0); for (const w of who) w.lookAt([P.moka[0], 1.6, P.moka[2]]); await ctx.wait(1.2); for (const w of who) w.lookAt(null); return; // … and where the right thing would come from
     }
     this.busy = true; await ctx.cutscene(async () => {
       const p = P[t]; void ctx.cam.play({ look: [p[0], 1.5, p[2] - 0.4], frame: [8.4, 4.75], yaw: 0, pitch: 13, follow: 0 }, 1.1);
@@ -158,7 +158,7 @@ export class Orders {
       for (const o of old) o.hide();
       items.forEach((it, i) => { this.moving.add(it); void ctx.wait(i * 0.07).then(() => it.hop(this.spot(t, i, items.length), 0.45, 0.4, { lean: 0 })); }); audio.sfx('tray'); await ctx.wait(0.6 + items.length * 0.07);
       if (good) await this.right(t, items); else { await this.wrong(t, have); for (const o of old) o.show(); for (const it of items) this.moving.delete(it); if (m.carries('tray')) m.place(); }
-      await ctx.cam.play('walk', 1.3);
+      await ctx.cam.play(m.view, 1.3);
     });
     this.busy = false; m.g.progress();
     if (good3(this)) this.finish();

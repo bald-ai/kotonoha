@@ -14,7 +14,7 @@ import type { SceneId } from '../lang/types';
 import { Bag, type Item, type Rec } from './bag';
 import { CLIMB, climbOf, forkId, forkOf, nextPlace, onward, opensAct, passed, placeDef, placesAll, placeTitle, roadOf, type PlaceDef } from './climb';
 import { inOrder, lookAt } from './old';
-import { entry, entryOf, signsIn } from './dict';
+import { entry, entryOf, scriptOf, signsIn } from './dict';
 import { Diary } from './diary';
 import { Lexicon } from './lexicon';
 import { ALBUM } from './album';
@@ -406,7 +406,7 @@ export class Game implements GamePort {
   /** No card for this thing until she points at it anew. */
   quiet(id: string): void { this.used = id; this.awayAt = -1; this.ui.hover(null); }
   /** What a card may show about the signs written on something. */
-  signs(text: string): SignView[] { const whole = entryOf(text) ? this.lookup(text) : null; if (whole) return [whole]; return signsIn(text).map((c) => this.lookup(c)).filter((v): v is SignView => v !== null); }
+  signs(text: string): SignView[] { const whole = entryOf(text) ? this.lookup(text) : null; if (whole) return [whole]; return signsIn(text).map((c) => this.lookup(c) ?? ({ glyph: c, script: scriptOf(c) ?? 'kata', state: 'seen' } as SignView)); } // a sign she has never met is written there all the same: ノエル must not read ノル
   /** Tell the player what a word means now: the label at the thing, the stamp in the book. */
   confirm(texts: readonly string[], situation: string, at?: readonly [number, number, number], quiet = false): void {
     const news = this.lex.confirm(texts, situation);

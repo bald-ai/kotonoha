@@ -136,6 +136,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       drag: async (leaf, to) => { const p = await to(); if (!(await ask('drop', leaf, p.x, p.y))) throw new Stuck(`${leaf} could not be dropped there`); },
       call: (name, a) => ask('call', name, a),
       saved: () => ask('saved'),
+      /** Everything said, shown and stamped so far, with the time. */ said: () => ask('log'),
       /** With hear: every call of the sound module so far, with the time (tools/audio-log.mjs). With a text: a remark on the same time line. */
       sounds: (note) => ask('sounds', note),
       /** Another climb: the page is closed and opens again with this save, as if she had stopped there. */

@@ -23,7 +23,7 @@ export function shuffled(n: number, name: string, salt: number): number[] { cons
 
 export class Upper {
   readonly set: WordSet; readonly n: number; readonly signs: Sign[] = []; readonly boxes: { p: Parcel; id: string; word: string; where: number | 'sled' | 'hand' | 'air' }[] = [];
-  private lever!: (k: number) => void; private from = -1; private moving = false;
+  private lever!: (k: number) => void; private from = -1; private moving = false; /** Shops in which somebody is trying something on. */ private readonly trying = new Set<number>(); private laughs = 0;
   /** Everything up here shines. */ done: () => void = () => { /* set by the scene */ };
   /** order[k]: which word of the set hangs over shop 4 + k. */ readonly order: number[];
   constructor(readonly t: Town, readonly s: Signs, readonly low: Lower) {
@@ -41,7 +41,7 @@ export class Upper {
     // the parcels in another order: nobody carries them past in the right one
     const pack = shuffled(this.n, t.env.name, 11); pack.forEach((k, i) => { const p = t.goods.parcel(w[k].kata, w[k].id, false, { w: Math.min(0.68, STEP[this.n] - 0.045), h: LAYER, d: 0.5 }); this.boxes.push({ p, id: w[k].id, word: w[k].kata, where: 'sled' }); this.low.load.push({ p, at: deck(i, this.n) }); });
     this.low.loaded = (p) => this.boxes.find((b) => b.p === p)?.where === 'sled';
-    for (const b of this.boxes) ctx.interact({ id: `parcel:${b.id}`, at: { pos: b.p.pos }, lift: 0.26, r: 0.38, near: 1.2, priority: 0.25, when: () => this.open && b.where !== 'hand' && b.where !== 'air' && !t.busy, use: () => this.lift(b) });
+    for (const b of this.boxes) ctx.interact({ id: `parcel:${b.id}`, at: { pos: b.p.pos }, lift: 0.26, r: 0.38, near: 1.2, priority: 0.25, when: () => this.open && b.where !== 'hand' && b.where !== 'air' && b.p.grow > 0.5 && !(typeof b.where === 'number' && this.trying.has(b.where)) && !t.busy, use: () => this.lift(b) });
     this.signs.forEach((_, k) => { const i = 4 + k, p = SHOPS[i]; ctx.interact({ id: `shop:${w[this.order[k]].id}`, at: onShop(i, p.win.x * 0.4, p.cart ? 1.0 : 1.4, 0.2), r: p.cart ? 0.8 : 0.95, stand: this.stand(i), when: () => !t.busy && t.hand?.kind !== 'lamp' && (this.solved ? t.hand?.kind !== 'parcel' : this.open && t.hand?.kind !== 'board'), use: () => (this.solved ? this.toy(i) : this.at(i)) }); });
     ctx.interact({ id: 'switch2', at: [P.switch2[0], UP + 1.2, P.switch2[2] + 0.15], r: 0.5, stand: [P.switch2[0] + 0.5, P.switch2[2] + 0.8], when: () => this.open && !t.busy, use: () => this.judge() }); this.low.toy = (i) => this.toy(i);
     t.g.hint({ id: 'upper', about: { verb: 'give a thing to its word', needs: 'two signs she can read completely; a trade mark on each; a picture on each parcel; the little advertisements of the cable car', funny: 'somebody wears his tomatoes' }, open: () => this.open && !t.busy, goal: () => (this.set.full ? 'goal.3-2.d' : 'goal.3-2.c'),
@@ -61,28 +61,37 @@ export class Upper {
   }
   private away(b: (typeof this.boxes)[number]): void { b.where = 'air'; const i = this.boxes.indexOf(b), d = deck(i, this.n); void this.fly(b.p, [P.sled2[0] + d[0], UP + d[1], P.sled2[2] + d[2]], 0, 0.7, 0.9).then(() => { if (b.where === 'air') { b.where = 'sled'; audio.sfx('tray', { gain: 0.4 }); } }); }
   private async at(i: number): Promise<void> {
-    const { t } = this, h = t.hand, here = this.boxes.find((b) => b.where === i); if (!h) { if (here) { await this.lift(here); return; } audio.sfx('knock', { pan: t.pan(SHOPS[i].at[0]) }); void t.her.play('knock'); await t.ctx.wait(0.7); return; }
+    const { t } = this, h = t.hand, here = this.boxes.find((b) => b.where === i), pan = t.pan(SHOPS[i].at[0]); if (this.trying.has(i)) return;
+    if (here && here.p.grow < 0.5) { if (h) t.back(); void t.her.play('knock'); audio.sfx('knock', { pan }); this.s.obey(i); void t.ctx.wait(2.6).then(() => { if (!this.solved && !t.busy) this.dim(i); }); await t.ctx.wait(0.7); return; } // he has what he wants, and shows it again
+    if (!h) { if (here) { await this.lift(here); return; } audio.sfx('knock', { pan }); void t.her.play('knock'); await t.ctx.wait(0.7); return; }
     const b = this.boxes.find((x) => x.word === h.id); if (!b) return; t.drop(); if (here) { this.set.take(String(i)); this.away(here); }
-    this.set.put(String(i), b.word); b.where = i; void t.her.play('give'); await this.fly(b.p, this.door(i), 0, 0.5, 0.35); audio.sfx('thud', { gain: 0.35, pan: t.pan(SHOPS[i].at[0]) }); fx.puff(this.door(i), { quiet: true, size: 0.5 }); void this.s.read(this.signs[i - 4], 'over'); t.g.progress(); if (this.set.full) void this.ready();
+    this.trying.add(i); this.set.put(String(i), b.word); b.where = i; void t.her.play('give'); await this.fly(b.p, this.door(i), 0, 0.5, 0.35); audio.sfx('thud', { gain: 0.35, pan }); fx.puff(this.door(i), { quiet: true, size: 0.5 }); void this.serve(i, b);
   }
+  /** The keeper takes it in and does at once what his sign says, with whatever she has brought him. What is right he keeps; the rest comes out again, and everybody has had a look at it. */
+  private async serve(i: number, b: (typeof this.boxes)[number]): Promise<void> {
+    const { t, s } = this, { ctx } = t, w = t.windows, sign = this.signs[i - 4], shop = s.shops[i], own = shop.it, right = this.set.isRight(String(i)), pan = t.pan(SHOPS[i].at[0]);
+    try {
+      await ctx.wait(0.3); audio.sfx('tray', { gain: 0.5, pan }); await ctx.tween(0.28, (q) => { b.p.grow = 1 - q; b.p.show(); }); b.p.grow = 0; b.p.show(); w.thing(i, ''); w.act(i, 'glance'); w.light(i, 0.5, 0.25); await ctx.wait(0.5);
+      shop.it = b.id; shop.open = true; w.thing(i, b.id); t.lit(sign.lamps, 0.9); audio.sfx('light', { pan }); s.obey(i); t.g.saw(sign.word, 'over');
+      if (right) { audio.sfx('rin', { pan, gain: 0.5 }); fx.sparkle(onShop(i, SHOPS[i].win.x, 1.5, 0.4), { size: 1.0, quiet: true }); await ctx.wait(2.2); if (!this.solved && !t.busy) this.dim(i); return; }
+      await ctx.wait(1.1); t.chika.lookAt([SHOPS[i].at[0], UP + 1.4, SHOPS[i].at[2]]); if (this.laughs++ % 2) void t.chika.play('laugh'); else void t.say('chika', this.laughs === 1 ? 'アレ？' : 'ダメ…', { act: this.laughs === 1 ? 'huh' : 'shake' }); await ctx.wait(1.9);
+      shop.open = false; shop.it = own; w.act(i, 'gone'); w.light(i, 0, 0.3); w.sign(i, 0); await ctx.wait(0.35); w.thing(i, ''); t.lit(sign.lamps, 0); audio.sfx('knock', { pitch: -5, pan }); this.set.take(String(i)); b.p.grow = 1; b.p.show(); this.away(b);
+    } finally { this.trying.delete(i); t.g.progress(); if (this.set.full && !this.trying.size) void this.ready(); }
+  }
+  /** Until the hill has current: a candle, and the sign asleep. */
+  private dim(i: number): void { const { t } = this, w = t.windows; w.light(i, 0.4, 0.8); w.sign(i, 0.2); t.lit(this.signs[i - 4].lamps, 0.12); }
   private async ready(): Promise<void> { const { t } = this, c = t.chika; if (t.busy) return; await c.walkTo([P.switch2[0] + 0.72, UP, P.switch2[2] + 0.5], { speed: 3 }); if (t.busy) return; await c.turnTo([P.switch2[0], P.switch2[2]] as never); void c.play('reach'); await t.ctx.wait(0.8); c.lookAt(t.her); }
 
   // ───────────────────────────────────────── the switch
 
   private async judge(): Promise<void> {
-    const { t, s } = this, { ctx } = t, w = t.windows; if (t.busy || this.solved) return; void t.her.play('reach'); audio.sfx('switch', { pan: -0.4 });
+    const { t, s } = this, { ctx } = t, w = t.windows; if (t.busy || this.solved) return; if (this.trying.size) await ctx.until(() => !this.trying.size); void t.her.play('reach'); audio.sfx('switch', { pan: -0.4 });
     if (!this.set.full) { await ctx.tween(0.35, (k) => this.lever(1 - 0.35 * Math.sin(k * Math.PI))); audio.sfx('clank', { gain: 0.35 }); void t.chika.play('shake'); await ctx.wait(0.8); return; }
     t.busy = true; try {
       await ctx.cutscene(async () => {
         const all = (k: number): void => { this.signs.forEach((b, i) => { t.lit(b.lamps, k); w.light(4 + i, k * 0.75, 0); w.sign(4 + i, k); }); };
         await ctx.tween(0.2, (k) => this.lever(1 - k)); audio.sfx('relay'); const v = this.set.judge(); store.save(); void ctx.cam.play('upper', 1.0); await ctx.wait(0.25); for (const k of [0.8, 0.15, 0.6, 0.05, 0.9, 0]) { all(k); await ctx.wait(0.075); }
-        if (v.right) { await this.right(); return; }
-        audio.sfx('snuff'); audio.sfx('buzz', { gain: 0.5 }); await ctx.tween(0.3, (k) => this.lever(k)); audio.sfx('clank', { gain: 0.4 }); void t.say('chika', 'アレ？', { act: 'huh' }); await ctx.wait(1.4);
-        if (v.drop !== null) { // what he has been given, and what his sign tells him to do with it
-          const i = Number(v.drop), box = this.boxes.find((b) => b.where === i)!, p = SHOPS[i]; void t.chika.walkTo([p.at[0] + 1.5, UP, p.at[2] + 2.5], { speed: 3.6 }); await ctx.cam.play({ ...ctx.cam.shots.row2, look: [p.at[0] + 0.3, UP + 1.8, p.at[2] + 0.8] }, 1.3); await t.chika.turnTo([p.at[0], p.at[2]] as never);
-          const shop = s.shops[i], own = shop.it; shop.it = box.id; shop.open = true; w.thing(i, box.id); t.lit(this.signs[i - 4].lamps, 0.9); audio.sfx('light'); s.obey(i); void t.say('chika', 'ダメ…', { act: 'shake', romaji: 'dame…' }); await ctx.wait(4.2);
-          shop.open = false; shop.it = own; w.act(i, 'gone'); w.light(i, 0, 0.3); w.sign(i, 0); await ctx.wait(0.35); w.thing(i, ''); t.lit(this.signs[i - 4].lamps, 0); audio.sfx('knock', { pitch: -5 }); this.set.take(String(i)); void ctx.cam.play('upper', 1.4); this.away(box); await ctx.wait(0.9);
-        }
+        if (v.right) await this.right();
       });
     } finally { t.busy = false; } t.g.progress();
   }
@@ -91,7 +100,7 @@ export class Upper {
     for (let k = 0; k < this.n; k++) {
       const i = 4 + k, p = SHOPS[i], b = this.signs[k], box = this.boxes.find((x) => x.where === i)!, at = onShop(i, p.win.x, 1.4, 0.1), x = p.at[0];
       void cam.play({ ...cam.shots.row2, look: [Math.max(1.8, Math.min(11.4, x + 0.9)), UP + 1.95, p.cart ? 1.0 : -0.4] }, k ? 1.6 : 1.3, k ? ease.inOut : ease.soft); await c.walkTo(p.cart ? [x + 1.45, UP, 5.75] : [x + (p.door > 0 ? -1.2 : 1.35), UP, 1.0], { speed: 4.4 });
-      audio.sfx('light', { pan: t.pan(at[0]) }); audio.cue('word'); fx.puff([box.p.pos.x, UP + 0.3, box.p.pos.z], { quiet: true, size: 0.7 }); void ctx.tween(0.25, (q) => { box.p.grow = 1 - q; box.p.show(); }); b.on = true; w.named(i, 1); w.thing(i, box.id, true); w.act(i, 'wake'); w.light(i, 1, 0.45); w.sign(i, 1); if (k === 0) void t.give('トマト', at, { seconds: 1.7, reach: 8 }); void t.flood(p.word, at, 1.7, 8); t.lamp(C.lit + i, true, at); fx.sparkle([at[0], at[1] + 0.2, at[2] + 0.3], { size: 1.2, quiet: true }); void ctx.wait(1.6).then(() => { s.open(i); s.obey(i, true); });
+      audio.sfx('light', { pan: t.pan(at[0]) }); audio.cue('word'); fx.puff([box.p.pos.x, UP + 0.3, box.p.pos.z], { quiet: true, size: 0.7 }); box.p.grow = 0; box.p.show(); b.on = true; w.named(i, 1); w.thing(i, box.id, true); w.act(i, 'wake'); w.light(i, 1, 0.45); w.sign(i, 1); if (k === 0) void t.give('トマト', at, { seconds: 1.7, reach: 8 }); void t.flood(p.word, at, 1.7, 8); t.lamp(C.lit + i, true, at); fx.sparkle([at[0], at[1] + 0.2, at[2] + 0.3], { size: 1.2, quiet: true }); void ctx.wait(1.6).then(() => { s.open(i); s.obey(i, true); });
       await t.call(at, b.word, { yoshi: true, quick: true, lamps: b.lamps });
     }
     audio.cue('solved'); this.set.told(); t.g.confirm(this.signs.map((b) => b.word), 'upper', { quiet: true }); await ctx.wait(0.4); void t.flood(C.post, P.post, 1.8, 8); void ctx.wait(1.5).then(() => this.river()); await cam.play('main', 2.6); await ctx.wait(3.6); void cam.play('upper', 2.2); this.done();
@@ -108,11 +117,16 @@ export class Upper {
     if (!h) { if (!here) return; this.moving = true; try { this.from = i; here.where = 'air'; audio.sfx('unhang', { pan: t.pan(SHOPS[i].at[0]) }); void t.her.play('reach'); s.obey(i); const p = t.her.pos; await s.move(here, { at: [p.x, p.y + 1.66, p.z] }, 0.45, 0.2, 0); s.carry(here, () => { void this.hang(here, this.from); }); } finally { this.moving = false; } return; }
     const b = s.list.find((x) => x.word === h.id && x.where === 'hand'); if (!b) return; this.moving = true; try { t.drop(); void t.her.play('hang'); const other = here && this.from !== i ? this.hang(here, this.from) : null; await this.hang(b, i); await other; } finally { this.moving = false; } t.g.mark('swaps', t.g.num('swaps') + 1);
   }
+  /** While she was up there, Moka has looked at his neighbour's sign for a long time. He wants that one. From here on nobody has to tell her that signs can change places. */
+  async nightcap(): Promise<void> {
+    const { t, s } = this, { ctx } = t, a = s.at(2), b = s.at(3); if (t.is('nightcap') || this.moving || t.busy || t.hand || !a || !b || s.text(a) !== 'コーヒー' || s.text(b) !== 'ホテル') return; t.mark('nightcap'); this.moving = true;
+    try { t.windows.act(2, 'wake'); audio.sfx('say', { who: 'lantern', pitch: -7, gain: 0.4, pan: t.pan(SHOPS[2].at[0]) }); await ctx.wait(1.3); audio.sfx('unhang', { pan: t.pan(SHOPS[3].at[0]) }); await Promise.all([this.hang(b, 2), ctx.wait(0.25).then(() => this.hang(a, 3))]); audio.sfx('snore', { delay: 0.8 }); await ctx.wait(1.2); void t.g.tell('s32.sign'); } finally { this.moving = false; }
+  }
   private async hang(b: Sign, i: number): Promise<void> { const { t, s } = this; b.where = 'air'; await s.move(b, s.hook(i), 0.7, 0.5, 0.1); b.where = i; audio.sfx('hang', { pan: t.pan(SHOPS[i].at[0]) }); void this.low.swing(b); s.obey(i); }
 
   restore(): void {
     const { t, s } = this, w = t.windows; this.signs.forEach((b, k) => { s.lay(b, s.hook(4 + k)); });
-    if (!this.solved) { for (const b of this.boxes) { const i = this.set.tagOf(b.word); if (i !== null) { b.where = Number(i); b.p.pos.set(...this.door(b.where)); b.p.yaw = b.p.roll = 0; b.p.show(); } } if (this.open && this.set.full) void t.ctx.opened.then(() => this.ready()); return; }
+    if (!this.solved) { for (const b of this.boxes) { const i = this.set.tagOf(b.word); if (i === null) continue; if (!this.set.isRight(i)) { this.set.take(i); continue; } const k = Number(i), shop = s.shops[k]; b.where = k; b.p.pos.set(...this.door(k)); b.p.yaw = b.p.roll = 0; b.p.grow = 0; b.p.show(); shop.it = b.id; shop.open = true; w.thing(k, b.id); s.obey(k, true); this.dim(k); } if (this.open && this.set.full) void t.ctx.opened.then(() => this.ready()); return; }
     t.L.set(G.far, 1); t.L.set(G.posts, 1); t.ctx.reveal.set(C.post, 1); this.lever(0); for (const b of this.boxes) { b.where = 'air'; b.p.grow = 0; b.p.show(); } this.signs.forEach((b, k) => { const i = 4 + k; b.on = true; t.lit(b.lamps, 1); w.thing(i, s.shops[i].it); w.named(i, 1); w.light(i, 1, 0); w.sign(i, 1); t.ctx.reveal.set(SHOPS[i].word, 1); t.lamp(C.lit + i, true); s.open(i); s.obey(i, true); });
   }
 }

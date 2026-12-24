@@ -339,7 +339,8 @@ Navy sky, white paper houses. Each named shop bleeds amber from its window outwa
 | not all right | lights flicker once, all goes dark, アレ？ Nothing is given away | T1 |
 | 3rd miss on | she stops at the first wrong shop: ダメ… The keeper *obeys his sign* (4.5) for 3 s, then the sign drops into the snow. Right ones before it stay | T1 |
 | **T1b last cup** | 14 s, skippable. Moka comes out: コーーー… (asleep) …ヒー。 He sees her shiver. サムイ？ コーヒー、ノム？ His last cup (`s32.cup`). She holds out the envelope: he lifts it to his own light, closer, closer, to read it … and falls asleep over it. The fox pulls it away, fast | T2 |
-| **T2 upper street** | the sled is pulled up. Put 4 to 6 picture parcels in front of the doors, `B2`. Same judging. When right, each window shows the thing from its parcel | T3 |
+| **T2 upper street** | the sled is pulled up. Put 4 to 6 picture parcels in front of the doors, `B2`. **Nobody waits for the switch:** the keeper takes the parcel in at once and does what his sign says with whatever is in it (a banana on somebody's head: ブーツ). What is right he keeps, in the light of a candle; the rest comes out again and flies back to the sled. When everybody has what he wants, the switch gives the hill its light | T3 |
+| after T2 | Moka has looked at his neighbour's sign for a long time. When she comes down, he hangs ホテル over his own door and goes to bed (`s32.sign`): that signs can change places is shown, never said | |
 | from T2 on | the **ラ** of カメラ is `loose`. Every 3 s it goes out, and for that instant the camera in the window has a shell and four legs. Chika hits the sign with a wrench. It keeps flickering | |
 | **T3 the gate** | needs two things, in any order: **gate sign complete** and **gatekeeper relieved** (he had the large one) | |
 | take ラ | the sign reads カメ: カメ？！ The tripod folds into legs; a turtle walks out, sits down in the snow and looks at you. Slow blink | |
@@ -641,7 +642,9 @@ The seller gives the player a blank slip, ドウゾ！ Click slip, click brazier
 | **M4 the lighting** | ト into the socket: スタート！ Press → 6.5 | M5 |
 | **M5 presents** | sleigh bells, a shadow crosses the moon, thump: boxes in the snow under the tree, each with a tag. Every tag ends in へ, *to*: the one letter that looks the same by the river and in the lantern town, so that everybody can read it. She is the courier. Click a box, click a person (`give`) | |
 | | チカへ → a brass whistle · タロへ → a ball; he sits up and begs, and タ stands over ロ on his collar like the mark on everybody's badge · カレルへ → four metres of red scarf (the long arm comes over the roofs and takes the box between two fingers) · テガミへ → a tiny red scarf, just like hers; the fox walks past you twice, then gets into the envelope in your bag and sleeps | |
-| | wrong person: they read the tag aloud ("chika e"), shake their head, point. Taro takes any box, runs two rounds with it, brings it back | |
+| | **who is who:** in the dark of the lighting everybody has said a name (6.5). Whoever has one says it again when she comes near with a box, and the word on the label and the word she hears stand side by side. The red button brings the dark back for a moment, as often as she likes | |
+| | wrong person: they read the tag aloud ("chika e"), shake their head, say their own name. From the second mistake on they point, and the one they mean jumps. The fox sniffs at the label first. Taro takes any box, runs two rounds with it, brings it back | |
+| | right person: チカ！, the colour runs out from where he stands, チカ、ヨシ！ | |
 | | **ノエルへ.** Nobody knows a Noel. Chika asks around: ノエル？ Shrugs. Under the lowest branch the smallest lamp sits with its back to everybody. ダメ… Click: it turns round. On its string a snowed-up tag. Click: **ノエル** (`s34.noel`). Give it the box: a new wick. Chika stands to attention for somebody half her size: ノエル、ヨシ！ *Fff.* It burns. Very, very small. ノエル！ | M6 |
 | **M6 and you?** | Under the tree the snow is empty (`s34.almost`). It gets quiet. Chika points at you: アナタハ？ | |
 | the mark | your badge comes close: 夕 with a hollow below it. Everybody else's is 名 (Chika, Beru, Moka, Taro, Karel, Noel). **口 into the hollow → 名**, name. *In the evening dark you say your name.* The lamps of the square sink low, and every *name* in it glows gold: チカ モカ タロ カレル ノエル. And something in your bag | |
@@ -660,9 +663,10 @@ The star was already burning, so the light starts there and **pours down**: star
 |---|---|---|
 | 0 | she presses; four lamps, four beats: su-ta-a-to | click, relay |
 | 1 | **everything goes out.** Strings, stalls, arch, every head down to an ember. Stars. Snow. The one star on top, a red heart in Karel's chest | the hum dies (`hush(0)`). Only snow |
-| 3 | one bulb, just under the star. On the plate: 一つ | one note, high |
-| 4 | another: また 一つ | the next note |
-| 5 to 9 | and another, and another, faster, running down in a spiral; behind them the fir turns green | a scale that forgets to stop |
+| 2 to 10 | **the roll-call.** In the dark you have to say your name. チカ！ and チカ stands over her in gold; タロ？ ワン！; a very small ノエル… from under the tree that nobody has asked for. Then all of them look at her. Over her head: two empty rings | each name its own beats |
+| 11 | one bulb, just under the star. On the plate: 一つ | one note, high |
+| 13 | another: また 一つ | the next note |
+| from 15 (all the times below: 8 s later) | and another, and another, faster, running down in a spiral; behind them the fir turns green | a scale that forgets to stop |
 | 9 to 19 | the garland, one lamp per beat: メ リ ー, and a ring lower ク リ ス マ ス. Every letter known. She reads it as it comes | each kana its own note: a melody she has never heard and knows |
 | 19.5 | the light reaches the snow; one breath of nothing | silence |
 | 20 | a ring of colour runs out from the foot of the tree over the square, the roofs, down the valley to the cable car, up the mountain | the whole orchestra, bells: `cue('treelight')`, then `hush(1)` and all layers |

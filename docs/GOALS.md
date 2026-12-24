@@ -198,6 +198,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a3s4 | `ring:chika`, `box`, `arch` | goal.3-4.a | Get into the market. The sign over it has a hole. | from the first moment until the sign over the entrance is whole (`arch`). `ring:chika` and `box` exist only without III-1 |
 | a3s4 | `stalls` | goal.3-4.b | The stalls have lost their signs. Give them back. | until every stall has its sign (`stalls`) |
+| a3s4 | `stalls` | goal.3-4.k | One lamp in every sign belongs to another stall. Let them change places. | instead of b for whoever comes from the lamp street, until every sign is right (`stalls`) |
 | a3s4 | `orders` | goal.3-4.c | Nobody got what they ordered. Bring them the right things. | until all tables are served (`orders`) |
 | a3s4 | `words` | goal.3-4.d | The old man’s papers are blank. Find out what he is selling. | until the writing has come up over the fire (`words`) |
 | a3s4 | `star` | goal.3-4.e | Light the big tree. One lamp is missing. | three strings are lit, until ト is in スター (`to`) |

@@ -110,8 +110,10 @@ export class Lower {
     const { t, s } = this; if (this.solved) return this.toy(i); const h = t.hand, here = s.at(i);
     if (!h) { if (!here) { audio.sfx('knock', { pan: t.pan(SHOPS[i].at[0]) }); void t.her.play('knock'); await t.ctx.wait(0.7); if (i === 2) { audio.sfx('snore'); } return; } this.set.take(String(i)); await this.lift(here); return; }
     const b = this.signs.find((x) => x.word === h.id); if (!b) return; t.drop(); if (here) { this.set.take(String(i)); this.away(here); }
-    this.set.put(String(i), b.word); b.where = i; void t.her.play('hang'); await s.move(b, s.hook(i), 0.55, 0.35, 0); audio.sfx('hang', { pan: t.pan(SHOPS[i].at[0]) }); void this.swing(b); t.g.saw(b.word, 'hook'); t.g.progress(); if (this.set.full) void this.ready();
+    this.set.put(String(i), b.word); b.where = i; void t.her.play('hang'); await s.move(b, s.hook(i), 0.55, 0.35, 0); audio.sfx('hang', { pan: t.pan(SHOPS[i].at[0]) }); void this.swing(b); void this.glance(i); t.g.saw(b.word, 'hook'); t.g.progress(); if (this.set.full) void this.ready();
   }
+  /** Somebody lives behind that window. He comes up, looks at what hangs over his door now, and goes back to bed: no yes, no no, but there is somebody. */
+  private async glance(i: number): Promise<void> { const { t } = this, w = t.windows; if (this.solved || t.busy) return; w.act(i, 'glance'); w.light(i, 0.42, 0.3); audio.sfx('say', { who: 'lantern', pitch: [2, 5, -7, -2][i], gain: 0.35, delay: 0.55, pan: t.pan(SHOPS[i].at[0]) }); await t.ctx.wait(2.5); if (this.solved || t.busy) return; w.light(i, 0, 0.3); await t.ctx.wait(0.35); if (this.solved || t.busy) return; if (i === 2) this.nap(); else w.act(i, 'gone'); }
   /** It swings a little on its chains. */
   async swing(b: Sign, k = 1): Promise<void> { const w = b.where; await this.t.ctx.tween(1.1, (q) => { if (b.where !== w) return; b.board.roll = Math.sin(q * 15) * 0.07 * k * (1 - q); this.s.show(b); }, ease.linear); }
   /** All four hang: Chika puts her hand on the switch and looks at her. */

@@ -61,6 +61,9 @@ export class Play {
     // the four sources
     I({ id: 'taro', at: taro, lift: 0.36, r: 0.6, when: () => this.free && !this.heart && !this.up, near: 1.0, use: () => this.source('ワン') });
     for (const [id, s] of [['barrel', 'ゴロ'], ['wheel', 'グル'], ['ice', 'キラ']] as const) I({ id, at: src.at[id].mid, r: id === 'wheel' ? 0.9 : 0.75, stand: src.at[id].stand, when: () => this.free && !this.up, use: () => this.source(s) });
+    // a sound for somebody who has not asked for one: they do what it says, and give it back
+    for (const [id, at, lift, r] of [['chika', this.p.chika, 0.75, 0.5], ['snow', pr.snow, 1.3, 0.8], ['tea', { pos: new Vector3(P.sled[0] + 0.1, 0.5, P.sled[2]) }, 0.1, 0.6]] as const) I({ id: `for:${id}`, at: at as never, lift, r, near: id === 'chika' ? 1.1 : 1.9, quiet: true, priority: 0.12, when: () => this.free && !this.heart && !this.up && !!so.held && so.held.s !== 'ドキ' && (id !== 'snow' || pr.snow.visible), use: () => this.nonsense(id) });
+    I({ id: 'hi:chika', at: this.p.chika as never, lift: 0.75, r: 0.5, near: 1.2, quiet: true, priority: -0.2, when: () => this.free && !so.held && !this.heart && !this.up, use: async () => { const c = this.p.chika; void c.turnTo(this.her); const w = P[{ bark: 'taro', heap: 'barrel', handle: 'heap', peg: 'crank', light: 'ice', turn: 'wheel', drawer: 'lift', hollow: 'robot', beat: 'robot', mend: 'robot' }[this.need] as 'taro']; await ctx.wait(0.6); await c.turnTo([w[0], w[2]] as unknown as V2); void c.play('point'); await ctx.wait(1.2); c.lookAt(this.her); } });
     // two barks in the snow
     for (const i of [0, 1]) I({ id: `bit:${i}`, at: { pos: this.bitAt[i] }, lift: 0, r: 0.5, near: 0.9, priority: 0.2, when: () => this.free && this.bits[i]?.state === 'snow', use: async () => { const w = this.bits[i]!; this.bits[i] = null; void this.her.play('take'); await ctx.wait(0.25); this.catch(w); } });
     // the board
@@ -144,6 +147,21 @@ export class Play {
       if (where === '手' && !this.is('bark')) await this.twitch(); else { k.rattle = Math.max(k.rattle, 0.4); audio.sfx('clank', { gain: 0.25, pitch: where === '目' ? 9 : -3 }); fx.puff([o.x, o.y + 0.2, o.z + 0.4], { size: 0.5, n: 4, quiet: true }); for (const [i, c] of ['カ', 'タ'].entries()) { so.letter(i ? 'タ' : 'ガ', 'ガタ', 'rattle', [o.x + (i ? 0.7 : -0.7), o.y + 0.35, o.z + 0.4], { size: 0.34, life: 0.8 }); void c; await ctx.wait(0.16); } await ctx.wait(0.5); if (!this.running) k.rattle = 0; }
       void this.her.play('shake'); void chika;
     } finally { this.busy = false; }
+  }
+  /** ワン for the conductor, グル for the snowman, ゴロ for a teapot. Nothing in this yard says no to a sound; it only does not always help. */
+  private async nonsense(id: 'chika' | 'snow' | 'tea'): Promise<void> {
+    const { ctx, so, chika, taro, pr, src } = this.p, w = so.held; if (!w) return; const s = w.s as Four, who = id === 'chika' ? chika : id === 'snow' ? pr.snow : null, top = who ? who.top : 0.75, o = who ? who.pos : new Vector3(P.sled[0] + 0.1, 0, P.sled[2]), turns = w.two ? 2 : 1; void src;
+    this.busy = true; so.let(); if (who) void who.turnTo(this.her); await so.go(w, () => v.set(o.x, o.y + top + 0.35, o.z + 0.2), { seconds: 0.5, up: 0.5, size: 0.3 }); w.squash = 1; audio.sfx('tok', { gain: 0.6 });
+    const pose = who?.base, yaw = who?.yaw ?? 0, y = who?.pos.y ?? 0;
+    try {
+      for (let n = 0; n < turns; n++) {
+        if (s === 'ワン') { for (let i = 0; i < 2; i++) { audio.sfx('bark', { pitch: id === 'chika' ? 7 : id === 'snow' ? -9 : 14, gain: 0.8 }); so.letter(i ? 'ン' : 'ワ', s, 'toss', [o.x, o.y + top * 0.8, o.z + 0.4], { vx: i ? 0.7 : -0.7, vy: 2.2, vz: 1.2, size: 0.42, life: 1.4 }); if (who) void who.play('jump'); this.p.so.push += 0.5; await ctx.wait(0.34); } if (n === 0) { taro.lookAt([o.x, 0.6, o.z]); void taro.play('jump'); audio.sfx('bark', { gain: 0.6 }); } } // (somebody else feels addressed)
+        else if (s === 'グル') { audio.sfx('whirr', { gain: 0.5 }); for (let i = 0; i < 4; i++) so.letter(i % 2 ? 'ル' : 'グ', s, 'turn', [o.x, 0, 0], { o: new Vector3(o.x, o.y + top * 0.75, o.z), a: -i * 0.8, r: 0.75, spin: 4.5, size: 0.34, life: 1.6 }); if (who) { await ctx.tween(1.3, (k) => { who.yaw = yaw + k * Math.PI * 6; }, ease.inOut); who.yaw = yaw; if (n === turns - 1) { who.settle('dizzy'); await ctx.wait(1.3); } } else { await ctx.wait(0.5); fx.smoke([o.x + 0.3, 0.8, o.z], { quiet: true }); audio.sfx('whistle', { gain: 0.4, pitch: 5 }); await ctx.wait(0.8); } }
+        else if (s === 'ゴロ') { audio.sfx('roll', { gain: 0.6, pitch: id === 'tea' ? 9 : 2 }); if (who) { void who.play('fall'); await ctx.wait(0.8); audio.sfx('pof'); fx.puff([o.x, 0.15, o.z], { quiet: true }); } for (let i = 0; i < 3; i++) { so.letter(i % 2 ? 'ロ' : 'ゴ', s, 'toss', [o.x, 0.5, o.z + 0.3], { vx: (i - 1) * 1.1, vy: 1.6, vz: 0.9, size: 0.36, life: 1.3, spin: (i - 1) * -6 }); await ctx.wait(0.22); } if (who && n === turns - 1) { who.settle('lie'); await ctx.wait(0.9); } }
+        else { audio.sfx('sparkle', { gain: 0.7 }); if (who && 'flame' in who) { const f = who.flame; void ctx.tween(1.1, (k) => { who.flame = f + 1.3 * Math.sin(k * Math.PI); }).then(() => { who.flame = f; }); void who.play(id === 'chika' ? 'yoshi' : 'cheer' as never); } for (let i = 0; i < 5; i++) { const a = i * 1.26; so.letter(i % 2 ? 'ラ' : 'キ', s, 'wink', [o.x + Math.cos(a) * 0.7, o.y + top * 0.75 + Math.sin(a) * 0.45, o.z + 0.3], { size: 0.32, life: 0.9 }); await ctx.wait(0.14); } fx.sparkle([o.x, o.y + top * 0.7, o.z + 0.4], { size: 0.9, quiet: true }); await ctx.wait(0.5); }
+      }
+    } finally { if (who) { who.pos.y = y; who.yaw = yaw; who.settle(pose ?? 'stand'); who.lookAt(null); } }
+    void this.her.play('nod'); await so.catch(w); this.busy = false;
   }
   private alone = 0;
   /**

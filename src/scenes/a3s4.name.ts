@@ -33,7 +33,7 @@ const TALL = 0.95;
 /** Size of a letter in the sky, and how high they hang. */
 const SKY = (n: number, tall: boolean): number => Math.min(4.3, (tall ? 20 : 30) / n), HIGH = 15.8;
 export class Name {
-  private badge!: Mesh; private gap!: Mesh; private hers!: Mesh; private other: Lamp[] = []; private sock: Lamp[] = []; private sky: Lamp[] = []; private glyphs!: InkGlyphs; private g0 = 0; private l0 = 0; private gold!: InkGlyphs; private paper!: Mesh; private edge!: Mesh; private curtain!: Mesh; private readonly seats: { who: FolkId | 'bag'; first: number; n: number }[] = [];
+  private badge!: Mesh; private gap!: Mesh; private hers!: Mesh; private other: Lamp[] = []; private sock: Lamp[] = []; private sky: Lamp[] = []; private glyphs!: InkGlyphs; private g0 = 0; private l0 = 0; private paper!: Mesh; private edge!: Mesh; private curtain!: Mesh;
   private readonly hollow = new Vector3(); private readonly at = new Vector3(); private near = 0; private busy = false; private low = 0; private drift = 0; private homesFrom = 0;
   private readonly letters: string[]; /** アンナ・マリア: how many dots come before each letter. They hang no lamp, they leave a gap. */ private readonly before: number[] = []; private readonly dots: number; private homeOf: { sign: number; pick: number }[] = []; /** The word each letter of the name is known from. */ private readonly known: string[] = []; private skyOn = false;
   stairs: NavPiece | null = null;
@@ -59,9 +59,6 @@ export class Name {
     const s = Math.min(0.25, 1.06 / N); this.sock = this.letters.map((c) => { const l = letters.add(c, { at: [0, -9, 0], size: s, word: 63, color: '#ffc04d', tag: 'badge' }); l.ink = 0; return l.hide(); });
     this.sky = this.letters.map((c) => letters.add(c, { at: [0, -9, 0], size: 0.4, word: 63, color: '#ffb24d', tag: 'sky' }).hide());
     for (const [x, y, z, r] of [[0.78, 0.35, 1.20, 0.78], [-0.10, 0.02, 1.45, 0.75]] as const) /* just enough to take the blue out of the night: a coat must keep the colour he chose for her. Neither glow hangs before a face */ ctx.light([SPOT[0] + x, y, SPOT[1] + z], { r, color: '#e0a468', word: C.litHer });
-    // ── names in the dark: whoever has one
-    this.gold = ink.signs(ctx, 14, { glow: true }); this.gold.mesh.visible = false;
-    for (const [who, text] of [['chika', 'チカ'], ['moka', 'モカ'], ['taro', 'タロ'], ['noel', 'ノエル'], ['bag', 'テガミ']] as const) { const first = this.gold.count; for (const c of text) this.gold.add(c, { position: [0, -9, 0], size: 0.24, style: 'paint', color: [1, 0.78, 0.36], opacity: 0, wet: 0 }); this.seats.push({ who, first, n: [...text].length }); }
     // ── the envelope in her hands, blank
     const e = new Geo(172); e.box(0.212, 0.30, 0.007, { color: '#f7efdc', kind: 'paper', word: 63, line: 'normal' }).move(0, -0.15, 0); this.paper = ctx.prop(e, { shadow: false }); this.paper.visible = false; ctx.own({ dispose: () => { this.paper.removeFromParent(); } });
     const q = new Geo(173); q.plate([[0, 0], [-0.055, 0], [-0.03, 0.03], [-0.012, 0.045], [0, 0.07]], 0.010, { color: '#5a3416', kind: 'paper', word: 63, line: 'thin' }); this.edge = ctx.prop(q, { shadow: false }); this.paper.add(this.edge); this.edge.position.set(0.106, -0.151, 0.001); this.edge.scale.setScalar(0.001);
@@ -113,6 +110,8 @@ export class Name {
     const m = this.m, h = m.her.pos; this.badge.visible = true; this.gap.visible = !m.is('mark'); for (const l of this.sock) l.show(); this.at.set(h.x + 1.0, h.y + 1.0, h.z + 0.35); if (s > 0) audio.sfx('rin', { gain: 0.5 }); const from = new Vector3(h.x - 0.08, h.y + 0.52, h.z + 0.16);
     const go = (k: number): void => { this.near = k; const p = new Vector3().lerpVectors(from, this.at, k); this.place(p, 0.06 + 0.94 * k); this.show2(m.is('bag') ? 0 : k); }; if (s > 0) await m.ctx.tween(s, go, ease.soft); else go(1); this.glyphs.setOpacity(this.g0 + (m.is('mark') ? 1 : 0), 1);
   }
+  /** In the dark, over everybody a name, over her as many empty rings as her badge has. */
+  rings(k: number): void { const h = this.m.her.pos, n = this.sock.length + 0.4 * this.dots, st = Math.min(0.36, 2.2 / n); this.sock.forEach((l, i) => { const q = Math.max(0, Math.min(1, k * (n + 1) - i)); if (q <= 0) { if (l.visible) l.hide(); return; } l.pos.set(h.x - 0.12 + (i + 0.4 * this.before[i] - (n - 1) / 2) * st, h.y + 1.58, h.z + 0.12); l.size = st * 0.92 * (0.6 + 0.4 * q); l.lit = 0.05 * q; l.show(); }); if (k <= 0) for (const l of this.sock) l.lit = 0; }
   /** The badge shrinks to its real size and sits on her coat again. */
   private async goBack(s: number): Promise<void> {
     const h = this.m.her.pos, a = this.badge.position.clone(), to = new Vector3(h.x - 0.08, h.y + 0.52, h.z + 0.18); this.near = 0; await this.m.ctx.tween(s, (k) => { this.place(new Vector3().lerpVectors(a, to, k), Math.max(0.03, 1 - k * 0.97)); }, ease.inOut); this.badge.visible = false; this.glyphs.setOpacity(this.g0 + 1, 0); for (const l of this.sock) l.hide();
@@ -126,12 +125,8 @@ export class Name {
   private async whole(): Promise<void> {
     const m = this.m, { ctx } = m, p = this.badge.position; m.mark('mark'); this.glyphs.setOpacity(this.g0 + 0, 0);
     const show = await ink.fuse(ctx, { parts: ['夕', '口'], result: '名', place: { position: [p.x, p.y + 0.165, p.z + 0.06], size: 0.44, color: [0.13, 0.08, 0.04] }, seats: [{ x: 0.5, y: 0.22, size: 0.5 }, { x: 0.5, y: 0.74, size: 0.5 }] }); this.glyphs.setOpacity(this.g0 + 1, 1); this.gap.visible = false; show.remove(); audio.cue('word'); await ctx.wait(0.7);
-    void ctx.cam.play({ look: [0.2, 1.7, -0.6], frame: [13, 7.3], yaw: 0, pitch: 11, follow: 0 }, 2.6); await this.names(1, 1.8); await ctx.wait(1.2); await ctx.cam.play('walk', 2.0);
+    void ctx.cam.play({ look: [0.2, 1.7, -0.6], frame: [13, 7.3], yaw: 0, pitch: 11, follow: 0 }, 2.6); await m.called.all(1, 1.8); await ctx.wait(1.2); await ctx.cam.play(m.view, 2.0);
   }
-  /** Whoever has a name, has it in gold now. */
-  private async names(k: number, s: number): Promise<void> { this.nameK = 0; this.gold.mesh.visible = true; const set = (q: number): void => { this.nameK = k > 0 ? q : 1 - q; this.seats.forEach((x, i) => { const o = Math.max(0, Math.min(1, this.nameK * 2.2 - i * 0.3)); for (let j = 0; j < x.n; j++) this.gold.setOpacity(x.first + j, o); }); }; this.seat(); if (s > 0) { if (k > 0) audio.sfx('sparkle', { gain: 0.6 }); await this.m.ctx.tween(s, set, ease.linear); } else set(1); if (k === 0) { this.nameK = 0; this.gold.mesh.visible = false; } }
-  private nameK = 0;
-  private seat(): void { const m = this.m; for (const x of this.seats) { const p = x.who === 'bag' ? m.her.pos : m.cast[x.who].pos, top = x.who === 'bag' ? 1.45 : m.cast[x.who].top + 0.34, sz = x.who === 'bag' ? 0.27 : x.who === 'noel' ? 0.30 : 0.40; for (let j = 0; j < x.n; j++) this.gold.place(x.first + j, [p.x + (j - (x.n - 1) / 2) * sz * 1.04, p.y + top, p.z + (x.who === 'moka' ? 0.9 : 0.12)], [0, 0, 0, 1], sz); } }
 
   // ───────────────────────────────────────── M7: something warm
 
@@ -149,9 +144,9 @@ export class Name {
   private async open(): Promise<void> {
     const m = this.m, { ctx } = m, f = m.g.fox, h = m.her.pos; if (this.busy) return; this.busy = true;
     await ctx.cutscene(async () => {
-      m.mark('bag'); void ctx.cam.play({ look: [h.x + 0.2, 0.95, h.z], frame: [5.0, 2.8], yaw: 0, pitch: 7, follow: 0, fov: 34 }, 1.4); void m.her.play('look'); await ctx.wait(0.7); this.hold(); audio.sfx('page'); void this.names(0, 1.4); m.her.settle('warm'); await ctx.wait(1.0);
+      m.mark('bag'); void ctx.cam.play({ look: [h.x + 0.2, 0.95, h.z], frame: [5.0, 2.8], yaw: 0, pitch: 7, follow: 0, fov: 34 }, 1.4); void m.her.play('look'); await ctx.wait(0.7); this.hold(); audio.sfx('page'); void m.called.all(0, 1.4); m.her.settle('warm'); await ctx.wait(1.0);
       if (!f.here) { f.show([h.x + 0.42, h.y, h.z + 0.12], 0.6); this.gifts.foxOut(); audio.sfx('foxhop'); f.settle('stand'); void f.do('shake'); await ctx.wait(0.9); void f.do('offended'); await ctx.wait(1.0); }
-      await f.sit([h.x + 1.75, h.y, h.z - 0.35], { pose: 'sulk', look: null, speed: 1.3 }); f.body.yaw = Math.PI * 0.86; await ctx.wait(0.4); const c = m.chika; c.lookAt(m.her); void m.say('chika', 'ナマエ！', { act: 'jump', hold: 0.9, romaji: 'namae!' }); this.badge.visible = false; this.glyphs.setOpacity(this.g0 + 1, 0); this.show2(0); for (const l of this.sock) l.hide(); this.near = 0; await ctx.wait(1.4); await ctx.cam.play('walk', 1.8);
+      await f.sit([h.x + 1.75, h.y, h.z - 0.35], { pose: 'sulk', look: null, speed: 1.3 }); f.body.yaw = Math.PI * 0.86; await ctx.wait(0.4); const c = m.chika; c.lookAt(m.her); void m.say('chika', 'ナマエ！', { act: 'jump', hold: 0.9, romaji: 'namae!' }); this.badge.visible = false; this.glyphs.setOpacity(this.g0 + 1, 0); this.show2(0); for (const l of this.sock) l.hide(); this.near = 0; await ctx.wait(1.4); await ctx.cam.play(m.view, 1.8);
     });
     this.busy = false; m.g.progress();
   }
@@ -183,10 +178,11 @@ export class Name {
 
   /**
    * She moves the warmth herself. The pointer (or a finger, or the arrow keys) is where the flame is under the paper; hold still anywhere, and the
-   * glow drifts to the next sign by itself. After about a second and a half of warmth the sign is there. Resolves when all of them are.
+   * glow drifts to the next sign by itself. After about a second and a half of warmth the sign is there; however she rubs, no sign takes longer than `most`
+   * seconds, and wherever the glow is the paper browns a little at once. Resolves when all of them are there.
    */
   private async warming(o: { sign: (i: number) => void; flame: (k: number) => void }): Promise<void> {
-    const { ctx, close } = this.m, paper = close.paper, input = ctx.app.input, cam = ctx.cam, n = paper.signs.length, asp = paper.mesh.scale.x / paper.mesh.scale.y; let next = 0, x = 0.5, y = 1.05, k = 0, still = 0, idle = 0, lx = input.x, ly = input.y, kx = 0.5, ky = 0.9, keys = 0, rest = 0.5, t = 0, begun = -1;
+    const { ctx, close } = this.m, paper = close.paper, input = ctx.app.input, cam = ctx.cam, n = paper.signs.length, asp = paper.mesh.scale.x / paper.mesh.scale.y; let next = 0, x = 0.5, y = 1.05, k = 0, still = 0, idle = 0, lx = input.x, ly = input.y, kx = 0.5, ky = 0.9, keys = 0, rest = 0.5, t = 0, begun = -1, rub = 0; const most = Math.max(8.5, n * 1.5) / n;
     const c = new Vector3(), r = new Vector3(), d = new Vector3(), pc = { x: 0, y: 0 }, pr = { x: 0, y: 0 }, pd = { x: 0, y: 0 };
     const off = ctx.onUpdate((dt) => {
       if (next >= n) return; t += dt; const a = paper.at(next);
@@ -195,9 +191,11 @@ export class Name {
       const point = (input.over || input.down) && (!input.touch || input.down) && u > -0.6 && u < 1.6 && v > -0.2 && v < 1.35, ax = input.axis.x, ay = input.axis.y;
       if (ax || ay) { keys = 2.5; kx = Math.max(0, Math.min(1, kx + ax * dt * 1.6)); ky = Math.max(0, Math.min(1, ky - ay * dt * 0.75)); still = 0; } else keys = Math.max(0, keys - dt);
       still = moved > 2.5 ? Math.max(0, still - dt * 5) : still + dt; idle = point || keys > 0 ? 0 : idle + dt; rest = Math.max(0, rest - dt);
-      const auto = idle > 4, on = point || keys > 0 || auto, q = Math.max(0, Math.min(1, (still - 0.35) / 0.8)), px = keys > 0 ? kx : point ? u : a.x, py = keys > 0 ? ky : point ? v : auto ? a.y : 1.0, tx = px + (a.x - px) * q * 0.96, ty = auto || on ? py + (a.y - py) * (auto ? 1 : q) : py, e = 1 - Math.exp(-dt * (auto ? 1.6 : 6));
+      rub += ((moved > 2.5 ? 1 : 0) - rub) * (1 - Math.exp(-dt * 5)); const auto = idle > 2.5, on = point || keys > 0 || auto, q = Math.max(0.3, Math.min(1, (still - 0.35) / 0.8)), px = keys > 0 ? kx : point ? u : a.x, py = keys > 0 ? ky : point ? v : auto ? a.y : 1.0, tx = px + (a.x - px) * q * 0.96, ty = auto || on ? py + (a.y - py) * (auto ? 1 : q) : py, e = 1 - Math.exp(-dt * (auto ? 1.6 : 6));
       x += (Math.max(0.02, Math.min(0.98, tx)) - x) * e; y += (Math.max(0.02, Math.min(1.02, ty)) - y) * e; k += ((on ? 1 : 0.26) - k) * (1 - Math.exp(-dt * 2.4));
-      const dist = Math.hypot((x - a.x) * asp, y - a.y) / 0.125, near = Math.max(0, Math.min(1, (1.5 - dist) / 0.7)); if (rest <= 0 && near > 0) { if (begun !== next && k > 0.5) { begun = next; audio.sfx('scorch', { gain: 0.4 }); } paper.done[next] = Math.min(1, paper.done[next] + (dt / 1.6) * near * k * k * (auto ? 0.8 : 1)); }
+      const far = (i: number): number => { const b = paper.at(i); return Math.hypot((x - b.x) * asp, y - b.y) / 0.125; }, near = Math.max(0, Math.min(1, (2.6 - far(next)) / 1.5));
+      if (rest <= 0 && on) { if (begun !== next && k > 0.5) { begun = next; audio.sfx('scorch', { gain: 0.4 }); } paper.done[next] = Math.min(1, paper.done[next] + dt * Math.max(1 / most, (near * k * k * (1 + 0.5 * rub)) / 1.6) * (auto ? 0.8 : 1)); }
+      if (on) for (let i = next + 1; i < n; i++) { const w = 1 - far(i) / 1.8; if (w > 0) paper.done[i] = Math.min(0.24, paper.done[i] + dt * 0.5 * w * k); } // the ones below wait for their turn, but one sees that there is something
       paper.heat(x, y, k); o.flame(k); close.pose(1, Math.sin(t * 1.3));
       if (paper.done[next] >= 1) { o.sign(next); next++; rest = 0.35; }
     });
@@ -208,7 +206,7 @@ export class Name {
   async slip(word: string): Promise<void> {
     const m = this.m, { ctx, close } = m; await ctx.cutscene(async () => {
       close.paper.dress({ kind: 'slip', signs: [...word].map((c) => ({ char: c, vertical: verticalForm(c) })), h: 0.98, aspect: 0.4 }); await this.blink(() => { this.toClose('slip'); m.L.on[G.fire] = 0; m.L.glow; }, 0.5, 0.9);
-      await this.warming({ sign: (i) => { audio.beat([...word][i], 0.9); }, flame: () => { /* embers */ } }); m.g.confirm(word, 'fire', { quiet: true }); await ctx.wait(1.3); await this.blink(() => { this.toSquare('walk'); }, 0.5, 0.8);
+      await this.warming({ sign: (i) => { audio.beat([...word][i], 0.9); }, flame: () => { /* embers */ } }); m.g.confirm(word, 'fire', { quiet: true }); for (const [i, c] of [...word].entries()) audio.beat(c, 0.8, 0, 0.5 + i * 0.2); await ctx.wait(3.0); /* she has made this one herself: time to look at it */ await this.blink(() => { this.toSquare('walk'); }, 0.5, 0.8);
     });
   }
 
@@ -304,7 +302,7 @@ export class Name {
     this.busy = true; await ctx.cutscene(async () => {
       this.badge.visible = false; this.glyphs.setOpacity(this.g0 + 1, 0); for (const l of this.sock) l.hide(); this.near = 0; void f.sit(step); f.body.stop(); f.body.place(step, -0.75); f.settle('sit'); f.look(m.her);
       await ctx.cam.play('stairs', 3.2, ease.inOut); audio.sfx('snowfall'); audio.sfx('whoosh', { gain: 0.6, pitch: -5 }); await ctx.tween(1.5, open, (t) => t * t); audio.sfx('pof'); await ctx.wait(0.7); m.mark('stairs'); void m.lamp(C.litStairs, true, step); void L.fade(G.stairs, 1, 3.4, 'climb'); for (let i = 0; i < 6; i++) audio.sfx('light', { gain: 0.35, pitch: i * 2, delay: i * 0.55 }); await ctx.wait(2.6);
-      c.nav = ctx.nav; c.stop(); c.place([11.6, land(11.6, -4.6), -4.6], 0.4); c.settle('salute'); c.lookAt(m.her); void m.say('chika', 'イッテラッシャイ！', { hold: 1.4, romaji: 'itterasshai!' }); audio.sfx('whistle', { gain: 0.4 }); await ctx.wait(2.4); void m.g.tell('act3.close'); await ctx.wait(2.0); await ctx.cam.play('walk', 2.6, ease.inOut);
+      c.nav = ctx.nav; c.stop(); c.place([11.6, land(11.6, -4.6), -4.6], 0.4); c.settle('salute'); c.lookAt(m.her); void m.say('chika', 'イッテラッシャイ！', { hold: 1.4, romaji: 'itterasshai!' }); audio.sfx('whistle', { gain: 0.4 }); await ctx.wait(2.4); void m.g.tell('act3.close'); await ctx.wait(2.0); await ctx.cam.play(m.view, 2.6, ease.inOut);
     }); this.busy = false; m.g.progress();
   }
   private async leave(): Promise<void> { const m = this.m; m.g.fox.follow(); audio.sfx('foxhop'); await m.ctx.wait(0.4); await m.g.next(); }
@@ -312,7 +310,7 @@ export class Name {
   restore(): void {
     const m = this.m; if (!m.is('gift.chika') || !this.gifts.done) return;
     if (!m.is('ask')) { void m.ctx.opened.then(() => this.almost()); return; }
-    if (!m.is('name')) { m.chika.place([SPOT[0] - 1.45, 0, SPOT[1] - 0.2], 1.2); void this.sink(1, 0); audio.hush(0.15, 0.1); if (!m.is('bag')) { void this.comeClose(0); this.glyphs.setOpacity(this.g0 + (m.is('mark') ? 1 : 0), 1); if (m.is('mark')) void this.names(1, 0); } else { this.hold(); m.her.settle('warm'); if (m.is('burnt')) this.edge.scale.setScalar(1); const h = m.her.pos, f = m.g.fox; void f.sit([h.x + 1.2, h.y, h.z], { pose: 'sulk', look: null }); f.body.stop(); f.body.place([h.x + 1.2, h.y, h.z], 2.7); f.settle('sulk'); f.look(null); this.gifts.foxOut(); } return; }
+    if (!m.is('name')) { m.chika.place([SPOT[0] - 1.45, 0, SPOT[1] - 0.2], 1.2); void this.sink(1, 0); audio.hush(0.15, 0.1); if (!m.is('bag')) { void this.comeClose(0); this.glyphs.setOpacity(this.g0 + (m.is('mark') ? 1 : 0), 1); if (m.is('mark')) void m.called.all(1, 0); } else { this.hold(); m.her.settle('warm'); if (m.is('burnt')) this.edge.scale.setScalar(1); const h = m.her.pos, f = m.g.fox; void f.sit([h.x + 1.2, h.y, h.z], { pose: 'sulk', look: null }); f.body.stop(); f.body.place([h.x + 1.2, h.y, h.z], 2.7); f.settle('sulk'); f.look(null); this.gifts.foxOut(); } return; }
     // her name is known, and it hangs in the sky for the rest of the evening
     m.her.wearing('back'); this.written(); m.print('a3s4', m.env.name, false); const st = this.big * 1.12; this.sky.forEach((l, i) => { l.pos.set(...this.skyAt(i, st)); l.size = st / 1.12; l.lit = 1.1; l.show(); }); this.skyOn = true; m.g.fox.show(); this.gifts.foxOut();
     if (m.is('stairs')) void this.way(false); else void m.ctx.opened.then(() => this.way());
@@ -320,7 +318,6 @@ export class Name {
   update(dt: number): void {
     const m = this.m; this.drift += dt;
     if (this.badge.visible && this.near >= 1) { const h = m.her.pos; this.at.set(h.x + 0.95, h.y + 1.12 + Math.sin(this.drift * 1.4) * 0.018, h.z + 0.35); const p = this.badge.position, e = 1 - Math.exp(-dt * 5); p.x += (this.at.x - p.x) * e; p.y += (this.at.y - p.y) * e; p.z += (this.at.z - p.z) * e; this.place(p, 1); }
-    if (this.nameK > 0) this.seat();
     if (this.skyOn) { for (let i = 0; i < this.sky.length; i++) { const l = this.sky[i]; l.pos.y = HIGH - (this.off(i) / Math.max(1.5, this.sky.length / 2)) ** 2 * 0.9 + Math.sin(this.drift * 0.7 + i * 1.3) * 0.16; l.roll = Math.sin(this.drift * 0.5 + i * 2.1) * 0.035; l.touch(); } }
   }
 }

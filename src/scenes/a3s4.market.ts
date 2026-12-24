@@ -22,6 +22,7 @@ import type { Fir } from './a3s4.tree';
 import type { Giant } from './a3s4.karel';
 import { land } from './a3s4.town';
 import { gift } from './a3s4.gift';
+import { Called } from './a3s4.called';
 
 export type Carried = { kind: 'board' | 'lamp' | 'gift' | 'tray' | 'paper'; id: string; /** Follows her every frame: middle of what she holds. */ follow: (x: number, y: number, z: number, yaw: number) => void; /** Metres above her feet. */ up: number; ahead?: number; /** Held up over her head with both arms: half its width. */ wide?: number };
 export interface Pack { L: Lights; letters: LampLetters; fir: Fir; cast: Cast; close: CloseUp }
@@ -35,6 +36,8 @@ export class Market implements Pack {
   /** Karel, behind the roofs, if he is awake. */
   giant: Giant | null = null;
   hand: Carried | null = null;
+  /** Who has a name, and has said it in the dark. */
+  readonly called: Called;
   private readonly voices = new Map<string, Voice>();
   /** Lamps that belong to a sign in the world, by the word on it: where a letter can be stolen, where a name glows. */
   readonly signs = new Map<string, Lamp[]>();
@@ -47,7 +50,7 @@ export class Market implements Pack {
     this.env = envelope(me.name, { override: me.kana });
     this.goods = marketSet(this.env.name, 'spine');
     this.g = stage(ctx, { card: 'later', sheets: 24, signs: 150, warm: '火水木山口名夕光売言読' });
-    this.small = ctx.geo(200); this.ink = ink.signs(ctx, 96);
+    this.small = ctx.geo(200); this.ink = ink.signs(ctx, 96); this.called = new Called(this);
   }
   take(p: Pack): void { Object.assign(this, p); }
   get her(): Courier { return this.ctx.player as Courier; }
@@ -56,6 +59,8 @@ export class Market implements Pack {
   is(k: string): boolean { let f = this.keys.get(k); if (f === undefined) this.keys.set(k, (f = `a3s4.${k}`)); return store.is(f); }
   private readonly keys = new Map<string, string>();
   mark(k: string): void { this.g.mark(k); }
+  /** The picture she walks about in. Closer while it is about people and their names: from far away a dog is forty pixels tall. */
+  get view(): 'walk' | 'feast' { return this.is('bells') && !this.is('name') ? 'feast' : 'walk'; }
   /** The scenes before this one are in the build and she has walked through them. */
   get full(): boolean { return store.is('cabinDone'); }
   /** She has seen the lamp street, so its signs may stand beside her letters. */

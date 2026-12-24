@@ -12,6 +12,7 @@ import { newSet, WordSet, type SetSave } from '../game/sets';
 import { rng, type V2, type V3 } from '../kit/geo';
 import { C, P } from './a3s4.plan';
 import { G, perStage, type Lamp } from './a3s4.lamps';
+import { Mixed } from './a3s4.mixed';
 import { drawCut } from './a3s4.things';
 import type { Item } from './a3s4.goods';
 import type { Goods } from './a3s4.goods';
@@ -28,6 +29,8 @@ export class Stalls {
   readonly boards: Board[] = [];
   readonly set: WordSet;
   private busy = false;
+  /** For whoever comes from the lamp street: a3s4.mixed.ts. */
+  mixed: Mixed | null = null;
   constructor(readonly m: Market, readonly goods: Goods) {
     const w = m.goods.words, n = w.length, r = rng([...m.env.name].reduce((a, c) => a * 31 + (c.codePointAt(0) ?? 0), 7) | 0), order = w.map((_, i) => i);
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
@@ -59,11 +62,14 @@ export class Stalls {
     // ── the boards
     const spots = this.heap(n);
     this.m.goods.words.forEach((w, j) => {
-      const k = [...w.kata].length, size = Math.min(0.40, 1.95 / k), home = spots[j], b: Board = { word: w.kata, size, home, pos: new Vector3(...home), yaw: (j % 2 ? -1 : 1) * 0.05, lean: 0.30, at: 'heap', plank: this.goods.add('plank', home, { size: k * size * 1.12 }), lamps: [...w.kata].map((ch) => letters.add(ch, { at: home, size, word: C.stalls, color: '#ffb24d', tag: w.kata })) };
+      const k = [...w.kata].length, size = Math.min(this.m.full ? 0.52 : 0.40, 1.95 / k), home = spots[j], b: Board = { word: w.kata, size, home, pos: new Vector3(...home), yaw: (j % 2 ? -1 : 1) * 0.05, lean: 0.30, at: 'heap', plank: this.goods.add('plank', home, { size: k * size * 1.12 }), lamps: [...w.kata].map((ch) => letters.add(ch, { at: home, size, word: C.stalls, color: '#ffb24d', tag: w.kata })) };
       this.boards.push(b); this.m.signs.set(w.kata, b.lamps);
-      const row = this.set.tagOf(w.kata); if (row !== null) this.hangNow(b, Number(row)); else this.show(b);
+      const row = this.m.full ? String(this.wares.indexOf(w.kata)) : this.set.tagOf(w.kata); if (row !== null) this.hangNow(b, Number(row)); else this.show(b);
       ctx.interact({ id: `board:${w.kata}`, at: { pos: b.pos }, lift: 0, r: Math.max(0.42, k * size * 0.42), near: 1.0, sign: w.kata, priority: 0.2, when: () => this.m.is('arch') && b.at === 'heap' && !this.done && !this.busy, use: () => this.lift(b) });
     });
+    if (this.m.full) { // the signs hang, but not every letter is where it belongs
+      const order = this.wares.map((_, i) => i).sort((a, b) => P.stalls[a][0] - P.stalls[b][0]); if (!this.done) { this.mixed = new Mixed(this.m, order.map((i) => { const b = this.boards.find((x) => x.at === i)!; return { word: b.word, lamps: b.lamps }; })); this.mixed.onDone = async () => { await ctx.cutscene(async () => { void ctx.cam.play('main', 1.8); const c = this.m.chika; void c.walkTo([-2.6, 0, -1.2], { speed: 3.2 }); await ctx.wait(1.1); await c.turnTo([0, -8]); audio.sfx('switch'); await this.right(); }); }; } return;
+    }
     for (let i = 0; i < n; i++) { const s = onStall(i, [0, 1.75, 0.4]); ctx.interact({ id: `stall:${i}`, at: s, r: 1.0, stand: this.stand(i), sign: undefined, when: () => this.m.is('arch') && !this.busy && !this.done, use: () => this.at(i) }); }
     ctx.onUpdate(() => { for (const b of this.boards) if (b.at === 'hand' && this.m.carries('board', b.word)) this.m.place(); });
     this.m.g.hint({ id: 'stalls', about: { verb: 'hang a word', needs: 'letters she knows from the opening; the advertisements on the merry-go-round; the pictures', funny: 'the keepers look at the sign, then at what they sell' }, open: () => this.m.is('arch') && !this.done, look: () => { const b = this.wrong(); return b ? { at: { pos: b.pos }, thing: 'signs in the snow' } : null; },

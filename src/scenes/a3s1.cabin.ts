@@ -30,7 +30,7 @@ export class Cabin {
   readonly board: Board; readonly ride: Ride;
   /** The door she came in by, and the one at the other end. */ open = { L: true, R: false };
   /** The conductor's head shines ahead. */ lamp = false;
-  private calling = -0; private bells = 0; private bangs = 0; private quick = 0; private rang = -9; private dark = 0; private still = false; private snore = 3.5; private tick = 0;
+  private calling = -0; private bells = 0; private bangs = 0; private quick = 0; private rang = -9; private dark = 0; private still = false; private snore = 3.5; private wick = 0.6; private tick = 0;
   private cap!: Mesh; private pine!: Mesh; private beard!: Mesh; private stache!: Mesh; private nimbus!: Mesh; private lump!: Mesh; private letter!: Mesh; private veil!: Mesh; private readonly veilU = { uK: { value: 0 } };
   private floors!: { low: NavPiece; high: NavPiece; inL: NavPiece; inR: NavPiece };
   private litCar; private litChika; private readonly lampWas = new Vector3(0, -99, 0); private readonly headWas = new Vector3(0, -99, 0);
@@ -377,7 +377,7 @@ export class Cabin {
     if (this.letter.visible) { car.to(SEAT, spot); this.letter.position.set(spot.x, spot.y + 0.01, spot.z); this.letter.rotation.z = car.swing; if (m.travelling && !m.g.fox.body.walking) { const f = m.g.fox.body.pos, a = f.x - spot.x, b = f.z - spot.z; if (a * a + b * b < 0.09) f.y = spot.y + 0.07; } }
     if (m.is('night') && !out && !m.busy) { head.set(chika.pos.x + 0.35, chika.pos.y + 0.86, chika.pos.z); night.shine(head, DIR, this.lamp ? 1 : 0); }
     if (this.dark > 0 && !this.lamp) this.dark += dt;
-    if (!m.is('lit') && !m.busy) { this.snore -= dt; if (this.snore < 0) { this.snore = 6.8; audio.sfx('snore', { pitch: 5, gain: this.inside ? 0.30 : 0.13, pan: m.pan(chika.pos.x) }); } } // fast asleep on her feet
+    if (!m.is('lit') && !m.busy) { this.snore -= dt; if (this.snore < 0) { this.snore = 6.8; audio.sfx('snore', { pitch: 5, gain: this.inside ? 0.30 : 0.13, pan: m.pan(chika.pos.x) }); } if ((this.wick -= dt) < 0) { this.wick = 1.5; fx.smoke([chika.pos.x + 0.02, chika.pos.y + chika.top + 0.12, chika.pos.z], { size: 0.32, n: 1, quiet: true }); } } // fast asleep on her feet. A thin thread of smoke: she is a lamp, and she is out
     // the fox looks for her from the sign's roof and is inside before she is
     this.tick = (this.tick + 1) & 7; if (this.waits && !this.tick && !m.is('lit')) { const a = m.her.pos.x - m.g.fox.at.x, b = m.her.pos.z - m.g.fox.at.z, r = this.inside ? 11.1 : 2.1; if (a * a + b * b < r * r) { this.waits = false; void this.comeDown(); } }
     if (out || !m.is('badge') || m.busy) { this.calling = 0; return; }

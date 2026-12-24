@@ -16,7 +16,7 @@ import { mirror } from './a3s2.street';
 import { SHOPS } from './a3s2.plan';
 
 /** What a sign tells its keeper to do with whatever he has. The last ones belong to words that a missing lamp leaves behind. */
-export type Verb = 'gone' | 'nap' | 'wake' | 'idle' | 'look' | 'play' | 'drink' | 'sleep' | 'eat' | 'wear' | 'ride' | 'stroke' | 'throw' | 'write' | 'shy' | 'miss' | 'love' | 'dart' | 'walk' | 'gaze' | 'read';
+export type Verb = 'gone' | 'nap' | 'wake' | 'idle' | 'look' | 'play' | 'drink' | 'sleep' | 'eat' | 'wear' | 'ride' | 'stroke' | 'throw' | 'write' | 'shy' | 'miss' | 'love' | 'dart' | 'walk' | 'gaze' | 'read' | 'glance';
 const N = 10, V = 28;
 
 /** A pose, in metres of a window 2.24 wide and 1.72 high: x from its middle, y from its sill. */
@@ -56,6 +56,8 @@ const VERBS: Record<Verb, (o: Pose, t: number, it: string) => void> = {
   dart: (o, t) => { const u = t % 2.4, k = hold(u, 0.2, 0.6, 1.0, 1.12), f = up(u, 1.0, 1.15); o.at(0.62, 1.02, 0.14 * k - 0.16 * f * (1 - up(u, 1.6, 2.1))); o.rx = 0.80 + 0.06 * k - 0.62 * f * (1 - up(u, 1.6, 2.1)); o.ry = 0.96 + 0.10 * k; o.tr = u > 1.15 ? 0.05 * s(u * 40) * Math.exp(-(u - 1.15) * 6) : 0; o.shut = k > 0.5 ? 0.4 : 0; o.key = 1.15; },
   // the thing has legs now and he has not noticed that this is no trick
   walk: (o, t) => { const u = t % 9, x = -0.85 + 0.19 * Math.min(u, 7); o.at(0.72, 0.98, -0.10); o.tx = x; o.ty = 0.28 + 0.015 * abs(s(t * 5)); o.ts = 0.84; o.tr = 0.03 * s(t * 5); o.sq = -1; o.lx = 0.55; o.ly = 0.86; o.rx = 0.66; o.ry = 1.1; o.gape = 0.8; o.key = 2.0; },
+  // something bumps against the wall over his window: up he comes, looks, and says nothing
+  glance: (o, t) => { const u = Math.min(t, 2.7), k = hold(u, 0.05, 0.42, 2.0, 2.6), n = hold(u, 0.55, 0.85, 1.45, 1.8); o.at(0.80, 0.42 + 0.60 * k, 0.04); o.ht = -0.38 * n + 0.20 * hold(u, 1.6, 1.8, 2.0, 2.3); o.rx = 0.98; o.ry = 0.33 + 0.80 * n; o.gape = 0.5 * n; o.dim = 0.7; o.tx = 0; o.ty = 0.80; o.ts = 1.42; },
   gaze: (o, t) => { o.at(0.40, 1.02, -0.10 + 0.05 * s(t)); o.ht = -0.30; o.ts = 0.001; o.lx = 0.22; o.rx = 0.56; o.ly = o.ry = 0.60; o.gape = 0.4; o.key = 2.0; },
   read: (o, t) => { const u = t % 4.2; o.at(0.45, 1.06, -0.10); o.ht = -0.34 * hold(u, 0.2, 0.6, 1.8, 2.2) + 0.30 * hold(u, 2.2, 2.5, 3.6, 4.0); o.rx = 0.62; o.ry = u > 2.2 ? 1.20 + 0.02 * s(t * 14) : 0.33; o.key = 2.3; },
 };
