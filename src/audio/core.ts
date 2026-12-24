@@ -43,7 +43,7 @@ export type Answer =
 
 /** Lower goes first: music that is about to be needed, then what somebody just asked for, then stock for later. */
 const URGENT: Record<Ask['t'], number> = { deck: 0, set: 0, drop: 0, pull: 0, ping: 0, room: 1, warm: 1, sound: 2, loop: 3, piece: 4 };
-interface Job { p: number; g: Generator<void, void, void> }
+interface Job { p: number; q: Ask; g: Generator<void, void, void> }
 
 type Start = Extract<Ask, { t: 'deck' }>;
 interface Deck { o: Orchestra; room: Behind; q: Start }
@@ -60,11 +60,16 @@ export class Core {
   /** soon: somebody is waiting for it right now. */
   ask(q: Ask, soon = false): void {
     if (q.t === 'drop') { this.decks.delete(q.id); return; } if (q.t === 'ping') { this.send({ t: 'pong' }, []); return; }
-    const j = { p: q.t === 'sound' && q.more ? 5 : URGENT[q.t] - (soon ? 1.5 : 0), g: this.make(q) }; let i = this.jobs.length; while (i > 0 && this.jobs[i - 1].p > j.p) i--; this.jobs.splice(i, 0, j);
+    const j = { p: q.t === 'sound' && q.more ? 5 : URGENT[q.t] - (soon ? 1.5 : 0), q, g: this.make(q) }; let i = this.jobs.length; while (i > 0 && this.jobs[i - 1].p > j.p) i--; this.jobs.splice(i, 0, j);
   }
   /** Work for about ms milliseconds. Returns false when there is nothing left to do. */
-  run(ms: number): boolean { const end = performance.now() + ms; do { const j = this.jobs[0]; if (!j) return false; if (j.g.next().done) this.jobs.splice(this.jobs.indexOf(j), 1); } while (performance.now() < end); return this.jobs.length > 0; }
+  run(ms: number): boolean { const end = performance.now() + ms; do { const j = this.jobs[0]; if (!j) return false; let done: boolean | undefined; try { done = j.g.next().done; } catch (e) { done = true; this.broken(j.q, e); } if (done) this.jobs.splice(this.jobs.indexOf(j), 1); } while (performance.now() < end); return this.jobs.length > 0; }
 
+  /** A recipe that breaks must never take the music with it: whoever waits for it gets silence, and an orchestra begins again. */
+  private broken(q: Ask, e: unknown): void {
+    console.warn('audio:', q, e); if (q.t === 'pull') { const buf = new ArrayBuffer(CHUNK * 8), d = this.decks.get(q.id); if (!d) return; try { this.decks.set(q.id, this.deck({ ...d.q, seed: d.q.seed + 1 })); } catch { /* then it stays as it is */ } this.send({ t: 'chunk', id: q.id, buf }, [buf]); }
+    else if (q.t === 'sound' || q.t === 'loop' || q.t === 'piece' || q.t === 'room') { const ch = [new Float32Array(1), new Float32Array(1)]; this.send({ ...q, ch } as Answer, ch.map((c) => c.buffer)); }
+  }
   private deck(q: Start): Deck {
     const o = new Orchestra(THEMES[q.scene], this.rate, this.rack, { seed: q.seed, layers: q.layers, mood: q.mood, folk: q.folk, most: this.rate < RATE ? LIGHT_PLAYERS : 99 }); o.mood(q.mood, q.near); o.intensity(q.heat); return { o, q, room: new Behind(this.echo(this.rate < RATE ? 'room' : THEMES[q.scene].space)) };
   }

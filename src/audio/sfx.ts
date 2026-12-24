@@ -3,9 +3,10 @@
  * D E G A B, which belong to every key of the score, so an effect never disagrees with the music. Loudness is given in LUFS and measured when it is made.
  */
 import { Biquad, Rng, TAU, mtof, smooth } from './dsp.ts';
+import { LIFE_SOUNDS } from './life.ts';
 import { HITS } from './perc.ts';
 import { Studio } from './studio.ts';
-import type { Ground, Loop, Sfx, Voice } from './names.ts';
+import type { Ground, Loop, Sfx, Touch, Voice } from './names.ts';
 
 export interface Sound { takes: number; make: (sr: number, take: number) => Studio; send: number; vary: number; gap: number }
 interface More { send?: number; vary?: number; gap?: number; stereo?: boolean }
@@ -46,6 +47,19 @@ const FEET: Record<Ground, (s: Studio, heavy: number) => void> = {
   water: (s, h) => { thump(s, 0, 84, 0.25 * h, 0.05); water(s, 0, 0.32, 0.8, 1250); bubble(s, 0.05, s.rng.r(420, 620), 0.4, 0.07); },
 };
 
+// ---- a finger on a thing: what it is made of, and a note (D5; the engine moves it to the next note of the tune of the place) ----
+const D5 = mtof(74), SKIN: Record<Touch, (s: Studio) => void> = {
+  paper: (s) => { snap(s, 0, 0.35, 2800); rustle(s, 0.01, 0.12, 0.4, 2600, 4200); s.modes(0.004, D5, [[1, 0, 0.42], [2, -10, 0.2], [3, -18, 0.1]], 0.42, 0, 0.7); },
+  wood: (s) => { plank(s, 0, 330, 0.35, 0.8); s.modes(0.002, D5, [[1, 0, 0.3], [2.76, -11, 0.09], [5.2, -20, 0.03]], 0.55, 0, 0.9); },
+  stone: (s) => { s.noise(0, 0.02, 'bp', 1900, 0.9, 0.3, [0.0006, 0.013]); s.modes(0, D5, [[1, 0, 0.55], [1.58, -11, 0.22], [2.44, -14, 0.12], [3.6, -20, 0.05]], 0.55, 0, 0.5); },
+  metal: (s) => { s.noise(0, 0.008, 'hp', 2800, 0.7, 0.16, [0.0004, 0.005]); s.modes(0, D5, [[1, 0, 1], [2.76, -9, 0.6], [5.4, -18, 0.25]], 0.5, 0, 0.3); },
+  glass: (s) => { s.noise(0, 0.01, 'hp', 4200, 0.7, 0.12, [0.0004, 0.006]); s.modes(0, D5 * 2, [[1, 0, 0.9], [2.32, -13, 0.5], [4.2, -22, 0.2]], 0.45, 0, 0.25); },
+  water: (s) => { bubble(s, 0, D5, 0.7, 0.09, 0.12); bubble(s, 0.07, D5 * 1.5, 0.25, 0.06, 0.2); s.tone(0.01, 0.6, D5, 0.16, [0.02, 0.5], 0, [-16]); s.noise(0, 0.06, 'bp', 2300, 0.8, 0.05, [0.004, 0.04]); },
+  cloth: (s) => { s.noise(0, 0.12, 'lp', 700, 0.7, 0.5, [0.008, 0.08]); s.noise(0.01, 0.1, 'bp', 2400, 0.7, 0.08, [0.01, 0.07]); s.tone(0, 0.5, D5, 0.2, [0.02, 0.4], 0, [-9, -18]); },
+  leaf: (s) => { rustle(s, 0, 0.2, 0.7, 3200, 5400); s.modes(0.02, D5, WOOD.map(([a, b, c]) => [a, b, c * 1.6]), 0.4, 0, 0.8); },
+  snow: (s) => { crackle(s, 0, 0.14, 3600, 3300, 0.8, 0.8, [0.012, 0.1]); s.modes(0.02, D5 * 2, [[1, 0, 0.7], [2.76, -14, 0.3]], 0.25, 0, 0.2); },
+};
+
 // ---- little voices ----
 const VOICE: Record<Voice, [takes: number, sec: number, lufs: number, make: (s: Studio, take: number) => void, o?: More]> = {
   stone: [5, 0.5, -29, (s, k) => { const f = [262, 294, 233, 311, 247][k % 5]; s.modes(0, f, [[1, 0, 0.17], [1.58, -4, 0.11], [2.44, -8, 0.07], [3.6, -13, 0.04]], 0.8, 0, 0.9).noise(0, 0.03, 'bp', 1900, 0.9, 0.35, [0.0006, 0.018]); crackle(s, 0.03, 0.16, 420, 2600, 0.9, 0.2, [0.01, 0.12]); }],
@@ -61,11 +75,14 @@ const VOICE: Record<Voice, [takes: number, sec: number, lufs: number, make: (s: 
 const hit = (n: string, k: number, s: Studio, at: number, g: number): Studio => { const t = HITS[n][2](new Studio(s.sr, HITS[n][0], k * 31 + 5)), o = Math.round(at * s.sr); for (let i = 0; i < t.n && i + o < s.n; i++) { s.l[i + o] += t.l[i] * g; if (s.stereo) s.r[i + o] += t.l[i] * g; } return s; };
 const bell = (lufs: number, sec: number, f: (s: Studio, k: number) => void, takes = 1, send = 0.4): Sound => S(takes, sec, lufs, f, { stereo: true, send, vary: 0, gap: 60 });
 
-type Key = Exclude<Sfx, 'step' | 'land' | 'say'> | `step:${Ground}` | `land:${Ground}` | `say:${Voice}`;
+type Key = Exclude<Sfx, 'step' | 'land' | 'say' | 'touch'> | `touch:${Touch}` | `step:${Ground}` | `land:${Ground}` | `say:${Voice}`;
 const each = <K extends string, P extends string>(p: P, o: Record<K, Sound>): Record<`${P}:${K}`, Sound> => Object.fromEntries(Object.entries(o).map(([k, v]) => [`${p}:${k}`, v])) as Record<`${P}:${K}`, Sound>;
 const grounds = Object.keys(FEET) as Ground[];
 
 export const SOUNDS = {
+  // who lives around her (life.ts): nobody asks for them by name
+  ...(Object.fromEntries(Object.entries(LIFE_SOUNDS).map(([k, [n, sec, lufs, make]]) => [`life:${k}`, S(n, sec, lufs, make, { vary: 0.5, send: 0.2, gap: 0 })])) as Record<string, Sound>),
+  ...each('touch', Object.fromEntries((Object.keys(SKIN) as Touch[]).map((t) => [t, S(2, 1.2, -33, SKIN[t], { vary: 0, send: 0.3, gap: 40 })])) as Record<Touch, Sound>),
   ...each('step', Object.fromEntries(grounds.map((g) => [g, S(5, 0.45, g === 'water' ? -34 : g === 'grass' || g === 'paper' ? -38 : -36, (s) => FEET[g](s, 1), { vary: 0.8, gap: 60 })])) as Record<Ground, Sound>),
   ...each('land', Object.fromEntries(grounds.map((g) => [g, S(2, 0.6, g === 'water' ? -26 : -29, (s) => { FEET[g](s, 2.2); thump(s, 0, 70, 0.9, 0.13); }, { vary: 0.4 })])) as Record<Ground, Sound>),
   ...each('say', Object.fromEntries((Object.keys(VOICE) as Voice[]).map((k) => [k, S(VOICE[k][0], VOICE[k][1], VOICE[k][2], VOICE[k][3], VOICE[k][4])])) as Record<Voice, Sound>),

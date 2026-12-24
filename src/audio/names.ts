@@ -46,11 +46,14 @@ export const CUES = [
   'unfold',     // tail, nose, ear, ear (0, 0.8, 1.6, 2.4 s): the fox is a letter again
   'refold',     // ear, ear, nose, tail, quickly (0, 0.28, 0.56, 0.9 s): it is back
   'delivered',  // the three notes, and at last the fourth
+  'blossom',    // IV-4: the tree of words and its forest open: 0 s stone, 2.6 s river, 5.1 s lantern call te-ga-mi, 7.7 s everybody, stands open from 12.9 s, over at 16
   'whole',      // the light walks over all twelve lines: the whole letter in five seconds
 ] as const;
 export type Cue = (typeof CUES)[number];
 
 export const SFX = [
+  // a finger on a thing: audio.touch('wood', pan) is better, it knows the next note of the tune of the place. opts.of = what it is made of
+  'touch',
   // feet: opts.on = 'stone' | 'wood' | 'grass' | 'snow' | 'water' | 'leaves' | 'paper'
   'step', 'land',
   // paper and fox. 'unfoldstep' has four takes: { take: 0..3 } = tail, nose, ear, ear
@@ -79,6 +82,7 @@ export const SFX = [
 ] as const;
 export type Sfx = (typeof SFX)[number];
 export type Ground = 'stone' | 'wood' | 'grass' | 'snow' | 'water' | 'leaves' | 'paper';
+export type Touch = 'paper' | 'wood' | 'stone' | 'metal' | 'glass' | 'water' | 'cloth' | 'leaf' | 'snow';
 export type Voice = 'stone' | 'river' | 'lantern' | 'robot' | 'frog' | 'fox' | 'gate' | 'child';
 
 /** Sounds that stay on until they are turned down again. */
@@ -86,9 +90,11 @@ export const LOOPS = ['wind', 'river', 'rain', 'fire', 'insects', 'crowd', 'cabl
 export type Loop = (typeof LOOPS)[number];
 
 export interface SfxOpts {
-  on?: Ground; who?: Voice;
+  on?: Ground; who?: Voice; of?: Touch;
   /** 0..1, default 1. */ gain?: number;
   /** -1 left … 1 right: where the thing is on the screen. */ pan?: number;
+  /** 0 = beside her … 1 = across the valley: softer, duller, and more of the room. */ far?: number;
+  /** It moves: from `pan` to here while it sounds. */ to?: number;
   /** Semitones up or down, e.g. to make big things sound big. */ pitch?: number;
   /** Seconds from now. */ delay?: number;
   /** A certain take instead of a random one. */ take?: number;

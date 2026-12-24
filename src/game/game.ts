@@ -21,6 +21,7 @@ import { hasStr, str, strs, type StrId } from './strings';
 import { FoxMind } from './fox';
 import { installGreetings } from './greet';
 import { installSteps } from './steps';
+import { installTouch } from './touch';
 import { stageOf, type Stage } from './stage';
 
 /** What happens when she calls a thing something it is not: a two-second joke (docs/acts/act1.md §0.7). The effects are plugged in with game.gag = … */
@@ -59,7 +60,7 @@ export class Game implements GamePort {
 
   constructor(readonly app: App) {
     app.addCompanion(this.foxMind.body);
-    installSteps(app, () => this.stage); installGreetings(app);
+    installSteps(app, () => this.stage); installGreetings(app); installTouch(app);
     app.onClick = (i, x, y) => this.stage?.click(i, x, y) ?? false;
     // After a reload, or behind the cover, she stands where she stood. Another entrance asked for by name wins.
     app.where = (id, spawn) => { const h = this.here; this.returned = h.at && h.scene === id && (!spawn || spawn === store.spawn); return this.returned ? h : null; };

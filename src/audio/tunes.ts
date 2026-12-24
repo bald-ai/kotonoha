@@ -31,7 +31,7 @@ export const lasts = (t: Theme): number => t.form.split(/\s+/).filter((x) => x !
 export function lonely(t: Theme, shared: string[], turn: number, part = 'void', held = 'vpad'): Theme {
   const T = tuneOf(t), rest = `-:${t.beats}`, ch = T.ch.map((x) => x.split(/\s+/)[0].split(':')[0]), n = T.bars, last = T.line[n - 1].split(' '), high = (bar: string): string => bar.replace(/([A-G]#?\d)/g, '$1*');
   const z = last.findLastIndex((x) => x[0] !== '-'), stop = last.map((x, i) => (i === z ? `-:${x.split(':')[1] ?? 1}` : x)).join(' '); // (the last note does not come)
-  const tell = (lines: string[], c: string[]): { bars: number; ch: string; p: Record<string, string>; tempo: number; rit: number } => ({ tempo: t.beats > 8 ? 0.62 : 0.78, rit: 0.12, bars: lines.length, ch: `${c.join(' | ')} |`, p: { [part]: `mp ${lines.join(' | ')} |`, [held]: '@pad p' } });
+  const tell = (lines: string[], c: string[]): { bars: number; ch: string; p: Record<string, string>; tempo: number; rit: number } => ({ tempo: t.beats > 8 ? 0.62 : 0.78, rit: 0.12, bars: lines.length, ch: `${c.join(' | ')} |`, p: { [part]: `mf ${lines.join(' | ')} |`, [held]: '@pad' } });
   const long = n < 2, a = T.line[0], b = T.line[1] ?? a, ca = ch[0], cb = ch[1] ?? ca, half = a.split(' ').slice(0, Math.max(2, Math.ceil(a.split(' ').length / 2)));
   const used = half.reduce((x, tok) => x + +(tok.split(':')[1] ?? 1), 0), start = `${half.join(' ')}${used < t.beats ? ` -:${+(t.beats - used).toFixed(3)}` : ''}`;
   const H1 = tell(long ? [start, rest, a, rest] : [start, rest, rest, a, rest, rest, high(a), rest], long ? [ca, ca, ca, ca] : [ca, ca, ca, ca, ca, ca, ca, ca]);

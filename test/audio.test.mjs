@@ -72,7 +72,7 @@ test('themes render: no gaps in the numbers, no clipping, no standing current', 
 
 test('every effect, loop and cue exists and is sane', () => {
   const sr = 8000, fine = (ch, what) => { let p = 0; for (const c of ch) for (const x of c) { assert.ok(Number.isFinite(x), what); p = Math.max(p, Math.abs(x)); } assert.ok(p > 0.0005 && p < 0.8, `${what}: peak ${p}`); };
-  for (const n of SFX) { const keys = ['step', 'land', 'say'].includes(n) ? Object.keys(SOUNDS).filter((k) => k.startsWith(n + ':')) : [n]; assert.ok(keys.length && keys.every((k) => SOUNDS[k]), `no recipe for ${n}`); for (const k of keys) { const s = SOUNDS[k].make(sr, 0); fine([s.l], k); } }
+  for (const n of SFX) { const keys = ['step', 'land', 'say', 'touch'].includes(n) ? Object.keys(SOUNDS).filter((k) => k.startsWith(n + ':')) : [n]; assert.ok(keys.length && keys.every((k) => SOUNDS[k]), `no recipe for ${n}`); for (const k of keys) { const s = SOUNDS[k].make(sr, 0); fine([s.l], k); } }
   for (const n of LOOPS) { assert.ok(LOOP_SOUNDS[n], n); fine(LOOP_SOUNDS[n](sr), `loop ${n}`); }
   const rack = new Rack(sr); for (const k of [...CUES.map((n) => `cue/${n}/river/1`), 'beat/か/river', 'beat/が/lantern', 'beat/っ/stone', 'tune/アナタへ/lantern/box', 'tune/キャロルへ/lantern/all', 'read/0/stone', 'read/dai/stone']) { const g = piece(k, sr, rack), whole = !k.startsWith('cue/') || /word|found|tegami/.test(k); let r, n = 0; do r = g.next(); while (!r.done && (whole || n++ < 2)); if (r.done && k !== 'beat/っ/stone') fine(r.value, k); }
 });
@@ -115,4 +115,21 @@ test('the room behind the music is the same as adding up every echo by hand', as
 
 test('what a place is said to need exists', async () => {
   const { KANA, NEEDS } = await load('src/audio/needs.ts'); for (const [m, l] of Object.entries(NEEDS)) { assert.ok(THEMES[m], m); for (const k of l.split(' ')) assert.ok(SOUNDS[k], `${m}: no sound ${k}`); } for (const [m, l] of Object.entries(KANA)) for (const k of l) assert.ok(k === 'ー' || beatsOf(k).length === 1, `${m}: ${k}`);
+});
+
+test('whoever lives around her has a voice, a seat and the time to breathe', async () => {
+  const { LIFE, LIFE_SOUNDS, Flock } = await load('src/audio/life.ts'); let x = 5; const r = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  for (const [loop, kinds] of Object.entries(LIFE)) { assert.ok(LOOPS.includes(loop), loop); for (const k of kinds) { assert.ok(LIFE_SOUNDS[k.what] && SOUNDS[`life:${k.what}`], k.what);
+    const f = new Flock(k, r), pans = []; for (let t = 0; t < 1200; t += 0.25) { const c = f.step(0.25); if (c) { assert.ok(Math.abs(c.pan) <= 1 && c.far >= 0 && c.far <= 1 && c.gain <= 1); pans.push(c.pan); } }
+    assert.ok(pans.length >= 8 && pans.length < 1200 / Math.min(1, k.every[0]), `${k.what}: ${pans.length} in twenty minutes`); if (loop !== 'fire') assert.ok(Math.min(...pans) < -0.25 && Math.max(...pans) > 0.25, `${k.what} never changes its side`); } }
+});
+
+test('a thing sounds like what it is made of', async () => {
+  const { madeOf } = await load('src/game/touch.ts'); for (const [id, sign, is] of [['bell', '', 'metal'], ['lamp-3', '', 'glass'], ['door', '', 'wood'], ['stone2', '', 'stone'], ['koi', '', 'water'], ['x7', '木', 'wood'], ['x8', '川', 'water'], ['nobody-knows', '', 'paper']]) assert.equal(madeOf(id, sign), is, id);
+});
+
+test('a recipe that breaks does not take the music with it', async () => {
+  const { Core } = await load('src/audio/core.ts'), got = [], c = new Core((a) => got.push(a), 8000), warn = console.warn; let warned = 0; console.warn = () => { warned++; };
+  try { c.ask({ t: 'piece', key: 'cue/no-such-cue/stone/0' }); c.ask({ t: 'loop', name: 'no-such-loop' }); c.ask({ t: 'sound', key: 'plip', take: 0 }); let n = 0; while (c.run(20) && n++ < 500); } finally { console.warn = warn; }
+  assert.equal(warned, 2); assert.deepEqual(got.map((a) => a.t).sort(), ['loop', 'piece', 'sound']); assert.ok(got.find((a) => a.t === 'sound').ch[0].length > 100); assert.equal(got.find((a) => a.t === 'piece').ch[0].length, 1);
 });

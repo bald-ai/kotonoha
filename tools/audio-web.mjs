@@ -68,7 +68,10 @@ class Merge extends Node {
   constructor(c, n) { super(c); this.many = n; this.t = [new Float32Array(Q)]; }
   work(q) { let any = 0; for (let k = 0; k < this.many; k++) { (this.o[k] ??= new Float32Array(Q)).fill(0); const m = this.sum(q, this.t, k); if (m) { this.o[k].set(this.t[0]); any = this.many; } } return any; }
 }
-class Delay extends Node { constructor(c) { super(c); this.delayTime = new Param(c, 0); } work() { return 0; } }
+class Delay extends Node { // (the long ones belong to rooms and are put together afterwards; here only the few samples between one ear and the other)
+  constructor(c) { super(c); this.delayTime = new Param(c, 0); this.old = new Float32Array(Q); }
+  work(q) { const k = Math.round(this.delayTime.b * this.c.sampleRate); if (k >= Q) return 0; const n = this.sum(q, this.o), x = this.o[0]; if (!n) x.fill(0); if (!k) { this.old.set(x); return n ? 1 : 0; } const y = x.slice(); for (let i = Q - 1; i >= 0; i--) x[i] = i >= k ? y[i - k] : this.old[Q + i - k]; this.old.set(y); return 1; }
+}
 class Convolver extends Node { constructor(c) { super(c); this.normalize = true; this.buffer = null; c.convolvers.push(this); } work() { return 0; } }
 class Analyser extends Node { work(q) { return this.sum(q, this.o); } }
 class Source extends Node {

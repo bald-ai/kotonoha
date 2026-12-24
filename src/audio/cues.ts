@@ -112,6 +112,16 @@ export function* cueSound(name: Cue, act: Act, step: number, sr: number, rack: R
   if (name === 'ride') return tail(yield* go(3, { taiko: 'x..x..x.x.x.xxX.', moku: 'o.o.o.o.o.o.oo..', pon: '........x.......', koto: "mf D4':.33 G4':.33 A4':.33 G4':.33 A4':.33 B4':.33 D5':.25 E5':.25 G5':.25 A5:1.27 |" }, 60, 0.4), 0.5, -21);
   if (name === 'almost') return tail(yield* go(9.5, { flute: 'mp (D5:1 B4:.5 A4:.5 G4:1.4) -:.6 | (A4:.6 B4:.6 D5:.8 E5%:2) | (D5:1 A4%:2.3) -:.7 |', jar: 'pp -:3.2 D5:.8 | -:4 | -:4 |' }, 60, 0.7), 1, -27);
   if (name === 'dear') return tail(yield* go(6.5, { flute: 'mp G4%:3.4 -:.6 | -:4 |', soft: 'mf [G2 D3 B3 D4 G4]:4 | -:4 |', pad: 'mf [B3 D4 G4]:4 | -:4 |', cel: 'mp -:.3 G5:.3 B5:.3 D6:3.1 |', low: 'mf G2:4 |' }, 60, 0.4), 2, -22);
+  if (name === 'blossom') { // IV-4, after the last word: all the words stand there as one tree and open. It begins on the G on which 'dear' ends. te-ga-mi three times, stone, river, lantern, every time an octave higher, while the wave runs through the forest;
+    // at 7.7 s it is at the horizon and everybody plays the turn of the letter, with the two notes that were always missing (C#, G). It stays open: the end belongs to 'whole'. Three beats to a bar, 2.57 s each
+    return tail(yield* play(sr, rack, BAND.home.scale, 16.2, {
+      koto: "mp D4:.7 A4:.7 B4:1.6 | p {G3..B4}:.5 -:2.5 | p {A3..E5}:.5 -:1.5 mp {E4..F#5}:1 | ff {D4..A5}:.6 -:2.4 | mf - A4 E5 | - A4 C#5 | -:3 |", soft: 'pp {G2..D5}:1 -:2 | p [F#2 D3 A3]:1 D4 F#4 | mp [A2 E3 B3]:1 D4 E4 | ff [G2 D3 B3 F#4]:1 A4 B4 | mf [A2 E3 G3]:1 C#4 E4 | [F#2 C#3 A3]:1 C#4 E4 | p [B2 F#3 D4]:3 |',
+      flute: 'p -:3 | (D5:.7 A5:.7 B5%:1.5) -:.1 | -:3 | ff (F#5%:2 E5) | mf (D5%:2 C#5) | mp (B4:2 A4%) | -:3 |', box: 'mp -:3 | -:3 | D6:.7 A6:.7 B6:1.6 | ff F#6:2 E6 | f D6:2 C#6 | mf B5:2 A5 | mp D6:3 |', cel: 'pp -:3 | -:3 | A5:.5 B5:.5 D6:.5 p E6:.5 F#6:.5 mp A6:.5 | f D7 A6 B6:.5 F#6:.5 | mp E6:.5 C#6:.5 G6 E6 | p C#6:.5 A5:.5 E6 C#6 | F#5:.5 A5:.5 E6:2 |',
+      bow: 'pp [B3 D4 G4]:3 | p [A3 D4 F#4]:3 | mp [B3 D4 E4 A4]:3 | ff [D4 F#4 B4 F#5]:2 [D4 F#4 B4 E5] | [C#4 G4 B4 D5]:2 [C#4 E4 G4 C#5] | mf [C#4 E4 A4 B4]:2 [C#4 E4 A4] | mp [B3 D4 F#4]:3 |', pad: 'p [B3 D4 G4]:3 | [A3 D4 F#4]:3 | mp [B3 D4 E4]:3 | f [B3 D4 F#4 A4]:3 | [G3 C#4 E4]:3 | mf [A3 C#4 E4]:3 | mp [B3 D4 F#4]:3 |',
+      low: 'pp G2:3 | p F#2:3 | mp A2:3 | ff G2:3 | f A2:3 | mf F#2:3 | B2:3 |', ishi: 'mp -:3 | -:3 | -:3 | f D5 A5 B5 | -:3 | -:3 | -:3 |', jar: 'mp -:3 | -:3 | -:3 | -:1.5 D6:1.5 | -:3 | -:1.5 A5:1.5 | -:3 |', bell: 'f -:3 | -:3 | -:3 | G2:3 | -:3 | -:3 | -:3 |', rin: 'mp G5:3 | -:3 | -:3 | D6:3 | -:3 | -:3 | F#5:3 |',
+      taiko: '............ / ............ / o...o..oo.oo / X........... / ........o... / ............ / ............', suzu: '............ / x.....x..... / x..x..x..x.. / x...x...x... / x...x...x... / x.....x..... / ............', chime: 'p -:3 | -:3 | -:3 | A6:3 | D7:3 | E6:3 | A6:3 |',
+    }, 70, 0.6, 3), 3.4, -18.5);
+  }
   if (name === 'steps') return tail(yield* go(12, { taiko: '...X...x....x... / x...o...o....... / ................', koto: "f -:.8 [D3 A3 D4]':1.2 [D3 A3 D4]':1.6 [G3 D4]':.4 | -:.8 [D3 A3]':1.2 [E3 B3]':1.2 -:.8 | [D3 G3 D4]:4 |", low: 'f -:.8 D2:1.2 G2:1.2 E2:.8 | C3:1.2 G2:1.2 D3:1.2 -:.4 | D2:4 |', ishi: 'f -:.8 D5:.6 A5:.6 B5:.6 F#5:.6 E5:.6 -:.2 | -:.4 B4:.6 D5:.6 E5:.6 D5:.6 A5:.6 B5:.6 | F#5:.6 E5:.6 -:2.8 |', moku: '...x.o.x.o.x.o.x / .x.o.x.o.x.o.... / ................' }, 60, 0.25), 1.6, -19);
   if (name === 'moon') return tail(yield* go(8, { flute: 'mp (D4:.55 A4:.9 B4:.95 F#4:.8 E4%:.8 | E4:1.6) -:2.4 |', jar: 'pp D5:.55 A5:.9 B5:.95 F#5:.8 E5:.8 | -:4 |', soft: 'p -:.2 [D3 A3 F#4]:2.2 [G2 D3 B3]:1.6 | [A2 E3 D4]:4 |', pad: 'mp [A3 D4 F#4]:2.4 [B3 D4 F#4]:1.6 | [A3 D4 E4]:3 - |' }, 60, 0.6), 2, -26);
   if (name === 'deep') { const s = yield* go(8, { bell: 'mf D2:4 |', low: 'mf D2:4 |' }, 60, 0.2), w = new Studio(sr, 8, 33, true); w.tone(0, 7, 36.7, 0.5, (t) => smooth(t / 0.5) * Math.exp(-t / 2.2), 0, [-5, -14]).noise(0, 6, 'bp', 146, 5, 0.5, (t) => smooth(t / 0.9) * Math.exp(-t / 1.5)); blend(s, w, 0.9); return tail(s, 2.5, -23); }
@@ -130,7 +140,8 @@ export function* cueSound(name: Cue, act: Act, step: number, sr: number, rack: R
   if (name === 'wave') return yield* wave(sr, go);
   // the fox folds itself again, quickly this time: ear, ear, nose, tail (0, 0.28, 0.56, 0.9 s); the tune is the same as when it opened, and it does not stop one note early
   if (name === 'refold') { const s = yield* go(4, { box: 'mf D5:.28 A5:.28 B5:.34 D6:3.1 |', soft: 'mp D4:.28 A4:.28 B4:.34 [D4 F#4 A4]:3.1 |', cel: 'mp -:1.1 F#6:.16 A6:.16 D7:2.58 |' }, 60, 0.1); blend(s, paper(sr, [0, 0.28, 0.56, 0.9], 4), 1); return tail(s, 1.2, -24); }
-  return yield* wind(sr, go);
+  if (name === 'wind') return yield* wind(sr, go);
+  throw new Error(`no cue ${name}`);
 }
 
 /** Creases, one after the other. */

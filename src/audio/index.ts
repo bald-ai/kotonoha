@@ -22,21 +22,22 @@
  */
 import { TUNED, actOf } from './cues.ts';
 import { CHUNK, Core, LIGHT, RATE, type Answer, type Ask } from './core.ts';
-import type { AudioSettings, Cue, Loop, SceneMusic, Sfx, SfxOpts } from './names.ts';
+import type { AudioSettings, Cue, Loop, SceneMusic, Sfx, SfxOpts, Touch } from './names.ts';
+import { LIFE, Flock, type Call } from './life.ts';
 import { SOUNDS } from './sfx.ts';
 import type { SpaceId } from './space.ts';
 import type { EXTRA, Giver } from './read.ts';
 import { READ } from './read.ts';
 import { KANA, NEEDS } from './needs.ts';
 import { LAYERS, THEMES } from './themes/index.ts';
-import { lasts } from './tunes.ts';
+import { lasts, tuneOf } from './tunes.ts';
 import workerSource from './worker.ts?worker';
 export type { AudioSettings, Cue, Ground, Loop, SceneMusic, Sfx, SfxOpts, Voice } from './names.ts';
 
 /** Under every piece of music hangs a net: it fades out in its last NET seconds, unless the next one arrives in time and takes that back. So a busy machine makes a pause, never a crack. */
 const NET = 0.05;
 const AHEAD = 5, DEEP = 12;  // pieces of music in the pipe: 1.7 seconds, so that a page that builds a place cannot starve it; on a machine that stalls the pipe grows to 4 seconds
-const STOCK_MB = 24, PIECES_MB = 30, LOOPS_KEPT = 6; // effect buffers and made-to-order pieces kept in memory; endless sounds that are not playing (2 to 4 MB each)
+const STOCK_MB = 24, PIECES_MB = 40, LOOPS_KEPT = 6; // effect buffers and made-to-order pieces kept in memory; endless sounds that are not playing (2 to 4 MB each)
 const loud = (v: number): number => Math.max(0, Math.min(1, v)) ** 1.6;
 /** The last fader. With the settings as they come, a full orchestra stands at about -18 LUFS, like other things she plays in the evening (measured: tools/audio-hear.mjs). */
 const BEND = 0.66, ROOM = 0.19;
@@ -44,14 +45,14 @@ const WIDE = 4, MASTER = 1.84, EFFECTS = 0.8, WHITE = 0.8, AIR = 1.4; // things 
 
 /** How far the theme steps back for a cue, and for how long. */
 const DUCK: Record<Cue, [level: number, sec: number]> = {
-  found: [0.6, 1], word: [0.16, 9], solved: [0.2, 3.7], tegami: [0.4, 2], fox: [0.55, 1], act: [0, 11], secret: [0.6, 1.4], colour: [0.2, 4.4], gather: [0, 11], wind: [0, 14], wave: [0, 9], refold: [0, 3], fold: [0.25, 3.4], onetree: [0, 7], forest: [0, 8], ride: [0.15, 3], almost: [0, 10], dear: [0, 5], steps: [0, 11],
+  found: [0.6, 1], word: [0.16, 9], solved: [0.2, 3.7], tegami: [0.4, 2], fox: [0.55, 1], act: [0, 11], secret: [0.6, 1.4], colour: [0.2, 4.4], gather: [0, 11], wind: [0, 14], wave: [0, 9], refold: [0, 3], fold: [0.25, 3.4], onetree: [0, 7], forest: [0, 8], ride: [0.15, 3], almost: [0, 10], dear: [0, 5], blossom: [0, 13.5], steps: [0, 11],
   deep: [0, 6], moon: [0.15, 7], scale: [0, 7], treelight: [0, 12.5], name: [0, 14], shrink: [0, 4], climb: [0, 7], sunrise: [0, 14], twist: [0, 6], unfold: [0, 7], delivered: [0, 7], whole: [0, 8],
 };
 /** The cues of single moments, in the order in which a place comes to them. Two are always ready; when one has been heard the next is made (a big one takes as much memory as twenty notes of signs). */
-const SOON: Partial<Record<SceneMusic, Cue[]>> = { title: ['wind'], prologue: ['wind', 'fold'], trailhead: ['act', 'onetree'], grove: ['forest'], terraces: ['ride', 'almost', 'dear'], gate: ['steps', 'dear'], ferry: ['act', 'moon', 'deep'], theatre: ['moon'], finale: ['moon'], cablecar: ['act'], market: ['scale', 'treelight', 'name'], seasons: ['act'], steles: ['shrink', 'climb', 'sunrise'], elders: ['twist'], tree: ['fold', 'unfold', 'act', 'delivered', 'dear', 'whole', 'refold'] };
+const SOON: Partial<Record<SceneMusic, Cue[]>> = { title: ['wind'], prologue: ['wind', 'fold'], trailhead: ['act', 'onetree'], grove: ['forest'], terraces: ['ride', 'almost', 'dear'], gate: ['steps', 'dear'], ferry: ['act', 'moon', 'deep'], theatre: ['moon'], finale: ['moon'], cablecar: ['act'], market: ['scale', 'treelight', 'name'], seasons: ['act'], steles: ['shrink', 'climb', 'sunrise'], elders: ['twist'], tree: ['fold', 'unfold', 'act', 'delivered', 'dear', 'blossom', 'whole', 'refold'] };
 const BASIC: Cue[] = ['found', 'solved', 'tegami', 'fox', 'secret', 'colour'];
 /** Effects every scene uses; everything else is made the first time a scene asks for it. */
-const STOCK = ['step:paper', 'step:snow', 'step:stone', 'step:wood', 'step:grass', 'step:leaves', 'foxstep', 'fox', 'fold', 'ear', 'leaf', 'page', 'hang', 'unhang', 'wrong', 'click', 'hover', 'open', 'close', 'tick', 'inkdrop', 'brushdown', 'brushup', 'say:stone', 'say:river', 'say:lantern', 'say:fox', 'plip', 'windtest', 'right', 'flood', 'fuse', 'stamp'];
+const STOCK = ['touch:paper', 'touch:wood', 'touch:stone', 'step:paper', 'step:snow', 'step:stone', 'step:wood', 'step:grass', 'step:leaves', 'foxstep', 'fox', 'fold', 'ear', 'leaf', 'page', 'hang', 'unhang', 'wrong', 'click', 'hover', 'open', 'close', 'tick', 'inkdrop', 'brushdown', 'brushup', 'say:stone', 'say:river', 'say:lantern', 'say:fox', 'plip', 'windtest', 'right', 'flood', 'fuse', 'stamp'];
 
 interface Deck { id: number; scene: SceneMusic; g: GainNode; /** see chunk() */ net: GainNode; at: number; /** pieces in the pipe, pieces that have come */ n: number; got: number; free: AudioBuffer[]; spare: ArrayBuffer[]; /** when the last pieces came */ times: number[]; dead: boolean; /** what happens when its first piece has come */ first?: () => void }
 interface Room { id: SpaceId; in: GainNode; out: GainNode; nodes: AudioNode[] }
@@ -111,14 +112,14 @@ class Engine {
   }
   /**
    * Too much in memory, the one that was not used for longest goes first: what has been played and will hardly come again (the cue of one moment, a tune, a word of the
-   * letter) and what belongs to another act; then the notes of signs; and only then cues of another act that nobody has heard yet.
+   * letter) and what belongs to another act; then the notes of signs that nobody says here; then cues of another act that nobody has heard yet; the notes that are said here go last of all.
    */
   private trim(key: string): void {
     const goes = (k: string, pass: number): boolean => {
-      const [kind, name, act, , place] = k.split('/'), own = kind === 'cue' && name !== 'word' && !BASIC.includes(name as Cue), away = kind !== 'read' && (act !== this.act || (!!place && !!this.want.scene && place !== this.want.scene));
-      return pass === 0 ? (own || kind === 'tune' || kind === 'read' ? this.played.has(k) : away) : pass === 1 ? kind !== 'cue' : own && away;
+      const [kind, name, act, , place] = k.split('/'), own = kind === 'cue' && name !== 'word' && !BASIC.includes(name as Cue), said = kind === 'beat' && act === this.act && (KANA[this.want.scene ?? 'title'] ?? '').includes(name), away = kind !== 'read' && (act !== this.act || (!!place && !!this.want.scene && place !== this.want.scene));
+      return pass === 0 ? (own || kind === 'tune' || kind === 'read' ? this.played.has(k) : away) : pass === 1 ? kind !== 'cue' && !said : pass === 2 ? own && away : said;
     };
-    for (const pass of [0, 1, 2]) for (const [k, x] of this.pieces) { if (this.heap < PIECES_MB * 1048576) return; if (k === key || !goes(k, pass)) continue; this.pieces.delete(k); this.asked.delete(k); this.played.delete(k); this.heap -= x.length * x.numberOfChannels * 4; }
+    for (const pass of [0, 1, 2, 3]) for (const [k, x] of this.pieces) { if (this.heap < PIECES_MB * 1048576) return; if (k === key || !goes(k, pass)) continue; this.pieces.delete(k); this.asked.delete(k); this.played.delete(k); this.heap -= x.length * x.numberOfChannels * 4; }
   }
   private played = new Set<string>();
   private buffer(ch: Float32Array<ArrayBuffer>[]): AudioBuffer { const b = new AudioBuffer({ length: ch[0].length, numberOfChannels: ch.length, sampleRate: this.rate }); ch.forEach((c, i) => b.copyToChannel(c, i)); return b; }
@@ -266,21 +267,46 @@ class Engine {
    * goes on for minutes (a robot that barks, a tub that splashes along). A row of the same sound at other heights is a tune and stays. Steps and voices have their own measure.
    */
   private tired(k: string, s: Shelf, now: number, pitch: number): number {
-    if (/^(step|land|say|foxstep|tick|hover|click)/.test(k)) return 1; const d = s.at < 0 ? 1e3 : Math.max(0, now - s.at), more = Math.abs(pitch - s.pitch) > 0.6 ? 0.25 : 1;
+    if (/^(step|land|say|touch|foxstep|tick|hover|click)/.test(k)) return 1; const d = s.at < 0 ? 1e3 : Math.max(0, now - s.at), more = Math.abs(pitch - s.pitch) > 0.6 ? 0.25 : 1;
     s.often = s.often * Math.exp(-d / 9) + more; s.long = s.long * Math.exp(-d / 70) + more; s.pitch = pitch; return Math.max(0.16, 1 / (1 + 0.16 * Math.max(0, s.often - 3))) * Math.max(0.3, 1 / (1 + 0.02 * Math.max(0, s.long - 10)));
   }
   sfx(name: Sfx, o: SfxOpts = {}): void {
-    const c = this.ctx; if (!c || this.hidden || this.deaf || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name, m = SOUNDS[k]; if (!m) return;
+    const c = this.ctx; if (!c || this.hidden || this.deaf || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name === 'touch' ? `touch:${o.of ?? 'paper'}` : name, m = SOUNDS[k]; if (!m) return;
     const s = this.shelfOf(k), now = c.currentTime; if (now - s.at < m.gap / 1000 && !o.delay) return; const tired = this.tired(k, s, now, o.pitch ?? 0); s.at = now; s.used = now;
     const go = (): void => {
       const at = now + (o.delay ?? 0); if (c.currentTime > at + 0.2) return; const have: number[] = []; s.a.forEach((b, i) => { if (b && i !== s.last) have.push(i); }); const i = o.take !== undefined && s.a[o.take] ? o.take : have.length ? have[Math.floor(Math.random() * have.length)] : s.last, b = s.a[i]; if (!b) return; s.last = i;
       const src = c.createBufferSource(), g = c.createGain(), r = c.createGain(), p = c.createStereoPanner(); src.buffer = b; src.playbackRate.value = 2 ** (((o.pitch ?? 0) + (Math.random() * 2 - 1) * m.vary) / 12); g.gain.value = (o.gain ?? 1) * (0.9 + Math.random() * 0.16) * tired; r.gain.value = m.send; p.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0)) * 0.8;
-      src.connect(g).connect(p).connect(this.fx); p.connect(r).connect(this.fxRoom); src.onended = () => { g.disconnect(); p.disconnect(); r.disconnect(); }; src.start(Math.max(at, c.currentTime));
+      const t = Math.max(at, c.currentTime), far = Math.max(0, Math.min(1, o.far ?? 0)); if (o.to !== undefined) { p.pan.setValueAtTime(p.pan.value, t); p.pan.linearRampToValueAtTime(Math.max(-1, Math.min(1, o.to)) * 0.8, t + b.duration); }
+      const air = far ? c.createBiquadFilter() : null, dry = far ? c.createGain() : null; if (air && dry) { air.type = 'lowpass'; air.Q.value = 0.3; air.frequency.value = 1500 + 13500 * (1 - far) ** 1.8; dry.gain.value = 1 - 0.65 * far; r.gain.value = m.send + 0.8 * far; src.connect(air).connect(g); p.connect(dry).connect(this.fx); } else { src.connect(g); p.connect(this.fx); }
+      g.connect(p); p.connect(r).connect(this.fxRoom); src.onended = () => { g.disconnect(); p.disconnect(); r.disconnect(); air?.disconnect(); dry?.disconnect(); }; src.start(t);
     };
     const ready = o.take !== undefined ? !!s.a[o.take] : s.a.some(Boolean); if (ready) go(); else { this.late.set(k, go); if (o.take !== undefined && !s.asked.has(o.take)) { s.asked.add(o.take); this.post!({ t: 'sound', key: k, take: o.take }, true); } } this.fetch(k, !ready);
   }
+  /** A finger on a thing. It answers at once, in what it is made of, and with the next note of the tune of the place: who touches one thing after another plays it. */
+  touch(of: Touch = 'paper', pan = 0, gain = 1): void {
+    const s = this.guest ?? this.want.scene ?? 'letter', now = performance.now(), T = this.hum?.of === s ? this.hum : (this.hum = { of: s, notes: tuneOf(THEMES[s]).notes.map((n) => n.m), at: 0, i: -1 });
+    T.i = now - T.at > 8000 ? 0 : (T.i + 1) % T.notes.length; T.at = now; let m = T.notes[T.i] - 74; while (m > 12) m -= 12; while (m < -10) m += 12; this.sfx('touch', { of, pan, gain, pitch: m });
+  }
+  private hum?: { of: SceneMusic; notes: number[]; at: number; i: number };
+
+  // ---- what lives around her: one voice at a time, each from its own place (life.ts) ----
+  private flocks = new Map<Loop, Flock[]>(); private alive = 0;
+  private wake(): void {
+    if (this.alive) return; const beat = (): void => {
+      this.alive = 0; let any = false; for (const [name, level] of this.loopWant) { const l = LIFE[name]; if (!l || level <= 0.02) { this.flocks.delete(name); continue; } any = true; let f = this.flocks.get(name); if (!f) this.flocks.set(name, (f = l.map((k) => new Flock(k, Math.random)))); if (this.hidden || this.deaf) continue; for (const x of f) { const q = x.step(0.25); if (q) this.call(q, level ** 0.7); } }
+      if (any) this.alive = window.setTimeout(beat, 250);
+    }; this.alive = window.setTimeout(beat, 250);
+  }
+  /** One of them makes itself heard. The ear that is turned away hears it later and duller; what is far away is soft, has lost its brilliance and lies in the room. */
+  private call(q: Call, level: number): void {
+    const c = this.ctx, k = `life:${q.what}`, s = this.shelfOf(k); if (!c) return; const have = s.a.flatMap((b, i) => (b && i !== s.last ? [i] : [])), i = have.length ? have[Math.floor(Math.random() * have.length)] : s.last, b = s.a[i]; s.used = c.currentTime; this.fetch(k); if (!b) return; s.last = i;
+    const src = c.createBufferSource(), air = c.createBiquadFilter(), g = c.createGain(), r = c.createGain(), nodes: AudioNode[] = [air, g, r], t = c.currentTime + 0.01; src.buffer = b; src.playbackRate.value = 2 ** (((Math.random() * 2 - 1) * 0.5) / 12); air.type = 'lowpass'; air.Q.value = 0.3; air.frequency.value = 1500 + 13500 * (1 - q.far) ** 1.8; g.gain.value = 1.55 * level * q.gain; r.gain.value = 0.25 + 0.9 * q.far; src.connect(air).connect(g); const near = 1 - 0.6 * q.far;
+    if (q.to !== undefined) { const p = c.createStereoPanner(), d = c.createGain(); d.gain.value = near; p.pan.setValueAtTime(q.pan, t); p.pan.linearRampToValueAtTime(q.to, t + b.duration); g.connect(p).connect(d).connect(this.loops); p.connect(r); nodes.push(p, d); }
+    else { const m = c.createChannelMerger(2); for (const ear of [0, 1]) { const away = Math.max(0, ear ? -q.pan : q.pan), d = c.createDelay(0.01), f = c.createBiquadFilter(), v = c.createGain(); d.delayTime.value = 0.00062 * away; f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.value = 18000 - 14500 * away; v.gain.value = near * (1 - 0.55 * away) * 0.85; g.connect(d).connect(f).connect(v).connect(m, 0, ear); nodes.push(d, f, v); } m.connect(this.loops); g.connect(r); nodes.push(m); }
+    r.connect(this.fxRoom); src.onended = () => { for (const n of nodes) n.disconnect(); }; src.start(t);
+  }
   loop(name: Loop, level: number, fade = 1.2): void {
-    this.loopWant.set(name, level); const c = this.ctx; if (!c) { if (this.on && level > 0 && !this.loopBuf.has(name) && !this.asked.has('loop' + name)) { this.asked.add('loop' + name); this.post!({ t: 'loop', name }); } return; } const l = this.live.get(name);
+    this.loopWant.set(name, level); if (level > 0.02 && LIFE[name] && this.ctx) { this.wake(); for (const k of LIFE[name]!) this.fetch(`life:${k.what}`); } const c = this.ctx; if (!c) { if (this.on && level > 0 && !this.loopBuf.has(name) && !this.asked.has('loop' + name)) { this.asked.add('loop' + name); this.post!({ t: 'loop', name }); } return; } const l = this.live.get(name);
     if (l) { this.to(l.g.gain, level, fade); if (level <= 0) { this.live.delete(name); setTimeout(() => { for (const s of l.src) s.stop(); l.g.disconnect(); for (const k of this.loopBuf.keys()) { if (this.loopBuf.size <= LOOPS_KEPT) break; if (k !== 'brush' && !this.live.has(k as Loop)) this.loopBuf.delete(k); } }, fade * 1500 + 200); } return; } if (level <= 0) return;
     const b = this.loopBuf.get(name); if (!b) { this.post!({ t: 'loop', name }); return; } const g = c.createGain(); g.gain.value = 0; g.connect(this.loops); const r = c.createGain(); r.gain.value = 0.12; g.connect(r).connect(this.fxRoom);
     const src = b.map((x, i) => { const s = c.createBufferSource(), p = c.createStereoPanner(); s.buffer = x; s.loop = true; p.pan.value = b.length < 2 ? 0 : i ? 0.75 : -0.75; s.connect(p).connect(g); s.start(0, Math.random() * x.duration); return s; }); this.live.set(name, { g, src }); this.to(g.gain, level, fade);
