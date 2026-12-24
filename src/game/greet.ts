@@ -51,7 +51,7 @@ export function installGreetings(app: App): void {
       if (acts.includes('one') && !busy) void p.play('one'); else a.hop(0.035); if (fx) fx.puff([a.pos.x, a.pos.y + tallOf(a) * 0.8, a.pos.z], { size: 0.16, n: 4, quiet: true }); audio.sfx('snore', { pan: pan(a), gain: 0.22, pitch: 5 }); return;
     }
     a.regard(her, 2.4);
-    if (!busy && p) { const l = again && FREE.has(p.base) ? MORE.filter((x) => acts.includes(x)) : []; const act = l.length ? l[(again - 1) % l.length] : FIRST.find((x) => acts.includes(x)); if (act) void p.play(act); else a.hop(0.08); } else if (!p) a.hop(0.08);
+    if (!busy && p) { const l = again && FREE.has(p.base) ? MORE.filter((x) => acts.includes(x)) : []; const act = l.length ? l[(again - 1) % l.length] : FIRST.find((x) => acts.includes(x)); if (act) void p.play(act, { seconds: 2.4 }); else a.hop(0.08); } else if (!p) a.hop(0.08);
     if (!words) { voice(a); return; }
     // What he has said here last, once more.
     const s = stageOf(app.ctx), mine = s?.voices.find((x) => 'pos' in x.def.at && (x.def.at.pos === a.pos || Math.hypot(whereTo(x.def.at, v).x - a.pos.x, v.z - a.pos.z) < 0.5)), said = mine?.again() ?? null;

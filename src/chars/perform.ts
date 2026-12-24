@@ -47,7 +47,7 @@ export interface Clip<P> {
 export type Clips<P, A extends string> = Record<A, Clip<P>>;
 
 /** Seconds into the act and into the pose, how fast the act runs, how heavy it is. One class for all performers, for the same reason as Motion in core/actor.ts. */
-class Playing { actT = 0.5; baseT = 0.5; speed = 0.5; weight = 0.5; constructor() { this.actT = this.baseT = 0; this.speed = this.weight = 1; } }
+class Playing { actT = 0.5; baseT = 0.5; speed = 0.5; weight = 0.5; /** A pose that is only acted for a while: so many seconds. 0 = it has no end. */ limit = 0.5; constructor() { this.actT = this.baseT = this.limit = 0; this.speed = this.weight = 1; } }
 
 export abstract class Performer<J extends string, A extends string> extends Actor {
   readonly body: Puppet<J>;
@@ -88,9 +88,9 @@ export abstract class Performer<J extends string, A extends string> extends Acto
   protected spring(freq: number, damping: number, ...joints: J[]): void { for (const j of joints) { const i = this.names.indexOf(j); this.freq[i] = freq; this.damping[i] = damping; } }
 
   /** Do this once (loops: until something else is asked for). */
-  play(name: A, o: { speed?: number; times?: number } = {}): Promise<boolean> {
+  play(name: A, o: { speed?: number; times?: number; /** For poses, which have no end of their own: so many seconds, and it is over. */ seconds?: number } = {}): Promise<boolean> {
     this.leave(false);
-    this.act = name; this.at_.actT = 0; this.at_.speed = o.speed ?? 1; this.left = o.times ?? 1;
+    this.act = name; this.at_.actT = 0; this.at_.speed = o.speed ?? 1; this.at_.limit = o.seconds ?? 0; this.left = o.times ?? 1;
     (this.clips[name] as Clip<this>).begin?.(this as this);
     return new Promise((r) => { this.over = r; });
   }
@@ -125,7 +125,7 @@ export abstract class Performer<J extends string, A extends string> extends Acto
     if (a) {
       const ad = a.d; q.actT += dt * q.speed;
       let t = q.actT, done = false;
-      if (ad > 0 && t >= ad) { if (a.loop || --this.left > 0) { q.actT = t = t % ad; a.begin?.(this as this); } else { t = ad; done = true; } }
+      if (ad > 0 && t >= ad) { if (a.loop || --this.left > 0) { q.actT = t = t % ad; a.begin?.(this as this); } else { t = ad; done = true; } } else if (ad === 0 && q.limit > 0 && t >= q.limit) done = true;
       a.f(this as this, t, ad > 0 ? t / ad : 1);
       k = a.k ?? 1;
       if (done) this.leave(true);
