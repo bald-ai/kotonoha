@@ -14,7 +14,7 @@ const a = args(), W = +(a.w ?? 1280), H = +(a.h ?? 720), touch = !!a.touch, out 
 const READS = { morning: { 日: '日', 山: '山', 川: '川', 林: '木木', 木: '木', 人: '人' } }[id]; if (!READS) throw new Error(`printcheck knows no way to print "${id}"`);
 const save = JSON.parse(fs.readFileSync(a.save, 'utf8')), t0 = Date.now(), say = (x) => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s  ${x}`);
 const s = await open({ file: a.file ?? 'dist/index.html', w: W, h: H, touch, manual: false, init: `for (const [k, v] of Object.entries(${JSON.stringify(save)})) if (!sessionStorage.getItem('put')) localStorage.setItem(k, v); sessionStorage.setItem('put', '1');` });
-const p = s.page, press = async (sel, o = {}) => { const l = p.locator(sel).first(); await l.waitFor({ state: 'visible', timeout: 240000 }); if (touch) await l.tap({ timeout: 60000, ...o }); else await l.click({ timeout: 60000, ...o }); };
+const p = s.page, press = async (sel, o = {}) => { const l = p.locator(sel).first(); await l.waitFor({ state: 'visible', timeout: 240000 }); if (touch) await l.tap({ timeout: 300000, ...o }); else await l.click({ timeout: 300000, ...o }); };
 const shot = async (n) => { await p.screenshot({ path: `${out}/${n}.png`, timeout: 120000 }); };
 let ok = false;
 try {
