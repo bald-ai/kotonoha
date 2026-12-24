@@ -29,7 +29,8 @@ for (const kana of NAMES) {
       const s = await b.st(); at = s.scene; if (!at || !playable(at)) break; await play(b, at, OWN[at] ? { do: OWN[at] } : {}); if (errors(b).length) throw new Stuck(errors(b)[0]);
       for (let t = 0; (await b.st()).scene === at && t < 20; t++) await b.step(0.5); if ((await b.st()).scene === at) break; await throughForks(b, { detours: o.detours });
     }
-    const s = await b.st(); console.log(`${time()}  ok    ${kana}: from ${from} to ${s.scene}, ${b.clicks} clicks, ${Math.round((Date.now() - t0) / 1000)} s`);
+    const s = await b.st(); if (s.scene !== 'a4s4-home') throw new Stuck(`she still stands in ${s.scene}: nothing broke, but nobody has seen her arrive`);
+    console.log(`${time()}  ok    ${kana}: from ${from} to the window, ${b.clicks} clicks, ${Math.round((Date.now() - t0) / 1000)} s`);
   } catch (e) { bad++; console.log(`${time()}  STUCK ${kana} in ${at}: ${e.message.split('\n')[0].slice(0, 300)}`); }
   await b.close().catch(() => {});
 }

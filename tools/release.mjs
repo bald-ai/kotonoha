@@ -145,6 +145,10 @@ else if (o.check) {
     fs.appendFileSync(path.join(OUT, 'SHA256SUMS'), `${hash}  ${path.basename(final)}\n`);
     console.log(`\ncandidate ${n}: ${final}\nsha256 ${hash}\ncommit ${git('rev-parse', '--short', 'HEAD')}`);
     if (!o['no-request']) request(final, hash, def, scenes, rows, n);
+    if (whole && !o['no-ending']) { // the same slot, the finished file, her copy, the letter, the last picture
+      const e = spawnSync(process.execPath, [path.join(root, 'tools/ending.mjs'), final, '--out', path.join(OUT, `kotonoha-${name}-rc${n}`, 'ending')], { encoding: 'utf8' }); console.log(e.stdout.trim());
+      if (e.status) { console.log(`candidate ${n} is NOT good: nobody gets to the end of it`); process.exit(1); }
+    }
   }
 }
 /** Everything with a browser waits for its turn, once for the whole run. */
