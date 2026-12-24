@@ -57,7 +57,7 @@ export class App {
   private thicket: Thicket | null = null;
   private readonly sees: LensSees = ((app: App) => ({
     get cam() { return app.cam; }, get her() { return app.player; }, get using() { return app.using; }, get scripted() { return app.input.holds('cutscene') || app.input.holds('scene') || app.rooted; },
-    get covered() { return app.input.holds('ui'); }, get free() { return !app.input.locked; }, get flood() { const f = app.ctx?.reveal.front; return !!f && f[5] > 0 && f[3] >= 9 && f[4] < f[5] + 0.7; }, get act() { return U.uSoft.value; }, get thicket() { return app.thicket; },
+    get covered() { return app.input.holds('ui'); }, get free() { return !app.input.locked; }, get finger() { return app.input.touch; }, get flood() { const f = app.ctx?.reveal.front; return !!f && f[5] > 0 && f[3] >= 9 && f[4] < f[5] + 0.7; }, get act() { return U.uSoft.value; }, get thicket() { return app.thicket; },
   }))(this);
   private readonly defs = new Map<string, SceneDef>();
   /** The courier. Replace with app.setPlayer() before the first scene. */
@@ -360,9 +360,12 @@ export class App {
   where: ((id: string, spawn?: string) => { readonly x: number; readonly y: number; readonly z: number; readonly yaw: number } | null) | null = null;
   /** Where she was put when this place opened. */
   readonly door = new Vector3();
+  private readonly twice = new Float64Array([0, 0, -9]);
   private press(x: number, y: number): void {
     if (this.input.locked || !this.ctx || this.held.size) return;
-    const i = this.ctx.items.pick(x, y, this.cam, this.input.touch);
+    // A second click on the same spot means the same thing, although the camera is on its way in by then and something else lies there now.
+    const t = this.twice; if (this.using && this.time - t[2] < 0.8 && Math.abs(x - t[0]) < 28 && Math.abs(y - t[1]) < 28) { t[2] = this.time; return; }
+    const i = this.ctx.items.pick(x, y, this.cam, this.input.touch); if (i) { t[0] = x; t[1] = y; t[2] = this.time; }
     if (this.onClick?.(i, x, y)) return;
     if (i) { this.use(i); return; }
     const who = this.onSomeone ? this.someone(x, y) : null;

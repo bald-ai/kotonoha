@@ -28,6 +28,7 @@ export interface LensSees {
   /** The scene is the director now. */ readonly scripted: boolean;
   /** Leaves or a page lie over the lower part of the picture. */ readonly covered: boolean;
   /** Her hands are free: she may point somewhere. */ readonly free: boolean;
+  /** She plays with a finger: nothing points while it is up, so the picture opens sooner. */ readonly finger?: boolean;
   /** Colour is on its way over the place. */ readonly flood: boolean;
   /** What stands still in this place and could hide her. */ readonly thicket: Thicket | null;
   /** Something is acting out a word: its foot, and how big it is; 0 = nobody. */ readonly act: ArrayLike<number>;
@@ -81,7 +82,7 @@ export class Lens {
     if (s.scripted) { a[4] = 0.9; return; }
     if (this.hold > 0) { this.both(c, p, this.at, this.size, SPEAK, s.covered); return; }
     if (s.using || (this.linger > 0 && this.had)) { this.both(c, p, this.last, this.lastR, WORK, s.covered); return; }
-    this.had = false; if (this.quiet > 5) { a[4] = 0.42; return; }
+    this.had = false; if (this.quiet > (s.finger ? 2.5 : 5)) { a[4] = 0.42; return; }
     this.on1(c, p, s.her.walking ? WALK : Math.max(REST, c.whole * 0.62), s.covered); a[4] = s.her.walking ? 0.8 : 0.6;
   }
   /** Her alone, a little below the middle. */
