@@ -164,7 +164,7 @@ export class Book {
     c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${str('book.tree')}: ${all.length}`);
     const g = c.getContext('2d', { willReadFrequently: true })!;
     const order = [...t.twigs.slice(0, n).keys()].sort((a, b) => t.twigs[a].y - t.twigs[b].y); // upper leaves first, lower ones hang over them
-    const paint = (): void => { g.clearRect(0, 0, c.width, c.height); paintTree(g, t, s); for (const i of order) { const tone = LEAF_TONES[all[i].act] ?? LEAF_TONES[1]; paintLeaf(g, t.twigs[i], s, tone[(i * 7) % tone.length], 13); } };
+    const paint = (): void => { g.clearRect(0, 0, c.width, c.height); paintTree(g, t, s); for (const i of order) { const tone = LEAF_TONES[all[i].act] ?? LEAF_TONES[1], met = Math.min(3, all[i].w.scenes.length); paintLeaf(g, t.twigs[i], s, tone[(i * 7) % tone.length], [0, 8.5, 12, 15][met]); } }; // a leaf is small when the word is new, and grows with every place where it came back
     paint(); keep(c, paint);
     box.append(c);
     if (!n) box.append(el('p', 'nb-caption it', sentences(str('emp.tree'))));

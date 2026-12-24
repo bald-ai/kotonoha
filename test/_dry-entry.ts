@@ -7,7 +7,7 @@ import { store } from '../src/core/store';
 import { installChars } from '../src/chars';
 import { installFx } from '../src/fx';
 import { front } from '../src/game/front';
-import { game, installGame } from '../src/game/game';
+import { game, installGame } from '../src/game';
 import { ink, installInk } from '../src/ink/app';
 import { Hands } from './_hands';
 

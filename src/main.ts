@@ -10,7 +10,7 @@ import { store } from './core/store';
 import { installChars } from './chars';
 import { installFx } from './fx';
 import { front } from './game/front';
-import { game as theGame, installGame } from './game/game';
+import { game as theGame, installGame } from './game';
 import { ink, installInk } from './ink/app';
 import { installUI, settings } from './ui';
 import { gift, isPersonal } from './ui/gift';

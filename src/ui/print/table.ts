@@ -4,7 +4,7 @@
  */
 import { keep } from '../../core/keep';
 import { str } from '../../game/strings';
-import { drawInk, inkGlyph } from '../brush';
+import { drawInk } from '../brush';
 import { button, el, leave, sentences, svg, words } from '../dom';
 import { handOut } from '../copy';
 import { onKeys, type Desk } from '../desk';
@@ -42,7 +42,7 @@ export class PrintTable {
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str(`prt.t.${s.id}` as 'prt.t.morning')); see(s.id);
     const paper = el('div', 'prt-sheet'), c = el('canvas'), k = Math.min(2, Math.max(1, devicePixelRatio || 1)); paper.append(c);
     const row = el('div', 'prt-blocks'), slip = el('p', 'prt-said paper t'), after = el('div', 'prt-after'), ghost = el('div', 'prt-ghost');
-    let hand: BlockId | 'cloth' | null = null, wet: (Wet & { t: number; long: number })[] = [], alive = finished(s, table(s.id)) ? 1 : 0, sealed = 0, clock = 0, dirty = true, off = false, tries = 0;
+    let shown = '', hand: BlockId | 'cloth' | null = null, wet: (Wet & { t: number; long: number })[] = [], alive = 0, sealed = 0, clock = 0, dirty = true, off = false, tries = 0;
 
     const look = (): Look => ({ on: table(s.id), t: clock, alive, wet, seal: sealed, ink: redInk(c.getContext('2d', { willReadFrequently: true })!), grain: grain() });
     let cost = 8, share = 1;
@@ -54,7 +54,8 @@ export class PrintTable {
     const tick = (now: number): void => {
       raf = requestAnimationFrame(tick); const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; clock += dt;
       if (wet.length) { for (const w of wet) { w.t += dt; w.p = Math.min(1, 1 - Math.pow(1 - Math.min(1, w.t / w.long), 2.2)); } const dry = wet.filter((w) => w.p >= 1); wet = wet.filter((w) => w.p < 1); dirty = true; if (dry.length) { this.settle(); } }
-      const full = finished(s, table(s.id)) && !wet.length; if (full && alive < 1) { alive = Math.min(1, alive + dt / 2.6); dirty = true; } if (!full && alive > 0) { alive = Math.max(0, alive - dt * 2); dirty = true; }
+      const full = (finished(s, table(s.id)) || shown === 'kept') && !wet.length; // her own colours live, too, as soon as her seal is on them
+      if (full && alive < 1) { alive = Math.min(1, alive + dt / 2.6); dirty = true; } if (!full && alive > 0) { alive = Math.max(0, alive - dt * 2); dirty = true; }
       if (sealed && sealed < 1) { sealed = Math.min(1, sealed + dt * 5); dirty = true; }
       // alive: as many pictures a second as the machine gives without sweating
       if (alive && !settings.calm && now >= due) { dirty = true; due = now + Math.max(33, cost * 2.6); if (cost > 30 && share > 0.6) { share *= 0.8; cost = 10; fit(); } }
@@ -96,7 +97,6 @@ export class PrintTable {
     for (const f of s.fields) { const e = button('prt-field', f.sign, () => { put(f.at[0], f.at[1], f.id); }); e.dataset.k = `field:${f.id}`; e.style.left = `${f.at[0] / 12}%`; e.style.top = `${f.at[1] / 8}%`; e.setAttribute('aria-label', f.sign); e.lang = 'ja'; paper.append(e); }
 
     // ── what comes when every field has a colour ──
-    let shown = '';
     this.settle = () => {
       const on = table(s.id), ok = finished(s, on), all = covered(s, on), was = hung(s.id), same = !!was && JSON.stringify(was) === JSON.stringify(on), what = !all ? '' : same ? 'kept' : ok ? 'ok' : 'own'; if (what === shown) return; const before = shown; shown = what; sealed = same ? sealed || 1 : 0; dirty = true;
       after.replaceChildren(); after.classList.toggle('on', !!what); if (!what) return;
@@ -117,8 +117,7 @@ export class PrintTable {
   private settle: () => void = () => {};
   /** The print as a picture file, large enough for a wall. */
   private async save(s: Sheet, on: On): Promise<boolean> {
-    const c = el('canvas'); c.width = 2400; c.height = 1600; paintPrint(c, s, on, { t: 6, alive: finished(s, on) ? 1 : 0, seal: 1 });
+    const c = el('canvas'); c.width = 2400; c.height = 1600; paintPrint(c, s, on, { t: 6, alive: 1, seal: 1 });
     const b = await new Promise<Blob | null>((r) => { c.toBlob(r, 'image/jpeg', 0.92); }); c.width = c.height = 0; return b ? handOut(`kotonoha-${s.id}.jpg`, b, 'image/jpeg') : false;
   }
 }
-void inkGlyph;

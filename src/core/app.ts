@@ -425,6 +425,8 @@ export class App {
   /** Main-thread time of the last scene build in ms: all of it, the longest single block, and every block between two breaths. */
   buildStats: { id: string; total: number; longest: number; blocks: readonly number[] } = { id: '', total: 0, longest: 0, blocks: [] };
 
+  /** A place has been built and may still get small things that are not its own (src/game/wayside.ts). */
+  dressed: ((c: SceneCtx) => void) | null = null;
   private async build(id: string, budget: number): Promise<SceneCtx> {
     const have = this.ready.get(id); if (have) { this.ready.delete(id); return have; }
     const def = this.defs.get(id); if (!def) throw new Error(`No scene "${id}" (have: ${this.sceneIds.join(', ')})`);
@@ -433,7 +435,7 @@ export class App {
     this.buildBudget = budget; this.making = c;
     const job = (async () => {
       t.start(); this.onBreathe = t;
-      await def.build(c);
+      await def.build(c); this.dressed?.(c);
       t.stop(); await this.turn(); t.start();
       c.finishBuild();
       t.stop();

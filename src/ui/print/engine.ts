@@ -69,7 +69,7 @@ export function draw(g: G, s: Sheet, o: Look): void {
     const colour = (list: readonly BlockId[]): void => {
       if (!list.length) return; const z = state(f!, list);
       if (!z.other && p.right) { p.right(g, o.t, z.k, f!.want.length); return; }
-      list.forEach((id, j) => { g.save(); if (j) g.globalCompositeOperation = 'multiply'; BLOCKS[id].print(g, b, o.t); g.restore(); });
+      list.forEach((id, j) => { g.save(); if (j) g.globalCompositeOperation = 'multiply'; BLOCKS[id]?.print(g, b, o.t); g.restore(); });
     };
     if (f ? on.length : alive && p.right) {
       g.save(); cutTo(g, p.shape, 0.9, 0.6); // the colour never sits exactly under the line
