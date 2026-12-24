@@ -28,7 +28,7 @@ export default defineScene({
     here.set(ctx, { p, play, chute }); ctx.app.report('office', () => (ctx.gone ? null : play.report())); ctx.app.report('chute', () => (ctx.gone ? null : chute.report())); Object.defineProperty(ctx, 'office', { value: { ...p, play, chute }, configurable: true }); // for tests and pictures
   },
   async start(ctx) {
-    const { p, play } = here.get(ctx)!, { g } = p; play.restore(); ctx.cam.cut(play.first()); await ctx.opened; if (!g.is('card')) await arrive(ctx, p, play);
+    const { p, play } = here.get(ctx)!, { g } = p; play.restore(); ctx.cam.cut(play.first()); await ctx.opened; if (!g.is('card')) await arrive(ctx, p, play); else if (!g.is('stamps')) await play.stamps();
   },
   update(dt, ctx) { const h = here.get(ctx); if (!h) return; h.play.update(dt); h.p.goods.update(dt); h.chute.update(dt); },
 });

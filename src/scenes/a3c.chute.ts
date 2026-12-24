@@ -53,7 +53,7 @@ export class Chute {
 
   /** The evening begins, or goes on where it stopped. */
   begin(live: boolean): void {
-    const S = this.save, { ctx } = this.p; if (!S.seed) { S.seed = 1 + Math.floor((game.app.time ?? 1) * 1000) % 100000; store.touch(); } this.order = evening(S.seed); this.on = true; for (const g of this.goods) g.mesh.visible = true; this.stamps.visible = true; this.board.visible = true; this.glyphs.setOpacity(this.numeral, 0); for (let i = 0; i < S.lit; i++) this.sky.lit(this.house(i), 1); if (live) { this.busy = true; void ctx.wait(2.2).then(() => this.next()); } else void this.next(true);
+    const S = this.save, { ctx } = this.p; if (!S.seed) { S.seed = 1 + Math.floor((game.app.time ?? 1) * 1000) % 100000; store.touch(); } this.order = evening(S.seed); this.on = true; for (const g of this.goods) g.mesh.visible = true; this.stamps.visible = true; this.board.visible = true; this.glyphs.setOpacity(this.numeral, 0); for (let i = 0; i < S.lit; i++) this.sky.lit(this.house(i), 1); if (live) { this.busy = true; void ctx.wait(1.6).then(() => { this.play.toy = 40; void this.p.ctx.player.walkTo([4.15, 0, 0.35], { face: [6, -1] as never }); return ctx.wait(1.4); }).then(() => { void this.p.g.tell('d3c.next'); return this.next(); }); } else void this.next(true);
   }
   /** The windows do not light up from left to right, as in a row of buttons, but here and there, as in a valley. */
   private house(i: number): number { return (i * 17 + 5) % HOUSES.length; }
@@ -73,7 +73,7 @@ export class Chute {
 
   /** Tok. */
   private async stamp(i: number): Promise<void> {
-    const it = this.now; if (!it || this.busy) return; this.busy = true; const { ctx, g } = this.p, sign = ALL[i]; this.idle = 0; this.tried++;
+    const it = this.now; if (!it || this.busy) return; this.busy = true; const { ctx, g } = this.p, sign = ALL[i]; this.idle = 0; this.tried++; this.play.toy = 40; { const h = this.p.ctx.player; if (h.pos.x < 3 && !h.walking) void h.walkTo([4.15, 0, 0.35], { face: [6, -1] as never }); }
     await ctx.tween(0.17, (k) => { this.go[i] = k; }, ease.out); audio.sfx('tok'); audio.sfx('stamp', { gain: 0.7 }); ctx.cam.shake?.(0.02, 0.12); this.glyphs.setChar(this.print, sign); this.glyphs.setOpacity(this.print, 1); void ctx.tween(0.2, (k) => { this.go[i] = 1 - k; }, ease.inOut); void ctx.tween(0.22, (k) => { this.glyphs.place(this.print, [TAG[0] + 0.32, TAG[1] - 0.16, TAG[2] + 0.04], undefined, 0.36 * (1.6 - 0.6 * k)); }, ease.back);
     if (!game.lex.knows(sign)) game.confirm([sign], `${g.place}:chute`, [TAG[0] + 0.3, TAG[1], TAG[2]]); const l = it.g.list[it.i]; it.g.count(it.i, sign); puff(ctx, [l.pos[0], l.pos[1] + 0.15, l.pos[2] + 0.2], 0.6); this.play.call(sign); audio.sfx(({ 枚: 'flutter', 本: 'boing', 羽: 'wings', 杯: 'plip', 匹: 'pop', 人: 'pof', 台: 'whirr', 冊: 'page', 足: 'pon', 頭: 'thud' } as const)[sign]); if (sign === '頭') ctx.cam.shake?.(0.12, 0.3);
     if (right(this.id, sign)) { await ctx.wait(1.05); await this.home(it, sign); } else { await ctx.wait(0.35); this.busy = false; }

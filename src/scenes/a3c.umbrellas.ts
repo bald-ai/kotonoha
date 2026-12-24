@@ -21,8 +21,8 @@ const DECL = /* glsl */ `
 in vec4 ibro; uniform vec4 uK;
 const float TAU2 = 6.2831853;
 vec2 rot2(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
-/** Where it lies in the cupboard: handle to the front, in rows. */
-vec3 lies(vec4 b, float i) { return vec3(mix(${(K.x0 + 0.35).toFixed(2)}, ${(K.x1 - 0.35).toFixed(2)}, fract(i * .61803)), ${(K.y0 + 0.28).toFixed(2)} + b.z * ${(K.y1 - K.y0 - 0.55).toFixed(2)}, ${(K.z - 0.12).toFixed(2)} + .10 * b.y); }
+/** Where it hangs in the cupboard: by its handle, two rows, four deep. */
+vec3 lies(vec4 b, float i) { float row = mod(i, 2.), deep = mod(floor(i * .5), 4.), col = floor(i / 8.); return vec3(${(K.x0 + 0.32).toFixed(2)} + (col + .27 * deep + .10 * b.y) * .2215, ${(K.y0 + 1.16).toFixed(2)} + row * 1.12, ${(K.z - 0.36).toFixed(2)} + deep * .10); }
 /** The hall: out of the cupboard, round the stove, up and out. t = seconds since it took off. */
 vec3 hallWay(vec4 b, float i, float t) {
   vec3 a = lies(b, i); float u = clamp(t / 6.2, 0., 1.), an = 1.9 + b.y * .6 + u * 10.5 * (i - 2. * floor(i * .5) < .5 ? 1. : -1.), R = mix(5.6, 1.1, smoothstep(.45, 1., u)) * (.72 + .5 * b.z);
@@ -43,13 +43,13 @@ const VERT = /* glsl */ `
   if (ax.y < .5 && r >= 0.) { col.rgb = instanceMatrix[3].xyz; float a = uv.y * TAU2 / ${RIBS}.; float R = mix(.055 + .03 * sin(r * 3.14), .50 * sin(min(r, 1.) * 1.38) / .98, open), y = mix(.92 - r * .62, .92 - .26 * r * r, open); R *= 1. + .10 * open * r * (abs(fract(uv.y) - .5) * 2. - .5); q = vec3(sin(a) * R, y, cos(a) * R); nn = normalize(vec3(sin(a) * (.35 + .4 * r), 1.1 - r * .4, cos(a) * (.35 + .4 * r))) * (normal.y < 0. ? -1. : 1.); }
   vec3 at, dir; float lean = 0., size = 1.;
   if (!up) {
-    at = lies(ibro, i); q.y -= .5; float tilt = 1.32 + .12 * ibro.y; vec3 lay = q; lay.yz = rot2(vec2(lay.y, lay.z), -tilt).xy; lay = vec3(lay.x, q.y * cos(tilt) - q.z * sin(tilt), -(q.y * sin(tilt) + q.z * cos(tilt))); q.y += .5;
+    at = lies(ibro, i); float sw = .05 * sin(uTime * 1.1 + ph) + .03 * ibro.y; vec3 lay = vec3(q.x, -q.y, -q.z); lay.xz = rot2(lay.xz, ph * 2.); lay.xy = rot2(lay.xy, sw); nn = vec3(nn.x, -nn.y, -nn.z); nn.xz = rot2(nn.xz, ph * 2.);
     vec3 stand = q; if (mode == 4.) { float hop = abs(sin(uTime * 4.2 + ph)); stand = vec3(q.x, q.y + .22 * hop, q.z); stand.xy = rot2(stand.xy, .16 * sin(uTime * 4.2 + ph)); at = mix(at, vec3(at.x, ${K.y0.toFixed(2)} + .05, ${(P.ledgeZ - 0.5).toFixed(2)} + ibro.y * .35 + 1.0), m); }
-    q = mix(lay, stand, mode == 4. || mode == 3. ? m : 0.);
+    q = mix(lay, stand, mode == 4. ? m : 0.);
     if (mode == 1.) { q.x += 0.; at.y += .02 * sin(uTime * 26. + ph) * m; } if (mode == 2.) { q.y *= mix(1., .05, m); q.x *= 1. + .8 * m; float f = m * m; at = mix(at, vec3(at.x * .9, at.y, at.z), f); vec3 slide = vec3(at.x * .55, ${(K.y0 + 0.1).toFixed(2)} - 7.5 * f * fract(ibro.z * 3.1 + .2), ${(K.z + 1.5).toFixed(2)} + 1.6 * ibro.z); at = mix(at, slide, f * .92); }
   } else {
     float tt = uK.y < .5 ? t : t, e = .12; vec3 a0 = uK.y < .5 ? hallWay(ibro, i, tt) : moonWay(ibro, i, tt), a1 = uK.y < .5 ? hallWay(ibro, i, tt + e) : moonWay(ibro, i, tt + e); at = a0; vec3 v = (a1 - a0) / e; at.y += .12 * sin(uTime * 5.2 + ph * 6.);
-    q.y -= .55; float bank = clamp(-v.x * .055, -.5, .5) + .16 * sin(uTime * 1.7 + ph); q.xy = rot2(q.xy, bank); nn.xy = rot2(nn.xy, bank); q.yz = rot2(q.yz, .25 * sin(uTime * 1.3 + ph * 2.)); q.xz = rot2(q.xz, ph + uTime * .3); nn.xz = rot2(nn.xz, ph + uTime * .3);
+    { float tip = 3.14159 * (1. - smoothstep(0., .5, t)) * step(uK.y, .5); q.y -= .5; q.xy = rot2(q.xy, tip); nn.xy = rot2(nn.xy, tip); q.y -= .05; } float bank = clamp(-v.x * .055, -.5, .5) + .16 * sin(uTime * 1.7 + ph); q.xy = rot2(q.xy, bank); nn.xy = rot2(nn.xy, bank); q.yz = rot2(q.yz, .25 * sin(uTime * 1.3 + ph * 2.)); q.xz = rot2(q.xz, ph + uTime * .3); nn.xz = rot2(nn.xz, ph + uTime * .3);
     size = uK.y < .5 ? smoothstep(6.9, 6.3, t) : 1.15 * smoothstep(0., .5, t) * (.85 + .5 * ibro.z);
   }
   wp = at + q * size * .82; n = normalize(nn); }`;

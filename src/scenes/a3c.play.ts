@@ -42,7 +42,7 @@ const v = new Vector3(), BENCH: V3 = [P.bench[0] + 0.1, P.benchTop + 0.02, P.ben
 type Need = 'door' | 'over' | 'pour' | 'up' | 'staff' | 'fly' | 'one' | 'two' | 'cat';
 
 export class Play {
-  /** A show is running. */ busy = false; readonly her: Courier; readonly beru: Voice; private bridge!: NavPiece; private ropeLink!: NavPiece; private top!: NavPiece; private view = ''; private viewT = 0; inHand = false; private still = 0; private flatT = 0; private flight = -1; private moonT = -1; private counted = 0;
+  /** A show is running. */ busy = false; readonly her: Courier; readonly beru: Voice; private bridge!: NavPiece; private ropeLink!: NavPiece; private top!: NavPiece; private view = ''; private viewT = 0; inHand = false; /** Seconds for which the picture stays at the counter after she has used a stamp there. */ toy = 0; private still = 0; private flatT = 0; private flight = -1; private moonT = -1; private counted = 0;
   tagCat!: Tag; tagRabbit!: Tag; tagKasa!: Tag; tagBeru!: Tag; tagHer!: Tag; readonly morph = new Morph();
   /** The chute (a3c.chute.ts) begins here. */ onEnd: (live: boolean) => void = () => { /* later */ };
   constructor(readonly p: Parts) { this.her = p.ctx.player as Courier; this.beru = p.g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: p.beru.pos, lift: 1.95 }, pitch: -3 }); }
@@ -58,20 +58,20 @@ export class Play {
     const { ctx, g, T } = this.p, n = ctx.nav; for (const k of ['ledge', 'floor'] as const) n.area(WALK[k], 0); n.area(WALK.left, G1); n.area(WALK.right, G1); this.top = n.area(WALK.top, LEDGE); n.block([[P.bench[0] - 1.05, -0.4], [P.bench[0] + 1.05, -0.4], [P.bench[0] + 1.05, 0.45], [P.bench[0] - 1.05, 0.45]]);
     n.link([P.ladder[0], 0, -0.62], [P.ladder[0], G1, -1.55], { kind: 'climb', seconds: 1.7 }); this.ropeLink = n.link([P.rope[0], 0, -0.6], [P.rope[0], G1, -1.5], { kind: 'climb', seconds: 1.8, on: false }); this.bridge = n.path([[-3.05, G1, -1.72], [-2.62, G1 + 0.40, -1.72], [2.62, G1 + 0.40, -1.72], [3.05, G1, -1.72]], 0.5, { on: false });
     // tags: things that some clerk has counted long ago, and the rest
-    const flatTag = (id: string, at: V3, was: Stamp | undefined, i: number): void => { T.add({ id, at, size: 0.27, thread: [-0.1, 0.24], ...(was ? { was } : {}), act: (s, live) => this.thing(i, s, live), again: true, out: () => this.thing(i, '', true), when: () => this.inside && !this.is('flown') && !this.busy }); };
+    const flatTag = (id: string, at: V3, was: Stamp | undefined, i: number): void => { T.add({ id, at, size: 0.27, thread: [0, 0.26], ...(was ? { was } : {}), act: (s, live) => this.thing(i, s, live), again: true, out: () => this.thing(i, '', true), when: () => this.inside && !this.is('flown') && !this.busy }); };
     SHELVED.forEach((s, i) => { this.p.goods.put(i, SLOTS[i].at, (i % 3 - 1) * 0.12); if (s.was) { /* it stands there as it is: counted rightly */ } flatTag(s.id, SLOTS[i].tag, s.was, i); });
-    BIRDS.forEach((b, i) => { T.add({ id: `bird${i}`, at: b.tag, size: 0.24, was: '羽', thread: [-0.08, 0.22], act: (s, live) => { if (live) { this.call(s); puff(ctx, [b.x, P.perch[1] + 0.25, P.perch[2] + 0.2], 0.5); audio.sfx(s === '羽' ? 'quack' : 'pof'); } }, when: () => this.inside && !this.is('flown') && !this.busy }); });
-    const fixed = (id: string, at: V3, was: Stamp, say: () => void): void => { T.add({ id, at, size: 0.24, was, act: (s, live) => { if (live) { this.call(s); say(); } }, when: () => !this.busy }); }; // the clue outside
+    BIRDS.forEach((b, i) => { T.add({ id: `bird${i}`, at: b.tag, size: 0.24, was: '羽', thread: [0, 0.23], act: (s, live) => { if (live) { this.call(s); puff(ctx, [b.x, P.perch[1] + 0.25, P.perch[2] + 0.2], 0.5); audio.sfx(s === '羽' ? 'quack' : 'pof'); } }, when: () => this.inside && !this.is('flown') && !this.busy }); });
+    const fixed = (id: string, at: V3, was: Stamp, say: () => void): void => { T.add({ id, at, size: 0.24, was, loose: true, act: (s, live) => { if (live) { this.call(s); say(); } }, when: () => !this.busy }); }; // the clue outside
     fixed('mat', [P.door[0] - 0.95, 0.42, P.door[2] + 0.95], '枚', () => { puff(ctx, [P.door[0], 0.1, P.door[2] + 0.8], 0.6); }); fixed('brolly', [P.stand[0] - 0.28, 0.62, P.stand[2] + 0.22], '本', () => { puff(ctx, [P.stand[0], 0.7, P.stand[2]], 0.6); });
-    this.tagCat = T.add({ id: 'cat', at: [0, 0, 0], size: 0.30, loose: true, thread: [-0.32, 0.12], act: (s, live) => this.cat(s, live), out: () => this.cat('', true), when: () => !this.busy && (!this.is('flown') || this.is('two')), soon: () => this.busy });
-    this.tagRabbit = T.add({ id: 'rabbit', at: [P.rabbit[0] + 0.05, P.rabbit[1] - 0.24, P.rabbit[2] + 0.34], size: 0.30, thread: [-0.1, 0.2], loose: true, act: (s, live) => this.rabbit(s, live), out: () => this.rabbit('', true), when: () => this.inside && !this.busy && !this.is('flown') && !this.is('up') });
-    this.tagKasa = T.add({ id: 'kasa', at: [0, LEDGE + 1.18, -3.98], size: 0.46, loose: true, thread: [-0.36, 0.5], act: (s, live) => this.kasa(s, live), out: () => this.kasa('', true), when: () => this.is('staff') && !this.is('flown') && !this.busy });
-    this.tagBeru = T.add({ id: 'beru', at: [0, 0, 0], size: 0.30, loose: true, thread: [-0.05, 0.3], only: [...FIRST, '二'], act: (s, live) => this.count(s, live), out: () => this.count('', true), when: () => this.is('flown') && !this.is('two') && !this.busy });
-    this.tagHer = T.add({ id: 'me', at: [0, 0, 0], size: 0.19, loose: true, thread: [-0.16, 0.1], act: (s, live) => this.me(s, live), out: () => this.me('', true), when: () => this.inside && !this.busy && this.is('page') });
+    this.tagCat = T.add({ id: 'cat', at: [0, 0, 0], size: 0.30, loose: true, thread: [-0.34, 0.24], act: (s, live) => this.cat(s, live), out: () => this.cat('', true), when: () => !this.busy && (!this.is('flown') || this.is('two')), soon: () => this.busy });
+    this.tagRabbit = T.add({ id: 'rabbit', at: [P.rabbit[0] + 0.05, P.rabbit[1] - 0.24, P.rabbit[2] + 0.34], size: 0.30, thread: [0, 0.24], loose: true, act: (s, live) => this.rabbit(s, live), out: () => this.rabbit('', true), when: () => this.inside && !this.busy && !this.is('flown') && !this.is('up') });
+    this.tagKasa = T.add({ id: 'kasa', at: [0, LEDGE + 1.18, -3.98], size: 0.46, loose: true, thread: [0, 0.62], act: (s, live) => this.kasa(s, live), out: () => this.kasa('', true), when: () => this.is('staff') && !this.is('flown') && !this.busy });
+    this.tagBeru = T.add({ id: 'beru', at: [0, 0, 0], size: 0.30, loose: true, thread: [0, 0.3], only: [...FIRST, '二'], act: (s, live) => this.count(s, live), out: () => this.count('', true), when: () => this.is('flown') && !this.is('two') && !this.busy });
+    this.tagHer = T.add({ id: 'me', at: [0, 0, 0], size: 0.19, loose: true, thread: [-0.2, 0.2], act: (s, live) => this.me(s, live), out: () => this.me('', true), when: () => this.inside && !this.busy && this.is('page') });
     ctx.own({ dispose: countable(this.her, this.morph) });
     T.build(); this.tagKasa.show(false); this.tagBeru.show(false);
     g.sign({ id: 'office', text: '傘', at: [P.door[0], P.doorH + 0.62, P.door[2] + 0.48], size: 0.6, style: 'paint', color: '#efd08a' });
-    g.sign({ id: 'staffonly', text: 'スタッフ オンリー', at: [0, LEDGE + 1.96, P.cupboard.z + 0.27], size: 0.265, style: 'paint', color: '#f6e6bd', advance: 0.98, when: () => !this.is('staff') });
+    g.sign({ id: 'staffonly', text: 'スタッフ オンリー', at: [0, P.cupboard.y1 + 0.12, P.cupboard.z + 0.24], size: 0.265, style: 'paint', color: '#f6e6bd', advance: 0.98 });
     g.leaf({ sign: '二', at: [P.desk[0] + 0.62, 1.22, P.desk[2] + 0.25], when: () => this.is('one'), thing: 'calendar on the desk' });
     // things to click
     ctx.interact({ id: 'door', at: [P.door[0], 1.1, P.door[2] + 0.1], r: 0.9, stand: [P.door[0], -0.65], label: '', when: () => !this.inside && !this.busy, use: () => this.door() });
@@ -90,7 +90,7 @@ export class Play {
     add('over', { look: () => ({ at: at(this.tagCat), thing: 'cat at the edge' }), think: () => ({ a: at(T.get('ski')), aName: 'tag under the ski', b: at(this.tagCat), bName: 'cat' }), sign: () => '本', show: async () => { await put(this.tagCat, '本')(); await this.her.walkTo([3.6, G1, -1.72]); }, about: { verb: 'count', needs: ['本'], kanji: true, funny: 'a cat of five metres, she walks on it' } as never });
     add('pour', { look: () => ({ at: at(this.tagCat), thing: 'cat at the big pipe' }), think: () => ({ a: at(T.get('coffee')), aName: 'tag under the cup', b: at(this.tagCat), bName: 'cat' }), sign: () => '杯', show: put(this.tagCat, '杯'), about: { verb: 'count', needs: ['杯'], kanji: true, funny: 'a cat is poured through a pipe' } as never });
     add('up', { look: () => ({ at: at(this.tagRabbit), thing: 'rabbit between the birds' }), think: () => ({ a: [P.perch[0] + 0.9, P.perch[1] - 0.2, P.perch[2] + 0.3], aName: 'tags of the birds', b: at(this.tagRabbit), bName: 'rabbit' }), sign: () => '羽', show: async () => { if (this.tagRabbit.stamp !== '羽') await put(this.tagRabbit, '羽')(); else await this.ride(); }, about: { verb: 'count', needs: ['羽'], kanji: true, funny: 'a rabbit flies with its ears' } as never });
-    add('staff', { look: () => ({ at: at(this.tagCat), thing: 'cat up here' }), think: () => ({ a: [-1.3, LEDGE + 1.9, -4.2], aName: 'sign on the cupboard', b: at(this.tagCat), bName: 'cat' }), sign: () => '人', show: put(this.tagCat, '人'), about: { verb: 'count', needs: ['人'], kanji: true, funny: 'the cat is staff' } as never });
+    add('staff', { look: () => ({ at: at(this.tagCat), thing: 'cat up here' }), think: () => ({ a: [0, P.cupboard.y1 + 0.1, -4.2], aName: 'sign on the cupboard', b: at(this.tagCat), bName: 'cat' }), sign: () => '人', show: put(this.tagCat, '人'), about: { verb: 'count', needs: ['人'], kanji: true, funny: 'the cat is staff' } as never });
     add('fly', { look: () => ({ at: at(this.tagKasa), thing: 'big tag on the umbrellas' }), think: () => ({ a: { pos: this.p.rabbit.pos, lift: 0.4 }, aName: 'rabbit', b: at(this.tagKasa), bName: 'umbrellas' }), sign: () => '羽', show: put(this.tagKasa, '羽'), about: { verb: 'count', needs: ['羽'], kanji: true, funny: 'umbrellas that hop, drip, or are a carpet' } as never });
     add('one', { look: () => ({ at: at(this.tagBeru), thing: 'tag on the back of a coat' }), sign: () => '人', show: put(this.tagBeru, '人'), about: { verb: 'count', needs: ['人'], kanji: true, funny: 'a flat stationmaster' } as never });
     add('two', { look: () => ({ at: at(this.tagBeru), thing: 'tag on the back of a coat' }), sign: () => '二', show: async () => { if (!g.has('二')) g.take('二'); await put(this.tagBeru, '二')(); }, about: { verb: 'change', needs: ['二'], kanji: true, funny: 'he gets the soup' } as never });
@@ -222,9 +222,10 @@ export class Play {
     const { cats, ctx, g, hall } = this.p; if (this.her.pos.y > 6) void this.show('staff', 1.2); await cats.become(s, true, { at: TOPCAT, yaw: s === '本' ? -Math.PI / 2 : -0.5 }); const c = cats.cat; if (!s) { c.pose('sit'); return; }
     if (s !== '人') { if (s === '本') { c.long = 3; audio.sfx('boing'); } if (s === '羽') { audio.sfx('wings'); await this.glide(c, [1.7, 11.35, -1.9], 1.4, 0.3); c.pose('perchup'); c.wings = 0.75; } if (s === '枚') cats.flat.settle('hang'); await ctx.wait(1.0); this.line(s); return; }
     c.pose('hurry'); await c.walkTo([this.her.pos.x + 0.95, LEDGE, P.ledgeZ - 0.05], { free: true, speed: 1.2 }); c.yaw = -1.2; c.pose('upright'); await c.do('glasses'); void g.tell('d3c.staff'); await c.do('inspect'); void this.her.play('bow'); await ctx.wait(0.8); c.pose('hurry'); await c.walkTo([0.2, LEDGE, -3.95], { free: true, speed: 1.2 }); c.yaw = Math.PI; c.pose('upright'); void this.show('roof', 1.6); await c.do('unlock'); audio.sfx('bolt'); await ctx.wait(0.2); audio.sfx('creak');
-    this.mark('staff'); await ctx.tween(1.1, (k) => { this.doors(k); }, ease.inOut); audio.sfx('leaves'); this.tagKasa.show(true); c.pose('hurry'); await c.walkTo([TOPCAT[0], LEDGE, TOPCAT[2]], { free: true, speed: 1.2 }); c.yaw = -0.6; c.pose('upright'); audio.cue('solved'); void hall;
+    this.mark('staff'); for (let i = 0; i < 4; i++) void ctx.wait(i * 0.32).then(() => audio.sfx('clank', { gain: 0.45, pitch: i * 2 })); audio.sfx('scrape'); await ctx.tween(1.5, (k) => { this.doors(k); }, ease.in); audio.sfx('leaves'); this.tagKasa.show(true); c.pose('hurry'); await c.walkTo([TOPCAT[0], LEDGE, TOPCAT[2]], { free: true, speed: 1.2 }); c.yaw = -0.6; c.pose('upright'); audio.cue('solved'); void hall;
   }
-  private doors(k: number): void { if (!this.is('flown')) this.p.umb.visible = true; const c = this.p.hall.cup; for (let i = 0; i < 4; i++) c[i].rotation.y = (i % 2 ? 1 : -1) * 1.95 * k; }
+  /** 0 = the shutter is down, 1 = rolled up under the beam. */
+  private doors(k: number): void { if (!this.is('flown')) this.p.umb.visible = true; const c = this.p.hall.cup[0]; c.scale.y = 1 - 0.965 * k; c.scale.z = 1 + 1.6 * k; }
 
   // ───────────────────────────────────────── P6: the umbrellas
 
@@ -250,7 +251,7 @@ export class Play {
   }
   private lift(i: number): void { const { goods, ctx } = this.p, l = goods.list[i], x0 = l.pos[0], y0 = l.pos[1], z0 = l.pos[2]; void ctx.tween(4.6, (k) => { const q = k * k; l.pos[0] = x0 + (Math.sin(i * 2.4) * 0.7 - x0) * Math.min(1, k * 1.3) * k; l.pos[1] = y0 + (14 - y0) * q; l.pos[2] = z0 + (-1.6 - z0) * Math.min(1, k * 2); l.roll = 0.3 * Math.sin(k * 11 + i); if (k >= 1) l.on = false; }, ease.linear); }
   /** After the flight: shelves with nothing on them. */
-  private empty(): void { const { goods, umb, T, hall, rabbit } = this.p; umb.visible = false; goods.mesh.visible = false; for (const t of T.list) if (t.def.id !== 'cat' && t.def.id !== 'beru' && t.def.id !== 'mat' && t.def.id !== 'brolly') t.show(false); if (T.paper) T.paper.visible = true; hall.hatch[0].rotation.z = 1.9; hall.hatch[1].rotation.z = -1.9; rabbit.visible = false; this.tagRabbit.show(false); this.tagKasa.show(false); this.doors(1); }
+  private empty(): void { const { goods, umb, T, hall, rabbit } = this.p; umb.visible = false; goods.mesh.visible = false; for (const t of T.list) if (t.def.id !== 'cat' && t.def.id !== 'beru' && t.def.id !== 'mat' && t.def.id !== 'brolly') t.show(false); if (T.paper) T.paper.visible = false; hall.hatch[0].rotation.z = 1.9; hall.hatch[1].rotation.z = -1.9; rabbit.visible = false; this.tagRabbit.show(false); this.tagKasa.show(false); this.doors(1); }
 
   // ───────────────────────────────────────── P7: one
 
@@ -291,7 +292,7 @@ export class Play {
   // ───────────────────────────────────────── after a reload
 
   restore(): void {
-    const { ctx, hall, beru, rabbit, umb, T, L, goods, out } = this.p, R = ctx.reveal; R.set(C.out, this.is('out') ? 1 : 0); if (this.is('out')) L.on[LG.out] = 1; umb.visible = false; R.set(C.glass, 1); R.set(C.litSky, 1);
+    const { ctx, hall, beru, rabbit, umb, T, L, goods, out } = this.p, R = ctx.reveal; R.set(C.out, this.is('out') ? 1 : 0); if (this.is('out')) L.on[LG.out] = 1; umb.visible = false; R.set(C.glass, 1); R.set(C.litSky, 1); R.set(C.valley, 1);
     if (this.is('in')) { hall.door.rotation.y = 1.75; out.key.visible = false; beru.place(P.beru, -0.4); } else beru.place(P.beruOut, -0.7); if (this.is('over')) { this.ropeLink.on = true; hall.rope.scale.y = 1; } if (this.is('handle')) void this.light(false); if (this.is('out')) R.set(C.cat, 1);
     rabbit.place(this.is('up') ? [-3.4, LEDGE, -3.5] : P.rabbit, this.is('up') ? 0.4 : 0); if (this.is('up')) this.tagRabbit.show(false); if (this.is('staff')) { this.doors(1); umb.visible = !this.is('flown'); this.tagKasa.show(true); } SHELVED.forEach((s, i) => { if (this.is(`c.${s.id}`)) R.set(C.thing0 + i, 1); });
     T.restore(); this.catHomeNow(); if (this.is('flown')) { this.empty(); beru.place(this.is('two') ? [P.beruDesk[0] + 1.6, 0, 0.2] : [0, 0, 0.35], this.is('two') ? 0.6 : Math.PI); this.tagBeru.show(!this.is('two')); if (!this.is('two')) this.tagBeru.set(null); } if (this.is('end')) { const { cats } = this.p; cats.place([P.desk[0] + 0.9, 0, 0.35], 0.6); cats.cat.pose('sleep'); this.tagCat.set('匹'); this.onEnd(false); } void umb; void goods; void WORDS;
@@ -302,7 +303,7 @@ export class Play {
 
   private pick(): string {
     const p = this.her.pos; if (p.x < -20) return 'out'; if (p.y > 6.5) return 'roof'; if (p.y > 3) return !this.is('over') ? 'gap' : !this.is('handle') ? 'pipe' : p.x < 1 ? 'gap' : 'right';
-    if (this.is('flown')) return this.is('end') ? (p.x > 3.4 ? 'counter' : 'main') : this.is('two') ? 'end' : 'one'; return this.is('handle') ? 'main' : this.is('page') ? 'low' : 'main';
+    if (this.is('flown')) return this.is('end') ? (this.toy > 0 || p.x > 3.4 ? 'counter' : 'main') : this.is('two') ? 'end' : 'one'; return this.is('handle') ? 'main' : this.is('page') ? 'low' : 'main';
   }
   update(dt: number): void {
     const { cats, hall, umb, ctx } = this.p, c = cats.cat, w = cats.who, her = this.her;
@@ -319,7 +320,7 @@ export class Play {
   }
   /** What goes on while nobody does anything. */
   private live(dt: number): void {
-    const { beru, cats, g } = this.p, still = !this.busy && beru.act === null && !beru.walking; this.still += dt; if (this.inside && !this.is('flown')) beru.lookAt(this.her);
+    const { beru, cats, g } = this.p, still = !this.busy && beru.act === null && !beru.walking; this.still += dt; if (this.toy > 0) { this.toy -= dt; if (this.her.walking && this.her.pos.x < 2.5) this.toy = 0; } if (this.inside && !this.is('flown')) beru.lookAt(this.her);
     if (still && this.still > 9) { this.still = 0; const k = this.counted++ % 5; void beru.play((['tally', 'look', 'scratch', 'tally', 'yawn'] as const)[k]); }
     // a flat cat: for the first time somebody else is the one who is sat on
     const f = cats.shape === '枚' && !this.busy && cats.flat.base === 'rug' ? (this.flatT += dt) : (this.flatT = 0); if (f > 3.5 && !this.is('foxflat') && game.foxMind.here && Math.abs(cats.pos.y - this.her.pos.y) < 0.6) { this.mark('foxflat'); void g.fox.sit([cats.pos.x - 0.1, cats.pos.y, cats.pos.z - 0.1], { pose: 'lie' }).then(() => this.p.ctx.wait(4)).then(() => g.fox.follow()); }

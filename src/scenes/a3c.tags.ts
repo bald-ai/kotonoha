@@ -102,12 +102,12 @@ export class Tag implements Target {
 }
 
 function draw(g: Geo, s: number, thread: V2 | undefined, at: V3): void {
-  const w = s * W, h = s, c = s * 0.24; g.paint({ word: CH_ALWAYS });
+  const w = s * W, h = s, c = s * 0.10; g.paint({ word: CH_ALWAYS });
   const p = g.group(() => {
-    g.plate([[-w / 2 + c, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2 + c, h / 2], [-w / 2, h / 2 - c], [-w / 2, -h / 2 + c]], 0.014, { color: '#f7efdc', kind: 'paper', line: 'use' });
+    // a card with clipped corners and an eye in its upper edge: on a pointed one the stroke of 一 would look like an arrow
+    g.plate([[-w / 2 + c, -h / 2], [w / 2 - c, -h / 2], [w / 2, -h / 2 + c], [w / 2, h / 2 - c], [w / 2 - c, h / 2], [s * 0.13, h / 2], [s * 0.10, h / 2 + s * 0.14], [-s * 0.10, h / 2 + s * 0.14], [-s * 0.13, h / 2], [-w / 2 + c, h / 2], [-w / 2, h / 2 - c], [-w / 2, -h / 2 + c]], 0.014, { color: '#f7efdc', kind: 'paper', line: 'use' });
     g.tube(circle(s * 0.385, 22).map(([x, y]) => [HX * s + x, y, 0.011] as V3), s * 0.013, { closed: true, sides: 4, color: '#b9785f', kind: 'ink', line: 'thin' });
-    g.tube(circle(s * 0.055, 8).map(([x, y]) => [-w / 2 + s * 0.14 + x, y, 0.010] as V3), s * 0.018, { closed: true, sides: 4, color: P.goldLeaf, kind: 'metal', line: 'thin' });
-    if (thread) g.rod([-w / 2 + s * 0.14, 0, 0.004], [thread[0], thread[1], -0.02], 0.0065, { color: P.bengara, sides: 4, line: 'thin' });
+    if (thread) g.rod([0, h / 2 + s * 0.05, 0.004], [thread[0], thread[1], -0.02], 0.0065, { color: P.bengara, sides: 4, line: 'thin' });
   }); p.move(at[0], at[1], at[2]);
 }
 
