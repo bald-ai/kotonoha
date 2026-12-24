@@ -1,6 +1,6 @@
 # REVIEW-JA-3.md: the Japanese of the long way round
 
-Third reading, 24 Dec: the design from 19:17 to 19:40, the scenes of a1d, a2d and a3d as they were being written until 20:20. a2e, a3c and a4d have no scenes yet: read as designs only. **Contains the ending in one place (§6).** Read: `EXPANSION.md` whole, `src/lang` as far as the new places touch it, every Japanese string in the trees of a1d (4526f78), a2d (be09846) and a3d (753eb03), the signs of the forks. No pictures and no running game: that comes when the places stand. The first nineteen places are not touched (`REVIEW-JA-2.md`).
+Third reading, 24 Dec: the design from 19:17 to 19:40, the scenes of a1d, a2d and a3d as they were being written until 20:15. a2e, a3c and a4d have no scenes yet: read as designs only. **Contains the ending in one place (§6).** Read: `EXPANSION.md` whole, `src/lang` as far as the new places touch it, every Japanese string in the trees of a1d (4526f78), a2d (be09846) and a3d (753eb03), the signs of the forks. No pictures and no running game: that comes when the places stand. The first nineteen places are not touched (`REVIEW-JA-2.md`).
 
 *Done* = corrected in EXPANSION.md and on record in `src/lang`. *Told* = the builder has it by mail. *Open* = somebody has to decide. *Taste* = right without it.
 
@@ -86,7 +86,7 @@ Stories of the new kanji, as printed: history 竹 車 電 傘 冊 杯 頭 · tra
 | Taste | a3c, fork | 本 on a signpost looks like a bookshop. 傘 would show what one finds there; but she cannot read it | design |
 | Taste | a1d | a present for whoever comes back: 一 with the line standing through it = 十, ten stones down the brook | a1d |
 
-**Second look, 20:20.** What the builders wrote by themselves is right, and two of it are jokes a Japanese would make: in a2d い taken out of いし leaves し, *shh*, and everything falls silent; め taken out of かめ leaves か, *a mosquito*, and it buzzes. The ten lamps are counted with the first sounds ひふみよいむなやこと, as old people do. In a3d Beru's crossed-out attempts ンア ンキ ンム ンロ are no words, and none is rude. 太, the seven loanwords, the whistle and the list are in, as asked.
+**Second look, 20:15.** What the builders wrote by themselves is right, and two of it are jokes a Japanese would make: in a2d い taken out of いし leaves し, *shh*, and everything falls silent; め taken out of かめ leaves か, *a mosquito*, and it buzzes. The ten lamps are counted with the first sounds ひふみよいむなやこと, as old people do. In a3d Beru's crossed-out attempts ンア ンキ ンム ンロ are no words, and none is rude. 太, the seven loanwords, the whistle and the list are in, as asked.
 Answered on the side (`docs/design/ten-weakest.md`): き beside floating logs is right · 来月 (らいげつ, *next month*) needs 月 on the right of 来; on the left it says *moon, come* · nobody pours for himself: true, with tea a kindness.
 
 ## 6. The secret
