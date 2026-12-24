@@ -17,10 +17,10 @@ export const N_UMB = 380;
 const RIBS = 8, HEAD = '//BROLLY';
 const K = P.cupboard, S = P.skylight, H = P.hatch;
 /**
- * The way over the roof, drawn like a brush stroke: up out of the hatch, large past the front of the picture, round on the right, and small across the moon and away to
+ * The way over the roof, drawn like a brush stroke: up out of the hatch behind the two who lean out of it, large past the front of the picture, round on the right, and small across the moon and away to
  * the upper left. In groups of eight, each a wedge like cranes. (Sketched on paper first: three curves, where each ends 0..1, seconds for all of it, seconds between groups.)
  */
-const LEGS: V3[][] = [[[H[0], H[1] + 0.2, H[2]], [-7.2, 20.5, -6], [-2.5, 15.2, 9], [5.5, 15.6, 9]], [[5.5, 15.6, 9], [14.5, 16.1, 9], [33, 23, -40], [13, 26.5, -52]], [[13, 26.5, -52], [-3, 29.3, -61.6], [-20, 29, -66], [-46, 47, -68]]], END = [0.18, 0.47, 1], LONG = 19, GAP = 0.40;
+const LEGS: V3[][] = [[[H[0] + 0.1, H[1] - 0.2, H[2] - 1.2], [-7.3, 21.5, -9.5], [-3, 15.2, 9], [5.5, 15.6, 9]], [[5.5, 15.6, 9], [14.5, 16.1, 9], [33, 23, -40], [13, 26.5, -52]], [[13, 26.5, -52], [-3, 29.3, -61.6], [-20, 29, -66], [-46, 47, -68]]], END = [0.18, 0.47, 1], LONG = 19, GAP = 0.40;
 const v3 = (p: V3): string => `vec3(${p.map((x) => x.toFixed(2)).join(', ')})`;
 /** ibro: x order of taking off 0..1, y side/lane -1..1, z height/lane 0..1, w stripes. The canopy is made of (uv.x = 0 stick .. 1 rim, uv.y = rib). */
 const DECL = /* glsl */ `
