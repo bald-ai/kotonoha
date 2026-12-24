@@ -3,7 +3,7 @@
  * Whoever is found sits down on the hill and joins in with his own belly; the band grows from round to round until all twenty are there, and then they hide again.
  * There is no clock, no count of anything, and a real thing that is poked only does its small joke.
  */
-import { Vector3 } from 'three';
+import { Vector3, type InstancedMesh } from 'three';
 import { audio } from '../audio/index.ts';
 import { fx } from '../fx';
 import { MODELS, type ModelId } from '../game/pool/models';
@@ -16,23 +16,27 @@ import type { Play } from './a2d.play';
 import type { Row } from './a2d.plates';
 import { COUNT, round, type Round, type Standing } from './a2d.rounds';
 
-/** Where they stand: three loose rows, everything can be read at once. */
-export const PLACES: readonly (readonly [number, number])[] = [[-1.0, 1.3], [2.5, 1.0], [5.2, 1.2], [7.6, 0.7], [-3.6, -2.4], [-0.4, -2.1], [3.9, -1.9], [7.0, -2.3], [-3.0, -6.3], [0.6, -6.6], [4.4, -6.4], [8.2, -6.5]];
-/** How large, and how high the name hangs: what stands in front must not hide what the ones behind it say. */
-const ROWS: readonly (readonly [number, number, number])[] = [[0.80, 0.50, 0.38], [0.95, 0.66, 0.54], [1.12, 1.02, 0.90]];
+/** Where they stand, each on a stump with its name in front: five near, one by the brook, six far. No name is hidden by anybody. */
+export const PLACES: readonly (readonly [number, number])[] = [[-4.9, 1.0], [-2.4, 1.3], [2.3, 1.3], [4.7, 1.1], [7.0, 0.8], [-0.3, -1.6], [-3.0, -6.8], [-0.8, -7.1], [1.4, -6.9], [3.5, -7.3], [6.1, -5.7], [8.3, -6.1]];
+const STUMP = 0.40;
 const JOKES: Partial<Record<string, readonly [Act, Parameters<typeof audio.sfx>[0], number]>> = {
   turtle: ['peek', 'thud', 6], umbrella: ['spin', 'flutter', 0], box: ['jump', 'thud', 2], chair: ['wobble', 'creak', 0], boat: ['wobble', 'splash', 4], house: ['nod', 'knock', 0], castle: ['proud', 'gong', 6], key: ['spin', 'ding', 4], sieve: ['shake', 'plip', 0], shoes: ['stamp', 'step', 0], book: ['shake', 'page', 0], clock: ['nod', 'tick', 0], spring: ['jump', 'boing', 0], kimono: ['bow', 'flutter', 2], tea: ['sniff', 'bubble', 6], riceball: ['startle', 'pop', 0],
   persimmon: ['wobble', 'tok', 0], chestnut: ['spin', 'tok', 5], peach: ['wobble', 'knock', 6], pear: ['no', 'tok', -3], mandarin: ['jump', 'pop', 5], strawberry: ['dance', 'pop', 8], mushroom: ['stretch', 'grow', 0], rose: ['bow', 'leaf', 0], moon: ['spin', 'glass', 0], star: ['cheer', 'sparkle', 0], cloud: ['shake', 'plip', 5], cat: ['stretch', 'purr', 0], dog: ['cheer', 'bark', 0], monkey: ['dance', 'laugh', 8], horse: ['shake', 'honk', 3], cow: ['eat', 'honk', -8], bear: ['proud', 'purr', -9], deer: ['bow', 'rin', 0], rabbit: ['jump', 'foxhop', 0], crocodile: ['bow', 'bubble', -6], snake: ['stretch', 'whistle', 0], chick: ['cheer', 'crow', 9],
 };
 
+const up = (x: number, z: number): number => land(x, z) + STUMP;
+
 export class Toy {
+  private stumps!: InstancedMesh;
   busy = false; ready = false; private readonly rows: Row[] = []; private readonly at: Vector3[] = []; private things: (Thing | null)[] = Array.from({ length: COUNT }, () => null); private now: Round | null = null; private readonly out: boolean[] = Array.from({ length: COUNT }, () => false); private note!: Row; private notes: string[] = []; private hints = false;
   constructor(readonly p: Play) {}
   async build(): Promise<void> {
     const { p } = this, { ctx, plates } = p; PLACES.forEach(([x, z], i) => {
-      this.at.push(new Vector3(x, land(x, z) + 0.55, z)); this.rows.push(plates.row({ id: `t${i}`, text: 'いろはにほ', at: [x, ROWS[i >> 2][1], z + 0.95], size: 0.52, legs: ROWS[i >> 2][2], floor: 0, shown: 0, when: () => this.open(i) }));
+      this.at.push(new Vector3(x, land(x, z) + STUMP + 0.52, z)); this.rows.push(plates.row({ id: `t${i}`, text: 'いろはにほ', at: [x, land(x, z) + 0.27, z + 0.52], size: i < 6 ? 0.44 : 0.50, bare: true, floor: 0, shown: 0, when: () => this.open(i) }));
       ctx.interact({ id: `toy:${i}`, at: { pos: this.at[i] }, lift: 0, r: 0.62, near: 1.25, when: () => this.open(i), use: () => this.poke(i) });
     });
+    { const g = ctx.geo(384), w = ctx.ch('竹'); g.group(() => { g.lathe([[0.52, 0], [0.47, 0.06], [0.45, STUMP - 0.05], [0.43, STUMP]], { sides: 13, kind: 'wood', color: '#6b4a35', line: 'bold' }).noise(0.02, 3, 4); g.lathe([[0.43, STUMP], [0.30, STUMP + 0.005], [0, STUMP + 0.005]], { sides: 13, kind: 'wood', color: '#d9b27c', line: 'normal' }); g.lathe([[0.25, STUMP + 0.006], [0.21, STUMP + 0.012]], { sides: 13, kind: 'wood', color: '#a97c4e', line: 'thin' }); }, { word: w });
+      this.stumps = ctx.instances(g, PLACES.map(([x, z], i) => ({ at: [x, land(x, z) - 0.02, z] as V3, yaw: i * 1.9, bright: 0.92 + 0.05 * (i % 4) }))); this.stumps.name = 'stumps'; this.stumps.visible = false; }
     this.note = plates.row({ id: 'where', text: 'いろはにほへとち', at: [9.3, 2.55, 1.0], size: 0.42, bare: true, floor: 0, shown: 0 }); await ctx.breathe();
     const old = plates.taken; plates.taken = (r, i) => { const k = this.rows.indexOf(r); if (k >= 0) this.pluck(k, i); else old(r, i); };
     p.g.hint({ id: 'round', open: () => this.ready && this.now !== null && !this.busy, look: () => { const k = this.next(); return { at: { pos: this.at[k] }, thing: 'one that is not what it says' }; }, show: () => this.poke(this.next()) });
@@ -45,7 +49,7 @@ export class Toy {
   /** After the last picture, or when she comes back another evening. */
   begin(): void {
     const { p } = this, { g } = p; this.ready = true; if (g.num('round') > 0) { // they are hiding again, and somewhere somebody giggles
-      const s = String(store.get('a2d.sat') ?? ''); for (let i = 0; i < 21; i++) if (i !== 10 && !s.includes(`,${i},`)) { p.band.here[i] = false; p.troop.away(i); } p.ctx.cam.cut('play'); p.band.start(); void g.tell('d2.again'); audio.sfx('laugh', { gain: 0.25, pitch: 8, delay: 1.6, pan: 0.5 });
+      const s = String(store.get('a2d.sat') ?? ''); for (let i = 0; i < 21; i++) if (i !== 10 && !s.includes(`,${i},`)) { p.band.here[i] = false; p.troop.away(i); } p.sink(1); this.stage_(true); p.ctx.cam.cut('play'); p.band.start(); void g.tell('d2.again'); audio.sfx('laugh', { gain: 0.25, pitch: 8, delay: 1.6, pan: 0.5 });
     } else { p.band.start(); }
   }
 
@@ -56,17 +60,20 @@ export class Toy {
       void ctx.cam.play('note', 1.6); p.band.play = false; await her.walkTo([AT.countHer[0], AT.countHer[1], AT.countHer[2]], { face: [AT.count[0], 0, AT.count[2]] }); her.settle('shy'); await Promise.race([p.says.wood.say('d2.ask', { now: true }), ctx.wait(1.6)]);
       // when all of them have been found, everybody hides again
       if (first || this.sat.length >= 20) { for (let i = 0; i < 21; i++) { if (i === 10 || !p.band.here[i]) continue; p.band.here[i] = false; if (i % 3 === 0) audio.sfx('pon', { gain: 0.25, pitch: 6 - (i % 5), delay: i * 0.05 }); p.troop.away(i); } void g.tell('d2.again'); }
+      if (first) { audio.sfx('giantstep', { gain: 0.35, pitch: 3, pan: -0.4 }); void ctx.tween(1.6, (k) => { p.sink(k); }).then(() => { this.stage_(true); audio.sfx('tok', { pitch: -3 }); }); }
       for (let k = 0; k < 10; k++) { audio.beat('ひふみよいむなやことと'[k], 0.8, 0.5); this.lamps = k + 1; audio.sfx('light', { gain: 0.25, pitch: k }); await ctx.wait(first ? 0.42 : 0.24); }
       this.deal(n); void ctx.tween(2.2, (k) => { this.gone = k; }); her.settle('stand'); await Promise.race([p.says.all.say('d2.ready', { now: true }), ctx.wait(1.5)]); void her.turnTo(0); void ctx.cam.play('play', 1.6); await ctx.wait(1.2);
     }, { skip: true });
-    her.settle('stand'); if (!this.now) this.deal(n); this.gone = 1; void ctx.cam.play('play', 0.8); p.band.play = true; this.busy = false; g.progress();
+    her.settle('stand'); p.sink(1); this.stage_(true); if (!this.now) this.deal(n); this.gone = 1; void ctx.cam.play('play', 0.8); p.band.play = true; this.busy = false; g.progress();
   }
   /** How many glow-worms have come to count with her, and how far they have flown away again. */
   lamps = 0; gone = 0;
+  /** The stumps are there, or the chest is. */
+  private stage_(on: boolean): void { if (this.stumps.visible === on) return; this.stumps.visible = on; this.p.ctx.app.shadows.dirty = true; }
   private clear(): void { this.now = null; this.things.forEach((t, i) => { if (t) { this.p.ctx.dismiss(t); t.dispose(); this.things[i] = null; } this.rows[i].show = 0; }); this.note.show = 0; this.out.fill(false); }
   private deal(n: number): void {
     const { p } = this, { ctx, g, plates } = p, last = String(store.get('a2d.last') ?? '').split(',').filter(Boolean), r = (this.now = round(n, g.num('seed') || 1, last)); g.mark('seed', (g.num('seed') || 1) + 1); store.set('a2d.last', r.things.map((t) => t.id).join(','));
-    r.things.forEach((s, i) => { const m = MODELS[s.id as ModelId], [x, z] = PLACES[i], t = new Thing(m, ROWS[i >> 2][0] * 2.05 / Math.max(0.62, Math.sqrt(m.h * 1.9))); t.fx.uFx.value.x = 1; ctx.actor(t, [x, land(x, z), z], (m.pose ?? 0.4) + (i % 3 - 1) * 0.25); t.nav = null; t.ground = land; this.things[i] = t; plates.write(this.rows[i], s.says); this.rows[i].show = 1; fx?.puff([x, 0.6, z], { size: 0.5, quiet: true }); });
+    r.things.forEach((s, i) => { const m = MODELS[s.id as ModelId], [x, z] = PLACES[i], t = new Thing(m, (i < 6 ? 0.84 : 1.0) * 2.05 / Math.max(0.62, Math.sqrt(m.h * 1.9))); t.fx.uFx.value.x = 1; ctx.actor(t, [x, up(x, z), z], (m.pose ?? 0.4) + (i % 3 - 1) * 0.25); t.nav = null; t.ground = up; this.things[i] = t; plates.write(this.rows[i], s.says); this.rows[i].show = 1; fx?.puff([x, 0.6, z], { size: 0.5, quiet: true }); });
     audio.sfx('pof', { gain: 0.5 }); this.notes = r.notes.slice(); this.showNote();
   }
   private showNote(): void { const s = this.notes[0]; if (!s) { this.note.show = 0; return; } this.p.plates.write(this.note, s); this.note.show = 1; audio.sfx('ribbit', { pitch: 3 }); void this.p.says.e; }
@@ -75,7 +82,7 @@ export class Toy {
     const { p } = this, s = this.now!.things[i], t = this.things[i]!; if (s.trick && (s.trick !== 'note' || s.note === this.notes[0])) { await this.found(i, s); return; }
     const [act, sound, pitch] = JOKES[s.id] ?? ['jump', 'pop', 0]; t.poke(-0.2); audio.sfx(sound, { pitch, gain: 0.6, pan: p.g.pan(t) }); await Promise.race([t.do(act), p.ctx.wait(1.2)]);
   }
-  private pluck(i: number, slot: number): void { const { p } = this, r = this.rows[i], s = this.now!.things[i]; if (r.slots[slot].c === 'た' && s.trick === 'ta') { void this.found(i, s); return; } p.plates.drop(r, slot); audio.sfx('xylo', { pitch: 4 + slot, gain: 0.5 }); this.things[i]?.poke(-0.25); }
+  private pluck(i: number, slot: number): void { const { p } = this, r = this.rows[i], s = this.now!.things[i]; if (r.slots[slot].c === 'た' && s.trick === 'ta') { void this.found(i, s); return; } p.plates.shake(r, 0.6); audio.sfx('xylo', { pitch: 4 + slot, gain: 0.4 }); void this.poke(i); } // a finger on the name means the thing
   private async found(i: number, s: Standing): Promise<void> {
     const { p } = this, { ctx, g, band, troop } = p, [x, z] = PLACES[i], t = this.things[i]!, own = s.trick === 'note'; this.busy = true; g.mark('found.n', g.num('found.n') + 1);
     p.pon([x, 0.7, z], 1.0, (g.num('found.n') * 2) % 12); this.out[i] = true; const seat = this.free(); if (s.trick === 'ta') { const k = this.rows[i].index('た'); if (k >= 0) { const n = p.plates.free(this.rows[i], k); p.plates.fly(n, AT.chest[0] + 1.0, 2.0, AT.chest[2], { seconds: 0.8, size: 0.4, turns: 2, then: () => p.plates.gone(n) }); } }

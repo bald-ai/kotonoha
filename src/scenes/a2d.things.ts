@@ -30,7 +30,7 @@ export async function buildGround(ctx: SceneCtx, W: { wood: number; soba: number
   ctx.add(g); await ctx.breathe();
   const w = new Water(ctx, { word: W.wood, color: '#4f8fb8', deep: '#1f4a74' }); w.river(AT.runnel.map(([x, z]): V3 => [x, land(x, z) + 0.035, z]), (t) => 0.72 + 0.25 * Math.sin(t * 9), { speed: 0.6, steps: 40 }); w.done(); await ctx.breathe();
   const n = new Nature(ctx, { word: W.wood, season: 'summer', ground: land, seed: 8 }), R = rng(12);
-  for (const [x, z, r, s] of [[3.3, 0.55, 0.30, 1], [2.95, 0.05, 0.20, 2], [7.5, -7.5, 0.55, 3], [11.0, -4.8, 0.85, 4], [-8.9, -1.7, 0.8, 5], [-7.7, -0.7, 0.36, 6], [4.6, -6.0, 0.3, 7], [1.9, -5.9, 0.26, 8], [11.4, -0.6, 0.55, 9]] as const) { n.rock([x, z], { r, seed: s, moss: 0.6 }); await ctx.breathe(); }
+  for (const [x, z, r, s] of [[3.3, 0.55, 0.30, 1], [2.95, 0.05, 0.20, 2], [-5.2, -7.6, 0.55, 3], [11.0, -4.8, 0.85, 4], [-8.9, -1.7, 0.8, 5], [-7.7, -0.7, 0.36, 6], [10.7, -2.6, 0.3, 7], [-5.9, -6.9, 0.26, 8], [11.4, -0.6, 0.55, 9]] as const) { n.rock([x, z], { r, seed: s, moss: 0.6 }); await ctx.breathe(); }
   n.meadow([[-7.5, -7], [10, -7], [11, 1], [-6, 2.4]], 60, { seed: 3, h: 0.30, where: (x, z) => (near(x, z) < 1 ? 0 : Math.hypot(x - AT.moss[0], z - AT.moss[2]) < 1.8 ? 0 : 0.75) }); await ctx.breathe();
   n.meadow([[HILL.x - 10, -18], [HILL.x + 10, -18], [HILL.x + 11, -11.4], [HILL.x - 11, -11.4]], 70, { seed: 5, h: 0.34 }); await ctx.breathe();
   for (let i = 0; i < 9; i++) { const x = R.range(-10, 13), z = R.range(5.6, 9.6); if (Math.abs(x + 7.9) < 4.4 || near(x, z) < 0.9) continue; n.tuft([x, z], { h: R.range(0.28, 0.5), seed: i }); }
@@ -56,7 +56,7 @@ export class Stall {
     const bz = AT.bench[2]; g.box(6.9, 0.075, 0.52, { ...wood, color: '#d2a56e', bevel: 0.018 }).move(X + 0.35, 0.725, bz); for (const x of [-2.9, 0.35, 3.6]) g.box(0.12, 0.73, 0.38, { ...dark, bevel: 0.015 }).move(X + x, 0, bz); g.box(6.5, 0.05, 0.05, dark).move(X + 0.35, 0.26, bz);
     for (const [i, x] of AT.seats.entries()) { const h = STOOL[i]; g.cyl(0.24, 0.27, h, { ...wood, sides: 12, color: '#9a6b48', bevel: 0.015 }).move(x, 0, AT.seatZ); }
     // a basket of eggs, a bucket of leeks, and what cooks need
-    g.group(() => { g.lathe([[0, 0], [0.24, 0], [0.33, 0.20], [0.30, 0.21], [0.21, 0.04], [0, 0.05]], { kind: 'straw', word, color: '#d8b06a', sides: 16 }); for (const [x, z, y] of [[-0.12, 0.06, 0.17], [0.11, 0.09, 0.17], [0.0, -0.11, 0.17], [0.16, -0.08, 0.16], [-0.15, -0.09, 0.16], [0.0, 0.0, 0.26]] as const) g.sphere(1, { kind: 'paper', word, color: '#f7e7d2', seg: 9, line: 'thin' }).scale(0.085, 0.105, 0.085).rotZ(x * 3).move(x, y + 0.04, z); }).move(AT.eggs[0], AT.eggs[1], AT.eggs[2]);
+    g.group(() => { g.lathe([[0, 0], [0.24, 0], [0.33, 0.20], [0.30, 0.21], [0.21, 0.04], [0, 0.05]], { kind: 'straw', word, color: '#d8b06a', sides: 16 }); for (const [x, z, y] of [[-0.17, 0.05, 0.21], [0.17, 0.05, 0.21], [0.0, -0.10, 0.22], [0.0, 0.08, 0.33]] as const) g.sphere(1, { kind: 'paper', word, color: '#f7e2c4', seg: 12, line: 'normal' }).scale(0.112, 0.142, 0.112).rotZ(x * 3).move(x, y + 0.04, z); }).move(AT.eggs[0], AT.eggs[1], AT.eggs[2]);
     g.group(() => { g.lathe([[0, 0], [0.24, 0], [0.29, 0.42], [0.26, 0.42], [0.22, 0.05], [0, 0.05]], { ...wood, sides: 14 }); for (const y of [0.08, 0.33]) g.lathe([[0.255 + y * 0.10, y], [0.270 + y * 0.10, y + 0.025], [0.258 + y * 0.10, y + 0.05]], { ...dark, sides: 14, line: 'thin' }); const r = rng(5); for (let i = 0; i < 9; i++) { const a = i * 0.7, x = Math.cos(a) * 0.12, z = Math.sin(a) * 0.12, l = r.range(-0.12, 0.12); g.tube([[x, 0.1, z], [x * 1.3 + l * 0.4, 0.62, z * 1.3], [x * 1.9 + l, 1.02 + r.range(0, 0.12), z * 1.7]], (t) => 0.036 - 0.012 * t, { kind: 'matte', word, color: '#f3efdc', sides: 6, line: 'thin' }).tint((_x, y) => (y > 0.52 ? '#6fae3e' : undefined)); } }).move(AT.leeks[0], AT.leeks[1], AT.leeks[2]);
     g.lathe([[0, 0.02], [0.34, 0.02], [0.36, 0.20], [0.33, 0.21], [0, 0.20]], { kind: 'stone', word, color: '#8f7a68', sides: 16 }).move(AT.pot[0], AT.pot[1] - 0.02, AT.pot[2]); for (let i = 0; i < 3; i++) g.group(() => { g.lathe([[0, 0], [0.09, 0], [0.17, 0.10], [0.15, 0.10], [0, 0.03]], { kind: 'matte', word, color: '#36588e', sides: 12 }); }).move(X + 0.95, 0.99 + i * 0.05, Z + 0.1);
     // a red lantern, and what there is
@@ -81,18 +81,19 @@ export const STOOL = [0.96, 0.68, 0.42] as const;
 // ─────────────────────────────────────────────────────────── a parasol for a whole tea party
 const HUES: readonly Col[] = ['#e9a04a', '#5f8fc0', '#c86a8e', '#7fb06a', '#f0cf6a', '#6a69ab', '#d9704a', '#57a79a', '#e8b3b9', '#8b5a8c'];
 export class Parasol {
-  readonly u = { value: 0 }; readonly mesh: Mesh; private readonly ctx: SceneCtx;
-  constructor(ctx: SceneCtx, readonly word: number) {
+  readonly u = { value: 0.11 }; readonly mesh: Mesh; private readonly ctx: SceneCtx;
+  constructor(ctx: SceneCtx, readonly word: number, readonly first: number) {
     this.ctx = ctx; const g = ctx.geo(340), n = 20, T = [0.02, 0.22, 0.40, 0.56, 0.70, 0.82, 0.92, 1.0], R = rng(4);
     // paper in rings and patches, every one another colour: uv = around, out. The shader opens it
-    for (let q = 0; q < T.length - 1; q++) for (let i = 0; i < n; i++) { const c = q === T.length - 2 ? '#f6ecd2' : HUES[(i * 3 + q * 7 + (R() < 0.3 ? 1 : 0)) % HUES.length], s = g.begin({ color: c, kind: 'paper', word: this.word, line: 'normal' }); const v = (a: number, t: number): number => { const k = g.v(0, 0, 0, a, t); return k; }, a0 = v(i, T[q]), a1 = v(i + 0.5, T[q]), a2 = v(i + 1, T[q]), b0 = v(i, T[q + 1]), b1 = v(i + 0.5, T[q + 1]), b2 = v(i + 1, T[q + 1]); g.q(b0, b1, a1, a0); g.q(b1, b2, a2, a1); g.q(a0, a1, b1, b0); g.q(a1, a2, b2, b1); g.end(s); }
+    for (let q = 0; q < T.length - 1; q++) for (let i = 0; i < n; i++) { const hue = HUES[(i * 3 + q * 7 + (R() < 0.3 ? 1 : 0)) % HUES.length], c = q === T.length - 2 ? '#f6ecd2' : q === 5 ? '#cf4a34' : hue, s = g.begin({ color: c, kind: 'paper', word: q === 5 ? this.first : this.word, line: 'normal' }); const v = (a: number, t: number): number => { const k = g.v(0, 0, 0, a, t); return k; }, a0 = v(i, T[q]), a1 = v(i + 0.5, T[q]), a2 = v(i + 1, T[q]), b0 = v(i, T[q + 1]), b1 = v(i + 0.5, T[q + 1]), b2 = v(i + 1, T[q + 1]); g.q(b0, b1, a1, a0); g.q(b1, b2, a2, a1); g.q(a0, a1, b1, b0); g.q(a1, a2, b2, b1); g.end(s); }
     const nv = g.nv; void nv; g.rod([0, 0, 0], [0, 3.12, 0], 0.045, { sides: 8, kind: 'wood', color: '#8c5a3c', word: this.word }); g.cyl(0.07, 0.05, 0.16, { sides: 9, kind: 'wood', color: '#33231f', word: this.word }).move(0, 3.02, 0); g.lathe([[0, 0], [0.34, 0], [0.30, 0.12], [0.09, 0.18], [0, 0.18]], { sides: 14, kind: 'stone', color: '#8b8a86', word: this.word }); for (let v = nv; v < g.nv; v++) { g.uvs[v * 2] = -1; g.uvs[v * 2 + 1] = 0; }
     const vert = /* glsl */ `if (uv.x > -.5) { float a = uv.x * ${(TAU / n).toFixed(5)}, t = uv.y, k = uOpen, half_ = abs(fract(uv.x) - .5) * 2.; float th = mix(.135, 1.12, k) * (.93 + .12 * t), L = 2.62 * t, r = sin(th) * L, y = 3.06 - cos(th) * L;
       float pleat = (1. - half_) * (1. - k) * .38 + (1. - half_) * k * .022; r *= 1. - pleat; r += .05 * step(.01, t); wp = vec3(sin(a) * r, y, cos(a) * r) + uFoot; n = normalize(vec3(sin(a) * cos(th), sin(th), cos(a) * cos(th))); wp.x += sin(uTime * 1.1 + wp.z) * .012 * k; } else wp += uFoot;`;
     const o = { uniforms: { uOpen: this.u, uFoot: { value: new Vector3(...AT.umbrella) } }, head: 'uniform float uOpen; uniform vec3 uFoot;', vert };
     this.mesh = ctx.add(g, { material: ctx.own(worldMaterial(o)), depth: ctx.own(depthMaterial(o)) }); this.mesh.frustumCulled = false; this.mesh.name = 'parasol';
   }
-  get open(): number { return this.u.value; } set open(k: number) { this.u.value = k; this.ctx.app.shadows.dirty = true; }
+  /** Even when it is shut it is not a pole: 0 = as shut as an old umbrella gets. */
+  private k = 0; get open(): number { return this.k; } set open(k: number) { this.k = k; this.u.value = 0.11 + 0.89 * k; this.ctx.app.shadows.dirty = true; }
 }
 
 // ─────────────────────────────────────────────────────────── things with names
