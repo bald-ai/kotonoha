@@ -32,6 +32,8 @@ async function at(profile, file, hash = 'manual&cut&cover') {
 }
 const drawn = async (page, name) => { await page.evaluate(() => { window.__k.app.frame(0, true); }); await page.waitForTimeout(400); for (let i = 0; ; i++) { try { await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 120000 }); return; } catch (e) { if (i > 3) throw e; } } }; // (a busy machine needs its time)
 const sorted = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x), same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+/** Everything of a is in b. New fields may come (the new copy knows more), and the clock of the diary goes on. */
+const within = (a, b, path = '') => (/^diary(\.p\.[^.]*)?\.s$/.test(path) ? b >= a - 1e-6 : a && typeof a === 'object' && !Array.isArray(a) ? !!b && typeof b === 'object' && Object.keys(a).every((k) => within(a[k], b[k], path ? `${path}.${k}` : k)) : same(a, b));
 const CLIMBS = [['a1s3', 'in I-3', 16], ['a2s2', 'at the end of II-2', -3], ['a4s4', 'before IV-4', 0]].filter(([p]) => !o.only || o.only === p);
 for (const [place, what, until] of CLIMBS) for (let turn = 1; turn <= 3; turn++) {
   const was_ = bad;
@@ -49,9 +51,9 @@ for (const [place, what, until] of CLIMBS) for (let turn = 1; turn <= 3; turn++)
     ok(Z.scene === A.scene, `the place: ${A.scene} -> ${Z.scene}`); const d = Math.hypot(A.player.at[0] - Z.player.at[0], A.player.at[2] - Z.player.at[2]); ok(d < 1.5, `she stands ${d.toFixed(2)} m from where she stood`);
     ok(same([...(A.game?.bag ?? [])].sort(), [...(Z.game?.bag ?? [])].sort()), `the bag: ${(Z.game?.bag ?? []).join(' ')}`); ok([...(A.game?.known ?? '')].every((c) => Z.game.known.includes(c)), `the signs: ${Z.game?.known}`);
     const grey = Object.keys(A.words).filter((w) => A.words[w] && !Z.words[w]); ok(!grey.length, `the colours of ${Object.values(A.words).filter(Boolean).length} words${grey.length ? `, lost: ${grey}` : ''}`);
-    const lost = Object.keys(SA.flags).filter((f) => !same(SA.flags[f], SZ.flags[f])), secs = Object.keys(SA.sec).filter((k) => !['here', 'engine', 'mountain'].includes(k) && !same(SA.sec[k], { ...SZ.sec[k], ...(k === 'settings' ? SA.sec[k] : {}) }));
+    const lost = Object.keys(SA.flags).filter((f) => !same(SA.flags[f], SZ.flags[f])), secs = Object.keys(SA.sec).filter((k) => !['here', 'engine', 'mountain'].includes(k) && !within({ [k]: SA.sec[k] }, { [k]: SZ.sec[k] }));
     ok(!lost.length, `${Object.keys(SA.flags).length} flags${lost.length ? `, changed: ${lost.map((f) => `${f} ${JSON.stringify(SA.flags[f])} -> ${JSON.stringify(SZ.flags[f])}`).join(', ')}` : ', all the same'}`);
-    ok(!secs.length, `${Object.keys(SA.sec).length} drawers of the save${secs.length ? `, changed: ${secs.map((k) => `${k} ${JSON.stringify(SA.sec[k]).slice(0, 160)} -> ${JSON.stringify(SZ.sec[k]).slice(0, 160)}`).join(' // ')}` : ', all the same'}`);
+    ok(!secs.length, `${Object.keys(SA.sec).length} drawers of the save${secs.length ? `, changed: ${secs.map((k) => `${k} ${JSON.stringify(SA.sec[k]).slice(0, 160)} -> ${JSON.stringify(SZ.sec[k]).slice(0, 160)}`).join(' // ')}` : ', nothing missing or changed'}`);
     ok(now.find(([k]) => k === drawer.old)[1] === was, 'the old copy still has its climb, letter by letter');
     await b.reopen(); await b.step(3, true); await drawn(s.page, `${place}-4-again`); ok((await b.st()).scene === A.scene, 'and the next time the new copy just goes on'); ok(!s.page.problems.length, `${s.page.problems.length} console errors ${s.page.problems[0] ?? ''}`); await s.close();
     break;
