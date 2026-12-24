@@ -84,7 +84,7 @@ export class Play {
   /** What she is after now, for the notebook. */
   private aimed = -1;
   private aim(): void {
-    const n = this.step(), k = this.s.at === 'top' && moonOnTop(this.s) && n ? 8 : n; if (n === 7 && this.s.at === 'top') void this.calls(); if (k === this.aimed) return; this.aimed = k; this.g.goal(AIM[k] ?? null);
+    const n = this.step(), k = this.s.at === 'top' && moonOnTop(this.s) && n ? 8 : n; if (n === 7 && this.s.at === 'top') void this.calls(); if (k === this.aimed) return; this.aimed = k; this.g.goal(AIM[k] ?? 'goal.4-2.i');
   }
   /** Nagi, very far below. He has a boat, and no river. */
   private nagi: ReturnType<Stage['speaker']> | null = null; private calling = false; private readonly nagiAt = new Vector3(11.3, LEDGE.y + 1.75, -2.4);
@@ -289,7 +289,7 @@ export class Play {
     const ctx = this.ctx; save().done = true; store.touch(); this.turn(null);
     for (let i = 0; i < 4; i++) audio.sfx('row', { gain: 0.35, pan: 0.75, delay: 0.6 + i * 1.1 }); void this.hail('かわ！', 'kawa!');
     const left = this.cueEnd - ctx.time; if (left > 0) await ctx.wait(left); if (ctx.gone) return; // the mountain has its last bars, somebody far below has his river, and then it is solved
-    this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud'); await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.way = true; this.g.goal('goal.4-2.i');
+    this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud'); await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.way = true;
     await ctx.wait(9); game.ui.caption(null);
   }
   /** Shows the way on. Set by the scene. */
@@ -518,7 +518,7 @@ export class Play {
   /** False until she stands where the state says. The engine rehearses frames before that, with her at the entrance: where she is then means nothing. */
   private awake = false;
   /** She and the fox are on their feet: life begins. */
-  begin(): void { this.awake = true; this.light(0); this.aimed = -1; if (!this.done) this.aim(); else if (this.way) this.g.goal('goal.4-2.i'); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
+  begin(): void { this.awake = true; this.light(0); this.aimed = -1; if (!this.done) this.aim(); else this.g.goal('goal.4-2.i'); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
 
   update(dt: number): void {
     this.world.blank = !this.seen('night');
