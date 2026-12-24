@@ -112,6 +112,7 @@ test('kanji: KanjiVG finds the same parts inside', () => {
     島: 'bird-top', // KanjiVG: 鳥, partial
     箸: '⺮', // KanjiVG: 竹, as a variant
     光: 'fire-top', // KanjiVG splits the crossbar off
+    電: 'bolt', // KanjiVG: 日 and a loose hook. It is the old lightning, 申, squeezed under the rain
   };
   for (const k of L.KANJI) {
     const inside = KVG[k.char][1];

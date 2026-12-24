@@ -74,6 +74,7 @@ const LANTERN: readonly Row[] = [
   ['faito', 'ファイト！', 'faito!', 'Fight! (It means: you can do it.)', 'Nobody has to hit anybody.'],
   ['merikuri', 'メリークリスマス！', 'merii kurisumasu!', 'Merry Christmas!'],
   ['teeburu', 'テーブル フォー ツー？', 'teeburu foo tsuu?', 'Table for two?'],
+  ['sutaffuonrii', 'スタッフ オンリー', 'sutaffu onrii', 'Staff only.', 'On doors in Japan, just like this.'],
 ];
 
 const SIGNS: readonly Row[] = [
@@ -137,5 +138,7 @@ export const SOUNDS: readonly SoundWord[] = [
   { kata: 'ドカン', romaji: 'dokan', meaning: 'boom' },
   { kata: 'グーグー', romaji: 'guuguu', meaning: 'snoring', once: 'グー', note: 'An empty stomach says the same.' },
   { kata: 'チョキン', romaji: 'chokin', meaning: 'snip' },
+  { kata: 'ポッポー', romaji: 'poppoo', meaning: 'a steam engine, whistling', note: 'Small children call the whole train that.' },
+  { kata: 'ポンポコ', romaji: 'ponpoko', meaning: 'a tanuki, drumming on his belly under the full moon' },
   { kata: 'シーン', romaji: 'shiin', meaning: 'the sound of complete silence', note: 'Japanese has a sound for that.' },
 ];

@@ -158,6 +158,70 @@ const ROWS: readonly Row[] = [
   ['ge.yuki', 'gardener', 'a4.seasons', '雪。', '', 'snow.'],
   ['bear', 'the bear', 'a4.seasons', 'グーグー', 'guuguu', 'a snore, or an empty stomach'],
   ['be.paid', 'Beru', 'a4.elders', 'ゼロ。', 'zero.', 'zero: paid'],
+
+  // ── The long ways round (docs/EXPANSION.md §4 and §5; read in docs/REVIEW-JA-3.md)
+  // a2.bamboo, Nobody Came Looking. What one calls in the oldest game there is
+  ['d2.come', 'somebody in the wood', 'a2.bamboo', 'もう いいよ…', 'mou ii yo…', 'You can come now…', 'It is all right now.'],
+  ['d2.notyet', 'somebody in the wood', 'a2.bamboo', 'まあだだよ。', 'maada da yo.', 'Not yet.'],
+  ['d2.ready', 'everybody in the wood', 'a2.bamboo', 'もう いいよ！', 'mou ii yo!', 'You can come now!'],
+  ['d2.ask', 'whoever has to look', 'a2.bamboo', 'もう いいかい？', 'mou ii kai?', 'Can I come now?'],
+  ['d2.soba', 'a frog', 'a2.bamboo', 'そば！', 'soba!', 'Noodles!'],
+  ['d2.noegg', 'a frog', 'a2.bamboo', 'たまご ぬき！', 'tamago nuki!', 'Without egg!'],
+  ['d2.noleek', 'a frog', 'a2.bamboo', 'ねぎ ぬき！', 'negi nuki!', 'Without leek!'],
+  ['d2.cook', 'the crab', 'a2.bamboo', 'へい、おまち！', 'hei, omachi!', 'Here you are!'],
+  ['d2.tanuki', 'the frogs', 'a2.bamboo', 'たぬき！', 'tanuki!', 'A tanuki! (Or: one bowl of tanuki.)'],
+  ['d2.one', 'the crab, who has heard an order', 'a2.bamboo', 'へい、たぬき いっちょう！', 'hei, tanuki itchou!', 'One tanuki, coming up!'],
+  ['d2.pon', 'the tanuki', 'a2.bamboo', 'ぽん！', 'pon!', 'pop'],
+  ['d2.body', 'a frog, reading からた', 'a2.bamboo', 'からだ？', 'karada?', 'A body?'],
+  ['d2.cards', 'another frog, reading からた', 'a2.bamboo', 'かるた？', 'karuta?', 'Playing cards?'],
+  ['d2.win', 'the tanuki', 'a2.bamboo', 'まいった！', 'maitta!', 'You win!'],
+  ['d2.found', 'the board', 'a2.bamboo', 'みつけた！', 'mitsuketa!', 'Found you!'],
+  ['d2.us', 'twenty tanuki', 'a2.bamboo', 'みつかった！', 'mitsukatta!', 'We have been found!'],
+  ['d2.drum', 'the tanuki, on their bellies', 'a2.bamboo', 'ぽんぽこ ぽん', 'ponpoko pon', "a tanuki's belly drum"],
+  ['d2.count', 'eyes shut, one lamp after the other', 'a2.bamboo', 'ひとつ、ふたつ、みっつ、よっつ、いつつ、むっつ、ななつ、やっつ、ここのつ、とお', 'hitotsu, futatsu, mittsu, yottsu, itsutsu, muttsu, nanatsu, yattsu, kokonotsu, too', 'one to ten'],
+
+  // a2.weather, Two Drops
+  ['d5.goro', 'the thunder, far away', 'a2.weather', 'ごろごろ…', 'gorogoro…', 'thunder, rolling'],
+  ['d5.purr', 'thunder, the size of a cat', 'a2.weather', 'ごろごろ', 'gorogoro', 'a cat, purring'],
+  ['d5.scary', "the thunder's daughter", 'a2.weather', 'こわい…', 'kowai…', 'Scary…'],
+  ['d5.sweet', "the thunder's daughter", 'a2.weather', 'かわいい！', 'kawaii!', 'So sweet!'],
+  ['d5.cat', "the thunder's daughter", 'a2.weather', 'ねこ！', 'neko!', 'A cat!'],
+  ['d5.navel', 'the frogs', 'a2.weather', 'おへそ！', 'oheso!', 'Your belly button!'],
+  ['d5.father', 'her father, on tiptoe', 'a2.weather', 'ごろ… ごろ…', 'goro… goro…', 'thunder that tries not to wake anybody'],
+  ['d5.wedding', 'what people say', 'a2.weather', 'きつねの よめいり', 'kitsune no yomeiri', "the fox's wedding: rain while the sun shines"],
+  ['d5.fair', 'the washing', 'a2.weather', 'はれ！', 'hare!', 'Clear sky!'],
+
+  // a3.office, One Cat, Flat. Beru counts; the whole table is COUNTERS in counting.ts
+  ['d3c.mai', 'Beru', 'a3.office', 'イチマイ！', 'ichimai!', 'one, and flat'],
+  ['d3c.hon', 'Beru', 'a3.office', 'イッポン！', 'ippon!', 'one, and long'],
+  ['d3c.wa', 'Beru', 'a3.office', 'イチワ！', 'ichiwa!', 'one, with wings'],
+  ['d3c.hai', 'Beru', 'a3.office', 'イッパイ！', 'ippai!', 'one cup of it. Also: full'],
+  ['d3c.hiki', 'Beru', 'a3.office', 'イッピキ！', 'ippiki!', 'one, and small, and alive'],
+  ['d3c.dai', 'Beru', 'a3.office', 'イチダイ！', 'ichidai!', 'one machine'],
+  ['d3c.satsu', 'Beru', 'a3.office', 'イッサツ！', 'issatsu!', 'one book'],
+  ['d3c.soku', 'Beru', 'a3.office', 'イッソク！', 'issoku!', 'one pair of shoes'],
+  ['d3c.tou', 'Beru', 'a3.office', 'イットウ！', 'ittou!', 'one, and enormous'],
+  ['d3c.fly', 'Beru, counting umbrellas', 'a3.office', 'イチワ、ニワ、サンワ…', 'ichiwa, niwa, sanwa…', 'one, two, three, with wings'],
+  ['d3c.one', 'Beru', 'a3.office', 'ヒトリ。', 'hitori.', 'one person. Also: alone'],
+  ['d3c.two', 'Beru', 'a3.office', 'フタリ！', 'futari!', 'two people. Also: the two of us'],
+
+  // a3.nighttrain, Nothing Begins with N
+  ['d3.go', 'Beru', 'a3.nighttrain', 'シュッパツ、シンコウ！', 'shuppatsu, shinkou!', 'Departure: the signal says go!'],
+  ['d3.good', 'Beru', 'a3.nighttrain', 'ヨシ！', 'yoshi!', 'Good!'],
+  ['d3.sorry', 'Beru, at every door', 'a3.nighttrain', 'スミマセン。', 'sumimasen.', 'Sorry.'],
+  ['d3.hum', 'the small engine', 'a3.nighttrain', 'ンンン…', 'nnn…', 'its hum'],
+  ['d3.hope', 'the small engine', 'a3.nighttrain', 'ンンン？', 'nnn?', 'its hum, when somebody is behind it'],
+  ['d3.whistle', 'the small engine', 'a3.nighttrain', 'ポッポー！', 'poppoo!', 'toot, toot'],
+  ['d3.taken', 'somebody in the hut', 'a3.nighttrain', 'ハイッテマス！', 'haittemasu!', 'Occupied!'],
+  ['d3.snow', 'a family from far away', 'a3.nighttrain', 'ユキ！ ユキ！', 'yuki! yuki!', 'Snow! Snow!'],
+  ['d3.think', 'a passenger, looking for a word', 'a3.nighttrain', 'エート…', 'eeto…', 'Let me see…'],
+  ['d3.lost', 'everybody', 'a3.nighttrain', 'ン！', 'n!', 'It ends on N!'],
+  ['d3.laugh', 'everybody', 'a3.nighttrain', 'アハハ！', 'ahaha!', 'laughing'],
+
+  // a4.teahouse, Already Here. The flags of the till are made in till.ts
+  ['d4.good', 'the river side of the table', 'a4.teahouse', 'おいしい！', 'oishii!', 'Delicious!'],
+  ['d4.good.k', 'the lantern side of the table', 'a4.teahouse', 'オイシイ！', 'oishii!', 'Delicious!'],
+  ['d4.good.s', 'the stone side of the table', 'a4.teahouse', '好', '', 'like'],
 ];
 
 /** On the Summit the peoples write together. How their mixed lines are read. */

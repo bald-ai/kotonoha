@@ -159,7 +159,7 @@ export const KANJI: readonly Kanji[] = [
     layout: 'lr', parts: [p('人', '亻'), p('木')], story: { truth: 'history', text: 'A person leaning against a tree: rest.' },
   },
   {
-    char: '本', act: 1, scene: 'a1.grove', tier: 'extra', meanings: ['root, origin', 'book'], readings: [on('ほん')], strokes: 5,
+    char: '本', act: 1, scene: 'a1.grove', tier: 'extra', meanings: ['root, origin', 'book', 'used to count long things'], readings: [on('ほん')], strokes: 5,
     layout: 'mark', parts: [p('木'), p('一')], story: { truth: 'history', text: 'A mark at the foot of a tree: the root, where things begin.' },
     note: 'Today it also means "book". And 日本, "where the sun begins", is Japan.',
   },
@@ -389,7 +389,7 @@ export const KANJI: readonly Kanji[] = [
     layout: 'single', parts: [], story: { truth: 'history', text: 'An eye, standing on its end.' },
   },
   {
-    char: '足', act: 3, scene: 'a3.robot', tier: 'extra', meanings: ['foot, leg'], readings: [kun('あし')], strokes: 7,
+    char: '足', act: 3, scene: 'a3.robot', tier: 'extra', meanings: ['foot, leg', 'used to count pairs of shoes'], readings: [kun('あし'), on('そく')], strokes: 7,
     layout: 'single', parts: [], story: { truth: 'history', text: 'A leg on top, and a foot below.' },
   },
   {
@@ -556,6 +556,60 @@ export const KANJI: readonly Kanji[] = [
     layout: 'tb', parts: [p('田'), p('心')], story: { truth: 'history', text: 'A head and a heart: to think of someone.' },
     note: 'The top looks like a rice field. It began as a drawing of the top of a head.',
   },
+
+  // ───────────────────────── The long ways round (docs/EXPANSION.md). Read and checked in docs/REVIEW-JA-3.md
+  {
+    char: '竹', act: 2, scene: 'a2.bamboo', tier: 'extra', meanings: ['bamboo'], readings: [kun('たけ')], strokes: 6,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'Two sprigs of bamboo, with their leaves hanging down.' },
+    note: 'You will find it on top of many things that are made of it: chopsticks, baskets, flutes.',
+  },
+  {
+    char: '電', act: 2, scene: 'a2.weather', tier: 'extra', meanings: ['electricity', 'lightning'], readings: [on('でん')], strokes: 13,
+    layout: 'tb', parts: [p('雨'), p('申', 'bolt')], story: { truth: 'history', text: 'Rain, and under it an old drawing of a flash. It meant lightning, long before there were lamps.' },
+    note: 'It looks like 雷, thunder, with a tail. You can think of a plug.',
+  },
+  {
+    char: '枚', act: 3, scene: 'a3.office', tier: 'extra', meanings: ['used to count flat things'], readings: [on('まい')], strokes: 8,
+    layout: 'lr', parts: [p('木'), p('攵')], story: { truth: 'tradition', text: 'The old books say: a branch, just right for a stick. How it came to count flat things, nobody wrote down.' },
+    note: 'Paper, plates, shirts, tickets, blankets.',
+  },
+  {
+    char: '杯', act: 3, scene: 'a3.office', tier: 'extra', meanings: ['cup', 'used to count cupfuls'], readings: [on('はい')], strokes: 8,
+    layout: 'lr', parts: [p('木'), p('不')], story: { truth: 'history', text: 'Wood on the left, because cups were made of it. It counts what is in them.' },
+    note: 'The right side is there for its sound. Said as いっぱい it also means: full.',
+  },
+  {
+    char: '匹', act: 3, scene: 'a3.office', tier: 'extra', meanings: ['used to count small animals'], readings: [kun('ひき')], strokes: 4,
+    layout: 'single', parts: [], story: { truth: 'tradition', text: 'The old books say: a length of cloth. Then it counted horses. Now it counts cats, frogs and fish.' },
+    note: 'Horses have moved up since. They are counted with 頭 today.',
+  },
+  {
+    char: '傘', act: 3, scene: 'a3.office', tier: 'extra', meanings: ['umbrella'], readings: [kun('かさ')], strokes: 12,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'An open umbrella: the roof, the ribs, the handle.' },
+  },
+  {
+    char: '台', act: 3, scene: 'a3.office', tier: 'extra', meanings: ['stand', 'used to count machines'], readings: [on('だい')], strokes: 5,
+    layout: 'single', parts: [], story: { truth: 'playful', text: 'Think of something that stands on a box and hums. It counts machines.' },
+    note: 'Really it is a short way to write an old sign for a high terrace. Pianos and beds count as machines, too.',
+  },
+  {
+    char: '冊', act: 3, scene: 'a3.office', tier: 'extra', meanings: ['used to count books'], readings: [on('さつ')], strokes: 5,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'Strips of bamboo, tied together with a string. That is what a book was, before there was paper.' },
+  },
+  {
+    char: '頭', act: 3, scene: 'a3.office', tier: 'extra', meanings: ['head', 'used to count big animals'], readings: [on('とう'), kun('あたま')], strokes: 16,
+    layout: 'lr', parts: [p('豆'), p('頁')], story: { truth: 'history', text: 'The right half began as a drawing of a person who is mostly head.' },
+    note: 'The left half is there for its sound. Big animals are counted by the head, as in fifty head of cattle. So are butterflies.',
+  },
+  {
+    char: '車', act: 3, scene: 'a3.nighttrain', tier: 'extra', meanings: ['cart, wheel', 'car'], readings: [kun('くるま'), on('しゃ')], strokes: 7,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'A cart, seen from above: the box in the middle, a wheel on either side, and the axle through all of it.' },
+  },
+  {
+    char: '茶', act: 4, scene: 'a4.teahouse', tier: 'extra', meanings: ['tea'], readings: [on('ちゃ')], strokes: 9,
+    layout: 'tb', parts: [p('艹'), p('人'), p('木')], story: { truth: 'playful', text: 'Think of a person between the leaves and the tree, picking.' },
+    note: 'Cha and tea are the same old word. One went round the world by land, the other by ship.',
+  },
 ];
 
 /**
@@ -598,6 +652,11 @@ export const COMPONENTS: ReadonlyArray<{ char: string; strokes: number; label: s
   { char: '几', strokes: 2, label: 'wind, blowing around', is: '風' },
   { char: '止', strokes: 4, label: 'stop' },
   { char: '巾', strokes: 3, label: 'cloth' },
+  { char: 'bolt', strokes: 5, label: 'a flash of lightning', is: '申' },
+  { char: '攵', strokes: 4, label: 'hand with a stick' },
+  { char: '不', strokes: 4, label: 'not' },
+  { char: '豆', strokes: 7, label: 'a pot on a foot; beans' },
+  { char: '頁', strokes: 9, label: 'head' },
 ];
 
 const BY_CHAR: ReadonlyMap<string, Kanji> = new Map(KANJI.map((k) => [k.char, k]));
@@ -618,7 +677,13 @@ export interface Fusion {
 }
 
 /** Characters whose parts are never handed out as separate pieces: their pieces are shapes, not things. */
-const NOT_FUSABLE = new Set(['春', '朝', '低', '書', '葉', '言', '庭', '箸']);
+const NOT_FUSABLE = new Set(['春', '朝', '低', '書', '葉', '言', '庭', '箸', '電', '枚', '杯', '頭', '茶']);
+
+/**
+ * The hook at the foot of 電 as a loose thing (a2.weather). A private sign: before it is shown the scene draws it once with
+ * addDrawing(TAIL, [the last stroke of glyph('電')]).
+ */
+export const TAIL = '\ue7d0';
 
 export const FUSIONS: readonly Fusion[] = [
   ...KANJI.filter((k) => k.parts.length > 0 && !NOT_FUSABLE.has(k.char)).map(
@@ -627,6 +692,8 @@ export const FUSIONS: readonly Fusion[] = [
   { result: '森', parts: ['林', '木'], layout: 'tri', alt: 'One more tree.' },
   { result: '間', parts: ['門', '月'], layout: 'in', alt: 'The way it was written long ago: moonlight through the crack.' },
   { result: '開', parts: ['閂', '手'], layout: 'in', alt: 'Hands under the bar.' },
+  // the weather house (a2.weather): the cat of thunder gets a tail. A picture for remembering, not where the sign comes from
+  { result: '電', parts: ['雷', TAIL], layout: 'mark', alt: 'Thunder with a tail.' },
 ];
 
 /** Real characters with ugly meanings. fuse() treats them as "no such character" and nobody ever finds out. */

@@ -17,3 +17,8 @@ export * from './curriculum';
 export * from './lines';
 export * from './market';
 export * from './ribbon';
+// the long ways round (docs/EXPANSION.md)
+export * from './bamboo';
+export * from './counting';
+export * from './shiritori';
+export * from './till';
