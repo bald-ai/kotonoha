@@ -102,10 +102,17 @@ async function ends(file, scenes, dir) {
   await s.close(); return r;
 }
 
+/** The whole game: every scene of the tree is in the file, also those that no place list names (the letter!). */
+function complete(file) {
+  const dir = path.join(root, 'src/scenes'), html = fs.readFileSync(file, 'utf8'), ids = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.startsWith('_')).map((f) => f.slice(0, -3)).filter((id) => new RegExp(`\\bid: '${id}'`).test(fs.readFileSync(path.join(dir, `${id}.ts`), 'utf8')) && /^export default/m.test(fs.readFileSync(path.join(dir, `${id}.ts`), 'utf8')));
+  const gone = ids.filter((id) => !new RegExp(`\\bid:["'\`]${id}["'\`]`).test(html)), few = ids.length < CLIMB.length + 3;
+  return [!gone.length && !few, gone.length ? `missing: ${gone.join(', ')}` : `${ids.length} of ${ids.length}, with ${ids.filter((id) => !CLIMB.includes(id)).join(', ')}`];
+}
 async function check(file, scenes, dir) {
   const rows = [], add = async (name, f) => { let r; try { r = await f(); } catch (e) { r = [false, e.message.split('\n')[0]]; } rows.push([name, ...r]); console.log(`${r[0] ? 'ok  ' : 'FAIL'}  ${name}: ${r[1]}`); };
   await add('size', () => size(file)); await add('one file', () => looksInside(file)); await add('file://, no network', () => opens(file)); await add('sandboxed frame', () => sandboxed(file)); await add('no sound system', () => silent(file)); await add('sound', () => sounds(file));
   if (scenes) await add('closing card', () => ends(file, scenes, dir));
+  else await add('all scenes', () => complete(file));
   return rows;
 }
 const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');

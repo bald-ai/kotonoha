@@ -47,8 +47,9 @@ export const allScenes = (only) => ({
     b.onResolve({ filter: /^scenes:all$/ }, () => ({ path: 'all', namespace: 'scenes' }));
     b.onLoad({ filter: /.*/, namespace: 'scenes' }, () => {
       const dir = path.join(root, 'src/scenes'); only = only?.map((id) => (!fs.existsSync(path.join(dir, `${id}.ts`)) && fs.existsSync(path.join(dir, `_${id}.ts`)) ? `_${id}` : id)); // test scenes: systems = _systems.ts
-      const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && /^export default/m.test(fs.readFileSync(path.join(dir, f), 'utf8')))
-        .filter((f) => !only || only.includes(f.slice(0, -3)))
+      const every = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && /^export default/m.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+      // A place may go on in scenes of its own (a4s4-bend, a4s4-letter, a4s4-home belong to a4s4): they come along. Without this rule the letter was missing in the first file of the whole game.
+      const files = every.filter((f) => !only || only.some((id) => f === `${id}.ts` || f.startsWith(`${id}-`)))
         .sort((a, c) => (a.startsWith('_') - c.startsWith('_')) || (a < c ? -1 : 1));
       for (const id of only ?? []) if (!files.includes(`${id}.ts`)) throw new Error(`there is no scene file src/scenes/${id}.ts`);
       return { contents: files.map((f, i) => `import s${i} from './${f}';`).join('\n') + `\nexport default [${files.map((_, i) => 's' + i).join(',')}];`, resolveDir: dir, loader: 'ts', watchDirs: [dir] };
