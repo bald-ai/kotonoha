@@ -33,7 +33,7 @@ const CUP = { koohii: 'mug', kokoa: 'mug', ocha: 'bowl', wain: 'wine', biiru: 'b
 /** What lights the page: the night (red, green, blue), the lantern below on the left, the leaves above. */
 const LIGHT = { night: [0.93, 0.945, 0.985, 0.30, 0.20, 0.07, 0], alone: [0.77, 0.80, 0.90, 0.42, 0.285, 0.10, 0], tree: [0.90, 0.90, 0.92, 0.20, 0.14, 0.06, 0.24] } as const;
 
-const FRAME = { main: [14.6, 9.2], far: [15, 13.2], bloom: [16, 14.6], close: [14.6, 8.5] } as const; type Wide = keyof typeof FRAME;
+const FRAME = { main: [14.6, 9.2], far: [15, 13.2], bloom: [16, 14.6], close: [14.6, 8.5], whole: [41, 23.4] } as const; type Wide = keyof typeof FRAME;
 /** What a word has left in the night once it has been read. */
 const WORD_IS: Partial<Record<string, Partial<NightState>>> = { 'l1:yoru': { stars: 1 }, 'l2:yama': { hill: 1 }, 'l2:kawa': { river: 1 }, 'l5:ki': { tree: 1 }, 'l5:hayashi': { grove: 1 }, 'l5:mori': { wood: 1 }, 'l7:tsuki': { moon: 1 }, 'l11:koohii': { steam: 1 }, 'l8:anata': { name: 1 } };
 
@@ -49,14 +49,16 @@ export default defineScene({
     far: { look: [0, 1.25, 0], yaw: 0, pitch: 2, fov: 28, frame: FRAME.far, parallax: 0.35 },
     bloom: { look: [0, 2.1, 0], yaw: 0, pitch: 1.5, fov: 28, frame: FRAME.bloom, parallax: 0.35 },
     close: { look: [0, -0.62, 0], yaw: 0, pitch: 4, fov: 24, frame: FRAME.close, parallax: 0.3 },
+    // the tree, from its roots to her name, with nothing in front of it
+    whole: { look: [0, 1.5, -14], yaw: 0, pitch: 1.5, fov: 28, frame: FRAME.whole, parallax: 0.5 },
   },
   spawns: { envelope: { at: [0, -40, 0] } },
   async build(ctx) {
     jump('a4s4-letter');
     ctx.reveal.set(0, 1);
     const g = gift(), layout = layoutLetter(g), words = herWords();
-    const name = toHer(g).glyphs.map((q) => q.char), night = new Night(ctx).called(name.slice(0, -1)).drink(CUP[g.drink ?? 'koohii']); await ctx.breathe();
-    const snow = new Snow(ctx, { from: [-17, -9, -36], to: [17, 13, -2], n: 460 });
+    const name = toHer(g).glyphs.map((q) => q.char), night = new Night(ctx).drink(CUP[g.drink ?? 'koohii']); await ctx.breathe(); night.blossom().called(name.slice(0, -1)); await ctx.breathe();
+    const snow = new Snow(ctx, { from: [-23, -10, -36], to: [23, 14, 2], n: 680 });
     const page = new LetterPage(ctx, { layout, scale: SCALE });
     await page.paint();
     page.at.position.set(...REST); page.at.rotation.x = LEAN; page.exact = true;
@@ -70,11 +72,13 @@ export default defineScene({
   },
   async start(ctx) {
     ctx.player.visible = false; ctx.own({ dispose: () => { ctx.player.visible = true; } }); if (last.d.times > 0 && (last.phase === 'home' || last.phase === 'window')) { last.d.again = true; last.words = 0; last.phase = 'envelope'; }
+    if (last.phase === 'still') { await ctx.opened; await ctx.go('a4s4', 'still'); return; }      // she closed the game between the last page and the snow: she has read it, nobody makes her read it again
     here(ctx, 'a4s4-letter', 'envelope');
     await new Reading(ctx, sets.get(ctx)!).run();
   },
 });
 
+const page_ = (s: Set, w: Word) => s.page.layout.lines[w.line];
 class Reading {
   private readonly over: Overlay; private readonly r: Reader; private readonly order: Word[]; private readonly v = new Vector3(); private readonly q = new Quaternion(); private readonly e = new Euler(); private lit: Box | null = null;
   private readonly calm = calm();
@@ -83,7 +87,7 @@ class Reading {
     const inside = L.lines.filter((l) => l.fold).flatMap((l) => L.words.slice(l.first, l.first + l.count)), outside = L.words.filter((w) => !inside.includes(w));
     this.order = [...outside, ...inside];                                                  // first the friendly letter about the weather
     this.outside = outside.length;
-    ctx.app.report('letter', () => ({ phase: last.phase, words: last.words, waiting: this.r.ready, next: this.r.next?.text ?? null, at: this.r.at(this.r.next), seam: this.r.at({ x0: L.at, x1: L.at, y0: L.h / 2, y1: L.h / 2 }), caption: this.over.captionText, leaves: s.night.count, open: Math.round(s.page.open * 100) / 100 }));
+    ctx.app.report('letter', () => ({ phase: last.phase, words: last.words, waiting: this.r.ready, next: this.r.next?.text ?? null, at: this.r.at(this.r.next), seam: this.r.at({ x0: L.at, x1: L.at, y0: L.h / 2, y1: L.h / 2 }), caption: this.over.captionText, gathered: this.over.gathered, leaves: s.night.count, open: Math.round(s.page.open * 100) / 100 }));
   }
   private readonly outside: number;
   private get t(): number { return this.ctx.app.time; }
@@ -97,6 +101,7 @@ class Reading {
   // ───────────────────────────────────────── the way through it
   async run(): Promise<void> {
     const { ctx } = this;
+    if (last.phase === 'inside' && last.words >= this.order.length) last.words = this.order.length - 1;      // she left while the tree was in blossom: the last word waits for her once more, and it all happens again
     this.picture();
     if (last.phase === 'envelope') { audio.scene(null); audio.loop('snow', 0.7); await ctx.opened; await this.envelope(); }
     if (last.phase === 'read') { await this.read(0, this.outside); last.phase = 'fold'; }
@@ -115,7 +120,7 @@ class Reading {
     if (n > 0) { const w = this.order[Math.min(n, this.order.length) - 1]; for (const l of page.layout.lines) if (l.first + l.count - 1 < w.i || (this.order.indexOf(page.layout.words[l.first + l.count - 1]) < n)) this.settle(l.i); if (n >= this.word('l4')) for (const t of words) night.rise(t, [0, 0, 0], LONG_AGO, 0.86); }
     const inside = p === 'inside' || p === 'walk' || p === 'back';
     if (inside) { page.open = 1; hands.glow = 0; night.set({ light: p === 'inside' ? 0.10 : 1, moon: p === 'inside' ? 0 : 1, steam: 0, ...(p === 'inside' && last.words < this.word('l8') ? { name: 0 } : {}) }); }
-    if (p === 'walk' || p === 'back') { night.set({ bloom: 1, light: 1, feast: 1 }); this.s.snow.petals = 0.6; } else this.s.snow.petals = 0;
+    if (p === 'walk' || p === 'back') { night.set({ bloom: 1, spring: 1, light: 1, feast: 1 }); this.s.snow.petals = 0.6; } else this.s.snow.petals = 0;
     this.base = inside ? (p === 'inside' ? 'close' : 'bloom') : n >= this.word('l4') ? 'far' : 'main'; this.cam(this.base, 0);
     audio.scene(null); audio.loop('snow', 0.6);
   }
@@ -149,12 +154,14 @@ class Reading {
   private readonly mid = new Object3D();
 
   // ───────────────────────────────────────── reading
+  /** The words of the open lines leave their meaning at the lower edge, one after the other, so that she has the sentence before it comes. Behind the fold nobody helps any more: by then she can do it. */
+  private gather(w: Word, atOnce = false): void { if (page_(this.s, w).fold || englishOnTap() || w.id === 'desu' || w.id.startsWith('p.')) return; this.over.gather(w.gloss.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), w.giver, atOnce); }
   private async read(from: number, to: number): Promise<void> {
-    const { ctx, r, order } = this, { page } = this.s;
+    const { ctx, r, order } = this, { page } = this.s, at = Math.max(from, last.words); if (at > from && at < to) for (let i = order.indexOf(page.layout.words[page.layout.lines[order[at].line].first]); i < at; i++) this.gather(order[i], true);
     for (let i = Math.max(from, last.words); i < to; i++) {
       const w = order[i]; r.next = w; this.shine(w); this.approach(w);
       await r.touched();
-      r.next = null; if (this.over.captionText) this.over.caption(null); last.words = i + 1; this.leaf(w, this.t); audio.read(w.i, w.giver); game.lex.use(w.text, 'a4.tree:letter');
+      r.next = null; if (this.over.captionText) this.over.caption(null); last.words = i + 1; this.leaf(w, this.t); this.gather(w); audio.read(w.i, w.giver); game.lex.use(w.text, 'a4.tree:letter');
       await this.word_(w);
       if (w.last) { this.dark(); r.quiet(true); await this.line(w.line); r.quiet(false); }
     }
@@ -212,7 +219,9 @@ class Reading {
       case 'l9': snow.freeze(); audio.hush(0, 0.4); audio.loop('snow', 0, 0.4); before = 2.0; after = 0.4; break;           // two seconds of nothing at all
       case 'l10': { // four seconds of nothing at all. Then the English, small. Then every word at once
         await wait(4); this.over.caption(l.english); await wait(1.5);
-        this.cam('bloom', 5); this.lights('tree', 3); night.lonely = 0; night.go({ light: 1, moon: 1 }, 1.6); night.go({ bloom: 1, wood_: 1 }, 4.2, { delay: 0.3, ease: ease.soft }); snow.speed = 1; void ctx.tween(6, (k) => { snow.petals = 0.6 * k; }, ease.linear); audio.hush(1, 1.5); audio.cue('dear'); audio.sfx('leaves', { gain: 0.5, delay: 0.4 }); audio.loop('snow', 0.6); await wait(5); if (last.d.again) { await this.over.narrate(str('re.love')); await wait(0.6); await this.over.narrate(str('re.you')); } return; }
+        // the hands sink, and there it stands, from its roots to her name. It opens from the heart outwards, and then the forest does, to the horizon. Nobody says a word
+        const sink = (k: number): void => { page.at.position.y = REST[1] - 11.5 * k; }; if (this.calm) sink(1); else void ctx.tween(3.4, sink, ease.inOut); ctx.after(3.6, () => this.over.caption(null));
+        this.cam('whole', 5.4); this.lights('tree', 3); night.go({ spring: 1 }, 5.2, { delay: 2.8, ease: ease.linear }); night.lonely = 0; night.go({ light: 1, moon: 1 }, 1.6); night.go({ bloom: 1, wood_: 1 }, 4.2, { delay: 0.3, ease: ease.soft }); snow.speed = 1; void ctx.tween(6, (k) => { snow.petals = 0.6 * k; }, ease.linear); audio.hush(1, 1.5); audio.cue('dear'); audio.sfx('leaves', { gain: 0.5, delay: 0.4 }); audio.loop('snow', 0.6); await wait(12.5); this.cam('bloom', 3.2); if (this.calm) sink(0); else await ctx.tween(2.8, (k) => sink(1 - k), ease.inOut); await wait(1.2); if (last.d.again) { await this.over.narrate(str('re.love')); await wait(0.6); await this.over.narrate(str('re.you')); } return; }
       default: break;
     }
     await wait(before); if (!englishOnTap()) this.over.caption(l.english); await wait(after);
@@ -225,7 +234,7 @@ class Reading {
   private cam(shot: Wide, s: number): void { this.base = shot; this.near = null; const w = this.wide(shot); if (this.calm || s <= 0) this.ctx.cam.cut(w); else void this.ctx.cam.play(w, s); }
   /** The same picture for an upright window: the page low, near her hands, and the whole height above it for the sky. */
   private wide(name: Wide): string | Shot {
-    const { ctx } = this, { page } = this.s, a = ctx.app.width / Math.max(1, ctx.app.height), f = FRAME[name]; if (a >= 1.45) return name;
+    const { ctx } = this, { page } = this.s, a = ctx.app.width / Math.max(1, ctx.app.height), f = FRAME[name]; if (a >= 1.45) return name; if (name === 'whole') { const w = Math.max(29, FRAME.whole[1] * a), p = ctx.cam.shots.whole; return { ...p, look: [0, a < 1 ? 1.5 + (w / a - 23.4) * 0.22 : 1.5, -14], frame: [w, w / a] }; }
     const w = a < 1 && name === 'bloom' ? 21 : a < 1 && name === 'far' ? 17 : f[0], p = ctx.cam.shots[name], low = REST[1] - page.layout.h * SCALE * 0.5 - (a < 1 ? 2.9 : 1.6); return { ...p, look: [0, Math.max(p.look[1], low + w / a / 2), 0], frame: [w, f[1]] };
   }
   private base: Wide = 'main'; private near: readonly [number, number] | null = null;

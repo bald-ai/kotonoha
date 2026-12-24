@@ -9,18 +9,29 @@ import { PANEL_TURN, type S4, type SGeo, type Zone } from './a4s1.season';
 
 const P = (x: number, y: number, z: number): V3 => [x, y, z];
 const one = <T>(i: number, v: T): S4<T | null> => [0, 1, 2, 3].map((k) => (k === i ? v : null)) as unknown as S4<T | null>;
-/** Rounded bar facing the viewer. */
-const barShape = (w: number, h: number, n = 7): V2[] => { const R = h / 2, o: V2[] = []; for (let k = 0; k <= n; k++) { const a = -Math.PI / 2 + (k / n) * Math.PI; o.push([w / 2 - R + Math.cos(a) * R, Math.sin(a) * R]); } for (let k = 0; k <= n; k++) { const a = Math.PI / 2 + (k / n) * Math.PI; o.push([-w / 2 + R + Math.cos(a) * R, Math.sin(a) * R]); } return o; };
+/**
+ * A cloud as it lies on old gold screens (genji-gumo): long and flat, its upper edge a row of round lobes, high in the middle, its lower edge the same but shallow.
+ * The outline is the hull of the lobes: where two of them meet there is a crease, and that is what makes it a cloud and not a plank.
+ */
+const cloudShape = (w: number, h: number, r: Rng): V2[] => {
+  const n = Math.max(3, Math.round(w / (h * 1.35))), N = n * 9, lobes = (k: number, up: number) => Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n, tall = Math.sin(Math.PI * (0.10 + 0.80 * t)); return [(t - 0.5) * w * 0.90 + (r() - 0.5) * h * 0.3, h * k * (0.42 + 0.58 * tall) * (0.80 + 0.40 * r()), (w / n) * (0.62 + 0.16 * r()), up] as const; });
+  const edge = (l: readonly (readonly [number, number, number, number])[], x: number): number => { let y = 0; for (const [cx, high, wide] of l) { const q = (x - cx) / wide; if (q * q < 1) y = Math.max(y, high * Math.sqrt(1 - q * q)); } return y; };
+  const a = lobes(1, 1), b = lobes(0.34, -1), x = (i: number) => (i / N - 0.5) * w * 1.06, o: V2[] = [];
+  for (let i = 0; i <= N; i++) o.push([x(i), -edge(b, x(i)) - 0.008]); for (let i = N; i >= 0; i--) o.push([x(i), edge(a, x(i)) + 0.008]);
+  return o;
+};
 
 // ---------------------------------------------------------------- gold mist
 
 /** Bands of gold leaf that lie along a border while the two sides have different seasons (state 0), and more of them when the whole year is there (state 1). */
 export function mist(g: SGeo): void {
   const r = rng(5), band = (zone: Zone, x: number, y: number, z: number, w: number, more = false) => {
-    // long, thin and calm: the main bar, a shorter one above, a small one below, each with round ends 
-    const h = 0.24 + 0.05 * r(), side = r.sign(), id = g.newId(); w *= 1.25;
-    const p = g.group(() => { for (const [dx, dy, k] of [[0, 0, 1], [side * w * 0.27, h * 0.92, 0.50], [-side * w * 0.33, -h * 0.92, 0.36]] as const) { const s = barShape(w * k, h); g.poly(s.map(([a, b]) => P(a + dx, b + dy, -Math.abs(dy) * 0.12)), { kind: 'cloud', color: '#f0cf7a', id, line: 'thin' }); } }).move(x, y, z);
-    g.sea(p, { c: more ? [null, '#f0cf7a', null, null] : ['#f0cf7a', '#f0cf7a', null, null], zone, root: P(x, y, z), wait: 0.05 + r() * 0.22, bare: false });
+    // a long one, and half hidden behind its shoulder a shorter one that drifts the other way
+    const h = 0.40 + 0.10 * r(), side = r.sign(); w *= 1.42;
+    for (const [dx, dy, dz, k] of [[side * w * 0.34, h * 0.52, -0.10, 0.56], [0, 0, 0, 1]] as const) {
+      const p = g.poly(cloudShape(w * k, h * (0.62 + 0.38 * k), r).map(([a, b]) => P(a + dx, b + dy, dz)), { kind: 'matte', color: '#eec56a', id: g.newId(), line: 'thin' }).move(x, y, z), y0 = y + dy - h * 0.25, col = (_x: number, v: number): Col => { const t = clamp((v - y0) / (h * 1.05), 0, 1), q = t * t * (3 - 2 * t); return [lerp(0.93, 1.0, q), lerp(0.70, 0.93, q), lerp(0.30, 0.68, q)] as unknown as Col; };
+      g.sea(p, { c: more ? [null, col, null, null] : [col, col, null, null], zone, root: P(x, y, z), wait: 0.05 + r() * 0.22, bare: false });
+    }
   };
   for (const [x, y, z, w] of [[5.0, 0.05, -1.4, 2.2], [5.1, 0.12, 2.0, 2.2], [6.0, 0.35, 5.2, 2.5], [6.6, 0.30, 7.9, 2.6]] as const) band('mistSE', x, y, z, w);
   for (const [x, y, z, w] of [[-8.2, 0.05, -2.6, 1.8], [-8.6, 0.08, 0.2, 2.0], [-9.0, 0.15, 4.2, 2.2], [-9.9, 0.30, 7.6, 2.6]] as const) band('mistSW', x, y, z, w);

@@ -130,11 +130,13 @@ export class Gust {
 
 /** A word that is not in a stone: the tile and its letters, moved as one thing. Move `position`, `rotation`, `scale`, then sync(). */
 export class Loose {
-  private readonly glyphs: InkGlyphs;
+  private readonly glyphs: InkGlyphs; private n = 0;
   constructor(ctx: SceneCtx, readonly mesh: Mesh, text: string) {
-    const cs = [...text]; this.glyphs = ink.signs(ctx, cs.length); this.glyphs.mesh.matrixWorldAutoUpdate = true;
+    const cs = [...text]; this.n = cs.length; this.glyphs = ink.signs(ctx, cs.length); this.glyphs.mesh.matrixWorldAutoUpdate = true;
     cs.forEach((c, i) => this.glyphs.add(c, { position: [0, (cs.length - 1) / 2 - i, 0.075], size: 0.94, style: 'paint', color: [0.10, 0.085, 0.11], opacity: 1, wet: 0.2 })); this.visible = false;
   }
+  /** Another word on the same tile (no longer than the first one). */
+  say(text: string): void { const cs = [...text]; for (let i = 0; i < this.n; i++) { this.glyphs.setOpacity(i, i < cs.length ? 1 : 0); if (i < cs.length) { this.glyphs.setChar(i, cs[i]); this.glyphs.place(i, [0, (cs.length - 1) / 2 - i, 0.075], undefined, 0.94); } } }
   get position(): Vector3 { return this.mesh.position; }
   get visible(): boolean { return this.mesh.visible; }
   set visible(on: boolean) { this.mesh.visible = on; this.glyphs.mesh.visible = on; }

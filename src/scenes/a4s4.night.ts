@@ -35,10 +35,11 @@ export interface NightState {
   /** the leaves light up branch by branch */ feast: number;
   /** her name on the highest twig */ name: number;
   /** every word is a flower */ bloom: number;
+  /** and then the whole forest, from here to the horizon */ spring: number;
   /** how bright the whole stage is */ light: number;
   /** how bright the brush stroke is */ wood_: number;
 }
-const ZERO_STATE: NightState = { stars: 0, hill: 0, river: 0, dot: 0, tree: 0, grove: 0, wood: 0, pour: 0, moon: 0, breath: 0, steam: 0, feast: 0, name: 0, bloom: 0, light: 1, wood_: 1 };
+const ZERO_STATE: NightState = { stars: 0, hill: 0, river: 0, dot: 0, tree: 0, grove: 0, wood: 0, pour: 0, moon: 0, breath: 0, steam: 0, feast: 0, name: 0, bloom: 0, spring: 0, light: 1, wood_: 1 };
 const KEYS = Object.keys(ZERO_STATE) as (keyof NightState)[];
 
 const DEPTH = /* glsl */ `
@@ -48,16 +49,25 @@ bool behind() { return metres(texture(tDepth, gl_FragCoord.xy / uScreen * uUse).
 `;
 const HEAD = /* glsl */ `precision highp float; precision highp int; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform float uTime; `;
 
+/**
+ * A crown is not a cloud of single flowers, it is a dozen cushions, each lit from above and from the moon on the right, dark underneath: -1 (deep in the shade) .. 1 (in the light).
+ * The shader of the leaves does the same sum (CLUMP), so that both know the same cushions.
+ */
+const CUSHIONS: readonly (readonly [number, number, number])[] = [[-11.2, 1.2, 2.9], [-8.9, 5.9, 3.1], [-5.4, 8.7, 2.9], [-6.1, 3.4, 2.8], [-2.0, 10.2, 2.8], [-1.6, 6.0, 3.0], [2.6, 9.2, 2.9], [2.9, 5.0, 2.8], [6.4, 7.4, 3.0], [7.2, 3.2, 2.8], [10.4, 5.0, 3.0], [11.0, 0.6, 2.9]];
+export function clumpLight(x: number, y: number): number { let best = 9, l = 0; for (const [cx, cy, R] of CUSHIONS) { const dx = (x - cx) / R, dy = (y - cy) / (R * 0.82), d = dx * dx + dy * dy; if (d < best) { best = d; l = 0.42 * dx + 0.88 * dy; } } return Math.max(-1, Math.min(1, l * 1.15)); }
+const CLUMP = `float clump(vec2 p) { float best = 9., l = 0.; vec3 c[${CUSHIONS.length}] = vec3[](${CUSHIONS.map((c) => `vec3(${c.map((v) => v.toFixed(2)).join(', ')})`).join(', ')}); for (int i = 0; i < ${CUSHIONS.length}; i++) { vec2 d = (p - c[i].xy) / vec2(c[i].z, c[i].z * .82); float q = dot(d, d); if (q < best) { best = q; l = .42 * d.x + .88 * d.y; } } return clamp(l * 1.15, -1., 1.); }\n`;
+
 // ───────────────────────────────────────── leaves of light
-const LEAF_VERT = HEAD + /* glsl */ `
+const LEAF_VERT = HEAD + CLUMP + /* glsl */ `
 in vec2 position; in vec4 iA; in vec4 iB; in vec4 iC; in vec4 iD;    // iA: from, born · iB: to, size · iC: signs · iD: people 1..3, chance, brush time, how many signs
-uniform vec4 uN0; uniform vec4 uN1; uniform vec4 uN2; uniform vec4 uAir_; uniform vec4 uAlone;
-out vec2 vQ; flat out vec4 vC; flat out vec4 vL; flat out vec4 vM; flat out vec3 vT;
+uniform vec4 uN0; uniform vec4 uN1; uniform vec4 uN2; uniform vec4 uAir_; uniform vec4 uAlone; uniform vec4 uTree;
+out vec2 vQ; flat out float vCore; flat out float vSun; flat out vec4 vC; flat out vec4 vL; flat out vec4 vM; flat out vec3 vT;
 void main() {
   float age = uTime - iA.w; gl_Position = vec4(2., 2., 2., 1.); if (age < 0. || iB.w <= 0.) return;
   float r = iD.y, k = clamp(age / (1.9 + r * .9), 0., 1.), e = 1. - pow(1. - k, 3.), arc = sin(k * 3.14159);
   vec3 p = mix(iA.xyz, iB.xyz, vec3(e, 1. - pow(1. - k, 2.2), smoothstep(.0, 1., k)));
   p += arc * vec3((r - .5) * 3.2 + sin(age * 2.6 + r * 40.) * .5, .8 + r, 1.6);
+  { vec3 q = (iB.xyz - uTree.xyz) / uTree.w; vCore = exp(-pow(q.x / 7.5, 2.) - pow((q.y - 3.4) / 4.6, 2.)); vSun = clump(q.xy); }      // how near to the heart of the crown: there the light sits
   float hung = smoothstep(.75, 1., k), sway = sin(uTime * (.55 + r * .5) + r * 60. + iB.x * .35) * (.05 + .10 * uAir_.x) + uAir_.y * .22;
   p.x += hung * sway * .55; p.y += hung * abs(sway) * -.10;
   float bloom = smoothstep(iD.z * .55 + r * .12, iD.z * .55 + r * .12 + .30, uN2.x), n = iD.w, L = (n < .5 ? 1.15 : n < 1.5 ? 1.02 : n < 2.5 ? 1.46 : .62 + .385 * n) * iB.w, Wd = (n < 1.5 ? .76 : n < 2.5 ? .70 : .62) * iB.w;
@@ -72,7 +82,7 @@ void main() {
   vT = iD.x < 1.5 ? vec3(1., .54, .38) : iD.x < 2.5 ? vec3(.50, .80, 1.) : vec3(1., .76, .28);
 }`;
 const LEAF_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + NOISE + INK_READ + INK_TILE + /* glsl */ `
-in vec2 vQ; flat in vec4 vC; flat in vec4 vL; flat in vec4 vM; flat in vec3 vT; out vec4 o;
+in vec2 vQ; flat in float vCore; flat in float vSun; flat in vec4 vC; flat in vec4 vL; flat in vec4 vM; flat in vec3 vT; out vec4 o;
 uniform sampler2D uPaperT; uniform vec4 uN2_;
 void main() {
   if (behind()) discard;
@@ -89,7 +99,7 @@ void main() {
   T = mix(T, vec3(1., .74, .32), vM.w * .55 * (1. - fl)); float vein = smoothstep(px * 1.4, 0., abs(p.x + .02 * sin(p.y * 9.))) * .22, f = texture(uPaperT, p * .35 + vM.z).g;
   C = 1.06 * mix(vec3(1., .955, .85), T, .13 + .37 * smoothstep(.10, .52, abs(p.x) / W + .10 * abs(p.y) / L)) * (.90 + .16 * smoothstep(W * .5, 0., abs(p.x)) + f * .12 - vein * .7 * (1. - fl));
   C *= mix(vec3(1.), vec3(1.02, .90, .64), vM.w * .85 * (1. - fl));
-  if (fl > 0.) { float r = length(p) / (.6 * S); vec3 F = mix(vec3(.98, .56, .66), vec3(1., .90, .91), smoothstep(.10, .66, r)); F *= mix(vec3(1.), vec3(.86, .72, .84), smoothstep(.35, 1., vM.z) * .85); F = mix(F, vec3(1., .80, .42), smoothstep(.20, .12, r)); C = mix(C, F, smoothstep(.1, .8, fl)); T = mix(T, vec3(.80, .46, .54), fl); glow *= 1. - .45 * fl; }
+  if (fl > 0.) { float r = length(p) / (.6 * S); vec3 F = mix(vec3(.98, .56, .66), vec3(1., .90, .91), smoothstep(.10, .66, r)); F *= mix(vec3(1.), vec3(.66, .50, .76), smoothstep(.25, -.75, vSun + (vM.z - .5) * .5) * .85); F = mix(F, vec3(1., .965, .90) * mix(1., .94, r), clamp(smoothstep(.0, .9, vSun + (vM.z - .5) * .4) * .80 + vCore * .22, 0., .92)); F = mix(F, vec3(1., .74, .36), smoothstep(.20, .12, r)); C = mix(C, F, smoothstep(.1, .8, fl)); T = mix(T, vec3(.80, .46, .54), fl); glow *= 1. - .45 * fl; }
   // the word it carries
   float n = vL.z; if (n > .5 && fl < .95) {
     float gs = (n < 1.5 ? .58 : n < 2.5 ? .46 : .385) * S, st = gs * .98, i = floor((n * st * .5 - p.y) / st);
@@ -133,13 +143,15 @@ const DUST_VERT = HEAD + /* glsl */ `
 in vec2 position; in vec4 iA; in vec4 iB;       // iA: place, size · iB: kind (0 star, 1 far leaf, 2 blossom, 3 falling light), when, chance, tint
 uniform vec4 uN0; uniform vec4 uN1; uniform vec4 uN2; uniform vec4 uAir_; uniform vec4 uHands; out vec2 vP; flat out vec4 vK; flat out vec3 vC;
 void main() {
-  gl_Position = vec4(2., 2., 2., 1.); float r = iB.z, k = 0., s = iA.w; vec3 p = iA.xyz, c = vec3(1.); float tw = .5 + .5 * sin(uTime * (.8 + 2.2 * r) + r * 90.);
+  gl_Position = vec4(2., 2., 2., 1.); float r = iB.z, k = 0., s = iA.w, far_ = 0.; vec3 p = iA.xyz, c = vec3(1.); float tw = .5 + .5 * sin(uTime * (.8 + 2.2 * r) + r * 90.);
   if (iB.x < .5) { k = smoothstep(iB.y * .7, iB.y * .7 + .3, uN0.x) * (.35 + .65 * tw * tw); c = mix(vec3(.80, .88, 1.), vec3(1., .90, .68), iB.w); }
-  else if (iB.x < 1.5) { k = smoothstep(iB.y, iB.y + .08, uN1.z) * (.55 + .45 * tw); s *= 1. + .8 * exp(-pow((uN1.z - iB.y - .06) * 22., 2.)); c = iB.w < .34 ? vec3(1., .56, .40) : iB.w < .67 ? vec3(.56, .80, 1.) : vec3(1., .80, .40); c = mix(c, vec3(1., .90, .80), uN2.x * .8); k *= 1. + .5 * uN2.x; }
-  else if (iB.x < 2.5) { float b = iB.y * .55 + r * .14; k = smoothstep(b, b + .22, uN2.x) * (.88 + .12 * tw); s *= smoothstep(b, b + .30, uN2.x) * (1. + .25 * sin(clamp((uN2.x - b) / .3, 0., 1.) * 3.14)); c = mix(vec3(1., .92, .93), vec3(.95, .62, .74), iB.w * iB.w * .95) * mix(vec3(.93, .84, .96), vec3(1.), fract(r * 7.)); p.x += sin(uTime * .6 + r * 40.) * .05; }
+  else if (iB.x < 1.5) { k = smoothstep(iB.y, iB.y + .08, uN1.z) * (.55 + .45 * tw); s *= 1. + .8 * exp(-pow((uN1.z - iB.y - .06) * 22., 2.)); c = iB.w < .34 ? vec3(1., .56, .40) : iB.w < .67 ? vec3(.56, .80, 1.) : vec3(1., .80, .40); c = mix(c, vec3(1., .90, .80), uN2.x * .8); k *= 1. + .5 * uN2.x * (1. - uAir_.z);
+    float w = iB.y * .72 + r * .10, sp = smoothstep(w, w + .16, uAir_.z); if (sp > 0.) { far_ = sp; s *= 1. + sp * 1.55 + .9 * exp(-pow((uAir_.z - w - .12) * 11., 2.)); c = mix(c, mix(mix(vec3(1., .95, .92), vec3(1., .72, .82), iB.w), vec3(.56, .50, .80), iB.y * iB.y * .55), sp); k = mix(k, .97 - .30 * iB.y, sp); } }
+  else if (iB.x < 2.5) { float b = iB.y * .55 + r * .14; k = smoothstep(b, b + .22, uN2.x) * (.92 + .08 * tw); s *= smoothstep(b, b + .30, uN2.x) * (1. + .25 * sin(clamp((uN2.x - b) / .3, 0., 1.) * 3.14)); float t = iB.w; c = t < .5 ? mix(vec3(1.05, .985, .88), vec3(1., .80, .86), t * 2.) : mix(vec3(1., .80, .86), vec3(.60, .42, .66), t * 2. - 1.); c *= .95 + .10 * fract(r * 7.); p.x += sin(uTime * .6 + r * 40.) * .05; }
   else { float t = uN0.w * 1.5 - r * .5; if (t <= 0. || t >= 1.) return; float e = t * t * (3. - 2. * t); vec3 q = mix(uHands.xyz, uHands.xyz * vec3(-1., 1., 1.), step(.5, fract(r * 57.))); p = mix(p, q, vec3(e, t * t * .6 + e * .4, e)); p.x += sin(t * 9. + r * 30.) * .4 * (1. - t); k = smoothstep(0., .1, t) * smoothstep(1., .86, t) * 1.3; c = vec3(1., .86, .56); }
   if (k <= .004) return;
-  vP = position; vK = vec4(iB.x, k * uN2.y * (iB.x > .5 && iB.x < 2.5 ? mix(1., 1. - uAir_.w, 1.) : 1.), r, iB.w); vC = c; vec4 v = viewMatrix * vec4(p, 1.); v.xy += position * s; gl_Position = projectionMatrix * v;
+  vP = position; vec2 fl = position; if (iB.x > 1.5 && iB.x < 2.5) { float an = r * 57., sq = .42 + .58 * sqrt(fract(r * 23.)), ca = cos(an), sa = sin(an); fl = mat2(ca, sa, -sa, ca) * (position * vec2(1., sq)); }
+  vK = vec4(iB.x + far_ * .45, k * uN2.y * (iB.x > .5 && iB.x < 2.5 ? mix(1., 1. - uAir_.w, 1.) : 1.), r, iB.w); vC = c; vec4 v = viewMatrix * vec4(p, 1.); v.xy += fl * s; gl_Position = projectionMatrix * v;
 }`;
 const DUST_FRAG = HEAD.replace('uniform mat4 projectionMatrix;', '') + DEPTH + /* glsl */ `
 in vec2 vP; flat in vec4 vK; flat in vec3 vC; out vec4 o;
@@ -149,6 +161,9 @@ void main() {
     float th = atan(vP.x, vP.y) + vK.z * 7., pt = .60 + .32 * pow(abs(cos(th * 2.5)), .6), d = r - pt, a = smoothstep(.07, -.05, d); vec3 q = mix(c * vec3(1., .86, .88), c, smoothstep(.1, .55, r)); q = mix(q, vec3(1., .80, .42), smoothstep(.20, .10, r));
     float g = exp(-max(d, 0.) * 7.) * .10 * (1. - r); o = vec4(q * a * .97 + c * g * (1. - a), a * .95) * k * uFade; return;
   }
+  if (vK.x > 1.01) {                                                                  // a tuft of blossom far away: a soft cloud with a scalloped edge, lighter above
+    float sp = (vK.x - 1.) / .45, th = atan(vP.x, vP.y) + vK.z * 40., e = .70 + .20 * abs(sin(th * 2.5)) + .07 * sin(th * 7. + vK.z * 90.), a = smoothstep(e, e - .22, r) * sp, g = (pow(1. - r, 2.6) * .55 + smoothstep(.34, .10, r)) * (1. - sp);
+    vec3 q = c * (.86 + .20 * smoothstep(-.7, .8, vP.y)) + vec3(.10, .06, .02) * smoothstep(.5, .0, r); o = vec4(q * a + c * g, a * .94 + g * .25) * k * uFade; return; }
   float g = pow(1. - r, 2.6) * .55 + smoothstep(.34, .10, r); if (vK.x < .5) { vec2 q = abs(vP); g = smoothstep(.30, .05, r) + .5 * smoothstep(.10, .0, min(q.x, q.y)) * (1. - r) * (1. - r) * step(.55, vK.z); }
   o = vec4(c * g * k, g * k * .25) * uFade;
 }`;
@@ -257,6 +272,9 @@ void main() {
     C = mix(C, vec3(.105, .190, .420), body * here * .92); C += (vec3(.52, .76, 1.) * (.16 + .95 * smoothstep(.47, .72, f) * smoothstep(.30, .66, fine)) + vec3(1., .92, .72) * uMoon.x * .55 * smoothstep(.60, .74, fine) + vec3(.75, .85, 1.) * exp(-pow((1. - t - uN0.z * 1.06) * 13., 2.))) * body * here;
     C += vec3(.42, .56, .86) * smoothstep(.22, 0., abs(abs(q) - 1.02)) * here * .26; }
   C += step(.965, g.r) * smoothstep(.5, .9, m.b) * (.25 + .75 * dot(L, vec3(.33))) * .8;
+  if (uN2.x > 0.) {                                                                  // a carpet of petals under every tree, thick near the trunk, and the water carries some of them
+    float thick = clamp(dot(L, vec3(.42)), 0., 1.2) * uN2.x; for (int i = 0; i < 2; i++) { vec2 q = vW.xz * (i == 0 ? vec2(1.15, .62) : vec2(1.9, 1.05)) + float(i) * 7.3, c = floor(q); vec3 h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))) * 43758.5); vec2 e = fract(q) - .5 - (h.xy - .5) * .55; float an = h.z * 6.28, ca = cos(an), sa = sin(an); e = vec2(e.x * ca - e.y * sa, e.x * sa + e.y * ca); float pt = smoothstep(.24, .15, length(e * vec2(1., 1.9))) * step(1. - .95 * thick * smoothstep(.30, .66, m.r * .6 + n.g * .4), fract(h.z * 17.3)) * smoothstep(70., 30., -vW.z); C = mix(C, mix(vec3(.98, .72, .82), vec3(1., .93, .93), h.x) * (.55 + .5 * thick), pt * .85); }
+  }
   C = mix(C * vec3(.20, .27, .46), C, uN2.y); float dep = vDep; oA = vec4(C, .04 + .10 * (1. - fold)); float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz; oB = vec4(iz, 40., 900., floor(.30 * .5 * 31. + .5) + min(sl * 12., .96));
 }`;
 /** Height of the snow under the trees. */
@@ -351,7 +369,7 @@ export class Night {
   readonly size: number;
   constructor(readonly ctx: SceneCtx, o: { capacity?: number; at?: V3; size?: number; only?: boolean } = {}) {
     const capacity = this.capacity = o.capacity ?? 184, zoom = this.size = o.size ?? 1; if (o.at) this.at = o.at;
-    const plan = this.plan = plantTree(180), at = this.at, common = { ...hideUniforms(ctx), uTime: U.uTime, uNoise: U.uNoise, uPaperT: U.uPaperT, uN0: { value: this.n0 }, uN1: { value: this.n1 }, uN2: { value: this.n2 }, uAir_: { value: this.air }, uMoon: { value: this.moonV }, uHands: { value: this.hands }, uAlone: { value: this.alone } };
+    const plan = this.plan = plantTree(180), at = this.at, common = { ...hideUniforms(ctx), uTime: U.uTime, uNoise: U.uNoise, uPaperT: U.uPaperT, uN0: { value: this.n0 }, uN1: { value: this.n1 }, uN2: { value: this.n2 }, uAir_: { value: this.air }, uMoon: { value: this.moonV }, uHands: { value: this.hands }, uAlone: { value: this.alone }, uTree: { value: new Vector4(at[0], at[1], at[2], zoom) } };
     this.atlas = new InkAtlas(ink.painter, { size: 2048, tile: 128, thirst: 0.08, weight: 1.12 }); ctx.own(this.atlas);
     const again = () => { this.atlas.repaint(); this.atlas.flush(); }; ink.app.canvas.addEventListener('webglcontextrestored', again); ctx.own({ dispose() { ink.app.canvas.removeEventListener('webglcontextrestored', again); } });
     const r = rng(23);
@@ -361,14 +379,12 @@ export class Night {
     // far to near: stars, moon, mountain, wood, grove, tree, leaves, mist
     const dust = quad(), A: number[] = [], B: number[] = [], sm = (k: number, a: V3, s: number, when: number, tint: number) => { A.push(a[0], a[1], a[2], s); B.push(k, when, r(), tint); };
     for (let i = 0; i < 230; i++) { const x = (r() - 0.5) * 124, y = 4 + Math.pow(r(), 0.8) * 46; sm(0, [x, y, -86], 0.30 + 0.75 * r() ** 5, r(), r() < 0.4 ? 1 : 0); }
-    const wood = this.wood(r); wood[0].s = zoom; this.lamps = wood.slice(0, 10); for (const w of wood.slice(1)) { const far = w.kind === 2; const list = plan.slots; for (let i = w.start; i < list.length; i += far ? 3 : 2) { const s = list[i]; sm(1, [w.x + s.x * w.mirror * w.s, w.y + s.y * w.s, w.z + s.z * w.s], (far ? 0.42 : 0.50) * Math.sqrt(w.s) * (0.8 + 0.5 * r()), Math.min(0.9, w.when + s.t * (1 - w.when) * 0.9), r()); } }
+    const wood = this.wood(r); wood[0].s = zoom; this.lamps = wood.slice(0, 10); let groveEnd = 0; for (const w of [...wood.slice(1)].sort((a, b) => a.kind - b.kind || a.z - b.z)) { const far = w.kind === 2; const list = plan.slots; if (far && !groveEnd) groveEnd = A.length / 4; for (let i = far ? w.start : 0; i < list.length; i += far ? 3 : 1) { const s = list[i]; sm(1, [w.x + s.x * w.mirror * w.s, w.y + s.y * w.s, w.z + s.z * w.s], (far ? 0.42 : 0.50) * Math.sqrt(w.s) * (0.8 + 0.5 * r()), Math.min(0.9, w.when + s.t * (1 - w.when) * 0.9), r()); } }
     const starsEnd = 230, farEnd = A.length / 4;
-    for (const s of plan.slots) for (let k = 0; k < 3; k++) { const a = r() * 6.28, q = 0.35 + 0.65 * r(); sm(2, [at[0] + (s.x + Math.cos(a) * q) * zoom, at[1] + (s.y + 0.35 + Math.sin(a) * q * 0.8) * zoom, at[2] + (s.z + 0.1) * zoom], (0.20 + 0.26 * r()) * zoom, s.t, r()); }
-    const bloomEnd = A.length / 4;
     for (let i = 0; i < 150; i++) { const s = plan.slots[Math.floor(r() * plan.slots.length)]; sm(3, [at[0] + s.x, at[1] + s.y, at[2] + s.z], 0.16 + 0.12 * r(), 0, r()); }
     dust.setAttribute('iA', new InstancedBufferAttribute(new Float32Array(A), 4)); dust.setAttribute('iB', new InstancedBufferAttribute(new Float32Array(B), 4)); dust.instanceCount = A.length / 4;
     const part = (a: number, b: number): Mesh => { const g = quad(); g.setAttribute('iA', new InstancedBufferAttribute(new Float32Array(A.slice(a * 4, b * 4)), 4)); g.setAttribute('iB', new InstancedBufferAttribute(new Float32Array(B.slice(a * 4, b * 4)), 4)); g.instanceCount = b - a; return new Mesh(g, dustM); };
-    const dustM = lightMaterial(DUST_VERT, DUST_FRAG, common);
+    const dustM = (this.dustM = lightMaterial(DUST_VERT, DUST_FRAG, common));
     const all = !o.only, put = (m: Mesh, keep = all): Mesh => { if (keep) return stage(ctx, m); m.visible = false; m.geometry.dispose(); return m; };
     const stars = put(part(0, starsEnd));
     this.moonMesh = put(new Mesh(plane(52, 52, [20.5, 15.5, -84], 1), lightMaterial(SHEET_VERT, MOON_FRAG, common)));
@@ -380,21 +396,21 @@ export class Night {
       return new Mesh(g, brush);
     };
     const brush = lightMaterial(BRUSH_VERT, BRUSH_FRAG, { ...common, uWide: { value: 1.7 } });
-    const woods = put(mk(wood.filter((w) => w.kind === 2).sort((a, b) => a.z - b.z), treeGeometry(plan, 0.09))), far = put(part(starsEnd, farEnd));
-    const second = put(mk(wood.filter((w) => w.kind === 1), treeGeometry(plan))), first = stage(ctx, mk(wood.filter((w) => w.kind === 0), treeGeometry(plan)));
+    const woods = put(mk(wood.filter((w) => w.kind === 2).sort((a, b) => a.z - b.z), treeGeometry(plan, 0.09))), far = put(part(groveEnd, farEnd));
+    const second = put(mk(wood.filter((w) => w.kind === 1), treeGeometry(plan))), near2 = put(part(starsEnd, groveEnd)), first = stage(ctx, mk(wood.filter((w) => w.kind === 0), treeGeometry(plan)));
     // the leaves
     const g = quad(), attr = (n: number) => { const a = new InstancedBufferAttribute(new Float32Array(capacity * n), n); a.setUsage(DynamicDrawUsage); return a; };
     this.iA = attr(4); this.iB = attr(4); this.iC = attr(4); this.iD = attr(4); for (let i = 0; i < capacity; i++) this.iA.setW(i, 1e9);
     g.setAttribute('iA', this.iA); g.setAttribute('iB', this.iB); g.setAttribute('iC', this.iC); g.setAttribute('iD', this.iD); g.instanceCount = capacity;
     this.leaves = new Mesh(g, lightMaterial(LEAF_VERT, LEAF_FRAG, { ...common, uN2_: { value: this.n2 }, ...this.atlas.uniforms }));
     stage(ctx, this.leaves);
-    const flowers = stage(ctx, part(farEnd, bloomEnd)), pour = put(part(bloomEnd, A.length / 4));
+    const pour = put(part(farEnd, A.length / 4));
     const mist = put(new Mesh(plane(26, 14, [0, 1.2, 3.2], 1), lightMaterial(SHEET_VERT, MIST_FRAG, { ...common, uMist: { value: this.mist } })));
     this.cups = put(new Mesh(quad(), lightMaterial(CUP_VERT, CUP_FRAG, { ...common, uMist: { value: this.mist }, uCup: { value: this.cup }, uKind: this.kind })));
     dust.dispose();
     this.order = this.seats();
     // What is dark costs nothing.
-    this.tick = () => { const s = this.state; if (o.only) { first.visible = s.tree > 0; flowers.visible = s.bloom > 0; return; } stars.visible = s.stars > 0; this.moonMesh.visible = s.moon > 0; hill.visible = s.hill > 0; woods.visible = far.visible = s.wood > 0 || s.grove > 0; second.visible = s.grove > 0; first.visible = s.tree > 0; flowers.visible = s.bloom > 0; pour.visible = s.pour > 0 && s.pour < 1; mist.visible = s.breath > 0 && s.breath < 1; this.cups.visible = s.steam > 0; };
+    this.tick = () => { const s = this.state; if (o.only) { first.visible = s.tree > 0; return; } stars.visible = s.stars > 0; this.moonMesh.visible = s.moon > 0; hill.visible = s.hill > 0; woods.visible = far.visible = s.wood > 0 || s.grove > 0; second.visible = near2.visible = s.grove > 0; first.visible = s.tree > 0; if (this.flowers) this.flowers.visible = s.bloom > 0; pour.visible = s.pour > 0 && s.pour < 1; mist.visible = s.breath > 0 && s.breath < 1; this.cups.visible = s.steam > 0; };
     ctx.onUpdate((dt) => this.update(dt));
     this.push();
   }
@@ -424,6 +440,21 @@ export class Night {
   private moonAt: readonly [number, number] = [20.5, 15.5];
   /** The moon hangs somewhere else (an upright window). */
   moonTo(x: number, y: number): void { const [a, b] = this.moonAt; if (a === x && b === y) return; this.moonAt = [x, y]; const p = this.moonMesh.geometry.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setXY(i, p.getX(i) + x - a, p.getY(i) + y - b); (p as BufferAttribute).needsUpdate = true; }
+  private flowers: Mesh | null = null;
+  /** The blossom of the tree itself (state `bloom`): a block of its own while the scene is being built. Call it before called(): her name hangs in front of it. */
+  blossom(): this {
+    const { ctx, plan, at } = this, zoom = this.size, r = rng(37), A: number[] = [], B: number[] = [], sm = (k: number, a: V3, s: number, when: number, tint: number) => { A.push(a[0], a[1], a[2], s); B.push(k, when, r(), tint); };
+    // blossom, from the back to the front: behind in the shade and large, in front small and light; near the heart of the crown nearly white
+    const tufts: { p: V3; s: number; t: number; c: number }[] = [];
+    for (const s of plan.slots) for (let k = 0; k < 6; k++) {
+      const a = r() * 6.28, q = 0.25 + 0.95 * Math.sqrt(r()), x = s.x + Math.cos(a) * q, y = s.y + 0.35 + Math.sin(a) * q * 0.85, z = s.z + (r() - 0.5) * 1.6, back = Math.min(1, Math.max(0, 0.5 - z / 4.4));
+      const heart = Math.exp(-((x / 7.5) ** 2) - ((y - 3.4) / 4.6) ** 2), sun = clumpLight(x, y); tufts.push({ p: [at[0] + x * zoom, at[1] + y * zoom, at[2] + z * zoom], s: (0.14 + 0.22 * r() * r() + 0.17 * back) * zoom, t: s.t, c: Math.min(1, Math.max(0, 0.40 + 0.40 * back * back + 0.16 * (r() - 0.5) - 0.20 * heart - 0.46 * sun)) });
+    }
+    tufts.sort((a, b) => a.p[2] - b.p[2]); for (const f of tufts) sm(2, f.p, f.s, f.t, f.c);
+    const g = quad(); g.setAttribute('iA', new InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('iB', new InstancedBufferAttribute(new Float32Array(B), 4)); g.instanceCount = A.length / 4;
+    this.flowers = stage(ctx, new Mesh(g, this.dustM)); this.flowers.visible = this.state.bloom > 0; return this;
+  }
+  private dustM!: RawShaderMaterial;
   private label: NameLeaf | null = null;
   /** Her name, for the leaf on the very top (state `name`). Call it while the scene is being built. */
   called(chars: readonly string[]): this { this.label = new NameLeaf(this.ctx, chars, this.top, this.n2); return this; }
@@ -476,7 +507,7 @@ export class Night {
   private push(): void {
     const s = this.state; this.n0.set(s.stars, s.hill, s.river, s.pour); this.n1.set(s.tree, s.grove, Math.max(s.wood, s.grove * 0.02), s.feast); this.n2.set(s.bloom, s.light, s.wood_, 1 - 0.62 * s.tree);
     this.lamps.forEach((w, i) => { const k = w.kind === 0 ? 0.55 * s.tree + 0.16 * Math.min(1, this.used / 60) : w.kind === 1 ? 0.5 * s.grove : 0.42 * Math.max(0, Math.min(1, (s.wood - w.when) / 0.3)); this.pools.set([w.x, w.z + 1.5, 9 * w.s, k * w.bright * (1 + 0.5 * s.feast + 1.3 * s.bloom) * s.light], i * 4); });
-    this.moonV.set(s.moon, 0, 0, 0); this.mist.set(s.breath, s.steam, 0, 0); this.dotU.value = s.dot; this.label?.show(s.name * Math.max(s.light, this.alone.x)); this.tick();
+    this.air.z = s.spring; this.moonV.set(s.moon, 0, 0, 0); this.mist.set(s.breath, s.steam, 0, 0); this.dotU.value = s.dot; this.label?.show(s.name * Math.max(s.light, this.alone.x)); this.tick();
   }
 }
 const FORM = { plain: 0, bar: 1, small: 2, corner: 2 } as const;

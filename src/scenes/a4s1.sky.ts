@@ -80,7 +80,11 @@ vec4 skyAt(int s, vec2 p) {
   float Y = (p.y - .55) / .45;
   if (s == 5) {                                                     // gold leaf, laid in squares
     vec2 q = p * 11.5 + (nz.rg - .5) * .08, c = floor(q), f = fract(q); float r = h1(c + 3.), e = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)), seam = (1. - smoothstep(.0, .045, e)) * step(.18, h1(c + floor(f * 2.) + 9.));
-    S.rgb *= .95 + r * .13 + (pp.b - .5) * .10; S.rgb = mix(S.rgb, S.rgb * vec3(.80, .64, .46), seam * .55); S.rgb += smoothstep(.62, .80, pp.r) * .05;
+    S.rgb *= .965 + r * .085 + (pp.b - .5) * .10; S.rgb = mix(S.rgb, S.rgb * vec3(.86, .72, .55), seam * .34); S.rgb += smoothstep(.62, .80, pp.r) * .05;
+    float gl = exp(-pow((p.x * .8 + p.y * .6 - .15 - mod(uTime * .055, 2.6)) * 5., 2.)); S.rgb += vec3(.16, .13, .06) * gl * (.35 + r);   // now and then the light walks over it, and no two leaves answer alike
+    // clouds of gold, as on old screens: a row of round lobes above, nearly straight below
+    for (int i = 0; i < 5; i++) { vec4 b = i == 0 ? vec4(.02, .52, .905, .040) : i == 1 ? vec4(1.20, 1.84, .925, .045) : i == 2 ? vec4(-.10, .26, .770, .034) : i == 3 ? vec4(1.36, 1.86, .800, .034) : vec4(.60, 1.14, .968, .030); float fi = float(i), x = p.x + uTime * .0009 * (1. + .4 * fi), w = b.y - b.x, t = clamp((x - b.x) / w, 0., 1.), l = abs(sin((x - b.x) / w * 3.14159 * floor(w * 9. + 2.))), up = b.w * (.30 + .70 * sqrt(l)) * sqrt(max(0., sin(3.14159 * t))) * 1.25, dn = b.w * .34 * sqrt(max(0., sin(3.14159 * t))) * (.6 + .4 * l), y = p.y - b.z, d = y > 0. ? y - up : -y - dn; if (x < b.x || x > b.y) d = 1.;
+      float in_ = smoothstep(.0014, -.0014, d); S.rgb = mix(S.rgb, mix(vec3(.88, .66, .26), vec3(1., .935, .70), smoothstep(-.012, b.w, y)), in_); S.a = mix(S.a, .02, in_); S.a += smoothstep(.0040, .0008, abs(d)) * .26; }
   }
   if (s == 0) disc(S, p, vec2(.545, .815), .060, vec3(1., .985, .95), vec3(1., .93, .84), .55, vec3(1., .97, .92));
   if (s == 2) disc(S, p, vec2(.500, .775), .098, vec3(1., .60, .24), vec3(.94, .36, .12), .55, vec3(1., .82, .46));
@@ -95,7 +99,7 @@ vec4 skyAt(int s, vec2 p) {
     float in_ = smoothstep(.0018, -.0010, d); S.rgb = mix(S.rgb, mix(vec3(.70, .84, .93), vec3(1., 1., .985), smoothstep(-.55, .25, lit + (nz.g - .5) * .5)), in_); S.a = mix(S.a, .03, in_); S.a += smoothstep(.0045, .0005, abs(d)) * .45 * (.4 + ng.r);
   }
   range(S, p, P, ink);
-  float b = bands(p); vec3 bc = s == 0 ? vec3(1., .90, .90) : s == 1 ? vec3(1.) : s == 2 ? vec3(1., .88, .62) : s == 3 ? vec3(.40, .50, .72) : s == 5 ? vec3(1., .92, .66) : vec3(1.);
+  float b = s == 5 ? 1. : bands(p); vec3 bc = s == 0 ? vec3(1., .90, .90) : s == 1 ? vec3(1.) : s == 2 ? vec3(1., .88, .62) : s == 3 ? vec3(.40, .50, .72) : s == 5 ? vec3(1., .92, .66) : vec3(1.);
   float in_ = smoothstep(.0012, -.0012, b); S.rgb = mix(S.rgb, bc, in_ * (s == 1 ? .9 : .85)); S.a = mix(S.a, .015, in_); S.a += smoothstep(.0032, .0008, abs(b)) * (.22 + .28 * ink);
   return S;
 }

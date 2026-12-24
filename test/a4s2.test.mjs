@@ -38,7 +38,8 @@ test('the way through, as the story tells it', () => {
   s = run(['cross', 'M-', 'M+高'], s); assert.equal(s.at, 'top'); assert.equal(M.sunStone(s), false, 'the moon sits on the last stone');
   s = run(['M-', 'L-', 'L+中', 'M+高'], s); assert.equal(M.sunStone(s), true); assert.equal(M.sunUp(s), false);
   const a = run(['T-', 'T+上'], s); assert.equal(M.sunUp(a), true); assert.equal(M.goal(a), false);
-  const b = run(['M-', 'C-', 'C+大', 'M+高'], a); assert.equal(M.goal(b), true); assert.equal(M.sentence(b, 'M'), '山は 高い。'); assert.equal(M.sentence(b, 'C'), '川は 大きい。');
+  assert.equal(M.goal(run(['C+大'], a)), true, 'from the summit, over the whole country'); assert.ok(!M.reach(s).includes('C'), 'but not by night');
+  const b = run(['M-', 'C-', 'C+大', 'M+高'], a); assert.equal(M.goal(b), true, 'or on foot'); assert.equal(M.sentence(b, 'M'), '山は 高い。'); assert.equal(M.sentence(b, 'C'), '川は 大きい。');
   const r = run(['roll'], s); assert.equal(M.sunUp(r), true, 'the same words the other way round'); assert.equal(M.sentence(r, 'T'), '日の 下に 山が ある。');
 });
 test('small ones cannot cross a street of water, the giant reaches only his own stone, the bell brings the words home', () => {

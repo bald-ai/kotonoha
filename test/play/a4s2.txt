@@ -36,15 +36,10 @@ use stone:T                # P6: 山の 下に 日が ある. So that is why
 slot 2
 tile ue                    # the sunrise
 wait 14
-use stone:M                # P7: the valley is dry
-slot 2
-wait 3
-use stone:C2
-slot 2
-tile ookii                 # the river comes back
-wait 4
-use stone:M
-tile takai
-wait 14                    # both sentences are true, and the way on comes up out of the clouds
+use river                  # P7: the valley is dry. She writes on it from up here
+tile hikui                 # not that one. Somebody down there wonders
+wait 5
+tile ookii                 # it sails down, smaller and smaller, and the river comes back
+wait 16                    # both sentences are true, and the way on comes up out of the clouds
 use on
 expect left

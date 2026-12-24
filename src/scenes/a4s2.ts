@@ -54,7 +54,7 @@ export default defineScene({
     const moon = moonMesh(ctx); moonHalo(ctx); const crystals = new Crystals(ctx); lamp.ride(crystals.mesh); await ctx.breathe();
     // small things
     const prop = (x: LGeo) => { const m = lampProp(ctx, x, solid); m.visible = false; return m; }, how = looseTile('how2');
-    const t = { tag: prop(priceTag()), rope: prop(ropeProp()), takai: new Loose(ctx, prop(how), '高い'), naka: new Loose(ctx, prop(looseTile('where')), '中'), ki: new Loose(ctx, prop(looseTile('thing')), '木'), bell: prop(bellProp()), fish: prop(fishProp()), drop: lampProp(ctx, dropProp(), ctx.own(dropMaterial())), ducks: prop(ducksProp()), sparrows: prop(sparrowsProp()), ribbon: prop(ribbonProp()) };
+    const t = { tag: prop(priceTag()), rope: prop(ropeProp()), takai: new Loose(ctx, prop(how), '高い'), naka: new Loose(ctx, prop(looseTile('where')), '中'), ki: new Loose(ctx, prop(looseTile('thing')), '木'), bell: prop(bellProp()), fish: prop(fishProp()), drop: lampProp(ctx, dropProp(), ctx.own(dropMaterial())), ducks: prop(ducksProp()), sparrows: prop(sparrowsProp()), ribbon: prop(ribbonProp()), sail: new Loose(ctx, prop(looseTile('how2')), '大きい') };
     t.drop.visible = false; await ctx.breathe();
     // what throws a shadow
     const st = (id: StoneId, group: number) => lamp.add(caster(STONES[id].at, STONES[id].w * 0.54, STONES[id].h, { group, top: 0.55, pow: 5 }));
@@ -75,6 +75,8 @@ export default defineScene({
     ctx.interact({ id: 'fir', at: [FIR[0], 2.0, FIR[2] + 0.9], r: 1.25, stand: [FIR[0] + 0.5, FIR[2] + 2.1], priority: -0.1, when: () => plain() && play.s.at === 'east', use: async () => { world.shiver = Math.max(world.shiver, 0.4); audio.sfx('leaves'); await ctx.wait(0.25); if (apply(play.s, 'shake')) play.do('shake'); else { world.shiver = 1; audio.sfx('snowfall'); } } });
     ctx.interact({ id: 'small', at: { pos: kid.body.pos }, lift: 0.25, r: 0.42, near: 0.95, quiet: true, priority: 0.2, when: () => plain() && play.s.A !== '大', use: async () => { await play.greet(); } });
     ctx.interact({ id: 'sunstone', at: [STONES.T.at[0], LEDGE.y + 2.2, STONES.T.at[1] + 0.3], r: 0.9, stand: [STONES.T.at[0] - 0.05, STONES.T.at[1] + 2.0], when: () => play.s.at === 'top' && !play.done && !sunStone(play.s), use: async () => { void g.fox.do(moonOnTop(play.s) ? 'scratch' : 'tilt'); await (ctx.player as unknown as { play(x: string): Promise<boolean> }).play(moonOnTop(play.s) ? 'shake' : 'peek'); } });
+    // the river, ten kilometres down: she writes on it from here
+    ctx.interact({ id: 'river', at: { pos: play.valley }, lift: 0, r: 1.25, remote: true, quiet: true, priority: -0.2, label: 'River', when: () => play.s.at === 'top' && play.can('C') && play.near !== 'C', use: () => play.write() });
     ctx.interact({ id: 'on', at: [PATH[0][0], PATH[0][1] + 0.2, PATH[0][2]], r: 0.95, stand: [LEDGE.x1 - 0.15, PATH[0][2] + 0.1], label: 'Go on', when: () => play.way && play.s.at === 'top', use: async () => {
       const p = ctx.player, nav = p.nav, top = SHOTS.top; p.nav = null; void ctx.cam.play({ ...top, look: [top.look[0] + 3.0, top.look[1], top.look[2]] }, 2.6, ease.inOut); for (let i = 0; i < 3; i++) await play.hop(p, [PATH[i][0], PATH[i][1] + 0.12, PATH[i][2]]); p.nav = nav; await g.next();
     } });
@@ -109,7 +111,7 @@ const sunAt = { sunYaw: 0, sunPitch: 20 };
 function hints(g: Stage, play: Play): void {
   const NAME: Readonly<Record<Stone, string>> = { A: 'stone on the left', B: 'stone about a person', C: 'stone by the river', W: 'stone by the lake', M: 'stone on the hill', L: 'stone about the moon', T: 'highest stone' };
   const at = (st: Stone): Where => ({ pos: play.face(st), lift: 0 }), kid: Where = { pos: play.kid.body.pos, lift: 0.3 }, sky: Where = [HILL[0] + 6, LEDGE.y + 1, -9];
-  const target = () => { const n = play.next(); if (!n) return null; if (n.op === 'cross') { const p = play.ways.other(2.7, play.s); return { at: p as Where, thing: 'other side of the water' }; } return n.stone ? { at: at(n.stone), thing: NAME[n.stone] } : null; };
+  const target = () => { const n = play.next(); if (!n) return null; if (n.op === 'cross') { const p = play.ways.other(2.7, play.s); return { at: p as Where, thing: 'other side of the water' }; } return n.stone ? { at: at(n.stone), thing: n.stone === 'C' && play.s.at === 'top' ? 'dry valley' : NAME[n.stone] } : null; };
   const p = (n: number, about: About, think?: () => { a: Where; aName: string; b: Where; bName: string; line?: string } | null) => g.hint({
     id: `p${n}`, open: () => play.step() === n, look: target, about, show: () => play.help(), ...(think ? { think } : {}),
     act: (step) => { if (!small(play.s)) return false; const f = g.fox.body, q = target(); if (q) f.lookAt('pos' in q.at ? { pos: q.at.pos } : q.at); void f.play(step === 1 ? 'point' : 'paw'); return true; },
@@ -120,5 +122,5 @@ function hints(g: Stage, play: Play): void {
   p(4, { verb: 'read two stones as one', needs: 'the moon lies on the mountain, and the mountain is low', kanji: 'the three humps are 山', funny: 'a full moon on a molehill' }, () => ({ a: at('L'), aName: NAME.L, b: at('M'), bName: NAME.M }));
   p(5, { verb: 'change a sentence', needs: 'the moon came along and sits on the last stone, so its own stone has to say something else', kanji: '上, 中 and 下: a line, and what is over it, through it, under it', funny: 'the mountain is expensive for one second' }, () => ({ a: at('M'), aName: NAME.M, b: at('L'), bName: NAME.L }));
   p(6, { verb: 'hand a word on, or turn the sentence round', needs: 'the word that the moon gave back, or no new word at all', kanji: '日 and 山 change places, 上 becomes 下, the picture is the same', funny: 'a volcano, and hot feet' }, () => ({ a: sky, aName: 'light under the edge of the world', b: at('T'), bName: NAME.T }));
-  p(7, { verb: 'put it back', needs: 'the river she made small at the beginning', kanji: '川は 大きい, letter for letter', funny: 'the lake is expensive' }, () => ({ a: play.s.at === 'top' ? sky : [TARN.at[0], 0, TARN.at[1]], aName: 'dry valley', b: play.s.at === 'top' ? at('M') : at('C'), bName: play.s.at === 'top' ? NAME.M : NAME.C }));
+  p(7, { verb: 'put it back', needs: 'the river she made small at the beginning', kanji: '川は 大きい, letter for letter', funny: 'the lake is expensive' }, () => ({ a: play.s.at === 'top' ? { pos: play.valley, lift: 0 } : [TARN.at[0], 0, TARN.at[1]], aName: 'dry valley', b: play.s.at === 'top' ? { pos: play.ctx.player.pos, lift: 0.5 } : at('C'), bName: play.s.at === 'top' ? 'courier' : NAME.C }));
 }

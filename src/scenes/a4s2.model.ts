@@ -55,7 +55,7 @@ export const canCross = (s: State): boolean => s.at !== 'top' && s.B !== '大' &
 export function reach(s: State): readonly Slot[] {
   if (s.B === '大') return s.at === 'east' ? ['B'] : [];
   if (s.at === 'west') return ['A', 'C'];
-  if (s.at === 'top') return sunStone(s) ? ['M', 'T'] : ['M'];
+  if (s.at === 'top') return sunStone(s) ? (sunUp(s) ? ['M', 'T', 'C'] : ['M', 'T']) : sunUp(s) ? ['M', 'C'] : ['M'];      // by day the whole country lies at her feet, and the river is part of it
   return small(s) ? ['B', 'C'] : ['B', 'C', 'W', 'M', 'N', 'L'];
 }
 /** The tray a slot takes its words from. */
@@ -116,6 +116,7 @@ export function advice(s: State): string | null {
   if (s.k === 0) { if (s.A === '大') return at === 'west' ? 'A-' : over(); const f = fetch('大', 'A'); if (f) return f; return at === 'top' ? 'M-' : at === 'west' ? 'A+大' : over(); }
   if (s.k === 1) return at === 'top' ? 'M-' : at === 'west' ? 'A-' : over();
   if (at === 'top') {
+    if (sunUp(s) && s.how.includes('大')) return 'C+大';
     if (!sunStone(s) || sunUp(s)) return 'M-';
     const want = s.order === 0 ? '上' : '下', other = s.order === 0 ? '下' : '上';
     return s.where.includes(want) ? `T+${want}` : s.T === other ? 'roll' : `T+${other}`;

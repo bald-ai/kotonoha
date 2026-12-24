@@ -14,7 +14,7 @@ import type { InteractDef } from '../core/interact';
 import { U } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
-import { len2, type V3 } from '../kit/geo';
+import { len2, smoothstep, type V3 } from '../kit/geo';
 import type { Courier } from '../chars';
 import { game } from '../game/game';
 import type { LeafView, SignView, Strip, StripPart } from '../game/ports';
@@ -22,10 +22,10 @@ import type { Stage } from '../game';
 import { fx } from '../fx';
 import { hasEntry } from '../game/dict';
 import { GROUP, type Lamp } from './a4s2.light';
-import { advice, apply, FULL, goal, idOf, keyOf, line, moonOnTop, moonSet, reach, sentence, sizeOf, small, start, sunStone, sunUp, trayOf, wordOf, type Slot, type State, type Stone } from './a4s2.model';
+import { advice, apply, FULL, goal, idOf, keyOf, line, moonOnTop, moonSet, reach, sentence, sizeOf, small, start, sunStone, sunUp, trayOf, wordOf, type How, type Slot, type State, type Stone } from './a4s2.model';
 import { DAY, HAZE, NIGHT, TINY } from './a4s2.mood';
 import type { Ways } from './a4s2.nav';
-import { FIR, FOV, FOX, FOX_EAST, HILL, KID, LEDGE, NEEDLE, riverX, SEAT, SPAWN, STONES, TARN, type StoneId } from './a4s2.plan';
+import { FIR, FOV, FOX, FOX_EAST, HILL, KID, LEDGE, NEEDLE, riverX, SEAT, SHOTS, SPAWN, STONES, TARN, type StoneId } from './a4s2.plan';
 import type { Gust, Loose } from './a4s2.props';
 import type { Small } from './a4s2.small';
 import type { StoneSet } from './a4s2.stones';
@@ -33,7 +33,7 @@ import { SKY } from './a4s2.sky';
 import type { World } from './a4s2.world';
 
 /** Everything that moves by hand. */
-export interface Things { tag: Mesh; rope: Mesh; takai: Loose; naka: Loose; ki: Loose; bell: Mesh; fish: Mesh; drop: Mesh; ducks: Mesh; sparrows: Mesh; ribbon: Mesh }
+export interface Things { tag: Mesh; rope: Mesh; takai: Loose; naka: Loose; ki: Loose; bell: Mesh; fish: Mesh; drop: Mesh; ducks: Mesh; sparrows: Mesh; ribbon: Mesh; /** a word on its way down into the country */ sail: Loose }
 interface Save { s: State; done: boolean; seen: Record<string, 1> }
 const blankSave = (): Save => ({ s: start(), done: false, seen: {} });
 const save = (): Save => store.section('a4s2', blankSave); // (asked for many times per frame: nothing may be made here)
@@ -95,6 +95,8 @@ export class Play {
     this.calling = false;
   }
   get done(): boolean { return save().done; }
+  /** Between the last word and the open path nothing can be changed. Afterwards everything can, for fun: the stones go on listening, but only when she asks them. */
+  private get shut(): boolean { return this.done && !this.way; }
   private seen(k: string): boolean { return !!save().seen[k]; }
   private see(k: string): boolean { const q = save().seen; if (q[k]) return false; q[k] = 1; store.touch(); return true; }
   private keep(): void { save().s = this.s; store.touch(); }
@@ -107,17 +109,38 @@ export class Play {
   local(): readonly [number, number] { const p = this.ctx.player.pos, w = this.world, l = this.loc; l[0] = (p.x - this.lamp.ox) / w.s - (this.s.at === 'west' ? this.lamp.shift[GROUP.west * 4] : 0); l[1] = (p.z - this.lamp.oz) / w.s; return l; }
   spot(id: StoneId): Vector3 { return this.spots.find((x) => x.id === id)!.pos; }
   /** The face of a stone that is nearest to her. */
-  face(st: Stone): Vector3 { return this.spot(st === 'C' ? (this.s.at === 'west' ? 'C1' : 'C2') : FACE[st][0]); }
+  face(st: Stone): Vector3 { return st === 'C' && this.s.at === 'top' ? this.valley : this.spot(st === 'C' ? (this.s.at === 'west' ? 'C1' : 'C2') : FACE[st][0]); }
 
   // ───────────────────────────────────────── the strip
 
   /** Stones she could change now, or after a step over the water. */
-  can(st: Stone): boolean { if (this.done) return false; if (this.canFor !== this.s) { this.canFor = this.s; const over = apply(this.s, 'cross'), l = [...reach(this.s), ...(over ? reach(over) : [])]; this.cans.clear(); for (const k of l) this.cans.add(stoneOf(k)); } return this.cans.has(st); }
+  can(st: Stone): boolean { if (this.shut) return false; if (this.canFor !== this.s) { this.canFor = this.s; const over = apply(this.s, 'cross'), l = [...reach(this.s), ...(over ? reach(over) : [])]; this.cans.clear(); for (const k of l) this.cans.add(stoneOf(k)); } return this.cans.has(st); }
   private canFor: State | null = null; private readonly cans = new Set<Stone>();
   /** While the world puts on a show the sentence stays rolled up (until then, scene time): it would lie over the picture. A click on a stone unrolls it at once. */
   private calm = 0;
-  private rest(seconds: number): void { this.calm = this.ctx.time + seconds; this.clicked = null; if (this.near) this.turn(null); }
-  private open(st: Stone): void { this.calm = 0; this.clicked = st; if (!this.here.some((k) => stoneOf(k) === st)) return; this.asking = -1; if (this.near !== st) this.turn(st); }
+  private rest(seconds: number): void { this.calm = this.ctx.time + seconds; this.clicked = null; this.far = false; if (this.near) this.turn(null); }
+  /**
+   * On the summit, by day: she does not go down to the river, she writes on the country from here. The strip of the river's stone opens where she stands, and
+   * the word she gives sails down out of her hand, smaller and smaller, until it arrives. Then the water comes.
+   */
+  private far = false; private farX = 0; private farZ = 0;
+  readonly valley = new Vector3();
+  write(): void { if (this.shut || this.s.at !== 'top' || !this.here.includes('C')) return; const p = this.ctx.player; this.calm = 0; this.far = true; this.farX = p.pos.x; this.farZ = p.pos.z; void p.lookAt(this.valley); this.clicked = 'C'; this.turn('C'); }
+  private sailing = 0;
+  private async sail(word: How, job: number): Promise<void> {
+    const t = this.t.sail, ctx = this.ctx, p = ctx.player.pos, n = ++this.sailing, a = [p.x + 0.15, p.y + 0.95, p.z + 0.25] as const, sec = word ? 2.7 : 0.5; this.landed = ctx.time + sec;
+    if (word) {
+      t.say(FULL[word]); t.visible = true; audio.sfx('flutter'); audio.sfx('whoosh', { gain: 0.35, pitch: 5 });
+      await ctx.tween(sec, (k) => { if (n !== this.sailing) return; const q = this.valley, e = k * k * (3 - 2 * k), sway = Math.sin(k * 11) * 0.30 * (1 - k); t.put(a[0] + (q.x - a[0]) * e + sway * 0.4, a[1] + (q.y - a[1]) * e + Math.sin(k * Math.PI) * 1.15 + Math.cos(k * 9) * 0.10 * (1 - k), a[2] + (q.z - a[2]) * e, 0.34 * (1 - e) + 0.035, sway * 0.9, sway * 0.7); }, ease.linear);
+      if (n !== this.sailing) return; t.visible = false; audio.sfx('plip', { gain: 0.6, pan: 0.7 }); fx.ring([this.valley.x, this.valley.y, this.valley.z], { size: 0.5 });
+    } else await ctx.wait(sec);
+    if (job !== this.wj || ctx.gone) return; const s = this.s; audio.sfx(s.C === '大' ? 'splash' : s.C === '小' ? 'sink' : s.C === '低' ? 'sink' : s.C === '高' ? 'ding' : 'pool', { pan: 0.7, gain: 0.6 });
+    if (s.C !== '大' && s.C !== '小') void this.hail(s.C === '高' ? 'たかい！' : s.C === '低' ? 'ひくい？' : 'かわ？', s.C === '高' ? 'takai!' : s.C === '低' ? 'hikui?' : 'kawa?');
+    await ctx.wait(s.C === '大' ? 2.4 : 0.4);
+  }
+  /** (scene time) when the word is down there */
+  private landed = 0;
+  private open(st: Stone): void { this.far = false; this.calm = 0; this.clicked = st; if (!this.here.some((k) => stoneOf(k) === st)) return; this.asking = -1; if (this.near !== st) this.turn(st); }
   /** She walked up to a stone and pressed the key: the first loose word gets the focus. */
   focus(): void { if (this.ctx.time - this.lastKey > 12) return; this.ctx.after(0.1, () => { document.querySelector<HTMLElement>('.strip [data-k^="slot"]')?.focus({ preventScroll: true }); }); }
   private turn(st: Stone | null): void {
@@ -126,9 +149,10 @@ export class Play {
   }
   private watch(): void {
     if (this.film || this.ctx.time < this.calm) { if (this.near) this.turn(null); return; }
+    if (this.far) { const p = this.ctx.player.pos; if (this.shut || this.s.at !== 'top' || len2(p.x - this.farX, p.z - this.farZ) > 0.45) { this.far = false; this.clicked = null; } else { if (this.near !== 'C') this.turn('C'); return; } }
     const p = this.ctx.player.pos, app = this.ctx.app, l = this.spots; let best: Stone | null = null, d0 = 1e9;
-    if (!this.done && !this.unlock) for (let i = 0; i < l.length; i++) {
-      const q = l[i]; let ok = false; for (let k = 0; k < this.here.length; k++) if (stoneOf(this.here[k]) === q.st) ok = true; if (!ok) continue;
+    if (!this.shut && !this.unlock) for (let i = 0; i < l.length; i++) {
+      const q = l[i]; let ok = false; if (this.way && q.st !== this.clicked && q.st !== this.near) continue; for (let k = 0; k < this.here.length; k++) if (stoneOf(this.here[k]) === q.st) ok = true; if (!ok) continue;
       let d = len2(q.stand[0] - p.x, q.stand[1] - p.z); if (d > q.near) d = 1e3; /* the stone she stands in front of, not the one that happens to be close */ if (q.st === this.near) d -= 0.25; if (q.st === this.clicked && (app.using || (d < 1e2 && len2(p.x - this.cx, p.z - this.cz) < 0.3))) d = -99;
       if (d < 1e2 && d < d0) { d0 = d; best = q.st; }
     } else if (this.unlock && this.near && this.here.some((k) => stoneOf(k) === this.near)) best = this.near;
@@ -141,7 +165,7 @@ export class Play {
     return out;
   }
   private show(): void {
-    const st = this.near; if (!st || this.done) { game.ui.strip(null); return; }
+    const st = this.near; if (!st || this.shut) { game.ui.strip(null); return; }
     const parts: StripPart[] = line(this.s, st).map((p) => { const sign = heardAs(p.text ? game.lookup(p.text) : null, p.id); return { text: p.text, kind: p.kind === 'cut' ? 'cut' : p.kind === 'roll' ? 'plate' : 'slot', ...(p.shape ? { shape: p.shape } : {}), ...(sign ? { sign } : {}) }; });
     const strip: Strip = { id: st, parts, tray: this.tray(), slot: (n) => this.slot(st, n), tile: (id, n) => this.tile(st, id, n) }; game.ui.strip(strip);
   }
@@ -165,7 +189,7 @@ export class Play {
 
   /** Does it, if it can be done. Every way of playing ends here: clicks, keys, the fox. */
   do(op: string): boolean {
-    if (this.done || (this.hopping && op !== 'cross')) return false;
+    if (this.shut || (this.hopping && op !== 'cross')) return false;
     const was = this.s, now = apply(was, op); if (!now) { audio.sfx('leaf'); return false; }
     this.s = now; this.here = reach(now); this.asking = -1; this.changes++; this.keep(); this.g.progress(); const slot = op[0] as Slot;
     // the word itself
@@ -203,7 +227,7 @@ export class Play {
     if (!hill || all) w.apply(s, true); this.ways.set(s, !w.width.moving); this.tagging();
     if (ops.includes('cross')) this.other(was);
     if (hit('A')) { this.name('石', this.spot('A'), { reach: 60 }); this.stone(was); }
-    if (hit('C') && s.C !== was.C) this.river();
+    if (hit('C') && s.C !== was.C) { if (s.at === 'top' && !hill) { await this.sail(s.C, job); if (job !== this.wj) return; } else this.river(); }
     if (hit('W') && s.W !== was.W) { this.name('水', this.world.at(TARN.at[0], 0, TARN.at[1], GROUP.east, v2)); this.tarn(true); if (s.W === '高') this.ctx.after(1.2, () => { if (this.s.W === '高') void this.g.tell('s42.lake'); }); }
     if (hit('N') || hit('L')) { this.name('月', w.moonPos, { reach: 60 }); if (s.N === '木') this.name('木', [FIR[0], 3, FIR[2]]); this.moon(was); }
     if (all) { this.world.ring = 1; void this.gust.blow([this.ctx.player.pos.x + 4, 1.5, 0], 16, 5); audio.sfx('rin'); audio.sfx('whoosh', { gain: 0.6 }); }
@@ -443,9 +467,11 @@ export class Play {
     await ctx.tween(2.0, (k) => put(4.6 - 3.1 * k, Math.PI, 0.05 * Math.abs(Math.sin(k * 22))), ease.out); await ctx.wait(1.0); if (ok()) await ctx.tween(0.4, (k) => put(1.5, Math.PI * (1 - k)), ease.inOut); await ctx.tween(2.8, (k) => put(1.5 + 7 * k, 0, 0.05 * Math.abs(Math.sin(k * 40))), ease.in); if (j === this.tj.ducks) d.visible = false;
   }
   /** Far below, in the river country: a boat with a haystack in it stands on dry sand. When the river is big again it floats, and somebody rows. */
-  private wet = -1; private boatT = 0;
+  private wet = -1; private boatT = 0; private told: How = ''; private readonly look = SHOTS.top.look;
   private vale(dt: number): void {
-    const on = this.s.C === '大' ? 1 : 0, top = this.s.at === 'top'; if (this.wet < 0) this.wet = on; this.wet += (on - this.wet) * (1 - Math.exp(-dt * (top ? 0.9 : 9))); if (on && top) this.boatT = Math.min(1, this.boatT + dt / 30); SKY.uVale.value.x = this.wet; SKY.uVale.value.y = this.boatT;
+    const top = this.s.at === 'top'; if (!top || this.ctx.time >= this.landed) this.told = this.s.C; const c = this.told, on = c === '大' || c === '' ? 1 : c === '高' ? 0.55 : 0, wide = c === '大' ? 1 : c === '高' ? 0.6 : 0.30; if (this.wet < 0) { this.wet = on; SKY.uVale.value.z = wide; } SKY.uVale.value.z += (wide - SKY.uVale.value.z) * (1 - Math.exp(-dt * 1.6));
+    if (top) { const cam = this.ctx.cam, H = cam.tall, r = cam.right, u = cam.up, asp = cam.cam.aspect, x = (asp / 2 - 0.215) * H, y = (0.448 + 0.085 * smoothstep(1.70, 1.45, asp) - 0.5) * H, l = this.look; this.valley.set(l[0] + r.x * x + u.x * y, l[1] + r.y * x + u.y * y, l[2] + r.z * x + u.z * y); }
+    if (this.wet < 0) this.wet = on; this.wet += (on - this.wet) * (1 - Math.exp(-dt * (top ? 0.9 : 9))); if (c === '大' && top) this.boatT = Math.min(1, this.boatT + dt / 30); SKY.uVale.value.x = this.wet; SKY.uVale.value.y = this.boatT;
     // seen from very far she is one red stroke
     const r = this.t.ribbon, k = Math.min(1, Math.max(0, (this.ctx.cam.dist - 45) / 70)); r.visible = top && k > 0.01; if (r.visible) { const p = this.ctx.player.pos; r.position.set(p.x + 0.1, p.y + 0.78, p.z + 0.5); r.scale.setScalar(k); r.rotation.set(0, 0, 0.10 + 0.05 * Math.sin(this.ctx.time * 2.1)); }
   }
@@ -518,7 +544,7 @@ export class Play {
   /** False until she stands where the state says. The engine rehearses frames before that, with her at the entrance: where she is then means nothing. */
   private awake = false;
   /** She and the fox are on their feet: life begins. */
-  begin(): void { this.awake = true; this.light(0); this.aimed = -1; if (!this.done) this.aim(); else this.g.goal('goal.4-2.i'); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
+  begin(): void { this.awake = true; this.light(0); this.aimed = -1; this.aim(); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
 
   update(dt: number): void {
     this.world.blank = !this.seen('night');
@@ -558,12 +584,13 @@ export class Play {
 
   report(): unknown { return { state: keyOf(this.s), near: this.near, says: Object.fromEntries(ALL.map((x) => [x, sentence(this.s, x)])), tray: this.tray().map((t) => t.glyph), done: this.done, next: advice(this.s), step: this.step(), busy: this.world.busy || this.coming.size > 0 || !!this.unlock || this.hopping || this.pending.length > 0, sky: this.skyNow }; }
   /** Which of the seven puzzles she is at. 0: none left. */
-  step(): number { const s = this.s; if (this.done || goal(s)) return 0; if (small(s)) return s.at === 'west' ? 1 : 2; if (s.B === '大') return 2; if (s.k < 2) return 3; if (sunUp(s)) return 7; if (s.at === 'top' && sunStone(s)) return 6; return s.M !== '高' && !this.seen('tagM') ? 4 : 5; }
+  step(): number { const s = this.s; if (this.done) return s.at === 'top' ? 0 : small(s) ? (s.at === 'west' ? 1 : 2) : s.B === '大' ? 2 : 5; /* whoever has gone on playing finds the way up again */ if (goal(s)) return 0; if (small(s)) return s.at === 'west' ? 1 : 2; if (s.B === '大') return 2; if (s.k < 2) return 3; if (sunUp(s)) return 7; if (s.at === 'top' && sunStone(s)) return 6; return s.M !== '高' && !this.seen('tagM') ? 4 : 5; }
   /** What the fox would do: the word, and the stone it belongs to. */
   next(): { op: string; stone: Stone | null } | null { const op = advice(this.s); return op ? { op, stone: isWord(op) ? stoneOf(op[0] as Slot) : op === 'roll' ? 'T' : null } : null; }
   /** The third step of help: it is done for her, on the spot where she would have done it. */
   async help(): Promise<void> {
     const n = this.next(), ctx = this.ctx; if (!n) return; if (n.op === 'cross') { const l = this.local(), to = this.ways.other(l[1], this.s); await ctx.player.walkTo(to); return; }
+    if (n.stone === 'C' && this.s.at === 'top') { this.write(); await ctx.wait(0.9); if (this.next()?.op === n.op) this.do(n.op); return; }
     const i = ctx.items.get(`stone:${n.stone === 'C' ? (this.s.at === 'west' ? 'C1' : 'C2') : n.stone}`); if (i && this.near !== n.stone) await ctx.app.use(i); if (this.next()?.op === n.op) this.do(n.op);
   }
   /** Straight to a state: for tests and pictures. */
