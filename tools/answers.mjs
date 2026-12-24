@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Does everything answer? Clicks each thing of a place once (and a second time with --twice) and prints what was said, shown or stamped after it. No browser.
 //   node tools/answers.mjs a3s4 --flags cabinDone,a3s4.tree,a3s4.bells      from this state of the save      --until 40   plays the first 40 steps of the play file first
-//   … --first "use gift:chika"   before EVERY click (something in her hand)      --only to:,hi:   only things whose id begins like that (single letters, sign:…, only if asked for)      --not lamp:,slip:
+//   … --first "use gift:chika"   before EVERY click (something in her hand; more than one step with ;)      --only to:,hi:   only things whose id begins like that, out of the picture, too: she walks there (single letters, sign:…, only if asked for)      --not lamp:,slip:
 //   … --name アン                 Exit code 1 if anything goes wrong on the way. A line that ends in "…" said nothing (a sound or a gesture may still have been there: look).
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -19,8 +19,8 @@ let mute = 0, n = 0, bad = 0; const done = new Set();
 try {
   for (const s of o.until ? stepsOf(id).slice(0, Number(o.until)) : []) await b.do(s); await b.settle();
   for (let guard = 0; guard < 200; guard++) {
-    if (typeof o.first === 'string') try { await b.do(o.first); await b.settle(); } catch (e) { if (!(e instanceof Stuck)) throw e; }
-    const it = (await b.st()).items.find((i) => i.active && i.onScreen && !done.has(i.id) && (!only.length || like(i.id, only)) && !like(i.id, not)); if (!it) break; done.add(it.id);
+    if (typeof o.first === 'string') try { for (const s of o.first.split(';')) await b.do(s.trim()); await b.settle(); } catch (e) { if (!(e instanceof Stuck)) throw e; }
+    const it = (await b.st()).items.find((i) => i.active && (i.onScreen || only.length) && !done.has(i.id) && (!only.length || like(i.id, only)) && !like(i.id, not)); if (!it) break; done.add(it.id);
     for (let t = 0; t < (o.twice ? 2 : 1); t++) {
       const was = (await b.said()).length; try { await b.click(it.id); await b.step(2.5); await b.settle(40); } catch (e) { if (!(e instanceof Stuck)) throw e; console.log(`${it.id.padEnd(22)} STUCK ${e.message.slice(0, 160)}`); bad++; break; }
       const now = (await b.said()).slice(was).map((l) => l.replace(/^\s*[\d.]+\s+/, '').replace(/\s+/g, ' ')); n++; if (!now.length) mute++; console.log(`${(t ? '' : it.id).padEnd(22)} ${now.join(' | ').slice(0, 220) || '…'}`); if (errors(b).length) throw new Stuck(errors(b)[0]);
