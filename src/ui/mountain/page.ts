@@ -13,7 +13,7 @@ import type { GamePort, MapPlace, MapView } from '../../game/ports';
 import { hasStr, str } from '../../game/strings';
 import { drawInk, inkGlyph } from '../brush';
 import type { Desk } from '../desk';
-import { button, el, leave, rem, sentences, words } from '../dom';
+import { button, el, leave, rem, sentences, svg, words } from '../dom';
 import { inkLater } from '../later';
 import { settings } from '../settings';
 import { snaps } from '../snaps';
@@ -30,6 +30,9 @@ const owner = (game: GamePort): string => (game.climb() === 'done' ? gift().kana
 /** The last scroll, so that it lies there at once when she opens the notebook again and nothing has changed. */
 let kept: { key: string; c: HTMLCanvasElement } | null = null;
 
+/** What she points at is circled, as on a Japanese form: one turn of the brush round the window. */
+const RING = 'M30 5C60 1 98 2 113 9C123 15 119 27 115 32C124 40 124 54 115 61C120 72 117 84 102 88C72 92 34 91 16 87C3 82 5 68 9 61C0 53 1 40 9 33C3 22 7 11 22 6';
+
 export class Mountain {
   readonly root = el('div', 'mt');
   private readonly l: Layout; private readonly v: MapView; private readonly s: number; private readonly canvas = el('canvas', 'mt-pic'); private readonly me = el('canvas', 'mt-me');
@@ -41,7 +44,7 @@ export class Mountain {
     this.root.style.width = `${width}px`; this.root.style.height = `${(width * l.h) / l.w}px`; this.root.append(c, this.me);
     const pct = (a: number, b: number): string => `${((a / b) * 100).toFixed(3)}%`;
     for (const p of v.places) { // in the order of the climb: that is the order of the keys, too
-      const at = l.at[p.id]; if (!at) continue; const [x, y, z] = at, b = button(`mt-spot ${p.state}`, p.title, () => this.show(p)); b.dataset.k = `place:${p.id}`; if (p.id === v.at) b.setAttribute('aria-current', 'location');
+      const at = l.at[p.id]; if (!at) continue; const [x, y, z] = at, b = button(`mt-spot ${p.state}`, p.title, () => this.show(p), svg('0 0 124 92', `<path class="r2" d="${RING}"/><path d="${RING}"/>`, 'mt-ring stretch')); b.dataset.k = `place:${p.id}`; if (p.id === v.at) b.setAttribute('aria-current', 'location');
       b.style.left = pct(x, l.w); b.style.top = pct(y, l.h); b.style.width = pct(VW * 2 * z, l.w); b.style.height = pct(VH * 2 * z, l.h); this.root.append(b); this.spots.set(p.id, b);
       if (p.lamp === 'lit') { const [u, w] = knot(l, p.id), i = el('i', 'mt-breath'); i.style.left = pct(u, l.w); i.style.top = pct(w, l.h); i.style.animationDelay = `${-((this.spots.size * 1.37) % 6.8).toFixed(2)}s`; this.root.append(i); }
       if (p.state === 'dark') { const [u, w] = knot(l, p.id), i = el('i', 'mt-blink'); i.style.left = pct(u, l.w); i.style.top = pct(w, l.h); this.root.append(i); }
