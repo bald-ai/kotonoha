@@ -5,6 +5,7 @@
 //   node tools/places.mjs --out /tmp/book/after                     all places (about ten minutes on a quiet machine)
 //   node tools/places.mjs --out /tmp/book/after a1s1 a2s2           only these
 //   node tools/places.mjs --out /tmp/book/after --root /other/tree  another worktree
+//   --hash whole                                                    the camera stays at the whole picture (lens.ts is off): only the look is compared
 //   node tools/places.mjs --pair /tmp/book/before /tmp/book/after --sheet /tmp/pairs-%.jpg     left before, right after; % = number of the sheet
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +25,7 @@ for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a === '--pair') {
 
 if (o.out) for (const s of names.length ? names : Object.keys(BOOK)) {
   const at = BOOK[s], dir = path.join(o.out, s); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-  const how = typeof at[0] === 'number' ? ['--play', '--until', String(Math.max(1, at[at.length - 1])), '--take', JSON.stringify(Object.fromEntries(at.map((n) => [n, ['as-is']])))] : at;
+  const how = typeof at[0] === 'number' ? ['--play', '--until', String(Math.max(1, at[at.length - 1])), '--take', JSON.stringify(Object.fromEntries(at.map((n) => [n, ['as-is']]))), ...(o.hash ? ['--hash', o.hash] : [])] : at;
   const r = spawnSync(process.execPath, [path.join(o.root ?? here, 'tools/photo.mjs'), s, ...how, '--size', o.size ?? '1280x720', '--dir', dir, '--out', path.join(o.out, `${s}.png`)], { encoding: 'utf8', timeout: 900000 });
   console.log(s.padEnd(12), (r.stdout + r.stderr).split('\n').filter((l) => /most:|PROBLEM|Error|error|ERROR/.test(l)).join(' | ').slice(0, 220) || `status ${r.status}`);
 }

@@ -52,7 +52,7 @@ export class App {
   /** Geese and falling stars. */
   readonly passing = new Passing();
   /** How near the camera is while she plays (lens.ts). */
-  readonly lens = new Lens();
+  readonly lens = Object.assign(new Lens(), { on: !params.whole });
   /** What stands still here and could hide her from a near camera. */
   private thicket: Thicket | null = null;
   private readonly sees: LensSees = ((app: App) => ({
