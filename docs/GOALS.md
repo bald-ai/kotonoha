@@ -54,7 +54,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s4 | `plough`, `set:family` | goal.1-4.c | Plough the field. He is stuck in the middle of it. | she is strong, until the field is ploughed |
 | a1s4 | `man`, `set:family` | goal.1-4.d | Find out who is who in this family. | the father is out of the mud, until the three tags are right and the water has come |
 | a1s4 | `gap` | goal.1-4.e | Two metres of water between mother and child. Bring them together. | the tub stops two metres short (`water`), until 女 and 子 are joined and the child has hugged everybody |
-| a1s4 | `on` | goal.1-4.f | The way round the pond is free. | everybody is hugged (`hugs`), until she leaves |
+| a1s4 | `on` | goal.1-4.f | Behind the wall the road goes on. The kite hangs over it. | everybody is hugged (`hugs`), until she leaves |
 
 ## The forks (behind I-4, II-3, II-F, III-1, III-4, IV-2, as far as their detours are built)
 

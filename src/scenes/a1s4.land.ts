@@ -123,6 +123,8 @@ export async function buildLand<T>(ctx: SceneCtx, w: Words, things: (st: Stage) 
   // ── feet
   const nav = ctx.nav; nav.area([[-15.0, 9.6], [15.6, 9.6], [16.2, 1.0], [15.6, -3.6], [9.6, -4.4], [7.5, -6.2], [7.0, -9.8], [-4.6, -9.6], [-9.6, -7.9], [-13.2, -4.6], [-15.4, 1.4]], floorAt);
   nav.area([[8.5, -8.6], [8.6, -7.2], [9.7, -6.2], [11.8, -5.5], [14.8, -5.2], [18.4, -5.5], [19.2, -7.6], [17.2, -8.2], [15.6, -7.6], [13.0, -7.9], [10.6, -8.9]], Y.low);
+  // Nobody walks under the stairs. (The floor went on below them: the way down left the last steps sideways, she could not, slid up along the edge and began again.)
+  nav.block([[9.75, -2.0], [11.45, -2.0], [11.75, -5.4], [10.05, -5.4]], { y: [-0.5, 0.3] }); nav.block([[12.3, -6.25], [13.95, -6.25], [14.15, -8.7], [12.6, -8.7]], { y: [2.2, 2.8] });
   nav.area([...arc(142, 66, 14, POND.r + 0.80), [18.0, -8.9], [18.6, -10.6], ...arc(50, 142, 16, POND.r + 0.22)], Y.ledge);
   const past = nav.area([...arc(196, 138, 12, POND.r + 0.80), ...arc(138, 196, 12, POND.r + 0.22)], Y.ledge, { on: false }), exit = nav.path([v3(rim(186, POND.r + 0.55)), v3(rim(199, POND.r + 0.62)), ...WAYOUT.slice(1, 5).map(v3)], 1.25, { on: false });
   return { st, low, ledge, mud, way: { ledge: past, exit }, height: (x, z) => floorAt(x, z), paddies, things: got };

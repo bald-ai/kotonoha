@@ -62,6 +62,8 @@ export const AT = {
 export const HOME = -0.85;
 /** The way out: a trodden bank that leaves the ledge behind the pond and goes off between the terraces. */
 export const WAYOUT: readonly V2[] = [[10.0, -15.6], [8.6, -17.0], [6.6, -18.4], [4.3, -19.85], [1.7, -21.8], [-1.4, -24.4], [-4.4, -28.2]];
+/** Over the way out: here the kite hangs when everything is done, and here the fox sits and waits. */
+export const OUT = { kite: [5.6, 9.6, -20.4] as V3, fox: [7.3, 4.75, -17.7] as V3 } as const;
 /** He wades out of his field and up to her: ten minutes, for him. */
 export const CLIMB: readonly V3[] = [[3.4, Y.ridge, -5.0], [6.3, Y.bank, -5.2], [7.6, 0, -3.6], [10.4, 0, -0.7], [10.9, Y.low, -5.6], [12.9, Y.low, -5.3], [13.3, Y.ledge, -8.8], at3(rim(118, POND.r + 0.60), Y.ledge), at3(rim(131, POND.r + 0.52), Y.ledge)];
 
@@ -98,6 +100,8 @@ export const SHOTS = {
   wall: { ...lens, yaw: -14, look: [8.9, 3.3, -8.4], pitch: 19, frame: [19.4, 10.9], tall: { look: [9.6, 4.4, -8.4], frame: [13.4, 22] } },
   /** Round the pond and away. */
   exit: { ...lens, yaw: -14, look: [8.2, 5.6, -15.6], pitch: 16, frame: [17.5, 9.8], tall: { frame: [13, 21] } },
+  /** From the top of the stairs when everybody is hugged: past him, behind the wall, and off under the kite. */
+  leave: { ...lens, yaw: -22, look: [8.6, 6.2, -14.6], pitch: 15, frame: [23, 12.9], tall: { frame: [14, 23] } },
   /** Close enough to see what she has between her teeth. */
   mum: { ...lens, yaw: -17, look: [11.0, 5.35, -10.5], pitch: 13, frame: [11.6, 6.5], tall: { look: [10.6, 5.6, -10.5], frame: [7.4, 12.2] } },
   /** At the edge of the field, close enough to see a face. */

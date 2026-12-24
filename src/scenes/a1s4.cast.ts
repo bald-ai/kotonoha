@@ -12,7 +12,7 @@ import { ease } from '../core/ease';
 import { fx } from '../fx';
 import { CH_ALWAYS, circle, len2, lerp, type V3 } from '../kit/geo';
 import type { Mesh } from 'three';
-import { AT, CROSS, HER, HOME, POND, Y, rim } from './a1s4.plan';
+import { AT, CROSS, HER, HOME, OUT, POND, Y, rim } from './a1s4.plan';
 import { is } from './a1s4.facts';
 import { onThrees } from './a1s4.life';
 import type { Play } from './a1s4.play';
@@ -120,7 +120,7 @@ export class Cast {
   async meetFather(): Promise<void> {
     const { v, g, ctx } = this, f = v.father;
     if (!is.family) this.p.closer('dad', [this.her.pos.x, this.her.pos.z], 9);
-    if (is.family) { f.lookAt(this.her); audio.sfx('breathe', { gain: 0.5, pitch: -9 }); await f.play('breathIn'); f.lookAt(null); return; }
+    if (is.family) { f.lookAt(this.her); if (this.talks.father++ % 2) { audio.sfx('say', { who: 'stone', pitch: -6 }); v.plug.shake(); await f.play('wavesUp'); } else { audio.sfx('breathe', { gain: 0.5, pitch: -9 }); await f.play('breathIn'); } f.lookAt(null); return; }
     if (!is.fist && !g.has('女')) { this.p.fact('fist'); this.p.goals(); audio.sfx('say', { who: 'stone', pitch: -6 }); this.offered(); return; }
     if (this.offering) return; const mine = this.take('father'); f.lookAt(this.her);
     // she pulls at his arms. He gets longer. He gets short again
@@ -186,8 +186,37 @@ export class Cast {
   stretch(): void { const { child, mother } = this.v; void (async () => { while (is.water && !is.dear) { await this.ctx.wait(3.2); if (this.p.show || this.still) { this.still = false; continue; } child.hop(0.10); audio.sfx('say', { who: 'child', gain: 0.25, pitch: 4 }); await this.ctx.wait(0.7); this.v.rock = Math.max(this.v.rock, 0.5); fx.ring([mother.pos.x, Y.water, mother.pos.z], { size: 1.0, n: 2, quiet: true }); audio.sfx('plip', { gain: 0.3 }); } })(); }
   /** What is left to do for a family that has everything. */
   after(): void {
-    const { v, ctx } = this, { mother, child, father } = v; this.still = false; mother.settle('tub'); child.settle('hug'); v.kite.home.set(-6.2, 8.6, -11.5);
-    void (async () => { let n = 0; for (;;) { await ctx.wait(4.4); if (this.p.show) continue; n++; if (n % 2) { child.settle('hug'); child.grip = 0.4; await child.play('好'); } else { mother.lookAt(n % 4 ? child : father); await father.play('nod'); } } })();
+    const { v, ctx } = this, { mother, child, father } = v; this.still = false; mother.settle('tub'); child.settle('hug'); v.kite.home.set(...OUT.kite);
+    if (len2(child.pos.x - AT.there[0], child.pos.z - AT.there[2]) > 1.2) void (async () => { const mine = this.take('child'); await ctx.wait(1.2); child.settle('stand'); child.lookAt(null); await child.walkTo([AT.there[0] + 0.66, Y.ridge, AT.there[2] + 0.50], { free: true, speed: 3 }); if (mine()) v.embrace(); this.done('child', mine); })(); // back to its mother, without letting go of the string
+    this.g.fox.show(); void this.g.fox.sit([...OUT.fox], { speed: 3.6 }); // the kite shows the way out from everywhere, and the fox is there first
+    void (async () => { let n = 0; for (;;) { await ctx.wait(4.4); if (this.p.show || this.busy.child || this.busy.mother) continue; n++; if (n % 2) { child.settle('hug'); child.grip = 0.4; await child.play('好'); } else { mother.lookAt(n % 4 ? child : father); await father.play('nod'); } } })();
+  }
+
+  /** The last click counts: whoever is asked while the other one is still busy comes next. */
+  private asks = 0;
+  private talks: Record<Who, number> = { mother: 0, father: 0, child: 0 };
+  /** Afterwards. They have time now. */
+  async callOn(k: 'mother' | 'child'): Promise<void> {
+    const { v, ctx } = this, { mother: m, child: c } = v, her = this.her, turn = ++this.asks; await ctx.until(() => turn !== this.asks || !(this.busy.mother || this.busy.child)); if (turn !== this.asks) return; const n = this.talks[k]++ % 3, mine = this.take(k); this.p.closer('glide', [her.pos.x, her.pos.z], 8); const there = [AT.there[0] + 0.66, Y.ridge, AT.there[2] + 0.50] as V3, at = (y: number): V3 => [c.pos.x, c.pos.y + y, c.pos.z], aside = async (): Promise<void> => { c.settle('stand'); await c.walkTo([0.35, Y.ridge, -4.72], { free: true, speed: 2.6 }); c.yaw = 0; }; // out of the shadow of its mother
+    try {
+      if (k === 'mother') {
+        m.lookAt(her); audio.sfx('say', { who: 'stone', pitch: -3 });
+        if (n === 0) { await ctx.wait(0.5); m.settle('dam'); m.strain = 0; await ctx.wait(0.8); m.settle('hug'); audio.sfx('heart', { gain: 0.35 }); void her.play('hug'); await ctx.wait(1.6); m.settle('tub'); void c.play('好'); await ctx.wait(1.0); } // one for the girl with the letter as well
+        else if (n === 1) { await ctx.wait(0.4); m.lookAt(c); void m.play('nod'); await ctx.wait(0.45); audio.sfx('splash', { gain: 0.4, pitch: 5 }); fx.water(at(0.95), { size: 0.55, n: 14, floor: Y.water }); c.hop(0.25); void c.play('surprise'); await ctx.wait(1.3); c.settle('hug'); await c.play('好'); } // behind the ears, too
+        else { v.rock = 1.7; audio.sfx('tub', { gain: 0.6 }); fx.ring([m.pos.x, Y.water, m.pos.z], { size: 1.5, n: 3, quiet: true }); c.hop(0.3); void her.play('delight'); await ctx.wait(0.7); audio.sfx('laugh', { gain: 0.4 }); audio.sfx('creak', { gain: 0.3, pitch: -4, delay: 0.5 }); void v.father.play('nod'); await ctx.wait(1.1); }
+      } else {
+        c.lookAt(her); audio.sfx('say', { who: 'child', pitch: 3 });
+        if (n === 0) { c.settle('stand'); const h = her.pos; await c.walkTo([h.x - 0.40, h.y, h.z - 0.06], { free: true, speed: 2.6 }); c.yaw = 1.15; c.grip = 0.10; c.settle('hug'); audio.sfx('heart', { gain: 0.35 }); void her.play('hug'); await c.play('好'); await ctx.wait(0.4); }
+        else if (n === 1) { await aside(); c.settle('armsOut'); await ctx.wait(0.7); c.hop(0.3); audio.sfx('boing', { gain: 0.25, pitch: 8 }); await ctx.wait(0.9); } // this much
+        else { await aside(); c.lookAt({ pos: v.kite.pos }); c.settle('reachUp'); v.kite.nod(); audio.sfx('flutter', { gain: 0.5 }); her.lookAt({ pos: v.kite.pos }); await ctx.wait(1.7); her.lookAt(null); } // look, over there
+      }
+    } finally { m.lookAt(null); if (mine()) { m.settle('tub'); if (len2(c.pos.x - there[0], c.pos.z - there[2]) > 0.3) { c.settle('stand'); c.lookAt(null); await c.walkTo(there, { free: true, speed: 3 }); } if (mine()) v.embrace(); } this.done(k, mine); }
+  }
+  /** The right word lies on somebody, and he knows it. */
+  itsMe(k: Who): void {
+    const { v } = this, a = v[k]; if (this.still || is.family) return; const h = k === 'mother' ? 1.7 : k === 'child' ? 0.9 : 1.1;
+    audio.sfx('heart', { gain: 0.45 }); audio.sfx('say', { who: k === 'child' ? 'child' : 'stone', pitch: k === 'mother' ? 3 : k === 'father' ? -2 : 6, delay: 0.15 }); fx.sparkle([a.pos.x, a.pos.y + h, a.pos.z], { size: 0.6, n: 8 });
+    if (k === 'mother') void v.mother.play('nod'); else if (k === 'child') { v.child.hop(0.3); void v.child.play('joy'); } else void v.father.play('wavesUp');
   }
 
   // ─────────────────────────────────────────── bath house, crow

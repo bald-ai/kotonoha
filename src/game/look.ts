@@ -34,6 +34,8 @@ export interface LookDef {
   fit?: { at: V3; size: number };
   /** The one tag in this view. */
   tag?: Target;
+  /** The sign that hangs here now is the one the world spells from here: its shadow stays, and somebody in the picture says yes. Without this the shadow of a right one fades like that of a wrong one, and she takes it down again. */
+  fits?: () => void;
   /** Colour channel of the stone. Default: none. */
   word?: string;
   /** false: you model the stone yourself. */
@@ -117,6 +119,7 @@ export class Look implements Puzzle {
   /** What hangs here, or has just been hung here, lies over the view for a moment: does it fit, and what is missing? '' = that is enough. */
   dwell(sign: string): void {
     const me = ++this.rests, one = [...sign].length === 1; this.lay(one ? sign : ''); if (!one) return;
+    if (this.def.fits && sign === this.def.spells) { void this.stage.ctx.wait(1.3).then(() => { if (me === this.rests && this.stage.looking === this) this.def.fits!(); }); return; }
     void this.stage.ctx.wait(3.4).then(() => { if (me === this.rests && this.stage.looking === this && !game.held()) this.lay(''); });
   }
   /** Lay a sign over the world, '' = take it away. */

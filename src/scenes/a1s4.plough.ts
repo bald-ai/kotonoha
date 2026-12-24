@@ -76,20 +76,22 @@ void main() { if (abs(vI - uK.x) > .5) discard; float L = vI > .5 ? ${L[1].toFix
     const { ctx } = this, app = ctx.app, unlock = app.input.lock('write'), c = app.canvas, F = this.g.uK.value;
     let down = false, auto = game.prefs.brush === 'skip', rush = false, px = -1, py = -1; const tip = { x: 0, z: 0, yaw: 0 }, old = c.style.cursor; this.at(0, 0, tip); this.brush.at(tip.x + 2.4, tip.z + 1.6); let shown = 1; const paint = ctx.onUpdate((dt) => { if (c.style.cursor !== 'none' && shown) c.style.cursor = 'none'; this.brush.update(dt, tip.x, tip.z, down || auto || rush, shown); });
     const at = (e: PointerEvent): void => { const r = c.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; if (this.ground(px, py)) { tip.x = o3.x; tip.z = o3.z; } };
-    const press = (e: PointerEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (e.button > 0) return; at(e); down = true; }, move = (e: PointerEvent): void => { e.stopImmediatePropagation(); if (!auto && !rush) at(e); }, up = (e: PointerEvent): void => { e.stopImmediatePropagation(); down = false; };
+    // How far her hand has been. She pulls slower than a hand draws, and she goes on to there, also when it has let go long ago (Bára, 31: "It stopped. Did I do it wrong?"). One jump is less than half a furrow: it is a line, not a click.
+    let nth = 0, far1 = 0, reach = 0; const seen = (): void => { const t = this.under(nth, px, py), r = Math.max(far1, reach); if (t > r - 0.12) reach = Math.max(r, Math.min(t, r + 0.45)); };
+    const press = (e: PointerEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (e.button > 0) return; at(e); down = true; seen(); }, move = (e: PointerEvent): void => { e.stopImmediatePropagation(); if (!auto && !rush) { at(e); if (down) seen(); } }, up = (e: PointerEvent): void => { e.stopImmediatePropagation(); down = false; };
     const key = (e: KeyboardEvent): void => { const w = e.key === ' ' || e.key === 'Enter', x = e.key === 'Escape'; if (!w && !x) return; e.preventDefault(); e.stopImmediatePropagation(); if (x) { if (e.type === 'keydown') rush = true; } else auto = e.type === 'keydown' || game.prefs.brush === 'skip'; };
     const o = { capture: true, passive: false }, on = (f: 'addEventListener' | 'removeEventListener'): void => { c[f]('pointerdown', press as EventListener, o); c[f]('pointermove', move as EventListener, o); c[f]('pointerup', up as EventListener, o); c[f]('pointercancel', up as EventListener, o); window[f]('keydown', key as EventListener, o); window[f]('keyup', key as EventListener, o); /* o, not true: Node forgets to take a listener off again otherwise (tools/dry.mjs) */ };
     on('addEventListener'); let over = false; const end = (): void => { if (over) return; over = true; on('removeEventListener'); unlock(); this.guide.visible = false; audio.brush(0); c.style.cursor = old; shown = 0; ctx.after(0.6, paint); }; ctx.own({ dispose: end });
-    let nth = 0, far1 = 0; // what is left of the stroke, as points on the screen: tools/player.mjs plays without keys, too
+    // what is left of the stroke, as points on the screen: tools/player.mjs plays without keys, too
     app.report('brush', () => { if (over || ctx.gone) return null; const l = this.line[nth], s = { x: 0, y: 0 }, out: number[] = []; for (let i = Math.floor(far1 * (l.length - 1)); i < l.length; i += i + 3 < l.length || i === l.length - 1 ? 3 : l.length - 1 - i) { ctx.cam.project(l[i][0], Y.bank, l[i][1], s); out.push(s.x, s.y); } return out; });
     try {
       for (let n = 0; n < 2; n++) {
-        nth = n; far1 = 0;
+        nth = n; far1 = reach = 0;
         let k = 0, v = 0, idle = 0, sound = 0, kind = false; /* kind: nobody has touched it for a long time, so it is done for her (like the writing leaf, src/ink/pad.ts) */ const L = this.len[n], u = this.k[n], m = this.meshes[n]; u.value = 0; m.visible = true; F[0] = n; F[1] = 0; this.guide.visible = true; h.begun?.(n); h.move(n, 0, 0);
         const off = ctx.onUpdate((dt) => {
           if (dt <= 0 || k >= 1) return;
           if (down) kind = false; else if (idle > 26) kind = true;
-          let goal = k; if (auto || rush || kind) goal = 1; else if (down) { const t = this.under(n, px, py); if (t > k - 0.12) goal = Math.max(k, t); }
+          let goal = k; if (auto || rush || kind) goal = 1; else { if (down) seen(); goal = Math.max(k, reach); }
           idle = goal > k ? 0 : idle + dt; const far = (goal - k) * L, want = rush ? 40 : Math.min(auto || kind ? 6.5 : 11, far * 9); v += (want - v) * Math.min(1, dt * (want > v ? 7 : 12));
           k = Math.min(1, k + (v * dt) / L); if (k > 0.94 && (down || auto || rush || idle > 0.3)) k = Math.min(1, k + dt * 0.5);
           if (auto || rush || kind) this.at(n, k, tip); far1 = k;
