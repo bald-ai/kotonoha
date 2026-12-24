@@ -26,6 +26,7 @@ import type { Out } from './a3c.out';
 import { C, G1, LEDGE, P, shots, WALK, WORDS } from './a3c.plan';
 import type { Rabbit, RabbitAct } from './a3c.rabbit';
 import type { Goods } from './a3c.shapes';
+import type { Sky } from './a3c.sky';
 import { Tags, type Tag } from './a3c.tags';
 import type { Umbrellas } from './a3c.umbrellas';
 
@@ -34,7 +35,7 @@ export class CountedBeru extends Beru {
   form = { x: 1, y: 1, z: 1, up: 0, wobble: 0 };
   protected override face(dt: number): void { super.face(dt); const h = this.g.hips, f = this.form, t = this.t; h.sx *= f.x; h.sy *= f.y; h.sz *= f.z; h.y += f.up * (0.35 + 0.05 * Math.sin(t * 6)); h.rz += f.wobble * Math.sin(t * 2.1) * 0.12; }
 }
-export interface Parts { ctx: SceneCtx; g: Stage; L: Lights; T: Tags; cats: LostCats; beru: CountedBeru; rabbit: Rabbit; goods: Goods; umb: Umbrellas; hall: Hall; out: Out }
+export interface Parts { ctx: SceneCtx; g: Stage; L: Lights; T: Tags; cats: LostCats; beru: CountedBeru; rabbit: Rabbit; goods: Goods; umb: Umbrellas; hall: Hall; out: Out; sky: Sky }
 const FLOORY = 0, v = new Vector3(), BENCH: V3 = [P.bench[0] + 0.1, P.benchTop + 0.02, P.bench[2] + 0.04], EDGE: V3 = [-3.05, G1, -1.72], MOUTHSIDE: V3 = [4.75, G1, -1.75], TOPCAT: V3 = [2.75, LEDGE, -3.62], ONDESK: V3 = [P.desk[0] - 0.55, 0.98, P.desk[2] + 0.02];
 type Need = 'door' | 'over' | 'pour' | 'up' | 'staff' | 'fly' | 'one' | 'two' | 'cat';
 
@@ -229,8 +230,8 @@ export class Play {
     // whatever stands on the shelves hangs itself to an umbrella
     goods.list.forEach((l, i) => { goods.count(i, null, true); l.free = true; void ctx.wait(0.2 + (i * 0.37) % 4).then(() => this.lift(i)); }); for (let i = 0; i < 5; i++) { audio.sfx('wings', { gain: 0.8 }); await ctx.wait(1.0); }
     await ctx.wait(1.3); // over the roof
-    this.moonT = 0; umb.fly(0.001, true); this.flight = -1; cats.hidden = true; cats.show(); her.nav = null; her.place([P.hatch[0] - 0.45, P.hatch[1] + 0.25, P.hatch[2] + 0.35], 0.6); beru.nav = null; beru.place([P.hatch[0] + 0.6, P.hatch[1] + 0.12, P.hatch[2] + 0.3], 0.5); her.settle('lookup'); her.scarf.mood = 'flag'; rabbit.visible = false; void ctx.mood.to({ wind: 0.7 }, 0.1); ctx.cam.cut('moon'); this.view = 'moon'; audio.cue('moon'); await ctx.wait(1.5); void her.play('wave'); void beru.play('wave' as never); await g.tell('d3c.home'); await ctx.wait(3); g.keep('moon', 'd3cmoon'); await ctx.wait(4.6); void beru.play('salute' as never); await ctx.wait(4.4);
-    this.mark('flown'); this.empty(); her.nav = ctx.nav; beru.nav = ctx.nav; her.settle('stand'); her.scarf.mood = 'free'; her.place([2.6, 0, 0.9], -1.2); beru.place([0, 0, 0.35], Math.PI); beru.lookAt(null); beru.settle('stand'); cats.hidden = false; this.catBack(false); void ctx.mood.to({ wind: 0, snowfall: 0.12 }, 1); this.moonT = -1; ctx.cam.cut('main'); this.view = 'main'; audio.hush(0.15, 0.2); await ctx.wait(2.0); await g.tell('d3c.empty'); void this.show('one', 4.5); await ctx.wait(3.5); this.tagBeru.show(true); audio.hush(1, 5);
+    this.moonT = 0; umb.fly(0.001, true); this.flight = -1; cats.hidden = true; cats.show(); her.nav = null; her.place([P.hatch[0] - 0.45, P.hatch[1] + 0.25, P.hatch[2] + 0.35], 0.6); beru.nav = null; beru.place([P.hatch[0] + 0.6, P.hatch[1] + 0.12, P.hatch[2] + 0.3], 0.5); her.settle('lookup'); her.scarf.mood = 'flag'; rabbit.visible = false; void ctx.mood.to({ wind: 0.7 }, 0.1); this.p.sky.moonAt('sky'); ctx.cam.cut('moon'); this.view = 'moon'; audio.cue('moon'); await ctx.wait(1.5); void her.play('wave'); void beru.play('wave' as never); await g.tell('d3c.home'); await ctx.wait(3); g.keep('moon', 'd3cmoon'); await ctx.wait(4.6); void beru.play('salute' as never); await ctx.wait(4.4);
+    this.mark('flown'); this.empty(); her.nav = ctx.nav; beru.nav = ctx.nav; her.settle('stand'); her.scarf.mood = 'free'; her.place([2.6, 0, 0.9], -1.2); beru.place([0, 0, 0.35], Math.PI); beru.lookAt(null); beru.settle('stand'); cats.hidden = false; this.catBack(false); void ctx.mood.to({ wind: 0, snowfall: 0.12 }, 1); this.moonT = -1; this.p.sky.moonAt('hall'); ctx.cam.cut('main'); this.view = 'main'; audio.hush(0.15, 0.2); await ctx.wait(2.0); await g.tell('d3c.empty'); void this.show('one', 4.5); await ctx.wait(3.5); this.tagBeru.show(true); audio.hush(1, 5);
   }
   private lift(i: number): void { const { goods, ctx } = this.p, l = goods.list[i], x0 = l.pos[0], y0 = l.pos[1], z0 = l.pos[2]; void ctx.tween(4.6, (k) => { const q = k * k; l.pos[0] = x0 + (Math.sin(i * 2.4) * 0.7 - x0) * Math.min(1, k * 1.3) * k; l.pos[1] = y0 + (14 - y0) * q; l.pos[2] = z0 + (-1.6 - z0) * Math.min(1, k * 2); l.roll = 0.3 * Math.sin(k * 11 + i); if (k >= 1) l.on = false; }, ease.linear); }
   /** After the flight: shelves with nothing on them. */
@@ -255,7 +256,7 @@ export class Play {
 
   // ───────────────────────────────────────── ways in and out
 
-  first(): string { const s = this.pick(); this.view = s; return s; }
+  first(): string { const s = this.pick(); this.view = s; this.p.sky.moonAt(s === 'out' ? 'out' : 'hall'); this.p.sky.rabbit = this.is('flown') ? 1 : 0; return s; }
   /** The five stamps are of stone and older than the quarrel. For a hundred years he has used them as paperweights. */
   async stamps(): Promise<void> {
     const { ctx, g, beru } = this.p; this.busy = true; await ctx.until(() => !this.her.walking); void beru.play('give' as never); await ctx.wait(0.6);
@@ -265,9 +266,9 @@ export class Play {
 
   private async door(): Promise<void> {
     if (!this.is('in')) { void this.her.play('knock' as never); audio.sfx('knock'); await this.p.ctx.wait(0.7); void this.p.beru.play('scratch' as never); return; }
-    await this.scene(async () => { const { ctx, g, cats } = this.p; void this.her.walkTo([P.door[0], 0, P.door[2] - 0.9], { free: true }); await ctx.wait(1.0); this.her.place(P.enter, 1.6); if (!this.is('over')) { this.catBack(false); } void cats; this.p.beru.place(P.beru, -0.4); ctx.cam.cut('main'); this.view = 'main'; g.fox.show([-9.2, 0, 1.2], 1.5); g.fox.follow(); if (!this.is('page')) { this.mark('page'); await ctx.wait(1.2); void this.her.play('lookup' as never); await g.tell('d3c.page'); await ctx.wait(0.6); void this.show('low', 2.4); await ctx.wait(1.4); void this.p.beru.play('shrug' as never); void this.rattle(); await ctx.wait(1.4); } });
+    await this.scene(async () => { const { ctx, g, cats } = this.p; void this.her.walkTo([P.door[0], 0, P.door[2] - 0.9], { free: true }); await ctx.wait(1.0); this.her.place(P.enter, 1.6); if (!this.is('over')) { this.catBack(false); } void cats; this.p.beru.place(P.beru, -0.4); this.p.sky.moonAt('hall'); ctx.cam.cut('main'); this.view = 'main'; g.fox.show([-9.2, 0, 1.2], 1.5); g.fox.follow(); if (!this.is('page')) { this.mark('page'); await ctx.wait(1.2); void this.her.play('lookup' as never); await g.tell('d3c.page'); await ctx.wait(0.6); void this.show('low', 2.4); await ctx.wait(1.4); void this.p.beru.play('shrug' as never); void this.rattle(); await ctx.wait(1.4); } });
   }
-  private async goOut(): Promise<void> { await this.scene(async () => { this.her.place([P.door[0], 0, -0.5], 0); this.p.ctx.cam.cut('out'); this.view = 'out'; this.p.g.fox.show([P.door[0] - 0.8, 0, 0.2], 0); this.p.g.fox.follow(); await this.p.ctx.wait(0.2); }); }
+  private async goOut(): Promise<void> { await this.scene(async () => { this.her.place([P.door[0], 0, -0.5], 0); this.p.sky.moonAt('out'); this.p.ctx.cam.cut('out'); this.view = 'out'; this.p.g.fox.show([P.door[0] - 0.8, 0, 0.2], 0); this.p.g.fox.follow(); await this.p.ctx.wait(0.2); }); }
   private async leave(): Promise<void> { const { ctx, hall, beru, g } = this.p; this.busy = true; void beru.play('salute' as never); audio.sfx('creak'); await ctx.tween(0.6, (k) => { hall.exit.rotation.y = Math.PI / 2 - 1.5 * k; }, ease.out); void this.her.walkTo([P.outDoor[0] + 1.2, 0, P.outDoor[2]], { free: true }); await ctx.wait(0.9); await g.next(); }
 
   /** In an arc through the air. */
