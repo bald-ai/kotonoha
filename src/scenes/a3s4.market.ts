@@ -86,7 +86,7 @@ export class Market implements Pack {
     e[0] = p.x; e[1] = p.y; e[2] = p.z; e[3] = f.x; e[4] = f.y; e[5] = f.z; this.rest = 0; const s = this.spot, W = app.width, H = app.height; if (!this.folk.length) this.folk.push(...(Object.keys(this.cast) as FolkId[]));
     for (const id of this.folk) {
       const a = this.cast[id], q = a.pos, hid = shut !== null && shut.has(id), r = 2.6 * cam.pixelsPerMetre(q.x, q.y, q.z), on = a.visible && !hid && cam.project(q.x, q.y, q.z, s) && s.x > -r && s.x < W + r && s.y > -r && s.y < H + r;
-      for (const b of a.puppets) if (b.visible !== on) b.visible = on;
+      for (const b of a.puppets) { if (b.visible !== on) b.visible = on; if (on && b.shadow.visible && SEATED.has(id)) b.shadow.visible = false; }
       if (shut !== this.shut) { const u = a as { update?: unknown }; if (hid) u.update = asleep; else delete u.update; }
     }
     this.shut = shut;
@@ -148,6 +148,8 @@ const ASIDE = ((p): readonly [number, number] => [p[0] - ARCH[0], p[2] - ARCH[2]
 const asleep = (): void => { /* nobody can see them breathe */ };
 /** Who sits behind the paper screens (and behind the fuse box) while the arch is shut. */
 const BEHIND: ReadonlySet<string> = new Set(['she', 'he', 'noel', 'moka']), BEHIND_BOX: ReadonlySet<string> = new Set([...BEHIND, 'kidA', 'kidB', 'kidC']);
+/** They sit behind tables, between lamps: nobody sees their shadow, and five drawings less is what the square needs when it is full. */
+const SEATED: ReadonlySet<string> = new Set(['kidB', 'kidC', 'she', 'girl', 'boy']);
 const NAMES: Partial<Record<FolkId, string>> = { chika: 'Chika', noel: 'the smallest lamp', moka: 'Moka', seller: 'the word-seller', kidA: 'a child', kidB: 'a child', kidC: 'a child', she: 'a guest', he: 'a guest', big: 'the enormous man', girl: 'a girl', boy: 'a boy', taro: 'Taro', snowman: 'the snowman' };
 const PITCH: Partial<Record<FolkId, number>> = { chika: 4, noel: 11, moka: -7, seller: -3, kidA: 8, kidB: 9, kidC: 10, she: 2, he: -3, big: -12, girl: 7, boy: 5, taro: 3 };
 export { C, G };
