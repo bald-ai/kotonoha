@@ -1,6 +1,7 @@
 /** A game that knows a few things, for the lab. */
 import type { BookPlace, BookWord, GamePort, LeafView, SignView } from '../../game/ports';
 import { bus } from '../../core/events';
+import { placesAll, placeTitle } from '../../game/climb';
 import { fuse, KANJI, kanji, WORDS } from '../../lang';
 
 const guess = new Map<string, string>([['木', 'tree'], ['川', '']]);
@@ -29,7 +30,10 @@ export function mockGame(): GamePort {
     kana: () => (/empty/.test(location.hash) ? { hira: new Set<string>(), kata: new Set<string>() } : FULL ? { hira: new Set('あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎ'), kata: new Set('アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンードガ') } : { hira: new Set('かわにたこいやまみずきつゆが'), kata: new Set('ドアヨシライト') }),
     pictures: () => [{ id: 'nagi', caption: '"Tegami is here. Your Tegami?"' }, { id: 'frogs', caption: '"A fox?" "No. That\'s Tegami."' }, { id: 'stone', caption: 'A very small stone.' }],
     envelope: () => (FULL ? 'テレザへ' : ''), goal: () => null, said: () => [], help: () => null, askHelp: () => {}, back: () => false, out: () => {},
-    climb: () => 'going', places: () => [{ id: 'a1s1', title: 'The Smallest Stone', act: 1 }, { id: 'a1s2', title: 'Two Who Never Met', act: 1 }, { id: 'a1s3', title: 'The Guard Is Not Tired', act: 1 }],
-    begin: async () => {}, visit: async () => {}, goBack: async () => {}, map: () => ({ places: [], at: null, home: '', back: null, may: true }),
+    climb: () => (/climb=done/.test(location.hash) ? 'done' : 'going'), places: () => [{ id: 'a1s1', title: 'The Smallest Stone', act: 1 }, { id: 'a1s2', title: 'Two Who Never Met', act: 1 }, { id: 'a1s3', title: 'The Guard Is Not Tired', act: 1 }],
+    begin: async () => {}, visit: async () => {}, goBack: async () => {}, map: () => { // the lab: #at=a2s3 (default: everything), #dark=a1d,a2d, #back=1
+      const q = new URLSearchParams(location.hash.slice(1)), at = q.get('at') ?? 'a4s4', dark = (q.get('dark') ?? '').split(','), all = placesAll(), end = all.findIndex((p) => p.id === at), back = q.has('back') ? { id: 'a4s4', title: '' } : null;
+      return { at: back ? 'a1s3' : at, home: at, back, karel: q.has('karel') ? 'a1s4' : null, may: true, places: all.slice(0, end + 1).filter((p) => !p.after || dark.includes(p.id) || q.has('ways')).map((p) => ({ id: p.id, title: placeTitle(p), sign: p.sign, act: p.act, detour: !!p.after, state: dark.includes(p.id) ? 'dark' as const : p.id === at && at !== 'a4s4' ? 'ink' as const : 'colour' as const, lamp: q.has('karel') ? (/^a[123]/.test(p.id) ? (p.id === 'a1s4' ? 'white' as const : 'lit' as const) : 'none' as const) : 'white' as const })) };
+    },
   };
 }

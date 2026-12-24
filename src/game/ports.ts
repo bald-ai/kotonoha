@@ -278,18 +278,22 @@ export interface MapPlace {
   readonly act: number;
   /** A long way round, not the road. */
   readonly detour: boolean;
-  /** dark = she has passed its sign and never been there · ink = she has been there, it is not over yet · colour = it is */
+  /** dark = she has passed its sign and never been there · ink = she has been there, it is not over yet: the map shows bare rock and gives nothing away · colour = it is */
   readonly state: 'dark' | 'ink' | 'colour';
+  /** The lantern at this place on the path (docs/design/fourteen-lights.md): white paper, or with its flame back in it. none = there is none here. */
+  readonly lamp: 'none' | 'white' | 'lit';
 }
 export interface MapView {
   /** In the order of the climb. What lies ahead of her is not in it. */
   readonly places: readonly MapPlace[];
-  /** Where she is now: a place, a fork, or something else (the window). */
+  /** The place where she stands now. At a fork: the one behind her. */
   readonly at: string | null;
   /** Where her climb is; another one than `at` while she is only visiting. */
   readonly home: string;
   /** She is visiting: where "Back to where you were" leads. title may be empty (a fork, the last page). */
   readonly back: { readonly id: string; readonly title: string } | null;
+  /** Karel stands here with his pole: the lowest place whose lantern is still white. */
+  readonly karel: string | null;
   /** May she walk away from here at all? */
   readonly may: boolean;
 }

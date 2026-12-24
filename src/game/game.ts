@@ -342,14 +342,16 @@ export class Game implements GamePort {
     h.scene = b.scene; h.at = b.at; h.x = b.x; h.y = b.y; h.z = b.z; h.yaw = b.yaw; h.back = null; if (b.things) this.bag.bring(b.things);
     store.touch(); store.save(); await a.go(this.where, undefined, { back: true });
   }
+  /** The lights of the path, when they are in the game: which places have one, and the lowest one she has been to that is still missing. Set by whoever builds them; without it every lantern on the map is white paper. */
+  lights: { has(place: string): boolean; white(been: readonly string[]): string | null } | null = null;
   /** The mountain page: every place she has been to, the detours she has passed, and where she is. Nothing of what lies ahead. */
   map(): MapView {
-    const h = this.here, been = h.been, c = this.app.ctx, home = h.back?.scene ?? c?.id ?? h.scene, road = CLIMB.map((p) => p.id), far = h.done || h.before ? CLIMB.length : Math.max(-1, ...been.map((id) => road.indexOf(id)));
+    const L = this.lights, h = this.here, been = h.been, c = this.app.ctx, home = h.back?.scene ?? c?.id ?? h.scene, road = CLIMB.map((p) => p.id), far = h.done || h.before ? CLIMB.length : Math.max(-1, ...been.map((id) => road.indexOf(id)));
     const known = placesAll(this.have).filter((p) => h.before || (p.after ? passed(p, been) : been.includes(p.id) && (!p.secret || h.done)));
     const over = (p: PlaceDef): boolean => h.over.includes(p.id) || (!p.after && road.indexOf(p.id) < far) || (h.done && !p.after);
-    const places = known.map((p): MapPlace => ({ id: p.id, title: placeTitle(p), sign: p.sign, act: p.act, detour: !!p.after, state: over(p) ? 'colour' : been.includes(p.id) ? 'ink' : 'dark' }));
+    const places = known.map((p): MapPlace => ({ id: p.id, title: placeTitle(p), sign: p.sign, act: p.act, detour: !!p.after, state: over(p) ? 'colour' : been.includes(p.id) ? 'ink' : 'dark', lamp: !L || L.has(p.id) ? (store.is(`flame.${p.id}`) ? 'lit' : 'white') : 'none' })), stands = (id: string): string => (id.startsWith('a4s4') ? 'a4s4' : (forkOf(id)?.after ?? id));
     const last = placeDef('a4s4')?.secret === true && !h.done && home.startsWith('a4s4'); // the last evening: nobody walks away from it
-    return { places, at: c?.id ?? null, home, back: h.back ? { id: h.back.scene, title: this.nameOf(h.back.scene) } : null, may: !last };
+    return { places, at: c ? stands(c.id) : null, home: stands(home), back: h.back ? { id: h.back.scene, title: this.nameOf(h.back.scene) } : null, karel: L && store.is('a3s3.see') ? L.white(been) : null, may: !last };
   }
   private nameOf(id: string): string { const p = placeDef(id); return p && (!p.secret || this.here.done) ? placeTitle(p) : ''; }
 

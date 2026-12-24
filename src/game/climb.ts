@@ -58,7 +58,7 @@ const D = (id: string, place: SceneId, key: string, act: PlaceDef['act'], music:
 /** The long ways round. The rows are here from the beginning; a detour exists as soon as src/scenes/<id>.ts does. (Music: a tune of the act until its own one is there.) */
 /* prettier-ignore */
 export const DETOURS: readonly PlaceDef[] = [
-  D('a1d', 'a1.quarry',     '1-d', 1, 'terraces', '犬', 'a1s4'),
+  D('a1d', 'a1.quarry',     '1-d', 1, 'terraces', '一', 'a1s4'), // (what the big thing up there is, nobody says before she has seen it)
   D('a2d', 'a2.bamboo',     '2-d', 2, 'theatre',  '竹', 'a2s3'),
   D('a2e', 'a2.weather',    '2-e', 2, 'ferry',    '雨', 'a2f'),
   D('a3c', 'a3.office',     '3-c', 3, 'cablecar', '本', 'a3s1'),

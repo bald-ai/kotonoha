@@ -6,13 +6,14 @@
 import { keep } from '../core/keep';
 import { bus } from '../core/events';
 import type { GamePort } from '../game/ports';
-import { hasStr, str } from '../game/strings';
+import { str } from '../game/strings';
 import { InkWriter, inkGlyph } from './brush';
 import { sealPath } from './cut';
 import { onKeys, type Desk } from './desk';
 import { button, el, ja, leave, rem, svg, words } from './dom';
 import { step } from './hand';
 import { isPersonal } from './gift';
+import { Mountain } from './mountain/page';
 import { settings } from './settings';
 
 export type CoverChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string };
@@ -77,17 +78,14 @@ export class Cover {
     await d.wait(0.25); if (this.root) { seal.classList.add('down'); d.sfx('stamp', { gain: 0.6 }); }
   }
 
-  /** The places she has been to, along the path up the mountain. */
+  /** The places she knows, on the scroll of the notebook. */
   private places(pick: (id: string) => void): void {
-    const d = this.desk, list = this.game.places(), page = el('div', 'places'), sheet = el('div', 'places-sheet paper l', el('i', 'shade')), way = el('ol', 'places-way');
+    const d = this.desk, page = el('div', 'mt-over'), W = d.stage.width, H = d.stage.height, tall = W <= H, room = rem() * 1.6, w = Math.floor(tall ? Math.min(W - room, (H - rem() * 6) * 0.62) : Math.min(W - room, ((H - rem() * 5.4) * 1000) / 620));
     const shut = () => { off(); page.classList.remove('on'); leave(page, 'out', 420); };
-    let act = -1;
-    for (const p of list) { if (p.act !== act) { act = p.act; const t = `act${act}.name`; way.append(el('li', 'places-act it', hasStr(t) ? words(str(t)) : '')); } const b = button('btn small', p.title, () => { shut(); pick(p.id); }, words(p.title)); b.dataset.k = `option:${p.id}`; way.append(el('li', 'places-one', b)); }
-    const close = button('btn small', str('close'), shut, words(str('close'))); close.dataset.k = 'close';
-    sheet.append(svg('0 0 300 420', '<path class="pl-m" d="M6 412C40 390 52 330 84 300s34-70 58-96c10-12 14-62 26-84 8-14 14-40 24-62 8 26 12 44 20 58 14 26 14 60 24 74 22 30 14 62 30 84s8 70 26 138"/><path class="pl-i" d="M192 58c-6 34-2 60-14 92M198 78c8 30 6 44 16 70M150 214c-8 30-22 44-30 78M226 200c4 34 16 50 20 90"/><path class="pl-s" d="M176 104c6 8 10-2 16 6s10-4 18 4"/><path class="pl-w" d="M60 408c60-20 150-12 170-40s-128-20-122-52 110-10 116-40-78-14-74-42 60-10 60-36-30-22-18-50"/>', 'places-hill'), way, close);
-    page.append(sheet); d.full.append(page); d.show(page); d.sfx('unfold');
-    page.addEventListener('pointerdown', (e) => { if (e.target === page) shut(); });
-    const off = onKeys((e) => { if (e.code === 'Escape') { shut(); return true; } if (e.code.startsWith('Arrow')) return step(e, [...page.querySelectorAll('button')]); return e.code === 'KeyB' || e.code === 'KeyH'; });
-    void d.wait(0.1).then(() => page.querySelector('button')?.focus({ preventScroll: true }));
+    const map = new Mountain(d, this.game, tall, w, (id) => { shut(); pick(id ?? this.game.map().back?.id ?? this.game.map().home); }), close = button('btn small mt-shut', str('close'), shut, words(str('close'))); close.dataset.k = 'close';
+    page.append(map.root, close); d.full.append(page); d.show(page); d.sfx('unfold');
+    page.addEventListener('pointerdown', (e) => { if (e.target === page && !map.hide()) shut(); });
+    const off = onKeys((e) => { if (e.code === 'Escape') { if (!map.hide()) shut(); return true; } if (e.code.startsWith('Arrow')) return step(e, [...page.querySelectorAll('button')]); return e.code === 'KeyB' || e.code === 'KeyH'; });
+    void d.wait(0.1).then(() => (page.querySelector<HTMLElement>('[aria-current]') ?? close).focus({ preventScroll: true }));
   }
 }

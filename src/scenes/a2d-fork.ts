@@ -10,7 +10,7 @@ import { fork, hill } from './fork';
 
 export default fork({
   id: 'a2d-fork', signs: { road: 'にわ', detour: '竹' }, pal: 'theatre', season: 'summer',
-  mood: { ...MOODS.moonNight, skyLow: '#5d83a8', skyHigh: '#152750', fog: '#6b92ad', light: '#a9c6dc', shade: '#2f4d78', disc: 1, discX: 0.375, discY: 0.80, discR: 0.10, sunYaw: 160, sunPitch: 30, cast: 0.9, wind: 0.35, melt: 1, fogNear: 16, fogFar: 140, mist: 0.6, mistTop: 0.3, horizon: 0.4 },
+  mood: { ...MOODS.moonNight, skyLow: '#5d83a8', skyHigh: '#152750', fog: '#6b92ad', light: '#a9c6dc', shade: '#2f4d78', disc: 1, discX: 1.10, discY: 0.83, discR: 0.10, sunYaw: 160, sunPitch: 30, cast: 0.9, wind: 0.35, melt: 1, fogNear: 16, fogFar: 140, mist: 0.6, mistTop: 0.3, horizon: 0.4 },
   fox: ['listen', 'peep'], loops: { frogs: 0.25, insects: 0.3, river: 0.3 }, line: 'fork.a2d',
   dress({ ctx, st, n }) {
     for (const [x, z, h, m] of [[-5.0, -5.6, 7.6, 9], [-8.2, -3.6, 8.2, 10], [-10.8, -0.6, 7.4, 8], [-2.6, -7.0, 6.2, 7], [-9.4, -7.4, 8.6, 9]] as const) n.bamboo([x, z], { h, stems: m, spread: h * 0.36, seed: Math.round(-x * 3) });

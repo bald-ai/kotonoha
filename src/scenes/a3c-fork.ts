@@ -8,7 +8,7 @@ import { fork } from './fork';
 
 export default fork({
   id: 'a3c-fork', signs: { road: '人', detour: '本' }, pal: 'cableCar', season: 'winter',
-  mood: { ...MOODS.snowNight, skyLow: '#54588f', skyHigh: '#121a40', fog: '#666a9f', light: '#9aa8dc', shade: '#383f78', glow: 1.15, snow: 1, snowfall: 0.7, wind: 0.25, sunYaw: 158, sunPitch: 32, disc: 1, discX: 0.52, discY: 0.87, discR: 0.07, melt: 1, fogNear: 13, fogFar: 80, mist: 0.75, mistTop: 0.5, horizon: 0.4 },
+  mood: { ...MOODS.snowNight, skyLow: '#54588f', skyHigh: '#121a40', fog: '#666a9f', light: '#9aa8dc', shade: '#383f78', glow: 1.15, snow: 1, snowfall: 0.7, wind: 0.25, sunYaw: 158, sunPitch: 32, disc: 1, discX: 0.93, discY: 0.90, discR: 0.07, melt: 1, fogNear: 13, fogFar: 80, mist: 0.75, mistTop: 0.5, horizon: 0.4 },
   fox: ['tilt', 'peep'], loops: { snow: 0.6, wind: 0.25 }, line: 'fork.a3c',
   dress({ st, n }) {
     st.put(farTown, { n: 34, width: 38, rows: 5, rise: 1.9, snow: true, lit: 0.95 }, [15, -7.5, -30], 0, { into: 'far-town', block: false }); n.ridge([-20, -4, -50], { w: 60, h: 12, seed: 6 }); n.ridge([26, -4, -56], { w: 60, h: 15, seed: 9 });

@@ -23,12 +23,13 @@ import { verticalForm } from '../lang/kana';
 import { settings } from './settings';
 import { nextPage, printPage } from './print/page';
 import { fresh as freshPrint, more, ready } from './print/prints';
+import { Mountain } from './mountain/page';
 import { signGloss } from './tell';
 import { growTree, paintLeaf, paintTree, type TreeShape } from './tree';
 
-type Tab = 'tree' | 'words' | 'sounds' | 'pictures' | 'prints' | 'envelope';
+type Tab = 'mountain' | 'tree' | 'words' | 'sounds' | 'pictures' | 'prints' | 'envelope';
 interface Spread { key: string; tab: Tab; left: () => HTMLElement; right: () => HTMLElement; wide?: boolean }
-const TABS: Tab[] = ['tree', 'words', 'sounds', 'pictures', 'prints', 'envelope'];
+const TABS: Tab[] = ['mountain', 'tree', 'words', 'sounds', 'pictures', 'prints', 'envelope'];
 const ACT_TONE = ['#8d8379', '#b0442a', '#35697f', '#b9772a', '#8a5a78'];
 const LEAF_TONES = [['#8d8379'], ['#c4512d', '#d5762f', '#b8362a', '#d99a3c'], ['#3f7f95', '#5d9a9a', '#35697f', '#7fae9c'], ['#d9942f', '#e0b04a', '#c96a2b', '#b9772a'], ['#c97f95', '#a86a86', '#d9a0a8', '#8a5a78']];
 const PER_PAGE = 16;
@@ -85,6 +86,7 @@ export class Book {
     const offBook = bus.on('book:changed', () => { this.list = this.spreads(); });
     const off = onKeys((e) => {
       if (typing(e)) { if (e.code === 'Escape' || e.code === 'Enter') { (e.target as HTMLElement).blur(); return true; } return false; }
+      if (e.code === 'Escape' && this.map?.root.isConnected && this.map.hide()) return true; // the slip on the map first
       if (e.code === 'Escape' || e.code === 'KeyB' || e.code === 'KeyJ') { this.close(); return true; }
       if (e.code === 'ArrowRight' || e.code === 'KeyD') { this.go(this.at + 1); return true; }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') { this.go(this.at - 1); return true; }
@@ -96,7 +98,7 @@ export class Book {
   // ───────────────────────────────────────── order of the pages
 
   private spreads(): Spread[] {
-    const out: Spread[] = [{ key: 'tree', tab: 'tree', wide: true, left: () => this.tree(), right: () => el('div') }], book = this.game.book();
+    const out: Spread[] = [{ key: 'mountain', tab: 'mountain', wide: true, left: () => this.mountain(), right: () => el('div') }, { key: 'tree', tab: 'tree', wide: true, left: () => this.tree(), right: () => el('div') }], book = this.game.book();
     if (!book.length) out.push({ key: 'words', tab: 'words', left: () => this.empty('emp.words'), right: () => el('div', 'nb-in') });
     for (const p of book) for (let k = 0; k * PER_PAGE < p.words.length; k++) out.push({ key: `${p.place}.${k}`, tab: 'words', left: () => this.place(p, k), right: () => this.word(p) });
     const pics = this.game.pictures(), none = () => el('div');
@@ -156,6 +158,12 @@ export class Book {
   }
   private empty(id: 'emp.words' | 'emp.pictures' | 'emp.envelope'): HTMLElement { return el('div', 'nb-in nb-empty', el('p', 'it', sentences(str(id)))); }
 
+  private map: Mountain | null = null;
+  /** The mountain, as far as she knows it. From here she can walk to every place she has been to, and back. */
+  private mountain(): HTMLElement {
+    const box = el('div', 'nb-in nb-mountain'), h = (this.stage.clientHeight || this.em * 38.6) - this.em * 1.5, w = (this.stage.clientWidth || this.em * (this.narrow ? 31 : 62)) - this.em * 1.7, ratio = this.narrow ? 0.62 : 1000 / 620;
+    this.map = new Mountain(this.desk, this.game, this.narrow, Math.floor(Math.min(w, h * ratio)), (id) => { this.close(); void (id === null ? this.game.goBack() : this.game.visit(id)); }); box.append(this.map.root); return box;
+  }
   private tree(): HTMLElement {
     const box = el('div', 'nb-in nb-tree'), c = el('canvas', 'nb-canvas'), k = Math.min(2.5, Math.max(1, devicePixelRatio || 1)), W = this.em * 58, s = (W / 1000) * k, all: { w: BookWord; act: number }[] = [];
     for (const p of this.game.book()) for (const w of p.words) if (w.state === 'known') all.push({ w, act: p.act });
