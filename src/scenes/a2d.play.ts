@@ -220,8 +220,8 @@ export class Play {
       this.pon(at, 0.9); pot.visible = false; him.visible = true; him.place([at[0], 0.99, at[2]], 0.1); void him.play('caught'); this.crab.hop(0.3); void this.crab.play('look'); for (const f of this.frogs) void f.play('gasp'); await this.say('him', 'd2.pon');
       void him.play('tease'); audio.sfx('laugh', { pitch: 4 }); await ctx.wait(1.5); // and he takes the bowl that is called fox
       void ctx.cam.play('front', 1.3); him.settle('carry'); const b = this.bowls[3]; this.carry = true; this.stall.tofu.visible = false; void b; him.hop(0.6); await ctx.tween(0.45, (k) => { him.pos.set(at[0] + (AT.mine[0] + 1.0 - at[0]) * k, 0.99 * (1 - k * k), at[2] + (7.55 - at[2]) * k); }); audio.sfx('pon', { pitch: -5, gain: 0.5 }); void this.her.turnTo(him); g.fox.look(him.pos);
-      await him.walkTo([2.0, 0, 6.6], { free: true, speed: 3.7 }); void ctx.cam.play('gap', 1.2); await him.walkTo([AT.ring[0], 0, 2.4], { free: true, speed: 3.7 }); for (let i = 0; i < 5; i++) audio.sfx('xylo', { pitch: 12 - i * 2, delay: i * 0.07, gain: 0.6 }); audio.sfx('leaves'); this.wood.gust = 1.2; void ctx.tween(1.4, (k) => { this.wood.gust = 1.2 * (1 - k); }); him.visible = false; this.carry = false; await ctx.wait(0.9);
-    }, { skip: true });
+      await him.walkTo([2.0, 0, 6.6], { free: true, speed: 3.7 }); void ctx.cam.play('gap', 1.2); await him.walkTo([AT.ring[0], 0, 2.4], { free: true, speed: 3.7 }); for (let i = 0; i < 5; i++) audio.sfx('xylo', { pitch: 12 - i * 2, delay: i * 0.07, gain: 0.6 }); audio.sfx('leaves'); this.wood.gust = 1.2; void ctx.tween(1.4, (k) => { this.wood.gust = 1.2 * (1 - k); }); him.visible = false; this.carry = false; audio.hold(true); await ctx.wait(1.5); audio.hold(false);
+    }, { skip: true }); audio.hold(false);
     him.visible = false; this.carry = false; this.wood.gust = 0; pot.visible = false; this.stall.tofu.visible = false; g.mark('met'); void ctx.cam.play('front', 1.4); this.free();
   }
   private carry = false;
@@ -321,9 +321,9 @@ export class Play {
     await ctx.cutscene(async () => {
       void ctx.cam.play('bridge', 1.0); const r = this.rows.false, i = r.index(TA); if (i >= 0) { const n = this.plates.free(r, i); store.set('a2d.off.false', String(i)); this.pin(n); g.mark('ta', this.tas.length); } await ctx.wait(0.35); g.confirm('いし', 'false', { quiet: true });
       for (let k = 0; k < 2; k++) { this.lot.poke('false', 0.8); audio.sfx('tub', { gain: 0.35, pitch: 5 }); await ctx.wait(0.28); } this.pon([at[0], at[1] + 0.6, at[2]], 1.0); this.lot.hide('false'); him.visible = true; him.place(at, 0.15); void him.play('caught'); await this.say('him', 'd2.pon'); this.rows.false.show = 0; void him.play('roll'); for (let k = 0; k < 4; k++) audio.sfx('laugh', { pitch: 3 + k, delay: k * 0.55, gain: 0.6 }); void this.her.play('delight'); await ctx.wait(3.2);
-      this.rows.note2.show = 0; him.settle('stand'); await this.twins(); void ctx.cam.play('stems', 1.8); await him.walkTo([6.35, 0, -3.9], { free: true, speed: 3.6 }); await him.walkTo([STEMS[HIS_STEM][0], 0, -7.4], { free: true, speed: 3.6 }); await him.turnTo(0); void him.play('pon'); await ctx.wait(0.62); this.pon([STEMS[HIS_STEM][0], 0.8, -7.6], 1.0, 3); him.visible = false; this.wood.here(HIS_STEM, 0); await ctx.tween(0.3, (k) => { this.wood.here(HIS_STEM, k); }); g.mark('stone'); this.rows[`stem${HIS_STEM}`].show = 1; this.faces(); await ctx.wait(1.6);
+      this.rows.note2.show = 0; him.settle('stand'); await this.twins(); void ctx.cam.play('stems', 1.8); await him.walkTo([6.35, 0, -3.9], { free: true, speed: 3.6 }); await him.walkTo([STEMS[HIS_STEM][0], 0, -7.4], { free: true, speed: 3.6 }); await him.turnTo(0); void him.play('pon'); await ctx.wait(0.62); this.pon([STEMS[HIS_STEM][0], 0.8, -7.6], 1.0, 3); him.visible = false; audio.hold(true); this.wood.here(HIS_STEM, 0); await ctx.tween(0.3, (k) => { this.wood.here(HIS_STEM, k); }); g.mark('stone'); this.rows[`stem${HIS_STEM}`].show = 1; await ctx.wait(1.0); audio.hold(false); this.faces(); await ctx.wait(1.6);
     }, { skip: true });
-    him.visible = this.twin.visible = false; g.fox.follow(); this.lot.hide('false'); this.rows.false.show = 0; this.rows.note2.show = 0; this.wood.here(HIS_STEM, 1); this.rows[`stem${HIS_STEM}`].show = 1; g.mark('stone'); this.faces(); void g.tell('d2.ke'); void ctx.cam.play('stems', 0.8); this.free();
+    audio.hold(false); him.visible = this.twin.visible = false; g.fox.follow(); this.lot.hide('false'); this.rows.false.show = 0; this.rows.note2.show = 0; this.wood.here(HIS_STEM, 1); this.rows[`stem${HIS_STEM}`].show = 1; g.mark('stone'); this.faces(); void g.tell('d2.ke'); void ctx.cam.play('stems', 0.8); this.free();
   }
 
   /** For a few seconds there are two of her. She bows, and she bows. Only the fox knows whom to ask. */
@@ -429,7 +429,7 @@ export class Play {
   private async sits(): Promise<void> { const { ctx, him } = this; await him.walkTo([AT.top[0], 0, -9.5], { free: true, speed: 3.4 }); const [x, , z] = SEATS[10]; void him.walkTo([x, land(x, z), z], { free: true, speed: 2.6 }); void ctx; }
   private here(): void { this.ways(); void this.her.walkTo(AT.audience, { speed: 3.4, face: AT.top }); void this.g.fox.sit([AT.audience[0] + 1.0, 0, AT.audience[2] + 0.2], { look: AT.top }); for (let i = 0; i < 21; i++) this.band.here[i] = true; this.him.settle('drum'); }
   private settleAll(): void {
-    this.after(); const a = AT.audience; if (Math.hypot(this.her.pos.x - a[0], this.her.pos.z - a[2]) > 0.4) this.her.place(a, Math.PI); if (!this.band.play) this.band.start(); void this.ctx.cam.play('moon', 0.6); void this.ctx.wait(7).then(() => { if (this.ctx.cam.shot === this.ctx.cam.shots.moon && !this.toy.busy) void this.ctx.cam.play('play', 3.5); }); void this.ctx.wait(11).then(() => { if (!this.ctx.gone && !this.toy.busy) void this.foxTries(); });
+    this.after(); const a = AT.audience; if (Math.hypot(this.her.pos.x - a[0], this.her.pos.z - a[2]) > 0.4) this.her.place(a, Math.PI); if (!this.band.play) this.band.start(); void this.ctx.cam.play('moon', 0.6); void this.ctx.wait(7).then(() => { if (!this.ctx.gone && !this.toy.busy) void this.ctx.cam.play('play', 3.5); }); void this.ctx.wait(11).then(() => { if (!this.ctx.gone && !this.toy.busy) void this.foxTries(); });
   }
   /** Everything as it is when it is over. */
   after(): void {

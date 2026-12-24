@@ -138,7 +138,7 @@ export class Troop {
     const g = ctx.geo(173); body(g, rig, o.word, 0.62); const n = o.count, own: WorldMaterialOptions = { inst: true, head: 'uniform float uRim;\n#ifdef TROOP_V\nin vec4 bone; in vec4 iPose;\n#endif', vert: POSE, uniforms: { uRim: this.rim }, surface: 'C *= 1. + uRim * (vec3(.34, .26, .10) + vec3(2.5, 1.9, .9) * pow(1. - max(dot(N, normalize(uEye - W)), 0.), 2.2) * smoothstep(-.3, .5, N.y));' }, m = worldMaterial(own), d = depthMaterial(own);
     for (const x of [m, d]) x.vertexShader = x.vertexShader.replace('#ifdef TROOP_V', '#if 1'); m.fragmentShader = m.fragmentShader.replace('#ifdef TROOP_V', '#if 0'); d.fragmentShader = d.fragmentShader.replace('#ifdef TROOP_V', '#if 0');
     const geo = g.bake(), p = new InstancedBufferAttribute(new Float32Array(n * 4), 4); geo.setAttribute('iPose', p);
-    this.mesh = ctx.instances(geo, Array.from({ length: n }, (_, i) => ({ at: [0, -40, 0] as V3, bright: [1, 0.84, 1.14, 0.93, 1.06][i % 5] })), { material: ctx.own(live(m, ['instanceMatrix', 'iPose'])), depth: ctx.own(live(d, ['instanceMatrix', 'iPose'])) }); this.mesh.frustumCulled = false; this.mesh.name = 'troop';
+    this.mesh = ctx.instances(geo, Array.from({ length: n }, (_, i) => ({ at: [0, -3, 0] as V3, scale: 0.01, bright: [1, 0.84, 1.14, 0.93, 1.06][i % 5] })), { material: ctx.own(live(m, ['instanceMatrix', 'iPose'])), depth: ctx.own(live(d, ['instanceMatrix', 'iPose'])) }); this.mesh.frustumCulled = false; this.mesh.name = 'troop';
     this.pose = p.array as Float32Array; this.m = this.mesh.instanceMatrix.array as Float32Array; this.paw = new Float32Array(n * 2);
     ctx.onUpdate((dt) => { const e = Math.exp(-dt * 8.5), P = this.paw, q = this.pose; for (let i = 0; i < n; i++) { P[i * 2] *= e; P[i * 2 + 1] *= e; const k = i * 4, h = P[i * 2] + P[i * 2 + 1]; q[k] = P[i * 2]; q[k + 1] = P[i * 2 + 1]; q[k + 3] += ((h > 0.25 ? 1 : 0) - q[k + 3]) * Math.min(1, dt * 14); } });
   }
@@ -147,7 +147,7 @@ export class Troop {
     const m = this.m, o = i * 16, c = Math.cos(yaw), s = Math.sin(yaw), w = size * (1 - q * 0.5), h = size * (1 + q), C = Math.cos(a), S = Math.sin(a);
     m[o] = c * C * w; m[o + 1] = S * w; m[o + 2] = -s * C * w; m[o + 4] = -c * S * h; m[o + 5] = C * h; m[o + 6] = s * S * h; m[o + 8] = s * w; m[o + 9] = 0; m[o + 10] = c * w; m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1;
   }
-  away(i: number): void { this.put(i, 0, -40, 0, 0.001, 0); }
+  away(i: number): void { this.put(i, 0, -3, 0, 0.001, 0); }
   nod(i: number, a: number): void { this.pose[i * 4 + 2] = a; }
   hit(i: number, paw: number, k = 1): void { this.paw[i * 2 + (paw & 1)] = k; }
 }

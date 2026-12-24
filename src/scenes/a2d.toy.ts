@@ -36,7 +36,7 @@ export class Toy {
       ctx.interact({ id: `toy:${i}`, at: { pos: this.at[i] }, lift: 0, r: 0.62, near: 1.25, when: () => this.open(i), use: () => this.poke(i) });
     });
     { const g = ctx.geo(384), w = ctx.ch('竹'); g.group(() => { g.lathe([[0.52, 0], [0.47, 0.06], [0.45, STUMP - 0.05], [0.43, STUMP]], { sides: 13, kind: 'wood', color: '#6b4a35', line: 'bold' }).noise(0.02, 3, 4); g.lathe([[0.43, STUMP], [0.30, STUMP + 0.005], [0, STUMP + 0.005]], { sides: 13, kind: 'wood', color: '#d9b27c', line: 'normal' }); g.lathe([[0.25, STUMP + 0.006], [0.21, STUMP + 0.012]], { sides: 13, kind: 'wood', color: '#a97c4e', line: 'thin' }); }, { word: w });
-      this.stumps = ctx.instances(g, PLACES.map(([x, z], i) => ({ at: [x, land(x, z) - 0.02, z] as V3, yaw: i * 1.9, bright: 0.92 + 0.05 * (i % 4) }))); this.stumps.name = 'stumps'; this.stumps.visible = false; }
+      this.stumps = ctx.instances(g, PLACES.map(([x, z], i) => ({ at: [x, land(x, z) - 0.02, z] as V3, yaw: i * 1.9, bright: 0.92 + 0.05 * (i % 4) }))); this.stumps.name = 'stumps'; this.stumps.visible = true; this.stage_(false); }
     this.note = plates.row({ id: 'where', text: 'いろはにほへとち', at: [9.3, 2.55, 1.0], size: 0.42, bare: true, floor: 0, shown: 0 }); await ctx.breathe();
     const old = plates.taken; plates.taken = (r, i) => { const k = this.rows.indexOf(r); if (k >= 0) this.pluck(k, i); else old(r, i); };
     p.g.hint({ id: 'round', open: () => this.ready && this.now !== null && !this.busy, look: () => { const k = this.next(); return { at: { pos: this.at[k] }, thing: 'one that is not what it says' }; }, show: () => this.poke(this.next()) });
@@ -69,7 +69,7 @@ export class Toy {
   /** How many glow-worms have come to count with her, and how far they have flown away again. */
   lamps = 0; gone = 0;
   /** The stumps are there, or the chest is. */
-  private stage_(on: boolean): void { if (this.stumps.visible === on) return; this.stumps.visible = on; this.p.ctx.app.shadows.dirty = true; }
+  private stage_(on: boolean): void { if (this.stumps.visible === on) return; this.stumps.visible = on; for (const c of this.p.ctx.castStill.children) if ((c as InstancedMesh).instanceMatrix === this.stumps.instanceMatrix) c.visible = on; this.p.ctx.app.shadows.dirty = true; } // (its shadow is a copy that knows nothing about being hidden)
   private clear(): void { this.now = null; this.things.forEach((t, i) => { if (t) { this.p.ctx.dismiss(t); t.dispose(); this.things[i] = null; } this.rows[i].show = 0; }); this.note.show = 0; this.out.fill(false); }
   private deal(n: number): void {
     const { p } = this, { ctx, g, plates } = p, last = String(store.get('a2d.last') ?? '').split(',').filter(Boolean), r = (this.now = round(n, g.num('seed') || 1, last)); g.mark('seed', (g.num('seed') || 1) + 1); store.set('a2d.last', r.things.map((t) => t.id).join(','));
