@@ -46,7 +46,7 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 
 ## Log
 
-**24 December, evening. Look and lens.** Built together, looked at in every place: a picture after every step at 640x360 with the new look and the camera that goes in (`/home/claude/art-review/lens/<place>.jpg`), the changed places again at 1280x720.
+**24 December, evening. Look and lens.** Built and landed together (b9aa89b, 7ba7975e), against the plan of one landing each. Looked at: a small picture (640x360) after every step of every place, with the new look and the camera that goes in (`/home/claude/art-review/lens/<place>.jpg`). These sheets were made one after the other between 19:40 and 22:50, while the camera was still being changed, so most of them show a slightly older state than the one on main; only II-1, the first steps of I-4 and IV-4 were looked at again afterwards. At 1280x720 only I-5's last picture, II-1, II-3, the Letter and the ending.
 
 | Place | What the camera and the look give it | The picture for the wall |
 |---|---|---|
@@ -54,13 +54,13 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 | I-4 | the walk across the field with the camera beside her; the family from near | 031 |
 | I-5 | wide when the gate answers, near when she works; the last picture is framed by the gate, the moon runs over wet stones | 040, `best/I-5-last.png` |
 | II-1 | the boards from near, the river whole; wet planks | 035 |
-| II-2 | the camera goes down to the pool with her; geese cross the moon | 052 |
+| II-2 | the camera goes down to the pool with her (geese before the moon were made to come for the picture; in play they are a matter of luck) | 052 |
 | II-3 | the stage always whole (`near: false`), she from near beside her lantern | 047, `best/II-3-moon.png` |
 | II-4 | the last word brings us to the two birds | 024 |
 | III-1 | the cabin, the machine, the window with three faces | 038 |
 | III-2 | the counter with her and the sleepy lantern | 014 |
 | III-3 | every machine from near; the robot whole when it lights up | 031 |
-| III-4 | the stalls from near, the market whole at every light | 060 |
+| III-4 | the stalls from near, the market whole at every light (seen before its signs were mixed, 22:51) | 060 |
 | IV-1 | she at the bed of spring under the red camellia | 013 |
 | IV-2 | the stones from near on the summit | 033 |
 
@@ -71,4 +71,4 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 - On touch screens nothing points while the finger is up: the picture opens after 2.5 seconds instead of five.
 - Lanterns and moon on wet ground were amber blobs at first: the moon is silver now, only lanterns are amber.
 
-**Still open:** 11 (light out of windows), 13 (faces; hat, hair and scarf of the courier and round lantern heads are done), 14, more of 10; the cost of the new shaders is not measured on a real graphics card.
+**Still open:** 11 (light out of windows), 13 (faces; hat, hair and scarf of the courier and round lantern heads are done), 14, more of 10; the cost of the new shaders is not measured on a real graphics card (perf estimates 5 to 10 % more per picture; my own measurement on a busy machine was too noisy to say anything). A rounder coat for the courier waits on branch art-coat: with it I-3 comes to 298,000 of 300,000 triangles.
