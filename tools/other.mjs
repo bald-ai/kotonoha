@@ -20,7 +20,7 @@ const watch = () => {
   for (const k of ['error', 'warn']) { const f = console[k]; console[k] = (...a) => { P.push((k === 'warn' ? 'warning: ' : '') + a.map((x) => x?.stack ?? String(x)).join(' ')); f.apply(console, a); }; }
 };
 
-export async function openOther(kind, { file, hash = '', w = 1280, h = 720, manual = true, init } = {}) {
+export async function openOther(kind, { file, hash = '', w = 1280, h = 720, manual = true, init, /** Firefox: more settings, e.g. { 'security.fileuri.strict_origin_policy': true }: one cupboard per file, as people have it (geckodriver switches it off) */ prefs: more = {} } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `kotonoha-${kind}-`)), copy = path.join(dir, 'game.html'), kids = [], port = 4400 + Math.floor(Math.random() * 900), log = fs.openSync(path.join(dir, 'driver.txt'), 'w');
   fs.writeFileSync(copy, fs.readFileSync(path.resolve(file), 'utf8').replace('<head>', () => `<head><script>(${watch})();${init ? `(${init})();` : ''}</script>`));
   let disp; for (let n = 90 + Math.floor(Math.random() * 400); !disp; n++) if (!fs.existsSync(`/tmp/.X11-unix/X${n}`)) disp = `:${n}`;
@@ -35,7 +35,7 @@ export async function openOther(kind, { file, hash = '', w = 1280, h = 720, manu
     if (j.value?.error) throw new Error(`${kind}: ${j.value.error}: ${String(j.value.message).slice(0, 500)}`); return j.value;
   };
   for (let i = 0; i < 120; i++) { try { await call('GET', '/status'); break; } catch { await sleep(250); } }
-  const prefs = { 'webgl.force-enabled': true, 'dom.max_script_run_time': 0, 'browser.shell.checkDefaultBrowser': false, 'app.update.enabled': false, 'datareporting.policy.dataSubmissionEnabled': false, 'services.settings.server': 'data:,', 'network.captive-portal-service.enabled': false, 'network.connectivity-service.enabled': false };
+  const prefs = { 'webgl.force-enabled': true, 'dom.max_script_run_time': 0, 'browser.shell.checkDefaultBrowser': false, 'app.update.enabled': false, 'datareporting.policy.dataSubmissionEnabled': false, 'services.settings.server': 'data:,', 'network.captive-portal-service.enabled': false, 'network.connectivity-service.enabled': false, ...more };
   const alwaysMatch = kind === 'firefox' ? { browserName: 'firefox', 'moz:firefoxOptions': { prefs } } : { browserName: 'MiniBrowser', 'webkitgtk:browserOptions': { binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation'] } };
   const s = await call('POST', '/session', { capabilities: { alwaysMatch } }), S = `/session/${s.sessionId}`, act = (id, type, actions, parameters) => call('POST', `${S}/actions`, { actions: [{ type, id, ...(parameters ? { parameters } : {}), actions }] });
   await call('POST', `${S}/timeouts`, { script: 600000, pageLoad: 600000, implicit: 0 });
