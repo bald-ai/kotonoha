@@ -153,7 +153,7 @@ const CUP_RIG = new Rig([['cup', null, [0, 0, 0]], ['dome', 'cup', [0, 0.20, 0]]
 export type CupAct = 'full' | 'steam' | 'tip';
 type CJ = (typeof CUP_RIG.names)[number];
 export class CupCat extends Performer<CJ, CupAct> {
-  /** 0..1: how far it is tipped over, towards its right. */ tip = 0; /** 1 = full .. 0 = poured out */ full = 1;
+  /** 0..1: how far it is tipped over, towards the left of the picture (yaw 0). */ tip = 0; /** 1 = full .. 0 = poured out */ full = 1;
   constructor(o: { word: number; scale?: number }) {
     const g = new Geo(64).paint({ line: 'bold' }), j = CUP_RIG.id, w = o.word, fur: Brush = { color: CREAM, kind: 'cloth', word: w }, c: Brush = { color: P.gofun, kind: 'stone', word: CH_ALWAYS, joint: j.cup };
     g.lathe([[0, 0], [0.13, 0], [0.15, 0.025], [0.175, 0.09], [0.195, 0.20], [0.202, 0.225], [0.186, 0.228], [0.175, 0.19], [0, 0.17]], { sides: 24, ...c, crease: 46 }); g.tube(curve([[-0.185, 0.19, 0], [-0.285, 0.195, 0], [-0.29, 0.10, 0], [-0.16, 0.06, 0]], 10), 0.019, { ...c, sides: 7 }); g.tube(circle(0.190, 22).map(([x, z]) => [x, 0.150, z] as V3), 0.006, { closed: true, sides: 4, color: P.azurite, word: CH_ALWAYS, joint: j.cup, line: 'thin' }); g.tube(circle(0.186, 22).map(([x, z]) => [x, 0.128, z] as V3), 0.004, { closed: true, sides: 4, color: P.azurite, word: CH_ALWAYS, joint: j.cup, line: 'thin' });
@@ -171,7 +171,7 @@ export class CupCat extends Performer<CJ, CupAct> {
     tip: { d: 0, f: (p: CupCat, t) => { p.g.dome.sy = 1 + 0.05 * wave(t, 0.5); p.lids(0.6); } },
   };
   protected legs(): void { /* a cup */ }
-  protected face(_dt: number): void { const k = this.tip, f = Math.max(0.02, this.full); this.g.cup.rz = -1.9 * k; if (f < 0.999) { this.g.dome.sx = this.g.dome.sz = this.g.dome.sy = f; } if (this.eyesOn) this.g.head.ry += this.lookYaw * 0.7; }
+  protected face(_dt: number): void { const k = this.tip, f = Math.max(0.02, this.full); this.g.cup.rz = 1.9 * k; if (f < 0.999) { this.g.dome.sx = this.g.dome.sz = this.g.dome.sy = f; } if (this.eyesOn) this.g.head.ry += this.lookYaw * 0.7; }
 }
 
 // ───────────────────────────────────────── all of them together

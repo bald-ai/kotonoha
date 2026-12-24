@@ -29,12 +29,13 @@ export const P = {
   inDoor: [-9.55, 0, 0.6] as V3, outDoor: [9.6, 0, 0.6] as V3, enter: [-8.7, 0, 0.7] as V3,
   desk: [-5.6, 0, -1.5] as V3, beru: [-1.95, 0, -0.55] as V3, beruDesk: [-6.7, 0, -1.2] as V3, /** while things come down the chute */ beruCounter: [8.55, 0, 0.1] as V3,
   stove: [0, 0, -2.7] as V3, stoveH: 2.9, /** where the handle goes */ crank: [-0.98, 0.95, -1.62] as V3,
-  ladder: [-8.6, 0, -1.15] as V3, rope: [9.28, 0, -1.15] as V3,
+  ladder: [-9.3, 0, -1.15] as V3, rope: [9.28, 0, -1.15] as V3,
   /** The five metres of nothing. */ gapL: [-2.75, G1, -1.7] as V3, gapR: [2.75, G1, -1.7] as V3,
   mouth: [3.75, G1 + 0.92, -2.35] as V3, /** where one sees it go by */ glass: [2.35, 2.35, -2.25] as V3, out: [-2.55, 0.42, -1.75] as V3,
   perch: [7.0, G1 + 1.18, -2.5] as V3, rabbit: [6.55, G1 + 1.21, -2.45] as V3,
   cupboard: { x0: -5.4, x1: 5.4, y0: LEDGE, y1: 10.25, z: -4.55 }, ledgeZ: -3.55, rack: [4.2, LEDGE + 1.75, -4.42] as V3,
   skylight: [0, ROOF, -2.6] as V3, round: [0, 5.45, -4.9] as V3, roundR: 1.85,
+  /** A tear-off calendar on the post beside the stove: in the picture in which she needs its number. */ calendar: [-2.35, 2.12, -4.48] as V3,
   // ── the counter under the right gallery
   counter: [6.1, 0, -1.3] as V3, counterH: 0.92, flap: [3.65, 1.5, -2.6] as V3, view: { x0: 4.62, x1: 9.0, y0: 1.2, y1: 3.25, z: -4.86 },
   // ── over the roof
@@ -64,7 +65,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   fly: { look: [0, 6.6, -1.4], yaw: 0, pitch: 1, fov: 18, frame: [24.5, 13.8], tall: T([14, 22]) },
   moon: { look: [0, 22.6, -10], yaw: 0, pitch: -3, fov: 20, frame: [34, 19.1], parallax: 0.5, tall: T([20, 32]) },
   one: { look: [0, 1.35, 0.6], yaw: 0, pitch: 6, fov: 18, frame: [6.4, 3.6], tall: T([4.4, 6.6]) },
-  end: { look: [-0.4, 1.8, 0], yaw: 0, pitch: 6, fov: 18, frame: [10.4, 5.85], tall: T([6.8, 10.2]) },
+  end: { look: [-2.5, 1.95, 0], yaw: 0, pitch: 6, fov: 18, frame: [12, 6.75], tall: T([6.8, 10.2]) },
   /** The counter, the chute, the big window with the valley in it. */
   counter: { look: [5.35, 2.3, -1.6], yaw: 0, pitch: 4, fov: 18, frame: [10.6, 5.96], parallax: 0.6, tall: T([6, 9]) },
 };

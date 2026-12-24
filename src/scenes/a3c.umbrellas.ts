@@ -76,7 +76,7 @@ export class Umbrellas {
   /** The same way as in the shader, for whatever hangs on umbrella i: its handle, t seconds into the picture over the roof. False: it has not taken off yet. */
   moonPath(i: number, t: number, out: { set(x: number, y: number, z: number): unknown }): boolean {
     const b = this.data, o = i * 4, by = b[o + 1], bz = b[o + 2], s = t + 2.2 - b[o] * 13.5; if (s <= 0) return false; const u = s / 15, S1 = (a: number, c: number, x: number): number => { const q = Math.max(0, Math.min(1, (x - a) / (c - a))); return q * q * (3 - 2 * q); }, w = S1(0.02, 0.42, u), m = S1(0, 0.06, u), g = Math.floor(i / 7), k = (i % 7) - 3;
-    const X = -3.4 * Math.sin(u * 4.2) + u * u * 41 + (Math.sin(g * 2.4) * 4.6 - Math.abs(k) * 1.25) * w, Y = -0.2 + 15.5 * u - 9 * u * u * (1 - u) + 1.7 * Math.sin(u * 6.5) + (Math.cos(g * 1.7) * 3.9 + 1.2 + k * 0.95 + 0.5 * by) * w, Z = -30 * u * (bz * 1.15 - 0.1) + k * 0.8 * w; out.set(H[0] + X * m, H[1] + 0.2 + Y * m - 0.75, H[2] + Z * m); return true;
+    const X = -3.4 * Math.sin(u * 4.2) + u * u * 41 + (Math.sin(g * 2.4) * 4.6 - Math.abs(k) * 1.25) * w, Y = 15.5 * u - 9 * u * u * (1 - u) + 1.7 * Math.sin(u * 6.5) + (Math.cos(g * 1.7) * 3.9 + 1.2 + k * 0.95 + 0.5 * by) * w, Z = -30 * u * (bz * 1.15 - 0.1) + k * 0.8 * w; out.set(H[0] + X * m, H[1] + 0.2 + Y * m - 0.75, H[2] + Z * m); return true;
   }
   private data!: Float32Array;
   /** 0 as they lie; 1 本, 2 枚, 3 杯, 4 匹 */

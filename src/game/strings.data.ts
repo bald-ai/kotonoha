@@ -841,6 +841,7 @@ export const STRINGS = {
   "d3c.home": "They knew the way all the time. Somebody only had to let them go.",
   "d3c.empty": "Now it is a very big room.",
   "d3c.one": "One person. Alone. It is the same word.",
+  "d3c.twofirst": "Two. He looks round for the other one.",
   "d3c.two": "Now it is a different word.",
   "d3c.cat": "Nobody had lost it. It came by itself.",
   "d3c.next": "People forget things all the time. It is a good thing somebody is here.",
