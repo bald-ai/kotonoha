@@ -24,7 +24,8 @@ const JOKES: Partial<Record<string, readonly [Act, Parameters<typeof audio.sfx>[
   persimmon: ['wobble', 'tok', 0], chestnut: ['spin', 'tok', 5], peach: ['wobble', 'knock', 6], pear: ['no', 'tok', -3], mandarin: ['jump', 'pop', 5], strawberry: ['dance', 'pop', 8], mushroom: ['stretch', 'grow', 0], rose: ['bow', 'leaf', 0], moon: ['spin', 'glass', 0], star: ['cheer', 'sparkle', 0], cloud: ['shake', 'plip', 5], cat: ['stretch', 'purr', 0], dog: ['cheer', 'bark', 0], monkey: ['dance', 'laugh', 8], horse: ['shake', 'honk', 3], cow: ['eat', 'honk', -8], bear: ['proud', 'purr', -9], deer: ['bow', 'rin', 0], rabbit: ['jump', 'foxhop', 0], crocodile: ['bow', 'bubble', -6], snake: ['stretch', 'whistle', 0], chick: ['cheer', 'crow', 9],
 };
 
-const up = (x: number, z: number): number => land(x, z) + STUMP;
+/** The far ones stand higher, or the bridge would hide what they say. */
+const high = (z: number): number => (z < -5 ? 1.7 : 1) * STUMP, up = (x: number, z: number): number => land(x, z) + high(z);
 
 export class Toy {
   private stumps!: InstancedMesh;
@@ -32,11 +33,11 @@ export class Toy {
   constructor(readonly p: Play) {}
   async build(): Promise<void> {
     const { p } = this, { ctx, plates } = p; PLACES.forEach(([x, z], i) => {
-      this.at.push(new Vector3(x, land(x, z) + STUMP + 0.52, z)); this.rows.push(plates.row({ id: `t${i}`, text: 'いろはにほ', at: [x, land(x, z) + 0.27, z + 0.52], size: i < 6 ? 0.44 : 0.50, bare: true, floor: 0, shown: 0, when: () => this.open(i) }));
+      this.at.push(new Vector3(x, up(x, z) + 0.52, z)); this.rows.push(plates.row({ id: `t${i}`, text: 'いろはにほ', at: [x, up(x, z) - 0.15, z + 0.66], size: i < 6 ? 0.44 : 0.50, bare: true, floor: 0, shown: 0, when: () => this.open(i) }));
       ctx.interact({ id: `toy:${i}`, at: { pos: this.at[i] }, lift: 0, r: 0.62, near: 1.25, when: () => this.open(i), use: () => this.poke(i) });
     });
     { const g = ctx.geo(384), w = ctx.ch('竹'); g.group(() => { g.lathe([[0.52, 0], [0.47, 0.06], [0.45, STUMP - 0.05], [0.43, STUMP]], { sides: 13, kind: 'wood', color: '#6b4a35', line: 'bold' }).noise(0.02, 3, 4); g.lathe([[0.43, STUMP], [0.30, STUMP + 0.005], [0, STUMP + 0.005]], { sides: 13, kind: 'wood', color: '#d9b27c', line: 'normal' }); g.lathe([[0.25, STUMP + 0.006], [0.21, STUMP + 0.012]], { sides: 13, kind: 'wood', color: '#a97c4e', line: 'thin' }); }, { word: w });
-      this.stumps = ctx.instances(g, PLACES.map(([x, z], i) => ({ at: [x, land(x, z) - 0.02, z] as V3, yaw: i * 1.9, bright: 0.92 + 0.05 * (i % 4) }))); this.stumps.name = 'stumps'; this.stumps.visible = true; this.stage_(false); }
+      this.stumps = ctx.instances(g, PLACES.map(([x, z], i) => ({ at: [x, land(x, z) - 0.02, z] as V3, yaw: i * 1.9, scale: [1, high(z) / STUMP, 1] as V3, bright: 0.92 + 0.05 * (i % 4) }))); this.stumps.name = 'stumps'; this.stumps.visible = true; this.stage_(false); }
     this.note = plates.row({ id: 'where', text: 'いろはにほへとち', at: [9.3, 2.55, 1.0], size: 0.42, bare: true, floor: 0, shown: 0 }); await ctx.breathe();
     const old = plates.taken; plates.taken = (r, i) => { const k = this.rows.indexOf(r); if (k >= 0) this.pluck(k, i); else old(r, i); };
     p.g.hint({ id: 'round', open: () => this.ready && this.now !== null && !this.busy, look: () => { const k = this.next(); return { at: { pos: this.at[k] }, thing: 'one that is not what it says' }; }, show: () => this.poke(this.next()) });

@@ -466,6 +466,7 @@ export class Play {
       const b = this.bowls[i]; if (i === 3 && this.carry) { const h = this.him; b.x = h.pos.x + Math.sin(h.yaw) * 0.42; b.y = h.pos.y + 0.42; b.z = h.pos.z + Math.cos(h.yaw) * 0.42; } const there = i < 3 || (this.is('served') && (!this.is('met') || this.carry)); S.bowl(i, b.x, there ? b.y : -30, b.z, b.tilt); if (i > 2) continue;
       const c = Math.cos(b.tilt), s = Math.sin(b.tilt), top = 0.312; for (const w of ['egg', 'leek'] as const) { const dx = w === 'egg' ? -0.150 : 0.160, x = b.x + dx * c - top * s, y = b.y + dx * s + top * c, p = this.tops[w][i]; p.set(x, y + 0.03, b.z + 0.02); if (this.air && this.air.w === w && this.air.i === i) S.put(w, i, this.air.x, this.air.y, this.air.z, 1, this.air.a); else S.put(w, i, x, y, b.z + 0.02, b[w], b.tilt); }
     }
+    { const food = !this.is('served'); if (S.eggs.visible !== food) S.eggs.visible = S.leeks.visible = food; const nails = !this.is('found'); if (this.plates.hollows.visible !== nails) this.plates.hollows.visible = nails; }
     if (S.tofu.visible) S.tofu.position.set(AT.mine[0], AT.mine[1] + 0.0, AT.mine[2]); S.tofu.scale.setScalar(BOWL);
     // steam: from the bowls, and from the pot as long as it is one
     this.steam -= dt; if (this.steam < 0) { this.steam = 0.55; const i = Math.floor(t * 1.8) % 5; if (i < 3 && !this.is(`s${i}`)) fx?.smoke([AT.seats[i], AT.bowlY + 0.45, AT.bowlZ], { size: 0.22, n: 1 }); else if (i > 2 && S.pot.visible) fx?.smoke([AT.pot[0], AT.pot[1] + 0.95, AT.pot[2]], { size: 0.34, n: 1 }); }
