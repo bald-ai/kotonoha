@@ -139,6 +139,6 @@ export const SOUNDS: readonly SoundWord[] = [
   { kata: 'グーグー', romaji: 'guuguu', meaning: 'snoring', once: 'グー', note: 'An empty stomach says the same.' },
   { kata: 'チョキン', romaji: 'chokin', meaning: 'snip' },
   { kata: 'ポッポー', romaji: 'poppoo', meaning: 'a steam engine, whistling', note: 'Small children call the whole train that.' },
-  { kata: 'ポンポコ', romaji: 'ponpoko', meaning: 'a tanuki, drumming on his belly under the full moon' },
+  { kata: 'ポンポコ', romaji: 'ponpoko', meaning: 'a tanuki, drumming on his belly on a moonlit night' },
   { kata: 'シーン', romaji: 'shiin', meaning: 'the sound of complete silence', note: 'Japanese has a sound for that.' },
 ];

@@ -43,6 +43,15 @@ for (const t of L.TENDER) add('theatre', t.japanese, L.play(t.tiles).romaji, t.e
 for (const n of [...L.PUPPETS, ...L.PROPS, ...L.SPOTS, ...L.ACTIONS, ...L.THEATRE_ADJS]) add('tile', n.kana, L.toRomaji(n.kana), Array.isArray(n.en) ? n.en[1] : n.en, 'Paper Theatre');
 for (const n of [...L.STELE_NOUNS, ...L.STELE_ADJS, ...L.STELE_VERBS]) add('tile', n.kanji ?? n.kana, `${n.kana} · ${L.toRomaji(n.kana)}`, Array.isArray(n.en) ? n.en[1] : n.en, 'Steles');
 
+// The long ways round (docs/EXPANSION.md): hiding places, counters, the till. Everything they can put together at run time.
+for (const h of L.HIDEOUTS) { add('hide', h.kana, h.romaji, h.meaning, 'a2.bamboo'); for (const t of h.ta) add('hide', t, L.toRomaji(t), `${h.meaning}, with one た too many${L.TA_JOKES[t] ? ` (${L.TA_JOKES[t]})` : ''}`, 'a2.bamboo'); if (h.drops) add('hide', h.drops, L.toRomaji(h.drops), `${h.meaning}, with the wrong drops`, 'a2.bamboo'); for (const s of h.spots) add('hide', `${h.kana}の ${s}`, `${h.romaji} no ${L.toRomaji(s)}`, `${{ なか: 'in', うえ: 'on', した: 'under' }[s]} the ${h.meaning}`, 'a2.bamboo, a note'); }
+for (const k of L.KATA_HIDEOUTS) add('hide', k.ta, L.toRomaji(k.ta), `${k.kata}, with one タ too many`, 'a2.bamboo, after Act III');
+for (const n of L.TANUKI_NOTES) { add('hide', n.plates, '(た comes off)', n.meaning, 'a2.bamboo'); add('hide', n.keep, n.romaji, n.meaning, 'a2.bamboo'); }
+for (const c of L.COUNTERS) c.says.forEach((s, i) => { const x = L.counted(c.sign, i + 1); add('count', x.kata, x.romaji, `${i + 1}: ${c.counts}`, `a3.office, ${c.sign}`); });
+for (const t of L.LOST_THINGS) add('count', t.kata, t.romaji, `${t.meaning}, counted ${t.right.map((s) => `一${s}`).join(' or ')}`, 'a3.office');
+for (const s of L.STEMS) for (const t of L.TILL_TAILS) { const f = L.flag(s.id, t); add('till', f.text, `${f.kana} · ${f.romaji}`, f.english, 'a4.teahouse'); }
+for (const g of L.GUESTS) for (const t of ['ます', 'ません', 'ましょう']) { const f = L.flag('utai', t, g.id); add('till', f.text, f.romaji, f.english, 'a4.teahouse, one verb for all'); }
+
 // ───────────────────────── the designers' own sign tables (docs/acts/act*.md), gathered in one place for GATE B5
 
 export function plannedSigns() {
@@ -145,7 +154,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | Word | Its kanji | Its sound | Sound, full game |
 |---|---|---|---|
 ${rows.join('\n')}
-${table(['letter'], 'The Letter')}${table(['line'], 'What characters say')}${table(['name'], 'Names')}${table(['phrase'], 'Phrases and signs')}${table(['kanji'], 'Kanji')}${table(['word'], 'Words')}${table(['tile', 'theatre', 'stele'], 'Tiles and sentences')}${table(['pool'], 'Echo Pool')}${table(['foreign', 'sign'], 'Foreign words')}${table(['sound'], 'Sound words')}`;
+${table(['letter'], 'The Letter')}${table(['line'], 'What characters say')}${table(['name'], 'Names')}${table(['phrase'], 'Phrases and signs')}${table(['kanji'], 'Kanji')}${table(['word'], 'Words')}${table(['tile', 'theatre', 'stele'], 'Tiles and sentences')}${table(['pool'], 'Echo Pool')}${table(['foreign', 'sign'], 'Foreign words')}${table(['sound'], 'Sound words')}${table(['hide'], 'Hiding in the bamboo')}${table(['count'], 'Counting lost things')}${table(['till'], 'The till of the tea house')}`;
   writeFileSync(path.join(root, 'docs/LEDGER.md'), md);
   console.log(`docs/LEDGER.md: ${records.length} strings`);
 }

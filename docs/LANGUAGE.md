@@ -1,7 +1,7 @@
 # LANGUAGE.md: what the game teaches, and what is true
 
 Owner: language lead. On anything Japanese this file and `src/lang` win over every other document.
-**v3.3, 08:45 on 23 Dec: read against the sources by a second pair of eyes, see `REVIEW-JA.md`; read once more in the evening, in the code and in the pictures: `REVIEW-JA-2.md`** (v1 06:35, v2 06:43, v3 07:21, v3.2 07:43). In step with VISION v2.1 and STORY v1.4. New since v3: the four act designs are reviewed (§12), 来 has its scene (the card that calls the puppets, II-3), every kanji story has now been looked up (§10). Contains the ending.
+**v3.3, 08:45 on 23 Dec: read against the sources by a second pair of eyes, see `REVIEW-JA.md`; read once more in the evening, in the code and in the pictures: `REVIEW-JA-2.md`. v3.4, 24 Dec, 19:45: the six places of the long way round (`EXPANSION.md`) are read, `REVIEW-JA-3.md`; their words are in §13** (v1 06:35, v2 06:43, v3 07:21, v3.2 07:43). In step with VISION v2.1 and STORY v1.4. New since v3: the four act designs are reviewed (§12), 来 has its scene (the card that calls the puppets, II-3), every kanji story has now been looked up (§10). Contains the ending.
 
 Data: `src/lang` (map in §10). Every string on record with reading and meaning: `docs/LEDGER.md`.
 **Need a word, sign or sentence that is not there?** Write it in your act doc under "Japanese needed". `node tools/lang-list.mjs --check` finds every Japanese string in the project that nobody has checked.
@@ -225,6 +225,7 @@ Horizontal: shop signs, the control panel, the theatre, the pool.
 | `lines.ts` `phrases.ts` | who says what; ready phrases; sound words; the cast |
 | `curriculum.ts` | places in order, `newIn(place)`, `letterProof(places)` |
 | `blind.ts` | blindfold shuffle |
+| `bamboo.ts` `shiritori.ts` `counting.ts` `till.ts` | the long ways round, §13 |
 
 Tools: `node tools/lang-list.mjs` writes `docs/LEDGER.md`; `node tools/lang-list.mjs --check [files]` lists Japanese that is not on record. After adding a sign run `node tools/strokes.mjs`, or the brush has no strokes for it and a test fails.
 
@@ -278,3 +279,29 @@ Filled as they land. **Rule:** if this list and an act doc disagree, this list w
 - ロボット デス。 in katakana is exactly how robots talk in Japanese comics. (It was ワタシハ ロボット。; no ワタシ before the Letter.)
 - イ out of 休 leaves 木: true (`LAMP_IN_KANJI`), and 仙 leaves 山.
 - ホテル → ホタル needs テ swapped for タ, both exist on the panel.
+
+---
+
+## 13. The long ways round
+
+Design: `EXPANSION.md`. Reasons and verdicts: `REVIEW-JA-3.md`. Nothing here is needed by the road or by the Letter; all of it is `extra`. What people say there is in `lines.ts` (`d2.*` `d3.*` `d3c.*` `d4.*` `d5.*`).
+
+| Place | Its one idea | Ready in | Kanji with their first home there |
+|---|---|---|---|
+| a1d the quarry | one stroke more | `fuse()` is not used: a stroke is not a part | 太 (and 二 三 目 田 天 大 犬 本 氷 earlier than on the road) |
+| a2d the bamboo | たぬき = without た | `bamboo.ts`: `HIDEOUTS` (48 things and their disguises), `mayWear()`, `TANUKI_NOTES`, `withoutTa()`, `COUNT_TO_TEN` | 竹 |
+| a2e the weather house | 雨 is the hat of all weather; two drops make てんき でんき | `FUSIONS` 雲 雪 雫 雷, and 雷 + `TAIL` = 電 | 電 |
+| a3c lost property | a thing is what you count it as | `counting.ts`: `COUNTERS`, `counted(sign, n)`, `LOST_THINGS`, `countsRight()` | 枚 杯 匹 傘 台 冊 頭 |
+| a3d the night train | the last sign is the first sign | `shiritori.ts`: `CHAIN`, `dealCards()`, `near()` | 車 |
+| a4d the tea house | the tail of the verb is the time | `till.ts`: `flag(stem, tail, who)` | 茶 |
+
+**Rules that came out of the reading**
+1. **A wrong label must be wrong in every sense.** かめ is also a jar, かさ also the top of a mushroom, しろ also "white", なし also "nothing". Whoever makes a puzzle out of wrong names asks `mayWear()`.
+2. **In a note under the tanuki's face every た goes.** So no た may stand in it that has to stay (した, うた, また). And nothing that stands in the wood with its right name has a た, except where the た is the puzzle (たけ, ほたる, たから).
+3. **しりとり without house rules:** no word that ends on ー, ッ or a small sign, the same sign exactly, no "nearly" among the wrong cards.
+4. **Counters change their sound** (いっぽん にほん さんぼん). Never build one from pieces; take it from `COUNTERS`. 三羽 is さんわ here.
+5. **ましょう is "let us".** Somebody else cannot do it with が. かえるが うたいます, but かえると うたいましょう. `flag()` does it.
+6. **開けます (あけます), never 開きます:** that is two words in one spelling.
+7. **"One stroke more" is play.** 目 and 田 do not come from 日.
+8. In katakana, long vowels of Japanese words are spelled with ウ (シンコウ, ドウゾ), those of foreign words with ー (スープ).
+9. No romaji on the screen that is an English word of the wrong kind: ポーッ would read *poo*. The engine says ポッポー (*poppoo*).

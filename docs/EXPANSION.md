@@ -1,6 +1,7 @@
 # EXPANSION: new places for a longer climb
 
 Owner: level and puzzle designer, since 24 December, 18:25. **Spoilers for everything.** STORY.md owns the voice, LANGUAGE.md and `src/lang` own the Japanese, ART.md the look. This file owns: which places are new, where they fit, what one does there.
+**The Japanese was read by the language lead on 24 December** (`REVIEW-JA-3.md`: every change with its reason; verdicts on the 27 questions in §8 here). It is corrected in this file, and it lies ready to use in `src/lang`: `lines.ts` (what everybody says), `bamboo.ts` (a2d), `shiritori.ts` (a3d), `counting.ts` (a3c), `till.ts` (a4d), kanji and words. New Japanese: `docs/design/<place>-ja.md` in your tree.
 Coordinates: metres, x right, z towards the viewer, y up, she is 1 m tall. They are a start, not a law; only the lines **Must hold** are.
 
 | § | |
@@ -122,6 +123,8 @@ In the middle of all that white sits a small stone under a mop of moss with **a 
 | 大 | dot | at the shoulder | 犬 | the block is a dog, five metres tall |
 | 人 | line | across | 大 | she herself, for three seconds: big. Later the hill |
 | 木 | line | at the foot | 本 | the pine is a book (secret) |
+
+*What a Japanese would try (language lead):* "one stroke more, what is it?" is a riddle they know from school. All pairs above are right, and the hollows decide which of the possible ones exist here. Others they will think of: 一 + a standing line = 十, *ten* (ten stones, all the way down the brook: a present for whoever comes back); 日 + a line below = 旦, *daybreak*; 大 + a line lower down = 夫, *husband* (leave it out); 木 + a line on top = 末 or 未. It is always play: never say that 目 or 田 *comes from* 日.
 
 ### 3.2 The puzzles
 **P1 · The brook (1 min).** *Clue:* a brook between her and everything else, one stepping stone in it, one line on the slab beside it, 一, and under the line a hollow. The small stone sits there with a line on his knees and holds it out to her. *Action:* take it, lay it under the 一. *Reward:* 二. *Tok*, a second stone comes up out of the water, colour runs down the brook. *Funny:* she clicks herself instead: the line lies across her shoulders, she is 人 with a line, and for three seconds she is as tall as the shed. Her hat gets caught in the pine. Then she is small again and looks round whether anybody saw it. (The small stone saw it. He stands there like 大 with his mouth open.) *Aha:* a line is one more.
@@ -274,7 +277,7 @@ There is exactly one way to make a train of all nine (counted by a program, `ラ
 **The one rule Beru has: nobody is left behind.** Two shorter trains would hold hands as well (ライト-トレイン, and … アイス-スタート-トレイン without soup and pudding). Then he walks along the platform to whoever is still standing there, and looks at her; the people in those cars press their noses to the glass. She uncouples and goes on.
 
 ### 4.2 The puzzles
-**P1 · The first joint (1½ min).** On the main track, at the front, stands ライト. Two sidings are swept: トイレ and ドア. *Clue:* the last lamp of ライト, ト, blinks; the first lamp of each car blinks back when she points at it. *Action:* トイレ. *Reward:* ト and ト become one lamp. The searchlight goes on and cuts the night open, the heart in the door glows, somebody inside says "occupied" (a knock back). *Funny:* ドア against ト: nearly. ト and ド look at each other, then two drops fall off the ド and it is not the same after all; the door opens, a lamp person in a nightcap looks out, "wrong house", shuts it. *Aha:* **the same sign. They hold hands.** `d3.same`
+**P1 · The first joint (1½ min).** On the main track, at the front, stands ライト. Two sidings are swept: トイレ and ドア. *Clue:* the last lamp of ライト, ト, blinks; the first lamp of each car blinks back when she points at it. *Action:* トイレ. *Reward:* ト and ト become one lamp. The searchlight goes on and cuts the night open, the heart in the door glows, somebody inside knocks back and calls ハイッテマス！, *occupied* (`d3.taken`). *Funny:* ドア against ト: nearly (at real tables many people let the two meet, so: a friendly *boing*). ト and ド look at each other, then two drops fall off the ド and it is not the same after all; the door opens, a lamp person in a nightcap looks out, "wrong house", shuts it. *Aha:* **the same sign. They hold hands.** `d3.same`
 
 **P2 · The middle (2½ min).** With every joint one more siding is swept: レコード, アイス, スープ. She builds on: ライ**ト**イ**レ**コー**ドア**イ**ス**ー**プ** (fat: the shared signs). *Clue:* read the end, look for the beginning. *Reward:* every car is an instrument: heart door a bass drum, record a tune with a crackle, door a wooden knock, lolly a triangle, kettle a tuba. The music of the night train is being put together while she reads. *Funny:* soup against ice (プ and ア): a wave of soup over the buffer, frozen before it lands; it stands there as a sculpture for the rest of the evening. レコード hits something: the needle jumps, the last bar again, and again. ス against ス is *right*: ice and soup get on, and nobody is more surprised than they are. *Aha:* the end of one word is the start of the next, and the whole thing is one word.
 
@@ -287,11 +290,12 @@ There is exactly one way to make a train of all nine (counted by a program, `ラ
 
 **The ride (75 s, big moment).** The engine pushes. Snow falls off nine roofs. The viaduct. The camera floats beside the train and she may look around (drag). Under the arches goes by, small and lit, **everything she has done**: the market with its tree; Karel with his pole, who writes a small ring of light into the air when he sees the train; far down the red bridge and the turtle; the gate with its two yellow eyes, awake; the terraces; and, if she has been there, a hill that sleeps with 犬 on its side. `d3.view` A tunnel: only the searchlight, and in the round of light on the wall the shadow of the fox, for once as big as it feels. Then above the clouds, stars from edge to edge, no sound but the wheels. Beru goes from car to car, bows at every door and says スミマセン. `d3.late`
 
-**P6 · The one from far away (2 min).** The top. No town here, a buffer, a lamp, snow. Passengers get off and walk to the edge to wait for the sun. The cars are quiet. The engine stands at the end of its own train, where it belongs, and there is still nobody behind it. *Clue:* on the side track, under a heap of snow, something is **yellow**. She brushes the snow off its side. A lamp with ン. *Action:* brush, read, push. **ンジャメナ**. *Reward:* **ン and ン.** *Clink.* The engine does not whistle. It just lights up, very slowly, from the inside, right through to the rivets. The yellow railcar has a sun painted on it, and in it sits a family of lamps in thin summer clothes who have never seen snow. ユキ！ ユキ！ `d3.far` *Funny:* before she has read it, she may push it against any other car: it bows politely and rolls back. *Aha:* **there is one.** (True: N'Djamena is the capital of Chad, and every child in Japan who has ever lost at しりとり knows it.)
+**P6 · The one from far away (2 min).** The top. No town here, a buffer, a lamp, snow. Passengers get off and walk to the edge to wait for the sun. The cars are quiet. The engine stands at the end of its own train, where it belongs, and there is still nobody behind it. *Clue:* on the side track, under a heap of snow, something is **yellow**. She brushes the snow off its side. A lamp with ン. *Action:* brush, read, push. **ンジャメナ**. *Reward:* **ン and ン.** *Clink.* The engine does not whistle. It just lights up, very slowly, from the inside, right through to the rivets. The yellow railcar has a sun painted on it, and in it sits a family of lamps in thin summer clothes who have never seen snow. ユキ！ ユキ！ `d3.far` *Funny:* before she has read it, she may push it against any other car: it bows politely and rolls back. *Aha:* **there is one.** (True: N'Djamena is the capital of Chad. In Japan it is famous for one thing: in しりとり it is the way out after ン.)
 
 **The last picture:** the engine between its long train and one small yellow car, holding hands on both sides. She walks up the white path. The title of Act IV comes up out of the snow.
 
-**A toy that stays:** after the ride one can sit down with the passengers in the soup car and play しりとり with them: somebody says a word, she chooses one of three cards that fit or do not, and it goes on until somebody ends on ン; then they all shout and laugh and it is his turn to stoke. Words from `loanwords.ts` (`drawn`) and `echo.ts`. No score.
+**A toy that stays:** after the ride one can sit down with the passengers in the soup car and play しりとり with them: somebody says a word, she chooses one of three cards that fit or do not, and it goes on until somebody ends on ン; then they all shout ン！ and laugh アハハ！ and it is his turn to stoke. While somebody thinks: エート…. No score.
+*Words and rule* (`src/lang/shiritori.ts`): only words nobody can argue about. In Japan every table has house rules: does コーヒー go on with イ or with ヒ, ニンジャ with ジャ or ヤ, may ト be answered with ド? We take no sides, we leave such words out: no word that ends on ー, ッ or a small sign; the sign must be exactly the same; a card that is wrong only by its drops never lies among the wrong ones; no word twice. `dealCards()` gives three cards, exactly one fits. Only katakana words: the passengers are Lantern Folk.
 
 ### 4.3 What it teaches, and where it comes back
 All signs of the train are old ones except ジャ in the very last word. New words: レコード, プリン, プリンス, トップ, トレイン, ンジャメナ. **Skill:** reading a word to its *end*, telling ト from ド, and that long words are short words that hold hands. Old kanji with work to do: 上 下 (II-1). 車 is new: on the shed door and on the fork, "a cart seen from above: two wheels and an axle"; confirmed when the turntable has turned.
@@ -321,7 +325,7 @@ goal.3-d.f | One car is left, and one engine. Say it.
 goal.3-d.g | The engine still looks behind itself. Look there, too.
 pic.d3train | One very long word.
 ```
-Speech (language lead: `lines.ts`): Beru `シュッパツ、シンコウ！` (*shuppatsu, shinkou*, what Japanese train crews really call when the signal is clear) · `スミマセン。` · `ヨシ！` · `ゼロ。` when the engine comes back alone. Engine `ンンン…` · `ンンン？` · whistle `ポーッ！`. Passenger of the hut `コンコン` (knocks back). Family `ユキ！`.
+Speech (language lead: `lines.ts`): Beru `シュッパツ、シンコウ！` (*shuppatsu, shinkou*, what Japanese train crews really call when the signal is clear) · `スミマセン。` · `ヨシ！` · `ゼロ。` when the engine comes back alone. Engine `ンンン…` · `ンンン？` · whistle `ポッポー！` (what every child in Japan says for a steam engine; `ポーッ` would read *poo* in our letters). Passenger of the hut `コンコン` (knocks back; also what a fox says), then `ハイッテマス！`. Family `ユキ！ ユキ！`. At the game `エート…` · `ン！` · `アハハ！`.
 
 ### 4.5 Music and sound
 Theme `nighttrain`, key of the Lantern act. **The music is the train:** wheels as rhythm (*da-dan, da-dan*, on the beat of the picture), and every car brings one layer: searchlight a held organ note, heart door bass drum, record the tune with a crackle, door a wood block, lolly triangle, kettle tuba, prince a very small fanfare, lever a hi-hat. `audio.layers(n, 9)` does that already. The engine is a drone on the leading note: all evening it hangs in the air and wants to resolve. It resolves for the first time when it couples as the last one, and completely, with the whole band, when somebody holds on behind it.
@@ -337,7 +341,7 @@ Goes in a wide curve round the engine's chimney. Sits down on the buffer of ever
 | Lamp letters too small | lamps 0.52 m, frame 21 m wide: 32 px at 1280, 48 at 1920, plus the strip |
 | She takes the exact order for a test | no list, no numbers. Any two that fit may be coupled, in any order; only what is at the open end counts |
 | ト solution of P4 half works | it is meant to: the joke needs it. The way back is one click on the lamp |
-| Long ー, small ッ | no joint uses them |
+| Long ー, small ッ | no joint of the train uses them, and no word of the toy ends on one |
 | The ride costs too much | far world = one mesh of boxes and lights (`farTown`, tiny copies without outline), one matrix for the train, clouds as in III-1 |
 | ン and N'Djamena could sound like a joke about a country | it is a treat for the engine, and the people in it are the only ones who are properly amazed by the snow. No costumes, no accent |
 
@@ -406,8 +410,9 @@ Everything written here hangs as **small wooden plates on nails, one sign each**
 #### The puzzles
 **P1 · Noodles (2 min).** *Clue:* the cart, three steaming bowls, on each a small flag: `そば` (an egg and a green heap of leek on it) · `たまご ぬき` (the same, no egg) · `ねぎ ぬき` (the same, no leek). Each frog shouts what is on one of the flags. *Action:* click a bowl, click a frog. *Reward:* the lantern goes on, steam in colour, へい、おまち！ The three flags stay in the picture for the whole evening. *Funny:* a frog who did not want leek picks it out, piece by piece, looking at her; the frog without an egg looks into the bowl, under the bowl, at the crab. *Aha:* **ぬき: it is not in it.**
 A fourth bowl is for her, and its flag says `きつね`. The fox reads it, goes stiff as a board and falls over. (There is no fox in it. It is fried tofu, and the dish really is called that.) `d2.kitsune`
+*For the notebook, true:* a bowl with a raw egg on it is called つきみ, *looking at the moon*; that is how this evening ends. And the flag that is missing is たぬき. It is a bowl of noodles, too, the sister of きつね, with crumbs of tempura batter. One story says that its name was once たね·ぬき, *without the filling*: ぬき again.
 
-**P2 · The wood lets her in (1 min).** The cooking pot of the cart goes *pon* and is a tanuki. He takes the fox's bowl and runs into the bamboo; the stems close behind him. *Clue:* the stone in front of it: 竹, two sprigs with hanging leaves; its leaf lies in the grass; between two stems hangs a ring. *Action:* 竹 into the ring. *Reward:* the big flood: jade runs up the stems, the wood bows to both sides, a path. On the first stem inside is a carved place for a face, worn smooth by a hundred years of foreheads: here one closes one's eyes and counts. She does it by herself (`think`). Out of the dark: まあだだよ。 … まあだだよ。 … **もう いいよ。**
+**P2 · The wood lets her in (1 min).** The cooking pot of the cart goes *pon* and is a tanuki. (A Japanese thinks of ぶんぶく ちゃがま, the kettle in the old tale that was one.) The frogs shout `たぬき！`; the crab hears an order: `へい、たぬき いっちょう！` *One tanuki, coming up!* He takes the fox's bowl and runs into the bamboo; the stems close behind him. *Clue:* the stone in front of it: 竹, two sprigs with hanging leaves; its leaf lies in the grass; between two stems hangs a ring. *Action:* 竹 into the ring. *Reward:* the big flood: jade runs up the stems, the wood bows to both sides, a path. On the first stem inside is a carved place for a face, worn smooth by a hundred years of foreheads: here one closes one's eyes and counts. She does it by herself (`think`). Out of the dark: まあだだよ。 … まあだだよ。 … **もう いいよ。**
 
 **P3 · The first note (2 min).** *Clue:* on a stem a note of plates: `かたさの たなか`, under it a drawing of his face, and under the drawing, written like the flags on the cart: `た ぬき`. (`たなか` looks like a name. The frogs look round for a Mr Tanaka.) *Action:* take the た out. *Reward:* `かさの なか`, *in the umbrella*. In the clearing stands a closed paper umbrella, three metres tall. She opens it: a hundred colours, and somebody has just left, his bowl is still warm. A second note is glued inside. *Funny:* she looks into the umbrella before she has read the note: a frog sits in there, eating. *Aha:* **the face is the key.**
 
@@ -415,23 +420,23 @@ A fourth bowl is for her, and its flag says `きつね`. The fox reads it, goes 
 
 **P5 · The careful one (2 min).** Now he is careful. He has taken his own sign out. *Clue:* a hundred stems, and somebody has hung the plates `たけ` on every one of them, except that on one it says `け`. *Action:* **け means fur.** She pulls at it. *Reward:* it is warm. *Pon.* *Funny:* others she pulls at: a load of snow, no: a load of moonlit leaves; `たけのこ`, a bamboo child, who squeaks; `ふくろう`, an owl who really is an owl and turns its head once round to look at her. *Aha:* **he took his name out, and that gave him away.**
 
-**P6 · The treasure (3 min).** Out of breath he sits down and points. He has lost, so he owes her the treasure. *Clue:* fireflies dance over one place in the moss, on the plate before it stands `ほたる`. *Action one:* the た out: **ほる**, *dig*. The fox digs (it denies it). Up comes a chest with iron corners. On its lid: `から`. *Clue two:* she opens it, and it is **から**: *empty*. An echo. He looks at his feet. It has been empty all the time; he had hoped it was not. Nobody says anything. Her scarf clatters. *Action two:* she has a whole string of the sign nobody wanted, and in front of から there is one empty nail. **た · から**: *treasure*. Open it again: light comes out before the lid is up. *Funny:* た behind it: `からた`; the frogs argue about what that is. た on the crab's cart: `たそば`; he is flattered. *Aha:* **what was in the way all evening is what was missing.**
+**P6 · The treasure (3 min).** Out of breath he sits down and points. He has lost, so he owes her the treasure. *Clue:* fireflies dance over one place in the moss, on the plate before it stands `ほたる`. *Action one:* the た out: **ほる**, *dig*. The fox digs (it denies it). Up comes a chest with iron corners. On its lid: `から`. *Clue two:* she opens it, and it is **から**: *empty*. An echo. He looks at his feet. It has been empty all the time; he had hoped it was not. Nobody says anything. Her scarf clatters. *Action two:* she has a whole string of the sign nobody wanted, and in front of から there is one empty nail. **た · から**: *treasure*. Open it again: light comes out before the lid is up. *Funny:* た behind it: `からた`; the frogs argue about what that is: `からだ？` (a body) `かるた？` (playing cards). It is one small step away from both. た on the crab's cart: `たそば`; he is flattered. *Aha:* **what was in the way all evening is what was missing.**
 
 **P7 · Found (3 min, big moment).** In the chest lies the board the game was played with, older than the chest. Plates on nails: `み つ け ○`. One nail is empty. *Action:* the last た. **みつけた！** *Found you!*
 One second of nothing. Then, behind her: *pon.* The stone who was offended is a tanuki. *Pon.* The jar. The lantern on the bridge, the bridge post, the owl (no: the owl is an owl). *Pon, pon, pon,* a third of the bamboo, the moon in the puddle. Twenty of them roll out, stiff from sitting, straw in their fur, blinking. みつかった！ They all had called it, a hundred years ago: もう いいよ. *You can come now.* They had hidden very well. Nobody had come to look. `d2.hundred`
 He who could not write without his name is the smallest of them. He has been leaving notes all this time so that somebody would find **them**.
-Then somebody hits his belly, *pon*, and somebody answers, and the moon comes up behind the hill, and it is the picture for the wall.
+Then somebody hits his belly, *pon*, and somebody answers, `ぽんぽこ ぽん`, and the moon comes up behind the hill, and it is the picture for the wall. (Tanuki who drum on their bellies on a moonlit night: every Japanese knows them from a children's song. We do not quote its tune.)
 
-**Second reading.** もう いいよ is what one calls when one is well hidden. It is also what one says when something is forgiven: *it is all right now.* Nobody explains it here. After the end the notebook has a note on it (`re.ready`).
+**Second reading.** もう いいよ is what one calls when one is well hidden. It is also what one says, softly, when something is forgiven: *it is all right now.* (Short and loud it means *oh, forget it*: so the voices in the wood always call it long and gently.) Nobody explains it here. After the end the notebook has a note on it (`re.ready`).
 
 #### The toy that stays: one more round
-After the drumming he pulls her by the sleeve to the stem with the worn place. **もう いいかい？** She closes her eyes and counts, and every time one lamp more goes on along the path: ひとつ, ふたつ, みっつ … up to とお. Then from all sides: もう いいよ！
+After the drumming he pulls her by the sleeve to the stem with the worn place. **もう いいかい？** She closes her eyes, and one lamp after the other goes on along the path. She counts them: ひとつ, ふたつ, みっつ, よっつ, いつつ, むっつ, ななつ, やっつ, ここのつ, とお. (Right because she counts *lamps*. Seconds would be いち、に、さん.) Then from all sides: もう いいよ！
 Twelve things stand in the clearing, never the same twelve: stones, jars, umbrellas, a kettle, a crocodile, a second moon. Some of them are not what they say.
 
 | Round | How they give themselves away | |
 |---|---|---|
 | 1, 2 | one た too many somewhere in the name: `つたぼ` | 2 of 12 |
-| 3, 4 | the name is right, and it stands on the wrong thing: a stone that says `かさ` | 3 of 12 |
+| 3, 4 | the name is right, and it stands on the wrong thing: a stone that says `かさ`. Only names that are wrong in every sense, `mayWear()`: a big jar is かめ, too, a mushroom has a かさ | 3 of 12 |
 | 5, 6 | two drops too many, or missing: `かぎ` on a persimmon (かき), `さる` on a sieve (ざる) | 3 |
 | 7, 8 | only the frogs know: a note, `かめの した`, `つぼの なか`… | 4 |
 | from 9 | all mixed; and the shadow in the moonlight has a tail, whatever else is right | 5 |
@@ -440,6 +445,7 @@ Twelve things stand in the clearing, never the same twelve: stones, jars, umbrel
 - **Every tanuki she finds sits down on the hill and joins the music with his own belly**, in the order in which she finds them: twelve voices, each with one short pattern, all fit. So every evening ends in another piece, and it is hers. She may drum along.
 - When all are found: みつけた！, moon, music, and he is already pulling at her sleeve. She can go whenever she likes; they wave. When she comes back another evening they are all hidden again, and the clearing is perfectly quiet, and somewhere somebody giggles.
 - It never gets harder than reading short words she knows. It is the only place in the game where she reads fifty words in ten minutes and does not notice.
+- **The 48 things and their disguises are in `src/lang/bamboo.ts`**, each one read: none rude, none true by accident, none with a た of its own (so ふた, たこ, たまご may not stand here). Some disguises are jokes for people who know more: ねたこ, *the child that has gone to sleep*, on the cat; たなべ, つぼた, くりた are family names, and the frogs look round for a Mr Tanabe.
 - The list of things grows with what she knows: after Act III they also dare to hide behind katakana (`カタメラ`), after a3c behind numbers.
 
 #### What it teaches, and where it comes back
@@ -471,7 +477,7 @@ goal.2-d.h | One word on the old board is not finished.
 goal.2-d.i | Twenty friends, and a moon. Close your eyes if you want to go on.
 pic.d2moon | Found.
 ```
-Speech (language lead): frogs `たまご ぬき！` `ねぎ ぬき！` `そば！` `たぬき！` · crab `へい、おまち！` · from the wood `もう いいよ。` `まあだだよ。` `もう いいかい？` · he `ぽん！` `まいった！` (*you win*) · all `みつかった！` · all at once `みつけた！` (she thinks it, the board says it).
+Speech (language lead): frogs `たまご ぬき！` `ねぎ ぬき！` `そば！` `たぬき！` · crab `へい、おまち！` `へい、たぬき いっちょう！` · from the wood `もう いいよ。` `まあだだよ。` `もう いいかい？` · he `ぽん！` `まいった！` (*you win*) · on the hill `ぽんぽこ ぽん` · all `みつかった！` · all at once `みつけた！` (she thinks it, the board says it).
 
 #### Music and sound
 Bamboo as xylophone (struck and blown), one shakuhachi breath per bar, night insects. **When he hides, the tune hides:** it stops in the middle and goes on where it was when she has found him. Every *pon* is one belly drum, tuned; from the first one on they are the notes of the drumming at the end. The た on her scarf click when she walks (`xylo`, very soft, one more click for each). In P6, while the chest is empty, no sound at all.
@@ -512,7 +518,7 @@ Is jealous from the first *pon* on. Tries to turn into something, too: holds a l
 **Must hold.** The three flags with ぬき can be seen again from the first note (from the gap one looks back at the lit cart). In P4 all six names are in one picture. In `moon` the twenty are black against the moon.
 **Flags:** `served` `bow` `umbrella` `stone` `stem` `chest` `treasure` `found`; toy: `round` (number), `seed`, `sat` (who drums). **Colour:** lantern and cart with P1, 竹 floods everything, moon and hill with みつけた.
 **Done when:** every order works (she may take the note before the noodles); all plates come home; `--wild 600`; toy 20 rounds in a unit test; the last picture at 240 px is a moon with a row of dots that drum.
-**Ask:** character artist (tanuki, shadow), music (`bamboo`, 12 belly patterns of one bar that fit in any combination), language lead (the 48 names and their disguises).
+**Ask:** character artist (tanuki, shadow), music (`bamboo`, 12 belly patterns of one bar that fit in any combination), language lead (the 48 names and their disguises: done, `bamboo.ts`).
 
 ### 5.2 a3c · ONE CAT, FLAT (Act III, after the cable car, before the street) · 本 · **complete**
 
@@ -525,7 +531,7 @@ Is jealous from the first *pon* on. Tries to turn into something, too: holds a l
 **Who lives here.** *Beru*, on the first free evening of his life. Lost things have to be counted once a year. He counts aloud very well: イチマイ, イッポン, イチワ. But it only counts when it is stamped, and the five stamps are of stone and older than the quarrel: **枚 本 羽 杯 匹**. No lantern can read them. For a hundred years he has used them as paperweights. *The cat* from the shrine (I-2). Somebody once wanted to count it and gave up; its tag says 一 and then nothing.
 
 #### The mechanic: count it, and it is that
-- Every tag says **一** and has a round hollow under it. She clicks the tag, the stamps rise in a fan (the ring fan), she chooses one. *Tok.* **The thing is at once what it was counted as.** Beru, who knows how to say it, says it at the same moment. A click on the stamp takes it out, and the thing is itself again.
+- Every tag says **一** and has a round hollow under it. She clicks the tag, the stamps rise in a fan (the ring fan), she chooses one. *Tok.* **The thing is at once what it was counted as.** Beru, who knows how to say it, says it at the same moment (`counted()` in `src/lang/counting.ts`: the sound changes, i**pp**on, i**pp**iki, i**ss**atsu, are real). A click on the stamp takes it out, and the thing is itself again.
 - She knows 羽 (the feathers of II-4) and 人, perhaps 本 (the tree with a line at its foot, a secret in I-3 and a1d), and is not sure what they do here. The other two she finds out by looking at a cat.
 
 | Stamp | Said | Counts | What it makes of a cat |
@@ -533,7 +539,7 @@ Is jealous from the first *pon* on. Tries to turn into something, too: holds a l
 | 枚 | ichimai | flat things: plates, blankets, paper | a rug with ears. It ripples when it walks |
 | 本 | ippon | long thin things: umbrellas, skis, bottles | a cat, five metres, front half here, back half there |
 | 羽 | ichiwa | birds. And rabbits, really | small wings. It sits on the lamp and does not come when it is called |
-| 杯 | ippai | cups full of something | a cup, full to the brim with cat. (*Ippai* also means: full!) |
+| 杯 | ippai | cups and bowls full of something | a cup, full to the brim with cat. (*Ippai* also means: full!) |
 | 匹 | ippiki | small animals | a cat |
 | 人 | hitori | people | it stands on two legs, puts on a cap, and has no time |
 
@@ -546,22 +552,22 @@ Is jealous from the first *pon* on. Tries to turn into something, too: holds a l
 
 **P3 · The pipe (2 min).** The handle lies somewhere behind two bends. *Clue:* a cup on the shelf, 一杯; everybody who has a cat knows the rest. *Action:* 杯. *Reward:* イッパイ！ She takes the cup, and pours. A long, calm sound. Through a window in the pipe one sees it go by. Below it runs out of the pipe and is a cat again (it takes the stamp off itself, by shaking), with the handle in its mouth. The stove roars, all the lamps wake up: the room gets its colour, shelf by shelf up to the roof. *Funny:* 枚 in the pipe: the cat comes out folded, like a towel.
 
-**P4 · The rabbit (2½ min).** One tag remains high up under the roof: a cupboard as wide as the room, and no way to it. *Clue:* on a perch on the right gallery sit four stuffed birds, 一羽, 一羽, 一羽, 一羽, and between them, very upright, a live **rabbit** with a blank tag. The clerk had not been sure. *Action:* 羽. *Reward:* イチワ！ and Beru nods: of course. (True: rabbits have been counted like birds for hundreds of years; one explanation is the ears.) Two ears spread, and beat, and up she goes, holding on to its feet. *Funny:* 匹: it stays where it is, a small animal, and is a little disappointed. 人: it has a waistcoat and is late.
+**P4 · The rabbit (2½ min).** One tag remains high up under the roof: a cupboard as wide as the room, and no way to it. *Clue:* on a perch on the right gallery sit four stuffed birds, 一羽, 一羽, 一羽, 一羽, and between them, very upright, a live **rabbit** with a blank tag. The clerk had not been sure. *Action:* 羽. *Reward:* イチワ！ and Beru nods: of course. (True: rabbits are counted like birds, for so long that nobody is sure why. One explanation is the ears, another a monk who wanted to eat one. Today 一匹 is just as common.) Two ears spread, and beat, and up she goes, holding on to its feet. *Funny:* 匹: it stays where it is, a small animal, and is a little disappointed. 人: it has a waistcoat and is late.
 
 **P5 · Staff only (1½ min).** On the cupboard: **スタッフ オンリー**. She reads it and laughs. Beru would be staff, but he does not go up ladders, and least of all rabbits. *Clue:* the cat is up here already (cats are), looking down. *Action:* her leaf 人. *Reward:* ヒトリ！ The cat stands up, puts on a cap from the rack, looks for its glasses, reads the sign to the end, checks her from hat to boots, and unlocks. *Funny:* herself as 匹: she fits into the palm of a hand, and the cat's eyes get round. Quickly.
 
 **P6 · The umbrellas (2½ min, big moment).** The cupboard is full of umbrellas, from wall to wall, a hundred years of them, all wet from their last rain. On one big tag: 傘, a sign that is a picture, and the hollow. *Clue:* six stamps, and by now she knows what they do. *Tries:* 本: イッポン、イッポン、イッポン… quite right, the ledger is satisfied, and nothing happens: they lie there, correctly counted, for another hundred years. 枚: a thousand flat ones, a carpet that slides out and carries her down two floors. 杯: every one is full of its rain. *Action:* **羽**. *Reward:* イチワ. One opens. Then the next. A sound like a wood in the wind. The skylight flies up, snow falls in, and they go: out of the cupboard, twice round the stove, over Beru, who counts as fast as he can, イチワ ニワ サンワ, and then takes off his cap and stops counting. Outside: the picture for the wall. Under the hollow every tag says 名 and a name. They have always known where they belong. Nobody had let them go. `d3c.home`
 
-**P7 · One (1½ min, quiet).** The shelves are empty. The stove ticks. Beru stands in the middle of his big room. Tonight everything here has been counted. Then she sees that he has a tag, too, on the back of his coat, where he cannot see it. 一, and nothing. *Action:* 人. ヒトリ. He turns round. It is right. **一人 means one person. It also means: alone.** It is the same word. `d3c.one` The flame in his head gets a little lower. *And then:* the hollow is right, but one could change the 一. She has the leaf since I-1. **二**. She stands next to him. フタリ！ `d3c.two` He looks at her, at the tag, clears his throat, and gets the soup.
+**P7 · One (1½ min, quiet).** The shelves are empty. The stove ticks. Beru stands in the middle of his big room. Tonight everything here has been counted. Then she sees that he has a tag, too, on the back of his coat, where he cannot see it. 一, and nothing. *Action:* 人. ヒトリ. He turns round. It is right. **一人 means one person. It also means: alone.** It is the same word, ひとり. `d3c.one` The flame in his head gets a little lower. *And then:* the hollow is right, but one could change the 一. She has the leaf since I-1. **二**. She stands next to him. フタリ！ (*two people*, and also *the two of us*.) `d3c.two` He looks at her, at the tag, clears his throat, and gets the soup.
 The cat has watched all this from the ledger. Its own tag still hangs there. 匹: イッピキ. A cat is a cat. Nobody had lost it. It had come by itself. It lies down on the fox.
 
 #### The toy that stays: the chute
 Beside the stove a flap opens: *thump*. Something slides out: a trumpet. Tag: 一○. Lost things keep coming, all over the mountain people forget things all the time. **What is it, and how do you count it?**
 - Any stamp works, at once, by its rule. That alone is good for an evening: a trumpet, flat; a snowman, with wings; an elephant in a cup.
 - **The right one** (trumpet: 本) and it remembers where it belongs: it hops onto a small umbrella and sails out through the skylight, and far below in the dark valley **one window lights up**. That is the only counting there is. The valley stays as she has lit it.
-- *Thump.* The next one is there before the window has finished lighting. Forty things, in an order that is never the same.
-- **Every few things a new stamp comes down the chute**, wrapped in paper, and what it does has to be found out on something: 台 *machines* (whatever gets it has wheels and a hum: ichidai) · 冊 *books* (opens in the middle and has pages: issatsu) · 足 *a pair of shoes* (there are two of it, left and right: issoku) · 頭 *big animals* (it is as large as an elephant: ittou). With each new stamp all the old things are new again.
-- Some things have a second right answer and say so: a rabbit is 一羽 and 一匹; a squid is 一杯. Beru has opinions about that.
+- *Thump.* The next one is there before the window has finished lighting. Forty things (`LOST_THINGS` in `src/lang/counting.ts`, each with all its right answers), in an order that is never the same.
+- **Every few things a new stamp comes down the chute**, wrapped in paper, and what it does has to be found out on something: 台 *machines* (whatever gets it has wheels and a hum: ichidai) · 冊 *books* (opens in the middle and has pages: issatsu) · 足 *a pair of shoes* (there are two of it, left and right: issoku) · 頭 *big animals* (it is as large as an elephant: ittou). No hats, balls, eggs, bags or teddy bears: they are counted with other words. No mittens either: 足 is only for feet. With each new stamp all the old things are new again.
+- Some things have a second right answer and say so: a rabbit is 一羽 and 一匹; a squid is 一杯 and 一匹; a tuna is 一匹 as long as it swims, and 一本 at the market; **a butterfly is 一匹, and 一頭, like an elephant** (true: that is how the people who study them count). So 頭 makes a butterfly as big as an elephant, and it is right. Beru has opinions about that.
 
 #### What it teaches, and where it comes back
 枚 杯 匹 (new), 本 and 羽 with a second life, 人 as a counter; sounds from Beru. 名 stands on every tag as a sign she cannot read yet: she will in III-4, and then she knows what it was. 傘 a picture. III-4: 一つ 二つ 三つ and 大 中 小 on the order board are easy after this. スタッフ オンリー: pure reading joy. From the old places: 一 二 人 本 羽.
@@ -664,12 +670,14 @@ Left wheel: a picture and the front half of a verb. Right wheel: its tail. Crank
 - Each tail has a tiny picture cut into the brass: a figure that walks · a figure that sits, with its footprints behind it · a figure with crossed arms · **two** figures.
 - **ました always works, on everything.** That is its joke for five puzzles, and the point of the seventh.
 - The till never breaks anything. Every state can be cranked into every other.
-- The front halves carry her old kanji wherever there is one: 開き *open*, 来 *come*, 休み *rest*, 見 *look*, 聞き *listen*; in kana: おち *fall*, わき *boil*, はこび *carry*, のみ *drink*.
+- The front halves carry her old kanji wherever there is one: 開け *open* (ake), 来 *come* (ki), 休み *rest*, 見 *look*, 聞き *listen*; in kana: おち *fall*, わき *boil*, はこび *carry*, のみ *drink*. Small reading signs stand over every kanji.
+- **開け, not 開き.** 開きます is two different words that are written the same, あきます and ひらきます; without small signs no Japanese can tell which. 開けます (akemasu) has one reading, the one in her book since the gate, all four tails work, and in the toy a frog can do it as well. (Alone on the wheel, 開け is also ひらけ, *open!*, as in Open Sesame. A Japanese will smile.)
+- Every flag comes out of `flag(stem, tail, who)` in `src/lang/till.ts`. No flag is put together by hand.
 
 #### The puzzles
-**P1 · Open (1½ min).** *Clue:* shutters down, on the wheel a picture of the shutters and 開き; she knows the sign from the gate. *Action one:* ます. They open. By the width of a hand. They are very old and in no hurry; the kettle taps its foot; after ten seconds they have to rest and fall shut. *Action two:* ました. *Reward:* they are open. There was no noise. There is a swallow's nest on the top one with three young, and dust on the hooks. Colour, as if it had always been there. `d4.open` *Funny:* back to ます: they close so that they can open. *Aha:* **ました does not wait.**
+**P1 · Open (1½ min).** *Clue:* shutters down, on the wheel a picture of the shutters and 開け; she knows the sign from the gate. *Action one:* ます. The kettle puts its shoulder under them and opens. By the width of a hand. They are very old and in no hurry; its lid rattles; after ten seconds it has to rest, and they fall shut. *Action two:* ました. *Reward:* they are open. There was no noise. There is a swallow's nest on the top one with three young, and dust on the hooks. Colour, as if it had always been there. `d4.open` *Funny:* back to ます: they close, so that somebody can open them. *Aha:* **ました does not wait.**
 
-**P2 · Do not fall (2½ min).** No water in the kettle; the spring is on the other side of a gap in the path, over nothing but clouds. Above it a slope of stones and snow that has let go. *Clue:* the wheel: おち, with an arrow downwards. *Tries:* ます: they fall, slowly turning, past the path, into the clouds, *pof*, *pof*, and new ones follow. ました: they have fallen. The slope is bald. Nothing to be done with that. *The third tail* creaks loose: **ません**. *Action:* turn it while they fall. *Reward:* **they stop in the air.** Boulders, a small fir, a flock of snow, one astonished hare, all hanging over the clouds in a long flat curve: a staircase. She walks over it, and every stone sinks a hand's breadth and remembers. `d4.fall` *Funny:* the hare in the air tries to walk. *Aha:* **not falling is something one can stand on.**
+**P2 · Do not fall (2½ min).** No water in the kettle; the spring is on the other side of a gap in the path, over nothing but clouds. Above it a slope of stones and snow that has let go. *Clue:* the wheel: おち, with an arrow downwards. *Tries:* ます: they fall, slowly turning, past the path, into the clouds, *pof*, *pof*, and new ones follow. ました: they have fallen. The slope is bald. Nothing to be done with that. *The third tail* creaks loose: **ません**. *Action:* turn it while they fall. *Reward:* **they stop in the air.** Boulders, a small fir, a flock of snow, one astonished hare, all hanging over the clouds in a long flat curve: a staircase. She walks over it, and every stone sinks a hand's breadth and remembers. `d4.fall` *Funny:* the hare in the air tries to walk. *Aha:* **not falling is something one can stand on.** (For the notebook, true: おちません is also what a pupil wants to hear before an exam, *you will not fail*. Pupils in Japan travel to rocks that hang over a cliff and do not fall.)
 
 **P3 · The kettle (1½ min).** Water in. *Clue:* わき, with bubbles. *Try:* ます: it takes its time. She looks at it. As long as she looks, nothing. She looks away: *blub*. She looks: nothing. (It is like that everywhere.) *Action:* ました. *Reward:* the kettle screams with joy, steam up to the roof, fire red, and the room gets its warm colours. *Funny:* ません: it freezes over and gives her a look.
 
@@ -687,16 +695,17 @@ The free place with the red cushion is hers.
 **Why it stands here.** 来ました, のみましょう and 言います are three lines of the Letter: *But you came. Let's have some coffee. So I will say it.* After this breakfast nobody has to explain them.
 
 #### The toy that stays: the longest breakfast in the world
-When she sits down, the till gets a **third wheel: who**. かえるが, たぬきが, ねこが, かまが, あなたが, みんなで … (everybody who is at the table). And the left wheel gets more verbs, all of them with a sound: のみ *slurp* · たべ *crunch* · わらい *ha* · うたい *la* · おどり *tap-tap* · 聞き *hm?* · 見 *ting* (a looking glass) · たたき *knock* · 休み *snore* · 開き *pop* · おち *clink* · 言い (says his own word).
+When she sits down, the till gets a **third wheel: who**. かえるが, たぬきが, ねこが, やかんが, あなたが, みんなで … (everybody who is at the table, each in their own script). And the left wheel gets more verbs, all of them with a sound: のみ *slurp* · たべ *crunch* · わらい *ha* · うたい *la* · おどり *tap-tap* · 聞き *hm?* · 見 *ting* (a looking glass) · たたき *knock* · 休み *snore* · 開け *pop* · おとし *clink* (drops a spoon: おち would be the frog itself) · 言い (says his own word).
 - **What she sets, that person does from now on, in time, once in every bar, until she sets something else.** `かえるが うたいます。` The table becomes an orchestra, and she reads her score as sentences.
 - ます = on the beat · ました = he has done it already: a soft echo, half a bar later · ません = he sits with crossed arms, and in the music is a hole exactly there (the best rhythms are made of those) · ましょう = this one time everybody joins in, then each goes on with his own.
+- **With ましょう the third wheel turns が into と by itself:** `かえると うたいましょう。` *Let's sing with the frog.* ましょう is *let us*, so nobody outside *us* can do it with が; と is *together with*, which she has from II-3. For あなた it says いっしょに, for everybody みんなで. One little sign that moves by itself, and two figures on the brass.
 - 15 guests × 12 verbs × 4 tails: a small music machine in which every sentence is right Japanese, and in which one goes on turning because the frogs could still come in a little later.
 - The table plays on when she leaves. When she comes back, it is still at it, with exactly the piece she left, and somebody new has sat down: whoever she has met since (the detours; Noel; the owl).
 - A click on the red parasol: everybody falls silent, a clean table.
 Below the picture the strip shows the last sentence; hover: what it means.
 
 #### What it teaches, and where it comes back
-The four tails, for good. 来ます 来ました のみましょう 休みました 開きます おちません. は and が she has. From the old places: 開 聞 見 休 来, 氷, おいしい. ち in おちません, ゆ in ゆのみ (on the shelf), せ in ません.
+The four tails, for good. 来ます 来ました のみましょう 休みました 開けます おちません. と with ましょう. は and が she has. From the old places: 開 聞 見 休 来, 氷, おいしい. ち in おちません, ゆ in ゆのみ (on the shelf), せ in ません.
 
 #### Lines
 ```strings
@@ -738,7 +747,7 @@ Walks beside her. It likes the staircase in the air best and stays on one stone 
 | Fifteen figures | standing models exist for all; they sit still but for one bend per beat (one uniform); at most 5 with full rigs near the camera, the others the same rigs at a quarter of the update rate |
 | She does not turn round in P6 | after 6 s the kettle whistles behind her |
 | Four tails at once are grammar | they come one by one, and each arrives in the moment in which it is the only thing that helps |
-| わきましょう, おちましょう | correct and silly: two kettles? The kettle holds hands with its reflection. おちましょう: the hare takes the fir by a branch |
+| わきましょう, おちましょう, 来ましょう | correct and silly: two kettles? The kettle holds hands with its reflection. おちましょう: the hare takes the fir by a branch |
 | Who came if she took no detour | always there: the guard, か え る, Kachi, Chika, Moka, the stone child, two keepers (day and night, side by side), the turtle's head over the clouds. The detours add the rest |
 
 #### BRIEF a4d (start here)
@@ -764,7 +773,7 @@ Walks beside her. It likes the staircase in the air best and stays on one stone 
 **Must hold.** Whatever the till says happens in the same picture. In `path` nobody can see the table; in the first frame after it one sees all of it. In `table` every guest has a silhouette of his own against the light.
 **Flags:** `open` `over` `boiled` `out` `sip` `here` `rested` `cheers`; `band`. **Colour:** by verbs: house 開, stones and slope おち, hearth わき, table and parasol はこび, everybody 来.
 **Done when:** any order of cranking is harmless (`--wild 600`); the staircase can be turned to ます while she is on it: she sits down on the next ledge, wet, unhurt; the toy runs 10 minutes without drift and without garbage; the last picture at 240 px is a row of steam in front of the sun.
-**Ask:** music (12 patterns, 15 timbres, the beat), character artist (kettle; sitting poses of guard, Kachi, Moka), language lead (all flags; `みんなで`, `かまが` or `やかんが`).
+**Ask:** music (12 patterns, 15 timbres, the beat), character artist (kettle; sitting poses of guard, Kachi, Moka), language lead (all flags: done, `till.ts`; the kettle is やかん: かま is also a sickle, and too near to an ugly word).
 
 ### 5.4 a2e · TWO DROPS (after the fireworks, before the cable car) · 雨 · **complete**
 
@@ -788,9 +797,9 @@ Walks beside her. It likes the staircase in the air best and stays on one stone 
 | ヨ, a broom without a handle | think of a broom | **雪** | snows exactly one square metre. Puts out, cools, covers |
 | 下 (her leaf, II-1) | down | **雫** | one drop, as large as a cow. Wobbles. Fills whatever it falls into |
 | 田 (her leaf, I-4) | a rice field | **雷** | thunder, the size of a cat |
-| 田 with a tail | | **電** | the tail has a plug |
+| 田 with a tail | | **電** | the tail has a plug. (True, too: under the rain is an old drawing of a flash. It meant lightning, long before there were lamps) |
 
-(True: 雲 has the old cloud in it. 雪, 雷, 電 as stories are memory tricks and say so.)
+(True: 雲 has the old cloud in it, 雫 is rain on its way down, 電 has a flash in it. 雪 with a broom and 雷 over a field are memory tricks and say so.) What else a Japanese would put under 雨: 霜 frost, 霧 mist, 露 dew, and 零, the solemn way to write *zero*. No need for them; Beru would like the last one.
 
 #### The puzzles
 **P1 · The dolls (2 min).** The wind is so strong that she cannot get into the yard; she slides back on her own boots. *Clue:* eight white dolls hang from the eaves, seven heads down; above the one that hangs the right way there is a small round hole in the clouds with a star in it. (Real: てるてるぼうず are hung up for good weather, and heads down for rain.) *Action:* turn them, one after another. *Reward:* with each one a hole more, a gust less, a string of the harp less; with the last one the storm lies down. Night blue floods in from the holes. *Funny:* the last one will not be turned. It has ears. It is the fox, hanging there upside down between the others by its tail, very white, very still, and hoping that nobody has noticed. *Aha:* the world does what hangs on the string.
@@ -812,7 +821,7 @@ Father comes home. One sees only two enormous feet of cloud in front of the wind
 On her window sill stands her most precious thing: a glass dome with a valley in it, a finger high: a field, a pond, a house, a hill, a tree, a road, a washing line. The pot stands beside it now, small as a tea cup. **Whatever weather she cooks happens in there, and it stays.**
 - The hollow takes what she has: 雨, 雪, 雲, 雷, 雫, and 日, 月, 風 (from IV-2 on), 花; the lid can be left off. **Two at a time**, one under the lid, one beside it, make a third thing.
 - Every weather works on every thing, and order counts: rain on the field, then sun: rice. Then snow: the rice sleeps. Sun on snow: the pond rises, the house floats; moon on the full pond: two moons, and a frog who cannot decide. Thunder on the tree: a mushroom as big as the house (true: people in Japan say that thunder makes mushrooms grow). Snow, moon and blossom together: everybody in the valley comes out and looks up, and nobody says anything.
-- **The people in there want something.** They are as big as grains of rice, and they hold up signs one can only read through the lens: `あめ` (the frog), `ひ` (the washing), `ゆき` (three children with a sledge), `つき` (two on a bench), `かぜ` (a kite). One gives it to them, they throw their hats up, and somewhere else somebody is now getting wet and holds up a sign.
+- **The people in there want something.** They are as big as grains of rice, and they hold up signs one can only read through the lens: `あめ` (the frog), `はれ` (the washing: *clear sky*, what one really wishes for; `ひ` alone would be read as fire), `ゆき` (three children with a sledge), `つき` (two on a bench), `かぜ` (a kite). One gives it to them, they throw their hats up, and somewhere else somebody is now getting wet and holds up a sign.
 - It cannot be won. It is a valley. One looks in, does one little thing, and then of course one more, because the washing.
 - When she comes back later it is another season in there, and they have built something: a bridge, a second house, a very small tea house. It grows with how far she is on the big mountain.
 
@@ -840,7 +849,7 @@ goal.2-e.f | Everything is plugged in. But what does it say on the roof?
 goal.2-e.g | Her valley stands on the window sill. You may.
 pic.d5cloud | It purrs.
 ```
-Speech (language lead): thunder `ごろごろ…` · girl `こわい…` (*scary*) → `かわいい！` (*sweet*: one letter's play apart, she turns one into the other in a minute) → `ねこ！` · frogs `おへそ！` · father `ごろ… ごろ…` · signs in the valley as above.
+Speech (language lead): thunder `ごろごろ…` · girl `こわい…` (*scary*) → `かわいい！` (*sweet*: ko-wa-i, ka-wa-i-i, one sound changed and one breath longer; everybody who learns Japanese mixes them up once) → `ねこ！` · frogs `おへそ！` · father `ごろ… ごろ…` · signs in the valley as above.
 
 #### Music and sound
 Storm as an orchestra tuning: eight strings, one for each doll; when all hang right they are in tune. The purr is the lowest note of the thunder three octaves up. When the lamps run: one note for each, a scale up the mountain that ends on the first note of Act III. The valley under glass has a music box that plays what is in it.
@@ -901,7 +910,7 @@ From the ledger of the whole climb (`dry.mjs --all --ledger`, today 18:12, 184 s
 | 耳 聞 問 間 (I-5) | a4d: 聞きます. 問 and 間 stay where they are (their gate is on the mountain page) |
 | 雨 (II-2) | a2e: the hat of all weather. **And II-2 itself needs a second clue before it is confirmed (the ledger says so)** |
 | 光 (III-1) | a2e: on the switch |
-| 閉 見 (III-1, III-3) | a4d: verbs with tails |
+| 見 (III-3) | a4d: 見ます. 閉 (III-1) stays on its button |
 | 目 (III-3) | a1d comes *before* it: an eye opens in the quarry, and in III-3 she knows it |
 | 心 売 名 (III-3, III-4) | 名 on every tag of a3c; 売 at the hotel; 心 on the map |
 | 春 夏 秋 氷 (IV-1) | a4d: four tins of tea, and the flag 氷 |
@@ -934,37 +943,37 @@ The first three can be built at the same time; they share only four files: `clim
 
 ## 8. For a second pair of eyes
 
-Everything Japanese here is mine and unchecked by the language lead. Please look at these first:
+The designer's list, with the answer of the language lead (24 December; more in `REVIEW-JA-3.md`). ✓ = right as it was.
 
-| # | What | My opinion |
-|---|---|---|
-| 1 | 二 三 田 目 大 天 太 犬 本 as "one stroke more" | correct as shapes and stroke counts. It is play, not history: never say 目 *comes from* 日 |
-| 2 | 太 = "fat" | everyday word 太い, thick, fat; the bare sign as a label is fine for Stone Folk |
-| 3 | Fire on the hill in the order 一 丿 乀, 19 + 29 + 27 fires | order of writing is right. Numbers are those of the great 大 above Kyoto (75 fires, lines of 80, 160 and 120 m: tabi-mag.jp/ky0388). In Kyoto it burns in August; we only say "every autumn" about *our* small stone. No claim about Kyoto unless in the notebook |
-| 4 | しりとり pairs: ラ/ト ト/レ レ/ド ド/ア ア/ス ス/プ プ/ス ス/ト ト/ン | no pair needs a house rule (no ー, no small sign, no "drops do not count"). In real life many people let ト and ド meet: so the joke in P1 says "nearly" |
-| 5 | プリン → プリンス / プリント · ストップ → トップ / スップ | real words, except スップ (nothing). トップ for a signal arm that goes up is our joke |
-| 6 | トレイン | real, mostly in names (ブルートレイン). The everyday word is 電車 |
-| 7 | シュッパツ、シンコウ！ | 出発進行, really called when the starting signal is clear. Spelling in katakana with ウ or ー? |
-| 8 | "No word begins with ン" | what everybody says; dictionaries have a few dialect and foreign ones. ンジャメナ is the usual spelling of N'Djamena. The voice only says "There is one" |
-| 9 | Engines at the lower end | Usui Pass, EF63: always coupled on the lower side, pushing uphill (asahi-net.or.jp/~PI5K-UN/usui/usui1.htm) |
-| 10 | たぬき notes: かたさの たなか · はたしの うえた · いたし | た must never be taken from した or うた by mistake; no other た in them. The code is common in riddles for children |
-| 11 | ねぎ ぬき, たまご ぬき · きつね as the name of a noodle dish | natural when ordering; そば or うどん by region, so the bowl only says きつね |
-| 12 | もう いいよ, second reading "it is all right now" | true in that intonation and context. Please confirm that nobody finds it forced |
-| 13 | みつけた！ | what the seeker calls. Right |
-| 14 | 一枚 一本 一羽 一杯 一匹 一人; rabbits 一羽 | right; rabbits also 一匹 today. A cat as 一杯 is nonsense, on purpose |
-| 15 | 来 開き 見 聞き 休み のみ わき おち + ます ません ました ましょう | all correct. わきましょう and おちましょう are grammatical and silly: they need a joke, not a solution |
-| 16 | てんき / でんき, 雷 = 雨 + 田 | drops are true; 雷 as "over the rice field" is a memory trick |
-| 17 | 四階 left out in hotels | true for many hospitals and hotels, "many" is enough |
-| 18 | a2e: ごろごろ for thunder and for a purring cat (and, in III-3, for rolling) | everyday Japanese for all three. Please confirm the look in hiragana on the river side |
-| 19 | a2e: てるてるぼうず heads down for rain | known custom (allabout.co.jp/gm/gc/488136, also called ふれふれ坊主) |
-| 20 | a2e: きつねの よめいり for rain in sunshine; also for a row of fox lights at night | allabout.co.jp/gm/gc/487390. Both meanings are in our picture |
-| 21 | a2e: the thunder takes belly buttons; thunder makes mushrooms grow | old sayings; the second has even been tried out in Japan with artificial lightning (National Geographic, April 2010). We say "people say" |
-| 22 | a2e: こわい / かわいい | one hears かわいい, *sweet*, where she said こわい, *scary*. No claim that the words are related |
-| 23 | a3c: rabbits 一羽 | the reason is not settled (hugkum.sho.jp/238831/2: standing on two legs, or ears like wings), so "one explanation is the ears". 三羽 is サンワ or サンバ: choose one |
-| 24 | a3c: 一人 = one person, also "alone" | ひとり is written 一人 and, for "alone", also 独り. True enough for "it is the same word"? |
-| 25 | a3c: スタッフ オンリー | seen on doors in Japan, usually together with STAFF ONLY |
-| 26 | a2d: counting ひとつ to とお; `へい、おまち！` `まいった！` | the last two are a cook's call and "you win": tone right for a crab and a tanuki? |
-| 27 | a4d: 開きます is read あきます here (it opens), not ひらきます | choose, and keep it |
+| # | What | The designer | The language lead |
+|---|---|---|---|
+| 1 | 二 三 田 目 大 天 太 犬 本 as "one stroke more" | correct as shapes and stroke counts. It is play, not history: never say 目 *comes from* 日 | ✓ All ten. Always as play |
+| 2 | 太 = "fat" | everyday word 太い, thick, fat; the bare sign as a label is fine for Stone Folk | ✓ First of all *thick* (太い: a rope, a line, a leg), then *fat*. The notebook says both |
+| 3 | Fire on the hill in the order 一 丿 乀, 19 + 29 + 27 fires | order of writing is right. Numbers are those of the great 大 above Kyoto (75 fires, lines of 80, 160 and 120 m: tabi-mag.jp/ky0388). In Kyoto it burns in August; we only say "every autumn" about *our* small stone. No claim about Kyoto unless in the notebook | ✓ And the joke is older than ours: in Kyoto everybody knows the idea of turning that 大 into 犬. That night in August sends the dead home, so in the game it stays *his* fire, and we make no joke about the real one |
+| 4 | しりとり pairs: ラ/ト ト/レ レ/ド ド/ア ア/ス ス/プ プ/ス ス/ト ト/ン | no pair needs a house rule (no ー, no small sign, no "drops do not count"). In real life many people let ト and ド meet: so the joke in P1 says "nearly" | ✓ "Nearly" is exactly right. The toy: see §4.2 |
+| 5 | プリン → プリンス / プリント · ストップ → トップ / スップ | real words, except スップ (nothing). トップ for a signal arm that goes up is our joke | ✓ プリント is also every sheet of paper handed out at school. トップ also means *in front*, *first*: fine for a green signal |
+| 6 | トレイン | real, mostly in names (ブルートレイン). The everyday word is 電車 | ✓ It says *train* on an engine that has none yet: a joke by itself |
+| 7 | シュッパツ、シンコウ！ | 出発進行, really called when the starting signal is clear. Spelling in katakana with ウ or ー? | With ウ: シンコウ, as in ドウゾ. ー is only for foreign words. And it says what the picture shows: *the starting signal is at go* |
+| 8 | "No word begins with ン" | what everybody says; dictionaries have a few dialect and foreign ones. ンジャメナ is the usual spelling of N'Djamena. The voice only says "There is one" | ✓ "There is one" is perfect. For the notebook: famous in Japan as the way out after ン. Not "every child knows it" |
+| 9 | Engines at the lower end | Usui Pass, EF63: always coupled on the lower side, pushing uphill (asahi-net.or.jp/~PI5K-UN/usui/usui1.htm) | ✓ |
+| 10 | たぬき notes: かたさの たなか · たはしの うたえ · いたし | た must never be taken from した or うた by mistake; no other た in them. The code is common in riddles for children | Notes: かたさの たなか and **たはしの うたえ** (はたしの うえた was a slip here). ✓ いたし. Rule for the toy: nothing has a た of its own, `bamboo.ts` |
+| 11 | ねぎ ぬき, たまご ぬき · きつね as the name of a noodle dish | natural when ordering; そば or うどん by region, so the bowl only says きつね | ✓ |
+| 12 | もう いいよ, second reading "it is all right now" | true in that intonation and context. Please confirm that nobody finds it forced | ✓ Not forced, when it is said softly. Said short it means *forget it*, so the voices call it long |
+| 13 | みつけた！ | what the seeker calls. Right | ✓ She: みつけた！ They: みつかった！ (*we have been found*) |
+| 14 | 一枚 一本 一羽 一杯 一匹 一人; rabbits 一羽 | right; rabbits also 一匹 today. A cat as 一杯 is nonsense, on purpose | ✓ A squid is really 一杯, a butterfly really 一頭 |
+| 15 | 来 開き 見 聞き 休み のみ わき おち + ます ません ました ましょう | all correct. わきましょう and おちましょう are grammatical and silly: they need a joke, not a solution | ✓ but 開け instead of 開き (27), and in the toy と with ましょう, おとし instead of おち (§5.3) |
+| 16 | てんき / でんき, 雷 = 雨 + 田 | drops are true; 雷 as "over the rice field" is a memory trick | ✓ 電 is better than you thought: the flash under the rain is history, only the plug is play |
+| 17 | 四階 left out in hotels | true for many hospitals and hotels, "many" is enough | ✓ "Many" |
+| 18 | a2e: ごろごろ for thunder and for a purring cat (and, in III-3, for rolling) | everyday Japanese for all three. Please confirm the look in hiragana on the river side | ✓ All three. Hiragana on the river side is natural |
+| 19 | a2e: てるてるぼうず heads down for rain | known custom (allabout.co.jp/gm/gc/488136, also called ふれふれ坊主) | ✓ |
+| 20 | a2e: きつねの よめいり for rain in sunshine; also for a row of fox lights at night | allabout.co.jp/gm/gc/487390. Both meanings are in our picture | ✓ |
+| 21 | a2e: the thunder takes belly buttons; thunder makes mushrooms grow | old sayings; the second has even been tried out in Japan with artificial lightning (National Geographic, April 2010). We say "people say" | ✓ "People say" |
+| 22 | a2e: こわい / かわいい | one hears かわいい, *sweet*, where she said こわい, *scary*. No claim that the words are related | ✓ The most famous mix-up of all beginners, so she will be glad to have met it here |
+| 23 | a3c: rabbits 一羽 | the reason is not settled (hugkum.sho.jp/238831/2: standing on two legs, or ears like wings), so "one explanation is the ears". 三羽 is サンワ or サンバ: choose one | サンワ. Both are said; サンワ keeps the pattern she can hear |
+| 24 | a3c: 一人 = one person, also "alone" | ひとり is written 一人 and, for "alone", also 独り. True enough for "it is the same word"? | ✓ 一人 is the everyday spelling of both. ふたり is also *the two of us*, so P7 works twice |
+| 25 | a3c: スタッフ オンリー | seen on doors in Japan, usually together with STAFF ONLY | ✓ |
+| 26 | a2d: counting ひとつ to とお; `へい、おまち！` `まいった！` | the last two are a cook's call and "you win": tone right for a crab and a tanuki? | ✓ Both. ひとつ to とお is right for counting lamps, not seconds |
+| 27 | a4d: 開きます is read あきます here (it opens), not ひらきます | choose, and keep it | Neither: **開けます, あけます** (§5.3) |
 
 ---
 

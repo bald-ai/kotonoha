@@ -4,7 +4,7 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-1120 entries.
+1700 entries.
 
 ## Signs she has to work out: met, confirmed, used again
 Gathered from the act designs. GATE B5: at least two situations before a sign is confirmed, and one place later where it comes back.
@@ -57,7 +57,7 @@ Gathered from the act designs. GATE B5: at least two situations before a sign is
 | The Grove | 林 森 休 本 仙 | – | – |
 | Rice terraces | 田 力 男 女 子 好 畑 犬 | – | – |
 | The Great Gate | 門 口 耳 手 問 聞 間 開 閂 閉 閃 閑 閊 土 金 | – | – |
-| The Ferry | 上 下 島 | や ま か わ き ひ と つ ふ た み っ に さ め よ あ な い る し ょ う が は の へ | やま · かわ · き · ひとつ · ふたつ · みっつ · つき · にわ · かに · わに · かさ · かめ · きつつき · よっつ · あなた · いる · いきましょう · ない · たかい · が · は · の · へ |
+| The Ferry | 上 下 島 | や ま か わ き ひ と つ ふ た み っ に さ め よ あ な い る し ょ う が は の へ | やま · かわ · き · ひとつ · ふたつ · みっつ · つき · にわ · かに · わに · かさ · かめ · きつつき · よっつ · あなた · いる · いきましょう · ない · たかい · かさ · が · は · の · へ |
 | Echo Pools | 橋 紙 花 雨 雲 雫 雷 | ず ち ら お こ ん も く て り だ む ゆ で す | いし · みず · た · ちから · おとこ · おんな · こ · もん · くち · みみ · て · はな · あめ · かみ · おりがみ · はし · この · しま · ください · さむい · め · ゆき · おおきい · ちいさい · です |
 | The Paper Theatre | 朝 夜 雪 来 | ね べ え そ じ を | ひと · ひ · ひ · はやし · もり · やすむ · すき · ねこ · さかな · たべる · かえる · そら · きつね · よむ · かく · ある · また · でも · だから · きました · いっしょに · はじめましょう · やすみ · おわり · いいえ · みる · うえ · した · なか · よる · あさ · を · に · と · も |
 | Two Chickens in the Garden | 庭 羽 鳥 鳴 | – | はにわ · きもの · はきもの · いちわ · とり · にわ · にわとり |
@@ -70,6 +70,12 @@ Gathered from the act designs. GATE B5: at least two situations before a sign is
 | The Steles | 高 低 天 峠 旦 風 嵐 凩 凪 凧 | げ | あかるい · おとな · ひくい · とうげ |
 | The Three Elders | 箸 葉 | ほ | にほん · おんなで · いいます · ことば · は |
 | The Tree of Words | 思 | ろ | おもう · こころ |
+| The quarry | – | – | – |
+| The bamboo | 竹 | ぬ ご ぎ け ぼ | たぬき · ぬき · そば · たまご · ねぎ · たけ · たけのこ · け · つぼ · とうろう · ふくろう · ほたる · ほる · から · たから · みつけた |
+| The weather house | 電 | – | てんき · でんき · はれ · かみなり · ごろごろ · こわい · かわいい · おへそ · てるてるぼうず |
+| Lost property | 枚 杯 匹 傘 台 冊 頭 | ぽ ぱ ぴ | ひとり · ふたり · いちまい · いっぽん · いっぱい · いっぴき · いちだい · いっさつ · いっそく · いっとう |
+| The night train | 車 | – | – |
+| The tea house | 茶 | ゃ | ちゃ · やかん · ゆのみ · おいしい · みんなで |
 
 ## The Letter: where every word was met
 On the twelve-place spine; the last column is its home in the full game.
@@ -273,6 +279,59 @@ On the twelve-place spine; the last column is its home in the full game.
 | 雪。 | (no sound) | snow. | a4.seasons, gardener |
 | グーグー | guuguu | a snore, or an empty stomach | a4.seasons, the bear |
 | ゼロ。 | zero. | zero: paid | a4.elders, Beru |
+| もう いいよ… | mou ii yo… | You can come now… // later: It is all right now. | a2.bamboo, somebody in the wood |
+| まあだだよ。 | maada da yo. | Not yet. | a2.bamboo, somebody in the wood |
+| もう いいよ！ | mou ii yo! | You can come now! | a2.bamboo, everybody in the wood |
+| もう いいかい？ | mou ii kai? | Can I come now? | a2.bamboo, whoever has to look |
+| そば！ | soba! | Noodles! | a2.bamboo, a frog |
+| たまご ぬき！ | tamago nuki! | Without egg! | a2.bamboo, a frog |
+| ねぎ ぬき！ | negi nuki! | Without leek! | a2.bamboo, a frog |
+| へい、おまち！ | hei, omachi! | Here you are! | a2.bamboo, the crab |
+| たぬき！ | tanuki! | A tanuki! (Or: one bowl of tanuki.) | a2.bamboo, the frogs |
+| へい、たぬき いっちょう！ | hei, tanuki itchou! | One tanuki, coming up! | a2.bamboo, the crab, who has heard an order |
+| ぽん！ | pon! | pop | a2.bamboo, the tanuki |
+| からだ？ | karada? | A body? | a2.bamboo, a frog, reading からた |
+| かるた？ | karuta? | Playing cards? | a2.bamboo, another frog, reading からた |
+| まいった！ | maitta! | You win! | a2.bamboo, the tanuki |
+| みつけた！ | mitsuketa! | Found you! | a2.bamboo, the board |
+| みつかった！ | mitsukatta! | We have been found! | a2.bamboo, twenty tanuki |
+| ぽんぽこ ぽん | ponpoko pon | a tanuki's belly drum | a2.bamboo, the tanuki, on their bellies |
+| ひとつ、ふたつ、みっつ、よっつ、いつつ、むっつ、ななつ、やっつ、ここのつ、とお | hitotsu, futatsu, mittsu, yottsu, itsutsu, muttsu, nanatsu, yattsu, kokonotsu, too | one to ten | a2.bamboo, eyes shut, one lamp after the other |
+| ごろごろ… | gorogoro… | thunder, rolling | a2.weather, the thunder, far away |
+| ごろごろ | gorogoro | a cat, purring | a2.weather, thunder, the size of a cat |
+| こわい… | kowai… | Scary… | a2.weather, the thunder's daughter |
+| かわいい！ | kawaii! | So sweet! | a2.weather, the thunder's daughter |
+| ねこ！ | neko! | A cat! | a2.weather, the thunder's daughter |
+| おへそ！ | oheso! | Your belly button! | a2.weather, the frogs |
+| ごろ… ごろ… | goro… goro… | thunder that tries not to wake anybody | a2.weather, her father, on tiptoe |
+| きつねの よめいり | kitsune no yomeiri | the fox's wedding: rain while the sun shines | a2.weather, what people say |
+| はれ！ | hare! | Clear sky! | a2.weather, the washing |
+| イチマイ！ | ichimai! | one, and flat | a3.office, Beru |
+| イッポン！ | ippon! | one, and long | a3.office, Beru |
+| イチワ！ | ichiwa! | one, with wings | a3.office, Beru |
+| イッパイ！ | ippai! | one cup of it. Also: full | a3.office, Beru |
+| イッピキ！ | ippiki! | one, and small, and alive | a3.office, Beru |
+| イチダイ！ | ichidai! | one machine | a3.office, Beru |
+| イッサツ！ | issatsu! | one book | a3.office, Beru |
+| イッソク！ | issoku! | one pair of shoes | a3.office, Beru |
+| イットウ！ | ittou! | one, and enormous | a3.office, Beru |
+| イチワ、ニワ、サンワ… | ichiwa, niwa, sanwa… | one, two, three, with wings | a3.office, Beru, counting umbrellas |
+| ヒトリ。 | hitori. | one person. Also: alone | a3.office, Beru |
+| フタリ！ | futari! | two people. Also: the two of us | a3.office, Beru |
+| シュッパツ、シンコウ！ | shuppatsu, shinkou! | Departure: the signal says go! | a3.nighttrain, Beru |
+| ヨシ！ | yoshi! | Good! | a3.nighttrain, Beru |
+| スミマセン。 | sumimasen. | Sorry. | a3.nighttrain, Beru, at every door |
+| ンンン… | nnn… | its hum | a3.nighttrain, the small engine |
+| ンンン？ | nnn? | its hum, when somebody is behind it | a3.nighttrain, the small engine |
+| ポッポー！ | poppoo! | toot, toot | a3.nighttrain, the small engine |
+| ハイッテマス！ | haittemasu! | Occupied! | a3.nighttrain, somebody in the hut |
+| ユキ！ ユキ！ | yuki! yuki! | Snow! Snow! | a3.nighttrain, a family from far away |
+| エート… | eeto… | Let me see… | a3.nighttrain, a passenger, looking for a word |
+| ン！ | n! | It ends on N! | a3.nighttrain, everybody |
+| アハハ！ | ahaha! | laughing | a3.nighttrain, everybody |
+| おいしい！ | oishii! | Delicious! | a4.teahouse, the river side of the table |
+| オイシイ！ | oishii! | Delicious! | a4.teahouse, the lantern side of the table |
+| 好 | (no sound) | like | a4.teahouse, the stone side of the table |
 
 ## Names
 
@@ -346,6 +405,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | ファイト！ | faito! | Fight! (It means: you can do it.) | lantern |
 | メリークリスマス！ | merii kurisumasu! | Merry Christmas! | lantern |
 | テーブル フォー ツー？ | teeburu foo tsuu? | Table for two? | lantern |
+| スタッフ オンリー | sutaffu onrii | Staff only. | lantern |
 | この はし わたるべからず | kono hashi wataru bekarazu | Do not cross this bridge. Or: do not cross on the EDGE. | sign |
 | この はし わたるな | kono hashi wataru na | Do not cross this bridge. (Or edge.) | sign |
 | ようこそ | youkoso | Welcome. | sign |
@@ -376,15 +436,15 @@ On the twelve-place spine; the last column is its home in the full game.
 | 火 | ひ | fire | a1.shrine |
 | 水 | みず, すい | water | a1.shrine |
 | 明 | あか(るい) | bright; light | a1.shrine |
-| 炎 | ほのお | blaze; flame | a1.shrine (extra) |
+| 炎 | ほのお | big fire; flame | a1.shrine (extra) |
 | 晶 | しょう | sparkle; crystal | a1.shrine (extra) |
 | 杲 | こう | bright day | a1.shrine (extra) |
-| 杳 | よう | dusk; dark | a1.shrine (extra) |
+| 杳 | よう | dark; dusk | a1.shrine (extra) |
 | 東 | ひがし | east | a1.shrine (extra) |
 | 林 | はやし | grove; small wood | a1.grove |
 | 森 | もり | forest | a1.grove |
 | 休 | やす(む), きゅう | rest | a1.grove |
-| 本 | ほん | root, origin; book | a1.grove (extra) |
+| 本 | ほん | root, origin; book; used to count long things | a1.grove (extra) |
 | 仙 | せん | mountain sage | a1.grove (extra) |
 | 田 | た, でん | rice field | a1.terraces |
 | 力 | ちから | strength; power | a1.terraces |
@@ -402,7 +462,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 聞 | き(く) | hear; listen | a1.gate |
 | 間 | あいだ, げん | between; gap | a1.gate |
 | 開 | あ(ける) | open | a1.gate |
-| 閂 | かんぬき | bolt, bar of a gate | a1.gate (extra) |
+| 閂 | かんぬき | bar of a gate | a1.gate (extra) |
 | 閉 | し(める) | close; shut | a1.gate (extra) |
 | 閃 | ひらめ(く) | flash | a1.gate (extra) |
 | 閑 | かん | quiet; leisure | a1.gate (extra) |
@@ -432,7 +492,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 中 | なか, ちゅう | middle; inside | a3.street |
 | 小 | ちい(さい), しょう | small | a3.street |
 | 目 | め | eye | a3.robot |
-| 足 | あし | foot, leg | a3.robot (extra) |
+| 足 | あし, そく | foot, leg; used to count pairs of shoes | a3.robot (extra) |
 | 心 | こころ | heart | a3.robot |
 | 見 | み(る) | see, look | a3.robot |
 | 兄 | あに | big brother | a3.robot (extra) |
@@ -458,7 +518,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 低 | ひく(い) | low | a4.steles |
 | 天 | てん | heaven; sky | a4.steles (extra) |
 | 峠 | とうげ | mountain pass | a4.steles (extra) |
-| 旦 | たん | daybreak | a4.steles (extra) |
+| 旦 | たん | early morning; daybreak | a4.steles (extra) |
 | 風 | かぜ | wind | a4.steles (extra) |
 | 嵐 | あらし | storm | a4.steles (extra) |
 | 凩 | こがらし | the first winter wind | a4.steles (extra) |
@@ -467,6 +527,17 @@ On the twelve-place spine; the last column is its home in the full game.
 | 箸 | はし | chopsticks | a4.elders (extra) |
 | 葉 | は | leaf | a4.elders |
 | 思 | おも(う) | think of; feel | a4.tree (extra) |
+| 竹 | たけ | bamboo | a2.bamboo (extra) |
+| 電 | でん | electricity; lightning | a2.weather (extra) |
+| 枚 | まい | used to count flat things | a3.office (extra) |
+| 杯 | はい | cup; used to count cupfuls | a3.office (extra) |
+| 匹 | ひき | used to count small animals | a3.office (extra) |
+| 傘 | かさ | umbrella | a3.office (extra) |
+| 台 | だい | stand; used to count machines | a3.office (extra) |
+| 冊 | さつ | used to count books | a3.office (extra) |
+| 頭 | とう, あたま | head; used to count big animals | a3.office (extra) |
+| 車 | くるま, しゃ | cart, wheel; car | a3.nighttrain (extra) |
+| 茶 | ちゃ | tea | a4.teahouse (extra) |
 
 ## Words
 
@@ -694,6 +765,62 @@ On the twelve-place spine; the last column is its home in the full game.
 | こおり | koori | ice | picture a4.seasons, sound a4.seasons |
 | 峠 | とうげ · touge | mountain pass | picture a4.steles, sound a4.steles |
 | とうげ | touge | mountain pass | picture a4.steles, sound a4.steles |
+| たぬき | tanuki | tanuki, raccoon dog | sound a2.bamboo |
+| ぬき | nuki | without | sound a2.bamboo |
+| そば | soba | buckwheat noodles | sound a2.bamboo |
+| たまご | tamago | egg | sound a2.bamboo |
+| ねぎ | negi | spring onion, leek | sound a2.bamboo |
+| 竹 | たけ · take | bamboo | picture a2.bamboo, sound a2.bamboo |
+| たけ | take | bamboo | picture a2.bamboo, sound a2.bamboo |
+| たけのこ | takenoko | bamboo shoot | sound a2.bamboo |
+| け | ke | fur, hair | sound a2.bamboo |
+| つぼ | tsubo | jar | sound a2.bamboo |
+| とうろう | tourou | stone lantern | sound a2.bamboo |
+| ふくろう | fukurou | owl | sound a2.bamboo |
+| ほたる | hotaru | firefly | sound a2.bamboo |
+| ほる | horu | dig | sound a2.bamboo |
+| から | kara | empty | sound a2.bamboo |
+| たから | takara | treasure | sound a2.bamboo |
+| みつけた | mitsuketa | found you, found it | sound a2.bamboo |
+| てんき | tenki | weather | sound a2.weather |
+| でんき | denki | electricity, light | sound a2.weather |
+| はれ | hare | clear sky | sound a2.weather |
+| かみなり | kaminari | thunder | sound a2.weather |
+| ごろごろ | gorogoro | thunder; a cat purring; rolling about | sound a2.weather |
+| こわい | kowai | scary | sound a2.weather |
+| かわいい | kawaii | sweet, cute | sound a2.weather |
+| おへそ | oheso | belly button | sound a2.weather |
+| てるてるぼうず | teruterubouzu | a doll that asks for good weather | sound a2.weather |
+| 傘 | かさ · kasa | umbrella | picture a3.office, sound a2.ferry |
+| かさ | kasa | umbrella | picture a3.office, sound a2.ferry |
+| 一人 | ひとり · hitori | one person; alone | picture a3.office, sound a3.office |
+| ひとり | hitori | one person; alone | picture a3.office, sound a3.office |
+| 二人 | ふたり · futari | two people; the two together | picture a3.office, sound a3.office |
+| ふたり | futari | two people; the two together | picture a3.office, sound a3.office |
+| 一枚 | いちまい · ichimai | one (something flat) | picture a3.office, sound a3.office |
+| いちまい | ichimai | one (something flat) | picture a3.office, sound a3.office |
+| 一本 | いっぽん · ippon | one (something long) | picture a3.office, sound a3.office |
+| いっぽん | ippon | one (something long) | picture a3.office, sound a3.office |
+| 一杯 | いっぱい · ippai | one cup; full | picture a3.office, sound a3.office |
+| いっぱい | ippai | one cup; full | picture a3.office, sound a3.office |
+| 一匹 | いっぴき · ippiki | one (small animal) | picture a3.office, sound a3.office |
+| いっぴき | ippiki | one (small animal) | picture a3.office, sound a3.office |
+| 一台 | いちだい · ichidai | one (machine) | picture a3.office, sound a3.office |
+| いちだい | ichidai | one (machine) | picture a3.office, sound a3.office |
+| 一冊 | いっさつ · issatsu | one (book) | picture a3.office, sound a3.office |
+| いっさつ | issatsu | one (book) | picture a3.office, sound a3.office |
+| 一足 | いっそく · issoku | one pair (of shoes) | picture a3.office, sound a3.office |
+| いっそく | issoku | one pair (of shoes) | picture a3.office, sound a3.office |
+| 一頭 | いっとう · ittou | one (big animal) | picture a3.office, sound a3.office |
+| いっとう | ittou | one (big animal) | picture a3.office, sound a3.office |
+| 車 | くるま · kuruma | cart; today mostly a car | picture a3.nighttrain |
+| くるま | kuruma | cart; today mostly a car | picture a3.nighttrain |
+| 茶 | ちゃ · cha | tea | picture a4.teahouse, sound a4.teahouse |
+| ちゃ | cha | tea | picture a4.teahouse, sound a4.teahouse |
+| やかん | yakan | kettle | sound a4.teahouse |
+| ゆのみ | yunomi | tea cup | sound a4.teahouse |
+| おいしい | oishii | delicious | sound a4.teahouse |
+| みんなで | minna de | all together | sound a4.teahouse |
 | が | ga | marks who does it | sound a2.ferry |
 | を | o | marks what it is done to | sound a2.theatre |
 | に | ni | to, in, at | sound a2.theatre |
@@ -1288,4 +1415,478 @@ On the twelve-place spine; the last column is its home in the full game.
 | グーグー | guuguu | snoring |  |
 | グー | guu | snoring (once) |  |
 | チョキン | chokin | snip |  |
+| ポッポー | poppoo | a steam engine, whistling |  |
+| ポンポコ | ponpoko | a tanuki, drumming on his belly on a moonlit night |  |
 | シーン | shiin | the sound of complete silence |  |
+
+## Hiding in the bamboo
+
+| Japanese | Read | Means | Where |
+|---|---|---|---|
+| いし | ishi | stone | a2.bamboo |
+| いたし | itashi | stone, with one た too many | a2.bamboo |
+| いした | ishita | stone, with one た too many | a2.bamboo |
+| いじ | iji | stone, with the wrong drops | a2.bamboo |
+| いしの うえ | ishi no ue | on the stone | a2.bamboo, a note |
+| かめ | kame | tortoise | a2.bamboo |
+| かため | katame | tortoise, with one た too many | a2.bamboo |
+| たかめ | takame | tortoise, with one た too many | a2.bamboo |
+| がめ | game | tortoise, with the wrong drops | a2.bamboo |
+| かめの した | kame no shita | under the tortoise | a2.bamboo, a note |
+| かめの うえ | kame no ue | on the tortoise | a2.bamboo, a note |
+| かさ | kasa | umbrella | a2.bamboo |
+| かたさ | katasa | umbrella, with one た too many (hardness) | a2.bamboo |
+| たかさ | takasa | umbrella, with one た too many (height) | a2.bamboo |
+| がさ | gasa | umbrella, with the wrong drops | a2.bamboo |
+| かさの なか | kasa no naka | in the umbrella | a2.bamboo, a note |
+| かさの した | kasa no shita | under the umbrella | a2.bamboo, a note |
+| つぼ | tsubo | jar | a2.bamboo |
+| つたぼ | tsutabo | jar, with one た too many | a2.bamboo |
+| つぼた | tsubota | jar, with one た too many (Mr Tsubota) | a2.bamboo |
+| つほ | tsuho | jar, with the wrong drops | a2.bamboo |
+| つぼの なか | tsubo no naka | in the jar | a2.bamboo, a note |
+| つぼの うえ | tsubo no ue | on the jar | a2.bamboo, a note |
+| とうろう | tourou | stone lantern | a2.bamboo |
+| とうたろう | toutarou | stone lantern, with one た too many | a2.bamboo |
+| とうろうた | tourouta | stone lantern, with one た too many | a2.bamboo |
+| どうろう | dourou | stone lantern, with the wrong drops | a2.bamboo |
+| とうろうの した | tourou no shita | under the stone lantern | a2.bamboo, a note |
+| とうろうの うえ | tourou no ue | on the stone lantern | a2.bamboo, a note |
+| はこ | hako | box | a2.bamboo |
+| はたこ | hatako | box, with one た too many | a2.bamboo |
+| たはこ | tahako | box, with one た too many | a2.bamboo |
+| ばこ | bako | box, with the wrong drops | a2.bamboo |
+| はこの なか | hako no naka | in the box | a2.bamboo, a note |
+| はこの うえ | hako no ue | on the box | a2.bamboo, a note |
+| いす | isu | chair | a2.bamboo |
+| いたす | itasu | chair, with one た too many | a2.bamboo |
+| たいす | taisu | chair, with one た too many | a2.bamboo |
+| いず | izu | chair, with the wrong drops | a2.bamboo |
+| いすの した | isu no shita | under the chair | a2.bamboo, a note |
+| いすの うえ | isu no ue | on the chair | a2.bamboo, a note |
+| ふね | fune | boat | a2.bamboo |
+| ふたね | futane | boat, with one た too many | a2.bamboo |
+| ふねた | funeta | boat, with one た too many | a2.bamboo |
+| ぶね | bune | boat, with the wrong drops | a2.bamboo |
+| ふねの なか | fune no naka | in the boat | a2.bamboo, a note |
+| ふねの うえ | fune no ue | on the boat | a2.bamboo, a note |
+| いえ | ie | house | a2.bamboo |
+| いたえ | itae | house, with one た too many | a2.bamboo |
+| いえた | ieta | house, with one た too many | a2.bamboo |
+| いえの なか | ie no naka | in the house | a2.bamboo, a note |
+| いえの うえ | ie no ue | on the house | a2.bamboo, a note |
+| しろ | shiro | castle | a2.bamboo |
+| たしろ | tashiro | castle, with one た too many (Mr Tashiro) | a2.bamboo |
+| しろた | shirota | castle, with one た too many (Mr Shirota) | a2.bamboo |
+| じろ | jiro | castle, with the wrong drops | a2.bamboo |
+| しろの なか | shiro no naka | in the castle | a2.bamboo, a note |
+| しろの うえ | shiro no ue | on the castle | a2.bamboo, a note |
+| かぎ | kagi | key | a2.bamboo |
+| たかぎ | takagi | key, with one た too many (Mr Takagi) | a2.bamboo |
+| かたぎ | katagi | key, with one た too many (an honest citizen) | a2.bamboo |
+| かき | kaki | key, with the wrong drops | a2.bamboo |
+| ざる | zaru | bamboo sieve | a2.bamboo |
+| ざたる | zataru | bamboo sieve, with one た too many | a2.bamboo |
+| ざるた | zaruta | bamboo sieve, with one た too many | a2.bamboo |
+| さる | saru | bamboo sieve, with the wrong drops | a2.bamboo |
+| ざるの した | zaru no shita | under the bamboo sieve | a2.bamboo, a note |
+| ざるの うえ | zaru no ue | on the bamboo sieve | a2.bamboo, a note |
+| くつ | kutsu | shoes | a2.bamboo |
+| くたつ | kutatsu | shoes, with one た too many | a2.bamboo |
+| くつた | kutsuta | shoes, with one た too many | a2.bamboo |
+| ぐつ | gutsu | shoes, with the wrong drops | a2.bamboo |
+| くつの なか | kutsu no naka | in the shoes | a2.bamboo, a note |
+| ほん | hon | book | a2.bamboo |
+| ほたん | hotan | book, with one た too many | a2.bamboo |
+| ほんた | honta | book, with one た too many | a2.bamboo |
+| ぼん | bon | book, with the wrong drops | a2.bamboo |
+| ほんの なか | hon no naka | in the book | a2.bamboo, a note |
+| ほんの うえ | hon no ue | on the book | a2.bamboo, a note |
+| とけい | tokei | clock | a2.bamboo |
+| とけたい | toketai | clock, with one た too many (it would like to melt) | a2.bamboo |
+| とたけい | totakei | clock, with one た too many | a2.bamboo |
+| どけい | dokei | clock, with the wrong drops | a2.bamboo |
+| やかん | yakan | kettle | a2.bamboo |
+| やたかん | yatakan | kettle, with one た too many | a2.bamboo |
+| やかたん | yakatan | kettle, with one た too many | a2.bamboo |
+| やがん | yagan | kettle, with the wrong drops | a2.bamboo |
+| やかんの なか | yakan no naka | in the kettle | a2.bamboo, a note |
+| なべ | nabe | cooking pot | a2.bamboo |
+| たなべ | tanabe | cooking pot, with one た too many (Mr Tanabe) | a2.bamboo |
+| なたべ | natabe | cooking pot, with one た too many | a2.bamboo |
+| なへ | nahe | cooking pot, with the wrong drops | a2.bamboo |
+| なべの なか | nabe no naka | in the cooking pot | a2.bamboo, a note |
+| すず | suzu | small bell | a2.bamboo |
+| すたず | sutazu | small bell, with one た too many | a2.bamboo |
+| すずた | suzuta | small bell, with one た too many | a2.bamboo |
+| すす | susu | small bell, with the wrong drops | a2.bamboo |
+| すずの なか | suzu no naka | in the small bell | a2.bamboo, a note |
+| こま | koma | spinning top | a2.bamboo |
+| こたま | kotama | spinning top, with one た too many | a2.bamboo |
+| たこま | takoma | spinning top, with one た too many | a2.bamboo |
+| ごま | goma | spinning top, with the wrong drops | a2.bamboo |
+| ばね | bane | metal spring | a2.bamboo |
+| ばたね | batane | metal spring, with one た too many | a2.bamboo |
+| ばねた | baneta | metal spring, with one た too many | a2.bamboo |
+| はね | hane | metal spring, with the wrong drops | a2.bamboo |
+| まど | mado | window | a2.bamboo |
+| たまど | tamado | window, with one た too many | a2.bamboo |
+| まどた | madota | window, with one た too many | a2.bamboo |
+| まと | mato | window, with the wrong drops | a2.bamboo |
+| まと | mato | target | a2.bamboo |
+| まとた | matota | target, with one た too many | a2.bamboo |
+| たまと | tamato | target, with one た too many | a2.bamboo |
+| まど | mado | target, with the wrong drops | a2.bamboo |
+| きもの | kimono | kimono | a2.bamboo |
+| きたもの | kitamono | kimono, with one た too many (the things one wore) | a2.bamboo |
+| たきもの | takimono | kimono, with one た too many | a2.bamboo |
+| ぎもの | gimono | kimono, with the wrong drops | a2.bamboo |
+| きものの なか | kimono no naka | in the kimono | a2.bamboo, a note |
+| おちゃ | ocha | cup of tea | a2.bamboo |
+| おたちゃ | otacha | cup of tea, with one た too many | a2.bamboo |
+| おちゃた | ochata | cup of tea, with one た too many | a2.bamboo |
+| おにぎり | onigiri | rice ball | a2.bamboo |
+| おにたぎり | onitagiri | rice ball, with one た too many | a2.bamboo |
+| おにぎりた | onigirita | rice ball, with one た too many | a2.bamboo |
+| おにきり | onikiri | rice ball, with the wrong drops | a2.bamboo |
+| もち | mochi | rice cake | a2.bamboo |
+| もたち | motachi | rice cake, with one た too many | a2.bamboo |
+| たもち | tamochi | rice cake, with one た too many | a2.bamboo |
+| かき | kaki | persimmon | a2.bamboo |
+| かたき | kataki | persimmon, with one た too many (a sworn enemy) | a2.bamboo |
+| かきた | kakita | persimmon, with one た too many | a2.bamboo |
+| かぎ | kagi | persimmon, with the wrong drops | a2.bamboo |
+| くり | kuri | chestnut | a2.bamboo |
+| くりた | kurita | chestnut, with one た too many (Mr Kurita) | a2.bamboo |
+| くたり | kutari | chestnut, with one た too many | a2.bamboo |
+| ぐり | guri | chestnut, with the wrong drops | a2.bamboo |
+| もも | momo | peach | a2.bamboo |
+| もたも | motamo | peach, with one た too many | a2.bamboo |
+| ももた | momota | peach, with one た too many (Mr Momota) | a2.bamboo |
+| なし | nashi | pear | a2.bamboo |
+| なたし | natashi | pear, with one た too many | a2.bamboo |
+| たなし | tanashi | pear, with one た too many | a2.bamboo |
+| なじ | naji | pear, with the wrong drops | a2.bamboo |
+| みかん | mikan | mandarin | a2.bamboo |
+| みたかん | mitakan | mandarin, with one た too many | a2.bamboo |
+| みかたん | mikatan | mandarin, with one た too many | a2.bamboo |
+| みがん | migan | mandarin, with the wrong drops | a2.bamboo |
+| いちご | ichigo | strawberry | a2.bamboo |
+| いたちご | itachigo | strawberry, with one た too many | a2.bamboo |
+| いちごた | ichigota | strawberry, with one た too many | a2.bamboo |
+| いちこ | ichiko | strawberry, with the wrong drops | a2.bamboo |
+| きのこ | kinoko | mushroom | a2.bamboo |
+| きのたこ | kinotako | mushroom, with one た too many (an octopus of the trees) | a2.bamboo |
+| きたのこ | kitanoko | mushroom, with one た too many | a2.bamboo |
+| ぎのこ | ginoko | mushroom, with the wrong drops | a2.bamboo |
+| きのこの した | kinoko no shita | under the mushroom | a2.bamboo, a note |
+| きのこの うえ | kinoko no ue | on the mushroom | a2.bamboo, a note |
+| ばら | bara | rose | a2.bamboo |
+| ばたら | batara | rose, with one た too many | a2.bamboo |
+| ばらた | barata | rose, with one た too many | a2.bamboo |
+| はら | hara | rose, with the wrong drops | a2.bamboo |
+| つき | tsuki | moon | a2.bamboo |
+| つたき | tsutaki | moon, with one た too many | a2.bamboo |
+| つきた | tsukita | moon, with one た too many (it has run out) | a2.bamboo |
+| つぎ | tsugi | moon, with the wrong drops | a2.bamboo |
+| ほし | hoshi | star | a2.bamboo |
+| ほたし | hotashi | star, with one た too many | a2.bamboo |
+| ほした | hoshita | star, with one た too many (hung out to dry) | a2.bamboo |
+| ぼし | boshi | star, with the wrong drops | a2.bamboo |
+| くも | kumo | cloud | a2.bamboo |
+| くたも | kutamo | cloud, with one た too many | a2.bamboo |
+| たくも | takumo | cloud, with one た too many | a2.bamboo |
+| ぐも | gumo | cloud, with the wrong drops | a2.bamboo |
+| くもの うえ | kumo no ue | on the cloud | a2.bamboo, a note |
+| ねこ | neko | cat | a2.bamboo |
+| ねたこ | netako | cat, with one た too many (the child that has gone to sleep) | a2.bamboo |
+| ねこた | nekota | cat, with one た too many | a2.bamboo |
+| ねご | nego | cat, with the wrong drops | a2.bamboo |
+| いぬ | inu | dog | a2.bamboo |
+| いたぬ | itanu | dog, with one た too many | a2.bamboo |
+| いぬた | inuta | dog, with one た too many | a2.bamboo |
+| さる | saru | monkey | a2.bamboo |
+| さたる | sataru | monkey, with one た too many | a2.bamboo |
+| さるた | saruta | monkey, with one た too many | a2.bamboo |
+| ざる | zaru | monkey, with the wrong drops | a2.bamboo |
+| うま | uma | horse | a2.bamboo |
+| うたま | utama | horse, with one た too many | a2.bamboo |
+| たうま | tauma | horse, with one た too many | a2.bamboo |
+| うまの した | uma no shita | under the horse | a2.bamboo, a note |
+| うまの うえ | uma no ue | on the horse | a2.bamboo, a note |
+| うし | ushi | cow | a2.bamboo |
+| うたし | utashi | cow, with one た too many | a2.bamboo |
+| たうし | taushi | cow, with one た too many | a2.bamboo |
+| うしの した | ushi no shita | under the cow | a2.bamboo, a note |
+| うしの うえ | ushi no ue | on the cow | a2.bamboo, a note |
+| くま | kuma | bear | a2.bamboo |
+| くたま | kutama | bear, with one た too many | a2.bamboo |
+| くまた | kumata | bear, with one た too many (Mr Kumata) | a2.bamboo |
+| ぐま | guma | bear, with the wrong drops | a2.bamboo |
+| くまの した | kuma no shita | under the bear | a2.bamboo, a note |
+| くまの うえ | kuma no ue | on the bear | a2.bamboo, a note |
+| しか | shika | deer | a2.bamboo |
+| したか | shitaka | deer, with one た too many (did you do it?) | a2.bamboo |
+| たしか | tashika | deer, with one た too many (if memory serves) | a2.bamboo |
+| しが | shiga | deer, with the wrong drops | a2.bamboo |
+| しかの した | shika no shita | under the deer | a2.bamboo, a note |
+| しかの うえ | shika no ue | on the deer | a2.bamboo, a note |
+| うさぎ | usagi | rabbit | a2.bamboo |
+| うたさぎ | utasagi | rabbit, with one た too many | a2.bamboo |
+| うさたぎ | usatagi | rabbit, with one た too many | a2.bamboo |
+| うさき | usaki | rabbit, with the wrong drops | a2.bamboo |
+| わに | wani | crocodile | a2.bamboo |
+| わたに | watani | crocodile, with one た too many | a2.bamboo |
+| たわに | tawani | crocodile, with one た too many | a2.bamboo |
+| わにの うえ | wani no ue | on the crocodile | a2.bamboo, a note |
+| へび | hebi | snake | a2.bamboo |
+| へたび | hetabi | snake, with one た too many | a2.bamboo |
+| へびた | hebita | snake, with one た too many | a2.bamboo |
+| へひ | hehi | snake, with the wrong drops | a2.bamboo |
+| ひよこ | hiyoko | chick | a2.bamboo |
+| ひたよこ | hitayoko | chick, with one た too many | a2.bamboo |
+| ひよたこ | hiyotako | chick, with one た too many | a2.bamboo |
+| びよこ | biyoko | chick, with the wrong drops | a2.bamboo |
+| カタメラ | katamera | カメラ, with one タ too many | a2.bamboo, after Act III |
+| ドタア | dotaa | ドア, with one タ too many | a2.bamboo, after Act III |
+| ベタル | betaru | ベル, with one タ too many | a2.bamboo, after Act III |
+| トイタレ | toitare | トイレ, with one タ too many | a2.bamboo, after Act III |
+| ランタプ | rantapu | ランプ, with one タ too many | a2.bamboo, after Act III |
+| スタープ | sutaapu | スープ, with one タ too many | a2.bamboo, after Act III |
+| ホタテル | hotateru | ホテル, with one タ too many | a2.bamboo, after Act III |
+| ラジタオ | rajitao | ラジオ, with one タ too many | a2.bamboo, after Act III |
+| ロボタット | robotatto | ロボット, with one タ too many | a2.bamboo, after Act III |
+| ピタアノ | pitaano | ピアノ, with one タ too many | a2.bamboo, after Act III |
+| かたさの たなか | (た comes off) | in the umbrella | a2.bamboo |
+| かさの なか | kasa no naka | in the umbrella | a2.bamboo |
+| たはしの うたえ | (た comes off) | on the bridge | a2.bamboo |
+| はしの うえ | hashi no ue | on the bridge | a2.bamboo |
+| いたし | (た comes off) | stone | a2.bamboo |
+| いし | ishi | stone | a2.bamboo |
+| たけ | (た comes off) | fur | a2.bamboo |
+| け | ke | fur | a2.bamboo |
+| ほたる | (た comes off) | dig | a2.bamboo |
+| ほる | horu | dig | a2.bamboo |
+
+## Counting lost things
+
+| Japanese | Read | Means | Where |
+|---|---|---|---|
+| イチマイ | ichimai | 1: flat things: paper, plates, shirts, blankets | a3.office, 枚 |
+| ニマイ | nimai | 2: flat things: paper, plates, shirts, blankets | a3.office, 枚 |
+| サンマイ | sanmai | 3: flat things: paper, plates, shirts, blankets | a3.office, 枚 |
+| イッポン | ippon | 1: long, thin things: umbrellas, bottles, pencils, trumpets | a3.office, 本 |
+| ニホン | nihon | 2: long, thin things: umbrellas, bottles, pencils, trumpets | a3.office, 本 |
+| サンボン | sanbon | 3: long, thin things: umbrellas, bottles, pencils, trumpets | a3.office, 本 |
+| イチワ | ichiwa | 1: birds, and rabbits | a3.office, 羽 |
+| ニワ | niwa | 2: birds, and rabbits | a3.office, 羽 |
+| サンワ | sanwa | 3: birds, and rabbits | a3.office, 羽 |
+| ヨンワ | yonwa | 4: birds, and rabbits | a3.office, 羽 |
+| ゴワ | gowa | 5: birds, and rabbits | a3.office, 羽 |
+| ロクワ | rokuwa | 6: birds, and rabbits | a3.office, 羽 |
+| ナナワ | nanawa | 7: birds, and rabbits | a3.office, 羽 |
+| ハチワ | hachiwa | 8: birds, and rabbits | a3.office, 羽 |
+| キュウワ | kyuuwa | 9: birds, and rabbits | a3.office, 羽 |
+| ジュウワ | juuwa | 10: birds, and rabbits | a3.office, 羽 |
+| イッパイ | ippai | 1: cups and bowls of something. And squid, and crabs | a3.office, 杯 |
+| ニハイ | nihai | 2: cups and bowls of something. And squid, and crabs | a3.office, 杯 |
+| サンバイ | sanbai | 3: cups and bowls of something. And squid, and crabs | a3.office, 杯 |
+| イッピキ | ippiki | 1: small animals: cats, frogs, fish | a3.office, 匹 |
+| ニヒキ | nihiki | 2: small animals: cats, frogs, fish | a3.office, 匹 |
+| サンビキ | sanbiki | 3: small animals: cats, frogs, fish | a3.office, 匹 |
+| ヒトリ | hitori | 1: people | a3.office, 人 |
+| フタリ | futari | 2: people | a3.office, 人 |
+| サンニン | sannin | 3: people | a3.office, 人 |
+| イチダイ | ichidai | 1: machines, and things on legs: pianos, sledges, beds | a3.office, 台 |
+| ニダイ | nidai | 2: machines, and things on legs: pianos, sledges, beds | a3.office, 台 |
+| サンダイ | sandai | 3: machines, and things on legs: pianos, sledges, beds | a3.office, 台 |
+| イッサツ | issatsu | 1: books and notebooks | a3.office, 冊 |
+| ニサツ | nisatsu | 2: books and notebooks | a3.office, 冊 |
+| サンサツ | sansatsu | 3: books and notebooks | a3.office, 冊 |
+| イッソク | issoku | 1: pairs of shoes and socks | a3.office, 足 |
+| ニソク | nisoku | 2: pairs of shoes and socks | a3.office, 足 |
+| サンゾク | sanzoku | 3: pairs of shoes and socks | a3.office, 足 |
+| イットウ | ittou | 1: big animals. And butterflies | a3.office, 頭 |
+| ニトウ | nitou | 2: big animals. And butterflies | a3.office, 頭 |
+| サントウ | santou | 3: big animals. And butterflies | a3.office, 頭 |
+| トランペット | toranpetto | a trumpet, counted 一本 | a3.office |
+| スキー | sukii | one ski, counted 一本 | a3.office |
+| エンピツ | enpitsu | a pencil, counted 一本 | a3.office |
+| ビン | bin | a bottle, counted 一本 | a3.office |
+| ロウソク | rousoku | a candle, counted 一本 | a3.office |
+| ニンジン | ninjin | a carrot, counted 一本 | a3.office |
+| マフラー | mafuraa | a scarf, counted 一本 or 一枚 | a3.office |
+| ネクタイ | nekutai | a necktie, counted 一本 | a3.office |
+| フエ | fue | a flute, counted 一本 | a3.office |
+| ツエ | tsue | a walking stick, counted 一本 | a3.office |
+| ハナ | hana | a flower, counted 一本 | a3.office |
+| マグロ | maguro | a tuna, counted 一本 or 一匹 | a3.office |
+| キップ | kippu | a ticket, counted 一枚 | a3.office |
+| ハンカチ | hankachi | a handkerchief, counted 一枚 | a3.office |
+| サラ | sara | a plate, counted 一枚 | a3.office |
+| シャツ | shatsu | a shirt, counted 一枚 | a3.office |
+| レコード | rekoodo | a record, counted 一枚 | a3.office |
+| シャシン | shashin | a photograph, counted 一枚 | a3.office |
+| モウフ | moufu | a blanket, counted 一枚 | a3.office |
+| コーヒー | koohii | a cup of coffee, counted 一杯 | a3.office |
+| スープ | suupu | a bowl of soup, counted 一杯 | a3.office |
+| イカ | ika | a squid, counted 一杯 or 一匹 | a3.office |
+| カニ | kani | a crab, counted 一杯 or 一匹 | a3.office |
+| カエル | kaeru | a frog, counted 一匹 | a3.office |
+| キンギョ | kingyo | a goldfish, counted 一匹 | a3.office |
+| カメ | kame | a turtle, counted 一匹 | a3.office |
+| チョウ | chou | a butterfly, counted 一匹 or 一頭 | a3.office |
+| ウサギ | usagi | a rabbit, counted 一羽 or 一匹 | a3.office |
+| フクロウ | fukurou | an owl, counted 一羽 | a3.office |
+| ペンギン | pengin | a penguin, counted 一羽 | a3.office |
+| オリヅル | orizuru | a paper crane, counted 一羽 | a3.office |
+| ゾウ | zou | an elephant, counted 一頭 | a3.office |
+| ウマ | uma | a horse, counted 一頭 | a3.office |
+| ブーツ | buutsu | a pair of boots, counted 一足 | a3.office |
+| クツシタ | kutsushita | a pair of socks, counted 一足 | a3.office |
+| ホン | hon | a book, counted 一冊 | a3.office |
+| ノート | nooto | a notebook, counted 一冊 | a3.office |
+| ピアノ | piano | a piano, counted 一台 | a3.office |
+| カメラ | kamera | a camera, counted 一台 | a3.office |
+| ソリ | sori | a sledge, counted 一台 | a3.office |
+
+## The till of the tea house
+
+| Japanese | Read | Means | Where |
+|---|---|---|---|
+| 開けます | あけます · akemasu | opens it | a4.teahouse |
+| 開けました | あけました · akemashita | has opened it | a4.teahouse |
+| 開けません | あけません · akemasen | does not open it | a4.teahouse |
+| 開けましょう | あけましょう · akemashou | let's open it | a4.teahouse |
+| おちます | おちます · ochimasu | falls | a4.teahouse |
+| おちました | おちました · ochimashita | has fallen | a4.teahouse |
+| おちません | おちません · ochimasen | does not fall | a4.teahouse |
+| おちましょう | おちましょう · ochimashou | let's fall | a4.teahouse |
+| わきます | わきます · wakimasu | boils | a4.teahouse |
+| わきました | わきました · wakimashita | has boiled | a4.teahouse |
+| わきません | わきません · wakimasen | does not boil | a4.teahouse |
+| わきましょう | わきましょう · wakimashou | let's boil | a4.teahouse |
+| はこびます | はこびます · hakobimasu | carries it | a4.teahouse |
+| はこびました | はこびました · hakobimashita | has carried it | a4.teahouse |
+| はこびません | はこびません · hakobimasen | does not carry it | a4.teahouse |
+| はこびましょう | はこびましょう · hakobimashou | let's carry it | a4.teahouse |
+| のみます | のみます · nomimasu | drinks | a4.teahouse |
+| のみました | のみました · nomimashita | has drunk it | a4.teahouse |
+| のみません | のみません · nomimasen | does not drink | a4.teahouse |
+| のみましょう | のみましょう · nomimashou | let's drink | a4.teahouse |
+| 来ます | きます · kimasu | comes | a4.teahouse |
+| 来ました | きました · kimashita | has come | a4.teahouse |
+| 来ません | きません · kimasen | does not come | a4.teahouse |
+| 来ましょう | きましょう · kimashou | let's come | a4.teahouse |
+| 休みます | やすみます · yasumimasu | rests | a4.teahouse |
+| 休みました | やすみました · yasumimashita | has rested | a4.teahouse |
+| 休みません | やすみません · yasumimasen | does not rest | a4.teahouse |
+| 休みましょう | やすみましょう · yasumimashou | let's rest | a4.teahouse |
+| たべます | たべます · tabemasu | eats | a4.teahouse |
+| たべました | たべました · tabemashita | has eaten it | a4.teahouse |
+| たべません | たべません · tabemasen | does not eat | a4.teahouse |
+| たべましょう | たべましょう · tabemashou | let's eat | a4.teahouse |
+| わらいます | わらいます · waraimasu | laughs | a4.teahouse |
+| わらいました | わらいました · waraimashita | has laughed | a4.teahouse |
+| わらいません | わらいません · waraimasen | does not laugh | a4.teahouse |
+| わらいましょう | わらいましょう · waraimashou | let's laugh | a4.teahouse |
+| うたいます | うたいます · utaimasu | sings | a4.teahouse |
+| うたいました | うたいました · utaimashita | has sung | a4.teahouse |
+| うたいません | うたいません · utaimasen | does not sing | a4.teahouse |
+| うたいましょう | うたいましょう · utaimashou | let's sing | a4.teahouse |
+| おどります | おどります · odorimasu | dances | a4.teahouse |
+| おどりました | おどりました · odorimashita | has danced | a4.teahouse |
+| おどりません | おどりません · odorimasen | does not dance | a4.teahouse |
+| おどりましょう | おどりましょう · odorimashou | let's dance | a4.teahouse |
+| 聞きます | ききます · kikimasu | listens | a4.teahouse |
+| 聞きました | ききました · kikimashita | has listened | a4.teahouse |
+| 聞きません | ききません · kikimasen | does not listen | a4.teahouse |
+| 聞きましょう | ききましょう · kikimashou | let's listen | a4.teahouse |
+| 見ます | みます · mimasu | looks | a4.teahouse |
+| 見ました | みました · mimashita | has looked | a4.teahouse |
+| 見ません | みません · mimasen | does not look | a4.teahouse |
+| 見ましょう | みましょう · mimashou | let's look | a4.teahouse |
+| たたきます | たたきます · tatakimasu | drums on the table | a4.teahouse |
+| たたきました | たたきました · tatakimashita | has drummed on the table | a4.teahouse |
+| たたきません | たたきません · tatakimasen | does not drum on the table | a4.teahouse |
+| たたきましょう | たたきましょう · tatakimashou | let's drum on the table | a4.teahouse |
+| おとします | おとします · otoshimasu | drops something | a4.teahouse |
+| おとしました | おとしました · otoshimashita | has dropped something | a4.teahouse |
+| おとしません | おとしません · otoshimasen | does not drop something | a4.teahouse |
+| おとしましょう | おとしましょう · otoshimashou | let's drop something | a4.teahouse |
+| 言います | いいます · iimasu | says it | a4.teahouse |
+| 言いました | いいました · iimashita | has said it | a4.teahouse |
+| 言いません | いいません · iimasen | does not say it | a4.teahouse |
+| 言いましょう | いいましょう · iimashou | let's say it | a4.teahouse |
+| あなたが うたいます。 | anata ga utaimasu. | You sing. | a4.teahouse, one verb for all |
+| あなたが うたいません。 | anata ga utaimasen. | You do not sing. | a4.teahouse, one verb for all |
+| いっしょに うたいましょう。 | issho ni utaimashou. | Let's sing together. | a4.teahouse, one verb for all |
+| みんなで うたいます。 | minna de utaimasu. | Everybody sings. | a4.teahouse, one verb for all |
+| みんな うたいません。 | minna utaimasen. | Nobody sings. | a4.teahouse, one verb for all |
+| みんなで うたいましょう。 | minna de utaimashou. | Let's all sing. | a4.teahouse, one verb for all |
+| やかんが うたいます。 | yakan ga utaimasu. | The kettle sings. | a4.teahouse, one verb for all |
+| やかんが うたいません。 | yakan ga utaimasen. | The kettle does not sing. | a4.teahouse, one verb for all |
+| やかんと うたいましょう。 | yakan to utaimashou. | Let's sing with the kettle. | a4.teahouse, one verb for all |
+| 石が うたいます。 | ishi ga utaimasu. | The stone sings. | a4.teahouse, one verb for all |
+| 石が うたいません。 | ishi ga utaimasen. | The stone does not sing. | a4.teahouse, one verb for all |
+| 石と うたいましょう。 | ishi to utaimashou. | Let's sing with the stone. | a4.teahouse, one verb for all |
+| 子が うたいます。 | ko ga utaimasu. | The child sings. | a4.teahouse, one verb for all |
+| 子が うたいません。 | ko ga utaimasen. | The child does not sing. | a4.teahouse, one verb for all |
+| 子と うたいましょう。 | ko to utaimashou. | Let's sing with the child. | a4.teahouse, one verb for all |
+| 日が うたいます。 | hi ga utaimasu. | The day keeper sings. | a4.teahouse, one verb for all |
+| 日が うたいません。 | hi ga utaimasen. | The day keeper does not sing. | a4.teahouse, one verb for all |
+| 日と うたいましょう。 | hi to utaimashou. | Let's sing with the day keeper. | a4.teahouse, one verb for all |
+| 月が うたいます。 | tsuki ga utaimasu. | The night keeper sings. | a4.teahouse, one verb for all |
+| 月が うたいません。 | tsuki ga utaimasen. | The night keeper does not sing. | a4.teahouse, one verb for all |
+| 月と うたいましょう。 | tsuki to utaimashou. | Let's sing with the night keeper. | a4.teahouse, one verb for all |
+| 犬が うたいます。 | inu ga utaimasu. | The dog sings. | a4.teahouse, one verb for all |
+| 犬が うたいません。 | inu ga utaimasen. | The dog does not sing. | a4.teahouse, one verb for all |
+| 犬と うたいましょう。 | inu to utaimashou. | Let's sing with the dog. | a4.teahouse, one verb for all |
+| かえるが うたいます。 | kaeru ga utaimasu. | The frog sings. | a4.teahouse, one verb for all |
+| かえるが うたいません。 | kaeru ga utaimasen. | The frog does not sing. | a4.teahouse, one verb for all |
+| かえると うたいましょう。 | kaeru to utaimashou. | Let's sing with the frog. | a4.teahouse, one verb for all |
+| かちが うたいます。 | kachi ga utaimasu. | Kachi sings. | a4.teahouse, one verb for all |
+| かちが うたいません。 | kachi ga utaimasen. | Kachi does not sing. | a4.teahouse, one verb for all |
+| かちと うたいましょう。 | kachi to utaimashou. | Let's sing with Kachi. | a4.teahouse, one verb for all |
+| がまが うたいます。 | gama ga utaimasu. | Gama sings. | a4.teahouse, one verb for all |
+| がまが うたいません。 | gama ga utaimasen. | Gama does not sing. | a4.teahouse, one verb for all |
+| がまと うたいましょう。 | gama to utaimashou. | Let's sing with Gama. | a4.teahouse, one verb for all |
+| たぬきが うたいます。 | tanuki ga utaimasu. | The tanuki sings. | a4.teahouse, one verb for all |
+| たぬきが うたいません。 | tanuki ga utaimasen. | The tanuki does not sing. | a4.teahouse, one verb for all |
+| たぬきと うたいましょう。 | tanuki to utaimashou. | Let's sing with the tanuki. | a4.teahouse, one verb for all |
+| かにが うたいます。 | kani ga utaimasu. | The crab sings. | a4.teahouse, one verb for all |
+| かにが うたいません。 | kani ga utaimasen. | The crab does not sing. | a4.teahouse, one verb for all |
+| かにと うたいましょう。 | kani to utaimashou. | Let's sing with the crab. | a4.teahouse, one verb for all |
+| ふくろうが うたいます。 | fukurou ga utaimasu. | The owl sings. | a4.teahouse, one verb for all |
+| ふくろうが うたいません。 | fukurou ga utaimasen. | The owl does not sing. | a4.teahouse, one verb for all |
+| ふくろうと うたいましょう。 | fukurou to utaimashou. | Let's sing with the owl. | a4.teahouse, one verb for all |
+| ごろが うたいます。 | goro ga utaimasu. | Goro sings. | a4.teahouse, one verb for all |
+| ごろが うたいません。 | goro ga utaimasen. | Goro does not sing. | a4.teahouse, one verb for all |
+| ごろと うたいましょう。 | goro to utaimashou. | Let's sing with Goro. | a4.teahouse, one verb for all |
+| ねこが うたいます。 | neko ga utaimasu. | The cat sings. | a4.teahouse, one verb for all |
+| ねこが うたいません。 | neko ga utaimasen. | The cat does not sing. | a4.teahouse, one verb for all |
+| ねこと うたいましょう。 | neko to utaimashou. | Let's sing with the cat. | a4.teahouse, one verb for all |
+| かめが うたいます。 | kame ga utaimasu. | The turtle sings. | a4.teahouse, one verb for all |
+| かめが うたいません。 | kame ga utaimasen. | The turtle does not sing. | a4.teahouse, one verb for all |
+| かめと うたいましょう。 | kame to utaimashou. | Let's sing with the turtle. | a4.teahouse, one verb for all |
+| チカが うたいます。 | chika ga utaimasu. | Chika sings. | a4.teahouse, one verb for all |
+| チカが うたいません。 | chika ga utaimasen. | Chika does not sing. | a4.teahouse, one verb for all |
+| チカと うたいましょう。 | chika to utaimashou. | Let's sing with Chika. | a4.teahouse, one verb for all |
+| モカが うたいます。 | moka ga utaimasu. | Moka sings. | a4.teahouse, one verb for all |
+| モカが うたいません。 | moka ga utaimasen. | Moka does not sing. | a4.teahouse, one verb for all |
+| モカと うたいましょう。 | moka to utaimashou. | Let's sing with Moka. | a4.teahouse, one verb for all |
+| カレルが うたいます。 | kareru ga utaimasu. | Karel sings. | a4.teahouse, one verb for all |
+| カレルが うたいません。 | kareru ga utaimasen. | Karel does not sing. | a4.teahouse, one verb for all |
+| カレルと うたいましょう。 | kareru to utaimashou. | Let's sing with Karel. | a4.teahouse, one verb for all |
+| ノエルが うたいます。 | noeru ga utaimasu. | Noel sings. | a4.teahouse, one verb for all |
+| ノエルが うたいません。 | noeru ga utaimasen. | Noel does not sing. | a4.teahouse, one verb for all |
+| ノエルと うたいましょう。 | noeru to utaimashou. | Let's sing with Noel. | a4.teahouse, one verb for all |
+| タロが うたいます。 | taro ga utaimasu. | Taro sings. | a4.teahouse, one verb for all |
+| タロが うたいません。 | taro ga utaimasen. | Taro does not sing. | a4.teahouse, one verb for all |
+| タロと うたいましょう。 | taro to utaimashou. | Let's sing with Taro. | a4.teahouse, one verb for all |
+| トレインが うたいます。 | torein ga utaimasu. | The little engine sings. | a4.teahouse, one verb for all |
+| トレインが うたいません。 | torein ga utaimasen. | The little engine does not sing. | a4.teahouse, one verb for all |
+| トレインと うたいましょう。 | torein to utaimashou. | Let's sing with the little engine. | a4.teahouse, one verb for all |
+| ランプが うたいます。 | ranpu ga utaimasu. | The lamp from far away sings. | a4.teahouse, one verb for all |
+| ランプが うたいません。 | ranpu ga utaimasen. | The lamp from far away does not sing. | a4.teahouse, one verb for all |
+| ランプと うたいましょう。 | ranpu to utaimashou. | Let's sing with the lamp from far away. | a4.teahouse, one verb for all |

@@ -28,7 +28,7 @@ const s = (id: string, text: string, kana: string, base: string, does: string, d
 
 /* prettier-ignore */
 export const STEMS: readonly Stem[] = [
-  // 開け, not 開き: 開きます can be read あきます or ひらきます and only things do it. 開けます has one reading, the one she knows, and anybody can do it.
+  // 開け, not 開き: 開きます is two words, あきます and ひらきます, and nobody can see which. 開けます has one reading, the one in her book, and anybody can do it.
   // Alone on the wheel 開け is also ひらけ, "open!", as in Open Sesame. A Japanese will smile.
   s('ake', '開け', 'あけ', 'open it', 'opens it', 'opened it', 'both'),
   s('ochi', 'おち', 'おち', 'fall', 'falls', 'fallen', 'puzzle'),
