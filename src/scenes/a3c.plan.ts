@@ -46,11 +46,11 @@ const T = (frame: V2, look?: V3) => ({ frame, ...(look ? { look } : {}) });
 export const shots: { main: Shot } & Record<string, Shot> = {
   /** The whole room. */
   main: { look: [0, 5.95, -1], yaw: 0, pitch: 4, fov: 18, frame: [24.2, 13.6], parallax: 0.6, tall: T([13, 21], [0, 6.05, -1]) },
-  out: { look: [-35.6, 2.45, -0.4], yaw: 3, pitch: 9.5, fov: 20, frame: [14.4, 8.1], tall: T([8.6, 13], [-34.9, 2.3, -0.4]) },
+  out: { look: [-35.85, 2.45, -0.4], yaw: 3, pitch: 9.5, fov: 20, frame: [14.8, 8.33], tall: T([8.6, 13], [-34.9, 2.3, -0.4]) },
   door: { look: [-33.9, 1.25, -0.6], yaw: 3, pitch: 14, fov: 20, frame: [8.4, 4.73], tall: T([5.6, 8.4]) },
   bench: { look: [-36.6, 1.0, 0.1], yaw: 6, pitch: 15, fov: 20, frame: [6.2, 3.5], tall: T([4.4, 6.6]) },
   /** On the ground: the stove, the desk, the ladder. */
-  low: { look: [-2.6, 2.75, -1.4], yaw: 0, pitch: 7, fov: 18, frame: [15.2, 8.55], parallax: 0.7, tall: T([9.4, 14]) },
+  low: { look: [-3.0, 2.8, -1.4], yaw: 0, pitch: 7, fov: 18, frame: [15.8, 8.89], parallax: 0.7, tall: T([9.4, 14]) },
   /** Both galleries, the cat, the shelf that says it, the round window. */
   gap: { look: [0, 5.5, -1.6], yaw: 0, pitch: 5, fov: 18, frame: [14, 7.9], parallax: 0.7, tall: T([10, 15]) },
   /** The way through the pipe: from the mouth on the right gallery down to the floor on the left. */
