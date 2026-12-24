@@ -116,6 +116,22 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s3 | `paint` | goal.2-3.i | The last card is still white. Paint it. | `open7`, until the last card is painted |
 | a2s3 | `road` | goal.2-3.j | The play is over. Follow the road of the moon. | the theatre is hers (`open8`), until she leaves |
 
+## II-d · Nobody Came Looking (a detour behind the theatre)
+
+| place | puzzle | id | line | from when to when |
+|---|---|---|---|---|
+| a2d | `bowls` | goal.2-d.a | Three bowls, three frogs. The boards say what must not be in them. | from the first moment until egg and leek are back where they came from |
+| a2d | `ring:wood` | goal.2-d.b | He has run into the bamboo. It does not let you in yet. | the pot has run into the wood (`served`), until 竹 is in the ring |
+| a2d | `count` | goal.2-d.j | Somebody wants to be looked for. There is a stem with a worn place. | the wood is open (`bow`), until she has counted |
+| a2d | `note1` | goal.2-d.c | He has left a note. One of its signs should not be there. | `counted`, until the first note says かさの なか |
+| a2d | `umbrella` | goal.2-d.k | He says where he is. Go and look. | the note is read (`n1`), until the umbrella is open |
+| a2d | `names` | goal.2-d.d | One of these things has a name that is not quite right. | `umbrella`, until the stone that is none has been found |
+| a2d | `stems` | goal.2-d.e | He is one of the stems. He has made one mistake. | `stone`, until he is no stem any more |
+| a2d | `dig` | goal.2-d.f | He owes you a treasure. Read what stands in front of the fireflies. | `stem`, until ほたる says ほる |
+| a2d | `lid` | goal.2-d.g | The chest is empty. It says so. Do something about that. | the chest is there (`dug`), until it says たから |
+| a2d | `board` | goal.2-d.h | One word on the old board is not finished. | `treasure`, until the last plate hangs on the old board |
+| a2d | `round` | goal.2-d.i | Twenty friends, and a moon. Close your eyes at the old stem to go on. | all of them are found (`found`): the game that never ends |
+
 ## II-4 · Where to Breathe
 
 | place | puzzle | id | line | from when to when |

@@ -705,7 +705,7 @@ export const STRINGS = {
   "goal.2-d.f": "He owes you a treasure. Read what stands in front of the fireflies.",
   "goal.2-d.g": "The chest is empty. It says so. Do something about that.",
   "goal.2-d.h": "One word on the old board is not finished.",
-  "goal.2-d.i": "Twenty friends, and a moon. Close your eyes at the old stem if you want to go on.",
+  "goal.2-d.i": "Twenty friends, and a moon. Close your eyes at the old stem to go on.",
   "pic.d2moon": "Found.",
   "s15.turn": "It has never looked the other way.",
   "fin.trace": "These are your words. Touch one, and paint over it.",
