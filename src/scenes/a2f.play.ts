@@ -78,7 +78,9 @@ export class Play {
     easy(ctx, [this.nagi, this.gama, this.ka, this.e, this.ru, this.kachi, this.turtle, this.hens[0], this.hens[1]]);
     ctx.onUpdate((dt) => this.update(dt)); ctx.app.report('finale', () => (ctx.gone ? null : { busy: this.busy, state: this.state, holes: this.word(), wet: this.wet, clock: Math.round(this.show.clock * 10) / 10 }));
   }
-  get state(): number { const g = this.g; return g.is('closed') ? 5 : g.is('quiet') ? 4 : g.is('shown') ? 3 : g.is('sounds') ? 2 : g.is('pictures') ? 1 : 0; }
+  /** She only comes to see it again: the tube is loaded, she lights it herself, and when the snow falls she is back where she was. */
+  private again = 0;
+  get state(): number { const g = this.g; if (this.again) return this.again; return g.is('closed') ? 5 : g.is('quiet') ? 4 : g.is('shown') ? 3 : g.is('sounds') ? 2 : g.is('pictures') ? 1 : 0; }
 
   // ═══════════════════════════════════════════════════════════════ what can be touched
   private puzzles(): void {
@@ -149,7 +151,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ begin, or go on
   async start(): Promise<void> {
-    const { ctx, g } = this, s = this.state; audio.loop('river', 0.35); audio.loop('insects', 0.25); ctx.own({ dispose: () => { for (const l of ['river', 'insects', 'fire'] as const) audio.loop(l, 0); audio.intensity(0.5); } }); /* they stay until somebody ends them, and up there it is winter */ this.sky.moon = 0; this.sky.veil = 0.42; this.water.moon = 0;
+    if (this.g.is('closed') && game.visiting) this.again = 2; const { ctx, g } = this, s = this.state; audio.loop('river', 0.35); audio.loop('insects', 0.25); ctx.own({ dispose: () => { for (const l of ['river', 'insects', 'fire'] as const) audio.loop(l, 0); audio.intensity(0.5); } }); /* they stay until somebody ends them, and up there it is winter */ this.sky.moon = 0; this.sky.veil = 0.42; this.water.moon = 0;
     { const p = String(store.get(`${ctx.id}.pics`) ?? '__'); for (const h of [0, 1]) { const c = s >= 1 ? '花火'[h] : p[h]; if (c && c !== '_') void this.picture(h, c, true); } } if (s === 1) [...String(store.get(`${ctx.id}.holes`) ?? '')].forEach((c, h) => { if (c !== '_') this.sounds.put(Number(c), h, true); }); if (s >= 1) { ctx.reveal.set(ctx.ch('花火'), 1); this.tube.hum = 1; } if (s >= 2) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.sounds.change(0, 'び'); } if (s >= 3) this.after();
     await ctx.opened; if (s === 0) await this.argue(); else if (s === 1) await this.sounding(); else if (s === 2) await this.lineUp(); else if (s === 3) await this.quiet(); else await this.snow();
   }
@@ -233,7 +235,7 @@ export class Play {
     try { await ctx.cutscene(async () => {
       show.start(0); tube.shake(0.05); fx?.smoke([AT.muzzle[0], AT.muzzle[1] + 0.2, AT.muzzle[2]], { size: 1.6 } as never); ctx.cam.shake(0.08); await ctx.until(() => show.clock > 3.5); void this.says.boats.say('boats', { now: true }); await ctx.until(() => show.clock > show.end - 0.05);
     }, { skip: true }); } finally { off(); }
-    g.confirm([...ALL], 'fireworks', { quiet: true, gift: true }); g.mark('shown'); show.stop(); this.after(); this.busy = false; await this.seen(); await this.quiet();
+    g.confirm([...ALL], 'fireworks', { quiet: true, gift: true }); g.mark('shown'); if (this.again) this.again = 3; show.stop(); this.after(); this.busy = false; await this.seen(); await this.quiet();
   }
   /** A test that turns the clock by hand looks at every state for a moment. For a player one scene follows the other at once: her buttons would blink into the silence. */
   private seen(): Promise<void> { return this.ctx.app.params.manual ? this.ctx.wait(1.3) : Promise.resolve(); }
@@ -253,7 +255,7 @@ export class Play {
       // and then, with her chin, at the fox
       void ctx.cam.play('bank', 3.4); await ctx.wait(2.2); nagi.lookAt(her); void nagi.play('toFox'); her.nose = 1; await ctx.wait(1.3); await this.says.nagi.say('n.read'); void ctx.cam.play('fox', 2.6); await ctx.wait(1.0); this.foxOut(); audio.sfx('foxhop', { gain: 0.5 }); await g.tell('s2f.ask'); await ctx.wait(1.6); nagi.lookAt(null);
     }, { skip: true });
-    sky.veil = 0; water.moon = 1; g.mark('quiet'); this.busy = false; await this.seen(); await this.snow();
+    sky.veil = 0; water.moon = 1; g.mark('quiet'); if (this.again) this.again = 4; this.busy = false; await this.seen(); await this.snow();
   }
 
   /** Out of the bag, and very interested in the sky. */

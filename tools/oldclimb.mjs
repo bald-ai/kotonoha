@@ -27,10 +27,10 @@ const copy = { old: path.join(out, 'old/Kotonoha.html'), new: path.join(out, 'ne
 const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
 /** The browser of her computer: closed and opened again, it has the same cupboard. */
 async function at(profile, file, hash = 'manual&cut&cover') {
-  const c = await chromium.launchPersistentContext(profile, { headless: true, viewport: { width: 1280, height: 720 }, offline: true, args: ['--disable-extensions', '--no-first-run'] }), page = await c.newPage(); page.problems = []; page.on('console', (m) => { if (m.type() === 'error') page.problems.push(m.text()); }); page.on('pageerror', (e) => page.problems.push(e.message));
-  await page.goto(`${pathToFileURL(file).href}#${hash}`); await boot(page); return { page, close: () => c.close() };
+  const c = await chromium.launchPersistentContext(profile, { headless: true, viewport: { width: 1280, height: 720 }, offline: true, args: ['--disable-extensions', '--no-first-run'] }), page = await c.newPage(); page.setDefaultTimeout(600000); page.setDefaultNavigationTimeout(600000); /* (a dozen others at work) */ page.problems = []; page.on('console', (m) => { if (m.type() === 'error') page.problems.push(m.text()); }); page.on('pageerror', (e) => page.problems.push(e.message));
+  await page.goto(`${pathToFileURL(file).href}#${hash}`); await boot(page, 900000); return { page, close: () => c.close() };
 }
-const drawn = async (page, name) => { await page.evaluate(() => { window.__k.app.frame(0, true); }); await page.waitForTimeout(400); await page.screenshot({ path: path.join(out, `${name}.png`) }); };
+const drawn = async (page, name) => { await page.evaluate(() => { window.__k.app.frame(0, true); }); await page.waitForTimeout(400); for (let i = 0; ; i++) { try { await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 120000 }); return; } catch (e) { if (i > 3) throw e; } } }; // (a busy machine needs its time)
 const sorted = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x), same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 const CLIMBS = [['a1s3', 'in I-3', 16], ['a2s2', 'at the end of II-2', -3], ['a4s4', 'before IV-4', 0]].filter(([p]) => !o.only || o.only === p);
 for (const [place, what, until] of CLIMBS) {

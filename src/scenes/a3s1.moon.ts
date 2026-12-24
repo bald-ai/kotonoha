@@ -9,6 +9,7 @@ import type { NavPiece } from '../core/nav';
 import { store } from '../core/store';
 import { PIGMENT as Q } from '../core/look-palette';
 import { fx } from '../fx';
+import { game } from '../game/game';
 import { LampLetters, type Lamp } from '../game/lamps';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
@@ -109,7 +110,7 @@ export class Moon {
     if (m.is('light2')) { this.lamp2 = true; m.car2.lamp = 1; m.car2.press('light', 1); m.lamp(C.litCar2, true); }
     if (!m.is('out')) return;
     ctx.cam.floorY = P.top; ctx.cam.target = m.her; m.chika.place(RUB, -1.7); m.chika.flame = 1;
-    if (m.is('go2')) { void this.leave(true); return; }
+    this.away2 = m.is('go2') && !game.visiting; if (this.away2) { void this.leave(true); return; } // (who comes back to look finds the second car waiting; its lever is the way out)
     const w = ctx.app.where?.(ctx.id), c = m.car2, there = w ? w.x - c.pos.x : 9; if (m.is('in2') || (m.is('round2') && Math.abs(there) < 2.1)) { m.her.place(c.to3([Math.max(-1.6, Math.min(0.6, there)), FLOORY, 0.3]), 0.4); m.chika.place(c.to3([1.3, FLOORY, 0.12]), -0.6); ctx.cam.cut('cabin2'); this.now = 'cabin2'; } else ctx.cam.cut('moon');
     const held = store.get('a3s1.hand'); if (typeof held === 'string' && held in this.items && !m.is('in2')) this.take(held as Item);
     if (!m.is('zero') && !this.solved) void ctx.opened.then(() => this.arrive()); // the game was closed on her first steps out here
@@ -245,7 +246,9 @@ export class Moon {
   }
   private opened(): void { this.open2 = true; this.m.car2.door('L', 1); this.floor2.on = true; this.way2.on = true; this.m.ctx.reveal.set(C.car2, 1); for (const l of Object.values(this.board.lamps).flat()) { l.lit = 0.7; l.touch(); } }
 
-  private get need2(): Need | null { const m = this.m; return !this.inCar || m.is('go2') ? null : this.open2 ? 'door' : !this.lamp2 ? 'light' : 'start'; }
+  /** The second car is on its way. */
+  private away2 = false;
+  private get need2(): Need | null { return !this.inCar || this.away2 ? null : this.open2 ? 'door' : !this.lamp2 ? 'light' : 'start'; }
   /** Her mouth is full: every word loses its first sound. */
   private async wants(n = this.need2): Promise<void> {
     const { m } = this, c = m.car2, { chika } = m; if (!n || this.still) return; this.calling = 0; const at = n === 'door' ? c.to3([-2.2, 1, 0.1]) : c.to3([12, n === 'light' ? 1.6 : 5, -9]), T = { door: ['…オア！', '…oa!'], light: ['…アイト！', '…aito!'], start: ['…ウタート！', '…utaato!'] }[n];
@@ -258,7 +261,7 @@ export class Moon {
     if (k === 'light') { this.lamp2 = !this.lamp2; this.board.knife(this.lamp2); audio.sfx(this.lamp2 ? 'light' : 'relay'); m.mark('light2', this.lamp2); m.lamp(C.litCar2, this.lamp2); void ctx.tween(0.4, (t) => { c.lamp = this.lamp2 ? t : 1 - t; }); if (this.lamp2) { chika.flame = 1.6; void ctx.wait(0.5).then(() => { chika.flame = 1; }); void chika.play('yoshi'); } return; }
     if (k === 'stop') { audio.sfx('whirr', { gain: 0.4 }); void chika.play('nod'); return; }
     if (this.open2) { this.ride.jerk(); void chika.play('panic'); await ctx.wait(0.9); return this.wants('door'); } if (!this.lamp2) { this.ride.jerk(); return this.wants('light'); }
-    m.mark('go2'); return this.leave(false);
+    m.mark('go2'); this.away2 = true; return this.leave(false);
   }
   /** Up through the top of the clouds, towards a town without a light. */
   private async leave(again: boolean): Promise<void> {
@@ -277,7 +280,7 @@ export class Moon {
   // ───────────────────────────────────────── every frame
 
   update(dt: number): void {
-    const { m } = this, { ctx, beru, chika } = m, c = m.car2; this.ride.update(dt); if (m.is('go2')) m.carry(); this.board.update(); this.hold();
+    const { m } = this, { ctx, beru, chika } = m, c = m.car2; this.ride.update(dt); if (this.away2) m.carry(); this.board.update(); this.hold();
     c.to(LAMP2, v4); if (v4.distanceToSquared(this.lampWas) > 1e-4) { this.lampWas.copy(v4); this.litCar2.move(v4.x, v4.y, v4.z); } if (beru.pos.distanceToSquared(this.headWas) > 1e-5) { this.headWas.copy(beru.pos); this.litBeru.move(beru.pos.x, beru.pos.y + 1.45, beru.pos.z + 0.1); } this.litBeru.power = Math.min(1, beru.flame + 0.1);
     if (this.counter.visible) { beru.body.point('handL', PALM, v4); const o = this.counter, k = v4.x + v4.y * 7 + v4.z * 13 + beru.yaw * 3; o.position.copy(v4); o.position.y -= 0.05; o.rotation.y = beru.yaw; if (!(Math.abs(k - this.held2) <= 1e-4)) { this.held2 = k; this.dial(o.position, beru.yaw); } }
     else if (this.held2 === this.held2) { this.held2 = NaN; for (const i of this.digits) this.glyphs.place(i, [0, -50, 0], undefined, 0.088); }
@@ -295,7 +298,7 @@ export class Moon {
       return;
     }
     this.puff -= dt; if (this.puff < 0) { this.puff = 1.5; fx.smoke([P.hut[0] + 0.72, P.hut[1] + 3.55, P.hut[2] - 0.2], { size: 0.75, quiet: true }); } // somebody has lit a fire in there
-    if (this.inCar && !m.is('go2')) { this.calling += dt; if (this.calling > 7) { this.calling = 0; void this.wants(); } }
+    if (this.inCar && !this.away2) { this.calling += dt; if (this.calling > 7) { this.calling = 0; void this.wants(); } }
   }
   /** What his counter shows. */
   private count(w: string): void { [...w].forEach((c, i) => this.glyphs.setChar(this.digits[i], c)); }
