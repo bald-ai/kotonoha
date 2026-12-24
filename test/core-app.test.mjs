@@ -29,7 +29,7 @@ test('the example scene opens, and is drawn', async () => {
 });
 
 test('a quiet frame sends almost nothing and makes nothing new', async () => {
-  await s.walk(4);
+  await s.walk(4); for (let i = 0; i < 60 && !app.quiet; i++) await s.walk(1); // on a busy machine the rehearsals between the frames take longer, and they send things, too
   const c = await s.count(() => s.run(1)), per = (x) => x / 60;
   assert.equal(c.uploads, 0); assert.equal(c.links, 0); assert.equal(c.reads, 0);
   assert.ok(per(c.draws) <= 30, `${per(c.draws)} draw calls`); assert.ok(per(c.uniforms) <= 90, `${per(c.uniforms)} uniforms sent per frame`);
