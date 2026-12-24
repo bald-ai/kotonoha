@@ -44,6 +44,24 @@ Kept by the performance lead. Date, commit, command, before → after; what is n
 
 One climb through all places in one game (`--climb --quick`, 23 December, 8fba9af): heap 13.9 → 28.7 MB, buffers 21 → 36 MB, one place in memory at a time.
 
+## After that file: people nobody sees, and the new places (24 December, 21:35 to 22:30, Node)
+
+People were drawn wherever they stood, also far outside the picture. Now every joint has a ball around what hangs on it, and whoever lies outside altogether is left out, of the picture and of the shadow map (`src/core/lean.ts`, `apart`; a skin that moves its points by itself is always drawn). Same place, same view, before → after: **II-1** 58 → 52 draw calls, 166,251 → 147,521 triangles; **II-F** 51 → 46, 181,212 → 166,272. Four places were counted: I-5 has three people outside the shadow map, II-4 has nobody to leave out; the counts of I-4, II-3, III-4 and IV-3 were cut off by their time limit. Test: 1,500 random poses, nobody with a point in the picture is ever left out (`test/core-view.test.mjs`). No pictures were compared, and it has not run in a browser.
+
+The new places, `node tools/lab.mjs`, in their authors' worktrees at about 22:05, on a very busy machine (a3d read 1.34 and 0.53 ms a minute apart, so take the milliseconds as "hardly more than"):
+
+| place | JavaScript ms, median / 95 % | bytes per picture | draw calls | longest block of the first build, ms |
+|---|---|---|---|---|
+| a1d | 0.40 / 1.11 | 11,277 | 40 | 66 |
+| a2d | 1.35 / 1.90 | 15,792 | 53 | 54 |
+| a3c | 0.49 / 1.24 | 12,246 | 36 | 55 |
+| a3d | 0.53 / 1.06 | 5,101 | 57 | 102 |
+| a4d | 0.78 / 1.34 | 6,046 | 42 | 65 |
+
+a2d drew the big still shadow map again in every picture (a towel and a tail that never rest); its author has cured that since (39a2315), not measured again. a3d has one block far over the limit of 50 ms, its author knows which line.
+
+The art director's new shaders (branch art, not on main then), painted by Mesa in I-2, one round, noisy: the whole picture 5 to 10 % dearer. What that means on a real card is not known.
+
 ## Every scene, before → after (Node, not Chrome)
 
 "Before" is 36c56aa (17:05). "After" was measured on 23 December between 20:24 and 20:37 on 41caaac plus two small commits (landed as 76c7da7 and 94148ba). Command: `node tools/lab.mjs --all --warm 480 --frames 300`. That is the real game in Node with a graphics card that does nothing, eight seconds after the scene has opened, with ten milliseconds of pause between two frames, in which rehearsals and jokes run; their garbage counts, too. Builds: all places one after the other in one process, first visit.
