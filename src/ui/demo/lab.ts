@@ -18,6 +18,10 @@ import { StripView } from '../strip';
 import { Menu } from '../menu';
 import { Cover } from '../cover';
 import { Book } from '../book';
+import { PrintTable } from '../print/table';
+import { press, seal } from '../print/prints';
+import { SHEETS } from '../print/sheets';
+import type { BlockId } from '../print/blocks';
 import { Giver } from '../giver';
 import { LetterPage } from '../letter';
 import { NO_GIFT, saveDraft } from '../gift';
@@ -93,6 +97,7 @@ const pages: Record<string, () => void | Promise<void>> = {
   read: () => { tell.readCard({ at: P(0.3, 0.5), base: '手紙', kana: 'てがみ', romaji: 'tegami', meaning: 'letter', giver: 'from the small stone, Nagi and Beru' }); tell.caption(['From someone who loves you', 'From someone you love']); },
   plate: () => { const mk = (turn: number) => ({ id: 'last', parts: [{ text: '手紙', kind: 'cut' as const }, { text: 'が', kind: 'cut' as const }, { text: 'ある', back: 'いる', kind: 'plate' as const, turn }], tray: [], slot: () => {}, tile: () => {} }); strip.set(mk(0)); setTimeout(() => strip.set(mk(0.3)), 500); },
   choose: () => { void hand.choose({ at: P(0.5, 0.5), text: 'She holds out a cup.', options: [{ id: 'a', text: 'Take it' }, { id: 'b', text: 'Not yet' }] }); },
+  print: () => { const s = SHEETS.find((x) => x.id === q.get('sheet')) ?? SHEETS[0], on = q.get('on') ?? ''; if (on === 'all') for (const f of s.fields) for (const b of f.want) press(s.id, f.id, b); else for (const p of on.split(',').filter(Boolean)) { const [k, v] = p.split('='); for (const b of v) press(s.id, k, b as BlockId); } if (q.has('sealed')) seal(s.id); new PrintTable(desk).show(s); },
   strip: () => { const S = (g: string, m?: string, s2?: string): SignView => ({ glyph: g, script: 'kanji', state: m ? 'known' : 'seen', ...(m ? { meaning: m } : {}), ...(s2 ? { sound: s2 } : {}) }); strip.set({ id: 'stele', parts: [{ text: '川', kind: 'slot', shape: 'thing', sign: S('川', 'river') }, { text: 'は', kind: 'cut', sign: S('は', undefined, 'wa') }, { text: '大きい', kind: 'slot', shape: 'how', sign: S('大きい', 'big') }, { text: 'ある', kind: 'plate', sign: S('ある') }, { text: '', kind: 'slot', shape: 'little' }], tray: [{ id: 't1', kind: 'tile', glyph: '小さい', script: 'hira', shape: 'how' }, { id: 't2', kind: 'tile', glyph: '山', script: 'kanji', shape: 'thing' }, { id: 't3', kind: 'tile', glyph: 'が', script: 'hira', shape: 'little', isNew: true }, { id: 't4', kind: 'tile', glyph: '高い', script: 'kanji', shape: 'how' }], slot: (n) => console.log('slot', n), tile: (id, n) => console.log('tile', id, n) }); },
   talk: () => {
     speech.say(P(0.72, 0.74), { who: 'stone', text: '人？', hold: 60 });
