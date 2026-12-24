@@ -18,8 +18,10 @@ Sources: the four plays of the bot, step by step in pictures (IV-1 31, IV-2 43, 
 | 2 | **She has it before the sentence comes.** The meanings of the words she touches gather on a strip, in the ink of the people who gave them to her; the English takes their place. Inside the fold there is no strip any more: those three lines she reads alone | IV-4 | built, seen in a real browser for lines 1 to 4 |
 | 3 | **She writes on the river from the summit.** The word sails down out of her hand, smaller and smaller, and the water comes. Going down on foot still works | IV-2 | built, every one of 193,144 states checked |
 | 4 | **The stones go on listening.** When the way is open she can go on playing; the fox and the pause page know the way back up from everywhere | IV-2 | built, played |
-| 5 | **Nobody pours for himself.** She fills three cups, the three cough, and then they fill hers together | IV-3 | built, being tested |
+| 5 | **Nobody pours for himself.** She fills three cups, the three cough, and then they fill hers together | IV-3 | built, played with reloads, looked at: the kettle goes from hand to hand into her cup |
 | 6 | **Gold clouds** as on old screens between the seasons, and in the sky of the whole year | IV-1 | built, looked at |
-| 7 | One thing to look at in the first white picture | IV-1 | open |
+| 7 | One thing to look at in the first white picture: only what is near her and the four panels are drawn firmly | IV-1 | built, looked at |
 | 8 | A reason to try the other leaves on the trees (pencil corners in finish1's album, when it is on main) | IV-1 | open |
-| 9 | A stranger plays the act, blindfold, and tells us where this page is wrong | all | open, needs the lead |
+| 9 | **The old lady wants a bath**, and nobody has to say so: the fire has given everybody back their colours, only not her; she shivers, the cloth is on her head, her sandals and a pail stand at the warm water. She gets her colours there. And Beru taps the stone bench with his hammer, and a flake jumps off each time | IV-3 | built, played, looked at |
+| 10 | Small things from the design review of 20:42: a bright snow crystal, the broom in the first picture, the fox no longer on the writing, the sheet 言葉は 小さい 葉。 taken down before the letter, 石 低い 朝 雪 confirmed where they are proved | IV-1 to IV-4 | built, played, looked at |
+| 11 | A stranger plays the act, blindfold, and tells us where this page is wrong | all | open, needs the lead |

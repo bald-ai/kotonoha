@@ -227,7 +227,7 @@ export const SEA_SURFACE = /* glsl */ `
   }`;
 /** After lighting: the season's light, and the front. */
 export const SEA_OUT = /* glsl */ `
-  { float lit = clamp(nl * sh * 1.5, 0., 1.); if (gZone < 8 || gZone == 19) C *= lightAt(sea, lit); tone *= sea == 0 ? .82 : sea == 1 ? 1.12 : 1.; if (kind == 4) tone *= .30; if (kind == 15) line *= .72; if (sea == 4 && kind != 4) { float f = firm(W); line *= f; tone *= .35 + .65 * f; } flood = seaFlood(sea); }`;
+  { float lit = clamp(nl * sh * 1.5, 0., 1.); if (gZone < 8 || gZone == 19) C *= lightAt(sea, lit); tone *= sea == 0 ? .82 : sea == 1 ? 1.12 : 1.; if (kind == 4) tone *= .30; if (kind == 15) line *= .72; if (sea == 4 && kind != 4) { float f = firm(W); line *= f; tone *= mix(.35 + .65 * f, 1., smoothstep(.50, .75, tone)); } flood = seaFlood(sea); }`;
 
 export interface SeaMat { material: RawShaderMaterial; depth: RawShaderMaterial }
 const build = (sea: Seasons, o: { vh?: string; v?: string; fh?: string; s?: string; f?: string; u?: Record<string, IUniform>; inst?: boolean; double?: boolean; cards?: boolean }): SeaMat => {

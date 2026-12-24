@@ -270,7 +270,7 @@ export class Play {
       audio.cue('climb'); this.cueEnd = ctx.time + 6.8; ctx.cam.shake(0.25, 1.2); void ctx.tween(0.9, () => { tag.position.x += 0.12; tag.position.y += 0.13; tag.rotation.z -= 0.14; }, ease.linear).then(() => { this.tagging(); }); await ctx.wait(0.4); if (!alive()) return;
     } else if (up) { audio.cue('climb'); this.cueEnd = ctx.time + 6.8; } else if (down) { audio.sfx('whoosh', { pitch: -5 }); audio.sfx('thud', { delay: 2.2, pitch: -8 }); } else audio.sfx(s.M === '小' ? 'pof' : 'grow', { pitch: s.M === '大' ? -5 : 0 });
     if (up || down) ctx.cam.shake(0.18, 2.2);
-    this.g.confirm(up ? '高い' : was.M === '低' || s.M === '低' ? '低い' : FULL[s.M] ?? '山', 'mountain', { quiet: !(up || was.M === '低') });
+    if (was.M === '低') this.g.confirm('低い', 'mountain', { quiet: up }); /* the word is out, and the molehill stands up under her: that is what it meant */ if (up || was.M !== '低') this.g.confirm(up ? '高い' : s.M === '低' ? '低い' : FULL[s.M] ?? '山', 'mountain', { quiet: !up });
     w.apply(s, true); w.snoring = s.M === '大'; this.snore(); this.ways.set(s, !w.width.moving); this.tagging(); this.light(2.4); this.river(false);
     if (up && s.N === '山' && s.L === '中' && this.see('lantern')) { // the whole mountain stands in the night, light in every cave, a red dot on top
       this.film = true; void ctx.cam.play('far', 3.0, ease.inOut); await ctx.wait(7.2); this.film = false; if (!alive()) return; this.rest(3); void this.frame(2.4);
@@ -300,7 +300,7 @@ export class Play {
     // all sound stops. One stroke on the big bell. Then the sky is wiped in three pulls
     const first = this.see('dawn'); this.lock(true); this.near = null; this.show(); audio.hush(0, 0.4); audio.cue('sunrise'); this.cueEnd = ctx.time + 12.5; w.fire(false, false, 1); this.film = true; void ctx.cam.play(this.s.at === 'top' ? 'dawn' : this.shot(), 4.5, ease.inOut);
     await ctx.wait(0.8); if (!on()) { this.film = false; return; } w.day.to(3, 6.4, ease.linear); this.light(5.4); w.wake(true);
-    await ctx.wait(1.6); if (!on()) return; this.stones.hours(true); scarf.mood = 'dance'; void this.g.fox.do('joy');
+    await ctx.wait(1.6); if (!on()) return; this.stones.hours(true); this.g.confirm('朝', 'hour', { quiet: true }); /* the stone writes it, and there it is */ scarf.mood = 'dance'; void this.g.fox.do('joy');
     await ctx.wait(first ? 4.0 : 2.0); if (!on()) return; this.lock(false); this.place(); audio.hush(1, 2);
     await ctx.wait(first ? 4.4 : 0.4); this.film = false; if (!on()) return; this.rest(3); scarf.mood = 'free'; void this.frame(3); this.aim(); void this.finish();
   }

@@ -118,6 +118,8 @@ export class GardenerLife {
     const ch = ctx.ch('石'), w = (this.who = new Gardener({ word: ch })); w.speed = 1.5;
     ctx.actor(w, this.home, 0.35); w.place(this.home, 0.35); w.settle('asleep'); w.broom = false;
     play.g.signs.stampRoom(3, '#b4ab98', '石');
+    // his broom leans against the stone and waits for somebody (the notebook speaks of it)
+    { const f = play.p.faces.plate.at, b = new Geo(97); b.group(() => { b.rod([0, 0.30, 0], [0, 1.28, 0], 0.024, { sides: 6, color: '#8a6a48', kind: 'wood' }); b.lathe([[0, 0], [0.17, 0.0], [0.15, 0.12], [0.085, 0.30], [0.045, 0.42], [0, 0.44]], { sides: 11, color: '#c9ab6a', kind: 'straw' }).scale(1, 1, 0.6); b.cyl(0.052, 0.056, 0.05, { sides: 9, color: '#7a4a34', kind: 'cloth' }).move(0, 0.36, 0); }, { word: ch, line: 'use' }); const m = ctx.prop(b); m.position.set(f[0] - 1.42, land(f[0] - 1.42, f[2] + 0.34), f[2] + 0.34); m.rotation.set(-0.20, 0.1, -0.26); ctx.onUpdate(() => { m.visible = !w.broom; }); }
     this.voice = play.g.speaker({ id: 'gardener', name: 'the stone with the broom', folk: 'stone', at: w, stamps: [P(-6.0, land(-6.0, 9.2) + 0.02, 9.2), P(-5.1, land(-5.1, 9.5) + 0.02, 9.5), P(-4.2, land(-4.2, 9.75) + 0.02, 9.75)], stampSize: 0.72 });
     ctx.interact({ id: 'gardener', at: w, lift: 0.45, r: 0.6, near: 1.2, priority: -0.2, when: () => play.reach('A'), use: () => this.meet() });
     ctx.onUpdate(() => { const s = play.p.sea.at('S', w.pos.x, 0.3, w.pos.z); if (s !== this.season) { const was = this.season; this.season = s; if (this.awake && was !== s) this.think(); } });
@@ -132,7 +134,7 @@ export class GardenerLife {
     void c.reveal.flood(c.ch('石'), [w.pos.x, w.pos.y, w.pos.z], { seconds: 0.8, reach: 3 });
     audio.sfx('pebbles'); w.settle('stand'); w.lookAt(c.player); await w.play('surprise'); if (job !== this.job) { if (first) this.give(); return; }
     if (!first) { this.think(); return; }
-    this.met = true; void this.play.g.tell('s42.iru'); await this.voice.say('stone.hito'); w.broom = true; await w.play('seek'); w.lookAt([AT.S[0], 1.6, AT.S[2]]); await c.wait(0.9);
+    this.met = true; this.play.g.confirm('石', 'plate', { quiet: true }); /* it says 石 on him, and he has opened his eyes */ void this.play.g.tell('s42.iru'); await this.voice.say('stone.hito'); w.broom = true; await w.play('seek'); w.lookAt([AT.S[0], 1.6, AT.S[2]]); await c.wait(0.9);
     w.lookAt(c.player); c.after(2.0, () => this.give()); await w.play('dig'); this.give(); if (job === this.job) { await w.play('shrug'); if (job === this.job) this.think(); }
   }
   private met = false;
@@ -155,7 +157,7 @@ export class GardenerLife {
       const [x, z] = spots[n % spots.length]; await w.walkTo([x, z], { speed: 1.1 }); if (!ok()) return; await w.turnTo(0.3); if (!ok()) return;
       if (s > 3) { await w.play(n % 2 ? 'shrug' : 'seek'); await c.wait(3); n++; continue; }
       w.settle('sweep'); for (let i = 0; i < 3 && ok(); i++) { audio.sfx('sweep', { gain: 0.4 }); await c.wait(1.7); }
-      if (n === 0 && ok()) await this.voice.say(s === 0 ? 'ge.hana' : s === 2 ? 'ge.ha' : 'ge.yuki');
+      if (n === 0 && ok()) { await this.voice.say(s === 0 ? 'ge.hana' : s === 2 ? 'ge.ha' : 'ge.yuki'); if (s === 3) this.play.g.confirm('雪', 'broom', { quiet: true }); } // he says what he sweeps
       if (n === 1 && s === 2 && ok()) { await this.voice.say('ge.ha'); await c.wait(0.8); if (ok()) await this.voice.say('ge.ha'); }
       await c.wait(1.7); w.settle('stand'); await c.wait(0.5); n++;
     }

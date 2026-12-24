@@ -233,7 +233,7 @@ export async function play(b, id, o = {}) {
     let two = b.doubles ? await b.doubles() : []; if (two.length) { await b.step(1.5); const still = await b.doubles(); two = two.filter((x) => still.includes(x)); } // (leaves that fly into the bag meet there)
     for (const x of two) { const key = `${id}: ${x.replace(/ at .*/, '')}`; if (!pairs.has(key)) pairs.set(key, `${id}, step ${n} "${line}": ${x}`); }
     await b.shot(`${id}-${line}`);
-    if (o.reload && l === line && !/^(wait|expect|until|look|leave)/.test(line) && !midway(await b.st())) {
+    if (o.reload && (o.reload === true || n >= Number(o.reload)) && l === line && !/^(wait|expect|until|look|leave)/.test(line) && !midway(await b.st())) {
       try { await reload(b); } catch (e) { throw e instanceof Stuck ? new Stuck(`${id}, after step ${n} "${line}": ${e.message}`) : e; } }
   }
   return n;

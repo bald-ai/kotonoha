@@ -11,7 +11,7 @@ import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
-import { curve, Geo, lerp, mix, rng, TAU, CH_ALWAYS, type Part, type V3 } from '../kit/geo';
+import { curve, Geo, lerp, mix, rng, TAU, CH_ALWAYS, type Part, type V2, type V3 } from '../kit/geo';
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry } from 'three';
 import { Skin, SUMI } from '../chars/clay';
 import { HEARTH, POST, RACK } from './a4s3-place';
@@ -177,10 +177,10 @@ export class Steam {
 
 // ───────────────────────────────────────────────────────────── kettle and cups
 
-/** An iron kettle on a hook. Origin at the hook, it hangs down from there. */
+/** An iron kettle. Origin at the hook, it hangs down from there; the cord above the hook belongs to the three poles (a4s3-place.ts), so that she can take it off. */
 export function kettle(g: Geo, word: number): Part {
   return g.group(() => {
-    g.rod([0, 0.62, 0], [0, 0, 0], 0.012, { sides: 5, color: '#cbb48a', kind: 'cloth' }); g.tube([[0, 0.02, 0], [0, -0.02, 0.02], [0, -0.05, 0.02], [0, -0.065, 0]], 0.010, { sides: 5 });
+    g.tube([[0, 0.02, 0], [0, -0.02, 0.02], [0, -0.05, 0.02], [0, -0.065, 0]], 0.010, { sides: 5 });
     g.tube(curve([[-0.185, -0.30, 0], [-0.165, -0.14, 0], [0, -0.055, 0], [0.165, -0.14, 0], [0.185, -0.30, 0]], 14), 0.013, { sides: 6 });
     g.lathe([[0, -0.55], [0.135, -0.55], [0.205, -0.50], [0.232, -0.42], [0.212, -0.335], [0.150, -0.295], [0.098, -0.288], [0.098, -0.276], [0.040, -0.262], [0.022, -0.255], [0.026, -0.235], [0, -0.228]], { sides: 22, crease: 34 });
     for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU, y = i % 2 ? -0.40 : -0.445, r = 0.226; g.sphere(0.011, { seg: 5 }).move(Math.sin(a) * r, y, Math.cos(a) * r); }
@@ -284,6 +284,20 @@ export const towel = (g: Geo): Part => g.group(() => { g.box(0.21, 0.040, 0.13, 
 export function dent(g: Geo, x0: number, z0: number, snow: (x: number, z: number) => number): void {
   const r = (x: number, z: number): number => Math.hypot((x - x0) / 0.42, (z - z0) / 0.28);
   g.sheet(28, 4, (u, v) => { const x = x0 + Math.cos(u * TAU) * 0.42 * v, z = z0 + Math.sin(u * TAU) * 0.28 * v; return [x, snow(x, z) + 0.056 + 0.03 * v ** 6, z]; }, { double: true, closedU: true, kind: 'emissive', color: '#2a2f78', word: CH_ALWAYS }).tint((x, _y, z) => mix('#1d2168', '#8f96d8', Math.min(1, r(x, z)) ** 3));   // ('emissive': the look lays snow on everything else that faces up)
+}
+/** At the edge of the warm water: a pair of straw sandals, toes to the water, and a wooden pail. Somebody means to have a bath. */
+export function bathing(g: Geo, land: (x: number, z: number) => number): void {
+  const w = { word: CH_ALWAYS };
+  g.group(() => {
+    for (const e of [-1, 1]) {
+      g.extrude(Array.from({ length: 14 }, (_, i): V2 => { const a = (i / 14) * TAU; return [e * 0.10 + Math.sin(a) * 0.066, Math.cos(a) * 0.14 * (1 + 0.06 * Math.cos(a))]; }), 0.036, { color: '#dcb468', kind: 'straw', bevel: 0.008 });
+      for (const q of [-1, 1]) g.tube([[e * 0.10, 0.045, 0.08], [e * 0.10 + q * 0.034, 0.080, 0.02], [e * 0.10 + q * 0.050, 0.040, -0.05]], 0.014, { sides: 5, color: P.indigo, kind: 'cloth' });
+    }
+  }, w).scale(1.25).rotY(121 * Math.PI / 180).move(6.20, land(6.20, -2.58) + 0.01, -2.58);
+  g.group(() => {
+    g.lathe([[0, 0.02], [0.150, 0.02], [0.150, 0], [0.165, 0], [0.190, 0.200], [0.172, 0.200], [0.152, 0.050], [0, 0.050]], { sides: 18, crease: 30, color: '#d9b27a', kind: 'wood' });
+    for (const [y, r] of [[0.045, 0.173], [0.150, 0.187]] as const) g.lathe([[r, y - 0.012], [r + 0.010, y - 0.008], [r + 0.010, y + 0.008], [r, y + 0.012]], { sides: 18, crease: 30, color: P.woodDeep, kind: 'metal' });
+  }, w).move(5.72, land(5.72, -3.30) - 0.01, -3.30);
 }
 /** The small stone's sack. Nobody knows how much is in it, he least of all. */
 export function sack(g: Geo, word: number): Part {

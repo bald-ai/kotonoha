@@ -5,6 +5,7 @@
 //
 //   node tools/dry.mjs a1s1                 plays test/play/a1s1.txt
 //   node tools/dry.mjs a1s1 --reload        a fresh game from the save after every step: nothing may be lost
+//   node tools/dry.mjs a1s1 --reload 38     … only from step 38 on (to look for a fault near the end)
 //   node tools/dry.mjs a1s1 --help-only     only the fox: hints must lead to the end
 //   node tools/dry.mjs a1s1 --hints f.json  everything the fox would name in this place, with the step at which it is first said (--all too): docs/playtests/HINTS.md
 //   node tools/dry.mjs a1s1 --first hand    takes every leaf out of the bag first and then clicks the thing; --first drag: drags it there. (Play files click the thing first)

@@ -7,6 +7,7 @@
  */
 import type { SceneCtx } from '../core/scene';
 import type { Clip } from '../chars/perform';
+import type { Vector3 } from 'three';
 import { Folk, bump, hold, ramp, wave } from '../chars/folk';
 import { SmallStone } from '../chars/stone';
 import { Beru } from '../chars/beru';
@@ -14,7 +15,7 @@ import { Nagi } from '../chars/river';
 import { RING, SEATS, polar, type Who } from './a4s3-place';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Elder = Folk<any>;
+export type Elder = Folk<any> & { /** the kettle that goes from hand to hand, and how much everybody stretches after it even when it is far away */ passing?: { at: Vector3; all: number } };
 const D = Math.PI / 180;
 /** Where the small stone is found at the end. */
 export const NEXT_TO_NAGI = 135;
@@ -51,8 +52,11 @@ const ACTS: Record<string, Clip<Elder>> = {
   ahem: { d: 1.1, f: (p, t) => { seat(p, t); const h = p.m.h, a = bump(t, 0.02, 0.30) + 0.7 * bump(t, 0.34, 0.60), m = p.m.mouth; p.reach(-1, m[0] - h * 0.03, m[1] - h * 0.05, m[2] + h * 0.06, hold(t, 0, 0.12, 0.72, 1.0)); p.g.head.rx = 0.16 * a; p.g.chest.rx = 0.07 * a; p.g.hips.y += h * 0.02 * a; p.lids(0.5); p.lips(0.6, 0.5 * a); }, k: 2, eyes: false },
   // a hand goes out to the handle. It meets two others there, and was never away
   fetch: { d: 1.5, f: (p, t) => { seat(p, t); const h = p.m.h, s = p.m.arm[0], k = hold(t, 0.04, 0.34, 0.66, 0.76), j = bump(t, 0.70, 0.95); p.reach(-1, -p.side * h * 0.02, s[1] + h * 0.20, s[2] + h * 0.92, k); p.g.chest.rx = 0.12 * k - 0.10 * j; p.g.head.rx = -0.10 * k; p.g.hips.y += h * 0.03 * j; p.wide(0.25 * k + 0.35 * j); p.lips(1 - 0.6 * j, 0.6 * j); }, k: 2.2, eyes: false },
-  // and then all of them, with both hands
-  together: { d: 4.2, f: (p, t) => { seat(p, t); const h = p.m.h, s = p.m.arm[0], k = hold(t, 0.08, 0.5, 3.4, 4.0), q = wave(t, 1.6) * 0.02 * h * k; for (const o of [1, -1] as const) p.reach(o, o * h * 0.09, s[1] + h * 0.22 + q, s[2] + h * 0.88, k); p.g.chest.rx = 0.12 * k; p.g.head.rx = -0.10 * k; p.g.hips.y += h * 0.02 * k; p.wide(0.15 * k); p.lips(1.1 * k + 1 - k); }, k: 1.5, eyes: false },
+  // something hot goes from hand to hand: whoever it is near has both hands on it, the others stretch after it
+  pass: { d: 0, f: (p, t) => {
+    seat(p, t); const q = p.passing; if (!q) return; const h = p.m.h, S = p.scale || 1, dx = q.at.x - p.pos.x, dz = q.at.z - p.pos.z, c = Math.cos(p.yaw), s = Math.sin(p.yaw), x = (dx * c - dz * s) / S, z = (dx * s + dz * c) / S, y = (q.at.y - 0.40 - p.pos.y) / S, far = Math.sqrt(dx * dx + dz * dz);
+    const k = Math.max(q.all, Math.min(1, Math.max(0, (1.45 - far) / 0.6))), near = far < 0.9 ? 1 : 0; p.both(x, y, z, h * 0.20, k); p.g.chest.rx = 0.10 * k; p.g.head.rx = -0.08 * k; p.g.hips.y += h * 0.02 * near * Math.abs(wave(t, 2.2)); p.wide(0.22 * k); p.lips(1 - 0.5 * k, 0.45 * k);
+  }, k: 1.6 },
   // arm to the fox (side), arm to her
   yours: { d: 3.4, f: (p, t) => { seat(p, t); const h = p.m.h, s = p.m.arm[0], a = hold(t, 0.1, 0.35, 1.3, 1.6), b = hold(t, 1.7, 1.95, 3.0, 3.3); p.reach(-1, -h * 0.35, s[1] - h * 0.18, s[2] + h * 0.8, a); p.reach(-1, h * 0.12, s[1] + h * 0.02, s[2] + h, b); p.g.head.ry = -0.35 * a + 0.12 * b; p.g.chest.rx = 0.07 * (a + b); p.lips(1.2); }, k: 1.5, eyes: false },
 };

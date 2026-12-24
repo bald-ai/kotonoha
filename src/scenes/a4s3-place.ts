@@ -137,6 +137,7 @@ function hearth(ctx: SceneCtx, b: ReturnType<SceneCtx['geo']>): void {
   b.group(() => {
     for (const [i, a] of [-62, 62, 180].entries()) { const f = polar(a, 0.93, 0.02), k = 1.14 + 0.03 * i; b.tube([f, [lerp(f[0], top[0], 0.5) + 0.02, 1.2, lerp(f[2], top[2], 0.5)], [lerp(f[0], top[0], k), top[1] * k, lerp(f[2], top[2], k)]], (t) => 0.042 - 0.014 * t, { sides: 6, color: mix(P.bark, P.barkDeep, i / 3), kind: 'wood' }); }
     for (let i = 0; i < 4; i++) b.tube(Array.from({ length: 11 }, (_, k): V3 => { const a = (k / 10) * TAU; return [top[0] + Math.sin(a) * 0.066, top[1] - 0.05 + i * 0.032, top[2] + Math.cos(a) * 0.066]; }), 0.016, { sides: 4, color: '#cbb48a', kind: 'cloth' });
+    b.rod([top[0], top[1], top[2]], [top[0], 1.80, top[2]], 0.012, { sides: 5, color: '#cbb48a', kind: 'cloth' }); b.tube([[top[0], 1.82, 0], [top[0] - 0.03, 1.79, 0], [top[0], 1.765, 0], [top[0] + 0.025, 1.785, 0]], 0.009, { sides: 5, color: '#3d3f49', kind: 'metal' }); // cord and hook
   }, { line: 'thin' });
   for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.3, q = 0.40; b.rod([Math.sin(a) * q, h - 0.10, Math.cos(a) * q], [-Math.sin(a) * q * 0.45, h + 0.05 + i * 0.022, -Math.cos(a) * q * 0.45], 0.055, { sides: 7, color: mix('#4a3a36', '#2e2830', (i % 3) / 2), kind: 'wood' }); }
 }

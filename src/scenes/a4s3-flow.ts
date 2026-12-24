@@ -26,7 +26,7 @@ import { lerp, type V3 } from '../kit/geo';
 import type { Elder } from './a4s3-cast';
 import { ditchAt, GATE, land, PLANK, POOL_Y, polar, RACK, RING, SEATS, SPRING, DITCH, type Who } from './a4s3-place';
 import { teach, type Piece } from './a4s3-pieces';
-import { apart, BESIDE, CHAN, hollow, KETTLE, PLANK_Y, POLE_AT, SACK, tagFull, TENT_AT, type Fireside } from './a4s3-set';
+import { apart, BESIDE, CHAN, CUPS, hollow, KETTLE, PLANK_Y, POLE_AT, SACK, tagFull, TEA, TENT_AT, type Fireside } from './a4s3-set';
 import { Cuts, fitting, RACK_STAND, TIN, type TinName } from './a4s3-things';
 
 type Kind = 'stone' | 'slat' | 'lamp';
@@ -79,7 +79,7 @@ export class Evening {
     n.area([[-10.6, 6.6], [-6, 8], [1.6, 7.6], [3.2, 5.4], [3.85, 3.4], [4.75, 1.3], [5.6, -0.5], [6.55, -1.7], [6.9, -2.45], [6.1, -4.0], [2, -4.5], [-4, -4.3], [-8, -2.7], [-11.2, 0]], land);
     n.block([[RACK.at[0] - 0.75, RACK.at[2] - 0.28], [RACK.at[0] + 0.75, RACK.at[2] - 0.32], [RACK.at[0] + 0.78, RACK.at[2] + 0.22], [RACK.at[0] - 0.72, RACK.at[2] + 0.30]]);
     for (const { deg } of Object.values(SEATS)) n.block(Array.from({ length: 14 }, (_, i): [number, number] => { const a = (deg + (i < 7 ? -39 + i * 13 : 39 - (i - 7) * 13)) * D, r = i < 7 ? RING.outer : RING.inner; return [Math.sin(a) * r, Math.cos(a) * r]; }));
-    n.block({ x: 0, z: 0, r: 0.86 }); n.block({ x: 2.12, z: 2.30, r: 0.40 }); n.block({ x: -1.86, z: -2.75, r: 0.16 }); n.block({ x: TENT_AT.at[0], z: TENT_AT.at[2], r: 1.05 }); n.block({ x: POLE_AT[0], z: POLE_AT[2], r: 0.18 });
+    n.block({ x: 0, z: 0, r: 0.86 }); n.block({ x: 2.12, z: 2.30, r: 0.40 }); n.block({ x: -1.86, z: -2.75, r: 0.16 }); n.block({ x: TENT_AT.at[0], z: TENT_AT.at[2], r: 1.05 }); n.block({ x: POLE_AT[0], z: POLE_AT[2], r: 0.18 }); n.block({ x: 5.72, z: -3.30, r: 0.20 });   // her pail (the sandals stay free: with a block there nobody gets through to the water)
     const far = n.area([[5.9, 3.1], [6.6, 2.6], [9.6, 2.5], [9.8, 4.6], [6.6, 5.0], [5.6, 4.5]], land, { on: false }), up = n.area([at(-L, -0.17), at(L, -0.17), at(L, 0.17), at(-L, 0.17)], () => PLANK_Y, { on: false });
     this.far = far; return up;
   }
@@ -89,6 +89,7 @@ export class Evening {
   private frame(): string {
     const p = this.her.pos;
     if ((p.x > 5.0 && p.z < 0.2) || (p.x > 3.4 && p.z < -1.4)) return 'spring';
+    if (this.part === 4 && this.is('cups') && !this.is('tea') && Math.hypot(p.x - TEA[0], p.z - TEA[2]) < 1.7) return 'tea';
     if (this.part === 3 && p.x > 1.9 && p.z > 1.7) return 'plank';
     if (this.bedding) return 'main';   // so that she sees both hollows, and that one of them is on the far bank
     if (p.x < -1.25 && p.z < 0.55 && this.part > 0 && this.part < 3) return 'signal';   // at the lamp post and at his tin the stand would hide her
@@ -111,6 +112,7 @@ export class Evening {
   private update(dt: number): void {
     this.drag(); this.holding(dt);
     if (this.free && this.part > 0) { const want = this.frame(); if (this.quietCam && want === 'ring') { /* the three have the picture for a moment */ } else if (want !== this.shot) { this.quietCam = false; void this.cam(want, 1.9); } }
+    { const { mesh: m, towel: T } = this.f.mum; if (T.visible) { T.position.copy(this.back.set(0, 0.866, 0.048).applyEuler(m.rotation)).add(m.position); T.rotation.copy(m.rotation); T.rotation.x += 0.14; } }   // whoever wants a bath has the cloth on her head already
     if (this.carrying) {
       const h = this.her, m = this.f.mum.mesh, s = Math.sin(h.yaw), c = Math.cos(h.yaw), bob = Math.abs(Math.sin((h.walked / h.stride) * Math.PI)) * 0.03 * h.gait;
       this.back.set(h.pos.x - s * 0.24, h.pos.y + h.air + 0.36 + bob, h.pos.z - c * 0.24); m.position.copy(this.back); m.rotation.set(0.20, h.yaw, Math.sin((h.walked / h.stride) * Math.PI) * 0.05 * h.gait);
@@ -128,7 +130,7 @@ export class Evening {
     for (const k of ['a', 'b'] as const) if (!this.at(k)) { const [x, , z] = PLANK[k]; fx.ring([x, land(x, z) + 0.03, z], { size: 0.62, quiet: true }); }
   }
   /** A show: nobody can walk or click, she can skip it. */
-  private async show(fn: () => Promise<void>): Promise<void> { this.shows++; game.ui.dismiss(); try { await this.ctx.cutscene(fn, { skip: true }); } finally { this.shows--; } }
+  private async show(fn: () => Promise<void>): Promise<void> { this.shows++; if (this.tapping) { this.tapping = false; this.f.three.put('beru'); } game.ui.dismiss(); try { await this.ctx.cutscene(fn, { skip: true }); } finally { this.shows--; } }
 
   // ─────────────────────────────────────────────────────────── things to use
 
@@ -153,7 +155,7 @@ export class Evening {
     for (const k of ['a', 'b'] as const) { const h = hollow(k); ctx.interact({ id: `hollow:${k}`, at: [h.at[0], h.at[1] + 0.15, h.at[2]], r: 0.42, stand: STAND.a, priority: 0.2, when: () => this.free && this.part === 3 && !this.at(k) && (this.held?.id === 'chop' || this.held?.id === 'bridge'), use: () => this.bed(k) }); }
     ctx.interact({ id: 'plank', at: f.plank, lift: 0.1, r: 0.75, stand: STAND.a, priority: 0.1, sign: 'はし', when: () => this.free && this.part === 3, use: () => this.lay() });
     ctx.interact({ id: 'kettle', at: [KETTLE[0], KETTLE[1] - 0.40, KETTLE[2]], r: 0.42, stand: STAND.kettle, priority: 0.4, when: () => this.free && this.part === 4 && this.sung && !this.is('cups') && !this.is('tea'), use: () => this.tea() });
-    for (const i of [0, 1, 2, 3] as const) ctx.interact({ id: `cup:${i}`, at: f.cups[i], lift: 0.12, r: 0.34, near: 3.4, priority: 0.5, when: () => this.free && this.part === 4 && this.is('cups') && !this.is('tea') && !this.is(`pour${i}`), use: () => (i === 3 ? this.mine() : this.pour(i)) });
+    for (const i of [0, 1, 2, 3] as const) ctx.interact({ id: `cup:${i}`, at: f.cups[i], lift: 0.12, r: 0.32, stand: [TEA[0], TEA[2]], priority: 0.5, when: () => this.free && this.part === 4 && this.is('cups') && !this.is('tea') && !this.is(`pour${i}`), use: () => (i === 3 ? this.mine() : this.pour(i)) });
     for (const [k, r, text] of [['tent', 0.62, 'ント'], ['pole', 0.55, 'ぶくろ']] as const) { const l = f.labels[k]; ctx.interact({ id: `label:${k}`, at: [l.at[0] + 0.3, l.at[1], l.at[2]], r, near: 1.5, priority: 0.05, sign: text, when: () => this.free && this.part > 0 && this.part < 5 && !this.is(`mend.${k}`), use: () => this.mend(k) }); }
     ctx.interact({ id: 'sack', at: [SACK[0], 0.25, SACK[2]], r: 0.34, near: 1.0, priority: 0.15, when: () => this.free && this.part >= 3 && this.part < 5, use: () => this.dig() });
     // what lies about with a sign on it: his chopsticks snap when she tries them, the tea and the supper are only there to be read
@@ -233,12 +235,13 @@ export class Evening {
   restore(): void {
     const { ctx, f } = this, P = f.pieces, n = this.part, r = ctx.reveal; this.slots.clear(); P.held = null;
     const world = n > 0 ? 1 : 0; r.set(0, world); f.place.sky.at(n === 0 ? 0 : n < 5 ? [1.1, 1.1, 1.1, 2, 2.9][n] : 5); f.place.sky.wet(n > 0 ? 1 : 0);
-    r.set(ctx.ch('火'), n >= 2 ? 1 : 0); r.set(ctx.ch('女'), n >= 2 ? 1 : 0); r.set(ctx.ch('橋'), n >= 4 ? 1 : n >= 3 ? 1 : 0); r.set(ctx.ch('葉'), n >= 4 ? 1 : 0);
+    r.set(ctx.ch('火'), n >= 2 ? 1 : 0); r.set(ctx.ch('女'), n >= 3 || this.is('me') ? 1 : 0); f.mum.towel.visible = n <= 2;   // the fire has given everybody back their colours, only not her: she is waiting for warm water
+    r.set(ctx.ch('橋'), n >= 4 ? 1 : n >= 3 ? 1 : 0); r.set(ctx.ch('葉'), n >= 4 ? 1 : 0);
     const own = this.warmth(); for (const c of [CHAN.koishi, CHAN.nagi, CHAN.beru]) r.set(c, own);
     f.fire.set(n >= 2 ? 1 : 0); f.place.melt.value = this.melted(); f.three.turn = this.angle(); f.steam.on[2] = n >= 3 ? 0.5 : 0;
     f.three.all((e) => { e.settle(n <= 1 ? 'cold' : n < 4 ? 'sit' : 'sit'); e.cutNow = true; });
     // the presents
-    if (n === 2) { const q = String(store.get('a4s3.mum') ?? '').split(' ').map(Number); if (q.length === 3 && q.every((x) => Number.isFinite(x))) { f.seat(f.mum.mesh, [q[0], q[1], q[2]], -0.05); if (q[0] > 6.6) { f.mum.towel.visible = true; f.mum.towel.position.set(q[0], q[1] + 0.915, q[2]); f.steam.on[1] = 1; } } }
+    if (n === 2) { const q = String(store.get('a4s3.mum') ?? '').split(' ').map(Number); if (q.length === 3 && q.every((x) => Number.isFinite(x))) { f.seat(f.mum.mesh, [q[0], q[1], q[2]], -0.05); if (q[0] > 6.6) f.steam.on[1] = 1; } }
     if (this.is('ame') || n >= 3) f.openTin('nagi', 1); if (this.is('merry') || n >= 3) f.openTin('beru', 1); if (n >= 3) f.presentsOpen();
     // pieces: who is here at this hour
     const here: readonly string[] = n <= 1 ? ['fire', 'sun', 'water', 'hi', 'mi', 'hi2', 'mi2'] : n === 2 ? [...(this.is('me') && !this.is('ame') ? ['me'] : []), ...(this.is('me2') && !this.is('merry') ? ['me2'] : [])] : n === 3 ? ['chop', 'bridge'] : n === 4 ? ['say', ...(this.is('tea') ? ['leaf'] : []), ...(this.is('words') ? ['ko', 'to', 'ha'] : [])] : n === 5 ? ['te', 'ga', 'mi3', 'te2', 'ga2', 'mi4', 'dog', 'paper', 'flower', 'water2', 'hand', 'heart', 'fire2'] : [];
@@ -246,7 +249,7 @@ export class Evening {
     if (n === 3) this.plankHome();
     if (n >= 4) { this.laid(); this.bridgeOpen(true); }
     if (n === 4) { this.stand('say', 'stone', 0, 1); this.sung = true; if (this.is('tea')) { this.cupsOut(); this.leafInCup(); } else if (this.is('cups')) { for (const c of f.cups) c.visible = true; for (const i of [0, 1, 2]) if (this.is(`pour${i}`)) f.steam.on[3 + i] = 0.7; this.wait4(); } if (this.is('words')) { this.stand('say', 'stone', 0, 2); this.stand('leaf', 'stone', 1, 2); this.wordSlats(); f.icicle.visible = true; } }
-    if (n >= 5) { this.cupsOut(); f.board.visible = true; for (const [i, id] of (['te', 'ga', 'mi3'] as const).entries()) f.fit(id, 'slat', i, 3); for (const [i, id] of (['te2', 'ga2', 'mi4'] as const).entries()) f.fit(id, 'lamp', i, 3); r.set(CHAN.lit, 1); if (this.is('drops')) { P.write(P.get('ga'), 'か'); this.apart(1); } }
+    if (n >= 5) { this.cupsOut(); f.board.visible = false; for (const [i, id] of (['te', 'ga', 'mi3'] as const).entries()) f.fit(id, 'slat', i, 3); for (const [i, id] of (['te2', 'ga2', 'mi4'] as const).entries()) f.fit(id, 'lamp', i, 3); r.set(CHAN.lit, 1); if (this.is('drops')) { P.write(P.get('ga'), 'か'); this.apart(1); } }
     if (n === 6) tagFull(f);
     f.packed(n >= 5 ? 1 : 0);
     for (const k of ['tent', 'pole'] as const) if (this.is(`mend.${k}`)) { f.mended(k); if (k === 'pole') f.mitts.visible = false; else r.set(CHAN.tent, 1); }
@@ -286,6 +289,8 @@ export class Evening {
   /** Small things between the great ones: they mutter, peep over their shoulders, eat in secret. */
   private life(): void {
     const { ctx, f } = this; let turn = 0;
+    let next = 0; ctx.every(0.5, () => { if (!this.free || this.part !== 2 || this.is('me2')) next = ctx.time + 2.4; else if (ctx.time > next) { next = ctx.time + 8.5; void this.ting(); } });
+    ctx.every(2.8, () => { if (this.free && this.part === 2 && !this.is('me') && !this.carrying) void this.freeze(); });
     ctx.every(6.2, () => {
       if (!this.free) return; const n = this.part, i = turn++;
       if (n === 1) { this.mutter(); return; }
@@ -293,6 +298,19 @@ export class Evening {
       if (n === 2 || n === 3) { if (!e.act) void e.play((['over', 'shift', n === 3 ? 'munch' : 'over'] as const)[(i * 7) % 3]); } else if (n >= 4 && !e.act) void e.play((['sip', 'nod', 'laugh', 'munch'] as const)[(i * 5) % 4] as never);
     });
   }
+  /** The fire is burning, and there is one who is still cold. */
+  private async freeze(): Promise<void> { const m = this.f.mum.mesh; await this.ctx.tween(0.8, (k) => { if (!this.carrying) m.rotation.z = Math.sin(k * Math.PI * 14) * 0.022 * Math.sin(k * Math.PI); }, ease.linear); }
+  /**
+   * He cannot help himself: what stands near him gets three taps. He turns towards her for it, over his tin with the hole in the label. This time it is the
+   * stone bench, and with every tap a flake jumps off it. That is all one has to know about メ.
+   */
+  private async ting(): Promise<void> {
+    const { ctx, f } = this, b = f.three.beru; if (b.act || this.tapping) return; this.tapping = true; const y0 = b.yaw, on = (): boolean => this.tapping && this.free && this.part === 2; let d = (325 * D - y0) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
+    await ctx.tween(0.35, (k) => { if (on()) b.yaw = y0 + d * k; }); if (!on()) return; void b.play('tock');
+    for (const [i, t] of [0.55, 0.85, 1.15].entries()) ctx.after(t, () => { if (!on()) return; audio.sfx('ding', { gain: 0.16, pitch: 5 + i }); audio.sfx('knock', { gain: 0.25, pitch: 4 }); fx.scraps([b.pos.x + Math.sin(b.yaw) * 0.5, RING.h + 0.06, b.pos.z + Math.cos(b.yaw) * 0.5], { n: 3, size: 0.6, color: '#b9b2a2', floor: RING.h, quiet: true }); });
+    await ctx.wait(2.1); if (!on()) return; await ctx.tween(0.35, (k) => { if (on()) b.yaw = y0 + d * (1 - k); }); if (on()) { f.three.put('beru'); this.tapping = false; }
+  }
+  private tapping = false;
   /** All three say it at the same moment, for the same reason. */
   private mutter(): void {
     void this.cuts.say('火'); const { ctx } = this;
@@ -309,7 +327,7 @@ export class Evening {
       // the last dark: the name of the place, three small shapes. If the steles are not in this build the sun still has to come up
       void her.walkTo([-7.3, 4.95], { speed: 0.5 }); await ctx.opened; await ctx.wait(0.9); await g.card(); void her.walkTo([-6.7, 4.7], { speed: 0.5 });
       if (dark) { audio.cue('colour'); void sky.go(1, 6.5); void ctx.tween(6.0, (k) => sky.wet(k), ease.inOut); } if (dark) ctx.after(1.6, () => { void r.flood(0, [2.4, 2.0, -9], { seconds: 6.2, reach: 34 }); audio.sfx('flood', { gain: 0.5 }); });
-      ctx.after(dark ? 3.6 : 0.4, () => { void g.tell('s43.arrive'); });
+      ctx.after(dark ? 3.6 : 0.4, () => { void g.tell('s43.arrive', { high: true }); }); // (at the lower edge it lay on 火 and 日)
       await ctx.wait(dark ? 7.6 : 4.2);
       void her.walkTo([-2.55, 3.45], { speed: 1.7, face: [-0.2, 0] }); void sky.go(1.1, 9); await this.cam('gag', 3.4); if (this.twig) this.twig.visible = false;
       // the smallest one sees her first
@@ -345,7 +363,7 @@ export class Evening {
       void f.fire.to(1, 1.2, 1); three.all((e) => e.settle('sit')); this.warmer(); this.cuts.clear(); void this.cam('three', 1.5); await ctx.wait(1.0);
       await this.scrape(40);
       // and three hands go to what they have hidden behind their backs
-      f.steam.on[0] = 1; for (const [who, e] of three.list) { void e.play('over'); audio.sfx('tok', { gain: 0.4 }); if (who !== 'koishi') void this.nudge(f.tins[who].box, f.tins[who].lid); else void this.nudge(f.mum.mesh); await ctx.wait(0.75); }
+      f.steam.on[0] = 1; for (const [who, e] of three.list) { void e.play('over'); audio.sfx('tok', { gain: 0.4 }); if (who !== 'koishi') void this.nudge(f.tins[who].box, f.tins[who].lid); else void this.freeze(); await ctx.wait(0.75); }
     });
   }
   private async nudge(...o: { rotation: { z: number } }[]): Promise<void> { await this.ctx.tween(0.5, (k) => { for (const m of o) m.rotation.z = Math.sin(k * Math.PI * 3) * 0.05 * (1 - k); }, ease.linear); }
@@ -375,7 +393,7 @@ export class Evening {
   // ─────────────────────────────────────────────────────────── E2 · two labels, and his mother
 
   private speed = 0;
-  private shoulder(): void { this.f.mum.towel.visible = false; if (!this.carrying) this.speed = this.her.speed; this.carrying = true; this.her.speed = this.speed * 0.66; this.her.settle('piggyback' as never); this.keep(); }
+  private shoulder(): void { if (!this.carrying) this.speed = this.her.speed; this.carrying = true; this.her.speed = this.speed * 0.66; this.her.settle('piggyback' as never); this.keep(); }
   private down(): void { this.carrying = false; this.her.speed = this.speed || 2.5; this.her.settle('stand'); this.keep(); }
   /** Somebody small carries somebody heavy. */
   private async lift(): Promise<void> {
@@ -427,14 +445,14 @@ export class Evening {
     await this.show(async () => {
       void this.cam('bath', 1.4); const pool: V3 = [SPRING.at[0] - 0.30, POOL_Y - 0.20, SPRING.at[2] + 0.34];
       await this.set(pool, -0.12, 0.6, 0.6); audio.sfx('splash'); f.steam.on[1] = 1; void ctx.tween(0.5, (k) => { m.position.y = pool[1] - 0.05 * Math.sin(k * Math.PI * 2); });
-      await ctx.wait(0.5); f.mum.towel.visible = true; f.mum.towel.position.set(pool[0], pool[1] + 0.915, pool[2]); f.mum.towel.rotation.y = -0.12; audio.sfx('plip'); await ctx.wait(0.9); audio.sfx('bubble');
+      if (!again) void ctx.reveal.flood(ctx.ch('女'), [pool[0], pool[1], pool[2] + 0.3], { seconds: 1.5, reach: 2.4, strength: 0.8 }); await ctx.wait(0.5); audio.sfx('plip'); await ctx.wait(0.9); audio.sfx('bubble');
       if (!again) {
         audio.hush(0.25, 0.6); audio.sfx('melt'); f.writing.signs.setOpacity(f.mum.sign, 0); const s = f.mum.face(), show = await ink.fuse(ctx, { parts: ['女'], result: 'め', speed: 0.62, seats: [{ x: 0.5, y: 0.5, size: 1 }], place: { position: s.at, rotation: s.rot, size: 0.24, style: 'ink', color: [0.10, 0.085, 0.10] } });
         await ctx.wait(0.35); show.remove(); audio.hush(1, 0.8); g.mark('me'); slat.set({ at: [s.at[0], s.at[1] - 0.17, s.at[2] + 0.02], yaw: -0.1, lean: 0, size: 0.9 }); slat.show = 1; slat.where = 'busy'; slat.dirty = true; audio.sfx('pof'); g.confirm(['女'], 'spring', { quiet: true });
         void ctx.tween(0.9, (k) => f.writing.signs.setOpacity(f.mum.sign, k)); await this.swim(slat);
       } else { this.pulse(f.mum.sign, true); await ctx.wait(1.4); }
       if (this.is('me2') || this.is('merry')) { this.mumAt(); return; }   // nobody needs her for the moment, and the water is warm
-      f.mum.towel.visible = false; f.steam.on[1] = 0.25; void her.play('reach'); audio.sfx('splash', { gain: 0.6 }); await this.climb();
+      f.steam.on[1] = 0.25; void her.play('reach'); audio.sfx('splash', { gain: 0.6 }); await this.climb();
     });
   }
   /** Out of the water, on to her back, dripping. */
@@ -581,19 +599,24 @@ export class Evening {
       f.three.all((e) => { void e.play('over'); }); await ctx.wait(0.5);
     });
   }
-  /** The kettle goes to a cup, fills it, and hangs on its hook again. */
-  private async fill4(i: number, slow = 1): Promise<void> {
-    const { ctx, f } = this, k = f.kettle, c = f.cups[i].position, a = k.position.clone(), z0 = k.rotation.z, bx = c.x + 0.34, by = c.y + 0.92, bz = c.z + 0.06, go = (t: number): void => { k.position.set(lerp(a.x, bx, t), lerp(a.y, by, t) + Math.sin(t * Math.PI) * 0.28, lerp(a.z, bz, t)); };
-    audio.sfx('creak', { gain: 0.25, pitch: 6 }); await ctx.tween(0.62 * slow, go, ease.inOut); await ctx.tween(0.26, (t) => { k.rotation.z = z0 + 0.62 * t; }, ease.out);
-    for (let n = 0; n < 5; n++) audio.sfx('plip', { gain: 0.45, pitch: n * 2 - 3, delay: n * 0.13 }); audio.sfx('pool', { gain: 0.25, pitch: 7 }); void ctx.tween(0.9, (t) => { f.steam.on[3 + i] = 0.7 * t; }); await ctx.wait(0.78);
-    await ctx.tween(0.2, (t) => { k.rotation.z = z0 + 0.62 * (1 - t); }); await ctx.tween(0.55 * slow, (t) => go(1 - t), ease.inOut); k.position.copy(a); k.rotation.z = z0; audio.sfx('tok', { gain: 0.3 });
+  /** The kettle goes somewhere, in a soft arc. */
+  private async bring4(to: readonly [number, number, number], sec: number, arc = 0.2): Promise<void> { const k = this.f.kettle.position, a = k.clone(); await this.ctx.tween(sec, (t) => { k.set(lerp(a.x, to[0], t), lerp(a.y, to[1], t) + Math.sin(t * Math.PI) * arc, lerp(a.z, to[2], t)); }, ease.inOut); }
+  /** Where the kettle is (its hook) when its spout is over a cup. */
+  private over4(c: { x: number; y: number; z: number }): [number, number, number] { return [c.x - 0.106, c.y + 0.80, c.z + 0.058]; }
+  /** Tilts, a thin green line falls into the cup, and up again. */
+  private async tip(c: { x: number; y: number; z: number }): Promise<void> {
+    const { ctx, f } = this, k = f.kettle, st = f.stream, z0 = 0; await ctx.tween(0.26, (t) => { k.rotation.z = z0 - 0.62 * t; }, ease.out);
+    st.position.set(c.x, c.y + 0.80 - 0.435, c.z); st.visible = true; void ctx.tween(0.16, (t) => { st.scale.set(1, 0.30 * t + 0.001, 1); }); for (let n = 0; n < 5; n++) audio.sfx('plip', { gain: 0.45, pitch: n * 2 - 3, delay: 0.1 + n * 0.13 }); audio.sfx('pool', { gain: 0.25, pitch: 7 });
+    await ctx.wait(0.85); st.visible = false; await ctx.tween(0.2, (t) => { k.rotation.z = z0 - 0.62 * (1 - t); });
   }
+  private async home4(sec = 0.6): Promise<void> { const k = this.f.kettle; await this.bring4(KETTLE, sec, 0.12); k.position.set(...KETTLE); k.rotation.z = 0; audio.sfx('tok', { gain: 0.3 }); }
   /** For one of the three. He drinks, and the horizon is very interesting. */
   private async pour(i: 0 | 1 | 2): Promise<void> {
-    const { ctx, f, g, her } = this, t = f.three, who = [t.koishi, t.nagi, t.beru][i];
+    const { ctx, f, g, her } = this, t = f.three, who = [t.koishi, t.nagi, t.beru][i], c = f.cups[i].position, base = her.base;
     await this.show(async () => {
-      g.mark(`pour${i}`); void her.play('reach'); await this.fill4(i); void who.play('sip' as never); audio.sfx('breathe', { gain: 0.2 }); await ctx.wait(0.35); t.all((e) => { if (e !== who) void e.play('over'); });
-      if (i !== 0 && !this.is('pour0')) { const c = f.cups[0].position, x = c.x; void ctx.tween(0.18, (k) => { c.x = x + 0.10 * k; }); audio.sfx('scrape', { gain: 0.35, pitch: 7 }); }      // his cup has come a little nearer. Nobody has seen him do it
+      void her.walkTo([TEA[0], TEA[2]], { face: [TEA[0] - 2, TEA[2] - 0.4] }); g.mark(`pour${i}`); her.settle('holdOut'); audio.sfx('creak', { gain: 0.25, pitch: 6 });
+      await this.bring4([TEA[0] - 0.42, 1.20, TEA[2] - 0.12], 0.55); await this.bring4(this.over4(c), 0.5, 0.08); await this.tip(c); void ctx.tween(0.9, (q) => { f.steam.on[3 + i] = 0.7 * q; }); her.settle(base); void this.home4(); void who.play('sip' as never); audio.sfx('breathe', { gain: 0.2 }); await ctx.wait(0.35); t.all((e) => { if (e !== who) void e.play('over'); });
+      if (i !== 0 && !this.is('pour0')) { const o = f.cups[0].position, x = o.x; void ctx.tween(0.18, (q) => { o.x = x + 0.06 * q; }); audio.sfx('scrape', { gain: 0.35, pitch: 7 }); }      // his cup has come a little nearer. Nobody has seen him do it
       await ctx.wait(0.5);
     });
     this.wait4();
@@ -601,8 +624,8 @@ export class Evening {
   private async ahem(): Promise<void> { const { ctx, f } = this; f.three.all((e, _w, i) => { ctx.after(i * 0.30, () => { void e.play('ahem'); audio.sfx('cough', { pitch: [-9, -5, -2][i], gain: 0.6, pan: [-0.1, 0.35, -0.4][i] }); }); }); await ctx.wait(1.5); }
   /** Her own cup. Oh no. */
   private async mine(): Promise<void> {
-    if (this.served) { await this.together(); return; } const { ctx, f, her } = this, k = f.kettle, y = k.position.y;
-    await this.show(async () => { void her.play('reach'); await ctx.tween(0.35, (t) => { k.position.y = y + 0.10 * t; k.rotation.y = 0.5 + 0.25 * t; }); await this.ahem(); await ctx.tween(0.25, (t) => { k.position.y = y + 0.10 * (1 - t); k.rotation.y = 0.75 - 0.25 * t; }); audio.sfx('tok', { gain: 0.3 }); });
+    if (this.served) { await this.together(); return; } const { ctx, f, her } = this, k = f.kettle, y = KETTLE[1];
+    await this.show(async () => { void her.play('reach'); await ctx.tween(0.35, (t) => { k.position.y = y + 0.05 * t; k.rotation.y = 0.5 + 0.25 * t; }); await this.ahem(); await ctx.tween(0.25, (t) => { k.position.y = y + 0.05 * (1 - t); k.rotation.y = 0.75 - 0.25 * t; }); audio.sfx('tok', { gain: 0.3 }); });
   }
   private get served(): boolean { return this.is('pour0') && this.is('pour1') && this.is('pour2'); }
   /** All three have tea. If she does nothing now, that is exactly right. */
@@ -611,9 +634,19 @@ export class Evening {
   private async together(): Promise<void> {
     if (this.is('tea')) return; const { ctx, f, g, her } = this, t = f.three;
     await this.show(async () => {
-      void this.cam('three', 1.4); void her.play('reach'); await ctx.wait(0.5); await this.ahem(); await ctx.wait(0.9);
-      for (const [n, e] of [t.beru, t.nagi, t.koishi].entries()) ctx.after(n * 0.26, () => { void e.play('fetch'); audio.sfx('scrape', { gain: 0.25, pitch: 4 + n * 2 }); }); await ctx.wait(1.12); audio.sfx('clap', { gain: 0.35, pitch: 6 }); await ctx.wait(1.6);
-      t.all((e) => { void e.play('together'); }); audio.sfx('chime', { gain: 0.35 }); await ctx.wait(0.45); await this.fill4(3, 1.35); this.cupsOut(); t.all((e) => { void e.play('sip' as never); }); await ctx.wait(0.8);
+      void this.cam('tea', 1.4); const base = her.base, k = f.kettle, mine = f.cups[3].position, bases = [t.koishi, t.nagi, t.beru].map((e) => e.base), hands = { at: k.position, all: 0 };
+      await Promise.race([her.walkTo([TEA[0], TEA[2]], { face: [TEA[0] - 2, TEA[2]] }), ctx.wait(2.5)]); await this.ahem(); await ctx.wait(0.8);
+      // one hand goes to the handle, a second, a third. They meet, and nobody was ever there
+      for (const [n, e] of [t.beru, t.nagi, t.koishi].entries()) ctx.after(n * 0.26, () => { void e.play('fetch'); audio.sfx('scrape', { gain: 0.25, pitch: 4 + n * 2 }); }); await ctx.wait(1.12); audio.sfx('clap', { gain: 0.35, pitch: 6 }); void ctx.tween(1.1, (q) => { k.rotation.z = Math.sin(q * 22) * 0.16 * (1 - q); }, ease.linear); await ctx.wait(1.5);
+      // so she does the only thing that is left: she holds out her empty cup, with both hands
+      const from = mine.clone(), held = [TEA[0] - 0.36, 0.60 + her.pos.y, TEA[2] + 0.02] as const, cup = (q: number): void => { mine.set(lerp(from.x, held[0], q), lerp(from.y, held[1], q) + Math.sin(q * Math.PI) * 0.35, lerp(from.z, held[2], q)); };
+      her.settle('holdOut'); audio.sfx('glass', { gain: 0.3 }); await ctx.tween(0.6, cup, ease.inOut); await ctx.wait(1.3);
+      // and it goes from hand to hand
+      t.all((e) => { e.passing = hands; e.lookAt({ pos: k.position }); e.settle('pass'); }); audio.sfx('creak', { gain: 0.3, pitch: 4 }); const tok = (who: 'lantern' | 'stone' | 'river', p: number): void => { audio.sfx('say', { who, pitch: p, gain: 0.5 }); audio.sfx('tok', { gain: 0.25, pitch: p }); };
+      await this.bring4([-0.78, 1.24, -0.95], 0.8, 0.1); tok('lantern', 3); await ctx.wait(0.35); await this.bring4([1.02, 1.20, -1.02], 0.95, 0.35); tok('stone', 5); await ctx.wait(0.35); await this.bring4([1.34, 1.26, -0.12], 0.6, 0.1); tok('river', 7); await ctx.wait(0.3);
+      void ctx.tween(0.5, (q) => { hands.all = 0.75 * q; }); audio.sfx('chime', { gain: 0.35 }); await this.bring4(this.over4(mine), 0.85, 0.12); await this.tip(mine); void her.play('nod'); await ctx.wait(0.4);
+      void ctx.tween(0.5, (q) => { hands.all = 0.75 * (1 - q); }); await this.home4(0.8); t.all((e, _w, n) => { e.settle(bases[n]); e.lookAt(null); delete e.passing; });
+      her.settle(base); t.all((e) => { void e.play('sip' as never); }); void ctx.tween(0.7, (q) => cup(1 - q), ease.inOut).then(() => { mine.set(...CUPS[3]); this.cupsOut(); }); await ctx.wait(0.8);
       void her.walkTo([1.46, 1.68], { face: [2.12, 2.3] }); void g.fox.sit([3.05, 1.15], { speed: 3.4, look: [2.12, 0.5, 2.3] }); void this.cam('cup', 1.6); await ctx.wait(1.4); audio.sfx('breathe', { gain: 0.3 }); await f.breath(ctx, 1); g.mark('tea'); this.leafInCup(); const p = f.pieces.get('leaf'); p.show = 0; void f.pieces.grow(p, 1, 0.5); audio.sfx('plip'); await ctx.wait(1.9); void f.breath(ctx, 0); g.fox.follow(); void this.cam('ring', 1.4); await ctx.wait(0.8);
     });
   }
@@ -659,7 +692,7 @@ export class Evening {
 
   /** Everyone knows what it is called. Two of them can write it. */
   private async nameless(): Promise<void> {
-    const { ctx, f, g } = this, t = f.three, P = f.pieces, fox = g.fox; if (this.held) { P.held = null; this.her.settle('stand'); } for (const id of ['toy', 'toy1', 'toy2']) if (P.get(id).show > 0) void P.grow(P.get(id), 0, 0.4); this.slots.clear(); if (fox.mode !== 'stay') void fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' }); await ctx.wait(0.6); void this.cam('tag', 1.8); await ctx.wait(1.4); void g.tell('s43.tag'); await ctx.wait(2.2); void this.cam('ring', 1.8);
+    const { ctx, f, g } = this, t = f.three, P = f.pieces, fox = g.fox; if (this.held) { P.held = null; this.her.settle('stand'); } for (const id of ['toy', 'toy1', 'toy2']) if (P.get(id).show > 0) void P.grow(P.get(id), 0, 0.4); this.slots.clear(); if (fox.mode !== 'stay') void fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' }); await ctx.wait(0.6); void this.cam('tag', 1.8); await ctx.wait(1.2); f.board.visible = false; /* somebody has taken the paper down, nobody has seen who: from now on the fox stands there, and it is made of writing itself */ await ctx.wait(0.2); void g.tell('s43.tag'); await ctx.wait(2.2); void this.cam('ring', 1.8);
     const bring = async (ids: readonly string[], kind: Kind, from: V3): Promise<void> => { for (const [i, id] of ids.entries()) { const p = P.get(id); p.set({ at: from, size: 0.5 }); p.show = 1; p.where = 'busy'; void P.fly(p, fitting(kind, i, 3), 0.7, 0.8).then(() => { p.where = `rack:${kind}${i}`; p.size = 1; p.dirty = true; audio.sfx(kind === 'slat' ? 'clap' : 'ornament', { pitch: -4, gain: 0.5 }); }); await ctx.wait(0.26); } await ctx.wait(0.7); };
     void t.nagi.play('yours'); audio.cue('tegami'); void this.say.nagi.say({ text: 'てがみ。', romaji: 'Tegami.' }, { hold: 1.8 }); await bring(['te', 'ga', 'mi3'], 'slat', [t.nagi.pos.x + 0.1, 1.2, t.nagi.pos.z + 0.3]);
     void t.beru.play('yours'); audio.cue('tegami'); void this.say.beru.say({ text: 'テガミ。', romaji: 'Tegami.' }, { hold: 1.8 }); ctx.after(1.1, () => { void ctx.reveal.flood(CHAN.lit, [RACK.at[0], 1.3, RACK.at[2]], { seconds: 0.6, reach: 3 }); }); await bring(['te2', 'ga2', 'mi4'], 'lamp', [t.beru.pos.x, 1.4, t.beru.pos.z + 0.3]);
@@ -719,7 +752,7 @@ export class Evening {
   private at3(p: Piece): V3 { return [p.pos.x, p.pos.y, p.pos.z]; }
   /** The old lady goes by herself: she hops, and she is not slow. */
   private async hops(to: V3): Promise<void> {
-    const { ctx, f } = this, m = f.mum.mesh; if (this.carrying) this.down(); f.mum.towel.visible = false; const a = m.position.clone(), n = Math.max(3, Math.round(Math.hypot(to[0] - a.x, to[2] - a.z) / 0.9)), yaw = Math.atan2(to[0] - a.x, to[2] - a.z); let i = 0;
+    const { ctx, f } = this, m = f.mum.mesh; if (this.carrying) this.down(); const a = m.position.clone(), n = Math.max(3, Math.round(Math.hypot(to[0] - a.x, to[2] - a.z) / 0.9)), yaw = Math.atan2(to[0] - a.x, to[2] - a.z); let i = 0;
     await ctx.tween(n * 0.24, (k) => { const x = lerp(a.x, to[0], k), z = lerp(a.z, to[2], k); m.position.set(x, land(x, z) + Math.abs(Math.sin(k * n * Math.PI)) * 0.26, z); m.rotation.set(0, yaw, Math.sin(k * n * Math.PI * 2) * 0.05); if (Math.floor(k * n) !== i) { i = Math.floor(k * n); audio.sfx('tok', { gain: 0.4 }); } }, ease.linear); this.mumAt();
   }
 

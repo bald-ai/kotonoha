@@ -14,7 +14,7 @@ import { ease } from '../core/ease';
 import type { Actor } from '../core/actor';
 import { lerp, type V3 } from '../kit/geo';
 import { Elders } from './a4s3-cast';
-import { bill, chopstick, cup, dent, EKIBEN, ekiben, Fire, HASHI, mittens, pole, POLE, tent, TENT, track, fitting, kettle, lid, mother, onSignal, plank, rack, Rider, sack, signal, Steam, sweets, table, TIN, tin, towel, type TinName } from './a4s3-things';
+import { bill, chopstick, cup, dent, EKIBEN, ekiben, Fire, HASHI, mittens, pole, POLE, tent, TENT, track, fitting, bathing, kettle, lid, mother, onSignal, plank, rack, Rider, sack, signal, Steam, sweets, table, TIN, tin, towel, type TinName } from './a4s3-things';
 import { HEARTH, land, plain, PLANK, polar, POST, RACK, RING, SPRING, summitPlace, type Place } from './a4s3-place';
 import { Pieces, type PieceDef, type Pose, type Stuff } from './a4s3-pieces';
 
@@ -48,7 +48,7 @@ export const PIECES: readonly PieceDef[] = [
 ];
 
 export interface Tin { box: Mesh; lid: Mesh; inside: Mesh; at: V3; yaw: number; /** ink numbers in f.writing.signs; the first is the gap (never filled by itself) */ gap: number; stain: number; open: number }
-export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-0.98, 0, 2.86] as V3 } as const;
+export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-1.38, 0, 2.92] as V3 } as const;
 /** Beru's tent on his side of the fire, Nagi's pole on hers. Both labels have lost a sign: this can wait. */
 export const TENT_AT = { at: [-5.75, 0, -2.75] as V3, yaw: 0.30 } as const;
 export const POLE_AT: V3 = [4.55, 0, -3.75];
@@ -58,7 +58,9 @@ export const EKIBEN_AT = { at: [-4.95, 0, -1.69] as V3, yaw: 0.20 } as const;
 /** The sack stands behind the stand, where he thinks nobody looks. */
 export const SACK: V3 = [-4.05, 0, 1.55];
 /** Where cups stand: on the rim of the hearth, one in front of each, and hers on the flat stone by the stand. */
-export const CUPS: readonly V3[] = [polar(140, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(97, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(222, HEARTH.r - 0.12, HEARTH.h - 0.012), [2.12, 0.30, 2.30]];
+export const CUPS: readonly V3[] = [polar(128, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(82, HEARTH.r - 0.12, HEARTH.h - 0.012), polar(252, HEARTH.r - 0.12, HEARTH.h - 0.012), [2.12, 0.30, 2.30]];
+/** Where she pours: in the gap between the benches, in front of the fire, seen from the side. */
+export const TEA: V3 = [1.10, 0, 1.02];
 /** A stone in the hollow on this bank (a = hers, b = the far one). The sign looks at the viewer, the plank rests on its head. */
 export const hollow = (k: 'a' | 'b'): Pose => { const p = PLANK[k]; return { at: [p[0], land(p[0], p[2]) - 0.05, p[2]], yaw: 0, lean: 0 }; };
 export const PLANK_Y = Math.max(land(PLANK.a[0], PLANK.a[2]), land(PLANK.b[0], PLANK.b[2])) - 0.05 + 0.41 + 0.04;
@@ -66,7 +68,7 @@ export const KETTLE: V3 = [0.02, 1.80, 0];
 
 export class Fireside {
   three!: Elders; pieces!: Pieces; fire!: Fire; steam!: Steam;
-  kettle!: Mesh; readonly cups: Mesh[] = [];
+  kettle!: Mesh; /** tea on its way into a cup: scale.y = how far it falls */ stream!: Mesh; readonly cups: Mesh[] = [];
   tins!: Record<TinName, Tin>;
   mum!: { mesh: Mesh; sign: number; towel: Mesh; /** where the sign on her front is right now */ face(): { at: V3; rot: [number, number, number, number]; yaw: number } };
   readonly beam: { value: number };
@@ -99,6 +101,7 @@ export class Fireside {
     // ── the kettle and four cups
     const k = c.geo(72); kettle(k, fire); this.kettle = c.prop(k); this.kettle.position.set(...KETTLE); this.kettle.rotation.y = 0.5;
     const tone = ['#8fa3b0', '#cfe0dc', '#e7b36a', '#d9705a'];
+    const pour = c.geo(79); pour.rod([0, 0, 0], [0, -1, 0], 0.011, { sides: 5, color: '#b7cc86', kind: 'matte', word: 63 }); this.stream = c.prop(pour); this.stream.visible = false;
     for (let i = 0; i < 4; i++) { const g2 = c.geo(73 + i); cup(g2, 63, tone[i], i === 0 ? 0.82 : 1); const m = c.prop(g2); m.position.set(...CUPS[i]); m.visible = false; this.cups.push(m); }
     await rest();
     // ── the presents
@@ -123,7 +126,7 @@ export class Fireside {
       this.clues = { hashi: [TABLE_AT[0] + card[0], TABLE_AT[1] + card[1], TABLE_AT[2] + card[2]], caddy: [TABLE_AT[0] + tea[0], TABLE_AT[1] + tea[1], TABLE_AT[2] + tea[2]], ekiben: at }; }
     await rest();
     // ── his mother
-    const mg = c.geo(84), m = mother(mg, c.ch('女')), M = c.prop(mg, { shadow: 'live' }), tg = c.geo(85); towel(tg); const T = c.prop(tg); T.visible = false;
+    const mg = c.geo(84), m = mother(mg, c.ch('女')), M = c.prop(mg, { shadow: 'live' }), tg = c.geo(85); towel(tg); const T = c.prop(tg); T.visible = false; const bg2 = c.geo(105); bathing(bg2, land); c.prop(bg2);
     const q = new Quaternion(), v = new Vector3(), e = new Euler(0, 0, 0, 'YXZ');
     this.mum = { mesh: M, towel: T, sign: this.writing.add(M, '女', m.sign, m.size, { color: [0.045, 0.035, 0.05] }), face: () => { M.updateMatrix(); v.set(m.sign[0], m.sign[1], m.sign[2] + 0.02).applyMatrix4(M.matrix); e.copy(M.rotation); q.setFromEuler(e); return { at: [v.x, v.y, v.z], rot: [q.x, q.y, q.z, q.w], yaw: M.rotation.y }; } };
     await rest();
@@ -219,7 +222,7 @@ export function endState(f: Fireside): void {
   const { ctx, three, pieces } = f;
   f.place.sky.at(5); f.place.sky.wet(1); f.place.melt.value = 4.6; three.turn = 180; f.fire.set(1);
   for (const ch of [0, ctx.ch('火'), ctx.ch('女'), ctx.ch('橋'), ctx.ch('葉'), CHAN.koishi, CHAN.nagi, CHAN.beru]) ctx.reveal.set(ch, 1);
-  f.presentsOpen(); f.packed(1); f.layPlank(); f.board.visible = true; for (const c of f.cups) c.visible = true; for (let i = 3; i < 7; i++) f.steam.on[i] = 0.6; f.steam.on[2] = 0.7;
+  f.presentsOpen(); f.packed(1); f.layPlank(); for (const c of f.cups) c.visible = true; for (let i = 3; i < 7; i++) f.steam.on[i] = 0.6; f.steam.on[2] = 0.7;
   f.hideAll(pieces.list.map((p) => p.id));
   const st = pieces.get('chop'), br = pieces.get('bridge'); st.show = br.show = 1; const other = store.is('a4s3.swap'); st.set(hollow(other ? 'b' : 'a')); br.set(hollow(other ? 'a' : 'b')); st.where = br.where = 'plank';
   for (const k of ['tent', 'pole'] as const) if (store.is(`a4s3.mend.${k}`)) { f.mended(k); if (k === 'pole') f.mitts.visible = false; else ctx.reveal.set(CHAN.tent, 1); }

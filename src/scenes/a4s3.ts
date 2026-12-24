@@ -20,6 +20,8 @@ export const SHOTS = {
   /** The three, close enough for a look over the shoulder. */
   gag: { look: [-0.40, 1.02, 0.35], yaw: 0, pitch: 13, fov: 26, frame: [8.3, 4.67], parallax: 0.5, tall: { look: [-0.5, 1.7, 0.35], frame: [7.4, 10.7] } },
   three: { look: [0.42, 1.06, 0.1], yaw: 0, pitch: 11, fov: 26, frame: [6.5, 3.66], parallax: 0.5, tall: { look: [0.2, 1.5, 0.1], frame: [5.9, 8.5] } },
+  /** Tea: the three, the fire, and her in front of it. */
+  tea: { look: [0.42, 1.0, 0.15], yaw: 0, pitch: 13, fov: 26, frame: [5.0, 2.81], parallax: 0.4, tall: { look: [0.42, 1.6, 0.15], frame: [5.0, 7.2] } },
   /** His corner of the bench. */
   table: { look: [-0.15, 0.62, 1.9], yaw: 0, pitch: 16, fov: 26, frame: [2.6, 1.46], parallax: 0.3 },
   beru: { look: [-1.30, 1.52, -1.3], yaw: -6, pitch: 5, fov: 26, frame: [3.5, 1.97], parallax: 0.4 },

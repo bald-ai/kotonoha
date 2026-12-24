@@ -7,6 +7,7 @@
  */
 import { Object3D, Vector3, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
+import { fx } from '../fx';
 import type { Courier } from '../chars';
 import type { V2 } from '../kit/geo';
 import { ease } from '../core/ease';
@@ -72,7 +73,7 @@ export class Play {
   fruitAt: FruitAt = 'none';
   /** Used by the camera and the eyes of everybody while it rolls. */
   readonly fruitPos = { pos: new Vector3() };
-  private readonly crystal: Mesh;
+  private readonly crystal: Mesh; private glint = 0;
   private crystalAt: 'none' | 'falling' | 'rest' | 'melting' = 'none';
   private readonly lid: Mesh;
   private readonly seed: Mesh;
@@ -354,7 +355,7 @@ export class Play {
 
   // ───────────────────────────────────────── the crystal
 
-  private corner(): V3 { const f = this.p.faces.tag; return [f.at[0] - 0.30, f.at[1] + 0.32, f.at[2] + 0.07]; }
+  private corner(): V3 { const f = this.p.faces.tag; return [f.at[0] - 0.46, f.at[1] + 0.46, f.at[2] + 0.07]; /* (on the corner of the tag, so that one can still read 水) */ }
   private async snow(live: boolean): Promise<void> {
     const c = this.ctx, m = this.crystal, to = this.corner(); this.crystalAt = 'falling'; m.visible = true;
     if (live) {
@@ -407,13 +408,14 @@ export class Play {
     if (this.bedBusy || this.s.planted || this.carrying) { if (this.s.planted) await this.empty(); return; }
     if (!this.reach('A')) return;
     const c = this.ctx, p = c.player as Courier, b = this.p.faces.lid.at; this.bedBusy = true;
+    void this.g.fox.sit([b[0] - 2.20, AT.box[2] + 0.95], { look: [b[0], b[2]] });   // (it used to sit down on ある)
     await p.walkTo([b[0] - 1.36, AT.box[2] + 0.42], { face: [b[0], b[2]] }); // beside it: the sentence on the box stays in sight
     audio.sfx('open'); await c.tween(0.45, (k) => { this.lidTo(k); this.lidText(); }, ease.back);
     const s = this.seed; s.visible = true; s.position.set(b[0], b[1] - 0.1, b[2]); s.rotation.set(0, 0, 0); s.scale.setScalar(1);
     this.g.confirm('中', 'box', { at: [b[0], b[1] + 0.9, b[2]] }); this.g.confirm('ある', 'box', { quiet: true });
     await c.tween(0.6, (k) => { s.position.y = b[1] - 0.1 + 0.62 * k; s.rotation.y = k * 6.28; }, ease.out); await c.wait(0.35);
     const a = s.position.clone(); await c.tween(0.5, (k) => { s.position.set(lerp(a.x, p.pos.x, k), lerp(a.y, p.pos.y + 0.62, k) + Math.sin(k * Math.PI) * 0.3, lerp(a.z, p.pos.z + 0.34, k)); s.scale.setScalar(1 - 0.35 * k); }, ease.inOut);
-    this.carrying = true; p.settle('carry'); this.bedBusy = false;
+    this.carrying = true; p.settle('carry'); this.bedBusy = false; this.g.fox.follow();
   }
   private async empty(): Promise<void> { const c = this.ctx; audio.sfx('open'); await c.tween(0.35, (k) => { this.lidTo(k); this.lidText(); }, ease.out); await c.wait(0.7); await c.tween(0.3, (k) => { this.lidTo(1 - k); this.lidText(); }, ease.in); audio.sfx('close'); }
   private async shut(): Promise<void> { await this.ctx.tween(0.28, (k) => { this.lidTo(1 - k); this.lidText(); }, ease.in); audio.sfx('close'); }
@@ -552,7 +554,7 @@ export class Play {
     // over the ice she glides
     const on = this.iceNav.on && this.at_ === 'I' && y < 0.2 && isle(x, z) > 1.1; p.speed = this.speed0 * (on ? 1.7 : 1); p.stride = on ? 1.15 : 0.55; p.surface = on ? 'stone' : this.ground(x, y, z);
     if (this.carrying) { const s = this.seed; s.position.set(p.pos.x + Math.sin(p.yaw) * 0.36, p.pos.y + 0.60 + Math.sin(c.time * 6) * 0.01 * p.gait, p.pos.z + Math.cos(p.yaw) * 0.36); s.rotation.set(0, p.yaw, 0); }
-    if (this.crystalAt === 'rest') { const m = this.crystal, k = 1 + 0.10 * Math.sin(c.time * 2.4); m.scale.setScalar(k); m.rotation.z = 0.3 + c.time * 0.35; }
+    if (this.crystalAt === 'rest') { const m = this.crystal, k = 1 + 0.10 * Math.sin(c.time * 2.4); m.scale.setScalar(k); m.rotation.z = 0.3 + c.time * 0.35; if (c.time > this.glint) { this.glint = c.time + 3.2; fx.sparkle([m.position.x + 0.12, m.position.y + 0.16, m.position.z + 0.12]); } }
     const f = y > TOP - 1 ? TOP : y > 1.7 && z < -4 ? LEDGE : 0; if (f !== this.floor && Math.abs(y - f) < 0.2) { this.floor = f; this.g.mark('floor', f); }
     this.camera(dt, x, y, z);
     for (let i = 0; i < 4; i++) { const m = this.p.panels[i].position, t = this.p.sea.at(PANELS[i], m.x, m.y + 1.5, m.z), a = t === 0 ? 1 : t === 1 ? 0.3 : 0; if (this.ink[i] !== a) { const d = a - this.ink[i]; this.ink[i] = Math.abs(d) < 0.02 ? a : this.ink[i] + d * Math.min(1, dt * 3); this.paper.setOpacity(this.panel[i], this.ink[i]); } }
@@ -613,6 +615,6 @@ function pondFloor(): V2[] {
 }
 /** A snow crystal as big as a hand: six arms, each with two pairs of thorns. */
 function crystal(g: Geo): void {
-  const bar = (a: V3, b: V3, w: number) => g.rod(a, b, w, { sides: 4, kind: 'glass', color: '#5fa8d8', word: 63, line: 'normal' });
-  g.group(() => { for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), at = (r: number, o: number): V3 => [c * r - s * o, s * r + c * o, 0]; bar([0, 0, 0], at(0.34, 0), 0.024); for (const [r, o] of [[0.15, 0.085], [0.24, 0.065]] as const) for (const k of [-1, 1]) bar(at(r, 0), at(r + o * 0.75, o * k), 0.016); } g.prism(6, 0.075, 0.03, { kind: 'glass', color: '#dff1fb', word: 63 }).rotX(Math.PI / 2).move(0, 0, 0.0); }, { oneId: true });
+  const bar = (a: V3, b: V3, w: number) => g.rod(a, b, w, { sides: 4, kind: 'emissive', color: '#86d0ff', word: 63, id: 0 }); // light and no ink line: it is the only clue to the ice, and with lines round every arm it looked like a beetle
+  g.group(() => { for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), at = (r: number, o: number): V3 => [c * r - s * o, s * r + c * o, 0]; bar([0, 0, 0], at(0.34, 0), 0.028); for (const [r, o] of [[0.15, 0.085], [0.24, 0.065]] as const) for (const k of [-1, 1]) bar(at(r, 0), at(r + o * 0.75, o * k), 0.019); } g.prism(6, 0.075, 0.03, { kind: 'emissive', color: '#f4fbff', word: 63, id: 0 }).rotX(Math.PI / 2).move(0, 0, 0.0); }, { id: 0 }).scale(1.45);
 }
