@@ -3,6 +3,7 @@
  * stands in front covers what stands behind, as in a real key block. A piece belongs to a field (a red sign asks for its colour) or to nobody: those
  * get their colour when everything else has it.
  */
+import { verticalForm } from '../../lang/kana';
 import { BLOCKS, type BlockId, type Box } from './blocks';
 import { AKA, PAPER, area, curve, oval, rand, trace, type G, type Poly } from './pen';
 
@@ -59,6 +60,8 @@ function sealAt(g: G, x: number, y: number, z: number, a: number): void {
   const r = rand(5), q: Poly = [], n = 9, h = z / 2; for (let k = 0; k < 4; k++) for (let i = 0; i < n; i++) { const u = (i / n - 0.5) * z, d = h + (r() - 0.5) * 2.6 - (i === 0 ? 3.5 : 0), e = k === 0 ? [u, -d] : k === 1 ? [d, u] : k === 2 ? [-u, d] : [-d, -u]; q.push([x + e[0], y + e[1]]); }
   g.save(); g.globalAlpha = Math.min(1, a * 1.6); area(g, q, '#c22f1d'); g.strokeStyle = '#fbefdc'; g.lineWidth = z * 0.07; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); trace(g, curve([[x - z * 0.24, y + z * 0.22], [x - z * 0.24, y - z * 0.1], [x + z * 0.02, y - z * 0.26], [x + z * 0.27, y - z * 0.27, 1], [x + z * 0.25, y + z * 0.02], [x + z * 0.06, y + z * 0.22]], true, 4)); g.moveTo(x - z * 0.34, y + z * 0.33); g.lineTo(x + z * 0.12, y - z * 0.12); g.stroke(); g.restore();
 }
+/** A sign in a line that runs from top to bottom: ー stands upright there. */
+function upright(g: G, ink: Look['ink'], c: string, x: number, y: number, z: number, color: string): void { if (verticalForm(c) !== 'bar') { ink(c, x, y, z, color); return; } g.save(); g.translate(x, y); g.rotate(Math.PI / 2); g.scale(1, -1); ink(c, 0, 0, z, color); g.restore(); }
 export function draw(g: G, s: Sheet, o: Look): void {
   const alive = o.alive ?? 0, F = FRAME, by = new Map(s.fields.map((f) => [f.id, f]));
   g.save(); area(g, [[0, 0], [1200, 0], [1200, 800], [0, 800]], PAPER);
@@ -90,13 +93,13 @@ export function draw(g: G, s: Sheet, o: Look): void {
   const n = s.fields.length, all = s.fields.reduce((k, f) => k + [...f.sign].length, 0) + (n - 1) * 0.45, z = Math.min(s.slip[2] ?? 42, 336 / all), sw = z + 20, sh = all * z + 22, [sx, sy] = s.slip, done = finished(s, o.on);
   area(g, [[sx, sy], [sx + sw, sy], [sx + sw, sy + sh], [sx, sy + sh]], done ? '#ecd59a' : PAPER);
   g.strokeStyle = '#2b2428'; g.lineWidth = 2.6; g.strokeRect(sx, sy, sw, sh); g.lineWidth = 1; g.strokeRect(sx + 5, sy + 5, sw - 10, sh - 10);
-  let row = sy + 11; for (const f of s.fields) { const ok = state(f, o.on[f.id]).ok; for (const c of f.sign) { if (ok) o.ink(c, sx + sw / 2, row + z / 2, z * 0.88, '#2b2428'); else area(g, oval(sx + sw / 2, row + z / 2, 2.2, 2.2, 8), '#b9a98c'); row += z; } row += z * 0.45; }
+  let row = sy + 11; for (const f of s.fields) { const ok = state(f, o.on[f.id]).ok; for (const c of f.sign) { if (ok) upright(g, o.ink, c, sx + sw / 2, row + z / 2, z * 0.88, '#2b2428'); else area(g, oval(sx + sw / 2, row + z / 2, 2.2, 2.2, 8), '#b9a98c'); row += z; } row += z * 0.45; }
   if (o.signs !== false) for (const f of s.fields) {
     const on = o.on[f.id] ?? [], q = state(f, on); if (q.ok) continue;
     const text = [...left(f, q.rest)], size = f.size ?? 54, down = !!f.down; const old = q.other ? 0.8 : 1; g.save();
     // the artist's red ink: the paper round it is rubbed a little lighter, so that it can be read on top of black lines
     text.forEach((c, i) => { const m = i - (text.length - 1) / 2, x = f.at[0] + (down ? 0 : m * size * 0.98), y = f.at[1] + (down ? m * size : 0), w = g.createRadialGradient(x, y, size * 0.2, x, y, size * 0.74); w.addColorStop(0, 'rgba(248,241,224,0.94)'); w.addColorStop(0.62, 'rgba(248,241,224,0.78)'); w.addColorStop(1, 'rgba(248,241,224,0)'); area(g, oval(x, y, size * 0.74), w); });
-    text.forEach((c, i) => { const m = i - (text.length - 1) / 2; g.globalAlpha = old; o.ink(c, f.at[0] + (down ? 0 : m * size * 0.98), f.at[1] + (down ? m * size : 0), size, AKA); }); g.restore();
+    text.forEach((c, i) => { const m = i - (text.length - 1) / 2; g.globalAlpha = old; if (down) upright(g, o.ink, c, f.at[0], f.at[1] + m * size, size, AKA); else o.ink(c, f.at[0] + m * size * 0.98, f.at[1], size, AKA); }); g.restore();
   }
   g.restore();
 }
