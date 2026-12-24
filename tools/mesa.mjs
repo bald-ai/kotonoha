@@ -9,6 +9,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+// Mesa keeps the machine code of its shaders on disk and does not notice when the computer has got another processor over night (24 December: every picture
+// ended in "Illegal instruction"). So every kind of processor has a drawer of its own.
+if (!process.env.MESA_SHADER_CACHE_DIR) try { const cpu = fs.readFileSync('/proc/cpuinfo', 'utf8').split('\n\n')[0].split('\n').filter((l) => /^(model name|flags|stepping|model|cpu family)\s*:/.test(l)).join(); process.env.MESA_SHADER_CACHE_DIR = `/tmp/kotonoha-mesa/cache-${createHash('md5').update(cpu).digest('hex').slice(0, 8)}`; fs.mkdirSync(process.env.MESA_SHADER_CACHE_DIR, { recursive: true }); } catch { /* not Linux: Mesa's own place */ }
 function bridge() {
   const src = path.join(here, 'mesa.c'), dir = '/tmp/kotonoha-mesa', out = path.join(dir, `${createHash('md5').update(fs.readFileSync(src)).digest('hex').slice(0, 10)}.node`);
   if (!fs.existsSync(out)) {
