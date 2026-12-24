@@ -174,5 +174,7 @@ export class Pipeline {
   compile(close = false): void { for (const m of [this.edge, this.wash, this.print, this.brush]) this.lean.compileMaterial(m); if (this.proof) this.lean.compileMaterial(this.present); if (!close) this.compileRest(); }
   /** What a close view (SceneCtx.only) at full resolution doesn't need. */
   compileRest(): void { for (const m of this.others) this.lean.compileMaterial(m); }
-  get others(): RawShaderMaterial[] { return [this.present, this.sky]; }
+  get others(): RawShaderMaterial[] { return [this.present, this.sky, ...this.guests]; }
+  /** Shaders of other modules that hang in no scene but are needed from the first minute on (the ink that paints signs). */
+  readonly guests: RawShaderMaterial[] = [];
 }

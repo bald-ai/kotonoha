@@ -73,7 +73,7 @@ export class Ink {
   constructor(readonly app: App) {
     const p = app.pipe;
     const gpu = new InkGpu(p.lean);
-    this.painter = new InkPainter(gpu);
+    this.painter = new InkPainter(gpu); p.guests.push(this.painter.material);
     this.atlas = new InkAtlas(this.painter);
     setGlyphSwap(shown); // blindfold build
     this.depth = { // read through getters: the pipeline replaces its targets when the window changes

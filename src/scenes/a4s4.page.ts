@@ -251,6 +251,7 @@ export class LetterPage {
     // Lean calls a mesh "still" when it stands at the origin the first time it is drawn; this one never does.
     this.at.scale.setScalar(o.scale ?? 0.36); this.at.position.set(0, 0.001, 0); this.at.updateMatrixWorld();
     ctx.scene.add(this.paper);
+    void ctx.later(() => { if (!ctx.gone) pipe.lean.compileMaterial(this.lettering.material as RawShaderMaterial); return Promise.resolve(); }); // the engine prepares what hangs in the place; this hangs elsewhere, and only from the first picture on
     void ctx.opened.then(() => { if (!ctx.gone) pipe.letters.add(this.lettering); });
     ctx.own({ dispose: () => { this.lettering.removeFromParent(); (this.lettering.material as RawShaderMaterial).dispose(); (this.paper.material as RawShaderMaterial).dispose(); geo.dispose(); if (this.own) this.ink.dispose(); } });
     ctx.onUpdate((dt) => { this.bend2.w += dt; this.air.y += dt * this.airSpeed; this.at.updateMatrixWorld(); });

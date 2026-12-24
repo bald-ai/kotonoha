@@ -122,7 +122,7 @@ export class InkPainter {
   private readonly array: Float32Array;
   private readonly buffer: InstancedInterleavedBuffer;
   private readonly geometry = new InstancedBufferGeometry();
-  private readonly material: RawShaderMaterial;
+  readonly material: RawShaderMaterial;
   private readonly mesh: Mesh;
   private readonly range = { start: 0, count: 0 };
 
