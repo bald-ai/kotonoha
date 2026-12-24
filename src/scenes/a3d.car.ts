@@ -82,7 +82,7 @@ export class Car extends Actor {
       case 'ice': q.a.rz = o * 0.22 + 0.012 * Math.sin(t * 1.3); q.c.rz = o * 0.2; q.c.y = 0.10 * k.c; break;
       case 'soup': { const b = Math.max(0, Math.sin(t * 6.6)) * w; q.a.y = 0.05 * b + 0.12 * Math.abs(o); q.a.rz = 0.05 * Math.sin(t * 6.6 + 1) * w + o * 0.3; q.b.rz = o * 0.2; break; }
       case 'pudding': {
-        const up = k.c, flat = k.e; q.a.sx = q.a.sz = (1 - o * 0.10 - up * 0.05) * (1 - 0.0 * flat); q.a.sy = (1 + o * 0.16 + 0.014 * Math.sin(t * 2.1) + up * 0.10) * (1 - 0.97 * flat); q.b.rz = o * 0.16 * (1 - up * 0.6); q.b.rx = 0.02 * Math.sin(t * 1.7); q.b.x = -o * 0.06;
+        const up = k.c, flat = k.e; q.a.sx = q.a.sz = (1 - o * 0.10 - up * 0.05) * (1 - 0.0 * flat); q.a.sy = (1 + o * 0.16 + 0.014 * Math.sin(t * 2.1) + up * 0.10) * (1 - 0.97 * flat); q.b.rz = o * 0.16 * (1 - up * 0.6); q.b.rx = 0.02 * Math.sin(t * 1.7) + 0.55 * k.d; q.b.x = -o * 0.06;
         q.c.sx = q.c.sy = q.c.sz = Math.max(0.001, up); q.c.y = 0.12 * Math.sin(Math.min(1, up) * Math.PI) + (up > 0 ? 0 : -0.3); q.c.rz = -0.10 * up; q.e.sx = q.e.sz = Math.max(0.001, flat); q.e.sy = Math.max(0.001, flat); q.d.sx = q.d.sy = q.d.sz = 1; if (flat > 0.5) { q.open.sx = q.open.sy = q.open.sz = q.shut.sx = q.shut.sy = q.shut.sz = 0.001; } break;
       }
       case 'start': q.a.rz = 0.62 - 1.24 * k.a + o * 0.06; q.b.rz = 1.9 - 3.8 * Math.max(k.b, 0) + 0.05 * Math.sin(t * 9) * w; break;
