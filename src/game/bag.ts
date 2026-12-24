@@ -21,7 +21,7 @@ export interface Item {
   /** Belongs to the place where it was found and stays there. */
   readonly here?: boolean;
 }
-interface Rec { i: string; k?: Item['kind']; g?: string; p?: string; l?: string; o?: 1; h?: 1; at: SceneId; n?: 1; on?: string }
+export interface Rec { i: string; k?: Item['kind']; g?: string; p?: string; l?: string; o?: 1; h?: 1; at: SceneId; n?: 1; on?: string }
 interface Save { v: number; items: Rec[] }
 const init = (): Save => ({ v: 1, items: [] });
 
@@ -54,8 +54,10 @@ export class Bag {
   lay(id: string, spot: string | null): void { const r = this.rec(id); if (!r?.o || r.on === (spot ?? undefined)) return; if (spot) r.on = spot; else delete r.on; this.touch(); }
   /** She has looked at it. */
   look(id: string): void { const r = this.rec(id); if (r?.n) { delete r.n; this.touch(); } }
-  /** Leaving a place: its own things stay there. */
-  leave(place: SceneId): void { const l = this.list, keep = l.filter((r) => !(r.h && r.at === place)); if (keep.length !== l.length) { l.length = 0; l.push(...keep); this.touch(); } }
+  /** Leaving a place: its own things stay there. Returns them: whoever only goes to see another place finds them again when she comes back (bring). */
+  leave(place: SceneId): readonly Rec[] { const l = this.list, own = l.filter((r) => r.h && r.at === place); if (own.length) { const keep = l.filter((r) => !own.includes(r)); l.length = 0; l.push(...keep); this.touch(); } return own; }
+  /** Back in the place where they belong: what leave() has kept there. */
+  bring(things: readonly Rec[]): void { const l = this.list, more = things.filter((r) => !this.rec(r.i)); if (more.length) { l.push(...more); this.touch(); } }
 
   /**
    * What she can choose from right now, in the order she found it. `on` tells where a sign hangs at the moment, `known` whether the wind has agreed.

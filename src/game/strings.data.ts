@@ -668,4 +668,10 @@ export const STRINGS = {
   "from.elders": "from three old friends",
   "from.fox": "from the fox",
   "from.nobody": "from nobody. You found it yourself",
+  "fork.first": "Two ways. One is longer. It is not the wrong one.",
+  "goal.fork": "Two ways. Both signs can be read.",
+  "map.title": "The mountain",
+  "map.new": "Some of these lamps were not here before.",
+  "map.go": "Walk there",
+  "map.back": "Back to where you were",
 } as const;

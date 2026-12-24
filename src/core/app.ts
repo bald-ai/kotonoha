@@ -462,8 +462,9 @@ export class App {
   /**
    * Close the ink, swap the scene, open the ink.
    * cut: no ink, the last picture stays until the first one of the next place is ready. ink: 0 = paper, 1 = black ink. backdrop: only show it (title screen); the scene starts when begin() is called.
+   * back: she comes back to where she stood (`where`), not to the entrance.
    */
-  async go(id: string, spawn?: string, how: { ink?: number; cut?: boolean; backdrop?: boolean } = {}): Promise<void> {
+  async go(id: string, spawn?: string, how: { ink?: number; cut?: boolean; backdrop?: boolean; back?: boolean } = {}): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     const unlock = this.input.lock('scene'), from = this.ctx?.id ?? null, w = this.pipe.P.uWipe.value, cut = how.cut || params.cut;
@@ -485,7 +486,7 @@ export class App {
       this.pipe.lean.sweep();
       this.input.newPlace();
       if (this.skipping) { this.skipping = null; bus.emit('cutscene', { on: false }); } // it belonged to the place that is gone: "skip" must not run the new one
-      this.adopt(next, spawn, !from || how.backdrop ? (this.where?.(id, spawn) ?? null) : null);
+      this.adopt(next, spawn, !from || how.backdrop || how.back ? (this.where?.(id, spawn) ?? null) : null);
       if (how.backdrop) { bus.emit('scene:backdrop', { id }); if (first) this.live(0); } // (now everybody knows whether he is in the picture)
       await this.warm(next, first);
       const door = spawn && next.def.spawns[spawn] ? spawn : Object.keys(next.def.spawns)[0];

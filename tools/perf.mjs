@@ -21,7 +21,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args, open } from './chrome.mjs';
-import { build, root } from './build.mjs';
+import { build, climbTable, root } from './build.mjs';
 
 const o = args();
 const LIMIT = { calls: 80, tris: 300000, passes: 3, js50: 1, js95: 2, alloc: 4096, uploads: 0, links: 0, sync: 0, layouts: 0.1, build: 400, block: 50, size: 8 * 1048576 };
@@ -29,7 +29,8 @@ const file = o.file ? path.resolve(o.file) : path.join(root, o.who ? 'dist/perf-
 const N = Number(o.frames ?? 300), WARM = Number(o.warm ?? 5000), me = fileURLToPath(import.meta.url);
 const sorted = (a) => [...a].sort((x, y) => x - y), pct = (a, f) => (a.length ? sorted(a)[Math.min(a.length - 1, Math.floor(a.length * f))] : 0), med = (a) => pct(a, 0.5);
 /** The places in the order of the climb. */
-const CLIMB = ['prologue', 'a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1', 'a2s2', 'a2s3', 'a2s4', 'a2f', 'a3s1', 'a3s2', 'a3s3', 'a3s4', 'a4s1', 'a4s2', 'a4s3', 'a4s4', 'a4s4-bend', 'a4s4-letter', 'a4s4-home'];
+/** The detours that are in the tree stand between them, each behind its fork. */
+const CLIMB = ((road, t) => road.flatMap((p) => [p, ...t.detours.filter((d) => d.after === p).flatMap((d) => [`${d.id}-fork`, d.id])]))(['prologue', 'a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1', 'a2s2', 'a2s3', 'a2s4', 'a2f', 'a3s1', 'a3s2', 'a3s3', 'a3s4', 'a4s1', 'a4s2', 'a4s3', 'a4s4', 'a4s4-bend', 'a4s4-letter', 'a4s4-home'], climbTable());
 
 if (process.env.KOTONOHA_SLOT) await (o.climb ? climb() : part()); else await main();
 

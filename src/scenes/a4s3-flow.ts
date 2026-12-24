@@ -649,7 +649,7 @@ export class Evening {
       g.mark('done'); this.slots.clear(); store.set('a4s3.at', ''); g.fox.settle('lie'); for (const id of ['dog', 'flower', 'water2', 'heart', 'fire2']) void f.pieces.grow(f.pieces.get(id), 0, 0.5); void her.walkTo(LAST.her, { face: LAST.herYaw }); const lies = this.foxHome(); void this.cam('rack', 2.6); void ctx.tween(2.6, (k) => { f.place.sky.pan = 1 - k; }, ease.soft); await ctx.wait(2.4); t.koishi.lookAt([RACK.at[0], 1.0, RACK.at[2]]); void t.koishi.play('look'); await ctx.wait(1.2); await lies;
     });
     // IV-4 goes on in the same picture
-    void (game.have.includes('a4s4') ? ctx.app.go('a4s4', 'word', { cut: true }) : game.next());
+    void (game.have.includes('a4s4') && !game.visiting ? ctx.app.go('a4s4', 'word', { cut: true }) : game.next()); // (who only came to see it goes back to where she was)
   }
 
   // ─────────────────────────────────────────────────────────── the fox helps, by accident

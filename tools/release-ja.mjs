@@ -13,9 +13,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), name = process.argv[2] ?? 'partial-1';
 const def = JSON.parse(fs.readFileSync(path.join(root, 'tools/releases.json'), 'utf8'))[name], tmp = fs.mkdtempSync('/tmp/kotonoha-ja-');
-await build({ stdin: { contents: "export * from './src/lang/index.ts'; export { CLIMB } from './src/game/climb.ts';", resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', outfile: path.join(tmp, 'l.mjs'), logLevel: 'silent', charset: 'utf8' });
+await build({ stdin: { contents: "export * from './src/lang/index.ts'; export { placesAll } from './src/game/climb.ts';", resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', outfile: path.join(tmp, 'l.mjs'), logLevel: 'silent', charset: 'utf8' });
 const L = await import(pathToFileURL(path.join(tmp, 'l.mjs')).href); fs.rmSync(tmp, { recursive: true, force: true });
-const places = L.CLIMB.filter((p) => def.scenes.includes(p.id)), ids = new Set(places.map((p) => p.place)), title = Object.fromEntries(places.map((p) => [p.place, p.id]));
+const places = L.placesAll().filter((p) => def.scenes.includes(p.id)), ids = new Set(places.map((p) => p.place)), title = Object.fromEntries(places.map((p) => [p.place, p.id]));
 const esc = (s) => String(s ?? '').replace(/\|/g, '\\|'), rows = (head, list) => `| ${head.join(' | ')} |\n|${head.map(() => '---').join('|')}|\n${list.map((r) => `| ${r.map(esc).join(' | ')} |`).join('\n')}\n`;
 
 const signs = L.KANJI.filter((k) => ids.has(k.scene)), have = new Set(signs.map((k) => k.char)); let grew = true; const made = [];

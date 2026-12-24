@@ -270,6 +270,29 @@ export interface BookPlace {
   readonly act: number;
   readonly words: readonly BookWord[];
 }
+/** One place on the mountain page. */
+export interface MapPlace {
+  readonly id: string;
+  readonly title: string;
+  readonly sign: string;
+  readonly act: number;
+  /** A long way round, not the road. */
+  readonly detour: boolean;
+  /** dark = she has passed its sign and never been there · ink = she has been there, it is not over yet · colour = it is */
+  readonly state: 'dark' | 'ink' | 'colour';
+}
+export interface MapView {
+  /** In the order of the climb. What lies ahead of her is not in it. */
+  readonly places: readonly MapPlace[];
+  /** Where she is now: a place, a fork, or something else (the window). */
+  readonly at: string | null;
+  /** Where her climb is; another one than `at` while she is only visiting. */
+  readonly home: string;
+  /** She is visiting: where "Back to where you were" leads. title may be empty (a fork, the last page). */
+  readonly back: { readonly id: string; readonly title: string } | null;
+  /** May she walk away from here at all? */
+  readonly may: boolean;
+}
 export interface GamePort {
   // ── what she carries
   leaves(): readonly LeafView[];
@@ -316,7 +339,10 @@ export interface GamePort {
   places(): readonly { readonly id: string; readonly title: string; readonly act: number }[];
   /** From the cover: go on, or start again from the first snow. */
   begin(fresh?: boolean): Promise<void>;
+  /** To a place of the map; goBack() ends it, and so does the way out of that place. */
   visit(id: string): Promise<void>;
+  goBack(): Promise<void>;
+  map(): MapView;
 }
 
 declare module '../core/events' {

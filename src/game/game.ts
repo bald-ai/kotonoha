@@ -11,12 +11,12 @@ import { store } from '../core/store';
 import { ink, tintOf } from '../ink/app';
 import { fuse, joinKanji, kanji, newIn } from '../lang';
 import type { SceneId } from '../lang/types';
-import { Bag, type Item } from './bag';
-import { CLIMB, climbOf, nextPlace, opensAct, placeDef, placeTitle, type PlaceDef } from './climb';
+import { Bag, type Item, type Rec } from './bag';
+import { CLIMB, climbOf, forkId, forkOf, nextPlace, onward, opensAct, passed, placeDef, placesAll, placeTitle, roadOf, type PlaceDef } from './climb';
 import { entry, entryOf, signsIn } from './dict';
 import { Diary } from './diary';
 import { Lexicon } from './lexicon';
-import { NullUi, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type SignView, type UiPort } from './ports';
+import { NullUi, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type MapPlace, type MapView, type SignView, type UiPort } from './ports';
 import { hasStr, str, strs, type StrId } from './strings';
 import { FoxMind } from './fox';
 import { installSteps } from './steps';
@@ -27,8 +27,14 @@ export type Gag = (sign: string, on: { readonly at: readonly [number, number, nu
 /** Something happens wherever she is when she joins two signs that nobody asked for (§0.6). */
 export type Extra = (sign: string, ctx: SceneCtx) => Promise<void> | void;
 
-interface Here { v: number; /** Last checkpoint; at = false: at the entrance. */ scene: string; at: boolean; x: number; y: number; z: number; yaw: number; been: string[]; /** She has read the letter. */ done: boolean; /** … in an earlier climb. */ before: boolean }
-const here0 = (): Here => ({ v: 2, scene: '', at: false, x: 0, y: 0, z: 0, yaw: 0, been: [], done: false, before: false });
+/** Where she stood when she went off to see another place, and the things that stay there. */
+interface Back { scene: string; at: boolean; x: number; y: number; z: number; yaw: number; things?: readonly Rec[] }
+interface Here {
+  v: number; /** Last checkpoint; at = false: at the entrance. */ scene: string; at: boolean; x: number; y: number; z: number; yaw: number; been: string[]; /** She has read the letter. */ done: boolean; /** … in an earlier climb. */ before: boolean;
+  /** She is only visiting: here her climb goes on. null = she is where her climb is. */ back: Back | null;
+  /** Places she has left at their end. Climbs from before the detours have none: what lies behind her on the road is over, too. */ over: string[];
+}
+const here0 = (): Here => ({ v: 2, scene: '', at: false, x: 0, y: 0, z: 0, yaw: 0, been: [], done: false, before: false, back: null, over: [] });
 /** What stays when she starts again. */
 const KEEP = ['settings', 'gift'];
 
@@ -62,8 +68,8 @@ export class Game implements GamePort {
     // Many small changes in one frame are one message.
     app.late.push(() => { if (this.dirty) { this.dirty = false; bus.emit('book:changed'); } });
     bus.on('scene:enter', (e) => this.entered(e.id, e.from));
-    bus.on('scene:backdrop', (e) => audio.soon(placeDef(e.id)?.music));
-    bus.on('scene:leave', (e) => { audio.soon(placeDef(e.to)?.music); this.hold(null); this.setGoal(null); /* the next place has its own; the pause page said 'Find a way across.' in the theatre */ this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); this.outs.length = 0; this.ui.wayOut(false); this.diary.close(); for (const n of LOOPS) audio.loop(n, 0); /* rivers and crickets stay where they are; the next place asks for its own */ if (this.place) this.bag.leave(this.place.place); });
+    bus.on('scene:backdrop', (e) => audio.soon(this.tune(e.id)));
+    bus.on('scene:leave', (e) => { audio.soon(this.tune(e.to)); this.hold(null); this.setGoal(null); /* the next place has its own; the pause page said 'Find a way across.' in the theatre */ this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); this.outs.length = 0; this.ui.wayOut(false); this.diary.close(); for (const n of LOOPS) audio.loop(n, 0); /* rivers and crickets stay where they are; the next place asks for its own */ if (this.place) { const left = this.bag.leave(this.place.place), b = this.here.back; if (b?.scene === e.id && left.length) b.things = left; } });
     bus.on('word:named', (e) => { this.layers(); this.stage?.signs.fill(e.word); });
     // What she has just used keeps its card away, so that she sees what happens there, until she points at it anew.
     bus.on('use:start', (e) => { if (this.app.ctx?.items.get(e.id)?.def.quiet) return; this.quiet(e.id); });
@@ -95,8 +101,10 @@ export class Game implements GamePort {
   get have(): readonly string[] { return this.app.sceneIds; }
   /** Row of the climb table for the scene on stage. Test scenes have none. */
   get place(): PlaceDef | null { return this.app.ctx ? (placeDef(this.app.ctx.id) ?? null) : null; }
-  /** Place id for situations: 'a1.trailhead', or the scene's own id in test scenes. */
-  placeId(ctx: SceneCtx): SceneId { return (placeDef(ctx.id)?.place ?? ctx.id) as SceneId; }
+  /** The music of a place; a fork still has the one of the place behind her. */
+  private tune(id: string): PlaceDef['music'] | undefined { return placeDef(forkOf(id)?.after ?? id)?.music; }
+  /** Place id for situations: 'a1.trailhead', or the scene's own id in test scenes. What she sees at a fork belongs to the place she comes from. */
+  placeId(ctx: SceneCtx): SceneId { return (placeDef(forkOf(ctx.id)?.after ?? ctx.id)?.place ?? ctx.id) as SceneId; }
   private get here(): Here { return store.section('here', here0); }
 
   private entered(id: string, from: string | null): void {
@@ -107,8 +115,9 @@ export class Game implements GamePort {
       const v = her.pos.clone().set(h.x, h.y, h.z);
       if (ctx.nav.snap(v)) { her.place([v.x, v.y, v.z], h.yaw); this.app.cam.cut('main'); }
     }
-    this.returned = false; h.scene = id;
+    this.returned = false; h.scene = id; if (h.back?.scene === id) h.back = null; // (by whatever way: she is where her climb is)
     this.stage?.open();
+    if (forkOf(id)) { audio.scene(this.tune(id) ?? null); this.checkpoint(); return; }
     if (!p) return;
     if (!h.been.includes(id)) h.been.push(id);
     audio.scene(p.music); this.layers();
@@ -129,11 +138,15 @@ export class Game implements GamePort {
     if (c) { h.scene = c.id; h.at = true; h.x = Math.round(p.pos.x * 100) / 100; h.y = Math.round(p.pos.y * 100) / 100; h.z = Math.round(p.pos.z * 100) / 100; h.yaw = Math.round(p.yaw * 100) / 100; }
     store.touch();
   }
-  /** On to the next place that exists. At the end of what is built: a closing card. */
+  /** She is only visiting: this place is behind her, her climb waits somewhere else. */
+  get visiting(): boolean { return this.here.back !== null; }
+  /** The place is over: back to where she was if she only came to see it, else on to the next place that exists, or to the fork in front of it. At the end of what is built: a closing card. */
   async next(spawn?: string): Promise<void> {
-    const c = this.app.ctx; if (!c) return;
-    const n = nextPlace(c.id, this.have);
-    if (n) { this.here.at = false; await this.app.go(n.id, spawn); return; }
+    const c = this.app.ctx, h = this.here; if (!c) return;
+    if (placeDef(c.id) && !h.over.includes(c.id)) { h.over.push(c.id); store.touch(); }
+    if (h.back) { await this.goBack(); return; }
+    const n = onward(c.id, this.have, h.been);
+    if (n) { h.at = false; await this.app.go(n, spawn); return; }
     if (placeDef(c.id)?.secret) this.here.done = true;
     store.touch(); store.save();
     // A part of the game for testing (tools/release.mjs) brings its own closing card.
@@ -142,12 +155,24 @@ export class Game implements GamePort {
     if (go === 'cover') bus.emit('cover:wanted');
   }
 
+  /** At a fork: this way. */
+  async take(way: 'road' | 'detour'): Promise<void> {
+    const c = this.app.ctx, d = c && forkOf(c.id); if (!d) return;
+    const to = way === 'detour' && this.have.includes(d.id) ? d.id : nextPlace(d.id, this.have)?.id; if (to) { this.here.at = false; await this.app.go(to); }
+  }
+  /** Out of a detour by the way she came: to its fork, or to where she was before she walked here from the map. */
+  async turnBack(): Promise<void> {
+    const c = this.app.ctx, d = c && placeDef(c.id); if (!d?.after) return;
+    if (this.here.back) { await this.goBack(); return; }
+    const f = forkId(d.id), to = this.have.includes(f) ? f : nextPlace(d.id, this.have)?.id; if (to) { this.here.at = false; await this.app.go(to); }
+  }
+
   /**
    * A place opened straight from the address (#scene=a1s3, tests, pictures) starts as if she had walked there: she carries and knows the core signs of
-   * every place before it that exists or not. #bare switches it off. Does nothing when there is a save.
+   * every place before it that exists or not. #bare switches it off. Does nothing when there is a save. Detours don't count: nothing depends on them.
    */
   prepare(id: string): void {
-    const i = CLIMB.findIndex((p) => p.id === id);
+    const road = roadOf(id), i = CLIMB.findIndex((p) => p.id === road) + (road === id ? 0 : 1); // a detour, a fork: she has the place before it, too
     if (i <= 0 || this.here.been.length || this.app.params.has('bare')) return;
     // The spine always counts, even when a place is not built yet; the other places only when they are there (some words move to another place then).
     const way = CLIMB.filter((p) => p.spine || this.have.includes(p.id)), places = way.map((p) => p.place);
@@ -241,10 +266,10 @@ export class Game implements GamePort {
   lookup(text: string): SignView | null { return this.lex.lookup(text); }
   setGuess(key: string, text: string): void { this.lex.guess(key, text); }
   kana() { return this.lex.kana(); }
-  private get visited(): { place: SceneId; title: string; act: number; id: string }[] { const h = this.here; return climbOf(this.have).filter((p) => h.before || (h.been.includes(p.id) && (!p.secret || h.done))).map((p) => ({ id: p.id, place: p.place, title: placeTitle(p), act: p.act })); }
+  private get visited(): { place: SceneId; title: string; act: number; id: string }[] { const h = this.here; return placesAll(this.have).filter((p) => h.before || (h.been.includes(p.id) && (!p.secret || h.done))).map((p) => ({ id: p.id, place: p.place, title: placeTitle(p), act: p.act })); }
   book(): BookPlace[] {
     const l = this.visited.map(({ place, title, act }) => ({ place, title, act })), c = this.app.ctx;
-    if (c && !placeDef(c.id)) l.push({ place: this.placeId(c), title: c.def.title ?? c.id, act: 1 });
+    if (c && !placeDef(c.id) && !forkOf(c.id)) l.push({ place: this.placeId(c), title: c.def.title ?? c.id, act: 1 });
     return this.lex.book(l);
   }
   /** Small prints in the notebook. A caption is a text, or the name of a pair of lines: 'nagi' says pic.nagi.a, and pic.nagi.b once she knows what Tegami is. */
@@ -278,8 +303,11 @@ export class Game implements GamePort {
   out(): void { this.outs[this.outs.length - 1]?.(); }
   climb(): 'new' | 'going' | 'done' { return this.here.done ? 'done' : this.here.been.length ? 'going' : 'new'; }
   places() { return this.visited.map(({ id, title, act }) => ({ id, title, act })); }
-  /** The place where her climb is now: the last checkpoint, or the very first page. */
-  get where(): string { const h = this.here.scene; return h && this.have.includes(h) ? h : (climbOf(this.have)[0]?.id ?? this.have[0]); }
+  /** The place where her climb is now: the last checkpoint, or the very first page. A climb that stopped in a detour or at a fork which is not in this file goes on with the next place of the road. */
+  get where(): string {
+    const h = this.here.scene, first = climbOf(this.have)[0]?.id ?? this.have[0]; if (!h || this.have.includes(h)) return h || first;
+    return roadOf(h) !== h ? (nextPlace(h, this.have)?.id ?? first) : first;
+  }
   /** Another climb was loaded: go to where it stopped. fresh = from the first page, with an empty bag; settings and the giver's words stay. */
   async begin(fresh = false): Promise<void> {
     const a = this.app;
@@ -293,7 +321,35 @@ export class Game implements GamePort {
     await a.go(this.where, undefined, { backdrop: true });
     a.begin();
   }
-  async visit(id: string): Promise<void> { this.here.at = false; await this.app.go(id); }
+  /**
+   * She walks to a place she has been to, or to a detour she has passed, and can go back to where she stood: with its own way out, with "Back to where you
+   * were" on the mountain page, and after a reload as well. From one visit to the next the way back stays the same.
+   */
+  async visit(id: string): Promise<void> {
+    const a = this.app, h = this.here, c = a.ctx; if (!this.have.includes(id)) return;
+    if (h.back?.scene === id) { await this.goBack(); return; }
+    await c?.opened; if (a.ctx !== c) return; // (while the ink is still opening nothing can follow it)
+    if (c?.id === id) { a.begin(); return; } // from the cover: the place behind it
+    if (!h.back && c) { if (h.scene === c.id && !a.input.holds('title')) this.checkpoint(); const mine = h.scene === c.id; h.back = { scene: c.id, at: mine && h.at, x: h.x, y: h.y, z: h.z, yaw: h.yaw }; }
+    h.at = false; store.touch(); await a.go(id);
+  }
+  /** The end of a visit. */
+  async goBack(): Promise<void> {
+    const a = this.app, h = this.here, b = h.back, c = a.ctx; if (!b) return;
+    await c?.opened; if (a.ctx !== c || h.back !== b) return;
+    h.scene = b.scene; h.at = b.at; h.x = b.x; h.y = b.y; h.z = b.z; h.yaw = b.yaw; h.back = null; if (b.things) this.bag.bring(b.things);
+    store.touch(); store.save(); await a.go(this.where, undefined, { back: true });
+  }
+  /** The mountain page: every place she has been to, the detours she has passed, and where she is. Nothing of what lies ahead. */
+  map(): MapView {
+    const h = this.here, been = h.been, c = this.app.ctx, home = h.back?.scene ?? c?.id ?? h.scene, road = CLIMB.map((p) => p.id), far = h.done || h.before ? CLIMB.length : Math.max(-1, ...been.map((id) => road.indexOf(id)));
+    const known = placesAll(this.have).filter((p) => h.before || (p.after ? passed(p, been) : been.includes(p.id) && (!p.secret || h.done)));
+    const over = (p: PlaceDef): boolean => h.over.includes(p.id) || (!p.after && road.indexOf(p.id) < far) || (h.done && !p.after);
+    const places = known.map((p): MapPlace => ({ id: p.id, title: placeTitle(p), sign: p.sign, act: p.act, detour: !!p.after, state: over(p) ? 'colour' : been.includes(p.id) ? 'ink' : 'dark' }));
+    const last = placeDef('a4s4')?.secret === true && !h.done && home.startsWith('a4s4'); // the last evening: nobody walks away from it
+    return { places, at: c?.id ?? null, home, back: h.back ? { id: h.back.scene, title: this.nameOf(h.back.scene) } : null, may: !last };
+  }
+  private nameOf(id: string): string { const p = placeDef(id); return p && (!p.secret || this.here.done) ? placeTitle(p) : ''; }
 
   /** The pointer is on something: tell the interface what may be shown about it. Tags and rings never show the name of the thing, that would be the answer. */
   private titled = false; // the title of an act fills the picture: no cards on top of it

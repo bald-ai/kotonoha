@@ -429,6 +429,8 @@ export class Stage {
   card(): Promise<void> { return game.card(); }
   /** On to the next place that exists (docs: src/game/climb.ts). */
   next(spawn?: string): Promise<void> { return game.next(spawn); }
+  /** Only in a detour: out by the way she came, back to the signpost. It stays open until the last picture (docs/EXPANSION.md §1.3). */
+  turnBack(): Promise<void> { return game.turnBack(); }
 
   // ───────────────────────────────────────── help
 

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { load } from '../test/_load.mjs';
-const dir = process.argv[2] ?? '/tmp/hear', { CLIMB } = await load('src/game/climb.ts'), src = fs.readFileSync('src/audio/index.ts', 'utf8'), stock = new Set(/const STOCK = \[([^\]]*)\]/.exec(src)[1].match(/'[^']+'/g).map((x) => x.slice(1, -1)));
+const dir = process.argv[2] ?? '/tmp/hear', CLIMB = (await load('src/game/climb.ts')).placesAll(), src = fs.readFileSync('src/audio/index.ts', 'utf8'), stock = new Set(/const STOCK = \[([^\]]*)\]/.exec(src)[1].match(/'[^']+'/g).map((x) => x.slice(1, -1)));
 const MORE = { market: 'heart', steles: 'rin pon snore bell fire wings snuff quack' }; // asked for by the builders: their play files do not come past it
 const by = {}, kana = {}, flat = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)), add = (m, k) => { if (m && !stock.has(k)) (by[m] ??= new Map()).set(k, (by[m].get(k) ?? 0) + 1); };
 for (const p of CLIMB) {

@@ -7,9 +7,11 @@
 //   back valley/peak        take a leaf down again                         join 田 力         drop leaves on each other
 //   look A   leave          onto a looking stone, and back                 use bell          click a thing and wait until it is done
 //   walk 3,-2               go there                                       write             wait for the brush (it is written by itself after every step)
-//   say                     click the speech bubble                        option yes        press an answer
+//   point sign:road         only look: the pointer rests on it             say               click the speech bubble
+//   option yes              press an answer
 //   spell かわ              put sounds in the water                         spell はし+橋     with a picture beside them
 //   slot 2  tile ある        the sentence strip                             hang 人 slip:answer  any target by its full id
+//   visit a1s2              from the mountain page to a place she knows     home              back to where she was
 //   wait 2                  seconds                                        until named       until the flag <scene>.named is set (or a full flag)
 //   help                    call the fox                                   press Enter       a key
 //   fox                     only the fox, until nothing is left to solve   rub words         move the flame over the paper until <scene>.words is set
@@ -31,7 +33,9 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export class Stuck extends Error {}
 export const playFile = (id) => path.join(root, 'test/play', `${id}.txt`);
-export const stepsOf = (id) => fs.readFileSync(playFile(id), 'utf8').split('\n').map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
+/** A fork: she reads both signs and goes one of two ways (src/scenes/fork.ts). No play file: the same steps everywhere, and `detours` decides which way. */
+export const isFork = (id) => /-fork$/.test(id ?? '');
+export const stepsOf = (id, detours = false) => isFork(id) ? ['point sign:road', '? point sign:detour', `use way:${detours ? 'detour' : 'road'}`, 'expect left'] : isStub(id) ? ['use thing', 'use on', 'expect left'] : fs.readFileSync(playFile(id), 'utf8').split('\n').map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
 /** What the console has said, without warnings. */
 export const errors = (b) => b.problems().filter((x) => !/^warning/.test(x));
 
@@ -86,13 +90,14 @@ export function steps(b, { film = false, touch = false } = {}) {
   b.do = async (line) => {
     const [verb, ...a] = line.split(/\s+/);
     if (verb === '?') { // is what it needs there?
-      const [v, ...x] = a, id = v === 'use' ? x[0] : v === 'take' ? `leaf:${x[0]}` : v === 'look' ? `look:${x[0]}` : /^(hang|put|give)$/.test(v) ? await b.find(x[1], v === 'hang' ? ['tag', 'slip'] : v === 'put' ? ['ring'] : ['give']) : null;
+      const [v, ...x] = a, id = v === 'use' || v === 'point' ? x[0] : v === 'take' ? `leaf:${x[0]}` : v === 'look' ? `look:${x[0]}` : /^(hang|put|give)$/.test(v) ? await b.find(x[1], v === 'hang' ? ['tag', 'slip'] : v === 'put' ? ['ring'] : ['give']) : null;
       if (id && !(await st()).items.some((i) => i.id === id && i.active)) return st();
       return b.do(a.join(' '));
     }
     switch (verb) {
       case 'take': await b.click(`leaf:${a[0]}`); break;
       case 'use': await b.click(a[0]); break;
+      case 'point': { const p = await b.spot(a[0]); await b.move(p.x, p.y); await step(0.6); break; }
       case 'hang': case 'put': case 'give': {
         let id = await b.find(a[1], verb === 'hang' ? ['tag', 'slip'] : verb === 'put' ? ['ring'] : ['give']);
         // The other two ways (--first hand, --first drag): the leaf comes out of the bag before anything is clicked, or she drags it. And if the thing has stones on the ground that mean it too, then onto those.
@@ -108,6 +113,7 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'look': await b.click(`look:${a[0]}`); break;
       case 'leave': if ((await st()).game?.looking) { if (b.finger) await b.dom('leave'); else await b.key('Escape'); } break; // after a reload she stands beside the stone already
       case 'walk': if (b.finger) await b.go(a[0].split(',').map(Number)); else await b.call('walk', a[0].split(',').map(Number)); break;
+      case 'visit': case 'home': { const from = (await st()).scene; await b.call(verb, a[0]); for (let t = 0; (await st()).scene === from; t += 0.5) { if (t > 30) throw new Stuck(`still in ${from}`); await step(0.5); } break; }
       case 'write': await step(1); break; // settle() writes
       case 'say': await b.dom('say'); break;
       case 'option': await b.dom(`option:${a[0]}`); break;
@@ -191,16 +197,22 @@ function planned() {
   return out;
 }
 
+/** A detour without a scene file, and dry.mjs was started with --stubs: an empty place with a way out (test/_detour-stub.ts). */
+const isStub = (id) => /^a\d[a-z]$/.test(id ?? '') && id !== 'a2f' && !fs.existsSync(path.join(root, 'src/scenes', `${id}.ts`));
 /** A place whose story has no list of steps plays itself: test/play/<scene>.mjs with play(b, o). */
 const ownPlay = (id) => path.join(root, 'test/play', `${id}.mjs`);
-export const playable = (id) => fs.existsSync(playFile(id)) || fs.existsSync(ownPlay(id));
+export const playable = (id) => isFork(id) || isStub(id) || fs.existsSync(playFile(id)) || fs.existsSync(ownPlay(id));
 /** Two different signs that lie on each other (tools/doubles.mjs), each pair once. */
 const pairs = new Map();
-/** Plays a whole file. o: until (stop after step n), do ('step; step' instead of the file, or after step n of it), reload (F5 after every step), say (a line per step). */
+/** At a fork: go on with the road (or the long way round) until a place begins. Returns the scene she is in then. For tools that play place after place. */
+export async function throughForks(b, o = {}) {
+  for (let s = (await b.st()).scene; ; s = (await b.st()).scene) { if (!isFork(s)) return s; await play(b, s, o); for (let t = 0; (await b.st()).scene === s; t++) { if (t > 40) throw new Stuck(`did not get out of ${s}`); await b.step(0.5); } }
+}
+/** Plays a whole file. o: detours (at a fork: the long way round), until (stop after step n), do ('step; step' instead of the file, or after step n of it), reload (F5 after every step), say (a line per step). */
 export async function play(b, id, o = {}) {
   let n = 0; b.from = id;
   if (!fs.existsSync(playFile(id)) && fs.existsSync(ownPlay(id))) return (await import(ownPlay(id))).play(b, { say: o.say, reload: o.reload });
-  const mine = o.do ? String(o.do).split(';').map((x) => x.trim()).filter(Boolean) : null, file = !mine || o.until ? stepsOf(id).slice(0, o.until ? Number(o.until) : undefined) : [];
+  const mine = o.do ? String(o.do).split(';').map((x) => x.trim()).filter(Boolean) : null, file = !mine || o.until ? stepsOf(id, o.detours).slice(0, o.until ? Number(o.until) : undefined) : [];
   const lines = [...file, ...(mine ?? [])];
   for (const [i, l] of lines.entries()) {
     const line = l.replace(/\s*&$/, ''); b.onward = /^walk/.test(line) && /^walk/.test(lines[i + 1] ?? '');
@@ -296,7 +308,7 @@ export async function ledger(b, guessTries, say) {
 /** The whole climb: place after place as long as there are play files. */
 export async function climb(b, o, say) {
   let total = 0;
-  for (let guard = 0; guard < Number(o.places ?? 40); guard++) {
+  for (let guard = 0; guard < Number(o.places ?? 60); guard++) {
     const s = await b.st(); if (!s.scene || !playable(s.scene)) { say(`${s.scene}: no play file, stop here`); break; }
     if (o.saves && b.saved) { fs.mkdirSync(String(o.saves), { recursive: true }); await b.call('save'); fs.writeFileSync(path.join(String(o.saves), `${s.scene}.json`), JSON.stringify(Object.fromEntries(await b.saved()))); }
     const t0 = Date.now(); total += await play(b, s.scene, o);
@@ -312,7 +324,7 @@ export async function command(o, { name, session: open, sets, say = (...a) => co
   try {
     if (o.all) {
       const b = await session(null, { fresh: false }); if (o.load) await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load), 'utf8'))));
-      result.steps = await climb(b, { reload: o.reload, heap: o.heap, places: o.places, saves: o.saves, say: vsay }, say);
+      result.steps = await climb(b, { reload: o.reload, heap: o.heap, places: o.places, saves: o.saves, detours: o.detours, say: vsay }, say);
       if (o.leaks && b.leaks) { for (const l of await b.leaks()) say(l); await b.close(); return 0; }
       result.ledger = await ledger(b, (await sets()).guessTries, say); await b.close();
     } else {
@@ -326,7 +338,7 @@ export async function command(o, { name, session: open, sets, say = (...a) => co
       } else if (o['help-only']) {
         const b = await session(id, { fresh: true }), r = await onlyFox(b, o.until ? Number(o.until) : undefined); say(`${id}: only the fox, ${r.calls} calls, left over: ${r.left ?? 'nothing'}`); if (r.left) code = 1; await b.close();
       } else {
-        const b = await session(id, {}), n = await play(b, id, { until: o.until, do: o.do, reload: o.reload, say: vsay }), s = await b.st(); say(`${id}: ${n} steps, ${b.clicks} clicks, ${s.sceneTime} s of play${o.reload ? ', reloaded after every step' : ''}. OK`);
+        const b = await session(id, {}), n = await play(b, id, { until: o.until, do: o.do, reload: o.reload, detours: o.detours, say: vsay }), s = await b.st(); say(`${id}: ${n} steps, ${b.clicks} clicks, ${s.sceneTime} s of play${o.reload ? ', reloaded after every step' : ''}. OK`);
         if (o.ledger) result.ledger = await ledger(b, (await sets()).guessTries, say); if (o.keep) say(JSON.stringify(s.game, null, 1)); await b.close();
       }
     }

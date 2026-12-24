@@ -5,6 +5,7 @@
 //   node tools/fullrun.mjs --dry                              the places of PARTIAL 1 from this tree, without a browser, in about a minute
 //   node tools/fullrun.mjs                                    the same in a browser, one climb
 //   node tools/fullrun.mjs --file x.html --release partial-1 --runs 3 --soak 10       a finished file, everything the goal keeper wants
+//   --detours [a1d,a3d]   the long ways round, too (all that are in this tree). Without it she goes on at every fork: the road
 //   --scenes a,b    other places    --shots dir   a picture after every step    --verbose    --touch    --size 1366x768    --ledger   both ledgers at the end
 //   --go-on         when a place is stuck, go on with the next one from its own door: one run finds what is wrong everywhere
 //   --every         close and open the page after EVERY step, not once in the middle       --no-reload   never
@@ -17,13 +18,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { args, heard } from './chrome.mjs';
-import { build, root } from './build.mjs';
-import { errors, ledger, play, playable, playFile, reload, stepsOf, Stuck } from './player.mjs';
+import { build, climbTable, root } from './build.mjs';
+import { errors, isFork, ledger, play, playable, playFile, reload, stepsOf, Stuck } from './player.mjs';
 
 const o = args(), me = fileURLToPath(import.meta.url), MAIL = '/home/claude/mail', KNOWN = '/tmp/kotonoha.fullrun.known.json';
 const def = JSON.parse(fs.readFileSync(path.join(root, 'tools/releases.json'), 'utf8'))[String(o.release ?? 'partial-1')];
-const CLIMB = [...fs.readFileSync(path.join(root, 'src/game/climb.ts'), 'utf8').matchAll(/^\s*P\('(\w+)'/gm)].map((m) => m[1]);
-const wanted = o.scenes ? String(o.scenes).split(',') : def.scenes === 'all' ? CLIMB : def.scenes, runs = Number(o.runs ?? 1);
+const TABLE = climbTable(), ways = o.detours === true || o.detours === 'all' ? TABLE.detours.map((d) => d.id) : o.detours ? String(o.detours).split(',') : [];
+const wanted = o.scenes ? String(o.scenes).split(',') : def.scenes === 'all' ? TABLE.with(ways) : def.scenes, runs = Number(o.runs ?? 1);
 // With --go-on places that are not in this tree yet are left out (and the verdict is NOT YET).
 const missing = o.file ? [] : wanted.filter((id) => !fs.existsSync(path.join(root, 'src/scenes', `${id}.ts`))), scenes = o['go-on'] ? wanted.filter((id) => !missing.includes(id)) : wanted;
 const file = o.file ? path.resolve(String(o.file)) : path.join(root, 'dist/fullrun.html');
@@ -50,6 +51,8 @@ function mail(scene, text) {
 const tries = async (what, f) => { try { return await f(); } catch (e) { throw new Stuck(`${what}: ${(e instanceof Stuck ? e.message : e.stack.split('\n').slice(0, 2).join(' ')).split('\n')[0]}`); } };
 /** One place from its first to its last step. The page is closed and opened again once, from the middle on. */
 async function place(b, id, run) {
+  // A fork on the way: she takes the way that leads to the place that is wanted now, and there, too, the page is closed and opened once.
+  for (let t = 0; (await b.st()).scene !== id && t < 40; t++) { const s = (await b.st()).scene; if (isFork(s)) { await tries(`the fork ${s}`, () => play(b, s, { detours: s === `${id}-fork`, reload: !o['no-reload'] })); say(`run ${run}  ${s}  ${s === `${id}-fork` ? 'the long way round' : 'the road'}. fine`); } else await b.step(0.5); }
   for (let t = 0; (await b.st()).scene !== id; t++) { if (t > 40) throw new Stuck(`expected to be in ${id}, but the game is in ${(await b.st()).scene}`); await b.step(0.5); }
   if (!playable(id)) throw new Stuck(`there is no test/play/${id}.txt yet`);
   if (!fs.existsSync(playFile(id))) { // a place that plays itself (the last chapter)

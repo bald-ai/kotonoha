@@ -56,6 +56,12 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s4 | `gap` | goal.1-4.e | Two metres of water between mother and child. Bring them together. | the tub stops two metres short (`water`), until 女 and 子 are joined and the child has hugged everybody |
 | a1s4 | `on` | goal.1-4.f | The way round the pond is free. | everybody is hugged (`hugs`), until she leaves |
 
+## The forks (behind I-4, II-3, II-F, III-1, III-4, IV-2, as far as their detours are built)
+
+| place | puzzle | id | line | from when to when |
+|---|---|---|---|---|
+| fork | - | goal.fork | Two ways. Both signs can be read. | the whole time (docs/EXPANSION.md §1.2) |
+
 ## I-5 · The Gate Has a Question
 
 | place | puzzle | id | line | from when to when |

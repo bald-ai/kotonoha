@@ -6,7 +6,7 @@
 //   node tools/release.mjs --check file.html       only the checks, for any file
 //   node tools/release.mjs --evidence file.html --release partial-1      pictures of every place in both states at 1920x1080, film strip of the first
 //                                                  flood, numbers of every place (docs/PERF.md and the keeper's probe), all next to the file. Takes a while
-//   options: --scenes a,b   other scenes than in tools/releases.json     --no-request   don't write the request form
+//   options: --scenes a,b   other scenes than in tools/releases.json     --detours a1d,a3d | all | none   other long ways round than there     --no-request   don't write the request form
 //
 // What is in a release: tools/releases.json (scenes, closing card). The full run of the bot is tools/fullrun.mjs, numbers are tools/perf.mjs.
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -15,12 +15,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { args, ear, heard, open } from './chrome.mjs';
-import { build, root } from './build.mjs';
+import { build, climbTable, root } from './build.mjs';
 
 const o = args(), OUT = '/home/claude/releases', me = fileURLToPath(import.meta.url);
-/** Every place of the climb, in the order of src/game/climb.ts. */
-const CLIMB = [...fs.readFileSync(path.join(root, 'src/game/climb.ts'), 'utf8').matchAll(/^\s*P\('(\w+)'/gm)].map((m) => m[1]);
-const placesOf = (def) => (def.scenes === 'all' ? CLIMB : def.scenes);
+/** Every place of the road, in the order of src/game/climb.ts, and the detours that have a scene in this tree. */
+const TABLE = climbTable(), CLIMB = TABLE.road;
+/** The detours of a release: tools/releases.json "detours": a list or "all", or --detours a1d,a3d (all, none). Only what is finished belongs there: a detour that is not in the file has no sign on the road either. */
+const detoursOf = (def) => { const w = o.detours === true ? 'all' : o.detours === 'none' ? [] : o.detours ? (o.detours === 'all' ? 'all' : String(o.detours).split(',')) : (def.detours ?? []); return TABLE.detours.map((d) => d.id).filter((id) => w === 'all' || w.includes(id)); };
+const placesOf = (def) => (def.scenes === 'all' ? TABLE.with(detoursOf(def)) : def.scenes);
 const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' }).trim();
 const now = () => execFileSync('date', { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' } }).trim();
 const day = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Prague', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
@@ -103,16 +105,17 @@ async function ends(file, scenes, dir) {
 }
 
 /** The whole game: every scene of the tree is in the file, also those that no place list names (the letter!). */
-function complete(file) {
-  const dir = path.join(root, 'src/scenes'), html = fs.readFileSync(file, 'utf8'), ids = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.startsWith('_')).map((f) => f.slice(0, -3)).filter((id) => new RegExp(`\\bid: '${id}'`).test(fs.readFileSync(path.join(dir, `${id}.ts`), 'utf8')) && /^export default/m.test(fs.readFileSync(path.join(dir, `${id}.ts`), 'utf8')));
+function complete(file, scenes) {
+  const dir = path.join(root, 'src/scenes'), html = fs.readFileSync(file, 'utf8'), ids = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.startsWith('_')).map((f) => f.slice(0, -3)).filter((id) => new RegExp(`\\bid: '${id}'`).test(fs.readFileSync(path.join(dir, `${id}.ts`), 'utf8')) && /^export default/m.test(fs.readFileSync(path.join(dir, `${id}.ts`), 'utf8')))
+    .filter((id) => !/^a\d[a-z](-fork)?$/.test(id) || id === 'a2f' || !scenes || scenes.includes(id.replace(/-fork$/, ''))); // (a detour that is not in this release: neither it nor its fork)
   const gone = ids.filter((id) => !new RegExp(`\\bid:["'\`]${id}["'\`]`).test(html)), few = ids.length < CLIMB.length + 3;
   return [!gone.length && !few, gone.length ? `missing: ${gone.join(', ')}` : `${ids.length} of ${ids.length}, with ${ids.filter((id) => !CLIMB.includes(id)).join(', ')}`];
 }
-async function check(file, scenes, dir) {
+async function check(file, scenes, dir, whole = null) {
   const rows = [], add = async (name, f) => { let r; try { r = await f(); } catch (e) { r = [false, e.message.split('\n')[0]]; } rows.push([name, ...r]); console.log(`${r[0] ? 'ok  ' : 'FAIL'}  ${name}: ${r[1]}`); };
   await add('size', () => size(file)); await add('one file', () => looksInside(file)); await add('file://, no network', () => opens(file)); await add('sandboxed frame', () => sandboxed(file)); await add('no sound system', () => silent(file)); await add('sound', () => sounds(file));
   if (scenes) await add('closing card', () => ends(file, scenes, dir));
-  else await add('all scenes', () => complete(file));
+  else await add('all scenes', () => complete(file, whole));
   return rows;
 }
 const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
@@ -134,7 +137,7 @@ else if (o.check) {
   const file = path.join(root, 'dist', `${name}.html`), made = process.env.KOTONOHA_SLOT ? { out: file } : await build({ out: file, scenes, release }); // built once, before the wait
   if (slot()) {
     const dir = path.join(OUT, name); fs.mkdirSync(dir, { recursive: true });
-    const rows = await check(made.out, whole ? null : scenes, dir), ok = rows.every((r) => r[1]); // the whole game has a real ending, no closing card
+    const rows = await check(made.out, whole ? null : scenes, dir, scenes), ok = rows.every((r) => r[1]); // the whole game has a real ending, no closing card
     if (draft || !ok) { console.log(ok ? `draft holds together: ${made.out}` : `NOT a candidate`); process.exit(ok ? 0 : 1); }
     const n = 1 + Math.max(0, ...fs.readdirSync(OUT).map((f) => Number(new RegExp(`^kotonoha-${name}-rc(\\d+)\\.html$`).exec(f)?.[1] ?? 0))), final = path.join(OUT, `kotonoha-${name}-rc${n}.html`);
     fs.copyFileSync(made.out, final); const hash = sha(final);
@@ -181,7 +184,7 @@ message to the user (exact text):
 
 scope ledger (§4):
 in: ${scenes.join(', ')}
-missing: ${CLIMB.filter((p) => !scenes.includes(p)).join(', ') || 'nothing'}
+missing: ${CLIMB.filter((p) => !scenes.includes(p)).join(', ') || 'nothing'}${TABLE.detours.some((d) => !scenes.includes(d.id)) ? ` · detours in the tree that are not in the file: ${TABLE.detours.filter((d) => !scenes.includes(d.id)).map((d) => d.id).join(', ')}` : ''}
 replaced: see GATE-LOG entry 2
 
 known problems:

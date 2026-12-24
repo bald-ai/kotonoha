@@ -10,13 +10,15 @@
 //   node tools/dry.mjs a1s1 --first hand    takes every leaf out of the bag first and then clicks the thing; --first drag: drags it there. (Play files click the thing first)
 //   node tools/dry.mjs a1s1 --random 30     blind guessing: how many tries does each set of tags take?
 //   node tools/dry.mjs a1s1 --wild 600      ten minutes of nonsense
-//   node tools/dry.mjs --all [--reload]     the whole climb from the cover, then both ledgers
+//   node tools/dry.mjs --all [--reload]     the whole climb from the cover, then both ledgers. The road: at every fork she goes on (docs/EXPANSION.md)
+//   node tools/dry.mjs --all --detours      … and every long way round that is in this tree
 //   node tools/dry.mjs a1s1 --garbage       who makes garbage while she stands still: bytes per frame by function (GATE B8: 4096)
 //   node tools/dry.mjs a1s1 --read          also prints everything that was said, shown and stamped, with the time
 //   node tools/dry.mjs --all --saves dir   writes the save with which she enters every place: dir/a1s5.json. With one of them the climb can begin there, here or in a real browser:
 //   node tools/bot.mjs --all --load dir/a1s5.json --places 2
 //   node tools/dry.mjs --all --heap         the climb, and after every place what is still held in memory (GATE B8: at the end 1.2 times the first place at most)
 //   node tools/dry.mjs --all --places 5 --leaks   after five places: who still holds the ones that are over? (tools/leaks.mjs)
+//   --stubs                               every detour that is not built yet is an empty place with a way on and a way back: for the forks, the map and these tools
 //   --verbose  --ledger  --keep  --until n  --size 1280x720  --touch  --json file  --profile (where the time goes)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -71,7 +73,7 @@ async function page() {
     sounds: (note) => (note === undefined ? sounds?.take() ?? null : sounds?.note(note) ?? null),
     problems: () => [...said, ...hands.problems, ...(at.canvas.gl?.ghosts ?? [])], log: () => hands.log, saved: () => [...at.saved],
     call: (name, a) => {
-      switch (name) { case 'join': return game.join(a); case 'hold': game.hold(a); return null; case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); default: throw new Error(name); }
+      switch (name) { case 'join': return game.join(a); case 'hold': game.hold(a); return null; case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); case 'map': return game.map(); case 'visit': void game.visit(a); return null; case 'home': void game.goBack(); return null; case 'next': void game.next(); return null; default: throw new Error(name); }
     },
     close: () => { at.fire(at.window, 'pagehide'); return [...at.saved]; },
     doubles: async () => (await import('./doubles.mjs')).doubles({ app, stage: game.stage, ink: g.ink() }),
@@ -100,20 +102,20 @@ async function page() {
 
 // ───────────────────────────────────────────────────────────────── the player
 
-async function bundle(scenes = null) {
-  const esbuild = await import('esbuild'), { allScenes } = await import('./build.mjs'), { workerPlugin } = await import('./worker-plugin.mjs');
+async function bundle(scenes = null, stubs = false) {
+  const esbuild = await import('esbuild'), { allScenes, climbTable } = await import('./build.mjs'), { workerPlugin } = await import('./worker-plugin.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kotonoha-dry-')), file = path.join(dir, 'game.mjs');
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
   await esbuild.build({
-    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes(scenes)], 
+    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes(scenes, stubs ? climbTable(true).detours.map((d) => d.id).filter((id) => !fs.existsSync(path.join(root, 'src/scenes', `${id}.ts`))) : [])],
     alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"dry"', __RELEASE__: 'null' },
   });
   await esbuild.stop(); // its helper process would keep 150 MB for as long as we play
   return file;
 }
 /** Opens games from a bundle: session(scene, { fresh }) like the one in tools/bot.mjs. scenes = only these places are in it, as in a release. */
-export async function player({ size = [1280, 720], touch = false, keyless = false, verbose = null, scenes = null, draw = false, hear = false, /** more for the address of every page: 'name=テレザ&hair=%23d2a75c' */ address = '' } = {}) {
-  const { steps, Stuck, Goals } = await import('./player.mjs'), file = await bundle(scenes), goals = process.env.KOTONOHA_GOALS ? new Goals(process.env.KOTONOHA_GOALS === 'all' ? console.log : null) : null;
+export async function player({ size = [1280, 720], touch = false, keyless = false, verbose = null, scenes = null, draw = false, hear = false, /** more for the address of every page: 'name=テレザ&hair=%23d2a75c' */ address = '', /** an empty place for every detour that is not built yet (test/_detour-stub.ts) */ stubs = false } = {}) {
+  const { steps, Stuck, Goals } = await import('./player.mjs'), file = await bundle(scenes, stubs), goals = process.env.KOTONOHA_GOALS ? new Goals(process.env.KOTONOHA_GOALS === 'all' ? console.log : null) : null;
   if (goals) process.on('exit', () => goals.sum(console.log)); // for scripts that bring their own steps
   const start = (at, saved) => new Promise((ok, no) => {
     const hash = [at, address].filter(Boolean).join('&'), w = new Worker(me, { workerData: { file, hash, size, touch, saved, draw, hear }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
@@ -148,7 +150,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
 }
 async function main() {
   const { args } = await import('./chrome.mjs'), { command } = await import('./player.mjs'), o = args(), t0 = Date.now();
-  const make = await player({ size: String(o.size ?? '1280x720').split('x').map(Number), touch: !!o.touch, keyless: !!o['no-keys'], draw: !!o.garbage }), all = [];
+  const make = await player({ size: String(o.size ?? '1280x720').split('x').map(Number), touch: !!o.touch, keyless: !!o['no-keys'], draw: !!o.garbage, stubs: !!o.stubs }), all = [];
   const session = async (...a) => { const b = await make(...a); all.push(b); return b; };
   if (o.garbage) { // standing in the finished picture: who makes garbage? docs/GATE.md B8 allows 4096 bytes per frame
     const b = await make(o._[0], { fresh: true }); await b.settle(); const rows = await b.garbage(Number(o.warm ?? 6000), 600), sum = rows.reduce((n, r) => n + r[3], 0);

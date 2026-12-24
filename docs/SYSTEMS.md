@@ -57,7 +57,8 @@ After a reload she already stands at her last checkpoint when `start()` runs. If
 | Footsteps | `stage(ctx, { ground: 'stone' })` or `(x, z) => 'wood'` | Paper until the ground has its colour, snow in snow. People: `gama.surface = 'wood'` |
 | Fox | `g.fox.sit(at)`, `.follow()`, `.sleep(at)`, `.do('sneeze')`, `.hide()`, `.show(at)`, `.attend(at)` | `attend` = sit there for a hint, then back to what it did before |
 | Own puzzle for the fox | `g.hint({ id, open, look, think?, show? })` | |
-| On | `g.next()` | The next place that exists |
+| On | `g.next()` | The place is over: the next place that exists, or the fork in front of a detour, or back to where she was if she only came to see it (§2.6b) |
+| Out of a detour | `g.turnBack()` | By the way she came, back to the signpost. Only detours; keep it open until your last picture |
 
 Situations are named by the ids you give (`a1.trailhead:signpost`). **Two clues with different ids = two situations**, which is what GATE B5 counts. Use `where: 'milestones'` to let several signs count as one.
 
@@ -143,6 +144,13 @@ A looking stone and a pool show a small mark at the upper left that leads out; E
 ### 2.6 Things that are not signs
 `g.take({ id: 'soup', pic: 'soup', label: 'hot soup', here: true })`: exists once, stays behind when she leaves the place. `game.bag.remove('soup')`, `game.bag.has('soup')`.
 
+### 2.6b The road, the detours, and visits
+`src/game/climb.ts`: `CLIMB` is the road, everybody walks it and the letter needs nothing else. `DETOURS` (docs/EXPANSION.md) each lie behind one place of it. A detour exists as soon as
+`src/scenes/<id>.ts` does; then `g.next()` of the place before it leads to its fork, `src/scenes/<id>-fork.ts` (`fork.ts`: two signs, two ways, no puzzle), and there she chooses.
+From the mountain page she can walk to every place she has been to and to every detour she has passed (`game.visit(id)`), and back (`game.goBack()`, or simply that place's own way out, or F5 in between:
+`here.back` is saved). So **every place must open finished and calm when everything in it is done**, with a way out that calls `g.next()`, and must not call it by itself then: look with
+`node tools/dry.mjs --visits a1s4`. Things with `here: true` wait for her in their place. `game.visiting` says whether she only looks.
+
 ### 2.7 What is saved, and where (don't save it twice)
 Store sections `lexicon`, `bag`, `sets`, `hollows`, `slips`, `here`; flags `named.<scene>.<word>` (engine), `<scene>.look.<id>`, `<scene>.<ring>.solved`, `<scene>.plate.<id>`, `told.<line>`, `nud.<line>`. Everything of your own: `g.mark()`.
 
@@ -171,6 +179,7 @@ node tools/dry.mjs --all --heap            # after every place: what is still he
 node tools/dry.mjs a1s1 --garbage          # who makes garbage while she stands still, by function and file (GATE B8: 4096 bytes per frame)
 node tools/dry.mjs --all --ledger          # the whole climb from the cover to the window (a minute on a quiet machine), then both ledgers
 node tools/dry.mjs --all --reload          # the same with F5 after every step
+node tools/dry.mjs --all --detours         # … and every long way round that is in the tree. --stubs: planned ones as empty places
 
 node tools/dry.mjs --all --saves /tmp/s    # also writes the save with which she enters every place: /tmp/s/a2s3.json
 node tools/bot.mjs --all --load /tmp/s/a2s3.json --places 1 --shots /tmp/x   # … and with one of them the climb begins there, in a real browser, too

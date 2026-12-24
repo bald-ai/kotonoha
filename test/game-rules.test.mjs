@@ -6,7 +6,7 @@ const { WordSet, newSet, guessTries } = await load('src/game/sets.ts');
 const { Hollows, newHollow } = await load('src/game/hollows.ts');
 const { Ladder } = await load('src/game/ladder.ts');
 const { CLIMB, climbOf, nextPlace, opensAct, placeDef } = await load('src/game/climb.ts');
-const { PLACES, SPINE } = await load('src/lang/index.ts');
+const { ROAD, SPINE } = await load('src/lang/index.ts');
 
 const TAGS = [{ id: 'hill', is: ['山'] }, { id: 'brook', is: ['川'] }, { id: 'tree', is: ['木'] }];
 const glyph = (l) => l.replace(/^\*/, '').replace(/#\d+$/, '');
@@ -78,7 +78,7 @@ test('hint ladder: waits, climbs, starts again after progress; the answer is her
 });
 
 test('the climb: one table in story order, missing places are skipped', () => {
-  assert.deepEqual(CLIMB.map((p) => p.place), PLACES.map((p) => p.id));
+  assert.deepEqual(CLIMB.map((p) => p.place), [...ROAD]); // detours: test/game-forks.test.mjs
   assert.equal(new Set(CLIMB.map((p) => p.id)).size, CLIMB.length);
   assert.deepEqual(CLIMB.filter((p) => p.spine).map((p) => p.place), [...SPINE]);
   const have = ['a1s1', 'a1s3', 'a2s1'];

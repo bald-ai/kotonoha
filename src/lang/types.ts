@@ -58,4 +58,11 @@ export type SceneId =
   | 'a4.seasons'
   | 'a4.steles'
   | 'a4.elders'
-  | 'a4.tree';
+  | 'a4.tree'
+  // the long ways round (docs/EXPANSION.md): nothing the road or the Letter needs has its only home here
+  | 'a1.quarry'
+  | 'a2.bamboo'
+  | 'a2.weather'
+  | 'a3.office'
+  | 'a3.nighttrain'
+  | 'a4.teahouse';

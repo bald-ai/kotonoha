@@ -1,5 +1,5 @@
 /**
- * Where everything is met. The order of PLACES is the order of play.
+ * Where everything is met. The order of PLACES is the order of play; the detours stand behind the road.
  * Used by the Leafbook (what is new here), by the ledgers, and by the test that proves she can read the Letter.
  */
 import { isHira, isKanji, isKata } from './kana';
@@ -12,6 +12,8 @@ export interface Place {
   id: SceneId;
   act: Act;
   title: string;
+  /** A detour behind this place of the road. Whoever does not take it misses nothing: every word the road or the Letter needs has its home on the road. */
+  after?: SceneId;
 }
 
 export const PLACES: readonly Place[] = [
@@ -34,8 +36,18 @@ export const PLACES: readonly Place[] = [
   { id: 'a4.steles', act: 4, title: 'The Steles' },
   { id: 'a4.elders', act: 4, title: 'The Three Elders' },
   { id: 'a4.tree', act: 4, title: 'The Tree of Words' },
+  // Detours stand at the end: their words are new wherever she meets them first, and no place of the road counts on them.
+  { id: 'a1.quarry', act: 1, title: 'The quarry', after: 'a1.terraces' },
+  { id: 'a2.bamboo', act: 2, title: 'The bamboo', after: 'a2.theatre' },
+  { id: 'a2.weather', act: 2, title: 'The weather house', after: 'a2.finale' },
+  { id: 'a3.office', act: 3, title: 'Lost property', after: 'a3.cablecar' },
+  { id: 'a3.nighttrain', act: 3, title: 'The night train', after: 'a3.market' },
+  { id: 'a4.teahouse', act: 4, title: 'The tea house', after: 'a4.steles' },
 ];
 
+/** The road: what everybody walks. */
+export const ROAD: readonly SceneId[] = PLACES.filter((p) => p.after === undefined).map((p) => p.id);
+/** The road and every detour. */
 export const ALL_PLACES: readonly SceneId[] = PLACES.map((p) => p.id);
 
 const RANK: ReadonlyMap<SceneId, number> = new Map(PLACES.map((p, i) => [p.id, i]));
