@@ -47,6 +47,8 @@ export interface TagDef {
   out?: (live: boolean) => void | Promise<void>;
   /** Nothing is remembered (the counter of the chute does that itself). */
   forget?: boolean;
+  /** The stamp stays in her hand, for the next one. */
+  again?: boolean;
   /** Clicked with empty hands. Default: the fan. */
   touch?: () => void;
 }
@@ -84,9 +86,11 @@ export class Tag implements Target {
   back(): void { void this.take(null, null); }
   /** The stamp comes down: tok. */
   async take(item: string | null, sheet: Sheet | null): Promise<void> {
-    const { T, def } = this, sign = item ? game.bag.glyph(item) || item : null; this.busy = true;
+    const { T, def } = this, sign = item ? game.bag.glyph(item) || item : null; this.busy = true; if (item && def.again && T.lately(item)) game.hold(item);
     if (sheet) { void sheet.growTo(0, 0.16).then(() => sheet.free()); }
-    if (sign && isStamp(sign)) {
+    if (sign && !isStamp(sign)) { // no stamp, but another number: it goes where the number stands
+      audio.sfx('tok'); audio.sfx('stamp', { gain: 0.8 }); game.lex.see(sign, `${T.g.place}:${def.id}`); await safely(`tag ${def.id} ${sign}`, () => def.act(sign, true));
+    } else if (sign && isStamp(sign)) {
       game.lex.see(sign, `${T.g.place}:${def.id}`); this.set(sign); audio.sfx('tok', { pan: T.g.pan([this.pos.x, this.pos.y, this.pos.z]) }); audio.sfx('stamp', { gain: 0.8 }); T.splash(this); void T.ctx.tween(0.22, (k) => { this.k = 1.7 - 0.7 * k; this.write(); }, ease.back);
       if (!game.lex.knows(sign)) game.confirm([sign], `${T.g.place}:${def.id}`, [this.pos.x, this.pos.y + 0.3, this.pos.z]);
       await safely(`tag ${def.id} ${sign}`, () => def.act(sign, true));
@@ -108,8 +112,11 @@ function draw(g: Geo, s: number, thread: V2 | undefined, at: V3): void {
 }
 
 export class Tags {
+  private hand: string | null = null; private handT = -9;
+  /** Did she have this one in her hand just now, and not out of the fan? */
+  lately(item: string): boolean { return this.hand === item && this.ctx.time - this.handT < 2.6; }
   readonly list: Tag[] = []; readonly glyphs: InkGlyphs; readonly row = new Float32Array(8);
-  constructor(readonly ctx: SceneCtx, readonly g: Stage, cap: number) { this.glyphs = ink.signs(ctx, cap * 2); }
+  constructor(readonly ctx: SceneCtx, readonly g: Stage, cap: number) { this.glyphs = ink.signs(ctx, cap * 2); ctx.onUpdate(() => { const h = game.held(); if (h) { this.hand = h; this.handT = ctx.time; } }); }
   add(d: TagDef): Tag { const t = new Tag(this, d); this.list.push(t); this.g.addTarget(t); return t; }
   get(id: string): Tag { const t = this.list.find((x) => x.def.id === id); if (!t) throw new Error(`no tag "${id}"`); return t; }
   build(): void { const p = this.ctx.geo(70); for (const t of this.list) t.make(p); if (p.nv) this.paper = this.ctx.prop(p, { shadow: false }); }

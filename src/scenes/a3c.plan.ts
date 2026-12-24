@@ -29,14 +29,14 @@ export const P = {
   inDoor: [-9.55, 0, 0.6] as V3, outDoor: [9.6, 0, 0.6] as V3, enter: [-8.7, 0, 0.7] as V3,
   desk: [-5.6, 0, -1.5] as V3, beru: [-1.95, 0, -0.55] as V3, beruDesk: [-6.7, 0, -1.2] as V3,
   stove: [0, 0, -2.7] as V3, stoveH: 2.9, /** where the handle goes */ crank: [-0.98, 0.95, -1.62] as V3,
-  ladder: [-8.6, 0, -1.15] as V3, rope: [8.8, 0, -1.15] as V3,
+  ladder: [-8.6, 0, -1.15] as V3, rope: [9.28, 0, -1.15] as V3,
   /** The five metres of nothing. */ gapL: [-2.75, G1, -1.7] as V3, gapR: [2.75, G1, -1.7] as V3,
   mouth: [3.75, G1 + 0.92, -2.35] as V3, /** where one sees it go by */ glass: [2.35, 2.35, -2.25] as V3, out: [-2.55, 0.42, -1.75] as V3,
   perch: [7.0, G1 + 1.12, -2.5] as V3, rabbit: [6.55, G1 + 1.15, -2.45] as V3,
   cupboard: { x0: -5.4, x1: 5.4, y0: LEDGE, y1: 10.25, z: -4.55 }, ledgeZ: -3.55, rack: [4.2, LEDGE + 1.75, -4.42] as V3,
   skylight: [0, ROOF, -2.6] as V3, round: [0, 5.45, -4.9] as V3, roundR: 1.85,
   // ── the counter under the right gallery
-  counter: [6.1, 0, -1.3] as V3, counterH: 0.92, flap: [3.65, 1.5, -2.6] as V3, view: { x0: 4.75, x1: 9.35, y0: 1.25, y1: 3.2, z: -4.86 },
+  counter: [6.1, 0, -1.3] as V3, counterH: 0.92, flap: [3.65, 1.5, -2.6] as V3, view: { x0: 4.62, x1: 9.0, y0: 1.2, y1: 3.25, z: -4.86 },
   // ── over the roof
   hatch: [-7.5, 14.6, -8] as V3, moon: [3.5, 26.5, -70] as V3, moonR: 9.2,
 };
@@ -45,7 +45,7 @@ const T = (frame: V2, look?: V3) => ({ frame, ...(look ? { look } : {}) });
 export const shots: { main: Shot } & Record<string, Shot> = {
   /** The whole room. */
   main: { look: [0, 6.05, -1], yaw: 0, pitch: 4, fov: 18, frame: [23, 12.94], parallax: 0.6, tall: T([13, 21], [0, 6.05, -1]) },
-  out: { look: [-34.9, 1.95, -0.4], yaw: 3, pitch: 13, fov: 20, frame: [13.4, 7.55], tall: T([8.6, 13], [-34.9, 2.3, -0.4]) },
+  out: { look: [-35.6, 2.45, -0.4], yaw: 3, pitch: 9.5, fov: 20, frame: [14.4, 8.1], tall: T([8.6, 13], [-34.9, 2.3, -0.4]) },
   door: { look: [-33.9, 1.25, -0.6], yaw: 3, pitch: 14, fov: 20, frame: [8.4, 4.73], tall: T([5.6, 8.4]) },
   bench: { look: [-36.6, 1.0, 0.1], yaw: 6, pitch: 15, fov: 20, frame: [6.2, 3.5], tall: T([4.4, 6.6]) },
   /** On the ground: the stove, the desk, the ladder. */

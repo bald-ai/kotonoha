@@ -20,6 +20,6 @@ const make = (w: number, long = 0): LostCat => { const c = new LostCat(ctx, { wo
 export const CAST: Record<string, { make: (w: number) => never; h: number; tris: number }> = {
   ...(OLD as never as Record<string, { make: (w: number) => never; h: number; tris: number }>),
   lost: { make: (w) => make(w) as never, h: 0.8, tris: 4600 }, long: { make: (w) => make(w, 2.4) as never, h: 1.4, tris: 4600 }, flat: { make: (word) => new FlatCat({ word }) as never, h: 0.9, tris: 4000 }, cup: { make: (word) => new CupCat({ word }) as never, h: 0.7, tris: 3600 },
-  rabbit: { make: (word) => new Rabbit({ word }) as never, h: 1.15, tris: 4200 }, glass: { make: (w) => new GlassCat(w) as never, h: 0.6, tris: 2000 }, cberu: { make: (word) => new CountedBeru({ word }) as never, h: 1.55, tris: 9000 },
+  bunny: { make: (word) => new Rabbit({ word }) as never, h: 1.15, tris: 4200 }, glass: { make: (w) => new GlassCat(w) as never, h: 0.6, tris: 2000 }, cberu: { make: (word) => new CountedBeru({ word }) as never, h: 1.55, tris: 9000 },
   ...Object.fromEntries(Object.keys(MODELS).map((id) => [id, { make: (w: number) => new Thing(id, w) as never, h: 0.78, tris: 900 }])),
 };

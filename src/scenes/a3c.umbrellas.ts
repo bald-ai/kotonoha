@@ -33,7 +33,7 @@ vec3 hallWay(vec4 b, float i, float t) {
 vec3 moonWay(vec4 b, float i, float t) {
   float u = t / 15.; vec3 h = vec3(${H[0].toFixed(2)}, ${(H[1] + 0.2).toFixed(2)}, ${H[2].toFixed(2)});
   vec3 q = vec3(${H[0].toFixed(2)} + 2.0 * sin(u * 5.) + u * u * 34. , ${H[1].toFixed(2)} + 20. * u - 6.5 * u * u + 1.4 * sin(u * 7. + b.y * 2.), ${H[2].toFixed(2)} - 26. * u * (b.z * 1.1 - .12));
-  q += vec3(b.y * 3.6, (b.z - .5) * 5.4, b.y * 2.) * smoothstep(0., .35, u); return mix(h, q, smoothstep(0., .06, u));
+  q += vec3(b.y * 3.6, (b.z - .5) * 5.4, b.y * 2.) * smoothstep(0., .35, u); if (i > 11.5 && i < 21.5) q += vec3(-9. + 13. * u, -8. + 9. * u + b.y * 2., 38. - 10. * u) * smoothstep(.02, .10, u); return mix(h, q, smoothstep(0., .06, u));
 }`;
 const VERT = /* glsl */ `
 { float i = float(gl_InstanceID), t = uK.y < .5 ? uK.x - ibro.x * 8.5 : uK.x - ibro.x * 13.; bool up = uK.x > 0. && t > 0.; float ph = ibro.x * 40. + i;
@@ -67,10 +67,16 @@ export class Umbrellas {
     const o = { inst: true, head: HEAD, uniforms: this.u, vert: VERT.replace('wp = at', 'vBro = ibro; wp = at'), surface: FRAG_COL }, m = worldMaterial(o); ctx.own(perStage(m, HEAD, `out vec4 vBro;${DECL}`, 'in vec4 vBro;'));
     this.mesh = ctx.instances(g, list, { material: m, shadow: false }); const b = new Float32Array(N_UMB * 4), hue = new Float32Array(N_UMB * 3); void hue;
     for (let i = 0; i < N_UMB; i++) { const first = i < 3 ? i * 0.055 : 0.16 + 0.84 * Math.pow(i / N_UMB, 0.8); b[i * 4] = first; b[i * 4 + 1] = r() * 2 - 1; b[i * 4 + 2] = r(); b[i * 4 + 3] = i === 7 || i === 120 ? 4 : r() < 0.45 ? 0 : 1 + Math.floor(r() * 3); }
-    this.mesh.geometry.setAttribute('ibro', new InstancedBufferAttribute(b, 4)); this.mesh.frustumCulled = false; this.paint(hues, r);
+    this.data = b; this.mesh.geometry.setAttribute('ibro', new InstancedBufferAttribute(b, 4)); this.mesh.frustumCulled = false; this.paint(hues, r);
   }
   /** Every umbrella its colour: it travels in the instance matrix, whose place nobody uses here. */
   private paint(hues: readonly string[], r: () => number): void { const a = this.mesh.instanceMatrix.array as Float32Array; for (let i = 0; i < N_UMB; i++) { const c = rgb(hues[Math.floor(r() * hues.length)]); a[i * 16 + 12] = c[0]; a[i * 16 + 13] = c[1]; a[i * 16 + 14] = c[2]; } this.mesh.instanceMatrix.needsUpdate = true; }
+  /** The same way as in the shader, for whatever hangs on umbrella i: its handle, t seconds into the picture over the roof. False: it has not taken off yet. */
+  moonPath(i: number, t: number, out: { set(x: number, y: number, z: number): unknown }): boolean {
+    const b = this.data, o = i * 4, y = b[o + 1], z = b[o + 2], s = t - b[o] * 13; if (s <= 0) return false; const u = s / 15, k = (a: number, c: number, x: number): number => { const q = Math.max(0, Math.min(1, (x - a) / (c - a))); return q * q * (3 - 2 * q); }, w = k(0, 0.35, u), m = k(0, 0.06, u);
+    const X = H[0] + 2 * Math.sin(u * 5) + u * u * 34 + y * 3.6 * w, Y = H[1] + 20 * u - 6.5 * u * u + 1.4 * Math.sin(u * 7 + y * 2) + (z - 0.5) * 5.4 * w, Z = H[2] - 26 * u * (z * 1.1 - 0.12) + y * 2 * w; out.set(H[0] + (X - H[0]) * m, H[1] + 0.2 + (Y - H[1] - 0.2) * m - 0.45, H[2] + (Z - H[2]) * m); return true;
+  }
+  private data!: Float32Array;
   /** 0 as they lie; 1 本, 2 枚, 3 杯, 4 匹 */
   mode(n: number, k: number): void { this.u.uK.value[2] = n; this.u.uK.value[3] = k; }
   fly(t: number, over: boolean): void { this.u.uK.value[0] = t; this.u.uK.value[1] = over ? 1 : 0; }

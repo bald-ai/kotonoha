@@ -22,5 +22,6 @@ put 二 beru
 until two
 put 匹 cat
 until end
+wait 6
 use exit
 expect left

@@ -52,7 +52,7 @@ export function inGlass(k: number, out: { set(x: number, y: number, z: number): 
 const GLASSWAY = curve(PIPE, 64).slice(W0, W1 + 1);
 
 /** The roof of the rock from outside, with one small lit skylight, and ridge behind ridge. For the moon picture only. */
-export async function roof(ctx: SceneCtx, L: Lights): Promise<void> {
+export async function roof(ctx: SceneCtx, L: Lights): Promise<Mesh> {
   const g = ctx.geo(270), [hx, hy, hz] = P.hatch, S: Brush = { color: '#2f3450', kind: 'rock', word: C.top, line: 'bold' }, snow: Brush = { color: '#dfe7f4', kind: 'snow', word: C.top, line: 'normal' };
   const crest = (x: number): number => 11.2 + 3.35 * Math.exp(-(((x - hx) / 5.2) ** 2)) - 0.06 * Math.max(0, x) + 0.35 * noise2(x * 0.31, 4) + 0.12 * noise2(x * 1.1, 9), pts: V3[] = []; for (let i = 0; i <= 70; i++) { const x = -26 + (52 * i) / 70; pts.push([x, crest(x), hz - 0.4]); }
   g.poly([[-26, 4, hz - 0.4], [26, 4, hz - 0.4], ...pts.slice().reverse()], S); g.tube(pts.map(([x, y, z]) => [x, y - 0.05, z + 0.12] as V3), (t) => 0.34 + 0.10 * Math.sin(t * 31), { sides: 8, ...snow }); g.sheet(60, 3, (u, v) => { const x = -26 + 52 * u, y = crest(x); return [x, y + 0.16 - v * v * (1.1 + 0.5 * noise2(x * 0.5, 2)), hz + 0.15 + v * 0.5]; }, snow);
@@ -61,5 +61,5 @@ export async function roof(ctx: SceneCtx, L: Lights): Promise<void> {
   L.mark(L.paper.quad([hx - 0.9, hy + 0.10, hz + 0.95], [hx + 0.9, hy + 0.10, hz + 0.95], [hx + 0.9, hy + 0.16, hz - 0.1], [hx - 0.9, hy + 0.16, hz - 0.1], { color: '#ffd07a', word: 63 }), LG.top); L.glow([hx, hy + 0.8, hz + 0.9], 4.4, '#ffb455', LG.top); L.glow([hx, hy + 0.5, hz + 1.0], 1.5, '#ffe3a8', LG.top);
   // far ridges, each paler than the one before
   const ridge = (z: number, y: number, amp: number, seed: number, color: string): void => { const q: V3[] = []; for (let i = 0; i <= 60; i++) { const x = -60 + 2 * i; q.push([x, y + amp * noise2(x * 0.045, seed, seed) + amp * 0.35 * noise2(x * 0.15, seed + 2, seed), z]); } g.poly([[-60, -5, z], [60, -5, z], ...q.reverse()], { color, kind: 'matte', word: C.valley, line: 'normal' }); }; ridge(-84, 9.2, 3.6, 41, '#4e5f9a'); ridge(-76, 6.4, 2.6, 43, '#40508c'); ridge(-66, 3.4, 1.8, 47, '#33417a');
-  ctx.add(g, { shadow: false }); await ctx.breathe();
+  const m = ctx.prop(g, { shadow: false }); m.visible = false; await ctx.breathe(); return m;
 }

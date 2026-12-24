@@ -62,7 +62,7 @@ export async function hall(ctx: SceneCtx, L: Lights): Promise<Hall> {
     const x0 = s < 0 ? -10 : 2.55, x1 = s < 0 ? -2.55 : 10, w = x1 - x0, cx = (x0 + x1) / 2; g.box(w, 0.16, 3.75, { ...wood(OAK, 'normal'), word: mid, bevel: 0.02 }).move(cx, G1 - 0.16, -3.0); g.box(w, 0.26, 0.16, { ...wood(OAK_D, 'normal'), word: mid, bevel: 0.02 }).move(cx, G1 - 0.36, -1.18);
     for (let i = 1; i < 5; i++) { const x = x0 + (i * w) / 5; g.beam([x, G1 - 0.2, -4.8], [x, G1 - 0.2, -1.2], 0.12, 0.16, { ...wood(OAK_D, 'thin'), word: mid }); } const inner = s < 0 ? -2.62 : 2.62; g.beam([inner, G1 - 1.0, -4.7], [inner, G1 - 0.25, -3.9], 0.14, 0.14, { ...wood(OAK_D), word: mid });
     // rail: turned posts, open where the ladders come up and where the five metres of nothing begin
-    const gate = s < 0 ? [-9.15, -8.05] : [8.25, 9.35]; for (const y of [G1 + 0.62]) for (const [a, b] of [[x0 + 0.2, gate[0]], [gate[1], x1 - (s < 0 ? 0.35 : 0.2)]] as const) if (b - a > 0.2) g.box(b - a, 0.07, 0.09, { ...wood(OAK_D), word: mid, bevel: 0.015 }).move((a + b) / 2, y, -1.16);
+    const gate = s < 0 ? [-9.15, -8.05] : [8.75, 9.8]; for (const y of [G1 + 0.62]) for (const [a, b] of [[x0 + 0.2, gate[0]], [gate[1], x1 - (s < 0 ? 0.35 : 0.2)]] as const) if (b - a > 0.2) g.box(b - a, 0.07, 0.09, { ...wood(OAK_D), word: mid, bevel: 0.015 }).move((a + b) / 2, y, -1.16);
     for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.36) if (x < gate[0] - 0.1 || x > gate[1] + 0.1) g.lathe([[0.022, 0], [0.034, 0.10], [0.018, 0.2], [0.036, 0.34], [0.018, 0.5], [0.024, 0.62]], { sides: 6, ...wood(OAK_L, 'thin'), word: mid }).move(x, G1, -1.16);
   }
   await ctx.breathe();
@@ -82,6 +82,7 @@ export async function hall(ctx: SceneCtx, L: Lights): Promise<Hall> {
   // ── the cupboard under the roof, its ledge, a rack with one cap
   const K = P.cupboard; g.box(K.x1 - K.x0 + 0.5, 0.18, 1.75, { ...wood(OAK, 'normal'), word: C.cupboard, bevel: 0.02 }).move(0, LEDGE - 0.18, -4.1); g.box(K.x1 - K.x0 + 0.5, 0.22, 0.14, { ...wood(OAK_D), word: C.cupboard, bevel: 0.02 }).move(0, LEDGE - 0.32, -3.22); for (const x of [-4.6, -2.2, 2.2, 4.6]) g.beam([x, LEDGE - 0.95, -4.8], [x, LEDGE - 0.2, -3.5], 0.13, 0.13, { ...wood(OAK_D), word: C.cupboard });
   g.box(K.x1 - K.x0, K.y1 - K.y0, 0.08, { color: '#2b2230', word: C.cupboard, line: 'thin' }).move(0, K.y0, K.z - 0.42); for (const y of [K.y0, K.y1]) g.box(K.x1 - K.x0 + 0.3, 0.16, 0.62, { ...wood(OAK_D, 'bold'), word: C.cupboard, bevel: 0.02 }).move(0, y - (y > K.y0 ? 0 : 0.02), K.z - 0.18); for (const x of [K.x0, K.x1]) g.box(0.18, K.y1 - K.y0 + 0.1, 0.62, { ...wood(OAK_D, 'bold'), word: C.cupboard, bevel: 0.02 }).move(x, K.y0, K.z - 0.18);
+  g.box(2.75, 0.44, 0.05, { color: '#22305c', kind: 'metal', word: C.cupboard, line: 'bold', bevel: 0.015 }).move(0, LEDGE + 1.74, K.z + 0.20); for (const s of [-1, 1]) for (const y of [LEDGE + 1.80, LEDGE + 2.12]) g.sphere(0.018, { ...BRASS, seg: 6, word: C.cupboard, line: 'thin' }).move(s * 1.31, y, K.z + 0.26);
   // ── under the right gallery: the counter, the big window with the valley in it, the chute
   counter(g); await ctx.breathe();
   // ── the desk with the ledger

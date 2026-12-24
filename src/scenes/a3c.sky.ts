@@ -44,7 +44,7 @@ void main() {
 }`;
 
 /** The hills are lowest under the round window and out on the left, behind the ledge. */
-const LOW = (x: number): number => (x < 4 ? -3.2 * Math.min(1, (4 - x) / 7) : 0) - (x < -14 ? 5 * Math.min(1, (-14 - x) / 18) : 0);
+const LOW = (x: number): number => (x < 1 ? -3.2 * Math.min(1, (1 - x) / 5) : 0) - (x < -14 ? 5 * Math.min(1, (-14 - x) / 18) : 0);
 /** Forty houses: x, y, z of the lit window. */
 export const HOUSES: V3[] = [];
 export class Sky {
@@ -53,14 +53,15 @@ export class Sky {
     const tri = new BufferGeometry(); tri.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); tri.setIndex([0, 1, 2]);
     this.back = ctx.mesh(new Mesh(tri, ctx.own(new RawShaderMaterial({ glslVersion: GLSL3, uniforms: { ...U, ...this.u }, vertexShader: VERT, fragmentShader: FRAG })))); this.back.frustumCulled = false; this.back.name = 'backdrop';
   }
-  moonAt(where: 'out' | 'hall' | 'counter' | 'sky'): void { const m = this.u.uMoon.value; if (where === 'out') m.set(-55.5, -1.2, -70, 4.6); else if (where === 'hall') m.set(1.0, 0.95, -70, 3.0); else if (where === 'counter') m.set(4.0, 2.0, -70, 1.7); else m.set(5.2, 28.2, -70, 11.5); }
+  /** The roof of the rock with its ridges: only in the picture over the roof, or it would stand in every window. */ roof: Mesh | null = null;
+  moonAt(where: 'out' | 'hall' | 'counter' | 'sky'): void { if (this.roof) this.roof.visible = where === 'sky'; this.valley.visible = where !== 'sky'; const m = this.u.uMoon.value; if (where === 'out') m.set(-55.5, -1.2, -70, 4.6); else if (where === 'hall') m.set(1.0, 0.95, -70, 3.0); else if (where === 'counter') m.set(4.0, 2.0, -70, 1.7); else m.set(5.2, 28.2, -70, 11.5); }
   set rabbit(k: number) { this.u.uMoon2.value.x = k; }
   /** The valley: ridges, a river, and forty houses that wait for something. */
   build(word: number): void {
     const g = new Geo(250), r = rng(31), hill = (z: number, top: number, amp: number, seed: number, color: string, x0 = -60, x1 = 70): void => { const n = 60, pts: V3[] = []; for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; pts.push([x, top + LOW(x) + amp * noise2(x * 0.055, seed, seed) + amp * 0.35 * noise2(x * 0.17, seed + 3, seed), z]); } g.poly([[x0, -30, z], [x1, -30, z], ...pts.slice().reverse()], { color, kind: 'matte', word, line: 'normal' }); };
     hill(-88, 0.9, 1.6, 3, '#4a5a92'); hill(-80, -0.8, 1.1, 9, '#3c4a82'); hill(-70.5, -1.7, 0.7, 17, '#33407a'); hill(-62, -2.4, 0.5, 23, '#2c3870'); hill(-54, -2.8, 0.4, 29, '#26316a');
     const at = (x: number, z: number, y: number): void => { HOUSES.push([x, y + 0.30, z + 0.56]); const s = 0.62 + r() * 0.34, w = 1.25 * s, h = 0.75 * s; g.box(w, h, 0.9, { color: '#4a4468', word, line: 'thin' }).move(x, y, z); g.poly([[x - w * 0.65, y + h, z + 0.5], [x + w * 0.65, y + h, z + 0.5], [x, y + h + 0.62 * s, z + 0.5]], { color: '#4a4468', word, line: 'thin' }); for (const q of [-1, 1]) g.quad(...((q > 0 ? [[x, y + h + 0.70 * s, z + 0.62], [x, y + h + 0.70 * s, z - 0.5], [x + w * 0.74, y + h - 0.06, z - 0.5], [x + w * 0.74, y + h - 0.06, z + 0.62]] : [[x - w * 0.74, y + h - 0.06, z + 0.62], [x - w * 0.74, y + h - 0.06, z - 0.5], [x, y + h + 0.70 * s, z - 0.5], [x, y + h + 0.70 * s, z + 0.62]]) as [V3, V3, V3, V3]), { color: '#dfe6f4', kind: 'snow', word, double: true, line: 'thin' }); };
-    HOUSES.length = 0; const rows: [number, number, number, number, number][] = [[-77, -1.2, 5.2, 18.6, 9], [-68, -2.05, 4.0, 17.6, 11], [-60, -2.7, 3.4, 16.6, 11], [-52, -3.05, 3.6, 15.6, 9]]; for (const [z, y, a, b, n] of rows) for (let i = 0; i < n; i++) at(a + ((b - a) * (i + 0.5 + (r() - 0.5) * 0.7)) / n, z + r() * 1.5, y + (r() - 0.5) * 0.45);
+    HOUSES.length = 0; const rows: [number, number, number, number, number][] = [[-77, -1.2, 1.5, 20.5, 9], [-68, -2.05, 0.6, 19.0, 11], [-60, -2.7, 0.8, 17.4, 11], [-52, -3.05, 1.6, 15.9, 9]]; for (const [z, y, a, b, n] of rows) for (let i = 0; i < n; i++) at(a + ((b - a) * (i + 0.5 + (r() - 0.5) * 0.7)) / n, z + r() * 1.5, y + (r() - 0.5) * 0.45);
     const m = this.ctx.own(perStage(worldMaterial({ head: '//VAL', frag: 'if (uNight.x > .02) { C = shine(vCol.rgb * (.88 + .24 * nz.r), N, W); shadeOf = 0.; tone *= .3; fog = 0.; }' }), '//VAL', '', '')); this.valley = this.ctx.add(g, { material: m, shadow: false });
     // the windows: one quad each, bright as its number says
     const w = new Geo(251); w.paint({ kind: 'emissive', word: 63, line: 'thin', color: '#ffcf70' }); HOUSES.forEach(([x, y, z], i) => { const p = w.quad([x - 0.17, y - 0.19, z], [x + 0.17, y - 0.19, z], [x + 0.17, y + 0.19, z], [x - 0.17, y + 0.19, z]); for (let v = p.v0; v < p.v1; v++) { w.uvs[v * 2] = i; } const q = w.quad([x - 0.95, y - 0.95, z - 0.02], [x + 0.95, y - 0.95, z - 0.02], [x + 0.95, y + 0.95, z - 0.02], [x - 0.95, y + 0.95, z - 0.02]); for (let v = q.v0; v < q.v1; v++) w.uvs[v * 2] = i + 100; });

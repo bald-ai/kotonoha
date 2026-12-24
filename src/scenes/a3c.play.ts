@@ -58,7 +58,7 @@ export class Play {
     const { ctx, g, T } = this.p, n = ctx.nav; for (const k of ['ledge', 'floor'] as const) n.area(WALK[k], 0); n.area(WALK.left, G1); n.area(WALK.right, G1); this.top = n.area(WALK.top, LEDGE); n.block([[P.bench[0] - 1.05, -0.4], [P.bench[0] + 1.05, -0.4], [P.bench[0] + 1.05, 0.45], [P.bench[0] - 1.05, 0.45]]);
     n.link([P.ladder[0], 0, -0.62], [P.ladder[0], G1, -1.55], { kind: 'climb', seconds: 1.7 }); this.ropeLink = n.link([P.rope[0], 0, -0.6], [P.rope[0], G1, -1.5], { kind: 'climb', seconds: 1.8, on: false }); this.bridge = n.path([[-3.05, G1, -1.72], [-2.62, G1 + 0.40, -1.72], [2.62, G1 + 0.40, -1.72], [3.05, G1, -1.72]], 0.5, { on: false });
     // tags: things that some clerk has counted long ago, and the rest
-    const flatTag = (id: string, at: V3, was: Stamp | undefined, i: number): void => { T.add({ id, at, size: 0.27, thread: [-0.1, 0.24], ...(was ? { was } : {}), act: (s, live) => this.thing(i, s, live), out: () => this.thing(i, '', true), when: () => this.inside && !this.is('flown') && !this.busy }); };
+    const flatTag = (id: string, at: V3, was: Stamp | undefined, i: number): void => { T.add({ id, at, size: 0.27, thread: [-0.1, 0.24], ...(was ? { was } : {}), act: (s, live) => this.thing(i, s, live), again: true, out: () => this.thing(i, '', true), when: () => this.inside && !this.is('flown') && !this.busy }); };
     SHELVED.forEach((s, i) => { this.p.goods.put(i, SLOTS[i].at, (i % 3 - 1) * 0.12); if (s.was) { /* it stands there as it is: counted rightly */ } flatTag(s.id, SLOTS[i].tag, s.was, i); });
     BIRDS.forEach((b, i) => { T.add({ id: `bird${i}`, at: b.tag, size: 0.24, was: '羽', thread: [-0.08, 0.22], act: (s, live) => { if (live) { this.call(s); puff(ctx, [b.x, P.perch[1] + 0.25, P.perch[2] + 0.2], 0.5); audio.sfx(s === '羽' ? 'quack' : 'pof'); } }, when: () => this.inside && !this.is('flown') && !this.busy }); });
     const fixed = (id: string, at: V3, was: Stamp, say: () => void): void => { T.add({ id, at, size: 0.24, was, act: (s, live) => { if (live) { this.call(s); say(); } }, when: () => !this.busy }); }; // the clue outside
@@ -71,7 +71,7 @@ export class Play {
     ctx.own({ dispose: countable(this.her, this.morph) });
     T.build(); this.tagKasa.show(false); this.tagBeru.show(false);
     g.sign({ id: 'office', text: '傘', at: [P.door[0], P.doorH + 0.62, P.door[2] + 0.48], size: 0.6, style: 'paint', color: '#efd08a' });
-    g.sign({ id: 'staffonly', text: 'スタッフ オンリー', at: [-1.32, LEDGE + 1.95, P.cupboard.z + 0.24], size: 0.27, style: 'paint', color: '#f0d9a0', advance: 0.92, when: () => !this.is('staff') });
+    g.sign({ id: 'staffonly', text: 'スタッフ オンリー', at: [0, LEDGE + 1.96, P.cupboard.z + 0.27], size: 0.265, style: 'paint', color: '#f6e6bd', advance: 0.98, when: () => !this.is('staff') });
     g.leaf({ sign: '二', at: [P.desk[0] + 0.62, 1.22, P.desk[2] + 0.25], when: () => this.is('one'), thing: 'calendar on the desk' });
     // things to click
     ctx.interact({ id: 'door', at: [P.door[0], 1.1, P.door[2] + 0.1], r: 0.9, stand: [P.door[0], -0.65], label: '', when: () => !this.inside && !this.busy, use: () => this.door() });
@@ -80,7 +80,7 @@ export class Play {
     ctx.interact({ id: 'exit', at: [P.outDoor[0], 1.2, P.outDoor[2]], r: 0.9, stand: [9.0, 0.7], when: () => this.is('end') && this.her.pos.y < 1 && !this.busy, use: () => this.leave() });
     ctx.interact({ id: 'bunny', at: { pos: this.p.rabbit.pos }, lift: 0.5, r: 0.55, stand: [5.9, -1.75], when: () => this.inside && !this.busy && this.tagRabbit.stamp === '羽' && this.is('handle') && !this.is('up'), use: () => this.ride() });
     const climb = (id: string, x: number, low: V3, high: V3, when: () => boolean): void => { ctx.interact({ id, at: [x, 1.9, -0.95], r: 0.75, remote: true, when: () => this.inside && !this.busy && this.her.pos.y < 5 && when(), use: async () => { await this.her.walkTo(this.her.pos.y < 2 ? high : low); } }); };
-    climb('ladder', P.ladder[0], [P.ladder[0], 0, 0.2], [P.ladder[0] + 0.9, G1, -1.7], () => true); climb('rope', P.rope[0], [P.rope[0], 0, 0.2], [P.rope[0] - 0.9, G1, -1.7], () => this.is('over'));
+    climb('ladder', P.ladder[0], [P.ladder[0], 0, 0.2], [P.ladder[0] + 0.9, G1, -1.7], () => true); climb('rope', P.rope[0], [P.rope[0], 0, 0.2], [P.rope[0] - 1.2, G1, -1.7], () => this.is('over'));
     ctx.interact({ id: 'catwalk', at: [0.2, G1 + 0.35, -1.7], r: 1.4, remote: true, priority: -0.1, when: () => this.bridge.on && !this.busy, use: async () => { await this.her.walkTo([3.6, G1, -1.72]); } });
     this.hints();
   }
@@ -240,8 +240,13 @@ export class Play {
     // whatever stands on the shelves hangs itself to an umbrella
     goods.list.forEach((l, i) => { goods.count(i, null, true); l.free = true; void ctx.wait(0.2 + (i * 0.37) % 4).then(() => this.lift(i)); }); for (let i = 0; i < 5; i++) { audio.sfx('wings', { gain: 0.8 }); await ctx.wait(1.0); }
     await ctx.wait(1.3); // over the roof
-    this.moonT = 0; umb.fly(0.001, true); this.flight = -1; cats.hidden = true; cats.show(); her.nav = null; her.place([P.hatch[0] - 0.45, P.hatch[1] + 0.25, P.hatch[2] + 0.35], 0.6); beru.nav = null; beru.place([P.hatch[0] + 0.6, P.hatch[1] + 0.12, P.hatch[2] + 0.3], 0.5); her.settle('lookup'); her.scarf.mood = 'flag'; rabbit.visible = false; void ctx.mood.to({ wind: 0.7 }, 0.1); this.p.sky.moonAt('sky'); ctx.cam.cut('moon'); this.view = 'moon'; audio.cue('moon'); await ctx.wait(1.5); void her.play('wave'); void beru.play('wave'); await g.tell('d3c.home'); await ctx.wait(3); g.keep('moon', 'd3cmoon'); await ctx.wait(4.6); void beru.play('salute'); await ctx.wait(4.4);
+    this.moonT = 0; umb.fly(0.001, true); this.flight = -1; cats.hidden = true; cats.show(); her.nav = null; her.place([P.hatch[0] - 0.45, P.hatch[1] + 0.25, P.hatch[2] + 0.35], 0.6); beru.nav = null; beru.place([P.hatch[0] + 0.6, P.hatch[1] + 0.12, P.hatch[2] + 0.3], 0.5); her.settle('lookup'); her.scarf.mood = 'flag'; rabbit.visible = false; rabbit.settle('fly'); goods.list.forEach((l, i) => { goods.count(i, null, false); l.free = true; l.scale = 1.25; }); this.p.sky.moonAt('sky'); ctx.cam.cut('moon'); this.view = 'moon'; audio.cue('moon'); await ctx.wait(1.5); void her.play('wave'); void beru.play('wave'); await g.tell('d3c.home'); await ctx.until(() => this.moonT > 9.5); g.keep('moon', 'd3cmoon'); void beru.play('salute'); await ctx.until(() => this.moonT > 17.5);
     this.mark('flown'); this.empty(); her.nav = ctx.nav; beru.nav = ctx.nav; her.settle('stand'); her.scarf.mood = 'free'; her.place([2.6, 0, 0.9], -1.2); beru.place([0, 0, 0.35], Math.PI); beru.lookAt(null); beru.settle('stand'); cats.hidden = false; this.catBack(false); void ctx.mood.to({ wind: 0, snowfall: 0.12 }, 1); this.moonT = -1; this.p.sky.moonAt('hall'); ctx.cam.cut('main'); this.view = 'main'; audio.hush(0.15, 0.2); await ctx.wait(2.0); await g.tell('d3c.empty'); void this.show('one', 4.5); await ctx.wait(3.5); this.tagBeru.show(true); audio.hush(1, 5);
+  }
+  /** Over the roof: everything from the shelves hangs under an umbrella of its own, and one goes to the moon by ear. */
+  private overRoof(t: number): void {
+    const { goods, umb, rabbit, sky, ctx } = this.p; for (let i = 0; i < goods.list.length; i++) { const l = goods.list[i], on = umb.moonPath(4 + i * 7 + (i > 1 ? 14 : 0), t, v); l.on = on; if (on) { l.pos[0] = v.x; l.pos[1] = v.y - l.h * 0.95; l.pos[2] = v.z; l.roll = 0.22 * Math.sin(t * 1.6 + i); } }
+    const k = (t - 6.2) / 6.4; if (k > 0 && k < 1) { rabbit.visible = true; const e = k * k; rabbit.pos.set(P.hatch[0] + 0.4 + (3.2 - P.hatch[0]) * k + Math.sin(k * 9) * 0.5, P.hatch[1] + 0.4 + 9.2 * k + 1.2 * Math.sin(k * Math.PI), P.hatch[2] + 1 - 30 * e); rabbit.scale = 1.15 * (1 - 0.55 * k); } else if (k >= 1 && rabbit.visible) { rabbit.visible = false; audio.sfx('rin'); void ctx.tween(1.8, (q) => { sky.rabbit = q; }); void this.p.g.tell('d3c.moonrabbit'); }
   }
   private lift(i: number): void { const { goods, ctx } = this.p, l = goods.list[i], x0 = l.pos[0], y0 = l.pos[1], z0 = l.pos[2]; void ctx.tween(4.6, (k) => { const q = k * k; l.pos[0] = x0 + (Math.sin(i * 2.4) * 0.7 - x0) * Math.min(1, k * 1.3) * k; l.pos[1] = y0 + (14 - y0) * q; l.pos[2] = z0 + (-1.6 - z0) * Math.min(1, k * 2); l.roll = 0.3 * Math.sin(k * 11 + i); if (k >= 1) l.on = false; }, ease.linear); }
   /** After the flight: shelves with nothing on them. */
@@ -255,7 +260,7 @@ export class Play {
     if (s === '二') { await this.two(); return; } this.call(s); audio.sfx('pof'); puff(ctx, [beru.pos.x, 0.9, beru.pos.z + 0.3], 0.7); void beru.play('surprise'); await ctx.wait(0.6);
   }
   private async two(): Promise<void> {
-    await this.scene(async () => { const { beru, ctx, g } = this.p, her = this.her; this.tagBeru.num('二'); this.tagBeru.set('人'); await her.walkTo([beru.pos.x + 0.95, 0, beru.pos.z], { free: false }); void her.turnTo(0); await ctx.wait(0.5); await beru.turnTo(0.5); beru.lookAt(her); her.lookAt(beru); await ctx.wait(0.7); audio.hush(1, 1.2); audio.cue('dear'); await this.beru.say('d3c.two', { now: true, hold: 2 }); this.tagBeru.show(false); beru.flame = 1; await g.tell('d3c.two'); void her.play('delight'); await ctx.wait(1.6); beru.flame = 0; this.mark('two'); void this.show('end', 2.4); beru.lookAt(null); await beru.walkTo([P.beruDesk[0] + 1.6, 0, 0.2], { speed: 1.2 }); void beru.turnTo(0.6); });
+    await this.scene(async () => { const { beru, ctx, g } = this.p, her = this.her; this.tagBeru.num('二'); await her.walkTo([beru.pos.x + 0.95, 0, beru.pos.z], { free: false }); void her.turnTo(0); await ctx.wait(0.5); await beru.turnTo(0.5); beru.lookAt(her); her.lookAt(beru); await ctx.wait(0.7); audio.hush(1, 1.2); audio.cue('dear'); await this.beru.say('d3c.two', { now: true, hold: 2 }); this.tagBeru.show(false); beru.flame = 1; await g.tell('d3c.two'); void her.play('delight'); await ctx.wait(1.6); beru.flame = 0; this.mark('two'); void this.show('end', 2.4); beru.lookAt(null); await beru.walkTo([P.beruDesk[0] + 1.6, 0, 0.2], { speed: 1.2 }); void beru.turnTo(0.6); });
   }
   /** The cat has watched all this from the ledger. */
   private async atDesk(s: CatShape): Promise<void> {
@@ -306,7 +311,7 @@ export class Play {
     { const p = her.pos, n = this.morph.now, on = this.inside && this.is('page') && !this.busy; this.tagHer.show(on); if (on) this.tagHer.at(p.x + 0.36 + 0.06 * n[0], p.y + 0.30 + n[3], p.z + 0.18); }
     if (this.inHand) { c.body.point('jaw', [0, 0.262, 0.30], v); hall.handle.position.set(v.x, v.y, v.z + 0.05); }
     { const b = this.p.beru; if (this.tagBeru.seen) this.tagBeru.at(b.pos.x + 0.02, 0.62 * b.morph.now[1] + b.morph.now[3], b.pos.z + 0.34 + 0.09 * b.morph.now[2]); }
-    if (this.flight >= 0) { this.flight += dt; umb.fly(0.001 + this.flight, false); } if (this.moonT >= 0) { this.moonT += dt; umb.fly(0.001 + this.moonT, true); }
+    if (this.flight >= 0) { this.flight += dt; umb.fly(0.001 + this.flight, false); } if (this.moonT >= 0) { this.moonT += dt; umb.fly(0.001 + this.moonT, true); this.overRoof(this.moonT); }
     // she stands on the cat: it gives a little. On the other side the rest of it follows
     if (this.bridge.on && !this.busy) { const p = her.pos, on = this.gapped(); c.weight += ((on ? 0.05 : 0) - c.weight) * Math.min(1, dt * 6); if (on && her.act === null && her.base === 'stand') her.settle('stand'); if (p.x > 2.8 && p.y > 3) void this.across(); } else c.weight = 0;
     this.viewT -= dt; if (this.viewT <= 0 && !this.busy) { this.viewT = 0.25; const s = this.pick(); if (s !== this.view && !ctx.cam.moving) { this.view = s; void ctx.cam.play(s, 1.7); } }

@@ -7,6 +7,7 @@ import { PIGMENT as Q } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
 import type { Lights } from '../game/lamps';
 import { circle, curve, Geo, mix, rng, type Brush, type V2, type V3 } from '../kit/geo';
+import { Nature } from '../kit/nature';
 import { LG, OAK, OAK_D, OAK_L } from './a3c.hall';
 import { C, P } from './a3c.plan';
 
@@ -38,7 +39,10 @@ export async function outside(ctx: SceneCtx, L: Lights): Promise<Out> {
   g.box(1.2, 0.05, 0.62, { color: '#a4703f', kind: 'straw', word: w, bevel: 0.015 }).move(dx, 0.02, dz + 0.75); for (let i = 0; i < 9; i++) g.box(0.012, 0.03, 0.62, { color: '#6d4a2c', word: w, line: 'thin' }).move(dx - 0.52 + i * 0.13, 0.045, dz + 0.75);
   // the lamp on its post
   const [lx, , lz] = P.lampOut; g.cyl(0.07, 0.05, 2.5, { sides: 8, ...wd(OAK_D, 'bold') }).move(lx, 0, lz); g.beam([lx, 2.42, lz], [lx + 0.6, 2.62, lz], 0.06, 0.07, wd(OAK_D)); g.lathe([[0.13, 0], [0.15, 0.01], [0.05, 0.12], [0, 0.14]], { sides: 12, color: Q.pine, kind: 'metal', word: w }).move(lx + 0.56, 2.36, lz); L.mark(L.paper.lathe([[0, 0], [0.09, 0], [0.13, 0.12], [0.12, 0.27], [0.08, 0.32], [0, 0.32]], { sides: 14, color: '#ffc873', word: 63 }), LG.out).move(lx + 0.56, 2.05, lz); L.glow([lx + 0.56, 2.2, lz + 0.1], 3.4, '#ffb455', LG.out); L.glow([lx + 0.56, 2.2, lz + 0.1], 0.8, '#ffe3a8', LG.out);
-  ctx.add(g); await ctx.breathe();
+  // footprints: somebody has gone round and round here for a long time. Icicles under the little roof
+  for (let i = 0; i < 26; i++) { const t = i / 25, x = -42 + t * 8.6 + 0.12 * Math.sin(i * 1.9), z = 1.15 - 1.4 * t * t + (i % 2 ? 0.13 : -0.13); g.lathe([[0, 0.004], [0.085, 0.004], [0.10, 0.012]], { sides: 9, color: '#c3cce2', kind: 'matte', word: w, line: 'thin' }).scale(1.35, 1, 0.8).rotY(0.25 * t + (r() - 0.5) * 0.4).move(x, 0.045, z); }
+  for (let i = 0; i < 13; i++) { const x = -1.36 + i * 0.227 + (r() - 0.5) * 0.08, l = 0.10 + 0.22 * r() * (i % 3 ? 0.6 : 1); g.cone(0.028, l, { sides: 5, color: '#dcebf2', kind: 'metal', word: w, line: 'thin' }).rotX(Math.PI).move(dx + x, H + 1.16 - Math.abs(x) * 0.42, dz + 1.12); }
+  await ctx.breathe(); const t = new Nature(ctx, { season: 'winter', seed: 14, word: w }); for (const [x, z, h, s] of [[-44.2, -3.0, 5.2, 1], [-41.9, -2.3, 3.6, 2], [-46.6, -1.6, 6.6, 5], [-28.3, 0.5, 2.6, 3]] as const) t.fir([x, x < -40 ? 0.5 : -0.1, z], { h, seed: s, snow: 0.9 }); g.merge(t.g); ctx.add(g); t.ink.mesh(ctx); await ctx.breathe();
   const k = ctx.geo(231); k.paint({ color: Q.goldLeaf, kind: 'metal', word: 63, line: 'thin' }); k.tube(circle(0.075, 12).map(([x, y]) => [x, y, 0] as V3), 0.018, { closed: true, sides: 5 }); k.rod([0, -0.07, 0], [0, -0.34, 0], 0.017, { sides: 5 }); for (const y of [-0.24, -0.31]) k.box(0.075, 0.03, 0.02).move(0.045, y - 0.015, 0); k.rod([0, 0.16, 0], [0, 0.07, 0], 0.006, { sides: 4 }); const key = ctx.prop(k, { shadow: false }); key.position.set(wx - 0.24, wy + 0.10, dz - 0.30);
   return { key, mat: [dx, 0.07, dz + 0.75], umbrella: [ux, 0.9, uz] };
 }

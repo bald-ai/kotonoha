@@ -45,7 +45,7 @@ export class LostCat extends Cat {
       if (k < 2.5) { float s = k < 1.5 ? 1. : -1., b = s * (sin(uTime * 13.) * .7 + .15), c = cos(b), d = sin(b); vec2 r = q.xy - piv.xy; q.xy = piv.xy + vec2(r.x * c - r.y * d, r.x * d + r.y * c); } q = piv + (q - piv) * a; wp = joint(bone.x) * vec4(q, 1.); }` });
     ctx.own(perStage(m, '//CATEX', 'uniform vec4 uCat;', '')); this.extras = ctx.prop(g, { material: m, shadow: false }); this.extras.frustumCulled = false;
     const G = this.g, self = this as unknown as { clips: Record<string, unknown>; seat(k: number): void };
-    const up = (k = 1): void => { G.hips.rx = -1.32 * k; G.hips.y = 0.062 * k; G.hips.z = 0.09 * k; G.chest.rx = 0.05 * k; G.thighL.rx = G.thighR.rx = 1.30 * k; G.footL.rx = G.footR.rx = 0.06 * k; G.neck.rx = 0.52 * k; G.head.rx = 0.74 * k; G.foreL.rx = G.foreR.rx = 1.22 * k; G.foreL.rz = 0.16 * k; G.foreR.rz = -0.16 * k; this.tail(-1.0 * k, 0.32, 0.5); };
+    const up = (k = 1): void => { G.hips.rx = -1.32 * k; G.hips.y = 0.062 * k; G.hips.z = 0.09 * k; G.chest.rx = 0.05 * k; G.thighL.rx = G.thighR.rx = 1.30 * k; G.footL.rx = G.footR.rx = 0.06 * k; G.neck.rx = 0.52 * k; G.head.rx = 0.74 * k; G.foreL.rx = G.foreR.rx = 0.92 * k; G.foreL.rz = 0.24 * k; G.foreR.rz = -0.24 * k; this.tail(-1.0 * k, 0.32, 0.5); };
     const more: Record<LostAct, { d: number; f: (p: Cat, t: number) => void; k?: number; walk?: boolean; eyes?: boolean; loop?: boolean }> = {
       // on two legs, one paw behind its back. It looks at a watch that it does not have
       upright: { d: 0, f: (_p, t) => { up(); const w = hold(t % 5.2, 1.2, 1.5, 2.6, 2.9); G.hips.rz = 0.03 * wave(t, 0.4); G.foreR.rx += -0.9 * w; G.pawR.rx = -0.9 * w; G.head.rx += 0.30 * w; G.head.ry = -0.35 * w; G.footL.rx += -0.35 * bump(t % 1.1, 0, 0.3); } },
@@ -100,7 +100,7 @@ export function face(g: Geo, j: FaceJ, w: number): void {
 // ───────────────────────────────────────── 枚, a rug with ears
 
 const NS = 9, Z0 = -0.62, Z1 = 0.40, SPINE = Array.from({ length: NS }, (_, i) => Z0 + ((Z1 - Z0) * i) / (NS - 1));
-const FLAT_RIG = new Rig([['root', null, [0, 0, 0]], ...SPINE.map((z, i) => [`s${i}`, 'root', [0, 0.012, z]] as const), ['head', 's8', [0, 0.02, 0.42]], ['jaw', 'head', [0, 0.02, 0.62]], ['eyeL', 'head', [0.066, 0.05, 0.58]], ['eyeR', 'head', [-0.066, 0.05, 0.58]], ['earL', 'head', [0.10, 0.03, 0.50]], ['earR', 'head', [-0.10, 0.03, 0.50]], ['t1', 's0', [0, 0.012, -0.62]], ['t2', 't1', [0, 0.012, -0.80]], ['t3', 't2', [0, 0.012, -0.98]]] as [string, string | null, V3][]);
+const FLAT_RIG = new Rig([['root', null, [0, 0, 0]], ...SPINE.map((z, i) => [`s${i}`, 'root', [0, 0.012, z]] as const), ['head', 'root', [0, 0.02, 0.42]], ['jaw', 'head', [0, 0.02, 0.62]], ['eyeL', 'head', [0.066, 0.05, 0.58]], ['eyeR', 'head', [-0.066, 0.05, 0.58]], ['earL', 'head', [0.10, 0.03, 0.50]], ['earR', 'head', [-0.10, 0.03, 0.50]], ['t1', 's0', [0, 0.012, -0.62]], ['t2', 't1', [0, 0.012, -0.80]], ['t3', 't2', [0, 0.012, -0.98]]] as [string, string | null, V3][]);
 export type FlatAct = 'rug' | 'peer' | 'folded' | 'slip' | 'hang';
 
 export class FlatCat extends Performer<string, FlatAct> {
@@ -128,18 +128,20 @@ export class FlatCat extends Performer<string, FlatAct> {
   private lay(f: (u: number, i: number) => void): void { for (let i = 0; i < NS; i++) f(i / (NS - 1), i); }
   private ripple(t: number, a: number, k: number, v: number): void { this.lay((u, i) => { const s = this.g[`s${i}`], p = u * k - t * v; s.y = a * (0.5 + 0.5 * Math.sin(p)) * (0.35 + 0.65 * Math.sin(u * Math.PI)); s.rx = -a * 0.5 * Math.cos(p) * k * 1.0; }); }
   private lids(k: number): void { this.g.eyeL.sz = this.g.eyeR.sz = Math.max(0.12, k); }
+  /** The head goes with the end of the rug (0), or stands up in front of it like a plate on a shelf (1): then one sees what it thinks. */
+  private rise(k: number): void { const g = this.g, s = g.s8, e = k * k * (3 - 2 * k); g.s6.y += 0.02 * e; g.s7.y += 0.10 * e; g.s7.rx -= 0.55 * e; s.y += 0.245 * e; s.rx -= 0.95 * e; s.z -= 0.03 * e; g.head.y = s.y * (1 - e) + 0.275 * e; g.head.rx = s.rx * (1 - e) + 1.22 * e; g.head.z = -0.02 * e; g.earL.rx = g.earR.rx = -0.10 * e; }
   protected readonly clips: Clips<never, FlatAct> = {
-    rug: { d: 0, f: (p: FlatCat, t) => { p.ripple(t, 0.010, 7, 1.1); p.lids(0.62 - 0.5 * hold(t % 7, 5, 5.4, 6, 6.4)); p.g.earL.rx = -0.8 * bump(t % 5.1, 0, 0.3); p.g.t3.ry = 0.5 * bump(t % 3.3, 0, 0.6); } },
+    rug: { d: 0, f: (p: FlatCat, t) => { p.ripple(t, 0.010, 7, 1.1); p.rise(0.92 + 0.05 * wave(t, 0.16)); p.g.head.ry = 0.10 * wave(t, 0.09); p.lids(0.62 - 0.5 * hold(t % 7, 5, 5.4, 6, 6.4)); p.g.earL.rx = -0.8 * bump(t % 5.1, 0, 0.3); p.g.t3.ry = 0.5 * bump(t % 3.3, 0, 0.6); } },
     // lifts nothing but its head and looks whether anything has happened. No
-    peer: { d: 3.2, f: (p: FlatCat, t) => { p.ripple(t, 0.010, 7, 1.1); const k = hold(t, 0.1, 0.5, 2.4, 2.9); p.g.s8.rx = -0.35 * k; p.g.s7.rx = -0.15 * k; p.g.s8.y = 0.03 * k; p.g.head.rx = -0.75 * k; p.g.head.ry = 0.5 * hold(t, 0.9, 1.2, 1.5, 1.8) - 0.45 * hold(t, 1.7, 2.0, 2.3, 2.6); p.g.earL.rx = p.g.earR.rx = 0.5 * k; p.lids(0.7); }, eyes: false },
+    peer: { d: 3.2, f: (p: FlatCat, t) => { p.ripple(t, 0.010, 7, 1.1); p.rise(1); const q = 0.55 * hold(t, 0.5, 0.8, 1.3, 1.6) - 0.5 * hold(t, 1.5, 1.8, 2.4, 2.8); p.g.head.ry = q; p.lids(0.7 - 0.5 * hold(t, 2.4, 2.7, 3.0, 3.2)); }, eyes: false },
     // out of a pipe, like a towel
-    folded: { d: 0, f: (p: FlatCat, t) => { p.lay((u, i) => { const s = p.g[`s${i}`], leg = u * 3, n = Math.min(2, Math.floor(leg)), q = leg - n, z = n % 2 ? 0.30 - q * 0.42 : -0.12 + q * 0.42; s.z = z - SPINE[i] - 0.05; s.y = 0.02 + n * 0.055 + (q > 0.8 ? 0.02 : 0); s.rx = n % 2 ? Math.PI : 0; }); p.g.head.rx = -0.25 + 0.03 * wave(t, 0.2); p.lids(0.5 - 0.4 * hold(t % 6, 3, 3.4, 4.2, 4.6)); }, eyes: false },
+    folded: { d: 0, f: (p: FlatCat, t) => { p.lay((u, i) => { const s = p.g[`s${i}`], leg = u * 3, n = Math.min(2, Math.floor(leg)), q = leg - n, z = n % 2 ? 0.30 - q * 0.42 : -0.12 + q * 0.42; s.z = z - SPINE[i] - 0.05; s.y = 0.02 + n * 0.055 + (q > 0.8 ? 0.02 : 0); s.rx = n % 2 ? Math.PI : 0; }); p.g.head.y = 0.36; p.g.head.z = -0.44; p.g.head.rx = 1.05 + 0.03 * wave(t, 0.2); p.lids(0.5 - 0.4 * hold(t % 6, 3, 3.4, 4.2, 4.6)); }, eyes: false },
     // slides off the bench as if it were made of cloth
     slip: { d: 1.0, f: (p: FlatCat, t) => { const k = bump(t, 0, 1); p.lay((u, i) => { const s = p.g[`s${i}`]; s.y = 0.16 * k * Math.sin(u * Math.PI); s.rx = -0.6 * k * Math.cos(u * Math.PI); }); }, eyes: false, k: 1.4 },
     // over an edge, like a towel to dry
-    hang: { d: 0, f: (p: FlatCat, t) => { p.lay((u, i) => { const s = p.g[`s${i}`], over = Math.max(0, u - 0.55) / 0.45; s.rx = 1.45 * Math.min(1, over * 3); s.z = -SPINE[i] + (Z0 + (Z1 - Z0) * Math.min(u, 0.58)) + 0.02 * over; s.y = -(Z1 - Z0) * Math.max(0, u - 0.58) + 0.02 * wave(t, 0.3, u); }); p.g.head.rx = -1.0; p.lids(0.5); }, eyes: false },
+    hang: { d: 0, f: (p: FlatCat, t) => { p.lay((u, i) => { const s = p.g[`s${i}`], over = Math.max(0, u - 0.55) / 0.45; s.rx = 1.45 * Math.min(1, over * 3); s.z = -SPINE[i] + (Z0 + (Z1 - Z0) * Math.min(u, 0.58)) + 0.02 * over; s.y = -(Z1 - Z0) * Math.max(0, u - 0.58) + 0.02 * wave(t, 0.3, u); }); p.g.head.rx = 1.45; p.g.head.y = p.g.s8.y - 0.02; p.g.head.z = p.g.s8.z + (Z1 - 0.42) + 0.03; p.lids(0.5); }, eyes: false },
   };
-  protected legs(w: number): void { this.ripple(this.walked * 1.0, 0.075 * w, 9.5, 9.5); this.g.head.rx = -0.18 * w; this.g.t1.ry = 0.25 * w * Math.sin(this.walked * 7); this.g.t2.ry = 0.3 * w * Math.sin(this.walked * 7 - 1); this.lids(0.6); }
+  protected legs(w: number): void { this.ripple(this.walked * 1.0, 0.075 * w, 9.5, 9.5); this.rise(0.80 * w); this.g.t1.ry = 0.25 * w * Math.sin(this.walked * 7); this.g.t2.ry = 0.3 * w * Math.sin(this.walked * 7 - 1); this.lids(0.6); }
   protected face(_dt: number): void { if (this.eyesOn) { this.g.head.ry += this.lookYaw * 0.35; } }
 }
 
