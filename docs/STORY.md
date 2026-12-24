@@ -669,6 +669,7 @@ book.prints | Prints
 prt.wait | The next sheet is still at the printer's. He says tomorrow. He always says tomorrow.
 prt.new | Black lines, red signs, no colours yet. The printer has gone to lunch.
 prt.open | Print it
+prt.nudge | Something new lies in your notebook. It smells of ink.
 prt.look | Look at it
 prt.how | The red signs say what goes where. Take a block.
 prt.how2 | And now press it on the paper.

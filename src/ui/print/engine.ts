@@ -92,9 +92,9 @@ export function draw(g: G, s: Sheet, o: Look): void {
   let row = sy + 11; for (const f of s.fields) { const ok = state(f, o.on[f.id]).ok; for (const c of f.sign) { if (ok) o.ink(c, sx + sw / 2, row + z / 2, z * 0.88, '#2b2428'); else area(g, oval(sx + sw / 2, row + z / 2, 2.2, 2.2, 8), '#b9a98c'); row += z; } row += z * 0.45; }
   if (o.signs !== false) for (const f of s.fields) {
     const on = o.on[f.id] ?? [], q = state(f, on); if (q.ok) continue;
-    const text = [...left(f, q.rest)], size = f.size ?? 54, down = !!f.down; const old = q.other ? 0.62 : 1; g.save();
+    const text = [...left(f, q.rest)], size = f.size ?? 54, down = !!f.down; const old = q.other ? 0.8 : 1; g.save();
     // the artist's red ink: the paper round it is rubbed a little lighter, so that it can be read on top of black lines
-    text.forEach((c, i) => { const m = i - (text.length - 1) / 2, x = f.at[0] + (down ? 0 : m * size * 0.98), y = f.at[1] + (down ? m * size : 0), w = g.createRadialGradient(x, y, size * 0.2, x, y, size * 0.74); w.addColorStop(0, 'rgba(248,241,224,0.92)'); w.addColorStop(0.62, 'rgba(248,241,224,0.7)'); w.addColorStop(1, 'rgba(248,241,224,0)'); area(g, oval(x, y, size * 0.74), w); });
+    text.forEach((c, i) => { const m = i - (text.length - 1) / 2, x = f.at[0] + (down ? 0 : m * size * 0.98), y = f.at[1] + (down ? m * size : 0), w = g.createRadialGradient(x, y, size * 0.2, x, y, size * 0.74); w.addColorStop(0, 'rgba(248,241,224,0.94)'); w.addColorStop(0.62, 'rgba(248,241,224,0.78)'); w.addColorStop(1, 'rgba(248,241,224,0)'); area(g, oval(x, y, size * 0.74), w); });
     text.forEach((c, i) => { const m = i - (text.length - 1) / 2; g.globalAlpha = old; o.ink(c, f.at[0] + (down ? 0 : m * size * 0.98), f.at[1] + (down ? m * size : 0), size, AKA); }); g.restore();
   }
   g.restore();

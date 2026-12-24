@@ -10,6 +10,7 @@ import { leafShape, sealPath } from './cut';
 import type { Desk } from './desk';
 import { button, el, rem, svg } from './dom';
 import { flyLeaf, leafFace } from './hand';
+import { fresh, ready } from './print/prints';
 import { knows } from './learn';
 
 const BAG = '<path class="bg-strap" d="M20 34C24 8 60 2 78 30"/><path class="bg-back" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0z"/><path class="bg-peek" d="M34 40C30 22 40 12 52 8c4 12 2 24-6 34z"/><path class="bg-flap" d="M10 35c22-8 60-8 82-1l-3 26c-20 9-56 10-76 1z"/><path class="bg-line" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0zM10 35l3 26c20 9 56 8 76-1l3-26M20 34C24 8 60 2 78 30"/><path class="bg-knot" d="M46 58c2-5 11-5 12 0s-1 11-6 11-8-6-6-11z"/>';
@@ -31,7 +32,7 @@ export class Marks {
     this.root.append(this.out, el('div', 'marks-low', this.book, this.bag), this.menu); desk.play.append(this.root);
     bus.on('book:changed', () => this.refresh()); this.refresh();
   }
-  private had = false;
+  private had = false; private told = '';
   /** As soon as she knows 休, the button says it (docs/LANGUAGE.md §4: the interface learns with her). */
   refresh(): void {
     const rest = knows(this.game, '休'), s = this.menu.querySelector('.mn-sign')!, want = rest ? '休' : '||';
@@ -39,6 +40,8 @@ export class Marks {
     const leaves = this.game.leaves(); this.bag.classList.toggle('empty', !leaves.length);
     // The first evening she carries nothing yet: a mark comes when there is something in it.
     this.bag.classList.toggle('none', !leaves.length && !this.had); this.book.classList.toggle('none', !this.game.book().some((p) => p.words.length)); this.had ||= leaves.length > 0; this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
+    // A sheet has come from the printer (src/ui/print): the notebook stirs, once for each.
+    const sheet = ready(this.game).find((x) => fresh(x.id)); if (sheet && sheet.id !== this.told) { this.told = sheet.id; this.bump(this.book); this.book.classList.add('new'); this.desk.sfx('page', { gain: 0.5 }); }
   }
   /** In a close view all marks stand in one row at the upper left, with the way out. */
   wayOut(on: boolean): void { this.out.classList.toggle('none', !on); this.out.disabled = !on; this.desk.play.classList.toggle('close', on); this.desk.pins.close = on; }

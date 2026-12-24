@@ -58,7 +58,7 @@ export class PrintTable {
       if (full && alive < 1) { alive = Math.min(1, alive + dt / 2.6); dirty = true; } if (!full && alive > 0) { alive = Math.max(0, alive - dt * 2); dirty = true; }
       if (sealed && sealed < 1) { sealed = Math.min(1, sealed + dt * 5); dirty = true; }
       // alive: as many pictures a second as the machine gives without sweating
-      if (alive && !settings.calm && now >= due) { dirty = true; due = now + Math.max(33, cost * 2.6); if (cost > 30 && share > 0.6) { share *= 0.8; cost = 10; fit(); } }
+      if (alive && !settings.calm && now >= due) { dirty = true; due = now + Math.min(160, Math.max(33, cost * 2.2)); if (cost > 45 && share === 1) { share = 0.8; cost = 20; fit(); } }
       if (dirty) { dirty = false; paint(); }
     };
 

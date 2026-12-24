@@ -5,7 +5,9 @@
 import type { App } from '../core/app';
 import { bus } from '../core/events';
 import { postcardLine } from '../core/postcard';
+import { store } from '../core/store';
 import { str } from '../game/strings';
+import { fresh, ready } from './print/prints';
 import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GamePort, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../game/ports';
 import { Book } from './book';
 import { card } from './cards';
@@ -62,7 +64,7 @@ export class Ui implements UiPort {
     // Clicks on buttons never reach the canvas, so the page tells the sound module itself.
     app.ui.addEventListener('pointerdown', () => { if (!this.woke) { this.woke = true; bus.emit('gesture'); } }, { capture: true });
     bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else if (!this.game.back()) this.menu.show(); } else if (e.name === 'book') this.openBook(); });
-    bus.on('scene:enter', () => { this.playing = true; this.refresh(); });
+    bus.on('scene:enter', () => { this.playing = true; this.refresh(); this.proof(); });
     bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
     // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).
     app.late.push(() => { const n = app.mood.num('night') > 0.5; if (n !== this.night) { this.night = n; app.ui.classList.toggle('night', n); } this.watch(); });
@@ -70,6 +72,13 @@ export class Ui implements UiPort {
     new MutationObserver(() => this.watch()).observe(this.desk.full, { childList: true });
     app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown }));
   }
+  /** The first sheet of the prints is there and she has walked on without a look: in the next place, when nothing else is said, one line. Once. */
+  private proof(): void {
+    const n = ++this.visit, look = (): void => { if (n !== this.visit || store.is('nud.print')) return; const all = ready(this.game); if (!all.length) return; if (!fresh(all[0].id)) { store.set('nud.print'); return; }
+      if (this.busy || !this.shown || this.speech.busy) { this.desk.after(6, look); return; } store.set('nud.print'); this.teller.nudge({ text: str('prt.nudge'), draw: 'book' }); this.desk.after(9, () => { if (n === this.visit) this.teller.nudge(null); }); };
+    this.desk.after(14, look);
+  }
+  private visit = 0;
   private woke = false; private night = false; private shown = false;
   /** Something else has the picture: a cutscene, a card, a page. No slips next to things then. */
   private quiet = false;

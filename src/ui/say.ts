@@ -118,5 +118,7 @@ export class Speech {
     await d.wait(typeof line.hold === 'number' ? Math.max(line.hold, lamps.length > 1 ? 1.4 : 0.8) /* a word that is gone after half a second has not been said */ : Math.max(1.6, readingTime(line.romaji ?? toRomaji(line.text)) * 0.8));
     said.close();
   }
+  /** Somebody is speaking. */
+  get busy(): boolean { return this.open.length > 0; }
   closeAll(): void { for (const s of this.open.slice()) s.close(); }
 }

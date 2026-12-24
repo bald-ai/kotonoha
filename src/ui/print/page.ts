@@ -6,6 +6,7 @@ import type { Desk } from '../desk';
 import { settings } from '../settings';
 import type { Sheet } from './engine';
 import { hung, table } from './prints';
+import { SHEETS } from './sheets';
 import { paintPrint, PrintTable } from './table';
 
 export function printPage(d: Desk, s: Sheet, back: () => void): HTMLElement {
@@ -15,7 +16,7 @@ export function printPage(d: Desk, s: Sheet, back: () => void): HTMLElement {
   const pic = button('nb-print', `${str(done ? 'prt.look' : 'prt.open')}: ${str(`prt.t.${s.id}` as 'prt.t.morning')}`, go, c); pic.dataset.k = `option:print.${s.id}`;
   const stop = (): void => { cancelAnimationFrame(raf); raf = 0; }, start = (): void => { if (!whole || raf || settings.calm) return; let last = 0; const run = (now: number): void => { if (!c.isConnected) { stop(); return; } raf = requestAnimationFrame(run); if (now - last < 42) return; t += last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; paint(); }; raf = requestAnimationFrame(run); };
   pic.addEventListener('pointerenter', start); pic.addEventListener('focus', start); pic.addEventListener('pointerleave', stop); pic.addEventListener('blur', stop);
-  box.append(pic, ...(done ? [el('p', 'it', words(str(`prt.t.${s.id}` as 'prt.t.morning')))] : [...(any ? [] : [el('p', 'it', sentences(str('prt.new')))]), button('btn', str('prt.open'), go, words(str('prt.open')))]));
+  box.append(pic, el('p', 'nb-ptitle', words(str(`prt.t.${s.id}` as 'prt.t.morning'))), ...(done ? [] : [...(any || s !== SHEETS[0] ? [] : [el('p', 'it', sentences(str('prt.new')))]), button('btn', str('prt.open'), go, words(str('prt.open')))]));
   return box;
 }
 export function nextPage(): HTMLElement { return el('div', 'nb-in nb-prints', el('div', 'nb-print blank'), el('p', 'it', sentences(str('prt.wait')))); }
