@@ -52,6 +52,7 @@ function mail(scene, text) {
 const tries = async (what, f) => { try { return await f(); } catch (e) { throw new Stuck(`${what}: ${(e instanceof Stuck ? e.message : e.stack.split('\n').slice(0, 2).join(' ')).split('\n')[0]}`); } };
 /** One place from its first to its last step. The page is closed and opened again once, from the middle on. */
 async function place(b, id, run) {
+  b.from = id; // `until done` and `rub words` mean flags of THIS place; without it two climbs of 24 December stopped at doors that were open
   // A fork on the way: she takes the way that leads to the place that is wanted now, and there, too, the page is closed and opened once.
   for (let t = 0; (await b.st()).scene !== id && t < 40; t++) { const s = (await b.st()).scene; if (isFork(s)) { await tries(`the fork ${s}`, () => play(b, s, { detours: s === `${id}-fork`, reload: !o['no-reload'] })); say(`run ${run}  ${s}  ${s === `${id}-fork` ? 'the long way round' : 'the road'}. fine`); } else await b.step(0.5); }
   for (let t = 0; (await b.st()).scene !== id; t++) { if (t > 40) throw new Stuck(`expected to be in ${id}, but the game is in ${(await b.st()).scene}`); await b.step(0.5); }
